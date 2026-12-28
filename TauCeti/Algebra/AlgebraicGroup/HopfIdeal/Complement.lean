@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
@@ -42,8 +45,11 @@ stabilizer of `L` in `N(R)` is the group `C_N(L)(R)` of rational points of `N` c
 and the orbit of `L` under `N(R)` is in bijection with the cosets `N(R) / C_N(L)(R)`
 (`TauCeti.HopfIdeal.IsNormal.orbitEquivQuotientCentralizerPoints`). A conjugating point is
 therefore unique exactly up to `C_N(L)(R)`, which can be the whole of `N(R)`: for `G = L × N`
-every point of `N` centralizes `L`. Whether two complements are conjugate at all is a separate
-question, not addressed here.
+every point of `N` centralizes `L`. Two complements need not be conjugate. If `N` is unipotent and
+the complements are linearly reductive, over a field of characteristic zero, then they are
+conjugate: see `TauCeti.HopfIdeal.IsComplement.exists_eq_conjugate`. That theorem reduces to
+the conjugacy of homomorphisms by
+`TauCeti.HopfIdeal.IsComplement.exists_conjugate_le_of_forall_exists_conj_eq`.
 
 ## Main declarations
 
@@ -56,6 +62,12 @@ question, not addressed here.
   `TauCeti.HopfIdeal.isComplement_bot_augmentation`: the whole group is a complement of the
   trivial subgroup, and the trivial subgroup of the whole group.
 * `TauCeti.HopfIdeal.IsComplement.sup_eq_augmentation`: a complement meets the subgroup trivially.
+* `TauCeti.HopfIdeal.IsComplement.eq_of_le`: a complement contained in another one is equal to it.
+* `TauCeti.HopfIdeal.isComplement_iff_isIso` and `TauCeti.HopfIdeal.IsComplement.quotientIso`: over
+  a field, a complement is a closed subgroup mapping isomorphically onto the quotient `G ⧸ N`, and
+  two complements are isomorphic.
+* `TauCeti.HopfIdeal.IsComplement.exists_conjugate_le_of_forall_exists_conj_eq`: conjugacy of
+  subgroups into a complement from conjugacy of homomorphisms.
 * `TauCeti.HopfIdeal.IsComplement.conjugate`: conjugates of complements are complements.
 * `TauCeti.HopfIdeal.IsNormal.mem_centralizerPoints_of_le_conjugate`: a rational point of `N`
   normalizing a closed subgroup that meets `N` trivially centralizes it.
@@ -152,6 +164,23 @@ theorem sup_eq_augmentation_of_surjective_mkₐ_comp_val_coinvariants
 augmentation ideal. -/
 theorem IsComplement.sup_eq_augmentation (h : I.IsComplement J) : I ⊔ J = augmentation R H :=
   sup_eq_augmentation_of_surjective_mkₐ_comp_val_coinvariants (isComplement_iff.mp h).surjective
+
+/-- **A complement contained in another one is equal to it.** The closed subgroups are cut out by
+`J'` and `J`, so the inclusion of subgroups is `J ≤ J'`. -/
+theorem IsComplement.eq_of_le {J' : HopfIdeal R H} (h : I.IsComplement J)
+    (h' : I.IsComplement J') (hle : J ≤ J') : J = J' := by
+  refine le_antisymm hle fun x hx ↦ ?_
+  -- Some invariant function `b` agrees with `x` on the larger subgroup. It vanishes on the smaller
+  -- one, so it is zero.
+  obtain ⟨b, hb⟩ := (isComplement_iff.mp h).surjective (Ideal.Quotient.mkₐ R J.toIdeal x)
+  rw [AlgHom.comp_apply, Subalgebra.coe_val, mkₐ_eq_mkₐ_iff] at hb
+  have hbJ' : (b : H) ∈ J'.toIdeal := by
+    simpa using add_mem (mem_toIdeal.mpr (hle hb)) (mem_toIdeal.mpr hx)
+  have hb0 : b = 0 := (isComplement_iff.mp h').injective (by
+    rw [map_zero, AlgHom.comp_apply, Subalgebra.coe_val, Ideal.Quotient.mkₐ_eq_mk]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr hbJ')
+  rw [hb0, ZeroMemClass.coe_zero, zero_sub, ← mem_toIdeal] at hb
+  exact mem_toIdeal.mp (neg_mem_iff.mp hb)
 
 /-- **Conjugates of complements are complements.** If `L` is a complement of the normal closed
 subgroup `N`, so is `g L g⁻¹` for every rational point `g`. -/
@@ -280,6 +309,80 @@ theorem IsNormal.orbitEquivQuotientCentralizerPoints_eq_mk_iff (hI : I.IsNormal)
       (K : HopfIdeal R H) = J.conjugate u := by
   rw [← Equiv.eq_symm_apply, Subtype.ext_iff,
     coe_orbitEquivQuotientCentralizerPoints_symm_mk]
+
+section Field
+
+variable {k : Type u} [Field k] {G : _root_.CommHopfAlgCat.{u} k} {I J J' : HopfIdeal k G}
+
+/-- Over a field, a closed subgroup `L` is a complement of a normal closed subgroup `N` exactly when
+the composite `L → G → G ⧸ N` is an isomorphism of affine groups. -/
+theorem isComplement_iff_isIso (hI : I.IsNormal) :
+    I.IsComplement J ↔
+      IsIso (CommHopfAlgCat.coinvariantsι hI ≫ CommHopfAlgCat.mkQuotient G J) := by
+  rw [isComplement_iff, ConcreteCategory.isIso_iff_bijective]
+  exact iff_of_eq (congrArg Function.Bijective (funext fun _ ↦ rfl))
+
+/-- **Two complements of a normal closed subgroup are isomorphic**, over a field: both map
+isomorphically onto the quotient. -/
+noncomputable def IsComplement.quotientIso (h : I.IsComplement J) (h' : I.IsComplement J')
+    (hI : I.IsNormal) : CommHopfAlgCat.quotient G J ≅ CommHopfAlgCat.quotient G J' :=
+  have := (isComplement_iff_isIso hI).mp h
+  have := (isComplement_iff_isIso hI).mp h'
+  (asIso (CommHopfAlgCat.coinvariantsι hI ≫ CommHopfAlgCat.mkQuotient G J)).symm ≪≫
+    asIso (CommHopfAlgCat.coinvariantsι hI ≫ CommHopfAlgCat.mkQuotient G J')
+
+/-- The isomorphism between two complements of `N` is compatible with their projections to
+`G ⧸ N`. -/
+@[reassoc (attr := simp)]
+theorem IsComplement.coinvariantsι_comp_mkQuotient_comp_quotientIso_hom (h : I.IsComplement J)
+    (h' : I.IsComplement J') (hI : I.IsNormal) :
+    CommHopfAlgCat.coinvariantsι hI ≫ CommHopfAlgCat.mkQuotient G J ≫ (h.quotientIso h' hI).hom =
+      CommHopfAlgCat.coinvariantsι hI ≫ CommHopfAlgCat.mkQuotient G J' := by
+  have := (isComplement_iff_isIso hI).mp h
+  rw [quotientIso, Iso.trans_hom, Iso.symm_hom, asIso_inv, asIso_hom, ← Category.assoc,
+    IsIso.hom_inv_id_assoc]
+
+/-- **Conjugacy of homomorphisms implies conjugacy of subgroups.** Let `L` and `L'` be closed
+subgroups of `G`, cut out by `J` and `J'`, where `L` is a complement of the normal closed subgroup
+`N`. Suppose that every homomorphism `s : L' → G` that agrees with the inclusion modulo `N` is
+conjugate to the inclusion by a rational point of `N`. Then `L' ⊆ y L y⁻¹` for some rational point
+`y` of `N`.
+
+The hypothesis is applied to the homomorphism that sends a point of `L'` to the point of `L` with
+the same image modulo `N`. -/
+theorem IsComplement.exists_conjugate_le_of_forall_exists_conj_eq (h : I.IsComplement J)
+    (hI : I.IsNormal)
+    (hconj : ∀ s : G →ₐc[k] CommHopfAlgCat.quotient G J',
+      toConv (CommHopfAlgCat.mkQuotient G J').hom.toAlgHom * (toConv s.toAlgHom)⁻¹ ∈
+          CommHopfAlgCat.quotientPointsSubgroup G I
+            (CommAlgCat.of k (CommHopfAlgCat.quotient G J')) →
+        ∃ y ∈ CommHopfAlgCat.quotientPointsSubgroup G I (CommAlgCat.of k k),
+          toConv (CommHopfAlgCat.mkQuotient G J').hom.toAlgHom =
+            AlgHom.mapValue (Algebra.ofId k (CommHopfAlgCat.quotient G J')) y *
+                toConv s.toAlgHom *
+              (AlgHom.mapValue (Algebra.ofId k (CommHopfAlgCat.quotient G J')) y)⁻¹) :
+    ∃ y ∈ CommHopfAlgCat.quotientPointsSubgroup G I (CommAlgCat.of k k), J.conjugate y ≤ J' := by
+  let ι := CommHopfAlgCat.coinvariantsι hI
+  let u := CommHopfAlgCat.mkQuotient G J'
+  have : IsIso (ι ≫ CommHopfAlgCat.mkQuotient G J) := (isComplement_iff_isIso hI).mp h
+  let s := CommHopfAlgCat.mkQuotient G J ≫ inv (ι ≫ CommHopfAlgCat.mkQuotient G J) ≫ ι ≫ u
+  have hιs : ι ≫ s = ι ≫ u := by rw [← Category.assoc, IsIso.hom_inv_id_assoc]
+  obtain ⟨y, hy, h⟩ := hconj s.hom (by
+    rw [← CommHopfAlgCat.kernelHopfIdeal_coinvariantsι hI]
+    exact (CommHopfAlgCat.mul_inv_mem_quotientPointsSubgroup_kernelHopfIdeal_iff ι).mpr
+      (CommHopfAlgCat.mapDomain_eq_of_comp_eq ι hιs.symm))
+  refine ⟨y, hy, fun x hx ↦ (CommHopfAlgCat.mkQuotient_eq_zero_iff G J' x).mp ?_⟩
+  rw [← HopfAlgebra.comp_pointConjugationAlgHom] at h
+  have hx0 := (CommHopfAlgCat.mkQuotient_eq_zero_iff G J _).mpr (HopfIdeal.mem_conjugate.mp hx)
+  have hs (z : G) : s.hom z = (inv (ι ≫ CommHopfAlgCat.mkQuotient G J) ≫ ι ≫ u).hom
+      ((CommHopfAlgCat.mkQuotient G J).hom z) := by
+    rw [← BialgHom.comp_apply, ← _root_.CommHopfAlgCat.hom_comp]
+  have hux := congr(($h).ofConv x)
+  rw [ofConv_toConv, ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom,
+    BialgHom.coe_toAlgHom, hs, hx0, map_zero] at hux
+  exact hux
+
+end Field
 
 end TauCeti.HopfIdeal
 

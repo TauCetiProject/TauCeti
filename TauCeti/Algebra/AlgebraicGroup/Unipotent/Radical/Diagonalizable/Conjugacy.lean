@@ -6,18 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.DominantPoints
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.AffineQuotient
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Induction
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Torus.Complement
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Torus.Conjugacy
 import TauCeti.Algebra.Group.Subgroup.Map
 
@@ -25,17 +22,14 @@ import TauCeti.Algebra.Group.Subgroup.Map
 # Conjugacy of diagonalizable subgroups modulo the unipotent radical
 
 Let `G` be an affine group of finite type over an algebraically closed field `k` of characteristic
-zero, with unipotent radical `U = R_u(G)`. This file proves two conjugacy theorems for the
-diagonalizable closed subgroups of `G`. For connected solvable `G` they are the conjugacy part of
-Milne, Theorem 16.33(d); no connectedness or solvability is needed here.
+zero, with unipotent radical `U = R_u(G)`. This file proves that two diagonalizable closed
+subgroups `T` and `T'` with the same image in `G ⧸ U`, in the sense that
+`U(A) ⊔ T(A) = U(A) ⊔ T'(A)` for every commutative `k`-algebra `A`, are conjugate by a rational
+point of `U`. No connectedness or solvability is needed. If `U` has a complement `T`, every
+diagonalizable closed subgroup is conjugate into `T`: this is the diagonalizable case of
+`TauCeti.HopfIdeal.IsComplement.exists_conjugate_le`.
 
-* Two diagonalizable closed subgroups `T` and `T'` with the same image in `G ⧸ U`, in the sense that
-  `U(A) ⊔ T(A) = U(A) ⊔ T'(A)` for every commutative `k`-algebra `A`, are conjugate by a rational
-  point of `U`.
-* If `T` is a closed subgroup that maps isomorphically onto `G ⧸ U`, every diagonalizable closed
-  subgroup is conjugate by a rational point of `U` to a subgroup of `T`.
-
-The first theorem is proved by induction along the centre of `U`
+The theorem is proved by induction along the centre of `U`
 (`TauCeti.FiniteTypeCommHopfAlgCat.unipotentRadicalCenter_induction`). Let `N` be the reduced
 connected centre of `U` and `Q = G ⧸ N`. A diagonalizable subgroup meets `N` trivially, so it maps
 isomorphically onto its image in `Q`, whose points are the images of its points. By the theorem for
@@ -43,10 +37,6 @@ isomorphically onto its image in `Q`, whose points are the images of its points.
 lifts to a rational point `g` of `U`, as `k` is algebraically closed. Then `gTg⁻¹` and `T'` have the
 same image modulo the vector group `N`, so they are conjugate by a rational point of `N`
 (`TauCeti.FiniteTypeCommHopfAlgCat.exists_eq_conjugate_of_reducedConnectedCenter_sup_eq`).
-
-For the second theorem, let `T'` be diagonalizable. Sending a point of `T'` to the point of `T` with
-the same image in `G ⧸ U` identifies `T'` with a closed subgroup of `T` that has the same image in
-`G ⧸ U` as `T'`, and the first theorem applies.
 
 Coordinate rings reverse arrows: the subgroups are cut out by Hopf ideals of the coordinate algebra
 of `G`, a smaller subgroup has a larger ideal, and the conjugate of a subgroup by a rational point
@@ -58,8 +48,6 @@ In the `TauCeti.FiniteTypeCommHopfAlgCat` namespace:
 
 * `exists_eq_conjugate_of_unipotentRadical_sup_eq`: two diagonalizable subgroups with the same image
   modulo the unipotent radical are conjugate by a rational point of the unipotent radical.
-* `exists_conjugate_le_of_isIso`: every diagonalizable subgroup is conjugate, by a rational point of
-  the unipotent radical, into a given complement of the unipotent radical.
 
 ## References
 
@@ -171,50 +159,6 @@ theorem exists_eq_conjugate_of_unipotentRadical_sup_eq (G : FiniteTypeCommHopfAl
     (Subgroup.eq_bot_iff_forall _).mpr fun g ↦
       CommHopfAlgCat.eq_one_of_mem_quotientPointsSubgroup_augmentation G.obj A
   simpa only [hU, hbot, bot_sup_eq] using (himage A).symm
-
-/-- **Diagonalizable subgroups are conjugate into a complement of the unipotent radical.** Let `G`
-be an affine group of finite type over an algebraically closed field of characteristic zero, with
-unipotent radical `U`, and let `J` cut out a closed subgroup `T` that maps isomorphically onto
-`G ⧸ U`. For every diagonalizable closed subgroup `T'`, cut out by `J'`, there is a rational point
-`y` of `U` with `T' ⊆ y T y⁻¹`. -/
-theorem exists_conjugate_le_of_isIso (G : FiniteTypeCommHopfAlgCat.{u, u} k) {J J' : HopfIdeal k G}
-    [IsIso (CommHopfAlgCat.coinvariantsι (isNormal_unipotentRadicalDefiningIdeal G) ≫
-      CommHopfAlgCat.mkQuotient G.obj J)]
-    (hJ' : DiagonalizableGroup.groupLikeSpannedProperty k (quotient G J')) :
-    ∃ y ∈ CommHopfAlgCat.quotientPointsSubgroup G.obj (unipotentRadicalDefiningIdeal G)
-        (CommAlgCat.of k k), J.conjugate y ≤ J' := by
-  have := HopfAlgebra.isReduced_of_charZero k G
-  have := HopfAlgebra.isReduced_of_charZero k (quotient G J')
-  let _ := (isNormal_unipotentRadicalDefiningIdeal G).isHopfSubalgebra_coinvariants.hopfAlgebra
-  let ι := CommHopfAlgCat.coinvariantsι (isNormal_unipotentRadicalDefiningIdeal G)
-  have hι : Function.Surjective (ι ≫ CommHopfAlgCat.mkQuotient G.obj J').hom :=
-    coinvariantsι_unipotentRadical_comp_mkQuotient_surjective_of_groupLikeSpanned G hJ'
-  -- The homomorphism `φ` sends a point of `T'` to the point of `T` with the same image modulo `U`.
-  let φ := CommHopfAlgCat.mkQuotient G.obj J ≫ inv (ι ≫ CommHopfAlgCat.mkQuotient G.obj J) ≫
-    ι ≫ CommHopfAlgCat.mkQuotient G.obj J'
-  have hιφ : ι ≫ φ = ι ≫ CommHopfAlgCat.mkQuotient G.obj J' := by
-    rw [← Category.assoc, IsIso.hom_inv_id_assoc]
-  have hφ : Function.Surjective φ.hom := by
-    have h := hιφ ▸ hι
-    rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp] at h
-    exact h.of_comp
-  obtain ⟨y, hy, h⟩ := exists_eq_conjugate_of_unipotentRadical_sup_eq G
-    (J := HopfIdeal.kerOfSurjective φ.hom hφ)
-    ((DiagonalizableGroup.groupLikeSpannedProperty k).prop_of_iso
-      (ObjectProperty.isoMk _ (Hom.quotientKerOfSurjectiveIso φ hφ).symm) hJ') hJ' fun A ↦ by
-    have hU : CommHopfAlgCat.quotientPointsSubgroup G.obj (unipotentRadicalDefiningIdeal G) A =
-        (BialgHom.mapDomain (A := A) ι.hom).ker :=
-      (congrArg (CommHopfAlgCat.quotientPointsSubgroup G.obj · A)
-        (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced
-          (isNormal_unipotentRadicalDefiningIdeal G)).symm).trans
-        (CommHopfAlgCat.quotientPointsSubgroup_kernelHopfIdeal_eq_ker_mapPointsFunctor ι A)
-    have hmap := HopfIdeal.map_quotientPointsSubgroup_kerOfSurjective ι φ hφ A
-    rw [hιφ, ← HopfIdeal.map_quotientPointsSubgroup] at hmap
-    rw [hU, sup_comm, ← Subgroup.comap_map_eq, hmap, Subgroup.comap_map_eq, sup_comm]
-  refine ⟨y, hy, (HopfIdeal.conjugate_mono y fun x hx ↦ ?_).trans h.ge⟩
-  rw [HopfIdeal.mem_kerOfSurjective]
-  have hx0 := (CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj J x).mpr hx
-  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply, hx0, map_zero]
 
 end FiniteTypeCommHopfAlgCat
 
