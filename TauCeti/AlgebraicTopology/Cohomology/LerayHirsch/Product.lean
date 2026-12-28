@@ -40,9 +40,10 @@ variable {k : Type w} [CommRing k] (X : TopCat.{w}) {F : TopCat.{w}} {n : ℕ}
   (hb : ∀ p ≤ n, LinearIndependent k (b p) ∧ ⊤ ≤ Submodule.span k (Set.range (b p)))
 
 include hb in
-/-- **The Leray–Hirsch theorem for a product** with a finite basis of fibre cohomology in
-each degree through `n`. The map sends a base class in the summand indexed by `i : ι p`
-to its pullback cupped with the pullback of `b p i`. -/
+/-- **The Leray–Hirsch theorem for a product.** If `b p` is a finite basis of `Hᵖ(F; k)` for every
+`p ≤ n`, then the Leray–Hirsch map in degree `n`
+`⨁_{p + q = n} ⨁_{i : ι p} H^q(X; k) ⟶ Hⁿ(X × F; k)`,
+`(a_{p,i}) ↦ ∑ pr₁^* a_{p,i} ⌣ pr₂^* b_{p,i}`, is bijective. -/
 theorem lerayHirsch_fst_bijective
     (hfin : ∀ p ≤ n, Finite (ι p)) :
     Function.Bijective

@@ -15,13 +15,15 @@ global classes, with Leray–Hirsch map
 `⨁_{d + q = n} ⨁_{i : ι d} H^q(B; k) ⟶ Hⁿ(E; k)`, `(a_{d,i}) ↦ ∑ p^* a_{d,i} ⌣ e_{d,i}`
 (`TopCat.lerayHirsch`).
 
-If the Leray–Hirsch maps over nonempty finite intersections in a finite open cover of `B` are
-bijective in degrees `m ≤ n`, so is that of `p` (`TopCat.lerayHirsch_bijective_of_finite_cover`). It
-is enough to know this over the finite intersections of the members of the cover
-(`TopCat.lerayHirschRestrict_inter_biUnion_bijective`): for a subset `W`, the set
-`W ∩ (U ∪ ⋃_{i ∈ t} U i)` is the union of `W ∩ U` and `W ∩ ⋃_{i ∈ t} U i`, whose intersection is
-`(W ∩ U) ∩ ⋃_{i ∈ t} U i`; the Mayer–Vietoris gluing step
-`TopCat.lerayHirschRestrict_union_bijective` and induction over `t`, for all `W` at once, conclude.
+Suppose the Leray–Hirsch maps over the intersections indexed by nonempty subfamilies of a
+finite open cover of `B` are bijective in every degree `m ≤ n`. Then the map for `p` is bijective
+in those degrees (`TopCat.lerayHirsch_bijective_of_finite_cover`).
+
+More generally, let `W ⊆ B` and let the sets `U i` for `i ∈ s` have open traces on `W`, with `s`
+finite. Bijectivity through degree `n` over `W ∩ ⋂_{i ∈ t} U i` for every nonempty `t ⊆ s` implies
+bijectivity through degree `n` over `W ∩ ⋃_{i ∈ s} U i`
+(`TopCat.lerayHirschRestrict_inter_biUnion_bijective`). The proof uses induction on `s` for all
+`W` at once, with `TopCat.lerayHirschRestrict_union_bijective` as the Mayer–Vietoris gluing step.
 Nothing is assumed about `p`.
 
 ## Main results
