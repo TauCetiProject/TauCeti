@@ -11,7 +11,6 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NatScaling
 import TauCeti.Probability.Distributions.Stable.Mean
 import TauCeti.Probability.Distributions.Stable.Operations
 import TauCeti.Probability.Distributions.Stable.PDF
-import TauCeti.Probability.Distributions.Stable.Tails
 import TauCeti.Probability.InfinitelyDivisible.Gaussian
 import TauCeti.Probability.InfinitelyDivisible.Representation
 
@@ -42,6 +41,8 @@ the two tails give `β` and `s`, and the drift gives `m`.
 * `TauCeti.isStableLaw_iff_levyTriplet`: a law that is not a point mass is stable exactly when its
   Lévy measure is zero, or it has no Gaussian part and its Lévy measure has a power-law density.
 * `TauCeti.IsStableLaw.exists_index`: a stable law has an index `0 < α ≤ 2`.
+* `TauCeti.IsStableLaw.levyMeasure_singleton` and `TauCeti.IsStableLaw.levyMeasure_setOf_abs_eq`:
+  the Lévy measure of a stable law has no atoms, and does not charge the spheres `{|x| = r}`.
 * `TauCeti.IsStableLaw.integrable_charFun`: the characteristic function of a stable law is
   integrable.
 * `TauCeti.IsStableLawWithIndex.exists_eq_gaussianReal`: a stable law of index `2` is normal.
@@ -325,6 +326,19 @@ theorem IsStableLaw.exists_index (h : IsStableLaw μ) :
 theorem IsStableLaw.integrable_charFun (h : IsStableLaw μ) : Integrable (charFun μ) := by
   obtain ⟨α, -, β, -, s, hs, m, rfl⟩ := h.exists_eq_stableMeasure
   exact integrable_charFun_stableMeasure α β hs m
+
+/-- The Lévy measure of a stable law has no atoms. -/
+theorem IsStableLaw.levyMeasure_singleton (h : IsStableLaw μ) (hT : HasLevyTriplet μ T) (x : ℝ) :
+    T.levyMeasure {x} = 0 := by
+  obtain ⟨α, -, β, -, s, -, m, rfl⟩ := h.exists_eq_stableMeasure
+  exact hT.levyMeasure_singleton_of_stableMeasure x
+
+/-- The Lévy measure of a stable law does not charge the spheres `{|x| = r}`. For `r = 1` this is
+the hypothesis under which `TauCeti.tendsto_iff_levyTriplet` applies with a stable limit. -/
+theorem IsStableLaw.levyMeasure_setOf_abs_eq (h : IsStableLaw μ) (hT : HasLevyTriplet μ T)
+    (r : ℝ) : T.levyMeasure {x | |x| = r} = 0 :=
+  measure_mono_null (fun _ hx ↦ eq_or_eq_neg_of_abs_eq hx) <| measure_union_null_iff.2
+    ⟨h.levyMeasure_singleton hT r, h.levyMeasure_singleton hT (-r)⟩
 
 /-- A law on `ℝ` is stable with index `α` exactly when `0 < α ≤ 2` and it is a law
 `stableMeasure α β s m` with `|β| ≤ 1` and `s > 0`. -/

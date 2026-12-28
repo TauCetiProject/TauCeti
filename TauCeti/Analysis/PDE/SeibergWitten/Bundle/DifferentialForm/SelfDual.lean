@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCliffordMap
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SpinCConnection
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ExteriorDerivative
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central.Circle
@@ -48,6 +49,8 @@ imaginary form `i α`.
 
 * `TauCeti.SpinCStructure.contMDiff_twoFormBundleEquivAlternatingForm_symm`: the two-vector of a
   smooth two-form is a smooth section of `Λ²_s`.
+* `TauCeti.SpinCStructure.contMDiff_cliffordRestriction_alternatingFormEquiv_symm`: for a smooth
+  two-form `β` and a smooth section `ψ` of `W⁺`, the section `C(β) ψ` is smooth.
 * `TauCeti.SpinCStructure.selfDualDerivSection_mem_differentialOperators_one`: `d⁺` has order one.
 * `TauCeti.SpinCStructure.selfDualCurvatureSection_add_mpullback_proj_mapCoeff`:
   `F_{A + iθ}⁺ = F_A⁺ + d⁺θ`.
@@ -210,6 +213,26 @@ theorem contMDiff_twoFormBundleEquivAlternatingForm_symm (η : SmoothForm I M �
   rw [s.twoFormBundleEquivAlternatingForm_symm_eq_sum fun v ↦
     (Riemannian.Tensor.sum_inner_chartDualFrame_smul (I := I) x hy v).2]
   simp only [bilinearMap_wedgeL_vectorEquiv]
+
+variable {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
+  {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
+  {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)}
+
+include hs in
+/-- **The Clifford action of a smooth two-form is smooth**: for a smooth real two-form `β`, read as
+a field of two-vectors, and a smooth section `ψ` of `W⁺`, the section `C(β) ψ` of `W⁺` is smooth. -/
+theorem contMDiff_cliffordRestriction_alternatingFormEquiv_symm (β : SmoothForm I M ℝ 2)
+    {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y}
+    (hψ : ContMDiff I (I.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (ψ y))) :
+    ContMDiff I (I.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y
+        (s.cliffordRestriction o hQ b ρ hρ y
+          ((alternatingFormEquiv (TangentSpace I y) 2).symm (β.val y)) (ψ y))) := by
+  simpa only [twoFormBundleEquivAlternatingForm_symm_apply,
+    cliffordRestrictionTwoFormBundle_twoFormEquiv] using
+    (s.contMDiff_twoFormBundleEquivAlternatingForm_symm (hQ := hQ) (b := b) hs
+      β).cliffordRestrictionTwoFormBundle hψ
 
 local notation "Λ⁺" => selfDual o hQ b
 

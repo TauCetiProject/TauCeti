@@ -23,6 +23,8 @@ so it is everything.
 
 * `Submodule.finiteDimensional_quotient_of_ker_le_comap`: the codimension of `R` is finite.
 * `Submodule.finrank_quotient_le_of_ker_le_comap`: it is at most the dimension of `E`.
+* `Submodule.finrank_quotient_eq_of_ker_eq_comap`: it is the dimension of `E` when `m` is surjective
+  and its kernel is all of the preimage of `R`.
 -/
 
 public section
@@ -71,5 +73,19 @@ theorem finrank_quotient_le_of_ker_le_comap (hT : DenseRange T) (hR : IsClosed (
         LinearMap.finrank_le_finrank_of_surjective (surjective_liftQ_mkQ_comp hT hR h)
     _ = Module.finrank 𝕜 (LinearMap.range m) := m.quotKerEquivRange.finrank_eq
     _ ≤ Module.finrank 𝕜 E := finrank_le _
+
+/-- **The codimension of a closed subspace, read on a dense subspace.** If `T : V → X` has dense
+range, `R` is closed and `m : V → E` is a surjective linear map to a finite-dimensional space with
+`T v ∈ R` exactly when `m v = 0`, then the codimension of `R` is the dimension of `E`. -/
+theorem finrank_quotient_eq_of_ker_eq_comap (hT : DenseRange T) (hR : IsClosed (R : Set X))
+    (hm : Function.Surjective m) (h : LinearMap.ker m = R.comap T) :
+    Module.finrank 𝕜 (X ⧸ R) = Module.finrank 𝕜 E := by
+  refine (finrank_quotient_le_of_ker_le_comap hT hR h.le).antisymm ?_
+  have := finiteDimensional_quotient_of_ker_le_comap hT hR h.le
+  have hker : LinearMap.ker (R.mkQ ∘ₗ T) = LinearMap.ker m := by
+    rw [LinearMap.ker_comp, ker_mkQ, h]
+  rw [← (m.quotKerEquivOfSurjective hm).finrank_eq]
+  exact LinearMap.finrank_le_finrank_of_injective
+    (LinearMap.ker_eq_bot.1 (ker_liftQ_eq_bot _ (R.mkQ ∘ₗ T) hker.ge hker.le))
 
 end Submodule

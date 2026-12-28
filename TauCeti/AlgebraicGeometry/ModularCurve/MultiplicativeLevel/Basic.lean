@@ -260,7 +260,7 @@ noncomputable def multiplicativeLevelDiamondHom (a : (ZMod N)ˣ) :
   app X := TypeCat.ofHom fun α ↦
     ⟨⟨(GroupScheme.muPow X.unop.base N a).hom.hom ≫ α.down.val, by
       obtain ⟨_, _⟩ := α.down.property
-      exact ⟨inferInstance, by rw [Over.comp_left]; infer_instance⟩⟩⟩
+      exact ⟨inferInstance, inferInstance⟩⟩⟩
   naturality X Y φ := by
     ext α
     exact ULift.ext (Subtype.ext (EllipticCurveGeom.muHomPullback_muPow N φ.unop.isPullback

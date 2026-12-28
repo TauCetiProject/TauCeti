@@ -138,6 +138,14 @@ lemma cyclicι_cyclicDesc (n : ℤ) {Z : C} (φ : ∀ i : ℕ, M.complex.X (n - 
     M.cyclicι n i ≫ M.cyclicDesc n φ = φ i :=
   Sigma.ι_comp_desc _ _
 
+/-- Transporting along an equality of degrees commutes with the inclusion of a column. -/
+@[reassoc]
+lemma cyclicι_XIsoOfEq_hom {n n' : ℤ} (h : n = n') (i : ℕ) :
+    M.cyclicι n i ≫ (M.cyclic.XIsoOfEq h).hom =
+      (M.complex.XIsoOfEq (by omega)).hom ≫ M.cyclicι n' i := by
+  subst h
+  simp
+
 /-- On the `u ^ 0`-column the differential of `CC(M)` is `b`. -/
 @[simp, reassoc]
 lemma cyclicι_d_zero (n m : ℤ) :

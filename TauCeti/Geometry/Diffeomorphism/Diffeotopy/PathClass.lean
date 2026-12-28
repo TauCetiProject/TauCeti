@@ -254,6 +254,12 @@ theorem reverse_mem_sliceSubgroup (hΦ : Φ ∈ sliceSubgroup S) : Φ.reverse �
   rw [reverse_def]
   exact reparam_mem_sliceSubgroup hΦ _
 
+/-- The initial part `s ↦ φ_{t s}` of a diffeotopy through `S` is a diffeotopy through `S`. -/
+theorem initialPart_mem_sliceSubgroup (hΦ : Φ ∈ sliceSubgroup S) (t : I) :
+    Φ.initialPart t ∈ sliceSubgroup S := by
+  rw [initialPart_def]
+  exact reparam_mem_sliceSubgroup hΦ _
+
 /-- The concatenation of two diffeotopies through `S` is a diffeotopy through `S`. -/
 theorem concat_mem_sliceSubgroup (hΦ : Φ ∈ sliceSubgroup S) (hΨ : Ψ ∈ sliceSubgroup S)
     (hn : n ≤ ∞) : Φ.concat Ψ hn ∈ sliceSubgroup S := by

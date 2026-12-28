@@ -58,6 +58,8 @@ linear parameter with a basis gives a parameter with values in `G`, is treated i
   morphism of representations.
 * `TauCeti.GroupWeilDeligneParameter.conj`: the conjugate of a parameter by a point of the group.
 * `TauCeti.GroupWeilDeligneParameter.map`: the image of a parameter under a morphism of groups.
+* `TauCeti.GroupWeilDeligneParameter.centralTwist`: the product of the homomorphism with a
+  homomorphism to the centre of the group.
 
 ## Main results
 
@@ -319,6 +321,24 @@ theorem conj_mul (g h : WithConv (H →ₐ[E] E)) : D.conj (g * h) = (D.conj h).
   GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp [mul_assoc]) <| by
     simp only [conj_N, map_mul, ← Derivation.adRepresentation_apply, mul_apply_eq_comp]
 
+variable {D} in
+/-- Finiteness of the inertia image is invariant under conjugation. -/
+theorem finite_image_conj_φ_ker (hI : (D.φ '' (deg.ker : Set W)).Finite)
+    (g : WithConv (H →ₐ[E] E)) : ((D.conj g).φ '' (deg.ker : Set W)).Finite := by
+  simpa only [Set.image_image, ← conj_φ] using hI.image fun x ↦ g * x * g⁻¹
+
+variable {D} in
+/-- Let `S` be a subgroup of the points such that every conjugate of `D` by a point of `S` which has
+the same homomorphism as `D'` is conjugate to `D'` by a point of `S`. Then `D` and `D'` are
+conjugate by a point of `S` exactly when their homomorphisms are. -/
+theorem exists_conj_eq_iff_of_forall_conj {D' : GroupWeilDeligneParameter E W H deg q}
+    {S : Subgroup (WithConv (H →ₐ[E] E))}
+    (h : ∀ g ∈ S, D'.φ = (D.conj g).φ → ∃ g' ∈ S, (D.conj g).conj g' = D') :
+    (∃ g ∈ S, D.conj g = D') ↔ ∃ g ∈ S, ∀ w, D'.φ w = g * D.φ w * g⁻¹ := by
+  refine ⟨fun ⟨g, hg, hD⟩ ↦ ⟨g, hg, fun w ↦ by rw [← hD, conj_φ]⟩, fun ⟨g, hg, hφ⟩ ↦ ?_⟩
+  obtain ⟨g', hg', hD⟩ := h g hg (MonoidHom.ext fun w ↦ by rw [hφ, conj_φ])
+  exact ⟨g' * g, mul_mem hg' hg, by rw [conj_mul, hD]⟩
+
 /-- **Conjugate parameters have isomorphic composites**: for an algebraic representation `ρ` on `M`,
 the automorphism `ρ(g)` is an isomorphism from the composite of `D` to that of its conjugate
 by `g`. -/
@@ -331,10 +351,8 @@ def algebraicCompConjIso (g : WithConv (H →ₐ[E] E)) (M : Type*) [AddCommGrou
         rw [algebraicComp_r, algebraicComp_r, conj_φ, ← Module.End.mul_eq_comp,
           ← Module.End.mul_eq_comp, ← map_mul, ← map_mul, inv_mul_cancel_right]
       comp_N := by
-        rw [algebraicComp_N, algebraicComp_N, conj_N,
-          ← basePointsRepresentation_mul_differential_mul, ← Module.End.mul_eq_comp,
-          ← Module.End.mul_eq_comp, mul_assoc _ _ (_ : Module.End E M), ← map_mul, inv_mul_cancel,
-          map_one, mul_one] }
+        rw [algebraicComp_N, algebraicComp_N, conj_N, ← Module.End.mul_eq_comp,
+          ← Module.End.mul_eq_comp, basePointsRepresentation_mul_differential] }
     ((Module.End.isUnit_iff _).1 ((Group.isUnit g).map (basePointsRepresentation M)))
 
 @[simp]
@@ -353,6 +371,82 @@ theorem map_conj {H' : Type*} [CommRing H'] [HopfAlgebra E H'] (f : H' →ₐc[E
       Bialgebra.CounitAlgebra.mapDomain_pointsMulEquiv_symm_apply, conj_N, map_N]
 
 end Conj
+
+/-! ### Central twists -/
+
+section CentralTwist
+
+open scoped IsMulCommutative
+
+variable (D : GroupWeilDeligneParameter E W H deg q)
+
+/-- The **central twist** `(z φ, N)` of a parameter by a homomorphism `z` with open kernel from `W`
+to the centre of the group: the homomorphism is `w ↦ z(w) φ(w)`, and the monodromy is unchanged.
+The centre is that of the group scheme: its points stay central after every change of coefficients
+(`TauCeti.HopfAlgebra.center`), so they act trivially on the Lie algebra. -/
+def centralTwist (z : W →* HopfAlgebra.center E H E) (hz : IsOpen (z.ker : Set W)) :
+    GroupWeilDeligneParameter E W H deg q where
+  φ := HopfAlgebra.centralTwist z D.φ
+  isOpen_ker := Subgroup.isOpen_mono (H₁ := z.ker ⊓ D.φ.ker)
+    (fun w hw ↦ by
+      rw [Subgroup.mem_inf, MonoidHom.mem_ker, MonoidHom.mem_ker] at hw
+      rw [MonoidHom.mem_ker, HopfAlgebra.centralTwist_apply, hw.1, hw.2, OneMemClass.coe_one,
+        one_mul])
+    (by rw [Subgroup.coe_inf]; exact hz.inter D.isOpen_ker)
+  N := D.N
+  exists_iterate_N := D.exists_iterate_N
+  adDerivation_N w := by
+    rw [HopfAlgebra.centralTwist_apply, map_mul,
+      ← Derivation.adRepresentation_apply, map_mul, mul_apply_eq_comp]
+    simp only [Derivation.adRepresentation_apply]
+    rw [D.adDerivation_N, ← Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm,
+      ← Derivation.mapValue_ofId_eq_pointInCounitAlgebra,
+      Derivation.adDerivation_eq_self_of_isCentralPoint _
+        ((HopfAlgebra.mem_center.1 (z w).property).mapValue _)]
+
+variable (z z' : W →* HopfAlgebra.center E H E) (hz : IsOpen (z.ker : Set W))
+  (hz' : IsOpen (z'.ker : Set W))
+
+/-- The homomorphism of a central twist. -/
+@[simp]
+theorem centralTwist_φ (w : W) : (D.centralTwist z hz).φ w = z w * D.φ w :=
+  HopfAlgebra.centralTwist_apply z D.φ w
+
+/-- A central twist does not change the monodromy. -/
+@[simp]
+theorem centralTwist_N : (D.centralTwist z hz).N = D.N :=
+  (rfl)
+
+/-- The twist by the trivial homomorphism is the identity. -/
+@[simp]
+theorem centralTwist_one (h1 : IsOpen ((1 : W →* HopfAlgebra.center E H E).ker : Set W)) :
+    D.centralTwist 1 h1 = D :=
+  GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp) (centralTwist_N D 1 h1)
+
+/-- Twisting by `z` and then by `z'` is twisting by `z' * z`. -/
+@[simp]
+theorem centralTwist_centralTwist :
+    (D.centralTwist z hz).centralTwist z' hz' =
+      D.centralTwist (z' * z)
+        (Subgroup.isOpen_mono (MonoidHom.ker_inf_ker_le_ker_mul z' z) (hz'.inter hz)) :=
+  GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp [mul_assoc]) <| by
+    simp only [centralTwist_N]
+
+/-- Twisting by `z` and then by `z⁻¹` gives back the parameter. -/
+theorem centralTwist_centralTwist_inv (hzi : IsOpen ((z⁻¹).ker : Set W)) :
+    (D.centralTwist z hz).centralTwist z⁻¹ hzi = D :=
+  GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp) <| by simp only [centralTwist_N]
+
+/-- Central twists commute with conjugation. -/
+@[simp]
+theorem conj_centralTwist (g : WithConv (H →ₐ[E] E)) :
+    (D.centralTwist z hz).conj g = (D.conj g).centralTwist z hz :=
+  GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by
+    simp only [conj_φ, centralTwist_φ, ← mul_assoc,
+      ((HopfAlgebra.mem_center.1 (z w).property).commute g).eq]) <| by
+    simp only [conj_N, centralTwist_N]
+
+end CentralTwist
 
 end GroupWeilDeligneParameter
 

@@ -943,8 +943,8 @@ def sectionClassicalPrincipalSymbolLinearMap :
     sectionClassicalPrincipalSymbol_mem_sectionHomogeneousCotangentSymbols⟩
   map_add' P Q := Subtype.ext <| funext fun x ↦ funext fun ξ ↦
     sectionClassicalPrincipalSymbol_add P.property Q.property x ξ
-  map_smul' c P := Subtype.ext <| funext fun x ↦ funext fun ξ ↦
-    sectionClassicalPrincipalSymbol_smul P.property c x ξ
+  map_smul' c _ := Subtype.ext <| funext fun x ↦ funext fun ξ ↦
+    sectionClassicalPrincipalSymbol_smul c x ξ
 
 @[simp]
 theorem coe_sectionClassicalPrincipalSymbolLinearMap_apply
