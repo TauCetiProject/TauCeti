@@ -78,9 +78,9 @@ real eigenvalue `μ ≥ 1`. For a map `f × g` of `V × W` that expands along `V
 * `LinearMap.det_one_sub_pos_of_not_hasEigenvalue`: no real eigenvalue `μ ≥ 1` gives
   `0 < det (1 - f)`.
 * `LinearMap.det_one_sub_nonneg_of_not_hasEigenvalue`: no real eigenvalue `μ > 1` gives
-  `0 ≤ det (1 - f)`.
+  `0 ≤ det (1 - f)` in every dimension.
 * `LinearMap.det_one_sub_pos_iff_of_not_hasEigenvalue`: if there is no real eigenvalue `μ > 1`, then
-  `0 < det (1 - f)` exactly when `f` has no nonzero fixed vector.
+  in finite dimension `0 < det (1 - f)` exactly when `f` has no nonzero fixed vector.
 * `LinearMap.sign_det_one_sub_of_not_hasEigenvalue`: no real eigenvalue in `[0, 1]` gives
   `sgn det (1 - f) = (-1) ^ (dim V) * sgn det f`.
 * `LinearMap.sign_det_one_sub_prodMap_of_not_hasEigenvalue`,
@@ -342,15 +342,19 @@ theorem det_one_sub_pos_of_not_hasEigenvalue {f : Module.End ℝ V}
     (f.charpoly_monic.leadingCoeff ▸ zero_le_one)
   rwa [eval_charpoly, map_one] at h
 
-/-- If `f` has no real eigenvalue `μ > 1`, then `det (1 - f) ≥ 0`: the characteristic polynomial
-`det (t - f)` is monic and has no root `t > 1`. -/
+omit [FiniteDimensional ℝ V] in
+/-- If `f` has no real eigenvalue `μ > 1`, then `det (1 - f) ≥ 0`. In finite dimension the
+characteristic polynomial is monic with no root above `1`. Otherwise the determinant is `1`. -/
 theorem det_one_sub_nonneg_of_not_hasEigenvalue {f : Module.End ℝ V}
     (hf : ∀ μ : ℝ, 1 < μ → ¬ f.HasEigenvalue μ) : 0 ≤ (1 - f).det := by
-  have h := zero_le_eval_of_roots_le_of_leadingCoeff_nonneg (P := f.charpoly) (x := 1)
-    (fun y hy ↦ le_of_not_gt fun h1 ↦
-      hf y h1 ((Module.End.hasEigenvalue_iff_isRoot_charpoly f y).mpr hy))
-    (f.charpoly_monic.leadingCoeff ▸ zero_le_one)
-  rwa [eval_charpoly, map_one] at h
+  by_cases hV : Module.Finite ℝ V
+  · have h := zero_le_eval_of_roots_le_of_leadingCoeff_nonneg (P := f.charpoly) (x := 1)
+      (fun y hy ↦ le_of_not_gt fun h1 ↦
+        hf y h1 ((Module.End.hasEigenvalue_iff_isRoot_charpoly f y).mpr hy))
+      (f.charpoly_monic.leadingCoeff ▸ zero_le_one)
+    rwa [eval_charpoly, map_one] at h
+  · rw [det_eq_one_of_not_module_finite hV]
+    exact zero_le_one
 
 /-- If `f` has no real eigenvalue `μ > 1`, then `det (1 - f) > 0` exactly when `f` has no nonzero
 fixed vector. -/

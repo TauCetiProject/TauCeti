@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Lie.Derivation.Continuous
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Differential
-import TauCeti.Order.Filter.AtTopBot.Group
 
 /-!
 # Derivations with coefficients in the continuous differentials
@@ -97,30 +96,9 @@ private theorem hasSum_toEnd (ξ : CompletedDifferential ι k) (b : B) :
   exact hasSum_centerLift c hc (tendsto_apply hδ b) ξ
 
 private theorem continuous_toEnd (ξ : CompletedDifferential ι k) :
-    Continuous (toEnd c hc hδ ξ) := by
-  refine continuous_of_continuousAt_zero _ ?_
-  rw [ContinuousAt, map_zero, (IsLinearTopology.hasBasis_open_submodule B).tendsto_right_iff]
-  intro U hU
-  obtain ⟨N₁, h₁⟩ := exists_nat_forall_center_mul_mem hc (hU.mem_nhds U.zero_mem)
-  obtain ⟨S, hS, V, hV, hSV⟩ := mem_prod_iff.1 (hδ 0 (hU.mem_nhds U.zero_mem))
-  obtain ⟨N₂, -, h₂⟩ := (atBot_basis_Iio_neg_natCast.comap Prod.snd).mem_iff.1 hS
-  -- only finitely many terms are not controlled by the coefficient or by the index
-  have hfin := finite_setOf_proj_coeff_ne_zero ξ (max N₁ N₂)
-  have hnhds : ∀ᶠ b in 𝓝 (0 : B), ∀ p ∈ {p : ι × ℤ | -((max N₁ N₂ : ℕ) : ℤ) ≤ p.2 ∧
-      proj (max N₁ N₂) (coeff p ξ) ≠ 0},
-        ((δ p : derivationLieAlgebra k B) : Module.End k B) b ∈ U :=
-    (eventually_all_finite hfin).2 fun p _ ↦
-      (continuousDerivationLieAlgebra.continuous (δ p)).tendsto' 0 0 (map_zero _)
-        (hU.mem_nhds U.zero_mem)
-  filter_upwards [hnhds, hV] with b hb hbV
-  refine (hasSum_toEnd c hc hδ ξ b).mem (U.toAddSubgroup.isClosed_of_isOpen hU) fun p ↦ ?_
-  by_cases hp : -((max N₁ N₂ : ℕ) : ℤ) ≤ p.2
-  · by_cases hpξ : proj (max N₁ N₂) (coeff p ξ) = 0
-    · exact h₁ _ (proj_eq_zero_of_le (le_max_left _ _) hpξ) _
-    · exact U.smul_mem _ (hb p ⟨hp, hpξ⟩)
-  · refine U.smul_mem _ (hSV (Set.mk_mem_prod (h₂ ?_) hbV))
-    rw [Set.mem_preimage, Set.mem_Iio]
-    omega
+    Continuous (toEnd c hc hδ ξ) :=
+  (continuous_centerLift_uncurry c hc (tendsto_apply hδ) hδ
+    fun p ↦ continuousDerivationLieAlgebra.continuous (δ p)).comp (.prodMk_left ξ)
 
 variable [SeparatelyContinuousMul B]
 

@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.Probability.Distributions.Poisson.Basic
+public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Probability.UniformOn
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Pi.Cond
@@ -25,7 +26,9 @@ ball `a` with law `P a`. This file bounds the total variation distance between t
 number of empty boxes and the Poisson law with the same mean, for arbitrary laws `P a`, and
 evaluates the bound when every ball is uniform: for `k` balls and `n ≥ 1` boxes the mean is
 `λ = n (1 - 1/n) ^ k` and the distance is at most
-`2 (1 - e^(-λ)) / λ · (λ² - n (n - 1) (1 - 2/n) ^ k)`.
+`2 (1 - e^(-λ)) / λ · (λ² - n (n - 1) (1 - 2/n) ^ k)`. The same monotone coupling shows that the
+variance of the number of empty boxes is at most its mean, which together with Chebyshev's
+inequality is how the coupon collector gives lower bounds on mixing times.
 
 Total variation is Mathlib's `MeasureTheory.tvDist`, which on probability measures takes values in
 `[0, 2]`. At `λ = 0` the factor `(1 - exp (-λ)) / λ` is Lean's `0`, and the bounds hold as written
@@ -36,6 +39,10 @@ there.
 * `TauCeti.Probability.integral_card_emptyBoxes_pi`,
   `TauCeti.Probability.integral_card_emptyBoxes_mul_sub_one_pi`: the mean and the second factorial
   moment of the number of empty boxes.
+* `TauCeti.Probability.variance_card_emptyBoxes_pi_le`: the variance of the number of empty boxes
+  is at most its mean.
+* `TauCeti.Probability.integral_card_emptyBoxes`, `TauCeti.Probability.variance_card_emptyBoxes_le`:
+  for uniform balls, the mean is `n (1 - 1/n) ^ k` and the variance is at most the mean.
 * `TauCeti.Probability.tvDist_emptyBoxes_pi_le`: Poisson approximation of the number of empty
   boxes for independent balls with arbitrary laws.
 * `TauCeti.Probability.tvDist_emptyBoxes_le`: the explicit bound for uniform balls.
@@ -55,6 +62,8 @@ probability that both are empty.
   arXiv:1109.1880, version 1. Example 4.15, pp. 53-54 of the arXiv version.
 * A. D. Barbour, Lars Holst and Svante Janson, *Poisson Approximation*, Oxford University Press,
   1992, Chapter 6.
+* D. A. Levin and Y. Peres, with contributions by E. L. Wilmer, *Markov Chains and Mixing Times*,
+  second edition, American Mathematical Society, 2017, Lemma 7.13.
 -/
 
 public section
@@ -162,6 +171,18 @@ theorem integral_card_emptyBoxes_mul_sub_one_pi (P : α → Measure β)
   rw [integral_map (measurable_of_finite _).aemeasurable (.of_discrete)] at h
   simpa only [occurrences_emptyIndicators, measureReal_emptyIndicators_and] using h
 
+/-- **The variance of the number of empty boxes is at most its mean.** For independent balls with
+arbitrary laws, redrawing the balls in a box couples the indicators of the empty boxes
+monotonically, so the variance of their number is at most its mean, the sum over the boxes of the
+probability of being empty. -/
+theorem variance_card_emptyBoxes_pi_le (P : α → Measure β) [∀ a, IsProbabilityMeasure (P a)] :
+    Var[fun b ↦ (#{c | ∀ a, b a ≠ c} : ℝ); Measure.pi P] ≤ ∑ c, ∏ a, (P a).real {c}ᶜ := by
+  have h := variance_occurrences_le_intensity _ (exists_isCoupling_emptyIndicators P)
+  rw [variance_map (measurable_of_finite _).aemeasurable (measurable_of_finite _).aemeasurable]
+    at h
+  simpa only [Function.comp_def, occurrences_emptyIndicators, coe_intensity,
+    measureReal_emptyIndicators] using h
+
 /-- **Poisson approximation of the number of empty boxes, for arbitrary laws.** Let the balls
 `a : α` fall independently into the boxes `β`, the ball `a` with law `P a`, and let `r` be the mean
 number of empty boxes. The law of the number of empty boxes is within
@@ -185,6 +206,46 @@ theorem tvDist_emptyBoxes_pi_le (P : α → Measure β) [∀ a, IsProbabilityMea
   simp_rw [intensity_sub_variance_occurrences, hint, hmap, hξ,
     measureReal_emptyIndicators_and] at h
   exact h
+
+omit [DecidableEq β] in
+/-- For uniform balls, the sum over the boxes of the probability of being empty is
+`n (1 - 1/n) ^ k`. -/
+private theorem sum_prod_uniformOn_real_compl_singleton :
+    ∑ c : β, ∏ _a : α, (uniformOn (Set.univ : Set β)).real {c}ᶜ =
+      Fintype.card β * (1 - 1 / Fintype.card β : ℝ) ^ Fintype.card α := by
+  -- Without boxes both sides are `0`.
+  rcases isEmpty_or_nonempty β with hβ | hβ
+  · simp
+  have h1 (c : β) :
+      (uniformOn (Set.univ : Set β)).real {c}ᶜ = 1 - 1 / (Fintype.card β : ℝ) := by
+    rw [probReal_compl_eq_one_sub (measurableSet_singleton c), ← coe_singleton,
+      uniformOn_univ_real_finset, card_singleton, Nat.cast_one]
+  simp only [h1, prod_const, sum_const, card_univ, nsmul_eq_mul]
+
+/-- **The mean number of empty boxes for uniform balls.** If the `k = Fintype.card α` balls fall
+independently and uniformly into the `n = Fintype.card β` boxes, the mean number of empty boxes is
+`n (1 - 1/n) ^ k`. -/
+theorem integral_card_emptyBoxes :
+    ∫ b, (#{c | ∀ a, b a ≠ c} : ℝ) ∂uniformOn (Set.univ : Set (α → β)) =
+      Fintype.card β * (1 - 1 / Fintype.card β : ℝ) ^ Fintype.card α := by
+  rcases isEmpty_or_nonempty β with hβ | hβ
+  · simp
+  rw [uniformOn_univ_pi, integral_card_emptyBoxes_pi, sum_prod_uniformOn_real_compl_singleton]
+
+/-- **The variance of the number of empty boxes for uniform balls.** If the `k = Fintype.card α`
+balls fall independently and uniformly into the `n = Fintype.card β` boxes, the variance of the
+number of empty boxes is at most its mean `n (1 - 1/n) ^ k`. -/
+theorem variance_card_emptyBoxes_le :
+    Var[fun b : α → β ↦ (#{c | ∀ a, b a ≠ c} : ℝ); uniformOn Set.univ] ≤
+      Fintype.card β * (1 - 1 / Fintype.card β : ℝ) ^ Fintype.card α := by
+  rcases isEmpty_or_nonempty β with hβ | hβ
+  · have h0 : (fun b : α → β ↦ (#{c | ∀ a, b a ≠ c} : ℝ)) = 0 := by
+      ext b
+      simp
+    rw [h0, variance_zero]
+    simp
+  rw [uniformOn_univ_pi, ← sum_prod_uniformOn_real_compl_singleton]
+  exact variance_card_emptyBoxes_pi_le _
 
 /-- **Poisson approximation of the number of empty boxes.** Let the `k = Fintype.card α` balls
 `a : α` fall independently and uniformly into the `n = Fintype.card β ≥ 1` boxes `c : β`, and let
@@ -214,10 +275,7 @@ theorem tvDist_emptyBoxes_le [Nonempty β] :
   have hr : (((Fintype.card β : ℝ≥0) *
       (1 - 1 / (Fintype.card β : ℝ≥0)) ^ Fintype.card α : ℝ≥0) : ℝ) =
         ∑ c : β, ∏ _a : α, (uniformOn (Set.univ : Set β)).real {c}ᶜ := by
-    have h1 (c : β) :
-        (uniformOn (Set.univ : Set β)).real {c}ᶜ = 1 - 1 / (Fintype.card β : ℝ) := by
-      rw [← coe_singleton, hcompl, card_singleton, Nat.cast_one]
-    simp only [h1, prod_const, sum_const, card_univ, nsmul_eq_mul]
+    rw [sum_prod_uniformOn_real_compl_singleton]
     push_cast [NNReal.coe_sub hn']
     ring
   have hpair : ∑ q ∈ (univ : Finset β).offDiag,

@@ -149,17 +149,8 @@ theorem _root_.LinearMap.hopfAverage_restrictScalars (f : N →ₗ[A] P) (φ : H
 theorem coact_hopfAverage (hφ : φ.IsLeftInvariantIntegral) (f : N →ₗ[A] P) (n : N) :
     coact (R := R) (C := H) (f.hopfAverage φ n) =
       ((f.hopfAverage φ).restrictScalars R).rTensor H (coact n) := by
-  let := Comodule.cofree R H P
-  let F := Hom.cofreeLift (C := H) (f.restrictScalars R)
-  rw [LinearMap.hopfAverage_apply, coact_integralRetraction hφ,
-    LinearMap.hopfAverage_restrictScalars]
-  have hF := F.map_coact_apply n
-  dsimp only [F] at hF
-  rw [Hom.cofreeLift_apply, Comodule.cofree_coact, ← Comodule.cofreeCoact_def,
-    Hom.cofreeLift_toLinearMap] at hF
-  refine (congrArg ((integralRetraction P φ).rTensor H) hF.symm).trans ?_
-  exact (LinearMap.rTensor_comp_apply H (integralRetraction P φ)
-    ((f.restrictScalars R).rTensor H ∘ₗ coact (R := R) (C := H) (M := N)) (coact n)).symm
+  rw [LinearMap.hopfAverage_apply, LinearMap.hopfAverage_restrictScalars]
+  exact coact_integralRetraction_rTensor_coact hφ (f.restrictScalars R) n
 
 /-- Averaging does not change an equivariant map when `φ 1 = 1`. -/
 theorem hopfAverage_eq_self (h1 : φ 1 = 1) {f : N →ₗ[A] P}

@@ -432,13 +432,6 @@ theorem exists_relEntropy_minOn_of_pos (K : Matrix ι κ ℝ) (a : ι → ℝ) (
 
 /-! ### Linearity of the marginal constraints -/
 
-/-- The row and column sums of a sum of two matrices are the sums of their row and column sums. -/
-theorem HasMarginals.add {P Q : Matrix ι κ ℝ} {a a' : ι → ℝ} {b b' : κ → ℝ}
-    (hP : HasMarginals P a b) (hQ : HasMarginals Q a' b') :
-    HasMarginals (P + Q) (a + a') (b + b') :=
-  ⟨fun i => by simp [Finset.sum_add_distrib, hP.1 i, hQ.1 i],
-    fun j => by simp [Finset.sum_add_distrib, hP.2 j, hQ.2 j]⟩
-
 /-- The row and column sums of a scalar multiple of a matrix are the same multiple of its row and
 column sums. -/
 theorem HasMarginals.smul {P : Matrix ι κ ℝ} {a : ι → ℝ} {b : κ → ℝ} (hP : HasMarginals P a b)

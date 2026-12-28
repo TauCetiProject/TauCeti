@@ -14,8 +14,8 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.DetSign
 /-!
 # The fixed-point determinant of a finite-order real action
 
-For a finite-order endomorphism `f` of a finite-dimensional real vector space, the
-determinant of `1 - f` is nonnegative. It is positive exactly when `f` has no nonzero
+For a finite-order endomorphism `f` of a real vector space, the determinant of `1 - f` is
+nonnegative. In finite dimension it is positive exactly when `f` has no nonzero
 fixed vector, including on the zero-dimensional space. Both statements specialize the ones for an
 endomorphism with no real eigenvalue greater than one,
 `LinearMap.det_one_sub_nonneg_of_not_hasEigenvalue` and
@@ -45,11 +45,11 @@ public section
 
 namespace LinearMap
 
-variable {V : Type*} [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]
+variable {V : Type*} [AddCommGroup V] [Module ℝ V]
 
 /-- A finite-order real endomorphism has positive fixed-point determinant exactly when
 it has no nonzero fixed vector. -/
-theorem det_one_sub_pos_iff_of_pow_eq_one (f : V →ₗ[ℝ] V) {n : ℕ}
+theorem det_one_sub_pos_iff_of_pow_eq_one [FiniteDimensional ℝ V] (f : V →ₗ[ℝ] V) {n : ℕ}
     (hn : 0 < n) (hf : f ^ n = 1) :
     0 < LinearMap.det (1 - f) ↔ ∀ v, f v = v → v = 0 :=
   det_one_sub_pos_iff_of_not_hasEigenvalue fun _ ↦
