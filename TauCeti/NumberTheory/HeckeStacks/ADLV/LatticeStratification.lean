@@ -222,31 +222,30 @@ theorem HasSuperbasicLabel.superbasicFrobenius_mem (hM : HasSuperbasicLabel r d 
       (algebraMap (𝕎 K) _ (p : 𝕎 K)) x ∈ M :=
   superbasicFrobenius_mem_of_hasRelativePosition hM.hasRelativePosition hx
 
-/-- The lattice `g W(K)^h` lies in `X_μ(b)` exactly when the coset of `g` is an affine
-Deligne–Lusztig point for `b` and `p^μ`. -/
-private theorem hasRelativePosition_smul_standard_iff_mk_mem
-    (g : GL (Fin h) (Localization.Away (p : 𝕎 K))) :
-    HasRelativePosition (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)) (fun i ↦ (μ i : ℤ))
-        (g • standard (𝕎 K) (Localization.Away (p : 𝕎 K)) (Fin h))
-        (wittFrobeniusTwist r (wittSuperbasicElement p h m K)
-          (g • standard (𝕎 K) (Localization.Away (p : 𝕎 K)) (Fin h))) ↔
-      (g : GL (Fin h) (Localization.Away (p : 𝕎 K)) ⧸ (GeneralLinearGroup.map (n := Fin h)
-        (algebraMap (𝕎 K) (Localization.Away (p : 𝕎 K)))).range) ∈
+/-- Let `W(S)` embed in `W(S)[1/p]`. The lattices `g W(S)^h` and `bσ(g W(S)^h)` are in relative
+position `μ` exactly when the coset of `g` is an affine Deligne–Lusztig point for `b` and `p^μ`. -/
+private theorem hasRelativePosition_smul_standard_iff_mk_mem {S : Type*} [CommRing S]
+    [FaithfulSMul (𝕎 S) (Localization.Away (p : 𝕎 S))]
+    (g : GL (Fin h) (Localization.Away (p : 𝕎 S))) :
+    HasRelativePosition (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 S)) (fun i ↦ (μ i : ℤ))
+        (g • standard (𝕎 S) (Localization.Away (p : 𝕎 S)) (Fin h))
+        (wittFrobeniusTwist r (wittSuperbasicElement p h m S)
+          (g • standard (𝕎 S) (Localization.Away (p : 𝕎 S)) (Fin h))) ↔
+      (g : GL (Fin h) (Localization.Away (p : 𝕎 S)) ⧸ (GeneralLinearGroup.map (n := Fin h)
+        (algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)))).range) ∈
       affineDeligneLusztigPoints (GeneralLinearGroup.map (Localization.awayNatCastMap p
-        ((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r))) _ (superbasicElement m
-          (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)).unit)
+        ((WittVector.frobenius : 𝕎 S →+* 𝕎 S) ^ r))) _ (superbasicElement m
+          (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 S)).unit)
         (GeneralLinearGroup.diagonal fun i ↦
-          (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)).unit ^ μ i) := by
-  have hσ : wittFrobeniusGL p (Fin h) r K = GeneralLinearGroup.map
-      (Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r)) := by
+          (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 S)).unit ^ μ i) := by
+  have hσ : wittFrobeniusGL p (Fin h) r S = GeneralLinearGroup.map
+      (Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 S →+* 𝕎 S) ^ r)) := by
     ext g i j
     simp
-  have hK : CommAlgCat.isPerfectFpAlgebra p (CommAlgCat.of K K) :=
-    CommAlgCat.isPerfectFpAlgebra_iff.mpr ⟨inferInstance, CharP.cast_eq_zero K p⟩
-  have := (mem_wittSphericalLocus_field_iff (hK := hK)).symm.trans
-    (smul_standard_mem_wittSphericalLocus_iff (r := r) (b := wittSuperbasicElement p h m K)
-      (μ := fun i ↦ (μ i : ℤ)) g)
-  simpa only [wittMapGL_self, hσ, zpow_natCast, wittSuperbasicElement] using this
+  rw [← hσ, mk_mem_affineDeligneLusztigPoints_iff _ mapsTo_wittFrobeniusGL_range,
+    MonoidHom.twistedConjugate_apply, wittFrobeniusTwist_smul_standard,
+    hasRelativePosition_smul_standard_iff, mul_assoc]
+  simp only [zpow_natCast, wittSuperbasicElement]
 
 /-- For a lattice `M` in `X_μ(b)` the function `φ_M`, translated by the degree of `M`, belongs to
 exactly one extended semi-module for `μ`. -/

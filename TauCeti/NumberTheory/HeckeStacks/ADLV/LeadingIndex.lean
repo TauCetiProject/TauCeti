@@ -713,7 +713,13 @@ theorem isSemiModule_leadingIndices_span [NeZero h] {m : ℕ} {σ : K →+* K} {
     (fun hbot => hu (funext fun i => Submodule.span_eq_bot.mp hbot _ ⟨i, rfl⟩))
     (bddBelow_leadingIndices_span u) hΦ
 
+end
+
 /-! ### The determinant and the residue basis -/
+
+section
+
+variable [CommRing K] {v : AddValuation K (WithTop ℤ)}
 
 /-- If the vectors `u i` have leading indices `a i` and the Leibniz term of the permutation `τ`
 has valuation `k`, then `∑ a ≤ h k + (0 + 1 + ⋯ + (h - 1))`. -/
@@ -816,6 +822,12 @@ theorem exists_map_det_eq_of_injective {u : Fin h → Fin h → K} {a : Fin h �
     rw [e.apply_symm_apply]
     exact Fin.ext (by have := hρ (τ i₀); rw [he]; omega)
   linarith
+
+end
+
+section
+
+variable [Field K] {v : AddValuation K (WithTop ℤ)}
 
 /-- The rows of a matrix with nonzero determinant have finite leading indices. -/
 private theorem exists_leadingIndex_eq_coe_of_det_ne_zero {w : Fin h → Fin h → K}
