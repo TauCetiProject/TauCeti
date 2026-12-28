@@ -210,12 +210,12 @@ instance : (forget C G).Linear R where
 
 section MapFunctor
 
-variable {D : Type u'} [Category.{v'} D] [Preadditive D] (F : C ⥤ D) [F.Additive]
+variable {D : Type u'} [Category.{v'} D] [Preadditive D] (F : C ⥤ D)
 
-instance : (mapFunctor G F).Additive where
+instance [F.Additive] : (mapFunctor G F).Additive where
   map_add := hom_ext F.map_add
 
-instance [Linear R D] [F.Linear R] : (mapFunctor G F).Linear R where
+instance [Linear R D] [F.PreservesZeroMorphisms] [F.Linear R] : (mapFunctor G F).Linear R where
   map_smul f r := hom_ext (F.map_smul r f.hom)
 
 end MapFunctor

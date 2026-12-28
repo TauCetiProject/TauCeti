@@ -67,12 +67,14 @@ noncomputable def parityTwist : AssociatorTwist (TLDetCat R δ) where
 theorem parityTwist_app_hom (X Y Z : TLDetCat R δ) :
     ((parityTwist R δ).app X Y Z).hom =
       ((-1) ^ (X.strands * Y.strands * Z.strands) : ℤˣ) • 𝟙 (X ⊗ Y ⊗ Z) :=
+  -- `forget R δ` sends both sides to those of the equation in `TLCat R δ`, by definition.
   (forget R δ).map_injective (TLCat.parityTwist_app_hom X.obj.obj Y.obj.obj Z.obj.obj)
 
 @[simp]
 theorem parityTwist_app_inv (X Y Z : TLDetCat R δ) :
     ((parityTwist R δ).app X Y Z).inv =
       ((-1) ^ (X.strands * Y.strands * Z.strands) : ℤˣ) • 𝟙 (X ⊗ Y ⊗ Z) :=
+  -- `forget R δ` sends both sides to those of the equation in `TLCat R δ`, by definition.
   (forget R δ).map_injective (TLCat.parityTwist_app_inv X.obj.obj Y.obj.obj Z.obj.obj)
 
 /-- The forgetful functor is monoidal from the parity twist of the determinant-graded category to
@@ -88,9 +90,36 @@ noncomputable instance : (AssociatorTwist.mapTwisted (parityTwist R δ) (TLCat.p
       (Category.comp_id (obj := TLCat R δ) _)).trans
         ((Category.id_comp (obj := TLCat R δ) _).trans (Category.id_comp (obj := TLCat R δ) _)).symm
 
-instance : (AssociatorTwist.mapTwisted (parityTwist R δ) (TLCat.parityTwist R δ)
-    (forget R δ)).Faithful :=
-  inferInstanceAs (forget R δ).Faithful
+@[simp]
+theorem mapTwisted_forget_ε :
+    ε (AssociatorTwist.mapTwisted (parityTwist R δ) (TLCat.parityTwist R δ) (forget R δ)) =
+      𝟙 (𝟙_ (TLCat.parityTwist R δ).Twisted) :=
+  (Functor.monoidalMapTwisted_ε (forget R δ) _).trans (by simp : ε (forget R δ) = 𝟙 _)
+
+@[simp]
+theorem mapTwisted_forget_μ (X Y : (parityTwist R δ).Twisted) :
+    μ (AssociatorTwist.mapTwisted (parityTwist R δ) (TLCat.parityTwist R δ) (forget R δ)) X Y =
+      𝟙 ((AssociatorTwist.mapTwisted (parityTwist R δ) (TLCat.parityTwist R δ) (forget R δ)).obj
+        (X ⊗ Y)) :=
+  (Functor.monoidalMapTwisted_μ (forget R δ) _ _ _).trans
+    (by simp : μ (forget R δ) ((parityTwist R δ).ofTwisted.obj X)
+      ((parityTwist R δ).ofTwisted.obj Y) = 𝟙 _)
+
+@[simp]
+theorem mapTwisted_forget_η :
+    η (AssociatorTwist.mapTwisted (parityTwist R δ) (TLCat.parityTwist R δ) (forget R δ)) =
+      𝟙 (𝟙_ (TLCat.parityTwist R δ).Twisted) :=
+  (Functor.monoidalMapTwisted_η (forget R δ) _).trans (by simp : η (forget R δ) = 𝟙 _)
+
+@[simp]
+theorem mapTwisted_forget_δ (X Y : (parityTwist R δ).Twisted) :
+    Functor.OplaxMonoidal.δ
+        (AssociatorTwist.mapTwisted (parityTwist R δ) (TLCat.parityTwist R δ) (forget R δ)) X Y =
+      𝟙 ((AssociatorTwist.mapTwisted (parityTwist R δ) (TLCat.parityTwist R δ) (forget R δ)).obj
+        (X ⊗ Y)) :=
+  (Functor.monoidalMapTwisted_δ (forget R δ) _ _ _).trans
+    (by simp : Functor.OplaxMonoidal.δ (forget R δ) ((parityTwist R δ).ofTwisted.obj X)
+      ((parityTwist R δ).ofTwisted.obj Y) = 𝟙 _)
 
 /-! ### The monoidal equivalence -/
 
@@ -126,6 +155,16 @@ noncomputable def signTwistFunctorOfAddEqZeroCompForgetIso :
         (TLCat.parityTwist R δ') (forget R δ') ≅
       forget R δ ⋙ TLCat.signTwistFunctorOfAddEqZero h :=
   Iso.refl _
+
+@[simp]
+theorem signTwistFunctorOfAddEqZeroCompForgetIso_hom_app (X : TLDetCat R δ) :
+    (signTwistFunctorOfAddEqZeroCompForgetIso h).hom.app X =
+      𝟙 ((TLCat.signTwistFunctorOfAddEqZero h).obj ((forget R δ).obj X)) := (rfl)
+
+@[simp]
+theorem signTwistFunctorOfAddEqZeroCompForgetIso_inv_app (X : TLDetCat R δ) :
+    (signTwistFunctorOfAddEqZeroCompForgetIso h).inv.app X =
+      𝟙 ((TLCat.signTwistFunctorOfAddEqZero h).obj ((forget R δ).obj X)) := (rfl)
 
 /-- Multiplication by the sign `TLDiagram.tensorSign n k = (-1) ^ (n * k.choose 2)` on
 `(n, a) ⊗ (k, b)`. -/
@@ -298,6 +337,7 @@ theorem parityTwist_eq_ofInvolution [Invertible (2 : R)] :
     (TLCat.parityTwist_eq_ofInvolution R δ)).trans ?_
   rw [AssociatorTwist.ofInvolution_app_hom, AssociatorTwist.ofInvolution_app_hom, Functor.map_add,
     Functor.map_smul, ← hp, ← hp, ← hp]
+  -- `forget R δ` is the identity on tensor products of morphisms and on identities, by definition.
   rfl
 
 end TauCeti.TLDetCat

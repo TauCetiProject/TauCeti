@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.TemperleyLieb.Category.DetGraded
 public import TauCeti.Algebra.TemperleyLieb.Category.Sign
+import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-!
 # The sign functor of the determinant-graded Temperley–Lieb category
@@ -77,12 +78,13 @@ theorem signFunctorOfAddEqZero_map_hom_hom {X Y : TLDetCat R δ} (f : X ⟶ Y) :
 theorem signFunctorOfAddEqZero_comp_forget :
     signFunctorOfAddEqZero h ⋙ forget R δ' = forget R δ ⋙ TLCat.signFunctorOfAddEqZero h := (rfl)
 
-instance : (signFunctorOfAddEqZero h).Additive where
-  map_add := (forget R δ').map_injective (TLCat.signFunctorOfAddEqZero h).map_add
+instance : (signFunctorOfAddEqZero h).Additive := by
+  unfold signFunctorOfAddEqZero
+  infer_instance
 
-instance : (signFunctorOfAddEqZero h).Linear R where
-  map_smul f r := (forget R δ').map_injective <|
-    (TLCat.signFunctorOfAddEqZero h).map_smul r f.hom.hom
+instance : (signFunctorOfAddEqZero h).Linear R := by
+  unfold signFunctorOfAddEqZero
+  infer_instance
 
 /-- The sign functor preserves the cups. -/
 @[simp]
@@ -123,6 +125,8 @@ that both functors are the identity on objects. -/
 noncomputable def signEquivalenceOfAddEqZero : TLDetCat R δ ≌ TLDetCat R δ' where
   functor := signFunctorOfAddEqZero h
   inverse := signFunctorOfAddEqZero ((add_comm δ' δ).trans h)
+  -- The forgetful functors send the three equations to those of the equivalence for `TLCat`, by
+  -- definition.
   unitIso := NatIso.ofComponents (fun X => Iso.refl X) fun f => (forget R δ).map_injective <|
     (TLCat.signEquivalenceOfAddEqZero h).unitIso.hom.naturality f.hom.hom
   counitIso := NatIso.ofComponents (fun X => Iso.refl X) fun f => (forget R δ').map_injective <|
