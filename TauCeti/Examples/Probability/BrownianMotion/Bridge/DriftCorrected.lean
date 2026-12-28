@@ -58,12 +58,14 @@ identically distributed steps of mean `0` and variance `1` converge in distribut
 transform of a Brownian bridge. -/
 example {Ω' : Type*} [MeasurableSpace Ω'] {P' : Measure Ω'} [IsProbabilityMeasure P]
     [IsProbabilityMeasure P'] {b : Ω → C(I, ℝ)} (hb : IsBrownianBridge b P) {ξ : ℕ → Ω' → ℝ}
-    (hξ : iIndepFun ξ P') (hident : ∀ i, IdentDistrib (ξ i) (ξ 0) P' P') (hL2 : MemLp (ξ 0) 2 P')
+    (hξ : iIndepFun ξ P') (hident : ∀ i, IdentDistrib (ξ i) (ξ 0) P' P')
     (hmean : P'[ξ 0] = 0) (hvar : Var[ξ 0; P'] = 1) :
     TendstoInDistribution (fun (n : ℕ) ω ↦ vervaat (interpolate n fun j ↦
         (√n)⁻¹ * ∑ i ∈ Finset.range j, ξ i ω)) atTop (fun ω ↦ vervaat (b ω)) (fun _ ↦ P') P := by
   obtain ⟨Q, hQ⟩ := exists_isBrownianOnUnit
   have := hQ.isProbabilityMeasure
+  have hL2 : MemLp (ξ 0) 2 P' :=
+    memLp_two_of_variance_ne_zero (hident 0).aemeasurable_fst.aestronglyMeasurable (by simp [hvar])
   exact hQ.tendstoInDistribution_vervaat hb <| by
     simpa [hmean, hvar] using hξ.tendstoInDistribution_interpolate_brownian hident hL2 hQ
 

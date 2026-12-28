@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.ContinuousMap.Vervaat
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoPiMul
 
 /-!
 # Examples of Vervaat transforms of continuous paths
@@ -120,22 +121,12 @@ theorem driftCorrected_sinAddAffine (c d : ℝ) :
   simp [sinAddAffine_apply]
   ring
 
-/-- Centred at its minimum time `3 / 4`, the sine path is `x ↦ -cos (2 π x)`. -/
-private theorem sin_two_pi_mul_add (x : ℝ) :
-    Real.sin (2 * π * (3 / 4 + x)) = -Real.cos (2 * π * x) := by
-  rw [show 2 * π * (3 / 4 + x) = 2 * π * x + π / 2 + π by ring, Real.sin_add_pi,
-    Real.sin_add_pi_div_two]
-
-/-- The sine path takes the value `-1` at the time `3 / 4`. -/
-private theorem sin_two_pi_mul_three_quarters : Real.sin (2 * π * (3 / 4)) = -1 := by
-  simpa using sin_two_pi_mul_add 0
-
 /-- The first minimum time of `s ↦ sin (2 π s) + d` is `3 / 4`. -/
 theorem firstArgmin_sinAddAffine_zero (d : ℝ) :
     (firstArgmin (sinAddAffine 0 d) : ℝ) = 3 / 4 := by
   set s := firstArgmin (sinAddAffine 0 d) with hs
   have h := apply_firstArgmin_le (sinAddAffine 0 d) ⟨3 / 4, by norm_num, by norm_num⟩
-  simp only [← hs, sinAddAffine_apply, sin_two_pi_mul_three_quarters] at h
+  simp only [← hs, sinAddAffine_apply, Real.sin_two_pi_mul_three_quarters] at h
   obtain ⟨k, hk⟩ := Real.sin_eq_neg_one_iff.1
     (le_antisymm (by linarith) (Real.neg_one_le_sin (2 * π * s)))
   have hk' : (s : ℝ) = k - 1 / 4 := by
@@ -157,13 +148,13 @@ example (c d : ℝ) (t : I) : vervaat (sinAddAffine c d) t = 1 - Real.cos (2 * �
   rcases le_total ((firstArgmin (sinAddAffine 0 d) : ℝ) + t) 1 with h | h
   · rw [cyclicShift_apply_of_add_le_one _ h]
     simp only [driftCorrected_sinAddAffine, sinAddAffine_apply, hu,
-      sin_two_pi_mul_add, sin_two_pi_mul_three_quarters]
+      Real.sin_two_pi_mul_three_quarters_add, Real.sin_two_pi_mul_three_quarters]
     ring
   · rw [cyclicShift_apply_of_one_le_add _ h]
     simp only [driftCorrected_sinAddAffine, sinAddAffine_apply, hu,
-      sin_two_pi_mul_three_quarters]
+      Real.sin_two_pi_mul_three_quarters]
     rw [show 2 * π * (3 / 4 + t - 1) = 2 * π * (3 / 4 + t) - 2 * π by ring, Real.sin_sub_two_pi,
-      sin_two_pi_mul_add]
+      Real.sin_two_pi_mul_three_quarters_add]
     ring
 
 end TauCeti.Examples.Vervaat

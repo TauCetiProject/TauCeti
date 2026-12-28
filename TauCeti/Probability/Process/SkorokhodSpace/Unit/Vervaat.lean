@@ -378,7 +378,7 @@ the drift-corrected path of `g` as a càdlàg path. -/
 
 /-- For a continuous path `g`, the transform is `ContinuousMap.vervaat g` if and only if
 `g 0 = g 1`: at time `1` the two paths take the values `g 1 - g 0` and `0`. -/
-theorem vervaat_ofContinuous_eq_iff :
+@[simp] theorem vervaat_ofContinuous_eq_iff :
     vervaat (ofContinuous g) = ofContinuous g.vervaat ↔ g 0 = g 1 := by
   refine ⟨fun h ↦ ?_, vervaat_ofContinuous⟩
   have h1 := DFunLike.congr_fun h 1
