@@ -182,12 +182,12 @@ theorem integrableOn_legendrePi_algebraic_integrand {k α2 : ℝ} (hk : k ^ 2 < 
 
 /-! ### The quadratic moment of the first kind -/
 
-/-- The factor `1 - a t²` in the algebraic integrands stays positive on the unit interval
+/-- The factor `1 - a t²` in the algebraic integrands stays positive on `[-1, 1]`
 for every parameter `a < 1`. -/
-theorem one_sub_mul_sq_pos {a t : ℝ} (ha : a < 1) (ht : t ∈ Icc (0 : ℝ) 1) :
+theorem one_sub_mul_sq_pos {a t : ℝ} (ha : a < 1) (ht : t ^ 2 ≤ 1) :
     0 < 1 - a * t ^ 2 := by
   rcases le_total 0 a with ha₀ | ha₀
-  · exact sub_pos.mpr ((mul_le_of_le_one_right ha₀ (pow_le_one₀ ht.1 ht.2)).trans_lt ha)
+  · exact sub_pos.mpr ((mul_le_of_le_one_right ha₀ ht).trans_lt ha)
   · exact sub_pos.mpr ((mul_nonpos_of_nonpos_of_nonneg ha₀ (sq_nonneg t)).trans_lt zero_lt_one)
 
 /-- The quadratic moment of the algebraic first-kind integrand. -/
@@ -207,7 +207,7 @@ theorem integral_sq_div_sqrt_eq_legendreK_sub_legendreEc_div {k : ℝ}
   generalize k ^ 2 = m at hk₀ hk ⊢
   intro t ht
   have ht' : 0 < 1 - t ^ 2 := by nlinarith [ht.1, ht.2]
-  have hd := one_sub_mul_sq_pos hk (Ioo_subset_Icc_self ht)
+  have hd := one_sub_mul_sq_pos hk (pow_le_one₀ ht.1.le ht.2.le)
   simp only [← inv_sqrt_eq_rpow, ← sqrt_eq_rpow, sqrt_mul ht'.le]
   field_simp
   rw [sq_sqrt (by nlinarith)]
