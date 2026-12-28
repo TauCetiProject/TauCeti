@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.ElectricalNetwork.TransferCurrent
+public import TauCeti.Combinatorics.ElectricalNetwork.GroundedIncMatrix
 public import TauCeti.Combinatorics.ElectricalNetwork.UniformSpanningTree
-import TauCeti.Combinatorics.ElectricalNetwork.GroundedIncMatrix
-import TauCeti.Combinatorics.SimpleGraph.LapMatrix.MatrixTree
-import TauCeti.LinearAlgebra.ExteriorPower.Plucker.Determinantal
+public import TauCeti.Probability.Determinantal.BasisMeasure
+import TauCeti.Data.Set.PowersetCard
+import TauCeti.LinearAlgebra.Matrix.Minor
 
 /-!
 # The transfer-current theorem
@@ -32,6 +32,8 @@ it contains `S₂`.
 
 ## Main statements
 
+* `TauCeti.ElectricalNetwork.ust_eq_map_basisMeasure`: the weighted uniform spanning tree is the
+  random basis `Matrix.basisMeasure` of the weighted grounded incidence matrix.
 * `TauCeti.ElectricalNetwork.integral_ust_prod_add_eq_det`: the transfer-current theorem in
   generating form.
 * `TauCeti.ElectricalNetwork.ust_real_forall_mem_eq_det`: the transfer-current theorem.
@@ -50,8 +52,9 @@ it contains `S₂`.
 ## Implementation notes
 
 For an orientation of the graph of `N`, the squared maximal minors of the weighted grounded
-incidence matrix are the weights of the spanning trees, so the determinantal identity for
-projections `Matrix.sum_plucker_sq_mul_prod_eq` applies to that matrix.
+incidence matrix are the weights of the spanning trees, so `N.ust` is the determinantal measure on
+the bases of that matrix, and the theorem is the determinantal formula
+`Matrix.integral_basisMeasure_prod_add_eq_det` for it.
 
 ## References
 
@@ -73,17 +76,14 @@ namespace TauCeti.ElectricalNetwork
 variable {V : Type*} [Fintype V] [DecidableEq V] (N : ElectricalNetwork V)
   {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The determinantal identity for the weighted grounded incidence matrix, read on the spanning
-trees: for a set `S` of chosen darts, the weighted sum over the spanning trees `T` of
-`∏_{d ∈ S} ([d ∈ T] + x_d)` is `Z det (Y + diag x)_{S, S}`. -/
-private theorem sum_prod_edgeCond_mul_prod_dart [Nonempty V] [DecidableRel N.graph.Adj]
-    (O : DoubledQuiver.Orientation N.graph) (S : Finset O.carrier) (x : O.carrier → ℝ) :
-    ∑ T ∈ N.graph.spanningTrees, (∏ e ∈ T, N.edgeCond e) *
-        ∏ d ∈ S, ((if d.val.edge ∈ T then 1 else 0) + x d) =
-      (∑ T ∈ N.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e) *
-        (((Matrix.of fun d d' : O.carrier => N.transferCurrent d.val.toProd d'.val.toProd) +
-          diagonal x).submatrix (fun d : S => d.val) fun d : S => d.val).det := by
-  obtain ⟨z⟩ := ‹Nonempty V›
+/-- **The weighted uniform spanning tree is a random basis.** For every orientation of the graph of
+a network and every grounded vertex `z`, the weighted uniform spanning tree is the set of edges of
+the random basis of the weighted grounded incidence matrix. No connectivity is needed: on a
+disconnected network both measures are `0`. -/
+theorem ust_eq_map_basisMeasure (O : DoubledQuiver.Orientation N.graph) (z : V) :
+    N.ust = (N.groundedIncMatrix O z).basisMeasure.map
+      fun B => B.image fun d => d.val.edge := by
+  classical
   let := Fintype.ofFinite O.carrier
   let := LinearOrder.lift' (Fintype.equivFin O.carrier) (Fintype.equivFin O.carrier).injective
   let r : Fin (Fintype.card {x // x ≠ z}) ≃ {x // x ≠ z} := (Fintype.equivFin _).symm
@@ -92,27 +92,23 @@ private theorem sum_prod_edgeCond_mul_prod_dart [Nonempty V] [DecidableRel N.gra
     have := Fintype.card_pos_iff.2 ⟨z⟩
     simp only [ne_eq, Fintype.card_subtype_compl, Fintype.card_unique, card_singleton]
     omega
-  -- Enumerating the rows of `A` changes neither its Gram determinant nor its projection.
-  have hAA : A.submatrix r id * (A.submatrix r id)ᵀ = (A * Aᵀ).submatrix r r := by
-    rw [transpose_submatrix, ← submatrix_mul _ _ _ _ _ Function.bijective_id]
-  have hQ : (A.submatrix r id)ᵀ * (A.submatrix r id * (A.submatrix r id)ᵀ)⁻¹ * A.submatrix r id =
-      Aᵀ * (A * Aᵀ)⁻¹ * A := by
-    rw [hAA, inv_submatrix_equiv, transpose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv,
-      submatrix_id_id]
-  have h := sum_plucker_sq_mul_prod_eq (A.submatrix r id) S x
-  rw [hQ, hAA, det_submatrix_equiv_self, det_groundedIncMatrix_mul_transpose] at h
-  rw [← N.det_submatrix_transpose_groundedIncMatrix_mul_inv_mul_add_diagonal O z,
+  -- The weight of a set of darts is that of the spanning tree of its edges, if it has one.
+  have hweight (s : Set.powersetCard O.carrier (Fintype.card {x // x ≠ z})) :
+      (A.submatrix id (fun d : s.val => d.val) * (A.submatrix id (fun d : s.val => d.val))ᵀ).det =
+        if s.val.image (fun d => d.val.edge) ∈ N.graph.spanningTrees then
+          ∏ e ∈ s.val.image (fun d => d.val.edge), N.edgeCond e else 0 := by
+    rw [← plucker_groundedIncMatrix_sq N O z r s, plucker_sq_eq_det_mul_transpose]
+  rw [basisMeasure_eq_sum, Measure.map_finset_sum (measurable_of_finite _).aemeasurable, ust_eq_sum,
     ← rootedForests_singleton z, ← sum_powersetCard_ite_mem_rootedForests O _ hk,
-    rootedForests_singleton]
-  -- `convert` and `congr!` reconcile the decidable-equality instances on the darts.
-  convert h using 1
-  · refine sum_congr rfl fun s _ => ?_
-    rw [plucker_groundedIncMatrix_sq, ite_mul, zero_mul]
-    simp only [O.edge_injective.mem_finset_image]
-    congr!
-  · congr!
+    rootedForests_singleton, ← Set.powersetCard.sum_eq_sum_powersetCard_univ]
+  refine sum_congr rfl fun s _ => ?_
+  rw [hweight, det_groundedIncMatrix_mul_transpose,
+    Measure.map_smul _ (measurable_of_finite _).aemeasurable,
+    Measure.map_dirac' (measurable_of_finite _)]
+  split_ifs <;> simp
 
-/-- The transfer-current theorem in generating form for chosen darts of an orientation. -/
+/-- The transfer-current theorem in generating form for chosen darts of an orientation: the
+determinantal formula for the random basis of the weighted grounded incidence matrix. -/
 private theorem integral_ust_prod_add_eq_det_dart (hN : N.graph.Connected)
     (O : DoubledQuiver.Orientation N.graph) {f : ι → O.carrier} (hf : Function.Injective f)
     (t : ι → ℝ) :
@@ -120,21 +116,22 @@ private theorem integral_ust_prod_add_eq_det_dart (hN : N.graph.Connected)
       (Matrix.of (fun i j => N.transferCurrent (f i).val.toProd (f j).val.toProd) +
         diagonal t).det := by
   classical
-  have := hN.nonempty
+  let := Fintype.ofFinite O.carrier
+  obtain ⟨z⟩ := hN.nonempty
   have hx (i : ι) : Function.extend f t 0 (f i) = t i := hf.extend_apply t 0 i
-  have h := N.sum_prod_edgeCond_mul_prod_dart O (univ.map ⟨f, hf⟩) (Function.extend f t 0)
+  have hA : LinearIndependent ℝ (N.groundedIncMatrix O z).row := by
+    rw [← det_mul_transpose_pos_iff, det_groundedIncMatrix_mul_transpose]
+    exact N.sum_prod_edgeCond_pos_iff.2 hN
+  have h := integral_basisMeasure_prod_add_eq_det hA (univ.map ⟨f, hf⟩) (Function.extend f t 0)
+  rw [N.det_submatrix_transpose_groundedIncMatrix_mul_inv_mul_add_diagonal O z] at h
   simp only [prod_map, Function.Embedding.coeFn_mk, hx] at h
-  let g : ι ≃ univ.map ⟨f, hf⟩ :=
-    Equiv.ofBijective (fun i => ⟨f i, by simp⟩)
-      ⟨fun i j hij => hf (congrArg Subtype.val hij), fun ⟨d, hd⟩ => by simpa using hd⟩
-  have hg (i : ι) : (g i).val = f i := rfl
-  rw [← det_submatrix_equiv_self g] at h
-  rw [integral_ust]
-  simp only [smul_eq_mul, div_mul_eq_mul_div, ← sum_div]
-  rw [h, mul_div_cancel_left₀ _ (N.sum_prod_edgeCond_pos_iff.2 hN).ne']
+  rw [N.ust_eq_map_basisMeasure O z, integral_map (measurable_of_finite _).aemeasurable
+    (measurable_of_finite _).aestronglyMeasurable]
+  simp only [O.edge_injective.mem_finset_image]
+  rw [h, ← principalMinor_def, ← principalMinor_submatrix, principalMinor_univ]
   congr 1
   ext i j
-  simp [hg, diagonal_apply, hf.eq_iff, hx]
+  simp [diagonal_apply, hf.eq_iff, hx]
 
 /-- The transfer-current theorem in generating form for edges of the graph, with arbitrary
 orientations: reversing `e i` changes the sign of the row and of the column `i`. -/

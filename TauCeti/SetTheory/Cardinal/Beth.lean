@@ -70,26 +70,12 @@ theorem isStrongLimit_iff_exists_beth {μ : Cardinal.{u}} :
     IsStrongLimit μ ↔ ∃ o, IsSuccPrelimit o ∧ ℶ_ o = μ := by
   constructor
   · intro hμ
-    suffices ∀ o : Ordinal.{u}, μ ≤ ℶ_ o → ∃ a, ℶ_ a = μ by
-      obtain ⟨a, ha⟩ := this μ.ord (le_beth_ord μ)
-      exact ⟨a, isStrongLimit_beth.mp (ha.symm ▸ hμ), ha⟩
-    intro o
-    induction o using Ordinal.limitRecOn with
-    | zero =>
-      intro h
-      exact ⟨0, le_antisymm (beth_zero.trans_le hμ.aleph0_le) h⟩
-    | add_one o ih =>
-      intro h
-      apply ih
-      by_contra! hlt
-      rw [beth_add_one] at h
-      exact h.not_gt (hμ.isStrongPrelimit hlt)
-    | limit o ho ih =>
-      intro h
-      rcases h.eq_or_lt with heq | hlt
-      · exact ⟨o, heq.symm⟩
-      obtain ⟨a, ha, hμa⟩ := (isNormal_beth.lt_iff_exists_lt ho).mp hlt
-      exact ih a ha hμa.le
+    obtain ⟨a, ha, hlt⟩ := isNormal_beth.exists_map_le_lt_map_succ_of_exists_ge
+      ⟨μ.ord, le_beth_ord μ⟩ (beth_zero.trans_le hμ.aleph0_le)
+    rw [succ_eq_add_one, beth_add_one] at hlt
+    have heq : ℶ_ a = μ :=
+      le_antisymm ha (le_of_not_gt fun h => hlt.not_gt (hμ.isStrongPrelimit h))
+    exact ⟨a, isStrongLimit_beth.mp (heq.symm ▸ hμ), heq⟩
   · rintro ⟨o, ho, rfl⟩
     exact isStrongLimit_beth.mpr ho
 

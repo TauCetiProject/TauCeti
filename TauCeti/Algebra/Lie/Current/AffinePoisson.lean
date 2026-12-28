@@ -37,15 +37,19 @@ The bracket is built from the Lie–Poisson bracket of the polynomial currents w
 cocycle, in the basis `t^(-1-j) ⊗ b i`. It extends to the completion because the Lie bracket adds
 orders, and the residue cocycle vanishes on currents of positive total order. No finiteness of `L`
 and no assumption on the characteristic of `k` is needed. If `κ` identifies `L` with its dual, which
-forces `L` to have finite rank, then connections are exactly the characters of the coordinate
-algebra which are continuous for the discrete topology on `k`.
+forces `L` to have finite rank, then the connections over a commutative `k`-algebra `S` are exactly
+the characters of the coordinate algebra with values in `S` which are continuous for the discrete
+topology on `S`.
 
 ## Main definitions
 
 * `TauCeti.CurrentAlgebra.modeBasis`: the basis `t^(-1-j) ⊗ b i` of the polynomial currents.
 * `TauCeti.CurrentAlgebra.hamiltonian`: the linear function `H_x` of a current `x`.
 * `TauCeti.CurrentAlgebra.affinePoisson`: the affine Poisson bracket.
-* `TauCeti.CurrentAlgebra.evalConnection`: evaluation of functions at `d + A dt`.
+* `TauCeti.CurrentAlgebra.evalConnection`: evaluation of functions at `d + A dt`, where `A` may have
+  coefficients in any commutative `k`-algebra.
+* `TauCeti.CurrentAlgebra.genericConnection`: the connection over the stage `A_N` of the coordinate
+  algebra whose coordinates form the generic tuple.
 * `TauCeti.CurrentAlgebra.evalFirstOrder`: evaluation at the first-order deformation
   `d + (A + ε B) dt`.
 
@@ -60,8 +64,18 @@ algebra which are continuous for the discrete topology on `k`.
   connection.
 * `TauCeti.CurrentAlgebra.evalFirstOrder_vectorFieldDerivation_add_lie`: the Hamiltonian vector
   field of `H_x`.
-* `TauCeti.CurrentAlgebra.evalConnection_bijective`: connections are the continuous characters, for
-  the discrete topology on `k`.
+* `TauCeti.CurrentAlgebra.evalConnection_map`: evaluation is natural in the coefficient algebra, and
+  `TauCeti.CurrentAlgebra.evalConnection_map_add_smul_map` compares the first-order deformations
+  with the connections over algebras with a square-zero element.
+* `TauCeti.CurrentAlgebra.connectionCoordinates_bijective`: connections are tuples of Laurent
+  series, if `κ` identifies `L` with its dual.
+* `TauCeti.CurrentAlgebra.map_genericConnection`: connections are images of the generic one.
+* `TauCeti.CurrentAlgebra.evalConnection_bijective`: if `κ` identifies `L` with its dual, the
+  connections over a commutative `k`-algebra `S` are the characters with values in `S` which are
+  continuous for the discrete topology on `S`.
+* `TauCeti.CurrentAlgebra.ext_of_forall_evalConnection_eq`: over an infinite domain, and if `κ`
+  identifies `L` with its dual, functions on the space of connections are determined by their
+  values.
 
 ## References
 
@@ -325,15 +339,22 @@ end Bracket
 section Evaluation
 
 variable [AddCommGroup L] [Module k L] (b : Basis ι k L) (κ : LinearMap.BilinForm k L)
+  {S : Type*} [CommRing S] [Algebra k S]
 
-/-- The Laurent coordinates `q_i = κ(A, b i)` of the connection `d + A dt`. -/
-def connectionCoordinates (A : currentAlgebra k L) (i : ι) : k⸨X⸩ :=
-  LinearMap.BilinForm.baseChange k⸨X⸩ κ A (1 ⊗ₜ b i)
+/-- The Laurent coordinates `q_i = κ(A, b i)` of the connection `d + A dt`, where `A` is a current
+over a commutative `k`-algebra `S`, as an `S⸨X⸩`-linear map in `A`. -/
+def connectionCoordinates : S⸨X⸩ ⊗[k] L →ₗ[S⸨X⸩] ι → S⸨X⸩ :=
+  LinearMap.pi fun i ↦ LinearMap.flip (LinearMap.BilinForm.baseChange S⸨X⸩ κ) (1 ⊗ₜ b i)
+
+@[simp]
+theorem connectionCoordinates_tmul (f : S⸨X⸩) (x : L) (i : ι) :
+    connectionCoordinates b κ (f ⊗ₜ x) i = κ x (b i) • f := by
+  simp [connectionCoordinates, LinearMap.BilinForm.baseChange_tmul]
 
 @[simp]
 theorem coeff_connectionCoordinates (A : currentAlgebra k L) (i : ι) (j : ℤ) :
     (connectionCoordinates b κ A i).coeff j = κ (coeff k L j A) (b i) := by
-  rw [connectionCoordinates, coeff_baseChange_one_tmul]
+  rw [connectionCoordinates, LinearMap.pi_apply, LinearMap.flip_apply, coeff_baseChange_one_tmul]
 
 /-- A current of order at least `-N` has coordinates with poles of order at most `N`. -/
 theorem isPoleBound_connectionCoordinates {A : currentAlgebra k L} {N : ℕ}
@@ -342,25 +363,80 @@ theorem isPoleBound_connectionCoordinates {A : currentAlgebra k L} {N : ℕ}
     rw [coeff_connectionCoordinates, coeff_eq_zero_of_mem_orderSubmodule k L hA hj, map_zero,
       LinearMap.zero_apply]
 
-private theorem exists_mem_orderSubmodule_neg (A : currentAlgebra k L) :
-    ∃ N : ℕ, A ∈ orderSubmodule k L (-N) := by
-  obtain ⟨M, hM⟩ := exists_mem_orderSubmodule k L A
-  exact ⟨(-M).toNat, orderSubmodule_antitone k L (by omega) hM⟩
+/-- The coordinates of a connection have a common pole bound, even if there are infinitely many of
+them. -/
+theorem exists_isPoleBound_connectionCoordinates (A : S⸨X⸩ ⊗[k] L) :
+    ∃ N, IsPoleBound (connectionCoordinates b κ A) N := by
+  induction A using TensorProduct.inductionOn with
+  | add A B hA hB =>
+    obtain ⟨M, hM⟩ := hA
+    obtain ⟨N, hN⟩ := hB
+    rw [map_add]
+    exact ⟨max M N, (hM.mono (le_max_left M N)).add (hN.mono (le_max_right M N))⟩
+  | tmul f x =>
+    obtain ⟨N, hN⟩ := exists_isPoleBound fun _ : Unit ↦ f
+    exact ⟨N, isPoleBound_iff.2 fun i j hj ↦ by
+      rw [connectionCoordinates_tmul, HahnSeries.coeff_smul, isPoleBound_iff.1 hN () j hj,
+        smul_zero]⟩
 
-/-- **Evaluation at the connection `d + A dt`**, the character of the coordinate algebra with
-`q_(i,j) ↦ κ(A_j, b i)`. No finiteness of `L` is needed, because the coordinates of a
-current have a common pole bound. -/
-def evalConnection (A : currentAlgebra k L) : LaurentCoordinateAlgebra ι k →ₐ[k] k :=
-  eval (connectionCoordinates b κ A)
-    ((exists_mem_orderSubmodule_neg A).imp fun _ ↦ isPoleBound_connectionCoordinates b κ)
+variable {κ} in
+/-- **Connections are tuples of Laurent series.** If `κ` identifies `L` with its dual, a connection
+over a commutative `k`-algebra `S` is determined by its coordinates, which can be prescribed. The
+hypothesis on `κ` forces `L` to have finite rank. -/
+theorem connectionCoordinates_bijective (hκb : Function.Bijective κ) :
+    Function.Bijective (connectionCoordinates (S := S) b κ) := by
+  classical
+  have : Module.Free k L := .of_basis b
+  rcases subsingleton_or_nontrivial k with hk | hk
+  · have := Module.subsingleton k (S⸨X⸩ ⊗[k] L)
+    have := Module.subsingleton k (ι → S⸨X⸩)
+    exact ⟨Function.injective_of_subsingleton _, fun q ↦ ⟨0, Subsingleton.elim _ _⟩⟩
+  have := b.finite_of_surjective_dual hκb.2
+  have := Fintype.ofFinite ι
+  -- The coordinates are those in the basis dual to `b`.
+  let c : Basis ι S⸨X⸩ (S⸨X⸩ ⊗[k] L) :=
+    (b.dualBasis.map (LinearEquiv.ofBijective κ hκb).symm).baseChange S⸨X⸩
+  have hc (A : S⸨X⸩ ⊗[k] L) : connectionCoordinates b κ A = c.equivFun A := by
+    have h (i : ι) : (LinearMap.BilinForm.baseChange S⸨X⸩ κ).flip (1 ⊗ₜ b i) = c.coord i := by
+      refine c.ext fun j ↦ ?_
+      simp [c, LinearMap.BilinForm.baseChange_tmul, Finsupp.single_apply, eq_comm]
+    exact funext fun i ↦ LinearMap.congr_fun (h i) A
+  rw [_root_.funext hc]
+  exact c.equivFun.bijective
+
+variable {κ} in
+/-- **The generic connection** over the stage `A_N` of the coordinate algebra, if `κ` identifies `L`
+with its dual: the connection whose coordinates form the generic tuple. -/
+def genericConnection (hκb : Function.Bijective κ) (N : ℕ) : (Stage ι k N)⸨X⸩ ⊗[k] L :=
+  ((connectionCoordinates_bijective b hκb).surjective (genericTuple ι k N)).choose
+
+variable {κ} in
+@[simp]
+theorem connectionCoordinates_genericConnection (hκb : Function.Bijective κ) (N : ℕ) :
+    connectionCoordinates b κ (genericConnection b hκb N) = genericTuple ι k N :=
+  ((connectionCoordinates_bijective b hκb).surjective (genericTuple ι k N)).choose_spec
+
+/-- **Evaluation at the connection `d + A dt`**, the character of the coordinate algebra which sends
+`q_(i,j)` to the coefficient of order `j` of `κ(A, b i)`. Here `A` is a current over a commutative
+`k`-algebra `S`, and the values are in `S`. For `S = k` the value of `q_(i,j)` is `κ(A_j, b i)`. No
+finiteness of `L` is needed, because the coordinates of a current have a common pole bound. -/
+def evalConnection (A : S⸨X⸩ ⊗[k] L) : LaurentCoordinateAlgebra ι k →ₐ[k] S :=
+  eval (connectionCoordinates b κ A) (exists_isPoleBound_connectionCoordinates b κ A)
+
+/-- Evaluation at a connection is evaluation at the tuple of its coordinates. -/
+theorem evalConnection_eq_eval {A : S⸨X⸩ ⊗[k] L} {q : ι → S⸨X⸩}
+    (hA : connectionCoordinates b κ A = q) (hq : ∃ N, IsPoleBound q N) :
+    evalConnection b κ A = eval q hq := by
+  subst hA
+  rfl
 
 @[simp]
-theorem evalConnection_coord (A : currentAlgebra k L) (i : ι) (j : ℤ) :
-    evalConnection b κ A (coord i j) = κ (coeff k L j A) (b i) := by
-  rw [evalConnection, eval_coord, coeff_connectionCoordinates]
+theorem evalConnection_coord (A : S⸨X⸩ ⊗[k] L) (i : ι) (j : ℤ) :
+    evalConnection b κ A (coord i j) = (connectionCoordinates b κ A i).coeff j := by
+  rw [evalConnection, eval_coord]
 
 /-- Evaluation at a connection is continuous, for any topology on the coefficients. -/
-theorem continuous_evalConnection [TopologicalSpace k] (A : currentAlgebra k L) :
+theorem continuous_evalConnection [TopologicalSpace S] (A : S⸨X⸩ ⊗[k] L) :
     Continuous (evalConnection b κ A) :=
   continuous_eval _
 
@@ -369,8 +445,8 @@ values in the dual numbers: the character with `q_(i,j) ↦ κ(A_j, b i) + ε κ
 def evalFirstOrder (A B : currentAlgebra k L) : LaurentCoordinateAlgebra ι k →ₐ[k] DualNumber k :=
   LaurentCoordinateAlgebra.evalFirstOrder (connectionCoordinates b κ A)
     (connectionCoordinates b κ B)
-    ((exists_mem_orderSubmodule_neg A).imp fun _ ↦ isPoleBound_connectionCoordinates b κ)
-    ((exists_mem_orderSubmodule_neg B).imp fun _ ↦ isPoleBound_connectionCoordinates b κ)
+    (exists_isPoleBound_connectionCoordinates b κ A)
+    (exists_isPoleBound_connectionCoordinates b κ B)
 
 @[simp]
 theorem evalFirstOrder_coord (A B : currentAlgebra k L) (i : ι) (j : ℤ) :
@@ -392,35 +468,31 @@ theorem continuous_evalFirstOrder [TopologicalSpace (DualNumber k)]
 
 variable {κ} in
 /-- **Connections are the continuous characters.** If `κ` identifies `L` with its dual, then
-`A ↦ eval_A` is a bijection from the connections `d + A dt` onto the characters of the coordinate
-algebra which are continuous for the discrete topology on `k`. The hypothesis on `κ` forces `L` to
-have finite rank. -/
-theorem evalConnection_bijective [TopologicalSpace k] [DiscreteTopology k]
+`A ↦ eval_A` is a bijection from the connections `d + A dt` over a commutative `k`-algebra `S` onto
+the characters of the coordinate algebra with values in `S` which are continuous for the discrete
+topology on `S`. The hypothesis on `κ` forces `L` to have finite rank. -/
+theorem evalConnection_bijective [TopologicalSpace S] [DiscreteTopology S]
     (hκb : Function.Bijective κ) :
-    Function.Bijective fun A : currentAlgebra k L ↦
+    Function.Bijective fun A : S⸨X⸩ ⊗[k] L ↦
       (⟨evalConnection b κ A, continuous_evalConnection b κ A⟩ :
-        {χ : LaurentCoordinateAlgebra ι k →ₐ[k] k // Continuous χ}) := by
-  classical
-  have : Module.Free k L := .of_basis b
-  rcases subsingleton_or_nontrivial k with hk | hk
-  · have := Module.subsingleton k (currentAlgebra k L)
-    exact ⟨Function.injective_of_subsingleton _,
-      fun χ ↦ ⟨0, Subtype.ext (AlgHom.ext fun _ ↦ Subsingleton.elim _ _)⟩⟩
-  have := b.finite_of_surjective_dual hκb.2
-  have := Fintype.ofFinite ι
-  constructor
-  · intro A B h
-    refine CurrentAlgebra.ext k L fun j ↦ hκb.1 (b.ext fun i ↦ ?_)
-    simpa using AlgHom.congr_fun (Subtype.ext_iff.1 h) (coord i j)
-  · intro χ
-    obtain ⟨q, rfl⟩ := (continuousCharacterEquiv (ι := ι) (k := k) k).surjective χ
-    -- Expand the tuple in the basis dual to `b`.
-    choose c hc using fun i ↦ hκb.2 (b.coord i)
-    refine ⟨∑ i, q i ⊗ₜ c i, Subtype.ext ?_⟩
-    simp only [continuousCharacterEquiv_apply_coe, evalConnection]
-    congr 1
-    ext i j
-    simp [hc, Finsupp.single_apply, Basis.coord_apply]
+        {χ : LaurentCoordinateAlgebra ι k →ₐ[k] S // Continuous χ}) := by
+  have hb := connectionCoordinates_bijective (S := S) b hκb
+  refine ⟨fun A B h ↦ hb.1 (_root_.funext fun i ↦ HahnSeries.ext (_root_.funext fun j ↦ ?_)),
+    fun χ ↦ ?_⟩
+  · simpa using AlgHom.congr_fun (Subtype.ext_iff.1 h) (coord i j)
+  · obtain ⟨q, hq, hχ⟩ := exists_eval_eq_of_continuous χ.property
+    obtain ⟨A, hA⟩ := hb.2 q
+    exact ⟨A, Subtype.ext ((evalConnection_eq_eval b κ hA hq).trans hχ)⟩
+
+variable {κ} in
+/-- **Functions on connections are determined by their values**, over an infinite domain and if `κ`
+identifies `L` with its dual. The hypothesis on `κ` forces `L` to have finite rank. -/
+theorem ext_of_forall_evalConnection_eq [IsDomain k] [Infinite k] (hκb : Function.Bijective κ)
+    {g g' : LaurentCoordinateAlgebra ι k}
+    (h : ∀ A : currentAlgebra k L, evalConnection b κ A g = evalConnection b κ A g') : g = g' :=
+  ext_of_forall_eval_eq fun q hq ↦ by
+    obtain ⟨A, hA⟩ := (connectionCoordinates_bijective (S := k) b hκb).2 q
+    rw [← evalConnection_eq_eval b κ hA hq, h A]
 
 end Evaluation
 
@@ -429,6 +501,64 @@ end Evaluation
 section Connection
 
 variable [LieRing L] [LieAlgebra k L] (b : Basis ι k L) (κ : LinearMap.BilinForm k L)
+
+section Map
+
+variable {S T : Type*} [CommRing S] [Algebra k S] [CommRing T] [Algebra k T] (g : S →ₐ[k] T)
+
+/-- The coordinates of a connection are natural in the coefficient algebra. -/
+@[simp]
+theorem connectionCoordinates_map (A : S⸨X⸩ ⊗[k] L) (i : ι) :
+    connectionCoordinates b κ (LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom g) LieHom.id A)
+      i = (connectionCoordinates b κ A i).map g := by
+  rw [← HahnSeries.mapAlgHom_apply]
+  induction A using TensorProduct.inductionOn with
+  | add A B hA hB => simp only [map_add, Pi.add_apply, hA, hB]
+  | tmul f x => simp
+
+variable {b κ} in
+/-- A connection over `S` is the image of the generic connection over the stage `N` under a
+homomorphism `F` if its coordinates are the images of the generic tuple. For a connection whose
+coordinates have poles bounded by `N`, this holds for the evaluation homomorphism
+(`TauCeti.LaurentCoordinateAlgebra.map_stageEval_genericTuple`). -/
+theorem map_genericConnection (hκb : Function.Bijective κ) {N : ℕ} (F : Stage ι k N →ₐ[k] S)
+    {A : S⸨X⸩ ⊗[k] L}
+    (h : ∀ i, (genericTuple ι k N i).map F = connectionCoordinates b κ A i) :
+    LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id (genericConnection b hκb N) =
+      A := by
+  refine (connectionCoordinates_bijective b hκb).injective (_root_.funext fun i ↦ ?_)
+  rw [connectionCoordinates_map, connectionCoordinates_genericConnection, h]
+
+/-- **Evaluation at a connection is natural in the coefficient algebra**: the value at the image of
+a connection is the image of the value. -/
+theorem evalConnection_map (A : S⸨X⸩ ⊗[k] L) :
+    evalConnection b κ (LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom g) LieHom.id A) =
+      g.comp (evalConnection b κ A) :=
+  (evalConnection_eq_eval b κ (_root_.funext (connectionCoordinates_map b κ g A)) _).trans
+    (eval_map _ g)
+
+/-- **First-order deformations as connections.** Let `F` be a homomorphism from the dual numbers to
+a commutative `k`-algebra `T`, for instance the identity. The value at the connection
+`d + (A + F(ε) B) dt` over `T` is the image under `F` of the value at the first-order deformation
+`d + (A + ε B) dt`. -/
+theorem evalConnection_map_add_smul_map (F : DualNumber k →ₐ[k] T) (A B : currentAlgebra k L) :
+    let φ : currentAlgebra k L →ₗ⁅k⁆ T⸨X⸩ ⊗[k] L :=
+      LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom (Algebra.ofId k T)) LieHom.id
+    evalConnection b κ (φ A + (HahnSeries.single 0 (F DualNumber.eps) : T⸨X⸩) • φ B) =
+      F.comp (evalFirstOrder b κ A B) := by
+  intro φ
+  have hF (x : k) : F (inl x) = algebraMap k T x := F.commutes x
+  -- Both sides are continuous characters, so it suffices to compare them on the coordinates.
+  let _ : TopologicalSpace T := ⊥
+  let _ : TopologicalSpace (DualNumber k) := ⊥
+  have : DiscreteTopology T := ⟨rfl⟩
+  have : DiscreteTopology (DualNumber k) := ⟨rfl⟩
+  refine algHom_ext_of_continuous (continuous_evalConnection b κ _)
+    ((continuous_of_discreteTopology (f := F)).comp (continuous_evalFirstOrder b κ A B))
+    fun i j ↦ ?_
+  simp [φ, hF, Algebra.smul_def (A := T), mul_comm]
+
+end Map
 
 /-- **The value of a linear function at a connection** is the residue pairing:
 `H_x(A) = Res κ(A, x) dt`. -/
