@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Convex.BoxSupport
+import TauCeti.Algebra.CharZero.IntCast
 import TauCeti.LinearAlgebra.Basis.IntSpan
 
 /-!
@@ -30,10 +31,6 @@ public section
 open Submodule
 
 namespace TauCeti.Examples.BoxSupport
-
-private theorem half_ne_intCast (n : ℤ) : (1 / 2 : ℝ) ≠ n := fun h ↦ by
-  have : n * 2 = 1 := by exact_mod_cast (by linarith : (n : ℝ) * 2 = 1)
-  omega
 
 /-- The tetrahedron with vertices `(0, 0, 0)`, `(1, 0, 0)`, `(0, 1, 0)`, `(1, 1, 3)` is its own box
 support. -/
@@ -82,7 +79,7 @@ theorem boxSupport_eq_edge :
     · rw [← SetLike.mem_coe, Pi.coe_span_int_basisFun]
       refine ⟨![1, 0, 0], ?_⟩
       norm_num [funext_iff, Fin.forall_fin_succ, Finset.sum_insert]
-    · obtain rfl | rfl := hv <;> simpa using half_ne_intCast
+    · obtain rfl | rfl := hv <;> simpa using intCast_add_one_half_ne_intCast (K := ℝ) 0
 
 /-- Without primality of the index, a box point with a coordinate that is not an integer can have an
 integer coordinate on the box support. -/
@@ -92,8 +89,10 @@ theorem exists_mem_boxSupport_eq_zero : ∃ a : (Fin 2 → ℝ) → ℝ,
       (∀ n : ℤ, a ![0, 0] ≠ n) ∧ a ![0, 2] = 0 ∧
       ![0, 2] ∈ (span ℤ (Set.range (Pi.basisFun ℝ (Fin 2)))).boxSupport
         {![0, 0], ![2, 0], ![0, 2]} := by
-  refine ⟨fun x ↦ 1 / 2 - x 1 / 4, ?_, ?_, by simpa using half_ne_intCast, by norm_num,
-    mem_boxSupport.2 ⟨by simp, fun x ↦ 1 / 2 - x 0 / 4, ?_, ?_, by simpa using half_ne_intCast⟩⟩
+  refine ⟨fun x ↦ 1 / 2 - x 1 / 4, ?_, ?_,
+    by simpa using intCast_add_one_half_ne_intCast (K := ℝ) 0, by norm_num,
+    mem_boxSupport.2 ⟨by simp, fun x ↦ 1 / 2 - x 0 / 4, ?_, ?_,
+      by simpa using intCast_add_one_half_ne_intCast (K := ℝ) 0⟩⟩
   · norm_num [funext_iff, Fin.forall_fin_succ, Finset.sum_insert]
   · rw [← SetLike.mem_coe, Pi.coe_span_int_basisFun]
     refine ⟨![1, 0], ?_⟩

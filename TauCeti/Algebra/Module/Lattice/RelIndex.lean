@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Lattice.Full
 public import Mathlib.GroupTheory.Index
 import TauCeti.Algebra.Module.Lattice
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Finite relative indices of lattices
@@ -40,12 +41,12 @@ theorem Submodule.IsLattice.relIndex_ne_zero (K : Type*) {E : Type*} [Field K] [
   have := IsLattice.finite K M
   have := IsLattice.free K M
   have : N.IsLattice K := IsLattice.mono K hNM
-  have hrank : Module.finrank ℤ (N.comap M.subtype) = Module.finrank ℤ M := by
-    rw [(comapSubtypeEquivOfLe hNM).finrank_eq, ← IsLattice.finrank_span_eq_finrank K N,
+  have hrank : Module.finrank ℤ (N.submoduleOf M) = Module.finrank ℤ M := by
+    rw [(submoduleOfEquivOfLe hNM).finrank_eq, ← IsLattice.finrank_span_eq_finrank K N,
       ← IsLattice.finrank_span_eq_finrank K M, (span_mono hNM).antisymm (span_le.2 hspan)]
   have := finiteQuotientOfFreeOfRankEq _ hrank
-  have : Finite (M.toAddSubgroup ⧸ N.toAddSubgroup.addSubgroupOf M.toAddSubgroup) := this
-  exact AddSubgroup.index_ne_zero_of_finite
+  rw [← natCard_quotient_submoduleOf, Nat.card_congr (quotientAddSubgroupEquiv _).toEquiv]
+  exact Nat.card_pos.ne'
 
 /-- A full lattice in a `ℚ`-vector space meets the `ℤ`-span of a finite family in a subgroup of
 finite index in that span. -/

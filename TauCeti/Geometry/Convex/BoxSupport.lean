@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Convex.LatticeIndex
-import Mathlib.Data.Nat.Prime.Basic
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.LinearAlgebra.AffineSpace.Combination
 
 /-!
@@ -32,7 +32,11 @@ and subdividing a triangulation around non-degenerate box points lowers the inde
 
 * `Submodule.latticeIndex_eq_iff_boxSupport_subset`: a face `t` of a lattice simplex `s` of finite
   index has the same index as `s` exactly when `L.boxSupport s ⊆ t`.
+* `Submodule.boxSupport_mono`: the box support of a subset of `s` is contained in that of `s`.
 * `Submodule.boxSupport_eq_of_latticeIndex_eq`: a face of the same index has the same box support.
+* `Submodule.boxSupport_boxSupport`: the box support is its own box support.
+* `Submodule.boxSupport_eq_boxSupport_of_latticeIndex_le`: two faces of a lattice simplex whose
+  indices are at least that of the simplex have the same box support.
 * `Submodule.boxSupport_eq_empty_iff`: the box support is empty exactly when the index is `1`.
 * `Submodule.ne_intCast_of_mem_boxSupport_of_prime`: if the index is prime, a box point with one
   coordinate that is not an integer has no integer coordinate on the box support.
@@ -70,6 +74,16 @@ theorem mem_boxSupport :
 variable (L s) in
 /-- The box support of `s` is a subset of `s`. -/
 theorem boxSupport_subset : L.boxSupport s ⊆ s := fun _ hv ↦ (mem_boxSupport.1 hv).1
+
+variable (L) in
+/-- The box support is monotone: a barycentric coordinate on `t ⊆ s` is one on `s`. -/
+theorem boxSupport_mono (hts : t ⊆ s) : L.boxSupport t ⊆ L.boxSupport s := by
+  classical
+  intro v hv
+  obtain ⟨hvt, a, ha, haL, hav⟩ := mem_boxSupport.1 hv
+  refine mem_boxSupport.2 ⟨hts hvt, fun x ↦ if x ∈ t then a x else 0, ?_, ?_, by simpa [hvt]⟩
+  · simpa [Finset.sum_ite_mem, Finset.inter_eq_right.2 hts] using ha
+  · simpa [ite_smul, Finset.sum_ite_mem, Finset.inter_eq_right.2 hts] using haL
 
 /-- A combination of the points of a nonempty set `s ⊆ L` that lies in `L` and has weights of
 integer sum `m` can be changed by integers to have weights of any given integer sum `m'`. -/
@@ -190,12 +204,27 @@ theorem boxSupport_eq_of_latticeIndex_eq (hs : (s : Set E) ⊆ L)
     (h : L.latticeIndex t = L.latticeIndex s) : L.boxSupport t = L.boxSupport s := by
   have ht := (Finset.coe_subset.2 hts).trans hs
   have htind := hind.mono (Finset.coe_subset.2 hts)
-  have hst := (latticeIndex_eq_iff_boxSupport_subset hs hind h0 hts).1 h
-  refine subset_antisymm ?_ ?_
-  · rw [← latticeIndex_eq_iff_boxSupport_subset ht htind (h ▸ h0) hst, h]
-    exact latticeIndex_boxSupport hs hind h0
-  · rw [← latticeIndex_eq_iff_boxSupport_subset hs hind h0 ((L.boxSupport_subset t).trans hts),
-      latticeIndex_boxSupport ht htind (h ▸ h0), h]
+  refine (L.boxSupport_mono hts).antisymm ?_
+  rw [← latticeIndex_eq_iff_boxSupport_subset hs hind h0 ((L.boxSupport_subset t).trans hts),
+    latticeIndex_boxSupport ht htind (h ▸ h0), h]
+
+/-- The box support of a lattice simplex of finite index is its own box support. -/
+theorem boxSupport_boxSupport (hs : (s : Set E) ⊆ L)
+    (hind : AffineIndependent ℝ ((↑) : s → E)) (h0 : L.latticeIndex s ≠ 0) :
+    L.boxSupport (L.boxSupport s) = L.boxSupport s :=
+  boxSupport_eq_of_latticeIndex_eq hs hind h0 (L.boxSupport_subset s)
+    (latticeIndex_boxSupport hs hind h0)
+
+/-- Two faces of a lattice simplex `u` of finite index whose indices are at least the index of `u`
+have the same box support. -/
+theorem boxSupport_eq_boxSupport_of_latticeIndex_le {u : Finset E} (hu : (u : Set E) ⊆ L)
+    (hind : AffineIndependent ℝ ((↑) : u → E)) (h0 : L.latticeIndex u ≠ 0) (hsu : s ⊆ u)
+    (htu : t ⊆ u) (hs : L.latticeIndex u ≤ L.latticeIndex s)
+    (ht : L.latticeIndex u ≤ L.latticeIndex t) : L.boxSupport s = L.boxSupport t :=
+  (boxSupport_eq_of_latticeIndex_eq hu hind h0 hsu
+    (L.latticeIndex_eq_of_subset_of_le u hu hind h0 hsu hs)).trans
+    (boxSupport_eq_of_latticeIndex_eq hu hind h0 htu
+      (L.latticeIndex_eq_of_subset_of_le u hu hind h0 htu ht)).symm
 
 /-- The box support of a lattice simplex is empty exactly when its index is `1`. -/
 theorem boxSupport_eq_empty_iff (hs : (s : Set E) ⊆ L)
@@ -226,22 +255,13 @@ theorem ne_intCast_of_mem_boxSupport_of_prime (hs : (s : Set E) ⊆ L)
     obtain ⟨j, hj⟩ := (L.sum_smul_mem_edgeLattice_iff s hs hind hb).1 h u hu
     obtain ⟨k, hk⟩ := hba u
     exact hau (j - k) (by push_cast; linarith)
-  have hgen : L.directionLattice s ≤
-      L.edgeLattice s ⊔ AddSubgroup.zmultiples (∑ x ∈ s, b x • x) := by
-    have hmul := AddSubgroup.relIndex_mul_relIndex _ _ _ le_sup_left
-      (sup_le (L.edgeLattice_le_directionLattice s)
-        (AddSubgroup.zmultiples_le_of_mem (hmem hb hbL)))
-    rw [← latticeIndex_def] at hmul
-    rcases Nat.prime_mul_iff.1 (hmul ▸ hp) with ⟨-, h⟩ | ⟨-, h⟩
-    · exact AddSubgroup.relIndex_eq_one.1 h
-    · exact absurd (AddSubgroup.relIndex_eq_one.1 h
-        (AddSubgroup.mem_sup_right (AddSubgroup.mem_zmultiples _))) hbE
+  have := Fact.mk hp
+  obtain ⟨j, hj⟩ := AddSubgroup.exists_sub_zsmul_mem_of_relIndex_eq (L.latticeIndex_def s).symm
+    (hmem hb hbL) hbE (hmem hd hdL)
   -- So the weight `d v` is an integer multiple of `b v` plus an integer, hence an integer.
-  obtain ⟨e, he, z, hz, hez⟩ := AddSubgroup.mem_sup.1 (hgen (hmem hd hdL))
-  obtain ⟨j, rfl⟩ := AddSubgroup.mem_zmultiples_iff.1 hz
   obtain ⟨i, hi⟩ := exists_eq_add_intCast (c := fun x ↦ j * b x) hs hind hd
-    (by rw [← Finset.mul_sum, hb, mul_zero]) he
-    (by simpa [mul_smul, ← Finset.smul_sum, Int.cast_smul_eq_zsmul] using hez) hvs
+    (by rw [← Finset.mul_sum, hb, mul_zero]) hj
+    (by simp [mul_smul, ← Finset.smul_sum, Int.cast_smul_eq_zsmul]) hvs
   obtain ⟨k, hk⟩ := hba v
   obtain ⟨l, hl⟩ := hdc v
   refine hcv (j * (n + k) + i - l) ?_
@@ -259,7 +279,7 @@ theorem exists_forall_ne_intCast_boxSupport_of_prime (hs : (s : Set E) ⊆ L)
   have ht := (Finset.coe_subset.2 hts).trans hs
   have htind := hind.mono (Finset.coe_subset.2 hts)
   have hidx := latticeIndex_boxSupport hs hind hp.ne_zero
-  have hsupp := boxSupport_eq_of_latticeIndex_eq hs hind hp.ne_zero hts hidx
+  have hsupp := boxSupport_boxSupport hs hind hp.ne_zero
   obtain ⟨u, hu⟩ : (L.boxSupport s).Nonempty := Finset.ne_empty_iff_nonempty.1 fun h ↦
     hp.ne_one ((boxSupport_eq_empty_iff hs hind).1 h)
   obtain ⟨-, a, ha, haL, hau⟩ := mem_boxSupport.1 (hsupp.ge hu)
