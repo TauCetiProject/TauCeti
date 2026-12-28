@@ -13,11 +13,10 @@ public import TauCeti.Data.Multiset.Sort
 
 A passport record follows one row of the LMFDB table of Belyi passports: the stored fields
 `plabel`, `deg`, `group`, `abc`, `a_s`/`b_s`/`c_s`, `lambdas`, `g`, `geomtype`, `pass_size`,
-`num_orbits`, `maxdegbf`, `is_primitive`, `primitivization` and `triples`, parsed into Lean data,
-and data for the automorphism group. Besides its stored label, the primitivization carries a block
-of sheets as certificate data. The LMFDB column `aut_group` stores no name: it stores a list of
-permutations generating the automorphism group. The record has a list of generators in its place,
-`autGroupGenerators`, and also a name for the group, `autGroup`, which is not LMFDB data.
+`num_orbits`, `maxdegbf`, `is_primitive`, `primitivization`, `aut_group` and `triples`, parsed into
+Lean data. Besides its stored label, the primitivization carries a block of sheets as certificate
+data. The LMFDB column `aut_group` stores a list of permutations generating the automorphism group.
+The record holds such a list in the field `autGroupGenerators`, which need not be the stored one.
 
 `TauCeti.PermutationTriple.LMFDB.PassportRecord.IsValidAt` states what such a row asserts about
 the passport of a connected triple `t`, which must be one of the stored triples and on whose
@@ -40,7 +39,7 @@ sheets the certificate data are read. Each field is tied to the invariant it rec
 * every stored triple lies in the passport of `t`.
 
 The aggregations `num_orbits` and `maxdegbf` describe which map rows the table contains, and the
-label and name strings are not interpreted here, so validity imposes no condition on them. The
+label strings are not interpreted here, so validity imposes no condition on them. The
 stored primitivization label is tied to the map rows with that passport label, through the quotient
 by the primitivization block, by `TauCeti.PermutationTriple.LMFDB.BelyiRecord.IsPrimitivizationOf`.
 
@@ -81,12 +80,11 @@ namespace LMFDB
 /-- A row of the LMFDB table of Belyi passports in degree `n`, with its stored fields parsed into
 Lean data. The stored degree is the field `deg`, which validity identifies with `n`.
 
-Three fields are not copied from the row. The block of sheets `primitivizationBlock` is certificate
-data added here. The generators `autGroupGenerators` take the place of the column `aut_group`, which
-is also a list of generating permutations, but they need not be the permutations stored there. Both
-are read on the sheets of a stored triple. The name `autGroup` has no counterpart in the row. The
-stored triples are recorded in this library's multiplication convention, in which a triple satisfies
-`σinf * σ1 * σ0 = 1`. -/
+Two fields need not be copied from the row. The block of sheets `primitivizationBlock` is
+certificate data added here. The generators `autGroupGenerators` stand for the column `aut_group`,
+which is also a list of generating permutations, but they need not be the permutations stored there.
+Both are read on the sheets of a stored triple. The stored triples are recorded in this library's
+multiplication convention, in which a triple satisfies `σinf * σ1 * σ0 = 1`. -/
 structure PassportRecord (n : ℕ) where
   /-- The stored passport label. It is carried as a string and is not interpreted here. -/
   plabel : String
@@ -117,9 +115,6 @@ structure PassportRecord (n : ℕ) where
   /-- A block of sheets of the reference triple, certifying the primitivization: its translates
   form the block system whose quotient is the primitivization. -/
   primitivizationBlock : Finset (Fin n)
-  /-- A name for the automorphism group, carried as a string. It is not LMFDB data: the column
-  `aut_group` stores generating permutations, whose counterpart is `autGroupGenerators`. -/
-  autGroup : String
   /-- Generators of the automorphism group of the reference triple, as permutations of its sheets.
   The LMFDB column `aut_group` also stores a list of generating permutations, but this list need not
   be equal to it. -/
@@ -135,8 +130,8 @@ variable {n : ℕ}
 one of the stored triples, the certificate data of `r` are correct on the sheets of `t`, and every
 other certified field is the corresponding invariant of `t`.
 
-The aggregations `numOrbits` and `maxdegbf`, and the strings `plabel`, `primitivization` and
-`autGroup`, are not constrained. -/
+The aggregations `numOrbits` and `maxdegbf`, and the strings `plabel` and `primitivization`, are
+not constrained. -/
 structure IsValidAt (r : PassportRecord n) (t : ConnectedTriple n) : Prop where
   /-- The stored degree is the degree. -/
   deg_eq : r.deg = n
