@@ -57,8 +57,7 @@ theorem iUnion_spa_pow_annuli_eq_univ {A : Type*} [CommRing A] [TopologicalSpace
         ∃ n, v ∈ B a b n := by
       obtain ⟨n, hn⟩ :=
         ((mem_spa_iff _ _).mp v.property).1.exists_pow_vlt_of_isTopologicallyNilpotent
-          ha (f := b) (fun h ↦ (hb.map v.val.valuation).ne_zero
-            ((mem_supp_iff_valuation_eq_zero _ _).mp h))
+          ha (f := b) (v.val.supp.notMem_of_isUnit hb)
       exact ⟨n, ((valuation_lt_iff v.val _ _).mpr hn).le⟩
     have mem_mono {a : A} (ha : IsTopologicallyNilpotent a) (b : A) :
         Monotone fun n ↦ v ∈ B a b n := fun _ _ h hv ↦ mono ha b h hv
