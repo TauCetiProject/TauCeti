@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.MeasureTheory.Integral.Lebesgue.Dirac
 public import TauCeti.MeasureTheory.Measure.FactorialMeasure
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Atomic
@@ -82,9 +83,11 @@ theorem pairSum_zero (μ : Measure X) : pairSum μ (fun _ _ ↦ 0) = 0 := by
 
 /-- A single point mass has no pairs of distinct occurrences. -/
 @[simp]
-theorem pairSum_dirac [MeasurableSingletonClass X] (a : X) (f : X → X → ℝ≥0∞) :
+theorem pairSum_dirac (a : X) (f : X → X → ℝ≥0∞) :
     pairSum (Measure.dirac a) f = 0 := by
-  simp [pairSum_def, lintegral_dirac]
+  rw [pairSum_def]
+  refine le_antisymm ((lintegral_dirac_le a _).trans ?_) bot_le
+  simp
 
 /-- The pair sum is monotone in the function. -/
 @[gcongr]
