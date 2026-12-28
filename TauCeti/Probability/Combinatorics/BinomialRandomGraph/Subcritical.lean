@@ -9,8 +9,8 @@ public import TauCeti.Combinatorics.SimpleGraph.Connectivity.MaxComponentSize
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.ComponentSize
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.EdgeProb
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecificLimits.NatSub
 import TauCeti.MeasureTheory.Measure.Real
-import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.LogarithmicComponents
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.SecondMoment
 import TauCeti.Probability.RandomWalk.SubcriticalExploration
@@ -153,15 +153,6 @@ private lemma eventually_lt_add_mul_rate (hc0 : 0 < c) {x y : ℝ}
     fun_prop (disch := exact hc0.ne')
   exact hcont.eventually_const_lt h
 
-/-- If `n * p n → c`, then the expected degree `(n - 1) * p n` is eventually at most `d`, for every
-`d > c`. -/
-private lemma eventually_natCast_sub_one_mul_le {d : ℝ}
-    (hp : Tendsto (fun n : ℕ ↦ n * (p n : ℝ)) atTop (𝓝 c)) (hcd : c < d) :
-    ∀ᶠ n : ℕ in atTop, (n - 1 : ℕ) * (p n : ℝ) ≤ d := by
-  filter_upwards [hp.eventually_le_const hcd] with n hn
-  refine (mul_le_mul_of_nonneg_right ?_ (p n).property.1).trans hn
-  exact_mod_cast Nat.sub_le n 1
-
 /-- The lower tail of the largest component when `n * p n → c` with `0 < c < 1`, from the second
 moment method. -/
 private lemma isBigO_maxComponentSize_div_log_lt_of_tendsto (ha : 0 < a) (hc0 : 0 < c) (hc1 : c < 1)
@@ -185,7 +176,7 @@ private lemma isBigO_maxComponentSize_div_log_lt_of_tendsto (ha : 0 < a) (hc0 : 
     rw [norm_of_nonneg measureReal_nonneg]
     refine measureReal_mono fun G hG w ↦ Nat.lt_ceil.2 (lt_of_le_of_lt ?_ ((div_lt_iff₀ hn).1 hG))
     exact_mod_cast G.componentSize_le_maxComponentSize w
-  · exact eventually_natCast_sub_one_mul_le hp hcd
+  · exact hp.eventually_natCast_sub_mul_le hcd (.of_forall fun n ↦ (p n).property.1) fun _ ↦ 1
   · filter_upwards [eventually_rpow_neg_le_binomialRandom_real_le_componentSize hc0 hp ha'b,
       (hlog.const_mul_atTop (sub_pos.2 haa')).eventually_ge_atTop 1, hlog.eventually_ge_atTop 0,
       eventually_gt_atTop 0] with n hn h1 hn0 hpos
@@ -250,7 +241,8 @@ theorem isBigO_binomialRandom_real_lt_abs_maxComponentSize_div_log_sub {ε : ℝ
   obtain ⟨d, hcd, hd1, hd⟩ := ((eventually_lt_nhds hc1).and (eventually_lt_add_mul_rate (δ := δ)
     (x := -1) (y := 1 / (c - 1 - log c) + ε) hc0 (by linarith))).exists_gt
   have hupper := isBigO_binomialRandom_real_lt_maxComponentSize_div_log (hc0.trans hcd) hd1.le
-    (1 / (c - 1 - log c) + ε) (eventually_natCast_sub_one_mul_le hp hcd)
+    (1 / (c - 1 - log c) + ε)
+    (hp.eventually_natCast_sub_mul_le hcd (.of_forall fun n ↦ (p n).property.1) fun _ ↦ 1)
   have hpow := (TauCeti.isBigO_rpow_rpow_atTop_of_le
     (by linarith : 1 - (1 / (c - 1 - log c) + ε) * (d - 1 - log d) ≤ -δ)).comp_tendsto
     tendsto_natCast_atTop_atTop
