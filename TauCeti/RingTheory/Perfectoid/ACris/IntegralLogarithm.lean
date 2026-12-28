@@ -5,7 +5,8 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.ACris.Ideal
+public import TauCeti.RingTheory.Perfectoid.ACris.Galois
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.ACris
 import TauCeti.Algebra.Ring.Action.End
 import TauCeti.NumberTheory.Padics.Module
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
@@ -122,46 +123,46 @@ variable {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
 
 /-- The Teichmüller logarithm commutes with maps of untilts. -/
 @[simp]
-theorem mapUntilt_logTeichmuller (x : Additive (tateSubgroup O p)) :
-    mapUntilt p f (logTeichmuller p x) =
+theorem map_logTeichmuller (x : Additive (tateSubgroup O p)) :
+    Canonical.ACris.map p f (logTeichmuller p x) =
       logTeichmuller p (.ofMul ((PreTilt.map p f x.toMul.val.val).toTateSubgroup
         (by rw [PreTilt.untilt_natural, mem_tateSubgroup.mp x.toMul.property, map_one]))) := by
-  rw [logTeichmuller_eq_logOneAdd, logTeichmuller_eq_logOneAdd,
-    (γ).map_logOneAdd (RingHom.id D) (isAdic p kerθ) (Fact.out : p.Prime).ne_zero
-    (Ideal.mem_span_singleton_self _) (RingHom.id _) (isDPMorphism_mapUntilt p f) _
-    (continuous_mapUntilt p f) rfl]
+  rw [logTeichmuller_eq_logOneAdd, logTeichmuller_eq_logOneAdd]
+  refine ((γ).map_logOneAdd (RingHom.id D) (isAdic p kerθ) (Fact.out : p.Prime).ne_zero
+    (Ideal.mem_span_singleton_self _) (RingHom.id _) (Canonical.ACris.isDPMorphism_map p f)
+    (Canonical.ACris.map p f : D →+* _) (Canonical.ACris.continuous_map p f) rfl _).trans ?_
   congr 1
   apply Subtype.ext
-  simp only [mapUntilt_algebraMap, toMul_ofMul, _root_.PreTilt.coe_toTateSubgroup,
-    mu_eq, map_sub, map_one, map_teichmuller]
+  simp only [RingHom.coe_coe, Canonical.ACris.map_algebraMap, toMul_ofMul,
+    _root_.PreTilt.coe_toTateSubgroup, mu_eq, map_sub, map_one, map_teichmuller]
 
 /-- The integral Tate logarithm is natural for maps of untilts, including Galois actions. -/
 @[simp]
-theorem mapUntilt_tateLogarithm (x : T) :
-    mapUntilt p f (tateLogarithm p O x) =
+theorem map_tateLogarithm (x : T) :
+    Canonical.ACris.map p f (tateLogarithm p O x) =
       tateLogarithm p R (TateModule.map (Units.map f.toMonoidHom).toAdditive x) := by
   obtain ⟨y, rfl⟩ := (tateModuleEquiv O p).surjective x
   rw [f.map_tateModuleEquiv, tateLogarithm_tateModuleEquiv, tateLogarithm_tateModuleEquiv,
-    mapUntilt_logTeichmuller]
+    map_logTeichmuller]
 
 /-- The action on the integral Tate logarithm is induced by the action on Tate systems. -/
 @[simp low]
-theorem galoisAction_tateLogarithm {G : Type*} [Monoid G] [MulSemiringAction G O]
+theorem smul_tateLogarithm {G : Type*} [Monoid G] [MulSemiringAction G O]
     (g : G) (x : T) :
-    galoisAction p O g (tateLogarithm p O x) =
+    g • (tateLogarithm p O x : Canonical.ACris p O) =
       tateLogarithm p O (TateModule.map
         (Units.map (_root_.MulSemiringAction.toRingHom G O g).toMonoidHom).toAdditive x) := by
-  rw [galoisAction_apply, mapUntilt_tateLogarithm]
+  rw [Canonical.ACris.smul_def, map_tateLogarithm]
 
 /-- On the integers of ℂₚ the integral Tate logarithm transforms by the cyclotomic character. -/
 @[simp]
-theorem galoisAction_tateLogarithm_eq_cyclotomicCharacter_smul
+theorem smul_tateLogarithm_eq_cyclotomicCharacter_smul
     {K : Type*} [Field K] [Algebra ℚ_[p] K] [Algebra K (PadicAlgCl p)]
     [IsScalarTower ℚ_[p] K (PadicAlgCl p)] (g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
     (x : TateModule p (Additive 𝓞_ℂ_[p]ˣ)) :
-    galoisAction p 𝓞_ℂ_[p] g (tateLogarithm p 𝓞_ℂ_[p] x) =
+    g • (tateLogarithm p 𝓞_ℂ_[p] x : Canonical.ACris p 𝓞_ℂ_[p]) =
       (cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv).val • tateLogarithm p 𝓞_ℂ_[p] x := by
-  rw [galoisAction_tateLogarithm, MulSemiringAction.toRingHom_eq_toRingEquiv,
+  rw [smul_tateLogarithm, MulSemiringAction.toRingHom_eq_toRingEquiv,
     RingHom.toMonoidHom_eq_coe, RingEquiv.tateModuleMap_eq_smul,
     PadicComplex.cyclotomicCharacter_integer, map_smul]
 
