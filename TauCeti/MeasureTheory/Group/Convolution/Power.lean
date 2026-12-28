@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import TauCeti.MeasureTheory.Group.Convolution.LIntegral
+import TauCeti.MeasureTheory.Group.TypeTags
 
 /-!
 # Convolution powers of measures
@@ -230,6 +231,19 @@ theorem mconvolutionPower_smul (μ : Measure α) [SFinite μ] (c : ℝ≥0∞) (
   | succ n ih =>
     rw [mconvolutionPower_succ, mconvolutionPower_succ, ih, mconv_smul_left, mconv_smul_right,
       smul_smul, pow_succ]
+
+/-- The type tag `Additive.ofMul` carries the multiplicative convolution powers of a measure to the
+additive convolution powers of its pushforward. Theorems on additive convolution powers thus apply
+to products in a monoid, which need not be commutative. -/
+theorem map_ofMul_mconvolutionPower (μ : Measure α) [SFinite μ] (n : ℕ) :
+    (μ.mconvolutionPower n).map Additive.ofMul = (μ.map Additive.ofMul).convolutionPower n := by
+  induction n with
+  | zero => simp [map_dirac' measurable_ofMul]
+  | succ n ih =>
+    rw [mconvolutionPower_succ, convolutionPower_succ, ← ih, mconv, conv,
+      map_prod_map _ _ measurable_ofMul measurable_ofMul, map_map measurable_ofMul measurable_mul,
+      map_map measurable_add (measurable_ofMul.prodMap measurable_ofMul)]
+    simp only [Function.comp_def, ofMul_mul, Prod.map_fst, Prod.map_snd]
 
 end
 
