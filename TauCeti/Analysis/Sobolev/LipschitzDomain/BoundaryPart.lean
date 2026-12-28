@@ -385,7 +385,8 @@ theorem W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_isBoundaryPartChart
     W1p.contDiffSMul ψ hψ hψM hgM u ∈ w1pVanishingOnSubmodule volume Ω p Γ :=
   W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_lipschitzChartTrace_ae_eq_zero hp
     (hc.isLipschitzChart.isLipschitzChartWith hφ) hB hc.inter_preimage_normalCylinder_subset hψ hψM
-    hgM hs (W1p.lipschitzChartTrace_ae_eq_zero_of_isBoundaryPartChart hp hΩ hb hc hφ hψ hψM hgM hs hu)
+    hgM hs
+    (W1p.lipschitzChartTrace_ae_eq_zero_of_isBoundaryPartChart hp hΩ hb hc hφ hψ hψM hgM hs hu)
 
 /-- **The trace characterization of `W^{1,p}_Γ(Ω)`.** Let `Ω` be a bounded Lipschitz domain, let
 `Γ` be an admissible boundary part of `Ω` (`Set.IsAdmissibleBoundaryPart`), and let
