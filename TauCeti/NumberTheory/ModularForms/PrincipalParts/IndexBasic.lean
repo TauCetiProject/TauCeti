@@ -10,6 +10,9 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.LinearMap.Index
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.RingTheory.Finiteness.Finsupp
+import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.LinearMap.DomRestrict
+import TauCeti.LinearAlgebra.Prod
 
 /-!
 # The index under a single exponent shift
@@ -22,7 +25,9 @@ sequence relating the two kernels and cokernels. In finite dimension the index
 decreases by one.
 
 The index convention and additivity theorem are Mathlib's `LinearMap.index` and
-`LinearMap.index_comp`. For the exponent-raising argument see T. Gannon,
+`LinearMap.index_comp`. The middle exactness results specialize the kernel–cokernel
+sequence of a composition from `TauCeti.LinearAlgebra.Exact`.
+For the exponent-raising argument see T. Gannon,
 *The theory of vector-valued modular forms for the modular group* (arXiv:1310.4458),
 Theorem 3.2 and its proof.
 -/
@@ -53,6 +58,16 @@ def lowerPoleDegree (j : ι) : (ι → ℕ →₀ ℂ) →ₗ[ℂ] (ι → ℕ �
 /-- The constant principal part has exactly the chosen row and constant degree. -/
 theorem principalPartConstant_apply (j : ι) (t : ℂ) :
     principalPartConstant j t = Pi.single j (Finsupp.single 0 t) := (rfl)
+
+@[simp]
+theorem principalPartConstant_apply_same (j : ι) (t : ℂ) :
+    principalPartConstant j t j = Finsupp.single 0 t := by
+  simp [principalPartConstant_apply]
+
+@[simp]
+theorem principalPartConstant_apply_ne {i j : ι} (h : i ≠ j) (t : ℂ) :
+    principalPartConstant j t i = 0 := by
+  simp [principalPartConstant_apply, h]
 
 @[simp]
 theorem raisePoleDegree_apply_same_zero (j : ι) (p : ι → ℕ →₀ ℂ) :
@@ -122,10 +137,16 @@ theorem ker_lowerPoleDegree (j : ι) :
   · rintro ⟨t, rfl⟩
     exact mem_ker.mpr (lowerPoleDegree_principalPartConstant j t)
 
-private theorem principalPartConstant_injective (j : ι) :
+/-- The constant principal part determines the inserted coefficient. -/
+theorem principalPartConstant_injective (j : ι) :
     Injective (principalPartConstant j) := by
   intro t u h
-  simpa [principalPartConstant_apply] using congrArg (fun p : ι → ℕ →₀ ℂ ↦ p j 0) h
+  simpa using congrArg (fun p : ι → ℕ →₀ ℂ ↦ p j 0) h
+
+private def principalPartConstantEquiv (j : ι) : ℂ ≃ₗ[ℂ] ker (lowerPoleDegree j) :=
+  (show Exact (principalPartConstant j) (lowerPoleDegree j) from
+    LinearMap.exact_iff.mpr (ker_lowerPoleDegree j)).linearEquivOfInjective
+      (principalPartConstant_injective j)
 
 variable [Fintype ι] {k : ℤ} {ρ : SL(2, ℤ) →* GeneralLinearGroup ι ℂ} {η : ι → ℂ}
 
@@ -151,9 +172,8 @@ theorem gaugePrincipalMap_add_single_one (F : vectorWeakForms k ρ) :
     by_cases h : i = j <;> simp [h]
   have hshift (i : ι) (n : ℕ) :
       P' F i n = gaugeCoeff η F i ((Pi.single j 1 : ι → ℤ) i - n) := by
-    have hF := mem_vectorWeakForms_iff.mp F.property
-    rw [gaugePrincipalMap_apply, ← hcast,
-      gaugeCoeff_add_intCast (hF.meromorphicAt_cuspFunction_gaugeComponent hη i), neg_add_eq_sub]
+    simpa only [coe_gaugePrincipalMap, hcast] using
+      gaugePrincipalMap_add_intCast_apply hη (Pi.single j 1) F i n
   ext i n
   rw [hshift]
   by_cases h : i = j
@@ -194,12 +214,12 @@ theorem ker_gaugePrincipalMap_add_single_one :
 
 /-- The degree-one coefficient restricted to the old principal-part kernel. -/
 def gaugeKernelCoeff : ker P →ₗ[ℂ] ℂ :=
-  (a₁).comp (ker P).subtype
+  (a₁).domRestrict (ker P)
 
 @[simp]
 theorem gaugeKernelCoeff_apply (F : ker P) :
     gaugeKernelCoeff hη j F = gaugeCoeff η F.val j 1 := by
-  rw [gaugeKernelCoeff, LinearMap.comp_apply, coe_subtype, gaugeCoeffLinearMap_apply]
+  rw [gaugeKernelCoeff, domRestrict_apply, gaugeCoeffLinearMap_apply]
 
 /-- The cokernel map induced by lowering the pole degree in row `j`. -/
 def gaugeCokernelLower :
@@ -217,10 +237,9 @@ theorem gaugeCokernelLower_mk (p : ι → ℕ →₀ ℂ) :
 /-- The map from the shifted cokernel to the old cokernel is surjective. -/
 theorem gaugeCokernelLower_surjective :
     Surjective (gaugeCokernelLower (k := k) hη j) := by
-  intro p
-  obtain ⟨p, rfl⟩ := (range P).mkQ_surjective p
-  exact ⟨(range P').mkQ (raisePoleDegree j p), by
-    simp only [mkQ_apply, gaugeCokernelLower_mk, lowerPoleDegree_raisePoleDegree]⟩
+  unfold gaugeCokernelLower Submodule.mapQ
+  exact surjective_range_liftQ _
+    ((range P).mkQ_surjective.comp (LeftInverse.surjective (lowerPoleDegree_raisePoleDegree j)))
 
 /-- The kernel inclusion associated with increasing one exponent. -/
 theorem ker_gaugePrincipalMap_add_single_one_le :
@@ -232,56 +251,80 @@ theorem ker_gaugePrincipalMap_add_single_one_le :
 theorem exact_inclusion_gaugeKernelCoeff :
     Exact (inclusion (ker_gaugePrincipalMap_add_single_one_le (k := k) hη j))
       (gaugeKernelCoeff hη j) := by
-  rw [LinearMap.exact_iff, range_inclusion, gaugeKernelCoeff, ker_comp,
-    ker_gaugePrincipalMap_add_single_one hη j, comap_inf, comap_subtype_self, top_inf_eq]
+  rw [LinearMap.exact_iff, range_inclusion, ker_gaugePrincipalMap_add_single_one hη j]
+  simpa only [range_inclusion, gaugeKernelCoeff] using
+    (exact_inclusion_inf_ker_domRestrict (ker P) a₁).linearMap_ker_eq
 
 /-- Exactness at the degree-one coefficient line. A constant is realizable in the
 shifted gauge precisely when it comes from the chosen coefficient of an old kernel element. -/
 theorem exact_gaugeKernelCoeff_principalPartConstant :
     Exact (gaugeKernelCoeff (k := k) hη j) ((range P').mkQ.comp (principalPartConstant j)) := by
-  rw [LinearMap.exact_iff, ker_comp, ker_mkQ]
-  ext t
-  simp only [mem_comap, mem_range]
-  constructor
-  · rintro ⟨F, hF⟩
-    have hz : P F = 0 := by
-      rw [← lowerPoleDegree_comp_gaugePrincipalMap_add_single_one hη j, LinearMap.comp_apply, hF,
-        lowerPoleDegree_principalPartConstant]
-    rw [gaugePrincipalMap_add_single_one hη j] at hF
-    have ht : a₁ F = t := by
-      simpa [principalPartConstant_apply] using congrArg (fun p : ι → ℕ →₀ ℂ ↦ p j 0) hF
-    exact ⟨⟨F, mem_ker.mpr hz⟩, ht⟩
-  · rintro ⟨F, hF⟩
-    exact ⟨F.val, by
-      rw [gaugePrincipalMap_add_single_one hη j, mem_ker.mp F.property, map_zero, zero_add]
-      exact congrArg (principalPartConstant j) hF⟩
+  let e := principalPartConstantEquiv j
+  let eKer := LinearEquiv.ofEq _ _
+    (congrArg ker (lowerPoleDegree_comp_gaugePrincipalMap_add_single_one (k := k) hη j)).symm
+  have hCoeff :
+      kerCompToKer P' (lowerPoleDegree j) ∘ₗ (eKer : ker P →ₗ[ℂ] _) =
+        (e : ℂ →ₗ[ℂ] _) ∘ₗ gaugeKernelCoeff hη j := by
+    ext F : 1
+    apply Subtype.ext
+    simpa [e, principalPartConstantEquiv, eKer, gaugeKernelCoeff_apply,
+      gaugeCoeffLinearMap_apply, mem_ker.mp F.property] using
+      gaugePrincipalMap_add_single_one hη j F.val
+  have hConstant : kerToCoker P' (lowerPoleDegree j) ∘ₗ (e : ℂ →ₗ[ℂ] _) =
+      (range P').mkQ.comp (principalPartConstant j) := by
+    apply LinearMap.ext
+    intro t
+    simp [e, principalPartConstantEquiv]
+  exact (Exact.iff_of_ladder_linearEquiv (e₃ := LinearEquiv.refl _ _) hCoeff
+    (by simpa using hConstant)).mp (exact_kerCompToKer_kerToCoker P' (lowerPoleDegree j))
 
 /-- Exactness at the shifted cokernel. A class mapping to zero is represented by
 a constant in the shifted row. -/
 theorem exact_principalPartConstant_gaugeCokernelLower :
     Exact ((range P').mkQ.comp (principalPartConstant j)) (gaugeCokernelLower hη j) := by
-  rw [LinearMap.exact_iff, gaugeCokernelLower, ker_mapQ, range_comp,
-    ← lowerPoleDegree_comp_gaugePrincipalMap_add_single_one hη j, range_comp, comap_map_eq,
-    Submodule.map_sup, mkQ_map_self, bot_sup_eq, ker_lowerPoleDegree]
+  let e := principalPartConstantEquiv j
+  let eCoker := Submodule.quotEquivOfEq _ _
+    (congrArg range (lowerPoleDegree_comp_gaugePrincipalMap_add_single_one (k := k) hη j))
+  refine Exact.of_ladder_linearEquiv_of_exact
+    (e₁ := e.symm) (e₂ := LinearEquiv.refl _ _) (e₃ := eCoker) ?_ ?_
+    (exact_kerToCoker_cokerToCokerComp P' (lowerPoleDegree j))
+  · ext p : 1
+    simp [e, principalPartConstantEquiv]
+  · apply (range P').quot_hom_ext
+    intro p
+    simp [eCoker]
+
+/-- The shifted kernel is finite dimensional exactly when the old kernel is. -/
+theorem finiteDimensional_ker_gaugePrincipalMap_add_single_one_iff :
+    FiniteDimensional ℂ (ker P') ↔ FiniteDimensional ℂ (ker P) := by
+  constructor
+  · intro hker
+    have : FiniteDimensional ℂ (ker (lowerPoleDegree j)) := by
+      rw [ker_lowerPoleDegree]
+      infer_instance
+    rw [← lowerPoleDegree_comp_gaugePrincipalMap_add_single_one hη j, ker_comp]
+    infer_instance
+  · intro hker
+    exact finiteDimensional_of_le (ker_gaugePrincipalMap_add_single_one_le hη j)
+
+/-- The shifted cokernel is finite dimensional exactly when the old cokernel is. -/
+theorem finiteDimensional_coker_gaugePrincipalMap_add_single_one_iff :
+    FiniteDimensional ℂ ((ι → ℕ →₀ ℂ) ⧸ range P') ↔
+      FiniteDimensional ℂ ((ι → ℕ →₀ ℂ) ⧸ range P) := by
+  constructor
+  · intro hcoker
+    exact Module.Finite.of_surjective _ (gaugeCokernelLower_surjective hη j)
+  · intro hcoker
+    exact Module.Finite.of_exact (exact_principalPartConstant_gaugeCokernelLower hη j)
+      (gaugeCokernelLower_surjective hη j)
 
 /-- Finite dimensionality of both kernel and cokernel is equivalent across a
 one-entry exponent shift. -/
 theorem finiteDimensional_gaugePrincipalMap_add_single_one_iff :
     (FiniteDimensional ℂ (ker P') ∧ FiniteDimensional ℂ ((ι → ℕ →₀ ℂ) ⧸ range P')) ↔
-      (FiniteDimensional ℂ (ker P) ∧ FiniteDimensional ℂ ((ι → ℕ →₀ ℂ) ⧸ range P)) := by
-  constructor
-  · rintro ⟨hker, hcoker⟩
-    have : FiniteDimensional ℂ (ker (lowerPoleDegree j)) := by
-      rw [ker_lowerPoleDegree]
-      infer_instance
-    constructor
-    · rw [← lowerPoleDegree_comp_gaugePrincipalMap_add_single_one hη j, ker_comp]
-      infer_instance
-    · exact Module.Finite.of_surjective _ (gaugeCokernelLower_surjective hη j)
-  · rintro ⟨hker, hcoker⟩
-    exact ⟨finiteDimensional_of_le (ker_gaugePrincipalMap_add_single_one_le hη j),
-      Module.Finite.of_exact (exact_principalPartConstant_gaugeCokernelLower hη j)
-        (gaugeCokernelLower_surjective hη j)⟩
+      (FiniteDimensional ℂ (ker P) ∧ FiniteDimensional ℂ ((ι → ℕ →₀ ℂ) ⧸ range P)) :=
+  and_congr (finiteDimensional_ker_gaugePrincipalMap_add_single_one_iff hη j)
+    (finiteDimensional_coker_gaugePrincipalMap_add_single_one_iff hη j)
 
 /-- Increasing one exponent subtracts one from the index if the old kernel and
 cokernel are finite dimensional. -/
@@ -319,13 +362,14 @@ theorem gaugePrincipalMap_add_single_one_surjective_iff :
     · apply (exact_gaugeKernelCoeff_principalPartConstant (k := k) hη j t).mp
       rw [LinearMap.comp_apply, mkQ_apply, Quotient.mk_eq_zero, range_eq_top.mpr hs]
       exact mem_top
-  · rintro ⟨hs, hc⟩ p
-    obtain ⟨F, hF⟩ := hs (lowerPoleDegree j p)
-    obtain ⟨H, hH⟩ := hc (p j 0 - a₁ F)
-    have hcoeff : a₁ H.val = p j 0 - a₁ F := hH
-    refine ⟨F + H.val, ?_⟩
-    rw [gaugePrincipalMap_add_single_one hη j, map_add P, mem_ker.mp H.property, add_zero, hF,
-      map_add (a₁), hcoeff, add_sub_cancel, raisePoleDegree_lowerPoleDegree_add]
+  · intro h p
+    obtain ⟨F, hF⟩ := (surjective_prod_iff (f := P) (g := a₁)).mpr h
+      (lowerPoleDegree j p, p j 0)
+    have hP : P F = lowerPoleDegree j p := congrArg Prod.fst hF
+    have ha : a₁ F = p j 0 := congrArg Prod.snd hF
+    exact ⟨F, by
+      rw [gaugePrincipalMap_add_single_one hη j, hP, ha]
+      exact raisePoleDegree_lowerPoleDegree_add j p⟩
 
 /-- A nonzero degree-one coefficient in the old kernel allows the exponent
 shift to preserve surjectivity and remove one dimension from the kernel. -/
