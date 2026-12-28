@@ -73,7 +73,6 @@ private theorem coefficient_identities_first {a Z T C u CP v zt tt zp tp : ℂ}
     (htt : tt = -2 * a - 2 * (1 - a) * v - zt) (hzp : zp = -Z * (-2 * (1 - a) * u) / (T - Z))
     (htp : tp = -2 * (1 - a) * u - zp) :
     u * (C * u * zt ^ 2) + CP * v * zp ^ 2 = 4 * u / (T - Z) * (Z * (Z - 1) * (Z - a)) ∧
-    u * (C * u * tt ^ 2) + CP * v * tp ^ 2 = -4 * u / (T - Z) * (T * (T - 1) * (T - a)) ∧
     u * (C * u * zt * tt) + CP * v * zp * tp = 0 := by
   subst htt htp hzt hzp hC hCP
   obtain ⟨D, rfl⟩ : ∃ D, T = Z + D := ⟨T - Z, by ring⟩
@@ -81,22 +80,10 @@ private theorem coefficient_identities_first {a Z T C u CP v zt tt zp tp : ℂ}
   have hDr : D = 1 + a * (1 - u) - (1 - a) * u * v - 2 * Z := by linear_combination hT
   clear hT hTZ
   rw [show Z + D - Z = D by ring]
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_⟩
   · field_simp
     linear_combination (4 * Z * u * (-Z + a) * (Z - 1)) * hDr + (4 * u * (2 * Z ^ 2 + Z * a * u * v
       - Z * a * u - Z * a - Z * u * v - Z + a * u)) * hz2
-  · field_simp
-    linear_combination (-4 * u * (-D ^ 3 - D ^ 2 * Z - D ^ 2 * a * u * v + D ^ 2 * a * u + D ^ 2 * u
-      * v - D * Z ^ 2 + D * Z * a * u * v - D * Z * a * u + D * Z * a - D * Z * u * v + D * Z + D *
-      a * u - D * a + Z ^ 3 - 3 * Z ^ 2 * a * u * v + 3 * Z ^ 2 * a * u - 2 * Z ^ 2 * a + 3 * Z ^ 2
-      * u * v - 2 * Z ^ 2 + 3 * Z * a ^ 2 * u ^ 2 * v ^ 2 - 6 * Z * a ^ 2 * u ^ 2 * v + 3 * Z * a ^
-      2 * u ^ 2 + 4 * Z * a ^ 2 * u * v - 4 * Z * a ^ 2 * u + Z * a ^ 2 - 6 * Z * a * u ^ 2 * v ^ 2
-      + 6 * Z * a * u ^ 2 * v - 4 * Z * a * u + 3 * Z * a + 3 * Z * u ^ 2 * v ^ 2 - 4 * Z * u * v +
-      Z + 3 * a ^ 2 * u ^ 2 * v - 3 * a ^ 2 * u ^ 2 - 3 * a ^ 2 * u * v + 4 * a ^ 2 * u - a ^ 2 - 3
-      * a * u ^ 2 * v + 3 * a * u * v + a * u - a)) * hDr + (4 * u * (2 * Z ^ 2 - 5 * Z * a * u * v
-      + 5 * Z * a * u - 3 * Z * a + 5 * Z * u * v - 3 * Z + 3 * a ^ 2 * u ^ 2 * v ^ 2 - 6 * a ^ 2 *
-      u ^ 2 * v + 3 * a ^ 2 * u ^ 2 + 4 * a ^ 2 * u * v - 4 * a ^ 2 * u + a ^ 2 - 6 * a * u ^ 2 * v
-      ^ 2 + 6 * a * u ^ 2 * v - 3 * a * u + 2 * a + 3 * u ^ 2 * v ^ 2 - 4 * u * v + 1)) * hz2
   · field_simp
     linear_combination (4 * u ^ 2 * (Z * a ^ 2 * u * v ^ 2 - 2 * Z * a ^ 2 * u * v + Z * a ^ 2 * u +
       Z * a ^ 2 * v - Z * a ^ 2 - 2 * Z * a * u * v ^ 2 + 2 * Z * a * u * v + Z * u * v ^ 2 - Z * v
@@ -104,135 +91,47 @@ private theorem coefficient_identities_first {a Z T C u CP v zt tt zp tp : ℂ}
       ^ 2 * u * v ^ 2 - 2 * a ^ 2 * u * v + a ^ 2 * u + a ^ 2 * v - a ^ 2 - 2 * a * u * v ^ 2 + 2 *
       a * u * v + u * v ^ 2 - v)) * hz2
 
-/-- The coefficient identity of 31.10.8 for the first derivative of `𝒦` in `z`, from the solved
-first and second derivatives of `z, t` along the coordinate lines. -/
-private theorem coefficient_identity_z {a γ δ ε Z T C u CP v zt tt zp tp Ztt Zpp : ℂ}
+/-- The pure square, mixed and first derivative coefficients for one choice of root.
+The mixed coefficient cancels the products in the second derivative relations. -/
+private theorem coefficient_identities_root {a γ δ ε Z T C u CP v zt tt zp tp Ztt Ttt Zpp Tpp : ℂ}
     (hTZ : T - Z ≠ 0) (hC : C = 1 - u) (hCP : CP = 1 - v)
-    (hT : T = 1 + a * C - (1 - a) * u * v - Z)
-    (hz2 : Z ^ 2 = (1 + a * C - (1 - a) * u * v) * Z - a * C)
-    (hzt : zt = (-2 * a - Z * (-2 * a - 2 * (1 - a) * v)) / (T - Z))
-    (htt : tt = -2 * a - 2 * (1 - a) * v - zt) (hzp : zp = -Z * (-2 * (1 - a) * u) / (T - Z))
-    (htp : tp = -2 * (1 - a) * u - zp)
-    (hZtt : Ztt = (-2 * a * (C - u) - 2 * (C * u * zt * tt) -
-      Z * (-2 * a * (C - u) - 2 * (1 - a) * (C - u) * v)) / (T - Z))
-    (hZpp : Zpp = (-2 * (CP * v * zp * tp) - Z * (-2 * (1 - a) * u * (CP - v))) / (T - Z)) :
+    (r1 : Z * T = a * C) (r2 : (Z - 1) * (T - 1) = (1 - a) * u * v)
+    (a1 : zt * T + Z * tt = -2 * a) (b1 : zt * (T - 1) + (Z - 1) * tt = 2 * (1 - a) * v)
+    (a2 : Ztt * T + 2 * (C * u * zt * tt) + Z * Ttt = -2 * a * (C - u))
+    (b2 : Ztt * (T - 1) + 2 * (C * u * zt * tt) + (Z - 1) * Ttt = 2 * (1 - a) * (C - u) * v)
+    (c1 : zp * T + Z * tp = 0) (d1 : zp * (T - 1) + (Z - 1) * tp = 2 * (1 - a) * u)
+    (c2 : Zpp * T + 2 * (CP * v * zp * tp) + Z * Tpp = 0)
+    (d2 : Zpp * (T - 1) + 2 * (CP * v * zp * tp) + (Z - 1) * Tpp = 2 * (1 - a) * u * (CP - v)) :
+    u * (C * u * zt ^ 2) + CP * v * zp ^ 2 = 4 * u / (T - Z) * (Z * (Z - 1) * (Z - a)) ∧
+    u * (C * u * zt * tt) + CP * v * zp * tp = 0 ∧
     u * (Ztt + ((1 - 2 * γ) * u + (2 * δ + 2 * ε - 1) * C) * zt) + Zpp +
         ((2 * δ - 1) * CP - (2 * ε - 1) * v) * zp =
       4 * u / (T - Z) * (γ * (Z - 1) * (Z - a) + δ * Z * (Z - a) + ε * Z * (Z - 1)) := by
-  subst hZtt hZpp htt htp hzt hzp hC hCP
-  obtain ⟨D, rfl⟩ : ∃ D, T = Z + D := ⟨T - Z, by ring⟩
-  have hD : D ≠ 0 := by simpa using hTZ
-  have hDr : D = 1 + a * (1 - u) - (1 - a) * u * v - 2 * Z := by linear_combination hT
-  clear hT hTZ
-  rw [show Z + D - Z = D by ring]
+  have hT : T = 1 + a * C - (1 - a) * u * v - Z := by linear_combination r1 - r2
+  have hz2 : Z ^ 2 = (1 + a * C - (1 - a) * u * v) * Z - a * C := by
+    linear_combination -r1 + Z * hT
+  have hzt : zt = (-2 * a - Z * (-2 * a - 2 * (1 - a) * v)) / (T - Z) := by
+    rw [eq_div_iff hTZ]; linear_combination a1 - Z * (a1 - b1)
+  have htt : tt = -2 * a - 2 * (1 - a) * v - zt := by linear_combination a1 - b1
+  have hzp : zp = -Z * (-2 * (1 - a) * u) / (T - Z) := by
+    rw [eq_div_iff hTZ]; linear_combination c1 - Z * (c1 - d1)
+  have htp : tp = -2 * (1 - a) * u - zp := by linear_combination c1 - d1
+  have hZtt : Ztt = (-2 * a * (C - u) - 2 * (C * u * zt * tt) -
+      Z * (-2 * a * (C - u) - 2 * (1 - a) * (C - u) * v)) / (T - Z) := by
+    rw [eq_div_iff hTZ]; linear_combination a2 - Z * (a2 - b2)
+  have hZpp : Zpp = (-2 * (CP * v * zp * tp) - Z * (-2 * (1 - a) * u * (CP - v))) /
+      (T - Z) := by
+    rw [eq_div_iff hTZ]; linear_combination c2 - Z * (c2 - d2)
+  obtain ⟨hsq, hmix⟩ := coefficient_identities_first hTZ hC hCP hT hz2 hzt htt hzp htp
+  refine ⟨hsq, hmix, ?_⟩
+  subst hZtt hZpp
+  have ht := (eq_div_iff hTZ).mp hzt
+  have hp := (eq_div_iff hTZ).mp hzp
   field_simp
-  linear_combination (4 * u * (-D * Z ^ 2 * δ - D * Z ^ 2 * ε - D * Z ^ 2 * γ + D * Z * a * δ * u
-    * v - D * Z * a * δ * u + D * Z * a * δ + D * Z * a * ε * u * v - D * Z * a * ε * u + D * Z *
-    a * ε + D * Z * a * γ * u * v - D * Z * a * γ * u + D * Z * a * γ - D * Z * δ * u * v + D * Z
-    * δ - D * Z * ε * u * v + D * Z * ε - D * Z * γ * u * v + D * Z * γ + D * a * δ * u - D * a *
-    δ + D * a * ε * u - D * a * ε + D * a * γ * u - D * a * γ + 2 * Z ^ 3 * δ + 2 * Z ^ 3 * ε + 2
-    * Z ^ 3 * γ - 3 * Z ^ 2 * a * δ * u * v + 3 * Z ^ 2 * a * δ * u - 3 * Z ^ 2 * a * δ - 3 * Z ^
-    2 * a * ε * u * v + 3 * Z ^ 2 * a * ε * u - 3 * Z ^ 2 * a * ε - 3 * Z ^ 2 * a * γ * u * v + 3
-    * Z ^ 2 * a * γ * u - 3 * Z ^ 2 * a * γ + 3 * Z ^ 2 * δ * u * v - 3 * Z ^ 2 * δ + 3 * Z ^ 2 *
-    ε * u * v - 3 * Z ^ 2 * ε + 3 * Z ^ 2 * γ * u * v - 3 * Z ^ 2 * γ + Z * a ^ 2 * δ * u ^ 2 * v
-    ^ 2 - 2 * Z * a ^ 2 * δ * u ^ 2 * v + Z * a ^ 2 * δ * u ^ 2 + 2 * Z * a ^ 2 * δ * u * v - 2 *
-    Z * a ^ 2 * δ * u + Z * a ^ 2 * δ + Z * a ^ 2 * ε * u ^ 2 * v ^ 2 - 2 * Z * a ^ 2 * ε * u ^ 2
-    * v + Z * a ^ 2 * ε * u ^ 2 + 2 * Z * a ^ 2 * ε * u * v - 2 * Z * a ^ 2 * ε * u + Z * a ^ 2 *
-    ε + Z * a ^ 2 * γ * u ^ 2 * v ^ 2 - 2 * Z * a ^ 2 * γ * u ^ 2 * v + Z * a ^ 2 * γ * u ^ 2 + 2
-    * Z * a ^ 2 * γ * u * v - 2 * Z * a ^ 2 * γ * u + Z * a ^ 2 * γ - 2 * Z * a ^ 2 * u ^ 2 * v ^
-    2 + 4 * Z * a ^ 2 * u ^ 2 * v - 2 * Z * a ^ 2 * u ^ 2 - 2 * Z * a ^ 2 * u * v + 2 * Z * a ^ 2
-    * u - 2 * Z * a * δ * u ^ 2 * v ^ 2 + 2 * Z * a * δ * u ^ 2 * v - 4 * Z * a * δ * u + 4 * Z *
-    a * δ - 2 * Z * a * ε * u ^ 2 * v ^ 2 + 2 * Z * a * ε * u ^ 2 * v - 4 * Z * a * ε * u + 4 * Z
-    * a * ε - 2 * Z * a * γ * u ^ 2 * v ^ 2 + 2 * Z * a * γ * u ^ 2 * v - 4 * Z * a * γ * u + 4 *
-    Z * a * γ + 4 * Z * a * u ^ 2 * v ^ 2 - 4 * Z * a * u ^ 2 * v + Z * δ * u ^ 2 * v ^ 2 - 2 * Z
-    * δ * u * v + Z * δ + Z * ε * u ^ 2 * v ^ 2 - 2 * Z * ε * u * v + Z * ε + Z * γ * u ^ 2 * v ^
-    2 - 2 * Z * γ * u * v + Z * γ - 2 * Z * u ^ 2 * v ^ 2 + 2 * Z * u * v + a ^ 2 * δ * u ^ 2 * v
-    - a ^ 2 * δ * u ^ 2 - a ^ 2 * δ * u * v + 2 * a ^ 2 * δ * u - a ^ 2 * δ + a ^ 2 * ε * u ^ 2 *
-    v - a ^ 2 * ε * u ^ 2 - a ^ 2 * ε * u * v + 2 * a ^ 2 * ε * u - a ^ 2 * ε + a ^ 2 * γ * u ^ 2
-    * v - a ^ 2 * γ * u ^ 2 - a ^ 2 * γ * u * v + 2 * a ^ 2 * γ * u - a ^ 2 * γ - 2 * a ^ 2 * u ^
-    2 * v + 2 * a ^ 2 * u ^ 2 + 2 * a ^ 2 * u * v - 2 * a ^ 2 * u - a * δ * u ^ 2 * v + a * δ * u
-    * v + a * δ * u - a * δ - a * ε * u ^ 2 * v + a * ε * u * v + a * ε * u - a * ε - a * γ * u ^
-    2 * v + a * γ * u * v + a * γ * u - a * γ + 2 * a * u ^ 2 * v - 2 * a * u * v)) * hDr + (-4 *
-    u * (4 * Z ^ 2 * δ + 4 * Z ^ 2 * ε + 4 * Z ^ 2 * γ - 4 * Z * a * δ * u * v + 4 * Z * a * δ * u
-    - 4 * Z * a * δ - 4 * Z * a * ε * u * v + 4 * Z * a * ε * u - 4 * Z * a * ε - 4 * Z * a * γ *
-    u * v + 4 * Z * a * γ * u - 4 * Z * a * γ + 4 * Z * δ * u * v - 4 * Z * δ + 4 * Z * ε * u * v
-    - 4 * Z * ε + 4 * Z * γ * u * v - 4 * Z * γ + a ^ 2 * δ * u ^ 2 * v ^ 2 - 2 * a ^ 2 * δ * u ^
-    2 * v + a ^ 2 * δ * u ^ 2 + 2 * a ^ 2 * δ * u * v - 2 * a ^ 2 * δ * u + a ^ 2 * δ + a ^ 2 * ε
-    * u ^ 2 * v ^ 2 - 2 * a ^ 2 * ε * u ^ 2 * v + a ^ 2 * ε * u ^ 2 + 2 * a ^ 2 * ε * u * v - 2 *
-    a ^ 2 * ε * u + a ^ 2 * ε + a ^ 2 * γ * u ^ 2 * v ^ 2 - 2 * a ^ 2 * γ * u ^ 2 * v + a ^ 2 * γ
-    * u ^ 2 + 2 * a ^ 2 * γ * u * v - 2 * a ^ 2 * γ * u + a ^ 2 * γ - 2 * a ^ 2 * u ^ 2 * v ^ 2 +
-    4 * a ^ 2 * u ^ 2 * v - 2 * a ^ 2 * u ^ 2 - 2 * a ^ 2 * u * v + 2 * a ^ 2 * u - 2 * a * δ * u
-    ^ 2 * v ^ 2 + 2 * a * δ * u ^ 2 * v - 2 * a * δ * u + 2 * a * δ - 2 * a * ε * u ^ 2 * v ^ 2 +
-    2 * a * ε * u ^ 2 * v - 2 * a * ε * u + 2 * a * ε - 2 * a * γ * u ^ 2 * v ^ 2 + 2 * a * γ * u
-    ^ 2 * v - 2 * a * γ * u + 2 * a * γ + 4 * a * u ^ 2 * v ^ 2 - 4 * a * u ^ 2 * v + δ * u ^ 2 *
-    v ^ 2 - 2 * δ * u * v + δ + ε * u ^ 2 * v ^ 2 - 2 * ε * u * v + ε + γ * u ^ 2 * v ^ 2 - 2 * γ
-    * u * v + γ - 2 * u ^ 2 * v ^ 2 + 2 * u * v)) * hz2
-
-/-- The coefficient identity of 31.10.8 for the first derivative of `𝒦` in `t`, from the solved
-first and second derivatives of `z, t` along the coordinate lines. -/
-private theorem coefficient_identity_t {a γ δ ε Z T C u CP v zt tt zp tp Ztt Ttt Zpp Tpp : ℂ}
-    (hTZ : T - Z ≠ 0) (hC : C = 1 - u) (hCP : CP = 1 - v)
-    (hT : T = 1 + a * C - (1 - a) * u * v - Z)
-    (hz2 : Z ^ 2 = (1 + a * C - (1 - a) * u * v) * Z - a * C)
-    (hzt : zt = (-2 * a - Z * (-2 * a - 2 * (1 - a) * v)) / (T - Z))
-    (htt : tt = -2 * a - 2 * (1 - a) * v - zt) (hzp : zp = -Z * (-2 * (1 - a) * u) / (T - Z))
-    (htp : tp = -2 * (1 - a) * u - zp)
-    (hZtt : Ztt = (-2 * a * (C - u) - 2 * (C * u * zt * tt) -
-      Z * (-2 * a * (C - u) - 2 * (1 - a) * (C - u) * v)) / (T - Z))
-    (hZpp : Zpp = (-2 * (CP * v * zp * tp) - Z * (-2 * (1 - a) * u * (CP - v))) / (T - Z))
-    (hTtt : Ttt = -2 * a * (C - u) - 2 * (1 - a) * (C - u) * v - Ztt)
-    (hTpp : Tpp = -2 * (1 - a) * u * (CP - v) - Zpp) :
-    u * (Ttt + ((1 - 2 * γ) * u + (2 * δ + 2 * ε - 1) * C) * tt) + Tpp +
-        ((2 * δ - 1) * CP - (2 * ε - 1) * v) * tp =
-      -4 * u / (T - Z) * (γ * (T - 1) * (T - a) + δ * T * (T - a) + ε * T * (T - 1)) := by
-  subst hTtt hTpp hZtt hZpp htt htp hzt hzp hC hCP
-  obtain ⟨D, rfl⟩ : ∃ D, T = Z + D := ⟨T - Z, by ring⟩
-  have hD : D ≠ 0 := by simpa using hTZ
-  have hDr : D = 1 + a * (1 - u) - (1 - a) * u * v - 2 * Z := by linear_combination hT
-  clear hT hTZ
-  rw [show Z + D - Z = D by ring]
-  field_simp
-  linear_combination (-4 * u * (-D ^ 3 * δ - D ^ 3 * ε - D ^ 3 * γ - D * Z ^ 2 * δ - D * Z ^ 2 * ε
-    - D * Z ^ 2 * γ + D * Z * a * δ * u * v - D * Z * a * δ * u + D * Z * a * δ + D * Z * a * ε *
-    u * v - D * Z * a * ε * u + D * Z * a * ε + D * Z * a * γ * u * v - D * Z * a * γ * u + D * Z
-    * a * γ - D * Z * δ * u * v + D * Z * δ - D * Z * ε * u * v + D * Z * ε - D * Z * γ * u * v +
-    D * Z * γ + D * a * δ * u - D * a * δ + D * a * ε * u - D * a * ε + D * a * γ * u - D * a * γ
-    + 2 * Z ^ 3 * δ + 2 * Z ^ 3 * ε + 2 * Z ^ 3 * γ - 3 * Z ^ 2 * a * δ * u * v + 3 * Z ^ 2 * a *
-    δ * u - 3 * Z ^ 2 * a * δ - 3 * Z ^ 2 * a * ε * u * v + 3 * Z ^ 2 * a * ε * u - 3 * Z ^ 2 * a
-    * ε - 3 * Z ^ 2 * a * γ * u * v + 3 * Z ^ 2 * a * γ * u - 3 * Z ^ 2 * a * γ + 3 * Z ^ 2 * δ *
-    u * v - 3 * Z ^ 2 * δ + 3 * Z ^ 2 * ε * u * v - 3 * Z ^ 2 * ε + 3 * Z ^ 2 * γ * u * v - 3 * Z
-    ^ 2 * γ + Z * a ^ 2 * δ * u ^ 2 * v ^ 2 - 2 * Z * a ^ 2 * δ * u ^ 2 * v + Z * a ^ 2 * δ * u ^
-    2 + 2 * Z * a ^ 2 * δ * u * v - 2 * Z * a ^ 2 * δ * u + Z * a ^ 2 * δ + Z * a ^ 2 * ε * u ^ 2
-    * v ^ 2 - 2 * Z * a ^ 2 * ε * u ^ 2 * v + Z * a ^ 2 * ε * u ^ 2 + 2 * Z * a ^ 2 * ε * u * v -
-    2 * Z * a ^ 2 * ε * u + Z * a ^ 2 * ε + Z * a ^ 2 * γ * u ^ 2 * v ^ 2 - 2 * Z * a ^ 2 * γ * u
-    ^ 2 * v + Z * a ^ 2 * γ * u ^ 2 + 2 * Z * a ^ 2 * γ * u * v - 2 * Z * a ^ 2 * γ * u + Z * a ^
-    2 * γ - 2 * Z * a ^ 2 * u ^ 2 * v ^ 2 + 4 * Z * a ^ 2 * u ^ 2 * v - 2 * Z * a ^ 2 * u ^ 2 - 2
-    * Z * a ^ 2 * u * v + 2 * Z * a ^ 2 * u - 2 * Z * a * δ * u ^ 2 * v ^ 2 + 2 * Z * a * δ * u ^
-    2 * v - 4 * Z * a * δ * u + 4 * Z * a * δ - 2 * Z * a * ε * u ^ 2 * v ^ 2 + 2 * Z * a * ε * u
-    ^ 2 * v - 4 * Z * a * ε * u + 4 * Z * a * ε - 2 * Z * a * γ * u ^ 2 * v ^ 2 + 2 * Z * a * γ *
-    u ^ 2 * v - 4 * Z * a * γ * u + 4 * Z * a * γ + 4 * Z * a * u ^ 2 * v ^ 2 - 4 * Z * a * u ^ 2
-    * v + Z * δ * u ^ 2 * v ^ 2 - 2 * Z * δ * u * v + Z * δ + Z * ε * u ^ 2 * v ^ 2 - 2 * Z * ε *
-    u * v + Z * ε + Z * γ * u ^ 2 * v ^ 2 - 2 * Z * γ * u * v + Z * γ - 2 * Z * u ^ 2 * v ^ 2 + 2
-    * Z * u * v + a ^ 2 * δ * u ^ 2 * v - a ^ 2 * δ * u ^ 2 - a ^ 2 * δ * u * v + 2 * a ^ 2 * δ *
-    u - a ^ 2 * δ + a ^ 2 * ε * u ^ 2 * v - a ^ 2 * ε * u ^ 2 - a ^ 2 * ε * u * v + 2 * a ^ 2 * ε
-    * u - a ^ 2 * ε + a ^ 2 * γ * u ^ 2 * v - a ^ 2 * γ * u ^ 2 - a ^ 2 * γ * u * v + 2 * a ^ 2 *
-    γ * u - a ^ 2 * γ - 2 * a ^ 2 * u ^ 2 * v + 2 * a ^ 2 * u ^ 2 + 2 * a ^ 2 * u * v - 2 * a ^ 2
-    * u - a * δ * u ^ 2 * v + a * δ * u * v + a * δ * u - a * δ - a * ε * u ^ 2 * v + a * ε * u *
-    v + a * ε * u - a * ε - a * γ * u ^ 2 * v + a * γ * u * v + a * γ * u - a * γ + 2 * a * u ^ 2
-    * v - 2 * a * u * v)) * hDr + (4 * u * (4 * Z ^ 2 * δ + 4 * Z ^ 2 * ε + 4 * Z ^ 2 * γ - 4 * Z
-    * a * δ * u * v + 4 * Z * a * δ * u - 4 * Z * a * δ - 4 * Z * a * ε * u * v + 4 * Z * a * ε *
-    u - 4 * Z * a * ε - 4 * Z * a * γ * u * v + 4 * Z * a * γ * u - 4 * Z * a * γ + 4 * Z * δ * u
-    * v - 4 * Z * δ + 4 * Z * ε * u * v - 4 * Z * ε + 4 * Z * γ * u * v - 4 * Z * γ + a ^ 2 * δ *
-    u ^ 2 * v ^ 2 - 2 * a ^ 2 * δ * u ^ 2 * v + a ^ 2 * δ * u ^ 2 + 2 * a ^ 2 * δ * u * v - 2 * a
-    ^ 2 * δ * u + a ^ 2 * δ + a ^ 2 * ε * u ^ 2 * v ^ 2 - 2 * a ^ 2 * ε * u ^ 2 * v + a ^ 2 * ε *
-    u ^ 2 + 2 * a ^ 2 * ε * u * v - 2 * a ^ 2 * ε * u + a ^ 2 * ε + a ^ 2 * γ * u ^ 2 * v ^ 2 - 2
-    * a ^ 2 * γ * u ^ 2 * v + a ^ 2 * γ * u ^ 2 + 2 * a ^ 2 * γ * u * v - 2 * a ^ 2 * γ * u + a ^
-    2 * γ - 2 * a ^ 2 * u ^ 2 * v ^ 2 + 4 * a ^ 2 * u ^ 2 * v - 2 * a ^ 2 * u ^ 2 - 2 * a ^ 2 * u
-    * v + 2 * a ^ 2 * u - 2 * a * δ * u ^ 2 * v ^ 2 + 2 * a * δ * u ^ 2 * v - 2 * a * δ * u + 2 *
-    a * δ - 2 * a * ε * u ^ 2 * v ^ 2 + 2 * a * ε * u ^ 2 * v - 2 * a * ε * u + 2 * a * ε - 2 * a
-    * γ * u ^ 2 * v ^ 2 + 2 * a * γ * u ^ 2 * v - 2 * a * γ * u + 2 * a * γ + 4 * a * u ^ 2 * v ^
-    2 - 4 * a * u ^ 2 * v + δ * u ^ 2 * v ^ 2 - 2 * δ * u * v + δ + ε * u ^ 2 * v ^ 2 - 2 * ε * u
-    * v + ε + γ * u ^ 2 * v ^ 2 - 2 * γ * u * v + γ - 2 * u ^ 2 * v ^ 2 + 2 * u * v)) * hz2
+  subst hC hCP
+  linear_combination -4 * u * (γ + δ + ε) * hz2 - 2 * hmix +
+    u * ((1 - 2 * γ) * u + (2 * δ + 2 * ε - 1) * (1 - u)) * ht +
+    ((2 * δ - 1) * (1 - v) - (2 * ε - 1) * v) * hp
 
 /-- The algebraic core of 31.10.8. The quantities `zt, tt` (resp. `zp, tp`) are the first
 partial derivatives of `z, t` in `θ` divided by `cos θ sin θ` (resp. in `φ` divided by
@@ -258,27 +157,19 @@ private theorem coefficient_identities {a γ δ ε Z T C u CP v zt tt zp tp Ztt 
     u * (Ttt + ((1 - 2 * γ) * u + (2 * δ + 2 * ε - 1) * C) * tt) + Tpp +
         ((2 * δ - 1) * CP - (2 * ε - 1) * v) * tp =
       -4 * u / (T - Z) * (γ * (T - 1) * (T - a) + δ * T * (T - a) + ε * T * (T - 1)) := by
-  have hT : T = 1 + a * C - (1 - a) * u * v - Z := by linear_combination r1 - r2
-  have hz2 : Z ^ 2 = (1 + a * C - (1 - a) * u * v) * Z - a * C := by
-    linear_combination -r1 + Z * hT
-  have hzt : zt = (-2 * a - Z * (-2 * a - 2 * (1 - a) * v)) / (T - Z) := by
-    rw [eq_div_iff hTZ]; linear_combination a1 - Z * (a1 - b1)
-  have htt : tt = -2 * a - 2 * (1 - a) * v - zt := by linear_combination a1 - b1
-  have hzp : zp = -Z * (-2 * (1 - a) * u) / (T - Z) := by
-    rw [eq_div_iff hTZ]; linear_combination c1 - Z * (c1 - d1)
-  have htp : tp = -2 * (1 - a) * u - zp := by linear_combination c1 - d1
-  have hZtt : Ztt = (-2 * a * (C - u) - 2 * (C * u * zt * tt) -
-      Z * (-2 * a * (C - u) - 2 * (1 - a) * (C - u) * v)) / (T - Z) := by
-    rw [eq_div_iff hTZ]; linear_combination a2 - Z * (a2 - b2)
-  have hTtt : Ttt = -2 * a * (C - u) - 2 * (1 - a) * (C - u) * v - Ztt := by
-    linear_combination a2 - b2
-  have hZpp : Zpp = (-2 * (CP * v * zp * tp) - Z * (-2 * (1 - a) * u * (CP - v))) /
-      (T - Z) := by
-    rw [eq_div_iff hTZ]; linear_combination c2 - Z * (c2 - d2)
-  have hTpp : Tpp = -2 * (1 - a) * u * (CP - v) - Zpp := by linear_combination c2 - d2
-  obtain ⟨h1, h2, h3⟩ := coefficient_identities_first hTZ hC hCP hT hz2 hzt htt hzp htp
-  exact ⟨h1, h2, h3, coefficient_identity_z hTZ hC hCP hT hz2 hzt htt hzp htp hZtt hZpp,
-    coefficient_identity_t hTZ hC hCP hT hz2 hzt htt hzp htp hZtt hZpp hTtt hTpp⟩
+  obtain ⟨hzz, hzt, hz⟩ := coefficient_identities_root (γ := γ) (δ := δ) (ε := ε)
+    hTZ hC hCP r1 r2 a1 b1 a2 b2 c1 d1 c2 d2
+  obtain ⟨htt, _, ht⟩ := coefficient_identities_root (γ := γ) (δ := δ) (ε := ε)
+    (Z := T) (T := Z) (zt := tt) (tt := zt) (zp := tp) (tp := zp)
+    (Ztt := Ttt) (Ttt := Ztt) (Zpp := Tpp) (Tpp := Zpp)
+    (sub_ne_zero.mpr (sub_ne_zero.mp hTZ).symm) hC hCP
+    (by rw [mul_comm, r1]) (by rw [mul_comm, r2])
+    (by linear_combination a1) (by linear_combination b1)
+    (by linear_combination a2) (by linear_combination b2)
+    (by linear_combination c1) (by linear_combination d1)
+    (by linear_combination c2) (by linear_combination d2)
+  rw [← neg_sub T Z, div_neg, ← neg_div, ← neg_mul] at htt ht
+  exact ⟨hzz, htt, hzt, hz, ht⟩
 
 /-- Implicit differentiation of a relation `f g = h k` holding near `x`, to first and second
 order. -/
@@ -431,8 +322,8 @@ theorem heunKernel_angular_eq_mul_sub {a α β γ δ θ φ : ℂ} {Z T K : ℂ �
   set c' := cos φ
   set Z0 := Z θ φ
   set T0 := T θ φ
-  have hC : c ^ 2 = 1 - s ^ 2 := by linear_combination sin_sq_add_cos_sq θ
-  have hCP : c' ^ 2 = 1 - s' ^ 2 := by linear_combination sin_sq_add_cos_sq φ
+  have hC : c ^ 2 = 1 - s ^ 2 := Complex.cos_sq' θ
+  have hCP : c' ^ 2 = 1 - s' ^ 2 := Complex.cos_sq' φ
   have hTZ : T0 - Z0 ≠ 0 := sub_ne_zero.2 (Ne.symm hZT)
   obtain ⟨Ezz, Ett, Ezt, Ez, Et⟩ := coefficient_identities (γ := γ) (δ := δ)
     (ε := heunEps α β γ δ) hTZ hC hCP r1 (by linear_combination r2) a1 b1 a2 b2 c1 d1 c2 d2
