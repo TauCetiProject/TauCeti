@@ -141,9 +141,7 @@ theorem isNoetherianRing_of_residueField (R Ω : Type u) [CommRing R] [IsNoether
     rw [IsScalarTower.algebraMap_eq A p.ResidueField Ω]
     exact RingHom.isLocalHom_comp _ _
   -- Elements outside `p` are units in the colimit, which is therefore an `R_p`-algebra.
-  have hu (s : p.primeCompl) : IsUnit (algebraMap R (algebra R Ω) s) := by
-    rw [isUnit_iff_isUnit_toTarget, AlgHom.commutes, IsScalarTower.algebraMap_apply R A]
-    exact (IsLocalization.map_units A s).map _
+  have hu := isUnit_algebraMap_of_mem_primeCompl R Ω p
   let : Algebra A (algebra R Ω) := (IsLocalization.lift hu).toAlgebra
   have : IsScalarTower R A (algebra R Ω) :=
     .of_algebraMap_eq fun r ↦ (IsLocalization.lift_eq hu r).symm

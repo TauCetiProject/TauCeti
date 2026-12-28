@@ -75,12 +75,14 @@ theorem map_under_eq_maximalIdeal_of_indEtale (Q : Ideal S) [Q.IsPrime] :
     rw [← hq, (ramificationIdx_eq_one_iff_map_eq_maximalIdeal q).mp (ramificationIdx_eq_one q R),
       ← Localization.AtPrime.map_eq_maximalIdeal]
     exact mem_map_of_mem _ hx
-  -- Map this membership along `D_q → S_Q`.
+  -- Map this membership along `D_q → S_Q`, which is a map of `R`-algebras.
+  have hcomp : (Localization.localRingHom q Q (g : D →+* S) rfl).comp
+      (algebraMap R (Localization.AtPrime q)) = algebraMap R (Localization.AtPrime Q) := by
+    ext r
+    simp [IsScalarTower.algebraMap_apply R D (Localization.AtPrime q),
+      IsScalarTower.algebraMap_apply R S (Localization.AtPrime Q)]
   have h := mem_map_of_mem (Localization.localRingHom q Q (g : D →+* S) rfl) hy
-  rw [Localization.localRingHom_to_map, map_map, IsScalarTower.algebraMap_eq R D,
-    ← RingHom.comp_assoc, Localization.localRingHom, IsLocalization.map_comp, RingHom.comp_assoc,
-    g.comp_algebraMap, ← IsScalarTower.algebraMap_eq] at h
-  exact h
+  rwa [Localization.localRingHom_to_map, map_map, hcomp] at h
 
 /-- The ramification index of a prime of an ind-étale algebra is one. -/
 theorem ramificationIdx_eq_one_of_indEtale (Q : Ideal S) [Q.IsPrime] : Q.ramificationIdx R = 1 :=
