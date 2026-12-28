@@ -49,14 +49,14 @@ def similitudeGroupBaseChangeSesq :
     B.similitudeGroup S →* (B.baseChangeSesq L τ h).similitudeGroup T where
   toFun g := ⟨(g.val.1.baseChange K L V V, Units.map (algebraMap S T).toMonoidHom g.val.2),
     mem_similitudeGroup_iff.mpr fun u v ↦ by
-      let F := (g.val.1.baseChange K L V V).toLinearMap
-      let C := B.baseChangeSesq L τ h
-      have he : (C.comp F).compl₂ F = Units.map (algebraMap S T).toMonoidHom g.val.2 • C := by
-        apply ext_one_tmul₂
-        intro x y
-        simp [C, F, similitudeGroup_map_app_eq_algebraMap_mul, Units.smul_def, Algebra.smul_def,
-          ← IsScalarTower.algebraMap_apply S K L]
-      exact congr_fun₂ he u v⟩
+      have he :=
+        baseChangeSesq_baseChange_apply_baseChange h (f := g.val.1.toLinearMap)
+          (B₁ := algebraMap S K g.val.2 • B) (B₂ := B)
+          (B.similitudeGroup_map_app_eq_algebraMap_mul g) u v
+      rw [baseChangeSesq_smul] at he
+      -- The extended equivalence acts by the base change of its underlying linear map.
+      simpa [Units.smul_def, Algebra.smul_def, ← IsScalarTower.algebraMap_apply S K L,
+        ← IsScalarTower.algebraMap_apply S T L] using! he⟩
   map_one' := Subtype.ext (Prod.ext (LinearEquiv.baseChange_one K L V)
     (map_one (Units.map (algebraMap S T).toMonoidHom)))
   map_mul' g g' := Subtype.ext (Prod.ext (LinearEquiv.baseChange_mul K L V g.val.1 g'.val.1)
