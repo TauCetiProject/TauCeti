@@ -16,7 +16,7 @@ import TauCeti.Geometry.Manifold.Diffeomorph.Regularity
 Let `K` be a subset of a manifold `M` which near a point `q` is a straight segment ending at `q`,
 in some coordinates centred at `q`. Then a diffeomorphism of `M`, supported in any given
 neighbourhood of `q`, carries `K` into `K \ {q}`
-(`PartialDiffeomorph.exists_diffeomorph_mapsTo_diff_singleton`): it pushes the end of the segment
+(`PartialDiffeomorph.exists_diffeomorph_mapsTo_sdiff_singleton`): it pushes the end of the segment
 back along the segment.
 
 In a normed space, for a segment ending at `0` with other endpoint `z`, the diffeomorphism is
@@ -50,33 +50,21 @@ theorem exists_diffeomorph_smul_eq_smul (n : ℕ∞) {z : E} {r : ℝ} (hr : 0 <
       ∀ c ∈ Icc (0 : ℝ) 1, ∃ c' ∈ Ioc (0 : ℝ) 1, Θ (c • z) = c' • z := by
   have hz : 0 < ‖z‖ := hr.trans hrz
   let ρ : ContDiffBump (0 : E) := ⟨r / 2, r, by positivity, by linarith⟩
-  obtain ⟨L, hL⟩ := ContDiff.lipschitzWith_of_hasCompactSupport ρ.hasCompactSupport
-    (ρ.contDiff (n := 1)) one_ne_zero
-  -- The displacement `ε • z` is short compared with `1 / L` and with `‖z‖ - r`.
-  obtain ⟨ε, hε, hεL, hεr⟩ : ∃ ε > 0, L * (ε * ‖z‖) < 1 ∧ ε * ‖z‖ < ‖z‖ - r := by
-    have h₁ : Filter.Tendsto (fun ε : ℝ ↦ L * (ε * ‖z‖)) (𝓝[>] 0) (𝓝 (L * (0 * ‖z‖))) :=
-      (Continuous.tendsto (by fun_prop) 0).mono_left nhdsWithin_le_nhds
-    have h₂ : Filter.Tendsto (fun ε : ℝ ↦ ε * ‖z‖) (𝓝[>] 0) (𝓝 (0 * ‖z‖)) :=
+  -- Cut-off translations by vectors shorter than `δ` are diffeomorphisms of class `C^m`,
+  -- `m = max n 1`.
+  obtain ⟨δ, hδ, hρ⟩ := ρ.exists_diffeomorph_apply_eq_add_smul (n := max n 1) (le_max_right n 1)
+  -- The displacement `ε • z` is shorter than `δ` and than `‖z‖ - r`.
+  obtain ⟨ε, hε, hεδ, hεr⟩ : ∃ ε > 0, ε * ‖z‖ < δ ∧ ε * ‖z‖ < ‖z‖ - r := by
+    have h : Filter.Tendsto (fun ε : ℝ ↦ ε * ‖z‖) (𝓝[>] 0) (𝓝 (0 * ‖z‖)) :=
       (Continuous.tendsto (by fun_prop) 0).mono_left nhdsWithin_le_nhds
     obtain ⟨ε, hε, h⟩ := (eventually_mem_nhdsWithin.and
-      ((h₁.eventually_lt_const (u := 1) (by simp)).and
-        (h₂.eventually_lt_const (u := ‖z‖ - r) (by simpa using hrz)))).exists
+      ((h.eventually_lt_const (u := δ) (by simpa using hδ)).and
+        (h.eventually_lt_const (u := ‖z‖ - r) (by simpa using hrz)))).exists
     exact ⟨ε, hε, h⟩
-  have hnorm : ‖ε • z‖ = ε * ‖z‖ := by rw [norm_smul, Real.norm_of_nonneg hε.le]
-  have hlip : LipschitzWith (L * ‖ε • z‖₊) fun x ↦ ρ x • (ε • z) := by
-    refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
-    rw [dist_eq_norm, ← sub_smul, norm_smul, ← dist_eq_norm, NNReal.coe_mul, coe_nnNorm,
-      mul_right_comm]
-    exact mul_le_mul_of_nonneg_right (hL.dist_le_mul x y) (norm_nonneg _)
-  have hlt : L * ‖ε • z‖₊ < 1 := by
-    rw [← NNReal.coe_lt_coe, NNReal.coe_mul, coe_nnNorm, NNReal.coe_one, hnorm]
-    exact hεL
-  -- The perturbation is a diffeomorphism of class `C^m` with `m = max n 1`.
-  let Θ := (hlip.idAddDiffeomorph (𝕜 := ℝ) (n := ((max n 1 : ℕ∞) : ℕ∞ω)) hlt
-    (ρ.contDiff.smul contDiff_const) (by exact_mod_cast le_max_right n 1)).ofLE
-      (m := n) (by exact_mod_cast le_max_left n 1)
+  obtain ⟨Θ', hΘ'⟩ := hρ (ε • z) (by rwa [norm_smul, Real.norm_of_nonneg hε.le])
+  let Θ := Θ'.ofLE (m := n) (by exact_mod_cast le_max_left n 1)
   have hΘ (x : E) : Θ x = x + ρ x • (ε • z) := by
-    rw [Diffeomorph.coe_ofLE, LipschitzWith.coe_idAddDiffeomorph]
+    rw [Diffeomorph.coe_ofLE, hΘ']
   refine ⟨Θ, fun x hx ↦ ?_, fun c hc ↦ ⟨c + ρ (c • z) * ε, ⟨?_, ?_⟩, ?_⟩⟩
   · rw [hΘ, ρ.zero_of_le_dist (not_le.1 (mt mem_closedBall.2 hx)).le, zero_smul, add_zero]
   · rcases hc.1.eq_or_lt with rfl | hc₀
@@ -107,7 +95,7 @@ vector `z ≠ 0` and a radius `R > 0` such that the points of `K` with coordinat
 have coordinates `c • z` with `0 ≤ c`, and the points with coordinates `c • z`, `0 < c ≤ 1`, exist
 and lie in `K`. Then a `C^n` diffeomorphism of the manifold, equal to the identity outside a given
 neighbourhood `U` of `q`, carries `K` into `K \ {q}`. -/
-theorem exists_diffeomorph_mapsTo_diff_singleton (κ : PartialDiffeomorph I 𝓘(ℝ, F) M F n)
+theorem exists_diffeomorph_mapsTo_sdiff_singleton (κ : PartialDiffeomorph I 𝓘(ℝ, F) M F n)
     (hq : q ∈ κ.source) (hq₀ : κ q = 0) (hU : U ∈ 𝓝 q) {z : F} (hz : z ≠ 0) {R : ℝ} (hR : 0 < R)
     (hK : ∀ x ∈ K, x ∈ κ.source → ‖κ x‖ ≤ R → ∃ c : ℝ, 0 ≤ c ∧ κ x = c • z)
     (hzK : ∀ c ∈ Ioc (0 : ℝ) 1, c • z ∈ κ.target ∧ κ.symm (c • z) ∈ K) :

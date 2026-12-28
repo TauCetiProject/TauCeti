@@ -27,7 +27,7 @@ can be chosen inside any given open set containing the closed trajectory
 In a Morse chart at `q` the end of the trajectory is a straight segment, because points of the
 stable set of `q` move by the contraction `z ↦ e^{-t} z`. A diffeomorphism supported near `q` pushes
 the trajectory back along this segment, off the point `q`
-(`PartialDiffeomorph.exists_diffeomorph_mapsTo_diff_singleton`). What is left lies in the union of
+(`PartialDiffeomorph.exists_diffeomorph_mapsTo_sdiff_singleton`). What is left lies in the union of
 `p` and the orbit up to some finite time, which the backward flow contracts to `p`
 (`TauCeti.exists_isLocalDiffeomorph_insert_image_Iic_subset_image_ball`).
 
@@ -149,7 +149,7 @@ theorem exists_isLocalDiffeomorph_insert_insert_orbit_subset_image_ball
   rcases eq_or_ne p q with rfl | hpq
   · -- A trajectory from `p` to `p` is constant.
     obtain ⟨κ, hκ, hκi, hκU, hκ₀⟩ := exists_isLocalDiffeomorph_injective_apply_zero_eq
-      (I := 𝓘(ℝ, E)) hF p (hU.mem_nhds hpU)
+      (I := 𝓘(ℝ, E)) le_rfl hF p (hU.mem_nhds hpU)
     refine ⟨κ, hκ, hκi, hκU, ?_⟩
     have hyp := hX.eq_of_mem_unstableSet_inter_stableSet ⟨hp, hq⟩
     rintro x (rfl | rfl | hx)
@@ -165,7 +165,7 @@ theorem exists_isLocalDiffeomorph_insert_insert_orbit_subset_image_ball
   obtain ⟨χ, hqs, hχq, z, hz, R, hR, hseg, hseg'⟩ :=
     hX.exists_partialDiffeomorph_orbit_segment hpq hp hq
   -- Push the closed trajectory off its end `q`.
-  obtain ⟨Φ, hΦU, hΦK⟩ := χ.exists_diffeomorph_mapsTo_diff_singleton (n := ⊤) (K := K) hqs hχq
+  obtain ⟨Φ, hΦU, hΦK⟩ := χ.exists_diffeomorph_mapsTo_sdiff_singleton (n := ⊤) (K := K) hqs hχq
     (hU.mem_nhds (hyU hqK)) hz hR hseg fun c hc ↦ ⟨(hseg' c hc).1,
       mem_insert_of_mem _ (mem_insert_of_mem _ (hseg' c hc).2)⟩
   -- The pushed trajectory stays away from `q`, so it lies in the orbit up to a finite time.
@@ -183,7 +183,8 @@ theorem exists_isLocalDiffeomorph_insert_insert_orbit_subset_image_ball
       by_contra htT
       exact hT t (not_le.1 htT).le ⟨x, hx, ht.symm⟩
   obtain ⟨κ, hκ, hκi, hκU, hκK⟩ :=
-    exists_isLocalDiffeomorph_insert_image_Iic_subset_image_ball (n := ⊤) hF le_top hX.contMDiff
+    exists_isLocalDiffeomorph_insert_image_Iic_subset_image_ball (n := ⊤) hF le_top
+      hX.contMDiff.contMDiffOn
       ((hX.isMIntegralCurve_flow y).isMIntegralCurveOn (Iic T)) (Flow.mem_unstableSet.1 hp) hU hpU
       fun t _ ↦ hyU (mem_insert_of_mem _ (mem_insert_of_mem _ (hX.flow.mem_orbit y t)))
   exact Φ.exists_isLocalDiffeomorph_injective_subset_image_of_image_subset le_rfl hκ hκi

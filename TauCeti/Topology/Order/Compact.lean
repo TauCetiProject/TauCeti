@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.Connected.Clopen
 public import Mathlib.Topology.Order.Compact
-import Mathlib.Order.CompleteLatticeIntervals
 
 /-!
 # Boundary extrema on compact sets
@@ -203,28 +202,35 @@ theorem exists_isLUB_of_compactSpace {α : Type*} [TopologicalSpace α] [LinearO
     exact isClosed_biInter fun _ _ ↦ isClosed_Ici
   exact hc.isCompact.exists_isLeast ⟨t, fun a _ ↦ ht.2 (mem_univ a)⟩
 
-/-- A curve defined on a closed ray `(-∞, T]` of a conditionally complete linear order and
-converging as `t → -∞` traces, together with its limit, a compact set. -/
-theorem isCompact_insert_image_Iic {α Y : Type*} [ConditionallyCompleteLinearOrder α]
-    [TopologicalSpace α] [OrderTopology α] [TopologicalSpace Y] {γ : α → Y} {T : α} {p : Y}
+/-- A curve defined on a closed ray `(-∞, T]` of a linear order whose closed intervals are compact,
+and converging as `t → -∞`, traces, together with its limit, a compact set. -/
+theorem isCompact_insert_image_Iic {α Y : Type*} [LinearOrder α] [TopologicalSpace α]
+    [CompactIccSpace α] [TopologicalSpace Y] {γ : α → Y} {T : α} {p : Y}
     (hγ : ContinuousOn γ (Iic T)) (hγp : Tendsto γ atBot (𝓝 p)) :
     IsCompact (insert p (γ '' Iic T)) := by
-  by_cases hbot : ∃ m : α, IsBot m
-  · -- With a least element `m`, the ray is the compact interval `[m, T]`.
-    obtain ⟨m, hm⟩ := hbot
-    rw [show Iic T = Icc m T from ext fun x ↦ ⟨fun hx ↦ ⟨hm x, hx⟩, And.right⟩] at hγ ⊢
-    exact (isCompact_Icc.image_of_continuousOn hγ).insert p
-  have : NoMinOrder α := ⟨fun a ↦ by simpa [IsBot] using not_exists.1 hbot a⟩
-  let : Inhabited (Iic T) := ⟨⟨T, self_mem_Iic⟩⟩
-  have h : Tendsto (fun t : Iic T ↦ γ t) (cocompact (Iic T)) (𝓝 p) := by
-    rw [cocompact_eq_atBot]
-    exact tendsto_comp_val_Iic_atBot.2 hγp
-  simpa only [image_eq_range] using h.isCompact_insert_range_of_cocompact hγ.domRestrict
+  classical
+  have : Nonempty α := ⟨T⟩
+  refine isCompact_of_finite_subcover fun U hUo hsU ↦ ?_
+  -- A member `U i` of the cover contains `p`, hence the points `γ t` for `t ≤ a`.
+  obtain ⟨i, hi⟩ := mem_iUnion.1 (hsU (mem_insert p _))
+  obtain ⟨a, ha⟩ := eventually_atBot.1 (hγp.eventually ((hUo i).mem_nhds hi))
+  -- Finitely many members cover the rest, the image of the compact interval `[a, T]`.
+  have hc : IsCompact (γ '' Icc a T) :=
+    isCompact_Icc.image_of_continuousOn (hγ.mono Icc_subset_Iic_self)
+  obtain ⟨s, hs⟩ := hc.elim_finite_subcover U hUo
+    ((image_mono Icc_subset_Iic_self).trans ((subset_insert _ _).trans hsU))
+  refine ⟨insert i s, ?_⟩
+  rintro _ (rfl | ⟨x, hx, rfl⟩)
+  · exact mem_iUnion₂.2 ⟨i, Finset.mem_insert_self i s, hi⟩
+  rcases le_total x a with hxa | hax
+  · exact mem_iUnion₂.2 ⟨i, Finset.mem_insert_self i s, ha x hxa⟩
+  · obtain ⟨j, hj, hxj⟩ := mem_iUnion₂.1 (hs ⟨x, ⟨hax, hx⟩, rfl⟩)
+    exact mem_iUnion₂.2 ⟨j, Finset.mem_insert_of_mem hj, hxj⟩
 
-/-- A curve defined on a closed ray `[T, ∞)` of a conditionally complete linear order and
-converging as `t → ∞` traces, together with its limit, a compact set. -/
-theorem isCompact_insert_image_Ici {α Y : Type*} [ConditionallyCompleteLinearOrder α]
-    [TopologicalSpace α] [OrderTopology α] [TopologicalSpace Y] {γ : α → Y} {T : α} {p : Y}
+/-- A curve defined on a closed ray `[T, ∞)` of a linear order whose closed intervals are compact,
+and converging as `t → ∞`, traces, together with its limit, a compact set. -/
+theorem isCompact_insert_image_Ici {α Y : Type*} [LinearOrder α] [TopologicalSpace α]
+    [CompactIccSpace α] [TopologicalSpace Y] {γ : α → Y} {T : α} {p : Y}
     (hγ : ContinuousOn γ (Ici T)) (hγp : Tendsto γ atTop (𝓝 p)) :
     IsCompact (insert p (γ '' Ici T)) :=
   -- The ray `Ici T` of `α` is the ray `Iic T` of the order dual `αᵒᵈ`, where `atTop` is `atBot`.

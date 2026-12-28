@@ -171,19 +171,20 @@ theorem exists_diffeomorph_modelSpace
       (W : Set M) ⊆ U ∧ Φ ⟨x₀, hx₀W⟩ = 0 :=
   exists_diffeomorph_modelSpace_of_isInteriorPoint hn BoundarylessManifold.isInteriorPoint hU
 
-/-- **Small embedded balls.** Every neighbourhood `U` of a point `p` of an `n`-manifold without
-boundary contains the image of an injective local diffeomorphism from any given `n`-dimensional
-normed space, sending `0` to `p`. -/
+/-- **Small embedded balls.** Every neighbourhood `U` of a point `p` of a `C^n` manifold without
+boundary (`n ≤ ∞`) contains the image of an injective `C^n` local diffeomorphism from any given
+normed space of the dimension of the manifold, sending `0` to `p`. -/
 theorem exists_isLocalDiffeomorph_injective_apply_zero_eq
     {H M : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [BoundarylessManifold I M]
+    [TopologicalSpace M] [ChartedSpace H M] [IsManifold I n M] [BoundarylessManifold I M]
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-    (hF : Module.finrank ℝ F = Module.finrank ℝ E) (p : M) {U : Set M} (hU : U ∈ 𝓝 p) :
-    ∃ κ : F → M, IsLocalDiffeomorph 𝓘(ℝ, F) I ∞ κ ∧ Function.Injective κ ∧ range κ ⊆ U ∧
+    (hn : n ≤ ∞) (hF : Module.finrank ℝ F = Module.finrank ℝ E) (p : M) {U : Set M}
+    (hU : U ∈ 𝓝 p) :
+    ∃ κ : F → M, IsLocalDiffeomorph 𝓘(ℝ, F) I n κ ∧ Function.Injective κ ∧ range κ ⊆ U ∧
       κ 0 = p := by
-  obtain ⟨W, hpW, Φ, hWU, hΦ⟩ := exists_diffeomorph_modelSpace (I := I) (n := ∞) le_rfl p hU
+  obtain ⟨W, hpW, Φ, hWU, hΦ⟩ := exists_diffeomorph_modelSpace (I := I) hn p hU
   let L : F ≃L[ℝ] E := ContinuousLinearEquiv.ofFinrankEq hF
-  let Ψ : F ≃ₘ^∞⟮𝓘(ℝ, F), I⟯ W := L.toDiffeomorph.trans Φ.symm
+  let Ψ : F ≃ₘ^n⟮𝓘(ℝ, F), I⟯ W := (L.toContDiffDiffeomorph n).trans Φ.symm
   refine ⟨Subtype.val ∘ Ψ, ?_, Subtype.val_injective.comp Ψ.injective, ?_, ?_⟩
   · exact (Ψ.isLocalDiffeomorph_comp_diffeomorph_iff le_rfl).2 isLocalDiffeomorph_subtype_val
   · rintro _ ⟨x, rfl⟩

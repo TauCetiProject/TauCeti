@@ -33,7 +33,11 @@ This is the construction by which Ozsváth and Szabó associate a nowhere vanish
 an intersection point `x` of the two tori of a pointed Heegaard diagram of a three-manifold: the
 chosen trajectories are those determined by `x`, joining the critical points of index two to those
 of index one, and the one through the basepoint, joining the maximum to the minimum
-(`TauCeti.IsAdaptedPseudoGradient.exists_cancellingBalls_option`).
+(`TauCeti.IsAdaptedPseudoGradient.exists_cancellingBalls_option`). Here `X` decreases `f`, so it
+points like `-∇f`, whereas Ozsváth and Szabó modify the ascending gradient `∇f`. The trajectories
+and the balls are the same for both, but their nowhere vanishing field is the negative `-W` of a
+field `W` obtained here (equivalently, a field obtained here for a pseudo-gradient adapted to
+`-f`), so that `s_z(x)` is the class of `-W`, not that of `W`.
 
 ## Main results
 

@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
+public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import TauCeti.Dynamics.Flow.Stable
 import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Diffeomorph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.RadialContraction
 import TauCeti.Topology.Order.Compact
@@ -42,22 +42,25 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [BoundarylessManifold I M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
 
 variable [T2Space M]
 
-/-- **A backward orbit and its limit lie in an embedded ball.** Let `v` be a `C^n` vector field,
-`n ≥ 1`, on a manifold without boundary and let `γ` be an integral curve of `v` on `(-∞, T]`
-converging to a point `p` as `t → -∞`. Every open set `U` containing `p` and the points `γ t`,
-`t ≤ T`, contains the image of an injective `C^n` local diffeomorphism from any given normed space
-of the dimension of the manifold, whose unit ball covers `p` and the points `γ t`, `t ≤ T`. -/
+/-- **A backward orbit and its limit lie in an embedded ball.** Let `v` be a vector field on a
+manifold without boundary which is `C^n`, `n ≥ 1`, on an open set `U`, and let `γ` be an integral
+curve of `v` on `(-∞, T]` converging to a point `p` as `t → -∞`. If `U` contains `p` and the points
+`γ t`, `t ≤ T`, then it contains the image of an injective `C^n` local diffeomorphism from any given
+normed space of the dimension of the manifold, whose unit ball covers `p` and the points `γ t`,
+`t ≤ T`. -/
 theorem exists_isLocalDiffeomorph_insert_image_Iic_subset_image_ball
     (hF : finrank ℝ F = finrank ℝ E) {n : ℕ∞} (hn : 1 ≤ n) {v : (x : M) → TangentSpace I x}
-    (hv : ContMDiff I I.tangent n fun x ↦ (⟨x, v x⟩ : TangentBundle I M))
+    {U : Set M}
+    (hv : ContMDiffOn I I.tangent n (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) U)
     {γ : ℝ → M} {T : ℝ} (hγ : IsMIntegralCurveOn γ v (Iic T)) {p : M}
-    (hγp : Tendsto γ atBot (𝓝 p)) {U : Set M} (hU : IsOpen U) (hpU : p ∈ U)
+    (hγp : Tendsto γ atBot (𝓝 p)) (hU : IsOpen U) (hpU : p ∈ U)
     (hγU : ∀ t ≤ T, γ t ∈ U) :
     ∃ κ : F → M, IsLocalDiffeomorph 𝓘(ℝ, F) I n κ ∧ Injective κ ∧ range κ ⊆ U ∧
       insert p (γ '' Iic T) ⊆ κ '' ball 0 1 := by
@@ -67,7 +70,7 @@ theorem exists_isLocalDiffeomorph_insert_image_Iic_subset_image_ball
   -- The arc is compact, so `v` can be cut off outside `U` without changing it along the arc.
   have hK := isCompact_insert_image_Iic hγ.continuousOn hγp
   obtain ⟨w, hw, hwc, hwv, -, C, -, hCU, hwC⟩ := hK.exists_isCompleteVectorField_eventuallyEq hn hU
-    hv.contMDiffOn (insert_subset hpU (image_subset_iff.2 hγU))
+    hv (insert_subset hpU (image_subset_iff.2 hγU))
   have hγw : IsMIntegralCurveOn γ w (Iic T) := fun t ht ↦ by
     rw [hwv.self_of_nhdsSet _ (mem_insert_of_mem _ (mem_image_of_mem γ ht))]
     exact hγ t ht
@@ -84,7 +87,8 @@ theorem exists_isLocalDiffeomorph_insert_image_Iic_subset_image_ball
     exact (hγp.comp (tendsto_atBot_add_const_right atBot T tendsto_id)).congr'
       ((eventually_le_atBot 0).mono fun s hs ↦ (hψγ T le_rfl s hs).symm)
   obtain ⟨κ, hκ, hκi, hκU, hκ₀⟩ :=
-    exists_isLocalDiffeomorph_injective_apply_zero_eq (I := I) hF p (hU.mem_nhds hpU)
+    exists_isLocalDiffeomorph_injective_apply_zero_eq (I := I) (n := n)
+      (by exact_mod_cast le_top) hF p (hU.mem_nhds hpU)
   have hball : κ '' ball 0 1 ∈ 𝓝 p :=
     (hκ.isOpenMap _ isOpen_ball).mem_nhds ⟨0, mem_ball_self one_pos, hκ₀⟩
   obtain ⟨S, hS⟩ := eventually_atBot.1 (hγp.eventually hball)
@@ -93,7 +97,7 @@ theorem exists_isLocalDiffeomorph_insert_image_Iic_subset_image_ball
   let Φ := globalFlowDiffeomorph hwc hn hw s
   have hΦ (x : M) : Φ x = ψ s x := globalFlowDiffeomorph_apply hwc hn hw s x
   refine Φ.exists_isLocalDiffeomorph_injective_subset_image_of_image_subset le_rfl
-    (hκ.of_le (by exact_mod_cast le_top)) hκi hCU
+    hκ hκi hCU
     (fun y hy ↦ (hΦ y).trans ((forall_globalFlow_eq_self_iff _ hwc y).2 (hwC y hy) s)) hκU ?_
   rintro _ ⟨x, hx, rfl⟩
   rw [hΦ]
