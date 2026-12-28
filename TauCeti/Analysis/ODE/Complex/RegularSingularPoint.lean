@@ -15,6 +15,7 @@ import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.Algebra.BigOperators.TriangularInversion
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Normed.Group.Basic
@@ -61,8 +62,9 @@ gives a convergent series and a solution of the equation (`TauCeti.regularSingul
 the Frobenius solution is its case `c = 0`, `N = 0`. With DLMF's normalization (`c = 1` when
 `N = 0`; `b₀ = 1` and `b_N = 0` when `N ≥ 1`), together with the additional convention `b₀ = 0`
 when `N = 0`, which fixes the free multiple of `w₁`, the recursion has exactly one solution
-(`TauCeti.existsUnique_regularSingular_log_coeff`). Such triangular recursions are solved by
-`TauCeti.triangularSolve` (`TauCeti.triangularSolve_spec`, `TauCeti.triangularSolve_of_eq_zero`).
+(`TauCeti.existsUnique_regularSingular_log_coeff`). Such triangular recursions are solved by the
+forward substitution `TauCeti.triangularSolve`
+(`TauCeti.Algebra.BigOperators.TriangularInversion`).
 
 By Abel's identity, the Wronskian `w₁ w₂' - w₁' w₂` of any two
 solutions on the slit punctured disc is `C (z - z₀)^{-f₀} exp(-∑_{s ≥ 1} fₛ (z - z₀)ˢ / s)` for a
@@ -669,56 +671,6 @@ example {z : ℂ} (hz : z ∈ slitPlane) :
   exact sum_eq_zero fun k hk ↦ by simp [Nat.sub_ne_zero_of_lt (mem_range.1 hk)]
 
 /-! ### The coefficients of the logarithmic solution -/
-
-/-- The solution of the triangular system `qₛ bₛ + ∑_{k < s} K s k bₖ + eₛ = 0` at the indices
-with `qₛ ≠ 0`, taking the prescribed value `vₛ` at the indices with `qₛ = 0`. For a Frobenius
-recursion, `qₛ` is the indicial value at the shifted exponent and `K s k` is the coefficient of
-`bₖ`. -/
-noncomputable def triangularSolve (q : ℕ → ℂ) (K : ℕ → ℕ → ℂ) (e v : ℕ → ℂ) (s : ℕ) :
-    ℂ :=
-  if q s = 0 then v s else -(∑ k : Fin s, K s k * triangularSolve q K e v k + e s) / q s
-termination_by s
-decreasing_by exact k.isLt
-
-/-- The defining recursion of `TauCeti.triangularSolve`. -/
-theorem triangularSolve_eq (q : ℕ → ℂ) (K : ℕ → ℕ → ℂ) (e v : ℕ → ℂ) (s : ℕ) :
-    triangularSolve q K e v s = if q s = 0 then v s else
-      -(∑ k ∈ range s, K s k * triangularSolve q K e v k + e s) / q s := by
-  rw [triangularSolve, Fin.sum_univ_eq_sum_range (fun k ↦ K s k * triangularSolve q K e v k)]
-
-/-- At an index with `qₛ = 0`, `TauCeti.triangularSolve` takes the prescribed value `vₛ`. -/
-theorem triangularSolve_of_eq_zero {q : ℕ → ℂ} (K : ℕ → ℕ → ℂ) (e v : ℕ → ℂ) {s : ℕ}
-    (hq : q s = 0) : triangularSolve q K e v s = v s := by
-  rw [triangularSolve_eq]
-  simp [hq]
-
-/-- At an index with `qₛ ≠ 0`, `TauCeti.triangularSolve` satisfies the triangular equation
-`qₛ bₛ + ∑_{k < s} K s k bₖ + eₛ = 0`. -/
-theorem triangularSolve_spec {q : ℕ → ℂ} (K : ℕ → ℕ → ℂ) (e v : ℕ → ℂ) {s : ℕ}
-    (hq : q s ≠ 0) : q s * triangularSolve q K e v s +
-      ∑ k ∈ range s, K s k * triangularSolve q K e v k + e s = 0 := by
-  rw [triangularSolve_eq q K e v s]
-  simp only [hq, ↓reduceIte]
-  field_simp
-  ring
-
-/-- Two solutions of a triangular system, with forcing terms that agree below `n`, agree below
-`n` as soon as they agree at the indices `j < n` with `qⱼ = 0`. -/
-private theorem eq_of_triangular {q : ℕ → ℂ} {K : ℕ → ℕ → ℂ} {e e' x y : ℕ → ℂ} {n : ℕ}
-    (hx : ∀ j < n, q j ≠ 0 → q j * x j + ∑ k ∈ range j, K j k * x k + e j = 0)
-    (hy : ∀ j < n, q j ≠ 0 → q j * y j + ∑ k ∈ range j, K j k * y k + e' j = 0)
-    (he : ∀ j < n, e j = e' j) (hxy : ∀ j < n, q j = 0 → x j = y j) :
-    ∀ j < n, x j = y j := by
-  intro j
-  induction j using Nat.strong_induction_on with
-  | ind j ih =>
-    intro hj
-    by_cases hq : q j = 0
-    · exact hxy j hj hq
-    · have hs : ∑ k ∈ range j, K j k * x k = ∑ k ∈ range j, K j k * y k :=
-        sum_congr rfl fun k hk ↦ by rw [ih k (mem_range.1 hk) ((mem_range.1 hk).trans hj)]
-      apply mul_left_cancel₀ hq
-      linear_combination hx j hj hq - hy j hj hq - hs - he j hj
 
 /-- Existence for the triangular system of the logarithmic solution, whose forcing term is
 `c d_{s-N}` from the index `N` on and whose diagonal `q` vanishes exactly at `0` and `N`: the

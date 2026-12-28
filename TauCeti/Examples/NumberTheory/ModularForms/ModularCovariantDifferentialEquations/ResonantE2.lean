@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.ModularCovariantDifferentialEquations.SecondOrderFrobenius
+import TauCeti.Algebra.BigOperators.TriangularInversion
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.E2.CuspFunction
 
 /-!
@@ -13,8 +14,10 @@ import TauCeti.NumberTheory.ModularForms.EisensteinSeries.E2.CuspFunction
 
 For the weight-12 second-order Serre operator with constant first coefficient β and zero
 zeroth coefficient, the cusp-coordinate indicial roots are 1 and 7 / 6 − β. Resonance occurs
-when β − 1 / 6 is an integer. This example treats β = 7 / 6 (roots 0 and 1) and β = 1 / 6
-(double root 1).
+when β − 1 / 6 is an integer. For β = N + 1 / 6 with N a natural number the roots are 1 and
+1 − N; the logarithmic solution is constructed for every such N at once
+(`exists_log_solution_natCast_add_one_sixth`) and specialized to β = 7 / 6 (roots 0 and 1) and
+β = 1 / 6 (double root 1).
 
 On the slit disc of radius 1 / 2, the normalized solution at the root 1 is q times a convergent
 power series. The second solution adds a multiple of the first times the principal logarithm.
@@ -247,108 +250,129 @@ theorem ordinarySolution_spec (β : ℂ) (hI : ∀ n : ℕ, 1 ≤ n → indicial
         (slitPlane_ne_zero hq) hq1
   exact ⟨h.1, fun q hq hq2 ↦ h.2.2 q hq hq2 (by linarith)⟩
 
+/-! ### Resonance at `β = N + 1 / 6`
+
+For `β = N + 1 / 6` with `N` a natural number the indicial roots are `α₁ = 1` and `α₂ = 1 - N`,
+which differ by `N`. The argument below treats every such `N` at once. -/
+
+/-- For `β = N + 1 / 6` the indicial value at the shifted root `1 + n` is `n (n + N)`, so no
+shifted root with `n ≥ 1` is resonant. -/
+theorem indicialShift_natCast_add_one_sixth_ne_zero (N : ℕ) {n : ℕ} (hn : 1 ≤ n) :
+    indicialShift (N + 1 / 6) n ≠ 0 := by
+  rw [indicialShift_def, indicialPolynomial_eq,
+    show (1 + (n : ℂ) - 1) * (1 + n - (7 / 6 - (N + 1 / 6))) = ((n * (n + N) : ℕ) : ℂ) by
+      push_cast; ring]
+  exact_mod_cast (Nat.mul_pos (by omega) (by omega)).ne'
+
+/-- The resonant coefficients `(b, c)` at the root `1 - N` for `β = N + 1 / 6`, with the
+normalization of DLMF (2.7.6): `c = 1` and `b₀ = 0` when `N = 0`, and `b₀ = 1`, `b_N = 0`
+otherwise. -/
+private theorem exists_log_coeff (N : ℕ) : ∃ (b : ℕ → ℂ) (c : ℂ),
+    (N = 0 → c = 1 ∧ b 0 = 0) ∧ (N ≠ 0 → b 0 = 1 ∧ b N = 0) ∧
+    (∀ s < N, ((1 - N + s) * (1 - N + s - 1) + fs (N + 1 / 6) 0 * (1 - N + s) +
+        gs (N + 1 / 6) 0) * b s =
+      -∑ k ∈ Finset.range s, ((1 - N + k) * fs (N + 1 / 6) (s - k) + gs (N + 1 / 6) (s - k)) *
+        b k) ∧
+    ∀ s : ℕ, ((1 + s) * (1 + s - 1) + fs (N + 1 / 6) 0 * (1 + s) + gs (N + 1 / 6) 0) * b (s + N) =
+      -∑ k ∈ Finset.range (s + N),
+          ((1 - N + k) * fs (N + 1 / 6) (s + N - k) + gs (N + 1 / 6) (s + N - k)) * b k -
+        c * ((2 * (1 + s) - 1) * a (N + 1 / 6) s +
+          ∑ k ∈ Finset.range (s + 1), fs (N + 1 / 6) (s - k) * a (N + 1 / 6) k) := by
+  obtain ⟨⟨b, c⟩, h, -⟩ :=
+    existsUnique_regularSingular_log_coeff (α₁ := 1) (α₂ := 1 - N) (N := N)
+      (fs := fs (N + 1 / 6)) (gs := gs (N + 1 / 6)) (a := a (N + 1 / 6))
+      (fun α ↦ by rw [ordinaryIndicial_eq]; ring) (by ring) (by rw [a_zero]; exact one_ne_zero)
+  exact ⟨b, c, h⟩
+
+/-- Coefficients `(b, c)` solving the recursions of the logarithmic solution at the root `1 - N`
+for `β = N + 1 / 6` give a series converging on the disc of radius `1 / 2` and a solution of the
+Serre equation at the principal lift of each point of the slit disc of radius `1 / 2`. -/
+private theorem log_solution_of_coeff (N : ℕ) {b : ℕ → ℂ} {c : ℂ}
+    (hb : ∀ s < N, ((1 - N + s) * (1 - N + s - 1) + fs (N + 1 / 6) 0 * (1 - N + s) +
+        gs (N + 1 / 6) 0) * b s =
+      -∑ k ∈ Finset.range s, ((1 - N + k) * fs (N + 1 / 6) (s - k) + gs (N + 1 / 6) (s - k)) *
+        b k)
+    (hb' : ∀ s : ℕ, ((1 + s) * (1 + s - 1) + fs (N + 1 / 6) 0 * (1 + s) + gs (N + 1 / 6) 0) *
+        b (s + N) =
+      -∑ k ∈ Finset.range (s + N),
+          ((1 - N + k) * fs (N + 1 / 6) (s + N - k) + gs (N + 1 / 6) (s + N - k)) * b k -
+        c * ((2 * (1 + s) - 1) * a (N + 1 / 6) s +
+          ∑ k ∈ Finset.range (s + 1), fs (N + 1 / 6) (s - k) * a (N + 1 / 6) k)) :
+    (∀ q : ℂ, ‖q‖ < 1 / 2 → Summable fun s ↦ b s * q ^ s) ∧
+    ∀ q : ℂ, q ∈ slitPlane → ‖q‖ < 1 / 2 →
+      secondOrderSerreOperator 12 (B₁ (N + 1 / 6)) B₀
+        (fun τ ↦ logSolution (N + 1 / 6) (1 - N) c b (Function.Periodic.qParam 1 τ))
+        (UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)) = 0 := by
+  have hlog := regularSingular_log_modular_solution 12 1 (1 - N) c N (B₁ := B₁ (N + 1 / 6))
+    (B₀ := B₀)
+    (F := fun τ ↦ logSolution (N + 1 / 6) (1 - N) c b (Function.Periodic.qParam 1 τ))
+    (r := 1 / 2) (fs := fs (N + 1 / 6)) (gs := gs (N + 1 / 6)) (a := a (N + 1 / 6)) (b := b)
+    (fun q h0 h ↦ hasSum_fs _ h0 h) (fun q h0 h ↦ hasSum_gs _ h0 h)
+    (fun _ ↦ modularIndicialPolynomial_one _) (by ring)
+    (fun _ hs ↦ a_rec _ (indicialShift_natCast_add_one_sixth_ne_zero N hs)) hb hb'
+    fun q hq _ hq1 ↦ UpperHalfPlane.cuspFunction_comp_qParam one_pos _ (slitPlane_ne_zero hq) hq1
+  exact ⟨hlog.1, fun q hq hq2 ↦ hlog.2.2 q hq hq2 (by linarith)⟩
+
+/-- **Logarithmic solutions at every resonance `β = N + 1 / 6`.** There are coefficients `b` and a
+logarithmic coefficient `c`, with the normalization of DLMF (2.7.6) (`c = 1` and `b₀ = 0` when
+`N = 0`; `b₀ = 1` and `b_N = 0` otherwise), such that `∑ bₛ qˢ` converges on the disc of radius
+`1 / 2` and `τ ↦ q^(1 - N) ∑ bₛ qˢ + c q (∑ aₛ qˢ) log q` solves the Serre equation at the
+principal lift `invQParam 1 q` of each point of the slit disc of radius `1 / 2`. -/
+theorem exists_log_solution_natCast_add_one_sixth (N : ℕ) : ∃ (b : ℕ → ℂ) (c : ℂ),
+    (N = 0 → c = 1 ∧ b 0 = 0) ∧ (N ≠ 0 → b 0 = 1 ∧ b N = 0) ∧
+    (∀ q : ℂ, ‖q‖ < 1 / 2 → Summable fun s ↦ b s * q ^ s) ∧
+    ∀ q : ℂ, q ∈ slitPlane → ‖q‖ < 1 / 2 →
+      secondOrderSerreOperator 12 (B₁ (N + 1 / 6)) B₀
+        (fun τ ↦ logSolution (N + 1 / 6) (1 - N) c b (Function.Periodic.qParam 1 τ))
+        (UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)) = 0 := by
+  obtain ⟨b, c, h₀, h₁, hb, hb'⟩ := exists_log_coeff N
+  exact ⟨b, c, h₀, h₁, log_solution_of_coeff N hb hb'⟩
+
 /-! ### The integer difference: `β = 7 / 6` -/
-
-theorem indicialShift_seven_sixths_ne_zero {n : ℕ} (hn : 1 ≤ n) : indicialShift (7 / 6) n ≠ 0 := by
-  rw [indicialShift_def, indicialPolynomial_eq]
-  have h1 : (1 : ℂ) + n ≠ 0 := by exact_mod_cast (show (1 + n : ℕ) ≠ 0 by omega)
-  have h2 : (n : ℂ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
-  have : (1 + (n : ℂ) - 1) * (1 + n - (7 / 6 - 7 / 6)) =
-      (1 + n) * n := by ring
-  rw [this]
-  exact mul_ne_zero h1 h2
-
-/-- The resonant coefficients `(b, c)` at the root `0` for `β = 7 / 6`. The normalization
-of DLMF (2.7.6) is `b₀ = 1`, `b₁ = 0`, and the recurrence forces `c = 4`. -/
-private theorem exists_log_coeff_seven_sixths : ∃ b : ℕ → ℂ, b 0 = 1 ∧ b 1 = 0 ∧
-    (∀ s < 1, ((0 + s) * (0 + s - 1) + fs (7 / 6) 0 * (0 + s) + gs (7 / 6) 0) * b s =
-      -∑ k ∈ Finset.range s, ((0 + k) * fs (7 / 6) (s - k) + gs (7 / 6) (s - k)) * b k) ∧
-    ∀ s : ℕ, ((1 + s) * (1 + s - 1) + fs (7 / 6) 0 * (1 + s) + gs (7 / 6) 0) * b (s + 1) =
-      -∑ k ∈ Finset.range (s + 1),
-          ((0 + k) * fs (7 / 6) (s + 1 - k) + gs (7 / 6) (s + 1 - k)) * b k -
-        4 * ((2 * (1 + s) - 1) * a (7 / 6) s +
-          ∑ k ∈ Finset.range (s + 1), fs (7 / 6) (s - k) * a (7 / 6) k) := by
-  obtain ⟨⟨b, c⟩, ⟨-, hnorm, hb, hb'⟩, -⟩ :=
-    existsUnique_regularSingular_log_coeff (α₁ := 1) (α₂ := 0) (N := 1) (fs := fs (7 / 6))
-      (gs := gs (7 / 6)) (a := a (7 / 6)) (fun α ↦ by rw [ordinaryIndicial_eq]; ring) (by norm_num)
-      (by rw [a_zero]; exact one_ne_zero)
-  obtain ⟨hb0, hb1⟩ := hnorm one_ne_zero
-  have hc : c = 4 := by
-    have h := hb' 0
-    have hb0' : b 0 = 1 := hb0
-    simp only [Nat.cast_zero, add_zero, zero_add, Finset.range_one, Finset.sum_singleton,
-      Nat.sub_zero, Nat.sub_self, fs_zero, gs_zero, a_zero, gs_one, mul_one] at h
-    linear_combination h + 4 * hb0'
-  subst hc
-  exact ⟨b, hb0, hb1, hb, hb'⟩
 
 /-- **An actual resonant logarithmic solution at an integer difference.** For `β = 7 / 6`
 there are coefficients `b` with `b₀ = 1` and `b₁ = 0`, convergent on the disc of radius `1 / 2`,
 such that
 `τ ↦ ∑ bₛ qˢ + 4 q (∑ aₛ qˢ) log q` solves the Serre equation at the principal lift `invQParam 1 q`
-of each point of the slit disc of radius `1 / 2`. -/
+of each point of the slit disc of radius `1 / 2`. This is the case `N = 1` of
+`exists_log_solution_natCast_add_one_sixth`, where the recurrence forces `c = 4`. -/
 theorem exists_log_solution_seven_sixths : ∃ b : ℕ → ℂ, b 0 = 1 ∧ b 1 = 0 ∧
     (∀ q : ℂ, ‖q‖ < 1 / 2 → Summable fun s ↦ b s * q ^ s) ∧
     ∀ q : ℂ, q ∈ slitPlane → ‖q‖ < 1 / 2 →
       secondOrderSerreOperator 12 (B₁ (7 / 6)) B₀
         (fun τ ↦ logSolution (7 / 6) 0 4 b (Function.Periodic.qParam 1 τ))
         (UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)) = 0 := by
-  obtain ⟨b, hb0, hb1, hb, hb'⟩ := exists_log_coeff_seven_sixths
-  have hlog := regularSingular_log_modular_solution 12 1 0 4 1 (B₁ := B₁ (7 / 6)) (B₀ := B₀)
-    (F := fun τ ↦ logSolution (7 / 6) 0 4 b (Function.Periodic.qParam 1 τ)) (r := 1 / 2)
-    (fs := fs (7 / 6)) (gs := gs (7 / 6)) (a := a (7 / 6)) (b := b)
-    (fun q h0 h ↦ hasSum_fs _ h0 h) (fun q h0 h ↦ hasSum_gs _ h0 h)
-    (fun _ ↦ modularIndicialPolynomial_one _) (by norm_num)
-    (fun _ hs ↦ a_rec _ (indicialShift_seven_sixths_ne_zero hs)) hb hb'
-    fun q hq _ hq1 ↦ UpperHalfPlane.cuspFunction_comp_qParam one_pos _ (slitPlane_ne_zero hq) hq1
-  exact ⟨b, hb0, hb1, hlog.1, fun q hq hq2 ↦ hlog.2.2 q hq hq2 (by linarith)⟩
+  obtain ⟨b, c, -, hnorm, hb, hb'⟩ := exists_log_coeff 1
+  obtain ⟨hb0, hb1⟩ := hnorm one_ne_zero
+  have hβ : ((1 : ℕ) : ℂ) + 1 / 6 = 7 / 6 := by norm_num
+  have hc : c = 4 := by
+    have h := hb' 0
+    rw [hβ] at h
+    simp only [Nat.cast_zero, Nat.cast_one, add_zero, zero_add, sub_self, Finset.range_one,
+      Finset.sum_singleton, Nat.sub_zero, Nat.sub_self, fs_zero, gs_zero, a_zero, gs_one,
+      mul_one, zero_mul] at h
+    linear_combination h + 4 * hb0
+  subst hc
+  have hsol := log_solution_of_coeff 1 hb hb'
+  rw [hβ, Nat.cast_one, sub_self] at hsol
+  exact ⟨b, hb0, hb1, hsol⟩
 
 /-! ### The double root: `β = 1 / 6` -/
-
-theorem indicialShift_one_sixth_ne_zero {n : ℕ} (hn : 1 ≤ n) : indicialShift (1 / 6) n ≠ 0 := by
-  rw [indicialShift_def, indicialPolynomial_eq]
-  have h2 : (n : ℂ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
-  have : (1 + (n : ℂ) - 1) * (1 + n - (7 / 6 - 1 / 6)) =
-      n ^ 2 := by ring
-  rw [this]
-  exact pow_ne_zero 2 h2
-
-/-- The resonant coefficients `b` at the double root `1` for `β = 1 / 6`, with the normalization
-of DLMF (2.7.6) `c = 1` and `b₀ = 0`. -/
-private theorem exists_log_coeff_one_sixth : ∃ b : ℕ → ℂ, b 0 = 0 ∧
-    (∀ s < 0, ((1 + s) * (1 + s - 1) + fs (1 / 6) 0 * (1 + s) + gs (1 / 6) 0) * b s =
-      -∑ k ∈ Finset.range s, ((1 + k) * fs (1 / 6) (s - k) + gs (1 / 6) (s - k)) * b k) ∧
-    ∀ s : ℕ, ((1 + s) * (1 + s - 1) + fs (1 / 6) 0 * (1 + s) + gs (1 / 6) 0) * b (s + 0) =
-      -∑ k ∈ Finset.range (s + 0),
-          ((1 + k) * fs (1 / 6) (s + 0 - k) + gs (1 / 6) (s + 0 - k)) * b k -
-        1 * ((2 * (1 + s) - 1) * a (1 / 6) s +
-          ∑ k ∈ Finset.range (s + 1), fs (1 / 6) (s - k) * a (1 / 6) k) := by
-  obtain ⟨⟨b, c⟩, ⟨hnorm, -, hb, hb'⟩, -⟩ :=
-    existsUnique_regularSingular_log_coeff (α₁ := 1) (α₂ := 1) (N := 0) (fs := fs (1 / 6))
-      (gs := gs (1 / 6)) (a := a (1 / 6)) (fun α ↦ by rw [ordinaryIndicial_eq]; ring) (by norm_num)
-      (by rw [a_zero]; exact one_ne_zero)
-  obtain ⟨hc, hb0⟩ := hnorm rfl
-  subst hc
-  exact ⟨b, hb0, hb, hb'⟩
 
 /-- **An actual logarithmic solution at a double root.** For `β = 1 / 6` there are coefficients
 `b` with `b₀ = 0`, convergent on the disc of radius `1 / 2`, such that
 `τ ↦ q ∑ bₛ qˢ + q (∑ aₛ qˢ) log q` solves the Serre equation at the principal lift `invQParam 1 q`
-of each point of the slit disc of radius `1 / 2`. -/
+of each point of the slit disc of radius `1 / 2`. This is the case `N = 0` of
+`exists_log_solution_natCast_add_one_sixth`. -/
 theorem exists_log_solution_one_sixth : ∃ b : ℕ → ℂ, b 0 = 0 ∧
     (∀ q : ℂ, ‖q‖ < 1 / 2 → Summable fun s ↦ b s * q ^ s) ∧
     ∀ q : ℂ, q ∈ slitPlane → ‖q‖ < 1 / 2 →
       secondOrderSerreOperator 12 (B₁ (1 / 6)) B₀
         (fun τ ↦ logSolution (1 / 6) 1 1 b (Function.Periodic.qParam 1 τ))
         (UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)) = 0 := by
-  obtain ⟨b, hb0, hb, hb'⟩ := exists_log_coeff_one_sixth
-  have hlog := regularSingular_log_modular_solution 12 1 1 1 0 (B₁ := B₁ (1 / 6)) (B₀ := B₀)
-    (F := fun τ ↦ logSolution (1 / 6) 1 1 b (Function.Periodic.qParam 1 τ)) (r := 1 / 2)
-    (fs := fs (1 / 6)) (gs := gs (1 / 6)) (a := a (1 / 6)) (b := b)
-    (fun q h0 h ↦ hasSum_fs _ h0 h) (fun q h0 h ↦ hasSum_gs _ h0 h)
-    (fun _ ↦ modularIndicialPolynomial_one _) (by norm_num)
-    (fun _ hs ↦ a_rec _ (indicialShift_one_sixth_ne_zero hs)) hb hb'
-    fun q hq _ hq1 ↦ UpperHalfPlane.cuspFunction_comp_qParam one_pos _ (slitPlane_ne_zero hq) hq1
-  exact ⟨b, hb0, hlog.1, fun q hq hq2 ↦ hlog.2.2 q hq hq2 (by linarith)⟩
+  obtain ⟨b, c, hnorm, -, hsum, hsol⟩ := exists_log_solution_natCast_add_one_sixth 0
+  obtain ⟨rfl, hb0⟩ := hnorm rfl
+  simp only [Nat.cast_zero, zero_add, sub_zero] at hsol
+  exact ⟨b, hb0, hsum, hsol⟩
 
 end TauCeti.ModularCovariantDifferentialEquations.ResonantE2

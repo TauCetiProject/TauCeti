@@ -50,7 +50,8 @@ theorem hasFPowerSeriesOnBall_cuspFunction_E2 :
       simpa [Function.Periodic.qParam] using hasSum_formalE2 τ
 
 /-- The linear coefficient of the width-one cusp function of E₂ is −24. -/
-theorem deriv_cuspFunction_E2_zero : deriv (cuspFunction 1 _root_.EisensteinSeries.E2) 0 = -24 := by
+@[simp] theorem deriv_cuspFunction_E2_zero :
+    deriv (cuspFunction 1 _root_.EisensteinSeries.E2) 0 = -24 := by
   rw [hasFPowerSeriesOnBall_cuspFunction_E2.hasFPowerSeriesAt.deriv,
     FormalMultilinearSeries.ofScalars_apply_eq, coeff_succ_formalE2]
   simp
