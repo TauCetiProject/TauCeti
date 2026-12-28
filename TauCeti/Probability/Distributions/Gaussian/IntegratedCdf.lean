@@ -30,9 +30,8 @@ without a crossing, the difference has a fixed sign, and the area comes from the
 * `TauCeti.Probability.intervalIntegral_cdf_gaussianReal`: the integral of `Φ` over `a..b`.
 * `TauCeti.Probability.intervalIntegral_abs_cdf_gaussianReal_sub_cdf`: the integral of
   `|Φ - Φ(q)|` over `a..b` for `a ≤ q ≤ b`.
-* `TauCeti.Probability.integrableOn_Ico_sub_cdf_gaussianReal` and
-  `TauCeti.Probability.setIntegral_Ico_abs_sub_cdf_gaussianReal`: the integrability of `F - Φ`, and
-  the integral of `|F - Φ|`, over an interval `[a, b)` where `F` is constant.
+* `TauCeti.Probability.setIntegral_Ico_abs_sub_cdf_gaussianReal`: the integral of `|F - Φ|` over an
+  interval `[a, b)` where `F` is constant, with a value `Φ(q)` for some `q` in `[a, b]`.
 -/
 
 public section
@@ -125,16 +124,6 @@ theorem intervalIntegral_abs_cdf_gaussianReal_sub_cdf {a q b : ℝ} (haq : a ≤
     intervalIntegral_cdf_gaussianReal, intervalIntegral_cdf_gaussianReal]
   simp only [intervalIntegral.integral_const, smul_eq_mul]
   ring
-
-/-- The difference between a function `F` that is constant on `[a, b)` and the standard Gaussian
-distribution function is integrable on `[a, b)`. -/
-theorem integrableOn_Ico_sub_cdf_gaussianReal {F : ℝ → ℝ} {a b c : ℝ}
-    (hF : ∀ x ∈ Ico a b, F x = c) :
-    IntegrableOn (fun x ↦ F x - cdf (gaussianReal 0 1) x) (Ico a b) := by
-  refine IntegrableOn.congr_fun (f := fun x ↦ c - cdf (gaussianReal 0 1) x) ?_
-    (fun x hx ↦ by simp only [hF x hx]) measurableSet_Ico
-  exact (integrableOn_const (by simp)).sub
-    ((integrableOn_Iic_cdf_gaussianReal b).mono_set fun x hx ↦ hx.2.le)
 
 /-- **The area between a constant piece of a function and the standard Gaussian distribution
 function.** If `F` takes the value `Φ(q)` on `[a, b)`, where `a ≤ q ≤ b`, then the integral of

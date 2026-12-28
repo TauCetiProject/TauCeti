@@ -220,8 +220,10 @@ private theorem wassersteinEDist_coinLaw {q r : ℝ} (hq : cdf (gaussianReal 0 1
     rw [← integral_Iic_cdf_gaussianReal, integral_Iic_eq_integral_Iio]
     refine setIntegral_congr_fun measurableSet_Iio fun x hx ↦ ?_
     simp [h0 x hx, abs_of_nonneg (cdf_nonneg (gaussianReal 0 1) x)]
-  have i1 := integrableOn_Ico_sub_cdf_gaussianReal h1
-  have i2 := integrableOn_Ico_sub_cdf_gaussianReal h2
+  have hi (a b : ℝ) :
+      IntegrableOn (fun x ↦ cdf coinLaw x - cdf (gaussianReal 0 1) x) (Set.Ico a b) :=
+    ((monotone_cdf _).locallyIntegrable.sub (monotone_cdf _).locallyIntegrable)
+      |>.integrableOn_isCompact isCompact_Icc |>.mono_set Set.Ico_subset_Icc_self
   have hU : Set.Iio (0 : ℝ) = (Set.Iio (-2) ∪ Set.Ico (-2) (-1)) ∪ Set.Ico (-1) 0 := by
     rw [Set.Iio_union_Ico_eq_Iio (by norm_num), Set.Iio_union_Ico_eq_Iio (by norm_num)]
   have hd1 : Disjoint (Set.Iio (-2 : ℝ)) (Set.Ico (-2) (-1)) :=
@@ -230,9 +232,9 @@ private theorem wassersteinEDist_coinLaw {q r : ℝ} (hq : cdf (gaussianReal 0 1
     rw [Set.Iio_union_Ico_eq_Iio (by norm_num)]
     exact Set.disjoint_left.2 fun x hx hx' ↦ not_le.2 hx hx'.1
   rw [wassersteinEDist_one_eq_two_mul_setLIntegral_Iic, ← restrict_Iio_eq_restrict_Iic, hU,
-    ← ofReal_integral_norm_eq_lintegral_eNorm ((i0.union i1).union i2),
-    setIntegral_union hd2 measurableSet_Ico (i0.union i1).norm i2.norm,
-    setIntegral_union hd1 measurableSet_Ico i0.norm i1.norm, v0]
+    ← ofReal_integral_norm_eq_lintegral_eNorm ((i0.union (hi _ _)).union (hi _ _)),
+    setIntegral_union hd2 measurableSet_Ico (i0.union (hi _ _)).norm (hi _ _).norm,
+    setIntegral_union hd1 measurableSet_Ico i0.norm (hi _ _).norm, v0]
   simp only [Real.norm_eq_abs]
   rw [setIntegral_Ico_abs_sub_cdf_gaussianReal hq₁ hq₂ h1,
     setIntegral_Ico_abs_sub_cdf_gaussianReal hr₁ hr₂ h2, hq, hr,
@@ -283,7 +285,8 @@ theorem condExp_eq_and_wassersteinEDist_eq_top_of_not_integrable [IsProbabilityM
     exact .of_forall fun ω ↦ by simp
   · simp [← Pi.zero_def]
   · by_contra h
-    exact hint ((wassersteinEDist_one_map_gaussianReal_ne_top_iff hW.aemeasurable 0 1).1 h)
+    exact hint (memLp_one_iff_integrable.1
+      ((wassersteinEDist_map_gaussianReal_ne_top_iff ENNReal.one_ne_top hW.aemeasurable 0 1).1 h))
 
 /-- The standard Cauchy law has no first moment, so it satisfies the hypotheses of
 `condExp_eq_and_wassersteinEDist_eq_top_of_not_integrable`. -/
