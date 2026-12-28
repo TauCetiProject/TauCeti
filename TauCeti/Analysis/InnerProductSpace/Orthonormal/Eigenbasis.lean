@@ -68,8 +68,8 @@ theorem repr_pow_apply_of_eigenbasis (b : OrthonormalBasis ι 𝕜 E) {T : E →
   b.repr_apply_of_eigenbasis _
     (fun j ↦ HasEigenvector.pow_apply ⟨mem_eigenspace_iff.2 (hbd j), b.toBasis.ne_zero j⟩ k) x i
 
-/-- The norm of an operator with an orthonormal eigenbasis is at most any bound for the moduli of the
-eigenvalues. -/
+/-- The norm of an operator with an orthonormal eigenbasis is at most any bound for the moduli of
+the eigenvalues. -/
 theorem opNorm_le_of_eigenbasis (b : OrthonormalBasis ι 𝕜 E) {T : E →L[𝕜] E} {d : ι → 𝕜}
     (hbd : ∀ i, T (b i) = d i • b i) {C : ℝ} (hC₀ : 0 ≤ C) (hC : ∀ i, ‖d i‖ ≤ C) : ‖T‖ ≤ C := by
   refine T.opNorm_le_bound hC₀ fun x ↦ ?_

@@ -158,8 +158,8 @@ private theorem sum_mul_inner_eq_zero {ι : Type*} [Fintype ι] {e : Orthonormal
   linarith
 
 omit [FiniteDimensional ℝ V] [CompleteSpace V] in
-/-- The norm of an operator with an orthonormal eigenbasis is at most the largest absolute value of an
-eigenvalue. -/
+/-- The norm of an operator with an orthonormal eigenbasis is at most the largest absolute value of
+an eigenvalue. -/
 private theorem exists_norm_le_abs {ι : Type*} [Fintype ι] [Nonempty ι] {e : OrthonormalBasis ι ℝ V}
     {μ : ι → ℝ} (he : ∀ i, A (e i) = μ i • e i) : ∃ i, ‖A‖ ≤ |μ i| ∧ ∀ j, |μ j| ≤ |μ i| := by
   obtain ⟨i, hi⟩ := Finite.exists_max fun i ↦ |μ i|

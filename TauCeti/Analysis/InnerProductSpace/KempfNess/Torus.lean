@@ -503,9 +503,9 @@ theorem isClosed_orbit_expSubgroup_iff (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A) (v
       (hβ_apply B ⟨i, hi⟩).symm.trans (congr_fun hB ⟨i, hi⟩)
     rw [hBi, Real.exp_log hpos, div_mul_cancel₀ _ hi]
 
-/-- If, along a sequence in a real vector space `U`, the linear forms `α i` with `i ∈ s` converge and
-those with `i ∈ t` tend to `-∞`, then some element of `U` is a zero of the former and negative on the
-latter. -/
+/-- If, along a sequence in a real vector space `U`, the linear forms `α i` with `i ∈ s` converge
+and those with `i ∈ t` tend to `-∞`, then the former vanish and the latter are negative at some
+element of `U`. -/
 private theorem exists_apply_eq_zero_and_apply_neg {U ι : Type*} [Finite ι] [AddCommGroup U]
     [Module ℝ U] (α : U →ₗ[ℝ] ι → ℝ) {a : ℕ → U} {s t : Set ι}
     (hs : ∀ i ∈ s, ∃ c, Tendsto (fun n ↦ α (a n) i) atTop (𝓝 c))
