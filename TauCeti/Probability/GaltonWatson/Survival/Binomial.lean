@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Probability.GaltonWatson.Extinction
 public import TauCeti.Probability.GaltonWatson.Thinning
 
@@ -33,7 +32,8 @@ The general part of this file is adapted from its counterpart for Poisson offspr
 `TauCeti.Probability.GaltonWatson.PoissonExtinction`: the criteria for extinction, the fixed-point
 equation, and above all `TauCeti.Probability.mem_Ioc_and_one_sub_eq_pow_iff`, whose statement is
 modelled on `TauCeti.Probability.pos_and_one_sub_eq_exp_neg_mul_iff`. Both are cases of
-`MeasureTheory.Measure.mem_Ioc_and_pgf_one_sub_eq_iff`, which holds for every offspring law.
+`MeasureTheory.Measure.mem_Ioc_and_pgf_one_sub_eq_iff`, which holds for every offspring law except
+the point mass at `1`.
 
 ## Main results
 
@@ -67,23 +67,19 @@ private theorem offspringMean_binomial_eq_ofReal :
     (binomial n p).offspringMean = ENNReal.ofReal (n * p) := by
   rw [offspringMean_binomial, ENNReal.ofReal_mul n.cast_nonneg, ENNReal.ofReal_natCast]
 
-/-- The offspring law `Bin(n, p)` is the point mass at `1` if and only if `n = 1` and `p = 1`. -/
-private theorem binomial_singleton_one_eq_one_iff : binomial n p {1} = 1 ↔ n = 1 ∧ p = 1 := by
-  simp [binomial_singleton_eq_one_iff, eq_comm (a := 1)]
-
 /-- A Galton–Watson process with offspring law `Bin(n, p)` dies out almost surely if and only if
 `n p ≤ 1` and it is not the case that `n = 1` and `p = 1`. -/
 theorem extinctionProb_binomial_eq_one_iff :
     (binomial n p).extinctionProb = 1 ↔ (n : ℝ) * p ≤ 1 ∧ ¬(n = 1 ∧ p = 1) := by
   rw [extinctionProb_eq_one_iff, offspringMean_binomial_eq_ofReal, ENNReal.ofReal_le_one, ne_eq,
-    binomial_singleton_one_eq_one_iff]
+    binomial_singleton_eq_one_iff_of_ne_zero one_ne_zero]
 
 /-- A Galton–Watson process with offspring law `Bin(n, p)` survives with positive probability if
 and only if `n p > 1`, or `n = 1` and `p = 1`. -/
 theorem extinctionProb_binomial_lt_one_iff :
     (binomial n p).extinctionProb < 1 ↔ 1 < (n : ℝ) * p ∨ (n = 1 ∧ p = 1) := by
   rw [extinctionProb_lt_one_iff, offspringMean_binomial_eq_ofReal, ENNReal.one_lt_ofReal,
-    binomial_singleton_one_eq_one_iff]
+    binomial_singleton_eq_one_iff_of_ne_zero one_ne_zero]
 
 variable (n p) in
 /-- The extinction probability `q` of the offspring law `Bin(n, p)` solves
@@ -103,7 +99,8 @@ For `n = 1` and `p = 1` every `ζ` is a root. -/
 theorem mem_Ioc_and_one_sub_eq_pow_iff (h : ¬(n = 1 ∧ p = 1)) {ζ : ℝ} :
     ζ ∈ Set.Ioc 0 1 ∧ 1 - ζ = (1 - p * ζ) ^ n ↔
       1 < (n : ℝ) * p ∧ ζ = 1 - (binomial n p).extinctionProb := by
-  have key := mem_Ioc_and_pgf_one_sub_eq_iff (mt binomial_singleton_one_eq_one_iff.1 h) (ζ := ζ)
+  have key := mem_Ioc_and_pgf_one_sub_eq_iff
+    (mt (binomial_singleton_eq_one_iff_of_ne_zero one_ne_zero).1 h) (ζ := ζ)
   rwa [offspringMean_binomial_eq_ofReal, ENNReal.one_lt_ofReal, pgf_binomial,
     show 1 - (p : ℝ) + p * (1 - ζ) = 1 - p * ζ by ring, eq_comm (b := 1 - ζ)] at key
 
