@@ -122,14 +122,8 @@ theorem isPseudoholomorphicAt_comp_totalSpaceMk_comp {u : ℂ → E b} {u' : ℂ
     (h : (fiberDeriv IX e b (u z)).IsInvertible) :
     IsPseudoholomorphicAt (SmoothAlmostComplexStructure.ofComplexManifold ℂ ℂ) J
       (fun z ↦ e ⟨b, u z⟩) z := by
-  -- an invertible fibre derivative is not the junk value `0`, unless the fibre is zero
-  have he : MDifferentiableAt 𝓘(ℝ, E b) IX (fun y : E b ↦ e ⟨b, y⟩) (u z) := by
-    by_contra hne
-    have hinj := h.injective
-    rw [fiberDeriv_zero_of_not_mdifferentiableAt hne] at hinj
-    have : Subsingleton (E b) := ⟨fun _ _ ↦ hinj rfl⟩
-    exact hne (mdifferentiableAt_const.congr_of_eventuallyEq
-      (.of_forall fun y ↦ congrArg (fun y ↦ e ⟨b, y⟩) (Subsingleton.elim y (u z))))
+  have he : MDifferentiableAt 𝓘(ℝ, E b) IX (fun y : E b ↦ e ⟨b, y⟩) (u z) :=
+    mdifferentiableAt_of_isInvertible_mfderiv (by rwa [fiberDeriv_def] at h)
   refine isPseudoholomorphicAt_of_hasMFDerivAt (he.hasMFDerivAt_fiberDeriv.comp z hu.hasMFDerivAt)
     fun w ↦ ?_
   -- the Cauchy--Riemann equation says that `u'` intertwines `I` with the structure in the fibre
