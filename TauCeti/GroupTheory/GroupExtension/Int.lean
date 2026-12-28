@@ -24,7 +24,7 @@ for all `n ∈ N`.
 * `GroupExtension.liftOfInt`: the homomorphism `E →* H` with given restriction to `N` and given
   value at `t`.
 
-* `GroupExtension.extensionEquivTransporter`: evaluation at `t` identifies extensions of a
+* `GroupExtension.extensionEquivConjugators`: evaluation at `t` identifies extensions of a
   fixed homomorphism with the compatible images of `t`.
 * `GroupExtension.centralizerEquivExtension`: any one extension identifies the centralizer of
   the range with the set of all extensions.
@@ -88,7 +88,7 @@ theorem liftOfInt_apply_self : S.liftOfInt ht φ h hφ t = h := by
 
 /-- Evaluation at `t` identifies extensions of `φ` with elements that intertwine the two
 conjugation actions. -/
-def extensionEquivTransporter :
+def extensionEquivConjugators :
     {F : E →* H // F.comp S.inl = φ} ≃
       {s : H // ∀ n, s * φ n * s⁻¹ = φ (S.conjAct t n)} where
   toFun F := ⟨F.val t, fun n ↦ by
@@ -107,39 +107,39 @@ def extensionEquivTransporter :
 range. The element `u` multiplies the image of `t` on the right. -/
 def centralizerEquivExtension (F : {F : E →* H // F.comp S.inl = φ}) :
     Subgroup.centralizer (Set.range φ) ≃ {F : E →* H // F.comp S.inl = φ} :=
-  (TauCeti.centralizerRangeEquivConjugators (S.extensionEquivTransporter ht φ F).property).trans
-    (S.extensionEquivTransporter ht φ).symm
+  (TauCeti.centralizerRangeEquivConjugators (S.extensionEquivConjugators ht φ F).property).trans
+    (S.extensionEquivConjugators ht φ).symm
 
 @[simp]
-theorem coe_extensionEquivTransporter_apply (F : {F : E →* H // F.comp S.inl = φ}) :
-    (S.extensionEquivTransporter ht φ F : H) = F.val t := by
-  unfold extensionEquivTransporter
+theorem coe_extensionEquivConjugators_apply (F : {F : E →* H // F.comp S.inl = φ}) :
+    (S.extensionEquivConjugators ht φ F : H) = F.val t := by
+  unfold extensionEquivConjugators
   rfl
 
 /-- The extension with prescribed image of the generator is the lift of the given
 homomorphism on the kernel. -/
 @[simp]
-theorem coe_extensionEquivTransporter_symm_apply
+theorem coe_extensionEquivConjugators_symm_apply
     (s : {s : H // ∀ n, s * φ n * s⁻¹ = φ (S.conjAct t n)}) :
-    ((S.extensionEquivTransporter ht φ).symm s : E →* H) =
+    ((S.extensionEquivConjugators ht φ).symm s : E →* H) =
       S.liftOfInt ht φ s.val (fun n ↦ (s.property n).symm) := by
-  unfold extensionEquivTransporter
+  unfold extensionEquivConjugators
   rfl
 
 @[simp]
 theorem centralizerEquivExtension_apply_self (F : {F : E →* H // F.comp S.inl = φ})
     (u : Subgroup.centralizer (Set.range φ)) :
     (S.centralizerEquivExtension ht φ F u).val t = F.val t * u := by
-  rw [← coe_extensionEquivTransporter_apply S ht φ]
+  rw [← coe_extensionEquivConjugators_apply S ht φ]
   rw [centralizerEquivExtension, _root_.Equiv.trans_apply, _root_.Equiv.apply_symm_apply,
-    TauCeti.coe_centralizerRangeEquivConjugators_apply, coe_extensionEquivTransporter_apply]
+    TauCeti.coe_centralizerRangeEquivConjugators_apply, coe_extensionEquivConjugators_apply]
 
 @[simp]
 theorem coe_centralizerEquivExtension_symm_apply
     (F F' : {F : E →* H // F.comp S.inl = φ}) :
     ((S.centralizerEquivExtension ht φ F).symm F' : H) = (F.val t)⁻¹ * F'.val t := by
   rw [centralizerEquivExtension, _root_.Equiv.symm_trans_apply, _root_.Equiv.symm_symm,
-    TauCeti.coe_centralizerRangeEquivConjugators_symm_apply, coe_extensionEquivTransporter_apply,
-    coe_extensionEquivTransporter_apply]
+    TauCeti.coe_centralizerRangeEquivConjugators_symm_apply, coe_extensionEquivConjugators_apply,
+    coe_extensionEquivConjugators_apply]
 
 end GroupExtension
