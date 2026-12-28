@@ -29,6 +29,8 @@ longer windows linearly in their length, and so makes the measure locally finite
 
 ## Main results
 
+* `MeasureTheory.ae_restrict_Ioc_mem_Ioo`: for a measure with null singletons, almost every point
+  of `(a, b]` lies in `(a, b)`.
 * `MeasureTheory.tendsto_measure_Ioo_atBot`, `MeasureTheory.tendsto_measure_Icc_atBot`:
   `μ (x, a) → μ (-∞, a)` and `μ [x, a] → μ (-∞, a]` as `x → -∞`.
 * `MeasureTheory.tendsto_measure_Iio_nhdsGT`, `MeasureTheory.tendsto_measure_Iic_nhdsGT`:
@@ -201,6 +203,13 @@ end NegInvariant
 end Measure
 
 variable {α : Type*} {mα : MeasurableSpace α} {μ : Measure α}
+
+/-- For a measure with null singletons, almost every point of `(a, b]` lies in `(a, b)`. -/
+theorem ae_restrict_Ioc_mem_Ioo [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α]
+    [OpensMeasurableSpace α] [NullSingletonClass μ] (a b : α) :
+    ∀ᵐ x ∂μ.restrict (Ioc a b), x ∈ Ioo a b := by
+  rw [← restrict_Ioo_eq_restrict_Ioc]
+  exact ae_restrict_mem measurableSet_Ioo
 
 section Preorder
 
