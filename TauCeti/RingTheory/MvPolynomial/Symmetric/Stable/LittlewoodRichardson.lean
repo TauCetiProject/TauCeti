@@ -29,8 +29,8 @@ to the alphabets `Fin d`.
 
 * `TauCeti.SymmetricFunction.of_stableSchur_mul_of_stableSchur_eq_sum_natCard_lrTableau`: **the
   Littlewood–Richardson rule** `s_λ s_μ = ∑_ν c^ν_(λμ) s_ν` in `Λ_R`.
-* `TauCeti.SymmetricFunction.schurBasis_repr_stableSchur_mul_stableSchur`: the rule in coordinates,
-  the coefficient of `s_ν` in `s_λ s_μ` being `c^ν_(λμ)` for every Young diagram `ν`.
+* `TauCeti.SymmetricFunction.schurBasis_repr_of_stableSchur_mul_of_stableSchur`: the rule in
+  coordinates, the coefficient of `s_ν` in `s_λ s_μ` being `c^ν_(λμ)` for every Young diagram `ν`.
 * `TauCeti.SymmetricFunction.schurBasis_repr_mul_nonneg`: over an ordered commutative ring, the
   product of two symmetric functions with nonnegative Schur coordinates has nonnegative Schur
   coordinates.
@@ -90,7 +90,7 @@ theorem schurBasis_repr_mul_nonneg {R : Type*} [CommRing R] [PartialOrder R] [Is
 `s_λ s_μ` at `s_ν` in the Schur basis of `Λ_R` is the Littlewood–Richardson coefficient
 `c^ν_(λμ) = Nat.card (LRTableau λ ν μ)`, for all Young diagrams `λ`, `μ` and `ν`. If
 `|ν| ≠ |λ| + |μ|`, both sides vanish. -/
-theorem schurBasis_repr_stableSchur_mul_stableSchur {R : Type*} [CommRing R]
+theorem schurBasis_repr_of_stableSchur_mul_of_stableSchur {R : Type*} [CommRing R]
     (lam μ ν : YoungDiagram) :
     (schurBasis R).repr (of _ lam.card (stableSchur R (shapePartition lam)) *
         of _ μ.card (stableSchur R (shapePartition μ))) ⟨ν.card, shapePartition ν⟩ =
@@ -131,7 +131,8 @@ are as many Littlewood–Richardson tableaux of shape `ν/λ` and content `μ` a
 content `λ`. -/
 theorem natCard_lrTableau_comm (lam μ ν : YoungDiagram) :
     Nat.card (LRTableau lam ν μ) = Nat.card (LRTableau μ ν lam) := by
-  rw [← Nat.cast_inj (R := ℤ), ← SymmetricFunction.schurBasis_repr_stableSchur_mul_stableSchur,
-    mul_comm, SymmetricFunction.schurBasis_repr_stableSchur_mul_stableSchur]
+  rw [← Nat.cast_inj (R := ℤ),
+    ← SymmetricFunction.schurBasis_repr_of_stableSchur_mul_of_stableSchur, mul_comm,
+    SymmetricFunction.schurBasis_repr_of_stableSchur_mul_of_stableSchur]
 
 end TauCeti

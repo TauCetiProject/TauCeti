@@ -401,7 +401,8 @@ shape `γ / λ` and content `μ` as soon as it vanishes for `k > r`, is nonnegat
 row sums `γ - λ` and column sums `μ`, and satisfies the row-count forms of column strictness and
 of the ballot condition for the letters `k ≤ r` and `k < r`. -/
 theorem _root_.TauCeti.LRTableau.exists_forall_rowCount_eq (hlam : lam.colLen 0 ≤ n)
-    (hγ : γ.colLen 0 ≤ n) (hμ : μ.colLen 0 ≤ n) {a : ℕ → ℕ → ℤ} (hzero : ∀ r k, r < k → a r k = 0)
+    (hγ : γ.colLen 0 ≤ n) (hμ : μ.colLen 0 ≤ n) {a : ℕ → ℕ → ℤ}
+    (hzero : ∀ r k, r < k → r < n → a r k = 0)
     (hnonneg : ∀ r k, k < r → r < n → 0 ≤ a r k)
     (hrow : ∀ r < n, lam.rowLen r + ∑ k ∈ range (r + 1), a r k = γ.rowLen r)
     (hcontent : ∀ k < n, ∑ r ∈ range n, a r k = μ.rowLen k)
@@ -415,7 +416,7 @@ theorem _root_.TauCeti.LRTableau.exists_forall_rowCount_eq (hlam : lam.colLen 0 
     { entry k j := if j ≤ n then ∑ r ∈ range j, a r k else 0
       zeros' {k j} h := by
         split_ifs with hj
-        · exact sum_eq_zero fun r hr => hzero r k (by grind)
+        · exact sum_eq_zero fun r hr => hzero r k (by grind) (by grind)
         · rfl
       interlacing' {k j} hkj hj := by
         rw [ite_eq_left hj.le, ite_eq_left (Nat.succ_le_of_lt hj),

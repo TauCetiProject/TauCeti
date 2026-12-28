@@ -704,7 +704,8 @@ private theorem exists_bzLabeling_eq (hlam : lam.colLen 0 ≤ r) (hμ : μ.colLe
     · rw [lam.card_eq_sum_range_rowLen hlam, μ.card_eq_sum_range_rowLen hμ,
         ν.card_eq_sum_range_rowLen hν] at hcard
       exact_mod_cast hcard
-  obtain ⟨T, hT⟩ := LRTableau.exists_forall_rowCount_eq hν hlam hμ (a := a) hzero
+  obtain ⟨T, hT⟩ := LRTableau.exists_forall_rowCount_eq hν hlam hμ (a := a)
+    (fun p q h _ => hzero p q h)
     (fun p q hq hp => patternArray_nonneg hy hq hp)
     (fun p _ => hrow p) hcol
     (fun p q hq hp => by
