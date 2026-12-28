@@ -53,7 +53,10 @@ the inclusion by constant paths.
   base change with transport.
 * `CategoryTheory.Functor.costructuredArrowToHomotopyFiber_comp_toCostructuredArrow` and
   `CategoryTheory.Functor.structuredArrowToHomotopyFiber_comp_toStructuredArrow`: the comparisons
-  on the strict fibre.
+  on the strict fibre. They are cases of
+  `CategoryTheory.Functor.costructuredArrowToHomotopyFiber_classifyingSpaceMap_val` and
+  `CategoryTheory.Functor.structuredArrowToHomotopyFiber_classifyingSpaceMap_val`, for functors
+  whose values are identity arrows.
 * `CategoryTheory.Functor.joined_costructuredArrowToHomotopyFiber_vertex_iff` and
   `CategoryTheory.Functor.joined_structuredArrowToHomotopyFiber_vertex_iff`: the path components of
   the images of vertices.
@@ -345,6 +348,26 @@ theorem coe_classifyingSpaceFiberMap (p : classifyingSpace (Fiber F d)) :
       (Fiber.fiberInclusion (p := F) (S := d)).classifyingSpaceMap p :=
   (rfl)
 
+/-- Let `K : J ⥤ CostructuredArrow F d` be a functor whose values are the identity arrows
+`F c = d`. The composite of `BK` and of the comparison `B(F ↓ d) → hofib(BF, [d])` is given by
+constant paths. -/
+theorem costructuredArrowToHomotopyFiber_classifyingSpaceMap_val {J : Type (max u v)}
+    [Category.{v} J] (K : J ⥤ CostructuredArrow F d)
+    (h : (K ⋙ CostructuredArrow.proj F d) ⋙ F = (Functor.const J).obj d)
+    (hK : whiskerLeft K (CostructuredArrow.ι d F) = eqToHom h) (p : classifyingSpace J) :
+    (F.costructuredArrowToHomotopyFiber d (K.classifyingSpaceMap p)).val =
+      ((K ⋙ CostructuredArrow.proj F d).classifyingSpaceMap p,
+        ContinuousMap.const I (vertex d)) := by
+  refine Prod.ext (by simp) (ContinuousMap.ext fun t ↦ ?_)
+  rw [costructuredArrowToHomotopyFiber_apply_val_snd_apply]
+  -- The two bracketings of the composite of `K`, the projection and `F` are equal by definition,
+  -- and so are the constant functors `K ⋙ (Functor.const _).obj d` and `(Functor.const J).obj d`.
+  refine (NatTrans.classifyingSpaceHomotopy_whiskerLeft_apply _ _ t p).symm.trans ?_
+  rw [hK]
+  refine (NatTrans.classifyingSpaceHomotopy_eqToHom_apply h t p).trans ?_
+  rw [h]
+  simp
+
 /-- On the strict fibre of `F` over `d`, the comparison `B(F ↓ d) → hofib(BF, [d])` is the inclusion
 of the fibre of `BF` by constant paths. -/
 theorem costructuredArrowToHomotopyFiber_comp_toCostructuredArrow :
@@ -357,16 +380,29 @@ theorem costructuredArrowToHomotopyFiber_comp_toCostructuredArrow :
       eqToHom (Fiber.fiberInclusion_comp_eq_const (p := F) (S := d)) := by
     ext X
     simp [eqToHom_app]
-  rw [costructuredArrowToHomotopyFiber_def]
-  refine (NatTrans.val_homotopyFiberLift_whiskerLeft _ _).symm.trans ?_
-  refine ContinuousMap.ext fun p ↦ MappingPathFiber.ext _ _ ?_ fun t ↦ ?_
-  · simp
-  · rw [h, MappingPathFiber.coe_toPath, ← MappingPathFiber.Lift.path_apply,
-      NatTrans.path_homotopyFiberLift_apply]
-    refine (NatTrans.classifyingSpaceHomotopy_eqToHom_apply _ _ p).trans
-      ((congrArg (fun G ↦ G.classifyingSpaceMap p)
-        (Fiber.fiberInclusion_comp_eq_const (p := F) (S := d))).trans ?_)
-    simp
+  refine ContinuousMap.ext fun p ↦ Subtype.ext ?_
+  refine (F.costructuredArrowToHomotopyFiber_classifyingSpaceMap_val d _ _ h p).trans ?_
+  rw [Fiber.toCostructuredArrow_comp_proj, ContinuousMap.comp_apply, MappingPathFiber.ofFiber_val,
+    coe_classifyingSpaceFiberMap]
+
+/-- Let `K : J ⥤ StructuredArrow d F` be a functor whose values are the identity arrows `d = F c`.
+The composite of `BK` and of the comparison `B(d ↓ F) → hofib(BF, [d])` is given by constant
+paths. -/
+theorem structuredArrowToHomotopyFiber_classifyingSpaceMap_val {J : Type (max u v)}
+    [Category.{v} J] (K : J ⥤ StructuredArrow d F)
+    (h : (Functor.const J).obj d = (K ⋙ StructuredArrow.proj d F) ⋙ F)
+    (hK : whiskerLeft K (StructuredArrow.ι d F) = eqToHom h) (p : classifyingSpace J) :
+    (F.structuredArrowToHomotopyFiber d (K.classifyingSpaceMap p)).val =
+      ((K ⋙ StructuredArrow.proj d F).classifyingSpaceMap p,
+        ContinuousMap.const I (vertex d)) := by
+  refine Prod.ext (by simp) (ContinuousMap.ext fun t ↦ ?_)
+  rw [structuredArrowToHomotopyFiber_apply_val_snd_apply]
+  -- The two bracketings of the composite of `K`, the projection and `F` are equal by definition,
+  -- and so are the constant functors `K ⋙ (Functor.const _).obj d` and `(Functor.const J).obj d`.
+  refine (NatTrans.classifyingSpaceHomotopy_whiskerLeft_apply _ _ (σ t) p).symm.trans ?_
+  rw [hK]
+  refine (NatTrans.classifyingSpaceHomotopy_eqToHom_apply h (σ t) p).trans ?_
+  simp
 
 /-- On the strict fibre of `F` over `d`, the comparison `B(d ↓ F) → hofib(BF, [d])` is the inclusion
 of the fibre of `BF` by constant paths. -/
@@ -380,14 +416,10 @@ theorem structuredArrowToHomotopyFiber_comp_toStructuredArrow :
       eqToHom (Fiber.fiberInclusion_comp_eq_const (p := F) (S := d)).symm := by
     ext X
     simp [eqToHom_app]
-  rw [structuredArrowToHomotopyFiber_def]
-  refine (NatTrans.val_homotopyFiberLiftSymm_whiskerLeft _ _).symm.trans ?_
-  refine ContinuousMap.ext fun p ↦ MappingPathFiber.ext _ _ ?_ fun t ↦ ?_
-  · simp
-  · rw [h, MappingPathFiber.coe_toPath, ← MappingPathFiber.Lift.path_apply,
-      NatTrans.path_homotopyFiberLiftSymm_apply]
-    refine (NatTrans.classifyingSpaceHomotopy_eqToHom_apply _ _ p).trans ?_
-    simp
+  refine ContinuousMap.ext fun p ↦ Subtype.ext ?_
+  refine (F.structuredArrowToHomotopyFiber_classifyingSpaceMap_val d _ _ h p).trans ?_
+  rw [Fiber.toStructuredArrow_comp_proj, ContinuousMap.comp_apply, MappingPathFiber.ofFiber_val,
+    coe_classifyingSpaceFiberMap]
 
 /-! ### Path components -/
 

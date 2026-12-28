@@ -59,6 +59,12 @@ standard subgroups of `GL n R` cut out by entry conditions.
   refinements of the labelling.
 * `TauCeti.leviSubgroup_le_blockTriangularGroup`: the Levi subgroup is contained in the block
   upper triangular subgroup.
+* `TauCeti.leviSubgroup_le_normalizer_unitriangularSubgroup`: the Levi subgroup normalizes the
+  block upper unitriangular subgroup.
+* `TauCeti.leviSubgroup_comp_of_injective`, `TauCeti.leviSubgroup_toDual`: the Levi subgroup only
+  depends on which indices have the same label, and not on the order of the labels.
+* `TauCeti.comap_generalLinearGroupMap_leviSubgroup`: along an injective ring homomorphism, a matrix
+  is block diagonal exactly when its image is.
 * `TauCeti.blockTriangularGroup_inf_leviSubgroup_le`: a block-diagonal block triangular element
   stays block triangular for any ranking `b'` whose strict inequalities between indices with the
   same label are strict inequalities of `b`.
@@ -320,6 +326,13 @@ theorem leviSubgroup_le_blockTriangularGroup [LinearOrder α] :
     leviSubgroup τ R ≤ blockTriangularGroup R τ :=
   fun _ hg ↦ mem_blockTriangularGroup_iff.mpr fun _ _ hji ↦ (mem_leviSubgroup τ).mp hg _ _ hji.ne'
 
+variable (R) in
+/-- The block diagonal matrices normalize the block upper unitriangular matrices. -/
+theorem leviSubgroup_le_normalizer_unitriangularSubgroup [LinearOrder α] :
+    leviSubgroup τ R ≤ Subgroup.normalizer (unitriangularSubgroup τ R : Set (GL n R)) :=
+  leviSubgroup_le_blockTriangularGroup.trans
+    (blockTriangularGroup_le_normalizer_unitriangularSubgroup R τ)
+
 /-- The underlying matrix of a Levi element is block triangular. -/
 theorem blockTriangular_val_of_mem_leviSubgroup [LinearOrder α] {μ : n → α} {C : GL n R}
     (hC : C ∈ leviSubgroup μ R) : C.val.BlockTriangular μ :=
@@ -342,6 +355,27 @@ theorem blockTriangularGroup_inf_leviSubgroup_le {β γ : Type*} [LinearOrder β
 theorem diagGL_mem_leviSubgroup (t : n → Rˣ) :
     GeneralLinearGroup.diagonal t ∈ leviSubgroup τ R :=
   (mem_leviSubgroup τ).mpr fun _ _ hij ↦ by simp [ne_of_apply_ne τ hij]
+
+/-- An injective relabelling does not change the Levi subgroup, which only depends on which indices
+have the same label. -/
+theorem leviSubgroup_comp_of_injective {β : Type*} {e : α → β} (he : Function.Injective e)
+    (R : Type*) [CommRing R] : leviSubgroup (e ∘ τ) R = leviSubgroup τ R := by
+  ext g
+  simp [he.ne_iff]
+
+/-- The Levi subgroup for the labels in the opposite order is the same. -/
+@[simp]
+theorem leviSubgroup_toDual (R : Type*) [CommRing R] :
+    leviSubgroup (OrderDual.toDual ∘ τ) R = leviSubgroup τ R :=
+  leviSubgroup_comp_of_injective τ OrderDual.toDual.injective R
+
+/-- Along an injective ring homomorphism `f`, an invertible matrix is block diagonal exactly when
+its image under `f` is: the preimage of the Levi subgroup is the Levi subgroup. -/
+theorem comap_generalLinearGroupMap_leviSubgroup {S : Type*} [CommRing S] {f : R →+* S}
+    (hf : Function.Injective f) :
+    (leviSubgroup τ S).comap (GeneralLinearGroup.map f) = leviSubgroup τ R := by
+  ext g
+  simp [map_eq_zero_iff f hf]
 
 /-- For a constant labelling, the Levi subgroup is all of `GL n R`. -/
 @[simp]

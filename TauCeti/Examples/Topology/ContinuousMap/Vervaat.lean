@@ -6,9 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.ContinuousMap.Vervaat
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoPiMul
 
 /-!
-# The Vervaat transform of a path with two minimum times
+# Examples of Vervaat transforms of continuous paths
+
+The Vervaat transform of `s ↦ sin (2 π s)`, whose minimum is at the time `3 / 4`, is
+`t ↦ 1 - cos (2 π t)`. Adding an affine function `s ↦ c s + d` to the path does not change the
+transform.
 
 The piecewise linear path through `(0, 1), (1/4, 0), (1/2, 2), (3/4, 0), (1, 1)` attains its minimum
 at the two times `1/4` and `3/4`. Its Vervaat transform starts from the first one and takes the
@@ -27,6 +33,7 @@ public section
 noncomputable section
 
 open ContinuousMap Filter Topology unitInterval
+open scoped Real
 
 namespace TauCeti.Examples.Vervaat
 
@@ -98,5 +105,56 @@ example : vervaat ((twoValleys 0).comp ⟨σ, continuous_symm⟩) ≠
   rw [twoValleys_zero_comp_symm, vervaat_twoValleys_zero, interpolate_comp_symm,
     interpolate_apply_of_mul_eq _ ht, interpolate_apply_of_mul_eq _ ht] at h
   norm_num at h
+
+/-- The path `s ↦ sin (2 π s) + c s + d`. -/
+private def sinAddAffine (c d : ℝ) : C(I, ℝ) :=
+  ⟨fun s ↦ Real.sin (2 * π * s) + c * s + d, by fun_prop⟩
+
+/-- Unfolding `sinAddAffine`. -/
+private theorem sinAddAffine_apply (c d : ℝ) (s : I) :
+    sinAddAffine c d s = Real.sin (2 * π * s) + c * s + d := rfl
+
+/-- The drift correction removes the linear term. -/
+private theorem driftCorrected_sinAddAffine (c d : ℝ) :
+    driftCorrected (sinAddAffine c d) = sinAddAffine 0 d := by
+  ext s
+  simp [sinAddAffine_apply]
+  ring
+
+/-- The first minimum time of `s ↦ sin (2 π s) + d` is `3 / 4`. -/
+private theorem firstArgmin_sinAddAffine_zero (d : ℝ) :
+    (firstArgmin (sinAddAffine 0 d) : ℝ) = 3 / 4 := by
+  set s := firstArgmin (sinAddAffine 0 d) with hs
+  have h := apply_firstArgmin_le (sinAddAffine 0 d) ⟨3 / 4, by norm_num, by norm_num⟩
+  simp only [← hs, sinAddAffine_apply, Real.sin_two_pi_mul_three_quarters] at h
+  obtain ⟨k, hk⟩ := Real.sin_eq_neg_one_iff.1
+    (le_antisymm (by linarith) (Real.neg_one_le_sin (2 * π * s)))
+  have hk' : (s : ℝ) = k - 1 / 4 := by
+    field_simp at hk
+    linarith
+  have h1 : k = 1 := by
+    have h0 : (0 : ℝ) < k := by linarith [nonneg s]
+    have h2 : (k : ℝ) < 2 := by linarith [le_one s]
+    norm_cast at h0 h2
+    omega
+  rw [hk', h1]
+  norm_num
+
+/-- For all `c` and `d`, the Vervaat transform of `s ↦ sin (2 π s) + c s + d` is
+`t ↦ 1 - cos (2 π t)`. -/
+example (c d : ℝ) (t : I) : vervaat (sinAddAffine c d) t = 1 - Real.cos (2 * π * t) := by
+  have hu := firstArgmin_sinAddAffine_zero d
+  rw [vervaat_def, driftCorrected_sinAddAffine]
+  rcases le_total ((firstArgmin (sinAddAffine 0 d) : ℝ) + t) 1 with h | h
+  · rw [cyclicShift_apply_of_add_le_one _ h]
+    simp only [driftCorrected_sinAddAffine, sinAddAffine_apply, hu,
+      Real.sin_two_pi_mul_three_quarters_add, Real.sin_two_pi_mul_three_quarters]
+    ring
+  · rw [cyclicShift_apply_of_one_le_add _ h]
+    simp only [driftCorrected_sinAddAffine, sinAddAffine_apply, hu,
+      Real.sin_two_pi_mul_three_quarters]
+    rw [show 2 * π * (3 / 4 + t - 1) = 2 * π * (3 / 4 + t) - 2 * π by ring, Real.sin_sub_two_pi,
+      Real.sin_two_pi_mul_three_quarters_add]
+    ring
 
 end TauCeti.Examples.Vervaat

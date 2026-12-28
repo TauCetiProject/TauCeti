@@ -31,6 +31,20 @@ Gauss–Lobatto rules, which prescribe one or both endpoints as nodes, are obtai
 
 ## Main results
 
+For general rules with finite moments through the degree of exactness under consideration:
+
+* `Polynomial.sum_mul_eval_eq_integral_eval_of_moments`: exactness on monomials of degree
+  below `n` gives exactness on all polynomials of degree below `n`.
+* `Polynomial.sum_mul_eval_eq_integral_eval_of_orthogonal`: if in addition the nodes are roots
+  of a polynomial of degree `n` orthogonal to the polynomials of degree below `k`, the rule is
+  exact on every polynomial of degree below `n + k`.
+* `Polynomial.injOn_of_sum_mul_pow_eq_integral_pow`,
+  `Polynomial.pos_of_sum_mul_pow_eq_integral_pow`: a rule with `m` nodes exact in degree
+  `< 2m - 1` has distinct nodes and positive weights if every nonzero polynomial of degree
+  `< m` has positive square integral.
+
+For interpolatory rules at distinct nodes:
+
 * `TauCeti.integral_eval_eq_sum_interpWeight_mul`: the interpolatory rule is exact on polynomials
   of degree less than the number of nodes.
 * `TauCeti.interpWeight_eq_of_forall_integral_eq_sum`: the interpolatory weights are the only
@@ -52,6 +66,128 @@ public section
 noncomputable section
 
 open MeasureTheory Polynomial Finset
+
+namespace Polynomial
+
+open TauCeti
+
+/-- For a measure with finite moments below order `n`, exactness on monomials of degree
+below `n` implies exactness on all polynomials of degree below `n`. -/
+theorem sum_mul_eval_eq_integral_eval_of_moments {ι : Type*} {S : Finset ι} {w v : ι → ℝ}
+    {n : ℕ} {μ : Measure ℝ} (hint : ∀ j < n, Integrable (fun t : ℝ ↦ t ^ j) μ)
+    (h : ∀ q < n, ∑ i ∈ S, w i * v i ^ q = ∫ x, x ^ q ∂μ) {p : ℝ[X]}
+    (hp : p.degree < n) : ∑ i ∈ S, w i * p.eval (v i) = ∫ x, p.eval x ∂μ := by
+  have hd (j) (hj : j ∈ p.support) : j < n := by
+    exact_mod_cast (le_degree_of_mem_supp j hj).trans_lt hp
+  rw [integral_eval_eq_sum_support (g := fun t ↦ t) (q := p) (fun j hj ↦ hint j (hd j hj))]
+  simp_rw [eval_eq_sum, sum_def, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine sum_congr rfl fun j hj ↦ ?_
+  rw [← h j (hd j hj), Finset.mul_sum]
+  exact sum_congr rfl fun i _ ↦ mul_left_comm _ _ _
+
+/-- **Orthogonality raises the order of a quadrature rule.** Suppose that the rule with nodes `v i`
+and weights `w i`, `i ∈ S`, integrates the monomials `x ^ q`, `q < n`, exactly for a
+measure `μ` with finite moments of order `< n + k`, and that its nodes are roots of a polynomial
+`P` of degree `n` orthogonal to the polynomials of degree `< k`. Then it integrates every polynomial
+of degree `< n + k` exactly. -/
+theorem sum_mul_eval_eq_integral_eval_of_orthogonal {ι : Type*} {S : Finset ι} {w v : ι → ℝ}
+    {n k : ℕ} {μ : Measure ℝ}
+    (hint : ∀ j < n + k, Integrable (fun t : ℝ ↦ t ^ j) μ)
+    {P : ℝ[X]} (hP : P.degree = n)
+    (hroot : ∀ i ∈ S, P.IsRoot (v i))
+    (horth : ∀ q : ℝ[X], q.degree < k → ∫ x, q.eval x * P.eval x ∂μ = 0)
+    (h : ∀ q < n, ∑ i ∈ S, w i * v i ^ q = ∫ x, x ^ q ∂μ) {p : ℝ[X]}
+    (hp : p.degree < (n + k : ℕ)) : ∑ i ∈ S, w i * p.eval (v i) = ∫ x, p.eval x ∂μ := by
+  -- Divide `p` by `P`: the quotient contributes zero by orthogonality and the remainder is
+  -- integrated exactly.
+  have hne : P ≠ 0 := degree_ne_bot.mp (by rw [hP]; exact WithBot.natCast_ne_bot n)
+  set q := p / P
+  set r := p % P
+  have hpqr : p = P * q + r := (EuclideanDomain.div_add_mod p P).symm
+  have hr : r.degree < n := by simpa only [hP] using degree_mod_lt p hne
+  have hr' : r.degree < (n + k : ℕ) := hr.trans_le (by exact_mod_cast n.le_add_right k)
+  have hPq : (P * q).degree < (n + k : ℕ) := by
+    rw [show P * q = p - r from eq_sub_of_add_eq hpqr.symm]
+    exact (degree_sub_le _ _).trans_lt (max_lt hp hr')
+  have hq : q.degree < k := by
+    rcases eq_or_ne q 0 with h | h
+    · simp [h]
+    rw [degree_mul, hP, degree_eq_natDegree h] at hPq
+    rw [degree_eq_natDegree h]
+    norm_cast at hPq ⊢
+    omega
+  have hsplit : ∫ x, p.eval x ∂μ =
+      (∫ x, q.eval x * P.eval x ∂μ) + ∫ x, r.eval x ∂μ := by
+    rw [hpqr, ← integral_add _ (integrable_eval_of_degree_lt (g := fun t ↦ t) hint hr')]
+    · simp only [eval_add, eval_mul, mul_comm]
+    · simpa only [eval_mul, mul_comm] using
+        integrable_eval_of_degree_lt (g := fun t ↦ t) hint hPq
+  rw [hsplit, horth q hq, zero_add, ← sum_mul_eval_eq_integral_eval_of_moments
+    (fun j hj ↦ hint j (by omega)) h hr]
+  refine sum_congr rfl fun i hi ↦ ?_
+  rw [hpqr, eval_add, eval_mul, (hroot i hi).eq_zero, zero_mul, zero_add]
+
+private theorem weight_pos_of_sum_mul_eval_mul_self_pos {ι : Type*} {S : Finset ι}
+    {w v : ι → ℝ} (hinj : Set.InjOn v S)
+    (h : ∀ p : ℝ[X], p ≠ 0 → p.natDegree < #S →
+      0 < ∑ j ∈ S, w j * (p.eval (v j) * p.eval (v j))) {i : ι} (hi : i ∈ S) :
+    0 < w i := by
+  classical
+  have hc := card_pos.2 ⟨i, hi⟩
+  have hsum := h _ (Lagrange.basis_ne_zero hinj hi)
+    (by rw [Lagrange.natDegree_basis hinj hi]; omega)
+  rw [sum_eq_single_of_mem i hi fun j hj hji ↦ by
+    simp [Lagrange.eval_basis_of_ne hji.symm hj],
+    Lagrange.eval_basis_self hinj hi, mul_one, mul_one] at hsum
+  exact hsum
+
+private theorem sum_mul_eval_mul_self_pos {ι : Type*} {S : Finset ι} {w v : ι → ℝ}
+    {μ : Measure ℝ} (hint : ∀ j < 2 * #S - 1, Integrable (fun t : ℝ ↦ t ^ j) μ)
+    (hpos : ∀ p : ℝ[X], p ≠ 0 → p.natDegree < #S → 0 < ∫ x, p.eval x * p.eval x ∂μ)
+    (h : ∀ q < 2 * #S - 1, ∑ i ∈ S, w i * v i ^ q = ∫ x, x ^ q ∂μ)
+    {p : ℝ[X]} (hp : p ≠ 0) (hd : p.natDegree < #S) :
+    0 < ∑ i ∈ S, w i * (p.eval (v i) * p.eval (v i)) := by
+  have hdeg : (p * p).degree < (2 * #S - 1 : ℕ) := by
+    refine degree_le_natDegree.trans_lt ?_
+    rw [natDegree_mul hp hp]
+    exact_mod_cast (by omega : p.natDegree + p.natDegree < 2 * #S - 1)
+  have heq := sum_mul_eval_eq_integral_eval_of_moments hint h hdeg
+  simp only [eval_mul] at heq
+  exact heq.symm ▸ hpos p hp hd
+
+/-- A quadrature rule exact in degree `< 2 #S - 1` has distinct nodes if every nonzero
+polynomial of degree `< #S` has positive square integral against `μ`. -/
+theorem injOn_of_sum_mul_pow_eq_integral_pow {ι : Type*} {S : Finset ι} {w v : ι → ℝ}
+    {μ : Measure ℝ} (hint : ∀ j < 2 * #S - 1, Integrable (fun t : ℝ ↦ t ^ j) μ)
+    (hpos : ∀ p : ℝ[X], p ≠ 0 → p.natDegree < #S → 0 < ∫ x, p.eval x * p.eval x ∂μ)
+    (h : ∀ q < 2 * #S - 1, ∑ i ∈ S, w i * v i ^ q = ∫ x, x ^ q ∂μ) :
+    Set.InjOn v S := by
+  by_contra hinj
+  set D := S.image v
+  have hD : #D < #S := card_image_le.lt_of_ne fun h ↦ hinj (card_image_iff.1 h)
+  -- The nodal polynomial on the distinct nodes vanishes at every quadrature node.
+  have hsum := sum_mul_eval_mul_self_pos hint hpos h (p := Lagrange.nodal D id)
+    Lagrange.nodal_ne_zero (by rw [Lagrange.natDegree_nodal]; exact hD)
+  apply hsum.ne
+  symm
+  refine sum_eq_zero fun i hi ↦ ?_
+  have hz : (Lagrange.nodal D id).eval (v i) = 0 :=
+    Lagrange.eval_nodal_at_node (v := id) (mem_image_of_mem v hi)
+  rw [hz, zero_mul, mul_zero]
+
+/-- A quadrature rule exact in degree `< 2 #S - 1` has positive weights if every nonzero
+polynomial of degree `< #S` has positive square integral against `μ`. -/
+theorem pos_of_sum_mul_pow_eq_integral_pow {ι : Type*} {S : Finset ι} {w v : ι → ℝ}
+    {μ : Measure ℝ} (hint : ∀ j < 2 * #S - 1, Integrable (fun t : ℝ ↦ t ^ j) μ)
+    (hpos : ∀ p : ℝ[X], p ≠ 0 → p.natDegree < #S → 0 < ∫ x, p.eval x * p.eval x ∂μ)
+    (h : ∀ q < 2 * #S - 1, ∑ i ∈ S, w i * v i ^ q = ∫ x, x ^ q ∂μ)
+    {i : ι} (hi : i ∈ S) : 0 < w i :=
+  weight_pos_of_sum_mul_eval_mul_self_pos
+    (injOn_of_sum_mul_pow_eq_integral_pow hint hpos h)
+    (fun _ ↦ sum_mul_eval_mul_self_pos hint hpos h) hi
+
+end Polynomial
 
 namespace TauCeti
 
@@ -119,17 +255,13 @@ theorem interpWeight_pos (hx : Function.Injective x)
     (hex : ∀ q : ℝ[X], q.natDegree ≤ 2 * (Fintype.card ι - 1) →
       ∫ t, q.eval t ∂μ = ∑ j, interpWeight μ x j * q.eval (x j)) (i : ι) :
     0 < interpWeight μ x i := by
-  -- the rule applied to `ℓ_i²` returns the weight of `x i`
-  set ℓ := Lagrange.basis univ x i
-  have hℓ : ℓ.natDegree = Fintype.card ι - 1 := by
-    rw [Lagrange.natDegree_basis hx.injOn (mem_univ i), card_univ]
-  have hm := Fintype.card_pos_iff.2 ⟨i⟩
-  have h := hex (ℓ * ℓ) (natDegree_mul_le.trans (by omega))
-  rw [sum_eq_single i (fun j _ hji ↦ by
-      rw [eval_mul, Lagrange.eval_basis_of_ne hji.symm (mem_univ j), zero_mul, mul_zero])
-    (by simp), eval_mul, Lagrange.eval_basis_self hx.injOn (mem_univ i), mul_one, mul_one] at h
+  refine Polynomial.weight_pos_of_sum_mul_eval_mul_self_pos hx.injOn ?_ (mem_univ i)
+  intro p hp hd
+  rw [card_univ] at hd
+  have h := hex (p * p) (natDegree_mul_le.trans (by omega))
+  simp only [eval_mul] at h
   rw [← h]
-  simpa only [eval_mul] using hpos ℓ (Lagrange.basis_ne_zero hx.injOn (mem_univ i)) (by omega)
+  exact hpos p hp hd
 
 /-- **Jacobi's theorem on interpolatory quadrature** (Gautschi, Theorem 1.45). For `m` distinct
 nodes with node polynomial `ω = ∏_i (X − x_i)` and a measure whose moments of order less than
@@ -153,35 +285,17 @@ theorem forall_integral_eval_eq_sum_interpWeight_mul_iff (k : ℕ)
       rw [natDegree_mul Lagrange.nodal_ne_zero hs0, hω]
       omega
     simpa [hnode] using h _ hdeg
-  · -- divide `q` by `ω`: the remainder is integrated exactly and the quotient has degree `< k`
-    have hdiv : ∫ t, ω.eval t * (q /ₘ ω).eval t ∂μ = 0 := by
-      by_cases hq0 : q /ₘ ω = 0
-      · simp [hq0]
-      refine h _ ?_
-      rw [natDegree_divByMonic _ Lagrange.nodal_monic, hω]
-      have : Fintype.card ι ≤ q.natDegree := hω ▸ natDegree_le_natDegree
-        (not_lt.1 <| (divByMonic_eq_zero_iff Lagrange.nodal_monic).not.1 hq0)
-      omega
-    have hdeg : (q %ₘ ω).degree < Fintype.card ι :=
-      (degree_modByMonic_lt _ Lagrange.nodal_monic).trans_eq (by
-        rw [Lagrange.degree_nodal, card_univ])
-    have hrem := integral_eval_eq_sum_interpWeight_mul_of_degree_lt
-      (fun j hj ↦ hint j (by omega)) hx hdeg
-    have hval (i : ι) : q.eval (x i) = (q %ₘ ω).eval (x i) := by
-      conv_lhs => rw [← modByMonic_add_div q ω]
-      rw [eval_add, eval_mul, hnode, zero_mul, add_zero]
-    conv_lhs => rw [← modByMonic_add_div q ω]
-    simp_rw [eval_add, eval_mul]
-    have hq' : q.degree < ↑(Fintype.card ι + k) :=
-      degree_le_natDegree.trans_lt (by exact_mod_cast hq)
-    have hrem' : (q %ₘ ω).degree < ↑(Fintype.card ι + k) :=
-      hdeg.trans_le (by exact_mod_cast Nat.le_add_right _ _)
-    have hdiv' : (ω * (q /ₘ ω)).degree < ↑(Fintype.card ι + k) := by
-      rw [eq_sub_of_add_eq' (modByMonic_add_div q ω)]
-      exact (degree_sub_le _ _).trans_lt (max_lt hq' hrem')
-    rw [integral_add (integrable_eval_of_degree_lt (g := fun t ↦ t) hint hrem')
-      (by simpa using integrable_eval_of_degree_lt (g := fun t ↦ t) hint hdiv'), hdiv, add_zero,
-      hrem]
-    simp_rw [hval]
+  · symm
+    refine sum_mul_eval_eq_integral_eval_of_orthogonal hint
+      (P := ω) (by rw [Lagrange.degree_nodal, card_univ])
+      (fun i _ ↦ hnode i) ?_ ?_ (degree_le_natDegree.trans_lt (by exact_mod_cast hq))
+    · intro s hs
+      by_cases hs0 : s = 0
+      · simp [hs0]
+      rw [degree_eq_natDegree hs0] at hs
+      simpa only [mul_comm] using h s (by exact_mod_cast hs)
+    · intro j hj
+      simpa using (integral_eval_eq_sum_interpWeight_mul (q := X ^ j)
+        (fun l hl ↦ hint l (by omega)) hx (by simpa using hj)).symm
 
 end TauCeti

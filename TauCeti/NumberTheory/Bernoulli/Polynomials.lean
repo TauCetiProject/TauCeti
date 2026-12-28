@@ -36,6 +36,10 @@ odd degree, and the binomial sum `∑_{j ≤ n} C(n, j) 2ʲ Bⱼ = 2ⁿ Bₙ(1/2
 identities and the shifted `1/2 + u` factorization feed the parity cancellations of single-valued
 polylogarithms.
 
+At an odd denominator `N`, von Staudt–Clausen makes the homogenized value `Nᵏ Bₖ(x / N)` integral
+at the primes dividing `N` and congruent to `xᵏ` modulo `N`; this is the input of the congruences
+for generalized Bernoulli numbers modulo an odd modulus.
+
 ## Main results
 
 * `TauCeti.mk_aeval_bernoulli_eq_bernoulliPowerSeries_mul_rescale_exp`:
@@ -53,6 +57,8 @@ polylogarithms.
 * `Polynomial.coeff_taylor_bernoulli`, `Polynomial.bernoulli_eval_add_eq_sum`: Taylor
   coefficients and the addition formula for Bernoulli polynomials.
 * `Polynomial.bernoulli_comp_one_add`: `Bₙ(1 + p) = Bₙ(p) + n p^(n - 1)` for `p ∈ ℚ[X]`.
+* `Polynomial.aeval_bernoulli_one_add`, `Polynomial.aeval_bernoulli_one_sub`:
+  `Bₙ(1 + x) = Bₙ(x) + n x^(n - 1)` and `Bₙ(1 - x) = (-1)ⁿ Bₙ(x)` in any `ℚ`-algebra.
 * `Polynomial.exists_comp_X_add_C_sub_eq_X_pow`: arbitrary nonzero-step polynomial
   antidifferences over characteristic-zero fields.
 * `Polynomial.exists_eval_add_one_sub_eval_eq_pow`: `xᵐ` has a polynomial antidifference of
@@ -63,6 +69,8 @@ polylogarithms.
   numerators and natural denominators (with `M ≠ 0` for the primorial result).
 * `TauCeti.factorial_mul_sum_range_add_mul_pow_eq_bernoulli_sub`: the factorial-scaled power sum
   along an arithmetic progression as a difference of homogenized Bernoulli values.
+* `TauCeti.exists_coprime_forall_exists_natCast_mul_pow_mul_bernoulli_eval_eq`:
+  `D Nᵏ Bₖ(x / N) ≡ D xᵏ (mod N)` for odd `N`, with `D` prime to `N`.
 
 ## References
 
@@ -132,6 +140,18 @@ theorem bernoulli_comp_one_add (n : ℕ) (p : ℚ[X]) :
     (bernoulli n).comp (1 + p) = (bernoulli n).comp p + n • p ^ (n - 1) := by
   simpa only [comp_assoc, add_comp, one_comp, X_comp, smul_comp, pow_comp] using
     congrArg (·.comp p) (bernoulli_comp_one_add_X n)
+
+/-- The difference equation of the Bernoulli polynomials in a `ℚ`-algebra:
+`Bₙ(1 + x) = Bₙ(x) + n x^(n - 1)`. At `n = 0` the last term is `0`. -/
+theorem aeval_bernoulli_one_add {A : Type*} [Semiring A] [Algebra ℚ A] (n : ℕ) (x : A) :
+    aeval (1 + x) (bernoulli n) = aeval x (bernoulli n) + n * x ^ (n - 1) := by
+  simpa [aeval_comp] using congrArg (aeval x) (bernoulli_comp_one_add_X n)
+
+/-- The reflection formula of the Bernoulli polynomials in a `ℚ`-algebra:
+`Bₙ(1 - x) = (-1)ⁿ Bₙ(x)`. -/
+theorem aeval_bernoulli_one_sub {A : Type*} [Ring A] [Algebra ℚ A] (n : ℕ) (x : A) :
+    aeval (1 - x) (bernoulli n) = (-1) ^ n * aeval x (bernoulli n) := by
+  simpa [aeval_comp] using congrArg (aeval x) (bernoulli_comp_one_sub_X n)
 
 /-- **An antidifference of a power.** For each `m` there is a rational polynomial `B` of degree at
 most `m + 1` with `B(x + 1) - B(x) = xᵐ` for all rational `x`. -/
@@ -330,6 +350,39 @@ theorem exists_intCast_eq_factorial_mul_pow_mul_bernoulli_eval {l k : ℕ} (hl :
   push_cast
   rw [hb, hd, Nat.cast_mul]
   ring
+
+/-- **Homogenized Bernoulli polynomials at an odd denominator.** For odd `N` and `k : ℕ`, some `D`
+prime to `N` makes `D Nᵏ Bₖ(x / N) - D xᵏ` an integer multiple of `N` at every integer `x`. Thus
+`Nᵏ Bₖ(x / N)` is integral at the primes dividing `N` and congruent to `xᵏ` modulo `N`. For even
+`N` this fails: `N B₁(x / N) = x - N / 2`. -/
+theorem exists_coprime_forall_exists_natCast_mul_pow_mul_bernoulli_eval_eq {N : ℕ}
+    (hN : Odd N) (k : ℕ) :
+    ∃ D : ℕ, D.Coprime N ∧ ∀ x : ℤ, ∃ m : ℤ,
+      (D : ℚ) * ((N : ℚ) ^ k * (Polynomial.bernoulli k).eval ((x : ℚ) / N)) =
+        D * x ^ k + N * m := by
+  have hN0 : N ≠ 0 := by rintro rfl; simp at hN
+  obtain ⟨P, hP, hz⟩ := exists_coprime_forall_exists_intCast_eq_mul_bernoulli N k
+  choose! z hz using hz
+  refine ⟨2 * P, Nat.coprime_mul_iff_left.mpr ⟨Nat.coprime_two_left.mpr hN, hP⟩, fun x ↦ ?_⟩
+  -- each `2 P Bᵢ Nⁱ` with `1 ≤ i ≤ k` is divisible by `N`, using `B₁ = -1 / 2` at `i = 1`
+  have hterm (i : ℕ) (hi : i < k) :
+      ∃ c : ℤ, 2 * (P : ℚ) * bernoulli (i + 1) * N ^ (i + 1) = N * c := by
+    rcases i with _ | j
+    · exact ⟨-P, by rw [zero_add, bernoulli_one]; push_cast; ring⟩
+    · refine ⟨2 * z (j + 2) * N ^ j, ?_⟩
+      push_cast
+      rw [hz _ (by omega)]
+      ring
+  choose! c hc using hterm
+  refine ⟨∑ i ∈ range k, (k.choose (i + 1) : ℤ) * x ^ (k - (i + 1)) * c i, ?_⟩
+  rw [pow_mul_bernoulli_eval_div (by exact_mod_cast hN0), sum_range_succ', mul_add,
+    add_comm]
+  push_cast [mul_sum]
+  simp only [Nat.choose_zero_right, bernoulli_zero, Nat.sub_zero, pow_zero, Nat.cast_one,
+    one_mul, mul_one]
+  congr 1
+  refine sum_congr rfl fun i hi ↦ ?_
+  linear_combination (k.choose (i + 1) : ℚ) * (x : ℚ) ^ (k - (i + 1)) * hc i (mem_range.1 hi)
 
 end Homogenized
 

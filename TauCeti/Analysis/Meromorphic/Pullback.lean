@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Analysis.Meromorphic.Germ
 public import TauCeti.Topology.OpenPartialHomeomorph.Continuity
+import TauCeti.Analysis.Complex.LocalNormalForm
 
 /-!
 # Pullback of meromorphic germs
@@ -19,6 +21,10 @@ its centre, which a meromorphic germ does not record.
 Pullback depends only on the germ of the map and is contravariantly functorial. A local
 homeomorphism analytic in both directions induces an equivalence of the meromorphic germ
 fields. Its inverse is pullback by the inverse local homeomorphism.
+
+Over `ℂ`, the local normal form of a nonconstant analytic function `f` says that a pullback takes
+the germ of `f` at `z` to that of `f z + T ^ m`, where `m` is the ramification index
+(`TauCeti.meromorphicGerms.exists_algHom_mk_eq_add_pow`).
 
 The construction follows the analytic-germ pullback `TauCeti.analyticGerms.pullback`, using
 Mathlib's `Filter.Germ.compTendsto` on punctured rather than ordinary neighbourhoods.
@@ -116,6 +122,58 @@ theorem pullback_pullback (g : 𝕜 → 𝕜) (hg : AnalyticAt 𝕜 g a) (hga : 
   apply Subtype.ext
   simp only [coe_pullback, ← hφ, Germ.coe_compTendsto]
   rfl
+
+/-- **The local normal form for meromorphic germs.** In a suitable coordinate `T`, a function `f` of
+ramification index `m` at `z` is `f z + T ^ m`: a pullback from the germs at `z` to the germs at `0`
+takes the germ of `f` to this one. -/
+theorem exists_algHom_mk_eq_add_pow {f : ℂ → ℂ} {z : ℂ} (hf : AnalyticAt ℂ f z) {m : ℕ}
+    (h : analyticOrderAt (fun w ↦ f w - f z) z = m) :
+    ∃ φ : meromorphicGerms ℂ z →ₐ[ℂ] meromorphicGerms ℂ 0,
+      φ (mk f hf.meromorphicAt) = algebraMap ℂ _ (f z) + coordinate 0 ^ m := by
+  have hm : (m : ℕ∞) ≠ 0 :=
+    h ▸ (hf.fun_sub analyticAt_const).analyticOrderAt_ne_zero.mpr (sub_self _)
+  obtain ⟨e, hz, he, -, -, he', hpow⟩ :=
+    hf.exists_openPartialHomeomorph_sub_eq_pow (Nat.pos_of_ne_zero (mod_cast hm)) h univ_mem
+  have h0 : (0 : ℂ) ∈ e.target := he ▸ e.map_source hz
+  have hs0 : e.symm 0 = z := he ▸ e.left_inv hz
+  refine ⟨{ pullback e.symm (he' 0 h0) hs0 (hs0 ▸ e.symm.tendsto_nhdsNE h0) with
+    commutes' := pullback_algebraMap _ _ _ _ }, Subtype.ext ?_⟩
+  simp only [AlgHom.coe_mk, pullback_mk, coe_mk, Subring.coe_add, coe_algebraMap,
+    SubmonoidClass.coe_pow, coe_coordinate, ← Germ.coe_pow]
+  refine Germ.coe_eq.mpr (nhdsWithin_le_nhds ?_)
+  filter_upwards [e.open_target.mem_nhds h0] with t ht
+  have := hpow _ (e.map_target ht)
+  rw [e.right_inv ht] at this
+  simp [← this]
+
+/-- A function `f` of ramification index `m d` at `z` is `f z + T ^ m` for a function `T` of
+ramification index `d`: a pullback from the germs at `0` to the germs at `z` takes the germ
+`f z + T ^ m` to that of `f`. -/
+theorem exists_algHom_add_pow_eq_mk {f : ℂ → ℂ} {z : ℂ} (hf : AnalyticAt ℂ f z) {m d : ℕ}
+    (h : analyticOrderAt (fun w ↦ f w - f z) z = (m * d : ℕ)) :
+    ∃ φ : meromorphicGerms ℂ 0 →ₐ[ℂ] meromorphicGerms ℂ z,
+      φ (algebraMap ℂ _ (f z) + coordinate 0 ^ m) = mk f hf.meromorphicAt := by
+  have hm : ((m * d : ℕ) : ℕ∞) ≠ 0 :=
+    h ▸ (hf.fun_sub analyticAt_const).analyticOrderAt_ne_zero.mpr (sub_self _)
+  replace hm : m * d ≠ 0 := mod_cast hm
+  have hd : d ≠ 0 := right_ne_zero_of_mul hm
+  obtain ⟨e, hz, he, -, hea, -, hpow⟩ :=
+    hf.exists_openPartialHomeomorph_sub_eq_pow (Nat.pos_of_ne_zero hm) h univ_mem
+  have hg : AnalyticAt ℂ (fun w ↦ e w ^ d) z := (hea z hz).pow d
+  have hg0 : e z ^ d = 0 := by rw [he, zero_pow hd]
+  have ht : Tendsto (fun w ↦ e w ^ d) (𝓝[≠] z) (𝓝[≠] 0) := by
+    refine tendsto_nhdsWithin_iff.mpr
+      ⟨(hg0 ▸ hg.continuousAt.tendsto).mono_left nhdsWithin_le_nhds, ?_⟩
+    filter_upwards [e.tendsto_nhdsNE hz self_mem_nhdsWithin] with w hw
+    exact pow_ne_zero d (he ▸ hw)
+  refine ⟨{ pullback _ hg hg0 ht with commutes' := pullback_algebraMap _ _ _ _ }, ?_⟩
+  rw [map_add, map_pow, AlgHom.commutes]
+  refine Subtype.ext ?_
+  simp only [AlgHom.coe_mk, Subring.coe_add, coe_algebraMap, SubmonoidClass.coe_pow, coe_pullback,
+    coe_coordinate, Germ.coe_compTendsto, coe_mk, ← Germ.coe_pow]
+  refine Germ.coe_eq.mpr (nhdsWithin_le_nhds ?_)
+  filter_upwards [e.open_source.mem_nhds hz] with w hw
+  simp [← pow_mul, mul_comm d, ← hpow w hw]
 
 end TauCeti.meromorphicGerms
 

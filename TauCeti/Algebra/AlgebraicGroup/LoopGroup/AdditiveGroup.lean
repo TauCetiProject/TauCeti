@@ -43,8 +43,7 @@ variable (k : Type*) [CommRing k]
 an arc `a ∈ R⟦X⟧` of `𝔾ₐ` to its `n`-th coefficient (`ofConv_apply_arcCoeff`): the `n`-th
 coefficient of the universal arc. -/
 noncomputable def arcCoeff (n : ℕ) : positiveLoopHopfAlgebra k (SymmetricAlgebra k k) :=
-  PowerSeries.coeff n
-    ((positiveLoopPointsMulEquiv k _ _ (toConv (AlgHom.id k _))).ofConv (ι k k 1))
+  PowerSeries.coeff n ((universalPositiveLoop k (SymmetricAlgebra k k)).ofConv (ι k k 1))
 
 variable {k}
 
@@ -54,11 +53,8 @@ theorem ofConv_apply_arcCoeff {R : Type*} [CommRing R] [Algebra k R]
     (x : WithConv (positiveLoopHopfAlgebra k (SymmetricAlgebra k k) →ₐ[k] R)) (n : ℕ) :
     x.ofConv (arcCoeff k n) =
       PowerSeries.coeff n ((positiveLoopPointsMulEquiv k _ R x).ofConv (ι k k 1)) := by
-  have hx : x = AlgHom.mapValue x.ofConv (toConv (AlgHom.id k _)) := by
-    rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
-  conv_rhs => rw [hx, positiveLoopPointsMulEquiv_naturality]
-  rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, PowerSeries.mapAlgHom_apply,
-    PowerSeries.coeff_map, AlgHom.coe_toRingHom, arcCoeff]
+  simp [← mapValue_universalPositiveLoop, AlgHom.mapValue_apply, PowerSeries.mapAlgHom_apply,
+    arcCoeff]
 
 variable (k)
 
