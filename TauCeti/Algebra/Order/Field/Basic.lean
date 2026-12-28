@@ -183,6 +183,9 @@ An entrywise bound `|A| ≤ C` gives the weighted Young bound `|A * u * v| ≤ C
 It records that if `P * q` is a positive natural number, then `1 / P ≤ q`
 (`TauCeti.one_div_le_of_pos_of_mul_eq_natCast`), and that `|a| ≤ b` gives `|a / b| ≤ 1`
 (`TauCeti.abs_div_le_one_of_abs_le`).
+
+It records the averaging inequality `a / b ≤ (a + a') / (b + b')` for `a ≤ c b` and `c b' ≤ a'`
+(`TauCeti.div_le_add_div_add`).
 -/
 
 public section
@@ -858,6 +861,17 @@ theorem abs_div_le_one_of_abs_le {K : Type*} [Field K] [LinearOrder K] [IsStrict
   have hb : 0 ≤ b := (abs_nonneg a).trans h
   rw [abs_div, abs_of_nonneg hb]
   exact div_le_one_of_le₀ h hb
+
+/-- **An averaging inequality.** If `a ≤ c b` and `c b' ≤ a'` with `0 < b` and `0 ≤ b'`, then
+`a / b ≤ (a + a') / (b + b')`: adding to `(a, b)` a pair of ratio at least `c ≥ a / b` does not
+decrease the ratio. -/
+theorem div_le_add_div_add {α : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]
+    {a b a' b' c : α} (hb : 0 < b) (hb' : 0 ≤ b') (h : a ≤ c * b) (h' : c * b' ≤ a') :
+    a / b ≤ (a + a') / (b + b') := by
+  rw [div_le_div_iff₀ hb (add_pos_of_pos_of_nonneg hb hb'), mul_add, add_mul]
+  refine add_le_add_right ?_ _
+  exact (mul_le_mul_of_nonneg_right h hb').trans
+    ((mul_right_comm c b b').le.trans (mul_le_mul_of_nonneg_right h' hb.le))
 
 end TauCeti
 
