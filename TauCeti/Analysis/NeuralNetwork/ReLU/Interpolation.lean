@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.NeuralNetwork.ReLU.Constructions
+public import TauCeti.Analysis.NeuralNetwork.ReLU.DeepNarrow
 public import TauCeti.Analysis.Convex.Sequence.Interpolation
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.LinearAlgebra.Matrix.Notation
@@ -26,18 +26,6 @@ public section
 open Set Matrix
 
 namespace TauCeti
-
-/-- Scalar functions on `ℝᵈ` computed by ReLU networks with `L` hidden layers of width `W`.
-The output layer is affine. -/
-def reluClass (W L d : ℕ) : Set ((Fin d → ℝ) → ℝ) :=
-  {f | ReLUNetComputes
-    (fun i : Fin (L + 2) ↦ if i = 0 then d else if i = Fin.last (L + 1) then 1 else W) f}
-
-/-- Membership in the fixed-width class in terms of the full list of layer widths. -/
-theorem mem_reluClass_iff {W L d : ℕ} {f : (Fin d → ℝ) → ℝ} :
-    f ∈ reluClass W L d ↔ ReLUNetComputes
-      (fun i : Fin (L + 2) ↦ if i = 0 then d else if i = Fin.last (L + 1) then 1 else W) f :=
-  Iff.rfl
 
 /-- Removing the first affine segment leaves an interpolant evaluated at the shifted ReLU
 coordinate. The bias `c` added to the running sum is subtracted from the remaining samples. -/
@@ -131,7 +119,7 @@ theorem exists_reluClass_interpolate (n : ℕ) (a : ℕ → ℝ) :
     ∃ F ∈ reluClass 3 n 1, ∀ x ∈ Icc (0 : ℝ) 1,
       F (fun _ ↦ x) = linearInterpolate a (n * x) := by
   obtain ⟨g, hg, he⟩ := exists_reluNetRealizes_input_interpolate n a
-  refine ⟨fun x ↦ g x 1, mem_reluClass_iff.mpr (reluNetComputes_iff_reluNetRealizes.mpr ?_),
+  refine ⟨fun x ↦ g x 1, ?_,
     fun x hx ↦ by simp [he (fun _ ↦ x) hx]⟩
   have h := hg.affine_comp (by omega) (!![0, 1] : Matrix (Fin 1) (Fin 2) ℝ) 0
   have heq : (fun x ↦ !![(0 : ℝ), 1] *ᵥ g x + 0) = fun x (_ : Fin 1) ↦ g x 1 := by
@@ -139,8 +127,11 @@ theorem exists_reluClass_interpolate (n : ℕ) (a : ℕ → ℝ) :
     obtain rfl := Subsingleton.elim i 0
     simp [dotProduct, Fin.sum_univ_two]
   rw [heq] at h
-  refine h.congr_widths rfl fun i ↦ ?_
-  simp [Function.update_apply]
-  split_ifs <;> rfl
+  refine (mem_reluClass_iff_of_widths ?_ ?_ ?_).mpr (reluNetComputes_iff_reluNetRealizes.mpr h)
+  · simp
+  · simp
+  · intro i hi
+    obtain ⟨hi₀, hi₁⟩ := mem_hiddenLayers.mp hi
+    simp [hi₀, hi₁]
 
 end TauCeti
