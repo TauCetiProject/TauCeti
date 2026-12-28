@@ -1,0 +1,223 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Points
+
+/-!
+# The dimension of a functor on perfect algebras
+
+Let `k` be a field, `p` a prime and `F` a functor on perfect `k`-algebras of characteristic `p`. The
+*transcendence degree* of a point `x` of `F` is the smallest transcendence degree over `k` of a
+perfect field over which `x` is defined, and the *dimension* of `F` is the supremum of the
+transcendence degrees of its points. It is an element of `WithBot ℕ∞`, equal to `⊥` when `F` has no
+points over perfect fields.
+
+If `F` is a perfect scheme, the transcendence degree of a point is that of its residue field. If
+moreover `F` is locally the perfection of a scheme of finite type over `k`, the supremum is the
+Krull dimension of the underlying topological space; for affine schemes this is proved in
+`TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Dimension.Affine`. Without this finiteness the
+two numbers differ in general: the spectrum of a perfect field which is transcendental over `k` has
+topological dimension zero, and positive dimension here.
+
+The definition makes sense before `F` is known to be a perfect scheme. It only sees the points over
+perfect fields, so it can be computed on a decomposition of `F` into loci which is only given on
+such points, such as a stratification, and it does not change under maps which are bijective on such
+points, such as universal homeomorphisms.
+
+## Main definitions
+
+* `TauCeti.FunctorOfPoints.Perfect.pointSet.trdeg x`: the transcendence degree of a point.
+* `TauCeti.FunctorOfPoints.Perfect.dimension F`: the dimension of `F`.
+
+## Main results
+
+* `TauCeti.FunctorOfPoints.Perfect.IsFieldwiseEmbedding.dimension_le`: the dimension is monotone
+  for fieldwise embeddings.
+* `TauCeti.FunctorOfPoints.Perfect.dimension_eq_iSup` and
+  `TauCeti.FunctorOfPoints.Perfect.dimension_toFunctor_eq_iSup`: the dimension of `F` is the
+  supremum of the dimensions of the members of a covering or stratification.
+* `TauCeti.FunctorOfPoints.Perfect.dimension_eq_of_equiv`: the dimension only depends on the points
+  over perfect fields.
+
+## References
+
+* [Stacks Project, Lemma 33.20.3](https://stacks.math.columbia.edu/tag/0A21), for the dimension of
+  schemes locally of finite type over a field in terms of transcendence degrees.
+* X. Zhu, *Affine Grassmannians and the geometric Satake in mixed characteristic*, Ann. of Math. 185
+  (2017), for the dimension of perfect schemes and of affine Deligne-Lusztig varieties.
+-/
+
+public section
+
+open CategoryTheory CommAlgCat TauCeti.CommAlgCat Opposite
+
+universe v w u
+
+namespace TauCeti.FunctorOfPoints.Perfect
+
+variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k]
+
+/-! ### The transcendence degree of a point -/
+
+namespace pointSet
+
+variable {F G : PerfectFpAlgCat.{w} p k ⥤ Type v}
+
+/-- The transcendence degree over `k` of a point `x` of `F`: the smallest transcendence degree of a
+perfect field `K` such that `x` is represented by an element of `F(K)`. All infinite cardinals are
+identified with `⊤`. -/
+noncomputable def trdeg (x : pointSet F) : ℕ∞ :=
+  ⨅ (K : PerfectFpAlgCat.{w} p k) (hK : IsField K.obj) (y : F.obj K) (_ : mk hK y = x),
+    (Algebra.trdeg k K.obj).toENat
+
+/-- The transcendence degree of a point is at least `n` exactly when every perfect field over which
+the point is defined has transcendence degree at least `n`. -/
+theorem le_trdeg_iff {x : pointSet F} {n : ℕ∞} : n ≤ x.trdeg ↔
+    ∀ (K : PerfectFpAlgCat.{w} p k) (hK : IsField K.obj) (y : F.obj K), mk hK y = x →
+      n ≤ (Algebra.trdeg k K.obj).toENat := by
+  simp only [trdeg, le_iInf_iff]
+
+/-- A point which is defined over `K` has at most the transcendence degree of `K`. -/
+theorem trdeg_mk_le {K : PerfectFpAlgCat.{w} p k} (hK : IsField K.obj) (y : F.obj K) :
+    (mk hK y).trdeg ≤ (Algebra.trdeg k K.obj).toENat :=
+  le_trdeg_iff.1 le_rfl K hK y rfl
+
+/-- The transcendence degree of a point is attained: the point is defined over a perfect field of
+this transcendence degree. -/
+theorem exists_mk_eq_toENat_trdeg_eq (x : pointSet F) :
+    ∃ (K : PerfectFpAlgCat.{w} p k) (hK : IsField K.obj) (y : F.obj K),
+      mk hK y = x ∧ (Algebra.trdeg k K.obj).toENat = x.trdeg := by
+  let ι := {y : Σ K : PerfectFpAlgCat.{w} p k, F.obj K // ∃ hK : IsField y.1.obj, mk hK y.2 = x}
+  have : Nonempty ι := by
+    induction x with | mk K hK y => exact ⟨⟨K, y⟩, hK, rfl⟩
+  obtain ⟨⟨⟨K, y⟩, hK, hy⟩, h⟩ :=
+    ENat.exists_eq_iInf fun y : ι ↦ (Algebra.trdeg k y.val.fst.obj).toENat
+  refine ⟨K, hK, y, hy, le_antisymm (le_trdeg_iff.2 fun L hL z hz ↦ ?_) (hy ▸ trdeg_mk_le hK y)⟩
+  exact h.trans_le (iInf_le _ (⟨⟨L, z⟩, hL, hz⟩ : ι))
+
+/-- Natural maps do not increase the transcendence degree of points. -/
+theorem trdeg_map_le (f : G ⟶ F) (x : pointSet G) : (map f x).trdeg ≤ x.trdeg :=
+  le_trdeg_iff.2 fun K hK y hy ↦ by
+    rw [← hy, map_mk]
+    exact trdeg_mk_le hK _
+
+end pointSet
+
+variable {F G : PerfectFpAlgCat.{w} p k ⥤ Type v}
+
+/-- Fieldwise embeddings preserve the transcendence degree of points. -/
+theorem IsFieldwiseEmbedding.trdeg_map {f : G ⟶ F} (hf : IsFieldwiseEmbedding f) (x : pointSet G) :
+    (pointSet.map f x).trdeg = x.trdeg :=
+  (pointSet.trdeg_map_le f x).antisymm <| pointSet.le_trdeg_iff.2 fun K hK y hy ↦ by
+    obtain ⟨z, -, rfl⟩ := hf.exists_app_eq hK hy
+    exact pointSet.trdeg_mk_le hK z
+
+/-! ### The dimension -/
+
+variable (F) in
+/-- **The dimension of a functor on perfect `k`-algebras**: the supremum of the transcendence
+degrees of its points over `k`, which is `⊥` if there are no points. For a perfect scheme which
+is locally the perfection of a scheme of finite type over `k`, this is the dimension of the
+underlying topological space. -/
+noncomputable def dimension : WithBot ℕ∞ :=
+  ⨆ x : pointSet F, (x.trdeg : WithBot ℕ∞)
+
+/-- The dimension of `F` is at most `d` exactly when all points of `F` have transcendence degree at
+most `d`. -/
+theorem dimension_le_iff {d : WithBot ℕ∞} :
+    dimension F ≤ d ↔ ∀ x : pointSet F, (x.trdeg : WithBot ℕ∞) ≤ d :=
+  iSup_le_iff
+
+/-- The transcendence degree of a point is at most the dimension. -/
+theorem trdeg_le_dimension (x : pointSet F) : (x.trdeg : WithBot ℕ∞) ≤ dimension F :=
+  le_iSup (fun x : pointSet F ↦ (x.trdeg : WithBot ℕ∞)) x
+
+/-- The dimension of `F` is `⊥` exactly when `F` has no points over perfect fields. -/
+theorem dimension_eq_bot_iff : dimension F = ⊥ ↔
+    ∀ K : PerfectFpAlgCat.{w} p k, IsField K.obj → IsEmpty (F.obj K) := by
+  rw [← pointSet.isEmpty_iff, ← le_bot_iff, dimension_le_iff]
+  simp [isEmpty_iff]
+
+/-- The dimension of `F` is nonnegative exactly when `F` has a point over some perfect field. -/
+theorem dimension_nonneg_iff : 0 ≤ dimension F ↔
+    ∃ K : PerfectFpAlgCat.{w} p k, IsField K.obj ∧ Nonempty (F.obj K) := by
+  have h : 0 ≤ dimension F ↔ dimension F ≠ ⊥ := by
+    cases dimension F with
+    | bot => simp
+    | coe d => exact iff_of_true (WithBot.coe_nonneg.2 zero_le) (WithBot.coe_ne_bot)
+  rw [h, ne_eq, dimension_eq_bot_iff]
+  push Not
+  rfl
+
+/-- If `f : G ⟶ F` is surjective on points, then `F` has at most the dimension of `G`. -/
+theorem dimension_le_of_map_surjective (f : G ⟶ F) (hf : Function.Surjective (pointSet.map f)) :
+    dimension F ≤ dimension G :=
+  dimension_le_iff.2 fun x ↦ by
+    obtain ⟨y, rfl⟩ := hf x
+    exact (WithBot.coe_le_coe.2 (pointSet.trdeg_map_le f y)).trans (trdeg_le_dimension y)
+
+/-- If `G ⟶ F` is a fieldwise embedding, then `G` has at most the dimension of `F`. -/
+theorem IsFieldwiseEmbedding.dimension_le {f : G ⟶ F} (hf : IsFieldwiseEmbedding f) :
+    dimension G ≤ dimension F :=
+  dimension_le_iff.2 fun x ↦ hf.trdeg_map x ▸ trdeg_le_dimension _
+
+/-- **The dimension is the supremum over a covering.** If `F` is covered by the images of fieldwise
+embeddings `G i ⟶ F`, in the sense that every point of `F` is in the image of some `G i`, then the
+dimension of `F` is the supremum of the dimensions of the `G i`. -/
+theorem dimension_eq_iSup {ι : Sort*} {G : ι → PerfectFpAlgCat.{w} p k ⥤ Type v}
+    (f : ∀ i, G i ⟶ F) (hf : ∀ i, IsFieldwiseEmbedding (f i))
+    (hcov : ∀ x : pointSet F, ∃ i, x ∈ Set.range (pointSet.map (f i))) :
+    dimension F = ⨆ i, dimension (G i) := by
+  refine le_antisymm (dimension_le_iff.2 fun x ↦ ?_) (iSup_le fun i ↦ (hf i).dimension_le)
+  obtain ⟨i, y, rfl⟩ := hcov x
+  rw [(hf i).trdeg_map]
+  exact (trdeg_le_dimension y).trans (le_iSup (fun i ↦ dimension (G i)) i)
+
+/-- **The dimension of a stratified locus.** Let `S` be a subfunctor of `F` and `G i ≤ S`
+subfunctors whose inclusions into `F` are fieldwise embeddings. If the `G i` cover `S` on points
+over perfect fields, the dimension of `S` is the supremum of the dimensions of the `G i`. -/
+theorem dimension_toFunctor_eq_iSup {ι : Sort*} {S : Subfunctor F} {G : ι → Subfunctor F}
+    (hG : ∀ i, IsFieldwiseEmbedding (G i).ι) (hle : ∀ i, G i ≤ S)
+    (hcov : ∀ K : PerfectFpAlgCat.{w} p k, IsField K.obj → S.obj K ⊆ ⋃ i, (G i).obj K) :
+    dimension S.toFunctor = ⨆ i, dimension (G i).toFunctor := by
+  refine dimension_eq_iSup (fun i ↦ Subfunctor.homOfLe (hle i)) (fun i ↦ (hG i).homOfLe _)
+    fun x ↦ ?_
+  induction x with | mk K hK x =>
+  obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (hcov K hK x.property)
+  exact ⟨i, pointSet.mk hK ⟨x.val, hi⟩, pointSet.map_mk ..⟩
+
+/-- One inequality of `dimension_eq_of_equiv`. -/
+private theorem dimension_le_of_equiv {F G : PerfectFpAlgCat.{w} p k ⥤ Type v}
+    (e : ∀ K : PerfectFpAlgCat.{w} p k, IsField K.obj → (F.obj K ≃ G.obj K))
+    (he : ∀ ⦃K L : PerfectFpAlgCat.{w} p k⦄ (hK : IsField K.obj) (hL : IsField L.obj) (φ : K ⟶ L)
+      (x : F.obj K), e L hL (F.map φ x) = G.map φ (e K hK x)) : dimension F ≤ dimension G :=
+  dimension_le_iff.2 fun x ↦ by
+    induction x with | mk K hK x =>
+    refine le_trans (WithBot.coe_le_coe.2 ?_) (trdeg_le_dimension (pointSet.mk hK (e K hK x)))
+    refine pointSet.le_trdeg_iff.2 fun L hL y hy ↦ ?_
+    obtain ⟨E, hE, φ, ψ, h⟩ := pointSet.mk_eq_mk_iff.1 hy
+    obtain ⟨z, rfl⟩ := (e L hL).surjective y
+    rw [← he hL hE, ← he hK hE] at h
+    rw [← pointSet.mk_eq_mk_iff.2 ⟨E, hE, φ, ψ, (e E hE).injective h⟩]
+    exact pointSet.trdeg_mk_le hL z
+
+/-- **The dimension only depends on the points over perfect fields.** If `F(K) ≃ G(K)` for all
+perfect fields `K` over `k`, compatibly with field extensions, then `F` and `G` have the same
+dimension. No map between the functors `F` and `G` is required. -/
+theorem dimension_eq_of_equiv
+    (e : ∀ K : PerfectFpAlgCat.{w} p k, IsField K.obj → (F.obj K ≃ G.obj K))
+    (he : ∀ ⦃K L : PerfectFpAlgCat.{w} p k⦄ (hK : IsField K.obj) (hL : IsField L.obj) (φ : K ⟶ L)
+      (x : F.obj K), e L hL (F.map φ x) = G.map φ (e K hK x)) : dimension F = dimension G :=
+  (dimension_le_of_equiv e he).antisymm <| dimension_le_of_equiv (fun K hK ↦ (e K hK).symm)
+    fun K L hK hL φ x ↦ by rw [Equiv.symm_apply_eq, he hK hL, Equiv.apply_symm_apply]
+
+/-- Isomorphic functors have the same dimension. -/
+theorem dimension_congr (e : F ≅ G) : dimension F = dimension G :=
+  dimension_eq_of_equiv (fun K _ ↦ (e.app K).toEquiv) fun _ _ _ _ φ x ↦ e.hom.naturality_apply φ x
+
+end TauCeti.FunctorOfPoints.Perfect
