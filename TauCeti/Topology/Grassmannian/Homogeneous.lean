@@ -22,14 +22,14 @@ import TauCeti.Topology.Instances.Matrix
 # Finite Grassmannians as homogeneous spaces
 
 The action of an invertible matrix on a plane is its pointwise action on the underlying submodule.
-Over an `RCLike` field the orbit map of the standard coordinate plane is a topological quotient
-map, because its restriction to the unitary group factors through the orthonormal frames.
+Over an `RCLike` field, the unitary orbit map of the standard coordinate plane is surjective
+because it factors through the orthonormal frames.
 The stabilizers in the general linear and unitary groups are the block upper triangular
 and block diagonal subgroups, respectively.
 
 The quotient homeomorphisms are the orbit-stabilizer homeomorphisms of
-`TauCeti.Topology.Algebra.GroupAction.Transitive`. The frame orbit map is supplied by
-`TauCeti.finiteOrthonormalFrame.isQuotientMap_unitaryMap_standard`. The equivariance statements
+`TauCeti.Topology.Algebra.GroupAction.Transitive`. Surjectivity on frames is supplied by
+`TauCeti.finiteOrthonormalFrame.unitaryMap_standard_surjective`. The equivariance statements
 follow the API of `TauCeti.ComplexProjectiveSpace.unitaryQuotientHomeomorph_smul`.
 For the complex homogeneous models, see A. S. Buch, *Notes on Grassmannians*, §1.
 -/
@@ -153,21 +153,17 @@ theorem mem_stabilizer_standardPlane_unitary_iff_exists_blocks {q : ℕ}
       rw [← Unitary.star_eq_inv, Unitary.coe_star, Matrix.star_eq_conjTranspose,
         Matrix.conjTranspose_apply, star_eq_zero] at hz
       exact hz
-    let e : unitaryGroup (Fin r ⊕ Fin q) 𝕜 ≃* unitaryGroup (Fin (r + q)) 𝕜 :=
-      (Unitary.mapEquiv (.ofClass (reindexStarAlgEquiv ℕ 𝕜 finSumFinEquiv))).toMulEquiv
-    let B := e.symm g
-    have hB : B ∈ (Matrix.UnitaryGroup.sum :
-        unitaryGroup (Fin r) 𝕜 × unitaryGroup (Fin q) 𝕜 →* _).range := by
-      apply Matrix.UnitaryGroup.mem_range_sum_iff.2
-      exact ⟨Matrix.ext h₁₂, Matrix.ext h₂₁⟩
-    obtain ⟨⟨a, b⟩, hab⟩ := hB
-    refine ⟨a, b, ?_⟩
-    have he : e (Matrix.UnitaryGroup.sum (a, b)) = g :=
-      (congrArg e hab).trans (e.apply_symm_apply g)
-    have he' := congrArg Subtype.val he.symm
-    change g.val = Matrix.reindex finSumFinEquiv finSumFinEquiv
-      (Matrix.UnitaryGroup.sum (a, b)).val at he'
-    simpa only [Matrix.UnitaryGroup.coe_sum] using he'
+    let M := Matrix.reindex (finSumFinEquiv (m := r) (n := q)).symm finSumFinEquiv.symm g.val
+    have hM : M = Matrix.fromBlocks M.toBlocks₁₁ 0 0 M.toBlocks₂₂ :=
+      Matrix.eq_fromBlocks_of_toBlocks₁₂_eq_zero_of_toBlocks₂₁_eq_zero
+        (Matrix.ext h₁₂) (Matrix.ext h₂₁)
+    have hab : g.val = Matrix.reindex finSumFinEquiv finSumFinEquiv
+        (Matrix.fromBlocks M.toBlocks₁₁ 0 0 M.toBlocks₂₂) := by
+      rw [← hM]
+      exact ((Matrix.reindex finSumFinEquiv finSumFinEquiv).apply_symm_apply g.val).symm
+    obtain ⟨ha, hb⟩ := (Matrix.reindex_fromBlocks_zero_zero_mem_unitary_iff _).1
+      (hab ▸ g.property)
+    exact ⟨⟨_, ha⟩, ⟨_, hb⟩, hab⟩
   · rintro ⟨a, b, hab⟩
     apply (mem_stabilizer_standardPlane_unitary_iff g).2
     intro i j
@@ -191,26 +187,16 @@ theorem unitary_smul_frameSpan (g : unitaryGroup (Fin N) 𝕜) (f : finiteOrthon
   funext i
   simp [finiteOrthonormalFrame.coe_unitaryMap]
 
-/-- The unitary orbit map of the standard plane is a quotient map. -/
-theorem isQuotientMap_unitary_smul_standardPlane (h : r ≤ N) :
-    IsQuotientMap fun g : unitaryGroup (Fin N) 𝕜 ↦ g • standardPlane 𝕜 h := by
-  simpa only [Function.comp_def, standardPlane_eq_frameSpan, unitary_smul_frameSpan] using
-    isQuotientMap_frameSpan_toFullRankFrame.comp
-      (finiteOrthonormalFrame.isQuotientMap_unitaryMap_standard (𝕜 := 𝕜) h)
-
-/-- The general linear orbit map of the standard plane is a quotient map. -/
-theorem isQuotientMap_generalLinear_smul_standardPlane (h : r ≤ N) :
-    IsQuotientMap fun g : GL (Fin N) 𝕜 ↦ g • standardPlane 𝕜 h :=
-  IsQuotientMap.of_comp Unitary.continuous_toUnits (continuous_id.smul continuous_const)
-    (isQuotientMap_unitary_smul_standardPlane h)
-
 /-- Over an `RCLike` field, the unitary group acts pretransitively on planes of any fixed rank. -/
 instance instIsPretransitiveUnitary :
     MulAction.IsPretransitive (unitaryGroup (Fin N) 𝕜) (finiteGrassmannian 𝕜 r N) where
-  exists_smul_eq V W :=
-    let h := nonempty_iff_le.1 ⟨V⟩
-    (MulAction.IsPretransitive.of_orbit
-      (isQuotientMap_unitary_smul_standardPlane h).surjective).exists_smul_eq V W
+  exists_smul_eq V W := by
+    have h := nonempty_iff_le.1 ⟨V⟩
+    have hs : Surjective fun g : unitaryGroup (Fin N) 𝕜 ↦ g • standardPlane 𝕜 h := by
+      simpa only [Function.comp_def, standardPlane_eq_frameSpan, unitary_smul_frameSpan] using
+        frameSpan_toFullRankFrame_surjective.comp
+          (finiteOrthonormalFrame.unitaryMap_standard_surjective (𝕜 := 𝕜) h)
+    exact (MulAction.IsPretransitive.of_orbit hs).exists_smul_eq V W
 
 /-- The orbit map identifies the quotient by the stabilizer of the standard plane with the
 Grassmannian. The stabilizer is the standard parabolic, including the full group in extreme
