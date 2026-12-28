@@ -35,7 +35,6 @@ noncomputable def weightedPullback : (β →₀ R) →ₗ[R] α →₀ R :=
   Finsupp.linearCombination R (mapDomain f fun a ↦ Finsupp.single a (d a : R))
 
 /-- Pulling back one basis vector gives its weighted fibre. -/
-@[simp]
 theorem weightedPullback_single (b : β) :
     weightedPullback R f d (Finsupp.single b 1) =
       ∑ a ∈ (finite_preimage_singleton f b).toFinset, Finsupp.single a (d a : R) := by
@@ -47,6 +46,20 @@ theorem weightedPullback_apply (x : β →₀ R) (a : α) :
     weightedPullback R f d x a = (d a : R) * x (f a) := by
   rw [weightedPullback, linearCombination_mapDomain,
     Finsupp.linearCombination_single_apply_eq_mul, lcomapDomain_apply, Nat.cast_comm]
+
+/-- Along a tower of finite-fibre maps the two local weights multiply. -/
+theorem weightedPullback_comp {γ : Type*} (g : β → γ) [TendstoCofinite g] (e : β → ℕ) :
+    weightedPullback R (g ∘ f) (fun a ↦ d a * e (f a)) =
+      weightedPullback R f d ∘ₗ weightedPullback R g e := by
+  refine LinearMap.ext fun x ↦ Finsupp.ext fun a ↦ ?_
+  simp only [LinearMap.comp_apply, weightedPullback_apply, Function.comp_apply,
+    Nat.cast_mul, mul_assoc]
+
+/-- Pullback along the identity with unit weights is the identity linear map. -/
+@[simp] theorem weightedPullback_id :
+    weightedPullback R (_root_.id : α → α) (fun _ ↦ 1) = LinearMap.id := by
+  refine LinearMap.ext fun x ↦ Finsupp.ext fun a ↦ ?_
+  simp only [weightedPullback_apply, id_eq, Nat.cast_one, one_mul, LinearMap.id_apply]
 
 /-- At each point, pushforward after weighted pullback scales by the sum on that fibre. -/
 theorem mapDomain_weightedPullback_apply (x : β →₀ R) (c : β) :
