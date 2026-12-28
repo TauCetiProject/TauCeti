@@ -33,6 +33,16 @@ orthogonal projection of `U z` into `L` for every `z ∈ Z ∩ L`, the lower bou
 * `RingHom.norm_det_orthogonalCompression_le_of_isFullLattice`: if applying `Λ` after compressing
   `U` to `Z` preserves a full `place.integralScalarSubring`-lattice `L` on `Z`, then
   `exp (-c) ≤ ‖place (det Λ)‖` gives `‖place (det (Z.orthogonalCompression U))‖ ≤ exp c`.
+
+## Attribution
+
+`RingHom.norm_det_orthogonalCompression_le_of_isFullLattice` generalizes the former
+coordinate-lattice theorem `RingHom.norm_det_orthogonalCompression_le` and is adapted from
+`New.Data.IsComparisonOperator.norm_padic_det_liftCompression_le` in
+`src/New/OneLift/LiftVolumeHeight.lean` of
+[leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis)
+(commit `bc0e48a9c6`, Apache 2.0, descended from `lsernau/grh-lean`, commit `72fead1`,
+Copyright 2026 Anthropic, PBC).
 -/
 
 public section

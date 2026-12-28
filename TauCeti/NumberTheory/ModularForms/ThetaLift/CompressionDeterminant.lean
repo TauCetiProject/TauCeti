@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Projection.CoordinateLattice
+public import TauCeti.Analysis.InnerProductSpace.Projection.FullLattice
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.ProjectionDenominator
+import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 
 /-!
 # Compression determinants from a projection denominator bound
@@ -38,9 +39,12 @@ theorem DenominatorLe.norm_det_orthogonalCompression_le
     ‖place (LinearMap.det (Z.orthogonalCompression U))‖ ≤
       Real.exp (((finrank ℂ Z * r : ℕ) : ℝ) * β) := by
   obtain ⟨Λ, hdet, hΛ⟩ := denominatorLe_def.mp h
-  refine place.norm_det_orthogonalCompression_le b Z U Λ _ ?_ ?_
+  have : _root_.Finite ι := Module.Finite.finite_basis b
+  refine place.norm_det_orthogonalCompression_le_of_isFullLattice
+    (coordinateIntegralSubmodule place b) Z U Λ _ ?_ ?_
   · simpa only [neg_mul] using hdet
   · intro z hz
+    rw [mem_coordinateIntegralSubmodule, ← mem_coordinateIntegralLattice] at hz ⊢
     obtain ⟨hint, hadm⟩ := hU z hz
     exact (hΛ (U z) hint hadm).1
 
