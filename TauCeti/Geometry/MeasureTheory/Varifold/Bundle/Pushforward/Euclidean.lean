@@ -454,7 +454,7 @@ theorem weight_euclideanPushforward_apply {s : Set F} (hs : MeasurableSet s) :
     Euclidean.weight (euclideanPushforward I φ O V) s =
       ∫⁻ p in proj ⁻¹' (O ∩ φ ⁻¹' s), ENNReal.ofReal (euclideanJacobian I φ p) ∂V := by
   have hs' : MeasurableSet (Subtype.val ⁻¹' s : Set (⊤ : Opens F)) := measurable_subtypeVal hs
-  -- The two preimages in `O` on the right-hand sides agree, since `toTop φ y` is `φ y` by definition.
+  -- The two preimages in `O` on the right-hand sides agree: `toTop φ y` is `φ y` by definition.
   have hset : inclusion E (TangentSpace I : M → Type _) k O ⁻¹' (proj ⁻¹' (φ ⁻¹' s)) =
       proj ⁻¹' ((fun y : O ↦ toTop φ y) ⁻¹' (Subtype.val ⁻¹' s)) :=
     preimage_inclusion_preimage_proj O (φ ⁻¹' s)
