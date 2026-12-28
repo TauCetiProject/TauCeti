@@ -51,15 +51,14 @@ theorem injective_sigma_single [∀ k, Zero (X k)] {f : ∀ k, ι k → X k}
 
 /-- Independent families of the factors, each placed in its own factor, form an independent family
 on the disjoint union of the index sets. -/
-theorem linearIndepOn_sigma_single [Fintype κ] {R : Type*} [Semiring R] [∀ k, AddCommMonoid (X k)]
-    [∀ k, Module R (X k)] {f : ∀ k, ι k → X k} {s : ∀ k, Finset (ι k)}
+theorem linearIndepOn_sigma_single {R : Type*} [Semiring R] [∀ k, AddCommMonoid (X k)]
+    [∀ k, Module R (X k)] {f : ∀ k, ι k → X k} {s : ∀ k, Set (ι k)}
     (hf : ∀ k, LinearIndepOn R (f k) (s k)) :
     LinearIndepOn R (fun i : Σ k, ι k ↦ (Pi.single i.1 (f i.1 i.2) : ∀ k, X k))
-      (Finset.univ.sigma s : Finset (Σ k, ι k)) := by
-  -- An index of the set `Finset.univ.sigma s` is an index `⟨k, i⟩` with `i` in the set `s k`.
-  have hφ : Injective fun i : ((Finset.univ.sigma s : Finset (Σ k, ι k)) : Set (Σ k, ι k)) ↦
-      (⟨i.val.fst, ⟨i.val.snd, Finset.mem_coe.mpr (Finset.mem_sigma.mp i.property).2⟩⟩ :
-        Σ k, (s k : Set (ι k))) := by
+      (Set.univ.sigma s) := by
+  -- An index of the set `Set.univ.sigma s` is an index `⟨k, i⟩` with `i` in the set `s k`.
+  have hφ : Injective fun i : Set.univ.sigma s ↦
+      (⟨i.val.fst, ⟨i.val.snd, (Set.mem_sigma_iff.mp i.property).2⟩⟩ : Σ k, s k) := by
     rintro ⟨⟨k, i⟩, hi⟩ ⟨⟨l, j⟩, hj⟩ h
     simp only [Sigma.mk.injEq] at h
     obtain ⟨rfl, h⟩ := h
@@ -67,21 +66,21 @@ theorem linearIndepOn_sigma_single [Fintype κ] {R : Type*} [Semiring R] [∀ k,
     subst h
     rfl
   exact linearIndependent_restrict_iff.mp <|
-    (Pi.linearIndependent_single (fun k (i : (s k : Set (ι k))) ↦ f k i)
+    (Pi.linearIndependent_single (fun k (i : s k) ↦ f k i)
       fun k ↦ (hf k).linearIndependent).comp _ hφ
 
 /-- A vector of the additive closure of a family of vectors of the factor `k`, placed in that
 factor, lies in the additive closure of the family on the disjoint union of the index sets. -/
-theorem single_mem_closure_image_sigma_single [Fintype κ] [∀ k, AddZeroClass (X k)]
-    {f : ∀ k, ι k → X k} {s : ∀ k, Finset (ι k)} {k : κ} {x : X k}
+theorem single_mem_closure_image_sigma_single [∀ k, AddZeroClass (X k)]
+    {f : ∀ k, ι k → X k} {s : ∀ k, Set (ι k)} {k : κ} {x : X k}
     (hx : x ∈ AddSubmonoid.closure (f k '' s k)) :
     Pi.single k x ∈ AddSubmonoid.closure ((fun i : Σ k, ι k ↦ (Pi.single i.1 (f i.1 i.2) :
-      ∀ k, X k)) '' (Finset.univ.sigma s : Finset (Σ k, ι k))) := by
+      ∀ k, X k)) '' Set.univ.sigma s) := by
   have h := AddSubmonoid.mem_map_of_mem (AddMonoidHom.single X k) hx
   rw [AddMonoidHom.map_mclosure, AddMonoidHom.coe_single] at h
   refine AddSubmonoid.closure_mono ?_ h
   rintro _ ⟨_, ⟨i, hi, rfl⟩, rfl⟩
-  exact ⟨⟨k, i⟩, by simpa using hi, rfl⟩
+  exact ⟨⟨k, i⟩, ⟨Set.mem_univ k, hi⟩, rfl⟩
 
 end Pi
 

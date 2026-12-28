@@ -251,16 +251,16 @@ simple roots are those of the factors, each in its own factor. -/
 def pi (b : ∀ k, (P k).Base) : (RootPairing.pi P).Base where
   support := Finset.univ.sigma fun k ↦ (b k).support
   linearIndepOn_root := by
-    rw [coe_root_pi]
+    rw [coe_root_pi, Finset.coe_sigma, Finset.coe_univ]
     exact Pi.linearIndepOn_sigma_single (f := fun k ↦ (P k).root) (s := fun k ↦ (b k).support)
       fun k ↦ (b k).linearIndepOn_root
   linearIndepOn_coroot := by
-    rw [coe_coroot_pi]
+    rw [coe_coroot_pi, Finset.coe_sigma, Finset.coe_univ]
     exact Pi.linearIndepOn_sigma_single (f := fun k ↦ (P k).coroot) (s := fun k ↦ (b k).support)
       fun k ↦ (b k).linearIndepOn_coroot
   root_mem_or_neg_mem i := by
     obtain ⟨k, i⟩ := i
-    rw [root_pi, coe_root_pi, ← Pi.single_neg]
+    rw [root_pi, coe_root_pi, ← Pi.single_neg, Finset.coe_sigma, Finset.coe_univ]
     exact (b k).root_mem_or_neg_mem i |>.imp
       (Pi.single_mem_closure_image_sigma_single (f := fun k ↦ (P k).root)
         (s := fun k ↦ (b k).support))
@@ -268,7 +268,7 @@ def pi (b : ∀ k, (P k).Base) : (RootPairing.pi P).Base where
         (s := fun k ↦ (b k).support))
   coroot_mem_or_neg_mem i := by
     obtain ⟨k, i⟩ := i
-    rw [coroot_pi, coe_coroot_pi, ← Pi.single_neg]
+    rw [coroot_pi, coe_coroot_pi, ← Pi.single_neg, Finset.coe_sigma, Finset.coe_univ]
     exact (b k).coroot_mem_or_neg_mem i |>.imp
       (Pi.single_mem_closure_image_sigma_single (f := fun k ↦ (P k).coroot)
         (s := fun k ↦ (b k).support))
