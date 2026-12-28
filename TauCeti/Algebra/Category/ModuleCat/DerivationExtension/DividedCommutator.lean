@@ -85,10 +85,7 @@ theorem cotangentExtClass_d_subalgebraComap (M : (discreteModules.{max u w} B).F
           (π.subalgebraComap (Subalgebra.center R B) x)) =
       extClass (hcont x) M := by
   rw [cotangentExtClass_apply, cotangentToOuterDerivation_d,
-    centerToOuterDerivation_subalgebraComap]
-  -- `LieIdeal.mkQ` is the quotient map `Submodule.Quotient.mk` of `outerExtClass_mk`.
-  refine (outerExtClass_mk M
-    (centerContinuousDividedDerivation π h hπ hcentral hregular hkernel hcont x)).trans ?_
+    centerToOuterDerivation_subalgebraComap, LieIdeal.mkQ_apply, outerExtClass_mk]
   simp only [coe_centerContinuousDividedDerivation]
 
 /-- **Naturality in the module**: for a map `f : M ⟶ N` of discrete modules, pushforward along `f`

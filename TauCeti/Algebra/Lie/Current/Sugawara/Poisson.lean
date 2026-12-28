@@ -36,9 +36,8 @@ derivations of `Û`. If the derivation `D` represents `θ α`, then the first-or
 `χ + ε χ ∘ D` of the character `χ` is given by the value at `χ` of the anchor of `α`. For `α` in the
 `Z`-span of the differentials `d ψ(f)`, this motion replaces `q_χ` by `q_χ + ε P_(q_χ)(v)` for a
 Laurent series `v`, where `P_q(v) = v q' + 2 v' q - (1/2) v'''`
-(`TauCeti.ProjectiveGeneralLinear.operLieDeriv`). For `α = d ψ(f)` the series `v` is a multiple of
-the gradient of `f` at `q_χ`. The vectors `P_q(v)` are tangent to the gauge classes, so along `θ α`
-the oper changes, to first order, only by a gauge transformation.
+(`TauCeti.ProjectiveGeneralLinear.operLieDeriv`). The vectors `P_q(v)` are tangent to the gauge
+classes, so along `θ α` the oper changes, to first order, only by a gauge transformation.
 
 The homomorphism `ψ` is not surjective in general, and the results on the anchor concern only its
 image. For `𝔰𝔩₂` in characteristic zero it is an isomorphism by a theorem of Feigin and Frenkel,
@@ -53,9 +52,8 @@ which is not used here.
 
 * `TauCeti.CurrentAlgebra.comp_sugawaraOperHom`: `χ ∘ ψ` is evaluation at `q_χ`.
 * `TauCeti.CurrentAlgebra.isPoissonHom_sugawaraOperHom`: the Poisson property of `ψ`.
-* `TauCeti.CurrentAlgebra.characterDeformation_comp_sugawaraOperHom`,
-  `TauCeti.CurrentAlgebra.exists_characterDeformation_comp_sugawaraOperHom_eq`: the first-order
-  motion of a central character along `θ (d ψ(f))`, and along `θ α`.
+* `TauCeti.CurrentAlgebra.exists_characterDeformation_comp_sugawaraOperHom_eq`: the first-order
+  motion of a central character along `θ α`.
 * `TauCeti.CurrentAlgebra.characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder`,
   `TauCeti.CurrentAlgebra.exists_pointGauge_operTangent_eq_of_characterDeformation_comp_eq`: the
   same for the motion along any derivation of `Û` which acts on the functions on opers as a vector
@@ -247,27 +245,6 @@ theorem exists_pointGauge_operTangent_eq_of_characterDeformation_comp_eq
   rw [← AlgHom.comp_apply, hv, evalFirstOrder_coord]
   simp
 
-/-- **The anchor in oper coordinates.** Let `D` be a continuous derivation of `Û` representing
-`θ (d ψ(f))` for a function `f` on opers. The first-order motion of the character `χ` along `D`,
-restricted to the functions on opers, is evaluation at `q_χ + ε P_(q_χ)(v)`, where `v` is the
-multiple `-(6 / (a dim L)) ∇f(q_χ)` of the gradient of `f`. -/
-theorem characterDeformation_comp_sugawaraOperHom {f : LaurentCoordinateAlgebra Unit K}
-    {D : continuousDerivationLieAlgebra K Û}
-    (hD : LieIdeal.mkQ _ D = centerCotangentToOuterDerivation Φ hΦ hΦs a
-      ((completedCenterPoissonBracket Φ hΦ hΦs a).d (sugawaraOperHom hΦ hΦs h f))) :
-    (derivationLieAlgebra.characterDeformation (D : derivationLieAlgebra K Û) χ).comp
-        (sugawaraOperHom hΦ hΦs h) =
-      evalFirstOrder (fun _ ↦ sugawaraOperCoordinate h χ hχ)
-        (fun _ ↦ operLieDeriv (-(6 / (a * Module.finrank K L)) •
-          gradient (fun _ ↦ sugawaraOperCoordinate h χ hχ) (exists_isPoleBound _) f ())
-            (sugawaraOperCoordinate h χ hχ)) (exists_isPoleBound _) (exists_isPoleBound _) :=
-  characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder hΦ hΦs h χ hχ fun g ↦ by
-    rw [← AlgHom.id_apply (R := K) (sugawaraOperHom hΦ hΦs h g),
-      LieRinehartAlgebra.Hom.snd_characterDeformation_of_mkQ_eq hD, AlgHom.id_apply,
-      PoissonBracket.d_lie,
-      apply_poissonBracket_eq_snd_evalFirstOrder (isPoissonHom_sugawaraOperHom hΦ hΦs h)
-        (comp_sugawaraOperHom hΦ hΦs h χ hχ), Algebra.algebraMap_self_apply]
-
 /-- **The anchor of a differential in oper coordinates.** Let `α` be a differential on the critical
 center in the span of the differentials of functions on opers, and let `D` be a continuous
 derivation of `Û` representing `θ α`. The first-order motion of the character `χ` along `D`,
@@ -287,9 +264,9 @@ theorem exists_characterDeformation_comp_sugawaraOperHom_eq
           (exists_isPoleBound _) (exists_isPoleBound _) := by
   obtain ⟨v, hv⟩ := exists_apply_lie_eq_snd_evalFirstOrder
     (isPoissonHom_sugawaraOperHom hΦ hΦs h) (comp_sugawaraOperHom hΦ hΦs h χ hχ) hα
-  exact ⟨v, characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder hΦ hΦs h χ hχ fun g ↦ by
-    rw [← AlgHom.id_apply (R := K) (sugawaraOperHom hΦ hΦs h g),
-      LieRinehartAlgebra.Hom.snd_characterDeformation_of_mkQ_eq hD, AlgHom.id_apply, hv]⟩
+  exact ⟨v, characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder hΦ hΦs h χ hχ fun g ↦
+    -- `θ` lies over the identity of the center, so the lemma gives the motion at `AlgHom.id K Z z`
+    (LieRinehartAlgebra.Hom.snd_characterDeformation_of_mkQ_eq hD χ _).trans (hv g)⟩
 
 /-- **The first-order motion of a central character along `θ` is isomonodromic.** Let `α` be a
 differential on the critical center in the span of the differentials of functions on opers, and let

@@ -146,7 +146,8 @@ theorem apply_sugawaraOperHom_lie_ofCompletedDifferential (ξ : CompletedDiffere
 /-- **The anchor of a continuous differential in oper coordinates.** Let `D` be a continuous
 derivation of `Û` representing `θ ξ`. The first-order motion of the character `χ` along `D`,
 restricted to the functions on opers, is evaluation at `q_χ + ε P_(q_χ)(v)`, where `v` is the
-multiple `-(6 / (a dim L)) ξ(q_χ)` of the value of `ξ` at `q_χ`. -/
+multiple `-(6 / (a dim L)) ξ(q_χ)` of the value of `ξ` at `q_χ`. For `ξ = df` this value is the
+gradient of `f` (`CompletedDifferential.valueAt_d`). -/
 theorem characterDeformation_comp_sugawaraOperHom_of_mkQ_eq
     {ξ : CompletedDifferential Unit K} {D : continuousDerivationLieAlgebra K Û}
     (hD : (LieIdeal.mkQ _ D : ContinuousOuterDerivation K Û) =

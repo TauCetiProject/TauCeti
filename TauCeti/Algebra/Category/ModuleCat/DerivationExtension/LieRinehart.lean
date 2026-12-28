@@ -79,9 +79,7 @@ derivation which represents `θ x`. -/
 theorem selfExtClass_eq_extClass {x : T} {D : continuousDerivationLieAlgebra R A}
     (hD : (LieIdeal.mkQ _ D : ContinuousOuterDerivation R A) = θ x) :
     θ.selfExtClass M x = extClass (continuousDerivationLieAlgebra.continuous D) M := by
-  rw [selfExtClass_apply, ← hD]
-  -- `LieIdeal.mkQ` is the quotient map `Submodule.Quotient.mk` of `outerExtClass_mk`.
-  exact outerExtClass_mk M D
+  rw [selfExtClass_apply, ← hD, LieIdeal.mkQ_apply, outerExtClass_mk]
 
 /-- **Naturality in the module**: for a map `f : M ⟶ N` of discrete modules, pushforward along `f`
 of the class attached to `x` for `M` equals pullback along `f` of the class for `N`. -/
