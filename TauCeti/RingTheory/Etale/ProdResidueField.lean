@@ -100,16 +100,16 @@ private theorem exists_ringEquiv_localization (q : Ideal (A × ResidueField A)) 
       Nonempty (Localization.AtPrime q ≃+* Localization.AtPrime P) := by
   by_cases h : ((1, 0) : A × ResidueField A) ∈ q
   · let := (RingHom.snd A (ResidueField A)).toAlgebra
-    obtain ⟨P, _, -, f⟩ := IsLocalization.exists_ringEquiv_localization_atPrime
-      (Submonoid.powers ((0, 1) : A × ResidueField A)) (ResidueField A) q
+    obtain ⟨P, _, -, ⟨f⟩⟩ := IsLocalization.exists_algEquiv_localization_atPrime
+      (Submonoid.powers ((0, 1) : A × ResidueField A)) (ResidueField A) (Localization.AtPrime q) q
       ((Ideal.disjoint_powers_iff_notMem_of_isPrime _).mpr fun h' ↦ Ideal.IsPrime.ne_top
         inferInstance (q.eq_top_of_isUnit_mem (q.add_mem h h') (by simp [← Prod.one_eq_mk])))
-    exact .inr ⟨P, inferInstance, f⟩
+    exact .inr ⟨P, inferInstance, ⟨f.toRingEquiv⟩⟩
   · let := (RingHom.fst A (ResidueField A)).toAlgebra
-    obtain ⟨P, _, -, f⟩ := IsLocalization.exists_ringEquiv_localization_atPrime
-      (Submonoid.powers ((1, 0) : A × ResidueField A)) A q
+    obtain ⟨P, _, -, ⟨f⟩⟩ := IsLocalization.exists_algEquiv_localization_atPrime
+      (Submonoid.powers ((1, 0) : A × ResidueField A)) A (Localization.AtPrime q) q
       ((Ideal.disjoint_powers_iff_notMem_of_isPrime _).mpr h)
-    exact .inl ⟨P, inferInstance, f⟩
+    exact .inl ⟨P, inferInstance, ⟨f.toRingEquiv⟩⟩
 
 variable [IsDomain A]
 
