@@ -7,10 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Moments.Covariance
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Algebra.Order.Group.MinMax
-import TauCeti.Data.Real.Truncation
+import TauCeti.MeasureTheory.Function.LpSeminorm.Clipping
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Probability.Moments.Covariance.Chebyshev
@@ -145,9 +144,16 @@ private theorem continuous_clamp (n : ℕ) : Continuous (clamp n) :=
 private theorem norm_clamp_le (n : ℕ) (t : ℝ) : ‖clamp n t‖ ≤ n :=
   (abs_max_min_le _ _).trans_eq n.abs_cast
 
-private theorem tendsto_clamp (t : ℝ) : Tendsto (fun n ↦ clamp n t) atTop (𝓝 t) :=
-  tendsto_const_nhds.congr' ((Real.eventually_max_neg_min_eq t).mono fun n h ↦ by
-    simpa only [clamp, min_comm] using h.symm)
+/-- Truncating one factor of an integrable product does not change the integral in the limit. -/
+private theorem tendsto_integral_clamp_mul {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    {b h : X → ℝ} (hb : AEStronglyMeasurable b μ) (hh : Integrable h μ)
+    (hbh : Integrable (fun x ↦ b x * h x) μ) :
+    Tendsto (fun n ↦ ∫ x, clamp n (b x) * h x ∂μ) atTop (𝓝 (∫ x, b x * h x ∂μ)) :=
+  tendsto_integral_of_L1' _ (.of_forall fun n ↦
+    hh.bdd_mul ((continuous_clamp n).comp_aestronglyMeasurable hb)
+      (ae_of_all _ fun _ ↦ norm_clamp_le n _))
+    ((TauCeti.tendsto_eLpNorm_max_min_smul_sub ENNReal.one_ne_top hb
+      (memLp_one_iff_integrable.2 hbh)).comp tendsto_natCast_atTop_atTop)
 
 section Pi
 
@@ -172,18 +178,14 @@ private theorem integral_mul_integral_le_of_bounded (hf : Monotone f) (hg : Mono
     (hfm : AEStronglyMeasurable f (Measure.pi ν)) (hgi : Integrable g (Measure.pi ν)) (m : ℕ)
     (hfC : ∀ x, ‖f x‖ ≤ m) :
     (∫ x, f x ∂Measure.pi ν) * ∫ x, g x ∂Measure.pi ν ≤ ∫ x, f x * g x ∂Measure.pi ν := by
-  refine le_of_tendsto_of_tendsto' (tendsto_const_nhds.mul
-    (tendsto_integral_of_dominated_convergence (fun x ↦ ‖g x‖)
-      (fun n ↦ (continuous_clamp n).comp_aestronglyMeasurable hgi.aestronglyMeasurable) hgi.norm
-      (fun n ↦ ae_of_all _ fun x ↦ abs_max_min_le_abs n.cast_nonneg _)
-      (ae_of_all _ fun x ↦ tendsto_clamp _)))
-    (tendsto_integral_of_dominated_convergence (fun x ↦ m * ‖g x‖)
-      (fun n ↦ hfm.mul ((continuous_clamp n).comp_aestronglyMeasurable hgi.aestronglyMeasurable))
-      (hgi.norm.const_mul _) (fun n ↦ ae_of_all _ fun x ↦ ?_)
-      (ae_of_all _ fun x ↦ tendsto_const_nhds.mul (tendsto_clamp _))) fun n ↦ ?_
-  · rw [Pi.mul_apply, norm_mul]
-    exact mul_le_mul (hfC x) (abs_max_min_le_abs n.cast_nonneg _) (norm_nonneg _) m.cast_nonneg
-  · exact boundedHarris_pi ν hf ((monotone_clamp n).comp hg) hfm
+  have h₁ := tendsto_integral_clamp_mul hgi.aestronglyMeasurable
+    (integrable_const (1 : ℝ)) (by simpa using hgi)
+  have h₂ := tendsto_integral_clamp_mul hgi.aestronglyMeasurable
+    (Integrable.of_bound hfm m (ae_of_all _ hfC)) (hgi.mul_bdd hfm (ae_of_all _ hfC))
+  simp only [mul_one] at h₁
+  simp only [mul_comm _ (f _)] at h₂
+  exact le_of_tendsto_of_tendsto' (tendsto_const_nhds.mul h₁) h₂ fun n ↦
+    boundedHarris_pi ν hf ((monotone_clamp n).comp hg) hfm
       ((continuous_clamp n).comp_aestronglyMeasurable hgi.aestronglyMeasurable) (max m n)
       (fun x ↦ (hfC x).trans (le_max_left _ _))
       fun x ↦ (norm_clamp_le n _).trans (le_max_right _ _)
@@ -203,22 +205,15 @@ theorem covariance_nonneg_of_monotone (hf : Monotone f) (hg : Monotone g)
   · rw [integral_undef hfgc]
   have hgc : Integrable (fun x ↦ g x - ∫ y, g y ∂μ) μ := hgi.sub (integrable_const _)
   -- Truncate `f`.
-  refine ge_of_tendsto' (tendsto_integral_of_dominated_convergence
-    (F := fun n x ↦ clamp n (f x) * (g x - ∫ y, g y ∂μ)) _
-    (fun n ↦ ((continuous_clamp n).comp_aestronglyMeasurable hfm).mul hgc.aestronglyMeasurable)
-    hfgc.norm (fun n ↦ ae_of_all _ fun x ↦ ?_)
-    (ae_of_all _ fun x ↦ (tendsto_clamp _).mul_const _)) fun n ↦ ?_
-  · rw [norm_mul, norm_mul]
-    gcongr
-    exact abs_max_min_le_abs n.cast_nonneg _
-  · have hfn := (continuous_clamp n).comp_aestronglyMeasurable hfm
-    have h := integral_mul_integral_le_of_bounded ν ((monotone_clamp n).comp hf) hg hfn hgi n
-      fun x ↦ norm_clamp_le n _
-    simp only [mul_sub, Function.comp_apply] at h ⊢
-    rw [integral_sub (hgi.bdd_mul hfn (ae_of_all _ fun x ↦ norm_clamp_le n _))
-      ((Integrable.of_bound hfn n (ae_of_all _ fun x ↦ norm_clamp_le n _)).mul_const _),
-      integral_mul_const]
-    exact sub_nonneg.mpr h
+  refine ge_of_tendsto' (tendsto_integral_clamp_mul hfm hgc hfgc) fun n ↦ ?_
+  have hfn := (continuous_clamp n).comp_aestronglyMeasurable hfm
+  have h := integral_mul_integral_le_of_bounded ν ((monotone_clamp n).comp hf) hg hfn hgi n
+    fun x ↦ norm_clamp_le n _
+  simp only [mul_sub, Function.comp_apply] at h ⊢
+  rw [integral_sub (hgi.bdd_mul hfn (ae_of_all _ fun x ↦ norm_clamp_le n _))
+    ((Integrable.of_bound hfn n (ae_of_all _ fun x ↦ norm_clamp_le n _)).mul_const _),
+    integral_mul_const]
+  exact sub_nonneg.mpr h
 
 /-- **Harris's inequality** as `(∫ f) (∫ g) ≤ ∫ f g`, for monotone functions under a finite product
 of probability measures on totally preordered spaces, if `f`, `g` and `f g` are integrable. -/
