@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.DirectSum.Internal
 public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
+public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 
 /-!
@@ -28,6 +29,8 @@ generators of degree one into the degree-one piece preserves every degree.
 
 * `TauCeti.DirectSum.tmul_mem_decomposeTensor`: a pure tensor with homogeneous left factor is
   homogeneous of the same degree.
+* `TauCeti.DirectSum.mem_decomposeTensor_iff_rTensor_proj`: the `i`-th piece consists of the
+  elements fixed by the projection of `A` onto `𝒜 i`, tensored with `H`.
 * `TauCeti.DirectSum.decomposeTensor.gradedOne` and
   `TauCeti.DirectSum.decomposeTensor.gradedMul`: tensoring preserves the unit and multiplication
   grading separately, without requiring a decomposition into a direct sum; the multiplicative
@@ -61,6 +64,33 @@ theorem tmul_mem_decomposeTensor {i : ι} {a : A} (ha : a ∈ 𝒜 i) (h : H) :
   exact ⟨⟨a, ha⟩ ⊗ₜ[R] h, LinearMap.rTensor_tmul _ _ _ _⟩
 
 end Module
+
+section Proj
+
+variable [Semiring A] [Algebra R A] [AddCommMonoid H] [Module R H] [DecidableEq ι] [AddMonoid ι]
+  (𝒜 : ι → Submodule R A) [GradedAlgebra 𝒜] {i : ι}
+
+/-- The projection of a graded algebra `A` onto its `i`-th piece, tensored with `H`, takes values in
+the `i`-th piece of `A ⊗[R] H`. -/
+theorem rTensor_proj_mem_decomposeTensor (z : A ⊗[R] H) :
+    (GradedAlgebra.proj 𝒜 i).rTensor H z ∈ decomposeTensor 𝒜 H i := by
+  let p := (GradedAlgebra.proj 𝒜 i).codRestrict (𝒜 i) fun x ↦ by simp
+  rw [decomposeTensor_apply]
+  exact ⟨p.rTensor H z, (LinearMap.rTensor_comp_apply _ _ p z).symm⟩
+
+/-- An element of `A ⊗[R] H` lies in the `i`-th piece if and only if it is fixed by the projection
+of `A` onto its `i`-th piece, tensored with `H`. -/
+theorem mem_decomposeTensor_iff_rTensor_proj {z : A ⊗[R] H} :
+    z ∈ decomposeTensor 𝒜 H i ↔ (GradedAlgebra.proj 𝒜 i).rTensor H z = z := by
+  refine ⟨fun hz ↦ ?_, fun h ↦ h ▸ rTensor_proj_mem_decomposeTensor 𝒜 z⟩
+  rw [decomposeTensor_apply] at hz
+  obtain ⟨y, rfl⟩ := hz
+  rw [← LinearMap.rTensor_comp_apply]
+  congr 2
+  ext x
+  simp
+
+end Proj
 
 section One
 

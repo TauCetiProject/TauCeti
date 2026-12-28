@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.OfInjective
-public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
+public import TauCeti.Algebra.Coalgebra.Comodule.HomogeneousComponent
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Multiplication
+import TauCeti.Algebra.Coalgebra.Comodule.CodRestrictOfInjective
 
 /-!
 # Exterior powers as comodules
@@ -29,9 +29,8 @@ replace a subspace stabilizer by the stabilizer of its top exterior line.
 * W. C. Waterhouse, *Introduction to Affine Group Schemes*, §3.2.
 * J. S. Milne, *Algebraic Groups* (2017), Theorem 4.27 and Lemma 4.28.
 
-The construction uses Mathlib's `DirectSum.subtype_rTensor_injective` and
-`LinearMap.codRestrictOfInjective`, as does the flat-subcomodule construction in
-`TauCeti.Algebra.Coalgebra.Subcomodule.Induced`; the exterior grading replaces flatness here.
+The construction is `TauCeti.Comodule.homogeneousComponent` for the exterior grading, which replaces
+the flatness used in `TauCeti.Algebra.Coalgebra.Subcomodule.Induced`.
 -/
 
 public section
@@ -52,23 +51,18 @@ variable (R H M) in
 coaction on the exterior algebra to its homogeneous degree `n`. -/
 noncomputable def exteriorPowerCoact (n : ℕ) :
     (⋀[R]^n M) →ₗ[R] (⋀[R]^n M) ⊗[R] H :=
-  LinearMap.codRestrictOfInjective
-    ((exteriorAlgebraCoact R H M).toLinearMap ∘ₗ (⋀[R]^n M).subtype)
-    ((⋀[R]^n M).subtype.rTensor H)
-    (DirectSum.subtype_rTensor_injective (fun i : ℕ ↦ ⋀[R]^i M) H n)
-    (fun x ↦ by
-      rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Submodule.subtype_apply,
-        ← DirectSum.decomposeTensor_apply]
-      exact exteriorAlgebraCoact_mem_decomposeTensor x.property)
+  homogeneousComponentCoact (fun i : ℕ ↦ ⋀[R]^i M) n fun _ hx ↦
+    exteriorAlgebraCoact_mem_decomposeTensor hx
 
 /-- Including the exterior-power coaction recovers the coaction on the exterior algebra. -/
 @[simp]
 theorem subtype_rTensor_exteriorPowerCoact (n : ℕ) (x : ⋀[R]^n M) :
     (⋀[R]^n M).subtype.rTensor H (exteriorPowerCoact R H M n x) =
-      exteriorAlgebraCoact R H M x := by
-  exact LinearMap.codRestrictOfInjective_comp_apply _ _ _ _ x
+      exteriorAlgebraCoact R H M x :=
+  subtype_rTensor_homogeneousComponentCoact (fun i : ℕ ↦ ⋀[R]^i M) n _ x
 
 /-- The coaction on the zeroth exterior power is trivial. -/
+@[simp]
 theorem exteriorPowerCoact_zero (x : ⋀[R]^0 M) : exteriorPowerCoact R H M 0 x = x ⊗ₜ 1 := by
   apply DirectSum.subtype_rTensor_injective (fun i : ℕ ↦ ⋀[R]^i M) H 0
   obtain ⟨r, hr⟩ := Submodule.mem_one.mp
@@ -81,56 +75,44 @@ variable (R H M) in
 explicitly, as with `Comodule.exteriorAlgebra`. No flatness hypothesis on `H` is needed. -/
 @[implicit_reducible]
 noncomputable def exteriorPower (n : ℕ) : Comodule R H (⋀[R]^n M) :=
-  ofInjective (exteriorPowerCoact R H M n) (⋀[R]^n M).subtype
-    Subtype.val_injective
-    (DirectSum.subtype_rTensor_injective (fun i : ℕ ↦ ⋀[R]^i M) (H ⊗[R] H) n)
-    (by ext x; simp)
+  homogeneousComponent (fun i : ℕ ↦ ⋀[R]^i M) n fun _ hx ↦
+    exteriorAlgebraCoact_mem_decomposeTensor hx
 
 attribute [local instance] exteriorPower
 
 /-- The exterior-power comodule has the homogeneous restriction coaction. -/
 @[simp]
 theorem exteriorPower_coact (n : ℕ) :
-    coact (R := R) (C := H) (M := ⋀[R]^n M) = exteriorPowerCoact R H M n := by
-  apply ofInjective_coact
+    coact (R := R) (C := H) (M := ⋀[R]^n M) = exteriorPowerCoact R H M n :=
+  homogeneousComponent_coact (fun i : ℕ ↦ ⋀[R]^i M) n _
 
 namespace Hom
 
 variable (R H M) in
 /-- The inclusion of a homogeneous exterior power into the exterior algebra, as a
 comodule morphism. -/
-noncomputable def exteriorPowerSubtype (n : ℕ) : Hom R H (⋀[R]^n M) (ExteriorAlgebra R M) where
-  toLinearMap := (⋀[R]^n M).subtype
-  map_coact := by
-    ext x
-    simp [← LinearMap.rTensor_def]
+noncomputable def exteriorPowerSubtype (n : ℕ) : Hom R H (⋀[R]^n M) (ExteriorAlgebra R M) :=
+  homogeneousComponentSubtype (fun i : ℕ ↦ ⋀[R]^i M) n _
 
 @[simp]
 theorem exteriorPowerSubtype_toLinearMap (n : ℕ) :
     (exteriorPowerSubtype R H M n).toLinearMap = (⋀[R]^n M).subtype :=
-  (rfl)
+  homogeneousComponentSubtype_toLinearMap (fun i : ℕ ↦ ⋀[R]^i M) n _
 
 @[simp]
 theorem exteriorPowerSubtype_apply (n : ℕ) (x : ⋀[R]^n M) :
     exteriorPowerSubtype R H M n x = (x : ExteriorAlgebra R M) :=
-  (rfl)
+  homogeneousComponentSubtype_apply (fun i : ℕ ↦ ⋀[R]^i M) n _ x
 
 /-- The map of exterior powers induced by a comodule morphism, with Mathlib's
 `exteriorPower.map` as its underlying linear map. -/
 noncomputable def exteriorPowerMap (n : ℕ) (f : Hom R H M N) :
     Hom R H (⋀[R]^n M) (⋀[R]^n N) where
   toLinearMap := _root_.exteriorPower.map n f.toLinearMap
-  map_coact := by
-    ext x
-    apply DirectSum.subtype_rTensor_injective (fun i : ℕ ↦ ⋀[R]^i N) H n
-    simp only [LinearMap.comp_apply, exteriorPower_coact, LinearMap.rTensor_def,
-      TensorProduct.map_map, LinearMap.comp_id,
-      _root_.exteriorPower.subtype_comp_map_eq]
-    simp only [← LinearMap.rTensor_def, LinearMap.rTensor_comp_apply,
-      subtype_rTensor_exteriorPowerCoact, _root_.exteriorPower.coe_map]
-    simpa only [exteriorAlgebraMap_toLinearMap, exteriorAlgebra_coact,
-      AlgHom.toLinearMap_apply, exteriorAlgebraMap_apply, ← LinearMap.rTensor_def] using
-      (Hom.exteriorAlgebraMap f).map_coact_apply x
+  map_coact := map_coact_of_comp_eq ((exteriorAlgebraMap f).comp (exteriorPowerSubtype R H M n))
+    (exteriorPowerSubtype R H N n)
+    (by simpa using DirectSum.subtype_rTensor_injective (fun i : ℕ ↦ ⋀[R]^i N) H n)
+    (by simp [_root_.exteriorPower.subtype_comp_map_eq])
 
 @[simp]
 theorem exteriorPowerMap_toLinearMap (n : ℕ) (f : Hom R H M N) :
@@ -172,25 +154,17 @@ variable (R H M) in
 /-- Exterior multiplication `M ⊗ ⋀ⁿ M → ⋀ⁿ⁺¹ M`, `m ⊗ x ↦ m ∧ x`, as a comodule morphism. -/
 noncomputable def exteriorPowerWedge (n : ℕ) : Hom R H (M ⊗[R] ⋀[R]^n M) (⋀[R]^(n + 1) M) where
   toLinearMap := TensorProduct.lift (ExteriorAlgebra.wedgeLeftₗ R M n)
-  map_coact := by
-    refine TensorProduct.ext' fun m x ↦
-      DirectSum.subtype_rTensor_injective (fun i : ℕ ↦ ⋀[R]^i M) H (n + 1) ?_
-    have key (p : M ⊗[R] H) (q : ⋀[R]^n M ⊗[R] H) :
-        (⋀[R]^(n + 1) M).subtype.rTensor H
-          ((TensorProduct.lift (ExteriorAlgebra.wedgeLeftₗ R M n)).rTensor H
-            (tensorCombine (p ⊗ₜ q))) =
-          (ExteriorAlgebra.ι R).rTensor H p * (⋀[R]^n M).subtype.rTensor H q := by
-      induction p using TensorProduct.inductionOn with
-      | add p p' hp hp' => simp only [TensorProduct.add_tmul, map_add, add_mul, hp, hp']
-      | tmul m h =>
-        induction q using TensorProduct.inductionOn with
-        | add q q' hq hq' => simp only [TensorProduct.tmul_add, map_add, mul_add, hq, hq']
-        | tmul x h' => simp
-    have h := key (coact m) (coact x)
-    simp only [LinearMap.comp_apply, tensor_coact, tensorCoact_tmul, ← LinearMap.rTensor_def,
-      exteriorPower_coact, TensorProduct.lift.tmul, subtype_rTensor_exteriorPowerCoact] at h ⊢
-    rw [h]
-    simp
+  map_coact :=
+    -- In the exterior algebra, exterior multiplication is the multiplication of a comodule algebra.
+    letI : ComoduleAlgebra R H (ExteriorAlgebra R M) :=
+      { exteriorAlgebra R H M with
+        coact_one := (isRightComoduleAlgebra_exteriorAlgebra R H M).coact_one
+        coact_mul := (isRightComoduleAlgebra_exteriorAlgebra R H M).coact_mul }
+    map_coact_of_comp_eq ((ComoduleAlgebra.mulHom R H (ExteriorAlgebra R M)).comp
+        (tensorMap (exteriorAlgebraι R H M) (exteriorPowerSubtype R H M n)))
+      (exteriorPowerSubtype R H M (n + 1))
+      (by simpa using DirectSum.subtype_rTensor_injective (fun i : ℕ ↦ ⋀[R]^i M) H (n + 1))
+      (TensorProduct.ext' fun m x ↦ by simp)
 
 @[simp]
 theorem exteriorPowerWedge_toLinearMap (n : ℕ) : (exteriorPowerWedge R H M n).toLinearMap =

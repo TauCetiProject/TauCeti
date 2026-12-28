@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.Koszul
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ThickClosure.Basic
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.HomogeneousPower
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Projective
 
 /-!
@@ -25,18 +25,13 @@ characteristic `2`, the representation `Sym² V` of `SL₂`, for the standard re
 not a direct summand of a sum of tensor powers of `V`. But it is the cokernel of the map
 `⋀² V → V ⊗ V`, `v ∧ w ↦ v ⊗ w - w ⊗ v`, which splits over `R`.
 
-The proof is by induction on `m`, along the exact sequence of comodules
+The proof is by induction on `m`. For `m > 0` it uses the exact sequence of comodules
 `0 → ⋀ᵐ V → ⋯ → Symᵐ⁻² V ⊗ ⋀² V → Symᵐ⁻¹ V ⊗ V → Symᵐ V → 0`, which is the part of degree `m` of
 the Koszul complex of `Sym V`.
 
-## Main definitions
-
-* `TauCeti.FGComoduleCat.exteriorPowerZeroIso`, `TauCeti.FGComoduleCat.symmetricPowerZeroIso`: the
-  zeroth exterior and symmetric powers are the unit comodule.
-
 ## Main results
 
-* `TauCeti.FGComoduleCat.IsThick.symmetricPower`: a thick monoidal class which contains the
+* `CategoryTheory.ObjectProperty.IsThick.symmetricPower`: a thick monoidal class which contains the
   exterior powers of `V` contains its symmetric powers.
 * `TauCeti.FGComoduleCat.tensorThickHull_biproduct_exteriorPower`: the symmetric powers lie in the
   thick tensor hull of the sum of the exterior powers.
@@ -63,40 +58,17 @@ universe u v
 
 variable {R : Type u} [CommRing R] {H : Type v} [CommSemiring H] [Bialgebra R H]
   {V : Type u} [AddCommGroup V] [Module R V] [Comodule R H V] [Module.Finite R V]
+  [Module.Projective R V]
 
 attribute [local instance] Comodule.exteriorPower Comodule.symmetricPower
   Comodule.tensor
 
-variable (R H V) in
-/-- The zeroth exterior power of a comodule is the unit comodule. -/
-noncomputable def exteriorPowerZeroIso :
-    of (R := R) (C := H) (⋀[R]^0 V) ≅ 𝟙_ (FGComoduleCat.{u, v, u} R H) :=
-  isoOfLinearEquiv (exteriorPower.zeroEquiv R V) <| LinearMap.ext fun x ↦ by
-    have hx : Comodule.coact (R := R) (C := H) (M := ⋀[R]^0 V) x = x ⊗ₜ 1 := by
-      rw [Comodule.exteriorPower_coact, Comodule.exteriorPowerCoact_zero]
-    exact (congrArg (TensorProduct.map (exteriorPower.zeroEquiv R V).toLinearMap .id) hx).trans
-      (tensorUnit_coact_apply _).symm
-
-variable (R H V) in
-/-- The zeroth symmetric power of a comodule is the unit comodule. -/
-noncomputable def symmetricPowerZeroIso :
-    of (R := R) (C := H) (SymmetricAlgebra.homogeneousSubmodule R V 0) ≅
-      𝟙_ (FGComoduleCat.{u, v, u} R H) :=
-  isoOfLinearEquiv (SymmetricAlgebra.homogeneousSubmoduleZeroEquiv R V) <| LinearMap.ext fun x ↦ by
-    have hx : Comodule.coact (R := R) (C := H)
-        (M := SymmetricAlgebra.homogeneousSubmodule R V 0) x = x ⊗ₜ 1 := by
-      rw [Comodule.symmetricPower_coact, Comodule.symmetricPowerCoact_zero]
-    exact (congrArg (TensorProduct.map
-      (SymmetricAlgebra.homogeneousSubmoduleZeroEquiv R V).toLinearMap .id) hx).trans
-        (tensorUnit_coact_apply _).symm
-
-variable [Module.Projective R V]
-
 /-- **Symmetric powers from exterior powers.** Let `V` be a finite projective comodule over a
 commutative bialgebra. A thick class of comodules which is closed under tensor products and contains
 the exterior powers of `V` contains the symmetric powers of `V`. -/
-theorem IsThick.symmetricPower {P : ObjectProperty (FGComoduleCat.{u, v, u} R H)} (hP : IsThick P)
-    [P.IsMonoidal] (h : ∀ k, P (of (⋀[R]^k V))) (m : ℕ) :
+theorem _root_.CategoryTheory.ObjectProperty.IsThick.symmetricPower
+    {P : ObjectProperty (FGComoduleCat.{u, v, u} R H)} (hP : P.IsThick) [P.IsMonoidal]
+    (h : ∀ k, P (of (⋀[R]^k V))) (m : ℕ) :
     P (of (SymmetricAlgebra.homogeneousSubmodule R V m)) := by
   let S (m : ℕ) : FGComoduleCat.{u, v, u} R H := of (SymmetricAlgebra.homogeneousSubmodule R V m)
   let E (k : ℕ) : FGComoduleCat.{u, v, u} R H := of (⋀[R]^k V)
@@ -127,14 +99,12 @@ theorem tensorThickHull_biproduct_exteriorPower {n : ℕ}
     tensorThickHull (⨁ fun k : Fin (n + 1) ↦ of (R := R) (C := H) (⋀[R]^(k : ℕ) V))
       (of (SymmetricAlgebra.homogeneousSubmodule R V m)) := by
   let E (k : Fin (n + 1)) : FGComoduleCat.{u, v, u} R H := of (⋀[R]^(k : ℕ) V)
-  have hP := isThick_thickClosure (.ofObj (tensorPow (⨁ E)))
+  have hP := ObjectProperty.isThick_thickClosure (.ofObj (tensorPow (⨁ E)))
   refine hP.symmetricPower (fun k ↦ ?_) m
   rcases lt_or_ge n k with hk | hk
   · have : Subsingleton (of (R := R) (C := H) (⋀[R]^k V)) := hn k hk
     exact hP.of_subsingleton (tensorThickHull_self _)
-  · exact hP.of_retract ⟨biproduct.ι E ⟨k, by lia⟩, biproduct.π E ⟨k, by lia⟩,
-      biproduct.ι_π_self E ⟨k, by lia⟩⟩
-      (tensorThickHull_self (⨁ E))
+  · exact hP.of_retract ((biproduct.bicone E).retract ⟨k, by lia⟩) (tensorThickHull_self (⨁ E))
 
 variable (R H V) in
 /-- **One representation generates all symmetric powers, after every coefficient change.** Let `V`
@@ -150,7 +120,8 @@ theorem exists_forall_tensorThickHull_baseChange_symmetricPower :
   obtain ⟨n, g, hg⟩ := Module.Finite.exists_fin (R := R) (M := V)
   have hE (k : ℕ) : isProjective R H (of (⋀[R]^k V)) :=
     (isProjective_iff _).mpr (inferInstanceAs (Module.Projective R (⋀[R]^k V)))
-  exact ⟨_, (isThick_isProjective R H).biproduct (hE 0) fun k : Fin (n + 1) ↦ hE k,
+  exact ⟨_, (isProjective R H).prop_of_isLimit_fan (biproduct.isLimit _)
+      fun k : Fin (n + 1) ↦ hE k,
     fun A _ _ m ↦ tensorThickHull_baseChange A <| tensorThickHull_biproduct_exteriorPower
       (fun k hk ↦ exteriorPower.subsingleton_of_span_eq_top_of_card_lt g hg k (by simpa)) m⟩
 

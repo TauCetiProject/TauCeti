@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 public import TauCeti.RingTheory.KoszulComplex.BaseChange
-import Mathlib.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.RingTheory.GradedAlgebra.DecomposeTensor
 
 /-!
 # The graded pieces of the Koszul complex of a symmetric algebra
@@ -53,32 +53,23 @@ private noncomputable abbrev incl (m k : ℕ) :
 private theorem incl_injective (m k : ℕ) : Function.Injective (incl R V m k) :=
   DirectSum.subtype_rTensor_injective (homogeneousSubmodule R V) _ m
 
-private theorem proj_rTensor_mem_range_incl (m : ℕ) {k : ℕ}
-    (z : SymmetricAlgebra R V ⊗[R] ⋀[R]^k V) :
-    (GradedAlgebra.proj (homogeneousSubmodule R V) m).rTensor _ z ∈
-      LinearMap.range (incl R V m k) := by
-  let p := (GradedAlgebra.proj (homogeneousSubmodule R V) m).codRestrict
-    (homogeneousSubmodule R V m) fun x ↦ by simp [GradedAlgebra.proj_apply]
-  exact ⟨p.rTensor _ z, (LinearMap.rTensor_comp_apply _ _ p z).symm⟩
+private theorem range_incl (m k : ℕ) : LinearMap.range (incl R V m k) =
+    DirectSum.decomposeTensor (homogeneousSubmodule R V) (⋀[R]^k V) m :=
+  (DirectSum.decomposeTensor_apply _ _).symm
 
-private theorem mem_range_incl_iff {m k : ℕ} {z : SymmetricAlgebra R V ⊗[R] ⋀[R]^k V} :
-    z ∈ LinearMap.range (incl R V m k) ↔
-      (GradedAlgebra.proj (homogeneousSubmodule R V) m).rTensor _ z = z := by
-  constructor
-  · rintro ⟨y, rfl⟩
-    rw [← LinearMap.rTensor_comp_apply]
-    congr 2
-    ext x
-    simp [GradedAlgebra.proj_apply]
-  · exact fun h ↦ h ▸ proj_rTensor_mem_range_incl m z
+private theorem rTensor_proj_incl {m k : ℕ} (y : homogeneousSubmodule R V m ⊗[R] ⋀[R]^k V) :
+    (GradedAlgebra.proj (homogeneousSubmodule R V) m).rTensor _ (incl R V m k y) =
+      incl R V m k y :=
+  (DirectSum.mem_decomposeTensor_iff_rTensor_proj _).mp
+    (range_incl (R := R) (V := V) m k ▸ LinearMap.mem_range_self _ y)
 
 private theorem koszulDifferential_incl_mem (m k : ℕ)
     (y : homogeneousSubmodule R V m ⊗[R] ⋀[R]^(k + 1) V) :
     (SymmetricAlgebra.ι R V).baseChangeKoszulDifferential k (incl R V m (k + 1) y) ∈
       LinearMap.range (incl R V (m + 1) k) := by
-  rw [mem_range_incl_iff, LinearMap.rTensor_proj_baseChangeKoszulDifferential
-    (𝒜 := homogeneousSubmodule R V) (d := 1) _ (ι_mem_homogeneousSubmodule R V),
-    mem_range_incl_iff.mp (LinearMap.mem_range_self _ y)]
+  rw [range_incl, DirectSum.mem_decomposeTensor_iff_rTensor_proj,
+    LinearMap.rTensor_proj_baseChangeKoszulDifferential (𝒜 := homogeneousSubmodule R V) (d := 1) _
+      (ι_mem_homogeneousSubmodule R V), rTensor_proj_incl]
 
 variable (R V) in
 /-- The component `Symᵐ V ⊗ ⋀ᵏ⁺¹ V → Symᵐ⁺¹ V ⊗ ⋀ᵏ V` of the Koszul differential of `Sym V`. -/
@@ -99,6 +90,22 @@ theorem subtype_rTensor_koszulDiagonal (m k : ℕ)
         ((homogeneousSubmodule R V m).subtype.rTensor _ y) :=
   LinearMap.codRestrictOfInjective_comp_apply _ _ _ _ y
 
+/-- The composite of two consecutive Koszul diagonals is zero, on elements. -/
+@[simp]
+theorem koszulDiagonal_koszulDiagonal (m k : ℕ)
+    (y : homogeneousSubmodule R V m ⊗[R] ⋀[R]^(k + 2) V) :
+    koszulDiagonal R V (m + 1) k (koszulDiagonal R V m (k + 1) y) = 0 :=
+  incl_injective _ _ <| by
+    rw [subtype_rTensor_koszulDiagonal, subtype_rTensor_koszulDiagonal, map_zero]
+    exact LinearMap.congr_fun
+      ((SymmetricAlgebra.ι R V).baseChangeKoszulDifferential_comp_baseChangeKoszulDifferential k) _
+
+/-- The composite of two consecutive Koszul diagonals is zero. -/
+@[simp]
+theorem koszulDiagonal_comp_koszulDiagonal (m k : ℕ) :
+    koszulDiagonal R V (m + 1) k ∘ₗ koszulDiagonal R V m (k + 1) = 0 :=
+  LinearMap.ext (koszulDiagonal_koszulDiagonal m k)
+
 section Exact
 
 variable [Module.Flat R V]
@@ -107,19 +114,16 @@ variable [Module.Flat R V]
 `Symᵐ V ⊗ ⋀ᵏ⁺² V → Symᵐ⁺¹ V ⊗ ⋀ᵏ⁺¹ V → Symᵐ⁺² V ⊗ ⋀ᵏ V` are exact. -/
 theorem exact_koszulDiagonal (m k : ℕ) :
     Function.Exact (koszulDiagonal R V m (k + 1)) (koszulDiagonal R V (m + 1) k) := by
-  intro y
+  refine fun y ↦ ⟨fun hy ↦ ?_, fun ⟨x, hx⟩ ↦ hx ▸ koszulDiagonal_koszulDiagonal m k x⟩
   rw [← map_eq_zero_iff _ (incl_injective _ _), subtype_rTensor_koszulDiagonal,
-    exact_baseChangeKoszulDifferential_symmetricAlgebra k]
-  constructor
-  · rintro ⟨x, hx⟩
-    -- The component of degree `m` of a primitive is again a primitive.
-    obtain ⟨z, hz⟩ := proj_rTensor_mem_range_incl m x
-    refine ⟨z, incl_injective _ _ ?_⟩
-    rw [subtype_rTensor_koszulDiagonal, hz, ← LinearMap.rTensor_proj_baseChangeKoszulDifferential
-      (d := 1) _ (ι_mem_homogeneousSubmodule R V), hx]
-    exact mem_range_incl_iff.mp (LinearMap.mem_range_self _ y)
-  · rintro ⟨x, rfl⟩
-    exact ⟨_, (subtype_rTensor_koszulDiagonal ..).symm⟩
+    exact_baseChangeKoszulDifferential_symmetricAlgebra k] at hy
+  obtain ⟨x, hx⟩ := hy
+  -- The component of degree `m` of a primitive is again a primitive.
+  obtain ⟨z, hz⟩ := (range_incl (R := R) (V := V) m (k + 2)).ge
+    (DirectSum.rTensor_proj_mem_decomposeTensor _ x)
+  refine ⟨z, incl_injective _ _ ?_⟩
+  rw [subtype_rTensor_koszulDiagonal, hz, ← LinearMap.rTensor_proj_baseChangeKoszulDifferential
+    (d := 1) _ (ι_mem_homogeneousSubmodule R V), hx, rTensor_proj_incl]
 
 /-- For a flat module `V`, the map `Sym⁰ V ⊗ ⋀ᵏ⁺¹ V → Sym¹ V ⊗ ⋀ᵏ V` is injective. -/
 theorem koszulDiagonal_zero_injective (k : ℕ) : Function.Injective (koszulDiagonal R V 0 k) := by
@@ -127,7 +131,7 @@ theorem koszulDiagonal_zero_injective (k : ℕ) : Function.Injective (koszulDiag
   rw [← map_eq_zero_iff _ (incl_injective _ _), subtype_rTensor_koszulDiagonal,
     exact_baseChangeKoszulDifferential_symmetricAlgebra k] at hy
   obtain ⟨x, hx⟩ := hy
-  rw [map_zero, ← mem_range_incl_iff.mp (LinearMap.mem_range_self _ y), ← hx]
+  rw [map_zero, ← rTensor_proj_incl, ← hx]
   exact LinearMap.rTensor_proj_baseChangeKoszulDifferential_of_not_le (d := 1) _
     (ι_mem_homogeneousSubmodule R V) (by simp) _ x
 

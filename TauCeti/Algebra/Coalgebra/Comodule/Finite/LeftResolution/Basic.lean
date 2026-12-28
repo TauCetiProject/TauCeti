@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Exact
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.LeftResolution
-import TauCeti.Algebra.Coalgebra.Comodule.OfInjective
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Kernel
 import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 
 /-!
@@ -22,7 +22,7 @@ The ring `R` is not assumed to be Noetherian, so the finitely generated comodule
 abelian category, and exactness is stated on the underlying modules.
 
 A surjection between comodules with finite projective underlying modules has a kernel of the same
-kind, because it splits over `R`. This does not need `C` to be flat over `R`. So a class of finite
+kind (`TauCeti.FGComoduleCat.exists_isProjective_exact_of_surjective`). So a class of finite
 projective comodules which contains enough covers contains the terms of a left resolution of each
 comodule that it covers.
 
@@ -33,18 +33,15 @@ comodule that it covers.
 
 ## Main results
 
-* `TauCeti.FGComoduleCat.exists_isProjective_exact_of_surjective`: the kernel of a surjection of
-  finite projective comodules.
-* `TauCeti.ComoduleCat.finite_projective_kernel`: the same for the categorical kernel of an
-  epimorphism of comodules, and `TauCeti.ComoduleCat.finite_projective_kernel_comp` for an
-  epimorphism followed by a monomorphism.
+* `TauCeti.ComoduleCat.finite_projective_kernel`: the categorical kernel of an epimorphism of finite
+  projective comodules is finite projective, and
+  `TauCeti.ComoduleCat.finite_projective_kernel_comp` for an epimorphism followed by a monomorphism.
 * `TauCeti.FGComoduleCat.exists_isLeftResolution`: left resolutions from covers.
 -/
 
 public section
 
 open CategoryTheory
-open scoped TensorProduct
 
 namespace TauCeti.FGComoduleCat
 
@@ -91,48 +88,6 @@ theorem IsLeftResolution.corestrict {D : Type x} [AddCommMonoid D] [Module R D] 
   -- subcategory, so its composite with `incl` is this functor by definition.
   ComoduleCat.IsLeftResolution.corestrict f h
 
-section Kernel
-
-/-- A surjection between finite projective comodules has a finite projective kernel. The coalgebra
-need not be flat: the kernel is a direct summand as a module, so it inherits a coaction. -/
-theorem exists_isProjective_exact_of_surjective {W V : FGComoduleCat.{u, v, w} R C}
-    [Module.Projective R W] [Module.Projective R V] (p : W ⟶ V) (hp : Function.Surjective p) :
-    ∃ (K : FGComoduleCat.{u, v, w} R C) (i : K ⟶ W), isProjective R C K ∧
-      Function.Injective i ∧ Function.Exact i p := by
-  let _ : AddCommGroup W := Module.addCommMonoidToAddCommGroup R
-  let _ : AddCommGroup V := Module.addCommMonoidToAddCommGroup R
-  let f : W →ₗ[R] V := p.hom.toLinearMap
-  obtain ⟨s, hs⟩ := Module.projective_lifting_property f LinearMap.id hp
-  let j : LinearMap.ker f →ₗ[R] W := (LinearMap.ker f).subtype
-  -- The splitting `s` of `f` gives a retraction `r` of the inclusion `j` of the kernel.
-  let r : W →ₗ[R] LinearMap.ker f := (LinearMap.id - s ∘ₗ f).codRestrict _ fun x ↦ by
-    simpa [sub_eq_zero] using (LinearMap.congr_fun hs (f x)).symm
-  have hjr : j ∘ₗ r = LinearMap.id - s ∘ₗ f := LinearMap.subtype_comp_codRestrict ..
-  have hrj : r ∘ₗ j = LinearMap.id := LinearMap.ext fun x ↦ Subtype.ext <| by
-    have h := LinearMap.congr_fun hjr (x : W)
-    simpa [j, LinearMap.mem_ker.mp x.property] using h
-  have hrC : j.rTensor C ∘ₗ r.rTensor C ∘ₗ Comodule.coact (R := R) (C := C) (M := W) ∘ₗ j =
-      Comodule.coact (R := R) (C := C) (M := W) ∘ₗ j := LinearMap.ext fun x ↦ by
-    have h : f.rTensor C (Comodule.coact (R := R) (C := C) (x : W)) = 0 :=
-      (p.hom.map_coact_apply (x : W)).trans <| by
-        rw [← Comodule.Hom.coe_toLinearMap, LinearMap.mem_ker.mp x.property, map_zero]
-    rw [← LinearMap.comp_assoc, ← LinearMap.rTensor_comp, hjr, LinearMap.rTensor_sub,
-      LinearMap.rTensor_comp]
-    simp [j, h]
-  have hj : Function.Injective (j.rTensor (C ⊗[R] C)) :=
-    LinearMap.injective_of_comp_eq_id _ (r.rTensor _) <| by
-      rw [← LinearMap.rTensor_comp, hrj, LinearMap.rTensor_id]
-  let _ : Comodule R C (LinearMap.ker f) := .ofInjective _ j Subtype.val_injective hj hrC
-  have : Module.Projective R (LinearMap.ker f) := .of_split j r hrj
-  have : Module.Finite R (LinearMap.ker f) :=
-    .of_surjective r (LinearMap.surjective_of_comp_eq_id j r hrj)
-  let i : of (R := R) (C := C) (LinearMap.ker f) ⟶ W := ofHom
-    { toLinearMap := j
-      map_coact := (congrArg (TensorProduct.map j .id ∘ₗ ·)
-        (Comodule.ofInjective_coact _ j Subtype.val_injective hj hrC)).trans hrC }
-  exact ⟨_, i, (isProjective_iff _).mpr ‹Module.Projective R (LinearMap.ker f)›,
-    Subtype.val_injective, fun w ↦ ⟨fun hw ↦ ⟨⟨w, hw⟩, rfl⟩, fun ⟨x, hx⟩ ↦ hx ▸ x.property⟩⟩
-
 /-- **Left resolutions from covers.** Let `T` be a property of finitely generated comodules which
 passes to subobjects, and let `𝒲` be a class of finite projective comodules with property `T`, such
 that every finite projective comodule with property `T` is a quotient of one in `𝒲`. Then every
@@ -174,8 +129,6 @@ theorem exists_isLeftResolution (T 𝒲 : ObjectProperty (FGComoduleCat.{u, v, w
   exact ⟨ChainComplex.of (fun n ↦ W (Z n)) d hzero, p (Z 0),
     IsLeftResolution.of (X := fun n ↦ W (Z n)) (d := d) (V := V) (ε := p (Z 0)) hzero (hp (Z 0))
       (hdp 0) hdd, fun n ↦ hW (Z n)⟩
-
-end Kernel
 
 end TauCeti.FGComoduleCat
 
