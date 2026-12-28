@@ -47,6 +47,8 @@ The whole-line absolute real-power moments are also characterized and evaluated.
   Gaussian weight, `∫ x ^ (2 * m) * exp (-x ^ 2 / 2) dx = √(2π) (2m - 1)‼`.
 * `Polynomial.integrable_eval_mul_exp_neg_mul_sq`: for `0 < b`, every real or complex polynomial
   evaluated on the real line, times `exp (-b * x ^ 2)`, is integrable over the whole line.
+* `Real.integrable_exp_neg_sub_sq_div_iff`: the translated Gaussian `y ↦ exp (-(x - y) ^ 2 / b)` is
+  integrable over the whole line if and only if `0 < b`.
 -/
 
 public section
@@ -215,5 +217,17 @@ theorem integrable_eval_mul_exp_neg_mul_sq {𝕜 : Type*} [RCLike 𝕜] (q : �
     integrable_rpow_mul_exp_neg_mul_sq hb (s := k) (by linarith [Nat.cast_nonneg (α := ℝ) k])
 
 end Polynomial
+
+namespace Real
+
+/-- The translated Gaussian `y ↦ exp (-(x - y) ^ 2 / b)` is integrable over the whole line if and
+only if `0 < b`. -/
+theorem integrable_exp_neg_sub_sq_div_iff (x : ℝ) {b : ℝ} :
+    Integrable (fun y : ℝ ↦ Real.exp (-(x - y) ^ 2 / b)) ↔ 0 < b := by
+  rw [← inv_pos, ← integrable_exp_neg_mul_sq_iff,
+    ← integrable_comp_sub_left (fun y : ℝ ↦ Real.exp (-b⁻¹ * y ^ 2)) x]
+  simp only [neg_mul, mul_neg, div_eq_inv_mul]
+
+end Real
 
 end

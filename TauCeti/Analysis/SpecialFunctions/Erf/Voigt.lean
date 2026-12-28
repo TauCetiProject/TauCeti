@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.HeatKernel.Basic
 public import TauCeti.Analysis.SpecialFunctions.Erf.Complex
 import TauCeti.Algebra.Order.Field.DivOneAddSq
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.PDE.HeatKernel.ApproximateIdentity
 import TauCeti.Analysis.SpecialFunctions.Erf.IntegralRepresentation
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Basic.Complex.Basic
 import TauCeti.Basic.Complex.OfRealSub
+import TauCeti.Topology.Algebra.Order.DivOneAddSq
 
 /-!
 # The Voigt functions
@@ -41,26 +44,27 @@ that remain true with these values carry no hypothesis on `t`.
 
 ## Main definitions
 
-* `TauCeti.Real.voigtU`, `TauCeti.Real.voigtV`: the Voigt functions `U` and `V`.
-* `TauCeti.Real.voigtH`: the line broadening function `H`.
+* `Real.voigtU`, `Real.voigtV`: the Voigt functions `U` and `V`.
+* `Real.voigtH`: the line broadening function `H`.
 
 ## Main results
 
+* `Real.voigtU_eq_convolution`, `Real.voigtV_eq_convolution`: `U(·, t)` and `V(·, t)` as
+  convolutions with the heat kernel.
 * `TauCeti.voigt_eq_faddeeva`, `TauCeti.voigt_eq_erfc`: `U + iV` through `w` and through `erfc`
   (DLMF 7.19.3).
-* `TauCeti.Real.voigtH_eq_voigtU_div`, `TauCeti.Real.voigtH_eq_faddeeva_re`:
-  `H(a, u) = U(u/a, 1/(4a²))/(a√π)` (DLMF 7.19.4) and `H(a, u) = Re w(u + ia)`.
-* `TauCeti.Real.tendsto_voigtU_nhdsGT_zero`, `TauCeti.Real.tendsto_voigtV_nhdsGT_zero`: the limits
-  as `t → 0⁺` (DLMF 7.19.5).
-* `TauCeti.Real.voigtU_neg`, `TauCeti.Real.voigtV_neg`: the symmetries (DLMF 7.19.6).
-* `TauCeti.Real.voigtU_pos`, `TauCeti.Real.voigtU_le_one`, `TauCeti.Real.abs_voigtV_le`: the
-  bounds (DLMF 7.19.7), with the constant `1/2` for `V`.
-* `TauCeti.Real.voigtV_eq_add_deriv_voigtU`, `TauCeti.Real.voigtU_eq_sub_deriv_voigtV`: the
-  differential relations (DLMF 7.19.8, 7.19.9).
-* `TauCeti.Real.voigtU_eq_integral_cos`, `TauCeti.Real.voigtV_eq_integral_sin`: the trigonometric
-  integrals (DLMF 7.19.10, 7.19.11).
-* `TauCeti.Real.integral_voigtU`, `TauCeti.Real.integral_voigtH`: `∫ U(x, t) dx = π` and
-  `∫ H(a, u) du = √π`.
+* `Real.voigtH_eq_voigtU_div`, `Real.voigtH_eq_faddeeva_re`: `H(a, u) = U(u/a, 1/(4a²))/(a√π)`
+  (DLMF 7.19.4) and `H(a, u) = Re w(u + ia)`.
+* `Real.tendsto_voigtU_nhdsGT_zero`, `Real.tendsto_voigtV_nhdsGT_zero`: the limits as `t → 0⁺`
+  (DLMF 7.19.5).
+* `Real.voigtU_neg`, `Real.voigtV_neg`: the symmetries (DLMF 7.19.6).
+* `Real.voigtU_pos`, `Real.voigtU_le_one`, `Real.abs_voigtV_le`: the bounds (DLMF 7.19.7), with the
+  constant `1/2` for `V`.
+* `Real.voigtV_eq_add_deriv_voigtU`, `Real.voigtU_eq_sub_deriv_voigtV`: the differential relations
+  (DLMF 7.19.8, 7.19.9).
+* `Real.voigtU_eq_integral_cos`, `Real.voigtV_eq_integral_sin`: the trigonometric integrals
+  (DLMF 7.19.10, 7.19.11).
+* `Real.integral_voigtU`, `Real.integral_voigtH`: `∫ U(x, t) dx = π` and `∫ H(a, u) du = √π`.
 
 ## References
 
@@ -74,9 +78,9 @@ noncomputable section
 open Complex MeasureTheory Set Filter
 open scoped Real Topology Convolution
 
-namespace TauCeti
-
 namespace Real
+
+open TauCeti
 
 /-! ### Definitions and convergence -/
 
@@ -123,32 +127,21 @@ theorem voigtV_of_nonpos (x : ℝ) {t : ℝ} (ht : t ≤ 0) : voigtV x t = 0 := 
 @[simp]
 theorem voigtH_zero_left (u : ℝ) : voigtH 0 u = 0 := by simp [voigtH_def]
 
-/-- The translated Gaussian `y ↦ e^{−(x−y)²/(4t)}` is integrable for `t > 0`. -/
-private theorem integrable_exp_neg_sub_sq_div (x : ℝ) {t : ℝ} (ht : 0 < t) :
-    Integrable fun y : ℝ ↦ Real.exp (-(x - y) ^ 2 / (4 * t)) := by
-  refine ((integrable_exp_neg_mul_sq (b := (4 * t)⁻¹) (by positivity)).comp_sub_left x).congr
-    (.of_forall fun y ↦ ?_)
-  dsimp only
-  ring_nf
-
-/-- The integral defining `U(x, t)` converges absolutely for `t > 0`. -/
-theorem integrable_voigtU_integrand (x : ℝ) {t : ℝ} (ht : 0 < t) :
+/-- The integral defining `U(x, t)` converges absolutely for `t ≥ 0`. -/
+theorem integrable_voigtU_integrand (x : ℝ) {t : ℝ} (ht : 0 ≤ t) :
     Integrable fun y : ℝ ↦ Real.exp (-(x - y) ^ 2 / (4 * t)) / (1 + y ^ 2) := by
-  refine (integrable_exp_neg_sub_sq_div x ht).mono'
+  simp only [div_eq_mul_inv (Real.exp _)]
+  refine integrable_inv_one_add_sq.bdd_mul (c := 1)
     (by fun_prop : Measurable _).aestronglyMeasurable (.of_forall fun y ↦ ?_)
-  rw [Real.norm_of_nonneg (by positivity)]
-  exact div_le_self (Real.exp_pos _).le (by nlinarith [sq_nonneg y])
+  rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_one_iff]
+  exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (sq_nonneg _)) (by positivity)
 
 /-- The integral defining `V(x, t)` converges absolutely for `t > 0`. -/
 theorem integrable_voigtV_integrand (x : ℝ) {t : ℝ} (ht : 0 < t) :
     Integrable fun y : ℝ ↦ y * Real.exp (-(x - y) ^ 2 / (4 * t)) / (1 + y ^ 2) := by
-  refine ((integrable_exp_neg_sub_sq_div x ht).mul_const (1 / 2)).mono'
-    (by fun_prop : Measurable _).aestronglyMeasurable
-    (.of_forall fun y ↦ ?_)
-  rw [mul_div_right_comm, mul_comm, norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le,
-    Real.norm_eq_abs]
-  gcongr
-  exact abs_div_one_add_sq_le y
+  simp only [mul_div_right_comm]
+  exact ((integrable_exp_neg_sub_sq_div_iff x).2 (by positivity)).bdd_mul
+    continuous_div_one_add_sq.aestronglyMeasurable (.of_forall fun y ↦ abs_div_one_add_sq_le y)
 
 /-- The integral defining `H(a, u)` converges absolutely for `a ≠ 0`. -/
 theorem integrable_voigtH_integrand {a : ℝ} (ha : a ≠ 0) (u : ℝ) :
@@ -164,7 +157,7 @@ theorem integrable_voigtH_integrand {a : ℝ} (ha : a ≠ 0) (u : ℝ) :
 /-! ### The heat kernel: symmetry, bounds, small-time limits and total integral -/
 
 /-- `U(·, t)` is the heat kernel at time `t` convolved with `1/(1 + y²)`. -/
-private theorem voigtU_eq_convolution (x t : ℝ) :
+theorem voigtU_eq_convolution (x t : ℝ) :
     voigtU x t = (heatKernel t ⋆ fun y : ℝ ↦ (1 + y ^ 2)⁻¹) x := by
   rw [convolution_lsmul_swap, voigtU_def, one_div, ← integral_const_mul]
   congr 1 with y
@@ -172,7 +165,7 @@ private theorem voigtU_eq_convolution (x t : ℝ) :
   ring
 
 /-- `V(·, t)` is the heat kernel at time `t` convolved with `y/(1 + y²)`. -/
-private theorem voigtV_eq_convolution (x t : ℝ) :
+theorem voigtV_eq_convolution (x t : ℝ) :
     voigtV x t = (heatKernel t ⋆ fun y : ℝ ↦ y / (1 + y ^ 2)) x := by
   rw [convolution_lsmul_swap, voigtV_def, one_div, ← integral_const_mul]
   congr 1 with y
@@ -210,7 +203,7 @@ theorem voigtU_pos (x : ℝ) {t : ℝ} (ht : 0 < t) : 0 < voigtU x t := by
   refine mul_pos (by positivity) ?_
   exact integral_pos_of_integrable_nonneg_ne_zero (x := 0)
     (Continuous.div (by fun_prop) (by fun_prop) fun y ↦ by positivity)
-    (integrable_voigtU_integrand x ht) (fun y ↦ by positivity) (by positivity)
+    (integrable_voigtU_integrand x ht.le) (fun y ↦ by positivity) (by positivity)
 
 /-- `U(x, t) ≤ 1` (DLMF 7.19.7). -/
 theorem voigtU_le_one (x t : ℝ) : voigtU x t ≤ 1 := by
@@ -232,12 +225,11 @@ theorem abs_voigtV_le (x t : ℝ) : |voigtV x t| ≤ 1 / 2 := by
 /-- `U(x, t) → 1/(1 + x²)` as `t → 0⁺` (DLMF 7.19.5). -/
 theorem tendsto_voigtU_nhdsGT_zero (x : ℝ) :
     Tendsto (voigtU x) (𝓝[>] 0) (𝓝 (1 / (1 + x ^ 2))) := by
-  have hc : Continuous fun y : ℝ ↦ (1 + y ^ 2)⁻¹ :=
-    Continuous.inv₀ (by fun_prop) fun y ↦ by positivity
-  have h := (tendsto_heatKernel_convolution hc.aestronglyMeasurable (M := 1)
+  have h := (tendsto_heatKernel_convolution continuous_inv_one_add_sq.aestronglyMeasurable (M := 1)
     (.of_forall fun y ↦ by
       rw [Real.norm_of_nonneg (by positivity)]
-      exact inv_le_one_of_one_le₀ (by nlinarith [sq_nonneg y])) hc.continuousAt).comp
+      exact inv_le_one_of_one_le₀ (by nlinarith [sq_nonneg y]))
+    continuous_inv_one_add_sq.continuousAt).comp
     (tendsto_id.prodMk (tendsto_const_nhds (x := x)))
   rw [one_div]
   exact h.congr fun t ↦ (voigtU_eq_convolution x t).symm
@@ -245,10 +237,8 @@ theorem tendsto_voigtU_nhdsGT_zero (x : ℝ) :
 /-- `V(x, t) → x/(1 + x²)` as `t → 0⁺` (DLMF 7.19.5). -/
 theorem tendsto_voigtV_nhdsGT_zero (x : ℝ) :
     Tendsto (voigtV x) (𝓝[>] 0) (𝓝 (x / (1 + x ^ 2))) := by
-  have hc : Continuous fun y : ℝ ↦ y / (1 + y ^ 2) :=
-    Continuous.div (by fun_prop) (by fun_prop) fun y ↦ by positivity
-  have h := (tendsto_heatKernel_convolution hc.aestronglyMeasurable
-    (.of_forall fun y ↦ abs_div_one_add_sq_le y) hc.continuousAt).comp
+  have h := (tendsto_heatKernel_convolution continuous_div_one_add_sq.aestronglyMeasurable
+    (.of_forall fun y ↦ abs_div_one_add_sq_le y) continuous_div_one_add_sq.continuousAt).comp
     (tendsto_id.prodMk (tendsto_const_nhds (x := x)))
   exact h.congr fun t ↦ (voigtV_eq_convolution x t).symm
 
@@ -308,6 +298,8 @@ theorem integral_voigtH {a : ℝ} (ha : 0 < a) : ∫ u : ℝ, voigtH a u = √π
 
 end Real
 
+namespace TauCeti
+
 /-! ### The Faddeeva function: closed form, continuity and differential relations -/
 
 /-- The factor `√(π/(4t))` of the closed form vanishes for `t ≤ 0`, as the Voigt functions do. -/
@@ -322,7 +314,7 @@ private theorem voigt_eq_integral (x : ℝ) {t : ℝ} (ht : 0 < t) :
       (1 / √(4 * π * t) : ℝ) * ∫ y : ℝ, cexp (-(x - y) ^ 2 / (4 * t)) * (I / (y + I)) := by
   have hU : Integrable fun y : ℝ ↦
       ((Real.exp (-(x - y) ^ 2 / (4 * t)) / (1 + y ^ 2) : ℝ) : ℂ) :=
-    (Real.integrable_voigtU_integrand x ht).ofReal
+    (Real.integrable_voigtU_integrand x ht.le).ofReal
   have hV : Integrable fun y : ℝ ↦
       ((y * Real.exp (-(x - y) ^ 2 / (4 * t)) / (1 + y ^ 2) : ℝ) : ℂ) :=
     (Real.integrable_voigtV_integrand x ht).ofReal
@@ -396,7 +388,11 @@ theorem voigt_eq_erfc (x t : ℝ) :
     linear_combination ((x : ℂ) / (2 * √t)) * I_sq
   rw [voigt_eq_faddeeva, h, faddeeva_I_mul, mul_assoc]
 
+end TauCeti
+
 namespace Real
+
+open TauCeti TauCeti.Real
 
 /-- `U` as the real part of the closed form. -/
 private theorem voigtU_eq_re (x t : ℝ) :
@@ -555,27 +551,6 @@ theorem tendsto_voigtH_nhdsGT_zero (u : ℝ) :
   filter_upwards [self_mem_nhdsWithin] with a ha
   exact (voigtH_eq_faddeeva_re ha u).symm
 
-/-- The integrand `e^{−at − t²/4} e^{iut}` common to DLMF 7.19.10 and 7.19.11 is integrable. -/
-private theorem integrable_cexp_neg_sq_div_four_add_mul (z : ℂ) :
-    Integrable fun s : ℝ ↦ cexp (-(s : ℂ) ^ 2 / 4 + I * z * s) := by
-  refine (integrable_cexp_quadratic' (b := -(1 / 4)) (by norm_num) (I * z) 0).congr
-    (.of_forall fun s ↦ ?_)
-  dsimp only
-  ring_nf
-
-/-- The real and imaginary parts of the integrand common to DLMF 7.19.10 and 7.19.11. -/
-private theorem cexp_neg_sq_div_four_add_mul_eq (a u s : ℝ) :
-    cexp (-(s : ℂ) ^ 2 / 4 + I * (u + I * a) * s) =
-      (Real.exp (-a * s - s ^ 2 / 4) * Real.cos (u * s) : ℝ) +
-        (Real.exp (-a * s - s ^ 2 / 4) * Real.sin (u * s) : ℝ) * I := by
-  have h : -(s : ℂ) ^ 2 / 4 + I * (u + I * a) * s =
-      ((-a * s - s ^ 2 / 4 : ℝ) : ℂ) + ((u * s : ℝ) : ℂ) * I := by
-    push_cast
-    linear_combination ((a : ℂ) * s) * I_sq
-  rw [h, Complex.exp_add, exp_mul_I]
-  push_cast
-  ring
-
 /-- `U + iV` at the arguments of DLMF 7.19.10–7.19.11 as one half-line integral. -/
 private theorem voigt_div_eq_integral {a : ℝ} (ha : 0 ≤ a) (u : ℝ) :
     (voigtU (u / a) (1 / (4 * a ^ 2)) : ℂ) + I * voigtV (u / a) (1 / (4 * a ^ 2)) =
@@ -589,9 +564,7 @@ theorem voigtU_eq_integral_cos {a : ℝ} (ha : 0 ≤ a) (u : ℝ) :
   have h := congrArg re (voigt_div_eq_integral ha u)
   rw [re_ofReal_mul, ← reCLM_apply (∫ s in Ioi (0 : ℝ), _), ← reCLM.integral_comp_comm
     (integrable_cexp_neg_sq_div_four_add_mul _).integrableOn] at h
-  simp only [cexp_neg_sq_div_four_add_mul_eq, reCLM_apply, add_re, re_ofReal_mul, ofReal_re,
-    I_re] at h
-  simpa using h
+  simpa [Complex.exp_re, pow_two, sub_eq_neg_add, neg_div] using h
 
 /-- `V(u/a, 1/(4a²)) = a ∫₀^∞ e^{−at − t²/4} sin(ut) dt` (DLMF 7.19.11). -/
 theorem voigtV_eq_integral_sin {a : ℝ} (ha : 0 ≤ a) (u : ℝ) :
@@ -600,10 +573,6 @@ theorem voigtV_eq_integral_sin {a : ℝ} (ha : 0 ≤ a) (u : ℝ) :
   have h := congrArg im (voigt_div_eq_integral ha u)
   rw [im_ofReal_mul, ← imCLM_apply (∫ s in Ioi (0 : ℝ), _), ← imCLM.integral_comp_comm
     (integrable_cexp_neg_sq_div_four_add_mul _).integrableOn] at h
-  simp only [cexp_neg_sq_div_four_add_mul_eq, imCLM_apply, add_im, im_ofReal_mul, ofReal_im,
-    I_im] at h
-  simpa using h
+  simpa [Complex.exp_im, pow_two, sub_eq_neg_add, neg_div] using h
 
 end Real
-
-end TauCeti
