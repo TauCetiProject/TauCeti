@@ -24,6 +24,9 @@ Membership facts about ZFC sets that complement Mathlib's `ZFSet.coe_pair`,
 * `ZFSet.mk_func_out_mem`: each child of the chosen representative `x.out` of a ZFC set `x`
   represents an element of `x`.
 * `ZFSet.finite_coe_prod`: the set of ordered pairs of elements of two finite sets is finite.
+* `ZFSet.finite_coe_iff_card_lt_aleph0`: a set is finite exactly when its cardinality is less
+  than `ℵ₀`.
+* `ZFSet.insert_self_injective`: the successor operation `x ↦ insert x x` is injective.
 -/
 
 public section
@@ -74,5 +77,22 @@ theorem finite_coe_prod {x y : ZFSet.{u}} (hx : (x : Set ZFSet.{u}).Finite)
   ((hx.prod hy).image fun p ↦ pair p.1 p.2).subset fun z hz ↦ by
     obtain ⟨a, ha, b, hb, rfl⟩ := mem_prod.1 hz
     exact ⟨(a, b), ⟨ha, hb⟩, rfl⟩
+
+/-- A set is finite exactly when its cardinality is less than `ℵ₀`. -/
+theorem finite_coe_iff_card_lt_aleph0 {x : ZFSet.{u}} :
+    (x : Set ZFSet.{u}).Finite ↔ card x < Cardinal.aleph0 := by
+  rw [← Set.finite_coe_iff, ← Cardinal.mk_lt_aleph0_iff, SetLike.coe_sort_coe,
+    cardinalMk_coe_sort, Cardinal.lift_lt_aleph0]
+
+/-- The successor operation `x ↦ insert x x` on sets is injective. -/
+theorem insert_self_injective : Function.Injective fun x : ZFSet.{u} ↦ insert x x := by
+  intro n m (h : insert n n = insert m m)
+  have hn : n ∈ insert m m := h ▸ mem_insert n n
+  have hm : m ∈ insert n n := h ▸ mem_insert m m
+  rcases mem_insert_iff.1 hn with hn | hn
+  · exact hn
+  rcases mem_insert_iff.1 hm with hm | hm
+  · exact hm.symm
+  exact (mem_asymm hn hm).elim
 
 end ZFSet

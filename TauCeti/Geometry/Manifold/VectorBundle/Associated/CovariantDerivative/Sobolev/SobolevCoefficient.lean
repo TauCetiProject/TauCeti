@@ -43,6 +43,9 @@ affine Coulomb slice at `Θ + a`.
   form.
 * `TauCeti.AssociatedBundle.isTopCompl_range_ker_sobolevCovariantDerivativeAddCLM`: the splitting
   at a connection of class `H^s`.
+* `AssociatedBundle.sobolevFormalAdjointAddCLM_ofContMDiffSection_eq_covariantDerivative`: for a
+  smooth coefficient the formal adjoint is that of the covariant derivative induced by a smooth
+  connection form.
 
 ## References
 
@@ -192,6 +195,54 @@ theorem isTopCompl_range_ker_sobolevCovariantDerivativeAddCLM
   have := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ ⊤
   exact (isMetricCompatible_covariantDerivative
     hΘ).isTopCompl_range_ker_sobolevCovariantDerivativeAddCLM A B C _ hs a
+
+local instance instIsContMDiffRiemannianBundleOneTangentSpaceAssociatedSobolevCoefficient :
+    IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) 1 (CoordinateSpace n)
+      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
+  IsContMDiffRiemannianBundle.of_le (n := ∞) (by exact_mod_cast le_top)
+
+/-- **Smooth coefficients for `d*`.** Let `Θ` and `Θ'` be connection forms on `P` and `a` the smooth
+one-form with values in `ad P` given by the tensorial form `Θ' - Θ`. The operator `d_{Θ + a}*` on
+one-forms of class `H^s` with values in `P ×_G F`, obtained from `Θ` and the coefficient `a`, is the
+formal adjoint of the covariant derivative induced by the smooth connection form `Θ'`. -/
+theorem sobolevFormalAdjointAddCLM_ofContMDiffSection_eq_covariantDerivative
+    (hΘ : PrincipalBundle.IsConnectionForm Θ)
+    {Θ' : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod IG) (ManifoldTotalSpace G P) EG 1}
+    (hΘ' : PrincipalBundle.IsConnectionForm Θ') (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
+    (a : Cₛ^∞⟮I₀; CoordinateSpace n →L[ℝ] AdjointModule IG G,
+      fun x : M ↦ TangentSpace I₀ x →L[ℝ] AdjointBundle IG G P x⟯)
+    (ha : ∀ x X, a x X = PrincipalBundle.adjointBundleForm I₀ (Θ' - Θ) x ![X]) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ ⊤
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ' ⊤
+    (covariantDerivative (F := F) Θ).sobolevFormalAdjointAddCLM A B C (oneFormAction I₀ IG P F)
+        (sub_add_cancel s 1).le hs le_rfl (sub_one_lt s).le (C.ofContMDiffSection s a) =
+      (covariantDerivative (F := F) Θ').sobolevFormalAdjointCLM A B
+        (CovariantDerivative.leviCivitaConnection I₀ M) (sub_add_cancel s 1).le := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ ⊤
+  have := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ' ⊤
+  let : MeasurableSpace M := borel M
+  have : BorelSpace M := ⟨rfl⟩
+  have h₂ : 0 ≤ s + s := by
+    have : (0 : ℝ) ≤ finrank ℝ (CoordinateSpace n) := Nat.cast_nonneg _
+    linarith
+  have h₁ : 0 ≤ s - 1 + (s + 1) := by linarith
+  rw [← CovariantDerivative.sobolevFormalAdjointAddCLM_zero _ A B C (oneFormAction I₀ IG P F)
+    (sub_add_cancel s 1).le hs le_rfl (sub_one_lt s).le]
+  refine ContinuousLinearMap.ext fun b ↦ sub_eq_zero.1 <|
+    A.eq_zero_of_forall_sobolevMetricPairing_eq_zero A
+      (ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ F (AssociatedBundle G P F)) h₁
+        fun σ ↦ ?_
+  rw [map_sub, sub_apply, sub_eq_zero]
+  refine ((isMetricCompatible_covariantDerivative (F := F)
+    hΘ).sobolevMetricPairing_sobolevFormalAdjointAddCLM A B C _ hs _ (le_refl (s + 1))
+      (lt_add_one s).le le_rfl _ le_rfl (sub_one_lt s).le h₁ h₂ b _).trans <| Eq.trans ?_
+    ((isMetricCompatible_covariantDerivative (F := F)
+      hΘ').sobolevMetricPairing_sobolevFormalAdjointAddCLM A B C _ hs _ (le_refl (s + 1))
+        (lt_add_one s).le le_rfl _ le_rfl (sub_one_lt s).le h₁ h₂ b _).symm
+  congr 1
+  rw [sobolevCovariantDerivativeAddCLM_ofContMDiffSection_eq_covariantDerivative A B C hΘ hΘ' a ha,
+    CovariantDerivative.sobolevCovariantDerivativeAddCLM_zero,
+    CovariantDerivative.sobolevCovariantDerivativeCLM_ofContMDiffSection]
 
 end Splitting
 

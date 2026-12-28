@@ -13,9 +13,9 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Product
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RingTheory.HopfAlgebra.GroupLike
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
-import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Constructions
 import TauCeti.LinearAlgebra.Charpoly.Dual
+import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.LinearAlgebra.Determinant.TensorProduct
 
 /-!
 # Characters, determinants and characteristic polynomials of comodules
@@ -62,8 +62,9 @@ coefficients of the characteristic polynomial regular class functions, in
 * `TauCeti.Comodule.map_charpoly`: its image under a point is the characteristic polynomial of
   the point action.
 * `TauCeti.Comodule.trace_endOfPoint_mul_mul_inv` and
-  `TauCeti.Comodule.charpoly_endOfPoint_mul_mul_inv`: conjugate points act with equal traces and
-  characteristic polynomials.
+  `TauCeti.Comodule.charpoly_endOfPoint_mul_mul_inv`,
+  `TauCeti.Comodule.charpoly_basePointsRepresentation_mul_mul_inv`: conjugate points act with equal
+  traces and characteristic polynomials.
 * `TauCeti.Comodule.charpoly_endOfPoint_dual`: a point acts on the dual with the characteristic
   polynomial of its inverse.
 * `TauCeti.Comodule.isUnipotent_pointsAction_of_coefficientMatrix_charpoly_eq`: a universal
@@ -200,6 +201,16 @@ theorem charpoly_endOfPoint_mul_mul_inv [Module.Free k M] [Module.Finite k M]
     (endOfPoint M (g * x * g⁻¹).ofConv).charpoly = (endOfPoint M x.ofConv).charpoly := by
   rw [endOfPoint_mul_mul_inv, LinearEquiv.charpoly_conj]
 
+/-- Conjugate base-valued points act on a finite free comodule with equal characteristic
+polynomials. -/
+theorem charpoly_basePointsRepresentation_mul_mul_inv {k H M : Type*} [CommRing k] [Semiring H]
+    [HopfAlgebra k H] [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Free k M]
+    [Module.Finite k M] (g x : WithConv (H →ₐ[k] k)) :
+    (basePointsRepresentation (H := H) M (g * x * g⁻¹)).charpoly =
+      (basePointsRepresentation (H := H) M x).charpoly := by
+  simp only [basePointsRepresentation_eq_conj_endOfPoint, LinearEquiv.charpoly_conj,
+    charpoly_endOfPoint_mul_mul_inv]
+
 attribute [local instance] Comodule.dual in
 /-- A point acts on the dual of a finite free comodule with the characteristic polynomial of the
 inverse point on the comodule. -/
@@ -294,8 +305,7 @@ theorem determinantGroupLike_eq_of_bijective (f : Hom R H M N) (hf : Function.Bi
   dsimp only
   apply _root_.GroupLike.val_injective
   simp only [determinantGroupLike_def]
-  rw [endOfPoint_eq_conj_of_bijective f hf,
-    LinearEquiv.conj_apply, LinearMap.comp_assoc, LinearMap.det_conj]
+  rw [endOfPoint_eq_conj_of_bijective f hf, LinearMap.det_conj']
 
 variable [Module.Free R N] [Module.Finite R N]
 
@@ -322,13 +332,11 @@ theorem determinantGroupLike_tensor :
   · exact Subsingleton.elim _ _
   let _ : CommRing R := (Bialgebra.counitAlgHom R H).toRingHom.commSemiringToCommRing
   have : Nontrivial R := (algebraMap R H).domain_nontrivial
-  classical
-  let b := Free.chooseBasis R M
-  let c := Free.chooseBasis R N
-  rw [val_determinantGroupLike (b.tensorProduct c), Basis.coefficientMatrix_tensorProduct,
-    Matrix.det_kronecker, _root_.GroupLike.val_mul, _root_.GroupLike.val_pow,
-    _root_.GroupLike.val_pow, val_determinantGroupLike b, val_determinantGroupLike c,
-    finrank_eq_card_basis b, finrank_eq_card_basis c]
+  rw [determinantGroupLike_def, endOfPoint_tensor_eq_conj]
+  rw [LinearMap.det_conj' (M := (H ⊗[R] M) ⊗[H] (H ⊗[R] N)),
+    LinearMap.det_tensorProductMap, finrank_baseChange, finrank_baseChange,
+    _root_.GroupLike.val_mul, _root_.GroupLike.val_pow, _root_.GroupLike.val_pow,
+    determinantGroupLike_def, determinantGroupLike_def]
 
 end
 
@@ -367,7 +375,7 @@ theorem determinantGroupLike_dual :
     determinantGroupLike R H (Module.Dual R M) = (determinantGroupLike R H M)⁻¹ := by
   apply _root_.GroupLike.val_injective
   have h := congrArg LinearMap.det (dualMap_endOfPoint_inv (M := M) (toConv (AlgHom.id R H)))
-  rw [LinearMap.det_dualMap, LinearEquiv.conj_apply, LinearMap.comp_assoc, LinearMap.det_conj,
+  rw [LinearMap.det_dualMap, LinearMap.det_conj',
     ← apply_determinantGroupLike, algHom_inv_apply, ofConv_toConv, AlgHom.id_apply] at h
   rw [determinantGroupLike_def, _root_.GroupLike.val_inv]
   exact h.symm

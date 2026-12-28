@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Perm.OrbitCount.Basic
+public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.Perm.Fin
 import TauCeti.GroupTheory.Perm.Fin
 import TauCeti.GroupTheory.Perm.PermCongr
@@ -23,6 +24,11 @@ empty. Conversely, every permutation of a finite type with a single orbit become
 after numbering the type suitably (`TauCeti.exists_equiv_permCongr_eq_finRotate`), and the numbering
 is unique once the number of one point is prescribed
 (`TauCeti.existsUnique_equiv_permCongr_eq_finRotate`).
+
+In particular the points of a finite type can be numbered by `ZMod n` along a cycle `σ` that moves
+every point, so that `σ (e k) = e (k + 1)` (`Equiv.Perm.IsCycle.exists_equiv_zmod`, adapted from
+B. Braams, `lean-POLY`, <https://github.com/bjbraams/lean-POLY>, file
+`POLY/Composition/BurnsideSchur.lean`).
 -/
 
 public section
@@ -130,3 +136,27 @@ theorem existsUnique_equiv_permCongr_eq_finRotate {α : Type*} {n : ℕ} {σ : P
     rw [e.symm_apply_eq.2 h.symm, e'.symm_apply_eq.2 h'.symm]
 
 end TauCeti
+
+namespace Equiv.Perm
+
+/-- The points of a finite set can be numbered by `ℤ/n`, `n` the number of points, along a cycle `σ`
+that moves every point: for some bijection `e : ZMod n ≃ α`, `σ (e k) = e (k + 1)`. -/
+theorem IsCycle.exists_equiv_zmod {α : Type*} [Fintype α] [DecidableEq α] {σ : Perm α}
+    (hcyc : σ.IsCycle) (hsupp : σ.supportFinset.card = Fintype.card α) :
+    ∃ e : ZMod (Fintype.card α) ≃ α, ∀ k, σ (e k) = e (k + 1) := by
+  have hmove (y : α) : σ y ≠ y := mem_supportFinset_iff.1 <| by
+    rw [Finset.eq_univ_of_card _ hsupp]
+    exact Finset.mem_univ y
+  obtain ⟨x₀, -, -⟩ := id hcyc
+  have : Nonempty α := ⟨x₀⟩
+  have : NeZero (Fintype.card α) := ⟨Fintype.card_ne_zero⟩
+  have horbit := TauCeti.orbitCount_eq_one_of_forall_sameCycle
+    (σ := σ) fun x y ↦ hcyc.sameCycle (hmove x) (hmove y)
+  obtain ⟨e, he⟩ := TauCeti.exists_equiv_permCongr_eq_finRotate horbit
+  refine ⟨(ZMod.finEquiv _).symm.toEquiv.trans e.symm, fun k ↦ ?_⟩
+  apply e.injective
+  simp only [Equiv.trans_apply, RingEquiv.toEquiv_eq_coe, RingEquiv.coe_toEquiv,
+    Equiv.apply_symm_apply, map_add, map_one]
+  rw [← Equiv.permCongr_apply, he, finRotate_apply]
+
+end Equiv.Perm
