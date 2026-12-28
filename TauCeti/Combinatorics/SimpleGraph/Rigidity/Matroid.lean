@@ -83,13 +83,13 @@ theorem isGenericPlacement_iff {p : V → EuclideanSpace ℝ (Fin d)} :
 theorem exists_isGenericPlacement (V : Type*) [Countable V] (d : ℕ) :
     ∃ p : V → EuclideanSpace ℝ (Fin d), IsGenericPlacement p := by
   obtain ⟨x, hx⟩ := (dense_setOf_algebraicIndependent (ι := V × Fin d) (R := ℚ) (E := ℝ)).nonempty
-  exact ⟨fun v ↦ WithLp.toLp 2 fun k ↦ x (v, k), hx⟩
+  exact ⟨fun v ↦ WithLp.toLp 2 fun k ↦ x (v, k), by simpa [isGenericPlacement_iff] using hx⟩
 
 namespace IsGenericPlacement
 
 variable {p : V → EuclideanSpace ℝ (Fin d)}
 
-/-- Distinct coordinates of distinct points of a generic placement are different. -/
+/-- The same coordinate of two distinct points of a generic placement takes different values. -/
 theorem apply_ne_apply (hp : IsGenericPlacement p) {u v : V} (huv : u ≠ v) (k : Fin d) :
     p u k ≠ p v k := fun h ↦
   huv (congrArg Prod.fst (AlgebraicIndependent.injective hp (a₁ := (u, k)) (a₂ := (v, k)) h))
@@ -214,6 +214,7 @@ theorem rigidityMatroid_ground : (G.rigidityMatroid d).E = G.edgeSet := by
 
 /-- A set of edges is independent in the rigidity matroid exactly when the corresponding rows of
 the rigidity matrix are linearly independent at some placement. -/
+@[simp]
 theorem rigidityMatroid_indep_iff [DecidableEq V] {I : Set (Sym2 V)} :
     (G.rigidityMatroid d).Indep I ↔ I ⊆ G.edgeSet ∧
       ∃ q : V → EuclideanSpace ℝ (Fin d),
@@ -265,9 +266,11 @@ rigidity matrix at any generic placement. -/
 theorem eRk_rigidityMatroid_image [Finite V] (hp : IsGenericPlacement p) (F : Set G.edgeSet) :
     (G.rigidityMatroid d).eRk ((↑) '' F) =
       ((G.rigidityMatrix p).submatrix ((↑) : F → G.edgeSet) id).rank := by
+  have hrow : ((G.rigidityMatrix p).submatrix ((↑) : F → G.edgeSet) id).row =
+      fun e : F ↦ (G.rigidityMatrix p).row e :=
+    funext fun e ↦ by rw [Matrix.row_submatrix_eq_comp, Function.comp_id]
   rw [← eRk_comap, hp.isLinearMatroid_comap_rigidityMatroid.eRk_eq_finrank, image_eq_range,
-    ← Matrix.finrank_span_range_row]
-  rfl
+    ← Matrix.finrank_span_range_row, hrow]
 
 end TauCeti.IsGenericPlacement
 

@@ -12,10 +12,11 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 /-!
 # Matrices of polynomials at an algebraically independent point
 
-Let `P` be a matrix whose entries are polynomials over a ring `R`. Its value at a point `x` whose
-coordinates are algebraically independent over `R` is as nondegenerate as any value of `P`: a set
-of rows which is linearly independent at some point `y`, in any `R`-algebra, is linearly
-independent at `x`, and the rank of `P` at `x` is the largest rank of `P` at any point. Indeed a
+Let `P` be a matrix whose entries are polynomials over a commutative ring `R`. Its value at a point
+`x` of a domain whose coordinates are algebraically independent over `R` is as nondegenerate as any
+value of `P`: a set of rows which is linearly independent at some point `y`, with coordinates in a
+nontrivial `R`-algebra, is linearly independent at `x`. If `P` is finite and the points have
+coordinates in fields, the rank of `P` at `x` is the largest rank of `P` at any point. Indeed a
 minor of `P` which is nonzero at `y` is a nonzero polynomial, so it does not vanish at `x`.
 
 The matrix may have infinitely many rows and columns in the statement on independence.
@@ -27,7 +28,7 @@ The matrix may have infinitely many rows and columns in the statement on indepen
 * `AlgebraicIndependent.linearIndepOn_row_map_aeval_iff`: so it is the same at any two
   algebraically independent points.
 * `AlgebraicIndependent.rank_map_aeval_le`: the rank is largest at an algebraically independent
-  point.
+  point, for finite matrices and points with coordinates in fields.
 -/
 
 public section

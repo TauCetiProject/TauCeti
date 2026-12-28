@@ -71,6 +71,7 @@ theorem rigidityMatrix_apply_of_notMem {e : G.edgeSet} {w : V} (h : w ∉ (e : S
   dite_eq_right h
 
 /-- The row of the edge `uv` of the rigidity matrix is `(e_u - e_v) ⊗ (p u - p v)`. -/
+@[simp]
 theorem rigidityMatrix_apply_mk (h : s(u, v) ∈ G.edgeSet) (w : V) (k : Fin d) :
     G.rigidityMatrix p ⟨s(u, v), h⟩ (w, k) =
       (Pi.single u 1 - Pi.single v 1 : V → ℝ) w * (p u k - p v k) := by
@@ -95,7 +96,8 @@ theorem rigidityMatrix_mulVec_apply_mk [Fintype V] (h : s(u, v) ∈ G.edgeSet)
   simp only [mulVec, dotProduct, rigidityMatrix_apply_mk, Fintype.sum_prod_type_right,
     PiLp.inner_apply, PiLp.sub_apply, RCLike.inner_apply, conj_trivial]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  simp [Pi.single_apply, sub_mul, Finset.sum_sub_distrib]
+  simp only [Pi.sub_apply, Pi.single_apply, sub_mul, ite_mul, one_mul, zero_mul,
+    Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
   ring
 
 /-- The kernel of the rigidity matrix is the space of infinitesimal motions of the framework, the

@@ -45,15 +45,15 @@ theorem linearIndependent_fiveEdges : LinearIndependent ℝ fun i ↦
   have h (w : Fin 4) (k : Fin 2) := congrFun hg (w, k)
   -- The columns of the vertex `3` involve the last two edges, those of `0` the first two.
   have h4 : g 4 = 0 := by
-    simpa [Fin.sum_univ_five, fiveEdges, fourPoints, rigidityMatrix_apply_mk] using h 3 0
+    simpa [Fin.sum_univ_five, fiveEdges, fourPoints] using h 3 0
   have h3 : g 3 = 0 := by
-    simpa [Fin.sum_univ_five, fiveEdges, fourPoints, rigidityMatrix_apply_mk, h4] using h 3 1
+    simpa [Fin.sum_univ_five, fiveEdges, fourPoints, h4] using h 3 1
   have h0 : g 0 = 0 := by
-    simpa [Fin.sum_univ_five, fiveEdges, fourPoints, rigidityMatrix_apply_mk] using h 0 0
+    simpa [Fin.sum_univ_five, fiveEdges, fourPoints] using h 0 0
   have h1 : g 1 = 0 := by
-    simpa [Fin.sum_univ_five, fiveEdges, fourPoints, rigidityMatrix_apply_mk] using h 0 1
+    simpa [Fin.sum_univ_five, fiveEdges, fourPoints] using h 0 1
   have h2 : g 2 = 0 := by
-    simpa [Fin.sum_univ_five, fiveEdges, fourPoints, rigidityMatrix_apply_mk, h0, h3] using h 1 0
+    simpa [Fin.sum_univ_five, fiveEdges, fourPoints, h0, h3] using h 1 0
   intro i
   fin_cases i <;> assumption
 
@@ -67,8 +67,12 @@ theorem rank_rigidityMatrix_le {p : Fin 4 → EuclideanSpace ℝ (Fin 2)}
       LinearMap.ker ((⊤ : SimpleGraph (Fin 4)).rigidityMatrix p).mulVecLin := by
     rw [LinearMap.mem_ker, mulVecLin_apply, rigidityMatrix_mulVec_eq_zero_iff]
     intro u v _
-    fin_cases i <;> simp [q, PiLp.inner_apply, Fin.sum_univ_two]
-    ring
+    fin_cases i
+    · simp [q]
+    · simp [q]
+    · simp only [q, Fin.reduceFinMk, cons_val, cons_val_zero, cons_val_one, cons_val_fin_one,
+        PiLp.inner_apply, PiLp.sub_apply, RCLike.inner_apply, conj_trivial, Fin.sum_univ_two]
+      ring
   have hli : LinearIndependent ℝ fun i ↦ (⟨_, hq i⟩ : LinearMap.ker
       ((⊤ : SimpleGraph (Fin 4)).rigidityMatrix p).mulVecLin) := by
     rw [Fintype.linearIndependent_iff]
@@ -89,7 +93,7 @@ theorem rank_rigidityMatrix_le {p : Fin 4 → EuclideanSpace ℝ (Fin 2)}
     · exact h2
   have hker := hli.fintype_card_le_finrank
   rw [Matrix.finrank_ker_mulVecLin] at hker
-  simp at hker
+  simp only [Fintype.card_fin, Fintype.card_prod, Nat.reduceMul] at hker
   omega
 
 /-- In the plane the five edges of the complete graph other than `03` are independent. -/
@@ -146,6 +150,6 @@ example : ((pathGraph 3).rigidityMatroid 1).Indep {s(0, 1)} :=
 example : (pathGraph 3).rigidityMatrix ![!₂[(0 : ℝ)], !₂[0], !₂[1]]
     ⟨s(0, 1), by simp [pathGraph_adj]⟩ = 0 := by
   ext ⟨w, k⟩
-  simp [rigidityMatrix_apply_mk]
+  simp
 
 end TauCeti.Examples.RigidityMatroid
