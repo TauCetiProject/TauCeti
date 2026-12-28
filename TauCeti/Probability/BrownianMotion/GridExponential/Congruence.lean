@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.BrownianMotion.GridExponential.Basic
+public import TauCeti.Probability.BrownianMotion.GridExponential.Process
 public import TauCeti.Probability.BrownianMotion.Integral.Energy.Congruence
 public import TauCeti.Probability.Finance.SimpleStrategy.Congruence
 
@@ -47,6 +47,16 @@ theorem gridExponential_eq_exp_simpleGains_sub_elementaryEnergy_div_two
       exp (simpleGains τ n a W (τ n) ω - elementaryEnergy τ a n ω / 2) := by
   rw [gridExponential_def, simpleGains_apply_eq_sum hτ le_rfl, elementaryEnergy_def,
     sum_sub_distrib, sum_div]
+
+/-- For a nondecreasing grid, the elementary density at every observation time is the exponential of
+the elementary gain minus half the square energy of the holding up to that time. -/
+theorem gridExponentialProcess_eq_exp_simpleGains_sub_integral_sq_div_two
+    (hτ : MonotoneOn τ (Set.Iic n)) (t : ℝ≥0) (ω : Ω) :
+    gridExponentialProcess τ a W n t ω =
+      exp (simpleGains τ n a W t ω - (∫ s, simpleHolding τ n a s ω ^ 2 ∂timeMeasure t) / 2) := by
+  rw [gridExponentialProcess_eq_exp, simpleGains_def,
+    integral_sq_simpleHolding_timeMeasure hτ, sum_div, ← sum_sub_distrib]
+  simp only [min_comm]
 
 /-- Time-a.e. equality of elementary holdings preserves the normalized exponential,
 for different grids and an arbitrary driving path. -/

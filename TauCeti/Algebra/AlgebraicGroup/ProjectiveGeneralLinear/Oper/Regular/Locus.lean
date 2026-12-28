@@ -231,6 +231,13 @@ theorem continuous_completedOperPoisson :
       completedOperPoisson R p.1 p.2 :=
   continuous_extendPoisson _
 
+/-- The scalar multiples of the Poisson bracket on the functions on opers are jointly continuous. -/
+theorem continuous_smul_completedOperPoisson (r : R) :
+    Continuous fun y : LaurentCoordinateAlgebra Unit R × LaurentCoordinateAlgebra Unit R ↦
+      (r • completedOperPoisson R) y.1 y.2 := by
+  simpa only [PoissonBracket.smul_apply, _root_.smul_apply] using
+    (continuous_completedOperPoisson R).fun_const_smul r
+
 /-- The inclusion of the polynomials in the coefficients is a Poisson homomorphism. -/
 theorem isPoissonHom_toOperCompletion :
     PoissonBracket.IsPoissonHom (operPoisson R) (completedOperPoisson R) (toOperCompletion R) :=

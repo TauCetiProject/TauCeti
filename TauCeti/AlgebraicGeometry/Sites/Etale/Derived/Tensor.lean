@@ -117,6 +117,21 @@ open _root_.AlgebraicGeometry.Scheme
 
 variable {X : Scheme.{u}} (Λ : Type u) [CommRing Λ]
 
+/-- Graded étale sheaves of `Λ`-modules have tensor products. This follows from general instances;
+the shortcut is needed for the synthesis of the monoidal structures on `D(X, Λ)`, which otherwise
+exceeds the size bound of instance synthesis. -/
+instance hasTensor_gradedObject_smallEtale
+    (F G : GradedObject ℤ (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))) :
+    GradedObject.HasTensor F G :=
+  inferInstance
+
+/-- Graded étale sheaves of `Λ`-modules have the triple tensor products needed for the associator.
+This is a shortcut instance, as is `hasTensor_gradedObject_smallEtale`. -/
+instance hasGoodTensorTensor₂₃_gradedObject_smallEtale
+    (F G H : GradedObject ℤ (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))) :
+    GradedObject.HasGoodTensorTensor₂₃ F G H :=
+  inferInstance
+
 /-- K-flat complexes of étale sheaves of `Λ`-modules form a left derivability structure, so the
 derived tensor product exists on `D(X, Λ)`. -/
 instance isLeftDerivabilityStructure_kFlat_localizerMorphism_smallEtale :

@@ -20,6 +20,8 @@ than `h`, and the form `exp(2πi * (a / N))`, `a < N`, of every `N`-th root of u
 
 ## Main results
 
+* `Complex.exp_two_pi_mul_I_div_mul_pow`: multiplying a complex number by `exp (2πi / e)` does
+  not change its `e`-th power.
 * `TauCeti.sum_range_exp_two_pi_I_mul_div`: the complete character sum is the modulus if it
   divides the frequency, and zero otherwise.
 * `TauCeti.exp_two_pi_I_div_pow`: `exp(2πi / d) ^ e = exp(2πi * (e / d))`.
@@ -43,6 +45,18 @@ than `h`, and the form `exp(2πi * (a / N))`, `a < N`, of every `N`-th root of u
 public section
 
 open Complex Real
+
+namespace Complex
+
+/-- Rotation by `exp (2πi / e)` does not change `e`-th powers. For `e = 0` both sides are `1`. -/
+@[simp]
+theorem exp_two_pi_mul_I_div_mul_pow (e : ℕ) (z : ℂ) :
+    (exp (2 * π * I / e) * z) ^ e = z ^ e := by
+  obtain rfl | he := eq_or_ne e 0
+  · simp only [pow_zero]
+  rw [mul_pow, (isPrimitiveRoot_exp e he).pow_eq_one, one_mul]
+
+end Complex
 
 namespace TauCeti
 
