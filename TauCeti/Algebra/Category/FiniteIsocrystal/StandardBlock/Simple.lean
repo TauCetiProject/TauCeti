@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Simple
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
+import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.LinearAlgebra.Pi.Descent
 
 /-!
@@ -28,11 +29,13 @@ multiplicity (`LinearMap.HasNewtonSlopes.den_dvd_card_filter`): the denominator 
 divides `dim W`. For coprime `(s, r)` that denominator is `r = dim D(s, r)`, so `W` is `0` or
 everything.
 
-Conversely, if `d = gcd(s, r) > 1`, write `s = d s'` and `r = d r'`. The vector
-`v = ∑_(j < d) π ^ (-(s' j)) Φ ^ (j r') e_0` satisfies `Φ ^ r' v = π ^ s' v`, so it is the image
-of `e_0` under a morphism `D(s', r') → D(s, r)`, whose range is a nonzero Frobenius-stable
-subspace of dimension at most `r' < r`. For instance `D(2, 2)` is not simple. This direction
-needs no valuation.
+Conversely, if `s = d m` and `r = d n` with `d > 1`, the vector
+`w = ∑_(j < d) π ^ (-(m j)) • Φ ^ (j n) e_0` is nonzero and satisfies `Φ ^ n w = π ^ m • w`. The
+endomorphism with `e_0 ↦ w` and the endomorphism with `e_0 ↦ Φ ^ n e_0 - π ^ m • e_0` are nonzero,
+and the first one after the second one is zero. So the endomorphism ring of `D(s, r)` has zero
+divisors, and `D(s, r)` is not simple by Schur's lemma. For instance `D(2, 2)` is not simple. This
+direction needs no valuation. Under the valuation hypothesis, the endomorphism ring of `D(s, r)` is
+therefore a domain exactly when `s` and `r` are coprime.
 
 In the motivating case `L` is the completion of the maximal unramified extension of a
 nonarchimedean local field with uniformizer `π`, or `k((π))` in equal characteristic, and `σ` is
@@ -53,15 +56,20 @@ Frobenius is `TauCeti.FiniteIsocrystal.simple_standardBlock_iff_of_coefficientFr
 * `TauCeti.FiniteIsocrystal.simple_standardBlock`: `D(s, r)` is simple for coprime `(s, r)`.
 * `TauCeti.FiniteIsocrystal.exists_ne_zero_frobenius_iterate_eq_zpow_smul`: `D(d m, d n)` has a
   nonzero vector `w` with `Φ ^ n w = π ^ m • w`.
+* `TauCeti.FiniteIsocrystal.not_noZeroDivisors_end_standardBlock`: for `r > 0`, the endomorphism
+  ring of `D(s, r)` has zero divisors when `s` and `r` are not coprime.
 * `TauCeti.FiniteIsocrystal.not_simple_standardBlock`: `D(s, r)` is not simple when `s` and `r`
   are not coprime.
 * `TauCeti.FiniteIsocrystal.simple_standardBlock_iff`: for `r > 0`, `D(s, r)` is simple iff `s`
   and `r` are coprime.
+* `TauCeti.FiniteIsocrystal.isDomain_end_standardBlock_iff`: for `r > 0`, the endomorphism ring of
+  `D(s, r)` is a domain iff `s` and `r` are coprime.
 
 ## References
 
 * L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
-  Astérisque 406 (2018), §8.2.3, before Proposition 8.2.6 and Proposition 8.2.8.
+  Astérisque 406 (2018), §8.2.3: the discussion before Proposition 8.2.6,
+  Definition 8.2.7 and Proposition 8.2.8.
 -/
 
 public section
@@ -199,38 +207,57 @@ theorem exists_ne_zero_frobenius_iterate_eq_zpow_smul [NeZero r] (hσπ : σ π 
   -- The carrier of `D` is `Fin r → L`, whose zero vector is the zero function.
   exact one_ne_zero h1
 
+/-- **The endomorphism ring of a non-coprime block has zero divisors.** If `σ` fixes `π` and `s` and
+`r > 0` are not coprime, then `End D(s, r)` has zero divisors. -/
+theorem not_noZeroDivisors_end_standardBlock [NeZero r] (hσπ : σ π = π)
+    (hsr : ¬s.natAbs.Coprime r) : ¬NoZeroDivisors (End (standardBlock σ hπ s r)) := by
+  intro _
+  obtain ⟨d, hd, hds, n, hn⟩ := Nat.Prime.not_coprime_iff_dvd.1 hsr
+  obtain ⟨m, hm⟩ := Int.natCast_dvd.2 hds
+  have hn0 : 0 < n := Nat.pos_of_mul_pos_left (hn ▸ NeZero.pos r)
+  have hnr : n < r := hn ▸ lt_mul_left hn0 hd.one_lt
+  have hfix (k : ℕ) (l : ℤ) : σ^[k] (π ^ l) = π ^ l := iterate_fixed (by rw [map_zpow₀, hσπ]) k
+  set D := standardBlock σ hπ s r
+  set e : D := Pi.single 0 1
+  have he : D.frobenius^[r] e = π ^ s • e := standardBlock_frobenius_iterate_rank_single_zero
+  obtain ⟨w, hw0, hw⟩ : ∃ w : D, w ≠ 0 ∧ D.frobenius^[n] w = π ^ m • w :=
+    exists_ne_zero_frobenius_iterate_eq_zpow_smul (hπ := hπ) hσπ hm hn
+  have hwr : D.frobenius^[r] w = π ^ s • w := by
+    have h := LinearMap.iterate_mul_apply_eq_zpow_smul (by simpa using hσπ) hw d
+    rwa [mul_comm n d, ← hn, mul_comm m, ← hm] at h
+  have hur : D.frobenius^[r] (D.frobenius^[n] e - π ^ m • e) =
+      π ^ s • (D.frobenius^[n] e - π ^ m • e) := by
+    simp [iterate_map_sub, (Commute.iterate_iterate_self D.frobenius r n).eq e, he, hfix,
+      frobenius_iterate_smul, smul_sub, smul_comm (π ^ m)]
+  let f : End D := .of (standardBlockLift w hwr)
+  let g : End D := .of (standardBlockLift _ hur)
+  have hf : f.asHom.hom e = w := standardBlockLift_hom_single_zero w hwr
+  have hg : g.asHom.hom e = D.frobenius^[n] e - π ^ m • e := standardBlockLift_hom_single_zero _ hur
+  have hfn : f.asHom.hom (D.frobenius^[n] e) = π ^ m • w := by
+    rw [Hom.hom_frobenius_iterate, hf, hw]
+  have hfg : f * g = 0 := standardBlock_end_ext (by
+    rw [End.mul_asHom, hom_comp, LinearMap.comp_apply, hg]
+    simp [hf, hfn])
+  rcases mul_eq_zero.1 hfg with h | h
+  · exact hw0 (by simp [← hf, h])
+  · -- `Φ ^ n e_0 = e_n` is not a multiple of `e_0`, because `0 < n < r`.
+    have hne : (⟨n, hnr⟩ : Fin r) ≠ 0 := fun h => hn0.ne' (congrArg Fin.val h)
+    have h0 : D.frobenius^[n] e = π ^ m • e := sub_eq_zero.1 (hg.symm.trans (by simp [h]))
+    rw [standardBlock_frobenius_iterate_single_zero ⟨n, hnr⟩, Pi.smul_single_one] at h0
+    simpa [hne] using Pi.single_eq_single_iff.1 h0
+
 /-- **The non-coprime standard blocks are not simple.** If `σ` fixes `π` and `s` and `r` are not
-coprime, then `D(s, r)` is not simple. For `r > 0`, with `d = gcd(s, r)`, it receives a nonzero
-morphism from `D(s / d, r / d)`, whose range is a proper nonzero sub-isocrystal; the block
-`D(s, 0)` is zero. -/
+coprime, then `D(s, r)` is not simple. For `r > 0` its endomorphism ring has zero divisors
+(`not_noZeroDivisors_end_standardBlock`), so it is not a division ring; the block `D(s, 0)` is
+zero. -/
 theorem not_simple_standardBlock (hσπ : σ π = π) (hsr : ¬s.natAbs.Coprime r) :
     ¬Simple (standardBlock σ hπ s r) := by
   intro hsimple
-  set D := standardBlock σ hπ s r
-  set d := s.natAbs.gcd r
   rcases Nat.eq_zero_or_pos r with rfl | hr
   · -- `D(s, 0)` is zero, hence not simple.
-    exact not_nontrivial (Fin 0 → L) ((simple_iff D).1 hsimple).1
+    exact not_nontrivial (Fin 0 → L) ((simple_iff _).1 hsimple).1
   have : NeZero r := ⟨hr.ne'⟩
-  have hd0 : 0 < d := Nat.gcd_pos_of_pos_right _ hr
-  have hd1 : d ≠ 1 := mt Nat.coprime_iff_gcd_eq_one.mpr hsr
-  obtain ⟨r', hr'⟩ := Nat.gcd_dvd_right s.natAbs r
-  obtain ⟨s', hs'⟩ := Int.natCast_dvd.2 (Nat.gcd_dvd_left s.natAbs r)
-  have hr'0 : 0 < r' := Nat.pos_of_mul_pos_left (hr'.symm ▸ hr)
-  have : NeZero r' := ⟨hr'0.ne'⟩
-  have hr'r : r' < r := by
-    rw [hr']
-    exact lt_mul_left hr'0 (by omega)
-  obtain ⟨w, hw0, hw⟩ := exists_ne_zero_frobenius_iterate_eq_zpow_smul (hπ := hπ) hσπ hs' hr'
-  let f := standardBlockLift (σ := σ) (hπ := hπ) (s := s') (r := r') (D := D) w hw
-  rcases (simple_iff D).1 hsimple |>.2 (LinearMap.range f.hom) fun _ => frobenius_mem_range f with
-    h | h
-  · apply hw0
-    rw [← standardBlockLift_hom_single_zero (hπ := hπ) w hw, LinearMap.range_eq_bot.1 h,
-      LinearMap.zero_apply]
-  · have := LinearMap.finrank_range_le f.hom
-    rw [h, finrank_top, finrank_standardBlock, finrank_standardBlock] at this
-    omega
+  exact not_noZeroDivisors_end_standardBlock (hπ := hπ) hσπ hsr inferInstance
 
 /-- **Simplicity of the standard blocks.** If `σ` fixes a uniformizer `π` of a discrete valuation
 of rank one which it preserves, then for `r > 0` the standard block `D(s, r)` is simple exactly
@@ -241,6 +268,19 @@ theorem simple_standardBlock_iff [NeZero r] {Γ₀ : Type*} [LinearOrderedCommGr
     Simple (standardBlock σ hπ s r) ↔ s.natAbs.Coprime r :=
   ⟨fun h => by_contra fun hsr => not_simple_standardBlock hσπ hsr h,
     simple_standardBlock hv hπu hσπ⟩
+
+/-- **The endomorphism ring of `D(s, r)` is a domain exactly when `s` and `r` are coprime**, for
+`r > 0`, if `σ` fixes a uniformizer `π` of a discrete valuation of rank one which it preserves. It
+is then a division ring, by the `DivisionRing (End X)` instance of
+`Mathlib.CategoryTheory.Preadditive.Schur` and `simple_standardBlock`. -/
+theorem isDomain_end_standardBlock_iff [NeZero r] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
+    {v : Valuation L Γ₀} [v.IsRankOneDiscrete] (hv : ∀ x, v (σ x) = v x)
+    (hπu : v.IsUniformizer π) (hσπ : σ π = π) :
+    IsDomain (End (standardBlock σ hπ s r)) ↔ s.natAbs.Coprime r := by
+  refine ⟨fun _ => by_contra fun hsr =>
+    not_noZeroDivisors_end_standardBlock (hπ := hπ) hσπ hsr inferInstance, fun hsr => ?_⟩
+  have := simple_standardBlock (hπ := hπ) hv hπu hσπ hsr
+  infer_instance
 
 end FiniteIsocrystal
 
