@@ -25,8 +25,9 @@ This file identifies `G` with the product `V × Q`, as a scheme and as an extens
 * As a scheme, `G` is the product `V × Q`: the general isomorphism
   `TauCeti.CommHopfAlgCat.IsShortExact.sectionProductAlgEquiv` of coordinate algebras
   `O(G) ≃ Sym P ⊗ O(Q)` induces the bijection of this file on points.
-* The kernel is the set of points `(x, 1)` when `s` preserves the identity, and the quotient map
-  is the second projection.
+* The kernel is the set of points `(x, 1)`, and the quotient map is the second projection. The
+  point `(x, 1)` is the image of `x + c(1, 1)` under the inclusion of `V`, for the factor set `c`
+  below; it is the image of `x` when `s` preserves the identity.
 * Suppose that `Q` acts linearly on `V` through a comodule structure on `P*` over `O(Q)`, in the
   sense that conjugation by a point `e` of `G` acts on `V` as the image of `e` in `Q` acts on
   `P*`. Then the group law of `G` is
@@ -56,6 +57,12 @@ The hypothesis on the conjugation action is stated as in
   **the twisted product law.**
 * `TauCeti.CommHopfAlgCat.IsShortExact.vectorProductPointsEquiv_eq_of_mapDomain_mul_eq`: the
   change of coordinates between two regular sections.
+* `TauCeti.CommHopfAlgCat.IsShortExact.vectorProductPointsEquiv_one_right_eq_inl` and
+  `TauCeti.CommHopfAlgCat.IsShortExact.vectorPointsExtension_inl_eq_vectorProductPointsEquiv`:
+  the kernel in product coordinates, for a regular section that need not preserve the identity.
+* `TauCeti.CommHopfAlgCat.IsShortExact.mapDomain_vectorProductPointsEquiv_of_comp_eq`: a
+  morphism of extensions that carries one regular section to another is the identity in their
+  product coordinates.
 * `TauCeti.CommHopfAlgCat.IsShortExact.vectorProductPointsEquiv_zero_one` and
   `TauCeti.CommHopfAlgCat.IsShortExact.inv_vectorProductPointsEquiv`: the identity and the
   inverse in product coordinates.
@@ -64,7 +71,7 @@ The hypothesis on the conjugation action is stated as in
 
 * J. S. Milne, *Algebraic Groups* (2017), §§15.9–15.10.
 * G. McNinch, *Levi decompositions of a linear algebraic group*, Transform. Groups 15 (2010),
-  §§2.2–2.3.
+  §§2.2–2.3 and §4.4.
 -/
 
 public section
@@ -149,6 +156,29 @@ theorem mapValue_vectorProductPointsEquiv {A B : CommAlgCat.{u} R} (φ : A ⟶ B
   rw [vectorProductPointsEquiv_apply, vectorProductPointsEquiv_apply, map_mul,
     h.mapValue_vectorPointsExtension_inl s hs φ, h.mapValue_vectorPointsSection s hs φ]
 
+/-- The point with product coordinates `(x, 1)` lies in the kernel: it is the image of
+`x + c(1, 1)`, where `c` is the regular factor set of the section. The regular section need not
+preserve the identity. -/
+theorem vectorProductPointsEquiv_one_right_eq_inl (A : CommAlgCat.{u} R)
+    (x : A ⊗[R] Module.Dual R P) :
+    h.vectorProductPointsEquiv s hs A (x, 1) =
+      (h.vectorPointsExtension s hs A).inl (Multiplicative.ofAdd
+        (x + Comodule.pointTwoCochain (Module.Dual R P) (1 : WithConv (D →ₐ[R] A)).ofConv
+          (1 : WithConv (D →ₐ[R] A)).ofConv (h.vectorFactorSet s hs))) := by
+  rw [vectorProductPointsEquiv_apply, ofAdd_add, map_mul,
+    h.pointTwoCochain_vectorFactorSet s hs A 1 1, ofAdd_toAdd,
+    GroupExtension.inl_factorSetFun_one_one]
+
+/-- The point `x` of the kernel has product coordinates `(x - c(1, 1), 1)`, where `c` is the
+regular factor set of the section. The regular section need not preserve the identity. -/
+theorem vectorPointsExtension_inl_eq_vectorProductPointsEquiv (A : CommAlgCat.{u} R)
+    (x : A ⊗[R] Module.Dual R P) :
+    (h.vectorPointsExtension s hs A).inl (Multiplicative.ofAdd x) =
+      h.vectorProductPointsEquiv s hs A
+        (x - Comodule.pointTwoCochain (Module.Dual R P) (1 : WithConv (D →ₐ[R] A)).ofConv
+          (1 : WithConv (D →ₐ[R] A)).ofConv (h.vectorFactorSet s hs), 1) := by
+  rw [vectorProductPointsEquiv_one_right_eq_inl, sub_add_cancel]
+
 /-- The points of the kernel have product coordinates `(x, 1)`, when the regular section
 preserves the identity. -/
 theorem vectorProductPointsEquiv_one_right
@@ -156,12 +186,20 @@ theorem vectorProductPointsEquiv_one_right
     (A : CommAlgCat.{u} R) (x : A ⊗[R] Module.Dual R P) :
     h.vectorProductPointsEquiv s hs A (x, 1) =
       (h.vectorPointsExtension s hs A).inl (Multiplicative.ofAdd x) := by
-  rw [vectorProductPointsEquiv_apply, h.vectorPointsSection_one s hs hunit A, mul_one]
+  rw [vectorProductPointsEquiv_one_right_eq_inl,
+    h.pointTwoCochain_vectorFactorSet_one_left s hs hunit A 1, add_zero]
 
 /-- The values of the regular section have product coordinates `(0, g)`. -/
 theorem vectorProductPointsEquiv_zero_left (A : CommAlgCat.{u} R) (g : WithConv (D →ₐ[R] A)) :
     h.vectorProductPointsEquiv s hs A (0, g) = h.vectorPointsSection s hs A g := by
   rw [vectorProductPointsEquiv_apply, ofAdd_zero, map_one, one_mul]
+
+/-- The regular section itself is the point with product coordinates `(0, id)`, over the
+coordinate algebra of the quotient. -/
+theorem vectorProductPointsEquiv_zero_toConv_id :
+    h.vectorProductPointsEquiv s hs (CommAlgCat.of R D) (0, toConv (AlgHom.id R D)) = toConv s := by
+  rw [vectorProductPointsEquiv_zero_left, vectorPointsSection_apply, ofConv_toConv,
+    AlgHom.id_comp]
 
 /-- The identity of a vector extension has product coordinates `(0, 1)`, when the regular section
 preserves the identity. -/
@@ -186,6 +224,21 @@ theorem vectorProductPointsEquiv_eq_of_mapDomain_mul_eq {t : E →ₐ[R] D}
         (x + Comodule.pointCochain (Module.Dual R P) g.ofConv a, g) := by
   simp only [vectorProductPointsEquiv_apply, vectorPointsExtension_inl,
     vectorPointsSection_apply, ← ha A g, ofAdd_add, map_mul, mul_assoc]
+
+/-- **A morphism of vector extensions in product coordinates.** A morphism `φ` between two
+extensions of the same affine group by the same vector group that commutes with the kernel
+inclusions and carries a regular section `s'` of the second extension to the regular section `s`
+of the first is, on points, the identity in the product coordinates of the two sections. -/
+theorem mapDomain_vectorProductPointsEquiv_of_comp_eq {E' : _root_.CommHopfAlgCat.{u} R}
+    {p' : D ⟶ E'} {i' : E' ⟶ _root_.CommHopfAlgCat.of R (SymmetricAlgebra R P)}
+    (h' : IsShortExact p' i') (φ : E ⟶ E') (hi : φ ≫ i' = i) (s' : E' →ₐ[R] D)
+    (hs' : s'.comp p'.hom.toAlgHom = AlgHom.id R D) (hss : s'.comp φ.hom.toAlgHom = s)
+    (A : CommAlgCat.{u} R) (q : (A ⊗[R] Module.Dual R P) × WithConv (D →ₐ[R] A)) :
+    BialgHom.mapDomain φ.hom (h'.vectorProductPointsEquiv s' hs' A q) =
+      h.vectorProductPointsEquiv s hs A q := by
+  rw [vectorProductPointsEquiv_apply, vectorProductPointsEquiv_apply, map_mul,
+    h.mapDomain_vectorPointsExtension_inl_of_comp_eq s hs h' φ hi s' hs',
+    h.mapDomain_vectorPointsSection_of_comp_eq s hs h' φ s' hs' hss]
 
 section LinearAction
 

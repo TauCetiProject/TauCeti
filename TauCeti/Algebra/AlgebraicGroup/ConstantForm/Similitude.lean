@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Product
 public import TauCeti.LinearAlgebra.Matrix.IdealEntries
+import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 import TauCeti.LinearAlgebra.Matrix.Congruence
 
 /-!
@@ -67,8 +68,13 @@ None of these identities uses a property of `C`.
   `X C Xᵀ - r C`.
 * `TauCeti.ConstantFormSimilitude.definingHopfIdeal`: the Hopf ideal its entries generate, and
   `definingHopfIdeal_toIdeal_le_ker_iff`, the criterion for a coordinate morphism to kill it.
+* `TauCeti.ConstantFormSimilitude.finiteTypeCoordinateHopfAlgebra`: the coordinate Hopf algebra
+  of the similitude group scheme, bundled with its finite-type property, which it inherits from
+  the finitely generated ambient algebra (`instAlgebraFiniteTypeAmbientHopfAlgebra`);
+  `finiteTypeCoordinateHopfAlgebra_obj` identifies its underlying object.
 * `TauCeti.ConstantFormSimilitude.coordinateMap`: the quotient coordinate morphism, with
-  `coordinateMap_relationMatrix`: the relations `X C Xᵀ = r C` hold in the quotient.
+  `coordinateMap_relationMatrix`: the relations `X C Xᵀ = r C` hold in the quotient, also written
+  with the generic matrix of `GLₙ` in `coordinateMap_inl_genericMatrix_mul_mul_transpose_apply`.
 * `TauCeti.ConstantFormSimilitude.groupScheme` and `TauCeti.ConstantFormSimilitude.inclusion`:
   the similitude group scheme and its closed immersion into `GLₙ × 𝔾_m`.
 * `TauCeti.ConstantFormSimilitude.multiplier` and
@@ -121,6 +127,12 @@ variable (R : Type u) [CommRing R] (n : ℕ)
 noncomputable def ambientHopfAlgebra : _root_.CommHopfAlgCat.{u} R :=
   _root_.CommHopfAlgCat.of R (GeneralLinear.coordinateHopfAlgebra R n ⊗[R] R[T;T⁻¹])
 
+/-- The coordinate Hopf algebra `O(GLₙ) ⊗[R] R[T;T⁻¹]` of `GLₙ × 𝔾_m` is finitely generated. -/
+instance instAlgebraFiniteTypeAmbientHopfAlgebra :
+    Algebra.FiniteType R (ambientHopfAlgebra R n) := by
+  unfold ambientHopfAlgebra
+  exact FiniteTypeCommHopfAlgCat.tensorProduct_finiteType _ _
+
 /-- The coordinate morphism `x ↦ x ⊗ 1` of the projection `GLₙ × 𝔾_m → GLₙ`. -/
 noncomputable def inl : GeneralLinear.coordinateHopfAlgebra R n ⟶ ambientHopfAlgebra R n :=
   _root_.CommHopfAlgCat.ofHom
@@ -135,6 +147,12 @@ noncomputable def inr : _root_.CommHopfAlgCat.of R R[T;T⁻¹] ⟶ ambientHopfAl
 /-- The generic matrix of the `GLₙ` factor, read in the ambient product coordinate algebra. -/
 noncomputable def matrixCoord : Matrix (Fin n) (Fin n) (ambientHopfAlgebra R n) :=
   (GeneralLinear.genericMatrix R n).map (inl R n).hom
+
+/-- The generic matrix of the product is the image of that of `GLₙ` under the left tensor
+inclusion. -/
+theorem matrixCoord_def :
+    matrixCoord R n = (GeneralLinear.genericMatrix R n).map (inl R n).hom := by
+  rw [matrixCoord]
 
 /-- The coordinate `T` of the `𝔾_m` factor, read in the ambient product coordinate algebra: the
 multiplier coordinate. -/
@@ -360,6 +378,22 @@ theorem definingHopfIdeal_toIdeal_le_ker_iff {T : Type*} [Ring T] [Algebra R T]
 noncomputable abbrev coordinateHopfAlgebra : _root_.CommHopfAlgCat.{u} R :=
   CommHopfAlgCat.quotient (ambientHopfAlgebra R n) (definingHopfIdeal R n C)
 
+/-- The coordinate Hopf algebra of the similitude group scheme of `C`, bundled with its
+finite-type property: it is a quotient of the finitely generated algebra
+`O(GLₙ) ⊗[R] R[T;T⁻¹]`. -/
+noncomputable def finiteTypeCoordinateHopfAlgebra : FiniteTypeCommHopfAlgCat R :=
+  FiniteTypeCommHopfAlgCat.quotient
+    (⟨ambientHopfAlgebra R n, (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩ :
+      FiniteTypeCommHopfAlgCat R)
+    (definingHopfIdeal R n C)
+
+/-- The finite-type package has the similitude coordinate Hopf algebra as its underlying
+object. -/
+@[simp]
+theorem finiteTypeCoordinateHopfAlgebra_obj :
+    (finiteTypeCoordinateHopfAlgebra R n C).obj = coordinateHopfAlgebra R n C := by
+  rw [finiteTypeCoordinateHopfAlgebra]
+
 /-- The quotient coordinate morphism from `O(GLₙ × 𝔾_m)` to the coordinate Hopf algebra of the
 similitude group scheme. -/
 noncomputable def coordinateMap : ambientHopfAlgebra R n ⟶ coordinateHopfAlgebra R n C :=
@@ -389,6 +423,27 @@ theorem coordinateMap_relationMatrix (i j : Fin n) :
   exact (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mpr
     (HopfIdeal.mem_toIdeal.mp (definingHopfIdeal_toIdeal R n C ▸
       Ideal.subset_span (relationMatrix_mem_relationSet R n C i j)))
+
+/-- In the coordinate Hopf algebra of the similitude group scheme of `C`, the image of the generic
+matrix `X` of `GLₙ` satisfies `X C Xᵀ = r C`, for the multiplier coordinate `r`. -/
+theorem coordinateMap_inl_genericMatrix_mul_mul_transpose_apply (i j : Fin n) :
+    (coordinateMap R n C).hom ((inl R n).hom ((GeneralLinear.genericMatrix R n *
+        C.map (algebraMap R (GeneralLinear.coordinateHopfAlgebra R n)) *
+          (GeneralLinear.genericMatrix R n)ᵀ) i j)) =
+      (coordinateMap R n C).hom (multiplierCoord R n) * algebraMap R _ (C i j) := by
+  have h := coordinateMap_relationMatrix R n C i j
+  rw [relationMatrix_def, Matrix.sub_apply, map_sub, sub_eq_zero, Matrix.smul_apply, smul_eq_mul,
+    map_mul] at h
+  have hC : (C.map (algebraMap R (GeneralLinear.coordinateHopfAlgebra R n))).map (inl R n).hom =
+      C.map (algebraMap R (ambientHopfAlgebra R n)) := by
+    ext a b
+    simp only [Matrix.map_apply, AlgHomClass.commutes]
+  have hX : (GeneralLinear.genericMatrix R n *
+        C.map (algebraMap R (GeneralLinear.coordinateHopfAlgebra R n)) *
+          (GeneralLinear.genericMatrix R n)ᵀ).map (inl R n).hom =
+      matrixCoord R n * C.map (algebraMap R _) * (matrixCoord R n)ᵀ := by
+    rw [matrixCoord_def, Matrix.map_mul, Matrix.map_mul, Matrix.transpose_map, hC]
+  rw [← Matrix.map_apply (f := (inl R n).hom), hX, h, Matrix.map_apply, AlgHomClass.commutes]
 
 /-! ### The group scheme, its closed immersion and the multiplier -/
 

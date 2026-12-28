@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.Multiplier.Measure
 public import TauCeti.MeasureTheory.Function.Lp.Convolution.ComplexMeasure
+import TauCeti.Analysis.Fourier.Multiplier.Extension
 
 /-!
 # Realizing Fourier–Stieltjes multipliers by convolution

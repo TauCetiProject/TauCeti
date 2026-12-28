@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.BlockWeight
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
+import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Overgroup
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Borel
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Normalizer
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Borel
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Classification
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.TitsSystem
@@ -41,6 +43,11 @@ the general-linear Tits system, whose standard parabolics are the rational point
 the upper-triangular Borel subgroup and applies the classification of reduced closed subgroups
 containing it, `GeneralLinear.exists_unique_standardWeight_eq`.
 
+**Every parabolic is self-normalizing.** Over an algebraically closed field, a closed subgroup
+scheme `P` of `GLₙ₊₁` containing some Borel subgroup, standard or not, satisfies `g P g⁻¹ = P`
+exactly when `g ∈ P(k)`, and `P(k)` is its own normalizer in `GLₙ₊₁(k)`.
+This transports the self-normalization of the upper-triangular subgroup along conjugation.
+
 ## Main declarations
 
 All declarations below are in the `TauCeti.GeneralLinear` namespace.
@@ -57,11 +64,14 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
   parabolic subgroups.
 * `parabolicConjugacyClassEquiv`: the bijection `J ↦ P_J` from the subsets of `Fin n` to the
   conjugacy classes of parabolic subgroups, with inverse the type.
+* `conjugate_eq_self_iff_of_isBorelOverAlgClosed_of_le` and
+  `normalizer_quotientPointsSubgroup_of_isBorelOverAlgClosed_of_le`: every parabolic subgroup is
+  its own normalizer.
 
 ## References
 
 * J. E. Humphreys, *Linear Algebraic Groups*, GTM 21, §29.3 and §30.1.
-* J. S. Milne, *Algebraic Groups* (2017), Theorem 21.91.
+* J. S. Milne, *Algebraic Groups* (2017), Corollary 17.49 and Theorem 21.91.
 * N. Bourbaki, *Groupes et algèbres de Lie*, Ch. IV, §2, nos. 5–6.
 -/
 
@@ -129,6 +139,39 @@ theorem eq_of_conjugate_standardWeight_eq_conjugate {J K : Finset (Fin n)}
   refine ((conjugate_weightParabolicDefiningHopfIdeal_standardWeight_eq_iff J K (h⁻¹ * g)).mp
     ?_).1
   rw [HopfIdeal.conjugate_mul, hgh, HopfIdeal.conjugate_inv_conjugate]
+
+/-- **Closed overgroups of Borel subgroups of `GLₙ₊₁` are self-normalizing.** Over an
+algebraically closed field, let `P` be a closed subgroup scheme of `GLₙ₊₁` containing some Borel
+subgroup, for instance a parabolic subgroup. A rational point `g` satisfies `g P g⁻¹ = P` exactly
+when `g ∈ P(k)`. Unlike `conjugate_weightParabolicDefiningHopfIdeal_standardWeight_eq_iff`, `P`
+need not contain the upper-triangular subgroup, and it need not be reduced. -/
+theorem conjugate_eq_self_iff_of_isBorelOverAlgClosed_of_le
+    {I C : HopfIdeal k (coordinateHopfAlgebra k (n + 1))}
+    (hC : HopfIdeal.IsBorelOverAlgClosed k
+      (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1))) C)
+    (hIC : I ≤ C) (g : WithConv (coordinateHopfAlgebra k (n + 1) →ₐ[k] k)) :
+    I.conjugate g = I ↔ g ∈ CommHopfAlgCat.quotientPointsSubgroup
+      (coordinateHopfAlgebra k (n + 1)) I (CommAlgCat.of k k) :=
+  have : IsAlgClosed k := ((HopfIdeal.isBorelOverAlgClosed_iff _ _ _).mp hC).1
+  (UpperTriangular.isBorelOverAlgClosed_definingHopfIdeal k (n + 1)).conjugate_eq_self_iff_of_le
+    (fun g ↦ (UpperTriangular.conjugate_eq_self_iff _ le_rfl g).mp) hC hIC g
+
+/-- **Every parabolic subgroup of `GLₙ₊₁` is its own normalizer.** Over an algebraically closed
+field, let `P` be a closed subgroup scheme of `GLₙ₊₁` containing some Borel subgroup, for instance
+a parabolic subgroup. Then `P(k)` is its own normalizer in `GLₙ₊₁(k)`. -/
+theorem normalizer_quotientPointsSubgroup_of_isBorelOverAlgClosed_of_le
+    {I C : HopfIdeal k (coordinateHopfAlgebra k (n + 1))}
+    (hC : HopfIdeal.IsBorelOverAlgClosed k
+      (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1))) C)
+    (hIC : I ≤ C) :
+    Subgroup.normalizer (CommHopfAlgCat.quotientPointsSubgroup
+        (coordinateHopfAlgebra k (n + 1)) I (CommAlgCat.of k k) : Set _) =
+      CommHopfAlgCat.quotientPointsSubgroup
+        (coordinateHopfAlgebra k (n + 1)) I (CommAlgCat.of k k) :=
+  have : IsAlgClosed k := ((HopfIdeal.isBorelOverAlgClosed_iff _ _ _).mp hC).1
+  (UpperTriangular.isBorelOverAlgClosed_definingHopfIdeal k (n + 1)
+    ).normalizer_quotientPointsSubgroup_of_le
+    (fun g ↦ (UpperTriangular.conjugate_eq_self_iff _ le_rfl g).mp) hC hIC
 
 section AlgClosed
 

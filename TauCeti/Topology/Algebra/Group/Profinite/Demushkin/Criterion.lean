@@ -80,7 +80,7 @@ include hr in
 that of `F`, because `⟪r⟫ ≤ Φ(F)`. -/
 private theorem dualMap_bijective :
     Function.Bijective ((e.toContinuousMonoidHom.comp
-      (Subgroup.quotientMkContinuousMonoidHom
+      (QuotientTopGroup.mk
         (normalClosure {r}).topologicalClosure)).continuousZModDualMap (n := p)) := by
   rw [ContinuousMonoidHom.continuousZModDualMap_comp, LinearMap.coe_comp]
   exact (continuousZModDualMap_quotientMk_bijective
@@ -100,10 +100,10 @@ theorem cupFp_eq_zero_iff_degreeOneForm_eq_zero (a b : cohomFp p G 1) :
     cupFp p G a b = 0 ↔
       degreeOneForm (gradedMk p (freeProP p X) 1
           ⟨r, (pLowerCentralSeries_one_eq_proPFrattini Fact.out).symm.le hr⟩)
-        ((e.toContinuousMonoidHom.comp (Subgroup.quotientMkContinuousMonoidHom
+        ((e.toContinuousMonoidHom.comp (QuotientTopGroup.mk
           (normalClosure {r}).topologicalClosure)).continuousZModDualMap
             (cohomFpLinearEquivContinuousZModDual p G a))
-        ((e.toContinuousMonoidHom.comp (Subgroup.quotientMkContinuousMonoidHom
+        ((e.toContinuousMonoidHom.comp (QuotientTopGroup.mk
           (normalClosure {r}).topologicalClosure)).continuousZModDualMap
             (cohomFpLinearEquivContinuousZModDual p G b)) = 0 := by
   have : CompactSpace G := e.toHomeomorph.compactSpace

@@ -230,6 +230,13 @@ instance id : BandPreserving bF bF (StrongTrans.id F) where
     rfl
 
 open scoped Pseudofunctor.StrongTrans in
+variable (bF) in
+/-- The identity `𝟙 F` of the bicategory of pseudofunctors preserves every banding. It is
+`StrongTrans.id F`, but instance search does not identify the two spellings. -/
+instance categoryStruct_id : BandPreserving bF bF (𝟙 F) :=
+  BandPreserving.id bF
+
+open scoped Pseudofunctor.StrongTrans in
 /-- The restriction of a band-preserving transformation `η` to the slice site over `U`, the
 whiskering of `η` by `(Over.forget U).op`, preserves the restricted bands. -/
 instance over (η : F ⟶ G) [BandPreserving bF bG η] (U : C) :

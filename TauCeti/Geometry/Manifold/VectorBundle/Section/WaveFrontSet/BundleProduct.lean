@@ -666,7 +666,8 @@ theorem ofSection_bundleProduct (u : Cₛ^∞⟮I; F, V⟯) (T : BundleDistribut
     congrArg _ (funext fun x ↦ (contractSection_apply hα u x).symm)
   rw [mapCLM_comp, mapCLM_eq_sum_smulLeftDualCLM _ (Finset.univ : Finset Unit)
       (fun _ ↦ contractSection hα u) (fun _ ↦ hβ) fun x ↦ ?_,
-    product_congr ((mapCLM_ofSection hα u.contMDiff.continuous).trans hαu) rfl, ofSection_product]
+    product_congr ((mapCLM_ofSection hα
+      (u.contMDiff.continuous.locallyIntegrableSection I)).trans hαu) rfl, ofSection_product]
   · simp
   · refine ContinuousLinearMap.ext fun w ↦ ?_
     simp [bundleTmul_apply]
@@ -685,7 +686,8 @@ theorem bundleProduct_ofSection (S : BundleDistribution I M F V) (u : Cₛ^∞�
     congrArg _ (funext fun x ↦ (contractSection_apply hβ u x).symm)
   rw [mapCLM_comp, mapCLM_eq_sum_smulLeftDualCLM _ (Finset.univ : Finset Unit)
       (fun _ ↦ contractSection hβ u) (fun _ ↦ hα) fun x ↦ ?_,
-    product_congr rfl ((mapCLM_ofSection hβ u.contMDiff.continuous).trans hβu), product_ofSection]
+    product_congr rfl ((mapCLM_ofSection hβ
+      (u.contMDiff.continuous.locallyIntegrableSection I)).trans hβu), product_ofSection]
   · simp
   · refine ContinuousLinearMap.ext fun v ↦ ?_
     simp [mul_comm]

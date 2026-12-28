@@ -285,24 +285,9 @@ theorem completeSpace_of_ricci_bound {S : Set ℝ} (hS : Convex ℝ S)
   have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
   let : PseudoEMetricSpace (WithMetric (g s)) := .ofRiemannianMetric I (WithMetric (g s))
   let : PseudoEMetricSpace (WithMetric (g t)) := .ofRiemannianMetric I (WithMetric (g t))
-  intro hc
-  have : CompleteSpace (WithMetric (g s)) := hc
-  let C : ℝ≥0 := .mk (Real.exp (K * |s - t|)) (Real.exp_pos _).le
-  have hL : LipschitzWith C (fun x : WithMetric (g t) ↦ toWithMetric (g s) x.ofWithMetric) := by
-    intro x y
-    -- Convert both metric-copy distances through their Riemannian-manifold instances.
-    rw [IsRiemannianManifold.out (I := I), IsRiemannianManifold.out (I := I)]
-    have h := riemannianEDist_le_exp_mul_of_ricci_bound g hS heq K hRic ht hs
-      x.ofWithMetric y.ofWithMetric
-    have hcoe : (C : ℝ≥0∞) = ENNReal.ofReal (Real.exp (K * |s - t|)) :=
-      ENNReal.ofReal_coe_nnreal.symm
-    simpa only [toWithMetric_ofWithMetric, hcoe] using h
-  exact CompleteSpace.of_comp_eq_id
-    (fun x : WithMetric (g s) ↦ toWithMetric (g t) x.ofWithMetric)
-    (fun x : WithMetric (g t) ↦ toWithMetric (g s) x.ofWithMetric)
-    (by
-      funext x
-      simp only [Function.comp_apply, toWithMetric_ofWithMetric, id_eq])
-    (continuous_toWithMetric.comp continuous_ofWithMetric) hL.uniformContinuous
+  let D : ℝ≥0 := .mk (Real.exp (K * |s - t|)) (Real.exp_pos _).le
+  refine WithMetric.completeSpace_withMetric_of_inner_le (D := D) fun x v ↦ ?_
+  exact inner_self_le_exp_sq_of_ricci_bound g hS x v
+    (fun τ hτ ↦ heq τ hτ x v) K (fun τ hτ ↦ hRic τ hτ x v) ht hs
 
 end TauCeti.Manifold

@@ -20,7 +20,13 @@ are proximal maps.
 For monotone `Γ` and `γ > 0` the defining point is unique whenever it exists
 (`TauCeti.IsMonotoneSet.resolvent_eq`), and the resolvent is firmly nonexpansive on the set of
 `z` where it exists (`TauCeti.IsMonotoneSet.firmlyNonexpansiveOn_resolvent`). By Minty's theorem
-it exists everywhere when `Γ` is maximal monotone and `E` is complete (`TauCeti.resolvent_spec`).
+it exists everywhere when `Γ` is maximal monotone and `E` is complete (`TauCeti.resolvent_spec`);
+then `J_{γΓ} z = x` exactly when `(x, γ⁻¹ • (z - x)) ∈ Γ` (`Maximal.resolvent_eq_iff`),
+`J_{γΓ} (z - γ • u) = z` exactly when `(z, -u) ∈ Γ` (`Maximal.resolvent_sub_smul_eq_self_iff`),
+which identifies the fixed points of forward–backward maps, and the reflected resolvent
+`2 • J_{γΓ} - id` is nonexpansive (`Maximal.lipschitzWith_reflection_resolvent`).
+Monotonicity also bounds the norm of the scaled step `γ⁻¹ • (z - J_{γΓ} z)`
+(`TauCeti.IsMonotoneSet.norm_le_of_sub_eq_smul`).
 Conversely every firmly nonexpansive map `T` of `E` is the resolvent of the maximal monotone set
 `{(T z, z - T z)}` (`TauCeti.maximal_graph_resolvent_eq`).
 
@@ -28,7 +34,8 @@ Conversely every firmly nonexpansive map `T` of `E` is the resolvent of the maxi
 
 * H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*, 2nd ed., CMS Books in Mathematics, Springer, 2017: Proposition 23.2, p. 393,
-  Proposition 23.8 and Corollary 23.9, pp. 395–396, and Corollary 23.11, p. 396.
+  Proposition 23.8 and Corollary 23.9, pp. 395–396, Corollary 23.11, p. 396, and
+  Proposition 26.1(iv).
 -/
 
 public section
@@ -94,6 +101,23 @@ theorem IsMonotoneSet.firmlyNonexpansiveOn_resolvent (hΓ : IsMonotoneSet (inner
   rw [innerₗ_apply_apply, ← smul_sub, inner_smul_right] at h
   exact nonneg_of_mul_nonneg_right (by linarith) (inv_pos.2 hγ)
 
+/-- If `(y, v)` and `(y', v')` lie in a monotone set and `y - y' = γ • v'` with `γ > 0`, then
+`‖v'‖ ≤ ‖v‖`. For `y' = J_{γΓ} y` and `v' = γ⁻¹ • (y - y')` this bounds the Yosida approximation
+at `y` by any `v` with `(y, v) ∈ Γ`, so the scaled steps of the proximal-point iteration do not
+grow in norm. -/
+theorem IsMonotoneSet.norm_le_of_sub_eq_smul {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {Γ : Set (E × E)} (hΓ : IsMonotoneSet (innerₗ E) Γ) {y y' v v' : E}
+    {γ : ℝ} (hγ : 0 < γ) (h : (y, v) ∈ Γ) (h' : (y', v') ∈ Γ) (hy : y - y' = γ • v') :
+    ‖v'‖ ≤ ‖v‖ := by
+  have hmono := hΓ.nonneg h h'
+  simp only [innerₗ_apply_apply, hy, real_inner_smul_left, inner_sub_right,
+    real_inner_self_eq_norm_sq] at hmono
+  -- Monotonicity gives `‖v'‖ ^ 2 ≤ ⟪v', v⟫ ≤ ‖v'‖ * ‖v‖`.
+  have hle : ‖v'‖ ^ 2 ≤ ‖v'‖ * ‖v‖ :=
+    (sub_nonneg.1 (nonneg_of_mul_nonneg_right (by rwa [mul_sub]) hγ)).trans
+      (real_inner_le_norm v' v)
+  nlinarith [norm_nonneg v', norm_nonneg v]
+
 /-- **Resolvents of maximal monotone sets** (Bauschke–Combettes, Corollary 23.11(i)): for
 maximal monotone `Γ` in a real Hilbert space and `γ > 0`, every `z` has exactly one `x` with
 `(x, γ⁻¹ • (z - x)) ∈ Γ`, and the resolvent `J_{γΓ}` is firmly nonexpansive on `E`. -/
@@ -108,6 +132,34 @@ theorem resolvent_spec [CompleteSpace E] (hΓ : Maximal (IsMonotoneSet (innerₗ
   refine ⟨fun z ↦ ?_, (hΓ.prop.firmlyNonexpansiveOn_resolvent hγ).mono fun z _ ↦ hex z⟩
   obtain ⟨x, hx⟩ := hex z
   exact ⟨x, hx, fun _ hy ↦ hΓ.prop.resolvent_unique hγ hy hx⟩
+
+/-- **Graph of the resolvent**: for a maximal monotone `Γ` in a real Hilbert space and `γ > 0`,
+`J_{γΓ} z = x` exactly when `(x, γ⁻¹ • (z - x)) ∈ Γ`. -/
+theorem _root_.Maximal.resolvent_eq_iff [CompleteSpace E]
+    (hΓ : Maximal (IsMonotoneSet (innerₗ E)) Γ) (hγ : 0 < γ) :
+    resolvent Γ γ z = x ↔ (x, γ⁻¹ • (z - x)) ∈ Γ := by
+  refine ⟨fun h ↦ ?_, hΓ.prop.resolvent_eq hγ⟩
+  subst x
+  exact resolvent_mem ((resolvent_spec hΓ hγ).1 z)
+
+/-- **Fixed points of forward–backward maps** (Bauschke–Combettes, Proposition 26.1(iv)): for a
+maximal monotone `Γ` in a real Hilbert space and `γ > 0`, `J_{γΓ} (z - γ • u) = z` exactly when
+`(z, -u) ∈ Γ`. With `u = C z` the fixed points of `x ↦ J_{γΓ} (x - γ • C x)` are the zeros of
+`Γ + C`. -/
+theorem _root_.Maximal.resolvent_sub_smul_eq_self_iff [CompleteSpace E]
+    (hΓ : Maximal (IsMonotoneSet (innerₗ E)) Γ) (hγ : 0 < γ) {u : E} :
+    resolvent Γ γ (z - γ • u) = z ↔ (z, -u) ∈ Γ := by
+  rw [hΓ.resolvent_eq_iff hγ, sub_sub_cancel_left, smul_neg, smul_smul, inv_mul_cancel₀ hγ.ne',
+    one_smul]
+
+/-- For maximal monotone `Γ` in a real Hilbert space and `γ > 0`, the reflected resolvent
+`2 • J_{γΓ} - id` is nonexpansive (Bauschke–Combettes, Corollary 23.11(ii)). -/
+theorem _root_.Maximal.lipschitzWith_reflection_resolvent [CompleteSpace E]
+    (hΓ : Maximal (IsMonotoneSet (innerₗ E)) Γ) (hγ : 0 < γ) :
+    LipschitzWith 1 fun z ↦ (2 : ℝ) • resolvent Γ γ z - z :=
+  lipschitzOnWith_univ.1
+    ((FirmlyNonexpansiveOn.iff_lipschitzOnWith_reflection (𝕜 := ℝ) _ _).1
+      (resolvent_spec hΓ hγ).2)
 
 /-- **Every firmly nonexpansive map is a resolvent** (Bauschke–Combettes, Proposition 23.8 and
 Corollary 23.9): for `T` firmly nonexpansive on `E`, the set `{(T z, z - T z)}` is maximal

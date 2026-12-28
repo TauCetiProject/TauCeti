@@ -5,13 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 public import TauCeti.Analysis.SpecialFunctions.Exp.Negative
 public import TauCeti.Geometry.Euclidean.Voronoi.Flower
+public import TauCeti.Geometry.Euclidean.Voronoi.Tessellation
 public import TauCeti.Probability.PointProcess.Poisson.Laplace
+import TauCeti.Probability.PointProcess.Poisson.ConvexHull
+import TauCeti.Probability.PointProcess.Poisson.IntegerValued
 
 /-!
-# Containment probabilities of the Poisson–Voronoi tessellation
+# The Poisson–Voronoi tessellation and its containment probabilities
+
+Let `N` be a Poisson random measure on a nontrivial finite-dimensional real inner product space
+`E` whose intensity is an additive Haar measure, for instance `γ` times Lebesgue measure with
+`γ > 0`. Almost surely its atoms form a closed discrete set whose convex hull is the whole space,
+so by the Voronoi tessellation theorem their Voronoi cells form a tessellation of `E`, face to
+face (`TauCeti.isFaceToFace_voronoiTess`), in which every cell is the cell of exactly one atom.
 
 Let `N` be a Poisson random measure on a normed group `E` with σ-finite intensity `Λ`, and
 consider the Voronoi tessellation of its atoms together with the origin. A set `K` lies in the
@@ -29,6 +39,10 @@ finite-dimensional real inner product space with Lebesgue measure, the flower of
 
 ## Main results
 
+* `TauCeti.Probability.IsPoissonRandomMeasure.ae_isTessellation_voronoiTess`: for an additive
+  Haar intensity, the Voronoi cells of the atoms almost surely form a tessellation.
+* `TauCeti.Probability.IsPoissonRandomMeasure.ae_bijOn_voronoiCellNC`: almost surely, taking the
+  Voronoi cell is a bijection from the atoms onto the cells of this tessellation.
 * `TauCeti.Probability.IsPoissonRandomMeasure.measure_setOf_subset_voronoiCellSet`: `K` lies in
   the Voronoi cell of the origin with probability `exp(-Λ(D(K)))`.
 * `TauCeti.poissonVoronoi_containment`: for the intensity `γ μ`, a set `K` with `μ(D(K)) < ∞`
@@ -37,6 +51,8 @@ finite-dimensional real inner product space with Lebesgue measure, the flower of
 
 ## References
 
+* R. Schneider, W. Weil, *Stochastic and Integral Geometry*, Springer, 2008, Theorem 10.2.2,
+  p. 472.
 * D. Coupier (ed.), *Stochastic Geometry: Modern Research Frontiers*, Lecture Notes in
   Mathematics 2237, Springer, 2019, Chapter 1 (P. Calka, *Some classical problems in random
   geometry*), §1.3.4.3, pp. 18–19.
@@ -56,6 +72,39 @@ namespace TauCeti
 variable {Ω E : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
 namespace Probability
+
+section Tessellation
+
+variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {N : Ω → Measure E} {Λ : Measure E} [Λ.IsAddHaarMeasure]
+
+/-- **The Poisson–Voronoi tessellation.** In a nontrivial finite-dimensional real inner product
+space, for a Poisson random measure whose intensity is an additive Haar measure, for instance
+`ENNReal.ofReal γ • volume` with `γ > 0` (`MeasureTheory.Measure.IsAddHaarMeasure.smul`), the
+Voronoi cells of the atoms almost surely form a tessellation; it is face to face by
+`TauCeti.isFaceToFace_voronoiTess`. -/
+theorem IsPoissonRandomMeasure.ae_isTessellation_voronoiTess [Nontrivial E]
+    (h : IsPoissonRandomMeasure P N Λ) :
+    ∀ᵐ ω ∂P, IsTessellation (voronoiTess (N ω).positiveSingletons) := by
+  filter_upwards [h.ae_isClosed_positiveSingletons, h.ae_isDiscrete_positiveSingletons,
+    h.ae_convexHull_positiveSingletons_eq_univ] with ω hc hd hconv
+  exact isTessellation_voronoiTess hd hc hconv
+
+/-- **One cell per point.** In a finite-dimensional real inner product space, for a Poisson random
+measure whose intensity is an additive Haar measure, almost surely taking the Voronoi cell, as the
+map `voronoiCellNC`, is a bijection from the atoms onto the cells of the Poisson–Voronoi
+tessellation. -/
+theorem IsPoissonRandomMeasure.ae_bijOn_voronoiCellNC (h : IsPoissonRandomMeasure P N Λ) :
+    ∀ᵐ ω ∂P, BijOn (voronoiCellNC (N ω).positiveSingletons) (N ω).positiveSingletons
+      (voronoiTess (N ω).positiveSingletons) := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · -- In the zero space every set is compact.
+    exact .of_forall fun ω ↦ bijOn_voronoiCellNC fun x _ ↦ (subsingleton_of_subsingleton).isCompact
+  · -- Otherwise the atoms almost surely have the whole space as convex hull.
+    filter_upwards [h.ae_convexHull_positiveSingletons_eq_univ] with ω hconv
+    exact bijOn_voronoiCellNC fun x _ ↦ isCompact_voronoiCellSet (by simp [hconv])
+
+end Tessellation
 
 /-- **Containment in the cell of the origin.** On a standard Borel normed group, for a Poisson
 random measure `N` with σ-finite intensity `Λ` and any set `K`, the probability that `K` lies in

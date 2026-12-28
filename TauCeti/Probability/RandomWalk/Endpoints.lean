@@ -5,10 +5,13 @@ Authors: Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Distributions.Binomial
 public import TauCeti.Probability.RandomWalk.Simple
 public import TauCeti.Probability.IndependentSeries.PartialSum
 import TauCeti.Analysis.Normed.Module.RademacherSum.SimpleRandomWalk
 import TauCeti.Algebra.BigOperators.Ring.Int
+public import TauCeti.Analysis.Real.Pi.Wallis
+import Mathlib.Probability.HasLawExists
 import TauCeti.Data.Set.Pi
 import TauCeti.MeasureTheory.Group.Arithmetic
 
@@ -19,8 +22,14 @@ The position of the walk driven by `ξ` is `partialSum ξ n`, the sum of its fir
 Finite path events have probability equal to their number of sign vectors divided by `2 ^ n`.
 In particular, the endpoint `n - 2 * k` has probability `n.choose k / 2 ^ n`, and the return
 probability at time `2 * n` is `n.centralBinom / 4 ^ n`.
+For independent real signs, the same return probability satisfies
+`√(2n) · P(S₂ₙ = 0) / 2 → 1 / √(2π)`.
 Almost surely the position at time `n` is `n - 2 * j` for some `j ≤ n`. A path event determined
 by finitely many steps has the same probability for every simple random walk.
+The number of up-steps among the first `m` has the binomial law `Bin(m, 1/2)`: the position at
+time `m` is `2 * k - m` with the probability that a binomial variable of parameters `m` and `1 / 2`
+is `k` (`IsSimpleRandomWalk.measureReal_partialSum_eq_binomial` for a natural number `k`,
+`IsSimpleRandomWalk.measure_partialSum_eq_two_mul_sub` for an integer `k`).
 
 The counting input is `TauCeti.card_filter_sum_units_eq_card_sub_two_mul_eq_choose`.
 The probabilistic formulas are those of R. Durrett, *Probability: Theory and Examples*,
@@ -29,7 +38,7 @@ fifth edition, §4.9, equation (4.9.1).
 
 public section
 
-open MeasureTheory ProbabilityTheory
+open MeasureTheory ProbabilityTheory unitInterval
 open scoped ENNReal BigOperators
 
 namespace TauCeti.Probability
@@ -135,11 +144,59 @@ theorem IsSimpleRandomWalk.measure_partialSum_eq
       apply Finset.filter_eq_empty_iff.mpr
       intro ε _ hε
       apply hx
-      rw [Int.sum_units_eq_card_sub_two_mul_card_filter, Finset.card_univ, Fintype.card_fin] at hε
+      rw [Finset.sum_units_eq_card_sub_two_mul_card_filter, Finset.card_univ,
+        Fintype.card_fin] at hε
       have hc : (Finset.univ.filter fun i : Fin n ↦ ε i = -1).card ≤ n := by
         simpa using Finset.card_filter_le (Finset.univ : Finset (Fin n)) (fun i ↦ ε i = -1)
       exact ⟨abs_le.mpr (by constructor <;> omega), Int.even_iff.mpr (by omega)⟩
     simp only [hempty, Finset.card_empty, Nat.cast_zero, ENNReal.zero_div]
+
+/-- The endpoint of a simple random walk has a symmetric law. -/
+theorem IsSimpleRandomWalk.measure_partialSum_eq_neg (h : IsSimpleRandomWalk P ξ) (n : ℕ)
+    (x : ℤ) : P {ω | partialSum ξ n ω = -x} = P {ω | partialSum ξ n ω = x} := by
+  rw [h.measure_partialSum_eq n x, ← h.neg.measure_partialSum_eq]
+  simp only [partialSum_neg, Pi.neg_apply, neg_eq_iff_eq_neg]
+
+/-- The walk is at `2 * k - m` at time `m` when it has made `k` up-steps, and the number of up-steps
+is binomial of parameters `m` and `1 / 2`. For `k > m` both sides are `0`. -/
+theorem IsSimpleRandomWalk.measureReal_partialSum_eq_binomial (h : IsSimpleRandomWalk P ξ)
+    (m k : ℕ) :
+    P.real {ω | partialSum ξ m ω = 2 * (k : ℤ) - m} = Bin(m, unitInterval.half).real {k} := by
+  rw [show 2 * (k : ℤ) - m = -(m - 2 * k) by ring, measureReal_def, h.measure_partialSum_eq_neg,
+    h.measure_partialSum_eq_sub_two_mul, binomial_real_singleton, unitInterval.coe_half]
+  rcases le_or_gt k m with hk | hk
+  · rw [show (1 - 1 / 2 : ℝ) = 1 / 2 by norm_num, mul_assoc, ← pow_add, Nat.add_sub_cancel' hk]
+    simp [div_eq_mul_inv]
+  · simp [Nat.choose_eq_zero_of_lt hk]
+
+/-- The position at time `n` is `2 j - n` with probability `P(Bin(n, 1/2) = j)`: the number of
+up-steps among the first `n` steps has the binomial law. This holds for every integer `j`, both
+sides vanishing when `j < 0` or `j > n`. -/
+theorem IsSimpleRandomWalk.measure_partialSum_eq_two_mul_sub
+    (h : IsSimpleRandomWalk P ξ) (n : ℕ) (j : ℤ) :
+    P {ω | partialSum ξ n ω = 2 * j - n} = Bin(ℤ, n, half) {j} := by
+  rcases lt_or_ge j 0 with hj | hj
+  · -- A negative number of up-steps: both sides vanish.
+    have hpre : (Nat.cast : ℕ → ℤ) ⁻¹' {j} = ∅ := by
+      ext m
+      simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_empty_iff_false, iff_false]
+      omega
+    rw [Measure.map_apply (by fun_prop) (measurableSet_singleton _), hpre, measure_empty,
+      h.measure_partialSum_eq, ite_eq_right]
+    rintro ⟨habs, -⟩
+    have := neg_le_abs (2 * j - n)
+    omega
+  · lift j to ℕ using hj
+    have := h.indep.isProbabilityMeasure
+    rw [← measureReal_eq_measureReal_iff, h.measureReal_partialSum_eq_binomial,
+      map_cast_binomial_real_singleton, binomial_real_singleton]
+
+/-- The real-valued form of `IsSimpleRandomWalk.measure_partialSum_eq_two_mul_sub`: the position
+at time `n` is `2 j - n` with probability `P(Bin(n, 1/2) = j)`, for every integer `j`. -/
+theorem IsSimpleRandomWalk.measureReal_partialSum_eq_two_mul_sub
+    (h : IsSimpleRandomWalk P ξ) (n : ℕ) (j : ℤ) :
+    P.real {ω | partialSum ξ n ω = 2 * j - n} = Bin(ℤ, n, half).real {j} :=
+  congrArg ENNReal.toReal (h.measure_partialSum_eq_two_mul_sub n j)
 
 /-- At even times, the return probability is the central binomial coefficient divided by `4^n`. -/
 theorem IsSimpleRandomWalk.measure_partialSum_two_mul_eq_zero_eq_centralBinom_div
@@ -155,5 +212,54 @@ theorem IsSimpleRandomWalk.measure_partialSum_two_mul_eq_zero_eq_centralBinom_di
     P {ω | partialSum ξ (2 * n + 1) ω = 0} = 0 := by
   rw [h.measure_partialSum_eq]
   simp
+
+open Filter Finset
+open scoped Real Topology
+
+/-- The sum of `2k` independent real random signs vanishes with probability `C(2k, k) / 4 ^ k`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.measureReal_rademacher_sum_eq_zero_eq_centralBinom_div
+    {k : ℕ} {X : Fin (2 * k) → Ω → ℝ} (hindep : iIndepFun X P)
+    (hX : ∀ i, HasLaw (X i) rademacherMeasure P) :
+    P.real {ω | ∑ i, X i ω = 0} = k.centralBinom / 4 ^ k := by
+  -- Transfer the finite joint law to the first steps of an auxiliary walk.
+  obtain ⟨Ω', _, Q, Y, _, hY, hi, _⟩ := exists_iid ℕ rademacherMeasure
+  have hfin : iIndepFun (fun i : Fin (2 * k) ↦ Y i) Q := hi.precomp Fin.val_injective
+  have hs : MeasurableSet {z : Fin (2 * k) → ℝ | ∑ i, z i = 0} :=
+    measurableSet_eq_fun (by fun_prop) measurable_const
+  refine ((hindep.hasLaw_pi hX).measureReal_eq hs).trans ?_
+  refine ((hfin.hasLaw_pi (fun i : Fin (2 * k) ↦ hY i)).measureReal_eq hs).symm.trans ?_
+  have hae : ∀ᵐ ω ∂Q, ∀ i, (⌊Y i ω⌋ : ℝ) = Y i ω := ae_all_iff.2 fun i ↦
+    (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure (hY i).map_eq).mono fun ω h ↦ by
+      rcases h with h | h <;> norm_num [h]
+  have hset : {ω | ∑ i : Fin (2 * k), Y i ω = 0} =ᵐ[Q]
+      {ω | partialSum (fun i ω ↦ ⌊Y i ω⌋) (2 * k) ω = 0} := by
+    refine eventuallyEqSet_iff.2 (hae.mono fun ω hω ↦ ?_)
+    simp only [Set.mem_ofPred_eq, partialSum_apply, ← Int.cast_eq_zero (α := ℝ), Int.cast_sum, hω,
+      Fin.sum_univ_eq_sum_range (fun i ↦ Y i ω)]
+  rw [measureReal_congr hset, measureReal_def,
+    (hi.isSimpleRandomWalk_floor hY).measure_partialSum_two_mul_eq_zero_eq_centralBinom_div]
+  simp
+
+/-- The return probability has order `k^(-1/2)`: `√(2k) · P(S₂ₖ = 0) / 2 → 1 / √(2π)` for the sums
+`S₂ₖ` of `2k` independent real random signs. -/
+theorem _root_.ProbabilityTheory.iIndepFun.tendsto_sqrt_mul_measureReal_rademacher_sum_eq_zero
+    {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
+    (hX : ∀ i, HasLaw (X i) rademacherMeasure P) :
+    Tendsto (fun k : ℕ ↦ √(2 * k) * (P.real {ω | ∑ i ∈ range (2 * k), X i ω = 0} / 2)) atTop
+      (𝓝 (√(2 * π))⁻¹) := by
+  have hk (k : ℕ) : √(2 * k) * (P.real {ω | ∑ i ∈ range (2 * k), X i ω = 0} / 2) =
+      (√(2 * π))⁻¹ * (k.centralBinom * √(π * k) / 4 ^ k) := by
+    have h : √(2 * k) * √(2 * π) = 2 * √(k * π) := by
+      rw [← Real.sqrt_mul (by positivity), show (2 * k * (2 * π) : ℝ) = 2 ^ 2 * (k * π) by ring,
+        Real.sqrt_mul (by positivity), Real.sqrt_sq zero_le_two]
+    have hi : iIndepFun (fun i : Fin (2 * k) ↦ X i) P := hindep.precomp Fin.val_injective
+    have hret := hi.measureReal_rademacher_sum_eq_zero_eq_centralBinom_div (fun i ↦ hX i)
+    have hsum (ω : Ω) := Fin.sum_univ_eq_sum_range (fun i ↦ X i ω) (2 * k)
+    simp only [hsum] at hret
+    rw [hret, mul_comm π]
+    field_simp
+    linear_combination (k.centralBinom : ℝ) * h
+  simpa only [hk, mul_one] using
+    Nat.tendsto_centralBinom_mul_sqrt_pi_mul_div_four_pow.const_mul (√(2 * π))⁻¹
 
 end TauCeti.Probability

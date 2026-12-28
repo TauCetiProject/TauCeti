@@ -18,7 +18,7 @@ The toral endomorphism of `!![2, 0; 0, 2]` has both eigenvalues `2`, so it is po
 `([1/2], 0)` and `0` to `0`. Positive expansiveness does not need injectivity.
 
 The cat map `TauCeti.catMap = !![2, 1; 1, 1]` has determinant `1` and eigenvalues `(3 ± √5)/2`,
-none of modulus `1` (`TauCeti.norm_ne_one_of_mem_aroots_catMap`), so its toral automorphism is
+none of modulus `1` (`TauCeti.isSpectrallyHyperbolic_catMap`), so its toral automorphism is
 expansive (`TauCeti.exists_isExpansive_toralAutomorphism`). It is not positively expansive: points
 `t (1, λ - 2)` of the contracting eigenline, `λ = (3 - √5)/2`, are multiplied by `λⁿ` and stay near
 `0` under all forward iterates.
@@ -56,7 +56,7 @@ example : ¬ Function.Injective (toralEndomorphism !![(2 : ℤ), 0; 0, 2]) := by
 
 /-- **Check.** The toral automorphism of the cat map `!![2, 1; 1, 1]` is expansive. -/
 example : ∃ δ > 0, IsExpansive (toralAutomorphism catMap (det_catMap ▸ isUnit_one)).toEquiv δ :=
-  exists_isExpansive_toralAutomorphism _ _ fun _ hz ↦ norm_ne_one_of_mem_aroots_catMap hz
+  exists_isExpansive_toralAutomorphism _ _ isSpectrallyHyperbolic_catMap
 
 /-- **Check.** The toral endomorphism of the cat map is not positively expansive, with any
 constant `δ > 0`: the point `t (1, λ - 2)` of the contracting eigenline, `λ = (3 - √5)/2`, stays

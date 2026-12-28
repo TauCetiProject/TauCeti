@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Fourier.Haar.BlockShift
 import TauCeti.Probability.IndependentSeries.PartialSum
-import TauCeti.Probability.Martingale.Difference.Series
 
 /-!
 # Finite Petermichl Haar shifts
@@ -18,8 +17,6 @@ original Haar sums: at each spatial point each summand changes only by a real si
 
 All randomizations use independent real signs, including for complex Banach fibres
 regarded as real spaces. Arbitrary finite supports can be represented by zero coefficients.
-Ordered partial sums with arbitrary Banach-valued coefficients form a martingale for the
-sampled dyadic filtration.
 
 ## References
 
@@ -33,18 +30,6 @@ open MeasureTheory Filter
 open scoped ENNReal NNReal unitInterval
 
 namespace TauCeti.unitInterval
-
-/-- The dyadic filtration sampled at `2 * (N + 1)`, revealing the children needed
-for the first `N` Petermichl terms. -/
-def petermichlFiltration : Filtration ℕ (inferInstance : MeasurableSpace I) :=
-  dyadicFiltration.comp (τ := fun n : ℕ ↦ 2 * (n + 1))
-    ((monotone_id.add_const 1).const_mul (by norm_num : (0 : ℕ) ≤ 2))
-
-/-- The Petermichl filtration at time `N` is the dyadic filtration at `2 * (N + 1)`. -/
-@[simp]
-theorem petermichlFiltration_apply (N : ℕ) :
-    petermichlFiltration N = dyadicFiltration (2 * (N + 1)) := by
-  simp only [petermichlFiltration, Filtration.comp_apply]
 
 section
 
@@ -128,36 +113,5 @@ theorem rademacherELpNorm_haarFun_two_mul_sub_haarFun_two_mul_add_one_smul
       |>.aestronglyMeasurable.smul_const _
   · exact .of_forall fun x i ↦ (child_sub_eq_or_eq_neg (n := i.val + 1) (by omega) x).imp
       (fun h ↦ by rw [h]) (fun h ↦ by rw [h, neg_smul])
-
-variable [CompleteSpace E]
-
-/-- Ordered Petermichl sums with arbitrary Banach-valued coefficients form a martingale.
-At time `N`, all children of the first `N` parent Haar functions have been revealed. -/
-theorem martingale_petermichlPartialSum (c : ℕ → E) :
-    Martingale (petermichlPartialSum c) petermichlFiltration volume := by
-  have hd (n : ℕ) : LpDifferences volume petermichlFiltration 1
-      (fun i : Fin (n + 1) ↦ fun x ↦
-        (haarFun (2 * (i.val + 1)) x - haarFun (2 * (i.val + 1) + 1) x) • c i.val) := by
-    -- At depth one, the block filtration reveals the same two children at each step.
-    rw [petermichlFiltration]
-    simpa only [pow_one, haarBlockGenerator_one_neg_one_pow] using
-      lpDifferences_haarBlockGenerator_smul 1 (fun j ↦ (-1 : ℝ) ^ j)
-        (fun i : Fin (n + 1) ↦ c i.val) 1
-  -- The last index of each prefix has value `n`, for both the time and coefficient.
-  have hi (n : ℕ) : Integrable
-      (fun x ↦ (haarFun (2 * (n + 1)) x - haarFun (2 * (n + 1) + 1) x) • c n) :=
-    memLp_one_iff_integrable.mp (lpDifferences_iff.mp (hd n) (Fin.last n)).2.1
-  rw [funext (petermichlPartialSum_def c)]
-  apply TauCeti.MeasureTheory.martingale_sum_range
-  · intro n
-    rw [petermichlFiltration_apply]
-    have hm (k : ℕ) (hk : k + 1 ≤ 2 * (n + 1 + 1)) :
-        Measurable[dyadicFiltration (2 * (n + 1 + 1))] (haarFun k) :=
-      (measurable_haarFun_dyadicFiltration k).mono (dyadicFiltration.mono hk) le_rfl
-    exact ((hm (2 * (n + 1)) (by omega)).sub
-      (hm (2 * (n + 1) + 1) (by omega))).stronglyMeasurable.smul_const (c n)
-  · exact hi
-  · intro n
-    exact (((hd n).isRelativeCondExp (Fin.last n)).ae_eq_condExp (hi n)).symm
 
 end TauCeti.unitInterval

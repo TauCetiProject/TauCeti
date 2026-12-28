@@ -20,6 +20,8 @@ On the real line, its phase condition describes an unshifted lattice. Modulus on
 same condition up to a translation: the phases `⟪x, t⟫` lie almost surely in a single coset
 `c + 2πℤ` (`MeasureTheory.norm_charFun_eq_one_iff`), and then the characteristic function at `t`
 is `exp(i c)` (`MeasureTheory.charFun_eq_exp_of_ae_inner_mem`).
+The frequencies of modulus one are closed under subtraction
+(`MeasureTheory.norm_charFun_sub_eq_one`).
 For a probability law on `ℝ≥0`, the characteristic function of its real pushforward equals
 one at `2π/a` exactly when the law is concentrated on `a ℕ`, for `a > 0`. Consequently,
 laws not concentrated on any such unshifted lattice are precisely those for which zero is
@@ -110,6 +112,19 @@ theorem norm_charFun_eq_one_iff (t : E) :
     linarith
   · rintro ⟨c, hc⟩
     rw [charFun_eq_exp_of_ae_inner_mem hc, norm_exp_ofReal_mul_I]
+
+/-- If the characteristic function of a probability measure has modulus one at `s` and at `t`, then
+it has modulus one at `s - t`. -/
+theorem norm_charFun_sub_eq_one {s t : E} (hs : ‖charFun μ s‖ = 1) (ht : ‖charFun μ t‖ = 1) :
+    ‖charFun μ (s - t)‖ = 1 := by
+  obtain ⟨c, hc⟩ := (norm_charFun_eq_one_iff s).1 hs
+  obtain ⟨d, hd⟩ := (norm_charFun_eq_one_iff t).1 ht
+  refine (norm_charFun_eq_one_iff _).2 ⟨c - d, ?_⟩
+  filter_upwards [hc, hd] with x ⟨n, hn⟩ ⟨m, hm⟩
+  refine ⟨n - m, ?_⟩
+  rw [inner_sub_right, hn, hm]
+  push_cast
+  ring
 
 end MeasureTheory
 

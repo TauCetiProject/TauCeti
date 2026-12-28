@@ -11,6 +11,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnitaryTransvection
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralWitt
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Components
 
 /-!
 # The class sum of the norm-one vectors of the standard lattices
@@ -120,34 +121,22 @@ end FramedHermitianSpace
 
 /-! ### The block embedding of the group of rank `j` -/
 
+-- the block embedding `a ↦ diag(a, 1)` of `G_f` in rank `n` into `G_f` in rank `n + 1`
+local notation "blockInl" =>
+  MonoidHom.comp (finiteAdelicUnitaryGroup.sumHom E ι Unit) (MonoidHom.inl _ _)
+
 section Block
 
 open FramedHermitianSpace
 
-variable (E ι) in
-/-- The block embedding `a ↦ diag(a, 1)` of `G_f` in rank `n` into `G_f` in rank `n + 1`. -/
-private def blockInl :
-    finiteAdelicUnitaryGroup E ι →* finiteAdelicUnitaryGroup E (ι ⊕ Unit) :=
-  MonoidHom.codRestrict ((fromBlocksGL.comp (MonoidHom.inl _ _)).comp
-    (finiteAdelicUnitaryGroup E ι).subtype) _ fun g ↦ by
-    have h : fromBlocksGL ((g : GL ι 𝔸ᶠ[E]), (1 : GL Unit 𝔸ᶠ[E])) ∈ unitaryGroupOf
-        (fromBlocks (1 : Matrix ι ι 𝔸ᶠ[E]) 0 0 (1 : Matrix Unit Unit 𝔸ᶠ[E])) :=
-      fromBlocksGL_mem_unitaryGroupOf_iff.2 ⟨unitaryGroupOf_one.ge g.property, one_mem _⟩
-    rw [fromBlocks_one] at h
-    exact unitaryGroupOf_one.le h
-
 private theorem coe_blockInl (g : finiteAdelicUnitaryGroup E ι) :
-    ((blockInl E ι g : finiteAdelicUnitaryGroup E (ι ⊕ Unit)) : GL (ι ⊕ Unit) 𝔸ᶠ[E]) =
-      fromBlocksGL ((g : GL ι 𝔸ᶠ[E]), 1) :=
-  rfl
-
-private theorem blockInl_injective : Function.Injective (blockInl E ι) := fun _ _ hgh ↦
-  Subtype.ext (congrArg Prod.fst (fromBlocksGL_injective (congrArg Subtype.val hgh)))
+    (blockInl g : GL (ι ⊕ Unit) 𝔸ᶠ[E]) = fromBlocksGL ((g : GL ι 𝔸ᶠ[E]), 1) := by
+  simp
 
 /-- The stabiliser of the last basis vector is the image of the block embedding. -/
 private theorem stabilizer_eq_range_blockInl :
     stabilizer (finiteAdelicUnitaryGroup E (ι ⊕ Unit))
-      (Pi.single (Sum.inr ()) 1 : ι ⊕ Unit → 𝔸ᶠ[E]) = (blockInl E ι).range := by
+      (Pi.single (Sum.inr ()) 1 : ι ⊕ Unit → 𝔸ᶠ[E]) = (blockInl).range := by
   ext g
   have hA : (g : GL (ι ⊕ Unit) 𝔸ᶠ[E]) ∈
       unitaryGroupOf (fromBlocks (1 : Matrix ι ι 𝔸ᶠ[E]) 0 0 (1 : Matrix Unit Unit 𝔸ᶠ[E])) := by
@@ -163,23 +152,23 @@ private theorem stabilizer_eq_range_blockInl :
   constructor
   · rintro ⟨a, ha⟩
     exact ⟨⟨a, unitaryGroupOf_one.le a.property⟩,
-      Subtype.ext ((unitaryGroupOf.coe_fromBlocksInl a).symm.trans (congrArg Subtype.val ha))⟩
+      Subtype.ext ((coe_blockInl _).trans
+        ((unitaryGroupOf.coe_fromBlocksInl a).symm.trans (congrArg Subtype.val ha)))⟩
   · rintro ⟨a, rfl⟩
     exact ⟨⟨a, unitaryGroupOf_one.ge a.property⟩,
-      Subtype.ext (unitaryGroupOf.coe_fromBlocksInl _)⟩
+      Subtype.ext ((unitaryGroupOf.coe_fromBlocksInl _).trans (coe_blockInl a).symm)⟩
 
 private theorem comap_blockInl_finiteRationalPoints :
-    (standard E (ι ⊕ Unit)).finiteRationalPoints.comap (blockInl E ι) =
+    (standard E (ι ⊕ Unit)).finiteRationalPoints.comap blockInl =
       (standard E ι).finiteRationalPoints := by
   ext g
-  simp [mem_finiteRationalPoints_standard_iff, coe_blockInl, -RingHom.mem_range', zero_mem,
-    one_mem]
+  simp [mem_finiteRationalPoints_standard_iff, -RingHom.mem_range', zero_mem, one_mem]
 
 private theorem comap_blockInl_integralAdelicUnitaryGroup :
-    (integralAdelicUnitaryGroup E (ι ⊕ Unit)).comap (blockInl E ι) =
+    (integralAdelicUnitaryGroup E (ι ⊕ Unit)).comap blockInl =
       integralAdelicUnitaryGroup E ι := by
   ext g
-  simp [mem_integralAdelicUnitaryGroup_iff, coe_blockInl, zero_mem, one_mem]
+  simp [mem_integralAdelicUnitaryGroup_iff, zero_mem, one_mem]
 
 end Block
 
@@ -202,12 +191,13 @@ theorem doubleCosetClassSum_ncard_normOneVectors_standard_eq_orbitMass {ζ₄ ζ
   have hfin' := (isUnitaryLevel_integralAdelicUnitaryGroup E (ι ⊕ Unit))
     |>.hasFiniteType_finiteRationalPoints (standard E (ι ⊕ Unit))
   have : Finite (DoubleCoset.Quotient
-      (((standard E (ι ⊕ Unit)).finiteRationalPoints.comap (blockInl E ι) :
+      (((standard E (ι ⊕ Unit)).finiteRationalPoints.comap blockInl :
         Subgroup (finiteAdelicUnitaryGroup E ι)) : Set (finiteAdelicUnitaryGroup E ι))
-      ((integralAdelicUnitaryGroup E (ι ⊕ Unit)).comap (blockInl E ι))) := by
+      ((integralAdelicUnitaryGroup E (ι ⊕ Unit)).comap blockInl)) := by
     rw [comap_blockInl_finiteRationalPoints, comap_blockInl_integralAdelicUnitaryGroup]
     exact hfin.finite_doubleCoset
-  have h := doubleCosetClassSum_ncard_orbit_inter _ _ _ (blockInl E ι) blockInl_injective
+  have h := doubleCosetClassSum_ncard_orbit_inter _ _ _ blockInl
+    (finiteAdelicUnitaryGroup.sumHom_injective.comp (Prod.mk_left_injective 1))
     stabilizer_eq_range_blockInl fun _ ↦ hfin'.finite_mackeySubgroup _
   -- The intersection counted is the image of the norm-one vectors.
   have hinj : Function.Injective (algebraMap E 𝔸ᶠ[E] ∘ · : (ι ⊕ Unit → E) → _) :=

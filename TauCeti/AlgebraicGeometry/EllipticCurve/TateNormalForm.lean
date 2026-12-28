@@ -70,6 +70,11 @@ relative dimension `1` over `ℤ`
 * `WeierstrassCurve.tateNormalForm_Δ`: the discriminant of the Tate normal form.
 * `WeierstrassCurve.tateNormalForm_one_Δ`, `WeierstrassCurve.isUnit_tateNormalForm_one_Δ_iff`: the
   discriminant `b⁴(1 - 16b)` and ellipticity criterion for the `a = 1` specialization.
+* `TauCeti.exists_rs_of_ne_zero`: Reichert's coordinates `(r, s)`, with `a = 1 + s - rs` and
+  `b = rs - r²s`, of a Tate normal form with `1 - a ≠ 0` and `b + (1 - a) ≠ 0`.
+* `TauCeti.tateNormalForm_Δ_rs`, `TauCeti.ne_of_nonsingular_tateNormalForm_rs`,
+  `TauCeti.nonsingular_tateNormalForm_rs_iff`: the discriminant in Reichert's coordinates, and the
+  conditions `r, s ≠ 0`, `r ≠ 1` for `(0, 0)` to be nonsingular (sufficient over a domain).
 * `WeierstrassCurve.equation_tateNormalForm_neg_mul_sub_one`,
   `WeierstrassCurve.evalEval_ψ₂_tateNormalForm_neg_mul_sub_one`: the point `(-b, b(a - 1))` lies on
   the Tate normal form and has `ψ₂(-b, b(a - 1)) = b(a - 1)`.
@@ -103,6 +108,8 @@ its lemmas `specializeElliptic_comp_algebraMap`, `specializeElliptic_algebraMap`
   `a = 1 - c` and `b` replaced by `-b`.
 * D. S. Kubert, *Universal bounds on the torsion of elliptic curves*, Proc. London Math. Soc. (3)
   33 (1976), 193–237, Table 3 (`X₁(4)`).
+* M. A. Reichert, *Explicit determination of nontrivial torsion structures of elliptic curves over
+  quadratic number fields*, Math. Comp. 46 (1986), 637–658 (the coordinates `(r, s)`).
 * D. Loeffler, *Modular Curves*, lecture notes, §3.3.
 -/
 
@@ -965,3 +972,70 @@ theorem existsUnique_comp_toUniversalTate_ulift_iff {S : Type*} [CommRing S]
 end UniversalGammaOneFour
 
 end WeierstrassCurve
+
+namespace TauCeti
+
+/-! ### The coordinates `(r, s)` of Reichert
+
+When `c = 1 - a` and `b + c` are nonzero, the Tate normal form with coefficients `(a, b)` has
+`a = 1 + s - rs` and `b = rs - r²s`, for `r = -b / c` and `s = c / (r - 1)`. The multiples of
+`(0, 0)` in these coordinates are in
+`TauCeti/AlgebraicGeometry/EllipticCurve/Affine/Point/TateNormalForm.lean`. -/
+
+open WeierstrassCurve Affine
+
+section CommRing
+
+variable {R : Type*} [CommRing R] {a b r s : R} (ha : a = 1 + s - r * s)
+  (hb : b = r * s - r ^ 2 * s)
+include ha hb
+
+/-- **The discriminant of the Tate normal form in Reichert's coordinates.** For
+`(a, b) = (1 + s - rs, rs - r²s)` it is `r³s⁴(r - 1)⁵` times a polynomial of degree five. -/
+theorem tateNormalForm_Δ_rs :
+    (tateNormalForm a b).Δ = r ^ 3 * s ^ 4 * (r - 1) ^ 5 *
+      (r ^ 2 * s ^ 3 - 8 * r ^ 2 * s ^ 2 + 16 * r ^ 2 * s - 2 * r * s ^ 3 + 5 * r * s ^ 2 -
+        20 * r * s + s ^ 3 + 3 * s ^ 2 + 3 * s + 1) := by
+  subst ha hb
+  rw [tateNormalForm_Δ]
+  ring
+
+omit ha in
+/-- On the Tate normal form with `b = rs - r²s = -rs(r - 1)`, the point `(0, 0)` is nonsingular
+only if `r ≠ 0`, `s ≠ 0` and `r ≠ 1`. -/
+theorem ne_of_nonsingular_tateNormalForm_rs (h₀ : (tateNormalForm a b).toAffine.Nonsingular 0 0) :
+    r ≠ 0 ∧ s ≠ 0 ∧ r ≠ 1 := by
+  have hb₀ : b ≠ 0 := by simpa using (nonsingular_zero.mp h₀).2
+  rw [hb, show r * s - r ^ 2 * s = -(r * s * (r - 1)) by ring, neg_ne_zero] at hb₀
+  exact ⟨left_ne_zero_of_mul (left_ne_zero_of_mul hb₀),
+    right_ne_zero_of_mul (left_ne_zero_of_mul hb₀), sub_ne_zero.mp (right_ne_zero_of_mul hb₀)⟩
+
+omit ha in
+/-- Over a ring without zero divisors, on the Tate normal form with `b = rs - r²s = -rs(r - 1)`,
+the point `(0, 0)` is nonsingular exactly when `r ≠ 0`, `s ≠ 0` and `r ≠ 1`. -/
+theorem nonsingular_tateNormalForm_rs_iff [NoZeroDivisors R] :
+    (tateNormalForm a b).toAffine.Nonsingular 0 0 ↔ r ≠ 0 ∧ s ≠ 0 ∧ r ≠ 1 := by
+  refine ⟨ne_of_nonsingular_tateNormalForm_rs hb, fun ⟨hr, hs, hr1⟩ ↦
+    nonsingular_tateNormalForm_zero a ?_⟩
+  rw [hb, show r * s - r ^ 2 * s = -(r * s * (r - 1)) by ring]
+  exact neg_ne_zero.mpr (mul_ne_zero (mul_ne_zero hr hs) (sub_ne_zero.mpr hr1))
+
+end CommRing
+
+variable {F : Type*} [Field F] {a b : F}
+
+/-- **Reichert's coordinates of a Tate normal form.** If `c = 1 - a` and `b + c` are nonzero,
+then `r = -b / c` and `s = c / (r - 1)` satisfy `a = 1 + s - rs`, `b = rs - r²s`, `s ≠ 0` and
+`r ≠ 1`. -/
+theorem exists_rs_of_ne_zero (hc : 1 - a ≠ 0) (hbc : b + (1 - a) ≠ 0) :
+    ∃ r s : F, a = 1 + s - r * s ∧ b = r * s - r ^ 2 * s ∧ s ≠ 0 ∧ r ≠ 1 := by
+  have hr1 : -b / (1 - a) - 1 ≠ 0 := by
+    rw [div_sub_one hc]
+    exact div_ne_zero (by rw [← neg_add']; exact neg_ne_zero.mpr hbc) hc
+  have hsr : (1 - a) / (-b / (1 - a) - 1) * (-b / (1 - a) - 1) = 1 - a :=
+    div_mul_cancel₀ _ hr1
+  have hrc : -b / (1 - a) * (1 - a) = -b := div_mul_cancel₀ _ hc
+  exact ⟨-b / (1 - a), (1 - a) / (-b / (1 - a) - 1), by linear_combination hsr,
+    by linear_combination -b / (1 - a) * hsr + hrc, div_ne_zero hc hr1, sub_ne_zero.mp hr1⟩
+
+end TauCeti

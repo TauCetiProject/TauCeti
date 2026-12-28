@@ -55,7 +55,10 @@ points of its limit plane (in the same namespace,
 `exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pssPlanePerturbation`, in
 `TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.BrokenLimit`).
 
-Trees at the bubbling points of the Floer cylinders breaking off the end are not treated here.
+Trees at the bubbling points of the Floer cylinders breaking off the end are not treated here; they
+are attached to the chain of levels along the end
+(`exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_comp_realChart_positive`, in the same
+namespace, in `TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Levels`).
 
 ## References
 
@@ -133,11 +136,12 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_pssPlanePerturbation
     (hHs.of_le (by norm_num)) hB hJt ((hu k).of_le (by norm_cast)) (hfl k) (ha k)
     (hA k)).1.integrableOn (s := univ)
   -- The two components of the perturbation are data on the plane `ℝ × ℝ`.
-  exact hω.exists_strictMono_forall_mem_exists_isBubbleTree_of_contMDiff
+  obtain ⟨χ, hχ, htree⟩ := hω.exists_strictMono_forall_mem_exists_isBubbleTree_of_contMDiff
     (contMDiff_uncurry_perturbation (p := p) hH hHs 1)
     (contMDiff_uncurry_perturbation (p := p) hH hHs Complex.I) hJ hJt he he_inj isOpen_univ
     (fun n ↦ (hu n).contMDiffOn) (fun n y _ ↦ hfl n y) hint (subset_univ _) hJ₀
-    (by rwa [← compl_eq_univ_sdiff]) hm hm₀
+    (by rwa [← compl_eq_univ_sdiff]) hm hm₀ (θ := fun _ ↦ 1) fun _ _ ↦ one_pos
+  exact ⟨χ, hχ, fun z hz ↦ (htree z hz).imp fun _ ⟨hJz, η, hη, _, hT⟩ ↦ ⟨hJz, η, hη, hT⟩⟩
 
 /-- **Gromov–Floer compactness of PSS planes in a closed manifold, with a bubble tree at every
 bubbling point.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let `K` be the

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.BaseChange
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Homology
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Map
+public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SMul
 -- The coefficient complexes are graded cochain complexes, and the fibration comparison to the
 -- chains on `E` a graded cochain map followed by the cubical identification; the homotopy of this
 -- file is built on that description, which stays hidden from consumers. The map of fibres of a
@@ -358,6 +359,25 @@ theorem homologyMap_coefficientCochainComplexMap_pullback_map_comp_directMap
   rw [← homologyMap_comp, ← homologyMap_comp,
     coefficientCochainComplexMap_pullback_map_comp_directMap]
 
+/-- The direct map along `r • ν` is `r` times the direct map along `ν`. -/
+@[simp]
+theorem directMap_smul (r : R)
+    (ν : RowFiniteContinuationCocycle (mP.map (loopChainMap R φ hb)) mQ)
+    (𝓕 : DGLocalSystem.{uM} B' b' R) :
+    (r • ν).directMap 𝓕 = r • ν.directMap 𝓕 := by
+  rw [directMap, directMap, continuationHom_smul]
+  exact Linear.comp_smul (R := R) _ _ _ _ _ _
+
+/-- **Joined continuation cocycles have homotopic direct maps.** A parametrized cocycle from `ν₀`
+to `ν₁` gives a chain homotopy between the direct maps along `ν₀` and `ν₁`, for every DG local
+system `𝓕` on `(B', b')`: the direct maps are the continuation maps of `ν₀` and `ν₁` after a
+common isomorphism. -/
+theorem _root_.TauCeti.RowFiniteParametrizedCocycle.nonempty_homotopy_directMap
+    {ν₀ ν₁ : RowFiniteContinuationCocycle (mP.map (loopChainMap R φ hb)) mQ}
+    (η : RowFiniteParametrizedCocycle ν₀ ν₁) (𝓕 : DGLocalSystem.{uM} B' b' R) :
+    Nonempty (Homotopy (ν₀.directMap 𝓕) (ν₁.directMap 𝓕)) :=
+  ⟨((η.homotopy 𝓕.isDGRightModule).compLeft _).symm⟩
+
 /-- **The direct map of a square through the direct map of its coefficients.** For a commutative
 square `p' ∘ h = φ ∘ p`, pushing coefficients forward along the morphism
 `C_*(F'_p) → φ^* C_*(F'_{p'})` of DG local systems induced by the square
@@ -412,11 +432,9 @@ private theorem isHomogeneous_directHomotopy {k : P → cubicalChainModule (Moor
         v x ∈ cubicalChainModuleGrading (Fiber p' b') (MooreLoopSpace B' b') R (n + ind x) := by
       simpa [v] using InternalGrading.koszulTwist_mem_ofDecomposition _
         (cubicalChainModuleLinearMap_mem _ ((mem_rowFiniteTotalGrading_iff _ _).1 hu x)) 1
-    rw [← Finsupp.sum_single v, map_finsuppSum]
-    refine Submodule.finsuppSum_mem _ _ _ _ fun x _ ↦ ?_
-    rw [coefficientPairing_single]
-    convert cubicalChainPairing_mem _ (hv x) (hk x) using 2
-    ring
+    simpa only [← sub_eq_add_neg] using coefficientPairing_mem_cubicalChainModuleGrading (j := -1)
+      (fun x ↦ by simpa only [sub_eq_add_neg] using hk x) _
+      ((mem_rowFiniteTotalGrading_iff _ _).2 hv)
 
 /-- The two sides of the square agree up to the homotopy `directHomotopy`, on elements:
 `h_* proj_* Ψ_M u = ∂ K u + K (D u) + proj'_* Ψ_N (ν (sq_* u))`. -/

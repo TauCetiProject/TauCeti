@@ -6,15 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.Rank
+public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.ScalarChange
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.StableEquivalent
 public import TauCeti.LinearAlgebra.TensorProduct.Quotient
 public import TauCeti.RingTheory.Idempotents.Product
 public import TauCeti.RingTheory.Idempotents.Projective
 public import TauCeti.Topology.LocallyConstant.ClopenRingHom
+import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Ring
 import TauCeti.RingTheory.Idempotents.BalancedExtension
+import TauCeti.RingTheory.PicardGroup.RankOne
 import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 import TauCeti.RingTheory.Spectrum.Prime.Idempotent
+import TauCeti.Topology.LocallyConstant.Algebra
 import TauCeti.Topology.LocallyConstant.CharFn
 
 /-!
@@ -48,6 +52,9 @@ The rank is natural under extension of scalars along any ring homomorphism `f : 
 extended module `S ⊗_R P` has rank at a prime `q` of `S` the rank of `P` at `f⁻¹ q`, so the rank
 of the image of a class under `K₀(f)` (`RingHom.finiteProjectiveModulesSplitK0Extend`) is the
 pullback of its rank along `Spec S → Spec R`.
+In particular the image of a class `x ∈ K₀(R)` in `K₀(Rₚ) = ℤ` is the value of the rank of `x` at
+the prime `p`. So the kernel of the rank consists of the classes whose images in `K₀(Rₚ)` vanish
+for every prime `p`.
 
 The rank section is natural under extension of scalars along any ring homomorphism
 `f : R →+* S`. The idempotent of the preimage of `U` under `Spec f : Spec S → Spec R` is `f e_U`,
@@ -81,8 +88,18 @@ so `S ⊗_R P_U ≅ S ⧸ (1 - f e_U)` is the module of that preimage, and hence
   `rank` is surjective and `rankSection` is injective.
 * `TauCeti.FiniteProjectiveModules.rank_comp_extend`,
   `TauCeti.FiniteProjectiveModules.rank_extend`: the rank commutes with extension of scalars.
+* `RingHom.finiteProjectiveModulesSplitK0Extend_of_isLocalRing`: along a ring homomorphism to a
+  local ring `A`, the image of a class `x` in `K₀(A)` is the integer `rank x p`, for `p` the
+  preimage of the maximal ideal; `RingHom.finiteProjectiveModulesSplitK0Extend_atPrime` is the case
+  of the localization `Rₚ`.
+* `TauCeti.FiniteProjectiveModules.rank_eq_zero_iff_forall_extend_eq_zero`: over any commutative
+  ring a class has rank zero if and only if its image in `K₀(Rₚ)` vanishes for every prime `p`.
 * `TauCeti.FiniteProjectiveModules.extend_clopenProjective`: extension of scalars along `f` sends
   `[P_U]` to the class of the module of the preimage of `U` under `Spec f`.
+* `TauCeti.FiniteProjectiveModules.rank_of_eq_natCast_iff`: the rank of `[P]` is the constant `n`
+  exactly when `P` has rank `n` at every prime.
+* `TauCeti.FiniteProjectiveModules.rank_of_invertible`: the class of an invertible module has rank
+  `1`.
 * `TauCeti.FiniteProjectiveModules.extend_comp_rankSection`,
   `TauCeti.FiniteProjectiveModules.extend_rankSection`: the rank section commutes with extension
   of scalars.
@@ -148,6 +165,19 @@ noncomputable def rank :
 theorem rank_of (P : (finiteProjectiveModules R).FullSubcategory) (p : PrimeSpectrum R) :
     rank R (SplitK0.of.{u} P) p = Module.rankAtStalk P.obj p := by
   simp [rank, rankInvariant]
+
+variable {R} in
+/-- The rank of `[P]` is the constant `n` exactly when `P` has rank `n` at every prime. -/
+theorem rank_of_eq_natCast_iff (P : (finiteProjectiveModules R).FullSubcategory) (n : ℕ) :
+    rank R (SplitK0.of.{u} P) = n ↔ ∀ p, Module.rankAtStalk (R := R) P.obj p = n :=
+  LocallyConstant.ext_iff.trans <| forall_congr' fun p ↦ by simp
+
+/-- The class of an invertible module has rank `1`. -/
+@[simp]
+theorem rank_of_invertible (L : Type u) [AddCommGroup L] [Module R L] [Module.Invertible R L] :
+    rank R (SplitK0.of.{u} (of R L)) = 1 := by
+  rw [← Nat.cast_one, rank_of_eq_natCast_iff]
+  exact Module.Invertible.rankAtStalk_eq_one
 
 /-! ### The projective module of a clopen set -/
 
@@ -357,6 +387,50 @@ theorem rank_extend_apply (f : R →+* S)
     rank S (f.finiteProjectiveModulesSplitK0Extend x) q = rank R x (q.comap f) := by
   rw [rank_extend, LocallyConstant.coe_comap_apply, ContinuousMap.coe_mk]
 
+/-- **The image of a class in `K₀` of a local ring is its rank.** Along a ring homomorphism
+`f : R →+* A` to a commutative local ring, the image of a class `x ∈ K₀(R)` in `K₀(A)` under
+extension of scalars is the integer `rank x p`, for `p` the preimage of the maximal ideal of `A`. -/
+theorem _root_.RingHom.finiteProjectiveModulesSplitK0Extend_of_isLocalRing {A : Type u} [CommRing A]
+    [IsLocalRing A] (f : R →+* A) (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) :
+    f.finiteProjectiveModulesSplitK0Extend x =
+      (rank R x ((IsLocalRing.closedPoint A).comap f) : ℤ) := by
+  -- Every class over the local ring `A` is an integer, which is read off at the closed point.
+  obtain ⟨n, hn⟩ := exists_zsmul_of_finiteProjectiveModulesRegular_eq A
+    (fun P ↦ have : Module.Free A P.obj := Module.free_of_flat_of_isLocalRing; inferInstance)
+    (f.finiteProjectiveModulesSplitK0Extend x)
+  rw [splitK0_of_finiteProjectiveModulesRegular, zsmul_one] at hn
+  have h := rank_extend_apply f x (IsLocalRing.closedPoint A)
+  rw [← hn, map_intCast] at h
+  rw [← hn, ← h]
+  simp
+
+/-- **The localization of a class is its rank.** For a commutative ring `R`, the image of a class
+`x ∈ K₀(R)` in `K₀(Rₚ)` under extension of scalars is the integer `rank x p`. -/
+@[simp]
+theorem _root_.RingHom.finiteProjectiveModulesSplitK0Extend_atPrime
+    (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) (p : PrimeSpectrum R) :
+    (algebraMap R (Localization.AtPrime p.asIdeal)).finiteProjectiveModulesSplitK0Extend x =
+      (rank R x p : ℤ) := by
+  -- The closed point of `Spec Rₚ` lies over `p`.
+  have hp : (IsLocalRing.closedPoint (Localization.AtPrime p.asIdeal)).comap
+      (algebraMap R (Localization.AtPrime p.asIdeal)) = p :=
+    PrimeSpectrum.ext Localization.AtPrime.under_maximalIdeal
+  rw [RingHom.finiteProjectiveModulesSplitK0Extend_of_isLocalRing, hp]
+
+/-- **A class has rank zero exactly when it vanishes at every localization.** For a commutative
+ring `R`, a class `x ∈ K₀(R)` lies in the kernel of the rank if and only if its image in `K₀(Rₚ)`
+under extension of scalars is zero for every prime `p`. The kernel of the rank need not be zero:
+over `ℤ[√-5]` the class `[(2, 1 + √-5)] - [ℤ[√-5]]` is nonzero and vanishes at every
+localization. -/
+theorem rank_eq_zero_iff_forall_extend_eq_zero
+    (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) :
+    rank R x = 0 ↔ ∀ p : PrimeSpectrum R,
+      (algebraMap R (Localization.AtPrime p.asIdeal)).finiteProjectiveModulesSplitK0Extend x =
+        0 := by
+  simp only [RingHom.finiteProjectiveModulesSplitK0Extend_atPrime]
+  refine ⟨fun hx p ↦ by simp [hx], fun hx ↦ LocallyConstant.ext fun p ↦ ?_⟩
+  simpa using congr(rank _ $(hx p) (IsLocalRing.closedPoint (Localization.AtPrime p.asIdeal)))
+
 /-- **Base change of a clopen projective module.** Along a ring homomorphism `f : R →+* S`,
 extending scalars of the finitely generated projective module `P_U` of a clopen subset
 `U ⊆ Spec R` gives an `S`-linear equivalence with the projective module of the preimage
@@ -366,15 +440,10 @@ noncomputable def balancedExtensionClopenProjectiveEquiv (f : R →+* S)
     BalancedExtension f (clopenProjective R U).obj ≃ₗ[S]
       (clopenProjective S
         (Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U)).obj :=
-  let hpre :
-      Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U =
-        ⟨PrimeSpectrum.comap f ⁻¹' U, U.isClopen.preimage (PrimeSpectrum.continuous_comap f)⟩ :=
-    Clopens.ext (Clopens.coe_comap _ _)
   (BalancedExtension.congr f (clopenProjectiveEquivSpanSingleton R U)).trans <|
     ((isIdempotentElemEquivClopens.symm U).prop.balancedExtensionSpanSingletonEquiv f).trans <|
       (LinearEquiv.ofEq _ _ (congrArg (fun e : S ↦ (Ideal.span {e} : Ideal S))
-        ((congrArg (fun V ↦ (isIdempotentElemEquivClopens.symm V).val) hpre).trans
-          (congrArg Subtype.val (isIdempotentElemEquivClopens_symm_preimage f U))).symm)).trans
+        (isIdempotentElemEquivClopens_symm_comap f U).symm)).trans
         (clopenProjectiveEquivSpanSingleton S _).symm
 
 /-- Evaluation of `balancedExtensionClopenProjectiveEquiv` on a pure tensor of a quotient
@@ -391,19 +460,11 @@ theorem balancedExtensionClopenProjectiveEquiv_tmul_mk (f : R →+* S)
           (Ideal.span {1 - (isIdempotentElemEquivClopens.symm
             (Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U)).val})
           (s * f r)) := by
-  have hidem :
-      (isIdempotentElemEquivClopens.symm
-          (Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U)).val =
-        f (isIdempotentElemEquivClopens.symm U).val := by
-    rw [show Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U =
-        ⟨PrimeSpectrum.comap f ⁻¹' U, U.isClopen.preimage (PrimeSpectrum.continuous_comap f)⟩
-      from Clopens.ext (Clopens.coe_comap _ _)]
-    exact congrArg Subtype.val (isIdempotentElemEquivClopens_symm_preimage f U)
   have hmem :
       f (r * (isIdempotentElemEquivClopens.symm U).val) =
         f r * (isIdempotentElemEquivClopens.symm
           (Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U)).val := by
-    rw [map_mul, hidem]
+    rw [map_mul, isIdempotentElemEquivClopens_symm_comap]
   simp only [balancedExtensionClopenProjectiveEquiv, LinearEquiv.trans_apply,
     BalancedExtension.congr_tmul, clopenProjectiveEquivSpanSingleton_symm_apply,
     LinearEquiv.coe_ofEq_apply, IsIdempotentElem.coe_balancedExtensionSpanSingletonEquiv_tmul]
@@ -417,7 +478,7 @@ theorem balancedExtensionClopenProjectiveEquiv_tmul_mk (f : R →+* S)
 /-- **Extension of scalars pulls back the clopen projective modules.** Along a ring homomorphism
 `f : R →+* S`, the extension `S ⊗_R P_U` of the module of a clopen subset `U` of `Spec R` is the
 module of its preimage under `Spec f : Spec S → Spec R`: both are `S ⧸ (1 - f e_U)`, since the
-idempotent of the preimage is `f e_U` (`PrimeSpectrum.isIdempotentElemEquivClopens_symm_preimage`).
+idempotent of the preimage is `f e_U` (`PrimeSpectrum.isIdempotentElemEquivClopens_symm_comap`).
 -/
 theorem extend_clopenProjective (f : R →+* S) (U : Clopens (PrimeSpectrum R)) :
     f.finiteProjectiveModulesSplitK0Extend (SplitK0.of.{u} (clopenProjective R U)) =
@@ -425,6 +486,16 @@ theorem extend_clopenProjective (f : R →+* S) (U : Clopens (PrimeSpectrum R)) 
         (Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U)) :=
   (RingHom.finiteProjectiveModulesSplitK0Extend_of f _).trans
     (SplitK0.of_extendScalars_obj (balancedExtensionClopenProjectiveEquiv f U))
+
+/-- If `f` sends the idempotent of `U` to `1`, that is, if `Spec f` lands in `U`, then extension of
+scalars along `f` sends `[P_U]` to `1`. -/
+theorem extend_clopenProjective_of_map_eq_one (f : R →+* S) {U : Clopens (PrimeSpectrum R)}
+    (h : f (isIdempotentElemEquivClopens.symm U).val = 1) :
+    f.finiteProjectiveModulesSplitK0Extend (SplitK0.of.{u} (clopenProjective R U)) = 1 := by
+  rw [extend_clopenProjective, ← of_clopenProjective_top]
+  congr 2
+  refine isIdempotentElemEquivClopens.symm.injective (Subtype.ext ?_)
+  rw [isIdempotentElemEquivClopens_symm_comap, h, isIdempotentElemEquivClopens_symm_top]
 
 /-- **The rank section is natural under extension of scalars.** Along a ring homomorphism
 `f : R →+* S`, extending scalars of `rankSection` agrees with pulling back along `Spec f`
@@ -440,21 +511,14 @@ theorem extend_comp_rankSection (f : R →+* S) :
           Set (PrimeSpectrum S)) =
         PrimeSpectrum.comap f ⁻¹' (U : Set (PrimeSpectrum R)) :=
     Clopens.coe_comap _ _
-  have hcomap :
-      LocallyConstant.comapRingHom
-          ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩
-          (LocallyConstant.charFn ℤ U.isClopen) =
-        (LocallyConstant.charFn ℤ U.isClopen).comap
-          ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ :=
-    LocallyConstant.ext fun q ↦ by
-      rw [LocallyConstant.comapRingHom_apply_apply, LocallyConstant.coe_comap_apply]
   have hchar :
       LocallyConstant.comapRingHom
           ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩
           (LocallyConstant.charFn ℤ U.isClopen) =
         LocallyConstant.charFn ℤ
           (Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U).isClopen := by
-    simp only [hcomap, LocallyConstant.comap_charFn, ContinuousMap.coe_mk, hpre]
+    simp only [LocallyConstant.comapRingHom_apply, LocallyConstant.comap_charFn,
+      ContinuousMap.coe_mk, hpre]
   simp only [RingHom.comp_apply, rankSection_charFn, hchar]
   exact extend_clopenProjective f U
 
@@ -465,13 +529,8 @@ gives the rank section of its pullback `g ∘ Spec f` along `Spec f : Spec S →
 theorem extend_rankSection (f : R →+* S) (g : LocallyConstant (PrimeSpectrum R) ℤ) :
     f.finiteProjectiveModulesSplitK0Extend (rankSection R g) =
       rankSection S (g.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩) := by
-  have hg :
-      LocallyConstant.comapRingHom
-          ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ g =
-        g.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ :=
-    LocallyConstant.ext fun q ↦ by
-      rw [LocallyConstant.comapRingHom_apply_apply, LocallyConstant.coe_comap_apply]
-  simpa only [RingHom.comp_apply, hg] using DFunLike.congr_fun (extend_comp_rankSection f) g
+  simpa only [RingHom.comp_apply, LocallyConstant.comapRingHom_apply] using
+    DFunLike.congr_fun (extend_comp_rankSection f) g
 
 end FiniteProjectiveModules
 

@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalFo
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Curvature
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
+import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalForm.Regularity
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Weingarten
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
@@ -136,20 +136,17 @@ private theorem alongMap_alongMap_mfderiv_eq_add (h : covM.IsLeviCivitaConnectio
     exact alongMap_mfderiv_eq_mfderiv_add_immersionSecondFundamentalForm h hcov ht
       ((hf.contMDiffAt hyU).of_le (by norm_num)) (eventually_of_mem hyU hg)
       (mdifferentiableAt_of_contMDiffOn hU hy hY) (mdifferentiableAt_of_contMDiffOn hU hy hZ)
-  have hDYT : MDifferentiableAt I 𝓘(ℝ, F) (sectionCoord ℝ (F := F) f
-      (fun y ↦ cov.alongMap I f (fun y ↦ mfderiv I J f y (Z y)) y (Y y)) (f x)) x :=
-    mdifferentiableAt_sectionCoord f _
-      (cov.mdifferentiableAt_alongMap_apply (n := ∞) (by simp)
-        (contMDiffAt_mfderiv_apply hU hxU hf hZ) (mdifferentiableAt_of_contMDiffOn hU hxU hY))
-      (FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x))
   have hdYZ := ContMDiffAt.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt
     (hf.contMDiffAt hx) (by norm_num) (mdifferentiableAt_of_contMDiffOn hU hxU hYZ)
+  -- `B(Y, Z)` is by definition the normal connection of the field `df Z` along `f`.
   have hB : MDifferentiableAt I 𝓘(ℝ, F) (sectionCoord ℝ (F := F) f
-      (fun y ↦ immersionSecondFundamentalForm cov f Y Z y) (f x)) x := by
-    refine (hDYT.sub hdYZ).congr_of_eventuallyEq (hGF.mono fun y hy ↦ ?_)
-    beta_reduce at hy
-    rw [Pi.sub_apply, sectionCoord_apply, sectionCoord_apply, sectionCoord_apply, hy,
-      Pi.add_apply, map_add, add_sub_cancel_left]
+      (fun y ↦ immersionSecondFundamentalForm cov f Y Z y) (f x)) x :=
+    mdifferentiableAt_sectionCoord f _ (by
+      simpa only [immersionSecondFundamentalForm_def, immersionNormalConnection_def] using
+        mdifferentiableAt_immersionNormalConnection (cov := cov) (n := ∞) (by simp)
+          (injective_mfderiv_of_inner_mfderiv fun v ↦ (hg x hxU v v).symm)
+          (contMDiffAt_mfderiv_apply hU hxU hf hZ) (mdifferentiableAt_of_contMDiffOn hU hxU hY))
+      (FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x))
   refine ⟨hB, ?_⟩
   rw [cov.alongMap_congr f _ hGF, cov.alongMap_add f _ _ hdYZ hB, add_apply]
 

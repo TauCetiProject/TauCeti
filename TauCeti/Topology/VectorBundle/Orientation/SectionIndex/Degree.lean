@@ -283,7 +283,7 @@ zero of `s`, on which `e` reads the orientation of every fibre as at `z`. These 
 neighbourhood hypotheses of
 `TauCeti.VectorBundleOrientation.sectionIndex_eq_sign_det_of_hasFDerivAt`. -/
 theorem exists_isolating_nhds_of_hasFDerivAt (e : Trivialization F (π F E))
-    [MemTrivializationAtlas e] [e.IsLinear ℝ] (φ : OpenPartialHomeomorph M F) {z : M}
+    [e.IsLinear ℝ] (φ : OpenPartialHomeomorph M F) {z : M}
     (hze : z ∈ e.baseSet) (hzφ : z ∈ φ.source) (hz : s z = 0) {A : F →L[ℝ] F}
     (hA : HasFDerivAt (fun y ↦ (e (TotalSpace.mk' F (φ.symm y) (s (φ.symm y)))).2) A (φ z))
     (hAC : ∃ C, AntilipschitzWith C A) :

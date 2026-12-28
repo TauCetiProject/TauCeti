@@ -26,6 +26,10 @@ parallel: its inverse maps every slice `U × {g}` to a horizontal local section
 the total space covering the identity of the base pushes the horizontal local sections of `f^* A`
 forward to horizontal local sections of `A`
 (`TauCeti.PrincipalBundle.IsHorizontalSectionOn.comp_of_mpullback`).
+A function on the total space constant along a horizontal local section `s` has zero derivative
+on the horizontal vectors at the points of `s`, since such a vector is the image under `ds` of its
+projection to the base
+(`TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_apply_eq_zero_of_isHorizontalSectionOn`).
 
 ## Main definitions
 
@@ -40,6 +44,8 @@ forward to horizontal local sections of `A`
   the identity sends horizontal local sections of the pulled back form to those of the form.
 * `TauCeti.PrincipalBundle.IsHorizontalSectionOn.trivializationOfSection_symm`: the trivialization
   determined by a horizontal local section maps every slice to a horizontal local section.
+* `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_apply_eq_zero_of_isHorizontalSectionOn`: a
+  function constant along a horizontal local section has zero derivative on horizontal vectors.
 
 ## References
 
@@ -52,7 +58,7 @@ public section
 noncomputable section
 
 open Bundle Function Manifold MulOpposite Set
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 open TauCeti.ManifoldTotalSpace (proj)
 
 namespace TauCeti.PrincipalBundle
@@ -140,5 +146,45 @@ theorem trivializationOfSection_symm [IsTopologicalGroup G] {σ : ∀ b, P b}
     hs.op_smul hA hU g
 
 end IsHorizontalSectionOn
+
+namespace IsConnectionForm
+
+variable [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
+
+/-- **Functions constant along a horizontal section are horizontally constant.** If a
+differentiable function `F` on the total space is constant along a horizontal local section `s`
+near `b`, then its derivative at `s b` vanishes on every horizontal vector: such a vector is the
+image under `ds` of its projection to the base. -/
+theorem mfderiv_apply_eq_zero_of_isHorizontalSectionOn (hA : IsConnectionForm A)
+    {s : B → ManifoldTotalSpace G P} {V : Set B} (hs : IsHorizontalSectionOn A s V) (hV : IsOpen V)
+    {b : B} (hb : b ∈ V)
+    {F : ManifoldTotalSpace G P → EG} (hF : MDifferentiableAt (IB.prod IG) 𝓘(ℝ, EG) F (s b))
+    {c : EG} (hc : (fun b' ↦ F (s b')) =ᶠ[𝓝 b] fun _ ↦ c) {w : TangentSpace (IB.prod IG) (s b)}
+    (hw : w ∈ horizontalDistribution A (s b)) :
+    mfderiv (IB.prod IG) 𝓘(ℝ, EG) F (s b) w = 0 := by
+  have hsd := hs.mdifferentiableAt hV hb
+  -- The horizontal vector `w` is tangent to `s`.
+  have hprojs : mfderiv (IB.prod IG) IB (proj G P) (s b)
+      (mfderiv IB (IB.prod IG) s b (mfderiv (IB.prod IG) IB (proj G P) (s b) w)) =
+      mfderiv (IB.prod IG) IB (proj G P) (s b) w := by
+    have hid : (proj G P ∘ s) =ᶠ[𝓝 b] id := by
+      filter_upwards [hV.mem_nhds hb] with b' hb'
+      exact hs.proj_apply b' hb'
+    have hcomp := mfderiv_comp_apply b (ManifoldTotalSpace.mdifferentiableAt_proj _) hsd
+      (mfderiv (IB.prod IG) IB (proj G P) (s b) w)
+    rw [← hcomp, hid.mfderiv_eq, mfderiv_id]
+    -- What remains is the identity composed with `tangentSpaceCast` between the tangent spaces at
+    -- `b` and at `π (s b)`, which are the same model space `EB`; `rfl` sees through the cast.
+    rfl
+  have hcomp := mfderiv_comp_apply b hF hsd (mfderiv (IB.prod IG) IB (proj G P) (s b) w)
+  rw [hA.eq_of_mem_horizontalDistribution_of_mfderiv_proj_eq hw (hs.mfderiv_mem b hb _)
+    hprojs.symm, ← hcomp, comp_def,
+    ((hasMFDerivAt_const (I := IB) (I' := 𝓘(ℝ, EG)) c b).congr_of_eventuallyEq hc).mfderiv,
+    ContinuousLinearMap.comp_zero]
+  -- The zero map is applied to a vector of the tangent space at `π (s b)` rather than at `b`, the
+  -- same model space `EB`, so no rewrite lemma matches; `rfl` sees through the identification.
+  rfl
+
+end IsConnectionForm
 
 end TauCeti.PrincipalBundle

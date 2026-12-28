@@ -5,9 +5,13 @@ Authors: Bastiaan J Braams
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Analysis.SpecialFunctions.Airy.Real
+import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.SpecialFunctions.Airy.Recessive
+import TauCeti.MeasureTheory.Integral.PosSemidef
 
 /-!
 # The Airy kernel
@@ -19,7 +23,8 @@ gives the closed form
 
 `K_Ai(x, y) = (Ai(x) Ai′(y) - Ai′(x) Ai(y)) / (x - y)` for `x ≠ y`;
 
-on the diagonal `K_Ai(x, x) = Ai′(x)² - x Ai(x)²`, and this is positive. Since `Ai` is
+on the diagonal `K_Ai(x, x) = Ai′(x)² - x Ai(x)²`, which is positive and, with derivative
+`-Ai(x)²`, decreasing. Since `Ai` is
 `O(e^{-x})` on every half-line `[s, ∞)`, the kernel is `O(e^{-x-y})` for `x, y ≥ s`.
 
 ## Main definitions
@@ -28,14 +33,18 @@ on the diagonal `K_Ai(x, x) = Ai′(x)² - x Ai(x)²`, and this is positive. Sin
 
 ## Main results
 
+* `TauCeti.abs_airyAi_add_mul_airyAi_add_le`: the exponential decay of the integrand.
 * `TauCeti.integrableOn_airyAi_add_mul_airyAi_add`: the defining integral converges absolutely.
 * `TauCeti.airyKernel_comm`: the kernel is symmetric.
 * `TauCeti.sub_mul_airyKernel`, `TauCeti.airyKernel_eq_of_ne`: the closed form off the diagonal.
-* `TauCeti.airyKernel_self`, `TauCeti.airyKernel_self_pos`: the value on the diagonal, and its
-  positivity.
+* `TauCeti.airyKernel_self`, `TauCeti.airyKernel_self_pos`, `TauCeti.antitone_airyKernel_self`:
+  the value on the diagonal, its positivity and its monotonicity.
 * `TauCeti.abs_airyKernel_le`, `TauCeti.exists_abs_airyKernel_le`: exponential bounds on
   `[s, ∞) × [s, ∞)`.
+* `TauCeti.posSemidef_airyKernel`: the kernel is positive semidefinite.
 * `TauCeti.continuous_airyKernel`: the kernel is jointly continuous.
+* `TauCeti.integrableOn_airyKernel_self_Ioi`: the diagonal is integrable on every half-line
+  `(s, ∞)`, so the Airy kernel has finite trace there.
 
 ## References
 
@@ -65,8 +74,10 @@ theorem airyKernel_def (x y : ℝ) :
 theorem airyKernel_comm (x y : ℝ) : airyKernel x y = airyKernel y x := by
   simp only [airyKernel_def, mul_comm]
 
-/-- The integrand of the Airy kernel decays like `e^{-2t}`. -/
-private theorem abs_airyAi_add_mul_airyAi_add_le {s C x y t : ℝ}
+/-- The integrand of the Airy kernel decays like `e^{-2t}`: if `|Ai(u)| ≤ C e^{-u}` on `[s, ∞)`,
+then `|Ai(x + t) Ai(y + t)| ≤ C² e^{-x-y} e^{-2t}` for `x, y ≥ s` and `t ≥ 0`. Such a constant
+exists by `Real.exists_abs_airyAi_le_mul_exp_neg`. -/
+theorem abs_airyAi_add_mul_airyAi_add_le {s C x y t : ℝ}
     (hC : ∀ u, s ≤ u → |Real.airyAi u| ≤ C * Real.exp (-u)) (hx : s ≤ x) (hy : s ≤ y)
     (ht : 0 ≤ t) :
     |Real.airyAi (x + t) * Real.airyAi (y + t)| ≤
@@ -163,16 +174,20 @@ private theorem mul_airyAi_sq_lt (x : ℝ) :
     positivity
   · exact (mul_neg_of_neg_of_pos hx (by positivity)).trans_le (sq_nonneg _)
 
+/-- `u Ai(u)² - Ai′(u)²` is an antiderivative of `Ai(u)²`. -/
+private theorem hasDerivAt_mul_airyAi_sq_sub_deriv_airyAi_sq (u : ℝ) :
+    HasDerivAt (fun u ↦ u * Real.airyAi u ^ 2 - deriv Real.airyAi u ^ 2)
+      (Real.airyAi u * Real.airyAi u) u :=
+  (((hasDerivAt_id u).mul ((Real.differentiable_airyAi u).hasDerivAt.pow 2)).sub
+    ((Real.hasDerivAt_deriv_airyAi u).pow 2)).congr_deriv (by
+      simp only [id_eq, Pi.pow_apply, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
+      ring)
+
 /-- **The Airy kernel on the diagonal**: `K_Ai(x, x) = Ai′(x)² - x Ai(x)²`. -/
 theorem airyKernel_self (x : ℝ) :
     airyKernel x x = deriv Real.airyAi x ^ 2 - x * Real.airyAi x ^ 2 := by
   -- `u Ai(u)² - Ai′(u)²` is an antiderivative of `Ai(u)²` and tends to `0` at `∞`.
-  have hd (u : ℝ) : HasDerivAt (fun u ↦ u * Real.airyAi u ^ 2 - deriv Real.airyAi u ^ 2)
-      (Real.airyAi u * Real.airyAi u) u :=
-    (((hasDerivAt_id u).mul ((Real.differentiable_airyAi u).hasDerivAt.pow 2)).sub
-      ((Real.hasDerivAt_deriv_airyAi u).pow 2)).congr_deriv (by
-        simp only [id_eq, Pi.pow_apply, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
-        ring)
+  have hd := hasDerivAt_mul_airyAi_sq_sub_deriv_airyAi_sq
   have hsq : Tendsto (fun u ↦ deriv Real.airyAi u ^ 2) atTop (𝓝 0) := by
     simpa using Real.tendsto_deriv_airyAi_atTop.pow 2
   have hmul : Tendsto (fun u ↦ u * Real.airyAi u ^ 2) atTop (𝓝 0) :=
@@ -189,6 +204,17 @@ theorem airyKernel_self (x : ℝ) :
 theorem airyKernel_self_pos (x : ℝ) : 0 < airyKernel x x := by
   rw [airyKernel_self, sub_pos]
   exact mul_airyAi_sq_lt x
+
+/-- **The Airy kernel decreases along the diagonal**: `x ↦ K_Ai(x, x)` is antitone, since its
+derivative is `-Ai(x)²`. -/
+theorem antitone_airyKernel_self : Antitone fun x ↦ airyKernel x x := by
+  have h : (fun x ↦ airyKernel x x) =
+      fun x ↦ -(x * Real.airyAi x ^ 2 - deriv Real.airyAi x ^ 2) :=
+    funext fun x ↦ by rw [airyKernel_self, neg_sub]
+  rw [h]
+  exact antitone_of_hasDerivAt_nonpos
+    (fun x ↦ (hasDerivAt_mul_airyAi_sq_sub_deriv_airyAi_sq x).neg)
+    fun x ↦ neg_nonpos.2 (mul_self_nonneg _)
 
 /-- If `|Ai(u)| ≤ C e^{-u}` for `u ≥ s`, then `|K_Ai(x, y)| ≤ (C² / 2) e^{-x-y}` for
 `x, y ≥ s`. -/
@@ -207,6 +233,17 @@ theorem exists_abs_airyKernel_le (s : ℝ) :
     ∃ C, ∀ x y, s ≤ x → s ≤ y → |airyKernel x y| ≤ C * Real.exp (-x - y) := by
   obtain ⟨C, hC⟩ := Real.exists_abs_airyAi_le_mul_exp_neg s
   exact ⟨C ^ 2 / 2, fun x y hx hy ↦ abs_airyKernel_le (fun u hu ↦ (hC u hu).1) hx hy⟩
+
+/-- **The Airy kernel is positive semidefinite**: it is the Gram kernel of the functions
+`t ↦ Ai(x + t)` in `L²(0, ∞)`. -/
+theorem posSemidef_airyKernel : (Matrix.of airyKernel).PosSemidef := by
+  have hL2 (x : ℝ) : MemLp (fun t ↦ Real.airyAi (x + t)) 2 (volume.restrict (Ioi 0)) := by
+    have := Real.differentiable_airyAi.continuous
+    rw [memLp_two_iff_integrable_sq (by fun_prop : Continuous _).aestronglyMeasurable]
+    simpa only [sq, IntegrableOn] using integrableOn_airyAi_add_mul_airyAi_add x x
+  convert posSemidef_integral_mul_star hL2 using 1
+  ext x y
+  simp only [Matrix.of_apply, airyKernel_def, star_trivial]
 
 /-- **Continuity of the Airy kernel**: `K_Ai` is jointly continuous on `ℝ × ℝ`. -/
 theorem continuous_airyKernel : Continuous (Function.uncurry airyKernel) := by
@@ -235,5 +272,16 @@ theorem continuous_airyKernel : Continuous (Function.uncurry airyKernel) := by
   refine ht.trans ?_
   gcongr
   exacts [hp.1, hp.2]
+
+/-- **The Airy kernel has finite trace on every half-line**: its diagonal `K_Ai(x, x)` is
+integrable on `(s, ∞)`. -/
+theorem integrableOn_airyKernel_self_Ioi (s : ℝ) :
+    IntegrableOn (fun x ↦ airyKernel x x) (Ioi s) := by
+  obtain ⟨C, hC⟩ := exists_abs_airyKernel_le s
+  refine Integrable.mono' ((exp_neg_integrableOn_Ioi s two_pos).const_mul C)
+    (continuous_airyKernel.comp (continuous_id.prodMk continuous_id)).aestronglyMeasurable
+    ((ae_restrict_mem measurableSet_Ioi).mono fun x hx ↦ ?_)
+  rw [Real.norm_eq_abs, show -2 * x = -x - x by ring]
+  exact hC x x (le_of_lt hx) (le_of_lt hx)
 
 end TauCeti

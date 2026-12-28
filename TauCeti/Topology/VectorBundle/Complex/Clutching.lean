@@ -253,14 +253,8 @@ determinant of `(φ y)⁻¹ ∘ ψ y` is continuous on `s`. -/
 theorem continuousOn_normalizedDet_trans_symm [VectorBundle ℂ F E] {s : Set B}
     (hφ : ContinuousOn (fun q : B × F ↦ TotalSpace.mk' F (f q.1) (φ q.1 q.2)) (s ×ˢ univ))
     (hψ : ContinuousOn (fun q : B × F ↦ TotalSpace.mk' F (f q.1) (ψ q.1 q.2)) (s ×ˢ univ)) :
-    ContinuousOn (fun y ↦ ((ψ y).trans (φ y).symm).normalizedDet) s := by
-  rw [continuousOn_iff_continuous_domRestrict]
-  -- Restrict both frames to the subspace `s`, where they are continuous.
-  have hval : Continuous fun q : s × F ↦ ((q.1 : B), q.2) :=
-    (continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd
-  have hs : ∀ q : s × F, ((q.1 : B), q.2) ∈ s ×ˢ univ := fun q ↦ ⟨q.1.property, mem_univ _⟩
-  exact continuous_normalizedDet_trans_symm (f := fun y : s ↦ f y)
-    (hφ.comp_continuous hval hs) (hψ.comp_continuous hval hs)
+    ContinuousOn (fun y ↦ ((ψ y).trans (φ y).symm).normalizedDet) s :=
+  (continuousOn_trans_symm_of_continuousOn_frame hψ hφ).normalizedDet
 
 end ClutchingFunction
 

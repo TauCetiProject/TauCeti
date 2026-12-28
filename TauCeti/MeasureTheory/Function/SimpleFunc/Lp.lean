@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Trim
 public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 public import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
+import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!
@@ -26,7 +27,10 @@ lying in every `Lʳ` (`MeasureTheory.MemLp.exists_seq_simpleFunc_memLp_tendsto_e
 simple function in `Lᵖ` has level sets of finite measure. So data in `Lᵖ` can be approximated by
 data in `L² ∩ Lᵖ`, to which Hilbert space methods apply, on a measure space of infinite measure.
 For the same reason an integrable simple function lies in every `Lᵖ`
-(`MeasureTheory.SimpleFunc.memLp_of_integrable`). A function in `Lᵖ`, `p < ∞`, that is strongly
+(`MeasureTheory.SimpleFunc.memLp_of_integrable`), and a simple function cut off to a
+null-measurable set of finite measure lies in every `Lᵖ`
+(`MeasureTheory.SimpleFunc.memLp_indicator`) and is integrable
+(`MeasureTheory.SimpleFunc.integrable_indicator`). A function in `Lᵖ`, `p < ∞`, that is strongly
 measurable for a sub-σ-algebra is approximated in `Lᵖ` by simple functions of that sub-σ-algebra
 (`MeasureTheory.MemLp.exists_simpleFunc_eLpNorm_sub_lt_of_stronglyMeasurable`). A multiplier
 `v` that is strongly measurable for a sub-σ-algebra and bounded by `c ≥ 0` almost everywhere is
@@ -70,6 +74,24 @@ variable {α E : Type*} {mα : MeasurableSpace α} {μ : Measure α} [NormedAddC
 theorem memLp_of_integrable {f : SimpleFunc α E} (hf : Integrable f μ) (p : ℝ≥0∞) :
     MemLp f p μ :=
   memLp_of_finite_measure_preimage p (integrable_iff.1 hf)
+
+/-- A simple function cut off to a null-measurable set of finite measure lies in every `Lᵖ`
+space. -/
+theorem memLp_indicator {α E : Type*} [MeasurableSpace α] [SeminormedAddCommGroup E]
+    {μ : Measure α} {p : ℝ≥0∞} {s : Set α} (g : SimpleFunc α E)
+    (hs : NullMeasurableSet s μ) (hμs : μ s ≠ ∞) : MemLp (s.indicator g) p μ := by
+  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs
+  obtain ⟨C, hgC⟩ := SimpleFunc.exists_forall_le (g.map fun x ↦ ‖x‖)
+  simp only [SimpleFunc.map_apply] at hgC
+  rw [memLp_indicator_iff_restrict hs]
+  exact MemLp.of_eNorm_bound g.aestronglyMeasurable ENNReal.ofReal_ne_top
+    (.of_forall fun x ↦ ofReal_norm (g x) ▸ ENNReal.ofReal_le_ofReal (hgC x))
+
+/-- A simple function cut off to a null-measurable set of finite measure is integrable. -/
+theorem integrable_indicator {α E : Type*} [MeasurableSpace α] [SeminormedAddCommGroup E]
+    {μ : Measure α} {s : Set α} (g : SimpleFunc α E)
+    (hs : NullMeasurableSet s μ) (hμs : μ s ≠ ∞) : Integrable (s.indicator g) μ :=
+  memLp_one_iff_integrable.1 (g.memLp_indicator hs hμs)
 
 end MeasureTheory.SimpleFunc
 

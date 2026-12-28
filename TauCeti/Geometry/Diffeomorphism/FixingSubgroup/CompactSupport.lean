@@ -28,7 +28,9 @@ shows that it makes `Diffeomorph.fixingSubgroup Kᶜ` a topological group, witho
   (`Diffeomorph.continuous_toContMDiffMap_symm`). For diffeomorphisms equal to the identity
   outside `K`, inverse evaluation is jointly continuous because near any point `y₀` the inverse
   images of the points of a compact neighbourhood `C` of `y₀` stay in the compact set `K ∪ C`
-  (`TauCeti.continuous_equiv_symm_eval_of_isCompact`).
+  (`TauCeti.continuous_equiv_symm_eval_of_isCompact`). Read on the `C^n` self-maps, inversion is
+  continuous on the maps which are diffeomorphisms equal to the identity outside `K`
+  (`ContMDiffMap.continuousOn_toDiffeomorph_symm_of_isCompact`).
 * **Comparisons.** For subsets `s ⊆ t`, the inclusion of the diffeomorphisms fixing `t` into
   those fixing `s` is a topological embedding
   (`Diffeomorph.isEmbedding_inclusion_fixingSubgroup`); for compact sets `K ⊆ K'` this is the
@@ -55,7 +57,12 @@ supported symplectic isotopies.
 * `Diffeomorph.continuousMul_fixingSubgroup`: multiplication is continuous.
 * `Diffeomorph.isTopologicalGroup_fixingSubgroup_compl`: the diffeomorphisms equal to the
   identity outside a compact set form a topological group.
+* `ContMDiffMap.continuousOn_toDiffeomorph_symm_of_isCompact`: inversion of the self-maps which
+  are diffeomorphisms equal to the identity outside a compact set is continuous.
 * `Diffeomorph.isEmbedding_inclusion_fixingSubgroup`: enlarging the support is an embedding.
+* `Diffeomorph.tendsto_fixingSubgroup_compl_toContMDiffMap`: the underlying `C^n` maps of the
+  diffeomorphisms equal to the identity outside `K` converge within the maps equal to the identity
+  outside `K`.
 
 ## References
 
@@ -65,7 +72,7 @@ supported symplectic isotopies.
 
 public section
 
-open Set Topology
+open Filter Set Topology
 open scoped Manifold ContDiff TauCeti.ManifoldWeakWhitney
 
 namespace Diffeomorph
@@ -96,6 +103,33 @@ theorem isEmbedding_fixingSubgroup_toContMDiffMap (s : Set M) :
     IsEmbedding fun f : fixingSubgroup (I := I) (n := n) s ↦
       (f : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap :=
   (toContMDiffMap_injective.comp Subtype.val_injective).isEmbedding_induced
+
+/-- For a group `G` of diffeomorphisms, the forgetful map from the elements of `G` fixing `s` to
+`C^n⟮I, M; I, M⟯` is an embedding for the weak Whitney topologies. -/
+theorem isEmbedding_subgroupOf_fixingSubgroup_toContMDiffMap (G : Subgroup (M ≃ₘ^n⟮I, I⟯ M))
+    (s : Set M) :
+    IsEmbedding fun f : G.subgroupOf (fixingSubgroup (I := I) (n := n) s) ↦
+      f.val.val.toContMDiffMap :=
+  (isEmbedding_fixingSubgroup_toContMDiffMap s).comp .subtypeVal
+
+/-- The underlying `C^n` map of a diffeomorphism equal to the identity outside `K` depends
+continuously on it, as a map equal to the identity outside `K`. -/
+theorem tendsto_fixingSubgroup_compl_toContMDiffMap {K : Set M}
+    (f : fixingSubgroup (I := I) (n := n) Kᶜ) :
+    Tendsto (fun g : fixingSubgroup (I := I) (n := n) Kᶜ ↦
+        (g : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap) (𝓝 f)
+      (𝓝[{k | ∀ x ∉ K, k x = x}] (f : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap) :=
+  tendsto_nhdsWithin_iff.2 ⟨(isEmbedding_fixingSubgroup_toContMDiffMap Kᶜ).continuous.tendsto f,
+    .of_forall fun g _ hx ↦ apply_eq_of_mem_fixingSubgroup g.property hx⟩
+
+/-- As a diffeomorphism equal to the identity outside `K` tends to the identity, its underlying
+`C^n` map tends to the identity within the maps equal to the identity outside `K`. -/
+theorem tendsto_fixingSubgroup_compl_toContMDiffMap_one {K : Set M} :
+    Tendsto (fun g : fixingSubgroup (I := I) (n := n) Kᶜ ↦
+        (g : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap) (𝓝 1)
+      (𝓝[{k | ∀ x ∉ K, k x = x}] ContMDiffMap.id) := by
+  simpa only [Subgroup.coe_one, one_def, toContMDiffMap_refl] using
+    tendsto_fixingSubgroup_compl_toContMDiffMap (I := I) (n := n) (K := K) 1
 
 /-- A family of diffeomorphisms fixing `s` is continuous exactly when the underlying family of
 `C^n` maps is. -/
@@ -169,5 +203,28 @@ theorem isTopologicalGroup_fixingSubgroup_compl [T2Space M] {K : Set M} (hK : Is
   have hinv : Continuous fun f : fixingSubgroup (I := I) (n := n) Kᶜ ↦ f⁻¹ :=
     continuous_fixingSubgroup_iff.2 (continuous_toContMDiffMap_symm hc he)
   exact { toContinuousMul := continuousMul_fixingSubgroup Kᶜ, toContinuousInv := ⟨hinv⟩ }
+
+/-- **Inversion of self-maps supported in a compact set is continuous.** On the `C^n` self-maps of
+`M` which are diffeomorphisms equal to the identity outside a compact set `K`, the inverse, read
+through `ContMDiffMap.toDiffeomorph`, depends continuously on the map for the weak Whitney
+topology. The manifold `M` need not be compact. -/
+theorem _root_.ContMDiffMap.continuousOn_toDiffeomorph_symm_of_isCompact [T2Space M] {K : Set M}
+    (hK : IsCompact K) :
+    ContinuousOn (fun g : C^n⟮I, M; I, M⟯ ↦ g.toDiffeomorph.symm.toContMDiffMap)
+      {g | g ∈ Set.range (toContMDiffMap : (M ≃ₘ^n⟮I, I⟯ M) → C^n⟮I, M; I, M⟯) ∧
+        ∀ x ∉ K, g x = x} := by
+  have := isTopologicalGroup_fixingSubgroup_compl (I := I) (n := n) hK
+  -- Read the maps of the set as diffeomorphisms supported in `K`.
+  let T : {g : C^n⟮I, M; I, M⟯ // g ∈ Set.range (toContMDiffMap : (M ≃ₘ^n⟮I, I⟯ M) → _) ∧
+      ∀ x ∉ K, g x = x} → fixingSubgroup (I := I) (n := n) Kᶜ := fun g ↦
+    ⟨g.val.toDiffeomorph, mem_fixingSubgroup_of_forall fun x hx ↦ by
+      rw [ContMDiffMap.toDiffeomorph_apply g.property.1]
+      exact g.property.2 x hx⟩
+  have hT : Continuous T := continuous_fixingSubgroup_iff.2 <| continuous_subtypeVal.congr
+    fun g ↦ (ContMDiffMap.toContMDiffMap_toDiffeomorph g.property.1).symm
+  refine continuousOn_iff_continuous_domRestrict.2 ?_
+  exact ((isEmbedding_fixingSubgroup_toContMDiffMap Kᶜ).continuous.comp
+    (continuous_inv.comp hT)).congr fun g ↦ by
+    simp only [Function.comp_apply, Subgroup.coe_inv, Diffeomorph.inv_def, Set.domRestrict_apply, T]
 
 end Diffeomorph

@@ -31,6 +31,9 @@ test of a martingale inequality on any probability space to a test on a finite p
 
 * `MeasureTheory.Filtration.comap_id`, `MeasureTheory.Filtration.comap_comap`: pulling back along
   the identity, and along a composite map.
+* `MeasureTheory.Filtration.measurable_fst_comap_sup`,
+  `MeasureTheory.Filtration.measurable_snd_comap_sup`: on a product, the projections are adapted to
+  the filtration revealing a filtration of each factor.
 * `MeasureTheory.Filtration.exists_comap_eq_of_le_comap`: levels pulled back along a measurable map
   up to a fixed time are the levels of the pullback of a filtration on its target.
 -/
@@ -63,6 +66,22 @@ theorem comap_comap [Preorder ι] {γ : Type*} {mγ : MeasurableSpace γ} (ℱ :
     {g : β → γ} (hg : Measurable g) {f : Ω → β} (hf : Measurable f) :
     (ℱ.comap hg).comap hf = ℱ.comap (hg.comp hf) :=
   Filtration.ext <| funext fun _ => MeasurableSpace.comap_comp
+
+/-- On a product, the first projection is measurable from level `i` of the filtration revealing
+`ℱ` on the first factor and `𝒢` on the second to level `i` of `ℱ`. -/
+theorem measurable_fst_comap_sup [Preorder ι] {γ : Type*} {mγ : MeasurableSpace γ}
+    (ℱ : Filtration ι m) (𝒢 : Filtration ι mγ) (i : ι) :
+    Measurable[(ℱ.comap measurable_fst ⊔ 𝒢.comap measurable_snd) i, ℱ i]
+      (Prod.fst : Ω × γ → Ω) :=
+  Measurable.of_comap_le ((le_sup_left : ℱ.comap measurable_fst ≤ _) i)
+
+/-- On a product, the second projection is measurable from level `i` of the filtration revealing
+`ℱ` on the first factor and `𝒢` on the second to level `i` of `𝒢`. -/
+theorem measurable_snd_comap_sup [Preorder ι] {γ : Type*} {mγ : MeasurableSpace γ}
+    (ℱ : Filtration ι m) (𝒢 : Filtration ι mγ) (i : ι) :
+    Measurable[(ℱ.comap measurable_fst ⊔ 𝒢.comap measurable_snd) i, 𝒢 i]
+      (Prod.snd : Ω × γ → γ) :=
+  Measurable.of_comap_le ((le_sup_right : _ ≤ ℱ.comap measurable_fst ⊔ 𝒢.comap measurable_snd) i)
 
 /-- **Pulled back levels form a pullback filtration.** Let `f : Ω → β` be measurable. If the levels
 `ℱ i`, `i ≤ N`, of a filtration on `Ω` are pulled back along `f`, then they are the levels up to

@@ -61,6 +61,7 @@ strict: at `q = p⋆` the inclusion is bounded but not compact
   on an affine-isometric copy of `Ω`.
 * `TauCeti.W1p.isCompactOperator_value_ball`: the same on a Euclidean ball, in any nontrivial
   finite-dimensional inner product space.
+* `TauCeti.W1p.isCompactOperator_value_Ioo`: the same on an open interval of `ℝ`.
 * `TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomain`: the same on a bounded open set of
   a finite-dimensional real inner product space satisfying the intrinsic Lipschitz-domain
   condition, for every additive Haar measure.
@@ -142,6 +143,16 @@ theorem W1p.isCompactOperator_value_ball {F : Type*} [NormedAddCommGroup F]
     (Ω := ⟨Metric.ball (e c) r, Metric.isOpen_ball⟩) (isLipschitzDomainWith_ball (e c) hr one_pos)
     Metric.isBounded_ball e.toAffineIsometryEquiv
     (e.symm.preimage_ball c r).symm
+
+/-- **Rellich–Kondrachov on an interval.** The value map `W^{1,p}(a, b) → Lᵖ(a, b)` on an open
+interval of `ℝ` is a compact operator for `1 ≤ p ≤ ∞`. -/
+theorem W1p.isCompactOperator_value_Ioo (a b : ℝ) :
+    IsCompactOperator (W1p.value (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := p)) := by
+  have hball : (⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ) =
+      ⟨Metric.ball ((a + b) / 2) ((b - a) / 2), Metric.isOpen_ball⟩ :=
+    Opens.ext (Real.Ioo_eq_ball a b)
+  rw [hball]
+  exact W1p.isCompactOperator_value_ball _ _
 
 /-! ### Intrinsic Lipschitz domains -/
 

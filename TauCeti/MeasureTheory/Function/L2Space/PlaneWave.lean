@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
-import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.Analysis.Bochner.Fourier.Convention
 import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Fourier
 
 /-!
@@ -23,6 +23,11 @@ For `E` complete and second countable the plane waves span a dense subspace of `
 (`MeasureTheory.Measure.span_expLp_closure_eq_top`):
 a function orthogonal to every plane wave has vanishing Fourier integrals against `F`, hence is
 zero by `MeasureTheory.Integrable.ae_eq_zero_of_forall_integral_mul_exp_inner_mul_I`.
+
+On the line, with frequencies scaled by `2π`, the inner products are the Fourier-convention
+integrals `⟪expLp F (2πs), expLp F (2πt)⟫ = ∫ exp (2πiξ(t - s)) dF(ξ)`
+(`MeasureTheory.Measure.inner_expLp_two_pi_mul`), and the scaled plane waves still span a dense
+subspace (`MeasureTheory.Measure.span_expLp_two_pi_mul_closure_eq_top`).
 
 These are the ingredients of the spectral representation of a stationary random field
 (M. L. Stein, *Interpolation of Spatial Data*, Springer, 1999, §2.5–2.6, pp. 23–26).
@@ -40,6 +45,9 @@ Adapted from `expLp`, `inner_expLp_expLp` and `dense_span_expLp` in B. Braams, `
 * `MeasureTheory.Measure.inner_expLp_expLp`: `⟪expLp F s, expLp F t⟫ = charFun F (t - s)`.
 * `MeasureTheory.Measure.span_expLp_closure_eq_top`: the plane waves span a dense subspace of
   `L²(F)`.
+* `MeasureTheory.Measure.inner_expLp_two_pi_mul`,
+  `MeasureTheory.Measure.span_expLp_two_pi_mul_closure_eq_top`: the same on the line, with
+  frequencies scaled by `2π`.
 -/
 
 public section
@@ -107,5 +115,28 @@ theorem span_expLp_closure_eq_top [CompleteSpace E] [SecondCountableTopology E]
   refine (Submodule.mem_bot ℂ).mpr (Lp.ext ?_)
   exact (Integrable.ae_eq_zero_of_forall_integral_mul_exp_inner_mul_I
     ((Lp.memLp g).integrable one_le_two) h).trans (Lp.coeFn_zero ℂ 2 F).symm
+
+/-! ### Plane waves on the line with `2π`-scaled frequencies -/
+
+/-- On the line, the `L²(F)` inner product of the plane waves at the frequencies `2πs` and `2πt`
+is the Fourier-convention integral `∫ exp (2πiξ(t - s)) dF(ξ)`. -/
+theorem inner_expLp_two_pi_mul (F : Measure ℝ) [IsFiniteMeasure F] (s t : ℝ) :
+    ⟪expLp F (2 * Real.pi * s), expLp F (2 * Real.pi * t)⟫_ℂ =
+      ∫ ξ, exp (2 * Real.pi * ξ * ((t - s : ℝ) : ℂ) * I) ∂F := by
+  rw [inner_expLp_expLp]
+  simp_rw [← TauCeti.fourierAtom_neg_real]
+  rw [TauCeti.integral_fourierAtom_eq_charFun_neg_two_pi_smul, smul_eq_mul]
+  congr 1
+  ring
+
+/-- The plane waves `ξ ↦ exp (2πitξ)` span a dense subspace of `L²(F)` for every finite measure
+`F` on the line. -/
+theorem span_expLp_two_pi_mul_closure_eq_top (F : Measure ℝ) [IsFiniteMeasure F] :
+    (Submodule.span ℂ (Set.range fun t : ℝ ↦ expLp F (2 * Real.pi * t))).topologicalClosure =
+      ⊤ := by
+  have hsurj : Function.Surjective fun t : ℝ ↦ 2 * Real.pi * t :=
+    mul_left_surjective₀ (by positivity)
+  rw [← Function.comp_def (expLp F) (fun t : ℝ ↦ 2 * Real.pi * t), hsurj.range_comp]
+  exact span_expLp_closure_eq_top F
 
 end MeasureTheory.Measure

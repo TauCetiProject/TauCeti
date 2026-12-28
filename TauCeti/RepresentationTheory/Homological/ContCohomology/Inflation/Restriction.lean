@@ -75,11 +75,11 @@ map `G → G ⧸ N` with the inclusion `N ↪ G` is trivial, so the composite of
 restriction factors through the cohomology of the trivial group. -/
 @[reassoc (attr := simp)]
 theorem infl_comp_res (n : ℕ) : infl N X (n + 1) ≫ res N X (n + 1) = 0 := by
-  have hφ : (Subgroup.quotientMkContinuousMonoidHom N).comp
+  have hφ : (QuotientTopGroup.mk N).comp
       (ContinuousMonoidHom.subgroupSubtype N) =
       (1 : PUnit.{v + 1} →ₜ* G ⧸ N).comp (1 : N →ₜ* PUnit.{v + 1}) := by
     ext n
-    simp [Subgroup.quotientMkContinuousMonoidHom_apply, QuotientGroup.eq_one_iff]
+    simp [QuotientTopGroup.mk_apply, QuotientGroup.eq_one_iff]
   -- Both composites are maps of compatible pairs over `N → G ⧸ N`; their coefficient maps agree,
   -- as both send an invariant vector to itself.
   have h : infl N X (n + 1) ≫ res N X (n + 1) =
@@ -88,9 +88,9 @@ theorem infl_comp_res (n : ℕ) : infl N X (n + 1) ≫ res N X (n + 1) = 0 := by
           (n + 1) := by
     rw [infl_def, res_def]
     refine (_root_.ContinuousCohomology.resMap_comp (X := TopRep.quotientToInvariants X N)
-      (Subgroup.quotientMkContinuousMonoidHom N) (ContinuousMonoidHom.subgroupSubtype N)
+      (QuotientTopGroup.mk N) (ContinuousMonoidHom.subgroupSubtype N)
       (eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants X N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫ TopRep.quotientToInvariantsι X N)
+        (QuotientTopGroup.coe_mk N)) ≫ TopRep.quotientToInvariantsι X N)
       (𝟙 (TopRep.res (N.subtype : N →* G) X)) (n + 1)).symm.trans
       ((map_congr_of_hom_apply hφ _ _ (fun x ↦ ?_) (n + 1)).trans
         (_root_.ContinuousCohomology.resMap_comp (X := TopRep.quotientToInvariants X N)
@@ -100,7 +100,7 @@ theorem infl_comp_res (n : ℕ) : infl N X (n + 1) ≫ res N X (n + 1) = 0 := by
     -- `TopRep.eqToHom_hom_apply` can remove it.
     change (TopRep.quotientToInvariantsι X N).hom ((eqToHom (congrArg (fun ψ =>
       TopRep.res ψ (TopRep.quotientToInvariants X N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N))).hom x) = (invariantsToResOne N X).hom x
+        (QuotientTopGroup.coe_mk N))).hom x) = (invariantsToResOne N X).hom x
     rw [TopRep.eqToHom_hom_apply, cast_eq, TopRep.quotientToInvariantsι_apply,
       invariantsToResOne_apply]
   rw [h]

@@ -59,13 +59,13 @@ along any map into a manifold is bounded uniformly in `τ`
 (`SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_puncturedSpherePerturbation_associativity_le`).
 For the plumbing factor `f = exp (-2πL) / 4` of a neck length `L`, the configuration at `τ ≤ 0` is
 that of the plumbed sphere of `(a ⋆ b) ⋆ c`
-(`TauCeti.Floer.associativityCenter_eq_plumbingMap_of_nonpos`,
-`TauCeti.Floer.associativityScale_eq_plumbingFactor_of_nonpos`), and at `τ ≥ 1`, with the inputs
+(`TauCeti.Floer.associativityCenter_eq_plumbedCenters_of_nonpos`,
+`TauCeti.Floer.associativityScale_eq_plumbedScales_of_nonpos`), and at `τ ≥ 1`, with the inputs
 relabelled by `finRotate 3`, that of `a ⋆ (b ⋆ c)`
 (`TauCeti.Floer.associativityCenter_comp_finRotate_of_one_le`,
 `TauCeti.Floer.associativityScale_comp_finRotate_of_one_le`). In particular the input discs of
-both plumbed spheres are separated (`TauCeti.Floer.pairwise_mul_exp_add_le_norm_plumbingMap_sub`,
-`TauCeti.Floer.norm_plumbingMap_add_mul_exp_le`). So at `τ ≤ 0` the datum is the plumbed
+both plumbed spheres are separated (`TauCeti.Floer.pairwise_mul_exp_add_le_norm_plumbedCenters_sub`,
+`TauCeti.Floer.norm_plumbedCenters_add_mul_exp_le`). So at `τ ≤ 0` the datum is the plumbed
 datum of `(a ⋆ b) ⋆ c` with the neck switched off
 (`TauCeti.Floer.puncturedSpherePerturbation_associativity_of_nonpos`), and at `τ ≥ 1` that of
 `a ⋆ (b ⋆ c)` (`TauCeti.Floer.puncturedSpherePerturbation_associativity_of_one_le`).
@@ -560,66 +560,68 @@ theorem norm_associativityCenter_le_of_nonneg (hL : 0 ≤ L) (τ : ℝ) (i : Fin
 
 /-- **The path starts at the plumbed configuration of `(a ⋆ b) ⋆ c`.** For `τ ≤ 0` and the
 plumbing factor `f = exp (-2πL) / 4`, the centers of the associativity path are the centers `c_0`,
-`ψ(1)` and `c_1` of the sphere obtained by plumbing the output end of a pair of pants into the
-input end `0` of another, where `ψ` is the plumbing map. -/
-theorem associativityCenter_eq_plumbingMap_of_nonpos (hτ : τ ≤ 0) :
-    associativityCenter (Real.exp (-(2 * π * L)) / 4) τ =
-      ![zero.endCenter, zero.plumbingMap L 1, one.endCenter] := by
-  rw [associativityCenter_of_nonpos hτ, plumbingMap_apply, plumbingFactor_zero]
+`ψ(1)` and `c_1` (`TauCeti.ThricePuncturedSphere.Puncture.plumbedCenters`) of the sphere obtained
+by plumbing the output end of a pair of pants into the input end `0` of another, where `ψ` is the
+plumbing map. -/
+theorem associativityCenter_eq_plumbedCenters_of_nonpos (hτ : τ ≤ 0) :
+    associativityCenter (Real.exp (-(2 * π * L)) / 4) τ = plumbedCenters zero one L := by
+  rw [associativityCenter_of_nonpos hτ, plumbedCenters_def, plumbingMap_apply,
+    plumbingFactor_zero]
   simp
 
-/-- **The path starts at the plumbed configuration of `(a ⋆ b) ⋆ c`.** For `τ ≤ 0` and the
-plumbing factor `f = exp (-2πL) / 4`, the scales of the associativity path are the scales `f`,
-`-f` and `2 b_1` of the sphere obtained by plumbing the output end of a pair of pants into the
-input end `0` of another, where `b_1` is the scale of the end `1`. -/
-theorem associativityScale_eq_plumbingFactor_of_nonpos (hτ : τ ≤ 0) :
-    associativityScale (Real.exp (-(2 * π * L)) / 4) τ =
-      ![zero.plumbingFactor L, -zero.plumbingFactor L, 2 * one.endScale] := by
-  rw [associativityScale_of_nonpos hτ, plumbingFactor_zero]
+/-- **The path starts at the plumbed configuration of `(a ⋆ b) ⋆ c`.** For `τ ≤ 0` and the plumbing
+factor `f = exp (-2πL) / 4`, the scales of the associativity path are the scales `f`, `-f` and
+`2 b_1` (`TauCeti.ThricePuncturedSphere.Puncture.plumbedScales`) of the sphere obtained by plumbing
+the output end of a pair of pants into the input end `0` of another, where `b_1` is the scale of the
+end `1`. -/
+theorem associativityScale_eq_plumbedScales_of_nonpos (hτ : τ ≤ 0) :
+    associativityScale (Real.exp (-(2 * π * L)) / 4) τ = plumbedScales zero one L := by
+  rw [associativityScale_of_nonpos hτ, plumbedScales_def, plumbingFactor_zero]
   simp
 
 /-- **The path ends at the plumbed configuration of `a ⋆ (b ⋆ c)`.** For `τ ≥ 1` and the plumbing
 factor `f = exp (-2πL) / 4`, the centers of the associativity path, listed from the input `b`
-(`finRotate 3`), are the centers `c_1`, `ψ(1)` and `c_0` of the sphere obtained by plumbing the
+(`finRotate 3`), are the centers `c_1`, `ψ(1)` and `c_0`
+(`TauCeti.ThricePuncturedSphere.Puncture.plumbedCenters`) of the sphere obtained by plumbing the
 output end of a pair of pants into the input end `1` of another, where `ψ` is the plumbing map. -/
 theorem associativityCenter_comp_finRotate_of_one_le (hτ : 1 ≤ τ) :
     associativityCenter (Real.exp (-(2 * π * L)) / 4) τ ∘ finRotate 3 =
-      ![one.endCenter, one.plumbingMap L 1, zero.endCenter] := by
-  rw [associativityCenter_of_one_le hτ, plumbingMap_apply, plumbingFactor_one,
-    plumbingFactor_zero]
+      plumbedCenters one zero L := by
+  rw [associativityCenter_of_one_le hτ, plumbedCenters_def, plumbingMap_apply,
+    plumbingFactor_one, plumbingFactor_zero]
   funext i
   fin_cases i <;> simp [sub_eq_add_neg]
 
 /-- **The path ends at the plumbed configuration of `a ⋆ (b ⋆ c)`.** For `τ ≥ 1` and the plumbing
 factor `f = exp (-2πL) / 4`, the scales of the associativity path, listed from the input `b`
-(`finRotate 3`), are the scales `-f`, `f` and `2 b_0` of the sphere obtained by plumbing the
-output end of a pair of pants into the input end `1` of another, where `b_0` is the scale of the
-end `0`. -/
+(`finRotate 3`), are the scales `-f`, `f` and `2 b_0`
+(`TauCeti.ThricePuncturedSphere.Puncture.plumbedScales`) of the sphere obtained by plumbing the
+output end of a pair of pants into the input end `1` of another, where `b_0` is the scale of the end
+`0`. -/
 theorem associativityScale_comp_finRotate_of_one_le (hτ : 1 ≤ τ) :
     associativityScale (Real.exp (-(2 * π * L)) / 4) τ ∘ finRotate 3 =
-      ![one.plumbingFactor L, -one.plumbingFactor L, 2 * zero.endScale] := by
-  rw [associativityScale_of_one_le hτ, plumbingFactor_one, plumbingFactor_zero]
+      plumbedScales one zero L := by
+  rw [associativityScale_of_one_le hτ, plumbedScales_def, plumbingFactor_one,
+    plumbingFactor_zero]
   funext i
   fin_cases i <;> simp
 
 /-- **The input discs of a plumbed sphere are disjoint.** Plumb the output end of a pair of pants
 into the input end `q ≠ ∞` of another along a neck of length `L ≥ 0`, and let `r` be the other
 input. The discs `‖w - c_i‖ < ‖a_i‖ exp (-2π) / 2` of the three input ends, of centers `c_q`,
-`ψ(1)`, `c_r` and scales `f`, `-f`, `2 b_r`, are pairwise disjoint: this configuration is an
-endpoint of the associativity path. -/
-theorem pairwise_mul_exp_add_le_norm_plumbingMap_sub {q r : Puncture} (hq : q ≠ inf)
+`ψ(1)`, `c_r` (`TauCeti.ThricePuncturedSphere.Puncture.plumbedCenters`) and scales `f`, `-f`,
+`2 b_r` (`TauCeti.ThricePuncturedSphere.Puncture.plumbedScales`), are pairwise disjoint: this
+configuration is an endpoint of the associativity path. -/
+theorem pairwise_mul_exp_add_le_norm_plumbedCenters_sub {q r : Puncture} (hq : q ≠ inf)
     (hrq : r ≠ q) (hr : r ≠ inf) (hL : 0 ≤ L) :
     Pairwise fun i j =>
-      ‖(![q.plumbingFactor L, -q.plumbingFactor L, 2 * r.endScale] : Fin 3 → ℂ) i‖ *
-          Real.exp (-(2 * π)) / 2 +
-        ‖(![q.plumbingFactor L, -q.plumbingFactor L, 2 * r.endScale] : Fin 3 → ℂ) j‖ *
-          Real.exp (-(2 * π)) / 2 ≤
-        ‖(![q.endCenter, q.plumbingMap L 1, r.endCenter] : Fin 3 → ℂ) i -
-          (![q.endCenter, q.plumbingMap L 1, r.endCenter] : Fin 3 → ℂ) j‖ := by
+      ‖plumbedScales q r L i‖ * Real.exp (-(2 * π)) / 2 +
+          ‖plumbedScales q r L j‖ * Real.exp (-(2 * π)) / 2 ≤
+        ‖plumbedCenters q r L i - plumbedCenters q r L j‖ := by
   cases q <;> cases r <;> simp only [ne_eq, not_true_eq_false, reduceCtorEq, not_false_eq_true]
     at hq hrq hr
-  · rw [← associativityCenter_eq_plumbingMap_of_nonpos (τ := 0) le_rfl,
-      ← associativityScale_eq_plumbingFactor_of_nonpos (τ := 0) le_rfl]
+  · rw [← associativityCenter_eq_plumbedCenters_of_nonpos (τ := 0) le_rfl,
+      ← associativityScale_eq_plumbedScales_of_nonpos (τ := 0) le_rfl]
     exact pairwise_mul_exp_add_le_norm_associativityCenter_sub_of_nonneg hL 0
   · rw [← associativityCenter_comp_finRotate_of_one_le (τ := 1) le_rfl,
       ← associativityScale_comp_finRotate_of_one_le (τ := 1) le_rfl]
@@ -627,17 +629,16 @@ theorem pairwise_mul_exp_add_le_norm_plumbingMap_sub {q r : Puncture} (hq : q �
       (finRotate 3).injective
 
 /-- **The input discs of a plumbed sphere lie in the disc `‖w‖ ≤ 2 exp (2π)`.** For the plumbed
-sphere of `pairwise_mul_exp_add_le_norm_plumbingMap_sub`, every disc
+sphere of `pairwise_mul_exp_add_le_norm_plumbedCenters_sub`, every disc
 `‖w - c_i‖ < ‖a_i‖ exp (-2π) / 2` of its three input ends lies in the disc `‖w‖ ≤ 2 exp (2π)`. -/
-theorem norm_plumbingMap_add_mul_exp_le {q r : Puncture} (hq : q ≠ inf) (hrq : r ≠ q)
+theorem norm_plumbedCenters_add_mul_exp_le {q r : Puncture} (hq : q ≠ inf) (hrq : r ≠ q)
     (hr : r ≠ inf) (hL : 0 ≤ L) (i : Fin 3) :
-    ‖(![q.endCenter, q.plumbingMap L 1, r.endCenter] : Fin 3 → ℂ) i‖ +
-      ‖(![q.plumbingFactor L, -q.plumbingFactor L, 2 * r.endScale] : Fin 3 → ℂ) i‖ *
-        Real.exp (-(2 * π)) / 2 ≤ 2 * Real.exp (2 * π) := by
+    ‖plumbedCenters q r L i‖ + ‖plumbedScales q r L i‖ * Real.exp (-(2 * π)) / 2 ≤
+      2 * Real.exp (2 * π) := by
   cases q <;> cases r <;> simp only [ne_eq, not_true_eq_false, reduceCtorEq, not_false_eq_true]
     at hq hrq hr
-  · rw [← associativityCenter_eq_plumbingMap_of_nonpos (τ := 0) le_rfl,
-      ← associativityScale_eq_plumbingFactor_of_nonpos (τ := 0) le_rfl]
+  · rw [← associativityCenter_eq_plumbedCenters_of_nonpos (τ := 0) le_rfl,
+      ← associativityScale_eq_plumbedScales_of_nonpos (τ := 0) le_rfl]
     exact norm_associativityCenter_add_mul_exp_le_of_nonneg hL 0 i
   · rw [← associativityCenter_comp_finRotate_of_one_le (τ := 1) le_rfl,
       ← associativityScale_comp_finRotate_of_one_le (τ := 1) le_rfl]
@@ -655,8 +656,8 @@ theorem puncturedSpherePerturbation_associativity_of_nonpos (hτ : τ ≤ 0) (hL
         (Hb inf) =
       plumbedPerturbation (update Ha inf 0) (update Hb zero 0) zero L := by
   rw [plumbedPerturbation_update_zero_eq_puncturedSpherePerturbation (r := one) (by simp)
-    (by simp) (by simp) hL, associativityCenter_eq_plumbingMap_of_nonpos hτ,
-    associativityScale_eq_plumbingFactor_of_nonpos hτ]
+    (by simp) (by simp) hL, associativityCenter_eq_plumbedCenters_of_nonpos hτ,
+    associativityScale_eq_plumbedScales_of_nonpos hτ]
 
 /-- **At its end the family is the composition `a ⋆ (b ⋆ c)`.** For `τ ≥ 1` and the plumbing
 factor `f = exp (-2πL) / 4` of a neck length `L ≥ 0`, the datum of the sphere with the input ends

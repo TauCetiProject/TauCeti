@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.BaseChange
+public import Mathlib.RingTheory.Flat.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Basic identities for Lie algebra base change and scalar restriction
@@ -19,10 +22,16 @@ submodules that need not be Lie submodules also pass to the base change.
 
 * `RestrictScalars.addEquiv_lie`: the additive identification for scalar restriction preserves the
   Lie bracket.
+* `LieAlgebra.ExtendScalars.map_smulₛₗ`: the extension of a Lie homomorphism along a homomorphism of
+  coefficient algebras is semilinear.
 * `LieAlgebra.ExtendScalars.toEnd_pow_tmul` and `LieAlgebra.ExtendScalars.ad_pow_tmul`: iterated
   action and adjoint powers of a pure tensor `a ⊗ₜ[R] u` on `b ⊗ₜ[R] v`.
+* `LieAlgebra.ExtendScalars.mem_baseChange_ker_toEnd_iff`: over a flat extension of scalars the
+  kernel of the action of `1 ⊗ₜ x` is the extension of the kernel of the action of `x`.
 * `Submodule.lie_mem_baseChange`: a bound `⁅p, q⁆ ⊆ r` on brackets of plain submodules survives
   base change, the submodule counterpart of `LieSubmodule.lie_baseChange`.
+* `Submodule.exists_mem_baseChange_add_lie_mem`: transversality of a submodule to the vectors
+  `⁅x, m⁆` survives base change.
 
 ## References
 
@@ -49,6 +58,15 @@ theorem map_apply {R A B L L' : Type*} [CommRing R] [CommRing A] [Algebra R A]
     (f : A →ₐ[R] B) (g : L →ₗ⁅R⁆ L') (z : A ⊗[R] L) :
     map f g z = TensorProduct.map f.toLinearMap g.toLinearMap z := rfl
 
+/-- The extension `f ⊗ g` of a Lie homomorphism `g` along a homomorphism `f : A → B` of coefficient
+algebras is semilinear over `f`. -/
+@[simp]
+protected theorem map_smulₛₗ {R A B L L' : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra R L']
+    (f : A →ₐ[R] B) (g : L →ₗ⁅R⁆ L') (a : A) (z : A ⊗[R] L) :
+    map f g (a • z) = f a • map f g z := by
+  rw [map_apply, map_apply, AlgHom.tensorProduct_map_smul]
+
 /-- Iterating the `S`-linear action of a pure tensor `a ⊗ₜ[R] u` on `b ⊗ₜ[R] v` in the extended
 Lie module `A ⊗[R] M` raises `a` to the `m`-th power and iterates the action of `u` on `v`.
 
@@ -74,6 +92,16 @@ theorem ad_pow_tmul {S R A L : Type*} [CommRing S] [CommRing R] [CommRing A] [Al
     (LieAlgebra.ad S (A ⊗[R] L) (a ⊗ₜ[R] u) ^ m) (b ⊗ₜ[R] v) =
       (a ^ m * b) ⊗ₜ[R] ((LieAlgebra.ad R L u ^ m) v) :=
   toEnd_pow_tmul a b u v m
+
+/-- **The kernel of `1 ⊗ x` after a flat extension of scalars.** The elements of `A ⊗ M` that are
+annihilated by `1 ⊗ x` are those of the extension of the kernel of `x` on `M`. For `M = L` they form
+the centralizer of `1 ⊗ x`. -/
+theorem mem_baseChange_ker_toEnd_iff {R A L M : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [Module.Flat R A] [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M]
+    [LieRingModule L M] [LieModule R L M] {x : L} {z : A ⊗[R] M} :
+    z ∈ (LieModule.toEnd R L M x).ker.baseChange A ↔ ⁅(1 : A) ⊗ₜ[R] x, z⁆ = 0 := by
+  rw [← LinearMap.ker_baseChange_of_flat, ← LieModule.toEnd_baseChange, LinearMap.mem_ker,
+    LieModule.toEnd_apply_apply]
 
 end LieAlgebra.ExtendScalars
 
@@ -103,5 +131,32 @@ theorem lie_mem_baseChange {p : Submodule R L} {q r : Submodule R M}
   | add_right x m₁ m₂ _ _ _ h₁ h₂ => simpa only [lie_add] using add_mem h₁ h₂
   | smul_left a x m _ _ hxm => simpa only [smul_lie (L := A ⊗[R] L) a x m] using smul_mem _ a hxm
   | smul_right a x m _ _ hxm => simpa only [lie_smul] using smul_mem _ a hxm
+
+/-- If every `v ∈ p` can be moved into `r` by adding `⁅x, m⁆` for some `x ∈ q`, then every vector of
+`p.baseChange A` can be moved into `r.baseChange A` by adding `⁅x, 1 ⊗ₜ m⁆` for some
+`x ∈ q.baseChange A`. -/
+theorem exists_mem_baseChange_add_lie_mem {m : M} {p r : Submodule R M} {q : Submodule R L}
+    (h : ∀ v ∈ p, ∃ x ∈ q, v + ⁅x, m⁆ ∈ r) {v : A ⊗[R] M} (hv : v ∈ p.baseChange A) :
+    ∃ x ∈ q.baseChange A, v + ⁅x, (1 : A) ⊗ₜ[R] m⁆ ∈ r.baseChange A := by
+  rw [baseChange_eq_span] at hv
+  induction hv using span_induction with
+  | mem v hv =>
+    obtain ⟨v, hv, rfl⟩ := hv
+    obtain ⟨x, hx, hxv⟩ := h v hv
+    exact ⟨1 ⊗ₜ x, tmul_mem_baseChange_of_mem 1 hx, by
+      simpa [TensorProduct.tmul_add] using tmul_mem_baseChange_of_mem (1 : A) hxv⟩
+  | zero => exact ⟨0, zero_mem _, by
+      rw [zero_lie (L := A ⊗[R] L) ((1 : A) ⊗ₜ[R] m), add_zero]; exact zero_mem _⟩
+  | add v w _ _ hv hw =>
+    obtain ⟨x, hx, hxv⟩ := hv
+    obtain ⟨y, hy, hyw⟩ := hw
+    refine ⟨x + y, add_mem hx hy, ?_⟩
+    rw [add_lie (L := A ⊗[R] L) x y ((1 : A) ⊗ₜ[R] m), add_add_add_comm]
+    exact add_mem hxv hyw
+  | smul a v _ hv =>
+    obtain ⟨x, hx, hxv⟩ := hv
+    refine ⟨a • x, smul_mem _ a hx, ?_⟩
+    rw [smul_lie (L := A ⊗[R] L) a x ((1 : A) ⊗ₜ[R] m), ← smul_add]
+    exact smul_mem _ a hxv
 
 end Submodule

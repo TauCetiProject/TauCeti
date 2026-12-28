@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import Mathlib.Topology.MetricSpace.ProperSpace
 import TauCeti.GroupTheory.GroupAction.Free
+import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
 # Dirichlet domains
@@ -126,12 +127,11 @@ theorem finite_dirichletCompetitors [ProperSpace X] [ProperlyDiscontinuousSMul G
     {K : Set X} (hK : Bornology.IsBounded K) : (dirichletCompetitors G p K).Finite := by
   -- If `K ⊆ closedBall p r`, every competing `g • p` lies in `closedBall p (2 * r)`.
   obtain ⟨r, hr⟩ := hK.subset_closedBall p
-  refine (ProperlyDiscontinuousSMul.finite_disjoint_inter_image (K := {p})
-    (L := closedBall p (2 * r)) isCompact_singleton (isCompact_closedBall p (2 * r))).subset ?_
+  refine (ProperlyDiscontinuousSMul.finite_setOf_smul_mem
+    (isCompact_closedBall p (2 * r)) p).subset ?_
   rintro g ⟨x, hxK, hxg⟩
   have hxp : dist x p ≤ r := hr hxK
-  refine ⟨g • p, ⟨p, rfl, rfl⟩, ?_⟩
-  rw [mem_closedBall, dist_comm]
+  rw [mem_ofPred_eq, mem_closedBall, dist_comm]
   linarith [dist_triangle_left p (g • p) x]
 
 /-- **A Dirichlet domain has finitely many defining inequalities on every bounded set.**

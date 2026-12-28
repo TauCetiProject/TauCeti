@@ -7,7 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.FieldTheory.Galois.Infinite
-import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.Galois.OpenSubgroup
 public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Periods
 
 /-!

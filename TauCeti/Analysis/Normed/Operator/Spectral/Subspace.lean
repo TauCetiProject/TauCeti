@@ -1,0 +1,66 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import TauCeti.LinearAlgebra.Charpoly.Spectral.Subspace
+import TauCeti.Analysis.Normed.Operator.Spectral.Power
+
+/-!
+# The contracting and expanding subspaces of an invertible linear map
+
+Let `f` be an invertible endomorphism of a finite-dimensional real normed space `E`. On the
+subspace of the characteristic roots of modulus `< 1`
+(`LinearMap.spectralSubspace f {z | ‖z‖ < 1}`) the powers of `f` decay geometrically, on the
+subspace of the characteristic roots of modulus `> 1` the powers of `f⁻¹` do, and a common constant
+and rate serve for both (`LinearMap.exists_norm_pow_apply_le_mul_pow_of_mem_spectralSubspace`).
+When no characteristic root has modulus `1`, the two subspaces are complementary
+(`LinearMap.isCompl_spectralSubspace_norm_lt_one`, in
+`TauCeti.LinearAlgebra.Charpoly.Spectral.Subspace`). This is the linear theory of a hyperbolic
+fixed point.
+-/
+
+public section
+
+open Module Polynomial
+
+namespace LinearMap
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- **Geometric estimates on the contracting and expanding subspaces.** For an invertible `f` with
+inverse `g`, some `C > 0` and `0 < r < 1` satisfy `‖fᵏ v‖ ≤ C rᵏ ‖v‖` on the subspace of the
+characteristic roots of modulus `< 1` and `‖gᵏ v‖ ≤ C rᵏ ‖v‖` on that of the roots of modulus
+`> 1`. -/
+theorem exists_norm_pow_apply_le_mul_pow_of_mem_spectralSubspace {f g : End ℝ E}
+    (hfg : f * g = 1) : ∃ C r : ℝ, 0 < C ∧ 0 < r ∧ r < 1 ∧
+      (∀ (k : ℕ), ∀ v ∈ f.spectralSubspace {z | ‖z‖ < 1}, ‖(f ^ k) v‖ ≤ C * r ^ k * ‖v‖) ∧
+      ∀ (k : ℕ), ∀ v ∈ f.spectralSubspace {z | 1 < ‖z‖}, ‖(g ^ k) v‖ ≤ C * r ^ k * ‖v‖ := by
+  classical
+  have hroots {s : Set ℂ} (hconj : ∀ z : ℂ, starRingEnd ℂ z ∈ s ↔ z ∈ s) (z : ℂ)
+      (hz : z ∈ (f.restrict fun _ ↦ f.apply_mem_spectralSubspace s).charpoly.aroots ℂ) :
+      z ∈ s := by
+    rw [f.aroots_charpoly_restrict_spectralSubspace fun z _ ↦ hconj z, Multiset.mem_filter] at hz
+    exact hz.2
+  obtain ⟨C₁, r₁, hC₁, hr₁, hr₁1, h₁⟩ :=
+    exists_norm_pow_apply_le_mul_pow_of_aroots_lt_one _
+      (hroots (s := {z | ‖z‖ < 1}) fun z ↦ by simp)
+  obtain ⟨C₂, r₂, -, hr₂, hr₂1, h₂⟩ :=
+    exists_norm_pow_apply_le_mul_pow_of_one_lt_aroots_restrict hfg
+      (fun _ ↦ f.apply_mem_spectralSubspace _) (hroots (s := {z | 1 < ‖z‖}) fun z ↦ by simp)
+  refine ⟨max C₁ C₂, max r₁ r₂, lt_max_of_lt_left hC₁, lt_max_of_lt_left hr₁, max_lt hr₁1 hr₂1,
+    fun k v hv ↦ ?_, fun k v hv ↦ ?_⟩
+  · have h := h₁ k ⟨v, hv⟩
+    rw [Module.End.pow_restrict, ← Submodule.norm_coe, LinearMap.coe_restrict_apply] at h
+    refine h.trans ?_
+    rw [← Submodule.norm_coe]
+    gcongr
+    exacts [le_max_left _ _, le_max_left _ _]
+  · refine (h₂ k v hv).trans ?_
+    gcongr
+    exacts [le_max_right _ _, le_max_right _ _]
+
+end LinearMap

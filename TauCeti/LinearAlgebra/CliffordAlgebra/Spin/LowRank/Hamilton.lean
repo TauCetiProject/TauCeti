@@ -80,10 +80,10 @@ theorem quaternionUnitaryToSpecialOrthogonal_apply (q : unitary ℍ[K,a,0,b]) :
   (rfl)
 
 /-- The kernel of the norm-one quaternions acting on a ternary quadratic space is `{±1}`. -/
-theorem mem_ker_quaternionUnitaryToSpecialOrthogonal_iff [FiniteDimensional K V]
-    (q : unitary ℍ[K,a,0,b]) :
+theorem mem_ker_quaternionUnitaryToSpecialOrthogonal_iff (q : unitary ℍ[K,a,0,b]) :
     q ∈ (quaternionUnitaryToSpecialOrthogonal Q hQ hV e he).ker ↔ q = 1 ∨ q = -1 := by
   have : Nontrivial V := Module.nontrivial_of_finrank_pos (R := K) (by omega)
+  have : FiniteDimensional K V := .of_finrank_pos (by omega)
   let E := spinGroupEquivQuaternionUnitary Q hQ hV e he
   have hE : E.symm (-1) = spinGroup.negOne Q hQ.ne_zero := Subtype.ext <| by
     simp [E, coe_spinGroupEquivQuaternionUnitary_symm_apply, Unitary.coe_neg]

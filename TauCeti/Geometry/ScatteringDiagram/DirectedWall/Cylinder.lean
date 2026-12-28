@@ -1,0 +1,122 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.ScatteringDiagram.DirectedWall.Basic
+import TauCeti.LinearAlgebra.AffineSpace.Span
+
+/-!
+# Cylinder lifts of directed walls
+
+A wall for projected geometric directions lifts to a wall on the product space: its support
+acquires an unrestricted second factor and its normal pulls back along the first projection
+(`TauCeti.DirectedWall.cylinder`). The degree ray and completed label are retained.
+Incomingness and outgoingness are equivalent before and after lifting, even when the projected
+degree direction vanishes (`TauCeti.DirectedWall.incoming_cylinder_iff`,
+`TauCeti.DirectedWall.outgoing_cylinder_iff`).
+
+This is the geometric cylinder construction used in the principal realization of M. Gross,
+P. Hacking, S. Keel and M. Kontsevich, *Canonical bases for cluster algebras*,
+[arXiv:1411.1394v2](https://arxiv.org/abs/1411.1394v2), §1 and Appendix B, with the directed wall
+conventions of T. Mandel, *Scattering diagrams, theta functions, and refined tropical curve
+counts*, [arXiv:1503.06183v5](https://arxiv.org/abs/1503.06183v5), §2.2.
+
+Adapted from `Mei/Geometry/ScatteringDiagram/DirectedWall/Cylinder.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
+`89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0, original copyright 2026 Mei contributors,
+original author Codex).
+-/
+
+public section
+
+noncomputable section
+
+open Set
+
+namespace TauCeti.DirectedWall
+
+variable {Γ Λ K R V E L : Type*} [AddCommGroup Γ] [DecidableEq Γ]
+  [AddCommGroup Λ] [AddCommGroup K]
+  [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R L]
+  [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
+  [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {ρ : Γ →+ Λ × K} {ℒ : Γ → Submodule R L} {d : PositiveDegrees Γ}
+  [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ]
+  {i : Λ →+ V} {j : K →+ E} {h : Toric.IsIntegralLattice i}
+  {H : DirectedWallSpaces ρ ℒ}
+  (W : DirectedWall (d := d) h (H.mapTangent (AddMonoidHom.fst Λ K)))
+  (h' : Toric.IsIntegralLattice j)
+
+/-- Lift a projected wall to the cylinder over its support, using the original wall spaces on the
+product tangent lattice. -/
+def cylinder : DirectedWall (d := d) (h.prod h') H where
+  normal := W.normal.comp (AddMonoidHom.fst Λ K)
+  normal_ne_zero := by
+    intro hz
+    apply W.normal_ne_zero
+    ext a
+    exact DFunLike.congr_fun hz (a, 0)
+  ray := W.ray
+  normal_direction := W.normal_direction
+  support := W.support ×ˢ (univ : Set E)
+  support_nonempty := W.support_nonempty.prod univ_nonempty
+  rational_support := by
+    let f := (ContinuousLinearMap.fst ℝ V E).toContinuousAffineMap
+    have hf : Toric.IsRationalLinearMap (h.prod h') h f.toAffineMap.linear :=
+      Toric.IsRationalLinearMap.fst h h'
+    rw [Set.prod_univ]
+    exact W.rational_support.preimage f hf
+  direction_support := by
+    rw [Set.prod_univ]
+    rw [← (LinearMap.coe_fst : ⇑(LinearMap.fst ℝ V E) = Prod.fst)]
+    rw [(LinearMap.fst ℝ V E).direction_affineSpan_preimage
+        LinearMap.fst_surjective W.support_nonempty, W.direction_support,
+      h.realCharacter_comp_fst h', LinearMap.ker_comp]
+  label := W.label
+  label_mem := by
+    simpa only [DirectedWallSpaces.restrictScalars_mapTangent,
+      DirectedWallSpaces.mapTangent_wallGroup] using W.label_mem
+
+/-- The cylinder normal pulls back the projected normal along the first projection. -/
+@[simp]
+theorem cylinder_normal : (W.cylinder h').normal = W.normal.comp (AddMonoidHom.fst Λ K) := (rfl)
+
+/-- Cylinder lifting preserves the supported degree ray. -/
+@[simp]
+theorem cylinder_ray : (W.cylinder h').ray = W.ray := (rfl)
+
+/-- The cylinder support is the product of the projected support with the full second factor. -/
+@[simp]
+theorem cylinder_support : (W.cylinder h').support = W.support ×ˢ (univ : Set E) := (rfl)
+
+/-- Cylinder lifting preserves the completed wall label. -/
+@[simp]
+theorem cylinder_label : (W.cylinder h').label = W.label := (rfl)
+
+/-- Projection of the lifted spatial velocity is the original velocity. -/
+@[simp]
+theorem fst_cylinder_direction : (W.cylinder h').direction.1 = W.direction := by
+  simp [direction_def]
+
+/-- Cylinder lifting preserves and reflects incomingness, including zero projected directions. The
+unrestricted coordinate creates no recession condition. -/
+@[simp]
+theorem incoming_cylinder_iff : (W.cylinder h').Incoming ↔ W.Incoming := by
+  rw [incoming_iff, incoming_iff, ← Set.mem_recessionCone, ← Set.mem_recessionCone]
+  rw [cylinder_support, Set.prod_univ, ← (LinearMap.coe_fst : ⇑(LinearMap.fst ℝ V E) = Prod.fst),
+    Set.recessionCone_preimage LinearMap.fst_surjective, PointedCone.mem_comap,
+    LinearMap.fst_apply, cylinder_ray]
+  -- Projecting the product map gives the composition with the first projection.
+  rfl
+
+/-- Cylinder lifting also preserves and reflects outgoingness. -/
+@[simp]
+theorem outgoing_cylinder_iff : (W.cylinder h').Outgoing ↔ W.Outgoing := by
+  simpa only [outgoing_iff, incoming_iff, not_forall, exists_prop] using
+    (W.incoming_cylinder_iff h').not
+
+end TauCeti.DirectedWall

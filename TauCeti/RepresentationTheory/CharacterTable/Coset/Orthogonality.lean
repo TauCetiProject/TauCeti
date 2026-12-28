@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterTable.Table
 import TauCeti.RepresentationTheory.CharacterTable.Gallagher
+import TauCeti.RepresentationTheory.Character.Basic
 
 /-!
 # Orthogonality of characters on a coset of a subgroup
@@ -86,24 +87,12 @@ of the conjugation action on `W →ₗ[k] V` is `0`. -/
 private theorem norm_comp_subtype_linHom_eq_zero [FiniteDimensional k (W →ₗ[k] V)]
     (ρ : Representation k G V) (ρ' : Representation k G W) (N : Subgroup G) [Fintype N]
     (hpair : ∑ n : N, ρ.character n * ρ'.character ↑n⁻¹ = 0) :
-    norm ((linHom ρ' ρ).comp N.subtype) = 0 := by
-  have hN : (Nat.card N : k) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-  let : Invertible (Nat.card N : k) := invertibleOfNonzero hN
-  -- `σN` is the action of `N` on `W →ₗ[k] V` by conjugation.
-  let σN : Representation k N (W →ₗ[k] V) := (linHom ρ' ρ).comp N.subtype
-  -- The restrictions to `N` are orthogonal, so `σN` has no nonzero invariants: the character of
-  -- `σN` at `n` is `χ'(n⁻¹) χ(n)` (`Representation.character_linHom`).
-  have hinv : σN.invariants = ⊥ := by
-    have h := card_inv_mul_sum_char_eq_finrank σN
-    have h0 : ∑ n : N, σN.character n = 0 := by
-      simpa only [σN, character_comp, Function.comp_apply, Subgroup.subtype_apply,
-        character_linHom, mul_comm (ρ'.character _), Subgroup.coe_inv] using hpair
-    rw [h0, mul_zero, eq_comm, Nat.cast_eq_zero] at h
-    exact Submodule.finrank_eq_zero.mp h
-  -- So the group sum `S` of `σN`, whose values are `N`-invariant, vanishes.
-  refine LinearMap.ext fun f => ?_
-  have hf : σN.norm f ∈ σN.invariants := (mem_invariants σN _).mpr fun n => σN.self_norm_apply n f
-  simpa only [hinv, Submodule.mem_bot, LinearMap.zero_apply] using hf
+    norm ((linHom ρ' ρ).comp N.subtype) = 0 :=
+  -- The character of the conjugation action at `n` is `χ'(n⁻¹) χ(n)`
+  -- (`Representation.character_linHom`), so it sums to `0` over `N`.
+  norm_eq_zero_of_sum_character_eq_zero _ (by
+    simpa only [character_comp, Function.comp_apply, Subgroup.subtype_apply, character_linHom,
+      mul_comm (ρ'.character _), Subgroup.coe_inv] using hpair)
 
 /-- **Orthogonality on `N` is orthogonality on every coset of `N`**: over a field of
 characteristic zero, `∑ n ∈ N, χ(g n) χ'((g n)⁻¹) = 0` for every `g ∈ G` if and only if

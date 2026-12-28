@@ -47,10 +47,8 @@ theorem of_surjective_of_ringKrullDim_add_length_eq {S : Type*} [CommRing S] [Is
   have hsmul : Ideal.ofList rs • (⊤ : Submodule R R) = Ideal.ofList rs := by
     rw [Ideal.smul_eq_mul, Ideal.mul_top]
   let e' := Submodule.quotEquivOfEq _ _ hsmul
-  have hreg := (h.isRegular_iff_supportDim_add_length_eq_supportDim rs hrs).2 (by
-    rw [Module.supportDim_eq_of_equiv e', Module.supportDim_self_eq_ringKrullDim,
-      Module.supportDim_quotient_eq_ringKrullDim, ringKrullDim_eq_of_ringEquiv e.toRingEquiv]
-    exact hdim)
+  have hreg := h.isRegular_of_ringKrullDim_quotient_add_length_le rs hrs
+    (by rw [ringKrullDim_eq_of_ringEquiv e.toRingEquiv, hdim])
   have hquot := (Module.isCohenMacaulay_quotient_ofList_smul_iff rs hreg).2 h
   rw [e'.isCohenMacaulay_iff] at hquot
   exact e.toRingEquiv.isCohenMacaulay_self_iff.mp

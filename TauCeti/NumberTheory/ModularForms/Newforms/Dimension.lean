@@ -338,6 +338,26 @@ theorem card_newform_eq_newDimension (N : ℕ) [NeZero N] :
   rw [← Newform.finrank_cuspFormsNew_comap_cuspFormCharSpace, Submodule.finrank_comap_subtype,
     newDimension_def]
 
+/-- At prime level the only proper divisor is one, where weight-two cusp forms vanish.
+Thus the full weight-two oldspace on `Γ₁(p)` vanishes, regardless of character. -/
+theorem _root_.Nat.Prime.cuspFormsOld_two_eq_bot {p : ℕ} [NeZero p] (hp : p.Prime) :
+    cuspFormsOld p 2 = ⊥ := by
+  refine le_bot_iff.mp (cuspFormsOld_le fun M d h hM g ↦ ?_)
+  have : NeZero d := NeZero.of_dvd (dvd_of_mul_right_dvd h)
+  obtain rfl : M = 1 :=
+    ((Nat.dvd_prime hp).1 ((Dvd.intro_left d rfl).trans h)).resolve_right hM
+  rw [CuspForm.eq_zero_of_mul_index_lt_twelve (by simp [Gamma1_index]) g, CuspForm.levelRaise_zero]
+  exact zero_mem _
+
+/-- At prime level the weight-two newspace of trivial character has the dimension of the
+whole cusp space on `Γ₀(p)`. -/
+theorem _root_.Nat.Prime.newDimension_eq_finrank {p : ℕ} [NeZero p] (hp : p.Prime) :
+    newDimension p = Module.finrank ℂ (CuspForm (Gamma0 p) 2) := by
+  have h := finrank_cuspFormCharSpace_eq_add 2 (1 : (ZMod p)ˣ →* ℂˣ)
+  rw [hp.cuspFormsOld_two_eq_bot, bot_inf_eq, finrank_bot, zero_add,
+    (cuspFormCharSpaceOneEquiv p 2).finrank_eq] at h
+  exact h.symm
+
 /-- **No weight-two newforms at levels of index below six.** If `[SL(2, ℤ) : Γ₀(N)] < 6`, already
 the whole space `S₂(Γ₀(N))` vanishes by the Sturm bound, so `g⁺(N) = 0`. This covers the levels
 `N = 1, 2, 3`, of indices `1, 3, 4`. -/

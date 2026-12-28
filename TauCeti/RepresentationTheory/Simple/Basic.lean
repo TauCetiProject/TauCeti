@@ -66,6 +66,8 @@ drag in the semisimple isotypic-component theory that only the comparison needs.
 * `FDRep.simple_iff_isIrreducible`: the same for `FDRep k G`.
 * `FDRep.simple_of_isIrreducible` and `FDRep.isIrreducible_of_simple`: the corresponding instance
   and theorem for `FDRep`.
+* `FDRep.simple_of_of_isIrreducible`: the instance for the object `FDRep.of ρ` of an irreducible
+  representation `ρ`.
 * `FDRep.isSimpleModule_asModule_of_simple`: the instance making Mathlib's simple-module API on
   `X.ρ.asModule` available from `Simple X` alone.
 * `TauCeti.SimpleFDRepClasses`: the isomorphism classes of simple objects of `FDRep k G`.
@@ -159,6 +161,13 @@ theorem FDRep.simple_iff_isIrreducible (X : FDRep k G) :
 instance FDRep.simple_of_isIrreducible (X : FDRep k G)
     [Representation.IsIrreducible X.ρ] : Simple X :=
   (FDRep.simple_iff_isIrreducible X).mpr ‹_›
+
+/-- The object of `FDRep k G` of an irreducible finite-dimensional representation `ρ` is simple.
+Registered separately from `FDRep.simple_of_isIrreducible` because instance search does not identify
+the representation carried by `FDRep.of ρ` with `ρ`. -/
+instance FDRep.simple_of_of_isIrreducible {V : Type u} [AddCommGroup V] [Module k V]
+    [FiniteDimensional k V] (ρ : Representation k G V) [ρ.IsIrreducible] : Simple (FDRep.of ρ) :=
+  (FDRep.simple_iff_isIrreducible (FDRep.of ρ)).mpr ‹ρ.IsIrreducible›
 
 /-- A simple object of `FDRep k G` carries an irreducible representation. -/
 theorem FDRep.isIrreducible_of_simple (X : FDRep k G) [Simple X] :

@@ -7,11 +7,15 @@ module
 
 public import Mathlib.Analysis.AbsoluteValue.Equivalence
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
+public import Mathlib.RingTheory.Localization.FractionRing
+public import Mathlib.RingTheory.PrincipalIdealDomain
 public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import TauCeti.Analysis.AbsoluteValue.Action
 public import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 public import TauCeti.RingTheory.Valuation.AbsoluteValue
 public import TauCeti.Topology.Algebra.Valued.NormedValued
+import Mathlib.RingTheory.Localization.NumDen
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 
 /-!
 # The valuation subring of a nonarchimedean absolute value
@@ -38,11 +42,17 @@ explicit argument, as in `AbsoluteValue.nonarchRpow`, rather than an instance.
   `AbsoluteValue.mem_maximalIdeal_valuationSubring_iff`,
   `AbsoluteValue.isUnit_valuationSubring_iff`: the nonunits of the valuation subring are the
   elements with `w x < 1` and its units are the elements with `w x = 1`.
+* `AbsoluteValue.valuation_valuationSubring_le_iff`, `AbsoluteValue.dvd_valuationSubring_iff`: the
+  valuation of the valuation subring and divisibility in it compare absolute values.
 * `AbsoluteValue.residue_eq_zero_iff`, `AbsoluteValue.charP_residueField`: the residue map kills
   exactly the elements with `w x < 1`, so the residue field has characteristic `p` when
-  `w p < 1` for a prime `p`.
+  `w p < 1` for a prime `p`. Two elements have the same residue exactly when `w (a - b) < 1`
+  (`AbsoluteValue.residue_eq_residue_iff_sub_lt_one`).
 * `AbsoluteValue.valuationSubring_eq_top_iff`: the valuation subring is the whole field if and only
   if `w` is trivial.
+* `AbsoluteValue.exists_mul_algebraMap_eq_of_mem_valuationSubring`: if `K` is the field of
+  fractions of a principal ideal domain `A` contained in the valuation subring, then every element
+  of the valuation subring is a fraction `a / b` with `a b : A` and `w b = 1`.
 * `AbsoluteValue.isEquiv_iff_valuationSubring`: two nonarchimedean absolute values are equivalent
   if and only if they have the same valuation subring. This is the analogue of Mathlib's
   `Valuation.isEquiv_iff_valuationSubring`, and needs no nontriviality hypothesis.
@@ -126,11 +136,37 @@ theorem isUnit_valuationSubring_iff (hw : IsNonarchimedean w) {a : w.valuationSu
     mem_maximalIdeal_valuationSubring_iff]
   exact ⟨fun h ↦ h.ne, fun h ↦ lt_of_le_of_ne a.property h⟩
 
+/-- The valuation of the valuation subring of `w` orders the elements of the field as `w` does. -/
+@[simp]
+theorem valuation_valuationSubring_le_iff (hw : IsNonarchimedean w) {x y : K} :
+    (w.valuationSubring hw).valuation x ≤ (w.valuationSubring hw).valuation y ↔ w x ≤ w y := by
+  rcases eq_or_ne y 0 with rfl | hy
+  · simp [(w.nonneg x).ge_iff_eq']
+  · rw [← div_le_one₀ (w.pos hy), ← map_div₀, ← mem_valuationSubring_iff hw,
+      ← ValuationSubring.valuation_le_one_iff, map_div₀,
+      div_le_one₀ (pos_iff_ne_zero.2 ((Valuation.ne_zero_iff _).2 hy))]
+
+/-- In the valuation subring of `w`, `a` divides `b` if and only if `w b ≤ w a`. -/
+theorem dvd_valuationSubring_iff (hw : IsNonarchimedean w) {a b : w.valuationSubring hw} :
+    a ∣ b ↔ w b ≤ w a := by
+  rw [← valuation_valuationSubring_le_iff hw, ValuationSubring.valuation_le_iff,
+    dvd_iff_exists_eq_mul_left]
+  simp only [Subtype.ext_iff, MulMemClass.coe_mul, eq_comm]
+
 /-- The residue map of the valuation subring of `w` kills exactly the elements with
 `w x < 1`. -/
 theorem residue_eq_zero_iff (hw : IsNonarchimedean w) {a : w.valuationSubring hw} :
     residue (w.valuationSubring hw) a = 0 ↔ w a < 1 := by
   rw [IsLocalRing.residue_eq_zero_iff, mem_maximalIdeal_valuationSubring_iff]
+
+/-- Two elements of the valuation subring of `w` have the same residue exactly when their
+difference has `w (a - b) < 1`: the form of `TauCeti.residue_eq_residue_iff` for an absolute
+value. -/
+theorem residue_eq_residue_iff_sub_lt_one (hw : IsNonarchimedean w)
+    {a b : w.valuationSubring hw} :
+    residue (w.valuationSubring hw) a = residue (w.valuationSubring hw) b ↔ w (a - b : K) < 1 := by
+  rw [TauCeti.residue_eq_residue_iff, mem_maximalIdeal_valuationSubring_iff,
+    AddSubgroupClass.coe_sub]
 
 /-- If `w p < 1` for a prime `p`, then the residue field of the valuation subring of `w` has
 characteristic `p`. -/
@@ -150,6 +186,29 @@ theorem valuationSubring_eq_top_iff (hw : IsNonarchimedean w) :
   · rcases eq_or_ne x 0 with rfl | hx
     · simp
     · exact (h x hx).le
+
+/-- Let `A` be a principal ideal domain with field of fractions `K`. If the valuation subring of `w`
+contains `A`, then each of its elements is a fraction of elements of `A` whose denominator has
+absolute value `1`. -/
+theorem exists_mul_algebraMap_eq_of_mem_valuationSubring {A : Type*} [CommRing A]
+    [IsPrincipalIdealRing A] [Algebra A K] [IsFractionRing A K] (hw : IsNonarchimedean w)
+    (hA : ∀ a, algebraMap A K a ∈ w.valuationSubring hw) {x : K}
+    (hx : x ∈ w.valuationSubring hw) :
+    ∃ a b : A, w (algebraMap A K b) = 1 ∧ x * algebraMap A K b = algebraMap A K a := by
+  have : IsDomain A :=
+    Function.Injective.isDomain (algebraMap A K) (IsFractionRing.injective A K)
+  simp only [mem_valuationSubring_iff] at hA hx
+  obtain ⟨a, b, hab, rfl⟩ := IsFractionRing.exists_reduced_fraction (A := A) x
+  have hmul := IsLocalization.mk'_spec K a b
+  refine ⟨a, b, (hA _).antisymm (not_lt.mp fun hb ↦ ?_), hmul⟩
+  have ha : w (algebraMap A K a) < 1 := by
+    rw [← hmul, map_mul]
+    exact (mul_le_of_le_one_left (w.nonneg _) hx).trans_lt hb
+  obtain ⟨r, s, hrs⟩ := hab.isCoprime
+  have h1 := hw (algebraMap A K (r * a)) (algebraMap A K (s * b))
+  rw [← map_add, hrs, map_one, map_one, map_mul, map_mul, map_mul, map_mul] at h1
+  exact h1.not_gt (max_lt ((mul_le_of_le_one_left (w.nonneg _) (hA r)).trans_lt ha)
+    ((mul_le_of_le_one_left (w.nonneg _) (hA s)).trans_lt hb))
 
 /-- Two nonarchimedean absolute values are equivalent if and only if they have the same
 valuation subring. -/

@@ -42,6 +42,12 @@ complete list of linear characters.
   commutative group `G` and a subgroup `H`, the characters of `G` that are trivial on `H` are
   `#(G ⧸ H)` in number, since they are the characters of `G ⧸ H` (Mathlib's
   `CommGroup.card_domRestrictHom_ker`), and those nontrivial on `H` are `#G - #(G ⧸ H)`.
+* `CommGroup.nonempty_subgroupOrderIsoSubgroupMonoidHom_mulEquiv_quotient`,
+  `CommGroup.nonempty_quotient_subgroupOrderIsoSubgroupMonoidHom_mulEquiv`: for a subgroup `H` of
+  a finite commutative group `G`, the characters trivial on `H` form a group isomorphic to
+  `G ⧸ H`, and the character group of `G` modulo them is isomorphic to `H`. Mathlib's
+  `CommGroup.subgroupOrderIsoSubgroupMonoidHom` therefore exchanges the isomorphism types of
+  subgroup and quotient.
 * `CommGroup.finsum_domRestrictHom`: for a subgroup `H` of a finite commutative group `G`, a
   function of the restriction to `H`, summed over the characters of `G`, is `#(G ⧸ H)` times its
   sum over the characters of `H`.
@@ -115,6 +121,29 @@ theorem finsum_domRestrictHom {N : Type*} [AddCommMonoid N] (H : Subgroup G)
   simpa only [Function.comp_apply, toAdd_prod, toAdd_pow, toAdd_ofAdd] using
     congrArg Multiplicative.toAdd <| MonoidHom.prod_comp_of_surjective _
       (MonoidHom.domRestrict_surjective M H) (Multiplicative.ofAdd ∘ g)
+
+/-- **The dual subgroup is the dual of the quotient.** If `M` has enough roots of unity, the
+characters of a finite commutative group `G` trivial on a subgroup `H` form a group isomorphic
+to `G ⧸ H`: they are the characters of `G ⧸ H`, and a finite commutative group is isomorphic to
+its character group. -/
+theorem nonempty_subgroupOrderIsoSubgroupMonoidHom_mulEquiv_quotient (H : Subgroup G) :
+    Nonempty ((subgroupOrderIsoSubgroupMonoidHom G M H).ofDual ≃* G ⧸ H) := by
+  have : HasEnoughRootsOfUnity M (Monoid.exponent (G ⧸ H)) :=
+    HasEnoughRootsOfUnity.of_dvd M (Group.exponent_quotient_dvd H)
+  exact ⟨(MonoidHom.domRestrictHomKerEquiv Mˣ H).trans
+    (monoidHom_mulEquiv_of_hasEnoughRootsOfUnity (G ⧸ H) M).some⟩
+
+/-- **The quotient by the dual subgroup is the dual of the subgroup.** If `M` has enough roots
+of unity, the quotient of the character group of a finite commutative group `G` by the characters
+trivial on a subgroup `H` is isomorphic to `H`: restriction to `H` is onto the characters of `H`
+with exactly that kernel, and a finite commutative group is isomorphic to its character group. -/
+theorem nonempty_quotient_subgroupOrderIsoSubgroupMonoidHom_mulEquiv (H : Subgroup G) :
+    Nonempty (((G →* Mˣ) ⧸ (subgroupOrderIsoSubgroupMonoidHom G M H).ofDual) ≃* H) := by
+  have : HasEnoughRootsOfUnity M (Monoid.exponent H) :=
+    HasEnoughRootsOfUnity.of_dvd M (Monoid.exponent_submonoid_dvd H.toSubmonoid)
+  exact ⟨(QuotientGroup.quotientKerEquivOfSurjective _
+    (MonoidHom.domRestrict_surjective M H)).trans
+    (monoidHom_mulEquiv_of_hasEnoughRootsOfUnity H M).some⟩
 
 end CommGroup
 

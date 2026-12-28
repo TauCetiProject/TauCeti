@@ -790,7 +790,7 @@ theorem isLinear_of_diagonal_bettiPoincarePowerSeries
   rw [← finiteProjectiveTerm_obj]
   let Q := P.obj.degreeQuotient p
   have : Module.Finite A Q := Module.Finite.of_surjective (P.obj.degreeQuotientπ p).hom
-    (P.obj.degreeQuotientπ_surjective p)
+    (P.obj.degreeSpanQuotientπ_surjective _)
   let N := Q.shiftObj (-p)
   have hN : ∀ q, q ≠ 0 → N.grading.piece q = ⊥ := by
     simpa only [add_neg_cancel] using GradedModuleCat.shiftObj_piece_eq_bot_of_concentrated

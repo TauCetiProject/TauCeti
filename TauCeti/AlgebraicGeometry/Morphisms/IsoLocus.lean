@@ -12,6 +12,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import TauCeti.AlgebraicGeometry.Restrict
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # The iso locus and centre of a morphism of schemes
@@ -33,6 +34,9 @@ open neighbourhood of that point.
 * `AlgebraicGeometry.Scheme.Hom.isoLocus f`: the largest open of `Y` over which `f` is an
   isomorphism.
 * `AlgebraicGeometry.Scheme.Hom.centre f`: its complement, a closed subset of `Y`.
+* `AlgebraicGeometry.Scheme.Hom.liftOfRangeSubsetIsoLocus`: the lift through `f` of a morphism
+  with range in the iso locus of `f`, unique by
+  `AlgebraicGeometry.Scheme.Hom.eq_liftOfRangeSubsetIsoLocus`.
 
 ## Main results
 
@@ -118,16 +122,9 @@ theorem le_isoLocus_iff (f : X ⟶ Y) {U : Y.Opens} : U ≤ f.isoLocus ↔ IsIso
 /-- A base change is an isomorphism over the inverse image of the original iso locus. -/
 theorem preimage_isoLocus_le_of_isPullback (f : X ⟶ Y) {P Z : Scheme.{u}}
     {g : P ⟶ Z} {a : P ⟶ X} {b : Z ⟶ Y}
-    (h : IsPullback g a b f) : b ⁻¹ᵁ f.isoLocus ≤ g.isoLocus := by
-  let U := f.isoLocus
-  have he : g ⁻¹ᵁ (b ⁻¹ᵁ U) = g ⁻¹ᵁ (b ⁻¹ᵁ U) ⊓ a ⁻¹ᵁ (f ⁻¹ᵁ U) := by
-    rw [← comp_preimage, ← comp_preimage, h.w, inf_idem]
-  have hr := isPullback_resLE h (US := U) (UT := f ⁻¹ᵁ U)
-    (UX := b ⁻¹ᵁ U) le_rfl le_rfl he
-  apply g.le_isoLocus_iff.mpr
-  simpa only [resLE_eq_morphismRestrict] using
-    hr.isIso_fst_of_isIso (by simpa only [resLE_eq_morphismRestrict] using
-      isIso_morphismRestrict_isoLocus f)
+    (h : IsPullback g a b f) : b ⁻¹ᵁ f.isoLocus ≤ g.isoLocus :=
+  g.le_isoLocus_iff.mpr ((h.flip.restrictTarget (le_refl (b ⁻¹ᵁ f.isoLocus))).isIso_snd_of_isIso
+    (isIso_morphismRestrict_isoLocus f))
 
 /-- A commutative square `i ≫ f = e ≫ j` whose left map `e` is an isomorphism and whose bottom map
 `j` lands in the iso locus of `f` is cartesian: over its iso locus `f` changes nothing, so `A` is
@@ -282,6 +279,61 @@ theorem isIso_stalkMap_of_mem_isoLocus (f : X ⟶ Y) {x : X} (hx : f x ∈ f.iso
   ((MorphismProperty.isomorphisms CommRingCat).arrow_mk_iso_iff
     (morphismRestrictStalkMap f f.isoLocus ⟨x, hx⟩)).mp
     (((isIso_iff_isIso_stalkMap (f ∣_ f.isoLocus)).mp inferInstance).2 _)
+
+/-- The lift through `f` of a morphism `j : B ⟶ Y` whose range lies in the iso locus of `f`: `j`
+followed by the inverse of `f` over its iso locus. -/
+noncomputable def liftOfRangeSubsetIsoLocus (f : X ⟶ Y) {B : Scheme.{u}} (j : B ⟶ Y)
+    (hj : Set.range j ⊆ f.isoLocus) : B ⟶ X :=
+  IsOpenImmersion.lift f.isoLocus.ι j (by rwa [Scheme.Opens.range_ι]) ≫
+    inv (f ∣_ f.isoLocus) ≫ (f ⁻¹ᵁ f.isoLocus).ι
+
+/-- The lift of `j` through `f` over its iso locus is a lift. -/
+@[reassoc (attr := simp)]
+theorem liftOfRangeSubsetIsoLocus_comp (f : X ⟶ Y) {B : Scheme.{u}} (j : B ⟶ Y)
+    (hj : Set.range j ⊆ f.isoLocus) : f.liftOfRangeSubsetIsoLocus j hj ≫ f = j := by
+  simp [liftOfRangeSubsetIsoLocus, ← morphismRestrict_ι]
+
+/-- The lift of an open immersion through `f` over its iso locus is an open immersion. -/
+instance isOpenImmersion_liftOfRangeSubsetIsoLocus (f : X ⟶ Y) {B : Scheme.{u}} (j : B ⟶ Y)
+    [IsOpenImmersion j] (hj : Set.range j ⊆ f.isoLocus) :
+    IsOpenImmersion (f.liftOfRangeSubsetIsoLocus j hj) := by
+  dsimp only [liftOfRangeSubsetIsoLocus]
+  infer_instance
+
+/-- **Uniqueness of the lift over the iso locus.** Every lift of `j` through `f` is the lift
+`f.liftOfRangeSubsetIsoLocus j hj`: it factors through the preimage of the iso locus, over which
+`f` is an isomorphism. -/
+theorem eq_liftOfRangeSubsetIsoLocus (f : X ⟶ Y) {B : Scheme.{u}} {j : B ⟶ Y}
+    (hj : Set.range j ⊆ f.isoLocus) (h : B ⟶ X) (hh : h ≫ f = j) :
+    h = f.liftOfRangeSubsetIsoLocus j hj := by
+  have hh' : Set.range h ⊆ Set.range (f ⁻¹ᵁ f.isoLocus).ι := by
+    rintro _ ⟨b, rfl⟩
+    rw [Scheme.Opens.range_ι, SetLike.mem_coe, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply,
+      hh]
+    exact hj ⟨b, rfl⟩
+  rw [← IsOpenImmersion.lift_fac _ _ hh', liftOfRangeSubsetIsoLocus, ← Category.assoc]
+  congr 1
+  rw [IsIso.eq_comp_inv, ← cancel_mono f.isoLocus.ι]
+  simp [hh]
+
+/-- Precomposing the lift of `j` through `f` over its iso locus gives the lift of the composite. -/
+@[reassoc]
+theorem comp_liftOfRangeSubsetIsoLocus (f : X ⟶ Y) {B B' : Scheme.{u}} (k : B' ⟶ B) (j : B ⟶ Y)
+    (hj : Set.range j ⊆ f.isoLocus) :
+    k ≫ f.liftOfRangeSubsetIsoLocus j hj = f.liftOfRangeSubsetIsoLocus (k ≫ j)
+      (.trans (by simp [Set.range_comp_subset_range]) hj) :=
+  f.eq_liftOfRangeSubsetIsoLocus _ _ (by simp)
+
+/-- A point of `X` over `j b` is the image of `b` under the lift of `j` through `f` over its iso
+locus, since `f` is injective over the iso locus. -/
+theorem liftOfRangeSubsetIsoLocus_apply_eq (f : X ⟶ Y) {B : Scheme.{u}} {j : B ⟶ Y}
+    (hj : Set.range j ⊆ f.isoLocus) {b : B} {x : X} (hx : f x = j b) :
+    f.liftOfRangeSubsetIsoLocus j hj b = x := by
+  have hb : f (f.liftOfRangeSubsetIsoLocus j hj b) = j b := by
+    rw [← Scheme.Hom.comp_apply, liftOfRangeSubsetIsoLocus_comp]
+  refine f.injOn_preimage_isoLocus ?_ ?_ (hb.trans hx.symm)
+  · rw [Set.mem_preimage, hb]; exact hj ⟨b, rfl⟩
+  · rw [Set.mem_preimage, hx]; exact hj ⟨b, rfl⟩
 
 /-- A point lying over the iso locus has the same coheight as its image: the stalk map there is
 an isomorphism, and the coheight of a point is the Krull dimension of its local ring. -/

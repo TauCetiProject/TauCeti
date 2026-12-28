@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Submodule.Union
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Genus.Basic
 
 /-!
@@ -117,41 +116,13 @@ private theorem exists_section_exact_on_support (hF : IsFunctionField k F)
     {A B : Divisor k F} (hA : 0 ≤ A) (hcard : (B.support.card + 1 : ℕ∞) < ENat.card k) :
     ∃ (D : Divisor k F) (z : F), D ≤ A ∧ riemannRochSpace D = riemannRochSpace A ∧
       z ∈ riemannRochSpace D ∧ z ≠ 0 ∧ ∀ P ∈ B.support, P.ord z = -D.coeff P := by
-  classical
   obtain ⟨D, hDA, hspace, hminimal⟩ := exists_minimal_riemannRochSpace hF hA
-  let U : Option ↑B.support → Submodule k (riemannRochSpace D)
-    | none => ⊥
-    | some P =>
-      (riemannRochSpace (D - WeilDivisor.ofPoint P.val)).submoduleOf (riemannRochSpace D)
-  have hU : ∀ P, U P ≠ ⊤ := by
-    rintro (_ | P)
-    · simp only [U]
-      intro hbot
-      have hone := one_mem_riemannRochSpace_iff.mpr hA
-      rw [← hspace] at hone
-      have honebot : (⟨1, hone⟩ : riemannRochSpace D) ∈
-          (⊥ : Submodule k (riemannRochSpace D)) := by
-        rw [hbot]
-        exact Submodule.mem_top
-      have hzero : (⟨1, hone⟩ : riemannRochSpace D) = 0 := by
-        simp at honebot
-      exact one_ne_zero (congrArg Subtype.val hzero)
-    · simp only [U]
-      intro htop
-      exact (hminimal P.val).ne (le_antisymm (hminimal P.val).le
-        (Submodule.submoduleOf_eq_top.mp htop))
-  obtain ⟨z, hzU⟩ : ∃ z, ∀ P, z ∉ U P := by
-    simpa [Set.ssubset_univ_iff, Set.iUnion_eq_univ_iff] using
-      Submodule.iUnion_ssubset_of_forall_ne_top_of_card_lt Finset.univ U hU (by simpa using hcard)
-  have hz0 : (z : F) ≠ 0 := by
-    intro hz0
-    apply hzU none
-    simpa only [U, Submodule.mem_bot] using Subtype.ext hz0
-  refine ⟨D, z, hDA, hspace, z.property, hz0, fun P hP ↦ ?_⟩
-  apply ord_eq_neg_coeff_of_not_mem_sub_ofPoint z.property
-  intro hmem
-  apply hzU (some ⟨P, hP⟩)
-  simpa only [U, Submodule.submoduleOf, Submodule.mem_comap, Submodule.subtype_apply] using hmem
+  have hD : riemannRochSpace D ≠ ⊥ := by
+    rw [hspace, Submodule.ne_bot_iff]
+    exact ⟨1, one_mem_riemannRochSpace_iff.mpr hA, one_ne_zero⟩
+  obtain ⟨z, hzD, hz0, hzord⟩ :=
+    exists_mem_riemannRochSpace_forall_ord_eq B.support hD (fun P _ ↦ hminimal P) hcard
+  exact ⟨D, z, hDA, hspace, hzD, hz0, hzord⟩
 
 /-- Stichtenoth's dimension inequality for effective divisors, when the constant field has more
 than `deg B + 1` elements.  The general form follows by replacing both divisors by effective

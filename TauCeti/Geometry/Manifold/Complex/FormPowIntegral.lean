@@ -49,6 +49,7 @@ opposite orientation would make it negative.
 * `TauCeti.formPowIntegral_zero`, `TauCeti.formPowIntegral_const_mul`,
   `TauCeti.formPowIntegral_neg`, `TauCeti.formPowIntegral_add`, `TauCeti.formPowIntegral_sub`:
   linearity in `g`, additivity on continuous `g` on a compact manifold.
+* `TauCeti.formPowIntegral_smul`: scaling the form by `s` scales the integral by `s^n`.
 * `TauCeti.div_formPowIntegral_const`: a constant has its original value after volume normalization.
 * `TauCeti.SmoothTwoForm.Tames.formPowIntegral_nonneg`: for a taming `κ` on a manifold of
   positive dimension, `g ≥ 0` has nonnegative integral.
@@ -153,6 +154,14 @@ theorem formPowIntegral_def (κ : SmoothTwoForm 𝓘(ℝ, E) X) (g : X → ℝ) 
       (fun x ↦ g x • (SmoothForm.wedgePow κ (finrank ℂ E)).val x) :=
   (rfl)
 
+/-- The integral `∫_X g·κ^n`, with the complex dimension of `X` named `n`. -/
+theorem formPowIntegral_eq_integralTopForm_reindex (κ : SmoothTwoForm 𝓘(ℝ, E) X) (g : X → ℝ)
+    {n : ℕ} (hn : finrank ℂ E = n) :
+    formPowIntegral κ g = integralTopForm ((complexManifoldOrientation E X).reindex
+      (finCongr (congrArg (2 * ·) hn))) (fun x ↦ g x • (SmoothForm.wedgePow κ n).val x) := by
+  subst hn
+  rw [formPowIntegral_def, finCongr_refl, Manifold.Orientation.reindex_refl]
+
 /-- The integral of the zero function vanishes: `∫_X 0·κ^n = 0`. -/
 @[simp]
 theorem formPowIntegral_zero (κ : SmoothTwoForm 𝓘(ℝ, E) X) : formPowIntegral κ 0 = 0 := by
@@ -165,6 +174,16 @@ theorem formPowIntegral_zero (κ : SmoothTwoForm 𝓘(ℝ, E) X) : formPowIntegr
 theorem formPowIntegral_const_mul (κ : SmoothTwoForm 𝓘(ℝ, E) X) (c : ℝ) (g : X → ℝ) :
     formPowIntegral κ (fun x ↦ c * g x) = c * formPowIntegral κ g :=
   integralTopForm_mul_smul _ c g _
+
+/-- Scaling the form scales the integral by the top power of the scale:
+`∫_X g·(s κ)^n = s^n ∫_X g·κ^n`. -/
+theorem formPowIntegral_smul (κ : SmoothTwoForm 𝓘(ℝ, E) X) (s : ℝ) (g : X → ℝ) :
+    formPowIntegral (s • κ) g = s ^ finrank ℂ E * formPowIntegral κ g := by
+  rw [← formPowIntegral_const_mul, formPowIntegral_def, formPowIntegral_def]
+  congr 1
+  funext x
+  rw [SmoothForm.wedgePow_apply, SmoothForm.wedgePow_apply, SmoothForm.smul_toRoughForm,
+    Pi.smul_apply, ContinuousAlternatingMap.wedgePow_smul, smul_smul, mul_comm (g x)]
 
 /-- On normalizing by the nonzero volume, the top-form integral of a constant is the constant. -/
 theorem div_formPowIntegral_const (κ : SmoothTwoForm 𝓘(ℝ, E) X)

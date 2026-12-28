@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import Mathlib.GroupTheory.FiniteAbelian.Basic
+import TauCeti.GroupTheory.Index.Inverse
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
@@ -49,6 +50,9 @@ generated (`AddSubgroup.finite_int`). On a subgroup `H` of any additive group id
 * `LinearMap.index_range_eq_natAbs_det_toMatrix`: for any `ℤ`-linear map between free abelian
   groups with bases indexed by the same finite type, the index of the image is the absolute value
   of the determinant of its matrix.
+* `Submodule.relIndex_toAddSubgroup_eq_natAbs_det_toMatrix`: the index of a sublattice `L' ≤ L`
+  with bases indexed by the same finite type is the absolute value of the determinant of the
+  coordinates of the basis of `L'` in the basis of `L`.
 * `Matrix.natCard_quotient_range_mulVecLin_eq_natAbs_det`: the cokernel of a square integer
   matrix `A` has `Nat.card` equal to `|det A|`, which is `0` exactly when the cokernel is
   infinite.
@@ -83,6 +87,8 @@ generated (`AddSubgroup.finite_int`). On a subgroup `H` of any additive group id
 * `AddMonoidHom.ext_of_addEquiv_prod_int`: homomorphisms on a group isomorphic to `ℤ × ℤ` agree
   once they agree on a basis, since their values are given by
   `AddMonoidHom.apply_addEquiv_prod_int`.
+* `AddSubgroup.le_of_addEquiv_prod_int`: a subgroup isomorphic to `ℤ × ℤ` lies in another
+  subgroup once a basis of it does.
 -/
 
 public section
@@ -103,15 +109,12 @@ theorem exists_comp_eq_nsmul_id_of_injective [Module.Finite ℤ N] {f : M →ₗ
     exact Module.finite_of_fg_torsion _ (Module.finrank_eq_zero_iff_isTorsion.mp hq0)
   have : Finite (N ⧸ (range f).toAddSubgroup) := ‹Finite (N ⧸ range f)›
   set c := (range f).toAddSubgroup.index
-  let g : N →ₗ[ℤ] M := (LinearEquiv.ofInjective f hf).symm.toLinearMap ∘ₗ
-    (c • LinearMap.id).codRestrict (range f) fun y ↦ (range f).toAddSubgroup.nsmul_index_mem y
-  have hfg : f ∘ₗ g = c • LinearMap.id := by
-    ext y
-    simp [g]
-  refine ⟨c, AddSubgroup.index_ne_zero_of_finite, g, hfg, ?_⟩
-  ext x
-  apply hf
-  simpa using congr($hfg (f x))
+  let g := (f.toAddMonoidHom.indexInverse hf).toIntLinearMap
+  refine ⟨c, AddSubgroup.index_ne_zero_of_finite, g, ?_, ?_⟩
+  · ext y
+    simpa [g, c, LinearMap.range_toAddSubgroup] using f.toAddMonoidHom.apply_indexInverse hf y
+  · ext x
+    simpa [g, c, LinearMap.range_toAddSubgroup] using f.toAddMonoidHom.indexInverse_apply_apply hf x
 
 /-- **The index of the image of a map is the absolute value of its determinant**: for bases `b` of
 `M` and `c` of `N` indexed by the same finite type, the image of a `ℤ`-linear map `f : M → N` has
@@ -150,6 +153,21 @@ theorem index_range_eq_natAbs_det_toMatrix {ι : Type*} [Fintype ι] [DecidableE
   exact congr(c.repr $(LinearEquiv.ofInjective_apply f (h := hf) (b j)) i)
 
 end LinearMap
+
+/-- **The index of a sublattice is the absolute value of a determinant**: for submodules `L' ≤ L` of
+an abelian group with bases `b'` and `b` indexed by the same finite type, `[L : L']` is the absolute
+value of the determinant of the coordinates of `b'` in `b`. -/
+theorem Submodule.relIndex_toAddSubgroup_eq_natAbs_det_toMatrix {ι E : Type*} [Fintype ι]
+    [DecidableEq ι] [AddCommGroup E] {L' L : Submodule ℤ E} (h : L' ≤ L)
+    (b' : Module.Basis ι ℤ L') (b : Module.Basis ι ℤ L) :
+    L'.toAddSubgroup.relIndex L.toAddSubgroup =
+      (b.toMatrix (Submodule.inclusion h ∘ b')).det.natAbs :=
+  -- `L'` and `L` are the submodules `L'.toAddSubgroup.toIntSubmodule` and
+  -- `L.toAddSubgroup.toIntSubmodule` up to definitional unfolding, so `b'` and `b` are bases of
+  -- these. The family `fun i ↦ ⟨b' i, _⟩` in `AddSubgroup.relIndex_eq_natAbs_det` is
+  -- `Submodule.inclusion h ∘ b'` by definition.
+  (AddSubgroup.relIndex_eq_natAbs_det _ _ h b' b).trans <|
+    congrArg Int.natAbs (b.det_apply (Submodule.inclusion h ∘ b'))
 
 /-- **The cokernel of a square integer matrix.** For `A : Matrix ι ι ℤ`, the cokernel
 `ℤ^ι ⧸ A ℤ^ι` has `Nat.card` equal to `|det A|`, with no hypothesis on `A`. When `det A ≠ 0` the
@@ -300,11 +318,12 @@ theorem prodIntAddMonoidHomEquiv_symm_apply {A : Type*} [AddCommGroup A] (χ : �
 
 section RankTwo
 
-variable {Λ : Type*} [AddCommGroup Λ] [Module.Free ℤ Λ] [Module.Finite ℤ Λ]
+variable {Λ : Type*} [AddCommGroup Λ] [Module.Free ℤ Λ]
 
 /-- A lattice of rank two, such as `H₁` of a torus, has four homomorphisms to `ℤ/2`. -/
 theorem natCard_addMonoidHom_zmod_two_of_finrank_eq_two (h : Module.finrank ℤ Λ = 2) :
     Nat.card (Λ →+ ZMod 2) = 4 := by
+  have : Module.Finite ℤ Λ := Module.finite_of_finrank_eq_succ h
   rw [natCard_addMonoidHom_eq_pow_finrank, h, Nat.card_zmod]
   norm_num
 
@@ -324,6 +343,7 @@ theorem addMonoidHom_zmod_two_eq_zero_or_eq_or_eq_or_eq_add_of_finrank_eq_two
     (h : Module.finrank ℤ Λ = 2) {ι χ : Λ →+ ZMod 2} (hι : ι ≠ 0) (hχ₀ : χ ≠ 0) (hχι : χ ≠ ι)
     (ψ : Λ →+ ZMod 2) : ψ = 0 ∨ ψ = ι ∨ ψ = χ ∨ ψ = χ + ι := by
   classical
+  have : Module.Finite ℤ Λ := Module.finite_of_finrank_eq_succ h
   let _ := Fintype.ofFinite (Λ →+ ZMod 2)
   simpa [univ_addMonoidHom_zmod_two_eq_of_finrank_eq_two h hι hχ₀ hχι] using Finset.mem_univ ψ
 
@@ -332,6 +352,7 @@ than `0` and `ι`, since it has four of them. -/
 theorem exists_ne_zero_ne_of_finrank_eq_two (h : Module.finrank ℤ Λ = 2) (ι : Λ →+ ZMod 2) :
     ∃ χ : Λ →+ ZMod 2, χ ≠ 0 ∧ χ ≠ ι := by
   classical
+  have : Module.Finite ℤ Λ := Module.finite_of_finrank_eq_succ h
   let _ := Fintype.ofFinite (Λ →+ ZMod 2)
   by_contra! hne
   have hle : (Finset.univ : Finset (Λ →+ ZMod 2)) ⊆ {0, ι} := fun χ _ ↦ by
@@ -350,6 +371,7 @@ theorem finprod_addMonoidHom_zmod_two_eq_of_finrank_eq_two {M : Type*} [CommMono
     (h : Module.finrank ℤ Λ = 2) {ι χ : Λ →+ ZMod 2} (hι : ι ≠ 0) (hχ₀ : χ ≠ 0) (hχι : χ ≠ ι)
     (f : (Λ →+ ZMod 2) → M) : ∏ᶠ ψ, f ψ = f 0 * f ι * f χ * f (χ + ι) := by
   classical
+  have : Module.Finite ℤ Λ := Module.finite_of_finrank_eq_succ h
   let _ := Fintype.ofFinite (Λ →+ ZMod 2)
   rw [finprod_eq_prod_of_fintype, univ_addMonoidHom_zmod_two_eq_of_finrank_eq_two h hι hχ₀ hχι]
   simpa [mul_assoc] using List.prod_toFinset f (nodup_addMonoidHom_zmod_two hι hχ₀ hχι)
@@ -382,6 +404,18 @@ theorem AddMonoidHom.apply_addEquiv_prod_int {G A : Type*} [AddGroup G] [AddGrou
   have hmn : ((m, n) : ℤ × ℤ) = m • (1, 0) + n • (0, 1) := by ext <;> simp
   rw [hmn]
   simp only [map_add, map_zsmul]
+
+/-- A subgroup `H` of `G` identified with `ℤ × ℤ` by `e` lies in a subgroup `K` once its basis
+`e (1, 0)`, `e (0, 1)` does. -/
+theorem AddSubgroup.le_of_addEquiv_prod_int {G : Type*} [AddGroup G] {H K : AddSubgroup G}
+    (e : ℤ × ℤ ≃+ H) (h₁ : (e (1, 0) : G) ∈ K) (h₂ : (e (0, 1) : G) ∈ K) : H ≤ K := by
+  intro x hx
+  obtain ⟨⟨m, n⟩, he⟩ := e.surjective ⟨x, hx⟩
+  have h := H.subtype.apply_addEquiv_prod_int e m n
+  rw [he, AddSubgroup.subtype_apply, AddSubgroup.subtype_apply, AddSubgroup.subtype_apply] at h
+  change ((⟨x, hx⟩ : H) : G) ∈ K
+  rw [h]
+  exact add_mem (zsmul_mem h₁ _) (zsmul_mem h₂ _)
 
 /-- On a group `G` identified with `ℤ × ℤ` by `f`, two homomorphisms agree once they agree on the
 basis `f (1, 0)`, `f (0, 1)`. -/

@@ -17,7 +17,7 @@ import TauCeti.Analysis.Convex.StdSimplex.Faces
 The *secant map* of a map `f : |K| → E` from the realization of a simplicial complex into a real
 normed space is the map which agrees with `f` at the vertices of `K` and is linear on every closed
 simplex; it is defined, with its uniqueness and idempotence, in
-`TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension`. Secant maps are how
+`TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension.Basic`. Secant maps are how
 Whitehead and Munkres pass from smooth to piecewise-linear maps: both the existence of smooth
 triangulations and their uniqueness up to linearly isomorphic subdivisions (Munkres, Theorems
 10.5 and 10.6) replace a simplexwise immersion of class at least `C¹`, simplex by simplex, by its

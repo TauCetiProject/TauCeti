@@ -8,8 +8,9 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import TauCeti.Geometry.RicciFlow.Einstein
 public import TauCeti.Geometry.RicciFlow.ReducedGeometry.Homothetic
-import TauCeti.Analysis.SpecialFunctions.Integrals.InvQuadratic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Topology.Instances.EReal.Lemmas
+import TauCeti.Analysis.SpecialFunctions.Integrals.InvQuadratic
 
 /-!
 # Reduced distance for shrinking Einstein metrics
@@ -60,6 +61,35 @@ theorem integral_inv_eq_einsteinFlowReciprocalScaleIntegral {c T : ℝ} (b : ℝ
   rw [einsteinFlowReciprocalScaleIntegral_def]
   simpa only [zero_div, Real.arctan_zero, sub_zero] using
     integral_inv_const_add_mul_sq (a := 0) (b := b) (sub_pos.2 hT) hB
+
+/-- The reciprocal-scale integral is positive on a positive square-time interval. -/
+theorem einsteinFlowReciprocalScaleIntegral_pos {c T b : ℝ}
+    (hc : 0 < c) (hT : 2 * c * T < 1) (hb : 0 < b) :
+    0 < einsteinFlowReciprocalScaleIntegral c T b := by
+  have hd : 0 < Real.sqrt ((1 - 2 * c * T) / (2 * c)) :=
+    Real.sqrt_pos.2 (div_pos (sub_pos.2 hT) (by positivity))
+  rw [einsteinFlowReciprocalScaleIntegral_def]
+  exact mul_pos (by positivity) (Real.arctan_pos.mpr (div_pos hb hd))
+
+/-- Multiplying the reciprocal-scale integral by the terminal scale bounds it by the
+square-time interval length. -/
+theorem mul_einsteinFlowReciprocalScaleIntegral_le {c T b : ℝ}
+    (hc : 0 < c) (hT : 2 * c * T < 1) (hb : 0 ≤ b) :
+    (1 - 2 * c * T) * einsteinFlowReciprocalScaleIntegral c T b ≤ b := by
+  set d := Real.sqrt ((1 - 2 * c * T) / (2 * c)) with hd_def
+  have hc' : 0 < 2 * c := by positivity
+  have hd : 0 < d := Real.sqrt_pos.2 (div_pos (sub_pos.2 hT) hc')
+  have hsq : d ^ 2 * (2 * c) = 1 - 2 * c * T := by
+    rw [hd_def, Real.sq_sqrt (div_nonneg (sub_nonneg.mpr hT.le) hc'.le),
+      div_mul_cancel₀ _ hc'.ne']
+  have hscale : (1 - 2 * c * T) * (2 * c * d)⁻¹ = d := by
+    rw [← hsq, ← div_eq_mul_inv, div_eq_iff (mul_ne_zero hc'.ne' hd.ne')]
+    ring
+  rw [einsteinFlowReciprocalScaleIntegral_def, ← hd_def, ← mul_assoc, hscale]
+  calc
+    d * Real.arctan (b / d) ≤ d * (b / d) :=
+      mul_le_mul_of_nonneg_left (Real.arctan_le_self (div_nonneg hb hd.le)) hd.le
+    _ = b := by field_simp [hd.ne']
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]

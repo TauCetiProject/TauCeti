@@ -12,6 +12,7 @@ import Mathlib.CategoryTheory.Sites.Descent.Precoverage
 import TauCeti.AlgebraicGeometry.Cover.Sigma
 import TauCeti.AlgebraicGeometry.Sites.BigZariski
 import TauCeti.AlgebraicGeometry.Sites.QuasiCompact
+import TauCeti.CategoryTheory.Bicategory.Functor.Cat
 import TauCeti.CategoryTheory.Sites.Descent.IsPrestack
 import TauCeti.CategoryTheory.Sites.Descent.IsStack
 import TauCeti.CategoryTheory.Sites.Descent.Precoverage

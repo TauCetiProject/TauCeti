@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Algebra.Module.Submodule.Pointwise
+import TauCeti.Data.Multiset.CountLE
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 
 /-!
@@ -51,6 +52,8 @@ with `L₁ = R` and `L₂ = t ^ a R`, the space `trFil^i` is the whole residue f
   classes of the `bⱼ` with `aⱼ ≤ -i`.
 * `Submodule.finrank_traceFiltration`: the dimension of `trFil^i` is the number of elementary
   divisors at most `-i`.
+* `Submodule.latticeElementaryDivisors_eq_iff_finrank_traceFiltration_eq`: these dimensions
+  determine the elementary divisors.
 * `Submodule.traceFiltration_eq_top_of_forall_le`, `Submodule.traceFiltration_eq_bot_of_forall_lt`:
   the filtration is exhaustive and separated, with all jumps in the interval spanned by the negated
   elementary divisors.
@@ -122,18 +125,6 @@ theorem traceFiltration_zpow_smul {ϖ : R} (hϖ : Irreducible ϖ) {π : Kˣ}
   rw [← restrictScalars_inj R, restrictScalars_traceFiltration hϖ hπ,
     restrictScalars_traceFiltration hϖ hπ, smul_smul, ← zpow_add]
 
-omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] in
-/-- If `t ^ aⱼ • bⱼ` is a basis of `L₂` for a basis `b` of `L₁`, then `bⱼ` lies in `t ^ i L₂`
-whenever `aⱼ ≤ -i`. -/
-private theorem coe_mem_zpow_smul_of_le {ι : Type*} {ϖ : R} {π : Kˣ}
-    (hπ : (π : K) = algebraMap R K ϖ) (b : Basis ι R L) (c : Basis ι R M) (a : ι → ℤ)
-    (h : ∀ j, (c j : V) = algebraMap R K ϖ ^ a j • (b j : V)) {i : ℤ} {j : ι} (hj : a j ≤ -i) :
-    (b j : V) ∈ π ^ i • M := by
-  -- `bⱼ = π ^ (-aⱼ) • cⱼ` lies in `π ^ (-aⱼ) L₂`, which is contained in `π ^ i L₂`.
-  have hb : (b j : V) ∈ π ^ (-a j) • M :=
-    mem_pointwise_smul_iff_inv_smul_mem.2 (by simp [Units.smul_def, hπ, ← h])
-  exact zpow_smul_le_zpow_smul hπ (by omega) M hb
-
 variable (K) in
 /-- If `t ^ aⱼ • bⱼ` is a basis of `L₂` for a basis `b` of `L₁`, the coordinate along `bⱼ` of a
 vector of `L₁ ∩ t ^ i L₂` lies in `𝔪` whenever `aⱼ > -i`. -/
@@ -195,7 +186,7 @@ theorem traceFiltration_eq_span_of_basis [L.IsFullLattice K] {ι : Type*} {ϖ : 
   · rw [span_le]
     rintro _ ⟨j, hj, rfl⟩
     exact (mem_traceFiltration_iff hϖ hπ).2
-      ⟨b j, coe_mem_zpow_smul_of_le hπ b c a h hj, rfl⟩
+      ⟨b j, mem_zpow_smul_of_zpow_smul_mem hπ (h j ▸ (c j).property) hj, rfl⟩
 
 variable [L.IsFullLattice K] [M.IsFullLattice K]
 
@@ -224,6 +215,20 @@ theorem finrank_traceFiltration (i : ℤ) :
   refine (finrank_span_eq_card ((b.linearIndependent_mk_smul_top _).comp _
     Subtype.val_injective)).trans ?_
   simp [Multiset.filter_map, ← Finset.filter_val, Fintype.card_subtype, -Fin.univ_val_map]
+
+/-- Two full lattices have the same elementary divisors relative to `L₁` exactly when the trace
+filtrations they induce on `L₁ / 𝔪 L₁` have the same dimensions. -/
+theorem latticeElementaryDivisors_eq_iff_finrank_traceFiltration_eq {M' : Submodule R V}
+    [M'.IsFullLattice K] :
+    L.latticeElementaryDivisors K M = L.latticeElementaryDivisors K M' ↔
+      ∀ i, finrank (R ⧸ maximalIdeal R) (L.traceFiltration K M i) =
+        finrank (R ⧸ maximalIdeal R) (L.traceFiltration K M' i) := by
+  simp only [finrank_traceFiltration, ← Multiset.countP_eq_card_filter]
+  refine ⟨fun h i ↦ by rw [h], fun h ↦ ?_⟩
+  -- In the opposite order on `ℤ`, the numbers of elements at most `-i` are upper counts.
+  refine Multiset.eq_of_forall_mem_countP_ge_eq (α := ℤᵒᵈ) fun a _ ↦ ?_
+  have := h (-OrderDual.ofDual a)
+  rwa [neg_neg] at this
 
 /-- The trace filtration is everything at indices `i` with every elementary divisor at most
 `-i`. -/

@@ -10,6 +10,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.FieldTheory.IsAlgClosed.AlgebraicEmbedding
 import TauCeti.NumberTheory.ModularForms.Newforms.Galois.Conjugate
 import TauCeti.NumberTheory.ModularForms.Newforms.NumberField
+import TauCeti.NumberTheory.ModularForms.Newforms.StrongMultiplicityOne.CrossLevel
 
 /-!
 # Realization of embeddings of newform coefficient fields
@@ -20,6 +21,13 @@ the nebentypus. This follows by extending the embedding to a complex automorphis
 uniqueness of the Fourier expansion. The newform realizing an embedding `φ` of the coefficient
 field of `f` is the Galois conjugate `f^φ` of `f`.
 
+The conjugate `f^φ` is also the unique newform of level `N` and weight `k` whose Hecke eigenvalues
+at the primes `p ∤ N`, outside any finite set, are the images under `φ` of those of `f`: these
+eigenvalues are its coefficients at the primes, which determine its nebentypus and then, by strong
+multiplicity one, the newform. Conjugation by embeddings composes: `φ` identifies the coefficient
+field of `f` with that of `f^φ`, and conjugating `f^φ` by an embedding `ψ` of the latter is
+conjugating `f` by `ψ ∘ φ`.
+
 The realization and uniqueness statements also appear in David Kurniadi Angdinata's LeanBridge,
 commit `ac7c63720660`, in `Newform/GaloisActionOnNewforms.lean` and `Newform/Embedding.lean`.
 
@@ -27,6 +35,8 @@ commit `ac7c63720660`, in `Newform/GaloisActionOnNewforms.lean` and `Newform/Emb
 
 * `HeckeRing.GL2.Newform.galoisConjugate f φ`: the conjugate `f^φ` of a newform `f` by an
   embedding `φ` of its coefficient field into `ℂ`.
+* `HeckeRing.GL2.Newform.coefficientFieldEquivGaloisConjugate f φ`: the isomorphism `φ` of the
+  coefficient field of `f` onto that of `f^φ`.
 
 ## Main results
 
@@ -36,8 +46,22 @@ commit `ac7c63720660`, in `Newform/GaloisActionOnNewforms.lean` and `Newform/Emb
 * `HeckeRing.GL2.Newform.galoisConjugate_eq_iff`: `f^φ` is the only newform with these
   coefficients.
 * `HeckeRing.GL2.Newform.galoisConjugate_injective`: distinct embeddings give distinct conjugates.
+* `HeckeRing.GL2.Newform.qExpansion_galoisConjugate_of_forall_apply_eq`,
+  `HeckeRing.GL2.Newform.χ_galoisConjugate_of_forall_apply_eq`: for every ring endomorphism `σ` of
+  `ℂ` extending `φ`, the `q`-expansion of `f^φ` is that of `f` with `σ` applied to every
+  coefficient, and its nebentypus is `σ ∘ χ_f`.
+* `HeckeRing.GL2.Newform.eigenvalue_galoisConjugate`: `λₙ(f^φ) = φ(λₙ(f))` at every index `n`
+  coprime to the level.
+* `HeckeRing.GL2.Newform.galoisConjugate_eq_iff_forall_prime_eigenvalue`,
+  `HeckeRing.GL2.Newform.galoisConjugate_eq_of_forall_notMem_prime_eigenvalue_eq`: `f^φ` is the
+  unique newform with the conjugated eigensystem, the Hecke eigenvalues at the good primes
+  transported by `φ`, outside any finite set of primes.
 * `HeckeRing.GL2.Newform.CoefficientField_galoisConjugate`: the coefficient field of `f^φ` is
   `φ(K_f)`.
+* `HeckeRing.GL2.Newform.galoisConjugate_galoisConjugate`,
+  `HeckeRing.GL2.Newform.galoisConjugate_galoisConjugate_symm`: the composition and inverse laws,
+  through the isomorphism `HeckeRing.GL2.Newform.coefficientFieldEquivGaloisConjugate` of `K_f`
+  onto the coefficient field of `f^φ`.
 
 ## References
 
@@ -129,5 +153,121 @@ theorem CoefficientField_galoisConjugate (f : Newform N k) (φ : CoefficientFiel
   congr 2
   funext n
   exact (f.qExpansion_coeff_galoisConjugate φ n).trans (hτ ⟨_, coeff_mem_CoefficientField f n⟩).symm
+
+/-! ### Transport by an extension of the embedding -/
+
+/-- **Transport of the `q`-expansion**: for every ring endomorphism `σ` of `ℂ` extending `φ`, the
+`q`-expansion of `f^φ` is that of `f` with `σ` applied to every coefficient, the constant
+coefficients `a₀` included. -/
+theorem qExpansion_galoisConjugate_of_forall_apply_eq (f : Newform N k)
+    (φ : CoefficientField f →ₐ[ℚ] ℂ) {σ : ℂ →+* ℂ} (hσ : ∀ x : CoefficientField f, σ x = φ x) :
+    qExpansion 1 (f.galoisConjugate φ).toCuspForm =
+      PowerSeries.map σ (qExpansion 1 f.toCuspForm) := by
+  ext n
+  rw [PowerSeries.coeff_map]
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · rw [(f.galoisConjugate φ).qExpansion_coeff_zero, f.qExpansion_coeff_zero, map_zero]
+  · exact (f.qExpansion_coeff_galoisConjugate φ ⟨n, hn⟩).trans (hσ _).symm
+
+/-- **Transport of the nebentypus**: for every ring endomorphism `σ` of `ℂ` extending `φ`, the
+nebentypus of `f^φ` is `σ ∘ χ_f`. -/
+theorem χ_galoisConjugate_of_forall_apply_eq (f : Newform N k) (φ : CoefficientField f →ₐ[ℚ] ℂ)
+    {σ : ℂ →+* ℂ} (hσ : ∀ x : CoefficientField f, σ x = φ x) :
+    (f.galoisConjugate φ).χ = (Units.map (σ : ℂ →* ℂ)).comp f.χ := by
+  ext u
+  rw [coe_χ_galoisConjugate_apply, ← hσ, MonoidHom.comp_apply, Units.coe_map,
+    MonoidHom.coe_ofClass]
+
+/-! ### The conjugated eigensystem -/
+
+/-- The Hecke eigenvalue `λₙ(f^φ)` at an index `n` coprime to the level is `φ(λₙ(f))`. -/
+@[simp]
+theorem eigenvalue_galoisConjugate (f : Newform N k) (φ : CoefficientField f →ₐ[ℚ] ℂ) (n : ℕ+)
+    (hn : Nat.Coprime (n : ℕ) N) :
+    (f.galoisConjugate φ).eigenvalue n hn =
+      φ ⟨f.eigenvalue n hn, eigenvalue_mem_CoefficientField f n hn⟩ := by
+  rw [← (f.galoisConjugate φ).qExpansion_coeff_eq_eigenvalue n hn,
+    qExpansion_coeff_galoisConjugate]
+  exact congrArg φ (Subtype.ext (f.qExpansion_coeff_eq_eigenvalue n hn))
+
+/-- **Strong multiplicity one for conjugates.** A newform `g` of level `N` and weight `k` whose
+Hecke eigenvalue at every prime `p ∤ N` outside a finite set is the image under `φ` of that of `f`
+is the conjugate `f^φ`. Nothing is assumed about the nebentypus of `g`: the coefficients at the
+primes determine it (`Newform.χ_comp_unitsMap_eq_of_forall_notMem_prime_qExpansion_coeff_eq`). -/
+theorem galoisConjugate_eq_of_forall_notMem_prime_eigenvalue_eq {f g : Newform N k}
+    {φ : CoefficientField f →ₐ[ℚ] ℂ} {S : Finset ℕ}
+    (h : ∀ (p : ℕ) (hp : p.Prime) (hpN : Nat.Coprime p N), p ∉ S →
+      g.eigenvalue ⟨p, hp.pos⟩ hpN =
+        φ ⟨f.eigenvalue ⟨p, hp.pos⟩ hpN, eigenvalue_mem_CoefficientField f ⟨p, hp.pos⟩ hpN⟩) :
+    f.galoisConjugate φ = g := by
+  have heig (p : ℕ) (hp : p.Prime) (hpN : Nat.Coprime p N) (hpS : p ∉ S) :
+      (f.galoisConjugate φ).eigenvalue ⟨p, hp.pos⟩ hpN = g.eigenvalue ⟨p, hp.pos⟩ hpN :=
+    (f.eigenvalue_galoisConjugate φ ⟨p, hp.pos⟩ hpN).trans (h p hp hpN hpS).symm
+  -- the coefficients at the primes determine the nebentypus
+  have hχ := χ_comp_unitsMap_eq_of_forall_notMem_prime_qExpansion_coeff_eq (f.galoisConjugate φ) g
+    dvd_rfl dvd_rfl (S := S) fun p hp hpN hpS ↦
+      (((f.galoisConjugate φ).qExpansion_coeff_eq_eigenvalue ⟨p, hp.pos⟩ hpN).trans
+        (heig p hp hpN hpS)).trans (g.qExpansion_coeff_eq_eigenvalue ⟨p, hp.pos⟩ hpN).symm
+  rw [ZMod.unitsMap_self, MonoidHom.comp_id, MonoidHom.comp_id] at hχ
+  exact eq_of_forall_notMem_prime_eigenvalue_eq hχ heig
+
+/-- **`f^φ` is the newform with the conjugated eigensystem** (Diamond–Shurman, §6.5): a newform
+`g` of level `N` and weight `k` is the conjugate `f^φ` exactly when its Hecke eigenvalue at every
+prime `p ∤ N` is the image under `φ` of that of `f`. -/
+theorem galoisConjugate_eq_iff_forall_prime_eigenvalue {f g : Newform N k}
+    {φ : CoefficientField f →ₐ[ℚ] ℂ} :
+    f.galoisConjugate φ = g ↔ ∀ (p : ℕ) (hp : p.Prime) (hpN : Nat.Coprime p N),
+      g.eigenvalue ⟨p, hp.pos⟩ hpN =
+        φ ⟨f.eigenvalue ⟨p, hp.pos⟩ hpN, eigenvalue_mem_CoefficientField f ⟨p, hp.pos⟩ hpN⟩ := by
+  refine ⟨?_, fun h ↦
+    galoisConjugate_eq_of_forall_notMem_prime_eigenvalue_eq (S := ∅) fun p hp hpN _ ↦ h p hp hpN⟩
+  rintro rfl p hp hpN
+  exact f.eigenvalue_galoisConjugate φ ⟨p, hp.pos⟩ hpN
+
+/-! ### Composition -/
+
+/-- The isomorphism `φ` of the coefficient field `K_f` of `f` onto the coefficient field `φ(K_f)`
+of its conjugate `f^φ` (`CoefficientField_galoisConjugate`). -/
+noncomputable def coefficientFieldEquivGaloisConjugate (f : Newform N k)
+    (φ : CoefficientField f →ₐ[ℚ] ℂ) :
+    CoefficientField f ≃ₐ[ℚ] CoefficientField (f.galoisConjugate φ) :=
+  φ.equivFieldRange.trans
+    (IntermediateField.equivOfEq (f.CoefficientField_galoisConjugate φ).symm)
+
+/-- The isomorphism `coefficientFieldEquivGaloisConjugate f φ` is `φ`. -/
+@[simp]
+theorem coe_coefficientFieldEquivGaloisConjugate_apply (f : Newform N k)
+    (φ : CoefficientField f →ₐ[ℚ] ℂ) (x : CoefficientField f) :
+    (f.coefficientFieldEquivGaloisConjugate φ x : ℂ) = φ x := by
+  simp [coefficientFieldEquivGaloisConjugate]
+
+/-- The isomorphism `coefficientFieldEquivGaloisConjugate f φ` sends each coefficient `aₙ(f)`,
+`n ≥ 1`, to the coefficient `aₙ(f^φ)`. -/
+theorem coefficientFieldEquivGaloisConjugate_coeff (f : Newform N k)
+    (φ : CoefficientField f →ₐ[ℚ] ℂ) (n : ℕ+) :
+    f.coefficientFieldEquivGaloisConjugate φ ⟨_, coeff_mem_CoefficientField f n⟩ =
+      ⟨_, coeff_mem_CoefficientField (f.galoisConjugate φ) n⟩ :=
+  Subtype.ext (f.qExpansion_coeff_galoisConjugate φ n).symm
+
+/-- **The composition law**: the conjugate of `f^φ` by an embedding `ψ` of its coefficient field
+is the conjugate of `f` by `ψ ∘ φ`, with `φ` read as the isomorphism of `K_f` onto the coefficient
+field of `f^φ`. -/
+theorem galoisConjugate_galoisConjugate (f : Newform N k) (φ : CoefficientField f →ₐ[ℚ] ℂ)
+    (ψ : CoefficientField (f.galoisConjugate φ) →ₐ[ℚ] ℂ) :
+    (f.galoisConjugate φ).galoisConjugate ψ =
+      f.galoisConjugate (ψ.comp (f.coefficientFieldEquivGaloisConjugate φ : _ →ₐ[ℚ] _)) :=
+  (galoisConjugate_eq_iff.mpr fun n ↦ by
+    rw [qExpansion_coeff_galoisConjugate, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
+      coefficientFieldEquivGaloisConjugate_coeff]).symm
+
+/-- **The inverse law**: conjugating `f^φ` by the inverse of the isomorphism
+`coefficientFieldEquivGaloisConjugate f φ`, followed by the inclusion of `K_f`, gives back `f`. -/
+@[simp]
+theorem galoisConjugate_galoisConjugate_symm (f : Newform N k) (φ : CoefficientField f →ₐ[ℚ] ℂ) :
+    (f.galoisConjugate φ).galoisConjugate ((CoefficientField f).val.comp
+      ((f.coefficientFieldEquivGaloisConjugate φ).symm : _ →ₐ[ℚ] _)) = f :=
+  galoisConjugate_eq_iff.mpr fun n ↦ by
+    rw [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, ← coefficientFieldEquivGaloisConjugate_coeff,
+      AlgEquiv.symm_apply_apply, IntermediateField.val_mk]
 
 end HeckeRing.GL2.Newform

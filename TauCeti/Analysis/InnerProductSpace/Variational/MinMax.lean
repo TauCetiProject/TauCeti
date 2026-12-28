@@ -80,16 +80,16 @@ variable {𝕜 V H : Type*} [RCLike 𝕜] [AddCommGroup V] [Module 𝕜 V] [Norm
   [InnerProductSpace 𝕜 H] {B : V →ₗ⋆[𝕜] V →ₗ[𝕜] 𝕜} {J : V →ₗ[𝕜] H} {kappa : ℕ → ℝ}
   {u : ℕ → V}
 
-/-- **The upper half of the min–max principle.** Let `u₀, u₁, …` have orthonormal images
+/-- **The upper half of the min–max principle.** Let `u₀, …, uₖ` have orthonormal images
 `J uⱼ` and satisfy `B uⱼ v = κⱼ ⟪J uⱼ, J v⟫` for every `v`, with `κᵢ ≤ κₖ` for `i ≤ k`. Then every
 `v` in the span of `u₀, …, uₖ` has `re B v v ≤ κₖ ‖J v‖²`. -/
 theorem re_apply_self_le_mul_norm_sq_of_mem_span {k : ℕ} (hkappa : ∀ i ≤ k, kappa i ≤ kappa k)
-    (hu : Orthonormal 𝕜 fun j ↦ J (u j))
-    (heq : ∀ (j : ℕ) (v : V), B (u j) v = (kappa j : 𝕜) * ⟪J (u j), J v⟫_𝕜) {v : V}
+    (he : Orthonormal 𝕜 fun i : Fin (k + 1) ↦ J (u i))
+    (heq : ∀ j ≤ k, ∀ v : V, B (u j) v = (kappa j : 𝕜) * ⟪J (u j), J v⟫_𝕜) {v : V}
     (hv : v ∈ Submodule.span 𝕜 (Set.range fun i : Fin (k + 1) ↦ u i)) :
     re (B v v) ≤ kappa k * ‖J v‖ ^ 2 := by
   obtain ⟨d, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun 𝕜).1 hv
-  have he : Orthonormal 𝕜 fun i : Fin (k + 1) ↦ J (u i) := hu.comp _ Fin.val_injective
+  have heq' (i : Fin (k + 1)) := heq i (Nat.lt_succ_iff.1 i.isLt)
   set v := ∑ i, d i • u i with hv_def
   have hJ : J v = ∑ i, d i • J (u i) := by
     simp only [v, map_sum, map_smul]
@@ -97,7 +97,7 @@ theorem re_apply_self_le_mul_norm_sq_of_mem_span {k : ℕ} (hkappa : ∀ i ≤ k
   have hB : B v v = ∑ i : Fin (k + 1), conj (d i) * ((kappa i : 𝕜) * d i) := by
     nth_rewrite 1 [hv_def]
     simp only [map_sum, map_smulₛₗ, LinearMap.sum_apply, LinearMap.smul_apply,
-      smul_eq_mul, heq, hJ, he.inner_right_fintype]
+      smul_eq_mul, heq', hJ, he.inner_right_fintype]
   have hre : re (B v v) = ∑ i : Fin (k + 1), kappa i * ‖d i‖ ^ 2 := by
     rw [hB, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -249,7 +249,8 @@ theorem isLeast_minMax_of_hilbertBasis (hsymm : ∀ v w : V, B v w = B w v)
   have hsymm' (v w : V) : B v w = star (B w v) := by rw [star_trivial]; exact hsymm v w
   refine ⟨⟨Submodule.span ℝ (Set.range fun i : Fin (k + 1) ↦ u i), ?_,
     fun v hv ↦ re_apply_self_le_mul_norm_sq_of_mem_span (B := B) (fun _ hi ↦ hkappa hi)
-      (by simpa only [hJu] using e.orthonormal) heq hv⟩, ?_⟩
+      (by simp only [hJu]; exact e.orthonormal.comp _ Fin.val_injective) (fun j _ ↦ heq j) hv⟩,
+    ?_⟩
   · -- The images of `u₀, …, uₖ` are the linearly independent vectors `e₀, …, eₖ`.
     rw [Submodule.map_span, ← Set.range_comp]
     have hrange : (J ∘ fun i : Fin (k + 1) ↦ u i) = fun i : Fin (k + 1) ↦ e i :=

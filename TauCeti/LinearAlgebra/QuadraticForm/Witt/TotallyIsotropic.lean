@@ -125,16 +125,12 @@ private theorem maximal_comap_orthogonal_span_pair (hW : Maximal Q.IsTotallyIsot
   refine ⟨hTI.restrict U, fun T hT hle t ht ↦ ?_⟩
   -- Adjoining the line through `w` to a totally isotropic `T ⊆ U` keeps it totally isotropic.
   have hT' : Q.IsTotallyIsotropic ((K ∙ w) ⊔ T.map U.subtype) := by
-    refine isTotallyIsotropic_iff.mpr fun v hv ↦ ?_
-    obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.mp hv
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hy
-    obtain ⟨s, hs, rfl⟩ := Submodule.mem_map.mp hz
+    rw [sup_comm]
+    refine (isTotallyIsotropic_restrict_iff.mp hT).sup_span_singleton ?_ (hTI.apply_eq_zero hwW)
+    rintro _ ⟨s, -, rfl⟩
     obtain ⟨hws, -⟩ : polar Q w s = 0 ∧ polar Q f s = 0 := by
       simpa [U, LinearMap.BilinForm.orthogonal] using s.property
-    rw [QuadraticMap.map_add Q, Q.map_smul, hTI.apply_eq_zero hwW,
-      (isTotallyIsotropic_restrict_iff.mp hT).apply_eq_zero (Submodule.mem_map_of_mem hs),
-      polar_smul_left, Submodule.subtype_apply, hws]
-    simp
+    exact (polar_comm Q _ w).trans hws
   have hWle : W ≤ (K ∙ w) ⊔ T.map U.subtype := by
     intro v hv
     rw [← add_sub_cancel (polar Q f v • w) v]

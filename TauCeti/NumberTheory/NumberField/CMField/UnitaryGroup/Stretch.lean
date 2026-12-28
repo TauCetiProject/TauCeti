@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum.MaxCompact
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TraceCoordinates
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
@@ -23,7 +24,7 @@ the `ℓ²` operator norms of the archimedean components of `g⁻¹ γ g` at the
 bounded below by `(c · δ)⁻ᶠ`, where `f = |InfinitePlace E|` and `c > 0` depends only on `Ω`.
 
 The proof clears the denominators of `g⁻¹ γ g` using compactness of `Ω`
-(`TauCeti.FramedHermitianSpace.exists_nsmul_mem_lattice_of_mem_lattice_smul`), producing a nonzero
+(`TauCeti.FramedHermitianSpace.exists_nsmul_mulVec_mem_lattice_smul`), producing a nonzero
 algebraic integer `N · ⟨y', γ y⟩`
 (`TauCeti.FramedHermitianSpace.isIntegral_star_dotProduct_gram_mulVec`),
 whose norm product across all infinite places is at least `1`
@@ -61,16 +62,7 @@ theorem norm_archCoordsAt_mulVec_le (V : FramedHermitianSpace E s)
     (γ : unitaryGroupOf V.gram) (w : InfinitePlace E) (y : ι → E) :
     ‖V.archCoordsAt w (((γ : GL ι E) : Matrix ι ι E) *ᵥ y)‖ ≤
       ‖adelicUnitaryGroup.archMatrixAt w (V.rationalEmbedding γ)‖ * ‖V.archCoordsAt w y‖ := by
-  have hvec : V.archCoordsAt w (((γ : GL ι E) : Matrix ι ι E) *ᵥ y) =
-      WithLp.toLp 2 (adelicUnitaryGroup.archMatrixAt w (V.rationalEmbedding γ) *ᵥ
-        (V.archCoordsAt w y).ofLp) := by
-    ext i
-    simp only [archCoordsAt_apply]
-    rw [V.archCoords_apply_eq_sum_mul_archCoords_smul (V.rationalEmbedding γ), mulVec_apply_eq_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    simp only [adelicUnitaryGroup.archMatrixAt_apply,
-      V.archCoords_smul_rationalEmbedding_mulVec γ y, archCoordsAt_apply]
-  rw [hvec]
+  rw [V.archCoordsAt_mulVec γ w y]
   exact Matrix.l2_opNorm_mulVec _ _
 
 /-- Place-by-place upper bound for the archimedean absolute value of `N * ⟨y', γ y⟩`. -/
@@ -113,22 +105,15 @@ theorem exists_one_le_pow_mul_prod_norm {Ω : Set (finiteAdelicUnitaryGroup E ι
       1 ≤ (c * δ) ^ Fintype.card (InfinitePlace E) *
         ∏ w : InfinitePlace E,
           ‖adelicUnitaryGroup.archMatrixAt w (x⁻¹ * V.rationalEmbedding γ * x)‖ := by
-  obtain ⟨N, hN0, hN⟩ := exists_nsmul_mem_lattice_of_mem_lattice_smul
-    (hΩ.image (adelicUnitaryGroup.continuous_ofFinite s))
+  obtain ⟨N, hN0, hN⟩ := exists_nsmul_mulVec_mem_lattice_smul hΩ
   refine ⟨(N : ℝ), Nat.cast_pos.2 (Nat.pos_of_ne_zero hN0),
     fun V x γ y y' δ hy hy' hδ hγ hne ↦ ?_⟩
   set V' := MulOpposite.op x • V
-  set t := x⁻¹ * V.rationalEmbedding γ * x
   set γy : ι → E := ((γ : GL ι E) : Matrix ι ι E) *ᵥ y
   set z : E := star y' ⬝ᵥ V.gram *ᵥ γy
-  have ht : V'.rationalEmbedding γ = t := by
-    simpa only [V', t, MulOpposite.unop_op, MulAut.conj_apply, inv_inv] using
-      V.rationalEmbedding_smul (MulOpposite.op x) γ
-  have hNγy : N • γy ∈ V'.lattice := by
-    refine hN _ ⟨adelicUnitaryGroup.finitePart E s t, hγ, rfl⟩ V' γy ?_
-    simpa only [ht, mem_lattice_iff, frame_smul, MulOpposite.unop_op, Prod.snd_mul,
-      adelicUnitaryGroup.coe_ofFinite, adelicUnitaryGroup.coe_finitePart] using
-      (V'.mulVec_mem_lattice_smul_rationalEmbedding_iff γ).2 hy
+  have hNγy : N • γy ∈ V'.lattice := hN V x γ y hγ hy
+  set t := x⁻¹ * V.rationalEmbedding γ * x
+  have ht : V'.rationalEmbedding γ = t := V.rationalEmbedding_op_smul x γ
   have hint : IsIntegral ℤ ((N : E) * z) := by
     simpa only [z, V', gram_smul, ← Nat.cast_smul_eq_nsmul E, mulVec_smul, dotProduct_smul,
       smul_eq_mul] using V'.isIntegral_star_dotProduct_gram_mulVec hNγy hy'

@@ -89,7 +89,7 @@ topological `ℚ_[p]`-module `V` with continuous orbit maps, and `T` an open `G`
 noncomputable def isColimitContinuousCohomologyQuotientPowTorsionBy [ContinuousSMul ℚ_[p] X.V]
     [IsTopologicalGroup G] [CompactSpace G] (n : ℕ) :
     IsColimit ((smoothDiscreteι ℤ_[p] G ⋙
-        ContinuousCohomology.continuousCohomologyFunctor ℤ_[p] G n).mapCocone
+        continuousCohomologyFunctor ℤ_[p] G n).mapCocone
       (subrepresentationCocone (quotientSmoothDiscrete X T hT hTo hρ)
         (powTorsionBy (quotientSmoothDiscrete X T hT hTo hρ) (p : ℤ_[p])))) :=
   isColimitContinuousCohomologyPowTorsionBy _ _ (exists_pow_smul_eq_zero_quotient X T hT hTo) n

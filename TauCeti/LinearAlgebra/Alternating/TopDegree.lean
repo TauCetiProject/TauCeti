@@ -13,7 +13,10 @@ import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.FinCases
+public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
+import TauCeti.LinearAlgebra.Alternating.Basic
 import TauCeti.LinearAlgebra.Determinant.Basic
+public import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
 /-!
 # Top-degree alternating forms and hyperplanes
@@ -45,11 +48,14 @@ basis (`AlternatingMap.map_basis_eq_zero_iff'`), the module-valued form of Mathl
 On a free rank-two module over a commutative ring, any alternating 2-form `f` satisfies the
 expansion `f ![z, y] • x + f ![x, z] • y = f ![x, y] • z`
 (`AlternatingMap.smul_add_smul_eq_smul_of_finrank_eq_two`), and if `f ![x, y]` is a
-unit then `f` is nondegenerate (`AlternatingMap.eq_zero_of_forall_map_vecCons_eq_zero`).
+unit then `x` and `y` span the module (`AlternatingMap.mem_span_pair_of_isUnit_map`) and `f` is
+nondegenerate (`AlternatingMap.eq_zero_of_forall_map_vecCons_eq_zero`).
 
 These are the steps from a top wedge power to nondegeneracy: a two-form with a nonzero vector in
 its kernel has vanishing top power, and the top-degree form `α ∧ (dα)ⁿ` on a space of dimension
 `2 n + 1` is determined by `(dα)ⁿ` on the hyperplane `ker α`.
+
+* `AlternatingMap.dualEquivOfIsUnit` gives rank-two duality from a unit determinant.
 -/
 
 public section
@@ -103,6 +109,16 @@ theorem smul_add_smul_eq_smul_of_finrank_eq_two {S M : Type*} [CommRing S]
     smul_eq_mul, hexp]
   fin_cases k <;> dsimp <;> ring
 
+/-- **Two vectors on which an alternating 2-form takes a unit value span the module.** On a free
+module of rank two, if `f ![x, y]` is a unit, then every vector is a linear combination of `x` and
+`y`. -/
+theorem mem_span_pair_of_isUnit_map {S M : Type*} [CommRing S] [AddCommGroup M] [Module S M]
+    [Module.Free S M] (f : M [⋀^Fin 2]→ₗ[S] S) (hM : Module.finrank S M = 2) {x y : M}
+    (hxy : IsUnit (f ![x, y])) (z : M) : z ∈ Submodule.span S {x, y} := by
+  rw [← Submodule.smul_mem_iff_of_isUnit _ hxy,
+    ← f.smul_add_smul_eq_smul_of_finrank_eq_two hM x y z]
+  exact Submodule.mem_span_pair.2 ⟨_, _, rfl⟩
+
 /-- On a free module of rank two, an alternating 2-form taking a unit value on some pair is
 nondegenerate: any vector orthogonal to all vectors is zero. -/
 theorem eq_zero_of_forall_map_vecCons_eq_zero {S M : Type*} [CommRing S] [AddCommGroup M]
@@ -116,6 +132,55 @@ theorem eq_zero_of_forall_map_vecCons_eq_zero {S M : Type*} [CommRing S] [AddCom
   obtain ⟨u, hu⟩ := hxy
   have hzu : u • z = 0 := by rw [Units.smul_def, hu, ← hexp]
   simpa using congrArg (u⁻¹ • ·) hzu
+
+/-- A rank-two alternating form that takes a unit value induces a perfect pairing. -/
+theorem isPerfPair_toBilinMap_of_isUnit {S M : Type*} [CommRing S]
+    [AddCommGroup M] [Module S M] [Module.Free S M] (f : M [⋀^Fin 2]→ₗ[S] S)
+    (hM : Module.finrank S M = 2) {x y : M} (hxy : IsUnit (f ![x, y])) :
+    f.toMultilinearMap.toBilinMap.IsPerfPair := by
+  rcases subsingleton_or_nontrivial S with _ | _
+  · exact LinearMap.isPerfPair_of_subsingleton _
+  have := Module.finite_of_finrank_eq_succ hM
+  let b := Module.finBasisOfFinrankEq S M hM
+  have hu : IsUnit (f b) := by
+    have h := congrArg (fun g : M [⋀^Fin 2]→ₗ[S] S ↦ g ![x, y]) (f.eq_smul_basis_det b)
+    rw [smul_apply, smul_eq_mul] at h
+    exact isUnit_of_mul_isUnit_left (h ▸ hxy)
+  apply b.isPerfPair_of_isUnit_det b
+  have hb : ![b 0, b 1] = (b : Fin 2 → M) := by ext i; fin_cases i <;> rfl
+  rw [Matrix.det_fin_two]
+  simp only [LinearMap.toMatrix₂_apply, MultilinearMap.toBilinMap_apply, coe_multilinearMap,
+    f.map_vecCons_self, f.map_vecCons_swap (b 1) (b 0), hb, zero_mul, mul_neg, sub_neg_eq_add,
+    zero_add]
+  exact hu.mul hu
+
+/-- On a free module of rank two, an alternating 2-form taking a unit value on some pair
+identifies the module with its dual via `v ↦ (w ↦ f ![v, w])`. -/
+noncomputable def dualEquivOfIsUnit {S M : Type*} [CommRing S]
+    [AddCommGroup M] [Module S M] [Module.Free S M] (f : M [⋀^Fin 2]→ₗ[S] S)
+    (hM : Module.finrank S M = 2) {x y : M} (hxy : IsUnit (f ![x, y])) :
+    M ≃ₗ[S] Dual S M :=
+  letI := f.isPerfPair_toBilinMap_of_isUnit hM hxy
+  f.toMultilinearMap.toBilinMap.toPerfPair
+
+/-- Evaluation of `AlternatingMap.dualEquivOfIsUnit`:
+`(dualEquivOfIsUnit f hM hxy v) w = f ![v, w]`. -/
+@[simp]
+theorem dualEquivOfIsUnit_apply_apply {S M : Type*} [CommRing S]
+    [AddCommGroup M] [Module S M] [Module.Free S M] (f : M [⋀^Fin 2]→ₗ[S] S)
+    (hM : Module.finrank S M = 2) {x y : M} (hxy : IsUnit (f ![x, y])) (v w : M) :
+    dualEquivOfIsUnit f hM hxy v w = f ![v, w] := by
+  rw [dualEquivOfIsUnit, LinearMap.toPerfPair_apply, MultilinearMap.toBilinMap_apply,
+    coe_multilinearMap]
+
+/-- The linear map underlying orientation duality is the associated bilinear form. -/
+theorem dualEquivOfIsUnit_toLinearMap {S M : Type*} [CommRing S]
+    [AddCommGroup M] [Module S M] [Module.Free S M] (f : M [⋀^Fin 2]→ₗ[S] S)
+    (hM : Module.finrank S M = 2) {x y : M} (hxy : IsUnit (f ![x, y])) :
+    (dualEquivOfIsUnit f hM hxy).toLinearMap = f.toMultilinearMap.toBilinMap := by
+  apply LinearMap.ext
+  intro v
+  rw [LinearEquiv.coe_toLinearMap, dualEquivOfIsUnit, LinearMap.toLinearMap_toPerfPair]
 
 end Module
 

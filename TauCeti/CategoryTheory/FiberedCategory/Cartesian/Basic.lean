@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.FiberedCategory.Cartesian
+public import Mathlib.CategoryTheory.FiberedCategory.Cocartesian
 public import TauCeti.CategoryTheory.FiberedCategory.Fiber
 public import TauCeti.CategoryTheory.FiberedCategory.HomLift
 
 /-!
-# Cartesian morphisms under commuting squares
+# Basic lemmas on cartesian and cocartesian morphisms
 
 Given a strictly commuting square `w : F ⋙ q = p ⋙ f` of functors, when `F` is full and
 faithful and `f` is faithful, `F` reflects cartesian (`IsCartesian.of_map_of_comp_eq`) and
@@ -19,6 +20,13 @@ is also essentially surjective, `F` preserves and reflects cartesian morphisms o
 (`IsCartesian.map_of_comp_eq`, `IsCartesian.map_of_comp_eq_iff`), and when `F` is also
 essentially surjective and `f` is full, `F` preserves and reflects strongly cartesian morphisms
 (`IsStronglyCartesian.map_of_comp_eq`, `IsStronglyCartesian.map_of_comp_eq_iff`).
+
+Being cocartesian over a morphism `u` of the base is unchanged by composing `u` with an equality of
+objects (`isCocartesian_eqToHom_comp_iff`).
+
+A morphism `φ` is strongly cocartesian over `p.map φ` exactly when the morphisms out of its target
+are the pairs of a morphism out of its source and a compatible morphism of the base
+(`isStronglyCocartesian_map_iff`).
 -/
 
 public section
@@ -29,6 +37,24 @@ namespace CategoryTheory.Functor
 
 variable {𝒮 𝒯 𝒳 𝒴 : Type*} [Category* 𝒮] [Category* 𝒯] [Category* 𝒳] [Category* 𝒴]
 variable {p : 𝒳 ⥤ 𝒮} {q : 𝒴 ⥤ 𝒯} {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯}
+
+/-- Being cocartesian over `u` is unchanged by composing `u` with an equality of objects of `𝒮`. -/
+@[simp]
+lemma isCocartesian_eqToHom_comp_iff {R' R S : 𝒮} {a b : 𝒳} (h : R' = R) (u : R ⟶ S) (φ : a ⟶ b) :
+    IsCocartesian p (eqToHom h ≫ u) φ ↔ IsCocartesian p u φ := by
+  subst h
+  simp
+
+/-- A morphism `φ : a ⟶ b` is strongly cocartesian over its image `p.map φ` exactly when every
+`φ' : a ⟶ b'` whose image factors as `p.map φ ≫ g` factors as `φ ≫ χ` for a unique lift `χ` of
+`g`. -/
+lemma isStronglyCocartesian_map_iff {a b : 𝒳} {φ : a ⟶ b} :
+    p.IsStronglyCocartesian (p.map φ) φ ↔
+      ∀ ⦃b' : 𝒳⦄ (g : p.obj b ⟶ p.obj b') (φ' : a ⟶ b'), p.map φ' = p.map φ ≫ g →
+        ∃! χ : b ⟶ b', p.map χ = g ∧ φ ≫ χ = φ' := by
+  simp only [← isHomLift_iff_map_eq]
+  exact ⟨fun h _ _ _ _ ↦ h.universal_property' _ _,
+    fun h ↦ { universal_property' g φ' hφ' := h g φ' hφ' }⟩
 
 /-- When `F` and `f` are faithful and `F` is full, a commuting square reflects cartesian
 morphisms. -/

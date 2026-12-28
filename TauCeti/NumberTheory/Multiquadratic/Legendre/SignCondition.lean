@@ -13,7 +13,7 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.LinearAlgebra.LinearIndependent.Extend
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol.AbsNorm
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
@@ -194,7 +194,7 @@ theorem hasDirichletDensity_setOf_jacobiSym_eq_of_signCondition [Finite ι] (d :
   refine hX fun i ↦ ?_
   obtain ⟨T, hTs, hT⟩ := hdep i
   exact jacobiSym_eq_of_isSquare_mul_prod h hY
-    (Rat.HeightOneSpectrum.jacobiSym_absNorm_asIdeal_ne_zero 𝔭 (hgood i)) hTs hT
+    (𝔭.jacobiSym_absNorm_asIdeal_ne_zero (hgood i)) hTs hT
 
 /-- **Infinitely many primes with prescribed quadratic residue symbols.** For nonzero integers
 `d₁, …, dᵣ` and signs `ε₁, …, εᵣ`, infinitely many primes `p` have `(dᵢ/p) = εᵢ` for all `i`

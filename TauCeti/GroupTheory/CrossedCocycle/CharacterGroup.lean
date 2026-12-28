@@ -119,7 +119,7 @@ def universal : CrossedCocycle (β.dualAction (CharacterGroup β)) where
   toFun := mk β
   map_mul' γ δ := by
     ext m
-    rw [mul_apply, MonoidHom.dualAction_apply, mk_mul]
+    rw [_root_.mul_apply, MonoidHom.dualAction_apply, mk_mul]
 
 @[simp]
 theorem universal_apply (γ : Γ) : universal β γ = mk β γ :=
@@ -203,7 +203,7 @@ noncomputable def algHomEquiv :
 @[simp]
 theorem algHomEquiv_apply_apply (f : MonoidAlgebra k (CharacterGroup β) →ₐ[k] R) (γ : Γ) (m : M) :
     (algHomEquiv β k R f γ m : R) = f (MonoidAlgebra.single (mk β γ m) 1) := by
-  rw [algHomEquiv, Equiv.trans_apply, homEquiv_apply]
+  rw [algHomEquiv, Equiv.trans_apply, homEquiv_apply, DiagonalizableGroup.pointEquiv_apply]
   exact DiagonalizableGroup.charOfPoint_apply_coe f (mk β γ m)
 
 /-- The algebra map of a crossed cocycle `c` sends the generator at `(γ, m)` to `c γ m`. -/

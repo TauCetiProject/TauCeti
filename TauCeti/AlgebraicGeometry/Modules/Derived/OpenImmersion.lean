@@ -28,6 +28,8 @@ For an open immersion `j : U ⟶ X`, this file compares the total direct image
 * `Scheme.Hom.derivedRestrictAdjunction`: derived restriction is left adjoint to total direct image.
 * `Scheme.Hom.totalDirectImageCompDerivedRestrictIso`: the derived counit `(Rj_* K)|_U ≅ K`, induced
   by the counit isomorphism `(j_* M)|_U ≅ M` of module sheaves.
+* `Scheme.Hom.isZero_derivedRestrict_of_distinguished`: the fibre of the unit `K ⟶ Rj_* (K|_U)`
+  restricts to zero on `U`.
 * `Scheme.Hom.totalDirectImageRestrict`: for open immersions `i : W ⟶ U` and `j : U ⟶ X` with
   composite `k`, the restriction map `Rj_* K ⟶ Rk_* (K|_W)`, induced by the restriction map
   `j_* M ⟶ k_* (M|_W)` of module sheaves (`Scheme.Modules.pushforwardRestriction`, constructed
@@ -253,6 +255,17 @@ restriction to the open subscheme. -/
 instance isIso_derivedRestrict_map_unit (K : DerivedCategory X.Modules) :
     IsIso (j.derivedRestrict.map (j.derivedRestrictAdjunction.unit.app K)) :=
   inferInstanceAs (IsIso ((whiskerRight j.derivedRestrictAdjunction.unit j.derivedRestrict).app K))
+
+/-- The fibre of the unit `K ⟶ Rj_* (K|_U)` restricts to zero on `U`: if `F ⟶ K ⟶ Rj_* (K|_U)` is
+part of a distinguished triangle of `D(𝒪_X)`, then `F|_U` is zero, as the restriction of the unit
+is an isomorphism. -/
+theorem isZero_derivedRestrict_of_distinguished {K F : DerivedCategory X.Modules} {a : F ⟶ K}
+    {b : j.totalDirectImage.obj (j.derivedRestrict.obj K) ⟶ F⟦(1 : ℤ)⟧}
+    (hT : Pretriangulated.Triangle.mk a (j.derivedRestrictAdjunction.unit.app K) b ∈
+      distTriang _) :
+    IsZero (j.derivedRestrict.obj F) :=
+  (Pretriangulated.Triangle.isZero₁_iff_isIso₂ _ (j.derivedRestrict.map_distinguished _ hT)).2
+    (isIso_derivedRestrict_map_unit j K)
 
 /-- The total direct image along a composite whose first map is an open immersion is the
 composite of the total direct image functors. -/

@@ -185,7 +185,9 @@ private theorem contMDiffOn_bundleChristoffelMap_comp_extChartAt_symm (x₀ : M)
       (interior (extChartAt I x₀).target ∩ (extChartAt I x₀).symm ⁻¹' eV.baseSet) := by
   let eV := trivializationAt F V x₀
   let eT := trivializationAt E (TangentSpace I) x₀
-  exact (cov.contMDiffOn_bundleChristoffelMap (Module.finBasis ℝ F) eV eT).comp
+  have : ContMDiffVectorBundle (∞ + 1) F V I := by
+    simpa using (inferInstance : ContMDiffVectorBundle ∞ F V I)
+  exact (cov.contMDiffOn_bundleChristoffelMap (n := ∞) (Module.finBasis ℝ F) eV eT).comp
     ((contMDiffOn_extChartAt_symm (n := ∞) x₀).mono (inter_subset_left.trans interior_subset))
     fun ζ hζ ↦ ⟨hζ.2, by simpa [eT] using (extChartAt I x₀).map_target (interior_subset hζ.1)⟩
 
@@ -209,8 +211,10 @@ private theorem fderiv_bundleChristoffelMap_comp_extChartAt_symm (x₀ : M) {z :
   have hyz : extChartAt I x₀ y = z := (extChartAt I x₀).right_inv hzt
   let Γ := bundleChristoffelMap (Module.finBasis ℝ F) eT
     (cov.isCovariantDerivativeOn (s := eV.baseSet))
+  have : ContMDiffVectorBundle (∞ + 1) F V I := by
+    simpa using (inferInstance : ContMDiffVectorBundle ∞ F V I)
   have hΓ_mdiff : MDifferentiableAt I 𝓘(ℝ, F →L[ℝ] E →L[ℝ] F) Γ y :=
-    ((cov.contMDiffOn_bundleChristoffelMap (Module.finBasis ℝ F) eV eT).contMDiffAt
+    ((cov.contMDiffOn_bundleChristoffelMap (n := ∞) (Module.finBasis ℝ F) eV eT).contMDiffAt
       ((eV.open_baseSet.inter eT.open_baseSet).mem_nhds ⟨hzV, hyT⟩)).mdifferentiableAt (by simp)
   have hsymm_mdiff : MDifferentiableAt 𝓘(ℝ, E) I (extChartAt I x₀).symm z :=
     (((contMDiffOn_extChartAt_symm (n := ∞) x₀).mono interior_subset).contMDiffAt

@@ -78,8 +78,8 @@ theorem periodicMultiplier_polynomial_bound_iff (m : ℤ → E →L[ℂ] F) (C :
   intro s
   apply forall_congr'
   intro c
-  rw [← eLpNorm_congr_ae (coeFn_sum_fourierModeLp (p := p) s c),
-    ← eLpNorm_congr_ae (coeFn_sum_fourierModeLp (p := p) s (fun n ↦ m n (c n))),
+  rw [← eLpNorm_congr_ae (coeFn_sum_fourierModeLp (p := p) s (fun n ↦ n) c),
+    ← eLpNorm_congr_ae (coeFn_sum_fourierModeLp (p := p) s (fun n ↦ n) (fun n ↦ m n (c n))),
     ← Lp.eNorm_def, ← Lp.eNorm_def]
   simp only [eNorm_eq_nnNorm]
   norm_cast

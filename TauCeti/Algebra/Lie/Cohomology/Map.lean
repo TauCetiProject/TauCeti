@@ -96,6 +96,20 @@ theorem cochainMap_apply (e : M →ₗ[R] M') (φ : L' →ₗ⁅R⁆ L) {n : ℕ
     cochainMap e φ n ω v = e (ω fun i ↦ φ (v i)) :=
   (rfl)
 
+/-- `cochainMap e φ n` pulls an alternating map back along `φ` and composes it with `e`. -/
+theorem cochainMap_eq_compAlternatingMap (e : M →ₗ[R] M') (φ : L' →ₗ⁅R⁆ L) {n : ℕ}
+    (ω : L [⋀^Fin n]→ₗ[R] M) :
+    cochainMap e φ n ω = e.compAlternatingMap (ω.compLinearMap φ.toLinearMap) :=
+  (rfl)
+
+/-- `cochainMap` commutes with reindexing the arguments. -/
+@[simp]
+theorem cochainMap_domDomCongr (e : M →ₗ[R] M') (φ : L' →ₗ⁅R⁆ L) {n m : ℕ} (σ : Fin n ≃ Fin m)
+    (ω : L [⋀^Fin n]→ₗ[R] M) :
+    cochainMap e φ m (ω.domDomCongr σ) = (cochainMap e φ n ω).domDomCongr σ := by
+  ext v
+  simp [Function.comp_def]
+
 /-- In degree zero, `cochainMap e φ 0` applies `e` to the constant value `ω ![]`. -/
 theorem cochainMap_zero_apply (e : M →ₗ[R] M') (φ : L' →ₗ⁅R⁆ L)
     (ω : L [⋀^Fin 0]→ₗ[R] M) (v : Fin 0 → L') :

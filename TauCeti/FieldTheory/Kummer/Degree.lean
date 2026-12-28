@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.FieldTheory.KummerExtension
+import TauCeti.FieldTheory.Kummer.Character
 import TauCeti.RingTheory.RootsOfUnity.PowFiber
 import TauCeti.Algebra.Polynomial.XPow.SubC
 import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
@@ -47,6 +48,7 @@ base field here need not be, so the pairing below takes its values in the top fi
 
 ## Main definitions
 
+* `TauCeti.kummerCharacterOfPowEq`: the character `σ ↦ σ y / y` for a nonzero radical `y`.
 * `TauCeti.kummerField`: the subfield `K(Δ^{1/n})` of `E`.
 
 ## Main results
@@ -62,6 +64,9 @@ base field here need not be, so the pairing below takes its values in the top fi
   unity, two elements of a field extension with the same `n`-th power differ by a unit from the
   base; so if `a` has an `n`-th root in a `K`-algebra `R` mapping to `M`, every `n`-th root of
   `a` in `M` comes from `R` (`TauCeti.mem_range_algebraMap_of_pow_eq`).
+* `TauCeti.exists_pow_eq_kummerField`, `TauCeti.exists_pow_eq_kummerField_range_units`:
+  `K(Δ^{1/n})` contains `n`-th roots of the elements of `Δ` if `E` does, also when `Δ` is the image
+  of the units of a ring over which `K` is an algebra.
 * `TauCeti.adjoin_pow_eq_algebraMap_kummerField_eq_top`: `K(Δ^{1/n})` is generated over `K` by
   the `n`-th roots of elements of `Δ` that it contains.
 * `AlgEquiv.apply_div_self_eq_of_pow_eq`, `AlgEquiv.apply_div_self_eq_mul_of_pow_eq`,
@@ -138,6 +143,24 @@ theorem _root_.AlgEquiv.mul_apply_div_self_of_pow_eq (σ τ : F ≃ₐ[K] F) {y 
   rw [AlgEquiv.mul_apply, hz, map_mul, AlgEquiv.commutes,
     mul_div_cancel_right₀ _ hy0, mul_div_assoc, mul_comm]
 
+/-- The Kummer character of a nonzero `n`-th root `y` of an element of `K`, with values in
+the `n`-th roots of unity of the extension field `F`. -/
+noncomputable def kummerCharacterOfPowEq {y : F} {a : K} (hy0 : y ≠ 0)
+    (hy : y ^ n = algebraMap K F a) : (F ≃ₐ[K] F) →* rootsOfUnity n F :=
+  MonoidHom.mk' (fun σ ↦ rootsOfUnity.mkOfPowEq (σ y / y)
+    (apply_div_pow_eq_one hy0 (by rw [hy, AlgEquiv.commutes]))) (by
+      intro σ τ
+      ext
+      simp only [rootsOfUnity.coe_mkOfPowEq, Subgroup.coe_mul, Units.val_mul]
+      exact σ.mul_apply_div_self_of_pow_eq τ hy)
+
+/-- The Kummer character records the ratio by which an automorphism moves the radical. -/
+@[simp]
+theorem coe_kummerCharacterOfPowEq_apply {y : F} {a : K} (hy0 : y ≠ 0)
+    (hy : y ^ n = algebraMap K F a) (σ : F ≃ₐ[K] F) :
+    ((kummerCharacterOfPowEq hy0 hy σ : Fˣ) : F) = σ y / y :=
+  rootsOfUnity.coe_mkOfPowEq _
+
 end RootsOfUnity
 
 /-- An `n`-th root of a unit of `K` in a nontrivial `K`-algebra is nonzero. -/
@@ -157,11 +180,11 @@ theorem _root_.AlgEquiv.apply_eq_of_abelianization_of_eq {K F : Type*} [CommRing
     (h : Group.Abelianization.of σ = Group.Abelianization.of σ') : σ y = σ' y := by
   by_cases hy0 : y = 0
   · simp [hy0]
-  let χ : (F ≃ₐ[K] F) →* Fˣ :=
-    MonoidHom.mk' (fun g ↦ Units.mk0 (g y / y) (div_ne_zero (by simpa using hy0) hy0))
-      (fun g g' ↦ Units.ext (g.mul_apply_div_self_of_pow_eq g' hy))
-  have hχ : χ σ = χ σ' := congrArg (Group.Abelianization.lift χ) h
-  exact (div_left_inj₀ hy0).mp (congrArg Units.val hχ)
+  have hχ := congrArg (Group.Abelianization.lift (kummerCharacterOfPowEq hy0 hy)) h
+  rw [Group.Abelianization.lift_apply_of, Group.Abelianization.lift_apply_of] at hχ
+  apply (div_left_inj₀ hy0).mp
+  simpa only [coe_kummerCharacterOfPowEq_apply] using
+    congrArg (fun ζ : rootsOfUnity n F ↦ ((ζ : Fˣ) : F)) hχ
 
 /-- If the base field contains the `n`-th roots of unity, an intermediate field contains
 an `n`-th root of `a` exactly when it contains any chosen `n`-th root of `a`. -/
@@ -211,6 +234,19 @@ theorem exists_pow_eq_kummerField (hroots : ∀ a ∈ Δ, ∃ x : E, x ^ n = alg
   intro a ha
   obtain ⟨x, hx⟩ := hroots a ha
   exact ⟨⟨x, mem_kummerField_of_pow_eq ha hx⟩, Subtype.ext (by simpa using hx)⟩
+
+/-- Let `R → K` be a homomorphism. If every unit of `R` has an `n`-th root in `E`, then it has one
+in the Kummer field of the image of `Rˣ` in `Kˣ`. -/
+theorem exists_pow_eq_kummerField_range_units {R : Type*} [CommSemiring R] [Algebra R K]
+    [Algebra R E] [IsScalarTower R K E]
+    (hroots : ∀ a : R, IsUnit a → ∃ x : E, x ^ n = algebraMap R E a) (a : R) (ha : IsUnit a) :
+    ∃ y : kummerField E n (Units.map (algebraMap R K : R →* K)).range,
+      y ^ n = algebraMap R _ a := by
+  have h := exists_pow_eq_kummerField (E := E) (n := n)
+    (Δ := (Units.map (algebraMap R K : R →* K)).range) (by
+      rintro _ ⟨u, rfl⟩
+      simpa [← IsScalarTower.algebraMap_apply R K E] using hroots u u.isUnit)
+  simpa [← IsScalarTower.algebraMap_apply R K] using h _ ⟨ha.unit, rfl⟩
 
 /-- The Kummer field `K(Δ^{1/n})` is generated over `K` by the `n`-th roots of the elements of `Δ`
 that it contains, viewed as elements of `K(Δ^{1/n})` itself. -/

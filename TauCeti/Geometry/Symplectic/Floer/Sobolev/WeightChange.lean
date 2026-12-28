@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Fredholm.ContinuousFamily
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Parametrix
 import Mathlib.Analysis.Convex.Basic
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 
 /-!
 # The index of the weighted linearized Floer operator under changes of weight
@@ -121,7 +121,7 @@ theorem index_floerWeightedSobolevOperator_eq_of_forall_mem_uIcc (ω : Symplecti
       hHp hHpper hxp hxpper
       (hdetp _ ((convex_uIcc δp₀ δp₁).add_smul_sub_mem left_mem_uIcc right_mem_uIcc hr)) huxp
   -- Since `c₁ - c₀` is bounded, the family depends Lipschitz-continuously on `r`.
-  obtain ⟨B, hB⟩ := exists_forall_norm_le_of_eventually_eq (hc₁.sub hc₀)
+  obtain ⟨B, hB⟩ := (hc₁.sub hc₀).exists_forall_norm_le_of_eventually_eq
     (Aminus := δm₁ - δm₀) (Aplus := δp₁ - δp₀)
     (eventually_atBot.2 ⟨-R, fun s hs ↦ by simp only [Pi.sub_apply, hcm₀ s hs, hcm₁ s hs]⟩)
     (eventually_atTop.2 ⟨R, fun s hs ↦ by simp only [Pi.sub_apply, hcp₀ s hs, hcp₁ s hs]⟩)

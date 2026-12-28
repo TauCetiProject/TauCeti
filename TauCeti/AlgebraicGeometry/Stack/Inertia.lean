@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Stack.FullyFaithful
 public import TauCeti.AlgebraicGeometry.Stack.Pi
 public import TauCeti.AlgebraicGeometry.Stack.Representable
 public import TauCeti.AlgebraicGeometry.Stack.TwoFiberProduct
+public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.Diagonal.Pi
 
 /-!
 # Inertia of a stack in groupoids
@@ -118,8 +119,7 @@ def fstIsoSnd (X : StackInGroupoids.{u}) (i : ULift.{u} (Fin 2)) :
     Stack.twoFiberProduct.fst.{u + 1, u} (diagonal X) (diagonal X) ≅
       Stack.twoFiberProduct.snd.{u + 1, u} (diagonal X) (diagonal X) :=
   (ρ_ _).symm ≪≫ whiskerLeftIso _ (Stack.pi.liftCompπ (fun _ ↦ 𝟙 X.toSchPseudofunctor) i).symm ≪≫
-    (α_ _ _ _).symm ≪≫ whiskerRightIso (Stack.twoFiberProduct.iso _ _) (Stack.pi.π _ i) ≪≫
-    α_ _ _ _ ≪≫ whiskerLeftIso _ (Stack.pi.liftCompπ (fun _ ↦ 𝟙 X.toSchPseudofunctor) i) ≪≫ ρ_ _
+    Stack.twoFiberProduct.fstCompπIsoSnd (diagonal X) i
 
 /-- The component of `inertia.fstIsoSnd X i` at `(x, x', φ)` is `φ i`. -/
 @[simp]
@@ -127,11 +127,13 @@ lemma fstIsoSnd_hom_as_app_toNatTrans_app (X : StackInGroupoids.{u})
     (i : ULift.{u} (Fin 2)) (T : LocallyDiscrete AlgebraicGeometry.Scheme.{u}ᵒᵖ)
     (k : (inertia X).toSchPseudofunctor.obj T) :
     ((fstIsoSnd X i).hom.as.app T).toNatTrans.app k = k.iso.hom i := by
-  -- The unitors and associators of `Cat` and the components of `liftCompπ` are identities, which
-  -- `simp` does not evaluate here: the target of `diagonal X` is the stack `pi`, which is the
-  -- product `Stack.pi` of `π` only after unfolding.
-  change 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ ≫ k.iso.hom i ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ = _
-  simp
+  -- The unitor and the components of `liftCompπ` are identities, which `simp` does not evaluate
+  -- here: the target of `diagonal X` is the stack `pi`, which is the product `Stack.pi` of `π`
+  -- only after unfolding.
+  change 𝟙 _ ≫ 𝟙 _ ≫
+    ((Stack.twoFiberProduct.fstCompπIsoSnd (diagonal X) i).hom.as.app T).toNatTrans.app k = _
+  rw [Category.id_comp, Category.id_comp]
+  exact Stack.twoFiberProduct.fstCompπIsoSnd_hom_as_app_toNatTrans_app _ i T k
 
 /-- The component of the inverse of `inertia.fstIsoSnd X i` at `(x, x', φ)` is `(φ i)⁻¹`. -/
 @[simp]

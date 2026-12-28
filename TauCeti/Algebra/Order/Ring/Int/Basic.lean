@@ -21,6 +21,7 @@ average of its absolute value by `1` exactly when `k = 0`.
 
 * `Int.abs_add_one_add_abs_sub_one`: `|k + 1| + |k - 1| = 2|k| + 2[k = 0]`.
 * `Int.mul_abs_le_abs_add_mul_two_mul`: if `|k| ≤ N`, then `N |l| ≤ |k + l (2N)|`.
+* `Int.le_abs_add_mul_two_mul_of_ne_zero`: if `|k| ≤ N` and `l ≠ 0`, then `N ≤ |k + l (2N)|`.
 -/
 
 public section
@@ -51,5 +52,12 @@ theorem mul_abs_le_abs_add_mul_two_mul {N k : ℤ} (hk : |k| ≤ N) (l : ℤ) :
     hk.trans (le_mul_of_one_le_right hN (Int.one_le_abs hl))
   have hmul : |l| * (2 * N) = 2 * (N * |l|) := by ring
   omega
+
+/-- If `|k| ≤ N` and `l ≠ 0`, the residue-class element `k + l * (2N)` has absolute value at
+least `N`. -/
+theorem le_abs_add_mul_two_mul_of_ne_zero {N k : ℤ} (hk : |k| ≤ N) {l : ℤ} (hl : l ≠ 0) :
+    N ≤ |k + l * (2 * N)| :=
+  (le_mul_of_one_le_right ((abs_nonneg k).trans hk) (Int.one_le_abs hl)).trans
+    (mul_abs_le_abs_add_mul_two_mul hk l)
 
 end Int

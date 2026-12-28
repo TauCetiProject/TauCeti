@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.A11D7E6
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.A2Twelfth
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.D4Six.Glue
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.TableRow.A1TwentyFour.Basic
+import TauCeti.Algebra.Ring.GeomSum
 
 /-!
 # The table glue subgroups of the separately identified rows
@@ -189,7 +190,7 @@ private theorem d4OmegaDigit_mem_d4SixGlueSubgroup {d : Fin 6 → Fin 4}
       d4SixGlueSubgroup := by
   have hF : Nat.card (GaloisField 2 2) = 4 := GaloisField.card 2 2 (by decide)
   have hω := Hexacode.omega_sq_add_omega_add_one
-  have := pow_three_eq_one_of_sq_add_self_add_one_eq_zero hω
+  have := pow_three_eq_one_of_sq_add_add_one_eq_zero hω
   have key : (fun j ↦ (D 4).glueLabelEquiv (isSimplyLaced_D 4) (d4OmegaDigit (d j))) =
       (d4SixQuaternaryIsometry hF hω).symm (Hexacode.omega •
         d4SixQuaternaryIsometry hF hω fun j ↦ (D 4).glueLabelEquiv (isSimplyLaced_D 4) (d j)) := by

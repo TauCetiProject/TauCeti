@@ -9,7 +9,9 @@ public import TauCeti.Algebra.Ring.Involution
 public import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
 public import TauCeti.RingTheory.Norm.Units
 import Mathlib.FieldTheory.Finite.GaloisField
+import TauCeti.Algebra.GroupWithZero.Units.CardPowEq
 import TauCeti.RingTheory.Norm.Quadratic
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The norm-one units of a quadratic extension of finite fields
@@ -22,6 +24,16 @@ there are `(q² - 1) / (q - 1) = q + 1` of them (`TauCeti.FiniteField.card_normO
 generally every nonzero `c ∈ F` is the norm of exactly `q + 1` elements of `E`
 (`TauCeti.FiniteField.natCard_norm_eq`), since the elements of norm `c` form a coset of the kernel
 of the norm.
+
+The same count holds for a single field `K` with `q²` elements and the norm written as
+`x ↦ x ^ (q + 1)`, with no subfield chosen and no characteristic assumed
+(`TauCeti.FiniteField.natCard_pow_succ_eq`): every nonzero `a` with `a ^ q = a` is `x ^ (q + 1)`
+for exactly `q + 1` elements `x`. This is the form in which the count enters hermitian forms over
+`K` whose involution is `x ↦ x ^ q`, where `star x * x = x ^ (q + 1)`
+(`TauCeti.FiniteField.natCard_star_mul_self_eq`). It is the multiplicative
+companion of `TauCeti.FiniteField.natCard_pow_add_self_eq` for the trace `b ↦ b ^ q + b`, and it
+is the case `d = q + 1` of the count `TauCeti.natCard_pow_eq_of_ne_zero` of the solutions of
+`x ^ d = a`: here `gcd(q² - 1, q + 1) = q + 1`, and `a ^ (q - 1) = 1`.
 -/
 
 public section
@@ -73,6 +85,40 @@ theorem natCard_norm_eq [Finite E] {c : F} (hc : c ≠ 0) :
   rw [Nat.card_congr
     (e.trans (MonoidHom.fiberEquivKerOfSurjective (normUnits_surjective F E) _)),
     natCard_ker_normUnits]
+
+/-- In a field `K` with `Nat.card K = q ^ 2`, every nonzero `a` with `a ^ q = a` is
+`x ^ (q + 1)` for exactly `q + 1` elements `x`. For a finite field this is the count
+`TauCeti.FiniteField.natCard_norm_eq` with the norm to the subfield with `q` elements written as
+`x ↦ x ^ (q + 1)`; here no subfield is chosen and no characteristic is assumed. At `q = 0` the field
+is infinite and `x ^ 1 = a` has the single solution `a`. -/
+theorem natCard_pow_succ_eq {K : Type*} [Field K] {q : ℕ} (hK : Nat.card K = q ^ 2) {a : K}
+    (ha : a ^ q = a) (ha₀ : a ≠ 0) : Nat.card {x : K // x ^ (q + 1) = a} = q + 1 := by
+  classical
+  rcases eq_or_ne q 0 with rfl | hq0
+  · simp
+  have := finite_of_natCard_eq_pow hq0 hK
+  have hq := one_lt_of_natCard_eq_pow hq0 hK
+  have hcard : Nat.card K - 1 = (q - 1) * (q + 1) := by
+    rw [hK, mul_comm, ← Nat.sq_sub_sq, one_pow]
+  have ha1 : a ^ (q - 1) = 1 := mul_right_cancel₀ ha₀ <| by
+    rw [← pow_succ, Nat.sub_add_cancel hq.le, one_mul, ha]
+  rw [natCard_pow_eq_of_ne_zero (Nat.succ_ne_zero q) ha₀, hcard, Nat.succ_eq_add_one,
+    Nat.gcd_mul_left_left, Nat.mul_div_cancel _ (Nat.succ_pos q), ite_eq_left ha1]
+
+/-- **The norm fibres of a finite hermitian involution.** Let `K` be a field with `q²` elements
+and involution `star x = x ^ q`. Then a self-adjoint `c` is the norm `star x * x` of one element
+if `c = 0`, and of exactly `q + 1` elements otherwise. -/
+theorem natCard_star_mul_self_eq {K : Type*} [Field K] [StarRing K] [DecidableEq K] {q : ℕ}
+    (hK : Nat.card K = q ^ 2) (hstar : ∀ x : K, star x = x ^ q) {c : K} (hc : star c = c) :
+    Nat.card {x : K // star x * x = c} = if c = 0 then 1 else q + 1 := by
+  rw [Nat.card_congr (Equiv.subtypeEquivRight fun x ↦ by rw [hstar, ← pow_succ] :
+    {x : K // star x * x = c} ≃ {x : K // x ^ (q + 1) = c})]
+  split_ifs with h
+  · subst h
+    have : Unique {x : K // x ^ (q + 1) = 0} :=
+      ⟨⟨⟨0, by simp⟩⟩, fun x ↦ Subtype.ext (pow_eq_zero_iff (Nat.succ_ne_zero q) |>.1 x.property)⟩
+    exact Nat.card_unique
+  · exact natCard_pow_succ_eq hK (by rw [← hstar, hc]) h
 
 end FiniteField
 

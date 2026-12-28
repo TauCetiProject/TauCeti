@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Opposite
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.LinearAlgebra.BilinearMap
+public import TauCeti.Data.Nat.SeqBlock
 public import TauCeti.LinearAlgebra.Multilinear.Curry
 public import TauCeti.RingTheory.CyclicCohomology.Cochain
 public import TauCeti.RingTheory.Derivation.Bimodule
@@ -75,7 +76,8 @@ the cochains with coefficients in the dual bimodule, see
 * `TauCeti.hochschildBimoduleCoface_castSucc_apply_eq_succ_apply_of_apply_eq_one`: on a tuple
   with `aⱼ = 1`, the cofaces `∂ⱼ` and `∂ⱼ₊₁` agree.
 * `TauCeti.hochschildBimoduleCoboundary_hochschildBimoduleCoboundary`: `δ (δ ψ) = 0`.
-* `TauCeti.hochschildBimoduleCoboundary_apply_eq_add_sum_add`: the explicit formula for `δ`, and
+* `TauCeti.hochschildBimoduleCoboundary_apply_eq_add_sum_add`: the explicit formula for `δ`,
+  `TauCeti.hochschildBimoduleCoboundary_apply_seq` on an initial segment of a sequence, and
   `TauCeti.hochschildBimoduleCoboundary_three_apply` in degree three.
 * `TauCeti.hochschildBimoduleCoboundary_constOfIsEmpty_eq_zero_iff`: the degree-zero cocycles
   are the central elements.
@@ -567,6 +569,26 @@ theorem hochschildBimoduleCoboundary_apply_eq_add_sum_add
           (-1 : ℤ) ^ (n + 1) • op (a (Fin.last n)) • ψ (Fin.init a) := by
   rw [hochschildBimoduleCoboundary_apply, Fin.sum_univ_succ, Fin.sum_univ_castSucc]
   simp [add_assoc]
+
+/-- The Hochschild coboundary on an initial segment `(s₀, …, sₙ)` of a sequence `s`. Multiplying
+the arguments `sₖ` and `sₖ₊₁` contracts these two entries of `s`, `TauCeti.seqContract s k`. -/
+theorem hochschildBimoduleCoboundary_apply_seq (ψ : ((Fin n → A) →ₘₗ[R] M)) (s : ℕ → A) :
+    hochschildBimoduleCoboundary R A M n ψ (fun j ↦ s j) =
+      s 0 • ψ (fun j ↦ s (j + 1)) +
+        ∑ k ∈ Finset.range n, (-1 : ℤ) ^ (k + 1) •
+          ψ (fun j ↦ seqContract s k j) +
+          (-1 : ℤ) ^ (n + 1) • op (s n) • ψ (fun j ↦ s j) := by
+  rw [hochschildBimoduleCoboundary_apply_eq_add_sum_add,
+    ← Fin.sum_univ_eq_sum_range
+      (fun k ↦ (-1 : ℤ) ^ (k + 1) • ψ (fun j ↦ seqContract s k j))]
+  simp only [Fin.tail_def, Fin.init_def, Fin.val_zero, Fin.val_succ, Fin.val_castSucc,
+    Fin.val_last]
+  refine congrArg (· + _) (congrArg (_ + ·)
+    (Finset.sum_congr rfl fun k _ ↦ congrArg (_ • ψ ·) ?_))
+  funext j
+  simp only [Fin.contractNth, seqContract_eq_replaceBlock, replaceBlock_apply, Fin.val_castSucc,
+    Fin.val_succ]
+  split_ifs with h₁ h₂ <;> simp_all
 
 /-- The coboundary of a degree-three cochain `χ`: `(δχ)(a, b, c, d)` is
 `a • χ(b, c, d) - χ(a b, c, d) + χ(a, b c, d) - χ(a, b, c d) + χ(a, b, c) • d`. -/

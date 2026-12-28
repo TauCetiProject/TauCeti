@@ -98,6 +98,10 @@ def completedAction (hQ : d.monoid ≤ Q) :
   letI : Fact (d.monoid ≤ Q) := ⟨hQ⟩
   (d.coefficientFiltration Q R).completedBCHAction d ℒ
 
+/-- The tropical action is the completed BCH action for the coefficient filtration. -/
+theorem completedAction_eq_completedBCHAction [Fact (d.monoid ≤ Q)] (hQ : d.monoid ≤ Q) :
+    completedAction d ρ Q hQ = (d.coefficientFiltration Q R).completedBCHAction d ℒ := (rfl)
+
 /-- At each cutoff the tropical vertex action is the finite BCH action on the coefficient
 quotient. -/
 @[simp]
@@ -107,6 +111,7 @@ theorem projection_completedAction (hQ : d.monoid ≤ Q) (g : tropicalVertexGrou
       truncatedAction d ρ Q hQ k (CompletedGroup.projection k g)
         ((d.coefficientFiltration Q R).projection k f) := by
   let : Fact (d.monoid ≤ Q) := ⟨hQ⟩
+  rw [completedAction_eq_completedBCHAction]
   exact (d.coefficientFiltration Q R).projection_completedBCHAction d ℒ g f k
 
 end Construction

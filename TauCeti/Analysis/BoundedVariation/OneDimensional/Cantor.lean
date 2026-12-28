@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.CantorFunction
 public import TauCeti.Analysis.BoundedVariation.OneDimensional.Comparison
 public import TauCeti.Analysis.BoundedVariation.Space
 import TauCeti.Analysis.Normed.Operator.Mul
-import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation
+import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Basic
 import TauCeti.MeasureTheory.VectorMeasure.ScalarIntegral
 
 /-!

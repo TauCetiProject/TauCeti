@@ -47,6 +47,8 @@ two orbits exchanged by reversal, and each vertex is the tail of equally many da
 * `SimpleGraph.IsEdgeTransitive.exists_orbit_bipartition`: an edge-transitive graph without
   isolated vertices that is not vertex-transitive has a proper `2`-colouring whose colour classes
   are the automorphism orbits.
+* `SimpleGraph.IsVertexTransitive.exists_isRegularOfDegree`: a locally finite
+  vertex-transitive graph is regular.
 * `SimpleGraph.even_degree_of_not_isArcTransitive`: a finite vertex- and edge-transitive graph
   that is not arc-transitive has even degrees.
 * `SimpleGraph.isArcTransitive_top`: complete graphs are arc-transitive.
@@ -310,6 +312,15 @@ theorem even_degree_of_not_isArcTransitive (hvt : G.IsVertexTransitive)
   simp_rw [← hsymm]
 
 end Degree
+
+/-- A locally finite vertex-transitive graph is regular. -/
+theorem IsVertexTransitive.exists_isRegularOfDegree [G.LocallyFinite]
+    (hvt : G.IsVertexTransitive) : ∃ k, G.IsRegularOfDegree k := by
+  obtain h | ⟨⟨v⟩⟩ := isEmpty_or_nonempty V
+  · exact ⟨0, IsRegularOfDegree.of_isEmpty⟩
+  · refine ⟨G.degree v, fun w ↦ ?_⟩
+    obtain ⟨φ, rfl⟩ := isVertexTransitive_iff.1 hvt v w
+    exact φ.degree_eq v
 
 /-- A complete graph is arc-transitive: a permutation can carry any two distinct vertices to any
 two distinct vertices. -/

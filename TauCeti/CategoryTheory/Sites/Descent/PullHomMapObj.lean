@@ -79,6 +79,15 @@ lemma pullHomMapObj_def
         (F.mapComp' g.op.toLoc b.op.toLoc (b ≫ g).op.toLoc (by rfl)).hom.toNatTrans.app N :=
   (rfl)
 
+/-- Equal comparison morphisms give equal restrictions on the pulled-back objects. -/
+lemma pullHomMapObj_congr
+    (φ : (F.map f₁.op.toLoc).toFunctor.obj M ⟶ (F.map f₂.op.toLoc).toFunctor.obj N)
+    {k k' : Q ⟶ P} (a b : Q ⟶ X₁) (ha : k ≫ f₁ = a ≫ g) (hb : k ≫ f₂ = b ≫ g)
+    (ha' : k' ≫ f₁ = a ≫ g) (hb' : k' ≫ f₂ = b ≫ g) (h : k = k') :
+    pullHomMapObj g φ k a b ha hb = pullHomMapObj g φ k' a b ha' hb' := by
+  subst k'
+  rfl
+
 /-- Reading restrictions on pulled-back objects is compatible with composition. -/
 @[reassoc (attr := simp)]
 lemma pullHomMapObj_comp

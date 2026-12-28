@@ -5,7 +5,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing.Basic
 import TauCeti.Geometry.Manifold.Riemannian.RicciFlow.MetricComparison
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.RicciBounds
 import TauCeti.Order.Filter.AtTopBot.Field

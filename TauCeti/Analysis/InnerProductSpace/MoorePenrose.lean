@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Analysis.InnerProductSpace.LeastSquares.Basic
+import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
 public import Mathlib.Analysis.Matrix.Hermitian
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.GeneralizedInverse.Core
@@ -55,6 +57,9 @@ equivalence.
 * `LinearMap.IsMoorePenroseInverse.apply_eq_zero_iff`: the kernel of a Moore–Penrose inverse of
   `A` is the orthogonal complement of the range of `A`; for `A⁺` it is the kernel of `A†`
   (`LinearMap.moorePenroseInverse_apply_eq_zero_iff`).
+* `LinearMap.isMoorePenroseInverse_iff_forall_mem_orthogonal`: the Penrose conditions hold exactly
+  when every `B y` is orthogonal to the kernel of `A` and every residual `y - A (B y)` is
+  orthogonal to the range of `A`.
 * `LinearMap.isMoorePenroseInverse_moorePenroseInverse`: the singular-system construction
   satisfies the Penrose equations.
 * `LinearMap.isMoorePenroseInverse_iff_eq_moorePenroseInverse`: the Penrose equations
@@ -212,6 +217,27 @@ protected theorem adjoint [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
     exact h.isSymmetric_comp
 
 end IsMoorePenroseInverse
+
+/-- The Penrose conditions hold exactly when each solution chosen by `B` is orthogonal to
+the kernel of `A` and its residual is orthogonal to the range of `A`. -/
+theorem isMoorePenroseInverse_iff_forall_mem_orthogonal {A : E →ₗ[𝕜] F} {B : F →ₗ[𝕜] E} :
+    IsMoorePenroseInverse A B ↔ ∀ y, B y ∈ (ker A)ᗮ ∧ y - A (B y) ∈ (range A)ᗮ := by
+  refine ⟨fun h y ↦ ⟨?_, ?_⟩, fun h ↦ ?_⟩
+  · exact (Submodule.mem_orthogonal _ _).2 fun k hk ↦
+      Submodule.inner_left_of_mem_orthogonal (mem_range_self B y)
+        (h.symm.apply_eq_zero_iff.mp (mem_ker.mp hk))
+  · exact h.apply_eq_zero_iff.mp (by rw [map_sub, h.apply_apply_apply', sub_self])
+  -- The residual at `A x` belongs both to the range and to its orthogonal complement.
+  have hker (x : E) : x - B (A x) ∈ ker A := by
+    refine mem_ker.mpr (apply_eq_zero_of_apply_mem_orthogonal_range ?_)
+    rw [map_sub]
+    exact (h (A x)).2
+  have hABA (x : E) : A (B (A x)) = A x := (sub_mem_ker_iff.mp (hker x)).symm
+  refine ⟨LinearMap.ext hABA, LinearMap.ext fun y ↦ ?_, ?_, ?_⟩
+  · exact eq_of_mem_orthogonal_ker (h (A (B y))).1 (h y).1 (hABA (B y))
+  · exact isSymmetric_of_forall_mem_orthogonal fun y ↦ ⟨mem_range_self A (B y), (h y).2⟩
+  · exact isSymmetric_of_forall_mem_orthogonal fun x ↦
+      ⟨(h (A x)).1, Submodule.le_orthogonal_orthogonal _ (hker x)⟩
 
 /-- `B` is a Moore–Penrose inverse of `A` if and only if `B†` is a Moore–Penrose inverse
 of `A†`. -/

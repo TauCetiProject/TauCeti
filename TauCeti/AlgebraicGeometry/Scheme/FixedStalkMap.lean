@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import Mathlib.CategoryTheory.Endomorphism
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.BaseAlgebra
 
 /-!
 # Stalk maps at fixed points
@@ -101,17 +101,15 @@ section AffineBase
 variable {R : Type u} [CommRing R]
 
 /-- The stalk endomorphism induced by a scheme endomorphism over an affine base is linear over
-the base ring and preserves multiplication. -/
+the base ring and preserves multiplication. It is `stalkAlgHom` for a structure morphism `f` given
+explicitly. -/
 noncomputable def fixedStalkAlgHom (t : X ⟶ X) (f : X ⟶ Spec (.of R)) (x : X) (ht : t x = x)
     (hbase : t ≫ f = f) :
     letI : X.Over (Spec (.of R)) := ⟨f⟩
-    X.presheaf.stalk x →ₐ[R] X.presheaf.stalk x := by
+    X.presheaf.stalk x →ₐ[R] X.presheaf.stalk x :=
   letI : X.Over (Spec (.of R)) := ⟨f⟩
-  have h : X.fromSpecStalk x ≫ f =
-      Spec.map (CommRingCat.ofHom (algebraMap R (X.presheaf.stalk x))) :=
-    Scheme.fromSpecStalk_comp_over R X x
-  exact Spec.homEquivAlgHom ⟨Spec.map (t.fixedStalkMap x ht), by
-    rw [Spec.algebraMap, ← h, specMap_fixedStalkMap_assoc ht, hbase]⟩
+  haveI : t.IsOver (Spec (.of R)) := ⟨hbase⟩
+  t.stalkAlgHom R ht
 
 /-- On elements, the algebra endomorphism of the stalk agrees with the induced ring map. -/
 @[simp]
@@ -119,8 +117,8 @@ theorem fixedStalkAlgHom_apply (t : X ⟶ X) (f : X ⟶ Spec (.of R)) (x : X) (h
     (hbase : t ≫ f = f) (y : X.presheaf.stalk x) :
     t.fixedStalkAlgHom f x ht hbase y = t.fixedStalkMap x ht y := by
   let : X.Over (Spec (.of R)) := ⟨f⟩
-  unfold fixedStalkAlgHom
-  exact DFunLike.congr_fun (Spec.homEquivAlgHom_apply_specMap_toRingHom _ _) y
+  have : t.IsOver (Spec (.of R)) := ⟨hbase⟩
+  rw [fixedStalkAlgHom, fixedStalkMap, stalkAlgHom_apply, CommRingCat.comp_apply]
 
 /-- A power of a scheme endomorphism that is the identity induces the identity on the fixed
 stalk, viewed as a linear endomorphism over the affine base. -/
@@ -151,19 +149,18 @@ theorem _root_.CategoryTheory.End.fixedStalkAlgHom_toLinearMap_pow_eq_one
 variable [IsLocalRing R]
 
 /-- Evaluation along a section over a local ring as an algebra homomorphism from the stalk
-at the image of the closed point to the base ring. -/
+at the image of the closed point to the base ring. It is `stalkAlgHom` for the section, followed by
+the identification of the stalk of `Spec R` at the closed point with `R`. -/
 noncomputable def sectionStalkAlgHom (p : Spec (.of R) ⟶ X) (f : X ⟶ Spec (.of R))
     (hp : p ≫ f = 𝟙 _) :
     letI : X.Over (Spec (.of R)) := ⟨f⟩
     X.presheaf.stalk (p (IsLocalRing.closedPoint R)) →ₐ[R] R := by
   letI : X.Over (Spec (.of R)) := ⟨f⟩
-  have h : X.fromSpecStalk (p (IsLocalRing.closedPoint R)) ≫ f =
-      Spec.map (CommRingCat.ofHom
-        (algebraMap R (X.presheaf.stalk (p (IsLocalRing.closedPoint R))))) :=
-    Scheme.fromSpecStalk_comp_over R X _
-  exact Spec.homEquivAlgHom ⟨Spec.map (Scheme.stalkClosedPointTo p), by
-    rw [Spec.algebraMap, ← h, Scheme.Spec_stalkClosedPointTo_fromSpecStalk_assoc, hp,
-      Spec.algebraMap, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]⟩
+  haveI : p.IsOver (Spec (.of R)) := ⟨by
+    rw [specOverSpec_over, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
+    exact hp⟩
+  exact (TauCeti.AlgebraicGeometry.StructureSheaf.closedPointStalkAlgEquiv R (.of R)).toAlgHom.comp
+    (p.stalkAlgHom R rfl)
 
 /-- The algebra homomorphism evaluating a section agrees with its ring map on stalk elements. -/
 @[simp]
@@ -171,8 +168,18 @@ theorem sectionStalkAlgHom_apply (p : Spec (.of R) ⟶ X) (f : X ⟶ Spec (.of R
     (hp : p ≫ f = 𝟙 _) (y : X.presheaf.stalk (p (IsLocalRing.closedPoint R))) :
     p.sectionStalkAlgHom f hp y = Scheme.stalkClosedPointTo p y := by
   let : X.Over (Spec (.of R)) := ⟨f⟩
-  unfold sectionStalkAlgHom
-  exact DFunLike.congr_fun (Spec.homEquivAlgHom_apply_specMap_toRingHom _ _) y
+  rw [sectionStalkAlgHom, AlgHom.comp_apply, stalkAlgHom_rfl_apply, AlgEquiv.coe_toAlgHom,
+    TauCeti.AlgebraicGeometry.StructureSheaf.closedPointStalkAlgEquiv_stalkMap]
+
+/-- Evaluation along a section of the structure morphism is the identity on scalars. -/
+theorem _root_.AlgebraicGeometry.Scheme.stalkClosedPointTo_algebraMap_of_section
+    [X.Over (Spec (.of R))] {p : Spec (.of R) ⟶ X} (hp : p ≫ (X ↘ Spec (.of R)) = 𝟙 _) (r : R) :
+    Scheme.stalkClosedPointTo p
+      (algebraMap R (X.presheaf.stalk (p (IsLocalRing.closedPoint R))) r) = r := by
+  have : p.IsOver (Spec (.of R)) := ⟨by
+    rw [hp, specOverSpec_over, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]⟩
+  rw [← TauCeti.AlgebraicGeometry.StructureSheaf.closedPointStalkAlgEquiv_stalkMap R,
+    stalkMap_algebraMap, AlgEquiv.commutes, Algebra.algebraMap_self_apply]
 
 /-- A section is invariant under an endomorphism over the affine base if evaluation at the
 section is invariant under the induced endomorphism of the stalk at its closed point. -/

@@ -97,7 +97,7 @@ private theorem trace_map_toLin'_eq_lucasU_of_isAlgClosed {K : Type*} [Field K] 
   -- the two roots `α` and `β` of the characteristic polynomial `(X - α) (X - β)`
   obtain ⟨α, β, hchar, hαβ, htr⟩ :=
     A.mulVecLin.exists_map_charpoly_eq_mul_of_finrank_eq_two K (by simp)
-  have hsym := A.mulVecLin.map_charpoly_symmetricPower_map (by simp) hchar n
+  have hsym := A.mulVecLin.map_charpoly_symmetricPower_map hchar n
   rw [Algebra.algebraMap_self, Polynomial.map_id] at hsym
   rw [Algebra.algebraMap_self, RingHom.id_apply, Matrix.det_mulVecLin] at hαβ
   rw [Algebra.algebraMap_self, RingHom.id_apply, Matrix.trace_mulVecLin_eq] at htr

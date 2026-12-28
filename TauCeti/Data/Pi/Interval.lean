@@ -8,7 +8,11 @@ module
 public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Pi.Interval
+public import Mathlib.Order.Filter.AtTopBot.Finset
 
+import Mathlib.Algebra.Order.Pi
+import Mathlib.Order.Filter.AtTopBot.Archimedean
+import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Data.Int.Interval
 import TauCeti.Order.Interval.Set.Pi
 
@@ -21,12 +25,13 @@ ordered additive groups exactly when `|x i| ≤ a i` for every `i`
 
 For dimensions `N : ι → ℕ`, the box of integer vectors `n : ι → ℤ` with `|nᵢ| ≤ Nᵢ` for every `i`
 has `∏ i, (2 Nᵢ + 1)` elements (`Pi.card_Icc_neg_natCast`). This is the number of coefficient
-vectors of a symmetric generalized arithmetic progression.
+vectors of a symmetric generalized arithmetic progression. The boxes `[-R, R]^ι` of integer vectors
+increase to `ι → ℤ` as `R → ∞` (`Pi.tendsto_Icc_neg_natCast_atTop`).
 -/
 
 public section
 
-open Finset
+open Filter Finset
 
 namespace Finset
 
@@ -51,5 +56,13 @@ theorem card_Icc_neg_natCast (N : ι → ℕ) :
     #(Icc (fun i ↦ -(N i : ℤ)) fun i ↦ (N i : ℤ)) = ∏ i, (2 * N i + 1) := by
   rw [Pi.card_Icc]
   exact prod_congr rfl fun i _ ↦ Int.card_Icc_neg_natCast_natCast (N i)
+
+/-- The boxes `[-R, R]^ι` of integer vectors increase to `ι → ℤ` as `R → ∞`. -/
+theorem tendsto_Icc_neg_natCast_atTop :
+    Tendsto (fun R : ℕ ↦ Icc (-(R : ι → ℤ)) R) atTop atTop := by
+  refine tendsto_Icc_neg_atTop_atTop.comp (tendsto_atTop.2 fun b ↦ ?_)
+  have h : ∀ᶠ R : ℕ in atTop, ∀ j, b j ≤ R :=
+    eventually_all.2 fun j ↦ tendsto_natCast_atTop_atTop.eventually_ge_atTop (b j)
+  exact h.mono fun R hR j ↦ by simpa using hR j
 
 end Pi

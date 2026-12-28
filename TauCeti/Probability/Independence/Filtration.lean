@@ -11,6 +11,7 @@ public import Mathlib.Probability.Process.Adapted
 public import TauCeti.Probability.Process.Filtration.RightCont
 import Mathlib.Topology.Order.IsLUB
 import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.Probability.Independence.CondExp
 import TauCeti.Probability.Independence.Limit
 import TauCeti.Probability.Independence.Sup
 
@@ -21,6 +22,11 @@ A process `X` adapted to a filtration `ℱ` has *increments independent of the p
 increment `X t - X s`, `s ≤ t`, is independent of `ℱ s`. This is how Brownian motion relative to a
 filtration is defined, and it is the form in which a change of measure delivers independence. This
 file derives the consequences that do not depend on the law of the increments.
+
+In discrete time the same idea applies to the values themselves: if each `X (i + 1)` is
+independent of the preceding level `ℱ i`, then events of `X` at distinct later times are
+independent of one another and of the past. This is the independence of future trials used in
+optimal stopping, where the filtration may carry more information than the process.
 
 ## Main declarations
 
@@ -46,6 +52,13 @@ file derives the consequences that do not depend on the law of the increments.
   `MeasureTheory.Adapted.indep_comap_shift_sub_rightCont`: almost-sure right continuity at a single
   time `s` passes future-increment independence from `ℱ` to the right-continuous slice
   `ℱ.rightCont s`.
+* `MeasureTheory.Adapted.condExp_comp_ae_eq_integral_of_indep_sub`: if `X t - X s` is independent
+  of `ℱ s`, the conditional expectation of `f (X t)` given `ℱ s`, or given `X s` alone, is the
+  integral of `y ↦ f (y + X s)` against the law of the increment.
+* `MeasureTheory.Adapted.measure_inter_biInter_preimage_eq_mul_prod` and
+  `MeasureTheory.Adapted.measure_biInter_preimage_eq_prod`: in discrete time, if each value
+  `X (i + 1)` is independent of `ℱ i`, an event of `ℱ m` and events of `X` at distinct times after
+  `m` multiply, and so do events of `X` at distinct times.
 -/
 
 public section
@@ -334,5 +347,98 @@ theorem indep_comap_shift_sub_rightCont [Add ι] [CanonicallyOrderedAdd ι] (hX 
   exact MeasurableSpace.comap_mono (Measurable.of_eval fun t ↦ measurable_pi_apply _).comap_le
 
 end RightCont
+
+end MeasureTheory.Adapted
+
+/-! ### Conditional expectations of functions of a later value -/
+
+namespace MeasureTheory.Adapted
+
+open ProbabilityTheory
+
+variable {Ω ι E F : Type*} {m mΩ : MeasurableSpace Ω} {μ : Measure Ω} [Preorder ι]
+  {ℱ : Filtration ι mΩ} [MeasurableSpace E] {X : ι → Ω → E}
+
+/-- **The transition formula for independent increments.** Let `X` be a process with values in a
+group which is adapted to the filtration `ℱ`, let the increment `X t - X s` be independent of
+`ℱ s`, and let `m` be a σ-algebra between the one of `X s` and `ℱ s`. If `f` is almost everywhere
+strongly measurable for the law of `X t` and `f (X t)` is integrable for the finite measure `μ`,
+then the conditional expectation of `f (X t)` given `m` is almost surely the integral of
+`y ↦ f (y + X s)` against the law of `X t - X s`. -/
+theorem condExp_comp_ae_eq_integral_of_indep_sub [IsFiniteMeasure μ] [AddGroup E]
+    [MeasurableSub₂ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    (hX : Adapted ℱ X) {s t : ι} (h : Indep (.comap (X t - X s) inferInstance) (ℱ s) μ)
+    (hsm : .comap (X s) inferInstance ≤ m) (hm : m ≤ ℱ s) {f : E → F}
+    (hf : AEStronglyMeasurable f (μ.map (X t))) (hint : Integrable (fun ω ↦ f (X t ω)) μ) :
+    μ[fun ω ↦ f (X t ω) | m] =ᵐ[μ] fun ω ↦ ∫ y, f (y + X s ω) ∂(μ.map (X t - X s)) := by
+  have : MeasurableAdd₂ E := TauCeti.measurableAdd₂_of_measurableSub₂
+  have hinc : Measurable (X t - X s) := hX.measurable.sub hX.measurable
+  have hadd : Measurable fun p : E × E ↦ p.2 + p.1 := measurable_snd.add measurable_fst
+  have hf' : AEStronglyMeasurable (fun p : E × E ↦ f (p.2 + p.1))
+      (μ.map fun ω ↦ (X s ω, (X t - X s) ω)) := by
+    refine AEStronglyMeasurable.comp_measurable ?_ hadd
+    rw [Measure.map_map hadd (hX.measurable.prodMk hinc)]
+    simpa only [Function.comp_def, Pi.sub_apply, sub_add_cancel] using hf
+  simpa only [Pi.sub_apply, sub_add_cancel] using
+    TauCeti.Probability.condExp_comp_prodMk_ae_eq_integral_of_indep (hm.trans (ℱ.le s))
+      (measurable_iff_comap_le.2 hsm) hinc (indep_of_indep_of_le_right h hm) hf'
+      (by simpa only [Pi.sub_apply, sub_add_cancel] using hint)
+
+end MeasureTheory.Adapted
+
+/-! ### Values independent of the preceding level in discrete time -/
+
+namespace MeasureTheory.Adapted
+
+open ProbabilityTheory
+
+variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {ℱ : Filtration ℕ mΩ}
+  [MeasurableSpace E] {X : ℕ → Ω → E} {n : ℕ}
+
+/-- Let `X` be adapted to a filtration `ℱ` indexed by `ℕ`, with each value `X (i + 1)`,
+`i + 1 < n`, independent of the preceding level `ℱ i`. Then an event `A` of `ℱ m` and events
+`X j ∈ B j` at distinct times `m < j < n` are independent: the measure of their intersection is the
+product of their measures. -/
+theorem measure_inter_biInter_preimage_eq_mul_prod (hX : Adapted ℱ X)
+    (hindep : ∀ i, i + 1 < n → Indep (MeasurableSpace.comap (X (i + 1)) inferInstance) (ℱ i) μ)
+    {m : ℕ} {A : Set Ω} (hA : MeasurableSet[ℱ m] A) {t : Finset ℕ} (ht : ∀ j ∈ t, m < j ∧ j < n)
+    {B : ℕ → Set E} (hB : ∀ j ∈ t, MeasurableSet (B j)) :
+    μ (A ∩ ⋂ j ∈ t, X j ⁻¹' B j) = μ A * ∏ j ∈ t, μ (X j ⁻¹' B j) := by
+  classical
+  induction t using Finset.induction_on_max with
+  | empty => simp
+  | insert a s hlt ih =>
+    -- The latest time `a = b + 1` is independent of everything before it, which lies in `ℱ b`.
+    obtain ⟨b, rfl⟩ : ∃ b, a = b + 1 := ⟨a - 1, by have := ht a (s.mem_insert_self a); omega⟩
+    have hmeas : MeasurableSet[ℱ b] (A ∩ ⋂ j ∈ s, X j ⁻¹' B j) := by
+      refine (ℱ.mono (by have := ht _ (s.mem_insert_self _); omega) _ hA).inter
+        (Finset.measurableSet_biInter _ fun j hj ↦ ?_)
+      exact ℱ.mono (Nat.lt_succ_iff.1 (hlt j hj)) _ (hX j (hB j (Finset.mem_insert_of_mem hj)))
+    rw [Finset.set_biInter_insert, Set.inter_left_comm,
+      (Indep_iff _ _ μ).1 (hindep b (ht _ (s.mem_insert_self _)).2) _ _
+        (comap_measurable (X (b + 1)) (hB _ (s.mem_insert_self _))) hmeas,
+      ih (fun j hj ↦ ht j (Finset.mem_insert_of_mem hj))
+        (fun j hj ↦ hB j (Finset.mem_insert_of_mem hj)),
+      Finset.prod_insert fun h ↦ (hlt _ h).false]
+    ring
+
+/-- Let `X` be adapted to a filtration `ℱ` indexed by `ℕ`, with each value `X (i + 1)`,
+`i + 1 < n`, independent of the preceding level `ℱ i`. Then for a probability measure the events
+`X j ∈ B j` at distinct times `j < n` are independent: the measure of their intersection is the
+product of their measures. -/
+theorem measure_biInter_preimage_eq_prod [IsProbabilityMeasure μ] (hX : Adapted ℱ X)
+    (hindep : ∀ i, i + 1 < n → Indep (MeasurableSpace.comap (X (i + 1)) inferInstance) (ℱ i) μ)
+    {t : Finset ℕ} (ht : ∀ j ∈ t, j < n) {B : ℕ → Set E} (hB : ∀ j ∈ t, MeasurableSet (B j)) :
+    μ (⋂ j ∈ t, X j ⁻¹' B j) = ∏ j ∈ t, μ (X j ⁻¹' B j) := by
+  classical
+  rcases t.eq_empty_or_nonempty with rfl | hne
+  · simp
+  -- Split off the earliest time, an event of `ℱ` at that time.
+  have hmin := t.min'_mem hne
+  rw [← Finset.insert_erase hmin, Finset.set_biInter_insert,
+    Finset.prod_insert (Finset.notMem_erase _ _)]
+  exact hX.measure_inter_biInter_preimage_eq_mul_prod hindep (hX _ (hB _ hmin))
+    (fun j hj ↦ ⟨t.min'_lt_of_mem_erase_min' hne hj, ht j (Finset.mem_of_mem_erase hj)⟩)
+    fun j hj ↦ hB j (Finset.mem_of_mem_erase hj)
 
 end MeasureTheory.Adapted

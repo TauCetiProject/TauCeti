@@ -54,7 +54,7 @@ For the canonical `Spinᶜ` structure of an almost Hermitian four-manifold and i
 `u₀`, this splits each fibre `W⁺_x` as `ℂ ⊕ K⁻¹_x`, the line spanned by `u₀(x)` and the fibre of
 the anticanonical line, in which Taubes writes a positive spinor as `α u₀ + β`
 (`TauCeti.OrthonormalFrameBundle.canonicalHalfSpinorEquivProd`, in
-`TauCeti.Analysis.PDE.SeibergWitten.Bundle.CanonicalSpinor`), and the bundle isomorphism
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Spinor`), and the bundle isomorphism
 `W⁺ ≃ 1 ⊕ K⁻¹` (`TauCeti.OrthonormalFrameBundle.canonicalHalfSpinorProdHomeomorph`).
 
 ## Main definitions

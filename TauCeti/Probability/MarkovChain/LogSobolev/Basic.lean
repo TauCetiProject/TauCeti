@@ -9,7 +9,7 @@ public import TauCeti.MeasureTheory.Integral.Entropy.Finite.Basic
 public import TauCeti.Probability.MarkovChain.DirichletForm
 
 import Mathlib.Basic.Real.Pointwise
-import TauCeti.MeasureTheory.Integral.Entropy.Finite.Perturbation
+import TauCeti.MeasureTheory.Integral.Entropy.Perturbation
 
 /-!
 # The finite-chain logarithmic Sobolev constant
@@ -238,7 +238,7 @@ theorem two_mul_mul_variance_le_dirichletForm_of_entropy_sq_le {c : ℝ}
       c * μ.entropy (fun x => f x ^ 2) ≤ κ.dirichletForm μ f)
     (f : S → ℝ) :
     (2 * c) * Var[f; μ] ≤ κ.dirichletForm μ f := by
-  have hlim := (μ.tendsto_entropy_sq_affine_div_sq f).const_mul c
+  have hlim := (μ.tendsto_entropy_sq_affine_div_sq (f := f) MemLp.of_discrete).const_mul c
   have hcoeff : (2 * c) * Var[f; μ] = c * (2 * Var[f; μ]) := by ring
   rw [hcoeff]
   apply le_of_tendsto hlim

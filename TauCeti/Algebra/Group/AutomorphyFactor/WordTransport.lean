@@ -37,9 +37,9 @@ theorem AutomorphicBundles.AutomorphyFactor.apply_eq_freeWordTransport (C : Auto
   | inv_of i =>
     have hi : ((MulAction.toPerm (q (FreeGroup.of i)))⁻¹ : Equiv.Perm X) x =
         (q (FreeGroup.of i))⁻¹ • x := by
-      rw [← MulAction.toPermHom_apply, ← map_inv, MulAction.toPermHom_apply,
+      rw [← MulAction.toPermHom_apply, ← _root_.map_inv, MulAction.toPermHom_apply,
         MulAction.toPerm_apply]
-    rw [map_inv, freeWordTransport_of_inv, hi, ← hgen, ← C.map_inv_smul, smul_inv_smul]
+    rw [_root_.map_inv, freeWordTransport_of_inv, hi, ← hgen, ← C.map_inv_smul, smul_inv_smul]
   | mul w₁ w₂ ih₁ ih₂ =>
     rw [map_mul, C.map_mul, freeWordTransport_mul, ih₁, ih₂, FreeGroup.lift_toPerm_apply]
 

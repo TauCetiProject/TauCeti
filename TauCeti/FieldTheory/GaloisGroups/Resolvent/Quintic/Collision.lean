@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.FieldTheory.Separable
 public import TauCeti.FieldTheory.GaloisGroups.Resolvent.Quintic.Trinomial
 public import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
-import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.RingTheory.Polynomial.Resultant.Trinomial
 import TauCeti.FieldTheory.GaloisGroups.Orbits
 import TauCeti.GroupTheory.Perm.Partition
 import TauCeti.GroupTheory.Perm.TransitiveGroupLabel.Classification
@@ -59,19 +59,7 @@ theorem monic_X_pow_five_sub_X : (X ^ 5 - X : ℤ[X]).Monic := by monicity!
 /-- The discriminant of `X⁵ - X` is `-256`. Its nonzero value proves separability over `ℚ`. -/
 @[simp]
 theorem discr_X_pow_five_sub_X : (X ^ 5 - X : ℤ[X]).discr = -256 := by
-  have h := monic_X_pow_five_sub_X.discr_map (Int.castRingHom ℂ)
-  simp only [Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X] at h
-  rw [X_pow_five_sub_X_eq_prod_X_sub_C_rootsXPowFiveSubX, discr_prod_X_sub_C] at h
-  have hcalc : (∏ i : Fin 5, ∏ j ∈ Finset.Ioi i,
-      (rootsXPowFiveSubX i - rootsXPowFiveSubX j) ^ 2) = (-256 : ℂ) := by
-    rw [prod_prod_Ioi_eq_of_two (m := 3), prod_prod_Ioi_eq_of_two (m := 1)]
-    norm_num [Fin.prod_univ_three, Fin.prod_univ_one, Fin.prod_Ioi_zero,
-      Fin.prod_univ_zero, rootsXPowFiveSubX_def]
-    linear_combination (16 * Complex.I ^ 8 - 80 * Complex.I ^ 6 +
-      176 * Complex.I ^ 4 - 240 * Complex.I ^ 2 + 256) * Complex.I_sq
-  rw [hcalc] at h
-  apply Int.cast_injective (α := ℂ)
-  simpa using h.symm
+  simpa [sub_eq_add_neg] using discr_X_pow_five_add_C_mul_X_add_C (-1 : ℤ) 0
 
 /-- The quintic `X⁵ - X` is separable over `ℚ`. -/
 theorem separable_X_pow_five_sub_X : (X ^ 5 - X : ℚ[X]).Separable := by

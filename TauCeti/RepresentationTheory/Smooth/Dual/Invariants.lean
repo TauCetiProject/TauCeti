@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
 import TauCeti.RepresentationTheory.Dual
-import Mathlib.Algebra.Module.Submodule.Equiv
 
 /-!
 # Fixed vectors of the smooth dual
@@ -17,12 +16,16 @@ For a smooth representation and a compact open subgroup of invertible pro-order,
 identifies the fixed smooth functionals with the algebraic dual of the fixed vectors. Its inverse
 extends a functional by precomposing with the averaging projector. This fixed-space dual
 equivalence commutes with smooth transposes for compact open subgroups of invertible pro-order.
+In particular, a fixed smooth functional is determined by its values on the fixed vectors. Every
+smooth functional is fixed by such a subgroup as soon as one exists.
 The general restriction square for every subgroup is proved in `RepresentationTheory.Invariants`.
 
 Over a field, fixed smooth functionals lift along an injective map into a smooth representation
 at a prescribed compact open subgroup of invertible pro-order. For two smooth representations,
 injectivity only on that subgroup's fixed vectors suffices. Cofinality of these subgroups turns
-prescribed-subgroup lifting into surjectivity of the smooth transpose.
+prescribed-subgroup lifting into surjectivity of the smooth transpose
+(`Representation.IntertwiningMap.smoothDualMap_surjective_of_injective`, and
+`Representation.IntertwiningMap.exists_dualMap_eq_of_injective` for the unbundled transpose).
 
 ## References
 
@@ -39,9 +42,31 @@ namespace Representation
 variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   [AddCommGroup V] [Module A V] (ρ : Representation A G V) [IsSmooth ρ]
 
+/-- If some compact open subgroup `U₀` has invertible pro-order, then every smooth functional is
+fixed by a compact open subgroup of invertible pro-order. -/
+theorem exists_openSubgroup_forall_apply_eq {A G V : Type*} [CommSemiring A] [Group G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G] [AddCommMonoid V] [Module A V]
+    (ρ : Representation A G V) {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
+    (hA : TauCeti.HasUnitProOrder A U₀) (l : ρ.dual.smoothVectors.toSubmodule) :
+    ∃ (K : OpenSubgroup G) (_ : IsCompact (K : Set G)), TauCeti.HasUnitProOrder A K ∧
+      ∀ k ∈ K, ∀ v, l.val (ρ k v) = l.val v :=
+  have ⟨K, hK, hKA, hl⟩ :=
+    exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors ρ.dual hU₀ hA l.property
+  ⟨K, hK, hKA, fun k hk ↦ mem_stabilizer_dual_iff.1 (mem_stabilizer.2 (hl k hk))⟩
+
 section Invariants
 
 variable (U : OpenSubgroup G) [CompactSpace U] (hU : TauCeti.HasUnitProOrder A U)
+
+/-- A linear form composed with the averaging projector of an open subgroup is a smooth vector of
+the dual. -/
+theorem comp_smoothAverage_mem_smoothVectors_dual (l : Dual A V) :
+    l ∘ₗ smoothAverage (ρ.comp U.toSubgroup.subtype) hU ∈ ρ.dual.smoothVectors :=
+  mem_smoothVectors_iff_exists_openSubgroup.2 ⟨U, fun u hu ↦ mem_stabilizer.2 <|
+    LinearMap.ext fun v ↦ by
+      rw [dual_apply, Dual.transpose_apply, LinearMap.comp_apply, LinearMap.comp_apply]
+      exact congrArg l (smoothAverage_apply_apply (ρ.comp U.toSubgroup.subtype) hU
+        ⟨u⁻¹, inv_mem hu⟩ v)⟩
 
 private noncomputable def smoothDualInvariantsEquivAlgebraic :
     invariants (V := ρ.dual.smoothVectors.toSubmodule)
@@ -90,6 +115,21 @@ theorem smoothDualInvariantsEquiv_apply
     ρ.smoothDualInvariantsEquiv U hU f v = f.val.val v := by
   simp only [smoothDualInvariantsEquiv, LinearEquiv.trans_apply,
     dualInvariantsEquivOfProjection_apply, smoothDualInvariantsEquivAlgebraic_apply]
+
+include hU in
+/-- Two smooth functionals that are fixed by a compact open subgroup of invertible pro-order agree
+if they agree on its fixed vectors. -/
+theorem smoothDual_ext_of_invariants {l l' : ρ.dual.smoothVectors.toSubmodule}
+    (hl : ∀ u ∈ U, ∀ v, l.val (ρ u v) = l.val v) (hl' : ∀ u ∈ U, ∀ v, l'.val (ρ u v) = l'.val v)
+    (h : ∀ v, (∀ u ∈ U, ρ u v = v) → l.val v = l'.val v) : l = l' := by
+  have mem {m : ρ.dual.smoothVectors.toSubmodule} (hm : ∀ u ∈ U, ∀ v, m.val (ρ u v) = m.val v) :
+      m ∈ invariants (V := ρ.dual.smoothVectors.toSubmodule)
+        (ρ.smoothDual.comp U.toSubgroup.subtype) :=
+    mem_invariants_comp_subtype_iff.2 fun u hu ↦ mem_stabilizer_smoothDual_iff.2 (hm u hu)
+  refine congrArg Subtype.val <| (ρ.smoothDualInvariantsEquiv U hU).injective
+    (a₁ := ⟨l, mem hl⟩) (a₂ := ⟨l', mem hl'⟩) <| LinearMap.ext fun v ↦ ?_
+  rw [smoothDualInvariantsEquiv_apply, smoothDualInvariantsEquiv_apply]
+  exact h v fun u hu ↦ mem_stabilizer.1 (mem_invariants_comp_subtype_iff.1 v.property hu)
 
 /-- The inverse fixed-space dual equivalence extends a functional by averaging its argument
 over `U` before evaluation. -/
@@ -190,16 +230,24 @@ omit [IsSmooth ρ] in
 surjective when compact open subgroups of invertible pro-order form a neighbourhood basis. -/
 theorem IntertwiningMap.smoothDualMap_surjective_of_injective (f : IntertwiningMap ρ σ)
     (hf : Function.Injective f) (hG : TauCeti.HasCofinalUnitProOrder k G) :
-    Function.Surjective f.smoothDualMap := by
-  intro l
-  obtain ⟨U, hUc, hU, hfix⟩ := hG.exists_openSubgroup_subset
-    ((IsSmooth.isOpen_stabilizer (ρ := ρ.smoothDual) l).mem_nhds (Subgroup.one_mem _))
-  let _ : CompactSpace U := isCompact_iff_compactSpace.mp hUc
-  obtain ⟨m, hm⟩ := f.smoothDualMap_invariantsMap_surjective_of_injective hf U hU
-    ⟨l, mem_invariants_comp_subtype_iff.mpr hfix⟩
-  refine ⟨m.val, ?_⟩
-  simpa only [coe_invariantsMap_apply, IntertwiningMap.coe_res] using congrArg Subtype.val hm
+    Function.Surjective f.smoothDualMap :=
+  IntertwiningMap.surjective_of_forall_invariantsMap (V := σ.dual.smoothVectors.toSubmodule)
+    (W := ρ.dual.smoothVectors.toSubmodule) (U := fun U : OpenSubgroup G ↦ U.toSubgroup)
+    hG.hasBasis_nhds_one f.smoothDualMap fun U ⟨hUc, hU⟩ ↦
+      have : CompactSpace U := isCompact_iff_compactSpace.mp hUc
+      f.smoothDualMap_invariantsMap_surjective_of_injective hf U hU
 
+omit [IsSmooth ρ] in
+/-- Over a field in which the compact open subgroups of invertible pro-order form a neighbourhood
+basis, every smooth linear form on the source of an injective map into a smooth representation is
+the transpose of a smooth linear form on the target. This is
+`IntertwiningMap.smoothDualMap_surjective_of_injective` for the unbundled transpose. -/
+theorem IntertwiningMap.exists_dualMap_eq_of_injective (f : IntertwiningMap ρ σ)
+    (hf : Function.Injective f) (hG : TauCeti.HasCofinalUnitProOrder k G) {l : Dual k V}
+    (hl : l ∈ ρ.dual.smoothVectors) : ∃ m ∈ σ.dual.smoothVectors, f.dualMap m = l := by
+  obtain ⟨m, hm⟩ := f.smoothDualMap_surjective_of_injective hf hG ⟨l, hl⟩
+  exact ⟨m.val, m.property, LinearMap.ext fun w ↦ by
+    simpa using LinearMap.congr_fun (congrArg Subtype.val hm) w⟩
 
 end Field
 

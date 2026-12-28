@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.GroupWithZero.OrderIso
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Basic.ENNReal.Real
+public import TauCeti.Topology.Instances.NNReal.OrderIso
 
 /-!
 # The log-slope of a time change of the half-line
@@ -36,8 +37,8 @@ time-change penalty in Ethier and Kurtz's form of Skorokhod's J1 metric on càdl
   satisfies `l t ≤ exp c.toReal * t`.
 * `OrderIso.exists_forall_logSlope_lt_apply_mem`: time changes of small enough log-slope move a
   given time into any prescribed neighbourhood of it.
-* `NNReal.kinkOrderIso`, `OrderIso.logSlope_kinkOrderIso`: the time change that is the identity up
-  to `c` and has slope `σ` after `c`, of log-slope `|log σ|`.
+* `OrderIso.logSlope_kinkOrderIso`: the time change `NNReal.kinkOrderIso c σ hσ`, the identity up
+  to `c` with slope `σ` after `c`, has log-slope `|log σ|`.
 * `OrderIso.exists_logSlope_lt_forall_apply_mem`: time changes of arbitrarily small log-slope move
   finitely many positive times into a given dense set.
 
@@ -51,48 +52,6 @@ public section
 
 open Set
 open scoped NNReal ENNReal
-
-namespace NNReal
-
-/-- The time change of the half-line that is the identity on `[0, c]` and has slope `σ > 0` after
-`c`: `t ↦ min t c + σ (t - c)`. -/
-noncomputable def kinkOrderIso (c σ : ℝ≥0) (hσ : 0 < σ) : ℝ≥0 ≃o ℝ≥0 :=
-  have kink_kink {σ τ : ℝ≥0} (h : τ * σ = 1) (t : ℝ≥0) :
-      min (min t c + σ * (t - c)) c + τ * (min t c + σ * (t - c) - c) = t := by
-    rcases le_total t c with htc | hct
-    · simp [htc, tsub_eq_zero_of_le htc]
-    · rw [min_eq_right hct, min_eq_right le_self_add, add_tsub_cancel_left, ← mul_assoc, h,
-        one_mul, add_tsub_cancel_of_le hct]
-  have kink_mono (σ : ℝ≥0) : Monotone fun t : ℝ≥0 ↦ min t c + σ * (t - c) := fun _ _ h ↦
-    add_le_add (min_le_min_right c h) (mul_le_mul_right (tsub_le_tsub_right h c) σ)
-  Equiv.toOrderIso
-    { toFun t := min t c + σ * (t - c)
-      invFun t := min t c + σ⁻¹ * (t - c)
-      left_inv := kink_kink (inv_mul_cancel₀ hσ.ne')
-      right_inv := kink_kink (mul_inv_cancel₀ hσ.ne') }
-    (kink_mono σ) (kink_mono σ⁻¹)
-
-variable {c σ t : ℝ≥0} {hσ : 0 < σ}
-
-/-- The kink of slope `σ` at `c` sends `t` to `min t c + σ (t - c)`. -/
-@[simp] theorem kinkOrderIso_apply (c σ : ℝ≥0) (hσ : 0 < σ) (t : ℝ≥0) :
-    kinkOrderIso c σ hσ t = min t c + σ * (t - c) := (rfl)
-
-/-- The inverse of the kink of slope `σ` at `c` is the kink of slope `σ⁻¹` at `c`. -/
-@[simp] theorem kinkOrderIso_symm (c σ : ℝ≥0) (hσ : 0 < σ) :
-    (kinkOrderIso c σ hσ).symm = kinkOrderIso c σ⁻¹ (inv_pos.2 hσ) := by
-  ext
-  rfl
-
-/-- The kink at `c` fixes every time up to `c`. -/
-theorem kinkOrderIso_of_le (h : t ≤ c) : kinkOrderIso c σ hσ t = t := by
-  simp [h, tsub_eq_zero_of_le h]
-
-/-- After `c`, the kink at `c` is affine of slope `σ`. -/
-theorem kinkOrderIso_of_ge (h : c ≤ t) : kinkOrderIso c σ hσ t = c + σ * (t - c) := by
-  rw [kinkOrderIso_apply, min_eq_right h]
-
-end NNReal
 
 namespace OrderIso
 

@@ -191,12 +191,6 @@ theorem gibbsLaw_def (μ : Measure S) (Λ : Set S) (z : ℝ≥0) (β : ℝ) (H :
     gibbsLaw μ Λ z β H = configLaw μ Λ fun x ↦ z ^ x.card * gibbsWeight β H x :=
   (rfl)
 
-/-- For a measurable energy on a space with measurable diagonal, the unnormalised density
-`z^{n(x)} e^{-β H x}` is measurable. -/
-theorem measurable_pow_card_mul_gibbsWeight [MeasurableEq S] (hH : IsEnergyMeasurable H)
-    (z : ℝ≥0) (β : ℝ) : Measurable fun x : Finset S ↦ z ^ x.card * gibbsWeight β H x :=
-  (measurable_const.pow measurable_card).mul (measurable_gibbsWeight hH β)
-
 /-- An infinite partition function gives the zero Gibbs measure. -/
 @[simp] theorem gibbsLaw_eq_zero_of_partitionFunction_eq_top
     (hZ : partitionFunction μ Λ z β H = ∞) :

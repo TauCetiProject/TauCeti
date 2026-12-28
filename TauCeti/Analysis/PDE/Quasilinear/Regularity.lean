@@ -14,6 +14,7 @@ import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
 import TauCeti.Analysis.PDE.Regularity.LowerOrder
 import TauCeti.Analysis.Sobolev.W1p.Convex
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.MetricSpace.Holder
@@ -154,7 +155,7 @@ private theorem exists_holderOnWith_preciseRepresentative_value (hα : 0 < α) (
       (mu := volume) (lam := lam) (Lam := Lam)
   obtain ⟨γ, hγ, hγα₀, hγr, hγq⟩ :=
     exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div hα₀ (Nat.cast_nonneg _) hrn hqn
-  obtain ⟨C, -, hDG⟩ := hDG hr hrn hq hqn hγ hγα₀ hγr.le hγq.le
+  obtain ⟨C, -, hDG⟩ := hDG hr.le hrn hq hqn hγ hγα₀ hγr.le hγq.le
   -- Restrict the equation to the bounded open set `B = S_R`.
   obtain ⟨B, hBdef⟩ : ∃ B : Opens (EuclideanSpace ℝ (Fin (n + 1))),
       (B : Set (EuclideanSpace ℝ (Fin (n + 1)))) = thickening R S :=
@@ -262,17 +263,6 @@ private theorem exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWi
       (M := ↑(Kx * D ^ ((α : ℝ) - γ) + L * (Cv * D ^ ((γ₀ : ℝ) - γ))) * ρ ^ (γ : ℝ))
   exact ⟨_, h hell haK hGK le_rfl (hf.mono_measure (Measure.restrict_mono hρS le_rfl)) hu' hρ hρS⟩
 
-/-- The exponent conditions `0 < β ≤ 1 - (n + 1) / q` of the `C^{1,β}` estimates force
-`q > n + 1`: the datum `f ∈ L^q` costs `(n + 1) / q < 1` of a derivative. -/
-theorem natCast_add_one_lt_of_le_one_sub_div {β : ℝ} (hβ : 0 < β) {q : ℝ≥0∞} (hq : q ≠ 0)
-    (hβq : β ≤ 1 - ((n : ℝ) + 1) / q.toReal) : (n : ℝ≥0∞) + 1 < q := by
-  rcases eq_or_ne q ⊤ with rfl | hqt
-  · simp
-  · have hq0 : 0 < q.toReal := ENNReal.toReal_pos hq hqt
-    refine (ENNReal.toReal_lt_toReal (by simp) hqt).1 ?_
-    rw [ENNReal.toReal_add (by simp) (by simp), ENNReal.toReal_natCast, ENNReal.toReal_one]
-    exact (div_lt_one hq0).1 (by linarith)
-
 /-- **Interior `C^{1,β}` regularity for quasilinear divergence-form equations.** Let `Ω ⊆ ℝⁿ⁺¹`
 be open and let `A(x, s)` be a field of matrices, uniformly elliptic with constants `λ, Λ` in `x`
 for every `s`, `α`-Hölder in `x` with a constant independent of `s`, and Lipschitz in `s` with a
@@ -307,7 +297,7 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_of_forall_energyFormH
     (hR : 0 < R) (hRS : thickening R S ⊆ Omega) :
     ∃ C : ℝ≥0, HolderOnWith C β (preciseRepresentative volume (W1p.gradient u)) S := by
   have hα : 0 < α := hβ.trans_le hβα
-  have hqn := natCast_add_one_lt_of_le_one_sub_div (NNReal.coe_pos.2 hβ)
+  have hqn := ENNReal.natCast_add_one_lt_of_le_one_sub_div n (NNReal.coe_pos.2 hβ)
     (zero_lt_two.trans_le hq2).ne' hβq
   -- De Giorgi: `ū` is `γ₀`-Hölder on `S_{R/2}`.
   obtain ⟨γ₀, C₀, hγ₀, h₀⟩ :=

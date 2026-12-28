@@ -7,8 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Grading
--- Private: `CliffordAlgebra.exists_algebraMap_of_mem_range_ι_pow_zero` and
--- `CliffordAlgebra.exists_ι_of_mem_range_ι_pow_one` are used only inside a proof.
+-- Private: `CliffordAlgebra.involute_eq_self_iff` and `CliffordAlgebra.involute_eq_neg_iff`
+-- are used only inside a proof.
 import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
 
 /-!
@@ -31,11 +31,6 @@ operator.
 The degree bookkeeping is in `ZMod 2`, where lowering and raising the degree by one are the same
 map, so `evenOdd Q (i + 1)` and `evenOdd Q (i - 1)` are the same submodule; the statement below
 names the first.
-
-The parity statement is proved by induction over the grading; its base case is read off by
-`CliffordAlgebra.exists_algebraMap_of_mem_range_ι_pow_zero` and
-`CliffordAlgebra.exists_ι_of_mem_range_ι_pow_one`, which are general facts about the
-grading and live with it.
 
 Mathlib's `CliffordAlgebra.changeForm` is built by folding from the left, so Mathlib describes
 it on left factors only (`CliffordAlgebra.changeForm_ι_mul`). The second half of this file supplies
@@ -135,9 +130,9 @@ theorem contractLeft_mem_evenOdd (d : Module.Dual R M) {i : ZMod 2} {x : Cliffor
   | range_ι_pow v hv =>
     -- `i.val` is `0` or `1`, so `v` is a scalar or a vector.
     rcases (by decide : ∀ c : ZMod 2, c = 0 ∨ c = 1) i with rfl | rfl
-    · obtain ⟨r, rfl⟩ := exists_algebraMap_of_mem_range_ι_pow_zero hv
+    · obtain ⟨r, rfl⟩ := Submodule.mem_one.mp (by simpa only [ZMod.val_zero, pow_zero] using hv)
       simp
-    · obtain ⟨a, rfl⟩ := exists_ι_of_mem_range_ι_pow_one hv
+    · obtain ⟨a, rfl⟩ := LinearMap.mem_range.mp (by simpa only [ZMod.val_one, pow_one] using hv)
       rw [contractLeft_ι, hone]
       exact SetLike.algebraMap_mem_graded _ _
   | add x y hx hy ihx ihy => simpa only [map_add] using add_mem ihx ihy

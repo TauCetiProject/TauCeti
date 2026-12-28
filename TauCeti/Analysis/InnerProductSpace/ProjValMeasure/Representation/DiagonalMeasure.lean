@@ -13,7 +13,8 @@ public import Mathlib.Topology.ContinuousMap.ContinuousSqrt
 public import TauCeti.MeasureTheory.Integral.ContinuousMap
 public import TauCeti.Topology.ContinuousMap.CompactlySupported
 import Mathlib.Analysis.InnerProductSpace.StarOrder
-import TauCeti.Analysis.InnerProductSpace.StarHom
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Diagonal Riesz measures for continuous-function representations
@@ -39,8 +40,9 @@ specializes this construction: `ContinuousLinearMap.diagMeasure` is the
 * `StarAlgHom.representationDiagMeasure_smul`: scaling the vector by `c` scales the measure by
   `‖c‖²`.
 
-The final identity uses `StarHomClass.norm_sq_apply_eq_re_inner_star_mul`, a
-quadratic identity for arbitrary multiplicative star-preserving maps.
+`StarAlgHom.integral_norm_sq_representationDiagMeasure` uses
+`TauCeti.norm_sq_apply_eq_re_inner_star_mul`, a quadratic identity for arbitrary multiplicative
+star-preserving maps.
 -/
 
 public section
@@ -180,8 +182,9 @@ theorem representationDiagMeasure_neg (ξ : H) :
 `‖π(f) ξ‖²`: explicitly, `∫ ‖f‖² dμ_ξ = ‖π(f) ξ‖²`. -/
 theorem integral_norm_sq_representationDiagMeasure (ξ : H) (f : C(K, ℂ)) :
     ∫ x, ‖f x‖ ^ 2 ∂(representationDiagMeasure π ξ) = ‖π f ξ‖ ^ 2 := by
-  rw [StarHomClass.norm_sq_apply_eq_re_inner_star_mul π ξ f,
+  rw [TauCeti.norm_sq_apply_eq_re_inner_star_mul π ξ f,
     ← integral_representationDiagMeasure]
-  simp [Complex.conj_mul', ← Complex.ofReal_pow, integral_complex_ofReal]
+  simp only [FunLike.coe_mul, ContinuousMap.coe_star, Pi.mul_apply, Pi.star_apply,
+    RCLike.star_def, integral_conj_mul_self, RCLike.ofReal_re]
 
 end StarAlgHom

@@ -22,8 +22,10 @@ import TauCeti.Algebra.Homology.LinearHomComplex.KInjective
 # Derived biduality over self-injective coefficients
 
 The coefficient dual of an object of the derived category of modules is its derived Hom into
-the coefficient ring in degree zero. When the ring is self-injective, the coefficient complex
-is K-injective. The dual of a cochain model is then computed by its linear dual complex.
+the coefficient ring in degree zero. The dual of a K-projective complex is computed by its linear
+dual complex, naturally in the complex (`derivedCoefficientDualQObjIso`,
+`derivedCoefficientDualQObjIso_hom_naturality`). When the ring is self-injective, the coefficient
+complex is K-injective. The dual of a cochain model is then computed by its linear dual complex.
 The isomorphism `derivedCoefficientDualQhObjIso` intertwines duality on cochain maps with
 precomposition, as expressed by `derivedCoefficientDualQhObjIso_hom_naturality`.
 
@@ -70,6 +72,42 @@ theorem derivedCoefficientDual_def :
     derivedCoefficientDual R =
       (derivedHom R C).flip.obj ((DerivedCategory.singleFunctor C 0).obj (ModuleCat.of R R)) :=
   (rfl)
+
+/-- The derived coefficient dual of a K-projective complex, such as a bounded above complex of
+projective modules, is represented by its linear dual complex. The ring is arbitrary; compare
+`TauCeti.derivedCoefficientDualQhObjIso` for all complexes over a self-injective ring. -/
+def derivedCoefficientDualQObjIso (K : CochainComplex (ModuleCat.{u} R) ℤ) [K.IsKProjective] :
+    (derivedCoefficientDual R).obj (op (Q.obj K)) ≅ Q.obj (CochainComplex.linearDual R K) :=
+  ((derivedHom R C).obj (op (Q.obj K))).mapIso
+      ((singleFunctorIsoCompQ C 0).app (ModuleCat.of R R)) ≪≫
+    derivedHomQObjIsoOfIsKProjective R K _
+
+/-- The comparison `derivedCoefficientDualQObjIso` is the identification of the coefficient dual
+with derived Hom into the coefficient ring (`derivedCoefficientDual_def`), then that of the
+coefficient ring in degree zero with the class of a complex, and then the comparison of the derived
+Hom out of a K-projective complex with the linear Hom complex. -/
+theorem derivedCoefficientDualQObjIso_hom (K : CochainComplex (ModuleCat.{u} R) ℤ)
+    [K.IsKProjective] :
+    (derivedCoefficientDualQObjIso R K).hom =
+      (eqToHom (derivedCoefficientDual_def R)).app (op (Q.obj K)) ≫
+        ((derivedHom R C).obj (op (Q.obj K))).map
+            ((singleFunctorIsoCompQ C 0).hom.app (ModuleCat.of R R)) ≫
+          (derivedHomQObjIsoOfIsKProjective R K _).hom := by
+  rw [eqToHom_app]
+  -- `derivedCoefficientDual_def` holds by definition, so the transport along it is an identity.
+  exact (Category.id_comp _).symm
+
+/-- Under the comparison with linear dual complexes, the derived dual of a map of K-projective
+complexes is induced by precomposition. -/
+@[reassoc]
+theorem derivedCoefficientDualQObjIso_hom_naturality {K L : CochainComplex (ModuleCat.{u} R) ℤ}
+    [K.IsKProjective] [L.IsKProjective] (φ : K ⟶ L) :
+    (derivedCoefficientDual R).map (Q.map φ).op ≫ (derivedCoefficientDualQObjIso R K).hom =
+      (derivedCoefficientDualQObjIso R L).hom ≫ Q.map (linearHomComplexPrecomp R φ _) :=
+  -- The coefficient dual is the flipped derived Hom at the coefficient complex by definition.
+  ((CommSq.mk (((derivedHom R C).map (Q.map φ).op).naturality
+      ((singleFunctorIsoCompQ C 0).hom.app (ModuleCat.of R R)))).horiz_comp
+    (CommSq.mk (derivedHomQObjIsoOfIsKProjective_hom_naturality_left R φ _).symm)).w.symm
 
 variable [Module.Injective R R]
 

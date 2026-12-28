@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.FGModuleCat.Ext.Comparison
 public import TauCeti.Algebra.Category.FGModuleCat.MatlisDuality.Basic
 public import TauCeti.Algebra.Homology.Ext.Equivalence
 public import TauCeti.Algebra.Homology.Ext.Opposite
+public import TauCeti.Logic.Small.Opposite
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughInjectives
 import Mathlib.RingTheory.HopkinsLevitzki
 import TauCeti.Algebra.Category.FGModuleCat.Projective
@@ -66,9 +67,6 @@ attribute [local instance] ModuleCat.moduleOfAlgebra ModuleCat.isScalarTower_mod
 variable {R : Type u} [CommRing R] [IsArtinianRing R] {E : Type v} [AddCommGroup E] [Module R E]
   [Small.{v} R] {f : R ⧸ Ring.jacobson R →ₗ[R] E} {A : Type t} [Ring A] [Algebra R A]
   [Module.Finite R A] [Small.{v} A]
-
--- `Ext` in `ModuleCat.{v} Aᵐᵒᵖ` needs `Aᵐᵒᵖ` to be `v`-small.
-local instance : Small.{v} Aᵐᵒᵖ := small_of_injective MulOpposite.unop_injective
 
 /-- The composite of the four identifications, landing in `Ext` between the underlying modules of
 the dual objects `D Y` and `D X` of `mod Aᵐᵒᵖ`. -/

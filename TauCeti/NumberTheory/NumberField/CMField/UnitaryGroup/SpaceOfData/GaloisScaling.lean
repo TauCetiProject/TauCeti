@@ -35,6 +35,8 @@ as `ψ₀`, the self-duality of `Ô` for `ψ₀` gives `c z ∈ Ô ↔ z ∈ Ô`
 
 * `TauCeti.WeilData.ScalesTranslations.isUnit`: a map scaling the finite translations by `b`
   forces `b` to be a unit.
+* `TauCeti.WeilData.ScalesTranslations.map_finHeisenbergOp` extends the scaling law to the
+  semicharacter-normalized Heisenberg operators.
 
 ## Attribution
 
@@ -80,5 +82,24 @@ theorem ScalesTranslations.isUnit {s : n → ℤˣ} {σ : ℂ →+* ℂ} {b : �
     {L : W.spaceOfData s →ₛₗ[σ] W.spaceOfData s} (hL : W.ScalesTranslations s σ b L) :
     IsUnit b :=
   W.isUnit_of_forall_map_selfDualAddChar_eq hL.map_selfDualAddChar
+
+namespace ScalesTranslations
+
+variable {W} {s : n → ℤˣ} {σ : ℂ →+* ℂ} {b : 𝔸ᶠ[E]}
+  {L : W.spaceOfData s →ₛₗ[σ] W.spaceOfData s}
+
+/-- The normalization by the semicharacter respects the same scaling as the translations. -/
+theorem map_finHeisenbergOp (hL : W.ScalesTranslations s σ b L)
+    {f : W.spaceOfData s} (hf : f ∈ W.finitePart s) (x : n → 𝔸ᶠ[E]) :
+    L (W.finHeisenbergOp s x f) = W.finHeisenbergOp s (b • x) (L f) := by
+  rw [finHeisenbergOp_apply, finHeisenbergOp_apply, map_smulₛₗ,
+    hL.map_dataHeisenbergRep_finVec hf, semichar_apply, hL.map_selfDualAddChar, semichar_apply]
+  congr 3
+  simp only [Pi.smul_apply, smul_eq_mul, star_mul, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  ring
+
+end ScalesTranslations
 
 end TauCeti.WeilData

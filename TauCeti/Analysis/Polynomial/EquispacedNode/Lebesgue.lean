@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.Analysis.Polynomial.EquispacedNode
+public import TauCeti.Analysis.Polynomial.LebesgueConstant
 import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Algebra.Order.Archimedean.Real.Basic
-import Mathlib.Data.Nat.Choose.Sum
-import Mathlib.Data.Nat.Factorial.BigOperators
 import TauCeti.Data.Nat.Factorial.BigOperators
 
 /-!
@@ -29,7 +26,9 @@ unchanged, so `ℓⱼ(x) = ∏_{k ≠ j} (t - k) / (j - k)` and
 `|ℓⱼ(x)| = C(n, j) / n! · ∏_{k ≠ j} |t - k|`. For `x ∈ [-1, 1]` the product is at most `n!`, giving
 `|ℓⱼ(x)| ≤ C(n, j)`; summing, with `∑ⱼ C(n, j) = 2 ^ n`, bounds the Lebesgue function by `2 ^ n`. At
 `t = 1 / 2` the product is at least `(n - 1)! / (2 (2 n - 1))`, which gives
-`|ℓⱼ(-1 + 1 / n)| ≥ C(n, j) / (2 n (2 n - 1))` and the lower bound.
+`|ℓⱼ(-1 + 1 / n)| ≥ C(n, j) / (2 n (2 n - 1))`. Summing gives the lower bound
+`2 ^ n / (2 n (2 n - 1))` on the Lebesgue function, strictly larger than `2 ^ n / (4 n ^ 2)`
+for `n ≥ 1`.
 
 ## Main results
 
@@ -40,6 +39,8 @@ unchanged, so `ℓⱼ(x) = ∏_{k ≠ j} (t - k) / (j - k)` and
 * `TauCeti.sum_abs_eval_basis_equispacedNode_le`: `∑ⱼ |ℓⱼ(x)| ≤ 2 ^ n` on `[-1, 1]`.
 * `TauCeti.choose_div_le_abs_eval_basis_equispacedNode`:
   `C(n, j) / (2 n (2 n - 1)) ≤ |ℓⱼ(-1 + 1 / n)|`.
+* `TauCeti.two_pow_div_le_lebesgueFunction_equispacedNode` bounds the Lebesgue function
+  at `-1 + 1 / n` below by `2 ^ n / (2 n (2 n - 1))`.
 * `TauCeti.two_pow_div_lt_sum_abs_eval_basis_equispacedNode`:
   `2 ^ n / (4 n ^ 2) < ∑ⱼ |ℓⱼ(-1 + 1 / n)|`.
 
@@ -159,6 +160,16 @@ theorem choose_div_le_abs_eval_basis_equispacedNode (n j : ℕ) :
         field_simp
     _ ≤ (m + 1).choose j / (m + 1)! * P := by gcongr
 
+/-- At the midpoint of the first gap the Lebesgue function of the `n + 1` equally spaced
+points is at least `2 ^ n / (2 n (2 n - 1))`. For `n = 0` the bound reduces to zero at `-1`. -/
+theorem two_pow_div_le_lebesgueFunction_equispacedNode (n : ℕ) :
+    (2 : ℝ) ^ n / (2 * n * (2 * n - 1)) ≤
+      lebesgueFunction (range (n + 1)) (equispacedNode n) (-1 + 1 / n) := by
+  rw [lebesgueFunction_def]
+  refine le_trans ?_ (sum_le_sum fun j _ ↦ choose_div_le_abs_eval_basis_equispacedNode n j)
+  rw [← sum_div, ← Nat.cast_sum, Nat.sum_range_choose]
+  norm_cast
+
 /-- The Lebesgue function `∑ⱼ |ℓⱼ(x)|` of the `n + 1` equally spaced points exceeds
 `2 ^ n / (4 n ^ 2)` at the midpoint `-1 + 1 / n` of the first gap, a point of `[-1, 1]` for
 `n ≥ 1` (Trefethen–Weideman, Theorem 2). For `n = 0` the left side is `0`, since division by `0`
@@ -172,8 +183,7 @@ theorem two_pow_div_lt_sum_abs_eval_basis_equispacedNode (n : ℕ) :
   have hn' : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hn
   calc (2 : ℝ) ^ n / (4 * n ^ 2) < 2 ^ n / (2 * n * (2 * n - 1)) :=
         div_lt_div_of_pos_left (by positivity) (by nlinarith) (by nlinarith)
-    _ = ∑ j ∈ range (n + 1), (n.choose j : ℝ) / (2 * n * (2 * n - 1)) := by
-        rw [← sum_div, ← Nat.cast_sum, Nat.sum_range_choose, Nat.cast_pow, Nat.cast_ofNat]
-    _ ≤ _ := sum_le_sum fun j _ => choose_div_le_abs_eval_basis_equispacedNode n j
+    _ ≤ _ := by
+      simpa only [lebesgueFunction_def] using two_pow_div_le_lebesgueFunction_equispacedNode n
 
 end TauCeti

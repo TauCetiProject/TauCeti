@@ -171,16 +171,8 @@ theorem mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso
         (ConcreteCategory.bijective_of_isIso
           (baseChangeTowerIso (E := K₁) k K₂ H).inv).2 := by
   rw [mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerBialgEquiv e he]
-  have hhom :
-      (baseChangeTowerIso (E := K₁) k K₂ H).inv.hom =
-        (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K₁ H K₂).symm.toBialgHom := by
-    apply BialgHom.coe_toAlgHom_injective
-    apply Algebra.TensorProduct.ext'
-    intro s h
-    exact (baseChangeTowerIso_inv_apply k K₂ H s h).trans
-      (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_symm_tmul k K₁ H K₂ s h).symm
   ext y
-  rw [HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_comapOfSurjective, hhom]
+  rw [HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_comapOfSurjective, hom_baseChangeTowerIso_inv]
 
 /-- Transporting Hopf ideals along an algebra equivalence is monotone. -/
 theorem mapBaseChangeHopfIdeal_mono

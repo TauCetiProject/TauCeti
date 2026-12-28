@@ -374,7 +374,7 @@ conormal shear vector, the form of the constant matrix `A` pulled back by `Φ` a
 (`TauCeti.PDE.pullbackPrincipal`) is invariant under the reflection in `ν⊥`: in the sheared
 coordinates the conormal direction of `A` is the normal `ν`. -/
 theorem matrixBilinearForm_pullbackPrincipal_reflection_of_fderiv_eq {A : Matrix ι ι ℝ}
-    {ν : EuclideanSpace ℝ ι} (hν : ν ≠ 0) (hq : matrixBilinearForm A ν ν ≠ 0)
+    {ν : EuclideanSpace ℝ ι} (hq : matrixBilinearForm A ν ν ≠ 0)
     (hAs : ∀ η ξ : EuclideanSpace ℝ ι, matrixBilinearForm A η ξ = matrixBilinearForm A ξ η)
     {Φ : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {x : EuclideanSpace ℝ ι}
     (hΦ : fderiv ℝ Φ x = transvectionL ν (conormalShearVector A ν)) (ξ η : EuclideanSpace ℝ ι) :
@@ -382,8 +382,8 @@ theorem matrixBilinearForm_pullbackPrincipal_reflection_of_fderiv_eq {A : Matrix
         ((ℝ ∙ ν)ᗮ.reflection ξ) ((ℝ ∙ ν)ᗮ.reflection η) =
       matrixBilinearForm (pullbackPrincipal Φ (fun _ => A) x) ξ η := by
   rw [matrixBilinearForm_pullbackPrincipal_of_fderiv_eq_transvectionL (fun _ => A)
-      (inner_conormalShearVector_right_eq_zero hν hq) hΦ, transvectionL_neg_left]
-  exact matrixBilinearForm_transvectionL_conormalShearVector_reflection hν hq hAs ξ η
+      (inner_conormalShearVector_right_eq_zero hq) hΦ, transvectionL_neg_left]
+  exact matrixBilinearForm_transvectionL_conormalShearVector_reflection hq hAs ξ η
 
 end Coefficients
 

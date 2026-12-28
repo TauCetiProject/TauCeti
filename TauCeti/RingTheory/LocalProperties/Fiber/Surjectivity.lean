@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.LinearAlgebra.TensorProduct.Homology.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.TensorKer
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Localization.Free
 import TauCeti.Algebra.Module.FinitePresentation
@@ -20,7 +21,8 @@ import TauCeti.RingTheory.Flat.Extensions
 The residue-field base change map for the homology of a complex is surjective precisely on
 the free locus of the cokernel of the outgoing differential. When the relevant terms are
 finite projective, this gives a principal neighbourhood on which homology commutes with
-arbitrary extension of scalars.
+arbitrary extension of scalars. At such a prime, homology is free exactly when the cokernel of
+the incoming differential is, which is the surjectivity condition one degree lower.
 
 ## References
 
@@ -64,6 +66,26 @@ variable [Module.Finite R N] [Module.Finite R P]
 
 include hfg
 
+omit [Module.Finite R N] [Module.Finite R P] in
+/-- Base change along a flat algebra `A` keeps exact the short exact sequences
+`0 → range g → P → P ⧸ range g → 0` and `0 → H → N ⧸ range f → range g → 0`, where
+`H = (ker g).map (range f).mkQ` is the homology of the complex. -/
+private lemma baseChange_exact_range_homology (A : Type*) [CommRing A] [Algebra R A]
+    [Module.Flat R A] :
+    (Function.Injective ((range g).subtype.baseChange A) ∧
+      Function.Surjective ((range g).mkQ.baseChange A) ∧
+      Function.Exact ((range g).subtype.baseChange A) ((range g).mkQ.baseChange A)) ∧
+    Function.Injective (((ker g).map (range f).mkQ).subtype.baseChange A) ∧
+      Function.Surjective ((quotientRangeToRange hfg).baseChange A) ∧
+      Function.Exact (((ker g).map (range f).mkQ).subtype.baseChange A)
+        ((quotientRangeToRange hfg).baseChange A) :=
+  ⟨⟨Module.Flat.lTensor_preserves_injective_linearMap _ (range g).injective_subtype,
+      lTensor_surjective A (range g).mkQ_surjective,
+      lTensor_exact A (exact_subtype_mkQ (range g)) (range g).mkQ_surjective⟩,
+    Module.Flat.lTensor_preserves_injective_linearMap _ (Submodule.injective_subtype _),
+    lTensor_surjective A (quotientRangeToRange_surjective hfg),
+    lTensor_exact A (exact_subtype_quotientRangeToRange hfg) (quotientRangeToRange_surjective hfg)⟩
+
 /-- Surjectivity of the homology comparison at a prime is equivalent to freeness of the
 localized cokernel of the outgoing differential. -/
 theorem homologyBaseChange_surjective_residueField_iff_mem_freeLocus [Module.Flat R P]
@@ -73,6 +95,46 @@ theorem homologyBaseChange_surjective_residueField_iff_mem_freeLocus [Module.Fla
   exact (homologyBaseChange_surjective_iff _ hfg).trans <|
     (surjective_tensorKer_iff _ _ g).symm.trans
       (surjective_tensorKer_residueField_iff_mem_freeLocus g p)
+
+/-- Surjectivity of the homology comparison over a nonzero algebra `K` over the residue field of a
+prime does not depend on `K`: it is equivalent to freeness, at that prime, of the cokernel of the
+outgoing differential. -/
+theorem homologyBaseChange_surjective_iff_mem_freeLocus [Module.Flat R P]
+    (p : PrimeSpectrum R) (K : Type*) [CommRing K] [Nontrivial K] [Algebra R K]
+    [Algebra p.asIdeal.ResidueField K] [IsScalarTower R p.asIdeal.ResidueField K] :
+    Function.Surjective (homologyBaseChange K f g) ↔ p ∈ Module.freeLocus R (P ⧸ range g) := by
+  let k := p.asIdeal.ResidueField
+  rw [← homologyBaseChange_surjective_residueField_iff_mem_freeLocus hfg p,
+    homologyBaseChange_surjective_iff K hfg, homologyBaseChange_surjective_iff k hfg,
+    ← injective_lTensor_baseChange_iff _ k K]
+  exact Module.FaithfullyFlat.lTensor_injective_iff_injective k K _
+
+omit [Module.Finite R P] in
+/-- At a prime where the cokernel of the outgoing differential is free, the homology of a complex
+is free exactly when the cokernel of the incoming differential is. -/
+theorem mem_freeLocus_homology_iff [Module.Flat R P] {p : PrimeSpectrum R}
+    (hp : p ∈ Module.freeLocus R (P ⧸ range g)) :
+    p ∈ Module.freeLocus R ((ker g).map (range f).mkQ) ↔
+      p ∈ Module.freeLocus R (N ⧸ range f) := by
+  let A := Localization.AtPrime p.asIdeal
+  rw [Module.mem_freeLocus_iff_tensor p A] at hp ⊢
+  rw [Module.mem_freeLocus_iff_tensor p A]
+  obtain ⟨⟨hi, hq, hiq⟩, hj, hπ, hex⟩ := baseChange_exact_range_homology hfg A
+  -- The image of `g` is a free direct summand of the last term, locally at `p`.
+  have : Module.Flat A (A ⊗[R] range g) := hiq.flat_left_of_injective_of_surjective hi hq
+  have : Module.Free A (A ⊗[R] range g) := Module.free_of_flat_of_isLocalRing
+  -- Hence homology is a direct summand, with free complement, of the cokernel of `f`.
+  constructor <;> intro h
+  · have := hex.flat_of_injective_of_surjective hj hπ
+    exact Module.free_of_flat_of_isLocalRing
+  · have := hex.flat_left_of_injective_of_surjective hj hπ
+    have := Module.finitePresentation_of_projective A (A ⊗[R] range g)
+    have : Module.Finite A (A ⊗[R] (ker g).map (range f).mkQ) := by
+      have hfg' := Module.FinitePresentation.fg_ker _ hπ
+      rw [hex.linearMap_ker_eq] at hfg'
+      have := Module.Finite.iff_fg.2 hfg'
+      exact Module.Finite.equiv (LinearEquiv.ofInjective _ hj).symm
+    exact Module.free_of_flat_of_isLocalRing
 
 variable [Module.Projective R P]
 
@@ -107,13 +169,7 @@ theorem exists_notMem_bijective_homologyBaseChange (p : PrimeSpectrum R)
   let e := (IsLocalizedModule.isBaseChange (.powers a) A
     (LocalizedModule.mkLinearMap (.powers a) Q)).equiv
   have : Module.Flat A (A ⊗[R] Q) := Module.Flat.of_linearEquiv e
-  let i := (range g).subtype
-  let q := (range g).mkQ
-  have hi : Function.Injective (i.baseChange A) :=
-    Module.Flat.lTensor_preserves_injective_linearMap i (range g).injective_subtype
-  have hq : Function.Surjective (q.baseChange A) := lTensor_surjective A (range g).mkQ_surjective
-  have hExact : Function.Exact (i.baseChange A) (q.baseChange A) :=
-    lTensor_exact A (exact_subtype_mkQ (range g)) (range g).mkQ_surjective
+  obtain ⟨⟨hi, hq, hExact⟩, hj, hπ, hex⟩ := baseChange_exact_range_homology hfg A
   have : Module.Flat A (A ⊗[R] range g) := hExact.flat_left_of_injective_of_surjective hi hq
   refine ⟨a, ha, fun S _ _ hs ↦ ?_⟩
   let : Algebra A S := (IsLocalization.Away.lift a hs).toAlgebra
@@ -122,18 +178,9 @@ theorem exists_notMem_bijective_homologyBaseChange (p : PrimeSpectrum R)
   -- The two localized short exact sequences have flat right terms.
   refine ⟨(homologyBaseChange_injective_iff S).2 ?_,
     (homologyBaseChange_surjective_iff S hfg).2 ?_⟩
-  · let j := ((ker g).map (range f).mkQ).subtype
-    let π := quotientRangeToRange hfg
-    have hπ : Function.Surjective (π.baseChange A) :=
-      lTensor_surjective A (quotientRangeToRange_surjective hfg)
-    have hj : Function.Injective (j.baseChange A) :=
-      Module.Flat.lTensor_preserves_injective_linearMap j (Submodule.injective_subtype _)
-    have hex : Function.Exact (j.baseChange A) (π.baseChange A) :=
-      lTensor_exact A (exact_subtype_quotientRangeToRange hfg)
-        (quotientRangeToRange_surjective hfg)
-    exact (j.injective_lTensor_baseChange_iff A S).mp
+  · exact (((ker g).map (range f).mkQ).subtype.injective_lTensor_baseChange_iff A S).mp
       (lTensor_injective_of_exact_of_flat _ hπ _ hj hex S)
-  · exact (i.injective_lTensor_baseChange_iff A S).mp
+  · exact ((range g).subtype.injective_lTensor_baseChange_iff A S).mp
       (lTensor_injective_of_exact_of_flat _ hq _ hi hExact S)
 
 end LinearMap

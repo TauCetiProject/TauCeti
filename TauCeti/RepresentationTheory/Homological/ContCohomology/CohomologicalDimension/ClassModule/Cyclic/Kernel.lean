@@ -192,7 +192,7 @@ theorem exists_abelianizationProPMk_eq_smul_div_of_mk_eq_one
   let : CommGroup (G ⧸ K) :=
     { mul_comm := (cyclicKernel_quotient_commutative p V s hs).is_comm.comm }
   have hpro := cyclicKernel_quotient_isProP p V hV hpV s
-  let π : G →ₜ* G ⧸ K := ⟨QuotientGroup.mk' K, QuotientGroup.continuous_mk⟩
+  let π : G →ₜ* G ⧸ K := QuotientTopGroup.mk K
   have hπ : π v.val = 1 := eq_one_of_maximalProPQuotient_mk_eq_one hpro π hv
   have hvK : v.val ∈ K := (QuotientGroup.eq_one_iff _).mp hπ
   obtain ⟨w, hw, hwv⟩ := hvK

@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Order.Prod.Lex.Basic
 public import Mathlib.Order.Sum.Order
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Nat.Factorial.BigOperators
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Logic.Equiv.Sum
@@ -93,6 +94,9 @@ a finset `I` strictly below `j` to the unconstrained coefficient
 Repeating each index `i` of `ι` as often as `Fintype.card (κ i)` via an equivalence
 `e : (Σ i, κ i) ≃ α`, the elements whose index satisfies `P` number
 `∑ i with P i, Fintype.card (κ i)` (`Fintype.card_filter_equiv_sigma`).
+
+A product over `ι ⊕ ι` of powers of the doubled family `Sum.elim f f` collects the two exponents of
+each `f i` (`Fintype.prod_sumElim_pow`, `Fintype.sum_sumElim_nsmul`).
 -/
 
 public section
@@ -156,6 +160,21 @@ theorem _root_.Finset.card_filter_forall_mem_eq_pow {ι α : Type*} [Fintype ι]
   simpa only [piFinset_univ, Finset.card_univ, Finset.prod_const, Finset.card_univ_sdiff] using
     Fintype.card_filter_piFinset_forall_eq_of_forall_mem
       (fun _ : ι ↦ (univ : Finset α)) S (a := fun i _ ↦ u i) (fun _ _ ↦ mem_univ _)
+
+/-- If every pattern on a fixed coordinate set occurs equally often, its count times
+the number of words equals the size of the sample times the size of a cylinder. -/
+theorem _root_.Finset.card_filter_mul_card_fun_of_uniform {ι α : Type*}
+    [Fintype ι] [DecidableEq ι] [Fintype α] [DecidableEq α] (S : Finset ι) (Y : Finset (ι → α))
+    (h : ∀ u v : ι → α, #{y ∈ Y | ∀ i ∈ S, y i = u i} = #{y ∈ Y | ∀ i ∈ S, y i = v i})
+    (u : ι → α) :
+    #{y ∈ Y | ∀ i ∈ S, y i = u i} * Fintype.card (ι → α) =
+      #Y * Fintype.card α ^ (Fintype.card ι - #S) := by
+  have hc (y : ι → α) :
+      #{v : ι → α | ∀ i ∈ S, y i = v i} = Fintype.card α ^ (Fintype.card ι - #S) := by
+    simpa only [eq_comm] using S.card_filter_forall_mem_eq_pow y
+  rw [Nat.mul_comm, ← card_univ]
+  exact card_mul_eq_card_mul (s := univ) (t := Y) (fun (v y : ι → α) ↦ ∀ i ∈ S, y i = v i)
+    (fun v _ ↦ h v u) (fun y _ ↦ hc y)
 
 /-- A product of a function of two distinct coordinates over a finite box takes each pair
 of values once for every choice of the remaining coordinates. -/
@@ -672,5 +691,16 @@ theorem sum_mul_ite_eq {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
     split_ifs <;> ring
   simp only [h, mul_add, mul_ite, mul_zero, sum_add_distrib, ← sum_mul, sum_ite_eq']
   ring
+
+/-! ### Products over a doubled index type -/
+
+/-- A product over `ι ⊕ ι` of powers of the doubled family `Sum.elim f f` is the product over `ι`
+of `f i` raised to the sum of the two exponents at `Sum.inl i` and `Sum.inr i`. -/
+@[to_additive /-- A sum over `ι ⊕ ι` of multiples of the doubled family `Sum.elim f f` is the sum
+over `ι` of `f i` multiplied by the sum of the two coefficients at `Sum.inl i` and `Sum.inr i`. -/]
+theorem prod_sumElim_pow {ι M : Type*} [Fintype ι] [CommMonoid M] (f : ι → M)
+    (γ : ι ⊕ ι → ℕ) :
+    ∏ k, Sum.elim f f k ^ γ k = ∏ i, f i ^ (γ ∘ Sum.inl + γ ∘ Sum.inr) i := by
+  simp [Fintype.prod_sum_type, ← prod_mul_distrib, pow_add]
 
 end Fintype

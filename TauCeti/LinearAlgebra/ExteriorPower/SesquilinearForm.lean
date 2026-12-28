@@ -163,6 +163,13 @@ theorem sesqExteriorPower_degree_zero_apply (B : M →ₛₗ[σ] M →ₗ[R] R) 
     sesqExteriorPower_ιMulti_ιMulti, det_isEmpty, smul_eq_mul, mul_one, RingHom.id_apply]
   exact mul_comm _ _
 
+/-- In degree one, `B.sesqExteriorPower 1` is `B` itself, read through `⋀[R]^1 M ≃ M`. -/
+@[simp]
+theorem sesqExteriorPower_degree_one_apply (B : M →ₛₗ[σ] M →ₗ[R] R) (x y : ⋀[R]^1 M) :
+    B.sesqExteriorPower 1 x y = B (oneEquiv R M x) (oneEquiv R M y) := by
+  conv_lhs => rw [← (oneEquiv R M).symm_apply_apply x, ← (oneEquiv R M).symm_apply_apply y]
+  simp only [oneEquiv_symm_apply, sesqExteriorPower_ιMulti_ιMulti, det_unique, of_apply]
+
 /-- In positive degree, the exterior Gram form of the zero form is zero. (In degree zero it sends
 `1, 1` to the empty determinant `1`.) -/
 @[simp]

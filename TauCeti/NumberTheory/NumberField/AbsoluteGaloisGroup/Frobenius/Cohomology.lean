@@ -1,0 +1,158 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Evaluation
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.Basic
+
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cocycle
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Transitivity
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Conjugation.Restriction
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Procyclic
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Unramified
+
+/-!
+# Continuous first cohomology on inertia and decomposition groups
+
+Let `E` be a field, `G_E = Field.absoluteGaloisGroup E`, `O = integralClosure (𝓞 E) E^alg`, and
+`Q` a prime ideal of `O` with decomposition group `D_Q = decompositionGroup E Q` and inertia group
+`I_Q = inertiaGroup E Q`.
+
+This file establishes the class-level continuous `H¹` criteria for `I_Q` and `D_Q`:
+
+* `TauCeti.GaloisRep.explicitRes1_inertiaGroup_eq_zero_iff_of_under_eq` and
+  `TauCeti.GaloisRep.explicitRes1_decompositionGroup_eq_zero_iff_of_under_eq`: for a perfect field
+  `E`, vanishing of the restriction of `x ∈ H¹(G_E, M)` to `I_Q` or `D_Q` depends only on the
+  underlying prime `Q.under (𝓞 E)`.
+* `TauCeti.GaloisRep.existsUnique_explicitInfl1_eq_explicitRes1_decompositionGroup`: for any `T1`
+  `G_E`-module `M` and any class `x ∈ H¹(G_E, M)` unramified at `Q`, the restriction of `x` to
+  `D_Q` descends uniquely along inflation to a class `y ∈ H¹(D_Q ⧸ I_Q, M^{I_Q})`, and vanishes
+  on `D_Q` if and only if `H1.evalCoinvariants [φ] y = 0` in `M^{I_Q} ⧸ ([φ] - 1)M^{I_Q}`.
+* `TauCeti.GaloisRep.explicitRes1_decompositionGroup_eq_zero_iff_evalCoinvariants_eq_zero`: when
+  `I_Q` acts trivially on a `T1` module `M` and `x` is unramified at `Q`, `x` restricts to `0` on
+  `D_Q` if and only if `H1.evalCoinvariants φ x = 0` in `M ⧸ (φ - 1)M`.
+
+## References
+
+* J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Chapter I, §§5–6.
+-/
+
+public section
+
+noncomputable section
+
+open NumberField TauCeti TauCeti.ContCohomology groupCohomology
+open scoped Pointwise
+
+namespace TauCeti.GaloisRep
+
+section Independence
+
+variable {E : Type*} [Field E] [PerfectField E] {M : Type*} [AddCommGroup M]
+  [TopologicalSpace M] [IsTopologicalAddGroup M]
+  [DistribMulAction (Field.absoluteGaloisGroup E) M]
+  [ContinuousSMul (Field.absoluteGaloisGroup E) M]
+
+/-- **Independence of the prime above `v` for unramified classes.** For primes `Q₁` and `Q₂` of
+`integralClosure (𝓞 E) E^alg` lying over the same prime of `𝓞 E`, a class `x ∈ H¹(G_E, M)` is
+unramified at `Q₁` if and only if it is unramified at `Q₂`. -/
+theorem explicitRes1_inertiaGroup_eq_zero_iff_of_under_eq
+    {Q₁ Q₂ : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))} [Q₁.IsPrime] [Q₂.IsPrime]
+    (hQ : Q₁.under (𝓞 E) = Q₂.under (𝓞 E)) (x : H1 (Field.absoluteGaloisGroup E) M) :
+    explicitRes1 (Field.absoluteGaloisGroup E) M (inertiaGroup E Q₁) x = 0 ↔
+      explicitRes1 (Field.absoluteGaloisGroup E) M (inertiaGroup E Q₂) x = 0 := by
+  obtain ⟨σ, hσ⟩ := exists_inertiaGroup_eq_map_conj Q₁ Q₂ hQ
+  exact explicitRes1_eq_zero_iff_of_eq_map_conj hσ x
+
+/-- **Independence of the prime above `v` for vanishing on decomposition groups.** For primes `Q₁`
+and `Q₂` of `integralClosure (𝓞 E) E^alg` lying over the same prime of `𝓞 E`, a class
+`x ∈ H¹(G_E, M)` restricts to `0` on `D_{Q₁}` if and only if it restricts to `0` on `D_{Q₂}`. -/
+theorem explicitRes1_decompositionGroup_eq_zero_iff_of_under_eq
+    {Q₁ Q₂ : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))} [Q₁.IsPrime] [Q₂.IsPrime]
+    (hQ : Q₁.under (𝓞 E) = Q₂.under (𝓞 E)) (x : H1 (Field.absoluteGaloisGroup E) M) :
+    explicitRes1 (Field.absoluteGaloisGroup E) M (decompositionGroup E Q₁) x = 0 ↔
+      explicitRes1 (Field.absoluteGaloisGroup E) M (decompositionGroup E Q₂) x = 0 := by
+  obtain ⟨σ, rfl⟩ := exists_smul_eq_of_under_eq Q₁ Q₂ hQ
+  exact explicitRes1_eq_zero_iff_of_eq_map_conj
+    (MulAction.stabilizer_smul_eq_stabilizer_map_conj σ Q₁) x
+
+end Independence
+
+section FrobeniusCriteria
+
+variable {E : Type*} [Field E] {M : Type*} [AddCommGroup M] [TopologicalSpace M]
+  [IsTopologicalAddGroup M] [T1Space M] [DistribMulAction (Field.absoluteGaloisGroup E) M]
+  [ContinuousSMul (Field.absoluteGaloisGroup E) M]
+
+/-- **Inflation-restriction Frobenius criterion for vanishing on `D_Q`.** Let `M` be a `T1`
+`G_E`-module, `φ` an arithmetic Frobenius at a prime `Q`, and `x ∈ H¹(G_E, M)` unramified at `Q`.
+Then `explicitRes1 _ M (decompositionGroup E Q) x` is inflated from a unique class
+`y ∈ H¹(D_Q ⧸ I_Q, M^{I_Q})`, and vanishes if and only if `H1.evalCoinvariants [φ] y = 0` in
+`M^{I_Q} ⧸ ([φ] - 1)M^{I_Q}`. -/
+theorem existsUnique_explicitInfl1_eq_explicitRes1_decompositionGroup
+    {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))} [Q.IsPrime]
+    [ContinuousSMul
+      (decompositionGroup E Q ⧸ (inertiaGroup E Q).subgroupOf (decompositionGroup E Q))
+      (FixedPoints.addSubgroup ((inertiaGroup E Q).subgroupOf (decompositionGroup E Q)) M)]
+    {φ : Field.absoluteGaloisGroup E} (hφ : IsArithFrobAtIntegralPrime φ Q)
+    {x : H1 (Field.absoluteGaloisGroup E) M}
+    (hunram : explicitRes1 (Field.absoluteGaloisGroup E) M (inertiaGroup E Q) x = 0) :
+    ∃! y : H1 (decompositionGroup E Q ⧸ (inertiaGroup E Q).subgroupOf (decompositionGroup E Q))
+        (FixedPoints.addSubgroup ((inertiaGroup E Q).subgroupOf (decompositionGroup E Q)) M),
+      explicitInfl1 (decompositionGroup E Q) M
+          ((inertiaGroup E Q).subgroupOf (decompositionGroup E Q)) y =
+        explicitRes1 (Field.absoluteGaloisGroup E) M (decompositionGroup E Q) x ∧
+      (explicitRes1 (Field.absoluteGaloisGroup E) M (decompositionGroup E Q) x = 0 ↔
+        H1.evalCoinvariants
+          (QuotientGroup.mk (s := (inertiaGroup E Q).subgroupOf (decompositionGroup E Q))
+            ⟨φ, hφ.mem_stabilizer⟩) y = 0) := by
+  set D := decompositionGroup E Q
+  set I := (inertiaGroup E Q).subgroupOf D
+  have hresI : explicitRes1 D M I (explicitRes1 (Field.absoluteGaloisGroup E) M D x) = 0 := by
+    rw [Subgroup.explicitRes1_explicitRes1_eq_zero_iff D I x,
+      Subgroup.map_subgroupOf_eq_of_le (Ideal.inertia_le_stabilizer Q)]
+    exact hunram
+  obtain ⟨y, hy⟩ := (explicitInfRes_exact D M I).ge (AddMonoidHom.mem_ker.mpr hresI)
+  have hdense := dense_zpowers_quotientMk_of_isArithFrobAtIntegralPrime hφ
+  have hy_iff : y = 0 ↔ H1.evalCoinvariants (QuotientGroup.mk (s := I) ⟨φ, hφ.mem_stabilizer⟩) y =
+      0 := by
+    refine ⟨fun h ↦ by rw [h, map_zero], fun h ↦ ?_⟩
+    induction y using QuotientAddGroup.induction_on with
+    | H c =>
+      obtain ⟨m, hm⟩ := (H1.evalCoinvariants_mk_eq_zero_iff _ c).mp h
+      exact H1_mk_eq_zero_of_dense_zpowers hdense c m hm
+  have hiff : explicitRes1 (Field.absoluteGaloisGroup E) M D x = 0 ↔
+      H1.evalCoinvariants (QuotientGroup.mk (s := I) ⟨φ, hφ.mem_stabilizer⟩) y = 0 := by
+    rw [← hy, ← hy_iff]
+    exact ⟨fun h ↦ explicitInfl1_injective D M I (h.trans (map_zero _).symm),
+      fun h ↦ by rw [h, map_zero]⟩
+  exact ⟨y, ⟨hy, hiff⟩, fun y' hy' ↦ explicitInfl1_injective D M I (hy'.1.trans hy.symm)⟩
+
+/-- **Frobenius coinvariant criterion for vanishing on `D_Q` under trivial inertia.** Let `M` be a
+`T1` `G_E`-module on which `I_Q` acts trivially, `φ` an arithmetic Frobenius at `Q`, and
+`x ∈ H¹(G_E, M)` an unramified class at `Q`. Then `x` restricts to `0` on `D_Q` if and only if
+`H1.evalCoinvariants φ x = 0`. -/
+theorem explicitRes1_decompositionGroup_eq_zero_iff_evalCoinvariants_eq_zero
+    {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))} [Q.IsPrime]
+    (htriv : ∀ i ∈ inertiaGroup E Q, ∀ x : M, i • x = x)
+    {φ : Field.absoluteGaloisGroup E} (hφ : IsArithFrobAtIntegralPrime φ Q)
+    {x : H1 (Field.absoluteGaloisGroup E) M}
+    (hunram : explicitRes1 (Field.absoluteGaloisGroup E) M (inertiaGroup E Q) x = 0) :
+    explicitRes1 (Field.absoluteGaloisGroup E) M (decompositionGroup E Q) x = 0 ↔
+      H1.evalCoinvariants φ x = 0 := by
+  refine (decompositionGroup E Q).explicitRes1_eq_zero_iff_evalCoinvariants_eq_zero
+    hφ.mem_stabilizer fun z hz hzφ g hg ↦ ?_
+  have hzI : ∀ i ∈ inertiaGroup E Q, (z : Field.absoluteGaloisGroup E → M) i = 0 := fun i hi ↦
+    ((inertiaGroup E Q).explicitRes1_mk_eq_zero_iff_of_smul_eq_self
+      (fun u m ↦ htriv u u.property m) z).mp (hz.symm ▸ hunram) ⟨i, hi⟩
+  have hzprop := mem_Z1_iff.mp z.property
+  exact hzprop.2.apply_eq_zero_of_mem_decompositionGroup hzprop.1 hφ hzI hzφ hg
+
+end FrobeniusCriteria
+
+end TauCeti.GaloisRep

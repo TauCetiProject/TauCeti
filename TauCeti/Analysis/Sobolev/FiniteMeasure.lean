@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.Exponent
 import TauCeti.Analysis.Sobolev.Poincare.Potential
 import TauCeti.Analysis.Sobolev.Wkp.Zero
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Function.Lp.TendstoExponentTop
 import TauCeti.MeasureTheory.Integral.Bochner.Holder
 import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
 import TauCeti.MeasureTheory.Measure.OpenPos
@@ -48,6 +49,12 @@ with `κ = 1/n`). The estimate then passes from test functions to their closure 
 * `TauCeti.Wkp.exists_norm_value_le_mul_norm_ofExponentLEL`: the `Lᵖ(Ω)` norm of
   `u ∈ W^{k+1,p}(Ω)` with first-order part in `W^{1,p}_0(Ω)` is bounded by its `W^{k+1,s}(Ω)` norm
   for `1/s - 1/p < 1/n`.
+* `TauCeti.W1p.eLpNorm_value_top_le_mul_measure_rpow_mul_enorm_gradient_of_finrank_eq_one`:
+  in dimension one, for `1 ≤ p < ∞` and `Ω` of finite measure, the bound into `L^∞(Ω)`,
+  `‖u‖_{L^∞} ≤ ω⁻¹ μ(Ω) ^ (1 - 1/p) ‖∇u‖_{Lᵖ}`; its real form is
+`TauCeti.W1p.toReal_eLpNorm_value_top_le_mul_measureReal_rpow_mul_norm_gradient_of_finrank_eq_one`.
+* `TauCeti.W1p.memLp_value_top_of_finrank_eq_one`: in dimension one, `W^{1,p}_0(Ω)` lies in
+  `L^∞(Ω)`.
 * `TauCeti.W1p.eLpNorm_value_le_mul_rpow_mul_enorm_gradient_of_eq_ball`: the scale-invariant form
   on a ball `B(x₀, R)`, with constant a multiple of `R ^ (1 - n δ)`.
 * `TauCeti.W1p.exists_forall_eLpNorm_value_le_mul_rpow_mul_enorm_gradient_of_eq_ball`: the same
@@ -60,13 +67,20 @@ with `κ = 1/n`). The estimate then passes from test functions to their closure 
   `W^{1,p}_0(Ω)` whose gradients are Cauchy in `Lᵖ(Ω)` converges in `W^{1,p}_0(Ω)`.
 * `TauCeti.W1p.isClosed_gradient_w1p0Submodule`: the gradients of `W^{1,p}_0(Ω)` form a closed
   subspace of `Lᵖ(Ω)`.
-* `TauCeti.mul_two_sub_lt_two_mul_of_lt_two_mul`: for `r > 1`, the condition `r > n/2` implies
-  the condition `n (2 - r) < 2 r`, that is `r > 2n/(n+2)`, of the next two results.
-* `TauCeti.W1p0.integrable_mul_value_of_memLp`: for `r > max 1 (2n/(n+2))`, an `Lʳ(Ω)` function
-  times a `W^{1,2}_0(Ω)` function is integrable.
-* `TauCeti.W1p0.exists_norm_setIntegral_mul_value_le`: for `r > max 1 (2n/(n+2))`, the pairing
-  satisfies `|∫_Ω f v| ≤ C ‖f‖_{Lʳ(Ω)} ‖v‖` with `C` depending on `Ω` and `r` only.
-* `TauCeti.W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp`: for `r > max 1 (2n/(n+2))`,
+* `TauCeti.mul_two_sub_lt_two_mul_of_lt_two_mul`: for `r ≥ 1`, the condition `r > n/2` implies
+  the condition `n (2 - r) < 2 r`, that is `r > 2n/(n+2)`, of
+  `TauCeti.W1p0.integrable_mul_value_of_memLp`, `TauCeti.W1p0.exists_norm_setIntegral_mul_value_le`
+  and `TauCeti.W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp`.
+* `TauCeti.eq_one_of_mul_two_sub_lt_two_mul`: for `r ≤ 1` and a natural number `n ≥ 1`, the
+  condition `n (2 - r) < 2 r` forces `n = 1`.
+* `TauCeti.W1p.norm_setIntegral_mul_value_le_of_finrank_eq_one`: in dimension one, for
+  `1 ≤ p < ∞` and `Ω` of finite measure, the pairing of `L¹(Ω)` with `W^{1,p}_0(Ω)` satisfies
+  `|∫_Ω f v| ≤ C ‖f‖_{L¹(Ω)} ‖∇v‖_{Lᵖ(Ω)}`.
+* `TauCeti.W1p0.integrable_mul_value_of_memLp`: for `r ≥ 1` with `r > 2n/(n+2)`, an `Lʳ(Ω)`
+  function times a `W^{1,2}_0(Ω)` function is integrable.
+* `TauCeti.W1p0.exists_norm_setIntegral_mul_value_le`: for `r ≥ 1` with `r > 2n/(n+2)`, the
+  pairing satisfies `|∫_Ω f v| ≤ C ‖f‖_{Lʳ(Ω)} ‖v‖` with `C` depending on `Ω` and `r` only.
+* `TauCeti.W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp`: for `r ≥ 1` with `r > 2n/(n+2)`,
   an `Lʳ(Ω)` function acts on `W^{1,2}_0(Ω)` as a continuous linear functional `v ↦ ∫_Ω f v`.
 
 ## References
@@ -233,6 +247,117 @@ theorem Wkp.exists_norm_value_le_mul_norm_ofExponentLEL {s : ℝ≥0∞} [Fact (
     _ ≤ S.toReal * ‖Wkp.ofExponentLEL hsp (k + 1) u‖ :=
         mul_le_mul_of_nonneg_left ((W1p.norm_gradient_le _).trans (Wkp.norm_firstOrder_le k _))
           ENNReal.toReal_nonneg
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] [mu.IsAddHaarMeasure] in
+/-- A bound `X ≤ ofReal a * μ(Ω) ^ e * Y` with `a, e ≥ 0` and `μ(Ω), Y < ∞`, as real numbers. -/
+private theorem toReal_le_mul_measureReal_rpow_mul (hOmega : mu Omega ≠ ∞) {X Y : ℝ≥0∞}
+    {a e : ℝ} (ha : 0 ≤ a) (he : 0 ≤ e) (hY : Y ≠ ∞)
+    (h : X ≤ ENNReal.ofReal a * mu Omega ^ e * Y) :
+    X.toReal ≤ a * mu.real Omega ^ e * Y.toReal := by
+  have := ENNReal.toReal_mono (by finiteness) h
+  rwa [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal ha,
+    ← ENNReal.toReal_rpow] at this
+
+omit [FiniteDimensional ℝ E] in
+open Filter Topology in
+/-- The passage `q → ∞` in a family of `L^q` bounds on `W^{1,p}(Ω)`: if
+`‖u‖_{L^q} ≤ K(1/p - 1/q) ‖∇u‖_{Lᵖ}` for every finite `q ≥ p` and `K(δ) → L` as `δ` increases
+to `1/p`, then `‖u‖_{L^∞} ≤ L ‖∇u‖_{Lᵖ}` (`TauCeti.tendsto_eLpNorm_atTop`). -/
+private theorem W1p.eLpNorm_value_top_le_of_tendsto (hOmega : mu Omega ≠ ∞) (hp : p ≠ ∞)
+    {u : W1p mu Omega p} {K : ℝ → ℝ≥0∞} {L : ℝ≥0∞} (hK : Tendsto K (𝓝[<] p.toReal⁻¹) (𝓝 L))
+    (hle : ∀ q : ℝ≥0, p ≤ q → 0 < q → eLpNorm (W1p.value u : E → ℝ) q (mu.restrict Omega) ≤
+      K (p.toReal⁻¹ - (q : ℝ)⁻¹) * ‖W1p.gradient u‖ₑ) :
+    eLpNorm (W1p.value u : E → ℝ) ∞ (mu.restrict Omega) ≤ L * ‖W1p.gradient u‖ₑ := by
+  have : IsFiniteMeasure (mu.restrict (Omega : Set E)) := isFiniteMeasure_restrict.2 hOmega
+  -- `δ = 1/p - 1/q` increases to `1/p` as `q → ∞`.
+  have hδ : Tendsto (fun q : ℝ≥0 => p.toReal⁻¹ - (q : ℝ)⁻¹) atTop (𝓝[<] p.toReal⁻¹) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+    · simpa using tendsto_const_nhds.sub
+        (tendsto_inv_atTop_zero.comp (NNReal.tendsto_coe_atTop.2 tendsto_id))
+    · filter_upwards [eventually_gt_atTop 0] with q hq
+      simpa using hq
+  refine le_of_tendsto_of_tendsto tendsto_eLpNorm_atTop
+    (ENNReal.Tendsto.mul_const (hK.comp hδ) (Or.inr eNorm_ne_top)) ?_
+  filter_upwards [eventually_ge_atTop p.toNNReal, eventually_gt_atTop 0] with q hpq hq0
+  refine hle q ?_ hq0
+  rw [← ENNReal.coe_toNNReal hp]
+  exact_mod_cast hpq
+
+open Filter Topology in
+/-- **The Sobolev inequality into `L^∞` on `W^{1,p}_0(Ω)` in dimension one.** Let `E` have
+dimension one, let `ω = μ(B(0, 1))`, and let `1 ≤ p < ∞`. If `Ω` has finite measure, then every
+`u ∈ W^{1,p}_0(Ω)` is essentially bounded, with
+
+`‖u‖_{L^∞} ≤ ω⁻¹ μ(Ω) ^ (1 - 1/p) ‖∇u‖_{Lᵖ}`.
+
+In dimension one the constant of
+`TauCeti.W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt` is `ω⁻¹` for every finite
+`q ≥ p`, so the bound is its limit as `q → ∞`. This includes the borderline case `p = 1`. -/
+theorem W1p.eLpNorm_value_top_le_mul_measure_rpow_mul_enorm_gradient_of_finrank_eq_one
+    (hE : finrank ℝ E = 1) (hOmega : mu Omega ≠ ∞) (hp : p ≠ ∞) {u : W1p mu Omega p}
+    (hu : u ∈ w1p0Submodule mu Omega p) :
+    eLpNorm (W1p.value u : E → ℝ) ∞ (mu.restrict Omega) ≤
+      ENNReal.ofReal (mu.real (ball 0 1))⁻¹ * mu Omega ^ (1 - p.toReal⁻¹) *
+        ‖W1p.gradient u‖ₑ := by
+  -- On a null set the left side is `0`.
+  rcases eq_or_ne (mu Omega) 0 with h0 | h0
+  · refine (eLpNorm_mono_measure _ (Measure.restrict_eq_zero.2 h0).le).trans ?_
+    rw [eLpNorm_measure_zero]
+    exact zero_le
+  set m : ℝ := mu.real Omega
+  have hm : 0 < m := ENNReal.toReal_pos h0 hOmega
+  have hmeas : mu Omega = ENNReal.ofReal m := (ofReal_measureReal hOmega).symm
+  have hω := inv_nonneg.2 (measureReal_nonneg (μ := mu) (s := ball (0 : E) 1))
+  rw [hmeas, ENNReal.ofReal_rpow_of_pos hm, ← ENNReal.ofReal_mul hω]
+  refine W1p.eLpNorm_value_top_le_of_tendsto hOmega hp
+    (K := fun δ => ENNReal.ofReal ((mu.real (ball 0 1))⁻¹ * m ^ (1 - δ))) ?_ fun q hpq hq0 => ?_
+  · exact (ENNReal.continuous_ofReal.continuousAt.comp (continuousAt_const.mul
+      ((Real.continuousAt_const_rpow hm.ne').comp
+        (continuousAt_const.sub continuousAt_id)))).tendsto.mono_left nhdsWithin_le_nhds
+  -- At every finite `q ≥ p`, `δ = 1/p - 1/q < 1`.
+  set δ := p.toReal⁻¹ - (q : ℝ)⁻¹ with hδ
+  have hδ1 : 0 < 1 - δ := by
+    have : (0 : ℝ) < (q : ℝ)⁻¹ := inv_pos.2 (by exact_mod_cast hq0)
+    have : 0 ≤ 1 - p.toReal⁻¹ := one_div p.toReal ▸ ENNReal.one_sub_one_div_toReal_nonneg Fact.out
+    linarith
+  have h := W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt hOmega hpq hδ.symm
+    (by rw [hE, Nat.cast_one, inv_one]; linarith) hu
+  -- In dimension one the constant of the Sobolev inequality is `ω⁻¹`, and its exponent `1 - δ`.
+  have hK : (finrank ℝ E : ℝ)⁻¹ * mu.real (ball 0 1) ^ (-(finrank ℝ E : ℝ)⁻¹) *
+      ((1 - δ) / ((finrank ℝ E : ℝ)⁻¹ - δ)) ^ (1 - δ) = (mu.real (ball 0 1))⁻¹ := by
+    simp [hE, div_self hδ1.ne', Real.rpow_neg_one]
+  have hexp : (finrank ℝ E : ℝ)⁻¹ - δ = 1 - δ := by simp [hE]
+  rw [hK, hexp] at h
+  calc _ ≤ _ := h
+    _ = _ := by rw [hmeas, ENNReal.ofReal_rpow_of_pos hm, ENNReal.ofReal_mul hω]
+
+/-- The real form of
+`TauCeti.W1p.eLpNorm_value_top_le_mul_measure_rpow_mul_enorm_gradient_of_finrank_eq_one`: in
+dimension one, every `u ∈ W^{1,p}_0(Ω)` satisfies
+`‖u‖_{L^∞} ≤ ω⁻¹ |Ω| ^ (1 - 1/p) ‖∇u‖_{Lᵖ}` with `ω = μ(B(0, 1))`, as real numbers. -/
+theorem W1p.toReal_eLpNorm_value_top_le_mul_measureReal_rpow_mul_norm_gradient_of_finrank_eq_one
+    (hE : finrank ℝ E = 1) (hOmega : mu Omega ≠ ∞) (hp : p ≠ ∞) {u : W1p mu Omega p}
+    (hu : u ∈ w1p0Submodule mu Omega p) :
+    (eLpNorm (W1p.value u : E → ℝ) ∞ (mu.restrict Omega)).toReal ≤
+      (mu.real (ball 0 1))⁻¹ * mu.real Omega ^ (1 - p.toReal⁻¹) * ‖W1p.gradient u‖ := by
+  have he : 0 ≤ 1 - p.toReal⁻¹ := one_div p.toReal ▸ ENNReal.one_sub_one_div_toReal_nonneg Fact.out
+  simpa only [toReal_eNorm] using toReal_le_mul_measureReal_rpow_mul hOmega
+    (inv_nonneg.2 measureReal_nonneg) he eNorm_ne_top
+    (W1p.eLpNorm_value_top_le_mul_measure_rpow_mul_enorm_gradient_of_finrank_eq_one hE hOmega hp hu)
+
+/-- **`W^{1,p}_0(Ω)` lies in `L^∞(Ω)` in dimension one.** Let `E` have dimension one, let
+`1 ≤ p < ∞`, and let `Ω` have finite measure. Then every `u ∈ W^{1,p}_0(Ω)` is essentially bounded
+on `Ω`, by
+`TauCeti.W1p.eLpNorm_value_top_le_mul_measure_rpow_mul_enorm_gradient_of_finrank_eq_one`. -/
+theorem W1p.memLp_value_top_of_finrank_eq_one (hE : finrank ℝ E = 1) (hOmega : mu Omega ≠ ∞)
+    (hp : p ≠ ∞) {u : W1p mu Omega p} (hu : u ∈ w1p0Submodule mu Omega p) :
+    MemLp (W1p.value u : E → ℝ) ∞ (mu.restrict Omega) := by
+  have he : 0 ≤ 1 - p.toReal⁻¹ := one_div p.toReal ▸ ENNReal.one_sub_one_div_toReal_nonneg Fact.out
+  refine (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 <|
+    (W1p.eLpNorm_value_top_le_mul_measure_rpow_mul_enorm_gradient_of_finrank_eq_one hE hOmega hp
+      hu).trans_lt ?_
+  exact ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
+    (ENNReal.rpow_lt_top_of_nonneg he hOmega)) eNorm_lt_top
 
 /-- **The Sobolev inequality on `W^{1,p}_0` of a ball.** Let `n` be the dimension and
 `ω = μ(B(0, 1))`, and let `p ≤ q < ∞` with `δ = 1/p - 1/q < 1/n`. If `Ω = B(x₀, R)`, then every
@@ -451,11 +576,21 @@ end W1p0
 
 section DualPairing
 
-/-- **`r > n/2` implies `r > 2n/(n+2)`.** For `n ≥ 0` and `r > 1`, the condition `n < 2 r`
+/-- **`r > n/2` implies `r > 2n/(n+2)`.** For `n ≥ 0` and `r ≥ 1`, the condition `n < 2 r`
 gives `n (2 - r) < 2 r`, the range of exponents in which `Lʳ(Ω)` acts on `W^{1,2}_0(Ω)`. -/
-theorem mul_two_sub_lt_two_mul_of_lt_two_mul {n r : ℝ} (hn : 0 ≤ n) (hr : 1 < r)
+theorem mul_two_sub_lt_two_mul_of_lt_two_mul {n r : ℝ} (hn : 0 ≤ n) (hr : 1 ≤ r)
     (hnr : n < 2 * r) : n * (2 - r) < 2 * r := by
-  nlinarith [mul_nonneg hn (sub_nonneg.2 hr.le)]
+  nlinarith [mul_nonneg hn (sub_nonneg.2 hr)]
+
+/-- **At `r ≤ 1`, the condition `n (2 - r) < 2 r` forces `n = 1`.** Since `2 - r ≥ 1`, it gives
+`n < 2 r ≤ 2`, while `n ≥ 1`. At `r = 1`, with `n` the dimension, this is the condition under
+which `L¹(Ω)` acts on `W^{1,2}_0(Ω)`. -/
+theorem eq_one_of_mul_two_sub_lt_two_mul {n : ℕ} {r : ℝ} (hn : 0 < n) (hr : r ≤ 1)
+    (hrn : (n : ℝ) * (2 - r) < 2 * r) : n = 1 := by
+  have h2 : (n : ℝ) < 2 := by
+    nlinarith [mul_nonneg (Nat.cast_nonneg n : (0 : ℝ) ≤ _) (sub_nonneg.2 hr)]
+  have : n < 2 := by exact_mod_cast h2
+  omega
 
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
@@ -482,17 +617,74 @@ private def W1p0.setIntegralMulₗ (f : E → ℝ)
     rw [hx, Pi.smul_apply, smul_eq_mul]
     ring
 
+omit [FiniteDimensional ℝ E] in
+/-- Hölder's inequality between `L¹(Ω)` and `L^∞(Ω)`, combined with a bound
+`‖v‖_{L^∞} ≤ a μ(Ω) ^ e ‖∇v‖_{Lᵖ}`: then `|∫_Ω f v| ≤ a |Ω| ^ e ‖f‖_{L¹(Ω)} ‖∇v‖_{Lᵖ}`. -/
+private theorem W1p.norm_setIntegral_mul_value_le_of_eLpNorm_top_le {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hOmega : mu Omega ≠ ∞) {f : E → ℝ} (hf : MemLp f 1 (mu.restrict Omega))
+    {v : W1p mu Omega p} {a e : ℝ} (ha : 0 ≤ a) (he : 0 ≤ e)
+    (hv : eLpNorm (W1p.value v) ∞ (mu.restrict Omega) ≤
+      ENNReal.ofReal a * mu Omega ^ e * ‖W1p.gradient v‖ₑ) :
+    ‖∫ x in Omega, f x * W1p.value v x ∂mu‖ ≤
+      a * mu.real Omega ^ e * (eLpNorm f 1 (mu.restrict Omega)).toReal * ‖W1p.gradient v‖ := by
+  have hval := Lp.aestronglyMeasurable (W1p.value v)
+  have h : ‖∫ x in Omega, f x * W1p.value v x ∂mu‖ₑ ≤
+      ENNReal.ofReal a * mu Omega ^ e * (eLpNorm f 1 (mu.restrict Omega) * ‖W1p.gradient v‖ₑ) :=
+    calc ‖∫ x in Omega, f x * W1p.value v x ∂mu‖ₑ
+        ≤ ∫⁻ x in Omega, ‖f x * W1p.value v x‖ₑ ∂mu := eNorm_integral_le_lintegral_eNorm _
+      _ = eLpNorm (fun x => f x * W1p.value v x) 1 (mu.restrict Omega) :=
+          (eLpNorm_one_eq_lintegral_eNorm (hf.aestronglyMeasurable.mul hval)).symm
+      _ ≤ 1 * eLpNorm f 1 (mu.restrict Omega) * eLpNorm (W1p.value v) ∞ (mu.restrict Omega) :=
+          eLpNorm_le_eLpNorm_mul_eLpNorm_top 1 (fun a b : ℝ => a * b) 1 continuous_mul hval
+            (.of_forall fun x => by simp)
+      _ ≤ ENNReal.ofReal a * mu Omega ^ e * ‖W1p.gradient v‖ₑ *
+            eLpNorm f 1 (mu.restrict Omega) := by
+          rw [one_mul, mul_comm]
+          gcongr
+      _ = _ := by ring
+  have := toReal_le_mul_measureReal_rpow_mul hOmega ha he
+    (ENNReal.mul_ne_top hf.eLpNorm_ne_top eNorm_ne_top) h
+  rwa [toReal_eNorm, ENNReal.toReal_mul, toReal_eNorm, ← mul_assoc] at this
+
+/-- **The `L¹` pairing on `W^{1,p}_0(Ω)` in dimension one.** Let `E` have dimension one, let
+`ω = μ(B(0, 1))`, let `1 ≤ p < ∞`, and let `Ω` have finite measure. For `f ∈ L¹(Ω)` and
+`v ∈ W^{1,p}_0(Ω)`,
+
+`|∫_Ω f v| ≤ ω⁻¹ |Ω| ^ (1 - 1/p) ‖f‖_{L¹(Ω)} ‖∇v‖_{Lᵖ(Ω)}`,
+
+because `v` is essentially bounded
+(`TauCeti.W1p.eLpNorm_value_top_le_mul_measure_rpow_mul_enorm_gradient_of_finrank_eq_one`). This
+includes the case `p = 1`. -/
+theorem W1p.norm_setIntegral_mul_value_le_of_finrank_eq_one {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hE : finrank ℝ E = 1) (hOmega : mu Omega ≠ ∞) (hp : p ≠ ∞) {f : E → ℝ}
+    (hf : MemLp f 1 (mu.restrict Omega)) {v : W1p mu Omega p}
+    (hv : v ∈ w1p0Submodule mu Omega p) :
+    ‖∫ x in Omega, f x * W1p.value v x ∂mu‖ ≤
+      (mu.real (ball 0 1))⁻¹ * mu.real Omega ^ (1 - p.toReal⁻¹) *
+        (eLpNorm f 1 (mu.restrict Omega)).toReal * ‖W1p.gradient v‖ :=
+  W1p.norm_setIntegral_mul_value_le_of_eLpNorm_top_le hOmega hf
+    (inv_nonneg.2 measureReal_nonneg)
+    (one_div p.toReal ▸ ENNReal.one_sub_one_div_toReal_nonneg Fact.out)
+    (W1p.eLpNorm_value_top_le_mul_measure_rpow_mul_enorm_gradient_of_finrank_eq_one hE hOmega hp hv)
+
 /-- **`Lʳ` functions are integrable against `W^{1,2}_0(Ω)`.** Let `n ≥ 1` be the dimension, let
-`Ω` have finite measure, and let `r > 1` with `n (2 - r) < 2 r`. For `f ∈ Lʳ(Ω)` and
+`Ω` have finite measure, and let `r ≥ 1` with `n (2 - r) < 2 r`. For `f ∈ Lʳ(Ω)` and
 `v ∈ W^{1,2}_0(Ω)`, the product `f v` is integrable on `Ω`: by the Sobolev inequality `v` lies in
-some `Lᵗ(Ω)` with `1/r + 1/t ≤ 1`. -/
+some `Lᵗ(Ω)` with `1/r + 1/t ≤ 1`. At `r = 1` the condition forces `n = 1`, and then `t = ∞`. -/
 theorem W1p0.integrable_mul_value_of_memLp [Nontrivial E]
-    (hOmega : mu Omega ≠ ∞) {r : ℝ≥0} (hr : 1 < r)
+    (hOmega : mu Omega ≠ ∞) {r : ℝ≥0} (hr : 1 ≤ r)
     (hrn : (finrank ℝ E : ℝ) * (2 - r) < 2 * r)
     {f : E → ℝ} (hf : MemLp f r (mu.restrict Omega)) (v : W1p0 mu Omega 2) :
     Integrable (fun x => f x * W1p.value (v : W1p mu Omega 2) x) (mu.restrict Omega) := by
-  have hn : (1 : ℝ) ≤ (finrank ℝ E : ℝ) := Nat.one_le_cast.2 finrank_pos
   have : IsFiniteMeasure (mu.restrict (Omega : Set E)) := isFiniteMeasure_restrict.2 hOmega
+  rcases hr.lt_or_eq with hr | rfl
+  swap
+  · -- At `r = 1`, `n = 1` and `v` is essentially bounded.
+    have hE := eq_one_of_mul_two_sub_lt_two_mul finrank_pos NNReal.coe_one.le hrn
+    rw [ENNReal.coe_one] at hf
+    exact (memLp_one_iff_integrable.1 hf).mul_of_top_left
+      (W1p.memLp_value_top_of_finrank_eq_one hE hOmega ENNReal.ofNat_ne_top v.property)
+  have hn : (1 : ℝ) ≤ (finrank ℝ E : ℝ) := Nat.one_le_cast.2 finrank_pos
   obtain ⟨t, ht0, h2t, hτn, hrt⟩ :=
     ENNReal.exists_nnreal_two_le_inv_sub_lt_and_inv_add_le_one (zero_lt_one.trans_le hn) hr hrn
   have hmemt : MemLp (W1p.value (v : W1p mu Omega 2)) t (mu.restrict Omega) :=
@@ -509,15 +701,25 @@ theorem W1p0.integrable_mul_value_of_memLp [Nontrivial E]
   exact (hf.mul hmemt (hpqr := ENNReal.HolderTriple.of _ _)).integrable hq1
 
 /-- **The `Lʳ` pairing on `W^{1,2}_0(Ω)` is bounded.** Let `n ≥ 1` be the dimension, let `Ω` have
-finite measure, and let `r > 1` with `n (2 - r) < 2 r`, that is `r > 2n/(n + 2)` (which is
-automatic for `n ≤ 2`). There is a constant `C`, depending on `Ω` and `r` only, with
-`|∫_Ω f v| ≤ C ‖f‖_{Lʳ(Ω)} ‖v‖` for every `f ∈ Lʳ(Ω)` and every `v ∈ W^{1,2}_0(Ω)`. -/
+finite measure, and let `r ≥ 1` with `n (2 - r) < 2 r`, that is `r > 2n/(n + 2)` (which is
+automatic for `n ≤ 2` and `r > 1`, and at `r = 1` holds exactly for `n = 1`). There is a constant
+`C`, depending on `Ω` and `r` only, with `|∫_Ω f v| ≤ C ‖f‖_{Lʳ(Ω)} ‖v‖` for every `f ∈ Lʳ(Ω)`
+and every `v ∈ W^{1,2}_0(Ω)`. -/
 theorem W1p0.exists_norm_setIntegral_mul_value_le [Nontrivial E]
-    (hOmega : mu Omega ≠ ∞) {r : ℝ≥0} (hr : 1 < r)
+    (hOmega : mu Omega ≠ ∞) {r : ℝ≥0} (hr : 1 ≤ r)
     (hrn : (finrank ℝ E : ℝ) * (2 - r) < 2 * r) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {f : E → ℝ}, MemLp f r (mu.restrict Omega) → ∀ v : W1p0 mu Omega 2,
       ‖∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu‖ ≤
         C * (eLpNorm f r (mu.restrict Omega)).toReal * ‖v‖ := by
+  rcases hr.lt_or_eq with hr | rfl
+  swap
+  · -- At `r = 1`, `n = 1` and `|∫_Ω f v| ≤ ‖f‖_{L¹} ‖v‖_{L^∞}`.
+    have hE := eq_one_of_mul_two_sub_lt_two_mul finrank_pos NNReal.coe_one.le hrn
+    refine ⟨(mu.real (ball 0 1))⁻¹ * mu.real Omega ^ (1 - (2 : ℝ≥0∞).toReal⁻¹), by positivity,
+      fun {f} hf v => ?_⟩
+    rw [ENNReal.coe_one] at hf ⊢
+    exact (W1p.norm_setIntegral_mul_value_le_of_finrank_eq_one hE hOmega ENNReal.ofNat_ne_top hf
+      v.property).trans (by gcongr; exact W1p.norm_gradient_le _)
   set n : ℝ := (finrank ℝ E : ℝ)
   have hn : (1 : ℝ) ≤ n := Nat.one_le_cast.2 finrank_pos
   set ν := mu.restrict (Omega : Set E)
@@ -552,12 +754,12 @@ theorem W1p0.exists_norm_setIntegral_mul_value_le [Nontrivial E]
     _ = _ := by ring
 
 /-- **An `Lʳ` function acts continuously on `W^{1,2}_0(Ω)`.** Let `n ≥ 1` be the dimension, let
-`Ω` have finite measure, and let `r > 1` with `n (2 - r) < 2 r`, that is `r > 2n/(n + 2)` (which
-is automatic for `n ≤ 2`). For `f ∈ Lʳ(Ω)`, the pairing `v ↦ ∫_Ω f v` is a continuous linear
-functional on `W^{1,2}_0(Ω)`. This is the right-hand side of the weak
-formulation of an elliptic equation with `Lʳ` data. -/
+`Ω` have finite measure, and let `r ≥ 1` with `n (2 - r) < 2 r`, that is `r > 2n/(n + 2)` (which
+is automatic for `n ≤ 2` and `r > 1`, and at `r = 1` holds exactly for `n = 1`). For
+`f ∈ Lʳ(Ω)`, the pairing `v ↦ ∫_Ω f v` is a continuous linear functional on `W^{1,2}_0(Ω)`. This
+is the right-hand side of the weak formulation of an elliptic equation with `Lʳ` data. -/
 theorem W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp [Nontrivial E]
-    (hOmega : mu Omega ≠ ∞) {r : ℝ≥0} (hr : 1 < r)
+    (hOmega : mu Omega ≠ ∞) {r : ℝ≥0} (hr : 1 ≤ r)
     (hrn : (finrank ℝ E : ℝ) * (2 - r) < 2 * r)
     {f : E → ℝ} (hf : MemLp f r (mu.restrict Omega)) :
     ∃ ℓ : StrongDual ℝ (W1p0 mu Omega 2), ∀ v : W1p0 mu Omega 2,

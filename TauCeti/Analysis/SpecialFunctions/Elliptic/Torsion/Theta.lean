@@ -35,18 +35,18 @@ it by `ζ_N^{r s' - r' s}` (`UpperHalfPlane.torsionTheta_add`).
 
 ## The pairing convention
 
-This file computes the translation ratios of `G_T`; it proves nothing about the Weil pairing.
-Identifying `G_T` with an element `g_T` of the function field of the Weierstrass curve of `E_z`
-with divisor `[N]^*(T) - [N]^*(O)` is not done here. Once it is, the ratio
-`G_T(u + S) / G_T(u) = ζ_N^{r s' - r' s}` is `e_N(S, T)` in the convention
-`e_N(S, T) = τ_S^* g_T / g_T` of Silverman III.8, where `τ_S^* g_T = g_T(· + S)`, which is the
-convention of `TauCeti.Isogeny.weilPairing` (`TauCeti.Isogeny.algebraMap_weilPairing`). In the
-frame `(z / N, 1 / N)`, which `u ↦ e^{2π i u}` carries to `(q^{1/N}, ζ_N)`, translating `G_{1/N}`
-by `z / N` multiplies it by `ζ_N` (`UpperHalfPlane.torsionTheta_one_zero_add_div`). So that
-identification gives `e_N(z / N, 1 / N) = e_N(q^{1/N}, ζ_N) = ζ_N`, and this ratio fixes the
-convention. The exchanged ratio, translating `G_{z / N}` by `1 / N`, is `ζ_N⁻¹`
-(`UpperHalfPlane.torsionTheta_add` at `r = 0`, `s = 1`, `r' = 1`, `s' = 0`): it is the value that
-the opposite convention `e_N(S, T) = τ_T^* g_S / g_S` would give to `(q^{1/N}, ζ_N)`.
+This file computes the translation ratios of `G_T`. For `N ≥ 1`, the theorem
+`UpperHalfPlane.exists_torsionTheta_functionField` in `Torsion.WeilPairing` lifts `G_T` to a
+rational function `g_T` on the Weierstrass curve of `E_z` with divisor `[N]^*(T) - [N]^*(O)`.
+It identifies the quotient `τ_S^* g_T / g_T` with the same character `ζ_N^{r s' - r' s}` as
+the analytic translation ratio `G_T(u + S) / G_T(u)`.
+
+Silverman III.8 takes `e_N(S, T) = τ_S^* g_T / g_T`, where `τ_S^* g_T = g_T(· + S)`.
+This is the convention of `TauCeti.Isogeny.weilPairing` (`TauCeti.Isogeny.algebraMap_weilPairing`).
+In the frame `(z / N, 1 / N)`, which `u ↦ e^{2π i u}` carries to `(q^{1/N}, ζ_N)`, translating
+`G_{1/N}` by `z / N` multiplies it by `ζ_N` (`UpperHalfPlane.torsionTheta_one_zero_add_div`).
+Exchanging the arguments gives `ζ_N⁻¹` (`UpperHalfPlane.torsionTheta_add` at
+`r = 0`, `s = 1`, `r' = 1`, `s' = 0`).
 
 ## Main definitions
 
@@ -228,10 +228,10 @@ theorem torsionTheta_def (z : ℍ) (N : ℕ) (r s : ℤ) (u : ℂ) :
   (rfl)
 
 /-- **Translating `G_T` by an `N`-torsion point**: for `S = (r' + s' z) / N`,
-`G_T(u + S) = ζ_N^{r s' - r' s} G_T(u)` with `ζ_N = e^{2π i / N}`. Once `G_T` is identified with
-a function `g_T` on the Weierstrass curve of `E_z` with divisor `[N]^*(T) - [N]^*(O)`, which is not
-done here, this factor is `e_N(S, T)` in the convention `e_N(S, T) = τ_S^* g_T / g_T` of
-`TauCeti.Isogeny.weilPairing`; the opposite convention would give `ζ_N^{r' s - r s'}`. -/
+`G_T(u + S) = ζ_N^{r s' - r' s} G_T(u)` with `ζ_N = e^{2π i / N}`.
+For `N ≥ 1`, `UpperHalfPlane.exists_torsionTheta_functionField` identifies this factor with
+`τ_S^* g_T / g_T` for the rational lift `g_T`, in the convention `e_N(S, T) = τ_S^* g_T / g_T` of
+`TauCeti.Isogeny.weilPairing`. The opposite convention would give `ζ_N^{r' s - r s'}`. -/
 theorem torsionTheta_add (z : ℍ) (N : ℕ) (r s r' s' : ℤ) (u : ℂ) :
     torsionTheta z N r s (u + (r' + s' * z) / N) =
       cexp (2 * π * I / N) ^ (r * s' - r' * s) * torsionTheta z N r s u := by
@@ -306,11 +306,10 @@ theorem meromorphicOrderAt_torsionTheta (z : ℍ) {N : ℕ} (hN : N ≠ 0) (r s 
 /-- **The translation ratio `G_{1/N}(u + z / N) = ζ_N G_{1/N}(u)`**: for `T = 1 / N`, translation
 by `z / N` multiplies `G_T` by `ζ_N = e^{2π i / N}`. Under `t = e^{2π i u}` the points `1 / N` and
 `z / N` are `ζ_N` and `q^{1/N} = e^{2π i z / N}`, and `G_T(u) = g_T(t)` with
-`g_T(t) = θ(t^N / ζ_N) / θ(t^N)`, so this is `g_T(q^{1/N} t) = ζ_N g_T(t)`. Once `G_T` is
-identified with a function on the Weierstrass curve of `E_z` with divisor `[N]^*(T) - [N]^*(O)`,
-which is not done here, this ratio is `e_N(z / N, 1 / N) = e_N(q^{1/N}, ζ_N) = ζ_N` in the
-convention `e_N(S, T) = τ_S^* g_T / g_T` of `TauCeti.Isogeny.weilPairing`, and it is the ratio
-that fixes that convention. The exchanged ratio, translating `G_{z / N}` by `1 / N`, is `ζ_N⁻¹`
+`g_T(t) = θ(t^N / ζ_N) / θ(t^N)`, so this is `g_T(q^{1/N} t) = ζ_N g_T(t)`.
+For `N ≥ 1`, `UpperHalfPlane.exists_torsionTheta_functionField` gives the same translation
+quotient for the rational lift of `G_T` on the Weierstrass curve of `E_z`. The exchanged
+ratio, translating `G_{z / N}` by `1 / N`, is `ζ_N⁻¹`
 (`UpperHalfPlane.torsionTheta_add` at `r = 0`, `s = 1`, `r' = 1`, `s' = 0`). -/
 theorem torsionTheta_one_zero_add_div (z : ℍ) (N : ℕ) (u : ℂ) :
     torsionTheta z N 1 0 (u + z / N) = cexp (2 * π * I / N) * torsionTheta z N 1 0 u := by

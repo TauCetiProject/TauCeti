@@ -27,6 +27,9 @@ yields a nonempty submultiset `S` and an element `q` with `q ::ₘ S ≤ D`, `S.
 
 * `Multiset.abs_sum_le_card_nsmul`: `|s.sum| ≤ s.card • B` when `∀ x ∈ s, |x| ≤ B`.
 * `Multiset.abs_sum_map_le_card_nsmul`: mapped variant `|(s.map f).sum| ≤ s.card • B`.
+* `Multiset.exists_lt_one_of_prod_lt_one`, `Multiset.exists_neg_of_sum_neg`: in a linearly ordered
+  commutative monoid whose operation is monotone, a multiset with product less than `1` (negative
+  sum) has an element less than `1` (a negative element).
 * `Multiset.exists_cons_le_prod_le_and_lt_mul_prod`,
   `Multiset.exists_cons_le_sum_le_and_lt_add_sum`: maximal submultiset product/sum below a
   threshold `n`.
@@ -50,6 +53,16 @@ theorem abs_sum_le_card_nsmul (s : Multiset R) {B : R} (h : ∀ x ∈ s, |x| ≤
 theorem abs_sum_map_le_card_nsmul (s : Multiset ι) (f : ι → R) {B : R}
     (h : ∀ x ∈ s, |f x| ≤ B) : |(s.map f).sum| ≤ s.card • B := by
   simpa using abs_sum_le_card_nsmul (s.map f) (by simpa using h)
+
+/-- In a linearly ordered commutative monoid whose multiplication is monotone, a multiset with
+product less than `1` has an element less than `1`. -/
+@[to_additive
+/-- In a linearly ordered additive commutative monoid whose addition is monotone, a multiset with
+negative sum has a negative element. -/]
+theorem exists_lt_one_of_prod_lt_one {M : Type*} [CommMonoid M] [LinearOrder M] [MulLeftMono M]
+    {s : Multiset M} (h : s.prod < 1) : ∃ x ∈ s, x < 1 := by
+  contrapose! h
+  exact one_le_prod_of_one_le h
 
 /-- If a multiset `D` of elements at most `n` (with `1 ≤ n`) in a linearly ordered commutative
 monoid has product exceeding `n`, then `D` has a nonempty submultiset `S` with `S.prod ≤ n` and an

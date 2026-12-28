@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import TauCeti.AlgebraicGeometry.ValuativeCriterion
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 
 /-!
 # Separated gluing along a common open
@@ -51,17 +52,10 @@ the glued morphism `pushout.desc f g h` is separated if and only if
 theorem IsSeparated.pushout_desc_iff [IsSeparated f] [IsSeparated g] :
     IsSeparated (pushout.desc f g h) ↔ IsClosedImmersion (pullback.lift i j h) := by
   let p := pushout.desc f g h
-  -- Identify the overlap with the intersection of the charts in the glued scheme.
-  have he : (Scheme.isPullback_pushout_of_isOpenImmersion i j).isoPullback.hom ≫
-      pullback.mapDesc (pushout.inl i j) (pushout.inr i j) p =
-        pullback.lift i j h ≫ (pullback.congrHom (pushout.inl_desc f g h)
-          (pushout.inr_desc f g h)).inv := by
-    ext <;> simp [p]
-  have hclosed : IsClosedImmersion (pullback.lift i j h) ↔
-      IsClosedImmersion (pullback.mapDesc (pushout.inl i j) (pushout.inr i j) p) := by
-    rw [← MorphismProperty.cancel_right_of_respectsIso @IsClosedImmersion
-      _ (pullback.congrHom (pushout.inl_desc f g h) (pushout.inr_desc f g h)).inv,
-      ← he, MorphismProperty.cancel_left_of_respectsIso @IsClosedImmersion]
+  have sq := Scheme.isPullback_pushout_of_isOpenImmersion i j
+  have := sq.isIso_pullbackLift
+  have hclosed := IsClosedImmersion.pullbackLift_iff_mapDesc p
+    (pushout.inl_desc f g h) (pushout.inr_desc f g h) sq.w h
   constructor
   · intro hp
     have : IsSeparated p := hp
@@ -146,24 +140,6 @@ theorem IsSeparated.pushout_desc_specMap {R A₁ A₂ A₁₂ : Type u} [CommRin
         Spec.map (CommRingCat.ofHom (algebraMap R A₂))) :
     IsSeparated (pushout.desc _ _ w) := by
   refine (IsSeparated.pushout_desc_iff _ _ _ _ w).mpr ?_
-  -- Through `Spec A₁ ×_R Spec A₂ ≅ Spec (A₁ ⊗_R A₂)`, the overlap map is `Spec` of the
-  -- multiplication `A₁ ⊗_R A₂ → A₁₂`.
-  have e : pullback.lift _ _ w =
-      Spec.map (CommRingCat.ofHom
-        (Algebra.TensorProduct.lift f₁ f₂ fun _ _ ↦ .all _ _).toRingHom) ≫
-        (pullbackSpecIso R _ _).inv := by
-    apply pullback.hom_ext
-    · simp only [AlgHom.toRingHom_eq_coe, Category.assoc, limit.lift_π, PullbackCone.mk_pt,
-        PullbackCone.mk_π_app, pullbackSpecIso_inv_fst, ← Spec.map_comp]
-      congr 1
-      ext
-      simp
-    · simp only [AlgHom.toRingHom_eq_coe, Category.assoc, limit.lift_π, PullbackCone.mk_pt,
-        PullbackCone.mk_π_app, pullbackSpecIso_inv_snd, ← Spec.map_comp]
-      congr 1
-      ext
-      simp
-  rw [e, MorphismProperty.cancel_right_of_respectsIso (P := @IsClosedImmersion)]
-  exact .spec_of_surjective _ hf
+  exact IsClosedImmersion.pullbackLift_specMap f₁ f₂ hf w
 
 end AlgebraicGeometry

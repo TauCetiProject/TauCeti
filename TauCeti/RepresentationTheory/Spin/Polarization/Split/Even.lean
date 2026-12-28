@@ -491,11 +491,13 @@ theorem splitEvenMixedSwap_one (j : Fin n) (hε : IsIdempotentElem (1 : R)) :
 
 end Swap
 
-variable (K : Type u) [Field K]
+/-- The standard split space of `n` hyperbolic planes over a nontrivial commutative ring has rank
+`2 * n`. -/
+theorem finrank_splitEvenSpace (K : Type u) [CommRing K] [Nontrivial K] (n : ℕ) :
+    finrank K (SplitEvenSpace K n) = 2 * n := by
+  simp [finrank_eq_card_basis (splitEvenDualBasis K n), two_mul]
 
-/-- The standard split space of `n` hyperbolic planes has dimension `2 * n`. -/
-theorem finrank_splitEvenSpace (n : ℕ) : finrank K (SplitEvenSpace K n) = 2 * n := by
-  simp [SplitEvenSpace, two_mul]
+variable (K : Type u) [Field K]
 
 /-- The first isotropic summand in the standard split polarization has dimension `n`. -/
 @[simp]

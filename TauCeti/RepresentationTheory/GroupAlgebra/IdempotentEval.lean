@@ -153,11 +153,6 @@ private theorem charEval_sum_smul_mapAlgHom_charIdempotent (hH : IsUnit (Nat.car
 
 variable [HasEnoughRootsOfUnity O (Monoid.exponent H)]
 
-/-- The images in `A[H]` of the character idempotents still sum to `1`. -/
-theorem sum_mapAlgHom_charIdempotent (hH : IsUnit (Nat.card H : O)) :
-    ∑ χ : H →* Oˣ, mapAlgHom H (Algebra.ofId O A) (charIdempotent χ) = 1 := by
-  rw [← map_sum, sum_charIdempotent hH, map_one]
-
 variable (O) in
 /-- **Splitting a group algebra by characters.** Let `H` be a finite commutative group and `O` a
 domain with enough roots of unity in which `#H` is a unit. For every commutative `O`-algebra `A`,
@@ -173,7 +168,7 @@ noncomputable def charEvalPiAlgEquiv (hH : IsUnit (Nat.card H : O)) :
       ⟨fun f ↦ ∑ χ, f χ • mapAlgHom H (Algebra.ofId O A) (charIdempotent χ),
         fun x ↦ by
           simp_rw [AlgHom.pi_apply, ← MonoidHom.mul_mapAlgHom_charIdempotent, ← Finset.mul_sum,
-            sum_mapAlgHom_charIdempotent hH, mul_one],
+            hH.sum_mapAlgHom_charIdempotent, mul_one],
         fun f ↦ funext fun ψ ↦ charEval_sum_smul_mapAlgHom_charIdempotent hH f ψ⟩
 
 /-- The `χ`-coordinate of `charEvalPiAlgEquiv` is evaluation at `χ`. -/

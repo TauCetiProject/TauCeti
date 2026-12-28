@@ -40,11 +40,9 @@ The holomorphic vector fields form the Lie algebra of `PSL₂(ℂ)`, and they ar
 Cauchy–Riemann operator `∂bar` on `TS²`. Their real dimension `6`
 (`OnePoint.finrank_real_holomorphicVectorFields`) agrees with the value
 `n χ + 2 c₁ = 1 · 2 + 2 · 2` of the Riemann–Roch index formula. This file only computes the
-dimension of the kernel: identifying it with the index also needs the vanishing of the cokernel of
-`∂bar` and the evaluation `c₁(TS²)[S²] = 2`. The clutching form of that evaluation, the clutching
-number `2` of `TS²`, is `TauCeti.clutchingNumber_tangentSpace_riemannSphereSquare`; neither the
-vanishing of the cokernel nor the comparison of the clutching number with the `c₁` of the index
-formula is proved here.
+dimension of the space of holomorphic vector fields. That this space is the kernel of the Sobolev
+realization of `∂bar`, whose cokernel vanishes, so that its dimension is the index, is
+`TauCeti.Geometry.Manifold.Instances.OnePoint.Tangent.CauchyRiemann`.
 
 ## Main declarations
 

@@ -11,6 +11,7 @@ import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.IntegralCurve.Prod
+import TauCeti.Topology.Connected.TotallyDisconnected
 import TauCeti.Topology.Order.OrderClosed
 
 /-!
@@ -360,13 +361,15 @@ private theorem exists_tendsto_maximalIntegralCurve_of_finite {l : Filter ℝ}
       exact hw.continuousAt_comp continuous_subtypeVal.continuousAt)
   have hg : Continuous fun y : (univ ×ˢ Icc (0 : ℝ) 1 : Set (M × ℝ)) ↦
       continuationPotential C f y := hf.continuationPotential.continuous.comp continuous_subtypeVal
-  obtain ⟨w, hw, hlim⟩ : ∃ w ∈ Subtype.val ⁻¹' S,
+  obtain ⟨w, ⟨hw, -⟩, hlim⟩ : ∃ w ∈ Subtype.val ⁻¹' S ∩ univ,
       Tendsto (fun t ↦ continuationSlabFlow hv hV hδ hf₀ hf₁ t ⟨z, mem_univ _, hz⟩) l (𝓝 w) := by
     rcases hl with rfl | rfl
-    · exact Flow.exists_tendsto_atTop_of_antitone _ hg _ (hanti _)
-        (hS.preimage Subtype.val_injective.injOn) hrest'
-    · exact Flow.exists_tendsto_atBot_of_antitone _ hg _ (hanti _)
-        (hS.preimage Subtype.val_injective.injOn) hrest'
+    · exact Flow.exists_tendsto_atTop_of_antitone isCompact_univ (.of_forall mem_univ) (hanti _)
+        ((hS.preimage Subtype.val_injective.injOn).inter_of_left _).isDiscrete.isTotallyDisconnected
+        (fun _ _ _ _ ↦ hg.continuousAt) hrest'
+    · exact Flow.exists_tendsto_atBot_of_antitone isCompact_univ (.of_forall mem_univ) (hanti _)
+        ((hS.preimage Subtype.val_injective.injOn).inter_of_left _).isDiscrete.isTotallyDisconnected
+        (fun _ _ _ _ ↦ hg.continuousAt) hrest'
   refine ⟨w, hw, ?_⟩
   rw [← hcoe]
   exact (continuous_subtypeVal.tendsto w).comp hlim

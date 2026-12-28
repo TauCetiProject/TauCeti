@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pushforward
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Action
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Equivariant
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Form
 public import TauCeti.Topology.VectorBundle.SpinStructure.Spinor
@@ -28,7 +30,10 @@ gives the pullback of `A'` along `ι`:
 
 (`TauCeti.SpinCStructure.mpullback_fiberwiseMap_inl_eq_mapCoeff_connectionForm`). This is the
 determinant counterpart of the rotation part `f^* A = dπ ∘ ω`
-(`TauCeti.SpinCStructure.mpullback_fiberwiseMap_frameFiber_eq_mapCoeff_connectionForm`).
+(`TauCeti.SpinCStructure.mpullback_fiberwiseMap_frameFiber_eq_mapCoeff_connectionForm`). Since `A'`
+is the only connection form on `Q` with this property, it is the pushforward of `ω` along `ι`
+(`TauCeti.SpinCStructure.pushforwardForm_connectionForm`, from
+`TauCeti.PrincipalBundle.IsConnectionForm.eq_pushforwardForm`).
 
 **The determinant line.** For every representation `W` of `U(1)` on which `Spinᶜ(n)` acts through
 `det`, the map `ι` identifies `P ×_{Spinᶜ(n)} W` with `Q ×_{U(1)} W`, `[p, w] ↦ [[p, 1], w]`
@@ -43,10 +48,17 @@ associated with `Q` by the standard character
 (`TauCeti.SpinCStructure.covariantDerivative_determinantLine_connectionForm`): the `Spinᶜ`
 connection is compatible with the unitary connection on the determinant line.
 
+## Main definitions
+
+* `TauCeti.SpinCStructure.DetConnection`: the connection forms on the determinant circle bundle,
+  with the action of its gauge group.
+
 ## Main results
 
 * `TauCeti.SpinCStructure.mpullback_fiberwiseMap_inl_eq_mapCoeff_connectionForm`: the determinant
   part of the `Spinᶜ` connection form is the pullback of the circle connection.
+* `TauCeti.SpinCStructure.pushforwardForm_connectionForm`: the circle connection is the pushforward
+  of the `Spinᶜ` connection form along `p ↦ [p, 1]`.
 * `TauCeti.SpinCStructure.covariantDerivative_equivOfEquivariant_inl_connectionForm`: the `Spinᶜ`
   connection and the circle connection induce the same covariant derivative on representations
   of `U(1)`.
@@ -106,6 +118,39 @@ local notation "detInl(" n ")" =>
 -- `minSmoothness ℝ 1 = 1`.
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
+section DetConnection
+
+variable [IsManifold IB ∞ B] (s : SpinCStructure F E n)
+  [ContMDiffFiberBundle ∞ (spinCGroup (realCliffordForm n 0)
+    (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm n 0))) s.P IB IC(n)]
+
+variable (IB) in
+/-- **The connections on the determinant line** of a smooth `Spinᶜ` structure `s`: the connection
+forms on its determinant circle bundle, the first unknown of the Seiberg–Witten equations, with the
+action of the gauge group of that bundle. -/
+abbrev DetConnection : Type _ :=
+  connectionForms Circle (spinCDetCircleBundle n hQ s.P) IB (𝓡 1)
+
+/-- **The gauge action on the connections on the determinant line**, the action of the gauge group
+of the determinant circle bundle on its connection forms. It is the action of the sub-action
+`TauCeti.PrincipalBundle.connectionForms`, stated for `DetConnection` so that instance search finds
+it without unfolding the bundle. -/
+instance : MulAction (gaugeGroup Circle (spinCDetCircleBundle n hQ s.P) IB (𝓡 1))
+    (s.DetConnection IB) :=
+  SubMulAction.mulAction _
+
+/-- The scalar action underlying the gauge action on the connections on the determinant line,
+stated directly so that instance search finds it without unfolding the bundle. -/
+instance : SMul (gaugeGroup Circle (spinCDetCircleBundle n hQ s.P) IB (𝓡 1)) (s.DetConnection IB) :=
+  SemigroupAction.toSMul
+
+variable {s} in
+/-- A connection on the determinant line is a connection form. -/
+theorem DetConnection.isConnectionForm (A : s.DetConnection IB) : IsConnectionForm A.val :=
+  mem_connectionForms_iff.1 A.property
+
+end DetConnection
+
 variable [IsManifold IB ∞ B] [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [FiberBundle F E] [VectorBundle ℝ F E] [ContMDiffVectorBundle ∞ F E IB]
   [IsContMDiffRiemannianBundle IB ∞ F E] [ContinuousFiberNorm F E]
@@ -162,6 +207,19 @@ theorem mpullback_fiberwiseMap_inl_eq_mapCoeff_connectionForm :
   -- `d det` is the second component of `e`.
   exact h₂.trans (h₁.symm.trans (congrArg (fun L ↦ SmoothForm.mapCoeff L
     (s.connectionForm hs A A')) (groupLieAlgebraMap_det n hQ).symm))
+
+/-- **The `Spinᶜ` connection form pushes forward to the circle connection.** For connection forms
+`A` on `Fr(E)` and `A'` on the determinant circle bundle `Q`, the pushforward of the `Spinᶜ`
+connection form `ω` along `ι : p ↦ [p, 1]` and the determinant `det : Spinᶜ(n) → U(1)` is `A'`:
+it is the only connection form on `Q` whose pullback along `ι` is `d det ∘ ω`. -/
+theorem pushforwardForm_connectionForm [FiniteDimensional ℝ EB] [T2Space B] [SigmaCompactSpace B]
+    (hA : IsConnectionForm A) (hA' : IsConnectionForm A') :
+    pushforwardForm IC(n) (𝓡 1) detInl(n)
+        (contMDiff_fiberwiseMap_inl_spinCDetCircleBundle (R := s.P) n hQ) (det _ hQ)
+        (s.connectionForm hs A A') = A' :=
+  ((s.isConnectionForm_connectionForm hs A A' hA hA').eq_pushforwardForm (contMDiff_realDet n hQ)
+    (fun _ _ _ ↦ inl_op_smul_spinCDetCircleBundle n hQ _ _) hA'
+    (s.mpullback_fiberwiseMap_inl_eq_mapCoeff_connectionForm hs A A')).symm
 
 section Representation
 

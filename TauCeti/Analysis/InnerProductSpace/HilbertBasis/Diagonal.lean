@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Adjoint
-public import Mathlib.Analysis.InnerProductSpace.l2Space
-public import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
+public import TauCeti.Analysis.Normed.Lp.Diagonal.Positive
 public import TauCeti.Analysis.Normed.Operator.Compact.Orthonormal
 import Mathlib.Analysis.Normed.Group.Tannery
 
@@ -22,7 +20,8 @@ homomorphism from `ℓ^∞(ι, 𝕜)` to the bounded operators on `E`, so any tw
 commute. The operator norm of `b.diagonal m` is the supremum norm of `m`, the operator determines
 `m`, and it acts on the basis vectors by `b.diagonal m (b i) = m i • b i`. The adjoint of
 `b.diagonal m` is the diagonal operator with the conjugate entries `star m`, so a diagonal operator
-with real entries is self-adjoint.
+with real entries is self-adjoint, and a diagonal operator is positive exactly when its entries
+are nonnegative.
 
 Diagonal operators are continuous in their entries for the strong operator topology on bounded
 sets: if `m_a → m` pointwise on `ι` and `‖m_a‖ ≤ C`, then `b.diagonal m_a x → b.diagonal m x` for
@@ -44,6 +43,8 @@ which tend to zero for a compact operator.
 * `HilbertBasis.diagonal_injective`: the entries are determined by the operator.
 * `HilbertBasis.adjoint_diagonal`, `HilbertBasis.isSelfAdjoint_diagonal`: the adjoint of
   `b.diagonal m` is `b.diagonal (star m)`.
+* `HilbertBasis.diagonal_nonneg_iff`: `b.diagonal m` is positive exactly when every `m i` is
+  nonnegative.
 * `HilbertBasis.tendsto_diagonal_apply`: strong continuity in the entries.
 * `HilbertBasis.isCompactOperator_diagonal_iff`: compactness of a diagonal operator.
 -/
@@ -205,6 +206,19 @@ theorem coe_diagonal_eq_comp (m : ℓ^∞(ι, 𝕜)) :
   apply b.repr.injective
   ext i
   simp [lp.diagonalCLM_apply]
+
+open scoped ComplexOrder in
+/-- A diagonal operator is positive exactly when its entries are nonnegative: conjugation by the
+isometry `b.repr` carries it to `lp.diagonalCLM m`, whose positivity is
+`lp.isPositive_diagonalCLM_iff`. -/
+@[simp]
+theorem diagonal_nonneg_iff {m : ℓ^∞(ι, 𝕜)} : 0 ≤ b.diagonal m ↔ ∀ i, 0 ≤ m i := by
+  rw [ContinuousLinearMap.nonneg_iff_isPositive, ← lp.isPositive_diagonalCLM_iff,
+    ← ContinuousLinearMap.isPositive_toLinearMap_iff,
+    ← ContinuousLinearMap.isPositive_toLinearMap_iff,
+    ← LinearMap.isPositive_linearIsometryEquiv_conj_iff b.repr.symm]
+  refine Iff.of_eq (congrArg _ (LinearMap.ext fun x ↦ ?_))
+  simp [coe_diagonal_eq_comp]
 
 /-- **Compact diagonal operators.** A diagonal operator `b.diagonal m` is compact if and only if its
 entries `m i` tend to zero along the cofinite filter. -/

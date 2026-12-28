@@ -7,8 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Basic
 public import TauCeti.Analysis.BoundedVariation.MinkowskiContent
-import TauCeti.Analysis.BoundedVariation.SmoothApproximation
-import TauCeti.Analysis.Sobolev.W1p.LevelSet
 
 /-!
 # Steiner symmetrization, parallel sets and perimeter
@@ -35,17 +33,6 @@ symmetral of a closed set `s` of finite volume is at most the lower outer Minkow
 parallel sets `K + t • closedBall 0 1` of a compact set `K` has right derivative `D` at `t = 0`,
 then `P(S K) ≤ D` (`TauCeti.perimeter_steinerSymmetrization_le_of_hasDerivWithinAt`).
 
-**Steiner symmetrization does not increase perimeter**: `P(S s) ≤ P(s)` for every null-measurable
-set `s` of finite volume (`TauCeti.perimeter_steinerSymmetrization_le`). The closed regular
-superlevel sets `{u ≥ t}` of compactly supported smooth functions have outer Minkowski content
-equal to their perimeter (`ContDiff.tendsto_volume_thickening_sdiff_div`), so the bound above
-gives `P(S F) ≤ P(F)` for them. Every set of finite volume is approximated by such sets in volume
-and in perimeter (`MeasureTheory.NullMeasurableSet.exists_smooth_perimeter_approximation`), and
-regular levels are null. Steiner symmetrization contracts the volume of symmetric differences
-(`TauCeti.volume_steinerSymmetrization_symmDiff_le`), so the symmetrals of the approximations
-converge in measure to `S s`, and lower semicontinuity of the perimeter
-(`TauCeti.perimeter_le_liminf`) concludes.
-
 The inclusion is proved line by line. If `p` lies in the symmetral and `x` is within `r` of `p`,
 write `x - p = q + c • e` with `q` orthogonal to `e`. The section of `thickening r s` through
 `x` contains a translate of the open `ρ`-neighbourhood of the section of `s` through `p`, where
@@ -66,7 +53,7 @@ along `e`.
 public section
 
 open MeasureTheory Metric Filter Set TopologicalSpace
-open scoped ENNReal Pointwise RealInnerProductSpace Topology symmDiff
+open scoped ENNReal Pointwise RealInnerProductSpace Topology
 
 namespace TauCeti
 
@@ -231,58 +218,5 @@ theorem perimeter_steinerSymmetrization_le_of_hasDerivWithinAt (e : E) (he : ‖
         liminf_le_liminf (.of_forall fun ε => ENNReal.div_le_div_right
           (measure_mono (sdiff_subset_sdiff_left (thickening_subset_cthickening ε K))) _)
     _ = ENNReal.ofReal D := (hK.tendsto_measure_cthickening_sdiff_div hD).liminf_eq
-
-/-- **Steiner symmetrization does not increase perimeter.** For every null-measurable set `s` of
-finite volume and every unit vector `e`, the Steiner symmetral of `s` in direction `e` has
-perimeter at most that of `s`. No boundedness or regularity is assumed, and the perimeter of `s`
-may be infinite. -/
-theorem perimeter_steinerSymmetrization_le (e : E) (he : ‖e‖ = 1) {s : Set E}
-    (hs : NullMeasurableSet s volume) (hfin : volume s ≠ ∞) :
-    perimeter volume ⊤ (steinerSymmetrization e he s) ≤ perimeter volume ⊤ s := by
-  obtain ⟨u, t, hprop, hsymm, hP⟩ := hs.exists_smooth_perimeter_approximation hfin
-  -- Approximate `s` by the closed regular superlevel sets `F k = {u k ≥ t k}`, which agree almost
-  -- everywhere with the open ones `{u k > t k}` since regular levels are null.
-  set F : ℕ → Set E := fun k => {x | t k ≤ u k x}
-  have hreg (k : ℕ) (x : E) (hx : u k x = t k) : fderiv ℝ (u k) x ≠ 0 := fun h0 => by
-    obtain ⟨v, hv⟩ := (hprop k).2.2.2.1 x hx 1
-    simp [h0] at hv
-  have hFae (k : ℕ) : F k =ᵐ[volume] {x | t k < u k x} := by
-    have hnull := ((hprop k).1.of_le (by simp)).measure_setOf_eq_eq_zero_of_fderiv_ne_zero
-      (mu := volume) (hreg k)
-    have hF : F k = {x | t k < u k x} ∪ {x | u k x = t k} := by
-      ext x
-      simp [F, le_iff_lt_or_eq, eq_comm]
-    rw [hF]
-    exact union_ae_eq_left_of_ae_eq_empty (ae_eq_empty.2 hnull)
-  have hFc (k : ℕ) : IsClosed (F k) := isClosed_le continuous_const (hprop k).1.continuous
-  have hFm (k : ℕ) : NullMeasurableSet (F k) volume := (hFc k).measurableSet.nullMeasurableSet
-  have hFfin (k : ℕ) : volume (F k) ≠ ∞ := by
-    rw [measure_congr (hFae k)]
-    exact ne_top_of_le_ne_top (hprop k).2.2.2.2.1.measure_lt_top.ne (measure_mono subset_closure)
-  -- Each `F k` has outer Minkowski content `P(F k)`, which bounds the perimeter of its symmetral.
-  have hstep (k : ℕ) : perimeter volume ⊤ (steinerSymmetrization e he (F k)) ≤
-      perimeter volume ⊤ (F k) :=
-    (perimeter_steinerSymmetrization_le_liminf e he (hFc k) (hFfin k)).trans_eq
-      ((hprop k).1.tendsto_volume_thickening_sdiff_div (hprop k).2.1 (hprop k).2.2.1.1
-        (hreg k)).liminf_eq
-  have hPF : Tendsto (fun k => perimeter volume ⊤ (F k)) atTop (𝓝 (perimeter volume ⊤ s)) :=
-    hP.congr fun k => (perimeter_congr_ae (ae_restrict_of_ae (hFae k))).symm
-  -- The symmetrals converge in measure, and the perimeter is lower semicontinuous.
-  have hconv : Tendsto (fun k => volume (steinerSymmetrization e he (F k) ∆
-      steinerSymmetrization e he s)) atTop (𝓝 0) := by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsymm
-      (fun _ => zero_le) fun k => ?_
-    exact (volume_steinerSymmetrization_symmDiff_le e he (hFm k) hs).trans_eq
-      (measure_congr ((hFae k).symmDiff .rfl))
-  calc perimeter volume ⊤ (steinerSymmetrization e he s)
-      ≤ liminf (fun k => perimeter volume ⊤ (steinerSymmetrization e he (F k))) atTop :=
-        perimeter_le_liminf
-          (.of_forall fun k => nullMeasurableSet_steinerSymmetrization e he (hFm k))
-          (nullMeasurableSet_steinerSymmetrization e he hs) fun K _ _ =>
-            tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hconv
-              (fun _ => zero_le) fun _ => measure_mono inter_subset_left
-    _ ≤ liminf (fun k => perimeter volume ⊤ (F k)) atTop :=
-        liminf_le_liminf (.of_forall hstep)
-    _ = perimeter volume ⊤ s := hPF.liminf_eq
 
 end TauCeti

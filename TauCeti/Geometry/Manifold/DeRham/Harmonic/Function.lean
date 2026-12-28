@@ -47,6 +47,15 @@ one-forms: `G (df) = d (G f)` and `G (d*β) = d* (G β)`
 `TauCeti.greenOperatorTop_mextDerivₗ_eq_mextDerivₗ_greenOperatorZero`,
 `TauCeti.greenOperatorZero_codifferential_eq_codifferential_greenOperatorTop` when `m = 1`).
 
+**On sections.** Read on the smooth sections of the bundle `Λ⁰ T*M`, as the Hodge Laplacian
+`TauCeti.hodgeLaplacianSection` is, the Green operator is `TauCeti.greenOperatorZeroSection`.
+There `G` commutes with `Δ`, and `Δ G Δ = Δ` and `G Δ G = G`, so `G` is the group inverse `Δ^#` of
+`Δ` (`TauCeti.groupInverse_hodgeLaplacianSection_zero`). In this form its complexification is a
+classical pseudodifferential operator of order `-2`
+(`complexifyLinearMap_greenOperatorZeroSection_mem_sectionClassicalPseudodifferentialOperators`
+in the namespace `TauCeti`, in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge.Ends`).
+
 **The Hodge star.** The Hodge star `⋆ : Ω⁰(M) → Ωᵐ(M)` commutes with `Δ`, so it carries the
 harmonic projection and the Green operator of functions to those of top forms:
 `⋆ (H f) = H (⋆f)` and `⋆ (G f) = G (⋆f)` (`TauCeti.hodgeStar_harmonicProjectionZero`,
@@ -68,6 +77,7 @@ class of `G f` is orthogonal to them and is sent by `(d_w)† d_w` to the class 
 
 * `TauCeti.harmonicProjectionZero`: the harmonic projection of smooth functions.
 * `TauCeti.greenOperatorZero`: the Green operator of the Hodge Laplacian on smooth functions.
+* `TauCeti.greenOperatorZeroSection`: the same operator on the smooth sections of `Λ⁰ T*M`.
 
 ## Main results
 
@@ -82,6 +92,7 @@ class of `G f` is orthogonal to them and is sent by `(d_w)† d_w` to the class 
   `G f`.
 * `TauCeti.greenOperator_mextDerivₗ_eq_mextDerivₗ_greenOperatorZero`,
   `TauCeti.greenOperatorZero_codifferential`: `G (df) = d (G f)` and `G (d*β) = d* (G β)`.
+* `TauCeti.groupInverse_hodgeLaplacianSection_zero`: on sections, `G` is the group inverse of `Δ`.
 * `TauCeti.hodgeStar_harmonicProjectionZero`, `TauCeti.hodgeStar_greenOperatorZero`: the Hodge
   star intertwines the objects of degree zero with those of the top degree.
 * `TauCeti.toL2Form_harmonicProjectionZero`: the `L²` class of `H f` is the orthogonal projection
@@ -350,6 +361,68 @@ theorem codifferential_mextDerivₗ_greenOperatorZero (hl' : 0 + 1 + k = m)
         (mextDerivₗ 𝓘(ℝ, CoordinateSpace n) 0 (greenOperatorZero o hl f)) =
       f - harmonicProjectionZero o hl f := by
   rw [← SmoothForm.hodgeLaplacian_zero_add_one o hl hl', hodgeLaplacian_greenOperatorZero]
+
+/-! ### The Green operator on sections -/
+
+/-- **The Green operator on sections** of functions: the Green operator
+`TauCeti.greenOperatorZero` of smooth functions, read on the smooth sections of the bundle
+`Λ⁰ T*M`, as the Hodge Laplacian `TauCeti.hodgeLaplacianSection` is. -/
+def greenOperatorZeroSection :
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ,
+        fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x⟯ →ₗ[ℝ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ,
+        fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x⟯ :=
+  (SmoothBundleForm.toContMDiffSectionEquiv 𝓘(ℝ, CoordinateSpace n) ℝ (Trivial M ℝ) 0).conj
+    (greenOperatorZero o hl)
+
+/-- The section `G s` is the Green operator of the smooth function `s`. -/
+@[simp]
+theorem ofContMDiffSection_greenOperatorZeroSection
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ,
+      fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x⟯) :
+    SmoothBundleForm.ofContMDiffSection (greenOperatorZeroSection o hl s) =
+      greenOperatorZero o hl (SmoothBundleForm.ofContMDiffSection s) := by
+  simp [greenOperatorZeroSection, LinearEquiv.conj_apply]
+
+/-- **The Green operator commutes with the Hodge Laplacian** on the smooth sections of `Λ⁰ T*M`. -/
+theorem commute_hodgeLaplacianSection_greenOperatorZeroSection :
+    Commute (hodgeLaplacianSection o hl) (greenOperatorZeroSection o hl) :=
+  LinearMap.ext fun s ↦ SmoothBundleForm.ofContMDiffSection_injective <| by
+    simp [ofContMDiffSection_hodgeLaplacianSection, greenOperatorZero_hodgeLaplacian]
+
+/-- **`Δ G Δ = Δ`** on the smooth sections of `Λ⁰ T*M`. -/
+theorem hodgeLaplacianSection_comp_greenOperatorZeroSection_comp_hodgeLaplacianSection :
+    hodgeLaplacianSection o hl ∘ₗ greenOperatorZeroSection o hl ∘ₗ hodgeLaplacianSection o hl =
+      hodgeLaplacianSection o hl :=
+  LinearMap.ext fun s ↦ SmoothBundleForm.ofContMDiffSection_injective <| by
+    simp [ofContMDiffSection_hodgeLaplacianSection, hodgeLaplacian_harmonicProjectionZero]
+
+/-- **`G Δ G = G`** on the smooth sections of `Λ⁰ T*M`. -/
+theorem greenOperatorZeroSection_comp_hodgeLaplacianSection_comp_greenOperatorZeroSection :
+    greenOperatorZeroSection o hl ∘ₗ hodgeLaplacianSection o hl ∘ₗ greenOperatorZeroSection o hl =
+      greenOperatorZeroSection o hl :=
+  LinearMap.ext fun s ↦ SmoothBundleForm.ofContMDiffSection_injective <| by
+    simp [ofContMDiffSection_hodgeLaplacianSection]
+
+/-- The range and the kernel of the Hodge Laplacian on the smooth sections of `Λ⁰ T*M` are
+complementary. -/
+theorem isCompl_range_ker_hodgeLaplacianSection_zero :
+    IsCompl (LinearMap.range (hodgeLaplacianSection o hl))
+      (LinearMap.ker (hodgeLaplacianSection o hl)) :=
+  LinearMap.isCompl_range_ker_of_commute
+    (commute_hodgeLaplacianSection_greenOperatorZeroSection o hl)
+    (hodgeLaplacianSection_comp_greenOperatorZeroSection_comp_hodgeLaplacianSection o hl)
+
+/-- **The Green operator is the group inverse of the Hodge Laplacian** on the smooth sections of
+`Λ⁰ T*M`: it vanishes on the harmonic functions and inverts `Δ` on its range. -/
+theorem groupInverse_hodgeLaplacianSection_zero
+    (h : IsCompl (LinearMap.range (hodgeLaplacianSection o hl))
+      (LinearMap.ker (hodgeLaplacianSection o hl))) :
+    (hodgeLaplacianSection o hl).groupInverse h = greenOperatorZeroSection o hl :=
+  LinearMap.groupInverse_eq_of_commute h
+    (commute_hodgeLaplacianSection_greenOperatorZeroSection o hl)
+    (hodgeLaplacianSection_comp_greenOperatorZeroSection_comp_hodgeLaplacianSection o hl)
+    (greenOperatorZeroSection_comp_hodgeLaplacianSection_comp_greenOperatorZeroSection o hl)
 
 /-! ### The Green operator, the exterior derivative and the codifferential -/
 

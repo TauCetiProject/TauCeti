@@ -23,8 +23,8 @@ those results can be read for `volume`.
 * An instance stating that the volume on the unit circle `UnitAddCircle` is a probability measure.
 * `TauCeti.UnitAddCircle.map_mul_toCircle_haarAddCircle`: rotating the circle-valued variable
   `z ↦ z.toCircle` of Haar probability by a fixed point of the circle preserves its law.
-* `TauCeti.UnitAddCircle.haarAddCircle_eq_volume`: on the unit circle the Haar probability
-  measure is the volume.
+* `TauCeti.UnitAddCircle.volume_eq_haarAddCircle`: the volume on the unit circle is the Haar
+  probability measure.
 * `TauCeti.UnitAddTorus.volume_eq_pi_haarAddCircle`: the volume on the unit torus is the product of
   the Haar probability measures on its circle factors.
 * `TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume`: the Fourier coefficients on the unit
@@ -32,8 +32,8 @@ those results can be read for `volume`.
 * `TauCeti.UnitAddCircle.map_coe_restrict_Ioc` and `TauCeti.UnitAddTorus.map_coe_restrict_pi_Ioc`:
   an interval of length `n` covers the circle evenly, and a cube of side `n` the torus: Lebesgue
   measure on it, pushed forward, is `n`, or `nᵈ`, times the Haar probability measure.
-* `TauCeti.UnitAddCircle.volume_eq_haarAddCircle`: the volume on the unit circle is the Haar
-  probability measure.
+* `TauCeti.UnitAddTorus.measurePreserving_coe_pi_Ioc`: the covering map of the torus carries
+  Lebesgue measure on any half-open unit cube to the volume.
 * `TauCeti.UnitAddCircle.measurePreserving_coe_Icc` and
   `TauCeti.UnitAddCircle.measurePreserving_equivIoc`: the covering map restricted to the
   fundamental domain `[0, 1]`, and its inverse reading a point of the circle in `(0, 1]`,
@@ -74,9 +74,9 @@ theorem map_mul_toCircle_haarAddCircle (a : Circle) :
   rw [hrot, ← Measure.map_map hm (measurable_add_const θ),
     (measurePreserving_add_right AddCircle.haarAddCircle θ).map_eq]
 
-/-- On the unit circle `ℝ / ℤ`, of length one, the Haar probability measure is the volume. -/
-theorem haarAddCircle_eq_volume :
-    (AddCircle.haarAddCircle : Measure UnitAddCircle) = volume := by
+/-- The volume on the unit circle `ℝ / ℤ`, of length one, is the Haar probability measure. -/
+theorem volume_eq_haarAddCircle :
+    (volume : Measure UnitAddCircle) = AddCircle.haarAddCircle := by
   rw [AddCircle.volume_eq_smul_haarAddCircle, ENNReal.ofReal_one, one_smul]
 
 /-- **An interval of length `n` covers the circle `n` times**: Lebesgue measure on `(a, a + n]`,
@@ -92,14 +92,9 @@ theorem map_coe_restrict_Ioc (a : ℝ) (n : ℕ) :
       rw [← add_assoc, Ioc_union_Ioc_eq_Ioc (by linarith [n.cast_nonneg (α := ℝ)]) (by linarith)]
     rw [hU, Measure.restrict_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc,
       Measure.map_add _ _ (by fun_prop), ih, (UnitAddCircle.measurePreserving_mk (a + n)).map_eq,
-      ← haarAddCircle_eq_volume]
+      volume_eq_haarAddCircle]
     push_cast
     rw [add_smul, one_smul]
-
-/-- The volume on the unit circle `ℝ / ℤ` is the Haar probability measure. -/
-theorem volume_eq_haarAddCircle :
-    (volume : Measure UnitAddCircle) = AddCircle.haarAddCircle := by
-  rw [AddCircle.volume_eq_smul_haarAddCircle, ENNReal.ofReal_one, one_smul]
 
 /-- A measure-preserving coordinate in the unit additive circle gives a circle-valued variable
 whose law is unchanged by rotation. -/
@@ -172,6 +167,15 @@ theorem map_coe_restrict_pi_Ioc (a : d → ℝ) (n : ℕ) :
   refine Measure.pi_eq fun s _ ↦ ?_
   simp only [smul_apply, Measure.pi_pi, ENNReal.smul_def, smul_eq_mul,
     Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, ENNReal.coe_pow]
+
+/-- Reducing coordinates modulo `1` carries Lebesgue measure on the half-open unit cube
+`∏ᵢ (aᵢ, aᵢ + 1]` with any lower corner `a` to the volume of the torus `(ℝ / ℤ)^d`. -/
+theorem measurePreserving_coe_pi_Ioc (a : d → ℝ) :
+    MeasurePreserving (fun (t : d → ℝ) i ↦ (t i : UnitAddCircle))
+      (volume.restrict (univ.pi fun i ↦ Ioc (a i) (a i + 1))) volume := by
+  refine ⟨by fun_prop, ?_⟩
+  rw [volume_eq_pi_haarAddCircle]
+  simpa only [Nat.cast_one, one_pow, one_smul] using map_coe_restrict_pi_Ioc a 1
 
 /-- Reducing the angles modulo `1` carries the uniform measure on `[0,1]^d` to the Haar measure of
 the torus `(ℝ / ℤ)^d`. -/

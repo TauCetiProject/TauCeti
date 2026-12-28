@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Toric.Delzant.FacetRing.Basic
 public import TauCeti.Geometry.Toric.Delzant.FacetRing.PointClass
 
 import Mathlib.Algebra.BigOperators.Option
-import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
 # The facet presentation of a corner chop
@@ -592,7 +592,7 @@ theorem IsDelzant.eventually_mk_cornerChopPullback_eq_pointClass (hV : 0 < finra
   simp only [cornerChopPullback_X, hj's, ↓reduceIte, add_zero, map_mul, map_prod,
     Function.Embedding.some_apply]
   -- Since `D (some j') E = 0`, the factors `D (some l) + E` multiply `D (some j')` as `D (some l)`.
-  exact Finset.mul_prod_add_eq_of_mul_eq_zero _ hj'E _
+  exact Finset.mul_prod_congr _ fun _ _ ↦ by rw [mul_add, hj'E, add_zero]
 
 end ExceptionalDivisor
 

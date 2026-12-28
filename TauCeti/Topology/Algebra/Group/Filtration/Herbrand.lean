@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Index
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import TauCeti.GroupTheory.Index.Supremum
 public import TauCeti.Topology.Algebra.Group.Filtration.Equiv
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Topology.Order.IntermediateValue
 
 /-!
@@ -58,13 +59,16 @@ steps of index `t ≥ 0` and carries `H` onto `H'` identifies `ψ_H` with `ψ_{H
 * `TauCeti.GroupFiltration.strictMono_herbrandPsi`,
   `TauCeti.GroupFiltration.continuous_herbrandPsi`,
   `TauCeti.GroupFiltration.surjective_herbrandPsi`: `ψ_H` is a strictly increasing continuous
-  bijection of `ℝ` when every `G(t)·H` has finite index.
+  bijection of `ℝ` when every `G(t)·H` has finite index; it maps `[0, ∞)` onto itself
+  (`TauCeti.GroupFiltration.image_herbrandPsi_Ici_zero`).
 * `TauCeti.GroupFiltration.lipschitzOnWith_herbrandPsi`,
   `TauCeti.GroupFiltration.lipschitzWith_herbrandPsi`: `ψ_H` is Lipschitz on `(-∞, u]` with
   constant `[G : G(u)·H] / f_H`, and Lipschitz with constant `[G : H] / f_H` for `H` of finite
   index.
 * `TauCeti.GroupFiltration.herbrandPsi_sub_herbrandPsi_of_forall_eq`: `ψ_H` is affine where the
   index `[G : G(t)·H]` is constant.
+* `TauCeti.GroupFiltration.hasDerivAt_herbrandPsi`: at `t ≥ 0` where the index does not jump,
+  `ψ_H` has derivative `[G : G(t)·H] / f_H`.
 * `TauCeti.GroupFiltration.herbrandPsi_eq_id`: `ψ_H` is the identity when `[G : G(t)·H] = f_H`
   for every `t ≥ 0`; in particular `ψ_G` is the identity (`herbrandPsi_top`). The same holds for
   the order automorphism (`herbrandPsiOrderIso_eq_refl`, `herbrandPsiOrderIso_top`).
@@ -236,6 +240,27 @@ theorem herbrandPsi_eq_id (h : ∀ t, 0 ≤ t → (F t ⊔ H).index = (F 0 ⊔ H
   · have := herbrandPsi_sub_herbrandPsi_of_forall_eq le_rfl hu fun t ht _ ↦ h t ht.le
     rwa [herbrandPsi_zero, sub_zero, sub_zero, div_self (index_sup_pos 0).ne', mul_one] at this
 
+/-- **The derivative of `ψ_H`**: at a point `t ≥ 0` where the index `[G : G(t)·H]` does not jump,
+`ψ_H` is differentiable with derivative `[G : G(t)·H] / f_H`; at `t = 0` this is `1`. The index is
+monotone in `t`, so it jumps only on a countable set. -/
+theorem hasDerivAt_herbrandPsi {t : ℝ} (ht : 0 ≤ t)
+    (hc : ContinuousAt (fun s ↦ ((F s ⊔ H).index : ℝ)) t) :
+    HasDerivAt (F.herbrandPsi H) ((F t ⊔ H).index / (F 0 ⊔ H).index) t := by
+  have hmono : Monotone fun s ↦ ((F s ⊔ H).index : ℝ) := Nat.mono_cast.comp monotone_index_sup
+  -- On `[0, ∞)`, `ψ_H` is the integral `(1/f_H) ∫_0^u [G : G(s)·H] ds`.
+  have hI := (HasDerivAt.div_const (integral_hasDerivAt_right (intervalIntegrable_index_sup 0 t)
+    hmono.measurable.stronglyMeasurable.stronglyMeasurableAtFilter hc)
+      ((F 0 ⊔ H).index : ℝ)).hasDerivWithinAt (s := Ici 0)
+  have hR := hI.congr (fun u hu ↦ herbrandPsi_of_nonneg hu) (herbrandPsi_of_nonneg ht)
+  rcases ht.lt_or_eq with ht | rfl
+  · exact hR.hasDerivAt (Ici_mem_nhds ht)
+  -- At `0`, `ψ_H` is the identity on the left, of slope `f_H / f_H = 1`.
+  have hL : HasDerivWithinAt (F.herbrandPsi H) ((F 0 ⊔ H).index / (F 0 ⊔ H).index) (Iic 0) 0 := by
+    rw [div_self (index_sup_pos 0).ne']
+    exact (hasDerivAt_id 0).hasDerivWithinAt.congr (fun u hu ↦ herbrandPsi_of_nonpos hu)
+      (herbrandPsi_of_nonpos le_rfl)
+  simpa only [Iic_union_Ici, hasDerivWithinAt_univ] using hL.union hR
+
 end FiniteIndexSup
 
 section FiniteIndex
@@ -358,6 +383,11 @@ every `t ≥ 0`, then `herbrandPsiOrderIso` is the identity order isomorphism. -
 theorem herbrandPsiOrderIso_eq_refl (h : ∀ t, 0 ≤ t → (F t ⊔ H).index = (F 0 ⊔ H).index) :
     F.herbrandPsiOrderIso H = OrderIso.refl ℝ :=
   OrderIso.ext (herbrandPsi_eq_id h)
+
+variable (F H) in
+/-- `ψ_H` maps `[0, ∞)` onto itself, when every `G(t)·H` has finite index. -/
+theorem image_herbrandPsi_Ici_zero : F.herbrandPsi H '' Ici 0 = Ici 0 := by
+  rw [← coe_herbrandPsiOrderIso, OrderIso.image_Ici, coe_herbrandPsiOrderIso, herbrandPsi_zero]
 
 end FiniteIndexSup
 

@@ -61,6 +61,8 @@ with the Green function of the ball in
   `TauCeti.harmonicOnNhd_rescaledBallGreenKernel`: the corrector is harmonic in the ball in each
   variable, the kernel off its pole.
 * `TauCeti.exists_abs_rescaledBallGreenKernel_le`: `|G_{c,R}(x, y)| ≤ |Φ(x - y)| + C` on the ball.
+* `TauCeti.continuous_rescaledBallGreenKernel_one`: in dimension one the kernel is jointly
+  continuous, also on the diagonal.
 * `TauCeti.integrableOn_ball_rescaledBallGreenKernel`,
   `TauCeti.setIntegral_ball_rescaledBallGreenKernel_le`: on a ball `B(z, r)` with closure in
   `B(c, R)` the kernel is integrable and satisfies the super-mean-value inequality.
@@ -391,6 +393,17 @@ theorem setIntegral_ball_rescaledBallGreenKernel_le {c x z : EuclideanSpace ℝ 
     ((harmonicOnNhd_rescaledBallGreenCorrector hx).mono hsub).setIntegral_ball_eq, smul_eq_mul,
     rescaledBallGreenKernel_def, mul_sub]
   linarith
+
+/-- **The Green kernel of an interval is continuous.** In dimension one the Green kernel
+`TauCeti.rescaledBallGreenKernel 1 c R` is jointly continuous, also on the diagonal: its
+Newtonian part is `-|x - y| / 2`, and its corrector is the square root of a square. -/
+@[fun_prop]
+theorem continuous_rescaledBallGreenKernel_one (c : EuclideanSpace ℝ (Fin 1)) (R : ℝ) :
+    Continuous (Function.uncurry (rescaledBallGreenKernel 1 c R)) := by
+  unfold Function.uncurry
+  simp_rw [rescaledBallGreenKernel_def, newtonianKernel_one, rescaledBallGreenCorrector_def,
+    ballGreenCorrector_def]
+  fun_prop (disch := norm_num)
 
 /-- The Green kernel of `B(c, R)` is jointly measurable. -/
 @[fun_prop]

@@ -19,7 +19,8 @@ representatives: by the double-limit formula a morphism `mk Y ⟶ mk Z` is a com
 germs of stage maps `Y.obj i ⟶ Z.obj j`, and its image is the family of germs of their images
 under `G`. The two comparison isomorphisms are compatible with the stage projections
 (`CategoryTheory.Functor.limCompMapProIso_hom_app_π`), which determines `limCompMapProIso` from
-`constCompMapProIso`.
+`constCompMapProIso`. In particular `G.mapPro` inverts every levelwise map of diagrams whose
+components `G` inverts (`CategoryTheory.Functor.isIso_mapPro_map_lim_map`).
 
 This is how levelwise invariants of pro-objects are formed: applying the path-component functor
 or a homotopy-group functor to every stage of a pro-simplicial set gives a pro-set or a pro-group,
@@ -329,6 +330,16 @@ theorem mapPro_map_limCompMapProIso_hom_app_π {Y : I ⥤ C} {Z : J ⥤ C}
   dsimp only [comp_obj, comp_map] at hn
   rw [limCompMapProIso_hom_app_π, limCompMapProIso_hom_app_π_assoc, ← G.mapPro.map_comp_assoc,
     h, G.mapPro.map_comp_assoc, hn]
+
+/-- The prolongation of `G` inverts a levelwise map of cofiltered diagrams whose components `G`
+sends to isomorphisms. -/
+theorem isIso_mapPro_map_lim_map {F F' : I ⥤ C} (a : F ⟶ F') [∀ i, IsIso (G.map (a.app i))] :
+    IsIso (G.mapPro.map (Pro.lim.map a)) := by
+  have (i : I) : IsIso ((Functor.whiskerRight a G).app i) :=
+    inferInstanceAs (IsIso (G.map (a.app i)))
+  have : IsIso (Functor.whiskerRight a G) := NatIso.isIso_of_isIso_app _
+  exact (NatIso.isIso_map_iff G.limCompMapProIso a).2
+    (inferInstanceAs (IsIso (Pro.lim.map (Functor.whiskerRight a G))))
 
 /-- The prolongation of the identity functor is the identity. -/
 def mapProIdIso : (𝟭 C).mapPro ≅ 𝟭 (Pro C) :=

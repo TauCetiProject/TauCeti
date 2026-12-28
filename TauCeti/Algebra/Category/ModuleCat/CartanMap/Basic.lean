@@ -12,13 +12,14 @@ public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.RingTheory.Finiteness.Prod
 public import Mathlib.RingTheory.SimpleModule.InjectiveProjective
+public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
 public import TauCeti.CategoryTheory.GrothendieckGroup.ProjectiveResolution
 public import TauCeti.Algebra.Category.FGModuleCat.Basic
 public import TauCeti.Algebra.Category.FGModuleCat.Exact
+public import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 public import TauCeti.Algebra.Module.Projective.Complement
 public import TauCeti.Algebra.Module.Submodule.Finite
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
-import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 import TauCeti.CategoryTheory.Functor.RingEquivEnd
 
 /-!
@@ -60,7 +61,8 @@ Artinian ring, in the indecomposable-projective and simple bases.
 
 ## Main definitions
 
-* `ModuleCat.isFG` and `TauCeti.finiteProjectiveModules`: the two object properties.
+* `ModuleCat.isFG` and `TauCeti.finiteProjectiveModules`: the two object properties, from Mathlib
+  and from `TauCeti.Algebra.Category.ModuleCat.Projective.Basic`.
 * `TauCeti.finiteProjectiveModulesRegular`: the regular module `R`, as a finitely generated
   projective `R`-module.
 * `TauCeti.FiniteProjectiveModules.of R P`: a finitely generated projective `R`-module `P` as an
@@ -99,6 +101,8 @@ Artinian ring, in the indecomposable-projective and simple bases.
 * `TauCeti.finiteModulesExactK0Equiv` and `TauCeti.finiteProjectiveModulesExactK0Equiv`: the
   explicit comparisons between the two named exact structures and the structures induced directly
   from all modules.
+* `TauCeti.finiteModulesK0EquivAbelianK0`: over a noetherian ring, `G₀(mod R)` is the `K₀` of the
+  abelian category of finitely generated modules.
 * `TauCeti.exactK0_fgModuleCat_prod`: in `G₀(mod R)`, the class of a product of two finitely
   generated modules is the sum of their classes.
 * `TauCeti.exactK0_of_eq_range_add_range`: in `G₀(mod R)`, the class of the middle term of an
@@ -135,18 +139,9 @@ open CategoryTheory CategoryTheory.Limits
 
 universe u v
 
-variable (R : Type u) [Ring R]
+variable {R : Type u} [Ring R]
 
 /-! ### The finitely generated projectives -/
-
-/-- The object property of being a finitely generated projective module. -/
-def finiteProjectiveModules : ObjectProperty (ModuleCat.{u} R) :=
-  fun M => Module.Finite R M ∧ Module.Projective R M
-
-variable {R}
-
-@[simp] theorem finiteProjectiveModules_iff {M : ModuleCat.{u} R} :
-    finiteProjectiveModules R M ↔ Module.Finite R M ∧ Module.Projective R M := Iff.rfl
 
 /-- The underlying module of an object of the subcategory of finitely generated projectives is
 finitely generated. -/
@@ -174,14 +169,6 @@ variable (R)
 theorem finiteProjectiveModules_le_finiteModules :
     finiteProjectiveModules R ≤ ModuleCat.isFG R := fun _ h =>
   (ModuleCat.isFG_iff _).mpr (finiteProjectiveModules_iff.mp h).1
-
-/-- A direct summand of a finitely generated projective module is finitely generated and
-projective. In particular the finitely generated projective modules are closed under
-isomorphisms. -/
-instance : (finiteProjectiveModules R).IsStableUnderRetracts where
-  of_retract {M N} h hN := by
-    obtain ⟨_, _⟩ := finiteProjectiveModules_iff.mp hN
-    exact finiteProjectiveModules_iff.mpr ⟨h.moduleFinite, h.moduleProjective⟩
 
 instance : (finiteProjectiveModules R).ContainsZero where
   exists_zero := ⟨ModuleCat.of R PUnit, ModuleCat.isZero_of_subsingleton _,
@@ -345,6 +332,23 @@ noncomputable def finiteModulesExactK0Equiv :
 theorem finiteModulesExactK0Equiv_of (X : FGModuleCat.{u} R) :
     finiteModulesExactK0Equiv R (ExactK0.of X) = ExactK0.of X :=
   ExactK0.ofLEEquiv_of _ X
+
+/-- Over a noetherian ring, the exact `K₀` of the finitely generated modules is the `K₀` of the
+abelian category of finitely generated modules. -/
+noncomputable def finiteModulesK0EquivAbelianK0 [IsNoetherianRing R] :
+    ExactK0.{u} (finiteModulesExactStructure R) ≃+ AbelianK0.{u} (FGModuleCat.{u} R) :=
+  (ExactK0.ofLEEquiv fun S ↦ by rw [finiteModulesExactStructure_eq_abelian]).trans
+    (AbelianK0.toExactK0 _).symm
+
+@[simp]
+theorem finiteModulesK0EquivAbelianK0_of [IsNoetherianRing R] (M : FGModuleCat.{u} R) :
+    finiteModulesK0EquivAbelianK0 R (ExactK0.of M) = AbelianK0.of M := by
+  simp [finiteModulesK0EquivAbelianK0]
+
+@[simp]
+theorem finiteModulesK0EquivAbelianK0_symm_of [IsNoetherianRing R] (M : FGModuleCat.{u} R) :
+    (finiteModulesK0EquivAbelianK0 R).symm (AbelianK0.of M) = ExactK0.of M := by
+  rw [AddEquiv.symm_apply_eq, finiteModulesK0EquivAbelianK0_of]
 
 /-- **The class of a product of finitely generated modules** is the sum of the classes: the
 product `M × N` is the biproduct of `M` and `N` in the category of finitely generated modules. -/

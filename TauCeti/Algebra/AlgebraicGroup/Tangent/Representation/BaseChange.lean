@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Morphism
 public import TauCeti.Algebra.Coalgebra.Convolution.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Conjugation
 
 /-!
 # Base change of the adjoint representation
@@ -36,6 +40,8 @@ convolution conjugation of tangent vectors (`Derivation.adDerivation`); restrict
 
 * `Derivation.adDerivation_apply_one_tmul`: the adjoint action over `S ⊗[R] H`, evaluated on
   `1 ⊗ h`, is the adjoint action over `H` of the restricted point and tangent vector.
+* `TauCeti.tangentBaseChangeLieEquiv_adDerivation`: the adjoint action of an `A`-valued point on
+  `A`-valued tangent vectors is the differential of a conjugation over `A`.
 * `Derivation.map_coact_cotangentDualBaseChangeEquiv`: **the identification is colinear for the
   adjoint coactions.**
 
@@ -93,6 +99,24 @@ theorem adDerivation_apply_one_tmul {A : Type*} [CommRing A] [Algebra S A] [Alge
       TensorProduct.antipode_def, TensorProduct.AlgebraTensorModule.map_tmul,
       HopfAlgebra.antipode_one]
     exact (hg _).symm
+
+/-- The adjoint action of an `A`-valued point on `A`-valued tangent vectors is the differential of
+the conjugation by the corresponding point of the base change. -/
+theorem _root_.TauCeti.tangentBaseChangeLieEquiv_adDerivation {A : Type*} [CommRing A]
+    [Algebra R A] (g : WithConv (H →ₐ[R] A))
+    (d : Derivation R H (Bialgebra.CounitAlgebra R H A)) :
+    tangentBaseChangeLieEquiv
+        (Derivation.adDerivation A ((Bialgebra.CounitAlgebra.pointsMulEquiv R H A).symm g) d) =
+      derivationComp (HopfAlgebra.pointConjugationBialgEquiv
+        (AlgHom.baseChangePointsMulEquiv (K := A) g)).toBialgHom (tangentBaseChangeLieEquiv d) := by
+  rw [← LieEquiv.eq_symm_apply, derivationComp_pointConjugationBialgEquiv]
+  ext h
+  apply (Bialgebra.CounitAlgebra.algEquivSelf R H A).injective
+  rw [tangentBaseChangeLieEquiv_symm_apply, AlgEquiv.apply_symm_apply]
+  refine (Derivation.adDerivation_apply_one_tmul _ _ _ _ (fun h ↦ ?_) (fun h ↦ ?_) h).symm
+  · rw [Bialgebra.CounitAlgebra.algEquivSelf_apply, Bialgebra.CounitAlgebra.algEquivSelf_apply]
+    simp
+  · rw [tangentBaseChangeLieEquiv_tmul, AlgEquiv.apply_symm_apply, one_mul]
 
 section Adjoint
 

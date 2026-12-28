@@ -11,9 +11,8 @@ public import TauCeti.Probability.MarkovChain.AbsoluteSpectralGap
 public import TauCeti.Probability.MarkovChain.Mixing
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.LinearAlgebra.Matrix.Charpoly.RankOne
-import TauCeti.LinearAlgebra.Matrix.Stochastic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
+import TauCeti.Probability.Kernel.Matrix.Spectral
 import TauCeti.Probability.MarkovChain.FundamentalMatrix
 import TauCeti.Probability.MarkovChain.RelaxationTime
 
@@ -80,29 +79,9 @@ variable {S : Type*} [Fintype S] [DecidableEq S] [MeasurableSpace S] [Measurable
 
 section Spectrum
 
-variable [IsMarkovKernel κ] [IsIrreducible Measure.count κ]
+variable [IsMarkovKernel κ] [IsProbabilityMeasure π]
 
-variable [IsProbabilityMeasure π]
-
-omit [IsIrreducible Measure.count κ] in
-open Polynomial in
-/-- **Brauer's identity** `(X - 1) χ_{P - Π} = X χ_P`. The stationary matrix `Π` is the rank-one
-matrix `1 mᵀ` built on the eigenvector `1` of `P`, where `m` is the mass vector of `π`, so
-subtracting it moves the eigenvalue `1` of that eigenvector to `1 - π(S) = 0`. -/
-private theorem charpoly_transitionMatrix_sub_stationaryMatrix :
-    (X - 1) * ((κ.transitionMatrix - π.stationaryMatrix).map (algebraMap ℝ ℂ)).charpoly =
-      X * (κ.transitionMatrix.map (algebraMap ℝ ℂ)).charpoly := by
-  have hu : κ.transitionMatrix.map (algebraMap ℝ ℂ) *ᵥ (fun _ ↦ 1) = (1 : ℂ) • fun _ ↦ 1 := by
-    rw [Matrix.map_mulVec_const_of_mem_rowStochastic κ.transitionMatrix_mem_rowStochastic, one_smul]
-  have hrank : (κ.transitionMatrix - π.stationaryMatrix).map (algebraMap ℝ ℂ) =
-      κ.transitionMatrix.map (algebraMap ℝ ℂ) +
-        Matrix.vecMulVec (fun _ ↦ 1) fun y ↦ -(π.real {y} : ℂ) := by
-    ext x y
-    simp [Matrix.vecMulVec_apply, sub_eq_add_neg]
-  have hdot : ((fun y ↦ -(π.real {y} : ℂ)) ⬝ᵥ fun _ ↦ 1) = -1 := by
-    simp [dotProduct, ← Complex.ofReal_sum]
-  have h := Matrix.charpoly_add_vecMulVec_of_mulVec_eq_smul hu fun y ↦ -(π.real {y} : ℂ)
-  rwa [hdot, add_neg_cancel, C_0, sub_zero, C_1, ← hrank] at h
+variable [IsIrreducible Measure.count κ]
 
 open Polynomial in
 /-- **The spectrum of `P - Π`.** For an irreducible Markov kernel and a probability measure `π`,
@@ -122,8 +101,10 @@ theorem spectrum_transitionMatrix_sub_stationaryMatrix :
   rcases eq_or_ne z 1 with rfl | hz1
   · simpa using h1
   -- Otherwise compare the characteristic polynomials through Brauer's identity at `z`.
-  have h := congrArg (eval z) (charpoly_transitionMatrix_sub_stationaryMatrix (κ := κ) (π := π))
-  simp only [eval_mul, eval_sub, eval_X, eval_one] at h
+  have h := congrArg (eval z ∘ Polynomial.map (algebraMap ℝ ℂ))
+    (charpoly_transitionMatrix_sub_stationaryMatrix (κ := κ) (π := π))
+  simp only [Function.comp_apply, Polynomial.map_mul, Polynomial.map_sub, map_X,
+    Polynomial.map_one, ← Matrix.charpoly_map, eval_mul, eval_sub, eval_X, eval_one] at h
   rw [Matrix.mem_spectrum_iff_isRoot_charpoly, IsRoot.def, Set.mem_insert_iff, Set.mem_sdiff,
     Set.mem_singleton_iff, Matrix.mem_spectrum_iff_isRoot_charpoly, IsRoot.def]
   rcases eq_or_ne z 0 with rfl | hz

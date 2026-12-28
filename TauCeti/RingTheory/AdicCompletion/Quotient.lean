@@ -7,7 +7,9 @@ module
 
 public import TauCeti.RingTheory.AdicCompletion.Finite
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
+public import Mathlib.RingTheory.Regular.RegularSequence
 import TauCeti.RingTheory.AdicCompletion.Extended
+import TauCeti.RingTheory.Regular.Pair
 
 /-!
 # Adic completion and quotients
@@ -47,6 +49,8 @@ no hypothesis on `I`: if `x` lies in `Iⁿ + R[I]` for every `n`, then `i x ∈ 
 
 * `IsHausdorff.quotient_span_singleton`: `R ⧸ (ξ)` is `I`-adically separated.
 * `IsAdicComplete.quotient_span_singleton`: `R ⧸ (ξ)` is `I`-adically complete.
+* `RingTheory.Sequence.IsWeaklyRegular.isAdicComplete_quotient_span_pow`: for a weakly regular
+  pair `(a, b)`, `R ⧸ (bⁿ)` is `a`-adically complete.
 * `IsAdicComplete.quotient_torsionBySet`: `R ⧸ R[I]` is `I`-adically complete.
 * `IsAdicComplete.quotient_torsionBy`: `R ⧸ R[ϖ]` is `ϖ`-adically complete.
 
@@ -109,6 +113,16 @@ theorem IsAdicComplete.quotient_span_singleton [IsAdicComplete I R]
     have := IsPrecomplete.of_finite I (R ⧸ span {ξ})
     rwa [← IsPrecomplete.map_algebraMap_iff (S := R ⧸ span {ξ}),
       Ideal.Quotient.algebraMap_eq] at this
+
+/-- **The quotient by a power of the second element of a weakly regular pair is complete.** If
+`(a, b)` is a weakly regular pair on `R` and `R` is `a`-adically complete and separated, then so is
+`R ⧸ (bⁿ)` for every `n`. -/
+theorem RingTheory.Sequence.IsWeaklyRegular.isAdicComplete_quotient_span_pow {a b : R}
+    [IsAdicComplete (span {a}) R] (h : IsWeaklyRegular R [a, b]) (n : ℕ) :
+    IsAdicComplete (span {Ideal.Quotient.mk (span {b ^ n}) a}) (R ⧸ span {b ^ n}) := by
+  have := IsAdicComplete.quotient_span_singleton (I := span {a}) (ξ := b ^ n)
+    fun k x hx ↦ h.mem_span_singleton_pow_of_pow_mul_mem n k hx
+  rwa [map_span, Set.image_singleton] at this
 
 /-- **The quotient by the annihilator of `I` is complete.** If `R` is `I`-adically complete and
 separated, then so is the quotient `R ⧸ R[I]` of `R` by the elements killed by `I`, for the image

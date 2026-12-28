@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.NormalizedHaar
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.RatFundamentalDomain
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.FundamentalDomain
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!

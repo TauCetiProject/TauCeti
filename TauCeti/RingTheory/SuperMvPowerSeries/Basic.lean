@@ -282,6 +282,12 @@ instance : AddCommGroup (SuperMvPowerSeries par σ) :=
 instance : Module R (SuperMvPowerSeries par σ) :=
   coeff_injective.module R ⟨⟨coeff, rfl⟩, fun _ _ => rfl⟩ fun _ _ => rfl
 
+@[simp]
+theorem coeff_sum {ι : Type*} (s : Finset ι) (x : ι → SuperMvPowerSeries par σ) (J : Γ →₀ ℕ) :
+    (∑ i ∈ s, x i).coeff J = ∑ i ∈ s, (x i).coeff J :=
+  map_sum (⟨⟨fun x : SuperMvPowerSeries par σ => x.coeff J, rfl⟩, fun _ _ => rfl⟩ :
+    SuperMvPowerSeries par σ →+ Q) x s
+
 /-! #### Monomials -/
 
 variable (par σ) in

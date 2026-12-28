@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.Idempotent
 public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Algebra.Ring.Basic
+import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Algebra.Ring.Idempotent.Pair
 
 /-!
@@ -27,6 +28,8 @@ slice for a conjugation action.
 
 * `IsIdempotentElem.eventually_exists_semiconjBy`: idempotents tending to an idempotent `e₀` are
   eventually conjugate to `e₀` by units in any given neighbourhood of `1`.
+* `Continuous.isConj_of_isIdempotentElem`: the idempotents of a continuous family over a
+  preconnected space, such as a path, are pairwise conjugate.
 
 ## Attribution
 
@@ -60,5 +63,19 @@ theorem eventually_exists_semiconjBy (he₀ : IsIdempotentElem e₀) (h_lim : Te
   filter_upwards [he, h_tendsto.eventually
     (IsOpenUnits.isOpenEmbedding_unitsVal.image_mem_nhds.2 hU)] with y hy ⟨u, hu, hu_val⟩
   exact ⟨u, hu, hu_val ▸ he₀.intertwiner_mul hy⟩
+
+/-- **Idempotents in a connected family are conjugate**: the values of a continuous family of
+idempotents, parametrized by a preconnected space, are pairwise conjugate. In particular the ends of
+a path of idempotents are conjugate. -/
+theorem _root_.Continuous.isConj_of_isIdempotentElem [TopologicalSpace Y]
+    [PreconnectedSpace Y] (h_cont : Continuous e) (he : ∀ y, IsIdempotentElem (e y)) (a b : Y) :
+    IsConj (e a) (e b) := by
+  -- The conjugacy class of `e y` is a locally constant function of `y`.
+  have h : IsLocallyConstant fun y ↦ ConjClasses.mk (e y) :=
+    IsLocallyConstant.iff_eventually_eq _ |>.2 fun y₀ ↦ by
+      filter_upwards [(he y₀).eventually_exists_semiconjBy h_cont.continuousAt
+        (.of_forall he) univ_mem] with y ⟨u, _, hu⟩
+      exact ConjClasses.mk_eq_mk_iff_isConj.2 (isConj_comm.1 ⟨u, hu⟩)
+  exact ConjClasses.mk_eq_mk_iff_isConj.1 (h.apply_eq_of_preconnectedSpace a b)
 
 end IsIdempotentElem

@@ -9,21 +9,23 @@ public import TauCeti.Analysis.Matrix.Exponential.Metzler
 import TauCeti.Algebra.Order.BigOperators.Sum.CommonLowerBound
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
-import TauCeti.Topology.Order.Monotone.Convergence
 
 /-!
 # Convergence to equilibrium for a finite continuous-time Markov chain
 
-Let `Q` be an irreducible Q-matrix on a finite state space and let `π` be a row vector with
-`π ᵥ* Q = 0` and `∑ k, π k = 1`. As real time tends to infinity, each row of
-`P(t) = exp (t • Q)` tends entrywise to `π` (`Matrix.IsQMatrix.tendsto_exp_smul_apply`).
+Let `Q` be a Q-matrix on a finite state space and write `P(t) = exp (t • Q)`. Suppose some
+state is reachable from every state. If a signed row `w` and a stationary row `π` (`π ᵥ* Q = 0`)
+have the same total mass, then `w ᵥ* P(t)` tends to `π` as time tends to infinity
+(`Matrix.IsQMatrix.tendsto_vecMul_exp_smul_of_exists_forall_leadsTo`).
 
-Every `P(t)` fixes `π` (`Matrix.vecMul_exp_smul_eq_self_of_vecMul_eq_zero`). For `t ≥ 0`,
-the ℓ¹ distance from a row of `P(t)` to `π` is nonincreasing by `TauCeti.sum_abs_sum_mul_le`.
-Each column of `P(1)` has a strictly positive minimum by
-`Matrix.IsIrreducibleGenerator.exp_smul_apply_pos`. Using these minima as common lower bounds
-in the same estimate gives a contraction factor strictly less than one for each unit of time.
-The limit of the distance must therefore vanish.
+The column of `P(1)` for the common state has a positive minimum `c`. For any row of sum zero,
+this common mass cancels, so each unit of time contracts its ℓ¹ norm by a factor of at most
+`1 - c` (`Matrix.IsQMatrix.sum_abs_vecMul_exp_smul_le_pow_mul`). Since `P(t)` fixes `π`, applying
+the bound to `w - π` gives the same decay for the ℓ¹ distance from `w ᵥ* P(t)` to `π`.
+
+If `Q` is irreducible, every state can reach `i`. Taking `w` to be the unit row at `i` and
+`π` to have sum one gives entrywise convergence of row `i` of `P(t)` to `π`
+(`Matrix.IsQMatrix.tendsto_exp_smul_apply`).
 
 ## References
 
@@ -40,58 +42,80 @@ namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {Q : Matrix n n ℝ}
 
+/-- Let `c` be a lower bound for column `l` of the time-one transition matrix of a Q-matrix
+`Q`. For a signed row `v` of sum zero and a natural number `m`, the ℓ¹ norm of
+`v ᵥ* exp (t • Q)` is at most `(1 - c) ^ m` times that of `v` at every real time `t ≥ m`. -/
+theorem IsQMatrix.sum_abs_vecMul_exp_smul_le_pow_mul (hQ : Q.IsQMatrix)
+    {v : n → ℝ} (hv : ∑ i, v i = 0) {l : n} {c : ℝ} (hc : ∀ i, c ≤ exp ((1 : ℝ) • Q) i l)
+    {m : ℕ} {t : ℝ} (ht : (m : ℝ) ≤ t) :
+    ∑ j, |(v ᵥ* exp (t • Q)) j| ≤ (1 - c) ^ m * ∑ i, |v i| := by
+  induction m generalizing t with
+  | zero =>
+    rw [Nat.cast_zero] at ht
+    have hP := hQ.exp_smul_mem_rowStochastic ht
+    simpa only [pow_zero, one_mul, vecMul_apply_eq_sum, sub_zero] using
+      TauCeti.sum_abs_sum_mul_le (β := fun i j ↦ exp (t • Q) i j) (δ := fun _ ↦ 0) hv
+        (fun _ _ _ _ ↦ nonneg_of_mem_rowStochastic hP)
+        (fun i _ ↦ sum_row_of_mem_rowStochastic hP i) (sum_const_zero (s := univ))
+  | succ m ih =>
+    rw [Nat.cast_succ, ← le_sub_iff_add_le] at ht
+    have hs := hQ.exp_smul_mem_rowStochastic ((Nat.cast_nonneg m).trans ht)
+    have hz : ∑ i, (v ᵥ* exp ((t - 1) • Q)) i = 0 := by
+      simpa only [mulVec_transpose, hv] using sum_mulVec_of_mem_colStochastic (x := v)
+        (transpose_mem_colStochastic_iff_mem_rowStochastic.mpr hs)
+    have hP := hQ.exp_smul_mem_rowStochastic zero_le_one
+    have hc' : 0 ≤ 1 - c := sub_nonneg.mpr ((hc l).trans (le_one_of_mem_rowStochastic hP))
+    -- Split off the last unit of time using the exponential addition law.
+    have he : exp (t • Q) = exp ((t - 1) • Q) * exp ((1 : ℝ) • Q) := by
+      simpa only [linftyOpTopologicalSpace_eq, sub_add_cancel] using
+        (open scoped Matrix.Norms.Operator in exp_add_smul Q (t - 1) 1)
+    rw [he, ← vecMul_vecMul, pow_succ', mul_assoc]
+    refine le_trans ?_ (mul_le_mul_of_nonneg_left (ih ht) hc')
+    simp only [vecMul_apply_eq_sum _ (exp ((1 : ℝ) • Q))]
+    -- The common part of the rows has mass c concentrated at l.
+    refine TauCeti.sum_abs_sum_mul_le hz ?_ (fun i _ ↦ sum_row_of_mem_rowStochastic hP i)
+      (Fintype.sum_ite_eq' l fun _ ↦ c)
+    intro i _ j _
+    split
+    · subst j
+      exact hc i
+    · exact nonneg_of_mem_rowStochastic hP
+
+/-- Suppose every state of a Q-matrix `Q` can reach a common state. If a signed row `w` and
+a stationary row `π` have the same total mass, then `w ᵥ* exp (t • Q)` tends to `π` as
+`t` tends to infinity. Neither row is assumed nonnegative. -/
+theorem IsQMatrix.tendsto_vecMul_exp_smul_of_exists_forall_leadsTo (hQ : Q.IsQMatrix)
+    (hc : ∃ l, ∀ k, Q.LeadsTo k l) {π w : n → ℝ}
+    (hπQ : π ᵥ* Q = 0) (hmass : ∑ i, w i = ∑ k, π k) :
+    Tendsto (fun t : ℝ ↦ w ᵥ* exp (t • Q)) atTop (𝓝 π) := by
+  obtain ⟨l, hl⟩ := hc
+  have : Nonempty n := ⟨l⟩
+  obtain ⟨i, hi⟩ := Finite.exists_min fun k ↦ exp ((1 : ℝ) • Q) k l
+  have hpos := (hQ.isMetzler.exp_smul_apply_pos_iff one_pos i l).mpr (hl i)
+  have hP := hQ.exp_smul_mem_rowStochastic zero_le_one
+  have hpow := tendsto_pow_atTop_nhds_zero_of_lt_one
+    (sub_nonneg.mpr (le_one_of_mem_rowStochastic hP)) (sub_lt_self 1 hpos)
+  have hz : ∑ k, (w - π) k = 0 := by
+    simp only [Pi.sub_apply, sum_sub_distrib, hmass, sub_self]
+  have hlim := hpow.mul_const (∑ k, |(w - π) k|)
+  rw [zero_mul] at hlim
+  refine tendsto_pi_nhds.mpr fun j ↦ Metric.tendsto_atTop.mpr fun ε hε ↦ ?_
+  obtain ⟨m, hm⟩ := (hlim.eventually_lt_const hε).exists
+  refine ⟨m, fun t ht ↦ ?_⟩
+  have h := (hQ.sum_abs_vecMul_exp_smul_le_pow_mul hz hi ht).trans_lt hm
+  rw [sub_vecMul, vecMul_exp_smul_eq_self_of_vecMul_eq_zero hπQ] at h
+  rw [Real.dist_eq, ← Pi.sub_apply]
+  exact (single_le_sum (fun _ _ ↦ abs_nonneg _) (mem_univ j)).trans_lt h
+
 /-- **Convergence to equilibrium.** For an irreducible Q-matrix `Q` and a stationary row vector
 `π` of sum one, the transition probability from `i` to `j` tends to `π j` as time tends to
 infinity. Neither aperiodicity nor a sign condition on `π` is required. -/
 theorem IsQMatrix.tendsto_exp_smul_apply (hQ : Q.IsQMatrix) (hirr : Q.IsIrreducibleGenerator)
     {π : n → ℝ} (hπ : ∑ k, π k = 1) (hπQ : π ᵥ* Q = 0) (i j : n) :
     Tendsto (fun t : ℝ ↦ exp (t • Q) i j) atTop (𝓝 (π j)) := by
-  let rowDiff (s : ℝ) := exp (s • Q) i - π
-  have rowDiff_apply (s : ℝ) (k : n) : rowDiff s k = exp (s • Q) i k - π k :=
-    Pi.sub_apply _ _ _
-  let d (s : ℝ) := ∑ k, |rowDiff s k|
-  have hd (s : ℝ) : 0 ≤ d s := sum_nonneg fun _ _ ↦ abs_nonneg _
-  -- The row difference has mass zero, so any common part of the rows of P(t) cancels.
-  have step (s t : ℝ) (hs : 0 ≤ s) (ht : 0 ≤ t) (δ : n → ℝ)
-      (hδ : ∀ k l, δ l ≤ exp (t • Q) k l) :
-      d (s + t) ≤ (1 - ∑ l, δ l) * d s := by
-    have hz : ∑ k, rowDiff s k = 0 := by
-      simp only [rowDiff_apply, sum_sub_distrib, hπ,
-        sum_row_of_mem_rowStochastic (hQ.exp_smul_mem_rowStochastic hs), sub_self]
-    have he : rowDiff (s + t) = rowDiff s ᵥ* exp (t • Q) := by
-      simp only [rowDiff, sub_vecMul, vecMul_exp_smul_eq_self_of_vecMul_eq_zero hπQ,
-        ← mul_apply_eq_vecMul]
-      -- The operator norm makes the matrix algebra a Banach algebra for the addition law.
-      exact congrArg (fun M : Matrix n n ℝ ↦ M i - π)
-        (open scoped Matrix.Norms.Operator in exp_add_smul Q s t)
-    simp only [d, he, vecMul_apply_eq_sum]
-    exact TauCeti.sum_abs_sum_mul_le hz (fun k _ l _ ↦ hδ k l)
-      (fun k _ ↦ sum_row_of_mem_rowStochastic (hQ.exp_smul_mem_rowStochastic ht) k) rfl
-  have anti : AntitoneOn d (Set.Ici 0) := by
-    intro s hs t _ hst
-    have ht := hQ.exp_smul_mem_rowStochastic (sub_nonneg.mpr hst)
-    simpa only [add_sub_cancel, sum_const_zero, sub_zero, one_mul] using
-      step s (t - s) (Set.mem_Ici.mp hs) (sub_nonneg.mpr hst) (fun _ ↦ 0)
-        (fun _ _ ↦ nonneg_of_mem_rowStochastic ht)
-  obtain ⟨L, hL⟩ : ∃ L, Tendsto d atTop (𝓝 L) :=
-    ⟨_, TauCeti.tendsto_atTop_ciInf_of_antitoneOn_Ici anti
-      (bddBelow_def.mpr ⟨0, Set.forall_mem_image.mpr fun s _ ↦ hd s⟩)⟩
-  -- Passing to the limit in the unit-time contraction gives L ≤ (1 - ∑ l, δ l) * L.
-  have : Nonempty n := ⟨i⟩
-  let δ (l : n) := ⨅ k, exp ((1 : ℝ) • Q) k l
-  have hδ : 0 < ∑ l, δ l := sum_pos (fun l _ ↦ Finite.lt_ciInf_iff.mpr fun k ↦
-    hirr.exp_smul_apply_pos hQ.isMetzler one_pos k l) univ_nonempty
-  have hle : L ≤ (1 - ∑ l, δ l) * L :=
-    le_of_tendsto_of_tendsto (hL.comp (tendsto_atTop_add_const_right _ 1 tendsto_id))
-      (hL.const_mul _) ((eventually_ge_atTop 0).mono fun s hs ↦ by
-        rw [Function.comp_apply, id_eq]
-        exact step s 1 hs zero_le_one δ fun k _ ↦ Finite.ciInf_le _ k)
-  have hzero : L = 0 := le_antisymm
-    (not_lt.mp fun h ↦ (mul_lt_of_lt_one_left h (sub_lt_self _ hδ)).not_ge hle)
-    (ge_of_tendsto hL (Eventually.of_forall hd))
-  subst L
-  refine tendsto_iff_dist_tendsto_zero.mpr (squeeze_zero (fun _ ↦ dist_nonneg) (fun s ↦ ?_) hL)
-  simpa only [Real.dist_eq, d, rowDiff_apply] using
-    single_le_sum (f := fun k ↦ |rowDiff s k|) (fun _ _ ↦ abs_nonneg _) (mem_univ j)
+  have h := hQ.tendsto_vecMul_exp_smul_of_exists_forall_leadsTo (w := Pi.single i 1)
+    ⟨i, fun k ↦ isIrreducibleGenerator_iff.mp hirr k i⟩ hπQ
+    ((Fintype.sum_pi_single' i 1).trans hπ.symm)
+  simpa only [single_one_vecMul, row_apply] using tendsto_pi_nhds.mp h j
 
 end Matrix

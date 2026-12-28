@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Length
 public import TauCeti.Geometry.RicciFlow.Width.Filling.Basic
+import TauCeti.Geometry.Manifold.Riemannian.ParametricArea.Filling.Reparametrization
 import TauCeti.Geometry.Manifold.Riemannian.ParametricArea.Filling.RiemannianExpCone
 
 /-!
@@ -52,16 +53,6 @@ theorem exists_pos_familyFillingWidth_lt_of_short_loops
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
   refine ⟨δ, hδ, fun F hs hshort ↦ (familyFillingWidth_le_iff.2 fun p ↦ ?_).trans_lt hη⟩
   have hlen := eVariationOn_comp_unitToCircle_eq_pathELength (hs p)
-  let γ : sphere (0 : ℂ) 1 → M := (F p).val
-  let A := Complex.orthonormalBasisOneI.repr.symm
-  have h := hfill γ (hs p) (hlen ▸ hshort p)
-  have heq : ((F p).val : Circle → M) ∘ EuclideanSpace.sphereHomeomorphCircle =
-      fun x : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦
-        γ ⟨A x, mem_sphere_zero_iff_norm.2 ((A.norm_map x).trans
-          (mem_sphere_zero_iff_norm.1 x.property))⟩ := by
-    funext x
-    exact congrArg γ (Subtype.ext (EuclideanSpace.coe_sphereHomeomorphCircle_apply x))
-  exact (congrArg (fillingArea I) heq).le.trans
-    ((fillingArea_comp_linearIsometryEquiv γ A).le.trans h.le)
+  simpa using (hfill (F p).val (hs p) (hlen ▸ hshort p)).le
 
 end TauCeti.Manifold

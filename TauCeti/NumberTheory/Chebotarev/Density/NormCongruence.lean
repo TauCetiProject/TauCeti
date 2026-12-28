@@ -6,14 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
-public import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
-import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.Group.Conj
 import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.FieldTheory.IntermediateField.Adjoin.AddInv
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 import TauCeti.NumberTheory.Chebotarev.Crossing.CompositumFrobenius
+import TauCeti.NumberTheory.Chebotarev.SplitsCompletely
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # Frobenius fibres with a prescribed norm residue
@@ -68,6 +70,8 @@ modulo `p`, as in the choice of auxiliary level in Calegari–Geraghty, §3.
 * `exists_pos_hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_pow`: when
   `Φ_m` is irreducible over `K`, `σ` lies in the commutator subgroup and the residue is an `n`-th
   power as above, that density is positive.
+* `infinite_setOf_prime_natCast_eq_pow_and_ncard_primesOver_eq_finrank`: over `ℚ`, each such
+  power residue class contains infinitely many primes splitting completely in `L`.
 * `hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_of_coprime`: when `m` is
   coprime to the discriminant of `L`, the density is `#[σ] / (#Gal(L/K) · φ(m))`.
 * `infinite_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_of_coprime`: there are then
@@ -177,13 +181,11 @@ theorem infinite_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_one {ζ : M}
     (hζL : ζ ∉ Set.range (algebraMap L M)) (σ : Gal(L/K)) :
     (frobeniusPrimeSet K L (ConjClasses.mk σ) ∩
       {𝔭 | (Ideal.absNorm 𝔭.asIdeal : ZMod m) = 1}).Infinite := by
-  have hζ0 : ζ ≠ 0 := hζ.ne_zero (NeZero.ne m)
   have : IsGalois L M := IsCyclotomicExtension.isGalois {m} L M
   have := IsCyclotomicExtension.isGalois_of_isGalois_of_isCyclotomicExtension K L M {m}
   -- Every automorphism of `M / K` fixes `ζ + ζ⁻¹`, so it sends `ζ` to `ζ` or `ζ⁻¹`.
-  have hfix (ρ : Gal(M/K)) : ρ ζ = ζ ∨ ρ ζ = ζ⁻¹ := by
-    refine (TauCeti.add_inv_eq_add_inv_iff hζ0 ((map_ne_zero ρ).mpr hζ0)).mp ?_
-    rw [← map_inv₀, ← map_add, ← ha, AlgEquiv.commutes]
+  have hfix (ρ : Gal(M/K)) : ρ ζ = ζ ∨ ρ ζ = ζ⁻¹ :=
+    TauCeti.IntermediateField.apply_eq_self_or_eq_inv_of_add_inv_mem ⟨a, ha⟩ ρ
   -- As `ζ ∉ L`, some automorphism of `M / L` moves `ζ`, hence inverts it.
   obtain ⟨τ, hτ⟩ : ∃ τ : Gal(M/L), τ ζ ≠ ζ := by
     by_contra! h
@@ -322,5 +324,22 @@ theorem infinite_setOf_prime_natCast_eq_forall_isArithFrobAt_isConj [IsGalois �
   by_contra hne
   exact Set.disjoint_left.mp
     (disjoint_frobeniusPrimeSet (mt ConjClasses.mk_eq_mk_iff_isConj.mp hne)) hg𝔭 h𝔭
+
+variable (L) in
+/-- If every `n`-th power in `Gal(L/ℚ)` lies in the commutator subgroup, then every `n`-th
+power of a unit modulo `m` occurs as the residue of infinitely many rational primes splitting
+completely in `L`. No coprimality between `m` and the discriminant of `L` is required. -/
+theorem infinite_setOf_prime_natCast_eq_pow_and_ncard_primesOver_eq_finrank [IsGalois ℚ L]
+    {n : ℕ} (hn : ∀ g : Gal(L/ℚ), g ^ n ∈ commutator Gal(L/ℚ)) (b : (ZMod m)ˣ) :
+    {ℓ : ℕ | ℓ.Prime ∧ (ℓ : ZMod m) = (b : ZMod m) ^ n ∧
+      ((Ideal.span {(ℓ : ℤ)}).primesOver (𝓞 L)).ncard = Module.finrank ℚ L}.Infinite := by
+  obtain ⟨δ, hδ, hd⟩ :=
+    exists_pos_hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_pow
+      ℚ L (Polynomial.cyclotomic.irreducible_rat (NeZero.pos m)) (σ := 1) (one_mem _) hn b
+  refine ((hd.infinite hδ.ne').image Rat.HeightOneSpectrum.absNorm_asIdeal_injective.injOn).mono ?_
+  rintro _ ⟨v, ⟨hv, hb⟩, rfl⟩
+  refine ⟨Rat.HeightOneSpectrum.prime_absNorm_asIdeal v, hb, ?_⟩
+  rw [← Rat.HeightOneSpectrum.primesOver_eq_primesOver_span_absNorm]
+  exact mem_frobeniusPrimeSet_one_iff_ncard_primesOver_eq_finrank.mp hv
 
 end NumberField.Chebotarev

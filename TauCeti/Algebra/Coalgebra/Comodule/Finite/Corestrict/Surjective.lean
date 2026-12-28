@@ -8,12 +8,12 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Cover
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Regular
 public import TauCeti.Algebra.Coalgebra.Comodule.Transport
 import Mathlib.Algebra.Module.ULift
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Finite
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.RegularSubcomodule
-public import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 
 /-!
@@ -197,31 +197,19 @@ private theorem exists_epi_mono_of_surjective {C : Type v} {D : Type w}
       rw [LinearMap.range_eq_top, Comodule.Hom.cofreeLTensor_toLinearMap]
       exact LinearMap.lTensor_surjective M hf)
   -- A finite `C`-subcomodule `Y ≤ M ⊗ C` whose image under `id ⊗ f` contains the coaction of `M`.
-  obtain ⟨Ys, hYs, hPY⟩ := Subcomodule.exists_finite_subcomodule_of_fg (R := k) (C := C)
+  obtain ⟨Y, F, -, hPY⟩ := Comodule.exists_fgComoduleCat_injective_hom.{u, v, _, x} (C := C)
     (LinearMap.range (σ ∘ₗ Comodule.coact (R := k) (C := D) (M := M)))
     (by rw [LinearMap.range_eq_map]; exact Module.Finite.fg_top.map _)
-  have : Module.Finite k Ys := hYs
-  let _ : AddCommGroup Ys := Module.addCommMonoidToAddCommGroup k
-  let eY : Ys ≃ₗ[k] ULift.{x} (Fin (Module.finrank k Ys) → k) :=
-    (Module.finBasis k Ys).equivFun.trans ULift.moduleEquiv.symm
-  let _ := Comodule.Transport (C := C) eY
-  let Y : FGComoduleCat.{u, v, max u x} k C :=
-    ⟨ComoduleCat.transport k C eY, Module.Finite.equiv eY⟩
-  let F : Comodule.Hom k C Y (M ⊗[k] C) :=
-    (Subcomodule.subtype Ys).comp (Comodule.transportInvHom (C := C) eY)
   let G : Comodule.Hom k D ((FGComoduleCat.corestrict f).obj Y) (M ⊗[k] D) :=
     g.comp (Comodule.corestrictHom (M := Y) f F)
-  have hG : G.toLinearMap = g.toLinearMap ∘ₗ SMulMemClass.subtype Ys ∘ₗ eY.symm.toLinearMap := by
-    -- The bundled corestriction supplies the source instances; reduce its exposed wrappers.
-    change g.toLinearMap ∘ₗ (Subcomodule.subtype Ys).toLinearMap ∘ₗ
-      (Comodule.transportInvHom (C := C) eY).toLinearMap = _
-    rw [Subcomodule.subtype_toLinearMap, Comodule.transportInvHom_toLinearMap]
   have hρ (m : M) : Comodule.coact (R := k) (C := D) (M := M) m ∈ Comodule.Hom.range G := by
-    rw [← Subcomodule.mem_toSubmodule, Comodule.Hom.range_toSubmodule, hG]
-    refine ⟨eY ⟨_, hPY ⟨m, rfl⟩⟩, ?_⟩
-    -- Evaluate the linear composite before simplifying the inverse coordinate map.
-    change g.toLinearMap (eY.symm (eY ⟨_, _⟩)).val = _
-    rw [eY.symm_apply_apply]
+    obtain ⟨y, hy⟩ := hPY ⟨m, rfl⟩
+    refine Comodule.Hom.mem_range.2 ⟨y, ?_⟩
+    -- The underlying map of `G` is `id ⊗ f` after `F`. `Comodule.Hom.comp_apply` does not rewrite
+    -- here, because the comodule structures in `G` match its statement only after unfolding the
+    -- corestriction functor, so the goal is restated.
+    change g.toLinearMap (F.toLinearMap y) = _
+    rw [hy]
     exact LinearMap.congr_fun hσ (Comodule.coact (R := k) (C := D) (M := M) m)
   obtain ⟨Q, q, j, hq, hj⟩ := exists_epi_mono_of_coact_mem_range f M Y G hρ
   exact ⟨Y, Q, q, j, hq, hj⟩

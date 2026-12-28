@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
@@ -34,6 +35,9 @@ countable (`QuotientGroup.countable_of_isOpen`), and the pushforward of `μ` alo
   `MeasureTheory.integral_eq_measureReal_smul_tsum_quotientGroup_of_isOpen`), and into an arbitrary
   real Banach space the same identity holds whenever `q ↦ ‖f q‖` is summable
   (`MeasureTheory.integral_comp_quotientGroup_mk_of_summable_norm`).
+* Against `μ` weighted by a function on `G ⧸ J` vanishing off a finite set `T`, such integrals
+  are finite sums over `T`
+  (`MeasureTheory.integral_withDensity_comp_quotientGroup_mk_eq_smul_sum`).
 * All of these have additive companions via `@[to_additive]`.
 
 Compare `OpenSubgroup.integral_eq_measureReal_smul_sum` in
@@ -55,7 +59,7 @@ multiplication, arbitrary open subgroups (dropping `μ J ≠ ⊤`), and `@[to_ad
 public section
 
 open MeasureTheory Measure Set TopologicalSpace
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory
 
@@ -210,6 +214,27 @@ theorem integral_eq_measureReal_smul_tsum_quotientGroup_of_isOpen [NormedSpace �
     ∫ y : G, f y ∂μ = μ.real J • ∑' q : G ⧸ J, f q.out := by
   simpa only [QuotientGroup.apply_out_mk hf] using
     integral_comp_quotientGroup_mk_of_isOpen (μ := μ) hJ (fun q : G ⧸ J ↦ f q.out)
+
+/-- The Bochner integral over `G` of a function factoring through the discrete quotient `G ⧸ J`
+by an open subgroup `J`, against `μ` weighted by a function `ψ ≥ 0` on `G ⧸ J` that vanishes off a
+finite set `T`, equals `μ.real J • ∑ q ∈ T, ψ q • f q`. -/
+@[to_additive integral_withDensity_comp_quotientAddGroup_mk_eq_smul_sum
+  /-- The Bochner integral over `G` of a function factoring through the discrete
+quotient `G ⧸ J` by an open additive subgroup `J`, against `μ` weighted by a function `ψ ≥ 0` on
+`G ⧸ J` that vanishes off a finite set `T`, equals `μ.real J • ∑ q ∈ T, ψ q • f q`. -/]
+theorem integral_withDensity_comp_quotientGroup_mk_eq_smul_sum [NormedSpace ℝ E]
+    [CompleteSpace E] (hJ : IsOpen (J : Set G)) {T : Finset (G ⧸ J)} {ψ : G ⧸ J → ℝ≥0}
+    (hψ : ∀ q ∉ T, ψ q = 0) (f : G ⧸ J → E) :
+    ∫ y : G, f (y : G ⧸ J) ∂μ.withDensity (fun y ↦ (ψ (y : G ⧸ J) : ℝ≥0∞)) =
+      μ.real J • ∑ q ∈ T, ψ q • f q := by
+  let _ : MeasurableSpace (G ⧸ J) := ⊤
+  have hψm : Measurable fun y : G ↦ ψ (y : G ⧸ J) :=
+    (show Measurable ψ from fun _ _ ↦ MeasurableSpace.measurableSet_top).comp
+      (measurable_quotientGroup_mk_of_isOpen hJ)
+  rw [integral_withDensity_eq_integral_smul hψm,
+    integral_comp_quotientGroup_mk_of_summable_norm (f := fun q ↦ ψ q • f q) hJ
+      (summable_of_ne_finset_zero (s := T) fun q hq ↦ by simp [hψ q hq]),
+    tsum_eq_sum (s := T) fun q hq ↦ by rw [hψ q hq, zero_smul]]
 
 end QuotientBochner
 

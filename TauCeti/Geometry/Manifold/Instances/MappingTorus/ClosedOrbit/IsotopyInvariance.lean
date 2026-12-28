@@ -102,28 +102,6 @@ variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-! ### The isotopy from `φ` to a perturbation -/
 
-/-- The diffeotopy `Φ` run over the times `[0, s]`: its time-`τ` slice is `Φ_(s τ)`. -/
-private def isotopyDiffeotopy (Φ : Diffeotopy I ∞ M) (s : unitInterval) : Diffeotopy I ∞ M :=
-  Φ.reparam ⟨(s * ·), contMDiff_mul_left.of_le le_top⟩
-
-private theorem isotopyDiffeotopy_symm_apply (s τ : unitInterval) (x : M) :
-    (isotopyDiffeotopy Φ s).symm (τ, x) = Φ.symm (s * τ, x) := by
-  refine (Φ.symm_reparam_apply _ (τ, x)).trans ?_
-  simp
-
-private theorem isotopyDiffeotopy_final (s : unitInterval) :
-    (isotopyDiffeotopy Φ s).final = Φ.timeSlice s := by
-  refine (Φ.final_reparam _).trans (Diffeomorph.ext fun x ↦ ?_)
-  simp [Diffeotopy.timeSlice_zero]
-
-private theorem isotopyDiffeotopy_one : isotopyDiffeotopy Φ 1 = Φ := by
-  rw [isotopyDiffeotopy, show (⟨(1 * ·), _⟩ : C^∞⟮𝓡∂ 1, unitInterval; 𝓡∂ 1, unitInterval⟯) =
-    ContMDiffMap.id from ContMDiffMap.ext fun τ ↦ one_mul τ, Diffeotopy.reparam_id]
-
-private theorem isotopyDiffeotopy_zero : isotopyDiffeotopy Φ 0 = Diffeotopy.refl I ∞ M := by
-  rw [isotopyDiffeotopy, show (⟨(0 * ·), _⟩ : C^∞⟮𝓡∂ 1, unitInterval; 𝓡∂ 1, unitInterval⟯) =
-    ContMDiffMap.const 0 from ContMDiffMap.ext fun τ ↦ zero_mul τ, Diffeotopy.reparam_const]
-
 /-- The map `ψ_s = φ ∘ Φ_s⁻¹` at time `s` of the isotopy from `φ` to `φ ∘ Φ₁⁻¹`. -/
 private def isotopyMap (φ : M ≃ₘ⟮I, I⟯ M) (Φ : Diffeotopy I ∞ M) (s : unitInterval) :
     M ≃ₘ⟮I, I⟯ M :=
@@ -145,9 +123,9 @@ private theorem isotopyMap_one (hΦ : ψ * Φ.final = φ) : isotopyMap φ Φ 1 =
   rw [isotopyMap, ← Diffeotopy.final_def, ← hΦ, mul_inv_cancel_right]
 
 /-- The diffeotopy `Φ` run over the times `[0, s]` ends at `Φ_s`, so it joins `ψ_s` to `φ`. -/
-private theorem isotopyMap_mul_final_isotopyDiffeotopy (s : unitInterval) :
-    isotopyMap φ Φ s * (isotopyDiffeotopy Φ s).final = φ := by
-  rw [isotopyDiffeotopy_final, isotopyMap, inv_mul_cancel_right]
+private theorem isotopyMap_mul_final_initialPart (s : unitInterval) :
+    isotopyMap φ Φ s * (Φ.initialPart s).final = φ := by
+  rw [Diffeotopy.final_initialPart, isotopyMap, inv_mul_cancel_right]
 
 /-- The iterates `ψ_s ^ k`, `k ∈ ℤ`, depend continuously on `(s, x)`. -/
 private theorem continuous_isotopyMap_zpow (k : ℤ) :
@@ -198,7 +176,7 @@ variable [T2Space M] [LocallyCompactSpace M] [IsManifold I ∞ M]
 /-- The diffeomorphism `F_s : Y_φ ≃ Y_(ψ_s)` induced by the diffeotopy `Φ` reparametrized to the
 times `[0, s]`. -/
 private def isotopyCongr (Φ : Diffeotopy I ∞ M) (s : unitInterval) :=
-  congrDiffeotopy (isotopyDiffeotopy Φ s) (isotopyMap_mul_final_isotopyDiffeotopy (φ := φ) s)
+  congrDiffeotopy (Φ.initialPart s) (isotopyMap_mul_final_initialPart (φ := φ) s)
     le_rfl
 
 /-- Near an integer time `k`, the point `F_s⁻¹ [t, x]` is `[t - k, Φ_(s c (t - k))⁻¹ (ψ_s ^ k x)]`,
@@ -212,9 +190,9 @@ private theorem isotopyCongr_symm_mk (s : unitInterval) (k : ℤ) {t : ℝ}
     rw [← sub_add_cancel t (k : ℝ), mk_add_intCast, sub_add_cancel, ← Diffeomorph.mul_apply,
       ← zpow_add, add_neg_cancel, zpow_zero, Diffeomorph.one_apply]
   rw [isotopyCongr, congrDiffeotopy_symm, congrDiffeotopy_mk,
-    diffeotopyFamily_eq_of_mem_Ioo ((isotopyDiffeotopy Φ s).mul_final_symm_eq_of_mul_final_eq
-      (isotopyMap_mul_final_isotopyDiffeotopy s)) k ht, Diffeomorph.mul_apply,
-    Diffeomorph.mul_apply, Diffeotopy.timeSlice_apply, isotopyDiffeotopy_symm_apply, hmk]
+    diffeotopyFamily_eq_of_mem_Ioo ((Φ.initialPart s).mul_final_symm_eq_of_mul_final_eq
+      (isotopyMap_mul_final_initialPart s)) k ht, Diffeomorph.mul_apply,
+    Diffeomorph.mul_apply, Diffeotopy.timeSlice_apply, Diffeotopy.symm_initialPart_apply, hmk]
 
 /-- The point `F_s⁻¹ [t, x]` depends continuously on `(s, t, x)`. -/
 private theorem continuous_isotopyCongr_symm_mk :
@@ -333,7 +311,7 @@ private theorem isotopyLabel_one (hΦ : ψ * Φ.final = φ) {n : ℕ} {x : M}
         (closedOrbitHomologyClass hx) := by
   have hx₁ : IsPeriodicPt (isotopyMap φ Φ 1) n x := by rwa [isotopyMap_one hΦ]
   rw [isotopyLabel_of_isPeriodicPt (p := (1, x)) hx₁]
-  exact singularHomologyMap_symm_congrDiffeotopy_congr _ _ isotopyDiffeotopy_one
+  exact singularHomologyMap_symm_congrDiffeotopy_congr _ _ Φ.initialPart_one
     (isotopyMap_one hΦ) _ _
 
 /-- At time `0` the labels of two isotopies agree: both are carried by the diffeomorphism induced
@@ -348,10 +326,9 @@ private theorem isotopyLabel_zero (Φ' : Diffeotopy I ∞ M) {n : ℕ} {x : M}
   rw [isotopyLabel_of_isPeriodicPt (p := (0, x)) (hx₀ Φ),
     isotopyLabel_of_isPeriodicPt (p := (0, x)) (hx₀ Φ')]
   have e := singularHomologyMap_symm_congrDiffeotopy_congr
-    (isotopyMap_mul_final_isotopyDiffeotopy 0) h₀ isotopyDiffeotopy_zero isotopyMap_zero (hx₀ Φ) hx
+    (isotopyMap_mul_final_initialPart 0) h₀ Φ.initialPart_zero isotopyMap_zero (hx₀ Φ) hx
   have e' := singularHomologyMap_symm_congrDiffeotopy_congr
-    (isotopyMap_mul_final_isotopyDiffeotopy 0) h₀ isotopyDiffeotopy_zero isotopyMap_zero (hx₀ Φ')
-    hx
+    (isotopyMap_mul_final_initialPart 0) h₀ Φ'.initialPart_zero isotopyMap_zero (hx₀ Φ') hx
   exact e.trans e'.symm
 
 end Transport
@@ -447,13 +424,6 @@ private abbrev carriedClass (hΦ : ψ * Φ.final = φ) {n : ℕ} {x : M} (hx : I
   ContinuousMap.singularHomologyMap ℤ 1
     (congrDiffeotopy Φ hΦ le_rfl).symm.toHomeomorph.toContinuousMap (closedOrbitHomologyClass hx)
 
-/-- The carried class of a closed orbit of period `n` has time period `n`. -/
-private theorem intTimePeriodHom_carriedClass (hΦ : ψ * Φ.final = φ) {n : ℕ} {x : M}
-    (hx : IsPeriodicPt ψ n x) : intTimePeriodHom φ (carriedClass hΦ hx) = n := by
-  rw [← intTimePeriodHom_closedOrbitHomologyClass hx,
-    ← intTimePeriodHom_comp_singularHomologyMap_symm_congrDiffeotopy Φ hΦ, AddMonoidHom.comp_apply,
-    LinearMap.toAddMonoidHom_coe]
-
 variable {ι : Type*} {x : ι → M} {d : ι → ℕ} (K : Type*) [CommRing K] [Algebra ℚ K]
 
 open scoped Classical in
@@ -500,7 +470,8 @@ private theorem finsum_labelledTerm_eq_zero (hΦ : ψ * Φ.final = φ)
     (hg : intTimePeriodHom φ g ≤ 0) :
     ∑ᶠ q : {q : ℕ × M // 0 < q.1 ∧ IsPeriodicPt ψ q.1 q.2}, labelledTerm K hΦ g q = 0 :=
   finsum_eq_zero_of_forall_eq_zero fun q ↦ ite_eq_right fun h ↦ by
-    have := intTimePeriodHom_carriedClass hΦ q.property.2
+    have : intTimePeriodHom φ (carriedClass hΦ q.property.2) = q.val.1 :=
+      intTimePeriodHom_singularHomologyMap_symm_congrDiffeotopy_closedOrbitHomologyClass Φ hΦ _
     rw [h] at this
     have := q.property.1
     omega
@@ -547,7 +518,9 @@ private theorem finsum_labelledTerm_eq_sum (hΦ : ψ * Φ.final = φ)
   · -- A closed orbit carrying to `g` has period `n`.
     by_cases hq : carriedClass hΦ q.property.2 = g
     · have hqn : q.val.1 = n := by
-        exact_mod_cast (intTimePeriodHom_carriedClass hΦ _).symm.trans ((congrArg _ hq).trans hg)
+        exact_mod_cast
+          (intTimePeriodHom_singularHomologyMap_symm_congrDiffeotopy_closedOrbitHomologyClass Φ hΦ
+            _).symm.trans ((congrArg _ hq).trans hg)
       rw [ite_eq_left hqn]
     · rw [labelledTerm, ite_eq_right hq, ite_self]
   · -- On the fixed points of `ψ^[n]`, the term is the integer term of the signed count over `n`.
@@ -573,16 +546,10 @@ private theorem mem_filter_carriedClass_iff {n : ℕ} (hfin : (ptsOfPeriod ψ n)
       ∃ hy : IsPeriodicPt ψ n y, carriedClass hΦ hy = g :=
   Finset.mem_filter.trans ⟨fun h ↦ h.2, fun h ↦ ⟨hfin.mem_toFinset.2 h.1, h⟩⟩
 
-/-- The carried class of a closed orbit of period `n` has time period `n`, as a real number. -/
-private theorem timePeriodHom_carriedClass (hΦ : ψ * Φ.final = φ) {n : ℕ} {x : M}
-    (hx : IsPeriodicPt ψ n x) : timePeriodHom φ (carriedClass hΦ hx) = n := by
-  rw [← intCast_intTimePeriodHom, intTimePeriodHom_carriedClass]
-  norm_cast
-
 /-- The carried class of a closed orbit of positive period has positive time period. -/
 private theorem timePeriodHom_carriedClass_pos (hΦ : ψ * Φ.final = φ) {n : ℕ} {x : M}
     (hx : IsPeriodicPt ψ n x) (hn : 0 < n) : 0 < timePeriodHom φ (carriedClass hΦ hx) := by
-  rw [timePeriodHom_carriedClass hΦ hx]
+  rw [timePeriodHom_singularHomologyMap_symm_congrDiffeotopy_closedOrbitHomologyClass Φ hΦ hx]
   exact_mod_cast hn
 
 /-- The logarithm of the carried orbit zeta function of `ψ` has no terms of nonpositive period. -/
@@ -620,7 +587,8 @@ private theorem natCast_mul_coeff_orbitLog_carriedClass_of_le (hΦ : ψ * Φ.fin
     (fun i ↦ mk_mem_periodicPts (hd i) (hxd i)) hrep) hxd hd).to_subtype
   -- Read the coefficient at `g` as a coefficient of a univariate orbit logarithm.
   rw [coeff_orbitLog_eq_coeff_orbitLog_natCast (d := fun i : {i // d i ≤ C} ↦ d i)
-      (fun i ↦ timePeriodHom_carriedClass hΦ (hxd i)) (fun i ↦ hd i)
+      (fun i ↦ timePeriodHom_singularHomologyMap_symm_congrDiffeotopy_closedOrbitHomologyClass Φ hΦ
+        (hxd i)) (fun i ↦ hd i)
       (by simp [Filter.cofinite_eq_bot]) _ (by rw [← intCast_intTimePeriodHom, hg]; norm_cast),
     natCast_mul_coeff_orbitLog_natCast (d := fun i : {i // d i ≤ C} ↦ d i) (fun i ↦ hd i)
       (by simp [Filter.cofinite_eq_bot]) _ hn.ne']

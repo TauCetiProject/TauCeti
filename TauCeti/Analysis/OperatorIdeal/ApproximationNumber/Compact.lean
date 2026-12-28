@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Analysis.Normed.Operator.Compact.Compression
 import TauCeti.Analysis.SpecialFunctions.Pow.Summable
 
 /-!
@@ -150,25 +151,16 @@ theorem IsCompactOperator.tendsto_singularValue {T : E →L[𝕜] F} (hT : IsCom
     Tendsto T.singularValue atTop (𝓝 0) := by
   -- For every `ε > 0` some approximation number of `T` is at most `ε`.
   have key (ε : ℝ) (hε : 0 < ε) : ∃ N, (T.singularValue N : ℝ) ≤ ε := by
-    -- Cover the image of the closed unit ball by finitely many `ε`-balls centred in `t`.
-    obtain ⟨K, hK, hTK⟩ := hT.image_closedBall_subset_compact 1
-    obtain ⟨t, -, ht, hKt⟩ := hK.finite_cover_balls hε
-    -- Project onto the span `V` of the centres; the composite `P_V ∘ T` has finite rank.
-    set V := Submodule.span 𝕜 t
-    have : FiniteDimensional 𝕜 V := FiniteDimensional.span_of_finite 𝕜 ht
-    set R := V.starProjection.comp T
-    have hR : R.rank ≤ Module.finrank 𝕜 V := by
+    -- The compression `P_V ∘ T` onto the span `V` of finitely many vectors is within `ε` of `T`.
+    obtain ⟨s, -, hs⟩ := hT.exists_finset_subset_norm_sub_starProjection_span_comp_le dense_univ hε
+    -- The compression has finite rank.
+    set V := Submodule.span 𝕜 (s : Set F)
+    have : FiniteDimensional 𝕜 V := FiniteDimensional.span_of_finite 𝕜 s.finite_toSet
+    have hR : (V.starProjection ∘L T).rank ≤ Module.finrank 𝕜 V := by
       refine (Submodule.rank_mono ?_).trans_eq (Module.finrank_eq_rank 𝕜 V).symm
       refine (LinearMap.range_comp_le_range _ _).trans ?_
       simp
-    refine ⟨Module.finrank 𝕜 V, (NNReal.coe_le_coe.mpr (T.singularValue_le_nnnorm_sub hR)).trans ?_⟩
-    refine ContinuousLinearMap.opNorm_le_of_unit_norm hε.le fun x hx ↦ ?_
-    obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.mp (hKt (hTK ⟨x, by simp [hx], rfl⟩))
-    have hyV : y ∈ V := Submodule.subset_span hy
-    calc ‖(T - R) x‖ = Metric.infDist (T x) V := by
-          simp [R, ← dist_eq_norm, Submodule.dist_starProjection_eq_infDist]
-      _ ≤ dist (T x) y := Metric.infDist_le_dist_of_mem hyV
-      _ ≤ ε := (Metric.mem_ball.mp hxy).le
+    exact ⟨Module.finrank 𝕜 V, (NNReal.coe_le_coe.mpr (T.singularValue_le_nnnorm_sub hR)).trans hs⟩
   refine (tendsto_order.mpr ⟨fun _ ha ↦ (not_lt_zero ha).elim, fun b hb ↦ ?_⟩)
   obtain ⟨N, hN⟩ := key (b / 2) (by positivity)
   refine eventually_atTop.mpr ⟨N, fun n hn ↦ ?_⟩

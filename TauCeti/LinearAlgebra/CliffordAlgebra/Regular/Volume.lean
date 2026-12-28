@@ -38,9 +38,10 @@ No global norm, star or Clifford module instance is introduced.
   external volume acts by ordinary right multiplication by the original volume.
 * `CliffordAlgebra.parityTwistedRightAction_volumeElement_of_involute_eq_self` and
   `CliffordAlgebra.parityTwistedRightAction_volumeElement_of_involute_eq_neg`: the
-  left-volume comparison on the two parity sectors in even rank.
+  left-volume comparison on the two parity sectors in every rank.
 * `CliffordAlgebra.ofBaseChangeAux_parityTwistedRightAction_volumeElement_of_involute_eq_self`:
-  the complex chirality comparison, including its rank-four and rank-eight signs.
+  the comparison with the normalized complex volume in every rank, including the rank-four and
+  rank-eight signs of the complex chirality.
 
 ## References
 
@@ -85,31 +86,32 @@ theorem parityTwistedRightAction_volumeElement_of_even (hn : Even n)
   rw [parityTwistedRightAction_volumeElement, involute_involutive.iterate_even hn,
     Function.id_def]
 
-/-- On the even sector in even rank, the external opposite-sign volume and the
-left original volume agree. No definiteness hypothesis is needed. -/
+/-- On the even sector, the external opposite-sign volume and the left original volume
+agree, in every rank. No definiteness hypothesis is needed. -/
 theorem parityTwistedRightAction_volumeElement_of_involute_eq_self
-    (hn : Even n) {s : CliffordAlgebra Q} (hs : involute s = s) :
+    {s : CliffordAlgebra Q} (hs : involute s = s) :
     parityTwistedRightAction Q (volumeElement (-Q) o) s = volumeElement Q o * s := by
-  rw [parityTwistedRightAction_volumeElement_of_even Q o hn,
-    volumeElement_mul_eq_involute_mul o hn, hs]
+  rw [parityTwistedRightAction_volumeElement, volumeElement_mul_eq_iterate_involute_mul,
+    Function.iterate_succ_apply, hs]
 
-/-- On the odd sector in even rank, the external opposite-sign volume is minus the
-left original volume. Thus the comparison of the two volume signs depends on parity. -/
+/-- On the odd sector, the external opposite-sign volume is minus the left original
+volume, in every rank. Thus the comparison of the two volume signs depends on parity. -/
 theorem parityTwistedRightAction_volumeElement_of_involute_eq_neg
-    (hn : Even n) {s : CliffordAlgebra Q} (hs : involute s = -s) :
+    {s : CliffordAlgebra Q} (hs : involute s = -s) :
     parityTwistedRightAction Q (volumeElement (-Q) o) s = -(volumeElement Q o * s) := by
-  rw [parityTwistedRightAction_volumeElement_of_even Q o hn,
-    volumeElement_mul_eq_involute_mul o hn, hs, neg_mul, neg_neg]
+  rw [parityTwistedRightAction_volumeElement, volumeElement_mul_eq_iterate_involute_mul,
+    Function.iterate_succ_apply, hs, iterate_map_neg, neg_mul, neg_neg]
 
-/-- On even regular spinors in even rank, scalar extension identifies the external raw
-volume with `(-i)^((n+1)/2)` times left complex chirality. In rank four the coefficient
-is `-1`, and in rank eight it is `1`. -/
+/-- On even regular spinors, scalar extension identifies the external raw volume with
+`(-i)^((n+1)/2)` times left multiplication by the normalized complex volume
+`CliffordAlgebra.complexVolume` (the complex chirality in even rank), in every rank. In rank
+four the coefficient is `-1`, and in rank eight it is `1`. -/
 theorem ofBaseChangeAux_parityTwistedRightAction_volumeElement_of_involute_eq_self
-    (hn : Even n) {s : CliffordAlgebra Q} (hs : involute s = s) :
+    {s : CliffordAlgebra Q} (hs : involute s = s) :
     ofBaseChangeAux ℂ Q (parityTwistedRightAction Q (volumeElement (-Q) o) s) =
       (-Complex.I) ^ ((n + 1) / 2) •
         (complexVolume Q o * ofBaseChangeAux ℂ Q s) := by
-  rw [parityTwistedRightAction_volumeElement_of_involute_eq_self Q o hn hs,
+  rw [parityTwistedRightAction_volumeElement_of_involute_eq_self Q o hs,
     complexVolume_def, smul_mul_assoc, ← map_mul, smul_smul, ← mul_pow]
   simp
 

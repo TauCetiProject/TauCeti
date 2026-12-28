@@ -45,9 +45,10 @@ and the très ramifiée flag, which may be set only when `β = α + 1`. On it th
   `1 + p * min α β + max α β`, plus `p - 1` when très ramifiée, on wild data;
 * `SerreWeightData.detExponent`: the exponent `e` with `det ρ = χ ^ e` on inertia;
 * `SerreWeightData.twist`: the renormalised data of the cyclotomic twist `ρ ⊗ χ`;
-* `SerreWeightData.charExponents`: the exponents of the inertial characters, an injective encoding
-  for `2 ≤ p` under which `twist` becomes translation by `1` on powers of `χ` and by `p + 1` on
-  powers of `ψ` (`SerreWeightData.charExponents_twist`).
+* `SerreWeightData.charExponents`: the exponents of the inertial characters, together with the
+  très ramifiée flag on wild data. This is an injective encoding
+  (`SerreWeightData.charExponents_injective`) under which, for `2 ≤ p`, `twist` becomes translation
+  by `1` on powers of `χ` and by `p + 1` on powers of `ψ` (`SerreWeightData.charExponents_twist`).
 
 Its main results are the determinant congruence `k ≡ e + 1 [MOD p - 1]`
 (`SerreWeightData.weight_modEq_detExponent`), the bound `2 ≤ k`, Serre's twist formula in niveau
@@ -553,9 +554,9 @@ abbrev CharExponents (p : ℕ) : Type :=
 
 /-- The exponents of the inertial characters described by the data: `{a, b}` modulo `p - 1` on
 niveau one, the conjugate pair `{a + p * b, b + p * a}` modulo `p ^ 2 - 1` on niveau two, and on
-wild data the powers `α` and `β` of `χ` modulo `p - 1` together with the flag. For `2 ≤ p`
-this encoding is injective (`charExponents_injective`), and it turns `twist` into adding `1` to
-the powers of `χ` and `p + 1` to the powers of `ψ` (`charExponents_twist`). -/
+wild data the powers `α` and `β` of `χ` modulo `p - 1` together with the flag. This encoding is
+injective (`charExponents_injective`), and for `2 ≤ p` it turns `twist` into adding `1` to the
+powers of `χ` and `p + 1` to the powers of `ψ` (`charExponents_twist`). -/
 def charExponents : SerreWeightData p → CharExponents p
   | niveauOne a b _ _ => .inl s(a, b)
   | niveauTwo a b _ _ => .inr (.inl s((a + p * b : ℕ), (b + p * a : ℕ)))
@@ -608,9 +609,17 @@ private lemma add_mul_lt (hp : 2 ≤ p) {x y : ℕ} (hx : x ≤ p - 1) (hy : y �
   · have := Nat.mul_le_mul_left (q + 2) hy'
     omega
 
-/-- For `2 ≤ p`, Serre's data are determined by the exponents of their inertial characters. -/
-theorem charExponents_injective (hp : 2 ≤ p) :
-    Function.Injective (charExponents (p := p)) := by
+/-- Serre's data are determined by the exponents of their inertial characters, together with the
+très ramifiée flag on wild data. -/
+theorem charExponents_injective : Function.Injective (charExponents (p := p)) := by
+  rcases lt_or_ge p 2 with hp | hp
+  · -- For `p < 2` the bounds on the exponents leave only the unramified data.
+    have h₀ (d : SerreWeightData p) : d = unramified p := by
+      cases d with
+      | niveauOne => exact niveauOne_eq_unramified_iff.2 (by omega)
+      | niveauTwo => omega
+      | wild => omega
+    exact fun d d' _ ↦ (h₀ d).trans (h₀ d').symm
   have inj {n x y : ℕ} (hx : x < n) (hy : y < n) (h : (x : ZMod n) = y) : x = y :=
     CharP.natCast_injOn_Iio (ZMod n) n hx hy h
   -- The stable-line exponents `β ∈ [1, p - 1]` are compared through `β - 1 < p - 1`.
@@ -716,7 +725,7 @@ theorem twistCharExponents_sub_one (p : ℕ) (x : CharExponents p) :
 theorem twist_iterate_sub_one (d : SerreWeightData p) : twist^[p - 1] d = d := by
   rcases lt_or_ge p 2 with hp | hp
   · rw [show p - 1 = 0 by omega, Function.iterate_zero_apply]
-  · apply charExponents_injective hp
+  · apply charExponents_injective
     rw [charExponents_twist_iterate hp, twistCharExponents_sub_one]
 
 /-- The exponent moved by twisting: `a` on tame data, `α` on wild data. -/

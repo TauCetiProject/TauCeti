@@ -8,6 +8,7 @@ module
 public import TauCeti.Condensed.Solid.Discrete
 
 import Mathlib.CategoryTheory.Presentable.OrthogonalReflection
+import TauCeti.CategoryTheory.ObjectProperty.Reflective
 import TauCeti.Condensed.Presentable
 
 /-!
@@ -160,9 +161,8 @@ end solidification
 
 /-- The unit `A ⟶ L A` of solidification is an isomorphism exactly when `A` is solid. -/
 theorem isIso_solidificationAdjunction_unit_app_iff (A : CondensedMod.{u} R) :
-    IsIso ((solidificationAdjunction R).unit.app A) ↔ A.IsSolid := by
-  rw [(solidificationAdjunction R).isIso_unit_app_iff_mem_essImage, ObjectProperty.essImage_ι,
-    ObjectProperty.isoClosure_eq_self]
+    IsIso ((solidificationAdjunction R).unit.app A) ↔ A.IsSolid :=
+  ObjectProperty.isIso_unit_app_iff (solidificationAdjunction R) A
 
 /-- The components of `CondensedMod.profiniteFreeSolidificationIso`. -/
 private noncomputable def profiniteFreeSolidificationIsoApp (S : Profinite.{u}) :

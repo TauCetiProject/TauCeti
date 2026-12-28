@@ -37,18 +37,27 @@ variable {R : Type u} [Ring R] {I : Type w} (D : LabelledCovers.{u, v} R I)
 
 variable [LE I]
 
-/-- The simple quotients of the standard kernel are among the excluded labels. -/
-theorem not_le_of_standardKernel_hom_ne_zero (i j : I)
-    {f : ModuleCat.of R (standardKernel D.P i) ⟶ D.L j} (hf : f ≠ 0) : ¬ j ≤ i := by
-  intro hji
-  have hs := (D.supportedOn_simple_iff {k | k ≤ i} j).mpr hji
-  let P := fun k : {k // ¬k ≤ i} ↦ D.P k
-  have h := Module.traceFamily_le_ker_of_hom_eq_zero P _ _
-    ((rightOrthogonal_ofObj_iff P _).mp hs) f
-  apply hf
+/-- The trace kernel has no maps into a target orthogonal to the excluded generators. -/
+theorem standardKernel_hom_eq_zero {P : I → ModuleCat.{v} R} {i : I} {N : ModuleCat.{v} R}
+    (hN : ∀ k, ¬ k ≤ i → ∀ f : P k ⟶ N, f = 0)
+    (f : ModuleCat.of R (standardKernel P i) ⟶ N) : f = 0 := by
+  let Q := fun k : {k // ¬ k ≤ i} ↦ P k
+  have h := Module.traceFamily_le_ker_of_hom_eq_zero Q _ N (fun k ↦ hN k k.property) f
   apply ModuleCat.hom_ext
   exact LinearMap.ker_eq_top.mp (top_unique
-    ((Module.traceFamily_traceFamily R (fun k ↦ ↥(P k)) (D.P i)).ge.trans h))
+    ((Module.traceFamily_traceFamily R (fun k ↦ ↥(Q k)) (P i)).ge.trans h))
+
+/-- The standard kernel has no maps into modules supported on the allowed labels. -/
+theorem standardKernel_hom_eq_zero_of_supportedOn {D : LabelledCovers.{u, v} R I}
+    {i : I} {N : ModuleCat.{v} R} (hN : D.supportedOn {k | k ≤ i} N)
+    (f : ModuleCat.of R (standardKernel D.P i) ⟶ N) : f = 0 :=
+  standardKernel_hom_eq_zero ((D.supportedOn_iff _ _).mp hN) f
+
+/-- The simple quotients of the standard kernel are among the excluded labels. -/
+theorem not_le_of_standardKernel_hom_ne_zero (i j : I)
+    {f : ModuleCat.of R (standardKernel D.P i) ⟶ D.L j} (hf : f ≠ 0) : ¬ j ≤ i :=
+  fun hji ↦ hf (standardKernel_hom_eq_zero_of_supportedOn
+    ((D.supportedOn_simple_iff {k | k ≤ i} j).mpr hji) f)
 
 /-- If every simple quotient of a submodule is excluded at `i`, the standard projection
 kills it, provided every proper submodule lies in a maximal one. -/

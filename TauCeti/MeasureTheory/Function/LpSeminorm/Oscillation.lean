@@ -143,7 +143,7 @@ theorem exists_eLpNorm_sub_const_le_of_isOpen_cover [PreconnectedSpace X] [IsFin
     intro j hj
     rcases (V j).eq_empty_or_nonempty with hVj | hVj
     · exact ⟨0, fun _ ↦ by simp [hVj]⟩
-    obtain ⟨D, hD⟩ := exists_enorm_sub_le_mul_of_reflTransGen hadj
+    obtain ⟨D, hD⟩ := exists_eNorm_sub_le_mul_of_reflTransGen hadj
       (reflTransGen_inter_nonempty_of_isOpen_cover (t := (t : Set ι))
         (by simpa only [Finset.mem_coe, hU] using isPreconnected_univ) hV hi₀ ⟨x₀, hx₀⟩ hj hVj)
     refine ⟨C j + D * (μ (V j) ^ (1 / p.toReal)).toNNReal, fun x ↦ ?_⟩

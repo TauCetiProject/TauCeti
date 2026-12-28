@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.TangentHom
+import TauCeti.Analysis.Sobolev.Local.FirstOrder.ChainRule
 import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 
 /-!
@@ -20,7 +23,8 @@ Let `X` be a `C¹` manifold modelled on a finite-dimensional real space `E` with
 expression of `du` in charts `φ` of `X` and `ψ` of `M` is `TauCeti.chartTangentHom J I φ ψ u du`.
 This file shows that the property of being a weak derivative of the chart representative
 `ψ.extend I ∘ u ∘ (φ.extend J).symm` is preserved by changing the source chart and by
-postcomposing with a `C¹` map read in target charts.
+postcomposing with a `C¹` map read in target charts, and that membership of a continuous
+representative in the Euclidean class `W^{1,p}_loc` is preserved by the same postcomposition.
 
 ## Main declarations
 
@@ -28,12 +32,13 @@ postcomposing with a `C¹` map read in target charts.
   variables along the transition map.
 * `TauCeti.hasWeakFDerivOn_extend_comp`: the weak chain rule in charts, for a continuous
   representative and a boundaryless target.
+* `TauCeti.memW1pLoc_extend_comp`: the same postcomposition for the Euclidean class `W^{1,p}_loc`.
 -/
 
 public section
 
 open Function MeasureTheory Set TopologicalSpace
-open scoped Manifold
+open scoped ENNReal Manifold
 
 noncomputable section
 
@@ -98,13 +103,33 @@ theorem hasWeakFDerivOn_extend_comp [I.Boundaryless] [CompleteSpace F']
   refine ((hW.contDiffOn_comp huc
     (ψ.isOpen_extend_target_inter_preimage
       (hf.continuousOn.isOpen_inter_preimage ht ψ'.open_source))
-    (ψ.contDiffOn_extend_comp hψ hψ' hf) fun w hw ↦
-    ⟨(ψ.extend I).map_source ((ψ.extend_source (I := I)).symm ▸ (hmaps hw).1),
-      by rw [mem_preimage, Function.comp_apply, ψ.extend_left_inv (I := I) (hmaps hw).1]
-         exact (hmaps hw).2⟩).congr_ae ?_).congr_ae_deriv ?_
+    (ψ.contDiffOn_extend_comp hψ hψ' hf)
+    (ψ.mapsTo_extend_comp hmaps)).congr_ae ?_).congr_ae_deriv ?_
   · filter_upwards [ae_restrict_mem W.isOpen.measurableSet] with w hw
     exact congrArg (ψ'.extend I' ∘ f) (ψ.extend_left_inv (I := I) (hmaps hw).1)
   · filter_upwards [ae_restrict_mem W.isOpen.measurableSet] with w hw
     exact fderiv_extend_comp_chartTangentHom hψ hψ' hf ht du (hmaps hw)
+
+omit [ChartedSpace H' X] in
+/-- **Postcomposition in charts.** Let `M` be boundaryless, `ψ` and `ψ'` charts of the `C¹`
+maximal atlases of `M` and `N`, and `f : M → N` a map that is `C¹` on an open set `t`. If the
+continuous representative `ψ.extend I ∘ u ∘ (φ.extend J).symm` is in the Euclidean class
+`W^{1,p}_loc` on `W`, and `u` maps the points of `W` into `ψ.source ∩ t` with images in
+`ψ'.source` under `f`, then the representative of `f ∘ u` in `φ` and `ψ'` is in the Euclidean
+class `W^{1,p}_loc` on `W`. -/
+theorem memW1pLoc_extend_comp [I.Boundaryless] [CompleteSpace F']
+    {φ : OpenPartialHomeomorph X H'} {ψ : OpenPartialHomeomorph M H}
+    (hψ : ψ ∈ IsManifold.maximalAtlas I 1 M) {ψ' : OpenPartialHomeomorph N H''}
+    (hψ' : ψ' ∈ IsManifold.maximalAtlas I' 1 N) {f : M → N} {t : Set M}
+    (hf : ContMDiffOn I I' 1 f t) (ht : IsOpen t) {p : ℝ≥0∞} {W : Opens E}
+    (hW : MemW1pLoc p W (ψ.extend I ∘ u ∘ (φ.extend J).symm))
+    (huc : ContinuousOn (ψ.extend I ∘ u ∘ (φ.extend J).symm) W)
+    (hmaps : MapsTo (u ∘ (φ.extend J).symm) W (ψ.source ∩ (t ∩ f ⁻¹' ψ'.source))) :
+    MemW1pLoc p W (ψ'.extend I' ∘ (f ∘ u) ∘ (φ.extend J).symm) :=
+  (hW.contDiffOn_comp huc
+    (ψ.isOpen_extend_target_inter_preimage
+      (hf.continuousOn.isOpen_inter_preimage ht ψ'.open_source))
+    (ψ.contDiffOn_extend_comp hψ hψ' hf) (ψ.mapsTo_extend_comp hmaps)).congr fun _ hw ↦
+    (congrArg (ψ'.extend I' ∘ f) (ψ.extend_left_inv (I := I) (hmaps hw).1)).symm
 
 end TauCeti

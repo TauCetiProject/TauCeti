@@ -13,6 +13,7 @@ public import TauCeti.FieldTheory.Finite.Four
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.Topology.Constructions.Pi
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.LinearAlgebra.Finsupp.Pi
 import TauCeti.RepresentationTheory.FDRep.Basic
 
@@ -112,7 +113,7 @@ example : ∃ (ω : GaloisField 2 2) (hω : ω ^ 3 = 1),
     IsEmpty ((cubeRep hω).Equiv (trivRep (k := GaloisField 2 2))) := by
   have hF : Nat.card (GaloisField 2 2) = 4 := GaloisField.card 2 2 two_ne_zero
   obtain ⟨ω, h⟩ := exists_sq_add_self_add_one_eq_zero_of_natCard_eq_four hF
-  have hω := pow_three_eq_one_of_sq_add_self_add_one_eq_zero h
+  have hω := pow_three_eq_one_of_sq_add_add_one_eq_zero h
   exact ⟨ω, hω, isSemisimpleRepresentation_cubeRep_and_trivRep hω, factorial_two_eq_zero,
     character_cubeRep_eq_trivRep hω, isEmpty_equiv_cubeRep_trivRep hω
       ((sq_add_self_add_one_eq_zero_iff_of_natCard_eq_four hF).1 h).2⟩

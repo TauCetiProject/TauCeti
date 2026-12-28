@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.JohnEllipsoid
+public import TauCeti.Analysis.InnerProductSpace.JohnEllipsoid.Basic
 
 import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import Mathlib.Analysis.SpecialFunctions.Pow.Real

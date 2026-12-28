@@ -74,7 +74,8 @@ theorem isNullSet_image_of_not_isRegularPoint [LindelofSpace M] [MeasurableSpace
     rw [extChartAt_coe]
     exact mem_range_self _
   · rintro _ ⟨x, hx, rfl⟩
-    rw [← isRegularPoint_iff_surjective_fderivWithin (hf x hx.1.1) hx.1.2 hx.2]
+    rw [← isRegularPoint_iff_surjective_fderivWithin I J
+      (hf x hx.1.1).continuousAt hx.1.2 hx.2]
     exact hs x hx.1.1
 
 /-- **Sard's theorem in equal dimensions.** The critical values of a differentiable map from a

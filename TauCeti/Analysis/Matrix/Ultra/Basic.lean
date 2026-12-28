@@ -11,7 +11,6 @@ public import TauCeti.Analysis.Normed.Ring.Ultra
 public import TauCeti.Analysis.Polynomial.Ultra
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 public import TauCeti.LinearAlgebra.Matrix.Minor
-import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # Determinant estimates for matrices over ultrametric seminormed rings
@@ -108,7 +107,7 @@ theorem norm_det_le_prod_mul_prod {A : Matrix ι ι R} {c d : ι → ℝ}
   refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonempty univ_nonempty fun σ _ ↦ ?_
   calc ‖Perm.sign σ • ∏ i, A (σ i) i‖ = ‖∏ i, A (σ i) i‖ := by
         rcases Int.units_eq_one_or (Perm.sign σ) with hσ | hσ <;> simp [hσ]
-    _ ≤ ∏ i, ‖A (σ i) i‖ := TauCeti.norm_prod_le_prod_norm _ _
+    _ ≤ ∏ i, ‖A (σ i) i‖ := Finset.norm_prod_le _ _
     _ ≤ ∏ i, c (σ i) * d i := prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦ h _ _
     _ = (∏ i, c i) * ∏ j, d j := by rw [prod_mul_distrib, Equiv.prod_comp]
 

@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.Group.Equiv.TypeTags
+import Mathlib.LinearAlgebra.Finsupp.Defs
+
 public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.Algebra.Group.TypeTags.Hom
 public import Mathlib.Data.Int.Cast.Lemmas
 import Mathlib.GroupTheory.Subgroup.Centralizer
 import Mathlib.LinearAlgebra.Finsupp.VectorSpace
+import TauCeti.Algebra.Group.Subgroup.Closure
 
 /-!
 # Characters of a free abelian group
@@ -32,6 +36,8 @@ subgroup.
 
 ## Main definitions
 
+* `TauCeti.freeAbelianPiCharEquiv`: the character equivalence for integer tuples on a
+  finite index type.
 * `TauCeti.freeAbelianCharEquiv`: the multiplicative equivalence
   `(Multiplicative (σ →₀ ℤ) →* M) ≃* (σ → M)`.
 * `TauCeti.freeAbelianLift`: the homomorphism `Multiplicative (σ →₀ ℤ) →* G` extending a family
@@ -42,7 +48,8 @@ subgroup.
 * `TauCeti.closure_range_ofAdd_single`, `TauCeti.induction_on_ofAdd_single`: the standard
   generators `ofAdd (single i 1)` generate `Multiplicative (σ →₀ ℤ)`.
 * `TauCeti.freeAbelianLift_ofAdd_single`, `TauCeti.freeAbelianLift_unique`: the lift of a
-  commuting family is its unique extension.
+  commuting family sends `a` times the generator indexed by `i` to `c i ^ a`, and is the unique
+  such extension.
 * `TauCeti.comp_freeAbelianLift`, `TauCeti.freeAbelianLift_eq_freeAbelianCharEquiv_symm`: the
   lift is natural in the target group, and into a commutative group it is the inverse of
   `TauCeti.freeAbelianCharEquiv`.
@@ -132,6 +139,25 @@ theorem freeAbelianCharEquiv_symm_apply_ofAdd (c : σ → M) (m : σ →₀ ℤ)
       m.prod fun i n => c i ^ n := by
   simp [freeAbelianCharEquiv, Finsupp.prod, Finsupp.sum]
 
+/-- The characters of a finite integer coordinate lattice are determined by their values on
+the standard generators. -/
+noncomputable def freeAbelianPiCharEquiv [Finite σ] :
+    (Multiplicative (σ → ℤ) →* M) ≃* (σ → M) :=
+  let e := (Finsupp.linearEquivFunOnFinite ℤ ℤ σ).symm.toAddEquiv.toMultiplicative
+  e.monoidHomCongrLeft.trans freeAbelianCharEquiv
+
+/-- Evaluation on a standard generator of the finite integer lattice. -/
+@[simp] theorem freeAbelianPiCharEquiv_apply [Finite σ] [DecidableEq σ]
+    (χ : Multiplicative (σ → ℤ) →* M) (i : σ) :
+    freeAbelianPiCharEquiv χ i = χ (Multiplicative.ofAdd (Pi.single i 1)) := by
+  simp [freeAbelianPiCharEquiv, Finsupp.linearEquivFunOnFinite_single]
+
+/-- A character specified by generator values evaluates a tuple as a product of integer powers. -/
+@[simp] theorem freeAbelianPiCharEquiv_symm_apply_ofAdd [Fintype σ]
+    (t : σ → M) (x : σ → ℤ) :
+    freeAbelianPiCharEquiv.symm t (Multiplicative.ofAdd x) = ∏ i, t i ^ x i := by
+  simp [freeAbelianPiCharEquiv, Finsupp.prod_fintype]
+
 /-- Reading off generator values is natural in the target group: post-composing with a
 homomorphism `ψ : M →* N` commutes with `freeAbelianCharEquiv`. -/
 theorem freeAbelianCharEquiv_comp {N : Type*} [CommGroup N] (ψ : M →* N)
@@ -146,12 +172,9 @@ theorem freeAbelianCharEquiv_comp {N : Type*} [CommGroup N] (ψ : M →* N)
 theorem closure_range_ofAdd_single :
     Subgroup.closure (Set.range fun i : σ ↦ Multiplicative.ofAdd (Finsupp.single i (1 : ℤ))) =
       ⊤ := by
-  -- The standard basis spans `σ →₀ ℤ`; move its span to a subgroup of `Multiplicative`.
-  have h := congrArg (·.toAddSubgroup.toSubgroup) (Finsupp.basisSingleOne (R := ℤ) (ι := σ)).span_eq
-  rw [Submodule.span_int_eq_addSubgroupClosure, AddSubgroup.toSubgroup_closure] at h
-  -- The preimage under `toAdd` of the basis is the range of `ofAdd ∘ single · 1`.
-  simpa [← Multiplicative.ofAdd_symm_eq, ← Equiv.image_eq_preimage_symm, ← Set.range_comp,
-    Function.comp_def] using h
+  apply (Subgroup.closure_range_ofAdd_comp_eq_top_iff (fun i : σ ↦ Finsupp.single i (1 : ℤ))).mpr
+  have h := congrArg (·.toAddSubgroup) (Finsupp.basisSingleOne (R := ℤ) (ι := σ)).span_eq
+  simpa [Submodule.span_int_eq_addSubgroupClosure] using h
 
 /-- **Induction on the free abelian group** `Multiplicative (σ →₀ ℤ)`: a property of its elements
 that holds for the standard generators and is stable under `1`, products and inverses holds
@@ -189,10 +212,12 @@ noncomputable def freeAbelianLift (c : σ → G) (hc : ∀ i j, Commute (c i) (c
   S.subtype.comp <| freeAbelianCharEquiv.symm fun i ↦
     ⟨c i, Subgroup.subset_closure (Set.mem_range_self i)⟩
 
-/-- The lift of a commuting family sends the standard generator indexed by `i` to `c i`. -/
+/-- The lift of a commuting family sends `a` times the standard generator indexed by `i` to
+`c i ^ a`; in particular it sends the standard generator indexed by `i` to `c i`. -/
 @[simp]
-theorem freeAbelianLift_ofAdd_single (c : σ → G) (hc : ∀ i j, Commute (c i) (c j)) (i : σ) :
-    freeAbelianLift c hc (.ofAdd (Finsupp.single i 1)) = c i := by
+theorem freeAbelianLift_ofAdd_single (c : σ → G) (hc : ∀ i j, Commute (c i) (c j)) (i : σ)
+    (a : ℤ) : freeAbelianLift c hc (.ofAdd (Finsupp.single i a)) = c i ^ a := by
+  rw [← Finsupp.smul_single_one, ofAdd_zsmul, map_zpow]
   simp only [freeAbelianLift, MonoidHom.coe_comp, Function.comp_apply,
     freeAbelianCharEquiv_symm_apply_ofAdd_single, Subgroup.coe_subtype]
 
@@ -200,7 +225,7 @@ theorem freeAbelianLift_ofAdd_single (c : σ → G) (hc : ∀ i j, Commute (c i)
 theorem freeAbelianLift_unique (c : σ → G) (hc : ∀ i j, Commute (c i) (c j))
     (χ : Multiplicative (σ →₀ ℤ) →* G) (h : ∀ i, χ (.ofAdd (Finsupp.single i 1)) = c i) :
     χ = freeAbelianLift c hc :=
-  MonoidHom.ext_finsupp_mint fun i ↦ by rw [h, freeAbelianLift_ofAdd_single]
+  MonoidHom.ext_finsupp_mint fun i ↦ by rw [h, freeAbelianLift_ofAdd_single, zpow_one]
 
 /-- Post-composing the lift of a commuting family with a homomorphism `ψ` gives the lift of the
 image family `ψ ∘ c`. -/

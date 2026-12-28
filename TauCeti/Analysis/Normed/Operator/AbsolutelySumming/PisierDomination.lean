@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.ContinuousMap.WeakLpNorm
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Regular
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.MeanInequalities
@@ -16,6 +17,7 @@ import Mathlib.Analysis.RCLike.ContinuousMap
 import Mathlib.Topology.ContinuousMap.ContinuousSqrt
 import TauCeti.Analysis.Normed.Order.OrderUnit
 import TauCeti.Analysis.Normed.Order.PositiveLinearMap
+import TauCeti.MeasureTheory.Function.Lorentz.MixedDomination
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
 import TauCeti.Topology.ContinuousMap.Compact
 
@@ -49,6 +51,9 @@ admissible, and Hölder's inequality in the limit gives
 * `ContinuousLinearMap.exists_isProbabilityMeasure_mixed_bound_of_summing`: a `(q, 1)`-summing
   operator on `C(K, 𝕜)` with constant `π` satisfies the mixed domination estimate with constant
   `q ^ (1 / q) π` for some regular probability measure on `K`.
+* `ContinuousLinearMap.exists_isProbabilityMeasure_setLIntegral_bound_of_summing`: the same
+  measure and constant dominate `‖T f‖` by the tail integral `∫₀^∞ μ {‖f‖ > t} ^ (1 / q) dt`, the
+  normalized Lorentz gauge `‖f‖_{q,1} / q`.
 
 ## References
 
@@ -455,6 +460,32 @@ theorem exists_isProbabilityMeasure_mixed_bound_of_summing [Nonempty K] (T : C(K
         Real.mul_rpow hr0.le (by positivity), ← Real.rpow_mul hπ, ← Real.rpow_mul (norm_nonneg _),
         mul_one_div_cancel hr0.ne', Real.rpow_one, show (r - 1) * (1 / r) = 1 - 1 / r by
           field_simp]
+
+/-- **Pisier's domination theorem, tail form.** Let `K` be a nonempty compact Hausdorff space and
+`1 ≤ q < ∞`. If `T : C(K, 𝕜) →L[𝕜] E` is `(q, 1)`-summing with constant `π`, then some regular
+Borel probability measure `μ` on `K` satisfies
+`‖T f‖ ≤ q ^ (1 / q) π ∫₀^∞ μ {‖f‖ > t} ^ (1 / q) dt` for every `f`. -/
+theorem exists_isProbabilityMeasure_setLIntegral_bound_of_summing [Nonempty K]
+    (T : C(K, 𝕜) →L[𝕜] E) {q : ℝ} (hq : 1 ≤ q) {π : ℝ}
+    (hT : ∀ (n : ℕ) (f : Fin n → C(K, 𝕜)),
+      ‖WithLp.toLp (.ofReal q) (fun i ↦ T (f i))‖ ≤ π * weakLpNorm (𝕜 := 𝕜) 1 f) :
+    ∃ μ : Measure K, IsProbabilityMeasure μ ∧ μ.Regular ∧ ∀ f : C(K, 𝕜),
+      ‖T f‖ₑ ≤ ENNReal.ofReal (q ^ (1 / q)) * ENNReal.ofReal π *
+        ∫⁻ t in Set.Ioi (0 : ℝ), μ {x | ENNReal.ofReal t < ‖f x‖ₑ} ^ (1 / q) := by
+  have hq0 : 0 < q := zero_lt_one.trans_le hq
+  have hexp : 0 ≤ 1 - 1 / q := sub_nonneg.2 (div_le_one_of_le₀ hq hq0.le)
+  have : Fact (1 ≤ ENNReal.ofReal q) := ⟨by simpa using ENNReal.ofReal_le_ofReal hq⟩
+  obtain ⟨μ, hμ, hreg, hmix⟩ :=
+    T.exists_isProbabilityMeasure_mixed_bound_of_summing ENNReal.ofReal_ne_top hT
+  rw [ENNReal.toReal_ofReal hq0.le] at hmix
+  refine ⟨μ, hμ, hreg, T.eNorm_apply_le_mul_setLIntegral_of_forall_le μ hq fun g ↦ ?_⟩
+  have hint : Integrable g μ := (integrable_const ‖g‖).mono' g.continuous.aestronglyMeasurable
+    (.of_forall g.norm_coe_le_norm)
+  have h := ENNReal.ofReal_le_ofReal (hmix g)
+  rwa [ofReal_norm, ENNReal.ofReal_mul' (by positivity), ENNReal.ofReal_mul' (by positivity),
+    ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg g) hexp,
+    ← ENNReal.ofReal_rpow_of_nonneg (integral_nonneg fun t ↦ norm_nonneg (g t)) (by positivity),
+    ofReal_norm, ofReal_integral_norm_eq_lintegral_eNorm hint] at h
 
 end Measure
 

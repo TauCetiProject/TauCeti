@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Commensurable
+import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
+import TauCeti.Algebra.Group.Subgroup.Conjugates
+import TauCeti.GroupTheory.Index.Pi
 
 /-!
-# Commensurators: the whole group, intersections, and transport along injective homomorphisms
+# Commensurators: the whole group, intersections, products, and injective homomorphisms
 
 The commensurator of a subgroup `H` of `G` is all of `G` exactly when every conjugate `g H g⁻¹`
 meets `H` in a subgroup of finite index in `H`. Commensurability of `g H g⁻¹` with `H` also asks
@@ -38,11 +41,21 @@ a compact open subgroup `U` of a topological group is seen to be commensurated b
 * `Subgroup.Commensurable.commensurator_eq_top_iff`: `commensurator H = ⊤` if and only if
   `g H g⁻¹ ∩ H` has finite index in `H` for every `g`.
 * `Subgroup.Commensurable.inf`: `A ⊓ C` and `B ⊓ D` are commensurable if `A, B` and `C, D` are.
+* `Subgroup.Commensurable.prod_iff`, `Subgroup.Commensurable.pi_iff`: products `H × H'` and
+  `K × K'`, or finite products `∏ H i` and `∏ K i`, are commensurable exactly when their factors
+  are.
+* `Subgroup.Commensurable.commensurator_prod`, `Subgroup.Commensurable.commensurator_pi`: the
+  commensurator of a product, or of a finite product, is the product of the commensurators.
+* `Subgroup.Commensurable.isFiniteRelIndex_inf_left` and
+  `Subgroup.Commensurable.isFiniteRelIndex_inf_right`: if `H` and `K` are commensurable, then
+  `H ⊓ K` has finite index in both `H` and `K`.
 * `Subgroup.le_commensurator`: `H ≤ commensurator H`.
 * `Subgroup.commensurator_inf_commensurator_le_commensurator_inf`:
   `commensurator L ⊓ commensurator H ≤ commensurator (L ⊓ H)`.
 * `Subgroup.Commensurable.comap_commensurator_map`: for injective `f`, the preimage of the
   commensurator of `f(H)` is the commensurator of `H`.
+* `Subgroup.Commensurable.comap_commensurator_le`: for any `f : G →* G'`, the preimage of the
+  commensurator of `H'` lies in the commensurator of the preimage of `H'`.
 * `Subgroup.Commensurable.map_commensurator`: for injective `f`, the image of the commensurator of
   `H` is the part of the commensurator of `f(H)` lying in the range of `f`.
 * `Subgroup.IsFiniteRelIndex.map_commensurator`: if `H` has finite index in its commensurator and
@@ -89,6 +102,17 @@ theorem comap_commensurator_map (hf : Function.Injective f) (H : Subgroup G) :
     simp [pointwise_smul_def]
   rw [mem_comap, commensurator_mem_iff, commensurator_mem_iff, hconj, map_injective_iff hf]
 
+/-- **Commensurating a preimage.** Along any homomorphism `f : G →* G'`, if `f g` commensurates a
+subgroup `H'` of `G'`, then `g` commensurates its preimage `f⁻¹(H')`. -/
+theorem comap_commensurator_le (f : G →* G') (H' : Subgroup G') :
+    (commensurator H').comap f ≤ commensurator (H'.comap f) := by
+  intro g hg
+  have hconj : MulAut.conj g • H'.comap f = (MulAut.conj (f g) • H').comap f := by
+    ext x
+    simp [mem_pointwise_smul_iff_inv_smul_mem, MulAut.inv_def]
+  rw [commensurator_mem_iff, hconj]
+  exact ((commensurator_mem_iff H' (f g)).1 hg).comap f
+
 /-- Along an injective homomorphism `f`, the image of the commensurator of `H` consists of the
 elements of the range of `f` that commensurate `f(H)`. -/
 theorem map_commensurator (hf : Function.Injective f) (H : Subgroup G) :
@@ -103,6 +127,59 @@ theorem inf {A B C D : Subgroup G} (hAB : Commensurable A B) (hCD : Commensurabl
     .inf (isFiniteRelIndex_of_le_right A inf_le_left) (isFiniteRelIndex_of_le_right C inf_le_right),
   have := hAB.2; have := hCD.2
     .inf (isFiniteRelIndex_of_le_right B inf_le_left) (isFiniteRelIndex_of_le_right D inf_le_right)⟩
+
+/-- **Commensurability of products**: `H × H'` and `K × K'` are commensurable exactly when `H, K`
+and `H', K'` are. -/
+@[simp]
+theorem prod_iff {H K : Subgroup G} {H' K' : Subgroup G'} :
+    Commensurable (H.prod H') (K.prod K') ↔ Commensurable H K ∧ Commensurable H' K' := by
+  simp only [Commensurable, isFiniteRelIndex_iff_relIndex_ne_zero, relIndex_prod, mul_ne_zero_iff]
+  tauto
+
+/-- **The commensurator of a product** `H × H'` is the product of the commensurators. -/
+@[simp]
+theorem commensurator_prod (H : Subgroup G) (H' : Subgroup G') :
+    commensurator (H.prod H') = (commensurator H).prod (commensurator H') := by
+  ext g
+  rw [commensurator_mem_iff, conj_smul_prod, prod_iff, mem_prod, commensurator_mem_iff,
+    commensurator_mem_iff]
+
+section Pi
+
+variable {ι : Type*} [Finite ι] {X : ι → Type*} [∀ i, Group (X i)]
+
+/-- **Commensurability of finite products**: `∏ H i` and `∏ K i` are commensurable exactly when
+`H i` and `K i` are for every `i`. -/
+@[simp]
+theorem pi_iff {H K : ∀ i, Subgroup (X i)} :
+    Commensurable (Subgroup.pi Set.univ H) (Subgroup.pi Set.univ K) ↔
+      ∀ i, Commensurable (H i) (K i) := by
+  have := Fintype.ofFinite ι
+  simp only [Commensurable, isFiniteRelIndex_iff_relIndex_ne_zero,
+    TauCeti.subgroup_relIndex_pi_univ, Finset.prod_ne_zero_iff, Finset.mem_univ, true_implies,
+    forall_and]
+
+/-- **The commensurator of a finite product** `∏ H i` is the product of the commensurators. -/
+@[simp]
+theorem commensurator_pi (H : ∀ i, Subgroup (X i)) :
+    commensurator (Subgroup.pi Set.univ H) = Subgroup.pi Set.univ fun i ↦ commensurator (H i) := by
+  ext g
+  rw [commensurator_mem_iff, conj_smul_pi, pi_iff, mem_pi]
+  simp only [Set.mem_univ, true_implies, commensurator_mem_iff]
+
+end Pi
+
+/-- If `H` and `K` are commensurable, then `H ⊓ K` has finite index in `H`. -/
+@[to_additive /-- If `H` and `K` are commensurable, then `H ⊓ K` has finite index in `H`. -/]
+theorem isFiniteRelIndex_inf_left {K : Subgroup G} (h : Commensurable H K) :
+    (H ⊓ K).IsFiniteRelIndex H :=
+  ⟨by rw [inf_relIndex_left]; exact h.right.relIndex_ne_zero⟩
+
+/-- If `H` and `K` are commensurable, then `H ⊓ K` has finite index in `K`. -/
+@[to_additive /-- If `H` and `K` are commensurable, then `H ⊓ K` has finite index in `K`. -/]
+theorem isFiniteRelIndex_inf_right {K : Subgroup G} (h : Commensurable H K) :
+    (H ⊓ K).IsFiniteRelIndex K :=
+  ⟨by rw [inf_relIndex_right]; exact h.left.relIndex_ne_zero⟩
 
 end Subgroup.Commensurable
 

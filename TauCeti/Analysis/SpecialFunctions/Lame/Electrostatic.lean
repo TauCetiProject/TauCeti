@@ -11,7 +11,6 @@ import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Analysis.SpecialFunctions.Lame.Zeros
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Data.Finset.Sort
-import TauCeti.Data.Multiset.Sort
 
 /-!
 # Stieltjes' electrostatic interpretation of the zeros of Lamé polynomials
@@ -342,7 +341,9 @@ theorem lamePolynomial_zeros_maximize {k : ℝ} (hk : k ∈ Set.Ioo (0 : ℝ) 1)
   have heq : IsLameStieltjesEquilibrium k s c d e := by
     intro p
     unfold lameLogSlope lameCharge
-    rw [hnd.sum_erase_orderEmbOfFin hcardF p (fun η ↦ 1 / (e p - η)), hst _ (hmem p)]
+    rw [Finset.sum_erase_orderEmbOfFin _ hcardF p (fun η ↦ 1 / (e p - η)),
+      Finset.sum_eq_multiset_sum, Finset.erase_val, Multiset.toFinset_val, hnd.dedup,
+      hst _ (hmem p)]
   refine ⟨e, e.strictMono, hrange, ⟨e.strictMono.monotone, fun j ↦ ⟨fun hj ↦ ?_, fun hj ↦ ?_⟩⟩,
     fun t ht ↦ lameStieltjesProduct_le_of_equilibrium s c d hint
       (isLameStieltjesInterior_of_ne_zero hK.le ht) heq⟩

@@ -7,7 +7,10 @@ module
 
 public import Mathlib.RingTheory.Flat.EquationalCriterion
 public import Mathlib.RingTheory.RingHom.Flat
+public import TauCeti.RingTheory.TensorProduct.Maps
 
+import Mathlib.RingTheory.Flat.Localization
+import Mathlib.RingTheory.Flat.Stability
 import TauCeti.RingTheory.Flat.Pi
 
 /-!
@@ -16,7 +19,9 @@ import TauCeti.RingTheory.Flat.Pi
 A commutative square whose horizontal maps are isomorphisms transports flatness after
 localizing the targets at corresponding submonoids
 (`RingHom.flat_localization_comp_iff_of_ringEquiv`). Applied at corresponding primes, this lets
-symmetry arguments reduce flatness of a morphism to flatness at one point.
+symmetry arguments reduce flatness of a morphism to flatness at one point. A map out of a
+localization is flat if and only if its restriction to the original ring is
+(`RingHom.flat_comp_algebraMap_iff_of_isLocalization`).
 
 The file also states the equational criterion for flatness for a ring homomorphism
 `g : A →+* B`, without an `Algebra A B` instance
@@ -32,6 +37,12 @@ A map into a finite product is flat iff each of its components is (`TauCeti.flat
 with `RingHom.Flat.of_pi` for any index type); the underlying identification with flatness of
 the product module is `TauCeti.flat_pi_iff_module`.
 
+A flat module over `A` on which `S` acts through a flat ring map `S →+* A` is flat over `S`
+(`Module.Flat.of_flat_of_smul_eq`), again without an `Algebra S A` instance.
+
+If the multiplication map `S ⊗[R] S → S` is flat, then so is the multiplication map
+`S ⊗[R] T → T` of every `S`-algebra `T` (`RingHom.Flat.mulLeft`).
+
 ## References
 
 * [Stacks: Equational criterion for flatness](https://stacks.math.columbia.edu/tag/00HK)
@@ -42,6 +53,13 @@ public section
 namespace RingHom
 
 variable {R S R' S' : Type*} [CommRing R] [CommRing S] [CommRing R'] [CommRing S']
+
+/-- A ring homomorphism out of a localization `S` of `R` is flat if and only if its restriction to
+`R` is. -/
+theorem flat_comp_algebraMap_iff_of_isLocalization [Algebra R S] (M : Submonoid R)
+    [IsLocalization M S] {g : S →+* R'} : (g.comp (algebraMap R S)).Flat ↔ g.Flat := by
+  algebraize [g, g.comp (algebraMap R S)]
+  exact (Module.flat_iff_of_isLocalization S M R').symm
 
 /-- A commutative square `eS ∘ f = g ∘ eR` whose horizontal maps are ring isomorphisms
 transports flatness after localizing the targets at corresponding submonoids: if `M.map eS = M'`,
@@ -144,3 +162,45 @@ theorem flat_pi_iff {ι : Type*} [_root_.Finite ι] {A : Type*} {B : ι → Type
   exact (flat_pi_iff_module f).mpr inferInstance
 
 end TauCeti
+
+/-- Let `S` act on a flat `A`-module `M` through a flat ring homomorphism `g : S →+* A`. Then `M`
+is flat over `S`. This is `Module.Flat.trans` without an `Algebra S A` instance. -/
+theorem Module.Flat.of_flat_of_smul_eq {S A M : Type*} [CommRing S] [CommRing A] (g : S →+* A)
+    (hg : g.Flat) [AddCommMonoid M] [Module A M] [mS : Module S M] [Module.Flat A M]
+    (hM : ∀ (r : S) (x : M), r • x = g r • x) : Module.Flat S M := by
+  let : Algebra S A := g.toAlgebra
+  have : Module.Flat S A := hg
+  have : IsScalarTower S A M := .of_algebraMap_smul fun r x ↦ (hM r x).symm
+  exact .trans S A M
+
+open scoped TensorProduct in
+/-- If the multiplication map `S ⊗[R] S → S` is flat, then so is the multiplication map
+`S ⊗[R] T → T`, `s ⊗ t ↦ s • t`, of every `S`-algebra `T`. -/
+theorem RingHom.Flat.mulLeft {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    (h : (Algebra.TensorProduct.lmul' R (S := S)).Flat) (T : Type*) [CommRing T]
+    [Algebra R T] [Algebra S T] [IsScalarTower R S T] :
+    (Algebra.TensorProduct.mulLeft : S ⊗[R] T →ₐ[S] T).toRingHom.Flat := by
+  -- By definition, `lmul'` is `lmul''` with the scalars restricted from `S` to `R`.
+  have hl : (Algebra.TensorProduct.lmul'' R (S := S)).toRingHom =
+      (Algebra.TensorProduct.lmul' R (S := S)).toRingHom := rfl
+  have h' : (Algebra.TensorProduct.lmul'' R (S := S)).toRingHom.Flat := by rwa [hl]
+  have hone (s : S) : Algebra.TensorProduct.lmul'' R (S := S) (1 ⊗ₜ[R] s) = s := by
+    simpa using RingHom.congr_fun hl (1 ⊗ₜ[R] s)
+  -- The map is the base change of `S ⊗[R] S → S` along `S → T`, up to isomorphisms. Mathlib's
+  -- `RingHom.Flat.mapOfCompatibleSMul` would need `R`, `S` and `T` in one universe.
+  have heq : (Algebra.TensorProduct.mulLeft : S ⊗[R] T →ₐ[S] T).toRingHom =
+      (Algebra.TensorProduct.rid S S T).toAlgHom.toRingHom.comp
+        ((Algebra.TensorProduct.map (AlgHom.id S T)
+          (Algebra.TensorProduct.lmul'' R (S := S))).toRingHom.comp
+        ((Algebra.TensorProduct.cancelBaseChange R S S T S).symm.toAlgHom.toRingHom.comp
+          (Algebra.TensorProduct.comm R S T).toAlgHom.toRingHom)) := by
+    refine RingHom.ext fun x ↦ ?_
+    induction x using TensorProduct.inductionOn with
+    | tmul s t => simp [hone, Algebra.smul_def]
+    | add x y hx hy => simp only [map_add, hx, hy]
+  rw [heq]
+  refine .comp (.comp (.comp ?_ ?_) ?_) ?_
+  · exact .of_bijective (Algebra.TensorProduct.comm R S T).bijective
+  · exact .of_bijective (Algebra.TensorProduct.cancelBaseChange R S S T S).symm.bijective
+  · exact .tensorProductMap (.of_bijective Function.bijective_id) h'
+  · exact .of_bijective (Algebra.TensorProduct.rid S S T).bijective

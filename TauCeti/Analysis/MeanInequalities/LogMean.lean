@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.MeanInequalities.PowerMean
+public import Mathlib.Analysis.Calculus.DSlope
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
@@ -25,6 +26,7 @@ and `L(a, a) = a`. It lies strictly between the geometric mean and the power mea
 
 ## Main results
 
+* `TauCeti.dslope_exp_eq_logMean` gives the divided difference of `exp` as a logarithmic mean.
 * `TauCeti.logMean_eq_integral`: `L(a, b) = ∫₀¹ a ^ (1 - t) b ^ t dt` for `a, b > 0`;
 * `TauCeti.logMean_mul_mul`: `L(k a, k b) = k L(a, b)` for nonzero `a`, `b`;
 * `TauCeti.sqrt_mul_lt_logMean`: `√(a b) < L(a, b)` for distinct `a, b > 0`;
@@ -80,6 +82,15 @@ theorem logMean_comm (a b : ℝ) : logMean a b = logMean b a := by
   · rfl
   rw [logMean_of_ne h, logMean_of_ne h.symm, ← neg_sub b a, ← neg_sub (Real.log b),
     neg_div_neg_eq]
+
+/-- The divided difference of the exponential is the logarithmic mean of its endpoint
+values, including when the endpoints coincide. -/
+theorem dslope_exp_eq_logMean (x y : ℝ) :
+    dslope exp x y = logMean (exp x) (exp y) := by
+  rcases eq_or_ne x y with rfl | h
+  · rw [dslope_same, Real.deriv_exp, logMean_self]
+  rw [dslope_of_ne _ h.symm, slope_def_field, logMean_comm,
+    logMean_of_ne (exp_injective.ne h.symm), log_exp, log_exp]
 
 /-- The logarithmic mean is homogeneous of degree one: `L(k a, k b) = k L(a, b)` for every `k`
 and nonzero `a` and `b`. -/

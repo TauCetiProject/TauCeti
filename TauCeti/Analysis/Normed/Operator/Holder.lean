@@ -27,8 +27,9 @@ bounded-image version `ContinuousLinearMap.exists_holderOnWith_comp₂_of_isBoun
 
 If one argument vanishes off a set `s`, the other need only be Hölder and bounded on `s`
 (`ContinuousLinearMap.holderWith_comp₂_of_eq_zero`, and `HolderWith.smul_of_eq_zero` for scalar
-multiplication): this is how a cutoff extends a function given on `s` to the whole space, and how
-freezing a coefficient on the support of a localized function is estimated. The relative form
+multiplication, `HolderWith.clm_apply_of_eq_zero` for evaluation): this is how a cutoff extends a
+function given on `s` to the whole space, and how freezing a coefficient on the support of a
+localized function is estimated. The relative form
 `HolderOnWith.smul_of_eq_zero` extends it from `s` to a larger set `t` instead. When both factors
 are Hölder and bounded on the same set, so is their product (`HolderOnWith.smul_of_norm_le`).
 
@@ -36,15 +37,18 @@ A continuous linear map applied after a Hölder function is Hölder, the constan
 the operator norm (`ContinuousLinearMap.holderWith_comp`). Evaluating a Hölder family of
 continuous linear maps at a fixed vector `v` multiplies the Hölder constant by `‖v‖`
 (`HolderOnWith.clm_apply_const`), so a vector of norm at most one keeps it
-(`HolderOnWith.clm_apply_of_norm_le_one`). Flipping the arguments of a Hölder family of
+(`HolderOnWith.clm_apply_of_norm_le_one`). Conversely, a family of continuous linear maps whose
+values at each vector `v` satisfy a Hölder bound proportional to `‖v‖` is Hölder in the operator
+norm (`HolderOnWith.of_dist_clm_apply_le`). Flipping the arguments of a Hölder family of
 bilinear maps keeps the Hölder constant (`HolderOnWith.clm_flip`).
 
 Composing a family of bilinear maps with two families of linear maps, `(f x).bilinearComp (g x)
 (h x)`, preserves Hölder continuity when the three families are bounded
 (`ContinuousLinearMap.holderOnWith_bilinearComp`); this is how a second derivative transforms
-under a change of variables. Applying a bounded Hölder family of bilinear maps to a bounded Hölder
-family of vectors in its second slot, `(f x).flip (g x)`, gives a Hölder family of linear maps
-(`ContinuousLinearMap.holderOnWith_flip_apply`). Likewise the bilinear maps
+under a change of variables, and the composition `f x ∘L g x` of two bounded Hölder families is
+Hölder (`HolderOnWith.clm_comp`). Applying a bounded Hölder family of bilinear maps to a bounded
+Hölder family of vectors in its second slot, `(f x).flip (g x)`, gives a Hölder family of linear
+maps (`ContinuousLinearMap.holderOnWith_flip_apply`). Likewise the bilinear maps
 `(h, k) ↦ B x h k • c x` form a Hölder family when `B` and `c` are Hölder and bounded
 (`ContinuousLinearMap.holderOnWith_smulRightL_flip_comp`).
 
@@ -352,6 +356,17 @@ theorem norm_smulRight_sub_le {ι Y : Type*} [Fintype ι] {E : ι → Type*}
   rw [ContinuousMultilinearMap.norm_smulRight, mul_left_comm, ← dist_eq_norm]
   exact mul_le_mul_of_nonneg_left (hg.dist_le x y) (norm_nonneg _)
 
+/-- Applying a family of continuous linear maps, bounded and Hölder on `s`, to a Hölder function
+that is bounded on `s` and vanishes off `s` gives a Hölder function on the whole space. This is
+`ContinuousLinearMap.holderWith_comp₂_of_eq_zero` for the evaluation map. -/
+theorem clm_apply_of_eq_zero {F : Type*} [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {α Kf Kh Mf Mh : ℝ≥0} {f : X → F →L[𝕜] G} {h : X → F} {s : Set X}
+    (hh : HolderWith Kh α h) (hf : HolderOnWith Kf α f s) (hfnorm : ∀ x ∈ s, ‖f x‖ ≤ Mf)
+    (hhnorm : ∀ x ∈ s, ‖h x‖ ≤ Mh) (hh0 : ∀ x ∉ s, h x = 0) :
+    HolderWith (Mf * Kh + Mh * Kf) α fun x ↦ f x (h x) :=
+  ((ContinuousLinearMap.id 𝕜 (F →L[𝕜] G)).holderWith_comp₂_of_eq_zero hf hh hfnorm hhnorm
+    hh0).mono (mul_le_of_le_one_left zero_le (by exact_mod_cast ContinuousLinearMap.norm_id_le))
+
 end HolderWith
 
 namespace HolderOnWith
@@ -386,6 +401,19 @@ theorem clm_apply_const [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] {C α : 
     HolderOnWith (C * ‖v‖₊) α (fun x ↦ f x v) s :=
   ((ContinuousLinearMap.lipschitzWith_apply v).comp_holderOnWith hf).mono_const (mul_comm _ _).le
 
+/-- A family of continuous linear maps with `dist (f x v) (f y v) ≤ C ‖v‖ dist x y ^ α` for all
+`x, y ∈ s` and all vectors `v` is Hölder on `s` in the operator norm, with constant `C`. This is
+the converse of `HolderOnWith.clm_apply_const`. -/
+theorem of_dist_clm_apply_le {Z : Type*} [PseudoMetricSpace Z] [SeminormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {C α : ℝ≥0} {f : Z → F →L[𝕜] G} {s : Set Z}
+    (h : ∀ x ∈ s, ∀ y ∈ s, ∀ v, dist (f x v) (f y v) ≤ C * ‖v‖ * dist x y ^ (α : ℝ)) :
+    HolderOnWith C α f s :=
+  HolderOnWith.of_dist_le fun x hx y hy ↦ by
+    rw [dist_eq_norm]
+    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+    rw [sub_apply, ← dist_eq_norm, mul_right_comm]
+    exact h x hx y hy v
+
 /-- Evaluating a family of continuous linear maps, Hölder on `s`, at a vector of norm at most `1`
 keeps the Hölder constant. -/
 theorem clm_apply_of_norm_le_one [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] {C α : ℝ≥0}
@@ -400,5 +428,15 @@ theorem clm_flip {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
     {f : X → E →L[𝕜] F →L[𝕜] G} {s : Set X} (hf : HolderOnWith C α f s) :
     HolderOnWith C α (fun x ↦ (f x).flip) s :=
   (ContinuousLinearMap.flipₗᵢ' E F G (RingHom.id 𝕜) (RingHom.id 𝕜)).isometry.comp_holderOnWith hf
+
+/-- The composition `x ↦ f x ∘L g x` of two families of continuous linear maps that are bounded
+and Hölder on `s` is Hölder on `s`, with constant `Mf Kg + Mg Kf`. -/
+theorem clm_comp {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] {α Kf Kg Mf Mg : ℝ≥0}
+    {f : X → F →L[𝕜] G} {g : X → E →L[𝕜] F} {s : Set X} (hf : HolderOnWith Kf α f s)
+    (hg : HolderOnWith Kg α g s) (hfnorm : ∀ x ∈ s, ‖f x‖ ≤ Mf) (hgnorm : ∀ x ∈ s, ‖g x‖ ≤ Mg) :
+    HolderOnWith (Mf * Kg + Mg * Kf) α (fun x ↦ f x ∘L g x) s :=
+  ((ContinuousLinearMap.compL 𝕜 E F G).holderOnWith_comp₂ hf hg hfnorm hgnorm).mono_const
+    (mul_le_of_le_one_left zero_le (by exact_mod_cast ContinuousLinearMap.norm_compL_le 𝕜 E F G))
 
 end HolderOnWith

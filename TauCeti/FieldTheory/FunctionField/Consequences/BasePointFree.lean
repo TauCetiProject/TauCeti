@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Consequences.Clifford
 public import TauCeti.FieldTheory.FunctionField.Consequences.HighDegree
+public import TauCeti.FieldTheory.FunctionField.Divisor.Conorm
 
 /-!
 # Base-point-free divisors
@@ -37,6 +38,9 @@ Riemann–Roch in high degree above it.
 
 * `TauCeti.Divisor.isBasePointFree_iff_forall_exists_ord_eq`: base-point-freeness means that at
   every place some section has the exact pole order prescribed by `D`.
+* `TauCeti.Divisor.riemannRochSpace_sub_ofPoint_eq_of_forall_mem_fieldRange`: if the sections of
+  `D` come from a subfield `K` and `P` is not a base point, then a section vanishing at `P`
+  vanishes on the whole fibre over `P ∩ K`.
 * `TauCeti.Divisor.isBasePointFree_iff_of_linearlyEquivalent`: base-point-freeness depends only
   on the divisor class.
 * `TauCeti.Divisor.isBasePointFree_of_two_mul_genus_le`: a divisor of degree at least `2g` is
@@ -45,6 +49,13 @@ Riemann–Roch in high degree above it.
   divisor of positive degree.
 * `TauCeti.Divisor.isBasePointFree_of_isRiemannRochDivisor`: in positive genus, a canonical
   divisor is base-point-free.
+* `TauCeti.Divisor.IsBasePointFree.exists_forall_ord_eq`: over a sufficiently large field, a
+  base-point-free linear system has a section attaining its pole order at finitely many given
+  places.
+* `TauCeti.Divisor.IsBasePointFree.exists_principal_inf_principal_eq_neg`: a base-point-free
+  divisor has two sections with no common zero over an infinite field, and
+  `TauCeti.Divisor.IsBasePointFree.exists_poles_eq_add_principal`: it is linearly equivalent to a
+  pole divisor.
 
 ## References
 
@@ -92,6 +103,42 @@ theorem dim_sub_ofPoint_lt_iff (hF : IsFunctionField k F) (P : Place k F) :
       ord_eq_neg_coeff_of_not_mem_sub_ofPoint hfD hfP⟩
   · rw [mem_riemannRochSpace_iff_neg_le_ord hf, not_forall]
     exact ⟨P, by simp [hord]⟩
+
+/-- **A linear system coming from a subfield vanishes on whole fibres.** Let `F / K` be finite, and
+suppose that every function in `L(D)` comes from `K`. If a place `P` of `F` is not a base point of
+`|D|`, then a section of `D` that vanishes at `P`, relative to `D`, vanishes on the whole fibre
+`Con(P ∩ K)` through `P`: `L(D - P) = L(D - Con(P ∩ K))`. -/
+theorem riemannRochSpace_sub_ofPoint_eq_of_forall_mem_fieldRange {K : Type*} [Field K] [Algebra k K]
+    [Algebra K F] [IsScalarTower k K F] [FiniteDimensional K F] (hF : IsFunctionField k F)
+    (hK : ∀ f ∈ riemannRochSpace D, f ∈ (algebraMap K F).fieldRange) {P : Place k F}
+    (hP : dim (D - WeilDivisor.ofPoint P) < dim D) :
+    riemannRochSpace (D - WeilDivisor.ofPoint P) =
+      riemannRochSpace (D - conorm k F (WeilDivisor.ofPoint (P.restrict k K))) := by
+  refine le_antisymm (fun f hf ↦ ?_)
+    (riemannRochSpace_mono (sub_le_sub_left (ofPoint_le_conorm_ofPoint_restrict k F P) D))
+  rcases eq_or_ne f 0 with rfl | hf0
+  · exact zero_mem _
+  obtain ⟨s, hs, hs0, hsP⟩ := (dim_sub_ofPoint_lt_iff hF P).mp hP
+  have hfD := riemannRochSpace_mono (sub_le_self D (WeilDivisor.ofPoint_nonneg P)) hf
+  -- The ratio `f / s` comes from a function `c` of `K`, which vanishes at `P ∩ K`.
+  obtain ⟨c, hc⟩ := div_mem (hK f hfD) (hK s hs)
+  have hord (Q : Place k F) : Q.ord f = Place.ramificationIdx K Q * (Q.restrict k K).ord c +
+      Q.ord s := by
+    rw [← Place.ord_algebraMap_restrict k K Q, hc, Q.ord_div hf0 hs0, sub_add_cancel]
+  rw [mem_riemannRochSpace_iff_neg_le_ord hf0] at hf hfD ⊢
+  have hcP : 0 < (P.restrict k K).ord c := by
+    have h := hf P
+    rw [hord P, hsP, WeilDivisor.coeff_sub, WeilDivisor.coeff_ofPoint_self] at h
+    exact pos_of_mul_pos_right (by omega) (Int.natCast_nonneg (Place.ramificationIdx K P))
+  intro Q
+  rw [WeilDivisor.coeff_sub, coeff_conorm]
+  rcases eq_or_ne (Q.restrict k K) (P.restrict k K) with hQ | hQ
+  · -- At a place `Q` over `P ∩ K` the ratio `f / s` has order at least `e(Q)`.
+    rw [hord Q, hQ, WeilDivisor.coeff_ofPoint_self, mul_one]
+    have hsQ := (mem_riemannRochSpace_iff_neg_le_ord hs0).mp hs Q
+    nlinarith [Int.natCast_nonneg (Place.ramificationIdx K Q)]
+  · rw [WeilDivisor.coeff_ofPoint_of_ne hQ, mul_zero, sub_zero]
+    exact hfD Q
 
 /-- **Base-point-freeness through sections**: `D` is base-point-free exactly when at every place
 `P` some function of `L(D)` has the exact pole order `D(P)`, so that `P` is not a common zero of
@@ -189,6 +236,65 @@ theorem isBasePointFree_of_isRiemannRochDivisor (hF : IsFunctionField k F)
     (by rw [degree_ofPoint]; exact_mod_cast hP)
   rw [degree_ofPoint] at hRR hle
   rw [← Nat.cast_lt (α := ℤ), hW.dim_eq hF hex]
+  omega
+
+/-- **A base-point-free linear system has a section nonvanishing at finitely many given places**:
+for a finite set `S` of places, if `#S + 1 < #k`, there is a nonzero `f ∈ L(D)` with the exact
+pole order `D(P)` at every `P ∈ S`. The cardinality bound holds over every infinite field. -/
+theorem IsBasePointFree.exists_forall_ord_eq (hF : IsFunctionField k F)
+    (hD : IsBasePointFree D) (S : Finset (Place k F))
+    (hcard : (S.card + 1 : ℕ∞) < ENat.card k) :
+    ∃ f ∈ riemannRochSpace D, f ≠ 0 ∧ ∀ P ∈ S, P.ord f = -D.coeff P := by
+  refine exists_mem_riemannRochSpace_forall_ord_eq S
+    ((one_le_dim_iff_riemannRochSpace_ne_bot hF D).mp (hD.dim_pos hF)) (fun P _ ↦ ?_) hcard
+  exact (dim_lt_dim_iff_riemannRochSpace_lt hF
+    (riemannRochSpace_mono (sub_le_self _ (WeilDivisor.ofPoint_nonneg _)))).mp (hD P)
+
+/-- **A base-point-free divisor has two sections with no common zero** over an infinite field:
+there are `s₀, s₁` in `L(D)` with `div s₀ ⊓ div s₁ = -D`. They need not be linearly independent:
+for `D = 0` they are constants. When `D` has positive degree they are independent, since
+proportional sections would have `div s₀ = div s₁ = -D` of degree zero, so they span a
+base-point-free pencil. -/
+theorem IsBasePointFree.exists_principal_inf_principal_eq_neg [Infinite k]
+    (hF : IsFunctionField k F) (hD : IsBasePointFree D) :
+    ∃ s₀ s₁ : Fˣ, principal hF s₀ ⊓ principal hF s₁ = -D := by
+  obtain ⟨f, hfD, hf0, -⟩ := hD.exists_forall_ord_eq hF ∅ (by
+    rw [ENat.card_eq_top_of_infinite]
+    exact ENat.natCast_lt_top _)
+  -- `g` attains its pole order at every zero of `f`, relative to `D`.
+  obtain ⟨g, hgD, hg0, hg⟩ :=
+    hD.exists_forall_ord_eq hF (principal hF (Units.mk0 f hf0) + D).support (by
+      rw [ENat.card_eq_top_of_infinite]
+      exact ENat.natCast_lt_top _)
+  refine ⟨Units.mk0 f hf0, Units.mk0 g hg0, ?_⟩
+  ext P
+  have hfP := (mem_riemannRochSpace_iff_neg_le_ord hf0).mp hfD P
+  have hgP := (mem_riemannRochSpace_iff_neg_le_ord hg0).mp hgD P
+  have hZ : P ∈ (principal hF (Units.mk0 f hf0) + D).support ∨
+      (principal hF (Units.mk0 f hf0) + D).coeff P = 0 := by
+    by_cases h : (principal hF (Units.mk0 f hf0) + D).coeff P = 0
+    · exact .inr h
+    · exact .inl (WeilDivisor.mem_support_iff.mpr h)
+  simp only [WeilDivisor.coeff_add, coeff_principal, Units.val_mk0] at hZ
+  simp only [WeilDivisor.coeff_inf, WeilDivisor.coeff_neg, coeff_principal, Units.val_mk0]
+  rcases hZ with hZ | hZ
+  · rw [hg P hZ]
+    omega
+  · omega
+
+/-- **A base-point-free divisor is linearly equivalent to a pole divisor** over an infinite field:
+for sections `s₀, s₁` of `D` with no common zero, the function `z = s₁ / s₀` has pole divisor
+`D + div s₀`. -/
+theorem IsBasePointFree.exists_poles_eq_add_principal [Infinite k] (hF : IsFunctionField k F)
+    (hD : IsBasePointFree D) :
+    ∃ z s : Fˣ, poles hF z = D + principal hF s := by
+  obtain ⟨s₀, s₁, hs⟩ := hD.exists_principal_inf_principal_eq_neg hF
+  refine ⟨s₁ / s₀, s₀, ?_⟩
+  ext P
+  have := congrArg (WeilDivisor.coeff · P) hs
+  simp only [WeilDivisor.coeff_inf, WeilDivisor.coeff_neg, coeff_principal] at this
+  simp only [coeff_poles, Units.val_div_eq_div_val, WeilDivisor.coeff_add, coeff_principal,
+    P.ord_div s₁.ne_zero s₀.ne_zero]
   omega
 
 end Divisor

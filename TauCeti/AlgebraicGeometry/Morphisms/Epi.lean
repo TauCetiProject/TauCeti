@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
+import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
 
 /-!
@@ -42,6 +43,9 @@ spectrum of a field, which is flat and surjective, so it is an epimorphism of sc
 (`AlgebraicGeometry.Scheme.Hom.epi_of_codomain_Spec_field`). In particular this covers the
 spectrum of a homomorphism of fields.
 
+Conversely, every epimorphism of schemes is injective on global functions, because a global
+function on `Y` is a morphism from `Y` to the affine line.
+
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.epi_of_surjective_of_stalkMap_injective`: a surjective morphism
@@ -54,9 +58,15 @@ spectrum of a homomorphism of fields.
   `f` along an open immersion is again an epimorphism.
 * `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_of_openCover`: if every base change of `π` along an
   open immersion is an epimorphism, local factorizations through `π` over an open cover glue.
+* `AlgebraicGeometry.Scheme.Hom.epi_of_openCover_sections`: a morphism with sections on an open
+  cover is an epimorphism.
+* `AlgebraicGeometry.Scheme.Hom.existsUnique_comp_eq_of_openCover_sections`: local factorizations
+  induced by sections glue to a unique factorization when they agree after pullback.
 * `AlgebraicGeometry.Scheme.Hom.epi_of_codomain_Spec_field`: every morphism from the spectrum of
   a nonzero ring to the spectrum of a field, for instance the spectrum of a homomorphism of fields,
   is an epimorphism of schemes.
+* `AlgebraicGeometry.Scheme.Hom.appTop_injective_of_epi`: an epimorphism of schemes is injective on
+  global functions.
 
 ## References
 
@@ -69,7 +79,7 @@ open CategoryTheory Limits
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-universe u
+universe u v
 
 variable {X Y Z : Scheme.{u}}
 
@@ -122,7 +132,7 @@ If over each member `U_i` of an open cover of `Y` the base change of `f` factors
 because the base change of `π` to an overlap is an epimorphism, so they glue. -/
 theorem exists_comp_eq_of_openCover (π : X ⟶ Y)
     (hπ : ∀ ⦃U : Scheme.{u}⦄ (g : U ⟶ Y), IsOpenImmersion g → Epi (pullback.snd π g))
-    (𝒰 : Y.OpenCover) (f : X ⟶ Z) (u : ∀ i, 𝒰.X i ⟶ Z)
+    (𝒰 : Y.OpenCover.{v}) (f : X ⟶ Z) (u : ∀ i, 𝒰.X i ⟶ Z)
     (hu : ∀ i, pullback.fst π (𝒰.f i) ≫ f = pullback.snd π (𝒰.f i) ≫ u i) :
     ∃ h : Y ⟶ Z, π ≫ h = f := by
   refine ⟨𝒰.glueMorphisms u fun i k ↦ ?_, ?_⟩
@@ -147,6 +157,31 @@ theorem exists_comp_eq_of_openCover (π : X ⟶ Y)
       _ = pullback.fst π (𝒰.f i) ≫ f := by
         rw [pullback.condition_assoc, Cover.ι_glueMorphisms, hu i]
 
+/-- Local sections on an open cover jointly detect equality of morphisms out of the target. -/
+theorem epi_of_openCover_sections (p : X ⟶ Y) (𝒰 : Y.OpenCover.{v})
+    (s : ∀ i, 𝒰.X i ⟶ X) (hs : ∀ i, s i ≫ p = 𝒰.f i) : Epi p := by
+  constructor
+  intro Z f g hfg
+  apply 𝒰.hom_ext
+  intro i
+  rw [← hs i, Category.assoc, Category.assoc, hfg]
+
+/-- If a map agrees with the proposed local factorizations on the pulled-back open cover,
+the local factorizations glue to a unique factorization. -/
+theorem existsUnique_comp_eq_of_openCover_sections (p : X ⟶ Y) (g : X ⟶ Z)
+    (𝒰 : Y.OpenCover.{v}) (s : ∀ i, 𝒰.X i ⟶ X) (hs : ∀ i, s i ≫ p = 𝒰.f i)
+    (h : ∀ i, pullback.fst p (𝒰.f i) ≫ g = pullback.snd p (𝒰.f i) ≫ s i ≫ g) :
+    ∃! d : Y ⟶ Z, p ≫ d = g := by
+  have hπ (U : Scheme.{u}) (i : U ⟶ Y) : Epi (pullback.snd p i) := by
+    let t (j : 𝒰.I₀) : (𝒰.pullback₁ i).X j ⟶ pullback p i :=
+      pullback.lift (𝒰.pullbackHom i j ≫ s j) ((𝒰.pullback₁ i).f j) (by
+        rw [Category.assoc, hs j, 𝒰.pullbackHom_map])
+    exact epi_of_openCover_sections (pullback.snd p i) (𝒰.pullback₁ i) t
+      fun j ↦ pullback.lift_snd _ _ _
+  obtain ⟨d, hd⟩ := exists_comp_eq_of_openCover p (fun U i _ ↦ hπ U i) 𝒰 g (fun j ↦ s j ≫ g) h
+  have : Epi p := epi_of_openCover_sections p 𝒰 s hs
+  exact ⟨d, hd, fun d' hd' ↦ (cancel_epi p).mp (hd'.trans hd.symm)⟩
+
 /-- A morphism from the spectrum of a nonzero ring to the spectrum of a field is an epimorphism of
 schemes: it is flat and surjective. -/
 instance epi_of_codomain_Spec_field {K : Type u} [Field K] {R : CommRingCat.{u}} [Nontrivial R]
@@ -158,5 +193,13 @@ instance epi_of_codomain_Spec_field {K : Type u} [Field K] {R : CommRingCat.{u}}
     rw [HasRingHomProperty.Spec_iff (P := @Flat)]
     exact .of_isField (Field.toIsField _) _
   exact Flat.epi_of_flat_of_surjective _
+
+/-- Pullback of global functions along an epimorphism of schemes is injective. -/
+theorem appTop_injective_of_epi (f : X ⟶ Y) [Epi f] : Function.Injective f.appTop := by
+  -- `Γ` is a right adjoint functor on `Schemeᵒᵖ`, so it sends the monomorphism `f.op` to a
+  -- monomorphism, which is an injective ring homomorphism.
+  have h := ConcreteCategory.injective_of_mono_of_preservesPullback (Scheme.Γ.map f.op)
+  rw [Scheme.Γ_map_op] at h
+  exact h
 
 end AlgebraicGeometry.Scheme.Hom

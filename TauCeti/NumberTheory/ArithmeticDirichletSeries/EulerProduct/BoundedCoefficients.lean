@@ -48,6 +48,7 @@ Euler product `TauCeti.EulerProductData.hasProd_eulerFactor` already in the libr
 ## Main results
 
 * `TauCeti.hasProd_primeEulerProduct`: unconditional convergence for `Re s > 1`.
+* `TauCeti.primeEulerProduct_conj`: `P(conj ∘ a, conj s) = conj P(a, s)`.
 * `TauCeti.primeEulerProduct_eq_exp`: the product is `exp (∑_𝔭 -log (1 - a(𝔭) N(𝔭) ^ (-s)))`,
   and `TauCeti.primeEulerProduct_ne_zero`: it does not vanish.
 * `TauCeti.continuousOn_tsum_neg_log_one_sub_div_absNorm_cpow` and
@@ -121,6 +122,23 @@ theorem primeEulerProduct_def (a : HeightOneSpectrum (𝓞 K) → ℂ) (s : ℂ)
 theorem primeEulerProduct_zero (s : ℂ) :
     primeEulerProduct (0 : HeightOneSpectrum (𝓞 K) → ℂ) s = 1 := by
   simp [primeEulerProduct_def]
+
+open scoped ComplexConjugate in
+/-- Conjugating the coefficients and the point conjugates the Euler product:
+`P(conj ∘ a, conj s) = conj P(a, s)`. -/
+theorem primeEulerProduct_conj (a : HeightOneSpectrum (𝓞 K) → ℂ) (s : ℂ) :
+    primeEulerProduct (fun 𝔭 ↦ conj (a 𝔭)) (conj s) = conj (primeEulerProduct a s) := by
+  -- the Euler factors are conjugated, as `N(𝔭) ^ conj s = conj (N(𝔭) ^ s)` for real `N(𝔭) > 0`
+  have h_factor (𝔭 : HeightOneSpectrum (𝓞 K)) :
+      (1 - conj (a 𝔭) / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ conj s)⁻¹ =
+        conj ((1 - a 𝔭 / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s)⁻¹) := by
+    have harg : (Ideal.absNorm 𝔭.asIdeal : ℂ).arg ≠ Real.pi := by
+      rw [natCast_arg]
+      exact Real.pi_ne_zero.symm
+    rw [cpow_conj _ _ harg, map_natCast, map_inv₀, map_sub, map_one, map_div₀]
+  simp_rw [primeEulerProduct_def, h_factor]
+  -- an unconditional product commutes with conjugation, a continuous ring automorphism
+  exact (Function.LeftInverse.map_tprod _ continuous_conj continuous_conj conj_conj).symm
 
 /-! ### Bounds for the local ratios
 
@@ -313,9 +331,10 @@ theorem analyticAt_one_sub_div_absNorm_cpow (a : ℂ) (𝔭 : HeightOneSpectrum 
 /-- For `‖a‖ ≤ 1` and `Re s > 0`, the local Euler factor `1 - a N(𝔭) ^ (-s)` is nonzero. -/
 theorem one_sub_div_absNorm_cpow_ne_zero {a : ℂ} (ha : ‖a‖ ≤ 1) (𝔭 : HeightOneSpectrum (𝓞 K))
     {s : ℂ} (hs : 0 < s.re) : 1 - a / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s ≠ 0 := by
+  have hnorm := Ideal.one_lt_absNorm 𝔭.ne_bot 𝔭.isPrime.ne_top
   have hnorm_gt : 1 < ‖(Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s‖ := by
-    rw [Complex.norm_natCast_cpow_of_pos (zero_lt_one.trans 𝔭.one_lt_absNorm)]
-    exact Real.one_lt_rpow (Nat.one_lt_cast.mpr 𝔭.one_lt_absNorm) hs
+    rw [Complex.norm_natCast_cpow_of_pos hnorm.pos]
+    exact Real.one_lt_rpow (Nat.one_lt_cast.mpr hnorm) hs
   have hlt : ‖a / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s‖ < 1 := by
     rw [norm_div]
     exact (div_lt_one (zero_lt_one.trans hnorm_gt)).mpr (ha.trans_lt hnorm_gt)

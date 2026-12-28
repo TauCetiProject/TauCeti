@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.SpectralFlow
 import TauCeti.Analysis.Fredholm.Spectral.CommonDomain.Shift
+import TauCeti.Analysis.ODE.DysonSeries.Path
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
 import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.ContinuousPath
 import TauCeti.Analysis.Sobolev.Circle.LinearODE.SelfAdjoint
@@ -128,17 +129,14 @@ private theorem continuous_shift (S : C(AddCircle (1 : ℝ), F →L[ℝ] F)) (c 
 
 /-- The propagator of `ζ' = (S_t - c J₀) ζ` on `[0, 1]`, a path from the identity. -/
 private def shiftPropagator (S : C(AddCircle (1 : ℝ), F →L[ℝ] F)) (c : ℝ) :
-    Path (1 : F →L[ℝ] F) (dysonSeriesLeft (fun r : ℝ ↦ S r - c • J₀) 1) where
-  toFun t := dysonSeriesLeft (fun r : ℝ ↦ S r - c • J₀) t
-  continuous_toFun := (continuous_dysonSeriesLeft (continuous_shift S c)).comp continuous_subtypeVal
-  source' := by simp [dysonSeriesLeft_zero]
-  target' := by simp
+    Path (1 : F →L[ℝ] F) (dysonSeriesLeft (fun r : ℝ ↦ S r - c • J₀) 1) :=
+  propagatorPath (continuous_shift S c)
 
 /-- The shifted propagator at time `t` is the Dyson series of the field `S_t - c J₀`. -/
 private theorem shiftPropagator_apply (S : C(AddCircle (1 : ℝ), F →L[ℝ] F)) (c : ℝ)
     (t : unitInterval) :
     shiftPropagator S c t = dysonSeriesLeft (fun r : ℝ ↦ S r - c • J₀) t :=
-  (rfl)
+  propagatorPath_apply _ t
 
 /-- The field `S_t - c J₀` is infinitesimally symplectic for `ω₀ = Im ⟪·, ·⟫`. -/
 private theorem shift_skew (hS : ∀ t v w, (⟪S t v, w⟫_ℂ).im + (⟪v, S t w⟫_ℂ).im = 0) (c r : ℝ)
@@ -172,8 +170,8 @@ private theorem shiftConleyZehnderIndex_zero_eq
     (hΨf : ∀ t : unitInterval, Ψ t = dysonSeriesLeft (fun r : ℝ ↦ S r) t) :
     shiftConleyZehnderIndex S hS 0 = (imInnerSymplecticForm F).conleyZehnderIndex Ψ hΨ :=
   (imInnerSymplecticForm F).conleyZehnderIndex_congr _ Ψ _ fun t ↦ by
-    rw [hΨf]
-    simp [shiftPropagator]
+    rw [hΨf, shiftPropagator_apply]
+    simp
 
 /-- Every shift `A - t ι` of the asymptotic operator `A` of `S` has an invertible shift. -/
 private theorem exists_isInvertible_smul_sub_I_smul_loopOperator_sub_smul

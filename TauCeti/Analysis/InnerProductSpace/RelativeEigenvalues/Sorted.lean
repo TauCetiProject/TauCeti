@@ -29,6 +29,8 @@ positive definite Hermitian `h` and a Hermitian `a` on a finite-dimensional spac
 * `TauCeti.IsRelEigenvalueVector.relEigenvalueVector_eq`: an antitone eigenvalue vector is
   `λ_h[a]`.
 * `TauCeti.isRelEigenvalueVector_relEigenvalueVector`: `λ_h[a]` is an eigenvalue vector.
+* `TauCeti.relEigenvalueVector_nonneg`: if `Re a(v, v) ≥ 0` for every `v`, the entries of `λ_h[a]`
+  are nonnegative.
 * `TauCeti.relEigenvalueVector_mono`: quadratic-form order implies componentwise spectral order.
 * `TauCeti.relEigenvalueVector_self`, `TauCeti.relEigenvalueVector_zero`,
   `TauCeti.relEigenvalueVector_smul_right`, `TauCeti.relEigenvalueVector_add_smul_self`,
@@ -86,6 +88,17 @@ theorem relEigenvalueVector_zero (h : E → E → 𝕜) : relEigenvalueVector h 
     funext i
     simpa using ((hb i i).2).symm
   · rfl
+
+/-- **A form with nonnegative diagonal values has nonnegative sorted eigenvalues**, whatever the
+reference form `h`: each eigenvalue is a value `a(b, b)`. If there is no eigenvalue vector, then
+`λ_h[a] = 0`. -/
+theorem relEigenvalueVector_nonneg (h : E → E → 𝕜) {a : E → E → 𝕜}
+    (ha : ∀ v, 0 ≤ RCLike.re (a v v)) (i : Fin (finrank 𝕜 E)) : 0 ≤ relEigenvalueVector h a i := by
+  rw [relEigenvalueVector_def]
+  split_ifs with hμ
+  · obtain ⟨b, hb⟩ := (isRelEigenvalueVector_def _ _ _).1 hμ.choose_spec.2
+    simpa [(hb i i).2] using ha (b i)
+  · exact le_rfl
 
 variable {h a : E →ₗ⋆[𝕜] E →ₗ[𝕜] 𝕜}
 

@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Rank
 public import TauCeti.AlgebraicGeometry.Curves.Degree.Basic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Finite
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
-import TauCeti.AlgebraicGeometry.Curves.Smooth
+import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 
 /-!
@@ -116,8 +116,8 @@ theorem IsEffectiveCartier.eulerDegree_mk_mul_mk_toInvertibleSheaf (hI : I.IsEff
   let E := (InvertibleSheaf.toFixedRankOne X).obj L
   have hE : E.obj.obj = L.obj := by
     rw [InvertibleSheaf.toFixedRankOne_obj_obj, ObjectProperty.ιOfLE_obj_obj]
-  have : FiniteDimensional k (Cohomology E.obj.obj 0) := hE ▸ inferInstance
-  have : FiniteDimensional k (Cohomology E.obj.obj 1) := hE ▸ inferInstance
+  have : FiniteDimensional k (Cohomology E.obj.obj 0) := by rw [hE]; infer_instance
+  have : FiniteDimensional k (Cohomology E.obj.obj 1) := by rw [hE]; infer_instance
   have h := eulerCharBelow_tensor_sheaf k I E default
   rw [hE, Nat.cast_one, one_mul] at h
   rw [hI.eulerDegree_toInvertibleSheaf k I default, ← LineBundleClass.mk_tensorProduct,

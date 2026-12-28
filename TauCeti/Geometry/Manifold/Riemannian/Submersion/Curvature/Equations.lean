@@ -37,8 +37,10 @@ The horizontal curvature equation `{4}` is
 `TauCeti.IsRiemannianSubmersion.starProjection_orthogonal_ker_curvatureTensor_of_mem` and
 `TauCeti.IsRiemannianSubmersion.inner_curvatureTensor_of_mem_orthogonal_ker` in
 `Submersion/Curvature.lean`. The purely vertical Gauss equation (`{0}`), which compares four
-vertical arguments with the intrinsic curvature of a fibre submanifold, requires endowing the
-fibres with a submanifold structure and is not treated here. Neither surjectivity of `f` nor
+vertical arguments with the intrinsic curvature of a fibre, is stated for a map parametrizing a
+fibre in `Submersion/Curvature/Fiber.lean`
+(`TauCeti.IsRiemannianSubmersion.inner_curvatureTensor_eq_inner_curvatureTensor_add_inner_oneillT`).
+Neither surjectivity of `f` nor
 completeness or connectedness is assumed, and equations `{1}`–`{3}` require `[T2Space M]` only.
 
 ## Main results

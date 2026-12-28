@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 
 /-!
@@ -16,11 +17,13 @@ field into one of the larger field, extend the splitting along that embedding wi
 base-change towers.
 
 This is the scalar-extension step used to descend maximality of tori along an arbitrary field
-extension in `TauCeti.Algebra.AlgebraicGroup.Torus.Maximal`.
+extension in `TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic`.
 
 ## Main declarations
 
 * `TauCeti.torusCommHopfAlgProperty.baseChange`: field extension preserves tori.
+* `TauCeti.torusCommHopfAlgProperty.quotient_baseChangeHopfIdeal`: field extension preserves
+  torus closed subgroups.
 
 ## References
 
@@ -51,5 +54,17 @@ theorem torusCommHopfAlgProperty.baseChange
         (AlgebraicClosure K) H ≪≫
       (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := K) k (AlgebraicClosure K) H).symm)
     (hH.baseChange (AlgebraicClosure K))
+
+/-- A torus closed subgroup remains a torus closed subgroup after an arbitrary field extension. -/
+theorem torusCommHopfAlgProperty.quotient_baseChangeHopfIdeal
+    {k : Type u} [Field k] (K : Type u) [Field K] [Algebra k K]
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k H}
+    (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I)) :
+    torusCommHopfAlgProperty K
+      (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.baseChange (K := K) H)
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I)) :=
+  (torusCommHopfAlgProperty K).prop_of_iso
+    (ObjectProperty.isoMk _ (CommHopfAlgCat.quotientBaseChangeIso (K := K) I).symm)
+    (hI.baseChange K)
 
 end TauCeti

@@ -27,7 +27,8 @@ on the operator (`ContinuousLinearMap.continuous_exteriorPowerCoords`), even by 
 map (`ContinuousLinearMap.contDiff_exteriorPowerCoords`), since its matrix entries are minors of the
 matrix of `g`. It can therefore be applied to continuous, smooth or holomorphic families of
 transition matrices. For an endomorphism of `Fin m → 𝕜` the compound matrix in the top degree `m` is
-multiplication by the determinant (`ContinuousLinearMap.exteriorPowerCoords_self`).
+multiplication by the determinant (`ContinuousLinearMap.exteriorPowerCoords_self`). This gives
+smoothness of the determinant on the operator space (`ContinuousLinearMap.contDiff_det_fin`).
 
 In degrees zero and one the compound matrices are identified explicitly, through the continuous
 coordinate equivalences `exteriorPower.piZeroContinuousEquiv` with the coordinate line and
@@ -148,6 +149,18 @@ theorem contDiff_exteriorPowerCoords (j m n : ℕ) {k : WithTop ℕ∞} :
   simp only [Matrix.of_apply]
   exact (contDiff_apply 𝕜 (F' := fun _ : Fin n ↦ 𝕜) _).comp
     (contDiff_id.clm_apply contDiff_const)
+
+/-- The determinant of a continuous linear endomorphism of `Fin m → 𝕜` is smooth over any
+nontrivially normed field. -/
+theorem contDiff_det_fin {k : WithTop ℕ∞} :
+    ContDiff 𝕜 k (fun f : (Fin m → 𝕜) →L[𝕜] Fin m → 𝕜 ↦ LinearMap.det f.toLinearMap) := by
+  -- Read the determinant by applying the top exterior power to 1 at its sole coordinate.
+  let i : Fin (m.choose m) := ⟨0, by rw [Nat.choose_self]; exact Nat.zero_lt_one⟩
+  have hvec := (contDiff_exteriorPowerCoords (𝕜 := 𝕜) m m m (k := k)).clm_apply
+    (contDiff_const (c := (fun _ : Fin (m.choose m) ↦ (1 : 𝕜))))
+  convert ((proj i : (Fin (m.choose m) → 𝕜) →L[𝕜] 𝕜).contDiff.comp hvec) using 2 with f
+  simp only [Function.comp_apply, proj_apply, exteriorPowerCoords_self, det, _root_.smul_apply,
+    id_apply, Pi.smul_apply, smul_eq_mul, mul_one]
 
 end ContinuousLinearMap
 

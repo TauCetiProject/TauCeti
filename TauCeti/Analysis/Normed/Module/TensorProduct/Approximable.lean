@@ -84,7 +84,7 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
 theorem injectiveSeminorm_eq_norm_toOperator (u : StrongDual 𝕜 E ⊗[𝕜] F) :
     injectiveSeminorm 𝕜 (StrongDual 𝕜 E) F u = ‖toOperator u‖ := by
   refine le_antisymm ?_ ?_
-  · refine (injectiveSeminorm_le_iff_forall_norm_le_one (norm_nonneg _)).2 ?_
+  · refine injectiveSeminorm_le_iff_forall_norm_le_one.2 ?_
     intro Φ g hΦ hg
     rw [apply_contractStrongDual_eq_apply_comp_toOperator]
     calc

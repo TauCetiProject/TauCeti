@@ -15,7 +15,7 @@ import Mathlib.Algebra.Order.Field.GeomSum
 The geometric series with ratio `(n + 2)⁻¹` starting at the exponent two sums to the difference
 `(n + 1)⁻¹ - (n + 2)⁻¹` of consecutive reciprocals, and its finite partial sums on `2 ≤ k ≤ M` for
 any base `p ≠ 1` are bounded by `1 / (p * (p - 1))`. Summing the consecutive-reciprocal differences
-over `n` telescopes to a series with sum one.
+over `n` telescopes to a series with sum one, or one half once its first term is dropped.
 
 ## Main results
 
@@ -24,6 +24,8 @@ over `n` telescopes to a series with sum one.
 * `TauCeti.hasSum_inv_add_two_pow_add_two`: the geometric series with ratio `(n + 2)⁻¹`, from the
   exponent two.
 * `TauCeti.hasSum_inv_add_one_sub_inv_add_two`: the telescoping series of reciprocal differences.
+* `TauCeti.hasSum_inv_add_two_sub_inv_add_three`: the same telescoping series started at `n = 1`,
+  with sum `1 / 2`.
 * `TauCeti.hasSum_one_div_four_mul_sq_sub_one`: the reciprocals of `4(n + 1)² - 1` sum to `1 / 2`.
 * `TauCeti.hasSum_inv_add_one_sub_inv_add`: reciprocal differences separated by `m` sum to the
   first `m` positive reciprocals.
@@ -101,6 +103,15 @@ theorem hasSum_inv_add_one_sub_inv_add_two :
     HasSum (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ - ((n : ℝ) + 2)⁻¹) 1 := by
   simpa [add_comm, add_left_comm, add_assoc, one_add_one_eq_two] using
     hasSum_inv_add_one_sub_inv_add 1
+
+/-- The reciprocal differences `(n + 2)⁻¹ - (n + 3)⁻¹` telescope to a series with sum `1 / 2`. -/
+theorem hasSum_inv_add_two_sub_inv_add_three :
+    HasSum (fun n : ℕ ↦ ((n : ℝ) + 2)⁻¹ - ((n : ℝ) + 3)⁻¹) (1 / 2) := by
+  convert (hasSum_nat_add_iff' 1).2 hasSum_inv_add_one_sub_inv_add_two using 1
+  · ext n
+    push_cast
+    ring
+  · norm_num
 
 /-- The reciprocals of `4(n + 1)² - 1` sum to one half by telescoping over odd reciprocals. -/
 theorem hasSum_one_div_four_mul_sq_sub_one :

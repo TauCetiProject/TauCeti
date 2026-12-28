@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Chow.ClosedImmersion
 public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
-import TauCeti.Topology.LocallyFinite.Sigma
 import TauCeti.Topology.LocallyFinsupp.Comap
 
 /-!
@@ -221,48 +220,23 @@ private lemma cycle_restrictSigma_apply (F : RatEquivFamily (∐ X) k) (i : I) (
     finsum_mem_range Subtype.val_injective]
   exact finsum_congr fun j ↦ component_restrictSigma_apply F i j x
 
-omit [∀ i, IsLocallyNoetherian (X i)] in
-/-- Families on the summands `X i`, glued to a family on `∐ X`. -/
+/-- Families on the summands `X i`, pushed forward to `∐ X` and glued to a family on `∐ X`. -/
 private noncomputable def sigma (F : (i : I) → RatEquivFamily (X i) k) :
-    RatEquivFamily (∐ X) k where
-  ι := (i : I) × (F i).ι
-  W p := (F p.fst).W p.snd
-  i p := (F p.fst).i p.snd ≫ Sigma.ι X p.fst
-  genericPoint_mem p := (F p.fst).genericPoint_mem p.snd
-  r p := (F p.fst).r p.snd
-  locallyFinite := by
-    refine ((LocallyFinite.sigmaMk_image fun i ↦ (F i).locallyFinite).preimage_continuous
-      (sigmaMk X).symm.continuous).subset ?_
-    rintro ⟨i, j⟩ _ ⟨w, rfl⟩
-    refine ⟨(F i).i j w, ⟨w, rfl⟩, ?_⟩
-    apply (sigmaMk X).injective
-    rw [Homeomorph.apply_symm_apply, sigmaMk_mk, Scheme.Hom.comp_apply]
+    RatEquivFamily (∐ X) k :=
+  glue (fun i ↦ (F i).pushforward (Sigma.ι X i)) (fun i ↦ Set.range (Sigma.ι X i))
+    (locallyFinite_range_sigmaι X) fun i j ↦
+      Set.range_subset_iff.mpr fun w ↦ ⟨(F i).i j w, (Scheme.Hom.comp_apply _ _ _).symm⟩
 
 /-- The cycle of the glued family has, at a point of `X i`, the coefficient of the cycle of `F i`.
 -/
 private lemma cycle_sigma_apply (F : (i : I) → RatEquivFamily (X i) k) (i : I) (x : X i) :
     (sigma F).cycle (Sigma.ι X i x) = (F i).cycle x := by
-  -- Members glued from another summand vanish at the point `Sigma.ι X i x`.
-  have hsupp : (Function.support fun p ↦ (sigma F).component p (Sigma.ι X i x)) ⊆
-      Set.range (Sigma.mk i) := by
-    rintro ⟨i', j⟩ hj
-    obtain rfl : i = i' := by
-      by_contra hii'
-      refine hj ((sigma F).component_apply_eq_zero_of_notMem_range _ ?_)
-      -- The `⟨i', j⟩`-th member is embedded through the summand `X i'`, by definition of `sigma`.
-      exact fun ⟨w, hw⟩ ↦ hii' ((sigmaι_apply_mem_range_sigmaι_iff x).mp ⟨_, hw⟩)
-    exact ⟨j, rfl⟩
-  -- The members glued from `X i` are those of the pushforward of `F i` along the coprojection:
-  -- both are `(F i).i j ≫ Sigma.ι X i` with the rational function `(F i).r j`, by definition.
-  have hcomp (j : (F i).ι) :
-      (sigma F).component ⟨i, j⟩ = ((F i).pushforward (Sigma.ι X i)).component j :=
-    (component_def _ _).trans (component_def ((F i).pushforward (Sigma.ι X i)) j).symm
-  rw [cycle_apply, ← Set.indicator_eq_self.mpr hsupp, ← finsum_mem_def]
-  refine (finsum_mem_range (f := fun p : (sigma F).ι ↦ (sigma F).component p (Sigma.ι X i x))
-    sigma_mk_injective).trans ?_
-  refine (finsum_congr fun j ↦ congr($(hcomp j) (Sigma.ι X i x))).trans ?_
-  refine (((F i).pushforward (Sigma.ι X i)).cycle_apply _).symm.trans ?_
-  rw [cycle_pushforward, AlgebraicCycle.map_height_apply_of_isClosedImmersion]
+  rw [sigma, cycle_glue_apply, finsum_eq_single _ i fun i' hi' ↦ ?_, cycle_pushforward,
+    AlgebraicCycle.map_height_apply_of_isClosedImmersion]
+  -- The family pushed forward from another summand vanishes at the point `Sigma.ι X i x`.
+  rw [cycle_pushforward]
+  exact AlgebraicCycle.map_apply_eq_zero_of_notMem_range _ _ _ _
+    fun h ↦ hi' ((sigmaι_apply_mem_range_sigmaι_iff x).mp h).symm
 
 end RatEquivFamily
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Equiv.Basic
 public import TauCeti.LinearAlgebra.PiTensorProduct.Restricted
+import TauCeti.LinearAlgebra.PiTensorProduct.Map
 
 /-!
 # Rescaling the reference vectors of a restricted tensor product
@@ -73,15 +74,12 @@ def rescale (c : ι → Rˣ) (hw : ∀ i, w' i = (c i : R) • w i) :
 theorem rescale_ofFinite (c : ι → Rˣ) (hw : ∀ i, w' i = (c i : R) • w i) (S : Finset ι)
     (x : ⨂[R] i : S, W i) :
     rescale w w' c hw (ofFinite R W w S x) = (∏ i ∈ S, (c i : R)) • ofFinite R W w' S x := by
-  have h := (PiTensorProduct.mapMultilinear R (fun i : S ↦ W i) (fun i : S ↦ W i)).map_smul_univ
-    (fun i ↦ (c i : R)) fun _ ↦ LinearMap.id
-  simp only [PiTensorProduct.mapMultilinear_apply, PiTensorProduct.map_id] at h
   have hc (i : ι) :
       ((LinearEquiv.smulOfUnit (c i) : W i ≃ₗ[R] W i) : W i →ₗ[R] W i) =
         (c i : R) • LinearMap.id := by
     ext x
     simp
-  simp [rescale, hc, h, Finset.prod_attach S fun i ↦ (c i : R)]
+  simp [rescale, hc, PiTensorProduct.map_smul_univ, Finset.prod_attach S fun i ↦ (c i : R)]
 
 /-- On pure tensors, `rescale c` is `⨂ₜ f ↦ ⨂ₜ (c i • f i)`. -/
 @[simp]

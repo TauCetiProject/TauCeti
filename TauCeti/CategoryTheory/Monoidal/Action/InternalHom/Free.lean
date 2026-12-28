@@ -119,8 +119,7 @@ theorem internalHomFreeRightModHom_counit (n : M) :
   -- Identify the opposite-module map with its concrete unmopped tensor carrier.
   change internalHomTensorStrength adj (R.obj n) m ≫ R.map (internalHomEval adj n) =
     internalHomComp adj adj n
-  rw [internalHomEval_eq_counit_app]
-  exact (internalHomComp_self_eq_strength_counit adj n).symm
+  exact (internalHomComp_eq_strength_eval adj adj n).symm
 
 instance internalHomFreeRightModHom_isIso (X : C) [HasRightDual X] :
     letI := internalEndMonObj adj

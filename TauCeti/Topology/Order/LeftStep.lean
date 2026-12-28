@@ -1,0 +1,101 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Order.LeftStep
+public import Mathlib.Topology.Order.LeftRightNhds
+import TauCeti.Data.Set.FiniteExhaustion
+
+/-!
+# Convergence of left steps
+
+Along finite sets that eventually contain every point of a dense set, the left steps
+`Finset.leftStep (s n) t` converge to `t` strictly from the left, at every time `t ≠ ⊥` that covers
+no point. At a time that covers `p` they are equal to `p` as soon as `p ∈ s n`.
+
+In a second-countable order topology the points isolated from the right, among them all the points
+covered by another one, form a countable set. A single increasing sequence of finite sets therefore
+handles both kinds of times, without any density assumption on the order.
+
+## Main statements
+
+* `Dense.tendsto_leftStep_nhdsLT`: convergence of left steps from the left.
+* `TauCeti.exists_seq_finset_tendsto_leftStep`: an increasing sequence of finite sets whose left
+  steps at `t` converge to `t` from the left if `t ≠ ⊥` covers no point, and are eventually `p` if
+  `t` covers `p`.
+* `ContinuousWithinAt.tendsto_comp_leftStep`: along such left steps, the values of a function that
+  is left-continuous at `t`, and does not jump there if `t` covers another point, converge to its
+  value at `t`.
+
+## Provenance
+
+The argument for the convergence of left steps, and the use of the points isolated from the right,
+are adapted from the file `BrownianMotion/StochasticIntegral/LeftLimitProcess.lean` of the
+[brownian-motion](https://github.com/RemyDegenne/brownian-motion) project, by Rémy Degenne, at
+commit `3d15729500be9c7306cd6afa050b24e05d0d98f5`.
+-/
+
+public section
+
+open Filter Set TopologicalSpace
+open scoped Topology
+
+variable {ι : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
+
+/-- Along finite sets that eventually contain each point of a dense set, the left steps at a time
+`t ≠ ⊥` that covers no point converge to `t` strictly from the left. -/
+theorem Dense.tendsto_leftStep_nhdsLT [OrderTopology ι] {α : Type*} {l : Filter α}
+    {s : α → Finset ι} {D : Set ι} {t : ι} (hD : Dense D) (hs : ∀ d ∈ D, ∀ᶠ n in l, d ∈ s n)
+    (ht : t ≠ ⊥) (hcov : ∀ p, ¬ p ⋖ t) :
+    Tendsto (fun n ↦ (s n).leftStep t) l (𝓝[<] t) := by
+  refine tendsto_nhdsWithin_iff.2 ⟨tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩,
+    .of_forall fun n ↦ Finset.leftStep_lt ht⟩
+  · obtain ⟨c, hac, hct⟩ := (not_covBy_iff ha).1 (hcov a)
+    obtain ⟨d, hdD, hd⟩ := hD.exists_mem_open isOpen_Ioo ⟨c, hac, hct⟩
+    filter_upwards [hs d hdD] with n hn
+    exact Finset.lt_leftStep_iff.2 ⟨d, hn, hd.2, hd.1⟩
+  · exact .of_forall fun n ↦ (Finset.leftStep_le _ t).trans_lt ha
+
+/-- If a function is left-continuous at `t`, and takes the same value at `t` and at `p` when `t`
+covers `p`, then its values at left steps converge to its value at `t`, as soon as the left steps
+are eventually `p` if `t` covers `p`, and converge to `t` strictly from the left if `t ≠ ⊥` covers
+no point. The sequence of `TauCeti.exists_seq_finset_tendsto_leftStep` has this property at every
+`t`. -/
+theorem ContinuousWithinAt.tendsto_comp_leftStep {α E : Type*} [TopologicalSpace E] {l : Filter α}
+    {s : α → Finset ι} {f : ι → E} {t : ι} (hf : ContinuousWithinAt f (Iio t) t)
+    (hcov : ∀ p, p ⋖ t → f t = f p) (hs : ∀ p, p ⋖ t → ∀ᶠ n in l, (s n).leftStep t = p)
+    (hs' : t ≠ ⊥ → (∀ p, ¬ p ⋖ t) → Tendsto (fun n ↦ (s n).leftStep t) l (𝓝[<] t)) :
+    Tendsto (fun n ↦ f ((s n).leftStep t)) l (𝓝 (f t)) := by
+  rcases eq_or_ne t ⊥ with rfl | ht
+  · simpa only [Finset.leftStep_bot] using tendsto_const_nhds
+  by_cases h : ∃ p, p ⋖ t
+  · obtain ⟨p, hp⟩ := h
+    rw [hcov p hp]
+    exact tendsto_const_nhds.congr' ((hs p hp).mono fun n hn ↦ congrArg f hn.symm)
+  · exact hf.tendsto.comp (hs' ht (not_exists.1 h))
+
+namespace TauCeti
+
+variable (ι) in
+/-- In a second-countable order topology with a bottom element there is an increasing sequence of
+finite sets whose left steps at every time `t` are eventually equal to `p` if `t` covers `p`, and
+converge to `t` strictly from the left if `t ≠ ⊥` covers no point. -/
+theorem exists_seq_finset_tendsto_leftStep [OrderTopology ι] [SecondCountableTopology ι] :
+    ∃ s : ℕ → Finset ι, Monotone s ∧
+      (∀ p t, p ⋖ t → ∀ᶠ n in atTop, (s n).leftStep t = p) ∧
+      ∀ t, t ≠ ⊥ → (∀ p, ¬ p ⋖ t) → Tendsto (fun n ↦ (s n).leftStep t) atTop (𝓝[<] t) := by
+  obtain ⟨D, hDc, hD⟩ := exists_countable_dense ι
+  obtain ⟨s, hmono, -, hcover⟩ := (hDc.union
+    (countable_setOfPred_isolated_right (α := ι))).exists_monotone_finset_exhaustion
+  have hmem : ∀ d ∈ D ∪ {x | 𝓝[>] x = ⊥}, ∀ᶠ n in atTop, d ∈ s n := fun d hd ↦
+    let ⟨k, hk⟩ := hcover d hd
+    (eventually_ge_atTop k).mono fun _ hn ↦ hmono hn hk
+  refine ⟨s, hmono, fun p t hpt ↦ ?_,
+    fun t ht hcov ↦ hD.tendsto_leftStep_nhdsLT (fun d hd ↦ hmem d (.inl hd)) ht hcov⟩
+  filter_upwards [hmem p (.inr (nhdsGT_eq_bot_iff.2 (.inr ⟨t, hpt⟩)))] with n hn
+  exact Finset.leftStep_eq_of_covBy hn hpt
+
+end TauCeti

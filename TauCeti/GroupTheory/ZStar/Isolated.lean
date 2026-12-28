@@ -278,6 +278,17 @@ theorem mem_center (h : IsIsolatedInvolution t) (hP : IsPGroup 2 P) (ht : t ∈ 
   exact mem_center_iff.mpr fun g ↦
     Subtype.ext (mem_centralizer_singleton_iff.mp (hc g.property)).eq
 
+/-- An isolated involution commutes with every element of a `2`-subgroup containing it. -/
+theorem commute_of_mem (h : IsIsolatedInvolution t) (hP : IsPGroup 2 P) (ht : t ∈ P)
+    (hx : x ∈ P) : Commute x t :=
+  mem_centralizer_singleton_iff.mp (h.le_centralizer hP (le_normalizer ht) hx)
+
+/-- An isolated involution is the only one of its conjugates in a `2`-subgroup containing it:
+for `t, x` in such a subgroup, `x` is conjugate to `t` exactly when `x = t`. -/
+theorem isConj_iff_eq_of_mem (h : IsIsolatedInvolution t) (hP : IsPGroup 2 P) (ht : t ∈ P)
+    (hx : x ∈ P) : IsConj t x ↔ x = t :=
+  ⟨fun hc ↦ h.eq_of_mul_mem hc hP (mul_mem ht hx), fun he ↦ he ▸ IsConj.refl t⟩
+
 /-- The centralizer of an isolated involution contains a Sylow `2`-subgroup containing it. -/
 theorem exists_sylow_le_centralizer (h : IsIsolatedInvolution t) :
     ∃ S : Sylow 2 G, t ∈ S ∧ (S : Subgroup G) ≤ centralizer {t} := by

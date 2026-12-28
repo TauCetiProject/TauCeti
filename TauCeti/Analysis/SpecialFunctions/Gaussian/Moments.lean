@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 public import TauCeti.MeasureTheory.Integral.Gamma
 
+import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Integral.Gamma
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
@@ -26,6 +29,8 @@ The whole-line absolute real-power moments are also characterized and evaluated.
 
 ## Main results
 
+* `TauCeti.integral_Ioi_rpow_mul_exp_neg_div_sq` evaluates the Gaussian integral
+  `∫ t in Ioi 0, t ^ (-(s + 3)) * exp (-b / t ^ 2)` for `-2 < s` and `0 < b`.
 * `TauCeti.integrableOn_Ioi_pow_mul_exp_neg_mul_sq_iff`: `x ↦ x ^ k * exp (-b * x ^ 2)` is
   integrable on `(0, ∞)` if and only if `0 < b`.
 * `TauCeti.integral_Ioi_pow_mul_exp_neg_mul_sq`: general evaluation
@@ -40,6 +45,8 @@ The whole-line absolute real-power moments are also characterized and evaluated.
   valid for all `b : ℝ`.
 * `TauCeti.integral_pow_two_mul_mul_exp_neg_sq_div_two`: the even moments of the standard
   Gaussian weight, `∫ x ^ (2 * m) * exp (-x ^ 2 / 2) dx = √(2π) (2m - 1)‼`.
+* `Polynomial.integrable_eval_mul_exp_neg_mul_sq`: for `0 < b`, every real or complex polynomial
+  evaluated on the real line, times `exp (-b * x ^ 2)`, is integrable over the whole line.
 -/
 
 public section
@@ -47,7 +54,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set
-open scoped ENNReal Nat
+open scoped ENNReal Nat Polynomial
 
 namespace TauCeti
 
@@ -64,6 +71,25 @@ theorem integral_abs_rpow_mul_exp_neg_mul_sq {q b : ℝ} (hq : -1 < q) (hb : 0 <
   have h := integral_abs_rpow_mul_exp_neg_mul_abs_rpow (p := 2) two_pos hq hb
   simpa only [Real.rpow_two, sq_abs, div_self (by norm_num : (2 : ℝ) ≠ 0),
     one_mul] using h
+
+/-- The Gaussian moment in the reciprocal variable on the positive half-line. -/
+theorem integral_Ioi_rpow_mul_exp_neg_div_sq {s b : ℝ} (hs : -2 < s) (hb : 0 < b) :
+    ∫ t in Ioi (0 : ℝ), t ^ (-(s + 3)) * Real.exp (-b / t ^ 2) =
+      Real.Gamma (s / 2 + 1) / 2 * b ^ (-s / 2 - 1) := by
+  rw [← integral_comp_rpow_Ioi _ (p := -1) (by norm_num)]
+  calc
+    _ = ∫ t in Ioi (0 : ℝ), t ^ (s + 1) * Real.exp (-b * t ^ (2 : ℝ)) := by
+      apply setIntegral_congr_fun measurableSet_Ioi
+      intro t (ht : 0 < t)
+      simp only [abs_neg, abs_one, one_mul, smul_eq_mul, Real.rpow_neg_one]
+      rw [Real.inv_rpow ht.le, ← Real.rpow_neg ht.le, neg_neg, ← mul_assoc, ← Real.rpow_add ht,
+        div_eq_mul_inv, inv_pow, inv_inv, Real.rpow_two]
+      rw [show (-1 : ℝ) - 1 + (s + 3) = s + 1 by ring]
+    _ = _ := by
+      rw [integral_rpow_mul_exp_neg_mul_rpow (by norm_num : (0 : ℝ) < 2)
+        (by linarith : -1 < s + 1) hb]
+      rw [show -(s + 1 + 1) / 2 = -s / 2 - 1 by ring, show (s + 1 + 1) / 2 = s / 2 + 1 by ring]
+      ring
 
 /-- The monomial Gaussian weight `x ↦ x ^ k * exp (-b * x ^ 2)` is integrable on `(0, ∞)` if and
 only if `0 < b`. -/
@@ -174,5 +200,20 @@ theorem integral_pow_two_mul_mul_exp_neg_sq_div_two (m : ℕ) :
   norm_num
 
 end TauCeti
+
+namespace Polynomial
+
+/-- Every polynomial over `ℝ` or `ℂ`, evaluated on the real line and multiplied by the Gaussian
+weight `exp (-b * x ^ 2)` with `0 < b`, is integrable over the whole line. -/
+theorem integrable_eval_mul_exp_neg_mul_sq {𝕜 : Type*} [RCLike 𝕜] (q : 𝕜[X]) {b : ℝ}
+    (hb : 0 < b) : Integrable fun x : ℝ => q.eval (x : 𝕜) * (Real.exp (-b * x ^ 2) : 𝕜) := by
+  simp_rw [eval_eq_sum, sum_def, Finset.sum_mul]
+  refine integrable_finsetSum _ fun k _ => ?_
+  simp_rw [mul_assoc, ← RCLike.ofReal_pow, ← RCLike.ofReal_mul]
+  refine (Integrable.ofReal ?_).const_mul _
+  simpa only [Real.rpow_natCast] using
+    integrable_rpow_mul_exp_neg_mul_sq hb (s := k) (by linarith [Nat.cast_nonneg (α := ℝ) k])
+
+end Polynomial
 
 end

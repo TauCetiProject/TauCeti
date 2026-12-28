@@ -55,9 +55,8 @@ compatibilities behind the extension of triangulated functors to idempotent comp
 * `CategoryTheory.Idempotents.Karoubi.shiftFunctorZero_hom_app_f` and
   `shiftFunctorAdd_hom_app_f` (with their `inv` versions): the structure isomorphisms of the shift
   are cut down from those of `C` by the idempotents.
-* The instances `((functorExtension₁ C D).obj F).Additive` and
-  `((functorExtension₂ C D).obj F).Additive` for an additive functor `F`, and hence additivity of
-  the shift functors of `Karoubi C`.
+* Additivity of the shift functors of `Karoubi C`, from the additivity of
+  `(functorExtension₂ C C).obj F` for an additive functor `F`.
 * `CategoryTheory.Idempotents.functorExtension₂_commShiftIso_hom_app_f` and its `inv` version:
   the commutation isomorphisms of the extension, on underlying morphisms.
 * `CategoryTheory.Idempotents.functorExtension_commShiftIso_hom_app` and its `inv` version: the
@@ -84,24 +83,6 @@ open Category CategoryTheory.Functor
 universe v₁ v₂ u₁ u₂ w
 
 variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
-
-section Additive
-
-variable [Preadditive C] [Preadditive D]
-
-/-- The extension to `Karoubi C` of an additive functor `C ⥤ Karoubi D` is additive. -/
-instance (F : C ⥤ Karoubi D) [F.Additive] : ((functorExtension₁ C D).obj F).Additive where
-  map_add {_ _ f g} := by
-    ext
-    -- The extension applies `F.map` to underlying morphisms, and sums of morphisms of
-    -- `Karoubi C` are sums of underlying morphisms, both definitionally.
-    exact (congr_arg Karoubi.Hom.f (F.map_add (f := f.f) (g := g.f)) :)
-
-/-- The extension to the idempotent completions of an additive functor `C ⥤ D` is additive. -/
-instance (F : C ⥤ D) [F.Additive] : ((functorExtension₂ C D).obj F).Additive :=
-  inferInstanceAs (((functorExtension₁ C D).obj (F ⋙ toKaroubi D)).Additive)
-
-end Additive
 
 variable (C) (A : Type w) [AddMonoid A] [HasShift C A]
 

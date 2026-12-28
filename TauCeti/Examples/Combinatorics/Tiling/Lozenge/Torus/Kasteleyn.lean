@@ -21,6 +21,8 @@ For type weights `(w₁, w₂, w₃)`, giving every edge of direction `k` the we
   although its three summands are nonzero.
 * `n₁ = n₂ = 1`: the torus partition function is `w₁ + w₂ + w₃`, one term for each of the three
   torus tilings, and at unit weights it counts them.
+* `n₁ = n₂ = 2`: `det K_{ab}` is
+  `(w₃² + (−1)^b w₁² − (−1)^a w₂²)² − 4 (−1)^b w₁² w₃²`.
 * `n₁ = n₂ = 2`, unit weights: `det K₀₀ = −3` and `det K₁₀ = det K₀₁ = det K₁₁ = 5`.
 * `n₁ = 1`, `n₂ = 2`, unit weights: `det K₁₀ = −1` and `det K₀₁ = 5`, so exchanging the seams
   that carry `a` and `b` would exchange `K₁₀` and `K₀₁`; and `det K₀₀ = 3`, `det K₁₁ = 1`.
@@ -35,6 +37,24 @@ open TauCeti TauCeti.Examples.LozengeTorusChecks Matrix
 /-- The type weights `(w₁, w₂, w₃)`: every edge of direction `k` gets the weight `w_k`. -/
 def typeWeight (w₁ w₂ w₃ : ℝ) (e : TriEdge) : ℝ :=
   ![w₁, w₂, w₃] e.k
+
+theorem typeWeight_def (w₁ w₂ w₃ : ℝ) (e : TriEdge) :
+    typeWeight w₁ w₂ w₃ e = ![w₁, w₂, w₃] e.k :=
+  (rfl)
+
+theorem typeWeight_vadd (w₁ w₂ w₃ : ℝ) (v : ℤ × ℤ) (e : TriEdge) :
+    typeWeight w₁ w₂ w₃ (v +ᵥ e) = typeWeight w₁ w₂ w₃ e := by
+  simp [typeWeight_def]
+
+theorem typeWeight_nonneg {w₁ w₂ w₃ : ℝ} (h₁ : 0 ≤ w₁) (h₂ : 0 ≤ w₂) (h₃ : 0 ≤ w₃) (e : TriEdge) :
+    0 ≤ typeWeight w₁ w₂ w₃ e := by
+  obtain ⟨v, k⟩ := e
+  fin_cases k <;> simpa [typeWeight_def]
+
+/-- The type weights `(1, 1, 1)` are the unit weights. -/
+theorem typeWeight_one_one_one : typeWeight 1 1 1 = fun _ => 1 := by
+  ext ⟨v, k⟩
+  fin_cases k <;> simp [typeWeight_def]
 
 /-! ### The `1 × 1` torus -/
 
@@ -73,21 +93,43 @@ example : torusPartitionFunction 1 1 (fun _ => 1) = 3 := by
   rw [torusPartitionFunction_one_one]
   norm_num
 
+/-! ### Determinants of the `2 × 2` torus for type weights -/
+
+/-- The determinants of the four matrices of the `2 × 2` torus for type weights. -/
+theorem det_twistedKasteleyn_two_two (w₁ w₂ w₃ : ℝ) (a b : Fin 2) :
+    (twistedKasteleyn 2 2 (typeWeight w₁ w₂ w₃) a b).det =
+      (w₃ ^ 2 + (-1) ^ (b : ℕ) * w₁ ^ 2 - (-1) ^ (a : ℕ) * w₂ ^ 2) ^ 2 -
+        4 * (-1) ^ (b : ℕ) * w₁ ^ 2 * w₃ ^ 2 := by
+  rw [← det_reindex_self (finProdFinEquiv.trans (finCongr (by norm_num : 2 * 2 = 4)))]
+  fin_cases a <;> fin_cases b <;>
+    simp +decide [det_succ_row_zero, Fin.sum_univ_succ, twistedKasteleyn_apply, finProdFinEquiv,
+      typeWeight_def] <;>
+    ring
+
 /-! ### Determinants at unit weights -/
 
 /-- On the `2 × 2` torus at unit weights, `det K₀₀ = −3`. -/
 theorem det_twistedKasteleyn_two_two_zero_zero :
     (twistedKasteleyn 2 2 (fun _ => 1) 0 0).det = -3 := by
-  rw [← det_reindex_self (finProdFinEquiv.trans (finCongr (by norm_num : 2 * 2 = 4)))]
-  simp +decide [det_succ_row_zero, Fin.sum_univ_succ, twistedKasteleyn_apply, finProdFinEquiv]
+  rw [← typeWeight_one_one_one, det_twistedKasteleyn_two_two]
   norm_num
 
-/-- On the `2 × 2` torus at unit weights, `det K₁₀ = det K₀₁ = det K₁₁ = 5`. -/
-example : (twistedKasteleyn 2 2 (fun _ => 1) 1 0).det = 5 ∧
-    (twistedKasteleyn 2 2 (fun _ => 1) 0 1).det = 5 ∧
+/-- On the `2 × 2` torus at unit weights, `det K₁₀ = 5`. -/
+theorem det_twistedKasteleyn_two_two_one_zero :
+    (twistedKasteleyn 2 2 (fun _ => 1) 1 0).det = 5 := by
+  rw [← typeWeight_one_one_one, det_twistedKasteleyn_two_two]
+  norm_num
+
+/-- On the `2 × 2` torus at unit weights, `det K₀₁ = 5`. -/
+theorem det_twistedKasteleyn_two_two_zero_one :
+    (twistedKasteleyn 2 2 (fun _ => 1) 0 1).det = 5 := by
+  rw [← typeWeight_one_one_one, det_twistedKasteleyn_two_two]
+  norm_num
+
+/-- On the `2 × 2` torus at unit weights, `det K₁₁ = 5`. -/
+theorem det_twistedKasteleyn_two_two_one_one :
     (twistedKasteleyn 2 2 (fun _ => 1) 1 1).det = 5 := by
-  simp only [← det_reindex_self (finProdFinEquiv.trans (finCongr (by norm_num : 2 * 2 = 4)))]
-  simp +decide [det_succ_row_zero, Fin.sum_univ_succ, twistedKasteleyn_apply, finProdFinEquiv]
+  rw [← typeWeight_one_one_one, det_twistedKasteleyn_two_two]
   norm_num
 
 /-- On the `1 × 2` torus at unit weights, `det K₁₀ = −1` while `det K₀₁ = 5`: the seam carrying

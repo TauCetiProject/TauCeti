@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Cyclotomic.RealSubfield
+public import TauCeti.NumberTheory.NumberField.Cyclotomic.Real.Subfield
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 import TauCeti.NumberTheory.Chebyshev.ProgressionTail
 

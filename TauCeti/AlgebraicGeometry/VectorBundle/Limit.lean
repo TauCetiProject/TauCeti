@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.RelativeSpec.SymmetricAlgebra.FinitePresentation
 public import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.PullbackHom
 public import Mathlib.AlgebraicGeometry.AffineTransitionLimit
+import TauCeti.AlgebraicGeometry.Limits.Finite.Presentation
 
 /-!
 # Descent of bundle maps through inverse limits
@@ -55,27 +56,14 @@ theorem exists_pullback_map_eq_of_finiteLocallyFree [∀ i, QuasiSeparatedSpace 
       B.property.2
   have hV : LocallyOfFinitePresentation V.hom :=
     @locallyOfFinitePresentation_relativeSpecSymmetricAlgebra _ Q hQ
-  have {j k : Over i} (f : j ⟶ k) : IsAffineHom ((Over.forget i ⋙ D).map f) :=
-    inferInstanceAs (IsAffineHom (D.map f.left))
-  have (j : Over i) : CompactSpace ((Over.forget i ⋙ D).obj j) :=
-    inferInstanceAs (CompactSpace (D.obj j.left))
-  have (j : Over i) : QuasiSeparatedSpace ((Over.forget i ⋙ D).obj j) :=
-    inferInstanceAs (QuasiSeparatedSpace (D.obj j.left))
-  let q : Over.forget i ⋙ D ⟶ (Functor.const _).obj (D.obj i) :=
-    { app j := D.map j.hom
-      naturality j k f := by simp [← D.map_comp] }
   let s := (totalSpaceIhomHomEquiv E F (Over.mk (c.π.app i))).symm a
-  have hs : (c.whisker (Over.forget i)).π ≫ q = (Functor.const _).map (s.left ≫ V.hom) := by
-    ext j
-    exact (c.w j.hom).trans (Over.w s).symm
-  obtain ⟨j, b, hb, hb'⟩ := Scheme.exists_π_app_comp_eq_of_locallyOfFinitePresentation
-    (Over.forget i ⋙ D) q V.hom _
-    ((Functor.Initial.isLimitWhiskerEquiv (Over.forget i) c).symm hc) s.left hs
-  let b' : Over.mk (D.map j.hom) ⟶ V' := Over.homMk b hb'
-  refine ⟨j.left, j.hom, totalSpaceIhomHomEquiv E F (Over.mk (D.map j.hom)) b', ?_⟩
-  have hbs : Over.homMk (V := Over.mk (D.map j.hom)) (c.π.app j.left) (c.w j.hom) ≫ b' = s :=
+  obtain ⟨j, g, b, hb, hb'⟩ :=
+    hc.exists_π_app_comp_eq_of_locallyOfFinitePresentation V.hom s.left (Over.w s)
+  let b' : Over.mk (D.map g) ⟶ V' := Over.homMk b hb'
+  refine ⟨j, g, totalSpaceIhomHomEquiv E F (Over.mk (D.map g)) b', ?_⟩
+  have hbs : Over.homMk (V := Over.mk (D.map g)) (c.π.app j) (c.w g) ≫ b' = s :=
     Over.OverMorphism.ext hb
-  exact (totalSpaceIhomHomEquiv_comp E F _ _ (c.w j.hom) b').symm.trans
+  exact (totalSpaceIhomHomEquiv_comp E F _ _ (c.w g) b').symm.trans
     ((congrArg (totalSpaceIhomHomEquiv E F _) hbs).trans (Equiv.apply_symm_apply _ _))
 
 end CategoryTheory.Limits.IsLimit

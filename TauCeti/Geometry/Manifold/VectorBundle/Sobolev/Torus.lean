@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Diffeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Complex
 import TauCeti.Geometry.Manifold.Algebra.Quotient.Tangent
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!

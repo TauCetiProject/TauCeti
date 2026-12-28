@@ -236,9 +236,8 @@ theorem isHamiltonianVectorField_mlieBracket (hσ : σ.IsClosed)
   have hYd : MDifferentiableAt I I.tangent (fun y ↦ (Y y : TangentBundle I M)) x :=
     Y.contMDiff.mdifferentiableAt (by simp)
   -- `L_X σ = 0`, evaluated on `(Y, Z)` by the bracket formula.
-  have hL := mlieDerivForm_apply_vectorField (V := X) (X := ![Y, Z]) (σ.mdifferentiableAt x)
-    (fun i ↦ by fin_cases i <;> assumption)
-  have hL0 : mlieDerivForm X σ.val x (fun i ↦ ![⇑Y, Z] i x) = 0 := by
+  have hL := mlieDerivForm_apply_two (V := X) (σ.mdifferentiableAt x) hYd hZ
+  have hL0 : mlieDerivForm X σ.val x ![Y x, Z x] = 0 := by
     rw [(mem_symplecticVectorFields_iff_mlieDerivForm_eq_zero hσ).1 hX]
     rfl
   -- `d(ι_Y σ) = 0`, evaluated on `(X, Z)` by the invariant formula.
@@ -246,19 +245,9 @@ theorem isHamiltonianVectorField_mlieBracket (hσ : σ.IsClosed)
   have hd0 : mextDeriv (σ.interiorₗ Y).val x ![X x, Z x] = 0 := by
     rw [coe_interiorₗ, mem_symplecticVectorFields_iff.1 hY]
     rfl
-  have hfun : (fun y ↦ σ.val y fun i ↦ ![⇑Y, Z] i y) = fun y ↦ σ.val y ![Y y, Z y] := by
-    funext y
-    congr 1
-    funext i
-    fin_cases i <;> rfl
-  have hu (w : TangentSpace I x) :
-      Function.update (fun i ↦ ![⇑Y, Z] i x) 0 w = ![w, Z x] ∧
-        Function.update (fun i ↦ ![⇑Y, Z] i x) 1 w = ![Y x, w] := by
-    constructor <;> funext i <;> fin_cases i <;> rfl
-  rw [hL0, hfun, Fin.sum_univ_two, (hu _).1, (hu _).2] at hL
+  rw [hL0] at hL
   rw [hd0, coe_interiorₗ] at hd
-  simp only [RoughForm.interior_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_fin_one] at hL hd
+  simp only [RoughForm.interior_apply] at hd
   -- Subtracting the two identities leaves `σ([X, Y], Z) = Z(σ(Y, X))`.
   rw [← hZx]
   simp only [SmoothBundleForm.eval₂_apply]

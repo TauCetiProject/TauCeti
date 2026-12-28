@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Ope
 import Mathlib.Algebra.Order.Star.Conjugate
 import TauCeti.Analysis.Matrix.OperatorJensen
 import TauCeti.Analysis.Matrix.OperatorMonotone.ChoiDavisJensen
+import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 
 /-!
@@ -26,6 +27,8 @@ For a real function `f` and positive definite matrices `C` and `D`, the operator
 * `TauCeti.isOperatorConvexOn_Ioi_iff_opMean`: the Effros–Ebadian–Nikoufar–Gharakhanlu theorem,
   `f` is operator convex on `(0, ∞)` iff its operator perspective is jointly convex on pairs of
   positive definite matrices of every size.
+* `TauCeti.isOperatorConvexOn_mul_comp_inv_iff`: the transpose `x ↦ x * f x⁻¹` is operator convex on
+  `(0, ∞)` iff `f` is.
 * `TauCeti.opMean_map_le_map_opMean`: for `f` operator convex on `(0, ∞)`, a positive linear
   map `Φ` and positive definite `A`, `B` with `Φ A` positive definite,
   `opMean f (Φ A) (Φ B) ≤ Φ (opMean f A B)`.
@@ -127,6 +130,22 @@ theorem isOperatorConvexOn_Ioi_iff_opMean :
       X.PosDef :=
     ((StarOrderedRing.isStrictlyPositive_iff_spectrum_pos X hX.isSelfAdjoint).2 hXI).posDef
   simpa [← add_smul] using h n A B 1 1 (hpd hA hAI) (hpd hB hBI) PosDef.one PosDef.one t ht
+
+/-- **Operator convexity of the transpose.** For every function `f`, its transpose `x ↦ x * f x⁻¹`
+is operator convex on `(0, ∞)` iff `f` is operator convex on `(0, ∞)`: the operator perspective of
+the transpose is that of `f` with the two arguments exchanged. -/
+theorem isOperatorConvexOn_mul_comp_inv_iff :
+    IsOperatorConvexOn (fun x ↦ x * f x⁻¹) (Ioi 0) ↔ IsOperatorConvexOn f (Ioi 0) := by
+  have hs {n : ℕ} {C D : Matrix (Fin n) (Fin n) ℂ} (hC : C.PosDef) (hD : D.PosDef) :
+      opMean f D C = opMean (fun x ↦ x * f x⁻¹) C D :=
+    opMean_swap f hC.isStrictlyPositive hD.isStrictlyPositive
+  rw [isOperatorConvexOn_Ioi_iff_opMean, isOperatorConvexOn_Ioi_iff_opMean]
+  constructor <;> intro h n C₀ C₁ D₀ D₁ hC₀ hC₁ hD₀ hD₁ t ht <;>
+    have h := h n D₀ D₁ C₀ C₁ hD₀ hD₁ hC₀ hC₁ t ht <;>
+    have hC := hC₀.one_sub_smul_add_smul hC₁ ht <;>
+    have hD := hD₀.one_sub_smul_add_smul hD₁ ht
+  · rwa [hs hC hD, hs hC₀ hD₀, hs hC₁ hD₁]
+  · rwa [← hs hD hC, ← hs hD₀ hC₀, ← hs hD₁ hC₁]
 
 variable {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 

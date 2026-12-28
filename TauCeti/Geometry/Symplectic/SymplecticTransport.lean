@@ -37,6 +37,8 @@ transport. The underlying form transport reuses Mathlib's `LinearMap.BilinForm.c
   conjugate by a symplectomorphism have Hamiltonians `v ↦ ω(A v, v)` with the same values.
 * `TauCeti.SymplecticForm.apply_apply_of_leftInverse`: in finite dimension, a left inverse of a
   linear map preserving `ω` preserves `ω`.
+* `TauCeti.SymplecticForm.equivOfMapEq`, `isSymplectomorphism_equivOfMapEq`: in finite dimension,
+  a linear endomorphism preserving `ω` is a linear symplectomorphism.
 * `TauCeti.SymplecticForm.Invariant.transport`, `Tames.transport`, `Compatible.transport`:
   invariance, tameness, and compatibility of a pair `(ω, J)` transport along `e` to the pair
   `(ω.transport e, J.transport e)`.
@@ -186,6 +188,30 @@ theorem apply_apply_of_leftInverse [FiniteDimensional ℝ V] (ω : SymplecticFor
   have hff' (w : V) : f (f' w) = w :=
     LinearMap.congr_fun ((LinearMap.comp_eq_id_comm ℝ V).1 (LinearMap.ext hf')) w
   rw [← hf, hff', hff']
+
+/-- In finite dimension, a linear endomorphism `f` preserving `ω` is injective, hence a linear
+automorphism of `V`; this is that automorphism, with underlying map `f`. -/
+noncomputable def equivOfMapEq [FiniteDimensional ℝ V] (ω : SymplecticForm V) (f : V →ₗ[ℝ] V)
+    (hf : ∀ u v, ω (f u) (f v) = ω u v) : V ≃ₗ[ℝ] V :=
+  LinearEquiv.ofInjectiveEndo f
+    (ω.injective_of_map_eq_mul one_ne_zero fun u v ↦ (hf u v).trans (one_mul _).symm)
+
+@[simp]
+theorem equivOfMapEq_apply [FiniteDimensional ℝ V] (ω : SymplecticForm V) (f : V →ₗ[ℝ] V)
+    (hf : ∀ u v, ω (f u) (f v) = ω u v) (u : V) : ω.equivOfMapEq f hf u = f u :=
+  (rfl)
+
+@[simp]
+theorem coe_equivOfMapEq [FiniteDimensional ℝ V] (ω : SymplecticForm V) (f : V →ₗ[ℝ] V)
+    (hf : ∀ u v, ω (f u) (f v) = ω u v) : (ω.equivOfMapEq f hf : V →ₗ[ℝ] V) = f :=
+  LinearMap.ext (ω.equivOfMapEq_apply f hf)
+
+/-- In finite dimension, a linear endomorphism preserving `ω` is a linear symplectomorphism
+of `(V, ω)`. -/
+theorem isSymplectomorphism_equivOfMapEq [FiniteDimensional ℝ V] (ω : SymplecticForm V)
+    (f : V →ₗ[ℝ] V) (hf : ∀ u v, ω (f u) (f v) = ω u v) :
+    IsSymplectomorphism ω ω (ω.equivOfMapEq f hf) :=
+  isSymplectomorphism_iff.2 hf
 
 section Compatible
 

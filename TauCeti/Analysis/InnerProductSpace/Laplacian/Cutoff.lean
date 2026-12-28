@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 
 /-!
@@ -17,7 +19,8 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 In a finite-dimensional real inner product space, dilating a fixed smooth bump by `R` gives cutoffs
 `χ_R`, equal to `1` on `ball 0 R` and to `0` off `closedBall 0 (2R)`, with
 `‖Dχ_R‖ = O(1/R)` and `|Δχ_R| = O(1/R²)` uniformly in `R`
-(`TauCeti.exists_forall_contDiff_cutoff_ball_norm_laplacian_le`). These are the truncations used
+(`TauCeti.exists_forall_contDiff_cutoff_ball_norm_laplacian_le`), with the uniform dilation-weight
+bound `‖x‖ ‖∇χ x‖ ≤ 2 C` (`TauCeti.norm_mul_norm_gradient_le`). These are the truncations used
 to localize solutions of the Poisson equation: the error `Δ(χ_R u) - χ_R Δu` lives on the annulus
 `R ≤ ‖x‖ ≤ 2R` and is controlled by the decay of `u` and `Du` there.
 
@@ -84,6 +87,25 @@ theorem exists_forall_contDiff_cutoff_ball_norm_laplacian_le :
   · rw [laplacian_comp_smul_right, norm_smul, Real.norm_eq_abs, div_eq_mul_inv, ← inv_pow,
       abs_pow, abs_inv, abs_of_pos hR, mul_comm]
     exact mul_le_mul_of_nonneg_right ((hC₂ _).trans (le_max_right _ _)) (by positivity)
+
+omit [FiniteDimensional ℝ E] in
+open scoped Gradient in
+/-- For a function `χ` vanishing near `x` whenever `2 * R < ‖x‖` and satisfying
+`‖Dχ x‖ ≤ C / R`, the dilation weight `‖x‖ ‖∇χ x‖` is at most `2 * C`. In particular, for the
+dilated cutoffs of `TauCeti.exists_forall_contDiff_cutoff_ball_norm_laplacian_le`, `‖x‖ ‖∇χ‖`
+is bounded uniformly in `R`. -/
+theorem norm_mul_norm_gradient_le [CompleteSpace E] {χ : E → ℝ} {R C : ℝ} {x : E} (hR : 0 < R)
+    (h0 : 2 * R < ‖x‖ → χ =ᶠ[𝓝 x] fun _ ↦ 0) (hd : ‖fderiv ℝ χ x‖ ≤ C / R) :
+    ‖x‖ * ‖∇ χ x‖ ≤ 2 * C := by
+  have hC : 0 ≤ C := by
+    have := (norm_nonneg _).trans hd
+    rwa [le_div_iff₀ hR, zero_mul] at this
+  rcases lt_or_ge (2 * R) ‖x‖ with hx | hx
+  · simp [(h0 hx).gradient_eq, hC]
+  calc ‖x‖ * ‖∇ χ x‖ ≤ (2 * R) * (C / R) := by
+        rw [norm_gradient_eq_norm_fderiv]
+        exact mul_le_mul hx hd (norm_nonneg _) (by positivity)
+    _ = 2 * C := by field_simp
 
 section Limits
 

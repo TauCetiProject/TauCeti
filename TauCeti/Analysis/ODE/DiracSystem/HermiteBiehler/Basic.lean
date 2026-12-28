@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Norm
+import TauCeti.Analysis.ODE.DiracSystem.ChainRule
+import TauCeti.Analysis.ODE.DiracSystem.Constant
 import TauCeti.Analysis.ODE.VariationOfConstants
 
 /-!
@@ -22,6 +24,8 @@ literature), built from the Neumann column `(A, C)` and the Dirichlet column `(B
 
 * `E(0, ·) = 1` and `E~(0, ·) = -i` (`TauCeti.diracHermiteBiehler_zero`,
   `TauCeti.diracHermiteBiehlerDirichlet_zero`).
+* Cutting `q` off to `[0, t]` does not change `E(t, ·)` and `E~(t, ·)`
+  (`TauCeti.diracHermiteBiehler_indicator`, `TauCeti.diracHermiteBiehlerDirichlet_indicator`).
 * `E(t, ·)` and `E~(t, ·)` are entire when `q` is integrable between `0` and `t`
   (`TauCeti.differentiable_diracHermiteBiehler`,
   `TauCeti.differentiable_diracHermiteBiehlerDirichlet`).
@@ -43,10 +47,16 @@ literature), built from the Neumann column `(A, C)` and the Dirichlet column `(B
   `TauCeti.diracHermiteBiehlerDirichlet_eq_neg_I_add_integral`). The second factor `A + iC` is the
   reflection `E#(z) = conj E(conj z)` once `A` and `C` are known to be real entire functions.
   Variation of constants between two times gives the free kernel `exp (-iz(t-s))`
-  (`TauCeti.diracFundamentalMatrix_sub_I_mul_eq_exp_mul_add_integral`).
+  (`TauCeti.diracFundamentalMatrix_sub_I_mul_eq_exp_mul_add_integral`). In particular, if `q`
+  vanishes almost everywhere on `[T₀, ∞)`, then `E(t, z) = e^{-iz(t - T₀)} E(T₀, z)` for `t ≥ T₀`,
+  and likewise for `E~` (`TauCeti.diracHermiteBiehler_eq_exp_mul_of_ae_eq_zero`,
+  `TauCeti.diracHermiteBiehlerDirichlet_eq_exp_mul_of_ae_eq_zero`).
 * For the zero potential, `E(t, z) = e^{-itz}` and `E~(t, z) = -i e^{-itz}`
   (`TauCeti.diracHermiteBiehler_zero_potential`,
   `TauCeti.diracHermiteBiehlerDirichlet_zero_potential`).
+* For a real constant potential `c` and `κ ≠ 0` with `κ² = c² - z²`,
+  `E(t, z) = cosh κt + (c - iz) sinh κt / κ` and `E~(t, z) = -i (cosh κt - (c + iz) sinh κt / κ)`
+  (`TauCeti.diracHermiteBiehler_ofReal_const`, `TauCeti.diracHermiteBiehlerDirichlet_ofReal_const`).
 
 ## References
 
@@ -96,7 +106,18 @@ theorem diracHermiteBiehlerDirichlet_zero (q : ℝ → ℂ) (z : ℂ) :
     diracHermiteBiehlerDirichlet q 0 z = -I := by
   simp [diracHermiteBiehlerDirichlet_def]
 
-variable {q : ℝ → ℂ} {t : ℝ}
+variable {q : ℝ → ℂ} {t T₀ : ℝ}
+
+/-- Truncating the potential to `[0, t]` preserves `E(t, ·)`. -/
+theorem diracHermiteBiehler_indicator (ht : 0 ≤ t) (z : ℂ) :
+    diracHermiteBiehler ((Icc 0 t).indicator q) t z = diracHermiteBiehler q t z := by
+  simp only [diracHermiteBiehler_def, diracFundamentalMatrix_indicator ht]
+
+/-- Truncating the potential to `[0, t]` preserves `E~(t, ·)`. -/
+theorem diracHermiteBiehlerDirichlet_indicator (ht : 0 ≤ t) (z : ℂ) :
+    diracHermiteBiehlerDirichlet ((Icc 0 t).indicator q) t z =
+      diracHermiteBiehlerDirichlet q t z := by
+  simp only [diracHermiteBiehlerDirichlet_def, diracFundamentalMatrix_indicator ht]
 
 /-- `E(t, ·)` is entire when `q` is integrable between `0` and `t`. -/
 theorem differentiable_diracHermiteBiehler (hq : IntegrableOn q (uIcc 0 t)) :
@@ -265,6 +286,46 @@ theorem diracFundamentalMatrix_sub_I_mul_eq_exp_mul_add_integral
     simp [← Complex.exp_eq_exp_ℂ, mul_comm k]
   simpa only [hfree] using hsol
 
+/-- If `q` vanishes almost everywhere on `[T₀, ∞)`, the `j`-th column `X` of the fundamental
+matrix satisfies `X₀(t, z) - i X₁(t, z) = e^{-iz(t - T₀)} (X₀(T₀, z) - i X₁(T₀, z))` for
+`t ≥ T₀ ≥ 0`. -/
+theorem diracFundamentalMatrix_sub_I_mul_eq_exp_mul_of_ae_eq_zero
+    (hq : IntegrableOn q (Icc 0 T₀)) (h0 : 0 ≤ T₀) (hq0 : ∀ᵐ r, T₀ ≤ r → q r = 0) (ht : T₀ ≤ t)
+    (z : ℂ) (j : Fin 2) :
+    diracFundamentalMatrix q t z 0 j - I * diracFundamentalMatrix q t z 1 j =
+      exp (-I * z * (t - T₀)) *
+        (diracFundamentalMatrix q T₀ z 0 j - I * diracFundamentalMatrix q T₀ z 1 j) := by
+  have hq' : IntegrableOn q (Icc T₀ t) := by
+    refine integrableOn_zero.congr_fun_ae ?_
+    filter_upwards [ae_restrict_of_ae hq0, ae_restrict_mem measurableSet_Icc] with r hr hrm
+    exact (hr hrm.1).symm
+  have hqt : IntegrableOn q (Icc 0 t) := by
+    rw [← Icc_union_Icc_eq_Icc h0 ht]
+    exact hq.union hq'
+  rw [diracFundamentalMatrix_sub_I_mul_eq_exp_mul_add_integral hqt ⟨le_rfl, h0.trans ht⟩
+    ⟨h0, ht⟩ ⟨h0.trans ht, le_rfl⟩ z j, add_eq_left]
+  refine intervalIntegral.integral_zero_ae ?_
+  filter_upwards [hq0] with r hr hrm
+  rw [uIoc_of_le ht] at hrm
+  simp [hr hrm.1.le]
+
+/-- **The free evolution of `E`.** If `q` is integrable on `[0, T₀]` and vanishes almost everywhere
+on `[T₀, ∞)`, then `E(t, z) = e^{-iz(t - T₀)} E(T₀, z)` for `t ≥ T₀ ≥ 0`. -/
+theorem diracHermiteBiehler_eq_exp_mul_of_ae_eq_zero (hq : IntegrableOn q (Icc 0 T₀))
+    (h0 : 0 ≤ T₀) (hq0 : ∀ᵐ r, T₀ ≤ r → q r = 0) (ht : T₀ ≤ t) (z : ℂ) :
+    diracHermiteBiehler q t z = exp (-I * z * (t - T₀)) * diracHermiteBiehler q T₀ z := by
+  simpa only [diracHermiteBiehler_def] using
+    diracFundamentalMatrix_sub_I_mul_eq_exp_mul_of_ae_eq_zero hq h0 hq0 ht z 0
+
+/-- **The free evolution of `E~`.** If `q` is integrable on `[0, T₀]` and vanishes almost
+everywhere on `[T₀, ∞)`, then `E~(t, z) = e^{-iz(t - T₀)} E~(T₀, z)` for `t ≥ T₀ ≥ 0`. -/
+theorem diracHermiteBiehlerDirichlet_eq_exp_mul_of_ae_eq_zero (hq : IntegrableOn q (Icc 0 T₀))
+    (h0 : 0 ≤ T₀) (hq0 : ∀ᵐ r, T₀ ≤ r → q r = 0) (ht : T₀ ≤ t) (z : ℂ) :
+    diracHermiteBiehlerDirichlet q t z =
+      exp (-I * z * (t - T₀)) * diracHermiteBiehlerDirichlet q T₀ z := by
+  simpa only [diracHermiteBiehlerDirichlet_def] using
+    diracFundamentalMatrix_sub_I_mul_eq_exp_mul_of_ae_eq_zero hq h0 hq0 ht z 1
+
 /-- **The free case.** For the zero potential, `E(t, z) = e^{-itz}`. -/
 theorem diracHermiteBiehler_zero_potential (t : ℝ) (z : ℂ) :
     diracHermiteBiehler 0 t z = exp (-I * (t * z)) := by
@@ -278,5 +339,25 @@ theorem diracHermiteBiehlerDirichlet_zero_potential (t : ℝ) (z : ℂ) :
     simp [diracHermiteBiehlerDirichlet_def, diracFundamentalMatrix_zero_potential]
   rw [h, show -I * (t * z) = -(t * z) * I by ring, ← cos_sub_sin_I]
   linear_combination (-sin (t * z)) * I_sq
+
+/-- **A real constant potential.** For a real constant potential `c` and `κ ≠ 0` with
+`κ² = c² - z²`, `E(t, z) = cosh κt + (c - iz) sinh κt / κ`. -/
+theorem diracHermiteBiehler_ofReal_const {c : ℝ} {z κ : ℂ} (hκ : κ ≠ 0)
+    (hκ2 : κ ^ 2 = (c : ℂ) ^ 2 - z ^ 2) (t : ℝ) :
+    diracHermiteBiehler (fun _ ↦ (c : ℂ)) t z =
+      cosh (t * κ) + (c - I * z) * (sinh (t * κ) / κ) := by
+  rw [diracHermiteBiehler_def, diracFundamentalMatrix_ofReal_const_apply_zero_zero hκ hκ2,
+    diracFundamentalMatrix_ofReal_const_apply_one_zero hκ hκ2]
+  ring
+
+/-- **A real constant potential.** For a real constant potential `c` and `κ ≠ 0` with
+`κ² = c² - z²`, `E~(t, z) = -i (cosh κt - (c + iz) sinh κt / κ)`. -/
+theorem diracHermiteBiehlerDirichlet_ofReal_const {c : ℝ} {z κ : ℂ} (hκ : κ ≠ 0)
+    (hκ2 : κ ^ 2 = (c : ℂ) ^ 2 - z ^ 2) (t : ℝ) :
+    diracHermiteBiehlerDirichlet (fun _ ↦ (c : ℂ)) t z =
+      -I * (cosh (t * κ) - (c + I * z) * (sinh (t * κ) / κ)) := by
+  rw [diracHermiteBiehlerDirichlet_def, diracFundamentalMatrix_ofReal_const_apply_zero_one hκ hκ2,
+    diracFundamentalMatrix_ofReal_const_apply_one_one hκ hκ2]
+  linear_combination -(z * (sinh (t * κ) / κ)) * I_sq
 
 end TauCeti

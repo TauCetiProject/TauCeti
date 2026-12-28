@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Sl2
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Cotangent
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Conjugation
 import TauCeti.Algebra.Lie.Sl2.Basic
 
 /-!
@@ -27,6 +31,15 @@ universes. Consequently, base-valued points carry `sl₂` triples in `Lie(G)` to
   adjoint comodule preserves the Lie bracket.
 * `Derivation.basePointsAdjointLieEquiv`: the Lie algebra automorphism of
   `Module.Dual R (Bialgebra.CotangentSpace R H)` attached to a base-valued point.
+* `Derivation.dualCotangentMap_pointConjugationBialgEquiv`: the differential of the inner
+  automorphism of a base-valued point is its adjoint action;
+  `CommHopfAlgCat.dualCotangentMap_innerConjugationIso` is its categorical form.
+* `CommHopfAlgCat.Hom.derivationComp_smul`: conjugating a homomorphism of affine groups by a
+  base-valued point changes its differential by the adjoint action.
+* `Derivation.cotangentLinearEquiv_basePointsRepresentation`: the adjoint comodule and
+  `Derivation.adjointRepresentation` give the same action of a base-valued point.
+* `Derivation.basePointsRepresentation_cotangentDualLieEquiv_symm`: the same through
+  `Derivation.cotangentDualLieEquiv`, with the action given by `Derivation.adDerivation`.
 * `IsSl2Triple.basePointsRepresentation_adjointComodule`: the base-point adjoint action carries
   `sl₂` triples to `sl₂` triples.
 
@@ -72,6 +85,53 @@ theorem basePointsRepresentation_adjointComodule_bracket
       ((ULift.algEquiv (R := R) (A := R)).toLinearMap.rTensor
         (Module.Dual R (Bialgebra.CotangentSpace R H)))) hbr
   simpa using hproj
+
+/-- **The differential of an inner automorphism is the adjoint action.** On the cotangent-dual Lie
+algebra, the differential of conjugation by a base-valued point `g` is the action of `g` in the
+adjoint representation. -/
+theorem dualCotangentMap_pointConjugationBialgEquiv (g : WithConv (H →ₐ[R] R))
+    (x : Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    letI := adjointComodule (R := R) (H := H)
+    dualCotangentMap (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom x =
+      Comodule.basePointsRepresentation (Module.Dual R (Bialgebra.CotangentSpace R H)) g x := by
+  let _ := adjointComodule (R := R) (H := H)
+  apply (cotangentLinearEquiv (R := R) (A := H) (B := R)).injective
+  have h := tangentScalarExtensionEquiv_adjointComodule_endOfPoint (H := H) (CommAlgCat.of R R) g
+    (1 ⊗ₜ[R] x)
+  rw [Comodule.endOfPoint_tmul, one_smul,
+    Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation] at h
+  simp_rw [tangentScalarExtensionEquiv_one_tmul_self] at h
+  rw [cotangentLinearEquiv_dualCotangentMap, derivationComp_pointConjugationBialgEquiv,
+    mapValue_ofId_eq_pointInCounitAlgebra]
+  exact h.symm
+
+/-- The identification of the dual of the cotangent space with the derivations at the identity
+carries the adjoint comodule action of a rational point to its adjoint representation. -/
+theorem cotangentLinearEquiv_basePointsRepresentation (g : WithConv (H →ₐ[R] R))
+    (x : Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    letI := adjointComodule (R := R) (H := H)
+    cotangentLinearEquiv (B := R) (Comodule.basePointsRepresentation (H := H)
+        (Module.Dual R (Bialgebra.CotangentSpace R H)) g x) =
+      adjointRepresentation R H R g (cotangentLinearEquiv (B := R) x) := by
+  let _ := adjointComodule (R := R) (H := H)
+  rw [← dualCotangentMap_pointConjugationBialgEquiv, cotangentLinearEquiv_dualCotangentMap,
+    derivationComp_pointConjugationBialgEquiv, mapValue_ofId_eq_pointInCounitAlgebra,
+    adjointRepresentation_apply]
+
+/-- On the cotangent-dual Lie algebra, a base-valued point acts on a derivation at the identity by
+`Derivation.adDerivation`. -/
+theorem basePointsRepresentation_cotangentDualLieEquiv_symm (g : WithConv (H →ₐ[R] R))
+    (d : Derivation R H (Bialgebra.CounitAlgebra R H R)) :
+    letI := adjointComodule (R := R) (H := H)
+    Comodule.basePointsRepresentation (H := H) (Module.Dual R (Bialgebra.CotangentSpace R H)) g
+        (cotangentDualLieEquiv.symm d) =
+      cotangentDualLieEquiv.symm
+        (adDerivation R ((Bialgebra.CounitAlgebra.pointsMulEquiv R H R).symm g) d) := by
+  let _ := adjointComodule (R := R) (H := H)
+  apply (cotangentLinearEquiv (R := R) (A := H) (B := R)).injective
+  simp only [cotangentLinearEquiv_basePointsRepresentation, cotangentDualLieEquiv_symm_apply,
+    LinearEquiv.apply_symm_apply, adjointRepresentation_apply,
+    pointInCounitAlgebra_eq_pointsMulEquiv_symm]
 
 /-- Every base-valued point acts on the cotangent-dual Lie algebra by a Lie algebra automorphism. -/
 noncomputable def basePointsAdjointLieEquiv (g : WithConv (H →ₐ[R] R)) :
@@ -140,7 +200,41 @@ theorem basePointsAdjointLieEquiv_symm (g : WithConv (H →ₐ[R] R)) :
   simpa only [mul_inv_cancel, basePointsAdjointLieEquiv_one, one_apply_eq_self,
     LieEquiv.trans_apply] using h
 
+/-- `Derivation.dualCotangentMap_pointConjugationBialgEquiv` for the categorical isomorphism
+`CommHopfAlgCat.innerConjugationIso`. -/
+@[simp]
+theorem _root_.CommHopfAlgCat.dualCotangentMap_innerConjugationIso (H : _root_.CommHopfAlgCat.{u} R)
+    [Module.Finite R (Bialgebra.CotangentSpace R H)]
+    [Module.Projective R (Bialgebra.CotangentSpace R H)]
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    dualCotangentMap (H.innerConjugationIso g).hom.hom =
+      (basePointsAdjointLieEquiv g).toLinearMap := by
+  rw [CommHopfAlgCat.innerConjugationIso_hom_hom, basePointsAdjointLieEquiv_toLinearMap]
+  exact LinearMap.ext (dualCotangentMap_pointConjugationBialgEquiv g)
+
 end Derivation
+
+namespace CommHopfAlgCat.Hom
+
+open TauCeti
+
+universe u w
+
+/-- Conjugating a homomorphism of affine groups by a base-valued point `g` changes its differential
+by the adjoint action of `g`. -/
+theorem derivationComp_smul {R : Type u} [CommRing R] {H L : _root_.CommHopfAlgCat.{u} R}
+    {B : Type w} [CommRing B] [Algebra R B]
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) (s : H ⟶ L)
+    (d : Derivation R L (Bialgebra.CounitAlgebra R L B)) :
+    derivationComp (B := B) (g • s).hom d =
+      Derivation.adDerivationLieEquiv B
+        (AlgHom.mapValue (H := H) (Algebra.ofId R (Bialgebra.CounitAlgebra R H B)) g)
+        (derivationComp (B := B) s.hom d) := by
+  rw [smul_hom_def, hom_comp, innerConjugationIso_hom_hom, derivationComp_comp,
+    LinearMap.comp_apply, derivationComp_pointConjugationBialgEquiv,
+    Derivation.adDerivationLieEquiv_apply]
+
+end CommHopfAlgCat.Hom
 
 namespace IsSl2Triple
 

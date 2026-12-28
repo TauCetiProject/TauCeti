@@ -17,7 +17,7 @@ import TauCeti.Analysis.Calculus.FDeriv.InfDist
 import TauCeti.Analysis.Convex.Parallel
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
-import TauCeti.Analysis.InnerProductSpace.Projection.Minimal
+import TauCeti.Analysis.InnerProductSpace.Projection.MetricProj
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Module.DiamFrontier
 import TauCeti.MeasureTheory.Function.Coarea.Lipschitz
@@ -95,21 +95,19 @@ private theorem Convex.hausdorffMeasure_frontier_le_of_isClosed {A B : Set E} (h
     μH[d] (frontier A) ≤ μH[d] (frontier B) := by
   rcases A.eq_empty_or_nonempty with rfl | hne
   · simp
-  obtain ⟨P, hPL, hP⟩ := hA.exists_lipschitzWith_one_forall_inner_le_zero hAc.isComplete hne
-  have hfix (a : E) (ha : a ∈ A) : P a = a :=
-    (sub_eq_zero.1 (real_inner_self_nonpos.1 ((hP a).2 a ha))).symm
+  set P := TauCeti.metricProj A
+  have hPL : LipschitzWith 1 P := hAc.isComplete.lipschitzWith_one_metricProj hA
   -- The nearest point `q = P z` of a point `z ∉ A` is also the nearest point of every point of the
   -- ray from `q` through `z`, and this ray leaves the bounded set `B` through its frontier.
   have hray (z : E) (hz : z ∉ A) : P z ∈ P '' frontier B := by
     set q := P z
-    have hq : q ∈ A := (hP z).1
+    have hq : q ∈ A := TauCeti.metricProj_mem hne hAc.isComplete hA z
     set γ : ℝ → E := fun s => q + s • (z - q)
-    have hγP (s : ℝ) (hs : 0 ≤ s) : P (γ s) = q := by
-      have h' : ⟪γ s - q, P (γ s) - q⟫ ≤ 0 := by
+    have hγP (s : ℝ) (hs : 0 ≤ s) : P (γ s) = q :=
+      TauCeti.metricProj_eq_of_forall_inner_sub_sub_nonpos hq fun w hw ↦ by
         simp only [γ, add_sub_cancel_left, real_inner_smul_left]
-        exact mul_nonpos_of_nonneg_of_nonpos hs ((hP z).2 _ (hP (γ s)).1)
-      simpa [sub_eq_zero] using
-        TauCeti.norm_sub_le_norm_sub_of_inner_sub_le_zero ((hP (γ s)).2 q hq) h'
+        exact mul_nonpos_of_nonneg_of_nonpos hs
+          (TauCeti.inner_sub_metricProj_sub_metricProj_nonpos hAc.isComplete hA z hw)
     obtain ⟨s, hs, hsB⟩ := hB.exists_add_smul_mem_frontier (hAB hq)
       (sub_ne_zero.2 fun h : z = q => hz (h ▸ hq))
     exact ⟨γ s, hsB, hγP s hs⟩
@@ -123,7 +121,7 @@ private theorem Convex.hausdorffMeasure_frontier_le_of_isClosed {A B : Set E} (h
       rw [frontier_eq_closure_inter_closure] at ha
       exact ha.2
     have hmem := image_closure_subset_closure_image hPL.continuous (mem_image_of_mem P hcl)
-    rw [hfix a (hAc.frontier_subset ha)] at hmem
+    rw [show P a = a from TauCeti.metricProj_eq_self_of_mem (hAc.frontier_subset ha)] at hmem
     exact (hcompact.image hPL.continuous).isClosed.closure_subset_iff.2
       (by rintro _ ⟨z, hz, rfl⟩; exact hray z hz) hmem
   calc μH[d] (frontier A) ≤ μH[d] (P '' frontier B) := measure_mono himage

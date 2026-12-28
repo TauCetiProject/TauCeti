@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Boundary.Collar.Basic
+public import TauCeti.Geometry.Manifold.Boundary.Collar.Local
 public import Mathlib.Topology.Instances.NNReal.Lemmas
 import Mathlib.Analysis.Real.Sqrt
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Prod
 
 /-!
 # The corner of a product of half-spaces, topologically
@@ -56,6 +57,12 @@ the union `∂M₁ × M₂ ∪ M₁ × ∂M₂`: the product is again a topologi
 homeomorphism of the quadrant is not a diffeomorphism, since its derivative vanishes at the corner,
 so for smooth manifolds the product is a manifold with corners, and the corner structure is extra
 data, recorded for instance by a stratification by faces.
+
+For two half-lines, the image of the square `[0, 1)²` of collar depths under the rounding is the
+rounded square `TauCeti.roundedSquare`, an open subset of the half-plane, and
+`TauCeti.roundedSquareHomeomorph : [0, 1)² ≃ₜ TauCeti.roundedSquare` is the rounding; a point of
+the plane is in the rounded square exactly when both of its square roots are less than one
+(`TauCeti.mem_roundedSquare_iff`).
 
 Smoothness of these maps away from the corner is proved in
 `TauCeti.Geometry.Manifold.Boundary.Corner.Smooth`.
@@ -254,6 +261,24 @@ theorem euclideanHalfSpaceBoundaryProj_euclideanSpaceProdEuclideanHalfSpaceHomeo
         (euclideanSpaceProdEuclideanHalfSpaceHomeomorph p q z).val =
       EuclideanSpace.finAddEquivProd.symm (z.1, euclideanHalfSpaceBoundaryProj q z.2.val) := by
   simp [euclideanSpaceProdEuclideanHalfSpaceHomeomorph, Homeomorph.prodAssoc]
+
+/-- For a half-line factor, `TauCeti.euclideanSpaceProdEuclideanHalfSpaceHomeomorph` puts the
+normal coordinate of `H¹` first and the coordinates of `ℝⁿ` after it, as the boundary-normal
+identification `TauCeti.euclideanHalfSpaceBoundaryNormalEquiv` does. -/
+theorem coe_euclideanSpaceProdEuclideanHalfSpaceHomeomorph_zero {n : ℕ}
+    (z : EuclideanSpace ℝ (Fin n) × EuclideanHalfSpace 1) :
+    (euclideanSpaceProdEuclideanHalfSpaceHomeomorph n 0 z).val =
+      euclideanHalfSpaceBoundaryNormalEquiv n (z.1, z.2.val 0) := by
+  ext i
+  refine Fin.cases ?_ (fun i ↦ ?_) i
+  · rw [euclideanHalfSpaceBoundaryNormalEquiv_apply_zero,
+      euclideanSpaceProdEuclideanHalfSpaceHomeomorph_apply_zero]
+  · have h := congrArg (· i)
+      (euclideanHalfSpaceBoundaryProj_euclideanSpaceProdEuclideanHalfSpaceHomeomorph_apply z)
+    rw [euclideanHalfSpaceBoundaryProj_apply] at h
+    rw [euclideanHalfSpaceBoundaryNormalEquiv_apply_succ, h]
+    -- `Fin.castAdd 0 i` is `i` by definition (`Fin.castAdd_zero` is proved by `rfl`).
+    exact EuclideanSpace.finAddEquivProd_symm_apply_castAdd z.1 _ i
 
 /-- **The product of a half-space and a Euclidean space is a half-space**: `H^(p + 1) × ℝ^q` is
 homeomorphic to `H^(p + q + 1)` by a linear rearrangement of the coordinates which keeps the
@@ -512,5 +537,65 @@ theorem euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_apply_ne_zero
   exacts [hz h₀.1, hz h₀.2]
 
 end Ambient
+
+/-! ### The rounded square of collar depths -/
+
+section RoundedSquare
+
+open _root_.TauCeti.EuclideanHalfSpace
+
+/-- Rounding the corner of the product of two half-lines. -/
+local notation "ρ₀" => euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph 0 0
+
+/-- The image of the square `[0, 1)²` of pairs of collar depths in the half-plane, after rounding
+its corner. -/
+noncomputable def roundedSquare : TopologicalSpace.Opens (EuclideanHalfSpace (1 + 1)) :=
+  ⟨ρ₀ '' ((normalIioOpens 1 : Set _) ×ˢ (normalIioOpens 1 : Set _)),
+    (ρ₀).isOpenMap _ ((normalIioOpens 1).isOpen.prod (normalIioOpens 1).isOpen)⟩
+
+/-- A point of the half-plane is in the rounded square exactly when both coordinates of its
+preimage in the quadrant are less than one. -/
+@[simp]
+theorem mem_roundedSquare_iff {w : EuclideanHalfSpace (1 + 1)} :
+    w ∈ roundedSquare ↔ ((ρ₀).symm w).1.val 0 < 1 ∧ ((ρ₀).symm w).2.val 0 < 1 := by
+  -- Membership in the open set `roundedSquare` is membership in its carrier, the image under `ρ₀`.
+  change w ∈ ρ₀ '' _ ↔ _
+  rw [← (ρ₀).preimage_symm, Set.mem_preimage, Set.mem_prod, SetLike.mem_coe, SetLike.mem_coe,
+    mem_normalIioOpens, mem_normalIioOpens]
+
+/-- The square of collar depths is homeomorphic to its rounded image. -/
+noncomputable def roundedSquareHomeomorph : normalIioOpens 1 × normalIioOpens 1 ≃ₜ roundedSquare :=
+  (Homeomorph.Set.prod _ _).symm.trans ((ρ₀).image _)
+
+/-- The rounding of the square of collar depths is complex squaring. -/
+@[simp]
+theorem coe_roundedSquareHomeomorph_apply (z : normalIioOpens 1 × normalIioOpens 1) :
+    (roundedSquareHomeomorph z : EuclideanHalfSpace (1 + 1)) =
+      ρ₀ ((z.1 : EuclideanHalfSpace 1), (z.2 : EuclideanHalfSpace 1)) :=
+  (rfl)
+
+/-- The collar depths of a point of the rounded square are its preimage in the quadrant. -/
+theorem coe_roundedSquareHomeomorph_symm_apply (w : roundedSquare) :
+    Prod.map Subtype.val Subtype.val (roundedSquareHomeomorph.symm w) =
+      (ρ₀).symm (w : EuclideanHalfSpace (1 + 1)) := by
+  obtain ⟨z, rfl⟩ := roundedSquareHomeomorph.surjective w
+  rw [Homeomorph.symm_apply_apply, coe_roundedSquareHomeomorph_apply, Homeomorph.symm_apply_apply,
+    Prod.map_apply]
+
+/-- The first collar depth of a point of the rounded square. -/
+@[simp]
+theorem coe_roundedSquareHomeomorph_symm_apply_fst (w : roundedSquare) :
+    ((roundedSquareHomeomorph.symm w).1 : EuclideanHalfSpace 1) =
+      ((ρ₀).symm (w : EuclideanHalfSpace (1 + 1))).1 :=
+  congrArg Prod.fst (coe_roundedSquareHomeomorph_symm_apply w)
+
+/-- The second collar depth of a point of the rounded square. -/
+@[simp]
+theorem coe_roundedSquareHomeomorph_symm_apply_snd (w : roundedSquare) :
+    ((roundedSquareHomeomorph.symm w).2 : EuclideanHalfSpace 1) =
+      ((ρ₀).symm (w : EuclideanHalfSpace (1 + 1))).2 :=
+  congrArg Prod.snd (coe_roundedSquareHomeomorph_symm_apply w)
+
+end RoundedSquare
 
 end TauCeti

@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Charpoly
 public import TauCeti.RepresentationTheory.SkinnerUrbanDatum.Basic
 import TauCeti.Algebra.Polynomial.Degree.Map
 import TauCeti.LinearAlgebra.Charpoly.Trace
+import TauCeti.RepresentationTheory.Intertwining
 
 /-!
 # Local data of the Skinner–Urban lattice datum
@@ -45,6 +46,12 @@ the minus parts, with the companion character `χ' = ν χ⁻ᶜ` in place of `�
 The plus congruence also forces the rank of `M⁺` to be one more than that of `V⁺`
 (`TauCeti.IsSkinnerUrbanLocalDatum.finrank_eq_add_one`).
 
+The local data depend on the plus parts only up to equivalence of representations of `D`
+(`TauCeti.IsSkinnerUrbanLocalDatum.congr`), so they transport along equivalences `ρ ≃ ρ'` and
+`σ ≃ σ'` carrying the chosen plus parts onto each other
+(`TauCeti.IsSkinnerUrbanLocalDatum.congr_of_map_eq`), as the lattice datum itself does along
+`TauCeti.IsSkinnerUrbanDatum.congr`.
+
 ## Conventions
 
 As in `TauCeti.RepresentationTheory.ResiduallyDisjoint`, the characteristic polynomial is Mathlib's
@@ -80,6 +87,9 @@ Freeness and finiteness of `V⁺`, `V⁻`, `M⁺` and `M⁻` are typeclass assum
   congruence of the minus parts.
 * `TauCeti.IsSkinnerUrbanLocalDatum.exists_map_eq_charpoly_quotient`: the congruence of
   characteristic polynomials of the minus parts.
+* `TauCeti.IsSkinnerUrbanLocalDatum.congr` and
+  `TauCeti.IsSkinnerUrbanLocalDatum.congr_of_map_eq`: transport of local data along equivalences
+  of the plus parts, and along equivalences of the representations matching the plus parts.
 
 ## References
 
@@ -187,6 +197,40 @@ theorem exists_algebraMap_eq_trace_and_sub_mem (hl : IsSkinnerUrbanLocalDatum χ
     (LinearMap.charpoly_monic _).nextCoeff_mul (monic_X_sub_C _), nextCoeff_X_sub_C, map_add,
     map_neg]
   ring
+
+section Transport
+
+variable {V' M' : Type*} [AddCommGroup V'] [Module A V'] [AddCommGroup M'] [Module S M']
+  {ρ' : Representation A G V'} {σ' : Representation S G M'}
+  {Vp' : Subrepresentation (ρ'.comp D.subtype)} {Mp' : Subrepresentation (σ'.comp D.subtype)}
+  [Module.Free A Vp'.toSubmodule] [Module.Finite A Vp'.toSubmodule]
+  [Module.Free S Mp'.toSubmodule] [Module.Finite S Mp'.toSubmodule]
+
+/-- **Transport of local data along equivalences of the plus parts**: the congruence only involves
+the representations of `D` on `V⁺` and `M⁺`, so it holds for any plus parts `V'⁺ ≃ V⁺` and
+`M'⁺ ≃ M⁺` equivalent to them as representations of `D`, with the same `χ` and `I`. -/
+theorem congr (hl : IsSkinnerUrbanLocalDatum χ I Vp Mp)
+    (e : Vp.toRepresentation.Equiv Vp'.toRepresentation)
+    (f : Mp.toRepresentation.Equiv Mp'.toRepresentation) :
+    IsSkinnerUrbanLocalDatum χ I Vp' Mp' where
+  exists_map_eq_charpoly x := by
+    rw [← e.charpoly_asAlgebraHom_eq, ← f.charpoly_asAlgebraHom_eq]
+    exact hl.exists_map_eq_charpoly x
+
+/-- **Transport of local data along equivalences of the representations** `ρ ≃ ρ'` and `σ ≃ σ'`
+of `D` carrying the chosen plus parts `V⁺` and `M⁺` onto `V'⁺` and `M'⁺`. Equivalences of the
+representations of `G` apply through `Representation.Equiv.res`. Together with
+`TauCeti.IsSkinnerUrbanDatum.congr` this transports a lattice datum with its local data, and with
+them their trace and characteristic-polynomial congruences. -/
+theorem congr_of_map_eq (hl : IsSkinnerUrbanLocalDatum χ I Vp Mp)
+    (e : Representation.Equiv (ρ.comp D.subtype) (ρ'.comp D.subtype))
+    (f : Representation.Equiv (σ.comp D.subtype) (σ'.comp D.subtype))
+    (hV : Vp.toSubmodule.map e.toLinearEquiv.toLinearMap = Vp'.toSubmodule)
+    (hM : Mp.toSubmodule.map f.toLinearEquiv.toLinearMap = Mp'.toSubmodule) :
+    IsSkinnerUrbanLocalDatum χ I Vp' Mp' :=
+  hl.congr (e.ofSubrepresentations Vp Vp' hV) (f.ofSubrepresentations Mp Mp' hM)
+
+end Transport
 
 section Minus
 
