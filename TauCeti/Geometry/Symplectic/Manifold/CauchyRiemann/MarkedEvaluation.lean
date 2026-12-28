@@ -88,23 +88,14 @@ theorem markedEvaluationLinearization_apply (y : S)
   rw [markedEvaluationLinearization, LinearMap.coprod_apply, LinearMap.comp_apply,
     ContMDiffSection.evalLinearMap_apply, Submodule.subtype_apply, ContinuousLinearMap.coe_coe]
 
-/-- The solution `df · a` of `D_f ξ = 0` attached to a holomorphic vector field `a`. -/
-private theorem clmApplyLinearMap_mem_ker {a : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ, TS⟯}
-    (ha : a ∈ LinearMap.ker (dbarSmoothL ℂ TS)) :
-    (differentialSection G f J).clmApplyLinearMap.restrictScalars ℝ a ∈
-      LinearMap.ker (linearizedCauchyRiemannSmoothL G hf) := by
-  have h := LinearMap.congr_fun (differentialZeroOneSectionsMap_comp_dbarSmoothL G hf) a
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.mem_ker.1 ha, map_zero] at h
-  exact h.symm
-
 /-- **The infinitesimal reparametrizations of a marked curve**: the map `a ↦ (df · a, -a y)` from
 the vector fields `a` on `S` with `∂bar a = 0` to `ker D_f × T_yS`. If `φ_t` is the flow of `a`,
 this is the direction of the marked curves `(f ∘ φ_t, φ_t⁻¹ y)`. -/
 def markedInfinitesimalReparametrization (y : S) :
     LinearMap.ker (dbarSmoothL ℂ TS) →ₗ[ℝ]
       LinearMap.ker (linearizedCauchyRiemannSmoothL G hf) × TS y :=
-  (((differentialSection G f J).clmApplyLinearMap.restrictScalars ℝ).restrict
-    fun _ ↦ clmApplyLinearMap_mem_ker G hf).prod
+  (((differentialSection G f J).clmApplyLinearMap.restrictScalars ℝ).restrict fun _ ↦
+      differentialSection_clmApplyLinearMap_mem_ker_linearizedCauchyRiemannSmoothL G hf).prod
       (-(ContMDiffSection.evalLinearMap 𝓘(ℝ, ℂ) ℂ ∞ TS y ∘ₗ Submodule.subtype _))
 
 @[simp]

@@ -28,8 +28,10 @@ Let `S² = OnePoint ℂ` be the Riemann sphere and let `J` be any almost complex
 **Square zero.** If `m n = 0`, one component of `f` has degree zero, so it is null-homotopic by
 Hopf's theorem (`TauCeti.degree_onePoint_eq_zero_iff_nullhomotopic`). Moving that
 component to two different constants makes `f` disjoint from itself, so the class of `f` has square
-zero (`TauCeti.SmoothEmbedding.intersectionForm_homologyClass_self_eq_zero_of_degree_mul_eq_zero`),
-and the complex normal line bundle of `f` has degree zero
+zero. This only uses that `f` is `C¹`
+(`TauCeti.intersectionForm_mapFundamentalClass_self_eq_zero_of_degree_mul_eq_zero`). For an embedded
+curve (`TauCeti.SmoothEmbedding.intersectionForm_homologyClass_self_eq_zero_of_degree_mul_eq_zero`)
+the complex normal line bundle of `f` therefore has degree zero
 (`TauCeti.SmoothEmbedding.normalChernNumber_eq_zero_of_degree_mul_eq_zero`).
 
 **Regularity.** By automatic regularity of embedded spheres in four-manifolds
@@ -44,6 +46,8 @@ given a smooth structure here.
 
 ## Main results
 
+* `TauCeti.intersectionForm_mapFundamentalClass_self_eq_zero_of_degree_mul_eq_zero`: a `C¹` sphere
+  of bidegree `(m, n)`, `m n = 0`, has square zero.
 * `TauCeti.SmoothEmbedding.normalChernNumber_eq_zero_of_degree_mul_eq_zero`: the normal bundle has
   degree zero.
 * `TauCeti.SmoothEmbedding.linearizedCauchyRiemannSmoothL_surjective_of_degree_mul_eq_zero` and
@@ -57,8 +61,10 @@ given a smooth structure here.
   `TauCeti.SmoothEmbedding.`
   `exact_markedInfinitesimalReparametrization_markedEvaluationLinearization_of_degree_mul_eq_zero`:
   the linearized one-marked evaluation map.
-* `TauCeti.exists_smoothEmbedding_regular_of_mem_bidegreeMarkedSphereModuli`: these conclusions for
-  a point `[u, z]` of the moduli space of bidegree `(m, n)`, `m n = 0`, with `u` an embedding.
+* `TauCeti.exists_smoothEmbedding_regular_of_mem_bidegreeMarkedSphereModuli`: for a point `[u, z]`
+  of the moduli space of bidegree `(m, n)`, `m n = 0`, with `u` an injective immersion, `u` is a
+  smooth embedding, `D_u` is onto on smooth sections, and the linearized one-marked evaluation map
+  at `z` is onto with kernel the infinitesimal reparametrizations.
 
 ## References
 
@@ -99,6 +105,27 @@ local notation "oS" => (Manifold.Orientation.reindex
 
 /-! ### Spheres of bidegree `(m, n)` with `m n = 0` have square zero -/
 
+/-- **Spheres of bidegree `(m, n)` with `m n = 0` have square zero** in `S² × S²`: if the components
+of a `C¹` map `u : S² → S² × S²` have degrees `m` and `n` with `m n = 0`, then the class `u_*[S²]`
+has square zero, for every orientation of `S² × S²`. -/
+theorem intersectionForm_mapFundamentalClass_self_eq_zero_of_degree_mul_eq_zero
+    {u : C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ)}
+    (hu : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 u)
+    (hdeg : degree oS oS (Prod.fst ∘ u) * degree oS oS (Prod.snd ∘ u) = 0)
+    (o : HomologicalOrientation (OnePoint ℂ × OnePoint ℂ) (ℂ × ℂ) 4) :
+    o.intersectionForm finrank_real_complex_prod rfl
+      ((complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
+        Complex.finrank_real_complex u)
+      ((complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
+        Complex.finrank_real_complex u) = 0 := by
+  rcases mul_eq_zero.1 hdeg with h | h
+  · have h0 := (degree_onePoint_eq_zero_iff_nullhomotopic (u := ContinuousMap.fst.comp u)
+      (contMDiff_fst.comp hu)).1 h
+    exact o.intersectionForm_mapFundamentalClass_eq_zero_of_nullhomotopic_fst _ _ _ _ _ rfl h0 h0
+  · have h0 := (degree_onePoint_eq_zero_iff_nullhomotopic (u := ContinuousMap.snd.comp u)
+      (contMDiff_snd.comp hu)).1 h
+    exact o.intersectionForm_mapFundamentalClass_eq_zero_of_nullhomotopic_snd _ _ _ _ _ rfl h0 h0
+
 variable {J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ)}
   (f : SmoothEmbedding 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ))
   (hf : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J f)
@@ -106,7 +133,8 @@ variable {J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 
 
 include hdeg in
 /-- **Embedded spheres of bidegree `(m, n)` with `m n = 0` have square zero** in `S² × S²`, for
-every almost complex structure `J` and every orientation of `S² × S²`. -/
+every almost complex structure `J` and every orientation of `S² × S²`: the case of embedded curves
+of `TauCeti.intersectionForm_mapFundamentalClass_self_eq_zero_of_degree_mul_eq_zero`. -/
 theorem SmoothEmbedding.intersectionForm_homologyClass_self_eq_zero_of_degree_mul_eq_zero
     (o : HomologicalOrientation (OnePoint ℂ × OnePoint ℂ) (ℂ × ℂ) 4) :
     o.intersectionForm finrank_real_complex_prod rfl
@@ -117,14 +145,8 @@ theorem SmoothEmbedding.intersectionForm_homologyClass_self_eq_zero_of_degree_mu
     ContinuousMap.ext fun x ↦
       congrFun (EmbeddedPseudoholomorphicCurve.coe_toContinuousMap _) x
   rw [EmbeddedPseudoholomorphicCurve.homologyClass_def, hu]
-  have h1 : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 f := f.contMDiff.of_le (by simp)
-  rcases mul_eq_zero.1 hdeg with h | h
-  · have h0 := (degree_onePoint_eq_zero_iff_nullhomotopic (u := ContinuousMap.fst.comp u)
-      (contMDiff_fst.comp h1)).1 h
-    exact o.intersectionForm_mapFundamentalClass_eq_zero_of_nullhomotopic_fst _ _ _ _ _ rfl h0 h0
-  · have h0 := (degree_onePoint_eq_zero_iff_nullhomotopic (u := ContinuousMap.snd.comp u)
-      (contMDiff_snd.comp h1)).1 h
-    exact o.intersectionForm_mapFundamentalClass_eq_zero_of_nullhomotopic_snd _ _ _ _ _ rfl h0 h0
+  exact intersectionForm_mapFundamentalClass_self_eq_zero_of_degree_mul_eq_zero
+    (f.contMDiff.of_le (by simp)) hdeg o
 
 include hdeg in
 /-- **Embedded spheres of bidegree `(m, n)` with `m n = 0` have normal Chern number zero** in
@@ -157,7 +179,7 @@ theorem SmoothEmbedding.linearizedCauchyRiemannSmoothL_surjective_of_degree_mul_
     Surjective (linearizedCauchyRiemannSmoothL G' (f := f.toContMDiffMap) hf) := by
   have h := f.intersectionForm_homologyClass_self_eq_zero_of_degree_mul_eq_zero hf hdeg
     ((J.orientation finrank_real_complex_prod).toHomologicalOrientation finrank_real_complex_prod)
-  exact f.linearizedCauchyRiemannSmoothL_surjective_of_genus_eq_zero G' hf
+  exact f.linearizedCauchyRiemannSmoothL_surjective_of_neg_one_le_intersectionForm G' hf
     finrank_real_complex_prod RiemannSurface.genus_onePoint_complex (by rw [h]; norm_num)
 
 include hdeg in
@@ -173,7 +195,7 @@ theorem SmoothEmbedding.sobolevL_linearizedCauchyRiemannOperator_surjective_of_d
       volume p) := by
   have h := f.intersectionForm_homologyClass_self_eq_zero_of_degree_mul_eq_zero hf hdeg
     ((J.orientation finrank_real_complex_prod).toHomologicalOrientation finrank_real_complex_prod)
-  exact f.sobolevL_linearizedCauchyRiemannOperator_surjective_of_genus_eq_zero G' hf
+  exact f.sobolevL_linearizedCauchyRiemannOperator_surjective_of_neg_one_le_intersectionForm G' hf
     finrank_real_complex_prod RiemannSurface.genus_onePoint_complex (by rw [h]; norm_num) A hp
     hp_top
 
@@ -187,7 +209,7 @@ theorem SmoothEmbedding.finrank_ker_linearizedCauchyRiemannSmoothL_eq_eight_of_d
       8 := by
   have h := f.intersectionForm_homologyClass_self_eq_zero_of_degree_mul_eq_zero hf hdeg
     ((J.orientation finrank_real_complex_prod).toHomologicalOrientation finrank_real_complex_prod)
-  have hk := f.finrank_ker_linearizedCauchyRiemannSmoothL_eq_of_genus_eq_zero G' hf
+  have hk := f.finrank_ker_linearizedCauchyRiemannSmoothL_eq_of_neg_one_le_intersectionForm G' hf
     finrank_real_complex_prod RiemannSurface.genus_onePoint_complex (by rw [h]; norm_num)
   rw [h] at hk
   exact_mod_cast hk
@@ -201,7 +223,7 @@ theorem SmoothEmbedding.markedEvaluationLinearization_surjective_of_degree_mul_e
     Surjective (markedEvaluationLinearization G' (f := f.toContMDiffMap) hf y) := by
   have h := f.intersectionForm_homologyClass_self_eq_zero_of_degree_mul_eq_zero hf hdeg
     ((J.orientation finrank_real_complex_prod).toHomologicalOrientation finrank_real_complex_prod)
-  exact f.markedEvaluationLinearization_surjective_of_genus_eq_zero G' hf
+  exact f.markedEvaluationLinearization_surjective_of_intersectionForm_nonneg G' hf
     finrank_real_complex_prod RiemannSurface.genus_onePoint_complex h.ge y
 
 namespace SmoothEmbedding
@@ -219,7 +241,7 @@ theorem
   have h := f.intersectionForm_homologyClass_self_eq_zero_of_degree_mul_eq_zero hf hdeg
     ((J.orientation finrank_real_complex_prod).toHomologicalOrientation finrank_real_complex_prod)
   exact
-    exact_markedInfinitesimalReparametrization_markedEvaluationLinearization_of_intersection_nonpos
+exact_markedInfinitesimalReparametrization_markedEvaluationLinearization_of_intersectionForm_nonpos
       G' f hf finrank_real_complex_prod h.le y
 
 end SmoothEmbedding

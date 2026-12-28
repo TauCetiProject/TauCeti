@@ -34,15 +34,18 @@ form, for `f = C.toSmoothEmbedding`
 
 ## Main results
 
-* `TauCeti.SmoothEmbedding.linearizedCauchyRiemannSmoothL_surjective_of_genus_eq_zero` and
+* `TauCeti.SmoothEmbedding.`
+  `linearizedCauchyRiemannSmoothL_surjective_of_neg_one_le_intersectionForm` and
   `TauCeti.SmoothEmbedding.`
-  `sobolevL_linearizedCauchyRiemannOperator_surjective_of_genus_eq_zero`: automatic regularity.
-* `TauCeti.SmoothEmbedding.finrank_ker_linearizedCauchyRiemannSmoothL_eq_of_genus_eq_zero`: the
-  dimension of the kernel.
-* `TauCeti.SmoothEmbedding.markedEvaluationLinearization_surjective_of_genus_eq_zero` and
+  `sobolevL_linearizedCauchyRiemannOperator_surjective_of_neg_one_le_intersectionForm`: automatic
+  regularity when `A · A ≥ -1`.
+* `TauCeti.SmoothEmbedding.`
+  `finrank_ker_linearizedCauchyRiemannSmoothL_eq_of_neg_one_le_intersectionForm`: the dimension of
+  the kernel.
+* `TauCeti.SmoothEmbedding.markedEvaluationLinearization_surjective_of_intersectionForm_nonneg` and
   `TauCeti.SmoothEmbedding.`
-  `exact_markedInfinitesimalReparametrization_markedEvaluationLinearization_of_intersection_nonpos`:
-  the linearized evaluation map.
+  `exact_markedInfinitesimalReparametrization_markedEvaluationLinearization_`
+  `of_intersectionForm_nonpos`: the linearized evaluation map.
 
 ## References
 
@@ -101,7 +104,7 @@ local instance instIsManifoldOneEmbeddedCurveRegularity : IsManifold 𝓘(ℂ) 1
 /-- **Automatic regularity of embedded spheres.** In a closed four-manifold oriented by an almost
 complex structure `J`, let `f` be a pseudoholomorphic embedding of a sphere, in a class `A` with
 `A · A ≥ -1`. Then the linearized operator of `f` is onto on smooth sections, for every `J`. -/
-theorem linearizedCauchyRiemannSmoothL_surjective_of_genus_eq_zero
+theorem linearizedCauchyRiemannSmoothL_surjective_of_neg_one_le_intersectionForm
     (hg : RiemannSurface.genus S = 0) (hA : -1 ≤ AA) :
     Surjective (linearizedCauchyRiemannSmoothL G' (f := f.toContMDiffMap) hf) := by
   rw [EmbeddedPseudoholomorphicCurve.intersectionForm_homologyClass_self_eq_normalChernNumber _ hE,
@@ -115,7 +118,7 @@ oriented by an almost complex structure `J`, let `f` be a pseudoholomorphic embe
 `S`, in a class `A` with `A · A ≥ -1`. Then the realization
 `W^{1,p}(S, f^*TX) → Lᵖ(S, Λ^{0,1} ⊗ f^*TX)`, `1 < p < ∞`, of the linearized operator is onto, for
 every `J`. -/
-theorem sobolevL_linearizedCauchyRiemannOperator_surjective_of_genus_eq_zero
+theorem sobolevL_linearizedCauchyRiemannOperator_surjective_of_neg_one_le_intersectionForm
     (hg : RiemannSurface.genus S = 0) (hA : -1 ≤ AA)
     (A : FiniteBundleAtlas ℂ S G' (Jf).Fiber) {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p)
     (hp_top : p ≠ ⊤) :
@@ -134,7 +137,7 @@ theorem sobolevL_linearizedCauchyRiemannOperator_surjective_of_genus_eq_zero
 complex structure `J`, let `f` be a pseudoholomorphic embedding of a sphere, in a class `A` with
 `A · A ≥ -1`. Then the kernel of the linearized operator of `f` has real dimension
 `8 + 2 A · A`. -/
-theorem finrank_ker_linearizedCauchyRiemannSmoothL_eq_of_genus_eq_zero
+theorem finrank_ker_linearizedCauchyRiemannSmoothL_eq_of_neg_one_le_intersectionForm
     (hg : RiemannSurface.genus S = 0) (hA : -1 ≤ AA) :
     (finrank ℝ (LinearMap.ker (linearizedCauchyRiemannSmoothL G' (f := f.toContMDiffMap) hf)) : ℤ) =
       8 + 2 * AA := by
@@ -149,7 +152,7 @@ theorem finrank_ker_linearizedCauchyRiemannSmoothL_eq_of_genus_eq_zero
 closed four-manifold oriented by an almost complex structure `J`, the linearized one-marked
 evaluation map of a pseudoholomorphic embedding of a sphere, in a class `A` with `A · A ≥ 0`, is
 onto. -/
-theorem markedEvaluationLinearization_surjective_of_genus_eq_zero
+theorem markedEvaluationLinearization_surjective_of_intersectionForm_nonneg
     (hg : RiemannSurface.genus S = 0) (hA : 0 ≤ AA) (y : S) :
     Surjective (markedEvaluationLinearization G' (f := f.toContMDiffMap) hf y) := by
   rw [EmbeddedPseudoholomorphicCurve.intersectionForm_homologyClass_self_eq_normalChernNumber _ hE,
@@ -163,7 +166,7 @@ of a compact connected Riemann surface, of any genus, in a class `A` with `A · 
 kernel of its linearized one-marked evaluation map is the space of infinitesimal
 reparametrizations. -/
 theorem
-    exact_markedInfinitesimalReparametrization_markedEvaluationLinearization_of_intersection_nonpos
+exact_markedInfinitesimalReparametrization_markedEvaluationLinearization_of_intersectionForm_nonpos
     (hA : AA ≤ 0) (y : S) :
     Exact (markedInfinitesimalReparametrization G' (f := f.toContMDiffMap) hf y)
       (markedEvaluationLinearization G' (f := f.toContMDiffMap) hf y) := by
