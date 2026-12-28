@@ -49,6 +49,12 @@ eventually isomorphisms. None of this uses exactness of products.
   transitions are eventually isomorphisms.
 * `CategoryTheory.Functor.towerLimConstIso`, `CategoryTheory.Functor.isZero_towerLimOne_const`:
   the constant tower on `A` has `lim ≅ A` and `lim¹ = 0`.
+* `CategoryTheory.Functor.towerLimFunctor`, `CategoryTheory.Functor.towerLimOneFunctor`: `lim`
+  and `lim¹` as functors `(ℕᵒᵖ ⥤ C) ⥤ C`; `CategoryTheory.Functor.constCompTowerLimFunctorIso`:
+  `lim` of constant towers is the identity functor.
+* `CategoryTheory.Functor.isIso_towerDifference_comp_towerLimFunctor`: for a tower of towers
+  `𝒯 : ℕᵒᵖ ⥤ ℕᵒᵖ ⥤ C`, if every tower `s ↦ 𝒯ₛᵣ` has invertible product–difference map, so does
+  `s ↦ lim_r 𝒯ₛᵣ`.
 
 ## References
 
@@ -340,6 +346,168 @@ theorem isZero_towerLimOne_const [HasCokernel ((Functor.const ℕᵒᵖ).obj A).
     infer_instance
 
 end Const
+
+section Functor
+
+variable (C) [HasProductsOfShape ℕ C]
+
+/-- `lim` of towers, as a functor `(ℕᵒᵖ ⥤ C) ⥤ C`. Like `towerLim` and `towerLimMap` it is
+reducible, so that its values are kernels of product–difference maps for unification. -/
+@[simps]
+abbrev towerLimFunctor [HasKernels C] : (ℕᵒᵖ ⥤ C) ⥤ C where
+  obj F := F.towerLim
+  map α := towerLimMap α
+  map_id _ := towerLimMap_id
+  map_comp := towerLimMap_comp
+
+/-- `lim¹` of towers, as a functor `(ℕᵒᵖ ⥤ C) ⥤ C`, reducible like `towerLimFunctor`. -/
+@[simps]
+abbrev towerLimOneFunctor [HasCokernels C] : (ℕᵒᵖ ⥤ C) ⥤ C where
+  obj F := F.towerLimOne
+  map α := towerLimOneMap α
+  map_id _ := towerLimOneMap_id
+  map_comp := towerLimOneMap_comp
+
+variable {C} in
+/-- The isomorphisms `towerLimConstIso` are natural. -/
+@[reassoc]
+lemma towerLimMap_const_map_comp_towerLimConstIso_hom [HasKernels C] {A B : C} (f : A ⟶ B) :
+    towerLimMap ((Functor.const ℕᵒᵖ).map f) ≫ (towerLimConstIso B).hom =
+      (towerLimConstIso A).hom ≫ f := by
+  rw [towerLimConstIso_hom B 0, towerLimMap_ι_π, towerLimConstIso_hom A 0, Category.assoc]
+  rfl
+
+/-- `lim` of constant towers is the identity functor: the isomorphisms `towerLimConstIso` are
+natural. -/
+def constCompTowerLimFunctorIso [HasKernels C] : Functor.const ℕᵒᵖ ⋙ towerLimFunctor C ≅ 𝟭 C :=
+  NatIso.ofComponents (fun A ↦ towerLimConstIso A) fun f ↦
+    towerLimMap_const_map_comp_towerLimConstIso_hom f
+
+@[simp]
+lemma constCompTowerLimFunctorIso_hom_app [HasKernels C] (A : C) :
+    (constCompTowerLimFunctorIso C).hom.app A = (towerLimConstIso A).hom :=
+  (rfl)
+
+@[simp]
+lemma constCompTowerLimFunctorIso_inv_app [HasKernels C] (A : C) :
+    (constCompTowerLimFunctorIso C).inv.app A = (towerLimConstIso A).inv :=
+  (rfl)
+
+end Functor
+
+section Iterated
+
+/-! ### Towers of towers
+
+A functor `𝒯 : ℕᵒᵖ ⥤ ℕᵒᵖ ⥤ C` is a tower, indexed by `s`, of towers `r ↦ 𝒯ₛᵣ`. Applying `lim` to
+the inner towers gives the tower `s ↦ lim_r 𝒯ₛᵣ`, which is `𝒯 ⋙ towerLimFunctor C`. If for every
+`r` the tower `s ↦ 𝒯ₛᵣ` has invertible product–difference map, so does `s ↦ lim_r 𝒯ₛᵣ`: on
+`∏ₛ lim_r 𝒯ₛᵣ ⊆ ∏ₛ ∏ᵣ 𝒯ₛᵣ` the inverse is computed separately in each inner index `r`. -/
+
+variable [HasProductsOfShape ℕ C] [HasKernels C] (𝒯 : ℕᵒᵖ ⥤ ℕᵒᵖ ⥤ C)
+
+/-- The morphism `∏ₛ lim_r 𝒯ₛᵣ ⟶ ∏ₛ 𝒯ₛᵣ` given by the projections of the `lim_r 𝒯ₛᵣ` to their
+`r`-th terms. -/
+private def towerLimProdProj (r : ℕ) :
+    (∏ᶜ fun s : ℕ ↦ (𝒯 ⋙ towerLimFunctor C).obj (op s)) ⟶
+      ∏ᶜ fun s : ℕ ↦ (𝒯.obj (op s)).obj (op r) :=
+  Limits.Pi.map fun s ↦ kernel.ι (𝒯.obj (op s)).towerDifference ≫ Pi.π _ r
+
+@[reassoc (attr := simp)]
+private lemma towerLimProdProj_π (r s : ℕ) :
+    towerLimProdProj 𝒯 r ≫ Pi.π _ s =
+          (Pi.π (fun s : ℕ ↦ (𝒯 ⋙ towerLimFunctor C).obj (op s)) s ≫
+        kernel.ι (𝒯.obj (op s)).towerDifference ≫ Pi.π _ r :) :=
+  Limits.Pi.map_π _ _
+
+-- The next two lemmas are `towerDifference_π` for the towers `s ↦ 𝒯ₛᵣ` and `s ↦ lim_r 𝒯ₛᵣ`, with
+-- the products written in `simp` normal form, where `towerDifference_π` itself does not apply.
+omit [HasKernels C] in
+@[reassoc]
+private lemma towerDifference_flip_π (r s : ℕ) :
+    (𝒯.flip.obj (op r)).towerDifference ≫ Pi.π (fun s ↦ (𝒯.obj (op s)).obj (op r)) s =
+      Pi.π _ s - Pi.π _ (s + 1) ≫ (𝒯.map (homOfLE (Nat.le_add_right s 1)).op).app (op r) :=
+  towerDifference_π _ s
+
+@[reassoc]
+private lemma towerDifference_comp_towerLimFunctor_π (s : ℕ) :
+    (𝒯 ⋙ towerLimFunctor C).towerDifference ≫ Pi.π (fun s ↦ (𝒯.obj (op s)).towerLim) s =
+      Pi.π _ s - Pi.π _ (s + 1) ≫ towerLimMap (𝒯.map (homOfLE (Nat.le_add_right s 1)).op) :=
+  towerDifference_π _ s
+
+/-- The product–difference maps of `s ↦ lim_r 𝒯ₛᵣ` and of `s ↦ 𝒯ₛᵣ` are intertwined by the
+projections to the `r`-th terms. -/
+private lemma towerDifference_comp_towerLimProdProj (r : ℕ) :
+    (𝒯 ⋙ towerLimFunctor C).towerDifference ≫ towerLimProdProj 𝒯 r =
+      towerLimProdProj 𝒯 r ≫ (𝒯.flip.obj (op r)).towerDifference := by
+  refine Pi.hom_ext _ _ fun s ↦ ?_
+  simp [towerLimProdProj, towerDifference_flip_π, towerDifference_comp_towerLimFunctor_π_assoc,
+    Preadditive.sub_comp]
+
+/-- Morphisms into `∏ₛ lim_r 𝒯ₛᵣ` are determined by their projections to the `r`-th terms. -/
+private lemma towerLimProdProj_hom_ext {X : C}
+    {f g : X ⟶ ∏ᶜ fun s : ℕ ↦ (𝒯 ⋙ towerLimFunctor C).obj (op s)}
+    (h : ∀ r, f ≫ towerLimProdProj 𝒯 r = g ≫ towerLimProdProj 𝒯 r) : f = g := by
+  refine Pi.hom_ext _ _ fun s ↦ ?_
+  refine (cancel_mono (kernel.ι (𝒯.obj (op s)).towerDifference)).1 (Pi.hom_ext _ _ fun r ↦ ?_)
+  have := h r =≫ Pi.π _ s
+  simp only [towerLimProdProj, Category.assoc, Limits.Pi.map_π] at this
+  simpa using this
+
+variable {𝒯} (h : ∀ r, IsIso (𝒯.flip.obj (op r)).towerDifference)
+include h
+
+/-- In each inner index `r`, the inverses of the product–difference maps of the towers `s ↦ 𝒯ₛᵣ`
+give, at `s`, a morphism `∏ₛ lim_r 𝒯ₛᵣ ⟶ ∏ᵣ 𝒯ₛᵣ` landing in `lim_r 𝒯ₛᵣ`. -/
+private lemma towerLimProdInv_comp_towerDifference (s : ℕ) :
+    (Pi.lift (f := fun r ↦ (𝒯.obj (op s)).obj (op r)) fun r ↦ towerLimProdProj 𝒯 r ≫
+      CategoryTheory.inv (𝒯.flip.obj (op r)).towerDifference ≫ Pi.π _ s) ≫
+        (𝒯.obj (op s)).towerDifference = 0 := by
+  refine ((𝒯.obj (op s)).comp_towerDifference_eq_zero_iff _).2 fun r ↦ ?_
+  -- The inverses of the product–difference maps are natural in `r`, and the projections
+  -- of `∏ₛ lim_r 𝒯ₛᵣ` to consecutive terms are compatible.
+  have hn := towerDifference_naturality (𝒯.flip.map (homOfLE (Nat.le_add_right r 1)).op)
+  have hinv : CategoryTheory.inv (𝒯.flip.obj (op (r + 1))).towerDifference ≫
+      Limits.Pi.map (fun s ↦ (𝒯.flip.map (homOfLE (Nat.le_add_right r 1)).op).app (op s)) =
+      Limits.Pi.map (fun s ↦ (𝒯.flip.map (homOfLE (Nat.le_add_right r 1)).op).app (op s)) ≫
+        CategoryTheory.inv (𝒯.flip.obj (op r)).towerDifference := by
+    rw [IsIso.eq_comp_inv, Category.assoc, ← hn, IsIso.inv_hom_id_assoc]
+  have hproj : towerLimProdProj 𝒯 (r + 1) ≫
+      Limits.Pi.map (fun s ↦ (𝒯.flip.map (homOfLE (Nat.le_add_right r 1)).op).app (op s)) =
+      towerLimProdProj 𝒯 r := Pi.hom_ext _ _ fun s ↦ by
+    simpa [towerLimProdProj] using Pi.π _ s ≫=
+      ((𝒯.obj (op s)).comp_towerDifference_eq_zero_iff _).1 (kernel.condition _) r
+  have := towerLimProdProj 𝒯 (r + 1) ≫= hinv =≫ Pi.π _ s
+  simp only [Category.assoc, Limits.Pi.map_π, flip_map_app] at this hproj
+  simp only [Pi.lift_comp_π_assoc, Pi.lift_comp_π, Category.assoc, this, reassoc_of% hproj]
+
+/-- The candidate inverse of the product–difference map of `s ↦ lim_r 𝒯ₛᵣ`: in each inner index
+`r` it is the inverse of the product–difference map of `s ↦ 𝒯ₛᵣ`. -/
+private def towerLimProdInv :
+    (∏ᶜ fun s : ℕ ↦ (𝒯 ⋙ towerLimFunctor C).obj (op s)) ⟶
+      ∏ᶜ fun s : ℕ ↦ (𝒯 ⋙ towerLimFunctor C).obj (op s) :=
+  Pi.lift fun s ↦ kernel.lift _ _ (towerLimProdInv_comp_towerDifference h s)
+
+private lemma towerLimProdInv_comp_towerLimProdProj (r : ℕ) :
+    towerLimProdInv h ≫ towerLimProdProj 𝒯 r =
+      towerLimProdProj 𝒯 r ≫ CategoryTheory.inv (𝒯.flip.obj (op r)).towerDifference :=
+  Pi.hom_ext _ _ fun s ↦ by simp [towerLimProdInv]
+
+/-- **Towers of towers.** If for every `r` the tower `s ↦ 𝒯ₛᵣ` has invertible product–difference
+map, so does the tower `s ↦ lim_r 𝒯ₛᵣ`. In particular both its `lim` and its `lim¹` vanish. -/
+theorem isIso_towerDifference_comp_towerLimFunctor :
+    IsIso (𝒯 ⋙ towerLimFunctor C).towerDifference :=
+  ⟨towerLimProdInv h,
+    towerLimProdProj_hom_ext 𝒯 fun r ↦ by
+      rw [Category.assoc, towerLimProdInv_comp_towerLimProdProj,
+        reassoc_of% towerDifference_comp_towerLimProdProj, IsIso.hom_inv_id, Category.comp_id,
+        Category.id_comp],
+    towerLimProdProj_hom_ext 𝒯 fun r ↦ by
+      rw [Category.assoc, towerDifference_comp_towerLimProdProj,
+        reassoc_of% towerLimProdInv_comp_towerLimProdProj, IsIso.inv_hom_id, Category.comp_id,
+        Category.id_comp]⟩
+
+end Iterated
 
 end Functor
 

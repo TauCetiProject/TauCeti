@@ -28,7 +28,10 @@ cokernel of the product–difference maps (`CategoryTheory.Functor.towerLim`,
 `CategoryTheory.Functor.towerLimOne`). They form towers `s ↦ Q^s` and `s ↦ RQ^s`
 (`CategoryTheory.Functor.boardmanQ`, `CategoryTheory.Functor.boardmanRQ`). These are the terms of
 Boardman's double-tower sequence `0 ⟶ lim¹_s Q^s ⟶ lim¹_s A^s ⟶ lim_s RQ^s ⟶ 0`
-(Helle–Rognes, the sequence (3.1)), which is not proved here.
+(Helle–Rognes, the sequence (3.1)), proved short exact in
+`TauCeti.CategoryTheory.Abelian.Tower.Boardman`; its first map is induced by the inclusion
+`Q ⟶ A` (`CategoryTheory.Functor.boardmanQι`), assembled from the inclusions of the image towers
+into the constant towers (`CategoryTheory.Functor.imageTowerι`).
 
 We prove:
 
@@ -142,6 +145,31 @@ lemma imageTowerMap_app (s : ℕ) (r : ℕᵒᵖ) :
     (A.imageTowerMap s).app r = A.imageTowerMapApp s r.unop := by
   rfl
 
+/-- The inclusions `Im^r A^s ⟶ A^s`, as a morphism from the image tower at `s` to the constant tower
+on `A^s`. -/
+def imageTowerι (s : ℕ) : A.imageTower s ⟶ (Functor.const ℕᵒᵖ).obj (A.obj (op s)) where
+  app r := (A.towerImage s r.unop).arrow
+  naturality _ _ _ := (Subobject.ofLE_arrow _).trans (Category.comp_id _).symm
+
+/-- The components of `imageTowerι` are the inclusions `Im^r A^s ⟶ A^s`. -/
+@[simp]
+lemma imageTowerι_app (s : ℕ) (r : ℕᵒᵖ) :
+    (A.imageTowerι s).app r = (A.towerImage s r.unop).arrow :=
+  (rfl)
+
+instance mono_imageTowerι (s : ℕ) : Mono (A.imageTowerι s) :=
+  have (r : ℕᵒᵖ) : Mono ((A.imageTowerι s).app r) := Subobject.arrow_mono _
+  NatTrans.mono_of_mono_app _
+
+/-- The inclusions of the image towers into the constant towers are compatible with the transition
+`i : A^{s+1} ⟶ A^s`. -/
+@[reassoc]
+lemma imageTowerMap_comp_imageTowerι (s : ℕ) :
+    A.imageTowerMap s ≫ A.imageTowerι s =
+      A.imageTowerι (s + 1) ≫ (Functor.const ℕᵒᵖ).map (A.map (homOfLE (Nat.le_succ s)).op) := by
+  ext r
+  exact A.imageTowerMapApp_arrow s r.unop
+
 variable [HasCountableProducts C]
 
 /-- Boardman's tower `s ↦ Q^s = lim_r Im^r A^s`, with the transitions induced by those of `A`. -/
@@ -174,6 +202,23 @@ lemma boardmanQ_map_succ (s : ℕ) :
 lemma boardmanRQ_map_succ (s : ℕ) :
     A.boardmanRQ.map (homOfLE (Nat.le_succ s)).op = towerLimOneMap (A.imageTowerMap s) :=
   ofOpSequence_map_homOfLE_succ _ _
+
+/-- The inclusion `Q ⟶ A` of Boardman's tower `Q^s = lim_r Im^r A^s` into `A`: at `s` it is `lim_r`
+of the inclusions `Im^r A^s ⟶ A^s`, followed by `lim_r A^s ≅ A^s`. -/
+def boardmanQι : A.boardmanQ ⟶ A :=
+  NatTrans.ofOpSequence (fun s ↦ towerLimMap (A.imageTowerι s) ≫ (towerLimConstIso _).hom)
+    fun s ↦ by
+      have h := congrArg (· ≫ (towerLimConstIso (A.obj (op s))).hom)
+        (congrArg towerLimMap (A.imageTowerMap_comp_imageTowerι s))
+      simp only [towerLimMap_comp, Category.assoc,
+        towerLimMap_const_map_comp_towerLimConstIso_hom] at h
+      rw [boardmanQ_map_succ]
+      exact h.trans (Category.assoc _ _ _).symm
+
+@[simp]
+lemma boardmanQι_app (s : ℕ) :
+    A.boardmanQι.app (op s) = towerLimMap (A.imageTowerι s) ≫ (towerLimConstIso _).hom :=
+  (rfl)
 
 variable {A}
 
