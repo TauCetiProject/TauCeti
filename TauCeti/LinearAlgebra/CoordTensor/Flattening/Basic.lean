@@ -39,8 +39,9 @@ does, the flattening has a single column or a single row, so the flattening rank
   product.
 * `TauCeti.CoordTensor.flatRank_smul`: scaling every coordinate by a non-zero-divisor does not
   change the flattening rank.
-* `TauCeti.CoordTensor.flatRank_pad`: padding with parties of dimension `1` does not change the
-  flattening rank across a cut that restricts to the given cut.
+* `TauCeti.CoordTensor.flattening_pad`, `TauCeti.CoordTensor.flatRank_pad`: padding with parties
+  of dimension `1` reindexes the flattening across a cut that restricts to the given cut, so it
+  does not change the flattening rank.
 * `TauCeti.CoordTensor.flatRank_npowRec`: the flattening rank of the Kronecker power
   `npowRec n t` is the `n`-th power of that of `t`.
 * `TauCeti.CoordTensor.exists_submatrix_flattening_npowRec_eq_kroneckerPi`: the Kronecker power
@@ -248,6 +249,22 @@ section Pad
 
 variable {X : Type*} [DecidableEq X] {S S' : Finset X}
 
+/-- **Flattening a padded tensor.** For `S ⊆ S'`, the flattening of `pad h T` across a cut `C'` of
+`S'` is the flattening of `T` across the cut `C` of `S` that `C'` restricts to, with its rows and
+columns reindexed by `padSubtypeEquiv`: the parties of `S' \ S` have dimension `1`. -/
+theorem flattening_pad (h : S ⊆ S') (T : CoordTensor F S)
+    {C : Finset S} {C' : Finset S'} [DecidablePred (· ∈ C)] [DecidablePred (· ∈ C')]
+    (hC : ∀ s : S, s ∈ C ↔ ⟨s, h s.property⟩ ∈ C') :
+    (pad h T).flattening C' =
+      (T.flattening C).submatrix (padSubtypeEquiv h T (· ∈ C) (· ∈ C') hC)
+        (padSubtypeEquiv h T (· ∉ C) (· ∉ C') fun s => not_congr (hC s)) := by
+  ext x y
+  rw [flattening_apply, submatrix_apply, flattening_apply, coeff_pad]
+  refine congrArg T.coeff (funext fun s => Fin.ext ?_)
+  by_cases hs : s ∈ C
+  · simp [Equiv.piEquivPiSubtypeProd_symm_apply, hs, (hC s).1 hs]
+  · simp [Equiv.piEquivPiSubtypeProd_symm_apply, hs, mt (hC s).2 hs]
+
 /-- **Padding preserves flattening ranks.** For `S ⊆ S'`, the flattening rank of `pad h T` across a
 cut `C'` of `S'` is the flattening rank of `T` across the cut `C` of `S` that `C'` restricts to:
 the parties of `S' \ S` have dimension `1`. -/
@@ -255,16 +272,7 @@ theorem flatRank_pad [Semiring F] (h : S ⊆ S') (T : CoordTensor F S)
     {C : Finset S} {C' : Finset S'} [DecidablePred (· ∈ C)] [DecidablePred (· ∈ C')]
     (hC : ∀ s : S, s ∈ C ↔ ⟨s, h s.property⟩ ∈ C') :
     (pad h T).flatRank C' = T.flatRank C := by
-  have key : (pad h T).flattening C' =
-      (T.flattening C).submatrix (padSubtypeEquiv h T (· ∈ C) (· ∈ C') hC)
-        (padSubtypeEquiv h T (· ∉ C) (· ∉ C') fun s => not_congr (hC s)) := by
-    ext x y
-    rw [flattening_apply, submatrix_apply, flattening_apply, coeff_pad]
-    refine congrArg T.coeff (funext fun s => Fin.ext ?_)
-    by_cases hs : s ∈ C
-    · simp [Equiv.piEquivPiSubtypeProd_symm_apply, hs, (hC s).1 hs]
-    · simp [Equiv.piEquivPiSubtypeProd_symm_apply, hs, mt (hC s).2 hs]
-  rw [flatRank_def, flatRank_def, key, rank_submatrix]
+  rw [flatRank_def, flatRank_def, flattening_pad h T hC, rank_submatrix]
 
 end Pad
 
