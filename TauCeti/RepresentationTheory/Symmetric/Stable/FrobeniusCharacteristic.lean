@@ -28,23 +28,20 @@ symmetric functions of degree `n`, `TauCeti.stableSymmetricSubmodule ℂ n`, sen
 
 Projecting `ch_n` to an alphabet of `d ≥ n` letters gives back the finite-variable characteristic.
 The **cycle-type formula** `ch_n(f) = ∑_ρ (f(ρ) / z_ρ) p_ρ` expands `ch_n(f)` in the power-sum
-products `p_ρ = TauCeti.stablePsumPart ℂ ρ`; in every alphabet, including those with fewer than
-`n` letters, the projection of `ch_n(f)` is the ungrouped average
-`(1 / n!) ∑_{π ∈ Sₙ} f(π) p_{ρ(π)}`.
+products `p_ρ = TauCeti.stablePsumPart ℂ ρ`. Before grouping by cycle type, this is the average
+`ch_n(f) = (1 / n!) ∑_{π ∈ Sₙ} f(π) p_{ρ(π)}`. Both formulas specialize to every alphabet,
+including those with fewer than `n` letters.
 The trivial character goes to the complete homogeneous symmetric function `h_n` and the sign
 character to the elementary symmetric function `e_n`.
 
 The monomial coordinates of `ch_n(f)` are the pairings `⟨ψ^ν, f⟩` with the permutation characters
-`ψ^ν` of `Sₙ` on the cosets of the Young subgroups `S_ν`, the characters of the Young permutation
-modules `M^ν`. In every alphabet `p_{ρ(π)} = ∑_ν ψ^ν(π) m_ν`, where partitions `ν` with more parts
-than the alphabet has letters contribute nothing, their `m_ν` vanishing there; so the projection
-`(1 / n!) ∑_π f(π) p_{ρ(π)}` of `ch_n(f)` expands as `∑_ν ((1 / n!) ∑_π f(π) ψ^ν(π)) m_ν`, and the
-coefficient `(1 / n!) ∑_π f(π) ψ^ν(π)` is `⟨ψ^ν, f⟩` since `π` and `π⁻¹` fix the same cosets.
-As this holds in every alphabet, `ch_n(f) = ∑_ν ⟨ψ^ν, f⟩ m_ν` as symmetric functions, and the
-pairings are the coordinates of `ch_n(f)` in the monomial basis of the symmetric functions of
-degree `n`. When `f` is the permutation character of a finite `Sₙ`-set `Y`, the pairing
-`⟨ψ^ν, f⟩` is the number `o_ν` of orbits of `S_ν` on `Y`, so that the characteristic of the
-permutation character of `Y` is `∑_ν o_ν m_ν`.
+`ψ^ν` of `Sₙ` on the cosets of the Young subgroups `S_ν`. In the stable monomial expansion of
+`p_{ρ(π)}`, the coefficient of `m_ν` counts the ways to merge the cycles of `π` into the rows of `ν`
+(`TauCeti.stablePsumPart_eq_sum_mergeCount_smul_stableMsymm`). This is the number `ψ^ν(π)` of
+`ν`-tabloids fixed by `π` (`TauCeti.mergeCount_eq_card_fixedPoints`). Collecting the terms in
+`m_ν` in the ungrouped average gives `(1 / n!) ∑_π f(π) ψ^ν(π) = ⟨ψ^ν, f⟩`, since `π` and `π⁻¹`
+fix the same cosets. When `f` is the permutation character of a finite `Sₙ`-set `Y`, the pairing
+is the number `o_ν` of orbits of `S_ν` on `Y`, so `ch_n(f) = ∑_ν o_ν m_ν`.
 
 The Schur coordinates of `ch_n(f)` are the character pairings `⟨χ^μ, f⟩`, which are the
 multiplicities of the irreducible characters when `f` is a character. Hence `f` is a virtual
@@ -350,34 +347,15 @@ theorem stableFrobeniusCharacteristic_eq_sum_stableMsymm (f : ClassFunction ℂ 
             (ClassFunction.ofCharacter
               (Representation.ofMulAction ℂ (Perm (Fin n)) (Perm (Fin n) ⧸ youngSubgroup ν))) f •
           stableMsymm ℂ ν := by
-  refine stableSymmetricSubmodule_ext fun d => Subtype.ext ?_
-  -- the power-sum product over the cycle type of `π` expands in the monomial symmetric polynomials
-  -- with the fixed-tabloid counts of `π` as weights
-  have hpsum (π : Perm (Fin n)) : psumPart (Fin d) ℂ π.partition = ∑ ν : n.Partition,
-      (Nat.card (MulAction.fixedBy (Perm (Fin n) ⧸ youngSubgroup ν) π) : ℂ) •
-        msymm (Fin d) ℂ ν := by
-    have hπ := ((partitionEquivConjClasses n).apply_symm_apply (ConjClasses.mk π)).symm
-    rw [← psumPart_eq_psumPart_partition ℂ hπ, psumPart_eq_sum_card_fixedPoints_smul_msymm ℂ hπ]
-    refine Finset.sum_congr rfl fun ν _ => ?_
-    -- the expansion counts the tabloids `q` with `π • q = q`, the members of `fixedBy _ π`
-    rw [Nat.card_congr (Equiv.subtypeEquivRight fun q => MulAction.mem_fixedBy (m := π) (a := q))]
-    -- the expansion is stated with a classical decidable equality on the alphabet
-    exact congrArg (_ • @msymm (Fin d) ℂ _ _ · _ ν) (Subsingleton.elim _ _)
-  -- and the pairing with `ψ^ν` averages `f` against the same counts
-  have hpair (ν : n.Partition) :
-      ClassFunction.characterPairing
-          (ClassFunction.ofCharacter
-            (Representation.ofMulAction ℂ (Perm (Fin n)) (Perm (Fin n) ⧸ youngSubgroup ν))) f =
-        (n.factorial : ℂ)⁻¹ * ∑ π : Perm (Fin n),
-          (Nat.card (MulAction.fixedBy (Perm (Fin n) ⧸ youngSubgroup ν) π) : ℂ) * f.val π := by
-    simp only [ClassFunction.characterPairing_symm, Nat.card_perm, Nat.card_fin, nsmul_eq_mul,
-      characterPairing_ofMulAction_eq_inv_card_mul_sum]
-  simp only [coe_stableSymmetricProj_stableFrobeniusCharacteristic_eq_sum_psumPart, hpsum, hpair,
-    map_sum, map_smul, Submodule.coe_sum, Submodule.coe_smul, coe_stableSymmetricProj_stableMsymm,
-    Finset.smul_sum, Finset.mul_sum, Finset.sum_smul, smul_smul]
+  rw [stableFrobeniusCharacteristic_eq_inv_factorial_smul_sum]
+  simp only [stablePsumPart_eq_sum_mergeCount_smul_stableMsymm, Finset.smul_sum, smul_smul]
   rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun ν _ => Finset.sum_congr rfl fun π _ => ?_
-  rw [mul_comm (f.val π)]
+  refine Finset.sum_congr rfl fun ν _ => ?_
+  rw [ClassFunction.characterPairing_symm, characterPairing_ofMulAction_eq_inv_card_mul_sum,
+    Nat.card_perm, Nat.card_fin, Finset.mul_sum, Finset.sum_smul]
+  refine Finset.sum_congr rfl fun π _ => ?_
+  rw [mergeCount_eq_card_fixedPoints ((partitionEquivConjClasses n).apply_symm_apply _).symm,
+    MulAction.fixedBy, Set.coe_ofPred, nsmul_eq_mul, mul_comm (f.val π)]
 
 /-- **The monomial coordinates of a Frobenius characteristic are pairings with permutation
 characters**: the coefficient of `m_ν` in `ch_n(f)` is `⟨ψ^ν, f⟩`, where `ψ^ν` is the permutation
