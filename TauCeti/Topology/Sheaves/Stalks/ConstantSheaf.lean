@@ -55,6 +55,13 @@ theorem germ_stalkConstIso_hom (M : C) (U : Opens X) (x : X) (hx : x ∈ U) :
       𝟙 M :=
   colimit.isoColimitCocone_ι_hom _ _
 
+/-- `TopCat.Presheaf.stalkConstIso` is natural in the value of the constant presheaf. -/
+@[reassoc]
+theorem stalkFunctor_map_const_map_comp_stalkConstIso_hom {M N : C} (f : M ⟶ N) (x : X) :
+    (stalkFunctor C x).map ((Functor.const (Opens X)ᵒᵖ).map f) ≫ (stalkConstIso N x).hom =
+      (stalkConstIso M x).hom ≫ f :=
+  (colimConstAdj (J := (OpenNhds x)ᵒᵖ) (C := C)).counit.naturality f
+
 end TopCat.Presheaf
 
 namespace TopCat.Sheaf
@@ -79,6 +86,27 @@ theorem stalkConstantSheafIso_inv (M : C) (x : X) :
     (stalkConstantSheafIso M x).inv = (stalkConstIso M x).inv ≫ (stalkFunctor C x).map
       (CategoryTheory.toSheafify (Opens.grothendieckTopology X)
         ((Functor.const (Opens X)ᵒᵖ).obj M)) :=
+  (rfl)
+
+/-- Taking the stalk at `x` is a retraction of the constant sheaf functor: the isomorphisms
+`TopCat.Sheaf.stalkConstantSheafIso` as a natural isomorphism. -/
+def constantSheafCompStalkFunctorIso (x : X) :
+    constantSheaf (Opens.grothendieckTopology X) C ⋙ forget C X ⋙ stalkFunctor C x ≅ 𝟭 C :=
+  (NatIso.ofComponents (fun M ↦ (stalkConstantSheafIso M x).symm) fun f ↦
+    -- the naturality square of `stalkConstIso`, inverted, and the stalk of the square of the
+    -- sheafification unit
+    ((CommSq.mk (stalkFunctor_map_const_map_comp_stalkConstIso_hom f x)).vert_inv.vert_comp
+      ((stalkFunctor C x).map_commSq (CommSq.mk (CategoryTheory.toSheafify_naturality
+        (Opens.grothendieckTopology X) ((Functor.const (Opens X)ᵒᵖ).map f))))).w).symm
+
+@[simp]
+theorem constantSheafCompStalkFunctorIso_hom_app (x : X) (M : C) :
+    (constantSheafCompStalkFunctorIso x).hom.app M = (stalkConstantSheafIso M x).hom :=
+  (rfl)
+
+@[simp]
+theorem constantSheafCompStalkFunctorIso_inv_app (x : X) (M : C) :
+    (constantSheafCompStalkFunctorIso x).inv.app M = (stalkConstantSheafIso M x).inv :=
   (rfl)
 
 /-- On a nonempty space a constant sheaf determines its value: isomorphic constant sheaves have

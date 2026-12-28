@@ -39,6 +39,9 @@ permutations of the same type.
 * `TauCeti.orbitCount_prodCongrRight_const`: permuting the second factor of a product by the same
   permutation over every point of the first multiplies the number of orbits by the size of the
   first factor.
+* `Equiv.Perm.orbitCount_eq_sum_subtypePerm`: if a permutation with finitely many orbits preserves
+  the fibres of a function to a finite type, then its orbit count is the sum of those of its
+  restrictions to the fibres.
 * `Equiv.Perm.orbitCount_eq_card_parts_partition`: on a finite type, the orbit count is the number
   of parts in Mathlib's full, fixed-point-aware permutation partition, through
   `Equiv.Perm.card_fullCycleType` of `TauCeti.GroupTheory.Perm.Partition`.
@@ -329,6 +332,22 @@ theorem orbitCount_prodCongrRight_const (τ : Equiv.Perm β) :
   rw [orbitCount_def, Nat.card_congr ((Quotient.congr (rb := (SameCycle.setoid 1).prod
     (SameCycle.setoid τ)) (Equiv.refl _) hsc).trans (Setoid.prodQuotientEquiv _ _).symm),
     Nat.card_prod, ← orbitCount_def, ← orbitCount_def, orbitCount_one]
+
+/-- If `σ` has finitely many cycles and preserves the fibres of `π : α → ι`, then the number of
+cycles of `σ` is the sum, over the fibres, of the numbers of cycles of the restrictions of `σ` to
+them. An empty fibre contributes `0`. -/
+theorem _root_.Equiv.Perm.orbitCount_eq_sum_subtypePerm {ι : Type*} [Fintype ι] (σ : Perm α)
+    [Finite (Quotient (SameCycle.setoid σ))] (π : α → ι) (hπ : ∀ x, π (σ x) = π x) :
+    orbitCount σ =
+      ∑ i, orbitCount (σ.subtypePerm (p := fun x ↦ π x = i) fun x ↦ by rw [hπ]) := by
+  obtain ⟨g, hg⟩ := (invariantColouringEquiv σ).surjective ⟨π, funext hπ⟩
+  obtain rfl : (invariantColouringEquiv σ g).val = π := congrArg Subtype.val hg
+  simp only [orbitCount_def]
+  -- Count the cycles by the value of `π` on them.
+  rw [← Nat.card_congr (Equiv.sigmaFiberEquiv g), Nat.card_sigma]
+  exact Finset.sum_congr rfl fun i _ ↦ Nat.card_congr <|
+    Equiv.subtypeQuotientEquivQuotientSubtype _ _
+      (fun x ↦ by rw [invariantColouringEquiv_apply_coe]) fun _ _ ↦ sameCycle_subtypePerm
 
 section Finite
 

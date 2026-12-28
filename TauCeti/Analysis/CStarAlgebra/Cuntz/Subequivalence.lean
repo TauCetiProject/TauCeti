@@ -27,7 +27,8 @@ subequivalence is `AntisymmRel CuntzLE`.
 * It is a preorder (`TauCeti.CuntzLE.refl`, `TauCeti.CuntzLE.trans`): reflexivity uses the
   compressions `e a e → a` along an increasing approximate unit, and transitivity holds because
   `x⋆ (y⋆ c y) x = (yx)⋆ c (yx)`, so `{x⋆ b x}` lies in the closure of `{y⋆ c y}` once `b` does.
-* Star homomorphisms preserve it (`TauCeti.CuntzLE.map`).
+* Star homomorphisms preserve it (`TauCeti.CuntzLE.map`), and reflect it when they have a
+  continuous left inverse compatible with compressions (`TauCeti.cuntzLE_map_iff_of_leftInverse`).
 * Only `0` is subequivalent to `0` (`TauCeti.cuntzLE_zero_right_iff`).
 * For fixed `b`, the set of `a` with `a ≼ b` is closed (`TauCeti.isClosed_setOf_cuntzLE`,
   `TauCeti.cuntzLE_of_forall_exists_norm_sub_lt`).
@@ -159,6 +160,18 @@ theorem CuntzLE.map {F : Type*} [FunLike F A B] [NonUnitalAlgHomClass F ℂ A B]
   refine closure_mono ?_ h1
   rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
   exact ⟨φ x, by simp [map_star]⟩
+
+/-- A star homomorphism `φ` reflects Cuntz subequivalence if it has a continuous left inverse `r`
+that turns compressions of `φ b` into compressions of `b`: `r (x⋆ φ(b) x) = r(x)⋆ b r(x)`. This
+applies to the embedding of a corner, with `r` the compression to the corner. -/
+theorem cuntzLE_map_iff_of_leftInverse {F : Type*} [FunLike F A B] [NonUnitalAlgHomClass F ℂ A B]
+    [StarHomClass F A B] {a b : {a : A // 0 ≤ a}} (φ : F) {r : B → A} (hr : Continuous r)
+    (hrφ : Function.LeftInverse r φ) (hrb : ∀ x, r (star x * φ b * x) = star (r x) * b * r x) :
+    CuntzLE ⟨φ a, map_nonneg φ a.property⟩ ⟨φ b, map_nonneg φ b.property⟩ ↔ CuntzLE a b := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.map φ⟩
+  obtain ⟨x, hx⟩ := cuntzLE_iff_exists_tendsto.mp h
+  refine cuntzLE_iff_exists_tendsto.mpr ⟨fun k ↦ r (x k), ?_⟩
+  simpa only [Function.comp_def, hrb, hrφ (a : A)] using (hr.tendsto _).comp hx
 
 /-- `0` is Cuntz subequivalent to every positive element. -/
 @[simp]
