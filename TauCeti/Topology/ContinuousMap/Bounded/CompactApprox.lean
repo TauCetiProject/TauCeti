@@ -7,10 +7,9 @@ module
 
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import Mathlib.Topology.Separation.CompletelyRegular
-import Mathlib.Topology.Compactification.StoneCech
 import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
-import Mathlib.Topology.TietzeExtension
+import TauCeti.Topology.TietzeExtension
 
 /-!
 # Countable norm-controlled approximation of bounded continuous functions on compact sets
@@ -49,23 +48,14 @@ theorem exists_countable_approx_on_compacts {E ι : Type*} [TopologicalSpace E] 
     have : CompactSpace (K i) := isCompact_iff_compactSpace.1 (hK i)
     have : SecondCountableTopology (K i) := hK_sc i
     obtain ⟨S, hS_count, hS_dense⟩ := TopologicalSpace.exists_countable_dense C(K i, ℝ)
-    have he : IsClosedEmbedding (stoneCechUnit ∘ (Subtype.val : K i → E)) :=
-      (continuous_stoneCechUnit.comp continuous_subtypeVal).isClosedEmbedding
-        (injective_stoneCechUnit_of_t35Space.comp Subtype.val_injective)
     have hext (h : C(K i, ℝ)) :
         ∃ g : E →ᵇ ℝ, ‖g‖ ≤ ‖h‖ ∧ ∀ x : K i, g x = h x := by
-      obtain ⟨ext', hext'_mem, hext'_eq⟩ :=
-        (mkOfCompact h).exists_extension_forall_mem_Icc_of_isClosedEmbedding
-          (a := -‖h‖) (b := ‖h‖) (fun x ↦ abs_le.1 (by
-            simpa only [mkOfCompact_apply, Real.norm_eq_abs] using h.norm_coe_le_norm x))
-          (by linarith [norm_nonneg h]) he
-      refine ⟨ext'.compContinuous ⟨stoneCechUnit, continuous_stoneCechUnit⟩,
-        (norm_le (norm_nonneg h)).2 fun x ↦ by
-          simpa only [compContinuous_apply, ContinuousMap.coe_mk, Real.norm_eq_abs, abs_le] using
-            mem_Icc.1 (hext'_mem (stoneCechUnit x)),
-        fun x ↦ by
-          simpa only [compContinuous_apply, ContinuousMap.coe_mk, Function.comp_apply,
-            mkOfCompact_apply] using congrFun hext'_eq x⟩
+      obtain ⟨g, hg_mem, hg_eq⟩ :=
+        (hK i).exists_boundedContinuousFunction_extension_forall_mem h (t := Icc (-‖h‖) ‖h‖)
+          (fun x ↦ abs_le.1 (by simpa only [Real.norm_eq_abs] using h.norm_coe_le_norm x))
+          (nonempty_Icc.2 (by linarith [norm_nonneg h]))
+      exact ⟨g, (norm_le (norm_nonneg h)).2 fun x ↦
+        by simpa only [Real.norm_eq_abs, abs_le] using mem_Icc.1 (hg_mem x), hg_eq⟩
     choose ext h_norm h_res using hext
     refine ⟨ext '' S, hS_count.image ext, fun f ε hε ↦ ?_⟩
     let fK : C(K i, ℝ) := f.toContinuousMap.comp ⟨Subtype.val, continuous_subtypeVal⟩

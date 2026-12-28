@@ -11,7 +11,7 @@ import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
 import Mathlib.Topology.MetricSpace.Completion
 import TauCeti.MeasureTheory.Measure.Tight.Basic
 import TauCeti.MeasureTheory.Measure.Tight.Completion
-import TauCeti.Topology.ContinuousMap.Bounded.Lipschitz
+import TauCeti.Topology.ContinuousMap.Bounded.Lipschitz.Basic
 
 /-!
 # Uniform bounded-Lipschitz characterization of outer weak convergence

@@ -13,9 +13,8 @@ public import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
 import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
-import Mathlib.Topology.Compactification.StoneCech
-import Mathlib.Topology.TietzeExtension
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
+import TauCeti.Topology.TietzeExtension
 
 /-!
 # The Riesz–Markov–Kakutani theorem for tight functionals on `E →ᵇ ℝ`
@@ -95,7 +94,6 @@ private theorem compactUpper_add [T35Space E] (L : (E →ᵇ ℝ) →ₗ[ℝ] �
     (hpos : ∀ f : E →ᵇ ℝ, 0 ≤ f → 0 ≤ L f) {K : Set E} (hK : IsCompact K)
     {g₁ g₂ : C(K, ℝ)} (hg₁ : ∀ x, 0 ≤ g₁ x) (hg₂ : ∀ x, 0 ≤ g₂ x) :
     compactUpper L K (g₁ + g₂) = compactUpper L K g₁ + compactUpper L K g₂ := by
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
   refine le_antisymm ?_ ?_
   · rw [← sub_le_iff_le_add]
     refine le_compactUpper L hK fun f₁ hf₁ hgf₁ ↦ ?_
@@ -105,20 +103,11 @@ private theorem compactUpper_add [T35Space E] (L : (E →ᵇ ℝ) →ₗ[ℝ] �
     exact compactUpper_le L hpos (fun x ↦ add_nonneg (hf₁ x) (hf₂ x))
       fun x ↦ add_le_add (hgf₁ x) (hgf₂ x)
   · refine le_compactUpper L hK fun f hf hgf ↦ ?_
-    have he : IsClosedEmbedding (stoneCechUnit ∘ (Subtype.val : K → E)) :=
-      (continuous_stoneCechUnit.comp continuous_subtypeVal).isClosedEmbedding
-        (injective_stoneCechUnit_of_t35Space.comp Subtype.val_injective)
-    obtain ⟨g1Ext', hg1Ext'_nn, hg1Ext'_eq⟩ :=
-      (BoundedContinuousFunction.mkOfCompact g₁).exists_extension_forall_mem_of_isClosedEmbedding
-        (t := Ici 0) (fun x ↦ hg₁ x) nonempty_Ici he
-    let g1Ext : E →ᵇ ℝ := g1Ext'.compContinuous ⟨stoneCechUnit, continuous_stoneCechUnit⟩
-    have hx (x : K) : g1Ext x = g₁ x := by
-      simpa only [g1Ext, BoundedContinuousFunction.compContinuous_apply, ContinuousMap.coe_mk,
-        Function.comp_apply, BoundedContinuousFunction.mkOfCompact_apply] using
-        congrFun hg1Ext'_eq x
+    obtain ⟨g1Ext, hg1Ext_nn, hx⟩ :=
+      hK.exists_boundedContinuousFunction_extension_forall_mem g₁ (t := Ici 0) hg₁ nonempty_Ici
     let f₁ : E →ᵇ ℝ := f ⊓ g1Ext
     let f₂ : E →ᵇ ℝ := f - f₁
-    have hf₁_nn : 0 ≤ f₁ := fun x ↦ le_min (hf x) (hg1Ext'_nn (stoneCechUnit x))
+    have hf₁_nn : 0 ≤ f₁ := fun x ↦ le_min (hf x) (mem_Ici.1 (hg1Ext_nn x))
     have hf₂_nn : 0 ≤ f₂ := fun x ↦ sub_nonneg.2 (min_le_left _ _)
     have hgf₁ : ∀ x : K, g₁ x ≤ f₁ x := fun x ↦ by
       simp only [f₁, BoundedContinuousFunction.coe_inf, Pi.inf_apply, hx x]
@@ -305,10 +294,14 @@ private theorem exists_add_measure_of_subset (L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ
   rw [integral_add_measure hint₁ hint₂,
     integral_map (f := fun x : K₂ ↦ f x) (continuous_inclusion h₁₂).aemeasurable
       f.continuous.aestronglyMeasurable]
+  -- Unfolds the local `CompactlySupportedContinuousMap.compLinearMap` definition of `pull`.
+  have hpull (x : K₁) : pull f x = f (Set.inclusion h₁₂ x) :=
+    congrFun (f.coe_comp_to_continuous_fun ι) x
   have h2 : ∫ x, f x ∂μ₂ = compactFunctional L hpos hK₂ f :=
     RealRMK.integral_rieszMeasure (compactFunctional L hpos hK₂) f
-  have h1 : ∫ x, f (Set.inclusion h₁₂ x) ∂μ₁ = compactFunctional L hpos hK₁ (pull f) :=
-    RealRMK.integral_rieszMeasure (compactFunctional L hpos hK₁) (pull f)
+  have h1 : ∫ x, f (Set.inclusion h₁₂ x) ∂μ₁ = compactFunctional L hpos hK₁ (pull f) := by
+    simp_rw [← hpull]
+    exact RealRMK.integral_rieszMeasure (compactFunctional L hpos hK₁) (pull f)
   have h3 : ∫ x, f x ∂ρ = Δ f := RealRMK.integral_rieszMeasure Δ f
   -- Unfolds the local `PositiveLinearMap.mk₀` definition of `Δ`.
   have hΔ_apply : Δ f = compactFunctional L hpos hK₂ f - compactFunctional L hpos hK₁ (pull f) :=
@@ -404,10 +397,10 @@ theorem exists_isTightMeasureSet_integral_eq (L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ
         (hμ_lintegral f hf)
   refine ⟨μ, hμ_fin, inferInstance, isTightMeasureSet_singleton_of_innerRegular, fun f ↦ ?_⟩
   let c : E →ᵇ ℝ := BoundedContinuousFunction.const E ‖f‖
-  have h1 := hμ_int_nonneg (f + c) fun x ↦ neg_le_iff_add_nonneg.1 (f.neg_norm_le_apply x)
+  have h1 := hμ_int_nonneg (f + c) f.add_norm_nonneg
   have h2 := hμ_int_nonneg c fun _ ↦ norm_nonneg f
-  rw [show ∫ x, (f + c) x ∂μ = ∫ x, f x ∂μ + ∫ x, c x ∂μ from
-    integral_add (f.integrable μ) (c.integrable μ), map_add] at h1
+  simp only [c, BoundedContinuousFunction.const_apply, integral_const] at h2
+  rw [f.integral_add_const ‖f‖, map_add, ← h2] at h1
   linarith
 
 end TightMeasure
