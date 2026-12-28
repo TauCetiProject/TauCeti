@@ -46,7 +46,7 @@ private theorem g_mul_g : g * g = 1 := by decide
 
 section CommSemiring
 
-variable {R : Type} [CommSemiring R] (c : TwistingCocycle (Additive C₂) R)
+variable {R : Type*} [CommSemiring R] (c : TwistingCocycle (Additive C₂) R)
 
 /-- The value `ω(1, 1, 1)`. -/
 private abbrev w : Rˣ := c.ω (.ofMul g) (.ofMul g) (.ofMul g)
@@ -126,7 +126,7 @@ theorem isPivotalScalar_iff (t : C₂ → Rˣ) :
 
 end CommSemiring
 
-variable {R : Type} [CommRing R] (c : TwistingCocycle (Additive C₂) R)
+variable {R : Type*} [CommRing R] (c : TwistingCocycle (Additive C₂) R)
 
 /-- A pivotal structure of the model is determined by `t_1`. -/
 example : Function.Injective fun Q ↦

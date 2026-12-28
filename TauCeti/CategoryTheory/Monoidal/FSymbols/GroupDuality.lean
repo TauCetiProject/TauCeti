@@ -70,9 +70,12 @@ theorem scalar_ofTwistingCocycle (g : G) :
 
 /-- The zigzag scalar of `g` is also `ω(g, g⁻¹, g)`. -/
 private theorem ω_eq_scalar (g : G) :
-    c.ω (.ofMul g) (.ofMul g⁻¹) (.ofMul g) = (isDuality_ofTwistingCocycle c).scalar g :=
-  (eq_inv_of_mul_eq_one_left (c.ω_mul_ω_neg_eq_one (.ofMul g))).trans
-    (scalar_ofTwistingCocycle c g).symm
+    c.ω (.ofMul g) (.ofMul g⁻¹) (.ofMul g) = (isDuality_ofTwistingCocycle c).scalar g := by
+  have h : c.ω (.ofMul g) (.ofMul g⁻¹) (.ofMul g) *
+      c.ω (.ofMul g⁻¹) (.ofMul g) (.ofMul g⁻¹) = 1 := by
+    simpa only [ofMul_inv] using c.ω_mul_ω_neg_eq_one (.ofMul g)
+  rw [scalar_ofTwistingCocycle]
+  exact eq_inv_of_mul_eq_one_left h
 
 /-- The zigzag scalars of `g` and `g⁻¹` for the F-symbols of a `3`-cocycle are inverse to each
 other. -/
@@ -98,36 +101,6 @@ theorem rotation_ofTwistingCocycle {g g' l l' : G} (hg : g⁻¹ = g') (hl : l⁻
   rw [h.rotation_apply rfl rfl b ⟨0, h.N_bar_self_unit_pos rfl⟩ ⟨0, h.N_self_bar_unit_pos rfl⟩]
   simp only [ofTwistingCocycle_Finv, Finset.sum_const, Finset.card_univ, Fintype.card_fin, hN,
     one_smul, scalar_ofTwistingCocycle, inv_inv, Units.val_mul, mul_assoc]
-
-/-- The product of the six values of a `3`-cocycle which the rotation matrices `Ρ^{ghl}`,
-`Ρ^{hl⁻¹g⁻¹}` and `Ρ^{l⁻¹gh⁻¹}` contain besides the zigzag scalars is `1`. -/
-private theorem ω_rotation_mul_eq_one {I : Type*} [AddGroup I] {R : Type*} [CommMonoid R]
-    (c : TwistingCocycle I R) (x y : I) :
-    c.ω (-x) x y * c.ω (-x) (x + y) (-(x + y)) *
-      (c.ω (-y) y (-(x + y)) * c.ω (-y) (-x) x) *
-        (c.ω (x + y) (-(x + y)) x * c.ω (x + y) (-y) y) = 1 := by
-  have h₁ := c.cocycle (-x) x y (-y + -x)
-  have h₂ := c.cocycle (-y) y (-y + -x) x
-  have h₃ := c.cocycle (x + y) (-y + -x) x y
-  have h₄ := c.cocycle x y (-y + -x) (x + y)
-  have h₅ := c.cocycle y (-y + -x) x y
-  have h₆ := c.cocycle x (-x) x y
-  have h₇ := c.ω_mul_ω_neg_eq_one x
-  have h₈ := c.ω_mul_ω_neg_eq_one y
-  simp only [add_assoc, neg_add_rev, add_neg_cancel, neg_add_cancel, add_neg_cancel_left,
-    neg_add_cancel_left, add_zero, c.ω_zero_left, c.ω_zero_right, c.ω_zero, one_mul, mul_one]
-    at h₁ h₂ h₃ h₄ h₅ h₆ ⊢
-  replace h₁ := congrArg Additive.ofMul h₁
-  replace h₂ := congrArg Additive.ofMul h₂
-  replace h₃ := congrArg Additive.ofMul h₃
-  replace h₄ := congrArg Additive.ofMul h₄
-  replace h₅ := congrArg Additive.ofMul h₅
-  replace h₆ := congrArg Additive.ofMul h₆
-  replace h₇ := congrArg Additive.ofMul h₇
-  replace h₈ := congrArg Additive.ofMul h₈
-  apply Additive.ofMul.injective
-  simp only [ofMul_mul, ofMul_one] at h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈ ⊢
-  linear_combination (norm := abel) -h₁ - h₂ - h₃ + h₄ + h₅ + h₆ + h₇ + h₈
 
 /-- **The matrix of the double dual** for the F-symbols of a `3`-cocycle on a group is
 `D^{gh}_l = s_l / (s_g s_h)`, with the zigzag scalars `s`. If `l ≠ g * h`, both sides are matrices
@@ -159,8 +132,8 @@ theorem doubleDual_ofTwistingCocycle (g h l : G) :
         (c.ω (.ofMul h⁻¹) (.ofMul h) (.ofMul (g * h)⁻¹) *
           c.ω (.ofMul h⁻¹) (.ofMul g⁻¹) (.ofMul g)) *
         (c.ω (.ofMul (g * h)) (.ofMul (g * h)⁻¹) (.ofMul g) *
-          c.ω (.ofMul (g * h)) (.ofMul h⁻¹) (.ofMul h)) = 1 :=
-    ω_rotation_mul_eq_one c (.ofMul g) (.ofMul h)
+          c.ω (.ofMul (g * h)) (.ofMul h⁻¹) (.ofMul h)) = 1 := by
+    simpa only [ofMul_mul, ofMul_inv] using c.ω_cyclic_mul_eq_one (.ofMul g) (.ofMul h)
   replace key := congrArg Additive.ofMul key
   simp only [ofMul_mul, ofMul_inv, ofMul_div, ofMul_one] at key ⊢
   linear_combination (norm := abel) key
