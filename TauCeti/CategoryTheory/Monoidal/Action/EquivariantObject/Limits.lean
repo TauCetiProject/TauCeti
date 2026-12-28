@@ -23,9 +23,9 @@ For a group action every action functor is an equivalence. For each shape, equiv
 therefore have the limits and colimits of that shape that `C` has.
 
 * `hasFiniteLimits` and `preservesFiniteLimits_forget` give finite limits and their preservation
-  by the forgetful functor for a group action when `C` has finite limits.
+  by the forgetful functor when `C` has finite limits and every action functor preserves them.
 * `hasFiniteColimits` and `preservesFiniteColimits_forget` give the dual results when `C` has
-  finite colimits.
+  finite colimits and every action functor preserves them.
 
 ## References
 
@@ -249,24 +249,32 @@ end Shape
 
 section Finite
 
-variable (G : Type*) [Group G] (C : Type*) [Category* C] [MonoidalLeftAction (Discrete G) C]
+variable (H C)
 
-/-- For a group action, equivariant objects have finite limits if `C` does. -/
-instance hasFiniteLimits [HasFiniteLimits C] : HasFiniteLimits (EquivariantObject G C) :=
+/-- Equivariant objects have finite limits if `C` has them and every action functor
+preserves them. -/
+instance hasFiniteLimits [∀ c : Discrete H, PreservesFiniteLimits (actionLeft C c)]
+    [HasFiniteLimits C] : HasFiniteLimits (EquivariantObject H C) :=
   ⟨fun _ _ _ ↦ inferInstance⟩
 
-/-- For a group action, the forgetful functor preserves finite limits if `C` has them. -/
-instance preservesFiniteLimits_forget [HasFiniteLimits C] :
-    PreservesFiniteLimits (forget G C) :=
+/-- The forgetful functor preserves finite limits if `C` has them and every action functor
+preserves them. -/
+instance preservesFiniteLimits_forget
+    [∀ c : Discrete H, PreservesFiniteLimits (actionLeft C c)] [HasFiniteLimits C] :
+    PreservesFiniteLimits (forget H C) :=
   ⟨fun _ _ _ ↦ inferInstance⟩
 
-/-- For a group action, equivariant objects have finite colimits if `C` does. -/
-instance hasFiniteColimits [HasFiniteColimits C] : HasFiniteColimits (EquivariantObject G C) :=
+/-- Equivariant objects have finite colimits if `C` has them and every action functor
+preserves them. -/
+instance hasFiniteColimits [∀ c : Discrete H, PreservesFiniteColimits (actionLeft C c)]
+    [HasFiniteColimits C] : HasFiniteColimits (EquivariantObject H C) :=
   ⟨fun _ _ _ ↦ inferInstance⟩
 
-/-- For a group action, the forgetful functor preserves finite colimits if `C` has them. -/
-instance preservesFiniteColimits_forget [HasFiniteColimits C] :
-    PreservesFiniteColimits (forget G C) :=
+/-- The forgetful functor preserves finite colimits if `C` has them and every action functor
+preserves them. -/
+instance preservesFiniteColimits_forget
+    [∀ c : Discrete H, PreservesFiniteColimits (actionLeft C c)] [HasFiniteColimits C] :
+    PreservesFiniteColimits (forget H C) :=
   ⟨fun _ _ _ ↦ inferInstance⟩
 
 end Finite
