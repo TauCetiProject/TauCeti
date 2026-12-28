@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Basic
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Ei
+import TauCeti.Analysis.SpecialFunctions.Integrals.HalfLineRational
 
 /-!
 # Hilbert transforms of one-sided functions
@@ -24,13 +25,13 @@ The point `x = 0` is excluded in both: there the truncated integrals tend to `-�
 formalized here).
 
 For the exponential, the substitution `s = a (t - x)` turns the truncated integral at `x` into
-`-π⁻¹ e^{-a x}` times the integral of `e^{-s} / s` over `[-a x, ∞) \ (-a ε, a ε)`, whose limit
-is the principal value `Ei (a x) = -⨍_{-a x}^∞ e^{-s} / s ds`
+`-π⁻¹ e^{-a x}` times the integral of `e^{-s} / s` over `[-a x, ∞) \ (-a ε, a ε)`. The negative of
+this integral tends to the principal value `Ei (a x) = -⨍_{-a x}^∞ e^{-s} / s ds`
 (`TauCeti.Real.tendsto_expIntegralEi_Ici`, DLMF 6.2.5). For the reciprocal,
 `y ↦ (1 + x)⁻¹ (log (1 + y) - log (x - y))` is an antiderivative of `y ↦ 1 / ((x - y) (1 + y))`
 (by the partial fractions
 `1 / ((x - y) (1 + y)) = (1 + x)⁻¹ (1 / (x - y) + 1 / (1 + y))`); for `x < 0` the truncated
-integrals are eventually constant, and for `x > 0` they are
+integrals are eventually constant, and for `0 < ε < x` they are
 `π⁻¹ (1 + x)⁻¹ (log (1 + x - ε) - log (1 + x + ε) + log x)`.
 
 ## Main results
@@ -58,41 +59,28 @@ open scoped Real Topology
 namespace TauCeti
 
 /-- The integrand of the truncated Hilbert integral of the one-sided exponential, after the
-substitution `s = a (y - x)`, at every `y` off `{x - ε, x + ε, x}`. -/
-private theorem mul_indicator_exp_neg_div_eq {a x ε y : ℝ} (ha : 0 < a)
-    (hy : y ∉ ({x - ε, x + ε, x} : Set ℝ)) :
-    a * (Ici (-(a * x)) \ Ioo (-(a * ε)) (a * ε)).indicator (fun s => Real.exp (-s) / s)
+substitution `s = a (y - x)`, using a closed exclusion interval. -/
+private theorem mul_indicator_exp_neg_div_eq {a : ℝ} (ha : 0 < a) (x ε y : ℝ) :
+    a * (Ici (-(a * x)) \ Icc (-(a * ε)) (a * ε)).indicator (fun s => Real.exp (-s) / s)
         (a * (y - x)) =
       -Real.exp (a * x) * {y : ℝ | ε < |x - y|}.indicator
         (fun y => (x - y)⁻¹ • (Ici (0 : ℝ)).indicator (fun t => Real.exp (-a * t)) y) y := by
-  simp only [mem_insert_iff, mem_singleton_iff, not_or] at hy
-  obtain ⟨hy₁, hy₂, hy₃⟩ := hy
-  set T := Ici (-(a * x)) \ Ioo (-(a * ε)) (a * ε)
-  have hne : |x - y| ≠ ε := fun h => by
-    rcases (abs_eq (h ▸ abs_nonneg _)).1 h with h | h
-    exacts [hy₁ (by linarith), hy₂ (by linarith)]
   have h1 : a * (y - x) ∈ Ici (-(a * x)) ↔ y ∈ Ici 0 := by
-    simp only [mem_Ici]
+    simp only [mem_Ici, mul_sub]
     constructor <;> intro h <;> nlinarith
-  have h2 : a * (y - x) ∈ Ioo (-(a * ε)) (a * ε) ↔ ¬ε < |x - y| := by
-    rw [mem_Ioo, ← abs_lt, abs_mul, abs_of_pos ha, mul_lt_mul_iff_right₀ ha, abs_sub_comm,
-      not_lt, lt_iff_le_and_ne, and_iff_left hne]
-  by_cases hS : ε < |x - y|
-  · rw [indicator_of_mem (show y ∈ {y : ℝ | ε < |x - y|} from hS)]
-    by_cases h0 : y ∈ Ici 0
-    · rw [indicator_of_mem (show a * (y - x) ∈ T from ⟨h1.2 h0, fun h => h2.1 h hS⟩),
-        indicator_of_mem h0, smul_eq_mul, show -(a * (y - x)) = -a * y + a * x by ring,
-        Real.exp_add]
-      have hxy : x - y ≠ 0 := sub_ne_zero.2 (Ne.symm hy₃)
-      have hyx : y - x ≠ 0 := sub_ne_zero.2 hy₃
-      field_simp
-      ring
-    · rw [indicator_of_notMem (show a * (y - x) ∉ T from fun h => h0 (h1.1 h.1)),
-        indicator_of_notMem h0]
-      simp
-  · rw [indicator_of_notMem (show a * (y - x) ∉ T from fun h => h.2 (h2.2 hS)),
-      indicator_of_notMem (show y ∉ {y : ℝ | ε < |x - y|} from hS)]
-    simp
+  have h2 : a * (y - x) ∈ Icc (-(a * ε)) (a * ε) ↔ |x - y| ≤ ε := by
+    rw [mem_Icc, ← abs_le]
+    simp only [abs_mul, abs_of_pos ha, mul_le_mul_iff_right₀ ha, abs_sub_comm y x]
+  simp only [smul_eq_mul, ← Set.indicator_mul_right (Ici 0) (fun t => (x - t)⁻¹),
+    Set.indicator_indicator]
+  simp only [Set.indicator, mem_inter_iff, mem_ofPred_eq, Set.mem_sdiff, h1, h2, not_le,
+    and_comm]
+  split
+  · rw [← mul_div_assoc, mul_div_mul_left _ _ ha.ne']
+    rw [show -(a * (y - x)) = -a * y + a * x by ring, Real.exp_add, ← neg_sub x y]
+    simp only [div_eq_mul_inv, inv_neg]
+    ring
+  · simp
 
 /-- The truncated Hilbert integral of the one-sided exponential, after the substitution
 `s = a (y - x)`, for every real `ε`. -/
@@ -100,20 +88,19 @@ private theorem hilbertTruncated_indicator_exp_neg {a : ℝ} (ha : 0 < a) (x ε 
     hilbertTruncated ((Ici (0 : ℝ)).indicator fun t => Real.exp (-a * t)) ε x =
       π⁻¹ * Real.exp (-a * x) *
         -∫ s in Ici (-(a * x)) \ Ioo (-(a * ε)) (a * ε), Real.exp (-s) / s := by
-  set T := Ici (-(a * x)) \ Ioo (-(a * ε)) (a * ε)
-  -- the substitution `s = a (y - x)`
+  set T := Ici (-(a * x)) \ Icc (-(a * ε)) (a * ε)
   have hsub : ∫ s in T, Real.exp (-s) / s =
       ∫ y, a * T.indicator (fun s => Real.exp (-s) / s) (a * (y - x)) := by
-    rw [integral_const_mul, ← integral_indicator (measurableSet_Ici.diff measurableSet_Ioo),
-      integral_sub_right_eq_self (fun y => T.indicator (fun s => Real.exp (-s) / s) (a * y)) x,
-      Measure.integral_comp_mul_left, abs_inv, abs_of_pos ha, smul_eq_mul,
-      mul_inv_cancel_left₀ ha.ne']
-  -- the two integrands agree off the finite set `{x - ε, x + ε, x}`
-  have hae := ((Set.toFinite ({x - ε, x + ε, x} : Set ℝ)).countable.ae_notMem volume).mono
-    fun y hy => mul_indicator_exp_neg_div_eq (ε := ε) ha hy
-  rw [hilbertTruncated_def, ← integral_indicator (measurableSet_lt measurable_const
-    (by fun_prop)), hsub, integral_congr_ae hae, integral_const_mul, smul_eq_mul,
-    show -a * x = -(a * x) by ring, Real.exp_neg]
+    rw [← integral_indicator (measurableSet_Ici.diff measurableSet_Icc), integral_const_mul]
+    rw [integral_sub_right_eq_self (fun y => T.indicator (fun s => Real.exp (-s) / s) (a * y)) x,
+      Measure.integral_comp_mul_left]
+    simp only [T, abs_inv, abs_of_pos ha, smul_eq_mul, mul_inv_cancel_left₀ ha.ne']
+  have heq : Ici (-(a * x)) \ Ioo (-(a * ε)) (a * ε) =ᵐ[volume] T :=
+    ae_eq_set_sdiff (by rfl) Ioo_ae_eq_Icc
+  rw [setIntegral_congr_set heq, hsub]
+  simp only [T, mul_indicator_exp_neg_div_eq ha x ε]
+  rw [integral_const_mul, integral_indicator (measurableSet_lt measurable_const (by fun_prop))]
+  rw [hilbertTruncated_def, smul_eq_mul, neg_mul a x, Real.exp_neg]
   field_simp
 
 /-- **The one-sided exponential at `x ≠ 0`.** For `a > 0` and `x ≠ 0`,
@@ -148,55 +135,13 @@ theorem hasHilbertTransformAt_indicator_exp_neg {a : ℝ} (ha : 0 < a) :
 
 /-! ### The one-sided reciprocal -/
 
-/-- The antiderivative `y ↦ (1 + x)⁻¹ (log (1 + y) - log (x - y))` of
-`y ↦ (x - y)⁻¹ (1 + y)⁻¹`, for `y ≠ -1, x` and `x ≠ -1`. -/
-private theorem hasDerivAt_log_sub_log {x y : ℝ} (hx : 1 + x ≠ 0) (hy : 1 + y ≠ 0)
-    (hxy : x - y ≠ 0) :
-    HasDerivAt (fun y => (1 + x)⁻¹ * (Real.log (1 + y) - Real.log (x - y)))
-      ((x - y)⁻¹ * (1 + y)⁻¹) y := by
-  have h := ((((hasDerivAt_id' y).const_add 1).log hy).sub
-    (((hasDerivAt_id' y).const_sub x).log hxy)).const_mul (1 + x)⁻¹
-  refine h.congr_deriv ?_
-  field_simp
-  ring
-
-/-- The antiderivative tends to `0` at `+∞`. -/
-private theorem tendsto_log_sub_log_atTop (x : ℝ) :
-    Tendsto (fun y => (1 + x)⁻¹ * (Real.log (1 + y) - Real.log (x - y))) atTop (𝓝 0) := by
-  have h := (Real.tendsto_log_comp_add_sub_log (1 + x)).comp
-    (tendsto_atTop_add_const_right atTop (-x) tendsto_id)
-  rw [← mul_zero (1 + x)⁻¹]
-  refine (h.const_mul _).congr fun y => ?_
-  simp only [Function.comp_apply, id_eq]
-  rw [← Real.log_neg_eq_log (x - y), neg_sub, show y + -x + (1 + x) = 1 + y by ring,
-    show y + -x = y - x by ring]
-
-/-- The integral of `y ↦ (x - y)⁻¹ (1 + y)⁻¹` over `(a, ∞)`, for `x < a` and `-1 < a`: the
-integrand is integrable there, and the integral is minus the antiderivative at `a`. -/
-private theorem integral_Ioi_inv_sub_mul_inv_one_add {x a : ℝ} (hx : 1 + x ≠ 0) (ha : -1 < a)
-    (hxa : x < a) :
-    IntegrableOn (fun y => (x - y)⁻¹ * (1 + y)⁻¹) (Ioi a) ∧
-      ∫ y in Ioi a, (x - y)⁻¹ * (1 + y)⁻¹ =
-        -((1 + x)⁻¹ * (Real.log (1 + a) - Real.log (x - a))) := by
-  have hd : ∀ y ∈ Ioi a, HasDerivAt (fun y => (1 + x)⁻¹ * (Real.log (1 + y) - Real.log (x - y)))
-      ((x - y)⁻¹ * (1 + y)⁻¹) y := fun y (hy : a < y) =>
-    hasDerivAt_log_sub_log hx (by linarith) (by linarith)
-  have hc := (hasDerivAt_log_sub_log (y := a) hx (by linarith) (by linarith)).continuousAt
-    |>.continuousWithinAt (s := Ici a)
-  have hneg : ∀ y ∈ Ioi a, (x - y)⁻¹ * (1 + y)⁻¹ ≤ 0 := fun y (hy : a < y) =>
-    mul_nonpos_of_nonpos_of_nonneg (inv_nonpos.2 (by linarith)) (inv_nonneg.2 (by linarith))
-  exact ⟨integrableOn_Ioi_deriv_of_nonpos hc hd hneg (tendsto_log_sub_log_atTop x), by
-    rw [integral_Ioi_of_hasDerivAt_of_nonpos hc hd hneg (tendsto_log_sub_log_atTop x), zero_sub]⟩
-
 /-- The truncated Hilbert integral of the one-sided reciprocal is `π⁻¹` times the integral of
 `y ↦ (x - y)⁻¹ (1 + y)⁻¹` over `{y ≥ 0 | ε < |x - y|}`. -/
 private theorem hilbertTruncated_indicator_inv_one_add (ε x : ℝ) :
     hilbertTruncated ((Ici (0 : ℝ)).indicator fun t => (1 + t)⁻¹) ε x =
       π⁻¹ * ∫ y in {y : ℝ | ε < |x - y|} ∩ Ici 0, (x - y)⁻¹ * (1 + y)⁻¹ := by
   rw [hilbertTruncated_def, smul_eq_mul, ← setIntegral_indicator measurableSet_Ici]
-  refine congrArg _ (setIntegral_congr_fun (measurableSet_lt measurable_const (by fun_prop))
-    fun y _ => ?_)
-  by_cases hy : y ∈ Ici 0 <;> simp [hy]
+  simp only [smul_eq_mul, Set.indicator_mul_right]
 
 /-- For `x < 0`, `x ≠ -1` and `ε < -x`, the truncated Hilbert integral of the one-sided
 reciprocal at `x` is already `log x / (π (1 + x))`. -/
@@ -241,10 +186,11 @@ private theorem hilbertTruncated_indicator_inv_one_add_of_pos {x ε : ℝ} (hε 
       ((continuousAt_const.add continuousAt_id).inv₀
         (by linarith [hy.1] : (0 : ℝ) < 1 + y).ne')).continuousWithinAt
   have hR := integral_Ioi_inv_sub_mul_inv_one_add (a := x + ε) h1x (by linarith) (by linarith)
-  rw [hilbertTruncated_indicator_inv_one_add, hset, setIntegral_union
+  rw [hilbertTruncated_indicator_inv_one_add, hset]
+  rw [setIntegral_union
     (Set.disjoint_left.2 fun y h1 (h2 : x + ε < y) => by linarith [h1.2]) measurableSet_Ioi
-    ((hgc.integrableOn_Icc).mono_set Ico_subset_Icc_self) hR.1, hR.2,
-    integral_Ico_eq_integral_Ioo, ← integral_Ioc_eq_integral_Ioo,
+    ((hgc.integrableOn_Icc).mono_set Ico_subset_Icc_self) hR.1, hR.2]
+  rw [integral_Ico_eq_integral_Ioc,
     ← intervalIntegral.integral_of_le (by linarith),
     intervalIntegral.integral_eq_sub_of_hasDerivAt hd
       (hgc.intervalIntegrable_of_Icc (by linarith))]

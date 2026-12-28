@@ -15,6 +15,7 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # Rational integrals on the half-line
@@ -370,6 +371,41 @@ theorem integral_Ioi_one_div_mul_add {c r : ℝ} (hc : 0 < c) (hcr : 0 < c + r) 
   refine Complex.ofReal_injective (h.trans ?_)
   rw [← Complex.ofReal_add, ← Complex.ofReal_log hc.le, ← Complex.ofReal_log hcr.le]
   push_cast
+  ring
+
+/-- The antiderivative `y ↦ (1 + x)⁻¹ (log (1 + y) - log (x - y))` of
+`y ↦ (x - y)⁻¹ (1 + y)⁻¹`, for `y ≠ -1, x` and `x ≠ -1`. -/
+theorem hasDerivAt_log_sub_log {x y : ℝ} (hx : 1 + x ≠ 0) (hy : 1 + y ≠ 0)
+    (hxy : x - y ≠ 0) :
+    HasDerivAt (fun y => (1 + x)⁻¹ * (Real.log (1 + y) - Real.log (x - y)))
+      ((x - y)⁻¹ * (1 + y)⁻¹) y := by
+  have h := ((((hasDerivAt_id' y).const_add 1).log hy).sub
+    (((hasDerivAt_id' y).const_sub x).log hxy)).const_mul (1 + x)⁻¹
+  refine h.congr_deriv ?_
+  field_simp
+  ring
+
+/-- The integral of `y ↦ (x - y)⁻¹ (1 + y)⁻¹` over `(a, ∞)`, for `x < a` and `-1 < a`: the
+integrand is integrable there, and the integral is minus the antiderivative at `a`. -/
+theorem integral_Ioi_inv_sub_mul_inv_one_add {x a : ℝ} (hx : 1 + x ≠ 0) (ha : -1 < a)
+    (hxa : x < a) :
+    IntegrableOn (fun y => (x - y)⁻¹ * (1 + y)⁻¹) (Ioi a) ∧
+      ∫ y in Ioi a, (x - y)⁻¹ * (1 + y)⁻¹ =
+        -((1 + x)⁻¹ * (Real.log (1 + a) - Real.log (x - a))) := by
+  have hc : 0 < a + 1 := by linarith
+  have hcr : 0 < a + 1 + -(1 + x) := by linarith
+  let f := fun t : ℝ => 1 / (t * (t + -(1 + x)))
+  have heq : (fun y => (x - y)⁻¹ * (1 + y)⁻¹) = fun y => -f (y + 1) := by
+    funext y
+    simp only [f, show 1 + y + -(1 + x) = -(x - y) by ring, add_comm y 1,
+      one_div, mul_inv_rev, inv_neg, neg_mul, neg_neg]
+  rw [heq, integral_neg, integral_comp_add_right_Ioi]
+  refine ⟨(integrableOn_Ioi_comp_add_right_iff (f := f) (c := 1) |>.2
+    (integrableOn_Ioi_one_div_mul_add hc hcr)).neg, ?_⟩
+  unfold f
+  rw [integral_Ioi_one_div_mul_add hc hcr (neg_ne_zero.mpr hx)]
+  rw [show a + 1 + -(1 + x) = -(x - a) by ring, Real.log_neg_eq_log, add_comm a 1]
+  rw [div_eq_mul_inv, inv_neg]
   ring
 
 end TauCeti
