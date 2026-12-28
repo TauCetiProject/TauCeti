@@ -115,8 +115,8 @@ theorem finiteHankelTransform_const_mul (ν : ℂ) (a : ℝ) (c : ℂ) (f : ℝ 
 /-- The finite Hankel transform commutes with complex scalar multiplication. -/
 @[simp]
 theorem finiteHankelTransform_smul (ν : ℂ) (a : ℝ) (c : ℂ) (f : ℝ → ℂ) (k : ℝ) :
-    finiteHankelTransform ν a (c • f) k = c • finiteHankelTransform ν a f k :=
-  finiteHankelTransform_const_mul ν a c f k
+    finiteHankelTransform ν a (c • f) k = c • finiteHankelTransform ν a f k := by
+  simpa only [Pi.smul_def, smul_eq_mul] using finiteHankelTransform_const_mul ν a c f k
 
 /-- The finite Hankel transform commutes with negation. -/
 @[simp]
@@ -181,7 +181,7 @@ private theorem wronskian_limit_eq_zero (hν : 0 < ν.re ∨ ν = 0) (ha : 0 < a
       Tendsto _ _ (𝓝 (0 : ℂ))).zero_mul_isBoundedUnder_le hb
   refine eq_zero_of_isBoundedUnder_of_tendsto_smul_deriv_nhdsGT_zero
     (f := fun r ↦ besselJ ν (k * r) * f r)
-    (hmem.mono fun r hr ↦ hasDerivAt_besselJ_mul ν k hr.1.ne' (hf r hr)) ?_ ?_
+    (hmem.mono fun r hr ↦ hasDerivAt_besselJ_const_mul_ofReal_mul ν k hr.1.ne' (hf r hr)) ?_ ?_
   · have h := hL.add ((h₁.sub h₂).const_mul 2)
     rw [sub_zero, mul_zero, add_zero] at h
     refine h.congr' (hmem.mono fun r hr ↦ ?_)
@@ -202,7 +202,8 @@ theorem intervalIntegrable_finiteHankelTransform_integrand (hν : -2 < ν.re) (h
   rw [intervalIntegrable_iff_integrableOn_Ioc_of_le ha]
   have hJ : IntervalIntegrable (fun r : ℝ ↦ (r : ℂ) * besselJ ν (k * r)) volume 0 a := by
     simpa [besselJ_zero] using intervalIntegrable_pow_mul_besselJ_mul_besselJ
-      (n := 1) (μ := 0) (ν := ν) (by simp; linarith) 0 k a
+      (n := 1) (μ := 0) (ν := ν)
+      (by simp only [Nat.cast_one, zero_re, add_zero]; linarith) 0 k a
   obtain ⟨C, hC⟩ := Asymptotics.isBigO_principal.1
     ((hb.isBigO_one ℝ).isBigO_principal_Ioc_of_continuousOn hf continuousOn_const (by simp))
   simp_rw [mul_assoc, mul_comm (besselJ _ _)]

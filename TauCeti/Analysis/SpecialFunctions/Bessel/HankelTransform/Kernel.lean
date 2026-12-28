@@ -26,7 +26,8 @@ need the transform itself.
   `(1 − ν) J_ν(k r) + k r J_{ν−1}(k r)`, for every complex order `ν` and every real `k`.
 * `Complex.hasDerivAt_ofReal_mul_besselJ_mul'`: for `ν ≠ 0` it is
   `(k r / (2ν)) ((1 + ν) J_{ν−1}(k r) + (1 − ν) J_{ν+1}(k r))`.
-* `Complex.hasDerivAt_besselJ_mul` and `Complex.hasDerivAt_besselJ_wronskian`: derivatives
+* `Complex.hasDerivAt_besselJ_const_mul_ofReal_mul` and
+  `Complex.hasDerivAt_besselJ_wronskian`: derivatives
   of `J_ν(k r) f(r)` and the adjacent-order form of the boundary term for all real `k` and `r ≠ 0`.
 * `Complex.hasDerivAt_ofReal_mul_besselJ_wronskian`: the derivative of the boundary term `W`,
   at `r ≠ 0` with `k r ≥ 0`.
@@ -77,7 +78,7 @@ theorem hasDerivAt_ofReal_mul_besselJ_mul' {ν : ℂ} (hν : ν ≠ 0) (k : ℝ)
   ring
 
 /-- Product rule for a profile weighted by `J_ν(k r)`, including negative arguments. -/
-theorem hasDerivAt_besselJ_mul (ν : ℂ) (k : ℝ) {r : ℝ} (hr : r ≠ 0)
+theorem hasDerivAt_besselJ_const_mul_ofReal_mul (ν : ℂ) (k : ℝ) {r : ℝ} (hr : r ≠ 0)
     {f : ℝ → ℂ} {d : ℂ} (hf : HasDerivAt f d r) :
     HasDerivAt (fun t : ℝ ↦ besselJ ν (k * t) * f t)
       (besselJ ν (k * r) * (d + ν / r * f r) - k * besselJ (ν + 1) (k * r) * f r) r := by
@@ -96,7 +97,7 @@ theorem hasDerivAt_besselJ_wronskian (ν : ℂ) (k : ℝ) {r : ℝ} (hr : r ≠ 
   have hid : HasDerivAt (fun t : ℝ ↦ (t : ℂ)) 1 r := (hasDerivAt_id' (r : ℂ)).comp_ofReal
   have h := hasDerivAt_ofReal_mul_besselJ_mul (ν + 1) k hr
   rw [add_sub_cancel_right] at h
-  refine ((hasDerivAt_besselJ_mul ν k hr ((hid.mul hf').sub (hf.const_mul ν))).add
+  refine ((hasDerivAt_besselJ_const_mul_ofReal_mul ν k hr ((hid.mul hf').sub (hf.const_mul ν))).add
     ((h.const_mul (k : ℂ)).mul hf)).congr_of_eventuallyEq ?_ |>.congr_deriv ?_
   · exact .of_forall fun t ↦ by simp only [Pi.add_apply, Pi.mul_apply, Pi.sub_apply, mul_assoc]
   · simp only [Pi.mul_apply, Pi.sub_apply]
