@@ -33,32 +33,32 @@ universe u
 variable {R S : Type u} [CommRing R] [CommRing S] {I : Ideal R} {J : Ideal S}
 
 /-- The map between the trivial Laurent families induced by a coefficient homomorphism. -/
-@[expose] noncomputable def puncturedFamilyMap (f : R →+* S) :
+noncomputable def puncturedFamilyMap (f : R →+* S) :
     Spec (.of S[T;T⁻¹]) ⟶ Spec (.of R[T;T⁻¹]) :=
   Spec.map (CommRingCat.ofHom (AddMonoidAlgebra.mapRingHom ℤ f))
 
 /-- The punctured-family map is induced by the Laurent-polynomial coefficient map. -/
 theorem puncturedFamilyMap_def (f : R →+* S) :
     puncturedFamilyMap f =
-      Spec.map (CommRingCat.ofHom (AddMonoidAlgebra.mapRingHom ℤ f)) := rfl
+      Spec.map (CommRingCat.ofHom (AddMonoidAlgebra.mapRingHom ℤ f)) := (rfl)
 
 /-- The map from a punctured affine deformation family into its total space. -/
-@[expose] noncomputable def puncturedFamilyι (I : Ideal R) :
+noncomputable def puncturedFamilyι (I : Ideal R) :
     Spec (.of R[T;T⁻¹]) ⟶ Spec (.of I.extendedReesAlgebra) :=
   Spec.map (CommRingCat.ofHom I.extendedReesAlgebra.val.toRingHom)
 
 /-- The punctured-family inclusion is induced by the extended Rees algebra inclusion. -/
 theorem puncturedFamilyι_def (I : Ideal R) :
     puncturedFamilyι I =
-      Spec.map (CommRingCat.ofHom I.extendedReesAlgebra.val.toRingHom) := rfl
+      Spec.map (CommRingCat.ofHom I.extendedReesAlgebra.val.toRingHom) := (rfl)
 
-/-- Coefficient maps act as the identity on the punctured family. -/
+/-- The identity coefficient homomorphism induces the identity on the punctured family. -/
 @[simp]
 theorem puncturedFamilyMap_id : puncturedFamilyMap (RingHom.id R) = 𝟙 _ := by
   simp [puncturedFamilyMap]
 
 /-- Punctured-family maps compose contravariantly with coefficient homomorphisms. -/
-@[simp]
+@[reassoc (attr := simp)]
 theorem puncturedFamilyMap_comp (f : R →+* S) {T : Type u} [CommRing T]
     (g : S →+* T) :
     puncturedFamilyMap g ≫ puncturedFamilyMap f = puncturedFamilyMap (g.comp f) := by
@@ -73,7 +73,7 @@ instance isOpenImmersion_puncturedFamilyι (I : Ideal R) :
 /-- The punctured-family inclusion has image the locus where the deformation parameter is
 invertible. -/
 @[simp]
-theorem puncturedFamilyι_opensRange (I : Ideal R) :
+theorem opensRange_puncturedFamilyι (I : Ideal R) :
     (puncturedFamilyι I).opensRange = PrimeSpectrum.basicOpen (tInv I) := by
   unfold puncturedFamilyι
   apply TopologicalSpace.Opens.ext
