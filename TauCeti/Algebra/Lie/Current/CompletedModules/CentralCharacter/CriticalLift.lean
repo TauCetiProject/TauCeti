@@ -40,8 +40,7 @@ that a critical lift exists. The case considered by Frenkel and Gaitsgory is `K 
 * `TauCeti.CurrentAlgebra.SlTwoCriticalLift.regularOperAction`: for an oper without a pole, the
   action of `PGL₂(K)` on `C(q)`, commuting with `SL₂(K⸨t⸩)`, which a critical lift gives.
 * `TauCeti.CurrentAlgebra.SlTwoCriticalLift.descent`: the family of categories over the groupoid of
-  all connections given by a critical lift, and
-  `TauCeti.CurrentAlgebra.SlTwoCriticalLift.descentFiberEquivalence`, its fibers.
+  all connections given by a critical lift.
 
 ## Main results
 
@@ -83,9 +82,8 @@ variable {K : Type*} [Field K] [CharZero K] {Φ : LinearMap.BilinForm K (sl (Fin
   {hΦ : Φ.lieInvariant (sl (Fin 2) K)} {hΦs : Φ.IsSymm} {a : K}
   (h : (2 * a) • Φ = killingForm K (sl (Fin 2) K))
 
--- The derivation `d/dt`, the isomonodromy groupoid of opers in canonical form on the punctured
+-- The isomonodromy groupoid of opers in canonical form on the punctured
 -- disc, and its objects as Laurent series.
-local notation "∂ₜ" => relativeLaurentSeriesDerivation K K
 local notation "Op" => OperTangentIsomonodromyGroupoid (relativeLaurentSeriesDerivation K K)
 local notation "oper" =>
   IsomonodromyGroupoid.objEquiv (relativeLaurentSeriesDerivation K K) (operTangent K)
@@ -121,17 +119,15 @@ variable {h} (L : SlTwoCriticalLift.{v} (hΦ := hΦ) (hΦs := hΦs) h)
 coordinate `q ∈ K⟦t⟧` in the isomonodromy groupoid is isomorphic to `PGL₂(K)`
 (`TauCeti.ProjectiveGeneralLinear.nonempty_mulEquiv_aut_ofPowerSeries`). For an isomorphism `e` of
 these groups, a critical lift makes `PGL₂(K)` act on the critical fiber at `q` by functors which
-commute with the action of `SL₂(K⸨t⸩)`, up to coherent isomorphisms. -/
--- Exposed so that the functor by which an element acts has the type of a transport functor of `L`,
--- as the statement of `regularOperAction_map_app_toFunctor` requires.
-@[expose] def regularOperAction (q : K⟦X⟧)
+commute with the action of `SL₂(K⸨t⸩)`, up to coherent isomorphisms. The functors and the
+comparisons are computed by the lemmas on `MonoidHom.DiscreteCentralCharacterLift.actionOfHom`. -/
+abbrev regularOperAction (q : K⟦X⟧)
     (e : WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K) ≃* Aut (oper (q : K⸨X⸩))) :
     LocallyDiscrete (SingleObj (WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K))) ⥤ᵖ
       (LocallyDiscrete (SingleObj SL(2, K⸨X⸩)) ⥤ᵖ Cat) :=
   L.actionOfHom (Aut.toEnd.comp e.toMonoidHom)
 
 /-- The group `PGL₂(K)` acts on the critical fiber at `q` with its action of `SL₂(K⸨t⸩)`. -/
-@[simp]
 theorem regularOperAction_obj (q : K⟦X⟧)
     (e : WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K) ≃* Aut (oper (q : K⸨X⸩)))
     (x : LocallyDiscrete (SingleObj (WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K)))) :
@@ -139,80 +135,6 @@ theorem regularOperAction_obj (q : K⟦X⟧)
       slTwoCriticalPseudofunctor.{v} (hΦ := hΦ) (hΦs := hΦs) h q :=
   (L.actionOfHom_obj (Aut.toEnd.comp e.toMonoidHom) x).trans
     (congrArg (slTwoCriticalPseudofunctor.{v} h) ((oper).symm_apply_apply (q : K⸨X⸩)))
-
-/-- An element of `PGL₂(K)` acts by transport along the corresponding automorphism of the oper. -/
-@[simp]
-theorem regularOperAction_map_app_toFunctor (q : K⟦X⟧)
-    (e : WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K) ≃* Aut (oper (q : K⸨X⸩)))
-    {x y : LocallyDiscrete (SingleObj (WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K)))}
-    (g : x ⟶ y) (b : LocallyDiscrete (SingleObj SL(2, K⸨X⸩))) :
-    (((L.regularOperAction q e).map g).app b).toFunctor = L.transport (e g.as).asIso.hom :=
-  -- By definition `L.regularOperAction q e` is `L.actionOfHom (Aut.toEnd.comp e.toMonoidHom)`.
-  L.actionOfHom_map_app_toFunctor (Aut.toEnd.comp e.toMonoidHom) g b
-
-/-- The unit comparison of the action of `PGL₂(K)` is the identity isomorphism of transport, after
-identifying the automorphism `e 1` with the identity. -/
-@[simp]
-theorem regularOperAction_mapId_hom_as_app_toNatTrans_app (q : K⟦X⟧)
-    (e : WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K) ≃* Aut (oper (q : K⸨X⸩)))
-    (x : LocallyDiscrete (SingleObj (WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K))))
-    (b : LocallyDiscrete (SingleObj SL(2, K⸨X⸩)))
-    (M : (slTwoCriticalModules.{v} (hΦ := hΦ) (hΦs := hΦs) h
-      ((oper).symm (oper (q : K⸨X⸩)))).FullSubcategory) :
-    (((L.regularOperAction q e).mapId x).hom.as.app b).toNatTrans.app M =
-      eqToHom (congrArg (fun f : Aut (oper (q : K⸨X⸩)) ↦ (L.transport f.asIso.hom).obj M)
-          e.map_one) ≫
-        (L.transportId _).hom.app M :=
-  -- By definition `L.regularOperAction q e` is `L.actionOfHom (Aut.toEnd.comp e.toMonoidHom)`.
-  L.actionOfHom_mapId_hom_as_app_toNatTrans_app (Aut.toEnd.comp e.toMonoidHom) x b M
-
-/-- The inverse of the unit comparison of the action of `PGL₂(K)` is the inverse of the identity
-isomorphism of transport, after identifying the identity with the automorphism `e 1`. -/
-@[simp]
-theorem regularOperAction_mapId_inv_as_app_toNatTrans_app (q : K⟦X⟧)
-    (e : WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K) ≃* Aut (oper (q : K⸨X⸩)))
-    (x : LocallyDiscrete (SingleObj (WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K))))
-    (b : LocallyDiscrete (SingleObj SL(2, K⸨X⸩)))
-    (M : (slTwoCriticalModules.{v} (hΦ := hΦ) (hΦs := hΦs) h
-      ((oper).symm (oper (q : K⸨X⸩)))).FullSubcategory) :
-    (((L.regularOperAction q e).mapId x).inv.as.app b).toNatTrans.app M =
-      (L.transportId _).inv.app M ≫
-        eqToHom (congrArg (fun f : Aut (oper (q : K⸨X⸩)) ↦ (L.transport f.asIso.hom).obj M)
-          e.map_one.symm) :=
-  -- By definition `L.regularOperAction q e` is `L.actionOfHom (Aut.toEnd.comp e.toMonoidHom)`.
-  L.actionOfHom_mapId_inv_as_app_toNatTrans_app (Aut.toEnd.comp e.toMonoidHom) x b M
-
-/-- The composition comparison of the action of `PGL₂(K)` at `g ≫ g'`, which is the product
-`g' * g`, is the inverse of the composition isomorphism of transport. -/
-@[simp]
-theorem regularOperAction_mapComp_hom_as_app_toNatTrans_app (q : K⟦X⟧)
-    (e : WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K) ≃* Aut (oper (q : K⸨X⸩)))
-    {x y z : LocallyDiscrete (SingleObj (WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K)))}
-    (g : x ⟶ y) (g' : y ⟶ z)
-    (b : LocallyDiscrete (SingleObj SL(2, K⸨X⸩)))
-    (M : (slTwoCriticalModules.{v} (hΦ := hΦ) (hΦs := hΦs) h
-      ((oper).symm (oper (q : K⸨X⸩)))).FullSubcategory) :
-    (((L.regularOperAction q e).mapComp g g').hom.as.app b).toNatTrans.app M =
-      (L.transportComp (e g.as).asIso.hom (e g'.as).asIso.hom (e (g ≫ g').as).asIso.hom
-        (congrArg (fun f ↦ f.asIso.hom) (e.map_mul g'.as g.as)).symm).inv.app M :=
-  -- By definition `L.regularOperAction q e` is `L.actionOfHom (Aut.toEnd.comp e.toMonoidHom)`.
-  L.actionOfHom_mapComp_hom_as_app_toNatTrans_app (Aut.toEnd.comp e.toMonoidHom) g g' b M
-
-/-- The inverse of the composition comparison of the action of `PGL₂(K)` at `g ≫ g'`, which is the
-product `g' * g`, is the composition isomorphism of transport. -/
-@[simp]
-theorem regularOperAction_mapComp_inv_as_app_toNatTrans_app (q : K⟦X⟧)
-    (e : WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K) ≃* Aut (oper (q : K⸨X⸩)))
-    {x y z : LocallyDiscrete (SingleObj (WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K)))}
-    (g : x ⟶ y) (g' : y ⟶ z)
-    (b : LocallyDiscrete (SingleObj SL(2, K⸨X⸩)))
-    (M : (slTwoCriticalModules.{v} (hΦ := hΦ) (hΦs := hΦs) h
-      ((oper).symm (oper (q : K⸨X⸩)))).FullSubcategory) :
-    (((L.regularOperAction q e).mapComp g g').inv.as.app b).toNatTrans.app M =
-      (L.transportComp (e g.as).asIso.hom (e g'.as).asIso.hom (e (g ≫ g').as).asIso.hom
-        (congrArg (fun f ↦ f.asIso.hom) (e.map_mul g'.as g.as)).symm).hom.app M :=
-  -- By definition `L.regularOperAction q e` is `L.actionOfHom (Aut.toEnd.comp e.toMonoidHom)`.
-  L.actionOfHom_mapComp_inv_as_app_toNatTrans_app (Aut.toEnd.comp e.toMonoidHom) g g' b M
 
 end SlTwoCriticalLift
 
@@ -226,7 +148,7 @@ include hc
 conjecture holds: opers with isomorphic connections have equivalent critical fibers, by a `K`-linear
 equivalence that is equivariant for `SL₂(K⸨t⸩)`. -/
 theorem exists_equivalence {q q' : K⸨X⸩}
-    (hq : ∃ g, (∂ₜ).pointGauge g (operTangent K q) = operTangent K q') :
+    (hq : ∃ g, (relativeLaurentSeriesDerivation K K).pointGauge g (operTangent K q) = operTangent K q') :
     letI := slTwoCriticalMonoidalLeftAction.{v} (hΦ := hΦ) (hΦs := hΦs) h q
     letI := slTwoCriticalMonoidalLeftAction.{v} (hΦ := hΦ) (hΦs := hΦs) h q'
     ∃ E : (slTwoCriticalModules.{v} (hΦ := hΦ) (hΦs := hΦs) h q).FullSubcategory ≌
@@ -280,39 +202,11 @@ variable {h} (L : SlTwoCriticalLift.{v} (hΦ := hΦ) (hΦs := hΦs) h)
 /-- **The descent of a critical lift to connections.** Every connection on the trivial
 `PGL₂`-torsor over the punctured disc is isomorphic to that of an oper, so a critical lift gives a
 coherent family of `K`-linear categories with an action of `SL₂(K⸨t⸩)` over the gauge groupoid of
-all connections. -/
+all connections. An isomorphism from the connection of an oper `p` to a connection `d` identifies
+the category at `d` with the critical fiber at `p`, by the equivariant equivalence
+`TauCeti.EquivariantGroupoidLift.pullbackInverseFiberEquivalence` for `L.val`. -/
 abbrev descent : SlTwoConnectionLift.{v} (hΦ := hΦ) (hΦs := hΦs) h :=
   L.pullback (laurentOperGaugeEquivalence K K).inverse
-
-/-- **The fibers of the descent.** An isomorphism from the connection of an oper `p` to the
-connection `d` identifies the category of the descent at `d` with the critical fiber at `p`. -/
-def descentFiberEquivalence {p : Op} {d : Loc}
-    (g : (laurentOperGaugeEquivalence K K).functor.obj p ≅ d) :
-    (slTwoCriticalModules.{v} (hΦ := hΦ) (hΦs := hΦs) h
-        ((oper).symm ((laurentOperGaugeEquivalence K K).inverse.obj d))).FullSubcategory ≌
-      (slTwoCriticalModules.{v} (hΦ := hΦ) (hΦs := hΦs) h ((oper).symm p)).FullSubcategory :=
-  L.transportEquivalence ((laurentOperGaugeEquivalence K K).inverse.mapIso g.symm ≪≫
-    ((laurentOperGaugeEquivalence K K).unitIso.app p).symm)
-
-/-- The functor from the category of the descent at `d` to the critical fiber at `p` is a transport
-functor of `L`. So it is `K`-linear and equivariant for `SL₂(K⸨t⸩)`. -/
-@[simp]
-theorem descentFiberEquivalence_functor {p : Op} {d : Loc}
-    (g : (laurentOperGaugeEquivalence K K).functor.obj p ≅ d) :
-    (L.descentFiberEquivalence g).functor =
-      L.transport ((laurentOperGaugeEquivalence K K).inverse.map g.inv ≫
-        (laurentOperGaugeEquivalence K K).unitInv.app p) :=
-  (rfl)
-
-/-- The inverse functor, from the critical fiber at `p` to the category of the descent at `d`, is a
-transport functor of `L`. -/
-@[simp]
-theorem descentFiberEquivalence_inverse {p : Op} {d : Loc}
-    (g : (laurentOperGaugeEquivalence K K).functor.obj p ≅ d) :
-    (L.descentFiberEquivalence g).inverse =
-      L.transport ((laurentOperGaugeEquivalence K K).unit.app p ≫
-        (laurentOperGaugeEquivalence K K).inverse.map g.hom) :=
-  (rfl)
 
 end SlTwoCriticalLift
 

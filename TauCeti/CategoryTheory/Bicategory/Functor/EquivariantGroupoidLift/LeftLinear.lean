@@ -63,11 +63,13 @@ lemma actionTransport_eq_transport {p q : Γ} (g : p ⟶ q) :
     L.actionTransport g = L.transport g :=
   (rfl)
 
-lemma δₗ_actionTransport {p q : Γ} (g : p ⟶ q) (a : H) (X : C p) :
+@[simp]
+lemma actionTransport_δₗ {p q : Γ} (g : p ⟶ q) (a : H) (X : C p) :
     δₗ (L.actionTransport g) (Discrete.mk a) X = (L.transportCommIso g a).hom.app X :=
   (rfl)
 
-lemma μₗ_actionTransport {p q : Γ} (g : p ⟶ q) (a : H) (X : C p) :
+@[simp]
+lemma actionTransport_μₗ {p q : Γ} (g : p ⟶ q) (a : H) (X : C p) :
     μₗ (L.actionTransport g) (Discrete.mk a) X = (L.transportCommIso g a).inv.app X :=
   (rfl)
 
@@ -83,7 +85,7 @@ lemma actionTransportId_eq_transportId (p : Γ) :
 instance isLeftLinear_actionTransportId_hom (p : Γ) :
     NatTrans.IsLeftLinear (L.actionTransportId p).hom (Discrete H) :=
   -- The lineators of transport are by definition the components of `L.transportCommIso`, see
-  -- `δₗ_actionTransport`, and those of the identity functor are identities.
+  -- `actionTransport_δₗ`, and those of the identity functor are identities.
   .of_app_comp_δₗ _ fun a X ↦
     (Category.comp_id _).trans (L.transportCommIso_id p a.as X).symm
 
@@ -103,7 +105,7 @@ instance isLeftLinear_actionTransportComp_hom {p q r : Γ} (g : p ⟶ q) (h : q 
     (gh : p ⟶ r) (hgh : g ≫ h = gh) :
     NatTrans.IsLeftLinear (L.actionTransportComp g h gh hgh).hom (Discrete H) :=
   -- The lineators of transport are by definition the components of `L.transportCommIso`, see
-  -- `δₗ_actionTransport`, and those of a composite functor are composites.
+  -- `actionTransport_δₗ`, and those of a composite functor are composites.
   .of_app_comp_δₗ _ fun a X ↦
     (L.transportCommIso_comp g h gh hgh a.as X).symm.trans (Category.assoc _ _ _).symm
 
@@ -159,8 +161,9 @@ variable (R : Type*) [Semiring R] [∀ p, Preadditive (C p)] [∀ p, CategoryThe
 
 /-- If the lift is scalar-linear, so are its equivariant transport functors. -/
 instance linear_actionTransport [IsLinear R L] {p q : Γ} (g : p ⟶ q) :
-    (L.actionTransport g).Linear R :=
-  IsLinear.linear_transport (L := L) g
+    (L.actionTransport g).Linear R := by
+  rw [actionTransport_eq_transport]
+  exact IsLinear.linear_transport g
 
 end Linear
 

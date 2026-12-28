@@ -25,9 +25,9 @@ isomorphism followed by evaluation at `q` (`TauCeti.CurrentAlgebra.slTwoCentralC
 
 * A discrete module lies in the fibre at `q` exactly when each mode `Sₙ` acts on it by the scalar
   `q_{-n-2}` (`TauCeti.CurrentAlgebra.slTwoCriticalModules_iff_slTwoSugawaraMode_smul`).
-* The fibres at two different series have only the zero modules in common
-  (`TauCeti.CurrentAlgebra.subsingleton_of_slTwoCriticalModules`,
-  `TauCeti.CurrentAlgebra.subsingleton_of_slTwoCriticalModules_of_iso`).
+* Every morphism between modules in the fibres at two different series is zero
+  (`TauCeti.CurrentAlgebra.eq_zero_of_slTwoCriticalModules`), so these fibres have only the zero
+  modules in common (`TauCeti.CurrentAlgebra.subsingleton_of_slTwoCriticalModules`).
 
 A matrix `g ∈ SL₂(K⸨t⸩)` acts on `Û` by the automorphism with
 `g · ι(u) = ι(g u g⁻¹) - 2 Res tr(g⁻¹ g' u)`
@@ -91,22 +91,22 @@ theorem slTwoCriticalModules_iff_slTwoSugawaraMode_smul {q : K⸨X⸩} {M : Modu
     (continuous_slTwoCentralCharacter h q) (dense_adjoin_range_slTwoSugawaraMode h) hM]
   simp
 
+/-- **Morphisms between different critical fibres are zero**: every morphism from a module in the
+fibre at `q` to a module in the fibre at `q' ≠ q` is zero. In particular no functor between the two
+fibres sends a nonzero module to an isomorphic one. -/
+theorem eq_zero_of_slTwoCriticalModules {q q' : K⸨X⸩} (hq : q ≠ q') {M N : ModuleCat.{v} Û}
+    (hM : slTwoCriticalModules h q M) (hN : slTwoCriticalModules h q' N) (f : M ⟶ N) : f = 0 := by
+  obtain ⟨z, hz⟩ := DFunLike.exists_ne ((slTwoCentralCharacter_injective h).ne hq)
+  exact eq_zero_of_centralCharacterModules
+    ((discreteCentralCharacterModules_iff _ M).1 hM).2
+    ((discreteCentralCharacterModules_iff _ N).1 hN).2 (sub_ne_zero.2 hz).isUnit f
+
 /-- **Different critical fibres are disjoint**: a module in the fibres at two different Laurent
 series is zero. -/
 theorem subsingleton_of_slTwoCriticalModules {q q' : K⸨X⸩} (hq : q ≠ q') {M : ModuleCat.{v} Û}
-    (hM : slTwoCriticalModules h q M) (hM' : slTwoCriticalModules h q' M) : Subsingleton M := by
-  obtain ⟨z, hz⟩ := DFunLike.exists_ne ((slTwoCentralCharacter_injective h).ne hq)
-  exact subsingleton_of_centralCharacterModules
-    ((discreteCentralCharacterModules_iff _ M).1 hM).2
-    ((discreteCentralCharacterModules_iff _ M).1 hM').2 (sub_ne_zero.2 hz).isUnit
-
-/-- **Modules in different critical fibres are not isomorphic**, unless they are zero: a module in
-the fibre at `q` which is isomorphic to a module in the fibre at `q' ≠ q` is zero. In particular no
-functor between the two fibres sends a nonzero module to an isomorphic one. -/
-theorem subsingleton_of_slTwoCriticalModules_of_iso {q q' : K⸨X⸩} (hq : q ≠ q')
-    {M N : ModuleCat.{v} Û} (hM : slTwoCriticalModules h q M) (hN : slTwoCriticalModules h q' N)
-    (e : N ≅ M) : Subsingleton M :=
-  subsingleton_of_slTwoCriticalModules h hq hM ((slTwoCriticalModules h q').prop_of_iso e hN)
+    (hM : slTwoCriticalModules h q M) (hM' : slTwoCriticalModules h q' M) : Subsingleton M :=
+  ModuleCat.subsingleton_of_isZero
+    ((Limits.IsZero.iff_id_eq_zero M).2 (eq_zero_of_slTwoCriticalModules h hq hM hM' (𝟙 M)))
 
 /-! ### The action of the loop group -/
 

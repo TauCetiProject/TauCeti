@@ -90,8 +90,9 @@ lemma transport_eq_val_transport {p q : Γ} (g : p ⟶ q) : L.transport g = L.va
   L.val.actionTransport_eq_transport g
 
 /-- The transport functors are `R`-linear. -/
-instance linear_transport {p q : Γ} (g : p ⟶ q) : (L.transport g).Linear R :=
-  L.isLinear.linear_transport g
+instance linear_transport {p q : Γ} (g : p ⟶ q) : (L.transport g).Linear R := by
+  rw [transport_eq_val_transport]
+  exact L.isLinear.linear_transport g
 
 /-- The transport functors are equivariant for the twists by `H`. -/
 instance leftLinearTransport {p q : Γ} (g : p ⟶ q) :
@@ -103,23 +104,25 @@ instance leftLinearTransport {p q : Γ} (g : p ⟶ q) :
 
 /-- The oplax lineators of a transport functor are the isomorphisms of the underlying lift commuting
 transport with the twists. -/
-lemma δₗ_transport {p q : Γ} (g : p ⟶ q) (h : H)
+@[simp]
+lemma transport_δₗ {p q : Γ} (g : p ⟶ q) (h : H)
     (M : (discreteCentralCharacterModules.{v} (χ p)).FullSubcategory) :
     letI := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
     letI := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ q) ha (hχ q)
     δₗ (L.transport g) (Discrete.mk h) M = (L.val.transportCommIso g h).hom.app M :=
   letI (p : Γ) := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
-  L.val.δₗ_actionTransport g h M
+  L.val.actionTransport_δₗ g h M
 
 /-- The lax lineators of a transport functor are the inverses of the isomorphisms of the underlying
 lift commuting transport with the twists. -/
-lemma μₗ_transport {p q : Γ} (g : p ⟶ q) (h : H)
+@[simp]
+lemma transport_μₗ {p q : Γ} (g : p ⟶ q) (h : H)
     (M : (discreteCentralCharacterModules.{v} (χ p)).FullSubcategory) :
     letI := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
     letI := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ q) ha (hχ q)
     μₗ (L.transport g) (Discrete.mk h) M = (L.val.transportCommIso g h).inv.app M :=
   letI (p : Γ) := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
-  L.val.μₗ_actionTransport g h M
+  L.val.actionTransport_μₗ g h M
 
 /-- Transport along an identity is isomorphic to the identity functor. -/
 def transportId (p : Γ) : L.transport (𝟙 p) ≅ 𝟭 _ :=
@@ -244,6 +247,24 @@ lemma actionOfHom_map_app_toFunctor {x y : LocallyDiscrete (SingleObj M)} (m : x
     (((L.actionOfHom φ).map m).app b).toFunctor = L.transport (φ m.as).asHom :=
   rfl
 
+/-- The functor by which `m` acts commutes with the twists by the isomorphisms of transport along
+`φ m`. -/
+@[simp]
+lemma actionOfHom_map_naturality_hom_toNatTrans_app {x y : LocallyDiscrete (SingleObj M)}
+    (m : x ⟶ y) {b c : LocallyDiscrete (SingleObj H)} (h : b ⟶ c)
+    (X : (discreteCentralCharacterModules.{v} (χ p)).FullSubcategory) :
+    (((L.actionOfHom φ).map m).naturality h).hom.toNatTrans.app X =
+      (L.val.transportCommIso (φ m.as).asHom h.as).hom.app X :=
+  rfl
+
+@[simp]
+lemma actionOfHom_map_naturality_inv_toNatTrans_app {x y : LocallyDiscrete (SingleObj M)}
+    (m : x ⟶ y) {b c : LocallyDiscrete (SingleObj H)} (h : b ⟶ c)
+    (X : (discreteCentralCharacterModules.{v} (χ p)).FullSubcategory) :
+    (((L.actionOfHom φ).map m).naturality h).inv.toNatTrans.app X =
+      (L.val.transportCommIso (φ m.as).asHom h.as).inv.app X :=
+  rfl
+
 /-- The unit comparison of the action of `M` is the identity isomorphism of transport, after
 identifying `φ 1` with `𝟙 p`. -/
 @[simp]
@@ -254,6 +275,8 @@ lemma actionOfHom_mapId_hom_as_app_toNatTrans_app (x : LocallyDiscrete (SingleOb
       eqToHom (congrArg (fun g : End p ↦ (L.transport g.asHom).obj X) φ.map_one) ≫
         (L.transportId p).hom.app X := by
   rw [transportId_eq_val_transportId]
+  -- By definition `L.actionOfHom φ` is the action `equivariantActionOfHom φ` of `L.val`, and the
+  -- transport functors are those of `L.val`.
   exact L.val.normalizedTransport.equivariantActionOfHom_mapId_hom_as_app_toNatTrans_app φ x b X
 
 /-- The inverse of the unit comparison of the action of `M` is the inverse of the identity
@@ -266,6 +289,8 @@ lemma actionOfHom_mapId_inv_as_app_toNatTrans_app (x : LocallyDiscrete (SingleOb
       (L.transportId p).inv.app X ≫
         eqToHom (congrArg (fun g : End p ↦ (L.transport g.asHom).obj X) φ.map_one.symm) := by
   rw [transportId_eq_val_transportId]
+  -- By definition `L.actionOfHom φ` is the action `equivariantActionOfHom φ` of `L.val`, and the
+  -- transport functors are those of `L.val`.
   exact L.val.normalizedTransport.equivariantActionOfHom_mapId_inv_as_app_toNatTrans_app φ x b X
 
 /-- The composition comparison of the action of `M` at `m ≫ n`, which is the product `n * m`, is
@@ -278,6 +303,8 @@ lemma actionOfHom_mapComp_hom_as_app_toNatTrans_app {x y z : LocallyDiscrete (Si
       (L.transportComp (φ m.as).asHom (φ n.as).asHom (φ (m ≫ n).as).asHom
         (congrArg End.asHom (φ.map_mul n.as m.as)).symm).inv.app X := by
   rw [transportComp_eq_val_transportComp]
+  -- By definition `L.actionOfHom φ` is the action `equivariantActionOfHom φ` of `L.val`, and the
+  -- transport functors are those of `L.val`.
   exact L.val.normalizedTransport.equivariantActionOfHom_mapComp_hom_as_app_toNatTrans_app φ m n b X
 
 /-- The inverse of the composition comparison of the action of `M` at `m ≫ n`, which is the
@@ -290,6 +317,8 @@ lemma actionOfHom_mapComp_inv_as_app_toNatTrans_app {x y z : LocallyDiscrete (Si
       (L.transportComp (φ m.as).asHom (φ n.as).asHom (φ (m ≫ n).as).asHom
         (congrArg End.asHom (φ.map_mul n.as m.as)).symm).hom.app X := by
   rw [transportComp_eq_val_transportComp]
+  -- By definition `L.actionOfHom φ` is the action `equivariantActionOfHom φ` of `L.val`, and the
+  -- transport functors are those of `L.val`.
   exact L.val.normalizedTransport.equivariantActionOfHom_mapComp_inv_as_app_toNatTrans_app φ m n b X
 
 end Action
@@ -316,6 +345,28 @@ lemma pullback_transport (ψ : Λ ⥤ Γ) {l l' : Λ} (g : l ⟶ l') :
   rw [transport_eq_val_transport, transport_eq_val_transport, pullback_val]
   exact L.val.pullback_transport ψ g
 
+/-- The oplax lineators of the transport functors of the pullback along `ψ` are those of `L` along the
+image of `ψ`. -/
+lemma pullback_transport_δₗ (ψ : Λ ⥤ Γ) {l l' : Λ} (g : l ⟶ l') (h : H)
+    (M : (discreteCentralCharacterModules.{v} (χ (ψ.obj l))).FullSubcategory) :
+    letI (p : Γ) := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
+    δₗ ((L.pullback ψ).transport g) (Discrete.mk h) M =
+      δₗ (L.transport (ψ.map g)) (Discrete.mk h) M := by
+  rw [transport_δₗ, transport_δₗ]
+  -- The transport functors of a lift are by definition those of its underlying lift.
+  exact congr($(L.val.pullback_transportCommIso ψ g h).hom.app M)
+
+/-- The lax lineators of the transport functors of the pullback along `ψ` are those of `L` along the
+image of `ψ`. -/
+lemma pullback_transport_μₗ (ψ : Λ ⥤ Γ) {l l' : Λ} (g : l ⟶ l') (h : H)
+    (M : (discreteCentralCharacterModules.{v} (χ (ψ.obj l))).FullSubcategory) :
+    letI (p : Γ) := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
+    μₗ ((L.pullback ψ).transport g) (Discrete.mk h) M =
+      μₗ (L.transport (ψ.map g)) (Discrete.mk h) M := by
+  rw [transport_μₗ, transport_μₗ]
+  -- The transport functors of a lift are by definition those of its underlying lift.
+  exact congr($(L.val.pullback_transportCommIso ψ g h).inv.app M)
+
 /-- The composition isomorphisms of the pullback along `ψ` are those of `L` along the image of
 `ψ`. -/
 @[simp]
@@ -329,6 +380,7 @@ lemma pullback_transportComp (ψ : Λ ⥤ Γ) {l l' l'' : Λ} (g : l ⟶ l') (h 
 
 /-- The identity isomorphism of the pullback along `ψ` at `l` is that of `L` at `ψ l`, after
 identifying `ψ.map (𝟙 l)` with `𝟙 (ψ l)`. -/
+@[simp]
 lemma pullback_transportId_hom_app (ψ : Λ ⥤ Γ) (l : Λ)
     (M : (discreteCentralCharacterModules.{v} (χ (ψ.obj l))).FullSubcategory) :
     ((L.pullback ψ).transportId l).hom.app M =
