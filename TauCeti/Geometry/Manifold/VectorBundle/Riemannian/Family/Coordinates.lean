@@ -78,11 +78,9 @@ private theorem contMDiffOn_inCoordinates_of_coefficients {n : ℕ∞ω} [ENat.L
     simp [e, hom_trivializationAt_baseSet, TangentBundle.trivializationAt_baseSet, hz.2]
   have hsmooth := hg.mono
     (prod_mono (Subset.rfl : J ⊆ J) (subset_univ (chartAt H x₀).source))
-  have hmetric (t : ℝ) (x : M) : (g t).toNondegenerateMetric x = (g t).inner x := by
-    ext v w
-    exact ContMDiffRiemannianMetric.toNondegenerateMetric_apply _ _ _ _
   simp_rw [Manifold.ContMDiffNondegenerateMetric.inCoordinates_eq_tangentBilinFormInCoordinates,
-    Manifold.tangentBilinFormInCoordinates_def, hmetric]
+    Manifold.tangentBilinFormInCoordinates_def,
+    ContMDiffRiemannianMetric.toNondegenerateMetric_eq_inner]
   simpa only [hom_trivializationAt_apply, e] using
     ((Trivialization.contMDiffOn_iff (e := e) he).mp hsmooth).2
 

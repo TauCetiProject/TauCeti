@@ -34,6 +34,8 @@ disc of dimension `k`, which is connected.
 * `TauCeti.IsAdaptedPseudoGradient.exists_isSmoothEmbedding_unitBall_unstableSet`: `W^u(x)` is an
   embedded open disc of dimension `k`.
 * `TauCeti.IsAdaptedPseudoGradient.isNullSet_unstableSet`: `W^u(x)` is null when `k < n`.
+* `TauCeti.IsAdaptedPseudoGradient.isNullSet_compl_iUnion_unstableSet`: the unstable manifolds of
+  the critical points of index `n` cover `M` up to a null set.
 * `TauCeti.IsAdaptedPseudoGradient.exists_mem_unstableSet_ne`: `W^u(x)` is not a point when
   `k ≠ 0`.
 * `TauCeti.IsAdaptedPseudoGradient.isPreconnected_unstableSet_diff_singleton`: `W^u(x) \ {x}` is
@@ -100,6 +102,23 @@ theorem isNullSet_unstableSet [MeasurableSpace E] [BorelSpace E] (hf : IsMorse �
   rw [← hrange, ← image_univ]
   exact isNullSet_image_of_finrank_lt_finrank (by simpa using hind)
     fun y _ ↦ hι.contMDiff.mdifferentiableAt (by simp)
+
+/-- **The unstable manifolds of top index cover `M` up to a null set.** Every point of `M` lies on
+the unstable manifold of a critical point, and those of index less than `dim M` are null. -/
+theorem isNullSet_compl_iUnion_unstableSet [MeasurableSpace E] [BorelSpace E]
+    (hf : IsMorse 𝓘(ℝ, E) f) :
+    IsNullSet 𝓘(ℝ, E) (⋃ p : {p : criticalPoints 𝓘(ℝ, E) f //
+      manifoldMorseIndex 𝓘(ℝ, E) f p = Module.finrank ℝ E}, hX.flow.unstableSet p.val.val)ᶜ := by
+  have hN : IsNullSet 𝓘(ℝ, E) (⋃ x ∈ {x : M | mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0 ∧
+      manifoldMorseIndex 𝓘(ℝ, E) f x < Module.finrank ℝ E}, hX.flow.unstableSet x) :=
+    IsNullSet.biUnion (hf.finite_criticalPoints.subset
+      fun _ hx ↦ mem_criticalPoints_iff_mfderiv_eq_zero.2 (by exact hx.1)).countable
+      fun x hx ↦ hX.isNullSet_unstableSet hf hx.1 hx.2
+  refine hN.mono fun y hy ↦ ?_
+  obtain ⟨x, hx, hyx⟩ := hX.exists_tendsto_atBot y
+  have hyx := Flow.mem_unstableSet.2 hyx
+  refine mem_biUnion ⟨hx, manifoldMorseIndex_le_finrank.lt_of_ne fun h ↦ hy ?_⟩ hyx
+  exact mem_iUnion.2 ⟨⟨⟨x, mem_criticalPoints_iff_mfderiv_eq_zero.2 hx⟩, h⟩, hyx⟩
 
 /-- **The unstable manifold of a critical point of positive index is not a point.** -/
 theorem exists_mem_unstableSet_ne (hf : IsMorse 𝓘(ℝ, E) f) (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0)
