@@ -79,8 +79,8 @@ show that `d` is a product of Dennis–Stein words.
 
 ## References
 
-* R. K. Dennis, M. R. Stein, *K₂ of radical ideals and semi-local rings*, in *Algebraic K-theory
-  II*, Lecture Notes in Math. 342 (1973), Theorem 2.1, p. 287, and Lemma 2.3, pp. 288–289.
+* R. K. Dennis, M. R. Stein, *K₂ of radical ideals and semi-local rings revisited*, in *Algebraic
+  K-theory II*, Lecture Notes in Math. 342 (1973), Theorem 2.1, p. 287, and Lemma 2.3, pp. 288–289.
 * F. Keune, *The relativization of K₂*, J. Algebra 54 (1978), 159–177.
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
   Mathematics 145 (2013), Chapter III, 5.11.

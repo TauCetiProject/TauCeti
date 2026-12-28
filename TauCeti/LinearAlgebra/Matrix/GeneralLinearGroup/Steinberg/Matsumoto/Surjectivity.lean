@@ -28,8 +28,8 @@ isomorphism for a field is `TauCeti.SymbolGroup.equivAlgebraicK2`.
 
 ## References
 
-* R. K. Dennis, M. R. Stein, *K₂ of radical ideals and semi-local rings*, in *Algebraic K-theory
-  II*, Lecture Notes in Math. 342 (1973), Theorem 2.7, pp. 292–293, for semilocal rings.
+* R. K. Dennis, M. R. Stein, *K₂ of radical ideals and semi-local rings revisited*, in *Algebraic
+  K-theory II*, Lecture Notes in Math. 342 (1973), Theorem 2.7, pp. 292–293, for semilocal rings.
 * J. Milnor, *Introduction to Algebraic K-Theory*, Annals of Mathematics Studies 72 (1971),
   Corollary 9.13, for the generation of `K₂` of a field by symbols.
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
