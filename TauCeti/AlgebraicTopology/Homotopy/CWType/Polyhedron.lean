@@ -95,10 +95,10 @@ structure LabelledSimplex where
 namespace LabelledSimplex
 
 /-- The closed simplex on `s`, as a set of vectors of barycentric coordinates. -/
-abbrev hull (s : Finset N) : Set (N →₀ ℝ) :=
+private abbrev hull (s : Finset N) : Set (N →₀ ℝ) :=
   convexHull ℝ (s.image (fun v => Finsupp.single v (1 : ℝ)) : Set (N →₀ ℝ))
 
-theorem hull_mono {s t : Finset N} (h : s ⊆ t) : hull s ⊆ hull t :=
+private theorem hull_mono {s t : Finset N} (h : s ⊆ t) : hull s ⊆ hull t :=
   convexHull_mono (Finset.coe_subset.2 (Finset.image_subset_image h))
 
 /-- Labelled simplices are ordered by restriction to faces. -/
@@ -211,7 +211,7 @@ theorem faceSimplex_map_apply (j : κ ↪ N) (ψ : C(Realization L, Y))
 
 /-- The polyhedron of the barycentric subdivision of `L`, which is by definition the order complex
 of the poset of faces of `L`. -/
-abbrev Sd (L : AbstractSimplicialComplex κ) : Type v :=
+private abbrev Sd (L : AbstractSimplicialComplex κ) : Type v :=
   Realization (orderComplex (Face L.toPreAbstractSimplicialComplex))
 
 /-- The map of polyhedra induced by `faceSimplex j ψ`. -/
@@ -475,7 +475,7 @@ theorem lift_vertex {κ : Type v} {L : AbstractSimplicialComplex κ} (j : κ ↪
   rw [AbstractSimplicialComplex.orderComplexMap_apply]
 
 /-- Every point is joined by a path to a vertex given by a point of `Y`, for almost every label. -/
-theorem joined_basePoint (x : Model N Y) :
+theorem exists_joined_basePoint (x : Model N Y) :
     ∃ (S : Finset N) (y : Y), ∀ v ∉ S, Joined x (basePoint v y) := by
   obtain ⟨A, hA⟩ :=
     AbstractSimplicialComplex.exists_isGreatest_of_mem_orderComplex (support_mem _ x)
@@ -498,8 +498,8 @@ theorem joined_basePoint (x : Model N Y) :
 
 theorem joined_of_joined_eval {x x' : Model ℕ Y} (h : Joined (eval x) (eval x')) :
     Joined x x' := by
-  obtain ⟨S, y, hS⟩ := joined_basePoint x
-  obtain ⟨S', y', hS'⟩ := joined_basePoint x'
+  obtain ⟨S, y, hS⟩ := exists_joined_basePoint x
+  obtain ⟨S', y', hS'⟩ := exists_joined_basePoint x'
   have hT := (S ∪ S').finite_toSet.infinite_compl
   let j : Fin 2 ↪ ℕ := Fin.valEmbedding.trans ((hT.natEmbedding _).trans (.subtype _))
   have hj (v) : j v ∉ S ∪ S' := (hT.natEmbedding _ v).property
@@ -585,7 +585,7 @@ public theorem exists_isWeakHomotopyEquivalence_realization_orderComplex (Y : Ty
   refine ⟨LabelledSimplex ℕ Y, _, eval, ContinuousMap.isWeakHomotopyEquivalence_iff_joined.2
     ⟨fun y ↦ ⟨basePoint 0 y, by rw [eval_basePoint]⟩, fun _ _ ↦ joined_of_joined_eval,
       fun n x ↦ ⟨injective_homotopyGroupMap_eval n x, ?_⟩⟩⟩
-  obtain ⟨S, y, hS⟩ := joined_basePoint x
+  obtain ⟨S, y, hS⟩ := exists_joined_basePoint x
   obtain ⟨v, hv⟩ := Infinite.exists_notMem_finset S
   obtain ⟨γ⟩ := hS v hv
   exact ((eval.bijective_map_iff_of_path γ).2
