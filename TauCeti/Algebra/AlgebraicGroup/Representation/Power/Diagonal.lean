@@ -225,12 +225,8 @@ modules. -/
 @[simp]
 theorem diagonalExternalTensorIso_inv_toLinearMap (V : PowerRep R H I) (W : PowerRep R H J) :
     (diagonalExternalTensorIso V W).inv.hom.hom.toLinearMap = LinearMap.id := by
-  have h := congrArg (·.hom.hom.toLinearMap) (diagonalExternalTensorIso V W).inv_hom_id
-  rw [ObjectProperty.FullSubcategory.comp_hom, FGComoduleCat.toLinearMap_comp,
-    ObjectProperty.FullSubcategory.id_hom, FGComoduleCat.toLinearMap_id] at h
   refine LinearMap.ext fun x ↦ ?_
-  have hx := LinearMap.congr_fun h x
-  rw [LinearMap.comp_apply] at hx
+  have hx := (diagonalExternalTensorIso V W).inv_hom_id_apply x
   exact (LinearMap.congr_fun (diagonalExternalTensorIso_hom_toLinearMap V W) _).symm.trans hx
 
 /-! ### Maps between the unit and an external tensor product on the diagonal -/
@@ -628,11 +624,10 @@ theorem diagonalIso_hom_comp_η :
       (η (PowerRep.diagonal R H I ⋙ T.functor Unit)).hom := by
   have h := congrArg Action.Hom.hom
     (NatTrans.IsMonoidal.app_comp_η (T.pullbackIso fun _ : I ↦ ()).hom)
-  rw [Action.comp_hom, Functor.OplaxMonoidal.comp_η (T.functor I), Action.comp_hom,
-    Action.res_η_hom, Action.res_map_hom] at h
+  rw [Action.comp_hom, Action.comp_res_η_hom] at h
   rw [diagonalIso_hom]
   -- `Functor.comp_obj` and `Action.res_obj_V` identify the objects of `h` with those of the goal.
-  exact (congrArg (_ ≫ ·) (Category.comp_id _)).symm.trans h
+  exact h
 
 /-- `diagonalIso` is compatible with the inverse tensor maps. -/
 theorem diagonalIso_hom_comp_δ (V W : PowerRep R H I) :
@@ -641,11 +636,10 @@ theorem diagonalIso_hom_comp_δ (V W : PowerRep R H I) :
         ((T.diagonalIso V).hom ⊗ₘ (T.diagonalIso W).hom) := by
   have h := congrArg Action.Hom.hom (NatTrans.IsMonoidal.δ_comp_tensorHom_app
     (T.pullbackIso fun _ : I ↦ ()).hom V W)
-  rw [Action.comp_hom, Action.comp_hom, Functor.OplaxMonoidal.comp_δ (T.functor I),
-    Action.comp_hom, Action.res_δ_hom, Action.res_map_hom, Action.tensorHom_hom] at h
+  rw [Action.comp_hom, Action.comp_hom, Action.comp_res_δ_hom, Action.tensorHom_hom] at h
   simp only [diagonalIso_hom]
   -- `Functor.comp_obj` and `Action.res_obj_V` identify the objects of `h` with those of the goal.
-  exact (congrArg (_ ≫ ·) (Category.comp_id _)).symm.trans h.symm
+  exact h.symm
 
 /-- The value of the functor for one point at `PowerRep.diagonalExternalTensorIso` is compatible
 with `externalTensorIso`: the restriction to the diagonal of the external tensor product has the
@@ -687,18 +681,20 @@ theorem map_toDiagonalExternalTensor_comp_diagonalIso_hom {V W : PowerRep R H I}
     (Action.forget E _).mapIso (T.externalTensorIso V W)
   have h1 : _ = (T.diagonalIso (PowerRep.externalTensor V W)).hom ≫ e.hom :=
     T.map_diagonalExternalTensorIso_hom_comp_δ V W
-  have h2 := T.diagonalIso_hom_comp_δ V W
-  have h3 := T.diagonalIso_hom_naturality a
-  have h4 := T.ε_comp_diagonalIso_hom (I := I)
-  rw [Functor.OplaxMonoidal.comp_δ, Action.comp_hom, Category.assoc] at h2
-  rw [Functor.LaxMonoidal.comp_ε, Action.comp_hom, Category.assoc] at h4
-  have h5 : ((T.functor Unit).map (PowerRep.diagonalExternalTensorIso V W).inv).hom ≫
-      ((T.functor Unit).map (PowerRep.diagonalExternalTensorIso V W).hom).hom = 𝟙 _ := by
-    rw [← Action.comp_hom, Iso.inv_hom_id_map, Action.id_hom]
+  have h2 := congrArg Action.Hom.hom
+    (NatTrans.ε_map_comp_δ_comp_tensorHom_app (T.pullbackIso fun _ : I ↦ ()).hom a)
+  simp only [Action.comp_hom, Action.comp_res_ε_hom, Action.comp_res_δ_hom,
+    Action.tensorHom_hom] at h2
+  simp only [Functor.LaxMonoidal.comp_ε, Functor.OplaxMonoidal.comp_δ, Functor.comp_map,
+    Action.comp_hom, Action.res_map_hom, Category.assoc, ← diagonalIso_hom] at h2
+  have h3 := Action.inv_hom_hom
+    ((T.functor Unit).mapIso (PowerRep.diagonalExternalTensorIso V W))
+  rw [Functor.mapIso_inv, Functor.mapIso_hom] at h3
   refine e.eq_comp_inv.mpr ((Category.assoc _ _ _).trans ?_)
   rw [← h1]
-  simp only [Functor.map_comp, Action.comp_hom, Category.assoc, reassoc_of% h5]
-  rw [← h2, reassoc_of% h3, reassoc_of% h4]
+  simp only [Functor.map_comp, Action.comp_hom, Category.assoc, reassoc_of% h3]
+  -- `Functor.comp_obj` and `Action.res_obj_V` identify the objects of `h2` with those of the goal.
+  exact h2
 
 /-- The value of the functor of one leg at `ofDiagonalExternalTensor b` is the image of `b`
 under the functor for `I`, up to the comparisons with the value at `V ⊠ W`. -/
@@ -714,19 +710,22 @@ theorem diagonalIso_inv_comp_map_ofDiagonalExternalTensor {V W : PowerRep R H I}
     (Action.forget E _).mapIso (T.externalTensorIso V W)
   have h1 : _ = (T.diagonalIso (PowerRep.externalTensor V W)).hom ≫ e.hom :=
     T.map_diagonalExternalTensorIso_hom_comp_δ V W
-  have h2 := T.μ_comp_diagonalIso_hom V W
-  have h3 := T.diagonalIso_hom_naturality b
-  have h4 := T.diagonalIso_hom_comp_η (I := I)
-  rw [Functor.OplaxMonoidal.comp_η, Action.comp_hom] at h4
-  have h5 : (δ (T.functor Unit) ((PowerRep.diagonal R H I).obj V)
-      ((PowerRep.diagonal R H I).obj W)).hom ≫ (μ (T.functor Unit) _ _).hom = 𝟙 _ := by
-    rw [← Action.comp_hom, Functor.Monoidal.δ_μ, Action.id_hom]
-  rw [Functor.LaxMonoidal.comp_μ, Action.comp_hom, Category.assoc] at h2
+  have h2 := congrArg Action.Hom.hom
+    (NatTrans.tensorHom_app_comp_μ_map_comp_η (T.pullbackIso fun _ : I ↦ ()).hom b)
+  simp only [Action.comp_hom, Action.comp_res_μ_hom, Action.comp_res_η_hom,
+    Action.tensorHom_hom] at h2
+  simp only [Functor.LaxMonoidal.comp_μ, Functor.OplaxMonoidal.comp_η, Functor.comp_map,
+    Action.comp_hom, Action.res_map_hom, Category.assoc, ← diagonalIso_hom] at h2
+  have h3 := Action.inv_hom_hom (Functor.Monoidal.μIso (T.functor Unit)
+    ((PowerRep.diagonal R H I).obj V) ((PowerRep.diagonal R H I).obj W))
+  rw [Functor.Monoidal.μIso_inv, Functor.Monoidal.μIso_hom] at h3
   refine (T.diagonalIso (PowerRep.externalTensor V W)).inv_comp_eq.mpr ?_
   refine Eq.trans ?_ (Category.assoc _ e.hom _)
   rw [← h1]
   simp only [Functor.map_comp, Action.comp_hom, Category.assoc]
-  rw [← reassoc_of% h2, ← reassoc_of% h3, h4, reassoc_of% h5]
+  -- `Functor.comp_obj` and `Action.res_obj_V` identify the objects of `h2` with those of the goal.
+  refine Eq.trans ?_ (congrArg (_ ≫ _ ≫ ·) h2.symm)
+  rw [reassoc_of% h3]
 
 /-- `diagonalIso` takes the action of `γ : Γ` on the one leg to the action of the constant tuple. -/
 theorem ρ_const_comp_diagonalIso_hom (V : PowerRep R H I) (γ : Γ) :

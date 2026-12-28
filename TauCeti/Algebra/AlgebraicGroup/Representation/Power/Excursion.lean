@@ -346,12 +346,8 @@ between the comparison with the functor for `I` and the counit map. -/
 theorem annihilation_map (V : PowerRep R H I) (j : (PowerRep.diagonal R H I).obj V ⟶ 𝟙_ _) :
     L.annihilation h hp V ((repRestrictProjective n).map j ≫ η (repRestrictProjective n)) =
       (T.diagonalIso V).inv ≫ ((T.functor Unit).map j ≫ η (T.functor Unit)).hom := by
-  have h1 : η (T.underlying Unit) = (η (T.functor Unit)).hom := by
-    rw [Functor.OplaxMonoidal.comp_η, Action.forget_η, Action.forget_map]
-    -- `Action.forget_obj` and `Action.tensorUnit_V` identify the objects of the identity.
-    exact Category.comp_id _
   rw [annihilation_apply, Category.assoc, Functor.Monoidal.η_ε, Category.comp_id, extension_map,
-    Action.comp_hom, h1]
+    Action.comp_hom, Action.comp_forget_η]
   -- `Functor.comp_map` and `Action.forget_map` give the value of `T.underlying Unit` at `j`.
   rfl
 
