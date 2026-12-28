@@ -66,16 +66,14 @@ theorem laplaceTransform_renewalMeasure (F : Measure ℝ≥0) [IsFiniteMeasure F
 /-- **The integrated renewal theorem.** If the tail of a probability law `F` on `ℝ≥0` is
 regularly varying with index `-α`, `α < 1`, the product of its renewal mass on `[0, x]` and its
 tail at `x` tends to `(Γ(1 + α) Γ(1 - α))⁻¹`. -/
-theorem tendsto_renewalMeasure_Iic_mul_tailFn (F : Measure ℝ≥0) [IsProbabilityMeasure F]
+theorem tendsto_renewalMeasure_real_Iic_mul_tailFn (F : Measure ℝ≥0) [IsProbabilityMeasure F]
     {α : ℝ} (hα : α < 1) (hF : IsRegularlyVarying (-α) (tailFn F)) :
     Tendsto (fun x : ℝ≥0 ↦ F.renewalMeasure.real (Iic x) * tailFn F x) atTop
       (𝓝 (Real.Gamma (1 + α) * Real.Gamma (1 - α))⁻¹) := by
   have htail : 0 < F ({0} : Set ℝ≥0)ᶜ := by
-    have hset : {p : ℝ≥0 | 0 < (p : ℝ)} = ({0} : Set ℝ≥0)ᶜ := by
-      ext p
-      simp [pos_iff_ne_zero]
-    rw [← hset, ← measureReal_pos_iff, ← tailFn_def]
-    exact hF.pos_of_antitone (antitone_tailFn F) 0
+    have hpos : 0 < tailFn F (↑(0 : ℝ≥0)) := hF.pos_of_antitone (antitone_tailFn F) 0
+    rwa [tailFn_coe, show Ioi (0 : ℝ≥0) = ({0} : Set ℝ≥0)ᶜ from Ioi_bot,
+      measureReal_pos_iff] at hpos
   have hlt {t : ℝ} (ht : 0 < t) : laplaceTransform F t < 1 := by
     simpa only [probReal_univ] using F.laplaceTransform_lt_measureReal_univ ht htail
   have hΓ := Real.Gamma_pos_of_pos (sub_pos.mpr hα)
@@ -109,9 +107,8 @@ theorem isRegularlyVarying_massFunction_renewalMeasure
   have hΓ₁ := Real.Gamma_pos_of_pos (zero_lt_one.trans_le (le_add_of_nonneg_right hα₀))
   have hΓ₂ := Real.Gamma_pos_of_pos (sub_pos.mpr hα)
   refine hvar.of_tendsto_div ?_ (inv_pos.mpr (mul_pos hΓ₁ hΓ₂))
-  refine ((F.tendsto_renewalMeasure_Iic_mul_tailFn hα hF).comp
-    Real.tendsto_toNNReal_atTop).congr' ?_
-  filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
-  simp only [Function.comp_apply, ← massFunction_coe, Real.coe_toNNReal _ hx, div_inv_eq_mul]
+  rw [← NNReal.map_coe_atTop, Filter.tendsto_map'_iff]
+  simpa only [Function.comp_def, massFunction_coe, div_inv_eq_mul] using
+    F.tendsto_renewalMeasure_real_Iic_mul_tailFn hα hF
 
 end MeasureTheory.Measure

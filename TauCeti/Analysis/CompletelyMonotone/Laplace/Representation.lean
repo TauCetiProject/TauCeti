@@ -192,14 +192,13 @@ finite measure gives positive mass to the complement of zero. -/
 lemma _root_.MeasureTheory.Measure.laplaceTransform_lt_measureReal_univ
     (μ : Measure ℝ≥0) [IsFiniteMeasure μ] {t : ℝ} (ht : 0 < t) (hμ : 0 < μ ({0} : Set ℝ≥0)ᶜ) :
     laplaceTransform μ t < μ.real univ := by
-  have hs : {p : ℝ≥0 | 0 < (p : ℝ)} = ({0} : Set ℝ≥0)ᶜ := by
-    ext p
-    simp [pos_iff_ne_zero]
-  rw [laplaceTransform_eq_mgf]
-  change mgf (-((↑) : ℝ≥0 → ℝ)) μ t < μ.real univ
-  rw [mgf_neg]
+  have hpos : μ (Ioi (0 : ℝ≥0)) ≠ 0 := by
+    rw [show Ioi (0 : ℝ≥0) = ({0} : Set ℝ≥0)ᶜ from Ioi_bot]
+    exact hμ.ne'
+  rw [laplaceTransform_eq_mgf, ← Pi.neg_def ((↑) : ℝ≥0 → ℝ), mgf_neg]
   exact mgf_lt_measureReal_univ_of_nonneg_of_neg
-    (ae_of_all _ fun p ↦ p.coe_nonneg) (hs ▸ hμ.ne') (neg_neg_of_pos ht)
+    (ae_of_all _ fun p ↦ p.coe_nonneg)
+    (by simpa only [Ioi, NNReal.coe_pos] using hpos) (neg_neg_of_pos ht)
 
 /-- **A Markov tail bound through the Laplace transform.** For a finite measure on `ℝ≥0` and
 positive parameters `x` and `R`, the mass outside the closed ball of radius `R` is at most the
