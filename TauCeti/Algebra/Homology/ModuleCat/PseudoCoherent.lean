@@ -108,10 +108,6 @@ variable {K L : DerivedCategory (ModuleCat.{v} A)}
 theorem of_iso (hK : IsPseudoCoherent A K) (e : K ≅ L) : IsPseudoCoherent A L :=
   (IsPseudoCoherent A).prop_of_iso e hK
 
-/-- Every shift of a pseudo-coherent object is pseudo-coherent. -/
-theorem shift (hK : IsPseudoCoherent A K) (n : ℤ) : IsPseudoCoherent A (K⟦n⟧) :=
-  (IsPseudoCoherent A).le_shift n K hK
-
 /-- A pseudo-coherent object has bounded-above cohomology. -/
 theorem exists_isLE (hK : IsPseudoCoherent A K) : ∃ b : ℤ, DerivedCategory.IsLE K b := by
   obtain ⟨P, b, _, _, ⟨e⟩⟩ := (isPseudoCoherent_iff K).1 hK
