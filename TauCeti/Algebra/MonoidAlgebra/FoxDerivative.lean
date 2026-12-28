@@ -42,12 +42,14 @@ of length one.
 * `MonoidAlgebra.foxDerivative_single_of`: `∂(s)/∂t = δ_{st}` on the generators.
 * `MonoidAlgebra.foxDerivative_unique`: these two properties characterise `∂/∂t` among
   `R`-linear maps.
-* `MonoidAlgebra.sum_foxDerivative_mul_sub_one`: the fundamental formula
-  `∑ₛ (∂x/∂s) (s - 1) = x - ε(x)` for finitely many generators.
 * `MonoidAlgebra.linearIndependent_single_of_sub_one`: the elements `s - 1` are linearly
   independent over `R[F(ι)]`.
 * `MonoidAlgebra.basisKerAugmentationFreeGroup_repr_apply`: the coordinates of an element
   of the augmentation ideal in the basis `(s - 1)ₛ` are its Fox derivatives.
+* `MonoidAlgebra.hasFiniteSupport_foxDerivative`: for each `x`, only finitely many of its
+  Fox derivatives are nonzero.
+* `MonoidAlgebra.finsum_foxDerivative_mul_sub_one`: the fundamental formula
+  `∑ᶠ s, (∂x/∂s) (s - 1) = x - ε(x)` for an arbitrary type of generators.
 
 ## References
 
@@ -236,16 +238,31 @@ theorem basisKerAugmentationFreeGroup_repr_apply
   rw [Finsupp.linearCombination_apply, Finsupp.sum, Submodule.coe_sum, map_sum]
   simp [Finsupp.single_apply, foxDerivative_mul_single_of_sub_one]
 
-variable {R ι} in
-/-- **The fundamental formula of Fox calculus**: for finitely many generators,
-`∑ₛ (∂x/∂s) (s - 1) = x - ε(x)`, where `ε` is the augmentation. It is the expansion of
-`x - ε(x)` in the basis `MonoidAlgebra.basisKerAugmentationFreeGroup`. -/
-theorem sum_foxDerivative_mul_sub_one [Fintype ι] (x : MonoidAlgebra R (FreeGroup ι)) :
-    ∑ s, foxDerivative R s x * (single (FreeGroup.of s) 1 - 1) =
+variable {R ι}
+
+/-- Only finitely many Fox derivatives of `x` are nonzero, even when `ι` is infinite. -/
+theorem hasFiniteSupport_foxDerivative (x : MonoidAlgebra R (FreeGroup ι)) :
+    Function.HasFiniteSupport fun s ↦ foxDerivative R s x := by
+  let y : RingHom.ker (augmentation R (FreeGroup ι)) :=
+    ⟨x - algebraMap R _ (augmentation R (FreeGroup ι) x), by simp⟩
+  refine ((basisKerAugmentationFreeGroup R ι).repr y).hasFiniteSupport.subset fun s hs ↦ ?_
+  simpa [y, Algebra.algebraMap_eq_smul_one] using hs
+
+/-- **The fundamental formula of Fox calculus**: `∑ᶠ s, (∂x/∂s) (s - 1) = x - ε(x)`, where `ε`
+is the augmentation. This is the expansion of `x - ε(x)` in the basis
+`MonoidAlgebra.basisKerAugmentationFreeGroup`. The sum has finite support by
+`MonoidAlgebra.hasFiniteSupport_foxDerivative`; for a finite type of generators,
+`finsum_eq_sum_of_fintype` gives the usual sum. -/
+theorem finsum_foxDerivative_mul_sub_one (x : MonoidAlgebra R (FreeGroup ι)) :
+    ∑ᶠ s, foxDerivative R s x * (single (FreeGroup.of s) 1 - 1) =
       x - algebraMap R _ (augmentation R (FreeGroup ι) x) := by
-  have hx : x - algebraMap R _ (augmentation R (FreeGroup ι) x) ∈
-      RingHom.ker (augmentation R (FreeGroup ι)) := by simp
-  have := congrArg Subtype.val ((basisKerAugmentationFreeGroup R ι).sum_repr ⟨_, hx⟩)
-  simpa [Submodule.coe_sum, Algebra.algebraMap_eq_smul_one] using this
+  let y : RingHom.ker (augmentation R (FreeGroup ι)) :=
+    ⟨x - algebraMap R _ (augmentation R (FreeGroup ι) x), by simp⟩
+  have h := congrArg Subtype.val ((basisKerAugmentationFreeGroup R ι).linearCombination_repr y)
+  rw [Finsupp.linearCombination_apply, Finsupp.sum, Submodule.coe_sum] at h
+  rw [finsum_eq_sum_of_support_subset (s := ((basisKerAugmentationFreeGroup R ι).repr y).support)]
+  · simpa [y, Algebra.algebraMap_eq_smul_one] using h
+  · intro s hs
+    simpa [y, Algebra.algebraMap_eq_smul_one] using left_ne_zero_of_mul (Function.mem_support.mp hs)
 
 end MonoidAlgebra
