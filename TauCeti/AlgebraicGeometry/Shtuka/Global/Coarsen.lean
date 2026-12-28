@@ -24,9 +24,10 @@ the composites of those of `E`, and its Frobenius isomorphism is that of `E`, si
 and `E_{s m'} = E_m`. This file defines `coarsen` only as a functor between the categories of
 shtukas over a fixed `S`, compatible with base change in `S`. In the geometry of Lafforgue it
 underlies the morphism from the stack of shtukas with an ordered partition of the legs to that with
-a coarser ordered partition, which is an isomorphism over the locus where legs of different merged
-blocks are disjoint and over the diagonals is the analogue of the convolution morphism of affine
-Grassmannians; neither the stack morphism nor these properties are formalized here.
+a coarser ordered partition, which is an isomorphism over the locus where, within each merged block,
+legs belonging to distinct blocks of `c` are disjoint, and over the diagonals is the analogue of
+the convolution morphism of affine Grassmannians; neither the stack morphism nor these properties
+are formalized here.
 
 The coarse partition `d` and the legs `y` of the result are only required to keep the merged
 modifications defined, as for `TauCeti.AlgebraicGeometry.GlobalShtuka.restrict`. If the legs are

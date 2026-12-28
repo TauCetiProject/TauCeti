@@ -96,7 +96,7 @@ private def compositeAux (a : Fin (k + 1)) :
 /-- **The composite modification** `E_a|_W ≅ E_b|_W` of a chain `E₀ ⤳ ⋯ ⤳ E_k`, for `a ≤ b` and an
 open `W` contained in the opens `U_l`, `a ≤ l < b`, over which the modifications
 `E_l ⤳ E_{l + 1}` are defined. It is the identity for `a = b` (`composite_self`) and
-`E_a|_W ≅ E_l|_W ≅ E_{l + 1}|_W` for `b = l + 1` (`composite_succ`). -/
+`E_a|_W ≅ E_l|_W ≅ E_{l + 1}|_W` for `a ≤ l` and `b = l + 1` (`composite_succ`). -/
 def composite {a b : Fin (k + 1)} (hab : a ≤ b)
     (hW : ∀ l : Fin k, a ≤ l.castSucc → l.castSucc < b → W ≤ U l) :
     (FiniteLocallyFreeSheaf.pullback (ι W)).obj (C.bundle a).obj ≅
