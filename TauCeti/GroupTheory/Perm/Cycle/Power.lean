@@ -36,6 +36,8 @@ type counts the components of the represented link.
   Mathlib's `Equiv.Perm.IsCycle.pow_eq_one_iff'`, this needs no finiteness of the underlying type.
 * `Equiv.Perm.IsCycle.cycleType_pow_of_not_dvd`: for `n ∤ k`, the cycle type of `f ^ k` is
   `gcd n k` copies of `n / gcd n k`.
+* `Equiv.Perm.cycleType_pow_of_coprime`: a power of any permutation `σ` with exponent prime to
+  `orderOf σ` has the cycle type of `σ`, so it is conjugate to `σ`.
 
 The declarations are stated in the `Equiv.Perm.IsCycle` namespace, giving dot notation from
 `hf : f.IsCycle`, as upstream candidates.
@@ -112,5 +114,20 @@ theorem _root_.Equiv.Perm.IsCycle.cycleType_pow_of_not_dvd (hf : f.IsCycle) {k :
       exact card_support_of_mem_cycleFactorsFinset_pow hf hc)
     fun h0 => by have := two_le_of_mem_cycleType h0; omega
   rwa [sum_cycleType, hsupp, Nat.div_div_self hd hn.ne'] at hrep
+
+/-- A power `σ ^ n` of a permutation with exponent `n` prime to the order of `σ` has the same
+cycle type as `σ`: each cycle `c` of `σ` has order prime to `n`, so `c ^ n` is again a cycle
+on the same points. In particular `σ ^ n` is conjugate to `σ`. -/
+theorem _root_.Equiv.Perm.cycleType_pow_of_coprime {σ : Perm α} {n : ℕ}
+    (hn : n.Coprime (orderOf σ)) : (σ ^ n).cycleType = σ.cycleType := by
+  induction σ using cycle_induction_on with
+  | base_one => simp
+  | base_cycles σ hσ =>
+    rw [hσ.cycleType, (hσ.pow_iff.mpr hn).cycleType, supportFinset_pow_coprime hn]
+  | induction_disjoint σ τ hd _ hσ hτ =>
+    rw [hd.orderOf] at hn
+    rw [hd.commute.mul_pow, (hd.pow_disjoint_pow n n).cycleType_mul, hd.cycleType_mul,
+      hσ (hn.coprime_dvd_right (Nat.dvd_lcm_left _ _)),
+      hτ (hn.coprime_dvd_right (Nat.dvd_lcm_right _ _))]
 
 end TauCeti
