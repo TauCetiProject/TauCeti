@@ -116,6 +116,16 @@ theorem coe_extensionEquivTransporter_apply (F : {F : E →* H // F.comp S.inl =
   unfold extensionEquivTransporter
   rfl
 
+/-- The extension with prescribed image of the generator is the lift of the given
+homomorphism on the kernel. -/
+@[simp]
+theorem coe_extensionEquivTransporter_symm_apply
+    (s : {s : H // ∀ n, s * φ n * s⁻¹ = φ (S.conjAct t n)}) :
+    ((S.extensionEquivTransporter ht φ).symm s : E →* H) =
+      S.liftOfInt ht φ s.val (fun n ↦ (s.property n).symm) := by
+  unfold extensionEquivTransporter
+  rfl
+
 @[simp]
 theorem centralizerEquivExtension_apply_self (F : {F : E →* H // F.comp S.inl = φ})
     (u : Subgroup.centralizer (Set.range φ)) :
