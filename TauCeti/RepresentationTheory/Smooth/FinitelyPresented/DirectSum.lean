@@ -69,7 +69,7 @@ private theorem directSum_fin {n : ℕ} {V : Fin n → Type*} [∀ i, AddCommGro
   have hσ : IsFiniteLength A (⨁ i, (W i).obj.V) :=
     (DirectSum.linearEquivFunOnFintype A (Fin n) fun i ↦ (W i).obj.V).symm.isFiniteLength
       (.pi hW)
-  obtain ⟨P, hP, hPk⟩ := exists_compactInduction_directSum_surjective U'.isOpen hp hpk
+  obtain ⟨P, hP, hPk⟩ := exists_compactInduction_directSum_surjective hp hpk
   exact isFinitelyPresented_iff_exists_surjective_finite_asModule_ker.2
     ⟨U', TauCeti.SmoothRep.of σ, hU', hσ, P, hP, hPk⟩
 

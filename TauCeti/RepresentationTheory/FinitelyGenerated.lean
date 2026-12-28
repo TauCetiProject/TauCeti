@@ -304,6 +304,29 @@ theorem IntertwiningMap.finite_asModule_ker_directSumMap {ι : Type*} [Finite ι
   rw [(f i).ker.toLinearMap_subtype, ker_toSubmodule]
   exact LinearMap.exact_iff.2 (Submodule.range_subtype _).symm
 
+/-- **Surjectivity and finitely generated kernels on the summands.** Let `P : σ → ⊕ ρ i` be an
+intertwiner, for a finite family `ρ`, and `f i : ρ' i → σ` intertwiners that are jointly surjective.
+If `P ∘ f i` is a surjection `p i : ρ' i → ρ i` with finitely generated kernel, followed by the
+inclusion of `ρ i`, then `P` is surjective with finitely generated kernel. -/
+theorem IntertwiningMap.surjective_and_finite_asModule_ker_of_apply_eq_lof {ι : Type*} [Finite ι]
+    [DecidableEq ι] {V V' : ι → Type*} [∀ i, AddCommMonoid (V i)] [∀ i, Module A (V i)]
+    [∀ i, AddCommMonoid (V' i)] [∀ i, Module A (V' i)] {ρ : ∀ i, Representation A G (V i)}
+    {ρ' : ∀ i, Representation A G (V' i)}
+    {p : ∀ i, IntertwiningMap (ρ' i) (ρ i)} (hp : ∀ i, Function.Surjective (p i))
+    (hpk : ∀ i, Module.Finite A[G] (p i).ker.toRepresentation.asModule)
+    {f : ∀ i, IntertwiningMap (ρ' i) σ} (hf : Function.Surjective (directSumToModule f))
+    {P : IntertwiningMap σ (directSum ρ)}
+    (hPf : ∀ i v, P (f i v) = lof ρ i (p i v)) :
+    Function.Surjective P ∧ Module.Finite A[G] P.ker.toRepresentation.asModule := by
+  have hPF : P.comp (directSumToModule f) = .directSumMap p := directSum_ext fun i ↦ by
+    ext v : 2
+    simp [hPf]
+  have hsurj : Function.Surjective (P.comp (directSumToModule f)) := by
+    rw [hPF, ← coe_toLinearMap, directSumMap_toLinearMap]
+    exact (DirectSum.lmap_surjective _).2 hp
+  exact ⟨.of_comp (g := directSumToModule f) hsurj,
+    finite_asModule_ker_of_comp_of_surjective hf (hPF ▸ finite_asModule_ker_directSumMap hpk)⟩
+
 /-- The kernel of an intertwiner is finitely generated over `A[G]` exactly when the kernel of its
 restriction to a subgroup `H` of finite index is finitely generated over `A[H]`. -/
 theorem IntertwiningMap.finite_asModule_ker_res_subtype_iff {G : Type*} [Group G]
@@ -342,29 +365,6 @@ theorem IntertwiningMap.finite_asModule_ker_of_comp [Module.Finite A[G] σ.asMod
   rw [finite_asModule_ker_iff] at hker ⊢
   exact Submodule.fg_ker_of_fg_ker_comp _ (equivLinearMapAsModule ρ σ f)
     ((equivLinearMapAsModule_surjective_iff (l.comp f)).2 hsurj) hker
-
-/-- **Surjectivity and finitely generated kernels on the summands.** Let `P : σ → ⊕ ρ i` be an
-intertwiner, for a finite family `ρ`, and `f i : ρ' i → σ` intertwiners that are jointly surjective.
-If `P ∘ f i` is a surjection `p i : ρ' i → ρ i` with finitely generated kernel, followed by the
-inclusion of `ρ i`, then `P` is surjective with finitely generated kernel. -/
-theorem IntertwiningMap.surjective_and_finite_asModule_ker_of_apply_eq_lof {ι : Type*} [Finite ι]
-    [DecidableEq ι] {V V' : ι → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module A (V i)]
-    [∀ i, AddCommGroup (V' i)] [∀ i, Module A (V' i)] {ρ : ∀ i, Representation A G (V i)}
-    {ρ' : ∀ i, Representation A G (V' i)}
-    {p : ∀ i, IntertwiningMap (ρ' i) (ρ i)} (hp : ∀ i, Function.Surjective (p i))
-    (hpk : ∀ i, Module.Finite A[G] (p i).ker.toRepresentation.asModule)
-    {f : ∀ i, IntertwiningMap (ρ' i) σ} (hf : Function.Surjective (directSumToModule f))
-    {P : IntertwiningMap σ (directSum ρ)}
-    (hPf : ∀ i v, P (f i v) = lof ρ i (p i v)) :
-    Function.Surjective P ∧ Module.Finite A[G] P.ker.toRepresentation.asModule := by
-  have hPF : P.comp (directSumToModule f) = .directSumMap p := directSum_ext fun i ↦ by
-    ext v : 2
-    simp [hPf]
-  have hsurj : Function.Surjective (P.comp (directSumToModule f)) := by
-    rw [hPF, ← coe_toLinearMap, directSumMap_toLinearMap]
-    exact (DirectSum.lmap_surjective _).2 hp
-  exact ⟨.of_comp (g := directSumToModule f) hsurj,
-    finite_asModule_ker_of_comp_of_surjective hf (hPF ▸ finite_asModule_ker_directSumMap hpk)⟩
 
 /-- **Surjectivity and finitely generated kernels over a subgroup of finite index.** Let `P : σ → τ`
 be an intertwiner of representations of `G`, with `σ` finitely generated over `A[G]`. If a
