@@ -14,7 +14,7 @@ import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import TauCeti.LinearAlgebra.Charpoly.Extension
 import TauCeti.LinearAlgebra.End.AdjoinRoot
-import TauCeti.LinearAlgebra.LinearIndependent.Card
+import TauCeti.LinearAlgebra.LinearMap.InjectionCount
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.RingTheory.AdjoinRoot.Charpoly
 import TauCeti.SetTheory.Cardinal.Finite
@@ -166,7 +166,8 @@ private theorem natCard_sigma_injective {m r : K[X]} (hm : m.Monic) (hr : r.Moni
       Nat.card (GL (Fin (m * r).natDegree) K) *
         Nat.card {A : Matrix (Fin r.natDegree) (Fin r.natDegree) K // A.charpoly = r} := by
   have := hm.finite_adjoinRoot
-  have hj : finrank K (AdjoinRoot m) = m.natDegree := finrank_quotient_span_eq_natDegree
+  have hj : finrank K (AdjoinRoot m) = m.natDegree :=
+    (AdjoinRoot.powerBasis' hm).finrank.trans (AdjoinRoot.powerBasis'_dim hm)
   have hfib (φ : {φ : AdjoinRoot m →ₗ[K] (Fin (m * r).natDegree → K) // Function.Injective φ}) :
       Nat.card {g : Module.End K (Fin (m * r).natDegree → K) // g ∘ₗ φ.val =
         φ.val ∘ₗ Algebra.lmul K (AdjoinRoot m) (AdjoinRoot.root m) ∧ g.charpoly = m * r} =
@@ -181,6 +182,21 @@ private theorem natCard_sigma_injective {m r : K[X]} (hm : m.Monic) (hr : r.Moni
   rw [hj, finrank_fin_fun] at hinj
   rw [Nat.card_sigma_of_forall_card_eq hfib, hinj, hm.natDegree_mul hr, natCard_GL_fin_add]
   ring
+
+/-- A sum over the monic divisors of a monic polynomial can be taken over the complementary
+divisors: `m ↦ p / m` is an involution on the monic divisors of `p`. -/
+private theorem sum_monic_dvd_divByMonic {R M : Type*} [CommRing R] {p : R[X]}
+    (hp : p.Monic) (hfin : {m : R[X] | m.Monic ∧ m ∣ p}.Finite) [AddCommMonoid M] (F : R[X] → M) :
+    ∑ m ∈ hfin.toFinset, F (p /ₘ m) = ∑ r ∈ hfin.toFinset, F r := by
+  have hcof {m : R[X]} (hm : m ∈ hfin.toFinset) :
+      p /ₘ m ∈ hfin.toFinset ∧ p /ₘ (p /ₘ m) = m := by
+    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hm ⊢
+    obtain ⟨hm, r, rfl⟩ := hm
+    have hr := hm.of_mul_monic_left hp
+    rw [mul_divByMonic_cancel_left _ hm]
+    exact ⟨⟨hr, dvd_mul_left r m⟩, by rw [mul_comm, mul_divByMonic_cancel_left _ hr]⟩
+  exact Finset.sum_nbij' (p /ₘ ·) (p /ₘ ·) (fun m hm ↦ (hcof hm).1) (fun r hr ↦ (hcof hr).1)
+    (fun m hm ↦ (hcof hm).2) (fun r hr ↦ (hcof hr).2) fun _ _ ↦ rfl
 
 /-- **The recursion for the number of matrices with a given characteristic polynomial.** Over a
 field with `q` elements let `A(r)`, for `r` monic of degree `k`, be the number of `k × k` matrices
@@ -204,27 +220,13 @@ theorem _root_.Polynomial.Monic.natCard_pow_mul_natCard_charpoly_div_natCard_GL 
   have h' := congrArg (Nat.cast (R := ℚ)) h
   push_cast at h'
   rw [h']
-  have hmem {r : K[X]} : r ∈ (finite_setOf_monic_dvd hp.ne_zero).toFinset ↔ r.Monic ∧ r ∣ p :=
-    Set.Finite.mem_toFinset _
-  -- The cofactor of a monic divisor is again a monic divisor.
-  have hcof {m : K[X]} (hm : m.Monic ∧ m ∣ p) : (p /ₘ m).Monic ∧ m * (p /ₘ m) = p := by
-    obtain ⟨hm, r, rfl⟩ := hm
-    rw [mul_divByMonic_cancel_left _ hm]
-    exact ⟨hm.of_mul_monic_left hp, rfl⟩
-  have hinv {m : K[X]} (hm : m.Monic ∧ m ∣ p) : p /ₘ (p /ₘ m) = m := by
-    obtain ⟨hr, hmr⟩ := hcof hm
-    nth_rw 1 [← hmr]
-    rw [mul_comm, mul_divByMonic_cancel_left _ hr]
-  refine Finset.sum_nbij' (p /ₘ ·) (p /ₘ ·) (fun m hm ↦ ?_) (fun r hr ↦ ?_)
-    (fun m hm ↦ hinv (hmem.mp hm)) (fun r hr ↦ hinv (hmem.mp hr)) fun m hm ↦ ?_
-  · exact hmem.mpr ⟨(hcof (hmem.mp hm)).1, Dvd.intro_left _ (hcof (hmem.mp hm)).2⟩
-  · exact hmem.mpr ⟨(hcof (hmem.mp hr)).1, Dvd.intro_left _ (hcof (hmem.mp hr)).2⟩
-  · obtain ⟨hr, hmr⟩ := hcof (hmem.mp hm)
-    generalize p /ₘ m = r at hr hmr
-    subst hmr
-    have := natCard_sigma_injective (hmem.mp hm).1 hr
-    rw [div_mul_eq_mul_div, eq_div_iff (hGL _), mul_comm (Nat.card {A // _} : ℚ)]
-    exact_mod_cast this
+  refine .trans (Finset.sum_congr rfl fun m hmp ↦ ?_)
+    (sum_monic_dvd_divByMonic hp (finite_setOf_monic_dvd hp.ne_zero) _)
+  obtain ⟨hm, r, rfl⟩ := (Set.Finite.mem_toFinset _).mp hmp
+  rw [mul_divByMonic_cancel_left _ hm]
+  have := natCard_sigma_injective hm (hm.of_mul_monic_left hp)
+  rw [div_mul_eq_mul_div, eq_div_iff (hGL _), mul_comm (Nat.card {A // _} : ℚ)]
+  exact_mod_cast this
 
 end Recursion
 

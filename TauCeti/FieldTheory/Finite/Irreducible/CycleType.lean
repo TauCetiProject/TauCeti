@@ -47,8 +47,6 @@ public theorem exists_equiv_partition_standardize_eq_factorDegrees (F : Type*) [
     [Finite F] [DecidableEq F] (n : ℕ) :
     ∃ e : (Fin n → Fin (Nat.card F)) ≃ (Fin n → F), ∀ i,
       (standardize i).partition.parts = (normalizedFactors (monicOfCoeff (e i))).map natDegree := by
-  -- The inverse of monicFactorization uses classical decidable equality for normalization.
-  cases Subsingleton.elim (Classical.typeDecidableEq F) (inferInstance : DecidableEq F)
   classical
   obtain ⟨f, hf⟩ := exists_equiv_monicIrreducible_isLyndon F
   obtain ⟨g, hg⟩ := exists_equiv_lyndonMultiset (Fin (Nat.card F)) n
