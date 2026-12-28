@@ -113,11 +113,9 @@ variable (h : IsMorseSmalePair hX₀ hX₁) (h₀ : hX₀.IsMorseSmale) (h₁ : 
 theorem IsMorseSmalePair.signedMorseCohomologyComparison_signedMorseCohomologyUnit :
     h.signedMorseCohomologyComparison h₀ h₁ 𝔬₀ 𝔬₁ hf₀ hf₁ R 0
         (h₁.signedMorseCohomologyUnit 𝔬₁ hf₁ R) = h₀.signedMorseCohomologyUnit 𝔬₀ hf₀ R := by
-  rw [signedMorseCohomologyComparison_def, IsMorseSmale.signedMorseCohomologyUnit_def,
-    IsMorseSmale.signedMorseCohomologyUnit_def]
-  refine (HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk _ _ _ _ _).trans ?_
+  rw [IsMorseSmale.signedMorseCohomologyUnit_def, IsMorseSmale.signedMorseCohomologyUnit_def,
+    signedMorseCohomologyComparison_homologyπ_moduleCatCyclesMk]
   congr 2
-  refine (signedContinuationCochainMap_f_apply h₀ h₁ _ R 0 _).trans ?_
   rw [MorseOrientation.signedMorseCochainUnit_def, MorseOrientation.signedMorseCochainUnit_def,
     signedMorseCochainRestriction_comp_signedContinuationMapAt, signedContinuationMap_refl,
     h.signedMorseAugmentation_comp_signedPairMap 𝔬₀ 𝔬₁ hf₀ hf₁ R]
