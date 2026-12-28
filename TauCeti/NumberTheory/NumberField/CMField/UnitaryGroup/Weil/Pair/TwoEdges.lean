@@ -332,12 +332,9 @@ theorem finHeisenbergOp_arrowProduct (y : (n ⊕ n'') × n' → 𝔸ᶠ[E])
     exact Fintype.sum_equiv (Equiv.prodComm n n') _ _ fun _ ↦ rfl
   have h_map := (W.pairFlip hc s s').map_finHeisenbergOp z₁ f
   rw [W.semichar_pairFlip_finEquiv hc s s' z₁, RingHom.id_apply, ← Circle.coe_mul, ← mul_inv,
-    ← sq] at h_map
-  have h_inv : W.finHeisenbergOp (pairSigns (-s) s') z₁ ((W.pairFlip hc s s').map f) =
-      (((W.semichar z₁ ^ 2 : Circle) : ℂ)) •
-        (W.pairFlip hc s s').map (W.finHeisenbergOp (pairSigns s' s)
-          ((W.pairFlip hc s s').finEquiv z₁) f) := by
-    rw [h_map, smul_smul, ← Circle.coe_mul, mul_inv_cancel, Circle.coe_one, one_smul]
+    ← sq, ← Circle.smul_def] at h_map
+  have h_inv := inv_smul_eq_iff.1 h_map.symm
+  rw [Circle.smul_def] at h_inv
   rw [arrowProduct_apply, arrowProduct_apply]
   conv_lhs => rw [← hy]
   rw [← boxProd_finHeisenbergOp, h_inv, ContinuousLinearMap.map_smul₂, h_fin, h_semi_z₁,
@@ -550,7 +547,7 @@ theorem apply_tripleWeilRep_mul_of_mem_rationalPoints {c : (integralAdeles (𝓞
   have h_sum : sumHom E (-s) s'' (negEquiv E s γ, η) ∈
       ((W.pairFlipSpace hc V).sum V'').rationalPoints :=
     FramedHermitianSpace.map_sumHom_prod_rationalPoints_le (W.pairFlipSpace hc V) V''
-      ⟨(negEquiv E s γ, η), ⟨hγ_flip, hη⟩, rfl⟩
+      (Subgroup.mem_map_of_mem _ ⟨hγ_flip, hη⟩)
   have h_mul : W.tripleCharacter s s' s'' a₁ a₂ b₁ b₂ (γ * g, δ * g', η * g'') =
       W.tripleCharacter s s' s'' a₁ a₂ b₁ b₂ (g, g', g'') := by
     rw [← Prod.mk_mul_mk, ← Prod.mk_mul_mk, map_mul,
