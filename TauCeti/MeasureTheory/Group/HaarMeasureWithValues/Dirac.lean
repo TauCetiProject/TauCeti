@@ -7,15 +7,14 @@ module
 
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution
 public import TauCeti.Topology.LocallyConstant.Distribution.Basic
+public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 
 /-!
 # Dirac distributions and Haar densities
 
-On a compact Hausdorff totally separated topological group, a locally constant density
-against an invariant integral gives a distribution fixed by an open subgroup. At a
-non-isolated point, translating a clopen indicator distinguishes the Dirac distribution
-from every such density. The argument works over any nonzero commutative coefficient
-ring, including a field of characteristic ℓ.
+For a Hausdorff weakly locally compact nonarchimedean group and a nontrivial
+commutative semiring, `dirac_ne_smul_integral` excludes a locally constant density
+against any Haar measure with values in that semiring at a non-isolated point.
 
 ## References
 
@@ -24,57 +23,69 @@ ring, including a field of characteristic ℓ.
 
 public section
 
-open LocallyConstant TopologicalSpace
+open LocallyConstant TopologicalSpace Filter
+open scoped Pointwise
 
 namespace TauCeti.HaarMeasureWithValues
 
-variable {G A : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [CompactSpace G] [T2Space G] [TotallySeparatedSpace G] [CommRing A] [Nontrivial A]
+variable {G A : Type*} [Group G] [TopologicalSpace G] [NonarchimedeanGroup G]
+  [WeaklyLocallyCompactSpace G] [T2Space G] [CommSemiring A] [Nontrivial A]
 
-/-- At a non-isolated point of a profinite group the Dirac distribution cannot be given
-by a locally constant density against a Haar measure. -/
+/-- At a non-isolated point `x`, the Dirac distribution differs from the distribution
+given by any locally constant density `φ` against the Haar measure `μ`. -/
 theorem dirac_ne_smul_integral (μ : HaarMeasureWithValues A G) {x : G}
     (hx : ¬ IsOpen ({x} : Set G)) (φ : LocallyConstant G A) :
     LocallyConstantDistribution.dirac A x ≠
       φ • (LocallyConstantDistribution.equivLinearMap A G A).symm μ.integral := by
   intro h
-  let ρ := compactlySupportedRep A G G A
-  let d : compactlySupported A G A := ⟨φ, by rw [compactlySupported_eq_top]; trivial⟩
-  have ho := Representation.IsSmooth.isOpen_stabilizer (ρ := ρ) d
-  have htest (f : compactlySupported A G A) :
-      f.val x = μ.integral (compactlySupported.smulLocallyConstant f φ) := by
-    simpa only [LocallyConstantDistribution.dirac_apply, LocallyConstantDistribution.smul_apply,
-      LocallyConstantDistribution.equivLinearMap_symm_apply] using DFunLike.congr_fun h f
-  have he : ∀ g ∈ ρ.stabilizer d, g * x = x := by
-    intro g hg
-    have hφ (y : G) : φ (g⁻¹ • y) = φ y := by
-      have hd : ρ g d = d := Representation.mem_stabilizer.mp hg
-      exact (compactlySupportedRep_apply_coe g d y).symm.trans
-        (DFunLike.congr_fun (congrArg Subtype.val hd) y)
-    have hval (f : compactlySupported A G A) : f.val (g⁻¹ • x) = f.val x := by
-      have hp : compactlySupported.smulLocallyConstant (ρ g f) φ =
-          ρ g (compactlySupported.smulLocallyConstant f φ) := by
-        ext y
-        simp only [ρ, compactlySupported.smulLocallyConstant_apply,
-          compactlySupportedRep_apply_coe, hφ]
-      rw [← compactlySupportedRep_apply_coe g f x, htest, hp]
-      exact (μ.integral_compactlySupportedRep g _).trans (htest f).symm
-    suffices g⁻¹ • x = x from (inv_smul_eq_iff.mp this).symm
-    by_contra hne
-    obtain ⟨U, hU, hy, hxU⟩ := exists_isClopen_of_totally_separated hne
-    let K : CompactOpens G := ⟨⟨U, hU.isClosed.isCompact⟩, hU.isOpen⟩
-    let f : compactlySupported A G A :=
-      ⟨compactOpenIndicator K 1, compactOpenIndicator_mem_compactlySupported K 1⟩
-    exact one_ne_zero ((compactOpenIndicator_of_mem (K := K) hy 1).symm.trans
-      ((hval f).trans (compactOpenIndicator_of_notMem (K := K) hxU 1)))
-  apply hx
-  have himage : (· * x) '' (ρ.stabilizer d : Set G) = {x} := by
-    ext y
-    constructor
-    · rintro ⟨g, hg, rfl⟩
-      exact Set.mem_singleton_iff.mpr (he g hg)
-    · intro hy
-      exact ⟨1, (ρ.stabilizer d).one_mem, (one_mul x).trans (Set.mem_singleton_iff.mp hy).symm⟩
-  exact himage ▸ isOpenMap_mul_right x _ ho
+  obtain ⟨U, _, hU⟩ := (NonarchimedeanGroup.nhds_hasBasis_isCompact_openSubgroup x).mem_iff.mp
+    ((φ.isLocallyConstant.isOpen_fiber (φ x)).mem_nhds (Eq.refl _))
+  obtain ⟨g, hg, hg1⟩ : ∃ g ∈ U, g ≠ (1 : G) := by
+    by_contra! htriv
+    have hbot : U.toSubgroup = ⊥ := (Subgroup.eq_bot_iff_forall _).mpr htriv
+    have ho : IsOpen (U.toSubgroup : Set G) := U.isOpen
+    have := discreteTopology_of_isOpen_singleton_one (by simpa [hbot] using ho)
+    exact hx (isOpen_discrete _)
+  have hn : (1 : G) ∈ ({g⁻¹} : Set G)ᶜ := by simpa [eq_comm] using hg1
+  obtain ⟨V, hV, hsub⟩ :=
+    (NonarchimedeanGroup.nhds_hasBasis_isCompact_openSubgroup (1 : G)).mem_iff.mp
+      (inter_mem U.mem_nhds_one (isClosed_singleton.isOpen_compl.mem_nhds hn))
+  rw [one_smul] at hsub
+  let K : CompactOpens G := ⟨⟨V, hV⟩, V.isOpen⟩
+  let f : compactlySupported A G A :=
+    ⟨compactOpenIndicator K 1, compactOpenIndicator_mem_compactlySupported K 1⟩
+  have hval (a : G) (ha : a ∈ U) :
+      f.val ((x * a)⁻¹ • x) = μ K • φ x := by
+    let t := compactlySupportedRep A G G A (x * a) f
+    have ht : t.val x = μ.integral (compactlySupported.smulLocallyConstant t φ) := by
+      simpa only [LocallyConstantDistribution.dirac_apply, LocallyConstantDistribution.smul_apply,
+        LocallyConstantDistribution.equivLinearMap_symm_apply] using DFunLike.congr_fun h t
+    let w : compactlySupported A G A :=
+      ⟨compactOpenIndicator K (φ x), compactOpenIndicator_mem_compactlySupported K (φ x)⟩
+    have hp : compactlySupported.smulLocallyConstant t φ =
+        compactlySupportedRep A G G A (x * a) w := by
+      ext y
+      simp only [t, compactlySupported.smulLocallyConstant_apply, compactlySupportedRep_apply_coe,
+        f, w]
+      by_cases hy : (x * a)⁻¹ • y ∈ K
+      · have hyU : y ∈ x • (U : Set G) := by
+          have hm : a * ((x * a)⁻¹ * y) ∈ (U : Set G) := U.mul_mem ha (hsub hy).1
+          rw [← mul_assoc, mul_inv_rev, ← mul_assoc, mul_inv_cancel, one_mul] at hm
+          rw [Set.mem_smul_set_iff_inv_smul_mem, smul_eq_mul]
+          exact hm
+        have he : φ y = φ x := hU hyU
+        simp only [compactOpenIndicator_of_mem hy, one_smul, he]
+      · simp only [compactOpenIndicator_of_notMem hy, zero_smul]
+    rw [hp, μ.integral_compactlySupportedRep] at ht
+    rw [← compactlySupportedRep_apply_coe (x * a) f x, ht]
+    exact μ.integral_compactOpenIndicator K (φ x)
+  have h1 := hval 1 U.one_mem
+  have h0 := hval g hg
+  have hK : (1 : G) ∈ K := V.one_mem
+  simp only [f, mul_one, smul_eq_mul, inv_mul_cancel, compactOpenIndicator_of_mem hK] at h1
+  have hgV : g⁻¹ ∉ K := fun hv ↦ (hsub hv).2 (Set.mem_singleton _)
+  simp only [f, smul_eq_mul, mul_inv_rev, mul_assoc, inv_mul_cancel, mul_one,
+    compactOpenIndicator_of_notMem hgV] at h0
+  exact one_ne_zero (h1.trans h0.symm)
 
 end TauCeti.HaarMeasureWithValues
