@@ -68,7 +68,7 @@ variable (ω : ∀ I : Finset A,
 
 /-- For orientations `ω_I` of the obstruction spaces and `I ⊆ J`, some orientation `o` of the
 normal directions `E_(J ∖ I)` satisfies `o × ω_I = ω_J`. -/
-theorem exists_eqToHom_localHomologySdiffCross_eq (hIJ : I ⊆ J) :
+private theorem exists_eqToHom_localHomologySdiffCross_eq (hIJ : I ⊆ J) :
     ∃ o : LocalOrientation ((α : ↥(J \ I)) → E α) 0 (finrank ℝ ((α : ↥(J \ I)) → E α)),
       eqToHom (congrArg (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) _)
           (Module.finrank_pi_sdiff_add_finrank_pi_sdiff (Finset.empty_subset I) hIJ))
@@ -77,19 +77,15 @@ theorem exists_eqToHom_localHomologySdiffCross_eq (hIJ : I ⊆ J) :
     ({0} : Set ((α : ↥(J \ ∅)) → E α)))
     (Module.finrank_pi_sdiff_add_finrank_pi_sdiff (R := ℝ) (M := E) (Finset.empty_subset I) hIJ)
   -- Cross an arbitrary orientation `o₀` of `E_(J ∖ I)` with `ω_I`, and correct its sign.
-  let o₀ : LocalOrientation ((α : ↥(J \ I)) → E α) 0 (finrank ℝ ((α : ↥(J \ I)) → E α)) :=
-    ⟨(singularHomologyComplSingletonFinrankIso (ModuleCat.of ℤ (ULift.{0} ℤ))
-      (OpenPartialHomeomorph.refl ((α : ↥(J \ I)) → E α)) (mem_univ 0)).inv 1,
-      isLocalOrientation_inv_one _⟩
-  have hP : IsLocalOrientation 0 _ (eqToHom e
-      (localHomologySdiffCross (Finset.empty_subset I) hIJ o₀.val (ω I).val)) :=
-    (o₀.property.localHomologySdiffCross _ _ rfl (ω I).property).map (eqToIso e)
-  rcases (ω J).property.eq_or_eq_neg
-    (singularHomologyComplSingletonFinrankIso (ModuleCat.of ℤ (ULift.{0} ℤ))
-      (OpenPartialHomeomorph.refl ((α : ↥(J \ ∅)) → E α)) (mem_univ 0)) hP with h | h
-  · exact ⟨o₀, h⟩
+  obtain ⟨o₀⟩ := LocalOrientation.nonempty (E := (α : ↥(J \ I)) → E α) rfl
+    (0 : (α : ↥(J \ I)) → E α)
+  rcases LocalOrientation.eq_or_eq_neg_of_finrank_eq (E := (α : ↥(J \ ∅)) → E α) rfl (ω J)
+    ⟨_, (o₀.property.localHomologySdiffCross _ _ rfl (ω I).property).map (eqToIso e)⟩ with h | h
+  · exact ⟨o₀, congrArg Subtype.val h⟩
   · refine ⟨-o₀, ?_⟩
-    rw [LocalOrientation.coe_neg, localHomologySdiffCross_neg_left, map_neg, h, neg_neg]
+    rw [LocalOrientation.coe_neg, localHomologySdiffCross_neg_left, map_neg, neg_eq_iff_eq_neg,
+      ← LocalOrientation.coe_neg]
+    exact congrArg Subtype.val h
 
 /-- **The normal orientation** `o_IJ` of `E_(J ∖ I)`, for orientations `ω` of the obstruction
 spaces and `I ⊆ J`: the orientation with `o_IJ × ω_I = ω_J` under `E_J = E_(J ∖ I) × E_I`
@@ -150,11 +146,11 @@ theorem normalOrientation_trans (hIJ : I ⊆ J) (hJK : J ⊆ K) :
       eqToHom_trans, eqToHom_refl, ConcreteCategory.id_apply]
   -- Transport along `dim E_(K ∖ J) + (dim E_(J ∖ I) + dim E_(I ∖ ∅)) = dim E_(K ∖ ∅)` through the
   -- associativity of the degrees.
-  have htrans {X Y Z : ModuleCat.{0} ℤ} (p : X = Z) (q : X = Y) (x : X) :
-      eqToHom p x = eqToHom (q.symm.trans p) (eqToHom q x) := by
-    subst q p
-    rfl
-  rw [htrans _ (congrArg _ (Nat.add_assoc _ _ _)),
+  rw [← eqToHom_trans (congrArg _ (Nat.add_assoc _ _ _))
+      (congrArg (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) _) (by
+        rw [← Nat.add_assoc, Module.finrank_pi_sdiff_add_finrank_pi_sdiff hIJ hJK,
+          Module.finrank_pi_sdiff_add_finrank_pi_sdiff (Finset.empty_subset I) (hIJ.trans hJK)])),
+    ConcreteCategory.comp_apply,
     ← localHomologySdiffCross_assoc, hZ, localHomologySdiffCross_eqToHom_right _ _
       (Module.finrank_pi_sdiff_add_finrank_pi_sdiff (Finset.empty_subset I) hIJ).symm,
     ← ConcreteCategory.comp_apply, eqToHom_trans]

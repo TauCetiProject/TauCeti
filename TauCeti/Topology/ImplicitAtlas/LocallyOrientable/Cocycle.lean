@@ -272,9 +272,9 @@ theorem localHomologySdiffCross_assoc {L : Finset A} (hIJ : I ⊆ J) (hJK : J �
       localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) j h n'
           (eqToHom (congrArg (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) S) e) x) =
         eqToHom (congrArg (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) T) e)
-          (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) j h n x) := by
-    subst e
-    rfl
+          (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) j h n x) :=
+    (ConcreteCategory.congr_hom
+      (eqToHom_naturality (fun n ↦ localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) j h n) e) x).symm
   -- `erw`: the base point `0` of a product, used by `localHomologySdiffCross`, and the pair
   -- `(0, 0)`, used by the cross products, agree only after unfolding the zero of the product.
   erw [key _ _ (Nat.add_assoc t s r), key _ _ (Nat.add_assoc t s r)]
