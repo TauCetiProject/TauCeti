@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Geometry.Manifold.ContMDiff.Constructions
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Geometry.Manifold.PartitionOfUnity
+import TauCeti.Analysis.Calculus.ContDiff.Pi
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Geometry.Manifold.ContMDiff.Borel
 import TauCeti.Geometry.Manifold.ContMDiff.PartialDeriv
@@ -220,19 +221,13 @@ section ClmApply
 
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [Fintype ι]
 
-/-- The restriction of a smooth function of the parameters to a coordinate line is `C^m` for every
-`m`, which is the regularity needed to compute its derivatives of order `m`. -/
-theorem _root_.ContDiff.contDiffAt_comp_update {f : (ι → ℝ) → F} (hf : ContDiff ℝ ∞ f) (i : ι)
-    (t : ι → ℝ) (m : ℕ) (c : ℝ) : ContDiffAt ℝ m (fun s ↦ f (update t i s)) c :=
-  ((hf.comp (contDiff_update ∞ t i)).of_le (by exact_mod_cast le_top)).contDiffAt
-
 /-- Continuous linear maps `L x`, which may depend on the point `x` of `M`, carry the face jets of a
 function to the face jets of its image. No regularity of `f` or `L` in `x` is needed. -/
 theorem HasFaceJets.clm_apply (h : HasFaceJets S a f)
     (hf : ∀ x, ContDiff ℝ ∞ fun t ↦ f (t, x)) (L : M → F →L[ℝ] G) :
     HasFaceJets S (fun φ m p ↦ L p.2 (a φ m p)) fun p ↦ L p.2 (f p) :=
   fun φ hφ m t x ht ↦ ((L x).iteratedDeriv_comp_left
-    ((hf x).contDiffAt_comp_update φ.1 t m φ.2) le_rfl).trans
+    ((hf x).contDiffAt_comp_update φ.1 t (by exact_mod_cast le_top) φ.2) le_rfl).trans
       (congrArg (L x) (h φ hφ m t x ht))
 
 /-- Continuous linear maps `L x`, which may depend on the point `x` of `M`, carry compatible face
@@ -241,10 +236,10 @@ theorem FaceJetsCompatible.clm_apply (h : FaceJetsCompatible S a)
     (ha : ∀ φ ∈ S, ∀ m x, ContDiff ℝ ∞ fun t ↦ a φ m (t, x)) (L : M → F →L[ℝ] G) :
     FaceJetsCompatible S fun φ m p ↦ L p.2 (a φ m p) :=
   fun φ hφ ψ hψ hne l m t x hφt hψt ↦ ((L x).iteratedDeriv_comp_left
-    ((ha ψ hψ m x).contDiffAt_comp_update φ.1 t l φ.2) le_rfl).trans <|
+    ((ha ψ hψ m x).contDiffAt_comp_update φ.1 t (by exact_mod_cast le_top) φ.2) le_rfl).trans <|
       (congrArg (L x) (h φ hφ ψ hψ hne l m t x hφt hψt)).trans
         ((L x).iteratedDeriv_comp_left
-          ((ha φ hφ l x).contDiffAt_comp_update ψ.1 t m ψ.2) le_rfl).symm
+          ((ha φ hφ l x).contDiffAt_comp_update ψ.1 t (by exact_mod_cast le_top) ψ.2) le_rfl).symm
 
 end ClmApply
 
@@ -258,7 +253,8 @@ private theorem contMDiff_update_curve (i : ι) (t : ι → ℝ) (x : M) :
 
 private theorem contDiffAt_comp_update (hf : ContMDiff (𝓘(ℝ, ι → ℝ).prod I) 𝓘(ℝ, F) ∞ f) (i : ι)
     (t : ι → ℝ) (x : M) (m : ℕ) (c : ℝ) : ContDiffAt ℝ m (fun s ↦ f (update t i s, x)) c :=
-  (hf.comp (contMDiff_id.prodMk contMDiff_const)).contDiff.contDiffAt_comp_update i t m c
+  (hf.comp (contMDiff_id.prodMk contMDiff_const)).contDiff.contDiffAt_comp_update i t
+    (by exact_mod_cast le_top) c
 
 /-- The jets of a sum are the sums of the jets. -/
 theorem HasFaceJets.add (hf : HasFaceJets S a f) (hg : HasFaceJets S b g)

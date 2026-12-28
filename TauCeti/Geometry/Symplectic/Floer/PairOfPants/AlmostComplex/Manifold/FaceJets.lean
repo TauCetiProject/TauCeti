@@ -20,9 +20,10 @@ cylindrical ends of the domain they are the structures attached to the ends. Bef
 choice is made one needs a smooth family of compatible structures satisfying both kinds of
 constraints.
 
-This file constructs such families on the pair of pants `S = ℂ ∖ {0, 1}`, for a σ-compact manifold
-`M` with a nondegenerate two-form `σ`, in the case where the parameter space is all of `ι → ℝ`, for
-a finite type `ι`, and the faces are whole coordinate hyperplanes `t i = c`. For a finite set of
+This file constructs such families on the pair of pants `S = ℂ ∖ {0, 1}`, for a σ-compact
+Hausdorff manifold `M` without boundary with a nondegenerate two-form `σ`, in the case where the
+parameter space is all of `ι → ℝ`, for a finite type `ι`, and the faces are whole coordinate
+hyperplanes `t i = c`. For a finite set of
 such faces, let `a φ m` be the prescribed derivative of order `m` normal to the face `φ`, and let
 `J t q` be the loop of structures attached to the end `q` at the parameter `t`. Suppose that at each
 face separately the derivatives are those of a family of `σ`-compatible structures, that they are

@@ -17,11 +17,12 @@ import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Polar
 /-!
 # Families of compatible almost complex structures with prescribed corner jets
 
-Let `σ` be a nondegenerate two-form on a σ-compact manifold `M`, let `N` be a further σ-compact
-manifold, such as the domain of a family of curves, and let `ι` be a finite type. This file
-constructs smooth families `J` of `σ`-compatible almost complex structures on `M`, parametrized by
-`(ι → ℝ) × N`, whose derivatives of all orders in the direction normal to each of finitely many
-coordinate faces `t i = c` are prescribed. The faces may meet in corners of any codimension.
+Let `σ` be a nondegenerate two-form on a σ-compact Hausdorff manifold `M` without boundary, let
+`N` be a further σ-compact Hausdorff manifold without boundary, and let `ι` be a finite type. This
+file constructs smooth families `J` of `σ`-compatible almost complex structures on `M`,
+parametrized by `(ι → ℝ) × N`, whose derivatives of all orders in the direction normal to each of
+finitely many coordinate faces `t i = c` are prescribed. The faces may meet in corners of any
+codimension.
 
 The derivatives are taken at a fixed point of `N × M`, so on a fixed tangent space, and are again
 endomorphisms of this space. The prescribed derivatives `a φ m` at a face `φ` must come from
@@ -128,16 +129,6 @@ variable [T2Space M] [SigmaCompactSpace M] {J₀ : SmoothAlmostComplexStructure 
   {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [FiniteDimensional ℝ EP]
   [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P]
   [IsManifold IP ∞ P] [T2Space P] [SigmaCompactSpace P]
-
-omit [FiniteDimensional ℝ EP] [IsManifold IP ∞ P] [T2Space P] [SigmaCompactSpace P] [T2Space M]
-  [SigmaCompactSpace M] in
-/-- The pointwise structure of a family, read as a continuous endomorphism. -/
-private theorem toContinuousLinearMap_almostComplexStructureAt
-    (J : ContMDiffAlmostComplexStructureFamily I M IP P ⊤) (q : P × M) :
-    (LinearMap.toContinuousLinearMap (J.almostComplexStructureAt q).toLinearMap :
-      TangentSpace I q.2 →L[ℝ] TangentSpace I q.2) = J.toEndomorphism q :=
-  ContinuousLinearMap.ext fun v ↦
-    LinearMap.congr_fun (J.almostComplexStructureAt_toLinearMap q) v
 
 /-- **Retracting near a closed set.** Let `f` be a smooth family of tangent endomorphisms which at
 each point of a closed set `F` is a compatible structure. Then some smooth family of compatible

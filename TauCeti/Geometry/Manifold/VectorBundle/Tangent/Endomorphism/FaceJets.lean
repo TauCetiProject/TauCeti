@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.Geometry.Manifold.ContMDiff.FaceJets
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+import TauCeti.Analysis.Calculus.ContDiff.Pi
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Geometry.Manifold.ContMDiff.PartialDeriv
 import TauCeti.Geometry.Manifold.VectorBundle.LocallyFiniteCoordinates
@@ -19,7 +20,8 @@ import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Endomorphism.Basic
 /-!
 # Tangent endomorphisms with prescribed jets along coordinate faces
 
-Let `b : Y → M` be a smooth map of manifolds and `ι` a finite type. This file solves the problem of
+Let `b : Y → M` be a smooth map from a σ-compact Hausdorff manifold `Y` without boundary to a
+σ-compact Hausdorff manifold `M`, and let `ι` be a finite type. This file solves the problem of
 prescribing normal derivatives of all orders along coordinate faces `{(t, y) | t i = c}` for smooth
 families, parametrized by `t : ι → ℝ`, of sections of the tangent endomorphism bundle `End(TM)`
 along `b`. For functions with values in a fixed vector space this is
@@ -109,7 +111,8 @@ private theorem FaceJetsCompatible.exists_contMDiff_hasFaceJets_clm_apply {F G :
     iteratedDeriv m (fun s ↦ L p.2 (K φ (update p.1 φ.1 s, p.2))) φ.2
   have hcK (φ) (hφ : φ ∈ S) (m p) :
       c φ m p = L p.2 (iteratedDeriv m (fun s ↦ K φ (update p.1 φ.1 s, p.2)) φ.2) :=
-    (L p.2).iteratedDeriv_comp_left ((hKt φ hφ p.2).contDiffAt_comp_update φ.1 p.1 m φ.2) le_rfl
+    (L p.2).iteratedDeriv_comp_left ((hKt φ hφ p.2).contDiffAt_comp_update φ.1 p.1
+      (by exact_mod_cast le_top) φ.2) le_rfl
   have hca (φ) (hφ : φ ∈ S) (m t y) (ht : t φ.1 = φ.2) : c φ m (t, y) = L y (a φ m (t, y)) := by
     rw [hcK φ hφ, hasFaceJets_iff.1 (hKa φ hφ) φ rfl m t y ht]
   have hcomp : FaceJetsCompatible S c := by
@@ -126,7 +129,8 @@ private theorem FaceJetsCompatible.exists_contMDiff_hasFaceJets_clm_apply {F G :
     (fun φ hφ m ↦ contMDiff_iteratedDeriv_update m ((hLK φ hφ).of_le (by simp)) φ.1 φ.2)
     hA hU hAU hLg fun φ hφ m t y hy ht ↦ by
       rw [hca φ hφ m t y ht, ← hga φ hφ m t y hy ht]
-      exact (L y).iteratedDeriv_comp_left ((hgt y).contDiffAt_comp_update φ.1 t m φ.2) le_rfl
+      exact (L y).iteratedDeriv_comp_left ((hgt y).contDiffAt_comp_update φ.1 t
+        (by exact_mod_cast le_top) φ.2) le_rfl
   exact ⟨f, hf, hfc.congr hca, hfg⟩
 
 variable [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M]
@@ -188,7 +192,8 @@ theorem FaceJetsCompatible.exists_contMDiff_tangentEndomorphism_hasFaceJets_eqOn
       simpa using ⟨b q.2, hi, hq⟩) fun i ↦ f i q)
   · have hfin := hloc.point_finite (b y)
     have hx : {i | R i (b y) ≠ 0} ⊆ hfin.toFinset := by simp
-    have hft (i) := ((hf i).comp (hslice y)).contDiff.contDiffAt_comp_update φ.1 t m φ.2
+    have hft (i) := ((hf i).comp (hslice y)).contDiff.contDiffAt_comp_update φ.1 t
+      (m := m) (by exact_mod_cast le_top) φ.2
     simp only [hsum hx]
     refine (iteratedDeriv_fun_sum (f := fun i s ↦ R i (b y) (f i (update t φ.1 s, y)))
       fun i _ ↦ (R i (b y)).contDiff.contDiffAt.comp _ (hft i)).trans ?_

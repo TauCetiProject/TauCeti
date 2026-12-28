@@ -41,6 +41,9 @@ found near given ones reduce to linear problems for sections of `End(TM)`.
 
 * `TauCeti.SmoothTwoForm.Compatible.compatibleRetraction_toContinuousLinearMap`: the retraction
   fixes the compatible structures.
+* `SmoothTwoForm.Compatible.exists_compatible_compatibleRetraction_of_mem_compatibleCayleyBall`:
+  the retraction is a compatible structure wherever the compatible part of the Cayley coordinate
+  lies in the compatible Cayley ball.
 * `TauCeti.SmoothTwoForm.Compatible.exists_isOpen_contMDiffOn_compatibleRetraction`: for a smooth
   family of endomorphisms along a map into `M`, the retraction is smooth and takes values in the
   compatible structures over a neighbourhood of the points where the family is a compatible
@@ -114,7 +117,7 @@ theorem compatibleRetraction_toContinuousLinearMap :
 omit hK in
 /-- Where the compatible part of the Cayley coordinate lies in the compatible Cayley ball, the
 retraction is a compatible structure. -/
-private theorem exists_compatible_of_mem_compatibleCayleyBall
+theorem exists_compatible_compatibleRetraction_of_mem_compatibleCayleyBall
     {A : TangentSpace I x →L[ℝ] TangentSpace I x}
     (hA : (σ.compatiblePart J₀ x (cayleyCoord (J₀.toEndomorphism x) A)).toLinearMap ∈
       (h₀.isNondegenerate.symplecticFormAt x).compatibleCayleyBall
@@ -127,9 +130,9 @@ private theorem exists_compatible_of_mem_compatibleCayleyBall
     (h₀.compatibleAt x) _ hA).trans ?_
   rw [compatibleRetraction_def, cayleyParam_eq_mul_mul_inverse
     (isUnit_of_mul_self_eq_neg_one (J₀.square_neg x))
-    (h₀.isNondegenerate.compatiblePart_mul_eq_neg_mul (h₀.compatibleAt x).invariant _),
-    SmoothAlmostComplexStructure.almostComplexStructureAt_toLinearMap]
-  rfl
+    (h₀.isNondegenerate.compatiblePart_mul_eq_neg_mul (h₀.compatibleAt x).invariant _)]
+  exact congrArg (fun B : TangentSpace I x →L[ℝ] TangentSpace I x ↦ B * _ * _)
+    (J₀.toContinuousLinearMap_almostComplexStructureAt x)
 
 variable {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
   {IP : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P] {f : P → M}
@@ -165,15 +168,15 @@ theorem exists_isOpen_contMDiffOn_compatibleRetraction (hf : ContMDiff IP I ∞ 
     (σ.compatiblePart J₀ (f q) (cayleyCoord (J₀.toEndomorphism (f q)) (A q))).toLinearMap ∈
       (hσ.symplecticFormAt (f q)).compatibleCayleyBall (J₀.almostComplexStructureAt (f q))},
     isOpen_iff_eventually.2 fun q hq ↦ .and ?_ ?_, fun q K hK hq ↦ ?_,
-    fun q hq ↦ h₀.exists_compatible_of_mem_compatibleCayleyBall hq.2,
+    fun q hq ↦ h₀.exists_compatible_compatibleRetraction_of_mem_compatibleCayleyBall hq.2,
     fun q hq ↦ (ContMDiffAt.cayleyParam_hom_bundle hf.contMDiffAt (hJ q) (hC hq.1)
       ?_).contMDiffWithinAt⟩
   · -- `J₀ + A` is invertible exactly when `1 - J₀ A` is, which is an open condition.
     have hs := (contMDiff_const (c := (-1 : ℝ))).smul_totalSpace (hJ.clm_bundle_comp hA)
     have hu (q : P) : IsUnit (J₀.toEndomorphism (f q) + A q) ↔
         IsUnit (1 + (-1 : ℝ) • (J₀.toEndomorphism (f q)).comp (A q)) := by
-      rw [isUnit_add_iff_isUnit_one_sub_mul (J₀.square_neg (f q)), neg_one_smul, ← sub_eq_add_neg]
-      rfl
+      rw [isUnit_add_iff_isUnit_one_sub_mul (J₀.square_neg (f q)), neg_one_smul, ← sub_eq_add_neg,
+        ContinuousLinearMap.mul_def]
     filter_upwards [(ContinuousLinearMap.isOpen_setOf_isUnit_one_add_snd.preimage
       hs.continuous).mem_nhds ((hu q).1 hq.1)] with q' hq' using (hu q').2 hq'
   · exact hσ.eventually_mem_compatibleCayleyBall (hC hq.1).continuousAt

@@ -26,7 +26,8 @@ transition maps of product charts of finitely many manifolds are `C^n`.
   those of the components.
 
 Replacing one coordinate of a smooth map by a smooth function also preserves smoothness
-(`ContDiff.update`). This extends the coordinate-replacement argument in
+(`ContDiff.update`), and so does restricting to a coordinate line
+(`ContDiff.contDiffAt_comp_update`). This extends the coordinate-replacement argument in
 [KLS](https://github.com/human-ai-mathematics/kls-lean), commit
 `65810c73f9dd7945fc646ab484cb19d673f5291d`,
 `formalization/FunctionalInequalities/Analysis/Sard/CoordinateChange.lean`.
@@ -59,6 +60,14 @@ theorem ContDiff.update {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   rcases eq_or_ne j i with rfl | hji
   · simpa using hw
   · simpa [Function.update_apply, hji] using contDiff_pi.1 hv j
+
+/-- The restriction of a `C^n` map on `ι → 𝕜` to a coordinate line through `t` is `C^m` at every
+point, for every `m ≤ n`. -/
+theorem ContDiff.contDiffAt_comp_update {𝕜 : Type*} [NontriviallyNormedField 𝕜] {ι : Type*}
+    [Fintype ι] [DecidableEq ι] {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+    {n m : ℕ∞ω} {f : (ι → 𝕜) → X} (hf : ContDiff 𝕜 n f) (i : ι) (t : ι → 𝕜) (hm : m ≤ n)
+    (c : 𝕜) : ContDiffAt 𝕜 m (fun s ↦ f (Function.update t i s)) c :=
+  ((hf.comp (contDiff_update n t i)).of_le hm).contDiffAt
 
 /-- The family which is a `C^n` map `f` at the index `i` and zero at the other indices is `C^n` at
 every index. -/
