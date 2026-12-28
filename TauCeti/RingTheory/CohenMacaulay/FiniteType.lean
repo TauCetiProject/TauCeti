@@ -20,7 +20,7 @@ nonempty principal open subset of `Spec A`: there is a non-nilpotent `a ∈ A` s
 localization `A[1/a]` is a Cohen–Macaulay ring
 (`Algebra.FiniteType.exists_isCohenMacaulay_localization_away`).
 
-The proof combines Noether normalization with generic freeness: there are a finite injective
+The proof combines Noether normalization with generic freeness: there are an injective
 `k`-algebra map `g : k[X₁, …, Xₙ] → A` and a nonzero polynomial `r` such that `A[1/g r]` is a
 finite free module over `k[X₁, …, Xₙ][1/r]`
 (`Algebra.FiniteType.exists_injective_finite_free_localization_away`). The ring

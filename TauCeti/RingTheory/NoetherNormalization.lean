@@ -411,9 +411,9 @@ theorem Algebra.FiniteType.exists_injective_finite_free_localizedModule_powers
   exact pow_ne_zero m hr hp
 
 /-- **Generic freeness after Noether normalization, as a localization.** A nonzero finitely
-generated algebra `A` over a field `k` has a finite injective Noether normalization
-`g : k[X₁, …, Xₙ] → A` and a nonzero polynomial `r` such that the localization `B` of `A` away from
-`g r` is nonzero, finite and free over `k[X₁, …, Xₙ][1/r]`.
+generated algebra `A` over a field `k` has an injective `k`-algebra map `g : k[X₁, …, Xₙ] → A`
+and a nonzero polynomial `r` such that the localization `B` of `A` away from `g r` is nonzero,
+finite and free over `k[X₁, …, Xₙ][1/r]`.
 This repackages `Algebra.FiniteType.exists_injective_finite_free_localizedModule_powers` with `B`
 a ring rather than a localized module. -/
 theorem Algebra.FiniteType.exists_injective_finite_free_localization_away
