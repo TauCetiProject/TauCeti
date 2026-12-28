@@ -37,6 +37,7 @@ from each row to the lower ones and the inserted letter is the least of its kind
 
 ## Main results
 
+* `TauCeti.dualRowInsert_map`: dual row insertion commutes with a monotone relabelling.
 * `TauCeti.dualRowInsert_map_eq_map_rowInsert`: dual row insertion as ordinary row insertion.
 * `List.IsDualTableauRows.dualRowInsert`: dual row insertion preserves dual tableaux.
 * `TauCeti.length_getD_dualRowInsert`, `TauCeti.length_getD_succ_dualRowInsertIndex_lt`: it adds
@@ -310,6 +311,20 @@ theorem length_getD_succ_dualRowInsertIndex_lt {rows : List (List α)}
     ((dualRowInsert x rows).getD (dualRowInsertIndex x rows + 1) []).length <
       ((dualRowInsert x rows).getD (dualRowInsertIndex x rows) []).length :=
   length_getD_succ_rowInsertIndexBy_lt _ h x
+
+/-- **Dual row insertion commutes with a monotone relabelling** `f` of the entries, provided that
+within each fibre of `f` the entries of lower rows are at least those of higher rows, and the
+inserted letter is at most every entry in its fibre. The new cell is in the same row. For a strictly
+monotone `f` there is no condition, by injectivity. -/
+theorem dualRowInsert_map {f : α → β} (hf : Monotone f) {x : α} {rows : List (List α)}
+    (hpw : rows.Pairwise fun upper lower => ∀ a ∈ lower, ∀ b ∈ upper, f a = f b → b ≤ a)
+    (hx : ∀ row ∈ rows, ∀ a ∈ row, f a = f x → x ≤ a) :
+    dualRowInsert (f x) (rows.map (map f)) = (dualRowInsert x rows).map (map f) ∧
+      dualRowInsertIndex (f x) (rows.map (map f)) = dualRowInsertIndex x rows := by
+  have hcmp {a b : α} (h : f a = f b → b ≤ a) : b ≤ a ↔ f b ≤ f a :=
+    le_iff_le_iff_lt_iff_lt.mpr (hf.lt_iff_lt_of_eq_imp_le fun he => h he.symm).symm
+  exact rowInsertBy_map (hpw.imp fun h a ha b hb => hcmp (h a ha b hb))
+    fun row hrow a ha => hcmp (hx row hrow a ha)
 
 /-- **Dual row insertion is ordinary row insertion before a monotone relabelling** `f` of the
 entries, provided that within each fibre of `f` the entries of lower rows are greater than those of
