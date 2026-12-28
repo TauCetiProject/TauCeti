@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Flow.Periodic
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
@@ -37,7 +38,9 @@ a map `u : S → M` to `u ∘ φ'_q`:
   `SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_of_max_le`);
 * its energy over a part `s` of a band of angular width one beyond `max T₀ 0` is the energy of `u`
   over `φ'_q(s)`
-  (`TauCeti.SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset`),
+  (`TauCeti.SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset`,
+  and for Bochner integrals over a part `s` of a band `(max T₀ 0, ∞) × [t₀, t₀ + 1)`
+  `TauCeti.SmoothTwoForm.setIntegral_floerEnergyDensity_image_positiveEndChart`),
   and more generally, when `u` is only defined on an open set `U` containing the part `±s > a`
   of the end, for `a ≥ T₀`, on a part `s` of a band beyond `a`
   (`SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset_of_isOpen`);
@@ -385,6 +388,32 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset (q : 
     (fun _ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal ((le_max_right T₀ 0).trans_lt hζ))
     hs hst
 
+/-- **The energy of a pair of pants over a piece of an end is that of the end.** Let `K` be equal
+to `H_q(t) dt` beyond `T₀` on the end `q`, for `H_q` of period one and differentiable in `M`, and
+let `u` be differentiable on `S`. For a measurable subset `s` of a band
+`(max T₀ 0, ∞) × [t₀, t₀ + 1)` of angular width one, the energy of `u` over the image `φ'_q(s)` is
+the energy over `s` of `u ∘ φ'_q`, for the end Hamiltonian `H'_q(t) dt`. This is the Bochner form of
+`TauCeti.SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset`. -/
+theorem setIntegral_floerEnergyDensity_image_positiveEndChart {q : Puncture}
+    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : Periodic (H q) 1) (hHd : ∀ t, MDifferentiable I 𝓘(ℝ) (H q t)) {u : ℝ × ℝ → M}
+    (hu : MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I u thricePuncturedSphereReal) {s : Set (ℝ × ℝ)}
+    (hs : MeasurableSet s) {t₀ : ℝ} (hst : s ⊆ Ioi (max T₀ 0) ×ˢ Ico t₀ (t₀ + 1)) :
+    ∫ z in positiveEndChart q '' s, ω.floerEnergyDensity
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
+      ∫ z in s, ω.floerEnergyDensity (fun _ _ ↦ 0)
+        (fun w ↦ positiveEndHamiltonian H q w.2) (u ∘ positiveEndChart q) z := by
+  refine integral_image_eq_integral_of_eq_abs_det_smul hs
+    ((injOn_positiveEndChart q t₀).mono (hst.trans (prod_mono (subset_univ _) subset_rfl)))
+    (fun ζ _ ↦ (contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ) fun ζ hζ ↦ ?_
+  have hζT := max_lt_iff.1 (hst hζ).1
+  have hζS := positiveEndChart_mem_thricePuncturedSphereReal (q := q) hζT.2
+  rw [floerEnergyDensity_comp_positiveEndChart hKH hH hHd hζT.1.le
+    (hu.mdifferentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds hζS)),
+    abs_of_pos (det_fderiv_positiveEndChart_pos q ζ), smul_eq_mul]
+
 /-- **The energy of a part of an end of a Floer pair of pants.** Let `K` be equal to `H_q(t) dt`
 beyond `T₀` on the end `q`, for differentiable `H_q`, and let `u` be differentiable on `S`. The
 energy of `u ∘ φ'_q` for the end Hamiltonian `H'_q` over a measurable subset `s` of a band
@@ -662,6 +691,45 @@ theorem timeDependentFlowOf_positiveEndHamiltonian
       rwa [h, neg_mul_neg, one_mul, neg_one_smul, neg_eq_zero_sub r] at h'
     rw [timeDependentFlowOf_eq_timeDependentFlowOf_sub hc hX hX' hrev, h, neg_one_mul, sub_zero,
       zero_sub]
+
+variable [CompleteSpace E] [BoundarylessManifold I M] [CompactSpace M]
+  (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+    (fun p : ℝ × M ↦ (⟨p.2, σ.hamiltonianVectorField (H q p.1) p.2⟩ : TangentBundle I M)))
+  (hX' : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1 (fun p : ℝ × M ↦
+    (⟨p.2, σ.hamiltonianVectorField (positiveEndHamiltonian H q p.1) p.2⟩ : TangentBundle I M)))
+
+include hX' in
+/-- On a compact manifold the flow of the end Hamiltonian of a positive end is defined at all
+times. -/
+theorem mem_timeDependentFlowDomain_positiveEndHamiltonian (p : (ℝ × ℝ) × M) :
+    p ∈ timeDependentFlowDomain
+      fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t) :=
+  mem_timeDependentFlowDomain.2 <| IsCompleteVectorField.mem_flowDomain
+    (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX') _ _
+
+variable {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
+
+include hX hX'
+
+/-- **The orbits of the end Hamiltonian of a positive end.** On a compact manifold, the trajectory
+of the end Hamiltonian `H'_q(t) = ±H_q(±t)` through the starting point of a one-periodic orbit `x`
+of `H_q` is `t ↦ x(±t)`. -/
+theorem timeDependentFlowOf_positiveEndHamiltonian_apply (t : ℝ) :
+    timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 t
+      (x.val 0) = x.val (q.endSign * t) := by
+  rw [timeDependentFlowOf_positiveEndHamiltonian hX hX'
+    (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX)]
+  exact timeDependentFlowOf_contractiblePeriodicSolutions_apply hX x 0 _
+
+/-- On a compact manifold, the starting point of a one-periodic orbit of `H_q` is fixed by the
+time-one map of the end Hamiltonian of the positive end. -/
+theorem isFixedPt_timeDependentFlowOf_positiveEndHamiltonian :
+    IsFixedPt (timeDependentFlowOf
+      (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 (0 + 1)) (x.val 0) := by
+  have h := periodic_comp_endSign_mul (q := q)
+    (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).2 0
+  dsimp only at h
+  rw [IsFixedPt, timeDependentFlowOf_positiveEndHamiltonian_apply hX hX', h, mul_zero]
 
 end Flow
 

@@ -107,7 +107,7 @@ theorem covariantDerivative_mpullback_gaugeMap_inv_gaugeAction
     rw [hφu, Function.comp_apply, ← coe_gaugeDiffeomorph, ← coe_gaugeDiffeomorph,
       ← gaugeDiffeomorph_symm, Diffeomorph.symm_apply_apply, id]
   have h := covariantDerivative_equivOfEquivariant (MonoidHom.id G) mdifferentiableAt_id φ
-    (fun b p g ↦ (gaugeEquiv u).map_smul b p g) hφs (fun _ _ ↦ rfl) hA
+    (fun b p g ↦ (gaugeEquiv u).map_smul b p g) hφs (fun _ _ ↦ rfl)
     (hA.mpullback_gaugeMap u⁻¹.property) hAA' hσ v
   simpa only [gaugeAction_apply, PrincipalBundle.Equiv.coe_associatedContinuousLinearEquiv] using h
 

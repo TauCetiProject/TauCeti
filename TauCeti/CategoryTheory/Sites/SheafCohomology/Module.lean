@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import TauCeti.Algebra.Homology.Ext.Relative
+import TauCeti.CategoryTheory.Sites.FreeYoneda
 import TauCeti.CategoryTheory.Yoneda
 
 /-!
@@ -37,6 +38,8 @@ supports in `S` for sheaves of `R`-modules; this is developed in
 ## Main declarations
 
 * `TauCeti.CategoryTheory.freeModuleYonedaSheafFunctor J R`: the functor `U ↦ R_U`;
+* `TauCeti.CategoryTheory.freeModuleYonedaSheafSectionsEquivOfRing`: the section equivalence
+  for any ring, natural in both arguments.
 * `TauCeti.CategoryTheory.freeModuleYonedaSheafSectionsEquiv`: the `R`-linear equivalence
   `(R_U ⟶ F) ≃ₗ[R] F(U)`, natural in `F` (`freeModuleYonedaSheafSectionsEquiv_naturality_right`)
   and in `U` (`freeModuleYonedaSheafSectionsEquiv_naturality_left`);
@@ -81,7 +84,11 @@ namespace TauCeti
 
 namespace CategoryTheory
 
-variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C) (R : Type v) [CommRing R]
+variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
+
+section
+
+variable (R : Type v) [Ring R]
   [HasSheafify J (ModuleCat.{v} R)]
 
 noncomputable section
@@ -91,52 +98,6 @@ noncomputable section
 def freeModuleYonedaSheafFunctor : C ⥤ Sheaf J (ModuleCat.{v} R) :=
   yoneda ⋙ (Functor.whiskeringRight _ _ _).obj (ModuleCat.free R) ⋙
     presheafToSheaf J (ModuleCat.{v} R)
-
-/-- Morphisms from the free sheaf of `R`-modules on `U` to a sheaf of `R`-modules `F` are
-`R`-linearly equivalent to the sections of `F` over `U`. -/
-def freeModuleYonedaSheafSectionsEquiv (U : C) (F : Sheaf J (ModuleCat.{v} R)) :
-    ((freeModuleYonedaSheafFunctor J R).obj U ⟶ F) ≃ₗ[R] F.obj.obj (op U) where
-  toEquiv := ((sheafificationAdjunction J (ModuleCat.{v} R)).homEquiv _ _).trans <|
-    ((Adjunction.whiskerRight Cᵒᵖ (ModuleCat.adj R)).homEquiv _ _).trans yonedaEquiv
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-private def freeModuleYonedaSheafSectionsFormula (U : C) (F : Sheaf J (ModuleCat.{v} R))
-    (f : (freeModuleYonedaSheafFunctor J R).obj U ⟶ F) : F.obj.obj (op U) :=
-  yonedaEquiv
-    ((Adjunction.whiskerRight Cᵒᵖ (ModuleCat.adj R)).homEquiv _ _
-      ((sheafificationAdjunction J (ModuleCat.{v} R)).homEquiv _ _ f))
-
-private lemma freeModuleYonedaSheafSectionsEquiv_apply (U : C) (F : Sheaf J (ModuleCat.{v} R))
-    (f : (freeModuleYonedaSheafFunctor J R).obj U ⟶ F) :
-    freeModuleYonedaSheafSectionsEquiv J R U F f = freeModuleYonedaSheafSectionsFormula J R U F f :=
-  (rfl)
-
-/-- The equivalence `freeModuleYonedaSheafSectionsEquiv` is natural in the coefficient sheaf. -/
-@[simp]
-lemma freeModuleYonedaSheafSectionsEquiv_naturality_right {U : C}
-    {F G : Sheaf J (ModuleCat.{v} R)} (f : (freeModuleYonedaSheafFunctor J R).obj U ⟶ F)
-    (g : F ⟶ G) :
-    freeModuleYonedaSheafSectionsEquiv J R U G (f ≫ g) =
-      g.hom.app (op U) (freeModuleYonedaSheafSectionsEquiv J R U F f) := by
-  rw [freeModuleYonedaSheafSectionsEquiv_apply, freeModuleYonedaSheafSectionsEquiv_apply]
-  dsimp only [freeModuleYonedaSheafSectionsFormula, freeModuleYonedaSheafFunctor,
-    Functor.comp_obj] at f ⊢
-  rw [Adjunction.homEquiv_naturality_right, Adjunction.homEquiv_naturality_right,
-    yonedaEquiv_comp]
-  rfl
-
-/-- The equivalence `freeModuleYonedaSheafSectionsEquiv` is natural in the object of the site:
-precomposing with the map induced by `i : U ⟶ V` is restricting sections along `i`. -/
-lemma freeModuleYonedaSheafSectionsEquiv_naturality_left {U V : C} (i : U ⟶ V)
-    (F : Sheaf J (ModuleCat.{v} R)) (f : (freeModuleYonedaSheafFunctor J R).obj V ⟶ F) :
-    freeModuleYonedaSheafSectionsEquiv J R U F ((freeModuleYonedaSheafFunctor J R).map i ≫ f) =
-      F.obj.map i.op (freeModuleYonedaSheafSectionsEquiv J R V F f) := by
-  rw [freeModuleYonedaSheafSectionsEquiv_apply, freeModuleYonedaSheafSectionsEquiv_apply]
-  dsimp only [freeModuleYonedaSheafSectionsFormula, freeModuleYonedaSheafFunctor,
-    Functor.comp_obj, Functor.comp_map] at f ⊢
-  rw [Adjunction.homEquiv_naturality_left, Adjunction.homEquiv_naturality_left]
-  exact (yonedaEquiv_naturality _ _).symm
 
 /-- A monomorphism of site objects induces a monomorphism between the corresponding free sheaves of
 `R`-modules. -/
@@ -150,6 +111,77 @@ instance mono_freeModuleYonedaSheafFunctor_map {U V : C} (i : U ⟶ V) [Mono i] 
     Finsupp.mapDomain_injective fun _ _ h ↦ (cancel_mono i).1 h
   have : Mono φ := NatTrans.mono_of_mono_app φ
   exact Functor.map_mono _ φ
+
+/-- Morphisms from the free sheaf on `U` to `F` correspond to sections over `U`. -/
+def freeModuleYonedaSheafSectionsEquivOfRing (U : C) (F : Sheaf J (ModuleCat.{v} R)) :
+    ((freeModuleYonedaSheafFunctor J R).obj U ⟶ F) ≃ F.obj.obj (op U) :=
+  (ModuleCat.adj R).freeYonedaSectionsEquiv J U F
+
+/-- Postcomposition applies the morphism of sheaves to the section. -/
+@[simp]
+lemma freeModuleYonedaSheafSectionsEquivOfRing_naturality_right {U : C}
+    {F G : Sheaf J (ModuleCat.{v} R)} (f : (freeModuleYonedaSheafFunctor J R).obj U ⟶ F)
+    (g : F ⟶ G) :
+    freeModuleYonedaSheafSectionsEquivOfRing J R U G (f ≫ g) =
+      g.hom.app (op U) (freeModuleYonedaSheafSectionsEquivOfRing J R U F f) :=
+  (ModuleCat.adj R).freeYonedaSectionsEquiv_naturality_right J f g
+
+/-- Precomposition restricts the section along the site morphism. -/
+lemma freeModuleYonedaSheafSectionsEquivOfRing_naturality_left {U V : C} (i : U ⟶ V)
+    (F : Sheaf J (ModuleCat.{v} R)) (f : (freeModuleYonedaSheafFunctor J R).obj V ⟶ F) :
+    freeModuleYonedaSheafSectionsEquivOfRing J R U F
+        ((freeModuleYonedaSheafFunctor J R).map i ≫ f) =
+      F.obj.map i.op (freeModuleYonedaSheafSectionsEquivOfRing J R V F f) :=
+  (ModuleCat.adj R).freeYonedaSectionsEquiv_naturality_left J i F f
+
+end
+end
+
+variable (R : Type v) [CommRing R] [HasSheafify J (ModuleCat.{v} R)]
+
+noncomputable section
+
+private lemma freeModuleYonedaSheafSectionsEquivOfRing_eval (U : C)
+    (F : Sheaf J (ModuleCat.{v} R)) (q : (freeModuleYonedaSheafFunctor J R).obj U ⟶ F) :
+    freeModuleYonedaSheafSectionsEquivOfRing J R U F q =
+      q.hom.app (op U) (freeModuleYonedaSheafSectionsEquivOfRing J R U _ (𝟙 _)) := by
+  simpa only [Category.id_comp] using
+    (freeModuleYonedaSheafSectionsEquivOfRing_naturality_right J R (𝟙 _) q)
+
+/-- Morphisms from the free sheaf of `R`-modules on `U` to a sheaf of `R`-modules `F` are
+`R`-linearly equivalent to the sections of `F` over `U`. -/
+def freeModuleYonedaSheafSectionsEquiv (U : C) (F : Sheaf J (ModuleCat.{v} R)) :
+    ((freeModuleYonedaSheafFunctor J R).obj U ⟶ F) ≃ₗ[R] F.obj.obj (op U) where
+  toEquiv := freeModuleYonedaSheafSectionsEquivOfRing J R U F
+  map_add' f g := by
+    simp only [Equiv.toFun_as_coe]
+    rw [freeModuleYonedaSheafSectionsEquivOfRing_eval J R U F (f + g),
+      freeModuleYonedaSheafSectionsEquivOfRing_eval J R U F f,
+      freeModuleYonedaSheafSectionsEquivOfRing_eval J R U F g]
+    rfl
+  map_smul' a f := by
+    simp only [Equiv.toFun_as_coe]
+    rw [freeModuleYonedaSheafSectionsEquivOfRing_eval J R U F (a • f),
+      freeModuleYonedaSheafSectionsEquivOfRing_eval J R U F f]
+    rfl
+
+/-- The equivalence `freeModuleYonedaSheafSectionsEquiv` is natural in the coefficient sheaf. -/
+@[simp]
+lemma freeModuleYonedaSheafSectionsEquiv_naturality_right {U : C}
+    {F G : Sheaf J (ModuleCat.{v} R)} (f : (freeModuleYonedaSheafFunctor J R).obj U ⟶ F)
+    (g : F ⟶ G) :
+    freeModuleYonedaSheafSectionsEquiv J R U G (f ≫ g) =
+      g.hom.app (op U) (freeModuleYonedaSheafSectionsEquiv J R U F f) := by
+  exact freeModuleYonedaSheafSectionsEquivOfRing_naturality_right J R f g
+
+/-- The equivalence `freeModuleYonedaSheafSectionsEquiv` is natural in the object of the site:
+precomposing with the map induced by `i : U ⟶ V` is restricting sections along `i`. -/
+lemma freeModuleYonedaSheafSectionsEquiv_naturality_left {U V : C} (i : U ⟶ V)
+    (F : Sheaf J (ModuleCat.{v} R)) (f : (freeModuleYonedaSheafFunctor J R).obj V ⟶ F) :
+    freeModuleYonedaSheafSectionsEquiv J R U F
+        ((freeModuleYonedaSheafFunctor J R).map i ≫ f) =
+      F.obj.map i.op (freeModuleYonedaSheafSectionsEquiv J R V F f) := by
+  exact freeModuleYonedaSheafSectionsEquivOfRing_naturality_left J R i F f
 
 /-! ### The relative free sheaf -/
 

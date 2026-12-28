@@ -228,8 +228,7 @@ private theorem interior_one_zero_lineCurvatureForm_eq_zero
     RoughForm.interior (I := 𝓘(ℝ).prod I) (M := AddCircle p × Y) (F := ℝ)
       (fun _ ↦ ((1 : ℝ), (0 : E))) (covU.lineCurvatureForm JU) = 0 :=
   funext hT ▸ interior_lineCurvatureForm_eq_zero_of_diracOperator_eq_zero hc hskew hcomp hcov hcl
-    ((AddCircle.contMDiff_totalSpaceMk_tangentSpaceProdEquiv_symm_one_zero p).congr fun x ↦
-      congrArg (TotalSpace.mk x) ((hT x).trans (tangentSpaceProdEquiv_symm_apply x _).symm))
+    (AddCircle.contMDiff_totalSpaceMk_of_forall_eq_one_zero p hT)
     hTpar hT1 hU hU₀ o hpos hF hσ hR hq hD
 
 attribute [local instance 1100] ModuleCat.instLinear in

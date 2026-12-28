@@ -57,9 +57,9 @@ sheaf with value a zero object is zero (`CategoryTheory.Sheaf.isZero_constantShe
 * `CategoryTheory.Functor.sheafPullbackConstantSheafHom_naturality`: the comparison is natural
   in `X`.
 * `CategoryTheory.Functor.sheafPullbackConstantSheafIso`: the comparison as an isomorphism, for
-  `u` final, with its naturality in `X`
-  (`CategoryTheory.Functor.sheafPullbackConstantSheafIso_hom_naturality`,
-  `CategoryTheory.Functor.sheafPullbackConstantSheafIso_inv_naturality`).
+  `u` final.
+* `CategoryTheory.Functor.constantSheafCompSheafPullbackIso`: these isomorphisms as a natural
+  isomorphism between functors of the value, for `u` final.
 * `CategoryTheory.Functor.whiskerLeft_toSheafify_comp_sheafPullbackConstantSheafIso_inv`: the
   inverse comparison `X_K ⟶ u^* (X_J)`, read on sections over objects `u(U)`, is the unit of the
   adjunction `u^* ⊣ u_*` on the constant section `X ⟶ X_J(U)`.
@@ -235,15 +235,25 @@ lemma sheafPullbackConstantSheafIso_inv_naturality [u.Final] {X Y : A} (f : X �
   rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
   exact (sheafPullbackConstantSheafHom_naturality u A J K f).symm
 
-/-- For `u` final, the comparison `u^* (X_J) ⟶ X_K` is natural in `X`. -/
--- no `simp` lemma: `simp` first rewrites its left side with `sheafPullbackConstantSheafIso_hom`
-@[reassoc]
-lemma sheafPullbackConstantSheafIso_hom_naturality [u.Final] {X Y : A} (f : X ⟶ Y) :
-    (u.sheafPullback A J K).map ((constantSheaf J A).map f) ≫
-        (u.sheafPullbackConstantSheafIso A J K Y).hom =
-      (u.sheafPullbackConstantSheafIso A J K X).hom ≫ (constantSheaf K A).map f := by
-  rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv]
-  exact (u.sheafPullbackConstantSheafIso_inv_naturality A J K f).symm
+/-- For `u` final, the pullback of constant sheaves is the constant sheaf functor: the isomorphisms
+`sheafPullbackConstantSheafIso` as a natural isomorphism. -/
+def constantSheafCompSheafPullbackIso [u.Final] :
+    constantSheaf J A ⋙ u.sheafPullback A J K ≅ constantSheaf K A :=
+  NatIso.ofComponents (u.sheafPullbackConstantSheafIso A J K) fun f ↦ by
+    simp only [comp_map, sheafPullbackConstantSheafIso_hom]
+    exact sheafPullbackConstantSheafHom_naturality u A J K f
+
+@[simp]
+lemma constantSheafCompSheafPullbackIso_hom_app [u.Final] (X : A) :
+    (u.constantSheafCompSheafPullbackIso A J K).hom.app X =
+      u.sheafPullbackConstantSheafHom A J K X :=
+  (rfl)
+
+@[simp]
+lemma constantSheafCompSheafPullbackIso_inv_app [u.Final] (X : A) :
+    (u.constantSheafCompSheafPullbackIso A J K).inv.app X =
+      (u.sheafPullbackConstantSheafIso A J K X).inv :=
+  (rfl)
 
 /-- The inverse comparison `X_K ⟶ u^* (X_J)`, restricted to the objects `u(U)`, is the unit of the
 adjunction `u^* ⊣ u_*` on the constant sections: on sections over `u(U)` it sends the constant

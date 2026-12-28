@@ -101,8 +101,10 @@ private noncomputable abbrev pullbackCst (ι : Y ⟶ T) (M : ModuleCat.{u} Λ) :
 
 private lemma pullbackCst_naturality (ι : Y ⟶ T) {M N : ModuleCat.{u} Λ} (φ : M ⟶ N) :
     (TopCat.Sheaf.pullback (ModuleCat.{u} Λ) ι).map ((cst T).map φ) ≫ (pullbackCst ι N).hom =
-      (pullbackCst ι M).hom ≫ (cst Y).map φ :=
-  (Opens.map ι).sheafPullbackConstantSheafIso_hom_naturality _ _ _ φ
+      (pullbackCst ι M).hom ≫ (cst Y).map φ := by
+  simp only [pullbackCst, Functor.sheafPullbackConstantSheafIso_hom]
+  exact (Opens.map ι).sheafPullbackConstantSheafHom_naturality (ModuleCat.{u} Λ)
+    (Opens.grothendieckTopology T) (Opens.grothendieckTopology Y) φ
 
 private lemma preservesZeroMorphisms_pullback (ι : Y ⟶ T) :
     (TopCat.Sheaf.pullback (ModuleCat.{u} Λ) ι).PreservesZeroMorphisms :=

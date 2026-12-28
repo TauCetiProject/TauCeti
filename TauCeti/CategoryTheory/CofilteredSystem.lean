@@ -19,8 +19,9 @@ surjective, and the stages and `L` may be empty.
 * If every stage is finite, the eventual range at `j` is the image of `L` in `F.obj j`, and it is
   the image of a single map `F.map f`. An element in the image of every map into `F.obj j` thus
   lifts to a section.
-* If `L` is finite, the projection from `L` to `F.obj i` is injective at every stage `i` beyond
-  some stage. Finiteness of the stages is not needed here.
+* Finitely many different elements of `L` have different images in `F.obj i` at every stage `i`
+  beyond some stage. In particular, if `L` is finite, then the projection from `L` to `F.obj i` is
+  eventually injective. Finiteness of the stages is not needed here.
 * If every stage is finite and the projection to `F.obj k₀` is injective, a map
   `g : F.obj i → L` that lifts `F.map b : F.obj i ⟶ F.obj k₀` through that projection is
   compatible with the system: for every stage `j`, the composite of `g` with the projection to
@@ -36,6 +37,8 @@ a pro-set, to the constant system `L`; the pro-object form is
   range is the image of the sections.
 * `CategoryTheory.Functor.exists_range_map_eq_range_eval_section`: for finite stages, the image of
   the sections at `j` is the image of a single map into `F.obj j`.
+* `CategoryTheory.Functor.eventually_injective_eval_section_of_injective`: finitely many different
+  sections eventually have different values.
 * `CategoryTheory.Functor.eventually_injective_eval_section`: if there are finitely many
   sections, the projections from the sections are eventually injective.
 * `CategoryTheory.Functor.exists_eval_section_apply_map_eq_map`: a lift through an injective
@@ -91,26 +94,32 @@ theorem exists_range_map_eq_range_eval_section (j : J) :
 
 end FiniteStages
 
+/-- Finitely many different sections of a cofiltered system have different values at every stage `i`
+with a map to some stage `j`. Neither the stages nor the set of all sections need be finite. -/
+theorem eventually_injective_eval_section_of_injective [IsCofiltered J] {ι : Type*} [Finite ι]
+    {e : ι → F.sections} (he : Injective e) :
+    ∃ j, ∀ i, (i ⟶ j) → Injective fun a ↦ (e a).val i := by
+  classical
+  have := Fintype.ofFinite ι
+  -- Two distinct sections differ at some index `d a b`; take a stage below all of these.
+  have (a b : ι) : ∃ j, a ≠ b → (e a).val j ≠ (e b).val j := by
+    by_cases h : a = b
+    · exact ⟨IsCofiltered.nonempty.some, fun h' ↦ (h' h).elim⟩
+    · obtain ⟨j, hj⟩ := not_forall.1 (mt sections_ext_iff.2 (he.ne h))
+      exact ⟨j, fun _ ↦ hj⟩
+  choose d hd using this
+  obtain ⟨j, hj⟩ := IsCofiltered.inf_objs_exists (Finset.univ.image fun p : ι × ι ↦ d p.1 p.2)
+  refine ⟨j, fun i f a b hab ↦ by_contra fun hne ↦ hd a b hne ?_⟩
+  obtain ⟨g⟩ := hj (X := d a b) (Finset.mem_image.2 ⟨(a, b), Finset.mem_univ _, rfl⟩)
+  rw [← (e a).prop (f ≫ g), ← (e b).prop (f ≫ g)]
+  exact congrArg _ hab
+
 /-- **Eventual injectivity.** If a cofiltered system has finitely many sections, then for some stage
 `j` the projection from the sections to `F.obj i` is injective for every `i` with a map to `j`.
 The stages need not be finite. -/
 theorem eventually_injective_eval_section [IsCofiltered J] [Finite F.sections] :
-    ∃ j, ∀ i, (i ⟶ j) → Injective fun s : F.sections ↦ s.val i := by
-  classical
-  have := Fintype.ofFinite F.sections
-  -- Two distinct sections differ at some index `d s t`; take a stage below all of these.
-  have (s t : F.sections) : ∃ j, s ≠ t → s.val j ≠ t.val j := by
-    by_cases h : s = t
-    · exact ⟨IsCofiltered.nonempty.some, fun h' ↦ (h' h).elim⟩
-    · obtain ⟨j, hj⟩ := not_forall.1 (mt sections_ext_iff.2 h)
-      exact ⟨j, fun _ ↦ hj⟩
-  choose d hd using this
-  obtain ⟨j, hj⟩ := IsCofiltered.inf_objs_exists
-    (Finset.univ.image fun p : F.sections × F.sections ↦ d p.1 p.2)
-  refine ⟨j, fun i f s t hst ↦ by_contra fun hne ↦ hd s t hne ?_⟩
-  obtain ⟨g⟩ := hj (X := d s t) (Finset.mem_image.2 ⟨(s, t), Finset.mem_univ _, rfl⟩)
-  rw [← s.prop (f ≫ g), ← t.prop (f ≫ g)]
-  exact congrArg _ hst
+    ∃ j, ∀ i, (i ⟶ j) → Injective fun s : F.sections ↦ s.val i :=
+  F.eventually_injective_eval_section_of_injective injective_id
 
 section Lift
 

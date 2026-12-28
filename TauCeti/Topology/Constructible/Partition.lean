@@ -18,6 +18,7 @@ partition into constructible sets.
 
 ## Main results
 
+* `Topology.IsConstructible.isRetrocompact`: a constructible set is retrocompact.
 * `Topology.IsConstructible.isCompact`: a constructible subset of a quasi-compact space is
   quasi-compact.
 * `Topology.IsConstructible.exists_finite_partition`: on a quasi-separated space with a basis of
@@ -38,16 +39,23 @@ namespace Topology.IsConstructible
 
 variable {X : Type*} [TopologicalSpace X] {s : Set X}
 
-/-- A constructible subset of a quasi-compact space is quasi-compact. -/
-theorem isCompact [CompactSpace X] (hs : IsConstructible s) : IsCompact s := by
+/-- A constructible set meets every quasi-compact open set in a quasi-compact set. -/
+theorem isRetrocompact (hs : IsConstructible s) : IsRetrocompact s := by
   induction s, hs using BooleanSubalgebra.closure_sdiff_sup_induction with
   | isSublattice =>
     exact ⟨fun s hs t ht ↦ ⟨hs.1.union ht.1, hs.2.union ht.2⟩,
       fun s hs t ht ↦ ⟨hs.1.inter ht.1, hs.2.inter_isOpen ht.2 ht.1⟩⟩
   | bot_mem => exact ⟨isOpen_empty, .empty⟩
   | top_mem => exact ⟨isOpen_univ, .univ⟩
-  | sdiff U hU V hV => exact hU.2.isCompact.diff hV.1
+  | sdiff U hU V hV =>
+    intro W hW hw
+    rw [sdiff_inter_right_comm]
+    exact (hU.2 hW hw).diff hV.1
   | sup s _ t _ hs ht => exact hs.union ht
+
+/-- A constructible subset of a quasi-compact space is quasi-compact. -/
+theorem isCompact [CompactSpace X] (hs : IsConstructible s) : IsCompact s :=
+  hs.isRetrocompact.isCompact
 
 /-- Let `s` be a quasi-compact, constructible and locally closed subset of a quasi-separated space
 with a basis of quasi-compact open sets. If each point of `s` has an open neighbourhood `V` such
