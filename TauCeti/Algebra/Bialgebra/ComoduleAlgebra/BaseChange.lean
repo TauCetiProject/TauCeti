@@ -98,6 +98,13 @@ noncomputable def baseChangeCoact (hB : ∀ b : B, algebraMap B A b ∈ coinvari
 
 variable {B'}
 
+/-- The coaction of the base change is the base change of the coaction, reassociated. -/
+theorem baseChangeCoact_apply (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A)
+    (x : B' ⊗[B] A) :
+    baseChangeCoact B' hB x = (Algebra.TensorProduct.assoc R B B' B' A H).symm
+      (Algebra.TensorProduct.map (AlgHom.id B' B') (coactAlgHomOver B hB) x) :=
+  (rfl)
+
 @[simp]
 theorem baseChangeCoact_tmul (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A) (b' : B')
     (a : A) :

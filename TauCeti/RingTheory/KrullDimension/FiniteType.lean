@@ -104,6 +104,10 @@ irreducible components `V(q)` through `p`, and each of these satisfies the dimen
   `A[1/f]` with `f ≠ 0`.
 * `MvPolynomial.height_eq_natCard_of_isMaximal`: every maximal ideal of `k[Xᵢ | i ∈ ι]`, for `ι`
   finite, has height the number of variables.
+* `MvPolynomial.ringKrullDim_quotient_lt_natCard_of_ne_bot`: the quotient of `k[Xᵢ | i ∈ σ]`, for
+  `σ` finite, by a nonzero ideal has dimension less than the number of variables.
+* `MvPolynomial.ringKrullDim_quotient_span_X_none_pow_sub_C`: the quotient of `k[Xᵢ | i ∈ σ][Y]`
+  by `Y^N - a^N` has dimension `|σ|`, or `|σ| + 1` if `N = 0`.
 * `Ideal.height_eq_height_under_of_isIntegral_of_finiteType`: an integral faithful extension of
   domains preserves ideal heights when the base is a finitely generated algebra over a field.
 * `TauCeti.topologicalKrullDim_inter_eq_of_finiteType`: in `Spec A`, a nonempty open part of an
@@ -420,6 +424,52 @@ theorem _root_.MvPolynomial.height_eq_natCard_of_isMaximal {ι : Type*} [Finite 
       Polynomial.isMaximal_comap_C_of_isJacobsonRing P
     rw [← e.height_map M, Polynomial.height_eq_height_add_one (P.under (MvPolynomial α k)) P,
       IH, Finite.card_option, Nat.cast_add, Nat.cast_one]
+
+/-- In the polynomial ring `k[Xᵢ | i ∈ σ]` over a field `k` in finitely many variables, the quotient
+by a nonzero ideal has dimension less than the number of variables. -/
+theorem _root_.MvPolynomial.ringKrullDim_quotient_lt_natCard_of_ne_bot {σ : Type*} [Finite σ]
+    {q : Ideal (MvPolynomial σ k)} (hq : q ≠ ⊥) :
+    ringKrullDim (MvPolynomial σ k ⧸ q) < Nat.card σ := by
+  have h := ringKrullDim_quotient_add_one_le_of_ne_bot hq
+  rwa [MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_eq_zero_of_field,
+    zero_add, ENat.WithBot.add_one_le_natCast_iff] at h
+
+open MvPolynomial in
+/-- In `k[Xᵢ | i ∈ σ][Y]`, for `σ` finite, quotienting by `Y^N - a^N` gives dimension `|σ| + 1`
+if `N = 0`, where the polynomial is zero, and `|σ|` otherwise. -/
+theorem _root_.MvPolynomial.ringKrullDim_quotient_span_X_none_pow_sub_C {σ : Type*} [Finite σ]
+    (N : ℕ) (a : k) :
+    ringKrullDim (MvPolynomial (Option σ) k ⧸ Ideal.span {X none ^ N - C (a ^ N)}) =
+      ((Nat.card σ + if N = 0 then 1 else 0 : ℕ) : WithBot ℕ∞) := by
+  split_ifs with hN
+  · -- For `N = 0` the polynomial `Y^0 - a^0` is zero.
+    -- `simp` cannot rewrite the ideal here, as the quotient's instances depend on it.
+    have h0 : (X none ^ N - C (a ^ N) : MvPolynomial (Option σ) k) = 0 := by simp [hN]
+    rw [h0, Ideal.span_singleton_zero, ringKrullDim_eq_of_ringEquiv (RingEquiv.quotientBot _),
+      MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_eq_zero_of_field,
+      zero_add, Finite.card_option]
+  -- For `N ≥ 1` the polynomial `Y^N - a^N` is nonzero, as setting `Xᵢ = 0` gives `Y^N - a^N`
+  -- in `k[Y]`, so it lowers the dimension.
+  have hne : (X none ^ N - C (a ^ N) : MvPolynomial (Option σ) k) ≠ 0 := fun h ↦
+    Polynomial.X_pow_sub_C_ne_zero (Nat.pos_of_ne_zero hN) (a ^ N) <| by
+      simpa using congrArg (aeval fun i : Option σ ↦ i.elim (Polynomial.X : Polynomial k) 0) h
+  have hlt := MvPolynomial.ringKrullDim_quotient_lt_natCard_of_ne_bot
+    (mt Ideal.span_singleton_eq_bot.mp hne)
+  rw [Finite.card_option, Nat.cast_add_one, ENat.WithBot.lt_add_one_iff] at hlt
+  rw [add_zero]
+  refine le_antisymm hlt ?_
+  -- Setting `Y = a` kills `Y^N - a^N`, so it maps the quotient onto `k[Xᵢ | i ∈ σ]`.
+  let φ : MvPolynomial (Option σ) k →ₐ[k] MvPolynomial σ k := aeval fun i ↦ i.elim (C a) X
+  have hφ : Function.Surjective φ := fun f ↦
+    ⟨rename some f, by simp [φ, aeval_rename, Function.comp_def, aeval_X_left_apply]⟩
+  have hφI (P : MvPolynomial (Option σ) k) (hP : P ∈ Ideal.span {X none ^ N - C (a ^ N)}) :
+      φ P = 0 := by
+    obtain ⟨Q, rfl⟩ := Ideal.mem_span_singleton'.mp hP
+    simp [φ]
+  have hdim := ringKrullDim_le_of_surjective _
+    (Ideal.Quotient.lift_surjective_of_surjective _ hφI hφ)
+  rwa [MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_eq_zero_of_field,
+    zero_add] at hdim
 
 variable (k) in
 /-- In the spectrum of a finitely generated algebra over a field, a nonempty open part `Z ∩ U` of

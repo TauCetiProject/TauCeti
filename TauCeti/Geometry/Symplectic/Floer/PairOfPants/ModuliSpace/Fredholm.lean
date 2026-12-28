@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.Linearization
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Class
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Height
 import TauCeti.Geometry.Symplectic.Floer.Chart
 
@@ -270,10 +271,12 @@ the orbits its index is
 
 `2 c₁(A) + μ(x_0, κ_0) + μ(x_1, κ_1) - μ(x_∞, κ_∞) - n`,
 
-where `A` is the class of the period group by which the cap class glued from `κ_0` and `κ_1` along
-`u` (`TauCeti.Floer.SphericalCapClass.pairOfPantsGlue`) differs from `κ_∞`, `c₁(A)` is the value on
-`A` of a homomorphism `c` on `H₂(M; ℤ)` which is the first Chern number of `σ` on spherical classes
-(the hypothesis `hc`), and `μ` is the grading of capped orbits
+where `A` is the class of `u` relative to the `κ_q`
+(`TauCeti.SmoothTwoForm.IsFloerPairOfPants.productClass`): the class of the period group by which
+the cap class glued from `κ_0` and `κ_1` along `u`
+(`TauCeti.Floer.SphericalCapClass.pairOfPantsGlue`) differs from `κ_∞`. Here `c₁(A)` is the value
+on `A` of a homomorphism `c` on `H₂(M; ℤ)` which is the first Chern number of `σ` on spherical
+classes (the hypothesis `hc`), and `μ` is the grading of capped orbits
 (`TauCeti.Floer.CappedOrbit.grading`). -/
 theorem IsFloerPairOfPants.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq
     (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u) (hσ : σ.IsSymplectic)
@@ -317,14 +320,12 @@ theorem IsFloerPairOfPants.isFredholm_jetOperator_floerFrameConformalJetCoeff_an
       (fun t ↦ ((hHs q).comp (contMDiff_const (c := t) |>.prodMk contMDiff_id)).of_le (by simp))
       hc ⟨x q, κ q⟩
     D.IsFredholm ∧
-      D.index = 2 * PeriodGroup.chern _ _ (SphericalCapClass.pairOfPantsGlue hχ.continuousOn_map
-          (hχ.tendsto_map_input (by decide)) (hχ.tendsto_map_input (by decide))
-          hχ.tendsto_map_output (OrbitCapClass.toSphericalCapClass (κ .zero))
-          (OrbitCapClass.toSphericalCapClass (κ .one)) -ᵥ
-            OrbitCapClass.toSphericalCapClass (κ .inf)) +
-        μ .zero + μ .one - μ .inf - Module.finrank ℂ F :=
-  hχ.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq hσ hc cov htor hH hHs hKH hJe
-    (contMDiff_mk_endStructure hJ hJe)
+      D.index = 2 * PeriodGroup.chern _ _ (hu.productClass κ) + μ .zero + μ .one - μ .inf -
+        Module.finrank ℂ F := by
+  intro D μ
+  rw [hu.productClass_def]
+  exact hχ.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq hσ hc cov htor hH hHs hKH
+    hJe (contMDiff_mk_endStructure hJ hJe)
     (fun _ hz ↦ (contMDiffAt_mk_structure hJ hz _).of_le (by simp))
     (fun v z hz ↦ (hK z hz (u z) v).of_le (by simp)) hu.isComplexLinearMap hx
     (fun q t _ ↦ (hu.tendsto_curveVelocity_fst hσ.isNondegenerate hK hKH hH hHs hJ hJt hJe q
