@@ -166,7 +166,12 @@ theorem proj_self_eq_zero : π h = 0 := by
   rw [← RingHom.mem_ker, H.ker_eq]
   exact Ideal.mem_span_singleton_self h
 
-/-- The comparison map sends `x` to a unit exactly when the image of `π x` in `K` is one. -/
+omit H in
+/-- If the deformation parameter is `q - 1`, then the projection sends `q` to `1`. -/
+theorem proj_eq_one {q : Q} (H : IsRationalComparison (q - 1) π c) : π q = 1 := by
+  rw [← sub_eq_zero, ← map_one π, ← map_sub, H.proj_self_eq_zero]
+
+/-- The comparison map sends `x` to a unit exactly when the image of `π x` in `K` is a unit. -/
 theorem isUnit_apply_iff {x : Q} : IsUnit (c x) ↔ IsUnit (algebraMap D K (π x)) := by
   rw [isUnit_iff_constantCoeff, H.constantCoeff_apply]
 

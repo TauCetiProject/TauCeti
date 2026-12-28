@@ -78,10 +78,6 @@ variable {p : ℕ} [Fact p.Prime] {Q D K : Type*} [CommRing Q] [CommRing D] [Com
   [Algebra D K] {q : Q} {π : Q →+* D} {c : Q →+* K⟦X⟧} (H : IsRationalComparison (q - 1) π c)
 include H
 
-/-- The projection sends `q` to `1`. -/
-theorem proj_eq_one : π q = 1 := by
-  rw [← sub_eq_zero, ← map_one π, ← map_sub, H.proj_self_eq_zero]
-
 /-- If `p` is invertible in `K`, the comparison map sends `∏ Φ_{p ^ i}(q) ^ (p ^ (n - i))` to a
 unit. -/
 theorem isUnit_apply_iteratedDenominator (hp : IsUnit (p : K)) (n : ℕ) :

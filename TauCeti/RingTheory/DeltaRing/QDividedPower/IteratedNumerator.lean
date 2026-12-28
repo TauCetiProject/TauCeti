@@ -229,7 +229,7 @@ one in a filtration, and `α ≠ 1`, then `Γ_n ^ α` has degree `p ^ n`. -/
 theorem iteratedNumerator_pow_mem {α : ℕ} (hα : α ≠ 1) {F : AlgFiltration D}
     (hq : q - 1 ∈ F.ideal 1) (hx : x ^ α ∈ F.ideal 1) (n : ℕ) :
     iteratedNumerator p q b x n ^ α ∈ F.ideal (p ^ n) := by
-  refine AlgFiltration.adjoin_pair_ideal_mul_le hx hq _ ?_
+  refine AlgFiltration.adjoin_pair_ideal_le_of_pow_mem hx hq _ ?_
   obtain rfl | hα' : α = 0 ∨ 2 ≤ α := by lia
   · simp
   exact SetLike.pow_mem_graded α (iteratedNumerator_mem hab hα'
@@ -364,7 +364,7 @@ private theorem exists_pow_dvd_natCast_pow_mul_iteratedNumerator_pow (hq : delta
   obtain ⟨k, hk⟩ := mem_saturatedFiltration_ideal.1 (SetLike.pow_mem_graded α
     (iteratedNumerator_mem_saturatedFiltration (x := x) hab hq hα' (Nat.succ_le_of_lt hin)))
   refine ⟨k, ?_⟩
-  have h := AlgFiltration.adjoin_pair_ideal_mul_le
+  have h := AlgFiltration.adjoin_pair_ideal_le_of_pow_mem
     (G := (Ideal.span {(cyclotomic (p ^ (i + 1)) D).eval q}).algFiltration)
     (by simpa [Ideal.mem_span_singleton] using hxi) (by simp) _ hk
   rwa [Ideal.algFiltration_ideal, Ideal.span_singleton_pow, Ideal.mem_span_singleton,
