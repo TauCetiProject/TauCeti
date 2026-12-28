@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Basis
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # Bases of weight vectors for a cocharacter
@@ -26,6 +28,15 @@ Over a field, every finite-dimensional representation has such a basis
 multiplicities on `V`, then `V` has a basis of weight vectors for each of them, with the same index
 type and the same weights (`BialgHom.exists_basis_basis_mem_cocharacterWeightSpace`).
 
+In any basis `b`, the weight of a vector can be read off from its matrix coefficients: a vector `v`
+has weight `m` if and only if `l` sends the matrix coefficient of `v` and each coordinate functional
+to the coordinate of `v` times `T ^ m`
+(`Module.Basis.mem_cocharacterWeightSpace_iff_matrixCoefficient`), and `b i` has weight `m` if and
+only if `l` sends the `i`-th column of the coefficient matrix to `T ^ m` times the `i`-th unit
+vector (`Module.Basis.mem_cocharacterWeightSpace_iff_coefficientMatrix`). So in a basis of weight
+vectors `l` sends the coefficient matrix to the diagonal matrix `diag(T ^ wt i)`, and a polynomial
+in its entries to the value of the polynomial there (`Module.Basis.map_aeval_coefficientMatrix`).
+
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), §12.c, for the weight decomposition of a representation
@@ -35,6 +46,67 @@ type and the same weights (`BialgHom.exists_basis_basis_mem_cocharacterWeightSpa
 public section
 
 open TauCeti Module
+
+namespace Module.Basis
+
+open Comodule LaurentPolynomial
+open scoped TensorProduct
+
+section Semiring
+
+variable {R H V ι : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [AddCommMonoid V]
+  [Module R V] [Comodule R H V]
+
+/-- A vector `v` has weight `m` for the cocharacter `l` if and only if `l` sends the matrix
+coefficient of `v` and each coordinate functional of a basis to the corresponding coordinate of `v`
+times `T ^ m`. -/
+theorem mem_cocharacterWeightSpace_iff_matrixCoefficient (e : Basis ι R V)
+    (l : H →ₐc[R] R[T;T⁻¹]) {v : V} {m : ℤ} :
+    v ∈ l.cocharacterWeightSpace V m ↔
+      ∀ k, l (matrixCoefficient (C := H) (e.coord k) v) = e.repr v k • T m := by
+  classical
+  -- Read both sides of the weight equation in the coordinates of `V ⊗ R[T;T⁻¹] = ι →₀ R[T;T⁻¹]`.
+  rw [BialgHom.mem_cocharacterWeightSpace,
+    ← (TensorProduct.equivFinsuppOfBasisLeft e).injective.eq_iff, Finsupp.ext_iff]
+  refine forall_congr' fun k ↦ ?_
+  rw [TensorProduct.equivFinsuppOfBasisLeft_apply_tmul_apply, matrixCoefficient_def,
+    ← LinearMap.lTensor_def, e.equivFinsuppOfBasisLeft_lTensor_apply,
+    TensorProduct.equivFinsuppOfBasisLeft_apply, LinearMap.rTensor_def]
+  simp only [CoalgHom.coe_toLinearMap, BialgHom.coe_toCoalgHom]
+
+/-- A basis vector `e i` has weight `m` for the cocharacter `l` if and only if `l` sends the `i`-th
+column of the coefficient matrix of `e` to `T ^ m` times the `i`-th unit vector. -/
+theorem mem_cocharacterWeightSpace_iff_coefficientMatrix [DecidableEq ι] (e : Basis ι R V)
+    (l : H →ₐc[R] R[T;T⁻¹]) {i : ι} {m : ℤ} :
+    e i ∈ l.cocharacterWeightSpace V m ↔
+      ∀ k, l (coefficientMatrix (C := H) e k i) = if k = i then T m else 0 := by
+  rw [e.mem_cocharacterWeightSpace_iff_matrixCoefficient]
+  refine forall_congr' fun k ↦ ?_
+  rw [coefficientMatrix_apply, e.repr_self_apply, ite_smul, one_smul, zero_smul]
+  simp only [eq_comm (a := i)]
+
+end Semiring
+
+/-- **A cocharacter is diagonal in a basis of weight vectors.** If each `e i` has weight `w i` for
+`l`, then `l` sends the value of a polynomial at the coefficient matrix of `e` to its value at the
+diagonal matrix `diag(T ^ w i)`. -/
+theorem map_aeval_coefficientMatrix {R H V ι : Type*} [CommSemiring R] [CommSemiring H]
+    [Bialgebra R H] [AddCommMonoid V] [Module R V] [Comodule R H V] [DecidableEq ι]
+    (e : Basis ι R V) {l : H →ₐc[R] R[T;T⁻¹]} {w : ι → ℤ}
+    (hl : ∀ i, e i ∈ l.cocharacterWeightSpace V (w i)) (F : MvPolynomial (ι × ι) R) :
+    l (MvPolynomial.aeval (fun q ↦ coefficientMatrix (C := H) e q.1 q.2) F) =
+      MvPolynomial.aeval
+        (fun q ↦ Matrix.diagonal (fun i ↦ (T (w i) : R[T;T⁻¹])) q.1 q.2) F := by
+  rw [← BialgHom.coe_toAlgHom, MvPolynomial.comp_aeval_apply]
+  congr 2
+  funext q
+  rw [BialgHom.coe_toAlgHom,
+    (e.mem_cocharacterWeightSpace_iff_coefficientMatrix l).mp (hl q.2) q.1, Matrix.diagonal_apply]
+  split_ifs with h
+  · rw [h]
+  · rfl
+
+end Module.Basis
 
 namespace BialgHom
 

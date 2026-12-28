@@ -31,6 +31,10 @@ this holds for `S`-linear maps from finitely generated `S`-modules.
 The values of an element of `M ⊗[R] N` at all linear maps `N → A` lie in one finitely generated
 submodule of `A ⊗[R] M` (`TensorProduct.exists_fg_forall_comm_lTensor_mem`).
 
+A linear map out of a scalar extension `B ⊗[R] M` sends all the translates `(φ ⊗ 1) y` of an element
+`y` of `A ⊗[R] M` to combinations `∑ r, φ (a r) • v r`, for one finite family of elements `a r` and
+vectors `v r` (`LinearMap.exists_forall_apply_rTensor_eq_sum`).
+
 The tensor product of a finitely generated module with a finite module is a finite type, and its
 tensor product with a Noetherian module is Noetherian (`TensorProduct.isNoetherian_of_finite`).
 
@@ -41,6 +45,19 @@ generated inverse image in `M` (`Submodule.finite_comap_mk_one`).
 public section
 
 open TensorProduct
+
+/-- Let `f` be a `B`-linear map on a scalar extension `B ⊗[R] M` and let `y ∈ A ⊗[R] M`. There are
+finitely many `a r ∈ A` and vectors `v r` such that `f ((φ ⊗ 1) y) = ∑ r, φ (a r) • v r` for every
+`R`-linear map `φ : A → B`. For instance, `φ` can run through the automorphisms of `A = B`. -/
+theorem LinearMap.exists_forall_apply_rTensor_eq_sum {R A B M N : Type*} [CommSemiring R]
+    [AddCommMonoid A] [Module R A] [Semiring B] [Algebra R B] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module B N] (f : B ⊗[R] M →ₗ[B] N) (y : A ⊗[R] M) :
+    ∃ (k : ℕ) (a : Fin k → A) (v : Fin k → N),
+      ∀ φ : A →ₗ[R] B, f (φ.rTensor M y) = ∑ r, φ (a r) • v r := by
+  obtain ⟨k, a, m, rfl⟩ := TensorProduct.exists_sum_tmul_eq y
+  refine ⟨k, a, fun r ↦ f (1 ⊗ₜ m r), fun φ ↦ ?_⟩
+  simp only [map_sum, LinearMap.rTensor_tmul, ← map_smul, TensorProduct.smul_tmul', smul_eq_mul,
+    mul_one]
 
 namespace TauCeti
 

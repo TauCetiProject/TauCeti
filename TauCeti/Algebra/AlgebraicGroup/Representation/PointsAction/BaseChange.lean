@@ -35,6 +35,8 @@ with `endOfPoint M`.
 * `TauCeti.Comodule.cancelBaseChange_comp_endOfPoint_regular_liftEquiv`: `cancelBaseChange`
   intertwines right translation by a lifted point on the regular comodule of `K ⊗[k] H` with right
   translation by the original point on the regular comodule of `H`.
+* `TauCeti.Comodule.liftEquiv_matrixCoefficient`: the value of a matrix coefficient of `K ⊗[k] M`
+  at the lift of a `K`-valued point.
 * `TauCeti.Comodule.charpoly_endOfPoint_liftEquiv`: a lifted point acts on `K ⊗[k] M` with the
   characteristic polynomial of the original point on `M`.
 * `TauCeti.Comodule.isNilpotent_endOfPoint_liftEquiv_sub_one_iff` and
@@ -159,6 +161,26 @@ theorem isNilpotent_endOfPoint_liftEquiv_sub_one_iff
   let e := (TensorProduct.AlgebraTensorModule.cancelBaseChange k K R R M).conjRingEquiv
   rw [← IsNilpotent.map_iff (f := e) e.injective, map_sub e, map_one e]
   simp [e]
+
+/-- Evaluating a matrix coefficient of the scalar extension `K ⊗[k] M` at the lift of a `K`-valued
+point `f` pairs the functional with the scalar-extended action of `f`. -/
+theorem liftEquiv_matrixCoefficient (f : H →ₐ[k] K) (φ : Module.Dual K (K ⊗[k] M))
+    (x : K ⊗[k] M) :
+    letI := Comodule.baseChange (R := k) (H := H) (M := M) K
+    AlgHom.liftEquiv k K H K f (matrixCoefficient (C := K ⊗[k] H) φ x) = φ (endOfPoint M f x) := by
+  let _ := Comodule.baseChange (R := k) (H := H) (M := M) K
+  rw [matrixCoefficient_def, baseChange_coact]
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul s m =>
+    rw [baseChangeCoact_tmul, endOfPoint_tmul]
+    induction coact (R := k) (C := H) m with
+    | add a b ha hb => simp only [TensorProduct.tmul_add, map_add, smul_add, ha, hb]
+    | tmul n h =>
+      -- Both sides are `s * f h * φ (1 ⊗ n)`.
+      have hφ (a : K) : φ (a ⊗ₜ n) = a * φ (1 ⊗ₜ n) := by
+        rw [← smul_eq_mul, ← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+      simp [TensorProduct.smul_tmul', hφ (s * f h), hφ s, mul_assoc, mul_comm, mul_left_comm]
 
 end Coalgebra
 
