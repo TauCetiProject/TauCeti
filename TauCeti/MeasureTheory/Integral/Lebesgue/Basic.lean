@@ -46,6 +46,8 @@ A decreasing density ratio gives a decreasing ratio of lower integrals on initia
   `p`-th power, `p ≥ 0`, by `t⁻ᵖ`: `∫⁻ (h / t) ^ p ∂μ = (t ^ p)⁻¹ ∫⁻ h ^ p ∂μ`.
 * `TauCeti.measure_ne_top_of_setLIntegral_ne_top`: if `f` is bounded below by a nonzero constant
   outside a set of finite measure, then finite lower integral on `s` forces `μ s ≠ ∞`.
+* `MeasureTheory.ae_lt_top_of_ae_le`: a function with an almost everywhere measurable upper bound of
+  finite integral is finite almost everywhere.
 * `TauCeti.measure_singleton_eq_zero_of_setLIntegral_ne_top`: a finite lower integral on `s` gives
   no mass to a point of `s` where `f` is infinite.
 * `TauCeti.setLIntegral_le_add_mul_measure_sdiff`: if `f ≤ c` almost everywhere on `s \ t`, then
@@ -197,6 +199,13 @@ theorem measure_singleton_eq_zero_of_setLIntegral_ne_top [MeasurableSingletonCla
   calc ∞ = f x * μ {x} := by rw [hfx, ENNReal.top_mul hμx]
     _ = ∫⁻ y in {x}, f y ∂μ := (lintegral_singleton _ _).symm
     _ ≤ ∫⁻ y in s, f y ∂μ := lintegral_mono_set (singleton_subset_iff.2 hx)
+
+/-- A function which is almost everywhere at most an almost everywhere measurable function of finite
+integral is finite almost everywhere. The function itself need not be measurable, so finiteness of
+its own lower integral would not be enough. -/
+theorem _root_.MeasureTheory.ae_lt_top_of_ae_le {f g : α → ℝ≥0∞} (hg : AEMeasurable g μ)
+    (hfg : f ≤ᵐ[μ] g) (hg_top : ∫⁻ x, g x ∂μ ≠ ∞) : ∀ᵐ x ∂μ, f x < ∞ := by
+  filter_upwards [hfg, ae_lt_top' hg hg_top] with x hx hx' using hx.trans_lt hx'
 
 /-- Bounding `∫⁻ x in s, f x ∂μ` by `∫⁻ x in t, f x ∂μ` plus an upper bound on `s \ t`: if `f ≤ c`
 almost everywhere on `s \ t`, then `∫⁻ x in s, f x ∂μ ≤ (∫⁻ x in t, f x ∂μ) + c * μ (s \ t)`.

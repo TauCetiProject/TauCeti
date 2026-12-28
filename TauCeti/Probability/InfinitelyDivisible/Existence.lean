@@ -10,7 +10,7 @@ public import TauCeti.Probability.Distributions.CompoundPoisson.Basic
 public import TauCeti.Probability.InfinitelyDivisible.Basic
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
 import TauCeti.MeasureTheory.Measure.LevyConvergence
-import TauCeti.Probability.Distributions.CompoundPoisson.Intensity
+import TauCeti.Probability.InfinitelyDivisible.Poisson
 import TauCeti.Probability.InfinitelyDivisible.Root
 
 /-!
@@ -69,12 +69,9 @@ theorem hasLevyTriplet_gaussianReal_conv_compoundPoissonMeasure (T : LevyTriplet
     [IsFiniteMeasure T.levyMeasure] :
     HasLevyTriplet (gaussianReal (T.drift - ∫ x, Real.truncate 1 x ∂T.levyMeasure) T.gaussVar ∗
       compoundPoissonMeasure (T.levyMeasure univ).toNNReal (cond T.levyMeasure univ)) T := by
-  refine hasLevyTriplet_iff.2 fun t => ?_
-  rw [charFun_conv, charFun_gaussianReal, charFun_compoundPoissonMeasure_cond,
-    ← Complex.exp_add, T.exponent_eq_of_isFiniteMeasure]
-  simp only [RCLike.inner_apply, conj_trivial, ofReal_mul]
-  congr 1
-  ring
+  have h := (hasLevyTriplet_gaussianReal (T.drift - ∫ x, Real.truncate 1 x ∂T.levyMeasure)
+    T.gaussVar).conv (hasLevyTriplet_compoundPoissonMeasure T.levyMeasure)
+  rwa [T.gaussian_add_compoundPoisson] at h
 
 /-- Integrals against the Lévy measures of the truncated triplets
 `T.restrict {x | (k + 1)⁻¹ ≤ |x|}` converge to the integral against the Lévy measure of `T`, for

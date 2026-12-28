@@ -18,7 +18,8 @@ public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 public import TauCeti.NumberTheory.ModularForms.Terry.DistinctResonanceFrobenius.AnalyticContinuation
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
-import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.SpecificLimits.DescFactorialGeometric
+import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import Mathlib.Topology.Order.Compact
 /-!
 # Fundamental systems on the logarithm cover
@@ -148,7 +149,7 @@ theorem forcedFundamental_isSolution (z : ℂ) :
 theorem det_forcedFundamental_ne_zero (z : ℂ) : (forcedFundamental z).det ≠ 0 := by
   simp [forcedFundamental]
 /-- The solution with constant coordinate vector `c` in the explicit forced fundamental matrix. -/
-def forcedCombination (c : Fin 2 → ℂ) (z : ℂ) : Fin 2 → ℂ :=
+@[expose] def forcedCombination (c : Fin 2 → ℂ) (z : ℂ) : Fin 2 → ℂ :=
   forcedFundamental z *ᵥ c
 
 /-- Every constant linear combination of the two explicit columns solves the forced system. -/
@@ -609,25 +610,14 @@ theorem normallyConvergentWithDerivatives_zero (U : Set ℂ) :
 private theorem geometricDerivativesMajorant (k : ℕ) {r : ℝ} (hr : 0 < r) (hr₁ : r < 1) :
     NormallyConvergentOn (fun n z ↦ iteratedDeriv k (fun w : ℂ ↦ w ^ n) z)
       (Metric.closedBall 0 r) := by
-  refine ⟨fun n ↦ ((n.descFactorial k : ℝ) * r ^ n) / r ^ k, ?_, ?_⟩
-  · exact (summable_descFactorial_mul_geometric_of_norm_lt_one k
-      (show ‖r‖ < 1 by simpa [Real.norm_eq_abs, abs_of_pos hr] using hr₁)).div_const _
-  · intro n z hz
-    have hz' : ‖z‖ ≤ r := by simpa only [Metric.mem_closedBall, dist_zero_right] using hz
-    change ‖iteratedDeriv k (fun w : ℂ ↦ w ^ n) z‖ ≤ (n.descFactorial k : ℝ) * r ^ n / r ^ k
-    rw [iteratedDeriv_pow, norm_mul, Complex.norm_natCast, norm_pow]
-    by_cases hn : k ≤ n
-    · have hpow : r ^ (n - k) * r ^ k = r ^ n := by
-        rw [← pow_add, Nat.sub_add_cancel hn]
-      change (n.descFactorial k : ℝ) * ‖z‖ ^ (n - k) ≤ _ / (r ^ k)
-      apply (le_div_iff₀ (pow_pos hr _)).2
-      calc
-        _ ≤ ((n.descFactorial k : ℝ) * r ^ (n - k)) * r ^ k :=
-          mul_le_mul_of_nonneg_right
-            (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hz' _) (by positivity))
-            (pow_nonneg hr.le _)
-        _ = _ := by rw [mul_assoc, hpow]
-    · simp [Nat.descFactorial_of_lt (Nat.lt_of_not_ge hn)]
+  have hrnorm : ‖r‖ < 1 := by simpa [Real.norm_eq_abs, abs_of_pos hr] using hr₁
+  refine ⟨fun n ↦ (n.descFactorial k : ℝ) * r ^ (n - k),
+    (TauCeti.hasSum_descFactorial_mul_geometric_sub_of_norm_lt_one k hrnorm).summable, ?_⟩
+  intro n z hz
+  have hz' : ‖z‖ ≤ r := by simpa only [Metric.mem_closedBall, dist_zero_right] using hz
+  change ‖iteratedDeriv k (fun w : ℂ ↦ w ^ n) z‖ ≤ (n.descFactorial k : ℝ) * r ^ (n - k)
+  rw [iteratedDeriv_pow, norm_mul, Complex.norm_natCast, norm_pow]
+  exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hz' _) (by positivity)
 
 /-- The geometric series converges normally on each positive-radius closed subdisc of the
 open unit disc. -/
@@ -635,29 +625,17 @@ theorem normallyConvergentOn_geometric {r : ℝ} (hr : 0 < r) (hr₁ : r < 1) :
     NormallyConvergentOn (fun n z ↦ z ^ n) (Metric.closedBall 0 r) := by
   simpa only [iteratedDeriv_zero] using geometricDerivativesMajorant 0 hr hr₁
 
-private theorem compact_unitDisc_norm_le {K : Set ℂ} (hK : IsCompact K)
-    (hKU : K ⊆ {z : ℂ | ‖z‖ < 1}) :
-    ∃ r : ℝ, 0 < r ∧ r < 1 ∧ ∀ z ∈ K, ‖z‖ ≤ r := by
-  have h0 : (0 : ℂ) ∈ insert 0 K := Set.mem_insert _ _
-  obtain ⟨z, hz, hmax⟩ := (hK.insert 0).exists_isMaxOn ⟨0, h0⟩ continuous_norm.continuousOn
-  have hnorm : ‖z‖ < 1 := by
-    rcases Set.mem_insert_iff.mp hz with rfl | hzK
-    · simp
-    · exact hKU hzK
-  refine ⟨max ‖z‖ (1 / 2), lt_of_lt_of_le (by norm_num) (le_max_right _ _),
-    max_lt hnorm (by norm_num), fun w hw ↦ ?_⟩
-  exact (hmax (Set.mem_insert_of_mem _ hw)).trans (le_max_left _ _)
-
 /-- The geometric series consists of analytic terms, and every iterated derivative converges
 normally on compact subsets of the open unit disc. -/
 theorem normallyConvergentWithDerivatives_geometric :
     NormallyConvergentWithDerivatives (fun n z ↦ z ^ n) {z : ℂ | ‖z‖ < 1} := by
   refine ⟨fun n z _ ↦ ?_, fun k K hK hKU ↦ ?_⟩
   · fun_prop
-  · obtain ⟨r, hr, hr₁, hbound⟩ := compact_unitDisc_norm_le hK hKU
+  · have hKball : K ⊆ Metric.ball (0 : ℂ) 1 := by
+      simpa only [Metric.ball, dist_zero_right] using hKU
+    obtain ⟨r, ⟨hr, hr₁⟩, hKr⟩ := exists_pos_lt_subset_ball zero_lt_one hK.isClosed hKball
     obtain ⟨majorant, hsum, hmajorant⟩ := geometricDerivativesMajorant k hr hr₁
-    refine ⟨majorant, hsum, fun n z hz ↦ hmajorant n z ?_⟩
-    simpa only [Metric.mem_closedBall, dist_zero_right] using hbound z hz
+    exact ⟨majorant, hsum, fun n z hz ↦ hmajorant n z (Metric.ball_subset_closedBall (hKr hz))⟩
 
 /-- Two residue eigenvalues have a distinct nonzero integer separation. -/
 def HasDistinctIntegerResonance (A₀ : Matrix (Fin d) (Fin d) ℂ) : Prop :=
@@ -821,9 +799,7 @@ theorem AnalyticSystemInput.det_ne_zero
     have hij := congrFun (hc j z hz).symm i
     change (Y z *ᵥ c j) i = (1 : Matrix (Fin d) (Fin d) ℂ) i j
     simpa [hZz] using hij
-  intro hdet
-  have h := congrArg Matrix.det hright
-  simp [Matrix.det_mul, hdet] at h
+  exact Matrix.det_ne_zero_of_right_inverse hright
 
 /-- The full invertible fundamental matrix on the universal logarithm cover, constructed without
 assuming a fundamental solution, determinant bound or coordinate theorem. -/

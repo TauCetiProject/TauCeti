@@ -48,8 +48,9 @@ Conversely, given the uniqueness property above, a sequence of Floer cylinders c
 broken trajectory eventually lies in this family, after translations tending to zero: this is
 proved in `TauCeti.Geometry.Symplectic.Floer.Gluing.Surjectivity`, with the precise notion of
 convergence. The family depends continuously on `R`
-(`TauCeti.Geometry.Symplectic.Floer.Gluing.Family`). Whether different large `R` give cylinders that
-differ by more than a translation is not addressed here.
+(`TauCeti.Geometry.Symplectic.Floer.Gluing.Family`), and for connecting trajectories different large
+`R` give cylinders that differ by more than a translation
+(`TauCeti.Geometry.Symplectic.Floer.Gluing.Translation`).
 
 The proof is the Newton step of `TauCeti.Geometry.Symplectic.Floer.Gluing` for the right inverse of
 `D_{w_R}` whose range is the kernel of the neck constraints. That right inverse is bounded

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 public import TauCeti.Analysis.ODE.Complex.System
 public import TauCeti.Analysis.ODE.Gronwall.Uniqueness
-public import TauCeti.Analysis.ODE.Complex.Continuation
+public import TauCeti.Analysis.Complex.Conformal.GlobalBranch
 public import TauCeti.Analysis.Calculus.Deriv.Matrix
 public import TauCeti.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -144,15 +144,26 @@ theorem IsMatrixSolutionGerm.exists_isAnalyticContinuationAlong
       IsAnalyticContinuationAlong F γ Set.univ ∧
       F 0 =ᶠ[nhds (γ 0)] Y ∧
       ∀ t, IsMatrixSolutionGerm A U (γ t) (F t) := by
-  apply IsAnalyticContinuationAlong.exists_of_ball_extension hUo
-    (fun h ↦ h.analyticAt) _ hY hγ hγU
-  intro z r f hr hball hf
-  have hAdiff : DifferentiableOn ℂ A (Metric.ball z r) :=
-    fun w hw ↦ (hA w (hball hw)).differentiableAt.differentiableWithinAt
-  obtain ⟨g, hgan, hgode, hgf⟩ := exists_matrix_solution_on_ball hAdiff (f z)
-  have hg (w) (hw : w ∈ Metric.ball z r) : IsMatrixSolutionGerm A U w g :=
-    (isMatrixSolutionGerm_of_hasDerivAt Metric.isOpen_ball hgan hgode hw).mono hball
-  exact ⟨g, hg, (hg z (Metric.mem_ball_self hr)).eventuallyEq_of_eq hUo hA hf hgf⟩
+  refine exists_isAnalyticContinuationAlong_of_forall_exists_nhds
+    (P := IsMatrixSolutionGerm A U) (U := U) (fun _ _ h ↦ h.analyticAt) ?_ hγ hγU hY
+  intro z hz
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hUo z hz
+  refine ⟨Metric.ball z (r / 3), Metric.ball_mem_nhds z (by positivity), ?_⟩
+  intro w hw f hf
+  have hw' := Metric.mem_ball.mp hw
+  have hsmall : Metric.ball w (2 * r / 3) ⊆ U := by
+    refine (Metric.ball_subset_ball' ?_).trans hball
+    linarith
+  have hcover : Metric.ball z (r / 3) ⊆ Metric.ball w (2 * r / 3) := by
+    intro v hv
+    rw [Metric.mem_ball] at hv ⊢
+    linarith [dist_triangle v z w, dist_comm z w]
+  have hAdiff : DifferentiableOn ℂ A (Metric.ball w (2 * r / 3)) :=
+    fun v hv ↦ (hA v (hsmall hv)).differentiableAt.differentiableWithinAt
+  obtain ⟨g, hgan, hgode, hgf⟩ := exists_matrix_solution_on_ball hAdiff (f w)
+  have hg (v) (hv : v ∈ Metric.ball w (2 * r / 3)) : IsMatrixSolutionGerm A U v g :=
+    (isMatrixSolutionGerm_of_hasDerivAt Metric.isOpen_ball hgan hgode hv).mono hsmall
+  exact ⟨g, (hg w (hcover hw)).eventuallyEq_of_eq hUo hA hf hgf, fun v hv ↦ hg v (hcover hv)⟩
 
 /-- Every matrix-system solution germ continues inside its analytic coefficient domain. -/
 theorem IsMatrixSolutionGerm.continuesInside

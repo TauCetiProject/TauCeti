@@ -50,7 +50,7 @@ the fraction field of `Rₚ`, is needed.
 ## References
 
 * [Stacks Project, Section 58.31](https://stacks.math.columbia.edu/tag/0BSE).
-* [Stacks Project, Definition 15.113.7](https://stacks.math.columbia.edu/tag/09E9).
+* [Stacks Project, Definition 15.114.7](https://stacks.math.columbia.edu/tag/09E9).
 -/
 
 public section

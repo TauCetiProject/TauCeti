@@ -19,17 +19,16 @@ of the path.
 `LinearEquation.IsSolutionNear.continuesInside` supplies the hypothesis of the monodromy theorem.
 `IsAnalyticContinuationAlong.isSolutionNear` preserves the equation for a caller's continuation.
 
-The subdivision `exists_monotone_Icc_subset_open_cover_unitInterval` splits the compact parameter
-interval into pieces whose images lie in discs inside the domain. The disc initial-value theorem
-`LinearEquation.initialJetEquivOfEqEBall` and germ uniqueness
+The disc initial-value theorem `LinearEquation.initialJetEquivOfEqEBall` and germ uniqueness
 `LinearEquation.initialJetGermEquiv_symm_apply` supply
-`LinearEquation.IsSolutionNear.exists_isSolutionNear_eball` to extend the germ across each piece.
-`IsAnalyticContinuationAlong.union` glues the pieces.
+`LinearEquation.IsSolutionNear.exists_isSolutionNear_eball`, which extends a solution germ over a
+disc inside the domain. `exists_isAnalyticContinuationAlong_of_forall_exists_nhds` glues these
+extensions along the path.
 
-On a simply connected domain, the monodromy theorem `TauCeti.ContinuesInside.exists_analyticOnNhd`
-turns every local solution into the germ of a global solution
-(`LinearEquation.IsSolutionNear.exists_isSolution`); the global branch solves the equation because
-continuation preserves it. Hence every unscaled initial jet has a unique solution on the whole
+On a simply connected domain, every local solution is the germ of a global solution
+(`LinearEquation.IsSolutionNear.exists_isSolution`), by the monodromy theorem in the form
+`TauCeti.exists_analyticOnNhd_of_forall_exists_nhds`, whose global branch keeps the property of
+solving the equation. Hence every unscaled initial jet has a unique solution on the whole
 domain (`LinearEquation.exists_isSolution_of_isSimplyConnected`), the initial jet at any point is a
 linear isomorphism `LinearEquation.initialJetEquivOfIsSimplyConnected` from the solution space onto
 `Fin n → ℂ`, and the solution space has dimension `n`
@@ -46,99 +45,18 @@ public section
 open Filter Set Topology TopologicalSpace
 open scoped unitInterval
 
-namespace TauCeti.IsAnalyticContinuationAlong
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {P : ℂ → (ℂ → E) → Prop}
-
-private theorem continuation_step
-    (hanalytic : ∀ {z f}, P z f → AnalyticAt ℂ f z) {γ : I → ℂ} (hγ : Continuous γ)
-    {a b : I} (hab : a ≤ b)
-    {F : I → ℂ → E} (hF : IsAnalyticContinuationAlong F γ (Iic a))
-    (hsol : ∀ t ≤ a, P (γ t) (F t)) {g : ℂ → E}
-    (hg : ∀ t ∈ Icc a b, P (γ t) g)
-    (hga : g =ᶠ[𝓝 (γ a)] F a) :
-    ∃ G : I → ℂ → E, IsAnalyticContinuationAlong G γ (Iic b) ∧
-      (∀ t ≤ b, P (γ t) (G t)) ∧ G 0 = F 0 := by
-  let G : I → ℂ → E := fun t ↦ if t ≤ a then F t else g
-  have hleft : IsAnalyticContinuationAlong G γ (Iic a) :=
-    hF.congr fun t ht ↦ by simp [G, mem_Iic.mp ht]
-  have hright : IsAnalyticContinuationAlong G γ (Icc a b) := by
-    apply (IsAnalyticContinuationAlong.const hγ.continuousOn
-      (fun t ht ↦ hanalytic (hg t ht))).congr
-    intro t ht
-    by_cases hta : t ≤ a
-    · have hta' : t = a := le_antisymm hta ht.1
-      subst t
-      simpa only [G, ite_eq_left le_rfl] using hga.symm
-    · simp [G, hta]
-  refine ⟨G, ?_, ?_, by simp [G]⟩
-  · simpa only [Iic_union_Icc_eq_Iic hab] using hleft.union hright isClosed_Iic isClosed_Icc
-  · intro t ht
-    dsimp only [G]
-    split_ifs with hta
-    · exact hsol t hta
-    · exact hg t ⟨le_of_not_ge hta, ht⟩
-
-private theorem ball_half_subset_of_mem_quarter_ball {x c : ℂ} {r : ℝ}
-    (hx : x ∈ Metric.ball c (r / 4)) : Metric.ball x (r / 2) ⊆ Metric.ball c r := by
-  have hxc := Metric.mem_ball.mp hx
-  apply Metric.ball_subset_ball'
-  linarith [dist_nonneg (x := x) (y := c)]
-
-private theorem mem_half_ball_of_mem_quarter_ball {x y c : ℂ} {r : ℝ}
-    (hx : x ∈ Metric.ball c (r / 4)) (hy : y ∈ Metric.ball c (r / 4)) :
-    x ∈ Metric.ball y (r / 2) := by
-  rw [Metric.mem_ball] at hx hy ⊢
-  linarith [dist_triangle x c y, dist_comm c y]
-
-/-- A germ satisfying a local analytic condition continues along paths in an open domain if every
-such germ extends over each disc centered at that germ and contained in the domain. -/
-theorem exists_of_ball_extension {U : Set ℂ} (hU : IsOpen U)
-    (hanalytic : ∀ {z f}, P z f → AnalyticAt ℂ f z)
-    (hextend : ∀ {z r f}, 0 < r → Metric.ball z r ⊆ U → P z f →
-      ∃ g, (∀ w ∈ Metric.ball z r, P w g) ∧ g =ᶠ[𝓝 z] f)
-    {γ : I → ℂ} {f : ℂ → E} (hf : P (γ 0) f) (hγ : Continuous γ) (hγU : ∀ t, γ t ∈ U) :
-    ∃ F : I → ℂ → E, IsAnalyticContinuationAlong F γ univ ∧
-      F 0 =ᶠ[𝓝 (γ 0)] f ∧ ∀ t, P (γ t) (F t) := by
-  choose r hr hball using fun t ↦ Metric.isOpen_iff.mp hU (γ t) (hγU t)
-  obtain ⟨t, ht0, htmono, ⟨m, hm⟩, htsub⟩ :=
-    exists_monotone_Icc_subset_open_cover_unitInterval
-      (fun i ↦ Metric.isOpen_ball.preimage hγ)
-      (fun u _ ↦ mem_iUnion.mpr
-        ⟨u, Metric.mem_ball_self (div_pos (hr u) (by norm_num) : 0 < r u / 4)⟩)
-  have hind : ∀ k, ∃ F : I → ℂ → E, IsAnalyticContinuationAlong F γ (Iic (t k)) ∧
-      (∀ u ≤ t k, P (γ u) (F u)) ∧ F 0 =ᶠ[𝓝 (γ 0)] f := by
-    intro k
-    induction k with
-    | zero =>
-      rw [ht0]
-      have hlocal : ∀ u ≤ (0 : I), P (γ u) f := by
-        intro u hu
-        obtain rfl : u = 0 := le_antisymm hu unitInterval.nonneg'
-        exact hf
-      exact ⟨fun _ ↦ f, IsAnalyticContinuationAlong.const hγ.continuousOn
-        (fun u hu ↦ hanalytic (hlocal u hu)), hlocal, .rfl⟩
-    | succ k ih =>
-      obtain ⟨F, hF, hsol, hF0⟩ := ih
-      obtain ⟨i, hi⟩ := htsub k
-      have hak := hi ⟨le_rfl, htmono k.le_succ⟩
-      have hhalf := (ball_half_subset_of_mem_quarter_ball hak).trans (hball i)
-      obtain ⟨g, hg, hga⟩ :=
-        hextend (div_pos (hr i) (by norm_num) : 0 < r i / 2) hhalf (hsol (t k) le_rfl)
-      obtain ⟨G, hG, hGsol, hG0⟩ := continuation_step hanalytic hγ (htmono k.le_succ)
-        hF hsol (fun u hu ↦ hg (γ u) (mem_half_ball_of_mem_quarter_ball (hi hu) hak)) hga
-      exact ⟨G, hG, hGsol, hG0 ▸ hF0⟩
-  obtain ⟨F, hF, hsol, hF0⟩ := hind m
-  rw [hm m le_rfl] at hF hsol
-  have hIic : Iic (1 : I) = univ := eq_univ_of_forall fun _ ↦ unitInterval.le_one'
-  rw [hIic] at hF
-  exact ⟨F, hF, hF0, fun u ↦ hsol u unitInterval.le_one'⟩
-
-end TauCeti.IsAnalyticContinuationAlong
-
 namespace TauCeti.LinearEquation
 
 variable {U : Opens ℂ} {n : ℕ} {E : LinearEquation U n}
+
+/-- Near every point of the coefficient domain, all solution germs extend to a common disc. -/
+private theorem exists_nhds_forall_exists_isSolutionNear {z : ℂ} (hz : z ∈ U) :
+    ∃ V ∈ 𝓝 z, ∀ w ∈ V, ∀ f, E.IsSolutionNear w f →
+      ∃ g, g =ᶠ[𝓝 w] f ∧ ∀ w' ∈ V, E.IsSolutionNear w' g := by
+  obtain ⟨r, hr, hball⟩ := EMetric.mem_nhds_iff.mp (U.isOpen.mem_nhds hz)
+  refine ⟨_, Metric.eball_mem_nhds z hr, fun w hw f hf ↦ ?_⟩
+  obtain ⟨g, hg, hgf⟩ := hf.exists_isSolutionNear_eball (SetLike.coe_subset_coe.mp hball) hw
+  exact ⟨g, hgf, hg⟩
 
 /-- A local solution of an analytic linear equation continues along every continuous path in its
 coefficient domain, remaining a local solution throughout the path. -/
@@ -146,16 +64,8 @@ theorem IsSolutionNear.exists_isAnalyticContinuationAlong {γ : I → ℂ} {f : 
     (hf : E.IsSolutionNear (γ 0) f) (hγ : Continuous γ) (hγU : ∀ t, γ t ∈ U) :
     ∃ F : I → ℂ → ℂ, IsAnalyticContinuationAlong F γ univ ∧
       F 0 =ᶠ[𝓝 (γ 0)] f ∧ ∀ t, E.IsSolutionNear (γ t) (F t) := by
-  apply IsAnalyticContinuationAlong.exists_of_ball_extension U.isOpen
-    (fun h ↦ h.analyticAt) _ hf hγ hγU
-  intro z r f hr hball hf
-  have hdisc :
-      (⟨Metric.eball z (ENNReal.ofReal r), Metric.isOpen_eball⟩ : Opens ℂ) ≤ U := by
-    apply SetLike.coe_subset_coe.mp
-    simpa only [Opens.coe_mk, Metric.eball_ofReal] using hball
-  obtain ⟨g, hg, hgf⟩ := hf.exists_isSolutionNear_eball hdisc
-    (by simpa only [Metric.eball_ofReal] using Metric.mem_ball_self hr)
-  exact ⟨g, fun w hw ↦ hg w (by simpa only [Metric.eball_ofReal] using hw), hgf⟩
+  exact exists_isAnalyticContinuationAlong_of_forall_exists_nhds (P := E.IsSolutionNear) (U := U)
+    (fun _ _ h ↦ h.analyticAt) (fun _ ↦ exists_nhds_forall_exists_isSolutionNear) hγ hγU hf
 
 /-- A germ solving an analytic linear equation continues inside its coefficient domain. -/
 theorem IsSolutionNear.continuesInside {a : ℂ} {f : ℂ → ℂ} (hf : E.IsSolutionNear a f) :
@@ -212,18 +122,11 @@ variable {U : Opens ℂ} {n : ℕ} {E : LinearEquation U n} {a : ℂ} {y : ℂ �
 of `E` near a point of the domain agrees near that point with a solution on the whole domain. -/
 theorem IsSolutionNear.exists_isSolution (hU : IsSimplyConnected (U : Set ℂ))
     (hy : E.IsSolutionNear a y) : ∃ F : ℂ → ℂ, E.IsSolution F ∧ F =ᶠ[𝓝 a] y := by
-  obtain ⟨F, hF, hFy⟩ := hy.continuesInside.exists_analyticOnNhd U.isOpen hU hy.mem
-  refine ⟨F, (isSolution_iff _ _).mpr ⟨hF, fun z hz ↦ ?_⟩, hFy⟩
-  -- `F` continues itself along a path from `a` to `z`, starting at a solution germ.
-  have hjoin := hU.isPathConnected.joinedIn a hy.mem z hz
-  have hcont : IsAnalyticContinuationAlong (fun _ ↦ F) hjoin.somePath univ :=
-    .const hjoin.somePath.continuous.continuousOn fun t _ ↦ hF _ (hjoin.somePath_mem t)
-  have h0 : E.IsSolutionNear (hjoin.somePath 0) F := by
-    rw [hjoin.somePath.source]
-    exact hy.congr hFy.symm
-  obtain ⟨-, -, hzE⟩ := (isSolutionNear_iff.mp (hcont.isSolutionNear isPreconnected_univ
-    (fun t _ ↦ hjoin.somePath_mem t) (mem_univ 0) (mem_univ 1) h0)).self_of_nhds
-  simpa only [hjoin.somePath.target] using hzE
+  obtain ⟨F, hF, hFy, hFE⟩ := exists_analyticOnNhd_of_forall_exists_nhds (P := E.IsSolutionNear)
+    U.isOpen hU (fun _ _ h ↦ h.analyticAt) (fun _ _ _ hfg hf ↦ hf.congr hfg)
+    (fun _ ↦ exists_nhds_forall_exists_isSolutionNear) hy.mem hy
+  exact ⟨F, (isSolution_iff _ _).mpr ⟨hF, fun z hz ↦
+    (isSolutionNear_iff.mp (hFE z hz)).self_of_nhds.2.2⟩, hFy⟩
 
 /-- On a simply connected domain, every unscaled initial jet at a point of the domain is the jet of
 a solution on the whole domain. -/

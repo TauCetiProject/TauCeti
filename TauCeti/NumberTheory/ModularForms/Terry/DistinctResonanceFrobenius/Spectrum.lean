@@ -14,6 +14,8 @@ public import Mathlib.LinearAlgebra.Matrix.Basis
 public import TauCeti.NumberTheory.ModularForms.Terry.DistinctResonanceFrobenius.Core
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.NearZero
+import TauCeti.LinearAlgebra.Eigenspace.Decomposition
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.Analysis.Complex.RealDeriv
@@ -47,9 +49,7 @@ variable {d : ℕ} {R : ℝ} {A : ℂ → Matrix (Fin d) (Fin d) ℂ}
     obtain ⟨c, hc, hc_unique⟩ := F.represents y hy
     let d' : Fin d → ℂ := P⁻¹ *ᵥ c
     have hunit : IsUnit P.det := isUnit_iff_ne_zero.mpr hP
-    have hPd : P *ᵥ d' = c := by
-      change P *ᵥ (P⁻¹ *ᵥ c) = c
-      rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hunit, Matrix.one_mulVec]
+    have hPd : P *ᵥ d' = c := Matrix.mulVec_nonsing_inv_mulVec hunit c
     refine ⟨d', fun z hz => ?_, ?_⟩
     · calc
         y z = F.Y z *ᵥ c := hc z hz
@@ -77,13 +77,8 @@ ODE uniqueness propagates them through the whole cover region. -/
     let c := (forcedFundamental a)⁻¹ *ᵥ y a
     have hdet : (forcedFundamental a).det ≠ 0 := det_forcedFundamental_ne_zero a
     have hunit : IsUnit (forcedFundamental a).det := isUnit_iff_ne_zero.mpr hdet
-    have hbase : y a = forcedFundamental a *ᵥ c := by
-      calc
-        y a = (1 : Matrix (Fin 2) (Fin 2) ℂ) *ᵥ y a := (Matrix.one_mulVec _).symm
-        _ = (forcedFundamental a * (forcedFundamental a)⁻¹) *ᵥ y a := by
-          rw [Matrix.mul_nonsing_inv _ hunit]
-        _ = forcedFundamental a *ᵥ ((forcedFundamental a)⁻¹ *ᵥ y a) :=
-          (Matrix.mulVec_mulVec _ _ _).symm
+    have hbase : y a = forcedFundamental a *ᵥ c :=
+      (Matrix.mulVec_nonsing_inv_mulVec hunit (y a)).symm
     have hA : ∀ i j : Fin 2,
         ContinuousOn (fun z : ℂ => forcedSystemMatrix (exp z) i j) (coverRegion R) := by
       intro i j
@@ -98,10 +93,8 @@ ODE uniqueness propagates them through the whole cover region. -/
       · exact continuousOn_const
     have hcomb : ∀ z ∈ coverRegion R,
         HasDerivAt (fun w => forcedFundamental w *ᵥ c)
-          (forcedSystemMatrix (exp z) *ᵥ (forcedFundamental z *ᵥ c)) z := by
-      intro z _
-      convert HasDerivAt.mulVec_const (d := 2) (forcedFundamental_isSolution z) c using 1
-      rw [Matrix.mulVec_mulVec]
+          (forcedSystemMatrix (exp z) *ᵥ (forcedFundamental z *ᵥ c)) z :=
+      fun z _ ↦ forcedCombination_isSolution c z
     have heq : Set.EqOn y (fun z => forcedFundamental z *ᵥ c) (coverRegion R) :=
       (isOpen_coverRegion R).eqOn_of_hasDerivAt_mulVec
         (convex_coverRegion R).isPreconnected hA hy
@@ -157,18 +150,6 @@ theorem CoverFundamental.rawDeckEnd_injective (F : CoverFundamental R A) :
   intro v w hvw
   apply Matrix.mulVec_injective_of_det_ne_zero F.det_rawDeckMatrix_ne_zero
   simpa [CoverFundamental.rawDeckEnd] using hvw
-/-- Zero has no primary generalized block for the actual deck operator. -/
-theorem CoverFundamental.rawDeckEnd_maxGenEigenspace_zero (F : CoverFundamental R A) :
-    F.rawDeckEnd.maxGenEigenspace 0 = ⊥ := by
-  rw [Submodule.eq_bot_iff]
-  intro v hv
-  rw [F.rawDeckEnd.mem_maxGenEigenspace] at hv
-  obtain ⟨k, hk⟩ := hv
-  have hpow : Function.Injective (F.rawDeckEnd ^ k) := by
-    rw [FunLike.coe_pow_eq_iterate]
-    exact F.rawDeckEnd_injective.iterate k
-  apply hpow
-  simpa using hk
 /-- The actual deck endomorphism restricted to its generalized `μ`-primary space. -/
 @[expose] noncomputable def CoverFundamental.rawDeckPrimaryEnd (F : CoverFundamental R A) (μ : ℂ) :
     Module.End ℂ (F.rawDeckEnd.maxGenEigenspace μ) :=
@@ -200,19 +181,11 @@ theorem CoverFundamental.rawDeckPrimaryEnd_eq_add_nilpotent
   change F.rawDeckEnd v = μ • (v : Fin d → ℂ) +
     (F.rawDeckEnd v - μ • (v : Fin d → ℂ))
   abel
-/-- The primary generalized eigenspaces of the actual deck operator span the whole column space. -/
-theorem CoverFundamental.iSup_rawDeckPrimarySpace_eq_top (F : CoverFundamental R A) :
-    (⨆ μ : ℂ, F.rawDeckEnd.maxGenEigenspace μ) = ⊤ :=
-  Module.End.iSup_maxGenEigenspace_eq_top F.rawDeckEnd
-/-- The spanning primary generalized eigenspaces of the actual deck operator are independent. -/
-theorem CoverFundamental.iSupIndep_rawDeckPrimarySpace (F : CoverFundamental R A) :
-    iSupIndep F.rawDeckEnd.maxGenEigenspace :=
-  F.rawDeckEnd.independent_maxGenEigenspace
 /-- The actual column space is the internal direct sum of the deck primary generalized
 eigenspaces. -/
 noncomputable def CoverFundamental.rawDeckPrimaryDecomposition (F : CoverFundamental R A) :
     (Π₀ μ : ℂ, F.rawDeckEnd.maxGenEigenspace μ) ≃ₗ[ℂ] (Fin d → ℂ) :=
-  F.iSupIndep_rawDeckPrimarySpace.linearEquiv F.iSup_rawDeckPrimarySpace_eq_top
+  F.rawDeckEnd.independent_maxGenEigenspace.linearEquiv F.rawDeckEnd.iSup_maxGenEigenspace_eq_top
 /-- A vector `v` in the primary space at `μ` has primary decomposition supported on `{μ}`.
 If `v ≠ 0`, its only nonzero coordinate is at `μ`. -/
 theorem CoverFundamental.rawDeckPrimaryDecomposition_symm_apply_of_mem
@@ -220,8 +193,8 @@ theorem CoverFundamental.rawDeckPrimaryDecomposition_symm_apply_of_mem
     (hv : v ∈ F.rawDeckEnd.maxGenEigenspace μ) :
     F.rawDeckPrimaryDecomposition.symm v = DFinsupp.single μ ⟨v, hv⟩ := by
   simpa [CoverFundamental.rawDeckPrimaryDecomposition] using
-    F.iSupIndep_rawDeckPrimarySpace.linearEquiv_symm_apply
-      F.iSup_rawDeckPrimarySpace_eq_top hv
+    F.rawDeckEnd.independent_maxGenEigenspace.linearEquiv_symm_apply
+      F.rawDeckEnd.iSup_maxGenEigenspace_eq_top hv
 /-- Conversely, assembling one primary coordinate is the underlying ambient vector. -/
 theorem CoverFundamental.rawDeckPrimaryDecomposition_apply_single
     (F : CoverFundamental R A) (μ : ℂ)
@@ -238,29 +211,19 @@ spaces.  Unlike an arbitrary basis of the direct sum, every vector therefore bel
 specified primary block. -/
 noncomputable def CoverFundamental.rawDeckPrimaryBasis (F : CoverFundamental R A) :
     Module.Basis F.RawDeckPrimaryBasisIndex ℂ (Fin d → ℂ) :=
-  (DFinsupp.basis fun μ => Module.Free.chooseBasis ℂ
-      (F.rawDeckEnd.maxGenEigenspace μ)).map F.rawDeckPrimaryDecomposition
+  F.rawDeckEnd.isInternal_maxGenEigenspace.collectedBasis fun μ ↦
+    Module.Free.chooseBasis ℂ (F.rawDeckEnd.maxGenEigenspace μ)
 /-- Each vector in the joined primary basis lies in the generalized eigenspace named by its first
 index. -/
 theorem CoverFundamental.rawDeckPrimaryBasis_mem (F : CoverFundamental R A)
     (j : F.RawDeckPrimaryBasisIndex) :
-    F.rawDeckPrimaryBasis j ∈ F.rawDeckEnd.maxGenEigenspace j.1 := by
-  let v := Module.Free.chooseBasis ℂ (F.rawDeckEnd.maxGenEigenspace j.1) j.2
-  have hv : (v : Fin d → ℂ) ∈ F.rawDeckEnd.maxGenEigenspace j.1 := v.property
-  have hsingle := F.iSupIndep_rawDeckPrimarySpace.linearEquiv_symm_apply
-    F.iSup_rawDeckPrimarySpace_eq_top hv
-  apply_fun F.rawDeckPrimaryDecomposition at hsingle
-  simp [CoverFundamental.rawDeckPrimaryBasis, CoverFundamental.rawDeckPrimaryDecomposition,
-    DFinsupp.basis]
+    F.rawDeckPrimaryBasis j ∈ F.rawDeckEnd.maxGenEigenspace j.1 :=
+  F.rawDeckEnd.isInternal_maxGenEigenspace.collectedBasis_mem _ j
 /-- The primary-basis index has exactly `d` elements, so it can be used as the column index of a
 new fundamental matrix without changing the rank. -/
 noncomputable def CoverFundamental.rawDeckPrimaryIndexEquivFin (F : CoverFundamental R A) :
-    F.RawDeckPrimaryBasisIndex ≃ Fin d := by
-  letI : Finite F.RawDeckPrimaryBasisIndex :=
-    Module.Finite.finite_basis F.rawDeckPrimaryBasis
-  letI : Fintype F.RawDeckPrimaryBasisIndex := Fintype.ofFinite _
-  apply Fintype.equivFinOfCardEq
-  rw [← Module.finrank_eq_card_basis F.rawDeckPrimaryBasis, Module.finrank_fin_fun]
+    F.RawDeckPrimaryBasisIndex ≃ Fin d :=
+  F.rawDeckPrimaryBasis.indexEquiv (Pi.basisFun ℂ (Fin d))
 /-- The joined primary basis, reindexed by the original `Fin d` column type. -/
 noncomputable def CoverFundamental.rawDeckPrimaryFinBasis (F : CoverFundamental R A) :
     Module.Basis (Fin d) ℂ (Fin d → ℂ) :=
@@ -325,49 +288,26 @@ theorem CoverFundamental.rawDeckMatrix_pow_law (F : CoverFundamental R A)
         _ = (F.Y z * F.rawDeckMatrix ^ n) * F.rawDeckMatrix := by rw [ih]
         _ = F.Y z * F.rawDeckMatrix ^ (n + 1) := by
           rw [pow_succ, Matrix.mul_assoc]
-/-- The negative generator acts by the genuine nonsingular inverse of the selected deck matrix. -/
-theorem CoverFundamental.rawDeckMatrix_inv_law (F : CoverFundamental R A)
-    (z : ℂ) (hz : z ∈ coverRegion R) :
-    F.Y (z - 2 * (Real.pi : ℂ) * I) = F.Y z * F.rawDeckMatrix⁻¹ := by
-  let p : ℂ := 2 * (Real.pi : ℂ) * I
-  have hzneg : z - p ∈ coverRegion R := by
-    simpa [p, coverRegion] using hz
-  have hlaw := F.rawDeckMatrix_law (z - p) hzneg
-  have hunit : IsUnit F.rawDeckMatrix.det :=
-    isUnit_iff_ne_zero.mpr F.det_rawDeckMatrix_ne_zero
-  have hlaw' : F.Y (z - p) * F.rawDeckMatrix = F.Y z := by
-    simpa [p] using hlaw.symm
-  calc
-    F.Y (z - p) = F.Y (z - p) * (1 : Matrix (Fin d) (Fin d) ℂ) := by
-      rw [Matrix.mul_one]
-    _ = F.Y (z - p) * (F.rawDeckMatrix * F.rawDeckMatrix⁻¹) := by
-      rw [Matrix.mul_nonsing_inv _ hunit]
-    _ = (F.Y (z - p) * F.rawDeckMatrix) * F.rawDeckMatrix⁻¹ := by
-      rw [Matrix.mul_assoc]
-    _ = F.Y z * F.rawDeckMatrix⁻¹ := by rw [hlaw']
-/-- Iterating the negative generator gives every nonpositive deck translate. -/
+/-- Every nonpositive deck translate acts by a power of the inverse deck matrix. -/
 theorem CoverFundamental.rawDeckMatrix_inv_pow_law (F : CoverFundamental R A)
     (n : ℕ) (z : ℂ) (hz : z ∈ coverRegion R) :
     F.Y (z - n * (2 * (Real.pi : ℂ) * I)) =
       F.Y z * (F.rawDeckMatrix⁻¹) ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-      let p : ℂ := 2 * (Real.pi : ℂ) * I
-      have hzn : z - n * p ∈ coverRegion R := by
-        simpa [p, coverRegion] using hz
-      change F.Y (z - ((n + 1 : ℕ) : ℂ) * p) =
-        F.Y z * (F.rawDeckMatrix⁻¹) ^ (n + 1)
-      calc
-        F.Y (z - ((n + 1 : ℕ) : ℂ) * p) = F.Y ((z - n * p) - p) := by
-          congr 1
-          push_cast
-          ring
-        _ = F.Y (z - n * p) * F.rawDeckMatrix⁻¹ :=
-          F.rawDeckMatrix_inv_law (z - n * p) hzn
-        _ = (F.Y z * (F.rawDeckMatrix⁻¹) ^ n) * F.rawDeckMatrix⁻¹ := by rw [ih]
-        _ = F.Y z * (F.rawDeckMatrix⁻¹) ^ (n + 1) := by
-          rw [pow_succ, Matrix.mul_assoc]
+  let p : ℂ := 2 * (Real.pi : ℂ) * I
+  have hzn : z - n * p ∈ coverRegion R := by
+    simpa [p, coverRegion] using hz
+  have hunit : IsUnit F.rawDeckMatrix.det :=
+    isUnit_iff_ne_zero.mpr F.det_rawDeckMatrix_ne_zero
+  have hlaw : F.Y z = F.Y (z - n * p) * F.rawDeckMatrix ^ n := by
+    simpa only [sub_add_cancel, p] using F.rawDeckMatrix_pow_law n (z - n * p) hzn
+  have hinv := pow_mul_pow_eq_one n (Matrix.mul_nonsing_inv _ hunit)
+  rw [hlaw, Matrix.mul_assoc, hinv, Matrix.mul_one]
+
+/-- The negative generator acts by the nonsingular inverse of the deck matrix. -/
+theorem CoverFundamental.rawDeckMatrix_inv_law (F : CoverFundamental R A)
+    (z : ℂ) (hz : z ∈ coverRegion R) :
+    F.Y (z - 2 * (Real.pi : ℂ) * I) = F.Y z * F.rawDeckMatrix⁻¹ := by
+  simpa using F.rawDeckMatrix_inv_pow_law 1 z hz
 /-- The right deck operator is uniquely determined by its deck law. -/
 theorem CoverFundamental.rawDeckMatrix_eq_of_law (F : CoverFundamental R A)
     (M : Matrix (Fin d) (Fin d) ℂ)
@@ -420,17 +360,8 @@ noncomputable def DeckMonodromy.changeToPrimaryBasis {F : CoverFundamental R A}
   M := F.rawDeckPrimaryBasisMatrix⁻¹ * D.M * F.rawDeckPrimaryBasisMatrix
   law := by
     intro z hz
-    rw [F.rawDeckPrimaryFundamental_Y, F.rawDeckPrimaryFundamental_Y, D.law z hz]
-    let P := F.rawDeckPrimaryBasisMatrix
-    have hunit : IsUnit P.det :=
-      isUnit_iff_ne_zero.mpr F.det_rawDeckPrimaryBasisMatrix_ne_zero
-    rw [Matrix.mul_assoc (F.Y z) D.M P]
-    calc
-      F.Y z * (D.M * P) = F.Y z * (1 * (D.M * P)) := by rw [Matrix.one_mul]
-      _ = F.Y z * ((P * P⁻¹) * (D.M * P)) := by
-        rw [Matrix.mul_nonsing_inv _ hunit]
-      _ = (F.Y z * P) * (P⁻¹ * D.M * P) := by
-        simp only [Matrix.mul_assoc]
+    rw [D.M_eq_rawDeckMatrix, ← F.rawDeckPrimaryFundamental_rawDeckMatrix]
+    exact F.rawDeckPrimaryFundamental.rawDeckMatrix_law z hz
 /-- A supplied residue-to-deck multiset equality is preserved by conjugation into the primary
 column basis. -/
 theorem DeckMonodromy.changeToPrimaryBasis_spectrum {F : CoverFundamental R A}
@@ -440,10 +371,10 @@ theorem DeckMonodromy.changeToPrimaryBasis_spectrum {F : CoverFundamental R A}
       Matrix.charpoly
           (F.rawDeckPrimaryBasisMatrix⁻¹ * D.M * F.rawDeckPrimaryBasisMatrix) =
         Matrix.charpoly D.M := by
-    rw [Matrix.charpoly_mul_comm
-      (F.rawDeckPrimaryBasisMatrix⁻¹ * D.M) F.rawDeckPrimaryBasisMatrix]
-    rw [← Matrix.mul_assoc, Matrix.mul_nonsing_inv _
-      (isUnit_iff_ne_zero.mpr F.det_rawDeckPrimaryBasisMatrix_ne_zero), Matrix.one_mul]
+    have hP : IsUnit F.rawDeckPrimaryBasisMatrix :=
+      (Matrix.isUnit_iff_isUnit_det _).2
+        (isUnit_iff_ne_zero.mpr F.det_rawDeckPrimaryBasisMatrix_ne_zero)
+    simpa only [IsUnit.unit_spec] using Matrix.charpoly_units_conj' hP.unit D.M
   unfold MonodromySpectrumMatchesResidue
   change (Matrix.charpoly
     (F.rawDeckPrimaryBasisMatrix⁻¹ * D.M * F.rawDeckPrimaryBasisMatrix)).roots = _
@@ -536,9 +467,7 @@ theorem twoGroupFundamental_mul_inv (σ ρ z : ℂ) :
 /-- Hence the higher-rank consumer is nonsingular at every cover point. -/
 theorem det_twoGroupFundamental_ne_zero (σ ρ z : ℂ) :
     (twoGroupFundamental σ ρ z).det ≠ 0 := by
-  intro h
-  have hdet := congrArg Matrix.det (twoGroupFundamental_mul_inv σ ρ z)
-  simp [Matrix.det_mul, h] at hdet
+  exact Matrix.det_ne_zero_of_right_inverse (twoGroupFundamental_mul_inv σ ρ z)
 /-- The higher-rank consumer satisfies its actual logarithm-cover differential equation. -/
 theorem twoGroupFundamental_isSolution (σ ρ z : ℂ) :
     HasDerivAt (twoGroupFundamental σ ρ)
@@ -826,12 +755,8 @@ theorem CoverFundamental.rawDeckPrimaryEigenvalue_ne_zero
     (F : CoverFundamental R A) (j : Fin d) : F.rawDeckPrimaryEigenvalue j ≠ 0 := by
   intro hzero
   have hmem := F.rawDeckPrimaryFinBasis_mem j
-  rw [hzero, F.rawDeckEnd_maxGenEigenspace_zero] at hmem
-  have hb : F.rawDeckPrimaryFinBasis j ≠ 0 := by
-    intro hz
-    have hc := congrArg (fun v => F.rawDeckPrimaryFinBasis.repr v j) hz
-    simp at hc
-  exact hb hmem
+  rw [hzero, Module.End.maxGenEigenspace_zero_eq_bot_of_injective F.rawDeckEnd_injective] at hmem
+  exact F.rawDeckPrimaryFinBasis.ne_zero j hmem
 /-- The primary-aligned deck matrix is its actual endomorphism in the joined basis. -/
 theorem CoverFundamental.rawDeckPrimaryFundamental_rawDeckMatrix_eq_toMatrix
     (F : CoverFundamental R A) : F.rawDeckPrimaryFundamental.rawDeckMatrix =

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Presentable.LocallyPresentable
 public import Mathlib.CategoryTheory.SmallObject.Basic
+import Mathlib.CategoryTheory.Presentable.SharplyLT.Lemmas
 
 /-!
 # The small object argument in locally presentable categories
@@ -73,25 +74,18 @@ theorem hasSmallObjectArgument_of_isPresentable [IsSmall.{w} I] [LocallySmall.{w
     [HasColimitsOfSize.{w, w} C]
     (hI : ∀ ⦃A B : C⦄ (i : A ⟶ B), I i → IsPresentable.{w} A) :
     HasSmallObjectArgument.{w} I := by
-  -- The choice of cardinal follows Mathlib's
-  -- `CategoryTheory.ObjectProperty.le_isCardinalPresentable`, and the construction of the witness
-  -- follows Mathlib's `HasSmallObjectArgument` instance for
-  -- `IsGrothendieckAbelian.generatingMonomorphisms` in Grothendieck abelian categories.
-  obtain ⟨ι, A, B, f, rfl⟩ := (isSmall_iff_eq_ofHoms.{w} I).1 inferInstance
-  -- Choose a regular cardinal for each source, then a regular cardinal above all of them.
-  choose κ hκ hA using fun i ↦ (hI (f i) ⟨i⟩).exists_cardinal
-  obtain ⟨κ', hκ', hκκ'⟩ :=
-    HasCardinalLT.exists_regular_cardinal_forall.{w} (fun i ↦ (κ i).ord.ToType)
-  have : Fact κ'.IsRegular := ⟨hκ'⟩
-  have : Nonempty κ'.ord.ToType := by simpa using hκ'.ne_zero
-  let := WellFoundedLT.toOrderBot κ'.ord.ToType
+  -- As in Mathlib’s CategoryTheory.ObjectProperty.le_isCardinalPresentable, choose a common
+  -- regular bound. The witness follows Mathlib’s small object argument for generating
+  -- monomorphisms in Grothendieck abelian categories.
+  -- Index the regular bounds directly by the small set of arrows in I.
+  choose κ hκ hIκ using fun f : I.toSet ↦ (hI f.val.hom f.property).exists_cardinal
+  obtain ⟨κ', hκ', hlt⟩ := Cardinal.SharplyLT.exists_of_small κ
+  have : Nonempty κ'.ord.ToType := Cardinal.nonempty_ord_toType hκ'.out.ne_zero
+  have := WellFoundedLT.toOrderBot κ'.ord.ToType
   refine ⟨κ', inferInstance, inferInstance,
-    isCardinalForSmallObjectArgument_of_isCardinalPresentable _ κ' ?_⟩
-  rintro _ _ _ ⟨i⟩
-  have hi := hκκ' i
-  simp only [hasCardinalLT_iff_cardinal_mk_lt, Cardinal.mk_toType, Cardinal.card_ord] at hi
-  have := hA i
-  exact isCardinalPresentable_of_le _ hi.le
+    isCardinalForSmallObjectArgument_of_isCardinalPresentable I κ' fun A B i hi ↦ ?_⟩
+  have : IsCardinalPresentable A (κ ⟨Arrow.mk i, hi⟩) := hIκ ⟨Arrow.mk i, hi⟩
+  exact isCardinalPresentable_of_le A (hlt ⟨Arrow.mk i, hi⟩).le
 
 /-- In a locally presentable category, every small class of morphisms permits the small object
 argument. -/

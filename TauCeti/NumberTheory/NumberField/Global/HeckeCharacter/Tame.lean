@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
+import TauCeti.RingTheory.Ideal.Pointwise
 
 /-!
 # Weight-zero tame characters of norm-one ideles
@@ -317,7 +318,7 @@ theorem disjoint_union_complexConj (hQ : IsTwistModulus Q M)
     Disjoint (S ∪ Q) (IsCMField.complexConj L • (S ∪ Q)) := by
   have hsub (σ : L ≃ₐ[maximalRealSubfield L] L) :
       σ • S ⊆ {w | (M : 𝓞 L) ∈ w.asIdeal} := by
-    exact Set.smul_set_subset_iff.mpr fun w hw ↦ (w.natCast_mem_smul_iff σ M).mpr (hS w hw)
+    exact Set.smul_set_subset_iff.mpr fun w hw ↦ by simpa using hS w hw
   obtain ⟨hQconj, hQnorm⟩ := (isTwistModulus_iff M).mp hQ
   have hsep := Q.disjoint_setOf_natCast_mem_of_coprime_prod_absNorm hQnorm
   have hQS := hsep.mono_right (hsub (IsCMField.complexConj L))

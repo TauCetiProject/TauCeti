@@ -55,6 +55,8 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
   multiple of a root of unity determines the root of unity.
 * `IsPrimitiveRoot.restrictRootsOfUnity`: a primitive root of unity stays primitive under an
   injective monoid homomorphism.
+* `IsPrimitiveRoot.algebraMap_units`: a primitive root of unity among the units of `R` stays
+  primitive in every algebra `A` with `R → A` injective.
 * `TauCeti.compHom_subtype_rootsOfUnity_bijective`: postcomposition with
   `(rootsOfUnity n M).subtype` is bijective on homomorphisms out of a monoid whose elements satisfy
   `g ^ n = 1`.
@@ -144,6 +146,13 @@ theorem _root_.IsPrimitiveRoot.restrictRootsOfUnity {R S F : Type*} [CommMonoid 
     (hζ : IsPrimitiveRoot ζ n) {f : F} (hf : Function.Injective f) :
     IsPrimitiveRoot (_root_.restrictRootsOfUnity f n ζ) n :=
   hζ.map_of_injective (restrictRootsOfUnity_injective f n hf)
+
+/-- A primitive `n`-th root of unity among the units of `R` stays primitive in every `R`-algebra `A`
+with `R → A` injective. -/
+theorem _root_.IsPrimitiveRoot.algebraMap_units {R A : Type*} [CommSemiring R] [CommSemiring A]
+    [Algebra R A] [FaithfulSMul R A] {n : ℕ} {ζ : Rˣ} (hζ : IsPrimitiveRoot ζ n) :
+    IsPrimitiveRoot (algebraMap R A ζ) n :=
+  (IsPrimitiveRoot.coe_units_iff.2 hζ).map_of_injective (FaithfulSMul.algebraMap_injective R A)
 
 /-- Postcomposition with `(rootsOfUnity n M).subtype` is bijective on homomorphisms out of a
 monoid `G` whose elements satisfy `g ^ n = 1`: every homomorphism `G →* Mˣ` lands in `μₙ(M)`. -/
