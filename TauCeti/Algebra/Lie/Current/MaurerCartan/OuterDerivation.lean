@@ -16,7 +16,7 @@ Let `Φ` be an invariant symmetric bilinear form on a Lie algebra `L` over a fie
 the completed enveloping algebra of the residue central extension of the currents `L((t))` at the
 central value `a`, and let `A_ℏ` be its deformation in the level. The deformation defines a
 morphism `θ` from the differentials of the center of `Û` to the continuous outer derivations of `Û`
-(`TauCeti.CurrentAlgebra.completedCotangentToOuterDerivation`): `θ (dz)` is the class of
+(`TauCeti.CurrentAlgebra.centerCotangentToOuterDerivation`): `θ (dz)` is the class of
 `δ_x = [x, -] / ℏ mod ℏ` for any lift `x` of `z` to `A_ℏ`.
 
 Let a monoid `M` act on `Û` through a Maurer–Cartan action, for instance by loops, and suppose that
@@ -88,12 +88,12 @@ theorem exists_isInnerCorrection_of_mkQ_eq {M : Type*} [Monoid M] (f : M →* Γ
     (hfix : ∀ g, ∀ z ∈ Subalgebra.center K Û, ρ.completedEnvelopingAut hΦ hΦs a (f g) z = z)
     (ξ : (completedCenterPoissonBracket Φ hΦ hΦs a).Cotangent)
     {D : continuousDerivationLieAlgebra K Û}
-    (hD : LieIdeal.mkQ _ D = completedCotangentToOuterDerivation Φ hΦ hΦs a ξ) :
+    (hD : LieIdeal.mkQ _ D = centerCotangentToOuterDerivation Φ hΦ hΦs a ξ) :
     ∃ b : M → Û, derivationLieAlgebra.IsInnerCorrection
       ((MulSemiringAction.toRingAut (Û ≃ₐ[K] Û) _).comp
         ((ρ.completedEnvelopingAut hΦ hΦs a).comp f)) (D : derivationLieAlgebra K Û) b := by
   obtain ⟨D', hD', b, hb⟩ : ∃ D' : continuousDerivationLieAlgebra K Û,
-      LieIdeal.mkQ _ D' = completedCotangentToOuterDerivation Φ hΦ hΦs a ξ ∧
+      LieIdeal.mkQ _ D' = centerCotangentToOuterDerivation Φ hΦ hΦs a ξ ∧
         ∃ b : M → Û, derivationLieAlgebra.IsInnerCorrection
           ((MulSemiringAction.toRingAut (Û ≃ₐ[K] Û) _).comp
             ((ρ.completedEnvelopingAut hΦ hΦs a).comp f)) (D' : derivationLieAlgebra K Û) b := by
@@ -105,14 +105,14 @@ theorem exists_isInnerCorrection_of_mkQ_eq {M : Type*} [Monoid M] (f : M →* Γ
         ⟨x, (Subalgebra.mem_comap _ _ _).2 (hx ▸ z.property)⟩
       exact ⟨⟨_, mem_continuousDerivationLieAlgebra.2
           (continuous_levelDividedDerivation Φ hΦ hΦs a x')⟩,
-        (completedCotangentToOuterDerivation_d_of_levelDividedDerivation_eq
+        (centerCotangentToOuterDerivation_d_of_levelDividedDerivation_eq
           (x := x') hx rfl).symm,
         _, isInnerCorrection_levelDividedDerivation f x' fun g ↦ hfix g _ x'.property⟩
     | smul z α ih =>
       obtain ⟨D₁, hD₁, b, hb⟩ := ih
       refine ⟨z • D₁, ?_, fun g ↦ z * b g, ?_⟩
       · rw [ContinuousOuterDerivation.mkQ_center_smul, hD₁]
-        exact ((completedCotangentToOuterDerivation Φ hΦ hΦs a).map_smul_apply z α).symm
+        exact ((centerCotangentToOuterDerivation Φ hΦ hΦs a).map_smul_apply z α).symm
       · rw [continuousDerivationLieAlgebra.coe_center_smul]
         exact hb.center_smul z fun g ↦ by simpa using hfix g z z.property
     | add α β hα hβ =>
@@ -131,7 +131,7 @@ theorem existsUnique_isInnerCorrection_of_mkQ_eq {M : Type*} [Group M] [Group.Is
     (hfix : ∀ g, ∀ z ∈ Subalgebra.center K Û, ρ.completedEnvelopingAut hΦ hΦs a (f g) z = z)
     (ξ : (completedCenterPoissonBracket Φ hΦ hΦs a).Cotangent)
     {D : continuousDerivationLieAlgebra K Û}
-    (hD : LieIdeal.mkQ _ D = completedCotangentToOuterDerivation Φ hΦ hΦs a ξ) :
+    (hD : LieIdeal.mkQ _ D = centerCotangentToOuterDerivation Φ hΦ hΦs a ξ) :
     ∃! b : M → Û, derivationLieAlgebra.IsInnerCorrection
       ((MulSemiringAction.toRingAut (Û ≃ₐ[K] Û) _).comp
         ((ρ.completedEnvelopingAut hΦ hΦs a).comp f)) (D : derivationLieAlgebra K Û) b :=

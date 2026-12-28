@@ -9,17 +9,18 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.WittVector.Complete
+public import TauCeti.Algebra.CharP.Frobenius.Fixed
 public import TauCeti.RingTheory.WittVector.PadicInt
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.FieldTheory.Finite.Frobenius
 import TauCeti.GroupTheory.OrderOfElement.Basic
-import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
-import TauCeti.RingTheory.RootsOfUnity.Finite
 import TauCeti.NumberTheory.Padics.FreeModuleReduction
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.RootsOfUnity.Finite
 import TauCeti.RingTheory.WittVector.HomEquiv
 import TauCeti.RingTheory.WittVector.Quotient
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
@@ -56,6 +57,8 @@ those of `k` (`TauCeti.WittVector.mapHomEquiv`).
 
 * `TauCeti.WittVector.instFinitePadicInt`: for finite `k`, `𝕎 k` is a finite `ℤ_p`-module, hence
   free by Mathlib's instance `Module.free_of_finite_type_torsion_free'`.
+* `TauCeti.WittVector.isIntegral_map_frobeniusFixedSubring`: for a domain `R` of characteristic `p`
+  and `f ≠ 0`, the image of `𝕎 (frobeniusFixedSubring R p f)` in `𝕎 R` is integral over `ℤ_p`.
 * `TauCeti.WittVector.natCard_eq_pow_finrank_padicInt`: `#k = p ^ rank_{ℤ_p} 𝕎 k`.
 * `TauCeti.WittVector.finrank_padicInt_eq_of_natCard_eq`: if `#k = p ^ a`, the rank is `a`.
 * `TauCeti.WittVector.finrank_padicInt_eq_finrank_zmod`: the rank is the dimension of `k` over
@@ -157,6 +160,20 @@ theorem finrank_padicInt_eq_finrank_zmod [Algebra (ZMod p) k] :
     rw [Module.natCard_eq_pow_finrank (K := ZMod p), Nat.card_zmod]
 
 end Rank
+
+variable {p} in
+/-- In a domain `R` of characteristic `p`, the Witt vectors of the subring fixed by the
+`p ^ f`-power Frobenius (`f ≠ 0`) map to elements of `𝕎 R` integral over `ℤ_p`. -/
+theorem isIntegral_map_frobeniusFixedSubring {R : Type*} [CommRing R] [CharP R p] [IsDomain R]
+    [Algebra ℤ_[p] (𝕎 R)] {f : ℕ} (hf : f ≠ 0) (w : 𝕎 (frobeniusFixedSubring R p f)) :
+    IsIntegral ℤ_[p] (WittVector.map (frobeniusFixedSubring R p f).subtype w) := by
+  have := finite_frobeniusFixedSubring R p f hf
+  have := perfectRing_frobeniusFixedSubring R p f hf
+  let : Algebra ℤ_[p] (𝕎 (frobeniusFixedSubring R p f)) := (padicIntHom p _).toAlgebra
+  have := instFinitePadicInt p (frobeniusFixedSubring R p f)
+  simpa using (Algebra.IsIntegral.isIntegral (R := ℤ_[p]) w).map
+    ((frobeniusFixedSubring R p f).subtype.wittVectorMapAlgHom (R := ℤ_[p]) (p := p)
+      (fun z ↦ by simp))
 
 section End
 

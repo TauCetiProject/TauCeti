@@ -10,10 +10,11 @@ public import TauCeti.Probability.BrownianMotion.Vector.InnerProduct
 
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.MeasureTheory.Measure.ContinuousMap
+import TauCeti.Probability.Distributions.Gaussian.NullSets
 import TauCeti.Probability.RandomField.GaussianField.Basic
 
 /-!
-# Uniqueness in law of vector Brownian motion
+# The law of vector Brownian motion
 
 A pre-Brownian motion in a finite-dimensional real inner-product space is a centered Gaussian
 process whose covariance is prescribed, so its law is determined
@@ -25,6 +26,10 @@ A random continuous path whose evaluations are a pre-Brownian motion therefore h
 on `C(ℝ≥0, E)` (`TauCeti.Probability.IsPreBrownian.map_continuousMap_eq`), and this law is invariant
 under the linear isometries of `E`
 (`TauCeti.Probability.IsPreBrownian.map_postcomp_linearIsometryEquiv`).
+
+At a positive time the law of the position is absolutely continuous with respect to Lebesgue
+measure, for every starting point
+(`TauCeti.Probability.IsPreBrownian.map_const_add_absolutelyContinuous_volume`).
 
 ## References
 
@@ -80,5 +85,16 @@ theorem IsPreBrownian.map_postcomp_linearIsometryEquiv {F : Ω → C(ℝ≥0, E)
     P.map (fun ω ↦ (⟨f, f.continuous⟩ : C(E, E)).comp (F ω)) = P.map F :=
   (hF.comp_linearIsometryEquiv f).map_continuousMap_eq
     (F := fun ω ↦ (⟨f, f.continuous⟩ : C(E, E)).comp (F ω)) hF
+
+/-- The law of `x + W t` at a time `t > 0` is absolutely continuous with respect to Lebesgue
+measure, for every starting point `x`. -/
+theorem IsPreBrownian.map_const_add_absolutelyContinuous_volume (hW : IsPreBrownian W P) {t : ℝ≥0}
+    (ht : 0 < t) (x : E) : P.map (fun ω ↦ x + W t ω) ≪ volume := by
+  have h := (quasiMeasurePreserving_add_smul_stdGaussian x
+    (Real.sqrt_ne_zero'.2 (NNReal.coe_pos.2 ht))).absolutelyContinuous.trans
+      stdGaussian_absolutelyContinuous_volume
+  rwa [← Function.comp_def (x + ·) (√(t : ℝ) • ·), ← Measure.map_map (by fun_prop) (by fun_prop),
+    ← (hW.hasLaw_eval t).map_eq, AEMeasurable.map_map_of_aemeasurable (by fun_prop)
+      (hW.aemeasurable t)] at h
 
 end TauCeti.Probability

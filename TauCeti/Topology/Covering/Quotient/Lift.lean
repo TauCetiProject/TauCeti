@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Subgroup.Actions
-public import Mathlib.Topology.Algebra.ConstMulAction
-public import Mathlib.Topology.Covering.Basic
+public import Mathlib.Topology.Covering.Quotient
+public import Mathlib.Topology.LocallyConstant.Basic
 
 /-!
-# Lifts between subgroup orbit coverings
+# Lifts through quotient coverings
+
+`IsQuotientCoveringMap.existsUnique_locallyConstant_smul` describes the unique locally
+constant translation relating two continuous lifts through a quotient covering.
 
 For a faithful continuous action on a preconnected space, a subgroup whose orbit
 projection is a covering is exactly the set of ambient group elements acting
@@ -51,3 +53,29 @@ theorem mem_iff_quotient_smul_eq (Γ : Subgroup G)
     exact (eq_of_smul_eq_smul (congrFun he) : a = b.val).symm ▸ b.property
 
 end Subgroup
+
+namespace IsQuotientCoveringMap
+
+open scoped Topology
+
+variable {E X G : Type*} [TopologicalSpace E] [TopologicalSpace X] [Group G] [MulAction G E]
+  {p : E → X} (hp : IsQuotientCoveringMap p G)
+
+include hp in
+/-- Two continuous lifts of the same map differ by a unique locally constant translation. -/
+theorem existsUnique_locallyConstant_smul {Y : Type*} [TopologicalSpace Y] {s t : Y → E}
+    (hs : Continuous s) (ht : Continuous t) (h : p ∘ s = p ∘ t) :
+    ∃! g : LocallyConstant Y G, ∀ y, g y • s y = t y := by
+  have := hp.toContinuousConstSMul
+  have := hp.isCancelSMul
+  choose g hg using fun y ↦ hp.apply_eq_iff_mem_orbit.mp (congrFun h.symm y)
+  have hloc : IsLocallyConstant g := by
+    refine (IsLocallyConstant.iff_eventually_eq g).mpr fun y ↦ ?_
+    have ho := hp.isLocalHomeomorph.isLocallyInjective.isOpen_eqLocus
+      (hs.const_smul (g y)) ht (funext fun z ↦ (hp.map_smul _).trans (congrFun h z))
+    filter_upwards [ho.mem_nhds (hg y)] with z hz
+    exact IsCancelSMul.right_cancel _ _ (s z) ((hg z).trans (Eq.symm hz))
+  exact ⟨⟨g, hloc⟩, hg, fun k hk ↦ LocallyConstant.ext fun y ↦
+    IsCancelSMul.right_cancel _ _ (s y) ((hk y).trans (hg y).symm)⟩
+
+end IsQuotientCoveringMap

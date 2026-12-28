@@ -35,6 +35,8 @@ whose determinant in an orthonormal basis of `ℂⁿ` is `(1 - ‖x‖²)^(-(n +
 
 * `TauCeti.contDiffAt_neg_log_one_sub_norm_sq`: `-log (1 - ‖g‖²)` is as smooth as `g` where
   `‖g‖ < 1`.
+* `TauCeti.hasFDerivAt_inv_one_sub_norm_sq`: the derivative of `(1 - ‖y‖²)⁻¹`, which is a
+  coefficient of the metric below.
 * `TauCeti.norm_fderiv_apply_sq_le_re_leviForm_neg_log_one_sub_norm_sq`: the Levi form of
   `-log (1 - ‖g‖²)` dominates `‖Dg(·)‖²` for holomorphic `g` with `‖g‖ < 1`.
 * `TauCeti.leviForm_neg_log_one_sub_norm_sq_apply`: the Levi form of `-log (1 - ‖z‖²)` on the unit
@@ -92,6 +94,27 @@ theorem norm_fderiv_apply_sq_le_re_leviForm_neg_log_one_sub_norm_sq (hg : ContDi
 section InnerProductSpace
 
 variable {x : E}
+
+/-- The derivative of `y ↦ (1 - ‖y‖²)⁻¹`, as a complex-valued function on a complex inner product
+space, is `u ↦ 2 Re ⟪x, u⟫ / (1 - ‖x‖²)²` at every point `x` with `‖x‖ ≠ 1`. -/
+theorem hasFDerivAt_inv_one_sub_norm_sq (hx : 1 - ‖x‖ ^ 2 ≠ 0) :
+    HasFDerivAt (fun y : E ↦ (1 - ‖y‖ ^ 2 : ℂ)⁻¹)
+      ((2 * (1 - ‖x‖ ^ 2 : ℂ)⁻¹ ^ 2) •
+        (Complex.ofRealCLM ∘L Complex.reCLM ∘L (innerSL ℂ x).restrictScalars ℝ)) x := by
+  have hn (y : E) : (inner ℂ y y : ℂ) = (‖y‖ : ℂ) ^ 2 := inner_self_eq_norm_sq_to_K y
+  have h0 : (1 - inner ℂ x x : ℂ) ≠ 0 := by
+    rw [hn]
+    exact_mod_cast hx
+  have h := (hasFDerivAt_inv' (𝕜 := ℝ) h0).comp x
+    (((hasFDerivAt_id (𝕜 := ℝ) x).inner ℂ (hasFDerivAt_id (𝕜 := ℝ) x)).const_sub 1)
+  refine (h.congr_of_eventuallyEq (.of_forall fun y ↦ ?_)).congr_fderiv ?_
+  · simp only [Function.comp_apply, id_eq, hn]
+  · ext u
+    simp only [id_eq, hn, ContinuousLinearMap.comp_apply, neg_apply, smul_apply, smul_eq_mul,
+      ContinuousLinearMap.mulLeftRight_apply, fderivInnerCLM_apply, ContinuousLinearMap.prod_apply,
+      ContinuousLinearMap.id_apply, ContinuousLinearMap.coe_restrictScalars', innerSL_apply_apply,
+      Complex.ofRealCLM_apply, Complex.reCLM_apply, Complex.re_eq_add_conj, inner_conj_symm]
+    ring
 
 /-- **The Levi form of `-log (1 - ‖z‖²)`** on the open unit ball of a complex inner product space:
 `h_x(v, w) = ⟪v, w⟫ / (1 - ‖x‖²) + ⟪v, x⟫ ⟪x, w⟫ / (1 - ‖x‖²)²`. This is the invariant Kähler
