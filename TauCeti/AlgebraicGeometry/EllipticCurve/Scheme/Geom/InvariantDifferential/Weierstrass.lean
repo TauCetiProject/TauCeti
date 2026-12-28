@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.InvariantDifferential.BaseChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.OfWeierstrass
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Hom
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Geom
 
 /-!
 # The invariant differential of a Weierstrass equation
@@ -102,12 +103,14 @@ theorem smul_baseChange_invariantDifferential {V : WeierstrassCurve R'} [V.IsEll
       V.invariantDifferential := by
   -- the chart of the curve of `V` with equation `W.map φ` is a base change of the chart of `W`, and
   -- `C` is its change of variables to the chart with equation `V`
-  let e' : V.toEllipticCurveGeom.carrier ≅ (W.map φ).projModel := V.toEllipticCurveGeomIso ≪≫
-    eqToIso (congrArg projModel hC.symm) ≪≫ (W.map φ).projModelVariableChangeIso C
+  let e' : V.toEllipticCurveGeom.carrier ≅ (W.map φ).projModel :=
+    toEllipticCurveGeomVariableChangeIso hC ≪≫ (W.map φ).toEllipticCurveGeomIso
   have he' : e'.hom ≫ (W.map φ).projModelOver = V.toEllipticCurveGeom.structureMap := by
-    simp [e', eqToHom_projModelOver hC.symm]
+    simp only [e', Iso.trans_hom, Category.assoc, toEllipticCurveGeomIso_hom_projModelOver,
+      toEllipticCurveGeomVariableChangeIso_hom_structureMap]
   have h0' : V.toEllipticCurveGeom.zero ≫ e'.hom = (W.map φ).projModelZero := by
-    simp [e', projModelZero_eqToHom_assoc hC.symm]
+    simp only [e', Iso.trans_hom, zero_toEllipticCurveGeomVariableChangeIso_hom_assoc,
+      zero_toEllipticCurveGeomIso_hom]
   have H : IsBaseChange hg (ofModelIso _ e' he' h0') W.toEllipticCurveGeomChart
       (Spec.map (CommRingCat.ofHom φ)) :=
     .of_comp_toTotal φ rfl (by simp) (by

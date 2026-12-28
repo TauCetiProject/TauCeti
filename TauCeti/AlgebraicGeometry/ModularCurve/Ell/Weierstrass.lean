@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.OfWeierstrass
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Hom
 public import TauCeti.AlgebraicGeometry.ModularCurve.Ell
+public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Geom
 
 /-!
@@ -242,13 +243,20 @@ variables. -/
 theorem toEllObjOverMap_eq_equationArrow {K : Type u} [CommRing K] [Algebra K A] [Algebra K A']
     (φ : A →ₐ[K] A') (h : V = W.map (φ : A →+* A')) :
     toEllObjOverMap φ h = equationArrow (φ : A →+* A') 1 (by rw [one_smul, h])
-      (by rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, φ.comp_algebraMap]) := by
+      (Spec.map_algHom_comp_map_algebraMap φ) := by
   subst h
   exact hom_ext (by simp)
 
+/-- The arrow given by the identity and the trivial change of variables is the identity. -/
+@[simp]
+theorem equationArrow_id {b : Spec (.of A) ⟶ B} (hC : (1 : VariableChange A) • W.map (.id A) = W)
+    (hb : Spec.map (CommRingCat.ofHom (.id A)) ≫ b = b) :
+    equationArrow (.id A) 1 hC hb = 𝟙 (⟨_, b, W.toEllipticCurveGeom⟩ : EllObj B) :=
+  hom_ext (by simp)
+
 /-- **Composition of arrows between equations.** The composite of the arrows given by `(ψ, C')` and
 `(φ, C)` is the one given by `(ψ.comp φ, C' * C.map ψ)`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem equationArrow_comp {A'' : Type u} [CommRing A''] {U : WeierstrassCurve A''} [U.IsElliptic]
     {φ : A →+* A'} {C : VariableChange A'} (hC : C • W.map φ = V) {ψ : A' →+* A''}
     {C' : VariableChange A''} (hC' : C' • V.map ψ = U) {b : Spec (.of A) ⟶ B}
@@ -286,7 +294,8 @@ end
 
 /-- Over the identity of `Spec R`, the arrow given by a change of variables is the isomorphism
 `toEllObjVariableChangeIso`. -/
-theorem equationArrow_id {R : Type u} [CommRing R] {W V : WeierstrassCurve R} [W.IsElliptic]
+theorem equationArrow_id_eq_eqToHom_comp_toEllObjVariableChangeIso_hom
+    {R : Type u} [CommRing R] {W V : WeierstrassCurve R} [W.IsElliptic]
     [V.IsElliptic] {C : VariableChange R} (h : C • W = V) :
     equationArrow (.id R) C (by rwa [W.map_id]) (b := 𝟙 _) (b' := 𝟙 _) (by simp) =
       eqToHom (toEllObj_congr h.symm) ≫ (W.toEllObjVariableChangeIso C).hom := by
@@ -324,9 +333,11 @@ theorem existsUnique_variableChange_of_toEllObj_hom (f : V.toEllObj ⟶ W.toEllO
   refine (existsUnique_congr fun C ↦ ⟨?_, ?_⟩).mp key
   · rintro ⟨hC, hb, hf⟩
     have h : C • W = V := by rwa [W.map_id] at hC
-    exact ⟨h, hf.trans (equationArrow_id h)⟩
+    exact ⟨h, hf.trans
+      (equationArrow_id_eq_eqToHom_comp_toEllObjVariableChangeIso_hom h)⟩
   · rintro ⟨h, hf⟩
-    exact ⟨by rwa [W.map_id], by simp, hf.trans (equationArrow_id h).symm⟩
+    exact ⟨by rwa [W.map_id], by simp, hf.trans
+      (equationArrow_id_eq_eqToHom_comp_toEllObjVariableChangeIso_hom h).symm⟩
 
 end TauCeti.AlgebraicGeometry.EllObj.Hom
 

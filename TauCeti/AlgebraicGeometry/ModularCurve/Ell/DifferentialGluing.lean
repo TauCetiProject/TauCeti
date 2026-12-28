@@ -156,8 +156,8 @@ theorem pullbackDifferentialPower_ext {t t' : Γ(X.differentialPower k, ⊤)}
     t = t' :=
   (existsUnique_pullbackDifferentialPower_eq f hf (fun i ↦ (f i).pullbackDifferentialPower k t')
     fun i j Z g g' hg ↦ by
-      rw [← LinearMap.comp_apply, ← LinearMap.comp_apply, ← Hom.pullbackDifferentialPower_comp,
-        ← Hom.pullbackDifferentialPower_comp, hg]).unique h fun _ ↦ rfl
+      rw [← Hom.pullbackDifferentialPower_comp_apply, hg,
+        Hom.pullbackDifferentialPower_comp_apply]).unique h fun _ ↦ rfl
 
 end
 

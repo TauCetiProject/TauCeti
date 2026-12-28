@@ -62,9 +62,8 @@ def differentialPowerEquiv (k : ℕ) : A ≃ₗ[R] Γ((W.toEllObjOver R).differe
     W.nonvanishingLocus_invariantDifferential k).symm s)
   map_add' a b := by rw [map_add, add_smul]
   map_smul' r a := by
-    have h : (Spec.map (CommRingCat.ofHom (algebraMap R A))).appTop
-        ((Scheme.ΓSpecIso (.of R)).inv r) = (Scheme.ΓSpecIso (.of A)).inv (algebraMap R A r) :=
-      congr($(Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom (algebraMap R A))) r).symm
+    have h := Spec.map_appTop_ΓSpecIso_inv (CommRingCat.ofHom (algebraMap R A)) r
+    rw [CommRingCat.ofHom_apply] at h
     rw [RingHom.id_apply, Algebra.smul_def, map_mul, mul_smul, ← h]
     -- the base ring `R` acts through the pullback of functions along the structure morphism
     exact ((Scheme.Modules.base_smul_globalSections R _ _ r _).trans
@@ -134,9 +133,8 @@ theorem pullbackDifferentialPower_equationArrow {R : Type u} [CommRing R] [Algeb
     ← smul_pullbackDifferential_equationArrow hC (Spec.map_algHom_comp_map_algebraMap φ),
     Scheme.Modules.tensorPowSection_smul, smul_smul]
   congr 1
-  have h : (Spec.map (CommRingCat.ofHom (φ : A →+* A'))).appTop ((Scheme.ΓSpecIso (.of A)).inv a) =
-      (Scheme.ΓSpecIso (.of A')).inv (φ a) :=
-    congr($(Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom (φ : A →+* A'))) a).symm
+  have h := Spec.map_appTop_ΓSpecIso_inv (CommRingCat.ofHom (φ : A →+* A')) a
+  rw [CommRingCat.ofHom_apply, RingHom.coe_coe] at h
   have hu : (↑(C.u ^ (-(k : ℤ))) : A') * (C.u : A') ^ k = 1 := by
     rw [← Units.val_pow_eq_pow_val, ← Units.val_mul]
     simp

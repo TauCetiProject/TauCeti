@@ -92,7 +92,7 @@ noncomputable def toEllipticCurveGeom : EllipticCurveGeom (Spec (.of R)) where
   zero := W.projModelZero
   localModel := ⟨{
     index := PUnit
-    chart _ := .ofIsPullback (𝟙 _) W (𝟙 _) .of_id_fst (by simp)
+    chart _ := .ofModelIso W (.refl _) (by simp) (by simp)
     covers s := ⟨PUnit.unit, s, rfl⟩ }⟩
 
 /-- The isomorphism identifying the total space of `toEllipticCurveGeom W` with the projective model

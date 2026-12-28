@@ -74,14 +74,14 @@ theorem existsUnique_forall_apply_eq {ι : Type*} (W : ι → EllObj (Spec (.of 
         p.2.pullbackDifferentialPower k t = s p.1 (P.map p.2.op α) :=
     EllObj.existsUnique_pullbackDifferentialPower_eq _ (hW X) _ fun p q Z g g' hg ↦
       hext fun i f ↦ by
-        rw [← LinearMap.comp_apply, ← LinearMap.comp_apply,
-          ← EllObj.Hom.pullbackDifferentialPower_comp, ← EllObj.Hom.pullbackDifferentialPower_comp,
+        rw [← EllObj.Hom.pullbackDifferentialPower_comp_apply,
+          ← EllObj.Hom.pullbackDifferentialPower_comp_apply,
           ← hs, ← hs, ← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp,
           Category.assoc, Category.assoc, hg]
   choose t ht _ using hglue
   refine ⟨⟨t, mem_iff.mpr fun X Y f α ↦ hext fun i g ↦ ?_⟩, fun i α ↦ ?_,
     fun F hF ↦ ext fun X α ↦ hext fun i f ↦ ?_⟩
-  · rw [ht X _ ⟨i, g⟩, ← LinearMap.comp_apply, ← EllObj.Hom.pullbackDifferentialPower_comp,
+  · rw [ht X _ ⟨i, g⟩, ← EllObj.Hom.pullbackDifferentialPower_comp_apply,
       ht Y α ⟨i, g ≫ f⟩, op_comp, Functor.map_comp_apply]
   · simpa using ht (W i) α ⟨i, 𝟙 _⟩
   · rw [← apply_map, hF]
