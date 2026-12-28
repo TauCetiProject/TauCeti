@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.LocalizedModule.IsLocalization
 public import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
@@ -19,12 +20,16 @@ scalars from `R` respects the scalars from `K`. The case used for `p`-adic perio
 ## Main definitions
 
 * `Localization.awayNatCastAlgebra`: the `K`-algebra structure on `A[1/n]`.
+* `Localization.awayNatCastMapₐ`: the `K`-algebra map `A[1/n] → B[1/n]` induced by an `R`-algebra
+  map `A → B`.
 
 ## Main results
 
 * `Localization.isScalarTower_awayNatCastAlgebra`: it extends the `R`-algebra structure.
 * `Localization.awayNatCastMap_algebraMap_of_isLocalization`: the maps `A[1/n] → B[1/n]` induced
   by maps respecting the scalars from `R` respect the scalars from `K`.
+* `Localization.isLocalizedModule_toAlgHom_awayNatCast`: `A → A[1/n]` is the localization of `A` at
+  the powers of `n`, as a map of `R`-modules.
 -/
 
 public section
@@ -57,6 +62,15 @@ theorem isScalarTower_awayNatCastAlgebra :
     isLocalization_algebraMapSubmonoid_powers_natCast n (algebraMap R A)
   isScalarTower_localizationAlgebra (Submonoid.powers (n : R)) A
 
+/-- For an `R`-algebra `A`, the map `A → A[1/n]` is the localization of the `R`-module `A` at the
+powers of the natural number `n` in `R`. -/
+theorem isLocalizedModule_toAlgHom_awayNatCast :
+    IsLocalizedModule (Submonoid.powers (n : R))
+      (IsScalarTower.toAlgHom R A (Localization.Away (n : A))).toLinearMap := by
+  refine isLocalizedModule_iff_isLocalization.mpr ?_
+  rw [Algebra.algebraMapSubmonoid, Submonoid.map_powers, map_natCast]
+  infer_instance
+
 end Algebra
 
 variable {K} {A B : Type*} [CommSemiring A] [CommSemiring B] [Algebra R A] [Algebra R B]
@@ -74,5 +88,20 @@ theorem awayNatCastMap_algebraMap_of_isLocalization (f : A →+* B)
   simp only [RingHom.comp_apply, ← IsScalarTower.algebraMap_apply R K]
   rw [IsScalarTower.algebraMap_apply R A, awayNatCastMap_algebraMap, hf,
     ← IsScalarTower.algebraMap_apply]
+
+variable {R}
+
+variable (K) in
+/-- Let `K = R[1/n]`. An `R`-algebra map `f : A → B` induces a `K`-algebra map
+`A[1/n] → B[1/n]`. -/
+noncomputable def awayNatCastMapₐ (f : A →ₐ[R] B) :
+    Localization.Away (n : A) →ₐ[K] Localization.Away (n : B) where
+  __ := awayNatCastMap n (f : A →+* B)
+  commutes' := awayNatCastMap_algebraMap_of_isLocalization R n (f : A →+* B) f.commutes
+
+@[simp]
+theorem coe_awayNatCastMapₐ (f : A →ₐ[R] B) :
+    ⇑(awayNatCastMapₐ K n f) = awayNatCastMap n (f : A →+* B) :=
+  (rfl)
 
 end Localization
