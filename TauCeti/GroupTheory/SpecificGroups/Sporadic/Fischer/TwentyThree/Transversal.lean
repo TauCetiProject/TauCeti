@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Transitive
+import TauCeti.Data.Nat.Bit.Word
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Sift
 
 /-!
@@ -122,41 +123,14 @@ private theorem word_mem (f w : ℕ) : word f w ∈ Fi23 := by
     · exact one_mem _
     · exact mul_mem (ih _) (syllable_mem _)
 
-/-- The image of the number `n` of a point under the word `w`, read with at most `f` syllables,
-in the form the kernel evaluates: `wordImage f w n`. The word and the image are passed through
-`Nat.force`, so that the kernel reduces them to numerals before the next syllable is read. -/
-private noncomputable def wordImage : ℕ → ℕ → ℕ → ℕ :=
-  Nat.rec (fun _ n ↦ n) fun _ ih w n ↦
-    Nat.rec n (fun _ _ ↦ Nat.force (Nat.div w 2) fun v ↦
-      Nat.force (syllableImage (Nat.mod w 2) n) (ih v)) (Nat.sub w 1)
-
-private theorem wordImage_succ (f w n : ℕ) :
-    wordImage (f + 1) w n =
-      if w ≤ 1 then n else wordImage f (w / 2) (syllableImage (w % 2) n) := by
-  rcases w with _ | _ | w
-  -- For the words `0` and `1` the inner recursor is at `Nat.sub w 1 = 0` and returns `n`, and
-  -- the condition `w ≤ 1` on the right side is decided to be true.
-  · rfl
-  · rfl
-  · rw [ite_eq_right (by omega)]
-    -- The outer recursor is at a successor, and so is the inner one, at
-    -- `Nat.sub (w + 1 + 1) 1 = w + 1`; this is the step of the recursion that reads a syllable.
-    change Nat.force (Nat.div (w + 1 + 1) 2) (fun v ↦
-      Nat.force (syllableImage (Nat.mod (w + 1 + 1) 2) n) (wordImage f v)) = _
-    rw [Nat.force_eq, Nat.force_eq]
-    -- `Nat.div` and `Nat.mod` are the functions that `/` and `%` unfold to, through the
-    -- instances `Nat.instDiv` and `Nat.instMod`; there is no lemma to rewrite with.
-    rfl
-
+/-- The image of the number of a point under `word f w` is evaluated by `Nat.binaryWordImage`. -/
 private theorem word_apply_val (f w : ℕ) (x : Fin 31671) :
-    (word f w x : ℕ) = wordImage f w x := by
+    (word f w x : ℕ) = Nat.binaryWordImage syllableImage f w x := by
   induction f generalizing w x with
   | zero =>
-    rw [word, Equiv.Perm.one_apply]
-    -- With no syllable left to read, `wordImage` returns the number of the point.
-    rfl
+    rw [word, Equiv.Perm.one_apply, Nat.binaryWordImage_zero]
   | succ f ih =>
-    rw [word, wordImage_succ]
+    rw [word, Nat.binaryWordImage_succ]
     split_ifs
     · rw [Equiv.Perm.one_apply]
     · rw [Equiv.Perm.mul_apply, ih, syllable_apply_val]
@@ -754,9 +728,10 @@ private theorem length_levelWords (i : ℕ) : (levelWords i).length = levelCount
 strictly along the level. -/
 private noncomputable def levelCheck (i : ℕ) : Bool :=
   ((levelWords i).all fun w ↦ (List.range (i + 1)).all fun j ↦
-      Nat.beq (wordImage (levelWidth i) w (basePoint j).val) (basePoint j).val) &&
+      Nat.beq (Nat.binaryWordImage syllableImage (levelWidth i) w (basePoint j).val)
+        (basePoint j).val) &&
     decide (((levelWords i).map fun w ↦
-      wordImage (levelWidth i) w (basePoint (i + 1)).val).SortedLT)
+      Nat.binaryWordImage syllableImage (levelWidth i) w (basePoint (i + 1)).val).SortedLT)
 
 /-- The finite check: the checks of the ten levels hold. The words are evaluated on the numbers
 of the points, as the powers of `a * b` are in
@@ -780,7 +755,8 @@ private theorem nodup_map_word_smul_basePoint {i : ℕ} (hi : i < 10) :
   simp only [levelCheck, Bool.and_eq_true, decide_eq_true_eq] at h
   refine List.Nodup.of_map Fin.val ?_
   have hmap : (((levelWords i).map (word (levelWidth i))).map (· • basePoint (i + 1))).map
-      Fin.val = (levelWords i).map fun w ↦ wordImage (levelWidth i) w (basePoint (i + 1)).val := by
+      Fin.val = (levelWords i).map fun w ↦
+        Nat.binaryWordImage syllableImage (levelWidth i) w (basePoint (i + 1)).val := by
     rw [List.map_map, List.map_map]
     exact List.map_congr_left fun w _ ↦ by
       rw [Function.comp_apply, Function.comp_apply, Equiv.Perm.smul_def, word_apply_val]
