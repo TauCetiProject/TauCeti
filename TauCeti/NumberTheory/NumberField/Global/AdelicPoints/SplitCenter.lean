@@ -16,6 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SplitCenter
 import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.Log.ExpHom
 import TauCeti.Algebra.AlgebraicGroup.Reductive.SplitCenter
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.KerProdEquiv
 
 /-!
@@ -389,15 +390,6 @@ theorem coe_splitComponentEquiv_symm_apply (a : Multiplicative (RealCharacterSpa
 
 /-! ### The decomposition of the adelic points -/
 
-variable (H) in
-/-- The inclusion of the split component, as a continuous homomorphism. -/
-private def splitComponentIncl : splitComponent H →ₜ* AdelicPoints (𝓞 K) K H where
-  toMonoidHom := (splitComponent H).subtype
-  continuous_toFun := continuous_subtypeVal
-
-private theorem splitComponentIncl_apply (x : splitComponent H) : splitComponentIncl H x = x :=
-  rfl
-
 /-- The projection of `G(𝔸_K)` to the split component along `G(𝔸_K)^1`. -/
 private def splitComponentProj : AdelicPoints (𝓞 K) K H →ₜ* splitComponent H where
   toMonoidHom := (splitComponentEquiv hH).symm.toMonoidHom.comp (harishChandra K H)
@@ -412,11 +404,12 @@ number field, multiplication is an isomorphism of topological groups from the pr
 norm-one subgroup and the split component to `G(𝔸_K)`. -/
 def normOneProdSplitComponentEquiv :
     normOne K H × splitComponent H ≃ₜ* AdelicPoints (𝓞 K) K H :=
-  (ContinuousMulEquiv.kerProdOfRightInverseOfCommute (splitComponentProj hH) (splitComponentIncl H)
-    (fun x ↦ by rw [splitComponentProj_apply, splitComponentIncl_apply,
+  (ContinuousMulEquiv.kerProdOfRightInverseOfCommute (splitComponentProj hH)
+    (ContinuousMonoidHom.subgroupSubtype (splitComponent H))
+    (fun x ↦ by rw [splitComponentProj_apply, ContinuousMonoidHom.subgroupSubtype_apply,
       ← splitComponentEquiv_apply hH, ContinuousMulEquiv.symm_apply_apply])
     (fun x y ↦ by
-      rw [splitComponentIncl_apply]
+      rw [ContinuousMonoidHom.subgroupSubtype_apply]
       exact (Subgroup.mem_center_iff.1 (splitComponent_le_center H y.property) x).symm)
     fun x ↦ by
       rw [splitComponentProj_apply, map_eq_one_iff _ (splitComponentEquiv hH).symm.injective,
@@ -427,7 +420,7 @@ def normOneProdSplitComponentEquiv :
 theorem normOneProdSplitComponentEquiv_apply (x : normOne K H × splitComponent H) :
     normOneProdSplitComponentEquiv hH x = x.1 * x.2 := by
   rw [normOneProdSplitComponentEquiv, ContinuousMulEquiv.kerProdOfRightInverseOfCommute_symm_apply,
-    splitComponentIncl_apply]
+    ContinuousMonoidHom.subgroupSubtype_apply]
 
 /-- The component of `x` in the split component is the value of the section at `H_G(x)`. -/
 @[simp]
@@ -446,6 +439,6 @@ theorem coe_normOneProdSplitComponentEquiv_symm_apply_fst (x : AdelicPoints (�
       x * (splitComponentSection hH (harishChandra K H x))⁻¹ := by
   rw [normOneProdSplitComponentEquiv, ContinuousMulEquiv.symm_symm,
     ContinuousMulEquiv.coe_kerProdOfRightInverseOfCommute_apply_fst, splitComponentProj_apply,
-    splitComponentIncl_apply, coe_splitComponentEquiv_symm_apply]
+    ContinuousMonoidHom.subgroupSubtype_apply, coe_splitComponentEquiv_symm_apply]
 
 end TauCeti.AdelicPoints
