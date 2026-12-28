@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Polar.Stiefel.Pullback
 public import TauCeti.Analysis.Matrix.Stiefel.Gradient
 import TauCeti.Analysis.Matrix.Polar.Stiefel.Basic
+import TauCeti.Analysis.Optimization.GradientDescent.Basic
 
 /-!
 # Gradient descent with the Stiefel polar retraction
@@ -91,10 +92,6 @@ theorem apply_polarFactor_sub_stiefelProj_le (hf : SmoothOnOpBall f g L G)
   simp only [norm_smul, Real.norm_eq_abs, abs_neg, mul_pow, sq_abs] at h
   linarith
 
-private theorem half_step_le_weight {η L G : ℝ} (hη : 0 ≤ η) (hηL : η * (L + G) ≤ 1) :
-    η / 2 ≤ η * (1 - η * (L + G) / 2) := by
-  linarith only [mul_le_mul_of_nonneg_left hηL hη]
-
 /-- For a nonnegative step with `η * (L + G) ≤ 1`, the cost drops by at least `η / 2`
 times the squared norm of the projected gradient at the current iterate. -/
 theorem apply_polarStepSeq_succ_le (hf : SmoothOnOpBall f g L G)
@@ -103,7 +100,8 @@ theorem apply_polarStepSeq_succ_le (hf : SmoothOnOpBall f g L G)
       η / 2 * ‖(polarStepSeq g η X₀ k).stiefelProj (g (polarStepSeq g η X₀ k))‖ ^ 2 := by
   rw [polarStepSeq_succ]
   exact (hf.apply_polarFactor_sub_stiefelProj_le (transpose_polarStepSeq_mul_self g η hX k) η).trans
-    (sub_le_sub_left (mul_le_mul_of_nonneg_right (half_step_le_weight hη hηL) (sq_nonneg _)) _)
+    (sub_le_sub_left (mul_le_mul_of_nonneg_right
+      (div_two_le_mul_one_sub_mul_div_two hη hηL) (sq_nonneg _)) _)
 
 /-- **Accumulated decrease.** The observed difference `f X₀ - f Xₖ` bounds the sum of
 squared projected gradient norms multiplied by `η * (1 - η * (L + G) / 2)`. Only a positive
@@ -132,7 +130,7 @@ theorem sum_sq_norm_stiefelProj_le (hf : SmoothOnOpBall f g L G)
   have hs := (hf.mul_sum_sq_norm_stiefelProj_le hX η k).trans (sub_le_sub_left hl _)
   have hle : η / 2 * ∑ i ∈ range k,
       ‖(polarStepSeq g η X₀ i).stiefelProj (g (polarStepSeq g η X₀ i))‖ ^ 2 ≤ f X₀ - flow :=
-    (mul_le_mul_of_nonneg_right (half_step_le_weight hη.le hηL)
+    (mul_le_mul_of_nonneg_right (div_two_le_mul_one_sub_mul_div_two hη.le hηL)
       (sum_nonneg fun i _ ↦ sq_nonneg _)).trans hs
   rw [le_div_iff₀ hη]
   linarith only [hle]
