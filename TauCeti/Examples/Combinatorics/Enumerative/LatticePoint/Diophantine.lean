@@ -7,6 +7,7 @@ module
 
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.LinearAlgebra.Matrix.Notation
+import TauCeti.Combinatorics.Enumerative.LatticePoint.Diophantine.CompletelyFundamental
 import TauCeti.Combinatorics.Enumerative.LatticePoint.Diophantine.Cone
 
 /-!
@@ -18,9 +19,13 @@ in natural numbers, so both coordinates vanish on all of its solutions; its solu
 dimension `0` rather than `2 - 1`, so the dimension formula needs a positive solution. The
 inequality `t ≥ 2 a` becomes the equation `t - 2 a - s = 0` with the slack variable `s`, whose value
 at a solution is `t - 2 a`.
+
+The solution `(1, 1)` of `a = b` is completely fundamental, while `(2, 2)` is not, being a proper
+multiple of it. The solution `(1, 1, 1)` of `a + b = 2 c` is not a proper multiple of a solution,
+yet it is not completely fundamental either: `2 • (1, 1, 1) = (2, 0, 1) + (0, 2, 1)`.
 -/
 
-open Matrix
+open Matrix TauCeti
 
 -- The solutions of `a - b = 0` are the vectors `(a, a)`.
 example (α : Fin 2 → ℕ) :
@@ -89,3 +94,38 @@ example (α : (0 : Matrix (Fin 0) (Fin 2) ℤ).inequalitySolutionMonoid
   rw [coe_slackEquiv_symm_apply_inr]
   simp [mulVec, dotProduct]
   ring
+
+-- The solution `(1, 1)` of `a - b = 0` is completely fundamental: every nonzero solution has both
+-- coordinates positive, and `(1, 1)` is not a proper multiple of a vector of natural numbers.
+example : IsCompletelyFundamental
+    ((!![1, -1] : Matrix (Fin 1) (Fin 2) ℤ).solutionMonoid : Set (Fin 2 → ℕ)) ![1, 1] := by
+  have hE (α : Fin 2 → ℕ) :
+      α ∈ (!![1, -1] : Matrix (Fin 1) (Fin 2) ℤ).solutionMonoid ↔ α 0 = α 1 := by
+    simp [funext_iff, dotProduct, add_neg_eq_zero]
+  refine isCompletelyFundamental_solutionMonoid_iff.2 ⟨(hE _).2 rfl, fun h => by
+    simpa using congrFun h 0, fun a ha ha0 _ => ?_, fun m β' _ h => ?_⟩
+  · have h01 := (hE a).1 ha
+    have h0 : a 0 ≠ 0 := fun h => ha0 (funext (Fin.forall_fin_two.2 ⟨h, h01 ▸ h⟩))
+    ext i
+    fin_cases i <;> simp [h0, ← h01]
+  · exact Nat.eq_one_of_mul_eq_one_right (by simpa using (congrFun h 0).symm)
+
+-- The solution `(2, 2)` of `a - b = 0` is not completely fundamental: it is twice `(1, 1)`.
+example : ¬IsCompletelyFundamental
+    ((!![1, -1] : Matrix (Fin 1) (Fin 2) ℤ).solutionMonoid : Set (Fin 2 → ℕ)) ![2, 2] := fun h =>
+  absurd (h.eq_one_of_eq_nsmul (β' := ![1, 1]) (m := 2) (by simp [funext_iff, dotProduct])
+    (funext (Fin.forall_fin_two.2 ⟨rfl, rfl⟩))) (by decide)
+
+-- The solution `(1, 1, 1)` of `a + b = 2 c` is not completely fundamental, although it is not a
+-- proper multiple: `2 • (1, 1, 1) = (2, 0, 1) + (0, 2, 1)`, and `(2, 0, 1)` has smaller support.
+example : ¬IsCompletelyFundamental
+    ((!![1, 1, -2] : Matrix (Fin 1) (Fin 3) ℤ).solutionMonoid : Set (Fin 3 → ℕ)) ![1, 1, 1] := by
+  intro h
+  obtain ⟨i, -, hi, -⟩ := h.exists_eq_nsmul two_pos (a := ![2, 0, 1]) (a' := ![0, 2, 1])
+    (by simp [funext_iff, dotProduct, Fin.sum_univ_three])
+    (by simp [funext_iff, dotProduct, Fin.sum_univ_three])
+    (funext fun k => by fin_cases k <;> rfl)
+  have h0 := congrFun hi 0
+  have h1 := congrFun hi 1
+  simp at h0 h1
+  omega

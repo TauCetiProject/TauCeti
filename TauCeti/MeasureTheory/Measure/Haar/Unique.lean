@@ -47,6 +47,9 @@ a single set of positive finite measure are equal.
   measure is right-invariant and inversion-invariant.
 * `MeasureTheory.Measure.isHaarMeasure_of_isMulRightInvariant_of_compactSpace`: a nonzero finite
   right-invariant measure on a compact group is a Haar measure.
+* `MeasureTheory.Measure.exists_eq_nnreal_smul_of_isMulRightInvariant`: on a second-countable
+  locally compact group, a right-invariant measure finite on compact sets is a multiple of any right
+  Haar measure. The group need not be unimodular.
 * `MeasureTheory.Measure.isMulRightInvariant_of_isHaarMeasure_of_isMulRightInvariant`: on a
   second-countable locally compact group, if one Haar measure is right-invariant, all of them are.
 * `MonoidHom.map_haar_eq_self`: a continuous surjective endomorphism of a locally compact group
@@ -61,7 +64,7 @@ All of the `MeasureTheory.Measure` results above have additive versions.
 public section
 
 open MeasureTheory MeasureTheory.Measure
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 /-- A continuous group isomorphism into a second-countable locally compact group is nonsingular
 for any Haar measures on its source and target. -/
@@ -207,6 +210,24 @@ theorem haar_apply_le_haar_apply_iff {G : Type*} [Group G] [TopologicalSpace G]
     {s t : Set G} : μ s ≤ μ t ↔ ν s ≤ ν t := by
   rw [isMulLeftInvariant_eq_smul μ ν]
   simp [ENNReal.mul_le_mul_iff_right, (haarScalarFactor_pos_of_isHaarMeasure μ ν).ne']
+
+/-- **Uniqueness of right Haar measure**: on a second countable locally compact group, a right
+invariant measure `ν` that is finite on compact sets is a multiple of any right Haar measure `μ`,
+that is of any right invariant measure finite on compact sets and positive on nonempty open sets. -/
+@[to_additive /-- **Uniqueness of right Haar measure**: on a second countable locally compact
+additive group, a right invariant measure `ν` that is finite on compact sets is a multiple of any
+right Haar measure `μ`, that is of any right invariant measure finite on compact sets and positive
+on nonempty open sets. -/]
+theorem exists_eq_nnreal_smul_of_isMulRightInvariant {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G] [MeasurableSpace G]
+    [BorelSpace G] (ν μ : Measure G) [ν.IsMulRightInvariant] [IsFiniteMeasureOnCompacts ν]
+    [μ.IsMulRightInvariant] [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure] :
+    ∃ c : ℝ≥0, ν = c • μ := by
+  have : μ.inv.IsHaarMeasure := {}
+  -- The images under inversion are left invariant.
+  obtain ⟨c, hc⟩ : ∃ c : ℝ≥0, ν.inv = c • μ.inv := ⟨_, isMulLeftInvariant_eq_smul ν.inv μ.inv⟩
+  exact ⟨c, by rw [← Measure.inv_inv ν, hc, Measure.inv_def,
+    Measure.map_smul _ measurable_inv.aemeasurable, ← Measure.inv_def, Measure.inv_inv]⟩
 
 /-- **One right invariant Haar measure makes all of them right invariant**: on a second countable
 locally compact group any two left Haar measures are proportional. -/

@@ -28,6 +28,12 @@ The symbol factors through square classes, so its value can be computed from any
 representatives. Inverting either parameter preserves its square class and hence the symbol,
 as expressed by `TauCeti.hilbertSymbol_inv_left` and `TauCeti.hilbertSymbol_inv_right`.
 
+## Main results
+
+* `TauCeti.hilbertSymbol_eq_one_iff_exists_unit_norm_eq`: `(a, b) = 1` exactly when `b` is the
+  norm of a unit of `K[√a]`.
+* `TauCeti.hilbertSymbol_comm`: the symbol is symmetric when `2` is invertible.
+
 ## References
 
 * J.-P. Serre, *A Course in Arithmetic*, Chapter III, §1, Proposition 1.

@@ -111,10 +111,9 @@ def reductiveCoordinateHopfAlgebra (k : Type u) [Field k] (n : ℕ) :
     ReductiveCommHopfAlgCat k where
   obj := ⟨coordinateHopfAlgebra k n, (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩
   property := by
-    have h : finiteTypeCoordinateHopfAlgebra k n =
-        ⟨coordinateHopfAlgebra k n, (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩ :=
-      ObjectProperty.FullSubcategory.ext (finiteTypeCoordinateHopfAlgebra_obj k n)
-    exact h ▸ reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k n
+    have h := reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k n
+    rw [finiteTypeCoordinateHopfAlgebra_eq_of] at h
+    exact h
 
 /-- The Hopf algebra underlying `reductiveCoordinateHopfAlgebra` is `coordinateHopfAlgebra`. -/
 @[simp]

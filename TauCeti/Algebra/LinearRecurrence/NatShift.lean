@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.FieldDivision
 public import TauCeti.LinearAlgebra.Pi.Iterate
 
 /-!
@@ -13,12 +14,20 @@ public import TauCeti.LinearAlgebra.Pi.Iterate
 The shift of sequences `f : ℕ → M` in an `R`-module `M` is `LinearMap.funLeft R M Nat.succ`, which
 sends `f` to `n ↦ f (n + 1)`. This file evaluates polynomials at the shift, and shows that a
 polynomial whose constant coefficient kills no nonzero element of `M` kills no nonzero sequence that
-vanishes for all large `n`.
+vanishes for all large `n`. Over a field, a sequence killed by a nonzero polynomial `p` is
+determined by its first terms, with the coefficients of the remainders of `X ^ n` modulo `p` as
+weights.
 
 ## Main results
 
 * `TauCeti.funLeft_succ_pow_apply`: `(E ^ i f) n = f (n + i)` for the shift `E`.
 * `Polynomial.aeval_funLeft_succ_apply`: `(p(E) f) n = ∑ pᵢ • f (n + i)` for the shift `E`.
+* `Polynomial.aeval_funLeft_succ_apply_of_natDegree_le`: the same sum over `i ≤ d` for any bound
+  `d` on the natural degree of `p`.
+* `Polynomial.aeval_funLeft_succ_apply_pow`: `(p(E) (z ^ ·)) n = p(z) z ^ n`, for `z` in any
+  algebra over the coefficients.
+* `TauCeti.eq_sum_coeff_X_pow_mod_smul_of_aeval_funLeft_succ_eq_zero`: if `p ≠ 0` has natural
+  degree at most `d` and `p(E) f = 0`, then `f n = ∑ i < d, (X ^ n % p)ᵢ • f i`.
 * `TauCeti.eq_zero_of_aeval_funLeft_succ_eq_zero`: if `p(E) f = 0`, the constant coefficient `p₀`
   satisfies `p₀ • x = 0 → x = 0` for `x : M`, and `f n = 0` for all large `n`, then `f = 0`.
 -/
@@ -42,6 +51,24 @@ theorem Polynomial.aeval_funLeft_succ_apply {R M : Type*} [CommSemiring R] [AddC
     [Module R M] (p : R[X]) (f : ℕ → M) (n : ℕ) : aeval (LinearMap.funLeft R M Nat.succ) p f n =
       ∑ i ∈ range (p.natDegree + 1), p.coeff i • f (n + i) := by
   simp only [aeval_funLeft_apply, Nat.succ_iterate]
+
+/-- A polynomial `p` of natural degree at most `d` in the shift of sequences sends `f` to
+`n ↦ ∑ i ≤ d, pᵢ • f (n + i)`. -/
+theorem Polynomial.aeval_funLeft_succ_apply_of_natDegree_le {R M : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] {p : R[X]} {d : ℕ} (hd : p.natDegree ≤ d) (f : ℕ → M)
+    (n : ℕ) : aeval (LinearMap.funLeft R M Nat.succ) p f n =
+      ∑ i ∈ range (d + 1), p.coeff i • f (n + i) := by
+  rw [aeval_eq_sum_range' (Nat.lt_succ_of_le hd)]
+  simp [TauCeti.funLeft_succ_pow_apply]
+
+/-- A polynomial `p` in the shift of sequences multiplies the geometric sequence `n ↦ z ^ n` in an
+algebra over the coefficients by `p(z)`. In particular, `n ↦ z ^ n` is killed by `p` when `z` is a
+root of `p`. -/
+theorem Polynomial.aeval_funLeft_succ_apply_pow {R A : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] (p : R[X]) (z : A) (n : ℕ) :
+    aeval (LinearMap.funLeft R A Nat.succ) p (fun n ↦ z ^ n) n = aeval z p * z ^ n := by
+  rw [aeval_funLeft_succ_apply, aeval_eq_sum_range, sum_mul]
+  exact sum_congr rfl fun i _ ↦ by rw [smul_mul_assoc, ← pow_add, add_comm]
 
 namespace TauCeti
 
@@ -68,5 +95,26 @@ theorem eq_zero_of_aeval_funLeft_succ_eq_zero {R M : Type*} [CommSemiring R] [Ad
       · rw [ih _ (by omega), smul_zero]
     · exact ih n hn
   exact funext fun n => hall n n.zero_le
+
+/-- Let `p ≠ 0` be a polynomial over a field `K` of natural degree at most `d`. If `p`, evaluated at
+the shift of sequences in a `K`-vector space `M`, kills `f`, then every term `f n` is the
+combination of the first `d` terms `f i` weighted by the coefficients of the remainder of `X ^ n`
+modulo `p`. -/
+theorem eq_sum_coeff_X_pow_mod_smul_of_aeval_funLeft_succ_eq_zero {K M : Type*} [Field K]
+    [AddCommGroup M] [Module K M] {p : K[X]} (hp : p ≠ 0) {d : ℕ} (hd : p.natDegree ≤ d)
+    {f : ℕ → M} (h : aeval (LinearMap.funLeft K M Nat.succ) p f = 0) (n : ℕ) :
+    f n = ∑ i ∈ range d, (X ^ n % p).coeff i • f i := by
+  set S := LinearMap.funLeft K M Nat.succ
+  have hdeg : (X ^ n % p).degree < (d : WithBot ℕ) :=
+    (degree_mod_lt _ hp).trans_le (degree_le_of_natDegree_le hd)
+  -- `X ^ n` and its remainder act alike on `f`, since `p` kills `f`.
+  have hmod : aeval S (X ^ n % p) f = aeval S (X ^ n : K[X]) f := by
+    conv_rhs => rw [← EuclideanDomain.div_add_mod (X ^ n : K[X]) p, mul_comm]
+    rw [map_add, map_mul, LinearMap.add_apply, mul_apply_eq_comp, h, map_zero, zero_add]
+  rw [show f n = aeval S (X ^ n % p) f 0 by
+      rw [hmod, aeval_X_pow, funLeft_succ_pow_apply, zero_add],
+    aeval_funLeft_succ_apply_of_natDegree_le (natDegree_le_of_degree_le hdeg.le),
+    sum_range_succ, coeff_eq_zero_of_degree_lt hdeg, zero_smul, add_zero]
+  simp only [zero_add]
 
 end TauCeti

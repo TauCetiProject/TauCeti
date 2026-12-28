@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Fourier.STFT.Moyal
 public import TauCeti.Analysis.Fourier.STFT.PhaseSpace
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.Tactic.Module
 
 /-!
@@ -138,6 +140,26 @@ theorem ambiguity_eq_fourier (f g : H) (x ω : E) :
 
 @[simp] theorem norm_ambiguity (f g : H) (z : E × E) : ‖ambiguity f g z‖ = ‖stft g f z‖ := by
   simp [ambiguity_eq_stft]
+
+/-- Exchanging the window and the signal reflects the modulus of the coefficient:
+`|V_g f(-z)| = |V_f g(z)|`. -/
+theorem norm_stft_neg (g f : H) (z : E × E) : ‖stft g f (-z)‖ = ‖stft f g z‖ := by
+  rw [← norm_ambiguity, ← conj_ambiguity, Complex.norm_conj, norm_ambiguity]
+
+/-- The coefficient `V_g f` is integrable if and only if `V_f g` is. -/
+theorem integrable_stft_comm {g f : H} : Integrable (stft g f) ↔ Integrable (stft f g) := by
+  have : (volume : Measure (E × E)).IsNegInvariant := isNegInvariant_volume_prod
+  -- One direction suffices, by symmetry.
+  have key (g f : H) (h : Integrable (stft g f)) : Integrable (stft f g) :=
+    h.norm.comp_neg.mono' (continuous_stft f g).aestronglyMeasurable
+      (.of_forall fun z ↦ (norm_stft_neg g f z).ge)
+  exact ⟨key g f, key f g⟩
+
+/-- The coefficients `V_g f` and `V_f g` have the same `L¹` norm. -/
+theorem integral_norm_stft_comm (g f : H) : ∫ z, ‖stft g f z‖ = ∫ z, ‖stft f g z‖ := by
+  have : (volume : Measure (E × E)).IsNegInvariant := isNegInvariant_volume_prod
+  rw [← integral_neg_eq_self (fun z ↦ ‖stft g f z‖) volume]
+  simp only [norm_stft_neg]
 
 theorem memLp_ambiguity (f g : H) : MemLp (ambiguity f g) 2 :=
   (memLp_stft g f).mono (continuous_ambiguity f g).aestronglyMeasurable

@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Basic
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import Mathlib.Topology.MetricSpace.Holder
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
+import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 
 /-!
 # Existence of the Hilbert transform at points of Hölder continuity
@@ -102,11 +102,7 @@ of a Schwartz function exists at every point `x` and equals
 theorem SchwartzMap.hasHilbertTransformAt {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (φ : 𝓢(ℝ, E)) (x : ℝ) :
     TauCeti.HasHilbertTransformAt φ
-      (Real.pi⁻¹ • ∫ t in Ioi 0, t⁻¹ • (φ (x - t) - φ (x + t))) x := by
-  have hL : LipschitzWith (SchwartzMap.seminorm ℝ 0 1 φ).toNNReal φ :=
-    lipschitzWith_of_nnNorm_fderiv_le (𝕜 := ℝ) φ.differentiable fun y ↦ by
-      rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal _ (apply_nonneg _ _)]
-      exact SchwartzMap.norm_fderiv_le_seminorm ℝ φ y
-  exact TauCeti.hasHilbertTransformAt_of_holderOnWith le_rfl ENNReal.one_ne_top
+      (Real.pi⁻¹ • ∫ t in Ioi 0, t⁻¹ • (φ (x - t) - φ (x + t))) x :=
+  TauCeti.hasHilbertTransformAt_of_holderOnWith le_rfl ENNReal.one_ne_top
     (memLp_one_iff_integrable.2 φ.integrable) one_pos one_pos
-    (hL.holderWith.holderOnWith _)
+    ((φ.lipschitzWith ℝ).holderWith.holderOnWith _)

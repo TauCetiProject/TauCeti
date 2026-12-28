@@ -43,6 +43,8 @@ exactly when its projection admits an `A`-algebra section. Every extension of `A
 ## Main results
 
 * `TauCeti.SquareZeroExtension.sq_ker_π`: the kernel of the projection has square zero.
+* `TauCeti.SquareZeroExtension.algebraMap_eq_zero_of_mem_ker_sq`: the square of the kernel of
+  `A → B` maps to zero in every extension.
 * `TauCeti.SquareZeroExtension.extensionClass_eq_zero_iff`: an extension has the zero class if
   and only if it splits.
 * `TauCeti.Exal.subsingleton_self`: `Exal_A(A, M)` is zero.
@@ -117,6 +119,23 @@ theorem sq_ker_π : RingHom.ker (E.π : E.Ring →+* B) ^ 2 = ⊥ := by
   obtain ⟨m, rfl⟩ := (E.exact x).1 hx
   obtain ⟨n, rfl⟩ := (E.exact y).1 hy
   simp
+
+/-- The image in a square-zero extension `E` of an element of the kernel of `A → B` is the image
+of an element of `M`. -/
+theorem exists_ι_eq_algebraMap {r : A} (hr : r ∈ RingHom.ker (algebraMap A B)) :
+    ∃ m, E.ι m = algebraMap A E.Ring r :=
+  (E.exact _).1 (by rwa [AlgHom.commutes, ← RingHom.mem_ker])
+
+/-- The image in a square-zero extension of an element of the square of the kernel of `A → B`
+vanishes. -/
+theorem algebraMap_eq_zero_of_mem_ker_sq {r : A} (hr : r ∈ RingHom.ker (algebraMap A B) ^ 2) :
+    algebraMap A E.Ring r = 0 := by
+  have hle : (RingHom.ker (algebraMap A B)).map (algebraMap A E.Ring) ≤
+      RingHom.ker (E.π : E.Ring →+* B) :=
+    Ideal.map_le_iff_le_comap.2 fun r hr ↦ by simpa [RingHom.mem_ker] using hr
+  have := Ideal.pow_right_mono hle 2
+  rw [← Ideal.map_pow, E.sq_ker_π] at this
+  exact (Ideal.mem_bot).1 (this (Ideal.mem_map_of_mem _ hr))
 
 /-- The groupoid of square-zero extensions of `B` by `M`. The morphisms are the `A`-algebra maps
 compatible with the projections to `B` and the inclusions of `M` (`TauCeti.AlgExtensionHom`), and

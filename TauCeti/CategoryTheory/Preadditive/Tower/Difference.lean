@@ -37,6 +37,9 @@ products is needed for this.
 
 * `CategoryTheory.Functor.towerDifference`: the product–difference map `1 - s` of a tower.
 * `CategoryTheory.Functor.towerDifference_naturality`: it is natural in morphisms of towers.
+* `CategoryTheory.Functor.exists_comp_towerDifference_eq`: if every morphism from `T` to a term
+  lifts along the transitions from the index `k` on, the equation `x ≫ F.towerDifference = y` has a
+  solution with prescribed component at `k`.
 * `CategoryTheory.Functor.coneOfTowerDifference`: a morphism into the product killed by the
   product–difference map is a cone over the tower.
 * `CategoryTheory.Functor.isLimitConeOfTowerDifference`,
@@ -96,6 +99,44 @@ lemma comp_towerDifference_eq_zero_iff {X : C} (ι : X ⟶ ∏ᶜ fun n : ℕ �
     simp only [Category.assoc, towerDifference_π, Preadditive.comp_sub, zero_comp] at h'
     exact (sub_eq_zero.1 h').symm
   · simp [Preadditive.comp_sub, h n]
+
+/-- Suppose that for all `r ≥ k` every morphism `T ⟶ Fᵣ` lifts along the transition `Fᵣ₊₁ ⟶ Fᵣ`.
+Then for every `y : T ⟶ ∏ₙ Fₙ` and every `g : T ⟶ Fₖ` there is a morphism `x : T ⟶ ∏ₙ Fₙ` with
+component `g` at `k` whose composite with the product–difference map is `y`. -/
+theorem exists_comp_towerDifference_eq {T : C} (k : ℕ)
+    (h : ∀ r, k ≤ r → Function.Surjective fun w : T ⟶ F.obj (op (r + 1)) ↦
+      w ≫ F.map (homOfLE (Nat.le_add_right r 1)).op)
+    (g : T ⟶ F.obj (op k)) (y : T ⟶ ∏ᶜ fun n : ℕ ↦ F.obj (op n)) :
+    ∃ x : T ⟶ ∏ᶜ fun n : ℕ ↦ F.obj (op n),
+      x ≫ Pi.π _ k = g ∧ x ≫ F.towerDifference = y := by
+  choose s hs using h
+  dsimp only at hs
+  -- Solve the equations for the components from `j` on, by descending induction on `j ≤ k`.
+  suffices H : ∀ j ≤ k, ∃ x : ∀ n, T ⟶ F.obj (op n), x k = g ∧ ∀ n, j ≤ n →
+      x n - x (n + 1) ≫ F.map (homOfLE (Nat.le_add_right n 1)).op = y ≫ Pi.π _ n by
+    obtain ⟨x, hx, hxy⟩ := H 0 (Nat.zero_le _)
+    exact ⟨Pi.lift x, by simp [hx], Pi.hom_ext _ _ fun n ↦ by
+      simp [Preadditive.comp_sub, ← hxy n (Nat.zero_le _)]⟩
+  intro j hj
+  induction hj using Nat.decreasingInduction with
+  | self =>
+    let z (n : ℕ) (hn : k ≤ n) : T ⟶ F.obj (op n) :=
+      Nat.leRec (motive := fun n _ ↦ T ⟶ F.obj (op n)) g
+        (fun r hr u ↦ s r hr (u - y ≫ Pi.π _ r)) hn
+    have hz : z k le_rfl = g := Nat.leRec_self _ _
+    have hz' (n : ℕ) (hn : k ≤ n) :
+        z (n + 1) (hn.trans n.le_succ) = s n hn (z n hn - y ≫ Pi.π _ n) := Nat.leRec_succ _ _ hn
+    refine ⟨fun n ↦ if hn : k ≤ n then z n hn else 0, by simp [hz], fun n hn ↦ ?_⟩
+    simp only [dite_eq_left hn, dite_eq_left (hn.trans n.le_succ)]
+    rw [hz' n hn, hs n hn, sub_sub_cancel]
+  | of_succ j hj ih =>
+    obtain ⟨x, hx, hxy⟩ := ih
+    refine ⟨Function.update x j
+      (y ≫ Pi.π _ j + x (j + 1) ≫ F.map (homOfLE (Nat.le_add_right j 1)).op),
+      by rw [Function.update_of_ne (by lia), hx], fun n hn ↦ ?_⟩
+    rcases hn.eq_or_lt with rfl | hn
+    · rw [Function.update_self, Function.update_of_ne (by lia), add_sub_cancel_right]
+    · rw [Function.update_of_ne (by lia), Function.update_of_ne (by lia), hxy n hn]
 
 variable {F} in
 /-- A morphism into `∏ₙ Fₙ` killed by the product–difference map is a cone over the tower, with the
