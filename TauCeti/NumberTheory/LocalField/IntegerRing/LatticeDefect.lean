@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.LocalField.GaloisAction
 public import TauCeti.NumberTheory.LocalField.IntegerRing.Padic
 public import TauCeti.NumberTheory.LocalField.NormalBasis
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.LatticeDefect.PadicInt
+public import TauCeti.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
+public import TauCeti.RingTheory.Subring.Basic
 
 /-!
 # The lattice defect of the ring of integers

@@ -37,6 +37,9 @@ is zero.
   by `n` has the same order as the `n`-torsion submodule.
 * `TauCeti.subsingleton_torsionBy_int`: the `n`-torsion of a torsion-free abelian group is zero for
   `n ≠ 0`.
+* `TauCeti.subsingleton_torsionBy_int_of_noZeroDivisors`,
+  `TauCeti.subsingleton_torsionBy_natCast_of_noZeroDivisors`: a ring without zero divisors has no
+  `n`-torsion when `n` is nonzero in the ring.
 * `TauCeti.finite_quotSMulTop_int`: `M ⧸ nM` is finite for `n ≠ 0` and `M` finitely generated.
 * `TauCeti.instModuleZModTwoQuotSMulTop`: `M ⧸ 2M` is a vector space over `ZMod 2`.
 * `TauCeti.finrank_zmod_quotSMulTop_two`: its dimension is the rank of a finite free `M`.
@@ -97,6 +100,22 @@ theorem natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy (M : Type*) [AddCommG
   -- The additive torsion subgroup and the torsion submodule have the same elements by definition.
   rw [ker_nsmulAddMonoidHom_eq_torsionBy]
   rfl
+
+/-- A ring without zero divisors has no `n`-torsion when `n : ℤ` is nonzero in the ring. -/
+instance subsingleton_torsionBy_int_of_noZeroDivisors {R : Type*} [NonAssocRing R]
+    [NoZeroDivisors R] (n : ℤ) [NeZero (n : R)] :
+    Subsingleton (Submodule.torsionBy ℤ R n) := by
+  rw [Submodule.subsingleton_iff_eq_bot, Submodule.eq_bot_iff]
+  intro x hx
+  simpa only [Submodule.mem_torsionBy_iff, zsmul_eq_mul, mul_eq_zero, NeZero.ne (n : R),
+    false_or] using hx
+
+/-- A ring without zero divisors has no `n`-torsion when `n : ℕ` is nonzero in the ring. -/
+instance subsingleton_torsionBy_natCast_of_noZeroDivisors {R : Type*} [NonAssocRing R]
+    [NoZeroDivisors R] (n : ℕ) [NeZero (n : R)] :
+    Subsingleton (Submodule.torsionBy ℤ R (n : ℤ)) :=
+  have : NeZero ((n : ℤ) : R) := by simpa only [Int.cast_natCast] using ‹NeZero (n : R)›
+  subsingleton_torsionBy_int_of_noZeroDivisors (n : ℤ)
 
 variable (n : ℤ) [NeZero n] (M : Type*) [AddCommGroup M]
 
