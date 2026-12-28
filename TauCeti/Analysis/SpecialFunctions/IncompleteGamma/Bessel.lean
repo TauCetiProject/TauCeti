@@ -8,11 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Lower
 import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Laplace
-import TauCeti.Analysis.SpecialFunctions.Pochhammer
-import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # The lower incomplete Gamma function as an integral of a Bessel function
@@ -55,41 +51,14 @@ private theorem exp_neg_mul_cpow_mul_besselJ (a z : ℂ) {t : ℝ} (ht : 0 < t) 
   push_cast
   ring
 
-/-- For `Re a > 0` and every `w`, the Laplace integrand `e^{−t} t^{a−1} 𝐅(; a + 1; w t)` is
-integrable on `(0, ∞)`: with `σ = Re a`, the integrals of the norms of the terms of its series are
-`Γ(σ)` times the norms of the terms of the entire function `𝐅(σ; a + 1; ·)` at `w`. -/
-private theorem integrableOn_exp_neg_mul_cpow_mul_regularizedHGFun_zero {a : ℂ} (ha : 0 < a.re)
-    (w : ℂ) : IntegrableOn (fun t : ℝ => (Real.exp (-t) : ℂ) * (t : ℂ) ^ (a - 1) *
-      regularizedHGFun 0 {a + 1} (w * t)) (Ioi 0) := by
-  have hs (n : ℕ) : 0 < (a + n).re := by
-    simpa using add_pos_of_pos_of_nonneg ha n.cast_nonneg
-  refine TauCeti.integrable_of_hasSum_of_summable_integral_norm (G := fun (n : ℕ) (t : ℝ) =>
-    regularizedHGFunCoeff 0 {a + 1} n * w ^ n * ((Real.exp (-t) : ℂ) * (t : ℂ) ^ (a + n - 1)))
-    (fun n => (GammaIntegral_convergent (hs n)).const_mul _) ?_
-    (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht => ?_)
-  · refine ((summable_norm_regularizedHGFun (a := {(a.re : ℂ)}) (b := {a + 1}) (by simp)
-      w).mul_left (Real.Gamma a.re)).congr fun n => ?_
-    simp only [norm_mul (regularizedHGFunCoeff 0 {a + 1} n * w ^ n), integral_const_mul]
-    rw [integral_norm_exp_neg_mul_cpow (hs n), add_re, natCast_re,
-      Real.Gamma_add_natCast_eq_ascPochhammer_eval_mul
-        (fun m => by linarith [m.cast_nonneg (α := ℝ)]),
-      ← Multiset.cons_zero, regularizedHGFunCoeff_cons_left]
-    simp only [norm_mul, norm_pow, ← ascPochhammer_eval_ofReal, norm_real,
-      Real.norm_of_nonneg (ascPochhammer_pos n a.re ha).le]
-    ring
-  · refine ((hasSum_regularizedHGFun (by simp) (w * t)).mul_left
-      ((Real.exp (-t) : ℂ) * (t : ℂ) ^ (a - 1))).congr_fun fun n => ?_
-    rw [show a + n - 1 = a - 1 + n by ring, cpow_add _ _ (ofReal_ne_zero.2 (ne_of_gt ht)),
-      cpow_natCast, mul_pow]
-    ring
-
 /-- **Convergence of DLMF 8.6.2**: for `Re a > 0` and every `z`, the integrand
 `e^{−t} t^{a/2−1} J_a(2√(zt))` is absolutely integrable on `(0, ∞)`. -/
 theorem integrableOn_exp_neg_mul_cpow_mul_besselJ {a : ℂ} (ha : 0 < a.re) (z : ℂ) :
     IntegrableOn (fun t : ℝ =>
       cexp (-t) * (t : ℂ) ^ (a / 2 - 1) * besselJ a (2 * (z * t) ^ (1 / 2 : ℂ))) (Ioi 0) :=
   IntegrableOn.congr_fun
-    ((integrableOn_exp_neg_mul_cpow_mul_regularizedHGFun_zero ha (-z)).const_mul (z ^ (a / 2)))
+    ((integrableOn_exp_neg_mul_cpow_mul_regularizedHGFun (a := 0) (b := {a + 1}) (z := -z)
+      (by simp) ha (by simp)).const_mul (z ^ (a / 2)))
     (fun _ ht => (exp_neg_mul_cpow_mul_besselJ a z ht).symm) measurableSet_Ioi
 
 /-- **DLMF 8.6.2**: for `Re a > 0` and every `z`,
