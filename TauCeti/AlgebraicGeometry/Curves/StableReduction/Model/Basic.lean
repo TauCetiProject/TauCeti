@@ -23,7 +23,8 @@ identification of its generic fibre with the prescribed scheme.  Thus a morphism
 required to induce the identity on that prescribed generic fibre.
 
 Models form a category.  Properness is deliberately kept as an additional predicate: many
-constructions first produce a model and establish properness separately.
+constructions first produce a model and establish properness separately.  The closed points of
+a proper model lie in its special fibre (`TauCeti.Model.toBase_eq_closedPoint_of_isClosed`).
 -/
 
 public section
@@ -77,6 +78,16 @@ theorem isNoetherian_total (M : Model R K C toK) : AlgebraicGeometry.IsNoetheria
 /-- Properness of the structure morphism is an additional property of a model. -/
 abbrev IsProper (M : Model R K C toK) : Prop :=
   AlgebraicGeometry.IsProper M.toBase
+
+/-- **Closed points of a proper model lie in its special fibre.** A closed point `x` of the total
+space of a proper model maps to the closed point of `Spec R`. -/
+theorem toBase_eq_closedPoint_of_isClosed (M : Model R K C toK) [M.IsProper] {x : M.total}
+    (hx : IsClosed {x}) : M.toBase x = IsLocalRing.closedPoint R := by
+  -- The structure morphism is a closed map, and the only closed point of the spectrum of a
+  -- discrete valuation ring is its closed point.
+  have h := M.toBase.isClosedMap {x} hx
+  rw [Set.image_singleton] at h
+  exact ((IsLocalRing.specializes_closedPoint _).mem_closed h rfl).symm
 
 /-- A morphism of models is a morphism over the DVR that respects the chosen identification of
 the generic fibre. -/

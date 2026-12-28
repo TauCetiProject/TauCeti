@@ -11,6 +11,7 @@ public import Mathlib.RepresentationTheory.Irreducible
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.RepresentationTheory.Continuous.Basic
 import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.InvariantSubmodule
 
 /-!
@@ -22,11 +23,12 @@ invariant subspace. The definition applies to monoid actions by continuous linea
 
 On a nonzero space, a representation is topologically irreducible precisely when every nonzero
 vector has dense scalar orbit span. A closed invariant subspace containing a cyclic vector is the
-whole space. On a `T₁` space, an idempotent operator commuting with a
-topologically irreducible representation is `0` or `1`, since its range is a closed invariant
-subspace. Algebraic irreducibility implies topological irreducibility.
-The converse holds for Hausdorff finite-dimensional spaces over a complete nontrivially normed
-field.
+whole space. Restriction along a surjective homomorphism preserves and reflects topological
+irreducibility (`ContRepresentation.isTopologicallyIrreducible_restrict_iff`). On a `T₁` space, an
+idempotent operator commuting with a topologically irreducible representation is `0` or `1`, since
+its range is a closed invariant subspace. Algebraic irreducibility implies topological
+irreducibility. The converse holds for Hausdorff finite-dimensional spaces over a complete
+nontrivially normed field.
 
 ## References
 
@@ -115,6 +117,14 @@ theorem Equiv.isTopologicallyIrreducible_iff (e : π.Equiv ρ) :
     π.IsTopologicallyIrreducible ↔ ρ.IsTopologicallyIrreducible :=
   ⟨e.isTopologicallyIrreducible, e.symm.isTopologicallyIrreducible⟩
 
+/-- The restriction of a representation along a surjective homomorphism has the same invariant
+subspaces, so it is topologically irreducible exactly when the representation is. -/
+theorem isTopologicallyIrreducible_restrict_iff {H : Type*} [Monoid H]
+    (π : ContRepresentation R G V) {φ : H →* G} (hφ : Function.Surjective φ) :
+    (π.restrict φ).IsTopologicallyIrreducible ↔ π.IsTopologicallyIrreducible := by
+  simp only [isTopologicallyIrreducible_iff_forall_closed_invariant, restrict_apply_apply,
+    hφ.forall]
+
 end Basic
 
 section Idempotent
@@ -147,6 +157,13 @@ theorem eq_top_of_cyclic_mem {ξ : V}
   exact Submodule.topologicalClosure_minimal _
     (Submodule.span_le.2 (by rintro _ ⟨g, rfl⟩; exact hinv g ξ hξ)) hW
 
+/-- The closed span of the orbit of a vector is invariant. -/
+theorem apply_mem_topologicalClosure_span_range (π : ContRepresentation R G V) (v : V) (g : G)
+    {w : V} (hw : w ∈ (Submodule.span R (Set.range fun g ↦ π g v)).topologicalClosure) :
+    π g w ∈ (Submodule.span R (Set.range fun g ↦ π g v)).topologicalClosure :=
+  map_mem_closure (π g).continuous hw fun _ hu ↦
+    π.toRepresentation.apply_mem_span_range_apply v g hu
+
 /-- Topological irreducibility means that the carrier is nonzero and the scalar span of every
 nonzero vector's orbit is dense. The explicit nonzero-carrier clause excludes the zero space. -/
 theorem isTopologicallyIrreducible_iff_dense_span (π : ContRepresentation R G V) :
@@ -155,19 +172,10 @@ theorem isTopologicallyIrreducible_iff_dense_span (π : ContRepresentation R G V
   simp only [isTopologicallyIrreducible_iff_forall_closed_invariant,
     Submodule.dense_iff_topologicalClosure_eq_top]
   refine and_congr_right fun _ ↦ ⟨fun h v hv ↦ ?_, fun h S hS hinv ↦ ?_⟩
-  · let orbit := Set.range fun g ↦ π g v
-    let C := Submodule.span R orbit
-    have hC (g : G) : Set.MapsTo (π g) (C : Set V) C := by
-      apply Set.mapsTo_iff_image_subset.mpr
-      refine (Submodule.image_span_subset (π g).toLinearMap orbit C).2 ?_
-      rintro _ ⟨k, rfl⟩
-      exact Submodule.subset_span ⟨g * k, by
-        simp only [map_mul, mul_apply_eq_comp, ContinuousLinearMap.coe_coe]⟩
-    have hclosure (g : G) : Set.MapsTo (π g) (C.topologicalClosure : Set V)
-        C.topologicalClosure := by
-      simpa only [Submodule.topologicalClosure_coe] using (hC g).closure (π g).continuous
+  · let C := Submodule.span R (Set.range fun g ↦ π g v)
     have hvC : v ∈ C := Submodule.subset_span ⟨1, by simp only [map_one, one_apply_eq_self]⟩
-    rcases h C.topologicalClosure C.isClosed_topologicalClosure hclosure with hbot | htop
+    rcases h C.topologicalClosure C.isClosed_topologicalClosure
+        fun g _ ↦ π.apply_mem_topologicalClosure_span_range v g with hbot | htop
     · have hmem := C.le_topologicalClosure hvC
       exact (hv (by simpa only [hbot, Submodule.mem_bot] using hmem)).elim
     · exact htop

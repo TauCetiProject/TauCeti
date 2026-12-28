@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Function.HardySpace.Atom
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Lebesgue.Tsum
 import TauCeti.Data.ENNReal.Inv
+import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
 
 /-!
 # The atomic `(1, q)`-norm
@@ -32,6 +33,11 @@ non-degenerate regime is `1 ≤ q`, required for `eAtomicNorm_const_smul` (when 
 * `TauCeti.eAtomicNorm_congr_ae`, `eAtomicNorm_const_smul_of_ne_zero`, `eAtomicNorm_neg`,
   `eAtomicNorm_const_smul` (`1 ≤ q`), `eAtomicNorm_add_le`, `eAtomicNorm_mono_exponent`
   (`1 ≤ q₂ ≤ q₁`), `eLpNorm_one_le_eAtomicNorm`: seminorm, monotonicity, and `L¹`-domination API.
+* `TauCeti.eAtomicNorm_le_tsum_of_ae_hasSum`: countable subadditivity,
+  `eAtomicNorm f q μ ≤ ∑' i, eAtomicNorm (F i) q μ` for an a.e. sum `f` of functions `F i`.
+* `TauCeti.integral_eq_zero_of_eAtomicNorm_ne_top`: over a space of infinite measure, a function
+  of finite atomic norm has integral zero.
+* `TauCeti.eAtomicNorm_const` (`1 ≤ q`): the constant function `c` has norm `‖c‖ₑ * μ univ`.
 * `TauCeti.eAtomicNorm_eq_zero_iff` (`1 ≤ q`): `eAtomicNorm f q μ = 0` iff `f = 0` a.e.
 * `TauCeti.eAtomicNorm_le_measure_ball_rpow_mul_eLpNorm_of_integral_eq_zero` (`1 ≤ q`): a function
   with integral zero that vanishes almost everywhere outside a ball `B` has atomic norm at most
@@ -47,7 +53,7 @@ non-degenerate regime is `1 ≤ q`, required for `eAtomicNorm_const_smul` (when 
 public section
 noncomputable section
 
-open Metric MeasureTheory Filter
+open Metric MeasureTheory Filter Set
 open scoped ENNReal
 
 namespace TauCeti
@@ -171,33 +177,6 @@ theorem eAtomicNorm_const_smul (hq : 1 ≤ q) (t : 𝕜) :
   · simp [ht, eAtomicNorm_zero hq]
   · exact eAtomicNorm_const_smul_of_ne_zero ht
 
-/-- Subadditivity of the extended atomic `(1, q)`-norm. -/
-theorem eAtomicNorm_add_le : eAtomicNorm (f + g) q μ ≤ eAtomicNorm f q μ + eAtomicNorm g q μ := by
-  rw [← tsub_le_iff_left, le_eAtomicNorm_iff]; intro c₂ a₂ ha₂ hsum₂
-  rw [tsub_le_iff_left, ← tsub_le_iff_right, le_eAtomicNorm_iff]; intro c₁ a₁ ha₁ hsum₁
-  rw [tsub_le_iff_right]
-  -- Reindex both representations together over `ℕ ⊕ ℕ`; any bijection with `ℕ` serves.
-  obtain ⟨e⟩ : Nonempty (ℕ ≃ ℕ ⊕ ℕ) := ⟨Equiv.natSumNatEquivNat.symm⟩
-  have ha (s : ℕ ⊕ ℕ) : IsHardyAtom (Sum.elim a₁ a₂ s) q μ := by
-    rcases s with n | n
-    · simpa only [Sum.elim_inl] using ha₁ n
-    · simpa only [Sum.elim_inr] using ha₂ n
-  have hsum : ∀ᵐ x ∂μ,
-      HasSum (fun n ↦ Sum.elim c₁ c₂ (e n) * Sum.elim a₁ a₂ (e n) x) ((f + g) x) := by
-    filter_upwards [hsum₁, hsum₂] with x hx₁ hx₂
-    have hx : HasSum (fun s ↦ Sum.elim c₁ c₂ s * Sum.elim a₁ a₂ s x) (f x + g x) :=
-      HasSum.sum (by simpa only [Function.comp_def, Sum.elim_inl] using hx₁)
-        (by simpa only [Function.comp_def, Sum.elim_inr] using hx₂)
-    simpa only [Function.comp_def, Pi.add_apply] using e.hasSum_iff.2 hx
-  calc eAtomicNorm (f + g) q μ
-      ≤ ∑' n, ‖Sum.elim c₁ c₂ (e n)‖ₑ :=
-        eAtomicNorm_le (c := fun n ↦ Sum.elim c₁ c₂ (e n)) (a := fun n ↦ Sum.elim a₁ a₂ (e n))
-          (fun n ↦ ha (e n)) hsum
-    _ = ∑' s, ‖Sum.elim c₁ c₂ s‖ₑ := e.tsum_eq fun s ↦ ‖Sum.elim c₁ c₂ s‖ₑ
-    _ = ∑' n, ‖c₁ n‖ₑ + ∑' n, ‖c₂ n‖ₑ := by
-        rw [Summable.tsum_sum CompleteLattice.summable CompleteLattice.summable]
-        simp only [Sum.elim_inl, Sum.elim_inr]
-
 /-- Exponent monotonicity: for `1 ≤ q₂ ≤ q₁`, `eAtomicNorm f q₂ μ ≤ eAtomicNorm f q₁ μ`. -/
 theorem eAtomicNorm_mono_exponent {q₁ q₂ : ℝ≥0∞} (hq₂ : 1 ≤ q₂) (hq : q₂ ≤ q₁) :
     eAtomicNorm f q₂ μ ≤ eAtomicNorm f q₁ μ :=
@@ -212,11 +191,103 @@ theorem eLpNorm_one_le_eAtomicNorm : eLpNorm f 1 μ ≤ eAtomicNorm f q μ := by
         eLpNorm_one_eq_lintegral_eNorm (aestronglyMeasurable_of_ae_hasSum hmeas hsum)
     _ ≤ ∑' n, ∫⁻ x, ‖c n * a n x‖ₑ ∂μ :=
         lintegral_eNorm_le_tsum_lintegral_eNorm_of_ae_hasSum hmeas hsum
-    _ = ∑' n, ‖c n‖ₑ * eLpNorm (a n) 1 μ := tsum_congr fun n ↦ by
-        simp only [eNorm_mul]
-        rw [lintegral_const_mul' ‖c n‖ₑ _ eNorm_ne_top,
-          eLpNorm_one_eq_lintegral_eNorm (ha n).aestronglyMeasurable]
-    _ ≤ ∑' n, ‖c n‖ₑ := tsum_le_tsum fun n ↦ mul_le_of_le_one_right' (ha n).eLpNorm_one_le_one
+    _ = ∑' n, eLpNorm (fun x ↦ c n * a n x) 1 μ :=
+        tsum_congr fun n ↦ (eLpNorm_one_eq_lintegral_eNorm (hmeas n)).symm
+    _ ≤ ∑' n, ‖c n‖ₑ := tsum_le_tsum fun n ↦ (ha n).eLpNorm_one_const_mul_le (c n)
+
+/-- A function of finite atomic `(1, q)`-norm belongs to `L¹`. -/
+theorem memLp_one_of_eAtomicNorm_ne_top (hf : eAtomicNorm f q μ ≠ ∞) : MemLp f 1 μ :=
+  (memLp_iff_eLpNorm_of_pos zero_lt_one).2 (eLpNorm_one_le_eAtomicNorm.trans_lt hf.lt_top)
+
+/-- **Countable subadditivity of the atomic norm.** Let `F i` be a nonempty countable family of
+functions such that the series `∑ i, F i x` converges unconditionally (`HasSum`) to `f x` for
+`μ`-a.e. `x`. Then `eAtomicNorm f q μ ≤ ∑' i, eAtomicNorm (F i) q μ`, where both sides may be
+infinite. -/
+theorem eAtomicNorm_le_tsum_of_ae_hasSum {ι : Type*} [Countable ι] [Nonempty ι]
+    {F : ι → X → 𝕜} (hF : ∀ᵐ x ∂μ, HasSum (fun i ↦ F i x) (f x)) :
+    eAtomicNorm f q μ ≤ ∑' i, eAtomicNorm (F i) q μ := by
+  refine ENNReal.le_of_forall_pos_le_add fun ε hε hfin ↦ ?_
+  obtain ⟨δ, hδ, hδε⟩ := ENNReal.exists_pos_sum_of_countable (ENNReal.coe_ne_zero.2 hε.ne') ι
+  -- Represent each `F i` by atoms with coefficient sum at most `eAtomicNorm (F i) q μ + δ i`.
+  have hlt (i : ι) : eAtomicNorm (F i) q μ < eAtomicNorm (F i) q μ + δ i :=
+    ENNReal.lt_add_right (ne_top_of_tsum_ne_top hfin.ne i)
+      (ENNReal.coe_ne_zero.2 (hδ i).ne')
+  choose c a ha hsum hc using fun i ↦ eAtomicNorm_lt_iff.1 (hlt i)
+  have hcost : ∑' p : ι × ℕ, ‖c p.1 p.2‖ₑ ≤ ∑' i, eAtomicNorm (F i) q μ + ε :=
+    calc ∑' p : ι × ℕ, ‖c p.1 p.2‖ₑ = ∑' i, ∑' n, ‖c i n‖ₑ :=
+          tsum_prod (f := fun i n ↦ ‖c i n‖ₑ)
+      _ ≤ ∑' i, (eAtomicNorm (F i) q μ + δ i) := tsum_le_tsum fun i ↦ (hc i).le
+      _ ≤ ∑' i, eAtomicNorm (F i) q μ + ε := by rw [tsum_add]; gcongr
+  -- The double series converges absolutely almost everywhere, so its sum is that of the rows.
+  have habs : ∀ᵐ x ∂μ, Summable fun p : ι × ℕ ↦ ‖c p.1 p.2 * a p.1 p.2 x‖ :=
+    summable_norm_of_tsum_eLpNorm_ne_top le_rfl <|
+      ((tsum_le_tsum fun p ↦ (ha p.1 p.2).eLpNorm_one_const_mul_le _).trans_lt <|
+        hcost.trans_lt <| ENNReal.add_lt_top.2 ⟨hfin, ENNReal.coe_lt_top⟩).ne
+  obtain ⟨e⟩ : Nonempty (ℕ ≃ ι × ℕ) := inferInstance
+  refine (eAtomicNorm_le (c := fun k ↦ c (e k).1 (e k).2) (a := fun k ↦ a (e k).1 (e k).2)
+    (fun _ ↦ ha _ _) ?_).trans ((e.tsum_eq fun p ↦ ‖c p.1 p.2‖ₑ).trans_le hcost)
+  filter_upwards [habs, ae_all_iff.2 hsum, hF] with x hx hrow hfx
+  have h := hx.of_norm.hasSum
+  rw [(h.prod_fiberwise hrow).unique hfx] at h
+  exact e.hasSum_iff.2 h
+
+/-- Subadditivity of the extended atomic `(1, q)`-norm. -/
+theorem eAtomicNorm_add_le : eAtomicNorm (f + g) q μ ≤ eAtomicNorm f q μ + eAtomicNorm g q μ := by
+  have hsum (x : X) : HasSum (fun b : Bool ↦ (bif b then f else g) x) ((f + g) x) := by
+    simpa only [Fintype.sum_bool, Bool.cond_true, Bool.cond_false, Pi.add_apply] using
+      hasSum_fintype fun b : Bool ↦ (bif b then f else g) x
+  simpa only [tsum_fintype, Fintype.sum_bool, Bool.cond_true, Bool.cond_false] using
+    eAtomicNorm_le_tsum_of_ae_hasSum (q := q) (μ := μ) (F := fun b : Bool ↦ bif b then f else g)
+      (.of_forall hsum)
+
+/-- **Mean-zero property.** If `μ univ = ∞`, then every function of finite atomic `(1, q)`-norm
+has integral zero. -/
+theorem integral_eq_zero_of_eAtomicNorm_ne_top (hμ : μ univ = ∞) (hf : eAtomicNorm f q μ ≠ ∞) :
+    ∫ x, f x ∂μ = 0 := by
+  obtain ⟨c, a, ha, hsum, hc⟩ := eAtomicNorm_lt_iff.1 hf.lt_top
+  have hmeas (n : ℕ) : AEStronglyMeasurable (fun x ↦ c n * a n x) μ :=
+    (ha n).aestronglyMeasurable.const_mul (c n)
+  have hfin : ∫⁻ x, ∑' n, ‖c n * a n x‖ₑ ∂μ ≠ ∞ := by
+    rw [lintegral_tsum fun n ↦ (hmeas n).eNorm]
+    refine ((tsum_le_tsum fun n ↦ ?_).trans_lt hc).ne
+    exact (eLpNorm_one_eq_lintegral_eNorm (hmeas n)).symm.trans_le
+      ((ha n).eLpNorm_one_const_mul_le (c n))
+  have h := hasSum_integral_of_lintegral_tsum_enorm_ne_top hmeas hfin
+  simp only [integral_const_mul, (ha _).integral_eq_zero hμ, mul_zero] at h
+  exact (integral_congr_ae (hsum.mono fun x hx ↦ hx.tsum_eq.symm)).trans (h.unique hasSum_zero)
+
+/-- For `1 ≤ q`, the constant function `c` has atomic `(1, q)`-norm `‖c‖ₑ * μ univ`. In
+particular every constant function has finite atomic norm if `μ` is finite. -/
+theorem eAtomicNorm_const (hq : 1 ≤ q) (c : 𝕜) :
+    eAtomicNorm (fun _ : X ↦ c) q μ = ‖c‖ₑ * μ univ := by
+  refine le_antisymm ?_ ?_
+  · rcases eq_or_ne c 0 with rfl | hc
+    · simp [hq]
+    rcases eq_or_ne (μ univ) 0 with h0 | h0
+    · have hc0 : (fun _ : X ↦ c) =ᵐ[μ] 0 := by
+        rw [Measure.measure_univ_eq_zero.1 h0, ae_zero]
+        exact eventually_bot
+      rw [eAtomicNorm_congr_ae hc0, eAtomicNorm_zero hq]
+      exact zero_le
+    rcases eq_or_ne (μ univ) ∞ with htop | htop
+    · simp [htop, hc]
+    -- The constant `c` is `c * μ(X)` times the constant atom `μ(X)⁻¹`.
+    have hatom : IsHardyAtom (fun _ : X ↦ (RCLike.ofReal (μ univ).toReal⁻¹ : 𝕜)) q μ :=
+      .of_const hq htop.lt_top .rfl
+    have hm : ((μ univ).toReal : 𝕜) ≠ 0 :=
+      RCLike.ofReal_ne_zero.2 (ENNReal.toReal_ne_zero.2 ⟨h0, htop⟩)
+    have hcm : ‖c * ((μ univ).toReal : 𝕜)‖ₑ = ‖c‖ₑ * μ univ := by
+      rw [eNorm_mul, ← ofReal_norm ((μ univ).toReal : 𝕜), RCLike.norm_ofReal,
+        abs_of_nonneg ENNReal.toReal_nonneg, ENNReal.ofReal_toReal htop]
+    calc eAtomicNorm (fun _ : X ↦ c) q μ
+        = eAtomicNorm ((c * ((μ univ).toReal : 𝕜)) •
+            fun _ : X ↦ (RCLike.ofReal (μ univ).toReal⁻¹ : 𝕜)) q μ := by
+          congr 1; ext; simp [hm]
+      _ ≤ ‖c * ((μ univ).toReal : 𝕜)‖ₑ :=
+          (eAtomicNorm_const_smul hq _).trans_le (mul_le_of_le_one_right' hatom.eAtomicNorm_le_one)
+      _ = ‖c‖ₑ * μ univ := hcm
+  · simpa [eLpNorm_const' c one_ne_zero ENNReal.one_ne_top] using
+      eLpNorm_one_le_eAtomicNorm (f := fun _ : X ↦ c) (q := q) (μ := μ)
 
 /-- For `1 ≤ q`, the atomic `(1, q)`-norm of `f` is `0` if and only if `f = 0` almost everywhere. -/
 theorem eAtomicNorm_eq_zero_iff (hq : 1 ≤ q) : eAtomicNorm f q μ = 0 ↔ f =ᵐ[μ] 0 := by

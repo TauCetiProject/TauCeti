@@ -14,7 +14,7 @@ import TauCeti.Analysis.Holder.Coefficient
 import TauCeti.Analysis.Holder.Interpolation
 import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.Matrix.Contraction
-import TauCeti.Analysis.Normed.Module.Ball.Rescale
+import TauCeti.Analysis.Normed.Module.Ball.Rescale.Basic
 import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Topology.MetricSpace.Holder

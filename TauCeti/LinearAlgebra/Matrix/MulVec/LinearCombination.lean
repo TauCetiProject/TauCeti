@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+public import TauCeti.Data.Finsupp.PosExponent
 
 /-!
 # Products of a matrix with a vector of natural numbers
@@ -20,9 +21,8 @@ algebra, the analogous statement is `Matrix.linearCombination_col_eq_mulVec`.
 ## Main statements
 
 * `Matrix.mulVec_natCast_eq_linearCombination`: `A *ᵥ u = ∑ j, u j • A_j`.
-* `Matrix.linearCombination_toNat_eq_iff_mulVec_eq_zero`: for an integer vector `m` with positive
-  part `m⁺` and negative part `m⁻`, the columns of `A` have the same `ℕ`-combination with `m⁺`
-  and with `m⁻` exactly when `A *ᵥ m = 0`.
+* `Matrix.linearCombination_posExponent_eq_iff_mulVec_eq_zero`: the columns of `A` have the same
+  `ℕ`-combination with `m⁺` and with `m⁻`, for integral `m`, exactly when `A *ᵥ m = 0`.
 -/
 
 public section
@@ -44,14 +44,12 @@ theorem mulVec_natCast_eq_linearCombination (A : Matrix κ ι R) (u : ι →₀ 
 /-- For an integer vector `m` with positive part `m⁺ j = (m j).toNat` and negative part
 `m⁻ j = (-m j).toNat`, the columns of `A` have the same `ℕ`-combination with `m⁺` and with `m⁻`
 exactly when `A *ᵥ m = 0`. -/
-theorem linearCombination_toNat_eq_iff_mulVec_eq_zero {A : Matrix κ ι ℤ} {m : ι → ℤ} :
-    Finsupp.linearCombination ℕ (fun j i => A i j)
-        (Finsupp.equivFunOnFinite.symm fun j => (m j).toNat) =
-      Finsupp.linearCombination ℕ (fun j i => A i j)
-        (Finsupp.equivFunOnFinite.symm fun j => (-m j).toNat) ↔ A *ᵥ m = 0 := by
+theorem linearCombination_posExponent_eq_iff_mulVec_eq_zero {A : Matrix κ ι ℤ} {m : ι → ℤ} :
+    Finsupp.linearCombination ℕ (fun j i => A i j) (TauCeti.posExponent m) =
+      Finsupp.linearCombination ℕ (fun j i => A i j) (TauCeti.posExponent (-m)) ↔ A *ᵥ m = 0 := by
   rw [← mulVec_natCast_eq_linearCombination, ← mulVec_natCast_eq_linearCombination, ← sub_eq_zero,
     ← mulVec_sub]
   refine Iff.of_eq (congrArg (fun v => A *ᵥ v = 0) (funext fun j => ?_))
-  simpa only [Pi.sub_apply, Finsupp.coe_equivFunOnFinite_symm] using Int.toNat_sub_toNat_neg (m j)
+  rw [Pi.sub_apply, TauCeti.posExponent_sub_posExponent_neg]
 
 end Matrix

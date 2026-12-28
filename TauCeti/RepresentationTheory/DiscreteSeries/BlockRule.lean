@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Int.Order.Units
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Fintype.EquivFin
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Data.Finset.Card
 
@@ -39,6 +40,7 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
   block-insertion and signed-matching predicates, and their equivalence on arbitrary finite index
   types.
 * `TauCeti.DiscreteSeries.HasGap.neg`, `.neg_signs`, `.shift`, `.mono`, `.comp_equiv`,
+  `TauCeti.DiscreteSeries.exists_hasGap`,
   `TauCeti.DiscreteSeries.IsBlockRule.symm`, `.neg`, `.neg_signs`, `.shift`,
   `.shiftedEntry_ne_zero`, `TauCeti.DiscreteSeries.isBlockRule_iff_of_offsets`,
   `TauCeti.DiscreteSeries.isBlockRule_iff_of_floor`, and
@@ -306,6 +308,25 @@ theorem HasGap.shift {ι : Type*} [Fintype ι] {gap : ℕ} {s : ι → ℤˣ} {l
 theorem HasGap.mono {ι : Type*} [Fintype ι] {gap gap' : ℕ} {s : ι → ℤˣ} {l : ι → ℤ}
     (h : HasGap gap s l) (hle : gap' ≤ gap) : HasGap gap' s l :=
   ⟨h.injective, h.parity, fun i j hne ↦ le_trans (by omega) (h.gap_le i j hne)⟩
+
+/-- Every sign vector carries doubled parameters of every gap: list the indices as
+`0, 1, …, n - 1` and space them `2 (gap + 1)` apart. -/
+theorem exists_hasGap {ι : Type*} [Fintype ι] (gap : ℕ) (s : ι → ℤˣ) :
+    ∃ l : ι → ℤ, HasGap gap s l := by
+  have hpos : (0 : ℤ) < 2 * (gap + 1) := by omega
+  let e := equivFin ι
+  refine ⟨fun a ↦ 2 * (gap + 1) * ((e a : ℕ) : ℤ) + (card ι - 1),
+    fun a b hab ↦ ?_, fun a ↦ ⟨(gap + 1) * ((e a : ℕ) : ℤ) + (card ι - 1), ?_⟩,
+    fun a b hab ↦ ?_⟩
+  · have : ((e a : ℕ) : ℤ) = (e b : ℕ) := mul_left_cancel₀ hpos.ne' (by omega)
+    exact e.injective (Fin.ext (by exact_mod_cast this))
+  · simp only [two_mul, add_mul]; omega
+  · have hne : (e a : ℕ) ≠ e b := fun h ↦ hab (by rw [e.injective (Fin.ext h)])
+    have h₁ : (1 : ℤ) ≤ |((e a : ℕ) : ℤ) - (e b : ℕ)| := Int.one_le_abs (by omega)
+    rw [add_sub_add_right_eq_sub, ← mul_sub, abs_mul, abs_of_pos hpos]
+    calc 2 * (gap : ℤ) ≤ 2 * (gap + 1) * 1 := by omega
+      _ ≤ 2 * (gap + 1) * |((e a : ℕ) : ℤ) - (e b : ℕ)| :=
+        mul_le_mul_of_nonneg_left h₁ hpos.le
 
 /-- `HasGap` does not depend on the numbering of the entries: a parameter has gap `gap` if and only
 if the parameter renumbered along an equivalence has gap `gap`. -/

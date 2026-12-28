@@ -209,6 +209,15 @@ theorem derivative_rho_eval (x : ℝ) :
   simp only [derivative_rho_eval, one_pow, mul_one]
   exact Finset.sum_congr rfl fun j _ ↦ mul_comm (m.α j) ((j : ℕ) : ℝ)
 
+/-- The state sum on the affine sequence `x + j h • w` is `ρ(1) • x + h ρ'(1) • w`. -/
+theorem sum_smul_affine {F : Type*} [AddCommMonoid F] [Module ℝ F] (x w : F) (h : ℝ) :
+    ∑ j : Fin (k + 1), m.α j • (x + ((j : ℕ) * h : ℝ) • w) =
+      m.rho.eval 1 • x + (h * (derivative m.rho).eval 1) • w := by
+  simp only [smul_add, Finset.sum_add_distrib, ← Finset.sum_smul, rho_eval_one,
+    smul_smul, derivative_rho_eval_one, Finset.mul_sum]
+  congr 2
+  exact Finset.sum_congr rfl fun j _ ↦ by ring
+
 -- Forward Euler uses the old field value, not the new one.
 example {E : Type*} [AddCommGroup E] [Module ℝ E] :
     ∃ m : LinearMultistepMethod 1, m.IsExplicit ∧ m.sigma.eval 1 = 1 ∧

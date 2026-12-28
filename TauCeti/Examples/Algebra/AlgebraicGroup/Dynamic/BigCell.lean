@@ -115,11 +115,8 @@ private theorem sl2Coroot_comp_coordinateMap :
 private theorem sl2OppositeCoroot_comp_coordinateMap :
     (sl2Coroot R).oppositeCocharacter.comp (SpecialLinear.coordinateMap R 2).hom =
       GeneralLinear.weightCocharacter (R := R) ![-1, 1] := by
-  have h : (sl2Coroot R).oppositeCocharacter.comp (SpecialLinear.coordinateMap R 2).hom =
-      ((sl2Coroot R).comp (SpecialLinear.coordinateMap R 2).hom).oppositeCocharacter := by
-    simp only [BialgHom.oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg, BialgHom.comp_assoc]
-  rw [h, sl2Coroot_comp_coordinateMap, ← BialgHom.powCocharacter_neg_one,
-    GeneralLinear.powCocharacter_weightCocharacter]
+  rw [← BialgHom.oppositeCocharacter_comp, sl2Coroot_comp_coordinateMap,
+    ← BialgHom.powCocharacter_neg_one, GeneralLinear.powCocharacter_weightCocharacter]
   congr 1
   funext i
   fin_cases i <;> norm_num
@@ -207,14 +204,8 @@ example (k : Type u) [Field k] :
       (R := k) (toConv ι)).mp ⟨_, ?_, _, ?_, (BialgHom.toConv_comp_bigCellCoordinateMap
         (SpecialLinear.simpleCorootCocharacter 1 k 0) (AlgHom.id k _)).symm⟩
     · rwa [SpecialLinear.coe_pointsMulEquiv_apply] at h
-    · rw [← BialgHom.quotientPointsSubgroup_unipotentDefiningHopfIdeal,
-        CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-      intro x hx
-      simp [Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hx)]
-    · rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal,
-        CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-      intro x hx
-      simp [Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hx)]
+    · exact BialgHom.toConv_comp_mkₐ_mem_unipotent _ _
+    · exact toConv_comp_mkₐ_mem_parabolic _ _
   obtain ⟨a, ha⟩ := hunit.exists_right_inv
   refine ⟨a, ha, ?_⟩
   rintro ⟨h, rfl⟩

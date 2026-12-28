@@ -7,12 +7,14 @@ module
 
 public import TauCeti.Geometry.RicciFlow.ReducedGeometry.Volume.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Conformal
+public import TauCeti.Geometry.RicciFlow.ReducedGeometry.Rescaling
 
 /-!
-# Reduced volume on a constant-rescaled slice
+# Reduced volume under rescaling
 
 When the metric on the earlier slice is a constant rescaling of a reference metric,
-the reduced volume can be integrated against the fixed reference measure.
+the reduced volume can be integrated against the fixed reference measure. Under parabolic
+rescaling, the change of volume cancels the change in the dimensional normalization.
 
 ## References
 
@@ -64,5 +66,21 @@ theorem reducedVolume_eq_lintegral_of_rescale {a : ℝ} (ha : 0 < a)
     lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← mul_assoc,
     ← ENNReal.ofReal_mul (Real.rpow_nonneg hscale _)]
   rw [hnorm]
+
+/-- Parabolic rescaling preserves normalized reduced volume when the terminal time,
+backward time and admissible time set are transformed with the metric family. -/
+theorem reducedVolume_parabolicRescale (t₀ T : ℝ) {Q : ℝ} (hQ : 0 < Q)
+    (S : Set ℝ) (p : M) (τ : ℝ) :
+    reducedVolume I (parabolicRescale g t₀ hQ) ((fun s ↦ t₀ + s / Q) ⁻¹' S)
+      (Q * (T - t₀)) p (Q * τ) = reducedVolume I g S T p τ := by
+  have hslice : parabolicRescale g t₀ hQ (Q * (T - t₀) - Q * τ) =
+      (g (T - τ)).rescale (fun _ ↦ Q) contMDiff_const (fun _ ↦ hQ) := by
+    rw [parabolicRescale_def, ← mul_sub, mul_div_cancel_left₀ _ hQ.ne', ← add_sub_assoc,
+      add_sub_cancel]
+  have hnorm : Q / (4 * Real.pi * (Q * τ)) = (4 * Real.pi * τ)⁻¹ := by
+    rw [← mul_assoc, mul_comm _ Q, mul_assoc, div_mul_eq_div_div, div_self hQ.ne', one_div]
+  rw [reducedVolume_eq_lintegral_of_rescale hQ hslice, reducedVolume_def, hnorm,
+    ← Real.rpow_neg_eq_inv_rpow, ← neg_div]
+  simp only [reducedDistance_parabolicRescale]
 
 end TauCeti.Manifold

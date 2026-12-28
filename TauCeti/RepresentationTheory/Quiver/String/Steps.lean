@@ -196,6 +196,17 @@ theorem _root_.TauCeti.PathAlgebra.IsString.hasUniqueSteps (hw : IsString I w) :
   · exact (no_cancellation hw g h).elim
   · exact Nat.add_right_cancel (h.left_length_eq.symm.trans g.left_length_eq)
 
+/-- On a string, each arrow has at most one source at each destination. -/
+theorem _root_.TauCeti.PathAlgebra.IsString.step_eq_of_target_eq (hw : IsString I w)
+    (h : Step e x z) (g : Step e y z) : x = y := by
+  apply ext_length
+  rcases h with h | h <;> rcases g with g | g
+  · exact Nat.add_right_cancel (h.left_length_eq.symm.trans g.left_length_eq)
+  -- In the doubled quiver the reverse of the positive arrow is the negative arrow.
+  · exact (hw.reduced e.toPos (h.comp g).isInfix).elim
+  · exact (hw.reduced e.toPos (g.comp h).isInfix).elim
+  · exact h.left_length_eq.trans g.left_length_eq.symm
+
 section
 
 omit [Finite Q]

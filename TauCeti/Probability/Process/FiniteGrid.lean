@@ -24,6 +24,8 @@ No independence, Gaussian law, path regularity, or moment hypothesis is needed f
 information dictionary.
 In a Brownian grid starting at zero the scales are square roots of the positive time steps;
 a grid starting at a positive date must retain its initial observation instead.
+Sums of the increments with deterministic weights are measurable in the observations
+(`TauCeti.measurable_comap_sum_mul_sub`).
 
 ## References
 
@@ -114,6 +116,16 @@ theorem comap_fin_succ_sub_initial_eq_increments
   convert comap_fin_succ_eq_increments_of_initial_const
     (fun ω j => X ω j - X ω 0 + c) a ha c (fun ω => by simp) using 1
   simp
+
+/-- For a real process `X` in discrete time and deterministic weights `θ`, the weighted sum of the
+first `n` increments of `X` is a measurable function of the observations `X 0, …, X n`. -/
+theorem measurable_comap_sum_mul_sub (X : ℕ → Ω → ℝ) (θ : ℕ → ℝ) (n : ℕ) :
+    Measurable[MeasurableSpace.comap (fun ω (j : Fin (n + 1)) ↦ X j ω) inferInstance]
+      fun ω ↦ ∑ k ∈ Finset.range n, θ k * (X (k + 1) ω - X k ω) := by
+  simp only [← Fin.sum_univ_eq_sum_range fun k ↦ θ k * (X (k + 1) _ - X k _)]
+  have hf : Measurable fun x : Fin (n + 1) → ℝ ↦ ∑ k : Fin n, θ k * (x k.succ - x k.castSucc) := by
+    fun_prop
+  exact hf.comp (comap_measurable _)
 
 variable [mΩ : MeasurableSpace Ω] {P : Measure Ω}
 

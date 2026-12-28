@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.StableOperator
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
+import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.BaseChange
 
 /-!
 # Eigenvectors of Macdonald's operator on the ring of symmetric functions
@@ -50,6 +51,8 @@ eigenvector for all `q` and `t`.
 * `TauCeti.Macdonald.stableDifference_eq_smul_iff`,
   `TauCeti.Macdonald.difference_one_stableSymmetricProj_of_stableDifference_eq_smul`: the
   eigenvectors of `E` in terms of their members.
+* `TauCeti.Macdonald.stableSymmetricMap_stableDifference`: `E` is compatible with a change of
+  coefficients.
 * `TauCeti.Macdonald.dominates_of_stableMsymmBasis_repr_stableDifference_ne_zero`,
   `TauCeti.Macdonald.stableMsymmBasis_repr_stableDifference_self`: `E` is triangular on
   the monomial symmetric functions, with diagonal coefficients `∑_i (q^{λ_i} - 1) t^{-i}` summed
@@ -145,6 +148,29 @@ theorem stableDifference_eq_smul_iff {N : ℕ} (hN : n ≤ N) {q : R} {t : Rˣ} 
   rw [map_smul, Submodule.coe_smul, algebraMap.smul, Algebra.smul_def]
   linear_combination h
 
+/-- **Macdonald's operator `E` is compatible with a change of coefficients** `φ : R →+* S` between
+domains, which need not be injective: `φ (E_(q,t) f) = E_(φ q, φ t) (φ f)`. -/
+@[simp]
+theorem stableSymmetricMap_stableDifference {S : Type*} [CommRing S] [IsDomain S] (φ : R →+* S)
+    (q : R) (t : Rˣ) (f : stableSymmetricSubmodule R n) :
+    stableSymmetricMap φ n (stableDifference q t n f) =
+      stableDifference (φ q) (Units.map φ t) n (stableSymmetricMap φ n f) := by
+  -- Compare `D_n^1` on the members in `n` variables, before and after the change of coefficients.
+  have h : algebraMap _ (FractionRing (MvPolynomial (Fin n) R))
+      (C ((t : R) ^ n) * (stableSymmetricProj R n n (stableDifference q t n f)).val +
+        C (∑ i ∈ range n, (t : R) ^ i) * (stableSymmetricProj R n n f).val) =
+      difference q (t : R) 1 (stableSymmetricProj R n n f : MvPolynomial (Fin n) R) := by
+    rw [difference_one_stableSymmetricProj]
+    simp only [map_add, map_mul, ← algebraMap_eq, ← IsScalarTower.algebraMap_apply]
+  have h' := difference_one_stableSymmetricProj n (φ q) (Units.map φ t) (stableSymmetricMap φ n f)
+  rw [coe_stableSymmetricProj_stableSymmetricMap, Units.coe_map, MonoidHom.coe_ofClass,
+    ← algebraMap_map_eq_difference_map φ h] at h'
+  simp only [IsScalarTower.algebraMap_apply S (MvPolynomial (Fin n) S) (FractionRing _),
+    ← map_mul, ← map_add, (IsFractionRing.injective _ _).eq_iff] at h'
+  refine stableSymmetricProj_injective le_rfl (Subtype.ext (mul_left_cancel₀
+    (((t.isUnit.pow n).map φ).map C).ne_zero ?_))
+  simpa [algebraMap_eq] using h'
+
 /-! ### Triangularity on the monomial symmetric functions -/
 
 /-- **Macdonald's operator `E` is triangular on the monomial symmetric functions**: `E m_λ` is a
@@ -172,6 +198,26 @@ theorem stableMsymmBasis_repr_stableDifference_self (q : R) (t : Rˣ)
   -- The rows beyond the parts of `λ` contribute nothing.
   exact (sum_subset (range_subset_range.2 lam.card_parts_le) fun i _ hi ↦ by
     simp [Nat.eq_zero_of_not_pos fun h ↦ hi (mem_range.2 (rowLen_ofPartition_pos_iff.1 h))]).symm
+
+/-- **The diagonal coefficients of Macdonald's operator `E` through the eigenvalues of `D_n^1`**:
+the coefficient of `m_λ` in `E m_λ` is `t^{-n} ∑_{i < n} q^{λ_i} t^{n-1-i} - (t^{-1} + ⋯ + t^{-n})`,
+where `∑_{i < n} q^{λ_i} t^{n-1-i}` is the diagonal coefficient `TauCeti.Macdonald.eigenvalue` of
+`D_n^1` at `m_λ`. In particular two diagonal coefficients of `E` differ by `t^{-n}` times the
+difference of the corresponding eigenvalues of `D_n^1`. -/
+theorem stableMsymmBasis_repr_stableDifference_stableMsymm_self_eq_mul_eigenvalue_sub (q : R)
+    (t : Rˣ) (lam : n.Partition) :
+    (stableMsymmBasis R n).repr (stableDifference q t n (stableMsymm R lam)) lam =
+      (↑t⁻¹ : R) ^ n * eigenvalue q (t : R) n 1 lam - ∑ i ∈ range n, (↑t⁻¹ : R) ^ (i + 1) := by
+  rw [stableMsymmBasis_repr_stableDifference_stableMsymm_self, eigenvalue_one,
+    Fin.sum_univ_eq_sum_range (fun i ↦ q ^ (ofPartition lam).rowLen i * (t : R) ^ (n - 1 - i)) n,
+    mul_sum, ← sum_sub_distrib]
+  refine sum_congr rfl fun i hi ↦ ?_
+  -- `t^{-n} t^{n-1-i} = t^{-(i+1)}` for `i < n`.
+  have ht : (↑t⁻¹ : R) ^ n * (t : R) ^ (n - 1 - i) = (↑t⁻¹ : R) ^ (i + 1) := by
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt (mem_range.1 hi)
+    rw [show i + k + 1 - 1 - i = k by omega, show i + k + 1 = i + 1 + k by omega, pow_add,
+      mul_assoc, ← mul_pow, Units.inv_mul, one_pow, mul_one]
+  linear_combination (q ^ (ofPartition lam).rowLen i) * ht.symm
 
 /-- **The elementary symmetric functions are eigenvectors of Macdonald's operator `E`**:
 `E e_n = (q - 1) (t^{-1} + ⋯ + t^{-n}) e_n`. -/

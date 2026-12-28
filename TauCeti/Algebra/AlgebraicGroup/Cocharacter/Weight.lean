@@ -32,8 +32,9 @@ orthogonal idempotents, and `V` is the internal direct sum of the `Vₙ`
 
 The decreasing filtration `Fᵃ V` (`BialgHom.weightFiltration`) is the sum of the `Vₙ` for
 `n ≥ a`. It consists of the vectors whose lower components vanish
-(`BialgHom.mem_weightFiltration_iff`). A nonzero vector lies in `Fⁿ V` for its lowest weight `n`
-(`BialgHom.exists_cocharacterWeightProj_ne_zero_and_mem_weightFiltration`). On `Fᵃ V` the kernel
+(`BialgHom.mem_weightFiltration_iff`), and it is all of `V` exactly when no weight of `V` is below
+`a` (`BialgHom.weightFiltration_eq_top_iff`). A nonzero vector lies in `Fⁿ V` for its lowest weight
+`n` (`BialgHom.exists_cocharacterWeightProj_ne_zero_and_mem_weightFiltration`). On `Fᵃ V` the kernel
 of `pₐ` is `F^(a+1) V`
 (`BialgHom.cocharacterWeightProj_eq_zero_iff_of_mem_weightFiltration`).
 
@@ -48,9 +49,10 @@ A morphism of comodules `f : V → W` commutes with the projections
 (`BialgHom.weightFiltrationMap`), functorial in `f`. Their exactness is proved in
 `TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Exact`.
 
-For a homomorphism of groups `K → G` and a cocharacter of `K`, the weight projections and
-filtration of a representation of `G` restricted to `K` are those of the composite cocharacter
-(`BialgHom.cocharacterWeightProj_corestrict` and `BialgHom.weightFiltration_corestrict`).
+For a homomorphism of groups `K → G` and a cocharacter of `K`, the weight projections, weight
+spaces and filtration of a representation of `G` restricted to `K` are those of the composite
+cocharacter (`BialgHom.cocharacterWeightProj_corestrict`,
+`BialgHom.cocharacterWeightSpace_corestrict` and `BialgHom.weightFiltration_corestrict`).
 
 ## References
 
@@ -361,6 +363,29 @@ theorem mem_weightFiltration_iff {a : ℤ} {v : V} :
     · rw [h i hi]
       exact Submodule.zero_mem _
 
+/-- A nonzero vector of weight `n` lies in the step at `a` of the weight filtration only if
+`a ≤ n`. -/
+theorem le_of_mem_cocharacterWeightSpace_of_mem_weightFiltration_of_ne_zero {a n : ℤ} {v : V}
+    (hv : v ∈ l.cocharacterWeightSpace V n) (hva : v ∈ l.weightFiltration V a) (hv₀ : v ≠ 0) :
+    a ≤ n := by
+  by_contra! hn
+  exact hv₀ ((l.cocharacterWeightProj_of_mem hv).symm.trans
+    (l.mem_weightFiltration_iff.mp hva n hn))
+
+/-- The step at `a` of the weight filtration is the whole representation exactly when every weight
+of the representation is at least `a`. -/
+theorem weightFiltration_eq_top_iff {a : ℤ} :
+    l.weightFiltration V a = ⊤ ↔ ∀ n, l.cocharacterWeightSpace V n ≠ ⊥ → a ≤ n := by
+  refine ⟨fun h n hn ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨v, hv, hv₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hn
+    exact l.le_of_mem_cocharacterWeightSpace_of_mem_weightFiltration_of_ne_zero hv
+      (h ▸ Submodule.mem_top) hv₀
+  · rw [eq_top_iff, ← l.iSup_cocharacterWeightSpace_eq_top V]
+    refine iSup_le fun n ↦ ?_
+    by_cases hn : l.cocharacterWeightSpace V n = ⊥
+    · exact hn.trans_le bot_le
+    · exact l.cocharacterWeightSpace_le_weightFiltration V (h n hn)
+
 /-- **A nonzero vector has a lowest weight**: a weight `n` at which its component is nonzero, such
 that it lies in the filtration step at `n`. -/
 theorem exists_cocharacterWeightProj_ne_zero_and_mem_weightFiltration {v : V} (hv : v ≠ 0) :
@@ -491,6 +516,16 @@ theorem cocharacterWeightProj_corestrict (l : K →ₐc[R] LaurentPolynomial R) 
     ext x
     simp
   rw [h]
+
+/-- The weight spaces of a corestricted comodule are those of the composite cocharacter. -/
+@[simp]
+theorem cocharacterWeightSpace_corestrict (l : K →ₐc[R] LaurentPolynomial R) (φ : H →ₐc[R] K)
+    (n : ℤ) :
+    (letI : Comodule R K M := Comodule.Corestrict φ.toCoalgHom
+     l.cocharacterWeightSpace M n) = (l.comp φ).cocharacterWeightSpace M n := by
+  let : Comodule R K M := Comodule.Corestrict φ.toCoalgHom
+  rw [← range_cocharacterWeightProj, ← range_cocharacterWeightProj,
+    cocharacterWeightProj_corestrict]
 
 /-- The weight filtration of a corestricted comodule is that of the composite cocharacter. -/
 @[simp]
