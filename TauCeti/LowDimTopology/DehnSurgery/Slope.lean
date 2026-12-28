@@ -454,6 +454,10 @@ basis-dependent. -/
 noncomputable def coord : T.H ≃ₗ[ℤ] ℤ × ℤ :=
   T.basis.equivFun ≪≫ₗ LinearEquiv.finTwoArrow ℤ ℤ
 
+/-- The coordinates of a class are its `μ`- and `λ`-coordinates in the framing basis. -/
+theorem coord_apply (v : T.H) : T.coord v = (T.basis.repr v 0, T.basis.repr v 1) := by
+  simp [coord, LinearEquiv.finTwoArrow_apply]
+
 /-- The coordinates of the first basis vector `μ` of a framing are `(1, 0)`. -/
 @[simp]
 theorem coord_basis_zero : T.coord (T.basis 0) = (1, 0) := by
