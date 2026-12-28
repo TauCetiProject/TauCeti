@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Tangent.Differential
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Gauge
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Lift
 import TauCeti.Geometry.Lie.Functor
 import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.EquivariantLift
@@ -37,10 +38,6 @@ lifting problem for the holonomy representation `π₁(B, b₀) →* H` of `A`
   to `P`, and the flat `G`-bundle of `σ` maps to it. This direction needs neither the invertibility
   of `dφ` nor the surjectivity of `φ`
   (`TauCeti.PrincipalBundle.liftsAlong_of_comp_eq_flatHolonomy`).
-
-## Main definitions
-
-* `TauCeti.PrincipalBundle.LiftsAlong`: the principal `H`-bundle `P` lifts along `φ : G →* H`.
 
 ## Main results
 
@@ -82,19 +79,6 @@ variable {B H : Type*} {G : Type u}
   {P : B → Type*} [TopologicalSpace (TotalSpace H P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle H P] [∀ b, MulAction Hᵐᵒᵖ (P b)]
 
-variable (IB IG IH P) in
-/-- A principal `H`-bundle `P` over `B` **lifts along** a homomorphism `φ : G →* H` if there is a
-smooth principal `G`-bundle `Q` over `B` with a smooth map of total spaces `F : Q → P` over the
-identity of `B` which is equivariant along `φ`,
-`F (x · g) = F x · φ g`. The fibres of `Q` are taken in the universe of `G`. -/
-def LiftsAlong (φ : G →* H) : Prop :=
-  ∃ (Q : B → Type u) (_ : TopologicalSpace (TotalSpace G Q)) (_ : ∀ b, TopologicalSpace (Q b))
-    (_ : FiberBundle G Q) (_ : ∀ b, MulAction Gᵐᵒᵖ (Q b)) (_ : PrincipalBundle G Q)
-    (_ : ContMDiffFiberBundle ∞ G Q IB IG) (F : ManifoldTotalSpace G Q → ManifoldTotalSpace H P),
-    ContMDiff (IB.prod IG) (IB.prod IH) ∞ F ∧
-      (∀ (g : G) x, F (op g • x) = op (φ g) • F x) ∧
-      ∀ x, ManifoldTotalSpace.proj H P (F x) = ManifoldTotalSpace.proj G Q x
-
 variable [PrincipalBundle H P] [IsManifold IB ∞ B] [LieGroup IG ∞ G] [LieGroup IH ∞ H]
   [ContMDiffFiberBundle ∞ H P IB IH] [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG]
   [FiniteDimensional ℝ EH] [IB.Boundaryless] [IG.Boundaryless] [IH.Boundaryless]
@@ -127,7 +111,9 @@ theorem exists_flatHolonomy_eq_comp (hβ : ∀ a b : GroupLieAlgebra IG G, β a 
   obtain ⟨hA, hA0⟩ := (mem_flatConnectionForms_iff hβ').1 A.property
   let D : EG →L[ℝ] EH := φ.groupLieAlgebraMap IG IH
   let e : EG ≃L[ℝ] EH := (LinearEquiv.ofBijective D.toLinearMap hφ').toContinuousLinearEquiv
-  have he : (e : EG →L[ℝ] EH) = φ.groupLieAlgebraMap IG IH := by ext v; rfl
+  have he : (e : EG →L[ℝ] EH) = φ.groupLieAlgebraMap IG IH := by
+    ext v
+    exact LinearEquiv.ofBijective_apply D.toLinearMap (hf := hφ') v
   set A' := SmoothForm.mapCoeff (e.symm : EH →L[ℝ] EG) (SmoothForm.mpullback F hF A.val) with hA'
   have hconn : IsConnectionForm A' := hA.mapCoeff_symm_mpullback φ hF hFφ e he
   have hAA' : SmoothForm.mpullback F hF A.val = SmoothForm.mapCoeff (F := EG) (G := EH) D A' := by
@@ -143,6 +129,7 @@ theorem exists_flatHolonomy_eq_comp (hβ : ∀ a b : GroupLieAlgebra IG G, β a 
     refine SmoothBundleForm.ext fun x v ↦ hφ'.1 ?_
     have hx := congrArg (fun α ↦ α.val x v) h
     simp only [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply] at hx
+    rw [SmoothBundleForm.val_zero_apply] at hx ⊢
     exact hx.trans (map_zero D).symm
   refine ⟨⟨A', (mem_flatConnectionForms_iff hβ).2 ⟨hconn, hflat⟩⟩, hAA', fun {b} y hy ↦ ?_⟩
   refine MonoidHom.ext fun γ ↦ ?_
@@ -198,8 +185,8 @@ theorem liftsAlong_of_comp_eq_flatHolonomy [PathConnectedSpace B] [SigmaCompactS
     (fun γ e ↦ by
       rw [hσ, flatHolonomy_eq_holonomy hβ' hy₀ A hq]
       exact WithHorizontalLeafTopology.universalCoverLift_smul hq y₀ hy₀ hA γ e)
-  exact ⟨Q, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, Ψ ∘ j, hΨ.comp hj, fun g x ↦ by simp only [comp_apply, hjφ, hΨg],
+  exact liftsAlong_iff.2 ⟨Q, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance, Ψ ∘ j, hΨ.comp hj, fun g x ↦ by simp only [comp_apply, hjφ, hΨg],
     fun x ↦ (hΨp _).trans (hjp x)⟩
 
 /-- **A bundle with a flat connection lifts along a covering homomorphism exactly when its holonomy
@@ -216,7 +203,8 @@ theorem liftsAlong_iff_exists_comp_eq_flatHolonomy [PathConnectedSpace B] [Sigma
       ∃ σ : FundamentalGroup B b₀ →* G, φ.comp σ = flatHolonomy hβ' y₀ hy₀ A := by
   have : LieGroup IG (minSmoothness ℝ 3) G := .of_le (n := ∞) (by simp)
   refine ⟨?_, fun ⟨σ, hσ⟩ ↦ liftsAlong_of_comp_eq_flatHolonomy hβ' hφ A hy₀ hσ⟩
-  rintro ⟨Q, _, _, _, _, _, _, F, hF, hFφ, hFp⟩
+  intro hP
+  obtain ⟨Q, _, _, _, _, _, _, F, hF, hFφ, hFp⟩ := liftsAlong_iff.1 hP
   obtain ⟨x, hx⟩ := ManifoldTotalSpace.proj_surjective G Q b₀
   obtain ⟨h, hh⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq H
     ((hFp x).trans (hx.trans hy₀.symm))

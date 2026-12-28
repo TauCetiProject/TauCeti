@@ -164,6 +164,7 @@ theorem ker_adCovariantDeriv_eq_bot_of_finite_gaugeStabilizer [Finite (gaugeStab
       rw [← ofAdd_toAdd t, mulInvariantOneParameterSubgroup_eq_mulInvariantExp_smul,
         mulInvariantOneParameterSubgroup_eq_mulInvariantExp_smul, smul_zero, ← zero_smul ℝ X]
       exact hsub ⟨_, rfl⟩ ⟨_, rfl⟩)
+  rw [Submodule.coe_zero, SmoothBundleForm.val_zero_apply]
   exact hX
 
 end Infinitesimal

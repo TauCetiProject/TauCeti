@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 public import TauCeti.Geometry.Lie.Tangent.Bracket
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.WeakWhitney
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.CoveringHom
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Image
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Representation
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.Framed
 public import TauCeti.Geometry.Manifold.Instances.Unitary.Special
@@ -19,7 +21,6 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Range
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.GroupCohomology.SurfaceGroup
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.LieAlgebra
 import TauCeti.Topology.Algebra.GroupAction.Quotient
-import TauCeti.Topology.Algebra.PointwiseTopology.SurfaceGroup
 
 /-!
 # Flat `SO(3)`-connections in the class `w₂ ≠ 0`
@@ -48,7 +49,9 @@ flat connections on `P` through their holonomy.
   the quotient of the weak Whitney topology, in the holonomy model
   `TauCeti.GaugeModuli.relationModuliSO3 (-1) g`, as an open and closed subspace
   (`TauCeti.GaugeModuli.isOpenEmbedding_flatModuliToRelationModuliSO3`,
-  `TauCeti.GaugeModuli.isClosedEmbedding_flatModuliToRelationModuliSO3`).
+  `TauCeti.GaugeModuli.isClosedEmbedding_flatModuliToRelationModuliSO3`). Its image consists of the
+  classes whose flat bundle is isomorphic to `P`
+  (`TauCeti.GaugeModuli.range_flatModuliToRelationModuliSO3`).
 
 The holonomy model is the quotient of `relationModuli 2 (-1) g`, a compact manifold of dimension
 `6g - 6` when it is nonempty, by a finite group
@@ -97,47 +100,8 @@ local notation "I₂" => Matrix.specialUnitaryGroup.model (Fin 2) ℂ
 /-- The model space of `SO(3)`. -/
 local notation "I₃" => Matrix.specialUnitaryGroup.model (Fin 3) ℝ
 
-/-! ### Homomorphisms with holonomy tuple in the class `w₂ ≠ 0` -/
-
 /-- The bracket of `𝔰𝔬(3)`, through which flatness is defined. -/
 local notation "hβ₃" => GroupLieAlgebra.bracketCLM_apply I₃ SO3
-
-section Tuple
-
-variable {Γ : Type*} [Group Γ] {g : ℕ} (e : SurfaceGroup.Orientable g 0 ≃* Γ)
-
-/-- The homomorphism `Γ →* SO(3)` with a given holonomy tuple in the class `w₂ ≠ 0`. -/
-private def ofTuple (y : relationSetSO3 (-1) g) : Γ →* SO3 :=
-  (holonomyTupleEquiv e).symm
-    ⟨y.val, commutatorProduct_eq_one_iff_mem_relationSetSO3.2 (.inr y.property)⟩
-
-private theorem holonomyTuple_ofTuple (y : relationSetSO3 (-1) g) :
-    holonomyTuple e (ofTuple e y) = y := by
-  rw [ofTuple, ← coe_holonomyTupleEquiv_apply, Equiv.apply_symm_apply]
-
-/-- `ofTuple` as an equivariant map. -/
-private def ofTupleHom : relationSetSO3 (-1) g →ₑ[(id : ConjAct SO3 → ConjAct SO3)] (Γ →* SO3) where
-  toFun := ofTuple e
-  map_smul' R y := holonomyTuple_injective e <| by
-    rw [holonomyTuple_conjAct_smul, holonomyTuple_ofTuple, holonomyTuple_ofTuple]
-    exact coe_conjAct_smul_relationSetSO3 R y
-
-/-- The class `w₂ ≠ 0` is open in the space of homomorphisms `Γ →* SO(3)`: its complement is the
-compact class `w₂ = 0`. -/
-private theorem isOpenEmbedding_ofTupleHom : IsOpenEmbedding (ofTupleHom e) := by
-  have hsub : relationSetSO3 (-1) g ⊆ {y | commutatorProduct g y = 1} := fun y hy ↦
-    commutatorProduct_eq_one_iff_mem_relationSetSO3.2 (.inr hy)
-  have hopen : IsOpen ((↑) ⁻¹' relationSetSO3 (-1) g :
-      Set {y : Fin g → SO3 × SO3 | commutatorProduct g y = 1}) := by
-    convert ((isCompact_relationSetSO3 1 g).isClosed.preimage continuous_subtypeVal).isOpen_compl
-    ext y
-    exact ⟨fun h h' ↦ Set.disjoint_left.1 (disjoint_relationSetSO3_one_neg_one g) h' h, fun h ↦
-      (commutatorProduct_eq_one_iff_mem_relationSetSO3.1 y.property).resolve_left h⟩
-  convert (holonomyTupleHomeomorph e).symm.isOpenEmbedding.comp
-    (IsOpenEmbedding.inclusion hsub hopen) using 1
-  exact funext fun y ↦ (holonomyTupleHomeomorph_symm_apply e _).symm
-
-end Tuple
 
 /-! ### Flat connections on principal `SO(3)`-bundles over a surface -/
 
@@ -286,17 +250,32 @@ theorem flatModuliToRelationModuliSO3_mk :
 
 /-- Under the inclusion of the holonomy model in the conjugacy classes of homomorphisms
 `π₁(B, b₀) →* SO(3)`, the map to the holonomy model is the holonomy map of the moduli space. -/
-private theorem orbitRelQuotientMap_flatModuliToRelationModuliSO3 (c : flatModuli SO3 P IB I₃ hβ₃) :
-    (ofTupleHom e).orbitRelQuotientMap (flatModuliToRelationModuliSO3 e hy₀ hP c) =
+@[simp]
+theorem orbitRelQuotientMap_flatModuliToRelationModuliSO3 (c : flatModuli SO3 P IB I₃ hβ₃) :
+    (relationSetSO3ToHom e (-1)).orbitRelQuotientMap
+        (flatModuliToRelationModuliSO3 e hy₀ hP c) =
       flatModuliHolonomy IB I₃ hβ₃ y₀ hy₀ c := by
   obtain ⟨A, rfl⟩ := Quotient.mk''_surjective c
   rw [flatModuliToRelationModuliSO3_mk, flatModuliHolonomy_mk,
     ← MonoidHom.quotient_mk_eq_conjugacyClass (flatHolonomy hβ₃ y₀ hy₀ A)]
-  have h : ofTuple e ⟨holonomyTuple e (flatHolonomy hβ₃ y₀ hy₀ A),
-      (holonomyTuple_flatHolonomy_mem_relationSetSO3_neg_one_iff e hy₀ A).2 hP⟩ =
-      flatHolonomy hβ₃ y₀ hy₀ A :=
-    holonomyTuple_injective e (holonomyTuple_ofTuple e _)
-  exact (MulActionHom.orbitRelQuotientMap_mk _ _).trans (congrArg (Quotient.mk _) h)
+  exact (MulActionHom.orbitRelQuotientMap_mk _ _).trans
+    (congrArg (Quotient.mk _) (relationSetSO3ToHom_holonomyTuple e _))
+
+/-- **The image of the moduli space in the holonomy model**: a conjugacy class of tuples of class
+`w₂ ≠ 0` is the holonomy of a flat connection on `P` exactly when the conjugacy class of the
+corresponding homomorphism `π₁(B, b₀) →* SO(3)` lies in the representation locus of `P`, that is,
+when its flat bundle is isomorphic to `P`. -/
+theorem range_flatModuliToRelationModuliSO3 [LocallyPathConnectedSpace B]
+    [SemilocallySimplyConnectedSpace B] :
+    Set.range (flatModuliToRelationModuliSO3 e hy₀ hP) =
+      (relationSetSO3ToHom e (-1)).orbitRelQuotientMap ⁻¹'
+        representationLocus SO3 P IB I₃ b₀ := by
+  have h : (relationSetSO3ToHom e (-1)).orbitRelQuotientMap ∘
+      flatModuliToRelationModuliSO3 e hy₀ hP = flatModuliHolonomy IB I₃ hβ₃ y₀ hy₀ :=
+    funext (orbitRelQuotientMap_flatModuliToRelationModuliSO3 e hy₀ hP)
+  rw [← range_flatModuliHolonomy hβ₃ hy₀, ← h, Set.range_comp,
+    ((relationSetSO3ToHom e (-1)).orbitRelQuotientMap_injective
+      (relationSetSO3ToHom_injective e (-1)) surjective_id).preimage_image]
 
 end SigmaCompact
 
@@ -318,8 +297,8 @@ theorem exists_not_liftsAlong_and_nonempty_gaugeStabilizer_mulEquiv [SigmaCompac
           Subgroup.center (Matrix.specialUnitaryGroup (Fin 2) ℂ) ×
             Subgroup.center (Matrix.specialUnitaryGroup (Fin 2) ℂ)) := by
   obtain ⟨y, hy, ⟨f⟩⟩ := exists_mem_relationSetSO3_neg_one_nonempty_stabilizer_mulEquiv g
-  let ρ := ofTuple e ⟨y, hy⟩
-  have hρ : holonomyTuple e ρ = y := holonomyTuple_ofTuple e ⟨y, hy⟩
+  let ρ := relationSetSO3ToHom e (-1) ⟨y, hy⟩
+  have hρ : holonomyTuple e ρ = y := holonomyTuple_relationSetSO3ToHom e ⟨y, hy⟩
   let y₀ := ρ.flatBundleLift UniversalCover.isQuotientCoveringMap
     (UniversalCover.basepointLift b₀)
   have hy₀ : ManifoldTotalSpace.proj SO3 _ y₀ = b₀ :=
@@ -345,8 +324,8 @@ theorem isOpenEmbedding_flatModuliToRelationModuliSO3 :
     IsOpenEmbedding (flatModuliToRelationModuliSO3 e hy₀ hP) := by
   have : LocallyPathConnectedSpace B := IB.locallyPathConnectedSpace_of_chartedSpace B
   have : SemilocallySimplyConnectedSpace B := IB.semilocallySimplyConnectedSpace B
-  refine .of_comp _ ((ofTupleHom e).isOpenEmbedding_orbitRelQuotientMap
-    (isOpenEmbedding_ofTupleHom e) surjective_id) ?_
+  refine .of_comp _ ((relationSetSO3ToHom e (-1)).isOpenEmbedding_orbitRelQuotientMap
+    (isOpenEmbedding_relationSetSO3ToHom_neg_one e) surjective_id) ?_
   convert isOpenEmbedding_flatModuliHolonomy hβ₃ hy₀ using 1
   exact funext (orbitRelQuotientMap_flatModuliToRelationModuliSO3 e hy₀ hP)
 
@@ -356,16 +335,11 @@ theorem isClosedEmbedding_flatModuliToRelationModuliSO3 :
     IsClosedEmbedding (flatModuliToRelationModuliSO3 e hy₀ hP) := by
   have : LocallyPathConnectedSpace B := IB.locallyPathConnectedSpace_of_chartedSpace B
   have : SemilocallySimplyConnectedSpace B := IB.semilocallySimplyConnectedSpace B
-  have hj := (ofTupleHom e).isOpenEmbedding_orbitRelQuotientMap
-    (isOpenEmbedding_ofTupleHom e) surjective_id
   refine ⟨(isOpenEmbedding_flatModuliToRelationModuliSO3 e hy₀ hP).isEmbedding, ?_⟩
-  have h : Set.range (flatModuliToRelationModuliSO3 e hy₀ hP) =
-      (ofTupleHom e).orbitRelQuotientMap ⁻¹' representationLocus SO3 P IB I₃ b₀ := by
-    rw [← range_flatModuliHolonomy hβ₃ hy₀,
-      ← funext (orbitRelQuotientMap_flatModuliToRelationModuliSO3 e hy₀ hP)]
-    exact (hj.injective.preimage_image _).symm.trans (by rw [← Set.range_comp]; rfl)
-  rw [h]
-  exact isClosed_representationLocus.preimage hj.continuous
+  rw [range_flatModuliToRelationModuliSO3]
+  exact isClosed_representationLocus.preimage <|
+    (relationSetSO3ToHom e (-1)).continuous_orbitRelQuotientMap
+      (isOpenEmbedding_relationSetSO3ToHom_neg_one e).continuous
 
 end Compact
 
