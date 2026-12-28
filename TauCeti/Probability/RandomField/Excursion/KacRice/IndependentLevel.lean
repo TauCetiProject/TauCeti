@@ -77,13 +77,6 @@ section Level
 variable {Ω 𝓧 E : Type*} [MeasurableSpace Ω] [MeasurableSpace 𝓧] [NormedAddCommGroup E]
   [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
-/-- Almost every map of the family is differentiable at almost every point of `B`, jointly. -/
-private theorem ae_prod_differentiableAt {ν : Measure 𝓧} {F : E → 𝓧 → E} {B : Set E}
-    (hB : MeasurableSet B) (hd : ∀ᵐ x ∂ν, ∀ t ∈ B, DifferentiableAt ℝ (fun s ↦ F s x) t) :
-    ∀ᵐ q ∂(volume.restrict B).prod ν, DifferentiableAt ℝ (fun s ↦ F s q.2) q.1 := by
-  filter_upwards [Measure.quasiMeasurePreserving_snd.ae hd,
-    Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem hB)] with q h₁ h₂ using h₁ _ h₂
-
 variable {P : Measure Ω} [IsFiniteMeasure P] {X : Ω → 𝓧} {ξ : Ω → E} {p : E → ℝ≥0∞}
   {F : E → 𝓧 → E} {B : Set E}
 
@@ -93,8 +86,8 @@ the random index `X` and the level `ξ` be independent, and let `ξ` have densit
 every value `x` of `X` the map `F · x` is differentiable at every point of the Borel set `B`, then
 the expected number of `t ∈ B` with `F t X = ξ` and `(t, X) ∈ A` is
 `∫_B E[|det DF(t, X)| p(F t X) 1_A(t, X)] dt`. The set `A` need only be null-measurable. -/
-theorem lintegral_encard_levelSet_mem_eq_of_indepFun (hX : AEMeasurable X P) (hp : Measurable p)
-    (hξ : HasLaw ξ (volume.withDensity p) P) (hind : IndepFun X ξ P)
+theorem lintegral_encard_levelSet_mem_eq_of_indepFun (hX : AEMeasurable X P)
+    (hp : AEMeasurable p volume) (hξ : HasLaw ξ (volume.withDensity p) P) (hind : IndepFun X ξ P)
     (hF : Measurable (uncurry F)) (hB : MeasurableSet B)
     (hd : ∀ᵐ x ∂P.map X, ∀ t ∈ B, DifferentiableAt ℝ (fun s ↦ F s x) t) {A : Set (E × 𝓧)}
     (hA : NullMeasurableSet A ((volume.restrict B).prod (P.map X))) :
@@ -102,16 +95,14 @@ theorem lintegral_encard_levelSet_mem_eq_of_indepFun (hX : AEMeasurable X P) (hp
       ∫⁻ t in B, ∫⁻ ω, ENNReal.ofReal |(fderiv ℝ (fun s ↦ F s (X ω)) t).det| * p (F t (X ω)) *
         A.indicator 1 (t, X ω) ∂P := by
   have hm := aemeasurable_encard_fiber_prod hF hB hd hA
+  have hp' : AEMeasurable (fun z : 𝓧 × E ↦ p z.2) ((P.map X).prod volume) := hp.comp_snd
   have hlaw := hind.hasLaw_prod ⟨hX, rfl⟩ hξ
-  rw [prod_withDensity_right hp] at hlaw
+  rw [prod_withDensity_right₀ hp] at hlaw
   rw [hlaw.lintegral_comp (hm.mono_ac (withDensity_absolutelyContinuous _ _)),
-    lintegral_withDensity_eq_lintegral_mul₀ (by fun_prop) hm]
+    lintegral_withDensity_eq_lintegral_mul₀ hp' hm]
   simp only [Pi.mul_apply, mul_comm (p _)]
-  rw [← setLIntegral_lintegral_abs_det_fderiv_mul_comp_eq_lintegral_encard_mul hF hB hd hA
-    (g := fun z ↦ p z.2) (by fun_prop)]
-  have hH := ((aemeasurable_ofReal_abs_det_fderiv_left_of_ae_differentiableAt hF.stronglyMeasurable
-    (ae_prod_differentiableAt hB hd)).mul (hp.comp hF).aemeasurable).mul
-      (aemeasurable_one.indicator₀ hA)
+  rw [← setLIntegral_lintegral_abs_det_fderiv_mul_comp_eq_lintegral_encard_mul hF hB hd hA hp']
+  have hH := aemeasurable_abs_det_fderiv_mul_comp_mul_indicator hF hB hd hA hp'
   refine lintegral_congr_ae (hH.aestronglyMeasurable.prodMk_left.mono fun t ht ↦ ?_)
   exact lintegral_map' ht.aemeasurable hX
 
@@ -121,7 +112,7 @@ a measurable set `C`, the expected number of `t ∈ B` with `F t X = ξ` whose d
 satisfy `(DF(t, X), g t X) ∈ C` is `∫_B E[|det DF(t, X)| p(F t X) 1_C(DF(t, X), g t X)] dt`. There
 is no hypothesis on the boundary of `C`, and the mark may be a function of the derivative. -/
 theorem lintegral_encard_levelSet_fderiv_mem_eq_of_indepFun {G : Type*} [MeasurableSpace G]
-    (hX : AEMeasurable X P) (hp : Measurable p) (hξ : HasLaw ξ (volume.withDensity p) P)
+    (hX : AEMeasurable X P) (hp : AEMeasurable p volume) (hξ : HasLaw ξ (volume.withDensity p) P)
     (hind : IndepFun X ξ P) (hF : Measurable (uncurry F)) (hB : MeasurableSet B)
     (hd : ∀ᵐ x ∂P.map X, ∀ t ∈ B, DifferentiableAt ℝ (fun s ↦ F s x) t) {g : E → 𝓧 → G}
     (hg : AEMeasurable (uncurry g) ((volume.restrict B).prod (P.map X))) {C : Set ((E →L[ℝ] E) × G)}
@@ -131,7 +122,7 @@ theorem lintegral_encard_levelSet_fderiv_mem_eq_of_indepFun {G : Type*} [Measura
       ∫⁻ t in B, ∫⁻ ω, ENNReal.ofReal |(fderiv ℝ (fun s ↦ F s (X ω)) t).det| * p (F t (X ω)) *
         C.indicator 1 (fderiv ℝ (fun s ↦ F s (X ω)) t, g t (X ω)) ∂P := by
   have hD := (aestronglyMeasurable_fderiv_left_of_ae_differentiableAt hF.stronglyMeasurable
-    (ae_prod_differentiableAt hB hd)).aemeasurable
+    (ae_prod_differentiableAt_left (μ := volume) hB.nullMeasurableSet hd)).aemeasurable
   have h := lintegral_encard_levelSet_mem_eq_of_indepFun hX hp hξ hind hF hB hd
     ((hD.prodMk hg).nullMeasurableSet_preimage hC)
   -- The indicator of the preimage of `C` is the indicator of `C` at the derivative and the mark.
@@ -144,8 +135,8 @@ of self-maps of a finite-dimensional real inner product space, let the random in
 level `ξ` be independent, and let `ξ` have density `p`. If for almost every value `x` of `X` the map
 `F · x` is differentiable at every point of the Borel set `B`, then the expected number of `t ∈ B`
 with `F t X = ξ` is `∫_B E[|det DF(t, X)| p(F t X)] dt`. Both sides may be infinite. -/
-theorem lintegral_encard_levelSet_eq_of_indepFun (hX : AEMeasurable X P) (hp : Measurable p)
-    (hξ : HasLaw ξ (volume.withDensity p) P) (hind : IndepFun X ξ P)
+theorem lintegral_encard_levelSet_eq_of_indepFun (hX : AEMeasurable X P)
+    (hp : AEMeasurable p volume) (hξ : HasLaw ξ (volume.withDensity p) P) (hind : IndepFun X ξ P)
     (hF : Measurable (uncurry F)) (hB : MeasurableSet B)
     (hd : ∀ᵐ x ∂P.map X, ∀ t ∈ B, DifferentiableAt ℝ (fun s ↦ F s x) t) :
     ∫⁻ ω, ({t ∈ B | F t (X ω) = ξ ω}.encard : ℝ≥0∞) ∂P =
@@ -176,9 +167,9 @@ private theorem lintegral_encard_zeros_add_deriv_mem_eq (hv : v ≠ 0)
   have hξ : HasLaw (fun ω ↦ -η ω) (volume.withDensity (gaussianPDF 0 v)) P := by
     rw [← gaussianReal_of_var_ne_zero 0 hv]
     simpa [Pi.neg_def] using gaussianReal_neg hη
-  have h := lintegral_encard_levelSet_fderiv_mem_eq_of_indepFun hX (measurable_gaussianPDF 0 v) hξ
-    (hind.comp measurable_id measurable_neg) hG hB hd (g := fun _ _ ↦ ()) aemeasurable_const
-    (C := (fun q ↦ q.1 1) ⁻¹' C) (hC.preimage (by fun_prop))
+  have h := lintegral_encard_levelSet_fderiv_mem_eq_of_indepFun hX
+    (measurable_gaussianPDF 0 v).aemeasurable hξ (hind.comp measurable_id measurable_neg) hG hB hd
+    (g := fun _ _ ↦ ()) aemeasurable_const (C := (fun q ↦ q.1 1) ⁻¹' C) (hC.preimage (by fun_prop))
   have hone (L : ℝ →L[ℝ] ℝ) : ((fun q : (ℝ →L[ℝ] ℝ) × Unit ↦ q.1 1) ⁻¹' C).indicator
       (1 : (ℝ →L[ℝ] ℝ) × Unit → ℝ≥0∞) (L, ()) = C.indicator 1 (L 1) := by
     rw [← Pi.one_comp fun q : (ℝ →L[ℝ] ℝ) × Unit ↦ q.1 1, indicator_comp_right]

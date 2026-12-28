@@ -34,6 +34,8 @@ number of solutions `t` is almost everywhere measurable in `(x, y)`, and that fo
 
 * `TauCeti.aemeasurable_encard_fiber_prod`: the number of solutions is almost everywhere measurable
   in the index and the value.
+* `TauCeti.aemeasurable_abs_det_fderiv_mul_comp_mul_indicator`: the integrand on the left side is
+  almost everywhere measurable in the point and the index.
 * `TauCeti.setLIntegral_lintegral_abs_det_fderiv_mul_comp_eq_lintegral_encard_mul`: the area formula
   for a measurable family of maps.
 
@@ -66,15 +68,12 @@ private theorem measurableSet_solutions (hF : Measurable (uncurry F)) (hB : Meas
 /-- The integrand of the area formula is almost everywhere measurable, for a measurable weight. -/
 private theorem aemeasurable_integrand (hF : Measurable (uncurry F)) (hB : MeasurableSet B)
     (hd : ∀ᵐ x ∂ν, ∀ t ∈ B, DifferentiableAt ℝ (fun s ↦ F s x) t) {g : 𝓧 × E → ℝ≥0∞}
-    (hg : Measurable g) (hA : MeasurableSet A) :
+    (hg : Measurable g) (hA : NullMeasurableSet A ((volume.restrict B).prod ν)) :
     AEMeasurable (fun q : E × 𝓧 ↦ ENNReal.ofReal |(fderiv ℝ (fun s ↦ F s q.2) q.1).det| *
-      g (q.2, F q.1 q.2) * A.indicator 1 q) ((volume.restrict B).prod ν) := by
-  have hdiff : ∀ᵐ q ∂(volume.restrict B).prod ν, DifferentiableAt ℝ (fun s ↦ F s q.2) q.1 := by
-    filter_upwards [Measure.quasiMeasurePreserving_snd.ae hd,
-      Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem hB)] with q h₁ h₂ using h₁ _ h₂
-  exact ((aemeasurable_ofReal_abs_det_fderiv_left_of_ae_differentiableAt hF.stronglyMeasurable
-    hdiff).mul (hg.comp (measurable_snd.prodMk hF)).aemeasurable).mul
-      (measurable_one.indicator hA).aemeasurable
+      g (q.2, F q.1 q.2) * A.indicator 1 q) ((volume.restrict B).prod ν) :=
+  ((aemeasurable_ofReal_abs_det_fderiv_left_of_ae_differentiableAt hF.stronglyMeasurable
+    (ae_prod_differentiableAt_left hB.nullMeasurableSet hd)).mul
+      (hg.comp (measurable_snd.prodMk hF)).aemeasurable).mul (aemeasurable_one.indicator₀ hA)
 
 variable [SFinite ν]
 
@@ -90,7 +89,8 @@ private theorem setLIntegral_lintegral_of_measurableSet (hF : Measurable (uncurr
   have hcount : AEMeasurable (fun z : 𝓧 × E ↦
       ({t ∈ B | F t z.1 = z.2 ∧ (t, z.1) ∈ A}.encard : ℝ≥0∞) * g z) (ν.prod volume) :=
     (measurableSet_solutions hF hB hA).aemeasurable_encard_section.mul hg.aemeasurable
-  rw [lintegral_lintegral_swap (aemeasurable_integrand hF hB hd hg hA), lintegral_prod _ hcount]
+  rw [lintegral_lintegral_swap (aemeasurable_integrand hF hB hd hg hA.nullMeasurableSet),
+    lintegral_prod _ hcount]
   refine lintegral_congr_ae (hd.mono fun x hx ↦ ?_)
   have hAx : MeasurableSet ((·, x) ⁻¹' A) := hA.preimage measurable_prodMk_right
   have hind (t : E) : ENNReal.ofReal |(fderiv ℝ (fun s ↦ F s x) t).det| * g (x, F t x) *
@@ -151,6 +151,45 @@ theorem aemeasurable_encard_fiber_prod (hF : Measurable (uncurry F)) (hB : Measu
   exact (measurableSet_solutions hF hB hA').aemeasurable_encard_section.congr
     (h.mono fun z hz ↦ by simp only [← hz, mem_ofPred_eq])
 
+/-- Weights that agree almost everywhere in `(x, y)` agree at `(x, F t x)` for almost every `(t, x)`
+at which the Jacobian does not vanish. -/
+private theorem ae_abs_det_fderiv_mul_comp_eq (hF : Measurable (uncurry F)) (hB : MeasurableSet B)
+    (hd : ∀ᵐ x ∂ν, ∀ t ∈ B, DifferentiableAt ℝ (fun s ↦ F s x) t) {g g' : 𝓧 × E → ℝ≥0∞}
+    (hg : g =ᵐ[ν.prod volume] g') :
+    ∀ᵐ q ∂(volume.restrict B).prod ν,
+      ENNReal.ofReal |(fderiv ℝ (fun s ↦ F s q.2) q.1).det| * g (q.2, F q.1 q.2) =
+        ENNReal.ofReal |(fderiv ℝ (fun s ↦ F s q.2) q.1).det| * g' (q.2, F q.1 q.2) := by
+  -- The weights agree outside a measurable null set `N`.
+  obtain ⟨N, hNsub, hN, hN0⟩ := exists_measurable_superset_of_null (ae_iff.1 hg)
+  have hNm : Measurable (N.indicator (1 : 𝓧 × E → ℝ≥0∞)) := measurable_one.indicator hN
+  -- By the formula for the weight `1_N`, the Jacobian vanishes at almost every pair sent into `N`.
+  have hm := aemeasurable_integrand hF hB hd hNm MeasurableSet.univ.nullMeasurableSet
+  have h := (lintegral_prod _ hm).trans <|
+    (setLIntegral_lintegral_of_measurableSet hF hB hd .univ hNm).trans <|
+      lintegral_eq_zero_of_ae_eq_zero <| (measure_eq_zero_iff_ae_notMem.1 hN0).mono
+        fun z hz ↦ by simp [hz]
+  filter_upwards [(lintegral_eq_zero_iff' hm).1 h] with q hq
+  have hq' : ENNReal.ofReal |(fderiv ℝ (fun s ↦ F s q.2) q.1).det| = 0 ∨ (q.2, F q.1 q.2) ∉ N := by
+    simpa using hq
+  rcases hq' with h | h
+  · simp only [h, zero_mul]
+  · rw [not_not.1 fun hne ↦ h (hNsub hne)]
+
+/-- **The integrand of the area formula is measurable in the point and the index.** Let `F` be a
+jointly measurable family of self-maps of a finite-dimensional real inner product space such that
+`F · x` is differentiable at every point of the Borel set `B` for `ν`-almost every index `x`. For a
+null-measurable set `A` of pairs and an almost everywhere measurable weight `g ≥ 0`, the function
+`|det DF(t, x)| g(x, F t x) 1_A(t, x)` is almost everywhere measurable in `(t, x)`. The composite
+`g(x, F t x)` alone need not be, since `F` may map a set of positive measure into a null set. -/
+theorem aemeasurable_abs_det_fderiv_mul_comp_mul_indicator (hF : Measurable (uncurry F))
+    (hB : MeasurableSet B) (hd : ∀ᵐ x ∂ν, ∀ t ∈ B, DifferentiableAt ℝ (fun s ↦ F s x) t)
+    (hA : NullMeasurableSet A ((volume.restrict B).prod ν)) {g : 𝓧 × E → ℝ≥0∞}
+    (hg : AEMeasurable g (ν.prod volume)) :
+    AEMeasurable (fun q : E × 𝓧 ↦ ENNReal.ofReal |(fderiv ℝ (fun s ↦ F s q.2) q.1).det| *
+      g (q.2, F q.1 q.2) * A.indicator 1 q) ((volume.restrict B).prod ν) :=
+  (aemeasurable_integrand hF hB hd hg.measurable_mk hA).congr
+    ((ae_abs_det_fderiv_mul_comp_eq hF hB hd hg.ae_eq_mk).mono fun q hq ↦ by simp only [hq])
+
 /-- **The area formula for a measurable family of maps.** Let `F` be a jointly measurable family of
 self-maps of a finite-dimensional real inner product space such that `F · x` is differentiable at
 every point of the Borel set `B` for `ν`-almost every index `x`. For a null-measurable set `A` of
@@ -167,30 +206,16 @@ theorem setLIntegral_lintegral_abs_det_fderiv_mul_comp_eq_lintegral_encard_mul
         A.indicator 1 (t, x) ∂ν =
       ∫⁻ z, ({t ∈ B | F t z.1 = z.2 ∧ (t, z.1) ∈ A}.encard : ℝ≥0∞) * g z ∂ν.prod volume := by
   obtain ⟨A', hA', hAA', hcount⟩ := exists_measurableSet_solutions_ae_eq hF hB hd hA
-  -- `g` agrees with a measurable weight outside a measurable null set `N`.
-  obtain ⟨N, hNsub, hN, hN0⟩ := exists_measurable_superset_of_null (ae_iff.1 hg.ae_eq_mk)
-  have hNm : Measurable (N.indicator (1 : 𝓧 × E → ℝ≥0∞)) := measurable_one.indicator hN
-  -- By the formula for the weight `1_N`, the Jacobian vanishes at almost every pair sent into `N`.
-  have hJ : ∀ᵐ q ∂(volume.restrict B).prod ν,
-      ENNReal.ofReal |(fderiv ℝ (fun s ↦ F s q.2) q.1).det| = 0 ∨ (q.2, F q.1 q.2) ∉ N := by
-    have h := setLIntegral_lintegral_of_measurableSet hF hB hd .univ hNm
-    have hm := aemeasurable_integrand hF hB hd hNm .univ
-    rw [lintegral_eq_zero_of_ae_eq_zero ((measure_eq_zero_iff_ae_notMem.1 hN0).mono
-      fun z hz ↦ by simp [hz]), ← lintegral_prod _ hm, lintegral_eq_zero_iff' hm] at h
-    filter_upwards [h] with q hq
-    simpa using hq
   calc
     _ = ∫⁻ t in B, ∫⁻ x, ENNReal.ofReal |(fderiv ℝ (fun s ↦ F s x) t).det| * hg.mk g (x, F t x) *
           A'.indicator 1 (t, x) ∂ν := by
-      refine lintegral_congr_ae ((Measure.ae_ae_of_ae_prod (hJ.and hAA'.mem_iff)).mono fun t ht ↦
-        lintegral_congr_ae (ht.mono fun x hx ↦ ?_))
+      refine lintegral_congr_ae ((Measure.ae_ae_of_ae_prod
+        ((ae_abs_det_fderiv_mul_comp_eq hF hB hd hg.ae_eq_mk).and hAA'.mem_iff)).mono fun t ht ↦
+          lintegral_congr_ae (ht.mono fun x hx ↦ ?_))
       have hA1 : A.indicator (1 : E × 𝓧 → ℝ≥0∞) (t, x) = A'.indicator 1 (t, x) :=
         indicator_eq_indicator hx.2 rfl
-      dsimp only
-      rw [hA1]
-      rcases hx.1 with h | h
-      · simp only [h, zero_mul]
-      · rw [not_not.1 fun hne ↦ h (hNsub hne)]
+      dsimp only at hx ⊢
+      rw [hA1, hx.1]
     _ = _ := setLIntegral_lintegral_of_measurableSet hF hB hd hA' hg.measurable_mk
     _ = _ := lintegral_congr_ae <| by
       filter_upwards [hcount, hg.ae_eq_mk] with z hz hgz
