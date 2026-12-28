@@ -77,6 +77,22 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 local notation "E_ℂ" => WithLp 2 (Complexification E)
 
+/-- Two nonlinear terms `-((U · ∇) U + ∇P₁)` and `-((U · ∇) U + ∇P₂)` of the momentum equation with
+the same velocity differ by a pressure gradient, which the Leray projection annihilates. -/
+private theorem lerayProjectionCLM_sub_eq_zero (hs₁ : (finrank ℝ E : ℝ) < 2 * s) {U : E → E}
+    {P₁ P₂ : E → ℝ} (hP₁ : Differentiable ℝ P₁) (hP₂ : Differentiable ℝ P₂)
+    {n₁ n₂ : H^{s}(E, E_ℂ)}
+    (hn₁ : ∀ x, toZeroAtInfty hs₁ n₁ x =
+      complexificationOfRealₗᵢ E (-(fderiv ℝ U x (U x) + ∇ P₁ x)))
+    (hn₂ : ∀ x, toZeroAtInfty hs₁ n₂ x =
+      complexificationOfRealₗᵢ E (-(fderiv ℝ U x (U x) + ∇ P₂ x))) :
+    lerayProjectionCLM s (n₁ - n₂) = 0 := by
+  refine lerayProjectionCLM_eq_zero_of_toZeroAtInfty_eq_gradient hs₁ (q := P₂ - P₁) (fun x ↦ ?_)
+    (hP₂.sub hP₁)
+  rw [map_sub, sub_apply, hn₁, hn₂, gradient_sub (hP₂ x) (hP₁ x), ← map_sub]
+  congr 1
+  abel
+
 namespace IsNavierStokesHsSolution
 
 /-- **Concatenation of `Hˢ` solutions.** If `(u, p)` is an `Hˢ` solution of the Navier–Stokes
@@ -103,13 +119,8 @@ theorem piecewise (hu : IsNavierStokesHsSolution hs ν a b u p)
     (ZeroAtInftyContinuousMap.ext fun x ↦ by rw [hu₁ b hbl, hv₂ b hbr, huv])
   -- So do their time derivatives: both are solenoidal, and they differ by a pressure gradient.
   have hw' : w₁' b = w₂' b := by
-    have hgrad : lerayProjectionCLM (s - 1) (n₁ b - n₂ b) = 0 := by
-      refine lerayProjectionCLM_eq_zero_of_toZeroAtInfty_eq_gradient (by linarith) (q := q b - p b)
-        (fun x ↦ ?_) ((hv.differentiable b hbr).sub (hu.differentiable b hbl))
-      rw [map_sub, sub_apply, hn₁ b hbl, hn₂ b hbr, huv,
-        gradient_sub ((hv.differentiable b hbr) x) ((hu.differentiable b hbl) x), ← map_sub]
-      congr 1
-      abel
+    have hgrad := lerayProjectionCLM_sub_eq_zero (by linarith) (hu.differentiable b hbl)
+      (hv.differentiable b hbr) (hn₁ b hbl) (huv ▸ hn₂ b hbr)
     rw [← hu.lerayProjectionCLM_eq_self_of_hasDerivWithinAt hab hu₁ hbl (hd₁ b hbl),
       ← hv.lerayProjectionCLM_eq_self_of_hasDerivWithinAt hbc hv₂ hbr (hd₂ b hbr),
       heq₁ b hbl, heq₂ b hbr, hw, map_add, map_add, lerayProjectionCLM_inclusion,
