@@ -13,14 +13,14 @@ import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Complete
 # Wasserstein `EVI_λ` gradient flows and convergence of JKO schemes
 
 Let `E` be a complete separable Hilbert space and let `φ : WassersteinSpace 2 E → EReal` be lower
-semicontinuous and `λ`-convex along generalized geodesics (`lam`-convex) based at every law of
-`P₂(E)`. In infinite dimensions, closed `W₂`-balls and energy sublevels need not be compact, so
+semicontinuous and `λ`-convex along generalized geodesics (`lam`-convex) based at every law `ν` with
+`φ ν ≠ ⊤`. In infinite dimensions, closed `W₂`-balls and energy sublevels need not be compact, so
 compactness-based minimizing movement arguments do not apply directly. Instead, generalized geodesic
 convexity yields coercivity (`TauCeti.GeneralizedGeodesicallyConvex.moreauYosida_ne_bot`), existence
 and uniqueness of each Jordan–Kinderlehrer–Otto (JKO) step
 (`TauCeti.GeneralizedGeodesicallyConvex.moreauYosidaResolvent_nonempty`,
-`TauCeti.GeneralizedGeodesicallyConvex.existsUnique_mem_moreauYosidaResolvent`), and
-`TauCeti.PenalizedConvex` (`TauCeti.penalizedConvex_of_generalizedGeodesicallyConvex`).
+`TauCeti.GeneralizedGeodesicallyConvex.existsUnique_mem_moreauYosidaResolvent`), and penalized
+convexity at the same base laws (`TauCeti.GeneralizedGeodesicallyConvex.penalizedConvexAt`).
 
 Applying the metric `EVI_λ` convergence theory to `WassersteinSpace 2 E`, this file proves that from
 every initial law `μ₀` of finite energy (`φ μ₀ ≠ ⊤` and `φ μ₀ ≠ ⊥`) starts an `EVI_λ` gradient flow
@@ -66,12 +66,13 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Measurabl
 /-- **Existence of Wasserstein `EVI_λ` flows and uniform convergence of JKO schemes**
 (Ambrosio–Gigli–Savaré, Theorems 4.0.4 and 11.2.1; Ambrosio–Gigli, Theorem 3.25). Let
 `φ : WassersteinSpace 2 E → EReal` be lower semicontinuous and `lam`-convex along generalized
-geodesics based at every law of `P₂(E)`. Then from every `μ₀` of finite energy (`φ μ₀ ≠ ⊤` and
-`φ μ₀ ≠ ⊥`) starts an `EVI_λ` flow `u` (`u 0 = μ₀`), and each JKO interpolant `t ↦ J j ⌈t / τ j⌉₊`
-eventually starting at `μ₀` with positive step sizes `τ j → 0` converges uniformly to `u` on compact
-time intervals `[0, T]`. -/
+geodesics based at every law `ν` with `φ ν ≠ ⊤`. Then from every `μ₀` of finite energy (`φ μ₀ ≠ ⊤`
+and `φ μ₀ ≠ ⊥`) starts an `EVI_λ` flow `u` (`u 0 = μ₀`), and each JKO interpolant
+`t ↦ J j ⌈t / τ j⌉₊` eventually starting at `μ₀` with positive step sizes `τ j → 0` converges
+uniformly to `u` on compact time intervals `[0, T]`. -/
 theorem exists_isEVISolution_tendstoUniformlyOn_of_generalizedGeodesicallyConvex
-    (hφ : LowerSemicontinuous φ) (hconv : ∀ ν, GeneralizedGeodesicallyConvex lam φ ν)
+    (hφ : LowerSemicontinuous φ)
+    (hconv : ∀ ν, φ ν ≠ ⊤ → GeneralizedGeodesicallyConvex lam φ ν)
     {μ₀ : WassersteinSpace 2 E} (hμ₀ : φ μ₀ ≠ ⊤) (hμ₀bot : φ μ₀ ≠ ⊥) :
     ∃ u : ℝ → WassersteinSpace 2 E, u 0 = μ₀ ∧ IsEVISolution lam φ u ∧
       ∀ (τ : ℕ → ℝ≥0) (J : ℕ → ℕ → WassersteinSpace 2 E), (∀ᶠ j in atTop, 0 < τ j) →
@@ -93,28 +94,30 @@ theorem exists_isEVISolution_tendstoUniformlyOn_of_generalizedGeodesicallyConvex
         _ = 1 / 2 := by dsimp [r₀]; field_simp
     linarith [(abs_le.1 habs).1]
   exact exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvex hφ hτ₀ hτ₀
-    (fun τ hτ hττ₀ ↦ penalizedConvex_of_generalizedGeodesicallyConvex hconv hτ (hpos hττ₀.le).le)
-    ((hconv μ₀).moreauYosida_ne_bot (hφ.lowerSemicontinuousAt μ₀) hμ₀ hμ₀bot (hpos le_rfl) μ₀)
+    (fun τ hτ hττ₀ ν hν ↦ (hconv ν hν).penalizedConvexAt hτ (hpos hττ₀.le).le)
+    ((hconv μ₀ hμ₀).moreauYosida_ne_bot (hφ.lowerSemicontinuousAt μ₀) hμ₀ hμ₀bot (hpos le_rfl) μ₀)
     hμ₀
 
 /-- **Characterization of the Wasserstein `EVI_λ` domain** (Ambrosio–Gigli–Savaré, Theorems 4.0.4
 and 11.2.1). For an energy `φ` on `P₂(E)` that is lower semicontinuous, `lam`-convex along
-generalized geodesics based at every law, and never equal to `⊥`,
+generalized geodesics based at every law `ν` with `φ ν ≠ ⊤`, and never equal to `⊥`,
 `TauCeti.eviDomain lam φ = closure {μ | φ μ ≠ ⊤}`. -/
 theorem eviDomain_eq_closure_of_generalizedGeodesicallyConvex
-    (hφ : LowerSemicontinuous φ) (hconv : ∀ ν, GeneralizedGeodesicallyConvex lam φ ν)
+    (hφ : LowerSemicontinuous φ)
+    (hconv : ∀ ν, φ ν ≠ ⊤ → GeneralizedGeodesicallyConvex lam φ ν)
     (hbot : ∀ ν, φ ν ≠ ⊥) : eviDomain lam φ = closure {μ | φ μ ≠ ⊤} :=
   eviDomain_eq_closure_of_subset hφ fun _ hμ ↦
     let ⟨u, hu0, hu, _⟩ :=
       exists_isEVISolution_tendstoUniformlyOn_of_generalizedGeodesicallyConvex hφ hconv hμ (hbot _)
     mem_eviDomain.2 ⟨u, hu, hu0⟩
 
-/-- **Existence of Wasserstein `EVI_λ` flows on `closure {μ | φ μ ≠ ⊤}`**
-(Ambrosio–Gigli–Savaré, Theorems 4.0.4 and 11.2.1). If `φ` is lower semicontinuous on `P₂(E)`,
-`lam`-convex along generalized geodesics based at every law, and never equal to `⊥`, then an
-`EVI_λ` gradient flow starts from every `μ₀ ∈ closure {μ | φ μ ≠ ⊤}`. -/
+/-- **Existence of Wasserstein `EVI_λ` flows on `closure {μ | φ μ ≠ ⊤}`** (Ambrosio–Gigli–Savaré,
+Theorems 4.0.4 and 11.2.1). If `φ` is lower semicontinuous on `P₂(E)`, `lam`-convex along
+generalized geodesics based at every law `ν` with `φ ν ≠ ⊤`, and never equal to `⊥`, then an `EVI_λ`
+gradient flow starts from every `μ₀ ∈ closure {μ | φ μ ≠ ⊤}`. -/
 theorem exists_isEVISolution_of_mem_closure_of_generalizedGeodesicallyConvex
-    (hφ : LowerSemicontinuous φ) (hconv : ∀ ν, GeneralizedGeodesicallyConvex lam φ ν)
+    (hφ : LowerSemicontinuous φ)
+    (hconv : ∀ ν, φ ν ≠ ⊤ → GeneralizedGeodesicallyConvex lam φ ν)
     (hbot : ∀ ν, φ ν ≠ ⊥) {μ₀ : WassersteinSpace 2 E}
     (hμ₀ : μ₀ ∈ closure {μ | φ μ ≠ ⊤}) :
     ∃ u : ℝ → WassersteinSpace 2 E, IsEVISolution lam φ u ∧ u 0 = μ₀ :=

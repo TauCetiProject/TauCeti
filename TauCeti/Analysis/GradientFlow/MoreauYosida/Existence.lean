@@ -59,6 +59,8 @@ limit of a subsequence is a resolvent step.
 * `TauCeti.exists_forall_mem_moreauYosidaResolvent`: under the same hypotheses, every point at
   finite distance from `x₀` starts a minimizing movement sequence, in which each term is a
   resolvent step from the previous one.
+* `TauCeti.exists_forall_mem_moreauYosidaResolvent_of_nonempty`: a minimizing movement sequence
+  starts at `x` when the resolvents at `x` and at every `w` with `φ w ≠ ⊤` are nonempty.
 
 ## Implementation notes
 
@@ -365,6 +367,26 @@ theorem moreauYosidaResolvent_nonempty {l : X → Filter X}
   exact (le_liminf_apply_add_edist_sq_div (hd hy)
     (hφ (ne_top_of_le_ne_top hdiam (Metric.ediam_mono (range_comp_subset_range ψ v))) hy)).trans
     (liminf_le_liminf (Eventually.of_forall fun k ↦ (hv (ψ k)).le))
+
+/-- **Minimizing movement sequences from nonempty resolvents.** If the resolvent `J_τ x` is
+nonempty, and so is `J_τ w` for every `w` with `φ w ≠ ⊤`, then `x` starts a sequence `u` with
+`u 0 = x` in which each `u (n + 1)` is a resolvent step from `u n`. Nothing is asked of the
+resolvents at the other points with `φ w = ⊤`: a step from `x` either can be `x` itself or reaches
+a point with `φ w ≠ ⊤`. -/
+theorem exists_forall_mem_moreauYosidaResolvent_of_nonempty
+    (hx : (moreauYosidaResolvent φ τ x).Nonempty)
+    (h : ∀ w, φ w ≠ ⊤ → (moreauYosidaResolvent φ τ w).Nonempty) :
+    ∃ u : ℕ → X, u 0 = x ∧ ∀ n, u (n + 1) ∈ moreauYosidaResolvent φ τ (u n) := by
+  have step : ∀ z : {z // (moreauYosidaResolvent φ τ z).Nonempty},
+      ∃ y : {z // (moreauYosidaResolvent φ τ z).Nonempty},
+        (y : X) ∈ moreauYosidaResolvent φ τ z := by
+    rintro ⟨z, y, hy⟩
+    by_cases hz : moreauYosida φ τ z = ⊤
+    · exact ⟨⟨z, y, hy⟩, self_mem_moreauYosidaResolvent_of_eq_top hz⟩
+    · exact ⟨⟨y, h y (apply_ne_top_of_mem_moreauYosidaResolvent hy hz)⟩, hy⟩
+  choose f hf using step
+  exact ⟨fun n ↦ (f^[n] ⟨x, hx⟩ : X), rfl, fun n ↦ by
+    simpa only [Function.iterate_succ_apply'] using hf _⟩
 
 /-- **Existence of minimizing movement sequences** (Ambrosio–Gigli–Savaré, Corollary 2.2.2).
 Under the hypotheses of `TauCeti.moreauYosidaResolvent_nonempty`, with the lower semicontinuity

@@ -88,6 +88,6 @@ theorem TendstoGamma.isEVISolution_of_tendsto
     (hu : ContinuousOn u (Ici 0)) (hdom : ∃ y, φ y ≠ ⊤)
     (hbot : ∀ t > 0, φ (u t) ≠ ⊥) : IsEVISolution lam φ u :=
   isEVISolution_of_apply_le hΓ.lowerSemicontinuous hu hdom hbot fun y _ s t hs hst ↦
-    hΓ.apply_le_of_isEVISolution hF hU hlim (y := y) (s := s) (t := t) hs hst
+    hΓ.apply_le_of_isEVISolution hF hU hlim (y := y) (s := s) (t := t) hs.le hst
 
 end TauCeti
