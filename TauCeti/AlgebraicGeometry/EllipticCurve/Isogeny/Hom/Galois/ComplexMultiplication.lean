@@ -38,7 +38,7 @@ fixing every endomorphism form a subgroup of index two
 (`TauCeti.Isogeny.Hom.index_ker_galoisAction_eq_two`). This applies whenever `F` is formally real,
 for instance a totally real number field, and `W` has a geometric endomorphism which is not an
 integer: its scalar then lies outside `F`
-(`WeierstrassCurve.mem_range_intCast_of_endDifferentialRingHom_mem_range`).
+(`WeierstrassCurve.mem_range_intCast_of_differentialScalar_mem_range`).
 
 Informally, if `W` has geometric complex multiplication by an order in the imaginary quadratic field
 `T`, embedded in `K` by the scalars, the automorphisms fixing every endomorphism are those fixing
@@ -149,19 +149,15 @@ zero, if `F` is the fixed field of `Aut(K / F)`, for instance if `K / F` is Galo
 endomorphism has its differential scalar outside `F`. -/
 theorem index_ker_galoisAction_eq_two [Algebra.IsInvariant F K (K ≃ₐ[F] K)]
     {f : Hom (W⁄K).toAffine (W⁄K).toAffine}
-    (hf : endDifferentialRingHom (W⁄K) f ∉ Set.range (algebraMap F K)) :
+    (hf : f.differentialScalar ∉ Set.range (algebraMap F K)) :
     (galoisAction K W).ker.index = 2 := by
   obtain ⟨σ₀, hσ₀⟩ : ∃ σ : K ≃ₐ[F] K,
-      σ (endDifferentialRingHom (W⁄K) f) ≠ endDifferentialRingHom (W⁄K) f := by
+      σ f.differentialScalar ≠ f.differentialScalar := by
     by_contra! h
     exact hf (Algebra.IsInvariant.isInvariant (G := K ≃ₐ[F] K) _ fun σ ↦
       (AlgEquiv.smul_def σ _).trans (h σ))
-  have hσ₀H : σ₀ ∉ (galoisAction K W).ker := fun h ↦ by
-    have hfix : σ₀ f.differentialScalar = f.differentialScalar :=
-      (galoisConj_eq_self_iff.mp ((mem_ker_galoisAction W).mp h f))
-    exact hσ₀ (by
-      rw [WeierstrassCurve.endDifferentialRingHom_apply]
-      exact hfix)
+  have hσ₀H : σ₀ ∉ (galoisAction K W).ker := fun h ↦
+    hσ₀ (galoisConj_eq_self_iff.mp ((mem_ker_galoisAction W).mp h f))
   exact Subgroup.index_eq_two_of_mul_mem
     (fun _ _ ↦ mul_mem_ker_galoisAction_of_notMem W) hσ₀H
 
@@ -176,7 +172,7 @@ theorem index_ker_galoisAction_eq_two_of_isFormallyReal [Algebra.IsInvariant F K
     (hf : f ∉ Set.range ((↑) : ℤ → Hom (W⁄K).toAffine (W⁄K).toAffine)) :
     (galoisAction K W).ker.index = 2 :=
   have : CharZero F := inferInstance
-  index_ker_galoisAction_eq_two W fun h ↦ hf (mem_range_intCast_of_endDifferentialRingHom_mem_range
+  index_ker_galoisAction_eq_two W fun h ↦ hf (mem_range_intCast_of_differentialScalar_mem_range
     (W⁄K) h)
 
 end TauCeti.Isogeny.Hom

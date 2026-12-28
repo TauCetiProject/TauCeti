@@ -14,7 +14,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Degree
 
 The degree and dual-isogeny relation imply that the scalar by which an elliptic-curve
 endomorphism acts on the invariant differential is integral over the integers
-(`WeierstrassCurve.isIntegral_endDifferentialRingHom`).
+(`WeierstrassCurve.isIntegral_differentialScalar`).
 
 ## References
 
@@ -31,14 +31,14 @@ variable {F : Type*} [Field F] (W : WeierstrassCurve F) [W.IsElliptic]
 
 /-- The differential scalar of any endomorphism is integral over `ℤ`. In characteristic zero
 it is an algebraic integer. -/
-theorem isIntegral_endDifferentialRingHom (f : Hom W.toAffine W.toAffine) :
-    IsIntegral ℤ (endDifferentialRingHom W f) := by
+theorem isIntegral_differentialScalar (f : Hom W.toAffine W.toAffine) :
+    IsIntegral ℤ f.differentialScalar := by
   let t := QuadraticMap.polar (fun h : Hom W.toAffine W.toAffine ↦ (h.degree : ℤ)) f 1
   refine ⟨Polynomial.X ^ 2 - Polynomial.C t * Polynomial.X + Polynomial.C (f.degree : ℤ),
     by monicity!, ?_⟩
   have h := congrArg (endDifferentialRingHom W) (Hom.mul_self_eq_polar_smul_sub_degree f)
   rw [_root_.map_mul, _root_.map_sub, _root_.map_zsmul, _root_.map_zsmul, _root_.map_one] at h
-  simp only [zsmul_eq_mul, mul_one] at h
+  simp only [WeierstrassCurve.endDifferentialRingHom_apply, zsmul_eq_mul, mul_one] at h
   dsimp only [t]
   simp only [Polynomial.eval₂_add, Polynomial.eval₂_sub, Polynomial.eval₂_mul,
     Polynomial.eval₂_X_pow, Polynomial.eval₂_C, Polynomial.eval₂_X]

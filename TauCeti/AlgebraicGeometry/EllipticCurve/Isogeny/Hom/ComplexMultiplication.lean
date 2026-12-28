@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.GenericPoint.Basic
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Geometric
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.InvariantDifferential
 public import TauCeti.AlgebraicGeometry.EllipticCurve.NormalForms

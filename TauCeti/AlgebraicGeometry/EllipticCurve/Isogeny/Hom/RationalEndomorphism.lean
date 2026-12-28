@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Ring.IsFormallyReal
 -- Proof-only: anti-self-dual endomorphisms square to minus their degree.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Degree
 import TauCeti.Algebra.Ring.IsFormallyReal
-import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential.Scalar
 -- Proof-only: a formally real field has characteristic zero.
 import Mathlib.Algebra.Ring.Semireal.Basic
 
@@ -38,7 +37,7 @@ that statement about fields is not formalised here.
 
 ## Main results
 
-* `WeierstrassCurve.mem_range_intCast_of_endDifferentialRingHom_mem_range`: an endomorphism whose
+* `WeierstrassCurve.mem_range_intCast_of_differentialScalar_mem_range`: an endomorphism whose
   differential scalar lies in a formally real field is an integer.
 * `WeierstrassCurve.intCastRingHom_bijective_of_isFormallyReal`: the endomorphisms of an elliptic
   curve over a formally real field are the integers.
@@ -63,9 +62,9 @@ namespace WeierstrassCurve
 the scalar `[f]` by which an endomorphism `f` of an elliptic curve over `K` acts on the invariant
 differential lies in the image of a formally real field `F`, then `f` is multiplication by an
 integer. -/
-theorem mem_range_intCast_of_endDifferentialRingHom_mem_range {F K : Type*} [Field F] [Field K]
+theorem mem_range_intCast_of_differentialScalar_mem_range {F K : Type*} [Field F] [Field K]
     [Algebra F K] [IsFormallyReal F] (W : WeierstrassCurve K) [W.IsElliptic]
-    {f : Hom W.toAffine W.toAffine} (hf : endDifferentialRingHom W f ∈ Set.range (algebraMap F K)) :
+    {f : Hom W.toAffine W.toAffine} (hf : f.differentialScalar ∈ Set.range (algebraMap F K)) :
     f ∈ Set.range ((↑) : ℤ → Hom W.toAffine W.toAffine) := by
   obtain ⟨a, ha⟩ := hf
   set t := QuadraticMap.polar (fun h : Hom W.toAffine W.toAffine ↦ (h.degree : ℤ)) f 1 with ht
@@ -74,7 +73,8 @@ theorem mem_range_intCast_of_endDifferentialRingHom_mem_range {F K : Type*} [Fie
     (by rw [Hom.dual_sub, Hom.dual_dual, neg_sub])
   have hsu : endDifferentialRingHom W (f - f.dual) = algebraMap F K (2 * a - t) := by
     rw [Hom.dual_eq_polar_smul_one_sub f, ← ht]
-    simp only [map_sub, map_mul, map_ofNat, map_intCast, ha, zsmul_eq_mul, mul_one]
+    simp only [map_sub, map_mul, map_ofNat, map_intCast, ha,
+      WeierstrassCurve.endDifferentialRingHom_apply, zsmul_eq_mul, mul_one]
     ring
   have hK := congrArg (endDifferentialRingHom W) hu
   rw [map_mul, hsu] at hK
@@ -96,7 +96,8 @@ theorem intCastRingHom_bijective_of_isFormallyReal {K : Type*} [Field K] [IsForm
     Function.Bijective (Int.castRingHom (Hom W.toAffine W.toAffine)) :=
   ⟨Int.cast_injective, fun f ↦ by
     simpa only [Set.mem_range, eq_intCast] using
-      mem_range_intCast_of_endDifferentialRingHom_mem_range (F := K) W (f := f) ⟨_, rfl⟩⟩
+      mem_range_intCast_of_differentialScalar_mem_range (F := K) W (f := f)
+        ⟨f.differentialScalar, rfl⟩⟩
 
 /-- **The endomorphism ring of an elliptic curve over a formally real field is `ℤ`**: the
 canonical ring map `ℤ → Hom E E` is a ring equivalence. -/

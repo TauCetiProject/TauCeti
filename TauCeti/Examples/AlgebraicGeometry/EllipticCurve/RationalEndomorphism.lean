@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.QuadraticAlgebra.Basic
 public import TauCeti.Algebra.Ring.Semireal
 public import TauCeti.AlgebraicGeometry.EllipticCurve.CurveX3SubX
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.FormalSeries.Differential
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.ComplexMultiplication
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential.Scalar
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.RationalEndomorphism
 
 /-!
