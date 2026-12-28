@@ -105,6 +105,11 @@ an integer.
   an additive subgroup and the degree is at most `m`, so do the coefficients of `m! f`.
 * `Polynomial.exists_map_eq_factorial_smul_of_forall_le_eval_mem_range`: under the same degree
   bound, values in the image of a ring homomorphism give a lift of `m! f`.
+
+## References
+
+* G. Pólya and G. Szegő, *Problems and Theorems in Analysis II*, Springer, 1976, Part VIII,
+  Problem 86, p. 129.
 -/
 
 public section
@@ -651,7 +656,7 @@ theorem factorial_smul_coeff_mem_of_forall_le_eval_mem {R : Type*} [Ring R] (f :
   refine A.fwdDiff_iter_mem_of_forall_mem fun j hj ↦ ?_
   simpa only [zero_add, nsmul_one] using h j (by rw [mem_range] at hk; omega)
 
-/-- **Clearing denominators** (Pólya–Szegő, Problem 86). If the values at `0, …, m` of a
+/-- **Clearing denominators** (Pólya–Szegő, Part VIII, Problem 86). If the values at `0, …, m` of a
 polynomial of degree at most `m` lie in the image of `φ`, then `m! f` lifts along `φ`.
 Taking `φ` to be the integer cast clears denominators of integer-valued rational polynomials. -/
 theorem exists_map_eq_factorial_smul_of_forall_le_eval_mem_range {R S : Type*} [Ring R] [Ring S]
