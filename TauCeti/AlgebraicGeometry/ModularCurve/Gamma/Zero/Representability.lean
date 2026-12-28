@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.Comparison
 public import TauCeti.AlgebraicGeometry.ModularCurve.Gamma.Zero.Basic
 public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.FiniteEtale
 public import TauCeti.NumberTheory.ArithmeticFunction.DedekindPsi
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.FieldPoints
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Field.Points
 import TauCeti.AlgebraicGeometry.ModularCurve.Gamma.Zero.Descent
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Rank
 import TauCeti.AlgebraicGeometry.Sites.Fpqc

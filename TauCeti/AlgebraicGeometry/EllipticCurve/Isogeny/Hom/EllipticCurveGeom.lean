@@ -131,9 +131,8 @@ noncomputable def equivEllipticCurveGeomIsogeny :
         (toEllipticCurveGeomIso W₂).hom
       have : IsDominant m := inferInstance
       have : m.IsOver (Spec (.of K)) := ⟨by
-        rw [over_projModel, over_projModel, Category.assoc, Category.assoc,
-          toEllipticCurveGeomIso_hom_projModelOver, hom_hom_hom_left_comp_structureMap,
-          Iso.inv_comp_eq, toEllipticCurveGeomIso_hom_projModelOver]⟩
+        simp only [m, over_projModel, Category.assoc, toEllipticCurveGeomIso_hom_projModelOver,
+          hom_hom_hom_left_comp_structureMap, Iso.inv_comp_eq]⟩
       have h0 : W₁.projModelZero ≫ m = W₂.projModelZero := by
         rw [← zero_toEllipticCurveGeomIso_hom W₁, ← zero_toEllipticCurveGeomIso_hom W₂]
         simp only [m, Category.assoc, Iso.hom_inv_id_assoc]

@@ -88,8 +88,6 @@ Following `EllipticCurveGeom.mulBy`, the group law on points of `E` is written m
   (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.exists_eq_pow_of_mem_support_multiplesDivisor`).
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.ker_comap_leftTranslation_hom`: translation by
   `Q` pulls the divisor `[x]` of a point back to `[x - Q]`.
-* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.comap_leftTranslation_inv_of_le_ker`: a closed
-  subgroup scheme of `E` is stable under translation by its points.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.multiplesDivisor_mul_of_pow_eq_one`: the divisor
   of the first `n * m` multiples of a point killed by `n`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsOfExactOrder.pow_eq_one`: a point of exact order
@@ -338,24 +336,6 @@ theorem ker_comap_leftTranslation_hom (Q x : 𝟙_ (Over S) ⟶ Over.mk E.struct
   rw [Category.id_comp, ← Over.comp_left, comp_leftTranslation_hom,
     toUnit_unique (toUnit _) (𝟙 _), Category.id_comp, mul_inv_cancel_left]
 
-/-- **A subgroup scheme of `E` is stable under translation by its points**: if `Q` is an `S`-point
-of a closed subgroup scheme `V(I)`, then translation by `-Q` carries `V(I)` onto itself. -/
-theorem comap_leftTranslation_inv_of_le_ker {I : E.carrier.IdealSheafData}
-    (hI : ∃ _ : GrpObj (Over.mk (I.subschemeι ≫ E.structureMap)),
-      IsMonHom (Over.homMk I.subschemeι :
-        Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap))
-    {Q : 𝟙_ (Over S) ⟶ Over.mk E.structureMap} (hQ : I ≤ Q.left.ker) :
-    I.comap (leftTranslation Q).inv.left = I := by
-  obtain ⟨_, _⟩ := hI
-  let i : Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap :=
-    Over.homMk I.subschemeι
-  have : IsClosedImmersion i.left := inferInstanceAs (IsClosedImmersion I.subschemeι)
-  have hi : i.left.ker = I := Scheme.IdealSheafData.ker_subschemeι _
-  -- `Q` is a point of the subgroup scheme, through the lift `closedImmersionOverLift i Q _`
-  have h := GroupScheme.ker_comap_leftTranslation i
-    (closedImmersionOverLift i Q (hi.trans_le hQ))⁻¹
-  rwa [GrpObj.inv_comp, closedImmersionOverLift_comp, ← leftTranslation_inv, hi] at h
-
 /-! ### Points of exact order `N` are killed by `N` -/
 
 /-- **A point of exact order `N` is killed by `N`** (Katz–Mazur, §1.4): if the divisor
@@ -366,13 +346,16 @@ theorem IsOfExactOrder.pow_eq_one {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap
   · exact pow_zero P
   have hP : E.multiplesDivisor P (n + 1) ≤ P.left.ker := by
     simpa only [zero_add, pow_one] using multiplesDivisor_le_ker (P := P) (a := 0) n.succ_pos
+  have htrans : (E.multiplesDivisor P (n + 1)).comap (leftTranslation P).inv.left =
+      E.multiplesDivisor P (n + 1) :=
+    GroupScheme.comap_leftTranslation_inv_of_le_ker (G := Over.mk E.structureMap)
+      (isOfExactOrder_def.mp h) hP
   -- Both `D + [(n + 1 + 1)P]` and `D + [P]` are `[P] + ⋯ + [(n + 1 + 1)P]`: the second because
   -- translation by `-P` carries `D` to `[2P] + ⋯ + [(n + 1 + 1)P]`.
   have hcancel : E.multiplesDivisor P (n + 1) * Scheme.Hom.ker (Y := E.carrier)
       (P ^ (n + 1 + 1)).left =
       E.multiplesDivisor P (n + 1) * Scheme.Hom.ker (Y := E.carrier) (P ^ (0 + 1)).left := by
-    conv_rhs => rw [← comap_leftTranslation_inv_of_le_ker h hP, multiplesDivisor,
-      Scheme.IdealSheafData.comap_prod]
+    conv_rhs => rw [← htrans, multiplesDivisor, Scheme.IdealSheafData.comap_prod]
     simp only [leftTranslation_inv, ker_comap_leftTranslation_hom, inv_inv, ← pow_succ']
     rw [multiplesDivisor, ← Finset.prod_range_succ, Finset.prod_range_succ']
   -- Cancel the effective Cartier divisor `D`; a section of the separated morphism `E ⟶ S` is

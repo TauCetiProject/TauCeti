@@ -36,8 +36,9 @@ schemes of `E` used for level structures and quotients, which are given by ideal
   inverse image along `f` of the kernel of `g`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.comap_kernelIdeal`: the kernel commutes with base
   change.
-* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.finrank_subschemeι_kernelIdeal`: its rank over `S` is
-  the degree of `f`.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.finrank_subschemeι_kernelIdeal`: when `f` is
+  finite and flat, for instance an isogeny, the kernel has rank over `S` equal to the degree of
+  `f`.
 
 ## References
 
@@ -93,16 +94,10 @@ theorem kernelIdeal_le_ker_iff (f : E.toCommGrp ⟶ E'.toCommGrp) {T : Scheme.{u
 the base, it is the fibre of `f` over the zero section of the target. -/
 theorem isPullback_subschemeι_kernelIdeal (f : E.toCommGrp ⟶ E'.toCommGrp) :
     IsPullback (kernelIdeal f).subschemeι ((kernelIdeal f).subschemeι ≫ E.structureMap)
-      f.hom.hom.hom.left E'.zero := by
-  refine IsPullback.mk' ?_ (fun _ _ _ h _ ↦ (cancel_mono _).mp h) fun T a b hab ↦ ?_
-  · rw [Category.assoc, ← kernelIdeal_le_ker_iff, Scheme.IdealSheafData.ker_subschemeι]
-  · have hb : a ≫ E.structureMap = b := by
-      rw [← hom_hom_hom_left_comp_structureMap f, ← Category.assoc, hab, Category.assoc,
-        E'.zero_comp, Category.comp_id]
-    have ha : (kernelIdeal f).subschemeι.ker ≤ a.ker := by
-      rw [Scheme.IdealSheafData.ker_subschemeι, kernelIdeal_le_ker_iff, hab, ← hb, Category.assoc]
-    have hl := IsClosedImmersion.lift_fac _ _ ha
-    exact ⟨IsClosedImmersion.lift _ _ ha, hl, by rw [← Category.assoc, hl, hb]⟩
+      f.hom.hom.hom.left E'.zero :=
+  isPullback_of_isClosedImmersion _ _ _ _
+    (by rw [Category.assoc, ← kernelIdeal_le_ker_iff, Scheme.IdealSheafData.ker_subschemeι])
+    (by rw [Scheme.IdealSheafData.ker_subschemeι, kernelIdeal_def])
 
 /-- A point of `E` with values in `Z` lies on the kernel of `f` exactly when it is killed by the
 homomorphism of groups of points with values in `Z` induced by `f`. -/
@@ -121,9 +116,16 @@ theorem exists_grpObj_isMonHom_kernelIdeal (f : E.toCommGrp ⟶ E'.toCommGrp) :
   have hk : IsPullback (kernel.ι f.hom).hom.hom.left (kernel f.hom).X.hom f.hom.hom.hom.left
       E'.zero := by
     simpa only [one_left] using GroupScheme.isPullback_kernel_left f.hom
-  exact (Iso.exists_grpObj_isMonHom_iff (Over.isoMk
-    (hk.isoIsPullback _ _ (isPullback_subschemeι_kernelIdeal f)) (by simp)) (by ext; simp)).mp
-    ⟨(kernel f.hom).grp, (inferInstance : IsMonHom (kernel.ι f.hom).hom.hom)⟩
+  have : IsClosedImmersion (kernel.ι f.hom).hom.hom.left :=
+    MorphismProperty.of_isPullback hk.flip inferInstance
+  -- the structures on a closed subscheme depend on its ideal sheaf, so substitute the latter
+  suffices h : ∀ I : E.carrier.IdealSheafData, (kernel.ι f.hom).hom.hom.left.ker = I →
+      ∃ _ : GrpObj (Over.mk (I.subschemeι ≫ E.structureMap)), IsMonHom (Over.homMk I.subschemeι :
+        Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap) from
+    h _ (by rw [kernelIdeal_def, ← Scheme.IdealSheafData.ker_eq_comap_of_isPullback _ hk])
+  rintro _ rfl
+  exact (GroupScheme.exists_grpObj_isMonHom_iff_ker_subschemeι (kernel.ι f.hom).hom.hom).mp
+    ⟨(kernel f.hom).grp, inferInstance⟩
 
 /-- The kernel of the identity is the zero section. -/
 @[simp]
@@ -154,37 +156,35 @@ theorem comap_kernelIdeal {T : Scheme.{u}} {t : T ⟶ S} {E₁ E₁' : EllipticC
     (f : E.toCommGrp ⟶ E'.toCommGrp) (f₁ : E₁.toCommGrp ⟶ E₁'.toCommGrp)
     (w : f₁.hom.hom.hom.left ≫ g' = g ≫ f.hom.hom.hom.left) :
     (kernelIdeal f).comap g = kernelIdeal f₁ := by
-  have h : IsPullback E₁'.zero t g' E'.zero :=
-    .of_right (h₁₂ := E₁'.structureMap) (h₂₂ := E'.structureMap)
-      (by simpa using IsPullback.id_horiz t) h0' hg'.flip
   rw [kernelIdeal_def, kernelIdeal_def, ← Scheme.IdealSheafData.comap_comp, ← w,
-    Scheme.IdealSheafData.comap_comp, ← Scheme.IdealSheafData.ker_eq_comap_of_isPullback _ h]
+    Scheme.IdealSheafData.comap_comp,
+    ← hg'.ker_eq_comap_of_comp_eq_id E'.zero_comp E₁'.zero_comp h0']
 
-section Isogeny
+variable (f : E.toCommGrp ⟶ E'.toCommGrp)
 
-variable (f : E.toCommGrp ⟶ E'.toCommGrp) [IsIsogeny f]
-
-/-- The kernel of an isogeny is finite over the base. -/
-instance isFinite_subschemeι_kernelIdeal :
+/-- The kernel of a finite homomorphism, for instance of an isogeny, is finite over the base. -/
+instance isFinite_subschemeι_kernelIdeal [IsFinite f.hom.hom.hom.left] :
     IsFinite ((kernelIdeal f).subschemeι ≫ E.structureMap) :=
   MorphismProperty.of_isPullback (isPullback_subschemeι_kernelIdeal f) inferInstance
 
-/-- The kernel of an isogeny is flat over the base. -/
-instance flat_subschemeι_kernelIdeal : Flat ((kernelIdeal f).subschemeι ≫ E.structureMap) :=
+/-- The kernel of a flat homomorphism, for instance of an isogeny, is flat over the base. -/
+instance flat_subschemeι_kernelIdeal [Flat f.hom.hom.hom.left] :
+    Flat ((kernelIdeal f).subschemeι ≫ E.structureMap) :=
   MorphismProperty.of_isPullback (isPullback_subschemeι_kernelIdeal f) inferInstance
 
 /-- The kernel of a homomorphism of elliptic curves is locally of finite presentation over the
 base. -/
-instance locallyOfFinitePresentation_subschemeι_kernelIdeal (f : E.toCommGrp ⟶ E'.toCommGrp) :
+instance locallyOfFinitePresentation_subschemeι_kernelIdeal :
     LocallyOfFinitePresentation ((kernelIdeal f).subschemeι ≫ E.structureMap) :=
   MorphismProperty.of_isPullback (isPullback_subschemeι_kernelIdeal f) inferInstance
 
-/-- **The rank of the kernel of an isogeny is its degree.** -/
-theorem finrank_subschemeι_kernelIdeal (s : S) :
+/-- **The rank of the kernel of a finite flat homomorphism, for instance of an isogeny, is its
+degree.** -/
+@[simp]
+theorem finrank_subschemeι_kernelIdeal [IsFinite f.hom.hom.hom.left] [Flat f.hom.hom.hom.left]
+    (s : S) :
     ((kernelIdeal f).subschemeι ≫ E.structureMap).finrank s = GroupScheme.degree f.hom s := by
   rw [GroupScheme.degree_eq_finrank]
   exact Scheme.Hom.finrank_of_isPullback _ _ _ _ (isPullback_subschemeι_kernelIdeal f) s
-
-end Isogeny
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom

@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.EllipticCurveG
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SubgroupQuotient.EllipticCurve
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Degree
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.FieldDescent
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Field.Descent
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Kernel
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Quotient.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Hom.Pointed
@@ -23,7 +23,7 @@ Let `E` and `E'` be elliptic curves over a field `K`. A cyclic isogeny of degree
 `E'` is an isogeny over `K` of degree `m` whose kernel over an algebraic closure of `K` is a cyclic
 group. We prove that one exists if and only if there are a cyclic subgroup scheme `C` of order `m`
 of `E`, defined over `K`, and an isomorphism `E/C ≅ E'` of elliptic curves over `K`
-(`WeierstrassCurve.exists_isogeny_degree_eq_isAddCyclic_ker_iff`).
+(`WeierstrassCurve.exists_isogeny_degree_eq_and_isAddCyclic_ker_map_iff`).
 
 An isogeny is the quotient by its kernel, up to a unique isomorphism, over any base. So the
 statement for isogenies whose kernel is a cyclic subgroup scheme is formal
@@ -102,7 +102,8 @@ elliptic curves over a field `K`, of any characteristic. There is an isogeny `W 
 degree `m` with cyclic kernel over the algebraic closure if and only if there are a cyclic
 subgroup scheme `C` of order `m` of `W`, defined over `K`, and a quotient `W/C` isomorphic to `W'`
 as an elliptic curve over `K`. -/
-theorem exists_isogeny_degree_eq_isAddCyclic_ker_iff (W' : WeierstrassCurve K) [W'.IsElliptic] :
+theorem exists_isogeny_degree_eq_and_isAddCyclic_ker_map_iff (W' : WeierstrassCurve K)
+    [W'.IsElliptic] :
     (∃ φ : Isogeny W.toAffine W'.toAffine,
         φ.degree = m ∧ IsAddCyclic (φ.map (algebraMap K (AlgebraicClosure K))).ker) ↔
       ∃ I, W.toEllipticCurveGeom.IsCyclicSubgroup I m ∧
@@ -124,7 +125,7 @@ over `K`. -/
 theorem hasCyclicIsogeny_iff_exists_isCyclicSubgroup :
     W.HasCyclicIsogeny m ↔ ∃ I, W.toEllipticCurveGeom.IsCyclicSubgroup I m := by
   classical
-  simp only [hasCyclicIsogeny_def, exists_isogeny_degree_eq_isAddCyclic_ker_iff]
+  simp only [hasCyclicIsogeny_def, exists_isogeny_degree_eq_and_isAddCyclic_ker_map_iff]
   constructor
   · rintro ⟨_, _, I, hI, _⟩
     exact ⟨I, hI⟩
