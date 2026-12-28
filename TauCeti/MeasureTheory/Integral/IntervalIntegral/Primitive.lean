@@ -425,9 +425,9 @@ theorem eLpNorm_primitive_le_mul_eLpNorm {p : ENNReal} (hp : 1 ≤ p) {t₀ : �
 
 /-! ### Convergence of primitives -/
 
-/-- **Pointwise convergence of primitives.** Suppose that eventually along `l`, `gₙ` is a.e.
-strongly measurable and
-bounded almost everywhere by a common constant `C`.
+/-- **Pointwise convergence of primitives.** Let `l` be a countably generated filter.
+Suppose that eventually along `l`, `gₙ` is a.e. strongly measurable and bounded almost
+everywhere by a common constant `C`.
 If `gₙ → g₀` Lebesgue-almost everywhere along `l`, then
 `∫ₐᵗ gₙ → ∫ₐᵗ g₀` for all `a` and `t`. -/
 theorem tendsto_primitive_of_ae_tendsto {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
@@ -439,10 +439,10 @@ theorem tendsto_primitive_of_ae_tendsto {ι : Type*} {l : Filter ι} [l.IsCounta
     (hg.mono fun _ hn ↦ hn.restrict) (hC.mono fun _ hn ↦ hn.mono fun _ hx _ ↦ hx)
     intervalIntegrable_const (hlim.mono fun _ hx _ ↦ hx)
 
-/-- **Primitives composed with an `Lᵖ` function.** For `p < ∞` and `f ∈ Lᵖ`, suppose that
-eventually along `l`, `gₙ` is a.e. strongly measurable and bounded almost everywhere by a common
-constant `C`. If `gₙ → 0` Lebesgue-almost everywhere along `l`, then the compositions
-`x ↦ ∫₀^{f x} gₙ` tend to `0` in `Lᵖ`. -/
+/-- **Primitives composed with an `Lᵖ` function.** Let `l` be a countably generated filter.
+For `p < ∞` and `f ∈ Lᵖ`, suppose that eventually along `l`, `gₙ` is a.e. strongly measurable and
+bounded almost everywhere by a common constant `C`. If `gₙ → 0` Lebesgue-almost everywhere
+along `l`, then the compositions `x ↦ ∫₀^{f x} gₙ` tend to `0` in `Lᵖ`. -/
 theorem tendsto_eLpNorm_primitive_comp {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
     {p : ENNReal} (hp : p ≠ ⊤) {f : Ω → ℝ} (hf : MemLp f p P)
     {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {g : ι → ℝ → E}
