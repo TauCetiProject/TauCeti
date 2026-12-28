@@ -16,6 +16,7 @@ import Mathlib.Tactic.ComputeDegree
 import TauCeti.Analysis.Polynomial.InterpolationError
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Interpolation
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Nodal
+import TauCeti.LinearAlgebra.Lagrange
 
 /-!
 # Examples of the Lagrange interpolation error
@@ -49,12 +50,12 @@ open scoped Nat
 /-- Interpolating `x ↦ x ^ 2` at the nodes `0` and `1` gives the line `x ↦ x`. -/
 theorem interpolate_sq_zero_one :
     Lagrange.interpolate ({0, 1} : Finset ℝ) id (fun x ↦ x ^ 2) = X := by
-  refine (Lagrange.eq_interpolate_of_eval_eq _ (injOn_id _) ?_ fun i hi ↦ ?_).symm
-  · rw [Finset.card_pair zero_ne_one, degree_X]
-    exact_mod_cast one_lt_two
-  · rcases Finset.mem_insert.mp hi with rfl | hi
-    · simp
-    · simp [Finset.mem_singleton.mp hi]
+  have h := Lagrange.interpolate_pow_card (s := ({0, 1} : Finset ℝ)) (injOn_id _)
+  rw [Finset.card_pair zero_ne_one] at h
+  refine h.trans ?_
+  rw [Lagrange.nodal, Finset.prod_pair zero_ne_one]
+  simp only [id, map_zero, map_one, sub_zero]
+  ring
 
 /-- Interpolating `x ↦ x ^ 2` at the nodes `0` and `1` errs at `x` by `x (x - 1)`. -/
 theorem sq_sub_eval_interpolate_zero_one (x : ℝ) :
@@ -193,8 +194,7 @@ example :
     have := abs_exp_sub_eval_interpolate_chebyshevRoot_le 1 hx
     rw [h] at this
     simp only [eval_add, eval_mul, eval_C, eval_X] at this
-    norm_num at this
-    exact this
+    exact this.trans_eq (by norm_num [Nat.factorial])
   · have := exp_neg_one_div_le_exp_one_sub_eval_interpolate_chebyshevRoot 1
     rw [h] at this
     simp only [eval_add, eval_mul, eval_C, eval_X] at this
@@ -213,8 +213,7 @@ example :
     have := abs_exp_sub_eval_interpolate_chebyshevRoot_le 2 hx
     rw [h] at this
     simp only [eval_add, eval_mul, eval_pow, eval_C, eval_X] at this
-    norm_num [Nat.factorial] at this
-    exact this
+    exact this.trans_eq (by norm_num [Nat.factorial])
   · have := exp_neg_one_div_le_exp_one_sub_eval_interpolate_chebyshevRoot 2
     rw [h] at this
     simp only [eval_add, eval_mul, eval_pow, eval_C, eval_X] at this
