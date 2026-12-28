@@ -41,11 +41,11 @@ def fill (N : Type*) (n : ℕ) :
       NormalizedCubicalChain (N → I) R (n + 1) :=
   prism R (cubeContraction N) n
 
-/-- On generators the filling is the negative of the straight-line swept cube. -/
+/-- On generators the filling is the straight-line swept cube. -/
 @[simp]
 theorem fill_ofCube (N : Type*) {n : ℕ} (c : SingularCube (N → I) n) :
     fill R N n (ofCube _ R c) =
-      -ofCube _ R (SingularCube.prism (cubeContraction N) c) := by
+      ofCube _ R (SingularCube.prism (cubeContraction N) c) := by
   rw [fill, prism_ofCube]
 
 /-- The filling operator contracts the normalized cubical chains in positive degrees. -/

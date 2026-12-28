@@ -117,6 +117,21 @@ lemma legsCompl_comp [IsSeparated f] (p : I → Fin k) {T T' : Over B} (φ : T' 
   simp only [legsCompl_def, ker_graphSection_comp, ← Scheme.IdealSheafData.comap_prod,
     Scheme.IdealSheafData.compl_support_comap]
 
+/-- If `f` is separated and the legs `x'` are the base changes of the legs `x` along `φ : T' ⟶ T`,
+then the complement of the graphs of the `x'_i` is the preimage of that of the graphs of the `x_i`.
+For `x'_i = φ ≫ x_i` this is `legsCompl_comp`. -/
+lemma legsCompl_eq_preimage_of_comp_eq [IsSeparated f] (p : I → Fin k) {T T' : Over B} (φ : T' ⟶ T)
+    {x : I → (T ⟶ Over.mk f)} {x' : I → (T' ⟶ Over.mk f)} (h : ∀ i, φ ≫ x i = x' i) (j : Fin k) :
+    legsCompl p x' j = baseChangeMap f φ ⁻¹ᵁ legsCompl p x j := by
+  rw [← legsCompl_comp, funext h]
+
+/-- The graph of a leg misses `legsCompl` for the block of that leg. -/
+@[simp]
+lemma graphSection_preimage_legsCompl (p : I → Fin k) {T : Over B}
+    (x : I → (T ⟶ Over.mk f)) (i : I) : graphSection (x i) ⁻¹ᵁ legsCompl p x (p i) = ⊥ :=
+  le_bot_iff.mp fun z hz ↦ mem_legsCompl_iff_notMem_support.mp hz i rfl
+    ((graphSection (x i)).range_subset_ker_support ⟨z, rfl⟩)
+
 /-- Repeating legs does not change `legsCompl`, the complement of the scheme-theoretic images of
 their graphs. -/
 lemma legsCompl_comp_of_surjective {ζ : I → J} (hζ : ζ.Surjective) (q : J → Fin k)
