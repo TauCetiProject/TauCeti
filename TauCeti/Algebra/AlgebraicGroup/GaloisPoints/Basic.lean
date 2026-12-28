@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.FieldTheory.KrullTopology
+import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Invariant.Defs
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
@@ -217,15 +218,12 @@ theorem ofRational_injective : Function.Injective (ofRational k A L) :=
 a point is rational exactly when it is fixed by the Galois action. -/
 theorem mem_range_ofRational_iff [Algebra.IsInvariant k L (L ≃ₐ[k] L)] {x : GaloisPoints k A L} :
     x ∈ (ofRational k A L).range ↔ ∀ σ : L ≃ₐ[k] L, σ • x = x := by
-  refine ⟨by rintro ⟨y, rfl⟩ σ; exact smul_ofRational σ y, fun hx ↦ ?_⟩
-  obtain ⟨x, rfl⟩ := (equiv k A L).surjective x
-  have hx' (a : A) : x.ofConv a ∈ (Algebra.ofId k L).range :=
-    Algebra.IsInvariant.isInvariant (G := L ≃ₐ[k] L) _ fun σ ↦ by
-      rw [AlgEquiv.smul_def, ← MulEquiv.symm_apply_apply (equiv k A L) x, ← equiv_symm_smul_apply,
-        hx σ]
-  obtain ⟨y, rfl⟩ :=
-    (AlgHom.mem_mrange_mapValue_iff (FaithfulSMul.algebraMap_injective k L)).mpr hx'
-  exact ⟨y, ofRational_apply y⟩
+  simp only [smul_eq_self_iff, ← AlgHom.exists_ofId_comp_eq_iff]
+  refine ⟨?_, fun ⟨g, hg⟩ ↦ ⟨.toConv g, ?_⟩⟩
+  · rintro ⟨y, rfl⟩
+    exact ⟨y.ofConv, AlgHom.ext fun a ↦ (equiv_symm_ofRational_apply y a).symm⟩
+  · refine (equiv k A L).symm.injective (WithConv.ofConv_injective ?_)
+    exact hg ▸ AlgHom.ext fun a ↦ equiv_symm_ofRational_apply _ a
 
 variable (k A L) in
 /-- If `k` is the ring of invariants of `L`, for instance if `L/k` is a Galois extension of fields,

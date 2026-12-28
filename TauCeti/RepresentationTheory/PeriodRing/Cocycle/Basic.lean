@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RepresentationTheory.Coboundary
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.RepresentationTheory.PeriodRing.Restrict
 
 /-!

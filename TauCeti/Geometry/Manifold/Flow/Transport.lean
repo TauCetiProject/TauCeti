@@ -97,7 +97,7 @@ private theorem contMDiff_integralField :
   exact (contMDiff_equivTangentBundleProd_symm (I := 𝓘(ℝ)) (M := ℝ) (I' := I) (M' := N)).comp
     (h1.prodMk (hZ.comp contMDiff_snd))
 
-omit [FiniteDimensional ℝ E] in
+omit [FiniteDimensional ℝ E] [BoundarylessManifold I N] in
 /-- If `h` read along the trajectory of `(g, Z)` through `p` agrees, near the time `t`, with the
 first component of that trajectory, then `Z h = g` at the trajectory's point at time `t`. -/
 private theorem mvfderiv_apply_eq_of_eventuallyEq_flowOf {p : ℝ × N} {t : ℝ}

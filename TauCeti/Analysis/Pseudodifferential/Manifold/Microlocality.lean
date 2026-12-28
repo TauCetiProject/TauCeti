@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
 import TauCeti.Analysis.Distribution.WaveFrontSet.Localization
 import TauCeti.Analysis.Pseudodifferential.ProperSupport.Transpose
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Dual
 
 /-!
 # Pseudodifferential operators on a compact manifold do not enlarge wave front sets
@@ -148,7 +149,8 @@ private theorem complexComponent_pseudodifferentialDualCLM_apply
     (contMDiffOn_of_mem_maximalAtlas he) (by simp) T
   -- The component of `T ∘ Q` along `v` is `Re (v (S₁ - i Sᵢ)(T) (φ · Op(a) (ψ χ)))`.
   have hC (v : ℂ) : C v χ = ((v * D.complexPairing f).re : ℂ) := by
-    simp only [C, S, Trivialization.chartComponent_apply, pseudodifferentialDualCLM_apply]
+    simp only [C, S, Trivialization.chartComponent_apply, Complex.coe_algebraMap,
+      pseudodifferentialDualCLM_apply]
     rw [pseudodifferentialCLM_chartTest he φ ψ a (w := v • w) (f := v • f) (fun y ↦ ?_)
       (fun y ↦ ?_), ← Trivialization.re_complexPairing_complexChartComponent, map_smul,
       smul_eq_mul]
@@ -236,12 +238,8 @@ theorem IsMicrolocallySmoothAt.pseudodifferentialDualCLM
     IsMicrolocallySmoothAt (pseudodifferentialDualCLM hP T) x ξ := by
   have : MemTrivializationAtlas (Trivial.trivialization M ℂ) := ⟨mem_singleton _⟩
   -- In dimension zero every covector vanishes.
-  have hn : n ≠ 0 := by
-    rintro rfl
-    refine hξ (ContinuousLinearMap.ext fun v ↦ ?_)
-    have hv : v = 0 := Subsingleton.elim (α := CoordinateSpace 0) v 0
-    rw [hv, map_zero, _root_.zero_apply]
-  have : NeZero n := ⟨hn⟩
+  have : Nontrivial (CoordinateSpace n) := nontrivial_of_covector_ne_zero hξ
+  have : NeZero n := ⟨by simpa using (Module.finrank_pos (R := ℝ) (M := CoordinateSpace n)).ne'⟩
   -- `P` is a finite sum of chart quantizations `Qᵢ`, and `T ∘ P = ∑ᵢ T ∘ Qᵢ`.
   obtain ⟨k, e, he, φ, ψ, a, rfl⟩ := exists_eq_sum_chartQuantization hP
   obtain ⟨_, hQ⟩ : ∃ hQ : ∑ i, (e i).chartQuantization (he i) (φ i) (ψ i) (a i) ∈

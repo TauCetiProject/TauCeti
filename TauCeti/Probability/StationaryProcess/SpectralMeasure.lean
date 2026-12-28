@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PositiveDefinite.Inner
 public import TauCeti.MeasureTheory.Function.L2Space.PlaneWave
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.Bochner.Operations
+import TauCeti.Analysis.InnerProductSpace.Continuous
 import TauCeti.Analysis.InnerProductSpace.Gram.Rigidity
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
 
@@ -48,8 +49,12 @@ measure `Z` and the stochastic integrals `∫ g dZ` of the classical spectral re
 
 ## Main results
 
+* `TauCeti.IsInnerStationary.continuousAt_autocov_zero_iff`: a stationary family is continuous
+  at `0` exactly when its autocovariance is.
 * `TauCeti.IsInnerStationary.autocov_eq_integral_spectralMeasure`: the spectral measure
   represents the autocovariance, `autocov X τ = ∫ exp (2πiτξ) dμ(ξ)`.
+* `TauCeti.IsInnerStationary.charFun_spectralMeasure`: the characteristic function of the
+  spectral measure at `2πτ` is `autocov X τ`.
 * `MeasureTheory.Measure.eq_spectralMeasure` and
   `TauCeti.IsInnerStationary.autocov_eq_integral_iff_eq_spectralMeasure`: it is the only finite
   measure doing so.
@@ -64,6 +69,8 @@ measure `Z` and the stochastic integrals `∫ g dZ` of the classical spectral re
   family.
 * `TauCeti.IsInnerStationary.eq_spectralIsometry`: it is the only linear isometry with these
   values.
+* `TauCeti.IsInnerStationary.norm_spectralIsometry_indicatorConstLp_sq`: the image of the indicator
+  of a measurable set `s` has squared norm `μ(s)`.
 
 ## References
 
@@ -132,6 +139,15 @@ theorem IsInnerStationary.autocov_neg (hX : IsInnerStationary ℂ X) (τ : ℝ) 
     autocov X (-τ) = conj (autocov X τ) := by
   simp only [autocov_def, hX.inner_neg]
 
+/-- **Mean-square continuity in terms of the autocovariance.** A stationary family is continuous at
+`0` exactly when its autocovariance is: its norm is constant, so `X τ` converges to `X 0` as soon as
+`⟪X 0, X τ⟫` converges to `⟪X 0, X 0⟫`. -/
+theorem IsInnerStationary.continuousAt_autocov_zero_iff (hX : IsInnerStationary ℂ X) :
+    ContinuousAt (autocov X) 0 ↔ ContinuousAt X 0 := by
+  refine ⟨fun h => ?_, fun h => (hX.continuous_of_continuousAt_zero h).autocov.continuousAt⟩
+  exact tendsto_of_tendsto_inner_of_norm_eq (𝕜 := ℂ) (.of_forall hX.norm_apply_eq)
+    (by simpa only [ContinuousAt, funext (autocov_def X)] using h)
+
 /-- The time-reversed autocovariance of a stationary family is positive definite. -/
 theorem IsInnerStationary.isPositiveDefiniteSub_autocov_neg (hX : IsInnerStationary ℂ X) :
     IsPositiveDefiniteSub fun τ => autocov X (-τ) := by
@@ -160,6 +176,15 @@ theorem IsInnerStationary.autocov_eq_integral_spectralMeasure (hX : IsInnerStati
     autocov X τ = ∫ ξ, Complex.exp (2 * π * ξ * τ * I) ∂(spectralMeasure X) := by
   simp_rw [← fourierAtom_neg_real, spectralMeasure_def, integral_fourierAtom_bochnerMeasure
     (hX.continuous_autocov_neg hc) hX.isPositiveDefiniteSub_autocov_neg, neg_neg]
+
+/-- The autocovariance at lag `τ` is the characteristic function of the spectral measure at the
+angular lag `2πτ`. -/
+theorem IsInnerStationary.autocov_eq_charFun_spectralMeasure (hX : IsInnerStationary ℂ X)
+    (hc : ContinuousAt X 0) (τ : ℝ) : autocov X τ = charFun (spectralMeasure X) (2 * π * τ) := by
+  rw [hX.autocov_eq_integral_spectralMeasure hc, charFun_apply_real]
+  congr! 3 with ξ
+  push_cast
+  ring
 
 /-- **Characterisation of the spectral measure.** For a stationary family continuous at `0`, a
 finite measure `μ` represents the autocovariance as `autocov X τ = ∫ exp (2πiτξ) dμ(ξ)` exactly
@@ -239,6 +264,15 @@ theorem IsInnerStationary.inner_expLp_spectralMeasure (hX : IsInnerStationary �
   rw [Measure.inner_expLp_two_pi_mul, hX.inner_eq_autocov,
     hX.autocov_eq_integral_spectralMeasure hc]
 
+/-- The characteristic function of the spectral measure of a stationary family continuous at `0` is
+the autocovariance, in angular units: its value at `2πτ` is `autocov X τ`. -/
+theorem IsInnerStationary.charFun_spectralMeasure (hX : IsInnerStationary ℂ X)
+    (hc : ContinuousAt X 0) (τ : ℝ) :
+    charFun (spectralMeasure X) (2 * π * τ) = autocov X τ := by
+  rw [autocov_def]
+  simpa only [Measure.inner_expLp_expLp, mul_zero, sub_zero] using
+    hX.inner_expLp_spectralMeasure hc 0 τ
+
 end Seminormed
 
 section Isometry
@@ -299,6 +333,16 @@ theorem IsInnerStationary.range_spectralIsometry (hX : IsInnerStationary ℂ X)
     funext (hX.spectralIsometry_expLp hc)
   rw [(hX.spectralIsometry hc).range_eq_topologicalClosure_span_comp
     (Measure.span_expLp_two_pi_mul_closure_eq_top (spectralMeasure X)), hUe]
+
+/-- The image under the spectral isometry of the indicator of a measurable set `s` has squared norm
+the spectral mass of `s`. In the classical notation it is the value `Z(s)` of the orthogonal random
+measure, and this is `‖Z(s)‖² = μ(s)`. -/
+theorem IsInnerStationary.norm_spectralIsometry_indicatorConstLp_sq (hX : IsInnerStationary ℂ X)
+    (hc : ContinuousAt X 0) {s : Set ℝ} (hs : MeasurableSet s) :
+    ‖hX.spectralIsometry hc (indicatorConstLp 2 hs (measure_ne_top _ _) 1)‖ ^ 2 =
+      (spectralMeasure X).real s := by
+  rw [LinearIsometry.norm_map, norm_indicatorConstLp two_ne_zero ENNReal.ofNat_ne_top,
+    norm_one, one_mul, ENNReal.toReal_ofNat, ← Real.sqrt_eq_rpow, Real.sq_sqrt measureReal_nonneg]
 
 end Isometry
 

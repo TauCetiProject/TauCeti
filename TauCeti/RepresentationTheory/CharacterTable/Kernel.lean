@@ -40,12 +40,8 @@ to the unipotent matrix with off-diagonal entry `n` has character constantly `2`
 where the hypothesis is explicit, then for one of finite order; the statements about the whole
 kernel assume `IsMulTorsion G`, which a finite group satisfies by `isOfFinOrder_of_finite`.
 
-The restriction to `ℂ` is inherited from `Module.End.trace_eq_finrank_iff`, and is one of proof
-rather than of substance: the equivalence holds over any field of characteristic zero, the
-eigenvalues generating a cyclotomic subfield of the algebraic closure that embeds into `ℂ`. What the
-proof compares are the real parts of the eigenvalues, which is what such an embedding buys; the
-descent along one is not carried out, and `ℂ` is where the character theory downstream of this file
-works.
+The statements here are over `ℂ`, where the character theory downstream of this file works.
+`Module.End.trace_eq_finrank_iff` itself holds over any field of characteristic zero.
 
 The kernel description turns a character computation into a normal subgroup, as used in the
 character-theoretic proof of Frobenius's theorem. The exceptional characters of

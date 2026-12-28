@@ -105,6 +105,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 include hK
 
+omit [I.Boundaryless] in
 /-- **The exponential differential detects fixed tangent vectors.** Let a group act by isometries
 fixing `p`, and let `w` be a tangent vector at `p` fixed by every differential `d(k •)_p`, such that
 the differential `D` of `exp_p` at `w` is injective. Then a tangent vector `v` at `p` is fixed by
@@ -128,6 +129,7 @@ theorem comap_mfderiv_riemannianExp_fixedTangentSubspace {p : M} (hp : p ∈ fix
   rw [mfderiv_smul_mfderiv_riemannianExp (hK k) (hp k) (hw k)]
   exact hinj.eq_iff
 
+omit [I.Boundaryless] in
 /-- **The fixed tangent subspaces along the exponential image of a fixed vector.** For a group
 acting by isometries fixing `p`, and a vector `w` of a normal domain at `p` fixed by every
 differential `d(k •)_p`, the fixed tangent subspace at `exp_p w` has the same dimension as that

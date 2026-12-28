@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Exponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Atlas.Equiv
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Morrey
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 public import TauCeti.Topology.VectorBundle.RestrictScalars
@@ -33,7 +34,8 @@ multiplication by `i` in the fibre. It commutes with lowering the exponent
 (`TauCeti.SobolevSection.ofExponentLEL_complexStructureL`), so the inclusions between Sobolev
 spaces of different exponents are complex linear. It does not depend on the atlas: the change of
 atlas `TauCeti.SobolevSection.changeAtlas`, the identity on the underlying sections, commutes with
-it (`TauCeti.SobolevSection.changeAtlas_almostComplexStructure`).
+it (`TauCeti.SobolevSection.changeAtlas_almostComplexStructure`). So does the action of a smooth
+complex linear bundle map (`TauCeti.SobolevSection.bundleMapL_almostComplexStructure`).
 
 ## Main definitions
 
@@ -43,6 +45,8 @@ it (`TauCeti.SobolevSection.changeAtlas_almostComplexStructure`).
 
 * `TauCeti.SobolevSection.changeAtlas_almostComplexStructure`: the change of atlas is complex
   linear.
+* `TauCeti.SobolevSection.bundleMapL_almostComplexStructure`: the action of a complex linear bundle
+  map is complex linear.
 -/
 
 public section
@@ -50,7 +54,7 @@ public section
 noncomputable section
 
 open Bundle MeasureTheory
-open scoped Manifold ENNReal
+open scoped Manifold ENNReal ContDiff
 
 namespace TauCeti
 
@@ -146,6 +150,32 @@ theorem changeAtlas_almostComplexStructure [IsManifold 𝓘(ℝ, ℂ) 1 M]
   obtain ⟨s, hs⟩ := exists_ae_eq_coord w
   exact changeAtlas_eq_of_ae_eq_coord h (fun i ↦ chartValueL_complexStructureL_ae_coord (hs i))
     fun i' ↦ chartValueL_complexStructureL_ae_coord (chartValueL_changeAtlas_ae h hs i')
+
+/-- **Complex bundle maps are complex linear on Sobolev sections.** The map
+`W^{k,p}(V) → W^{k,p}(W)` induced by a smooth complex bundle map `Φ`
+(`TauCeti.SobolevSection.bundleMapL`) commutes with multiplication by `i`. -/
+theorem bundleMapL_almostComplexStructure [IsManifold 𝓘(ℝ, ℂ) ∞ M]
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace ℂ G] [IsScalarTower ℝ ℂ G]
+    [FiniteDimensional ℝ G]
+    {W : M → Type*} [TopologicalSpace (TotalSpace G W)] [∀ x, AddCommGroup (W x)]
+    [∀ x, Module ℝ (W x)] [∀ x, Module ℂ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)]
+    [∀ x, TopologicalSpace (W x)] [∀ x, IsTopologicalAddGroup (W x)]
+    [∀ x, ContinuousSMul ℝ (W x)] [FiberBundle G W] [VectorBundle ℂ G W]
+    [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)]
+    [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, ℂ)]
+    (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt G W (A.center i)).baseSet)
+    {Φ : ∀ x, V x →L[ℂ] W x}
+    (hΦ : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F →L[ℝ] G)) ∞ fun x ↦
+      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x ((Φ x).restrictScalars ℝ))
+    (w : SobolevSection A μ p k) :
+    bundleMapL A h hΦ μ p k (almostComplexStructure A μ p k w) =
+      almostComplexStructure (A.ofBaseSet h) μ p k (bundleMapL A h hΦ μ p k w) := by
+  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
+  rw [almostComplexStructure_apply, almostComplexStructure_apply]
+  refine eq_of_ae_eq_coord (s := fun x ↦ Complex.I • Φ x (s x)) (fun i ↦ ?_) fun i ↦
+    chartValueL_complexStructureL_ae_coord (chartValueL_bundleMapL_ae_coord hs i)
+  simpa using chartValueL_bundleMapL_ae_coord (h := h) (hΦ := hΦ)
+    (fun j ↦ chartValueL_complexStructureL_ae_coord (hs j)) i
 
 /-- **Multiplication by `i` on continuous representatives.** When the elements of `W^{k,p}(V)`
 have continuous representatives (`TauCeti.SobolevSection.toSection`), the continuous

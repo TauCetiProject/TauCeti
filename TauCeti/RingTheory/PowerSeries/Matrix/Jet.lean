@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Data.Matrix.Basic
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.ScalarFactorLift
+import TauCeti.RingTheory.PowerSeries.Jacobson
 public import TauCeti.RingTheory.PowerSeries.Jet.Rescale
 public import TauCeti.RingTheory.PowerSeries.Matrix.Basic
 
@@ -23,7 +26,15 @@ operators `Aσ` and `Bσ` with `σ(X) = a X`, a map `F` from the second module t
 satisfies `A σ(F) = F B`. Here `A` and `B` are operator matrices (inverse system matrices
 when invertible).
 
+A single jet of length `N > d` detects whether a right multiple of a rectangular
+matrix is `X ^ d` times the identity. A lift keeps the coefficients in degrees below
+`N - d`, including when the base has nilpotents.
+
 ## Main results
+
+* `matrix_map_jet_eq_iff` characterizes congruence by a scalar factor of the difference.
+* `exists_mul_eq_X_pow_smul_one_of_map_jet_eq` corrects an approximate solution.
+* `exists_mul_eq_X_pow_smul_one_iff_jet` tests solvability at a single level.
 
 * `existsUnique_forall_map_jet_eq` reconstructs a matrix from its jets.
 * `mul_map_rescale_eq_mul_iff_forall_jet` detects the intertwining equation on jets.
@@ -147,5 +158,54 @@ theorem existsUnique_mul_map_rescale_eq_mul_and_forall_map_jet_eq
   rw [hF, h]
 
 end CompatibleJets
+
+section RightInverse
+
+variable {m n : Type*}
+
+/-- Two matrices have the same jet of length `N` precisely when their difference
+is `X ^ N` times a matrix of power series. -/
+theorem matrix_map_jet_eq_iff {A B : Matrix m n R⟦X⟧} {N : ℕ} :
+    A.map (jet R N) = B.map (jet R N) ↔ ∃ C, A - B = (X ^ N : R⟦X⟧) • C := by
+  rw [← Matrix.map_eq_zero_iff_exists_eq_smul (f := jet R N) ker_jet,
+    Matrix.map_sub _ (map_sub (jet R N)), sub_eq_zero]
+
+variable [DecidableEq m] [Fintype n]
+
+/-- If `A * B = X ^ d • 1` modulo `X ^ N` and `d < N`, then there is an exact solution
+agreeing with `B` modulo `X ^ (N - d)`. -/
+theorem exists_mul_eq_X_pow_smul_one_of_map_jet_eq
+    {A : Matrix m n R⟦X⟧} {B : Matrix n m R⟦X⟧} {d N : ℕ} (hd : d < N)
+    (h : (A * B).map (jet R N) = ((X ^ d : R⟦X⟧) • (1 : Matrix m m R⟦X⟧)).map (jet R N)) :
+    ∃ D : Matrix n m R⟦X⟧, A * D = (X ^ d : R⟦X⟧) • (1 : Matrix m m R⟦X⟧) ∧
+      D.map (jet R (N - d)) = B.map (jet R (N - d)) := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · exact ⟨B, Subsingleton.elim _ _, rfl⟩
+  have hm : Finite m := finite_of_map_coeff_mul_eq_one (A := A) (B := B) (d := d) (by
+    ext i j
+    have hij := jet_eq_jet_iff.mp (congrArg (fun M ↦ M i j) h) d hd
+    rw [Matrix.map_apply, hij]
+    by_cases he : i = j <;> simp [Matrix.one_apply, he, smul_eq_mul])
+  obtain ⟨C, hC⟩ := matrix_map_jet_eq_iff.mp h
+  have hX : (X : R⟦X⟧) ∈ Ring.jacobson R⟦X⟧ := by simp [mem_jacobson_iff]
+  obtain ⟨D, hD, hDB⟩ := Matrix.exists_mul_eq_pow_smul_one_of_mem_jacobson hX hd
+    (sub_eq_iff_eq_add'.mp hC)
+  exact ⟨D, hD, matrix_map_jet_eq_iff.mpr hDB⟩
+
+/-- The equation `A * B = X ^ d • 1` has a solution if and only if it has one
+modulo `X ^ N`, for any single `N > d`. -/
+theorem exists_mul_eq_X_pow_smul_one_iff_jet (A : Matrix m n R⟦X⟧) {d N : ℕ} (hd : d < N) :
+    (∃ B : Matrix n m R⟦X⟧, A * B = (X ^ d : R⟦X⟧) • (1 : Matrix m m R⟦X⟧)) ↔
+      ∃ B, A.map (jet R N) * B = jet R N (X ^ d) • (1 : Matrix m m _) := by
+  constructor
+  · rintro ⟨B, h⟩
+    exact ⟨B.map (jet R N), Matrix.map_mul_eq_smul_one (jet R N).toRingHom h⟩
+  · rintro ⟨Y, hY⟩
+    obtain ⟨B, rfl⟩ := Matrix.map_surjective jet_surjective Y
+    rw [← Matrix.map_mul, ← Matrix.map_smul_one] at hY
+    obtain ⟨D, hD, -⟩ := exists_mul_eq_X_pow_smul_one_of_map_jet_eq hd hY
+    exact ⟨D, hD⟩
+
+end RightInverse
 
 end PowerSeries

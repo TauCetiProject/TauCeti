@@ -155,13 +155,9 @@ to a coboundary modulo `f`: `f s = x - d w` for some `w ∈ Cⁿ` and `s ∈ C�
 lemma homologyπ_principalDecalageToCycles_eq_zero_iff {n : ℤ}
     (x : C.decalageSubmodule f (n + 1)) :
     (C.moduleCatQuotSMulTop f).homologyπ (n + 1) (C.principalDecalageToCycles f hC (n + 1) x) = 0 ↔
-      ∃ (w : C.X n) (s : C.X (n + 1)), f • s = x.val - C.d n (n + 1) w := by
-  rw [moduleCat_homologyπ_eq_zero_iff_exists_d_eq _
-      (by simp : (ComplexShape.up ℤ).prev (n + 1) = n),
-    (C.moduleCatToQuotSMulTop_f_surjective f n).exists]
-  refine exists_congr fun w ↦ ?_
-  rw [moduleCatQuotSMulTop_d_moduleCatToQuotSMulTop_f_apply,
-    iCycles_principalDecalageToCycles_apply, eq_comm, moduleCatToQuotSMulTop_f_apply_eq_iff]
+      ∃ (w : C.X n) (s : C.X (n + 1)), f • s = x.val - C.d n (n + 1) w :=
+  homologyπ_moduleCatQuotSMulTop_eq_zero_iff (by simp)
+    (C.iCycles_principalDecalageToCycles_apply hC x).symm
 
 /-- **The Bockstein map on `E_f(C)`.** For `x ∈ E_f(C)ⁿ`, the Bockstein map sends the class of
 `x` modulo `f` to the class of `d x / f` modulo `f`. -/

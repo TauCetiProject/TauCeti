@@ -35,6 +35,8 @@ No finiteness is assumed of `M` or `I`.
 * `Module.Grassmannian.map_squareZeroLift_eq`: compatibility with a change of the algebra `A` and
   the module `I`.
 * `Module.Grassmannian.map_trivSqZeroExtMap_squareZeroLift`: naturality in `I`.
+* `Module.Grassmannian.map_trivSqZeroExtMap_coprod_squareZeroLift`: the images of the deformation
+  over `A ⊕ (I × J)` with given components.
 
 ## References
 
@@ -325,6 +327,22 @@ theorem map_trivSqZeroExtMap_squareZeroLift {J : Type w} [AddCommGroup J] [Modul
   intro n t ht
   rw [AlgHom.toLinearMap_id, LinearMap.rTensor_id_apply]
   exact ⟨n.property, by rw [LinearMap.comp_apply, Subtype.coe_eta, ht, rTensor_coeffMkQ]⟩
+
+/-- The deformation of `N` over `A ⊕ (I × J)` with components `φ` and `ψ` is carried by
+`f : I → L` and `g : J → L` to the deformation along the sum of the images of `φ` and `ψ`. -/
+theorem map_trivSqZeroExtMap_coprod_squareZeroLift {J L : Type w} [AddCommGroup J] [Module A J]
+    [Module Aᵐᵒᵖ J] [IsCentralScalar A J] [Module R J] [IsScalarTower R A J] [AddCommGroup L]
+    [Module A L] [Module Aᵐᵒᵖ L] [IsCentralScalar A L] [Module R L] [IsScalarTower R A L]
+    (f : I →ₗ[A] L) (g : J →ₗ[A] L)
+    (φ : N.toSubmodule →ₗ[A] I ⊗[A] ((A ⊗[R] M) ⧸ N.toSubmodule))
+    (ψ : N.toSubmodule →ₗ[A] J ⊗[A] ((A ⊗[R] M) ⧸ N.toSubmodule)) :
+    map ((TrivSqZeroExt.map (f.coprod g)).restrictScalars R) (N.squareZeroLift
+        ((LinearMap.inl A I J).rTensor _ ∘ₗ φ + (LinearMap.inr A I J).rTensor _ ∘ₗ ψ)) =
+      N.squareZeroLift (f.rTensor _ ∘ₗ φ + g.rTensor _ ∘ₗ ψ) := by
+  rw [map_trivSqZeroExtMap_squareZeroLift]
+  congr 1
+  ext n
+  simp [← LinearMap.rTensor_comp_apply]
 
 end Naturality
 

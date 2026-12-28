@@ -34,6 +34,10 @@ by centering along this projection shows that bounded mean-zero functions are de
 ## Main results
 
 * `MeasureTheory.Measure.mem_meanZeroL2_iff`: `f ∈ P.meanZeroL2 𝕜 ↔ ∫ x, f x ∂P = 0`.
+* `MeasureTheory.Measure.meanZeroL2_eq_orthogonal_span_const_one`: for scalar functions,
+  `L²₀(P)` is the orthogonal complement of the constant class `1`.
+* `MeasureTheory.Measure.const_mem_meanZeroL2_iff`: a constant class is mean-zero only if it
+  vanishes, for a nonzero measure.
 * `MeasureTheory.Measure.isClosed_meanZeroL2`, `MeasureTheory.Measure.completeSpace_meanZeroL2`:
   `L²₀(P)` is closed and complete.
 * `MeasureTheory.Measure.hasOrthogonalProjection_range_constₗ`,
@@ -86,6 +90,24 @@ theorem mem_meanZeroL2_iff {P : Measure X} [IsFiniteMeasure P] {𝕜 E : Type*} 
   simp only [LinearMap.mem_range, Lp.constₗ_apply, forall_exists_index, forall_apply_eq_imp_iff,
     L2.inner_const_left]
   exact ⟨fun h ↦ inner_self_eq_zero.mp (h _), fun h c ↦ by rw [h, inner_zero_right]⟩
+
+/-- For scalar functions, `L²₀(P)` is the orthogonal complement of the line spanned by the
+constant class `1`. -/
+theorem meanZeroL2_eq_orthogonal_span_const_one (P : Measure X) [IsFiniteMeasure P] (𝕜 : Type*)
+    [RCLike 𝕜] : meanZeroL2 P 𝕜 (E := 𝕜) = (𝕜 ∙ Lp.const 2 P (1 : 𝕜))ᗮ := by
+  rw [meanZeroL2_def, Lp.range_constₗ_eq_span_const_one]
+
+/-- On a finite nonzero measure space, a constant class is mean-zero only if it vanishes. -/
+@[simp]
+theorem const_mem_meanZeroL2_iff {P : Measure X} [IsFiniteMeasure P] [NeZero P] {𝕜 E : Type*}
+    [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {c : E} :
+    Lp.const 2 P c ∈ meanZeroL2 P 𝕜 ↔ c = 0 := by
+  refine ⟨fun h ↦ Lp.const_eq_zero_iff.1 (Submodule.disjoint_def.1
+    (Submodule.orthogonal_disjoint (LinearMap.range (Lp.constₗ 2 P 𝕜 : E →ₗ[𝕜] Lp E 2 P))) _
+    (LinearMap.mem_range_self _ c) h), ?_⟩
+  rintro rfl
+  rw [map_zero]
+  exact zero_mem _
 
 /-- The mean-zero subspace `L²₀(P)` is closed in `Lp E 2 P`. -/
 theorem isClosed_meanZeroL2 (P : Measure X) [IsFiniteMeasure P] (𝕜 : Type*) {E : Type*} [RCLike 𝕜]

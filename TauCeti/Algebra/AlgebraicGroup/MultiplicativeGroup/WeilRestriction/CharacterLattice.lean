@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Functoriality
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
@@ -41,7 +42,8 @@ lattice is `ℤ²`, and complex conjugation exchanges the two basis vectors.
 In the namespace `TauCeti.Algebra.WeilRestriction`:
 
 * `multiplicativeGroupCharacter τ`: the character `χ_τ` of `Res_{B/K} 𝔾ₘ` over `Ω`.
-* `apply_multiplicativeGroupCharacter`: the value of `χ_τ` at a point.
+* `apply_multiplicativeGroupCharacter`, `val_characterValue_multiplicativeGroupCharacter`: the value
+  of `χ_τ` at a point.
 * `smul_multiplicativeGroupCharacter`: `σ • χ_τ = χ_{σ • τ}`.
 * `multiplicativeGroupSplitting`: the bialgebra isomorphism
   `Ω[ℤ^{Hom_K(B, Ω)}] ≃ₐc[Ω] Ω ⊗[K] Res_{B/K} 𝔾ₘ`, for a field `Ω` that splits `B`.
@@ -116,6 +118,17 @@ theorem apply_multiplicativeGroupCharacter {R : Type*} [CommRing R] [Algebra K R
   induction y with
   | add y z hy hz => simp only [map_add, hy, hz]
   | tmul b w => simp [Algebra.smul_def]
+
+/-- The value of the character `χ_τ` at the point of `Res_{B/K} 𝔾ₘ` with unit `u` of `B ⊗[K] R` is
+`(τ ⊗ R)(u)`, where `τ ⊗ R` sends `b ⊗ r` to `τ(b) r`. -/
+theorem val_characterValue_multiplicativeGroupCharacter {R : Type*} [CommRing R] [Algebra K R]
+    [Algebra Ω R] [IsScalarTower K Ω R] (τ : B →ₐ[K] Ω)
+    (x : WithConv (WeilRestriction K B B[T;T⁻¹] →ₐ[K] R)) :
+    ((multiplicativeGroupCharacter τ).characterValue R
+        (AlgHom.baseChangePointsMulEquiv (K := Ω) x) : R) =
+      Algebra.TensorProduct.productMap ((IsScalarTower.toAlgHom K Ω R).comp τ) (AlgHom.id K R)
+        (multiplicativeGroupPoints K B R x : B ⊗[K] R) := by
+  simpa using apply_multiplicativeGroupCharacter τ x.ofConv
 
 /-- **Automorphisms of the coefficients permute the characters `χ_τ`**: an automorphism `σ` of `Ω`
 over `K` sends `χ_τ` to `χ_{σ ∘ τ}`. -/

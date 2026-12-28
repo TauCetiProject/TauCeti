@@ -16,7 +16,8 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
 # Darboux sums and decreasing integrable functions
 
 A decreasing integrable function on a half-line is nonnegative
-(`AntitoneOn.nonneg_of_integrableOn_Ioi`). The upper and lower uniform-mesh Darboux sums of a
+(`AntitoneOn.nonneg_of_integrableOn_Ioi`, and `Antitone.nonneg_of_integrableOn_Ioi_toNNReal` for a
+function on `ℝ≥0`). The upper and lower uniform-mesh Darboux sums of a
 decreasing function on the positive half-line converge exactly when it is integrable
 (`AntitoneOn.summable_mul_natCast_iff`), and then they bracket its integral. Their difference is
 exactly the mesh
@@ -64,7 +65,7 @@ Its Applications*, vol. II, second edition, Chapter XI, in the key renewal theor
 public section
 
 open Set MeasureTheory Filter
-open scoped Topology
+open scoped NNReal Topology
 
 namespace AntitoneOn
 
@@ -79,6 +80,13 @@ theorem nonneg_of_integrableOn_Ioi {a x : ℝ} (hf : AntitoneOn f (Ici a))
       ENNReal.one_ne_top (s := Ioi x) (by simp) (neg_pos.2 h)
   rw [Real.norm_eq_abs] at hlt
   linarith [hf hx (hx.trans (le_of_lt hy)) (le_of_lt hy), neg_abs_le (f y)]
+
+/-- A decreasing function on `ℝ≥0` that is integrable on `(0, ∞)` is nonnegative. -/
+theorem _root_.Antitone.nonneg_of_integrableOn_Ioi_toNNReal {h : ℝ≥0 → ℝ} (hh : Antitone h)
+    (hi : IntegrableOn (fun x : ℝ => h x.toNNReal) (Ioi 0)) (x : ℝ≥0) : 0 ≤ h x := by
+  have hf : AntitoneOn (fun x : ℝ => h x.toNNReal) (Ici 0) :=
+    fun _ _ _ _ hab => hh (Real.toNNReal_mono hab)
+  simpa using hf.nonneg_of_integrableOn_Ioi hi x.coe_nonneg
 
 /-- **Integral test with a mesh.** The samples of a decreasing function on `[0, ∞)` at the
 multiples of a positive `δ`, including the value at zero, are summable exactly when the function

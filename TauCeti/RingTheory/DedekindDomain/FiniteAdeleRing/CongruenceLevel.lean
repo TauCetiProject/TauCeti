@@ -57,6 +57,8 @@ in `K(N)` for the product `N` of the distinct places `w i`. In particular the ma
   `TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL`, with entrywise membership
   criteria `mem_principalLevel_iff`, `mem_level1_iff` and `mem_level0_iff`, all instances of
   `mem_map_integralGL_iff`.
+* `IsDedekindDomain.FiniteAdeleRing.level0Equiv K N`: the isomorphism of `K₀(NÔ) ≤ GL₂(Ô)`, the
+  integral matrices with lower-left entry in `NÔ`, with `K₀(N)`.
 * `IsDedekindDomain.FiniteAdeleRing.exists_apply_sub_one_eq_mul_of_mem_principalLevel`: for
   `N ⊆ c R`, the entries of `g - 1`, `g ∈ K(N)`, are multiples of `c` in `𝒪_v` at every place `v`.
 * `IsDedekindDomain.FiniteAdeleRing.mem_principalLevel_iff_forall_places` and
@@ -176,6 +178,17 @@ theorem level0_def (N : Ideal R) :
     level0 K N = (GL2K0 (completedIdeal K N)).map (integralGL K (Fin 2)) :=
   (rfl)
 
+/-- `K₀(N)` as the group of integral matrices with lower-left entry in `NÔ`. -/
+def level0Equiv (N : Ideal R) : GL2K0 (completedIdeal K N) ≃* level0 K N :=
+  ((GL2K0 _).equivMapOfInjective _ (integralGL_injective K (Fin 2))).trans
+    (MulEquiv.subgroupCongr (level0_def K N).symm)
+
+/-- The matrix underlying `level0Equiv K N g` is the image of `g` in `GL₂(𝔸_f)`. -/
+@[simp]
+theorem coe_level0Equiv (N : Ideal R) (g : GL2K0 (completedIdeal K N)) :
+    (level0Equiv K N g : GL (Fin 2) 𝔸ᶠ[R, K]) = integralGL K (Fin 2) g :=
+  (rfl)
+
 variable {K ι}
 
 /-- Entrywise membership in `K(N)`: integral entries, integral inverse entries, and every entry of
@@ -199,16 +212,11 @@ theorem exists_apply_sub_one_eq_mul_of_mem_principalLevel {N : Ideal R} {c : R}
     ∃ a : v.adicCompletionIntegers K, (g : Matrix ι ι 𝔸ᶠ[R, K]) i j v -
       (1 : Matrix ι ι (v.adicCompletion K)) i j = algebraMap R (v.adicCompletion K) c * a := by
   obtain ⟨hint, -, h⟩ := mem_principalLevel_iff.mp hg
-  obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp
-    ((completedIdeal_mono K hN).trans_eq (completedIdeal_span_singleton (K := K) c) (h i j))
-  refine ⟨⟨(a : 𝔸ᶠ[R, K]) v, mem_integralAdeles.mp a.property v⟩, ?_⟩
-  have hv := congrArg (fun z : integralAdeles R K ↦ (z : 𝔸ᶠ[R, K]) v) ha
-  have hc : algebraMap R 𝔸ᶠ[R, K] c v = algebraMap R (v.adicCompletion K) c := by
-    rw [IsScalarTower.algebraMap_apply R K 𝔸ᶠ[R, K], algebraMap_apply_eq_algebraMap,
-      ← IsScalarTower.algebraMap_apply]
+  obtain ⟨a, ha⟩ := exists_apply_eq_mul_of_mem_completedIdeal hN (h i j) v
+  refine ⟨a, ?_⟩
   rcases eq_or_ne i j with rfl | hij
-  · simpa [mul_comm, hc] using hv.symm
-  · simpa [hij, mul_comm, hc] using hv.symm
+  · simpa using ha
+  · simpa [hij] using ha
 
 /-- The principal level `K(N)` is stable under the inverse transpose `g ↦ (gᵀ)⁻¹`. -/
 @[simp]

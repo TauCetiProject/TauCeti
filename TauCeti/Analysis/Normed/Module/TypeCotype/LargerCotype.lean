@@ -25,7 +25,8 @@ exponent `q`,
 at every length (`TauCeti.TypeCotype.cotypeAt_le_mul_eLpNorm_mul_cotypeAt`) and uniformly
 (`TauCeti.TypeCotype.cot_le_mul_eLpNorm_mul_cot`). Thus finite cotype for a symmetric law with
 enough moments gives finite unit cotype at every larger exponent, with an explicit constant. For
-`r = 2q` the required moment is `s = 6q`.
+`r = 2q` the required moment is `s = 6q` and the numerical factor is at most four
+(`TauCeti.TypeCotype.cot_two_mul_le_four_mul_eLpNorm_mul_cot`).
 
 The proof orders the vectors by decreasing length and applies the `ν`-cotype test to the vectors
 `(k + 1) ^ (-b) xₖ`, with `b = (1/q - 1/r)/2`. Contraction with random coefficients
@@ -251,5 +252,35 @@ theorem cot_le_mul_eLpNorm_mul_cot (hν : SymmetricLaw 𝕜 id ν) (hu : u.IsUni
       eLpNorm id (3 * r * q / (r - q)) ν * cot E ν q q := by
   rw [cot_def, cot_def, ENNReal.mul_iSup]
   exact iSup_mono fun n ↦ cotypeAt_le_mul_eLpNorm_mul_cotypeAt hν hu hq hqr hr hmem h₀
+
+/-- **Unit cotype at the doubled exponent.** Let `ν` be a field-symmetric coefficient law, `u` a
+unit law and `1 ≤ q < ∞`. If `ν` has a finite nonzero moment `‖ξ‖ₛ` of order `s = 6q`, then
+`cᵘ(2q;2q) ≤ 4 ‖ξ‖ₛ cᵛ(q;q)`. -/
+theorem cot_two_mul_le_four_mul_eLpNorm_mul_cot (hν : SymmetricLaw 𝕜 id ν) (hu : u.IsUnitLaw)
+    (hq : 1 ≤ q) (hq' : q ≠ ∞) (hmem : MemLp id (6 * q) ν) (h₀ : eLpNorm id (6 * q) ν ≠ 0) :
+    cot E u (2 * q) (2 * q) ≤ 4 * eLpNorm id (6 * q) ν * cot E ν q q := by
+  have hq0 : q ≠ 0 := (zero_lt_one.trans_le hq).ne'
+  have hsub : 2 * q - q = q := by rw [two_mul, ENNReal.add_sub_cancel_right hq']
+  have hexp : 3 * (2 * q) * q / (2 * q - q) = 6 * q := by
+    rw [hsub, ENNReal.mul_div_cancel_right hq0 hq']
+    ring
+  have hratio : (2 * q + q) / (2 * q - q) = 3 := by
+    rw [hsub, show 2 * q + q = 3 * q by ring, ENNReal.mul_div_cancel_right hq0 hq']
+  have hqr : q < 2 * q := by
+    simpa only [two_mul] using ENNReal.lt_add_right hq' hq0
+  have hr : 2 * q ≠ ∞ := ENNReal.mul_ne_top ENNReal.ofNat_ne_top hq'
+  have h2 : 2 ≤ (2 * q).toReal := by
+    have := (ENNReal.toReal_le_toReal ENNReal.one_ne_top hq').2 hq
+    simp only [ENNReal.toReal_mul, ENNReal.toReal_ofNat, ENNReal.toReal_one] at this ⊢
+    linarith
+  have h := cot_le_mul_eLpNorm_mul_cot (E := E) hν hu hq hqr hr (hexp ▸ hmem) (hexp ▸ h₀)
+  rw [hexp, hratio] at h
+  refine h.trans (mul_le_mul' (mul_le_mul' ?_ le_rfl) le_rfl)
+  have hp : (3 : ℝ≥0∞) ^ (2 * q).toReal⁻¹ ≤ 2 := by
+    rw [ENNReal.rpow_inv_le_iff (by linarith)]
+    calc (3 : ℝ≥0∞) ≤ 2 ^ (2 : ℝ) := by norm_num
+      _ ≤ 2 ^ (2 * q).toReal := ENNReal.rpow_le_rpow_of_exponent_le (by norm_num) h2
+  calc (2 : ℝ≥0∞) * 3 ^ (2 * q).toReal⁻¹ ≤ 2 * 2 := mul_le_mul' le_rfl hp
+    _ = 4 := by norm_num
 
 end TauCeti.TypeCotype
