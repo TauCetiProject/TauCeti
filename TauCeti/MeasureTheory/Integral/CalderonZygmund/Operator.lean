@@ -441,7 +441,7 @@ theorem adjoint (h : HasStandardKernel T K C δ) :
           (mul_le_mul_of_nonneg_left
             (Real.rpow_le_rpow_of_nonpos hr hxy (neg_nonpos.2 (Nat.cast_nonneg _))) C.val_nonneg)⟩
     filter_upwards [ContinuousLinearMap.ae_adjoint_apply_eq_integral T
-      (fun _ hb ↦ hb.measure_lt_top.ne) h.stronglyMeasurable_opKernel
+      (fun _ hb ↦ hb.measure_lt_top.ne) h.stronglyMeasurable_opKernel.aestronglyMeasurable
       (fun f t hc hb ↦ h.ae_apply_eq_integral_opKernel f t
         (Metric.isCompact_of_isClosed_isBounded hc hb)) g hs.isClosed hs.measure_lt_top.ne
       (fun r hr ↦ (hk r hr).imp fun _ hM x _ ↦ hM x) hg] with x hx hxs
