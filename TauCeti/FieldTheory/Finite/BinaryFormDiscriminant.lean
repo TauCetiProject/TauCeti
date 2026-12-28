@@ -17,17 +17,19 @@ A binary form of degree `n` over a field `K` is a polynomial `G` of degree at mo
 discriminant is `Polynomial.formDiscr n G`. For `n ≥ 2` this discriminant is nonzero exactly when
 `G` is squarefree of degree `n` or `n - 1`, the second case being a form with a simple root at
 infinity (`Polynomial.formDiscr_ne_zero_iff`, finite fields being perfect). Counting squarefree
-polynomials of a given degree over a finite field with `q` elements
-(`Polynomial.ncard_setOf_squarefree_natDegree_eq`, `Polynomial.ncard_monicSquarefreePolysOfDegree`)
-shows that `(q - 1)(q ^ n - q ^ (n - 2))` binary forms of degree `n ≥ 3` have nonzero
-discriminant, and `(q - 1) q ^ 2` binary quadratic forms do. In proportion, a binary form of
-degree `n ≥ 3` has nonzero discriminant with probability `(1 - 1/q)(1 - 1/q²)`, and a binary
-quadratic form with probability `1 - 1/q`. Over `𝔽_p` these are the probabilities that an integral
-binary form has discriminant prime to `p`, the valuation-zero part of the local densities of
-binary forms with squarefree discriminant.
+polynomials of degree `n` or `n - 1` over a finite field with `q` elements
+(`Polynomial.ncard_setOf_squarefree_natDegree_eq_or_eq_sub_one`) shows that
+`(q - 1)(q ^ n - q ^ (n - 2))` binary forms of degree `n ≥ 3` have nonzero discriminant, and
+`(q - 1) q ^ 2` binary quadratic forms do. In proportion, a binary form of degree `n ≥ 3` has
+nonzero discriminant with probability `(1 - 1/q)(1 - 1/q²)`, and a binary quadratic form with
+probability `1 - 1/q`. Over `𝔽_p` these are the probabilities that an integral binary form has
+discriminant prime to `p`, the valuation-zero part of the local densities of binary forms with
+squarefree discriminant.
 
-For quartics the count is `TauCeti.BinaryQuartic.ncard_setOf_disc_ne_zero`, and for even degree
-`2g + 2` it is `TauCeti.card_hyperellipticPolynomials`; this file treats every degree.
+The same count of squarefree polynomials gives the quartic case
+`TauCeti.BinaryQuartic.ncard_setOf_disc_ne_zero` and the even-degree count
+`TauCeti.card_hyperellipticPolynomials`; this file states it through `Polynomial.formDiscr` in
+every degree.
 
 ## Main results
 
@@ -59,28 +61,17 @@ theorem ncard_setOf_formDiscr_ne_zero {n : ℕ} (hn : 2 ≤ n) :
     {G : K[X] | G.natDegree ≤ n ∧ G.formDiscr n ≠ 0}.ncard =
       (Nat.card K - 1) * ((monicSquarefreePolysOfDegree K n).ncard +
         (monicSquarefreePolysOfDegree K (n - 1)).ncard) := by
-  let T (d : ℕ) : Set K[X] := {G | Squarefree G ∧ G.natDegree = d}
-  have hS : {G : K[X] | G.natDegree ≤ n ∧ G.formDiscr n ≠ 0} = T n ∪ T (n - 1) := by
-    ext G
-    simp only [Set.mem_ofPred_eq, Set.mem_union, T]
-    constructor
-    · rintro ⟨hG, h⟩
-      obtain ⟨hsq, hd⟩ := (formDiscr_ne_zero_iff hn hG).1 h
-      rw [PerfectField.separable_iff_squarefree] at hsq
-      rcases (show G.natDegree = n ∨ G.natDegree = n - 1 by omega) with h | h
-      exacts [.inl ⟨hsq, h⟩, .inr ⟨hsq, h⟩]
-    · rintro (⟨hsq, hd⟩ | ⟨hsq, hd⟩) <;>
-        exact ⟨by omega, (formDiscr_ne_zero_iff hn (by omega)).2
-          ⟨PerfectField.separable_iff_squarefree.2 hsq, by omega⟩⟩
-  -- Both pieces consist of polynomials of degree at most `n`, of which there are finitely many.
-  have hfin : {G : K[X] | G.natDegree ≤ n}.Finite :=
-    (Set.finite_range (Subtype.val : degreeLT K (n + 1) → K[X])).subset fun G hG ↦
-      ⟨⟨G, mem_degreeLT_succ_iff_natDegree_le.2 hG⟩, rfl⟩
-  have hdisj : Disjoint (T n) (T (n - 1)) :=
-    Set.disjoint_left.2 fun G (h₁ : _ ∧ _) (h₂ : _ ∧ _) ↦ by omega
-  rw [hS, Set.ncard_union_eq hdisj (hfin.subset fun G (hG : _ ∧ _) ↦ hG.2.le)
-      (hfin.subset fun G (hG : _ ∧ _) ↦ by simp only [Set.mem_ofPred_eq]; omega),
-    ncard_setOf_squarefree_natDegree_eq, ncard_setOf_squarefree_natDegree_eq, Nat.mul_add]
+  rw [← ncard_setOf_squarefree_natDegree_eq_or_eq_sub_one K (by omega)]
+  congr 1
+  ext G
+  simp only [Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨hG, h⟩
+    obtain ⟨hsq, hd⟩ := (formDiscr_ne_zero_iff hn hG).1 h
+    exact ⟨PerfectField.separable_iff_squarefree.1 hsq, by omega⟩
+  · rintro ⟨hsq, hd⟩
+    exact ⟨by omega, (formDiscr_ne_zero_iff hn (by omega)).2
+      ⟨PerfectField.separable_iff_squarefree.2 hsq, by omega⟩⟩
 
 /-- **Binary forms of degree at least three with nonzero discriminant.** Over a finite field with
 `q` elements and for `n ≥ 3`, there are `(q - 1)(q ^ n - q ^ (n - 2))` polynomials of degree at
@@ -89,10 +80,9 @@ most `n` with nonzero discriminant as a binary form of degree `n`: a proportion
 theorem ncard_setOf_formDiscr_ne_zero_of_three_le {n : ℕ} (hn : 3 ≤ n) :
     {G : K[X] | G.natDegree ≤ n ∧ G.formDiscr n ≠ 0}.ncard =
       (Nat.card K - 1) * (Nat.card K ^ n - Nat.card K ^ (n - 2)) := by
-  rw [ncard_setOf_formDiscr_ne_zero K (by omega), ncard_monicSquarefreePolysOfDegree K (by omega),
-    ncard_monicSquarefreePolysOfDegree K (show 2 ≤ n - 1 by omega), show n - 1 - 1 = n - 2 by omega,
-    tsub_add_tsub_cancel (Nat.pow_le_pow_right Nat.card_pos (by omega))
-      (Nat.pow_le_pow_right Nat.card_pos (by omega))]
+  rw [ncard_setOf_formDiscr_ne_zero K (by omega),
+    ← ncard_setOf_squarefree_natDegree_eq_or_eq_sub_one K (by omega),
+    ncard_setOf_squarefree_natDegree_eq_or_eq_sub_one_of_three_le K hn]
 
 /-- **Binary quadratic forms with nonzero discriminant.** Over a finite field with `q` elements
 there are `(q - 1) q ^ 2` polynomials of degree at most two with nonzero discriminant as a binary

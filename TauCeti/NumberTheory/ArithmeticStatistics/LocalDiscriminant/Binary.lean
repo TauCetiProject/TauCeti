@@ -8,7 +8,7 @@ module
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.ZMod.Defs
 public import TauCeti.RingTheory.Polynomial.Resultant.FormDiscriminant
-import TauCeti.Algebra.MvPolynomial.Eval
+import TauCeti.Algebra.MvPolynomial.ZMod
 import TauCeti.Data.ZMod.AddMulEquiv
 import TauCeti.FieldTheory.Finite.BinaryFormDiscriminant
 import TauCeti.RingTheory.Polynomial.Resultant.Stickelberger
@@ -43,12 +43,13 @@ discriminant, which is `1/2` for quadratics and `(1 - 1/2)(1 - 1/4) = 3/8` in ev
 * `TauCeti.binaryLocalProportion_nonneg`, `TauCeti.binaryLocalProportion_le_one`: it is a
   proportion.
 * `TauCeti.binaryLocalProportion_eq_natCard_not_dvd`: the numerator of `α_n(p)` counts the residue
-  tuples whose canonical integral representatives have discriminant not divisible by `p ^ 2`. Any
-  other integral lift gives the same answer, since evaluating an integer polynomial commutes with
-  reduction (`MvPolynomial.aeval_intCast_eq_intCast_eval`).
+  tuples whose canonical integral representatives have discriminant not divisible by `p ^ 2`
+  (`MvPolynomial.aeval_eq_zero_iff_dvd_eval_val`). Any other integral lift gives the same answer,
+  since evaluating an integer polynomial commutes with reduction
+  (`MvPolynomial.aeval_intCast_eq_intCast_eval`).
 * `TauCeti.binaryLocalProportion_two_eq_natCard_div`: `α_n(2)` is the proportion of coefficient
   tuples modulo `2` with nonzero discriminant.
-* `TauCeti.binaryLocalProportion_two_two`: binary quadratic forms have `α₂(2) = 1/2`.
+* `TauCeti.binaryLocalProportion_quadratic_two`: binary quadratic forms have `α₂(2) = 1/2`.
 * `TauCeti.binaryLocalProportion_two_of_three_le`: in every degree `n ≥ 3`, `α_n(2) = 3/8`.
 
 ## Implementation notes
@@ -106,15 +107,6 @@ theorem binaryLocalProportion_le_one (n : ℕ) (p : ℕ+) : binaryLocalProportio
         push_cast
         ring
 
-/-- At the canonical integral representatives of a residue tuple `c` modulo `m`, the universal
-binary discriminant vanishes modulo `m` exactly when `m` divides the integral discriminant. -/
-private theorem aeval_universalDiscr_eq_zero_iff_dvd_val {n m : ℕ} [NeZero m]
-    (c : Fin (n + 1) → ZMod m) :
-    MvPolynomial.aeval c (universalDiscr n) = 0 ↔
-      (m : ℤ) ∣ MvPolynomial.eval (fun i ↦ ((c i).val : ℤ)) (universalDiscr n) := by
-  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, ← MvPolynomial.aeval_intCast_eq_intCast_eval]
-  simp
-
 /-- **The local proportion through integral lifts.** The numerator of `α_n(p)` counts the tuples
 of residues modulo `p ^ 2` whose canonical integral representatives have discriminant `Δ_n` not
 divisible by `p ^ 2`. -/
@@ -124,7 +116,7 @@ theorem binaryLocalProportion_eq_natCard_not_dvd (n : ℕ) (p : ℕ+) :
           ¬ (p : ℤ) ^ 2 ∣ MvPolynomial.eval (fun i ↦ ((a i).val : ℤ)) (universalDiscr n)} /
         (p : ℝ) ^ (2 * (n + 1)) := by
   rw [binaryLocalProportion_def, Nat.card_congr (Equiv.subtypeEquivRight fun a ↦ by
-    rw [Ne, aeval_universalDiscr_eq_zero_iff_dvd_val, Nat.cast_pow])]
+    rw [Ne, MvPolynomial.aeval_eq_zero_iff_dvd_eval_val, Nat.cast_pow])]
 
 /-- **Stickelberger at two.** Modulo four, the universal binary discriminant vanishes at a tuple
 `a + 2b` exactly when it vanishes at `a` modulo two: the discriminant of an integral binary form is
@@ -140,7 +132,7 @@ private theorem aeval_universalDiscr_zmodSqPairEquiv_two_eq_zero_iff {n : ℕ}
     eval_universalDiscr_modEq_four fun i ↦ by
       rw [val_zmodSqPairEquiv_apply, Int.ModEq, Nat.cast_add, Nat.cast_mul]
       omega
-  rw [aeval_universalDiscr_eq_zero_iff_dvd_val, aeval_universalDiscr_eq_zero_iff_dvd_val]
+  rw [MvPolynomial.aeval_eq_zero_iff_dvd_eval_val, MvPolynomial.aeval_eq_zero_iff_dvd_eval_val]
   push_cast
   rw [hmod.dvd_iff]
   exact ⟨fun h ↦ (by norm_num : (2 : ℤ) ∣ 4).trans h, four_dvd_eval_universalDiscr_of_two_dvd⟩
@@ -175,7 +167,7 @@ private theorem natCard_aeval_universalDiscr_ne_zero (n : ℕ) :
 
 /-- **Binary quadratic forms at two.** Half of the binary quadratic forms over `ℤ₂` have
 discriminant not divisible by four: `α₂(2) = 1/2`. -/
-theorem binaryLocalProportion_two_two : binaryLocalProportion 2 2 = 1 / 2 := by
+theorem binaryLocalProportion_quadratic_two : binaryLocalProportion 2 2 = 1 / 2 := by
   rw [binaryLocalProportion_two_eq_natCard_div, natCard_aeval_universalDiscr_ne_zero,
     Polynomial.ncard_setOf_formDiscr_two_ne_zero, Nat.card_zmod]
   norm_num
