@@ -24,7 +24,8 @@ to the product of the base and the model fibre.
 * `Bundle.Trivialization.contMDiff_symmL_smul`: the cut-off inverse `(x, w) ↦ e⁻¹ (x, χ x • w)` is
   `C^n` from the product of the base and the model fibre into the total space.
 
-For a single `C^n` family of vectors of the model fibre supported in the base set, see
+The second is a case of `Bundle.Trivialization.contMDiff_symmL_comp`, for a `C^n` family of
+vectors of the model fibre along a map. For a family over the base itself, see
 `Bundle.Trivialization.contMDiff_section_symmL`.
 -/
 
@@ -71,14 +72,8 @@ of `χ` lies in the base set of an atlas trivialization `e`, the map
 theorem contMDiff_symmL_smul {χ : B → 𝕜} (hχ : ContMDiff IB 𝓘(𝕜) n χ)
     (hs : tsupport χ ⊆ e.baseSet) :
     ContMDiff (IB.prod 𝓘(𝕜, F)) (IB.prod 𝓘(𝕜, F)) n fun p : B × F ↦
-      TotalSpace.mk' F (E := E) p.1 (e.symmL 𝕜 p.1 (χ p.1 • p.2)) := by
-  refine contMDiff_of_locally_contMDiffOn fun p ↦ ?_
-  by_cases hp : p.1 ∈ e.baseSet
-  · exact ⟨_, e.open_baseSet.preimage continuous_fst, hp, e.contMDiffOn_symmL_comp
-      contMDiffOn_fst ((hχ.comp contMDiff_fst).smul contMDiff_snd).contMDiffOn fun _ hq ↦ hq⟩
-  · -- Off the support of `χ` the map is the zero section.
-    refine ⟨_, (isClosed_tsupport χ).isOpen_compl.preimage continuous_fst, fun h ↦ hp (hs h), ?_⟩
-    refine ((Bundle.contMDiff_zeroSection 𝕜 E).comp contMDiff_fst).contMDiffOn.congr fun q hq ↦ ?_
-    rw [image_eq_zero_of_notMem_tsupport hq, zero_smul, map_zero, Function.comp_apply, zeroSection]
+      TotalSpace.mk' F (E := E) p.1 (e.symmL 𝕜 p.1 (χ p.1 • p.2)) :=
+  e.contMDiff_symmL_comp contMDiff_fst ((hχ.comp contMDiff_fst).smul contMDiff_snd) fun _ hp ↦
+    hs (tsupport_comp_subset_preimage χ continuous_fst (tsupport_smul_subset_left _ _ hp))
 
 end Bundle.Trivialization
