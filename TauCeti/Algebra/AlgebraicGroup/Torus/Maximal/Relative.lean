@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Center
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 import TauCeti.Algebra.Group.Center
 
 /-!
@@ -20,6 +21,9 @@ a maximal torus of the ambient group happen to have points in `S`.
 
 Over the complex numbers one can take `S` to be the subgroup commuting with
 the image of a real Weil parameter, as in Adams and Vogan, (6.12).
+
+Over an algebraically closed field, if `S` is the group of rational points of a closed subgroup `D`,
+these are the maximal tori of `D` (`TauCeti.HopfIdeal.isMaximalTorusIn_quotientPointsSubgroup_iff`).
 
 ## References
 
@@ -121,6 +125,41 @@ theorem isMaximalTorusIn_conjugate_iff (g : WithConv (H →ₐ[k] k))
   intro x
   simpa only [inv_inv, mul_assoc, mul_inv_cancel_left, mul_inv_cancel, mul_one] using
     (hST (g⁻¹ * x * g)).symm
+
+/-- **The tori maximal among those with points in a closed subgroup `D` are the maximal tori of
+`D`**, over an algebraically closed field. -/
+theorem isMaximalTorusIn_quotientPointsSubgroup_iff [IsAlgClosed k] {D : HopfIdeal k H} :
+    IsMaximalTorusIn H (quotientPointsSubgroup H.obj D (CommAlgCat.of k k)) I ↔
+      D ≤ I ∧ IsMaximalTorus k (FiniteTypeCommHopfAlgCat.quotient H D).obj
+        (I.map (Bialgebra.Quotient.mkBialgHom D.toIdeal)) := by
+  have hπ : Function.Surjective (Bialgebra.Quotient.mkBialgHom D.toIdeal) :=
+    CommHopfAlgCat.mkQuotient_surjective H.obj D
+  have htorus (J : HopfIdeal k (FiniteTypeCommHopfAlgCat.quotient H D)) :
+      torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H
+        (J.comapOfSurjective (Bialgebra.Quotient.mkBialgHom D.toIdeal) hπ)) ↔ _ :=
+    torusCommHopfAlgProperty_quotient_comapOfSurjective_iff
+      (FiniteTypeCommHopfAlgCat.mkQuotient H D) hπ J
+  rw [isMaximalTorusIn_iff, isMaximalTorus_iff]
+  constructor
+  · rintro ⟨hI, hID, h⟩
+    have hDI := hI.quotientPointsSubgroup_le_iff.mp hID
+    refine ⟨hDI, (htorus _).mp ?_, fun J hJ hJI ↦ ?_⟩
+    · rwa [comapOfSurjective_map_mkBialgHom hDI]
+    · -- A torus of `D` containing `I` is a torus of `G` with points in `D`.
+      have hJ' := (htorus J).mpr hJ
+      have hle : J.comapOfSurjective _ hπ ≤ I := by
+        simpa only [comapOfSurjective_map_mkBialgHom hDI] using comapOfSurjective_mono _ hπ hJI
+      have hDJ : D ≤ J.comapOfSurjective _ hπ := CommHopfAlgCat.le_comapOfSurjective_mkQuotient J
+      rw [h _ hJ' (hJ'.quotientPointsSubgroup_le_iff.mpr hDJ) hle, map_comapOfSurjective _ _ hπ]
+  · rintro ⟨hDI, hI, h⟩
+    replace hI := (htorus _).mpr hI
+    rw [comapOfSurjective_map_mkBialgHom hDI] at hI
+    refine ⟨hI, hI.quotientPointsSubgroup_le_iff.mpr hDI, fun J hJ hJD hJI ↦ le_antisymm ?_ hJI⟩
+    have hDJ := hJ.quotientPointsSubgroup_le_iff.mp hJD
+    have hle := h (J.map _) ((htorus _).mp
+      (by rwa [comapOfSurjective_map_mkBialgHom hDJ])) (map_mono _ hJI)
+    simpa only [comapOfSurjective_map_mkBialgHom hDI, comapOfSurjective_map_mkBialgHom hDJ]
+      using comapOfSurjective_mono _ hπ hle
 
 section Centralizer
 

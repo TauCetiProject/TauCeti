@@ -13,6 +13,7 @@ public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Comap
 
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.Group.Subgroup.Pointwise
+import TauCeti.GroupTheory.Subgroup.Centralizer
 
 /-!
 # Conjugation of closed subgroup schemes
@@ -60,6 +61,8 @@ ambient group.
   the same interpretation, read in the opposite direction for a bundled algebra.
 * `TauCeti.CommHopfAlgCat.quotientPointsSubgroup_conjugate`: the points of a conjugate subgroup are
   the conjugate of its points.
+* `TauCeti.HopfIdeal.centralizer_image_conjugate`: under a homomorphism from the rational points to
+  a group, the centralizer of the image of a conjugate subgroup is the conjugate of the centralizer.
 * `TauCeti.HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup`: a subgroup's own
   rational points fix its defining ideal, without reducedness assumptions.
 * `TauCeti.HopfIdeal.mem_normalizer_quotientPointsSubgroup_of_conjugate_eq_self`: fixing
@@ -583,6 +586,21 @@ namespace HopfIdeal
 
 variable {R : Type u} [CommRing R]
 variable {H : Type v} [CommRing H] [HopfAlgebra R H]
+
+/-- Let `ι` be a homomorphism from the rational points of an affine group to a group `L`. The
+centralizer in `L` of the image of a conjugate of a closed subgroup is the conjugate of the
+centralizer. -/
+theorem centralizer_image_conjugate {L : Type*} [Group L] (I : HopfIdeal R H)
+    (ι : WithConv (H →ₐ[R] R) →* L) (g : WithConv (H →ₐ[R] R)) :
+    Subgroup.centralizer (ι '' CommHopfAlgCat.quotientPointsSubgroup
+        (_root_.CommHopfAlgCat.of R H) (I.conjugate g) (CommAlgCat.of R R)) =
+      (Subgroup.centralizer (ι '' CommHopfAlgCat.quotientPointsSubgroup
+        (_root_.CommHopfAlgCat.of R H) I (CommAlgCat.of R R))).map
+          (MulAut.conj (ι g) : L →* L) := by
+  rw [MulEquiv.map_centralizer, CommHopfAlgCat.quotientPointsSubgroup_conjugate, Algebra.ofId_self,
+    AlgHom.mapValue_id, MonoidHom.id_apply, ← map_conj_eq_conj_smul, Subgroup.coe_map,
+    Set.image_image, Set.image_image]
+  simp only [MonoidHom.coe_ofClass, MulAut.conj_apply, map_mul, map_inv]
 
 /-- A rational point of a closed subgroup conjugates that subgroup to itself. This holds
 scheme-theoretically, without reducedness or finite-type assumptions. -/

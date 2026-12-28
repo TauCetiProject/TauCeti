@@ -21,6 +21,10 @@ then `I = J`.
 
 ## Main declarations
 
+* `TauCeti.torusCommHopfAlgProperty.quotientPointsSubgroup_le_iff`: containment of a torus in a
+  closed subgroup is detected on points over an algebraically closed extension.
+* `TauCeti.torusCommHopfAlgProperty_quotient_comapOfSurjective_iff`: whether a closed subgroup is a
+  torus does not depend on the ambient group.
 * `TauCeti.HopfIdeal.IsMaximalTorus`: maximality among torus Hopf ideals.
 * `TauCeti.HopfIdeal.isMaximalTorus_bot`: a torus is its own maximal torus.
 * `TauCeti.HopfIdeal.isMaximalTorus_of_maximal_points`: maximal commutativity of geometric
@@ -48,6 +52,31 @@ open CategoryTheory
 namespace TauCeti
 
 universe u
+
+/-- A torus is contained in a closed subgroup as soon as its points over an algebraically closed
+extension `K` of the base field are. Hopf ideals reverse inclusion. -/
+theorem torusCommHopfAlgProperty.quotientPointsSubgroup_le_iff {k : Type u} [Field k]
+    {K : Type*} [Field K] [Algebra k K] [IsAlgClosed K]
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} {D J : HopfIdeal k H}
+    (hJ : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J)) :
+    CommHopfAlgCat.quotientPointsSubgroup H.obj J (CommAlgCat.of k K) ≤
+      CommHopfAlgCat.quotientPointsSubgroup H.obj D (CommAlgCat.of k K) ↔ D ≤ J := by
+  have : IsReduced (CommHopfAlgCat.quotient H.obj J) := hJ.geometricallyReduced.isReduced
+  exact ⟨HopfIdeal.le_of_quotientPointsSubgroup_le,
+    fun h ↦ CommHopfAlgCat.quotientPointsSubgroup_le_of_le H.obj h _⟩
+
+/-- **Being a torus does not depend on the ambient group.** Let `f : H ⟶ K` be a surjective morphism
+of coordinate Hopf algebras, so that `K` is the coordinate algebra of a closed subgroup of the group
+of `H`. A closed subgroup of the group of `K` is a torus exactly when it is one as a closed subgroup
+of the group of `H`. -/
+theorem torusCommHopfAlgProperty_quotient_comapOfSurjective_iff {k : Type u} [Field k]
+    {H K : FiniteTypeCommHopfAlgCat.{u, u} k} (f : H ⟶ K)
+    (hf : Function.Surjective (FiniteTypeCommHopfAlgCat.toBialgHom f)) (J : HopfIdeal k K.obj) :
+    torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H
+        (J.comapOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf)) ↔
+      torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient K J) :=
+  (torusCommHopfAlgProperty k).prop_iff_of_iso
+    (ObjectProperty.isoMk _ (f.hom.quotientIsoOfSurjective hf J))
 
 namespace HopfIdeal
 
@@ -165,18 +194,11 @@ theorem of_comapOfSurjective (f : H ⟶ K)
       (J.comapOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf)) :
     IsMaximalTorus k K.obj J := by
   rw [isMaximalTorus_iff] at hJ ⊢
-  let e : FiniteTypeCommHopfAlgCat.quotient H
-      (J.comapOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf) ≅
-        FiniteTypeCommHopfAlgCat.quotient K J :=
-    ObjectProperty.isoMk _ (f.hom.quotientIsoOfSurjective hf J)
-  refine ⟨(torusCommHopfAlgProperty k).prop_of_iso e hJ.1, fun I hI hIJ ↦ ?_⟩
+  refine ⟨(torusCommHopfAlgProperty_quotient_comapOfSurjective_iff f hf J).mp hJ.1,
+    fun I hI hIJ ↦ ?_⟩
   -- A torus of the closed subgroup containing the one of `J` is a torus of the ambient group.
-  let eI : FiniteTypeCommHopfAlgCat.quotient H
-      (I.comapOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom f) hf) ≅
-        FiniteTypeCommHopfAlgCat.quotient K I :=
-    ObjectProperty.isoMk _ (f.hom.quotientIsoOfSurjective hf I)
   exact (HopfIdeal.comapOfSurjective_le_comapOfSurjective_iff _ hf).mp
-    (hJ.2 _ ((torusCommHopfAlgProperty k).prop_of_iso eI.symm hI)
+    (hJ.2 _ ((torusCommHopfAlgProperty_quotient_comapOfSurjective_iff f hf I).mpr hI)
       (HopfIdeal.comapOfSurjective_mono _ hf hIJ))
 
 /-- A maximal torus of `G` contained in the closed subgroup cut out by `I` is a maximal torus of

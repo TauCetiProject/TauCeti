@@ -42,4 +42,4 @@ example {k : Type u} [Field k] [IsAlgClosed k] {H : FiniteTypeCommHopfAlgCat.{u,
     exact congrArg Set.range (funext fun γ ↦ (hr γ).symm)
   rw [hrange] at hJ
   obtain ⟨g, hg, rfl⟩ := hI.exists_conj_eq_and_conjugate_eq (ι := inl) a hJ
-  exact ⟨g, fun γ ↦ (hg _ ⟨γ, rfl⟩).trans (hr γ), (centralizer_image_conjugate inl I g).symm⟩
+  exact ⟨g, fun γ ↦ (hg _ ⟨γ, rfl⟩).trans (hr γ), (I.centralizer_image_conjugate inl g).symm⟩
