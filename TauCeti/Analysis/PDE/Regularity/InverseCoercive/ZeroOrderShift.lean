@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Ellipticity.InverseCoercive
 public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.ZeroOrderShift.W1p
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -283,19 +284,14 @@ private theorem add_le_mul_add_of_add_sqrt_mul_le {C : ℝ≥0} {r κ lam X Y g 
     ← ENNReal.ofReal_add hX (by positivity), ← ENNReal.ofReal_add (by positivity) (by positivity),
     ← ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_le_ofReal_iff (by positivity)] at H
   -- `s = (κ / λ)^{1/2}` satisfies `s⁻¹ ≤ r`, and `(κ λ)^{1/2} = λ s`.
-  have hsqrt : √(κ * lam) = lam * √(κ / lam) := by
-    rw [show κ * lam = lam ^ 2 * (κ / lam) by field_simp, Real.sqrt_mul (sq_nonneg lam),
-      Real.sqrt_sq hlam.le]
-  rw [hsqrt] at H
+  rw [Real.sqrt_mul_eq_mul_sqrt_div κ hlam.le] at H
   set s := √(κ / lam)
-  have hs : 4 / r ≤ s := Real.le_sqrt_of_sq_le (by
-    rw [le_div_iff₀ hlam]
-    exact (by ring : (4 / r) ^ 2 * lam = 16 * lam / r ^ 2).trans_le hκ)
-  have hs0 : 0 < s := (by positivity : 0 < 4 / r).trans_le hs
-  have hsr : 1 ≤ r * s := by
-    rw [div_le_iff₀ hr] at hs
-    linarith
-  have hsi : s⁻¹ ≤ r := (inv_le_iff_one_le_mul₀ hs0).2 hsr
+  have h4 : 4 * s⁻¹ ≤ r :=
+    four_mul_inv_sqrt_le hr (by rwa [le_div_iff₀ hlam, div_mul_eq_mul_div])
+  have hs0 : 0 < s :=
+    Real.sqrt_pos.2 (div_pos ((by positivity : (0 : ℝ) < 16 * lam / r ^ 2).trans_le hκ) hlam)
+  have hsi : s⁻¹ ≤ r := by linarith [inv_pos.2 hs0]
+  have hsr : 1 ≤ r * s := (inv_le_iff_one_le_mul₀ hs0).1 hsi
   calc X + Y ≤ (1 + r) * (X + s * Y) := by
         nlinarith [mul_le_mul_of_nonneg_right hsr hY, mul_nonneg hr.le hX, mul_nonneg hs0.le hY]
     _ ≤ (1 + r) * (C * (lam⁻¹ * g + (lam * s)⁻¹ * h)) := by gcongr

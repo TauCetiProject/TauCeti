@@ -288,7 +288,7 @@ theorem exists_eLpNorm_gradient_ball_le_of_scalar_forcing_of_setAverage_le {p : 
     ((hHle hp1).trans_eq (by push_cast; ring_nf)))
 
 /-- The radius `κ^{-1/2}` is admissible for the oscillation radius `r₀` once `κ ≥ 16 / r₀²`. -/
-private theorem four_mul_inv_sqrt_le {r₀ κ : ℝ} (hr₀ : 0 < r₀) (hκ : 16 / r₀ ^ 2 ≤ κ) :
+theorem four_mul_inv_sqrt_le {r₀ κ : ℝ} (hr₀ : 0 < r₀) (hκ : 16 / r₀ ^ 2 ≤ κ) :
     4 * (√κ)⁻¹ ≤ r₀ := by
   have hκ0 : 0 < κ := (by positivity : (0 : ℝ) < 16 / r₀ ^ 2).trans_le hκ
   have h16 : (4 : ℝ) ^ 2 ≤ r₀ ^ 2 * κ := by

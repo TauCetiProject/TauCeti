@@ -12,6 +12,7 @@ import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.PDE.EnergyForm.InverseCoercive
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
 import TauCeti.Analysis.PDE.SymmetricEnergy
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.MeasureTheory.Function.Lp.Duality
 
@@ -491,8 +492,7 @@ theorem eLpNorm_inv_smul_add_mul_eLpNorm_inv_smul_eq {α E F : Type*} {mα : Mea
   rw [eLpNorm_const_smul, eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_pos.2 hlam).le,
     ← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.2 (Real.sqrt_nonneg _))]
   -- `(κ / λ)^{-1/2} λ⁻¹ = (κ λ)^{-1/2}`.
-  rw [← mul_inv, show κ * lam = lam⁻¹ * κ * lam ^ 2 by field_simp,
-    Real.sqrt_mul' _ (sq_nonneg lam), Real.sqrt_sq hlam.le]
+  rw [← mul_inv, Real.sqrt_mul_eq_mul_sqrt_div κ hlam.le, div_eq_inv_mul, mul_comm lam]
 
 namespace IsUniformlyEllipticAE
 
@@ -576,8 +576,10 @@ theorem eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_two_le
   simp only [Opens.coe_top, Measure.restrict_univ] at hell' ham'
   have key := hell'.eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_two_le ham'
     (mul_pos (inv_pos.2 hlam) hκ) (hG.const_smul lam⁻¹) (hf.const_smul lam⁻¹) (u := u) fun φ => by
+      -- `λ⁻¹` times the weak equation: shift `λ⁻¹ κ` and data `λ⁻¹ f`, `λ⁻¹ G`.
       have h := heq 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ)
-      rw [smul_zero, show (lam⁻¹ • fun _ => κ) = fun _ : EuclideanSpace ℝ ι => lam⁻¹ * κ from rfl,
+      rw [smul_zero, show (lam⁻¹ • fun _ => κ) = fun _ : EuclideanSpace ℝ ι => lam⁻¹ * κ from
+          funext fun _ => smul_eq_mul _ _,
         hu φ, mul_add, ← integral_const_mul, ← integral_const_mul] at h
       simpa only [Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc] using h
   rw [eLpNorm_inv_smul_add_mul_eLpNorm_inv_smul_eq hlam, ← div_eq_inv_mul] at key
