@@ -52,6 +52,7 @@ coefficientwise maps of `TauCeti.RingTheory.AffineGrassmannian.Lattice.Bounded.B
 
 public section
 
+open CategoryTheory
 open scoped LaurentSeries PowerSeries
 
 universe u w w'
@@ -69,6 +70,16 @@ namespace TauCeti.GeneralLinear
 open TauCeti.HopfAlgebra TauCeti.ProjectiveLattice
 
 variable {R : Type u} [CommRing R] {n : ℕ} (A : CommAlgCat.{w} R)
+
+/-- The matrix of a base-changed loop is obtained by applying the coefficient map entrywise. -/
+theorem pointsMulEquiv_loopGroup_map {A B : CommAlgCat.{w} R} (f : A ⟶ B)
+    (g : (loopGroup R (coordinateHopfAlgebra R n)).obj A) :
+    pointsMulEquiv (A := B⸨X⸩) n ((loopGroup R (coordinateHopfAlgebra R n)).map f g) =
+      Matrix.GeneralLinearGroup.map (HahnSeries.mapRingHom f.hom.toRingHom)
+        (pointsMulEquiv (A := A⸨X⸩) n g) := by
+  rw [loopGroup_map_apply]
+  simpa only [HahnSeries.coe_mapAlgHom, AlgHom.toRingHom_eq_coe] using
+    pointsMulEquiv_mapValue (A := A⸨X⸩) (B := B⸨X⸩) n (HahnSeries.mapAlgHom f.hom) g
 
 /-- The matrix of a positive loop, viewed as a loop, is the image of its matrix over `A⟦X⟧`. -/
 theorem pointsMulEquiv_positiveLoopToLoop_app

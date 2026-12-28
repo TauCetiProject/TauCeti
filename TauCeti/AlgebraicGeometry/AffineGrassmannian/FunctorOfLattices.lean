@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Subfunctor.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Basic
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.LatticeChart
+import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Lattice
 
 /-!
 # The functor of Laurent-series lattices
@@ -204,17 +205,6 @@ open MonoidalCategory
 -- The loop group's points use the coefficientwise algebra over the base ring.
 attribute [local instance 1100] HahnSeries.instAlgebra
 
-private theorem pointsMulEquiv_loopGroup_map {A B : CommAlgCat.{u} R} (f : A ⟶ B)
-    (g : (HopfAlgebra.loopGroup R (GeneralLinear.coordinateHopfAlgebra R n)).obj A) :
-    GeneralLinear.pointsMulEquiv (A := B⸨X⸩) n
-        ((HopfAlgebra.loopGroup R (GeneralLinear.coordinateHopfAlgebra R n)).map f g) =
-      GeneralLinearGroup.map (HahnSeries.mapRingHom f.hom.toRingHom)
-        (GeneralLinear.pointsMulEquiv (A := A⸨X⸩) n g) := by
-  rw [HopfAlgebra.loopGroup_map_apply]
-  simpa only [HahnSeries.coe_mapAlgHom, AlgHom.toRingHom_eq_coe] using
-    GeneralLinear.pointsMulEquiv_mapValue (A := A⸨X⸩) (B := B⸨X⸩) n
-      (HahnSeries.mapAlgHom f.hom) g
-
 /-- Base change commutes with the action of loops on Laurent-series lattices. -/
 theorem latticeMap_loop_smul {A B : CommAlgCat.{u} R} (f : A ⟶ B)
     (g : (HopfAlgebra.loopGroup R (GeneralLinear.coordinateHopfAlgebra R n)).obj A)
@@ -223,7 +213,7 @@ theorem latticeMap_loop_smul {A B : CommAlgCat.{u} R} (f : A ⟶ B)
       GeneralLinear.pointsMulEquiv (A := B⸨X⸩) n
         ((HopfAlgebra.loopGroup R (GeneralLinear.coordinateHopfAlgebra R n)).map f g) •
         latticeMap n f Λ := by
-  rw [latticeMap_smul, pointsMulEquiv_loopGroup_map]
+  rw [latticeMap_smul, GeneralLinear.pointsMulEquiv_loopGroup_map]
 
 /-- The action of the loop group of `GL_n` on the lattice functor, through the pointwise
 identification of loops with matrices. -/
