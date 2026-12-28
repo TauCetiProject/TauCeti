@@ -156,7 +156,10 @@ theorem natCard_primary_of_irreducible_cyclotomic
     have : HasEnoughRootsOfUnity K ℓ := by simpa using ‹∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)› 1
     obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K ℓ
     have := hζ.neZero'
-    exact ⟨fun h0 ↦ NeZero.ne (ℓ : K) (by rw [← map_natCast (algebraMap F K), h0, map_zero])⟩
+    exact NeZero.nat_of_neZero (algebraMap F K)
+  have : NeZero ((ℓ ^ 2 : ℕ) : F) := by
+    rw [Nat.cast_pow]
+    infer_instance
   let E := CyclotomicField ℓ F
   have : IsCyclotomicExtension {ℓ} F E := CyclotomicField.isCyclotomicExtension _ _
   have hE : Module.finrank F E = ℓ - 1 := by
@@ -167,11 +170,9 @@ theorem natCard_primary_of_irreducible_cyclotomic
   rw [natCard_primary_of_odd hℓ E (a := 1) (by simpa using hζ) (fun ξ hξ ↦ ?_) hi, hE]
   have : FiniteDimensional F E := IsCyclotomicExtension.finiteDimensional {ℓ} F E
   have hle := minpoly.natDegree_le (A := F) ξ
-  rw [← minpoly.eq_of_irreducible_of_monic h ?_ (cyclotomic.monic _ F), natDegree_cyclotomic, hE,
+  rw [← hξ.minpoly_eq_cyclotomic_of_irreducible h, natDegree_cyclotomic, hE,
     Nat.totient_prime_pow_succ hp, pow_one] at hle
-  · exact hle.not_gt (lt_mul_left (Nat.sub_pos_of_lt hp.one_lt) hp.one_lt)
-  · rw [aeval_def, eval₂_eq_eval_map, map_cyclotomic]
-    exact hξ.isRoot_cyclotomic (NeZero.pos _)
+  exact hle.not_gt (lt_mul_left (Nat.sub_pos_of_lt hp.one_lt) hp.one_lt)
 
 /-- **The odd primary parts of `w_i(F)` for a number field `F`.** Let `ℓ` be an odd prime,
 `E = F(μ_ℓ)` and `i ≠ 0`. The `ℓ`-primary part of `W_i(F)` has order `ℓ ^ (a + v_ℓ(i))` if `[E : F]`

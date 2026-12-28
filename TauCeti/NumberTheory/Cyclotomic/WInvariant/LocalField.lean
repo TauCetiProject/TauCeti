@@ -10,11 +10,13 @@ public import TauCeti.NumberTheory.Cyclotomic.WInvariant.Basic
 public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.RingTheory.RootsOfUnity.PPower
 import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.FieldTheory.Finite.Card
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.Finite
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.OddPrimary
+import TauCeti.NumberTheory.LocalField.NatCastValuation
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.Torsion
-import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Cyclotomic
+import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Basic
 import TauCeti.RingTheory.RootsOfUnity.Torsion
 
 /-!
@@ -82,18 +84,18 @@ theorem mem_iff_of_coprime_ringChar [Normal F K] {x : Additive (CommGroup.torsio
     (hx : (addOrderOf x).Coprime (ringChar 𝓀[F])) :
     x ∈ WInvariant F K i ↔ (Nat.card 𝓀[F] ^ i.natAbs - 1) • x = 0 := by
   let j : K →ₐ[F] AlgebraicClosure F := IsAlgClosed.lift
-  have hpow : j ((x.toMul : Kˣ) : K) ^ addOrderOf x = 1 := by
-    rw [← map_pow, (mem_rootsOfUnity' _ _).1
-      (nsmul_eq_zero_iff_toMul_mem_rootsOfUnity.1 (addOrderOf_nsmul_eq_zero x)), map_one]
+  have hpow : ((x.toMul : Kˣ) : K) ^ addOrderOf x = 1 := (mem_rootsOfUnity' _ _).1
+    (nsmul_eq_zero_iff_toMul_mem_rootsOfUnity.1 (addOrderOf_nsmul_eq_zero x))
   obtain ⟨φ, hφ⟩ := exists_isArithFrobeniusLift F
   refine mem_iff_of_forall_exists_apply_eq_pow (φ := j.restrictNormalHom φ) (j.injective ?_)
     fun σ ↦ ?_
   · exact (j.restrictNormalHom_commutes φ _).trans <|
-      (hφ.apply_of_pow_eq_one hx hpow).trans (map_pow j _ _).symm
-  · obtain ⟨τ, rfl⟩ := j.restrictNormalHom_surjective σ
-    obtain ⟨k, hk⟩ := exists_apply_eq_pow_natCard_pow_of_pow_eq_one τ hx hpow
-    exact ⟨k, j.injective <|
-      (j.restrictNormalHom_commutes τ _).trans (hk.trans (map_pow j _ _).symm)⟩
+      (hφ.apply_of_pow_eq_one hx (by rw [← map_pow, hpow, map_one])).trans (map_pow j _ _).symm
+  · have hq : (Nat.card 𝓀[F]).Coprime (addOrderOf x) := by
+      rw [FiniteField.natCard_eq_ringChar_pow_log 𝓀[F]]
+      exact hx.symm.pow_left _
+    obtain ⟨k, hk⟩ := exists_forall_apply_eq_pow_natCard_pow_of_pow_eq_one hq σ
+    exact ⟨k, hk _ hpow⟩
 
 /-- For `n` prime to the residue characteristic, `W_i(F)` contains the `n`-th roots of unity exactly
 when `n` divides `q ^ |i| - 1`. -/
@@ -159,7 +161,7 @@ private theorem finite_primary_ringChar [Normal F K] (hi : i ≠ 0) :
   have : Fact p.Prime := ⟨hp⟩
   by_cases hpF : (p : F) = 0
   · have : CharP K p := (CharP.charP_iff_prime_eq_zero hp).2
-      (by rw [← map_natCast (algebraMap F K), hpF, map_zero])
+      (natCast_eq_zero_of_algebra hpF K)
     rw [primary_eq_bot]
     infer_instance
   · have : NeZero ((p ^ 2 : ℕ) : F) := ⟨by simpa using hpF⟩
@@ -239,9 +241,10 @@ theorem wInvariant_eq_mul_natCard_primary_ringChar [IsSepClosure F K] :
     exact Subtype.ext (WInvariant.nsmul_eq_zero_of_mem x.property)
   · -- The field `K` contains the roots of unity of order `q ^ |i| - 1`, and they lie in `W_i(F)`.
     have : NeZero (Nat.card 𝓀[F] ^ i.natAbs - 1) := ⟨ne_zero_of_coprime_ringChar hcop⟩
-    have : NeZero ((Nat.card 𝓀[F] ^ i.natAbs - 1 : ℕ) : K) := ⟨by
-      rw [← map_natCast (algebraMap F K), map_ne_zero]
-      exact natCast_ne_zero_of_coprime_ringChar hcop⟩
+    have : NeZero ((Nat.card 𝓀[F] ^ i.natAbs - 1 : ℕ) : F) :=
+      ⟨natCast_ne_zero_of_coprime_ringChar hcop⟩
+    have : NeZero ((Nat.card 𝓀[F] ^ i.natAbs - 1 : ℕ) : K) :=
+      NeZero.nat_of_injective (algebraMap F K).injective
     rw [wInvariant_def, ← torsionBy_le_iff_dvd_natCard,
       WInvariant.torsionBy_le_iff_dvd_natCard_pow_sub_one hcop]
 
@@ -250,7 +253,7 @@ local field `F`, then `w_i(F) = q ^ |i| - 1`, as for the residue field. -/
 theorem wInvariant_of_natCast_ringChar_eq_zero [IsSepClosure F K]
     (h : (ringChar 𝓀[F] : F) = 0) : wInvariant F K i = Nat.card 𝓀[F] ^ i.natAbs - 1 := by
   have : CharP K (ringChar 𝓀[F]) := (CharP.charP_iff_prime_eq_zero (CharP.prime_ringChar 𝓀[F])).2
-    (by rw [← map_natCast (algebraMap F K), h, map_zero])
+    (natCast_eq_zero_of_algebra h K)
   have : Fact (ringChar 𝓀[F]).Prime := ⟨CharP.prime_ringChar 𝓀[F]⟩
   rw [wInvariant_eq_mul_natCard_primary_ringChar, WInvariant.primary_eq_bot,
     Nat.card_unique (α := (⊥ : Submodule ℤ (WInvariant F K i))), mul_one]
