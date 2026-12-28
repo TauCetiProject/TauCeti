@@ -42,7 +42,8 @@ Two conditions `p` and `q` are compatible when they have a common strengthening,
 * `TauCeti.Forcing.CompletionMap`: a dense, compatibility-reflecting map into the nonzero elements
   of a Boolean algebra.
 * `TauCeti.Forcing.CompletionMap.apply_le_apply_iff_of_separative`: for a separative preorder, a
-  completion map is an order embedding.
+  completion map preserves and reflects the order; it is an order embedding when `P` is a partial
+  order.
 * `TauCeti.Forcing.CompletionMap.apply_le_himp_iff`,
   `TauCeti.Forcing.CompletionMap.apply_le_iSup_apply_inf_iff`: the image of `p` lies below an
   implication, or below a supremum of images weighted by elements of `B`, exactly when the
@@ -302,8 +303,9 @@ theorem le_iff : e p ≤ e q ↔ SepLE p q := by
     fun h ↦ e.le_of_forall_le_exists_le fun r hr ↦
       (h r hr).imp fun s hs ↦ ⟨hs.1, OrderHomClass.mono e hs.2⟩⟩
 
-/-- For a separative preorder, a completion map is an order embedding: the image of `p` lies below
-the image of `q` if and only if `p ≤ q`. -/
+/-- For a separative preorder, a completion map preserves and reflects the order: the image of `p`
+lies below the image of `q` if and only if `p ≤ q`. It is an order embedding when `P` is a partial
+order. -/
 theorem apply_le_apply_iff_of_separative
     (hsep : ∀ p q : P, (∀ r ≤ p, ∃ s, s ≤ r ∧ s ≤ q) → p ≤ q) : e p ≤ e q ↔ p ≤ q :=
   ⟨fun h ↦ hsep p q (sepLE_iff.1 (e.le_iff.1 h)), fun h ↦ OrderHomClass.mono e h⟩

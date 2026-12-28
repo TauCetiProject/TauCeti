@@ -21,15 +21,20 @@ Kulkarni–Nomizu product of the Schouten tensor `P` with the metric `g`:
 
 with `Rm(u, v, w, z) = ⟨R(u, v)w, z⟩` and
 `(P ⊙ g)(u, v, w, z) = P(u, z) g(v, w) + P(v, w) g(u, z) - P(u, w) g(v, z) - P(v, z) g(u, w)`.
-It is the conformally invariant part of the curvature, and its vanishing characterizes local
-conformal flatness in dimension at least `4`. In dimension `3` the Weyl tensor of a
-metric-compatible connection vanishes identically, so there the Riemann curvature is
-`Rm = P ⊙ g` and is determined by the Ricci curvature.
+In dimension `2` the Schouten tensor is `0` by the convention for division by zero, so there
+`W = Rm`.
+
+For the Levi-Civita connection, away from dimension `2`, the associated `(1, 3)`-tensor is
+conformally invariant, so `W` is multiplied by `e^{2f}` when `g` is replaced by `e^{2f} g`. On a
+manifold without boundary of dimension at least `4`, the vanishing of the Weyl tensor of the
+Levi-Civita connection characterizes local conformal flatness. In dimension `3` the Weyl tensor of a
+metric-compatible connection vanishes identically, so there the Riemann curvature is `Rm = P ⊙ g`
+and is determined by the Ricci curvature.
 
 For a metric-compatible torsion-free connection `W` has all the algebraic symmetries of `Rm`.
 Away from dimension `2`, the Ricci contraction of `W` vanishes for every smooth connection: the
-Schouten tensor is defined precisely so that `P ⊙ g` carries all of the Ricci curvature. In
-particular a space of constant curvature has vanishing Weyl tensor.
+Schouten tensor is defined precisely so that `P ⊙ g` carries all of the Ricci curvature. Also away
+from dimension `2`, a space of constant curvature has vanishing Weyl tensor.
 
 ## Main declarations
 
@@ -39,15 +44,16 @@ particular a space of constant curvature has vanishing Weyl tensor.
 * `CovariantDerivative.IsMetricCompatible.weylTensor_swap_pairs` and
   `CovariantDerivative.IsMetricCompatible.weylTensor_cyclic_eq_zero`: pair interchange and the
   first Bianchi identity.
-* `CovariantDerivative.sum_weylTensor_eq_zero`: the Weyl tensor is trace-free.
+* `CovariantDerivative.sum_weylTensor_eq_zero`: away from dimension `2`, the Ricci contraction of
+  the Weyl tensor, over its first and fourth arguments, vanishes.
 * `CovariantDerivative.weylTensor_eq_zero_of_curvatureTensor_eq_zero`: a flat point has vanishing
   Weyl tensor.
 * `CovariantDerivative.curvatureTensor_eq_zero_iff_weylTensor_eq_zero_and_schoutenTensor_eq_zero`:
   the curvature tensor vanishes exactly where the Weyl and Schouten tensors both do.
 * `CovariantDerivative.weylTensor_eq_zero_of_finrank_le_one`: the Weyl tensor vanishes in
   dimension at most `1`.
-* `CovariantDerivative.weylTensor_eq_zero_of_curvatureTensor_eq_smul_inner_sub`: constant
-  curvature implies vanishing Weyl tensor.
+* `CovariantDerivative.weylTensor_eq_zero_of_curvatureTensor_eq_smul_inner_sub`: away from
+  dimension `2`, constant curvature implies vanishing Weyl tensor.
 * `CovariantDerivative.IsMetricCompatible.weylTensor_eq_zero_of_finrank_eq_three`: the Weyl
   tensor vanishes in dimension `3`.
 * `IsMetricCompatible.riemannCurvatureTensor_eq_kulkarniNomizu_of_finrank_eq_three`:
@@ -121,8 +127,8 @@ theorem weylTensor_antisymm_first (x : M) (u v w z : TangentSpace I x) :
     kulkarniNomizu_antisymm_first]
   ring
 
-/-- Away from dimension `2`, the Weyl tensor is trace-free: in an orthonormal basis, contracting
-its first and fourth arguments gives zero. -/
+/-- Away from dimension `2`, the Ricci contraction of the Weyl tensor vanishes: in an orthonormal
+basis, contracting its first and fourth arguments gives zero. -/
 theorem sum_weylTensor_eq_zero {ι : Type*} [Fintype ι] (x : M)
     (hn : Module.finrank ℝ (TangentSpace I x) ≠ 2)
     (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (u v : TangentSpace I x) :

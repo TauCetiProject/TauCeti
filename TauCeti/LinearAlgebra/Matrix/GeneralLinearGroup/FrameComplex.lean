@@ -64,6 +64,8 @@ range of degrees, for rings satisfying Bass's stable range condition, is in
 * `TauCeti.ColumnSystem.d`: the alternating sum of the faces, a morphism of permutation
   representations.
 * `TauCeti.ColumnSystem.chainComplex`: the augmented chain complex, in `Rep k G`.
+* `TauCeti.ColumnSystem.chainComplexInclusion`: the chain map induced by an inclusion of column
+  systems.
 * `TauCeti.ColumnSystem.Adjacent`: two members with one column are the faces of a member with two.
 * `TauCeti.frameSystem`, `TauCeti.affineFrameSystem`: the complexes `F_n^0` and `F_n^1`.
 * `TauCeti.standardUnimodularFrame`: the standard frame `(e₁, …, e_p)` of `Rⁿ`, and
@@ -85,6 +87,9 @@ range of degrees, for rings satisfying Bass's stable range condition, is in
 * `TauCeti.ColumnSystem.chainComplex_exactAt_of_exists_vecCons_mem`: exactness in degree `p` when
   every finite set of members with `p` columns has a vector prepending to each of them as a member,
   the cone on that vector contracting the cycles supported there.
+* `TauCeti.isZero_frameSystem_chainComplex_X_of_card_lt`: over a ring satisfying the
+  rank condition, for instance a nontrivial commutative ring, the complex of frames of `Rᵐ` vanishes
+  in the degrees above `card m`.
 * `TauCeti.face_standardUnimodularFrame`: the faces of a standard frame are translates of a
   standard frame by permutation matrices.
 * `TauCeti.affineFrameSystem_chainComplex_exactAt_one`: the frames in `Rᵐ + e_*` form a connected
@@ -249,6 +254,77 @@ theorem chainComplex_d (p : ℕ) :
   change _ = 𝟙 _ ≫ F.d k p ≫ 𝟙 _
   rw [Category.id_comp, Category.comp_id]
   exact ChainComplex.of_d (fun p => Rep.ofMulAction k G (F.carrier p)) (F.d k) p
+
+section Inclusion
+
+variable {F} {F' : ColumnSystem φ}
+
+/-- The morphism of permutation representations induced by an inclusion of column systems. -/
+def inclusionHom (h : ∀ p, F.carrier p ⊆ F'.carrier p) (p : ℕ) :
+    Rep.ofMulAction k G (F.carrier p) ⟶ Rep.ofMulAction k G (F'.carrier p) :=
+  (⟨Set.inclusion (h p), fun _ _ ↦ Subtype.ext (by simp)⟩ :
+    F.carrier p →ₑ[MonoidHom.id G] F'.carrier p).toRepRes
+
+/-- The inclusion of column systems sends a member to itself. -/
+@[simp]
+theorem inclusionHom_hom_single (h : ∀ p, F.carrier p ⊆ F'.carrier p) (p : ℕ) (A : F.carrier p)
+    (r : k) :
+    (dsimp% only ((inclusionHom k h p).hom (MonoidAlgebra.single A r))) =
+      MonoidAlgebra.single (Set.inclusion (h p) A) r :=
+  MulActionHom.toRepRes_hom_single _ A r
+
+/-- The inclusions of column systems commute with the differentials. -/
+@[reassoc (attr := simp)]
+theorem inclusionHom_comp_d (h : ∀ p, F.carrier p ⊆ F'.carrier p) (p : ℕ) :
+    inclusionHom k h (p + 1) ≫ F'.d k p = F.d k p ≫ inclusionHom k h p := by
+  have hf (i : Fin (p + 1)) (A : F.carrier (p + 1)) :
+      F'.face i (Set.inclusion (h _) A) = Set.inclusion (h _) (F.face i A) :=
+    Subtype.ext (by simp)
+  ext A
+  simp [hf]
+
+/-- The chain map between augmented chain complexes induced by an inclusion of column systems. -/
+def chainComplexInclusion (h : ∀ p, F.carrier p ⊆ F'.carrier p) :
+    F.chainComplex k ⟶ F'.chainComplex k where
+  f p := (F.chainComplexXIso k p).hom ≫ inclusionHom k h p ≫ (F'.chainComplexXIso k p).inv
+  comm' := by
+    rintro _ p rfl
+    simp
+
+/-- The chain map of an inclusion of column systems, through the identifications
+`chainComplexXIso`. -/
+@[simp]
+theorem chainComplexInclusion_f (h : ∀ p, F.carrier p ⊆ F'.carrier p) (p : ℕ) :
+    (chainComplexInclusion k h).f p =
+      (F.chainComplexXIso k p).hom ≫ inclusionHom k h p ≫ (F'.chainComplexXIso k p).inv :=
+  (rfl)
+
+/-- The chain map of an inclusion of column systems is a monomorphism in each degree. -/
+instance mono_chainComplexInclusion_f (h : ∀ p, F.carrier p ⊆ F'.carrier p) (p : ℕ) :
+    Mono ((chainComplexInclusion k h).f p) := by
+  have hinj : Function.Injective (inclusionHom k h p).hom.toLinearMap := by
+    have hcoe : ⇑(MonoidAlgebra.mapDomainLinearMap k k (Set.inclusion (h p))) =
+        MonoidAlgebra.mapDomain (Set.inclusion (h p)) := funext fun x ↦ by ext; simp
+    rw [inclusionHom, MulActionHom.toRepRes_hom_toLinearMap, hcoe]
+    exact MonoidAlgebra.mapDomain_injective (Set.inclusion_injective (h p))
+  have : Mono (inclusionHom k h p) := (Rep.mono_iff_injective _).2 hinj
+  rw [chainComplexInclusion_f]
+  infer_instance
+
+/-- Where the two column systems have the same members, the chain map of the inclusion is an
+isomorphism. -/
+theorem isIso_chainComplexInclusion_f (h : ∀ p, F.carrier p ⊆ F'.carrier p) {p : ℕ}
+    (hp : F.carrier p = F'.carrier p) : IsIso ((chainComplexInclusion k h).f p) := by
+  let e : F.carrier p ≃ F'.carrier p := Equiv.subtypeEquivRight fun A ↦ by rw [hp]
+  have he (A : F.carrier p) : e A = Set.inclusion (h p) A := Subtype.ext (by simp [e])
+  have : inclusionHom k h p =
+      (ofMulActionIsoCongr k (G := G) e fun g A ↦ Subtype.ext (by simp [e])).hom := by
+    ext A
+    rw [inclusionHom_hom_single, ofMulActionIsoCongr_hom_hom_single, he]
+  rw [chainComplexInclusion_f, this]
+  infer_instance
+
+end Inclusion
 
 /-- For a functor `Φ`, exactness of the image of the augmented chain complex in degree `p + 1` is
 exactness of `Φ (F.d k (p + 1))` followed by `Φ (F.d k p)`. -/
@@ -496,6 +572,16 @@ def frameSystem : ColumnSystem (MonoidHom.id (GL m R)) where
 theorem frameSystem_carrier (p : ℕ) :
     (frameSystem R m).carrier p = unimodularFrames R m (Fin p) :=
   (rfl)
+
+/-- Over a ring satisfying the rank condition, for instance a nontrivial commutative ring, the
+augmented complex of frames of `Rᵐ` vanishes in the degrees above the rank `card m`, there being no
+frames with more than `card m` columns. -/
+theorem isZero_frameSystem_chainComplex_X_of_card_lt (k : Type w) [Ring k] [RankCondition R] {p : ℕ}
+    (h : Fintype.card m < p) : IsZero (((frameSystem R m).chainComplex k).X p) := by
+  have : IsEmpty ((frameSystem R m).carrier p) := by
+    rw [frameSystem_carrier]
+    exact isEmpty_unimodularFrames_of_card_lt (by simpa using h)
+  exact Rep.isZero_ofMulAction_of_isEmpty.of_iso ((frameSystem R m).chainComplexXIso k p)
 
 /-- The stabiliser of a frame in `GL m S` is that of its underlying matrix, on which `GL m S`
 acts by left multiplication. -/
