@@ -66,12 +66,11 @@ theorem baseChange_obj_closingIso_hom (φ : S' ⟶ S)
   have h₀ : ((baseChange φ hφ).obj E).frobeniusIso.inv =
       (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).map E.frobeniusIso.inv ≫
         (frobeniusBaseChangeIso f ha φ).inv.app (E.chain.bundle 0).obj := by
-    rw [baseChange_obj_frobeniusIso]
-    rfl
-  have h₁ := (pullbackOpenHom_comp (baseChangeMap f φ) hWW'
-      ((FiniteLocallyFreeSheaf.pullback W.ι).map E.frobeniusIso.inv)
-      (pullbackOpenHom _ hW (E.chain.modification 0).hom)).trans
-    (congrArg (· ≫ _) (pullbackOpenHom_map (baseChangeMap f φ) hWW' E.frobeniusIso.inv))
+    rw [baseChange_obj_frobeniusIso, Iso.trans_inv, Functor.mapIso_inv, Iso.app_inv]
+  have h₁ := pullbackOpenHom_comp (baseChangeMap f φ) hWW'
+    ((FiniteLocallyFreeSheaf.pullback W.ι).map E.frobeniusIso.inv)
+    (pullbackOpenHom _ hW (E.chain.modification 0).hom)
+  rw [pullbackOpenHom_map] at h₁
   have h₂ := pullbackOpenHom_partialFrobenius_pullbackOpenHom_baseChangeMap (ha := ha) φ (hφ 0)
     hW' hW hWW' (E.chain.modification 0).hom
   rw [closingIso_hom, closingIso_hom, h₀]
@@ -105,13 +104,19 @@ private def partialFrobeniusBaseChangeObjIso (E : GlobalShtuka ha c n x) :
         (hφ' (Fin.last m)) ⟨partialFrobenius_obj_modification_last h E⟩).w
           (Category.id_comp _).symm (Functor.map_comp _ _ _).symm (Category.comp_id _))
     (by
+      -- The bundles of a base change are the pullbacks of the given bundles by definition.
+      have h₀ : ((frobeniusBaseChangeIso f ha φ).hom.app _ ≫
+          (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).map
+            ((partialFrobenius h).obj E).frobeniusIso.hom) ≫
+          (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).map
+            (partialFrobeniusLastIso h E).hom ≫ (frobeniusBaseChangeIso f ha φ).inv.app _ =
+          (FiniteLocallyFreeSheaf.frobeniusTwist f S' ha).map
+            ((FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).map
+              (partialFrobeniusCastSuccIso h E 0).hom) := by
+        rw [Category.assoc, ← Functor.map_comp_assoc, partialFrobenius_obj_frobeniusIso_hom]
+        exact NatIso.naturality_2 (frobeniusBaseChangeIso f ha φ) _
       rw [baseChange_obj_frobeniusIso]
-      have h₀ := congrArg (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).map
-        (partialFrobenius_obj_frobeniusIso_hom h E)
-      rw [Functor.map_comp] at h₀
-      exact (CommSq.vert_comp_w_of_eq ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) h₀))
-        ((frobeniusBaseChangeIso f ha φ).inv.naturality (partialFrobeniusCastSuccIso h E 0).hom)
-        rfl ((frobeniusBaseChangeIso f ha φ).hom_inv_id_app _)).trans (Category.id_comp _))
+      exact h₀)
 
 private theorem partialFrobeniusBaseChangeObjIso_naturality {E F : GlobalShtuka ha c n x}
     (g : E ⟶ F) :

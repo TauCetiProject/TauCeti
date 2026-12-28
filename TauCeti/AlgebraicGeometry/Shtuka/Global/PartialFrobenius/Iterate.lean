@@ -249,6 +249,11 @@ theorem commSq_iterateBundleTwistIso_modification (E : GlobalShtuka ha (c 0) n (
     have h₂ := CommSq.restrictOpenHom (legsCompl_iterate_le h' (j := j) (i := m)
       (by omega) (by omega)) ⟨partialFrobenius_obj_modification_last (h 0 r.succ_pos) E⟩
     rw [restrictOpenHom_closingIso_hom, closingIso_hom] at h₂
+    have h₃ {G} (α : G ⟶ _) : α ≫ (partialFrobeniusLastIso (h 0 r.succ_pos) E).hom =
+        (α ≫ ((partialFrobenius (h 0 r.succ_pos)).obj E).frobeniusIso.inv) ≫
+          (frobeniusTwist f S ha).map (partialFrobeniusCastSuccIso (h 0 r.succ_pos) E 0).hom := by
+      rw [Category.assoc]
+      exact congrArg (α ≫ ·) (partialFrobenius_obj_frobeniusIso_inv_comp_map _ E).symm
     rw [iterateBundleTwistIso_zero_hom h E (by omega),
       iterateBundleTwistIso_succ_hom h E (by omega) (by omega) (by omega),
       iterateBundleTwistIso_zero_hom h' _ (by omega),
@@ -256,11 +261,8 @@ theorem commSq_iterateBundleTwistIso_modification (E : GlobalShtuka ha (c 0) n (
     exact ⟨CommSq.vert_comp_w_of_eq
       (commSq_iterateBundleIso_modification h' _ (i := m) (by omega) (by omega)).w
       (h₂.w.trans (Functor.map_comp_assoc _ _ _ _).symm)
-      ((Functor.map_comp _ _ _).symm.trans (Functor.congr_map _ ((congrArg (_ ≫ ·)
-        (partialFrobenius_obj_frobeniusIso_inv_comp_map (h 0 r.succ_pos) E).symm).trans
-          (Category.assoc _ _ _).symm)))
-      ((Functor.map_comp _ _ _).symm.trans (Functor.congr_map _
-        (Category.assoc _ _ _).symm))⟩
+      ((Functor.map_comp _ _ _).symm.trans (Functor.congr_map _ (h₃ _)))
+      ((Functor.map_comp _ _ _).symm.trans (Functor.congr_map _ (Category.assoc _ _ _).symm))⟩
   | succ i ih =>
     obtain _ | r := r
     · omega
@@ -286,14 +288,15 @@ theorem iteratePartialFrobenius_obj_frobeniusIso_hom (E : GlobalShtuka ha (c 0) 
   | zero =>
     rw [iterateBundleTwistIso_zero_hom h E (by omega), iterateBundleIso_zero_hom,
       iterateBundleIso_zero_hom]
-    exact (congrArg (_ ≫ ·) (Category.id_comp _)).trans
-      (E.frobeniusIso.hom_inv_id.trans ((frobeniusTwist f S ha).map_id _).symm)
+    have h₀ : E.frobeniusIso.hom ≫ 𝟙 _ ≫ E.frobeniusIso.inv =
+        (frobeniusTwist f S ha).map (𝟙 _) := by simp
+    exact h₀
   | succ r ih =>
     have h' := fun i (hi : i < r) ↦ h (i + 1) (Nat.succ_lt_succ hi)
     rw [iterateBundleTwistIso_succ_hom h E (by omega) (by omega) (by omega),
       iterateBundleIso_succ_hom h E (by omega) (by omega)]
-    exact ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) (ih h' _
-      (by omega)))).trans (Functor.map_comp _ _ _).symm
+    have h₀ := ih h' ((partialFrobenius (h 0 r.succ_pos)).obj E) (by omega)
+    exact ((reassoc_of% h₀) _).trans (Functor.map_comp _ _ _).symm
 
 /-- `iterateBundleTwistIso` is natural in the shtuka. -/
 theorem iterateBundleTwistIso_naturality {E F : GlobalShtuka ha (c 0) n (x 0)} (φ : E ⟶ F)
@@ -362,21 +365,22 @@ def iteratePartialFrobeniusIso :
     exact ((CommSq.mk
       (iterateBundleTwistIso_naturality h φ rfl j.isLt j.isLt)).vert_comp
         ⟨(frobeniusTwistIso f S ha).hom.naturality (φ.hom.hom.app j)⟩).w) fun E ↦ by
-    have h₁ : (frobeniusTwist f S ha).map (E.frobeniusIso.inv ≫
-        (frobeniusTwistIso f S ha).hom.app (E.chain.bundle 0).obj) ≫
-          (frobeniusBaseChangeIso f ha (qPowerFrobeniusOver k a ha S)).hom.app _ ≫
-            (FiniteLocallyFreeSheaf.pullback _).map E.frobeniusIso.hom =
-        (frobeniusTwistIso f S ha).hom.app (E.chain.bundle (Fin.last (m + 1))).obj := by
+    have h₀ := iteratePartialFrobenius_obj_frobeniusIso_hom h E (by omega)
+    have h₁ {G} (α : G ⟶ (E.chain.bundle (Fin.last (m + 1))).obj) :
+        (frobeniusTwist f S ha).map ((α ≫ E.frobeniusIso.inv) ≫
+          (frobeniusTwistIso f S ha).hom.app (E.chain.bundle 0).obj) ≫
+            (frobeniusBaseChangeIso f ha (qPowerFrobeniusOver k a ha S)).hom.app _ ≫
+              (FiniteLocallyFreeSheaf.pullback _).map E.frobeniusIso.hom =
+          (frobeniusTwist f S ha).map α ≫ (frobeniusTwistIso f S ha).hom.app _ := by
       rw [Functor.map_comp_assoc,
         map_frobeniusTwistIso_hom_app_comp_frobeniusBaseChangeIso_hom_app_comp_map,
-        ← Functor.map_comp_assoc, Iso.inv_hom_id, CategoryTheory.Functor.map_id,
-        Category.id_comp]
-    have h₀ := iterateBundleTwistIso_zero_hom h E (j := 0) (Nat.zero_add _)
+        ← Functor.map_comp_assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+    have h₂ := h₁ (iterateBundleIso h E 0 (m + 1) (Nat.zero_add _) (by omega)).hom
+    rw [← iterateBundleTwistIso_zero_hom h E (Nat.zero_add _)] at h₂
     rw [baseChange_obj_frobeniusIso]
-    exact (Category.assoc _ _ _).symm.trans ((congrArg₂ (· ≫ ·)
-      (iteratePartialFrobenius_obj_frobeniusIso_hom h E (by omega)) h₁.symm).trans
-        ((Functor.map_comp_assoc _ _ _ _).symm.trans (congrArg (· ≫ _) (Functor.congr_map _
-          ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) h₀.symm))))))
+    -- By definition, the components of `iterateChainIso` are the composites in `h₂`, and the
+    -- bundles of a base change are the pullbacks of the given bundles.
+    exact ((reassoc_of% h₀) _).trans h₂.symm
 
 @[simp]
 theorem iteratePartialFrobeniusIso_hom_app_hom_hom_app (E : GlobalShtuka ha (c 0) n (x 0))
@@ -442,7 +446,8 @@ def partialFrobeniusIsoOfOneBlock :
 
 /-! The components of `partialFrobeniusIsoOfOneBlock` are those of `iteratePartialFrobeniusIso`,
 composed with an identity which comes from the unitor. The bundles of the two functors are matched
-by unfolding `iteratePartialFrobenius` for one step. -/
+by unfolding `iteratePartialFrobenius` for one step. This is why the identities and the
+associativity are applied as terms: `rw` does not find them before the unfolding. -/
 
 private theorem iterateBundleTwistIso_oneStepFun_zero (E : GlobalShtuka ha c n x) :
     iterateBundleTwistIso (isPartialFrobeniusAdmissible_oneStepFun h) E 0 0 rfl (by omega)
@@ -452,8 +457,9 @@ private theorem iterateBundleTwistIso_oneStepFun_zero (E : GlobalShtuka ha c n x
     ((partialFrobenius h).obj E) 0 Nat.two_pos
   have h₁ := iterateBundleIso_succ_hom hs E (j := 0) (i := 0) rfl Nat.one_pos
   have h₂ := iterateBundleTwistIso_zero_hom hs E (j := 0) rfl
-  exact Iso.ext (h₂.trans (congrArg (· ≫ _)
-    (h₁.trans ((congrArg (· ≫ _) h₀).trans (Category.id_comp _)))))
+  ext1
+  rw [h₂, h₁, h₀, Iso.trans_hom, Iso.symm_hom]
+  exact congrArg (· ≫ _) (Category.id_comp _)
 
 private theorem iterateBundleTwistIso_oneStepFun_one (E : GlobalShtuka ha c n x) :
     iterateBundleTwistIso (isPartialFrobeniusAdmissible_oneStepFun h) E 1 1 rfl (by omega)
@@ -464,50 +470,50 @@ private theorem iterateBundleTwistIso_oneStepFun_one (E : GlobalShtuka ha c n x)
   have h₁ := iterateBundleTwistIso_zero_hom (fun i hi ↦ hs (i + 1) (Nat.succ_lt_succ hi))
     ((partialFrobenius h).obj E) (j := 1) rfl
   have h₂ := iterateBundleTwistIso_succ_hom hs E (j := 1) (i := 0) rfl Nat.one_lt_two Nat.one_pos
-  exact Iso.ext (h₂.trans ((congrArg (· ≫ _) (h₁.trans ((congrArg (· ≫ _) h₀).trans
-    (Category.id_comp _)))).trans (partialFrobenius_obj_frobeniusIso_inv_comp_map h E)))
+  ext1
+  rw [h₂, h₁, h₀]
+  exact (congrArg (· ≫ _) (Category.id_comp _)).trans
+    (partialFrobenius_obj_frobeniusIso_inv_comp_map h E)
 
 @[simp]
 theorem partialFrobeniusIsoOfOneBlock_hom_app_hom_hom_app_zero (E : GlobalShtuka ha c n x) :
     ((partialFrobeniusIsoOfOneBlock h).hom.app E).hom.hom.app 0 =
       (partialFrobeniusCastSuccIso h E 0).hom ≫ E.frobeniusIso.inv ≫
         (frobeniusTwistIso f S ha).hom.app (E.chain.bundle 0).obj := by
-  have h₀ := iteratePartialFrobeniusIso_hom_app_hom_hom_app
-    (isPartialFrobeniusAdmissible_oneStepFun h) E 0
-  have h₁ := congrArg Iso.hom (iterateBundleTwistIso_oneStepFun_zero h E)
-  exact (Category.id_comp _).trans
-    (h₀.trans ((congrArg (· ≫ _) h₁).trans (Category.assoc _ _ _)))
+  have h₀ := (iteratePartialFrobeniusIso_hom_app_hom_hom_app
+    (isPartialFrobeniusAdmissible_oneStepFun h) E 0).trans
+      (congrArg (·.hom ≫ _) (iterateBundleTwistIso_oneStepFun_zero h E))
+  exact (Category.id_comp _).trans (h₀.trans (Category.assoc _ _ _))
 
 @[simp]
 theorem partialFrobeniusIsoOfOneBlock_hom_app_hom_hom_app_one (E : GlobalShtuka ha c n x) :
     ((partialFrobeniusIsoOfOneBlock h).hom.app E).hom.hom.app 1 =
       (partialFrobeniusLastIso h E).hom ≫
         (frobeniusTwistIso f S ha).hom.app (E.chain.bundle 1).obj := by
-  have h₀ := iteratePartialFrobeniusIso_hom_app_hom_hom_app
-    (isPartialFrobeniusAdmissible_oneStepFun h) E 1
-  have h₁ := congrArg Iso.hom (iterateBundleTwistIso_oneStepFun_one h E)
-  exact (Category.id_comp _).trans (h₀.trans (congrArg (· ≫ _) h₁))
+  have h₀ := (iteratePartialFrobeniusIso_hom_app_hom_hom_app
+    (isPartialFrobeniusAdmissible_oneStepFun h) E 1).trans
+      (congrArg (·.hom ≫ _) (iterateBundleTwistIso_oneStepFun_one h E))
+  exact (Category.id_comp _).trans h₀
 
 @[simp]
 theorem partialFrobeniusIsoOfOneBlock_inv_app_hom_hom_app_zero (E : GlobalShtuka ha c n x) :
     ((partialFrobeniusIsoOfOneBlock h).inv.app E).hom.hom.app 0 =
       ((frobeniusTwistIso f S ha).inv.app (E.chain.bundle 0).obj ≫ E.frobeniusIso.hom) ≫
         (partialFrobeniusCastSuccIso h E 0).inv := by
-  have h₀ := iteratePartialFrobeniusIso_inv_app_hom_hom_app
-    (isPartialFrobeniusAdmissible_oneStepFun h) E 0
-  have h₁ := congrArg Iso.inv (iterateBundleTwistIso_oneStepFun_zero h E)
-  exact (Category.comp_id _).trans
-    (h₀.trans ((congrArg (_ ≫ ·) h₁).trans (Category.assoc _ _ _).symm))
+  have h₀ := (iteratePartialFrobeniusIso_inv_app_hom_hom_app
+    (isPartialFrobeniusAdmissible_oneStepFun h) E 0).trans
+      (congrArg (_ ≫ Iso.inv ·) (iterateBundleTwistIso_oneStepFun_zero h E))
+  exact (Category.comp_id _).trans (h₀.trans (Category.assoc _ _ _).symm)
 
 @[simp]
 theorem partialFrobeniusIsoOfOneBlock_inv_app_hom_hom_app_one (E : GlobalShtuka ha c n x) :
     ((partialFrobeniusIsoOfOneBlock h).inv.app E).hom.hom.app 1 =
       (frobeniusTwistIso f S ha).inv.app (E.chain.bundle 1).obj ≫
         (partialFrobeniusLastIso h E).inv := by
-  have h₀ := iteratePartialFrobeniusIso_inv_app_hom_hom_app
-    (isPartialFrobeniusAdmissible_oneStepFun h) E 1
-  have h₁ := congrArg Iso.inv (iterateBundleTwistIso_oneStepFun_one h E)
-  exact (Category.comp_id _).trans (h₀.trans (congrArg (_ ≫ ·) h₁))
+  have h₀ := (iteratePartialFrobeniusIso_inv_app_hom_hom_app
+    (isPartialFrobeniusAdmissible_oneStepFun h) E 1).trans
+      (congrArg (_ ≫ Iso.inv ·) (iterateBundleTwistIso_oneStepFun_one h E))
+  exact (Category.comp_id _).trans h₀
 
 end OneBlock
 

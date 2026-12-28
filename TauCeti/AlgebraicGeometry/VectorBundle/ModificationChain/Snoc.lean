@@ -173,13 +173,11 @@ private def isoSnocObjMkApp (j : Fin (k + 2)) :
 
 private theorem isoSnocObjMkApp_castSucc_hom (j : Fin (k + 1)) :
     (isoSnocObjMkApp e u v j.castSucc).hom = (u j).hom ≫ (snocCastSuccIso H G e A j).inv := by
-  rw [isoSnocObjMkApp, Fin.lastCases_castSucc]
-  rfl
+  rw [isoSnocObjMkApp, Fin.lastCases_castSucc, Iso.trans_hom, Iso.symm_hom]
 
 private theorem isoSnocObjMkApp_last_hom :
     (isoSnocObjMkApp e u v (Fin.last (k + 1))).hom = v.hom ≫ (snocLastIso H G e A).inv := by
-  rw [isoSnocObjMkApp, Fin.lastCases_last]
-  rfl
+  rw [isoSnocObjMkApp, Fin.lastCases_last, Iso.trans_hom, Iso.symm_hom]
 
 private theorem isoSnocObjMkApp_castSucc_succ_hom (j : Fin k) :
     (isoSnocObjMkApp e u v j.castSucc.succ).hom =
@@ -211,7 +209,9 @@ def isoSnocObjMk : D ≅ (snoc H G e).obj A :=
       rw [isoSnocObjMkApp_castSucc_hom, isoSnocObjMkApp_succ_last_hom, Functor.map_comp,
         Functor.map_comp, reassoc_of% hv, Category.assoc,
         map_snocCastSuccIso_inv_snoc_obj_modification_last]
-      rfl
+      -- The source and target of `e.hom.app A` are values of composite functors, so that `rw` does
+      -- not recognise this instance of associativity.
+      exact Category.assoc _ _ _
     | cast j =>
       rw [isoSnocObjMkApp_castSucc_hom, isoSnocObjMkApp_castSucc_succ_hom,
         Functor.map_comp, Functor.map_comp, reassoc_of% (hu j), Category.assoc,

@@ -152,6 +152,8 @@ theorem closingIso_hom (E : GlobalShtuka ha c n x) {W : (pullback S.hom f).Opens
 theorem restrictOpenHom_closingIso_hom (E : GlobalShtuka ha c n x)
     {V W : (pullback S.hom f).Opens} (hW) (hV : V ≤ W) :
     restrictOpenHom hV (E.closingIso (W := W) hW).hom = (E.closingIso (hV.trans hW)).hom :=
+  -- The bundles of `E.chain.modification 0` have the indices `Fin.castSucc 0` and `Fin.succ 0`.
+  -- These agree with `0` and `1` only by unfolding, so `rw` does not find the composite.
   (FiniteLocallyFreeSheaf.restrictOpenHom_comp hV _ _).trans
     (congrArg₂ (· ≫ ·) (FiniteLocallyFreeSheaf.restrictOpenHom_map hV _)
       (Scheme.Hom.restrictOpenHom_pullbackOpenHom _ hV hW _))
@@ -281,6 +283,10 @@ theorem partialFrobenius_obj_frobeniusIso_inv_comp_map (E : GlobalShtuka ha c n 
       (partialFrobeniusLastIso h E).hom :=
   (Iso.inv_comp_eq _).2 (partialFrobenius_obj_frobeniusIso_hom h E).symm
 
+/-! The results below transfer those on `ModificationChain.snoc` to shtukas. They are matched by
+unfolding `partialFrobenius`: by definition, the chain underlying the partial Frobenius of `E` is
+`rotateChain`, which is `ModificationChain.snoc` for `closingNatIso`. -/
+
 variable {h} {E : GlobalShtuka ha c n x} {F : GlobalShtuka ha c' n x'}
     (u : ∀ j : Fin (m + 1), (F.chain.bundle j.castSucc).obj ≅ (E.chain.bundle j.succ).obj)
     (v : (F.chain.bundle (Fin.last (m + 1))).obj ≅
@@ -353,6 +359,8 @@ theorem comp_isoPartialFrobeniusObjMk_hom {E' : GlobalShtuka ha c n x}
     ψ ≫ (isoPartialFrobeniusObjMk (h := h) u' v' hu' hv' hF').hom =
       (isoPartialFrobeniusObjMk u v hu hv hF).hom ≫ (partialFrobenius h).map φ := by
   refine hom_ext fun j ↦ ?_
+  -- By definition, the components of a composite of morphisms of shtukas are the composites of the
+  -- components.
   induction j using Fin.lastCases with
   | last =>
     refine (congrArg (_ ≫ ·) (isoPartialFrobeniusObjMk_hom_app_last ..)).trans
