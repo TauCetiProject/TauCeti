@@ -114,8 +114,10 @@ resolvent-type functions, which are `O(1 / y)` there.
   `f(σ) = O((σ - a)⁻¹)` along it.
 * `Asymptotics.isBigO_norm_pow_norm_pow_nhds_zero_of_le`: `‖x‖ ^ m = O(‖x‖ ^ n)` at the origin
   whenever `n ≤ m`.
-* `Asymptotics.isBigO_pow_pow_nhds_zero_of_le`: `x ^ m = O(x ^ n)` at the origin of a normed
-  division ring whenever `n ≤ m`.
+* `Asymptotics.isBigO_pow_pow_nhds_zero_of_le`: `x ^ m = O(x ^ n)` at the origin of a
+  seminormed ring whenever `n ≤ m`.
+* `Asymptotics.isBigO_mul_pow`: if `f = O(ε ^ m)`, `g = O(ε ^ n)` and `ε → 0`, then
+  `f g = O(ε ^ k)` for `k ≤ m + n`.
 * `Asymptotics.isBigO_smul_sum`: if each `w i` is `O(h ^ n)` along a filter on a normed division
   ring, then `h • ∑ i, a i • w i h` is `O(h ^ (n + 1))` along it.
 * `Asymptotics.IsBigO.norm_pow_of_tendsto_zero`: if `f = O(g)` and `g → 0`, then
@@ -245,12 +247,24 @@ theorem isBigO_norm_pow_norm_pow_nhds_zero_of_le {E : Type*} [SeminormedAddGroup
   simp only [one_mul, norm_pow, Real.norm_of_nonneg (norm_nonneg x)]
   exact pow_le_pow_of_le_one (norm_nonneg x) (by simpa [Metric.mem_closedBall] using hx) h
 
-/-- In a normed division ring `x ^ m = O(x ^ n)` at the origin whenever `n ≤ m`. For `n < m`
-Mathlib's `Asymptotics.isLittleO_pow_pow` gives little-o. -/
-theorem isBigO_pow_pow_nhds_zero_of_le {𝕜 : Type*} [NormedDivisionRing 𝕜] {m n : ℕ}
-    (h : n ≤ m) : (fun x : 𝕜 ↦ x ^ m) =O[𝓝 0] fun x ↦ x ^ n :=
-  isBigO_norm_norm.1 <| by
-    simpa only [norm_pow] using isBigO_norm_pow_norm_pow_nhds_zero_of_le (E := 𝕜) h
+/-- In a seminormed ring, `x ^ m = O(x ^ n)` at the origin whenever `n ≤ m`. For `n < m` in a
+normed division ring Mathlib's `Asymptotics.isLittleO_pow_pow` gives little-o. -/
+theorem isBigO_pow_pow_nhds_zero_of_le {𝕜 : Type*} [SeminormedRing 𝕜] {m n : ℕ} (h : n ≤ m) :
+    (fun x : 𝕜 ↦ x ^ m) =O[𝓝 0] fun x ↦ x ^ n := by
+  have hb : (fun x : 𝕜 ↦ x ^ (m - n)) =O[𝓝 0] fun _ ↦ (1 : ℝ) :=
+    ((continuous_pow (m - n)).tendsto (0 : 𝕜)).isBigO_one ℝ
+  refine ((hb.mul (isBigO_refl (fun x : 𝕜 ↦ x ^ n) _).norm_right).congr
+    (fun x ↦ ?_) fun x ↦ one_mul _).of_norm_right
+  rw [← pow_add, Nat.sub_add_cancel h]
+
+/-- The product of an `O(ε ^ m)` and an `O(ε ^ n)` is `O(ε ^ k)` for `k ≤ m + n`, along a filter on
+which `ε → 0`. -/
+theorem isBigO_mul_pow {α R 𝕜 : Type*} [SeminormedRing R] [NormedRing 𝕜] [NormMulClass 𝕜]
+    {l : Filter α} {ε : α → 𝕜} {f g : α → R} {m n k : ℕ} (hε : Tendsto ε l (𝓝 0))
+    (hf : f =O[l] fun a ↦ ε a ^ m) (hg : g =O[l] fun a ↦ ε a ^ n) (hk : k ≤ m + n) :
+    (fun a ↦ f a * g a) =O[l] fun a ↦ ε a ^ k :=
+  ((hf.mul hg).congr_right fun _ ↦ (pow_add _ _ _).symm).trans
+    ((isBigO_pow_pow_nhds_zero_of_le hk).comp_tendsto hε)
 
 /-- If each `w i` is `O(h ^ n)` along a filter `l` on a normed division ring, then
 `h • ∑ i, a i • w i h` is `O(h ^ (n + 1))` along `l`. -/
