@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Matrix
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Differential
 import Mathlib.Algebra.CharP.Two
-import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Rigid.Index
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 
 /-!
@@ -133,48 +132,7 @@ variable (hω : ∀ v w, ω v w = (inner ℂ v w).im)
       (fun w y ↦ (Jp w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ Hp w.2) v))
   {hHm : ContDiff ℝ 2 (uncurry Hm)} {hHp : ContDiff ℝ 2 (uncurry Hp)}
 
-include hω hcyl hH hJ hHper hB hJc hLm hLp hndm hndp hreg
-
-/-- **Regular continuation cylinders do not lower the degree.** Let `ω = Im ⟪·, ·⟫`. Let
-`H_{(s, t)}` be a smooth homotopy of period one in `t`, equal to `H₋` for `s ≤ -R` and to `H₊` for
-`s ≥ R`, and let `J` be smooth, cylindrical near the ends and compatible with `ω`. Let the suspended
-vector fields of `H₋` and `H₊` be globally Lipschitz, let their one-periodic orbits in the compact
-set `B` be nondegenerate, and suppose that the linearized operator on `W^{1,2}` of every
-finite-energy Floer cylinder in `B` is surjective. If there is a Floer cylinder in `B` from the
-orbit `x` of `H₋` to the orbit `y` of `H₊`, then the degree of `x` is at most that of `y`. -/
-theorem floerDegree_le_of_nonempty_connectingCylinderSet {x : ω.periodicOrbitsIn Hm B}
-    {y : ω.periodicOrbitsIn Hp B}
-    (h : (ω.connectingCylinderSet J (fun _ _ ↦ 0) H B x y).Nonempty) :
-    floerDegree hHm x ≤ floerDegree hHp y := by
-  obtain ⟨u, hu⟩ := h
-  obtain ⟨⟨E, hu⟩, hum, hup⟩ := mem_connectingCylinderSet.1 hu
-  rw [floerDegree_def, floerDegree_def]
-  exact Int.floor_mono (orbitConleyZehnderIndex_le_of_mem_floerCylinderSet hω hcyl contDiff_const
-    hH hJ (fun _ _ ↦ rfl) hHper hHm hHp hB hJc hLm hLp (periodicOrbitsIn.hasDerivAt x)
-    (periodicOrbitsIn.hasDerivAt y)
-    (hndm _ (periodicOrbitsIn.periodic x) (periodicOrbitsIn.hasDerivAt x)
-      (periodicOrbitsIn.apply_mem x))
-    (hndp _ (periodicOrbitsIn.periodic y) (periodicOrbitsIn.hasDerivAt y)
-      (periodicOrbitsIn.apply_mem y)) hu hum hup (hreg E u hu))
-
-include hJper hregm hregp
-
-/-- The cylinders between two orbits of the same degree are finite in number, and the entry of the
-continuation matrix counts them. -/
-private theorem finite_connectingCylinderSet_and_continuationMatrix_apply
-    {x : ω.periodicOrbitsIn Hm B} {y : ω.periodicOrbitsIn Hp B}
-    (h : floerDegree hHm x = floerDegree hHp y) :
-    Finite (ω.connectingCylinderSet J (fun _ _ ↦ 0) H B x y) ∧
-      ω.continuationMatrix J (fun _ _ ↦ 0) H hHm hHp B x y =
-        Nat.card (ω.connectingCylinderSet J (fun _ _ ↦ 0) H B x y) := by
-  have hidx := (floerDegree_eq_floerDegree_iff hHm hHp hLm hLp
-    (hndm _ (periodicOrbitsIn.periodic x) (periodicOrbitsIn.hasDerivAt x)
-      (periodicOrbitsIn.apply_mem x))
-    (hndp _ (periodicOrbitsIn.periodic y) (periodicOrbitsIn.hasDerivAt y)
-      (periodicOrbitsIn.apply_mem y))).1 h
-  exact ⟨(finite_connectingCylinderSet_of_orbitConleyZehnderIndex_eq hω hcyl hH hJ hHper hJper hHm
-    hHp hB hJc hLm hLp hndm hndp hreg hregm hregp (periodicOrbitsIn.hasDerivAt x)
-    (periodicOrbitsIn.hasDerivAt y) hidx).to_subtype, continuationMatrix_apply_of_eq hidx⟩
+include hω hcyl hH hJ hHper hJper hB hJc hLm hLp hndm hndp hreg hregm hregp
 
 /-- For regular data and orbits `x`, `z` with `deg z = deg x + 1`, the cylinders broken at an orbit
 `y ≠ x` of `H₋` are finite in number, and the product of the entries of `∂₋` and `Φ` counts them. -/
@@ -192,8 +150,12 @@ private theorem finite_and_floerMatrix_mul_continuationMatrix
   have hHmper := hcyl.periodic_hamiltonian_neg hHper
   have hJmper := hcyl.periodic_almostComplex_neg hJper
   by_cases hy : floerDegree hHm y = floerDegree hHm x + 1
-  · obtain ⟨_, hΦ⟩ := finite_connectingCylinderSet_and_continuationMatrix_apply hω hcyl hH hJ hHper
-      hJper hB hJc hLm hLp hndm hndp hreg hregm hregp (hHm := hHm) (hHp := hHp) (hy.trans h.symm)
+  · have := (finite_connectingCylinderSet_of_floerDegree_eq hω hcyl hH hJ hHper hJper hHm hHp hB hJc
+      hLm hLp hndm hndp hreg hregm hregp (hy.trans h.symm)).to_subtype
+    have hΦ := continuationMatrix_apply_of_floerDegree_eq (J := J) (Ks := fun _ _ ↦ 0) (Kt := H)
+      hLm hLp (hndm _ (periodicOrbitsIn.periodic y) (periodicOrbitsIn.hasDerivAt y)
+        (periodicOrbitsIn.apply_mem y)) (hndp _ (periodicOrbitsIn.periodic z)
+        (periodicOrbitsIn.hasDerivAt z) (periodicOrbitsIn.apply_mem z)) (hy.trans h.symm)
     have := finite_connectingModuliSpace_of_floerDegree_eq_add_one (hH₂ := hHm) hω hHmper hJmper hB
       hJmc hLm hndm hregm hHm' hJm hy
     exact ⟨inferInstance, by
@@ -227,8 +189,12 @@ private theorem finite_and_continuationMatrix_mul_floerMatrix
   have hHpper := hcyl.periodic_hamiltonian_pos hHper
   have hJpper := hcyl.periodic_almostComplex_pos hJper
   by_cases hy : floerDegree hHm x = floerDegree hHp y
-  · obtain ⟨_, hΦ⟩ := finite_connectingCylinderSet_and_continuationMatrix_apply hω hcyl hH hJ hHper
-      hJper hB hJc hLm hLp hndm hndp hreg hregm hregp hy
+  · have := (finite_connectingCylinderSet_of_floerDegree_eq hω hcyl hH hJ hHper hJper hHm hHp hB hJc
+      hLm hLp hndm hndp hreg hregm hregp hy).to_subtype
+    have hΦ := continuationMatrix_apply_of_floerDegree_eq (J := J) (Ks := fun _ _ ↦ 0) (Kt := H)
+      hLm hLp (hndm _ (periodicOrbitsIn.periodic x) (periodicOrbitsIn.hasDerivAt x)
+        (periodicOrbitsIn.apply_mem x)) (hndp _ (periodicOrbitsIn.periodic y)
+        (periodicOrbitsIn.hasDerivAt y) (periodicOrbitsIn.apply_mem y)) hy
     have hz : floerDegree hHp z = floerDegree hHp y + 1 := h.trans (by rw [hy])
     have := finite_connectingModuliSpace_of_floerDegree_eq_add_one (hH₂ := hHp) hω hHpper hJpper hB
       hJpc hLp hndp hregp hHp' hJp hz

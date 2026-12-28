@@ -232,9 +232,8 @@ theorem finite_connectingModuliSpace_of_floerDegree_eq_add_one
     (periodicOrbitsIn.hasDerivAt w) (periodicOrbitsIn.apply_mem w)
   refine finite_connectingModuliSpace_of_orbitConleyZehnderIndex_eq hω hH hHper hJ hJper hK hJc hL
     hnd hreg (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.hasDerivAt y) ?_
-  rw [← intCast_floerDegree hH₂ hL x (hndw x), ← intCast_floerDegree hH₂ hL y (hndw y), h]
-  push_cast
-  rfl
+  have h' : (floerDegree hH₂ y : ℝ) = floerDegree hH₂ x + 1 := mod_cast h
+  rwa [intCast_floerDegree hH₂ hL x (hndw x), intCast_floerDegree hH₂ hL y (hndw y)] at h'
 
 /-- For regular data, the intermediate orbit of a once-broken trajectory from `x` to `z`, for `z` of
 degree two more than `x`, has the intermediate degree. -/

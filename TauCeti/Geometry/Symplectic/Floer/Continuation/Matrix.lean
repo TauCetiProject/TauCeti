@@ -45,7 +45,7 @@ results are about data `(J, 0, H_{(s, t)})` that are smooth, of period one in `t
   (`hamiltonianAction_le_add_integral_of_continuationMatrix_continuationHomotopy_ne_zero`, in the
   namespace `TauCeti.SymplecticForm`).
 
-The last two results assume moreover that `V` is a complex inner product space with
+The results below assume moreover that `V` is a complex inner product space with
 `ω = Im ⟪·, ·⟫`, that `J` is compatible with `ω`, that the suspended Hamiltonian vector fields of
 `H₋` and `H₊` (`TauCeti.SymplecticForm.timeDependentHamiltonianSuspension`) are globally Lipschitz,
 that the one-periodic orbits of `H₋` and `H₊` in `B` are nondegenerate, and that the data are
@@ -53,7 +53,10 @@ regular: the linearized operators of the Floer cylinders in `B`, and of the nons
 trajectories in `B` for the data of the two ends, are surjective.
 
 * **Finiteness.** The cylinders counted by an entry are finite in number
-  (`TauCeti.SymplecticForm.finite_connectingCylinderSet_of_orbitConleyZehnderIndex_eq`).
+  (`TauCeti.SymplecticForm.finite_connectingCylinderSet_of_orbitConleyZehnderIndex_eq`, and in
+  terms of the degree `TauCeti.SymplecticForm.finite_connectingCylinderSet_of_floerDegree_eq`).
+* **Degree.** A cylinder does not lower the degree; this needs regularity only for the cylinders
+  (`TauCeti.SymplecticForm.floerDegree_le_of_nonempty_connectingCylinderSet`).
 * **Constant homotopy.** For data `(J_t, 0, H_t)` that do not depend on `s`, the matrix is the
   identity (`TauCeti.SymplecticForm.continuationMatrix_comp_snd_eq_one`): a nonstationary Floer
   trajectory raises the index, so only the stationary cylinders over the orbits are counted. Here
@@ -149,6 +152,21 @@ theorem floerDegree_eq_of_continuationMatrix_ne_zero {x y}
     (h : ω.continuationMatrix J Ks Kt hHm hHp B x y ≠ 0) :
     floerDegree hHm x = floerDegree hHp y := by
   rw [floerDegree_def, floerDegree_def, orbitConleyZehnderIndex_eq_of_continuationMatrix_ne_zero h]
+
+/-- Between nondegenerate orbits of the same degree `TauCeti.SymplecticForm.floerDegree`, the
+continuation matrix counts the Floer cylinders modulo two. This is
+`TauCeti.SymplecticForm.continuationMatrix_apply_of_eq`, with the Conley–Zehnder indices replaced by
+the degrees. -/
+theorem continuationMatrix_apply_of_floerDegree_eq {Lm Lp : ℝ≥0}
+    (hLm : LipschitzWith Lm (ω.timeDependentHamiltonianSuspension Hm))
+    (hLp : LipschitzWith Lp (ω.timeDependentHamiltonianSuspension Hp))
+    {x : ω.periodicOrbitsIn Hm B} {y : ω.periodicOrbitsIn Hp B}
+    (hx : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow Hm hLm 0 1) (x.val 0))
+    (hy : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow Hp hLp 0 1) (y.val 0))
+    (h : floerDegree hHm x = floerDegree hHp y) :
+    ω.continuationMatrix J Ks Kt hHm hHp B x y =
+      Nat.card (ω.connectingCylinderSet J Ks Kt B x y) :=
+  continuationMatrix_apply_of_eq ((floerDegree_eq_floerDegree_iff hHm hHp hLm hLp hx hy).1 h)
 
 /-- If an entry of the continuation matrix is not zero, there is a Floer cylinder between the two
 orbits. -/
@@ -315,6 +333,91 @@ theorem finite_connectingCylinderSet_of_orbitConleyZehnderIndex_eq
     hregm hregp hxm hxp hindex).subset fun u hu ↦ by
       obtain ⟨-, hum, hup⟩ := mem_connectingCylinderSet.1 hu
       exact ⟨hE hu, hum.tendsto_at 0, hup.tendsto_at 0⟩
+
+/-- **Finiteness of the cylinders between orbits of the same degree.** Under the hypotheses of
+`TauCeti.SymplecticForm.finite_connectingCylinderSet_of_orbitConleyZehnderIndex_eq`, if the orbits
+`x₋` of `H₋` and `x₊` of `H₊` in `B` have the same degree `TauCeti.SymplecticForm.floerDegree`,
+there are only finitely many Floer cylinders in `B` from `x₋` to `x₊`. -/
+theorem finite_connectingCylinderSet_of_floerDegree_eq
+    {J : ℝ × ℝ → F → AlmostComplexStructure F} {H : ℝ × ℝ → F → ℝ}
+    {Jm Jp : ℝ → F → AlmostComplexStructure F} {Hm Hp : ℝ → F → ℝ} {R : ℝ} {u₀ : ℝ × ℝ → F}
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hcyl : IsCylindricalNearEnds J (fun _ _ ↦ 0) H Jm Jp Hm Hp R u₀)
+    (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hHper : ∀ s t, H (s, t + 1) = H (s, t)) (hJper : ∀ s t, J (s, t + 1) = J (s, t))
+    (hHm : ContDiff ℝ 2 (uncurry Hm)) (hHp : ContDiff ℝ 2 (uncurry Hp))
+    (hB : IsCompact B) (hJc : ∀ z x, ω.Compatible (J z x)) {Lm Lp : ℝ≥0}
+    (hLm : LipschitzWith Lm (ω.timeDependentHamiltonianSuspension Hm))
+    (hLp : LipschitzWith Lp (ω.timeDependentHamiltonianSuspension Hp))
+    (hndm : ∀ y : ℝ → F, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (Hm t) (y t)) t) → (∀ t, y t ∈ B) →
+      IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hLm 0 1) (y 0))
+    (hndp : ∀ y : ℝ → F, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (Hp t) (y t)) t) → (∀ t, y t ∈ B) →
+      IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hLp 0 1) (y 0))
+    (hreg : ∀ E, ∀ u ∈ ω.floerCylinderSet J (fun _ _ ↦ 0) H B E,
+      Surjective (ω.floerSobolevOperator 2
+        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) H u))
+    (hregm : ∀ y₀ y₁ v, ω.IsConnectingTrajectory Hm Jm B y₀ y₁ v →
+      (∃ s t, v (s, t) ≠ v (0, t)) → Surjective (ω.floerSobolevOperator 2
+        (fun w y ↦ (Jm w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ Hm w.2) v))
+    (hregp : ∀ y₀ y₁ v, ω.IsConnectingTrajectory Hp Jp B y₀ y₁ v →
+      (∃ s t, v (s, t) ≠ v (0, t)) → Surjective (ω.floerSobolevOperator 2
+        (fun w y ↦ (Jp w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ Hp w.2) v))
+    {xm : ω.periodicOrbitsIn Hm B} {xp : ω.periodicOrbitsIn Hp B}
+    (h : floerDegree hHm xm = floerDegree hHp xp) :
+    (ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp).Finite :=
+  finite_connectingCylinderSet_of_orbitConleyZehnderIndex_eq hω hcyl hH hJ hHper hJper hHm hHp hB
+    hJc hLm hLp hndm hndp hreg hregm hregp (periodicOrbitsIn.hasDerivAt xm)
+    (periodicOrbitsIn.hasDerivAt xp) ((floerDegree_eq_floerDegree_iff hHm hHp hLm hLp
+      (hndm _ (periodicOrbitsIn.periodic xm) (periodicOrbitsIn.hasDerivAt xm)
+        (periodicOrbitsIn.apply_mem xm))
+      (hndp _ (periodicOrbitsIn.periodic xp) (periodicOrbitsIn.hasDerivAt xp)
+        (periodicOrbitsIn.apply_mem xp))).1 h)
+
+/-- **Regular continuation cylinders do not lower the degree.** Let `ω = Im ⟪·, ·⟫`. Let
+`H_{(s, t)}` be a smooth homotopy of period one in `t`, equal to `H₋` for `s ≤ -R` and to `H₊` for
+`s ≥ R`, and let `J` be smooth, cylindrical near the ends and compatible with `ω`. Let the suspended
+vector fields of `H₋` and `H₊` be globally Lipschitz, let their one-periodic orbits in the compact
+set `B` be nondegenerate, and suppose that the linearized operator on `W^{1,2}` of every
+finite-energy Floer cylinder in `B` is surjective. If there is a Floer cylinder in `B` from the
+orbit `x` of `H₋` to the orbit `y` of `H₊`, then the degree of `x` is at most that of `y`. -/
+theorem floerDegree_le_of_nonempty_connectingCylinderSet
+    {J : ℝ × ℝ → F → AlmostComplexStructure F} {H : ℝ × ℝ → F → ℝ}
+    {Jm Jp : ℝ → F → AlmostComplexStructure F} {Hm Hp : ℝ → F → ℝ} {R : ℝ} {u₀ : ℝ × ℝ → F}
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hcyl : IsCylindricalNearEnds J (fun _ _ ↦ 0) H Jm Jp Hm Hp R u₀)
+    (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hHper : ∀ s t, H (s, t + 1) = H (s, t)) (hB : IsCompact B) (hJc : ∀ z x, ω.Compatible (J z x))
+    {Lm Lp : ℝ≥0} (hLm : LipschitzWith Lm (ω.timeDependentHamiltonianSuspension Hm))
+    (hLp : LipschitzWith Lp (ω.timeDependentHamiltonianSuspension Hp))
+    (hndm : ∀ y : ℝ → F, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (Hm t) (y t)) t) → (∀ t, y t ∈ B) →
+      IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hLm 0 1) (y 0))
+    (hndp : ∀ y : ℝ → F, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (Hp t) (y t)) t) → (∀ t, y t ∈ B) →
+      IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hLp 0 1) (y 0))
+    (hreg : ∀ E, ∀ u ∈ ω.floerCylinderSet J (fun _ _ ↦ 0) H B E,
+      Surjective (ω.floerSobolevOperator 2
+        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) H u))
+    {hHm : ContDiff ℝ 2 (uncurry Hm)} {hHp : ContDiff ℝ 2 (uncurry Hp)}
+    {x : ω.periodicOrbitsIn Hm B} {y : ω.periodicOrbitsIn Hp B}
+    (h : (ω.connectingCylinderSet J (fun _ _ ↦ 0) H B x y).Nonempty) :
+    floerDegree hHm x ≤ floerDegree hHp y := by
+  obtain ⟨u, hu⟩ := h
+  obtain ⟨⟨E, hu⟩, hum, hup⟩ := mem_connectingCylinderSet.1 hu
+  rw [floerDegree_def, floerDegree_def]
+  exact Int.floor_mono (orbitConleyZehnderIndex_le_of_mem_floerCylinderSet hω hcyl contDiff_const
+    hH hJ (fun _ _ ↦ rfl) hHper hHm hHp hB hJc hLm hLp (periodicOrbitsIn.hasDerivAt x)
+    (periodicOrbitsIn.hasDerivAt y)
+    (hndm _ (periodicOrbitsIn.periodic x) (periodicOrbitsIn.hasDerivAt x)
+      (periodicOrbitsIn.apply_mem x))
+    (hndp _ (periodicOrbitsIn.periodic y) (periodicOrbitsIn.hasDerivAt y)
+      (periodicOrbitsIn.apply_mem y)) hu hum hup (hreg E u hu))
 
 section Constant
 
