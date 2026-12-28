@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Invariant
 public import TauCeti.RingTheory.Perfectoid.RationalLocalization.CharP
-import TauCeti.Data.Nat.Choose.Lucas
+import TauCeti.Data.Nat.Choose.Factorization
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Huber.Perfect
 import TauCeti.RingTheory.Invariant.Orbit.Esymm
@@ -156,13 +156,13 @@ theorem denseRange_ratLocFixedPointsHom_of_perfectRing (hp0 : (p : A) = 0) :
     exact esymm_map_univ_smul_coe_mem_range P T s hden P' hden' _ z
   have hFx : F x = ((Fintype.card G).choose (p ^ k) : _) * x ^ p ^ k :=
     TauCeti.esymm_map_univ_smul_of_forall_smul_eq hx _
-  obtain ⟨d, hd⟩ := Choose.exists_natCast_mul_choose_pow_factorization_eq_one
-    (R := ratLoc P (T.map (Function.Embedding.subtype _)) (s : A) hden) (p := p)
-    (Fintype.card_ne_zero (α := G))
+  have hd := TauCeti.natCast_mul_natCast_val_inv_eq_one (R := ratLoc P _ (s : A) hden) p
+    (hp.coprime_iff_not_dvd.2
+      (Nat.not_dvd_choose_pow_factorization hp (Fintype.card_ne_zero (α := G)))).symm
   -- so `x ^ pᵏ` lies in the closure of the image of `ρ`, which is perfect
   have := ρ.perfectRing_topologicalClosure_range p
   refine PerfectRing.mem_of_pow_mem (p := p) ρ.range.topologicalClosure k ?_
-  rw [← one_mul (x ^ _), ← hd, mul_assoc, ← hFx, ← map_natCast ρ]
+  rw [← one_mul (x ^ _), ← hd, (Nat.cast_commute _ _).eq, mul_assoc, ← hFx, ← map_natCast ρ]
   exact Subring.mul_mem _ (subset_closure ⟨_, rfl⟩) hFS
 
 omit [IsTateRing A] [Finite G] in

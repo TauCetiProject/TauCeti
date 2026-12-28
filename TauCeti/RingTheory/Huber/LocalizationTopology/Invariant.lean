@@ -77,6 +77,46 @@ namespace TauCeti.Huber
 
 open TauCeti.Localization PairOfDefinition
 
+section Away
+
+variable {A : Type*} [CommRing A] {G : Type*} [Monoid G] [MulSemiringAction G A]
+  (s : FixedPoints.subring A G)
+
+private theorem powers_le_comap_powers :
+    Submonoid.powers s ≤
+      (Submonoid.powers (s : A)).comap (algebraMap (FixedPoints.subring A G) A) :=
+  Submonoid.powers_le.mpr (by
+    rw [Submonoid.mem_comap, Algebra.algebraMap_ofSubsemiring_apply]
+    exact Submonoid.mem_powers _)
+
+/-- The map `Aᴳ[1/s] → A[1/s]` induced by the inclusion of invariants. -/
+private noncomputable abbrev awayMap : Localization.Away s →+* Localization.Away (s : A) :=
+  IsLocalization.map (M := .powers s) (T := .powers (s : A)) (Localization.Away (s : A))
+    (algebraMap (FixedPoints.subring A G) A) (powers_le_comap_powers s)
+
+/-- Each `g ∈ G` acts on `A[1/s]`, fixing the invariant denominator `s`. -/
+private noncomputable abbrev awaySMul (g : G) :
+    Localization.Away (s : A) →+* Localization.Away (s : A) :=
+  IsLocalization.map (M := .powers (s : A)) (T := .powers (s : A)) (Localization.Away (s : A))
+    (MulSemiringAction.toRingHom G A g)
+    (Submonoid.powers_le.mpr (by
+      rw [Submonoid.mem_comap, MulSemiringAction.toRingHom_apply, s.property g]
+      exact Submonoid.mem_powers _))
+
+private theorem awaySMul_divBy (g : G) (t : FixedPoints.subring A G) :
+    awaySMul s g (divBy (t : A) (s : A)) = divBy (t : A) (s : A) := by
+  rw [divBy_def, IsLocalization.map_mk']
+  congr 1
+  · exact t.property g
+  · exact Subtype.ext (s.property g)
+
+private theorem awayMap_divBy (t : FixedPoints.subring A G) :
+    awayMap s (divBy t s) = divBy (t : A) (s : A) := by
+  rw [divBy_def, IsLocalization.map_mk', divBy_def]
+  simp only [Algebra.algebraMap_ofSubring, Subring.coe_subtype]
+
+end Away
+
 section Action
 
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
@@ -170,11 +210,9 @@ theorem smul_divBy_ratLoc (g : G) (t : FixedPoints.subring A G) :
       ((divBy (t : A) (s : A) : Localization.Away (s : A)) :
         ratLoc P (T.map (Function.Embedding.subtype _)) s hden) := by
   rw [smul_ratLoc_eq_completionLocMap]
-  refine (P.completionLocMap_coe _ (s : A) _ hden P _ _ _ (s : A) _ hden _ _ _).trans ?_
-  rw [divBy_def, IsLocalization.map_mk']
-  congr 2
-  · exact t.property g
-  · exact Subtype.ext (s.property g)
+  exact (P.completionLocMap_coe _ (s : A) _ hden P _ _ _ (s : A) _ hden _ _ _).trans
+    (congrArg (fun z : Localization.Away (s : A) ↦
+      (z : ratLoc P (T.map (Function.Embedding.subtype _)) s hden)) (awaySMul_divBy s g t))
 
 /-- The fraction `t/s` lies in the invariants of `A⟨T/s⟩` for every invariant `t`. -/
 theorem divBy_mem_fixedPoints_ratLoc (t : FixedPoints.subring A G) :
@@ -289,9 +327,9 @@ theorem coe_ratLocFixedPointsHom_divBy (t : FixedPoints.subring A G) :
       ((divBy (t : A) (s : A) : Localization.Away (s : A)) :
         ratLoc P (T.map (Function.Embedding.subtype _)) s hden) := by
   rw [coe_ratLocFixedPointsHom]
-  refine (P'.completionLocMap_coe T s _ hden' P _ _ _ (s : A) _ hden _ _ _).trans ?_
-  rw [divBy_def, IsLocalization.map_mk', divBy_def]
-  simp only [Algebra.algebraMap_ofSubring, Subring.coe_subtype]
+  exact (P'.completionLocMap_coe T s _ hden' P _ _ _ (s : A) _ hden _ _ _).trans
+    (congrArg (fun z : Localization.Away (s : A) ↦
+      (z : ratLoc P (T.map (Function.Embedding.subtype _)) s hden)) (awayMap_divBy s t))
 
 /-- **The comparison map is determined by the structure maps**: a continuous ring homomorphism
 `Aᴳ⟨T/s⟩ → A⟨T/s⟩ᴳ` extending the inclusion of invariants is the comparison map. -/
@@ -384,49 +422,10 @@ variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [Is
 
 omit [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A] [Finite G]
   [ContinuousConstSMul G A] in
-private theorem powers_le_comap_powers :
-    Submonoid.powers s ≤
-      (Submonoid.powers (s : A)).comap (algebraMap (FixedPoints.subring A G) A) :=
-  Submonoid.powers_le.mpr (by
-    rw [Submonoid.mem_comap, Algebra.algebraMap_ofSubsemiring_apply]
-    exact Submonoid.mem_powers _)
-
-/-- The map `Aᴳ[1/s] → A[1/s]` induced by the inclusion of invariants. -/
-private noncomputable abbrev awayMap : Localization.Away s →+* Localization.Away (s : A) :=
-  IsLocalization.map (M := .powers s) (T := .powers (s : A)) (Localization.Away (s : A))
-    (algebraMap (FixedPoints.subring A G) A) (powers_le_comap_powers s)
-
-/-- Each `g ∈ G` acts on `A[1/s]`, fixing the invariant denominator `s`. -/
-private noncomputable abbrev awaySMul (g : G) :
-    Localization.Away (s : A) →+* Localization.Away (s : A) :=
-  IsLocalization.map (M := .powers (s : A)) (T := .powers (s : A)) (Localization.Away (s : A))
-    (MulSemiringAction.toRingHom G A g)
-    (Submonoid.powers_le.mpr (by
-      rw [Submonoid.mem_comap, MulSemiringAction.toRingHom_apply, s.property g]
-      exact Submonoid.mem_powers _))
-
-omit [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A] [Finite G]
-  [ContinuousConstSMul G A] in
 private theorem awaySMul_comp_awayMap (g : G) : (awaySMul s g).comp (awayMap s) = awayMap s := by
   refine IsLocalization.ringHom_ext (Submonoid.powers s) (RingHom.ext fun b ↦ ?_)
   simp only [RingHom.comp_apply, IsLocalization.map_eq, MulSemiringAction.toRingHom_apply,
     Algebra.algebraMap_ofSubsemiring_apply, b.property g]
-
-omit [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A] [Finite G]
-  [ContinuousConstSMul G A] in
-private theorem awaySMul_divBy (g : G) (t : FixedPoints.subring A G) :
-    awaySMul s g (divBy (t : A) (s : A)) = divBy (t : A) (s : A) := by
-  rw [divBy_def, IsLocalization.map_mk']
-  congr 1
-  · exact t.property g
-  · exact Subtype.ext (s.property g)
-
-omit [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A] [Finite G]
-  [ContinuousConstSMul G A] in
-private theorem awayMap_divBy (t : FixedPoints.subring A G) :
-    awayMap s (divBy t s) = divBy (t : A) (s : A) := by
-  rw [divBy_def, IsLocalization.map_mk', divBy_def]
-  simp only [Algebra.algebraMap_ofSubring, Subring.coe_subtype]
 
 omit [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A] [Finite G]
   [ContinuousConstSMul G A] in

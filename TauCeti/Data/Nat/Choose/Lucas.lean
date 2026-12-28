@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Choose.Lucas
-public import Mathlib.Data.Nat.Factorization.Defs
-import Mathlib.Data.Nat.Factorization.Basic
-import TauCeti.Algebra.CharP.Lemmas
 
 /-!
 # Lucas' theorem for a lower index divisible by `p ^ k`
@@ -40,9 +37,6 @@ symmetric 2-cocycles.
 * `Choose.natCast_choose_pow_mul`, `Choose.natCast_choose_pow_mul_add_eq_one`: in exponential
   characteristic `p`, the casts of `choose n (p ^ k * b)` and `choose (n / p ^ k) b` agree, so
   `choose (p ^ k * a + b) (p ^ k * a)` casts to `1` for `b < p ^ k`.
-* `Choose.exists_natCast_mul_choose_pow_factorization_eq_one`: in characteristic `p`, for
-  `n ≠ 0` and `p ^ k` the largest power of `p` dividing `n`, `choose n (p ^ k)` has a
-  natural-number inverse.
 * `Choose.choose_sub_one_sub_one_modEq_one`: `choose (n - 1) (p - 1) ≡ 1 [MOD p]` when `p ∣ n`
   and `n ≠ 0`.
 * `TauCeti.Choose.choose_mul_choose_add_choose_modEq`: the parity identity
@@ -119,18 +113,6 @@ theorem natCast_choose_pow_mul_add_eq_one {k b : ℕ} (a : ℕ) (hb : b < q ^ k)
     add_zero, Nat.choose_self, Nat.cast_one]
 
 end ExpChar
-
-/-- For `n ≠ 0` and `p ^ k` the largest power of `p` dividing `n`, the binomial coefficient
-`choose n (p ^ k)` is invertible in characteristic `p`, with a natural-number inverse: by Lucas'
-theorem it is `n / p ^ k` modulo `p`, which `p` does not divide. -/
-theorem exists_natCast_mul_choose_pow_factorization_eq_one {R : Type*} [NonAssocSemiring R]
-    [CharP R p] {n : ℕ} (hn : n ≠ 0) :
-    ∃ d : ℕ, (d : R) * (n.choose (p ^ n.factorization p) : R) = 1 := by
-  have h := natCast_choose_pow_mul (R := R) (q := p) n (n.factorization p) 1
-  rw [mul_one, Nat.choose_one_right] at h
-  refine ⟨((n / p ^ n.factorization p : ℕ) : ZMod p)⁻¹.val, ?_⟩
-  rw [(Nat.cast_commute _ _).eq, h]
-  exact TauCeti.natCast_mul_natCast_val_inv_eq_one p (Nat.coprime_ordCompl Fact.out hn).symm
 
 end Choose
 
