@@ -20,6 +20,7 @@ import TauCeti.Topology.MetricSpace.SeparatedBalls
 /-!
 # Inversion of the Laplace transform by residues
 
+Let `E` be a complex Banach space.
 Let the Laplace transform `F` of `f : ℝ → E` converge absolutely on a half-plane `Re s > x₀`, and
 let `F` extend holomorphically to the complement of a finite set `Z`, with `F(s) → 0` as `s → ∞` in
 all directions. Then `f` is, almost everywhere on `(0, ∞)`, the sum over `Z` of the residues of
@@ -111,9 +112,10 @@ variable [CompleteSpace E]
 
 variable {f : ℝ → E} {F : ℂ → E} {Z : Finset ℂ} {x₀ r : ℝ}
 
-/-- **Inversion by residues, almost everywhere.** Let the Laplace transform of `f` converge
-absolutely on `Re s > x₀`, with values `F s`, let `F` be holomorphic off a finite set `Z`, and let
-`F s → 0` as `s → ∞`. If the closed discs of radius `r > 0` about the points of `Z` are pairwise
+/-- **Inversion by residues, almost everywhere.** Let `E` be a complex Banach space.
+Let the Laplace transform of `f` converge absolutely on `Re s > x₀`, with values `F s`.
+Let `F` be holomorphic off a finite set `Z`, and let `F s → 0` as `s → ∞`.
+If the closed discs of radius `r > 0` about the points of `Z` are pairwise
 disjoint, then for almost every `t > 0` the value `f t` is the sum over `Z` of the residues of
 `e^{ts} F(s)`, written as circle integrals of radius `r`. -/
 theorem ae_eq_sum_circleIntegral_of_hasLaplace (hf : ∀ s : ℂ, x₀ < s.re → HasLaplace f s (F s))
@@ -124,7 +126,7 @@ theorem ae_eq_sum_circleIntegral_of_hasLaplace (hf : ∀ s : ℂ, x₀ < s.re �
   -- a vertical line to the right of `x₀` and of all the discs
   obtain ⟨x, hx₀, hx⟩ := ((eventually_gt_atTop x₀).and
     (Z.eventually_all.2 fun w _ ↦ eventually_gt_atTop (w.re + r))).exists
-  refine HasLaplace.ae_eq_of_verticalLine (F := F) (x := x) measurableSet_Ioi.nullMeasurableSet
+  refine ae_eq_of_hasLaplace_verticalLine (F := F) (x := x) measurableSet_Ioi.nullMeasurableSet
     (fun s hs ↦ hf s (hs ▸ hx₀)) fun s hs ↦ ?_
   have hsZ : s ∈ (⋃ w ∈ Z, closedBall w r)ᶜ := by
     simp only [mem_compl_iff, mem_iUnion, not_exists]
@@ -137,7 +139,8 @@ theorem ae_eq_sum_circleIntegral_of_hasLaplace (hf : ∀ s : ℂ, x₀ < s.re �
   rw [abs_of_pos hr, hs]
   exact hx w hw
 
-/-- **Inversion by residues.** Let the Laplace transform of `f` converge absolutely on
+/-- **Inversion by residues.** Let `E` be a complex Banach space.
+Let the Laplace transform of `f` converge absolutely on
 `Re s > x₀`, with values `F s`, let `F` be holomorphic off a finite set `Z`, and let `F s → 0` as
 `s → ∞`; this holds for instance if `‖F s‖ ≤ M ‖s‖ ^ (-p)` for large `‖s‖`, with `p > 0`. Let the
 closed discs of radius `r > 0` about the points of `Z` be pairwise disjoint. If `f` is continuous

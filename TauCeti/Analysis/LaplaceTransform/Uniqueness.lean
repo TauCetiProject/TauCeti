@@ -46,7 +46,7 @@ Laplace integrals as `0`.
   large real `s`, then `f = g` almost everywhere on `(0, ∞)`.
 * `TauCeti.eqOn_of_eventually_integral_exp_mul_eq`: the same, with `f = g` everywhere on `(0, ∞)`
   when `f` and `g` are continuous there.
-* `TauCeti.HasLaplace.ae_eq_of_verticalLine`: on any null-measurable set of times, the absolutely
+* `TauCeti.ae_eq_of_hasLaplace_verticalLine`: on any null-measurable set of times, the absolutely
   convergent Laplace transform on one vertical line determines the function almost everywhere.
 
 ## Implementation notes
@@ -269,7 +269,7 @@ open Complex in
 open scoped FourierTransform Real in
 /-- Two functions with the same absolutely convergent Laplace transform on one vertical line
 over a null-measurable set of times `A` agree almost everywhere on `A`. -/
-theorem HasLaplace.ae_eq_of_verticalLine {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+theorem ae_eq_of_hasLaplace_verticalLine {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     [CompleteSpace E] {f g : ℝ → E} {F : ℂ → E} {x : ℝ}
     {A : Set ℝ} (hA : NullMeasurableSet A)
     (hf : ∀ s : ℂ, s.re = x → HasLaplace f s (F s) (volume.restrict A))

@@ -30,9 +30,9 @@ Bromwich integrals on a vertical line likewise reduce to Fourier transforms.
 
 * `TauCeti.HasLaplace.fourierIntegral_probChar_eq`: if `f` has Laplace transform `z` at `s + i y`,
   then the Fourier integral of `t ↦ exp (-s t) • f t` at `y` is `z`.
-* `TauCeti.HasLaplace.fourier_indicator_eq`: if `f` has Laplace transform `z` over a set `A` of
-  times at `s + 2 π i ξ`, then Mathlib's Fourier transform `𝓕` of `t ↦ exp (-s t) • f t`, extended
-  by `0` outside `A`, is `z` at `ξ`.
+* `TauCeti.HasLaplace.fourier_indicator_eq`: if `f` has Laplace transform `z` over a
+  null-measurable set `A` of times at `s + 2 π i ξ`, then Mathlib's Fourier transform `𝓕` of
+  `t ↦ exp (-s t) • f t`, extended by `0` outside `A`, is `z` at `ξ`.
 * `TauCeti.integral_bromwich_eq_fourier` gives
   `∫ e^{t(c+iy)} • D(y) dy = e^{ct} • 𝓕 D (-t/(2π))`.
 -/
@@ -44,9 +44,9 @@ open Complex MeasureTheory
 namespace TauCeti
 
 open scoped FourierTransform Real in
-/-- If `f` has Laplace transform `z` over a set `A` of times at `s + 2 π i ξ`, then the Fourier
-transform `𝓕` of the damped function `t ↦ exp (-s t) • f t`, extended by `0` outside `A`, has the
-value `z` at `ξ`. -/
+/-- If `f` has Laplace transform `z` over a null-measurable set `A` of times at `s + 2 π i ξ`,
+then the Fourier transform `𝓕` of the damped function `t ↦ exp (-s t) • f t`, extended by `0`
+outside `A`, has the value `z` at `ξ`. -/
 theorem HasLaplace.fourier_indicator_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     {f : ℝ → E} {A : Set ℝ} (hA : NullMeasurableSet A) {s : ℂ} {z : E} {ξ : ℝ}
     (hf : HasLaplace f (s + 2 * π * ξ * I) z (volume.restrict A)) :
