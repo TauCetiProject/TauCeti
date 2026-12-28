@@ -56,8 +56,8 @@ is such a family.
 * `TauCeti.SymplecticForm.norm_hamiltonianPairing_apply_le`: the pairing is bounded by the `C¹`
   seminorm times the integral of `‖η‖` over the projection of `C`.
 * `TauCeti.SymplecticForm.contDiff_hamiltonianVectorField_supportedInCarrierMap`: the Hamiltonian
-  vector fields of the elements of the carrier depend smoothly on the element, the domain point and
-  the target point together.
+  vector fields of the elements of the carrier of `C^n` functions are `C^m`, for `m + 1 ≤ n`, in the
+  element, the domain point and the target point together.
 * In `TauCeti.SymplecticForm`,
   `ae_eq_zero_of_forall_integral_apply_hamiltonianVectorField_eq_zero_of_denseRange`: Hamiltonian
   variations from a family with dense range in `𝓓^{n}_{C}(P × V, ℝ)` detect covector fields along
@@ -128,7 +128,7 @@ theorem norm_hamiltonianVectorField_le_seminorm (ω : SymplecticForm V) (hn : 1 
     _ ≤ ContDiffMapSupportedIn.seminorm ℝ (P × V) ℝ n C 1 h :=
         ContDiffMapSupportedIn.norm_iteratedFDeriv_apply_le_seminorm ℝ (by exact_mod_cast hn)
 
-/-- **The Hamiltonian vector fields of the carrier depend smoothly on all arguments.** For `δK` in
+/-- **The Hamiltonian vector fields of the carrier are jointly `C^m` for `m + 1 ≤ n`.** For `δK` in
 the separable Banach carrier of `C^n` functions supported in `C`, the map
 `(δK, z, y) ↦ X_{δK(z, ·)}(y)` is `C^m` on the product of the carrier with `P × V` when
 `m + 1 ≤ n`. -/

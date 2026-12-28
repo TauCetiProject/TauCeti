@@ -124,10 +124,8 @@ theorem exists_seminorm_supportedInCarrierMap_le (m : ℕ) :
       ContDiffMapSupportedIn.seminorm ℝ E F n K m (supportedInCarrierMap E F n K x) ≤ C * ‖x‖ :=
   ⟨_, seminorm_synthesisCarrierMap_le _ _ m⟩
 
-/-- **Evaluation on the carrier is jointly smooth.** The map `(x, y) ↦ x(y)`, for `x` in the
-carrier of `C^n` functions supported in `K` and `y ∈ E`, is `C^n` on the product: for each `k ≤ n`
-it factors through the joint evaluation `TauCeti.NormedContDiffMapSupportedIn.contDiff_eval` on the
-Banach space of `C^k` maps supported in `K`. -/
+/-- **Evaluation on the carrier is jointly `C^n`.** The map `(x, y) ↦ x(y)`, for `x` in the
+carrier of `C^n` functions supported in `K` and `y ∈ E`, is `C^n` on the product. -/
 theorem contDiff_supportedInCarrierMap_apply :
     ContDiff ℝ n fun q : SupportedInCarrier E F n K × E ↦
       supportedInCarrierMap E F n K q.1 q.2 := by

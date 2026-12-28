@@ -622,7 +622,9 @@ theorem frequently_nhds_zero_forall_surjective_floerConformalW1pOperator
 
 /-- **One small perturbation for countably many classes of rigid solutions.** Let the data satisfy
 the hypotheses of `mem_residual_setOf_forall_surjective_floerConformalW1pOperator`, in the namespace
-`TauCeti.SymplecticForm`, for each of countably many reference maps `wᵢ`. Then every neighbourhood
+`TauCeti.SymplecticForm`, other than the `C^(n+1)` regularity of the conformal Floer section, for
+each of countably many reference maps `wᵢ`; these hypotheses make each section `C¹` automatically,
+as in `mem_residual_setOf_forall_bijective_floerConformalW1pOperator`. Then every neighbourhood
 of `0` in the space of smooth Hamiltonians supported in the compact set `C ⊆ U × V`, for the `C^∞`
 topology, contains an `h` such that for every `i` every solution `u` of the Floer equation of
 `(J, K_s + h, K_t)` with `u - wᵢ` in `W^{1,p}_0(U, V)`, whose graph meets the interior of `C` and
