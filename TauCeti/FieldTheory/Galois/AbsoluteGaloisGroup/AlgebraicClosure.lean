@@ -13,8 +13,11 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteExtension
 
 An embedding σ of L into a separable closure of K gives a chosen
 identification of separable closures. Its extension to algebraic closures is
-`algebraicClosureRingEquiv`. Since the remaining extensions are purely inseparable,
-this intertwines the two Galois actions exactly, even in positive characteristic.
+`algebraicClosureRingEquiv`.
+
+For finite extensions L/K, this identification intertwines the two Galois actions.
+Pure inseparability lets us check this on the separable closure even in positive
+characteristic.
 
 For K = ℚₚ and L a completion of a number field, this permits the same
 choice of label in the diagram of embeddings and the action on periods.
