@@ -71,16 +71,19 @@ noncomputable abbrev unit : EtaleDeformation I (B ⧸ I) where
 noncomputable def completionUnitEquiv : (unit I).completion ≃ₐ[B] AdicCompletion I B :=
   AdicCompletion.congrₐ AlgEquiv.refl (by simp)
 
-/-- `completionUnitEquiv` extends the identity of `B`. -/
+/-- `completionUnitEquiv` extends the identity of `B`. The ideal of the completed unit is written
+`I.map (RingHom.id B)`, which is the simp normal form of `I.map (algebraMap B B)`. -/
+@[simp]
 theorem completionUnitEquiv_of (b : B) :
-    completionUnitEquiv I (AdicCompletion.of _ B b) = AdicCompletion.of I B b :=
+    completionUnitEquiv I (AdicCompletion.of (I.map (RingHom.id B)) B b) =
+      AdicCompletion.of I B b :=
   AdicCompletion.congrₐ_of _ _ b
 
 /-- The inverse of `completionUnitEquiv` extends the identity of `B`. -/
 @[simp]
 theorem completionUnitEquiv_symm_of (b : B) :
     (completionUnitEquiv I).symm (AdicCompletion.of I B b) = AdicCompletion.of _ B b := by
-  rw [AlgEquiv.symm_apply_eq, completionUnitEquiv_of]
+  simp [AlgEquiv.symm_apply_eq]
 
 /-- Through `completionUnitEquiv`, the marking of the completed unit deformation is the projection
 `B̂ → B ⧸ I`. -/
