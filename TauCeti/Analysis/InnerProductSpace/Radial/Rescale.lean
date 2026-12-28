@@ -7,10 +7,15 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Topology.Algebra.Module.Determinant
+public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.LinearAlgebra.Determinant.RankOne
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Radial rescalings of a real inner product space
@@ -19,8 +24,8 @@ For a *radial profile* `b : ℝ → ℝ`, the radial rescaling `TauCeti.radialRe
 normed space `E` is `ρ x = b ‖x‖ • x`: it moves each point along its ray from the origin,
 to `b r` times its position at radius `r = ‖x‖`. Only the values of `b` on `[0, ∞)` matter.
 The support conditions, the derivative at the origin and non-injectivity hold in any real normed
-space; the derivative away from the origin, smoothness, the Jacobian and the Lipschitz bound use an
-inner product.
+space; the derivative away from the origin, smoothness, the Jacobian and the Lipschitz and Hölder
+bounds use an inner product.
 
 Away from the origin, at a radius where `b` is differentiable, the derivative of `ρ` is
 `b r • id + (b' r / r) • ⟪x, ·⟫ x`: multiplication by `b r` on the orthogonal complement of `x` and
@@ -52,6 +57,11 @@ planes positive for the pulled-back symplectic form.
   away from and at the origin.
 * `TauCeti.contDiff_radialRescale`: smoothness for a profile smooth on `(0, ∞)` and vanishing near
   `0`.
+* `TauCeti.exists_forall_norm_smul_sub_smul_sq_eq`: the squared distance of `p • x` and `q • y` as
+  a convex combination of `(p * ‖x‖ - q * ‖y‖) ^ 2` and `(p * ‖x‖ + q * ‖y‖) ^ 2`, with weights that
+  do not depend on `p` and `q`.
+* `TauCeti.holderWith_radialRescale`: if `r ↦ r * b r` is `α`-Hölder on `[0, ∞)` with constant `K`,
+  then the rescaling is `α`-Hölder with constant `2 ^ (1 - α) * K`.
 * `TauCeti.lipschitzWith_radialRescale`: if `r ↦ r * b r` is `K`-Lipschitz on `[0, ∞)`, then so
   is the rescaling.
 * `TauCeti.det_fderiv_radialRescale`: the Jacobian `b r ^ (n - 1) * (b r + r * b' r)`.
@@ -187,42 +197,101 @@ theorem contDiff_radialRescale {n : WithTop ℕ∞} (hb : ContDiffOn ℝ n b (Io
   · exact contDiffAt_radialRescale hx (hb.contDiffAt (Ioi_mem_nhds (norm_pos_iff.2 hx)))
 
 open scoped InnerProductSpace in
+/-- **Distances of rescaled vectors.** For two vectors `x` and `y` of a real inner product space
+there is a weight `θ ∈ [0, 1]`, namely `(1 - cos ∠(x, y)) / 2` when `x` and `y` are nonzero, such
+that for all real `p` and `q`,
+`‖p • x - q • y‖ ^ 2 = (1 - θ) * (p * ‖x‖ - q * ‖y‖) ^ 2 + θ * (p * ‖x‖ + q * ‖y‖) ^ 2`.
+This is a convex combination of the values for vectors of the same norms on the same ray and on
+opposite rays. -/
+theorem exists_forall_norm_smul_sub_smul_sq_eq (x y : E) :
+    ∃ θ ∈ Icc (0 : ℝ) 1, ∀ p q : ℝ, ‖p • x - q • y‖ ^ 2 =
+      (1 - θ) * (p * ‖x‖ - q * ‖y‖) ^ 2 + θ * (p * ‖x‖ + q * ‖y‖) ^ 2 := by
+  obtain ⟨θ, hθ, h⟩ : ∃ θ ∈ Icc (0 : ℝ) 1, ⟪x, y⟫_ℝ = (1 - 2 * θ) * (‖x‖ * ‖y‖) := by
+    have h := abs_le.1 (abs_real_inner_div_norm_mul_norm_le_one x y)
+    refine ⟨(1 - ⟪x, y⟫_ℝ / (‖x‖ * ‖y‖)) / 2, ⟨by linarith [h.2], by linarith [h.1]⟩, ?_⟩
+    rcases eq_or_ne (‖x‖ * ‖y‖) 0 with h0 | h0
+    · rw [h0, mul_zero]
+      exact abs_eq_zero.1 (le_antisymm (h0 ▸ abs_real_inner_le_norm x y) (abs_nonneg _))
+    · rw [mul_div_cancel₀ _ (two_ne_zero' ℝ), sub_sub_cancel, div_mul_cancel₀ _ h0]
+  refine ⟨θ, hθ, fun p q => ?_⟩
+  rw [norm_sub_sq_real, norm_smul, norm_smul, mul_pow, mul_pow, Real.norm_eq_abs, Real.norm_eq_abs,
+    sq_abs, sq_abs, real_inner_smul_left, real_inner_smul_right, h]
+  ring
+
+/-- The concavity step of `holderWith_radialRescale`: the bounds `|u| ≤ C |d| ^ α` and
+`|v| ≤ C |s| ^ α` pass to the quadratic means with weights `1 - θ` and `θ`. -/
+private theorem one_sub_mul_sq_add_mul_sq_le {C α θ d s u v : ℝ} (hα0 : 0 ≤ α) (hα1 : α ≤ 1)
+    (hθ : θ ∈ Icc (0 : ℝ) 1) (hu : |u| ≤ C * |d| ^ α) (hv : |v| ≤ C * |s| ^ α) :
+    (1 - θ) * u ^ 2 + θ * v ^ 2 ≤ C ^ 2 * ((1 - θ) * d ^ 2 + θ * s ^ 2) ^ α := by
+  have hsq {u d : ℝ} (h : |u| ≤ C * |d| ^ α) : u ^ 2 ≤ C ^ 2 * (d ^ 2) ^ α := by
+    rw [← sq_abs u, ← sq_abs d, ← Real.rpow_pow_comm (abs_nonneg d), ← mul_pow]
+    gcongr
+  calc (1 - θ) * u ^ 2 + θ * v ^ 2
+      ≤ (1 - θ) * (C ^ 2 * (d ^ 2) ^ α) + θ * (C ^ 2 * (s ^ 2) ^ α) :=
+        add_le_add (mul_le_mul_of_nonneg_left (hsq hu) (sub_nonneg.2 hθ.2))
+          (mul_le_mul_of_nonneg_left (hsq hv) hθ.1)
+    _ = C ^ 2 * ((1 - θ) • (d ^ 2) ^ α + θ • (s ^ 2) ^ α) := by
+        simp only [smul_eq_mul]
+        ring
+    _ ≤ C ^ 2 * ((1 - θ) * d ^ 2 + θ * s ^ 2) ^ α := by
+        gcongr
+        exact (Real.concaveOn_rpow hα0 hα1).2 (mem_Ici.2 (sq_nonneg d)) (mem_Ici.2 (sq_nonneg s))
+          (sub_nonneg.2 hθ.2) hθ.1 (sub_add_cancel 1 θ)
+
+/-- **A radial rescaling is as Hölder as its radial part, up to a factor.** If `r ↦ r * b r` is
+`α`-Hölder on `[0, ∞)` with constant `K`, then the radial rescaling `x ↦ b ‖x‖ • x` is `α`-Hölder
+with constant `2 ^ (1 - α) * K`. For `α ≤ 1` and the profile `r ↦ r ^ (α - 1)`, with `K = 1`, there
+is equality at opposite vectors `x` and `-x`. For `1 < α` both functions vanish. -/
+theorem holderWith_radialRescale {K α : NNReal}
+    (hb : HolderOnWith K α (fun r => r * b r) (Ici 0)) :
+    HolderWith (2 ^ (1 - α : ℝ) * K) α (radialRescale (E := E) b) := by
+  rcases lt_or_ge 1 α with hα | hα
+  · -- For `1 < α` the Hölder function `x ↦ ‖x‖ * b ‖x‖` is constant, so the rescaling vanishes.
+    have h (x : E) : ‖x‖ * b ‖x‖ = 0 := by
+      simpa using (hb.comp_lipschitzOnWith lipschitzWith_one_norm.lipschitzOnWith
+        fun x _ => norm_nonneg x).eq_of_one_lt hα isOpen_univ isPreconnected_univ (mem_univ x)
+          (mem_univ 0)
+    have h0 : radialRescale (E := E) b = fun _ => 0 := funext fun x =>
+      smul_eq_zero.2 ((mul_eq_zero.1 (h x)).symm.imp_right norm_eq_zero.1)
+    exact h0 ▸ .const
+  have hρ {r s : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s) : |r * b r - s * b s| ≤ K * |r - s| ^ (α : ℝ) := by
+    simpa [Real.dist_eq] using hb.dist_le (mem_Ici.2 hr) (mem_Ici.2 hs)
+  have hρ0 {r : ℝ} (hr : 0 ≤ r) : |r * b r| ≤ K * r ^ (α : ℝ) := by
+    simpa [abs_of_nonneg hr] using hρ hr le_rfl
+  refine holderOnWith_univ.1 (.of_dist_le fun x _ y _ => ?_)
+  -- The estimate for two vectors with the norms of `x` and `y`, on the same ray and on opposite
+  -- rays.
+  have hsub : |‖x‖ * b ‖x‖ - ‖y‖ * b ‖y‖| ≤
+      2 ^ (1 - α : ℝ) * K * |‖x‖ - ‖y‖| ^ (α : ℝ) := by
+    refine (hρ (norm_nonneg x) (norm_nonneg y)).trans ?_
+    gcongr
+    exact le_mul_of_one_le_left K.coe_nonneg (Real.one_le_rpow one_le_two (sub_nonneg.2 hα))
+  have hadd : |‖x‖ * b ‖x‖ + ‖y‖ * b ‖y‖| ≤
+      2 ^ (1 - α : ℝ) * K * |‖x‖ + ‖y‖| ^ (α : ℝ) := by
+    calc _ ≤ K * ‖x‖ ^ (α : ℝ) + K * ‖y‖ ^ (α : ℝ) :=
+          (abs_add_le _ _).trans (add_le_add (hρ0 (norm_nonneg x)) (hρ0 (norm_nonneg y)))
+      _ ≤ K * (2 ^ (1 - α : ℝ) * (‖x‖ + ‖y‖) ^ (α : ℝ)) := by
+          rw [← mul_add]
+          gcongr
+          exact Real.rpow_add_rpow_le_mul_rpow_add (norm_nonneg x) (norm_nonneg y) α.coe_nonneg hα
+      _ = _ := by rw [abs_of_nonneg (by positivity)]; ring
+  -- The squared distances of `x` and `y` and of their images are the convex combinations of these
+  -- two cases with the same weights.
+  obtain ⟨θ, hθ, h⟩ := exists_forall_norm_smul_sub_smul_sq_eq x y
+  have h1 : ‖x - y‖ ^ 2 = (1 - θ) * (‖x‖ - ‖y‖) ^ 2 + θ * (‖x‖ + ‖y‖) ^ 2 := by simpa using h 1 1
+  rw [dist_eq_norm, dist_eq_norm, NNReal.coe_mul, NNReal.coe_rpow, NNReal.coe_ofNat,
+    radialRescale_apply, radialRescale_apply]
+  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
+  rw [mul_pow, Real.rpow_pow_comm (norm_nonneg _), h, h1, mul_comm (b _), mul_comm (b _)]
+  exact one_sub_mul_sq_add_mul_sq_le α.coe_nonneg hα hθ hsub hadd
+
 /-- **A radial rescaling is as Lipschitz as its radial part.** If `r ↦ r * b r` is `K`-Lipschitz
-on `[0, ∞)`, then the radial rescaling `x ↦ b ‖x‖ • x` is `K`-Lipschitz. -/
+on `[0, ∞)`, then the radial rescaling `x ↦ b ‖x‖ • x` is `K`-Lipschitz. This is the case `α = 1` of
+`holderWith_radialRescale`. -/
 theorem lipschitzWith_radialRescale {K : NNReal}
     (hb : LipschitzOnWith K (fun r => r * b r) (Ici 0)) :
-    LipschitzWith K (radialRescale (E := E) b) := by
-  -- For `r = ‖x‖` and `s = ‖y‖`, both `‖b r • x - b s • y‖ ^ 2` and `‖x - y‖ ^ 2` split into a
-  -- radial part, `(r * b r - s * b s) ^ 2` and `(r - s) ^ 2`, and the angular part
-  -- `2 (r * s - ⟪x, y⟫) ≥ 0`, weighted by `b r * b s` and by `1`. The hypothesis bounds the radial
-  -- parts, and gives `|b r| ≤ K` for `r > 0`, which bounds the angular ones.
-  have hρ : ∀ r s : ℝ, 0 ≤ r → 0 ≤ s → |r * b r - s * b s| ≤ K * |r - s| := fun r s hr hs => by
-    simpa [Real.dist_eq] using hb.dist_le_mul r (mem_Ici.2 hr) s (mem_Ici.2 hs)
-  have hbK : ∀ r : ℝ, 0 < r → |b r| ≤ K := fun r hr => by
-    have h := hρ r 0 hr.le le_rfl
-    simp only [zero_mul, sub_zero, abs_mul, abs_of_pos hr] at h
-    nlinarith
-  refine LipschitzWith.of_dist_le_mul fun x y => ?_
-  have hcross : b ‖x‖ * b ‖y‖ * (‖x‖ * ‖y‖ - ⟪x, y⟫_ℝ) ≤ K ^ 2 * (‖x‖ * ‖y‖ - ⟪x, y⟫_ℝ) := by
-    rcases eq_or_ne x 0 with rfl | hx
-    · simp
-    rcases eq_or_ne y 0 with rfl | hy
-    · simp
-    refine mul_le_mul_of_nonneg_right ?_ (sub_nonneg.2 (real_inner_le_norm x y))
-    calc b ‖x‖ * b ‖y‖ ≤ |b ‖x‖| * |b ‖y‖| := by rw [← abs_mul]; exact le_abs_self _
-      _ ≤ K * K := mul_le_mul (hbK _ (norm_pos_iff.2 hx)) (hbK _ (norm_pos_iff.2 hy))
-          (abs_nonneg _) K.coe_nonneg
-      _ = K ^ 2 := (sq _).symm
-  have hsq : (‖x‖ * b ‖x‖ - ‖y‖ * b ‖y‖) ^ 2 ≤ K ^ 2 * (‖x‖ - ‖y‖) ^ 2 := by
-    calc _ = |‖x‖ * b ‖x‖ - ‖y‖ * b ‖y‖| ^ 2 := (sq_abs _).symm
-      _ ≤ (K * |‖x‖ - ‖y‖|) ^ 2 :=
-          pow_le_pow_left₀ (abs_nonneg _) (hρ _ _ (norm_nonneg x) (norm_nonneg y)) 2
-      _ = _ := by rw [mul_pow, sq_abs]
-  rw [dist_eq_norm, dist_eq_norm, radialRescale_apply, radialRescale_apply]
-  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
-  simp only [norm_sub_sq_real, norm_smul, real_inner_smul_left, real_inner_smul_right,
-    Real.norm_eq_abs, mul_pow, sq_abs]
-  nlinarith [hcross, hsq]
+    LipschitzWith K (radialRescale (E := E) b) :=
+  holderWith_one.1 (by simpa using holderWith_radialRescale (holderOnWith_one.2 hb))
 
 /-- The Jacobian determinant of `x ↦ b ‖x‖ • x` away from the origin is
 `b r ^ (n - 1) * (b r + r * b')`, for `r = ‖x‖`, `n = dim E` and `b'` the derivative of `b` at `r`.

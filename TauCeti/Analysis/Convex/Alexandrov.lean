@@ -67,6 +67,8 @@ second-order terms differ by a quadratic form that is `o(‖x' - x‖ ^ 2)`, hen
 * `TauCeti.hasFDerivWithinAt_gradient_toReal_of_isLittleO_subdifferentialNhds` — the
   derivative of the subdifferential at `x` is the derivative of `∇F` at `x` within any set of
   points where `∇F` is a subgradient;
+* `TauCeti.isLittleO_subdifferentialNhds_of_hasFDerivAt_gradient` — conversely, when `F` is
+  differentiable near `x`, a derivative of `∇F` at `x` is a derivative of the subdifferential;
 * `TauCeti.isPositive_of_isLittleO_subdifferentialNhds` — the derivative of the
   subdifferential is a positive operator;
 * `TauCeti.eq_of_isLittleO_subdifferentialNhds` — the derivative of the subdifferential
@@ -294,6 +296,22 @@ theorem hasFDerivWithinAt_gradient_toReal_of_isLittleO_subdifferentialNhds
     HasFDerivWithinAt (gradient fun x' => (f x').toReal) A t x :=
   HasFDerivWithinAt.of_isLittleO <| hexp.comp_tendsto <| tendsto_subdifferentialNhds (u := id)
     (tendsto_id.mono_left nhdsWithin_le_nhds) (eventually_mem_nhdsWithin.mono ht)
+
+/-- **A derivative of the gradient is a derivative of the subdifferential.** Let `f : E → EReal` be
+less than `⊤` near `x`, with real representative `F` differentiable near `x`, and let the gradient
+`∇F` have derivative `A` at `x`. Then the subdifferential of `f`, whose only possible element at a
+point `x'` near `x` is `∇F x'`, has the expansion `y' = ∇F x + A (x' - x) + o(‖x' - x‖)` at `x`. No
+convexity is needed. -/
+theorem isLittleO_subdifferentialNhds_of_hasFDerivAt_gradient [CompleteSpace E] {x : E}
+    {A : E →L[ℝ] E} (hdom : ∀ᶠ x' in 𝓝 x, f x' ≠ ⊤)
+    (hd : ∀ᶠ x' in 𝓝 x, DifferentiableAt ℝ (fun x' => (f x').toReal) x')
+    (hA : HasFDerivAt (gradient fun x' => (f x').toReal) A x) :
+    (fun p : E × E => p.2 - gradient (fun x' => (f x').toReal) x - A (p.1 - x))
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x := by
+  refine (hA.isLittleO.comp_tendsto tendsto_fst_subdifferentialNhds).congr'
+    (eventually_subdifferentialNhds.2 ?_) EventuallyEq.rfl
+  filter_upwards [eventually_eventually_nhds.2 hdom, hd] with x' hx' hdx' y' hy'
+  rw [Function.comp_apply, ← gradient_toReal_eq_of_mem_subdifferential hy' hx' hdx']
 
 /-- The comparison behind `isPositive_of_isLittleO_subdifferentialNhds`: under its
 hypotheses, `⟪A b, a⟫ - ⟪A a, b⟫ + ⟪A b, b⟫ ≥ 0` for all `a` and `b`. The second-order expansion

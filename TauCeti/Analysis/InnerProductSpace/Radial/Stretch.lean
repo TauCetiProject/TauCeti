@@ -10,9 +10,11 @@ public import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalVector
 import TauCeti.Analysis.InnerProductSpace.Radial.Rescale
+import TauCeti.Analysis.SpecialFunctions.Pow.Holder
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
-# The derivative of the radial stretch
+# The derivative and the Hölder continuity of the radial stretch
 
 For `a > 0` the **radial stretch** `x ↦ ‖x‖ ^ (a - 1) • x` of a real inner product space `E`
 sends a point at distance `r` from the origin to distance `r ^ a` along the same ray. Away from the
@@ -40,6 +42,11 @@ Hence, when `dim E ≥ 2`, the pointwise outer and inner distortions of the radi
 outer distortion `a ^ (n - 1)` for `a ≥ 1` and the inner distortion `a ^ (1 - n)` for `0 < a ≤ 1`
 hold in every dimension. These identities give the pointwise distortion of the radial stretch, a
 standard example of a quasiregular map.
+
+For `0 ≤ a ≤ 1` the radial stretch is `a`-Hölder on the whole space, with constant `2 ^ (1 - a)`
+(`TauCeti.holderWith_norm_rpow_smul_self`), from the Hölder estimate for radial rescalings. For
+`0 < a` it is `(1 + a)⁻¹` times the gradient of `‖x‖ ^ (1 + a)`, so for `0 < a ≤ 1` this function is
+of class `C^{1,a}`.
 -/
 
 public section
@@ -47,11 +54,33 @@ public section
 noncomputable section
 
 open Module
-open scoped RealInnerProductSpace
+open scoped NNReal RealInnerProductSpace
 
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- **Hölder continuity of the radial stretch.** For `0 ≤ a ≤ 1`, the radial stretch
+`x ↦ ‖x‖ ^ (a - 1) • x` is `a`-Hölder on the whole space, with constant `2 ^ (1 - a)`. There is
+equality at opposite vectors `x` and `-x`. -/
+theorem holderWith_norm_rpow_smul_self {a : ℝ≥0} (ha : a ≤ 1) :
+    HolderWith (2 ^ (1 - a : ℝ)) a fun x : E ↦ ‖x‖ ^ ((a : ℝ) - 1) • x := by
+  have hmul {r : ℝ} (hr : 0 < r) : r * r ^ ((a : ℝ) - 1) = r ^ (a : ℝ) := by
+    rw [mul_comm, ← Real.rpow_add_one hr.ne', sub_add_cancel]
+  have h : HolderOnWith 1 a (fun r : ℝ ↦ r * r ^ ((a : ℝ) - 1)) (Set.Ici 0) := by
+    refine .of_dist_le fun r hr s hs ↦ ?_
+    rw [NNReal.coe_one, one_mul]
+    wlog hrs : s ≤ r generalizing r s
+    · rw [dist_comm, dist_comm r]
+      exact this s hs r hr (le_of_not_ge hrs)
+    rcases (Set.mem_Ici.1 hs).eq_or_lt with rfl | hs
+    · rcases hrs.eq_or_lt with rfl | hr
+      · simpa using Real.rpow_nonneg le_rfl _
+      · simp [hmul hr, abs_of_pos hr, abs_of_nonneg (Real.rpow_nonneg hr.le _)]
+    · rw [hmul hs, hmul (hs.trans_le hrs), Real.dist_eq, Real.dist_eq]
+      exact Real.abs_rpow_sub_rpow_le hr hs.le a.coe_nonneg ha
+  simpa [funext (radialRescale_apply fun r : ℝ ↦ r ^ ((a : ℝ) - 1))] using
+    holderWith_radialRescale (E := E) h
 
 /-- Away from the origin, the derivative of the radial stretch `y ↦ ‖y‖ ^ (a - 1) • y` at `x` is
 `v ↦ ‖x‖ ^ (a - 1) • (v + ((a - 1) ⟪x, v⟫ / ‖x‖²) • x)`. -/

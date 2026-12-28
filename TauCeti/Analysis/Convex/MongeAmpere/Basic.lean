@@ -58,7 +58,9 @@ change of variables formula along the gradient
 single gradient `∇f x` and has a positive derivative `H x`, the gradient is injective where `H x`
 is nondegenerate (`TauCeti.apply_sub_eq_zero_of_isLittleO_subdifferentialNhds`) and maps
 the set where `H x` is degenerate to a null set. The Hessian of a convex function is positive
-(`TauCeti.isPositive_of_hasFDerivAt_gradient`).
+(`TauCeti.isPositive_of_isLittleO_subdifferentialNhds`). The formula also holds when `f` fails to be
+twice differentiable on a set `N` which is null both for `μ` and for `MA_f`
+(`TauCeti.mongeAmpereMeasure_eq_withDensity_det_of_null`).
 
 The *Aleksandrov maximum principle* bounds a convex function by its Monge–Ampère mass: if `u` is
 convex on a bounded open convex `Ω`, continuous on the closure and nonnegative on the frontier,
@@ -120,11 +122,15 @@ bounded below by `Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le`.
 * `TauCeti.withDensity_image_gradient_eq_setLIntegral` — the change of variables formula
   `∫_{∇F(t)} g dμ = ∫_t det (H x) g (∇F x) dμ` along the gradient of a convex function, on a set
   `t` where the subdifferential is the single gradient with positive derivative `H x`;
+* `TauCeti.mongeAmpereMeasure_eq_withDensity_det_of_null` and
+  `TauCeti.mongeAmpereMeasure_ite_eq_withDensity_det_of_null` — for a convex function twice
+  differentiable off a set which is null for `μ` and for the Aleksandrov measure, that measure is
+  `det (D²f) dx` on the interior of the effective domain;
 * `TauCeti.mongeAmpereMeasure_eq_withDensity_det`,
   `MeasureTheory.Measure.mongeAmpereMeasure_coe_eq_withDensity_det` and
-  `TauCeti.mongeAmpereMeasure_ite_eq_withDensity_det` — for a twice differentiable convex function,
-  the Aleksandrov measure is `det (D²f) dx` on the interior of the effective domain, which is all
-  of `E` for a real function convex on `E`;
+  `TauCeti.mongeAmpereMeasure_ite_eq_withDensity_det` — in particular this holds for a twice
+  differentiable convex function; the interior of the effective domain is all of `E` for a real
+  function convex on `E`;
 * `TauCeti.ofReal_neg_pow_mul_addHaar_ball_le_mul_mongeAmpereMeasure` — **the Aleksandrov
   maximum principle**.
 
@@ -721,55 +727,75 @@ theorem withDensity_image_gradient_eq_setLIntegral
         refine setLIntegral_congr_fun htZ fun x hx => ?_
         rw [abs_of_nonneg (hP x hx.1).2.1.det_nonneg]
 
+/-- **The Monge–Ampère measure of a convex function twice differentiable off a null set.** Let
+`f : E → EReal` be convex and never `⊥`, with real representative `F x = (f x).toReal`, and let `D`
+be the interior of its effective domain. Let `μ` be an additive Haar measure and `N` a set which is
+null both for `μ` and for the Aleksandrov Monge–Ampère measure of `f`. Suppose that at every point
+of `D` off `N`, `F` is differentiable nearby and its gradient `∇ F` is differentiable. Then the
+Aleksandrov Monge–Ampère measure of `f` is `μ` restricted to `D` with density `det (D(∇ F))`, the
+determinant of the Hessian. The points of `N` have to be null for the Monge–Ampère measure: a cone
+is twice differentiable off its vertex, which carries all the mass
+(`TauCeti.mongeAmpereMeasure_mul_norm_sub`). -/
+theorem mongeAmpereMeasure_eq_withDensity_det_of_null (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
+    (hbot : ∀ x, f x ≠ ⊥) {N : Set E} (hN : μ N = 0) (hfN : mongeAmpereMeasure μ f N = 0)
+    (hd : ∀ x ∈ interior {x | f x ≠ ⊤} \ N,
+      ∀ᶠ x' in 𝓝 x, DifferentiableAt ℝ (fun x' => (f x').toReal) x')
+    (hd₂ : ∀ x ∈ interior {x | f x ≠ ⊤} \ N,
+      DifferentiableAt ℝ (∇ fun x' => (f x').toReal) x) :
+    mongeAmpereMeasure μ f = (μ.restrict (interior {x | f x ≠ ⊤})).withDensity
+      fun x => ENNReal.ofReal (fderiv ℝ (∇ fun x' => (f x').toReal) x).det := by
+  set D := interior {x | f x ≠ ⊤}
+  set G := ∇ fun x' => (f x').toReal
+  -- Off `N`, every subgradient at `x ∈ D` is the gradient, so the subdifferential at `x` is
+  -- `{G x}`, with the expansion `y' = G x + DG x (x' - x) + o(‖x' - x‖)`, and `DG x` is positive.
+  have hP : ∀ x ∈ D \ N, subdifferential (innerₗ E) f x = {G x} ∧ (fderiv ℝ G x).IsPositive ∧
+      (fun p : E × E => p.2 - G x - fderiv ℝ G x (p.1 - x))
+        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x := fun x hx => by
+    have hdom := mem_interior_iff_mem_nhds.1 hx.1
+    have hne := eventually_nonempty_subdifferential hf hbot hdom
+    have hexp := isLittleO_subdifferentialNhds_of_hasFDerivAt_gradient hdom (hd x hx)
+      (hd₂ x hx).hasFDerivAt
+    exact ⟨subdifferential_eq_singleton_gradient_of_isLittleO_subdifferentialNhds hne hexp,
+      isPositive_of_isLittleO_subdifferentialNhds hne hexp, hexp⟩
+  -- The nondegenerate set `{det ≠ 0}` is measurable.
+  have hdet : MeasurableSet {x | (fderiv ℝ G x).det ≠ 0} :=
+    (measurableSet_singleton 0).compl.preimage
+      (ContinuousLinearMap.continuous_det.measurable.comp (measurable_fderiv ℝ G))
+  -- Enlarge `N` to a measurable set `M`, null for both measures, and discard it.
+  obtain ⟨M, hNM, hM, hM0⟩ := exists_measurable_superset_of_null
+    (μ := μ + mongeAmpereMeasure μ f) (s := N) (by simp [hN, hfN])
+  obtain ⟨hμM, hfM⟩ : μ M = 0 ∧ mongeAmpereMeasure μ f M = 0 := by simpa using hM0
+  ext s hs
+  have hS : MeasurableSet (s \ M ∩ D) := (hs.diff hM).inter measurableSet_interior
+  have hSN : s \ M ∩ D ⊆ D \ N := fun x hx => ⟨hx.2, fun h => hx.1.2 (hNM h)⟩
+  -- The subgradient image of `s \ M ∩ D` is its gradient image.
+  have himage : subgradientImage (innerₗ E) f (s \ M ∩ D) = G '' (s \ M ∩ D) := by
+    ext y
+    simp only [mem_subgradientImage_iff, mem_image]
+    refine exists_congr fun x => and_congr_right fun hx => ?_
+    rw [(hP x (hSN hx)).1, mem_singleton_iff, eq_comm]
+  rw [← measure_sdiff_null hfM, ← measure_sdiff_null
+    (withDensity_absolutelyContinuous _ _ (absolutelyContinuous_restrict hμM)),
+    mongeAmpereMeasure_apply μ hf hbot AbsolutelyContinuous.rfl (hs.diff hM), himage,
+    withDensity_apply _ (hs.diff hM), Measure.restrict_restrict (hs.diff hM)]
+  simpa [withDensity_one] using
+    withDensity_image_gradient_eq_setLIntegral μ hf (hS.inter hdet) (fun x hx => hP x (hSN hx)) 1
+
 /-- **The Monge–Ampère measure of a twice differentiable convex function is `det (D²f) dx`.**
 Let `f : E → EReal` be convex and never `⊥`, with real representative `F x = (f x).toReal`, and
 suppose that on the interior `D` of the effective domain both `F` and its gradient `∇ F` are
 differentiable. Then for every additive Haar measure `μ`, the Aleksandrov Monge–Ampère measure of
-`f` is `μ` restricted to `D` with density `det (D(∇ F))`, the determinant of the Hessian. -/
+`f` is `μ` restricted to `D` with density `det (D(∇ F))`, the determinant of the Hessian. This is
+the case `N = ∅` of `mongeAmpereMeasure_eq_withDensity_det_of_null`. -/
 theorem mongeAmpereMeasure_eq_withDensity_det (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
     (hbot : ∀ x, f x ≠ ⊥)
     (hd : ∀ x ∈ interior {x | f x ≠ ⊤}, DifferentiableAt ℝ (fun x' => (f x').toReal) x)
     (hd₂ : ∀ x ∈ interior {x | f x ≠ ⊤},
       DifferentiableAt ℝ (∇ fun x' => (f x').toReal) x) :
     mongeAmpereMeasure μ f = (μ.restrict (interior {x | f x ≠ ⊤})).withDensity
-      fun x => ENNReal.ofReal (fderiv ℝ (∇ fun x' => (f x').toReal) x).det := by
-  set D := interior {x | f x ≠ ⊤}
-  set G := ∇ fun x' => (f x').toReal
-  have hH : ∀ x ∈ D, HasFDerivAt G (fderiv ℝ G x) x := fun x hx => (hd₂ x hx).hasFDerivAt
-  -- On `D` every subgradient is the gradient, so the subdifferential at `x ∈ D` is `{G x}`, with
-  -- the expansion `y' = G x + DG x (x' - x) + o(‖x' - x‖)`, and `DG x` is positive.
-  have hP : ∀ x ∈ D, subdifferential (innerₗ E) f x = {G x} ∧ (fderiv ℝ G x).IsPositive ∧
-      (fun p : E × E => p.2 - G x - fderiv ℝ G x (p.1 - x))
-        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x := by
-    intro x hx
-    have hexp : (fun p : E × E => p.2 - G x - fderiv ℝ G x (p.1 - x))
-        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x := by
-      refine ((hH x hx).isLittleO.comp_tendsto tendsto_fst_subdifferentialNhds).congr'
-        (eventually_subdifferentialNhds.2 ?_) EventuallyEq.rfl
-      filter_upwards [isOpen_interior.mem_nhds hx] with x' hx'D y' hy'
-      rw [Function.comp_apply, ← gradient_toReal_eq_of_mem_subdifferential hy'
-        (mem_interior_iff_mem_nhds.1 hx'D) (hd x' hx'D)]
-    refine ⟨subdifferential_eq_singleton_gradient_of_isLittleO_subdifferentialNhds
-      (eventually_nonempty_subdifferential hf hbot (mem_interior_iff_mem_nhds.1 hx)) hexp, ?_, hexp⟩
-    exact (ContinuousLinearMap.isPositive_toLinearMap_iff _).1 (isPositive_of_hasFDerivAt_gradient
-      hf hbot hx (eventually_of_mem (isOpen_interior.mem_nhds hx) hd) (hH x hx))
-  -- The nondegenerate set `{det ≠ 0}` is measurable.
-  have hN : MeasurableSet {x | (fderiv ℝ G x).det ≠ 0} :=
-    (measurableSet_singleton 0).compl.preimage
-      (ContinuousLinearMap.continuous_det.measurable.comp (measurable_fderiv ℝ G))
-  ext s hs
-  have hS : MeasurableSet (s ∩ D) := hs.inter measurableSet_interior
-  rw [mongeAmpereMeasure_apply μ hf hbot AbsolutelyContinuous.rfl hs,
-    withDensity_apply _ hs, Measure.restrict_restrict hs]
-  -- The subgradient image of `s ∩ D` is its gradient image.
-  have himage : subgradientImage (innerₗ E) f (s ∩ D) = G '' (s ∩ D) := by
-    ext y
-    simp only [mem_subgradientImage_iff, mem_image]
-    refine exists_congr fun x => and_congr_right fun hx => ?_
-    rw [(hP x hx.2).1, mem_singleton_iff, eq_comm]
-  rw [himage]
-  simpa [withDensity_one] using
-    withDensity_image_gradient_eq_setLIntegral μ hf (hS.inter hN) (fun x hx => hP x hx.2) 1
+      fun x => ENNReal.ofReal (fderiv ℝ (∇ fun x' => (f x').toReal) x).det :=
+  mongeAmpereMeasure_eq_withDensity_det_of_null μ hf hbot measure_empty measure_empty
+    (fun _ hx => eventually_of_mem (isOpen_interior.mem_nhds hx.1) hd) fun x hx => hd₂ x hx.1
 
 /-- **The Monge–Ampère measure of a twice differentiable convex function on the whole space.** If
 `u : E → ℝ` is convex, and `u` and its gradient are differentiable, then the Aleksandrov
@@ -784,14 +810,17 @@ theorem _root_.MeasureTheory.Measure.mongeAmpereMeasure_coe_eq_withDensity_det {
     fun x _ => by simpa using hd₂ x]
   simp
 
-/-- **The Monge–Ampère measure of a twice differentiable convex function on an open set.** If `u`
-is convex on an open set `Ω`, and `u` and its gradient are differentiable on `Ω`, then the
-Aleksandrov Monge–Ampère measure of `u` (extended by `⊤` off `Ω`) is `det (D²u) dx` on `Ω`: it is
-`μ` restricted to `Ω` with density `det (D(∇ u))`, for every additive Haar measure `μ`. This
-applies in particular to every convex `u` of class `C²` on `Ω`. -/
-theorem mongeAmpereMeasure_ite_eq_withDensity_det {Ω : Set E} [DecidablePred (· ∈ Ω)]
-    {u : E → ℝ} (hΩ : IsOpen Ω) (hu : ConvexOn ℝ Ω u) (hd : DifferentiableOn ℝ u Ω)
-    (hd₂ : DifferentiableOn ℝ (∇ u) Ω) :
+/-- **The Monge–Ampère measure of a convex function twice differentiable off a null subset of an
+open set.** Let `u` be convex on an open set `Ω`, let `μ` be an additive Haar measure, and let `N`
+be a set which is null both for `μ` and for the Aleksandrov Monge–Ampère measure of `u` (extended
+by `⊤` off `Ω`). If at every point of `Ω` off `N`, `u` is differentiable nearby and its gradient is
+differentiable, then the Aleksandrov Monge–Ampère measure of `u` is `det (D²u) dx` on `Ω`: it is
+`μ` restricted to `Ω` with density `det (D(∇ u))`. -/
+theorem mongeAmpereMeasure_ite_eq_withDensity_det_of_null {Ω N : Set E} [DecidablePred (· ∈ Ω)]
+    {u : E → ℝ} (hΩ : IsOpen Ω) (hu : ConvexOn ℝ Ω u) (hN : μ N = 0)
+    (huN : mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) N = 0)
+    (hd : ∀ x ∈ Ω \ N, ∀ᶠ x' in 𝓝 x, DifferentiableAt ℝ u x')
+    (hd₂ : ∀ x ∈ Ω \ N, DifferentiableAt ℝ (∇ u) x) :
     mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) =
       (μ.restrict Ω).withDensity fun x => ENNReal.ofReal (fderiv ℝ (∇ u) x).det := by
   -- Near each point of `Ω`, the real representative of the extension is `u`.
@@ -801,21 +830,32 @@ theorem mongeAmpereMeasure_ite_eq_withDensity_det {Ω : Set E} [DecidablePred (�
     fun x hx => (hF x hx).gradient
   have hD : interior {x | (if x ∈ Ω then (u x : EReal) else ⊤) ≠ ⊤} = Ω := by
     rw [setOf_ite_ne_top, hΩ.interior_eq]
-  have hdF : ∀ x ∈ interior {x | (if x ∈ Ω then (u x : EReal) else ⊤) ≠ ⊤},
-      DifferentiableAt ℝ (fun x' => ((if x' ∈ Ω then (u x' : EReal) else ⊤)).toReal) x := by
-    rw [hD]
-    exact fun x hx => ((hd x hx).differentiableAt (hΩ.mem_nhds hx)).congr_of_eventuallyEq (hF x hx)
-  have hdG : ∀ x ∈ interior {x | (if x ∈ Ω then (u x : EReal) else ⊤) ≠ ⊤},
-      DifferentiableAt ℝ (∇ fun x' => ((if x' ∈ Ω then (u x' : EReal) else ⊤)).toReal) x := by
-    rw [hD]
-    exact fun x hx =>
-      ((hd₂ x hx).differentiableAt (hΩ.mem_nhds hx)).congr_of_eventuallyEq (hG x hx)
-  rw [mongeAmpereMeasure_eq_withDensity_det μ (convexOn_iff_convex_epigraph_ite.1 hu) ite_ne_bot
-    hdF hdG, hD]
-  ext s hs
-  rw [withDensity_apply _ hs, withDensity_apply _ hs, Measure.restrict_restrict hs]
-  exact setLIntegral_congr_fun (hs.inter hΩ.measurableSet) fun x hx => by
-    rw [(hG x hx.2).fderiv_eq]
+  rw [mongeAmpereMeasure_eq_withDensity_det_of_null μ (convexOn_iff_convex_epigraph_ite.1 hu)
+    ite_ne_bot hN huN (fun x hx => ?_) fun x hx => ?_, hD]
+  · ext s hs
+    rw [withDensity_apply _ hs, withDensity_apply _ hs, Measure.restrict_restrict hs]
+    exact setLIntegral_congr_fun (hs.inter hΩ.measurableSet) fun x hx => by
+      rw [(hG x hx.2).fderiv_eq]
+  · rw [hD] at hx
+    filter_upwards [hd x hx, hΩ.mem_nhds hx.1] with x' hx' hx'Ω
+    exact hx'.congr_of_eventuallyEq (hF x' hx'Ω)
+  · rw [hD] at hx
+    exact (hd₂ x hx).congr_of_eventuallyEq (hG x hx.1)
+
+/-- **The Monge–Ampère measure of a twice differentiable convex function on an open set.** If `u`
+is convex on an open set `Ω`, and `u` and its gradient are differentiable on `Ω`, then the
+Aleksandrov Monge–Ampère measure of `u` (extended by `⊤` off `Ω`) is `det (D²u) dx` on `Ω`: it is
+`μ` restricted to `Ω` with density `det (D(∇ u))`, for every additive Haar measure `μ`. This
+applies in particular to every convex `u` of class `C²` on `Ω`. It is the case `N = ∅` of
+`mongeAmpereMeasure_ite_eq_withDensity_det_of_null`. -/
+theorem mongeAmpereMeasure_ite_eq_withDensity_det {Ω : Set E} [DecidablePred (· ∈ Ω)]
+    {u : E → ℝ} (hΩ : IsOpen Ω) (hu : ConvexOn ℝ Ω u) (hd : DifferentiableOn ℝ u Ω)
+    (hd₂ : DifferentiableOn ℝ (∇ u) Ω) :
+    mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) =
+      (μ.restrict Ω).withDensity fun x => ENNReal.ofReal (fderiv ℝ (∇ u) x).det :=
+  mongeAmpereMeasure_ite_eq_withDensity_det_of_null μ hΩ hu measure_empty measure_empty
+    (fun _ hx => hd.eventually_differentiableAt (hΩ.mem_nhds hx.1)) fun _ hx =>
+      hd₂.differentiableAt (hΩ.mem_nhds hx.1)
 
 end Smooth
 
