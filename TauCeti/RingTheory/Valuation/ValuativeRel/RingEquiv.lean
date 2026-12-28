@@ -5,25 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.Valuation.ValuativeRel.Trivial
 public import Mathlib.Topology.Algebra.Valued.ValuativeRel
 import Mathlib.FieldTheory.Finite.Valuation
 import TauCeti.RingTheory.Valuation.ValuativeRel.Comap
-import TauCeti.RingTheory.Valuation.ValuativeRel.Henselian
 
 /-!
 # Ring isomorphisms and valuative relations on fields
 
-A ring homomorphism between valued fields need not respect the valuations. This file records two
-situations in which it does so automatically.
+A ring homomorphism between valued fields need not respect the valuations. It does so automatically
+when its domain is a finite field, because a finite field has only one valuative relation, the
+trivial one. This file proves that, and constructs the isomorphism of residue fields induced by a
+ring isomorphism that respects the valuative relations.
 
-* On a finite field there is only one valuative relation, the trivial one.
-* By F. K. Schmidt's theorem, a field that is Henselian for a nontrivial archimedean valuation has,
-  up to equivalence, no other nontrivial discrete archimedean valuation.
-
-It also constructs the isomorphism of residue fields induced by a ring isomorphism that does respect
-the valuative relations.
+The corresponding statement for ring isomorphisms of Henselian fields is
+`RingEquiv.map_vle_map_iff_of_henselianRing`, in
+`TauCeti.RingTheory.Valuation.ValuativeRel.Henselian`.
 
 ## Main definitions
 
@@ -37,12 +34,6 @@ the valuative relations.
   trivial one.
 * `RingHom.map_vle_map_iff_of_finite`: ring homomorphisms out of a finite field preserve and reflect
   the valuative relations.
-* `RingEquiv.map_vle_map_iff_of_henselianRing`: so do ring isomorphisms from a Henselian field with
-  nontrivial archimedean valuation onto a field with nontrivial discrete archimedean valuation.
-
-## References
-
-* F. K. Schmidt, *Mehrfach perfekte Körper*, Math. Ann. 108 (1933), 1–25.
 -/
 
 public section
@@ -87,18 +78,6 @@ theorem RingHom.map_vle_map_iff_of_finite {K R : Type*} [Field K] [ValuativeRel 
 namespace RingEquiv
 
 variable {K L : Type*} [Field K] [ValuativeRel K] [Field L] [ValuativeRel L]
-
-/-- A ring isomorphism from a Henselian field with nontrivial archimedean valuation onto a field
-with nontrivial discrete archimedean valuation preserves and reflects the valuative relations. -/
-theorem map_vle_map_iff_of_henselianRing [HenselianRing 𝒪[K] 𝓂[K]] [IsNontrivial K]
-    [MulArchimedean (ValueGroupWithZero K)] [IsDiscrete L] [IsNontrivial L]
-    [MulArchimedean (ValueGroupWithZero L)] (e : K ≃+* L) (x y : K) :
-    e x ≤ᵥ e y ↔ x ≤ᵥ y := by
-  have hnt : ((valuation L).comap (e : K →+* L)).IsNontrivial := by
-    obtain ⟨x, hx, hx1⟩ := (inferInstance : (valuation L).IsNontrivial).exists_val_nontrivial
-    exact ⟨e.symm x, by simpa using hx, by simpa using hx1⟩
-  rw [(valuation L).vle_iff_le, (valuation K).vle_iff_le]
-  exact (e : K →+* L).isEquiv_comap_valuation_iff_isNontrivial.2 hnt x y
 
 /-- A ring isomorphism that preserves and reflects the valuative relations identifies the valuation
 rings. -/

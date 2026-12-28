@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LocalField.Basic
 import TauCeti.RingTheory.Valuation.ValuativeRel.Comap
+import TauCeti.RingTheory.Valuation.ValuativeRel.Henselian
 import TauCeti.RingTheory.Valuation.ValuativeRel.RingEquiv
 import TauCeti.RingTheory.Valuation.ValuativeRel.ValueGroup
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
@@ -154,7 +155,8 @@ theorem of_ringEquiv (h : IsHigherLocalField n F) (e : F ≃+* F')
   | succ n ih =>
     obtain ⟨_, _, _, _, v, hv⟩ := isHigherLocalField_succ_iff.1 h
     let _ : Algebra F F' := (e : F →+* F').toAlgebra
-    have halg (x : F) : algebraMap F F' x = e x := rfl
+    have halg (x : F) : algebraMap F F' x = e x := by
+      rw [RingHom.algebraMap_toAlgebra, RingHom.coe_coe]
     have : ValuativeExtension F F' := ⟨he _ _⟩
     have hsurj : Function.Surjective (ValuativeExtension.mapValueGroupWithZero F F') :=
       ValuativeExtension.mapValueGroupWithZero_surjective_of_forall_exists_veq fun x ↦
