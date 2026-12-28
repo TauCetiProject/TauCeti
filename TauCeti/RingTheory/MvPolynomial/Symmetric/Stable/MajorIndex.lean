@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Div
 public import TauCeti.Algebra.Ring.QInteger
 public import TauCeti.Combinatorics.Enumerative.PPartition.GeneratingFunction
 public import TauCeti.Combinatorics.Young.StandardTableau.Descent
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PrincipalSpecialization
+import Mathlib.RingTheory.Polynomial.Basic
+import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
 import TauCeti.Combinatorics.Young.CellPoset
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.PPartition
@@ -47,6 +50,10 @@ distribution on the standard tableaux of shape `μ`
 * `YoungDiagram.sum_pow_majorIndex_mul_prod_hookLength`,
   `YoungDiagram.sum_pow_comajorIndex_mul_prod_hookLength`: the major-index formula and its form for
   the comajor index.
+* `YoungDiagram.sum_X_pow_majorIndex_eq_divByMonic`: the major-index formula as an exact quotient of
+  polynomials.
+* `TauCeti.SymmetricFunction.stablePrincipalSpecialization_of_stableSchur_mul_qPochhammer`:
+  `s_μ(1, q, q², …) · (q; q)_n = ∑_T q^(maj T)`.
 
 ## References
 
@@ -200,4 +207,48 @@ theorem sum_pow_majorIndex_mul_prod_hookLength :
       q ^ (∑ c ∈ μ.cells, c.1) * qFactorial q μ.card := by
   rw [sum_pow_majorIndex_eq_sum_pow_comajorIndex, sum_pow_comajorIndex_mul_prod_hookLength]
 
+/-- **The major-index formula as a quotient of polynomials**: over every commutative ring, the
+generating polynomial `∑_T X^(maj T)` of the major index over the standard Young tableaux of shape
+`μ`, with `n` cells, is the quotient of `X^(n(μ)) [n]_X!` by the monic polynomial
+`∏_(u ∈ μ) [h(u)]_X`. The division is exact, by
+`YoungDiagram.sum_pow_majorIndex_mul_prod_hookLength`. -/
+theorem sum_X_pow_majorIndex_eq_divByMonic {R : Type*} [CommRing R] :
+    ∑ T : StandardYoungTableau μ, (Polynomial.X : Polynomial R) ^ T.majorIndex =
+      (Polynomial.X ^ (∑ c ∈ μ.cells, c.1) * qFactorial Polynomial.X μ.card) /ₘ
+        ∏ c ∈ μ.cells, qInteger Polynomial.X (μ.hookLength c) := by
+  have hmonic : (∏ c ∈ μ.cells, qInteger (Polynomial.X : Polynomial R) (μ.hookLength c)).Monic :=
+    Polynomial.monic_prod_of_monic _ _ fun c _ => by
+      rw [qInteger_eq_sum]
+      exact Polynomial.monic_geom_sum_X (μ.hookLength_pos c).ne'
+  rw [← sum_pow_majorIndex_mul_prod_hookLength, mul_comm,
+    Polynomial.mul_divByMonic_cancel_left _ hmonic]
+
 end YoungDiagram
+
+namespace TauCeti.SymmetricFunction
+
+open Finset TauCeti.QCrys
+
+/-- **The stable principal specialization of a Schur function through the major index**:
+`s_μ(1, q, q², …) · (1 - q)(1 - q²) ⋯ (1 - qⁿ) = ∑_T q^(maj T)`, the sum over the standard Young
+tableaux of shape `μ`, with `n` cells, over every commutative ring. -/
+theorem stablePrincipalSpecialization_of_stableSchur_mul_qPochhammer {R : Type*} [CommRing R]
+    (μ : YoungDiagram) :
+    stablePrincipalSpecialization R (DirectSum.of _ μ.card (stableSchur R (shapePartition μ))) *
+        qPochhammer PowerSeries.X PowerSeries.X μ.card =
+      ∑ T : StandardYoungTableau μ, PowerSeries.X ^ T.majorIndex := by
+  have hhook (k : ℕ) : 1 - (PowerSeries.X : PowerSeries R) ^ k =
+      qInteger PowerSeries.X k * (1 - PowerSeries.X) := by
+    linear_combination qInteger_mul_sub_one (PowerSeries.X : PowerSeries R) k
+  -- the product of the `1 - q^(h(u))` is a unit, as the hook lengths are positive
+  have hunit : IsUnit (∏ c ∈ μ.cells, (1 - (PowerSeries.X : PowerSeries R) ^ μ.hookLength c)) := by
+    refine IsUnit.prod_iff.mpr fun c _ => PowerSeries.isUnit_iff_constantCoeff.mpr ?_
+    simp [(μ.hookLength_pos c).ne']
+  refine hunit.mul_right_cancel ?_
+  have hps := stablePrincipalSpecialization_of_stableSchur_mul_prod (R := R) μ
+  have hmaj := μ.sum_pow_majorIndex_mul_prod_hookLength (PowerSeries.X : PowerSeries R)
+  rw [mul_right_comm, hps, ← one_sub_pow_mul_qFactorial]
+  simp only [hhook, prod_mul_distrib, prod_const]
+  linear_combination (-(1 - PowerSeries.X) ^ μ.card : PowerSeries R) * hmaj
+
+end TauCeti.SymmetricFunction
