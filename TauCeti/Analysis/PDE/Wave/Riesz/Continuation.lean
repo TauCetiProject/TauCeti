@@ -19,7 +19,7 @@ On Minkowski space `ℝ × E`, `n = dim E ≥ 1`, the Riesz function `R(α)` of
 `TauCeti.Minkowski.rieszFunction` is locally integrable only for `Re α > n - 1`, where the
 pairing `α ↦ ∫ R(α) φ` with a test function is holomorphic. Riesz's method continues it to an
 entire function by the recursion `□R(α + 2) = R(α)`
-(`TauCeti.Minkowski.integral_rieszFunction_add_two_mul_waveOp`):
+(`TauCeti.Minkowski.integral_rieszFunction_add_two_mul_dAlembertian`):
 
 `R(α)[φ] = ∫ R(α + 2k) □ᵏφ`, for any `k ∈ ℕ` with `Re α + 2k > n - 1`.
 
@@ -138,8 +138,7 @@ private theorem integral_rieszFunction_mul_iterate_add (hφ : ContDiff ℝ ∞ �
   | succ j ih =>
     rw [← ih, ← add_assoc, Function.iterate_succ_apply',
       show α + 2 * ((k + j + 1 : ℕ) : ℂ) = α + 2 * ((k + j : ℕ) : ℂ) + 2 by push_cast; ring]
-    simp only [dAlembertian_apply]
-    refine integral_rieszFunction_add_two_mul_waveOp ?_
+    refine integral_rieszFunction_add_two_mul_dAlembertian ?_
       (contDiff_infty.1 (hφ.iterate_dAlembertian _) 2)
       (hc.iterate_dAlembertian _)
     simp only [add_re, mul_re, re_ofNat, natCast_re, im_ofNat, natCast_im, mul_zero, sub_zero]

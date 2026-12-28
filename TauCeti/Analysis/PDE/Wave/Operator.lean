@@ -134,8 +134,11 @@ theorem _root_.ContDiff.dAlembertian {k : WithTop ℕ∞} {φ : ℝ × E → F}
     hφ.fderiv_right (by rw [add_assoc, one_add_one_eq_two])
   have hD2 (v : ℝ × E) : ContDiff ℝ k fun p ↦ fderiv ℝ (fderiv ℝ φ) p v v :=
     ((hD1.fderiv_right le_rfl).clm_apply contDiff_const).clm_apply contDiff_const
-  rw [show TauCeti.dAlembertian φ = _ from
-    funext fun p ↦ waveOp_curry_eq_sub_sum b ((hφ.of_le le_add_self).contDiffAt (x := p))]
+  have h : TauCeti.dAlembertian φ = fun p ↦ fderiv ℝ (fderiv ℝ φ) p (1, 0) (1, 0) -
+      ∑ i, fderiv ℝ (fderiv ℝ φ) p (0, b i) (0, b i) :=
+    funext fun p ↦ (dAlembertian_apply φ p).trans
+      (waveOp_curry_eq_sub_sum b ((hφ.of_le le_add_self).contDiffAt (x := p)))
+  rw [h]
   exact (hD2 _).sub (ContDiff.sum fun i _ ↦ hD2 _)
 
 /-- The d'Alembertian of a function `φ` on `ℝ × E` is supported in the support of `φ`: it
