@@ -202,7 +202,7 @@ theorem IsPoissonRandomMeasure.identDistrib_setIntegral_Ioc_prod_add_sub
   refine (IdentDistrib.of_ae_eq ((hm _).sub (hm _)).aemeasurable ?_).trans hid
   filter_upwards [hN.ae_forall_integrableOn_Ioc_prod hf.aestronglyMeasurable hB hν] with ω hω
   rw [Pi.sub_apply, setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod hB le_self_add (hω _), comp_apply,
-    comp_apply, setIntegral_Ioc_prod_map_sub hB s t (hf.comp measurable_snd).aestronglyMeasurable,
+    comp_apply, setIntegral_Ioc_prod_map_sub,
     Measure.restrict_restrict (measurableSet_Ioc.prod hB),
     inter_eq_left.2 (Set.prod_mono (Ioc_subset_Ioi_self.trans Ioi_subset_Ici_self)
       (subset_univ B))]

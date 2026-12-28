@@ -9,6 +9,7 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Convergence
 public import TauCeti.Probability.Process.SkorokhodSpace.Measurable
 
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
+import TauCeti.Topology.Instances.NNReal
 import TauCeti.Topology.Instances.NNReal.OrderIso
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.LeftRightLim
@@ -238,14 +239,11 @@ theorem continuousAt_coe_shift (hx : ContinuousAt x (s + t)) : ContinuousAt (shi
   (hx.comp (f := fun u ↦ s + u) (by fun_prop)).congr (.of_forall fun u ↦ (shift_apply s x u).symm)
 
 /-- The left limits of a shifted path after time `0` are those of the path. -/
-@[simp] theorem leftLim_shift [T2Space E] (t : ℝ≥0) (x : Cadlag E) {s : ℝ≥0} (hs : 0 < s) :
+@[simp] theorem leftLim_shift (t : ℝ≥0) (x : Cadlag E) {s : ℝ≥0} (hs : 0 < s) :
     Function.leftLim (shift t x) s = Function.leftLim x (t + s) := by
-  have : (𝓝[<] s).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, hs⟩
-  refine leftLim_eq_of_tendsto ?_
-  refine Tendsto.congr (fun u ↦ (shift_apply t x u).symm) <|
-    (x.isCadlag.tendsto_nhdsLT_leftLim (t + s)).comp (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩)
-  · exact ((continuous_const_add t).tendsto s).mono_left nhdsWithin_le_nhds
-  · filter_upwards [self_mem_nhdsWithin] with u (hu : u < s) using by simpa using hu
+  refine leftLim_eq_of_map_eq ?_ (shift_apply t x s)
+  rw [← NNReal.map_const_add_nhdsLT t hs, map_map]
+  exact map_congr (.of_forall (shift_apply t x))
 
 /-- Freezing a path at its left limit at `s` makes it continuous at `s`. -/
 @[simp] theorem continuousAt_coe_concat_const_leftLim (s : ℝ≥0) (x : Cadlag E) :

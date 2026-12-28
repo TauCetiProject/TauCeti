@@ -26,11 +26,14 @@ is the increment of the measure of the window
 makes the paths of a sum of marks of its points over `(0, t]` càdlàg.
 
 Integrals over the windows `(s, s + t] × B` are integrals over `(0, t] × B` against the measure
-moved to the left by `s` (`MeasureTheory.setIntegral_Ioc_prod_map_sub`).
+moved to the left by `s` (`MeasureTheory.setIntegral_Ioc_prod_map_sub`), and similarly for the
+masses of these windows (`MeasureTheory.Measure.map_prodMap_sub_Ioc_prod`).
 
 If `μ` has no mass at time `0`, the windows `[0, t] × B` and `(0, t] × B` have the same measure,
 also after removing a null set of marks from `B`
-(`MeasureTheory.measure_Iic_prod_eq_measure_Ioc_prod_sdiff`).
+(`MeasureTheory.measure_Iic_prod_eq_measure_Ioc_prod_sdiff`). If moreover `μ` is finite on the
+windows `(0, t] × B` with `ν B < ∞`, for a σ-finite measure `ν` on `E`, then `μ` is σ-finite
+(`MeasureTheory.sigmaFinite_of_measure_Ioc_prod_lt_top`).
 -/
 
 public section
@@ -109,19 +112,57 @@ theorem setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod (hB : MeasurableSet B) {s 
     (measurableSet_Ioc.prod hB) (hg.mono_set subset_union_left) (hg.mono_set subset_union_right),
     add_sub_cancel_left]
 
-/-- The integral over `(0, t] × B` against the measure `μ` moved to the left by `s` in time is an
-integral over `(s, s + t] × B` against `μ`. -/
-theorem setIntegral_Ioc_prod_map_sub (hB : MeasurableSet B) (s t : ℝ≥0)
-    (hg : AEStronglyMeasurable g (μ.map (Prod.map (· - s) id))) :
-    ∫ p in Ioc 0 t ×ˢ B, g p ∂μ.map (Prod.map (· - s) id) =
-      ∫ p in Ioc s (s + t) ×ˢ B, g (p.1 - s, p.2) ∂μ := by
+/-- Translating the time by `s` is a measurable embedding of `ℝ≥0 × E` into itself. -/
+private theorem measurableEmbedding_prodMap_const_add (s : ℝ≥0) :
+    MeasurableEmbedding (Prod.map (s + ·) id : ℝ≥0 × E → ℝ≥0 × E) :=
+  ((measurable_const_add s).measurableEmbedding (add_right_injective s)).prodMap .id
+
+/-- Moving the measure `μ` to the left by `s`, then removing its mass at time `0` and moving it back
+to the right by `s`, gives `μ` after time `s`. -/
+private theorem map_add_restrict_map_sub (μ : Measure (ℝ≥0 × E)) (s : ℝ≥0) :
+    ((μ.map (Prod.map (· - s) id)).restrict (Ioi 0 ×ˢ univ)).map (Prod.map (s + ·) id) =
+      μ.restrict (Ioi s ×ˢ univ) := by
+  have he := measurableEmbedding_prodMap_const_add (E := E) s
   have hσ : Measurable (Prod.map (· - s) id : ℝ≥0 × E → ℝ≥0 × E) :=
     (by fun_prop : Measurable fun u : ℝ≥0 ↦ u - s).prodMap measurable_id
-  have hpre : Prod.map (· - s) id ⁻¹' (Ioc 0 t ×ˢ B) = Ioc s (s + t) ×ˢ B := by
-    ext ⟨u, r⟩
-    simp [add_comm s t]
-  rw [setIntegral_map (measurableSet_Ioc.prod hB) hg hσ.aemeasurable, hpre]
-  simp only [Prod.map_apply', id_eq]
+  ext A hA
+  rw [he.map_apply, Measure.restrict_apply (he.measurable hA), Measure.restrict_apply hA,
+    Measure.map_apply hσ ((he.measurable hA).inter (measurableSet_Ioi.prod .univ))]
+  congr 1
+  ext ⟨u, y⟩
+  simp only [mem_preimage, mem_inter_iff, Prod.map_apply, id_eq, mem_prod, mem_Ioi, mem_univ,
+    and_true, tsub_pos_iff_lt]
+  exact and_congr_left fun hu ↦ by rw [add_tsub_cancel_of_le hu.le]
+
+omit [MeasurableSpace E] in
+/-- Translating the time by `s` carries the window `(0, t] × B`, and nothing else, into
+`(s, s + t] × B`. -/
+private theorem preimage_prodMap_add_Ioc_prod (s t : ℝ≥0) (B : Set E) :
+    Prod.map (s + ·) id ⁻¹' (Ioc s (s + t) ×ˢ B) = Ioc 0 t ×ˢ B := by
+  ext ⟨u, y⟩
+  simp
+
+/-- The measure `μ` moved to the left by `s` in time gives the window `(0, t] × B` the mass which
+`μ` gives to `(s, s + t] × B`, also if `B` is not measurable. -/
+theorem Measure.map_prodMap_sub_Ioc_prod (μ : Measure (ℝ≥0 × E)) (s t : ℝ≥0) (B : Set E) :
+    μ.map (Prod.map (· - s) id) (Ioc 0 t ×ˢ B) = μ (Ioc s (s + t) ×ˢ B) := by
+  have h := congr($(map_add_restrict_map_sub μ s) (Ioc s (s + t) ×ˢ B))
+  rwa [(measurableEmbedding_prodMap_const_add s).map_apply, preimage_prodMap_add_Ioc_prod,
+    Measure.restrict_eq_self _ (Set.prod_mono Ioc_subset_Ioi_self (subset_univ B)),
+    Measure.restrict_eq_self _ (Set.prod_mono Ioc_subset_Ioi_self (subset_univ B))] at h
+
+/-- The integral over `(0, t] × B` against the measure `μ` moved to the left by `s` in time is an
+integral over `(s, s + t] × B` against `μ`, also if `B` or `g` is not measurable. -/
+theorem setIntegral_Ioc_prod_map_sub (g : ℝ≥0 × E → F) (B : Set E) (s t : ℝ≥0) :
+    ∫ p in Ioc 0 t ×ˢ B, g p ∂μ.map (Prod.map (· - s) id) =
+      ∫ p in Ioc s (s + t) ×ˢ B, g (p.1 - s, p.2) ∂μ := by
+  have h := (measurableEmbedding_prodMap_const_add s).setIntegral_map
+    (fun p ↦ g (p.1 - s, p.2)) (Ioc s (s + t) ×ˢ B)
+    (μ := (μ.map (Prod.map (· - s) id)).restrict (Ioi 0 ×ˢ univ))
+  rw [map_add_restrict_map_sub, preimage_prodMap_add_Ioc_prod,
+    Measure.restrict_restrict_of_subset (Set.prod_mono Ioc_subset_Ioi_self (subset_univ B)),
+    Measure.restrict_restrict_of_subset (Set.prod_mono Ioc_subset_Ioi_self (subset_univ B))] at h
+  simpa only [Prod.map_apply', id_eq, add_tsub_cancel_left] using h.symm
 
 /-- When `(0, t] × B` has finite measure, the increment of `u ↦ μ ((0, u] × B)` over `(s, t]` is the
 measure of `(s, t] × B`. -/
@@ -141,5 +182,20 @@ theorem measure_Iic_prod_eq_measure_Ioc_prod_sdiff {N : Set E} (h0 : μ ({0} ×�
     with p hp hp'
   simp only [mem_prod, mem_singleton_iff, mem_univ, and_true, true_and] at hp hp'
   simp [hp, hp', pos_iff_ne_zero]
+
+/-- A measure on `ℝ≥0 × E` which does not charge time `0`, and which is finite on the windows
+`(0, t] × B` with `B` measurable and `ν B < ∞`, for a σ-finite measure `ν`, is σ-finite. -/
+theorem sigmaFinite_of_measure_Ioc_prod_lt_top {ν : Measure E} [SigmaFinite ν]
+    (h0 : μ ({0} ×ˢ univ) = 0)
+    (h : ∀ (t : ℝ≥0) (B : Set E), MeasurableSet B → ν B < ∞ → μ (Ioc 0 t ×ˢ B) < ∞) :
+    SigmaFinite μ := by
+  refine ⟨⟨⟨fun n : ℕ ↦ Iic (n : ℝ≥0) ×ˢ spanningSets ν n, fun _ ↦ mem_univ _, fun n ↦ ?_, ?_⟩⟩⟩
+  · rw [measure_Iic_prod_eq_measure_Ioc_prod_sdiff (N := ∅) h0 (by simp), sdiff_empty]
+    exact h n _ (measurableSet_spanningSets ν n) (measure_spanningSets_lt_top ν n)
+  · refine eq_univ_of_forall fun p ↦ mem_iUnion.2 ?_
+    obtain ⟨m, hm⟩ := exists_nat_ge p.1
+    obtain ⟨k, hk⟩ := mem_iUnion.1 (iUnion_spanningSets ν ▸ mem_univ p.2)
+    exact ⟨max m k, hm.trans (by exact_mod_cast le_max_left m k),
+      monotone_spanningSets ν (le_max_right m k) hk⟩
 
 end MeasureTheory
