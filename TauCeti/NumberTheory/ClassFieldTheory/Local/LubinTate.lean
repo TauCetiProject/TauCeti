@@ -94,8 +94,9 @@ theorem normGroup_divisionField (hπ : Irreducible π)
     (hf : IsLubinTatePolynomial π (Nat.card 𝓀[K]) f) {ϖ : Kˣ} (hϖ : (ϖ : K) = π) (m : ℕ) :
     normGroup K (divisionField K (AlgebraicClosure K) f m) =
       unitFiltration K m ⊔ Subgroup.zpowers ϖ := by
-  have hv := (isUniformizer_def ϖ).mp
-    ((isUniformizer_iff_exists_irreducible K ϖ).mpr ⟨π, hπ, hϖ.symm⟩)
+  have hv : normalizedValuation K ϖ = Multiplicative.ofAdd 1 := by
+    obtain rfl : ϖ = Units.mk0 (π : K) fun h ↦ hπ.ne_zero (Subtype.ext h) := Units.ext hϖ
+    exact normalizedValuation_irreducible hπ
   have hϖN := hf.mem_normGroup_divisionField (AlgebraicClosure K) hπ hϖ m
   have := hf.isAbelianGalois_divisionField K (L := AlgebraicClosure K) hπ m
   have := hf.finiteDimensional_divisionField K (AlgebraicClosure K) m

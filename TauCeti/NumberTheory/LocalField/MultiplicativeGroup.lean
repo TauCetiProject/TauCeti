@@ -115,10 +115,10 @@ theorem unitsProdHom_apply (hπ : Irreducible π) (p : Multiplicative ℤ × �
         Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) p.2 := (rfl)
 
 /-- The homomorphism `(n, u) ↦ π ^ n * u` is continuous. -/
-theorem continuous_unitsProdHom (hπ : Irreducible π) : Continuous (unitsProdHom hπ) :=
-  (((continuous_of_discreteTopology (f := zpowersHom Kˣ _)).comp continuous_fst).mul
-    ((Units.continuous_map continuous_subtypeVal).comp continuous_snd)).congr
-      fun p ↦ (unitsProdHom_apply hπ p).symm
+theorem continuous_unitsProdHom (hπ : Irreducible π) : Continuous (unitsProdHom hπ) := by
+  simp only [funext (unitsProdHom_apply hπ)]
+  exact ((continuous_of_discreteTopology (f := fun n : Multiplicative ℤ ↦ _ ^ n.toAdd)).comp
+    continuous_fst).mul ((Units.continuous_map continuous_subtypeVal).comp continuous_snd)
 
 /-- **A uniformizer splits `Kˣ`.** Every unit of `K` is uniquely `π ^ n * u` with `n : ℤ` and
 `u` a unit of `𝒪[K]`. -/
