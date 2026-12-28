@@ -33,21 +33,6 @@ namespace Matrix
 
 variable {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜]
 
-/-- The norm of the residual associated to any Arnoldi coefficients is exactly
-the norm of the residual in the reduced Hessenberg least-squares problem. -/
-theorem energyNorm_one_sub_mulVec_arnoldiBasis (A : Matrix ι ι 𝕜) (r : ι → 𝕜)
-    {k : ℕ} (y : Fin k → 𝕜) :
-    energyNorm 1 (r - A *ᵥ (arnoldiBasis A r k *ᵥ y)) =
-      energyNorm 1 ((energyNorm 1 r : 𝕜) • Pi.single 0 1 - arnoldiMatrix A r k *ᵥ y) := by
-  have hy : arnoldiBasis A r k *ᵥ y ∈ krylov A r k := by
-    simpa using (sub_mem_krylov_iff_exists_arnoldiBasis_mulVec A r k _ 0).2
-      ⟨y, (zero_add _).symm⟩
-  have hv := (krylov A r (k + 1)).sub_mem (self_mem_krylov (Nat.succ_pos k))
-    (mulVec_mem_krylov_succ hy)
-  rw [← energyNorm_one_conjTranspose_arnoldiBasis_mulVec hv, mulVec_sub,
-    conjTranspose_arnoldiBasis_mulVec_self, ← energyNorm_one r, mulVec_mulVec, mulVec_mulVec,
-    arnoldiMatrix_eq]
-
 /-- **GMRES via Arnoldi least squares.** A correction in Arnoldi coordinates gives
 a minimal residual iterate exactly when its coefficients minimize the reduced residual.
 There is no assumption on the matrix or the grade of the initial residual. -/
