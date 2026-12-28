@@ -141,6 +141,15 @@ theorem induction_on {motive : ∀ p, p ∈ elementaryWalsh ℱ t₀ W → Prop}
   | add p q hp hq h h' => exact add p q hp hq h h'
   | smul c p hp h => exact smul c p hp h
 
+/-- Enlarging the filtration enlarges the space of elementary integrals. -/
+theorem mono_filtration {𝒢 : Filtration ℝ≥0 mΩ} (h : ℱ ≤ 𝒢) :
+    elementaryWalsh ℱ t₀ W ≤ elementaryWalsh 𝒢 t₀ W := fun p hp ↦ by
+  induction hp using elementaryWalsh.induction_on with
+  | step r r' hr a hC ha A hA hνA => exact step_mem hr hC (ha.mono (h r) le_rfl) hA hνA
+  | zero => exact zero_mem _
+  | add p q _ _ hp hq => exact add_mem hp hq
+  | smul c p _ hp => exact Submodule.smul_mem _ c hp
+
 /-- **Multiples of the noise.** If `R` is the elementary integral process of `g` against the noise
 `W`, then `c R` is the elementary integral process of `g` against the noise `c W`. -/
 theorem smul_noise (hp : p ∈ elementaryWalsh ℱ t₀ W) (c : ℝ) :

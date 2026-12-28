@@ -37,6 +37,8 @@ with the identity abelian scheme is canonically the other factor.
   (`TauCeti.AlgebraicGeometry.AbelianScheme.toOverHom_prodMapIso_hom`).
 * `TauCeti.AlgebraicGeometry.AbelianScheme.identityIsTerminal`: the identity abelian scheme is
   terminal.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.isCommMonObj_prod`: the product of commutative abelian
+  schemes is commutative.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.prodPointsAddEquiv`: the points of `A ×_S B` are the
   pairs of points of `A` and `B`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.pow`: the fibre power `Aⁿ`, with its projections
@@ -254,6 +256,15 @@ morphism: the group of points of the identity abelian scheme is trivial. -/
 instance subsingleton_hom_identity_toOver (T : Over S) :
     Subsingleton (T ⟶ (identity S).toOver) :=
   ⟨toUnit_unique (C := Over S)⟩
+
+/-- The identity abelian scheme `S` is commutative. -/
+instance isCommMonObj_identity : IsCommMonObj (identity S).toOver :=
+  inferInstanceAs (IsCommMonObj (𝟙_ (Over S)))
+
+/-- The product of commutative abelian schemes is commutative. -/
+instance isCommMonObj_prod (A B : AbelianScheme S) [IsCommMonObj A.toOver]
+    [IsCommMonObj B.toOver] : IsCommMonObj (A.prod B).toOver :=
+  inferInstanceAs (IsCommMonObj (A.toOver ⊗ B.toOver))
 
 instance hasTerminal : HasTerminal (AbelianScheme S) :=
   identityIsTerminal.hasTerminal

@@ -257,9 +257,8 @@ theorem isLineHopfColeSolution_log_gaussWeierstrass (hκ : 0 < κ) (hlam : lam �
   · exact ((((isPredictableField_iff.1 hmild.isPredictableField).log.const_mul _).const_mul
       lam).div_const κ).exp
   · have hr₀ : 0 < κ * r / 2 := by have := NNReal.coe_pos.2 hr.1; positivity
-    have hcancel (z : ℝ) : lam * (κ / lam * z) / κ = z := by field_simp
     dsimp only
-    rw [hcancel,
+    rw [← mul_assoc, mul_div_cancel₀ _ hlam, mul_div_cancel_left₀ _ hκ.ne',
       exp_log (gaussWeierstrass_pos hμ₀ hr₀ (integrable_heatKernel_sub_of_forall_real hμ _ x))]
 
 /-- **The narrow wedge without noise.** For `κ > 0`, `λ ≠ 0` and `σ = 0` a solution from the point

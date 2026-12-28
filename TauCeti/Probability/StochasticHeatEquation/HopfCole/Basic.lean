@@ -168,17 +168,13 @@ theorem isHopfColeSolution_iff : IsHopfColeSolution K D κ lam σ ℱ t₀ W P T
     IsWalshMildSolution K D (lam * σ / κ) ℱ t₀ W P T Z₀ fun r x ω ↦ exp (lam * h r x ω / κ) :=
   Iff.rfl
 
-/-- The scalar maps `z ↦ (κ/λ) z` and `a ↦ λ a / κ` are inverse to each other. -/
-private theorem mul_div_mul_div_cancel (hκ : κ ≠ 0) (hlam : lam ≠ 0) (z : ℝ) :
-    lam * (κ / lam * z) / κ = z := by
-  field_simp
-
 /-- For a positive field `Z`, the field `(κ/λ) log Z` is a Hopf–Cole solution if and only if `Z` is
 a mild solution of the stochastic heat equation. -/
 theorem isHopfColeSolution_log_iff (hκ : κ ≠ 0) (hlam : lam ≠ 0) (hZ : ∀ r x ω, 0 < Z r x ω) :
     IsHopfColeSolution K D κ lam σ ℱ t₀ W P T Z₀ (fun r x ω ↦ κ / lam * log (Z r x ω)) ↔
       IsWalshMildSolution K D (lam * σ / κ) ℱ t₀ W P T Z₀ Z := by
-  simp only [isHopfColeSolution_iff, mul_div_mul_div_cancel hκ hlam, exp_log (hZ _ _ _)]
+  simp only [isHopfColeSolution_iff, ← mul_assoc, mul_div_cancel₀ _ hlam, mul_div_cancel_left₀ _ hκ,
+    exp_log (hZ _ _ _)]
 
 /-- **The Hopf–Cole transform.** For `κ, λ ≠ 0` the map `h ↦ exp (λ h / κ)` is a bijection from the
 Hopf–Cole solutions of the KPZ equation to the positive mild solutions of the stochastic heat
@@ -193,7 +189,7 @@ theorem bijOn_exp_isHopfColeSolution (hκ : κ ≠ 0) (hlam : lam ≠ 0) :
     simpa [hκ, hlam, div_left_inj₀] using congrFun (congrFun (congrFun heq r) x) ω
   · ext r x ω
     dsimp only
-    rw [mul_div_mul_div_cancel hκ hlam, exp_log (hpos _ _ _)]
+    rw [← mul_assoc, mul_div_cancel₀ _ hlam, mul_div_cancel_left₀ _ hκ, exp_log (hpos _ _ _)]
 
 /-- **Reflection.** The field `-h` solves the KPZ equation with the constants `κ, -λ, -σ` if and
 only if `h` solves it with the constants `κ, λ, σ`, with the same noise and initial datum. If the
@@ -277,8 +273,8 @@ theorem add_log_of_measurable_zero [SFinite ν]
       fun r x ω ↦ h r x ω + κ / lam * log (c ω) := by
   have key (a : ℝ) (ω : Ω) :
       exp (lam * (a + κ / lam * log (c ω)) / κ) = c ω * exp (lam * a / κ) := by
-    rw [mul_add, add_div, mul_div_mul_div_cancel hκ hlam, exp_add, mul_comm,
-      exp_log (NNReal.coe_pos.2 (hc₀ ω))]
+    rw [mul_add, add_div, ← mul_assoc, mul_div_cancel₀ _ hlam, mul_div_cancel_left₀ _ hκ,
+      exp_add, mul_comm, exp_log (NNReal.coe_pos.2 (hc₀ ω))]
   simpa only [isHopfColeSolution_iff, key] using
     (isHopfColeSolution_iff.1 hh).mul_of_measurable_zero hW hc
 
