@@ -251,9 +251,8 @@ theorem demazureOperator_mem_homogeneousSubmodule {n : ℕ} {p : SymmetricAlgebr
 /-- The Demazure operator anticommutes with the reflection: `∂_s(s f) = -∂_s(f)`. -/
 @[simp]
 theorem demazureOperator_map_reflection (p : SymmetricAlgebra k X) :
-    P.demazureOperator s hs (map k (P.reflection s) p) = -P.demazureOperator s hs p := by
-  rw [demazureOperator_eq_iff, mul_neg, ι_root_mul_demazureOperator,
-    map_leftInverse k (P.involutive_reflection s) p, neg_sub]
+    P.demazureOperator s hs (map k (P.reflection s) p) = -P.demazureOperator s hs p :=
+  dividedDifference_map (P.involutive_reflection s) p
 
 /-! ### The basis `{1, δ}` of `R` over `R^s` -/
 
