@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Gram.Basic
+public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Gamma
 public import TauCeti.Probability.Distributions.Wishart.Nonsingular
 import TauCeti.Analysis.Matrix.PosDef.Measurable
 

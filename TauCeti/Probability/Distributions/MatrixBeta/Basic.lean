@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.HasLaw
-public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Gram.Ratio
+public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Beta
 import TauCeti.MeasureTheory.Measure.Prod.Map
 
 /-!

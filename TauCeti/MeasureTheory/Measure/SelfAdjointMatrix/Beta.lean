@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.PosDef.Ratio
-public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Gram.Basic
-import TauCeti.Analysis.Matrix.MeasurableSpace
+public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Gamma
+import TauCeti.Analysis.Matrix.Hermitian.Gram
 import TauCeti.Analysis.Matrix.PosDef.Measurable
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Analysis.Matrix.Sqrt
@@ -194,9 +194,8 @@ private theorem lintegral_ratio_mul_eq (a b θ : ℝ)
     have hCdet : C.det ≠ 0 := hS.isUnit_det_sqrt.ne_zero
     have hr : 0 < ‖C.det‖ ^ 2 := by positivity
     have hone : Matrix.selfAdjointConjugate ℝ C oneCoe = S := Subtype.ext <| by
-      rw [Matrix.coe_selfAdjointConjugate_apply, coe_oneCoe, Matrix.mul_one,
-        (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg _)).isHermitian.eq,
-        CFC.sqrt_mul_sqrt_self _ hS.posSemidef.nonneg]
+      rw [Matrix.coe_selfAdjointConjugate_apply, coe_oneCoe, Matrix.mul_one, ← Matrix.coe_rowGram,
+        hS.posSemidef.rowGram_sqrt]
     set h : ℝ := dimDivRank 𝕜 m with hh
     -- The Jacobian `(det S) ^ h` of the congruence by `C`.
     have hjac (g : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞) :

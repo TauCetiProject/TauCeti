@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Analysis.Matrix.Hermitian.Gram
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
-public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.CoordVolume
+public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Gamma
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.Hermitian.Congruence
-import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.Matrix.PosDef.Measurable
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Analysis.Matrix.Sqrt
@@ -32,12 +31,7 @@ As an application we compute, up to a finite constant, the image of Lebesgue mea
 matrices, `m ≤ n`, under the Gram map `X ↦ X * Xᴴ` (`Matrix.rowGram`). The image of
 `(det (X * Xᴴ)) ^ (-(d n) / 2) dX` is invariant under congruences, so the image of `dX` is a
 multiple of `(det A) ^ (d n / 2) d_* A`, and that of `exp (-θ tr (X * Xᴴ)) dX` is a multiple of the
-matrix Gamma law `(det A) ^ (d n / 2) * exp (-θ tr A) d_* A`.
-
-## Main definition
-
-* `TauCeti.SelfAdjointMatrix.detExpMeasure`: the measure `(det A) ^ a * exp (-θ tr A) d_* A` on the
-  cone.
+matrix Gamma measure `TauCeti.SelfAdjointMatrix.detExpMeasure 𝕜 m (d n / 2) θ`.
 
 ## Main results
 
@@ -270,54 +264,6 @@ theorem exists_eq_smul_invMeasure
 end Uniqueness
 
 /-! ### The image of Lebesgue measure under the Gram map -/
-
-section DetExpMeasure
-
-variable [MeasurableSpace 𝕜] [BorelSpace 𝕜]
-
-variable (𝕜 m) in
-/-- The measure `(det A) ^ a * exp (-θ tr A) d_* A` on the cone of positive definite matrices, where
-`d_* A` is the invariant measure `invMeasure 𝕜 m`. For `θ > 0` and `a` large enough it is an
-unnormalized matrix Gamma law. For `θ > 0` and `m ≤ n` the law of the Gram matrix `X * Xᴴ` of a
-random `m × n` matrix `X` with density proportional to `exp (-θ tr (X * Xᴴ))` is a multiple of this
-measure, with `a = d n / 2` and `d = finrank ℝ 𝕜`. -/
-def detExpMeasure (a θ : ℝ) : Measure (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :=
-  (invMeasure 𝕜 m).withDensity fun A ↦
-    ENNReal.ofReal (RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).det ^ a *
-      Real.exp (-(θ * RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).trace)))
-
-/-- The defining formula of `detExpMeasure`. -/
-theorem detExpMeasure_def (a θ : ℝ) :
-    detExpMeasure 𝕜 m a θ = (invMeasure 𝕜 m).withDensity fun A ↦
-      ENNReal.ofReal (RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).det ^ a *
-        Real.exp (-(θ * RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).trace))) :=
-  (rfl)
-
-/-- The measure `detExpMeasure 𝕜 m a θ` is σ-finite. -/
-instance sigmaFinite_detExpMeasure (a θ : ℝ) : SigmaFinite (detExpMeasure 𝕜 m a θ) := by
-  rw [detExpMeasure_def]
-  infer_instance
-
-/-- The measure `detExpMeasure 𝕜 m a θ` has the density `(det A) ^ (a - h) * exp (-θ tr A)` with
-respect to the coordinate measure on the cone, where `h = dimDivRank 𝕜 m`. -/
-theorem detExpMeasure_eq_withDensity_coordVolume (a θ : ℝ) :
-    detExpMeasure 𝕜 m a θ =
-      ((coordVolume 𝕜 m).restrict {A | (A : Matrix (Fin m) (Fin m) 𝕜).PosDef}).withDensity
-        fun A ↦ ENNReal.ofReal (RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).det ^
-          (a - dimDivRank 𝕜 m) *
-            Real.exp (-(θ * RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).trace))) := by
-  have hinv : Measurable fun A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦
-      ENNReal.ofReal (RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).det ^ (-dimDivRank 𝕜 m)) := by
-    fun_prop
-  rw [detExpMeasure_def, invMeasure_def, ← withDensity_mul _ hinv (by fun_prop)]
-  refine withDensity_congr_ae ?_
-  filter_upwards [ae_restrict_mem measurableSet_setOf_posDef_selfAdjoint] with A hA
-  have hA0 : 0 < RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).det :=
-    (RCLike.pos_iff.1 (Matrix.PosDef.det_pos hA)).1
-  rw [Pi.mul_apply, ← ENNReal.ofReal_mul (Real.rpow_nonneg hA0.le _), ← mul_assoc,
-    ← Real.rpow_add hA0, neg_add_eq_sub]
-
-end DetExpMeasure
 
 section Pushforward
 

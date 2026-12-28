@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
 import TauCeti.Data.Fin.StrictAnti
 import TauCeti.LinearAlgebra.Vandermonde
@@ -103,11 +104,8 @@ theorem oneBodyBetaWeight_comp_perm (β : ℝ) (w : ℝ → ℝ) (σ : Equiv.Per
 @[fun_prop]
 theorem measurable_oneBodyBetaWeight (hw : Measurable w) :
     Measurable (oneBodyBetaWeight β w n) := by
-  have hdet : Continuous fun x : Fin n → ℝ ↦ (Matrix.vandermonde x).det := by
-    simp_rw [Matrix.det_vandermonde]
-    fun_prop
-  exact (Finset.measurable_prod _ fun i _ ↦ hw.comp (measurable_pi_apply i)).mul
-    (hdet.abs.measurable.pow_const β)
+  unfold oneBodyBetaWeight
+  fun_prop
 
 /-- The **partition function**, the integral of `TauCeti.Probability.oneBodyBetaWeight` over
 `Fin n → ℝ`. -/

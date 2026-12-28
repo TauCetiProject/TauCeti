@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Gram.Ratio
+public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Beta
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Gram.Basic
 import TauCeti.Probability.Distributions.MatrixBeta.Basic
+import TauCeti.Probability.Distributions.Wishart.Agreement
+import TauCeti.Probability.Distributions.Wishart.MatrixGamma
 import TauCeti.Probability.RandomMatrices.Ginibre.Density
 
 /-!
@@ -46,7 +49,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Module ProbabilityTheory
+open MeasureTheory ProbabilityTheory
 open scoped ENNReal Matrix TauCeti.SelfAdjointMatrix
 
 namespace TauCeti.Probability
@@ -63,12 +66,11 @@ where `X` is an `m × n` matrix with independent standard Gaussian entries, is a
 theorem exists_map_rowGram_ginibreReal_eq_smul_detExpMeasure (hmn : m ≤ n) :
     ∃ c : ℝ≥0∞, c ≠ ∞ ∧
       (ginibreReal m n).map rowGram = c • detExpMeasure ℝ m ((n : ℝ) / 2) (1 / 2) := by
-  obtain ⟨c, hc, h⟩ := exists_map_rowGram_withDensity_exp_eq_smul_detExpMeasure (𝕜 := ℝ)
-    (κ := Fin n) (by simpa using hmn) (1 / 2)
-  refine ⟨ENNReal.ofReal ((2 * Real.pi) ^ (-((m : ℝ) * n) / 2)) * c,
-    ENNReal.mul_ne_top ENNReal.ofReal_ne_top hc, ?_⟩
-  rw [ginibreReal_eq_smul_withDensity_exp, Measure.map_smul _ measurable_rowGram.aemeasurable, h,
-    smul_smul, Fintype.card_fin, finrank_self, Nat.cast_one, one_mul]
+  have hmn' : (m : ℝ) ≤ n := by exact_mod_cast hmn
+  have h := nonsingularWishartMeasure_one_eq_smul_detExpMeasure (p := m) (ν := n) (by linarith)
+  rw [← wishartGramMeasure_eq_nonsingularWishartMeasure Matrix.PosDef.one hmn,
+    ← map_wishartGram_columns_ginibreReal] at h
+  exact ⟨_, ENNReal.ofReal_ne_top, by simpa only [Matrix.wishartGram_columns_eq_rowGram] using h⟩
 
 /-- For `m ≤ n` the Gram matrix `Z * Zᵀ` of the rows of a random `m × n` matrix `Z` with independent
 standard Gaussian entries has the law `(det A) ^ (n / 2) * exp (-tr A / 2) d_* A` on the positive
