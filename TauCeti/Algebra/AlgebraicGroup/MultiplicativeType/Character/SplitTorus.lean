@@ -51,8 +51,8 @@ universe u
 
 variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 
-/-- For an injective homomorphism `e` on the quotient of `X` by its torsion subgroup and `n ≠ 0`, the
-`n`-th power of the image of `x` is trivial exactly when `x` has finite order. -/
+/-- For an injective homomorphism `e` on the quotient of `X` by its torsion subgroup and `n ≠ 0`,
+the `n`-th power of the image of `x` is trivial exactly when `x` has finite order. -/
 private theorem map_mk_torsion_pow_eq_one_iff {X Y : Type*} [CommGroup X] [Group Y]
     {e : X ⧸ CommGroup.torsion X →* Y} (he : Function.Injective e) {n : ℕ} (hn : n ≠ 0) (x : X) :
     e (QuotientGroup.mk' _ x) ^ n = 1 ↔ IsOfFinOrder x := by
