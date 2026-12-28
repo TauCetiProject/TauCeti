@@ -38,12 +38,12 @@ consists of the classes carried by `α ∪ β`.
 
 A drawing says nothing about the regions of `H`, so the two conditions on the boundaries of domains
 are hypotheses of these theorems: `d.arcClass` vanishes on the boundary of every domain, and every
-cycle of `α ∪ β` in the kernel of `d.arcClass` is the boundary of a domain. When the regions of `H`
-are the components of the complement of `α ∪ β` in a closed surface, geometric facts would give
-them: the first one would follow from the closure of each component being a `2`-chain with the
-boundary recorded by `H`, the second one from the components generating `H₂(Σ, α ∪ β)`. Neither
-these facts nor the deduction of the two conditions from them are formalized here. For the
-genus-one diagrams of lens spaces the two conditions are proved in
+cycle of `α ∪ β` in the kernel of `d.arcClass` is the boundary of a domain. The second one holds
+when the regions of `H` are realized by subsets of an oriented surface that lie on the recorded
+sides of the arcs (`TauCeti.HeegaardRegionSystem.Drawing.IsRegionDrawing.mem_range_domainBoundary`).
+The first one would follow, for the components of the complement of `α ∪ β` in a closed surface,
+from the closure of each component being a `2`-chain with the boundary recorded by `H`; this is not
+formalized here. For the genus-one diagrams of lens spaces the two conditions are proved in
 `TauCeti.LowDimTopology.Heegaard.LensSpace.Drawing`. The composite with
 `H₁(Σ; ℤ) ⧸ ⟨[αᵢ], [βⱼ]⟩ ≅ H₁(Y; ℤ)` for a Heegaard splitting of `Y` is in
 `TauCeti.LowDimTopology.Heegaard.AttachingCurve.CurveHomology`.
