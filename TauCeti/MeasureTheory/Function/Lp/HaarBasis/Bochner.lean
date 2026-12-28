@@ -200,6 +200,7 @@ theorem haarCoeff_haarFun_smul [CompleteSpace E] (n m : ℕ) (z : E) :
 
 /-- A finite Haar polynomial has the prescribed coefficients on its index set and zero
 coefficients elsewhere. -/
+@[simp]
 theorem haarCoeff_finsetSum_haarFun_smul [CompleteSpace E]
     (s : Finset ℕ) (v : ℕ → E) (k : ℕ) :
     haarCoeff (fun x ↦ ∑ j ∈ s, haarFun j x • v j) k = if k ∈ s then v k else 0 := by
