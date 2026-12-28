@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 public import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 import Mathlib.Algebra.Polynomial.BigOperators
 import TauCeti.Data.Finsupp.Multiset
+import TauCeti.RingTheory.Multiplicity
 import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 import TauCeti.RingTheory.UniqueFactorizationDomain.SubsetProduct
 
@@ -285,31 +286,24 @@ theorem _root_.Finsupp.multiplicity_prod_pow (s : MonicIrreducible K →₀ ℕ)
     (f : MonicIrreducible K) :
     multiplicity f.val (s.prod fun g n ↦ g.val ^ n) = s f := by
   classical
-  have hf : Prime f.val := f.property.2.prime
-  rw [← Finsupp.mul_prod_erase' s f _ fun _ ↦ pow_zero _]
-  refine multiplicity_eq_of_dvd_of_not_dvd (dvd_mul_right _ _) fun h ↦ ?_
-  rw [pow_succ, mul_dvd_mul_iff_left (pow_ne_zero _ hf.ne_zero), Finsupp.prod,
-    hf.dvd_finsetProd_iff] at h
-  obtain ⟨g, hg, hfg⟩ := h
-  rw [Finsupp.support_erase] at hg
-  exact Finset.ne_of_mem_erase hg (monicIrreducible_dvd_iff_eq.mp (hf.dvd_of_dvd_pow hfg)).symm
+  rw [Finsupp.prod_of_support_subset s (Finset.subset_insert f s.support) _ fun _ _ ↦ pow_zero _]
+  exact multiplicity_eq_of_emultiplicity_eq_some
+    (f.property.2.prime.emultiplicity_prod_pow (f := Subtype.val) (Finset.mem_insert_self ..)
+      (fun _ _ hg ↦ mt monicIrreducible_dvd_iff_eq.mp hg.symm) s)
 
 /-- A product `∏_g g ^ s(g)` of powers of monic irreducible polynomials divides `∏_g g ^ t(g)`
 exactly when `s ≤ t`. -/
 @[simp]
 theorem finsupp_prod_pow_dvd_iff {s t : MonicIrreducible K →₀ ℕ} :
     (s.prod fun g n ↦ g.val ^ n) ∣ (t.prod fun g n ↦ g.val ^ n) ↔ s ≤ t := by
-  classical
   constructor
   · intro h f
     rw [← s.multiplicity_prod_pow, ← t.multiplicity_prod_pow]
     exact (FiniteMultiplicity.of_not_isUnit f.property.2.not_isUnit
       t.monic_prod_pow.ne_zero).le_multiplicity_of_pow_dvd
         ((pow_multiplicity_dvd _ _).trans h)
-  · intro h
-    obtain ⟨u, rfl⟩ := exists_add_of_le h
-    rw [Finsupp.prod_add_index' (fun _ ↦ pow_zero _) fun _ _ _ ↦ pow_add _ _ _]
-    exact dvd_mul_right _ _
+  · exact fun h ↦ Finsupp.prod_dvd_prod_of_subset_of_dvd (Finsupp.support_mono h)
+      fun g _ ↦ pow_dvd_pow _ (h g)
 
 /-- A product `∏_g g ^ s(g)` of powers of monic irreducible polynomials determines the
 exponents. -/

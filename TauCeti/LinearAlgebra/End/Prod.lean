@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.LinearAlgebra.Semisimple
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
+public import TauCeti.LinearAlgebra.Prod.Shear
 public import TauCeti.RingTheory.Nilpotent.Log
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Prod
@@ -28,7 +29,8 @@ bijective, it also identifies the two summands of the Fitting decomposition of a
 `f × g` with the images of the two factors.
 
 The endomorphisms of `V × W` that extend a given endomorphism of `V` need not be products: they are
-the block upper triangular ones, with an arbitrary map `W → V` as off-diagonal block.
+the block upper triangular ones, `Module.End.blockTriangular`, with an arbitrary map `W → V` as
+off-diagonal block.
 
 ## Main declarations
 
@@ -224,20 +226,21 @@ variable {M : Type*} [AddCommMonoid M] [Module K M]
 
 /-- **The block form of the extensions of an endomorphism.** Let `e` identify `V × W` with `M`. The
 endomorphisms of `M` that extend an endomorphism `a` of the summand `V` correspond to their
-remaining blocks, `W → V` and `W → W`. -/
+remaining blocks, `W → V` and `W → W`: the pair `b` gives the conjugate by `e` of the block upper
+triangular endomorphism `a.blockTriangular b.2 b.1`. -/
 def _root_.LinearEquiv.endExtensionEquiv (e : (V × W) ≃ₗ[K] M) (a : Module.End K V) :
     ((W →ₗ[K] V) × Module.End K W) ≃
       {g : Module.End K M // g ∘ₗ e.toLinearMap ∘ₗ inl K V W =
         (e.toLinearMap ∘ₗ inl K V W) ∘ₗ a} where
-  toFun b := ⟨e.conj ((inl K V W ∘ₗ a).coprod (b.1.prod b.2)), by ext; simp⟩
+  toFun b := ⟨e.conj (a.blockTriangular b.2 b.1), by ext; simp⟩
   invFun g := (fst K V W ∘ₗ e.symm.conj g.val ∘ₗ inr K V W,
     snd K V W ∘ₗ e.symm.conj g.val ∘ₗ inr K V W)
   left_inv b := by ext <;> simp
   right_inv g := by
     refine Subtype.ext (e.symm.conj.injective ?_)
     ext x
-    · simpa using congr((e.symm ($(g.property) x)).1).symm
-    · simpa using congr((e.symm ($(g.property) x)).2).symm
+    · simpa [Prod.mk_zero_zero] using congr((e.symm ($(g.property) x)).1).symm
+    · simpa [Prod.mk_zero_zero] using congr((e.symm ($(g.property) x)).2).symm
     · simp
     · simp
 

@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.RingTheory.Polynomial.Monic.Divisors
 public import TauCeti.RingTheory.Polynomial.Monic.Factorization
-import TauCeti.Data.Finsupp.SumIic
+import TauCeti.Data.Finsupp.Interval
 
 /-!
 # Multiplicative functions of a monic polynomial given by local factors
