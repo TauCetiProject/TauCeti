@@ -68,6 +68,8 @@ skew-adjoint part `skewAdjointPart R x` of a skew-adjoint element `x` is `x` its
   `b⁻¹ + star b⁻¹ + b⁻¹ star b⁻¹ c = 0` for `b⁻¹ = Ring.inverse b`, also when `b` is not a unit.
 * `TauCeti.star_eq_div_of_star_mul_self_eq`: in a division ring with involution,
   `star z * z = a` implies `star z = a / z`, also at `z = 0`.
+* `TauCeti.map_star_comm_of_algebraMap_injective`: if an injective `algebraMap R A` carries `τ`
+  to `σ` and `σ` commutes with `star`, then so does `τ`.
 * `skewAdjoint.coe_skewAdjointPart_apply`: the skew-adjoint part of a skew-adjoint element is the
   element itself.
 * `LinearEquiv.restrictScalarsₛₗ`: a star-linear equivalence over `S` is `R`-linear when `R` acts
@@ -296,6 +298,15 @@ theorem star_eq_div_of_star_mul_self_eq {K : Type*} [DivisionRing K] [StarRing K
   rcases eq_or_ne z 0 with rfl | h0
   · rw [star_zero, div_zero]
   · rw [eq_div_iff h0, h]
+
+/-- If the injective `algebraMap R A` of a star module carries `τ` to `σ`, and `σ` commutes with
+`star`, then `τ` commutes with `star`. -/
+theorem map_star_comm_of_algebraMap_injective {R A : Type*} [CommSemiring R] [StarRing R]
+    [Semiring A] [StarMul A] [Algebra R A] [StarModule R A] {τ : R → R} {σ : A → A}
+    (h_inj : Function.Injective (algebraMap R A)) (hσ : ∀ x, σ (star x) = star (σ x))
+    (hιτ : ∀ x, algebraMap R A (τ x) = σ (algebraMap R A x)) (x : R) :
+    τ (star x) = star (τ x) :=
+  h_inj (by rw [hιτ, algebraMap_star_comm, hσ, ← hιτ, algebraMap_star_comm])
 
 end TauCeti
 

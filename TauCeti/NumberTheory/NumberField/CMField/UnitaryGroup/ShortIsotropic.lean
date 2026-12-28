@@ -25,7 +25,8 @@ family of its orthogonal complement, as needed to estimate unipotent radicals in
 
 Applied to a single vector, the criterion shows that a shortest nonzero lattice vector is
 isotropic whenever the first minimum is below one
-(`exists_isotropic_vectorLength_eq_firstMinimum`). At a point `g` of height greater than one,
+(`exists_isotropic_vectorLength_eq_firstMinimum`), so that the dimension is then at least two
+(`two_le_card_of_firstMinimum_lt_one`). At a point `g` of height greater than one,
 this gives an isotropic vector of length `(height g)⁻¹` in the moved lattice
 (`exists_isotropic_vectorLength_eq_inv_height`).
 
@@ -78,6 +79,20 @@ theorem exists_isotropic_vectorLength_eq_firstMinimum (h : V.firstMinimum < 1) :
   refine ⟨x, hx, hx_ne, V.star_dotProduct_gram_mulVec_eq_zero_of_vectorLength_mul_lt_one hx hx ?_,
     hlen⟩
   simpa only [hlen, pow_two] using (sq_lt_one_iff₀ V.firstMinimum_pos.le).2 h
+
+/-- If the first minimum of `V` is below one, the dimension of `V` is at least two: the lattice of
+`V` contains a nonzero isotropic vector, and the form of `V` is nondegenerate. -/
+theorem two_le_card_of_firstMinimum_lt_one (h : V.firstMinimum < 1) : 2 ≤ Fintype.card ι := by
+  obtain ⟨x, -, hx, hiso, -⟩ := V.exists_isotropic_vectorLength_eq_firstMinimum h
+  have hle : Submodule.span E {x} ≤ (Submodule.span E {x}).orthogonalBilin V.gramForm := by
+    rw [Submodule.span_singleton_le_iff_mem, Submodule.mem_orthogonalBilin_span]
+    rintro _ rfl
+    rwa [gramForm_apply]
+  have hdim := (Submodule.span E {x}).finrank_add_finrank_orthogonalBilin V.nondegenerate_gramForm.1
+  have hrank := Submodule.finrank_mono hle
+  rw [Module.finrank_fintype_fun_eq_card] at hdim
+  rw [finrank_span_singleton hx] at hdim hrank
+  omega
 
 /-- If the height of `g` is greater than one, the lattice of `V` moved by `g` contains a nonzero
 vector that is isotropic for the hermitian form of `V` and has length exactly `(height g)⁻¹`. -/
@@ -152,13 +167,13 @@ private theorem exists_short_isotropic_prefix {n : ℕ} (b : Module.Basis (Fin (
 `(ℓ (b 0) * ∏ j, ℓ (b j)) ^ 2 < δ ^ (n + 3)` with `0 ≤ δ ≤ 1`, there is a
 nonzero totally isotropic subspace `A`.
 Both `A` and its orthogonal complement are spanned by lattice vectors, with length bounds
-whose product is strictly less than `δ`. -/
+`r ≤ R` whose product is strictly less than `δ`. -/
 theorem exists_short_isotropic_subspace {n : ℕ} (b : Module.Basis (Fin (n + 2)) E (ι → E))
     (hb : ∀ i, b i ∈ V.lattice) (hs : Monotone (V.vectorLength ∘ b))
     {δ : ℝ} (hδ : 0 ≤ δ) (hδ₁ : δ ≤ 1)
     (hsmall : (V.vectorLength (b 0) * ∏ j, V.vectorLength (b j)) ^ 2 < δ ^ (n + 3)) :
     ∃ (A : Submodule E (ι → E)) (r R : ℝ), A ≠ ⊥ ∧ A ≤ A.orthogonalBilin V.gramForm ∧
-      r * R < δ ∧
+      r ≤ R ∧ r * R < δ ∧
       Submodule.span E {x ∈ A | x ∈ V.lattice ∧ V.vectorLength x ≤ r} = A ∧
       Submodule.span E {x ∈ A.orthogonalBilin V.gramForm | x ∈ V.lattice ∧ V.vectorLength x ≤ R} =
         A.orthogonalBilin V.gramForm := by
@@ -170,7 +185,7 @@ theorem exists_short_isotropic_subspace {n : ℕ} (b : Module.Basis (Fin (n + 2)
     refine le_antisymm (Submodule.span_le.mpr fun _ h ↦ h.1) (Submodule.span_mono ?_)
     rintro _ ⟨k, hk, rfl⟩
     exact ⟨Submodule.subset_span ⟨k, hk, rfl⟩, hb k, hs hk⟩
-  refine ⟨A i, _, _, ?_, ?_, hshort, hspan i, ?_⟩
+  refine ⟨A i, _, _, ?_, ?_, hs (Fin.castSucc_le_castSucc_iff.mpr hi), hshort, hspan i, ?_⟩
   · intro hn
     have hmem : b 0 ∈ A i := Submodule.subset_span ⟨0, Fin.zero_le _, rfl⟩
     rw [hn] at hmem

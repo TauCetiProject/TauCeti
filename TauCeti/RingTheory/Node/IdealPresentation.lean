@@ -92,6 +92,14 @@ theorem coe_sectionIdealPresentation (z : Fin 2 → PointedNodeRing γ δ s t) :
       (coordX γ δ s t - algebraMap A _ s) * z 0 - (coordY γ δ s t - algebraMap A _ t) * z 1 :=
   (rfl)
 
+/-- The signed generators in the ordered ideal presentation, as elements of `J`. -/
+theorem sectionIdealPresentation_eq (z : Fin 2 → PointedNodeRing γ δ s t) :
+    sectionIdealPresentation γ δ s t z =
+      z 0 • (⟨_, coordX_sub_mem_sectionIdeal γ δ s t⟩ : sectionIdeal γ δ s t) -
+        z 1 • (⟨_, coordY_sub_mem_sectionIdeal γ δ s t⟩ : sectionIdeal γ δ s t) := by
+  apply Subtype.ext
+  simp [mul_comm]
+
 /-- The first basis vector of `R²` maps to the first section coordinate `u - s`. -/
 theorem sectionIdealPresentation_single_zero :
     (sectionIdealPresentation γ δ s t (Pi.single 0 1) : PointedNodeRing γ δ s t) =

@@ -70,6 +70,9 @@ in `ℝ≥0∞`. In particular `y` satisfies `ρ_y = 1` exactly when `∑ n, (κ
 * `ProbabilityTheory.Kernel.markovChainLaw_dirac_setOf_le_encard_setOf_succ_eq` and
   `ProbabilityTheory.Kernel.lintegral_encard_setOf_succ_eq_markovChainLaw_dirac`: the tail
   `ℙ_y(V_y ≥ k) = ρ_y ^ k` and mean `𝔼_y V_y = ρ_y / (1 - ρ_y)` of the positive-time visits.
+* `MeasureTheory.Measure.ae_shift_iterate_of_hittingAfter_eq`: a property holding almost surely for
+  the chain started at `y` holds, from every initial measure, for the path after its first entrance
+  to `y`.
 * `MeasureTheory.Measure.ae_infinite_setOf_eq_of_hittingAfter_ne_top` and
   `ProbabilityTheory.Kernel.ae_infinite_setOf_eq_markovChainLaw_dirac`: if `ρ_y = 1`, a path that
   reaches `y` visits it infinitely often almost surely.
@@ -118,6 +121,30 @@ theorem markovChainLaw_restrict_map_successiveVisit_eq_smul
   have hlaw := markovChainLaw_restrict_map_stoppedValue_shift_iterate_eq_smul ν κ hσ
     MeasurableSet.univ (y := y) fun _ hx => stoppedValue_successiveVisit hx.2
   simpa only [Set.univ_inter] using hlaw
+
+/-- **The chain restarts at its first entrance.** If a property of paths holds almost surely for
+the chain started at `y`, then for every initial measure, almost every path that enters `y`, at
+its first entrance time `H_y = n`, continues as a path `(shift α)^[n] x` with that property. -/
+theorem ae_shift_iterate_of_hittingAfter_eq {y : α} (hy : MeasurableSet ({y} : Set α))
+    {p : (ℕ → α) → Prop} (hp : ∀ᵐ x ∂markovChainLaw (dirac y) κ, p x) :
+    ∀ᵐ x ∂markovChainLaw ν κ,
+      ∀ n : ℕ, Function.hittingAfter x {y} 0 = n → p ((shift α)^[n] x) := by
+  set σ := successiveVisit (fun n (x : ℕ → α) => x n) y 0
+  have hσ : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ => α)) σ :=
+    Filtration.adapted_piLE.isStoppingTime_successiveVisit hy 0
+  have hθ : Measurable (stoppedValue (fun n => (shift α)^[n]) σ) :=
+    measurable_stoppedValue_of_countable (fun n => measurable_shift_iterate n) hσ.measurable'
+  have hS : MeasurableSet {x | σ x ≠ ⊤} :=
+    measurableSet_setOf_successiveVisit_ne_top (fun n => measurable_pi_apply n) hy 0
+  -- On entrance, the stopped future has the law of the chain started at `y`, up to a scalar.
+  have hfuture : ∀ᵐ x ∂(markovChainLaw ν κ).restrict {x | σ x ≠ ⊤},
+      p (stoppedValue (fun n => (shift α)^[n]) σ x) := by
+    refine ae_of_ae_map hθ.aemeasurable ?_
+    rw [markovChainLaw_restrict_map_successiveVisit_eq_smul ν κ hy 0]
+    exact ae_smul_measure hp _
+  filter_upwards [(ae_restrict_iff' hS).1 hfuture] with x hx n hn
+  have hσn : σ x = n := by simpa only [σ, successiveVisit_zero] using hn
+  simpa only [stoppedValue_of_eq (i := n) hσn] using hx (by simp [hσn])
 
 /-- **The number of visits has a geometric tail.** For every initial measure `ν`, the path measure
 gives the event that the chain is at `y` more than `k` times the mass `ℙ_ν(H_y < ∞) · ρ_y ^ k`,

@@ -15,7 +15,7 @@ import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.RingTheory.Semisimple.EndAlgebra
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Balanced
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Subcoalgebra
 
 /-!

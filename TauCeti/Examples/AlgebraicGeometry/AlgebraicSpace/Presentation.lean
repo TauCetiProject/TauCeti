@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Presentation
 For a scheme `X`, the identity of its functor of points is an étale atlas. The scheme
 `R = X ×_X X` representing its kernel pair has equal projections to `X`, and they are
 isomorphisms: the presentation of `X` given by `spacePresentation` is `(X, Δ)`, and the quotient
-sheaf of this relation is the functor of points of `X`.
+by this relation is the functor of points of `X`.
 -/
 
 public section
@@ -41,11 +41,10 @@ theorem isIso_snd :
     IsIso ((etaleAtlas_id X).relativelyRepresentable.snd (𝟙 (yoneda.obj X))) :=
   Functor.relativelyRepresentable.isIso_snd_self_of_mono _
 
-/-- The quotient sheaf of the relation of the identity atlas is the functor of points of `X`. -/
-noncomputable def quotientSheafIso :
-    quotientSheaf ((etaleAtlas_id X).relativelyRepresentable.snd (𝟙 (yoneda.obj X)))
-        ((etaleAtlas_id X).relativelyRepresentable.fst' (𝟙 (yoneda.obj X))) ≅
-      uliftSheaf (IsAlgebraicSpace.yoneda_obj X).isSheaf :=
-  spacePresentation _ (etaleAtlas_id X)
+/-- The quotient by the relation of the identity atlas is the functor of points of `X`. -/
+noncomputable def quotientSpaceIso :
+    quotientSpace ((etaleAtlas_id X).relativelyRepresentable.snd (𝟙 (yoneda.obj X)))
+        ((etaleAtlas_id X).relativelyRepresentable.fst' (𝟙 (yoneda.obj X))) ≅ yoneda.obj X :=
+  spacePresentation (IsAlgebraicSpace.yoneda_obj X).isSheaf (etaleAtlas_id X)
 
 end TauCeti.SpacePresentationExample

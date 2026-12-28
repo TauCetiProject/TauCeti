@@ -224,7 +224,7 @@ theorem one_mem_boundedDivisors (u : Fin (rank K) → (𝓞 K)ˣ) {α : 𝓞 K} 
   rw [RingOfIntegers.coe_eq_algebraMap, map_one, ← Int.cast_one, NumberField.house_intCast, abs_one,
     Int.cast_one]
   refine one_le_mul_of_one_le_of_one_le (Real.one_le_exp (by positivity)) ?_
-  exact Real.one_le_rpow (RingOfIntegers.one_le_abs_norm hα) (by positivity)
+  exact Real.one_le_rpow (by exact_mod_cast RingOfIntegers.one_le_abs_norm hα) (by positivity)
 
 open scoped Classical in
 /-- **Divisors modulo units.** If `u` has maximal rank and `α ≠ 0`, every divisor `β` of `α` is a
@@ -244,7 +244,8 @@ theorem exists_mem_boundedDivisors_of_dvd {u : Fin (rank K) → (𝓞 K)ˣ} (hu 
     obtain ⟨δ, rfl⟩ := hβ
     have hδ : δ ≠ 0 := right_ne_zero_of_mul hα
     simp only [RingOfIntegers.coe_eq_algebraMap, map_mul, Rat.cast_mul, abs_mul]
-    exact le_mul_of_one_le_right (abs_nonneg _) (RingOfIntegers.one_le_abs_norm hδ)
+    exact le_mul_of_one_le_right (abs_nonneg _)
+      (by exact_mod_cast RingOfIntegers.one_le_abs_norm hδ)
   rw [NumberField.house, pi_norm_le_iff_of_nonneg (by positivity)]
   intro φ
   rw [canonicalEmbedding.apply_at, RingOfIntegers.coe_eq_algebraMap, map_mul]

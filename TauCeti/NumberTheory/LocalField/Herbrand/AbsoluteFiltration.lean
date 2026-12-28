@@ -718,20 +718,16 @@ theorem comap_absoluteGaloisGroup_mapOfAlgebra_localAbsoluteUpperRamificationGro
       localAbsoluteUpperRamificationGroup K' v := by
   let e : K ≃+* K' := RingEquiv.ofBijective (algebraMap K K') hbij
   have : Algebra.IsIntegral K K' := Algebra.isIntegral_of_surjective hbij.2
-  have : Algebra.IsIntegral K (AlgebraicClosure K') := Algebra.IsIntegral.trans K'
-  have : Algebra.IsIntegral (AlgebraicClosure K) (AlgebraicClosure K') :=
-    Algebra.IsIntegral.tower_top K
-  have hφ : Function.Bijective (algebraMap (AlgebraicClosure K) (AlgebraicClosure K')) :=
-    IsAlgClosed.algebraMap_bijective_of_isIntegral
-  let e' : AlgebraicClosure K ≃+* AlgebraicClosure K' := RingEquiv.ofBijective _ hφ
+  let e' : AlgebraicClosure K ≃+* AlgebraicClosure K' := algebraicClosureAlgEquiv K K'
   have he' (c : K) :
       e' (algebraMap K (AlgebraicClosure K) c) = algebraMap K' (AlgebraicClosure K') (e c) :=
-    (IsScalarTower.algebraMap_apply K (AlgebraicClosure K) (AlgebraicClosure K') c).symm.trans
+    ((algebraicClosureAlgEquiv K K').commutes c).trans
       (IsScalarTower.algebraMap_apply K K' (AlgebraicClosure K') c)
   ext g'
   rw [Subgroup.mem_comap]
-  exact mem_localAbsoluteUpperRamificationGroup_iff_of_ringEquiv e hcont e' he' fun y ↦
-    absoluteGaloisGroup_mapOfAlgebra_commutes K K' g' y
+  refine mem_localAbsoluteUpperRamificationGroup_iff_of_ringEquiv e hcont e' he' fun y ↦ ?_
+  simp only [e', AlgEquiv.coe_toRingEquiv, algebraicClosureAlgEquiv_apply]
+  exact absoluteGaloisGroup_mapOfAlgebra_commutes K K' g' y
 
 /-- **Pullback along `Field.absoluteGaloisGroup.map` preserves the absolute upper filtration**
 for any bijective continuous ring homomorphism `f : K →+* K'`. -/

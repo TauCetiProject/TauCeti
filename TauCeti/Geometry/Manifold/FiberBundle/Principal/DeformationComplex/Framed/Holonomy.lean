@@ -32,8 +32,10 @@ the holonomy representation `ρ : π₁(B, b) →* G` based at `x₀`
 (`TauCeti.PrincipalBundle.adFramedDeformationSpace.finrank_add_finrank_invariants_eq`), for
 finite-dimensional `H¹_A`. Here `𝔤 / 𝔤^(Ad ρ)` is the space of group coboundaries
 `B¹(π₁(B, b); 𝔤_(Ad ρ))`, the image of `v ↦ (γ ↦ Ad(ρ(γ)) v - v)`, so this count has the same form
-as the dimension count of the sequence `0 → 𝔤 / H⁰ → Z¹ → H¹ → 0` of group cohomology. The
-identification of `T_fr` with the group cocycles `Z¹(π₁(B, b); 𝔤_(Ad ρ))` is not proved here.
+as the dimension count of the sequence `0 → 𝔤 / H⁰ → Z¹ → H¹ → 0` of group cohomology. Over a
+σ-compact Hausdorff base, the identification of `T_fr` with the group cocycles
+`Z¹(π₁(B, b); 𝔤_(Ad ρ))` is
+`TauCeti.PrincipalBundle.IsConnectionForm.adFramedDeformationSpaceEquivCocycles₁`.
 
 ## Main results
 
@@ -69,7 +71,7 @@ variable {B G : Type*}
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] [PrincipalBundle G P]
   [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
-  [T2Space B] [PreconnectedSpace B] [T2Space G]
+  [T2Space B] [PreconnectedSpace B]
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA : IsConnectionForm A)
   (x₀ : ManifoldTotalSpace G P) (hF : gaugeCurvature β A = 0)
@@ -79,7 +81,7 @@ include hF in
 connected base and for finite-dimensional `H¹_A(B; ad P)`:
 `dim T_fr + dim 𝔤^(Ad ρ) = dim H¹_A + dim 𝔤`, where `𝔤^(Ad ρ)` is the space of
 invariants of the adjoint action of the holonomy representation `ρ` of `π₁(B, b)` based at `x₀`. -/
-theorem finrank_add_finrank_invariants_eq [CompleteSpace EG] [BoundarylessManifold IG G]
+theorem finrank_add_finrank_invariants_eq
     [FiniteDimensional ℝ (adCohomologyOne hβ hA)]
     (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A)) Gᵐᵒᵖ) {b : B}
     (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) :
@@ -88,6 +90,7 @@ theorem finrank_add_finrank_invariants_eq [CompleteSpace EG] [BoundarylessManifo
           (WithHorizontalLeafTopology.holonomy hp x₀ hx₀))) =
       Module.finrank ℝ (adCohomologyOne hβ hA) + Module.finrank ℝ EG := by
   rw [← hA.finrank_ker_adCovariantDeriv_eq_finrank_invariants hβ hF hp x₀ hx₀]
-  exact finrank_add_finrank_ker_adCovariantDeriv_eq hβ hA x₀ hF
+  exact finrank_add_finrank_ker_adCovariantDeriv_eq hβ hA x₀
+    (gaugeCurvature_bracket_eq_zero_of_gaugeCurvature_eq_zero hF)
 
 end TauCeti.PrincipalBundle.adFramedDeformationSpace

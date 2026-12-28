@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Seminorm
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 
 /-!
 # Compact chart seminorms under coordinate changes
@@ -21,6 +22,12 @@ coordinates. The constant is independent of the vector-valued map. This is the
 coordinate-change estimate used in comparing fixed-support smooth test topologies and in
 reading strong Whitney neighbourhoods in arbitrary charts; it requires no global bounds
 on chart transitions.
+
+A single coordinate derivative in one chart is the derivative, within the chart overlap, of the map
+read in the other chart and composed with the transition map
+(`ContMDiffMap.chartIteratedFDeriv_eq_iteratedFDerivWithin_coordChange`), or within the points of
+the model range in an open set on which the charts overlap
+(`ContMDiffMap.chartIteratedFDeriv_eq_iteratedFDerivWithin_coordChange_inter_open`).
 
 Derivatives are taken within extended chart targets. In particular, the estimates
 also apply to manifolds with boundary and corners. The compact sets may be empty,
@@ -84,6 +91,24 @@ theorem chartIteratedFDeriv_eq_iteratedFDerivWithin_coordChange
   refine TauCeti.iteratedFDerivWithin_comp_extend_symm_eq_extendCoordChange f ?_ m
   rw [PartialEquiv.trans_source, PartialEquiv.symm_source]
   exact ⟨z.property, hz⟩
+
+/-- Let `U` be an open set whose points in the range of `I` lie in the overlap of the charts at `x`
+and `y`. On `U`, the coordinate derivative of `f` in the chart at `x` is the derivative, within the
+points of `U` in the range of `I`, of `f` read in the chart at `y` and composed with the transition
+map. -/
+theorem chartIteratedFDeriv_eq_iteratedFDerivWithin_coordChange_inter_open
+    (f : C^n⟮I, M; 𝓘(𝕜, F), F⟯) (x y : M) (m : ℕ) (hm : m ≤ n) {U : Set E} (hU : IsOpen U)
+    (hUs : range I ∩ U ⊆ ((extChartAt I x).symm ≫ extChartAt I y).source)
+    (z : (extChartAt I x).target) (hz : (z : E) ∈ U) :
+    chartIteratedFDeriv f x m hm z = iteratedFDerivWithin 𝕜 m
+      ((f ∘ (extChartAt I y).symm) ∘ ((extChartAt I x).symm ≫ extChartAt I y)) (range I ∩ U) z := by
+  have hzy := hUs ⟨extChartAt_target_subset_range x z.property, hz⟩
+  have hsub : ((extChartAt I x).symm ≫ extChartAt I y).source ⊆ range I := by
+    rw [PartialEquiv.trans_source, PartialEquiv.symm_source]
+    exact inter_subset_left.trans (extChartAt_target_subset_range x)
+  rw [PartialEquiv.trans_source] at hzy
+  rw [chartIteratedFDeriv_eq_iteratedFDerivWithin_coordChange f x y m hm z hzy.2]
+  exact (TauCeti.iteratedFDerivWithin_inter_open_of_subset hsub hUs hU hz m).symm
 
 omit [IsManifold I n M] in
 /-- On a compact subset of the overlap of two charts of the maximal atlas, the coordinate

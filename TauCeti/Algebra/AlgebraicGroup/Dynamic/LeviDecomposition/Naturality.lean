@@ -82,7 +82,7 @@ theorem mapLevi_limitToLevi {A B : CommAlgCat.{w} R} (φ : A ⟶ B)
 /-- The dynamic limit homomorphisms `P(l)(A) → Z(l)(A)` form a natural transformation in the
 commutative value algebra `A`. -/
 noncomputable def limitToLeviNatTrans : parabolicFunctor l ⟶ leviFunctor l where
-  app A := GrpCat.ofHom (limitToLevi A l)
+  app A := GrpCat.ofHom (X := parabolic A l) (Y := levi A l) (limitToLevi A l)
   naturality {A B} φ := by
     rw [parabolicFunctor_map, leviFunctor_map]
     apply GrpCat.hom_ext
@@ -120,7 +120,7 @@ theorem mapParabolic_leviToParabolic {A B : CommAlgCat.{w} R} (φ : A ⟶ B)
 /-- The inclusions `Z(l)(A) → P(l)(A)` form a natural transformation in the commutative value
 algebra `A`. -/
 noncomputable def leviToParabolicNatTrans : leviFunctor l ⟶ parabolicFunctor l where
-  app A := GrpCat.ofHom (leviToParabolic A l)
+  app A := GrpCat.ofHom (X := levi A l) (Y := parabolic A l) (leviToParabolic A l)
   naturality {A B} φ := by
     rw [leviFunctor_map, parabolicFunctor_map]
     apply GrpCat.hom_ext

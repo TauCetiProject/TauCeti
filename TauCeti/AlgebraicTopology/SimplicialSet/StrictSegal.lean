@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicTopology.Quasicategory.StrictSegal
 public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Colimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Truncated
+import TauCeti.AlgebraicTopology.SimplicialSet.Horn.Boundary
 
 /-!
 # Strict Segal simplicial sets
@@ -60,6 +61,10 @@ an isomorphism, since simplices correspond to their spines.
   by its first and last faces.
 * `SSet.IsStrictSegal.exists_boundary_extension`: every map `∂Δ[n + 3] ⟶ X` extends to
   `Δ[n + 3]`.
+* `SSet.IsStrictSegal.hom_ext`: maps to a strict Segal simplicial set agree when they agree on
+  edges.
+* `SSet.Edge.CompStruct.edge_eq_of_isStrictSegal`: in a strict Segal simplicial set, the long edges
+  of two triangles agree when the other edges do.
 * `SSet.Edge.CompStruct.eq_of_isStrictSegal`: in a strict Segal simplicial set, the edge `e₀₂` of
   a `CompStruct e₀₁ e₁₂ e₀₂` is determined by the spine edges `e₀₁` and `e₁₂`.
 * `SSet.StrictSegal.core`: a strict Segal structure gives `SSet.StrictSegalCore` in every
@@ -203,15 +208,12 @@ lemma ext_of_δ_zero_of_δ_last {n : ℕ} {x y : X _⦋n + 2⦌}
 `Δ[n + 3]`. -/
 lemma exists_boundary_extension {n : ℕ} (σ₀ : (∂Δ[n + 3] : SSet) ⟶ X) :
     ∃ σ : Δ[n + 3] ⟶ X, σ₀ = ∂Δ[n + 3].ι ≫ σ := by
-  have hΛ : Λ[n + 3, 1] ≤ ∂Δ[n + 3] := by
-    rw [horn_eq_iSup, boundary_eq_iSup]
-    exact iSup_le fun j ↦ le_iSup (fun k : Fin (n + 4) ↦ stdSimplex.face {k}ᶜ) j.val
   obtain ⟨σ, hσ⟩ := Quasicategory.hornFilling (n := n + 3) (i := 1) (Fin.lt_def.2 (by simp))
-    (Fin.lt_def.2 (by simp)) (Subcomplex.homOfLE hΛ ≫ σ₀)
+    (Fin.lt_def.2 (by simp)) (Subcomplex.homOfLE (horn_le_boundary 1) ≫ σ₀)
   refine ⟨σ, ?_⟩
   -- The faces of `σ₀` and of the restriction of `σ` agree away from the face `1`.
   have hface (j : Fin (n + 4)) (hj : j ≠ 1) : boundary.ι j ≫ σ₀ = stdSimplex.δ j ≫ σ := by
-    have : boundary.ι j = horn.ι 1 j hj ≫ Subcomplex.homOfLE hΛ := by
+    have : boundary.ι j = horn.ι 1 j hj ≫ Subcomplex.homOfLE (horn_le_boundary 1) := by
       rw [← cancel_mono (∂Δ[n + 3]).ι]
       simp
     rw [this, Category.assoc, hσ, horn.ι_ι_assoc]
@@ -326,15 +328,34 @@ lemma StrictSegal.core_concat (sx : X.StrictSegal) (n : ℕ) (e : X _⦋1⦌) (s
       sx.spineToSimplex ((X.spine n s).cons e (h.trans (X.spine_vertex n s 0).symm)) :=
   (rfl)
 
+/-- Maps to a strict Segal simplicial set agree when they agree on edges. This is the untruncated
+version of Mathlib's `SSet.Truncated.IsStrictSegal.hom_ext`, from which it follows. -/
+lemma IsStrictSegal.hom_ext {Y : SSet.{u}} [Y.IsStrictSegal] {f g : X ⟶ Y}
+    (h : ∀ x : X _⦋1⦌, f.app _ x = g.app _ x) : f = g := by
+  ext ⟨n⟩ x
+  induction n using SimplexCategory.rec with | _ n
+  have := Truncated.IsStrictSegal.hom_ext (f := (truncation (n + 1)).map f)
+    (g := (truncation (n + 1)).map g) h
+  exact ConcreteCategory.congr_hom (NatTrans.congr_app this (op ⟨⦋n⦌, by simp⟩)) x
+
+/-- In a strict Segal simplicial set, the long edges of two triangles agree when the other edges
+do. -/
+lemma Edge.CompStruct.edge_eq_of_isStrictSegal [X.IsStrictSegal] {x y z x' y' z' : X _⦋0⦌}
+    {e₀₁ : Edge x y} {e₁₂ : Edge y z} {e₀₂ : Edge x z} {e₀₁' : Edge x' y'}
+    {e₁₂' : Edge y' z'} {e₀₂' : Edge x' z'} (s : CompStruct e₀₁ e₁₂ e₀₂)
+    (s' : CompStruct e₀₁' e₁₂' e₀₂') (h : e₀₁.edge = e₀₁'.edge) (h' : e₁₂.edge = e₁₂'.edge) :
+    e₀₂.edge = e₀₂'.edge := by
+  have : s.simplex = s'.simplex :=
+    IsStrictSegal.ext_of_δ_zero_of_δ_last (n := 0) (s.d₀.trans (h'.trans s'.d₀.symm))
+      (s.d₂.trans (h.trans s'.d₂.symm))
+  rw [← s.d₁, ← s'.d₁, this]
+
 /-- In a strict Segal simplicial set, the edge `e₀₂` of a `CompStruct e₀₁ e₁₂ e₀₂` is determined
 by the spine edges `e₀₁` and `e₁₂`. -/
 lemma Edge.CompStruct.eq_of_isStrictSegal [X.IsStrictSegal] {x₀ x₁ x₂ : X _⦋0⦌}
     {e₀₁ : Edge x₀ x₁} {e₁₂ : Edge x₁ x₂} {e₀₂ e₀₂' : Edge x₀ x₂}
-    (h : CompStruct e₀₁ e₁₂ e₀₂) (h' : CompStruct e₀₁ e₁₂ e₀₂') : e₀₂ = e₀₂' := by
-  have : h.simplex = h'.simplex :=
-    IsStrictSegal.ext_of_δ_zero_of_δ_last (n := 0) (h.d₀.trans h'.d₀.symm)
-      (h.d₂.trans h'.d₂.symm)
-  exact Edge.ext (by rw [← h.d₁, ← h'.d₁, this])
+    (h : CompStruct e₀₁ e₁₂ e₀₂) (h' : CompStruct e₀₁ e₁₂ e₀₂') : e₀₂ = e₀₂' :=
+  Edge.ext (h.edge_eq_of_isStrictSegal h' rfl rfl)
 
 end Core
 

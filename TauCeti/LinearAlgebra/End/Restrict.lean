@@ -8,7 +8,12 @@ module
 public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.Algebra.Module.Submodule.Map
 public import Mathlib.Algebra.Algebra.Basic
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Nilpotent.Lemmas
+
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.Isomorphisms
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 
 /-!
 # Restricting a representation to an invariant submodule
@@ -26,6 +31,11 @@ on that submodule.
 ## Main definitions
 
 * `AlgHom.restrictEnd`: the restriction of `φ` to an invariant submodule `p`.
+
+## Main results
+
+* `AlgHom.finrank_range_restrictEnd_range`: for a faithful `φ` and an element `b` that commutes
+  with `A`, the image of the restriction of `φ` to the range of `φ b` has the dimension of `b A`.
 -/
 
 public section
@@ -60,6 +70,44 @@ theorem coe_restrictEnd_apply (φ : A →ₐ[R] Module.End S M) (p : Submodule S
     (hp : ∀ a, ∀ x ∈ p, φ a x ∈ p) (a : A) (x : p) :
     (φ.restrictEnd p hp a x : M) = φ a x :=
   (rfl)
+
+/-- The range of `φ b` is invariant under `φ` if `b` commutes with every element of `A`. -/
+theorem apply_mem_range_of_forall_commute (φ : A →ₐ[R] Module.End S M) {b : A}
+    (hb : ∀ a, Commute a b) (a : A) :
+    ∀ x ∈ LinearMap.range (φ b), φ a x ∈ LinearMap.range (φ b) :=
+  Function.Semiconj.mapsTo_range (LinearMap.congr_fun ((hb a).map φ).symm.eq)
+
+/-- Let `φ` be a faithful action of `A` and let `b` commute with every element of `A`. The image of
+the action of `A` on the range of `φ b` has the dimension of the ideal `b A`: both are the quotient
+of `A` by the annihilator of `b`. -/
+theorem finrank_range_restrictEnd_range {R S A M : Type*} [CommRing R] [Ring S] [Ring A]
+    [Algebra R A] [AddCommGroup M] [Module S M] [Module R M] [SMul R S] [SMulCommClass S R M]
+    [IsScalarTower R S M] (φ : A →ₐ[R] Module.End S M) (hφ : Function.Injective φ) {b : A}
+    (hb : ∀ a, Commute a b) :
+    Module.finrank R (φ.restrictEnd (LinearMap.range (φ b))
+      (φ.apply_mem_range_of_forall_commute hb)).range =
+      Module.finrank R (LinearMap.range (LinearMap.mulLeft R b)) := by
+  set ρ := φ.restrictEnd (LinearMap.range (φ b)) (φ.apply_mem_range_of_forall_commute hb)
+  have hρ (a : A) (x : LinearMap.range (φ b)) : (ρ a x : M) = φ a x :=
+    φ.coe_restrictEnd_apply _ _ a x
+  have hk : LinearMap.ker ρ.toLinearMap = LinearMap.ker (LinearMap.mulLeft R b) := by
+    refine Submodule.ext fun a ↦ ?_
+    have h1 : b * a = 0 ↔ ∀ u, φ a (φ b u) = 0 := by
+      rw [← (hb a).eq, ← map_eq_zero_iff φ hφ, map_mul, LinearMap.ext_iff]
+      simp only [mul_apply_eq_comp, LinearMap.zero_apply]
+    have h2 : ρ a = 0 ↔ ∀ u, φ a (φ b u) = 0 := by
+      refine ⟨fun h u ↦ ?_, fun h ↦ LinearMap.ext ?_⟩
+      · have h3 := hρ a ⟨φ b u, LinearMap.mem_range_self (φ b) u⟩
+        rw [h] at h3
+        simpa using h3.symm
+      · rintro ⟨_, u, rfl⟩
+        exact Subtype.ext ((hρ a _).trans (by simpa using h u))
+    rw [LinearMap.mem_ker, LinearMap.mem_ker, LinearMap.mulLeft_apply, AlgHom.toLinearMap_apply,
+      h1, h2]
+  have h := (ρ.toLinearMap.quotKerEquivRange.symm.trans
+    ((Submodule.quotEquivOfEq _ _ hk).trans
+      (LinearMap.mulLeft R b).quotKerEquivRange)).finrank_eq
+  rwa [AlgHom.range_toLinearMap, Subalgebra.finrank_toSubmodule] at h
 
 end AlgHom
 

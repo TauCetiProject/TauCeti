@@ -40,11 +40,15 @@ near `x⋆`.
 * `TauCeti.newtonMap_sub_isLittleO`: `newtonMap f x - x⋆ = o(x - x⋆)` as `x → x⋆`.
 * `TauCeti.newtonSeq_superlinear`: local convergence of the Newton sequence to `x⋆` from a ball
   that it never leaves, with superlinear rate.
+* `TauCeti.newtonSeq_dennisMore`: Newton iterates converging to `x⋆` satisfy the Dennis–Moré
+  condition.
 
 ## References
 
 * J. Nocedal, S. J. Wright, *Numerical Optimization*, 2nd ed., Springer, 2006, Theorem 11.2 and
   (11.8), p. 276.
+* J. E. Dennis, Jr., J. J. Moré, *A characterization of superlinear convergence and its
+  application to quasi-Newton methods*, Math. Comp. 28 (1974), 549–560.
 -/
 
 public section
@@ -122,5 +126,28 @@ theorem newtonSeq_superlinear {f : E → F} {f' : E → E →L[ℝ] F} {xStar : 
       (by norm_num)).mul_const ‖x₀ - xStar‖
   refine ⟨fun k ↦ (hseq k).1, htend, ?_⟩
   simpa only [Function.comp_def, newtonSeq_succ] using ho.comp_tendsto htend
+
+/-- **Newton's sequence satisfies the Dennis–Moré condition.** Let `E` be complete, let `f` have
+derivative `f' x` at every `x` near `x⋆`, with `f'` continuous at `x⋆` and `f' x⋆` invertible, and
+let the Newton iterates from `x₀` converge to `x⋆`. Then they are eventually of the form
+`x_{k+1} = x_k - B_k⁻¹ f (x_k)` with `B_k = f' (x_k)` invertible, and they satisfy
+`‖(B_k - f' x⋆) s_k‖ / ‖s_k‖ → 0`: this quotient is at most `‖f' (x_k) - f' x⋆‖`, which tends to
+`0` by continuity of `f'`. When `f x⋆ = 0`, `TauCeti.newtonSeq_superlinear` gives a ball of
+starting points from which the Newton iterates converge to `x⋆`, superlinearly. -/
+theorem newtonSeq_dennisMore {f : E → F} {f' : E → E →L[ℝ] F} {xStar x₀ : E}
+    (hf : ∀ᶠ x in 𝓝 xStar, HasFDerivAt f (f' x) x) (hf' : ContinuousAt f' xStar)
+    (hinv : (f' xStar).IsInvertible) (hx : Tendsto (newtonSeq f x₀) atTop (𝓝 xStar)) :
+    (∀ᶠ k in atTop, (f' (newtonSeq f x₀ k)).IsInvertible ∧
+      newtonSeq f x₀ (k + 1) =
+        newtonSeq f x₀ k - (f' (newtonSeq f x₀ k)).inverse (f (newtonSeq f x₀ k))) ∧
+    Tendsto (fun k ↦ ‖(f' (newtonSeq f x₀ k) - f' xStar)
+        (newtonSeq f x₀ (k + 1) - newtonSeq f x₀ k)‖ /
+      ‖newtonSeq f x₀ (k + 1) - newtonSeq f x₀ k‖) atTop (𝓝 0) := by
+  have hB : Tendsto (fun k ↦ ‖f' (newtonSeq f x₀ k) - f' xStar‖) atTop (𝓝 0) := by
+    simpa using ((hf'.tendsto.comp hx).sub_const (f' xStar)).norm
+  refine ⟨?_, squeeze_zero (fun _ ↦ by positivity)
+    (fun _ ↦ ContinuousLinearMap.ratio_le_opNorm _ _) hB⟩
+  filter_upwards [hx.eventually (hf.and (hf'.eventually hinv.eventually_nhds))] with k ⟨hd, hk⟩
+  exact ⟨hk, by rw [newtonSeq_succ, newtonMap_def, hd.fderiv]⟩
 
 end TauCeti

@@ -24,6 +24,8 @@ This is the convergence criterion behind singular series such as
 
 ## Main results
 
+* `TauCeti.sum_erase_zero_le_prod_primesBelow_tsum`: a partial sum of `g` over the positive
+  elements of a finite set below `M` is at most the Euler product `∏_{p < M} ∑' e, g (p ^ e)`.
 * `TauCeti.summable_of_summable_primes_tsum_pow_succ`: `g` is summable if the sums
   `∑' e, g (p ^ (e + 1))` over the proper prime powers are summable over the primes.
 * `TauCeti.tsum_pow_eq_one_add_of_squarefree`: the local factor `∑' e, g (p ^ e)` is `1 + g p`.
@@ -45,6 +47,35 @@ theorem tsum_pow_eq_one_add_of_squarefree {R : Type*} [AddCommMonoidWithOne R]
   rw [tsum_eq_sum (s := range 2) fun e he ↦ hpow (by simp at he; omega)]
   simp [sum_range_succ, hg₁]
 
+/-- A finite partial sum of a nonnegative function on `ℕ`, multiplicative on coprime arguments,
+with convergent local series, is dominated by an Euler product: if every element of `u` is below
+`M`, then `∑_{n ∈ u, n ≠ 0} g n ≤ ∏_{p < M} ∑' e, g (p ^ e)`, the right side being the sum of `g`
+over the `M`-smooth numbers. -/
+theorem sum_erase_zero_le_prod_primesBelow_tsum {g : ℕ → ℝ} (hg₀ : ∀ n, 0 ≤ g n)
+    (hmul : ∀ {m n}, m.Coprime n → g (m * n) = g m * g n)
+    (hloc : ∀ {p : ℕ}, p.Prime → Summable fun e : ℕ ↦ g (p ^ e)) {u : Finset ℕ} {M : ℕ}
+    (hu : ∀ n ∈ u, n < M) :
+    ∑ n ∈ u.erase 0, g n ≤ ∏ p ∈ M.primesBelow, ∑' e, g (p ^ e) := by
+  -- Multiplicativity gives `g 1 = g 1 ^ 2`; if `g 1 = 0`, then `g = 0`.
+  obtain hg₁ | hg₁ : g 1 = 0 ∨ g 1 = 1 := by
+    have h := hmul (Nat.coprime_one_left 1)
+    rw [mul_one] at h
+    rcases mul_eq_zero.1 (show g 1 * (g 1 - 1) = 0 by linear_combination -h) with h | h
+    · exact .inl h
+    · exact .inr (sub_eq_zero.1 h)
+  · have hg (n : ℕ) : g n = 0 := by simpa [hg₁] using hmul (Nat.coprime_one_right n)
+    simpa only [hg, sum_const_zero] using
+      prod_nonneg fun p _ ↦ tsum_nonneg fun e ↦ hg₀ (p ^ e)
+  have hsum : ∀ {p : ℕ}, p.Prime → Summable fun e : ℕ ↦ ‖g (p ^ e)‖ := fun {p} hp ↦
+    (hloc hp).congr fun e ↦ (Real.norm_of_nonneg (hg₀ _)).symm
+  have hsmooth : HasSum (M.smoothNumbers.indicator g) (∏ p ∈ M.primesBelow, ∑' e, g (p ^ e)) :=
+    hasSum_subtype_iff_indicator.1
+      (EulerProduct.summable_and_hasSum_smoothNumbers_prod_primesBelow_tsum hg₁ hmul hsum M).2
+  refine (sum_congr rfl fun n hn ↦ ?_).trans_le
+    (sum_le_hasSum _ (fun n _ ↦ Set.indicator_nonneg (fun n _ ↦ hg₀ n) n) hsmooth)
+  rw [Set.indicator_of_mem (Nat.mem_smoothNumbers_of_lt (Nat.pos_of_ne_zero (ne_of_mem_erase hn))
+    (hu n (mem_of_mem_erase hn)))]
+
 /-- A nonnegative function on `ℕ`, multiplicative on coprime arguments, with `g 1 = 1`, is
 summable as soon as each local series `∑' e, g (p ^ e)` converges and the sums
 `∑' e, g (p ^ (e + 1))` of its values at the proper prime powers are summable over the primes. -/
@@ -54,23 +85,15 @@ theorem summable_of_summable_primes_tsum_pow_succ {g : ℕ → ℝ} (hg₀ : ∀
     (hprime : Summable fun p : Nat.Primes ↦ ∑' e, g ((p : ℕ) ^ (e + 1))) : Summable g := by
   set a : ℕ → ℝ := fun p ↦ ∑' e, g (p ^ (e + 1))
   have ha₀ (p : ℕ) : 0 ≤ a p := tsum_nonneg fun e ↦ hg₀ _
-  have hsum : ∀ {p : ℕ}, p.Prime → Summable fun e : ℕ ↦ ‖g (p ^ e)‖ := fun {p} hp ↦
-    (hloc hp).congr fun e ↦ (Real.norm_of_nonneg (hg₀ _)).symm
   have hind : Summable ({p : ℕ | p.Prime}.indicator a) :=
     (summable_subtype_iff_indicator (s := {p : ℕ | p.Prime})).1 hprime
   refine summable_of_sum_le hg₀ (c := g 0 + Real.exp (∑' n, {p : ℕ | p.Prime}.indicator a n))
     fun u ↦ ?_
   set M := u.sup id + 1
   -- The finite Euler product over the primes below `M` dominates the sum over `u \ {0}`.
-  have hsmooth : HasSum (M.smoothNumbers.indicator g) (∏ p ∈ M.primesBelow, ∑' e, g (p ^ e)) :=
-    hasSum_subtype_iff_indicator.1
-      (EulerProduct.summable_and_hasSum_smoothNumbers_prod_primesBelow_tsum hg₁ hmul hsum M).2
-  have h₁ : ∑ n ∈ u.erase 0, g n ≤ ∏ p ∈ M.primesBelow, ∑' e, g (p ^ e) := by
-    refine (sum_congr rfl fun n hn ↦ ?_).trans_le
-      (sum_le_hasSum _ (fun n _ ↦ Set.indicator_nonneg (fun n _ ↦ hg₀ n) n) hsmooth)
-    have hn0 := Nat.pos_of_ne_zero (ne_of_mem_erase hn)
-    have hnM : n < M := Nat.lt_succ_of_le (le_sup (f := id) (mem_of_mem_erase hn))
-    rw [Set.indicator_of_mem (Nat.mem_smoothNumbers_of_lt hn0 hnM)]
+  have h₁ : ∑ n ∈ u.erase 0, g n ≤ ∏ p ∈ M.primesBelow, ∑' e, g (p ^ e) :=
+    sum_erase_zero_le_prod_primesBelow_tsum hg₀ hmul hloc fun n hn ↦
+      Nat.lt_succ_of_le (le_sup (f := id) hn)
   have h₂ : ∏ p ∈ M.primesBelow, ∑' e, g (p ^ e) ≤
       Real.exp (∑' n, {p : ℕ | p.Prime}.indicator a n) := by
     calc ∏ p ∈ M.primesBelow, ∑' e, g (p ^ e)

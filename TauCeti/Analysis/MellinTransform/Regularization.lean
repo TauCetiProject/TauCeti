@@ -431,8 +431,8 @@ private theorem isBigO_majorant {A₁ A₂ A₃ δ e p r m : ℝ} (hm₁ : m ≤
     (fun x : ℝ ↦ A₁ * x ^ (-e) * ((x⁻¹) ^ (p - e + 1) / (p - e + 1)) +
       A₂ * x ^ (-r) * ((δ ^ (p - r + 1) - (x⁻¹) ^ (p - r + 1)) / (p - r + 1)) +
       A₃ * x ^ (-r)) =O[atTop] (· ^ (-m)) := by
-  have h₁ := (isBigO_refl (fun x : ℝ ↦ x ^ (-(p + 1))) atTop).atTop_rpow_of_le (neg_le_neg hm₁)
-  have h₂ := (isBigO_refl (fun x : ℝ ↦ x ^ (-r)) atTop).atTop_rpow_of_le (neg_le_neg hm₂)
+  have h₁ := isBigO_rpow_rpow_atTop_of_le (neg_le_neg hm₁)
+  have h₂ := isBigO_rpow_rpow_atTop_of_le (neg_le_neg hm₂)
   have heq : (fun x : ℝ ↦ A₁ * x ^ (-e) * ((x⁻¹) ^ (p - e + 1) / (p - e + 1)) +
       A₂ * x ^ (-r) * ((δ ^ (p - r + 1) - (x⁻¹) ^ (p - r + 1)) / (p - r + 1)) +
       A₃ * x ^ (-r)) =ᶠ[atTop] fun x ↦ (A₁ / (p - e + 1) - A₂ / (p - r + 1)) * x ^ (-(p + 1)) +

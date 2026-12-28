@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.Curves.Category
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Chart.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Nonsingular
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FunctionField
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Integral
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ProjModel
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
@@ -16,6 +17,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 public import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 public import TauCeti.RingTheory.Smooth.Jacobian
 
+import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRing.FormallySmooth
 import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Chart.Affine
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Chart
@@ -54,12 +56,14 @@ point over an algebraic closure of `R ⧸ m`, which obstructs formal smoothness
   is smooth over the base.
 * `WeierstrassCurve.smooth_projModelOver_iff`: a Weierstrass curve has smooth projective model
   over the base exactly when its discriminant is a unit.
-* `WeierstrassCurve.topologicalKrullDim_projModel`: over a field, the projective model of an
-  elliptic curve has dimension one.
+* `WeierstrassCurve.topologicalKrullDim_projModel`: over a field, the projective model of a
+  Weierstrass equation has dimension one.
 * `WeierstrassCurve.isDiscreteValuationRing_stalk_projModel`: over a field, the local rings of the
   projective model of an elliptic curve at its codimension-one points are discrete valuation rings.
-* `WeierstrassCurve.isCurveOver_projModel` and `WeierstrassCurve.projModelCurve`: over a field,
-  the projective model of an elliptic curve is a curve, and a regular proper curve.
+* `WeierstrassCurve.isCurveOver_projModel`: the projective model of any Weierstrass equation over a
+  field is an integral proper curve.
+* `WeierstrassCurve.projModelCurve`: the projective model of an elliptic curve over a field, as a
+  regular proper curve.
 
 ## References
 
@@ -135,11 +139,9 @@ theorem span_range_mk_pderiv_eq_top [W'.IsElliptic] :
   let π : MvPolynomial (Fin 3) R →+* m.ResidueField :=
     (algebraMap _ m.ResidueField).comp
       (Ideal.Quotient.mk (Ideal.span (Set.range (W'.chartRelation i))))
-  let P : Fin 3 → m.ResidueField := fun k ↦ π (X k)
+  let P : Fin 3 → m.ResidueField := π ∘ X
   have hπ (p : MvPolynomial (Fin 3) R) : π p = eval P (p.map (π.comp C)) := by
-    conv_lhs => rw [← eval₂_eta p, eval₂_comp_left]
-    rw [eval_map]
-    rfl
+    simp only [P, eval_map, RingHom.eval₂_comp_C_comp_X]
   have hrel (k : Fin 2) : π (W'.chartRelation i k) = 0 := by
     have hk : W'.chartRelation i k ∈ Ideal.span (Set.range (W'.chartRelation i)) :=
       Ideal.subset_span ⟨k, rfl⟩
@@ -253,34 +255,34 @@ section Field
 
 open Order TauCeti TauCeti.AlgebraicGeometry
 
-variable {K : Type u} [Field K] (W : WeierstrassCurve K) [W.IsElliptic]
+variable {K : Type u} [Field K] (W : WeierstrassCurve K)
 
-/-- The projective model of an elliptic curve over a field has dimension one. -/
+/-- The projective Weierstrass cubic over a field has dimension one. -/
 theorem topologicalKrullDim_projModel : topologicalKrullDim W.projModel = 1 :=
-  topologicalKrullDim_eq_of_smoothOfRelativeDimension (W.projModel ↘ Spec (.of K))
+  (isFunctionField_functionField_iff K).mp W.isFunctionField_functionField_projModel
 
 /-- The local rings of the projective model of an elliptic curve at its codimension-one points are
 discrete valuation rings. -/
-instance isDiscreteValuationRing_stalk_projModel (y : CodimensionOnePoint W.projModel) :
+instance isDiscreteValuationRing_stalk_projModel [W.IsElliptic]
+    (y : CodimensionOnePoint W.projModel) :
     IsDiscreteValuationRing (W.projModel.presheaf.stalk (y : W.projModel)) := by
   have := SmoothOfRelativeDimension.smooth 1 (W.projModel ↘ Spec (.of K))
   have : ∀ x : W.projModel, IsRegularLocalRing (W.projModel.presheaf.stalk x) :=
     isRegularLocalRing_stalk_of_smooth (W.projModel ↘ Spec (.of K))
   infer_instance
 
-/-- Every point of the projective model of an elliptic curve has codimension at most one. -/
+/-- Every point of the projective Weierstrass cubic has codimension at most one. -/
 instance fact_coheight_le_one_projModel : Fact (∀ y : W.projModel, coheight y ≤ 1) :=
   ⟨fun y ↦ by
     exact_mod_cast (coheight_le_topologicalKrullDim y).trans
       (topologicalKrullDim_projModel W).le⟩
 
-/-- The projective model of an elliptic curve is a curve over the base field: an integral scheme,
-proper and of dimension one. -/
+/-- The projective Weierstrass cubic is an integral proper curve over the base field. -/
 instance isCurveOver_projModel : W.projModel.IsCurveOver K where
   topologicalKrullDim_eq_one := topologicalKrullDim_projModel W
 
 /-- The projective model of an elliptic curve, as a regular proper curve over the base field. -/
-noncomputable abbrev projModelCurve : RegularProperCurveCat K :=
+noncomputable abbrev projModelCurve [W.IsElliptic] : RegularProperCurveCat K :=
   .of W.projModel
 
 end Field

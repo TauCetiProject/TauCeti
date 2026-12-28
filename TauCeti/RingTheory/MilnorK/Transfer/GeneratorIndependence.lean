@@ -9,11 +9,9 @@ public import Mathlib.FieldTheory.Normal.Defs
 public import TauCeti.RingTheory.MilnorK.Transfer.Norm
 public import TauCeti.RingTheory.MilnorK.Transfer.Splits
 import Mathlib.RingTheory.Norm.Basic
-import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.FieldTheory.MilnorK.RestrictionKernel
 import TauCeti.FieldTheory.MilnorK.SymbolGenerators
 import TauCeti.FieldTheory.PrimeToClosure
-import TauCeti.FieldTheory.Separable.PrimeDegree
 import TauCeti.FieldTheory.Separable.SimpleRoot
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
@@ -44,9 +42,10 @@ that their difference `z` vanishes, in three steps.
   `π₁` and `π₂` split, such as `F⟮a⟯` itself when it is normal, both transfers are sums
   `Σ_τ m_τ τ_*` over the `F`-algebra maps `τ` into `L`
   (`TauCeti.MilnorK.degreeMap_algebraMap_ratFuncPlaceTransfer_of_splits`), and `σ` matches the
-  two sums: an extension of prime degree is separable, where every `m_τ` is one, or purely
-  inseparable, where `m_τ` is the degree. So `z` vanishes in `K_nᴹ(L)`, and is killed by
-  `[L : F] = p` (`TauCeti.MilnorK.finrank_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero`).
+  two sums, since every `m_τ` is the inseparable degree of the extension
+  (`TauCeti.rootMultiplicity_map_minpoly_eq_finInsepDegree`). So `z` vanishes in `K_nᴹ(L)`, and is
+  killed by `[L : F] = p`
+  (`TauCeti.MilnorK.finrank_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero`).
 * **`z` is killed by an integer prime to `p`.** Let `F'` be a prime-to-`p` closure of `F` in an
   algebraic closure. Over `F'` the polynomials `πᵢ` stay irreducible
   (`TauCeti.irreducible_map_of_isPExtension_compl_singleton`), so the transfers commute with
@@ -294,47 +293,16 @@ private theorem minpoly_algEquiv_symm_gen (σ : F⟮a⟯ ≃ₐ[F] F⟮b⟯) :
     minpoly F (σ.symm (IntermediateField.AdjoinSimple.gen F b)) = minpoly F b := by
   rw [minpoly.algEquiv_eq, IntermediateField.minpoly_gen]
 
-/-- In an extension `F⟮a⟯ / F` of prime degree, an `F`-isomorphism
-`τ : F[t]/(π_a) ≃ F[t]/(π_b)` matches the multiplicities of the roots `τ'(t)` of `π_a` and
-`(τ' ∘ τ⁻¹)(t)` of `π_b` in `F⟮a⟯`. -/
-private theorem rootMultiplicity_minpoly_eq (ha : IsIntegral F a) (hb : IsIntegral F b)
-    (hp : (finrank F F⟮a⟯).Prime) (σ : F⟮a⟯ ≃ₐ[F] F⟮b⟯)
-    (τ : (F[X] ⧸ Ideal.span {minpoly F a}) ≃ₐ[F] (F[X] ⧸ Ideal.span {minpoly F b}))
-    (τ' : (F[X] ⧸ Ideal.span {minpoly F a}) →ₐ[F] F⟮a⟯) :
-    ((minpoly F a).map (algebraMap F F⟮a⟯)).rootMultiplicity (τ' (Ideal.Quotient.mk _ X)) =
-      ((minpoly F b).map (algebraMap F F⟮a⟯)).rootMultiplicity
-        (τ' (τ.symm (Ideal.Quotient.mk (Ideal.span {minpoly F b}) X))) := by
-  have hσb := minpoly_algEquiv_symm_gen σ
-  have hroot {π : F[X]} (φ : (F[X] ⧸ Ideal.span {π}) →ₐ[F] F⟮a⟯) :
-      (π.map (algebraMap F F⟮a⟯)).IsRoot (φ (Ideal.Quotient.mk _ X)) := by
-    rw [IsRoot.def, eval_map_algebraMap]
-    exact aeval_algHom_quotientSpan_mk_X_eq_zero φ
-  have hdeg : (minpoly F a).natDegree = (minpoly F b).natDegree := by
-    rw [← IntermediateField.adjoin.finrank ha, ← IntermediateField.adjoin.finrank hb]
-    exact σ.toLinearEquiv.finrank_eq
-  -- An extension of prime degree is separable, where all roots are simple, or purely inseparable,
-  -- where the minimal polynomials are powers of a linear polynomial.
-  by_cases hsep : Algebra.IsSeparable F F⟮a⟯
-  · have hsa : (minpoly F a).Separable := by
-      rw [← IntermediateField.minpoly_gen]
-      exact Algebra.IsSeparable.isSeparable F _
-    have hsb : (minpoly F b).Separable := by
-      rw [← hσb]
-      exact Algebra.IsSeparable.isSeparable F _
-    exact (hsa.map.rootMultiplicity_eq_one (hroot τ')).trans
-      (hsb.map.rootMultiplicity_eq_one (hroot (τ'.comp τ.symm.toAlgHom))).symm
-  · have := (Algebra.isPurelyInseparable_iff_not_isSeparable hp).2 hsep
-    obtain ⟨q, _⟩ := ExpChar.exists F
-    obtain ⟨k, hk⟩ := IsPurelyInseparable.minpoly_eq_X_sub_C_pow F q
-      (IntermediateField.AdjoinSimple.gen F a)
-    obtain ⟨k', hk'⟩ := IsPurelyInseparable.minpoly_eq_X_sub_C_pow F q
-      (σ.symm (IntermediateField.AdjoinSimple.gen F b))
-    rw [IntermediateField.minpoly_gen] at hk
-    rw [hσb] at hk'
-    refine (rootMultiplicity_eq_natDegree_of_eq_X_sub_C_pow hk (hroot τ')).trans ?_
-    refine Eq.trans ?_
-      (rootMultiplicity_eq_natDegree_of_eq_X_sub_C_pow hk' (hroot (τ'.comp τ.symm.toAlgHom))).symm
-    rw [natDegree_map, natDegree_map, hdeg]
+/-- If `F⟮a⟯` and `F⟮b⟯` are isomorphic over `F`, then all roots of the minimal polynomials of `a`
+and `b` over `F`, in any extension `L`, have the same multiplicity. -/
+private theorem rootMultiplicity_minpoly_eq {L : Type*} [Field L] [Algebra F L]
+    (σ : F⟮a⟯ ≃ₐ[F] F⟮b⟯) (φ : (F[X] ⧸ Ideal.span {minpoly F a}) →ₐ[F] L)
+    (ψ : (F[X] ⧸ Ideal.span {minpoly F b}) →ₐ[F] L) :
+    ((minpoly F a).map (algebraMap F L)).rootMultiplicity (φ (Ideal.Quotient.mk _ X)) =
+      ((minpoly F b).map (algebraMap F L)).rootMultiplicity (ψ (Ideal.Quotient.mk _ X)) := by
+  rw [rootMultiplicity_map_minpoly_eq_finInsepDegree (aeval_algHom_quotientSpan_mk_X_eq_zero φ),
+    rootMultiplicity_map_minpoly_eq_finInsepDegree (aeval_algHom_quotientSpan_mk_X_eq_zero ψ)]
+  exact Field.finInsepDegree_eq_of_equiv _ _ _ σ
 
 /-- **Independence of the generator in prime degree** (Weibel, *K-book*, Lemma III.7.6.2). Let
 `F⟮a⟯ / F` be normal of prime degree, and `σ : F⟮a⟯ ≃ F⟮b⟯` an `F`-isomorphism. Then the simple
@@ -373,7 +341,7 @@ theorem simpleTransfer_degreeMap_algEquiv (ha : IsIntegral F a) (hb : IsIntegral
   exact ratFuncPlaceTransfer_degreeMap_algEquiv_of_splits (L := F⟮a⟯)
     (π₁ := minpolyPlace ha) (π₂ := minpolyPlace hb)
     (IntermediateField.adjoin.finrank ha ▸ hp) (IntermediateField.adjoin.finrank ha) τ h₁ h₂
-    (rootMultiplicity_minpoly_eq ha hb hp σ τ) _
+    (fun τ' ↦ rootMultiplicity_minpoly_eq σ τ' (τ'.comp τ.symm.toAlgHom)) _
 
 /-- **Independence of the generator in prime degree** (Weibel, *K-book*, Lemma III.7.6.2). If
 `F⟮a⟯ = F⟮b⟯` is normal of prime degree over `F`, then `N_{a/F} = N_{b/F}`, read through the

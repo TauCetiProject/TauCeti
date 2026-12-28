@@ -17,6 +17,7 @@ import Mathlib.NumberTheory.SumPrimeReciprocals
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
 import TauCeti.NumberTheory.ArithmeticFunction.VonMangoldt
 import TauCeti.NumberTheory.EulerProduct.Summable
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # The Möbius kernel of the squarefree reciprocal-totient sum
@@ -177,10 +178,10 @@ private theorem hasSum_squarefreeTotientKernel_prime_pow_mul_log {p : ℕ} (hp :
 theorem sum_Icc_moebius_sq_div_totient_eq_sum_mul_harmonic (N : ℕ) :
     ∑ q ∈ Icc 1 N, (μ q : ℝ) ^ 2 / φ q =
       ∑ d ∈ Icc 1 N, squarefreeTotientKernel d * harmonic (N / d) := by
-  have hIoc (M : ℕ) : Ioc 0 M = Icc 1 M := by ext; simp [Nat.lt_iff_add_one_le]
   have h := sum_Ioc_mul_eq_sum_sum squarefreeTotientKernel (invId ℝ) N
   simp only [ArithmeticFunction.mul_apply, invId_apply, ← div_eq_mul_inv,
-    sum_divisorsAntidiagonal_squarefreeTotientKernel_div, hIoc] at h
+    sum_divisorsAntidiagonal_squarefreeTotientKernel_div, ← Icc_add_one_left_eq_Ioc,
+    zero_add] at h
   rw [h]
   simp [harmonic_eq_sum_Icc]
 
@@ -382,13 +383,8 @@ theorem sum_Icc_moebius_sq_div_totient_eq {u : ℝ} (hu : 0 < u) :
   have hs₁ : Summable fun d : ℕ ↦ h d * Real.log d :=
     summable_norm_squarefreeTotientKernel_mul_log.of_norm
   -- Split each series at `N`; the term at `d = 0` vanishes.
-  have hsplit {f : ℕ → ℝ} (hf : Summable f) (hf₀ : f 0 = 0) :
-      ∑' d, f d = ∑ d ∈ Icc 1 N, f d + ∑' n, f (n + (N + 1)) := by
-    rw [← hf.sum_add_tsum_nat_add (N + 1), range_eq_Ico,
-      sum_eq_sum_Ico_succ_bot (Nat.succ_pos N), hf₀]
-    simp only [zero_add, Nat.succ_eq_add_one, Finset.Ico_add_one_right_eq_Icc]
-  have h₀ := hsplit hs₀ (by simp [h])
-  have h₁ := hsplit hs₁ (by simp)
+  have h₀ := hs₀.sum_Icc_add_tsum_nat_add (by simp [h]) N
+  have h₁ := hs₁.sum_Icc_add_tsum_nat_add (by simp) N
   rw [tsum_squarefreeTotientKernel] at h₀
   rw [tsum_squarefreeTotientKernel_mul_log] at h₁
   have ht₀ : Summable fun n ↦ h (n + (N + 1)) := (summable_nat_add_iff (N + 1)).2 hs₀
@@ -413,6 +409,6 @@ theorem sum_Icc_moebius_sq_div_totient_eq {u : ℝ} (hu : 0 < u) :
     rw [Nat.floor_div_natCast, Real.log_div hu.ne' hd0]
     ring
   rw [hhead, htail]
-  linear_combination -(Real.log u + γ) * h₀ + h₁
+  linear_combination (Real.log u + γ) * h₀ - h₁
 
 end TauCeti

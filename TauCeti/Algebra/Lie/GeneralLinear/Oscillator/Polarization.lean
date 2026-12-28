@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.KHighest
 public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.DualPair
-public import TauCeti.RingTheory.MvPolynomial.JetPairing.Fischer
+public import TauCeti.RingTheory.MvPolynomial.JetPairing.Fischer.Basic
 import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Highest
 import TauCeti.Algebra.MvPolynomial.PDeriv
 

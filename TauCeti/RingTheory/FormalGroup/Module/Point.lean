@@ -23,6 +23,11 @@ The submodule `ρ.idealPointSubmodule I` consists of the points with coordinate 
 In particular, if all elements of `I` are topologically nilpotent, its coordinates range
 over precisely `I`. Formal-module homomorphisms and continuous coefficient algebra maps
 sending the source ideal into the target ideal induce continuous linear maps on ideal points.
+If a scalar `a` maps into `I`, then `a ^ m` carries points with coordinate in `I + U` to points with
+coordinate in `I ^ (m + 1) + U`, for every ideal `U`
+(`TauCeti.FormalModule.pow_smul_mem_idealPointSubmodule`). If the series `[a](X)` becomes `X ^ q`
+over `S`, then `a` raises coordinates to the `q`-th power
+(`TauCeti.FormalModule.val_smul_of_map_act_eq_X_pow`).
 A formal-group isomorphism intertwining the scalar actions induces a continuous linear
 equivalence. For a change of coordinate `e`, use
 `ρ.idealPointContinuousLinearEquiv e (ρ.comp_act_conj e) I` with the transported action.
@@ -77,6 +82,27 @@ theorem smul_topNilpotentPoint (a : A) (x : F.TopNilpotentPoint S) :
     letI := ρ.isComm
     letI := ρ.topNilpotentPointModule S
     a • x = (ρ.act a).toTopNilpotentPointHom S x := (rfl)
+
+variable (S) in
+/-- Every scalar acts continuously on the convergent points. -/
+theorem continuousConstSMul_topNilpotentPoint :
+    letI := ρ.isComm
+    letI := ρ.topNilpotentPointModule S
+    ContinuousConstSMul A (F.TopNilpotentPoint S) :=
+  letI := ρ.isComm
+  letI := ρ.topNilpotentPointModule S
+  ⟨fun a ↦ by
+    simpa only [smul_topNilpotentPoint] using (ρ.act a).continuous_toTopNilpotentPointHom⟩
+
+/-- If the series of the scalar `a` becomes `X ^ q` over `S`, then `a` acts on the points over `S`
+by raising the coordinate to the `q`-th power. -/
+theorem val_smul_of_map_act_eq_X_pow {a : A} {q : ℕ}
+    (h : (ρ.act a).toPowerSeries.map (algebraMap R S) = PowerSeries.X ^ q)
+    (x : F.TopNilpotentPoint S) :
+    letI := ρ.isComm
+    letI := ρ.topNilpotentPointModule S
+    (a • x).val = x.val ^ q := by
+  rw [smul_topNilpotentPoint, FormalGroupHom.val_toTopNilpotentPointHom_of_map_eq_X_pow _ h]
 
 /-- The submodule of convergent points whose coordinates belong to `I`. -/
 def idealPointSubmodule (I : Ideal S) :
@@ -155,6 +181,24 @@ theorem idealPointSubmodule_top :
   let _ := ρ.topNilpotentPointModule S
   ext
   simp
+
+/-- If the scalar `a` maps into the ideal `K` of `S`, then `a ^ m` carries points with coordinate in
+`K + U` to points with coordinate in `K ^ (m + 1) + U`. -/
+theorem pow_smul_mem_idealPointSubmodule {a : A} {K : Ideal S}
+    (ha : algebraMap R S (algebraMap A R a) ∈ K) (U : Ideal S) (m : ℕ)
+    {x : F.TopNilpotentPoint S} (hx : x ∈ ρ.idealPointSubmodule (K ⊔ U)) :
+    letI := ρ.isComm
+    letI := ρ.topNilpotentPointModule S
+    a ^ m • x ∈ ρ.idealPointSubmodule (K ^ (m + 1) ⊔ U) := by
+  let _ := ρ.isComm
+  let _ := ρ.topNilpotentPointModule S
+  induction m with
+  | zero => simpa using hx
+  | succ m ih =>
+    rw [mem_idealPointSubmodule] at ih ⊢
+    rw [pow_succ' a, mul_smul, smul_topNilpotentPoint, pow_succ' K]
+    exact (ρ.act a).val_toTopNilpotentPointHom_mem_mul_sup (by rwa [coeff_one_act])
+      (Ideal.pow_le_self m.succ_ne_zero) ih
 
 section Coefficients
 

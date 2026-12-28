@@ -105,6 +105,9 @@ binary form with conjugated coefficients. Only the statements through `TauCeti.b
   `∫_β^α (f ∣[k] δ)(z) P(z, 1) dz = ∫_{δβ}^{δα} f(z) (P ∣ adj δ)(z, 1) dz`, the adjunction between
   the slash action on forms and the action of integral matrices on modular symbols that underlies
   the Hecke equivariance of the period pairing.
+* `TauCeti.ModularSymbols.cuspIntegral_periodIntegrand_sum_slash`: its sum over a finite family,
+  for a cusp form `f`: the period of `∑ᵢ f ∣[k] δᵢ` between two cusps is the sum of the
+  corresponding periods of `f`.
 
 ## References
 
@@ -203,6 +206,17 @@ theorem periodIntegrand_mapHomogeneousSubmodule (f : ℍ → ℂ)
   funext z
   rw [periodIntegrand_apply, periodIntegrand_apply, coe_mapHomogeneousSubmodule_apply,
     aeval_map_algebraMap]
+
+/-- The period integrand against the power `(v₀X + v₁Y)ʷ` of a linear form is
+`z ↦ f(z) (z v₀ + v₁)ʷ`. -/
+theorem periodIntegrand_linearFormPow (f : ℍ → ℂ) (v : Fin 2 → ℂ) :
+    periodIntegrand f (linearFormPow ℂ w (v 1) (-v 0)) =
+      fun z ↦ f z * ((z : ℂ) * v 0 + v 1) ^ w := by
+  funext z
+  rw [periodIntegrand_apply, coe_linearFormPow]
+  congr 1
+  simp
+  ring
 
 /-! ### The transformation law -/
 
@@ -668,6 +682,30 @@ theorem cuspIntegral_periodIntegrand_slash {k : ℤ} (hk : k = w + 2) (f : ℍ �
       cuspIntegral (periodIntegrand f (binaryFormRep R w (op (adjugate A)) P)) (g • β)
         (g • α) := by
   rw [← periodIntegrand_adjugate_slash hk f P hA hg, cuspIntegral_slash _ hg]
+
+/-- **The periods of a sum of slashes.** Let `f` be a cusp form of weight `w + 2` on an arithmetic
+subgroup and `(Aᵢ)_{i ∈ s}` a finite family of rational matrices with integral entries `Mᵢ` and
+positive determinants. For all cusps `α` and `β`, the period of `∑ᵢ f ∣[k] Aᵢ` against `P` from `β`
+to `α` is the sum of the periods of `f` against `P ∣ adj Mᵢ` from `Aᵢ β` to `Aᵢ α`. -/
+theorem cuspIntegral_periodIntegrand_sum_slash {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.IsArithmetic]
+    [CuspFormClass F Γ k] (f : F) (hk : k = w + 2) (P : homogeneousSubmodule (Fin 2) R w)
+    {ι : Type*} (s : Finset ι) {A : ι → GL (Fin 2) ℚ} {M : ι → Matrix (Fin 2) (Fin 2) ℤ}
+    (hA : ∀ i ∈ s, (A i : Matrix (Fin 2) (Fin 2) ℚ) = (M i).map (Int.cast : ℤ → ℚ))
+    (hApos : ∀ i ∈ s, 0 < (A i : Matrix (Fin 2) (Fin 2) ℚ).det) (α β : OnePoint ℚ) :
+    cuspIntegral (periodIntegrand (∑ i ∈ s, ⇑f ∣[k] A i) P) β α =
+      ∑ i ∈ s, cuspIntegral (periodIntegrand f (binaryFormRep R w (op (adjugate (M i))) P))
+        (A i • β) (A i • α) := by
+  rcases eq_or_ne β α with rfl | hne
+  · simp only [cuspIntegral_same, Finset.sum_const_zero]
+  obtain ⟨g, hg, rfl, rfl⟩ := OnePoint.exists_smul_zero_infty_eq hne
+  rw [periodIntegrand_sum_left, cuspIntegral_sum _ fun i hi ↦ ?_]
+  · exact Finset.sum_congr rfl fun i hi ↦
+      cuspIntegral_periodIntegrand_slash hk f P (hA i hi) (hApos i hi) _ _
+  · -- each summand is itself a period integrand of `f`, slashed by `Aᵢ g`, hence integrable
+    rw [← periodIntegrand_adjugate_slash hk f P (hA i hi) (hApos i hi), ← SlashAction.slash_mul]
+    refine integrableOn_resToImagAxis_periodIntegrand_slash f hk _ ?_
+    rw [Units.val_mul, Matrix.det_mul, hg, mul_one]
+    exact hApos i hi
 
 end TauCeti.ModularSymbols
 

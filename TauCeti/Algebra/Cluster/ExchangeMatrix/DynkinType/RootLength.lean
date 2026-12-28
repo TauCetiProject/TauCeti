@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.CartanCompanion
-public import TauCeti.Data.Fintype.Fiber
+public import TauCeti.Data.Fintype.Fiber.Basic
 public import TauCeti.LinearAlgebra.RootSystem.RootLength
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 

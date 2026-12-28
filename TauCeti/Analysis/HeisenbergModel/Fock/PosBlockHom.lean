@@ -22,6 +22,10 @@ Adapted from `New.Rows.blockSigns`, `New.Rows.posBlockEmb` and its lemmas in
 `src/New/Determinant/Exchange/ExplicitMatching.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), for one unitary
 group instead of a product over the infinite places.
+
+`TauCeti.Fock.card_blockSigns_eq_neg_one` is adapted from `New.Rows.card_neg_blockSigns` in the same
+file of <https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6`
+(Apache 2.0), which descends from `grh-lean`.
 -/
 
 public section
@@ -75,6 +79,17 @@ theorem val_posBlockHom (j : m ⊕ l ≃ n) (k : unitaryGroup (1 : m → ℤˣ))
       reindex j j (fromBlocks ((k : GL m ℂ) : Matrix m m ℂ) 0 0 1) := by
   simp [posBlockHom]
 
+/-- The positive block embedding sends diagonal matrices to diagonal matrices. -/
+@[simp]
+theorem posBlockHom_diagTorus (j : m ⊕ l ≃ n) (s : m → Circle) :
+    posBlockHom j (diagTorus 1 s) = diagTorus (blockSigns j) (Sum.elim s 1 ∘ j.symm) := by
+  apply Matrix.unitaryGroupOf.ext
+  rw [val_posBlockHom, val_diagTorus, val_diagTorus, ← diagonal_one, fromBlocks_diagonal,
+    reindex_apply, submatrix_diagonal_equiv]
+  congr 1
+  funext i
+  cases h : j.symm i <;> simp [h]
+
 /-- The image of `posBlockHom j` is block diagonal for the signs `blockSigns j`. -/
 theorem posBlockHom_mem_blockDiagonalSubalgebra (j : m ⊕ l ≃ n)
     (k : unitaryGroup (1 : m → ℤˣ)) :
@@ -97,6 +112,13 @@ theorem filter_blockSigns_eq_neg_one (j : m ⊕ l ≃ n) :
       Finset.univ.map (Function.Embedding.inr.trans j.toEmbedding) := by
   ext a
   rcases j.surjective a with ⟨x | x, rfl⟩ <;> simp [show (1 : ℤˣ) ≠ -1 by decide]
+
+omit [Fintype m] [DecidableEq m] [DecidableEq l] [DecidableEq n] in
+/-- The number of negative signs of `blockSigns j` is `card l`. -/
+@[simp]
+theorem card_blockSigns_eq_neg_one (j : m ⊕ l ≃ n) :
+    Fintype.card {i // blockSigns j i = -1} = Fintype.card l := by
+  rw [Fintype.card_subtype, filter_blockSigns_eq_neg_one, Finset.card_map, Finset.card_univ]
 
 /-- The principal minor of `posBlockHom j k` on the positive indices is `det k`. -/
 theorem principalMinor_posBlockHom_eq_det (j : m ⊕ l ≃ n) (k : unitaryGroup (1 : m → ℤˣ)) :

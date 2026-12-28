@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.DyadicCoordinate
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.ProcyclicProdCoordinate
+public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Prod.PadicIntCoordinate
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
@@ -19,8 +19,8 @@ identified with the inverse-limit topology on the completed group algebra. No co
 assumption on `C` is needed. The same holds for the two-variable coordinate
 `ℤ_p[C]⟦X₀,X₁⟧ ≃ₐ[ℤ_p] ℤ_p[[C × (G × H)]]` of a product of two infinite procyclic pro-`p` groups.
 
-The dyadic coordinate for a group topologically isomorphic to `C₂ × ℤ₂` has the same property.
-This permits transport of compact modules between the completed group algebra and the
+The coordinate for a group topologically isomorphic to `C × ℤ_p` has the same property. For
+`C₂ × ℤ₂` this permits transport of compact modules between the completed group algebra and the
 power-series model over `ℤ₂[C₂]`, retaining their topology as well as their algebraic structure.
 
 ## References
@@ -145,41 +145,30 @@ theorem continuous_prodPowerSeriesCoordinateProd_symm :
 
 end ProductProd
 
-section Dyadic
+section ProdPadicInt
 
-variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
-  (e : Γ ≃ₜ* Multiplicative (ZMod 2) × Multiplicative ℤ_[2])
-  {coefficientTopology : TopologicalSpace (MonoidAlgebra ℤ_[2] (Multiplicative (ZMod 2)))}
+variable {p : ℕ} [Fact p.Prime] {C : Type*} [Group C] [TopologicalSpace C] [DiscreteTopology C]
+  [Finite C] {Γ : Type*} [Group Γ] [TopologicalSpace Γ] (e : Γ ≃ₜ* C × Multiplicative ℤ_[p])
+  [TopologicalSpace (MonoidAlgebra ℤ_[p] C)] [IsModuleTopology ℤ_[p] (MonoidAlgebra ℤ_[p] C)]
 
-/-- The dyadic coordinate is continuous for the module topology on `ℤ₂[C₂]`, the
-coefficientwise topology on `ℤ₂[C₂]⟦X⟧`, and the inverse-limit topology on `ℤ₂[[Γ]]`. -/
-theorem continuous_dyadicCoordinate
-    [hTopology : letI := coefficientTopology;
-      IsModuleTopology ℤ_[2] (MonoidAlgebra ℤ_[2] (Multiplicative (ZMod 2)))] :
-    letI := coefficientTopology;
-    Continuous (dyadicCoordinate e) := by
-  let := coefficientTopology
-  rw [dyadicCoordinate_def, AlgEquiv.coe_trans, coe_domCongr]
-  exact (continuous_map ℤ_[2] (e.symm : _ →* Γ) e.symm.continuous).comp
-    (continuous_prodPowerSeriesCoordinate (Multiplicative (ZMod 2))
-      (isProP_multiplicative_padicInt 2) (topologicallyGenerates_ofAdd_one_padicInt 2))
+/-- The coordinate of `ℤ_p[[Γ]]` for `Γ ≅ C × ℤ_p` is continuous for the module topology on
+`ℤ_p[C]`, the coefficientwise topology on `ℤ_p[C]⟦X⟧`, and the inverse-limit topology on
+`ℤ_p[[Γ]]`. -/
+theorem continuous_prodPadicIntCoordinate : Continuous (prodPadicIntCoordinate e) := by
+  rw [prodPadicIntCoordinate_def, AlgEquiv.coe_trans, coe_domCongr]
+  exact (continuous_map ℤ_[p] _ (map_continuous e.symm)).comp
+    (continuous_prodPowerSeriesCoordinate _ _ _)
 
-/-- The inverse dyadic coordinate is continuous, completing its identification of
-`ℤ₂[[Γ]]` with the topological power-series algebra `ℤ₂[C₂]⟦X⟧`. -/
-theorem continuous_dyadicCoordinate_symm
-    [hTopology : letI := coefficientTopology;
-      IsModuleTopology ℤ_[2] (MonoidAlgebra ℤ_[2] (Multiplicative (ZMod 2)))] :
-    letI := coefficientTopology;
-    Continuous (dyadicCoordinate e).symm := by
-  let := coefficientTopology
-  have : CompactSpace (MonoidAlgebra ℤ_[2] (Multiplicative (ZMod 2))) :=
-    (TauCeti.ModuleTopology.equivFunHomeomorph
-      (MonoidAlgebra.basis (Multiplicative (ZMod 2)) ℤ_[2])).symm.compactSpace
-  have : CompactSpace (PowerSeries (MonoidAlgebra ℤ_[2] (Multiplicative (ZMod 2)))) :=
-    inferInstanceAs (CompactSpace ((Unit →₀ ℕ) → MonoidAlgebra ℤ_[2] (Multiplicative (ZMod 2))))
-  exact (Continuous.homeoOfEquivCompactToT2 (f := (dyadicCoordinate e).toEquiv)
-    (continuous_dyadicCoordinate e)).symm.continuous
+/-- The inverse coordinate is continuous, completing the identification of `ℤ_p[[Γ]]`, for
+`Γ ≅ C × ℤ_p`, with the topological power-series algebra `ℤ_p[C]⟦X⟧`. -/
+theorem continuous_prodPadicIntCoordinate_symm :
+    Continuous (prodPadicIntCoordinate e).symm := by
+  have : CompactSpace Γ := e.symm.toHomeomorph.compactSpace
+  have : IsTopologicalGroup Γ := e.toHomeomorph.isInducing.isTopologicalGroup e
+  rw [prodPadicIntCoordinate_symm_def, AlgEquiv.coe_trans, coe_domCongr]
+  exact (continuous_prodPowerSeriesCoordinate_symm _ _ _).comp
+    (continuous_map ℤ_[p] _ (map_continuous e))
 
-end Dyadic
+end ProdPadicInt
 
 end TauCeti.completedGroupAlgebra

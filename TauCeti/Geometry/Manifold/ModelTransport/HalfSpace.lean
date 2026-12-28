@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Local
 public import TauCeti.Geometry.Manifold.ModelTransport.Diffeomorph
+public import TauCeti.Topology.CWComplex.Classical.FiniteCWType
 
 /-!
 # Half-space charts for a manifold without boundary
@@ -112,6 +113,10 @@ theorem homeomorph_apply (x : M) : homeomorph n M x = x :=
 @[simp]
 theorem homeomorph_symm_apply (x : HalfSpaceModel n M) : (homeomorph n M).symm x = x :=
   (rfl)
+
+/-- The half-space model of a space of finite CW type has finite CW type. -/
+instance instFiniteCWType [FiniteCWType M] : FiniteCWType (HalfSpaceModel n M) :=
+  (homeomorph n M).symm.finiteCWType
 
 variable {n M} [ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) M]
 

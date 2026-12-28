@@ -35,6 +35,8 @@ compactness holds for all subspaces of `K^ι`.
 
 * `Submodule.adelicPoints_le_iff`: `Z(𝔸)` lies in an `𝔸[K]`-submodule exactly when the images
   of the vectors of `Z` do.
+* `Submodule.adelicPoints_map_mulVecLin`: a rational matrix maps the adelic points of `Z` onto those
+  of the image of `Z`.
 * `Submodule.adelicPoints_pi_bot`: the adelic points of the subspace of vectors vanishing on
   `S ⊆ ι` are the adelic vectors vanishing on `S`, for `ι` finite.
 * `Submodule.star_comp_dotProduct_mulVec_comp_eq_zero`: the sesquilinear pairing of a matrix
@@ -105,6 +107,23 @@ theorem adelicPoints_le_iff {Z : Submodule K (ι → K)} {N : Submodule 𝔸[K] 
 theorem adelicPoints_mono {Z W : Submodule K (ι → K)} (h : Z ≤ W) :
     Z.adelicPoints ≤ W.adelicPoints :=
   adelicPoints_le_iff.mpr fun _ hz ↦ algebraMap_comp_mem_adelicPoints (h hz)
+
+open Matrix in
+/-- The adelic points of the image of a subspace `Z` under a rational matrix `M` are the image under
+`M` of the adelic points of `Z`. -/
+theorem adelicPoints_map_mulVecLin [Fintype ι] {κ : Type*} (Z : Submodule K (ι → K))
+    (M : Matrix κ ι K) :
+    (Z.map M.mulVecLin).adelicPoints =
+      Z.adelicPoints.map (M.map (algebraMap K 𝔸[K])).mulVecLin := by
+  have h (z : ι → K) : (fun i ↦ algebraMap K 𝔸[K] ((M *ᵥ z) i)) =
+      M.map (algebraMap K 𝔸[K]) *ᵥ fun i ↦ algebraMap K 𝔸[K] (z i) :=
+    funext (RingHom.map_mulVec _ M z)
+  refine le_antisymm (adelicPoints_le_iff.2 ?_) (map_le_iff_le_comap.2 (adelicPoints_le_iff.2 ?_))
+  · rintro _ ⟨z, hz, rfl⟩
+    exact ⟨_, algebraMap_comp_mem_adelicPoints hz, (h z).symm⟩
+  · intro z hz
+    rw [mem_comap, mulVecLin_apply, ← h]
+    exact algebraMap_comp_mem_adelicPoints (mem_map_of_mem hz)
 
 /-- For `ι` finite, the adelic points of the subspace of the vectors vanishing on `S ⊆ ι` are
 the adelic vectors vanishing on `S`. -/

@@ -31,9 +31,9 @@ with continuous linear maps of the coefficients (`TauCeti.homologyPeriodHom_mapC
 
 For smooth real forms the homomorphism only depends on the de Rham class, and it determines the
 class, with no connectedness assumption: `TauCeti.deRhamCohomology.homologyPeriod` is an injective
-linear map from `H¹_dR(M)` to the homomorphisms `H₁(M; ℤ) → ℝ`. A closed form with vanishing periods
-has a primitive on each path component, the integral from a base point of the component
-(`TauCeti.exists_mextDeriv_eq_of_homologyPeriodHom_eq_zero`, for any coefficients).
+linear map from `H¹_dR(M)` to the homomorphisms `H₁(M; ℤ) → ℝ`. A closed `C^r` form (`1 ≤ r`) with
+vanishing periods has a `C^r` primitive (`TauCeti.exists_mextDeriv_eq_of_homologyPeriodHom_eq_zero`,
+for any coefficients).
 
 The singular chains are those of `TopCat.of M` in `TopCat.{0}`, so `M` and the coefficients live
 in `Type`.
@@ -333,7 +333,8 @@ theorem exists_mextDeriv_eq_of_homologyPeriodHom_eq_zero {r : ℕ∞} (hr : 1 �
   -- The primitive is the integral from a base point chosen in each path component.
   obtain ⟨b, hb, hbj⟩ := exists_pathComponent_representative (X := M)
   set f : M → F := fun y ↦ pathClassIntegral φ (.mk (hb y).somePath)
-  refine exists_mextDeriv_eq_of_forall_eventuallyEq_add_const (f := f) fun x ↦ ?_
+  refine ⟨RoughForm.ofFunction I f,
+    isSmoothForm_ofFunction_and_mextDeriv_eq_of_forall_eventuallyEq_add_const fun x ↦ ?_⟩
   -- Near `x`, `f` differs by a constant from a local primitive `g` of `φ`.
   obtain ⟨g, hg, U, hxU, hgU⟩ := exists_contMDiff_isPrimitiveOn hr hφ hclosed x
   refine ⟨g, f x - g x, hg.contMDiffAt, ?_, hgU.mextDeriv_eq x hxU⟩

@@ -9,6 +9,7 @@ public import TauCeti.Topology.Homotopy.MappingPath.Basic
 public import Mathlib.Topology.Homotopy.Contractible
 public import Mathlib.Topology.Homotopy.HomotopyGroup
 public import TauCeti.Topology.PathSpace.Prepend
+public import TauCeti.Topology.Constructions.Basic
 import TauCeti.Topology.Path.Trans
 
 /-!
@@ -24,7 +25,13 @@ an endpoint fibre is nonempty.
 A point of the fibre is determined by its source point and its path
 (`TauCeti.MappingPathFiber.ext`), and by its source point alone when `k` is the only point of its
 path component, since every path ending at `k` is then constant
-(`TauCeti.MappingPathFiber.proj_injective`).
+(`TauCeti.MappingPathFiber.proj_injective`). Over a subsingleton target the source projection is
+therefore a homeomorphism (`TauCeti.MappingPathFiber.projHomeomorph`).
+
+The mapping-path fibre of a composite `f ∘ q` is the base change of `q` along the source
+projection of the mapping-path fibre of `f` (`TauCeti.MappingPathFiber.compPullbackHomeomorph`).
+For `f` the identity this presents every mapping-path fibre as a base change of the fixed-end path
+fibration (`TauCeti.MappingPathFiber.pullbackHomeomorph`).
 
 The fibre of the source projection over `b` is the space of paths from `f b` to `k`. It is
 empty exactly when `f b` and `k` lie in different path components
@@ -96,6 +103,26 @@ theorem proj_injective (hk : pathComponent k = {k}) : Function.Injective (proj f
     rw [Path.apply_eq_of_pathComponent_eq_singleton hk,
       Path.apply_eq_of_pathComponent_eq_singleton hk]
 
+/-- **Over a subsingleton target the mapping-path fibre is the source**: every path is constant,
+so the source projection is a homeomorphism, with inverse the inclusion by constant paths. -/
+def projHomeomorph [Subsingleton K] : MappingPathFiber f k ≃ₜ B where
+  toFun := proj f k
+  invFun b := ⟨(b, ContinuousMap.const I k), Subsingleton.elim _ _, rfl⟩
+  left_inv _ := ext f k rfl fun _ ↦ Subsingleton.elim _ _
+  right_inv _ := rfl
+  continuous_toFun := (proj f k).continuous
+  continuous_invFun := by fun_prop
+
+@[simp]
+theorem projHomeomorph_apply [Subsingleton K] (q : MappingPathFiber f k) :
+    projHomeomorph f k q = proj f k q :=
+  (rfl)
+
+@[simp]
+theorem projHomeomorph_symm_val [Subsingleton K] (b : B) :
+    ((projHomeomorph f k).symm b).val = (b, ContinuousMap.const I k) :=
+  (rfl)
+
 /-- Flattening identifies the two-constraint path fibre with the literal endpoint fibre. -/
 def endpointHomeomorph :
     MappingPathFiber f k ≃ₜ {p : MappingPathSpace f // MappingPathSpace.endpoint f p = k} where
@@ -141,41 +168,82 @@ theorem endpointHomeomorph_ofFiber_val (b : f ⁻¹' {k}) :
   ext _
   exact b.property.symm
 
+section Pullback
+
+variable {E : Type*} [TopologicalSpace E]
+
+/-- **The mapping-path fibre of a composite is a pullback.** For `q : E → B`, the mapping-path
+fibre of `f ∘ q` over `k` is the base change of `q` along the source projection of the
+mapping-path fibre of `f` over `k`: a point `(e, γ)` corresponds to the pair of `(q e, γ)` and
+`e`. -/
+def compPullbackHomeomorph (q : C(E, B)) :
+    MappingPathFiber (f.comp q) k ≃ₜ {x : MappingPathFiber f k × E // proj f k x.1 = q x.2} where
+  toFun x := ⟨(⟨(q x.val.1, x.val.2), x.property⟩, x.val.1), proj_apply _ _ _⟩
+  invFun x := ⟨(x.val.2, x.val.1.val.2),
+    x.val.1.property.1.trans (congrArg f ((proj_apply f k _).symm.trans x.property)),
+    x.val.1.property.2⟩
+  left_inv _ := rfl
+  right_inv x := Subtype.ext <| Prod.ext
+    (Subtype.ext (Prod.ext ((proj_apply f k _).symm.trans x.property).symm rfl)) rfl
+  continuous_toFun :=
+    ((((q.continuous.comp continuous_subtypeVal.fst).prodMk continuous_subtypeVal.snd).subtype_mk
+      _).prodMk continuous_subtypeVal.fst).subtype_mk _
+  continuous_invFun := (continuous_subtypeVal.snd.prodMk
+    (continuous_subtypeVal.comp continuous_subtypeVal.fst).snd).subtype_mk _
+
+@[simp]
+theorem compPullbackHomeomorph_val_fst_val (q : C(E, B)) (p : MappingPathFiber (f.comp q) k) :
+    (compPullbackHomeomorph f k q p).val.1.val = (q p.val.1, p.val.2) := (rfl)
+
+@[simp]
+theorem compPullbackHomeomorph_val_snd (q : C(E, B)) (p : MappingPathFiber (f.comp q) k) :
+    (compPullbackHomeomorph f k q p).val.2 = p.val.1 := (rfl)
+
+@[simp]
+theorem compPullbackHomeomorph_symm_val (q : C(E, B))
+    (x : {x : MappingPathFiber f k × E // proj f k x.1 = q x.2}) :
+    ((compPullbackHomeomorph f k q).symm x).val = (x.val.2, x.val.1.val.2) := (rfl)
+
+/-- The pullback identification of the mapping-path fibre of a composite lies over `E`. -/
+theorem proj_eq_comp_compPullbackHomeomorph (q : C(E, B)) :
+    ⇑(proj (f.comp q) k) = (fun x ↦ x.val.2) ∘ compPullbackHomeomorph f k q :=
+  (rfl)
+
+end Pullback
+
 /-- `MappingPathFiber f k` is the base change along `f` of the fixed-end path fibration
-`proj (ContinuousMap.id K) k`. -/
+`proj (ContinuousMap.id K) k`: this is `compPullbackHomeomorph` for the identity of `K`, with the
+two factors swapped. -/
 def pullbackHomeomorph :
     MappingPathFiber f k ≃ₜ
-      {x : B × MappingPathFiber (ContinuousMap.id K) k // f x.1 = proj (.id K) k x.2} where
-  toFun p := ⟨(p.val.1, ⟨(f p.val.1, p.val.2), p.property⟩), rfl⟩
-  invFun x := ⟨(x.val.1, x.val.2.val.2),
-    x.val.2.property.1.trans x.property.symm, x.val.2.property.2⟩
-  left_inv _ := rfl
-  right_inv x := Subtype.ext (Prod.ext rfl (Subtype.ext (Prod.ext x.property rfl)))
-  continuous_toFun := by
-    refine (continuous_subtypeVal.fst.prodMk ?_).subtype_mk _
-    exact ((f.continuous.comp continuous_subtypeVal.fst).prodMk
-      continuous_subtypeVal.snd).subtype_mk _
-  continuous_invFun :=
-    (continuous_subtypeVal.fst.prodMk
-      (continuous_subtypeVal.comp continuous_subtypeVal.snd).snd).subtype_mk _
+      {x : B × MappingPathFiber (ContinuousMap.id K) k // f x.1 = proj (.id K) k x.2} :=
+  (compPullbackHomeomorph (.id K) k f).trans (Homeomorph.pullbackComm _ _)
 
 @[simp]
 theorem pullbackHomeomorph_val_fst (p : MappingPathFiber f k) :
-    (pullbackHomeomorph f k p).val.1 = p.val.1 := (rfl)
+    (pullbackHomeomorph f k p).val.1 = p.val.1 :=
+  congrArg (fun x : B × MappingPathFiber (ContinuousMap.id K) k ↦ x.1)
+    (Homeomorph.coe_pullbackComm_apply (proj (.id K) k) f (compPullbackHomeomorph (.id K) k f p))
 
 @[simp]
 theorem pullbackHomeomorph_val_snd_val (p : MappingPathFiber f k) :
-    (pullbackHomeomorph f k p).val.2.val = (f p.val.1, p.val.2) := (rfl)
+    (pullbackHomeomorph f k p).val.2.val = (f p.val.1, p.val.2) :=
+  congrArg (fun x : B × MappingPathFiber (ContinuousMap.id K) k ↦ x.2.val)
+    (Homeomorph.coe_pullbackComm_apply (proj (.id K) k) f (compPullbackHomeomorph (.id K) k f p))
 
 @[simp]
 theorem pullbackHomeomorph_symm_val
     (x : {x : B × MappingPathFiber (ContinuousMap.id K) k // f x.1 = proj (.id K) k x.2}) :
-    ((pullbackHomeomorph f k).symm x).val = (x.val.1, x.val.2.val.2) := (rfl)
+    ((pullbackHomeomorph f k).symm x).val = (x.val.1, x.val.2.val.2) :=
+  (compPullbackHomeomorph_symm_val (.id K) k f
+    ((Homeomorph.pullbackComm (proj (.id K) k) f).symm x)).trans <| by
+      rw [Homeomorph.pullbackComm_symm, Homeomorph.coe_pullbackComm_apply]
+      rfl -- the coordinates of a swapped pair
 
 /-- The base-change identification lies over `B`. -/
 theorem proj_eq_comp_pullbackHomeomorph :
     ⇑(proj f k) = (fun x ↦ x.val.1) ∘ pullbackHomeomorph f k :=
-  (rfl)
+  funext fun p ↦ (pullbackHomeomorph_val_fst f k p).symm
 
 /-- The fibre of the source projection over `b` is the native space of paths from `f b`
 to `k`. -/

@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.LocallyConstant
-import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt
+import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.Basic
 import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Comap
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Topology.LocallyConstant.Comap

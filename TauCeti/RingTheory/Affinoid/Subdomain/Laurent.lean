@@ -29,7 +29,10 @@ classical points: for an affinoid algebra `B` with a complete ultrametric algebr
 every classical point of `A⟨f, g⁻¹⟩` lies over a point of `L(f, g⁻¹)`. The structure map
 represents this set as an affinoid subdomain (`LaurentFraction.isAffinoidSubdomainMap`), with
 no norm or topology required on the test algebras in that universal property. This file also
-handles intersections of Laurent domains and iterated Laurent presentations.
+handles intersections of Laurent domains and iterated Laurent presentations. Along a map
+`φ : A → B` with dense image the Laurent inequalities of `B` can be replaced by those of nearby
+images of elements of `A`, since changing a function by less than one in norm does not change
+whether `|f(x)| ≤ 1` or `|f(x)| ≥ 1` at a classical point `x`.
 
 The universal property is the point-free one of `TauCeti.LaurentFraction.existsUnique_algHom`
 (each `φ fᵢ` is power-bounded, each `φ gⱼ` is a unit with power-bounded inverse), translated by
@@ -49,6 +52,10 @@ power-bounded inverse (`TauCeti.IsAffinoidAlgebra.isUnit_and_isPowerBounded_inve
   the intersection of their Laurent domains.
 * `TauCeti.IsAffinoidSubdomainMap.image_laurentDomain`: under a map representing the first
   Laurent domain, the image of the second Laurent domain is the concatenated Laurent domain.
+* `TauCeti.IsAffinoidAlgebra.preimage_maximalSpectrumComap_laurentDomain`: the inverse image of
+  `L(f, g⁻¹)` under `Sp B → Sp A` is `L(φ f, (φ g)⁻¹)`.
+* `TauCeti.IsAffinoidAlgebra.exists_laurentDomain_comp_eq_of_denseRange`: along a map with dense
+  image, every Laurent domain of `Sp B` is cut out by images of elements of `A`.
 * `TauCeti.IsAffinoidAlgebra.range_maximalSpectrumComap_subset_laurentDomain_iff`: `Sp B → Sp A`
   lands in `L(f, g⁻¹)` if and only if every `φ fᵢ` is power-bounded and every `φ gⱼ` is a unit
   with power-bounded inverse.
@@ -138,7 +145,38 @@ variable [IsUltrametricDist K] [CompleteSpace K]
 namespace IsAffinoidAlgebra
 
 variable {A : Type*} [CommRing A] [Algebra K A] {r s : ℕ}
-  {B : Type*} [NormedCommRing B] [NormedAlgebra K B] [IsUltrametricDist B] [CompleteSpace B]
+
+/-- **Inverse images of Laurent domains.** For a `K`-algebra map `φ : A → B` into an affinoid
+algebra, the inverse image of `L(f, g⁻¹) ⊆ Sp A` under `Sp B → Sp A` is the Laurent domain
+`L(φ f, (φ g)⁻¹)` of `B`. -/
+@[simp]
+theorem preimage_maximalSpectrumComap_laurentDomain {B : Type*} [CommRing B] [Algebra K B]
+    (hB : IsAffinoidAlgebra K B) (φ : A →ₐ[K] B) (f : Fin r → A) (g : Fin s → A) :
+    hB.maximalSpectrumComap φ ⁻¹' laurentDomain K f g = laurentDomain K (φ ∘ f) (φ ∘ g) := by
+  ext x
+  simp
+
+variable {B : Type*} [NormedCommRing B] [NormedAlgebra K B] [IsUltrametricDist B] [CompleteSpace B]
+
+/-- **Laurent domains descend along maps with dense image.** Let `φ : A → B` be a `K`-algebra map
+with dense image into an affinoid algebra with a complete ultrametric algebra norm. Every Laurent
+domain `L(f, g⁻¹)` of `Sp B` is the Laurent domain `L(φ f', (φ g')⁻¹)` for families `f'`, `g'` in
+`A` of the same lengths, that is, the inverse image of the Laurent domain `L(f', g'⁻¹)` of `Sp A`
+(`TauCeti.IsAffinoidAlgebra.preimage_maximalSpectrumComap_laurentDomain`). -/
+theorem exists_laurentDomain_comp_eq_of_denseRange (hB : IsAffinoidAlgebra K B) {φ : A →ₐ[K] B}
+    (hφ : DenseRange φ) (f : Fin r → B) (g : Fin s → B) :
+    ∃ (f' : Fin r → A) (g' : Fin s → A),
+      laurentDomain K (φ ∘ f') (φ ∘ g') = laurentDomain K f g := by
+  -- Approximate each function to within less than one in norm, hence at every classical point.
+  have happrox (b : B) : ∃ a : A, ∀ x : MaximalSpectrum B, pointNorm K x (φ a - b) < 1 := by
+    obtain ⟨a, ha⟩ := hφ.exists_dist_lt b one_pos
+    exact ⟨a, fun x ↦ (hB.pointNorm_le_norm x _).trans_lt (by rwa [← dist_eq_norm, dist_comm])⟩
+  choose f' hf' using fun i ↦ happrox (f i)
+  choose g' hg' using fun j ↦ happrox (g j)
+  refine ⟨f', g', Set.ext fun x ↦ ?_⟩
+  simp only [mem_laurentDomain, Function.comp_apply]
+  exact and_congr (forall_congr' fun i ↦ hB.pointNorm_le_one_iff_of_pointNorm_sub_lt_one
+    (hf' i x)) (forall_congr' fun j ↦ hB.one_le_pointNorm_iff_of_pointNorm_sub_lt_one (hg' j x))
 
 /-- **Maps landing in a Laurent domain.** For a `K`-algebra map `φ : A → B` into an affinoid
 algebra with a complete ultrametric algebra norm, the induced map `Sp B → Sp A` takes values in

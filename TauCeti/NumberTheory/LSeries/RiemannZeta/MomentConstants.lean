@@ -13,7 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.NumberTheory.SumPrimeReciprocals
-import TauCeti.NumberTheory.EulerProduct.ZetaTwo
+import TauCeti.NumberTheory.EulerProduct.Zeta
 
 /-!
 # The arithmetic and Barnes factors of the zeta moment conjecture

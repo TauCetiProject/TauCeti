@@ -103,6 +103,9 @@ section zero-charge limits are preserved by it (`TauCeti.IsSectionZeroChargeLimi
   `TauCeti.IsSectionZeroChargeLimit.eventually_forall_ne_zero_of_eq_empty`: section zero-charge
   limits eventually vanish nowhere off a set containing the support with compact complement, and
   everywhere on a compact space if the support is empty.
+* `TauCeti.IsSectionZeroChargeLimit.eventually_forall_ne_zero_and_sectionZeroCharge_eq_of_norm_le`:
+  eventual vacuum off a set `N` containing a set `U ⊇ Z` with compact complement, together with
+  the limit zero charges on finitely many discs meeting `N` only inside a subdisc.
 * `TauCeti.IsSectionZeroChargeLimit.exists_isZeroChargeLimit`: along a map from a contractible
   space, a section zero-charge limit is a zero-charge limit of functions.
 * `TauCeti.IsSectionZeroChargeLimit.limitSectionZeroCharge_eq_zero`,
@@ -663,6 +666,33 @@ theorem limitSectionZeroCharge_eq_of_eventually [l.NeBot] {σ : C(𝔻, Y)} {ρ�
   obtain ⟨k, hk, hk'⟩ :=
     (hn.and (h.eventually_sectionZeroCharge_eq_limitSectionZeroCharge hρ hρ₁ hρ₀ hσ)).exists
   rw [← hk', hk]
+
+/-- **Vacuum and charges together.** Let `Z ⊆ U ⊆ N`, where `Z` is the support and `U` has compact
+complement, and let `σ i` be finitely many discs meeting `Z` only in their open subdiscs of radius
+`r i < 1` and meeting `N` only in their closed subdiscs of that radius. Eventually along `l`, the
+map `s k` vanishes nowhere off `N`, and its zero charges on the `σ i` are the limit zero charges:
+its zeros on `σ i` lie in the subdisc of radius `r i`, where the cut-off of the limit does not move
+them. -/
+theorem eventually_forall_ne_zero_and_sectionZeroCharge_eq_of_norm_le {κ : Type*} [Finite κ]
+    {U N : Set Y} (hU : IsCompact Uᶜ) (hZU : Z ⊆ U) (hUN : U ⊆ N)
+    (σ : κ → C(𝔻, Y)) {r : κ → ℝ} (hr₁ : ∀ i, r i < 1)
+    (hσZ : ∀ i z, σ i z ∈ Z → ‖(z : ℂ)‖ < r i) (hσN : ∀ i z, σ i z ∈ N → ‖(z : ℂ)‖ ≤ r i) :
+    ∀ᶠ k in l, (∀ y ∉ N, (s k y).snd ≠ 0) ∧
+      ∀ i, (s k).sectionZeroCharge (σ i) = limitSectionZeroCharge l s Z (σ i) := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact eventually_bot
+  -- The charges of `σ i` cut off at radius `(max (r i) 0 + 1) / 2` converge.
+  have hr (i : κ) : r i ≤ max (r i) 0 ∧ 0 ≤ max (r i) 0 ∧ max (r i) 0 < 1 :=
+    ⟨le_max_left _ _, le_max_right _ _, max_lt (hr₁ i) one_pos⟩
+  have hcut (i : κ) := h.eventually_sectionZeroCharge_eq_limitSectionZeroCharge (σ := σ i)
+    (ρ₀ := max (r i) 0) (ρ := (max (r i) 0 + 1) / 2) (by linarith [hr i])
+    (by linarith [hr i]) (by linarith [hr i]) fun z hz ↦ (hσZ i z hz).trans_le (hr i).1
+  filter_upwards [h.eventually_forall_ne_zero hU hZU, eventually_all.2 hcut] with k hk hk'
+  refine ⟨fun y hy ↦ hk y fun hyU ↦ hy (hUN hyU), fun i ↦ (Eq.trans ?_ (hk' i))⟩
+  -- The zeros of `s k` on `σ i` lie in `N`, so in the subdisc of radius `r i`.
+  refine ((s k).sectionZeroCharge_comp_discRetraction _ _ fun z hz ↦ ?_).symm
+  have hz' : σ i z ∈ N := by_contra fun hzN ↦ hk _ (fun hzU ↦ hzN (hUN hzU)) hz
+  linarith [hσN i z hz', hr i]
 
 /-- **Vacuum off a second set.** If the maps `s k` eventually vanish nowhere on every compact set
 missing `Z'`, the limit zero charge of a disc `σ` missing `Z'`, with compact preimage `σ⁻¹(Z)`,

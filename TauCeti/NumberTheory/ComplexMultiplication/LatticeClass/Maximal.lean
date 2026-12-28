@@ -13,7 +13,9 @@ public import TauCeti.NumberTheory.NumberField.Global.Orders.Maximal
 
 For a non-real embedding, stability under the maximal order identifies a period lattice
 with a scaled fractional ideal. This lets ideal-class arguments act on CM lattices through
-the membership criterion in `isIdealLattice_iff`.
+the membership criterion in `isIdealLattice_iff`, and `TauCeti.NumberField.IsIdealLattice.smul_le`
+turns an inclusion `𝔟 A ≤ B` of ideals into the inclusion `(y / x) ι(z) Λ_L ≤ Λ_M`, `z ∈ 𝔟`, of
+the lattices `Λ_L = x ι(A)` and `Λ_M = y ι(B)`.
 
 ## Provenance
 
@@ -25,7 +27,7 @@ Copyright 2026 Anthropic, PBC).
 public section
 
 open NumberField PeriodPair TauCeti.GlobalNumberFields FractionalIdeal
-open scoped nonZeroDivisors
+open scoped nonZeroDivisors Pointwise
 
 namespace TauCeti.NumberField
 
@@ -55,5 +57,19 @@ theorem exists_isIdealLattice (hι : ¬ ComplexEmbedding.IsReal ι) {L : PeriodP
   simp only [SetLike.mem_coe, mul_mem_lattice_smul_iff, Set.mem_image] at hz
   simp only [hz, Units.val_mk0, mem_maximalOrderFractionalIdealEquiv,
     Units.val_inv_eq_inv_val, inv_mul_eq_iff_eq_mul₀ c.ne_zero]
+
+omit [NumberField K] in
+/-- If `Λ_L = x ι(A)`, `Λ_M = y ι(B)` and `𝔟 A ≤ B`, then multiplication by `(y / x) ι(z)`, for
+`z ∈ 𝔟`, maps `Λ_L` into `Λ_M`. -/
+theorem IsIdealLattice.smul_le {L M : PeriodPair} {A B 𝔟 : FractionalIdeal (𝓞 K)⁰ K} {x y : ℂ}
+    (hL : IsIdealLattice ι L A x) (hM : IsIdealLattice ι M B y) (h : 𝔟 * A ≤ B) {z : K}
+    (hz : z ∈ 𝔟) : (y / x * ι z) • L.lattice ≤ M.lattice := fun _ hw ↦ by
+  obtain ⟨l, hl, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hw
+  obtain ⟨α, hα, rfl⟩ := (isIdealLattice_iff.mp hL l).1 hl
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  refine (isIdealLattice_iff.mp hM _).2 ⟨z * α, h (mul_mem_mul hz hα), ?_⟩
+  simp only [map_mul, smul_eq_mul]
+  field_simp
 
 end TauCeti.NumberField

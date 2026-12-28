@@ -14,7 +14,8 @@ public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Cohomology
 A DG algebra is formal in the strict commutative span sense when a graded-commutative DG
 algebra maps by quasi-isomorphisms to it and to its cohomology with zero differential.
 This is distinct from the native A∞ formality interface. The definition and forward transport
-use commutative coefficient rings.
+use commutative coefficient rings. The second quasi-isomorphism may land in any graded algebra
+with zero differential: through `H(M)`, such an algebra is isomorphic to the cohomology algebra.
 
 ## References
 
@@ -90,5 +91,32 @@ theorem isStrictCommFormal_of_apply_eq_mk {hA : IsDGAlgebra 𝒜 dA}
     ψ.bijective_cohomologyMap_of_apply_eq_mk hψ⟩
   rw [DGAlgHom.cohomologyMap_id]
   exact Function.bijective_id
+
+/-- A DG algebra is strict commutative span formal as soon as some graded-commutative DG algebra
+`M` maps by quasi-isomorphisms to it and to some graded algebra `C` with zero differential, not
+necessarily its cohomology algebra `H(A)`. -/
+theorem isStrictCommFormal_of_bijective_cohomologyMap {hA : IsDGAlgebra 𝒜 dA}
+    {M : Type u} [Ring M] [Algebra R M] {ℳ : ℤ → Submodule R M} [GradedAlgebra ℳ]
+    {dM : M →ₗ[R] M} {hM : IsDGAlgebra ℳ dM}
+    (hcomm : ∀ {p q : ℤ} {a b : M}, a ∈ ℳ p → b ∈ ℳ q → a * b = (p * q).negOnePow • (b * a))
+    {C : Type*} [Ring C] [Algebra R C] {𝒞 : ℤ → Submodule R C} [GradedAlgebra 𝒞]
+    (f : DGAlgHom hM hA) (hf : Function.Bijective f.cohomologyMap)
+    (g : DGAlgHom hM (isDGAlgebra_zero 𝒞)) (hg : Function.Bijective g.cohomologyMap) :
+    hA.IsStrictCommFormal := by
+  have hgH : Function.Bijective g.cohomologyDGAlgHom := by
+    rwa [DGAlgHom.coe_cohomologyDGAlgHom]
+  have hfH : Function.Bijective f.cohomologyDGAlgHom := by
+    rwa [DGAlgHom.coe_cohomologyDGAlgHom]
+  -- The graded isomorphism `C ≅ H(C, 0) ≅ H(M) ≅ H(A)`, as a DG morphism with zero differentials.
+  let φ := f.cohomologyDGAlgHom.comp
+    ((g.cohomologyDGAlgHom.inverse hgH).comp (dgAlgHomCohomologyOfZero 𝒞))
+  have hφ : Function.Bijective φ := by
+    rw [DGAlgHom.coe_comp, DGAlgHom.coe_comp, coe_dgAlgHomCohomologyOfZero]
+    exact hfH.comp ((g.cohomologyDGAlgHom.inverse_bijective hgH).comp
+      (algEquivCohomologyOfZero 𝒞).bijective)
+  rw [isStrictCommFormal_def]
+  refine ⟨DGAlgCat.of R hM, hcomm, f, φ.comp g, hf, ?_⟩
+  rw [DGAlgHom.cohomologyMap_comp]
+  exact (φ.bijective_cohomologyMap_of_bijective hφ).comp hg
 
 end TauCeti.IsDGAlgebra

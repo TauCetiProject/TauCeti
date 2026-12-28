@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DeRham.Wedge
+public import TauCeti.Geometry.Manifold.SmoothSingular.Area
 public import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.Equiv
 public import TauCeti.Geometry.Manifold.SmoothSingular.Period
 import Mathlib.Algebra.Category.Grp.Injective
@@ -33,6 +35,16 @@ the integration cochain of some closed form `φ` differs from `b` by a coboundar
 on integral chains, the integration cochain of `φ` is `a` plus the coboundary of the integral
 cochain with the values of `η`, which vanishes on cycles, so the periods of `φ` are `f`.
 
+**Periods determine the class.** Conversely a closed form of positive degree all of whose periods
+vanish is exact (`TauCeti.mem_exactForms_iff_closedFormHomologyPeriod_eq_zero`): its integration
+cochain vanishes on integral cycles, so, `ℝ` being injective, it is a coboundary. In degree one this
+is `TauCeti.mem_exactForms_one_iff_homologyPeriodHom_eq_zero`, stated there for periods along loops.
+So the periods of a wedge product of closed forms of positive degrees depend only on the periods of
+the factors (`TauCeti.closedFormHomologyPeriod_wedge_congr`).
+In degree two, read through the integrals `TauCeti.areaHom` over classes of `H₂(M; ℤ)`, a closed
+two-form is exact exactly when all these integrals vanish
+(`TauCeti.mem_exactForms_iff_areaHom_eq_zero`).
+
 **Spanning periods.** Consequently the period maps of closed `p`-forms span the real vector space
 of homomorphisms `H_p(M; ℤ) → ℝ` (`TauCeti.span_range_closedFormHomologyPeriod`). When `H_p(M; ℤ)`
 is finitely generated, as for a compact manifold, this is the hypothesis under which finitely many
@@ -53,6 +65,12 @@ bounded area.
   cochain on integral smooth singular chains is a real coboundary is exact.
 * `TauCeti.exists_closedFormHomologyPeriod_eq`: every homomorphism `H_p(M; ℤ) → ℝ` is the period
   map of a closed form.
+* `TauCeti.mem_exactForms_iff_closedFormHomologyPeriod_eq_zero`: a closed form of positive degree is
+  exact exactly when its period map vanishes.
+* `TauCeti.closedFormHomologyPeriod_wedge_congr`: the periods of a wedge product of closed forms
+  of positive degrees depend only on the periods of the factors.
+* `TauCeti.mem_exactForms_iff_areaHom_eq_zero`: a closed two-form is exact exactly when its
+  integrals over all classes of `H₂(M; ℤ)` vanish.
 * `TauCeti.span_range_closedFormHomologyPeriod`: the period maps of closed forms span the real
   homomorphisms `H_p(M; ℤ) → ℝ`.
 
@@ -221,6 +239,67 @@ theorem exists_closedFormHomologyPeriod_eq
   rw [closedFormHomologyPeriod_apply]
   exact (DFunLike.congr_fun hφ _).trans
     (congrArg g ((smoothSingularHomologyIso I M (ModuleCat.of ℤ ℤ) p).inv_hom_id_apply c))
+
+/-- **The periods of a closed form determine its de Rham class.** A closed `(p + 1)`-form is exact
+exactly when all its periods on `H_{p+1}(M; ℤ)` vanish. -/
+theorem mem_exactForms_iff_closedFormHomologyPeriod_eq_zero (φ : closedForms I M (p + 1)) :
+    φ.val ∈ exactForms I M (p + 1) ↔ closedFormHomologyPeriod φ = 0 := by
+  refine ⟨closedFormHomologyPeriod_eq_zero_of_mem_exactForms φ, fun h ↦ ?_⟩
+  let K := (smoothSingularSubcomplex I M : SSet).chainComplex (ModuleCat.of ℤ ℤ)
+  let d := (K.d (p + 1) p).hom.toAddMonoidHom
+  let c := (integrationCochain (R := ℤ) (φ.val : RoughForm I M ℝ (p + 1))).hom.toAddMonoidHom
+  -- The integration cochain vanishes on integral cycles.
+  have hc : d.ker ≤ c.ker := fun x hx ↦ by
+    have hz := closedFormHomologyPeriod_homologyMap_ι_homologyπ φ
+      (K.cyclesMk x p (ChainComplex.next_nat_succ p) hx)
+    rw [h] at hz
+    exact (congrArg c (K.i_cyclesMk x p _ hx)).symm.trans hz.symm
+  -- `ℝ` is an injective abelian group, so the cochain factors through the boundary map.
+  obtain ⟨T, hT⟩ := (Module.Baer.of_isDivisibleBy ℝ).extension_property_addMonoidHom
+    (QuotientAddGroup.kerLift d) (QuotientAddGroup.kerLift_injective d)
+    (QuotientAddGroup.lift d.ker c hc)
+  refine mem_exactForms_of_integrationCochain_eq_d_comp φ
+    (ModuleCat.ofHom (intLinearMapAddEquivAddMonoidHom.symm T)) ?_
+  ext x
+  exact (DFunLike.congr_fun hT (x : _ ⧸ d.ker)).symm.trans
+    (intLinearMapAddEquivAddMonoidHom_symm_apply_apply T _).symm
+
+/-- **The periods of a wedge product depend only on the periods of the factors.** If the closed
+`(p + 1)`-forms `φ` and `φ'` have the same periods, and so do the closed `(q + 1)`-forms `θ` and
+`θ'`, then `φ ∧ θ` and `φ' ∧ θ'` have the same periods: the factors differ by exact forms
+(`TauCeti.mem_exactForms_iff_closedFormHomologyPeriod_eq_zero`), and so do the wedge products. -/
+theorem closedFormHomologyPeriod_wedge_congr {q : ℕ} {φ φ' : closedForms I M (p + 1)}
+    {θ θ' : closedForms I M (q + 1)}
+    (hφ : closedFormHomologyPeriod φ = closedFormHomologyPeriod φ')
+    (hθ : closedFormHomologyPeriod θ = closedFormHomologyPeriod θ') :
+    closedFormHomologyPeriod (⟨SmoothForm.wedge φ.val θ.val,
+        SmoothForm.wedge_mem_closedForms φ.property θ.property⟩ :
+          closedForms I M (p + 1 + (q + 1))) =
+      closedFormHomologyPeriod (⟨SmoothForm.wedge φ'.val θ'.val,
+        SmoothForm.wedge_mem_closedForms φ'.property θ'.property⟩ :
+          closedForms I M (p + 1 + (q + 1))) := by
+  have h₁ := (mem_exactForms_iff_closedFormHomologyPeriod_eq_zero (φ - φ')).2
+    (by rw [closedFormHomologyPeriod_sub, hφ, sub_self])
+  have h₂ := (mem_exactForms_iff_closedFormHomologyPeriod_eq_zero (θ - θ')).2
+    (by rw [closedFormHomologyPeriod_sub, hθ, sub_self])
+  rw [← sub_eq_zero, ← closedFormHomologyPeriod_sub]
+  refine closedFormHomologyPeriod_eq_zero_of_mem_exactForms _ ?_
+  have h := add_mem (SmoothForm.wedge_mem_exactForms_of_left_mem h₁ θ.property)
+    (SmoothForm.wedge_mem_exactForms_of_right_mem φ'.property h₂)
+  convert h using 1
+  simp only [Submodule.coe_sub, map_sub, LinearMap.sub_apply]
+  abel
+
+/-- **A closed two-form is exact exactly when its integrals over `H₂(M; ℤ)` vanish.** The integral
+`TauCeti.areaHom` is minus the period read with `ULift ℤ` coefficients, so this is
+`TauCeti.mem_exactForms_iff_closedFormHomologyPeriod_eq_zero` in degree two. -/
+theorem mem_exactForms_iff_areaHom_eq_zero (σ : closedForms I M 2) :
+    σ.val ∈ exactForms I M 2 ↔ areaHom σ = 0 := by
+  rw [mem_exactForms_iff_closedFormHomologyPeriod_eq_zero]
+  refine ⟨fun h ↦ AddMonoidHom.ext fun z ↦ ?_, fun h ↦ AddMonoidHom.ext fun c ↦ ?_⟩
+  · exact (areaHom_apply σ z).trans ((congrArg Neg.neg (DFunLike.congr_fun h _)).trans neg_zero)
+  · obtain ⟨z, rfl⟩ := (uliftIntHomologyIso (TopCat.of M) 2).toLinearEquiv.surjective c
+    exact neg_eq_zero.1 ((areaHom_apply σ z).symm.trans (DFunLike.congr_fun h z))
 
 /-- The periods of closed `p`-forms span the real homomorphisms `H_p(M; ℤ) → ℝ`; indeed every such
 homomorphism is a period map (`TauCeti.exists_closedFormHomologyPeriod_eq`). -/

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.Orthogonal.Quotient
 public import TauCeti.LinearAlgebra.QuadraticForm.UInvariant
+import Mathlib.Algebra.CharP.Two
+import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
@@ -19,8 +21,9 @@ isotropic lines one at a time produces a totally isotropic subspace `W` with
 `dim V > u(K) + 2k`.
 
 Over a finite field `u(K) = 2`, so a quadratic space of dimension greater than `2k` has a totally
-isotropic subspace of dimension `k`. In particular every quadratic space of dimension at least five
-over a finite field has a totally isotropic plane.
+isotropic subspace of dimension `k`, and dimension `2k` suffices if the polar form is degenerate. In
+particular every quadratic space of dimension at least five over a finite field has a totally
+isotropic plane.
 
 ## Main results
 
@@ -31,6 +34,8 @@ over a finite field has a totally isotropic plane.
   of `V` may be infinite.
 * `QuadraticForm.exists_isTotallyIsotropic_finrank_eq_of_finite`: over a finite field, if
   `2k < dim V`, there is a totally isotropic subspace of dimension `k`.
+* `QuadraticForm.exists_isTotallyIsotropic_finrank_eq_of_finite_of_not_nondegenerate_polarBilin`:
+  over a finite field, `2k ≤ dim V` suffices when the polar form is degenerate.
 
 ## Implementation notes
 
@@ -120,5 +125,57 @@ theorem exists_isTotallyIsotropic_finrank_eq_of_finite [Finite K] (Q : Quadratic
   | succ k =>
     exact Q.exists_isTotallyIsotropic_finrank_eq_add_one_of_uInvariant_le
       (uInvariant_of_finite K).le (by rwa [show 2 + 2 * k = 2 * (k + 1) by ring])
+
+/-- Over a finite field, of any characteristic, a quadratic space of dimension at least `2k` whose
+polar form is degenerate has a totally isotropic subspace of dimension `k`. For nondegenerate polar
+forms the inequality has to be strict, as in
+`QuadraticForm.exists_isTotallyIsotropic_finrank_eq_of_finite`. -/
+theorem exists_isTotallyIsotropic_finrank_eq_of_finite_of_not_nondegenerate_polarBilin [Finite K]
+    {Q : QuadraticForm K V} (hQ : ¬Q.polarBilin.Nondegenerate) {k : ℕ}
+    (h : ((2 * k : ℕ) : Cardinal) ≤ Module.rank K V) :
+    ∃ W : Submodule K V, Q.IsTotallyIsotropic W ∧ finrank K W = k := by
+  rcases h.lt_or_eq with h | h
+  · exact Q.exists_isTotallyIsotropic_finrank_eq_of_finite h
+  obtain _ | k := k
+  · exact ⟨⊥, isTotallyIsotropic_bot, finrank_bot K V⟩
+  have hV : finrank K V = 2 * (k + 1) := finrank_eq_of_rank_eq h.symm
+  have := Module.finite_of_finrank_pos (by omega : 0 < finrank K V)
+  -- On a complement `H` of a line `K ∙ r` of the radical, the strict inequality holds for `k`.
+  obtain ⟨r, hr, hr0⟩ : ∃ r ∈ LinearMap.ker Q.polarBilin, r ≠ 0 :=
+    (Submodule.ne_bot_iff _).1 (mt LinearMap.BilinForm.nondegenerate_iff_ker_eq_bot.2 hQ)
+  have hr' (y : V) : polar Q y r = 0 :=
+    (polar_comm Q y r).trans (LinearMap.congr_fun (LinearMap.mem_ker.1 hr) y)
+  obtain ⟨H, hH⟩ := Submodule.exists_isCompl (K ∙ r)
+  have hH1 := Submodule.finrank_add_eq_of_isCompl hH
+  rw [finrank_span_singleton hr0] at hH1
+  obtain ⟨T, hT, hTk⟩ := exists_isTotallyIsotropic_finrank_eq_of_finite (Q.restrict H) (k := k)
+    (lt_rank_of_lt_finrank (by omega))
+  rw [isTotallyIsotropic_restrict_iff] at hT
+  rw [← Submodule.finrank_map_subtype_eq] at hTk
+  set W := T.map H.subtype
+  have hrW : r ∉ W := fun h ↦ hr0 <| Submodule.disjoint_def.1 hH.disjoint r
+    (Submodule.mem_span_singleton_self r) (Submodule.map_subtype_le H T h)
+  suffices ∃ x ∉ W, (∀ w ∈ W, polar Q w x = 0) ∧ Q x = 0 by
+    obtain ⟨x, hxW, hx, hx0⟩ := this
+    exact ⟨_, hT.sup_span_singleton hx hx0, by rw [Submodule.finrank_sup_span_singleton hxW, hTk]⟩
+  by_cases hQr : Q r = 0
+  · exact ⟨r, hrW, fun w _ ↦ hr' w, hQr⟩
+  -- Otherwise `K` has characteristic two, and a multiple of `r` makes `y ∈ Wᗮ` isotropic.
+  have : CharP K 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero <|
+    (mul_eq_zero.1 (by simpa [polar_self] using hr' r)).resolve_right hQr
+  have hP := LinearMap.BilinForm.finrank_add_finrank_orthogonal' (B := Q.polarBilin) W
+  obtain ⟨y, hyP, hy⟩ : ∃ y ∈ LinearMap.BilinForm.orthogonal Q.polarBilin W, y ∉ W ⊔ K ∙ r :=
+    not_le_iff_exists_mem_notMem.1 fun h ↦ by
+      have h1 := Submodule.finrank_mono h
+      rw [Submodule.finrank_sup_span_singleton hrW] at h1
+      omega
+  obtain ⟨a, ha⟩ := FiniteField.isSquare_of_char_two (ringChar.eq K 2) (Q y / Q r)
+  refine ⟨y + a • r, fun h ↦ hy ?_, fun w hw ↦ ?_, ?_⟩
+  · simpa using sub_mem (Submodule.mem_sup_left (T := K ∙ r) h)
+      (Submodule.mem_sup_right (Submodule.smul_mem _ a (Submodule.mem_span_singleton_self r)))
+  · rw [polar_add_right, polar_smul_right, hr', smul_zero, add_zero]
+    exact hyP w hw
+  · rw [QuadraticMap.map_add Q, QuadraticMap.map_smul, polar_smul_right, hr', ← ha, smul_eq_mul,
+      div_mul_cancel₀ _ hQr, smul_zero, add_zero, CharTwo.add_self_eq_zero]
 
 end QuadraticForm

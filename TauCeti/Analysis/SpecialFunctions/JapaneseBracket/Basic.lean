@@ -88,6 +88,8 @@ partial logarithmic series, and bounds its distance to the logarithm by a harmon
   bounded error.
 * `TauCeti.integral_rpow_neg_one_add_norm_sq`: the value of the integral on a real inner
   product space, for its canonical Lebesgue measure.
+* `TauCeti.integrable_rpow_neg_one_add_sum_sq`, `TauCeti.integral_rpow_neg_one_add_sum_sq`: the
+  same in coordinates, for `x ↦ (1 + ∑ k, x k ^ 2) ^ (-r / 2)` on `ι → ℝ`.
 -/
 
 public section
@@ -715,5 +717,29 @@ theorem integral_rpow_neg_one_add_norm_sq {r : ℝ} (hr : (finrank ℝ V : ℝ) 
   simp only [Real.rpow_zero, one_mul, add_zero, sub_zero] at hmoment
   rw [hmoment, volume_real_unitBall, beta, Gamma_add_one (by positivity), hsum, ← hd]
   field_simp
+
+/-- The Japanese bracket of `ι → ℝ` in coordinates, `x ↦ (1 + ∑ k, x k ^ 2) ^ (-r / 2)`, is
+integrable for `card ι < r`. -/
+theorem integrable_rpow_neg_one_add_sum_sq {ι : Type*} [Fintype ι] {r : ℝ}
+    (hr : (Fintype.card ι : ℝ) < r) :
+    Integrable fun x : ι → ℝ ↦ (1 + ∑ k, x k ^ 2) ^ (-r / 2) := by
+  have h := integrable_rpow_neg_one_add_norm_sq (E := EuclideanSpace ℝ ι) (μ := volume)
+    (by rwa [finrank_euclideanSpace])
+  rw [← (PiLp.volume_preserving_toLp ι).integrable_comp_emb
+    (MeasurableEquiv.toLp 2 (ι → ℝ)).measurableEmbedding] at h
+  simpa [Function.comp_def, EuclideanSpace.norm_sq_eq] using h
+
+/-- **The integral of the Japanese bracket in coordinates.** For `card ι < r`,
+`∫ (1 + ∑ k, x k ^ 2) ^ (-r / 2) dx = π ^ (d / 2) Γ((r - d) / 2) / Γ(r / 2)` over `x : ι → ℝ`,
+where `d = card ι`. -/
+theorem integral_rpow_neg_one_add_sum_sq {ι : Type*} [Fintype ι] {r : ℝ}
+    (hr : (Fintype.card ι : ℝ) < r) :
+    ∫ x : ι → ℝ, (1 + ∑ k, x k ^ 2) ^ (-r / 2) =
+      π ^ ((Fintype.card ι : ℝ) / 2) * Gamma ((r - Fintype.card ι) / 2) / Gamma (r / 2) := by
+  have h := integral_rpow_neg_one_add_norm_sq (V := EuclideanSpace ℝ ι)
+    (by rwa [finrank_euclideanSpace])
+  rw [← (PiLp.volume_preserving_toLp ι).integral_comp
+    (MeasurableEquiv.toLp 2 (ι → ℝ)).measurableEmbedding, finrank_euclideanSpace] at h
+  simpa [EuclideanSpace.norm_sq_eq] using h
 
 end TauCeti

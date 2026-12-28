@@ -92,6 +92,27 @@ theorem hom_op_smul_apply (g : Gᵐᵒᵖ) (φ : PeripheralSurjection c G) (γ :
   rw [hom_op_smul, MonoidHom.conjAct_smul_def]
   simp
 
+section Postcomp
+
+variable {A : Type*} [CommMonoid A]
+
+/-- Postcomposition with a homomorphism to a commutative monoid is independent of the
+marking of a peripheral surjection. -/
+def _root_.MonoidHom.compPeripheralSurjectionOrbit (f : G →* A) :
+    MulAction.orbitRel.Quotient Gᵐᵒᵖ (PeripheralSurjection c G) → (Γ →* A) :=
+  Quotient.lift (fun φ ↦ f.comp φ.hom) fun _ ψ h ↦ by
+    obtain ⟨g, rfl⟩ := MulAction.mem_orbit_iff.mp h
+    ext γ
+    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, hom_op_smul_apply]
+    exact (isConj_iff_eq.mp (f.map_isConj (isConj_iff.mpr ⟨(unop g)⁻¹, by rw [inv_inv]⟩))).symm
+
+/-- On a representative, postcomposition is ordinary composition of homomorphisms. -/
+@[simp]
+theorem _root_.MonoidHom.compPeripheralSurjectionOrbit_mk (f : G →* A)
+    (φ : PeripheralSurjection c G) : f.compPeripheralSurjectionOrbit ⟦φ⟧ = f.comp φ.hom := (rfl)
+
+end Postcomp
+
 /-- The source acts through inner automorphisms. The `ConjAct` tag distinguishes this action
 from the marking action even when the source itself is the opposite of the target. -/
 instance : MulAction (ConjAct Γ) (PeripheralSurjection c G) where

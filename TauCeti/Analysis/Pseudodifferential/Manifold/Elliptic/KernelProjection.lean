@@ -204,12 +204,12 @@ theorem IsClassicalElliptic.exists_norm_le_mul_norm_chartSobolevExtension_of_pai
     (hPe : IsClassicalElliptic m P) (s : ℝ) :
     ∃ C > 0, ∀ x, (∀ v, P v = 0 → chartSobolevPairing μ hc ψ v s x = 0) →
       ‖x‖ ≤ C * ‖chartSobolevExtension hc ψ hc' φ P s (s - m) x‖ := by
-  have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
   obtain ⟨C, hC, h⟩ := (chartSobolevExtension hc ψ hc' φ P s (s - m)).exists_norm_le_mul_norm_of_mem
-    (hPe.isFredholm_chartSobolevExtension hP hψ hφ s).isClosed_range
+    (hPe.isFredholm_chartSobolevExtension hψ hφ s).isClosed_range
     (hPe.isTopCompl_ker_chartSobolevExtension hμ hψ hφ s)
   exact ⟨C, hC, fun x hx ↦ h x (Submodule.mem_iInf _ |>.2 fun v ↦ hx v v.property)⟩
 
+omit [CompactSpace M] in
 /-- **The elliptic estimate on the orthogonal complement of the kernel, for smooth functions.** On
 a compact manifold with a finite measure `μ` having a smooth positive density, let `P` be an
 elliptic classical pseudodifferential operator of order `m`, and `s` real. There is `C > 0` with
@@ -219,6 +219,7 @@ theorem IsClassicalElliptic.exists_norm_toChartSobolevSpace_le_mul_norm_of_integ
     (hPe : IsClassicalElliptic m P) (s : ℝ) :
     ∃ C > 0, ∀ u, (∀ v, P v = 0 → ∫ x, ⟪v x, u x⟫_ℂ ∂μ = 0) →
       ‖toChartSobolevSpace hc ψ s u‖ ≤ C * ‖toChartSobolevSpace hc' φ (s - m) (P u)‖ := by
+  have := compactSpace_of_forall_sum_cutoffPullback_eq_one hc ψ hψ
   have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
   obtain ⟨C, hC, h⟩ :=
     hPe.exists_norm_le_mul_norm_chartSobolevExtension_of_pairing_eq_zero

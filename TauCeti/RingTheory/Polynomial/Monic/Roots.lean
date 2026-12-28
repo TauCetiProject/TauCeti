@@ -35,6 +35,8 @@ summing to at least `p.natDegree` forces `p` to equal the corresponding product.
   root multiplicities.
 * `Polynomial.Monic.eq_prod_X_sub_C_pow_of_le_rootMultiplicity`: a monic polynomial over a field
   is determined by distinct roots whose multiplicity lower bounds sum to at least its degree.
+* `Polynomial.Monic.exists_mul_eq_isCoprime_of_isRoot`: a monic polynomial over a field with two
+  distinct roots is a product of coprime monic factors which separates them.
 -/
 
 public section
@@ -109,5 +111,19 @@ theorem eq_prod_X_sub_C_pow_of_le_rootMultiplicity {K ι : Type*} [Field K] [Fin
   have hdvd : q ∣ p := Fintype.prod_dvd_of_coprime hcop fun l ↦
     (pow_dvd_pow _ (hmult l)).trans (pow_rootMultiplicity_dvd p (z l))
   exact eq_of_monic_of_dvd_of_natDegree_le hqmon hp hdvd (hqdeg ▸ hm)
+
+/-- A monic polynomial over a field with distinct roots `a` and `b` is a product of coprime monic
+factors, one vanishing at `a` and the other at `b`. -/
+theorem exists_mul_eq_isCoprime_of_isRoot {k : Type*} [Field k] {F : k[X]}
+    (hF : F.Monic) {a b : k} (hab : a ≠ b) (ha : F.IsRoot a) (hb : F.IsRoot b) :
+    ∃ u w : k[X], u.Monic ∧ w.Monic ∧ F = u * w ∧ IsCoprime u w ∧ u.IsRoot a ∧ w.IsRoot b := by
+  -- `w` is the largest power of `X - b` dividing `F`.
+  obtain ⟨u, hFu, hu⟩ := F.exists_eq_pow_rootMultiplicity_mul_and_not_dvd hF.ne_zero b
+  have hw := (monic_X_sub_C b).pow (F.rootMultiplicity b)
+  refine ⟨u, _, hw.of_mul_monic_left (hFu ▸ hF), hw, hFu.trans (mul_comm _ _),
+    ((irreducible_X_sub_C b).coprime_iff_not_dvd.mpr hu).symm.pow_right, ?_, ?_⟩
+  · rw [hFu, IsRoot, eval_mul] at ha
+    exact (mul_eq_zero.mp ha).resolve_left (by simp [sub_ne_zero.mpr hab])
+  · exact dvd_iff_isRoot.mp (dvd_pow_self _ ((F.rootMultiplicity_pos hF.ne_zero).mpr hb).ne')
 
 end Polynomial.Monic

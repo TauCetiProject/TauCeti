@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Algebra.NonUnitalHom
 public import Mathlib.Algebra.Algebra.Prod
-public import Mathlib.Algebra.GroupWithZero.Idempotent
 public import Mathlib.Basic.Finite.Sum
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.Algebra.Ring.Idempotent
@@ -24,10 +23,12 @@ This is why there is no `AlgHom.inl` upstream to compose with, and what
 `AlgHom.prodFirst` provides instead. The file also records the apply lemmas of Mathlib's
 `AlgHom.prodMap`.
 
-Since `(1, 0)` is idempotent, a ring homomorphism from a product `E₁ × E₂` to a semiring with
-cancellation of nonzero factors (`IsLeftCancelMulZero`) sends it to `0` or `1`, so it factors
-through one of the two projections, and through only one when the target is nontrivial. So
+Since `(1, 0)` and `(0, 1)` have product `0` and sum `1`, a ring homomorphism from a product
+`E₁ × E₂` to a semiring without zero divisors sends one of them to `0` and the other to `1`, so it
+factors through one of the two projections, and through only one when the target is nontrivial. So
 finitely many homomorphisms out of each factor give finitely many out of the product.
+Under the same hypothesis, the factorization of an algebra map respects scalars.
+In particular, an `R`-algebra map out of `R × R` is a projection followed by the structure map.
 
 In the other direction, when the structure maps of two `R`-algebras `A` and `B` make
 `R → A × B` surjective, each structure map is surjective, and when `R → A × B` is bijective it is
@@ -51,6 +52,10 @@ an `R`-linear equivalence `R ≃ A × B`.
   factors through only one.
 * `RingHom.instFiniteProd`: finitely many homomorphisms out of each factor give finitely many out of
   the product.
+* `AlgHom.exists_eq_comp_fst_or_snd`: an algebra map out of a product factors through a
+  projection when the target has no zero divisors.
+* `AlgHom.eq_ofId_comp_fst_or_snd`: under the same hypothesis, an `R`-algebra map out of
+  `R × R` is a projection followed by the structure map.
 * `RingHom.map_algebraMap_of_forall_eq_swap`: a ring endomorphism of `A × A` acting as the swap
   fixes the image of the scalars.
 * `Algebra.algebraMap_surjective_fst_of_surjective_prod` and
@@ -235,20 +240,25 @@ theorem comp_snd_mem_union_iff [Nontrivial K] {s₁ : Set (E₁ →+* K)} {s₂ 
   simp only [Set.mem_union, Set.mem_image, comp_snd_injective.eq_iff, exists_eq_right]
   exact or_iff_right fun ⟨ψ₁, _, h⟩ ↦ comp_fst_ne_comp_snd ψ₁ ψ h
 
-/-- **A ring homomorphism from a product to a semiring with cancellation of nonzero factors
-(`IsLeftCancelMulZero`) factors through a projection.** -/
-theorem exists_eq_comp_fst_or_snd [IsLeftCancelMulZero K] (φ : E₁ × E₂ →+* K) :
+/-- **A ring homomorphism from a product to a semiring without zero divisors factors through a
+projection.** -/
+theorem exists_eq_comp_fst_or_snd [NoZeroDivisors K] (φ : E₁ × E₂ →+* K) :
     (∃ ψ : E₁ →+* K, φ = ψ.comp (RingHom.fst E₁ E₂)) ∨
       ∃ ψ : E₂ →+* K, φ = ψ.comp (RingHom.snd E₁ E₂) := by
-  -- The image of the idempotent `(1, 0)` is `0` or `1`. When it is `1`, `AlgHom.prodFirst` gives
-  -- the factorization through `fst`; when it is `0`, the image of `(0, 1)` is `1` and the same
-  -- applies after swapping the factors.
-  have hidem : IsIdempotentElem (φ (1, 0)) := by
-    rw [IsIdempotentElem, ← map_mul, Prod.mk_mul_mk, one_mul, zero_mul]
-  rcases IsIdempotentElem.iff_eq_zero_or_one.mp hidem with h | h
+  -- The images of `(1, 0)` and `(0, 1)` have product `0` and sum `1`, so one is `0` and the other
+  -- is `1`. When `φ (1, 0) = 1`, `AlgHom.prodFirst` gives the factorization through `fst`; when
+  -- `φ (0, 1) = 1`, the same applies after swapping the factors.
+  have hmul : φ (1, 0) * φ (0, 1) = 0 := by
+    rw [← map_mul, ← map_zero φ]
+    congr 1
+    ext <;> simp
+  have hadd : φ (1, 0) + φ (0, 1) = 1 := by
+    rw [← map_add, ← map_one φ]
+    congr 1
+    ext <;> simp
+  rcases mul_eq_zero.mp hmul with h | h
   · -- `φ (0, 1) = 1`, so `φ ∘ swap` factors through `fst` and `φ` through `snd`
-    have h1 : φ (0, 1) = 1 := by
-      rw [← map_one φ, show (1 : E₁ × E₂) = (1, 0) + (0, 1) by ext <;> simp, map_add, h, zero_add]
+    have h1 : φ (0, 1) = 1 := by rwa [h, zero_add] at hadd
     let φ' := (φ.comp (RingEquiv.prodComm (R := E₂) (S := E₁)).toRingHom).toNatAlgHom
     have h1' : φ' (1, 0) = 1 := by simpa [φ'] using h1
     exact .inr ⟨(φ'.prodFirst h1').toRingHom,
@@ -257,12 +267,16 @@ theorem exists_eq_comp_fst_or_snd [IsLeftCancelMulZero K] (φ : E₁ × E₂ →
         have hx : φ' x.swap = φ x := by simp [φ']
         rw [← hx]
         exact (DFunLike.congr_fun (φ'.prodFirst_comp_fst h1') x.swap).symm⟩
-  · exact .inl ⟨(φ.toNatAlgHom.prodFirst h).toRingHom,
-      RingHom.ext fun x ↦ (DFunLike.congr_fun (φ.toNatAlgHom.prodFirst_comp_fst h) x).symm⟩
+  · have h1 : φ (1, 0) = 1 := by rwa [h, add_zero] at hadd
+    exact .inl ⟨(φ.toNatAlgHom.prodFirst h1).toRingHom,
+      RingHom.ext fun x ↦ (DFunLike.congr_fun (φ.toNatAlgHom.prodFirst_comp_fst h1) x).symm⟩
 
-/-- A product of semirings with finitely many homomorphisms to a semiring with cancellation of
-nonzero factors (`IsLeftCancelMulZero`) has finitely many. -/
-instance instFiniteProd [IsLeftCancelMulZero K] [_root_.Finite (E₁ →+* K)]
+/-- A product of semirings with finitely many homomorphisms to a semiring without zero divisors has
+finitely many. Without the condition on zero divisors this fails: there is one homomorphism from `ℤ`
+to `ℕ → ℤ`, while the idempotents of `ℕ → ℤ` give infinitely many from `ℤ × ℤ`. Both finiteness
+assumptions are needed: `ℤ[X]` has infinitely many homomorphisms to `ℤ`, and composing them with
+the projection gives infinitely many from `ℤ[X] × ℤ` and from `ℤ × ℤ[X]`. -/
+instance instFiniteProd [NoZeroDivisors K] [_root_.Finite (E₁ →+* K)]
     [_root_.Finite (E₂ →+* K)] : _root_.Finite (E₁ × E₂ →+* K) :=
   _root_.Finite.of_surjective
     (Sum.elim (fun ψ : E₁ →+* K ↦ ψ.comp (RingHom.fst E₁ E₂))
@@ -279,6 +293,32 @@ theorem map_algebraMap_of_forall_eq_swap {R A : Type*} [CommSemiring R] [Semirin
   simp [hσ]
 
 end RingHom
+
+namespace AlgHom
+
+/-- An algebra map from a product to a semiring without zero divisors factors through a projection
+as an algebra map. -/
+theorem exists_eq_comp_fst_or_snd {F A C B : Type*} [CommSemiring F] [Semiring A]
+    [Algebra F A] [Semiring C] [Algebra F C] [Semiring B] [Algebra F B]
+    [NoZeroDivisors B] (φ : A × C →ₐ[F] B) :
+    (∃ ψ : A →ₐ[F] B, φ = ψ.comp (fst F A C)) ∨
+      ∃ ψ : C →ₐ[F] B, φ = ψ.comp (snd F A C) := by
+  rcases (φ : A × C →+* B).exists_eq_comp_fst_or_snd with ⟨ψ, h⟩ | ⟨ψ, h⟩ <;>
+    [left; right] <;>
+    -- Both algebra projections have the corresponding ring projection as their underlying map.
+    refine ⟨{ ψ with commutes' := fun r ↦ ?_ }, toRingHom_injective h⟩ <;>
+    simpa [h] using DFunLike.congr_fun φ.comp_algebraMap r
+
+/-- Over a target without zero divisors, every algebra map from the split quadratic algebra is a
+projection followed by the structure map. -/
+theorem eq_ofId_comp_fst_or_snd {R A : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [NoZeroDivisors A] (φ : R × R →ₐ[R] A) :
+    φ = (Algebra.ofId R A).comp (AlgHom.fst R R R) ∨
+      φ = (Algebra.ofId R A).comp (AlgHom.snd R R R) := by
+  rcases φ.exists_eq_comp_fst_or_snd with ⟨ψ, rfl⟩ | ⟨ψ, rfl⟩ <;>
+    simp [Subsingleton.elim ψ (Algebra.ofId R A)]
+
+end AlgHom
 
 namespace Algebra
 

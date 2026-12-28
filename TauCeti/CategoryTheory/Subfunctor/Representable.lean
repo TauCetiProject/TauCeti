@@ -21,6 +21,9 @@ when the represented presheaf is a subfunctor. For subfunctors of a representabl
 `yoneda.obj (op A)` on `Dᵒᵖ`, inclusion and equality are tested on the points `A ⟶ B`, and
 membership in the range of `yoneda.map q.op` is factorization through `q`.
 
+The points of a corepresentable subfunctor are the points which factor through its universal point
+(`CategoryTheory.Functor.CorepresentableBy.exists_map_homEquiv_eq_iff_mem`).
+
 For a full and faithful functor `φ : C' ⥤ C` and a sieve `R : Subfunctor H_A` cut out uniquely
 by factoring through `q : φ.obj A ⟶ b`, `CategoryTheory.Subfunctor.quotientSieveIso` identifies
 `φ ⋙ H_b ≅ R.toFunctor`.
@@ -330,3 +333,19 @@ theorem op_mem_iff_exists_universalPoint_comp_eq {B : D} (φ : A ⟶ B) :
 end Yoneda
 
 end CategoryTheory.Functor.RepresentableBy
+
+namespace CategoryTheory.Functor.CorepresentableBy
+
+variable {C : Type u} [Category.{v} C] {F : C ⥤ Type w} {V : Subfunctor F} {E A : C}
+
+/-- The points of a corepresentable subfunctor `V` of `F` are the points of `F` which factor through
+the universal point of `V`. -/
+theorem exists_map_homEquiv_eq_iff_mem (h : V.toFunctor.CorepresentableBy E) {y : F.obj A} :
+    (∃ φ : E ⟶ A, F.map φ (h.homEquiv (𝟙 E)).val = y) ↔ y ∈ V.obj A := by
+  have key (φ : E ⟶ A) : F.map φ (h.homEquiv (𝟙 E)).val = (h.homEquiv φ).val :=
+    congrArg Subtype.val (h.homEquiv_eq φ).symm
+  simp only [key]
+  exact ⟨fun ⟨φ, hφ⟩ ↦ hφ ▸ (h.homEquiv φ).property,
+    fun hy ↦ ⟨h.homEquiv.symm ⟨y, hy⟩, congrArg Subtype.val (h.homEquiv.apply_symm_apply _)⟩⟩
+
+end CategoryTheory.Functor.CorepresentableBy

@@ -25,7 +25,7 @@ For a height-one prime `v` of `ℤ` containing a prime number `p`, the localizat
 `ℤ_(v) = Localization.AtPrime v.asIdeal` is `ℤ_(p)`: a discrete valuation ring with fraction field
 `ℚ` and uniformizer `p`. These tests compute the ramification of two quadratic fields with respect
 to it, in the sense of `TauCeti.Algebra.IsUnramifiedWRT`, `TauCeti.Algebra.IsTamelyRamifiedWRT`
-and `TauCeti.Algebra.IsTotallyRamifiedWRT` (Stacks, Definition 15.113.7).
+and `TauCeti.Algebra.IsTotallyRamifiedWRT` (Stacks, Definition 15.114.7).
 
 * `ℚ(i)` is not tamely ramified with respect to `ℤ_(2)`. Here `1 + i` is a root of the Eisenstein
   polynomial `X² - 2X + 2`, so `ℤ_(2)[1 + i]` is a discrete valuation ring, hence the integral

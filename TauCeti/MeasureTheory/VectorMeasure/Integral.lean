@@ -22,6 +22,8 @@ pairing is linear over those scalars.
 Convergence in L¹ of the variation measure gives convergence of set integrals uniformly
 over all sets (`tendstoUniformly_setIntegral_of_L1`). In particular this controls an entire
 indefinite integral, including all its observation times, with one error estimate.
+Likewise, the integral of a family of functions is Lipschitz in the parameter when the family is
+Lipschitz in L¹ of the variation measure (`lipschitzWith_integral_of_lintegral_edist_le`).
 
 ## Main declarations
 
@@ -34,8 +36,12 @@ indefinite integral, including all its observation times, with one error estimat
   `|μ| ≤ C ν`, the set function `s ↦ B (·) (μ s)` is dominated by `C ‖B‖ ν`.
 * `MeasureTheory.VectorMeasure.transpose_lsmul_apply`: the set function `s ↦ (c ↦ c • μ s)`
   underlying integration of scalar functions.
+* `MeasureTheory.VectorMeasure.integral_simpleFunc_eq_sum_of_subset`: the integral of an integrable
+  simple function as a finite sum.
 * `MeasureTheory.VectorMeasure.tendstoUniformly_setIntegral_of_L1`: uniform convergence of
   set integrals under L¹ convergence for the variation measure.
+* `MeasureTheory.VectorMeasure.lipschitzWith_integral_of_lintegral_edist_le`: Lipschitz dependence
+  of the integral on a parameter, from a Lipschitz bound in L¹ for the variation measure.
 -/
 
 public section
@@ -111,12 +117,33 @@ theorem integral_smul_vectorMeasure_of_smul_right [NormedField 𝕜] [NormedAlge
         integrable_smul_measure (by simpa using hc) ENNReal.coe_ne_top]
     rw [integral_undef hf, integral_undef hf', smul_zero]
 
+/-- The integral of an integrable simple function against a vector measure, as a sum over any finite
+set containing its nonzero values. -/
+theorem integral_simpleFunc_eq_sum_of_subset [CompleteSpace G] {μ : VectorMeasure X F}
+    {B : E →L[ℝ] F →L[ℝ] G} [DecidablePred fun y : E => y ≠ 0] {f : SimpleFunc X E}
+    (hf : μ.Integrable f) {t : Finset E} (ht : {y ∈ f.range | y ≠ 0} ⊆ t) :
+    ∫ᵛ x, f x ∂[B; μ] = ∑ y ∈ t, B y (μ (f ⁻¹' {y})) := by
+  have hT := dominatedFinMeasAdditive_cbmApplyMeasure μ B
+  rw [integral_eq_setToFun, setToFun_simpleFunc_eq_setToSimpleFunc _ f hf,
+    SimpleFunc.setToSimpleFunc_eq_sum_of_subset _ hT.1.map_empty_eq_zero ht]
+  simp only [transpose_eq_cbmApplyMeasure, cbmApplyMeasure_apply]
+
 /-- If `|μ| ≤ C ν`, the set function `s ↦ B (·) (μ s)` is dominated by `C ‖B‖ ν`. -/
 theorem dominatedFinMeasAdditive_transpose_of_variation_le (μ : VectorMeasure X F)
     (B : E →L[ℝ] F →L[ℝ] G) {ν : Measure X} {C : ℝ≥0} (hμ : μ.variation ≤ C • ν) :
     DominatedFinMeasAdditive ν (μ.transpose B) (C * ‖B‖) := by
   simpa using (dominatedFinMeasAdditive_cbmApplyMeasure μ B).of_measure_le_smul
     ENNReal.coe_ne_top (by simpa only [ENNReal.smul_def] using hμ) (by positivity)
+
+/-- If the functions `f y` are integrable against `μ` and `y ↦ f y` is `C`-Lipschitz in `L¹(|μ|)`,
+then `y ↦ ∫ᵛ x, f y x ∂[B; μ]` is `‖B‖ * C`-Lipschitz. -/
+theorem lipschitzWith_integral_of_lintegral_edist_le {Y : Type*} [PseudoEMetricSpace Y]
+    {μ : VectorMeasure X F} {B : E →L[ℝ] F →L[ℝ] G} {f : Y → X → E} {C : ℝ≥0}
+    (hf : ∀ y, μ.Integrable (f y))
+    (hC : ∀ y₁ y₂, ∫⁻ x, edist (f y₁ x) (f y₂ x) ∂μ.variation ≤ C * edist y₁ y₂) :
+    LipschitzWith (‖B‖₊ * C) fun y => ∫ᵛ x, f y x ∂[B; μ] := fun y₁ y₂ => by
+  rw [ENNReal.coe_mul, mul_assoc, ← eNorm_eq_nnNorm]
+  exact (edist_integral_le_lintegral_edist (hf y₁) (hf y₂)).trans (by gcongr; exact hC y₁ y₂)
 
 section lsmul
 

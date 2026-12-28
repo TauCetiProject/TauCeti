@@ -37,11 +37,15 @@ almost everywhere the trigonometric polynomial `∑ n ∈ s, mFourier n • mFou
 * `MeasureTheory.Integrable.ae_eq_sum_mFourier_smul_mFourierCoeff`: an integrable function with
   finitely many nonzero Fourier coefficients agrees almost everywhere with a trigonometric
   polynomial.
+* `TauCeti.UnitAddTorus.eventuallyEmptyOrUniv_of_mFourierCoeff_indicator_eq_zero`: a measurable
+  set whose indicator has no Fourier coefficient off `0` is null or conull.
 * `Continuous.eq_of_mFourierCoeff_eq`: continuous functions with the same Fourier coefficients
   are equal.
 * `TauCeti.UnitAddTorus.coeFn_ae_eq_sum_mFourier_smul_mFourierCoeff`: the same for elements of
   `L²(𝕋ᵈ)` taken for the product of the Haar probability measures, the space of Mathlib's
   `UnitAddTorus.mFourierBasis`.
+* `TauCeti.UnitAddTorus.eq_of_mFourierCoeff_eq`: elements of `Lᵖ(𝕋ᵈ, E)`, `1 ≤ p ≤ ∞`, with the
+  same Fourier coefficients are equal.
 -/
 
 public section
@@ -61,7 +65,7 @@ theorem Integrable.ae_eq_zero_of_forall_mFourierCoeff_eq_zero (hf : Integrable f
     (h : ∀ n, mFourierCoeff f n = 0) : f =ᵐ[volume] 0 :=
   hf.ae_eq_zero_of_forall_integral_smul_eq_zero fun φ ↦ by
     simpa [Complex.coe_smul] using hf.integral_smul_eq_zero_of_span_closure_eq_top
-      span_mFourier_closure_eq_top (forall_mem_range.2 fun n ↦ by
+      continuous_id span_mFourier_closure_eq_top (forall_mem_range.2 fun n ↦ by
         simpa [mFourierCoeff_eq_integral_volume] using h (-n))
       ⟨fun t ↦ (φ t : ℂ), Complex.continuous_ofReal.comp φ.continuous⟩
 
@@ -111,6 +115,19 @@ end Continuous
 
 namespace TauCeti.UnitAddTorus
 
+/-- **Null or conull sets by Fourier series.** A measurable subset of the torus whose indicator
+has zero Fourier coefficient at every nonzero frequency is null or conull: the indicator is then
+almost everywhere constant. -/
+theorem eventuallyEmptyOrUniv_of_mFourierCoeff_indicator_eq_zero {s : Set (UnitAddTorus d)}
+    (hs : MeasurableSet s)
+    (h : ∀ n : d → ℤ, n ≠ 0 → mFourierCoeff (s.indicator fun _ ↦ (1 : ℂ)) n = 0) :
+    Filter.EventuallyEmptyOrUniv s (ae volume) := by
+  have hae := ((integrable_const (1 : ℂ)).indicator hs).ae_eq_sum_mFourier_smul_mFourierCoeff
+    (s := {0}) fun n hn ↦ h n (Finset.notMem_singleton.1 hn)
+  simp only [Finset.sum_singleton, mFourier_zero, one_apply, one_smul] at hae
+  exact .of_indicator_const (Filter.eventuallyConst_iff_exists_eventuallyEq.2 ⟨_, hae⟩)
+    one_ne_zero
+
 -- Mathlib's Fourier basis `mFourierBasis` lives on `L²` for the product of the Haar probability
 -- measures on the circle factors, the volume this scope gives (with the fact that it is a
 -- probability measure); use it here so that the statement applies to elements of that space.
@@ -129,5 +146,20 @@ theorem coeFn_ae_eq_sum_mFourier_smul_mFourierCoeff
   rw [← volume_eq_pi_haarAddCircle] at hf
   have h := hf.ae_eq_sum_mFourier_smul_mFourierCoeff hs
   rwa [volume_eq_pi_haarAddCircle] at h
+
+/-- **Uniqueness of Fourier coefficients in `Lᵖ(𝕋ᵈ, E)`:** two elements of `Lᵖ(𝕋ᵈ, E)`,
+`1 ≤ p ≤ ∞`, with values in a complex Banach space `E` and the same Fourier coefficients are
+equal. -/
+theorem eq_of_mFourierCoeff_eq {p : ENNReal} [Fact (1 ≤ p)]
+    {f g : Lp E p (volume : Measure (UnitAddTorus d))} (h : mFourierCoeff f = mFourierCoeff g) :
+    f = g := by
+  have hint (f : Lp E p (volume : Measure (UnitAddTorus d))) :
+      Integrable (f : UnitAddTorus d → E) (Measure.pi fun _ ↦ AddCircle.haarAddCircle) :=
+    (Lp.memLp f).integrable Fact.out
+  have hae := Integrable.ae_eq_of_forall_mFourierCoeff_eq (f := f) (g := g)
+    (by rw [volume_eq_pi_haarAddCircle]; exact hint f)
+    (by rw [volume_eq_pi_haarAddCircle]; exact hint g) (congrFun h)
+  rw [volume_eq_pi_haarAddCircle] at hae
+  exact Lp.ext hae
 
 end TauCeti.UnitAddTorus

@@ -60,7 +60,7 @@ theorem frobeniusOrbit_eq_of_mem {χ ψ : MulChar L R}
     (h : ψ ∈ TauCeti.frobeniusOrbit (Nat.card k) (Module.finrank k L) χ) :
     TauCeti.frobeniusOrbit (Nat.card k) (Module.finrank k L) ψ =
       TauCeti.frobeniusOrbit (Nat.card k) (Module.finrank k L) χ :=
-  TauCeti.frobeniusOrbit_eq_of_mem Module.finrank_pos (pow_card_pow_finrank_eq_self k χ) h
+  TauCeti.frobeniusOrbit_eq_of_mem (pow_card_pow_finrank_eq_self k χ) h
 
 /-- Every character in the Frobenius orbit of a Frobenius-regular character is Frobenius-regular. -/
 theorem isFrobeniusRegular_of_mem_frobeniusOrbit {χ ψ : MulChar L R}

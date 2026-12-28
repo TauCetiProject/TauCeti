@@ -430,6 +430,10 @@ theorem isSemistable_iff_of_iso {X Y : C} (e : X ≅ Y) : W.IsSemistable X ↔ W
     exact hA.slope_le_of_mono (i ≫ e.inv) hY
   exact ⟨transport e, transport e.symm⟩
 
+/-- Semistability is invariant under isomorphism. -/
+instance : ObjectProperty.IsClosedUnderIsomorphisms W.IsSemistable :=
+  ⟨fun e h ↦ (isSemistable_iff_of_iso e).1 h⟩
+
 /-- The predicate `IsStable` is invariant under isomorphism of objects. -/
 theorem isStable_iff_of_iso {X Y : C} (e : X ≅ Y) : W.IsStable X ↔ W.IsStable Y := by
   have transport {A B : C} (e : A ≅ B) (hA : W.IsStable A) : W.IsStable B := by

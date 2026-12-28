@@ -39,6 +39,9 @@ distances near the origin by factors arbitrarily close to one preserves them on 
 * `TauCeti.exists_eventuallyEq_linearIsometry_add_of_mem_nhds`: a map preserving distances
   on a neighborhood agrees there locally with a translated linear isometry.
 
+* `LinearMap.translation_eq_zero_of_eventually_norm_add_eq`: a translated linear map preserving
+  norms locally into a strictly convex target has zero translation.
+
 ## References for the neighborhood version
 
 * B. Kleiner and J. Lott, *Notes on Perelman's papers*, Theorem 41.2 (Case 2).
@@ -175,3 +178,55 @@ theorem exists_eventuallyEq_linearIsometry_add_of_mem_nhds {E F : Type*}
   simpa only [A, add_sub_cancel, sub_eq_iff_eq_add] using hL hy
 
 end TauCeti
+
+namespace LinearMap
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [StrictConvexSpace ℝ F]
+
+/-- A translated linear map into a strictly convex real normed space that preserves
+norms on a neighborhood has zero translation vector. -/
+theorem translation_eq_zero_of_eventually_norm_add_eq (L : E →ₗ[ℝ] F)
+    {c x : E} {b : F} (h : ∀ᶠ y in 𝓝 x, ‖L (y - c) + b‖ = ‖y - c‖) : b = 0 := by
+  -- Rescale the radial displacement so the resulting norm is constant along a line near `1`.
+  have hpath : Tendsto (fun t : ℝ ↦ c + t⁻¹ • (x - c)) (𝓝 1) (𝓝 x) := by
+    have ht : ContinuousAt (fun t : ℝ ↦ c + t⁻¹ • (x - c)) 1 :=
+      continuousAt_const.add ((continuousAt_inv₀ one_ne_zero).smul continuousAt_const)
+    simpa only [inv_one, one_smul, show c + (x - c) = x by abel] using ht.tendsto
+  have hnear : ∀ᶠ t : ℝ in 𝓝 1, ‖L (x - c) + t • b‖ = ‖x - c‖ := by
+    filter_upwards [hpath.eventually h, Ioi_mem_nhds zero_lt_one] with t ht ht0
+    have he : ‖t⁻¹ • L (x - c) + b‖ = ‖t⁻¹ • (x - c)‖ := by
+      simpa only [add_sub_cancel_left, map_smul] using ht
+    have ht' : t ≠ 0 := ne_of_gt ht0
+    calc
+      ‖L (x - c) + t • b‖ = ‖t • (t⁻¹ • L (x - c) + b)‖ := by
+        rw [smul_add, smul_smul, mul_inv_cancel₀ ht', one_smul]
+      _ = ‖t • (t⁻¹ • (x - c))‖ := by rw [norm_smul, norm_smul, he]
+      _ = ‖x - c‖ := by rw [smul_smul, mul_inv_cancel₀ ht', one_smul]
+  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.mp hnear
+  let u := L (x - c) + (1 - δ / 2) • b
+  let v := L (x - c) + (1 + δ / 2) • b
+  have hu : ‖u‖ = ‖x - c‖ := hball _ (by
+    rw [Metric.mem_ball, Real.dist_eq, sub_sub_cancel_left, abs_neg, abs_of_pos (half_pos hδ)]
+    linarith)
+  have hv : ‖v‖ = ‖x - c‖ := hball _ (by
+    rw [Metric.mem_ball, Real.dist_eq, add_sub_cancel_left, abs_of_pos (half_pos hδ)]
+    linarith)
+  by_contra hb
+  have huv : u ≠ v := by
+    intro he
+    have hd : (1 - δ / 2) • b = (1 + δ / 2) • b := add_left_cancel he
+    have hz : δ • b = 0 := by
+      rw [show δ = (1 + δ / 2) - (1 - δ / 2) by ring, sub_smul, hd, sub_self]
+    exact (smul_eq_zero.mp hz).elim (ne_of_gt hδ) hb
+  have hmid : (1 / 2 : ℝ) • (u + v) = L (x - c) + b := by
+    dsimp only [u, v]
+    module
+  have hlt := (norm_midpoint_lt_iff (hu.trans hv.symm)).2 huv
+  rw [hmid, hu] at hlt
+  have hx := hball 1 (Metric.mem_ball_self hδ)
+  simp only [one_smul] at hx
+  rw [hx] at hlt
+  exact lt_irrefl _ hlt
+
+end LinearMap

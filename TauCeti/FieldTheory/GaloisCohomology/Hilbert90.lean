@@ -10,8 +10,10 @@ public import Mathlib.RepresentationTheory.Homological.ContCohomology.Basic
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Extension
 public import TauCeti.FieldTheory.GaloisCohomology.Coefficients
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteQuotient.Colimit
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Pi
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Transgression
+import TauCeti.FieldTheory.Galois.OpenSubgroup
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
 
 /-!
@@ -30,12 +32,19 @@ Specialised to a separable closure this is Hilbert 90 for the absolute Galois gr
 
 The proof passes to finite layers. An open normal subgroup `U` of `Gal(L/K)` has a fixed field `F`
 that is finite Galois over `K`; the infinite Galois correspondence identifies `Gal(L/K) ⧸ U` with
-`Gal(F/K)` (`InfiniteGalois.normalAutEquivQuotient`), and the units of `L` fixed by `U` are the
-units of `F`. Through these two identifications a `1`-cocycle of the finite layer becomes a
+`Gal(F/K)` (`InfiniteGalois.quotientOpenNormalSubgroupEquiv`), and the units of `L` fixed by `U`
+are the units of `F`. Through these two identifications a `1`-cocycle of the finite layer becomes a
 multiplicative `1`-cocycle `Gal(F/K) → Fˣ`, which is a coboundary by Noether's form of Hilbert 90,
 `groupCohomology.isMulCoboundary₁_of_isMulCocycle₁_of_aut_to_units`. The vanishing then passes to
 `Gal(L/K)` because every continuous class is inflated from a finite layer,
 `TauCeti.ContCohomology.subsingleton_H1_of_forall_openNormalSubgroup`.
+
+Hilbert 90 extends coordinatewise to a finite power `∏_{i : ι} (Kˢ)ˣ`
+(`TauCeti.ContCohomology.subsingleton_H1_pi`). A torus `S` over `K` split by a Galois extension
+`E/K` inside `Kˢ` has the Galois module `X ⊗ (Kˢ)ˣ` with `X = X_*(S)`, and the subgroup
+`G_E` fixing `E` acts trivially on `X`, so a basis of `X` identifies `X ⊗ (Kˢ)ˣ` with such a
+power as a `G_E`-module. Hence `H¹(G_E, X ⊗ (Kˢ)ˣ) = 0`, and the inflation-restriction sequence
+makes inflation from `Gal(E/K) = G_K ⧸ G_E` bijective on `H¹` and injective on `H²`.
 
 For a finite group `H` of automorphisms of `L`, embedded in `Gal(L/K)` by `f`, Artin's theorem
 identifies `H` with the Galois group of `L` over the fixed field of the image of `f`, so Noether's
@@ -58,7 +67,13 @@ Hilbert 90 gives `H¹(H, Lˣ) = 0` without any finiteness assumption on `L/K`.
   a subextension, equivalently for every closed subgroup `N` of `G_K`.
 * `TauCeti.explicitInfl2_unitsCoeff_injective`: consequently inflation from `G_K ⧸ N` into
   `H²(G_K, (Kˢ)ˣ)` is injective for every closed normal subgroup `N`.
-* `TauCeti.hilbert90`: the preceding vanishing for Mathlib's canonical continuous cohomology.
+* `TauCeti.subsingleton_H1_of_addEquiv_pi_unitsCoeff`: Hilbert 90 for split tori. If a closed
+  subgroup `N` of `G_K` acts on a discrete module `M` as on a finite power `∏_{i : ι} (Kˢ)ˣ`, then
+  `H¹(N, M) = 0`.
+* `TauCeti.explicitInfl1_bijective_of_addEquiv_pi_unitsCoeff`,
+  `TauCeti.explicitInfl2_injective_of_addEquiv_pi_unitsCoeff`: for such `M` and `N` normal,
+  inflation from `G_K ⧸ N` is bijective on `H¹` and injective on `H²`.
+* `TauCeti.hilbert90`: `H¹(G_K, (Kˢ)ˣ) = 0` for Mathlib's canonical continuous cohomology.
 
 ## References
 
@@ -84,16 +99,13 @@ theorem isCoboundary₁_of_isCocycle₁_of_quotient_to_fixedPoints (U : OpenNorm
     {f : Gal(L/K) ⧸ U.toSubgroup → FixedPoints.addSubgroup U.toSubgroup (Additive Lˣ)}
     (hf : IsCocycle₁ f) : IsCoboundary₁ f := by
   -- The fixed field `F` of `U` is finite Galois over `K`, with group `Gal(L/K) ⧸ U`.
-  let H : ClosedSubgroup Gal(L/K) := ⟨U.toSubgroup, U.toOpenSubgroup.isClosed⟩
   let F := IntermediateField.fixedField U.toSubgroup
-  have : FiniteDimensional K F := by
-    refine (InfiniteGalois.isOpen_iff_finite F).1 ?_
-    rw [InfiniteGalois.fixingSubgroup_fixedField H]
-    exact U.isOpen
-  let e : Gal(L/K) ⧸ U.toSubgroup ≃* Gal(F/K) := InfiniteGalois.normalAutEquivQuotient H
-  have he (σ : Gal(L/K)) (x : F) : ((e σ x : F) : L) = σ x := by
-    rw [InfiniteGalois.normalAutEquivQuotient_apply]
-    exact AlgEquiv.restrictNormal_commutes σ F x
+  have : FiniteDimensional K F :=
+    IntermediateField.finiteDimensional_fixedField_of_isOpen U.isOpen
+  let e : Gal(L/K) ⧸ U.toSubgroup ≃* Gal(F/K) :=
+    InfiniteGalois.quotientOpenNormalSubgroupEquiv U
+  have he (σ : Gal(L/K)) (x : F) : ((e σ x : F) : L) = σ x :=
+    InfiniteGalois.coe_quotientOpenNormalSubgroupEquiv_apply U σ x
   -- A unit of `L` fixed by `U` is a unit of `F`.
   have hmem (m : FixedPoints.addSubgroup U.toSubgroup (Additive Lˣ)) :
       ((m : Additive Lˣ).toMul : L) ∈ F :=
@@ -259,6 +271,51 @@ theorem explicitInfl2_unitsCoeff_injective (N : Subgroup (AbsoluteGaloisGroup K)
     Function.Injective (explicitInfl2 (AbsoluteGaloisGroup K) (UnitsCoeff K) N) :=
   have := subsingleton_H1_unitsCoeff_of_isClosed K N hN
   explicitInfl2_injective_of_subsingleton _ _ N hN
+
+section SplitTorus
+
+variable {K} {ι : Type*} [Finite ι] {M : Type*} [AddCommGroup M] [TopologicalSpace M]
+  [DiscreteTopology M] [DistribMulAction (AbsoluteGaloisGroup K) M]
+  [ContinuousSMul (AbsoluteGaloisGroup K) M] {N : Subgroup (AbsoluteGaloisGroup K)}
+
+/-- **Hilbert 90 for split tori.** Let `N` be a closed subgroup of `G_K`, let `M` be a discrete
+`G_K`-module, and let `e : M ≃+ ∏_{i : ι} (Kˢ)ˣ`, for a finite index type `ι`, commute with the
+action of every element of `N`, with `G_K` acting coordinatewise on the product. Then
+`H¹(N, M) = 0`. -/
+theorem subsingleton_H1_of_addEquiv_pi_unitsCoeff
+    (hN : IsClosed (N : Set (AbsoluteGaloisGroup K))) (e : M ≃+ (ι → UnitsCoeff K))
+    (he : ∀ n ∈ N, ∀ m : M, e (n • m) = n • e m) :
+    Subsingleton (H1 N M) := by
+  have := subsingleton_H1_unitsCoeff_of_isClosed K N hN
+  exact (explicitMap1Equiv N M N (ι → UnitsCoeff K) (ContinuousMulEquiv.refl N) e
+    continuous_of_discreteTopology continuous_of_discreteTopology
+    fun n m ↦ he n n.property m).toEquiv.subsingleton_congr.2 inferInstance
+
+/-- **Inflation is bijective on `H¹` for a split torus.** Let `N` be a closed normal subgroup of
+`G_K`, let `M` be a discrete `G_K`-module on whose `N`-invariants `G_K ⧸ N` acts continuously,
+and let `e : M ≃+ ∏_{i : ι} (Kˢ)ˣ`, for a finite index type `ι`, commute with the action of every
+element of `N`. Then inflation `H¹(G_K ⧸ N, M ^ N) → H¹(G_K, M)` is bijective. -/
+theorem explicitInfl1_bijective_of_addEquiv_pi_unitsCoeff [N.Normal]
+    [ContinuousSMul (AbsoluteGaloisGroup K ⧸ N) (FixedPoints.addSubgroup N M)]
+    (hN : IsClosed (N : Set (AbsoluteGaloisGroup K))) (e : M ≃+ (ι → UnitsCoeff K))
+    (he : ∀ n ∈ N, ∀ m : M, e (n • m) = n • e m) :
+    Function.Bijective (explicitInfl1 (AbsoluteGaloisGroup K) M N) :=
+  have := subsingleton_H1_of_addEquiv_pi_unitsCoeff hN e he
+  explicitInfl1_bijective_of_subsingleton _ _ N
+
+/-- **Inflation is injective on `H²` for a split torus.** Let `N` be a closed normal subgroup of
+`G_K`, let `M` be a discrete `G_K`-module on whose `N`-invariants `G_K ⧸ N` acts continuously,
+and let `e : M ≃+ ∏_{i : ι} (Kˢ)ˣ`, for a finite index type `ι`, commute with the action of every
+element of `N`. Then inflation `H²(G_K ⧸ N, M ^ N) → H²(G_K, M)` is injective. -/
+theorem explicitInfl2_injective_of_addEquiv_pi_unitsCoeff [N.Normal]
+    [ContinuousSMul (AbsoluteGaloisGroup K ⧸ N) (FixedPoints.addSubgroup N M)]
+    (hN : IsClosed (N : Set (AbsoluteGaloisGroup K))) (e : M ≃+ (ι → UnitsCoeff K))
+    (he : ∀ n ∈ N, ∀ m : M, e (n • m) = n • e m) :
+    Function.Injective (explicitInfl2 (AbsoluteGaloisGroup K) M N) :=
+  have := subsingleton_H1_of_addEquiv_pi_unitsCoeff hN e he
+  explicitInfl2_injective _ _ N
+
+end SplitTorus
 
 /-- **Hilbert 90 for the absolute Galois group**, stated for Mathlib's canonical continuous
 cohomology: `H¹(G_K, (Kˢ)ˣ) = 0` (NSW (6.2.1)). This is the form in which the vanishing feeds

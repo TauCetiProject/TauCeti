@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 public import TauCeti.RingTheory.Ideal.Operations
 public import TauCeti.RingTheory.DividedPowers.FactorialDvdPowIdeal
 public import TauCeti.RingTheory.DividedPowers.RationalPreEnvelope.Basic
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 
 /-!
 # The completed divided power envelope
@@ -302,9 +303,7 @@ theorem subsingleton_of_natCast_eq_zero {p q : ℕ} {T : Type*} [CommRing T] {J 
 /-- For `p ≠ 0`, the completed divided power envelope of the empty set in `S ⧸ (p)` is trivial. -/
 theorem subsingleton_quotient_span_natCast {p : ℕ} {S : Type*} [CommRing S] (hp : p ≠ 0) :
     Subsingleton (completedPDEnvelope p (∅ : Set (S ⧸ Ideal.span {(p : S)}))) :=
-  subsingleton_of_natCast_eq_zero hp <| by
-    rw [← map_natCast (Ideal.Quotient.mk (Ideal.span {(p : S)})), Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.subset_span rfl
+  subsingleton_of_natCast_eq_zero hp (Ideal.Quotient.natCast_singleton_self p)
 
 end completedPDEnvelope
 

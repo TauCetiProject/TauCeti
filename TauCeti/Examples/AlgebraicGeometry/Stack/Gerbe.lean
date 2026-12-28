@@ -1,0 +1,65 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Stack.Classifying.Basic
+public import TauCeti.AlgebraicGeometry.Stack.Gerbe
+
+/-!
+# Classifying stacks and the affine line as gerbes
+
+* For an fppf sheaf of groups `G` on schemes, the classifying stack `BG` is a gerbe over the
+  terminal stack `Spec ℤ` (`StackInGroupoids.classifying.isGerbeOver_terminal_lift`).
+* If `G` is not trivial, no morphism to `BG` from a stack in groupoids with thin fibres, such as an
+  fppf sheaf, in particular not the morphism from `Spec ℤ` given by the trivial torsor, makes its
+  source a gerbe over `BG`
+  (`not_isGerbeOver_classifying`): the automorphisms of the trivial torsor do not lift.
+* The affine line over a field is a gerbe over some algebraic space, namely itself, and it does not
+  satisfy the condition `Pseudofunctor.IsGerbe` of being a gerbe over `Spec ℤ`: the points `0` and
+  `1` are not fppf-locally isomorphic (`isGerbeOverSomeSpace_and_not_isGerbe_affineLine`).
+-/
+
+public noncomputable section
+
+open CategoryTheory Opposite AlgebraicGeometry Bicategory
+open scoped Polynomial Pseudofunctor.StrongTrans
+
+universe u
+
+namespace TauCeti.GerbeExample
+
+open TauCeti.AlgebraicGeometry StackInGroupoids
+
+section Classifying
+
+variable (G : Sheaf Scheme.fppfTopology.{u} GrpCat.{u})
+
+/-- If `G` has a nontrivial section over some scheme, then no morphism `p : X ⟶ BG` from a stack
+in groupoids `X` with thin fibres, for instance an fppf sheaf, is a gerbe. -/
+theorem not_isGerbeOver_classifying {T : Scheme.{u}} [Nontrivial (G.obj.obj (op T))]
+    {X : StackInGroupoids.{u}}
+    (hX : ∀ S : Scheme.{u}, Quiver.IsThin (X.toSchPseudofunctor.obj (.mk (op S))))
+    (p : X.Hom (classifying G)) :
+    ¬ p.IsGerbeOver := fun hp ↦
+  classifying.not_isThin G T (hp.isThin hX T)
+
+end Classifying
+
+/-- The affine line over a field `k` is a gerbe over an algebraic space, itself, and is not a gerbe
+over `Spec ℤ`, since it has two distinct points over `Spec k`. -/
+theorem isGerbeOverSomeSpace_and_not_isGerbe_affineLine (k : Type u) [Field k] :
+    (ofScheme (Spec (.of k[X]))).IsGerbeOverSomeSpace ∧
+      ¬ (ofScheme (Spec (.of k[X]))).toSchPseudofunctor.IsGerbe Scheme.fppfTopology := by
+  refine ⟨isGerbeOverSomeSpace_ofSheaf (Spaces.IsAlgebraicSpace.yoneda_obj _), fun h ↦ ?_⟩
+  have hsub : Subsingleton (Spec (.of k) ⟶ Spec (.of k[X])) :=
+    ((isGerbe_ofSheaf_iff _).1 h (Spec (.of k))).2
+  have h01 := Spec.map_injective (Subsingleton.elim
+    (Spec.map (CommRingCat.ofHom (Polynomial.evalRingHom (0 : k))))
+    (Spec.map (CommRingCat.ofHom (Polynomial.evalRingHom (1 : k)))))
+  have := congrArg (fun φ : CommRingCat.of k[X] ⟶ CommRingCat.of k ↦ φ.hom Polynomial.X) h01
+  simp at this
+
+end TauCeti.GerbeExample

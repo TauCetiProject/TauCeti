@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.TemperleyLieb.Category.Monoidal
 public import TauCeti.Algebra.TemperleyLieb.Category.Symmetry
-public import TauCeti.CategoryTheory.Dagger.Basic
+public import TauCeti.CategoryTheory.Dagger.Monoidal
 public import TauCeti.Combinatorics.PlanarMatching.HalfDiagram.Glue
+import Mathlib.LinearAlgebra.Basis.Bilinear
+import TauCeti.CategoryTheory.Monoidal.Linear
 
 /-!
 # The vertical reflection dagger on the linear Temperley–Lieb category
@@ -18,6 +21,10 @@ public import TauCeti.Combinatorics.PlanarMatching.HalfDiagram.Glue
 
 The dagger uses `TauCeti.TLCat.verticalReflectHom`, which fixes the coefficients and
 reverses composition by `TauCeti.TLCat.verticalReflectHom_comp`.
+
+* `TauCeti.TLCat.verticalReflectHom_tensorHom` and `TauCeti.TLCat.instDaggerMonoidalCategory`:
+  vertical reflection preserves tensor products, in the same order, so it is a contravariant
+  monoidal involution.
 
 * `TauCeti.TLCat.dagger_diagBasis_glue`, `TauCeti.TLCat.star_of_diagBasis_glue`: turning the
   diagram glued from two half-diagrams upside down exchanges the two halves.
@@ -30,7 +37,7 @@ reverses composition by `TauCeti.TLCat.verticalReflectHom_comp`.
 
 public section
 
-open CategoryTheory
+open CategoryTheory MonoidalCategory
 
 namespace TauCeti.TLCat
 
@@ -69,6 +76,51 @@ theorem star_smul_end (X : TLCat R δ) (r : R) (x : End X) :
     star (r • x) = r • star x := by
   ext
   simp only [End.star_asHom, End.smul_asHom, dagger_smul_eq_smul_dagger]
+
+/-! ### Vertical reflection is monoidal -/
+
+/-- **Vertical reflection preserves tensor products**: turning a juxtaposition upside down turns
+each factor upside down and keeps their order. -/
+@[simp]
+theorem verticalReflectHom_tensorHom {n m n' m' : ℕ} (f : (of n : TLCat R δ) ⟶ of m)
+    (g : (of n' : TLCat R δ) ⟶ of m') :
+    verticalReflectHom (n + n') (m + m') (f ⊗ₘ g) =
+      verticalReflectHom n m f ⊗ₘ verticalReflectHom n' m' g := by
+  -- Both sides are bilinear in `f` and `g`, so it suffices to compare them on diagrams.
+  let reflectAfter := (tensorHomLinear (R := R) (W := (of n : TLCat R δ)) (X := of m)
+    (Y := of n') (Z := of m')).compr₂ (verticalReflectHom (n + n') (m + m')).toLinearMap
+  let reflectBefore := (tensorHomLinear (R := R) (W := (of m : TLCat R δ)) (X := of n)
+    (Y := of m') (Z := of n')).compl₁₂ (verticalReflectHom n m).toLinearMap
+      (verticalReflectHom n' m').toLinearMap
+  suffices h : reflectAfter = reflectBefore by
+    simpa [reflectAfter, reflectBefore] using LinearMap.ext_iff₂.mp h f g
+  apply LinearMap.ext_basis (diagBasis (of n) (of m)) (diagBasis (of n') (of m'))
+  intro x y
+  simp only [reflectAfter, reflectBefore, LinearMap.compr₂_apply, LinearMap.compl₁₂_apply,
+    tensorHomLinear_apply, LinearEquiv.coe_toLinearMap]
+  rw [diagBasis_eq_linearize_map, diagBasis_eq_linearize_map, ← linearize_map_tensorHom,
+    verticalReflectHom_linearize_map, verticalReflectHom_linearize_map,
+    verticalReflectHom_linearize_map]
+  exact (congrArg (linearize R δ).map
+    (TLDiagCat.hom_ext (TLDiagram.verticalReflect_tensor _ _))).trans (linearize_map_tensorHom _ _)
+
+/-- **The linear Temperley–Lieb category is dagger monoidal**: vertical reflection is a
+contravariant involution that preserves tensor products of morphisms, and the structure
+isomorphisms, being transports, are unitary. -/
+instance instDaggerMonoidalCategory : DaggerMonoidalCategory (TLCat R δ) where
+  dagger_whiskerLeft X Y Z f := by
+    obtain ⟨n⟩ := X; obtain ⟨m⟩ := Y; obtain ⟨p⟩ := Z
+    rw [← id_tensorHom, ← id_tensorHom]
+    simp only [tensorObj_of, dagger_eq_verticalReflectHom, verticalReflectHom_tensorHom,
+      verticalReflectHom_id]
+  dagger_whiskerRight {X Y} f Z := by
+    obtain ⟨n⟩ := X; obtain ⟨m⟩ := Y; obtain ⟨p⟩ := Z
+    rw [← tensorHom_id, ← tensorHom_id]
+    simp only [tensorObj_of, dagger_eq_verticalReflectHom, verticalReflectHom_tensorHom,
+      verticalReflectHom_id]
+  isUnitary_associator _ _ _ := by rw [associator_hom]; exact isUnitary_eqToHom _
+  isUnitary_leftUnitor _ := by rw [leftUnitor_hom]; exact isUnitary_eqToHom _
+  isUnitary_rightUnitor _ := by rw [rightUnitor_hom]; exact isUnitary_eqToHom _
 
 /-! ### Diagrams glued from half-diagrams -/
 

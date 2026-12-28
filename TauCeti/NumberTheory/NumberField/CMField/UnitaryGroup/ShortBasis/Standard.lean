@@ -20,7 +20,8 @@ adelic unitary group of the standard form `⟨1, …, 1⟩` on `E^n`.
   (`TauCeti.finiteAdelicUnitaryGroup.exists_inv_mul_mem_integralAdeles_norm_le`).
 * If a nonzero `d` lies in the different of `E`, then for every adele `(z, y)` there is `a ∈ E`
   with `y - a` integral and `|z_w - a| ≤ 2 f² |d|_w` at every infinite place `w`
-  (`TauCeti.NumberField.exists_sub_mem_integralAdeles_norm_sub_embedding_le`).
+  (`TauCeti.NumberField.exists_sub_mem_integralAdeles_norm_sub_embedding_le`), and entrywise
+  for matrices (`TauCeti.NumberField.exists_matrix_sub_mem_integralAdeles_norm_le`).
 
 The first is the short basis of the lattice `E^n ∩ g Ô^n` of the standard space moved by `g`,
 which is definite and so has first minimum one
@@ -123,6 +124,25 @@ theorem exists_sub_mem_integralAdeles_norm_sub_embedding_le {d : E} (hd₀ : d �
     rw [map_add]
     field_simp
     ring
+
+/-- **Effective approximation of adelic matrices.** If a nonzero `d` lies in the different of
+`E`, then for every matrix `z` over `E_∞` and every matrix `y` over `𝔸_f` there is a matrix `P`
+over `E` with `y - P` integral and every entry of `z - P` of size at most
+`[E : ℚ]² / 2 · |w.embedding d|` at every infinite place `w`. -/
+theorem exists_matrix_sub_mem_integralAdeles_norm_le {m n : Type*} {d : E} (hd₀ : d ≠ 0)
+    (hd : d ∈ (differentIdeal ℤ (𝓞 E) : FractionalIdeal (𝓞 E)⁰ E))
+    (z : Matrix m n (InfiniteAdeleRing E)) (y : Matrix m n 𝔸ᶠ[E]) :
+    ∃ P : Matrix m n E,
+      (∀ i j, (y - P.map (algebraMap E 𝔸ᶠ[E])) i j ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) ∧
+      ∀ w : InfinitePlace E, ∀ i j,
+        ‖((z - P.map (algebraMap E (InfiniteAdeleRing E))).map
+          (infiniteAdeleToComplex E w)) i j‖ ≤ finrank ℚ E ^ 2 / 2 * ‖w.embedding d‖ := by
+  choose P hP₁ hP₂ using fun i j ↦ exists_sub_mem_integralAdeles_norm_sub_embedding_le hd₀ hd
+    (fun w ↦ infiniteAdeleToComplex E w (z i j)) (y i j)
+  refine ⟨Matrix.of P, hP₁, fun w i j ↦ ?_⟩
+  rw [Matrix.map_apply, Matrix.sub_apply, map_sub, Matrix.map_apply, Matrix.of_apply,
+    ← RingHom.comp_apply (infiniteAdeleToComplex E w), infiniteAdeleToComplex_comp_algebraMap]
+  exact hP₂ i j w
 
 end NumberField
 

@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Subalgebra.Basic
+public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
+import TauCeti.Algebra.Group.Submonoid.Units
 
 /-!
 # Basic API for the general linear group
@@ -19,10 +22,15 @@ Supplements to `Mathlib.LinearAlgebra.GeneralLinearGroup.Basic`.
 * `LinearMap.GeneralLinearGroup.ofLinearEquiv_one`: `ofLinearEquiv` sends the identity equivalence
   to the identity.
 * `LinearMap.GeneralLinearGroup.ofLinearEquiv_pow`: `ofLinearEquiv` sends powers to powers.
+* `LinearMap.GeneralLinearGroup.congrLinearEquiv_smul_apply`: transport along a linear equivalence
+  `e` is compatible with the actions, `congrLinearEquiv e g • e x = e (g • x)`.
 * `LinearMap.GeneralLinearGroup.congrLinearEquiv_toLinearEquiv`: transporting along the linear
   equivalence underlying `h` is conjugation by `h`.
 * `Module.End.units_inv_apply_apply`, `Module.End.units_apply_inv_apply`: a unit of `Module.End R M`
   and its inverse undo each other on vectors.
+* `Subalgebra.map_units_congrLinearEquiv`: conjugating by a linear equivalence `e` carries the
+  units of a subalgebra of `Module.End R M` to the units of its image, a case of
+  `Submonoid.units_map_mulEquiv`.
 -/
 
 public section
@@ -30,6 +38,10 @@ public section
 namespace LinearMap.GeneralLinearGroup
 
 variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+
+/-- Applying the general linear group equivalence gives the underlying linear equivalence. -/
+theorem generalLinearEquiv_apply (g : GeneralLinearGroup R M) :
+    generalLinearEquiv R M g = g.toLinearEquiv := rfl
 
 /-- The endomorphism underlying the general-linear-group element of a linear equivalence is that
 equivalence. Mathlib's `coe_ofLinearEquiv` records this only for the underlying function. -/
@@ -49,6 +61,12 @@ theorem ofLinearEquiv_pow (f : M ≃ₗ[R] M) (n : ℕ) :
   induction n with
   | zero => rw [pow_zero, pow_zero, ofLinearEquiv_one]
   | succ n ih => rw [pow_succ, pow_succ, ofLinearEquiv_mul, ih]
+
+/-- Transport along a linear equivalence `e` is compatible with the actions of the general linear
+groups: the transport of `g` sends `e x` to `e (g • x)`. -/
+theorem congrLinearEquiv_smul_apply {N : Type*} [AddCommMonoid N] [Module R N] (e : M ≃ₗ[R] N)
+    (g : GeneralLinearGroup R M) (x : M) : congrLinearEquiv e g • e x = e (g • x) := by
+  simp [Units.smul_def]
 
 /-- Transporting an automorphism along the linear equivalence underlying `h` is conjugation by
 `h`. -/
@@ -78,3 +96,25 @@ theorem units_apply_inv_apply (a : (Module.End R M)ˣ) (m : M) :
   rw [← _root_.mul_apply_eq_comp, Units.mul_inv, _root_.one_apply_eq_self]
 
 end Module.End
+
+namespace Subalgebra
+
+variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N]
+
+/-- Conjugating by a linear equivalence carries the units of a subalgebra to the units of its
+image. -/
+theorem map_units_congrLinearEquiv (C : Subalgebra R (Module.End R M)) (e : M ≃ₗ[R] N) :
+    (C.toSubmonoid.units).map
+        (LinearMap.GeneralLinearGroup.congrLinearEquiv e).toMonoidHom =
+      (C.map (e.conjAlgEquiv R : Module.End R M →ₐ[R] Module.End R N)).toSubmonoid.units := by
+  -- transport along `e` is the map of unit groups induced by conjugation by `e`
+  have h : Units.mapEquiv (e.conjAlgEquiv R : Module.End R M ≃* Module.End R N) =
+      LinearMap.GeneralLinearGroup.congrLinearEquiv e := by
+    -- both send `g` to the endomorphism `e ∘ g ∘ e⁻¹`
+    ext; rfl
+  rw [← h, ← Submonoid.units_map_mulEquiv]
+  -- the underlying submonoid of `C.map f` is `C.toSubmonoid.map f` by definition
+  rfl
+
+end Subalgebra

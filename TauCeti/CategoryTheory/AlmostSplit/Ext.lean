@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.AlmostSplit.Sequence
 public import TauCeti.CategoryTheory.Exact.YonedaExt.Abelian.Derived
+import TauCeti.Algebra.Homology.Ext.Presentation
 import TauCeti.CategoryTheory.AlmostSplit.Minimal
 import TauCeti.CategoryTheory.Exact.YonedaExt.AlmostSplit
 
@@ -24,13 +25,12 @@ contravariant long exact Ext sequence. No finiteness or linearity assumption is 
 When the right-hand end has a local endomorphism ring, the same condition characterizes almost-split
 sequences (`CategoryTheory.ShortComplex.ShortExact.isAlmostSplit_iff_extClass`).
 
-For an almost-split sequence with endpoints `X` and `Z` and extension class `δ`,
-pushforward kills `δ` along every radical morphism out of `X`, and pullback kills `δ`
-along every radical morphism into `Z`. When `Z` admits a projective presentation,
-the classes in `Ext¹(Z, X)` killed by the radical of `End X` are precisely the
-pushforwards of `δ` by endomorphisms of `X`. The pullbacks of `δ` by endomorphisms of
-`Z` similarly form the annihilator of the radical of `End Z`. Both descriptions follow
-from the corresponding results for Yoneda extensions by comparison with derived Ext.
+For an almost-split sequence with endpoints `X` and `Z` and extension class `δ`, pushforward
+kills `δ` along every radical morphism out of `X`, and pullback kills `δ` along every radical
+morphism into `Z`. The classes in `Ext¹(Z, X)` killed by the radical of `End X` are precisely the
+pushforwards of `δ` by endomorphisms of `X`. The pullbacks of `δ` by endomorphisms of `Z`
+similarly form the annihilator of the radical of `End Z`. Both descriptions follow from the
+corresponding results for Yoneda extensions by comparison with derived Ext.
 
 ## References
 
@@ -108,7 +108,7 @@ theorem comp_extClass_of_mem_jacobsonRadical (hS : S.ShortExact) (hp : IsRightAl
 /-- Every nonzero class with the same right endpoint can be pushed forward to the
 class of a short exact sequence whose last map is right almost split. -/
 theorem exists_postcomp_eq_extClass_of_isRightAlmostSplit (hS : S.ShortExact)
-    (hg : IsRightAlmostSplit S.g) {X : C} [Nonempty (CategoryTheory.ProjectivePresentation S.X₃)]
+    (hg : IsRightAlmostSplit S.g) {X : C}
     {α : Ext.{w} S.X₃ X 1} (hα : α ≠ 0) :
     ∃ a : X ⟶ S.X₁, α.comp (Ext.mk₀ a) (add_zero 1) = hS.extClass := by
   let e := Extension.ofShortExact S hS
@@ -124,7 +124,7 @@ theorem exists_postcomp_eq_extClass_of_isRightAlmostSplit (hS : S.ShortExact)
 /-- Every nonzero class with the same left endpoint can be pulled back to the
 class of a short exact sequence whose first map is left almost split. -/
 theorem exists_precomp_eq_extClass_of_isLeftAlmostSplit (hS : S.ShortExact)
-    (hf : IsLeftAlmostSplit S.f) {Z : C} [Nonempty (CategoryTheory.ProjectivePresentation Z)]
+    (hf : IsLeftAlmostSplit S.f) {Z : C}
     {α : Ext.{w} Z S.X₁ 1} (hα : α ≠ 0) :
     ∃ c : S.X₃ ⟶ Z, (Ext.mk₀ c).comp α (zero_add 1) = hS.extClass := by
   let e := Extension.ofShortExact S hS
@@ -140,8 +140,6 @@ theorem exists_precomp_eq_extClass_of_isLeftAlmostSplit (hS : S.ShortExact)
 end ShortExact
 
 namespace IsAlmostSplit
-
-variable [Nonempty (CategoryTheory.ProjectivePresentation S.X₃)]
 
 /-- The classes killed by all radical endomorphisms of the left endpoint are exactly
 the pushforwards of the almost-split class by endomorphisms of that endpoint. -/

@@ -539,7 +539,6 @@ theorem kostantToralBaseChangePresentationIsoOfEq_hom_comp_weightTorusBaseChange
 /-- On points, the transported factored weight-torus map is the diagonal matrix obtained by
 evaluating the integral weights. -/
 theorem pointsMulEquiv_kostantWeightTorusToralBaseChangeCoordinateMap [Fintype κ]
-    (hJ : J = kostantToralDefiningIdeal e h ρ M hM hnil b wt)
     (B : CommAlgCat.{x} A)
     (q : HopfAlgebra.points
       (R := A)
@@ -554,6 +553,9 @@ theorem pointsMulEquiv_kostantWeightTorusToralBaseChangeCoordinateMap [Fintype �
               e h ρ M hM hnil b wt A)).app B q)) =
       (@kostantTorusMatrix κ V _ M _ n b wt B _ (Ring.toIntAlgebra B))
         (SplitTorus.pointsMulEquiv q) := by
+  -- The presentation lemmas take the defining ideal through an equality with a variable `J`.
+  obtain ⟨J, hJ⟩ : ∃ J : HopfIdeal ℤ (GeneralLinear.coordinateHopfAlgebra ℤ n),
+      J = kostantToralDefiningIdeal e h ρ M hM hnil b wt := ⟨_, rfl⟩
   let qTensor :=
     WithConv.toConv (q.ofConv.comp
       (DiagonalizableGroup.baseChangeCoordinateHopfAlgebraIso ℤ A

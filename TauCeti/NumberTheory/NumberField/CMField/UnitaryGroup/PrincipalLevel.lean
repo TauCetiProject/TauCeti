@@ -43,6 +43,8 @@ level, a level of a standard shape.
 
 * `TauCeti.integralAdelicUnitaryReduction_apply_apply`: the entries of the reduction of `g ∈ K₀`
   are the residues of the entries of `g`.
+* `TauCeti.integralAdelicUnitaryReduction_eq_one_iff`: `g ∈ K₀` reduces to `1` exactly when
+  `g ∈ K(N)`.
 * `TauCeti.mem_principalUnitaryLevel_iff`: `g ∈ K(N)` exactly when `g` is the image of a matrix
   `h ∈ GL_n(Ô)` with `h ≡ 1 mod NÔ` entrywise.
 * `TauCeti.coe_mem_principalLevel_iff_mem_principalUnitaryLevel`: `g ∈ K(N)` exactly when `g`
@@ -283,6 +285,14 @@ theorem ker_integralAdelicUnitaryReduction (N : Ideal (𝓞 E)) :
   rw [Subgroup.mem_subgroupOf, principalUnitaryLevel_def, Subgroup.mem_subgroupOf,
     Subgroup.mem_map, ← hg, MonoidHom.mem_ker, integralAdelicUnitaryReduction_apply]
   simp [(FiniteAdeleRing.integralGL_injective E ι).eq_iff, MonoidHom.mem_ker, h]
+
+/-- An integral adelic unitary element reduces to `1` modulo `NÔ` exactly when it lies in the
+principal level `K(N)`. -/
+theorem integralAdelicUnitaryReduction_eq_one_iff {N : Ideal (𝓞 E)}
+    {g : integralAdelicUnitaryGroup E ι} :
+    integralAdelicUnitaryReduction E ι N g = 1 ↔
+      (g : finiteAdelicUnitaryGroup E ι) ∈ principalUnitaryLevel E ι N := by
+  rw [← MonoidHom.mem_ker, ker_integralAdelicUnitaryReduction, Subgroup.mem_subgroupOf]
 
 /-- **The index of a principal level.** For `N ≠ ⊥`, `[K₀ : K(N)] ≤ N(N) ^ (n²)`, where `N(N)` is
 the absolute norm of `N` and `n = |ι|`: reduction modulo `NÔ` embeds `K₀ ⧸ K(N)` in

@@ -96,6 +96,18 @@ theorem immersionSecondFundamentalFormAt_apply (hf : ContMDiffAt I J 2 f x)
       immersionSecondFundamentalForm cov f X Y x := by
   rw [immersionSecondFundamentalFormAt, dite_eq_left hf, TensorialAt.mkHom₂_apply _ _ hX hY]
 
+/-- The second fundamental form of a constant map vanishes, for every ambient connection. -/
+@[simp]
+theorem immersionSecondFundamentalFormAt_const (a : N) (x : M) :
+    immersionSecondFundamentalFormAt (I := I) cov (fun _ : M ↦ a) x = 0 := by
+  ext v w
+  have h := immersionSecondFundamentalFormAt_apply (cov := cov) (f := fun _ : M ↦ a)
+    contMDiffAt_const (FiberBundle.mdifferentiableAt_extend I E v)
+    (FiberBundle.mdifferentiableAt_extend I E w)
+  have h0 : (fun y ↦ mfderiv I J (fun _ : M ↦ a) y (FiberBundle.extend E w y)) = 0 :=
+    funext fun _ ↦ by simp
+  simpa [immersionSecondFundamentalForm_def, h0] using h
+
 /-- Values of the pointwise second fundamental form lie in the normal space. -/
 theorem immersionSecondFundamentalFormAt_mem (v w : TangentSpace I x) :
     immersionSecondFundamentalFormAt cov f x v w ∈ orthogonalNormalSpace I J f x := by

@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Continuous.StableLattice.Basic
+public import TauCeti.RepresentationTheory.BaseChange
+import TauCeti.RepresentationTheory.BaseChange.Charpoly
+import TauCeti.RepresentationTheory.Charpoly
 
 /-!
 # Integral models of continuous representations
@@ -47,7 +50,13 @@ This file develops the elementary theory of integral models.
 * `TauCeti.GaloisLattice.IntegralModel O ρ`: the integral models of `ρ` over `O`.
 * `TauCeti.GaloisLattice.IntegralModel.toContinuousRep`: the restricted action of `Γ` on `Λ`.
 * `TauCeti.GaloisLattice.IntegralModel.genericFiberIso`: the equivariant identification of the
-  scalar extension `E ⊗[O] Λ` with `V`.
+  scalar extension `E ⊗[O] Λ` with `V`, and `TauCeti.GaloisLattice.IntegralModel.genericFiberEquiv`,
+  its underlying equivalence of representations, which needs no topologies.
+
+## Main results
+
+* `TauCeti.GaloisLattice.IntegralModel.map_charpoly_toContinuousRep_apply`: `g` has the same
+  characteristic polynomial on `Λ` and on the representation.
 
 ## References
 
@@ -227,11 +236,40 @@ end Inf
 
 section GenericFiber
 
-variable {Γ : Type*} [Monoid Γ] [TopologicalSpace Γ] {O : Type*} [CommRing O]
-  [TopologicalSpace O] {E : Type*} [Field E] [Algebra O E]
-  [TopologicalSpace E] [IsTopologicalSemiring E] [ContinuousSMul O E]
-  {V : Type*} [AddCommGroup V] [Module E V] [Module O V] [IsScalarTower O E V] [TopologicalSpace V]
-  [IsModuleTopology E V] {ρ : ContinuousRep Γ E V}
+variable {Γ : Type*} [Monoid Γ] [TopologicalSpace Γ] {O : Type*} [CommRing O] {E : Type*} [Field E]
+  [Algebra O E] {V : Type*} [AddCommGroup V] [Module E V] [Module O V] [IsScalarTower O E V]
+  [TopologicalSpace V] {ρ : ContinuousRep Γ E V}
+
+namespace IntegralModel
+
+variable (Λ : IntegralModel O ρ) [Module.Free O Λ.lattice]
+
+/-- **The generic fibre of an integral model**, without topologies: extending scalars from `O` to
+the field `E` recovers the representation, `E ⊗[O] Λ ≃ V` equivariantly, sending `a ⊗ x` to
+`a • x`. -/
+noncomputable def genericFiberEquiv :
+    (Λ.toContinuousRep.toRepresentation.baseChange E).Equiv ρ.toRepresentation :=
+  .mk (rationalizationEquiv (K := E) Λ.lattice) fun g ↦ by
+    ext x
+    simp
+
+/-- The generic fibre equivalence sends `a ⊗ x` to `a • x`. -/
+@[simp]
+theorem genericFiberEquiv_tmul (a : E) (x : Λ.lattice) :
+    Λ.genericFiberEquiv (a ⊗ₜ x) = a • (x : V) := by
+  simp [genericFiberEquiv]
+
+/-- The characteristic polynomial of `ρ g` is the image of that of the action of `g` on an
+integral model. -/
+theorem map_charpoly_toContinuousRep_apply [FiniteDimensional E V] (g : Γ) :
+    (Λ.toContinuousRep g).charpoly.map (algebraMap O E) = (ρ g).charpoly := by
+  rw [← ContinuousRep.coe_toRepresentation, ← Representation.charpoly_baseChange_apply,
+    Λ.genericFiberEquiv.charpoly_apply_eq, ContinuousRep.coe_toRepresentation]
+
+end IntegralModel
+
+variable [TopologicalSpace O] [TopologicalSpace E] [IsTopologicalSemiring E] [ContinuousSMul O E]
+  [IsModuleTopology E V]
 
 namespace IntegralModel
 
@@ -241,9 +279,9 @@ variable (Λ : IntegralModel O ρ) [Module.Free O Λ.lattice] [IsModuleTopology 
 /-- **The generic fibre of an integral model.** Extending scalars from `O` to the field
 `E` recovers the representation: `E ⊗[O] Λ ≅ V`, sending `a ⊗ x` to `a • x`. -/
 noncomputable def genericFiberIso : ContinuousRep.Iso (Λ.toContinuousRep.baseChange E) ρ :=
-  .ofEquiv (.mk (rationalizationEquiv (K := E) Λ.lattice) fun g ↦ by
-    ext x
-    simp)
+  .ofEquiv (.mk Λ.genericFiberEquiv.toLinearEquiv fun g ↦ by
+    rw [ContinuousRep.toRepresentation_baseChange]
+    exact Λ.genericFiberEquiv.isIntertwining' g)
 
 @[simp]
 theorem genericFiberIso_tmul (a : E) (x : Λ.lattice) :

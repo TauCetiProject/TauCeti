@@ -38,8 +38,10 @@ unfolded by hand.
 * `UpperHalfPlane.J_smul_re`, `UpperHalfPlane.J_smul_im`, `UpperHalfPlane.J_smul_J_smul`: the
   involution `J : z ↦ -conj z` negates the real part, preserves the imaginary part, and is an
   involution of `ℍ`.
-* `Matrix.SpecialLinearGroup.J_mul_mapGL_mul_J`, `Matrix.SpecialLinearGroup.J_mul_mapGL`:
-  conjugation by `J` realizes `conjJ` on the image of `SL(2, R)` in `GL(2, ℝ)`.
+* `UpperHalfPlane.J_notMem_glPos`: the matrix `J` does not have positive determinant.
+* `Matrix.SpecialLinearGroup.J_mul_mapGL_mul_J`, `Matrix.SpecialLinearGroup.inv_J_mul_mapGL_mul_J`,
+  `Matrix.SpecialLinearGroup.J_mul_mapGL`: conjugation by `J` realizes `conjJ` on the image of
+  `SL(2, R)` in `GL(2, ℝ)`.
 * `ModularGroup.sl_smul_set`: the `SL(2, ℤ)`-action on subsets of `ℍ` is the `GL(2, ℝ)`-action
   along the coercion, the pointwise-image counterpart of Mathlib's `ModularGroup.sl_moeb`.
 * `ModularGroup.smul_eq_smul_of_eq_or_eq_neg`: elements of `SL(2, ℤ)` that agree up to sign act
@@ -47,6 +49,8 @@ unfolded by hand.
 * `Matrix.SpecialLinearGroup.toGL_smul`, `Matrix.SpecialLinearGroup.mapGL_smul`: the
   `SL(2, ℝ)`- and `SL(2, R)`-actions on `ℍ` agree with the `GL(2, ℝ)`-action of the underlying
   matrix, generalizing Mathlib's `ModularGroup.sl_moeb`.
+* `Matrix.SpecialLinearGroup.normSq_smul_I` expresses the squared modulus of the image of
+  `i` as the ratio of the squared row lengths after mapping the entries to ℝ.
 * `Matrix.SpecialLinearGroup.map_intCastRingHom_smul`: an integral matrix acts on `ℍ` as its
   image in `SL(2, ℝ)`.
 * `UpperHalfPlane.coe_specialLinearGroup_int_apply`: an integral matrix `!![a, b; c, d]` acts on
@@ -125,6 +129,17 @@ theorem _root_.Matrix.SpecialLinearGroup.mapGL_smul {R : Type*} [CommRing R] [Al
     Matrix.SpecialLinearGroup.mapGL ℝ g • τ = g • τ :=
   (MulAction.compHom_smul_def _ _ _).symm
 
+/-- The squared modulus of the image of i is the ratio of the squared row lengths
+after mapping the entries to ℝ. -/
+theorem _root_.Matrix.SpecialLinearGroup.normSq_smul_I {R : Type*} [CommRing R] [Algebra R ℝ]
+    (g : SL(2, R)) :
+    Complex.normSq ↑(g • UpperHalfPlane.I) =
+      (algebraMap R ℝ (g 0 0) ^ 2 + algebraMap R ℝ (g 0 1) ^ 2) /
+        (algebraMap R ℝ (g 1 0) ^ 2 + algebraMap R ℝ (g 1 1) ^ 2) := by
+  rw [coe_specialLinearGroup_apply, coe_I, Complex.normSq_div]
+  simp only [add_comm (_ * Complex.I) _, Complex.normSq_add_mul_I]
+  rw [add_comm, add_comm (algebraMap R ℝ (g 1 1) ^ 2)]
+
 /-- An integral matrix acts on `ℍ` as its image in `SL(2, ℝ)`. -/
 theorem _root_.Matrix.SpecialLinearGroup.map_intCastRingHom_smul (g : SL(2, ℤ)) (τ : ℍ) :
     Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) g • τ = g • τ := by
@@ -173,6 +188,11 @@ theorem J_smul_im (τ : ℍ) : (J • τ).im = τ.im := by
 theorem J_smul_J_smul (τ : ℍ) : J • J • τ = τ := by
   rw [← mul_smul, ← sq, J_sq, one_smul]
 
+/-- The matrix `J = diag(-1, 1)` has negative determinant. -/
+theorem J_notMem_glPos : J ∉ GL(2, ℝ)⁺ := by
+  rw [Matrix.mem_glpos, det_J]
+  norm_num
+
 /-- Conjugation by `J` realizes `conjJ` on the image of `SL(2, R)` in `GL(2, ℝ)`. -/
 theorem _root_.Matrix.SpecialLinearGroup.J_mul_mapGL_mul_J {R : Type*} [CommRing R]
     [Algebra R ℝ] (γ : SL(2, R)) :
@@ -189,6 +209,14 @@ theorem _root_.Matrix.SpecialLinearGroup.J_mul_mapGL {R : Type*} [CommRing R] [A
     J * Matrix.SpecialLinearGroup.mapGL ℝ γ =
       Matrix.SpecialLinearGroup.mapGL ℝ (Matrix.SpecialLinearGroup.conjJ γ) * J := by
   rw [← Matrix.SpecialLinearGroup.J_mul_mapGL_mul_J, mul_assoc, ← sq, J_sq, mul_one]
+
+/-- Conjugation by `J` realizes `conjJ`, with `J⁻¹` on the left, as for the inner automorphism. -/
+theorem _root_.Matrix.SpecialLinearGroup.inv_J_mul_mapGL_mul_J {R : Type*} [CommRing R]
+    [Algebra R ℝ] (γ : SL(2, R)) :
+    J⁻¹ * Matrix.SpecialLinearGroup.mapGL ℝ γ * J =
+      Matrix.SpecialLinearGroup.mapGL ℝ (Matrix.SpecialLinearGroup.conjJ γ) := by
+  rw [inv_eq_of_mul_eq_one_left (by rw [← sq, J_sq] : J * J = 1),
+    Matrix.SpecialLinearGroup.J_mul_mapGL_mul_J]
 
 /-- A real linear combination `m z + n` of a point `z` of the upper half-plane and `1` vanishes only
 when both coefficients do, as `z` is not real: the `iff` form of `UpperHalfPlane.linear_ne_zero`. -/

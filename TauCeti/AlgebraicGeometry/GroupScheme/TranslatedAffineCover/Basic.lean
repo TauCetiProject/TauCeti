@@ -9,10 +9,11 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Separated
 public import TauCeti.AlgebraicGeometry.Fibers.SubsetOpen
 public import TauCeti.AlgebraicGeometry.Pullback.Over
 public import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Fiber
-public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 import TauCeti.Topology.JacobsonSpace
 
 /-!
@@ -105,11 +106,9 @@ theorem preimage_translatedFiberSubsetOpen_along_section [GrpObj G] (i : C ⟶ G
     dsimp only [bC, bT]
     rw [lift_whiskerLeft, comp_lift]
     simp
-  have h : IsPullback bC.left p.left (G ◁ p).left bT.left := by
-    apply IsPullback.of_right _ (congrArg CommaMorphism.left hp)
-      (Over.isPullback_whiskerLeft G p)
-    rw [hbC, hbT]
-    exact IsPullback.of_id_fst
+  have h : IsPullback bC.left p.left (G ◁ p).left bT.left :=
+    (Over.isPullback_whiskerLeft G p).flip.of_sections hbT hbC
+      (congrArg CommaMorphism.left hp)
   have hm : bC ≫ ((G ◁ i) ≫ μ[G]) = i ≫ (TauCeti.leftTranslation a).hom := by
     dsimp only [bC]
     rw [lift_whiskerLeft_assoc, TauCeti.comp_leftTranslation_hom, Hom.mul_def]
@@ -148,7 +147,7 @@ theorem mem_translatedFiberSubsetOpen_iff_forall_rationalPoint
   have heval (c : 𝟙_ (Over (Spec (.of k))) ⟶ C) :
       (i ≫ (TauCeti.leftTranslation a).hom).left (c.left pt) =
         (mulRight (c ≫ i)).hom.left (a.left pt) := by
-    rw [← Over.Hom.point_comp_apply, ← Category.assoc, Over.Hom.point_comp_apply]
+    rw [← Over.pointValue_comp, ← Category.assoc, Over.pointValue_comp]
     exact Over.Hom.leftTranslation_apply_point a (c ≫ i)
   rw [← a.point_lift_const_right_apply q, ← Scheme.Hom.mem_preimage,
     mem_preimage_translatedFiberSubsetOpen_iff_mem_fiberSubsetOpen,
@@ -201,10 +200,7 @@ theorem isAffineOpen_preimage_translatedFiberSubsetOpen
     {U : G.left.Opens} (hU : IsAffineOpen U) (q : 𝟙_ (Over (Spec (.of k))) ⟶ T) :
     IsAffineOpen ((lift (𝟙 G) (toUnit G ≫ q)).left ⁻¹ᵁ translatedFiberSubsetOpen G i p U) := by
   have := p.left.isFinite_pullback_snd_of_field q.left
-  have hq : q.left pt ∈ p.left '' (Set.univ : Set C.left) := by
-    rw [Set.image_univ, Set.range_eq_univ.mpr p.left.surjective]
-    trivial
-  obtain ⟨c, hc, -⟩ := p.exists_point_comp_eq_of_mem_image isClosed_univ.isLocallyClosed q hq
+  obtain ⟨c, hc⟩ := p.exists_point_comp_eq_of_surjective q
   let : Nonempty {c : 𝟙_ (Over (Spec (.of k))) ⟶ C // c ≫ p = q} := ⟨⟨c, hc⟩⟩
   have := Scheme.IsSeparated.of_isSeparated G.hom
   rw [preimage_translatedFiberSubsetOpen_eq_iInf]

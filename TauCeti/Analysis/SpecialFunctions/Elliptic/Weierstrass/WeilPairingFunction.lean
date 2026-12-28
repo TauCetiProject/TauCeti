@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Function
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Legendre
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Sigma
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Sigma.Basic
 public import Mathlib.Analysis.Meromorphic.Divisor
 
 /-!

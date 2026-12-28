@@ -264,7 +264,8 @@ theorem HasCauchyPVWith.of_integrable {γ : ℝ → ℂ} {a b : ℝ} {f : ℂ �
       exact Filter.Eventually.of_forall fun ε => by
         by_cases h : ∃ s ∈ S, ‖γ t - s‖ ≤ ε <;> simp [h, hg0]
     · refine Filter.Tendsto.congr' ?_ tendsto_const_nhds
-      filter_upwards [eventually_not_exists_norm_sub_le hS] with ε hε
+      filter_upwards [nhdsWithin_le_nhds (S.finite_toSet.eventually_not_exists_norm_sub_le hS)]
+        with ε hε
       exact (ite_eq_right hε).symm
   refine ⟨Filter.Eventually.of_forall fun ε =>
       h_int.mono_fun (hsm ε) (Filter.Eventually.of_forall (hle ε)), ?_⟩
@@ -484,8 +485,9 @@ private theorem tendsto_truncatedIntegrand_sub_ae {γ : ℝ → ℂ} {a b : ℝ}
   · rw [Finset.coe_union, Set.mem_union, Finset.mem_coe, Finset.mem_coe, not_or] at hc
     obtain ⟨hc1, hc2⟩ := hc
     refine Tendsto.congr' ?_ tendsto_const_nhds
-    filter_upwards [eventually_not_exists_norm_sub_le hc1,
-      eventually_not_exists_norm_sub_le hc2] with ε h1 h2
+    filter_upwards [nhdsWithin_le_nhds (S₁.finite_toSet.eventually_not_exists_norm_sub_le hc1),
+      nhdsWithin_le_nhds (S₂.finite_toSet.eventually_not_exists_norm_sub_le hc2)] with ε h1 h2
+    simp only [Finset.mem_coe] at h1 h2
     simp only [truncatedIntegrand, ite_eq_right h1, ite_eq_right h2, sub_self]
 
 /-- **Enlargement inertness of the excision set (difference form).** For finite excision sets `S₁`

@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.Padics.HeightOneSpectrum
-public import Mathlib.Topology.Algebra.Algebra
+public import TauCeti.NumberTheory.Padics.HeightOneSpectrum.PrimesDividing
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.IntegersExtension
+import TauCeti.NumberTheory.Padics.FractionField
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Semilocal
 
 /-!
@@ -21,6 +21,9 @@ and the conversion of congruence depths for the local factors of `ℤ_[p] ⊗[�
 Open the `AdicCompletionExtension` scope to use the instances. They transport the completed
 base along Mathlib's `PadicInt.adicCompletionIntegersEquiv` and use the extension of completed
 integers `IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegersExtension`.
+At the unique place of `ℚ` above `p`, the scalar map agrees with the completion equivalence.
+This rational comparison adapts the Tau Ceti contributors' work in
+[Tau Ceti #65190](https://github.com/TauCetiProject/TauCeti/pull/65190).
 -/
 
 public section
@@ -121,3 +124,24 @@ theorem span_natCast_adicCompletionIntegers_eq_maximalIdeal_pow :
   simpa [Ideal.map_span] using h
 
 end IsDedekindDomain.HeightOneSpectrum
+
+namespace PadicInt
+
+open TauCeti.PrimesDividingNat
+
+/-- At the rational place over `p`, the completion equivalence is the scalar map. -/
+theorem adicCompletionIntegersEquiv_ratPrimePlace_apply (p : ℕ) [Fact p.Prime] (a : ℤ_[p]) :
+    letI := (ratPrimePlace (𝓞 ℚ) p).liesOver
+    PadicInt.adicCompletionIntegersEquiv (𝓞 ℚ) (⟨p, Fact.out⟩ : Nat.Primes) a =
+      algebraMap ℤ_[p] ((ratPrimePlace (𝓞 ℚ) p).val.adicCompletionIntegers ℚ) a := by
+  let w := ratPrimePlace (𝓞 ℚ) p
+  have := w.liesOver
+  let E := PadicInt.adicCompletionIntegersEquiv (𝓞 ℚ) (⟨p, Fact.out⟩ : Nat.Primes)
+  simpa only [RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
+    ContinuousAlgEquiv.coe_toAlgEquiv] using
+    DFunLike.congr_fun (PadicInt.ringHom_ext_of_continuous
+      (f := E.toAlgEquiv.toRingEquiv.toRingHom)
+      (g := algebraMap ℤ_[p] (w.val.adicCompletionIntegers ℚ))
+      (map_continuous E) (continuous_algebraMap ℤ_[p] (w.val.adicCompletionIntegers ℚ))) a
+
+end PadicInt

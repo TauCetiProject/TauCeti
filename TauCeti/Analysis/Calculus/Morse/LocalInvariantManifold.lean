@@ -306,7 +306,7 @@ theorem exists_localStableSet_eq_lipschitzGraph_of_contDiffAt
   -- Choose `rho` so that the Lyapunov--Perron solutions with parameters in `closedBall 0 rho`
   -- stay strictly inside the ball of confinement, where the cutoff is invisible.
   obtain ⟨rho, hrho, hrho_lt, hball⟩ :=
-    exists_pos_lyapunovPerronBound_mul_lt (E := E) hsmall hr
+    exists_pos_lyapunovPerronBound_mul_lt (E := E) K alpha epsilon hr
   have hset :=
     ContinuousLinearMap.setOf_exists_isIntegralCurveOn_mapsTo_closedBall_eq_image
       (A := -hessianOperator f x) (P := h.stableProjection) (N := N)
@@ -409,7 +409,7 @@ theorem exists_localUnstableSet_eq_lipschitzGraph_of_contDiffAt
   have hfield_time := neg_gradient_centered_time_eq (f := f) (x := x)
   set N : E → E := fun z ↦ negativeGradientRemainder f x (x + z)
   obtain ⟨rho, hrho, hrho_lt, hball⟩ :=
-    exists_pos_lyapunovPerronBound_mul_lt (E := E) hsmall hr
+    exists_pos_lyapunovPerronBound_mul_lt (E := E) K alpha epsilon hr
   have hset :=
     ContinuousLinearMap.setOf_exists_isIntegralCurveOn_Iic_mapsTo_closedBall_eq_image
       (A := -hessianOperator f x) (P := h.stableProjection) (N := N)

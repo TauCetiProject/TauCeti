@@ -148,19 +148,13 @@ private theorem hasDerivAt_localParameter_tangentExp :
 /-- In the chart at the origin, `tangentExp` has derivative the identity at `0`. -/
 private theorem hasMFDerivAt_tangentExp_zero :
     HasMFDerivAt 𝓘(ℂ) 𝓘(ℂ) W.tangentExp 0 (ContinuousLinearMap.id ℂ ℂ) := by
-  refine ⟨(W.contMDiff_tangentExp 0).continuous.continuousAt, ?_⟩
-  have h := TauCeti.hasFDerivAt_extChartAt_mulInvariantExp_zero_complex (E := ℂ)
-    (G := Multiplicative W.Point)
-  simp only [writtenInExtChartAt, extChartAt_model_space_eq_id, map_zero, modelWithCornersSelf_coe,
-    Set.range_id, hasFDerivWithinAt_univ, PartialEquiv.refl_symm, PartialEquiv.refl_coe,
-    Function.comp_id, id_eq]
-  -- The type tag `Multiplicative` keeps the charts of `W.Point`, and the tangent spaces of the
-  -- model space `ℂ` are `ℂ` itself.
-  convert h using 1
-  · funext v
-    rw [Function.comp_apply, tangentExp_apply]
-    rfl
-  · rfl
+  -- The type tag `Multiplicative` keeps the charts of `W.Point`.
+  have h : HasMFDerivAt 𝓘(ℂ) 𝓘(ℂ) (fun v : ℂ ↦
+      (mulInvariantExp (I := 𝓘(ℝ, ℂ)) (G := Multiplicative W.Point)
+        (v : GroupLieAlgebra 𝓘(ℝ, ℂ) (Multiplicative W.Point))).toAdd) 0
+      (ContinuousLinearMap.id ℂ ℂ) :=
+    TauCeti.hasMFDerivAt_mulInvariantExp_zero_complex (E := ℂ) (G := Multiplicative W.Point)
+  rwa [← funext W.tangentExp_apply] at h
 
 variable {W} in
 /-- The derivative of the local parameter along `tangentExp` does not vanish: `tangentExp` has

@@ -76,6 +76,20 @@ theorem automorphismPresheaf_map_hom {T T' : (Over U)ᵒᵖ} (f : T ⟶ T')
   unfold automorphismPresheaf
   rfl
 
+/-- The underlying morphism of a restricted automorphism is the pullback of its morphism, conjugated
+by the composition comparison that identifies the two iterated pullbacks of `x`. -/
+theorem automorphismPresheaf_map_hom_eq_mapComp' {T T' : (Over U)ᵒᵖ} (f : T ⟶ T')
+    (a : Aut ((F.map T.unop.hom.op.toLoc).toFunctor.obj x)) :
+    (Aut.asIso ((F.automorphismPresheaf x).map f a)).hom =
+      (F.mapComp' T.unop.hom.op.toLoc f.unop.left.op.toLoc T'.unop.hom.op.toLoc
+          (by rw [← Over.w f.unop]; rfl)).hom.toNatTrans.app x ≫
+        (F.map f.unop.left.op.toLoc).toFunctor.map a.asIso.hom ≫
+        (F.mapComp' T.unop.hom.op.toLoc f.unop.left.op.toLoc T'.unop.hom.op.toLoc
+          (by rw [← Over.w f.unop]; rfl)).inv.toNatTrans.app x := by
+  -- Restriction in `presheafHom` is `pullHom`, which is defined as this conjugation.
+  rw [automorphismPresheaf_map_hom]
+  rfl
+
 /-- The inverse of a restricted automorphism is the restriction of its inverse. -/
 @[simp↓]
 theorem automorphismPresheaf_map_inv {T T' : (Over U)ᵒᵖ} (f : T ⟶ T')

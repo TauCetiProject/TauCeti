@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.EssentialImage
-public import Mathlib.CategoryTheory.Groupoid
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 
 /-!
@@ -25,6 +24,10 @@ objects `c` with `G c` in the essential image of `F`: for `F a ≅ G c`, morphis
 compared through the objects `(a, c', F a ≅ G c ≅ G c')` of `F ⊡ G`. Applied to all base changes
 of a morphism of stacks along objects of its target, this checks full faithfulness of a morphism
 of stacks on its base changes.
+
+For arbitrary `B`, suppose `G c` lies in the essential image of `F`. If the first projection is
+faithful, parallel arrows out of `c` with the same invertible image under `G` agree. If it is
+full, every invertible arrow from `G c` to `G c'` lifts along `G`.
 
 The explicit form `CategoricalPullback.sndEquiv` transports extra structure along an
 equivalence: when `e : A ≌ B` identifies objects of `A` with objects of `B`, the category of
@@ -46,10 +49,16 @@ objects of `A` whose image in `B` is equipped with a lift along `G` is equivalen
   `CategoryTheory.Limits.CategoricalPullback.essSurj_π₁`,
   `CategoryTheory.Limits.CategoricalPullback.isEquivalence_π₁`: the same for the first projection
   out of the categorical pullback along `G`;
-* `CategoryTheory.Limits.CategoricalPullback.map_injective_of_faithful_π₁`,
-  `CategoryTheory.Limits.CategoricalPullback.map_surjective_of_full_π₁`: over a groupoid, a
-  faithful or full first projection makes `G` faithful or full on morphisms out of objects whose
-  image lies in the essential image of `F`.
+* `CategoryTheory.Limits.CategoricalPullback.essImage_π₁_iff`: the essential image of the first
+  projection consists of the objects which `F` sends into the essential image of `G`;
+* `CategoryTheory.Limits.CategoricalPullback.essImage_π₂_iff`: the essential image of the second
+  projection consists of the objects which `G` sends into the essential image of `F`;
+* `CategoryTheory.Limits.CategoricalPullback.map_injective_of_faithful_π₁`: if `π₁ F G` is faithful
+  and `G c` lies in the essential image of `F`, parallel arrows out of `c` with the same invertible
+  image under `G` agree.
+* `CategoryTheory.Limits.CategoricalPullback.map_surjective_of_full_π₁`: if `π₁ F G` is full and
+  `G c` lies in the essential image of `F`, every invertible arrow from `G c` to `G c'` lifts
+  along `G`.
 
 ## References
 
@@ -116,6 +125,14 @@ instance full_π₂ [F.Full] : (π₂ F G).Full where
   map_surjective {x y} (g : x.snd ⟶ y.snd) :=
     ⟨⟨F.preimage (x.iso.hom ≫ G.map g ≫ y.iso.inv), g, by simp⟩, rfl⟩
 
+variable {F G} in
+/-- An object `c` lies in the essential image of the second projection out of `F ⊡ G` exactly when
+`G c` lies in the essential image of `F`. -/
+@[simp]
+lemma essImage_π₂_iff {c : C} : (π₂ F G).essImage c ↔ F.essImage (G.obj c) :=
+  ⟨fun ⟨z, ⟨e⟩⟩ ↦ ⟨z.fst, ⟨z.iso ≪≫ G.mapIso e⟩⟩,
+    fun ⟨a, ⟨e⟩⟩ ↦ ⟨⟨a, c, e⟩, ⟨Iso.refl _⟩⟩⟩
+
 /-- The second projection out of the categorical pullback of an essentially surjective functor is
 essentially surjective: an object `c` lifts to `(a, c, F a ≅ G c)` for any `a` with
 `F a ≅ G c`. -/
@@ -143,6 +160,14 @@ instance full_π₁ [G.Full] : (π₁ F G).Full where
   map_surjective {x y} (g : x.fst ⟶ y.fst) :=
     ⟨⟨g, G.preimage (x.iso.inv ≫ F.map g ≫ y.iso.hom), by simp⟩, rfl⟩
 
+variable {F G} in
+/-- An object `a` lies in the essential image of the first projection out of `F ⊡ G` exactly when
+`F a` lies in the essential image of `G`. -/
+@[simp]
+lemma essImage_π₁_iff {a : A} : (π₁ F G).essImage a ↔ G.essImage (F.obj a) :=
+  ⟨fun ⟨z, ⟨e⟩⟩ ↦ ⟨z.snd, ⟨z.iso.symm ≪≫ F.mapIso e⟩⟩,
+    fun ⟨c, ⟨e⟩⟩ ↦ ⟨⟨a, c, e.symm⟩, ⟨Iso.refl _⟩⟩⟩
+
 /-- The first projection out of the categorical pullback along an essentially surjective functor
 is essentially surjective: an object `a` lifts to `(a, c, F a ≅ G c)` for any `c` with
 `G c ≅ F a`. -/
@@ -154,14 +179,12 @@ instance essSurj_π₁ [G.EssSurj] : (π₁ F G).EssSurj where
 equivalence. -/
 instance isEquivalence_π₁ [G.IsEquivalence] : (π₁ F G).IsEquivalence where
 
-section IsGroupoid
+variable {F G}
 
-variable {F G} [IsGroupoid B]
-
-/-- Over a groupoid, if the first projection out of `F ⊡ G` is faithful, then `G` is faithful on
-morphisms out of an object `c` with `G c` in the essential image of `F`. -/
+/-- If the first projection out of `F ⊡ G` is faithful and `G c` is in the essential image
+of `F`, then two arrows out of `c` with the same invertible image under `G` agree. -/
 theorem map_injective_of_faithful_π₁ [(π₁ F G).Faithful] {c c' : C} (hc : F.essImage (G.obj c))
-    {g g' : c ⟶ c'} (h : G.map g = G.map g') : g = g' := by
+    {g g' : c ⟶ c'} [IsIso (G.map g)] (h : G.map g = G.map g') : g = g' := by
   -- For `e : F a ≅ G c`, the morphisms `(𝟙 a, g)` and `(𝟙 a, g')` from `(a, c, e)` to
   -- `(a, c', e ≫ G g)` have the same first projection.
   obtain ⟨a, ⟨e⟩⟩ := hc
@@ -171,10 +194,10 @@ theorem map_injective_of_faithful_π₁ [(π₁ F G).Faithful] {c c' : C} (hc : 
   let m' : x ⟶ x' := ⟨𝟙 a, g', by simp [x, x', h]⟩
   exact congrArg Hom.snd ((π₁ F G).map_injective (a₁ := m) (a₂ := m') rfl)
 
-/-- Over a groupoid, if the first projection out of `F ⊡ G` is full, then `G` is full on
-morphisms out of an object `c` with `G c` in the essential image of `F`. -/
+/-- If the first projection out of `F ⊡ G` is full and `G c` lies in the essential image
+of `F`, every invertible arrow from `G c` to `G c'` is the image of an arrow from `c` to `c'`. -/
 theorem map_surjective_of_full_π₁ [(π₁ F G).Full] {c c' : C} (hc : F.essImage (G.obj c))
-    (φ : G.obj c ⟶ G.obj c') : ∃ g : c ⟶ c', G.map g = φ := by
+    (φ : G.obj c ⟶ G.obj c') [IsIso φ] : ∃ g : c ⟶ c', G.map g = φ := by
   -- For `e : F a ≅ G c`, `φ` is the image of the second component of a lift of `𝟙 a` to a
   -- morphism from `(a, c, e)` to `(a, c', e ≫ φ)`.
   obtain ⟨a, ⟨e⟩⟩ := hc
@@ -186,7 +209,5 @@ theorem map_surjective_of_full_π₁ [(π₁ F G).Full] {c c' : C} (hc : F.essIm
   rw [π₁_map] at hm
   rw [hm] at hw
   simpa [x, x'] using hw.symm
-
-end IsGroupoid
 
 end CategoryTheory.Limits.CategoricalPullback

@@ -42,6 +42,8 @@ but deletes its edges. The isolated vertex `a` is missed by every matching, so i
   matching covers each vertex outside `D(G)`.
 * `SimpleGraph.not_adj_of_mem_gallaiEdmondsC_of_mem_gallaiEdmondsD`: no vertex of `C(G)` is
   adjacent to a vertex of `D(G)`.
+* `SimpleGraph.mem_gallaiEdmondsD_of_adj`, `SimpleGraph.mem_gallaiEdmondsC_of_adj`: an edge
+  leaving `D(G)` or `C(G)` ends in `A(G)`.
 * `SimpleGraph.gallaiEdmondsD_eq_empty_iff`: on a finite vertex type, `D(G)` is empty if and only if
   `G` has a perfect matching.
 * `SimpleGraph.matchingNum_deleteIncidenceSet_add_one`,
@@ -146,6 +148,17 @@ theorem gallaiEdmondsD_union_gallaiEdmondsA_union_gallaiEdmondsC :
 theorem not_adj_of_mem_gallaiEdmondsC_of_mem_gallaiEdmondsD (hv : v ∈ G.gallaiEdmondsC)
     (hw : w ∈ G.gallaiEdmondsD) : ¬G.Adj v w :=
   fun hvw ↦ hv.2 ⟨hv.1, w, hw, hvw⟩
+
+/-- A neighbour outside `A(G)` of a vertex of `D(G)` lies in `D(G)`. -/
+theorem mem_gallaiEdmondsD_of_adj (hv : v ∈ G.gallaiEdmondsD) (hvw : G.Adj v w)
+    (hw : w ∉ G.gallaiEdmondsA) : w ∈ G.gallaiEdmondsD := by
+  by_contra hwD
+  exact hw ⟨hwD, v, hv, hvw.symm⟩
+
+/-- A neighbour outside `A(G)` of a vertex of `C(G)` lies in `C(G)`. -/
+theorem mem_gallaiEdmondsC_of_adj (hv : v ∈ G.gallaiEdmondsC) (hvw : G.Adj v w)
+    (hw : w ∉ G.gallaiEdmondsA) : w ∈ G.gallaiEdmondsC :=
+  ⟨fun hwD ↦ not_adj_of_mem_gallaiEdmondsC_of_mem_gallaiEdmondsD hv hwD hvw, hw⟩
 
 /-- In the edgeless graph every vertex lies in `D`: its only maximum matching is empty. -/
 @[simp]

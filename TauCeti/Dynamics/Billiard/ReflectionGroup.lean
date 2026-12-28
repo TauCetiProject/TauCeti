@@ -8,7 +8,11 @@ module
 public import TauCeti.Analysis.Complex.LinearIsometryGroup
 public import TauCeti.Analysis.Complex.Circle.Basic
 public import TauCeti.Dynamics.Billiard.SideReflection
+public import Mathlib.Algebra.GCDMonoid.Finset
+public import Mathlib.Algebra.GCDMonoid.Nat
 import Mathlib.Data.ZMod.QuotientGroup
+import TauCeti.Analysis.Complex.Circle.Torsion
+import TauCeti.GroupTheory.Exponent
 
 /-!
 # Reflection groups of side directions
@@ -41,6 +45,16 @@ the reflections in `N` lines through `0` at angles `π/N` apart, spanned by `d�
 `d₀ ∈ D` (`TauCeti.Billiard.conjReflection_mem_reflectionGroup_iff_exists`); every direction of
 `D` spans one of these lines (`TauCeti.Billiard.exists_eq_mul_exp_or_eq_neg_of_mem`).
 
+**The angle criterion.** For a finite family `D`, the reflection group is finite exactly when any
+two directions of `D` make an angle that is a rational multiple of `π`, that is, when every
+quotient `d e⁻¹` has finite order (`TauCeti.Billiard.finite_reflectionGroup_iff`). For directions
+`d 0, …, d (n - 1)` in cyclic order, as the successive sides of a polygon, the squares of the
+quotients of consecutive directions already generate the rotation subgroup
+(`TauCeti.Billiard.rotationSubgroup_reflectionGroup_range_finRotate`), so consecutive directions
+decide finiteness (`TauCeti.Billiard.finite_reflectionGroup_range_iff`). If they turn by `q i * π`
+with `q i` rational, the reflection group has order `2N`, `N` the least common multiple of the
+denominators of the `q i` (`TauCeti.Billiard.natCard_reflectionGroup_range`).
+
 For directions `exp(kθ)`, `k ∈ s` with `0, 1 ∈ s`, the squares of the quotients are the powers
 of `exp(2θ)`, which generates the rotation subgroup
 (`TauCeti.Billiard.rotationSubgroup_reflectionGroup_exp`); the reflection group then has order
@@ -50,6 +64,8 @@ twice the order of `exp(2θ)` (`TauCeti.Billiard.natCard_reflectionGroup_exp`).
 
 * H. Masur, S. Tabachnikov, *Rational billiards and flat structures*, Handbook of Dynamical
   Systems 1A (2002), Section 1.
+* A. N. Zemlyakov, A. B. Katok, *Topological transitivity of billiards in polygons*, Mat. Zametki
+  18 (1975), 291–300.
 -/
 
 public section
@@ -121,14 +137,19 @@ theorem rotationSubgroup_reflectionGroup :
     rotationSubgroup_closure_image_conjReflection]
   simp only [exists_mem_image, mul_pow, inv_pow]
 
+/-- For directions `d, e ∈ D`, the rotation by `(d e⁻¹)²`, the product `σ_d σ_e`, lies in the
+reflection group of `D`. -/
+theorem sq_mul_inv_mem_rotationSubgroup_reflectionGroup {d e : Circle} (hd : d ∈ D) (he : e ∈ D) :
+    (d * e⁻¹) ^ 2 ∈ rotationSubgroup (reflectionGroup D) := by
+  rw [rotationSubgroup_reflectionGroup]
+  exact Subgroup.subset_closure ⟨d, hd, e, he, rfl⟩
+
 /-- A reflection group containing two non-parallel directions has a nontrivial rotation subgroup;
 when it is finite, of order at least `2`. -/
 theorem two_le_natCard_rotationSubgroup_reflectionGroup [Finite (reflectionGroup D)]
     {d e : Circle} (hd : d ∈ D) (he : e ∈ D) (hde : d ≠ e) (hde' : d ≠ -e) :
     2 ≤ Nat.card (rotationSubgroup (reflectionGroup D)) := by
-  have hmem : (d * e⁻¹) ^ 2 ∈ rotationSubgroup (reflectionGroup D) := by
-    rw [rotationSubgroup_reflectionGroup]
-    exact Subgroup.subset_closure ⟨d, hd, e, he, rfl⟩
+  have hmem := sq_mul_inv_mem_rotationSubgroup_reflectionGroup hd he
   have : Nontrivial (rotationSubgroup (reflectionGroup D)) :=
     ⟨⟨⟨_, hmem⟩, 1, fun h => Circle.sq_mul_inv_ne_one hde hde' (congrArg Subtype.val h)⟩⟩
   exact Finite.one_lt_card_iff_nontrivial.2 this
@@ -152,6 +173,108 @@ theorem reflectionGroup_image_mul (a : Circle) (D : Set Circle) :
   congr 1
   refine image_congr fun d _ => ?_
   simp [sideReflection_eq_conjReflection_sq, ← map_inv, mul_pow, sq a, mul_right_comm a a]
+
+/-! ### Rational reflection groups -/
+
+/-- In a finite reflection group, any two directions `d, e ∈ D` make an angle that is a rational
+multiple of `π`: the quotient `d e⁻¹` has finite order, since its square is a rotation of the
+group. -/
+theorem isOfFinOrder_mul_inv_of_finite [Finite (reflectionGroup D)] {d e : Circle} (hd : d ∈ D)
+    (he : e ∈ D) : IsOfFinOrder (d * e⁻¹) := by
+  have hmem := sq_mul_inv_mem_rotationSubgroup_reflectionGroup hd he
+  have h2 : IsOfFinOrder ((d * e⁻¹) ^ 2) := Submonoid.isOfFinOrder_coe.2
+    (isOfFinOrder_of_finite (⟨_, hmem⟩ : rotationSubgroup (reflectionGroup D)))
+  exact (isOfFinOrder_pow.1 h2).resolve_right two_ne_zero
+
+/-- **Rational reflection groups.** The reflection group of a finite family `D` of directions is
+finite exactly when any two directions of `D` make an angle that is a rational multiple of `π`,
+that is, when every quotient `d e⁻¹` with `d, e ∈ D` has finite order. -/
+theorem finite_reflectionGroup_iff (hD : D.Finite) :
+    Finite (reflectionGroup D) ↔ ∀ d ∈ D, ∀ e ∈ D, IsOfFinOrder (d * e⁻¹) := by
+  refine ⟨fun _ d hd e he => isOfFinOrder_mul_inv_of_finite hd he, fun h => ?_⟩
+  rw [finite_iff_finite_rotationSubgroup, rotationSubgroup_reflectionGroup]
+  refine Subgroup.finite_closure_of_isOfFinOrder
+    (((hD.prod hD).image fun p => (p.1 * p.2⁻¹) ^ 2).subset ?_) ?_
+  · rintro _ ⟨d, hd, e, he, rfl⟩
+    exact ⟨(d, e), ⟨hd, he⟩, rfl⟩
+  · rintro _ ⟨d, hd, e, he, rfl⟩
+    exact (h d hd e he).pow
+
+/-! ### Directions in cyclic order -/
+
+/-- **Consecutive directions generate the rotations.** For directions `d 0, …, d (n - 1)` in cyclic
+order, such as the directions of the successive sides of a polygon, the rotation subgroup of the
+reflection group is generated by the squares `(d (i + 1) (d i)⁻¹)²` of the quotients of
+consecutive directions, indices taken modulo `n`. -/
+theorem rotationSubgroup_reflectionGroup_range_finRotate {n : ℕ} (d : Fin n → Circle) :
+    rotationSubgroup (reflectionGroup (range d)) =
+      Subgroup.closure (range fun i => (d (finRotate n i) * (d i)⁻¹) ^ 2) := by
+  set H := Subgroup.closure (range fun i => (d (finRotate n i) * (d i)⁻¹) ^ 2)
+  rw [rotationSubgroup_reflectionGroup]
+  refine le_antisymm ((Subgroup.closure_le _).2 ?_) ((Subgroup.closure_le _).2 ?_)
+  · rcases n with _ | n
+    · rintro _ ⟨_, ⟨i, rfl⟩, -⟩
+      exact i.elim0
+    -- Walking along the cycle, `(d j (d 0)⁻¹)²` is a product of consecutive squares.
+    have h0 (j : Fin (n + 1)) : (d j * (d 0)⁻¹) ^ 2 ∈ H := by
+      induction j using Fin.induction with
+      | zero => simp
+      | succ j hj =>
+        have hrot : finRotate (n + 1) j.castSucc = j.succ := by simp
+        have hstep : (d j.succ * (d j.castSucc)⁻¹) ^ 2 ∈ H :=
+          hrot ▸ Subgroup.subset_closure ⟨j.castSucc, rfl⟩
+        have heq : (d j.succ * (d 0)⁻¹) ^ 2 =
+            (d j.succ * (d j.castSucc)⁻¹) ^ 2 * (d j.castSucc * (d 0)⁻¹) ^ 2 := by
+          rw [← mul_pow, mul_assoc, inv_mul_cancel_left]
+        rw [heq]
+        exact H.mul_mem hstep hj
+    rintro _ ⟨_, ⟨i, rfl⟩, _, ⟨j, rfl⟩, rfl⟩
+    have heq : (d i * (d j)⁻¹) ^ 2 = (d i * (d 0)⁻¹) ^ 2 * ((d j * (d 0)⁻¹) ^ 2)⁻¹ := by
+      rw [← inv_pow, ← mul_pow, mul_inv_rev, inv_inv, mul_assoc, inv_mul_cancel_left]
+    rw [SetLike.mem_coe, heq]
+    exact H.mul_mem (h0 i) (H.inv_mem (h0 j))
+  · rintro _ ⟨i, rfl⟩
+    exact Subgroup.subset_closure ⟨_, mem_range_self _, _, mem_range_self _, rfl⟩
+
+/-- **Rationality is decided by consecutive directions.** For directions `d 0, …, d (n - 1)` in
+cyclic order, the reflection group is finite exactly when every quotient `d (i + 1) (d i)⁻¹` of
+consecutive directions has finite order, that is, when consecutive directions make angles that
+are rational multiples of `π`. -/
+theorem finite_reflectionGroup_range_iff {n : ℕ} (d : Fin n → Circle) :
+    Finite (reflectionGroup (range d)) ↔ ∀ i, IsOfFinOrder (d (finRotate n i) * (d i)⁻¹) := by
+  refine ⟨fun _ i => isOfFinOrder_mul_inv_of_finite (mem_range_self _) (mem_range_self _),
+    fun h => ?_⟩
+  rw [finite_iff_finite_rotationSubgroup, rotationSubgroup_reflectionGroup_range_finRotate]
+  exact Subgroup.finite_closure_of_isOfFinOrder (finite_range _)
+    (forall_mem_range.2 fun i => (h i).pow)
+
+/-- For directions `d 0, …, d (n - 1)` in cyclic order, the rotation subgroup of the reflection
+group has order the least common multiple of the orders of the rotations `(d (i + 1) (d i)⁻¹)²`.
+When one of them has infinite order, both sides are `0`. -/
+theorem natCard_rotationSubgroup_reflectionGroup_range {n : ℕ} (d : Fin n → Circle) :
+    Nat.card (rotationSubgroup (reflectionGroup (range d))) =
+      Finset.univ.lcm fun i => orderOf ((d (finRotate n i) * (d i)⁻¹) ^ 2) := by
+  classical
+  rw [rotationSubgroup_reflectionGroup_range_finRotate, ← image_univ, ← Finset.coe_univ,
+    ← Finset.coe_image, Circle.natCard_closure, Finset.lcm_image]
+  rfl
+
+/-- **The order of the reflection group of a polygon's directions.** If the directions
+`d 0, …, d (n - 1)`, `n ≥ 1`, in cyclic order turn by the rational multiples `q i * π` of `π` from
+one to the next, then the reflection group has order `2N`, where `N` is the least common multiple
+of the denominators of the `q i`. -/
+theorem natCard_reflectionGroup_range {n : ℕ} [NeZero n] (d : Fin n → Circle) (q : Fin n → ℚ)
+    (hq : ∀ i, d (finRotate n i) * (d i)⁻¹ = Circle.exp (q i * Real.pi)) :
+    Nat.card (reflectionGroup (range d)) = 2 * Finset.univ.lcm fun i => (q i).den := by
+  rw [natCard_eq_two_mul_natCard_rotationSubgroup
+    (conjReflection_sq_mem_reflectionGroup (mem_range_self 0)),
+    natCard_rotationSubgroup_reflectionGroup_range]
+  congr 2
+  funext i
+  rw [hq, ← Circle.exp_natCast_mul, ← Circle.orderOf_exp_two_pi_mul_ratCast]
+  congr 2
+  push_cast
+  ring
 
 /-! ### Directions `exp(kθ)` -/
 

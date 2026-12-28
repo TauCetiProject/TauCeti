@@ -46,6 +46,8 @@ with the edge of a filtered injective-resolution complex is a separate compariso
 
 * `CategoryTheory.Sheaf.H.lerayEdge`: the edge map `Hⁿ(C, f_* F) →+ Hⁿ(D, F)`.
 * `CategoryTheory.Sheaf.H.lerayEdge_naturality`: naturality in `F`.
+* `CategoryTheory.Sheaf.H.map_homEquiv_symm_pullback`: pullback followed by the transpose
+  `f⁻¹ G ⟶ F` of `φ : G ⟶ f_* F` is the edge map after `φ`.
 * `CategoryTheory.Sheaf.H.lerayEdge_δ`: compatibility with connecting homomorphisms.
 * `CategoryTheory.Sheaf.H.lerayEdge_id`, `CategoryTheory.Sheaf.H.lerayEdge_comp_apply`: the edge
   map of the identity is the identity, and edge maps compose along composite morphisms.
@@ -124,6 +126,14 @@ lemma lerayEdge_naturality {F₁ F₂ : Sheaf K AddCommGrpCat.{w}} (φ : F₁ �
     lerayEdge adj c F₂ n (H.map (pf.map φ) n x) = H.map φ n (lerayEdge adj c F₁ n x) := by
   simp only [lerayEdge_apply, pullback_naturality, ← H.map_comp_apply]
   rw [adj.counit_naturality φ]
+
+/-- Pullback of cohomology to `Hⁿ(D, f⁻¹ G)` followed by the map induced by the transpose
+`f⁻¹ G ⟶ F` of a morphism `φ : G ⟶ f_* F` is the map induced by `φ` followed by the edge map. -/
+lemma map_homEquiv_symm_pullback {G : Sheaf J AddCommGrpCat.{w}} {F : Sheaf K AddCommGrpCat.{w}}
+    (φ : G ⟶ pf.obj F) {n : ℕ} (x : H G n) :
+    H.map ((adj.homEquiv G F).symm φ) n (pullback pb c G n x) =
+      lerayEdge adj c F n (H.map φ n x) := by
+  rw [lerayEdge_apply, pullback_naturality, ← H.map_comp_apply, Adjunction.homEquiv_counit]
 
 /-- The edge map commutes with the connecting homomorphisms of a short exact sequence `S` of
 abelian sheaves on `(D, K)` whose pushforward `pf S` is short exact. -/

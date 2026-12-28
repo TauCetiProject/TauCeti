@@ -242,7 +242,7 @@ theorem mapRange_uniqueAlgEquiv_symm_minusDifferential_withBasepoints [Fintype B
 omit [Fintype Point] [DecidableEq Region] [Fintype Region] in
 /-- For a single component with one `w` and one `z`, a knot Alexander grading is an Alexander
 multigrading. -/
-private theorem sub_eq_componentAlexanderMultiplicity_unit
+theorem sub_eq_componentAlexanderMultiplicity_unit
     (hA : ∀ {x y : H.Generator} {D : Region → ℤ}, H.IsDomainBetween x y D →
       A x - A y = D (H.basepoint z) - D (H.basepoint w))
     {x y : H.Generator} {D : Region → ℤ} (hD : H.IsDomainBetween x y D) (q : Unit) :

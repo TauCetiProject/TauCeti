@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Measure
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.InteriorAngle
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Semicircle
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Semicircle.Between
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Orientation
 import TauCeti.Analysis.Complex.UpperHalfPlane.IdealRegion

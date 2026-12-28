@@ -57,6 +57,8 @@ of `K`: `x` minimizes the residual `‖y - K x‖`.
 * `TauCeti.generalizedInverse_moorePenrose`: `K K† y` is the orthogonal projection of `y` onto
   the closure of the range, and `K† K x` is the orthogonal projection of `x` onto `(ker K)ᗮ`
   whenever `K x` is in the domain of `K†` (always, for complete `X`).
+* `TauCeti.isMoorePenroseInverse_iff_forall_mem_graph_generalizedInverse`: a linear map on all
+  of `Y` satisfies the four Penrose conditions exactly when its graph lies in the graph of `K†`.
 * `TauCeti.isClosed_generalizedInverse`: `K†` has a closed graph.
 * `TauCeti.continuous_generalizedInverse_iff`: for complete `X` and `Y`, `K†` is continuous on its
   domain exactly when the range of `K` is closed; the forward direction,
@@ -363,6 +365,15 @@ theorem generalizedInverse_moorePenrose
         (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ.starProjection x :=
   ⟨apply_generalizedInverse, generalizedInverse_apply_apply⟩
 
+/-- **The Penrose conditions and the generalized inverse.** A linear map `B` defined on all of `Y`
+satisfies the four Penrose conditions for `K` if and only if `B y = K† y` for every `y`, in the
+sense that `(y, B y)` lies in the graph of `K†`. -/
+theorem isMoorePenroseInverse_iff_forall_mem_graph_generalizedInverse {B : Y →ₗ[𝕜] X} :
+    LinearMap.IsMoorePenroseInverse (K : X →ₗ[𝕜] Y) B ↔
+      ∀ y, (y, B y) ∈ (generalizedInverse K).graph := by
+  simp only [LinearMap.isMoorePenroseInverse_iff_forall_mem_orthogonal,
+    mem_graph_generalizedInverse_iff, ContinuousLinearMap.coe_coe]
+
 /-! ### Closed graph and boundedness -/
 
 /-- **The closed graph of `K†`.** The generalized inverse of a bounded operator is a closed
@@ -453,22 +464,8 @@ theorem exists_isMoorePenroseInverse_generalizedInverse (hK : IsClosed (Set.rang
       ((continuous_generalizedInverse_iff K).mpr hK).comp (continuous_id.subtype_mk hmem)⟩
   -- `B y` is `K†` at `y` viewed in the domain, by `LinearEquiv.ofTop_symm_apply`, which is `rfl`.
   have hB (y : Y) : B y = generalizedInverse K ⟨y, hmem y⟩ := rfl
-  have hBK (x : X) : B (K x) = (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ.starProjection x := by
-    rw [hB, generalizedInverse_apply_apply]
-  have hKB (y : Y) :
-      K (B y) = (LinearMap.range (K : X →ₗ[𝕜] Y)).topologicalClosure.starProjection y := by
-    rw [hB, apply_generalizedInverse]
-  refine ⟨B, ⟨LinearMap.ext fun x ↦ ?_, LinearMap.ext fun y ↦ ?_, fun a b ↦ ?_, fun a b ↦ ?_⟩,
-    fun y ↦ hB y⟩
-  · simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, hBK,
-      K.apply_starProjection_orthogonal_ker]
-  · have hy : B y ∈ (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ := by
-      rw [hB]
-      exact (generalizedInverse_apply_mem _).1
-    simp [hBK, starProjection_eq_self_iff.mpr hy]
-  · simpa [hKB] using
-      (LinearMap.range (K : X →ₗ[𝕜] Y)).topologicalClosure.starProjection_isSymmetric a b
-  · simpa [hBK] using (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ.starProjection_isSymmetric a b
+  refine ⟨B, isMoorePenroseInverse_iff_forall_mem_graph_generalizedInverse.mpr ?_, fun y ↦ hB y⟩
+  exact fun y ↦ (generalizedInverse K).mem_graph ⟨y, hmem y⟩
 
 end Bounded
 

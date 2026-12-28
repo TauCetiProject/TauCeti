@@ -244,8 +244,11 @@ theorem eq_of_forall_isNonZero (h : ∀ α : Weight K H L, α.IsNonZero → x α
   · exact h α hα
   · rw [hx.eq_zero_of_isZero α (not_not.mp hα), hy.eq_zero_of_isZero α (not_not.mp hα)]
 
-/-- Two normalised families differ by a scalar at each root, since the root spaces are lines. -/
-theorem exists_ne_zero_eq_smul (hα : α.IsNonZero) : ∃ c : K, c ≠ 0 ∧ y α = c • x α := by
+/-- Two normalised families differ by a nonzero scalar at each weight: the root spaces are lines,
+and both families vanish at a zero weight. -/
+theorem exists_ne_zero_eq_smul : ∃ c : K, c ≠ 0 ∧ y α = c • x α := by
+  by_cases hα : α.IsZero
+  · exact ⟨1, one_ne_zero, by rw [hx.eq_zero_of_isZero α hα, hy.eq_zero_of_isZero α hα, smul_zero]⟩
   have hmem : y α ∈ K ∙ x α := by
     rw [← hx.toSubmodule_rootSpace_eq_span α hα]
     exact hy.mem_rootSpace α

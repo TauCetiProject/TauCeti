@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.OqSL2.NormBounds
-public import TauCeti.Analysis.CStarAlgebra.UniversalSeminorm
+public import TauCeti.Analysis.CStarAlgebra.UniversalSeminorm.Basic
 
 /-!
 # The universal C*-seminorm of the compact quantum coordinate algebra
@@ -20,7 +20,7 @@ The shared construction `TauCeti.CStarAlgebra.universalSeminorm` defines the sup
 Hilbert spaces in the universe of the source algebra. The compression theorem
 `AlgHom.exists_isometry_mapsTo_mem_range` removes the universe restriction, and the faithful
 Gelfand–Naimark representation then handles arbitrary C*-algebra targets. These results
-are supplied by `TauCeti.Analysis.CStarAlgebra.UniversalSeminorm`.
+are supplied by `TauCeti.Analysis.CStarAlgebra.UniversalSeminorm.Basic`.
 
 This constructs a seminorm; it does not assert faithfulness on the coordinate algebra.
 

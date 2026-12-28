@@ -411,21 +411,12 @@ theorem evensNormCharTwo_trans {n : ℕ}
     (Subgroup.continuous_subgroupOfEquivOfLe hVU') B
   let B' := smoothResSubgroupOf hVU' B
   have hzr : ρ.hom.hom zg ∈ B'.obj.gradedResolutionPiece n :=
-    (smoothGradedResolutionResMap_hom_hom_apply _
-      (Subgroup.continuous_subgroupOfEquivOfLe hVU') B zg).symm ▸
-      TopRep.gradedResolutionMap_mem_piece _ _ hzg
+    smoothGradedResolutionResMap_mem_piece _ (Subgroup.continuous_subgroupOfEquivOfLe hVU') B hzg
   have hzrinv : ∀ v, B'.obj.gradedResolutionTopRep.ρ v (ρ.hom.hom zg) = ρ.hom.hom zg :=
-    fun v ↦ (congrArg _ (smoothGradedResolutionResMap_hom_hom_apply _
-      (Subgroup.continuous_subgroupOfEquivOfLe hVU') B zg)).trans <|
-      (TopRep.gradedResolutionTopRep_ρ_apply _ _ _).trans <|
-        (TopRep.gradedResolutionMap_invariant _ _ (fun g ↦
-          (TopRep.gradedResolutionTopRep_ρ_apply _ _ _).symm.trans (hzinv g)) v).trans
-          (smoothGradedResolutionResMap_hom_hom_apply _
-            (Subgroup.continuous_subgroupOfEquivOfLe hVU') B zg).symm
+    smoothGradedResolutionResMap_invariant _ (Subgroup.continuous_subgroupOfEquivOfLe hVU') B hzinv
   have hdzr : B'.obj.gradedResolutionDifferential (ρ.hom.hom zg) = 0 :=
-    (smoothGradedResolutionResMap_differential _
-      (Subgroup.continuous_subgroupOfEquivOfLe hVU') B zg).symm.trans
-      ((congrArg ρ.hom.hom hdzg).trans (map_zero _))
+    smoothGradedResolutionResMap_differential_eq_zero _
+      (Subgroup.continuous_subgroupOfEquivOfLe hVU') B hdzg
   have hy := smoothTensorInducedGradedResolutionComparison_tprod_const_mem_gradedResolutionPiece
     (V.toSubgroup.subgroupOf U.toSubgroup) (U.toSubgroup.subgroupOf_isOpen V.toSubgroup V.isOpen')
     t B' hA hzr

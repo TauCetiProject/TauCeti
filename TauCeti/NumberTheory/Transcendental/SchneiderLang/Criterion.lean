@@ -31,6 +31,9 @@ for which no parameters satisfy the conditions of the argument, while
 
 * `TauCeti.SchneiderLang.exists_transcendental_of_linearIndependent`: the criterion of Schneider
   and Lang for `ℂ^d₀ × (ℂˣ)^d₁`.
+* `TauCeti.SchneiderLang.exists_transcendental_of_span_eq_top`: the same criterion for families
+  `x` and `y` indexed by arbitrary types, `x` finite, with `y` only spanning `ℂⁿ`, which is the
+  form its corollaries use.
 
 ## References
 
@@ -89,5 +92,26 @@ theorem exists_transcendental_of_linearIndependent {d₀ d₁ n : ℕ} (hd₀ : 
       (X := ∑ i, ∑ v, ‖x i v‖) (Y := ∑ j, ‖y j‖) (B := B) (by positivity)
   exact hfalse T₀ T₁ S₀ S₁ c₂ c₃ c₄ c₇ c₈ E U N h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈ h₉ h₁₀ h₁₁ h₁₂ h₁₃ h₁₄
     h₁₅
+
+/-- **The criterion of Schneider and Lang for spanning families.** Let `d₀ ≤ n < d₀ + card ι`,
+let `xᵢ ∈ ℂⁿ` (`i : ι`, `ι` finite) have algebraic coordinates and be linearly independent over
+`ℚ`, and let the `yⱼ ∈ ℂⁿ` (`j : κ`) span `ℂⁿ` over `ℂ`. Then one of the coordinates `y_{j,h}`
+with `h < d₀`, or one of the numbers `exp (xᵢ · yⱼ)`, is transcendental. -/
+theorem exists_transcendental_of_span_eq_top {d₀ n : ℕ} {ι κ : Type*} [Fintype ι]
+    (hd₀ : d₀ ≤ n) (hn : n < d₀ + Fintype.card ι) (x : ι → Fin n → ℂ)
+    (hx : ∀ i v, IsAlgebraic ℚ (x i v)) (hxli : LinearIndependent ℚ x) (y : κ → Fin n → ℂ)
+    (hy : Submodule.span ℂ (Set.range y) = ⊤) :
+    (∃ (h : Fin d₀) (j : κ), Transcendental ℚ (y j (Fin.castLE hd₀ h))) ∨
+      ∃ (i : ι) (j : κ), Transcendental ℚ (Complex.exp (∑ v, x i v * y j v)) := by
+  -- Extract from `y` a basis of `ℂⁿ`, indexed by `Fin n`, and index `x` by `Fin (card ι)`.
+  obtain ⟨κ', a, -, hsp, hli⟩ := exists_linearIndependent' ℂ y
+  let e : κ' ≃ Fin n :=
+    (Module.Basis.mk hli (by rw [hsp, hy])).indexEquiv (Pi.basisFun ℂ (Fin n))
+  let eι := Fintype.equivFin ι
+  rcases exists_transcendental_of_linearIndependent hd₀ hn (x ∘ eι.symm) (fun i v ↦ hx _ v)
+      (hxli.comp _ eι.symm.injective) (y ∘ a ∘ e.symm) (hli.comp _ e.symm.injective) with
+    ⟨h, j, hj⟩ | ⟨i, j, hij⟩
+  · exact .inl ⟨h, _, hj⟩
+  · exact .inr ⟨_, _, hij⟩
 
 end TauCeti.SchneiderLang

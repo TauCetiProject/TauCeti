@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Tannery
+public import Mathlib.Order.Filter.Pointwise
 public import TauCeti.Dynamics.Ergodic.Action.Factor
 public import TauCeti.MeasureTheory.Group.Action
 public import TauCeti.MeasureTheory.Group.Arithmetic
@@ -35,17 +36,20 @@ Measure preservation is not part of the definition of mixing; the theorems that 
 
 * `TauCeti.MixingAlong.of_isPiSystem`: for a probability measure invariant under a measurable
   action, mixing may be checked on a π-system generating the σ-algebra.
-* `TauCeti.MixingAlong.prod`: the diagonal action on a product of two actions mixing along the same
-  filter is mixing along it.
+* `TauCeti.MixingAlong.prod`: the diagonal action on a product of two measurable actions that
+  preserve probability measures and are mixing along the same filter is mixing along it.
 * `TauCeti.MixingAlong.measureReal_eq_zero_or_one`, `TauCeti.MixingAlong.ergodicSMul`: an action
-  mixing along a nontrivial filter is ergodic.
-* `TauCeti.MixingAlong.weakMixingSMul`: an action mixing along a nontrivial filter is weakly
-  mixing.
-* `TauCeti.WeakMixingSMul.ergodicSMul`: a weakly mixing action is ergodic.
+  preserving a probability measure and mixing along a nontrivial filter is ergodic.
+* `TauCeti.MixingAlong.weakMixingSMul`: a measurable action preserving a probability measure and
+  mixing along a nontrivial filter is weakly mixing.
+* `TauCeti.WeakMixingSMul.ergodicSMul`: a weakly mixing measurable action is ergodic, for a
+  probability measure.
 * `TauCeti.IsFactorMapSMul.mixingAlong`, `TauCeti.IsFactorMapSMul.weakMixingSMul`: mixing and weak
-  mixing pass to factors; `MeasureTheory.MeasurePreserving.mixingAlong_iff` and
+  mixing pass to factors, for a measurable target action and, for weak mixing, an s-finite measure
+  on the source; `MeasureTheory.MeasurePreserving.mixingAlong_iff` and
   `MeasureTheory.MeasurePreserving.weakMixingSMul_iff` give their invariance under equivariant
-  measure-preserving measurable equivalences.
+  measure-preserving measurable equivalences, for measurable actions and, for weak mixing, s-finite
+  measures.
 * `TauCeti.MixingAlong.mono`, `TauCeti.mixingAlong_map_iff`: mixing along a filter implies mixing
   along every finer filter, and mixing along the image of a filter under a reparameterization of
   the action is mixing of the reparameterized action.
@@ -122,6 +126,14 @@ theorem mixingAlong_bot : MixingAlong M X μ ⊥ :=
 -/]
 theorem MixingAlong.mono (h : MixingAlong M X μ l) (hl : l' ≤ l) : MixingAlong M X μ l' :=
   fun _ _ hA hB ↦ (h hA hB).mono_left hl
+
+/-- Mixing along `l ⊔ l'` is mixing along both `l` and `l'`. -/
+@[to_additive (attr := simp) addMixingAlong_sup_iff /-- Mixing along `l ⊔ l'` is mixing along both
+`l` and `l'`. -/]
+theorem mixingAlong_sup_iff :
+    MixingAlong M X μ (l ⊔ l') ↔ MixingAlong M X μ l ∧ MixingAlong M X μ l' :=
+  ⟨fun h ↦ ⟨h.mono le_sup_left, h.mono le_sup_right⟩,
+    fun h _ _ hA hB ↦ (h.1 hA hB).sup (h.2 hA hB)⟩
 
 /-- **Reparameterization.** If `f : N → M` reparameterizes the action, `f n • x = n • x`, for
 instance a monoid homomorphism defining the `N`-action, then the `M`-action is mixing along the
@@ -208,8 +220,9 @@ section PiSystem
 variable [SMul M X] [MeasurableConstSMul M X] [IsProbabilityMeasure μ]
   [SMulInvariantMeasure M X μ]
 
-/-- First half of the π-system test: if the correlations of `A` and `B` converge to `μ(A) μ(B)`
-for every `A` in a generating π-system `p`, then they do for every measurable `A`. -/
+/-- First half of the π-system test, for a probability measure invariant under a measurable action
+and a measurable set `B`: if the correlations of `A` and `B` converge to `μ(A) μ(B)` for every `A`
+in a generating π-system `p`, then they do for every measurable `A`. -/
 @[to_additive tendsto_of_isPiSystem_left_vadd]
 private theorem tendsto_of_isPiSystem_left {p : Set (Set X)}
     (hgen : ‹MeasurableSpace X› = .generateFrom p) (hp : IsPiSystem p) {B : Set X}
@@ -289,10 +302,10 @@ variable [SMul M X] [SMul M Y] [MeasurableConstSMul M X] [MeasurableConstSMul M 
   [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] [SMulInvariantMeasure M X μ]
   [SMulInvariantMeasure M Y ν]
 
-/-- **Mixing of products.** If two actions preserving probability measures are mixing along the
-same filter, so is the diagonal action on the product. -/
-@[to_additive AddMixingAlong.prod /-- **Mixing of products.** If two additive actions preserving
-probability measures are mixing along the same filter, so is the diagonal action on the
+/-- **Mixing of products.** If two measurable actions preserving probability measures are mixing
+along the same filter, so is the diagonal action on the product. -/
+@[to_additive AddMixingAlong.prod /-- **Mixing of products.** If two measurable additive actions
+preserving probability measures are mixing along the same filter, so is the diagonal action on the
 product. -/]
 theorem MixingAlong.prod (hX : MixingAlong M X μ l) (hY : MixingAlong M Y ν l) :
     MixingAlong M (X × Y) (μ.prod ν) l := by
@@ -307,14 +320,38 @@ theorem MixingAlong.prod (hX : MixingAlong M X μ l) (hY : MixingAlong M Y ν l)
   convert (hX hA₁ hB₁).mul (hY hA₂ hB₂) using 2
   ring
 
-/-- **Mixing implies weak mixing.** An action mixing along a nontrivial filter, preserving a
-probability measure, is weakly mixing. -/
-@[to_additive /-- **Mixing implies weak mixing.** An additive action
+/-- **Mixing implies weak mixing.** A measurable action mixing along a nontrivial filter,
+preserving a probability measure, is weakly mixing. -/
+@[to_additive /-- **Mixing implies weak mixing.** A measurable additive action
 mixing along a nontrivial filter, preserving a probability measure, is weakly mixing. -/]
 theorem MixingAlong.weakMixingSMul [l.NeBot] (h : MixingAlong M X μ l) : WeakMixingSMul M X μ :=
   (h.prod h).ergodicSMul
 
 end Prod
+
+section Group
+
+open scoped Pointwise
+
+variable {G : Type*} [Group G] [MulAction G X] [SMulInvariantMeasure G X μ]
+
+/-- **Reversing time.** An action of a group preserving `μ` is mixing along `l⁻¹`, the image of a
+filter `l` under inversion, exactly when it is mixing along `l`: the correlation of `(A, B)` at
+`g⁻¹` is that of `(B, A)` at `g`. -/
+@[to_additive (attr := simp) addMixingAlong_neg_iff /-- **Reversing time.** An additive action
+of a group preserving `μ` is mixing along `-l`, the image of a filter `l` under negation, exactly
+when it is mixing along `l`: the correlation of `(A, B)` at `-g` is that of `(B, A)` at `g`. -/]
+theorem mixingAlong_inv_iff {l : Filter G} :
+    MixingAlong G X μ l⁻¹ ↔ MixingAlong G X μ l := by
+  have hinv (A B : Set X) (g : G) :
+      μ.real (A ∩ (g⁻¹ • ·) ⁻¹' B) = μ.real (B ∩ (g • ·) ⁻¹' A) := by
+    rw [preimage_smul_inv, preimage_smul, measureReal_def, measureReal_def,
+      measure_inter_inv_smul, inter_comm]
+  simp only [mixingAlong_iff, ← Filter.map_inv, tendsto_map'_iff, Function.comp_def, hinv]
+  exact ⟨fun h A B hA hB ↦ mul_comm (μ.real B) _ ▸ h hB hA,
+    fun h A B hA hB ↦ mul_comm (μ.real B) _ ▸ h hB hA⟩
+
+end Group
 
 /-- **Mixing of a single map.** A map `T` is mixing for `μ`, in the sense that the correlations
 `μ(A ∩ T^[n]⁻¹' B)` tend to `μ(A) μ(B)` as `n → ∞`, exactly when the action of its iterates is
@@ -372,21 +409,22 @@ variable {M X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] [SMul M X] [SMu
   {e : X ≃ᵐ Y}
 
 /-- **Mixing is invariant under isomorphism.** Along an equivariant measure-preserving measurable
-equivalence, the target action is mixing along `l` exactly when the source action is. -/
+equivalence between measurable actions, the target action is mixing along `l` exactly when the
+source action is. -/
 @[to_additive addMixingAlong_iff /-- **Mixing is invariant under isomorphism.** Along an equivariant
-measure-preserving measurable equivalence, the target additive action is mixing along `l` exactly
-when the source action is. -/]
+measure-preserving measurable equivalence between measurable additive actions, the target action is
+mixing along `l` exactly when the source action is. -/]
 theorem mixingAlong_iff (he : MeasurePreserving e μ ν) (h : ∀ (m : M) (x : X), e (m • x) = m • e x)
     {l : Filter M} : MixingAlong M Y ν l ↔ MixingAlong M X μ l :=
   ⟨(IsFactorMapSMul.of_measurableEquiv_symm he h).mixingAlong,
     (IsFactorMapSMul.of_map_smul he h).mixingAlong⟩
 
 /-- **Weak mixing is invariant under isomorphism.** Along an equivariant measure-preserving
-measurable equivalence of s-finite measure spaces, the target action is weakly mixing exactly when
-the source action is. -/
+measurable equivalence between measurable actions on s-finite measure spaces, the target action is
+weakly mixing exactly when the source action is. -/
 @[to_additive /-- **Weak mixing is invariant under isomorphism.** Along an equivariant
-measure-preserving measurable equivalence of s-finite measure spaces, the target additive action is
-weakly mixing exactly when the source action is. -/]
+measure-preserving measurable equivalence between measurable additive actions on s-finite measure
+spaces, the target action is weakly mixing exactly when the source action is. -/]
 theorem weakMixingSMul_iff [SFinite μ] [SFinite ν] (he : MeasurePreserving e μ ν)
     (h : ∀ (m : M) (x : X), e (m • x) = m • e x) : WeakMixingSMul M Y ν ↔ WeakMixingSMul M X μ :=
   ⟨(IsFactorMapSMul.of_measurableEquiv_symm he h).weakMixingSMul,

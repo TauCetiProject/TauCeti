@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial
+public import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Basic
 
 /-!

@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RepresentationTheory.Semisimple
 public import Mathlib.RepresentationTheory.Stabilizer
+import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # The twist of a representation by a ring automorphism
@@ -25,8 +26,11 @@ preserves irreducibility and semisimplicity.
 * `TauCeti.CoeffTwist σ V`: the `A`-module `V` with `a` acting as `σ⁻¹(a)`, and
   `TauCeti.CoeffTwist.of σ V : V ≃+ CoeffTwist σ V` the identity map.
 * `TauCeti.CoeffTwist.ofSemilinearEquiv σ V`: the identity map as a `σ`-semilinear equivalence.
+* `TauCeti.CoeffTwist.ofLinearEquiv φ V`: for an automorphism `φ` of a `K`-algebra `A`, the twist
+  is again a `K`-module, and the identity map is `K`-linear.
 * `Representation.coeffTwist σ ρ`: the `σ`-twist `ρ^σ` of a representation.
 * `Representation.IntertwiningMap.coeffTwist σ f`: the twist of an intertwining map.
+* `Representation.coeffTwistSymmEquiv σ ρ`: the equivalence of `(ρ^σ)^{σ⁻¹}` with `ρ`.
 * `Representation.invariantsCoeffTwistEquiv σ ρ`: the `σ`-semilinear identification of the
   invariants of `ρ` and of `ρ^σ`.
 * `Representation.subrepresentationCoeffTwistOrderIso σ ρ`: the subrepresentations of `ρ` and
@@ -108,6 +112,54 @@ omit [Module A V] in
 theorem induction {motive : CoeffTwist σ V → Prop} (h : ∀ v, motive (of σ V v))
     (x : CoeffTwist σ V) : motive x :=
   h ((of σ V).symm x)
+
+/-! ### Twisting by an algebra automorphism -/
+
+section Algebra
+
+variable {K A : Type*} [CommSemiring K] [Semiring A] [Algebra K A] (φ : A ≃ₐ[K] A)
+  (V : Type*) [AddCommMonoid V] [Module K V]
+
+/-- An automorphism `φ` of the `K`-algebra `A` fixes the scalars, so `K` acts on the `φ`-twist as
+it does on `V`. -/
+instance instModuleBase : Module K (CoeffTwist φ.toRingEquiv V) := inferInstanceAs (Module K V)
+
+/-- The identity map of `V`, as a `K`-linear equivalence onto its twist by an automorphism of the
+`K`-algebra `A`. -/
+@[expose]
+def ofLinearEquiv : V ≃ₗ[K] CoeffTwist φ.toRingEquiv V := LinearEquiv.refl K V
+
+@[simp]
+theorem ofLinearEquiv_apply (v : V) : ofLinearEquiv φ V v = of φ.toRingEquiv V v :=
+  (rfl)
+
+@[simp]
+theorem ofLinearEquiv_symm_apply (x : CoeffTwist φ.toRingEquiv V) :
+    (ofLinearEquiv φ V).symm x = (of φ.toRingEquiv V).symm x :=
+  (rfl)
+
+variable {V}
+
+/-- The additive equivalence into the twist preserves scalar multiplication by `K`. -/
+@[simp]
+theorem base_smul_of (c : K) (v : V) : c • of φ.toRingEquiv V v = of φ.toRingEquiv V (c • v) :=
+  (rfl)
+
+variable [Module A V]
+
+/-- `a` acts on the `φ`-twist as `φ⁻¹(a)` acts on `V`. -/
+theorem smul_ofLinearEquiv (a : A) (v : V) :
+    a • ofLinearEquiv φ V v = ofLinearEquiv φ V (φ.symm a • v) :=
+  (rfl)
+
+theorem ofLinearEquiv_symm_smul (a : A) (x : CoeffTwist φ.toRingEquiv V) :
+    (ofLinearEquiv φ V).symm (a • x) = φ.symm a • (ofLinearEquiv φ V).symm x := by
+  rw [LinearEquiv.symm_apply_eq, ← smul_ofLinearEquiv, LinearEquiv.apply_symm_apply]
+
+instance [IsScalarTower K A V] : IsScalarTower K A (CoeffTwist φ.toRingEquiv V) :=
+  φ.symm.toAlgHom.isScalarTower_compHom (M := V)
+
+end Algebra
 
 end CoeffTwist
 
@@ -208,6 +260,38 @@ variable (σ) in
 theorem IntertwiningMap.coeffTwist_apply_of {W : Type*} [AddCommMonoid W] [Module A W]
     {ρ' : Representation A G W} (f : ρ.IntertwiningMap ρ') (v : V) :
     f.coeffTwist σ (CoeffTwist.of σ V v) = CoeffTwist.of σ W (f v) :=
+  (rfl)
+
+variable (σ ρ) in
+/-- **Twisting by `σ` and then by `σ⁻¹` gives back the representation.** The equivalence is the
+identity on vectors. -/
+def coeffTwistSymmEquiv : ((ρ.coeffTwist σ).coeffTwist σ.symm).Equiv ρ :=
+  .mk
+    { toFun x := (CoeffTwist.of σ V).symm ((CoeffTwist.of σ.symm _).symm x)
+      invFun v := CoeffTwist.of σ.symm _ (CoeffTwist.of σ V v)
+      map_add' x y := by simp
+      map_smul' a x := by
+        induction x using CoeffTwist.induction with | h x => ?_
+        induction x using CoeffTwist.induction
+        simp
+      left_inv x := by simp
+      right_inv v := by simp }
+    fun g ↦ by
+      ext x
+      induction x using CoeffTwist.induction with | h x => ?_
+      induction x using CoeffTwist.induction
+      simp
+
+/-- `coeffTwistSymmEquiv σ ρ` is the identity on underlying vectors. -/
+@[simp]
+theorem coeffTwistSymmEquiv_of_of (v : V) :
+    ρ.coeffTwistSymmEquiv σ (CoeffTwist.of σ.symm _ (CoeffTwist.of σ V v)) = v :=
+  (rfl)
+
+/-- The inverse of `coeffTwistSymmEquiv σ ρ` is the identity on underlying vectors. -/
+@[simp]
+theorem coeffTwistSymmEquiv_symm_apply (v : V) :
+    (ρ.coeffTwistSymmEquiv σ).symm v = CoeffTwist.of σ.symm _ (CoeffTwist.of σ V v) :=
   (rfl)
 
 end Monoid

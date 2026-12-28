@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Log.Bennett
+public import TauCeti.Order.MinCoord
 public import TauCeti.Probability.Concentration.EntropyMethod.ModifiedLogSobolev
 public import TauCeti.Probability.Moments.Basic
 import Mathlib.Probability.Moments.MGFAnalytic
@@ -39,6 +40,8 @@ the differential inequality `(1 - exp (-t)) K'(t) ≤ K(t)`, whose solution with
 ## Main results
 
 * `TauCeti.IsSelfBounding.le_add_card`: `f x ≤ f y + card ι`.
+* `TauCeti.isSelfBounding_maxCoord_sum`: the largest coordinate of a sum of `[0, 1]`-valued
+  vectors, one for each coordinate of the product, is self-bounding.
 * `TauCeti.IsSelfBounding.entropy_exp_mul_le`: `Ent (exp (t f)) ≤ φ(-t) E[f exp (t f)]`.
 * `TauCeti.IsSelfBounding.cgf_le`: `log E exp (t f) ≤ m (exp t - 1)`.
 * `TauCeti.IsSelfBounding.mgf_le`: `E exp (t (f - m)) ≤ exp (φ(t) m)`, with integrability.
@@ -121,6 +124,26 @@ theorem le_add_card (h : IsSelfBounding f g) (x y : ∀ i, α i) :
     linarith [h.le_update_add_one i (s.piecewise y x) (y i)]
 
 end IsSelfBounding
+
+/-- The largest coordinate of a sum of `[0, 1]`-valued vectors, the `i`-th depending only on the
+`i`-th coordinate, is self-bounding. Its witnesses omit one summand. This covers the supremum of
+a finite family of sums of independent `[0, 1]`-valued variables. -/
+theorem isSelfBounding_maxCoord_sum {T : Type*} [Fintype T] [Nonempty T]
+    {a : ∀ i, α i → T → ℝ} (h0 : ∀ i y s, 0 ≤ a i y s) (h1 : ∀ i y s, a i y s ≤ 1) :
+    IsSelfBounding (fun x ↦ maxCoord (∑ i, a i (x i)))
+      (fun i x ↦ maxCoord (∑ j ∈ Finset.univ.erase i, a j (x j))) := by
+  refine ⟨fun i x y ↦ ?_, fun i x ↦ ?_, fun x ↦
+    Finset.univ.sum_maxCoord_sub_maxCoord_sum_erase_le fun j ↦ a j (x j)⟩
+  · refine congrArg maxCoord (Finset.sum_congr rfl fun j hj ↦ ?_)
+    rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]
+  · dsimp only
+    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i)]
+    refine ⟨sub_nonneg.2 (maxCoord_le_iff.2 fun s ↦ ?_), ?_⟩
+    · refine (le_add_of_nonneg_left (h0 i (x i) s)).trans ?_
+      simpa only [Pi.add_apply] using le_maxCoord (a i (x i) + ∑ j ∈ Finset.univ.erase i,
+        a j (x j)) s
+    · linarith [maxCoord_add_le (a i (x i)) (∑ j ∈ Finset.univ.erase i, a j (x j)),
+        maxCoord_le_iff.2 (h1 i (x i))]
 
 end Def
 

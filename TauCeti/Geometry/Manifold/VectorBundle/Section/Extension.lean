@@ -55,6 +55,10 @@ corresponding sums and multiples over the subset (`ContMDiffSection.eventually_a
 compact subset of the open subset with a global compactly supported `C^n` section whose closed
 support lies in the open subset
 (`ContMDiffSection.exists_eventuallyEq_isCompact_tsupport_subset_of_opens`).
+
+For data along a map on a set with closed image, local extensions suffice to prescribe the
+values of a global section on that image. `IsClosed.exists_contMDiffSection_extension` uses
+Mathlib's `exists_contMDiffSection_forall_mem_convex_of_local` to glue these extensions.
 -/
 
 public section
@@ -568,3 +572,53 @@ theorem _root_.IsCompact.exists_isCompact_tsupport_forall_smul_eq (𝕜 : Type*)
 end LocalExtension
 
 end ContMDiffSection
+
+open Set in
+/-- A section along a map on a set with closed image extends globally if it extends locally
+near each point of the image. The extension can be chosen to vanish outside any prescribed
+open neighbourhood of the image. -/
+theorem IsClosed.exists_contMDiffSection_extension
+    {E F H M N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H] {J : ModelWithCorners ℝ E H}
+    [TopologicalSpace N] [ChartedSpace H N] [IsManifold J ∞ N] [T2Space N] [SigmaCompactSpace N]
+    {n : ℕ∞} {V : N → Type*} [∀ y, AddCommGroup (V y)] [∀ y, Module ℝ (V y)]
+    [∀ y, TopologicalSpace (V y)] [TopologicalSpace (TotalSpace F V)]
+    [FiberBundle F V] [VectorBundle ℝ F V]
+    {f : M → N} {K : Set M} (hK : IsClosed (f '' K)) {U : Set N}
+    (hU : IsOpen U) (hKU : f '' K ⊆ U) (s : (x : M) → V (f x))
+    (hloc : ∀ x ∈ K, ∃ W ∈ 𝓝 (f x), ∃ σ : (y : N) → V y,
+      ContMDiffOn J (J.prod 𝓘(ℝ, F)) n (fun y ↦ TotalSpace.mk' F y (σ y)) W ∧
+        ∀ y ∈ K, f y ∈ W → σ (f y) = s y) :
+    ∃ σ : Cₛ^n⟮J; F, V⟯, (∀ x ∈ K, σ (f x) = s x) ∧ ∀ y ∉ U, σ y = 0 := by
+  -- The admissible values at `y`: those of `s` at the points of `K` over `y`, and `0` off `U`.
+  let t : (y : N) → Set (V y) := fun y ↦
+    (⋂ x ∈ K, ⋂ (h : f x = y), {h ▸ s x}) ∩ {v | y ∉ U → v = 0}
+  have ht : ∀ y, Convex ℝ (t y) := by
+    intro y
+    refine (convex_iInter₂ fun x _ ↦ convex_iInter fun h ↦ convex_singleton _).inter ?_
+    by_cases hy : y ∈ U
+    · simpa [hy] using convex_univ
+    · simp [hy]
+  have hlocal : ∀ y₀ : N, ∃ W ∈ 𝓝 y₀, ∃ σ : (y : N) → V y,
+      ContMDiffOn J (J.prod 𝓘(ℝ, F)) n (fun y ↦ TotalSpace.mk' F y (σ y)) W ∧
+        ∀ y ∈ W, σ y ∈ t y := by
+    intro y₀
+    by_cases hy₀ : y₀ ∈ f '' K
+    · obtain ⟨x, hx, rfl⟩ := hy₀
+      obtain ⟨W, hW, σ, hσ, hσf⟩ := hloc x hx
+      refine ⟨W ∩ U, Filter.inter_mem hW (hU.mem_nhds (hKU ⟨x, hx, rfl⟩)), σ,
+        hσ.mono inter_subset_left, fun y hy ↦ ⟨?_, fun h ↦ absurd hy.2 h⟩⟩
+      simp only [mem_iInter, mem_singleton_iff]
+      rintro x' hx' rfl
+      exact hσf x' hx' hy.1
+    · refine ⟨(f '' K)ᶜ, hK.isOpen_compl.mem_nhds hy₀, fun y ↦ 0,
+        (Bundle.contMDiff_zeroSection ℝ V).contMDiffOn, fun y hy ↦ ⟨?_, fun _ ↦ rfl⟩⟩
+      simp only [mem_iInter, mem_singleton_iff]
+      rintro x hx rfl
+      exact absurd ⟨x, hx, rfl⟩ hy
+  obtain ⟨σ, hσ⟩ :=
+    exists_contMDiffSection_forall_mem_convex_of_local (F_fiber := F) J V t ht hlocal
+  refine ⟨σ, fun x hx ↦ ?_, fun y hy ↦ (hσ y).2 hy⟩
+  have h := (hσ (f x)).1
+  simp only [mem_iInter, mem_singleton_iff] at h
+  exact h x hx rfl

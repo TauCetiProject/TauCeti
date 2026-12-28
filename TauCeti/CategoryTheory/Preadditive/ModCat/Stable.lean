@@ -100,7 +100,7 @@ theorem projInMod_factorIdeal_eq_comap :
   · exact hP.symm ▸
       (ExactStructure.abelian_isProjective_iff Q).2 (projective_of_isFiniteFree hQ)
   · rw [Functor.map_preimage]
-    exact E.isDeflation_comp _ _ (E.deflations.of_isIso e.hom)
+    exact E.isDeflation_comp _ _ (E.isDeflation_of_isIso e.hom)
       ((ExactStructure.abelian_isDeflation_iff p).2 hp)
 
 variable {C} in

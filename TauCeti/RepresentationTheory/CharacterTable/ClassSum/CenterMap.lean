@@ -9,6 +9,7 @@ public import TauCeti.Algebra.MonoidAlgebra.Center
 public import TauCeti.LinearAlgebra.Basis.AlgHom
 public import TauCeti.RepresentationTheory.CharacterTable.ClassSum.Basis
 public import TauCeti.RepresentationTheory.GroupAlgebra.OrbitSum
+public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 
 /-!
 # Changing the coefficients of the centre of a group algebra
@@ -47,6 +48,9 @@ those of `R[G]`.
   `Z(S[G]) → S`.
 * `TauCeti.span_range_centerMapRingHom`: for finite `G`, the images of `Z(R[G])` span `Z(S[G])`
   over `S`.
+* `TauCeti.exists_algHom_algebraMap_apply_eq`: for finite `G` and `O` an integrally closed domain
+  with field of fractions `K`, a `K`-algebra homomorphism `Z(K[G]) → K` restricts to an `O`-algebra
+  homomorphism `Z(O[G]) → O`.
 -/
 
 public section
@@ -163,5 +167,30 @@ theorem span_range_centerMapRingHom (f : R →+* S) :
   rintro _ ⟨C, rfl⟩
   exact Submodule.subset_span
     ⟨classSumCenter C, by rw [classSumBasis_apply, centerMapRingHom_classSumCenter]⟩
+
+section Integral
+
+variable {O K : Type*} [CommRing O] [IsIntegrallyClosed O] [Field K] [Algebra O K]
+  [IsFractionRing O K]
+
+/-- **Characters of `Z(K[G])` are integral.** Let `O` be an integrally closed domain with field of
+fractions `K`. Every `K`-algebra homomorphism `ψ : Z(K[G]) → K` restricts to an `O`-algebra
+homomorphism `Z(O[G]) → O`: the composite `Z(O[G]) → Z(K[G]) → K` lands in the integral closure `O`
+of `O` in `K`, since `Z(O[G])` is a finite `O`-algebra. -/
+theorem exists_algHom_algebraMap_apply_eq
+    (ψ : Subalgebra.center K (MonoidAlgebra K G) →ₐ[K] K) :
+    ∃ ω : Subalgebra.center O (MonoidAlgebra O G) →ₐ[O] O, ∀ z, algebraMap O K (ω z) =
+      ψ (centerMapRingHom G (algebraMap O K) z) := by
+  let f : Subalgebra.center O (MonoidAlgebra O G) →ₐ[O] K :=
+    { (ψ : Subalgebra.center K (MonoidAlgebra K G) →+* K).comp
+        (centerMapRingHom G (algebraMap O K)) with
+      commutes' r := by simp [centerMapRingHom_algebraMap] }
+  -- Make `K` a `Z(O[G])`-algebra through `f` and lift `f` to the integral closure `O` of `O` in
+  -- `K`. The algebra map `Z(O[G]) → K` is `f`, which by construction sends `z` to `ψ (f_* z)`.
+  let := f.toAlgebra
+  have : IsScalarTower O _ K := .of_algebraMap_eq' f.comp_algebraMap.symm
+  exact ⟨IsIntegralClosure.lift O O K, IsIntegralClosure.algebraMap_lift O O K⟩
+
+end Integral
 
 end TauCeti

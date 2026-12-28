@@ -90,12 +90,8 @@ theorem IsAdapted.realVec_eq_adelicMulVec_adelicFramesAt (hg : D.IsAdapted g t)
     W.realVec y = (D.adelicFramesAt g t).adelicMulVec
       (W.realBlockVec ((Φ.realMatrixL (D.adelicFramesAt g t).1)ᴴ *ᵥ y)
         ((Φ.realMatrixK (D.adelicFramesAt g t).1)ᴴ *ᵥ y)
-        ((Φ.realMatrixI (D.adelicFramesAt g t).1)ᴴ *ᵥ y)) := by
-  have h_card : Fintype.card n = Fintype.card ((p ⊕ p) ⊕ n₀) := by
-    rw [D.card_eq, Fintype.card_sum, Fintype.card_sum]
-    ring
-  exact W.realVec_eq_adelicMulVec_of_mul_conjTranspose_eq_one _
-    ((mul_eq_one_comm_of_equiv (Fintype.equivOfCardEq h_card.symm)).1
-      (isAdapted_iff.1 hg).conjTranspose_mul_self) y
+        ((Φ.realMatrixI (D.adelicFramesAt g t).1)ᴴ *ᵥ y)) :=
+  W.realVec_eq_adelicMulVec_of_mul_conjTranspose_eq_one _
+    hg.adelicFramesAt_fst_mul_conjTranspose_self y
 
 end TauCeti.IsotropicSplitting

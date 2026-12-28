@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.Gluing
 public import TauCeti.AlgebraicGeometry.Limits.Finite.Presentation
 public import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
 public import TauCeti.AlgebraicGeometry.FiniteEtale.PuncturedSpectrum
+import TauCeti.AlgebraicGeometry.FiniteEtale.CofilteredLimit
 import TauCeti.Topology.Sober
 import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 import TauCeti.RingTheory.Etale.Localization
@@ -20,8 +21,10 @@ import TauCeti.RingTheory.Etale.Localization
 Let `W` be a retrocompact open of a scheme `X` and `x` a point of `X`. A finite étale cover of `W`
 and a finite étale cover of the local scheme `Spec 𝒪_{X,x}` that agree over
 `W ×_X Spec 𝒪_{X,x}` glue to a finite étale cover of an open neighbourhood of `x` containing `W`
-(`TauCeti.FiniteEtaleScheme.exists_pullback_iso_of_isPullback_fromSpecStalk`; Stacks, Lemma
-32.20.3 (0BQ5), existence, for finite étale covers).
+(`TauCeti.FiniteEtaleScheme.exists_pullback_iso_of_isPullback_fromSpecStalk`). This is weaker than
+Stacks, Lemma 32.20.3 (0BQ5), for finite étale covers: there the glued cover induces the given
+identification over the overlap, while the statement here says only that its two restrictions are
+isomorphic to the given covers.
 
 The proof presents `Spec 𝒪_{X,x}` as the cofiltered limit of the spectra of the principal
 localizations `Γ(A)[1/f]`, `f(x) ≠ 0`, of an affine open neighbourhood `A` of `x`
@@ -47,13 +50,13 @@ extends it to an open strictly larger than `W`, a contradiction.
 
 ## Main results
 
-* `TauCeti.FiniteEtaleScheme.exists_nonempty_iso_pullback_of_isLimit`: finite étale covers of a
-  member of a cofiltered diagram of qcqs schemes with affine transition maps that are isomorphic
-  over the limit are isomorphic at a finite stage.
 * `TauCeti.FiniteEtaleScheme.exists_pullback_localizationAwaySpecCone_iso`: a finite étale cover
   of `Spec (M⁻¹R)` is the base change of one over some principal localization `Spec R[1/∏ s]`.
 * `TauCeti.FiniteEtaleScheme.exists_pullback_iso_of_isPullback_fromSpecStalk`: spreading out a
   finite étale cover from `Spec 𝒪_{X,x}` to an open neighbourhood of `x`.
+* `TauCeti.FiniteEtaleScheme.exists_essImage_pullback_homOfLE_of_fromSpecStalk`: a finite étale
+  cover of `W` whose restriction to the preimage of `W` in `Spec 𝒪_{X,x}` extends to
+  `Spec 𝒪_{X,x}` extends to an open containing `W` and `x`.
 * `TauCeti.FiniteEtaleScheme.essSurj_pullback_ι_of_purityHolds`: on a scheme with Noetherian
   underlying topological space, if purity holds for the local rings at all points outside an open
   `U`, every finite étale cover of `U` extends to `X`.
@@ -77,39 +80,6 @@ open CategoryTheory Limits AlgebraicGeometry
 universe u
 
 namespace TauCeti.FiniteEtaleScheme
-
-section Limit
-
-variable {I : Type u} [Category.{u} I] {D : I ⥤ Scheme.{u}}
-
-/-- **Isomorphisms of finite étale covers descend along cofiltered limits.** Let `S = lim Dⱼ` be
-a cofiltered limit of quasi-compact quasi-separated schemes with affine transition maps. If two
-finite étale covers `E` and `F` of a member `Dᵢ` become isomorphic after base change to `S`, they
-are already isomorphic after base change to `Dⱼ` for some `j ⟶ i`. -/
-theorem exists_nonempty_iso_pullback_of_isLimit [IsCofiltered I]
-    [∀ {i j : I} (f : i ⟶ j), IsAffineHom (D.map f)] [∀ i, CompactSpace (D.obj i)]
-    [∀ i, QuasiSeparatedSpace (D.obj i)] {c : Cone D} (hc : IsLimit c) {i : I}
-    {E F : FiniteEtaleScheme (D.obj i)}
-    (e : (pullback (c.π.app i)).obj E ≅ (pullback (c.π.app i)).obj F) :
-    ∃ (j : I) (a : j ⟶ i), Nonempty ((pullback (D.map a)).obj E ≅ (pullback (D.map a)).obj F) := by
-  -- The isomorphism `e` over the limit, as a morphism `S ×_{Dᵢ} E ⟶ S ×_{Dᵢ} F` over `S`.
-  let eL : Limits.pullback E.obj.hom (c.π.app i) ≅ Limits.pullback F.obj.hom (c.π.app i) :=
-    (Over.forget _).mapIso ((ObjectProperty.ι _).mapIso e)
-  have heL : eL.hom ≫ Limits.pullback.snd _ _ = Limits.pullback.snd _ _ := Over.w e.hom.hom
-  let e' : Limits.pullback (c.π.app i) E.obj.hom ≅ Limits.pullback (c.π.app i) F.obj.hom :=
-    pullbackSymmetry _ _ ≪≫ eL ≪≫ pullbackSymmetry _ _
-  have he' : e'.hom ≫ Limits.pullback.fst _ F.obj.hom = Limits.pullback.fst _ _ := by
-    simp only [e', Iso.trans_hom, Category.assoc, pullbackSymmetry_hom_comp_fst]
-    rw [heL, pullbackSymmetry_hom_comp_snd]
-  -- It is the base change of an isomorphism over some `Dⱼ`.
-  obtain ⟨j, a, e₀, he₀, -⟩ := hc.exists_iso_pullback_of_iso e' he'
-  let Φ : Limits.pullback E.obj.hom (D.map a) ≅ Limits.pullback F.obj.hom (D.map a) :=
-    pullbackSymmetry _ _ ≪≫ e₀ ≪≫ pullbackSymmetry _ _
-  have hΦ : Φ.hom ≫ Limits.pullback.snd F.obj.hom _ = Limits.pullback.snd E.obj.hom (D.map a) := by
-    simp [Φ, he₀]
-  exact ⟨j, a, ⟨ObjectProperty.isoMk _ (Over.isoMk Φ hΦ)⟩⟩
-
-end Limit
 
 section Localization
 
@@ -141,7 +111,7 @@ theorem exists_pullback_localizationAwaySpecCone_iso
     ⟨?_ ≪≫ eB⟩⟩
   apply ObjectProperty.isoMk
   -- `Over.pullback` bundles `pullback.snd` and `algSpec` bundles `Spec.algebraMap`, so the objects
-  -- are those of `pullbackSpecIsoOfAlgEquiv`, as in `essSurj_pullback_of_essSurj_baseChange`.
+  -- are those of `pullbackSpecIsoOfAlgEquiv`, as in `baseChangeOpCompSpecIso`.
   rw [pullback_obj_obj, spec_obj_obj, spec_obj_obj]
   exact TauCeti.AlgebraicGeometry.pullbackSpecIsoOfAlgEquiv (F.obj s) B₀ S B.unop.obj e.symm
 
@@ -174,10 +144,6 @@ private lemma exists_glue {X Z P : Scheme.{u}} {W : X.Opens} (G : Z ⟶ X) [IsOp
     refine (TopologicalSpace.Opens.mem_sup.mp y.property).imp id fun ⟨z, hz⟩ ↦ ⟨z, ?_⟩
     exact W'.ι.isOpenEmbedding.injective
       (by rw [← Scheme.Hom.comp_apply, hj₂, hz]; exact (W'.ι_apply y).symm)
-  have : IsOpenImmersion i₁ :=
-    MorphismProperty.of_isPullback (P := @IsOpenImmersion) h.flip inferInstance
-  have : IsOpenImmersion i₂ :=
-    MorphismProperty.of_isPullback (P := @IsOpenImmersion) h inferInstance
   obtain ⟨V', e₁, e₂, -⟩ := exists_pullback_iso_of_isPullback hsq hcover e
   exact ⟨V', ⟨e₁⟩, ⟨e₂⟩⟩
 
@@ -237,13 +203,13 @@ end Glue
 
 /-- **Spreading out a finite étale cover from the local scheme at a point.** Let `W` be a
 retrocompact open of a scheme `X`, `x` a point of `X`, and `T = W ×_X Spec 𝒪_{X,x}`. If a finite
-étale cover `V` of `W` and a finite étale cover `Y` of `Spec 𝒪_{X,x}` agree over `T`, they glue
-to a finite étale cover `V'` of an open `W' ⊇ W` containing `x`: the restriction of `V'` to `W`
-is `V`, and its pullback to `Spec 𝒪_{X,x}` is `Y`.
+étale cover `V` of `W` and a finite étale cover `Y` of `Spec 𝒪_{X,x}` agree over `T`, by an
+isomorphism `e`, then there is a finite étale cover `V'` of an open `W' ⊇ W` containing `x` whose
+restriction to `W` is isomorphic to `V` and whose pullback to `Spec 𝒪_{X,x}` is isomorphic to `Y`.
 
-This is the existence part of Stacks, Lemma 32.20.3 (0BQ5), for finite étale covers; that the
-glued scheme is again finite étale is the corresponding case of Lemma 32.20.4 (0EY3). -/
-@[stacks 0BQ5 "Existence of the glued scheme, for finite étale covers."]
+The statement does not say that these two isomorphisms induce `e` over `T`. With that compatibility
+it would be the essential surjectivity in Stacks, Lemma 32.20.3 (0BQ5), for finite étale covers;
+that the glued scheme is again finite étale is the corresponding case of Lemma 32.20.4 (0EY3). -/
 theorem exists_pullback_iso_of_isPullback_fromSpecStalk {X : Scheme.{u}} {W : X.Opens}
     [QuasiCompact W.ι] {x : X} {T : Scheme.{u}} {a : T ⟶ W}
     {b : T ⟶ Spec (X.presheaf.stalk x)} (h : IsPullback a b W.ι (X.fromSpecStalk x))
@@ -291,6 +257,20 @@ theorem exists_pullback_iso_of_isPullback_fromSpecStalk {X : Scheme.{u}} {W : X.
   exact ⟨eqToIso (by rw [hfac]) ≪≫ (pullbackComp _ _).app V' ≪≫ (pullback _).mapIso e₂ ≪≫
     (pullbackComp _ _).symm.app Y₀ ≪≫ eqToIso (by rw [c.w hk]) ≪≫ ε⟩
 
+/-- **Extending a finite étale cover to a neighbourhood of a point.** Let `W` be a retrocompact open
+of a scheme `X` and `x` a point of `X`. If the restriction of a finite étale cover `V` of `W` to the
+preimage of `W` in `Spec 𝒪_{X,x}` extends to a finite étale cover of `Spec 𝒪_{X,x}`, then `V`
+extends to a finite étale cover of an open `W' ⊇ W` containing `x`. -/
+theorem exists_essImage_pullback_homOfLE_of_fromSpecStalk {X : Scheme.{u}} {W : X.Opens}
+    [QuasiCompact W.ι] {x : X} (V : FiniteEtaleScheme W)
+    (hV : (pullback (X.fromSpecStalk x ⁻¹ᵁ W).ι).essImage
+      ((pullback (X.fromSpecStalk x ∣_ W)).obj V)) :
+    ∃ (W' : X.Opens) (hW : W ≤ W'), x ∈ W' ∧ (pullback (X.homOfLE hW)).essImage V := by
+  obtain ⟨Y, ⟨e⟩⟩ := hV
+  obtain ⟨W', hW, hx, V', e', -⟩ := exists_pullback_iso_of_isPullback_fromSpecStalk
+    (isPullback_morphismRestrict (X.fromSpecStalk x) W) V Y e
+  exact ⟨W', hW, hx, V', e'⟩
+
 section Purity
 
 /-- Let `x ∉ W` be a point whose proper generizations all lie in the retrocompact open `W`, and
@@ -299,35 +279,12 @@ finite étale cover of an open `W' ⊇ W` containing `x`. -/
 private lemma exists_extension_of_purityHolds {X : Scheme.{u}} {W : X.Opens}
     [QuasiCompact W.ι] {x : X} (hxW : x ∉ W) (hgen : ∀ y : X, y ∉ W → y ⤳ x → y = x)
     (hx : IsLocalRing.PurityHolds (X.presheaf.stalk x)) (V : FiniteEtaleScheme W) :
-    ∃ (W' : X.Opens) (hW : W ≤ W'), x ∈ W' ∧ ∃ V' : FiniteEtaleScheme W',
-      Nonempty ((pullback (X.homOfLE hW)).obj V' ≅ V) := by
-  -- The preimage of `W` in `Spec 𝒪_{X,x}` is the punctured spectrum.
-  have heq : X.fromSpecStalk x ⁻¹ᵁ W = IsLocalRing.puncturedSpectrum (X.presheaf.stalk x) := by
-    ext p
-    rw [SetLike.mem_coe, SetLike.mem_coe, Scheme.Hom.mem_preimage]
-    refine Iff.trans ?_ (IsLocalRing.mem_puncturedSpectrum_iff _ p).symm
-    constructor
-    · rintro hp rfl
-      exact hxW (by rwa [Scheme.fromSpecStalk_closedPoint] at hp)
-    · intro hp
-      by_contra hpW
-      have hsp : X.fromSpecStalk x p ⤳ x := by
-        have : X.fromSpecStalk x p ∈ Set.range (X.fromSpecStalk x) := ⟨p, rfl⟩
-        rwa [Scheme.range_fromSpecStalk] at this
-      refine hp ((X.fromSpecStalk x).isEmbedding.injective ?_)
-      rw [hgen _ hpW hsp, Scheme.fromSpecStalk_closedPoint]
-  have hsq : IsPullback ((Scheme.isoOfEq _ heq).inv ≫ X.fromSpecStalk x ∣_ W)
-      (IsLocalRing.puncturedSpectrum (X.presheaf.stalk x)).ι W.ι (X.fromSpecStalk x) :=
-    (isPullback_morphismRestrict (X.fromSpecStalk x) W).of_iso (Scheme.isoOfEq _ heq)
-      (Iso.refl _) (Iso.refl _) (Iso.refl _) (by simp)
-      (by rw [Iso.refl_hom, Category.comp_id]; exact (Scheme.isoOfEq_hom_ι _ heq).symm)
-      (by simp) (by simp)
-  -- Purity extends the restriction of `V` to the punctured spectrum, and the extension spreads.
-  obtain ⟨Y, ⟨eY⟩⟩ := ((IsLocalRing.purityHolds_iff_essSurj _).mp hx).mem_essImage
-    ((pullback ((Scheme.isoOfEq _ heq).inv ≫ X.fromSpecStalk x ∣_ W)).obj V)
-  obtain ⟨W', hW, hxW', V', e₁, -⟩ :=
-    exists_pullback_iso_of_isPullback_fromSpecStalk hsq V Y eY
-  exact ⟨W', hW, hxW', V', e₁⟩
+    ∃ (W' : X.Opens) (hW : W ≤ W'), x ∈ W' ∧ (pullback (X.homOfLE hW)).essImage V := by
+  -- The preimage of `W` in `Spec 𝒪_{X,x}` is the punctured spectrum, over which purity applies.
+  have : (pullback (X.fromSpecStalk x ⁻¹ᵁ W).ι).EssSurj := by
+    rw [Scheme.fromSpecStalk_preimage_eq_puncturedSpectrum hxW hgen]
+    exact (IsLocalRing.purityHolds_iff_essSurj _).mp hx
+  exact exists_essImage_pullback_homOfLE_of_fromSpecStalk V (Functor.EssSurj.mem_essImage _ _)
 
 /-- **Extension of finite étale covers across points where purity holds.** Let `U` be an open of
 a scheme `X` whose underlying topological space is Noetherian, such that purity holds for the

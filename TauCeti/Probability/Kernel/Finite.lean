@@ -10,12 +10,14 @@ public import Mathlib.Probability.Kernel.WithDensity
 /-!
 # Pointwise finite kernels
 
-A kernel whose measures are individually finite is s-finite, even when their total masses
-have no uniform bound. Normalizing by one plus the total mass gives a bounded kernel; the
-original kernel is recovered by a finite measurable density. `Kernel.normalize` also applies
-to arbitrary kernels, sending infinite-mass slices to zero, so it can be used with families
-that are only almost everywhere finite. A measurable family of measures whose total masses are
-almost everywhere finite agrees almost everywhere with a kernel of finite measures
+A kernel whose measures are individually finite is s-finite, even when their total masses have no
+uniform bound. More generally, it suffices that the measures are finite on each set of a fixed
+countable measurable cover (`ProbabilityTheory.Kernel.isSFiniteKernel_of_iUnion_eq_univ`).
+Normalizing by one plus the total mass gives a bounded kernel, from which a pointwise finite kernel
+is recovered by a finite measurable density. `Kernel.normalize` also applies to arbitrary kernels,
+sending infinite-mass slices to zero, so it can be used with families that are only almost
+everywhere finite. A measurable family of measures whose total masses are almost everywhere finite
+agrees almost everywhere with a kernel of finite measures
 (`TauCeti.ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq`). This allows the parametric
 integration API to apply to random finite measures without artificial deterministic bounds.
 -/
@@ -67,6 +69,25 @@ theorem isSFiniteKernel_of_isFiniteMeasure (κ : Kernel α β) [∀ a, IsFiniteM
   have h := isSFiniteKernel_withDensity_of_isFiniteKernel κ.normalize
     (f := fun a _ ↦ 1 + κ a Set.univ) (fun a _ ↦ by simp [measure_ne_top])
   rwa [withDensity_normalize] at h
+
+/-- A kernel whose measures are all finite on each set of a fixed countable measurable cover is
+s-finite. The masses of the sets need not be bounded uniformly in the parameter. -/
+theorem isSFiniteKernel_of_iUnion_eq_univ (κ : Kernel α β) {s : ℕ → Set β}
+    (hs : ∀ n, MeasurableSet (s n)) (hs_univ : ⋃ n, s n = Set.univ)
+    (hκ : ∀ a n, κ a (s n) ≠ ∞) : IsSFiniteKernel κ := by
+  have hd (n : ℕ) : MeasurableSet (disjointed s n) := .disjointed hs n
+  have h_sum : κ = Kernel.sum fun n ↦ κ.restrict (hd n) := by
+    ext1 a
+    simp_rw [Kernel.sum_apply, Kernel.restrict_apply]
+    rw [← Measure.restrict_iUnion (disjoint_disjointed s) hd, iUnion_disjointed, hs_univ,
+      Measure.restrict_univ]
+  have (n : ℕ) : IsSFiniteKernel (κ.restrict (hd n)) := by
+    have (a : α) : IsFiniteMeasure (κ.restrict (hd n) a) := by
+      rw [Kernel.restrict_apply, isFiniteMeasure_restrict]
+      exact measure_ne_top_of_subset (disjointed_subset s n) (hκ a n)
+    exact isSFiniteKernel_of_isFiniteMeasure _
+  rw [h_sum]
+  infer_instance
 
 end ProbabilityTheory.Kernel
 

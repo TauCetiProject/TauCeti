@@ -187,9 +187,20 @@ def rigidifiedPicardDegreeZeroToRelative :
       (mem_rigidifiedPicardDegreeZeroSubgroup_iff f x₀ hx₀).mp
         (rigidifiedPicardDegreeZeroFunctorι_app_mem f x₀ hx₀ a)
 
+/-- Forgetting the rigidification of a degree-zero class and then including it in the full
+relative Picard presheaf gives the full forgetful comparison. -/
+@[reassoc (attr := simp)]
+theorem rigidifiedPicardDegreeZeroToRelative_comp_relativePicardDegreeZeroFunctorι :
+    rigidifiedPicardDegreeZeroToRelative f x₀ hx₀ ≫ relativePicardDegreeZeroFunctorι f =
+      rigidifiedPicardDegreeZeroFunctorι f x₀ hx₀ ≫
+        (rigidifiedPicardFunctorIso f x₀ hx₀).hom :=
+  relativePicardDegreeZeroFunctor.lift_comp_ι' f _ _
+
+/-- The forgetful comparison commutes pointwise with the inclusions into the full Picard
+presheaves. -/
 @[simp]
-private lemma relativePicardDegreeZeroFunctorι_app_toRelative_app (T : (Over S)ᵒᵖ)
-    (a : (rigidifiedPicardDegreeZeroFunctor f x₀ hx₀).obj T) :
+theorem rigidifiedPicardDegreeZeroToRelative_comp_relativePicardDegreeZeroFunctorι_app_apply
+    {T : (Over S)ᵒᵖ} (a : (rigidifiedPicardDegreeZeroFunctor f x₀ hx₀).obj T) :
     (relativePicardDegreeZeroFunctorι f).app T
         ((rigidifiedPicardDegreeZeroToRelative f x₀ hx₀).app T a) =
       (rigidifiedPicardFunctorIso f x₀ hx₀).hom.app T
@@ -242,12 +253,17 @@ def relativePicardDegreeZeroToRigidified :
       NatTrans.naturality_apply (relativePicardDegreeZeroFunctorι f)]
     exact NatTrans.naturality_apply (rigidifiedPicardFunctorIso f x₀ hx₀).inv g _
 
+/-- Restoring the rigidification commutes pointwise with the inclusions into the full Picard
+presheaves. -/
 @[simp]
-private lemma relativePicardDegreeZeroToRigidified_app_apply (T : (Over S)ᵒᵖ)
+theorem relativePicardDegreeZeroToRigidified_comp_rigidifiedPicardDegreeZeroFunctorι_app_apply
+    {T : (Over S)ᵒᵖ}
     (c : (relativePicardDegreeZeroFunctor f).obj T) :
-    (relativePicardDegreeZeroToRigidified f x₀ hx₀).app T c =
-      relativePicardDegreeZeroToRigidifiedHom f x₀ hx₀ T c :=
-  rfl
+    (rigidifiedPicardDegreeZeroFunctorι f x₀ hx₀).app T
+        ((relativePicardDegreeZeroToRigidified f x₀ hx₀).app T c) =
+      (rigidifiedPicardFunctorIso f x₀ hx₀).inv.app T
+        ((relativePicardDegreeZeroFunctorι f).app T c) :=
+  rigidifiedPicardDegreeZeroFunctorι_app_toRigidifiedHom f x₀ hx₀ T c
 
 /-- **Rigidified degree-zero classes are functorial `Pic⁰`.** Forgetting the rigidification
 identifies the degree-zero rigidified Picard functor naturally, as a presheaf of commutative
@@ -260,29 +276,18 @@ def rigidifiedPicardDegreeZeroFunctorIso :
       ext T a
       apply rigidifiedPicardDegreeZeroFunctorι_app_injective f x₀ hx₀ T
       simp only [NatTrans.comp_app, CommGrpCat.comp_apply,
-        relativePicardDegreeZeroToRigidified_app_apply,
-        rigidifiedPicardDegreeZeroFunctorι_app_toRigidifiedHom,
-        relativePicardDegreeZeroFunctorι_app_toRelative_app]
+        relativePicardDegreeZeroToRigidified_comp_rigidifiedPicardDegreeZeroFunctorι_app_apply,
+        rigidifiedPicardDegreeZeroToRelative_comp_relativePicardDegreeZeroFunctorι_app_apply]
       exact (rigidifiedPicardFunctorIso f x₀ hx₀).hom_inv_id_app_apply T
         ((rigidifiedPicardDegreeZeroFunctorι f x₀ hx₀).app T a)
     inv_hom_id := by
       ext1
       ext T c
       simp only [Category.id_comp, NatTrans.comp_app, CommGrpCat.comp_apply,
-        relativePicardDegreeZeroToRigidified_app_apply,
-        relativePicardDegreeZeroFunctorι_app_toRelative_app,
-        rigidifiedPicardDegreeZeroFunctorι_app_toRigidifiedHom]
+        rigidifiedPicardDegreeZeroToRelative_comp_relativePicardDegreeZeroFunctorι_app_apply,
+        relativePicardDegreeZeroToRigidified_comp_rigidifiedPicardDegreeZeroFunctorι_app_apply]
       exact (rigidifiedPicardFunctorIso f x₀ hx₀).inv_hom_id_app_apply T
         ((relativePicardDegreeZeroFunctorι f).app T c) }
-
-/-- Forgetting the rigidification of a degree-zero rigidified class and then forgetting the
-degree-zero condition is the comparison of the full rigidified and relative Picard presheaves. -/
-@[reassoc (attr := simp)]
-theorem rigidifiedPicardDegreeZeroToRelative_comp_relativePicardDegreeZeroFunctorι :
-    rigidifiedPicardDegreeZeroToRelative f x₀ hx₀ ≫ relativePicardDegreeZeroFunctorι f =
-      rigidifiedPicardDegreeZeroFunctorι f x₀ hx₀ ≫
-        (rigidifiedPicardFunctorIso f x₀ hx₀).hom :=
-  relativePicardDegreeZeroFunctor.lift_comp_ι' f _ _
 
 /-- Restoring the rigidification of a degree-zero relative Picard class and then forgetting the
 degree-zero condition is the inverse comparison of the full Picard presheaves. -/
@@ -292,8 +297,7 @@ theorem relativePicardDegreeZeroToRigidified_comp_rigidifiedPicardDegreeZeroFunc
       relativePicardDegreeZeroFunctorι f ≫ (rigidifiedPicardFunctorIso f x₀ hx₀).inv := by
   ext T c
   simp only [NatTrans.comp_app, CommGrpCat.comp_apply,
-    relativePicardDegreeZeroToRigidified_app_apply,
-    rigidifiedPicardDegreeZeroFunctorι_app_toRigidifiedHom]
+    relativePicardDegreeZeroToRigidified_comp_rigidifiedPicardDegreeZeroFunctorι_app_apply]
 
 /-- The forward map of `rigidifiedPicardDegreeZeroFunctorIso` forgets the rigidification. -/
 @[simp]
@@ -311,6 +315,40 @@ lemma rigidifiedPicardDegreeZeroFunctorIso_inv :
       relativePicardDegreeZeroToRigidified f x₀ hx₀ := by
   unfold rigidifiedPicardDegreeZeroFunctorIso
   rfl
+
+/-- Forgetting and then restoring the rigidification gives the identity. -/
+@[reassoc (attr := simp)]
+lemma rigidifiedPicardDegreeZeroToRelative_comp_relativePicardDegreeZeroToRigidified :
+    rigidifiedPicardDegreeZeroToRelative f x₀ hx₀ ≫ relativePicardDegreeZeroToRigidified f x₀ hx₀ =
+      𝟙 _ := by
+  simpa only [rigidifiedPicardDegreeZeroFunctorIso_hom, rigidifiedPicardDegreeZeroFunctorIso_inv]
+    using (rigidifiedPicardDegreeZeroFunctorIso f x₀ hx₀).hom_inv_id
+
+/-- Restoring and then forgetting the rigidification gives the identity. -/
+@[reassoc (attr := simp)]
+lemma relativePicardDegreeZeroToRigidified_comp_rigidifiedPicardDegreeZeroToRelative :
+    relativePicardDegreeZeroToRigidified f x₀ hx₀ ≫ rigidifiedPicardDegreeZeroToRelative f x₀ hx₀ =
+      𝟙 _ := by
+  simpa only [rigidifiedPicardDegreeZeroFunctorIso_hom, rigidifiedPicardDegreeZeroFunctorIso_inv]
+    using (rigidifiedPicardDegreeZeroFunctorIso f x₀ hx₀).inv_hom_id
+
+/-- Forgetting the restored rigidification recovers the original degree-zero class. -/
+@[simp↓]
+lemma rigidifiedPicardDegreeZeroToRelative_app_relativePicardDegreeZeroToRigidified
+    (T : (Over S)ᵒᵖ) (b : (relativePicardDegreeZeroFunctor f).obj T) :
+    (rigidifiedPicardDegreeZeroToRelative f x₀ hx₀).app T
+      ((relativePicardDegreeZeroToRigidified f x₀ hx₀).app T b) = b := by
+  simpa only [rigidifiedPicardDegreeZeroFunctorIso_hom, rigidifiedPicardDegreeZeroFunctorIso_inv]
+    using (rigidifiedPicardDegreeZeroFunctorIso f x₀ hx₀).inv_hom_id_app_apply T b
+
+/-- Restoring the rigidification of a forgotten degree-zero class recovers the original class. -/
+@[simp↓]
+lemma relativePicardDegreeZeroToRigidified_app_rigidifiedPicardDegreeZeroToRelative
+    (T : (Over S)ᵒᵖ) (c : (rigidifiedPicardDegreeZeroFunctor f x₀ hx₀).obj T) :
+    (relativePicardDegreeZeroToRigidified f x₀ hx₀).app T
+      ((rigidifiedPicardDegreeZeroToRelative f x₀ hx₀).app T c) = c := by
+  simpa only [rigidifiedPicardDegreeZeroFunctorIso_hom, rigidifiedPicardDegreeZeroFunctorIso_inv]
+    using (rigidifiedPicardDegreeZeroFunctorIso f x₀ hx₀).hom_inv_id_app_apply T c
 
 end
 

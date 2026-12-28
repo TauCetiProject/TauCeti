@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.QuadraticForm.Global.FormInvariants
 public import TauCeti.NumberTheory.QuadraticForm.Global.LocalRealization
-import TauCeti.NumberTheory.HilbertSymbol.NormSubgroup
+import TauCeti.NumberTheory.HilbertSymbol.Norm.Subgroup
 import TauCeti.NumberTheory.NumberField.WorkedExamples.Sqrt5.Invariants
 import TauCeti.NumberTheory.NumberField.WorkedExamples.Sqrt5.Units
 import TauCeti.NumberTheory.QuadraticForm.Global.ArchimedeanSymbol

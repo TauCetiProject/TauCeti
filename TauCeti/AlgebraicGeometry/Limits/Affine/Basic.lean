@@ -12,6 +12,10 @@ import TauCeti.Order.Interval.Set.Directed
 /-!
 # Limits of affine schemes and colimits of global sections
 
+Over an affine base, any limit of affine schemes in the slice is affine
+(`CategoryTheory.Limits.Cone.isAffine_left_of_isLimit`), and so is any product that exists
+(`AlgebraicGeometry.isAffine_pi_left`).
+
 Global sections of an affine limit cone form a colimit cocone of rings
 (`CategoryTheory.Functor.isColimitΓMapCoconeOfIsLimit`). The comparison between such a cone
 and the spectrum of the colimit respects every component. Sections of the pullbacks of one
@@ -24,6 +28,27 @@ public section
 universe u
 
 open CategoryTheory Limits Opposite AlgebraicGeometry
+
+/-- The limit of a diagram of affine schemes over an affine base is affine. -/
+lemma CategoryTheory.Limits.Cone.isAffine_left_of_isLimit {X : Scheme.{u}} [IsAffine X]
+    {J : Type*} [Category* J] {K : J ⥤ Over X} (c : Cone K) (hc : IsLimit c)
+    [∀ j, IsAffine (K.obj j).left] : IsAffine c.pt.left := by
+  -- Adjoin the affine base as the terminal vertex of the diagram of schemes.
+  have (j : WithTerminal J) : IsAffine ((WithTerminal.liftFromOver.obj K).obj j) := by
+    cases j with
+    | star => exact inferInstanceAs (IsAffine X)
+    | of i => exact inferInstanceAs (IsAffine (K.obj i).left)
+  simpa only [WithTerminal.coneEquiv_functor_obj_pt] using
+    Scheme.isAffine_of_isLimit (WithTerminal.coneEquiv.functor.obj c)
+      (WithTerminal.isLimitEquiv.symm hc)
+
+/-- Any existing product of affine schemes over an affine base is affine. -/
+instance AlgebraicGeometry.isAffine_pi_left {X : Scheme.{u}} [IsAffine X] {ι : Type*}
+    (V : ι → Over X) [HasProduct V] [∀ i, IsAffine (V i).left] :
+    IsAffine (∏ᶜ V).left := by
+  have (i : Discrete ι) : IsAffine ((Discrete.functor V).obj i).left :=
+    inferInstanceAs (IsAffine (V i.as).left)
+  exact Cone.isAffine_left_of_isLimit _ (productIsProduct V)
 
 namespace CategoryTheory.Functor
 

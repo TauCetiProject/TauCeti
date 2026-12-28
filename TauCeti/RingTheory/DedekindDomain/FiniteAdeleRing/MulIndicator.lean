@@ -180,6 +180,14 @@ theorem indicatorOne_mul_mem_integralAdeles_iff (S : Set (HeightOneSpectrum R))
   exact ⟨fun ha ↦ add_mem ha (indicatorOne_mem_integralAdeles _), fun ha ↦ by
     simpa only [add_sub_cancel_right] using sub_mem ha (indicatorOne_mem_integralAdeles Sᶜ)⟩
 
+/-- Cutting an adele to `S` is integral exactly when the adele is integral at the places of `S`,
+that is, `Sᶜ`-integral. -/
+theorem indicatorOne_mul_mem_integralAdeles_iff_mem_sIntegralAdeles
+    (S : Set (HeightOneSpectrum R)) (a : 𝔸ᶠ[R, K]) :
+    indicatorOne S * a ∈ integralAdeles R K ↔ a ∈ sIntegralAdeles R K Sᶜ := by
+  simp only [indicatorOne_mul_mem_integralAdeles_iff, mem_sIntegralAdeles, Set.mem_compl_iff,
+    not_not]
+
 /-- **Membership splits along a set of places.** A vector of a module over the finite adeles lies
 in a submodule over the integral finite adeles if and only if its part `e_S • y` at the places of
 `S` and its part `e_{Sᶜ} • y` away from `S` do. -/

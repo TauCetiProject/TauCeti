@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.LocalField.TateZeta.Nonarchimedean
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import TauCeti.Analysis.Complex.HalfPlaneIdentity
+import TauCeti.Analysis.Complex.HalfPlane.Identity
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.NumberTheory.LocalField.Haar.Character
 import TauCeti.NumberTheory.LocalField.NormedField
@@ -242,11 +242,7 @@ omit [MeasurableSpace K] [BorelSpace K] in
 theorem gammaTestFunction_apply_val (u : Kˣ) :
     gammaTestFunction ω u =
       (unitFiltration K (ClassFieldTheory.characterConductorExp K ω) : Set Kˣ).indicator 1 u := by
-  rw [gammaTestFunction_def]
-  by_cases hu : u ∈ unitFiltration K (ClassFieldTheory.characterConductorExp K ω)
-  · rw [indicator_of_mem (mem_image_of_mem _ hu), indicator_of_mem hu, Pi.one_apply,
-      Pi.one_apply]
-  · rw [indicator_of_notMem (mt Units.val_injective.mem_set_image.1 hu), indicator_of_notMem hu]
+  rw [gammaTestFunction_def, indicator_image Units.val_injective, Pi.one_comp]
 
 omit [MeasurableSpace K] [BorelSpace K] in
 theorem isLocallyConstant_gammaTestFunction : IsLocallyConstant (gammaTestFunction ω) := by

@@ -14,6 +14,7 @@ import TauCeti.NumberTheory.ArithmeticFunction.DilateSq
 import TauCeti.NumberTheory.ArithmeticFunction.EulerProduct
 import TauCeti.NumberTheory.ArithmeticFunction.Misc
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # An explicit asymptotic for the squarefree reciprocal-totient sum
@@ -86,18 +87,7 @@ theorem sum_Icc_moebius_sq_div_totient_eq_add_tsum {u : ℝ} (hu : 0 < u) :
     Summable.of_norm (by simpa only [norm_mul, Real.norm_eq_abs] using
       summable_abs_squarefreeTotientKernel_mul_abs_harmonicRemainder hu)
   -- Split the series after its first `N + 1` terms; the term `d = 0` vanishes.
-  have hsplit : ∑' d : ℕ, squarefreeTotientKernel d * harmonicRemainder (u / d) =
-      ∑ d ∈ Icc 1 N, squarefreeTotientKernel d * harmonicRemainder (u / d) +
-        ∑' n : ℕ, squarefreeTotientKernel (n + (N + 1)) *
-          harmonicRemainder (u / ((n + (N + 1) : ℕ) : ℝ)) := by
-    rw [← hs.sum_add_tsum_nat_add (N + 1), ← sum_filter_of_ne (p := (· ≠ 0)) fun d _ h ↦ by
-      rintro rfl
-      simp at h]
-    congr 2
-    ext d
-    simp only [mem_filter, mem_range, mem_Icc]
-    omega
-  rw [sum_Icc_moebius_sq_div_totient_eq hu, hsplit]
+  rw [sum_Icc_moebius_sq_div_totient_eq hu, ← hs.sum_Icc_add_tsum_nat_add (by simp) N]
   -- Beyond `N = ⌊u⌋`, the harmonic sum is empty and `R₁(u / d) = log (d / u) - γ`.
   have htail (n : ℕ) : squarefreeTotientKernel (n + (N + 1)) *
       (log (((n + (N + 1) : ℕ) : ℝ) / u) - eulerMascheroniConstant) =

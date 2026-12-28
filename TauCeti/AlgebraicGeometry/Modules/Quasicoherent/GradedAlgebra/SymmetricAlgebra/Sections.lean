@@ -48,6 +48,9 @@ twisting sheaves.
 
 * `TauCeti.AlgebraicGeometry.gradedSymmetricAlgebraSectionsEquiv`: over an affine open `U`, the
   graded ring `⨁ n, Γ(Symⁿ F, U)` is the symmetric algebra of the `Γ(X, U)`-module `Γ(F, U)`.
+* `TauCeti.AlgebraicGeometry.gradedSymmetricAlgebraSectionsGradedHom_ι`: this comparison sends the
+  generator attached to a section `m` of `F` to the image of `m` under `F ≅ Sym¹ F`. This is the
+  graded form of `AlgebraicGeometry.Scheme.Modules.symmetricPowerSectionsIso_one_hom_ι`.
 * `TauCeti.AlgebraicGeometry.adjoin_gradedSectionsGrading_one_gradedSymmetricAlgebra_eq_top`:
   over an affine open `U`, the sections of `Sym¹ F` generate `⨁ n, Γ(Symⁿ F, U)` as a
   `Γ(X, U)`-algebra.
@@ -235,6 +238,26 @@ lemma gradedSymmetricAlgebraSectionsGradedHom_apply (hU : IsAffineOpen U)
     (x : SymmetricAlgebra Γ(X, U) ((Scheme.Modules.sectionsFunctor U).obj F.obj)) :
     gradedSymmetricAlgebraSectionsGradedHom F hU x = gradedSymmetricAlgebraSectionsEquiv F hU x :=
   (rfl)
+
+/-- **The comparison of symmetric algebras on generators.** Over an affine open `U`, the
+identification of `Sym Γ(F, U)` with the graded ring of sections of `Sym F` sends the generator
+attached to a section `m` to the image of `m` under `F ≅ Sym¹ F`, in degree one. -/
+theorem gradedSymmetricAlgebraSectionsGradedHom_ι (hU : IsAffineOpen U)
+    (m : Γ(F.obj, U)) :
+    gradedSymmetricAlgebraSectionsGradedHom F hU
+        (SymmetricAlgebra.ι Γ(X, U) ((Scheme.Modules.sectionsFunctor U).obj F.obj) m) =
+      DirectSum.of _ 1 ((gradedSymmetricAlgebraXOneIso F).inv.app U m) := by
+  let x : TauCeti.SymmetricAlgebra.homogeneousSubmodule Γ(X, U)
+      ((Scheme.Modules.sectionsFunctor U).obj F.obj) 1 :=
+    ⟨SymmetricAlgebra.ι Γ(X, U) ((Scheme.Modules.sectionsFunctor U).obj F.obj) m,
+      TauCeti.SymmetricAlgebra.ι_mem_homogeneousSubmodule Γ(X, U)
+        ((Scheme.Modules.sectionsFunctor U).obj F.obj) m⟩
+  refine (gradedSymmetricAlgebraSectionsGradedHom_apply F hU _).trans <|
+    (gradedSymmetricAlgebraSectionsEquiv_homogeneous F hU 1 x).trans ?_
+  refine congrArg (DirectSum.of _ 1) ?_
+  refine (congrArg _ (Scheme.Modules.symmetricPowerSectionsIso_one_hom_ι F.obj hU m)).trans ?_
+  exact (congrArg (fun f : F.obj ⟶ _ ↦ Scheme.Modules.Hom.app f U m)
+    (gradedSymmetricAlgebraXOneIso_inv F)).symm
 
 @[simp]
 lemma gradedSymmetricAlgebraSectionsGradedHomInv_apply (hU : IsAffineOpen U)

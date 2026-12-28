@@ -48,7 +48,7 @@ and at most the mass `m z`.
   sphere, pseudoholomorphic for the frozen structure `J(z, ·)`, and the symplectic area `ω(B)` of
   its class `B = b_*[S²] ∈ π₂(M)` is the area of the bubble (in the namespace
   `TauCeti.SmoothTwoForm`,
-  `IsNondegenerate.exists_rescale_sphereIntegral_mem_Icc_of_exists_rescale_lintegral_eval₂_le`, in
+  `IsNondegenerate.exists_rescale_sphereIntegral_mem_Icc_of_forall_eq`, in
   `TauCeti.Geometry.Symplectic.Floer.Compactness.Sphere`). So every bubbling point `z` carries
   a pseudoholomorphic sphere whose class has area between the quantum `κ z` and the mass `m z`,
   so positive.
@@ -62,9 +62,9 @@ in real coordinates, which are `C²` when `H` is
 quantization for the frozen structure `J(z₀, ·)` on the compact manifold `M`, so it is chosen
 before the sequence.
 
-The frozen structure `J(z, ·)` is a smooth almost complex structure tamed by `ω`, hence uniformly
-tame on the compact manifold `M`, which is what the removal of the singularity of the bubble at
-infinity needs. Iterating to sphere trees and the breaking of Floer cylinders off the end are not
+The frozen structure `J(z, ·)` is a smooth almost complex structure tamed by `ω`, which, with `M`
+closed and Hausdorff, is what the removal of the singularity of the bubble at infinity needs.
+Iterating to sphere trees and the breaking of Floer cylinders off the end are not
 treated here.
 
 ## References
@@ -315,12 +315,12 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_subseq_off_finset_pssPla
           (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) v y) +
             ∑ z ∈ Z, m z ≤ A + B ∧
-        ∀ z ∈ Z, ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M)
-          (J₀ : SmoothAlmostComplexStructure I M), StrictMono ψ ∧
+        ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J z x v = J₀ x v) ∧
+          ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M), StrictMono ψ ∧
           (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
           TendstoLocallyUniformly (fun n y ↦ e (u (φ (ψ n)) (c' n + ε n • y)))
             (fun y ↦ e (b (equivRealProdCLM.symm y : ℂ))) atTop ∧
-          (∀ x v, J z x v = J₀ x v) ∧ ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
+          ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
           IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J₀ b ∧
           sphereIntegral ω.val (b OnePoint.infty)
             (HomotopyGroup.map ⟨b, hb.continuous⟩ rfl ⟦riemannSphereSquare⟧) ∈ Icc (κ z) (m z) := by
@@ -333,8 +333,8 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_subseq_off_finset_pssPla
   refine ⟨φ, Z, v, m, hφ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm, hmA,
     fun z hz ↦ ?_⟩
   -- The bubble is holomorphic for the frozen structure `J(z, ·)`, a smooth structure tamed by `ω`.
-  exact hω.exists_rescale_sphereIntegral_mem_Icc_of_exists_rescale_lintegral_eval₂_le hωc (hJt z)
-    (hJ₀ z) he he_inj (hκ z) (u := fun n ↦ u (φ n)) (k := (⊤ : ℕ∞)) (by simp)
-    (hbub z hz)
+  exact (hJ₀ z).imp fun _ hJ₀z ↦
+    ⟨hJ₀z, hω.exists_rescale_sphereIntegral_mem_Icc_of_forall_eq hωc (hJt z) hJ₀z (hκ z)
+      (u := fun n ↦ u (φ n)) (k := (⊤ : ℕ∞)) (by simp) (hbub z hz)⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

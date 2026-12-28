@@ -32,6 +32,8 @@ internal direct sum of its kernel and its range.
 
 ## Main results
 
+* `Module.End.isSemisimple_of_iSup_eq_top`: an endomorphism is semisimple if it is semisimple on
+  each of a family of invariant submodules that span.
 * `Module.End.isSemisimple_of_forall_exists_isSemisimple_restrict`: an endomorphism is semisimple
   if every vector lies in an invariant submodule on which it is semisimple.
 * `Module.End.IsSemisimple.of_injective`: semisimplicity passes to an endomorphism that
@@ -82,21 +84,33 @@ theorem IsSemisimple.of_surjective {f : End R M} {g : End R N} (hf : f.IsSemisim
     -- By definition of `LinearMap.ofAEval`, this map is `i` conjugated by `AEval'.of`.
     ((AEval'.of g).surjective.comp hi |>.comp (AEval'.of f).symm.surjective)
 
+/-- An endomorphism is semisimple if it is semisimple on each of a family of invariant submodules
+that span the module. -/
+theorem isSemisimple_of_iSup_eq_top {ι : Type*} {f : End R M} (p : ι → Submodule R M)
+    (hp : ∀ i, p i ∈ f.invtSubmodule) (hs : ∀ i, IsSemisimple (f.restrict (hp i)))
+    (h : ⨆ i, p i = ⊤) : f.IsSemisimple := by
+  rw [IsSemisimple]
+  -- The `p i` are semisimple `R[X]`-submodules of `AEval' f`, and they span it. Mathlib states
+  -- `AEval.mapSubmodule` and `AEval.restrict_equiv_mapSubmodule` for `Algebra.lsmul R R M f`. This
+  -- is `f` by definition, so `hp i` and `hs i` apply as they stand.
+  refine isSemisimpleModule_of_isSemisimpleModule_submodule'
+    (p := fun i ↦ AEval.mapSubmodule R M f ⟨p i, hp i⟩)
+    (fun i ↦ (AEval.restrict_equiv_mapSubmodule f _ (hp i)).isSemisimpleModule_iff.1 (hs i))
+    (eq_top_iff.2 fun x _ ↦ ?_)
+  obtain ⟨v, rfl⟩ := (AEval'.of f).surjective x
+  induction (h ▸ Submodule.mem_top : v ∈ ⨆ i, p i) using Submodule.iSup_induction' with
+  | mem i v hv => exact Submodule.mem_iSup_of_mem i ((AEval.mem_mapSubmodule_apply R M f).2 hv)
+  | zero => rw [map_zero]; exact zero_mem _
+  | add v w _ _ hv hw => rw [map_add]; exact add_mem (hv trivial) (hw trivial)
+
 /-- **Semisimplicity is local on invariant submodules.** An endomorphism is semisimple as soon
 as every vector lies in an invariant submodule on which it is semisimple. -/
 theorem isSemisimple_of_forall_exists_isSemisimple_restrict {f : End R M}
     (h : ∀ v : M, ∃ (p : Submodule R M) (hp : p ∈ f.invtSubmodule),
       v ∈ p ∧ IsSemisimple (f.restrict hp)) : f.IsSemisimple := by
-  rw [IsSemisimple]
-  -- The invariant submodules on which `f` is semisimple are semisimple `R[X]`-submodules of
-  -- `AEval' f`, and they cover it.
-  refine isSemisimpleModule_of_isSemisimpleModule_submodule'
-    (p := fun i : {p : f.invtSubmodule // IsSemisimple (f.restrict p.property)} ↦
-      AEval.mapSubmodule R M f i.val) (fun i ↦ ?_) (eq_top_iff.2 fun x _ ↦ ?_)
-  · exact (AEval.restrict_equiv_mapSubmodule f i.val.val i.val.property).isSemisimpleModule_iff.1
-      i.property
-  · obtain ⟨p, hp, hx, hs⟩ := h ((AEval'.of f).symm x)
-    exact Submodule.mem_iSup_of_mem ⟨⟨p, hp⟩, hs⟩ ((AEval.mem_mapSubmodule_apply R M f).2 hx)
+  choose p hp hv hs using h
+  exact isSemisimple_of_iSup_eq_top p hp hs
+    (eq_top_iff.2 fun v _ ↦ Submodule.mem_iSup_of_mem v (hv v))
 
 /-- The kernel and the range of a semisimple endomorphism are complementary submodules. No
 finiteness assumption is needed. -/

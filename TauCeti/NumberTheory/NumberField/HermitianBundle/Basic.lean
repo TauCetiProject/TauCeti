@@ -11,13 +11,12 @@ public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 public import Mathlib.RingTheory.FractionalIdeal.Operations
 public import Mathlib.RingTheory.IsTensorProduct
-public import TauCeti.LinearAlgebra.TensorProduct.Submodule
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 public import TauCeti.NumberTheory.NumberField.ComplexEmbedding.Codomain
 public import TauCeti.RingTheory.FractionalIdeal.BaseChange
 public import TauCeti.RingTheory.FractionalIdeal.LinearEquiv
 
 import Mathlib.LinearAlgebra.Dimension.Localization
-import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
@@ -49,6 +48,8 @@ a comparison of pulled-back metric forms from a spanning family to all vectors.
 * `TauCeti.HermitianMetric.toCore`: the form at `σ` as an inner product core on the complex
   fibre at `σ`.
 * `TauCeti.HermitianMetric.norm`: the norm `‖u‖_σ` of a vector in the complex fibre at `σ`.
+* `TauCeti.HermitianMetric.fiberNormedAddCommGroup`, `TauCeti.HermitianMetric.fiberNormedSpace`:
+  the complex fibre at `σ` as a normed group and as a complex normed space, with this norm.
 * `TauCeti.HermitianMetric.genericNorm`: the norm of a generic-fibre vector after scalar
   extension to the complex fibre at `σ`.
 * `TauCeti.HermitianMetric.fiberConj`: complex conjugation `c ⊗ x ↦ conj c ⊗ x` from the complex
@@ -209,22 +210,31 @@ theorem form_tmul_map_tmul_map_eq_mul_of_span_eq_top {F ι : Type*}
     LinearMap.restrictScalars_apply, LinearMap.baseChange_tmul, a, b] using
     LinearMap.congr_fun (LinearMap.congr_fun he (1 ⊗ₜ x)) (1 ⊗ₜ y)
 
-/-- The normed group structure on the complex fibre at `σ` given by the core `h.toCore σ`, whose
-norm is `HermitianMetric.norm`; used locally to read off the norm axioms. -/
-private abbrev normedAddCommGroup (σ : K →+* ℂ) : NormedAddCommGroup (Codomain σ ⊗[𝓞 K] E) :=
-  letI := h.toCore σ
-  InnerProductSpace.Core.toNormedAddCommGroup (𝕜 := ℂ)
+/-- The complex fibre at `σ` as a normed group with the norm `h.norm σ`
+(`TauCeti.HermitianMetric.norm_eq_norm_toNormedAddCommGroup`). It depends on `h`, so it is not an
+instance; a definition or proof that needs it installs it locally. It is an abbreviation, so that
+other files can put the inner product of `h.toCore σ` on this normed group. -/
+abbrev fiberNormedAddCommGroup (σ : K →+* ℂ) : NormedAddCommGroup (Codomain σ ⊗[𝓞 K] E) :=
+  (h.toCore σ).toNormedAddCommGroup
 
-/-- The norm at `σ` is the norm of `h.normedAddCommGroup σ`. This holds by definition: Mathlib
-builds `InnerProductSpace.Core.toNormedAddCommGroup` from the same square root `√(re ⟪u, u⟫)` that
-defines `InnerProductSpace.Core.toNorm`. The norm axioms below are read off through this bridge. -/
-private theorem norm_eq_normedAddCommGroup (σ : K →+* ℂ) (u : Codomain σ ⊗[𝓞 K] E) :
-    h.norm σ u = (h.normedAddCommGroup σ).norm u :=
-  rfl
+/-- The complex fibre at `σ` as a complex normed space with the norm `h.norm σ`, for the normed
+group `h.fiberNormedAddCommGroup σ`. It is an abbreviation for the same reason. -/
+abbrev fiberNormedSpace (σ : K →+* ℂ) :
+    letI := h.fiberNormedAddCommGroup σ
+    NormedSpace ℂ (Codomain σ ⊗[𝓞 K] E) :=
+  letI := h.toCore σ
+  InnerProductSpace.Core.toNormedSpace
+
+/-- The norm at `σ` is the norm of the normed group given by the core `h.toCore σ`. This holds by
+definition: Mathlib builds `InnerProductSpace.Core.toNormedAddCommGroup` from the same square root
+`√(re ⟪u, u⟫)` that defines `InnerProductSpace.Core.toNorm`. -/
+theorem norm_eq_norm_toNormedAddCommGroup (σ : K →+* ℂ) (u : Codomain σ ⊗[𝓞 K] E) :
+    h.norm σ u = (h.toCore σ).toNormedAddCommGroup.norm u :=
+  (rfl)
 
 theorem norm_nonneg (σ : K →+* ℂ) (u : Codomain σ ⊗[𝓞 K] E) : 0 ≤ h.norm σ u := by
-  let := h.normedAddCommGroup σ
-  rw [norm_eq_normedAddCommGroup]
+  let := h.fiberNormedAddCommGroup σ
+  rw [norm_eq_norm_toNormedAddCommGroup]
   exact (h.toCore σ).toNormedSpaceCore.norm_nonneg u
 
 theorem form_self_eq_norm_sq (σ : K →+* ℂ) (u : Codomain σ ⊗[𝓞 K] E) :
@@ -251,8 +261,8 @@ theorem norm_add_sq_eq_norm_sq_add_norm_sq_of_form_eq_zero {σ : K →+* ℂ}
 
 @[simp]
 theorem norm_eq_zero_iff {σ : K →+* ℂ} {u : Codomain σ ⊗[𝓞 K] E} : h.norm σ u = 0 ↔ u = 0 := by
-  let := h.normedAddCommGroup σ
-  rw [norm_eq_normedAddCommGroup]
+  let := h.fiberNormedAddCommGroup σ
+  rw [norm_eq_norm_toNormedAddCommGroup]
   exact (h.toCore σ).toNormedSpaceCore.norm_eq_zero_iff u
 
 theorem norm_pos {σ : K →+* ℂ} {u : Codomain σ ⊗[𝓞 K] E} (hu : u ≠ 0) : 0 < h.norm σ u :=
@@ -263,15 +273,15 @@ theorem norm_zero (σ : K →+* ℂ) : h.norm σ 0 = 0 := by simp
 
 theorem norm_smul (σ : K →+* ℂ) (c : ℂ) (u : Codomain σ ⊗[𝓞 K] E) :
     h.norm σ (c • u) = ‖c‖ * h.norm σ u := by
-  let := h.normedAddCommGroup σ
-  rw [norm_eq_normedAddCommGroup, norm_eq_normedAddCommGroup]
+  let := h.fiberNormedAddCommGroup σ
+  rw [norm_eq_norm_toNormedAddCommGroup, norm_eq_norm_toNormedAddCommGroup]
   exact (h.toCore σ).toNormedSpaceCore.norm_smul c u
 
 /-- The triangle inequality for the norm at `σ`. -/
 theorem norm_add_le (σ : K →+* ℂ) (u v : Codomain σ ⊗[𝓞 K] E) :
     h.norm σ (u + v) ≤ h.norm σ u + h.norm σ v := by
-  let := h.normedAddCommGroup σ
-  simp only [norm_eq_normedAddCommGroup]
+  let := h.fiberNormedAddCommGroup σ
+  simp only [norm_eq_norm_toNormedAddCommGroup]
   exact (h.toCore σ).toNormedSpaceCore.norm_triangle u v
 
 /-- The Cauchy–Schwarz inequality for the form at `σ`. -/
@@ -702,17 +712,15 @@ theorem isometryEquivOfIsBaseChange_apply (e : E ≃ₗ[𝓞 K] F) (he : ∀ x, 
 
 end OfIsBaseChange
 
-section NumberField
+section Trivial
 
-variable (K) [NumberField K]
+variable (K)
 
 /-- The **trivial hermitian line** `Ō_K = (O_K, |·|)`: `‖x‖_σ = |σ(x)|` at every embedding. -/
 def trivial : HermitianMetric K (𝓞 K) :=
-  ofIsBaseChange (IsLocalizedModule.isBaseChange (𝓞 K)⁰ K (Algebra.linearMap (𝓞 K) K)) 0
+  ofIsBaseChange (IsBaseChange.linearMap (𝓞 K) K) 0
 
-theorem trivial_def :
-    trivial K =
-      ofIsBaseChange (IsLocalizedModule.isBaseChange (𝓞 K)⁰ K (Algebra.linearMap (𝓞 K) K)) 0 :=
+theorem trivial_def : trivial K = ofIsBaseChange (IsBaseChange.linearMap (𝓞 K) K) 0 :=
   (rfl)
 
 variable {K}
@@ -736,6 +744,12 @@ theorem norm_trivial_tmul (σ : K →+* ℂ) (x : 𝓞 K) :
 theorem placeNorm_trivial (v : InfinitePlace K) (x : 𝓞 K) :
     (trivial K).placeNorm v x = v x := by
   simp [trivial]
+
+end Trivial
+
+section NumberField
+
+variable [NumberField K]
 
 /-- The **hermitian line of a nonzero fractional ideal** `𝔞` with weights `λ_v` at the infinite
 places: `‖x‖_σ = e^{-λ_v} |σ(x)|` for `x ∈ 𝔞`, where `v` is the place induced by `σ`. -/
@@ -824,7 +838,7 @@ end NumberField
 
 end HermitianMetric
 
-universe u v
+universe u v w
 
 /-- A **hermitian vector bundle** over `Spec 𝓞 K`: a finitely generated projective `𝓞 K`-module
 with a hermitian metric. -/
@@ -856,6 +870,18 @@ theorem rank_eq_finrank_tensorProduct (Ē : HermitianBundle K) :
     Ē.rank = Module.finrank K (K ⊗[𝓞 K] Ē) :=
   (TensorProduct.isBaseChange (𝓞 K) Ē K).finrank_eq.symm
 
+/-- The generic fibre `K ⊗ E` is nonzero exactly when `Ē` has positive rank. -/
+theorem bot_lt_top_iff_rank_ne_zero (Ē : HermitianBundle K) :
+    (⊥ : Submodule K (K ⊗[𝓞 K] Ē)) < ⊤ ↔ Ē.rank ≠ 0 := by
+  rw [bot_lt_iff_ne_bot, ne_eq, ne_eq, ← Submodule.finrank_eq_zero, finrank_top,
+    rank_eq_finrank_tensorProduct]
+
+/-- **Isometric bundles have the same rank**. -/
+theorem _root_.TauCeti.HermitianMetric.IsometryEquiv.rank_eq {Ē : HermitianBundle.{u, v} K}
+    {Ē' : HermitianBundle.{u, w} K} (e : HermitianMetric.IsometryEquiv Ē.metric Ē'.metric) :
+    Ē.rank = Ē'.rank :=
+  e.toLinearEquiv.finrank_eq
+
 /-- The **rescaled bundle** `Ē(c)`: the same module with every norm multiplied by `e^{-c}`
 (`TauCeti.HermitianMetric.rescale`). -/
 @[expose] def rescale (Ē : HermitianBundle.{u, v} K) (c : ℝ) : HermitianBundle.{u, v} K where
@@ -874,12 +900,12 @@ theorem rank_rescale (Ē : HermitianBundle.{u, v} K) (c : ℝ) : (Ē.rescale c).
 variable (K)
 
 /-- The **trivial hermitian line bundle** `Ō_K = (O_K, |·|)`. -/
-@[expose] def trivial [NumberField K] : HermitianBundle.{u, u} K where
+@[expose] def trivial : HermitianBundle.{u, u} K where
   carrier := 𝓞 K
   metric := HermitianMetric.trivial K
 
 @[simp]
-theorem rank_trivial [NumberField K] : (trivial K).rank = 1 :=
+theorem rank_trivial : (trivial K).rank = 1 :=
   Module.finrank_self (𝓞 K)
 
 /-- The **zero hermitian vector bundle**, the zero module with the zero form on every (zero)

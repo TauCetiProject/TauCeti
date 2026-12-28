@@ -90,6 +90,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
   vanishes between distinct critical points of equal index;
 * `isUnit_loopChainToGroupAlgebra_morseDirectCocycle_id_ν_self`: its diagonal entries are units of
   the group ring when the diagonal chains of `T` have unit augmentation;
+* `morseDirectCochainCocycle_id_ν_eq_zero` and
+  `isUnit_loopChainToGroupAlgebra_morseDirectCochainCocycle_id_ν_self`: the same two properties of
+  the cochain continuation cocycle of the identity;
 * `quasiIso_dgMorseCochainPullbackHom_id`: the cochain pullback along the identity is a
   quasi-isomorphism.
 
@@ -297,6 +300,30 @@ theorem isUnit_loopChainToGroupAlgebra_morseDirectCocycle_id_ν_self (p : critic
     (comp_apply_criticalPoints_eq hθ₀ g hg) hθ hc₀ H Tm p
   exact (congrArg IsUnit e).mpr ((Group.isUnit _).map (MonoidAlgebra.of R _))
 
+/-- **The cochain continuation cocycle of the identity vanishes between distinct critical points
+of equal index**, like the direct cocycle of which it is the transpose
+(`morseDirectCocycle_id_ν_eq_zero`). -/
+theorem morseDirectCochainCocycle_id_ν_eq_zero {z x : criticalPoints 𝓘(ℝ, E) f}
+    (hzx : manifoldMorseIndex 𝓘(ℝ, E) f z = manifoldMorseIndex 𝓘(ℝ, E) f x) (hne : z ≠ x) :
+    (hX.morseDirectCochainCocycle (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ
+      hθ g hg H Tm T).ν z x = 0 := by
+  rw [morseDirectCochainCocycle_ν (hθφ := hθ)]
+  simp [h.morseDirectCocycle_id_ν_eq_zero hf hc₀ hc₁ hdense₀ hdense₁ hθ T hθ₀ g hg H Tm hzx.symm
+    hne.symm]
+
+/-- **The diagonal of the cochain continuation cocycle of the identity is a unit in the group
+ring**, when the diagonal chains of `T` have unit augmentation: it is the diagonal of the direct
+cocycle, read through the reversal of loops, which acts on the group ring as the antipode. -/
+theorem isUnit_loopChainToGroupAlgebra_morseDirectCochainCocycle_id_ν_self
+    (x : criticalPoints 𝓘(ℝ, E) f)
+    (hT : IsUnit (NormalizedCubicalChain.augment _ R (T.chain x x 0))) :
+    IsUnit (loopChainToGroupAlgebra Y y₀ R
+      ((hX.morseDirectCochainCocycle (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁ hθ₀
+        hθ hθ g hg H Tm T).ν x x)) := by
+  rw [morseDirectCochainCocycle_ν (hθφ := hθ)]
+  simpa using h.isUnit_loopChainToGroupAlgebra_morseDirectCocycle_id_ν_self hf hc₀ hc₁ hdense₀
+    hdense₁ hθ T hθ₀ g hg H Tm x hT
+
 /-- **The cochain pullback along the identity is a quasi-isomorphism.** For a continuation chain
 system `T` on the continuation spaces along the identity whose diagonal chains have unit
 augmentation, the cochain pullback `id^* : C^*(M; 𝓕) → C^*(M; g^* 𝓕)` of DG Morse cochain
@@ -313,14 +340,11 @@ theorem quasiIso_dgMorseCochainPullbackHom_id
       hdense₁ hθ₀ hθ hθ g hg H Tm T 𝓕) := by
   have hν : QuasiIso ((hX.morseDirectCochainCocycle (ContinuousMap.id M) hX h h hf hf hc₀ hc₁
       hdense₀ hdense₁ hθ₀ hθ hθ g hg H Tm T).continuationHom 𝓕.isDGRightModule) := by
-    refine ContinuationCocycle.quasiIso_continuationHom_of_isUnit_loopChainToGroupAlgebra _
-      (fun z x hzx hne ↦ ?_) (fun x ↦ ?_) 𝓕.isDGRightModule
-    · rw [morseDirectCochainCocycle_ν (hθφ := hθ)]
-      simp [h.morseDirectCocycle_id_ν_eq_zero hf hc₀ hc₁ hdense₀ hdense₁ hθ T hθ₀ g hg H Tm
-        (by omega) (Ne.symm hne)]
-    · rw [morseDirectCochainCocycle_ν (hθφ := hθ)]
-      simpa using h.isUnit_loopChainToGroupAlgebra_morseDirectCocycle_id_ν_self hf hc₀ hc₁ hdense₀
-        hdense₁ hθ T hθ₀ g hg H Tm x (hT x)
+    exact ContinuationCocycle.quasiIso_continuationHom_of_isUnit_loopChainToGroupAlgebra _
+      (fun z x hzx hne ↦ h.morseDirectCochainCocycle_id_ν_eq_zero hf hc₀ hc₁ hdense₀ hdense₁ hθ T
+        hθ₀ g hg H Tm (by omega) hne)
+      (fun x ↦ h.isUnit_loopChainToGroupAlgebra_morseDirectCochainCocycle_id_ν_self hf hc₀ hc₁
+        hdense₀ hdense₁ hθ T hθ₀ g hg H Tm x (hT x)) 𝓕.isDGRightModule
   rw [dgMorseCochainPullbackHom_def (hθφ := hθ)]
   -- The identification of the pulled-back coefficients is an isomorphism. Naming it lets instance
   -- search find `IsIso` of its inverse in its own category.

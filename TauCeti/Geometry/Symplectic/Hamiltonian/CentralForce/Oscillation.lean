@@ -166,9 +166,8 @@ include hm hr₁ h₁₂ hU hlt hd₁ hd₂ in
 increasing on the well. -/
 private theorem strictMonoOn_integral_div_absRadialMomentum :
     StrictMonoOn (fun ρ ↦ ∫ r in r₁..ρ, m / absRadialMomentum m U ℓ E r) (Icc r₁ r₂) :=
-  TauCeti.intervalIntegral.strictMonoOn_primitive_of_pos
-    (fun _ hr ↦ div_absRadialMomentum_pos hm (hlt _ hr))
-    (intervalIntegrable_div_absRadialMomentum_well hm hr₁ h₁₂ hU hlt hd₁ hd₂)
+  (intervalIntegrable_div_absRadialMomentum_well hm hr₁ h₁₂ hU hlt hd₁ hd₂).strictMonoOn_primitive
+    fun _ hr ↦ div_absRadialMomentum_pos hm (hlt _ hr)
 
 /-! ### Motions in the well -/
 

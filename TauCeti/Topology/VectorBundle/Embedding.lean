@@ -29,8 +29,10 @@ Applied fibrewise, this left inverse is continuous near the image of every point
 left inverse at a point is found in the model fibres, through the trivializations at that point,
 so the fibres themselves need no norm.
 
-This is used to read the frames of a subbundle, such as the orthogonal complement of a unit normal
-field, inside the frames of the ambient bundle.
+This is used to restrict the frames of a bundle adapted to a unit section to frames of a bundle
+identified with the orthogonal complements of the section, such as the tangent bundle of a boundary
+inside the tangent bundle along it
+(`TauCeti.OrthonormalFrameBundle.continuous_restrict_of_continuous`).
 -/
 
 public section

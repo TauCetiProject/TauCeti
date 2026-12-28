@@ -54,8 +54,8 @@ successive products stabilize.
   composition with continuous linear maps.
 * `LinearMap.continuous_iff_separatingSpace_eq_bot`: a linear map between Banach spaces is
   continuous if and only if its separating space is trivial.
-* `LinearMap.continuous_mkQ_comp`: a linear map between Banach spaces becomes continuous
-  modulo its separating space.
+* `LinearMap.continuous_separatingSpace_mkQ_comp`: a linear map between Banach spaces becomes
+  continuous modulo its separating space.
 * `LinearMap.continuous_comp_iff_separatingSpace_le_ker`: for a continuous linear map `W`,
   the composite `W ∘ T` is continuous exactly when `W` kills the separating space of `T`.
 * `LinearMap.separatingSpace_comp`: the separating space of `U ∘ T` is the closure of the
@@ -228,7 +228,7 @@ theorem map_separatingSpace_le_of_continuous_sub (T' : D →ₗ[R] G) (U : F →
     ((separatingSpace_eq_of_continuous_sub h).trans_le (T'.separatingSpace_comp_le V))
 
 /-- The graph of `T` becomes closed after passing to the quotient by its separating space. -/
-theorem isClosed_graph_mkQ_comp :
+theorem isClosed_graph_separatingSpace_mkQ_comp :
     IsClosed ((T.separatingSpace.mkQ ∘ₗ T).graph : Set (E × (F ⧸ T.separatingSpace))) := by
   have hq : IsOpenQuotientMap (Prod.map (_root_.id : E → E) T.separatingSpace.mkQ) :=
     IsOpenQuotientMap.id.prodMap T.separatingSpace.isOpenQuotientMap_mkQ
@@ -257,10 +257,11 @@ theorem continuous_iff_separatingSpace_eq_bot : Continuous T ↔ T.separatingSpa
     T.continuous_of_isClosed_graph ((T.isClosed_graph_iff_separatingSpace_eq_bot).2 h)⟩
 
 /-- A linear map between Banach spaces becomes continuous modulo its separating space. -/
-theorem continuous_mkQ_comp : Continuous (T.separatingSpace.mkQ ∘ₗ T) := by
+theorem continuous_separatingSpace_mkQ_comp : Continuous (T.separatingSpace.mkQ ∘ₗ T) := by
   -- Closedness of the separating space makes the quotient a Banach space.
   have := T.isClosed_separatingSpace
-  exact (T.separatingSpace.mkQ ∘ₗ T).continuous_of_isClosed_graph T.isClosed_graph_mkQ_comp
+  exact (T.separatingSpace.mkQ ∘ₗ T).continuous_of_isClosed_graph
+    T.isClosed_graph_separatingSpace_mkQ_comp
 
 /-- For a linear map `T` between Banach spaces and a continuous linear map `W` into a
 Hausdorff space, `W ∘ T` is continuous if and only if `W` vanishes on the separating space
@@ -276,7 +277,7 @@ theorem continuous_comp_iff_separatingSpace_le_ker [AddCommGroup G] [Module 𝕜
     ext x
     simp
   rw [hW, coe_comp]
-  exact (T.separatingSpace.liftQL W h).continuous.comp T.continuous_mkQ_comp
+  exact (T.separatingSpace.liftQL W h).continuous.comp T.continuous_separatingSpace_mkQ_comp
 
 /-- For a linear map `T` between Banach spaces and a continuous linear map `U` into a
 topological vector space, the separating space of `U ∘ T` is the closure of the image under `U`
@@ -468,7 +469,7 @@ theorem eventuallyConst_separatingSpace [CompleteSpace F] [∀ n, CompleteSpace 
   -- The quotient map modulo `S (n + 1)` makes `T (n + 1)` continuous, giving `K n`, but it does
   -- not make `T n` continuous when `S (n + 1) ≠ S n`.
   let K : ∀ n, E (n + 1) →L[𝕜] F ⧸ S (n + 1) := fun n ↦
-    ⟨(S (n + 1)).mkQ ∘ₗ T (n + 1), (T (n + 1)).continuous_mkQ_comp⟩
+    ⟨(S (n + 1)).mkQ ∘ₗ T (n + 1), (T (n + 1)).continuous_separatingSpace_mkQ_comp⟩
   have hK : ∀ n w, K n w = (S (n + 1)).mkQ (T (n + 1) w) := fun _ _ ↦ rfl
   -- The `j`-th summand is chosen of norm at most `ε j`, small against the composites used below.
   obtain ⟨ε, hε, hεb, hεK⟩ :=

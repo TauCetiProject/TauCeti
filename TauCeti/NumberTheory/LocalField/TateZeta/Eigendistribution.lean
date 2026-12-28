@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.CharEigendistribution
 public import TauCeti.NumberTheory.LocalField.TateZeta.FunctionalEquation
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
@@ -36,14 +37,18 @@ zero `C_c^∞(Fˣ) ⊂ S(F)` (`TauCeti.extendByZeroUnits`), gives Kudla's left e
 where `S′(ω)₀` consists of the eigendistributions supported at `0`, those vanishing on
 `C_c^∞(Fˣ)` (`TauCeti.TateZeta.exact_restrictUnits`). The distributions supported at `0` are the
 multiples of `δ₀ : f ↦ f(0)`, which is `Fˣ`-invariant, so `S′(ω)₀ = ℂ δ₀` for the trivial
-character and `S′(ω)₀ = 0` for every other `ω`.
+character and `S′(ω)₀ = 0` for every other `ω`. The last space `C_c^∞(Fˣ)′(ω)` is the line spanned
+by `ω(x) d^×x` (`TauCeti.charEigenspace_dual_compactlySupportedRep_eq_span_charIntegral`), so on
+`C_c^∞(Fˣ)` every `T ∈ S′(ω)` is a multiple of `f ↦ ∫ f(x) ω(x) d^×x`
+(`TauCeti.TateZeta.exists_apply_extendByZeroUnits_eq_mul_integral`).
 
 These statements only use the multiplicative structure and the topology: they are proved for a
 Hausdorff topological group with zero `G₀` with continuous multiplication and open units, such as
 any topological field, acted on by `G₀ˣ` through `TauCeti.compactlySupportedRep`, whose
 translation `(a • f)(x) = f(a⁻¹ x)` is `r(a⁻¹)`. In this convention `S′(ω)` is the
-`ω⁻¹`-eigenspace of the contragredient representation. The zeta distribution is constructed for a
-nonarchimedean local field.
+`ω⁻¹`-eigenspace of the contragredient representation. The description of `S′(ω)` on `C_c^∞(G₀ˣ)`
+also asks for a Haar measure on `G₀ˣ`, a weakly locally compact nonarchimedean group, as for a
+nonarchimedean local field. The zeta distribution is constructed for a nonarchimedean local field.
 
 ## Main definitions
 
@@ -68,6 +73,9 @@ nonarchimedean local field.
 * `TauCeti.TateZeta.eigendistributionsSupportedAtZero_one`: `S′(1)₀ = ℂ δ₀`;
   `TauCeti.TateZeta.eigendistributionsSupportedAtZero_eq_bot`: `S′(ω)₀ = 0` for `ω ≠ 1`, so
   restriction to `G₀ˣ` is injective on `S′(ω)` (`TauCeti.TateZeta.ker_restrictUnits_of_ne_one`).
+* `TauCeti.TateZeta.exists_apply_extendByZeroUnits_eq_mul_integral`: when `G₀ˣ` is a weakly
+  locally compact nonarchimedean group with Haar measure `ν` and `ω` is continuous, every
+  `T ∈ S′(ω)` restricts on `C_c^∞(G₀ˣ)` to `c ∫ f(x) ω(x) dν(x)` for some constant `c`.
 * `TauCeti.TateZeta.localZetaFunctional_mem_eigendistributions`: `z(s, ω) ∈ S′(ω ω_s)`, where
   `ω_s = |·| ^ s`; `TauCeti.TateZeta.localZetaFunctional_ne_zero`: `z(s, ω) ≠ 0`.
 
@@ -113,11 +121,8 @@ theorem mem_eigendistributions_iff {ω : G₀ˣ →* ℂˣ}
     T ∈ eigendistributions ω ↔
       ∀ (a : G₀ˣ) (f : compactlySupported ℂ G₀ ℂ),
         T (compactlySupportedRep ℂ G₀ˣ G₀ ℂ a f) = ω a * T f := by
-  rw [eigendistributions, mem_charEigenspace_iff]
-  refine ⟨fun h a f => ?_, fun h a => LinearMap.ext fun f => ?_⟩
-  · have := LinearMap.congr_fun (h a⁻¹) f
-    simpa [Module.Dual.transpose_apply] using this
-  · simp [Module.Dual.transpose_apply, h]
+  rw [eigendistributions, mem_charEigenspace_dual_iff]
+  simp
 
 /-- **`δ₀` is invariant**: evaluation at `0` is an eigendistribution for the trivial character. -/
 theorem evalₗ_zero_mem_eigendistributions_one :
@@ -229,6 +234,22 @@ theorem ker_restrictUnits_of_ne_one {ω : G₀ˣ →* ℂˣ} (hω : ω ≠ 1) :
     LinearMap.ker (restrictUnits ω) = ⊥ := by
   rw [ker_restrictUnits, eigendistributionsSupportedAtZero_eq_bot hω, Submodule.comap_bot,
     Submodule.ker_subtype]
+
+/-- **An eigendistribution restricts to a multiple of `ω(x) d^×x` on `G₀ˣ`.** When `G₀ˣ` is a
+weakly locally compact nonarchimedean group with Haar measure `ν` and `ω` is continuous, every
+`T ∈ S′(ω)` agrees on the test functions with compact support in `G₀ˣ` with `c ∫ f(x) ω(x) dν(x)`
+for some constant `c`, because the `ω`-eigendistributions on `C_c^∞(G₀ˣ)` form the line spanned by
+`ω dν` (`TauCeti.charEigenspace_dual_compactlySupportedRep_eq_span_charIntegral`). -/
+theorem exists_apply_extendByZeroUnits_eq_mul_integral [MeasurableSpace G₀ˣ] [BorelSpace G₀ˣ]
+    [NonarchimedeanGroup G₀ˣ] [WeaklyLocallyCompactSpace G₀ˣ] (ν : Measure G₀ˣ)
+    [ν.IsHaarMeasure] (ω : G₀ˣ →ₜ* ℂˣ) {T : Module.Dual ℂ (compactlySupported ℂ G₀ ℂ)}
+    (hT : T ∈ eigendistributions (ω : G₀ˣ →* ℂˣ)) :
+    ∃ c : ℂ, ∀ f : compactlySupported ℂ G₀ˣ ℂ,
+      T (extendByZeroUnits ℂ G₀ ℂ f) = c * ∫ x, (f : LocallyConstant G₀ˣ ℂ) x * ω x ∂ν := by
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1
+    ((charEigenspace_dual_compactlySupportedRep_eq_span_charIntegral ν ω).le
+      (restrictUnits (ω : G₀ˣ →* ℂˣ) ⟨T, hT⟩).property)
+  exact ⟨c, fun f ↦ by simpa using (LinearMap.congr_fun hc f).symm⟩
 
 end Eigendistribution
 

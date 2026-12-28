@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.CrossProduct
 public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Lie.FundamentalVectorField.Linear
-public import TauCeti.Geometry.Lie.Subgroup.Unitary.Orthogonal
+public import TauCeti.Geometry.Lie.Subgroup.Unitary.Orthogonal.Basic
 
 /-!
 # Fundamental vector fields of the orthogonal group

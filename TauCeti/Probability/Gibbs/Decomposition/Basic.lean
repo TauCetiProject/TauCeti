@@ -117,10 +117,7 @@ theorem IsGibbs.ae_isGibbs_condExpKernel [IsFiniteMeasure μ]
           ((↑) ⁻¹' cylinder (α := fun _ : I => S) s {η}) := by
     set C : Set X := (↑) ⁻¹' cylinder (α := fun _ : I => S) s {η}
     have hC : MeasurableSet C := measurableSet_preimage_cylinder s {η}
-    have hg : Measurable fun ζ => γ.kernel Λ ζ C := γ.measurable_kernel_apply Λ hC
-    have hgi : Integrable (fun ζ => (γ.kernel Λ ζ).real C) μ :=
-      (integrable_const (1 : ℝ)).mono' hg.ennreal_toReal.aestronglyMeasurable
-        (ae_of_all _ fun ζ => (abs_of_nonneg measureReal_nonneg).trans_le measureReal_le_one)
+    have hgi := γ.integrable_kernel_real Λ hC μ
     -- By the tower property, `μ[γ_Λ(C | ·) | 𝓣] = μ[μ[1_C | 𝓕_{Λᶜ}] | 𝓣] = μ[1_C | 𝓣]`.
     have htower : μ[fun ζ => (γ.kernel Λ ζ).real C | ⨅ D : Finset I, X.exterior D] =ᵐ[μ]
         μ⟦C | ⨅ D : Finset I, X.exterior D⟧ :=
@@ -131,8 +128,7 @@ theorem IsGibbs.ae_isGibbs_condExpKernel [IsFiniteMeasure μ]
     have h : ∫ ζ, (γ.kernel Λ ζ).real C ∂condExpKernel μ (⨅ D : Finset I, X.exterior D) ω =
         (condExpKernel μ (⨅ D : Finset I, X.exterior D) ω).real C := by
       rw [← h₁, h₂, h₃]
-    simp only [measureReal_def] at h
-    rw [integral_toReal hg.aemeasurable (ae_of_all _ fun _ => measure_lt_top _ _)] at h
+    rw [γ.integral_kernel_real Λ hC, measureReal_def] at h
     refine (ENNReal.toReal_eq_toReal_iff' ?_ (measure_ne_top _ _)).1 h
     exact ((lintegral_mono fun _ => prob_le_one).trans_lt (by simp)).ne
   filter_upwards [ae_all_iff.2 fun Λ => ae_all_iff.2 fun s => ae_all_iff.2 (key Λ s)] with ω hω

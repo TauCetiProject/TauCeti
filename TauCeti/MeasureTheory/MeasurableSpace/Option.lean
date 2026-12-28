@@ -14,8 +14,10 @@ public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
 The measurable structure on `Option X` is transported from `X ⊕ PUnit` through
 `Equiv.optionEquivSumPUnit`. Thus `none` is a measurable singleton and `some` is a measurable
 embedding. This permits measurable sequences that terminate, without requiring a
-default element of `X`. The last result partitions a space into countably many disjoint measurable
-sets together with the complement of their union, indexed by `Option`.
+default element of `X`. With values in a countable type, a partially defined random variable is
+measurable as soon as each value is taken on a measurable set
+(`Option.measurable_of_measurableSet_eq_some`). The last result partitions a space into countably
+many disjoint measurable sets together with the complement of their union, indexed by `Option`.
 -/
 
 public section
@@ -81,6 +83,21 @@ the single cemetery value imposes no additional condition. -/
   convert measurable_elim (f none) hf using 1
   ext x
   cases x <;> rfl
+
+/-- A partially defined random variable with values in a countable type is measurable, for any
+σ-algebra on the optional values, as soon as each value is taken on a measurable set. -/
+theorem measurable_of_measurableSet_eq_some {Ω β : Type*} [MeasurableSpace Ω] [Countable β]
+    {_ : MeasurableSpace (Option β)} {f : Ω → Option β}
+    (hf : ∀ b, MeasurableSet {ω | f ω = some b}) : Measurable f := by
+  refine measurable_to_countable' fun o ↦ ?_
+  cases o with
+  | some b => exact hf b
+  | none =>
+    have h : f ⁻¹' {none} = (⋃ b, {ω | f ω = some b})ᶜ := by
+      ext ω
+      simp [Option.eq_none_iff_forall_ne_some]
+    rw [h]
+    exact (MeasurableSet.iUnion hf).compl
 
 end Option
 

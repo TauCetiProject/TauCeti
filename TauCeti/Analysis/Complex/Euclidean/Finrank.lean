@@ -16,7 +16,8 @@ The real coordinate space `ι ⊕ ι → ℝ` of the real and imaginary parts of
 `ι → ℂ` (the target of `TauCeti.complexToRealPi`) has real dimension twice the complex dimension of
 `ι → ℂ`. The `Fact` instances record this in the forms required by dimension conditions on a real
 manifold modelled on `ι ⊕ ι → ℝ` carrying a complex structure with model fibre `ι → ℂ`. The real
-dimension of `ℂⁿ⁺¹ = Fin (n + 1) → ℂ` itself is `2n + 2` (`TauCeti.finrank_real_fin_succ_complex`).
+dimension of `ℂⁿ⁺¹ = Fin (n + 1) → ℂ` itself is `2n + 2` (`TauCeti.finrank_real_fin_succ_complex`),
+and that of `ℂ × ℂ` is `4` (`TauCeti.finrank_real_complex_prod`).
 -/
 
 public section
@@ -51,5 +52,9 @@ theorem finrank_real_fin_succ_complex (n : ℕ) : finrank ℝ (Fin (n + 1) → �
   simp only [Complex.finrank_real_complex, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
     smul_eq_mul]
   ring
+
+/-- `ℂ × ℂ` has real dimension `4`. -/
+theorem finrank_real_complex_prod : finrank ℝ (ℂ × ℂ) = 4 := by
+  rw [finrank_prod, Complex.finrank_real_complex]
 
 end TauCeti

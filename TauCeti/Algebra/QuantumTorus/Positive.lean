@@ -242,6 +242,12 @@ theorem smul_positiveMonomial_mem_positiveFiltration_ideal {k : ℕ} (r : R) {a 
   exact Ideal.mul_mem_left _ _
     ((positiveMonomial_mem_positiveFiltration_ideal_iff k ha).mpr (Or.inl hdeg))
 
+/-- A positive monomial with nonzero exponent lies in the order-one ideal. -/
+theorem positiveMonomial_mem_positiveFiltration_ideal_one {n : L} (hn : n ∈ d.monoid)
+    (hn0 : n ≠ 0) : positiveMonomial d.monoid u Λ n hn ∈ (positiveFiltration d u Λ).ideal 1 :=
+  (positiveMonomial_mem_positiveFiltration_ideal_iff 1 hn).mpr
+    (Or.inl (by exact_mod_cast d.degree_pos hn hn0))
+
 end Filtration
 
 section PositiveMaps
@@ -474,9 +480,7 @@ private theorem ne_zero_of_mem_support (x : strictlyPositiveSubmodule d u Λ) {a
 noncomputable def positiveLieMonomial (d : PositiveDegrees L) (u : Rˣ)
     (Λ : LinearMap.BilinForm ℤ L) (n : L) (hn : n ∈ d.monoid) (hn0 : n ≠ 0) :
     strictlyPositiveSubmodule d u Λ :=
-  ⟨positiveMonomial d.monoid u Λ n hn,
-    (positiveMonomial_mem_positiveFiltration_ideal_iff 1 hn).mpr
-      (Or.inl (by exact_mod_cast d.degree_pos hn hn0))⟩
+  ⟨positiveMonomial d.monoid u Λ n hn, positiveMonomial_mem_positiveFiltration_ideal_one hn hn0⟩
 
 /-- A positive Lie monomial is the corresponding positive monomial. -/
 @[simp]

@@ -40,6 +40,8 @@ while remaining strictly increasing and below `p`.
   gap; the increasing counterpart of `StrictAnti.add_sub_le_nat`.
 * `StrictMono.le_univ_sup_nat`: a path `x₀, …, xₙ` in a finite type along which a height strictly
   increases has `n` at most the largest height.
+* `StrictMono.val_le_val_apply`, `StrictMono.val_apply_add_sub_le`: a strictly increasing
+  `p : Fin r → Fin n` satisfies `i ≤ p i` and `p i + (r - i) ≤ n`.
 * `StrictMono.antitone_sub_sub`, `StrictMono.sum_sub_add_sum_sub_eq_mul`: for `p : Fin r → Fin n`
   strictly increasing, `n - r + i - p i` is antitone in `i` and
   `∑ i, (p i - i) + ∑ i, (n - r + i - p i) = r (n - r)`.
@@ -116,6 +118,24 @@ namespace StrictMono
 
 variable {n r : ℕ} {p : Fin r → Fin n}
 
+/-- A strictly increasing `p : Fin r → Fin n` takes at the index `i` a value at least `i`, since
+it grows by at least the index gap from `0` (`StrictMono.add_sub_le_nat`). -/
+theorem val_le_val_apply (hp : StrictMono p) (i : Fin r) : (i : ℕ) ≤ p i := by
+  have := (Fin.val_strictMono.comp hp).add_sub_le_nat
+    (Fin.le_def.mpr (Nat.zero_le i) : (⟨0, i.pos⟩ : Fin r) ≤ i)
+  simp only [Function.comp_apply] at this
+  omega
+
+/-- A strictly increasing `p : Fin r → Fin n` leaves room below `n` for its values at the `r - i`
+indices from `i` on: `p i + (r - i) ≤ n`. -/
+theorem val_apply_add_sub_le (hp : StrictMono p) (i : Fin r) : (p i : ℕ) + (r - i) ≤ n := by
+  have := i.isLt
+  have h := (Fin.val_strictMono.comp hp).add_sub_le_nat
+    (Fin.le_def.mpr (Nat.le_sub_one_of_lt i.isLt) : i ≤ ⟨r - 1, by omega⟩)
+  have := (p ⟨r - 1, by omega⟩).isLt
+  simp only [Function.comp_apply] at h
+  omega
+
 /-- For a strictly increasing `p : Fin r → Fin n`, the sequence `n - r + i - p i` is antitone,
 since `p` grows by at least the index gap (`StrictMono.add_sub_le_nat`). -/
 theorem antitone_sub_sub (hp : StrictMono p) : Antitone fun i : Fin r ↦ n - r + i - p i := by
@@ -129,13 +149,9 @@ theorem antitone_sub_sub (hp : StrictMono p) : Antitone fun i : Fin r ↦ n - r 
 `n - r + i - p i` add up to `n - r` at each index, hence to `r (n - r)` in total. -/
 theorem sum_sub_add_sum_sub_eq_mul (hp : StrictMono p) :
     ∑ i, ((p i : ℕ) - i) + ∑ i, (n - r + i - p i) = r * (n - r) := by
-  have hp' := Fin.val_strictMono.comp hp
   have h (i : Fin r) : (p i : ℕ) - i + (n - r + i - p i) = n - r := by
-    have h₀ := hp'.add_sub_le_nat (Fin.le_def.mpr (Nat.zero_le i) : (⟨0, i.pos⟩ : Fin r) ≤ i)
-    have h₁ := hp'.add_sub_le_nat (Fin.le_def.mpr (Nat.le_sub_one_of_lt i.isLt) :
-      i ≤ ⟨r - 1, by omega⟩)
-    have := (p ⟨r - 1, by omega⟩).isLt
-    simp only [Function.comp_apply] at h₀ h₁
+    have := hp.val_le_val_apply i
+    have := hp.val_apply_add_sub_le i
     omega
   simp [← Finset.sum_add_distrib, h]
 

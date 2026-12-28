@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Artinian
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Conductor.Basic
 public import TauCeti.AlgebraicGeometry.Modules.SchemeTheoreticSupport
-public import TauCeti.AlgebraicGeometry.Modules.StructureSheafSequence
+public import TauCeti.AlgebraicGeometry.Modules.StructureSheafSequence.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 public import TauCeti.AlgebraicGeometry.Noetherian

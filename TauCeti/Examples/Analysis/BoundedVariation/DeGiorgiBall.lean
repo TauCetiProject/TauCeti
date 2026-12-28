@@ -39,10 +39,10 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- **The perimeter measure of a ball is Hausdorff measure on its sphere**,
 `|Dχ_B| = Hⁿ⁻¹⌊sphere c r`, as measures on the whole space viewed as the open set `⊤`. -/
-theorem variationMeasure_indicator_ball (hn : 2 ≤ finrank ℝ E) (hr : 0 < r) :
+theorem variationMeasure_indicator_ball (hr : 0 < r) :
     variationMeasure volume (⊤ : Opens E) ((ball c r).indicator 1) =
       (μHE[finrank ℝ E - 1].restrict (sphere c r)).comap (↑) := by
-  rw [variationMeasure_eq_comap_restrict_reducedBoundary hn, reducedBoundary_ball hr]
+  rw [variationMeasure_eq_comap_restrict_reducedBoundary, reducedBoundary_ball hr]
 
 /-- **`Dχ_B = −((x − c) / r) Hⁿ⁻¹⌊sphere c r`**: for every compactly supported `C¹` vector field
 `φ`, `∫_B div φ = ∫_{sphere c r} ⟪φ, (x − c) / r⟫ dHⁿ⁻¹`. -/

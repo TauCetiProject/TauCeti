@@ -19,6 +19,7 @@ import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Append
 
@@ -47,7 +48,10 @@ this holds pointwise along any map (`TauCeti.mpullback_wedgePow_apply`).
 A product map `Prod.map f g` pulls a form pulled back from either factor back through the
 corresponding component (`TauCeti.SmoothForm.mpullback_prodMap_mpullback_fst`,
 `TauCeti.SmoothForm.mpullback_prodMap_mpullback_snd`), and so the wedge of two such forms
-(`TauCeti.SmoothForm.mpullback_prodMap_wedge_mpullback_fst_snd`). On a frame whose first vectors
+(`TauCeti.SmoothForm.mpullback_prodMap_wedge_mpullback_fst_snd`). The pullback of a two-form
+along any map `f : M × M' → M''` reads its values on horizontal or vertical vectors through the
+slices of `f` (`TauCeti.SmoothForm.eval₂_mpullback_prod_left`,
+`TauCeti.SmoothForm.eval₂_mpullback_prod_right`). On a frame whose first vectors
 are tangent to the first factor and whose last vectors are tangent to the second, the wedge of a
 form pulled back from each factor is the product of their values
 (`TauCeti.SmoothForm.wedge_mpullback_fst_snd_apply_append`). Pullback along a smooth map
@@ -61,7 +65,10 @@ stabilizer of a two-form preserves its values on pushed-forward tangent vectors
 `TauCeti.SmoothForm.eval₂_mfderiv_left_of_mem_diffeomorphStabilizer`).
 
 Evaluated on `C^m` tangent fields, the pullback of a `C^m` form along a `C^(m+1)` map is a `C^m`
-function (`ContMDiffAt.mpullback_form_apply`).
+function (`ContMDiffAt.mpullback_form_apply`). Along a map `u` from a normed space which is
+`C^(m+1)` at a point `z`, the pullback of a form which is `C^m` at `u z` is a `C^m` function into
+alternating maps at `z` (`ContMDiffAt.contDiffAt_mpullback`,
+`TauCeti.IsSmoothForm.contDiffAt_mpullback`).
 
 Conversely, regularity descends along a local section: if `s` is a `C^n` local section of `f`
 through `x`, a form is `C^m` near `f x` exactly when its pullback along `f` is `C^m` near `x`,
@@ -283,6 +290,24 @@ theorem IsSmoothForm.contDiff_mpullback_apply {φ : RoughForm I M F k} (hφ : Is
   (ContinuousAlternatingMap.apply ℝ E' F v).contDiff.comp
     (isSmoothForm_modelSpace_iff.mp (hφ.mpullback hu))
 
+/-- Let `u` be a map from a normed space which is `C^n` at `z`, with `m + 1 ≤ n`, and `φ` a form
+which is a `C^m` section at `u z`. Then the pullback `u^*φ` is `C^m` at `z`, as a function into the
+space of alternating maps. -/
+theorem _root_.ContMDiffAt.contDiffAt_mpullback {φ : RoughForm I M F k} {u : E' → M} {z : E'}
+    (hφ : ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) m
+      (fun y ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y (φ y)) (u z))
+    (hu : ContMDiffAt 𝓘(ℝ, E') I n u z) (hmn : m + 1 ≤ n) :
+    ContDiffAt ℝ (F := E' [⋀^Fin k]→L[ℝ] F) m (TauCeti.mpullback 𝓘(ℝ, E') I u φ) z :=
+  (RoughForm.contDiffWithinAt_of_contMDiffWithinAt_modelSpace (s := univ)
+    (hφ.mpullback_form hu hmn).contMDiffWithinAt).contDiffAt univ_mem
+
+/-- The pullback of a `C^m` form along a map `u` from a normed space which is `C^(m+1)` at `z` is
+`C^m` at `z`, as a function into the space of alternating maps. -/
+theorem IsSmoothForm.contDiffAt_mpullback {φ : RoughForm I M F k} (hφ : IsSmoothForm I m φ)
+    {u : E' → M} {z : E'} (hu : ContMDiffAt 𝓘(ℝ, E') I (m + 1) u z) :
+    ContDiffAt ℝ (F := E' [⋀^Fin k]→L[ℝ] F) m (TauCeti.mpullback 𝓘(ℝ, E') I u φ) z :=
+  (hφ.contMDiff _).contDiffAt_mpullback hu le_rfl
+
 /-- For a `C^m` one-form `φ` and a `C^(m+1)` map `u` from a normed space, the form evaluated on the
 derivative of `u` along a fixed vector, `z ↦ φ (u z) (du_z v)`, is `C^m`. These are the
 coefficients of the pullback `u^*φ`. -/
@@ -394,6 +419,12 @@ theorem mpullback_eq_of_forall_apply_eq (hf : ContMDiff I I' ∞ f) {φ ψ : Smo
     (h : ∀ x, φ.val (f x) = ψ.val (f x)) : mpullback f hf φ = mpullback f hf ψ :=
   Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
     rw [mpullback_apply, mpullback_apply, h x])
+
+/-- The value at `x` of the pullback of a zero-form is its value at the image of `x`. -/
+theorem mpullback_apply_zero (f : M → M') (hf : ContMDiff I I' ∞ f) (φ : SmoothForm I' M' F 0)
+    (x : M) : (mpullback f hf φ).val x 0 = φ.val (f x) 0 := by
+  rw [mpullback_apply]
+  exact congrArg _ (Subsingleton.elim _ _)
 
 /-- Evaluation of the smooth pullback of a one-form on a tangent vector `v`: it is the form
 evaluated on the image of `v` under the differential. -/
@@ -561,6 +592,30 @@ theorem mpullback_mpullback (f : M → M') (g : M' → M'') (hf : ContMDiff I I'
     (hg : ContMDiff I' I'' ∞ g) (β : SmoothForm I'' M'' F k) :
     mpullback f hf (mpullback g hg β) = mpullback (g ∘ f) (hg.comp hf) β :=
   (LinearMap.congr_fun (mpullback_comp f g hf hg) β).symm
+
+/-- The pullback of a two-form along a map `f : M × M' → M''`, evaluated on two horizontal vectors
+`(v, 0)` and `(w, 0)` at `p`, is the form evaluated on the images of `v` and `w` under the
+differential of the slice `x ↦ f (x, p.2)`. -/
+theorem eval₂_mpullback_prod_left (f : M × M' → M'') (hf : ContMDiff (I.prod I') I'' ∞ f)
+    (φ : SmoothForm I'' M'' F 2) (p : M × M') (v w : TangentSpace I p.1) :
+    SmoothBundleForm.eval₂ (mpullback f hf φ) p (v, 0) (w, 0) =
+      SmoothBundleForm.eval₂ φ (f p) (mfderiv I I'' (fun x ↦ f (x, p.2)) p.1 v)
+        (mfderiv I I'' (fun x ↦ f (x, p.2)) p.1 w) := by
+  have hd (u : TangentSpace I p.1) := MDifferentiableAt.mfderiv_apply_inl_eq_of_eventuallyEq
+    (hf.mdifferentiable (by simp) p) .rfl u
+  exact (eval₂_mpullback _ _ _ _ _ _).trans (congrArg₂ _ (hd v) (hd w))
+
+/-- The pullback of a two-form along a map `f : M × M' → M''`, evaluated on two vertical vectors
+`(0, v)` and `(0, w)` at `p`, is the form evaluated on the images of `v` and `w` under the
+differential of the slice `y ↦ f (p.1, y)`. -/
+theorem eval₂_mpullback_prod_right (f : M × M' → M'') (hf : ContMDiff (I.prod I') I'' ∞ f)
+    (φ : SmoothForm I'' M'' F 2) (p : M × M') (v w : TangentSpace I' p.2) :
+    SmoothBundleForm.eval₂ (mpullback f hf φ) p (0, v) (0, w) =
+      SmoothBundleForm.eval₂ φ (f p) (mfderiv I' I'' (fun y ↦ f (p.1, y)) p.2 v)
+        (mfderiv I' I'' (fun y ↦ f (p.1, y)) p.2 w) := by
+  have hd (u : TangentSpace I' p.2) := MDifferentiableAt.mfderiv_uncurry_apply_zero_mk
+    (f := Function.curry f) (hf.mdifferentiable (by simp) p) u
+  exact (eval₂_mpullback _ _ _ _ _ _).trans (congrArg₂ _ (hd v) (hd w))
 
 variable {E''' H''' M''' : Type*} [NormedAddCommGroup E'''] [NormedSpace ℝ E''']
   [TopologicalSpace H'''] [TopologicalSpace M'''] [ChartedSpace H''' M''']

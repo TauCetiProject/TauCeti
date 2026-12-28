@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DeRham.Map
 public import TauCeti.Geometry.Manifold.DeRham.PathIntegral
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Monodromy
 public import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive.Basic
+public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.Topology.Homotopy.Lifting
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.LinearAlgebra.Dual.Lemmas
@@ -60,6 +61,9 @@ is the subgroup of loops lifting to loops, so this decides which covers make a c
   of paths.
 * `TauCeti.monodromyIntegral_eq_pathClassIntegral`: on the class of a path it is the integral
   along the path of a form with local primitives.
+* `TauCeti.tendsto_pathIntegral_pathClassIntegral`: along a `C¹` curve on the real line with
+  limits at both ends, the line integrals over growing intervals tend to the integral along the path
+  class.
 * `TauCeti.periodHom φ x`: the period homomorphism of `φ` on the fundamental group at `x`.
 * `TauCeti.mem_exactForms_one_iff_periodHom_eq_zero`: a closed smooth real `1`-form on a connected
   manifold is exact exactly when its periods vanish.
@@ -75,6 +79,9 @@ is the subgroup of loops lifting to loops, so this decides which covers make a c
   coefficients.
 * `TauCeti.pathClassIntegral_mpullback`, `TauCeti.periodHom_mpullback`,
   `TauCeti.deRhamCohomology.period_map`: naturality of integrals and periods under pullback.
+* `TauCeti.pathClassIntegral_mk_map_eq_sub_of_isPrimitiveOn_mpullback`: if the pullback of a
+  closed form has a global primitive `g`, its integral along the image of a path is the change of
+  `g` along the path.
 * `TauCeti.mpullback_mem_exactForms_one_iff_periodHom_map_eq_zero`: the pullback of a closed form
   along a smooth map from a connected manifold is exact exactly when the periods vanish on the
   image of the fundamental group.
@@ -256,6 +263,40 @@ theorem pathClassIntegral_mk_eq_pathIntegral_of_eq_mul_add (hφ : IsSmoothForm I
   rw [pathClassIntegral_mk_eq_pathIntegral hφ hclosed hc' hγ,
     pathIntegral_comp_mul_add (hφ.of_le (by norm_num)) hc (b - a) a 0 1]
   simp
+
+/-- **Path classes of curves on the real line with limits at both ends.** Let `c : ℝ → M` be a `C¹`
+curve and `γ` a path which passes through `c t` at the sigmoid of `t`, such as the path
+`Path.ofTendstoAtBotAtTop` from the limit of `c` at `-∞` to its limit at `+∞`. The line integrals of
+a closed `C¹` form along `c` from `a` to `b` tend to its integral along the class of `γ` as
+`a → -∞` and `b → +∞`. No bound on the velocity of `c` near its ends is needed. -/
+theorem tendsto_pathIntegral_pathClassIntegral (hφ : IsSmoothForm I 1 φ)
+    (hclosed : mextDeriv φ = 0) {c : ℝ → M} (hc : ContMDiff 𝓘(ℝ, ℝ) I 1 c) {γ : Path x y}
+    (hγ : ∀ t, γ (unitInterval.sigmoid t) = c t) {ι : Type*} {l : Filter ι} {a b : ι → ℝ}
+    (ha : Tendsto a l atBot) (hb : Tendsto b l atTop) :
+    Tendsto (fun i ↦ pathIntegral φ c (a i) (b i)) l (𝓝 (pathClassIntegral φ (.mk γ))) := by
+  obtain ⟨Γ, hΓγ, -⟩ := (PrimitiveSpace.isCoveringMap_proj (r := 1) le_rfl hφ hclosed
+    ).exists_path_lifts γ.toContinuousMap (PrimitiveSpace.graph φ 0 x) (by simp)
+  -- The line integral of `φ` along `c` from `a` to `b` is the change of value along the lift `Γ`.
+  have hval (a b : ℝ) : pathIntegral φ c a b =
+      PrimitiveSpace.value φ (Γ (unitInterval.sigmoid b)) -
+        PrimitiveSpace.value φ (Γ (unitInterval.sigmoid a)) := by
+    let δ : Path (c a) (c b) :=
+      { toFun := fun t ↦ c ((b - a) * t + a)
+        continuous_toFun := by have := hc.continuous; fun_prop
+        source' := by simp
+        target' := by simp }
+    rw [← pathClassIntegral_mk_eq_pathIntegral_of_eq_mul_add hφ hclosed hc (γ := δ) fun _ ↦ rfl,
+      pathClassIntegral_mk_eq_sub hφ hclosed
+        (Γ := fun t ↦ Γ (unitInterval.sigmoid ((b - a) * t + a)))
+        (Γ.continuous.comp (unitInterval.continuous_sigmoid.comp (by fun_prop)))
+        fun t ↦ (congrFun hΓγ _).trans (hγ _)]
+    simp
+  have hlim : Continuous fun t ↦ PrimitiveSpace.value φ (Γ t) :=
+    (PrimitiveSpace.continuous_value le_rfl hφ hclosed).comp Γ.continuous
+  rw [pathClassIntegral_mk_eq_sub hφ hclosed Γ.continuous (congrFun hΓγ)]
+  simp only [hval]
+  exact ((hlim.tendsto 1).comp (unitInterval.tendsto_sigmoid_atTop.comp hb)).sub
+    ((hlim.tendsto 0).comp (unitInterval.tendsto_sigmoid_atBot.comp ha))
 
 /-- Paths which agree pointwise have the same integral, even when their endpoints are written
 differently. -/
@@ -446,6 +487,18 @@ theorem periodHom_mpullback (hf : ContMDiff I I' 2 f) (hθ : IsSmoothForm I' 1 �
       (periodHom θ (f x)).comp (FundamentalGroup.map ⟨f, hf.continuous⟩ x).toAdditive :=
   -- `FundamentalGroup.map` acts on the underlying path classes by `Path.Homotopic.Quotient.map`
   AddMonoidHom.ext fun _ ↦ pathClassIntegral_mpullback hf hθ hclosed _
+
+omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] in
+/-- **Integration along the image of a path, through a global primitive upstairs.** If `g` is a
+primitive on all of `M` of the pullback of a closed `C¹` form `θ` along a differentiable map `f`,
+then the integral of `θ` along the image under `f` of a path `γ` from `x` to `y` is `g y - g x`. -/
+theorem pathClassIntegral_mk_map_eq_sub_of_isPrimitiveOn_mpullback [IsManifold I 1 M]
+    (hf : MDifferentiable I I' f) (hθ : IsSmoothForm I' 1 θ) (hclosed : mextDeriv θ = 0) {g : M → F}
+    (hg : IsPrimitiveOn (mpullback I I' f θ) g univ) (γ : Path x y) :
+    pathClassIntegral θ (.mk (γ.map hf.continuous)) = g y - g x := by
+  rw [← monodromyIntegral_eq_pathClassIntegral hθ hclosed,
+    ← monodromyIntegral_mpullback (forall_exists_isPrimitiveOn le_rfl hθ hclosed) hf]
+  exact hg.monodromyIntegral_eq_sub (fun _ ↦ ⟨g, univ, mem_univ _, hg⟩) fun _ ↦ mem_univ _
 
 /-! ### Periods of smooth real forms and de Rham cohomology -/
 

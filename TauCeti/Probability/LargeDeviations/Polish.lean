@@ -172,9 +172,7 @@ theorem HasLDP.isExponentiallyTight [TopologicalSpace X] [PolishSpace X] [OpensM
       (Set.iUnion₂_mono fun x _ => ball_subset_ball hk.le)⟩
   -- The upper bound of the principle at `univ` makes the measures eventually finite.
   have hfinite : ∀ᶠ i in l, μ i Set.univ ≠ ∞ :=
-    (h.eventually_measure_le_of_lt_biInf isClosed_univ (c := -1)
-      ((EReal.coe_lt_coe_iff.2 neg_one_lt_zero).trans_le (EReal.coe_ennreal_nonneg _))).mono
-      fun _ hi => ne_top_of_le_ne_top ENNReal.ofReal_ne_top hi
+    h.eventually_measure_univ_lt_top.mono fun _ hi => hi.ne
   refine ⟨closure W,
     isCompact_iff_totallyBounded_isComplete.2 ⟨hW.closure, isClosed_closure.isComplete⟩,
     limsup_le_of_le (by isBoundedDefault) ?_⟩

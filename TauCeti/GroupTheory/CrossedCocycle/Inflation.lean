@@ -58,6 +58,8 @@ lands in the fixed points of `N` and assumes continuous cocycles for a `MulDistr
 
 ## Main results
 
+* `TauCeti.CrossedCocycle.exists_comap_eq_iff`: for a surjection `f`, a crossed cocycle is a
+  restriction along `f` exactly when it is trivial on the kernel of `f`.
 * `TauCeti.CrossedCocycle.inflate_descend` and `TauCeti.CrossedCocycle.descend_inflate`:
   descent and inflation are inverse.
 * `TauCeti.CrossedCocycle.inflate_eq_comap` and
@@ -113,15 +115,14 @@ section Inflate
 
 /-- **Inflation** of a crossed cocycle `d` of `Γ ⧸ P` for `α'` to the crossed cocycle
 `γ ↦ d γ` of `Γ` for an action `α` factoring through `α'`. -/
-def inflate (d : CrossedCocycle α') (hα : ∀ γ : Γ, α' γ = α γ) : CrossedCocycle α where
-  toFun γ := d γ
-  map_mul' γ δ := by rw [QuotientGroup.mk_mul, d.apply_mul, hα]
+def inflate (d : CrossedCocycle α') (hα : ∀ γ : Γ, α' γ = α γ) : CrossedCocycle α :=
+  d.comapOfEq (QuotientGroup.mk' P) (MonoidHom.ext hα)
 
 variable (hα : ∀ γ : Γ, α' γ = α γ)
 
 @[simp]
 theorem inflate_apply (d : CrossedCocycle α') (γ : Γ) : d.inflate hα γ = d γ :=
-  (rfl)
+  d.comapOfEq_apply _ _ γ
 
 /-- An inflated crossed cocycle is trivial on `P`. -/
 theorem inflate_apply_of_mem (d : CrossedCocycle α') {p : Γ} (hp : p ∈ P) :
@@ -130,12 +131,12 @@ theorem inflate_apply_of_mem (d : CrossedCocycle α') {p : Γ} (hp : p ∈ P) :
 
 @[simp]
 theorem inflate_one : (1 : CrossedCocycle α').inflate hα = 1 :=
-  ext fun _ ↦ by simp
+  one_comapOfEq _ _
 
 /-- Inflation commutes with gauge. -/
 @[simp]
 theorem inflate_smul (h : H) (d : CrossedCocycle α') : (h • d).inflate hα = h • d.inflate hα :=
-  ext fun _ ↦ by simp [hα]
+  d.comapOfEq_smul _ _ h
 
 /-- For the action `α'.comp (QuotientGroup.mk' P)`, inflation is restriction along the quotient
 map. -/
@@ -147,8 +148,7 @@ theorem inflate_eq_comap (d : CrossedCocycle α')
 
 /-- Inflation from `Γ ⧸ P` to `Γ` is injective. -/
 theorem inflate_injective : Function.Injective fun d : CrossedCocycle α' ↦ d.inflate hα :=
-  fun _ _ h ↦ comap_injective (QuotientGroup.mk'_surjective P)
-    (ext fun γ ↦ by simpa using congr($h γ))
+  comapOfEq_injective (QuotientGroup.mk'_surjective P) _
 
 @[simp]
 theorem inflate_inj {d d' : CrossedCocycle α'} : d.inflate hα = d'.inflate hα ↔ d = d' :=
@@ -171,6 +171,28 @@ def descend (c : CrossedCocycle α) (hc : ∀ p ∈ P, c p = 1) : CrossedCocycle
 theorem descend_apply (c : CrossedCocycle α) (hc : ∀ p ∈ P, c p = 1) (γ : Γ) :
     c.descend hα hc γ = c γ :=
   (rfl)
+
+/-- A crossed cocycle of a group `Δ` for an action through a surjective homomorphism `f : Δ →* M`
+is the restriction of a crossed cocycle of `M` exactly when it is trivial on the kernel of `f`. The
+crossed cocycle of `M` is unique by `TauCeti.CrossedCocycle.comap_injective`. -/
+theorem exists_comap_eq_iff {M Δ : Type*} [Monoid M] [Group Δ] {β : M →* MulAut H} {f : Δ →* M}
+    (hf : Function.Surjective f) {c : CrossedCocycle (β.comp f)} :
+    (∃ d : CrossedCocycle β, d.comap f = c) ↔ ∀ δ ∈ f.ker, c δ = 1 := by
+  refine ⟨?_, fun hc ↦ ?_⟩
+  · rintro ⟨d, rfl⟩ δ hδ
+    rw [comap_apply, MonoidHom.mem_ker.mp hδ, d.apply_one]
+  · -- `QuotientGroup.quotientKerEquivOfSurjective` needs a group as target.
+    let e : Δ ⧸ f.ker ≃* M := MulEquiv.ofBijective (QuotientGroup.lift f.ker f le_rfl)
+      ⟨(QuotientGroup.injective_lift_iff f.ker f le_rfl).mpr rfl,
+        QuotientGroup.lift_surjective_of_surjective f.ker f hf le_rfl⟩
+    have he (δ : Δ) : e δ = f δ := QuotientGroup.lift_mk f.ker le_rfl δ
+    -- Descend `c` to the quotient by the kernel, and transport the descent along `e.symm`.
+    have hβ (δ : Δ) : β.comp e.toMonoidHom δ = β.comp f δ := congrArg β (he δ)
+    let d := c.descend hβ hc
+    refine ⟨⟨fun γ ↦ d (e.symm γ), fun γ γ' ↦ ?_⟩, ext fun δ ↦ (comap_apply _ f δ).trans ?_⟩
+    · rw [map_mul, d.apply_mul]
+      exact congrArg (fun x ↦ d (e.symm γ) * β x (d (e.symm γ'))) (e.apply_symm_apply γ)
+    · exact (congrArg d (e.symm_apply_eq.mpr (he δ).symm)).trans (descend_apply _ c hc δ)
 
 /-- Inflating the descent of a crossed cocycle recovers it. -/
 @[simp]
@@ -242,7 +264,7 @@ variable (hP : P' ≤ P) (hα : ∀ γ : Γ, α' γ = α'' γ)
 @[simp]
 theorem inflateOfLE_apply (d : CrossedCocycle α') (γ : Γ) :
     d.inflateOfLE hP hα γ = d γ :=
-  (rfl)
+  (descend_apply _ _ _ γ).trans (d.inflate_apply _ γ)
 
 /-- Inflating to `Γ ⧸ P'` and then to `Γ` is inflation to `Γ`. -/
 @[simp]

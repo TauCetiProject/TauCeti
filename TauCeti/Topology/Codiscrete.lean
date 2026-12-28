@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.DerivedSet
 public import Mathlib.Topology.DiscreteSubset
+public import Mathlib.Topology.Order.OrderClosed
 public import Mathlib.Topology.Perfect
 public import Mathlib.Topology.Separation.Hausdorff
 
@@ -43,6 +44,9 @@ for sets `s ∈ Filter.codiscreteWithin U` and their complement specializations
   remains codiscrete.
 * `Homeomorph.preimage_mem_codiscreteWithin`: a homeomorphism `e` carries codiscreteness within
   `t` to codiscreteness of preimages within `e ⁻¹' t`, and back.
+* `TauCeti.eventually_nhdsNE_notMem_of_finite_inter_Icc`: in a linear order without endpoints with
+  a closed order topology, such as `ℝ`, a set that is finite in every closed interval avoids a
+  punctured neighbourhood of every point.
 -/
 
 public section
@@ -191,3 +195,20 @@ theorem Homeomorph.preimage_mem_codiscreteWithin {Y : Type*} [TopologicalSpace Y
   exact e.symm.isEmbedding.image_mem_codiscreteWithin
 
 end TopologicalSpace
+
+section Order
+
+variable {α : Type*} [TopologicalSpace α] [LinearOrder α] [OrderClosedTopology α] [NoMinOrder α]
+  [NoMaxOrder α]
+
+/-- A set that is finite in every closed interval avoids a punctured neighbourhood of every
+point. -/
+theorem TauCeti.eventually_nhdsNE_notMem_of_finite_inter_Icc {T : Set α}
+    (hT : ∀ a b, (T ∩ Icc a b).Finite) (t : α) : ∀ᶠ r in 𝓝[≠] t, r ∉ T := by
+  obtain ⟨a, ha⟩ := exists_lt t
+  obtain ⟨b, hb⟩ := exists_gt t
+  filter_upwards [nhdsNE_le_codiscrete t (hT a b).compl_mem_codiscrete,
+    nhdsWithin_le_nhds (Icc_mem_nhds ha hb)] with r hr hr' hrT
+  exact hr ⟨hrT, hr'⟩
+
+end Order

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
-public import TauCeti.Geometry.Lie.Subgroup.Unitary.Orthogonal
+public import TauCeti.Geometry.Lie.Subgroup.Unitary.Orthogonal.Basic
 import TauCeti.Analysis.InnerProductSpace.TwoDim
 
 /-!

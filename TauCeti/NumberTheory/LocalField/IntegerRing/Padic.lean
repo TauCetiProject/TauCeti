@@ -11,9 +11,14 @@ public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 import Mathlib.NumberTheory.Padics.ProperSpace
 import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 import Mathlib.Topology.Homeomorph.Lemmas
+import TauCeti.RingTheory.AdicCompletion.Principal
 
 /-!
-# p-adic coordinates on integer-ring ideals
+# p-adic completeness and coordinates on integer-ring ideals
+
+For a local field `K` extending `ℚ_[p]` with compatible valuation,
+`TauCeti.Padic.isAdicComplete_span_natCast` gives completeness of `𝒪[K]` at `(p)`,
+including when the extension is ramified.
 
 For a finite compatible extension `K/ℚ_[p]`, any nonzero ideal of `𝒪[K]` is a free
 `ℤ_[p]`-module of rank `[K : ℚ_[p]]`. Its basis coordinates are homeomorphisms for the
@@ -34,6 +39,17 @@ noncomputable section
 open ValuativeRel IsNonarchimedeanLocalField Module
 
 namespace TauCeti
+
+/-- The integers of a local extension of the p-adic field are complete at p,
+even when the extension is ramified. -/
+instance Padic.isAdicComplete_span_natCast (p : ℕ) [Fact p.Prime] (E : Type*) [Field E]
+    [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
+    [Algebra ℚ_[p] E] [ValuativeExtension ℚ_[p] E] :
+    IsAdicComplete (Ideal.span {(p : 𝒪[E])}) 𝒪[E] := by
+  have := finite_of_valuativeExtension ℚ_[p] E
+  let _ := IsTopologicalAddGroup.rightUniformSpace E
+  let _ := isUniformAddGroup_of_addCommGroup (G := E)
+  exact IsAdicComplete.span_singleton_of_mem (I := 𝓂[E]) (residuePrime_mem_maximalIdeal E p)
 
 variable (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] (p : ℕ) [Fact p.Prime] [FinitePadicExtension K p]

@@ -23,7 +23,13 @@ Consequently slices and coslices turn pushouts of diagrams into pullbacks
 the pushout of `B` and `D` along `A`, then the slice over a diagram `p : K ⟶ C` is the fibre product
 of the slices over the restrictions of `p` to `B` and to `D`, over the slice over its restriction to
 `A`. In other words, a cone over `p` is a pair of cones over its restrictions to `B` and `D` which
-agree on `A`. Since the horn `Λ[2, 2]` is the pushout of two edges along their common target, the
+agree on `A`. For subcomplexes `D` and `W` of `K`, restricting cocones from `D ⊔ W` to `D`
+(`SSet.coslice.restrict`) is therefore a trivial fibration whenever restricting them from `W` to
+`D ⊓ W` is (`SSet.coslice.rlp_restrict_of_inf`). The latter holds if restriction along `J ⟶ L` is a
+trivial fibration for some monomorphisms `J ⟶ L ⟶ K` such that `L` has range `W` and `J` has range
+`D ⊓ W` in `K` (`SSet.coslice.rlp_restrict_of_range`).
+
+Since the horn `Λ[2, 2]` is the pushout of two edges along their common target, the
 slice over a cospan `Λ[2, 2] ⟶ C` is the fibre product of the slices over its two edges, over the
 slice over the vertex `2` (`SSet.slice.isPullback_horn₂₂`); dually, the coslice under a span
 `Λ[2, 0] ⟶ C` is the fibre product of the coslices under its two edges
@@ -234,6 +240,63 @@ lemma isPullback_horn₂₀ (p : (Λ[2, 0] : SSet.{u}) ⟶ C) :
       (map (q := stdSimplex.δ 1 ≫ horn₂₀.ι₀₁ ≫ p) (stdSimplex.δ 1) (𝟙 C)
         (by simp [horn₂₀.isPushout.w_assoc])) :=
   isPullback_map_of_isPushout horn₂₀.isPushout _ _ _ _
+
+section
+
+open MorphismProperty
+
+variable (p : K ⟶ C)
+
+/-- Restrict cocones along an inclusion of subcomplexes of a diagram's shape. -/
+noncomputable def restrict {U W : K.Subcomplex} (h : U ≤ W) :
+    coslice (W.ι ≫ p) ⟶ coslice (U.ι ≫ p) :=
+  coslice.map (Subcomplex.homOfLE h) (𝟙 C) (by simp)
+
+/-- Restriction along subcomplexes is the coslice map induced by their inclusion. -/
+lemma restrict_def {U W : K.Subcomplex} (h : U ≤ W) :
+    restrict p h = coslice.map (Subcomplex.homOfLE h) (𝟙 C) (by simp) :=
+  (rfl)
+
+/-- Restriction of cocones from `E = D ⊔ W` to `D` is a trivial fibration if restriction
+from `W` to the intersection `U = D ⊓ W` is a trivial fibration. -/
+lemma rlp_restrict_of_inf {U W D E : K.Subcomplex} (h : U ≤ W)
+    (hDE : D ≤ E) (hs : D ⊔ W = E) (hi : D ⊓ W = U)
+    (hr : (monomorphisms SSet.{u}).rlp (restrict p h)) :
+    (monomorphisms SSet.{u}).rlp (restrict p hDE) := by
+  let sq : Subcomplex.BicartSq U D W E := ⟨hs, hi⟩
+  exact (monomorphisms SSet.{u}).rlp.of_isPullback
+    (coslice.isPullback_map_of_isPushout sq.isPushout (p := E.ι ≫ p)
+      (pA := U.ι ≫ p) (pB := D.ι ≫ p) (pD := W.ι ≫ p)
+      (by simp) (by simp) (by simp) (by simp)).flip hr
+
+/-- A trivial fibration of cocones along an inclusion of shapes induces a trivial fibration
+along the corresponding inclusion of their ranges. -/
+lemma rlp_restrict_of_range {L J : SSet.{u}} (i : J ⟶ L) (f : L ⟶ K)
+    [Mono i] [Mono f] {U W : K.Subcomplex} (h : U ≤ W)
+    (hU : Subcomplex.range (i ≫ f) = U) (hW : Subcomplex.range f = W)
+    (hi : (monomorphisms SSet.{u}).rlp (coslice.map i (𝟙 C) (by simp) :
+      coslice (f ≫ p) ⟶ coslice (i ≫ f ≫ p))) :
+    (monomorphisms SSet.{u}).rlp (restrict p h) := by
+  let eU := Subcomplex.isoOfRangeEq (i ≫ f) U.ι (hU.trans (Subfunctor.range_ι U).symm)
+  let eW := Subcomplex.isoOfRangeEq f W.ι (hW.trans (Subfunctor.range_ι W).symm)
+  let a : coslice (W.ι ≫ p) ⟶ coslice (f ≫ p) :=
+    coslice.map eW.hom (𝟙 C) (by simp [eW])
+  let b : coslice (U.ι ≫ p) ⟶ coslice (i ≫ f ≫ p) :=
+    coslice.map eU.hom (𝟙 C) (by simp [eU])
+  have : IsIso a := by dsimp [a]; infer_instance
+  have : IsIso b := by dsimp [b]; infer_instance
+  have eq : restrict p h ≫ b = a ≫ (coslice.map i (𝟙 C) (by simp) :
+      coslice (f ≫ p) ⟶ coslice (i ≫ f ≫ p)) := by
+    dsimp [restrict, a, b]
+    rw [coslice.map_comp, coslice.map_comp]
+    congr 1
+    apply (cancel_mono W.ι).1
+    simp [eU, eW]
+  rw [← cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp _ b, eq,
+    cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp a _]
+  exact hi
+
+end
 
 end coslice
 

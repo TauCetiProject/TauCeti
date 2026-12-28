@@ -97,7 +97,7 @@ theorem nielsenMulLeft_mem_elementaryNielsenSubgroup {a b : α} (hab : a ≠ b) 
     nielsenMulLeft a b hab n ∈ elementaryNielsenSubgroup α := by
   have hτ := mul_mem (invertAut_mem_elementaryNielsenSubgroup (α := α) a)
     (invertAut_mem_elementaryNielsenSubgroup b)
-  rw [nielsenMulLeft_eq_invertAut_mul_nielsenMul_mul_invertAut]
+  rw [nielsenMulLeft_eq_invertAut_mul_invertAut_mul_nielsenMul_mul_invertAut_mul_invertAut]
   exact mul_mem (mul_mem hτ (nielsenMul_mem_elementaryNielsenSubgroup hab n)) hτ
 
 /-! ## Four generators -/

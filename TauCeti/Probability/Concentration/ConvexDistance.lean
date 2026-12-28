@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.InformationTheory.Hamming
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Analysis.InnerProductSpace.Margin
+import TauCeti.Analysis.Normed.Module.Convex
 
 /-!
 # Talagrand's convex distance
@@ -149,9 +150,8 @@ theorem convexDistance_eq_infDist_convexHull [∀ i, DecidableEq (α i)] {A : Se
     rw [hrange] at hle
     exact ENNReal.ofReal_le_ofReal hle
   · -- The nearest point `c` of the hull has nonnegative coordinates; normalize it.
-    obtain ⟨c, hc, hdist⟩ := (hfin.isCompact_convexHull (𝕜 := ℝ)).exists_infDist_eq_dist
-      (hA.image _).convexHull 0
-    rw [dist_zero_left] at hdist
+    obtain ⟨c, hc, hnorm⟩ := exists_mem_convexHull_norm_eq_infDist ((↑) : S → EuclideanSpace ℝ ι)
+    rw [hrange] at hc hnorm
     have hnonneg (i : ι) : 0 ≤ c i := by
       refine convexHull_min (t := {v : EuclideanSpace ℝ ι | 0 ≤ v i}) ?_ ?_ hc
       · rintro _ ⟨y, -, rfl⟩
@@ -167,9 +167,9 @@ theorem convexDistance_eq_infDist_convexHull [∀ i, DecidableEq (α i)] {A : Se
       rw [← hw, EuclideanSpace.closedBall_zero_eq 1 zero_le_one] at hball
       simpa [← NNReal.coe_le_coe] using hball
     refine le_trans (le_iInf₂ fun y hy ↦ ?_) (iInf_sum_le_convexDistance A x hsum)
-    rw [sum_ite_eq_ofReal_inner, hw, hdist,
+    rw [sum_ite_eq_ofReal_inner, hw, ← hnorm,
       ← margin_inv_norm_smul_eq ((↑) : S → EuclideanSpace ℝ ι) (by rwa [hrange])
-        (by rw [hrange, hdist])]
+        (by rwa [hrange])]
     exact ENNReal.ofReal_le_ofReal
       (margin_le_inner (Subtype.val : S → EuclideanSpace ℝ ι) w ⟨_, mem_image_of_mem _ hy⟩)
 

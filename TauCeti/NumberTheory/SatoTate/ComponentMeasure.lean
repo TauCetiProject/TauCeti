@@ -50,6 +50,8 @@ is invariant under conjugation by every element of `G`.
   `TauCeti.SatoTate.map_mul_right_componentMeasure` and
   `TauCeti.SatoTate.map_conj_componentMeasure`: translation and conjugation by `g ∈ G` permute
   the component measures as they permute the components.
+* `ContinuousMulEquiv.map_componentMeasure_mk`: an isomorphism of topological groups between
+  closed subgroups of unitary groups carries component measures to component measures.
 * `TauCeti.SatoTate.componentMeasure_one`: the component measure of `G⁰` is the normalized Haar
   measure of `G⁰`, and `TauCeti.SatoTate.componentMeasure_mk` writes the component measure of
   `gG⁰` as its left translate by `g`.
@@ -246,10 +248,10 @@ theorem map_mul_left_componentMeasure (g : G.toSubgroup) (C : componentGroup G) 
     (componentMeasure G C).map (g * ·) = componentMeasure G (g * C) := by
   have hC := preimage_mul_left_componentCoset G g (g * C)
   rw [QuotientGroup.mk_inv, inv_mul_cancel_left] at hC
-  rw [componentMeasure_def, componentMeasure_def, ← hC]
-  exact ProbabilityTheory.map_cond_preimage (measurable_const_mul g) one_ne_zero
-    ENNReal.one_ne_top (fun A _ ↦ by rw [measure_preimage_mul, one_mul])
-    (measurableSet_componentCoset G _)
+  rw [componentMeasure_def, componentMeasure_def, ← hC,
+    ProbabilityTheory.map_cond_preimage (measurable_const_mul g).aemeasurable
+      (measurableSet_componentCoset G _).nullMeasurableSet,
+    map_mul_left_eq_self]
 
 /-- **Right translation permutes the component measures.** Right translation by `g ∈ G` carries
 the component measure of `C` to the component measure of `C g`. -/
@@ -257,10 +259,10 @@ theorem map_mul_right_componentMeasure (g : G.toSubgroup) (C : componentGroup G)
     (componentMeasure G C).map (· * g) = componentMeasure G (C * g) := by
   have hC := preimage_mul_right_componentCoset G g (C * g)
   rw [QuotientGroup.mk_inv, mul_inv_cancel_right] at hC
-  rw [componentMeasure_def, componentMeasure_def, ← hC]
-  exact ProbabilityTheory.map_cond_preimage (measurable_mul_const g) one_ne_zero
-    ENNReal.one_ne_top (fun A _ ↦ by rw [measure_preimage_mul_right, one_mul])
-    (measurableSet_componentCoset G _)
+  rw [componentMeasure_def, componentMeasure_def, ← hC,
+    ProbabilityTheory.map_cond_preimage (measurable_mul_const g).aemeasurable
+      (measurableSet_componentCoset G _).nullMeasurableSet,
+    map_mul_right_eq_self]
 
 /-- **Conjugation permutes the component measures.** Conjugation by `g ∈ G` carries the component
 measure of `C` to the component measure of `g C g⁻¹`. -/
@@ -276,6 +278,43 @@ theorem map_conj_componentMeasure_one (g : G.toSubgroup) :
     (componentMeasure G 1).map (fun x ↦ g * x * g⁻¹) = componentMeasure G 1 := by
   rw [map_conj_componentMeasure, mul_one, ← QuotientGroup.mk_mul, mul_inv_cancel,
     QuotientGroup.mk_one]
+
+/-! ### Isomorphisms -/
+
+section Isomorphism
+
+variable {G} {d' : ℕ} {K : ClosedSubgroup (U d')}
+
+/-- An isomorphism of topological groups `e : G ≃ₜ* K` between closed subgroups of unitary groups
+pulls the component of `e g` back to the component of `g`, since it maps `G⁰` onto `K⁰`. -/
+theorem _root_.ContinuousMulEquiv.preimage_componentCoset_mk (e : G.toSubgroup ≃ₜ* K.toSubgroup)
+    (g : G.toSubgroup) : e ⁻¹' componentCoset K (e g) = componentCoset G g := by
+  ext x
+  simp only [mem_preimage, mem_componentCoset, QuotientGroup.eq, ← map_inv, ← map_mul,
+    identityComponent, ← e.map_connectedComponentOfOne]
+  exact ⟨fun ⟨y, hy, hyx⟩ ↦ e.injective hyx ▸ hy, fun h ↦ ⟨_, h, rfl⟩⟩
+
+/-- **Isomorphisms carry component measures to component measures.** An isomorphism of
+topological groups `e : G ≃ₜ* K` between closed subgroups of unitary groups carries the component
+measure of the component of `g` to the component measure of the component of `e g`. -/
+theorem _root_.ContinuousMulEquiv.map_componentMeasure_mk (e : G.toSubgroup ≃ₜ* K.toSubgroup)
+    (g : G.toSubgroup) : (componentMeasure G g).map e = componentMeasure K (e g) := by
+  rw [componentMeasure_def, componentMeasure_def, ← e.preimage_componentCoset_mk g,
+    ProbabilityTheory.map_cond_preimage (map_continuous e).measurable.aemeasurable
+      (measurableSet_componentCoset K _).nullMeasurableSet,
+    Measure.isHaarMeasure_eq_of_isProbabilityMeasure ((haarProb G.toSubgroup).map e)
+      (haarProb K.toSubgroup)]
+
+/-- Integrating against the component measure of the component of `e g` is integrating the
+pullback along `e` against the component measure of the component of `g`. -/
+theorem _root_.ContinuousMulEquiv.integral_componentMeasure_mk {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (e : G.toSubgroup ≃ₜ* K.toSubgroup) (g : G.toSubgroup)
+    (f : K.toSubgroup → E) :
+    ∫ x, f x ∂componentMeasure K (e g) = ∫ x, f (e x) ∂componentMeasure G g := by
+  have he : MeasurableEmbedding e := e.toHomeomorph.measurableEmbedding
+  rw [← e.map_componentMeasure_mk, he.integral_map]
+
+end Isomorphism
 
 /-! ### The identity component and special cases -/
 

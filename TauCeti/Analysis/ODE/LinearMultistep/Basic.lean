@@ -25,10 +25,12 @@ field coefficient vanishes.
 The coefficient and degree formulas include `LinearMultistepMethod.coeff_rho` and
 `LinearMultistepMethod.natDegree_rho_of_ne_zero`. The evaluation formulas
 `LinearMultistepMethod.aeval_rho` and `LinearMultistepMethod.aeval_derivative_rho`, in any
-`ℝ`-algebra, give `LinearMultistepMethod.rho_eval` and
-`LinearMultistepMethod.derivative_rho_eval` over `ℝ`, which specialize to
+`ℝ`-algebra, give `LinearMultistepMethod.rho_eval` and `LinearMultistepMethod.derivative_rho_eval`
+over `ℝ`, which specialize to
 `LinearMultistepMethod.rho_eval_one` and `LinearMultistepMethod.derivative_rho_eval_one`,
 which express the value and derivative at `1` as coefficient sums.
+`LinearMultistepMethod.aeval_sigma` evaluates `σ` in any `ℝ`-algebra in the same way; over `ℝ`,
+`LinearMultistepMethod.sigma_eval` gives the value of `σ` directly.
 
 For the residual, `LinearMultistepMethod.residual_eq_of_isExplicit` isolates the newest term of an
 explicit method, `LinearMultistepMethod.residual_eq_smul_add_smul` is linearity in the
@@ -166,6 +168,12 @@ theorem aeval_rho {A : Type*} [Semiring A] [Algebra ℝ A] (x : A) :
     aeval x m.rho = ∑ j : Fin (k + 1), m.α j • x ^ (j : ℕ) := by
   simp only [rho_eq_sum_monomial, map_sum, aeval_monomial, Algebra.smul_def]
 
+/-- Evaluating `m.sigma` in an `ℝ`-algebra weights each field coefficient by the corresponding
+power of the argument. -/
+theorem aeval_sigma {A : Type*} [Semiring A] [Algebra ℝ A] (x : A) :
+    aeval x m.sigma = ∑ j : Fin (k + 1), m.β j • x ^ (j : ℕ) := by
+  simp only [sigma_eq_sum_monomial, map_sum, aeval_monomial, Algebra.smul_def]
+
 /-- Evaluating `m.rho` weights each state coefficient by the corresponding power of `x`. -/
 theorem rho_eval (x : ℝ) : m.rho.eval x = ∑ j, m.α j * x ^ (j : ℕ) := by
   simpa using m.aeval_rho x
@@ -200,6 +208,15 @@ theorem derivative_rho_eval (x : ℝ) :
     (derivative m.rho).eval 1 = ∑ j : Fin (k + 1), ((j : ℕ) : ℝ) * m.α j := by
   simp only [derivative_rho_eval, one_pow, mul_one]
   exact Finset.sum_congr rfl fun j _ ↦ mul_comm (m.α j) ((j : ℕ) : ℝ)
+
+/-- The state sum on the affine sequence `x + j h • w` is `ρ(1) • x + h ρ'(1) • w`. -/
+theorem sum_smul_affine {F : Type*} [AddCommMonoid F] [Module ℝ F] (x w : F) (h : ℝ) :
+    ∑ j : Fin (k + 1), m.α j • (x + ((j : ℕ) * h : ℝ) • w) =
+      m.rho.eval 1 • x + (h * (derivative m.rho).eval 1) • w := by
+  simp only [smul_add, Finset.sum_add_distrib, ← Finset.sum_smul, rho_eval_one,
+    smul_smul, derivative_rho_eval_one, Finset.mul_sum]
+  congr 2
+  exact Finset.sum_congr rfl fun j _ ↦ by ring
 
 -- Forward Euler uses the old field value, not the new one.
 example {E : Type*} [AddCommGroup E] [Module ℝ E] :

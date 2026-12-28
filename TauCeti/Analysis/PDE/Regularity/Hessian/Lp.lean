@@ -284,7 +284,7 @@ theorem hasStandardKernel_fourierMultiplierCLM_hessianSymbolLp (hn : 3 ≤ n)
     have hvol := volume_real_unitBall_pos n
     have hn' : (1 : ℝ) ≤ n := by exact_mod_cast (by omega : 1 ≤ n)
     rw [Complex.norm_real, norm_neg, Real.norm_eq_abs, Real.coe_toNNReal _ (by positivity),
-      finrank_euclideanSpace_fin, dist_eq_norm]
+      finrank_euclideanSpace_fin, dist_eq_norm, Real.rpow_natCast]
     refine (abs_iteratedFDeriv_two_newtonianKernel_apply_le v w (x - y)).trans ?_
     gcongr
     · exact (by linarith : (n : ℝ) + 1 ≤ n + 5).trans

@@ -338,6 +338,14 @@ theorem face_face_eq_zero_of_mem_normalized {n : ℕ} {x : A.X (n + 2)}
     A.face k true (A.face i ε x) = 0 := by
   rw [face_face, (A.mem_normalized_succ_iff.1 hx) _, map_zero]
 
+/-- Every face of a normalized cube is normalized. -/
+theorem face_mem_normalized {n : ℕ} {x : A.X (n + 1)} (hx : x ∈ A.normalized (n + 1))
+    (i : Fin (n + 1)) (ε : Bool) : A.face i ε x ∈ A.normalized n := by
+  cases n with
+  | zero => simp
+  | succ n =>
+    exact A.mem_normalized_succ_iff.2 fun k ↦ A.face_face_eq_zero_of_mem_normalized hx i k ε
+
 /-- The boundary of a normalized cube is normalized. -/
 theorem boundary_mem_normalized {n : ℕ} {x : A.X (n + 1)} (hx : x ∈ A.normalized (n + 1)) :
     A.boundary n x ∈ A.normalized n := by

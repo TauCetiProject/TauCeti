@@ -46,8 +46,11 @@ near it in a discrete subgroup, such as a lattice, this says the map is constant
 Similarly, a real family converging along a filter and eventually in the lattice `c ℤ` is
 eventually constant
 (`Filter.Tendsto.exists_eventually_eq_mul_intCast`); this is how convergent integer-valued
-charges stabilize. A real function continuous on a preconnected set and with values there in
-`a ℤ`, `a ≠ 0`, is constant on it (`IsPreconnected.eq_of_forall_exists_eq_mul_intCast`).
+charges stabilize. Likewise a family of integer vectors whose real images converge to an integer
+vector is eventually equal to it (`Filter.Tendsto.eventually_eq_of_intCast`, and
+`Filter.Tendsto.eventually_eq_zero_of_intCast` for the zero vector). A real function continuous
+on a preconnected set and with values there in `a ℤ`, `a ≠ 0`, is constant on it
+(`IsPreconnected.eq_of_forall_exists_eq_mul_intCast`).
 
 For a map `ℓ` into a discrete space continuous on a closed set `s`, the set
 `{x | x ∈ s → ℓ x = y}`, of the points that are not points of `s` with value other than `y`, is
@@ -174,6 +177,22 @@ theorem Tendsto.eventually_of_exists_eq_mul_intCast {X : Type*} {f : X → ℝ} 
     tendsto_nhds_unique hf (tendsto_const_nhds.congr' (hn₀.mono fun _ h ↦ h.symm))
   filter_upwards [h, hn₀] with x ⟨n, hPn, hfn⟩ hfx
   rwa [← Int.cast_inj.1 (mul_left_cancel₀ hc (hfn.symm.trans (hfx.trans hm.symm)))]
+
+/-- A family of integer vectors whose real images converge to the image of an integer vector `m`
+is eventually equal to `m`: the integer lattice `ℤ^ι` is discrete in `ℝ^ι`. -/
+theorem Tendsto.eventually_eq_of_intCast {X ι : Type*} [Finite ι] {n : X → ι → ℤ}
+    {l : Filter X} {m : ι → ℤ}
+    (h : Tendsto (fun x i ↦ (n x i : ℝ)) l (𝓝 fun i ↦ (m i : ℝ))) : ∀ᶠ x in l, n x = m := by
+  have h' : Tendsto n l (𝓝 m) :=
+    (IsClosedEmbedding.piMap fun _ ↦ Int.isClosedEmbedding_coe_real).isEmbedding.tendsto_nhds_iff.2
+      h
+  rwa [nhds_discrete, tendsto_pure] at h'
+
+/-- A family of integer vectors whose real images converge to `0` is eventually `0`. -/
+theorem Tendsto.eventually_eq_zero_of_intCast {X ι : Type*} [Finite ι] {n : X → ι → ℤ}
+    {l : Filter X} (h : Tendsto (fun x i ↦ (n x i : ℝ)) l (𝓝 0)) : ∀ᶠ x in l, n x = 0 :=
+  Tendsto.eventually_eq_of_intCast (m := 0) (by simpa only [Pi.zero_apply, Int.cast_zero,
+    ← Pi.zero_def] using h)
 
 end Filter
 

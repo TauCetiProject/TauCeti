@@ -213,6 +213,7 @@ namespace IsNondegenerate
 
 variable {hσ : σ.IsNondegenerate}
 
+omit [FiniteDimensional ℝ E] in
 /-- **The Hamiltonian vector field of a basic function is tangent to a coisotropic distribution**,
 for instance a real polarization. -/
 theorem hamiltonianVectorField_mem_of_mem_basicFunctions {x : M}

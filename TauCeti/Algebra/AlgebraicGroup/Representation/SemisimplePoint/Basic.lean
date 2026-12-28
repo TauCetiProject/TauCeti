@@ -10,6 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Product
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ScalarExtension
 public import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
 public import TauCeti.LinearAlgebra.JordanChevalley.ScalarExtension
+import TauCeti.Algebra.AlgebraicGroup.Product.Homomorphism
+import TauCeti.Algebra.Coalgebra.Comodule.Transport
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointsAction
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 
@@ -35,12 +37,16 @@ invariant under conjugation.
   comodule.
 * `TauCeti.HopfAlgebra.isSemisimplePoint_iff_forall_isSemisimple_endOfPoint`: the equivalent
   formulation using the underlying comodule action endomorphisms.
+* `TauCeti.HopfAlgebra.IsSemisimplePoint.isSemisimple_endOfPoint_of_finite`: a semisimple point
+  acts semisimply on the scalar extension of every finitely generated comodule, in any universe.
 * `TauCeti.HopfAlgebra.IsSemisimplePoint.isSemisimple_endOfPoint`: over a projective Hopf
   algebra, a semisimple point acts semisimply on the scalar extension of every comodule.
 * `TauCeti.HopfAlgebra.IsSemisimplePoint.isSemisimple_basePointsRepresentation`: a semisimple
-  base-valued point acts semisimply on every finite-dimensional comodule.
+  base-valued point acts semisimply on every comodule over a field.
 * `TauCeti.HopfAlgebra.IsSemisimplePoint.inv`, `.mul_of_commute`, and `.zpow`: closure under
   inversion, commuting products, and integer powers.
+* `TauCeti.HopfAlgebra.isSemisimplePoint_pow_iff`: a power with exponent nonzero in `K` is
+  semisimple exactly when the point is.
 * `TauCeti.HopfAlgebra.IsSemisimplePoint.mapDomain`: precomposition by a bialgebra morphism
   preserves semisimple points.
 * `TauCeti.HopfAlgebra.IsSemisimplePoint.mapValue`: postcomposition into a larger field preserves
@@ -194,32 +200,43 @@ theorem isSemisimplePoint_iff_forall_isSemisimple_endOfPoint
   · intro h M
     exact (isSemisimple_pointAction_iff_endOfPoint g M).mpr (h M)
 
+/-- A semisimple point acts semisimply on the scalar extension of every finitely generated
+comodule, in any universe. This needs no hypothesis on the Hopf algebra;
+`IsSemisimplePoint.isSemisimple_endOfPoint` treats all comodules when `H` is projective. -/
+theorem IsSemisimplePoint.isSemisimple_endOfPoint_of_finite
+    {g : WithConv (H →ₐ[k] K)} (hg : IsSemisimplePoint g) (M : Type w) [AddCommMonoid M]
+    [Module k M] [Module.Finite k M] [Comodule k H M] :
+    Module.End.IsSemisimple (Comodule.endOfPoint M g.ofConv) := by
+  -- A finitely generated module has a copy in the universe of the base.
+  have : Small.{u} M := Module.Finite.small k M
+  have he := Comodule.baseChange_comp_endOfPoint (Comodule.toShrink k H M) g.ofConv
+  rw [Comodule.toShrink_toLinearMap] at he
+  exact (LinearEquiv.isSemisimple_iff _ (Comodule.endOfPoint (Shrink.{u} M) g.ofConv)
+    ((Shrink.linearEquiv k M).symm.baseChange k K _ _) he).2
+    ((isSemisimplePoint_iff_forall_isSemisimple_endOfPoint g).1 hg
+      (FGComoduleCat.of (R := k) (C := H) (Shrink.{u} M)))
+
 /-- A semisimple point of a Hopf algebra that is projective as a module acts semisimply on the
 scalar extension of every comodule, not only of the finitely generated ones: the comodule is the
 union of its finitely generated subcomodules. -/
 theorem IsSemisimplePoint.isSemisimple_endOfPoint [Module.Projective k H]
-    {g : WithConv (H →ₐ[k] K)} (hg : IsSemisimplePoint g) (M : Type u) [AddCommMonoid M]
+    {g : WithConv (H →ₐ[k] K)} (hg : IsSemisimplePoint g) (M : Type w) [AddCommMonoid M]
     [Module k M] [Comodule k H M] :
     Module.End.IsSemisimple (Comodule.endOfPoint M g.ofConv) :=
   Comodule.isSemisimple_endOfPoint_of_forall_finite g.ofConv fun N _ ↦
     have : Module.Finite k N := Module.Finite.equiv N.toSubmoduleEquiv.symm
-    (isSemisimplePoint_iff_forall_isSemisimple_endOfPoint g).1 hg
-      (FGComoduleCat.of (R := k) (C := H) N)
+    hg.isSemisimple_endOfPoint_of_finite N
 
 /-- The action of a base-valued point on `k ⊗[k] M` is semisimple exactly when its action on the
 original comodule `M` is semisimple. -/
 theorem isSemisimple_endOfPoint_iff_basePointsRepresentation
     {k : Type u} [Field k] {H : Type v} [Semiring H] [HopfAlgebra k H]
-    {M : Type u} [AddCommGroup M] [Module k M] [Comodule k H M]
+    {M : Type w} [AddCommGroup M] [Module k M] [Comodule k H M]
     (g : WithConv (H →ₐ[k] k)) :
     Module.End.IsSemisimple (Comodule.endOfPoint M g.ofConv) ↔
-      Module.End.IsSemisimple (Comodule.basePointsRepresentation (H := H) M g) := by
-  apply LinearEquiv.isSemisimple_iff (Comodule.endOfPoint M g.ofConv)
-    (Comodule.basePointsRepresentation (H := H) M g) (TensorProduct.lid k M)
-  refine TensorProduct.ext' fun a m ↦ ?_
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, Comodule.endOfPoint_tmul,
-    Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation]
-  simp
+      Module.End.IsSemisimple (Comodule.basePointsRepresentation (H := H) M g) :=
+  LinearEquiv.isSemisimple_iff _ _ (TensorProduct.lid k M)
+    (LinearMap.ext (Comodule.lid_endOfPoint g))
 
 /-- The scalar-extended action of a base-valued point is semisimple exactly when its action
 on the original comodule is semisimple. -/
@@ -275,6 +292,12 @@ theorem IsSemisimplePoint.zpow {g : WithConv (H →ₐ[k] K)}
   | ofNat n => simpa only [Int.ofNat_eq_natCast, zpow_natCast] using hg.pow n
   | negSucc n => simpa only [zpow_negSucc] using (hg.pow n.succ).inv
 
+/-- A power `g ^ n` with `n` nonzero in the value field is semisimple exactly when `g` is. -/
+theorem isSemisimplePoint_pow_iff {n : ℕ} (hn : (n : K) ≠ 0) (g : WithConv (H →ₐ[k] K)) :
+    IsSemisimplePoint (g ^ n) ↔ IsSemisimplePoint g := by
+  simp only [isSemisimplePoint_def, map_pow, LinearMap.GeneralLinearGroup.ofLinearEquiv_pow,
+    GeneralLinearGroup.isSemisimple_pow_iff hn]
+
 /-- Semisimplicity of points is invariant under conjugation. -/
 @[simp]
 theorem isSemisimplePoint_conj_iff (g h : WithConv (H →ₐ[k] K)) :
@@ -320,25 +343,13 @@ theorem isSemisimplePoint_pointsMulEquiv_iff
     exact ⟨hg.mapDomain Bialgebra.TensorProduct.includeLeft,
       hg.mapDomain Bialgebra.TensorProduct.includeRight⟩
   · rintro ⟨hleft, hright⟩
-    let e := AffineGroup.Product.pointsMulEquiv
-      (R := k) (H₁ := H₁) (H₂ := H₂) (A := K)
-    let gleft := e.symm ((e g).1, 1)
-    let gright := e.symm (1, (e g).2)
-    have hgleft : IsSemisimplePoint gleft := by
-      have h := hleft.mapDomain (Bialgebra.TensorProduct.projectLeft
-        (R := k) (H₁ := H₁) (H₂ := H₂))
-      simpa only [BialgHom.mapDomain_apply, gleft, e,
-        AffineGroup.Product.mapDomain_projectLeft] using h
-    have hgright : IsSemisimplePoint gright := by
-      have h := hright.mapDomain (Bialgebra.TensorProduct.projectRight
-        (R := k) (H₁ := H₁) (H₂ := H₂))
-      simpa only [BialgHom.mapDomain_apply, gright, e,
-        AffineGroup.Product.mapDomain_projectRight] using h
-    have hfactor : g = gleft * gright := by
-      simpa only [e, gleft, gright, map_mul, MulEquiv.symm_apply_apply] using
-        congrArg e.symm (Prod.fst_mul_snd (e g)).symm
-    rw [hfactor]
-    exact hgleft.mul_of_commute hgright <| (MonoidHom.commute_inl_inr _ _).map e.symm
+    rw [AffineGroup.Product.pointsMulEquiv_apply] at hleft hright
+    have h := AffineGroup.Product.mapDomain_projectLeft_mul_projectRight
+      (BialgHom.id k (H₁ ⊗[k] H₂)) g
+    rw [BialgHom.mapDomain_id, MonoidHom.id_apply] at h
+    rw [← h]
+    exact (hleft.mapDomain _).mul_of_commute (hright.mapDomain _)
+      (AffineGroup.Product.commute_mapDomain_projectLeft_projectRight _ _ _)
 
 end Product
 
@@ -346,20 +357,21 @@ end HopfAlgebra
 
 namespace HopfAlgebra.IsSemisimplePoint
 
-universe u v
+universe u v w
 
-variable {k : Type u} {H : Type v} {M : Type u}
+variable {k : Type u} {H : Type v} {M : Type w}
 variable [Field k] [Semiring H] [_root_.HopfAlgebra k H]
-variable [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Finite k M]
+variable [AddCommGroup M] [Module k M] [Comodule k H M]
 
-/-- A semisimple base-valued point acts by a semisimple operator on every finite-dimensional
-comodule. -/
+/-- A semisimple base-valued point acts by a semisimple operator on every comodule over a field,
+since the comodule is the union of its finite-dimensional subcomodules. -/
 theorem isSemisimple_basePointsRepresentation {g : WithConv (H →ₐ[k] k)}
     (hg : IsSemisimplePoint g) :
     (Comodule.basePointsRepresentation (R := k) (H := H) M g).IsSemisimple :=
-  (isSemisimple_endOfPoint_iff_basePointsRepresentation g).mp
-    ((isSemisimplePoint_iff_forall_isSemisimple_endOfPoint g).mp hg
-      (FGComoduleCat.of (R := k) (C := H) M))
+  have : Module.Projective k H :=
+    let _ : AddCommGroup H := Module.addCommMonoidToAddCommGroup k
+    inferInstance
+  (isSemisimple_endOfPoint_iff_basePointsRepresentation g).1 (hg.isSemisimple_endOfPoint M)
 
 end HopfAlgebra.IsSemisimplePoint
 

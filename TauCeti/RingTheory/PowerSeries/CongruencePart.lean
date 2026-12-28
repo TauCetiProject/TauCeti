@@ -48,6 +48,9 @@ parameter in which multiplication by a uniformiser has only terms in degrees `�
   `T_[1] = T`.
 * `PowerSeries.natCast_smul_congruencePart_eq_sum` and `PowerSeries.congruencePart_eq_sum`: the
   average over the `m`-th roots of unity.
+* `PowerSeries.rescale_congruencePart_of_pow_eq_one`: `f_[r](ζ z) = ζ^r f_[r](z)` for `ζ^m = 1`.
+* `PowerSeries.congruencePart_mem_of_forall_rescale_mem`: for a primitive `m`-th root of unity `ζ`,
+  a subring that contains `m⁻¹`, `ζ⁻¹` and the series `f(ζ^a z)` contains `f_[r]`.
 
 ## References
 
@@ -206,6 +209,16 @@ theorem congruencePart_rescale (a : R) (f : R⟦X⟧) :
   simp only [coeff_congruencePart, coeff_rescale]
   split_ifs <;> simp
 
+/-- If `ζ ^ m = 1`, rescaling the variable by `ζ` multiplies the congruence part for the class of
+`r` by `ζ ^ r`: the terms of `f_[r]` have degrees `≡ r [MOD m]`. -/
+theorem rescale_congruencePart_of_pow_eq_one {ζ : R} (hζ : ζ ^ m = 1) (f : R⟦X⟧) :
+    rescale ζ (congruencePart m r f) = ζ ^ r • congruencePart m r f := by
+  ext n
+  rw [coeff_rescale, map_smul, smul_eq_mul, coeff_congruencePart]
+  split_ifs with hn
+  · rw [pow_eq_pow_of_modEq hn hζ]
+  · simp
+
 end CommSemiring
 
 section Subst
@@ -266,6 +279,17 @@ theorem congruencePart_eq_sum [NeZero m] (hζ : IsPrimitiveRoot ζ m) (r : ℕ) 
     congruencePart m r f = (m : K)⁻¹ • ∑ a ∈ range m, ((ζ ^ a)⁻¹) ^ r • rescale (ζ ^ a) f := by
   have : NeZero (m : K) := hζ.neZero'
   rw [← natCast_smul_congruencePart_eq_sum hζ, smul_smul, inv_mul_cancel₀ (NeZero.ne _), one_smul]
+
+/-- **Congruence parts in a subring.** Let `ζ` be a primitive `m`-th root of unity and `S` a ring of
+power series that contains the constants `m⁻¹` and `ζ⁻¹`. If `S` contains the rescaled series
+`f(ζ^a z)` for all `a < m`, it contains the congruence parts of `f` modulo `m`. -/
+theorem congruencePart_mem_of_forall_rescale_mem [NeZero m]
+    (hζ : IsPrimitiveRoot ζ m) {S : Subring K⟦X⟧} (hm : C (m : K)⁻¹ ∈ S) (hζS : C ζ⁻¹ ∈ S)
+    {f : K⟦X⟧} (hf : ∀ a < m, rescale (ζ ^ a) f ∈ S) (r : ℕ) : congruencePart m r f ∈ S := by
+  rw [congruencePart_eq_sum hζ, smul_eq_C_mul]
+  refine mul_mem hm (sum_mem fun a ha ↦ ?_)
+  rw [smul_eq_C_mul, ← inv_pow, map_pow, map_pow]
+  exact mul_mem (pow_mem (pow_mem hζS a) r) (hf a (mem_range.1 ha))
 
 end RootsOfUnity
 

@@ -21,8 +21,8 @@ This file collects general API lemmas for `ContinuousAlternatingMap` (and relate
   law for `compContinuousAlternatingMap`, compatibility with `toContinuousMultilinearMap`,
   linearity of pullback (`ContinuousAlternatingMap.compContinuousLinearMapLinear`) and
   semilinearity of postcomposition (`ContinuousLinearMap.compContinuousAlternatingMapSemilinear`)
-  over additional scalars acting on the codomain, and evaluation of `pr₁^* ω₁ + pr₂^* ω₂` on a
-  product.
+  over additional scalars acting on the codomain, decomposable forms `a z` as postcompositions,
+  and evaluation of `pr₁^* ω₁ + pr₂^* ω₂` on a product.
 * **Subsingleton and degree-one forms:** extensionality on constant families
   (`ContinuousAlternatingMap.ext_of_subsingleton`), vanishing criteria for `Fin 1` and
   `ofSubsingleton`.
@@ -76,6 +76,8 @@ This file collects general API lemmas for `ContinuousAlternatingMap` (and relate
 * `ContinuousAlternatingMap.inv_factorial_smul_alternatization`: when the arity factorial is
   nonzero in a division semiring acting on the codomain, dividing the alternatization of the
   underlying multilinear map by the arity factorial recovers an alternating map.
+* `ContinuousAlternatingMap.smulRight_eq_compContinuousAlternatingMap`: the decomposable form
+  `a z` is the postcomposition of the scalar form `a` with `t ↦ t • z`.
 * `ContinuousMultilinearMap.alternatizationL_eq_alternatization`: the bundled alternatization is
   the pointwise one.
 * `ContinuousLinearMap.id_compContinuousAlternatingMap`: postcomposing with the identity leaves a
@@ -361,6 +363,21 @@ theorem inv_factorial_smul_alternatization
   rw [ContinuousAlternatingMap.alternatization_toContinuousMultilinearMap,
     ← Nat.cast_smul_eq_nsmul 𝕜,
     inv_smul_smul₀ (NeZero.ne ((Fintype.card ι).factorial : 𝕜))]
+
+section SmulRight
+
+variable {R M N ι : Type*} [CommSemiring R] [TopologicalSpace R]
+  [AddCommMonoid M] [Module R M] [TopologicalSpace M]
+  [AddCommMonoid N] [Module R N] [TopologicalSpace N] [ContinuousSMul R N]
+
+/-- The decomposable form `a z`, with `a` scalar-valued, is the image of `a` under the continuous
+linear map `t ↦ t • z` of the coefficients. -/
+theorem smulRight_eq_compContinuousAlternatingMap (a : M [⋀^ι]→L[R] R) (z : N) :
+    a.smulRight z = ((ContinuousLinearMap.id R R).smulRight z).compContinuousAlternatingMap a := by
+  ext v
+  simp
+
+end SmulRight
 
 end ContinuousAlternatingMap
 

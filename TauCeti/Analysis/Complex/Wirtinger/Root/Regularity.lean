@@ -96,7 +96,7 @@ theorem HasWeakConjWirtingerDerivOn.contDiffOn_and_conjWirtingerDeriv_add_smul_e
   have hcoeff {f : ℂ → ℂ →L⋆[ℂ] ℂ} (hf : ∀ K ⊆ U, IsCompact K → ∃ C, HolderOnWith C α f K)
       (K : Set ℂ) (hKΩ : K ⊆ Ω) (hK : IsCompact K) : ∃ C, HolderOnWith C (min α 1)
         (fun t ↦ conj ((k : ℂ) * t ^ (k - 1)) * f (x + t ^ k) 1) K := by
-    simpa only [hderiv] using exists_holderOnWith_conj_deriv_mul_comp isOpen_univ hpow hα
+    simpa only [hderiv] using exists_holderOnWith_conj_deriv_mul_comp isOpen_univ hpow
       (happly hf) (subset_univ K) hK (hmaps.mono_left hKΩ)
   obtain ⟨h1, h2, -⟩ := h'.contDiffOn_one_of_linear_of_holderOnWith (lt_min hα one_pos) hv
     (hcoeff hν) (hcoeff hμ)

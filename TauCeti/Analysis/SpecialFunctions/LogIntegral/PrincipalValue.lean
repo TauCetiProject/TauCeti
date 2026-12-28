@@ -171,7 +171,7 @@ theorem integral_Iic_exp_div_eq_li_exp {y : ℝ} (hy : y < 0) :
     (∫ u in Iic y, exp u / u) = li (exp y) := by
   simpa using integral_Iic_of_hasDerivAt_of_tendsto'
     (fun u hu ↦ hasDerivAt_li_exp (lt_of_le_of_lt hu hy).ne)
-    (integrableOn_exp_div_Iic hy) tendsto_li_exp_atBot
+    (integrableOn_exp_div_Iic_iff.2 hy) tendsto_li_exp_atBot
 
 /-- **Exponential-integral representation via the regularized integrand** `(exp u - 1) / u`:
 for every `y : ℝ`, `li (exp y) = γ + log |y| + ∫ u in 0..y, (exp u - 1) / u`. -/

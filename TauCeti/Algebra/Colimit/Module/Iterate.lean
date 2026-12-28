@@ -35,6 +35,9 @@ This is the module counterpart of the ring version `RingHom.IterateColimit`, whi
 * `Module.End.IterateColimit.linearEquiv T`: the automorphism of the colimit induced by `T`.
 * `Module.End.IterateColimit.map`: the map of iterate colimits induced by an intertwining linear
   map.
+* `Module.End.IterateColimit.equivOfBijective`: the identification of the iterate colimit of `T`
+  with a module carrying a bijective endomorphism `S`, through an intertwining map `f` that is
+  injective up to powers of `T` and whose range is reached by powers of `S`.
 
 ## Main results
 
@@ -262,6 +265,97 @@ theorem map_linearEquiv (f : M →ₗ[R] N) (hf : S ∘ₗ f = f ∘ₗ T) (z : 
   exact congr_arg _ (LinearMap.congr_fun hf x).symm
 
 end Map
+
+/-! ### Recognition of the iterate colimit -/
+
+/-- If `T` is bijective, the canonical map from `M` to its iterate colimit along `T` is
+bijective. -/
+theorem of_bijective (hT : Function.Bijective T) : Function.Bijective (of T) := by
+  have hpow (n : ℕ) : Function.Bijective (T ^ n) := by
+    rw [FunLike.coe_pow_eq_iterate]
+    exact hT.iterate n
+  refine ⟨fun x y h ↦ ?_, fun z ↦ ?_⟩
+  · obtain ⟨k, hk⟩ := of_eq_of_iff.1 h
+    exact (hpow k).1 hk
+  · obtain ⟨n, x, rfl⟩ := exists_eq_mk z
+    obtain ⟨y, rfl⟩ := (hpow n).2 x
+    exact ⟨y, of_eq_mk n y⟩
+
+section Equiv
+
+variable {N : Type*} [AddCommMonoid N] [Module R N] {S : Module.End R N}
+
+/-- Let `f : M →ₗ[R] N` intertwine `T` with an endomorphism `S` of `N`. If two elements of `M`
+with the same image under `f` agree after applying some power of `T`, then the induced map of
+iterate colimits is injective. -/
+theorem map_injective (f : M →ₗ[R] N) (hf : S ∘ₗ f = f ∘ₗ T)
+    (hinj : ∀ x y, f x = f y → ∃ k : ℕ, (T ^ k) x = (T ^ k) y) :
+    Function.Injective (map T S f hf) := by
+  intro z w h
+  obtain ⟨m, x, rfl⟩ := exists_eq_mk z
+  obtain ⟨n, y, rfl⟩ := exists_eq_mk w
+  rw [← mk_add_pow_apply m n x, ← mk_add_pow_apply n m y, add_comm n m] at h ⊢
+  rw [map_mk, map_mk, mk_eq_mk_iff] at h
+  obtain ⟨k, hk⟩ := h
+  have hpow (v : M) : (S ^ k) (f v) = f ((T ^ k) v) :=
+    LinearMap.congr_fun (Module.End.commute_pow_left_of_commute hf k) v
+  rw [hpow, hpow] at hk
+  obtain ⟨j, hj⟩ := hinj _ _ hk
+  exact mk_eq_mk_iff.2 ⟨j + k, by simpa only [pow_add, mul_apply_eq_comp] using hj⟩
+
+/-- Let `f : M →ₗ[R] N` intertwine `T` with an endomorphism `S` of `N`. If every element of `N` is
+carried into the range of `f` by some power of `S`, then the induced map of iterate colimits is
+surjective. -/
+theorem map_surjective (f : M →ₗ[R] N) (hf : S ∘ₗ f = f ∘ₗ T)
+    (hsurj : ∀ y, ∃ k : ℕ, (S ^ k) y ∈ range f) : Function.Surjective (map T S f hf) := by
+  intro z
+  obtain ⟨n, y, rfl⟩ := exists_eq_mk z
+  obtain ⟨k, x, hx⟩ := hsurj y
+  exact ⟨mk T (n + k) x, by rw [map_mk, hx, mk_add_pow_apply]⟩
+
+/-- The map of iterate colimits induced by a linear map `f` intertwining `T` with `S` is bijective
+under the hypotheses of `Module.End.IterateColimit.map_injective` and
+`Module.End.IterateColimit.map_surjective`. -/
+theorem map_bijective (f : M →ₗ[R] N) (hf : S ∘ₗ f = f ∘ₗ T)
+    (hinj : ∀ x y, f x = f y → ∃ k : ℕ, (T ^ k) x = (T ^ k) y)
+    (hsurj : ∀ y, ∃ k : ℕ, (S ^ k) y ∈ range f) : Function.Bijective (map T S f hf) :=
+  ⟨map_injective f hf hinj, map_surjective f hf hsurj⟩
+
+/-- **Recognition of the iterate colimit.** Let `f : M →ₗ[R] N` intertwine `T` with a bijective
+endomorphism `S` of `N`. Suppose that two elements of `M` with the same image under `f` agree after
+applying some power of `T`, and that every element of `N` is carried into the range of `f` by some
+power of `S`. Then `f` identifies the iterate colimit of `T` with `N`. -/
+noncomputable def equivOfBijective (f : M →ₗ[R] N) (hf : S ∘ₗ f = f ∘ₗ T)
+    (hS : Function.Bijective S) (hinj : ∀ x y, f x = f y → ∃ k : ℕ, (T ^ k) x = (T ^ k) y)
+    (hsurj : ∀ y, ∃ k : ℕ, (S ^ k) y ∈ range f) : T.IterateColimit ≃ₗ[R] N :=
+  LinearEquiv.ofBijective (map T S f hf) (map_bijective f hf hinj hsurj) ≪≫ₗ
+    (LinearEquiv.ofBijective (of S) (of_bijective hS)).symm
+
+/-- The identification `Module.End.IterateColimit.equivOfBijective` sends the class of `x` in the
+`n`-th stage to the element `y` with `S ^ n y = f x`. -/
+@[simp]
+theorem pow_apply_equivOfBijective_mk (f : M →ₗ[R] N) (hf : S ∘ₗ f = f ∘ₗ T)
+    (hS : Function.Bijective S) (hinj : ∀ x y, f x = f y → ∃ k : ℕ, (T ^ k) x = (T ^ k) y)
+    (hsurj : ∀ y, ∃ k : ℕ, (S ^ k) y ∈ range f) (n : ℕ) (x : M) :
+    (S ^ n) (equivOfBijective f hf hS hinj hsurj (mk T n x)) = f x := by
+  obtain ⟨y, hy⟩ : ∃ y, (S ^ n) y = f x := by
+    rw [FunLike.coe_pow_eq_iterate]
+    exact (hS.iterate n).2 (f x)
+  have h : equivOfBijective f hf hS hinj hsurj (mk T n x) = y := by
+    rw [equivOfBijective, LinearEquiv.trans_apply, LinearEquiv.symm_apply_eq,
+      LinearEquiv.ofBijective_apply, LinearEquiv.ofBijective_apply, map_mk, of_eq_mk n y, hy]
+  rw [h, hy]
+
+/-- The identification `Module.End.IterateColimit.equivOfBijective` restricts to `f` along the
+canonical map. -/
+@[simp]
+theorem equivOfBijective_of (f : M →ₗ[R] N) (hf : S ∘ₗ f = f ∘ₗ T)
+    (hS : Function.Bijective S) (hinj : ∀ x y, f x = f y → ∃ k : ℕ, (T ^ k) x = (T ^ k) y)
+    (hsurj : ∀ y, ∃ k : ℕ, (S ^ k) y ∈ range f) (x : M) :
+    equivOfBijective f hf hS hinj hsurj (of T x) = f x := by
+  simpa using pow_apply_equivOfBijective_mk f hf hS hinj hsurj 0 x
+
+end Equiv
 
 end IterateColimit
 

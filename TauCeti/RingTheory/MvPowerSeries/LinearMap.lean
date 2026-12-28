@@ -35,9 +35,9 @@ identity, zero and sums (`LinearMap.toMvPowerSeries_comp`, `LinearMap.toMvPowerS
 `LinearMap.toMvPowerSeries_zero`, `LinearMap.toMvPowerSeries_add`), and it is injective
 (`LinearMap.toMvPowerSeries_inj`). So every identity between composites of such maps, such as
 `d ∘ d = 0` for a differential (`LinearMap.toMvPowerSeries_comp_self_eq_zero`) or `d' ∘ F = F ∘ d`
-for a chain map, holds over power series exactly when it holds over polynomials. A polynomial
-chain is a cycle of the completed map exactly when it is a cycle of `f`
-(`LinearMap.coe_mem_ker_toMvPowerSeries_iff`).
+for a chain map (`LinearMap.toMvPowerSeries_comp_eq_comp_toMvPowerSeries`), holds over power
+series exactly when it holds over polynomials. A polynomial chain is a cycle of the completed
+map exactly when it is a cycle of `f` (`LinearMap.coe_mem_ker_toMvPowerSeries_iff`).
 
 **Diagonal maps.** The map `x ↦ m(x) x` multiplying each generator by a polynomial becomes
 multiplication of each coordinate by `m(x)` (`LinearMap.toMvPowerSeries_apply_of_map_single`),
@@ -199,6 +199,16 @@ theorem toMvPowerSeries_comp_self_eq_zero
     {d : (ι →₀ MvPolynomial σ R) →ₗ[MvPolynomial σ R] ι →₀ MvPolynomial σ R} (hd : d ∘ₗ d = 0) :
     d.toMvPowerSeries ∘ₗ d.toMvPowerSeries = 0 := by
   rw [← toMvPowerSeries_comp, hd, toMvPowerSeries_zero]
+
+variable {f} in
+/-- A polynomial chain map stays a chain map over power series: if `f ∘ d = e ∘ f`, then the same
+holds for the maps read over power series. -/
+theorem toMvPowerSeries_comp_eq_comp_toMvPowerSeries [Fintype κ]
+    {d : (ι →₀ MvPolynomial σ R) →ₗ[MvPolynomial σ R] ι →₀ MvPolynomial σ R}
+    {e : (κ →₀ MvPolynomial σ R) →ₗ[MvPolynomial σ R] κ →₀ MvPolynomial σ R}
+    (hf : f ∘ₗ d = e ∘ₗ f) :
+    f.toMvPowerSeries ∘ₗ d.toMvPowerSeries = e.toMvPowerSeries ∘ₗ f.toMvPowerSeries := by
+  rw [← toMvPowerSeries_comp, ← toMvPowerSeries_comp, hf]
 
 /-! ### Diagonal maps -/
 

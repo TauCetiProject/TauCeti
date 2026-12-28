@@ -21,6 +21,9 @@ Multiplying by a unit square does not change whether an element of a commutative
 (`IsUnit.isSquare_mul_iff_left`, `IsUnit.isSquare_mul_iff_right`, with `@[simp]` specializations
 `IsUnit.isSquare_sq_mul_iff`, `IsUnit.isSquare_mul_sq_iff`).
 
+A function on a commutative semigroup that is unchanged by multiplying by squares is constant on
+square classes (`IsSquare.apply_eq_of_mul_mul_self`).
+
 Consequently, if every factor of a finite product except one is a unit square, the product is a
 square if and only if the remaining factor is (`TauCeti.isSquare_prod_iff_of_isUnit_of_isSquare`).
 -/
@@ -60,6 +63,13 @@ theorem IsUnit.isSquare_mul_sq_iff (hu : IsUnit u) :
   (hu.pow 2).isSquare_mul_iff_right (.sq u)
 
 end CommMonoid
+
+/-- A function on a commutative semigroup that is unchanged by multiplying by squares is constant
+on square classes: if `ab = c²`, then `f a = f (a b²) = f (b c²) = f b`. -/
+theorem IsSquare.apply_eq_of_mul_mul_self {S M : Type*} [CommSemigroup S] {f : S → M} {a b : S}
+    (h : IsSquare (a * b)) (hf : ∀ a s, f (a * (s * s)) = f a) : f a = f b := by
+  obtain ⟨c, hc⟩ := h
+  rw [← hf a b, ← hf b c, ← hc, mul_left_comm]
 
 namespace TauCeti
 

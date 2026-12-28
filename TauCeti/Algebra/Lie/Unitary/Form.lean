@@ -40,6 +40,8 @@ For a Hermitian involution `J` (that is, `Jᴴ = J` and `J * J = 1`), the map
   `X - J * Xᴴ * J ∈ 𝔲(J)`.
 * `TauCeti.eq_unitaryLiePart_add_I_smul`: the complexification splitting
   `X = Y₁ + i • Y₂`, with `Y₁ = unitaryLiePart X` and `Y₂ = unitaryLiePart (-i • X)`.
+* `TauCeti.commute_unitaryLiePart`: the unitary part of a matrix commuting with `J` commutes with
+  `J`.
 * `TauCeti.lie_eq_unitaryLiePart`, `TauCeti.coe_unitaryLiePart_lie`,
   `TauCeti.coe_unitaryLiePart_neg_I_smul_lie`: the bracket along the splitting.
 
@@ -161,6 +163,16 @@ theorem eq_unitaryLiePart_add_I_smul (hJ : Jᴴ = J) (hJJ : J * J = 1) (X : Matr
   simp only [star_neg, Complex.star_def, Complex.conj_I, neg_neg, Matrix.mul_smul,
     Matrix.smul_mul]
   linear_combination (norm := module) Complex.I_mul_I • ((2⁻¹ : ℂ) • (X + J * Xᴴ * J))
+
+/-- For a Hermitian involution `J`, the unitary part of a matrix commuting with `J` commutes
+with `J`. -/
+theorem commute_unitaryLiePart (hJ : Jᴴ = J) (hJJ : J * J = 1) {x : Matrix n n ℂ}
+    (hx : Commute x J) : Commute (unitaryLiePart hJ hJJ x : Matrix n n ℂ) J := by
+  have hxh : Commute xᴴ J := Commute.star_left (by rwa [star_eq_conjTranspose, hJ])
+  rw [coe_unitaryLiePart]
+  refine (hx.sub_left ?_).smul_left _
+  -- `J * xᴴ * J = xᴴ * (J * J) = xᴴ`, which commutes with `J`.
+  rwa [hxh.eq.symm, Matrix.mul_assoc, hJJ, Matrix.mul_one]
 
 /-- The unitary part of an element of `𝔲(J)` is the element itself. -/
 theorem coe_unitaryLiePart_of_mem (hJ : Jᴴ = J) (hJJ : J * J = 1) {X : Matrix n n ℂ}
