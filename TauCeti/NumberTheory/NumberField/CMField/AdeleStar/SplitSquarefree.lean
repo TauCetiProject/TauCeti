@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
+import Mathlib.Tactic.FieldSimp
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 
 /-!
 # Split squarefree witnesses over a CM field
@@ -105,5 +107,33 @@ theorem isCoprime {p : integralAdeles (𝓞 E) E} (hp : (p : 𝔸ᶠ[E]) = π) :
   simpa using hpi.map (integralAdelesEquivPi E).symm.toRingHom
 
 end IsSplitSquarefree
+
+/-- If `a = π * star π` in `𝔸ᶠ[E]` for a finite idele `π`, then at every finite place `v`,
+`star (π⁻¹) v = π v / a v`. -/
+theorem star_coe_inv_apply_eq_div {a : 𝔸ᶠ[E]} {π : 𝔸ᶠ[E]ˣ}
+    (ha : a = (π : 𝔸ᶠ[E]) * star (π : 𝔸ᶠ[E])) (v : HeightOneSpectrum (𝓞 E)) :
+    star ((π⁻¹ : 𝔸ᶠ[E]ˣ) : 𝔸ᶠ[E]) v = (π : 𝔸ᶠ[E]) v / a v := by
+  have hav : a v = (π : 𝔸ᶠ[E]) v * star (π : 𝔸ᶠ[E]) v := by
+    have h := congrArg (proj E v) ha
+    simpa [proj_apply] using h
+  have hinv : star ((π⁻¹ : 𝔸ᶠ[E]ˣ) : 𝔸ᶠ[E]) v = (star (π : 𝔸ᶠ[E]) v)⁻¹ := by
+    simpa [Units.coe_star_inv, Units.coe_star] using coe_units_inv_apply (star π) v
+  have hπv_ne : (π : 𝔸ᶠ[E]) v ≠ 0 := coe_units_apply_ne_zero π v
+  rw [hinv, hav]
+  field_simp
+
+/-- If a natural number `N` equals `π * star π` in `𝔸ᶠ[E]` for a finite idele `π`, then `N` is
+nonzero in `v.adicCompletionIntegers E` at every finite place `v`. -/
+theorem natCast_adicCompletionIntegers_ne_zero_of_eq_mul_star {N : ℕ} {π : 𝔸ᶠ[E]ˣ}
+    (hN : (N : 𝔸ᶠ[E]) = (π : 𝔸ᶠ[E]) * star (π : 𝔸ᶠ[E])) (v : HeightOneSpectrum (𝓞 E)) :
+    (N : v.adicCompletionIntegers E) ≠ 0 := by
+  intro h0
+  have h0' : (N : v.adicCompletion E) = 0 := by
+    have := congrArg (v.adicCompletionIntegers E).subtype h0
+    simpa using this
+  have hNv : (N : v.adicCompletion E) = ((π * star π : 𝔸ᶠ[E]ˣ) : 𝔸ᶠ[E]) v := by
+    have h := congrArg (proj E v) hN
+    simpa [proj_apply, Units.coe_star] using h
+  exact coe_units_apply_ne_zero (π * star π) v (hNv.symm.trans h0')
 
 end TauCeti

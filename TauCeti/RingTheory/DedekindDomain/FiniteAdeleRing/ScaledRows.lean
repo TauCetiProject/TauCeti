@@ -46,6 +46,13 @@ theorem mem_awayRowLattice_iff {S : Set (HeightOneSpectrum R)} {κ : r → 𝔸�
   rw [awayRowLattice, AddSubgroup.mem_map]
   exact exists_congr fun z ↦ and_congr_right fun _ ↦ eq_comm.trans funext_iff
 
+/-- Elements of `awayRowLattice S κ c` vanish at every place in `S`. -/
+theorem apply_eq_zero_of_mem_awayRowLattice {S : Set (HeightOneSpectrum R)} {κ : r → 𝔸ᶠ[R, K]}
+    {x : r × c → 𝔸ᶠ[R, K]} (hx : x ∈ awayRowLattice S κ c) (ij : r × c)
+    {v : HeightOneSpectrum R} (hv : v ∈ S) : x ij v = 0 := by
+  obtain ⟨z, _, hxz⟩ := mem_awayRowLattice_iff.mp hx
+  simp [hxz ij, Set.notMem_compl_iff.mpr hv]
+
 /-- The away lattice of the row factors is exactly the part vanishing at `S` of the lattice
 obtained by left multiplication by `γ`, provided `γ` is the identity off `S`. No invertibility
 or integrality of `γ` on `S` is needed. -/

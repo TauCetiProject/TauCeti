@@ -12,8 +12,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.NumberTheory.ThetaLift.Seesaw.Neighbor.Lattice
 public import TauCeti.NumberTheory.ThetaLift.Seesaw.Neighbor.LevelCosets
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ScaledRows
-import Mathlib.Tactic.FieldSimp
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegers
 
@@ -37,8 +35,10 @@ defined as the image of `Ô^{ι × X'}` under columnwise multiplication by `γ �
 - on `conj P`, each column of `γ · diag(κ)` reduces to `TauCeti.ThetaLift.neighborLevelColumn` and
   `T_y` reduces to `TauCeti.ThetaLift.neighborLevelTranslation`.
 
-Combining the local coset theorem (`TauCeti.ThetaLift.LevelCosets`) on `conj P` with the
-away-from-level representative count (`IsDedekindDomain.FiniteAdeleRing.ScaledRows`) off `S` yields
+Combining the local coset theorem
+(`TauCeti.ThetaLift.existsUnique_forall_neighborLevelColumn_sub_neighborLevelTranslation_mem`) on
+`conj P` with the away-from-level representative count
+(`IsDedekindDomain.FiniteAdeleRing.exists_finset_awayRowLattice_representatives`) off `S` yields
 a finite set of away-lattice representatives `t` whose cardinality divides
 `Nat.card (ι × X' → Ô / (β))` such that every element of `neighborLattice` differs by an integral
 matrix from `T_y + r` for a unique pair `(y, r)` with `y : X' → P → ZMod N` and `r ∈ t`.
@@ -48,17 +48,20 @@ matrix from `T_y + r` for a unique pair `(y, r)` with `y : X' → P → ZMod N` 
 * `TauCeti.ThetaLift.neighborLatticeMap`: columnwise multiplication of `ι × X'` matrices over
   `𝔸ᶠ[E]` by `γ · diag(κ)`.
 * `TauCeti.ThetaLift.neighborLattice`: the image of `Ô^{ι × X'}` under `neighborLatticeMap`.
-* `TauCeti.ThetaLift.neighborTranslation`: the residue translation matrix `T_y` with row
-  `η · star (y / N)` at `e`, `-star (y / N)` at `e''`, and `0` elsewhere.
+* `TauCeti.ThetaLift.neighborTranslation`: the residue translation matrix `T_y = poleRow e'' y -
+  η • poleRow e y`, which for `e ≠ e''` has row `η · star (y / N)` at `e`, `-star (y / N)` at
+  `e''`, and `0` elsewhere.
 
 ## Main results
 
-* `TauCeti.ThetaLift.mem_awayRowLattice_iff_mem_neighborLattice`: the elements of `neighborLattice`
-  vanishing on `conjClosure P` are exactly `awayRowLattice (conjClosure P) κ X'`.
+* `TauCeti.ThetaLift.mem_awayRowLattice_iff_forall_apply_eq_zero_and_mem_neighborLattice`: the
+  elements of `neighborLattice` vanishing on `conjClosure P` are exactly
+  `awayRowLattice (conjClosure P) κ X'`.
 * `TauCeti.ThetaLift.neighborTranslation_mem_neighborLattice`: every `T_y` lies in
   `neighborLattice`.
-* `TauCeti.ThetaLift.existsUnique_sub_neighborTranslation_mem_conjClosure`: every element of
-  `neighborLattice` differs by a matrix integral on `conjClosure P` from `T_y` for a unique `y`.
+* `TauCeti.ThetaLift.existsUnique_sub_neighborTranslation_apply_mem_adicCompletionIntegers`: every
+  element of `neighborLattice` differs by a matrix integral on `conjClosure P` from `T_y` for a
+  unique `y`.
 * `TauCeti.ThetaLift.exists_finset_neighborLattice_representatives`: existence of a finite set of
   away-lattice representatives `t` with `t.card ∣ Nat.card (ι × X' → Ô / (β))` such that every
   element of `neighborLattice` differs by an integral matrix from `T_y + r` for a unique `(y, r)`.
@@ -152,7 +155,7 @@ theorem mem_neighborLattice_iff {e e'' : ι} {P : Finset (HeightOneSpectrum (�
 
 /-- The elements of `neighborLattice` that vanish on `conjClosure P` are exactly the away-from-level
 row-scaled lattice `awayRowLattice (conjClosure P) κ X'`. -/
-theorem mem_awayRowLattice_iff_mem_neighborLattice {e e'' : ι}
+theorem mem_awayRowLattice_iff_forall_apply_eq_zero_and_mem_neighborLattice {e e'' : ι}
     {P : Finset (HeightOneSpectrum (𝓞 E))} {π : 𝔸ᶠ[E]ˣ} {η : 𝔸ᶠ[E]} {κ : ι → 𝔸ᶠ[E]}
     {x : ι × X' → 𝔸ᶠ[E]} :
     x ∈ awayRowLattice (conjClosure P) κ X' ↔
@@ -166,7 +169,7 @@ theorem mem_awayRowLattice_iff_mem_neighborLattice {e e'' : ι}
 theorem awayRowLattice_le_neighborLattice (e e'' : ι) (P : Finset (HeightOneSpectrum (𝓞 E)))
     (π : 𝔸ᶠ[E]ˣ) (η : 𝔸ᶠ[E]) (κ : ι → 𝔸ᶠ[E]) (X' : Type*) :
     awayRowLattice (conjClosure P) κ X' ≤ neighborLattice e e'' P π η κ X' :=
-  fun _ hx ↦ (mem_awayRowLattice_iff_mem_neighborLattice.1 hx).2
+  fun _ hx ↦ (mem_awayRowLattice_iff_forall_apply_eq_zero_and_mem_neighborLattice.1 hx).2
 
 end Definitions
 
@@ -174,7 +177,8 @@ section Translation
 
 variable [DecidableEq ι]
 
-/-- The **neighbour translation** `T_y` attached to residues `y : X' → P → ZMod N`: the `ι × X'`
+/-- The **neighbour translation** `T_y` attached to residues `y : X' → P → ZMod N`, defined as
+`WeilData.poleRow P N e'' y - η • WeilData.poleRow P N e y`. When `e ≠ e''`, this is the `ι × X'`
 matrix over `𝔸ᶠ[E]` with row `η · star (y / N)` at `e`, row `-star (y / N)` at `e''`, and `0`
 elsewhere. It is supported at the places conjugate to `P`. -/
 def neighborTranslation (e e'' : ι) (P : Finset (HeightOneSpectrum (𝓞 E))) (N : ℕ) (η : 𝔸ᶠ[E])
@@ -270,75 +274,27 @@ private lemma neighborLatticeMap_apply_mem_of_mem_P (hπ : IsSplitSquarefree P �
   exact add_mem (hzv ij.1) (mul_mem (mul_mem (sub_mem hπv (one_mem _))
     (add_mem (hzv e) (mul_mem hηv (hzv e'')))) (haxis ij.1))
 
-/-- The local unit `c = (π v)⁻¹` of `v.adicCompletionIntegers E` at a place `v ∉ P`. -/
-private def localPiInvUnit (hπ : IsSplitSquarefree P π) {v : HeightOneSpectrum (𝓞 E)}
-    (hv : v ∉ P) : (v.adicCompletionIntegers E)ˣ :=
-  have hval : Valued.v ((π : 𝔸ᶠ[E]) v) = 1 := hπ.valued_of_notMem v hv
-  have hmem : (π : 𝔸ᶠ[E]) v ∈ v.adicCompletionIntegers E := by
-    rw [HeightOneSpectrum.mem_adicCompletionIntegers, hval]
-  let a : v.adicCompletionIntegers E := ⟨(π : 𝔸ᶠ[E]) v, hmem⟩
-  ((HeightOneSpectrum.adicCompletionIntegers.isUnit_iff_valued_eq_one (a := a)).2 hval).unit⁻¹
-
-private lemma coe_localPiInvUnit (hπ : IsSplitSquarefree P π) {v : HeightOneSpectrum (𝓞 E)}
-    (hv : v ∉ P) :
-    (((localPiInvUnit hπ hv : v.adicCompletionIntegers E) : v.adicCompletion E)) =
-      ((π : 𝔸ᶠ[E]) v)⁻¹ := by
-  have h := map_units_inv (v.adicCompletionIntegers E).subtype (localPiInvUnit hπ hv)⁻¹
-  simp only [inv_inv, ValuationSubring.coe_subtype] at h
-  rw [h]
-  congr 1
-
-/-- The local unit `η_v` of `v.adicCompletionIntegers E` obtained by projecting `η`. -/
-private def localEtaUnit (η : (integralAdeles (𝓞 E) E)ˣ) (v : HeightOneSpectrum (𝓞 E)) :
-    (v.adicCompletionIntegers E)ˣ :=
-  Units.map (integralProj E v).toMonoidHom η
-
-omit [IsCMField E] in
-private lemma coe_localEtaUnit (η : (integralAdeles (𝓞 E) E)ˣ) (v : HeightOneSpectrum (𝓞 E)) :
-    (((localEtaUnit η v : v.adicCompletionIntegers E) : v.adicCompletion E)) =
-      ((η : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) v :=
-  coe_integralProj_apply v (η : integralAdeles (𝓞 E) E)
-
 private lemma star_coe_eta_apply (hη : star η * η = -1) (v : HeightOneSpectrum (𝓞 E)) :
     star ((η : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) v =
-      -(((↑((localEtaUnit η v)⁻¹ : (v.adicCompletionIntegers E)ˣ) :
+      -(((↑((Units.map (integralProj E v).toMonoidHom η)⁻¹ : (v.adicCompletionIntegers E)ˣ) :
         v.adicCompletionIntegers E) : v.adicCompletion E)) := by
   have hη_coe : star ((η : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) *
       ((η : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) = -1 := by
     have h := congrArg (fun a : integralAdeles (𝓞 E) E ↦ (a : 𝔸ᶠ[E])) (congrArg Units.val hη)
     simpa [coe_star_integralAdeles] using h
-  have hmul : star ((η : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) v *
-      (((localEtaUnit η v : v.adicCompletionIntegers E) : v.adicCompletion E)) = -1 := by
-    rw [coe_localEtaUnit, ← FiniteAdeleRing.mul_apply, hη_coe,
-      FiniteAdeleRing.neg_apply, FiniteAdeleRing.one_apply]
-  have hinv := map_units_inv (v.adicCompletionIntegers E).subtype (localEtaUnit η v)
-  have hne : (((localEtaUnit η v : v.adicCompletionIntegers E) : v.adicCompletion E)) ≠ 0 := by
-    intro h0
-    rw [h0, mul_zero] at hmul
-    exact one_ne_zero (neg_eq_zero.1 hmul.symm)
-  rw [show (((↑((localEtaUnit η v)⁻¹ : (v.adicCompletionIntegers E)ˣ) :
+  have hmul : -star ((η : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) v *
+      (((Units.map (integralProj E v).toMonoidHom η : v.adicCompletionIntegers E) :
+        v.adicCompletion E)) = 1 := by
+    rw [neg_mul, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+      coe_integralProj_apply, ← FiniteAdeleRing.mul_apply, hη_coe,
+      FiniteAdeleRing.neg_apply, FiniteAdeleRing.one_apply, neg_neg]
+  rw [show (((↑((Units.map (integralProj E v).toMonoidHom η)⁻¹ : (v.adicCompletionIntegers E)ˣ) :
       v.adicCompletionIntegers E) : v.adicCompletion E)) =
-    (((localEtaUnit η v : v.adicCompletionIntegers E) : v.adicCompletion E))⁻¹ from hinv]
-  calc star ((η : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) v
-      = (star ((η : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) v *
-          (((localEtaUnit η v : v.adicCompletionIntegers E) : v.adicCompletion E))) *
-          (((localEtaUnit η v : v.adicCompletionIntegers E) : v.adicCompletion E))⁻¹ := by
-        rw [mul_inv_cancel_right₀ hne]
-    _ = -(((localEtaUnit η v : v.adicCompletionIntegers E) : v.adicCompletion E))⁻¹ := by
-        rw [hmul, neg_one_mul]
-
-/-- At any place `v`, `star (π⁻¹) v = π v / N` when `N = π * star π`. -/
-private lemma star_inv_apply (hN : (N : 𝔸ᶠ[E]) = (π : 𝔸ᶠ[E]) * star (π : 𝔸ᶠ[E]))
-    (v : HeightOneSpectrum (𝓞 E)) :
-    star ((π⁻¹ : 𝔸ᶠ[E]ˣ) : 𝔸ᶠ[E]) v = ((π : 𝔸ᶠ[E]) v) / (N : v.adicCompletion E) := by
-  have hNv : (N : v.adicCompletion E) = (π : 𝔸ᶠ[E]) v * star (π : 𝔸ᶠ[E]) v := by
-    have h := congrArg (proj E v) hN
-    simpa [proj_apply] using h
-  have hinv : star ((π⁻¹ : 𝔸ᶠ[E]ˣ) : 𝔸ᶠ[E]) v = (star (π : 𝔸ᶠ[E]) v)⁻¹ := by
-    simpa [Units.coe_star_inv, Units.coe_star] using coe_units_inv_apply (star π) v
-  have hπv_ne : (π : 𝔸ᶠ[E]) v ≠ 0 := coe_units_apply_ne_zero π v
-  rw [hinv, hNv]
-  field_simp
+    (((Units.map (integralProj E v).toMonoidHom η : v.adicCompletionIntegers E) :
+      v.adicCompletion E))⁻¹ from
+      map_units_inv (v.adicCompletionIntegers E).subtype
+        (Units.map (integralProj E v).toMonoidHom η),
+    ← eq_inv_of_mul_eq_one_left hmul, neg_neg]
 
 /-- At `v = w.conjPlace` (`w ∈ P`), the `(e, e'')` entries of `neighborLatticeMap` agree with
 `neighborLevelColumn`. -/
@@ -355,7 +311,9 @@ private lemma neighborLatticeMap_eq_neighborLevelColumn (hne : e ≠ e'')
     (neighborLatticeMap e e'' P π (η : 𝔸ᶠ[E]) κ X' z (e, j) v,
       neighborLatticeMap e e'' P π (η : 𝔸ᶠ[E]) κ X' z (e'', j) v) =
       neighborLevelColumn (N : v.adicCompletionIntegers E)
-        (localPiInvUnit hπ (hπ.conjPlace_notMem w hw)) (localEtaUnit η v) u v' := by
+        (hπ.isUnit_integralProj (p := ⟨π, hπ.mem_integralAdeles⟩) rfl
+          (hπ.conjPlace_notMem w hw)).unit⁻¹
+        (Units.map (integralProj E v).toMonoidHom η) u v' := by
   intro v u v'
   have hvP : v ∉ (P : Set (HeightOneSpectrum (𝓞 E))) := hπ.conjPlace_notMem w hw
   have hvc : v.conjPlace ∈ (P : Set (HeightOneSpectrum (𝓞 E))) := by simpa [v] using hw
@@ -368,32 +326,24 @@ private lemma neighborLatticeMap_eq_neighborLevelColumn (hne : e ≠ e'')
       indicatorOne_apply_of_mem
         (show v ∈ conjPlace ⁻¹' (P : Set (HeightOneSpectrum (𝓞 E))) from hvc),
       one_mul]
-    rw [star_inv_apply hN v]
-  have hc_inv : (((↑((localPiInvUnit hπ (hπ.conjPlace_notMem w hw))⁻¹ :
-      (v.adicCompletionIntegers E)ˣ) :
+    rw [star_coe_inv_apply_eq_div hN v, ← proj_apply v (N : 𝔸ᶠ[E]), map_natCast]
+  have hc_inv : (((↑(((hπ.isUnit_integralProj (p := ⟨π, hπ.mem_integralAdeles⟩) rfl
+      (hπ.conjPlace_notMem w hw)).unit⁻¹)⁻¹ : (v.adicCompletionIntegers E)ˣ) :
       v.adicCompletionIntegers E) : v.adicCompletion E)) = (π : 𝔸ᶠ[E]) v := by
-    have h : (((↑((localPiInvUnit hπ (hπ.conjPlace_notMem w hw))⁻¹ :
-        (v.adicCompletionIntegers E)ˣ) :
-        v.adicCompletionIntegers E) : v.adicCompletion E)) =
-      (((localPiInvUnit hπ (hπ.conjPlace_notMem w hw) : v.adicCompletionIntegers E) :
-        v.adicCompletion E))⁻¹ :=
-      map_units_inv (v.adicCompletionIntegers E).subtype
-        (localPiInvUnit hπ (hπ.conjPlace_notMem w hw))
-    rw [h, coe_localPiInvUnit, inv_inv]
-  have hN_coe : ((N : v.adicCompletionIntegers E) : v.adicCompletion E) =
-      (N : v.adicCompletion E) := rfl
+    rw [inv_inv, IsUnit.unit_spec, coe_integralProj_apply]
   refine Prod.ext ?_ ?_
   · simp only [neighborLatticeMap_apply, neighborMatrix_mulVec, neighborAxis_apply_left hne,
       FiniteAdeleRing.add_apply, FiniteAdeleRing.mul_apply, FiniteAdeleRing.one_apply, hκv,
       one_mul, indicatorOne_apply_of_notMem hvP, mul_zero, zero_mul, add_zero, hscale,
-      neighborLevelColumn_fst, hc_inv, hN_coe, Subring.coe_mul, u]
+      neighborLevelColumn_fst, hc_inv, SubringClass.coe_natCast, Subring.coe_mul, u]
     ring
   · have hvc' : v ∈ conjPlace ⁻¹' (P : Set (HeightOneSpectrum (𝓞 E))) := hvc
     simp only [neighborLatticeMap_apply, neighborMatrix_mulVec, neighborAxis_apply_right hne,
       star_mul', FiniteAdeleRing.add_apply, FiniteAdeleRing.mul_apply, hκv, one_mul,
       indicatorOne_apply_of_notMem hvP, mul_zero, zero_mul, add_zero, hscale,
       star_indicatorOne, indicatorOne_apply_of_mem hvc',
-      star_coe_eta_apply hη v, neighborLevelColumn_snd, hc_inv, hN_coe, Subring.coe_mul, u, v']
+      star_coe_eta_apply hη v, neighborLevelColumn_snd, hc_inv, SubringClass.coe_natCast,
+      Subring.coe_mul, u, v']
     ring
 
 omit [Fintype ι] in
@@ -404,23 +354,21 @@ private lemma neighborTranslation_eq_neighborLevelTranslation (hne : e ≠ e'')
     let v := (w : HeightOneSpectrum (𝓞 E)).conjPlace
     (neighborTranslation e e'' P N (η : 𝔸ᶠ[E]) y (e, j) v,
       neighborTranslation e e'' P N (η : 𝔸ᶠ[E]) y (e'', j) v) =
-      neighborLevelTranslation (N : v.adicCompletionIntegers E) (localEtaUnit η v)
+      neighborLevelTranslation (N : v.adicCompletionIntegers E)
+        (Units.map (integralProj E v).toMonoidHom η)
         ((y j w).val : v.adicCompletionIntegers E) := by
   intro v
   have hrat : star (residueOverN P N (y j)) v =
       (((y j w).val : v.adicCompletion E) / (N : v.adicCompletion E)) := by
     rw [star_residueOverN_apply_conjPlace]
     simp
-  have hN_coe : ((N : v.adicCompletionIntegers E) : v.adicCompletion E) =
-      (N : v.adicCompletion E) := rfl
-  have hy_coe : (((y j w).val : v.adicCompletionIntegers E) : v.adicCompletion E) =
-      ((y j w).val : v.adicCompletion E) := rfl
   refine Prod.ext ?_ ?_
   · simp only [neighborTranslation_apply_left hne, FiniteAdeleRing.mul_apply, hrat,
-      neighborLevelTranslation_fst, coe_localEtaUnit, Subring.coe_mul, hN_coe, hy_coe]
+      neighborLevelTranslation_fst, Units.coe_map, RingHom.toMonoidHom_eq_coe,
+      MonoidHom.coe_ofClass, coe_integralProj_apply, Subring.coe_mul, SubringClass.coe_natCast]
     ring
   · simp only [neighborTranslation_apply_right hne, FiniteAdeleRing.neg_apply, hrat,
-      neighborLevelTranslation_snd, hN_coe, hy_coe]
+      neighborLevelTranslation_snd, SubringClass.coe_natCast]
     ring
 
 /-- At `v = w.conjPlace` (`w ∈ P`), `neighborLatticeMap` leaves rows `i ≠ e, e''` unchanged when
@@ -432,6 +380,36 @@ private lemma neighborLatticeMap_apply_of_ne_at_conjPlace {i : ι} (hi : i ≠ e
   have hκv : κ i w.conjPlace = 1 := hκ_conj i w hw
   simp [neighborLatticeMap_apply, neighborMatrix_mulVec, neighborAxis_apply_of_ne hi hi'', hκv]
 
+omit [IsCMField E] [Fintype ι] [DecidableEq ι] in
+/-- Assemble a family of local integer pairs on `S` into an integral `ι × X'` matrix supported on
+`S`, placing the pair components in rows `e` and `e''` and `0` elsewhere. -/
+private lemma exists_piIntegralAdeles_extendByZero (hne : e ≠ e'')
+    (S : Set (HeightOneSpectrum (𝓞 E)))
+    (uv : (v : S) → X' → v.val.adicCompletionIntegers E × v.val.adicCompletionIntegers E) :
+    ∃ z ∈ piIntegralAdeles (𝓞 E) E (ι × X'),
+      (∀ (v : S) (j : X'),
+        z (e, j) v.val = ((uv v j).1 : v.val.adicCompletion E) ∧
+        z (e'', j) v.val = ((uv v j).2 : v.val.adicCompletion E) ∧
+        ∀ i, i ≠ e → i ≠ e'' → z (i, j) v.val = 0) ∧
+      (∀ ij, ∀ v ∉ S, z ij v = 0) := by
+  classical
+  let z_int (ij : ι × X') : integralAdeles (𝓞 E) E :=
+    piIntegersExtendByZero E S ⟨fun v ↦
+      if ij.1 = e then ((uv v ij.2).1 : v.val.adicCompletion E)
+      else if ij.1 = e'' then ((uv v ij.2).2 : v.val.adicCompletion E) else 0,
+      mem_piIntegers.2 fun v ↦ by split_ifs <;> simp [zero_mem]⟩
+  have hmem (ij : ι × X') (v : S) :
+      (z_int ij : 𝔸ᶠ[E]) v.val = if ij.1 = e then ((uv v ij.2).1 : v.val.adicCompletion E)
+        else if ij.1 = e'' then ((uv v ij.2).2 : v.val.adicCompletion E) else 0 := by
+    rw [← coe_integralProj_apply, integralProj_piIntegersExtendByZero_of_mem _ v.property,
+      coe_piIntegersEval_apply]
+  refine ⟨fun ij ↦ (z_int ij : 𝔸ᶠ[E]), mem_piIntegralAdeles.2 fun ij ↦ (z_int ij).property,
+    fun v j ↦ ⟨by simp [hmem (e, j) v], by simp [hmem (e'', j) v, hne.symm],
+      fun i hi hi'' ↦ by simp [hmem (i, j) v, hi, hi'']⟩,
+    fun ij v hv ↦ by
+      rw [← coe_integralProj_apply, integralProj_piIntegersExtendByZero_of_notMem _ hv,
+        ZeroMemClass.coe_zero]⟩
+
 /-- Every residue translation `neighborTranslation e e'' P N η y` belongs to `neighborLattice`. -/
 theorem neighborTranslation_mem_neighborLattice (hne : e ≠ e'')
     (hπ : IsSplitSquarefree P π) (hN : (N : 𝔸ᶠ[E]) = (π : 𝔸ᶠ[E]) * star (π : 𝔸ᶠ[E]))
@@ -439,70 +417,51 @@ theorem neighborTranslation_mem_neighborLattice (hne : e ≠ e'')
     (y : X' → P → ZMod N) :
     neighborTranslation e e'' P N (η : 𝔸ᶠ[E]) y ∈
       neighborLattice e e'' P π (η : 𝔸ᶠ[E]) κ X' := by
+  -- Choose local preimages at each place of `S = conj P` and extend them by `0` off `S`.
   let S : Set (HeightOneSpectrum (𝓞 E)) := conjPlace ⁻¹' (P : Set (HeightOneSpectrum (𝓞 E)))
   have hnotP (v : S) : v.val ∉ P := by simpa using hπ.conjPlace_notMem v.val.conjPlace v.property
   choose uv huv using fun (v : S) (j : X') ↦ neighborLevelTranslation_mem_range
-    (N : v.val.adicCompletionIntegers E) (localPiInvUnit hπ (hnotP v)) (localEtaUnit η v.val)
+    (N : v.val.adicCompletionIntegers E)
+    (hπ.isUnit_integralProj (p := ⟨π, hπ.mem_integralAdeles⟩) rfl (hnotP v)).unit⁻¹
+    (Units.map (integralProj E v.val).toMonoidHom η)
     ((y j ⟨v.val.conjPlace, v.property⟩).val : _)
-  let z_int (ij : ι × X') : integralAdeles (𝓞 E) E :=
-    piIntegersExtendByZero E S ⟨fun v ↦
-      if ij.1 = e then ((uv v ij.2).1 : v.val.adicCompletion E)
-      else if ij.1 = e'' then ((uv v ij.2).2 : v.val.adicCompletion E) else 0,
-      mem_piIntegers.2 fun v ↦ by split_ifs <;> simp [zero_mem]⟩
-  let z (ij : ι × X') : 𝔸ᶠ[E] := (z_int ij : 𝔸ᶠ[E])
-  have hz_int : z ∈ piIntegralAdeles (𝓞 E) E (ι × X') :=
-    mem_piIntegralAdeles.2 fun ij ↦ (z_int ij).property
-  have hz_mem (ij : ι × X') {v : HeightOneSpectrum (𝓞 E)} (hv : v ∈ S) :
-      z ij v = if ij.1 = e then ((uv ⟨v, hv⟩ ij.2).1 : v.adicCompletion E)
-        else if ij.1 = e'' then ((uv ⟨v, hv⟩ ij.2).2 : v.adicCompletion E) else 0 := by
-    rw [show z ij v = (z_int ij : 𝔸ᶠ[E]) v from rfl, ← coe_integralProj_apply,
-      integralProj_piIntegersExtendByZero_of_mem _ hv, coe_piIntegersEval_apply]
+  obtain ⟨z, hz_int, hz_on, hz_off⟩ := exists_piIntegralAdeles_extendByZero hne S uv
   refine ⟨z, hz_int, funext fun ⟨i, j⟩ ↦ FiniteAdeleRing.ext E fun v ↦ ?_⟩
   by_cases hv : v.conjPlace ∈ P
-  · set w : P := ⟨v.conjPlace, hv⟩
+  · -- On `conj P`, match the `(e, e'')` entries via `neighborLevelColumn` and check other rows.
+    set w : P := ⟨v.conjPlace, hv⟩
+    let vs : S := ⟨w.val.conjPlace, by simp [S]⟩
+    have hmatch :
+        (neighborLatticeMap e e'' P π (η : 𝔸ᶠ[E]) κ X' z (e, j) vs.val,
+          neighborLatticeMap e e'' P π (η : 𝔸ᶠ[E]) κ X' z (e'', j) vs.val) =
+        (neighborTranslation e e'' P N (η : 𝔸ᶠ[E]) y (e, j) vs.val,
+          neighborTranslation e e'' P N (η : 𝔸ᶠ[E]) y (e'', j) vs.val) := by
+      have hcol :=
+        neighborLatticeMap_eq_neighborLevelColumn hne hπ hN hη hκ_conj w.property z hz_int j
+      have htr := neighborTranslation_eq_neighborLevelTranslation (η := η) hne w y j
+      have hmem (i' : ι) :=
+        FiniteAdeleRing.mem_integralAdeles.1 (mem_piIntegralAdeles.1 hz_int (i', j)) vs.val
+      have hu1 : (⟨z (e, j) vs.val, hmem e⟩ : vs.val.adicCompletionIntegers E) = (uv vs j).1 :=
+        Subtype.ext (hz_on vs j).1
+      have hu2 : (⟨z (e'', j) vs.val, hmem e''⟩ : vs.val.adicCompletionIntegers E) = (uv vs j).2 :=
+        Subtype.ext (hz_on vs j).2.1
+      have hw_eq : (⟨vs.val.conjPlace, vs.property⟩ : P) = w := Subtype.ext (conjPlace_conjPlace _)
+      dsimp only at hcol htr huv
+      rw [hcol, hu1, hu2, huv vs j, hw_eq, ← htr]
     rw [← conjPlace_conjPlace v]
-    have hwS : w.val.conjPlace ∈ S := by simp [S]
-    have hcol :=
-      neighborLatticeMap_eq_neighborLevelColumn hne hπ hN hη hκ_conj w.property z hz_int j
-    have htr := neighborTranslation_eq_neighborLevelTranslation (η := η) hne w y j
-    have hmem (i' : ι) :=
-      FiniteAdeleRing.mem_integralAdeles.1 (mem_piIntegralAdeles.1 hz_int (i', j)) w.val.conjPlace
-    dsimp only at hcol htr huv
-    rw [show (⟨z (e, j) w.val.conjPlace, hmem e⟩ : w.val.conjPlace.adicCompletionIntegers E) =
-          (uv ⟨w.val.conjPlace, hwS⟩ j).1 from Subtype.ext (by simp [hz_mem _ hwS]),
-      show (⟨z (e'', j) w.val.conjPlace, hmem e''⟩ : w.val.conjPlace.adicCompletionIntegers E) =
-          (uv ⟨w.val.conjPlace, hwS⟩ j).2 from Subtype.ext (by simp [hz_mem _ hwS, hne.symm]),
-      huv ⟨w.val.conjPlace, hwS⟩ j,
-      show (⟨w.val.conjPlace.conjPlace, hwS⟩ : P) = w from Subtype.ext (conjPlace_conjPlace w.val),
-      ← htr] at hcol
     rcases eq_or_ne i e with rfl | hi
-    · exact congrArg Prod.fst hcol
+    · exact congrArg Prod.fst hmatch
     rcases eq_or_ne i e'' with rfl | hi''
-    · exact congrArg Prod.snd hcol
+    · exact congrArg Prod.snd hmatch
     · rw [neighborLatticeMap_apply_of_ne_at_conjPlace hi hi'' hκ_conj w.property z j,
-        neighborTranslation_apply_of_ne hi hi'', hz_mem _ hwS,
-        ite_eq_right hi, ite_eq_right hi'', FiniteAdeleRing.zero_apply]
-  · rw [neighborTranslation_apply_of_notMem _ _ _ _ _ _ _ hv, neighborLatticeMap_apply,
+        neighborTranslation_apply_of_ne hi hi'', (hz_on vs j).2.2 i hi hi'',
+        FiniteAdeleRing.zero_apply]
+  · -- Off `conj P`, both `z` and `T_y` vanish.
+    rw [neighborTranslation_apply_of_notMem _ _ _ _ _ _ _ hv, neighborLatticeMap_apply,
       mulVec_apply_apply]
     have hz0 : (fun k ↦ (κ k * z (k, j)) v) = 0 := funext fun k ↦ by
-      rw [Pi.zero_apply, FiniteAdeleRing.mul_apply, show z (k, j) v = 0 by
-        rw [show z (k, j) v = (z_int (k, j) : 𝔸ᶠ[E]) v from rfl, ← coe_integralProj_apply,
-          integralProj_piIntegersExtendByZero_of_notMem _ (show v ∉ S from hv),
-          ZeroMemClass.coe_zero], mul_zero]
+      rw [Pi.zero_apply, FiniteAdeleRing.mul_apply, hz_off (k, j) v hv, mul_zero]
     rw [hz0, mulVec_zero, Pi.zero_apply]
-
-/-- `N ≠ 0` in `v.adicCompletionIntegers E` when `π * star π = N`. -/
-private lemma natCast_ne_zero_at_place (hN : (N : 𝔸ᶠ[E]) = (π : 𝔸ᶠ[E]) * star (π : 𝔸ᶠ[E]))
-    (v : HeightOneSpectrum (𝓞 E)) :
-    (N : v.adicCompletionIntegers E) ≠ 0 := by
-  intro h0
-  have h0' : (N : v.adicCompletion E) = 0 := by
-    have := congrArg (fun a : v.adicCompletionIntegers E ↦ (a : v.adicCompletion E)) h0
-    simpa using this
-  have hNv : (N : v.adicCompletion E) = ((π * star π : 𝔸ᶠ[E]ˣ) : 𝔸ᶠ[E]) v := by
-    have h := congrArg (proj E v) hN
-    simpa [proj_apply, Units.coe_star] using h
-  exact coe_units_apply_ne_zero (π * star π) v (hNv.symm.trans h0')
 
 /-- Local uniqueness of the residue column at `w.conjPlace` (`w ∈ P`). -/
 private lemma existsUnique_local_residue_at_conjPlace (hne : e ≠ e'')
@@ -533,9 +492,11 @@ private lemma existsUnique_local_residue_at_conjPlace (hne : e ≠ e'')
       FiniteAdeleRing.mem_integralAdeles.1 (mem_piIntegralAdeles.1 hz (e'', j)) _⟩
   obtain ⟨q₀, hq₀, hq₀_uniq⟩ :=
     existsUnique_forall_neighborLevelColumn_sub_neighborLevelTranslation_mem
-      (natCast_ne_zero_at_place hN w.val.conjPlace)
-      (localPiInvUnit hπ (hπ.conjPlace_notMem w.val w.property))
-      (localEtaUnit η w.val.conjPlace) u v' lift (fun q ↦ eqv.apply_symm_apply q)
+      (natCast_adicCompletionIntegers_ne_zero_of_eq_mul_star hN w.val.conjPlace)
+      (hπ.isUnit_integralProj (p := ⟨π, hπ.mem_integralAdeles⟩) rfl
+        (hπ.conjPlace_notMem w.val w.property)).unit⁻¹
+      (Units.map (integralProj E w.val.conjPlace).toMonoidHom η) u v' lift
+      (fun q ↦ eqv.apply_symm_apply q)
   refine ⟨fun j ↦ eqv.symm (q₀ j), fun j ↦ ?_, fun yw hyw ↦ ?_⟩
   · have hcol := neighborLatticeMap_eq_neighborLevelColumn hne hπ hN hη hκ_conj w.property z hz j
     have htr := neighborTranslation_eq_neighborLevelTranslation (η := η) hne w
@@ -568,7 +529,7 @@ private lemma neighborTranslation_apply_conjPlace_eq (hne : e ≠ e'') (w : P)
 
 /-- Every element of `neighborLattice` differs by a matrix integral on `conjClosure P` from
 `neighborTranslation e e'' P N η y` for a unique residue family `y : X' → P → ZMod N`. -/
-theorem existsUnique_sub_neighborTranslation_mem_conjClosure (hne : e ≠ e'')
+theorem existsUnique_sub_neighborTranslation_apply_mem_adicCompletionIntegers (hne : e ≠ e'')
     (hπ : IsSplitSquarefree P π) (hN : (N : 𝔸ᶠ[E]) = (π : 𝔸ᶠ[E]) * star (π : 𝔸ᶠ[E]))
     (hη : star η * η = -1) (hκ_P : ∀ i, ∀ v ∈ conjClosure P, κ i v = 1)
     (hres : ∀ w : P, Function.Bijective (fun r : ZMod N ↦
@@ -697,13 +658,12 @@ theorem exists_finset_neighborLattice_representatives [Finite X'] (hne : e ≠ e
       (conjClosure P) κ β hβ hκ_β
   have hzero (r : awayRowLattice (conjClosure P) κ X') :
       ∀ ij, ∀ v ∈ conjClosure P, r.val ij v = 0 :=
-    (mem_awayRowLattice_iff_mem_neighborLattice (e := e) (e'' := e'') (π := 1) (η := 0) |>.1
-      r.property).1
+    fun ij _ hv ↦ apply_eq_zero_of_mem_awayRowLattice r.property ij hv
   refine ⟨t, ht_dvd, fun y r _ ↦ add_mem
     (neighborTranslation_mem_neighborLattice hne hπ hN hη hκ_conj y)
     (awayRowLattice_le_neighborLattice e e'' P π (η : 𝔸ᶠ[E]) κ X' r.property), fun x hx ↦ ?_⟩
   obtain ⟨y₀, hy₀, hy₀_uniq⟩ :=
-    existsUnique_sub_neighborTranslation_mem_conjClosure hne hπ hN hη hκ_P hres hx
+    existsUnique_sub_neighborTranslation_apply_mem_adicCompletionIntegers hne hπ hN hη hκ_P hres hx
   obtain ⟨r₀, ⟨hr₀_mem, hr₀_sub⟩, hr₀_uniq⟩ :=
     ht_rep ⟨_, indicatorOne_compl_smul_mem_awayRowLattice hx⟩
   refine ⟨(y₀, r₀), ⟨hr₀_mem,
