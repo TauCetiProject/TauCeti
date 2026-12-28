@@ -9,7 +9,7 @@ public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Probability.RandomField.GaussianField.SudakovMinoration
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
-import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Moments.SubGaussian.Basic
 import TauCeti.Probability.Moments.SubGaussian.Maximum
 import TauCeti.Probability.RandomField.GaussianField.Basic
