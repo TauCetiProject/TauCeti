@@ -99,14 +99,14 @@ theorem mem_grading_rightDual_piece_iff (M : TypeOneModuleCat D k) {μ : X}
       ∀ l, ∀ m ∈ M.grading.piece l, l ≠ -μ →
         dualEquiv k (IntegralFormBaseChange D k) M.obj φ m = 0 := by
   rw [grading_rightDual]
-  exact mem_map_dual_piece_iff
+  exact M.grading.mem_dual_map_symm_piece_iff _ _
 
 /-- The weight space of weight `μ` of the right dual of `M` has the dimension of `M_(-μ)`. -/
 theorem finrank_grading_rightDual_piece (M : TypeOneModuleCat D k) (μ : X) :
     Module.finrank k ((Mᘁ : TypeOneModuleCat D k).grading.piece μ) =
       Module.finrank k (M.grading.piece (-μ)) := by
   rw [grading_rightDual]
-  exact finrank_map_dual_piece M.grading _ μ
+  exact M.grading.finrank_dual_map_symm_piece _ _ μ
 
 /-- The weight grading of the left dual of `M` is the dual of the weight grading of `M`. -/
 theorem grading_leftDual (M : TypeOneModuleCat D k) :
@@ -126,14 +126,14 @@ theorem mem_grading_leftDual_piece_iff (M : TypeOneModuleCat D k) {μ : X}
         leftDualEquiv k (IntegralFormBaseChange D k) M.obj
           (antipode_bijective_integralFormBaseChange D k) φ m = 0 := by
   rw [grading_leftDual]
-  exact mem_map_leftDual_piece_iff
+  exact M.grading.mem_dual_map_symm_piece_iff _ _
 
 /-- The weight space of weight `μ` of the left dual of `M` has the dimension of `M_(-μ)`. -/
 theorem finrank_grading_leftDual_piece (M : TypeOneModuleCat D k) (μ : X) :
     Module.finrank k ((ᘁM : TypeOneModuleCat D k).grading.piece μ) =
       Module.finrank k (M.grading.piece (-μ)) := by
   rw [grading_leftDual]
-  exact finrank_map_leftDual_piece _ M.grading _ μ
+  exact M.grading.finrank_dual_map_symm_piece _ _ μ
 
 end TypeOneModuleCat
 

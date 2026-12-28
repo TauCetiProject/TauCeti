@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.HopfAlgebra.Module.Dual.Grading
+public import TauCeti.Algebra.HopfAlgebra.Module.LeftDual
 public import TauCeti.Algebra.Module.GradedModule.Concentrated
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.TensorProduct
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Torus
@@ -241,7 +242,8 @@ theorem SatisfiesWeightLaws.leftDual {G : InternalGrading k M X}
         ((dualEquiv k 𝒰 M).trans (leftDualEquiv k 𝒰 M hS).symm).toLinearMap := by
     funext μ
     ext φ
-    rw [Submodule.mem_map_equiv, mem_map_leftDual_piece_iff, mem_map_dual_piece_iff]
+    rw [Submodule.mem_map_equiv, InternalGrading.mem_dual_map_symm_piece_iff,
+      InternalGrading.mem_dual_map_symm_piece_iff]
     simp
   rw [hw]
   refine (h.dual hG).map_of_antipode_antipode _ fun u φ => LeftDual.ext fun m => ?_
