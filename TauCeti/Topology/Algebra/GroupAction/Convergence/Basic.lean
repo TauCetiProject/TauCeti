@@ -16,10 +16,12 @@ import TauCeti.Topology.Algebra.ConstMulAction
 # Convergence actions
 
 A group `G` acting on a topological space `Y` acts on the space of distinct triples of `Y`, the
-injective maps `Fin 3 → Y`. The action on `Y` is a *convergence action* if the action on distinct
-triples is properly discontinuous. The group carries no topology. Convergence actions are the
-dynamical counterpart of discrete groups of isometries of hyperbolic spaces, acting on the boundary
-at infinity.
+injective maps `Fin 3 → Y`. In this library the action on `Y` is called a *convergence action*
+(`TauCeti.IsConvergenceAction`) if the action on distinct triples is properly discontinuous. The
+usual definition also requires `G` to act by homeomorphisms, `ContinuousConstSMul G Y`; this is not
+included, and results that need it assume it separately. The group carries no topology. Convergence
+actions are the dynamical counterpart of discrete groups of isometries of hyperbolic spaces, acting
+on the boundary at infinity.
 
 Proper discontinuity is asked on triples and not on points, and this file records what that
 excludes: in a convergence action only finitely many elements fix three given points, and no orbit
@@ -76,8 +78,10 @@ theorem nonempty_distinctTriples_iff : Nonempty (distinctTriples G Y) ↔ 3 ≤ 
 
 variable [TopologicalSpace Y]
 
-/-- An action of a group on a topological space is a convergence action if the induced action on
-the space of distinct triples is properly discontinuous. -/
+/-- An action of a group on a topological space is called a convergence action if the induced action
+on the space of distinct triples is properly discontinuous. The usual definition also requires the
+group to act by homeomorphisms, `ContinuousConstSMul G Y`; this is not included, and results that
+need it assume it separately. -/
 def IsConvergenceAction (G Y : Type*) [Group G] [MulAction G Y] [TopologicalSpace Y] : Prop :=
   ProperlyDiscontinuousSMul G (distinctTriples G Y)
 

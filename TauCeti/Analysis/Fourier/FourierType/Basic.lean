@@ -151,7 +151,7 @@ theorem eq_of_forall_ae_eq_fourier (hp : p ≠ ∞)
     (hU' : ∀ f : Lp X p (volume : Measure V), Integrable (f : V → X) →
       (U' f : V → X) =ᵐ[volume] 𝓕 (f : V → X)) :
     U = U' :=
-  Lp.continuousLinearMap_ext_of_memLp hp (r := 1) fun f hf =>
+  Lp.continuousLinearMap_ext_of_memLp (absurd · hp) (r := 1) fun f hf =>
     Lp.ext ((hU f (memLp_one_iff_integrable.1 hf)).trans
       (hU' f (memLp_one_iff_integrable.1 hf)).symm)
 
@@ -577,7 +577,7 @@ theorem fourierBound_iff_hasTensorExtension (hp : p ≠ ∞)
   -- Both sides of the tensor identity are bounded in `φ` and agree for integrable `φ`.
   have htensor (x : X) : U.comp ((toSpanSingleton ℂ x).compLpL p volume) =
       ((toSpanSingleton ℂ x).compLpL q volume).comp T := by
-    refine Lp.continuousLinearMap_ext_of_memLp hp (r := 1) fun φ hφ => Lp.ext ?_
+    refine Lp.continuousLinearMap_ext_of_memLp (absurd · hp) (r := 1) fun φ hφ => Lp.ext ?_
     have hφ₁ : Integrable (φ : V → ℂ) := memLp_one_iff_integrable.1 hφ
     have hi : Integrable ((toSpanSingleton ℂ x).compLp φ : V → X) :=
       ((toSpanSingleton ℂ x).integrable_comp hφ₁).congr

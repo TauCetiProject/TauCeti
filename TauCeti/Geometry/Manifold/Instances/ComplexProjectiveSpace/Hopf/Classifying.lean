@@ -157,7 +157,7 @@ theorem eventually_exists_contMDiff_equivariant_hopf :
   -- `q ∘ Φ` is constant on the orbits, so it descends to `M`; it is smooth along local sections.
   have hπ {x y : ManifoldTotalSpace Circle P} (h : proj Circle P x = proj Circle P y) :
       q (Φ x) = q (Φ y) := by
-    obtain ⟨u, rfl⟩ := PrincipalBundle.exists_op_smul_eq_of_proj_eq h
+    obtain ⟨u, rfl⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq Circle h
     rw [hΦu]
     exact (ManifoldTotalSpace.proj_smul _ _).symm
   let s := PrincipalBundle.preferredSection Circle P

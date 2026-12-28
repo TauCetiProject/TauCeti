@@ -49,6 +49,8 @@ For a crystal lattice `L` over a local ring with maximal ideal `𝔪` this is us
 * `TauCeti.IsOperatorString.pow_left_apply_mem_iff`,
   `TauCeti.IsOperatorString.pow_right_apply_mem_iff`: when the powers of `G` and `H` send a member
   of a string to a given set that contains `0` and is stable under `H`.
+* `TauCeti.IsOperatorString.injective`: the members of a string are distinct if the first one is not
+  `0`.
 * `TauCeti.IsStringSum.mem_closure`: a sum of members of strings that lies in a stable subgroup is a
   sum of members of strings whose first vectors lie in the subgroup.
 
@@ -154,6 +156,15 @@ theorem pow_left_apply_mem_iff (h : IsOperatorString G H v N) (hS : 0 ∈ S)
     rw [← h.pow_right_apply_self (not_lt.mp hlt), pow_apply_eq_iterate] at hv
     exact hv (hH.iterate (n + k) hk)
   · rwa [h.eq_zero _ hk]
+
+/-- The members `v 0, …, v N` of a string with `v 0 ≠ 0` are distinct. -/
+theorem injective (h : IsOperatorString G H v N) (hv : v 0 ≠ 0) :
+    Function.Injective fun n : Fin (N + 1) => v n := fun m n (hmn : v m = v n) => by
+  have key (k : ℕ) : (m : ℕ) < k ↔ (n : ℕ) < k := by
+    have hH : Set.MapsTo H {0} {0} := by simp
+    rw [← h.pow_right_apply_mem_iff rfl hH hv (Nat.le_of_lt_succ m.isLt),
+      ← h.pow_right_apply_mem_iff rfl hH hv (Nat.le_of_lt_succ n.isLt), hmn]
+  exact Fin.ext (eq_of_forall_gt_iff key)
 
 /-! ### Sums of members of strings -/
 

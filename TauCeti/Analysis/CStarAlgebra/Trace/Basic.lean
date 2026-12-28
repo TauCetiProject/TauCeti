@@ -184,19 +184,22 @@ theorem zero_mem_finitePart (hτ : IsTrace τ) : (0 : B) ∈ finitePart τ :=
 
 /-! ### The square-integrable ideal -/
 
-/-- The parallelogram bound `τ((x + y)⋆(x + y)) ≤ 2 (τ(x⋆x) + τ(y⋆y))`. -/
-theorem map_star_add_mul_add_le (hτ : IsTrace τ) (x y : B) :
-    τ (star (x + y) * (x + y)) ≤ 2 * (τ (star x * x) + τ (star y * y)) := by
+/-- The parallelogram identity
+`τ((x + y)⋆(x + y)) + τ((x - y)⋆(x - y)) = 2 (τ(x⋆x) + τ(y⋆y))`. -/
+theorem map_star_add_mul_add_add_map_star_sub_mul_sub (hτ : IsTrace τ) (x y : B) :
+    τ (star (x + y) * (x + y)) + τ (star (x - y) * (x - y)) =
+      2 * (τ (star x * x) + τ (star y * y)) := by
   have hx := star_mul_self_nonneg x
   have hy := star_mul_self_nonneg y
-  calc τ (star (x + y) * (x + y))
-      ≤ τ (star (x + y) * (x + y)) + τ (star (x - y) * (x - y)) := le_self_add
-    _ = τ (2 • (star x * x + star y * y)) := by
-      rw [← hτ.map_add_of_nonneg (star_mul_self_nonneg _) (star_mul_self_nonneg _),
-        star_add_mul_add_add_star_sub_mul_sub]
-    _ = 2 * (τ (star x * x) + τ (star y * y)) := by
-      rw [two_nsmul, hτ.map_add_of_nonneg (add_nonneg hx hy) (add_nonneg hx hy),
-        hτ.map_add_of_nonneg hx hy, two_mul]
+  rw [← hτ.map_add_of_nonneg (star_mul_self_nonneg _) (star_mul_self_nonneg _),
+    star_add_mul_add_add_star_sub_mul_sub, two_nsmul,
+    hτ.map_add_of_nonneg (add_nonneg hx hy) (add_nonneg hx hy), hτ.map_add_of_nonneg hx hy,
+    two_mul]
+
+/-- The parallelogram bound `τ((x + y)⋆(x + y)) ≤ 2 (τ(x⋆x) + τ(y⋆y))`. -/
+theorem map_star_add_mul_add_le (hτ : IsTrace τ) (x y : B) :
+    τ (star (x + y) * (x + y)) ≤ 2 * (τ (star x * x) + τ (star y * y)) :=
+  le_self_add.trans_eq (hτ.map_star_add_mul_add_add_map_star_sub_mul_sub x y)
 
 /-- Left multiplication: `τ((ax)⋆(ax)) ≤ ‖a⋆a‖ τ(x⋆x)`. -/
 theorem map_star_mul_mul_le (hτ : IsTrace τ) (a x : B) :

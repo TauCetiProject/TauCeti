@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Probability.Martingale.BorelCantelli
 public import TauCeti.Probability.Process.Debut
+import TauCeti.Probability.Process.HittingTime.Basic
 import TauCeti.Probability.Process.HittingTime.Countable
+import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!
 # Hitting times of progressive processes
@@ -29,6 +31,11 @@ Time is any standard Borel conditionally complete linear order with a bottom ele
 first-countable order topology. It may be discrete, continuous or have a last time. No regularity
 of the paths is needed, and the target is an arbitrary measurable set, neither open nor closed.
 
+Without a filtration, the first entrance time of a jointly measurable process into a measurable set
+is almost everywhere measurable for every s-finite measure
+(`MeasureTheory.aemeasurable_hittingAfter`). Here time need not have a bottom element: it is any
+conditionally complete linear order with a second-countable order topology and its Borel σ-algebra.
+
 ## References
 
 * C. Dellacherie and P.-A. Meyer, *Probabilities and Potential*, North-Holland, 1978,
@@ -48,6 +55,23 @@ public section
 open Set TopologicalSpace
 
 namespace MeasureTheory
+
+/-- The first entrance time after `a` of a jointly measurable process into a measurable set is
+almost everywhere measurable for every s-finite measure. No filtration and no regularity of the
+paths is needed. -/
+theorem aemeasurable_hittingAfter {ι Ω E : Type*} [ConditionallyCompleteLinearOrder ι]
+    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι]
+    [BorelSpace ι] {_ : MeasurableSpace Ω} [MeasurableSpace E] {X : ι → Ω → E}
+    (hX : Measurable (Function.uncurry X)) {s : Set E} (hs : MeasurableSet s) (P : Measure Ω)
+    [SFinite P] (a : ι) : AEMeasurable (fun ω ↦ Function.hittingAfter (X · ω) s a) P := by
+  have := TauCeti.polishSpace_of_compactIccSpace ι
+  refine (nullMeasurable_of_Iio fun b ↦ ?_).aemeasurable
+  have hA : MeasurableSet {p : ι × Ω | (a ≤ p.1 ∧ (p.1 : WithTop ι) < b) ∧ X p.1 p.2 ∈ s} :=
+    (measurable_fst (measurableSet_Ici.inter (WithTop.measurable_coe measurableSet_Iio))).inter
+      (hX hs)
+  convert hA.nullMeasurableSet_image_snd (μ := P) using 1
+  ext ω
+  simp [Function.hittingAfter_lt_iff_exists, and_assoc]
 
 variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrderBot ι]
 
