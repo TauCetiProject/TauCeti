@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.IsManifold.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Scaling
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
-public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Sum
-public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Bound
 
 /-!
@@ -30,13 +28,12 @@ positive constant rescaling: unlike scalar curvature, the Ricci tensor of a metr
 change when the metric is multiplied by a positive constant. Pulling back a metric along a smooth
 map whose differential is invertible preserves positive Ricci curvature, and in particular
 pullback along a diffeomorphism preserves it. The restriction to an open submanifold has positive
-Ricci curvature. On a disjoint union, the metric has positive Ricci curvature exactly when both
-factors do.
+Ricci curvature when the original metric does. On a disjoint union, the metric has positive Ricci
+curvature exactly when both factors do.
 
 On the round `n`-sphere of radius `r > 0`, the Ricci tensor is `(n - 1) r⁻² g`, so for `n ≥ 2`
-the round sphere has positive Ricci curvature, while the round circle has Ricci curvature zero
-and is a negative control. These statements supply the geometric part of StringOrientation S6.1;
-the Witten genus and Stolz's conjecture there await S4.2.
+the round sphere has positive Ricci curvature, while the round circle does not have positive
+Ricci curvature and is a negative control.
 
 ## Main definitions and results
 
@@ -50,15 +47,13 @@ the Witten genus and Stolz's conjecture there await S4.2.
   along a smooth map with invertible differential preserves positive Ricci curvature.
 * `Bundle.ContMDiffRiemannianMetric.HasPositiveRicciCurvature.pullback`: pullback along a
   diffeomorphism preserves positive Ricci curvature.
-* `Bundle.ContMDiffRiemannianMetric.ricciTensor_restrictOpenTangentSpace`: the Ricci tensor of the
-  restriction to an open submanifold is the restriction of the Ricci tensor.
 * `Bundle.ContMDiffRiemannianMetric.HasPositiveRicciCurvature.restrictOpenTangentSpace`: the
-  restriction to an open submanifold has positive Ricci curvature.
-* `Bundle.ContMDiffRiemannianMetric.ricciTensor_sumTangentSpace_inl` and
-  `Bundle.ContMDiffRiemannianMetric.ricciTensor_sumTangentSpace_inr`: the Ricci tensor of a
-  disjoint union metric on each summand is that of the summand metric.
+  restriction of a metric of positive Ricci curvature to an open submanifold has positive Ricci
+  curvature.
 * `Bundle.ContMDiffRiemannianMetric.hasPositiveRicciCurvature_sumTangentSpace_iff`: the disjoint
   union of two metrics has positive Ricci curvature exactly when both metrics do.
+* `Bundle.ContMDiffRiemannianMetric.not_hasPositiveRicciCurvature_of_finrank_eq_one`: a metric on
+  a nonempty one-dimensional manifold does not have positive Ricci curvature.
 
 ## References
 
@@ -97,11 +92,8 @@ definite at every point. -/
 theorem hasPositiveRicciCurvature_iff_posDef :
     g.HasPositiveRicciCurvature ↔
       ∀ x : M, (LinearMap.BilinMap.toQuadraticMap (g.ricciTensor x)).PosDef := by
-  constructor
-  · intro h x v hv
-    exact h x v hv
-  · intro h x v hv
-    exact h x v hv
+  simp only [hasPositiveRicciCurvature_iff, QuadraticMap.PosDef,
+    LinearMap.BilinMap.toQuadraticMap_apply]
 
 variable {g} in
 /-- A metric of positive Ricci curvature is positive on every nonzero vector. -/
@@ -115,15 +107,11 @@ variable {g} in
 theorem HasPositiveRicciCurvature.ricciTensor_nonneg (h : g.HasPositiveRicciCurvature)
     (x : M) (v : TangentSpace I x) :
     0 ≤ g.ricciTensor x v v := by
-  by_cases hv : v = 0
-  · subst hv
-    simp
-  · exact (h x v hv).le
+  simpa only [LinearMap.BilinMap.toQuadraticMap_apply] using
+    ((g.hasPositiveRicciCurvature_iff_posDef.mp h) x).nonneg v
 
-/-- A metric on a zero-dimensional manifold has positive Ricci curvature vacuously: every
-tangent vector is zero. In particular the Ricci positivity condition is vacuous on the
-positively oriented point of StringOrientation S6.1, which lies outside its positive-dimensional
-statement. -/
+/-- A metric on a zero-dimensional manifold has positive Ricci curvature vacuously: every tangent
+vector is zero. -/
 theorem hasPositiveRicciCurvature_of_finrank_eq_zero (h : Module.finrank ℝ E = 0) :
     g.HasPositiveRicciCurvature := by
   intro x v hv
@@ -132,6 +120,30 @@ theorem hasPositiveRicciCurvature_of_finrank_eq_zero (h : Module.finrank ℝ E =
   have hsub : Subsingleton (TangentSpace I x) :=
     (Module.finrank_zero_iff (R := ℝ)).mp hzero
   exact (hv (Subsingleton.elim v 0)).elim
+
+variable {g} in
+/-- A metric on a nonempty one-dimensional manifold does not have positive Ricci curvature,
+since its Ricci tensor vanishes in dimension at most one. -/
+theorem not_hasPositiveRicciCurvature_of_finrank_eq_one [Nonempty M]
+    (h : Module.finrank ℝ E = 1) : ¬ g.HasPositiveRicciCurvature := by
+  intro hpos
+  obtain ⟨x⟩ := ‹Nonempty M›
+  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  let _ : IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x) := inferInstance
+  have hzero : g.ricciTensor x = 0 := by
+    rw [ricciTensor_def]
+    exact CovariantDerivative.ricciTensor_eq_zero_of_finrank_le_one
+      (CovariantDerivative.leviCivitaConnection I M) x (le_of_eq h)
+  have hfin : Module.finrank ℝ (TangentSpace I x) = 1 := by
+    rw [TauCeti.finrank_tangentSpace, h]
+  have hnt : Nontrivial (TangentSpace I x) :=
+    Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [hfin]; norm_num)
+  let _ : Nontrivial (TangentSpace I x) := hnt
+  obtain ⟨v, hv⟩ := exists_ne (0 : TangentSpace I x)
+  have hpos' : 0 < g.ricciTensor x v v := hpos x v hv
+  have hzero' : g.ricciTensor x v v = 0 := by rw [hzero]; rfl
+  rw [hzero'] at hpos'
+  exact lt_irrefl 0 hpos'
 
 variable {g} in
 /-- On a compact manifold, a metric of positive Ricci curvature has a uniform positive lower
@@ -205,11 +217,8 @@ theorem HasPositiveRicciCurvature.pullback_of_isInvertible (h : g.HasPositiveRic
   let _ : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g.toRiemannianMetric⟩
   simp only [ricciTensor_def]
   rw [ricciTensor_pullback_of_isInvertible g hf hinv x v v]
-  have hmv : mfderiv I J f x v ≠ 0 := by
-    intro hzero
-    apply hv
-    have h0 : mfderiv I J f x v = mfderiv I J f x 0 := by simp [hzero]
-    exact (hinv x).injective h0
+  have hmv : mfderiv I J f x v ≠ 0 :=
+    (map_ne_zero_iff (mfderiv I J f x) (hinv x).injective).2 hv
   simpa only [ricciTensor_def] using h (f x) _ hmv
 
 variable {g : ContMDiffRiemannianMetric J ∞ F (fun y : N ↦ TangentSpace J y)} in
@@ -226,40 +235,15 @@ end Pullback
 
 section Restrict
 
-/-- The Ricci tensor of the restriction of a metric to an open submanifold is the restriction of
-the Ricci tensor. -/
-theorem ricciTensor_restrictOpenTangentSpace (U : TopologicalSpace.Opens M)
-    (x : U) (v w : TangentSpace I x) :
-    (g.restrictOpenTangentSpace U).ricciTensor x v w =
-      g.ricciTensor (x : M) (mfderiv I I (Subtype.val : U → M) x v)
-        (mfderiv I I (Subtype.val : U → M) x w) := by
-  have hmet : g.restrictOpenTangentSpace U =
-      g.pullback (Subtype.val : U → M) contMDiff_subtypeVal
-        (TauCeti.Manifold.mfderiv_subtype_val_injective (I := I)) :=
-    g.restrictOpenTangentSpace_eq_pullback U
-  rw [hmet]
-  let _ : RiemannianBundle (fun x : U ↦ TangentSpace I x) :=
-    ⟨(g.pullback (Subtype.val : U → M) contMDiff_subtypeVal
-      (TauCeti.Manifold.mfderiv_subtype_val_injective (I := I))).toRiemannianMetric⟩
-  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-  simp only [ricciTensor_def]
-  rw [ricciTensor_pullback_of_isInvertible g contMDiff_subtypeVal
-    (fun y ↦ TauCeti.Manifold.isInvertible_mfderiv_subtype_val (I := I) y) x v w]
-
 variable {g} in
 /-- The restriction of a metric of positive Ricci curvature to an open submanifold has positive
 Ricci curvature. -/
 theorem HasPositiveRicciCurvature.restrictOpenTangentSpace (h : g.HasPositiveRicciCurvature)
     (U : TopologicalSpace.Opens M) :
-    (g.restrictOpenTangentSpace U).HasPositiveRicciCurvature := by
-  intro x v hv
-  rw [ricciTensor_restrictOpenTangentSpace]
-  refine h (x : M) _ ?_
-  intro hzero
-  apply hv
-  have hval : mfderiv I I (Subtype.val : U → M) x v = 0 := hzero
-  exact (TauCeti.Manifold.isInvertible_mfderiv_subtype_val (I := I) x).injective
-    (hval.trans (map_zero (mfderiv I I (Subtype.val : U → M) x)).symm)
+    (g.restrictOpenTangentSpace U).HasPositiveRicciCurvature :=
+  (g.restrictOpenTangentSpace_eq_pullback U) ▸
+    h.pullback_of_isInvertible contMDiff_subtypeVal
+      (fun x ↦ TauCeti.Manifold.isInvertible_mfderiv_subtype_val (I := I) x)
 
 end Restrict
 
@@ -268,50 +252,6 @@ section Sum
 variable {M' : Type*} [TopologicalSpace M'] [T2Space M'] [ChartedSpace H M']
   [IsManifold I ∞ M']
 
-/-- The Ricci tensor of the disjoint union of metrics `g₁` and `g₂` at a point of `M` is the Ricci
-tensor of `g₁` there. -/
-@[simp]
-theorem ricciTensor_sumTangentSpace_inl
-    (g₂ : ContMDiffRiemannianMetric I ∞ E (fun y : M' ↦ TangentSpace I y))
-    (x : M) (u v : TangentSpace I x) :
-    (g.sumTangentSpace g₂).ricciTensor (Sum.inl x) u v = g.ricciTensor x u v := by
-  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-  let _ : RiemannianBundle (fun y : M' ↦ TangentSpace I y) := ⟨g₂.toRiemannianMetric⟩
-  let _ : RiemannianBundle (fun p : M ⊕ M' ↦ TangentSpace I p) :=
-    ⟨(g.sumTangentSpace g₂).toRiemannianMetric⟩
-  simp only [ricciTensor_def]
-  have h := (g.isLocalRiemannianIsometry_sumInl g₂).ricciTensor_mfderiv x u v
-  have hu : mfderiv I I (Sum.inl : M → M ⊕ M') x u = u := by
-    rw [mfderiv_sumInl (p := Sum.inl x)]
-    rfl
-  have hv : mfderiv I I (Sum.inl : M → M ⊕ M') x v = v := by
-    rw [mfderiv_sumInl (p := Sum.inl x)]
-    rfl
-  rw [hu, hv] at h
-  exact h
-
-/-- The Ricci tensor of the disjoint union of metrics `g₁` and `g₂` at a point of `M'` is the
-Ricci tensor of `g₂` there. -/
-@[simp]
-theorem ricciTensor_sumTangentSpace_inr
-    (g₂ : ContMDiffRiemannianMetric I ∞ E (fun y : M' ↦ TangentSpace I y))
-    (y : M') (u v : TangentSpace I y) :
-    (g.sumTangentSpace g₂).ricciTensor (Sum.inr y) u v = g₂.ricciTensor y u v := by
-  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-  let _ : RiemannianBundle (fun y : M' ↦ TangentSpace I y) := ⟨g₂.toRiemannianMetric⟩
-  let _ : RiemannianBundle (fun p : M ⊕ M' ↦ TangentSpace I p) :=
-    ⟨(g.sumTangentSpace g₂).toRiemannianMetric⟩
-  simp only [ricciTensor_def]
-  have h := (g.isLocalRiemannianIsometry_sumInr g₂).ricciTensor_mfderiv y u v
-  have hu : mfderiv I I (Sum.inr : M' → M ⊕ M') y u = u := by
-    rw [mfderiv_sumInr (M := M) (q' := y)]
-    rfl
-  have hv : mfderiv I I (Sum.inr : M' → M ⊕ M') y v = v := by
-    rw [mfderiv_sumInr (M := M) (q' := y)]
-    rfl
-  rw [hu, hv] at h
-  exact h
-
 /-- The disjoint union of two metrics has positive Ricci curvature exactly when both metrics
 do. -/
 @[simp]
@@ -319,15 +259,15 @@ theorem hasPositiveRicciCurvature_sumTangentSpace_iff
     (g₂ : ContMDiffRiemannianMetric I ∞ E (fun y : M' ↦ TangentSpace I y)) :
     (g.sumTangentSpace g₂).HasPositiveRicciCurvature ↔
       g.HasPositiveRicciCurvature ∧ g₂.HasPositiveRicciCurvature := by
-  constructor
-  · intro h
-    refine ⟨fun x v hv ↦ ?_, fun y v hv ↦ ?_⟩
-    · simpa only [ricciTensor_sumTangentSpace_inl g g₂ x v v] using h (Sum.inl x) v hv
-    · simpa only [ricciTensor_sumTangentSpace_inr g g₂ y v v] using h (Sum.inr y) v hv
-  · rintro ⟨h₁, h₂⟩ p v hv
-    rcases p with x | y
-    · simpa only [ricciTensor_sumTangentSpace_inl g g₂ x v v] using h₁ x v hv
-    · simpa only [ricciTensor_sumTangentSpace_inr g g₂ y v v] using h₂ y v hv
+  simp only [hasPositiveRicciCurvature_iff, Sum.forall]
+  have hinl : ∀ (x : M) (v : TangentSpace I (Sum.inl x)),
+      ((g.sumTangentSpace g₂).ricciTensor (Sum.inl x)) v v = (g.ricciTensor x) v v :=
+    fun x v ↦ ricciTensor_sumTangentSpace_inl g g₂ x v v
+  have hinr : ∀ (y : M') (v : TangentSpace I (Sum.inr y)),
+      ((g.sumTangentSpace g₂).ricciTensor (Sum.inr y)) v v = (g₂.ricciTensor y) v v :=
+    fun y v ↦ ricciTensor_sumTangentSpace_inr g g₂ y v v
+  simp only [hinl, hinr]
+  rfl
 
 variable {g} in
 /-- The disjoint union of two metrics of positive Ricci curvature has positive Ricci curvature. -/
@@ -338,7 +278,5 @@ theorem HasPositiveRicciCurvature.sumTangentSpace
   (hasPositiveRicciCurvature_sumTangentSpace_iff g g₂).2 ⟨h, h₂⟩
 
 end Sum
-
-
 
 end Bundle.ContMDiffRiemannianMetric

@@ -46,6 +46,8 @@ differential, so its scalar curvature at `(x, t)` is that of the metric at `(x, 
 * `Bundle.ContMDiffRiemannianMetric.isLocalRiemannianIsometry_restrict_of_inner_mfderiv_eq`
   and `Bundle.ContMDiffRiemannianMetric.riemannCurvatureNorm_eq_of_inner_mfderiv_eq`: an
   agreeing metric gives a local isometry on the open set and transfers the full curvature norm.
+* `Bundle.ContMDiffRiemannianMetric.ricciTensor_restrictOpenTangentSpace`: the Ricci tensor of the
+  restricted metric is the Ricci tensor of the metric.
 * `Bundle.ContMDiffRiemannianMetric.scalarCurvature_restrictOpenTangentSpace`: the scalar
   curvature of the restricted metric is the scalar curvature of the metric.
 * `Bundle.ContMDiffRiemannianMetric.scalarCurvature_eq_of_eventually_inner_eq`: metrics that agree
@@ -258,6 +260,28 @@ theorem isLocalRiemannianIsometry_restrict_of_inner_mfderiv_eq [IsManifold I 1 M
 end Map
 
 variable [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M]
+
+/-- The Ricci tensor of the restriction of a metric to an open submanifold is the restriction of
+the Ricci tensor. -/
+@[simp]
+theorem ricciTensor_restrictOpenTangentSpace
+    (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)) (U : Opens M)
+    (x : U) (v w : TangentSpace I x) :
+    (g.restrictOpenTangentSpace U).ricciTensor x v w =
+      g.ricciTensor (x : M) (mfderiv I I (Subtype.val : U → M) x v)
+        (mfderiv I I (Subtype.val : U → M) x w) := by
+  have hmet : g.restrictOpenTangentSpace U =
+      g.pullback (Subtype.val : U → M) contMDiff_subtypeVal
+        (TauCeti.Manifold.mfderiv_subtype_val_injective (I := I)) :=
+    g.restrictOpenTangentSpace_eq_pullback U
+  rw [hmet]
+  let _ : RiemannianBundle (fun x : U ↦ TangentSpace I x) :=
+    ⟨(g.pullback (Subtype.val : U → M) contMDiff_subtypeVal
+      (TauCeti.Manifold.mfderiv_subtype_val_injective (I := I))).toRiemannianMetric⟩
+  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  simp only [ricciTensor_def]
+  rw [ricciTensor_pullback_of_isInvertible g contMDiff_subtypeVal
+    (fun y ↦ TauCeti.Manifold.isInvertible_mfderiv_subtype_val (I := I) y) x v w]
 
 /-- **Scalar curvature is local.** The scalar curvature of the restriction of a metric `g` to an
 open submanifold `U` is the scalar curvature of `g` at each point of `U`. -/
