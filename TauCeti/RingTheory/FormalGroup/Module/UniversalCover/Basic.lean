@@ -52,7 +52,7 @@ a global instance: use `letI := ρ.isComm` and `letI := ρ.topNilpotentPointModu
   continuously on the universal cover.
 * `TauCeti.FormalModule.universalCoverProj_zero_surjective`: if `a` acts surjectively on `F(S)`,
   the zeroth coordinate, from the universal cover to `F(S)`, is surjective.
-* `TauCeti.FormalModule.bijective_universalCoverProj_zero`: if `a` acts bijectively on `F(S)`, this
+* `TauCeti.FormalModule.universalCoverProj_zero_bijective`: if `a` acts bijectively on `F(S)`, this
   coordinate is bijective.
 
 ## References
@@ -216,7 +216,7 @@ theorem universalCoverProj_zero_surjective
 
 /-- If `a` acts bijectively on the points over `S`, a point of the universal cover along `a` is
 determined by its zeroth coordinate, which is arbitrary. -/
-theorem bijective_universalCoverProj_zero
+theorem universalCoverProj_zero_bijective
     (hb : Function.Bijective ((ρ.act a).toTopNilpotentPointHom S)) :
     Function.Bijective (ρ.universalCoverProj a S 0) := by
   let _ := ρ.isComm

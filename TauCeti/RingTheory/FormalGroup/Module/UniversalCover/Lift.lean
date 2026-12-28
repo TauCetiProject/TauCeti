@@ -54,20 +54,6 @@ variable {S T : Type*} [CommRing S] [Algebra R S] [UniformSpace S] [IsUniformAdd
   [CommRing T] [Algebra R T] [UniformSpace T] [IsUniformAddGroup T]
   [CompleteSpace T] [T2Space T] [IsTopologicalRing T] [IsLinearTopology T T]
 
-/-- If the series of `a` becomes `X ^ q` over `T`, with `q` positive, and every element of `T` has
-exactly one `q`-th root, then `a` acts bijectively on the points over `T`. -/
-theorem bijective_toTopNilpotentPointHom_act_of_map_eq_X_pow {q : ℕ} (hq : q ≠ 0)
-    (h : (ρ.act a).toPowerSeries.map (algebraMap R T) = PowerSeries.X ^ q)
-    (hT : Function.Bijective fun t : T ↦ t ^ q) :
-    Function.Bijective ((ρ.act a).toTopNilpotentPointHom T) := by
-  refine ⟨fun x y hxy ↦ TopNilpotentPoint.ext (hT.injective ?_), fun x ↦ ?_⟩
-  · simpa only [FormalGroupHom.val_toTopNilpotentPointHom_of_map_eq_X_pow _ h] using
-      congrArg TopNilpotentPoint.val hxy
-  · obtain ⟨t, ht : t ^ q = x.val⟩ := hT.surjective x.val
-    refine ⟨⟨t, (isTopologicallyNilpotent_pow_iff hq).1 (ht ▸ x.hasEval)⟩, TopNilpotentPoint.ext ?_⟩
-    rw [FormalGroupHom.val_toTopNilpotentPointHom_of_map_eq_X_pow _ h]
-    exact ht
-
 variable (φ : S →A[R] T)
   (ha : IsTopologicallyNilpotent (φ (algebraMap R S (algebraMap A R a))))
   (hker : ∀ U ∈ 𝓝 (0 : S), ∃ n : ℕ, ((RingHom.ker (φ : S →+* T) ^ n : Ideal S) : Set S) ⊆ U)
@@ -90,10 +76,11 @@ def topNilpotentPointLift :
   (ρ.universalCoverProj a S 0).toLinearMap ∘ₗ
     (ρ.universalCoverReductionEquiv φ ha hker hφ hφs).symm.toLinearEquiv.toLinearMap ∘ₗ
       (LinearEquiv.ofBijective (ρ.universalCoverProj a T 0).toLinearMap
-        (ρ.bijective_universalCoverProj_zero hb)).symm.toLinearMap
+        (ρ.universalCoverProj_zero_bijective hb)).symm.toLinearMap
 
 /-- The lift of the reduction of the zeroth coordinate of a compatible system over `S` is this
 coordinate. -/
+@[simp]
 theorem topNilpotentPointLift_map_coe_zero (x : ρ.universalCover a S) :
     ρ.topNilpotentPointLift φ ha hker hφ hφs hb
       (TopNilpotentPoint.map F φ ((x : ℕ → F.TopNilpotentPoint S) 0)) =
@@ -102,7 +89,7 @@ theorem topNilpotentPointLift_map_coe_zero (x : ρ.universalCover a S) :
   let _ := ρ.topNilpotentPointModule S
   let _ := ρ.topNilpotentPointModule T
   have h : (LinearEquiv.ofBijective (ρ.universalCoverProj a T 0).toLinearMap
-      (ρ.bijective_universalCoverProj_zero hb)).symm
+      (ρ.universalCoverProj_zero_bijective hb)).symm
         (TopNilpotentPoint.map F φ ((x : ℕ → F.TopNilpotentPoint S) 0)) =
       ρ.mapUniversalCover a φ x := by
     rw [LinearEquiv.symm_apply_eq]
@@ -115,7 +102,7 @@ include ha hker hφ hφs hb in
 private theorem exists_map_coe_zero_eq (x : F.TopNilpotentPoint T) :
     ∃ y : ρ.universalCover a S,
       TopNilpotentPoint.map F φ ((y : ℕ → F.TopNilpotentPoint S) 0) = x := by
-  obtain ⟨z, rfl⟩ := (ρ.bijective_universalCoverProj_zero hb).surjective x
+  obtain ⟨z, rfl⟩ := (ρ.universalCoverProj_zero_bijective hb).surjective x
   refine ⟨(ρ.universalCoverReductionEquiv φ ha hker hφ hφs).symm z, ?_⟩
   rw [← coe_mapUniversalCover, mapUniversalCover_universalCoverReductionEquiv_symm,
     universalCoverProj_apply]
@@ -144,7 +131,7 @@ theorem eq_topNilpotentPointLift
   let _ := ρ.topNilpotentPointModule S
   let _ := ρ.topNilpotentPointModule T
   refine LinearMap.ext fun x ↦ ?_
-  obtain ⟨z, rfl⟩ := (ρ.bijective_universalCoverProj_zero hb).surjective x
+  obtain ⟨z, rfl⟩ := (ρ.universalCoverProj_zero_bijective hb).surjective x
   let y : ρ.universalCover a S := ⟨fun n ↦ s ((z : ℕ → F.TopNilpotentPoint T) n),
     ρ.mem_universalCover.2 fun n ↦ by rw [← map_smul, smul_universalCover_coe_succ]⟩
   have h := ρ.topNilpotentPointLift_map_coe_zero φ ha hker hφ hφs hb y

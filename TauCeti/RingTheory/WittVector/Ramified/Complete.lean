@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdicCompletion.Basic
+public import Mathlib.Topology.Algebra.Algebra
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.WittVector.Ramified.Teichmuller
 public import TauCeti.RingTheory.WittVector.Ramified.Truncated
 public import TauCeti.RingTheory.WittVector.Ramified.Verschiebung
 import TauCeti.RingTheory.AdicCompletion.Coordinates
 import TauCeti.RingTheory.Ideal.Span.Pair
-import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
+import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 /-!
 # The `(π, [ϖ])`-adic topology on ramified Witt vectors
@@ -34,6 +35,15 @@ the `ϖ`-adic topology, and that `W_O(A)` is `(π, [ϖ])`-adically complete when
   `(π, [ϖ])`-adically complete.
 * `TauCeti.RamifiedWittVector.adicTopology_span_algebraMap_self_teichmuller_eq_induced_coeff`: the
   `(π, [ϖ])`-adic topology is the product topology on coordinates.
+* `TauCeti.RamifiedWittVector.continuous_coeff`: each coordinate is continuous.
+* `TauCeti.RamifiedWittVector.ghostComponentZeroContinuousAlgHom`: the continuous reduction.
+  Its evaluation, surjectivity, openness and kernel estimate are given by
+  `TauCeti.RamifiedWittVector.ghostComponentZeroContinuousAlgHom_apply`,
+  `TauCeti.RamifiedWittVector.ghostComponentZeroContinuousAlgHom_surjective`,
+  `TauCeti.RamifiedWittVector.isOpenMap_ghostComponentZeroContinuousAlgHom` and
+  `TauCeti.RamifiedWittVector.exists_ker_ghostComponentZeroContinuousAlgHom_pow_subset`.
+* `TauCeti.RamifiedWittVector.exists_ker_ghostComponent_zero_pow_subset`: the kernel powers
+  tend to zero.
 * `TauCeti.RamifiedWittVector.isOpenMap_ghostComponent_zero`: the reduction `W_O(A) → A` is open.
 * `TauCeti.RamifiedWittVector.isTopologicallyNilpotent_iff_coeff_zero`: topological nilpotence is
   detected by the zeroth coordinate.
@@ -199,29 +209,22 @@ include hI hϖ
 continuous from the `(π, [ϖ])`-adic to the `ϖ`-adic topology. -/
 theorem continuous_coeff (hπ : algebraMap O A π = 0) (hA : Function.Surjective fun a : A ↦ a ^ q)
     (n : ℕ) : Continuous fun x : W A ↦ x.coeff n := by
+  rw [IsAdic] at hI hϖ
   have h := Eq.trans hI (adicTopology_span_algebraMap_self_teichmuller_eq_induced_coeff hπ hA ϖ)
-  rw [← show _ = (span {ϖ}).adicTopology from hϖ] at h
+  rw [← hϖ] at h
   exact (continuous_apply n).comp (continuous_iff_le_induced.2 h.le)
 
 /-- The zeroth ghost component, which is the zeroth coordinate, is open from the `(π, [ϖ])`-adic to
-the `ϖ`-adic topology. -/
-theorem isOpenMap_ghostComponent_zero : IsOpenMap (ghostComponent 0 : W A →ₐ[O] A) := by
-  have : IsTopologicalRing A := by
-    have h := (span {ϖ}).nonarchimedean.toIsTopologicalRing
-    rwa [← show _ = (span {ϖ}).adicTopology from hϖ] at h
-  have : IsTopologicalRing (W A) := by
-    have h := (span {algebraMap O (W A) π, teichmuller ϖ}).nonarchimedean.toIsTopologicalRing
-    rwa [← show _ = Ideal.adicTopology _ from hI] at h
-  refine (IsTopologicalAddGroup.isOpenMap_iff_nhds_zero
-    (f := ((ghostComponent 0 : W A →ₐ[O] A) : W A →+ A))).2 ?_
-  refine (hI.hasBasis_nhds_zero.map _).ge_iff.2 fun n _ ↦
-    Filter.mem_of_superset (hϖ.hasBasis_nhds_zero.mem_of_mem (i := n) trivial) fun x hx ↦ ?_
-  rw [SetLike.mem_coe, span_singleton_pow, mem_span_singleton'] at hx
-  obtain ⟨c, rfl⟩ := hx
-  exact ⟨teichmuller c * teichmuller ϖ ^ n,
-    mul_mem_left _ _ (pow_mem_pow (subset_span (by simp)) n), by
-      rw [← map_pow teichmuller, ← map_mul teichmuller]
-      exact (ghostComponent_zero _).trans (coeff_zero_teichmuller _)⟩
+the `ϖ`-adic topology when `π = 0` in `A`. -/
+theorem isOpenMap_ghostComponent_zero (hπ : algebraMap O A π = 0) :
+    IsOpenMap (ghostComponent 0 : W A →ₐ[O] A) := by
+  let f := ((ghostComponent 0 : W A →ₐ[O] A) : W A →+* A)
+  have hsurj : Function.Surjective f :=
+    fun x ↦ ⟨teichmuller x, by rw [RingHom.coe_coe, ghostComponent_zero, coeff_zero_teichmuller]⟩
+  have hmap : (span {algebraMap O (W A) π, teichmuller ϖ}).map f = span {ϖ} := by
+    rw [Ideal.map_span, Set.image_insert_eq, Set.image_singleton]
+    simp [f, AlgHomClass.commutes, hπ]
+  exact (hI.isOpenQuotientMap_of_surjective hsurj (hmap ▸ hϖ)).isOpenMap
 
 omit [TopologicalSpace A] hϖ in
 /-- Every neighbourhood of zero in `W_O(A)` contains a power of the kernel of the zeroth ghost
@@ -245,20 +248,54 @@ topologically nilpotent for the `ϖ`-adic topology. -/
 theorem isTopologicallyNilpotent_iff_coeff_zero (hπ : algebraMap O A π = 0)
     (hA : Function.Surjective fun a : A ↦ a ^ q) {x : W A} :
     IsTopologicallyNilpotent x ↔ IsTopologicallyNilpotent (x.coeff 0) := by
-  have : IsTopologicalRing (W A) := by
-    have h := (span {algebraMap O (W A) π, teichmuller ϖ}).nonarchimedean.toIsTopologicalRing
-    rwa [← show _ = Ideal.adicTopology _ from hI] at h
-  have : IsLinearTopology (W A) (W A) := by
-    have h := (span {algebraMap O (W A) π, teichmuller ϖ}).isLinearTopology
-    rwa [← show _ = Ideal.adicTopology _ from hI] at h
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have h' := (continuous_coeff hI hϖ hπ hA 0).tendsto 0 |>.comp h
-    simpa [IsTopologicallyNilpotent, Function.comp_def, ← ghostComponent_zero] using h'
-  · refine IsLinearTopology.isTopologicallyNilpotent_of_map
-      (f := ((ghostComponent 0 : W A →ₐ[O] A) : W A →+* A)) (isOpenMap_ghostComponent_zero hI hϖ)
-      (fun _ ↦ Ideal.isTopologicallyNilpotent_of_mem fun U hU ↦
-        exists_ker_ghostComponent_zero_pow_subset hI hπ hA hU) ?_
-    simpa using h
+  rw [hI.isTopologicallyNilpotent_iff_mem_radical, hϖ.isTopologicallyNilpotent_iff_mem_radical,
+    Ideal.mem_radical_iff, Ideal.mem_radical_iff]
+  refine exists_congr fun k ↦ ?_
+  have h := mem_span_algebraMap_self_pow_teichmuller_pow_iff hπ hA
+    (ϖ := ϖ) (x := x ^ k) (n := 1) (m := 1)
+  simpa [← ghostComponent_zero, mem_span_singleton] using h
+
+omit hI hϖ
+
+/-- The zeroth ghost component as a continuous algebra map. -/
+noncomputable def ghostComponentZeroContinuousAlgHom
+    (hI : IsAdic (span {algebraMap O (W A) π, teichmuller ϖ})) (hϖ : IsAdic (span {ϖ}))
+    (hπA : algebraMap O A π = 0) (hA : Function.Surjective fun a : A ↦ a ^ q) :
+    W A →A[O] A :=
+  ⟨ghostComponent 0, (continuous_coeff hI hϖ hπA hA 0).congr fun x ↦ (ghostComponent_zero x).symm⟩
+
+/-- The continuous reduction takes the zeroth Witt coordinate. -/
+@[simp]
+theorem ghostComponentZeroContinuousAlgHom_apply
+    (hI : IsAdic (span {algebraMap O (W A) π, teichmuller ϖ})) (hϖ : IsAdic (span {ϖ}))
+    (hπA : algebraMap O A π = 0) (hA : Function.Surjective fun a : A ↦ a ^ q)
+    (x : W A) :
+    ghostComponentZeroContinuousAlgHom hI hϖ hπA hA x = x.coeff 0 :=
+  ghostComponent_zero x
+
+/-- The Teichmüller representatives show that the continuous reduction is surjective. -/
+theorem ghostComponentZeroContinuousAlgHom_surjective
+    (hI : IsAdic (span {algebraMap O (W A) π, teichmuller ϖ})) (hϖ : IsAdic (span {ϖ}))
+    (hπA : algebraMap O A π = 0) (hA : Function.Surjective fun a : A ↦ a ^ q) :
+    Function.Surjective (ghostComponentZeroContinuousAlgHom hI hϖ hπA hA) :=
+  fun x ↦ ⟨teichmuller x, by simp⟩
+
+/-- The continuous reduction is open. -/
+theorem isOpenMap_ghostComponentZeroContinuousAlgHom
+    (hI : IsAdic (span {algebraMap O (W A) π, teichmuller ϖ})) (hϖ : IsAdic (span {ϖ}))
+    (hπA : algebraMap O A π = 0) (hA : Function.Surjective fun a : A ↦ a ^ q) :
+    IsOpenMap (ghostComponentZeroContinuousAlgHom hI hϖ hπA hA) :=
+  isOpenMap_ghostComponent_zero hI hϖ hπA
+
+/-- Every neighbourhood of zero contains a power of the kernel of the continuous reduction. -/
+theorem exists_ker_ghostComponentZeroContinuousAlgHom_pow_subset
+    (hI : IsAdic (span {algebraMap O (W A) π, teichmuller ϖ})) (hϖ : IsAdic (span {ϖ}))
+    (hπA : algebraMap O A π = 0) (hA : Function.Surjective fun a : A ↦ a ^ q)
+    (U : Set (W A)) (hU : U ∈ 𝓝 0) :
+    let f : W A →+* A := (ghostComponentZeroContinuousAlgHom hI hϖ hπA hA).toAlgHom.toRingHom
+    let K : Ideal (W A) := RingHom.ker f
+    ∃ n : ℕ, (↑(K ^ n) : Set (W A)) ⊆ U :=
+  exists_ker_ghostComponent_zero_pow_subset hI hπA hA hU
 
 end Topology
 
