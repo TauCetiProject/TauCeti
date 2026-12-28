@@ -56,6 +56,8 @@ These counts are what compare the `S`-invariant characters of `Γ` with the char
 * `TauCeti.exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime`: a left coset `g H` of a
   subgroup of order coprime to `|S|` with `s • g ∈ g H` for all `s` (for `S`-invariant `H`, an
   `S`-invariant coset) meets `C_Γ(S)`.
+* `TauCeti.exists_mem_centralizer_inv_mul_mem_of_coprime`: the same for a subgroup `K` acting by
+  conjugation, whose fixed points are the centralizer of `K`.
 * `TauCeti.bijOn_conjClasses_map_subtype_fixedPoints_subgroup_of_coprime` and
   `TauCeti.natCard_conjClasses_fixedPoints_subgroup_eq_natCard_invariant_conjClasses_of_coprime`:
   the conjugacy classes of `C_Γ(S)` correspond to the `S`-invariant conjugacy classes of `Γ`.
@@ -313,6 +315,27 @@ theorem exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime {H : Subgroup Γ}
       Group.isSolvable_of_isSolvable_injective (Subgroup.inclusion_injective hle))
     hg₀
   exact ⟨c, hc, hle hgc⟩
+
+/-- **Coprime centralizers cover fixed cosets.** Let `K` and `H` be subgroups of coprime order, one
+of them solvable. If `g⁻¹ * (k * g * k⁻¹) ∈ H` for every `k ∈ K`, then the coset `g H` contains an
+element centralizing `K`. This is `exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime` for the
+conjugation action of `K`. -/
+theorem exists_mem_centralizer_inv_mul_mem_of_coprime {K H : Subgroup Γ}
+    (hcop : Nat.Coprime (Nat.card K) (Nat.card H))
+    (hsolv : Group.IsSolvable K ∨ Group.IsSolvable H)
+    {g : Γ} (hg : ∀ k ∈ K, g⁻¹ * (k * g * k⁻¹) ∈ H) :
+    ∃ c ∈ Subgroup.centralizer (K : Set Γ), g⁻¹ * c ∈ H := by
+  let S : Subgroup (ConjAct Γ) := K.map (ConjAct.toConjAct : Γ ≃* ConjAct Γ).toMonoidHom
+  let e : K ≃* S := (ConjAct.toConjAct : Γ ≃* ConjAct Γ).subgroupMap K
+  obtain ⟨c, hc, hgc⟩ := exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime (S := S) (g := g)
+    (Nat.card_congr e.toEquiv ▸ hcop)
+    (hsolv.imp_left fun (_ : Group.IsSolvable K) ↦
+      Group.isSolvable_of_isSolvable_injective (f := e.symm.toMonoidHom) e.symm.injective)
+    fun s ↦ by
+      obtain ⟨k, rfl⟩ := e.surjective s
+      exact hg k k.property
+  refine ⟨c, Subgroup.mem_centralizer_iff.mpr fun k hk ↦ mul_inv_eq_iff_eq_mul.mp ?_, hgc⟩
+  exact (FixedPoints.mem_subgroup S Γ c).mp hc (e ⟨k, hk⟩)
 
 end Translation
 

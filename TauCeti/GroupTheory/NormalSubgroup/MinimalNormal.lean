@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.SetLike.Fintype
 public import Mathlib.GroupTheory.GroupAction.ConjAct
+public import Mathlib.GroupTheory.Nilpotent
 public import Mathlib.GroupTheory.PGroup
 public import Mathlib.GroupTheory.Solvable
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
@@ -53,6 +54,10 @@ in `N`.
   subgroup is isomorphic to `(ZMod p)^k` for a prime `p`.
 * `Subgroup.IsMinimalNormal.prime_exponent`: a finite solvable minimal normal subgroup has prime
   exponent.
+* `Subgroup.IsMinimalNormal.exponent_eq_of_isPGroup`: a finite minimal normal `p`-subgroup has
+  exponent `p`.
+* `Subgroup.IsMinimalNormal.le_centralizer_of_isNilpotent`: a nilpotent normal subgroup centralizes
+  every minimal normal subgroup.
 * `Subgroup.IsMinimalNormal.isMulCommutative`: a solvable minimal normal subgroup is commutative.
 * `Subgroup.exists_isPGroup_le_le_normalizer`: a nontrivial finite solvable subgroup normalizes a
   nontrivial `p`-subgroup of itself.
@@ -234,6 +239,31 @@ theorem prime_exponent [Finite N] [Group.IsSolvable N] (hN : N.IsMinimalNormal) 
   have hdvd : Monoid.exponent N ∣ p := Monoid.exponent_dvd_of_forall_pow_eq_one fun x ↦
     e.injective <| funext fun i ↦ by simp [← toAdd_eq_zero]
   exact (hp.eq_one_or_self_of_dvd _ hdvd).resolve_left (Monoid.one_lt_exponent).ne' ▸ hp
+
+/-- A finite minimal normal `p`-subgroup has exponent `p`. -/
+theorem exponent_eq_of_isPGroup [Finite N] {p : ℕ} [hp : Fact p.Prime] (hN : N.IsMinimalNormal)
+    (hNp : IsPGroup p N) : Monoid.exponent N = p := by
+  have : Group.IsNilpotent N := hNp.isNilpotent
+  obtain ⟨n, hn⟩ := IsPGroup.iff_card.mp hNp
+  exact (Nat.prime_dvd_prime_iff_eq hN.prime_exponent hp.out).mp
+    (hN.prime_exponent.dvd_of_dvd_pow (hn ▸ Group.exponent_dvd_nat_card))
+
+/-- A nilpotent normal subgroup `K` centralizes every minimal normal subgroup `N`: if `K` contains
+`N`, then `N` meets the centre of `K`, which is normal in `G`, so `N` lies in it. -/
+theorem le_centralizer_of_isNilpotent {K : Subgroup G} [K.Normal] [Group.IsNilpotent K]
+    (hN : N.IsMinimalNormal) : K ≤ centralizer (N : Set G) := by
+  refine (hN.le_or_le_centralizer ‹K.Normal›).elim (fun hNK ↦ ?_) id
+  have := hN.normal
+  have hbot : N.subgroupOf K ⊓ center K ≠ ⊥ :=
+    Group.IsNilpotent.inf_center_ne_bot_of_normal fun h ↦
+      hN.ne_bot ((subgroupOf_eq_bot.mp h).eq_bot_of_le hNK)
+  have hle : N ≤ (center K).map K.subtype := by
+    refine (hN.le_or_disjoint inferInstance).resolve_right fun hdisj ↦ hbot (eq_bot_iff.mpr ?_)
+    exact fun z hz ↦ Subtype.ext (disjoint_def.mp hdisj (mem_subgroupOf.mp (mem_inf.mp hz).1)
+      (mem_map_of_mem K.subtype (mem_inf.mp hz).2))
+  refine fun x hx ↦ mem_centralizer_iff.mpr fun y hy ↦ ?_
+  obtain ⟨z, hz, rfl⟩ := mem_map.mp (hle hy)
+  exact congr(($(mem_center_iff.mp hz ⟨x, hx⟩) : G)).symm
 
 end Subgroup.IsMinimalNormal
 
