@@ -150,14 +150,6 @@ theorem classify_over (X : EllObj B) (α : P.obj (op X)) : h.classify X α ≫ f
     h.isFppfLocallyPullback (fun g α ↦ by rw [h.classify_natural, Category.assoc])
     (fun g _ ↦ g.base_structureMap) (by rw [h.classify_self, h.comp_structureMap])) X) α
 
-/-- A morphism out of `M` is determined by its composite with `q`. -/
-theorem hom_ext {Z : Scheme.{u}} {φ ψ : M ⟶ Z} (hq : q ≫ φ = q ≫ ψ) : φ = ψ := by
-  refine (h.isUniversalOver (𝟙 M) (pullback.fst q (𝟙 M) ≫ q ≫ φ) fun k l c hk hl _ ↦ ?_).unique
-    ?_ ?_
-  · rw [pullback.lift_fst_assoc, pullback.lift_fst_assoc, reassoc_of% hk, reassoc_of% hl]
-  · rw [pullback.condition_assoc, Category.id_comp]
-  · rw [hq, pullback.condition_assoc, Category.id_comp]
-
 /-- The classifying morphisms have the universal property of a coarse moduli scheme over every open
 subscheme of `M`. -/
 theorem existsUnique_classify {O Z : Scheme.{u}} (i : O ⟶ M) [IsOpenImmersion i]

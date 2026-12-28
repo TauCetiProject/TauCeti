@@ -72,7 +72,10 @@ of `V`: the universal level structure is classified by an isomorphism. -/
 theorem isIso_classify_homEquiv_id (C : CoarseModuliData P) :
     IsIso (C.classify V (r.homEquiv (𝟙 V))) := by
   have h := (ofRepresentableBy r).classify_map C (Iso.refl P).hom V (r.homEquiv (𝟙 V))
-  rw [ofRepresentableBy_classify_homEquiv_id, ← mapIso_hom] at h
-  exact (Category.id_comp _).symm.trans h ▸ Iso.isIso_hom _
+  rw [ofRepresentableBy_classify_homEquiv_id, ← mapIso_hom, Iso.refl_hom, NatTrans.id_app,
+    types_id_apply] at h
+  -- the coarse moduli scheme of `ofRepresentableBy r` is `V.base`, by definition
+  rw [← (Category.id_comp _).symm.trans h]
+  exact Iso.isIso_hom _
 
 end TauCeti.AlgebraicGeometry.CoarseModuliData

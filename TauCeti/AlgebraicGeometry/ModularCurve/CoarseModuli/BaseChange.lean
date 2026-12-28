@@ -419,10 +419,10 @@ private theorem commutesWithBaseChange_of_natCast_ne_zero {N : ℕ} (h3 : 3 ≤ 
     fun (_ : Scheme.IsInvertibleOn _ B') ↦ .of_hom (i ≫ pullback.snd f p))
   refine ⟨_, Iso.refl _, h'.coarseModuliData, h.coarseModuliData, ?_⟩
   have hb : h'.coarseModuliData.baseChangeMap h.coarseModuliData (𝟙 _) = pullback.fst f p := by
-    refine h'.hom_ext (.trans ?_ h₁.symm)
-    refine (congrArg (· ≫ _) h'.classify_self).symm.trans ?_
-    exact (h'.coarseModuliData.classify_baseChangeMap h.coarseModuliData (𝟙 _) _ _).trans
-      (h.classify_map (V.pullbackHom p))
+    refine (h'.coarseModuliData.epi_classify h'.isFppfLocallyPullback).left_cancellation _ _ ?_
+    rw [CoarseModuliData.classify_baseChangeMap, NatTrans.id_app, types_id_apply]
+    exact (h.classify_map (V.pullbackHom p)).trans
+      (h₁.symm.trans (congrArg (· ≫ _) h'.classify_self).symm)
   rw [Iso.refl_hom, hb]
   exact hM
 
@@ -434,10 +434,12 @@ private theorem commutesWithBaseChange_basicOpen (N : ℕ) (hN : N = 3 ∨ N = 4
   obtain rfl | rfl := hN
   · refine ⟨_, Iso.refl _, C₁, C, ?_⟩
     rwa [show C₁.baseChangeMap C _ = ι₁ from C₁.hom_ext fun X α ↦ by
-      rw [h₁, CoarseModuliData.classify_baseChangeMap]; rfl]
+      rw [h₁, CoarseModuliData.classify_baseChangeMap, Iso.refl_hom, NatTrans.id_app,
+        types_id_apply]]
   · refine ⟨_, Iso.refl _, C₂, C, ?_⟩
     rwa [show C₂.baseChangeMap C _ = ι₂ from C₂.hom_ext fun X α ↦ by
-      rw [h₂, CoarseModuliData.classify_baseChangeMap]; rfl]
+      rw [h₂, CoarseModuliData.classify_baseChangeMap, Iso.refl_hom, NatTrans.id_app,
+        types_id_apply]]
 
 /-- The flat case, by reduction to the open subschemes `B[1/3]` and `B[1/4]`. -/
 private theorem commutesWithBaseChange_of_flat [Flat p] : CommutesWithBaseChange P p := by
