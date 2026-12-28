@@ -67,8 +67,11 @@ theorem natCard_linearMap_injective (K W V : Type*) [DivisionRing K] [Finite K]
   have : Finite V := Module.finite_of_finite K
   let b := finBasis K W
   let e : (W →ₗ[K] V) ≃ (Fin (finrank K W) → V) := (b.constr ℕ).symm.toEquiv
+  have he (φ : W →ₗ[K] V) : e φ = φ ∘ b := funext fun i ↦ b.constr_symm_apply ℕ φ i
   have h (φ : W →ₗ[K] V) : Function.Injective φ ↔ LinearIndependent K (e φ) := by
-    refine ⟨fun hφ ↦ b.linearIndependent.map' φ (LinearMap.ker_eq_bot.mpr hφ), fun hφ ↦ ?_⟩
+    refine ⟨fun hφ ↦ ?_, fun hφ ↦ ?_⟩
+    · rw [he]
+      exact b.linearIndependent.map' φ (LinearMap.ker_eq_bot.mpr hφ)
     simpa [e] using b.injective_constr_of_linearIndependent (R₂ := ℕ) hφ
   rw [Nat.card_congr (e.subtypeEquiv (q := fun v ↦ LinearIndependent K v) h),
     natCard_linearIndependent, Nat.card_fin]

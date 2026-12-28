@@ -27,6 +27,9 @@ those of `f` and `g`, this coprimality passes to iterated products. For `f` nilp
 bijective, it also identifies the two summands of the Fitting decomposition of a conjugate of
 `f × g` with the images of the two factors.
 
+The endomorphisms of `V × W` that extend a given endomorphism of `V` need not be products: they are
+the block upper triangular ones, with an arbitrary map `W → V` as off-diagonal block.
+
 ## Main declarations
 
 * `Module.End.prodMap_pow`: a power of `f.prodMap g` is the product of the powers.
@@ -51,6 +54,8 @@ bijective, it also identifies the two summands of the Fitting decomposition of a
   and `b` commuting with `g`.
 * `Module.End.isCoprime_minpoly_prodMap`: a polynomial coprime to the minimal polynomials of `f`
   and `g` is coprime to the minimal polynomial of `f × g`.
+* `LinearEquiv.endExtensionEquiv`: for `e : (V × W) ≃ₗ[K] M`, the endomorphisms of `M` extending a
+  given endomorphism of `V` correspond to pairs of blocks `W → V` and `W → W`.
 * `LinearEquiv.apply_mem_iSup_ker_pow_conj_prodMap_iff`,
   `LinearEquiv.apply_mem_iInf_range_pow_conj_prodMap_iff`: for `f` nilpotent and `g` bijective,
   the generalized kernel and the stable range of `e.conj (f.prodMap g)` are the images under `e`
@@ -212,6 +217,49 @@ theorem _root_.Module.End.aeval_prodMap (f : Module.End K V) (g : Module.End K W
       (LinearMap.prodMapAlgHom K V W).comp ((aeval f).prod (aeval g)) := by
     ext <;> simp
   exact DFunLike.congr_fun h p
+
+section Extension
+
+variable {M : Type*} [AddCommMonoid M] [Module K M]
+
+/-- **The block form of the extensions of an endomorphism.** Let `e` identify `V × W` with `M`. The
+endomorphisms of `M` that extend an endomorphism `a` of the summand `V` correspond to their
+remaining blocks, `W → V` and `W → W`. -/
+def _root_.LinearEquiv.endExtensionEquiv (e : (V × W) ≃ₗ[K] M) (a : Module.End K V) :
+    ((W →ₗ[K] V) × Module.End K W) ≃
+      {g : Module.End K M // g ∘ₗ e.toLinearMap ∘ₗ inl K V W =
+        (e.toLinearMap ∘ₗ inl K V W) ∘ₗ a} where
+  toFun b := ⟨e.conj ((inl K V W ∘ₗ a).coprod (b.1.prod b.2)), by ext; simp⟩
+  invFun g := (fst K V W ∘ₗ e.symm.conj g.val ∘ₗ inr K V W,
+    snd K V W ∘ₗ e.symm.conj g.val ∘ₗ inr K V W)
+  left_inv b := by ext <;> simp
+  right_inv g := by
+    refine Subtype.ext (e.symm.conj.injective ?_)
+    ext x
+    · simpa using congr((e.symm ($(g.property) x)).1).symm
+    · simpa using congr((e.symm ($(g.property) x)).2).symm
+    · simp
+    · simp
+
+/-- The endomorphism with blocks `b.1 : W → V` and `b.2 : W → W` that extends `a` sends `(x, y)` to
+`(a x + b.1 y, b.2 y)`, in the coordinates given by `e`. -/
+@[simp]
+theorem _root_.LinearEquiv.endExtensionEquiv_apply_apply (e : (V × W) ≃ₗ[K] M)
+    (a : Module.End K V) (b : (W →ₗ[K] V) × Module.End K W) (x : V × W) :
+    (e.endExtensionEquiv a b).val (e x) = e (a x.1 + b.1 x.2, b.2 x.2) := by
+  simp [LinearEquiv.endExtensionEquiv]
+
+/-- The blocks of an endomorphism `g` that extends `a` are the two components of the restriction of
+`g` to the summand `W`, in the coordinates given by `e`. -/
+@[simp]
+theorem _root_.LinearEquiv.endExtensionEquiv_symm_apply (e : (V × W) ≃ₗ[K] M)
+    (a : Module.End K V) (g : {g : Module.End K M // g ∘ₗ e.toLinearMap ∘ₗ inl K V W =
+      (e.toLinearMap ∘ₗ inl K V W) ∘ₗ a}) :
+    (e.endExtensionEquiv a).symm g = (fst K V W ∘ₗ e.symm.conj g.val ∘ₗ inr K V W,
+      snd K V W ∘ₗ e.symm.conj g.val ∘ₗ inr K V W) :=
+  (rfl)
+
+end Extension
 
 end CommSemiring
 

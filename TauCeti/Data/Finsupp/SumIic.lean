@@ -47,15 +47,10 @@ theorem Finsupp.sum_Iic_prod [AddCommMonoid α] [PartialOrder α] [IsBotZeroClas
     {c : ι → α → R} (hc : ∀ i, c i 0 = 1) :
     ∑ t ∈ Finset.Iic s, t.prod c = s.prod fun i a ↦ ∑ b ∈ Finset.Iic a, c i b := by
   have hbox : Finset.Iic s = s.support.finsupp fun i ↦ Finset.Iic (s i) := by
-    ext t
-    simp only [Finset.mem_Iic, Finset.mem_finsupp_iff]
-    refine ⟨fun h ↦ ⟨fun i ↦ ?_, fun i _ ↦ h i⟩, fun h i ↦ ?_⟩
-    · simp only [Finsupp.mem_support_iff]
-      exact mt fun hi ↦ le_antisymm (hi ▸ h i) zero_le
-    by_cases hi : i ∈ s.support
-    · exact h.2 i hi
-    · rw [Finsupp.notMem_support_iff.mp fun hit ↦ hi (h.1 hit)]
-      exact zero_le
+    rw [← Finset.Icc_bot, Finsupp.Icc_eq, bot_eq_zero, Finsupp.support_zero, Finset.empty_union]
+    congr 1
+    ext1 i
+    rw [Finsupp.coe_rangeIcc, zero_apply, ← bot_eq_zero, Finset.Icc_bot]
   rw [Finsupp.prod, Finset.prod_sum_eq_sum_finsupp, hbox]
   exact Finset.sum_congr rfl fun t ht ↦
     Finsupp.prod_of_support_subset _ (Finset.mem_finsupp_iff.mp ht).1 _ fun i _ ↦ hc i

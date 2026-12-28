@@ -11,16 +11,13 @@ public import TauCeti.RingTheory.Polynomial.Monic.Divisors
 import Mathlib.Data.FunLike.Fintype
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
-import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
-import Mathlib.Algebra.Module.Torsion.Basic
-import Mathlib.Algebra.Polynomial.Module.AEval
-import Mathlib.LinearAlgebra.Isomorphisms
-import Mathlib.RingTheory.Ideal.MonicSpan
-import TauCeti.LinearAlgebra.Charpoly.Quotient
-import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.LinearAlgebra.Charpoly.Extension
+import TauCeti.LinearAlgebra.End.AdjoinRoot
 import TauCeti.LinearAlgebra.LinearIndependent.Card
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.RingTheory.AdjoinRoot.Charpoly
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # A recursion for the number of matrices with a given characteristic polynomial
@@ -29,14 +26,16 @@ Let `K` be a field with `q` elements and let `A(r)`, for a monic polynomial `r` 
 the number of `k × k` matrices over `K` with characteristic polynomial `r`, divided by `|GL_k(K)|`.
 This file proves `q ^ deg p * A(p) = ∑_{r ∣ p} A(r)`, the sum over the monic divisors of `p`.
 
-The left side counts the pairs `(g, v)` of an endomorphism `g` of `K ^ deg p` with characteristic
-polynomial `p` and a vector `v`. Group them by the monic generator `m` of the annihilator of `v` in
-`K[X]`, acting through `g`. The pair gives an injective map `K[X]/(m) → K ^ deg p` that intertwines
-multiplication by `X` with `g`, so `g` extends a fixed endomorphism with characteristic polynomial
-`m`. In a basis adapted to the image, `g` is block triangular, with an arbitrary off-diagonal block
-and a diagonal block with characteristic polynomial `p / m`.
+The left side is the number of pairs `(g, v)` of an endomorphism `g` of `K ^ deg p` with
+characteristic polynomial `p` and a vector `v`, divided by `|GL_{deg p}(K)|`. Group the pairs by
+the monic generator `m` of the annihilator of `v` in `K[X]`, acting through `g`. The pair gives an
+injective map `K[X]/(m) → K ^ deg p` that intertwines multiplication by `X` with `g`, so `g` extends
+a fixed endomorphism with characteristic polynomial `m`. In a basis adapted to the image, `g` is
+block triangular, with an arbitrary off-diagonal block and a diagonal block with characteristic
+polynomial `p / m`. The number of pairs with a given `m`, divided by `|GL_{deg p}(K)|`, is
+`A(p / m)`.
 
-`TauCeti.LinearAlgebra.Matrix.Charpoly.CycleIndex` solves the recursion.
+`TauCeti.LinearAlgebra.Matrix.Charpoly.Card` solves the recursion.
 
 ## Main results
 
@@ -56,41 +55,8 @@ namespace TauCeti
 section Extension
 
 variable {K W C V : Type*} [Field K] [AddCommGroup W] [Module K W] [AddCommGroup C] [Module K C]
-  [AddCommGroup V] [Module K V]
-
-/-- The endomorphisms `g` of `V ≃ W × C` that extend the endomorphism `a` of the summand `W`
-correspond to their blocks `C → W` and `C → C`. -/
-private noncomputable def extensionEquiv (e : (W × C) ≃ₗ[K] V) (a : Module.End K W) :
-    ((C →ₗ[K] W) × Module.End K C) ≃
-      {g : Module.End K V // g ∘ₗ e.toLinearMap ∘ₗ LinearMap.inl K W C =
-        (e.toLinearMap ∘ₗ LinearMap.inl K W C) ∘ₗ a} where
-  toFun b := ⟨e.conj ((LinearMap.inl K W C ∘ₗ a).coprod (b.1.prod b.2)), by ext; simp⟩
-  invFun g := (.fst K W C ∘ₗ e.symm.conj g.val ∘ₗ .inr K W C,
-    .snd K W C ∘ₗ e.symm.conj g.val ∘ₗ .inr K W C)
-  left_inv b := by ext <;> simp
-  right_inv g := by
-    refine Subtype.ext (e.symm.conj.injective ?_)
-    ext x
-    · simpa using congr((e.symm ($(g.property) x)).1).symm
-    · simpa using congr((e.symm ($(g.property) x)).2).symm
-    · simp
-    · simp
-
-variable [FiniteDimensional K V] [FiniteDimensional K W] [FiniteDimensional K C]
-
-private theorem charpoly_extensionEquiv (e : (W × C) ≃ₗ[K] V) (a : Module.End K W)
-    (b : (C →ₗ[K] W) × Module.End K C) :
-    (extensionEquiv e a b).val.charpoly = a.charpoly * b.2.charpoly := by
-  have hi : Function.Injective (e.toLinearMap ∘ₗ LinearMap.inl K W C) :=
-    e.injective.comp (LinearMap.inl_injective (R := K) (M₂ := C))
-  have hπ : Function.Surjective (LinearMap.snd K W C ∘ₗ e.symm.toLinearMap) :=
-    (LinearMap.snd_surjective (R := K) (M := W)).comp e.symm.surjective
-  refine LinearMap.charpoly_eq_mul_of_exact hi hπ (fun v ↦ ?_) (extensionEquiv e a b).property ?_
-  · obtain ⟨⟨x, y⟩, rfl⟩ := e.surjective v
-    simp [eq_comm]
-  · refine LinearMap.ext fun v ↦ ?_
-    obtain ⟨⟨x, y⟩, rfl⟩ := e.surjective v
-    simp [extensionEquiv]
+  [AddCommGroup V] [Module K V] [FiniteDimensional K V] [FiniteDimensional K W]
+  [FiniteDimensional K C]
 
 /-- **Extensions of an endomorphism with prescribed characteristic polynomial.** Over a field with
 `q` elements, let `φ : W → V` be injective, `a` an endomorphism of `W` and `r` a polynomial. The
@@ -116,12 +82,11 @@ theorem _root_.Function.Injective.natCard_comp_eq_and_charpoly_eq {φ : W →ₗ
     _ = Nat.card {b : (C →ₗ[K] W) × Module.End K C // b.2.charpoly = r} := by
       rw [hφe]
       refine Nat.card_congr ((Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm.trans
-        ((extensionEquiv e a).subtypeEquiv fun b ↦ ?_).symm)
-      rw [charpoly_extensionEquiv, mul_right_inj' ha]
+        ((e.endExtensionEquiv a).subtypeEquiv fun b ↦ ?_).symm)
+      rw [e.charpoly_endExtensionEquiv, mul_right_inj' ha]
     _ = Nat.card ((C →ₗ[K] W) × {h : Module.End K C // h.charpoly = r}) :=
-      Nat.card_congr
-        { toFun b := (b.val.1, ⟨b.val.2, b.property⟩)
-          invFun b := ⟨(b.1, b.2.val), b.2.property⟩ }
+      Nat.card_congr ((Equiv.subtypeProdEquivSigmaSubtype
+        fun _ (h : Module.End K C) ↦ h.charpoly = r).trans (Equiv.sigmaEquivProd _ _))
     _ = _ := by
       rw [Nat.card_prod, Module.natCard_eq_pow_finrank (K := K), finrank_linearMap,
         mul_comm (finrank K C)]
@@ -131,53 +96,6 @@ end Extension
 section CyclicVector
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-
-/-- A linear map from `K[X]/(m)` that intertwines multiplication by the root with `g` sends the
-class of `f` to `f(g) v`, with `v` the image of `1`. -/
-private theorem apply_mk_eq_aeval_apply {m : K[X]} {φ : AdjoinRoot m →ₗ[K] V} {g : Module.End K V}
-    (h : g ∘ₗ φ = φ ∘ₗ Algebra.lmul K (AdjoinRoot m) (AdjoinRoot.root m)) (f : K[X]) :
-    φ (AdjoinRoot.mk m f) = aeval g f (φ 1) := by
-  have h' := LinearMap.congr_fun (Module.End.aeval_comp_of_comp_eq h f) 1
-  rw [LinearMap.comp_apply, LinearMap.comp_apply] at h'
-  rw [h', ← AdjoinRoot.aeval_eq, Polynomial.aeval_algHom_apply]
-  simp
-
-/-- The polynomials `f` with `f(g) v = 0` are the multiples of a monic polynomial. -/
-private theorem exists_monic_aeval_apply_eq_zero_iff [FiniteDimensional K V] (g : Module.End K V)
-    (v : V) : ∃ m : K[X], m.Monic ∧ ∀ f : K[X], aeval g f v = 0 ↔ m ∣ f := by
-  let I : Ideal K[X] := Ideal.torsionOf K[X] (AEval' g) (AEval'.of g v)
-  have hI (f : K[X]) : f ∈ I ↔ aeval g f v = 0 := by
-    rw [Ideal.mem_torsionOf_iff, ← AEval.of_aeval_smul, Module.End.smul_def, map_eq_zero_iff]
-    exact (AEval'.of g).injective
-  have hne : I ≠ ⊥ := by
-    refine fun h ↦ g.charpoly_monic.ne_zero ((Submodule.mem_bot K[X]).mp (h ▸ (hI _).mpr ?_))
-    rw [LinearMap.aeval_self_charpoly, LinearMap.zero_apply]
-  obtain ⟨m, hm, hIm⟩ := exists_monic_span I hne
-  exact ⟨m, hm, fun f ↦ by rw [← hI, hIm, Ideal.mem_span_singleton]⟩
-
-/-- If the polynomials `f` with `f(g) v = 0` are the multiples of `m`, then `f ↦ f(g) v` induces an
-injective linear map `K[X]/(m) → V` that intertwines multiplication by the root with `g` and sends
-`1` to `v`. -/
-private theorem exists_linearMap_adjoinRoot {g : Module.End K V} {v : V} {m : K[X]}
-    (hmv : ∀ f : K[X], aeval g f v = 0 ↔ m ∣ f) :
-    ∃ φ : AdjoinRoot m →ₗ[K] V, Function.Injective φ ∧
-      g ∘ₗ φ = φ ∘ₗ Algebra.lmul K (AdjoinRoot m) (AdjoinRoot.root m) ∧ φ 1 = v := by
-  let π : K[X] →ₗ[K] AdjoinRoot m := (AdjoinRoot.mkₐ m).toLinearMap
-  have hπ : Function.Surjective π := AdjoinRoot.mk_surjective
-  have hker : LinearMap.ker π ≤ LinearMap.ker (LinearMap.applyₗ v ∘ₗ (aeval g).toLinearMap) :=
-    fun f hf ↦ (hmv f).mpr (AdjoinRoot.mk_eq_zero.mp hf)
-  let φ : AdjoinRoot m →ₗ[K] V := π.liftOfSurjective hπ ⟨_, hker⟩
-  have hφ (f : K[X]) : φ (AdjoinRoot.mk m f) = aeval g f v :=
-    LinearMap.equivOfSurjective_apply hπ hker
-  have hinj : Function.Injective φ := by
-    refine (injective_iff_map_eq_zero φ).mpr fun x hx ↦ ?_
-    obtain ⟨f, rfl⟩ := AdjoinRoot.mk_surjective x
-    rwa [AdjoinRoot.mk_eq_zero, ← hmv, ← hφ]
-  refine ⟨φ, hinj, LinearMap.ext fun x ↦ ?_, by simpa using hφ 1⟩
-  obtain ⟨f, rfl⟩ := AdjoinRoot.mk_surjective x
-  rw [LinearMap.comp_apply g φ, LinearMap.comp_apply φ, Algebra.coe_lmul_eq_mul,
-    LinearMap.mul_apply_apply, ← AdjoinRoot.mk_X, ← map_mul, hφ, hφ, map_mul, aeval_X,
-    mul_apply_eq_comp]
 
 /-- The triples `(m, φ, g)`, with `m` a monic divisor of `p`, `φ : K[X]/(m) → V` an injective linear
 map and `g` an endomorphism of `V` with characteristic polynomial `p` that extends multiplication by
@@ -214,7 +132,7 @@ private theorem natCard_charpoly_eq_prod [FiniteDimensional K V] [Finite K] {p :
       rw [apply_mk_eq_aeval_apply hg, apply_mk_eq_aeval_apply hg', h1]
     rfl
   · rintro ⟨⟨g, hg⟩, v⟩
-    obtain ⟨m, hm, hmv⟩ := exists_monic_aeval_apply_eq_zero_iff g v
+    obtain ⟨m, hm, hmv⟩ := g.exists_monic_aeval_apply_eq_zero_iff v
     obtain ⟨φ, hinj, hφ, hφ1⟩ := exists_linearMap_adjoinRoot hmv
     have hdvd : m ∣ p := by
       rw [← hmv, ← hg, LinearMap.aeval_self_charpoly, LinearMap.zero_apply]
@@ -238,22 +156,6 @@ section Recursion
 
 variable {K : Type*} [Field K] [Finite K]
 
-/-- The order of `GLₙ` through the injective maps from a `j`-dimensional space:
-`|GL_{j+k}| = (∏_{i<j} (q ^ (j + k) - q ^ i)) q ^ (j k) |GL_k|`. -/
-private theorem natCard_GL_add (j k : ℕ) :
-    Nat.card (GL (Fin (j + k)) K) =
-      (∏ i : Fin j, (Nat.card K ^ (j + k) - Nat.card K ^ i.val)) *
-        Nat.card K ^ (j * k) * Nat.card (GL (Fin k) K) := by
-  let := Fintype.ofFinite K
-  rw [Matrix.card_GL_field, Matrix.card_GL_field, Fin.prod_univ_add, mul_assoc,
-    Nat.card_eq_fintype_card]
-  congr 1
-  have h (i : Fin k) : Fintype.card K ^ (j + k) - Fintype.card K ^ (Fin.natAdd j i).val =
-      Fintype.card K ^ j * (Fintype.card K ^ k - Fintype.card K ^ i.val) := by
-    rw [Fin.val_natAdd, pow_add, pow_add, Nat.mul_sub]
-  rw [Finset.prod_congr rfl fun i _ ↦ h i, Finset.prod_mul_distrib, Finset.prod_const,
-    Finset.card_univ, Fintype.card_fin, pow_mul]
-
 /-- The matrices of characteristic polynomial `m r`, together with a vector whose annihilator is
 generated by `m`. -/
 private theorem natCard_sigma_injective {m r : K[X]} (hm : m.Monic) (hr : r.Monic) :
@@ -264,11 +166,6 @@ private theorem natCard_sigma_injective {m r : K[X]} (hm : m.Monic) (hr : r.Moni
       Nat.card (GL (Fin (m * r).natDegree) K) *
         Nat.card {A : Matrix (Fin r.natDegree) (Fin r.natDegree) K // A.charpoly = r} := by
   have := hm.finite_adjoinRoot
-  have : Finite (AdjoinRoot m) := Module.finite_of_finite K
-  have : Finite (AdjoinRoot m →ₗ[K] (Fin (m * r).natDegree → K)) := FunLike.finite _
-  have : Finite (Module.End K (Fin (m * r).natDegree → K)) := FunLike.finite _
-  let := Fintype.ofFinite
-    {φ : AdjoinRoot m →ₗ[K] (Fin (m * r).natDegree → K) // Function.Injective φ}
   have hj : finrank K (AdjoinRoot m) = m.natDegree := finrank_quotient_span_eq_natDegree
   have hfib (φ : {φ : AdjoinRoot m →ₗ[K] (Fin (m * r).natDegree → K) // Function.Injective φ}) :
       Nat.card {g : Module.End K (Fin (m * r).natDegree → K) // g ∘ₗ φ.val =
@@ -280,17 +177,17 @@ private theorem natCard_sigma_injective {m r : K[X]} (hm : m.Monic) (hr : r.Moni
         rw [hj, finrank_fin_fun, finrank_fin_fun, hm.natDegree_mul hr])
     rwa [AdjoinRoot.charpoly_lmul_root hm, hj, finrank_fin_fun,
       natCard_charpoly_eq_natCard_matrix (finrank_fin_fun K)] at h
-  rw [Nat.card_sigma, Finset.sum_congr rfl fun φ _ ↦ hfib φ, Finset.sum_const, Finset.card_univ,
-    ← Nat.card_eq_fintype_card, natCard_linearMap_injective, hj, finrank_fin_fun, smul_eq_mul,
-    hm.natDegree_mul hr, natCard_GL_add]
+  have hinj := natCard_linearMap_injective K (AdjoinRoot m) (Fin (m * r).natDegree → K)
+  rw [hj, finrank_fin_fun] at hinj
+  rw [Nat.card_sigma_of_forall_card_eq hfib, hinj, hm.natDegree_mul hr, natCard_GL_fin_add]
   ring
 
 /-- **The recursion for the number of matrices with a given characteristic polynomial.** Over a
 field with `q` elements let `A(r)`, for `r` monic of degree `k`, be the number of `k × k` matrices
 with characteristic polynomial `r`, divided by `|GL_k|`. Then `q ^ deg p * A(p) = ∑_{r ∣ p} A(r)`,
-the sum over the monic divisors `r` of `p`. The term `r = p / m` counts the pairs of a matrix `M`
-with characteristic polynomial `p` and a vector whose annihilator in `K[X]`, acting through `M`, is
-generated by `m`. -/
+the sum over the monic divisors `r` of `p`. The term `r = p / m` is the number of pairs of a matrix
+`M` with characteristic polynomial `p` and a vector whose annihilator in `K[X]`, acting through `M`,
+is generated by `m`, divided by `|GL_{deg p}|`. -/
 theorem _root_.Polynomial.Monic.natCard_pow_mul_natCard_charpoly_div_natCard_GL {p : K[X]}
     (hp : p.Monic) :
     (Nat.card K : ℚ) ^ p.natDegree *

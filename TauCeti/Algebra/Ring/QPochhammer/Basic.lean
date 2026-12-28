@@ -67,6 +67,8 @@ factorial.
   sum of the terms `(b_0 + ⋯ + b_n) q ^ n (x; q)_n`, and its special case
   `TauCeti.sum_range_mul_pow_mul_qPochhammer`: the telescoping sum
   `∑_{n < N} x q ^ n (x; q)_n = 1 - (x; q)_N`.
+* `TauCeti.sum_range_succ_pow_div_qPochhammer`: over a field,
+  `∑_{j ≤ n} q ^ j / (q; q)_j = 1 / (q; q)_n`.
 * `TauCeti.one_sub_pow_mul_qFactorial`: `(1 - q) ^ n [n]_q! = (q; q)_n`.
 * `TauCeti.qPochhammer_base_one`: at base `q = 1`, `(x; 1)_n = (1 - x) ^ n`.
 * `TauCeti.qPochhammer_eq_zero_iff`: without zero divisors, `(x; q)_n = 0` exactly when
@@ -469,6 +471,21 @@ theorem prod_div_pow_sub_one_eq {x : K} (hx : x ≠ 0) (d : ℕ) :
     ∏ j ∈ range d, x / (x ^ (j + 1) - 1) = x⁻¹ ^ d.choose 2 / qPochhammer x⁻¹ x⁻¹ d := by
   rw [prod_congr rfl fun j _ ↦ div_pow_succ_sub_one_eq hx j, prod_div_distrib, prod_pow_eq_pow_sum,
     sum_range_id, Nat.choose_two_right, qPochhammer_def]
+
+/-- The partial sums of the terms `q ^ j / (q; q)_j` are the reciprocal products:
+`∑_{j ≤ n} q ^ j / (q; q)_j = 1 / (q; q)_n`, as long as `(q; q)_n` does not vanish. -/
+theorem sum_range_succ_pow_div_qPochhammer {q : K} {n : ℕ} (hn : qPochhammer q q n ≠ 0) :
+    ∑ j ∈ range (n + 1), q ^ j / qPochhammer q q j = (qPochhammer q q n)⁻¹ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h := qPochhammer_succ q q n
+    rw [← pow_succ'] at h
+    rw [h, mul_ne_zero_iff] at hn
+    obtain ⟨hn, hq⟩ := hn
+    rw [sum_range_succ, ih hn, h]
+    field_simp
+    ring
 
 /-- Reversing a shifted finite quotient removes negative powers of the base. In particular,
 this identity does not divide by either parameter. -/
