@@ -399,14 +399,10 @@ theorem existsUnique_specializes_isRankLeOne [IsHuberRing A] {Aplus : Subring A}
   have hzx := (subtype_specializes_iff _ _).mp hz.1
   have hzs := IsContinuous.supp_eq_of_specializes
     ((mem_spa_iff Aplus z.val).mp z.property).1 hx hzx
-  have hyA : IsAnalyticPoint y.val := by rwa [isAnalyticPoint_def, hs, ← isAnalyticPoint_def]
-  have hzA : IsAnalyticPoint z.val := by rwa [isAnalyticPoint_def, hzs, ← isAnalyticPoint_def]
-  rcases specializes_or_specializes_of_supp_eq hzx ((subtype_specializes_iff _ _).mp hy)
-      hzs hs with h | h
-  · exact eq_of_specializes_of_isRankLeOne_of_isAnalyticPoint
-      ((subtype_specializes_iff _ _).mpr h) hyA hr
-  · exact (eq_of_specializes_of_isRankLeOne_of_isAnalyticPoint
-      ((subtype_specializes_iff _ _).mpr h) hzA hz.2).symm
+  exact Subtype.ext (eq_of_specializes_of_isRankLeOne_of_supp_eq hzx
+    ((subtype_specializes_iff _ _).mp hy) hzs hs hz.2 hr
+    (notMem_range_trivialSection_of_supp_eq ((mem_spa_iff Aplus z.val).mp z.property).1 hx hzs)
+    (notMem_range_trivialSection_of_supp_eq ((mem_spa_iff Aplus y.val).mp y.property).1 hx hs))
 
 /-- **The maximal points of `Spa(A, A⁺)`.** An analytic point of the adic spectrum of a Huber ring
 has rank at most one exactly when it has no generization in `Spa(A, A⁺)` other than itself. Over a

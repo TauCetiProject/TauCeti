@@ -43,12 +43,12 @@ theorem t2Quotient_mk_eq_iff {x y : spa Aplus} :
   choose m hm using fun v : spa Aplus ↦
     (existsUnique_specializes_isRankLeOne v (isAnalyticPoint_of_isTateRing v.val)).exists
   let s := Setoid.ker m
-  have hclosed : IsClosed {p : spa Aplus × spa Aplus | m p.1 = m p.2} := by
+  have hclosed : IsClosed {p : spa Aplus × spa Aplus | s p.1 p.2} := by
+    simp only [s, Setoid.ker_def]
     rw [← isOpen_compl_iff]
     refine isOpen_iff_forall_mem_open.mpr ?_
     rintro ⟨a, b⟩ hab
-    -- The open complement is stated by membership, so expose the defining inequality.
-    change m a ≠ m b at hab
+    rw [Set.mem_compl_iff, Set.mem_ofPred_eq] at hab
     have hn : ¬ m a ⤳ m b := fun e ↦ hab
       (eq_of_specializes_of_isRankLeOne_of_isAnalyticPoint e
         (isAnalyticPoint_of_isTateRing _) (hm b).2)
@@ -58,13 +58,14 @@ theorem t2Quotient_mk_eq_iff {x y : spa Aplus} :
     have hopen := (isTopologicalBasis_spaRationalFamily Aplus).isOpen hM
     refine ⟨M ×ˢ (closure M)ᶜ, ?_, hopen.prod isClosed_closure.isOpen_compl,
       ham (specializes_iff_mem_closure.mp (hm a).1), fun hb ↦ hbn ?_⟩
-    · rintro ⟨c, d⟩ ⟨hc, hd⟩ (he : m c = m d)
+    · rintro ⟨c, d⟩ ⟨hc, hd⟩ he
+      rw [Set.mem_ofPred_eq] at he
       have hmd : m d ∈ M := he ▸ (hm c).1.mem_open hopen hc
       exact hd (closure_mono (Set.singleton_subset_iff.mpr hmd)
         (specializes_iff_mem_closure.mp (hm d).1))
     · exact subset_closure ((hm b).1.mem_open ho (hmN hb))
   have ht : T2Space (Quotient s) := Setoid.t2Space_quotient_of_isClosed s hclosed
-  have he : m x = m y := T2Quotient.mk_eq.mp h s ht
+  have he : m x = m y := Setoid.ker_def.mp (T2Quotient.mk_eq.mp h s ht)
   exact ⟨m x, (hm x).1, he.symm ▸ (hm y).1, (hm x).2⟩
 
 end TauCeti.ValuationSpectrum
