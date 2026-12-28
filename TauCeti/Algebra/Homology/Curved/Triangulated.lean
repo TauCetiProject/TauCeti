@@ -11,13 +11,13 @@ public import TauCeti.CategoryTheory.Exact.Stable.Triangulated
 /-!
 # The homotopy category of curved duplexes is triangulated
 
-Let `C` be an `R`-linear additive category and `w : R`. The componentwise split exact structure
-on curved duplexes of curvature `w` is Frobenius, and its stable category is identified with the
+Let `C` be an `R`-linear additive category and `w : R`. The componentwise split exact structure on
+curved duplexes of curvature `w` is Frobenius, and its stable category is identified with the
 homotopy category `CurvedDuplex.HomotopyCategory C w` by
 `ExactStructure.curvedDuplexSplitStableToHomotopy`, compatibly with the shifts by `ℤ` (stable
-suspension on one side, the parity shift on the other). This file transports Happel's
-triangulation of the stable category along this equivalence, which makes the homotopy category of
-curved duplexes a triangulated category whose shift by `1` is the parity shift.
+suspension on one side, the parity shift on the other). This file transports the triangulation of
+the stable category along this equivalence, which makes the homotopy category of curved duplexes a
+triangulated category whose shift by `1` is the parity shift.
 
 The distinguished triangles are described concretely. Let `X₁ ⟶ X₂ ⟶ X₃` be a short complex of
 curved duplexes which splits in both components. Since the disk sum `diskSum X₁` is contractible,

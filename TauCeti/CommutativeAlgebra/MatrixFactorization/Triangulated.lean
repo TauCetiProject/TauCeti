@@ -15,7 +15,7 @@ Let `S` be a commutative ring and `w : S`. Finite-projective matrix factorizatio
 the componentwise split exact structure form a Frobenius exact category, and its stable category
 is identified with `HMF(S,w)`, here `MatrixFactorization.HomotopyCategory`, by
 `MatrixFactorization.stableToHomotopy`, compatibly with the shifts by `ℤ` (stable suspension on
-one side, the parity shift on the other). This file transports Happel's triangulation of the
+one side, the parity shift on the other). This file transports the triangulation of the
 stable category along this equivalence, which makes `HMF(S,w)` a triangulated category whose
 shift by `1` is the parity shift. No regularity hypothesis on `S` or `w` is needed.
 
