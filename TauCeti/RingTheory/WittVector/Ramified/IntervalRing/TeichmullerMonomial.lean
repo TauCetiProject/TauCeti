@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
@@ -121,14 +122,10 @@ theorem algebraMap_self_pow_mul_teichmullerMonomial (n : ℕ) (i : ℤ) (a : A) 
 /-- For `n : ℕ`, the monomial `πⁿ [a]` is the bounded vector `V ^ n [a ^ (qⁿ)]`. -/
 theorem teichmullerMonomial_natCast (n : ℕ) (a : A) :
     t n a = algebraMap Wᵇ B ((V ^ n) (τ (a ^ q ^ n))) := by
-  have h (a : A) : (V ^ n) (τ (a ^ q ^ n)) = algebraMap O Wᵇ π ^ n * τ a := by
-    induction n generalizing a with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ', pow_succ', pow_mul, mul_apply_eq_comp, ih,
-        ← boundedFrobenius_boundedTeichmuller, ← map_pow, ← Algebra.smul_def, map_smul,
-        boundedVerschiebung_boundedFrobenius, Algebra.smul_def, map_pow]
-      ring
+  have h : (V ^ n) (τ (a ^ q ^ n)) = algebraMap O Wᵇ π ^ n * τ a := Subtype.ext <| by
+    rw [coe_boundedVerschiebung_pow, coe_boundedTeichmuller, ← frobenius_pow_teichmuller,
+      verschiebung_pow_frobenius_pow hπ]
+    simp
   rw [h, map_mul, map_pow, ← IsScalarTower.algebraMap_apply, ← teichmullerMonomial_zero_left,
     algebraMap_self_pow_mul_teichmullerMonomial, zero_add]
 
@@ -195,25 +192,10 @@ end Maps
 private theorem algebraMap_self_pow_mul_sum_teichmullerMonomial (d : ℤ → A) (N n : ℕ) :
     algebraMap O B π ^ N * ∑ i ∈ Finset.Ico (-N : ℤ) (n - N), t i (d i) =
       algebraMap Wᵇ B (∑ k ∈ Finset.range n, (V ^ k) (τ (d (k - N) ^ q ^ k))) := by
-  rw [Finset.mul_sum, map_sum]
-  refine Finset.sum_nbij' (fun i ↦ (i + N).toNat) (fun k ↦ k - N) ?_ ?_ ?_ ?_ ?_
-  · intro i hi
-    simp only [Finset.mem_Ico, Finset.mem_range] at hi ⊢
-    omega
-  · intro k hk
-    simp only [Finset.mem_Ico, Finset.mem_range] at hk ⊢
-    omega
-  · intro i hi
-    simp only [Finset.mem_Ico] at hi
-    omega
-  · intro k _
-    omega
-  · intro i hi
-    have h : (((i + N).toNat : ℕ) : ℤ) = i + N := Int.toNat_of_nonneg (by
-      simp only [Finset.mem_Ico] at hi
-      omega)
-    rw [algebraMap_self_pow_mul_teichmullerMonomial, ← teichmullerMonomial_natCast, h,
-      add_sub_cancel_right]
+  rw [Finset.mul_sum, map_sum, Int.Ico_eq_finset_map, Finset.sum_map, sub_neg_eq_add,
+    sub_add_cancel, Int.toNat_natCast]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  simp [algebraMap_self_pow_mul_teichmullerMonomial, teichmullerMonomial_natCast, sub_eq_neg_add]
 
 /-- **The norm of a finite sum of monomials** with different exponents of `π` is at least the norm
 of each term. So it is the largest norm of the terms, by the ultrametric inequality. -/
@@ -255,8 +237,7 @@ theorem exists_norm_sub_sum_teichmullerMonomial_lt [PerfectRing A q] (b : B) {ε
     ∃ (S : Finset ℤ) (d : ℤ → A), (∀ i ∉ S, d i = 0) ∧ ‖b - ∑ i ∈ S, t i (d i)‖ < ε := by
   classical
   obtain ⟨y, hy⟩ := Completion.denseRange_coe.exists_dist_lt b hε
-  obtain ⟨x, ⟨_, N, rfl⟩, rfl⟩ :=
-    IsLocalization.exists_mk'_eq (Submonoid.powers (algebraMap O Wᵇ π)) y
+  obtain ⟨x, N, rfl⟩ := IsLocalization.Away.exists_mk'_pow_eq (algebraMap O Wᵇ π) y
   rw [dist_eq_norm] at hy
   have hcN := pow_pos hc.1 N
   have hK : 0 ≤ max (gaussNorm f 1 r (x : W A)) (gaussNorm f 1 s (x : W A)) :=
@@ -273,7 +254,7 @@ theorem exists_norm_sub_sum_teichmullerMonomial_lt [PerfectRing A q] (b : B) {ε
   have hS : ∑ j ∈ S, t j (if j ∈ S then e j else 0) = ∑ j ∈ S, t j (e j) :=
     Finset.sum_congr rfl fun j hj ↦ by simp [hj]
   have hmk : algebraMap O B π ^ N * ((IsLocalization.mk' L x
-      (⟨algebraMap O Wᵇ π ^ N, N, rfl⟩ : Submonoid.powers _) : L) : B) = algebraMap Wᵇ B x := by
+      (Submonoid.pow (algebraMap O Wᵇ π) N) : L) : B) = algebraMap Wᵇ B x := by
     rw [IsScalarTower.algebraMap_apply O Wᵇ B, ← map_pow, Completion.algebraMap_def,
       Completion.algebraMap_def, ← Completion.coe_mul]
     exact congrArg _ (IsLocalization.mk'_spec' L x _)

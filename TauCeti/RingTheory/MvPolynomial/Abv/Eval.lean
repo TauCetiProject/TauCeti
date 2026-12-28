@@ -17,6 +17,7 @@ import Mathlib.Data.Fintype.Order
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Data.Finsupp.Interval
+import TauCeti.Data.Finsupp.Multiset
 
 /-!
 # Absolute values of values of polynomials
@@ -389,12 +390,8 @@ theorem IsNonarchimedean.apply_aeval_sub_aeval_le_of_isWeightedHomogeneous {O A 
   rw [aeval_def, aeval_def, eval₂_eq, eval₂_eq, ← sum_sub_distrib]
   refine (hf.apply_sum_le_sup hs).trans (sup'_le hs _ fun s hs ↦ ?_)
   have h := hf.apply_multiset_prod_sub_le h1 hw hD hE hx hy hxy (Finsupp.toMultiset s)
-  have hsm : (s.toMultiset.map w).sum = m := by
-    rw [← hP (mem_support_iff.mp hs), Finsupp.toMultiset_map, Finsupp.sum_toMultiset,
-      Finsupp.sum_mapDomain_index (by simp) (by simp [add_mul]), Finsupp.weight_apply]
-  rw [hsm, Finsupp.toMultiset_map, Finsupp.toMultiset_map, Finsupp.prod_toMultiset,
-    Finsupp.prod_toMultiset, Finsupp.prod_mapDomain_index (by simp) (by simp [pow_add]),
-    Finsupp.prod_mapDomain_index (by simp) (by simp [pow_add])] at h
+  rw [Finsupp.sum_map_toMultiset, ← Finsupp.weight_apply, hP (mem_support_iff.mp hs),
+    Finsupp.prod_map_toMultiset, Finsupp.prod_map_toMultiset] at h
   rw [← mul_sub]
   exact (map_mul_le_mul f _ _).trans <|
     (mul_le_of_le_one_left (apply_nonneg f _) (hO _)).trans h

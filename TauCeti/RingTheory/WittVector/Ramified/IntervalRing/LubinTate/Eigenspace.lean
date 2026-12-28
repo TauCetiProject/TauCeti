@@ -8,7 +8,9 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.LubinTate.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.Analysis.Normed.Group.Rounding
 import TauCeti.Analysis.Normed.Group.Ultra
+import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
@@ -70,7 +72,7 @@ public section
 
 namespace TauCeti.RamifiedWittVector
 
-open IsLocalRing Filter Topology UniformSpace
+open IsLocalRing Filter Topology
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
   [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
@@ -157,19 +159,6 @@ theorem intervalRingMap_mem_frobeniusEigenspace {a : O} {b : B[hr, q*(hr.trans_l
     ← intervalRingMap_intervalRingRestrict, ← intervalRingMap_intervalRingFrobenius, h, map_mul,
     AlgHom.commutes]
 
-/-- The norm on an annulus is bounded by the norms on the two boundary circles. -/
-private theorem norm_le_max_norm_intervalRingRestrict {s : ℝ} {hs : 0 < s} (hrs : r ≤ s)
-    (x : B[hr, hs]) : ‖x‖ ≤ max ‖intervalRingRestrict hpow hπ hc hr hs le_rfl le_rfl hrs x‖
-      ‖intervalRingRestrict hpow hπ hc hr hs hrs le_rfl le_rfl x‖ := by
-  induction x using Completion.induction_on with
-  | hp => exact isClosed_le (by fun_prop) (by fun_prop)
-  | ih x =>
-    obtain ⟨x, ⟨_, n, rfl⟩, rfl⟩ :=
-      IsLocalization.exists_mk'_eq (Submonoid.powers (algebraMap O Wᵇ π)) x
-    simp only [intervalRingRestrict_coe_mk', Completion.norm_coe, IntervalLocalization.norm_mk',
-      max_self]
-    rw [max_div_div_right (pow_pos hc.1 n).le]
-
 /-- **An eigenvector of the Frobenius for the eigenvalue `π` attains its norm on the inner boundary
 circle.** -/
 theorem norm_intervalRingRestrict_of_mem_frobeniusEigenspace {b : B[hr, q*(hr.trans_le hrs)]}
@@ -185,7 +174,8 @@ theorem norm_intervalRingRestrict_of_mem_frobeniusEigenspace {b : B[hr, q*(hr.tr
     (mono hrs) le_rfl le_rfl (intervalRingRestrict hpow hπ hc hr _ (≤q*hr) (mono hrs) le_rfl b)
   rw [intervalRingRestrict_intervalRingRestrict, h] at houter
   have hb0 : 0 < ‖b‖ := (norm_nonneg _).trans_lt hlt
-  refine (norm_le_max_norm_intervalRingRestrict (hrs.trans (≤q*(hr.trans_le hrs))) b).not_gt
+  have hrqs := hrs.trans (≤q*(hr.trans_le hrs))
+  refine (norm_eq_max_norm_intervalRingRestrict le_rfl hrqs hrqs le_rfl b).not_gt
     (max_lt hlt (houter.trans_lt ?_))
   exact (mul_le_mul_of_nonneg_left (norm_intervalRingRestrict_le ..) hc.1.le).trans_lt
     (mul_lt_of_lt_one_left hb0 hc.2)
@@ -349,22 +339,13 @@ private theorem norm_teichmullerMonomial_le_iff (n : ℤ) (a : A) (K : ℝ) :
     ‖t[hr, hr] n a‖ ≤ K ↔ f a ^ r ≤ c ^ (-n) * K := by
   rw [norm_teichmullerMonomial, max_self, zpow_neg, le_inv_mul_iff₀ (zpow_pos hc.1 n)]
 
-/-- For `M > 0` and `0 < c < 1` there is an integer `m` with `c < c ^ (-m) * M ≤ 1`. -/
-private theorem exists_zpow_neg_mul_mem_Ioc {c M : ℝ} (hc : c ∈ Set.Ioo 0 1) (hM : 0 < M) :
-    ∃ m : ℤ, c < c ^ (-m) * M ∧ c ^ (-m) * M ≤ 1 := by
-  obtain ⟨k, hk1, hk2⟩ := exists_mem_Ioc_zpow hM ((one_lt_inv₀ hc.1).2 hc.2)
-  refine ⟨-(k + 1), ?_, ?_⟩
-  · rwa [neg_neg, zpow_add_one₀ hc.1.ne', mul_right_comm, lt_mul_iff_one_lt_left hc.1,
-      ← inv_lt_iff_one_lt_mul₀' (zpow_pos hc.1 k), ← inv_zpow]
-  · rwa [neg_neg, ← le_inv_mul_iff₀ (zpow_pos hc.1 _), mul_one, ← inv_zpow]
-
-omit [Fact (π ∈ nonZeroDivisors O)] [PerfectRing A (Nat.card (ResidueField O))] in
-private theorem apply_add_rpow_le_max (hpow : IsPowMul f)
-    (hπ : algebraMap O A π = 0) (hr : 0 < r) (y z : A) :
+omit [PerfectRing A (Nat.card (ResidueField O))] in
+private theorem apply_add_rpow_le_max (hpow : IsPowMul f) (hπ : algebraMap O A π = 0)
+    (hc : c ∈ Set.Ioo 0 1) (hr : 0 < r) (y z : A) :
     f (y + z) ^ r ≤ max (f y ^ r) (f z ^ r) := by
-  rw [← Real.rpow_max (apply_nonneg f _) (apply_nonneg f _) hr.le]
-  exact Real.rpow_le_rpow (apply_nonneg f _)
-    (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ y z) hr.le
+  simpa only [norm_teichmullerMonomial, max_self, zpow_zero, one_mul, sub_neg_eq_add,
+    map_neg_eq_map] using norm_teichmullerMonomial_sub_le (hpow := hpow) (hπ := hπ) (hc := hc)
+      (hr := hr) (hs := hr) 0 y (-z)
 
 omit [Fact (π ∈ nonZeroDivisors O)] in
 private theorem sub_zpow_powMulEquiv_pow (hπ : algebraMap O A π = 0) (a x : A) (n : ℤ) :
@@ -383,10 +364,11 @@ private theorem exists_norm_teichmullerMonomial_sub_le {M : ℝ} (hM : 0 < M) {d
     ∃ x, f x < 1 ∧ ∀ n, ‖t[hr, hr] n (d n - (ψ ^ (-n)) x)‖ ≤ c ^ (1 / q : ℝ) * M := by
   have hc0 := hc.1
   have hq : 2 ≤ q := Finite.one_lt_card
-  have hadd := apply_add_rpow_le_max (f := f) hpow hπ hr
+  have hadd := apply_add_rpow_le_max hpow hπ hc hr
   have hq' (y : A) : f (y ^ q) ^ r = (f y ^ r) ^ q := by
     rw [hpow y Nat.card_pos, Real.rpow_pow_comm (apply_nonneg f y)]
-  obtain ⟨m, hm1, hm2⟩ := exists_zpow_neg_mul_mem_Ioc hc hM
+  obtain ⟨k, ⟨hm1, hm2⟩, -⟩ := existsUnique_zpow_mul_mem_Ioc hc.1 hc.2 hM
+  obtain ⟨m, rfl⟩ := neg_surjective k
   have hdm : f (d m) < 1 := by
     by_contra! h
     have h1 := (norm_teichmullerMonomial_le_iff _ _ _).1 (hd m)
@@ -616,12 +598,8 @@ theorem bijOn_lubinTateSeries
   · obtain ⟨x, hx1, hx⟩ := exists_lubinTateSeries_eq_of_forall_exists_lt hf fun ε hε ↦
       exists_norm_sub_lubinTateSeries_lt hpow hπ hc hr
         (intervalRingRestrict_mem_frobeniusEigenspace hb le_rfl le_rfl hrs) hε
-    refine ⟨x, hx1, (sub_eq_zero.1 (norm_eq_zero.1 ?_)).symm⟩
-    rw [← norm_intervalRingRestrict_of_mem_frobeniusEigenspace
-      (sub_mem hb (lubinTateSeries_mem_frobeniusEigenspace x)),
-      ← intervalRingRestrict_intervalRingRestrict (h₁ := le_rfl) (h₁₂ := ≤q*hr) (h₂ := mono hrs)
-        (h₁' := le_rfl) (h₁₂' := le_rfl) (h₂' := ≤q*hr), map_sub,
-      intervalRingRestrict_lubinTateSeries, hx, sub_self, map_zero, norm_zero]
+    refine ⟨x, hx1, intervalRingRestrict_injective le_rfl (≤q*hr) (mono hrs) ?_⟩
+    rw [intervalRingRestrict_lubinTateSeries, hx]
 
 /-- The bijection of `TauCeti.RamifiedWittVector.bijOn_lubinTateSeries` as an equivalence between
 `{f < 1}` and the eigenspace of the Frobenius for the eigenvalue `π`. -/

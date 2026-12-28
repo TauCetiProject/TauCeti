@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.TeichmullerMonomial
 
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
+import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.RingTheory.Robba.Basic
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
@@ -239,13 +240,8 @@ theorem intervalRingMap_lubinTateSeries {A' : Type*} [CommRing A'] [Algebra O A'
     intervalRingMap hpow hπ hc hr hs hpow' hπ' g hg (Θ a) =
       lubinTateSeries hpow' hπ' hc hr hs (g a) := by
   have h (i : ℤ) : g ((ψ ^ (-i)) a) = (powMulEquiv A' q ^ (-i)) (g a) := by
-    obtain ⟨n, rfl | rfl⟩ := i.eq_nat_or_neg
-    · refine (powMulEquiv A' q ^ n).injective ?_
-      rw [zpow_neg, zpow_neg, zpow_natCast, zpow_natCast, MulAut.apply_inv_self, ← powMulEquiv_pow,
-        ← powMulEquiv_pow, powMulEquiv_apply, ← map_pow, ← powMulEquiv_apply A (q ^ n),
-        MulAut.apply_inv_self]
-    · rw [neg_neg, zpow_natCast, zpow_natCast, ← powMulEquiv_pow, ← powMulEquiv_pow,
-        powMulEquiv_apply, powMulEquiv_apply, map_pow]
+    simpa only [MulAut.smul_def] using apply_zpow_smul (f := g) (a := ψ) (b := powMulEquiv A' q)
+      (fun x ↦ by simp) (-i) a
   rw [lubinTateSeries_def, (summable_lubinTateSeries hpow hπ hc hr hs ha).map_tsum _
     (continuous_intervalRingMap hg), lubinTateSeries_def]
   simp only [intervalRingMap_teichmullerMonomial, h]
