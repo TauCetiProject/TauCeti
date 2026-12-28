@@ -140,10 +140,11 @@ private theorem even_intersectionForm_self_add_singularKronecker_of_line
     ((TopCat.of X).singularKronecker_uliftIntegralCohomologyEquiv 2 (firstChernClass F L) x)
   rw [hx] at hself hz
   rw [hself, hz]
+  have hfs (z) : s (f z) = 0 := hfr.subset (mem_range_self z)
   exact even_singularKronecker_map_add_singularKronecker_map g h finrank_euclideanSpace_fin hc
     (singularCohomologyMap_tangentStiefelWhitneyClass_two_eq_add_of_zeros (F := F) (L := L) g h
-      (s := s) (s.contMDiff.of_le (by simp)) hreg (f.contMDiff.of_le (by simp))
-      (fun z ↦ hfr.subset (mem_range_self z))
+      (s := s) (s.contMDiff.of_le (by simp)) (f.contMDiff.of_le (by simp)) hfs
+      (fun z ↦ hreg _ (hfs z))
       (f.isSmoothEmbedding.isImmersion.mfderiv_injective (by simp)) hrange) z
 
 end Line

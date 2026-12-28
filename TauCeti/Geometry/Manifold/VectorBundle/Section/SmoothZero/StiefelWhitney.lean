@@ -67,8 +67,8 @@ theorem singularCohomologyMap_tangentStiefelWhitneyClass_two_eq_add_of_zeros
     (h : ContinuousRiemannianMetric Y (TangentSpace J : Z → Type))
     {s : ∀ x, L x}
     (hs : ContMDiff I (I.prod 𝓘(ℝ, F)) 1 fun x ↦ TotalSpace.mk' F x (s x))
-    (hreg : ∀ x, s x = 0 → Surjective (sectionLinearization (F := F) I id s x))
     {f : C(Z, X)} (hf : ContMDiff J I 1 f) (hfs : ∀ z, s (f z) = 0)
+    (hreg : ∀ z, Surjective (sectionLinearization (F := F) I id s (f z)))
     (hinj : ∀ z, Injective (mfderiv J I f z))
     (hrange : ∀ z, (mfderiv J I f z).range = (sectionLinearization (F := F) I id s (f z)).ker) :
     TopCat.singularCohomologyMap (TopCat.ofHom f) 2 (tangentStiefelWhitneyClass g 2) =
@@ -83,6 +83,6 @@ theorem singularCohomologyMap_tangentStiefelWhitneyClass_two_eq_add_of_zeros
     (ContMDiff.continuous_tangentMap hf le_rfl)
     ((continuousOn_sectionLinearization hs).comp_continuous
       (Pullback.continuous_lift E (TangentSpace I) f) fun p ↦ hfs p.proj) hinj
-    (fun z ↦ hreg _ (hfs z)) hrange
+    hreg hrange
 
 end TauCeti
