@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.AlgebraicGeometry.Gluing.AffinePushout.Basic
 public import TauCeti.RingTheory.Pullback
 
 /-!
@@ -182,6 +183,56 @@ theorem SpecMap_pullbackSnd_comp_affineBranchContraction :
       Spec.map (CommRingCat.ofHom (algebraMap R B)) ≫
         Spec.map (CommRingCat.ofHom (εA : A →+* R)) :=
   (isPullback_affineBranchContraction εA εB).w
+
+/-- Away from the augmentation locus the affine branch contraction is an isomorphism.
+The retained branch gives the inverse there. -/
+theorem isIso_affineBranchContraction_morphismRestrict_compl_zeroLocus_ker :
+    IsIso (affineBranchContraction εA εB ∣_
+      (⟨(PrimeSpectrum.zeroLocus (RingHom.ker (εA : A →+* R))).compl,
+        (PrimeSpectrum.isClosed_zeroLocus _).isOpen_compl⟩ : (Spec (.of A)).Opens)) := by
+  let p := (εA : A →+* R)
+  let q := (εB : B →+* R)
+  let U : (Spec (.of A)).Opens := ⟨(PrimeSpectrum.zeroLocus (RingHom.ker p)).compl,
+    (PrimeSpectrum.isClosed_zeroLocus _).isOpen_compl⟩
+  let V : (Spec (.of (p.pullback q))).Opens :=
+    ⟨(PrimeSpectrum.zeroLocus (RingHom.ker (p.pullbackSnd q))).compl,
+      (PrimeSpectrum.isClosed_zeroLocus _).isOpen_compl⟩
+  let i := Spec.map (CommRingCat.ofHom (εA.pullbackFst εB : εA.pullback εB →+* A))
+  let e := εA.pullbackRingEquiv εB
+  let j := Spec.map e.toCommRingCatIso.hom
+  have hi : i ≫ j = Spec.map (CommRingCat.ofHom (p.pullbackFst q)) := by
+    unfold i j
+    rw [← Spec.map_comp]
+    exact congrArg (fun f ↦ Spec.map (CommRingCat.ofHom f))
+      (pullbackFst_comp_pullbackRingEquiv εA εB)
+  have hV : j ⁻¹ᵁ V = affineBranchContraction εA εB ⁻¹ᵁ U := by
+    rw [affineBranchContraction_def]
+    apply TopologicalSpace.Opens.ext
+    -- On points the two spectrum maps contract prime ideals.
+    change PrimeSpectrum.comap (e : p.pullback q →+* εA.pullback εB) ⁻¹'
+      (PrimeSpectrum.zeroLocus (RingHom.ker (p.pullbackSnd q)))ᶜ =
+        PrimeSpectrum.comap (branchContractionAlgHom εA εB : A →+* εA.pullback εB) ⁻¹'
+          (PrimeSpectrum.zeroLocus (RingHom.ker (εA : A →+* R)))ᶜ
+    rw [Set.preimage_compl, Set.preimage_compl,
+      preimage_comap_branchContractionAlgHom_zeroLocus_ker,
+      PrimeSpectrum.preimage_comap_zeroLocus, ← PrimeSpectrum.zeroLocus_span, ← Ideal.map_span,
+      Ideal.span_eq, ← pullbackSnd_comp_pullbackRingEquiv εA εB, ← RingHom.comap_ker,
+      Ideal.map_comap_of_surjective _ e.surjective]
+  have : IsIso j := by
+    unfold j
+    infer_instance
+  have hι : IsIso ((i ≫ j) ∣_ V) := by
+    rw [hi]
+    exact p.isIso_SpecMap_morphismRestrict_pullbackFst_compl_zeroLocus_ker_pullbackSnd q
+  rw [morphismRestrict_comp] at hι
+  have hrest := (isIso_comp_right_iff (i ∣_ j ⁻¹ᵁ V) (j ∣_ V)).mp hι
+  rw [hV] at hrest
+  have hcomp : IsIso ((i ≫ affineBranchContraction εA εB) ∣_ U) := by
+    rw [SpecMap_pullbackFst_comp_affineBranchContraction]
+    infer_instance
+  rw [morphismRestrict_comp] at hcomp
+  exact (isIso_comp_left_iff (i ∣_ affineBranchContraction εA εB ⁻¹ᵁ U)
+    (affineBranchContraction εA εB ∣_ U)).mp hcomp
 
 end Schemes
 
