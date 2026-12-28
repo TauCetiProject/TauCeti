@@ -149,7 +149,7 @@ private theorem separable_and_cast_ne_zero_of_not_isUnit_squarefreeFactor {f : F
     (hchar : ringChar F = 0 ∨ f.natDegree < ringChar F) (i : ℕ)
     (hi : ¬IsUnit (squarefreeFactor f i)) : (squarefreeFactor f i).Separable ∧ (i : F) ≠ 0 := by
   obtain ⟨hi₀, hi₁⟩ := Finset.mem_Icc.mp (mem_Icc_of_dvd_squarefreeFactor hi dvd_rfl)
-  exact ⟨separable_squarefreeFactor hchar i, Nat.cast_ne_zero_of_le_of_ringChar hchar
+  exact ⟨separable_squarefreeFactor hchar i, TauCeti.natCast_ne_zero_of_le_of_ringChar hchar
     (Nat.ne_of_gt hi₀) hi₁⟩
 
 /-- **The gcd of `f` and `f'`.** If `f ≠ 0` and `ringChar F = 0` or `deg f < ringChar F`, then

@@ -67,7 +67,7 @@ along `p`-torsion: if `p w = 0`, then `(y + w) ^ p = y ^ p + w ^ p` and
   whose characteristic is not `2`.
 * `TauCeti.coprime_ringChar_of_natCast_ne_zero`: when the characteristic is prime, a natural
   number with nonzero cast is prime to it.
-* `Nat.cast_ne_zero_of_le_of_ringChar`: if `ringChar R = 0` or `m < ringChar R`, then
+* `TauCeti.natCast_ne_zero_of_le_of_ringChar`: if `ringChar R = 0` or `m < ringChar R`, then
   `(n : R) ≠ 0` for `0 < n ≤ m`.
 * `TauCeti.ringChar_pow_dvd_iff_le_factorization`: in a nontrivial ring without zero divisors,
   `ringChar R ^ k ∣ n ↔ k ≤ n.factorization (ringChar R)` for `n ≠ 0`.
@@ -156,7 +156,7 @@ theorem coprime_ringChar_of_natCast_ne_zero {R : Type*} [NonAssocSemiring R]
 
 /-- If the characteristic of a semiring is `0` or exceeds `m`, then every `n` with `0 < n ≤ m` has
 nonzero cast. -/
-theorem _root_.Nat.cast_ne_zero_of_le_of_ringChar {R : Type*} [NonAssocSemiring R] {m n : ℕ}
+theorem natCast_ne_zero_of_le_of_ringChar {R : Type*} [NonAssocSemiring R] {m n : ℕ}
     (hchar : ringChar R = 0 ∨ m < ringChar R) (hn0 : n ≠ 0) (hn : n ≤ m) : (n : R) ≠ 0 := by
   rw [Ne, ringChar.spec]
   intro hdvd

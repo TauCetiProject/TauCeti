@@ -69,7 +69,7 @@ variable {F : Type*} [Field F] {p : F[X]}
 /-- An irreducible polynomial is separable in characteristic zero or above its degree. -/
 theorem Irreducible.separable_of_natDegree_lt_ringChar (hp : Irreducible p)
     (hchar : ringChar F = 0 ∨ p.natDegree < ringChar F) : p.Separable :=
-  hp.separable_of_natCast_natDegree_ne_zero <| Nat.cast_ne_zero_of_le_of_ringChar hchar
+  hp.separable_of_natCast_natDegree_ne_zero <| TauCeti.natCast_ne_zero_of_le_of_ringChar hchar
     hp.natDegree_pos.ne' le_rfl
 
 /-- A squarefree polynomial is separable in characteristic zero or above its degree. -/
