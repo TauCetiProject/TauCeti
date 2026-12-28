@@ -191,9 +191,14 @@ section Action
 
 variable {G H : Type*} [Monoid G] [MulSemiringAction G R] [Monoid H] [MulSemiringAction H S]
 
+/-- An element `g` of a monoid acting on `R` acts on `A_max(R)` by the map induced by `r ↦ g • r`.
+This is a separate instance because otherwise the search for `SMul G (AMax p R)` first tries the
+algebra structures of the completion. -/
+instance instSMul : SMul G (AMax p R) where
+  smul g := map p (MulSemiringAction.toRingHom G R g)
+
 /-- A monoid acting on `R` by ring endomorphisms acts on `A_max(R)` by functoriality. -/
 instance instMulSemiringAction : MulSemiringAction G (AMax p R) where
-  smul g := map p (MulSemiringAction.toRingHom G R g)
   one_smul x := by
     change map p (MulSemiringAction.toRingHom G R 1) x = x
     rw [show MulSemiringAction.toRingHom G R 1 = RingHom.id R from RingHom.ext (one_smul G), map_id,
@@ -243,7 +248,6 @@ theorem frobenius_smul (g : G) (x : AMax p R) : frobenius p R (g • x) = g • 
   frobenius_map p _ x
 
 /-- The extension of `θ` to `A_max` is equivariant. -/
-@[simp]
 theorem theta_smul (hp : IsSMulRegular R (p : R)) (g : G) (x : AMax p R) :
     theta p hp (g • x) = g • theta p hp x :=
   theta_map p hp hp _ x

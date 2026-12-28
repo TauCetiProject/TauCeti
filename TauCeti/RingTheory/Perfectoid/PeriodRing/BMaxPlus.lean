@@ -178,9 +178,14 @@ section Action
 
 variable {G H : Type*} [Monoid G] [MulSemiringAction G R] [Monoid H] [MulSemiringAction H S]
 
+/-- An element `g` of a monoid acting on `R` acts on `B⁺_max(R)` by the map induced by `r ↦ g • r`.
+This is a separate instance because otherwise the search for `SMul G (BMaxPlus p R)` first tries the
+algebra structures of the completion. -/
+instance instSMul : SMul G (BMaxPlus p R) where
+  smul g := map p (MulSemiringAction.toRingHom G R g)
+
 /-- A monoid acting on `R` by ring endomorphisms acts on `B⁺_max(R)` by functoriality. -/
 instance instMulSemiringAction : MulSemiringAction G (BMaxPlus p R) where
-  smul g := map p (MulSemiringAction.toRingHom G R g)
   one_smul x := by
     change map p (MulSemiringAction.toRingHom G R 1) x = x
     rw [show MulSemiringAction.toRingHom G R 1 = RingHom.id R from RingHom.ext (one_smul G), map_id,
@@ -202,7 +207,6 @@ theorem smul_def (g : G) (x : BMaxPlus p R) :
     g • x = map p (MulSemiringAction.toRingHom G R g) x :=
   (rfl)
 
-@[simp]
 theorem smul_algebraMap (g : G) (x : AMax p R) :
     g • algebraMap (AMax p R) (BMaxPlus p R) x =
       algebraMap (AMax p R) (BMaxPlus p R) (g • x) :=
