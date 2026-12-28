@@ -46,8 +46,8 @@ here.
 ## Main results
 
 * `TauCeti.pointDist_triangle`: the triangle inequality for the `ℓ^∞` distance.
-* `TauCeti.diagDist_le_of_le_add`: a point `(b, d)` with `d ≤ b + δ` is within `δ` of the
-  diagonal.
+* `TauCeti.diagDist_le_of_le_add`: a point `(b, d)` with `d ≤ b + δ` is within `δ / 2` of
+  the diagonal.
 * `TauCeti.diagDist_le_pointDist_add`: the distance to the diagonal is `1`-Lipschitz.
 * `TauCeti.Matching.exists_eq_some_of_cost_lt_diagDist_left`,
   `TauCeti.Matching.exists_eq_some_of_cost_lt_diagDist_right`: a matching matches every point
@@ -117,9 +117,9 @@ theorem diagDist_eq_ofReal {x : OffDiag} {b d : ℝ} (hb : x.val.1 = b) (hd : x.
   rw [diagDist_def, hb, hd]
   simp [abs_of_neg (sub_neg.2 hbd), ENNReal.ofReal_div_of_pos]
 
-/-- A point `(b, d)` of the extended plane with `d ≤ b + δ` is within `δ` of the diagonal. -/
+/-- A point `(b, d)` of the extended plane with `d ≤ b + δ` is within `δ / 2` of the diagonal. -/
 theorem diagDist_le_of_le_add {x : OffDiag} {δ : ℝ≥0}
-    (h : x.val.2 ≤ x.val.1 + ((δ : ℝ) : EReal)) : diagDist x ≤ δ := by
+    (h : x.val.2 ≤ x.val.1 + ((δ : ℝ) : EReal)) : diagDist x ≤ δ / 2 := by
   obtain ⟨⟨b, d⟩, hbd⟩ := x
   dsimp only at h hbd
   have hb : b ≠ ⊥ := by
@@ -130,8 +130,9 @@ theorem diagDist_le_of_le_add {x : OffDiag} {δ : ℝ≥0}
   have hd : d ≠ ⊤ := ne_top_of_le_ne_top (by simp [← EReal.coe_add]) h
   lift d to ℝ using ⟨hd, hbd.ne_bot⟩
   rw [← EReal.coe_add, EReal.coe_le_coe_iff] at h
-  rw [diagDist_eq_ofReal rfl rfl, ← ENNReal.ofReal_coe_nnreal]
-  exact ENNReal.ofReal_le_ofReal (by linarith [EReal.coe_lt_coe_iff.1 hbd, δ.coe_nonneg])
+  rw [diagDist_eq_ofReal rfl rfl, ENNReal.ofReal_div_of_pos two_pos, ENNReal.ofReal_ofNat]
+  gcongr
+  exact ENNReal.ofReal_le_of_le_toReal (by simpa using sub_le_iff_le_add'.2 h)
 
 /-- The `ℓ^∞` distance between two points of the extended plane with real coordinates `a` and
 `b` is `max |a.1 - b.1| |a.2 - b.2|`. -/

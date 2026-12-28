@@ -60,13 +60,13 @@ their barcodes.
   multiplicity.
 * `TauCeti.IsQTame.rankE_lt_top`: the extended rank invariant of a `q`-tame module is finite
   across a positive gap.
-* `TauCeti.rectMeasure_eq_zero_of_eq_bot_or_eq_top`: a rectangle whose second coordinate is `⊥`
-  or whose third coordinate is `⊤` has measure `0`.
+* `TauCeti.rankE_add_rankE_le`: over a ring with rank–nullity,
+  `rankE V s u + rankE V t v ≤ rankE V t u + rankE V s v` for `s ≤ t ≤ u ≤ v`.
+* `TauCeti.IsQTame.rectMeasure_le_rectMeasure`: over a ring with rank–nullity, the rectangle
+  measures of a `q`-tame module shrink with the rectangle.
 * `TauCeti.IntervalDecomposition.rectMeasure_eq_encard`: for a `q`-tame module with an interval
   decomposition, the measure of `[a, b] × [c, d]` counts the intervals containing `b` and `c` but
   neither `a` nor `d`.
-* `TauCeti.IntervalDecomposition.rectMeasure_le_rectMeasure`: for a `q`-tame module with an
-  interval decomposition, rectangle measures shrink with the rectangle.
 * `TauCeti.rankDiagram_eq_encard_of_decomposition`: **the diagram of a decomposition**: for a
   `q`-tame module, the multiplicity of `(p, q)` is the number of intervals of any interval
   decomposition with lower endpoint `p` and upper endpoint `q` (Chazal–de Silva–Glisse–Oudot,
@@ -76,9 +76,10 @@ their barcodes.
   `TauCeti.IntervalDecomposition.finite_setOf_lowerEnd_eq_upperEnd_eq` shows that finitely many
   bars have any given endpoints `p < q`.
 
-The coefficient ring is any ring; the results on decompositions assume the strong rank condition,
-as the rank count of intervals `TauCeti.rankInv_eq_encard_of_decomposition` does. The usual
-setting is a field.
+The coefficient ring is any ring; the monotonicity of rectangle measures assumes rank–nullity
+(`HasRankNullity`), which division rings have, and the results on decompositions assume the strong
+rank condition, as the rank count of intervals `TauCeti.rankInv_eq_encard_of_decomposition` does.
+The usual setting is a field.
 -/
 
 public section
@@ -331,6 +332,36 @@ theorem IsQTame.rankE_lt_top (hV : IsQTame V) {s t : EReal} (hst : s < t) : rank
     | top => simp
     | coe t => simpa using isQTame_iff.1 hV s t (EReal.coe_lt_coe_iff.1 hst)
 
+/-- Over a ring with rank–nullity (for instance a division ring), the extended rank invariant
+satisfies `rankE V s u + rankE V t v ≤ rankE V t u + rankE V s v` for `s ≤ t ≤ u ≤ v`. -/
+theorem rankE_add_rankE_le [HasRankNullity.{0} R] (V : PersistenceModule R) {s t u v : EReal}
+    (hst : s ≤ t) (htu : t ≤ u) (huv : u ≤ v) :
+    rankE V s u + rankE V t v ≤ rankE V t u + rankE V s v := by
+  -- when `t` or `u` is infinite, both summands on the left vanish
+  induction t using EReal.rec with
+  | bot => simp [le_bot_iff.1 hst]
+  | top => simp [top_le_iff.1 htu, top_le_iff.1 ((top_le_iff.1 htu).ge.trans huv)]
+  | coe t =>
+    induction u using EReal.rec with
+    | bot => simp at htu
+    | top => simp [top_le_iff.1 huv]
+    | coe u =>
+      have htu' := EReal.coe_le_coe_iff.1 htu
+      -- when `s = ⊥` or `v = ⊤`, one rank on each side remains
+      induction s using EReal.rec with
+      | top => simp at hst
+      | bot =>
+        induction v using EReal.rec with
+        | bot => simp
+        | top => simp
+        | coe v => simpa using rankInv_le_rankInv_right V htu' (EReal.coe_le_coe_iff.1 huv)
+      | coe s =>
+        have hst' := EReal.coe_le_coe_iff.1 hst
+        induction v using EReal.rec with
+        | bot => simp at huv
+        | top => simpa using rankInv_le_rankInv_left V hst' htu'
+        | coe v => simpa using rankInv_add_rankInv_le V hst' htu' (EReal.coe_le_coe_iff.1 huv)
+
 /-- The rectangle measure of `[a, b] × [c, d]` for the rank invariant of `V`:
 `r(b, c) + r(a, d) - (r(a, c) + r(b, d))` with `r = rankE V`, in the truncated subtraction of
 `ℕ∞`. For a `q`-tame module with an interval decomposition and `a ≤ b < c ≤ d`, it counts the bars
@@ -343,13 +374,46 @@ theorem rectMeasure_def (V : PersistenceModule R) (a b c d : EReal) :
     rectMeasure V a b c d = (rankE V b c + rankE V a d) - (rankE V a c + rankE V b d) :=
   (rfl)
 
-/-- A rectangle whose second coordinate is `⊥` or whose third coordinate is `⊤` has measure
-`0`. -/
-theorem rectMeasure_eq_zero_of_eq_bot_or_eq_top (V : PersistenceModule R) {a b c d : EReal}
-    (hab : a ≤ b) (hcd : c ≤ d) (h : b = ⊥ ∨ c = ⊤) : rectMeasure V a b c d = 0 := by
-  rcases h with rfl | rfl
-  · simp [rectMeasure_def, le_bot_iff.1 hab]
-  · simp [rectMeasure_def, top_le_iff.1 hcd]
+/-- **Rectangle measures shrink with the rectangle.** Over a ring with rank–nullity (for instance a
+division ring), for a `q`-tame module, the measure of a rectangle `[a', b'] × [c', d']` inside
+`[a, b] × [c, d]`, with `b ≤ c`, is at most the measure of the larger rectangle. -/
+theorem IsQTame.rectMeasure_le_rectMeasure [HasRankNullity.{0} R] (hV : IsQTame V)
+    {a b c d a' b' c' d' : EReal} (ha : a ≤ a') (hab : a' ≤ b') (hb : b' ≤ b) (hbc : b ≤ c)
+    (hc : c ≤ c') (hcd : c' ≤ d') (hd : d' ≤ d) :
+    rectMeasure V a' b' c' d' ≤ rectMeasure V a b c d := by
+  -- a rectangle with `a' = b'` or `c' = d'` has measure `0`
+  rcases hab.eq_or_lt with rfl | hab
+  · simp [rectMeasure_def]
+  rcases hcd.eq_or_lt with rfl | hcd
+  · simp [rectMeasure_def, add_comm (rankE V b' c')]
+  -- to compare two measures `x - z` and `y - w` with `w` finite, compare `x + w` and `y + z`; in
+  -- each step below these share the two ranks `m`, and the others are compared by `h`
+  have key {x y z w : ℕ∞} (hw : w ≠ ⊤) (m : ℕ∞) {p q : ℕ∞} (h : p ≤ q) (hp : x + w = m + p)
+      (hq : y + z = m + q) : x - z ≤ y - w :=
+    tsub_le_iff_right.2 <| (ENat.addLECancellable_iff_ne_top.2 hw).add_tsub_cancel_right.ge.trans <|
+      (tsub_le_tsub_right (hp.trans_le ((add_le_add_right h m).trans hq.ge)) w).trans
+        add_tsub_le_tsub_add
+  have hfin {s t u v : EReal} (hsu : s < u) (htv : t < v) : rankE V s u + rankE V t v ≠ ⊤ :=
+    (ENat.add_lt_top.2 ⟨hV.rankE_lt_top hsu, hV.rankE_lt_top htv⟩).ne
+  have hac := ha.trans_lt (hab.trans_le (hb.trans hbc))
+  have hbd := (hbc.trans hc).trans_lt hcd
+  -- move one side at a time; each step is one instance of `rankE_add_rankE_le`
+  simp only [rectMeasure_def]
+  calc
+    _ ≤ (rankE V b' c' + rankE V a d') - (rankE V a c' + rankE V b' d') :=
+      key (hfin (hac.trans_le hc) (hb.trans_lt hbd)) (rankE V b' c' + rankE V b' d')
+        (rankE_add_rankE_le V ha (hab.le.trans (hb.trans (hbc.trans hc))) hcd.le)
+        (by ac_rfl) (by ac_rfl)
+    _ ≤ (rankE V b c' + rankE V a d') - (rankE V a c' + rankE V b d') :=
+      key (hfin (hac.trans_le hc) hbd) (rankE V a d' + rankE V a c')
+        (rankE_add_rankE_le V hb (hbc.trans hc) hcd.le) (by ac_rfl) (by ac_rfl)
+    _ ≤ (rankE V b c + rankE V a d') - (rankE V a c + rankE V b d') :=
+      key (hfin hac hbd) (rankE V a d' + rankE V b d')
+        (rankE_add_rankE_le V (ha.trans (hab.le.trans hb)) hbc hc) (by ac_rfl) (by ac_rfl)
+    _ ≤ (rankE V b c + rankE V a d) - (rankE V a c + rankE V b d) :=
+      key (hfin hac (hbd.trans_le hd)) (rankE V b c + rankE V a c)
+        (rankE_add_rankE_le V (ha.trans (hab.le.trans hb)) (hbc.trans (hc.trans hcd.le)) hd)
+        (by ac_rfl) (by ac_rfl)
 
 /-- The persistence diagram of a persistence module. The multiplicity of `(p, q)` is the infimum,
 over the rectangles `[a, b] × [c, d]` around it, of the rectangle measure `rectMeasure V a b c d`.
@@ -534,23 +598,6 @@ theorem IntervalDecomposition.rectMeasure_eq_encard (D : IntervalDecomposition R
   have hfin : rankE V a c + rankE V b d ≠ ⊤ :=
     (ENat.add_lt_top.2 ⟨hV.rankE_lt_top hac, hV.rankE_lt_top hbd⟩).ne
   rw [rectMeasure_def, ← h, (ENat.addLECancellable_iff_ne_top.2 hfin).add_tsub_cancel_right]
-
-/-- **Rectangle measures shrink with the rectangle.** For a `q`-tame module with an interval
-decomposition, the measure of a rectangle `[a', b'] × [c', d']` inside `[a, b] × [c, d]`, with
-`b ≤ c`, is at most the measure of the larger rectangle: every bar crossing the smaller one
-crosses the larger one. -/
-theorem IntervalDecomposition.rectMeasure_le_rectMeasure (D : IntervalDecomposition R V)
-    (hV : IsQTame V) {a b c d a' b' c' d' : EReal} (ha : a ≤ a') (hab : a' ≤ b') (hb : b' ≤ b)
-    (hbc : b ≤ c) (hc : c ≤ c') (hcd : c' ≤ d') (hd : d' ≤ d) :
-    rectMeasure V a' b' c' d' ≤ rectMeasure V a b c d := by
-  have hJ (j : D.ι) := (D.ordConnected j).image_realToEReal
-  rw [D.rectMeasure_eq_encard hV hab (hb.trans (hbc.trans hc)) hcd,
-    D.rectMeasure_eq_encard hV (ha.trans (hab.trans hb)) hbc (hc.trans (hcd.trans hd))]
-  refine Set.encard_le_encard fun j ⟨hb', hc', ha', hd'⟩ ↦ ⟨?_, ?_, fun haJ ↦ ?_, fun hdJ ↦ ?_⟩
-  · exact (hJ j).out hb' hc' ⟨hb, hbc.trans hc⟩
-  · exact (hJ j).out hb' hc' ⟨hb.trans hbc, hc⟩
-  · exact ha' ((hJ j).out haJ hb' ⟨ha, hab⟩)
-  · exact hd' ((hJ j).out hc' hdJ ⟨hcd, hd⟩)
 
 /-- **The diagram of a decomposition.** For a `q`-tame module and any interval decomposition of it,
 the multiplicity of a point `(p, q)` of the diagram is the number of intervals with lower endpoint

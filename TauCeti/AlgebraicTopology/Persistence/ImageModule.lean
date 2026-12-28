@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Persistence.Bottleneck
 public import TauCeti.AlgebraicTopology.Persistence.Interleaving
-import TauCeti.AlgebraicTopology.Persistence.Decomposition
 import TauCeti.Basic.PEquiv
 import TauCeti.Data.EReal.Operations
 public import Mathlib.Data.EReal.Operations
@@ -24,18 +23,16 @@ It approximates `V` in three ways:
 * it is `δ`-interleaved with `V`;
 * its rank invariant is that of `V` with the first argument lowered by `δ`, so for `δ > 0` and
   `V` `q`-tame over a division ring it is pointwise finite-dimensional;
-* for `q`-tame `V` over a field, its diagram is the diagram of `V` with every point `(p, q)` moved
-  to `(p + δ, q)`, the points with `q ≤ p + δ` dropped. So the two diagrams are within `δ` in
-  bottleneck distance.
+* for `q`-tame `V` over a ring with rank–nullity (`HasRankNullity`, for instance a division ring),
+  its diagram is the diagram of `V` with every point `(p, q)` moved to `(p + δ, q)`, the points
+  with `q ≤ p + δ` dropped. So the two diagrams are within `δ` in bottleneck distance.
 
 A pointwise finite-dimensional module over a field has an interval decomposition by
 Crawley-Boevey's theorem, while a `q`-tame module need not. The image modules therefore carry
 results proved for decomposable modules over to `q`-tame modules (Chazal–de Silva–Glisse–Oudot,
 *The Structure and Stability of Persistence Modules*, which defines diagrams of `q`-tame modules
-through rectangle measures), up to an error `δ` that can be taken arbitrarily small. In this file
-they give the monotonicity of the rectangle measures of a `q`-tame module, which the diagram
-computation uses; the inequality `d_I ≤ d_B` of the isometry theorem uses them to pass from
-decomposable to `q`-tame modules.
+through rectangle measures), up to an error `δ` that can be taken arbitrarily small. The
+inequality `d_I ≤ d_B` of the isometry theorem uses them in this way.
 
 ## Main definitions
 
@@ -49,12 +46,11 @@ decomposable to `q`-tame modules.
   `s ≤ t`.
 * `TauCeti.IsQTame.isPFD_imageModule`: over a division ring, the image module of a `q`-tame module
   for `δ > 0` is pointwise finite-dimensional.
-* `TauCeti.IsQTame.rectMeasure_le_rectMeasure`: over a field, the rectangle measures of a `q`-tame
-  module shrink with the rectangle.
-* `TauCeti.rankDiagram_imageModule`: over a field, for `q`-tame `V` the multiplicity of `(p, q)` in
-  the diagram of `imageModule V δ` is that of `(p - δ, q)` in the diagram of `V`.
-* `TauCeti.bottleneckDist_rankDiagram_imageModule_le`: over a field, for `q`-tame `V` the diagrams
-  of `V` and `imageModule V δ` are within `δ` in bottleneck distance.
+* `TauCeti.rankDiagram_imageModule`: over a ring with rank–nullity, for `q`-tame `V` the
+  multiplicity of `(p, q)` in the diagram of `imageModule V δ` is that of `(p - δ, q)` in the
+  diagram of `V`.
+* `TauCeti.bottleneckDist_rankDiagram_imageModule_le`: over a ring with rank–nullity, for `q`-tame
+  `V` the diagrams of `V` and `imageModule V δ` are within `δ` in bottleneck distance.
 -/
 
 public section
@@ -240,45 +236,14 @@ theorem IsQTame.isPFD_imageModule {K : Type u} [DivisionRing K] {V : Persistence
 
 /-! ### Rectangle measures and diagrams of `q`-tame modules -/
 
-section Field
+section RankNullity
 
-variable {K : Type} [Field K] {V : PersistenceModule K}
-
-/-- **Rectangle measures shrink with the rectangle.** Over a field, the measure of a rectangle
-`[a', b'] × [c', d']` inside `[a, b] × [c, d]`, with `b < c`, is at most the measure of the larger
-rectangle, for every `q`-tame module. -/
-theorem IsQTame.rectMeasure_le_rectMeasure (hV : IsQTame V) {a b c d a' b' c' d' : EReal}
-    (ha : a ≤ a') (hab : a' ≤ b') (hb : b' ≤ b) (hbc : b < c) (hc : c ≤ c') (hcd : c' ≤ d')
-    (hd : d' ≤ d) : rectMeasure V a' b' c' d' ≤ rectMeasure V a b c d := by
-  by_cases hbot : b = ⊥ ∨ c = ⊤
-  · have h : b' = ⊥ ∨ c' = ⊤ := hbot.imp (fun h ↦ le_bot_iff.1 (hb.trans h.le))
-      fun h ↦ top_le_iff.1 (h.ge.trans hc)
-    rw [rectMeasure_eq_zero_of_eq_bot_or_eq_top V hab hcd h]
-    exact zero_le
-  push Not at hbot
-  -- the second and third coordinates of the large rectangle are real
-  lift b to ℝ using ⟨hbc.ne_top, hbot.1⟩
-  lift c to ℝ using ⟨hbot.2, hbc.ne_bot⟩
-  have hbc' := EReal.coe_lt_coe_iff.1 hbc
-  -- transfer both measures to the image module at the scale `η = (c - b) / 2`, which decomposes
-  set η : ℝ≥0 := ((c - b) / 2).toNNReal
-  have hη : (η : ℝ) = (c - b) / 2 := Real.coe_toNNReal _ (by linarith)
-  have hηpos : 0 < η := Real.toNNReal_pos.2 (by linarith)
-  obtain ⟨D⟩ := exists_intervalDecomposition_of_isPFD _ (hV.isPFD_imageModule hηpos)
-  have hlt : (b : EReal) + ((η : ℝ) : EReal) < c := by
-    rw [← EReal.coe_add, EReal.coe_lt_coe_iff, hη]
-    linarith
-  have hb'c' : b' + ((η : ℝ) : EReal) ≤ c' := (add_le_add hb le_rfl).trans (hlt.le.trans hc)
-  rw [← rectMeasure_imageModule_add V η ((add_le_add (ha.trans (hab.trans hb)) le_rfl).trans hlt.le)
-      hlt.le (hc.trans (hcd.trans hd)),
-    ← rectMeasure_imageModule_add V η ((add_le_add hab le_rfl).trans hb'c') hb'c' hcd]
-  exact D.rectMeasure_le_rectMeasure (hV.isPFD_imageModule hηpos).isQTame
-    (add_le_add ha le_rfl) (add_le_add hab le_rfl) (add_le_add hb le_rfl) hlt.le hc hcd hd
+variable {R : Type u} [Ring R] [HasRankNullity.{0} R] {V : PersistenceModule R}
 
 /-- Every rectangle around `(p - δ, q)`, with `p < q`, contains a rectangle around `(p - δ, q)`
-whose shift by `δ` to the right is a rectangle around `(p, q)`. Over a field, for a `q`-tame
-module, the measure of the shifted rectangle for the image module at the scale `δ` is at most the
-measure of the original rectangle for `V`. -/
+whose shift by `δ` to the right is a rectangle around `(p, q)`. For a `q`-tame module,
+the measure of the shifted rectangle for the image module at the scale `δ` is at most the measure
+of the original rectangle for `V`. -/
 private theorem exists_rectMeasure_imageModule_le (hV : IsQTame V) (δ : ℝ≥0) {p q a b c d : EReal}
     (hpq : p < q) (ha : a < p - ((δ : ℝ) : EReal) ∨ a = ⊥) (hb : p - ((δ : ℝ) : EReal) < b)
     (hbc : b < c) (hc : c < q) (hd : q < d ∨ d = ⊤) :
@@ -308,12 +273,12 @@ private theorem exists_rectMeasure_imageModule_le (hV : IsQTame V) (δ : ℝ≥0
   · exact (EReal.sub_lt_iff (.inl (EReal.coe_ne_bot _)) (.inl (EReal.coe_ne_top _))).1 hpb'
   · have hbc' : b' + ((δ : ℝ) : EReal) ≤ c' := (le_max_right _ _).trans hc'.le
     rw [rectMeasure_imageModule_add V δ ((add_le_add hab' le_rfl).trans hbc') hbc' hcd']
-    exact hV.rectMeasure_le_rectMeasure le_rfl hab' (hb'.le.trans (min_le_left _ _)) hbc
+    exact hV.rectMeasure_le_rectMeasure le_rfl hab' (hb'.le.trans (min_le_left _ _)) hbc.le
       ((le_max_left _ _).trans hc'.le) hcd' le_rfl
 
-/-- **The diagram of the image module.** Over a field, for a `q`-tame module `V`, the multiplicity
-of a point `(p, q)` in the diagram of the image module at the scale `δ` is the multiplicity of
-`(p - δ, q)` in the diagram of `V`. -/
+/-- **The diagram of the image module.** Over a ring with rank–nullity (for instance a division
+ring), for a `q`-tame module `V`, the multiplicity of a point `(p, q)` in the diagram of the image
+module at the scale `δ` is the multiplicity of `(p - δ, q)` in the diagram of `V`. -/
 theorem rankDiagram_imageModule (hV : IsQTame V) (δ : ℝ≥0) {x y : OffDiag}
     (h : y.val = (x.val.1 - ((δ : ℝ) : EReal), x.val.2)) :
     rankDiagram (imageModule V δ) x = rankDiagram V y := by
@@ -349,11 +314,11 @@ theorem rankDiagram_imageModule (hV : IsQTame V) (δ : ℝ≥0) {x y : OffDiag}
     · exact .inl (EReal.sub_lt_sub_of_lt_of_le ha le_rfl (EReal.coe_ne_bot _) (EReal.coe_ne_top _))
     · exact .inr (EReal.bot_sub _)
 
-/-- **The image module is close to the module in bottleneck distance.** Over a field, the diagrams
-of a `q`-tame module and of its image module at the scale `δ` are within `δ` in bottleneck
-distance: each point `(p, q)` of the diagram of `V` with `p + δ < q` is matched with the point
-`(p + δ, q)` of the diagram of the image module, and every other point of the diagram of `V` is
-within `δ` of the diagonal. -/
+/-- **The image module is close to the module in bottleneck distance.** Over a ring with
+rank–nullity (for instance a division ring), the diagrams of a `q`-tame module and of its image
+module at the scale `δ` are within `δ` in bottleneck distance: each point `(p, q)` of the diagram of
+`V` with `p + δ < q` is matched with the point `(p + δ, q)` of the diagram of the image module, and
+every other point of the diagram of `V` is within `δ` of the diagonal. -/
 theorem bottleneckDist_rankDiagram_imageModule_le (hV : IsQTame V) (δ : ℝ≥0) :
     bottleneckDist (rankDiagram V) (rankDiagram (imageModule V δ)) ≤ δ := by
   -- the point of the diagram of `V` corresponding to a point of the diagram of the image module
@@ -379,7 +344,7 @@ theorem bottleneckDist_rankDiagram_imageModule_le (hV : IsQTame V) (δ : ℝ≥0
     rw [hyx, pointDist_def]
     exact max_le (EReal.edist_sub_coe_le _ δ) (by simp [sh])
   · -- an unmatched point of the diagram of `V` is within `δ` of the diagonal
-    refine diagDist_le_of_le_add (not_lt.1 fun hlt ↦ ?_)
+    refine (diagDist_le_of_le_add (not_lt.1 fun hlt ↦ ?_)).trans ENNReal.half_le_self
     let x' : OffDiag := ⟨(y.point.val.1 + ((δ : ℝ) : EReal), y.point.val.2), hlt⟩
     have hx' : sh x' = y.point := Subtype.ext (by simp [sh, x', EReal.add_sub_cancel_right])
     exact PEquiv.ofRel_eq_none_iff.1 hy ⟨x', y.index, by rw [hsh, hx']; exact y.index_lt⟩
@@ -388,6 +353,6 @@ theorem bottleneckDist_rankDiagram_imageModule_le (hV : IsQTame V) (δ : ℝ≥0
     rw [PEquiv.symm_ofRel, PEquiv.ofRel_eq_none_iff] at hx
     exact (hx ⟨sh x.point, x.index, by rw [← hsh]; exact x.index_lt⟩ ⟨rfl, rfl⟩).elim
 
-end Field
+end RankNullity
 
 end TauCeti

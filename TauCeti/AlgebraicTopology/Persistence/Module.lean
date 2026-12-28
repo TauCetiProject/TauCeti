@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Products
 public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Dimension.LinearMap
+public import Mathlib.LinearAlgebra.Dimension.RankNullity
 public import Mathlib.SetTheory.Cardinal.ENat
 import Mathlib.CategoryTheory.MorphismProperty.Retract
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
@@ -20,6 +21,7 @@ import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 import TauCeti.CategoryTheory.Limits.FunctorCategory.Shapes.Products
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Dimension.LinearMap
+import TauCeti.LinearAlgebra.Dimension.RankComp
 
 /-!
 # Persistence modules, rank invariants and `q`-tameness
@@ -48,6 +50,8 @@ a positive gap has finite rank.
 * `TauCeti.rankInv_le_rankInv`: ranks are monotone, `rankInv V s' t' ≤ rankInv V s t` for
   `s' ≤ s ≤ t ≤ t'`, since the long map factors through the short one; the one-sided forms are
   `TauCeti.rankInv_le_rankInv_left` and `TauCeti.rankInv_le_rankInv_right`.
+* `TauCeti.rankInv_add_rankInv_le`: over a ring with rank–nullity,
+  `rankInv V r t + rankInv V s u ≤ rankInv V s t + rankInv V r u` for `r ≤ s ≤ t ≤ u`.
 * `TauCeti.PersistenceModule.map_hom_comp_map_hom`: two composable structure maps compose to the
   structure map across, with the elementwise forms `TauCeti.PersistenceModule.map_hom_map_hom_apply`
   and `TauCeti.PersistenceModule.map_hom_map_hom_apply_eq`.
@@ -215,6 +219,21 @@ theorem rankInv_le_rankInv_right (V : PersistenceModule R) (hst : s ≤ t) (ht :
 theorem rankInv_le_rankInv (V : PersistenceModule R) (hs : s' ≤ s) (hst : s ≤ t)
     (ht : t ≤ t') : rankInv V s' t' ≤ rankInv V s t :=
   (rankInv_le_rankInv_left V hs (hst.trans ht)).trans (rankInv_le_rankInv_right V hst ht)
+
+/-- Over a ring with rank–nullity (for instance a division ring), the rank invariant satisfies
+`rankInv V r t + rankInv V s u ≤ rankInv V s t + rankInv V r u` for `r ≤ s ≤ t ≤ u`: this is the
+Frobenius rank inequality for `V_r → V_s → V_t → V_u`. -/
+theorem rankInv_add_rankInv_le [HasRankNullity.{0} R] (V : PersistenceModule R) {r s t u : ℝ}
+    (hrs : r ≤ s) (hst : s ≤ t) (htu : t ≤ u) :
+    rankInv V r t + rankInv V s u ≤ rankInv V s t + rankInv V r u := by
+  have h := LinearMap.rank_comp_add_rank_comp_le (V.map (homOfLE hrs)).hom
+    (V.map (homOfLE hst)).hom (V.map (homOfLE htu)).hom
+  rw [V.map_hom_comp_map_hom _ _ (homOfLE (hrs.trans hst)),
+    V.map_hom_comp_map_hom _ _ (homOfLE (hst.trans htu)),
+    V.map_hom_comp_map_hom _ _ (homOfLE (hrs.trans (hst.trans htu)))] at h
+  rw [rankInv_of_le V (hrs.trans hst), rankInv_of_le V (hst.trans htu), rankInv_of_le V hst,
+    rankInv_of_le V (hrs.trans (hst.trans htu)), ← map_add, ← map_add]
+  exact OrderHomClass.mono _ h
 
 /-- Over a ring with the strong rank condition, every rank invariant of a pointwise finitely
 generated module is finite, on and off the diagonal. -/
