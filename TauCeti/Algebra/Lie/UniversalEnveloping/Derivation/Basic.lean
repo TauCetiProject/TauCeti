@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.AdjointAction.Derivation
 public import TauCeti.Algebra.Lie.Derivation.Ideal
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
@@ -62,6 +63,8 @@ agree are closed under products and contain the scalars; this is
   derivation `y ↦ ⁅y, x⁆` of `L` is `-innerDerivation R (ι x)`, the derivation `a ↦ ⁅a, ι x⁆` of
   `U(L)`; so the construction carries the adjoint action of `L` on itself to the adjoint action of
   `U(L)` on itself, up to the sign by which the two conventions differ.
+  `TauCeti.UniversalEnvelopingAlgebra.envelopingDerivation_ad` is the form without the sign, for
+  the derivation `⁅x, -⁆`.
 * `TauCeti.UniversalEnvelopingAlgebra.derivation_range_le_iff`: a derivation has range in a
   two-sided ideal exactly when its values on the canonical generators lie there, with
   `TauCeti.UniversalEnvelopingAlgebra.envelopingDerivation_range_le_iff` as the specialization to
@@ -372,6 +375,17 @@ theorem envelopingDerivation_inner_apply (x : L) (a : U) :
   rw [envelopingDerivation_inner, NegMemClass.coe_neg, LinearMap.neg_apply, coe_innerDerivation,
     LieAlgebra.ad_apply]
   exact lie_skew a (_root_.UniversalEnvelopingAlgebra.ι R x)
+
+/-- The derivation of `U(L)` extending `ad x = ⁅x, -⁆` is `⁅ι x, -⁆`. This is
+`TauCeti.UniversalEnvelopingAlgebra.envelopingDerivation_inner` for the left commutator, so without
+the sign. -/
+theorem envelopingDerivation_ad (x : L) :
+    envelopingDerivation R L (LieDerivation.ad R L x)
+      = innerDerivation R (_root_.UniversalEnvelopingAlgebra.ι R x) := by
+  have h : LieDerivation.ad R L x = -LieDerivation.inner R L L x :=
+    LieDerivation.ext fun y ↦ by simp
+  rw [h, ← envelopingDerivationHom_apply, map_neg, envelopingDerivationHom_apply,
+    envelopingDerivation_inner, neg_neg]
 
 end UniversalEnvelopingAlgebra
 

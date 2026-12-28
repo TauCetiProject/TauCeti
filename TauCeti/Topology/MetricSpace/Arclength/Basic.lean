@@ -9,19 +9,26 @@ public import Mathlib.Analysis.ConstantSpeed
 public import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 public import Mathlib.Topology.Order.IntermediateValue
 public import Mathlib.Topology.Order.MonotoneContinuity
+import Mathlib.Analysis.Normed.MulAction
 
 /-!
 # Arclength factorization of rectifiable metric curves
 
-A continuous curve of bounded variation on a compact real interval factors through cumulative
-variation. The resulting curve is 1-Lipschitz on its length interval and has variation equal to
-the parameter difference on every subinterval. The construction collapses constant pieces;
-it does not require an inverse to cumulative variation. It also applies to constant curves,
-whose length interval is a singleton.
+A continuous curve of bounded variation on an interval of a conditionally complete, densely
+ordered linear order factors through cumulative variation. The resulting curve is 1-Lipschitz on
+its real length interval and has variation equal to the parameter difference on every subinterval.
+The construction collapses constant pieces; it does not require an inverse to cumulative variation.
+It also applies to constant curves, whose length interval is a singleton.
+On the unit interval, a finite-length path factors through a `1`-Lipschitz map
+(`BoundedVariationOn.exists_arclength_factorization` with `a = 0`, `b = 1`); cumulative variation
+itself is studied in `TauCeti/Topology/EMetricSpace/VariationOnFromTo.lean`. Rescaling such a
+factor on `[0, L]` by `L` yields an `L`-Lipschitz map on the unit interval
+(`TauCeti.lipschitzWith_comp_mul_unitInterval`).
 For curves injective on the interior of their parameter interval, cumulative variation induces
 an increasing homeomorphism between the original parameter interval and the length interval.
 This includes injective arcs and simple closed curves.
-On its length interval, the factor is Mathlib's `naturalParameterization`. For any curve of
+For a real parameter interval, on its length interval the factor is Mathlib's
+`naturalParameterization`. For any curve of
 locally bounded variation on a set `s`, the natural parameterization is `1`-Lipschitz on the image
 of `s` under cumulative variation, where it has unit speed
 (`LocallyBoundedVariationOn.lipschitzOnWith_naturalParameterization`), since a curve of constant
@@ -38,8 +45,10 @@ Without injectivity, the variation clock `t ↦ variationOnFromTo γ (Icc a b) a
 still strictly increasing and maps `[a, b]` onto `[0, L + (b - a)]`, where `L` is the length of
 the curve; its inverse and the curve read through that inverse are 1-Lipschitz.
 
-We use Mathlib's `variationOnFromTo`, its continuity criterion, and the exact variation formula
-for composition with a monotone map. Length is always `eVariationOn`; its conversion to a real
+We use Mathlib's `variationOnFromTo`, the continuity criterion
+`LocallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc` from
+`TauCeti/Topology/EMetricSpace/VariationOnFromTo.lean`, and the exact variation formula for
+composition with a monotone map. Length is always `eVariationOn`; its conversion to a real
 parameter is justified by the bounded-variation hypothesis.
 
 ## References
@@ -119,11 +128,27 @@ theorem LocallyBoundedVariationOn.eqOn_naturalParameterization_comp_invFunOn {α
 
 namespace BoundedVariationOn
 
-variable {X : Type*} [MetricSpace X] {γ : ℝ → X} {a b : ℝ}
+/-- Cumulative variation maps the parameter interval of a continuous rectifiable curve onto its
+length interval. -/
+theorem image_variationOnFromTo_Icc {X : Type*} [PseudoEMetricSpace X]
+    {α : Type*} [ConditionallyCompleteLinearOrder α] [DenselyOrdered α]
+    [TopologicalSpace α] [OrderTopology α] {γ : α → X} {a b : α}
+    (hγ : BoundedVariationOn γ (Icc a b))
+    (hcont : ContinuousOn γ (Icc a b)) (hab : a ≤ b) :
+    variationOnFromTo γ (Icc a b) a '' Icc a b = Icc 0 (eVariationOn γ (Icc a b)).toReal := by
+  have ha : a ∈ Icc a b := left_mem_Icc.mpr hab
+  rw [ContinuousOn.image_Icc_of_monotoneOn hab
+      (hγ.locallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc
+        (left_mem_Icc.mpr hab) subset_rfl hcont)
+      (variationOnFromTo.monotoneOn hγ.locallyBoundedVariationOn ha),
+    variationOnFromTo.self, variationOnFromTo.eq_of_le _ _ hab, inter_self]
+
+variable {X : Type*} [MetricSpace X]
 
 /-- The natural parameterization of a curve of bounded variation on `[a, b]` ends, at the length
 `L` of the curve, at `γ b`. -/
-theorem naturalParameterization_toReal_eVariationOn (hγ : BoundedVariationOn γ (Icc a b))
+theorem naturalParameterization_toReal_eVariationOn {γ : ℝ → X} {a b : ℝ}
+    (hγ : BoundedVariationOn γ (Icc a b))
     (hab : a ≤ b) :
     naturalParameterization γ (Icc a b) a (eVariationOn γ (Icc a b)).toReal = γ b := by
   simpa only [variationOnFromTo.eq_of_le _ _ hab, inter_self] using
@@ -133,28 +158,20 @@ theorem naturalParameterization_toReal_eVariationOn (hγ : BoundedVariationOn γ
 /-- If a curve of bounded variation on `[a, b]` (`a ≤ b`) has equal endpoint values `γ a = γ b`,
 then its natural parameterization takes equal values at `0` and at the length of the curve. -/
 theorem naturalParameterization_zero_eq_naturalParameterization_toReal_eVariationOn
-    (hγ : BoundedVariationOn γ (Icc a b)) (hab : a ≤ b) (hclosed : γ a = γ b) :
+    {γ : ℝ → X} {a b : ℝ} (hγ : BoundedVariationOn γ (Icc a b)) (hab : a ≤ b)
+    (hclosed : γ a = γ b) :
     naturalParameterization γ (Icc a b) a 0 =
       naturalParameterization γ (Icc a b) a (eVariationOn γ (Icc a b)).toReal :=
   (hγ.locallyBoundedVariationOn.naturalParameterization_zero (left_mem_Icc.mpr hab)).trans
     (hclosed.trans (hγ.naturalParameterization_toReal_eVariationOn hab).symm)
 
-/-- Cumulative variation maps the parameter interval of a continuous rectifiable curve onto its
-length interval. -/
-theorem image_variationOnFromTo_Icc (hγ : BoundedVariationOn γ (Icc a b))
-    (hcont : ContinuousOn γ (Icc a b)) (hab : a ≤ b) :
-    variationOnFromTo γ (Icc a b) a '' Icc a b = Icc 0 (eVariationOn γ (Icc a b)).toReal := by
-  have ha : a ∈ Icc a b := left_mem_Icc.mpr hab
-  rw [ContinuousOn.image_Icc_of_monotoneOn hab
-      (fun t ht ↦ (hγ.continuousWithinAt_variationOnFromTo_iff ha ht).mpr (hcont t ht))
-      (variationOnFromTo.monotoneOn hγ.locallyBoundedVariationOn ha),
-    variationOnFromTo.self, variationOnFromTo.eq_of_le _ _ hab, inter_self]
-
 /-- A continuous rectifiable curve factors through a 1-Lipschitz curve on its length interval.
 The factor has exactly the parameter difference as variation on every subinterval, including
 when the original curve has pauses or zero length. Values of the factor outside its length
 interval are unspecified. -/
-theorem exists_arclength_factorization (hγ : BoundedVariationOn γ (Icc a b))
+theorem exists_arclength_factorization {α : Type*} [ConditionallyCompleteLinearOrder α]
+    [DenselyOrdered α] [TopologicalSpace α] [OrderTopology α]
+    {γ : α → X} {a b : α} (hγ : BoundedVariationOn γ (Icc a b))
     (hcont : ContinuousOn γ (Icc a b)) (hab : a ≤ b) :
     ∃ g : ℝ → X,
       LipschitzOnWith 1 g (Icc 0 (eVariationOn γ (Icc a b)).toReal) ∧
@@ -165,8 +182,9 @@ theorem exists_arclength_factorization (hγ : BoundedVariationOn γ (Icc a b))
   let s := variationOnFromTo γ (Icc a b) a
   let L := (eVariationOn γ (Icc a b)).toReal
   have ha : a ∈ Icc a b := left_mem_Icc.mpr hab
-  have hs : ContinuousOn s (Icc a b) := fun t ht ↦
-    (hγ.continuousWithinAt_variationOnFromTo_iff ha ht).mpr (hcont t ht)
+  have hs : ContinuousOn s (Icc a b) :=
+    hγ.locallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc
+      (left_mem_Icc.mpr hab) subset_rfl hcont
   have hm : MonotoneOn s (Icc a b) :=
     variationOnFromTo.monotoneOn hγ.locallyBoundedVariationOn ha
   have himage : s '' Icc a b = Icc 0 L := hγ.image_variationOnFromTo_Icc hcont hab
@@ -205,7 +223,8 @@ theorem exists_arclength_factorization (hγ : BoundedVariationOn γ (Icc a b))
 /-- The arclength factor of a continuous rectifiable curve is unique on its length interval:
 a curve `g` with `g ∘ variationOnFromTo γ (Icc a b) a = γ` on `[a, b]` agrees there with the
 natural parameterization. -/
-theorem eqOn_naturalParameterization (hγ : BoundedVariationOn γ (Icc a b))
+theorem eqOn_naturalParameterization {γ : ℝ → X} {a b : ℝ}
+    (hγ : BoundedVariationOn γ (Icc a b))
     (hcont : ContinuousOn γ (Icc a b)) (hab : a ≤ b) {g : ℝ → X}
     (hg : EqOn (g ∘ variationOnFromTo γ (Icc a b) a) γ (Icc a b)) :
     EqOn g (naturalParameterization γ (Icc a b) a) (Icc 0 (eVariationOn γ (Icc a b)).toReal) := by
@@ -217,7 +236,7 @@ theorem eqOn_naturalParameterization (hγ : BoundedVariationOn γ (Icc a b))
 /-- The natural parameterization of a curve continuous on `[a, b]` is `1`-Lipschitz on its length
 interval. When the curve has unbounded variation on `[a, b]` or `b < a`, the length interval is the
 point `0`. -/
-theorem _root_.ContinuousOn.lipschitzOnWith_naturalParameterization
+theorem _root_.ContinuousOn.lipschitzOnWith_naturalParameterization {γ : ℝ → X} {a b : ℝ}
     (hcont : ContinuousOn γ (Icc a b)) :
     LipschitzOnWith 1 (naturalParameterization γ (Icc a b) a)
       (Icc 0 (eVariationOn γ (Icc a b)).toReal) := by
@@ -236,7 +255,7 @@ theorem _root_.ContinuousOn.lipschitzOnWith_naturalParameterization
 
 /-- The natural parameterization of a curve continuous on `[a, b]` is continuous on its length
 interval, being `1`-Lipschitz there (`ContinuousOn.lipschitzOnWith_naturalParameterization`). -/
-theorem _root_.ContinuousOn.continuousOn_naturalParameterization
+theorem _root_.ContinuousOn.continuousOn_naturalParameterization {γ : ℝ → X} {a b : ℝ}
     (hcont : ContinuousOn γ (Icc a b)) :
     ContinuousOn (naturalParameterization γ (Icc a b) a)
       (Icc 0 (eVariationOn γ (Icc a b)).toReal) :=
@@ -244,7 +263,8 @@ theorem _root_.ContinuousOn.continuousOn_naturalParameterization
 
 /-- The natural parameterization of a continuous rectifiable curve traces, on its length
 interval, the same set as the curve on its parameter interval. -/
-theorem image_naturalParameterization_Icc (hγ : BoundedVariationOn γ (Icc a b))
+theorem image_naturalParameterization_Icc {γ : ℝ → X} {a b : ℝ}
+    (hγ : BoundedVariationOn γ (Icc a b))
     (hcont : ContinuousOn γ (Icc a b)) (hab : a ≤ b) :
     naturalParameterization γ (Icc a b) a '' Icc 0 (eVariationOn γ (Icc a b)).toReal =
       γ '' Icc a b := by
@@ -253,7 +273,8 @@ theorem image_naturalParameterization_Icc (hγ : BoundedVariationOn γ (Icc a b)
 
 /-- The natural parameterization of a continuous rectifiable curve traces, on its length
 interval written as `[[0, L]]`, the same set as the curve on `[[a, b]]`. -/
-theorem image_naturalParameterization_uIcc (hγ : BoundedVariationOn γ (Icc a b))
+theorem image_naturalParameterization_uIcc {γ : ℝ → X} {a b : ℝ}
+    (hγ : BoundedVariationOn γ (Icc a b))
     (hcont : ContinuousOn γ (Icc a b)) (hab : a ≤ b) :
     naturalParameterization γ (Icc a b) a '' uIcc 0 (eVariationOn γ (Icc a b)).toReal =
       γ '' uIcc a b := by
@@ -262,7 +283,8 @@ theorem image_naturalParameterization_uIcc (hγ : BoundedVariationOn γ (Icc a b
 
 /-- The natural parameterization of a continuous rectifiable curve has unit speed on its length
 interval. -/
-theorem hasUnitSpeedOn_naturalParameterization (hγ : BoundedVariationOn γ (Icc a b))
+theorem hasUnitSpeedOn_naturalParameterization {γ : ℝ → X} {a b : ℝ}
+    (hγ : BoundedVariationOn γ (Icc a b))
     (hcont : ContinuousOn γ (Icc a b)) (hab : a ≤ b) :
     HasUnitSpeedOn (naturalParameterization γ (Icc a b) a)
       (Icc 0 (eVariationOn γ (Icc a b)).toReal) := by
@@ -271,7 +293,8 @@ theorem hasUnitSpeedOn_naturalParameterization (hγ : BoundedVariationOn γ (Icc
 
 /-- The natural parameterization of a continuous rectifiable curve has, on its length interval,
 the same length as the curve. -/
-theorem eVariationOn_naturalParameterization (hγ : BoundedVariationOn γ (Icc a b))
+theorem eVariationOn_naturalParameterization {γ : ℝ → X} {a b : ℝ}
+    (hγ : BoundedVariationOn γ (Icc a b))
     (hcont : ContinuousOn γ (Icc a b)) (hab : a ≤ b) :
     eVariationOn (naturalParameterization γ (Icc a b) a)
       (Icc 0 (eVariationOn γ (Icc a b)).toReal) = eVariationOn γ (Icc a b) := by
@@ -282,7 +305,8 @@ theorem eVariationOn_naturalParameterization (hγ : BoundedVariationOn γ (Icc a
 /-- For a continuous rectifiable curve injective on the interior of its parameter interval,
 cumulative variation is an increasing homeomorphism onto the length interval. The endpoint
 values may coincide, and the singleton interval case is included. -/
-theorem exists_arclength_homeomorph (hγ : BoundedVariationOn γ (Icc a b))
+theorem exists_arclength_homeomorph {γ : ℝ → X} {a b : ℝ}
+    (hγ : BoundedVariationOn γ (Icc a b))
     (hcont : ContinuousOn γ (Icc a b)) (hinj : InjOn γ (Ioo a b)) (hab : a ≤ b) :
     ∃ e : Icc a b ≃ₜ Icc 0 (eVariationOn γ (Icc a b)).toReal,
       StrictMono e ∧ ∀ t, (e t : ℝ) = variationOnFromTo γ (Icc a b) a t := by
@@ -304,7 +328,8 @@ theorem exists_arclength_homeomorph (hγ : BoundedVariationOn γ (Icc a b))
 
 /-- A rectifiable curve injective on the open interval `(a, b)` with `a < b` has strictly positive
 total variation. -/
-theorem toReal_eVariationOn_pos_of_injOn_Ioo (hγ : BoundedVariationOn γ (Icc a b))
+theorem toReal_eVariationOn_pos_of_injOn_Ioo {γ : ℝ → X} {a b : ℝ}
+    (hγ : BoundedVariationOn γ (Icc a b))
     (hab : a < b) (hinj : InjOn γ (Ioo a b)) :
     0 < (eVariationOn γ (Icc a b)).toReal := by
   have hm := hγ.locallyBoundedVariationOn.strictMonoOn_variationOnFromTo_of_injOn_Ioo
@@ -314,7 +339,8 @@ theorem toReal_eVariationOn_pos_of_injOn_Ioo (hγ : BoundedVariationOn γ (Icc a
 
 /-- Composing a continuous rectifiable curve with an increasing continuous map onto `[a, b]`
 leaves its natural parameterization unchanged on the length interval. -/
-theorem eqOn_naturalParameterization_comp_of_monotoneOn (hγ : BoundedVariationOn γ (Icc a b))
+theorem eqOn_naturalParameterization_comp_of_monotoneOn {γ : ℝ → X} {a b : ℝ}
+    (hγ : BoundedVariationOn γ (Icc a b))
     (hcont : ContinuousOn γ (Icc a b)) {c d : ℝ} {φ : ℝ → ℝ} (hcd : c ≤ d)
     (hφ : ContinuousOn φ (Icc c d)) (hφm : MonotoneOn φ (Icc c d))
     (hφc : φ c = a) (hφd : φ d = b) :
@@ -338,7 +364,8 @@ theorem eqOn_naturalParameterization_comp_of_monotoneOn (hγ : BoundedVariationO
 
 /-- Composing a continuous rectifiable curve with a decreasing continuous map onto `[a, b]`
 reverses its natural parameterization on the length interval. -/
-theorem eqOn_naturalParameterization_comp_of_antitoneOn (hγ : BoundedVariationOn γ (Icc a b))
+theorem eqOn_naturalParameterization_comp_of_antitoneOn {γ : ℝ → X} {a b : ℝ}
+    (hγ : BoundedVariationOn γ (Icc a b))
     (hcont : ContinuousOn γ (Icc a b)) {c d : ℝ} {φ : ℝ → ℝ} (hcd : c ≤ d)
     (hφ : ContinuousOn φ (Icc c d)) (hφm : AntitoneOn φ (Icc c d))
     (hφc : φ c = b) (hφd : φ d = a) :
@@ -397,7 +424,8 @@ variable {X : Type*} [PseudoEMetricSpace X] {γ : ℝ → X} {a b : ℝ}
 
 /-- The variation clock of a continuous rectifiable curve maps `[a, b]` onto `[0, L + (b - a)]`,
 where `L` is the length of the curve. Both sides are empty when `b < a`. -/
-theorem image_variationOnFromTo_add_sub_Icc (hγ : BoundedVariationOn γ (Icc a b))
+theorem image_variationOnFromTo_add_sub_Icc {γ : ℝ → X} {a b : ℝ}
+    (hγ : BoundedVariationOn γ (Icc a b))
     (hcont : ContinuousOn γ (Icc a b)) :
     (fun t ↦ variationOnFromTo γ (Icc a b) a t + (t - a)) '' Icc a b =
       Icc 0 ((eVariationOn γ (Icc a b)).toReal + (b - a)) := by
@@ -417,7 +445,7 @@ theorem image_variationOnFromTo_add_sub_Icc (hγ : BoundedVariationOn γ (Icc a 
 bounded variation on `[a, b]` with length `L`, and let `τ t = variationOnFromTo γ (Icc a b) a t +
 (t - a)`. Then `τ` has an inverse `σ : [0, L + (b - a)] → [a, b]`, and both `σ` and the
 reparameterized curve `γ ∘ σ` are 1-Lipschitz. -/
-theorem exists_lipschitzOnWith_one_comp_inverse_variationOnFromTo_add_sub
+theorem exists_lipschitzOnWith_one_comp_inverse_variationOnFromTo_add_sub {γ : ℝ → X} {a b : ℝ}
     (hγ : BoundedVariationOn γ (Icc a b)) (hcont : ContinuousOn γ (Icc a b)) :
     ∃ σ : ℝ → ℝ,
       MapsTo σ (Icc 0 ((eVariationOn γ (Icc a b)).toReal + (b - a))) (Icc a b) ∧
@@ -463,3 +491,23 @@ theorem exists_lipschitzOnWith_one_comp_inverse_variationOnFromTo_add_sub
         (ENNReal.ofReal_le_ofReal (le_abs_self _))
 
 end BoundedVariationOn
+
+namespace TauCeti
+
+open scoped unitInterval
+
+/-- Rescaling a `1`-Lipschitz map on the length interval `[0, L]` by `L` gives an `L`-Lipschitz
+map on the unit interval, `t ↦ g (L * t)`. -/
+theorem lipschitzWith_comp_mul_unitInterval {X : Type*} [PseudoEMetricSpace X] {g : ℝ → X}
+    {L : ℝ} (hL : 0 ≤ L) (hg : LipschitzOnWith 1 g (Icc 0 L)) :
+    LipschitzWith L.toNNReal (fun t : I ↦ g (L * (t : ℝ))) := by
+  have harg : ∀ t : I, L * (t : ℝ) ∈ Icc 0 L := fun t =>
+    ⟨mul_nonneg hL (unitInterval.nonneg t), mul_le_of_le_one_right hL (unitInterval.le_one t)⟩
+  have hargLip : LipschitzWith L.toNNReal (fun t : I => L * (t : ℝ)) := by
+    simpa [Function.comp_def, Real.toNNReal_eq_nnNorm_of_nonneg hL, smul_eq_mul] using
+      (lipschitzWith_smul L).comp (LipschitzWith.subtypeVal (Icc (0 : ℝ) 1))
+  have hcomp : LipschitzOnWith (1 * L.toNNReal) (g ∘ fun t : I => L * (t : ℝ)) univ :=
+    hg.comp hargLip.lipschitzOnWith (by intro t _; exact harg t)
+  simpa only [one_mul, Function.comp_def] using lipschitzOnWith_univ.mp hcomp
+
+end TauCeti

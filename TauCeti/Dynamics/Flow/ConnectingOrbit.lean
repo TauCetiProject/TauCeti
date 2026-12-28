@@ -12,11 +12,14 @@ public import TauCeti.Topology.Path.Extend.Real
 # Connecting orbits of a real flow
 
 Time translation on the points of a set `S` defines `Flow.orbitRelOn`, with no separation
-assumption on the phase space; reversing time does not change it (`Flow.orbitRelOn_reverse`). For
-the connecting set `S = Wᵘ(p) ∩ Wˢ(q)` it is
-`Flow.connectingOrbitSetoid`, whose quotient represents unparametrized connecting orbits; unions of
-connecting sets, such as the trajectories between two critical submanifolds of a Morse–Bott
-function, are handled the same way.
+assumption on the phase space; reversing time does not change it (`Flow.orbitRelOn_reverse`). If
+`S` is invariant, flowing a point does not change its class (`Flow.quotient_mk_restrict_apply`),
+and the projection from `S` to the quotient is open (`Flow.isOpenMap_quotient_mk_orbitRelOn`). So
+convergence of classes lifts to convergence of time translates of representatives
+(`Flow.neBot_comap_fst_inf_comap_of_tendsto_quotient_mk`). For the connecting set
+`S = Wᵘ(p) ∩ Wˢ(q)` the relation `Flow.orbitRelOn` is `Flow.connectingOrbitSetoid`, whose quotient
+represents unparametrized connecting orbits; unions of connecting sets, such as the trajectories
+between two critical submanifolds of a Morse–Bott function, are handled the same way.
 
 A periodic orbit with a forward or backward limit is constant. A nonconstant orbit with either
 limit is therefore injectively parametrized by time. In particular, an orbit connecting distinct
@@ -73,6 +76,44 @@ theorem orbitRelOn_reverse (φ : _root_.Flow ℝ E) (S : Set E) :
   ext x y
   simp only [orbitRelOn_apply, ← Flow.mem_orbit_iff, orbit_reverse]
 
+/-- Flowing a point of an invariant set `S` does not change its class modulo time translation. -/
+@[simp]
+theorem quotient_mk_restrict_apply (hS : IsInvariant φ S) (t : ℝ) (x : ↥S) :
+    Quotient.mk (orbitRelOn φ S) (φ.restrict hS t x) = Quotient.mk _ x :=
+  Quotient.eq.2 ((orbitRelOn_apply _ _).2 ⟨t, (coe_restrict_apply ..).symm⟩)
+
+/-- The projection from an invariant set `S` to its quotient by time translation is open. -/
+theorem isOpenMap_quotient_mk_orbitRelOn (hS : IsInvariant φ S) :
+    IsOpenMap (Quotient.mk (orbitRelOn φ S)) := by
+  -- The relation is the orbit relation of the restricted flow, acting on `S` by homeomorphisms.
+  let : AddAction ℝ ↥S := (φ.restrict hS).toAddAction
+  have := (φ.restrict hS).continuousVAdd
+  have h : orbitRelOn φ S = AddAction.orbitRel ℝ ↥S := by
+    ext x y
+    refine (orbitRelOn_apply x y).trans (exists_congr fun t ↦ ?_)
+    rw [← coe_restrict_apply φ hS, Subtype.coe_inj]
+    -- `t +ᵥ y` is `φ.restrict hS t y` by definition of `Flow.toAddAction`.
+    rfl
+  exact h ▸ isOpenMap_quotient_mk'_add
+
+/-- **Lifting convergence from the quotient by time translation.** If the classes of points `G i`
+of an invariant set `S` converge to the class of `w` along a nontrivial filter `l`, then the filter
+on pairs `(i, t)` along which `i` follows `l` and the time translates `φ t (G i)` converge to `w` is
+nontrivial. -/
+theorem neBot_comap_fst_inf_comap_of_tendsto_quotient_mk (hS : IsInvariant φ S) {ι : Type*}
+    {l : Filter ι} [l.NeBot] {G : ι → S} {w : S}
+    (h : Tendsto (fun i ↦ Quotient.mk (orbitRelOn φ S) (G i)) l (𝓝 (Quotient.mk _ w))) :
+    (comap Prod.fst l ⊓ comap (fun p : ι × ℝ ↦ φ p.2 (G p.1).val) (𝓝 w.val)).NeBot := by
+  refine inf_neBot_iff.2 fun {s} hs {t} ht ↦ ?_
+  obtain ⟨A, hA, hAs⟩ := mem_comap.1 hs
+  obtain ⟨B, hB, hBt⟩ := mem_comap.1 ht
+  -- The classes of the points of `S` near `w` form a neighbourhood of the class of `w`.
+  have hB' := (isOpenMap_quotient_mk_orbitRelOn hS).image_mem_nhds
+    (continuous_subtypeVal.continuousAt.preimage_mem_nhds hB : Subtype.val ⁻¹' B ∈ 𝓝 w)
+  obtain ⟨i, hiA, w', hw', hw'i⟩ := Filter.nonempty_of_mem (inter_mem hA (h hB'))
+  obtain ⟨c, hc⟩ := (orbitRelOn_apply _ _).1 (Quotient.eq.1 hw'i)
+  exact ⟨(i, c), hAs hiA, hBt (by rw [mem_preimage, hc]; exact hw')⟩
+
 /-- Time translation on connecting points: the orbit relation on `Wᵘ(p) ∩ Wˢ(q)`. Its quotient
 represents unparametrized orbits from `p` to `q`, with the quotient of the connecting set's subspace
 topology. -/
@@ -114,6 +155,12 @@ theorem connectingPath_apply_of_mem_Ioo (hp : y ∈ unstableSet φ p) (hq : y �
     {s : unitInterval} (hs : s ∈ Ioo (0 : unitInterval) 1) :
     connectingPath hp hq s = φ (Real.log (s / (1 - s))) y := by
   simp only [connectingPath, Path.ofTendstoAtBotAtTop_apply_of_mem_Ioo _ _ _ hs, id_eq]
+
+/-- The path traced by a connecting trajectory passes through `φ t y` at the sigmoid of `t`. -/
+@[simp]
+theorem connectingPath_apply_sigmoid (hp : y ∈ unstableSet φ p) (hq : y ∈ stableSet φ q) (t : ℝ) :
+    connectingPath hp hq (unitInterval.sigmoid t) = φ t y :=
+  Path.ofTendstoAtBotAtTop_apply_sigmoid _ _ _ t
 
 /-- The path traced by a connecting trajectory passes through the point `y` defining it, at the
 middle of the unit interval. -/

@@ -25,7 +25,10 @@ founded, then `v` spans `E`, so `v` is a basis, and every submodule that contain
 * `Module.Basis.repr_apply_of_sub_smul_mem_span_image_apply_lt`: the coordinates of `v i` at the
   indices that are not below `i`.
 * `Module.Basis.linearIndependent_of_sub_smul_mem_span_image_apply_lt`: the family `v` is linearly
-  independent.
+  independent. `Module.Basis.linearIndependent_of_sub_smul_comp_mem_span_image_apply_lt` is the same
+  for leading terms `b (g k)` with `g` injective.
+* `Module.Basis.disjoint_span_image_ker_of_sub_smul_mem_span_image_apply_lt`: a linear map is
+  injective on the span of vectors whose images have distinct leading terms.
 * `Module.Basis.span_range_eq_top_of_sub_smul_mem_span_image_apply_lt`: over a
   well-founded preorder, `v` spans.
 * `Module.Basis.eq_top_of_mem_of_sub_smul_mem_span_image_apply_lt`: a submodule that contains all
@@ -64,36 +67,59 @@ section Ranking
 
 variable {α : Type*} [Preorder α] (f : ι → α) {v : ι → E} {u : ι → R}
 
+/-- Let `f` rank the indices by a preorder and let `g` be injective. If `v k` is a right regular
+multiple of `b (g k)` plus a combination of the `b j` with `f j < f (g k)`, for each `k`, then `v`
+is linearly independent. -/
+theorem linearIndependent_of_sub_smul_comp_mem_span_image_apply_lt {κ : Type*} {g : κ → ι}
+    (hg : Function.Injective g) {v : κ → E} {u : κ → R} (hu : ∀ k, IsRightRegular (u k))
+    (hv : ∀ k, v k - u k • b (g k) ∈ span R (b '' {j | f j < f (g k)})) :
+    LinearIndependent R v := by
+  classical
+  rw [linearIndependent_iff']
+  intro s a ha
+  by_contra hcon
+  push Not at hcon
+  obtain ⟨i₀, hi₀s, hi₀⟩ := hcon
+  -- Let `m` have a leading term of maximal rank among the indices with a nonzero coefficient.
+  obtain ⟨m, hm, hmax⟩ := (s.filter fun j ↦ a j ≠ 0).exists_maximalFor (fun k ↦ f (g k))
+    ⟨i₀, Finset.mem_filter.2 ⟨hi₀s, hi₀⟩⟩
+  obtain ⟨hms, ham⟩ := Finset.mem_filter.1 hm
+  -- Only the summand at `m` has a nonzero coordinate at `g m`, and this coordinate is `a m * u m`.
+  have h0 : b.coord (g m) (∑ j ∈ s, a j • v j) = ∑ j ∈ s, a j * b.repr (v j) (g m) := by
+    simp only [map_sum, map_smul, smul_eq_mul, coord_apply]
+  rw [ha, map_zero, Finset.sum_eq_single_of_mem m hms] at h0
+  · rw [b.repr_apply_of_sub_smul_mem_span_image_apply_lt f (lt_irrefl (f (g m))) (hv m),
+      Finsupp.single_eq_same, mul_one] at h0
+    exact ham ((hu m).mul_right_eq_zero_iff.1 h0.symm)
+  · intro j hj hjm
+    by_cases haj : a j = 0
+    · rw [haj, zero_mul]
+    · have hnlt : ¬ f (g m) < f (g j) := fun hlt ↦
+        hlt.not_ge (hmax (Finset.mem_filter.2 ⟨hj, haj⟩) hlt.le)
+      rw [b.repr_apply_of_sub_smul_mem_span_image_apply_lt f hnlt (hv j),
+        Finsupp.single_eq_of_ne (hg.ne hjm.symm), mul_zero, mul_zero]
+
 /-- Let `f` rank the indices by a preorder. If `v i` is a right regular multiple of `b i` plus a
 combination of the `b j` with `f j < f i`, for each `i`, then `v` is linearly independent. For
 leading coefficients equal to `1`, `LinearIndependent.of_eq_add_mem_span_image_Iio` gives this for
 every independent family `b`. -/
 theorem linearIndependent_of_sub_smul_mem_span_image_apply_lt (hu : ∀ i, IsRightRegular (u i))
-    (hv : ∀ i, v i - u i • b i ∈ span R (b '' {j | f j < f i})) : LinearIndependent R v := by
-  classical
-  rw [linearIndependent_iff']
-  intro s g hg
-  by_contra hcon
-  push Not at hcon
-  obtain ⟨i₀, hi₀s, hi₀⟩ := hcon
-  -- Let `m` have maximal rank among the indices with a nonzero coefficient.
-  obtain ⟨m, hm, hmax⟩ := (s.filter fun j ↦ g j ≠ 0).exists_maximalFor f
-    ⟨i₀, Finset.mem_filter.2 ⟨hi₀s, hi₀⟩⟩
-  obtain ⟨hms, hgm⟩ := Finset.mem_filter.1 hm
-  -- Only the summand at `m` has a nonzero coordinate at `m`, and this coordinate is `g m * u m`.
-  have h0 : b.coord m (∑ j ∈ s, g j • v j) = ∑ j ∈ s, g j * b.repr (v j) m := by
-    simp only [map_sum, map_smul, smul_eq_mul, coord_apply]
-  rw [hg, map_zero, Finset.sum_eq_single_of_mem m hms] at h0
-  · rw [b.repr_apply_of_sub_smul_mem_span_image_apply_lt f (lt_irrefl (f m)) (hv m),
-      Finsupp.single_eq_same, mul_one] at h0
-    exact hgm ((hu m).mul_right_eq_zero_iff.1 h0.symm)
-  · intro j hj hjm
-    by_cases hgj : g j = 0
-    · rw [hgj, zero_mul]
-    · have hnlt : ¬ f m < f j := fun hlt ↦
-        hlt.not_ge (hmax (Finset.mem_filter.2 ⟨hj, hgj⟩) hlt.le)
-      rw [b.repr_apply_of_sub_smul_mem_span_image_apply_lt f hnlt (hv j),
-        Finsupp.single_eq_of_ne hjm.symm, mul_zero, mul_zero]
+    (hv : ∀ i, v i - u i • b i ∈ span R (b '' {j | f j < f i})) : LinearIndependent R v :=
+  b.linearIndependent_of_sub_smul_comp_mem_span_image_apply_lt f Function.injective_id hu hv
+
+/-- **Injectivity from leading terms.** Let `f` rank the indices by a preorder, let `A` be a linear
+map into the module with basis `b`, and let `x` be a family in its source. If, for `k` in a set `T`
+on which `g` is injective, `A (x k)` is a right regular multiple of `b (g k)` plus a combination of
+the `b j` with `f j < f (g k)`, then `A` is injective on the span of the `x k`, `k ∈ T`. -/
+theorem disjoint_span_image_ker_of_sub_smul_mem_span_image_apply_lt {κ E' : Type*}
+    [AddCommGroup E'] [Module R E'] {A : E' →ₗ[R] E} {x : κ → E'} {T : Set κ} {g : κ → ι}
+    {u : κ → R} (hg : Set.InjOn g T) (hu : ∀ k ∈ T, IsRightRegular (u k))
+    (hA : ∀ k ∈ T, A (x k) - u k • b (g k) ∈ span R (b '' {j | f j < f (g k)})) :
+    Disjoint (span R (x '' T)) (LinearMap.ker A) := by
+  rw [Set.image_eq_range]
+  exact Submodule.range_ker_disjoint (f := A) (v := fun k : T ↦ x k)
+    (b.linearIndependent_of_sub_smul_comp_mem_span_image_apply_lt f (g := fun k : T ↦ g k)
+      hg.injective (fun k ↦ hu k k.property) fun k ↦ hA k k.property)
 
 /-- Let `f` rank the indices by a well-founded preorder. If `v i` is a unit multiple of `b i` plus a
 combination of the `b j` with `f j < f i`, for each `i`, then `v` spans the module. -/

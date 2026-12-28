@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Dynamics.Ergodic.Action.Basic
 
 /-!
-# Measure theory on the multiplicative type tag
+# Measure theory on the multiplicative and additive type tags
 
 `Multiplicative α` is the type `α` with its addition renamed to multiplication. Mathlib transports
 the algebraic and topological structure of `α` along that renaming, but not the measurable
@@ -29,10 +29,11 @@ class whose only argument is the measure (`IsProbabilityMeasure`,
 measure's spelling, so it must be restated once the measure is read as a measure on
 `Multiplicative α`.
 
-Only the `Multiplicative` direction is built, because that is the direction a consumer needs: the
-representation theory of a group is stated for a multiplicative group, while Mathlib's circle,
-`AddCircle T`, is additive. The `Additive` analogues are the same one-line transports and are
-omitted until something asks for them.
+The `Multiplicative` direction is the one most consumers need: the representation theory of a group
+is stated for a multiplicative group, while Mathlib's circle, `AddCircle T`, is additive. For
+`Additive α` only the joint measurability of addition is built, which carries theorems on sums of
+independent variables over to products. The other `Additive` analogues are the same one-line
+transports and are omitted until something asks for them.
 
 ## Main definitions
 
@@ -84,6 +85,10 @@ instance [Add α] [MeasurableSpace α] [MeasurableAdd α] : MeasurableMul (Multi
 `Multiplicative α`. -/
 instance [Add α] [MeasurableSpace α] [MeasurableAdd₂ α] : MeasurableMul₂ (Multiplicative α) :=
   ⟨measurable_add (M := α)⟩
+
+/-- Jointly measurable multiplication on `α` gives jointly measurable addition on `Additive α`. -/
+instance [Mul α] [MeasurableSpace α] [MeasurableMul₂ α] : MeasurableAdd₂ (Additive α) :=
+  ⟨measurable_mul (M := α)⟩
 
 /-- An s-finite measure on `α` remains s-finite on `Multiplicative α`. -/
 instance [MeasurableSpace α] (μ : Measure α) [h : SFinite μ] :
@@ -145,6 +150,13 @@ theorem vaddInvariantMeasure_iff_smulInvariantMeasure_multiplicative {β : Type*
     VAddInvariantMeasure α β μ ↔ SMulInvariantMeasure (Multiplicative α) β μ :=
   ⟨fun h => ⟨fun c _ hs => h.measure_preimage_vadd c.toAdd hs⟩,
     fun h => ⟨fun c _ hs => h.measure_preimage_smul (.ofAdd c) hs⟩⟩
+
+/-- A measure invariant under the additive action of `α` is invariant under the action of
+`Multiplicative α`, `ofAdd a • x = a +ᵥ x`. -/
+instance instSMulInvariantMeasureMultiplicative {β : Type*} [VAdd α β] [MeasurableSpace β]
+    {μ : Measure β} [h : VAddInvariantMeasure α β μ] :
+    SMulInvariantMeasure (Multiplicative α) β μ :=
+  vaddInvariantMeasure_iff_smulInvariantMeasure_multiplicative.1 h
 
 /-- A measure is ergodic under the additive action of `α` exactly when it is ergodic under the
 action of `Multiplicative α`, `ofAdd a • x = a +ᵥ x`. -/

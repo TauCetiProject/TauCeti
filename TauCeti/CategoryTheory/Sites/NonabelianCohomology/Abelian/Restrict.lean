@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.ContractedProduct
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Restrict
-import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.RestrictionComparison
+import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.Monoidal.Restriction
 
 /-!
 # Restriction of products of torsor classes
@@ -39,27 +39,7 @@ theorem restrict_mul (x y : NonabelianH1 G) :
   obtain ⟨P, rfl⟩ := mk_surjective x
   obtain ⟨Q, rfl⟩ := mk_surjective y
   simp only [mk_mul_mk, restrict_mk]
-  rw [Torsor.mul_def P Q, Torsor.mul_def (P.restrict J u) (Q.restrict J u)]
-  let F := u.sheafPushforwardContinuous GrpCat.{w} J K
-  have hmul : grpMul (F.obj G) = F.map (grpMul G) := by
-    apply Sheaf.hom_ext
-    ext U ⟨a, b⟩
-    exact (grpMul_hom_app_apply (G := F.obj G) (U := U) a b).trans
-      (grpMul_hom_app_apply (G := G) (U := u.op.obj U) a b).symm
-  rw [hmul]
-  refine (mk_eq_mk_of_hom ((P.prod Q).mapRestrictComparison u (grpMul G)
-    ((P.restrict J u).prod (Q.restrict J u)) (𝟙 _) ?_
-    (((P.prod Q).map (grpMul G)).restrict J u) (𝟙 _) ?_).hom).symm
-  · intro U g p
-    -- The product sheaves have the same sections, and the identity map is pointwise identity.
-    change (((P.restrict J u).prod (Q.restrict J u)).mulAction U).smul g p =
-      ((P.prod Q).mulAction (u.op.obj U)).smul g p
-    exact ((P.restrict J u).prod_smul (Q.restrict J u) g p).trans
-      ((congrArg₂ Prod.mk (P.restrict_smul J u g.1 p.1) (Q.restrict_smul J u g.2 p.2)).trans
-        (P.prod_smul Q g p).symm)
-  · intro U g p
-    -- The target is the restricted extension itself, with the identity on its sheaf.
-    exact ((P.prod Q).map (grpMul G)).restrict_smul J u g p
+  exact mk_eq_mk_of_hom (Torsor.restrictMulIso J u P Q).hom
 
 variable [RepresentablyFlat u]
 

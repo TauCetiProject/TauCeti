@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SiegelTransvection
 import TauCeti.Algebra.Star.Pi
 
@@ -26,12 +27,17 @@ to these `e_b`. The sum `σ` of its entries just above the diagonal on the frame
 * `TauCeti.siegelTransvection_mem_besselU`, `TauCeti.siegelTransvection_mem_besselU_of_lt`:
   `S(x, w, c) ∈ U`.
 * `TauCeti.besselSimpleRootSum_siegelTransvection`: the value of `σ` on `S(x, w, c)`.
+* `TauCeti.exists_mem_besselU_siegelTransvection_besselFrameMatrix`: for `J` Hermitian, a
+  combination `f x` of the frame vanishing above `j < ϱ` and `w` orthogonal to the first `j + 1`
+  frame vectors, `S(f x, w, c) ∈ U` with `σ = -Σ_a x_a h(w, f_{a+1})`.
 
 Adapted from `New.exists_mem_besselU_eq_eichlerMap` and the private lemmas
 `New.eichlerMap_inl_zero_mem_besselU` and `New.simpleRootSum_eq_of_eq_eichlerMap_inl_zero`
 (`src/New/Spanning/Unfolding/BesselLevelStructure.lean`) in
 https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, which descends from
 lsernau/grh-lean. The Eichler map `y ↦ y + h(v, y) x - h(x, y) (v + ς x)` there is `S(x, -v, -ς)`.
+The version along frame combinations is adapted from part of the proof of
+`New.Filling.pairOccursAt_succ` (`src/New/Spanning/Unfolding/Climbing.lean`) at the same commit.
 -/
 
 public section
@@ -130,6 +136,42 @@ theorem siegelTransvection_mem_besselU_of_lt (hJ : (splitGram ϱ T).IsHermitian)
     unitaryGroupOf.siegelTransvection hJ hx hxw hc ∈ besselU ϱ T :=
   siegelTransvection_mem_besselU hJ hx hxw hc hxe fun b d hdb ↦
     (le_or_gt a b).imp (hxa b) fun hb ↦ hwa d (lt_of_le_of_lt (Fin.le_def.1 hdb) hb)
+
+/-- **A Siegel transformation along a frame combination.** Let `J` be Hermitian, let `x` vanish
+above `j < ϱ` and let `W` be orthogonal to the first `j + 1` frame vectors: `h(W, f_i) = 0` for
+`i ≤ j`. Then for `c + star c + h(W, W) = 0` the Siegel transformation `S(f x, W, c)` lies in
+`U`, and its value of `σ` is `-Σ_a x_a h(W, f_{a+1})`. -/
+theorem exists_mem_besselU_siegelTransvection_besselFrameMatrix
+    (hJ : (splitGram ϱ T).IsHermitian) {j : Fin ϱ} {x : Fin (ϱ + 1) → R}
+    (hx : ∀ i, j.castSucc < i → x i = 0) {W : BesselIndex ϱ κ → R}
+    (hm : ∀ i < j.succ, (star W ᵥ* splitGram ϱ T) (besselFrame i) = 0) {c : R}
+    (hc : c + star c + star W ⬝ᵥ splitGram ϱ T *ᵥ W = 0) :
+    ∃ u ∈ besselU ϱ T,
+      besselSimpleRootSum u =
+        -∑ a : Fin ϱ, x a.castSucc * (star W ᵥ* splitGram ϱ T) (besselFrame a.succ) ∧
+      ((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) =
+        (splitGram ϱ T).siegelTransvection (starRingEnd R) 1 (besselFrameMatrix *ᵥ x) W c := by
+  have hlast : x (Fin.last ϱ) = 0 := hx _ (Fin.castSucc_lt_last j)
+  have hxe : ∀ i, (besselFrameMatrix (κ := κ) *ᵥ x) (.inr i) = 0 := by
+    rintro ((i | ⟨⟩) | i) <;> simp [hlast]
+  have hxx : star (besselFrameMatrix *ᵥ x) ⬝ᵥ splitGram ϱ T *ᵥ (besselFrameMatrix *ᵥ x) = 0 := by
+    rw [dotProduct_mulVec]
+    refine Finset.sum_eq_zero fun k _ ↦ ?_
+    rcases k with a | k
+    · rw [vecMul_splitGram_apply_inl, Pi.star_apply, hxe, star_zero, zero_mul]
+    · rw [hxe, mul_zero]
+  have hxw : star (besselFrameMatrix *ᵥ x) ⬝ᵥ splitGram ϱ T *ᵥ W = 0 := by
+    rw [← hJ.star_dotProduct_mulVec_comm, dotProduct_mulVec,
+      dotProduct_besselFrameMatrix_mulVec_eq_zero hx hm, star_zero]
+  refine ⟨unitaryGroupOf.siegelTransvection hJ hxx hxw hc,
+    siegelTransvection_mem_besselU_of_lt hJ hxx hxw hc hxe (a := j + 1) (fun b hb ↦ ?_)
+      fun b hb ↦ ?_, ?_, unitaryGroupOf.val_siegelTransvection hJ hxx hxw hc⟩
+  · rw [← besselFrame_castSucc, besselFrameMatrix_mulVec_apply_besselFrame]
+    exact hx _ (Fin.lt_def.2 (by simp only [Fin.val_castSucc]; omega))
+  · have h := hm b.castSucc (Fin.lt_def.2 (by simp only [Fin.val_castSucc, Fin.val_succ]; omega))
+    rwa [besselFrame_castSucc, vecMul_splitGram_apply_inl, Pi.star_apply, star_eq_zero] at h
+  · rw [besselSimpleRootSum_siegelTransvection hJ hxx hxw hc hxe]
+    simp_rw [← besselFrame_castSucc, besselFrameMatrix_mulVec_apply_besselFrame]
 
 end SiegelUnipotent
 

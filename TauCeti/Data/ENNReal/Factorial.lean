@@ -11,6 +11,7 @@ public import Mathlib.Data.Nat.Choose.Basic
 /-!
 # Factorial quotients in `ℝ≥0∞`
 
+`ENNReal.factorial_mul_inv_cancel` cancels a factorial with its inverse.
 `ENNReal.div_factorial_succ_mul` cancels the last factor of a factorial denominator, and
 `ENNReal.inv_pow_mul_factorial_mul_choose` splits the normalization `1 / (a ^ n n!)` of a count
 of labelled objects of size `n`, multiplied by the binomial coefficient `C(n, k)`, into the
@@ -22,6 +23,12 @@ public section
 open scoped ENNReal
 
 namespace ENNReal
+
+/-- A factorial cancels its inverse in `ℝ≥0∞`. -/
+@[simp]
+theorem factorial_mul_inv_cancel (n : ℕ) :
+    (n.factorial : ℝ≥0∞) * (n.factorial : ℝ≥0∞)⁻¹ = 1 :=
+  ENNReal.mul_inv_cancel (Nat.cast_ne_zero.2 n.factorial_ne_zero) (ENNReal.natCast_ne_top _)
 
 /-- Multiplying a quotient by `n + 1` cancels the last factor of its factorial denominator. -/
 theorem div_factorial_succ_mul (c : ℝ≥0∞) (n : ℕ) :

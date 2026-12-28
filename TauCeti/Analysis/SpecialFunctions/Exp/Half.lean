@@ -25,6 +25,7 @@ the time `e^t - 1` of a nonnegative `t` survives the round trip through `ℝ≥0
 * `Real.sqrt_exp_neg_two_mul`: `√(exp (-2 * t)) = exp (-t)`.
 * `Real.one_sub_exp_neg_two_mul_pos`: `0 < 1 - exp (-2 * t)` for `0 < t`.
 * `Real.exp_neg_sq`: `exp (-t) ^ 2 = exp (-2 * t)`.
+* `Real.sqrt_one_sub_exp_neg_sq_pos`: `0 < √(1 - exp (-t) ^ 2)` for `0 < t`.
 * `Real.mul_exp_neg_log_div_two`: `x * exp (-log x / 2) = √x` for `0 ≤ x`.
 * `Real.coe_toNNReal_exp_sub_one`: `((exp u - 1).toNNReal : ℝ) = exp u - 1` for `0 ≤ u`.
 -/
@@ -67,6 +68,11 @@ theorem one_sub_exp_neg_two_mul_pos {t : ℝ} (ht : 0 < t) : 0 < 1 - exp (-2 * t
 /-- `exp (-t) ^ 2 = exp (-2 * t)`: squaring an exponential decay doubles its rate. -/
 theorem exp_neg_sq (t : ℝ) : exp (-t) ^ 2 = exp (-2 * t) := by
   rw [← sqrt_exp_neg_two_mul, sq_sqrt (exp_pos _).le]
+
+/-- The square root of one minus the squared exponential decay is positive at positive times. -/
+theorem sqrt_one_sub_exp_neg_sq_pos {t : ℝ} (ht : 0 < t) : 0 < √(1 - exp (-t) ^ 2) := by
+  rw [exp_neg_sq]
+  exact sqrt_pos.2 (one_sub_exp_neg_two_mul_pos ht)
 
 /-- `x * exp (-log x / 2) = √x` for `0 ≤ x`; at `x = 0` both sides vanish, by Lean's
 `log 0 = 0`. -/

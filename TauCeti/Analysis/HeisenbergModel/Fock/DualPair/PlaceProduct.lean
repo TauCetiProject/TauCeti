@@ -9,6 +9,7 @@ public import TauCeti.Analysis.HeisenbergModel.Fock.CompactAction
 public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.Basic
 public import TauCeti.Analysis.HeisenbergModel.Fock.Moment
 public import TauCeti.Analysis.HeisenbergModel.Fock.Tensor
+public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.FamilySubst
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Calculus.ContDiffZPow
@@ -35,6 +36,7 @@ sends polynomial vectors to multiples of polynomial vectors.
 ## Main results
 
 * `TauCeti.Fock.continuous_piPairWeil`: the action is jointly continuous.
+* `TauCeti.Fock.innerSL_piPairWeil`: it preserves the bounded positive definite form.
 * `TauCeti.Fock.contDiff_piPairCharacter`, `TauCeti.Fock.contDiff_piPairHom_apply`: the determinant
   character and the entries of the block diagonal element are smooth along smooth families.
 * `TauCeti.Fock.HasFiniteMoments.piPairWeil`: it preserves finite moments.
@@ -46,6 +48,11 @@ sends polynomial vectors to multiples of polynomial vectors.
 * `TauCeti.Fock.piPairWeil_polyVector_of_signBlocks`: if no `h_τ` and no `g_τ` mixes its signs,
   the action sends the polynomial vector `v_P` to `c • v_{P′}`, for an explicit scalar `c` and an
   explicit linear substitution `P′` of `P` that keeps the places apart.
+* `TauCeti.Fock.det_negBlock_piPairHom_one_left`: the determinant of the negative block of
+  `(x_τ ↦ x_τ g_τ⁻¹)_τ`.
+* `TauCeti.Fock.polynomialAction_complexLinearPart_piPairHom_one_left`: on polynomials in the
+  variables of sign `1`, the substitution by the complex-linear part of `(x_τ ↦ x_τ g_τ⁻¹)_τ` is
+  `X_τ ↦ X_τ * B τ`, with `B τ` the part of `(g_τ⁻¹)ᵀ` between columns of equal sign.
 
 ## Attribution
 
@@ -71,6 +78,11 @@ the pairs `(1, g)`.
 `TauCeti.Fock.norm_piPairHom_le` is adapted from `New.Rows.norm_pairHomInf_le_mul` in
 `src/New/OneLift/ComparisonOperator/ThetaKernelEstimates.lean` of the same repository and commit,
 for any finite type `T` of places.
+`TauCeti.Fock.det_negBlock_piPairHom_one_left` is adapted from
+`New.Rows.principalMinor_pairHomInf_neg`, and
+`TauCeti.Fock.polynomialAction_complexLinearPart_piPairHom_one_left` from the substitution step
+of `New.Rows.polyMatrixCoeff_eq_of_linSubst_eq_smul` in
+`src/Lib/SiegelWeil/Reproduction.lean` of the same repository and commit.
 -/
 
 public noncomputable section
@@ -182,6 +194,25 @@ theorem continuous_piPairWeil :
     ((continuous_weilRep (ε := blockSign T (pairSigns ε ε'))).comp
       (((continuous_piPairHom ε ε' T).comp continuous_fst).prodMk continuous_snd))
 
+open scoped ComplexConjugate in
+/-- The action of a pair of families preserves the bounded positive definite form of the Fock
+model. -/
+@[simp]
+theorem innerSL_piPairWeil (p : (T → unitaryGroup ε) × (T → unitaryGroup ε'))
+    (v w : FockSpace (blockSign T (pairSigns ε ε'))) :
+    ReproducingModel.innerSL (piPairWeil ε ε' T γ γ' p v) (piPairWeil ε ε' T γ γ' p w) =
+      ReproducingModel.innerSL v w := by
+  have hn : ‖(piPairCharacter ε ε' T γ γ' p : ℂ)‖ = 1 := by
+    rw [piPairCharacter_apply, Units.coe_prod, norm_prod]
+    exact Finset.prod_eq_one fun τ _ ↦ norm_pairCharacter ε ε' _ _ _
+  have hχ :
+      (piPairCharacter ε ε' T γ γ' p : ℂ) * conj (piPairCharacter ε ε' T γ γ' p : ℂ) = 1 := by
+    rw [Complex.mul_conj', hn, Complex.ofReal_one, one_pow]
+  simp only [piPairWeil_def, map_smulₛₗ, FunLike.coe_smul, Pi.smul_apply, RingHom.id_apply,
+    smul_eq_mul]
+  rw [← mul_assoc, hχ, one_mul]
+  exact ReproducingModel.innerSL_weilRep (multiplier _) (piPairHom ε ε' T p) v w cocycle_multiplier
+
 /-- The action of a pair of families preserves finite moments. -/
 theorem HasFiniteMoments.piPairWeil {v : FockSpace (blockSign T (pairSigns ε ε'))}
     (hv : HasFiniteMoments v) (p : (T → unitaryGroup ε) × (T → unitaryGroup ε')) :
@@ -285,6 +316,63 @@ theorem piPairWeil_polyVector_of_signBlocks (p : (T → unitaryGroup ε) × (T �
     multiplier_blockDiagonalHom, piPairCharacter_apply, Units.coe_prod, ← Finset.prod_mul_distrib]
   · simp only [pairCharacter_mul_multiplier_pairHom_of_signBlocks _ _ _ _ (hg _) (hh _)]
   · exact piPairHom_apply_eq_zero_of_signBlocks T p hg hh
+
+open scoped ComplexConjugate in
+/-- The negative block of the element `(x_τ ↦ x_τ g_τ⁻¹)_τ` has determinant
+`∏_τ ∏_σ conj (det (g_τ|_σ)) ^ #{r : ε r = -σ}`, where `g_τ|_σ` is the block of `g_τ` of sign
+`σ`. -/
+theorem det_negBlock_piPairHom_one_left (g : T → unitaryGroup ε') :
+    (negBlock (blockSign T (pairSigns ε ε'))
+      (((piPairHom ε ε' T (1, g) : unitaryGroup (blockSign T (pairSigns ε ε'))) :
+        GL (T × R × C) ℂ) : Matrix (T × R × C) (T × R × C) ℂ)).det =
+      ∏ τ, ∏ σ : ℤˣ, conj (((g τ : GL C ℂ) : Matrix C C ℂ).toSquareBlock ε' σ).det ^
+        Fintype.card {r // ε r = -σ} := by
+  -- The negative block is block diagonal over the places, each block that of `1 ⊗ₖ (g_τ⁻¹)ᵀ`.
+  have h := congrArg conj (multiplier_blockDiagonalHom (T := T) fun τ ↦ pairHom ε ε' (1, g τ))
+  simp only [multiplier_apply, Complex.conj_conj, map_prod] at h
+  rw [piPairHom_apply]
+  refine h.trans (Finset.prod_congr rfl fun τ _ ↦ ?_)
+  rw [pairHom_val, OneMemClass.coe_one, Units.val_one,
+    det_negBlock_kronecker_of_signBlocks_left ε ε' 1 _
+      fun i j hij ↦ one_apply_ne fun h ↦ hij (congrArg ε h)]
+  refine Finset.prod_congr rfl fun σ _ ↦ ?_
+  have h_one : (1 : Matrix R R ℂ).toSquareBlock ε σ = 1 := by simp
+  rw [h_one, det_one, one_pow, one_mul, ← InvMemClass.coe_inv, det_toSquareBlock_transpose_inv]
+
+/-- On polynomials in the variables of sign `1`, the substitution by the complex-linear part of
+the element `(x_τ ↦ x_τ g_τ⁻¹)_τ` is `X_τ ↦ X_τ * B τ`, where `B τ` keeps the entries of
+`(g_τ⁻¹)ᵀ` between columns of equal sign. -/
+theorem polynomialAction_complexLinearPart_piPairHom_one_left (g : T → unitaryGroup ε')
+    {P : MvPolynomial (T × R × C) ℂ}
+    (hP : P ∈ supported ℂ {i | blockSign T (pairSigns ε ε') i = 1}) :
+    polynomialAction (complexLinearPart (blockSign T (pairSigns ε ε'))
+        ((((piPairHom ε ε' T (1, g) : unitaryGroup (blockSign T (pairSigns ε ε'))) :
+          GL (T × R × C) ℂ)) : Matrix (T × R × C) (T × R × C) ℂ)) P =
+      familyMvPolynomialSubst 1 (fun τ ↦ Matrix.of fun c d ↦ if ε' c = ε' d then
+        ((((g τ)⁻¹ : unitaryGroup ε') : GL C ℂ) : Matrix C C ℂ) d c else 0) P := by
+  rw [supported_eq_adjoin_X] at hP
+  refine (AlgHom.eqOn_adjoin_iff (φ := polynomialAction _)
+    (ψ := familyMvPolynomialSubst _ _)).2 ?_ hP
+  rintro _ ⟨⟨τ, r, c⟩, hi, rfl⟩
+  rw [polynomialAction_X, familyMvPolynomialSubst_X]
+  simp only [piPairHom_apply, Pi.one_apply, val_blockDiagonalHom, pairHom_val,
+    OneMemClass.coe_one, Units.val_one, coe_units_inv, reindex_apply, Equiv.prodComm_symm,
+    Equiv.coe_prodComm, complexLinearPart_apply, submatrix_apply, Prod.swap_prod_mk,
+    blockDiagonal_apply, Prod.snd_swap, Prod.fst_swap, kroneckerMap_apply, Matrix.one_apply,
+    transpose_apply, ite_mul, one_mul, zero_mul, Fintype.sum_prod_type, InvMemClass.coe_inv,
+    Matrix.mul_apply, map_apply, MonoidWithZeroHom.map_ite_one_zero, mvPolynomialX_apply,
+    rename_X, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, of_apply]
+  -- Only the variables at the place `τ` and the row `r` occur, in the columns of the sign of `c`.
+  have hi' : ε r * ε' c = 1 := by
+    rw [blockSign_pairSigns_eq_one_iff.1 hi]
+    exact Int.units_mul_self _
+  rw [Finset.sum_eq_single τ (fun x _ hx ↦ Finset.sum_eq_zero fun _ _ ↦ Finset.sum_eq_zero
+      fun _ _ ↦ by simp [hx]) (by simp),
+    Finset.sum_eq_single r (fun x _ hx ↦ Finset.sum_eq_zero fun _ _ ↦ by simp [hx]) (by simp)]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  by_cases hk : ε' k = ε' c
+  · simp [blockSign, pairSigns_apply, hk, hi', mul_comm]
+  · simp [blockSign, pairSigns_apply, hk]
 
 end PolyVector
 

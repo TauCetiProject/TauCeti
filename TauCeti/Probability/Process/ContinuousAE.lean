@@ -115,7 +115,8 @@ theorem tendsto_measure_compl_setOf_continuous_and_abs_le [IsFiniteMeasure P]
     exact MeasurableSet.biInter (hDc.mono inter_subset_left) fun q _ ↦
       measurableSet_le (continuous_abs.measurable.comp (hX q)) measurable_const
   have hA : Tendsto (fun R ↦ P (A R)ᶜ) atTop (𝓝 0) := by
-    refine tendsto_measure_compl_of_ae_eventually_mem hAm (hcont.mono fun ω hω ↦ ?_)
+    refine tendsto_measure_compl_of_ae_eventually_mem
+      (.of_forall fun R ↦ (hAm R).nullMeasurableSet) (hcont.mono fun ω hω ↦ ?_)
     obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ≥0)) (b := T + 1)).exists_bound_of_continuousOn
       hω.continuousOn
     filter_upwards [eventually_ge_atTop ⌈M⌉₊] with R hR q hq

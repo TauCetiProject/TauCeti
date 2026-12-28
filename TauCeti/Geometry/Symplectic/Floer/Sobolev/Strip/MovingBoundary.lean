@@ -1,0 +1,69 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Sobolev.Strip.MovingBoundary
+public import TauCeti.Geometry.Symplectic.JHolomorphic.StripSobolev
+
+/-!
+# The Cauchy–Riemann operator on the strip with moving boundary conditions
+
+For a constant almost complex structure `J` on a finite-dimensional vector space `V` and two
+families of subspaces `ℓ₀, ℓ₁ : ℝ → Submodule ℝ V`, this file defines the operator
+`ξ ↦ ∂s ξ + J ∂t ξ` from `W^{1,2}` sections of the strip `ℝ × [0, 1]` with `ξ (s, 0) ∈ ℓ₀ s` and
+`ξ (s, 1) ∈ ℓ₁ s` to `L²`, `TauCeti.StripSobolev.movingCauchyRiemann`: the operator
+`TauCeti.StripSobolev.cauchyRiemannOn` for the test sections with these boundary values. When `ℓ₀ s`
+and `ℓ₁ s` are the tangent spaces of two submanifolds at the boundary values of a `J`-holomorphic
+strip in `V`, this is the linearization of the Cauchy–Riemann equation at that strip. Through
+`TauCeti.StripSobolev.movingCauchyRiemann_def`, its characteristic lemmas are those of
+`TauCeti.StripSobolev.cauchyRiemannOn`, such as
+`TauCeti.StripSobolev.cauchyRiemannOn_jetLp_ae_eq`: on the jet of a test section `ξ` it is
+`∂s ξ + J ∂t ξ`. For constant families it is the operator `TauCeti.StripSobolev.cauchyRiemann`
+(`TauCeti.StripSobolev.movingCauchyRiemann_const_apply`).
+
+## References
+
+* A. Floer, *Morse theory for Lagrangian intersections*, J. Differential Geom. **28** (1988),
+  513–547, §2.
+* J. Robbin and D. Salamon, *The spectral flow and the Maslov index*, Bull. London Math. Soc.
+  **27** (1995), 1–33, §7.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory
+
+namespace TauCeti.StripSobolev
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  {J : AlmostComplexStructure V} {ℓ₀ ℓ₁ : ℝ → Submodule ℝ V}
+
+variable (J ℓ₀ ℓ₁) in
+/-- The Cauchy–Riemann operator `ξ ↦ ∂s ξ + J ∂t ξ` on `W^{1,2}` sections of the strip with moving
+boundary values in `ℓ₀ s` along `t = 0` and in `ℓ₁ s` along `t = 1`, with values in `L²`:
+the operator `TauCeti.StripSobolev.cauchyRiemannOn` for the test sections with these boundary
+values. -/
+def movingCauchyRiemann :
+    jetClosure 2 (movingTestSection ℓ₀ ℓ₁) →L[ℝ] Lp V 2 stripMeasure :=
+  cauchyRiemannOn J (movingTestSection ℓ₀ ℓ₁)
+
+variable (J ℓ₀ ℓ₁) in
+/-- The operator `TauCeti.StripSobolev.movingCauchyRiemann` is
+`TauCeti.StripSobolev.cauchyRiemannOn` for the test sections with moving boundary values. -/
+theorem movingCauchyRiemann_def :
+    movingCauchyRiemann J ℓ₀ ℓ₁ = cauchyRiemannOn J (movingTestSection ℓ₀ ℓ₁) := (rfl)
+
+/-- For constant boundary conditions, the operator is the Cauchy–Riemann operator
+`TauCeti.StripSobolev.cauchyRiemann`. -/
+theorem movingCauchyRiemann_const_apply (F₀ F₁ : Submodule ℝ V)
+    (x : jetClosure 2 (movingTestSection (fun _ ↦ F₀) fun _ ↦ F₁)) :
+    movingCauchyRiemann J (fun _ ↦ F₀) (fun _ ↦ F₁) x =
+      cauchyRiemann J F₀ F₁ ⟨x, by simpa using x.property⟩ := by
+  rw [movingCauchyRiemann_def, cauchyRiemannOn_apply, cauchyRiemann_apply]
+
+end TauCeti.StripSobolev

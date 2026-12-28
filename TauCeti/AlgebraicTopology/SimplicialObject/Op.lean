@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.ExtraDegeneracy
 public import Mathlib.AlgebraicTopology.SimplicialObject.Op
 
 /-!
@@ -20,11 +21,17 @@ Reversal turns a contraction onto the last face into a contraction onto the firs
 Mathlib's `SimplicialObject.Augmented.ExtraDegeneracy` splits the zeroth face, an augmented
 simplicial object whose natural extra degeneracy splits its last face is reversed before
 Mathlib's contraction API applies.
+
+For an extra degeneracy `ed` of the reversed object, the morphisms `ed.lastS n : X_n ⟶ X_(n + 1)`
+and the section `ed.lastS'` of the augmentation are those of `ed`, read on `X` itself. The
+identities of an extra degeneracy are restated for them: `ed.lastS n` splits the last face
+(`ExtraDegeneracy.lastS_comp_δ_last`) and commutes with the other faces
+(`ExtraDegeneracy.lastS_comp_δ_castSucc`), with the degeneracies and with the augmentation.
 -/
 
 @[expose] public section
 
-open CategoryTheory Opposite
+open CategoryTheory Opposite Simplicial
 
 namespace CategoryTheory.SimplicialObject.Augmented
 
@@ -130,5 +137,71 @@ def opEquivalence : Augmented C ≌ Augmented C where
       exact Category.id_comp _)
 
 instance : (opFunctor (C := C)).IsEquivalence := opEquivalence.isEquivalence_functor
+
+/-! ### Extra degeneracies which split the last face -/
+
+namespace ExtraDegeneracy
+
+variable {X : Augmented C} (ed : ExtraDegeneracy (opFunctor.obj X))
+
+/-- The section of the augmentation of `X` given by an extra degeneracy of the reversed object. -/
+@[no_expose]
+def lastS' : X.right ⟶ X.left _⦋0⦌ := ed.s'
+
+/-- The extra degeneracy of the reversed object, as a morphism between terms of `X`. The terms of
+`opFunctor.obj X` are those of `X` by definition. -/
+@[no_expose]
+def lastS (n : ℕ) : X.left _⦋n⦌ ⟶ X.left _⦋n + 1⦌ := ed.s n
+
+lemma lastS'_def : ed.lastS' = ed.s' := (rfl)
+
+lemma lastS_def (n : ℕ) : ed.lastS n = ed.s n := (rfl)
+
+/-- The section `lastS'` splits the augmentation of `X`. -/
+@[reassoc (attr := simp)]
+lemma lastS'_comp_ε : ed.lastS' ≫ X.hom.app (op ⦋0⦌) = 𝟙 X.right := by
+  have h := ed.s'_comp_ε
+  rw [opFunctor_obj_hom_app] at h
+  -- `SimplicialObject.opObjIso` is the identity.
+  exact (congrArg (ed.s' ≫ ·) (Category.id_comp _)).symm.trans h
+
+/-- The extra degeneracy of the reversed object splits the last face of `X`. -/
+@[reassoc (attr := simp)]
+lemma lastS_comp_δ_last (n : ℕ) : ed.lastS n ≫ X.left.δ (Fin.last (n + 1)) = 𝟙 _ := by
+  have h := ed.s_comp_δ₀ n
+  rwa [opFunctor_obj_left_δ, Fin.rev_zero] at h
+
+/-- The extra degeneracy of the reversed object commutes with the faces other than the last one. -/
+@[reassoc]
+lemma lastS_comp_δ_castSucc (n : ℕ) (i : Fin (n + 2)) :
+    ed.lastS (n + 1) ≫ X.left.δ i.castSucc = X.left.δ i ≫ ed.lastS n := by
+  have h := ed.s_comp_δ n i.rev
+  rwa [opFunctor_obj_left_δ, opFunctor_obj_left_δ, Fin.rev_succ, Fin.rev_rev] at h
+
+/-- In degree zero, the face other than the last one factors through the augmentation. -/
+@[reassoc]
+lemma lastS_zero_comp_δ_zero :
+    ed.lastS 0 ≫ X.left.δ 0 = X.hom.app (op ⦋0⦌) ≫ ed.lastS' := by
+  have h := ed.s₀_comp_δ₁
+  rw [opFunctor_obj_left_δ, opFunctor_obj_hom_app] at h
+  -- `SimplicialObject.opObjIso` is the identity.
+  exact h.trans (congrArg (· ≫ ed.s') (Category.id_comp _))
+
+/-- The extra degeneracy of the reversed object commutes with the degeneracies. -/
+@[reassoc]
+lemma lastS_comp_σ_castSucc (n : ℕ) (i : Fin (n + 1)) :
+    ed.lastS n ≫ X.left.σ i.castSucc = X.left.σ i ≫ ed.lastS (n + 1) := by
+  have h := ed.s_comp_σ n i.rev
+  rwa [opFunctor_obj_left_σ, opFunctor_obj_left_σ, Fin.rev_succ, Fin.rev_rev] at h
+
+/-- The extra degeneracy of the reversed object is compatible with the augmentation. -/
+@[reassoc (attr := simp)]
+lemma lastS_comp_ε (n : ℕ) :
+    ed.lastS n ≫ X.hom.app (op ⦋n + 1⦌) = X.hom.app (op ⦋n⦌) := by
+  have h : X.left.δ (Fin.last (n + 1)) ≫ X.hom.app (op ⦋n⦌) = X.hom.app (op ⦋n + 1⦌) :=
+    (X.hom.naturality _).trans (Category.comp_id _)
+  rw [← h, lastS_comp_δ_last_assoc]
+
+end ExtraDegeneracy
 
 end CategoryTheory.SimplicialObject.Augmented

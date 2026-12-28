@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Module.LocalizedModule.Lift
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.RestrictScalars
 public import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.RepresentationTheory.Intertwining.Transport
 
 /-!
 # Lattices with equivalent localizations
@@ -53,6 +54,8 @@ form of `Submodule.rationalizationEquiv`).
   `K ⊗_O L ≃ ρ` as representations.
 * `TauCeti.exists_isFullLattice_subrepresentation`: a finite-dimensional representation of a
   finite group over the fraction field contains a `G`-stable full lattice.
+* `Representation.exists_nonempty_equiv_baseChange`: over a principal ideal domain `O`, such a
+  representation is the base change of a representation on some `O ^ n`.
 
 ## References
 
@@ -219,6 +222,22 @@ theorem TauCeti.exists_isFullLattice_subrepresentation (K : Type*) [Field K] [Al
   rintro _ ⟨i, rfl⟩
   exact ⟨(1, i), by simp⟩
 
+variable (O) in
+/-- **Representations over a fraction field are defined over a principal ideal domain.** A
+finite-dimensional representation `ρ` of a finite group (or monoid) over the fraction field `K` of
+the principal ideal domain `O` is equivalent to the base change of a representation on a finite free
+`O`-module, given by a basis of a stable lattice. -/
+theorem Representation.exists_nonempty_equiv_baseChange [IsDomain O] [IsPrincipalIdealRing O]
+    {K : Type*} [Field K] [Algebra O K] [IsFractionRing O K] [Finite G] {V : Type*}
+    [AddCommGroup V] [Module K V] [FiniteDimensional K V] (ρ : Representation K G V) :
+    ∃ (n : ℕ) (τ : Representation O G (Fin n → O)), Nonempty ((τ.baseChange K).Equiv ρ) := by
+  let _ : Module O V := Module.compHom V (algebraMap O K)
+  have : IsScalarTower O K V := .of_algebraMap_smul fun _ _ ↦ rfl
+  obtain ⟨L, hL⟩ := TauCeti.exists_isFullLattice_subrepresentation (O := O) K ρ
+  have : Module.Finite O L.toSubmodule := Submodule.IsLattice.finite K _
+  have : Module.Free O L.toSubmodule := Submodule.IsLattice.free K _
+  let E := L.toRepresentation.transportEquiv (Module.finBasis O L.toSubmodule).equivFun
+  exact ⟨_, _, ⟨(E.symm.baseChange K).trans L.rationalizationEquiv⟩⟩
 
 section StableLatticeChoice
 

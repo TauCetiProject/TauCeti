@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.HopfModuleCat.Closed
 public import TauCeti.Algebra.Category.HopfModuleCat.Frobenius
 public import TauCeti.Algebra.Category.HopfModuleCat.Projective
 import Mathlib.RingTheory.Finiteness.Small
+import TauCeti.CategoryTheory.Adjunction.Injective
 
 /-!
 # Injective and projective internal Homs
@@ -68,17 +69,14 @@ variable {k : Type u} [Field k] {H : Type v} [Ring H] [HopfAlgebra k H]
 /-- Over a finite-dimensional Hopf algebra, the internal Hom `Hom_k(P, M)` out of a projective
 module `P` is injective. -/
 instance injective_ihom_obj_left (P M : HopfModuleCat k H) [Projective P] :
-    Injective ((ihom hS P).obj M) where
-  factors {X Y} g f _ := by
-    have : Small.{u} H := Module.Finite.small k H
-    -- `P ⊗ X` is projective, hence injective, so the monomorphism `P ◁ f` has a retraction `r`;
-    -- the uncurried form of `g` then extends along `P ◁ f` as `r` followed by it.
+    Injective ((ihom hS P).obj M) := by
+  have : Small.{u} H := Module.Finite.small k H
+  have key {X Y : HopfModuleCat k H} (f : X ⟶ Y) [Mono f] : IsSplitMono (P ◁ f) := by
+    -- `P ⊗ X` is projective, hence injective, so the monomorphism `P ◁ f` has a retraction.
     have : Injective (P ⊗ X) := (projective_iff_injective _).1 (projective_tensorObj_left P X)
     have : Mono (P ◁ f) := (tensorLeft P).map_mono f
-    let adj := ihomAdjunction hS P
-    refine ⟨adj.homEquiv _ _ (Injective.factorThru (𝟙 _) (P ◁ f) ≫ (adj.homEquiv _ _).symm g), ?_⟩
-    rw [← adj.homEquiv_naturality_left]
-    simp [adj]
+    exact ⟨⟨Injective.factorThru (𝟙 _) (P ◁ f), Injective.comp_factorThru _ _⟩⟩
+  exact (ihomAdjunction hS P).injective_obj_of_isSplitMono_map (fun _ _ f _ ↦ key f) M
 
 /-- Over a finite-dimensional Hopf algebra, the internal Hom `Hom_k(M, P)` into a projective
 module `P` is projective. -/

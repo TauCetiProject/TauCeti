@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Component.SimpleFactor
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Product
-public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing
+public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing.Basic
 
 /-!
 # The level-`ℓ` affine Weyl group as a product over the simple factors
@@ -50,7 +50,7 @@ noncomputable def levelCorootSplitting :
       fun C ↦ (P.simpleFactorPairing C).levelPairing (hd.simpleFactorPairing C) ℓ where
   proj := P.simpleFactorProj
   proj_surjective := P.simpleFactorProj_surjective
-  existsUnique_mem i := ⟨(P.restrictScalars K).componentOf i, rfl, fun _ h ↦ h.symm⟩
+  existsUnique_mem i := ⟨(P.restrictScalars' K).componentOf i, rfl, fun _ h ↦ h.symm⟩
   root'_proj C i x := by
     rw [root'_levelPairing, root'_levelPairing, coroot'_simpleFactorProj,
       rootLevel_def, rootLevel_def]

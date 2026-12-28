@@ -59,7 +59,7 @@ include hp in
 matrix algebra is the kernel of the trace (Webb, Lemma 9.3.1(iii)). -/
 theorem pPowerCommutatorSubmodule_matrix_eq_ker_trace [IsReduced R] :
     pPowerCommutatorSubmodule p R (Matrix n n R) = LinearMap.ker (traceLinearMap n R R) := by
-  refine le_antisymm (fun a ha ↦ ?_) ((commutatorSubmodule_matrix_eq_ker_trace R n).symm.le.trans
+  refine le_antisymm (fun a ha ↦ ?_) ((commutatorSubmodule_matrix_eq_ker_trace R R n).symm.le.trans
     (commutatorSubmodule_le_pPowerCommutatorSubmodule p R))
   obtain ⟨m, hm⟩ := (mem_pPowerCommutatorSubmodule p R).1 ha
   rw [mem_commutatorSubmodule_matrix_iff, trace_pow_char_pow] at hm

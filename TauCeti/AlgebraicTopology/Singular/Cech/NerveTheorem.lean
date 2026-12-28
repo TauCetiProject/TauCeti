@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.AlternatingConst
 public import TauCeti.Algebra.Homology.DerivedCategory.KProjective
+public import TauCeti.Algebra.Homology.TotalComplex.RowAugmentation
 public import TauCeti.AlgebraicTopology.Cohomology.Basic
 public import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Coproducts
 public import TauCeti.CategoryTheory.Preadditive.Projective.Basic
@@ -391,17 +392,15 @@ degree. With `TauCeti.TopCat.openCoverSingularTotalAugmentation` onto the singul
 space it forms the span through which the nerve theorem compares the two. -/
 def openCoverNerveTotalAugmentation :
     openCoverSingularTotal U R ⟶ (openCoverNerve U).chainComplex R :=
-  ((openCoverSingularBicomplex U R).totalFlipIso (ComplexShape.down ℕ)).inv ≫
-    (openCoverSingularBicomplex U R).flip.totalAugmentation (openCoverNerveAugmentation U R)
-      (openCoverSingularBicomplex_flip_d_comp_openCoverNerveAugmentation U R)
+  (openCoverSingularBicomplex U R).totalRowAugmentation (openCoverNerveAugmentation U R)
+    (openCoverSingularBicomplex_flip_d_comp_openCoverNerveAugmentation U R)
 
 /-- The augmentation of the total Čech--singular complex onto the chains of the nerve is the
-augmentation of the total complex of the flipped bicomplex induced by the row `0`. -/
+augmentation of the total complex of the bicomplex induced by the augmentation of its row `0`. -/
 theorem openCoverNerveTotalAugmentation_def :
     openCoverNerveTotalAugmentation U R =
-      ((openCoverSingularBicomplex U R).totalFlipIso (ComplexShape.down ℕ)).inv ≫
-        (openCoverSingularBicomplex U R).flip.totalAugmentation (openCoverNerveAugmentation U R)
-          (openCoverSingularBicomplex_flip_d_comp_openCoverNerveAugmentation U R) :=
+      (openCoverSingularBicomplex U R).totalRowAugmentation (openCoverNerveAugmentation U R)
+        (openCoverSingularBicomplex_flip_d_comp_openCoverNerveAugmentation U R) :=
   (rfl)
 
 /-- On the summand of singular degree zero, the augmentation of the total complex onto the chains
@@ -411,15 +410,8 @@ its tuple. -/
 theorem ιTotal_openCoverNerveTotalAugmentation_f_zero (p : ℕ) :
     (openCoverSingularBicomplex U R).ιTotal (ComplexShape.down ℕ) p 0 p (add_zero p) ≫
         (openCoverNerveTotalAugmentation U R).f p =
-      openCoverNerveAugmentationX U R p := by
-  -- The two total complexes of the flip carry different proofs of `HasTotal`, so the composite
-  -- is computed in `h` and not by rewriting the goal.
-  have h := HomologicalComplex₂.ιTotal_totalFlipIso_f_inv_assoc _ (ComplexShape.down ℕ) p 0 p
-    (add_zero p) (((openCoverSingularBicomplex U R).flip.totalAugmentation
-      (openCoverNerveAugmentation U R)
-      (openCoverSingularBicomplex_flip_d_comp_openCoverNerveAugmentation U R)).f p)
-  rw [ComplexShape.σ_down_ℕ, mul_zero, pow_zero, one_smul] at h
-  exact h.trans (HomologicalComplex₂.ιTotal_totalAugmentation_f_zero ..)
+      openCoverNerveAugmentationX U R p :=
+  HomologicalComplex₂.ιTotal_totalRowAugmentation_f_zero ..
 
 /-- The augmentation of the total complex onto the chains of the nerve vanishes on the summands of
 positive singular degree. -/
@@ -428,16 +420,8 @@ theorem ιTotal_openCoverNerveTotalAugmentation_f_succ (p q n : ℕ)
     (h : ComplexShape.π (ComplexShape.down ℕ) (ComplexShape.down ℕ) (ComplexShape.down ℕ)
       (p, q + 1) = n) :
     (openCoverSingularBicomplex U R).ιTotal (ComplexShape.down ℕ) p (q + 1) n h ≫
-        (openCoverNerveTotalAugmentation U R).f n = 0 := by
-  -- The two total complexes of the flip carry different proofs of `HasTotal`, so the composite
-  -- is computed in `h` and not by rewriting the goal.
-  have h := HomologicalComplex₂.ιTotal_totalFlipIso_f_inv_assoc _ (ComplexShape.down ℕ) p (q + 1)
-    n h (((openCoverSingularBicomplex U R).flip.totalAugmentation
-      (openCoverNerveAugmentation U R)
-      (openCoverSingularBicomplex_flip_d_comp_openCoverNerveAugmentation U R)).f n)
-  rw [Linear.units_smul_comp] at h
-  exact h.trans ((congrArg _ (HomologicalComplex₂.ιTotal_totalAugmentation_f_succ ..)).trans
-    (smul_zero _))
+        (openCoverNerveTotalAugmentation U R).f n = 0 :=
+  HomologicalComplex₂.ιTotal_totalRowAugmentation_f_succ ..
 
 /-- **Naturality of the augmentation onto the chains of the nerve.** For a map `f` carrying each
 member `U i` into `V (r i)`, the induced map of total Čech--singular complexes is compatible,
@@ -450,14 +434,8 @@ theorem openCoverSingularTotalMap_comp_openCoverNerveTotalAugmentation {Y : TopC
       openCoverNerveTotalAugmentation U R ≫
         SSet.chainComplexMap (openCoverNerveMap U V f r hf) R := by
   simp only [openCoverSingularTotalMap_def, openCoverNerveTotalAugmentation_def]
-  refine (HomologicalComplex₂.total_map_totalFlipIso_inv_assoc _ _ _).trans
-    (Eq.trans ?_ (Category.assoc _ _ _).symm)
-  -- The total complex of the flip appears with the `HasTotal` instance of the flip and with that of
-  -- its image under `flipFunctor`, so the naturality of the augmentation is applied by `refine`
-  -- and not by rewriting.
-  congr 1
-  refine (HomologicalComplex₂.total_map_totalAugmentation _ _ _ _).trans
-    (Eq.trans ?_ (HomologicalComplex₂.totalAugmentation_comp _ _ _ _).symm)
+  refine (HomologicalComplex₂.total_map_totalRowAugmentation _ _ _ _).trans
+    (Eq.trans ?_ (HomologicalComplex₂.totalRowAugmentation_comp _ _ _ _).symm)
   congr 1
   ext p : 1
   exact openCoverSingularBicomplexMap_f_f_zero_comp_openCoverNerveAugmentationX U R V f r hf p
@@ -477,17 +455,10 @@ theorem quasiIso_openCoverNerveTotalAugmentation [HasExactColimitsOfShape (Discr
       ContractibleSpace (openCoverTupleIntersection U a)) :
     QuasiIso (openCoverNerveTotalAugmentation U R) := by
   have : HasFiniteBiproducts C := Abelian.hasFiniteBiproducts
-  have : QuasiIso ((openCoverSingularBicomplex U R).flip.totalAugmentation
-      (openCoverNerveAugmentation U R)
-      (openCoverSingularBicomplex_flip_d_comp_openCoverNerveAugmentation U R)) :=
+  exact (HomologicalComplex₂.quasiIso_totalRowAugmentation_iff _ _ _).2 <|
     HomologicalComplex₂.quasiIso_totalAugmentation_of_quasiIso_rows _ _ _ fun p ↦ by
       have := hasExactColimitsOfShape_discrete_pi C (ι := ι) (Fin (p + 1))
       exact quasiIso_openCoverNerveAugmentationX U R p (hU p)
-  have hinv : QuasiIso ((openCoverSingularBicomplex U R).totalFlipIso (ComplexShape.down ℕ)).inv :=
-    inferInstance
-  rw [openCoverNerveTotalAugmentation]
-  -- The two total complexes of the flip carry different proofs of `HasTotal`.
-  exact (quasiIso_iff_comp_left (hφ := hinv) _ _).2 this
 
 variable [HasExactColimitsOfShape (Discrete ι) C]
 

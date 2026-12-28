@@ -75,7 +75,7 @@ switching, and its spectrum is determined (`SimpleGraph.charpoly_seidelMatrix_sw
 ## References
 
 * A. E. Brouwer, W. H. Haemers, *Spectra of graphs*, Springer, 2012, §10.6.1, and
-  Proposition 10.6.4, p. 163, for the relative bound.
+  Proposition 10.6.3, p. 157, for the relative bound.
 * P. W. H. Lemmens, J. J. Seidel, *Equiangular lines*, J. Algebra 24 (1973), 494–512.
 -/
 

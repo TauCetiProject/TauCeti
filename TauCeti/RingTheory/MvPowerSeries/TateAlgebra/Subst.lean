@@ -67,11 +67,12 @@ variable {σ τ R : Type*} [SeminormedCommRing R] [IsUltrametricDist R]
 substitution is a finite sum of the products `coeff d f * coeff e (∏ₛ (a s) ^ (d s))`, so it is
 bounded by any common bound on these products. -/
 theorem norm_coeff_subst_le {a : σ → MvPowerSeries τ R} (ha : HasSubst a)
-    (f : MvPowerSeries σ R) (e : τ →₀ ℕ) {r : ℝ} (hr : 0 ≤ r)
+    (f : MvPowerSeries σ R) (e : τ →₀ ℕ) {r : ℝ}
     (h : ∀ d, ‖coeff d f * coeff e (d.prod fun s n ↦ a s ^ n)‖ ≤ r) :
     ‖coeff e (subst a f)‖ ≤ r := by
   rw [coeff_subst ha, finsum_eq_sum _ (coeff_subst_finite ha f e)]
-  exact IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg hr fun d _ ↦ h d
+  exact IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg
+    ((norm_nonneg _).trans (h 0)) fun d _ ↦ h d
 
 variable [NormOneClass R]
 
@@ -83,7 +84,7 @@ theorem norm_coeff_subst_coe_le [Finite σ] {a : σ → MvPolynomial τ R}
     (f : MvPowerSeries σ R) (e : τ →₀ ℕ) {r : ℝ} (hr : 0 ≤ r)
     (h : ∀ d, (d.prod fun s n ↦ a s ^ n).coeff e ≠ 0 → ‖coeff d f‖ ≤ r) :
     ‖coeff e (subst (fun s ↦ (a s : MvPowerSeries τ R)) f)‖ ≤ r := by
-  refine norm_coeff_subst_le (hasSubst_coe ha₀) f e hr fun d ↦ ?_
+  refine norm_coeff_subst_le (hasSubst_coe ha₀) f e fun d ↦ ?_
   rw [← MvPolynomial.coe_finsuppProd_pow, MvPolynomial.coeff_coe]
   by_cases hd : (d.prod fun s n ↦ a s ^ n).coeff e = 0
   · simp [hd, hr]

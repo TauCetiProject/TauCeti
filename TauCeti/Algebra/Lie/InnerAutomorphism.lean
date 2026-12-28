@@ -72,6 +72,10 @@ restricting scalars along `algebraMap ℚ K`.
 
 ## Main results
 
+* `TauCeti.iterate_lieDerivation_ad_apply`: the iterates of the inner derivation
+  `LieDerivation.ad K L x` are the powers of `ad K L x`.
+* `TauCeti.expAd_eq_taylorExp`: `exp (ad x)` is the Taylor exponential
+  `LieDerivation.taylorExp` of the inner derivation `ad x`.
 * `TauCeti.expAd_apply_eq_sum`: `exp (ad x)` is the truncated exponential series, truncated at any
   length that already annihilates the vector it is applied to.
 * `TauCeti.expAd_apply_of_lie_eq_zero`, `TauCeti.expAd_apply_of_lie_lie_eq_zero`,
@@ -113,24 +117,43 @@ noncomputable def ratLieAlgebra (K L : Type*) [CommRing K] [Algebra ℚ K] [LieR
   -- by construction `q • y` *is* `algebraMap ℚ K q • y`, so `lie_smul` over `K` is the axiom asked
   { lie_smul := fun q x y ↦ lie_smul (algebraMap ℚ K q) x y }
 
-variable {K L : Type*} [CommRing K] [LieRing L] [LieAlgebra K L] [LieAlgebra ℚ L]
+variable {K L : Type*} [CommRing K] [LieRing L] [LieAlgebra K L]
+
+/-- The iterates of the inner derivation `LieDerivation.ad K L x` are the powers of the
+endomorphism `ad K L x`. -/
+theorem iterate_lieDerivation_ad_apply (x : L) (n : ℕ) (y : L) :
+    (LieDerivation.ad K L x)^[n] y = ((ad K L x) ^ n) y := by
+  have hc : ⇑(LieDerivation.ad K L x) = ⇑(ad K L x) := funext fun z ↦ by simp
+  rw [hc, pow_apply_eq_iterate]
+
+/-- If `ad x` is locally nilpotent, then so is the inner derivation `LieDerivation.ad K L x`, in the
+form which `LieDerivation.taylorExp` asks for. -/
+theorem exists_iterate_lieDerivation_ad_apply_eq_zero {x : L}
+    (hx : ∀ y, ∃ k, ((ad K L x) ^ k) y = 0) (y : L) :
+    ∃ n, (LieDerivation.ad K L x)^[n] y = 0 := by
+  simpa only [iterate_lieDerivation_ad_apply] using hx y
+
+variable [LieAlgebra ℚ L]
 
 /-- The inner automorphism `exp (ad x)` attached to an element `x` with locally nilpotent adjoint
 action. It is `LieDerivation.taylorExp` applied to the inner derivation `ad x`. -/
 noncomputable def expAd (x : L) (hx : ∀ y, ∃ k, ((ad K L x) ^ k) y = 0) : L ≃ₗ⁅K⁆ L :=
-  (LieDerivation.ad K L x).taylorExp <| by
-    have hc : ⇑(LieDerivation.ad K L x) = ⇑(ad K L x) := funext fun y ↦ by simp
-    simpa only [hc, ← pow_apply_eq_iterate] using hx
+  (LieDerivation.ad K L x).taylorExp (exists_iterate_lieDerivation_ad_apply_eq_zero hx)
+
+/-- `exp (ad x)` is the Taylor exponential of the inner derivation `ad x`. -/
+theorem expAd_eq_taylorExp (x : L) (hx : ∀ y, ∃ k, ((ad K L x) ^ k) y = 0) :
+    expAd x hx =
+      (LieDerivation.ad K L x).taylorExp (exists_iterate_lieDerivation_ad_apply_eq_zero hx) :=
+  (rfl)
 
 /-- The exponential series for `exp (ad x)`, truncated at any length `k` for which `(ad x) ^ k`
 already annihilates the vector `y`. -/
 lemma expAd_apply_eq_sum {x : L} (hx : ∀ y, ∃ k, ((ad K L x) ^ k) y = 0) {k : ℕ} {y : L}
     (hy : ((ad K L x) ^ k) y = 0) :
     expAd x hx y = ∑ i ∈ range k, ((i.factorial : ℚ)⁻¹) • ((ad K L x) ^ i) y := by
-  have hc : ⇑(LieDerivation.ad K L x) = ⇑(ad K L x) := funext fun z ↦ by simp
   rw [expAd, LieDerivation.taylorExp_apply_eq_sum _ _ (n := k)
-    (by rwa [hc, ← pow_apply_eq_iterate])]
-  simp only [hc, pow_apply_eq_iterate]
+    (by rwa [iterate_lieDerivation_ad_apply])]
+  simp only [iterate_lieDerivation_ad_apply]
 
 /-- For an element with nilpotent adjoint action, `TauCeti.expAd` is the exponential of
 `LieAlgebra.ad x`. -/

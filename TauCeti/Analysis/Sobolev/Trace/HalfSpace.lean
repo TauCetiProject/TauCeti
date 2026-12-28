@@ -78,7 +78,7 @@ private theorem norm_hyperplaneTrace_ofTestFunction_rpow_le (hp : p ≠ ∞) (a 
     rw [hy, Real.norm_eq_abs]
   have key := integral_hyperplane_norm_rpow_le_integral_halfSpace hu φ.hasCompactSupport a hr
   simp only [WithLp.ofLp_fst, Real.norm_eq_abs] at key
-  rw [← coe_normalHalfSpace a, integral_rpow_energy_eq_of_ae_eq hp hv hg, ← htr] at key
+  rw [← coe_normalHalfSpace a, integral_rpow_energy_eq_of_ae_eq hv hg, ← htr] at key
   exact key
 
 /-- **One-sided control of the flat trace.** For `1 ≤ p < ∞`, the `p`-th power of the `Lᵖ` norm

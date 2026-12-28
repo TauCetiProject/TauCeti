@@ -49,6 +49,8 @@ The upper closure of a compact set is closed when the order relation is closed.
   `Filter.Tendsto.atTop_min` and `Filter.Tendsto.min_atTop`).
 * `MapClusterPt.ge_of_monotone_atTop` and `MapClusterPt.le_of_monotone_atBot`: a monotone family
   is bounded above by its cluster points at `atTop` and below by its cluster points at `atBot`.
+* `MapClusterPt.isGLB_range_of_antitone`: a cluster point of an antitone family at `atTop` is the
+  greatest lower bound of its values.
 * `ContinuousAt.mem_interior_strict_epigraph`: above a point where `g` is continuous, the strict
   epigraph `{p | g p.1 < p.2}` is a neighbourhood.
 * `TauCeti.eq_of_tendsto_section`, `TauCeti.monotone_of_tendsto_section`: uniqueness and
@@ -71,6 +73,8 @@ The upper closure of a compact set is closed when the order relation is closed.
 * `TauCeti.isOpen_lt_add_const`, `TauCeti.isClosed_le_add_const`: in a linearly ordered additive
   group with an order-closed topology, `{p | p.1 < p.2 + d}` is open and `{p | p.1 ≤ p.2 + d}` is
   closed, without continuity of translation.
+* `TauCeti.continuousOn_of_forall_lt_eq`: a function continuous away from `a` is continuous on a
+  set with no points below some `ε > a` other than `a`.
 -/
 
 public section
@@ -158,6 +162,17 @@ theorem MapClusterPt.le_of_monotone_atBot {ι α : Type*} [Preorder ι] [Topolog
     [Preorder α] [ClosedIicTopology α] {f : ι → α} {a : α} (ha : MapClusterPt a atBot f)
     (hf : Monotone f) (i : ι) : a ≤ f i :=
   isClosed_Iic.mem_of_mapClusterPt ha <| (eventually_le_atBot i).mono fun _ hj ↦ hf hj
+
+/-- A cluster point of an antitone map along `atTop`, in a space whose closed intervals are
+closed, is the greatest lower bound of its values. No lower bound is assumed: the cluster point
+supplies it. -/
+theorem MapClusterPt.isGLB_range_of_antitone {ι Y : Type*} [Preorder ι] [Preorder Y]
+    [TopologicalSpace Y] [ClosedIicTopology Y] [ClosedIciTopology Y] {v : ι → Y} {y : Y}
+    (hy : MapClusterPt y atTop v) (hv : Antitone v) : IsGLB (Set.range v) y := by
+  refine ⟨?_, fun b hb ↦ ?_⟩
+  · rintro _ ⟨t, rfl⟩
+    exact MapClusterPt.ge_of_monotone_atTop (α := Yᵒᵈ) hy hv.dual_right t
+  · exact isClosed_Ici.mem_of_mapClusterPt hy (.of_forall fun s ↦ hb ⟨s, rfl⟩)
 
 /-- **The strict epigraph is open above a point of continuity.** If `g` is continuous at `x₀` and
 `g x₀ < t`, then `(x₀, t)` is an interior point of the strict epigraph `{p | g p.1 < p.2}`. -/
@@ -310,6 +325,20 @@ theorem isClosed_le_add_const (d : α) : IsClosed {p : α × α | p.1 ≤ p.2 + 
   exact (isOpen_lt_add_const (-d)).preimage continuous_swap
 
 end OrderedAddGroup
+
+/-- A function continuous at every point of `U` other than `a` is continuous on `U` when `U` has no
+points below some `ε > a` other than `a` itself, so that `a`, if it lies in `U`, is isolated in
+`U`. -/
+theorem continuousOn_of_forall_lt_eq {α β : Type*} [TopologicalSpace α] [LinearOrder α]
+    [ClosedIciTopology α] [TopologicalSpace β] {U : Set α} {g : α → β} {a ε : α} (hε : a < ε)
+    (hU : ∀ x ∈ U, x < ε → x = a) (hg : ∀ x ∈ U, x ≠ a → ContinuousAt g x) :
+    ContinuousOn g U := by
+  intro x hx
+  rcases eq_or_ne x a with rfl | hxa
+  · refine (continuousWithinAt_const (b := g x)).congr_of_eventuallyEq ?_ rfl
+    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Iio_mem_nhds hε)] with y hy hyε
+    rw [hU y hy hyε]
+  · exact (hg x hx hxa).continuousWithinAt
 
 end TauCeti
 

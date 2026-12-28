@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Homology.Linear
+public import Mathlib.Algebra.Homology.LinearYonedaObj
 public import Mathlib.Algebra.Ring.NegOnePow
+public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import TauCeti.Algebra.Homology.LinearHomComplex.ChainDual
 public import TauCeti.Algebra.Module.Involution.FormDual
+import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 
 /-!
 # The dual complex with coefficients in a module with involution
@@ -48,6 +51,8 @@ chosen projective model of a complex.
 
 * `TauCeti.ModuleWithInvolution.formDualComplex`: the dual complex `DC`.
 * `TauCeti.ModuleWithInvolution.formDualComplexMap`: the dual `DL ⟶ DK` of a morphism `K ⟶ L`.
+* `TauCeti.ModuleWithInvolution.formDualComplexFunctor`: dualizing as a contravariant additive
+  functor.
 * `TauCeti.ModuleWithInvolution.formDualComplexEval`: the bidual map `C ⟶ DDC`.
 * `Homotopy.formDualComplexMap`: the dual of a chain homotopy.
 * `HomotopyEquiv.formDualComplex`: the dual of a homotopy equivalence.
@@ -56,6 +61,10 @@ chosen projective model of a complex.
 
 ## Main results
 
+* `TauCeti.ModuleWithInvolution.isBilimitFormDualComplexBicone`: the dual of a biproduct is the
+  biproduct of the duals, with injections and projections exchanged.
+* `TauCeti.ModuleWithInvolution.exactAt_formDualComplex_iff`: `DC` is exact in degree `p` if and
+  only if the complex `Hom(C, M)` is exact in degree `-p`.
 * `TauCeti.ModuleWithInvolution.formDualComplexEval_naturality` and
   `TauCeti.ModuleWithInvolution.formDualComplexEval_comp_formDualComplexMap_formDualComplexEval`:
   naturality and the triangle identity of the bidual map.
@@ -137,6 +146,35 @@ theorem isZero_formDualComplex_X {p : ℤ} (h : IsZero (K.X (-p))) :
   refine ⟨fun f g ↦ FormDual.ext (J := J) fun x ↦ ?_⟩
   rw [Subsingleton.elim x 0, map_zero, map_zero]
 
+variable (J K) in
+/-- The dual complex `DK` is exact in degree `p` if and only if `Hom(K, M)` is exact in degree `-p`.
+The two complexes have the same terms up to regrading, and differentials equal up to sign. -/
+theorem exactAt_formDualComplex_iff (p : ℤ) :
+    (J.formDualComplex K).ExactAt p ↔
+      (K.linearYonedaObj ℤ (ModuleCat.of R M)).ExactAt (-p) := by
+  rw [exactAt_iff' _ (p + 1) p (p - 1) ((down ℤ).prev_eq' rfl) ((down ℤ).next_eq' (by simp)),
+    exactAt_iff' _ (-(p + 1)) (-p) (-(p - 1)) ((up ℤ).prev_eq' (by simp))
+      ((up ℤ).next_eq' (by simp; ring)),
+    ShortComplex.ShortExact.moduleCat_exact_iff_function_exact,
+    ShortComplex.ShortExact.moduleCat_exact_iff_function_exact]
+  -- In degree `q`, a morphism `K_(-q) ⟶ M` is sent to its linear map, a coefficient functional.
+  let e (q : ℤ) : (K.X (-q) ⟶ ModuleCat.of R M) ≃+ J.FormDual (K.X (-q)) :=
+    ModuleCat.homAddEquiv.trans (FormDual.ofLinearMap J)
+  have he (q : ℤ) (f : K.X (-q) ⟶ ModuleCat.of R M) (x : K.X (-q)) : e q f x = f.hom x := by
+    rw [AddEquiv.trans_apply, FormDual.ofLinearMap_apply, ModuleCat.homAddEquiv_apply]
+  -- The outer terms absorb the signs of the two differentials.
+  refine Function.Exact.iff_of_ladder_addEquiv
+    (f₁₂ := ((K.linearYonedaObj ℤ (ModuleCat.of R M)).d (-(p + 1)) (-p)).hom.toAddMonoidHom)
+    (f₂₃ := ((K.linearYonedaObj ℤ (ModuleCat.of R M)).d (-p) (-(p - 1))).hom.toAddMonoidHom)
+    (g₁₂ := ((J.formDualComplex K).d (p + 1) p).hom.toAddMonoidHom)
+    (g₂₃ := ((J.formDualComplex K).d p (p - 1)).hom.toAddMonoidHom)
+    ((e (p + 1)).trans (DistribMulAction.toAddEquiv _ (p + 1 + 1).negOnePow)) (e p)
+    ((e (p - 1)).trans (DistribMulAction.toAddEquiv _ (p + 1).negOnePow))
+    (AddMonoidHom.ext fun f ↦ FormDual.ext (J := J) fun x ↦ ?_)
+    (AddMonoidHom.ext fun f ↦ FormDual.ext (J := J) fun x ↦ ?_)
+  · simp [he, Units.smul_def, smul_smul]
+  · simp [he, Units.smul_def]
+
 variable (J) in
 /-- The dual `DL ⟶ DK` of a morphism of chain complexes `φ : K ⟶ L`, precomposing functionals
 with `φ`. -/
@@ -197,6 +235,40 @@ theorem formDualComplexMap_neg (φ : K ⟶ L) :
 theorem formDualComplexMap_sub (φ ψ : K ⟶ L) :
     J.formDualComplexMap (φ - ψ) = J.formDualComplexMap φ - J.formDualComplexMap ψ := by
   rw [sub_eq_add_neg, formDualComplexMap_add, formDualComplexMap_neg, sub_eq_add_neg]
+
+variable (J) in
+/-- Dualizing, as a contravariant **functor** on chain complexes. -/
+-- Exposed and implicitly reducible, so that the types of the images of morphisms under the functor
+-- are recognised as types of morphisms between dual complexes.
+@[expose, simps obj map, implicit_reducible]
+def formDualComplexFunctor :
+    (ChainComplex (ModuleCat.{v} R) ℤ)ᵒᵖ ⥤ ChainComplex (ModuleCat.{v} R) ℤ where
+  obj K := J.formDualComplex K.unop
+  map φ := J.formDualComplexMap φ.unop
+
+instance : J.formDualComplexFunctor.Additive where
+
+/-- The dual of a zero complex is zero. -/
+theorem isZero_formDualComplex (hK : IsZero K) : IsZero (J.formDualComplex K) := by
+  simpa using J.formDualComplexFunctor.map_isZero hK.op
+
+variable (J) in
+/-- The **dual of a binary bicone** `K ⇄ P ⇄ L` of chain complexes is the binary bicone
+`DK ⇄ DP ⇄ DL`, the image of the opposite bicone under `formDualComplexFunctor`. Dualizing
+exchanges the injections and the projections. -/
+-- Exposed and implicitly reducible, because the types of the projection lemmas depend on `pt`.
+@[expose, simps! pt fst snd inl inr, implicit_reducible]
+def formDualComplexBicone (b : BinaryBicone K L) :
+    BinaryBicone (J.formDualComplex K) (J.formDualComplex L) where
+  __ := J.formDualComplexFunctor.mapBinaryBicone b.op
+  pt := J.formDualComplex b.pt
+
+variable (J) in
+/-- **The dual of a biproduct is a biproduct** of the duals. -/
+def isBilimitFormDualComplexBicone {b : BinaryBicone K L} (hb : b.IsBilimit) :
+    (J.formDualComplexBicone b).IsBilimit :=
+  have := preservesBinaryBiproducts_of_preservesBiproducts J.formDualComplexFunctor
+  isBinaryBilimitOfPreserves J.formDualComplexFunctor hb.op
 
 /-! ### The bidual map -/
 
@@ -267,6 +339,19 @@ theorem formDualComplexEval_comp_formDualComplexMap_formDualComplexEval :
   rw [formDualComplexMap_f_apply, formDualComplexEval_f_apply, formDualComplexEval_f_apply,
     formDualComplex_XIsoOfEq_hom_apply]
   simp [Units.smul_def, smul_smul, ← Units.val_mul, ← LinearMap.comp_apply, ← ModuleCat.hom_comp]
+
+/-- The dual of the inverse bidual map is the bidual map of the dual complex. -/
+@[simp]
+theorem formDualComplexMap_inv_formDualComplexEval [IsIso (J.formDualComplexEval K)] :
+    J.formDualComplexMap (inv (J.formDualComplexEval K)) =
+      J.formDualComplexEval (J.formDualComplex K) := by
+  calc
+    _ = (J.formDualComplexEval (J.formDualComplex K) ≫ J.formDualComplexMap
+        (J.formDualComplexEval K)) ≫ J.formDualComplexMap (inv (J.formDualComplexEval K)) := by
+      rw [formDualComplexEval_comp_formDualComplexMap_formDualComplexEval, Category.id_comp]
+    _ = _ := by
+      rw [Category.assoc, ← formDualComplexMap_comp, IsIso.inv_hom_id,
+        formDualComplexMap_id, Category.comp_id]
 
 /-- The component of the bidual map in degree `p` is bijective exactly when coefficient evaluation
 `C_p → DDC_p` is. -/

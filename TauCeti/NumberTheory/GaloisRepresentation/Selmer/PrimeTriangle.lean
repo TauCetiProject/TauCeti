@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.OddPart
 public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.Tame.GeneratorFamily
 public import TauCeti.RingTheory.FittingIdeal.TriangleCost
-import TauCeti.Algebra.Ring.Units
 import TauCeti.NumberTheory.Cyclotomic.Inertia
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Cyclotomic
 import TauCeti.RingTheory.Ideal.Quotient.Operations
@@ -159,15 +158,7 @@ theorem IsTameGeneratorFamily.tateTwistChar_algAutCongr_smul (hw : IsTameGenerat
   rw [tateTwistChar_algAutCongr, tateTwistChar_algAutCongr]
   obtain ⟨A, hA, hγ⟩ := hw.exists_isTameGeneratorAt j
   have hτ := hγ.cyclotomicCharacter_eq_one hA (hw.natCast_notMem j)
-  have hkill : (ℓ : ℤ_[ℓ]) ^ ν • x = 0 := Ideal.Quotient.smul_eq_zero_of_algebraMap_mem (by simp) x
-  refine ⟨by simp [hτ], ?_⟩
-  -- `cyc(φ j)^{−e} - 1` is a multiple of `ℓ^ν`, which kills `x`
-  obtain ⟨d, hd⟩ :=
-    Units.dvd_val_inv_sub_one_iff.mpr (hw.pow_dvd_cyclotomicCharacter_pow_sub_one j e)
-  set u := cyclotomicCharacter (AlgebraicClosure E) ℓ (φ j).toRingEquiv
-  have hsub : (↑(u⁻¹ ^ e) : ℤ_[ℓ]) • x - x = (d * (ℓ : ℤ_[ℓ]) ^ ν) • x := by
-    rw [inv_pow, mul_comm d, ← hd, sub_smul, one_smul]
-  rw [tateTwistChar_apply, algebraMap_smul, ← sub_eq_zero, hsub, mul_smul, hkill, smul_zero]
+  exact ⟨by simp [hτ], tateTwistChar_smul_eq_self (hw.pow_dvd_cyclotomicCharacter_sub_one j) x⟩
 
 omit [LinearOrder J] in
 /-- **Values at conjugate inverses.** In a tame generator family, a cocycle `z` in `(O/ℓ^ν)(−e)`

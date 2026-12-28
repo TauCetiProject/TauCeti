@@ -64,7 +64,7 @@ private theorem trace_transposeConj_comp_ad_comp_ad (hJ : Jᵀ = ε • J) (hJu 
   have hA' := (mem_skewAdjointMatricesLieSubalgebra_iff_transposeConj_eq_neg hJu).mp hA
   have hB' := (mem_skewAdjointMatricesLieSubalgebra_iff_transposeConj_eq_neg hJu).mp hB
   have hBA : transposeConj J (B * A) = A * B := by
-    rw [transposeConj_mul hJu, hA', hB', neg_mul_neg]
+    rw [transposeConj_mul, hA', hB', neg_mul_neg]
   rw [transposeConj_apply] at hA' hB' hBA
   have hJJ : J⁻¹ * J = 1 := nonsing_inv_mul _ ((isUnit_iff_isUnit_det J).mp hJu)
   have hl : transposeConj J ∘ₗ LinearMap.mulLeft K (A * B) =

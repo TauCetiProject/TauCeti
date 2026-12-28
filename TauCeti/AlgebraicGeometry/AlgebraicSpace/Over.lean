@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Category
 public import TauCeti.CategoryTheory.MorphismProperty.Representable.Over
 public import TauCeti.CategoryTheory.ObjectProperty.Over
 public import TauCeti.CategoryTheory.Sites.Over.Yoneda
+import TauCeti.AlgebraicGeometry.AlgebraicSpace.Pullback
+import TauCeti.CategoryTheory.Sites.Over.Sigma.Restrict
 
 /-!
 # Algebraic spaces over a base scheme
@@ -42,6 +44,11 @@ spaces over `S` in the sense of the Stacks Project.
 * `CategoryTheory.Over.isAlgebraicSpaceOver_overYonedaEquivPresheafOver_iff`: a presheaf `F` on
   schemes over `h_S` is an algebraic space if and only if the corresponding presheaf on `Over S`
   is an algebraic space over `S`.
+* `TauCeti.AlgebraicGeometry.Spaces.isAlgebraicSpaceOver_iff_isAlgebraicSpace_sigmaPresheaf`: a
+  presheaf on `Over S` is an algebraic space over `S` if and only if its total presheaf on schemes
+  is an algebraic space.
+* `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpaceOver.restrict`: base change along `S' ⟶ S`, the
+  restriction of an algebraic space over `S` to schemes over `S'`, is an algebraic space over `S'`.
 
 ## References
 
@@ -156,6 +163,29 @@ theorem _root_.CategoryTheory.Over.isAlgebraicSpaceOver_overYonedaEquivPresheafO
       F.exists_etaleAtlas_overYonedaEquivPresheafOver_iff.2 h.exists_etaleAtlas⟩⟩
 
 end overYoneda
+
+/-- A presheaf `P` on schemes over `S` is an algebraic space over `S` exactly when its total
+presheaf `T ↦ Σ (h : T ⟶ S), P (T, h)` is an algebraic space. -/
+theorem isAlgebraicSpaceOver_iff_isAlgebraicSpace_sigmaPresheaf {S : Scheme.{u}}
+    (P : (Over S)ᵒᵖ ⥤ Type u) :
+    IsAlgebraicSpaceOver S P ↔ IsAlgebraicSpace (Over.sigmaPresheaf P) := by
+  let e := (overYonedaEquivPresheafOver S).counitIso.app P
+  let e' := (Over.sigmaPresheafMapIso e).symm ≪≫ Over.sigmaPresheafOverYonedaEquivPresheafOverIso _
+  exact Iff.trans ⟨fun h ↦ h.of_iso e.symm, fun h ↦ h.of_iso e⟩
+    ((Over.isAlgebraicSpaceOver_overYonedaEquivPresheafOver_iff _).trans
+      ⟨fun h ↦ h.of_iso e'.symm, fun h ↦ h.of_iso e'⟩)
+
+/-- **Base change of algebraic spaces over a scheme.** For `q : S' ⟶ S`, the restriction to schemes
+over `S'` of an algebraic space over `S` is an algebraic space over `S'`: its total presheaf is the
+fibre product of `h_{S'}` with the total presheaf of `P`. -/
+theorem IsAlgebraicSpaceOver.restrict {S S' : Scheme.{u}} {P : (Over S)ᵒᵖ ⥤ Type u}
+    (hP : IsAlgebraicSpaceOver S P) (q : S' ⟶ S) :
+    IsAlgebraicSpaceOver S' ((Over.map q).op ⋙ P) :=
+  (isAlgebraicSpaceOver_iff_isAlgebraicSpace_sigmaPresheaf _).2
+    ((isAlgebraicSpace_pullback ((isAlgebraicSpaceOver_iff_isAlgebraicSpace_sigmaPresheaf _).1 hP)
+      (.yoneda_obj S') (IsAlgebraicSpace.yoneda_obj S).isSheaf
+      (IsAlgebraicSpace.yoneda_obj S).representableDiagonal _ _).of_iso
+        (Over.isPullback_sigmaPresheafRestrict q P).isoPullback.symm)
 
 namespace AlgSpace
 

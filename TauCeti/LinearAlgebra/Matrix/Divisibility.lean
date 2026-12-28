@@ -23,7 +23,9 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 A common divisor of the entries of a matrix survives multiplication on either side: every
 entry of `P * A * Q` is an `S`-combination of entries of `A`, so anything dividing all of
 those divides all of these. Likewise a common divisor of the coordinates of a vector divides
-every coordinate of its product with a matrix.
+every coordinate of its product with a matrix, and a common divisor of the entries of a row
+vector times a matrix, `c ᵥ* M`, divides `c ⬝ᵥ (M *ᵥ a)` for every `a`; this last statement does
+not need commutativity.
 
 Nothing in the entrywise statements needs invertibility, a square shape, or a diagonal target —
 only that the products are conformable — so they are at `NonUnitalCommSemiring` and
@@ -49,6 +51,8 @@ proves the uniqueness of the Smith normal form, from one diagonal factor to two.
   `P * A * Q`.
 * `Matrix.dvd_mulVec_apply`: a common divisor of the coordinates of `v` divides every
   coordinate of `N *ᵥ v`.
+* `Matrix.dvd_dotProduct_mulVec_of_dvd_vecMul`: a common divisor of the entries of `c ᵥ* M`
+  divides `c ⬝ᵥ (M *ᵥ a)` for every `a`.
 * `Matrix.pow_dvd_dotProduct_pow_of_dvd_sub_pow`: the Frobenius dot-product divisibility
   from `Matrix.pow_dvd_dotProduct_pow` still holds for a right vector congruent to a vector
   of powers modulo `d^(p^e)`.
@@ -98,6 +102,14 @@ every coordinate of `v`, then it divides every coordinate of `N *ᵥ v`. -/
 theorem dvd_mulVec_apply [Fintype n] {v : n → S} {c : S} (hc : ∀ j, c ∣ v j) (N : Matrix m n S)
     (i : m) : c ∣ (N *ᵥ v) i :=
   Finset.dvd_sum fun j _ ↦ (hc j).mul_left _
+
+/-- If `d` divides every entry of the row vector `c ᵥ* M`, it divides `c ⬝ᵥ (M *ᵥ a)` for every
+`a`. -/
+theorem dvd_dotProduct_mulVec_of_dvd_vecMul {R : Type*} [NonUnitalSemiring R] [Fintype m]
+    [Fintype n] (M : Matrix m n R) {c : m → R} {d : R} (hc : ∀ j, d ∣ (c ᵥ* M) j) (a : n → R) :
+    d ∣ c ⬝ᵥ (M *ᵥ a) := by
+  rw [dotProduct_mulVec, dotProduct]
+  exact Finset.dvd_sum fun j _ ↦ dvd_mul_of_dvd_left (hc j) (a j)
 
 /-- If `d` divides a dot product and `d^(p^e)` divides the prime `p`, then `d^(p^e)` divides
 the dot product of the entrywise `p^e`-th powers. -/

@@ -1,0 +1,196 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Hilbert90
+public import Mathlib.RingTheory.Invariant.Defs
+public import TauCeti.Algebra.TensorProduct.BaseChange
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+import TauCeti.Algebra.TensorProduct.Galois
+
+/-!
+# Hilbert 90 for the units of a scalar extension
+
+Let `L/K` be a finite Galois extension of fields and let `A` be a commutative `K`-algebra with
+finitely many maximal ideals. The group `Gal(L/K)` acts on `L ⊗[K] A` through the first factor, and
+
+```text
+H¹(Gal(L/K), (L ⊗[K] A)ˣ) = 0.
+```
+
+For `A = K` this is Noether's form of Hilbert's Theorem 90. For `A = ∏ᵢ Kᵢ`, a finite product of
+finite separable field extensions of `K`, the group `(L ⊗[K] A)ˣ` is the group of `L`-points of
+the torus `∏ᵢ Res_{Kᵢ/K} 𝔾ₘ`, and the usual proof combines Shapiro's lemma with Hilbert's
+Theorem 90 for the factors of `L ⊗[K] Kᵢ`. The proof here does not decompose `L ⊗[K] A`. So it
+needs no embedding of `Kᵢ` in `L`, and `A` can be infinite-dimensional or nonreduced.
+
+As in Noether's proof, a cocycle `f` is split by a unit of the form `∑ σ, f σ * σ • w`. Two facts
+replace the arguments that use that `L` is a field. Independence of characters gives, for each
+maximal ideal `m` of `A`, an element `w` for which this sum is not zero in `L ⊗[K] (A ⧸ m)`, and
+the Chinese remainder theorem gives one `w` for all `m`. The sum divides its Galois conjugates,
+and Galois descent for ideals shows that such an element is a unit.
+
+## Main results
+
+* `TauCeti.ScalarAut.eq_zero_of_forall_sum_smul_eq_zero`: independence of the automorphisms of `L`
+  with coefficients in `L ⊗[K] M`.
+* `TauCeti.ScalarAut.isUnit_of_forall_dvd_smul`: an element of `L ⊗[K] A` that divides its
+  conjugates and is not zero modulo any maximal ideal of `A` is a unit.
+* `TauCeti.ScalarAut.isMulCoboundary₁_of_isMulCocycle₁`: each cocycle with values in
+  `(L ⊗[K] A)ˣ` is a coboundary.
+* `TauCeti.ScalarAut.subsingleton_H1_units`: the same in Mathlib's group cohomology.
+
+For `A = K` the results on cocycles are Mathlib's
+`groupCohomology.isMulCoboundary₁_of_isMulCocycle₁_of_aut_to_units` and
+`groupCohomology.H1ofAutOnUnitsUnique` (R. Brasca, A. Livingston). The proofs here generalize
+independence of characters and the splitting sum of that file to `L ⊗[K] A`.
+
+## References
+
+* J.-P. Serre, *Local Fields*, Chapter X, §1.
+* `Mathlib.RepresentationTheory.Homological.GroupCohomology.Hilbert90`.
+-/
+
+public section
+
+open groupCohomology
+open scoped TensorProduct
+
+namespace TauCeti.ScalarAut
+
+section Independence
+
+variable {K L M : Type*} [Field K] [Field L] [Algebra K L] [AddCommGroup M] [Module K M]
+
+/-- **Independence of automorphisms with tensor coefficients.** If `∑ σ, σ c • r σ = 0` in
+`L ⊗[K] M` for every `c : L`, then all coefficients `r σ` are zero. -/
+theorem eq_zero_of_forall_sum_smul_eq_zero [Fintype Gal(L/K)] {r : Gal(L/K) → L ⊗[K] M}
+    (h : ∀ c : L, ∑ σ, σ c • r σ = 0) : r = 0 := by
+  let b := (Module.Free.chooseBasis K M).baseChange L
+  have hli : LinearIndependent L (fun σ : Gal(L/K) ↦ (σ : L → L)) :=
+    (linearIndependent_monoidHom L L).comp (fun σ : Gal(L/K) ↦ (σ : L →* L))
+      fun _ _ h ↦ AlgEquiv.ext fun c ↦ DFunLike.congr_fun h c
+  funext σ
+  refine b.repr.injective (Finsupp.ext fun i ↦ ?_)
+  suffices b.repr (r σ) i = 0 by simpa using this
+  refine Fintype.linearIndependent_iff.1 hli (fun τ ↦ b.repr (r τ) i) (funext fun c ↦ ?_) σ
+  have hc := congrArg (fun z ↦ b.repr z i) (h c)
+  simpa [sum_apply, mul_comm] using hc
+
+end Independence
+
+variable {K L A : Type*} [Field K] [Field L] [Algebra K L] [CommRing A] [Algebra K A]
+
+/-- If the coefficients `r σ` are not all zero, then `∑ σ, r σ * σ • (c ⊗ₜ 1)` is not zero for some
+scalar `c` of `L`. -/
+private theorem exists_sum_mul_smul_tmul_one_ne_zero [Fintype Gal(L/K)]
+    {r : Gal(L/K) → L ⊗[K] A} (hr : r ≠ 0) :
+    ∃ c : L, ∑ σ, r σ * σ • (c ⊗ₜ[K] (1 : A)) ≠ 0 := by
+  by_contra! h
+  refine hr (eq_zero_of_forall_sum_smul_eq_zero fun c ↦ ?_)
+  rw [← h c]
+  refine Finset.sum_congr rfl fun σ _ ↦ ?_
+  have hσ : σ c • r σ = algebraMap L (L ⊗[K] A) (σ c) * r σ := Algebra.smul_def _ _
+  rw [hσ, smul_tmul, Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply,
+    mul_comm]
+
+/-- Let `K` be the fixed field of `Gal(L/K)`. If an element of `L ⊗[K] A` divides all its
+conjugates and has a nonzero image in `L ⊗[K] (A ⧸ m)` for each maximal ideal `m` of `A`, then it
+is a unit. -/
+theorem isUnit_of_forall_dvd_smul [Algebra.IsInvariant K L Gal(L/K)] {x : L ⊗[K] A}
+    (hdvd : ∀ σ : Gal(L/K), x ∣ σ • x)
+    (hx : ∀ m : Ideal A, m.IsMaximal →
+      Algebra.TensorProduct.map (AlgHom.id K L) (Ideal.Quotient.mkₐ K m) x ≠ 0) :
+    IsUnit x := by
+  -- The ideal of `x` is stable, so it is generated by its intersection `I` with `A`.
+  have hW := Submodule.baseChange_comap_eq_of_forall_map_mem
+    ((Ideal.span {x}).restrictScalars L) fun σ y hy ↦ by
+      rw [Submodule.restrictScalars_mem, Ideal.mem_span_singleton] at hy ⊢
+      obtain ⟨z, rfl⟩ := hy
+      rw [tensorProductMap_eq_smul]
+      exact ((hdvd σ).mul_right (σ • z)).trans (smul_mul' σ x z).symm.dvd
+  let I : Ideal A := (Ideal.span {x}).comap (Algebra.TensorProduct.includeRight : A →ₐ[K] L ⊗[K] A)
+  have hI : I = ⊤ := by
+    by_contra hne
+    obtain ⟨m, hm, hIm⟩ := Ideal.exists_le_maximal I hne
+    refine hx m hm ?_
+    have hmem : x ∈ (Ideal.span {x}).restrictScalars L := Ideal.mem_span_singleton_self x
+    rw [← hW] at hmem
+    rw [AlgHom.coe_tensorProduct_map_id]
+    refine LinearMap.mem_ker.1 (Submodule.baseChange_le_iff_le_comap.2 (fun a ha ↦ ?_) hmem)
+    have haI : a ∈ I := by simpa [I, Ideal.mem_comap] using ha
+    have ham : Ideal.Quotient.mk m a = 0 := Ideal.Quotient.eq_zero_iff_mem.2 (hIm haI)
+    simp [ham]
+  have hone : (1 : A) ∈ I := hI ▸ Submodule.mem_top
+  rw [Ideal.mem_comap, map_one, Ideal.mem_span_singleton] at hone
+  exact isUnit_of_dvd_one hone
+
+/- An automorphism acts on the units of `L ⊗[K] A` through Mathlib's
+`Units.mulDistribMulActionRight`, which is not a global instance. -/
+attribute [local instance low] Units.mulDistribMulActionRight
+
+/-- **Hilbert 90 for the units of a scalar extension.** Let `L/K` be a finite Galois extension and
+`A` a commutative `K`-algebra with finitely many maximal ideals. Every multiplicative `1`-cocycle
+of `Gal(L/K)` with values in `(L ⊗[K] A)ˣ` is a coboundary. -/
+theorem isMulCoboundary₁_of_isMulCocycle₁ [FiniteDimensional K L] [IsGalois K L]
+    [Finite (MaximalSpectrum A)] {f : Gal(L/K) → (L ⊗[K] A)ˣ} (hf : IsMulCocycle₁ f) :
+    IsMulCoboundary₁ f := by
+  classical
+  have := Fintype.ofFinite (MaximalSpectrum A)
+  let q (m : MaximalSpectrum A) : L ⊗[K] A →ₐ[K] L ⊗[K] (A ⧸ m.asIdeal) :=
+    Algebra.TensorProduct.map (AlgHom.id K L) (Ideal.Quotient.mkₐ K m.asIdeal)
+  let v (w : L ⊗[K] A) : L ⊗[K] A := ∑ σ, (f σ : L ⊗[K] A) * σ • w
+  have hqv (m w) : q m (v w) = ∑ σ, q m (f σ) * σ • q m w := by
+    simp only [v, map_sum, map_mul, q, baseChangeMap_smul]
+  -- For each maximal ideal `m`, some scalar `c m` gives a sum that is not zero modulo `m`.
+  have hc (m : MaximalSpectrum A) : ∃ c : L, ∑ σ, q m (f σ) * σ • (c ⊗ₜ[K] 1) ≠ 0 := by
+    have := m.isMaximal
+    exact exists_sum_mul_smul_tmul_one_ne_zero (r := fun σ ↦ q m (f σ)) fun h ↦
+      ((f 1).isUnit.map (q m)).ne_zero (congrFun h 1)
+  choose c hc using hc
+  -- The Chinese remainder theorem combines these scalars.
+  have ha (m : MaximalSpectrum A) : ∃ a : A, ∀ n : MaximalSpectrum A,
+      Ideal.Quotient.mk n.asIdeal a = if m = n then 1 else 0 :=
+    Ideal.pi_quotient_surjective (I := MaximalSpectrum.asIdeal) (fun m n hne ↦
+      Ideal.isCoprime_of_isMaximal (MaximalSpectrum.ext_iff.ne.mp hne)) _
+  choose a ha using ha
+  let w : L ⊗[K] A := ∑ m, c m ⊗ₜ a m
+  have hqw (n : MaximalSpectrum A) : q n w = c n ⊗ₜ 1 := by
+    simp [w, q, ha, TensorProduct.tmul_ite]
+  -- The cocycle condition says that `v w` is an eigenvector.
+  have hv (σ : Gal(L/K)) : σ • v w * f σ = v w := by
+    have hsum : σ • v w = ∑ τ, σ • ((f τ : L ⊗[K] A) * τ • w) :=
+      map_sum (MulSemiringAction.toRingHom Gal(L/K) (L ⊗[K] A) σ) _ _
+    rw [hsum, Finset.sum_mul]
+    refine Fintype.sum_equiv (Equiv.mulLeft σ) _ _ fun τ ↦ ?_
+    have hmul : σ • ((f τ : L ⊗[K] A) * τ • w) = σ • (f τ : L ⊗[K] A) * σ • τ • w :=
+      smul_mul' σ _ _
+    have hfστ : (f (σ * τ) : L ⊗[K] A) = σ • (f τ : L ⊗[K] A) * f σ :=
+      congrArg Units.val (hf σ τ)
+    have hw : (σ * τ) • w = σ • τ • w := mul_smul σ τ w
+    rw [Equiv.coe_mulLeft, hmul, hfστ, hw]
+    ring
+  have hunit : IsUnit (v w) := by
+    refine isUnit_of_forall_dvd_smul (fun σ ↦ ?_) fun m hm ↦ ?_
+    · exact ⟨(↑(f σ)⁻¹ : L ⊗[K] A), (Units.eq_mul_inv_iff_mul_eq _).2 (hv σ)⟩
+    · have h := hc ⟨m, hm⟩
+      rwa [← hqw, ← hqv] at h
+  refine ⟨hunit.unit⁻¹, fun σ ↦ ?_⟩
+  rw [smul_inv', div_inv_eq_mul, inv_mul_eq_iff_eq_mul]
+  refine Units.ext ?_
+  rw [Units.val_mul, Units.coe_smul, IsUnit.unit_spec]
+  exact (hv σ).symm
+
+/-- **`H¹(Gal(L/K), (L ⊗[K] A)ˣ) = 0`** for a finite Galois extension `L/K` and a commutative
+`K`-algebra `A` with finitely many maximal ideals. -/
+theorem subsingleton_H1_units (K L A : Type) [Field K] [Field L] [Algebra K L] [CommRing A]
+    [Algebra K A] [FiniteDimensional K L] [IsGalois K L] [Finite (MaximalSpectrum A)] :
+    Subsingleton (H1 (Rep.ofMulDistribMulAction Gal(L/K) (L ⊗[K] A)ˣ)) := by
+  refine subsingleton_of_forall_eq 0 fun z ↦ H1_induction_on z fun x ↦ (H1π_eq_zero_iff _).2 ?_
+  exact (coboundariesOfIsMulCoboundary₁ (isMulCoboundary₁_of_isMulCocycle₁
+    (isMulCocycle₁_of_mem_cocycles₁ _ x.property))).property
+
+end TauCeti.ScalarAut

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Topology.Algebra.Star.Unitary
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 
 /-!
 # The inclusion of `U(X₀)` in the split unitary group is continuous and preserves the operator norm
@@ -22,6 +23,8 @@ the blocks `h`, `1` and `0`, so `ι` is continuous.
 ## Main results
 
 * `TauCeti.norm_splitInclusion_mul`: `‖ι(h) * u‖ = ‖u‖` for the `ℓ²` operator norm.
+* `TauCeti.norm_inv_mul_splitInclusion`: `‖(u ι(h))⁻¹‖ = ‖u‖` in the unitary group of the split
+  form of `diag(1_κ, -1)`.
 * `TauCeti.continuous_splitInclusion`: `ι` is continuous.
 
 ## References
@@ -49,6 +52,17 @@ theorem norm_splitInclusion_mul (N : 𝕜) (h : unitaryGroup κ 𝕜)
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝕜) * u‖ = ‖u‖ :=
   CStarRing.norm_mem_unitary_mul u (coe_splitInclusion_mem_unitaryGroup h)
 
+/-- In the unitary group of the split form of `diag(1_κ, -1)`, the inverse of `u ι(h)` has the
+`ℓ²` operator norm of `u`, since that form is unitary for the standard hermitian form. -/
+theorem norm_inv_mul_splitInclusion (u : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : 𝕜))))
+    (h : unitaryGroup κ 𝕜) :
+    ‖((((u * splitInclusion ϱ 1 h)⁻¹ : unitaryGroupOf _) : GL (BesselIndex ϱ κ) 𝕜) :
+      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝕜)‖ =
+      ‖((u : GL (BesselIndex ϱ κ) 𝕜) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝕜)‖ := by
+  rw [Subgroup.coe_inv,
+    norm_val_inv_of_mem_unitaryGroupOf splitGram_middleGram_one_mem_unitary (u * _).property,
+    Subgroup.coe_mul, Units.val_mul,
+    CStarRing.norm_mul_mem_unitary _ (coe_splitInclusion_mem_unitaryGroup h)]
 
 variable (ϱ) in
 /-- **The inclusion of `U(X₀)` is continuous**, for the topology of the unitary group of the split

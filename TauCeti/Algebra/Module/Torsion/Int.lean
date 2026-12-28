@@ -25,11 +25,14 @@ are recorded as instances, so that such groups meet the finiteness hypotheses of
 take both the `n`-torsion and the reduction mod `n` of a `ℤ`-module. The reduction `M ⧸ 2M` is
 moreover a vector space over `ZMod 2`, whose dimension is the rank of `M` when `M` is finite free;
 quadratic forms reduced modulo two live on it. Torsion-freeness is tested one prime at a time: an
-abelian group without `p`-torsion for every prime `p` is torsion-free, and by Nakayama's lemma over
-`ℤ` a finitely generated abelian group on which every prime acts surjectively is zero.
+additive monoid on which multiplication by every prime is injective is torsion-free, and by
+Nakayama's lemma over `ℤ` a finitely generated abelian group on which every prime acts surjectively
+is zero.
 
 ## Main results
 
+* `TauCeti.ker_nsmulAddMonoidHom_eq_torsionBy`: the kernel of multiplication by `n` is the
+  `n`-torsion subgroup.
 * `TauCeti.natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy`: the kernel of multiplication
   by `n` has the same order as the `n`-torsion submodule.
 * `TauCeti.subsingleton_torsionBy_int`: the `n`-torsion of a torsion-free abelian group is zero for
@@ -51,8 +54,10 @@ abelian group without `p`-torsion for every prime `p` is torsion-free, and by Na
   structures on the same abelian group.
 * `TauCeti.span_range_mk_ofMul_eq_top_iff`: a family generates a commutative group modulo torsion
   exactly when its classes span the torsion-free quotient of the associated `ℤ`-module.
-* `TauCeti.hasUniqueDiv_of_forall_prime`: an abelian group on which every prime acts injectively
+* `TauCeti.hasUniqueDiv_of_forall_prime`: an additive monoid on which every prime acts injectively
   is torsion-free.
+* `IsAddTorsion.subsingleton_of_forall_prime_injective`: a torsion additive monoid on which
+  every prime acts injectively is zero.
 * `TauCeti.subsingleton_of_forall_prime_surjective`: a finitely generated abelian group on which
   every prime acts surjectively is zero.
 * `Submodule.torsionPoints`: the torsion points modulo a subgroup `L`, the vectors with a positive
@@ -77,15 +82,21 @@ public section
 
 namespace TauCeti
 
+/-- The kernel of multiplication by `n` on an abelian group is its `n`-torsion subgroup. -/
+theorem ker_nsmulAddMonoidHom_eq_torsionBy (M : Type*) [AddCommGroup M] (n : ℕ) :
+    (nsmulAddMonoidHom (α := M) n).ker = AddSubgroup.torsionBy M (n : ℤ) := by
+  ext x
+  rw [AddMonoidHom.mem_ker, nsmulAddMonoidHom_apply, AddSubgroup.torsionBy.nsmul_iff]
+
 /-- The kernel of multiplication by `n` on an abelian group has the same order as its
 `n`-torsion submodule. No finiteness or nonzero hypothesis is needed. -/
 theorem natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy (M : Type*) [AddCommGroup M]
     (n : ℕ) :
     Nat.card (nsmulAddMonoidHom (α := M) n).ker =
-      Nat.card (Submodule.torsionBy ℤ M n) :=
-  Nat.card_congr (Equiv.subtypeEquivRight fun x ↦ by
-    rw [AddMonoidHom.mem_ker, nsmulAddMonoidHom_apply, Submodule.mem_torsionBy_iff,
-      natCast_zsmul])
+      Nat.card (Submodule.torsionBy ℤ M n) := by
+  -- The additive torsion subgroup and the torsion submodule have the same elements by definition.
+  rw [ker_nsmulAddMonoidHom_eq_torsionBy]
+  rfl
 
 variable (n : ℤ) [NeZero n] (M : Type*) [AddCommGroup M]
 
@@ -181,26 +192,33 @@ theorem span_range_mk_ofMul_eq_top_iff {G ι : Type*} [CommGroup G] (ε : ι →
         rw [map_sup, hclosure, htors, map_top]
     _ ↔ _ := e.injective.eq_iff
 
-/-- Multiplication by a nonzero natural number on an abelian group is a composite of
+/-- Multiplication by a nonzero natural number on an additive monoid is a composite of
 multiplications by primes, so it has every property of maps that holds for multiplication by
 primes and for the identity and is stable under composition. -/
-private theorem nsmul_of_forall_prime {M : Type*} [AddCommGroup M] {P : (M → M) → Prop}
+private theorem nsmul_of_forall_prime {M : Type*} [AddMonoid M] {P : (M → M) → Prop}
     (hid : P id) (hcomp : ∀ f g, P f → P g → P (f ∘ g))
     (hprime : ∀ p : ℕ, p.Prime → P fun x ↦ p • x) {n : ℕ} (hn : n ≠ 0) : P fun x ↦ n • x := by
   induction n using induction_on_primes with
   | zero => exact absurd rfl hn
-  | one => exact (funext fun x ↦ (one_smul ℕ x).symm : (id : M → M) = fun x ↦ 1 • x) ▸ hid
+  | one => exact (funext fun x ↦ (one_nsmul x).symm : (id : M → M) = fun x ↦ 1 • x) ▸ hid
   | prime_mul p a hp ha =>
     rw [show (fun x : M ↦ (p * a) • x) = (fun x ↦ p • x) ∘ fun x ↦ a • x from
-      funext fun x ↦ mul_smul p a x]
+      funext fun x ↦ mul_nsmul' x p a]
     exact hcomp _ _ (hprime p hp) (ha (right_ne_zero_of_mul hn))
 
-/-- **Torsion-freeness is tested on primes.** An abelian group on which multiplication by every
+/-- **Torsion-freeness is tested on primes.** An additive monoid on which multiplication by every
 prime is injective is torsion-free: every nonzero natural number is a product of primes. -/
-theorem hasUniqueDiv_of_forall_prime {M : Type*} [AddCommGroup M]
+theorem hasUniqueDiv_of_forall_prime {M : Type*} [AddMonoid M]
     (h : ∀ p : ℕ, p.Prime → Function.Injective fun x : M ↦ p • x) : HasUniqueDiv M where
   nsmul_right_injective _ hn :=
     nsmul_of_forall_prime Function.injective_id (fun _ _ ↦ .comp) h hn
+
+/-- A torsion additive monoid on which multiplication by every prime is injective is zero. -/
+theorem _root_.IsAddTorsion.subsingleton_of_forall_prime_injective {M : Type*} [AddMonoid M]
+    (hM : IsAddTorsion M) (h : ∀ p : ℕ, p.Prime → Function.Injective fun x : M ↦ p • x) :
+    Subsingleton M := by
+  have := hasUniqueDiv_of_forall_prime h
+  exact subsingleton_of_forall_eq 0 fun x ↦ (isOfFinAddOrder_iff_eq_zero x).1 (hM x)
 
 /-- **Vanishing is tested on primes, for finitely generated abelian groups.** A finitely generated
 abelian group on which multiplication by every prime is surjective is zero, by Nakayama's lemma
@@ -232,8 +250,7 @@ namespace AddMonoidHom
 theorem map_mem_torsion' {M N : Type*} [AddCommGroup M] [AddCommGroup N]
     (f : M →+ N) {S : Submonoid ℤ} {x : M} (hx : x ∈ Submodule.torsion' ℤ M S) :
     f x ∈ Submodule.torsion' ℤ N S :=
-  let ⟨s, hs⟩ := hx
-  ⟨s, by rw [Submonoid.smul_def, ← map_zsmul]; exact (congrArg f hs).trans (map_zero f)⟩
+  f.toIntLinearMap.le_comap_torsion' S hx
 
 /-- If an `S`-torsion `ℤ`-module admits an injective additive homomorphism from `ℤ`, then
 `0 ∈ S`. -/

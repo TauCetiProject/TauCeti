@@ -375,6 +375,8 @@ end Ring
 
 section Scalar
 
+open scoped MonoidalCategory
+
 variable {K : Type u} [Field K]
 
 attribute [local instance] Comodule.tensor
@@ -400,16 +402,16 @@ private theorem scalarTensorPresentation_compatible :
     change Comodule.matrixCoefficient (C := K) (LinearMap.id : K →ₗ[K] K) 1 = 1
     simp
   · intro M N P
-    refine ⟨tensorAssociator K K M N P, ?_⟩
+    refine ⟨α_ M N P, ?_⟩
     intro m n p
-    -- Rewrite the named comodule associator through its underlying linear map.
-    rw [tensorAssociator_eq, associator_hom_toLinearMap]
+    -- Rewrite the comodule associator through its underlying linear map.
+    rw [associator_hom_toLinearMap]
     rfl
   · intro M
-    refine ⟨tensorLeftUnitor K K M, ?_⟩
+    refine ⟨λ_ M, ?_⟩
     intro r m
     -- The presentation has identity vector-space identifications.
-    rw [tensorLeftUnitor_eq, leftUnitor_hom_toLinearMap]
+    rw [leftUnitor_hom_toLinearMap]
     rfl
   · intro M N
     refine ⟨tensorBraiding K K M N, ?_⟩

@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Nat.Choose.Multinomial
 public import TauCeti.Algebra.MvPolynomial.Monomial
 public import TauCeti.Algebra.MvPolynomial.Rename
 public import TauCeti.Data.Finsupp.Multiset
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Symmetric
 import TauCeti.Algebra.BigOperators.Finset.Erase
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Finsupp.Values
+import TauCeti.Data.Fintype.Fiber.Basic
+import TauCeti.Data.Nat.Choose.Multinomial
 
 /-!
 # The monomial expansion of a Schur polynomial
@@ -70,6 +73,8 @@ exactly as the Schur polynomial itself vanishes for such a shape
 * `TauCeti.eq_sum_smul_msymm_of_coeff`: a homogeneous polynomial whose coefficients depend only on
   the partition of the exponents is the corresponding combination of monomial symmetric
   polynomials.
+* `TauCeti.coeff_partWeight_sum_smul_msymm`: the coefficient of `∑_ξ c ξ • m_ξ` at the sorted
+  monomial of a partition `ν` that fits in the alphabet is `c ν`.
 * `TauCeti.msymm_eq_zero_iff`: over a nontrivial coefficient semiring, a monomial symmetric
   polynomial vanishes exactly when its partition has more parts than the alphabet has letters.
 * `TauCeti.coeff_schurPoly_eq_kostkaNumber`: **the coefficient of `s_μ` at any monomial of degree
@@ -101,6 +106,10 @@ exactly as the Schur polynomial itself vanishes for such a shape
 * `TauCeti.aeval_snoc_zero_msymm`: **stability**, setting the last variable to zero turns `m_ν` in
   `d + 1` variables into `m_ν` in `d` variables.
 * `MvPolynomial.map_msymm`: changing the coefficients fixes `m_ν`.
+* `MvPolynomial.eval_one_msymm`: **the value of `m_ν` at letters all equal to `1`**, which counts
+  its monomials, is the number of choices of the letters that occur times the number of
+  arrangements of the parts of `ν` on them. `MvPolynomial.eval_one_msymm_mul` is this formula with
+  the denominators cleared.
 
 ## Implementation notes
 
@@ -112,7 +121,14 @@ type.  It is the shape of the sorting argument in this file and has no other con
 
 * [W. Fulton, *Young Tableaux*][fulton1997], Section 2.2, where `s_λ = ∑_μ K_{λμ} m_μ` is read off
   the tableau definition.
-* R. P. Stanley, *Enumerative Combinatorics*, Volume 2, §7.10.
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 2, §7.10, and Proposition 7.8.3 for the value
+  of `m_ν` at letters all equal to `1`.
+* The statements of `MvPolynomial.eval_one_msymm` and `MvPolynomial.eval_one_msymm_mul` are adapted
+  from the Lean 4 formalization AxiomMath/EnumerativeCombinatorics (C. Defant, Apache-2.0), file
+  `EnumerativeCombinatorics/SymmetricFunction/Specialization/EvalOnesMonomial.lean` at commit
+  21382f1a5df31de0b713e59fd2bd0f8318cd6bfa: `EnumerativeCombinatorics.card_expMultisetFiber`,
+  `EnumerativeCombinatorics.card_expMultisetFiber_mul_prod_factorial` and
+  `EnumerativeCombinatorics.evalOnes_monomialSymm_eq_card`.
 -/
 
 public section
@@ -270,24 +286,6 @@ theorem weightPartition_mapDomain {τ : Type*} [DecidableEq τ] {f : σ → τ}
 /-! ### Sorting the exponents of a monomial -/
 
 omit [DecidableEq σ] in
-/-- **The exponents of a monomial**, as a multiset: the exponents of the letters that occur,
-together with a zero for each letter that does not. -/
-private theorem map_univ_val (d : σ →₀ ℕ) :
-    Multiset.map d univ.val
-      = Multiset.map d d.support.val
-        + Multiset.replicate (Fintype.card σ - d.support.card) 0 := by
-  classical
-  have hval : (univ : Finset σ).val = d.support.val + d.supportᶜ.val := by
-    rw [Finset.compl_eq_univ_sdiff, Finset.sdiff_val,
-      add_tsub_cancel_of_le (Finset.val_le_iff.mpr d.support.subset_univ)]
-  have hzero : Multiset.map d d.supportᶜ.val
-      = Multiset.replicate (Fintype.card σ - d.support.card) 0 := by
-    rw [Multiset.map_congr rfl (g := fun _ => (0 : ℕ)) fun x hx =>
-      Finsupp.notMem_support_iff.mp (Finset.mem_compl.mp hx), Multiset.map_const']
-    exact congrArg (Multiset.replicate · 0) (Finset.card_compl d.support)
-  rw [hval, Multiset.map_add, hzero]
-
-omit [DecidableEq σ] in
 /-- **The exponents of a sorted monomial**, as a multiset: the parts of the partition, together
 with a zero for each letter beyond them.  The hypothesis is what keeps every part inside the
 alphabet. -/
@@ -332,7 +330,7 @@ theorem exists_perm_mapDomain_eq_partWeight (d : σ →₀ ℕ) (h : d.degree = 
     ∃ e : Equiv.Perm σ, Finsupp.mapDomain e d = partWeight σ (weightPartition d h) := by
   obtain ⟨e, he⟩ := Function.exists_perm_of_map_univ_eq (u := ⇑d)
     (v := ⇑(partWeight σ (weightPartition d h)))
-    (by rw [map_univ_val d, map_univ_val_partWeight _ (card_parts_weightPartition_le d h),
+    (by rw [Finsupp.map_univ_val d, map_univ_val_partWeight _ (card_parts_weightPartition_le d h),
       weightPartition_parts, Multiset.card_map]; rfl)
   refine ⟨e, Finsupp.ext fun y => ?_⟩
   rw [← Finsupp.equivMapDomain_eq_mapDomain (e : σ ≃ σ) d, Finsupp.equivMapDomain_apply]
@@ -552,19 +550,9 @@ theorem weightPartition_partWeight (ν : n.Partition)
     rw [YoungDiagram.card_ofPartition, ← hdeg] at hlt'
     exact hlt'.ne h
   refine Nat.Partition.ext ?_
-  rw [weightPartition_parts]
-  have hkey := (map_univ_val (partWeight σ ν)).symm.trans (map_univ_val_partWeight ν hν)
-  have hpos : ∀ a ∈ Multiset.map (partWeight σ ν) (partWeight σ ν).support.val, 0 < a := by
-    rintro a ha
-    obtain ⟨x, hx, rfl⟩ := Multiset.mem_map.mp ha
-    exact Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hx)
-  have hzero : ∀ k : ℕ, Multiset.filter (0 < ·) (Multiset.replicate k 0) = 0 :=
-    fun k => Multiset.filter_eq_nil.mpr fun a ha => by
-      rw [Multiset.eq_of_mem_replicate ha]; exact lt_irrefl 0
-  have := congrArg (Multiset.filter (0 < ·)) hkey
-  rwa [Multiset.filter_add, Multiset.filter_add, hzero, hzero, add_zero, add_zero,
-    Multiset.filter_eq_self.mpr hpos,
-    Multiset.filter_eq_self.mpr fun a ha => ν.parts_pos ha] at this
+  rw [weightPartition_parts,
+    Finsupp.map_support_val_eq_iff (Multiset.count_eq_zero.mp ν.count_parts_zero),
+    map_univ_val_partWeight ν hν]
 
 /-- **A monomial symmetric polynomial is the indicator of its own sorted monomial**: `m_ν` has
 coefficient `1` at the sorted monomial of `ν` and `0` at the sorted monomial of any other
@@ -574,6 +562,15 @@ monomials, and the reason they are linearly independent. -/
 theorem coeff_msymm_partWeight (ν ξ : n.Partition) (hξ : ξ.parts.card ≤ Fintype.card σ) :
     (msymm σ R ν).coeff (partWeight σ ξ) = if ξ = ν then 1 else 0 := by
   rw [coeff_msymm R ν (degree_partWeight ξ hξ), weightPartition_partWeight ξ]
+
+variable {R} in
+/-- **The coefficients of a combination of monomial symmetric polynomials at sorted monomials**:
+the coefficient of `∑_ξ c ξ • m_ξ` at the sorted monomial of a partition `ν` with at most as many
+parts as the alphabet has letters is `c ν`. -/
+theorem coeff_partWeight_sum_smul_msymm (c : n.Partition → R) {ν : n.Partition}
+    (hν : ν.parts.card ≤ Fintype.card σ) :
+    (∑ ξ : n.Partition, c ξ • msymm σ R ξ).coeff (partWeight σ ν) = c ν := by
+  rw [coeff_sum_smul_msymm R c (degree_partWeight ν hν), weightPartition_partWeight]
 
 /-- Over a nontrivial commutative semiring, `msymm σ R ν` is zero exactly when
 `ν.parts.card` exceeds the size of the alphabet. -/
@@ -684,10 +681,58 @@ end TauCeti
 
 namespace MvPolynomial
 
+open Finset TauCeti
+open scoped Nat
+
 /-- **Changing the coefficients fixes the monomial symmetric polynomials.** -/
 @[simp]
 theorem map_msymm {σ R S : Type*} [Fintype σ] [DecidableEq σ] [CommSemiring R] [CommSemiring S]
     {n : ℕ} (μ : n.Partition) (f : R →+* S) : map f (msymm σ R μ) = msymm σ S μ := by
   simp [msymm, map_multiset_prod]
+
+section EvalOne
+
+variable {σ R : Type*} [Fintype σ] [DecidableEq σ] [CommSemiring R] {n : ℕ}
+
+/-- **The value of a monomial symmetric polynomial at letters all equal to `1`**: it is
+`binom(N, ℓ(ν))`, for `N` the number of letters and `ℓ(ν)` the number of parts of `ν`, times the
+number of arrangements of the parts of `ν`. In particular it is `0` when `ν` has more parts than
+there are letters. -/
+@[simp]
+theorem eval_one_msymm (ν : n.Partition) :
+    eval 1 (msymm σ R ν) =
+      ((Fintype.card σ).choose ν.parts.card : R) * (ν.parts.countPerms : R) := by
+  rcases lt_or_ge (Fintype.card σ) ν.parts.card with h | h
+  · rw [msymm_eq_zero_of_card_lt R ν h, map_zero, Nat.choose_eq_zero_of_lt h, Nat.cast_zero,
+      zero_mul]
+  cases subsingleton_or_nontrivial R
+  · exact Subsingleton.elim _ _
+  -- Every coefficient is `1`, so the value is the number of monomials of `m_ν`.
+  have hcard : eval 1 (msymm σ R ν) = (Nat.card (msymm σ R ν).support : R) := by
+    rw [eval_eq, Nat.card_eq_finsetCard, Finset.card_eq_sum_ones, Nat.cast_sum]
+    refine Finset.sum_congr rfl fun d hd => ?_
+    rw [mem_support_iff, coeff_msymm_eq_ite, ite_ne_right_iff] at hd
+    simp [coeff_msymm_eq_ite, hd.1]
+  have h0 : 0 ∉ ν.parts := Multiset.count_eq_zero.mp ν.count_parts_zero
+  -- Their exponents are the arrangements of the parts of `ν`, padded with zeros, on the letters.
+  let e : (msymm σ R ν).support ≃ {u : σ → ℕ // univ.val.map u =
+      ν.parts + Multiset.replicate (Fintype.card σ - ν.parts.card) 0} :=
+    Finsupp.equivFunOnFinite.subtypeEquiv fun d => by
+      simp [coeff_msymm_eq_ite, Finsupp.map_support_val_eq_iff h0]
+  rw [hcard, Nat.card_congr e, Nat.card_subtype_map_univ_eq_countPerms (by simp [h]),
+    Multiset.countPerms_add_replicate h0, Nat.add_sub_cancel' h, Nat.choose_symm h, Nat.cast_mul]
+
+/-- **The value of a monomial symmetric polynomial at letters all equal to `1`**, with denominators
+cleared: for `N ≥ ℓ(ν)` letters, `m_ν(1, …, 1) · (N - ℓ(ν))! · ∏_i m_i(ν)! = N!`, where `ℓ(ν)` is
+the number of parts of `ν` and `m_i(ν)` the number of parts equal to `i`. -/
+theorem eval_one_msymm_mul (ν : n.Partition) (hν : ν.parts.card ≤ Fintype.card σ) :
+    eval 1 (msymm σ R ν) * (((Fintype.card σ - ν.parts.card)! : R) *
+      ∏ i ∈ ν.parts.toFinset, ((ν.parts.count i)! : R)) = ((Fintype.card σ)! : R) := by
+  rw [eval_one_msymm, ← Nat.choose_mul_factorial_mul_factorial hν,
+    ← ν.parts.countPerms_mul_prod_factorial]
+  push_cast
+  ring
+
+end EvalOne
 
 end MvPolynomial

@@ -14,6 +14,7 @@ import TauCeti.Analysis.Complex.PlaneSeparation.Inside
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.Normed.Module.FilledHull
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.LinearAlgebra.Complex.AffineIndependent
 
 /-!
 # Polygonal billiard tables
@@ -248,6 +249,16 @@ theorem frontier_subset_closure_interior : frontier T.carrier ⊆ closure (inter
 /-- A table has nonempty interior. -/
 theorem nonempty_interior : (interior T.carrier).Nonempty :=
   T.isConnected_interior.nonempty
+
+/-- A table is connected: it is the closure of its connected interior. -/
+theorem isConnected_carrier : IsConnected T.carrier :=
+  T.closure_interior ▸ T.isConnected_interior.closure
+
+instance : CompactSpace T.carrier :=
+  isCompact_iff_compactSpace.1 T.isCompact_carrier
+
+instance : ConnectedSpace T.carrier :=
+  isConnected_iff_connectedSpace.1 T.isConnected_carrier
 
 /-- The interior of a table is the table minus the boundaries of its polygons. -/
 theorem interior_carrier :
@@ -552,16 +563,7 @@ theorem vertexSet_ofSimplePolygon (p : SimplePolygon ℝ ℂ) :
 /-- A triangle in the plane is a polygonal table, so the type of tables is inhabited. -/
 noncomputable instance instInhabited : Inhabited PolygonalTable :=
   ⟨ofSimplePolygon (Affine.Triangle.toSimplePolygon
-    ⟨![0, 1, Complex.I], by
-      rw [affineIndependent_iff_not_collinear_set, collinear_iff_of_mem (mem_insert 0 _)]
-      rintro ⟨v, hv⟩
-      obtain ⟨r, hr⟩ := hv 1 (by simp)
-      obtain ⟨r', hr'⟩ := hv Complex.I (by simp)
-      simp only [vadd_eq_add, add_zero, Complex.real_smul] at hr hr'
-      have h : (r : ℂ) * Complex.I = r' := by
-        rw [hr', mul_left_comm, ← hr, mul_one]
-      have hr0 : r = 0 := by simpa using congrArg Complex.im h
-      simp [hr0] at hr⟩)⟩
+    ⟨![0, 1, Complex.I], by simp [Complex.affineIndependent_zero_one_iff]⟩)⟩
 
 end PolygonalTable
 

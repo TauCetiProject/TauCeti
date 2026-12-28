@@ -223,8 +223,8 @@ variable {n : ℕ} {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 `ℝⁿ` is a connected sum of `M` and the unit sphere `Sⁿ`. -/
 theorem isConnectedSumOf_sphere [Nonempty M] :
     IsConnectedSumOf (𝓡 n) k M M (sphere (0 : F) 1) := by
-  obtain ⟨e, -, he, de⟩ := exists_isOpenEmbedding_isLocalDiffeomorph
-    (F := EuclideanSpace ℝ (Fin n)) (n := k) (Classical.arbitrary M)
+  obtain ⟨e, -, he, de, -⟩ := exists_isOpenEmbedding_isLocalDiffeomorph
+    (F := EuclideanSpace ℝ (Fin n)) (n := k) (Classical.arbitrary M) Filter.univ_mem
   have : Nontrivial F := Module.nontrivial_of_finrank_eq_succ (R := ℝ) (n := n) Fact.out
   obtain ⟨v⟩ : Nonempty (sphere (0 : F) 1) :=
     (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype

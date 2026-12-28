@@ -28,11 +28,10 @@ induces Frobenius on `W(R)/p^n`, and `φⁿ ∘ Vⁿ` is multiplication by `pⁿ
 
 Let `R` be a ring of characteristic `p`. The Witt-vector Frobenius `φ` of `𝕎 R` raises every
 Witt coordinate to its `p`-th power, so its fixed points are the Witt vectors whose coordinates are
-all fixed by the `p`-power map. It sends the Teichmüller representative `[r]` to
-`[r ^ p] = [r] ^ p`, and when `R` is perfect its inverse sends `[r]` to `[r ^ (1 / p)]`. Even
-when `R` merely has surjective
-Frobenius (without assuming perfection), `φ` is surjective on `𝕎 R` and the kernel of the zeroth
-Witt coordinate is `p 𝕎 R`.
+all fixed by the `p`-power map, and it is injective exactly when `R` is reduced. It sends the
+Teichmüller representative `[r]` to `[r ^ p] = [r] ^ p`, and when `R` is perfect its inverse
+sends `[r]` to `[r ^ (1 / p)]`. Even when `R` merely has surjective Frobenius (without assuming
+perfection), `φ` is surjective on `𝕎 R` and the kernel of the zeroth Witt coordinate is `p 𝕎 R`.
 Consequently `φ` carries the ideal `(p, [ϖ])` into itself, and `φ⁻¹`
 carries it into its radical, so both are continuous for the `(p, [ϖ])`-adic topology. For a perfect
 ring of integers `𝒪_F` this is the continuity of Frobenius on `A_inf = W(𝒪_F)`, which lets
@@ -45,6 +44,7 @@ inverse of `V`, a frame in the sense of displays.
 * `WittVector.coeff_frobenius_congr` gives the coordinate dependence needed for truncation.
 * `WittVector.map_frobenius` : `φ` is natural, `W(f) (φ x) = φ (W(f) x)` for every ring
   homomorphism `f`.
+* `WittVector.map_comp_frobenius_pow` : `W(f) ∘ φⁿ = φⁿ ∘ W(f)` as ring homomorphisms.
 * `WittVector.map_iterate_verschiebung` : `W(f) (Vⁿ x) = Vⁿ (W(f) x)` for every ring
   homomorphism `f`.
 * `WittVector.semiconj_map_frobeniusEquiv`, `WittVector.semiconj_map_frobeniusEquiv_symm`,
@@ -52,6 +52,8 @@ inverse of `V`, a frame in the sense of displays.
   characteristic `p`, `W(f)` commutes with `φ` and `φ⁻¹`.
 * `WittVector.iterate_frobenius_iterate_verschiebung` : `φⁿ (Vⁿ x) = pⁿ x` for every commutative
   ring.
+* `WittVector.frobenius_pow_eq_map_iterateFrobenius` : `φⁿ = W(x ↦ x ^ p ^ n)` in characteristic
+  `p`.
 * `WittVector.frobenius_teichmuller` : `φ [r] = [r] ^ p` in characteristic `p`.
 * `WittVector.frobenius_eq_self_iff_forall_coeff` : `φ x = x` iff every coordinate of `x` is fixed
   by the `p`-power map, in characteristic `p`.
@@ -65,6 +67,10 @@ inverse of `V`, a frame in the sense of displays.
 * `WittVector.frobenius_surjective`, `WittVector.coeff_zero_eq_zero_iff_p_dvd` :
   for a characteristic-`p` ring with surjective Frobenius, `φ` is surjective and `x.coeff 0 = 0`
   if and only if `p ∣ x`.
+* `WittVector.frobenius_injective`, `WittVector.frobenius_injective_iff_isReduced` : for a ring of
+  characteristic `p`, `φ` is injective exactly when the ring is reduced.
+* `WittVector.exact_nsmul_constantCoeff` : for such a ring `R`, the sequence
+  `𝕎 R --p--> 𝕎 R → R` is exact.
 * `TauCeti.WittVector.frobeniusMod` : Witt Frobenius induced on `W(R)/p^n`, for any commutative
   ring, with its value on representatives given by `TauCeti.WittVector.frobeniusMod_mk`.
 * `TauCeti.WittVector.mk_eq_mk_iff_forall_coeff_eq` : over a perfect ring of characteristic `p`,
@@ -118,6 +124,14 @@ theorem map_frobenius (f : R →+* S) (x : WittVector p R) :
   simp only [map_coeff, coeff_frobenius, MvPolynomial.aeval_def, MvPolynomial.eval₂_comp_left]
   congr 1
   exact RingHom.ext_int _ _
+
+/-- `W(f)` commutes with every power of the Witt-vector Frobenius: `W(f) ∘ φⁿ = φⁿ ∘ W(f)`. -/
+theorem map_comp_frobenius_pow (f : R →+* S) (n : ℕ) :
+    (map f).comp ((frobenius : WittVector p R →+* WittVector p R) ^ n) =
+      ((frobenius : WittVector p S →+* WittVector p S) ^ n).comp (map f) := by
+  ext1 x
+  simpa only [RingHom.comp_apply, RingHom.coe_pow] using
+    Function.Semiconj.iterate_right (map_frobenius f) n x
 
 /-- `W(f)` commutes with every iterate of the Verschiebung: `W(f) (Vⁿ x) = Vⁿ (W(f) x)`. -/
 @[simp]
@@ -233,6 +247,15 @@ end FrobeniusLift
 
 variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R] [CharP R p]
 
+variable (p R) in
+/-- In characteristic `p`, the `n`-th power of the Witt-vector Frobenius is `W(φₙ)` for the
+`n`-th iterate `φₙ : x ↦ x ^ p ^ n` of the Frobenius of `R`. For `n = 1` this is
+`WittVector.frobenius_eq_map_frobenius`. -/
+theorem frobenius_pow_eq_map_iterateFrobenius (n : ℕ) :
+    (frobenius : WittVector p R →+* WittVector p R) ^ n = map (iterateFrobenius R p n) := by
+  ext x i
+  rw [RingHom.coe_pow, iterate_frobenius_coeff, map_coeff, iterateFrobenius_def]
+
 /-- In characteristic `p`, the Witt-vector Frobenius sends a Teichmüller representative `[r]` to
 its `p`-th power `[r ^ p]`. -/
 @[simp]
@@ -324,6 +347,25 @@ theorem frobenius_surjective (p : ℕ) [Fact p.Prime] {A : Type*} [CommRing A] [
   rw [frobenius_eq_map_frobenius]
   exact WittVector.map_surjective _ hfrob
 
+/-- For a reduced ring `A` of characteristic `p`, the Witt-vector Frobenius
+`WittVector.frobenius : W(A) →+* W(A)` is injective: it raises every Witt coordinate to its
+`p`-th power. Perfection is not needed: over `𝔽_p[t]` it is injective but not surjective. -/
+theorem frobenius_injective (p : ℕ) [Fact p.Prime] {A : Type*} [CommRing A] [CharP A p]
+    [IsReduced A] : Function.Injective (frobenius : WittVector p A →+* WittVector p A) := by
+  rw [frobenius_eq_map_frobenius]
+  exact WittVector.map_injective _ (frobenius_inj A p)
+
+/-- A ring `A` of characteristic `p` is reduced if and only if the Witt-vector Frobenius of `W(A)`
+is injective. If `a ^ p = 0`, then `φ [a] = [a ^ p] = 0`. -/
+theorem frobenius_injective_iff_isReduced (p : ℕ) [hp : Fact p.Prime] {A : Type*} [CommRing A]
+    [CharP A p] :
+    Function.Injective (frobenius : WittVector p A →+* WittVector p A) ↔ IsReduced A := by
+  refine ⟨fun h ↦ (isReduced_iff_pow_one_lt p hp.out.one_lt).2 fun a ha ↦ ?_,
+    fun _ ↦ frobenius_injective p⟩
+  have h0 : teichmuller p a = 0 :=
+    h (by rw [frobenius_teichmuller, ← map_pow, ha, teichmuller_zero, map_zero])
+  simpa using congrArg (coeff · 0) h0
+
 /-- Over a characteristic-`p` ring `A` with surjective Frobenius, a Witt vector `x : W(A)` has
 zeroth coordinate `0` if and only if `p ∣ x`. -/
 theorem coeff_zero_eq_zero_iff_p_dvd (p : ℕ) [Fact p.Prime] {A : Type*} [CommRing A] [CharP A p]
@@ -337,6 +379,15 @@ theorem coeff_zero_eq_zero_iff_p_dvd (p : ℕ) [Fact p.Prime] {A : Type*} [CommR
   · subst hy
     rw [mul_comm (p : WittVector p A)]
     exact mul_charP_coeff_zero y
+
+/-- Over a characteristic-`p` ring `A` with surjective Frobenius, the sequence
+`W(A) --p--> W(A) → A`, with second map the zeroth Witt coordinate, is exact. -/
+theorem exact_nsmul_constantCoeff (p : ℕ) [Fact p.Prime] {A : Type*} [CommRing A] [CharP A p]
+    (hfrob : Function.Surjective (_root_.frobenius A p)) :
+    Function.Exact (fun x : WittVector p A ↦ p • x) (constantCoeff : WittVector p A →+* A) :=
+  fun x ↦ by
+    simpa [dvd_iff_exists_eq_mul_right, eq_comm, nsmul_eq_mul] using
+      coeff_zero_eq_zero_iff_p_dvd p hfrob x
 
 /-- In characteristic `p` with surjective Frobenius, if the zeroth Witt coordinate of `w : 𝕎 A`
 divides `s : A`, then `[s] ∈ (p, w)` in `𝕎 A`. -/

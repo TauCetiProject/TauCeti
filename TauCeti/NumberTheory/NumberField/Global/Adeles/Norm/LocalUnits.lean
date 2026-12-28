@@ -28,6 +28,8 @@ The finite idele `x_w` of `L` with component `π` at `w` and `1` elsewhere
   below `w` is `N_{L_w/K_u}(π)`.
 * `TauCeti.GlobalNumberFields.normUnitsOfAdicCompletion_apply_of_ne`: the component at every other
   place is `1`.
+* `TauCeti.GlobalNumberFields.unitsMap_finiteAdeleNorm_unitsOfAdicCompletion_mem_range`: the norm
+  of a finite idele concentrated at a place is concentrated at the place below.
 * `TauCeti.GlobalNumberFields.normUnitsOfAdicCompletion_mem_integralAdeles`: for integral `π`,
   `N_{L/K}(x_w)` is integral.
 * `TauCeti.GlobalNumberFields.valued_finiteAdeleExtension_normUnitsOfAdicCompletion_le`: for
@@ -90,6 +92,16 @@ theorem normUnitsOfAdicCompletion_apply_of_ne {w : HeightOneSpectrum (𝓞 L)}
   have hw' : w'.val ≠ w := fun h ↦
     hu (HeightOneSpectrum.under_eq_iff_liesOver.2 (h ▸ w'.property)).symm
   rw [ofAdicCompletion_apply_of_ne L hw', map_one]
+
+/-- The norm of a finite idele of `L` concentrated at the place `u` is concentrated at the place of
+`K` below `u`. -/
+theorem unitsMap_finiteAdeleNorm_unitsOfAdicCompletion_mem_range (u : HeightOneSpectrum (𝓞 L))
+    (x : (u.adicCompletion L)ˣ) :
+    Units.map (finiteAdeleNorm K L) (unitsOfAdicCompletion L u x) ∈
+      (unitsOfAdicCompletion K (u.under (𝓞 K))).range :=
+  mem_range_unitsOfAdicCompletion_iff.2 fun w hw ↦ Units.ext <| by
+    rw [coe_unitsProj_apply, Units.val_one]
+    exact normUnitsOfAdicCompletion_apply_of_ne hw x
 
 /-- For integral `π`, the norm `N_{L/K}(x_w)` is integral. -/
 theorem normUnitsOfAdicCompletion_mem_integralAdeles {w : HeightOneSpectrum (𝓞 L)}

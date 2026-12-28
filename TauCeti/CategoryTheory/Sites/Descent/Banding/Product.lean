@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.Grp.Preadditive
 public import TauCeti.CategoryTheory.Bicategory.Functor.Pi
 public import TauCeti.CategoryTheory.Pi.Basic
-public import TauCeti.CategoryTheory.Sites.Descent.Banding
+public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.HomGroupoid
 public import TauCeti.CategoryTheory.Sites.Limits
 
 /-!
@@ -32,7 +33,19 @@ at the `x i`. With it:
 * the product of band-preserving transformations preserves the product bands
   (`TauCeti.Stack.pi.bandPreserving_piMap`), and more generally the product of transformations
   compatible with morphisms `φ i : A i ⟶ A' i` is compatible with the product of the `φ i`
-  (`TauCeti.Stack.pi.bandCompatible_piMap`).
+  (`TauCeti.Stack.pi.bandCompatible_piMap`); with the products of modifications this is a functor
+  on families of band-preserving transformations (`TauCeti.Stack.pi.piMapFunctor`);
+* when all the `A i` are one sheaf `A` and `I` is finite, a transformation `η` out of the product
+  is compatible with the addition `∑ i, p i : P ⟶ A` of a power `P` of `A` with projections `p i`
+  if and only if it sends the family of the band automorphisms of sections `a i` to the band
+  automorphism of `∑ i, a i` (`TauCeti.Stack.pi.bandCompatible_sum_iff`);
+* the restriction of the product banding to a slice corresponds to the product of the restricted
+  bandings under the equivalence `TauCeti.Stack.pi.overEquivalence` between the restriction of the
+  product and the product of the restrictions
+  (`TauCeti.Stack.pi.bandPreserving_overEquivalence_hom`,
+  `TauCeti.Stack.pi.bandPreserving_overEquivalence_inv`, and
+  `TauCeti.Stack.pi.bandCompatible_overEquivalence_hom`,
+  `TauCeti.Stack.pi.bandCompatible_overEquivalence_inv` for an arbitrary limit fan on the slice).
 
 When `I` is finite and the `F i` are gerbes, the product is a gerbe
 (`TauCeti.Stack.pi.isGerbe`, in `TauCeti.CategoryTheory.Sites.Descent.Gerbe.Product`).
@@ -40,10 +53,19 @@ When `I` is finite and the `F i` are gerbes, the product is a gerbe
 ## Main declarations
 
 * `CategoryTheory.Pseudofunctor.AbelianBanding.pi`: the product banding.
+* `CategoryTheory.Pseudofunctor.AbelianBanding.pair`: two bandings by one sheaf, as a family indexed
+  by `WalkingPair`.
 * `TauCeti.Stack.pi.bandCompatible_π`, `TauCeti.Stack.pi.bandCompatible_iff_comp_π`,
   `TauCeti.Stack.pi.bandCompatible_lift`, `TauCeti.Stack.pi.bandCompatible_piMap`,
   `TauCeti.Stack.pi.bandPreserving_piMap`: compatibility of the projections, of transformations
   into the product, of induced transformations and of products of transformations with the bands.
+* `TauCeti.Stack.pi.piMapFunctor`: functoriality of the product in band-preserving transformations
+  and their modifications.
+* `TauCeti.Stack.pi.bandCompatible_sum_iff`: transformations out of the product compatible
+  with the addition.
+* `TauCeti.Stack.pi.bandPreserving_overEquivalence_hom`,
+  `TauCeti.Stack.pi.bandPreserving_overEquivalence_inv`: the product banding commutes with
+  restriction to a slice.
 
 ## References
 
@@ -115,6 +137,30 @@ lemma pi_mulEquiv_asIso_hom (U : C) (x : (TauCeti.Stack.pi F).obj (.mk (op U)))
       ((b i).mulEquiv U (x i) (.ofAdd ((c.proj i).hom.app (op U) a.toAdd))).asIso.hom :=
   piMulEquiv_asIso_hom b hc U x a i
 
+section Pair
+
+variable {F G : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', u'}} {A : Sheaf J AddCommGrpCat.{t}}
+
+/-- The family, indexed by `WalkingPair`, of two bandings by the same sheaf `A`. -/
+-- Exposed so that its two members are `bF` and `bG` by definition.
+@[expose]
+def pair (bF : F.AbelianBanding J A) (bG : G.AbelianBanding J A) :
+    ∀ j, (pairFunction F G j).AbelianBanding J A
+  | .left => bF
+  | .right => bG
+
+@[simp]
+lemma pair_left (bF : F.AbelianBanding J A) (bG : G.AbelianBanding J A) :
+    pair bF bG .left = bF :=
+  rfl
+
+@[simp]
+lemma pair_right (bF : F.AbelianBanding J A) (bG : G.AbelianBanding J A) :
+    pair bF bG .right = bG :=
+  rfl
+
+end Pair
+
 end CategoryTheory.Pseudofunctor.AbelianBanding
 
 namespace TauCeti.Stack.pi
@@ -181,6 +227,119 @@ instance bandPreserving_piMap (bG : ∀ i, (G i).AbelianBanding J (A i)) (η : �
   rwa [Fan.IsLimit.hom_ext hc (Fan.IsLimit.lift hc fun i ↦ c.proj i ≫ 𝟙 (A i)) (𝟙 c.pt)
     fun i ↦ by simp [Fan.IsLimit.fac],
     bandCompatible_id_iff] at h
+
+/-- **Functoriality of the product of banded pseudofunctors**: the functor sending a family of
+band-preserving transformations `F i ⟶ G i` to its product `pi F ⟶ pi G`, and a family of
+modifications to its product. -/
+-- Exposed so that the endpoints of the product of modifications are definitionally the products.
+@[expose, simps]
+noncomputable def piMapFunctor (bG : ∀ i, (G i).AbelianBanding J (A i)) :
+    (∀ i, BandedMorphism.HomCategory (b i) (bG i)) ⥤
+      BandedMorphism.HomCategory (AbelianBanding.pi b hc) (AbelianBanding.pi bG hc) where
+  obj η := .mk (piMap fun i ↦ (η i).obj)
+  map m := ObjectProperty.homMk (piMap₂ fun i ↦ (m i).hom)
+  map_id _ := ObjectProperty.hom_ext _ (piMap₂_id _)
+  map_comp _ _ := ObjectProperty.hom_ext _ (piMap₂_comp _ _)
+
+/-- **Compatibility with the addition.** For a finite family of pseudofunctors banded by the same
+sheaf `A`, a transformation `η` from the product to an `A`-banded pseudofunctor is compatible with
+the addition `∑ i, p i : P ⟶ A` of a power `P` of `A` with projections `p i` if and only if it sends
+the family of the band automorphisms of sections `a i` of `A` to the band automorphism of their
+sum. -/
+theorem bandCompatible_sum_iff [Fintype I] {A : Sheaf J AddCommGrpCat.{max w t}}
+    (b : ∀ i, (F i).AbelianBanding J A) {P : Sheaf J AddCommGrpCat.{max w t}} {p : I → (P ⟶ A)}
+    (hc : IsLimit (Fan.mk P p))
+    {H : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{max w v', max w u'}} (bH : H.AbelianBanding J A)
+    (η : TauCeti.Stack.pi F ⟶ H) :
+    BandCompatible (∑ i, p i) (AbelianBanding.pi b hc) bH η ↔
+      ∀ (U : C) (x : (TauCeti.Stack.pi F).obj (.mk (op U))) (a : I → A.obj.obj (op U)),
+        (η.app (.mk (op U))).toFunctor.map (X := x) (Y := x)
+            (fun i ↦ ((b i).mulEquiv U (x i) (.ofAdd (a i))).asIso.hom) =
+          (bH.mulEquiv U ((η.app (.mk (op U))).toFunctor.obj x) (.ofAdd (∑ i, a i))).asIso.hom := by
+  rw [bandCompatible_iff_map_mulEquiv_hom]
+  refine forall₂_congr fun U x ↦ ?_
+  -- Sections `s` of `P` are the families `e s` of sections of `A`.
+  let e := Sheaf.fanSectionsAddEquiv hc (op U)
+  have he (s : P.obj.obj (op U)) (i : I) : e s i = (p i).hom.app (op U) s :=
+    Sheaf.fanSectionsAddEquiv_apply hc (op U) s i
+  have hsum (s : P.obj.obj (op U)) : (∑ i, p i).hom.app (op U) s = ∑ i, e s i := by
+    have h := congrArg (fun f ↦ f s) ((sheafToPresheaf J AddCommGrpCat.{max w t} ⋙
+      (evaluation _ _).obj (op U)).map_sum p Finset.univ)
+    simpa [he, AddCommGrpCat.sum_apply] using h
+  have hband (s : P.obj.obj (op U)) :
+      ((AbelianBanding.pi b hc).mulEquiv U x (.ofAdd s)).asIso.hom =
+        fun i ↦ ((b i).mulEquiv U (x i) (.ofAdd (e s i))).asIso.hom := funext fun i ↦ by
+    rw [he]
+    exact AbelianBanding.pi_mulEquiv_asIso_hom b hc U x _ i
+  refine ⟨fun h a ↦ ?_, fun h s ↦ ?_⟩
+  · have h' := h (.ofAdd (e.symm a))
+    rw [hband, toAdd_ofAdd, hsum, AddEquiv.apply_symm_apply] at h'
+    exact h'
+  · obtain ⟨s, rfl⟩ := Multiplicative.ofAdd.surjective s
+    rw [hband, toAdd_ofAdd, hsum]
+    exact h _
+
+section Over
+
+variable {U : C}
+
+section Fan
+
+variable {cU : Fan fun i ↦ (J.overPullback AddCommGrpCat U).obj (A i)} (hcU : IsLimit cU)
+
+/-- The equivalence from the restriction of the product to a slice to the product of the
+restrictions is compatible with the comparison `u` of the restriction of the band `c.pt` with a
+product `cU.pt` of the restrictions of the `A i`. -/
+theorem bandCompatible_overEquivalence_hom
+    (u : (J.overPullback AddCommGrpCat U).obj c.pt ⟶ cU.pt)
+    (hu : ∀ i, u ≫ cU.proj i = (J.overPullback AddCommGrpCat U).map (c.proj i)) :
+    BandCompatible u ((AbelianBanding.pi b hc).over U)
+      (AbelianBanding.pi (fun i ↦ (b i).over U) hcU) (overEquivalence F U).hom :=
+  (bandCompatible_iff_comp_π (fun i ↦ (b i).over U) hcU _ u _).2 fun i ↦ by
+    rw [hu, overEquivalence_hom]
+    exact .of_iso (liftCompπ
+      (fun i ↦ (Over.forget U).op.toPseudofunctor.whiskerLeft (π F i)) i).symm
+
+/-- The equivalence from the product of the restrictions to a slice to the restriction of the
+product is compatible with the comparison `u` of a product `cU.pt` of the restrictions of the `A i`
+with the restriction of the band `c.pt`. -/
+theorem bandCompatible_overEquivalence_inv
+    (u : cU.pt ⟶ (J.overPullback AddCommGrpCat U).obj c.pt)
+    (hu : ∀ i, u ≫ (J.overPullback AddCommGrpCat U).map (c.proj i) = cU.proj i) :
+    BandCompatible u (AbelianBanding.pi (fun i ↦ (b i).over U) hcU)
+      ((AbelianBanding.pi b hc).over U) (overEquivalence F U).inv :=
+  (bandCompatible_iff_map_mulEquiv_hom _ _ _).2 fun X x a ↦ funext fun i ↦ by
+    rw [overEquivalence_inv_app_map, AbelianBanding.over_mulEquiv,
+      AbelianBanding.pi_mulEquiv_asIso_hom (fun i ↦ (b i).over U) hcU]
+    refine Eq.trans ?_ (AbelianBanding.pi_mulEquiv_asIso_hom b hc X.left x _ i).symm
+    rw [← hu i, AbelianBanding.over_mulEquiv]
+    -- The sections of `u ≫ (J.overPullback _ U).map (c.proj i)` over `X` are by definition those
+    -- of `u` over `X` followed by those of `c.proj i` over `X.left`.
+    rfl
+
+end Fan
+
+variable (hcU : IsLimit (Fan.mk ((J.overPullback AddCommGrpCat U).obj c.pt)
+  fun i ↦ (J.overPullback AddCommGrpCat U).map (c.proj i)))
+
+/-- **The product banding commutes with restriction to a slice**: the equivalence from the
+restriction of the product to the product of the restrictions preserves the bands, for the
+restriction to the slice of the fan of the `A i`. -/
+theorem bandPreserving_overEquivalence_hom :
+    BandPreserving ((AbelianBanding.pi b hc).over U)
+      (AbelianBanding.pi (fun i ↦ (b i).over U) hcU) (overEquivalence F U).hom :=
+  (bandCompatible_id_iff _).1
+    (bandCompatible_overEquivalence_hom b hc hcU (𝟙 _) fun _ ↦ Category.id_comp _)
+
+/-- The inverse of the equivalence from the restriction of the product to the product of the
+restrictions preserves the bands. -/
+theorem bandPreserving_overEquivalence_inv :
+    BandPreserving (AbelianBanding.pi (fun i ↦ (b i).over U) hcU)
+      ((AbelianBanding.pi b hc).over U) (overEquivalence F U).inv :=
+  (bandCompatible_id_iff _).1
+    (bandCompatible_overEquivalence_inv b hc hcU (𝟙 _) fun _ ↦ Category.id_comp _)
+
+end Over
 
 end TauCeti.Stack.pi
 

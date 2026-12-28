@@ -21,9 +21,13 @@ states satisfy the group law for nonnegative times
 At a point of the relative interior of a side `S`, the states `(x, v)` and `(x, σ_S v)` are
 identified, and exactly one of them points inward unless `v` is parallel to `S`. The *inward
 representative* `TauCeti.PolygonalTable.inwardRep` picks it. Time reversal on inward states is
-`q ↦ inwardRep (x, -v)` (`TauCeti.PolygonalTable.inwardFlip`). If `q` and its reversal are both
-forward regular, the trajectory of the reversal of the state reached at time `t` runs back to the
-reversal of `q` in time `t`, and is again forward regular
+`q ↦ inwardRep (x, -v)` (`TauCeti.PolygonalTable.inwardFlip`). Identified states have the same
+inward representative, so every state of the phase space has an inward representative
+(`TauCeti.PolygonalTable.PhaseSpace.inwardRep`), which determines it
+(`TauCeti.PolygonalTable.PhaseSpace.inwardRep_injective`).
+
+If `q` and its reversal are both forward regular, the trajectory of the reversal of the state
+reached at time `t` runs back to the reversal of `q` in time `t`, and is again forward regular
 (`TauCeti.PolygonalTable.IsForwardRegular.inwardFlip_trajectory`,
 `TauCeti.PolygonalTable.IsForwardRegular.trajectory_inwardFlip_trajectory`). The proof
 follows the trajectory flight by flight.
@@ -275,6 +279,51 @@ theorem PhaseSpace.mk_inwardFlip (p : T.carrier × Circle) :
     PhaseSpace.mk (p.1, (T.inwardFlip (p.1, p.2)).2) = PhaseSpace.flip (PhaseSpace.mk p) := by
   rw [PhaseSpace.flip_mk, inwardFlip_def]
   exact PhaseSpace.mk_inwardRep (p.1, -p.2)
+
+variable (T) in
+/-- The **inward representative** of a state of the phase space: the inward representative
+`TauCeti.PolygonalTable.inwardRep` of any of its representatives, which does not depend on the
+choice (`TauCeti.PolygonalTable.PhaseRel.inwardRep_eq`). It determines the state
+(`TauCeti.PolygonalTable.PhaseSpace.inwardRep_injective`). -/
+noncomputable def PhaseSpace.inwardRep : T.PhaseSpace → ℂ × Circle :=
+  PhaseSpace.lift (fun p => T.inwardRep ((p.1 : ℂ), p.2)) fun _ _ h => h.inwardRep_eq.symm
+
+@[simp]
+theorem PhaseSpace.inwardRep_mk (p : T.carrier × Circle) :
+    (PhaseSpace.mk p).inwardRep = T.inwardRep ((p.1 : ℂ), p.2) :=
+  PhaseSpace.lift_mk _ _ p
+
+/-- The inward representative of a state represented by an inward state is that state. -/
+theorem PhaseSpace.inwardRep_mk_of_pointsInward {p : T.carrier × Circle}
+    (h : T.PointsInward p.1 p.2) : (PhaseSpace.mk p).inwardRep = ((p.1 : ℂ), p.2) := by
+  rw [PhaseSpace.inwardRep_mk]
+  exact PointsInward.inwardRep_eq (q := ((p.1 : ℂ), p.2)) h
+
+/-- The inward representative of a state is based at its position. -/
+@[simp]
+theorem PhaseSpace.inwardRep_fst (z : T.PhaseSpace) : z.inwardRep.1 = (z.position : ℂ) := by
+  induction z using PhaseSpace.ind
+  simp
+
+/-- **A state is determined by its inward representative.** -/
+theorem PhaseSpace.inwardRep_injective : Function.Injective (PhaseSpace.inwardRep (T := T)) := by
+  intro z w h
+  induction z using PhaseSpace.ind with | h p
+  induction w using PhaseSpace.ind with | h p'
+  have h₁ : p.1 = p'.1 := Subtype.ext (by simpa using congrArg Prod.fst h)
+  rw [PhaseSpace.inwardRep_mk, PhaseSpace.inwardRep_mk] at h
+  rw [← PhaseSpace.mk_inwardRep p, ← PhaseSpace.mk_inwardRep p', h, h₁]
+
+/-- The inward representative of the time reversal of a state is the time reversal of its inward
+representative. -/
+@[simp]
+theorem PhaseSpace.inwardRep_flip (z : T.PhaseSpace) :
+    (PhaseSpace.flip z).inwardRep = T.inwardFlip z.inwardRep := by
+  induction z using PhaseSpace.ind with | h p
+  rw [← congrArg PhaseSpace.flip (PhaseSpace.mk_inwardRep p), PhaseSpace.flip_mk,
+    PhaseSpace.inwardRep_mk, PhaseSpace.inwardRep_mk, inwardFlip_def]
+  dsimp only
+  rw [PolygonalTable.inwardRep_fst]
 
 /-- At an interior point, time reversal is `(x, v) ↦ (x, -v)`. -/
 theorem inwardFlip_of_mem_interior {q : ℂ × Circle} (hq : q.1 ∈ interior T.carrier) :

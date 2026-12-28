@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
-public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
-public import TauCeti.CategoryTheory.Yoneda
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # The points of a group object built from a representing presheaf
@@ -32,6 +31,9 @@ corepresentation is a representation of a presheaf of groups on `Cᵒᵖ`, to wh
   isomorphism of groups.
 * `CategoryTheory.Functor.RepresentableBy.toMultiplicative`: the representing bijection with
   values written multiplicatively.
+* `CategoryTheory.Functor.RepresentableBy.homMulEquivOfMapMul`: the same bijection as a
+  multiplicative equivalence when the pointwise group law agrees with addition. Its evaluation
+  laws cover the unit, finite products, inverses, and division.
 * `CategoryTheory.Functor.grpObjOfCorepresentableBy`: the group object structure on the opposite
   of an object corepresenting a functor to groups.
 -/
@@ -61,6 +63,80 @@ theorem toMultiplicative_homEquiv' {A : Cᵒᵖ ⥤ AddCommGrpCat.{w}}
     e.toMultiplicative.homEquiv' a = Multiplicative.ofAdd (e.homEquiv a) :=
   (rfl)
 
+variable [CartesianMonoidalCategory C] {F : Cᵒᵖ ⥤ AddCommGrpCat.{w}} {M T : C}
+  (r : (F ⋙ forget AddCommGrpCat).RepresentableBy M)
+
+section Monoid
+
+variable [MonObj M]
+  (hmul : ∀ a b : T ⟶ M, r.homEquiv (a * b) = r.homEquiv a + r.homEquiv b)
+
+/-- A representing equivalence that sends multiplication to addition is a multiplicative
+equivalence to the multiplicative form of the represented sections. -/
+def homMulEquivOfMapMul : (T ⟶ M) ≃* Multiplicative (F.obj (op T)) where
+  toEquiv := r.toMultiplicative.homEquiv'
+  map_mul' a b := by
+    -- Expose the native representing bijection in the structure field.
+    change r.toMultiplicative.homEquiv' (a * b) =
+      r.toMultiplicative.homEquiv' a * r.toMultiplicative.homEquiv' b
+    simp only [r.toMultiplicative_homEquiv']
+    exact congrArg Multiplicative.ofAdd (hmul a b)
+
+/-- The forward map is the representing equivalence with values written multiplicatively. -/
+@[simp]
+theorem homMulEquivOfMapMul_apply (a : T ⟶ M) :
+    r.homMulEquivOfMapMul hmul a = Multiplicative.ofAdd (r.homEquiv a) :=
+  r.toMultiplicative_homEquiv' a
+
+/-- The inverse map interprets the additive section as a point of the representing object. -/
+@[simp]
+theorem homMulEquivOfMapMul_symm_apply (b : Multiplicative (F.obj (op T))) :
+    (r.homMulEquivOfMapMul hmul).symm b = r.homEquiv.symm b.toAdd := (rfl)
+
+/-- The additive section underlying the bundled value is the original representing value. -/
+theorem homMulEquivOfMapMul_toAdd (a : T ⟶ M) :
+    (r.homMulEquivOfMapMul hmul a).toAdd = r.homEquiv a := by
+  rw [r.homMulEquivOfMapMul_apply]
+  rfl
+
+include hmul in
+/-- A multiplicative representing equivalence sends the unit point to the zero section. -/
+theorem homEquiv_one_of_map_mul : r.homEquiv (1 : T ⟶ M) = 0 := by
+  -- The carrier of `F.obj (op T)` is its value under the forgetful functor.
+  simpa only [r.homMulEquivOfMapMul_toAdd hmul, toAdd_one] using!
+    congrArg Multiplicative.toAdd (map_one (r.homMulEquivOfMapMul hmul))
+
+include hmul in
+/-- A multiplicative representing equivalence sends products of points to sums of sections. -/
+theorem homEquiv_prod_of_map_mul [BraidedCategory C] [IsCommMonObj M]
+    {I : Type*} (s : Finset I) (a : I → (T ⟶ M)) :
+    r.homEquiv (∏ i ∈ s, a i) = ∑ i ∈ s, r.homEquiv (a i) := by
+  simpa only [r.homMulEquivOfMapMul_toAdd hmul, toAdd_prod] using!
+    congrArg Multiplicative.toAdd (map_prod (r.homMulEquivOfMapMul hmul) a s)
+
+end Monoid
+
+section Group
+
+variable [GrpObj M] (hmul : ∀ a b : T ⟶ M, r.homEquiv (a * b) = r.homEquiv a + r.homEquiv b)
+
+include hmul in
+/-- A multiplicative representing equivalence sends an inverse point to the negative section. -/
+theorem homEquiv_inv_of_map_mul (a : T ⟶ M) :
+    r.homEquiv a⁻¹ = -(r.homEquiv a) := by
+  simpa only [r.homMulEquivOfMapMul_toAdd hmul, toAdd_inv] using!
+    congrArg Multiplicative.toAdd (_root_.map_inv (r.homMulEquivOfMapMul hmul) a)
+
+include hmul in
+/-- A multiplicative representing equivalence sends a quotient of points to the difference of
+their sections. -/
+theorem homEquiv_div_of_map_mul (a b : T ⟶ M) :
+    r.homEquiv (a / b) = r.homEquiv a - r.homEquiv b := by
+  simpa only [r.homMulEquivOfMapMul_toAdd hmul, toAdd_div] using!
+    congrArg Multiplicative.toAdd (map_div (r.homMulEquivOfMapMul hmul) a b)
+
+end Group
+
 end Additive
 
 variable {D : Type u} [Category.{v} D] [CartesianMonoidalCategory D] {Y : D}
@@ -74,25 +150,22 @@ noncomputable def homMulEquiv (T : D) :
     letI := GrpObj.ofRepresentableBy Y F α
     (T ⟶ Y) ≃* F.obj (op T) :=
   letI := GrpObj.ofRepresentableBy Y F α
-  { toEquiv := α.homEquiv'
-    map_mul' x y := by
-      -- The structure field is stated with `toFun`; `change` restates it with `homEquiv'`.
-      change α.homEquiv' (x * y) = α.homEquiv' x * α.homEquiv' y
-      -- `MonObj.ofRepresentableBy_mul` states the product through the representation composed
-      -- with `forget₂ GrpCat MonCat`, so `Equiv.apply_symm_apply` only applies up to defeq.
-      have hc := α.homEquiv'_comp (lift x y)
-      rw [Hom.mul_def, MonObj.ofRepresentableBy_mul, hc]
-      refine (congrArg _ (Equiv.apply_symm_apply _ _)).trans ?_
-      rw [map_mul]
-      exact congrArg₂ (· * ·) ((hc _).symm.trans (congrArg _ (lift_fst x y)))
-        ((hc _).symm.trans (congrArg _ (lift_snd x y))) }
+  -- The `MonObj` field of `GrpObj.ofRepresentableBy` uses the same forgotten monoid presheaf.
+  Functor.RepresentableBy.homMulEquivOfMonCat (F := F ⋙ forget₂ GrpCat MonCat) α T
 
 /-- `Functor.RepresentableBy.homMulEquiv` is the representing bijection `α.homEquiv'`. -/
 @[simp]
 theorem homMulEquiv_apply {T : D} (x : T ⟶ Y) :
     letI := GrpObj.ofRepresentableBy Y F α
     α.homMulEquiv T x = α.homEquiv' x :=
-  (rfl)
+  Functor.RepresentableBy.homMulEquivOfMonCat_apply (F := F ⋙ forget₂ GrpCat MonCat) α x
+
+/-- The inverse group isomorphism sends a presheaf element to its representing point. -/
+@[simp]
+theorem homMulEquiv_symm_apply {T : D} (x : F.obj (op T)) :
+    letI := GrpObj.ofRepresentableBy Y F α
+    (α.homMulEquiv T).symm x = α.homEquiv'.symm x :=
+  Functor.RepresentableBy.homMulEquivOfMonCat_symm_apply (F := F ⋙ forget₂ GrpCat MonCat) α x
 
 end CategoryTheory.Functor.RepresentableBy
 

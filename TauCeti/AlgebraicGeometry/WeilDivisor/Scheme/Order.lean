@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import Mathlib.RingTheory.SimpleModule.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.RingTheory.Length
-import TauCeti.RingTheory.OrderOfVanishing
+import TauCeti.RingTheory.OrderOfVanishing.Basic
 
 /-!
 # Orders of rational functions at codimension-one points
@@ -43,6 +43,9 @@ of a point `x`, the order of a germ at `x` is the `Ring.ord` of its image in `�
 (`Scheme.ord_algebraMap_stalk_nonneg`). It vanishes exactly when the germ lies outside the prime
 of `𝒪_{X,x}` under the maximal ideal of `𝒪_{X,η}` (`Scheme.ord_algebraMap_stalk_eq_zero_iff`),
 and a generator of that prime has order one (`Scheme.ord_algebraMap_stalk_eq_one`).
+For nonzero rational functions `x`, `y` and a point `w`, the function
+`Scheme.tameQuotient x y w = y ^ ord_w(x) / x ^ ord_w(y)` has order zero at `w`
+(`Scheme.ord_tameQuotient`); up to sign, its residue at a codimension-one point is the tame symbol.
 
 Where the local ring at a codimension-one point is a discrete valuation ring, `orderAt` is
 surjective onto `ℤ` (`SchemeWeilDivisor.exists_orderAt_eq`): the powers of a uniformizer supply
@@ -134,6 +137,12 @@ lemma ord_germToFunctionField_nonneg {U : X.Opens} [Nonempty U] (a : Γ(X, U)) {
     rwa [Algebra.smul_def, mul_one, RingHom.algebraMap_toAlgebra,
       AlgebraicGeometry.Scheme.ord_one, Pi.zero_apply] at h
 
+/-- A rational function has nonzero order only at points of codimension one. -/
+theorem coheight_eq_one_of_ord_ne_zero {f : X.functionField} {x : X} (h : X.ord f x ≠ 0) :
+    Order.coheight x = 1 := by
+  by_contra hx
+  exact h (_root_.AlgebraicGeometry.Scheme.ord_eq_zero_of_coheight_neq_one hx f)
+
 /-- At a codimension-one point `x`, the order of the image in the function field of an element `c`
 of the local ring `𝒪_{X,x}` is its order of vanishing `Ring.ord`, the length of `𝒪_{X,x} ⧸ (c)`.
 Both sides are `0` for `c = 0`. -/
@@ -205,6 +214,50 @@ theorem ord_algebraMap_stalk_eq_one {x η : X} (hη : Order.coheight η = 1) (h 
       hp, Ideal.map_span, Set.image_singleton, RingHom.algebraMap_toAlgebra]
   rw [Ring.ord, ← hmax, Module.length_eq_one_iff, isSimpleModule_iff_isCoatom]
   exact (IsLocalRing.maximalIdeal.isMaximal _).out
+
+section TameQuotient
+
+/-- The rational function `y ^ ord_w(x) / x ^ ord_w(y)` of two nonzero rational functions `x` and
+`y` at a point `w`. It has order zero at `w` (`TauCeti.AlgebraicGeometry.Scheme.ord_tameQuotient`);
+up to the sign `(-1) ^ (ord_w(x) ord_w(y))`, its residue at a codimension-one point is the tame
+symbol of `y` and `x`. -/
+noncomputable def tameQuotient (x y : X.functionFieldˣ) (w : X) : X.functionFieldˣ :=
+  y ^ X.ord (x : X.functionField) w / x ^ X.ord (y : X.functionField) w
+
+/-- `tameQuotient x y w` is `y ^ ord_w(x) / x ^ ord_w(y)`. -/
+theorem tameQuotient_def (x y : X.functionFieldˣ) (w : X) :
+    tameQuotient x y w = y ^ X.ord (x : X.functionField) w / x ^ X.ord (y : X.functionField) w :=
+  (rfl)
+
+/-- `y ^ ord_w(x) / x ^ ord_w(y)` has order zero at `w`. -/
+@[simp]
+theorem ord_tameQuotient (x y : X.functionFieldˣ) (w : X) :
+    X.ord (tameQuotient x y w : X.functionField) w = 0 := by
+  rw [tameQuotient, Units.val_div_eq_div_val, Units.val_zpow_eq_zpow_val,
+    Units.val_zpow_eq_zpow_val,
+    _root_.AlgebraicGeometry.Scheme.ord_div _ (zpow_ne_zero _ y.ne_zero)
+      (zpow_ne_zero _ x.ne_zero),
+    _root_.AlgebraicGeometry.Scheme.ord_zpow, _root_.AlgebraicGeometry.Scheme.ord_zpow, mul_comm,
+    sub_self]
+
+/-- Exchanging `x` and `y` inverts `y ^ ord_w(x) / x ^ ord_w(y)`. -/
+theorem tameQuotient_swap (x y : X.functionFieldˣ) (w : X) :
+    tameQuotient y x w = (tameQuotient x y w)⁻¹ := by
+  rw [tameQuotient, tameQuotient, inv_div]
+
+/-- `y ^ ord_w(x) / x ^ ord_w(y)` is multiplicative in `y`. -/
+theorem tameQuotient_mul_right (x y₁ y₂ : X.functionFieldˣ) (w : X) :
+    tameQuotient x (y₁ * y₂) w = tameQuotient x y₁ w * tameQuotient x y₂ w := by
+  rw [tameQuotient, tameQuotient, tameQuotient, Units.val_mul,
+    _root_.AlgebraicGeometry.Scheme.ord_mul y₁.ne_zero y₂.ne_zero, mul_zpow, zpow_add,
+    div_mul_div_comm]
+
+/-- `x ^ ord_w(x) / x ^ ord_w(x) = 1`. -/
+@[simp]
+theorem tameQuotient_self (x : X.functionFieldˣ) (w : X) : tameQuotient x x w = 1 :=
+  div_self' _
+
+end TameQuotient
 
 end Scheme
 

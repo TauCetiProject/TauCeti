@@ -42,7 +42,8 @@ objects. The restricted pairing `TauCeti.TopPairing.res` is the canonical choice
 * `TauCeti.TopPairing.resolutionCup_resolutionMap`, `TauCeti.TopPairing.cupCochain_cochainsMap`,
   `TauCeti.TopPairing.cupCocycles_cocyclesMap`: naturality on the resolution, on homogeneous
   cochains and on cocycles.
-* `TauCeti.TopPairing.cup_map`: **naturality of the cup product in compatible pairs**.
+* `TauCeti.TopPairing.cup_map`: **naturality of the cup product in compatible pairs**, and
+  `TauCeti.TopPairing.cup_map_ofDiscreteModulePairing`: the case of pairings of discrete modules.
 * `TauCeti.TopPairing.cup_res`, `TauCeti.TopPairing.cup_infl`, `TauCeti.TopPairing.cup_coeffMap`:
   compatibility with restriction, inflation and coefficient maps;
   `TauCeti.TopPairing.cup_coeffMap_left_id` is the case of a coefficient map on the right factor
@@ -161,6 +162,46 @@ theorem cup_map (m n : ℕ) (a : continuousCohomology m X) (b : continuousCohomo
   exact congrArg _ (P.cupCocycles_cocyclesMap P' φ fX fY fZ hpair m n a b)
 
 end Map
+
+/-- **Naturality of the cup product for pairings of discrete modules**: let `φ : H →ₜ* G` be a
+continuous homomorphism and let additive maps `fM`, `fN`, `fP` from discrete `G`-modules to discrete
+`H`-modules be semi-equivariant along `φ` and intertwine the biadditive maps `μ` and `μ'`. Then the
+maps induced on continuous cohomology carry the cup product along `μ` to the one along `μ'`. -/
+theorem cup_map_ofDiscreteModulePairing {G H : Type v} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+    {M N P M' N' P' : Type (max v w)}
+    [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M]
+    [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N] [DistribMulAction G N]
+    [AddCommGroup P] [TopologicalSpace P] [DiscreteTopology P] [DistribMulAction G P]
+    [AddCommGroup M'] [TopologicalSpace M'] [DiscreteTopology M'] [DistribMulAction H M']
+    [AddCommGroup N'] [TopologicalSpace N'] [DiscreteTopology N'] [DistribMulAction H N']
+    [AddCommGroup P'] [TopologicalSpace P'] [DiscreteTopology P'] [DistribMulAction H P']
+    {μ : M →+ N →+ P} (hμ : ∀ (g : G) (m : M) (n : N), μ (g • m) (g • n) = g • μ m n)
+    {μ' : M' →+ N' →+ P'} (hμ' : ∀ (g : H) (m : M') (n : N'), μ' (g • m) (g • n) = g • μ' m n)
+    (φ : H →ₜ* G) {fM : M →+ M'} {fN : N →+ N'} {fP : P →+ P'}
+    (hM : ∀ (y : H) (x : M), fM (φ y • x) = y • fM x)
+    (hN : ∀ (y : H) (x : N), fN (φ y • x) = y • fN x)
+    (hP : ∀ (y : H) (x : P), fP (φ y • x) = y • fP x)
+    (hpair : ∀ x y, fP (μ x y) = μ' (fM x) (fN y)) (m n : ℕ)
+    (x : continuousCohomology m (ofDiscreteModule ℤ G M))
+    (y : continuousCohomology n (ofDiscreteModule ℤ G N)) :
+    _root_.ContinuousCohomology.resMap φ
+        (ofDiscreteModulePair (φ : H →* G) fP.toIntLinearMap hP) (m + n)
+        ((ofDiscreteModulePairing μ hμ).cup m n x y) =
+      (ofDiscreteModulePairing μ' hμ').cup m n
+        (_root_.ContinuousCohomology.resMap φ
+          (ofDiscreteModulePair (φ : H →* G) fM.toIntLinearMap hM) m x)
+        (_root_.ContinuousCohomology.resMap φ
+          (ofDiscreteModulePair (φ : H →* G) fN.toIntLinearMap hN) n y) :=
+  (ofDiscreteModulePairing μ hμ).cup_map (ofDiscreteModulePairing μ' hμ') φ _ _ _
+    -- a chain of equalities rather than `rw`: the carriers of the coefficient objects only agree
+    -- with the modules up to unfolding `ofDiscreteModule`
+    (fun (x : M) (y : N) ↦ (congrArg _ (ofDiscreteModulePairing_bil_apply μ hμ x y)).trans <|
+      (ofDiscreteModulePair_hom_apply (φ : H →* G) fP.toIntLinearMap hP _).trans <|
+        (hpair x y).trans <| (ofDiscreteModulePairing_bil_apply μ' hμ' _ _).symm.trans <|
+          congr((ofDiscreteModulePairing μ' hμ').bil
+            $((ofDiscreteModulePair_hom_apply (φ : H →* G) fM.toIntLinearMap hM x).symm)
+            $((ofDiscreteModulePair_hom_apply (φ : H →* G) fN.toIntLinearMap hN y).symm))) m n x y
 
 /-! ### Restriction, inflation and coefficient maps -/
 

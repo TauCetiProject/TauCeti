@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
 public import TauCeti.MeasureTheory.Function.Lp.Norm
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Basic
+import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.MeasureTheory.Function.LpOrder
 import TauCeti.Algebra.Order.Field.Basic
@@ -49,8 +50,9 @@ General properties of the extension:
 * `ContinuousLinearMap.HasTensorExtension.tensorExtension_mem_linftySigma`: at `q = ∞`, if `T`
   takes values in the classes supported on a σ-finite set (`TauCeti.linftySigma`), so does `T_X`.
 * `MeasureTheory.Lp.tensorToLp`: the map from the algebraic tensor product `Lᵖ(μ) ⊗ X` onto the
-  span of the elementary tensors, dense for `p < ∞` (`MeasureTheory.Lp.denseRange_tensorToLp`).
-  On it the extension acts termwise
+  span of the elementary tensors (`MeasureTheory.Lp.range_tensorToLp`), dense for `1 ≤ p < ∞`
+  (`MeasureTheory.Lp.denseRange_tensorToLp`). It is injective for all `0 ≤ p ≤ ∞`
+  (`MeasureTheory.Lp.tensorToLp_injective`). On it the extension acts termwise
   (`ContinuousLinearMap.HasTensorExtension.tensorExtension_tensorToLp`), and bounded operators
   `X → Y` act on the fibre factor (`ContinuousLinearMap.compLp_tensorToLp`). On a finite sum
   `∑ i, ψ i ⊗ e i` with an orthonormal family `e` in an inner product space, its norm is the norm
@@ -136,8 +138,9 @@ variable (𝕜 : Type*) {S : Type*} (X : Type*) [NontriviallyNormedField 𝕜] [
   [NormedAddCommGroup X] [NormedSpace 𝕜 X] (p : ℝ≥0∞) (μ : Measure S)
 
 /-- The linear map from the algebraic tensor product `Lᵖ(μ) ⊗ X` to `Lᵖ(μ; X)` sending `φ ⊗ x`
-to the class of `s ↦ φ(s) x`. Its range is the span of the elementary tensors, which is dense for
-`p < ∞` (`MeasureTheory.Lp.denseRange_tensorToLp`). -/
+to the class of `s ↦ φ(s) x`. It is injective (`MeasureTheory.Lp.tensorToLp_injective`). Its range
+is the span of the elementary tensors (`MeasureTheory.Lp.range_tensorToLp`), which is dense for
+`1 ≤ p < ∞` (`MeasureTheory.Lp.denseRange_tensorToLp`). -/
 def tensorToLp : Lp 𝕜 p μ ⊗[𝕜] X →ₗ[𝕜] Lp X p μ :=
   TensorProduct.lift ((lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] X →L[𝕜] X).flip.compLpₗ₂ p μ).flip
 
@@ -149,15 +152,46 @@ theorem tensorToLp_tmul (φ : Lp 𝕜 p μ) (x : X) :
     tensorToLp 𝕜 X p μ (φ ⊗ₜ x) = (toSpanSingleton 𝕜 x).compLp φ := by
   simp [tensorToLp]
 
-/-- For `p < ∞`, finite sums of elementary tensors are dense in `Lᵖ(μ; X)`. -/
+/-- The range of `MeasureTheory.Lp.tensorToLp` is the span of the classes of `s ↦ φ(s) x`. -/
+theorem range_tensorToLp : LinearMap.range (tensorToLp 𝕜 X p μ) =
+    Submodule.span 𝕜 {f : Lp X p μ | ∃ (φ : Lp 𝕜 p μ) (x : X),
+      (toSpanSingleton 𝕜 x).compLp φ = f} := by
+  rw [LinearMap.range_eq_map, ← TensorProduct.span_tmul_eq_top, Submodule.map_span]
+  congr 1
+  ext f
+  simp
+
+/-- The class of `s ↦ φ(s) x` lies in the range of `MeasureTheory.Lp.tensorToLp`. -/
+theorem toSpanSingleton_compLp_mem_range_tensorToLp (φ : Lp 𝕜 p μ) (x : X) :
+    (toSpanSingleton 𝕜 x).compLp φ ∈ LinearMap.range (tensorToLp 𝕜 X p μ) :=
+  ⟨φ ⊗ₜ x, tensorToLp_tmul φ x⟩
+
+/-- The algebraic tensor product `Lᵖ(μ) ⊗ X` embeds into `Lᵖ(μ; X)`, for every `p` and `μ`: a
+finite sum of elementary tensors `∑ φᵢ ⊗ xᵢ` vanishes as soon as `∑ φᵢ(s) xᵢ = 0` for almost
+every `s`. -/
+theorem tensorToLp_injective : Function.Injective (tensorToLp 𝕜 X p μ) := by
+  rw [injective_iff_map_eq_zero]
+  intro t ht
+  let b := Module.Basis.ofVectorSpace 𝕜 X
+  obtain ⟨c, rfl⟩ := TensorProduct.eq_repr_basis_right b t
+  suffices c = 0 by simp [this]
+  -- Almost everywhere the coefficients `c i s` give a linear relation between basis vectors.
+  have hrel : ∀ᵐ s ∂μ, ∑ i ∈ c.support, c i s • b i = 0 := by
+    simp only [Finsupp.sum, map_sum, tensorToLp_tmul] at ht
+    have hs := Lp.coeFn_sum_toSpanSingleton_compLp c.support c b
+    rw [ht] at hs
+    exact hs.symm.trans (Lp.coeFn_zero X p μ)
+  ext1 i
+  by_cases hi : i ∈ c.support
+  · refine Lp.ext (.trans ?_ (Lp.coeFn_zero 𝕜 p μ).symm)
+    filter_upwards [hrel] with s hs
+    exact linearIndependent_iff'.1 b.linearIndependent _ _ hs i hi
+  · simpa using hi
+
+/-- For `1 ≤ p < ∞`, finite sums of elementary tensors are dense in `Lᵖ(μ; X)`. -/
 theorem denseRange_tensorToLp [Fact (1 ≤ p)] (hp : p ≠ ∞) : DenseRange (tensorToLp 𝕜 X p μ) := by
-  have hle : Submodule.span 𝕜 {f : Lp X p μ | ∃ (φ : Lp 𝕜 p μ) (x : X),
-      (toSpanSingleton 𝕜 x).compLp φ = f} ≤ LinearMap.range (tensorToLp 𝕜 X p μ) :=
-    Submodule.span_le.2 fun _ ⟨φ, x, hf⟩ ↦ ⟨φ ⊗ₜ x, (tensorToLp_tmul φ x).trans hf⟩
-  have h := Submodule.topologicalClosure_mono hle
-  rw [Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top hp, top_le_iff] at h
-  rw [DenseRange, ← LinearMap.coe_range, Submodule.dense_iff_topologicalClosure_eq_top]
-  exact h
+  rw [DenseRange, ← LinearMap.coe_range, Submodule.dense_iff_topologicalClosure_eq_top,
+    range_tensorToLp, Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top hp]
 
 end TensorToLp
 
@@ -378,6 +412,26 @@ theorem compLp_tensorToLp (J : X →L[𝕜] Y) (t : Lp 𝕜 p μ ⊗[𝕜] X) :
   have : J.compLpₗ p μ ∘ₗ Lp.tensorToLp 𝕜 X p μ =
       Lp.tensorToLp 𝕜 Y p μ ∘ₗ (J : X →ₗ[𝕜] Y).lTensor (Lp 𝕜 p μ) :=
     TensorProduct.ext' fun φ x ↦ by simp [comp_toSpanSingleton]
+  exact LinearMap.congr_fun this t
+
+omit [Fact (1 ≤ p)] in
+/-- A bounded operator `J : X → Y` acting pointwise sends finite sums of elementary tensors to
+finite sums of elementary tensors. -/
+theorem compLp_mem_range_tensorToLp (J : X →L[𝕜] Y) {f : Lp X p μ}
+    (hf : f ∈ LinearMap.range (Lp.tensorToLp 𝕜 X p μ)) :
+    J.compLp f ∈ LinearMap.range (Lp.tensorToLp 𝕜 Y p μ) := by
+  obtain ⟨t, rfl⟩ := hf
+  exact ⟨_, (J.compLp_tensorToLp t).symm⟩
+
+omit [Fact (1 ≤ p)] [Fact (1 ≤ q)] in
+/-- Scalar tests commute with the termwise action of a linear map `T : Lᵖ(μ) → L^q(ν)` on finite
+sums of elementary tensors: `∑ l(xᵢ) T φᵢ = T (∑ l(xᵢ) φᵢ)` for `l ∈ X*`. -/
+theorem compLp_tensorToLp_rTensor (l : StrongDual 𝕜 X) (T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν)
+    (t : Lp 𝕜 p μ ⊗[𝕜] X) :
+    l.compLp (Lp.tensorToLp 𝕜 X q ν (T.rTensor X t)) = T (l.compLp (Lp.tensorToLp 𝕜 X p μ t)) := by
+  have : l.compLpₗ q ν ∘ₗ Lp.tensorToLp 𝕜 X q ν ∘ₗ T.rTensor X =
+      T ∘ₗ l.compLpₗ p μ ∘ₗ Lp.tensorToLp 𝕜 X p μ :=
+    TensorProduct.ext' fun φ x ↦ by simp
   exact LinearMap.congr_fun this t
 
 section Bound
@@ -650,14 +704,8 @@ private theorem ae_norm_tensorToLp_rTensor_le (hD : D.IsPositiveOnLp)
       D (Lp.normLp (Lp.tensorToLp 𝕜 X p μ t)) r := by
   set f := Lp.tensorToLp 𝕜 X p μ t
   set g := Lp.tensorToLp 𝕜 X q ν ((T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν).rTensor X t)
-  -- Scalar tests commute with the termwise action.
-  have key (l : StrongDual 𝕜 X) : l.compLp g = T (l.compLp f) := by
-    have : (l.compLpL q ν : Lp X q ν →ₗ[𝕜] Lp 𝕜 q ν) ∘ₗ Lp.tensorToLp 𝕜 X q ν ∘ₗ
-        (T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν).rTensor X =
-        (T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν) ∘ₗ (l.compLpL p μ : Lp X p μ →ₗ[𝕜] Lp 𝕜 p μ) ∘ₗ
-          Lp.tensorToLp 𝕜 X p μ :=
-      TensorProduct.ext' fun ψ x ↦ by simp
-    exact LinearMap.congr_fun this t
+  have key (l : StrongDual 𝕜 X) : l.compLp g = T (l.compLp f) :=
+    l.compLp_tensorToLp_rTensor (T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν) t
   -- Functionals of norm at most one recover the norm of `g`.
   refine (Lp.aestronglyMeasurable g).ae_norm_le_of_forall_ae_abs_re_le (𝕜 := 𝕜) fun l hl ↦ ?_
   -- `‖l ∘ f‖ ≤ ‖f‖` pointwise, and the positive operator `D` is monotone.

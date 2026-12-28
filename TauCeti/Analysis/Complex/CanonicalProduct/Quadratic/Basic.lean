@@ -139,7 +139,7 @@ theorem exists_nat_seq_tprod_one_add_div_sq {α : Type*} {y : α → ℝ} {m : �
   classical
   let ι := Σ i : α, Fin (m i)
   have hι_sum : Summable (fun p : ι ↦ (y p.1)⁻¹ ^ 2) :=
-    (summable_sigma_fin_iff (fun i ↦ sq_nonneg (y i)⁻¹) m).mpr hsum
+    (summable_sigma_fin_iff m).mpr hsum
   have hcount_ι : Countable ι := by
     rw [← Set.countable_univ_iff]
     exact hι_sum.countable_support.mono fun p _ ↦ pow_ne_zero 2 (inv_ne_zero (hy p.1).ne')

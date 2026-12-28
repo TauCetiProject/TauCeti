@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import TauCeti.RingTheory.RegularLocalRing.PowerSeries
+public import TauCeti.RingTheory.Iwasawa.Char.Divisorial
 import TauCeti.RingTheory.RegularLocalRing.AuslanderBuchsbaum.Basic
 
 /-!
-# Projective dimension and finite Iwasawa submodules
+# Projective dimension, finite Iwasawa submodules and Fitting ideals
 
 `TauCeti.Iwasawa.hasProjectiveDimensionLE_one_iff_forall_finite_eq_bot` says that a finitely
 generated module over a power series ring over a discrete valuation ring with finite residue field
@@ -18,6 +18,18 @@ has projective dimension at most one exactly when every submodule with finitely 
 is zero.
 It specializes `TauCeti.projectiveDimension_lt_ringKrullDim_iff_forall_finite_eq_bot`, which
 uses Auslander–Buchsbaum and the associated-prime criterion for positive depth.
+
+`TauCeti.Iwasawa.fittingIdeal_eq_charIdeal_of_forall_finite_eq_bot` says that for a finitely
+generated torsion `R⟦X⟧`-module `N` with no nonzero finite submodule, `Fitt₀(N) = char(N)`.
+Such a module has projective dimension at most one, so its zeroth Fitting ideal is divisorial
+and equals the characteristic ideal.
+
+## Main results
+
+* `TauCeti.Iwasawa.hasProjectiveDimensionLE_one_iff_forall_finite_eq_bot`: projective dimension
+  at most one is equivalent to having no nonzero finite submodule.
+* `TauCeti.Iwasawa.fittingIdeal_eq_charIdeal_of_forall_finite_eq_bot`: `Fitt₀(N) = char(N)` for
+  a finitely generated torsion module with no nonzero finite submodule.
 
 ## References
 
@@ -47,5 +59,17 @@ theorem hasProjectiveDimensionLE_one_iff_forall_finite_eq_bot [IsDomain R]
   rw [← projectiveDimension_le_iff, ← ENat.WithBot.lt_add_one_iff, Nat.cast_one, one_add_one_eq_two,
     ← PowerSeries.ringKrullDim_of_isDiscreteValuationRing (R := R),
     projectiveDimension_lt_ringKrullDim_iff_forall_finite_eq_bot]
+
+/-- **Fitting ideal equals characteristic ideal over `R⟦X⟧`.** Let `R` be a discrete valuation ring
+with finite residue field, and `N` a finitely generated torsion `R⟦X⟧`-module with no nonzero
+finite submodule. Then `Fitt₀(N) = char(N)`. -/
+theorem fittingIdeal_eq_charIdeal_of_forall_finite_eq_bot [IsDomain R] [IsDiscreteValuationRing R]
+    [Finite (ResidueField R)] [Small.{v} R⟦X⟧] {N : Type v} [AddCommGroup N] [Module R⟦X⟧ N]
+    [Module.Finite R⟦X⟧ N]
+    (hN : Module.IsTorsion R⟦X⟧ N) (h : ∀ K : Submodule R⟦X⟧ N, Finite K → K = ⊥) :
+    fittingIdeal R⟦X⟧ N 0 = charIdeal R⟦X⟧ N := by
+  rw [fittingIdeal_eq_divisorialCharIdeal hN
+    ((hasProjectiveDimensionLE_one_iff_forall_finite_eq_bot (R := R) (M := N)).mpr h),
+    divisorialCharIdeal_eq_charIdeal]
 
 end TauCeti.Iwasawa

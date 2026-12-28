@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Data.Finsupp.Weight
 public import TauCeti.GroupTheory.Perm.Parabolic
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
+public import TauCeti.LinearAlgebra.Matrix.Cartan.RootForm
+public import TauCeti.RepresentationTheory.KLR.Sequence
 
 import TauCeti.Data.Fin.Basic
 import TauCeti.Logic.Equiv.Fin.Rotate
@@ -207,6 +208,35 @@ theorem weight_crossingDegree (β : I →₀ ℕ) (c : I) :
   rw [A.crossingDegree_comm j c, A.crossingDegree_eq_neg_symmetrizer_mul_cartan]
   simp only [nsmul_eq_mul]
   ring
+
+/-- Crossing every pair of strands between two sequences contributes minus the Cartan
+pairing of their contents. -/
+theorem sum_crossingDegree_eq_neg_finsuppBilinForm {β γ : I →₀ ℕ}
+    (j : KLR.Seq β) (l : KLR.Seq γ) :
+    ∑ r, ∑ s, A.crossingDegree (j r) (l s) =
+      -A.symmetrizedMatrix.finsuppBilinForm
+        (β.mapRange (↑) Nat.cast_zero) (γ.mapRange (↑) Nat.cast_zero) := by
+  rw [Finset.sum_comm]
+  calc
+    (∑ s, ∑ r, A.crossingDegree (j r) (l s)) =
+        ∑ s, -(A.symmetrizer (l s) : ℤ) * Finsupp.weight (A.cartan (l s)) β := by
+      refine sum_congr rfl fun s _ ↦ ?_
+      calc
+        (∑ r, A.crossingDegree (j r) (l s)) =
+            Finsupp.weight (fun c => A.crossingDegree c (l s)) β := by
+          simpa only [Finsupp.weight_apply] using j.sum_comp (fun c => A.crossingDegree c (l s))
+        _ = _ := by
+          rw [A.weight_crossingDegree]
+          simp only [Finsupp.weight_apply, Finsupp.sum, nsmul_eq_mul, mul_comm (A.cartan (l s) _)]
+    _ = -(Finsupp.weight
+        (fun c => (A.symmetrizer c : ℤ) * Finsupp.weight (A.cartan c) β) γ) := by
+      simp only [neg_mul, Finset.sum_neg_distrib]
+      exact congrArg Neg.neg (by
+        simpa only [Finsupp.weight_apply] using
+          l.sum_comp (fun c => (A.symmetrizer c : ℤ) * Finsupp.weight (A.cartan c) β))
+    _ = _ := by
+      rw [← A.finsuppBilinForm_symmetrizedMatrix_mapRange_natCast]
+      simp only [Finsupp.mapRange.addMonoidHom_apply, Nat.coe_castAddMonoidHom]
 
 /-- The degree of a reduced permutation crossing on a source colour sequence: sum the
 local degrees at the pairs of source positions reversed by the permutation. -/

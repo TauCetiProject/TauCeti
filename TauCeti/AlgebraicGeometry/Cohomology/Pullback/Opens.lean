@@ -18,6 +18,8 @@ open `U` contained in `j.opensRange`, with arbitrary module coefficients
 (`Scheme.Hom.cohomologyOnPullback_bijective_of_le_opensRange`). For the terms of an
 injective resolution, the section bijections
 (`Scheme.Hom.bijective_pullbackSections_of_le_opensRange`) commute with the differentials.
+In particular an isomorphism induces a bijection on whole-scheme cohomology
+(`Scheme.Hom.cohomologyPullback_bijective_of_isIso`).
 Taking `j = W.ι` for an open `W` of `X` identifies the cohomology of `M` over `W` with
 the cohomology of the open subscheme with coefficients in `M|_W`
 (`Scheme.Opens.cohomologyOnPullbackι_bijective`).
@@ -212,6 +214,21 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.cohomologyOnPullback_bijective_of_le
       ((j.pullbackSections_naturality (P.cocomplex.X n) U _ s).symm.trans
         (ht'.trans (map_zero _).symm))
     exact ⟨_, j.cohomologyOnPullback_resolutionClass P U s hs⟩
+
+/-- Pullback along an isomorphism is bijective on whole-scheme cohomology with arbitrary
+module coefficients. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.cohomologyPullback_bijective_of_isIso
+    {Y : Scheme.{u}} (e : Y ⟶ X) [IsIso e] (M : X.Modules) (n : ℕ) :
+    Function.Bijective (e.cohomologyPullback M n) := by
+  have ht := e.cohomologyOnPullback_bijective_of_le_opensRange M n
+    (U := ⊤) (by rw [Scheme.Hom.opensRange_of_isIso])
+  have heq : (cohomologyOnTopIso ((Scheme.Modules.pullback e).obj M) n).hom ∘
+      e.cohomologyOnPullback M n ⊤ = e.cohomologyPullback M n ∘ (cohomologyOnTopIso M n).hom :=
+    funext (e.cohomologyOnTopIso_hom_cohomologyOnPullback M n)
+  apply (Function.Bijective.of_comp_iff (e.cohomologyPullback M n)
+    (ConcreteCategory.bijective_of_isIso (cohomologyOnTopIso M n).hom)).mp
+  rw [← heq]
+  exact (ConcreteCategory.bijective_of_isIso _).comp ht
 
 /-- Pullback along the inclusion of an open `W` is bijective on the cohomology of `W`: the
 cohomology of `M` over `W` is the cohomology of the open subscheme `W` with coefficients in

@@ -59,6 +59,10 @@ orbit whose differential is the quotient coordinate.
 * `TauCeti.IsRootPlaneDecomposition.lieAnnihilator_eq`,
   `TauCeti.IsRootPlaneDecomposition.finrank_quotient_lieAnnihilator`: the stabilizer and the
   dimension of the orbit.
+* `TauCeti.IsRootPlaneDecomposition.isCompl_lieAnnihilator_range_ad`: the image of `ad p` is a
+  complement of the stabilizer of `B p`.
+* `TauCeti.IsRootPlaneDecomposition.lieAnnihilator_le_lieAnnihilator`: the stabilizer of `B p`
+  lies in that of `B q` when every root vanishing at `p` vanishes at `q`.
 * `TauCeti.IsRootPlaneDecomposition.mem_of_lie_eq_zero`: the centralizer of an element of `t` at
   which no root of a nonzero plane vanishes is `t`.
 * `TauCeti.IsRootPlaneDecomposition.finrank_radical_liftHeightHessian`,
@@ -206,6 +210,28 @@ theorem mem_of_lie_eq_zero (hD : IsRootPlaneDecomposition B t α E J)
   rw [lie_add, hD.lie_eq_zero X.property hH, zero_add, ← lie_skew, neg_eq_zero] at h
   rwa [hD.eq_zero_of_mem_biSup_of_lie_eq_zero (fun i _ ↦ hX i) hs h, add_zero]
 
+/-- **Comparing stabilizers of torus covectors.** For an invariant form and `p, q ∈ t` such that
+every root vanishing at `p` vanishes at `q`, the stabilizer of `B p` lies in that of `B q`. The form
+need not be separating. -/
+theorem lieAnnihilator_le_lieAnnihilator (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) {p q : t} (hpq : ∀ i, α i p = 0 → α i q = 0) :
+    lieAnnihilator R L (B p) ≤ lieAnnihilator R L (B q) := by
+  intro x hx
+  rw [hB.mem_lieAnnihilator_iff] at hx ⊢
+  have hxp : ⁅x, (p : L)⁆ = 0 := by
+    rw [← lie_skew, map_neg, neg_eq_zero, hD.apply_lie_eq_zero_iff] at hx
+    rw [← lie_skew, hx, neg_zero]
+  -- `x` centralizes `p`, so it lies in the kernel of the Hessian `h_(q,p)`. By `hpq` that kernel is
+  -- the centralizer of `q`.
+  have hker : x ∈ LinearMap.ker (B.heightHessian q p) := by
+    rw [LinearMap.mem_ker]
+    ext C
+    rw [heightHessian_apply, hB.apply_lie_lie_comm (hD.lie_eq_zero p.property q.property), hxp]
+    simp
+  rw [(hD.ker_heightHessian_eq_ker_ad_iff q p).mpr fun i _ hq hp ↦ hq (hpq i hp),
+    LinearMap.mem_ker, LieAlgebra.ad_apply] at hker
+  rw [← lie_skew, hker, neg_zero, map_zero]
+
 variable [Fintype ι]
 
 /-- The planes `E_i` with `α_i(p) ≠ 0` meet the stabilizer of `ν = B p` only in `0`, for a
@@ -258,6 +284,19 @@ variable {K L ι : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [Lie
   [LieAlgebra K L] [FiniteDimensional K L] [Fintype ι]
   {B : LinearMap.BilinForm K L} {t : Submodule K L} {α : ι → Dual K t} {E : ι → Submodule K L}
   {J : (i : ι) → Module.End K (E i)}
+
+omit [IsStrictOrderedRing K] [FiniteDimensional K L] [Fintype ι] in
+/-- **The orbit directions are a complement of the stabilizer.** For a separating invariant form
+and `p ∈ t`, the image `⁅p, L⁆` of `ad p` is a complement of the stabilizer of `ν = B p`. -/
+theorem isCompl_lieAnnihilator_range_ad [Finite ι] (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) (hsep : B.SeparatingLeft) (p : t) :
+    IsCompl (lieAnnihilator K L (B p)).toSubmodule
+      (LinearMap.range (LieAlgebra.ad K L (p : L))) := by
+  classical
+  have := Fintype.ofFinite ι
+  convert hD.isCompl_lieAnnihilator hB hsep p using 1
+  rw [hD.range_ad_eq_biSup]
+  simp
 
 omit [IsStrictOrderedRing K] in
 /-- **The dimension of the coadjoint orbit through a torus element.** For a separating invariant

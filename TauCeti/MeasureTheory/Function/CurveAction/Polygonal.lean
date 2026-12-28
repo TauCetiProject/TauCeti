@@ -7,6 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Function.CurveAction.Basic
 public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Gluing
+import TauCeti.Algebra.Order.Floor.UniformMesh
+import TauCeti.Algebra.Order.Interval.Set.Ring
 import TauCeti.Analysis.SpecialFunctions.Hat
 
 /-!
@@ -42,8 +44,6 @@ measures.
 
 ## Main results
 
-* `TauCeti.exists_lt_mem_Icc_add_natCast_mul`: the cells `[a + k * h, a + (k + 1) * h]`, `k < N`,
-  cover `[a, a + N * h]`.
 * `TauCeti.polygonalInterpolation_eq_of_mem_Icc`: the affine formula on each cell, and
   `TauCeti.polygonalInterpolation_eq_of_le`, `TauCeti.polygonalInterpolation_eq_of_add_mul_le`:
   before `a` and after `a + N * h` only the hat function of `x 0`, respectively `x N`, remains.
@@ -222,7 +222,7 @@ theorem isPolygonalOnInterval_of_eqOn_polygonalInterpolation {f : ℝ → E} (hN
   · simp only [Fin.val_castSucc, Fin.val_succ] at ht ⊢
     push_cast at ht
     have hi : (i : ℕ) < N := i.isLt
-    rw [hgrid hi.le, hgrid hi, hf (Icc_add_natCast_mul_subset_Icc a hh.le hi ht),
+    rw [hgrid hi.le, hgrid hi, hf (Icc_add_mul_subset_Icc_add_mul hi ht),
       polygonalInterpolation_eq_of_mem_Icc x hh hi ht]
     push_cast
     congr 2
@@ -241,29 +241,6 @@ theorem exists_continuousMap_IccExtend_eqOn_polygonalInterpolation [TopologicalS
   refine ⟨ContinuousMap.curry ⟨_, hc⟩, fun x t ht ↦ ?_⟩
   rw [hNh] at ht
   rw [IccExtend_of_mem hab _ ht, ContinuousMap.curry_apply, ContinuousMap.coe_mk]
-
-/-- **The cells cover the interval.** For `N ≠ 0`, every time of `[a, a + N * h]` lies in one of
-the `N` cells `[a + k * h, a + (k + 1) * h]`, `k < N`. For `h < 0` the interval is empty, and for
-`h = 0` it is the single cell `{a}`. -/
-theorem exists_lt_mem_Icc_add_natCast_mul (hN : N ≠ 0) (ht : t ∈ Icc a (a + N * h)) :
-    ∃ k < N, t ∈ Icc (a + k * h) (a + (k + 1) * h) := by
-  rcases le_or_gt h 0 with hh | hh
-  · have : (1 : ℝ) ≤ N := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hN
-    refine ⟨0, Nat.pos_of_ne_zero hN, by simpa using ht.1, ?_⟩
-    push_cast
-    nlinarith [ht.2, mul_nonneg (sub_nonneg.2 this) (neg_nonneg.2 hh)]
-  have h0 : 0 ≤ (t - a) / h := div_nonneg (by linarith [ht.1]) hh.le
-  have hfl := (le_div_iff₀ hh).1 (Nat.floor_le h0)
-  have hfl' := (div_lt_iff₀ hh).1 (Nat.lt_floor_add_one ((t - a) / h))
-  refine ⟨min ⌊(t - a) / h⌋₊ (N - 1), by omega, ?_, ?_⟩
-  · have : ((min ⌊(t - a) / h⌋₊ (N - 1) : ℕ) : ℝ) ≤ ⌊(t - a) / h⌋₊ := by
-      exact_mod_cast min_le_left _ _
-    nlinarith
-  · rcases le_total ⌊(t - a) / h⌋₊ (N - 1) with hle | hle
-    · rw [min_eq_left hle]
-      linarith
-    · rw [min_eq_right hle, Nat.cast_sub (by omega), Nat.cast_one, sub_add_cancel]
-      exact ht.2
 
 /-- **Before the first grid time.** For `t ≤ a` only the hat function of the first point is
 nonzero: the interpolation is `x 0` scaled by `max 0 (1 - |t - a| / h)`, which decreases from `1`
@@ -393,7 +370,7 @@ private lemma metricDerivative_of_eqOn_polygonalInterpolation {f : ℝ → E} (h
     (hf : EqOn f (polygonalInterpolation a h N x) (Icc a (a + N * h))) (hk : k < N)
     (ht : t ∈ Ioo (a + k * h) (a + (k + 1) * h)) :
     metricDerivative f t = ‖h⁻¹ • (x (k + 1) - x k)‖ₑ := by
-  have hcell := Icc_add_natCast_mul_subset_Icc a hh.le hk
+  have hcell := Icc_add_mul_subset_Icc_add_mul (a := a) (h := h) hk
   -- Near `t`, the curve is the affine segment of the cell.
   have heq : (fun s ↦ x k + ((s - (a + k * h)) / h) • (x (k + 1) - x k)) =ᶠ[𝓝 t] f := by
     filter_upwards [Icc_mem_nhds ht.1 ht.2] with s hs

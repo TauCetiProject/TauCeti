@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.Real
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.QuadraticForm.LightCone
@@ -257,12 +258,13 @@ theorem isLorentzian_iff_det_toMatrix_neg {ι : Type*} [Fintype ι] [DecidableEq
       exact absurd h (by decide)
     · exact ho.pos
 
-/-- **Determinant criterion in dimension one.** On a one-dimensional space, a symmetric real
-bilinear form is Lorentzian exactly when the determinant of its Gram matrix in a basis `e` is
-negative. -/
+/-- **Determinant criterion in dimension one.** On a one-dimensional space, a real bilinear form is
+Lorentzian exactly when the determinant of its Gram matrix in a basis `e` is negative. Symmetry is
+automatic in dimension one (`LinearMap.BilinForm.isSymm_of_finrank_eq_one`). -/
 theorem isLorentzian_iff_det_toMatrix_neg_of_finrank_eq_one {ι : Type*} [Fintype ι]
-    [DecidableEq ι] (e : Basis ι ℝ V) (hsymm : b.IsSymm) (h : finrank ℝ V = 1) :
+    [DecidableEq ι] (e : Basis ι ℝ V) (h : finrank ℝ V = 1) :
     b.IsLorentzian ↔ (b.toMatrix e).det < 0 := by
+  have hsymm := isSymm_of_finrank_eq_one b h
   have := e.finiteDimensional_of_finite
   rw [isLorentzian_iff_det_toMatrix_neg e hsymm, and_iff_left_iff_imp]
   -- There is no two-dimensional subspace.

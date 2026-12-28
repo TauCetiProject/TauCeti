@@ -5,9 +5,12 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.LongExact
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Torsion
 public import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
 public import Mathlib.GroupTheory.Divisible
+import TauCeti.Algebra.Module.Torsion.Int
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.CoprimeDescent
 
 /-!
 # Vanishing for divisible discrete coefficients
@@ -19,12 +22,35 @@ in particular for the profinite integers.
 
 Degree zero is excluded: the invariants of a trivial divisible module need not vanish.
 
+In degree two the file also proves a criterion that treats one prime at a time. Let `B` be a
+discrete module over a compact group `G`. The group `H²(G, B)` is torsion, so it vanishes as soon
+as multiplication by each prime `p` is injective on it
+(`IsAddTorsion.subsingleton_of_forall_prime_injective`). This can be tested on
+an open subgroup `U` of index prime to `p`. If `0 → A → B → B → 0` is an exact sequence of
+`U`-modules with multiplication by `p` as second map, the test is the surjectivity of the
+connecting map `H¹(U, B) → H²(U, A)`. Tate's proof that `H²(G_F, ℚ/ℤ) = 0` for a number field `F`
+has this form, with `U` the absolute Galois group of `F(μ_p)`.
+
+The condition can fail: for `G = ℤ/2 × ℤ/2`, `B = ℚ/ℤ` with trivial action and `p = 2`, only
+`U = G` has odd index, and `H²(G, ℚ/ℤ) = ℤ/2`. The connecting map goes from
+`H¹(G, ℚ/ℤ) = (ℤ/2)²` to `H²(G, ℤ/2) = (ℤ/2)³`.
+
+## Main results
+
+* `subsingleton_continuousCohomology_of_divisible_of_forall_isAddTorsion`, in the namespace
+  `TauCeti.ContinuousCohomology`: vanishing for torsion modules implies vanishing
+  for divisible modules.
+* `TauCeti.ContCohomology.subsingleton_H2_of_forall_prime_explicitDelta1_surjective`: the
+  criterion with connecting maps on open subgroups of index prime to `p`.
+
 ## References
 
 * J.-P. Serre, *Local Fields*, Chapter XIII, §1, Proposition 2, for the divisible-coefficient
   calculation for the profinite integers.
 * J. Neukirch, A. Schmidt and K. Wingberg, *Cohomology of Number Fields*, 2nd ed.,
-  (1.3.2) and (1.6.1), for the long exact sequence and torsion in positive degrees.
+  (1.3.2), (1.5.7) and (1.6.1), for the long exact sequence, the composite of restriction and
+  corestriction, and torsion in positive degrees.
+* S. Patrikis, *Variations on a theorem of Tate*, Theorem 2.1.1, for the proof of Tate's theorem.
 -/
 
 public section
@@ -82,3 +108,34 @@ theorem subsingleton_continuousCohomology_of_divisible_of_forall_isAddTorsion (n
     TopModuleCat.hom_id, ContinuousLinearMap.id_apply, _root_.map_zero] using hx
 
 end TauCeti.ContinuousCohomology
+
+namespace TauCeti.ContCohomology
+
+universe u v
+
+variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+  {B : Type u} [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B]
+  [DistribMulAction G B] [ContinuousSMul G B]
+
+/-- **A criterion for `H²(G, B) = 0`, one prime at a time.** Let `G` be a compact group and `B` a
+discrete `G`-module. For each prime `p` let `U p` be an open subgroup of index prime to `p`, and
+let `0 → A p → B → B → 0` be an exact sequence of discrete `U p`-modules with multiplication by
+`p` as second map, so that `A p` is a model of `B[p]`. If each connecting map
+`H¹(U p, B) → H²(U p, A p)` is surjective, then `H²(G, B) = 0`. -/
+theorem subsingleton_H2_of_forall_prime_explicitDelta1_surjective
+    {U : Nat.Primes → Subgroup G} (hU : ∀ p, IsOpen (U p : Set G))
+    (hindex : ∀ p, (U p).index.Coprime p)
+    {A : Nat.Primes → Type v} [∀ p, AddCommGroup (A p)] [∀ p, TopologicalSpace (A p)]
+    [∀ p, DiscreteTopology (A p)] [∀ p, DistribMulAction (U p) (A p)]
+    [∀ p, ContinuousSMul (U p) (A p)]
+    (S : ∀ p, DiscreteShortExact (U p) (A p) B B) (hS : ∀ p b, (S p).proj b = (p : ℕ) • b)
+    (hδ : ∀ p, Function.Surjective (S p).explicitDelta1) :
+    Subsingleton (H2 G B) := by
+  have h (p : Nat.Primes) : Function.Injective fun x : H2 G B ↦ (p : ℕ) • x := by
+    have := (U p).quotient_finite_of_isOpen (hU p)
+    have : (U p).FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+    exact (U p).nsmul_H2_injective_of_coprime_index (hU p) (hindex p)
+      (((S p).nsmul_H2_injective_iff_explicitDelta1_surjective (hS p)).2 (hδ p))
+  exact (isAddTorsion_H2 G B).subsingleton_of_forall_prime_injective fun p hp ↦ h ⟨p, hp⟩
+
+end TauCeti.ContCohomology

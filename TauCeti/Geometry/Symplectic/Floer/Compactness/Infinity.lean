@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Basic
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.RemovableSingularity
 public import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import Mathlib.Analysis.Calculus.Deriv.Inv
@@ -71,7 +71,7 @@ differentiable map `e : M → F`, such as the Whitney embedding.
 
 * Holomorphy extends across a single point of a `C¹` map, since both sides of the equation
   `∂ₜv = J₀(v) ∂ₛv` in the chart at its value there are continuous
-  (`TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_zero_of_forall_ne`). Hence `w` is
+  (`TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_of_forall_ne`). Hence `w` is
   `J₀`-holomorphic on all of `Ω`, the point at infinity included
   (`TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_zero_of_eq_comp_inv`).
 * The area of `w` over `Ω` is at most the area of `u` outside the disc of radius `T`
@@ -81,8 +81,8 @@ differentiable map `e : M → F`, such as the Whitney embedding.
   the namespace `TauCeti.SmoothTwoForm`): as above, with no condition on where the maps take
   their values; the maps converge locally uniformly after applying `e`, and pointwise in `M`.
   This is the compactness theorem in a closed manifold
-  (`TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`) for the unperturbed equation of `J₀` on
-  the closed disc of radius `T⁻¹`.
+  (`TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`) for the unperturbed equation of `J₀`
+  on the closed disc of radius `T⁻¹`.
 * Bubbling data in the chart at `∞` carry back to the exterior `‖z‖ > r` of the plane chart along
   the inversion, which exchanges it with the punctured disc `0 < ‖y‖ < r⁻¹`: concentration of
   area at finitely many points, local bounds on the area densities, and local uniform convergence
@@ -92,7 +92,8 @@ differentiable map `e : M → F`, such as the Whitney embedding.
 For maps into a closed manifold `M` the `C³` regularity of `wₖ` at `0` follows from the hypotheses
 on `uₖ` once these are `C¹` outside the disc of radius `T`, by the removal of finite-energy
 punctures in a closed manifold
-(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_contMDiffOn_update_of_finite_energy`, in
+(in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
+`exists_contMDiffOn_update_of_isComplexLinearMap_perturbedMFDeriv_zero_of_finite_energy`, from
 `TauCeti.Geometry.Symplectic.Floer.Compactness.RemovableSingularity`) applied in the chart at
 infinity, where the inversion `y ↦ y⁻¹` carries the neighbourhoods of infinity to the punctured
 neighbourhoods of `0` (`TauCeti.Complex.tendsto_realChart_inv_cocompact`).
@@ -312,56 +313,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M}
   {u w : ℝ × ℝ → M} {Ω : Set (ℝ × ℝ)} {T : ℝ}
 
-/-- **Holomorphy extends across a point.** Let `w` be `C¹` on an open set `Ω` of `ℝ × ℝ`, with
-values in a manifold `M`, and holomorphic for a smooth almost complex structure `J₀` on `M` at
-every point of `Ω` except possibly `y₀ ∈ Ω`, in the form of the Floer equation with zero
-perturbation. Then `w` is `J₀`-holomorphic at `y₀` as well: in the chart at `w y₀`, both sides of
-the equation `∂ₜv = J₀(v) ∂ₛv` for `v = φ ∘ w` are continuous. -/
-theorem isComplexLinearMap_perturbedMFDeriv_zero_of_forall_ne
-    (ω : SmoothTwoForm I M) (J₀ : SmoothAlmostComplexStructure I M) (hΩ : IsOpen Ω)
-    (hw : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 w Ω) {y₀ : ℝ × ℝ} (hy₀ : y₀ ∈ Ω)
-    (h : ∀ y ∈ Ω, y ≠ y₀ → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J₀.almostComplexStructureAt (w y))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) w y).toLinearMap) :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J₀.almostComplexStructureAt (w y₀))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) w y₀).toLinearMap := by
-  set α := w y₀
-  set φ := extChartAt I α
-  set U : Set (ℝ × ℝ) := Ω ∩ w ⁻¹' φ.source
-  have hU : IsOpen U := hw.continuousOn.isOpen_inter_preimage hΩ (isOpen_extChartAt_source α)
-  have hy₀U : y₀ ∈ U := ⟨hy₀, mem_extChartAt_source α⟩
-  have hv : ContDiffOn ℝ 1 (φ ∘ w) U := contMDiffOn_iff_contDiffOn.1 <|
-    (contMDiffOn_extChartAt (n := 1)).comp (hw.mono inter_subset_left)
-      fun y hy ↦ by rw [mem_preimage, ← extChartAt_source I]; exact hy.2
-  have hdv : ContinuousOn (fderiv ℝ (φ ∘ w)) U := hv.continuousOn_fderiv_of_isOpen hU le_rfl
-  -- The equation at `y ∈ U` in the chart: `∂ₜv = J₀(v) ∂ₛv`.
-  have hiff (y : ℝ × ℝ) (hy : y ∈ U) :
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J₀.almostComplexStructureAt (w y))
-        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) w y).toLinearMap ↔
-      fderiv ℝ (φ ∘ w) y stdComplexLineImag =
-        J₀.inChart α (φ (w y)) (fderiv ℝ (φ ∘ w) y stdComplexLineReal) := by
-    have hwy : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I w y :=
-      ((hw.mono inter_subset_left).mdifferentiableOn one_ne_zero).mdifferentiableAt (hU.mem_nhds hy)
-    simpa only [hamiltonianVectorFieldInChartAt_zero, Pi.zero_apply, sub_zero,
-      almostComplexInChartAt_almostComplexStructureAt] using
-      ω.isComplexLinearMap_perturbedMFDeriv_iff_fderiv_extChartAt_comp_stdComplexLineImag_sub
-      (Ks := fun _ _ ↦ 0) (Kt := fun _ _ ↦ 0) (J := fun _ ↦ J₀.almostComplexStructureAt) hwy hy.2
-  -- Both sides are continuous on `U` and agree off `y₀`, hence at `y₀`.
-  have hcont₁ : ContinuousAt (fun y ↦ fderiv ℝ (φ ∘ w) y stdComplexLineImag) y₀ :=
-    ((hdv.clm_apply continuousOn_const).continuousAt (hU.mem_nhds hy₀U))
-  have hcont₂ : ContinuousAt
-      (fun y ↦ J₀.inChart α (φ (w y)) (fderiv ℝ (φ ∘ w) y stdComplexLineReal)) y₀ := by
-    refine ContinuousOn.continuousAt ?_ (hU.mem_nhds hy₀U)
-    refine ContinuousOn.clm_apply ?_ (hdv.clm_apply continuousOn_const)
-    exact (J₀.contDiffOn_inChart (x := α)).continuousOn.comp hv.continuousOn
-      fun y hy ↦ φ.map_source hy.2
-  have hev : (fun y ↦ fderiv ℝ (φ ∘ w) y stdComplexLineImag) =ᶠ[𝓝[≠] y₀]
-      fun y ↦ J₀.inChart α (φ (w y)) (fderiv ℝ (φ ∘ w) y stdComplexLineReal) := by
-    filter_upwards [nhdsWithin_le_nhds (hU.mem_nhds hy₀U), self_mem_nhdsWithin] with y hy hne
-    exact (hiff y hy).1 (h y hy.1 hne)
-  exact (hiff y₀ hy₀U).2 (tendsto_nhds_unique (hcont₁.tendsto.mono_left nhdsWithin_le_nhds)
-    ((hcont₂.tendsto.mono_left nhdsWithin_le_nhds).congr' hev.symm))
-
 /-- **Holomorphy at the point at infinity, in a manifold.** Let `u` be differentiable and
 `J₀`-holomorphic at every point `z` with `‖z‖ > T`, in complex coordinates, for a smooth almost
 complex structure `J₀` on `M`, in the form of the Floer equation with zero perturbation. Let `w` be
@@ -398,8 +349,11 @@ theorem isComplexLinearMap_perturbedMFDeriv_zero_of_eq_comp_inv
     rwa [perturbationPullback_zero, perturbationPullback_zero] at h
   by_cases hy0 : y = 0
   · subst hy0
-    exact isComplexLinearMap_perturbedMFDeriv_zero_of_forall_ne ω J₀ hΩ hw hy
-      fun y' hy' hne ↦ hoff y' hy' hne
+    exact ω.isComplexLinearMap_perturbedMFDeriv_of_forall_ne hΩ
+      ((contDiffOn_almostComplexInChartAt_const J₀ _ (n := 0)).continuousOn.mono
+        (prod_mono (subset_univ _) subset_rfl))
+      (contDiffOn_hamiltonianVectorFieldInChartAt_zero ω _ (n := 0)).continuousOn
+      (contDiffOn_hamiltonianVectorFieldInChartAt_zero ω _ (n := 0)).continuousOn hw hy hoff
   · exact hoff y hy hy0
 
 omit [FiniteDimensional ℝ E] in
@@ -688,19 +642,16 @@ theorem IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_
 
 open Classical in
 /-- **A finite-energy plane in a closed manifold extends across infinity.** Let `ω` be a
-nondegenerate two-form on a closed manifold `M` taming a smooth almost complex structure `J₀`,
-uniformly tame with respect to an injective differentiable map `e : M → F`. Let `u` be `C¹` and
+nondegenerate two-form on a closed Hausdorff manifold `M` taming a smooth almost complex structure
+`J₀`. Let `u` be `C¹` and
 `J₀`-holomorphic at every point `z` with `‖z‖ > T`, in complex coordinates, with integrable area
 density `ω(∂ₛu, ∂ₜu)` on that exterior. Then `u` has a limit `q ∈ M` at infinity, and its
 expression `y ↦ u(y⁻¹)` in the chart at infinity, filled with `q` at `0`, is smooth and
 `J₀`-holomorphic on the disc `‖y‖ < T⁻¹`, the point at infinity included. For
 `T ≤ 0` the disc is empty. -/
-theorem IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv
+theorem IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv [T2Space M]
     (hω : ω.IsNondegenerate) (J₀ : SmoothAlmostComplexStructure I M)
-    (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x)) {e : M → F}
-    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {c : ℝ} (hc : 0 < c)
-    (hJc : ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
-      hω.symplecticFormAt x v (J₀.almostComplexStructureAt x v))
+    (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x))
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u (equivRealProdCLM.symm ⁻¹' (closedBall 0 T)ᶜ))
     (hhol : ∀ z ∈ equivRealProdCLM.symm ⁻¹' (closedBall 0 T)ᶜ,
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J₀.almostComplexStructureAt (u z))
@@ -742,9 +693,10 @@ theorem IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv
     rw [mem_ball_zero_iff] at hy
     rw [mem_preimage, mem_ball_zero_iff]
     linarith [norm_equivRealProdCLM_symm_le_two_mul y]
-  obtain ⟨q, hq, hcont⟩ := hω.exists_contMDiffOn_update_of_finite_energy J₀ hJ₀ he he_inj hc hJc
-    hρ (hwD1.mono (sdiff_subset_sdiff_left hBD)) (fun y hy ↦ hholw y ⟨hBD hy.1, hy.2⟩)
-    (hintw isOpen_ball hBD)
+  obtain ⟨q, hq, hcont, -⟩ :=
+    hω.exists_contMDiffOn_update_of_isComplexLinearMap_perturbedMFDeriv_zero_of_finite_energy
+      J₀ hJ₀ hρ (hwD1.mono (sdiff_subset_sdiff_left hBD))
+      (fun y hy ↦ hholw y ⟨hBD hy.1, hy.2⟩) (hintw isOpen_ball hBD)
   -- The filled map is smooth on `D`: at `0` by the removal of singularities, elsewhere it is `w`.
   have hcontD : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (update w 0 q) D :=
     contMDiffOn_update_of_contMDiffOn_diff_singleton hDo hwD
@@ -811,10 +763,12 @@ theorem
   obtain ⟨δ, hδ, hconv⟩ :=
     hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_inv J₀ hJ₀ he he_inj hc
       hJc T
+  have : T2Space M :=
+    .of_injective_continuous he_inj (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt)
   refine ⟨δ, hδ, fun Ω u E hΩ hΩT hu hhol hint hE ↦ ?_⟩
   choose q hlim hw _ using fun k ↦
-    hω.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv J₀ hJ₀ he he_inj hc hJc
-      (hu k) (hhol k) (hint k)
+    hω.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv J₀ hJ₀ (hu k)
+      (hhol k) (hint k)
   have hw3 (k : ℕ) := (hw k).of_le (WithTop.coe_le_coe.2 (le_top (a := (3 : ℕ∞))))
   have hSo : IsOpen (equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) T)ᶜ) :=
     isClosed_closedBall.isOpen_compl.preimage equivRealProdCLM.symm.continuous

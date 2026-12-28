@@ -20,6 +20,7 @@ The base ring `R` is any ring, and `omega` ranges over any scalars `S` acting on
 * `LinearPMap.subScalar`: the operator `A - omega I` on the domain of `A`.
 * `LinearPMap.subScalar_domain`: scalar shifts preserve the domain.
 * `LinearPMap.subScalar_apply`: pointwise evaluation of a scalar shift.
+* `LinearPMap.mem_graph_subScalar_iff`: the graph of a scalar shift.
 * `LinearPMap.mem_ker_subScalar_iff`: the kernel of `A - omega I` consists of the vectors of the
   domain of `A` on which `A` acts by `omega`; `LinearPMap.mem_ker_subScalar_iff_mem_graph` states
   this as `(x, omega • x)` lying on the graph of `A`.
@@ -60,6 +61,13 @@ theorem subScalar_apply (A : X →ₗ.[R] X) (omega : S) (x : (subScalar A omega
   -- Unfold the domain-preserving `VAdd` so both sides use its definitionally equal subtype.
   change -(omega • (x : X)) + A x = A x - omega • (x : X)
   exact neg_add_eq_sub _ _
+
+/-- A pair `(x, y)` lies on the graph of `A - omega I` exactly when `(x, y + omega • x)` lies on the
+graph of `A`. -/
+theorem mem_graph_subScalar_iff {A : X →ₗ.[R] X} {omega : S} {x y : X} :
+    (x, y) ∈ (subScalar A omega).graph ↔ (x, y + omega • x) ∈ A.graph := by
+  simp only [mem_graph_iff, Subtype.exists, subScalar_domain, subScalar_apply, sub_eq_iff_eq_add,
+    exists_and_left, exists_eq_left]
 
 /-- The kernel of `A - omega I` consists of the vectors `x` of the domain of `A` with
 `A x = omega • x`. -/

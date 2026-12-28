@@ -12,8 +12,9 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orthogonal
 # The root-level exchange step
 
 Right multiplication by a simple reflection changes the number of positive roots sent to
-negative roots by exactly one. Reflection bijects the two inversion sets away from its defining
-simple root, while that root itself changes sides.
+negative roots by exactly one. By `TauCeti.ncard_inversions_mul_inv` the inversions of `w s` are as
+many as the elements of the symmetric difference of the inversions of `w` and those of `s`, and the
+defining simple root is the only inversion of `s`.
 
 This is the exchange step that underlies the Coxeter presentation of a Weyl group and the later
 identification of Coxeter length with the number of inversions.
@@ -40,6 +41,8 @@ public section
 
 namespace TauCeti
 
+open Set
+
 universe u v w x
 
 variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
@@ -49,40 +52,6 @@ variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
 variable [CharZero R] (b : P.Base)
 
 variable [Finite ι] [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
-
-/-- Membership criterion for the punctured inversion sets: a positive root other than the
-reflecting one stays positive and away from it, so only its image needs to be negative. -/
-private lemma reflectionPerm_mem_inversions_sdiff (v : P.weylGroup) {i j : ι}
-    (hi : i ∈ b.support) (hj : b.IsPos j) (hji : j ≠ i)
-    (hneg : ¬ b.IsPos (P.weylGroupToPerm v (P.reflectionPerm i j))) :
-    P.reflectionPerm i j ∈ inversions P b v \ {i} :=
-  ⟨(mem_inversions P b _ _).mpr ⟨hj.reflectionPerm hi hji, hneg⟩, by
-    simpa using reflectionPerm_ne_of_mem_posRoots P b hi ((mem_posRoots P b j).mpr hj)⟩
-
-/-- Away from the distinguished simple root, reflection bijects the inversion sets before and
-after right multiplication by that simple reflection. -/
-private noncomputable def puncturedInversionsEquiv {i : ι} (hi : i ∈ b.support) :
-    ↥(inversions P b (w * RootPairing.weylGroup.ofIdx P i) \ {i}) ≃
-      ↥(inversions P b w \ {i}) where
-  toFun x := ⟨P.reflectionPerm i x.val, by
-    obtain ⟨hx, hxi⟩ := x.property
-    have hx' := (mem_inversions P b _ _).mp hx
-    refine reflectionPerm_mem_inversions_sdiff P b w hi hx'.1 (by simpa using hxi) ?_
-    rw [RootPairing.weylGroupToPerm_mul_ofIdx_apply] at hx'
-    exact hx'.2⟩
-  invFun x := ⟨P.reflectionPerm i x.val, by
-    obtain ⟨hx, hxi⟩ := x.property
-    have hx' := (mem_inversions P b _ _).mp hx
-    refine reflectionPerm_mem_inversions_sdiff P b (w * RootPairing.weylGroup.ofIdx P i) hi
-      hx'.1 (by simpa using hxi) ?_
-    rw [RootPairing.weylGroupToPerm_mul_ofIdx_apply, P.reflectionPerm_self]
-    exact hx'.2⟩
-  left_inv x := by
-    apply Subtype.ext
-    exact P.reflectionPerm_self i x.val
-  right_inv x := by
-    apply Subtype.ext
-    exact P.reflectionPerm_self i x.val
 
 omit [Finite ι] [IsDomain R] [P.IsCrystallographic] [P.IsReduced] in
 /-- Right multiplication by the reflection in a positive root toggles whether that root is an
@@ -96,28 +65,15 @@ lemma mem_inversions_mul_ofIdx_iff_not_mem {i : ι} (hi : b.IsPos i) :
     RootPairing.weylGroupToPerm_mul_ofIdx_apply, ← RootPairing.indexNeg_neg,
     RootPairing.weylGroupToPerm_neg, RootPairing.Base.IsPos.neg_iff_not]
 
-/-- The punctured inversion sets have the same size before and after right multiplication by a
-simple reflection. -/
-private lemma ncard_inversions_mul_ofIdx_sdiff {i : ι} (hi : i ∈ b.support) :
-    (inversions P b (w * RootPairing.weylGroup.ofIdx P i) \ {i}).ncard =
-      (inversions P b w \ {i}).ncard :=
-  Set.ncard_congr' (puncturedInversionsEquiv P w b hi)
-
 /-- Right multiplication by a simple reflection whose simple root is **not** yet an inversion
 raises the number of inversions by one. -/
 theorem ncard_inversions_mul_ofIdx_of_notMem {i : ι} (hi : i ∈ b.support)
     (hiw : i ∉ inversions P b w) :
     (inversions P b (w * RootPairing.weylGroup.ofIdx P i)).ncard =
       (inversions P b w).ncard + 1 := by
-  have hiws : i ∈ inversions P b (w * RootPairing.weylGroup.ofIdx P i) :=
-    (mem_inversions_mul_ofIdx_iff_not_mem P w b (b.isPos_of_mem_support hi)).mpr hiw
-  calc
-    (inversions P b (w * RootPairing.weylGroup.ofIdx P i)).ncard =
-        (inversions P b (w * RootPairing.weylGroup.ofIdx P i) \ {i}).ncard + 1 :=
-      (Set.ncard_sdiff_singleton_add_one hiws).symm
-    _ = (inversions P b w \ {i}).ncard + 1 :=
-      congrArg (· + 1) (ncard_inversions_mul_ofIdx_sdiff P w b hi)
-    _ = (inversions P b w).ncard + 1 := by rw [Set.sdiff_singleton_eq_self hiw]
+  rw [← RootPairing.weylGroup.ofIdx_inv_eq P i, ncard_inversions_mul_inv, inversions_ofIdx P b hi,
+    (disjoint_singleton_right.mpr hiw).symmDiff_eq_sup, union_singleton,
+    ncard_insert_of_notMem hiw]
 
 /-- Right multiplication by a simple reflection whose simple root is already an inversion lowers
 the number of inversions by one. -/
@@ -125,15 +81,8 @@ theorem ncard_inversions_mul_ofIdx_of_mem {i : ι} (hi : i ∈ b.support)
     (hiw : i ∈ inversions P b w) :
     (inversions P b (w * RootPairing.weylGroup.ofIdx P i)).ncard + 1 =
       (inversions P b w).ncard := by
-  have hiws : i ∉ inversions P b (w * RootPairing.weylGroup.ofIdx P i) := fun h ↦
-    (mem_inversions_mul_ofIdx_iff_not_mem P w b (b.isPos_of_mem_support hi)).mp h hiw
-  calc
-    (inversions P b (w * RootPairing.weylGroup.ofIdx P i)).ncard + 1 =
-        (inversions P b (w * RootPairing.weylGroup.ofIdx P i) \ {i}).ncard + 1 := by
-          rw [Set.sdiff_singleton_eq_self hiws]
-    _ = (inversions P b w \ {i}).ncard + 1 :=
-      congrArg (· + 1) (ncard_inversions_mul_ofIdx_sdiff P w b hi)
-    _ = (inversions P b w).ncard := Set.ncard_sdiff_singleton_add_one hiw
+  rw [← RootPairing.weylGroup.ofIdx_inv_eq P i, ncard_inversions_mul_inv, inversions_ofIdx P b hi,
+    symmDiff_of_ge (singleton_subset_iff.mpr hiw), ncard_sdiff_singleton_add_one hiw]
 
 /-- Right multiplication by a simple reflection changes the number of inversions by exactly
 one. -/

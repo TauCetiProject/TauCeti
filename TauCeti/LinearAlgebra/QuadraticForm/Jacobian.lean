@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.MvPolynomial.Dehomogenization
 public import TauCeti.RingTheory.Smooth.Hypersurface
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.MvPolynomial.Tower
-import TauCeti.RingTheory.MvPolynomial.Quotient.Fiber
+import TauCeti.RingTheory.MvPolynomial.Quotient.Fiber.Basic
 
 /-!
 # The Jacobian criterion for a projective quadric

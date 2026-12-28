@@ -6,6 +6,7 @@ Authors: Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Connection.Evaluation
+public import TauCeti.RingTheory.Derivation.LogDeriv
 public import TauCeti.RingTheory.Derivation.PPow
 
 /-!
@@ -28,7 +29,9 @@ linear over the algebra and kills horizontal sections, it vanishes as soon as th
 sections span the module, for instance when the module has a basis of horizontal sections
 (`pCurvature_eq_zero_of_span_eq_top`). For a connection on the algebra itself, it vanishes as soon
 as it kills a non-zero-divisor, for instance a horizontal unit `u` as for `d - du/u`
-(`pCurvature_eq_zero_of_mem_nonZeroDivisors_of_apply_eq_zero`).
+(`pCurvature_eq_zero_of_mem_nonZeroDivisors_of_apply_eq_zero`, specialized to
+`pCurvature_rankOneConnection_neg_logDeriv`), and in particular for the canonical connection
+`(A, d)` (`pCurvature_moduleConnection`).
 
 * N. M. Katz, *Nilpotent connections and the monodromy theorem*, (5.0.4)–(5.0.9) and
   Proposition 5.2.
@@ -122,6 +125,26 @@ theorem pCurvature_eq_zero_of_mem_nonZeroDivisors_of_apply_eq_zero
     hlin ▸ c.pCurvature_apply_eq_zero_of_apply_eq_zero p D hc
   exact LinearMap.ext_ring ((mul_left_mem_nonZeroDivisors_eq_zero_iff hu).mp h)
 
+/-- The canonical connection `(A, d)` on the scalar module has vanishing `p`-curvature. -/
+@[simp]
+theorem pCurvature_moduleConnection (p : ℕ) [ExpChar A p] (D : Derivation R A A) :
+    (KaehlerDifferential.D R A).moduleConnection.pCurvature p D = 0 :=
+  pCurvature_eq_zero_of_mem_nonZeroDivisors_of_apply_eq_zero _ p (one_mem _) (by simp) D
+
+/-- For a unit `u : Aˣ`, the logarithmic rank-one connection
+`(KaehlerDifferential.D R A).rankOneConnection (-(KaehlerDifferential.D R A).logDeriv (.ofMul u))`
+(with one-form `-du/u`) annihilates `u` and therefore has vanishing `p`-curvature along every
+derivation `D` (the global logarithmic-form direction of Katz 1972, Corollary 7.1.3). -/
+-- Not `@[simp]`: `Derivation.logDeriv_apply` simplifies the LHS first (fails `simpNF`).
+theorem pCurvature_rankOneConnection_neg_logDeriv (p : ℕ) [ExpChar A p] (u : Aˣ)
+    (D : Derivation R A A) :
+    ((KaehlerDifferential.D R A).rankOneConnection
+      (-(KaehlerDifferential.D R A).logDeriv (.ofMul u))).pCurvature p D = 0 := by
+  refine pCurvature_eq_zero_of_mem_nonZeroDivisors_of_apply_eq_zero _ p
+    u.isUnit.mem_nonZeroDivisors ?_ D
+  rw [Derivation.rankOneConnection_apply, TensorProduct.tmul_neg, Derivation.logDeriv_apply,
+    ← TensorProduct.smul_tmul, smul_eq_mul, Units.inv_mul, add_neg_cancel]
+
 variable {N : Type*} [AddCommGroup N] [Module A N] [Module R N] [IsScalarTower R A N]
 
 variable {c} in
@@ -134,5 +157,17 @@ theorem IsHorizontal.pCurvature {c' : ModuleConnection (KaehlerDifferential.D R 
     Module.End.commute_pow_left_of_commute (LinearMap.ext (hf.evalDerivation D)) p
   rw [pCurvature_apply, pCurvature_apply, map_sub, hf.evalDerivation]
   exact congrArg (· - _) (LinearMap.congr_fun hpow m)
+
+/-- Along a surjective horizontal linear map `f : M →ₗ[A] N`, `c'.pCurvature p D` vanishes if and
+only if `c.pCurvature p D` maps `M` into `LinearMap.ker f`. -/
+theorem IsHorizontal.pCurvature_eq_zero_iff_of_surjective {N : Type*} [AddCommGroup N]
+    [Module A N] [Module R N] [IsScalarTower R A N]
+    {c : ModuleConnection (KaehlerDifferential.D R A) M}
+    {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal c' f) (hs : Function.Surjective f)
+    (p : ℕ) [ExpChar A p] (D : Derivation R A A) :
+    c'.pCurvature p D = 0 ↔ ∀ m : M, c.pCurvature p D m ∈ LinearMap.ker f := by
+  rw [LinearMap.ext_iff, hs.forall]
+  simp only [LinearMap.zero_apply, LinearMap.mem_ker, hf.pCurvature p D]
 
 end TauCeti.ModuleConnection

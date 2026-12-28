@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
+public import TauCeti.Algebra.Lie.Hom
 
 /-!
 # The adjoint action on the cotangent-dual Lie algebra
@@ -20,6 +21,8 @@ convolution conjugation, so it preserves the Lie bracket.
 
 * `Derivation.adjointLieEquiv`: every algebra-valued point acts by Lie algebra
   automorphisms on the scalar-extended tangent space.
+* `Derivation.adjointLieAut`: this action as a group homomorphism, for an unbundled coefficient
+  algebra; `Derivation.rTensor_adjointLieAut` is its naturality in that algebra.
 * `Derivation.adjointActionHom_bracket`: the established adjoint action preserves brackets.
 * `Derivation.endOfPoint_adjointComodule_bracket`: so does the point action of the adjoint
   comodule.
@@ -39,7 +42,7 @@ namespace Derivation
 
 open TauCeti
 
-universe u v w
+universe u v w x
 
 variable {R : Type u} {H : Type v} [CommRing R] [CommRing H] [HopfAlgebra R H]
 variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
@@ -154,5 +157,50 @@ theorem adjointLieEquiv_symm
     (adjointLieEquiv_mul (R := R) (H := H) A g g⁻¹)
   simpa only [mul_inv_cancel, adjointLieEquiv_one, one_apply_eq_self,
     LieEquiv.trans_apply] using h
+
+variable (R H) in
+/-- **The adjoint action** of the points of an affine group with values in a commutative `R`-algebra
+`B` on the scalar-extended tangent space `B ⊗[R] 𝔤`, as a group homomorphism into its Lie algebra
+automorphisms: `Derivation.adjointLieEquiv` for an unbundled coefficient algebra. -/
+noncomputable def adjointLieAut (B : Type w) [CommRing B] [Algebra R B] :
+    WithConv (H →ₐ[R] B) →*
+      (B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H) ≃ₗ⁅B⁆
+        B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) where
+  toFun := adjointLieEquiv (CommAlgCat.of R B)
+  map_one' := adjointLieEquiv_one _
+  map_mul' g h := adjointLieEquiv_mul (CommAlgCat.of R B) g h
+
+/-- The adjoint action is the adjoint Lie automorphism over the bundled coefficient algebra. -/
+theorem adjointLieAut_apply {B : Type w} [CommRing B] [Algebra R B] (g : WithConv (H →ₐ[R] B)) :
+    adjointLieAut R H B g = adjointLieEquiv (CommAlgCat.of R B) g :=
+  (rfl)
+
+/-- The comparison of `B ⊗[R] 𝔤` with the `B`-valued tangent vectors intertwines the adjoint
+actions of a point. -/
+@[simp]
+theorem tangentScalarExtensionEquiv_adjointLieAut {B : Type w} [CommRing B] [Algebra R B]
+    (g : WithConv (H →ₐ[R] B)) (u : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    tangentScalarExtensionEquiv (R := R) (A := H) (B := B) (adjointLieAut R H B g u) =
+      adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g)
+        (tangentScalarExtensionEquiv (R := R) (A := H) (B := B) u) := by
+  rw [adjointLieAut_apply, adjointLieEquiv_apply]
+  exact (tangentScalarExtensionEquiv_adjointActionHom (CommAlgCat.of R B) g u).trans
+    (by rw [pointInCounitAlgebra_eq_pointsMulEquiv_symm])
+
+/-- For a commutative group the adjoint action is trivial. -/
+theorem adjointLieAut_eq_one_of_isCocomm [Coalgebra.IsCocomm R H] {B : Type w} [CommRing B]
+    [Algebra R B] (g : WithConv (H →ₐ[R] B)) : adjointLieAut R H B g = 1 :=
+  LieEquiv.ext fun u ↦ (tangentScalarExtensionEquiv (R := R) (A := H) (B := B)).injective <| by
+    rw [tangentScalarExtensionEquiv_adjointLieAut, adDerivation_eq_self_of_isCocomm,
+      one_apply_eq_self]
+
+/-- The adjoint action is natural in the coefficient algebra. -/
+theorem rTensor_adjointLieAut {B : Type w} {C : Type x} [CommRing B] [Algebra R B] [CommRing C]
+    [Algebra R C] (φ : B →ₐ[R] C) (g : WithConv (H →ₐ[R] B))
+    (u : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    φ.toLinearMap.rTensor _ (adjointLieAut R H B g u) =
+      adjointLieAut R H C (AlgHom.mapValue φ g) (φ.toLinearMap.rTensor _ u) := by
+  rw [adjointLieAut_apply, adjointLieAut_apply, adjointLieEquiv_apply, adjointLieEquiv_apply]
+  exact rTensor_adjointActionHom (R := R) (A := CommAlgCat.of R B) (B := CommAlgCat.of R C) φ g u
 
 end Derivation

@@ -135,9 +135,8 @@ private theorem cohomologyMap_unitHom_mk_eq_iff (s : S)
     D.isDGAlgebra_trivSqZeroExtDifferential.unitHom.cohomologyMap
         (Ideal.Quotient.mk _ ⟨s, by simp⟩) = Ideal.Quotient.mk _ z ↔
       ∃ r : R, inr (D r) = inl (algebraMap S R s) - (z : tsze R M) := by
-  rw [DGAlgHom.cohomologyMap_mk, Ideal.Quotient.eq, TwoSidedIdeal.mem_asIdeal,
-    IsDGAlgebra.mem_boundaries]
-  simp only [LinearMap.mem_range, trivSqZeroExtDifferential_apply, AddSubgroupClass.coe_sub,
+  rw [DGAlgHom.cohomologyMap_mk, IsDGAlgebra.quotientMk_eq_quotientMk_iff]
+  simp only [LinearMap.mem_range, trivSqZeroExtDifferential_apply,
     DGAlgHom.cyclesMap_apply_coe, IsDGAlgebra.unitHom_apply, algebraMap_eq_inl']
   exact ⟨fun ⟨y, hy⟩ ↦ ⟨y.fst, hy⟩, fun ⟨r, hr⟩ ↦ ⟨inl r, hr⟩⟩
 

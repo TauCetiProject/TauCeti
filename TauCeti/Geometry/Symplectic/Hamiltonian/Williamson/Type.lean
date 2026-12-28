@@ -229,7 +229,7 @@ private theorem IsDarbouxBasis.exists_abs_eq (hb : ω.IsDarbouxBasis b) {z : ℂ
     (hAw : ω.hamiltonianEnd (∑ i, c i • williamsonBlocks b u i) w = z.im • v + z.re • w) :
     ∃ j, |c (.inr (j, 0))| = z.re ∧ |c (.inr (j, 1))| = z.im := by
   obtain ⟨φ, ψ, p, q, hφ, hψ, hφψ, hblock⟩ := hb.exists_covector c hv
-  obtain ⟨rfl, hq⟩ := End.eq_and_sq_eq_of_apply_eq_smul_sub_smul hφ hψ hz.2.ne' hAv hAw hφψ
+  obtain ⟨rfl, hq⟩ := End.eq_and_sq_eq_of_apply_eq_smul_sub_smul hφ hψ hAv hAw hφψ
   rcases hblock with ⟨k, -, hp, -⟩ | ⟨k, -, -, rfl⟩ | ⟨j, hp, rfl⟩
   · exact absurd hp hz.1.ne'
   · nlinarith [hz.2]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Submodule.Pointwise
 public import TauCeti.Algebra.Module.ZLattice.Determinant
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Trivial
 
 /-!
 # Scaling a lattice
@@ -49,6 +50,8 @@ first statement does not extend to `|c| < 1`.
 * `ZLattice.covolume_smul`, `ZLattice.det_smul`: `covolume (c • L) = |c|ⁿ covolume L` and
   `det (c • L) = c²ⁿ det L` (for `c = 0` in positive dimension both sides vanish).
 * `ZLattice.covolume_natCast_smul`: `covolume (c • L) = cⁿ covolume L` for a natural number `c`.
+* `ZLattice.exists_covolume_eq`: in positive dimension there are full lattices of every positive
+  covolume.
 * `ZLattice.isIntegral_smul_iff`, `ZLattice.isEven_smul_iff`: the exact criteria for `c • L` to be
   integral or even.
 * `ZLattice.IsIntegral.sqrt_smul`, `ZLattice.IsEven.sqrt_smul`,
@@ -223,9 +226,7 @@ theorem covolume_smul {c : ℝ} (μ : Measure E := by volume_tac) [μ.IsAddHaarM
       rw [hE, pow_zero, one_mul, Subsingleton.elim L 0]
     · have : Nontrivial E := Module.nontrivial_of_finrank_pos hE
       have h : IsAddFundamentalDomain (⊥ : Submodule ℤ E) (Set.univ : Set E) μ :=
-        { nullMeasurableSet := .univ
-          ae_covers := .of_forall fun x ↦ ⟨0, Set.mem_univ _⟩
-          aedisjoint := fun g g' hgg' ↦ (hgg' (Subsingleton.elim g g')).elim }
+        .univ_of_subsingleton μ
       have : VAddInvariantMeasure (⊥ : Submodule ℤ E) E μ :=
         (inferInstance : VAddInvariantMeasure (⊥ : Submodule ℤ E).toAddSubgroup E μ)
       rw [zero_pow hE.ne', zero_mul, zero_eq_bot, covolume, h.covolume_eq_volume,
@@ -242,6 +243,21 @@ the dimension of the space, for any Haar measure. -/
 theorem covolume_natCast_smul (c : ℕ) (μ : Measure E := by volume_tac) [μ.IsAddHaarMeasure] :
     covolume ((c : ℝ) • L) μ = (c : ℝ) ^ finrank ℝ E * covolume L μ := by
   rw [covolume_smul L μ, Nat.abs_cast]
+
+/-- **Full lattices of prescribed covolume.** A nonzero finite-dimensional space has full lattices
+of every positive covolume, for any Haar measure. -/
+theorem exists_covolume_eq {a : ℝ} (ha : 0 < a) (hE : finrank ℝ E ≠ 0)
+    (μ : Measure E := by volume_tac) [μ.IsAddHaarMeasure] :
+    ∃ (L : Submodule ℤ E) (_ : DiscreteTopology L) (_ : IsZLattice ℝ L), covolume L μ = a := by
+  -- Rescale the integer span of a basis.
+  let L : Submodule ℤ E := span ℤ (Set.range (finBasis ℝ E))
+  have hL := covolume_pos L μ
+  let c : ℝ := (a / covolume L μ) ^ (finrank ℝ E : ℝ)⁻¹
+  have hc : 0 < c := Real.rpow_pos_of_pos (div_pos ha hL) _
+  have : NeZero c := ⟨hc.ne'⟩
+  refine ⟨c • L, inferInstance, inferInstance, ?_⟩
+  rw [covolume_smul L μ, abs_of_pos hc, Real.rpow_inv_natCast_pow (div_pos ha hL).le hE,
+    div_mul_cancel₀ _ hL.ne']
 
 end Normed
 

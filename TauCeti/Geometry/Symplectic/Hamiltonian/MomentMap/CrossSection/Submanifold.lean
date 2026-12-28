@@ -39,7 +39,12 @@ carried by the subtype `{x : M // x ∈ U ∧ μ x ∈ S.dualAnnihilator}` with 
   tangent space at `x` is `ker (v ↦ dμ_x(v)|_S)`
   (`TauCeti.SmoothTwoForm.IsMomentMap.range_mfderiv_coe_crossSection`). When `σ` is
   nondegenerate this is the `σ_x`-orthogonal `(S · x)^σ` of the orbit directions of `S`
-  (`TauCeti.SmoothTwoForm.IsMomentMap.range_mfderiv_coe_crossSection_eq_orthogonal`). So, for
+  (`TauCeti.SmoothTwoForm.IsMomentMap.range_mfderiv_coe_crossSection_eq_orthogonal`), a
+  complement of the orbit directions `S · x` where the cocycle of `μ` vanishes and the Kirillov
+  form of `μ(x)` is nondegenerate on `S`
+  (`TauCeti.SmoothTwoForm.IsMomentMap.isCompl_map_eval_range_mfderiv_coe_crossSection`), and the
+  differential at `x` of the restriction of `μ` to `Y` has image `S° ∩ 𝔤_x°`
+  (`TauCeti.SmoothTwoForm.IsMomentMap.range_differential_comp_mfderiv_coe_crossSection`). So, for
   nondegenerate `σ`, the orbit directions `S' · x` of a subspace `S'` are tangent to `Y` at a point
   where the cocycle of `μ` vanishes and `μ(x) ⁅S', S⁆ = 0`
   (`TauCeti.SmoothTwoForm.IsMomentMap.map_eval_le_range_mfderiv_coe_crossSection`).
@@ -210,6 +215,19 @@ theorem range_mfderiv_coe_crossSection (z : {x : M // x ∈ U ∧ μ x ∈ S.dua
   rw [← Submodule.dualRestrict_def, LinearMap.ker_comp,
     Submodule.dualRestrict_ker_eq_dualAnnihilator]
 
+/-- **The image of the differential of the moment map of a cross-section.** If `σ` is
+nondegenerate at a point `z` of the cross-section `{x ∈ U | μ(x) ∈ S°}`, the differential at `z` of
+the restriction of `μ` to the cross-section has image the covectors annihilating both `S` and the
+isotropy algebra `𝔤_z`: it is `S° ∩ 𝔤_z°`. -/
+theorem range_differential_comp_mfderiv_coe_crossSection
+    (z : {x : M // x ∈ U ∧ μ x ∈ S.dualAnnihilator}) (hσ : (σ.bilinFormAt z).Nondegenerate) :
+    letI := h.crossSectionChartedSpace hreg hn
+    LinearMap.range (h.differential z ∘ₗ (mfderiv 𝓘(ℝ, Fin n → ℝ) I
+        (Subtype.val : {x : M // x ∈ U ∧ μ x ∈ S.dualAnnihilator} → M) z).toLinearMap) =
+      (S ⊔ (a.isotropy z).toSubmodule).dualAnnihilator := by
+  rw [LinearMap.range_comp, h.range_mfderiv_coe_crossSection hreg hn, Submodule.map_comap_eq,
+    h.range_differential hσ, Submodule.dualAnnihilator_sup_eq, inf_comm]
+
 /-- **The tangent space of a cross-section is a symplectic complement.** If `σ` is nondegenerate,
 the tangent space of the cross-section `{x ∈ U | μ(x) ∈ S°}` at `x` is the `σ_x`-orthogonal
 `(S · x)^σ` of the orbit directions of `S`. -/
@@ -222,6 +240,19 @@ theorem range_mfderiv_coe_crossSection_eq_orthogonal (hσ : σ.IsNondegenerate)
   rw [h.range_mfderiv_coe_crossSection hreg hn]
   ext v
   rw [Submodule.mem_comap, Submodule.mem_dualAnnihilator, h.mem_orthogonal_map_eval_iff hσ]
+
+/-- **Orbit directions complement a cross-section.** Suppose `σ` is nondegenerate. At a point `x` of
+the cross-section `Y = {x ∈ U | μ(x) ∈ S°}` where the cocycle of `μ` vanishes and the Kirillov form
+of `μ(x)` is nondegenerate on `S`, the orbit directions `S · x` are a complement of the tangent
+space of `Y`: `T_x M = S · x ⊕ T_x Y`. -/
+theorem isCompl_map_eval_range_mfderiv_coe_crossSection (hσ : σ.IsNondegenerate)
+    (z : {x : M // x ∈ U ∧ μ x ∈ S.dualAnnihilator}) (hcz : σ.momentCocycle a μ z = 0)
+    (hS : ∀ Z ∈ S, (∀ Z' ∈ S, μ z ⁅Z, Z'⁆ = 0) → Z = 0) :
+    letI := h.crossSectionChartedSpace hreg hn
+    IsCompl (S.map (a.eval z)) (LinearMap.range (mfderiv 𝓘(ℝ, Fin n → ℝ) I
+        (Subtype.val : {x : M // x ∈ U ∧ μ x ∈ S.dualAnnihilator} → M) z).toLinearMap) := by
+  rw [h.range_mfderiv_coe_crossSection_eq_orthogonal hreg hn hσ]
+  exact hσ.isCompl_map_eval hcz hS
 
 /-- **Orbit directions tangent to a cross-section.** Suppose `σ` is nondegenerate. Let `x` be a
 point of the cross-section `{x ∈ U | μ(x) ∈ S°}` at which the cocycle of `μ` vanishes, and let `S'`

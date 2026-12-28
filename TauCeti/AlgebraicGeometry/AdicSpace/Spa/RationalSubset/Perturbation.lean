@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basic
 public import TauCeti.RingTheory.Huber.Basic
 import TauCeti.RingTheory.Huber.OpenIdeal
+import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 
 /-!
@@ -38,6 +39,11 @@ numerator set by elements too small to matter. Along a continuous homomorphism `
 Huber rings, a rational subset `R(T/s)` of `Spa(B, B⁺)` with `T · B` open admits a finite `D ⊆ A`
 spanning an open ideal of `A` whose image may be adjoined to `T` for free.
 
+A third form measures the perturbation relatively to the perturbed element, and separately at each
+point: if one numerator `c` is kept and every other element `a` of the presentation is replaced by
+some `g a` with `v(a - g a) < max(v(g a), v(c))` at every point `v`, the rational subset does not
+change. This is the form that approximation lemmas for perfectoid rings provide.
+
 ## Main results
 
 * `TauCeti.ValuationSpectrum.valuation_lt_of_mem_idealImage` : elements of a sufficiently small
@@ -50,6 +56,9 @@ spanning an open ideal of `A` whose image may be adjoined to `T` for free.
 * `TauCeti.ValuationSpectrum.exists_isOpen_span_rationalSubset_union_image_eq` : a rational subset
   is unchanged by adjoining the image of a suitable finite set spanning an open ideal of the
   source of a continuous homomorphism.
+* `TauCeti.ValuationSpectrum.rationalSubset_insert_image_eq_of_valuation_sub_lt_max` : a rational
+  subset with a distinguished numerator `c` is unchanged when the denominator and the other
+  numerators are perturbed by less than the maximum of their value and the value of `c`.
 
 ## References
 
@@ -111,6 +120,32 @@ theorem valuation_lt_of_mem_idealImage (P : PairOfDefinition A) {T : Finset A} {
   calc v.valuation (t * w t) = v.valuation t * v.valuation (w t) := map_mul _ _ _
     _ ≤ v.valuation s * v.valuation (w t) := mul_le_mul' (hle t ht) le_rfl
     _ < v.valuation s := mul_lt_of_lt_one_right (pos_iff_ne_zero.mpr hs) h1
+
+open scoped Classical in
+/-- **A rational subset does not move under relative perturbations above a fixed numerator.** Let
+`c` be a numerator, and replace the denominator `s` and every other numerator `t ∈ T` by `g s` and
+`g t`, where `v(a - g a) < max(v(g a), v(c))` for all `v ∈ Spa(A, A⁺)` and all `a ∈ T ∪ {s}`. Then
+`R((g(T) ∪ {c}) / g(s)) = R((T ∪ {c}) / s)`. The size of the perturbation may vary with `v`. -/
+theorem rationalSubset_insert_image_eq_of_valuation_sub_lt_max (Aplus : Subring A) (T : Finset A)
+    (s c : A) (g : A → A)
+    (hg : ∀ v ∈ spa Aplus, ∀ a ∈ insert s T,
+      v.valuation (a - g a) < max (v.valuation (g a)) (v.valuation c)) :
+    rationalSubset Aplus (insert c (T.image g)) (g s) = rationalSubset Aplus (insert c T) s := by
+  ext v
+  rw [mem_rationalSubset_iff_valuation, mem_rationalSubset_iff_valuation]
+  refine and_congr_right fun hv ↦ ?_
+  obtain ⟨hs, hT⟩ := (Finset.forall_mem_insert _ _ _).mp (hg v hv)
+  simp only [Finset.forall_mem_insert, Finset.forall_mem_image]
+  by_cases hc : v.valuation c ≤ v.valuation s ∨ v.valuation c ≤ v.valuation (g s)
+  · -- both denominators have the same value, which is at least `v c`
+    have hss := v.valuation.map_eq_of_sub_lt_max hs hc
+    have hcs : v.valuation c ≤ v.valuation s := hc.elim id fun h ↦ h.trans_eq hss.symm
+    rw [← hss]
+    refine and_congr_left fun _ ↦ and_congr_right fun _ ↦ forall₂_congr fun t ht ↦ ?_
+    exact (v.valuation.map_le_iff_of_sub_lt_max (hT t ht) hcs).symm
+  · -- neither denominator dominates `c`
+    rw [not_or] at hc
+    exact iff_of_false (fun h ↦ hc.2 h.1.1) fun h ↦ hc.1 h.1.1
 
 variable [IsTopologicalRing A]
 

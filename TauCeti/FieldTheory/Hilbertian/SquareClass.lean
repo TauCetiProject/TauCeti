@@ -9,8 +9,8 @@ public import Mathlib.FieldTheory.AbsoluteGaloisGroup
 public import TauCeti.FieldTheory.Hilbertian.Basic
 public import TauCeti.FieldTheory.SquareClassGroup.Basic
 public import TauCeti.Topology.Algebra.Group.Generation.Basic
-import TauCeti.FieldTheory.FunctionField.Place.RatFunc.XPowSubCX
 import TauCeti.FieldTheory.GaloisCohomology.MuTwo.Basic
+import TauCeti.FieldTheory.RatFunc.Polynomial.Separated
 
 /-!
 # Independent square classes of Hilbertian fields
@@ -79,7 +79,7 @@ theorem infinite_squareClassGroup (hF : IsHilbertian F) (h2 : (2 : F) ≠ 0) :
         simp [P]
       rw [hmap,
         ← (monic_X_pow_sub_C (g x) two_ne_zero).irreducible_iff_irreducible_map_fraction_map]
-      exact irreducible_X_pow_sub_C_of_coprime_natDegree two_ne_zero
+      exact irreducible_X_pow_sub_C_of_coprime_natDegree
         (by rw [natDegree_C_mul_X _ (Units.ne_zero _)]; norm_num)
     · rw [Nat.cast_ofNat, ← map_ofNat (algebraMap F (RatFunc F)) 2]
       exact (_root_.map_ne_zero _).mpr h2

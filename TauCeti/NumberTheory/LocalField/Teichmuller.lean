@@ -30,6 +30,8 @@ Teichmüller representative of the image of `a` in `𝓀[L]`. It also records th
 ## Main results
 
 * `TauCeti.residue_teichmullerLift`: the lift is a section of reduction.
+* `TauCeti.isPrimitiveRoot_teichmullerLift_iff`: the lift of `a` is a primitive `n`-th root of unity
+  exactly when `a` is a primitive `n`-th root of unity in `𝓀[K]`.
 * `TauCeti.isUnit_natCast_natCard_pow_sub_one`: for `f ≠ 0`, `q ^ f - 1` is a unit in `𝒪[K]`.
 * `TauCeti.exists_isPrimitiveRoot_natCard_residueField_sub_one`: `K` contains a primitive
   `(q - 1)`-st root of unity.
@@ -68,8 +70,6 @@ def teichmullerLift : 𝓀[K] →*₀ 𝒪[K] := by
   let p := ringChar 𝓀[K]
   letI : Fact p.Prime := ⟨CharP.prime_ringChar 𝓀[K]⟩
   letI : PerfectRing 𝓀[K] p := PerfectField.toPerfectRing p
-  letI := IsTopologicalAddGroup.rightUniformSpace K
-  letI := isUniformAddGroup_of_addCommGroup (G := K)
   have h : Perfection 𝓀[K] p →*₀ 𝒪[K] := Perfection.teichmuller₀ p 𝓂[K]
   exact h.comp (PerfectionMap.id p 𝓀[K]).equiv.toMonoidWithZeroHom
 
@@ -79,10 +79,16 @@ theorem residue_teichmullerLift (a : 𝓀[K]) : residue 𝒪[K] (teichmullerLift
   let p := ringChar 𝓀[K]
   let _ : Fact p.Prime := ⟨CharP.prime_ringChar 𝓀[K]⟩
   let _ : PerfectRing 𝓀[K] p := PerfectField.toPerfectRing p
-  let _ := IsTopologicalAddGroup.rightUniformSpace K
-  let _ := isUniformAddGroup_of_addCommGroup (G := K)
   exact (Perfection.mk_teichmuller₀ ((PerfectionMap.id p 𝓀[K]).equiv a)).trans
     (PerfectionMap.comp_equiv (PerfectionMap.id p 𝓀[K]) a)
+
+/-- The Teichmüller representative of `a` is a primitive `n`-th root of unity in `𝒪[K]` exactly
+when `a` is a primitive `n`-th root of unity in the residue field. -/
+@[simp]
+theorem isPrimitiveRoot_teichmullerLift_iff {a : 𝓀[K]} {n : ℕ} :
+    IsPrimitiveRoot (teichmullerLift K a) n ↔ IsPrimitiveRoot a n :=
+  IsPrimitiveRoot.map_iff_of_injective <|
+    Function.LeftInverse.injective (residue_teichmullerLift K)
 
 /-- Each Teichmüller representative is fixed by the `q`-th power map. -/
 theorem teichmullerLift_pow_natCard (a : 𝓀[K]) :

@@ -58,6 +58,8 @@ Central simplicity of the crossed product of a finite Galois extension of fields
 * `TauCeti.CrossedProduct.basis_mul_inc`: `u_σ · x = σ(x) · u_σ`.
 * `TauCeti.CrossedProduct.basis_mul_basis`: `u_σ · u_τ = c(σ, τ) · u_{στ}`.
 * `TauCeti.CrossedProduct.isUnit_basis`: each `u_σ` is a unit.
+* `TauCeti.CrossedProduct.exists_basis_pow_eq_smul_basis`: `u_σ ^ i` is a unit of `L` times
+  `u_{σ ^ i}`.
 * `TauCeti.CrossedProduct.algHom_ext`: a `K`-algebra
   homomorphism out of the crossed product is determined by its values on `L` and on the `u_σ`.
 * `TauCeti.CrossedProduct.finrank_eq_finrank_mul_card`: for `L` free over `K`, the
@@ -487,6 +489,18 @@ theorem isUnit_basis (σ : L ≃ₐ[K] L) : IsUnit (basis c σ) := by
   exact isUnit_iff_exists_and_exists.2
     ⟨⟨_, (mul_assoc _ _ _).symm.trans (h σ σ⁻¹ (mul_inv_cancel σ)).mul_val_inv⟩,
       ⟨_, (mul_assoc _ _ _).trans (h σ⁻¹ σ (inv_mul_cancel σ)).val_inv_mul⟩⟩
+
+variable (c) in
+/-- In every crossed product, the power `u_g ^ i` is a unit of `L` times `u_{g ^ i}`. -/
+theorem exists_basis_pow_eq_smul_basis (g : L ≃ₐ[K] L) (i : ℕ) :
+    ∃ x : Lˣ, basis c g ^ i = (x : L) • basis c (g ^ i) := by
+  induction i with
+  | zero => exact ⟨(c.toFun 1 1)⁻¹, by rw [pow_zero, pow_zero, one_def]⟩
+  | succ i ih =>
+    obtain ⟨x, hx⟩ := ih
+    exact ⟨x * c.toFun (g ^ i) g, by
+      rw [pow_succ, hx, smul_mul_assoc, basis_mul_basis, ← smul_def, smul_smul, ← pow_succ,
+        Units.val_mul]⟩
 
 /-- Right multiplication by `inc c x` twists the `σ`-th coordinate by `σ`:
 `(∑ a_σ · u_σ) · x = ∑ (a_σ · σ(x)) · u_σ`. -/

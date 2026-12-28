@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Basic
 public import TauCeti.MeasureTheory.Function.LpSeminorm.DirectSum
+import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.Analysis.Normed.Lp.Reindex
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # Optimal UMD constants of ℓᵖ direct sums
@@ -19,7 +22,8 @@ supremum may be infinite. No completeness assumption on the coordinate spaces is
 These identities allow uniform component estimates to pass to an infinite direct sum and
 allow a family of unbounded component constants to obstruct unconditionality of the sum.
 The scalar phases are those of `CubeBound`, so the statements apply to both real signs and
-complex phases.
+complex phases. At any testing exponent, cube bounds on a finite-exponent sequence space
+can also be tested on its countable coordinate subspaces.
 
 ## References
 
@@ -35,6 +39,45 @@ open MeasureTheory ProbabilityTheory
 open scoped ENNReal NNReal
 
 namespace TauCeti.UMD
+
+/-- A cube bound on a finite-exponent sequence space can be tested on its countable
+coordinate subspaces. No restriction is imposed on the testing exponent. -/
+theorem cubeBound_lp_iff_countable {ι 𝕜 E : Type*} [NormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {p q : ℝ≥0∞} [Fact (1 ≤ q)]
+    (hq : q ≠ ∞) {C : ℝ≥0} :
+    CubeBound 𝕜 (lp (fun _ : ι ↦ E) q) p C ↔
+      ∀ s : Set ι, s.Countable → CubeBound 𝕜 (lp (fun _ : s ↦ E) q) p C := by
+  classical
+  constructor
+  · intro h s _
+    exact h.of_linearIsometry
+      (LinearIsometry.lpExtendByZero q 𝕜 E ⟨Subtype.val, Subtype.val_injective⟩)
+  · intro h
+    refine cubeBound_iff.mpr fun n v c hc ↦ ?_
+    let s : Set ι := ⋃ k, ⋃ a, {i | v k a i ≠ 0}
+    have hs : s.Countable := Set.countable_iUnion fun k ↦
+      Set.countable_iUnion fun a ↦ (v k a).countable_dsupport hq
+    let w (k : ℕ) (a : Fin k → Bool) : lp (fun _ : s ↦ E) q :=
+      ⟨fun i ↦ v k a i, (lp.memℓp (v k a)).comp_injective Subtype.val_injective⟩
+    let J := LinearIsometry.lpExtendByZero q 𝕜 E
+      (⟨Subtype.val, Subtype.val_injective⟩ : s ↪ ι)
+    have hw (k : ℕ) (a : Fin k → Bool) : J (w k a) = v k a := by
+      ext i
+      by_cases hi : i ∈ s
+      · exact LinearIsometry.lpExtendByZero_apply q 𝕜 E _ (w k a) ⟨i, hi⟩
+      · have hv : v k a i = 0 := by
+          by_contra hv
+          exact hi (Set.mem_iUnion.2 ⟨k, Set.mem_iUnion.2 ⟨a, hv⟩⟩)
+        exact (LinearIsometry.lpExtendByZero_apply_eq_zero q 𝕜 E _ (w k a)
+          (j := i) (by simpa using hi)).trans hv.symm
+    have hmap (z : (k : ℕ) → (Fin k → Bool) → lp (fun _ : s ↦ E) q) :
+        paleyWalshCube 0 (fun k a ↦ J (z k a)) n = fun a ↦ J (paleyWalshCube 0 z n a) := by
+      funext a
+      simp only [map_paleyWalshCube, map_zero]
+    have hb := cubeBound_iff.mp (h s hs) n w c hc
+    rw [← J.eLpNorm_comp (paleyWalshCube 0 (fun k a ↦ c k • w k a) n) p _,
+      ← J.eLpNorm_comp (paleyWalshCube 0 w n) p _, ← hmap, ← hmap] at hb
+    simpa only [J.map_smul, hw] using hb
 
 variable {𝕜 ι : Type*} [NormedField 𝕜] {E : ι → Type*}
   [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)]

@@ -320,6 +320,28 @@ theorem normAbs_nonneg (v : Place K) (x : K) : 0 ≤ normAbs v x :=
 theorem normAbs_pos (v : Place K) {x : K} (hx : x ≠ 0) : 0 < normAbs v x :=
   Real.rpow_pos_of_pos (normalizedAbsValue_pos v hx) _
 
+/-- The logarithm of the degree-normalized absolute value `|x|_v` is the logarithm of the
+normalized absolute value `‖x‖_v` divided by `[K : ℚ]`. -/
+theorem log_normAbs (v : Place K) (x : K) :
+    Real.log (normAbs v x) = Real.log (normalizedAbsValue v x) / Module.finrank ℚ K := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  · rw [normAbs_apply, Real.log_rpow (normalizedAbsValue_pos v hx), one_div_mul_eq_div]
+
+/-- At an infinite place `w`, the logarithm of the degree-normalized absolute value is the
+logarithm of `w x` with the weight `mult w / [K : ℚ]`. -/
+theorem log_normAbs_inr (w : InfinitePlace K) (x : K) :
+    Real.log (normAbs (.inr w) x) = w.mult / Module.finrank ℚ K * Real.log (w x) := by
+  rw [log_normAbs, normalizedAbsValue_inr, Real.log_pow, mul_div_right_comm]
+
+/-- An algebraic integer has degree-normalized absolute value at most `1` at every finite place. -/
+theorem normAbs_inl_le_one_of_isIntegral (v : HeightOneSpectrum (𝓞 K)) {x : K}
+    (hx : IsIntegral ℤ x) : normAbs (Sum.inl v) x ≤ 1 := by
+  obtain ⟨y, rfl⟩ := (IsIntegralClosure.isIntegral_iff (A := 𝓞 K)).mp hx
+  rw [normAbs_apply]
+  exact Real.rpow_le_one (normalizedAbsValue_nonneg _ _)
+    (normalizedAbsValue_inl_algebraMap_le_one v y) (by positivity)
+
 /-- The `[K : ℚ]`-th power of the degree-normalized absolute value is the normalized absolute
 value. -/
 theorem normAbs_pow_finrank (v : Place K) (x : K) :

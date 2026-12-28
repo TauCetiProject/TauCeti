@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.Norm.Coefficients
 public import TauCeti.NumberTheory.LocalField.Norm.GaloisAction
 public import TauCeti.RepresentationTheory.BaseChange
-public import TauCeti.RepresentationTheory.Continuous.CharProjector
+public import TauCeti.RepresentationTheory.Continuous.Char.Projector
 
 /-!
 # Character components of norm-compatible principal units with coefficients

@@ -27,9 +27,13 @@ endomorphism of `E`.
 `H` is a positive operator: it is symmetric by Schwarz's theorem, and `⟪H v, v⟫ ≥ 0` because
 `t ↦ ⟪∇ F (x + t • v), v⟫` is nondecreasing. In particular `det H ≥ 0`.
 
-Conversely, a real function on an open convex set whose gradient has a derivative `H x` with
-`⟪H x v, v⟫ ≥ 0` at every point is convex: along each segment it has a nonnegative second
-derivative.
+Conversely, a real function on a convex set whose gradient has a derivative `H x` with
+`m * ‖v‖ ^ 2 ≤ ⟪H x v, v⟫` at every point is `m`-strongly convex: along each segment it has second
+derivative at least `m` times the squared length
+(`Convex.strongConvexOn_of_hasFDerivWithinAt`, through the Riesz isomorphism). The set need not
+be open, so this applies to a convex sublevel set on which the Hessian is bounded below, as in the
+global convergence theory of quasi-Newton methods; `m = 0` gives convexity. On an open convex set
+the positivity criterion and `ConvexOn.isPositive_of_hasFDerivAt_gradient` are converses.
 
 ## Main statements
 
@@ -38,13 +42,17 @@ derivative.
   or real-valued, is a positive operator;
 * `StrongConvexOn.isInvertible_hessianOperator` — a positive strong convexity modulus
   gives an invertible Hessian at interior points of twice differentiability;
-* `TauCeti.convexOn_of_hasFDerivAt_gradient` — a function with positive Hessian on an open convex
-  set is convex there.
+* `Convex.strongConvexOn_of_hasFDerivAt_gradient` — a function whose Hessian is bounded below by
+  `m` on a convex set is `m`-strongly convex there;
+* `Convex.convexOn_of_hasFDerivAt_gradient` — a function with positive Hessian on a convex set is
+  convex there.
 
 ## References
 
 * R. T. Rockafellar, *Convex Analysis*, Princeton Mathematical Series 28, 1970, Theorem 4.5
   (second-order characterisation of convexity) and §24 (monotonicity of the subdifferential).
+* J. Nocedal and S. J. Wright, *Numerical Optimization*, 2nd ed., Springer, 2006, Assumption 6.1
+  (Hessian bounds on a convex sublevel set).
 -/
 
 public section
@@ -121,23 +129,32 @@ theorem _root_.StrongConvexOn.isInvertible_hessianOperator {s : Set E} {F : E �
   rw [RCLike.re_to_real, inner_hessianOperator_left]
   exact hF.le_fderiv_fderiv_self hx hd hd' v
 
-/-- **A function with positive Hessian is convex.** Let `s` be an open convex set and let
-`F : E → ℝ` be differentiable on `s`, with the gradient `∇ F` having derivative `H x` at each
-`x ∈ s`. If `⟪H x v, v⟫ ≥ 0` for every `x ∈ s` and every `v`, then `F` is convex on `s`. This is
-the converse of `ConvexOn.isPositive_of_hasFDerivAt_gradient`. -/
-theorem convexOn_of_hasFDerivAt_gradient {s : Set E} (hs : Convex ℝ s) (hso : IsOpen s)
-    {F : E → ℝ} {H : E → E →L[ℝ] E} (hF : ∀ x ∈ s, DifferentiableAt ℝ F x)
-    (hH : ∀ x ∈ s, HasFDerivAt (∇ F) (H x) x) (hpos : ∀ x ∈ s, ∀ v, 0 ≤ ⟪H x v, v⟫_ℝ) :
-    ConvexOn ℝ s F := by
-  -- Through the Riesz isomorphism `L`, `fderiv ℝ F = L ∘ ∇ F` has derivative `L ∘ H x`, whose
-  -- value on `(v, v)` is `⟪H x v, v⟫`; apply the second-order criterion with modulus `0`.
+/-- **A Hessian bounded below gives strong convexity.** Let `s` be a convex set and let
+`F : E → ℝ` be differentiable at every point of `s`, with the gradient `∇ F` having derivative
+`H x` at each `x ∈ s`. If `m * ‖v‖ ^ 2 ≤ ⟪H x v, v⟫` for every `x ∈ s` and every `v`, then `F` is
+`m`-strongly convex on `s`. The set need not be open, and `m` may have any sign. -/
+theorem _root_.Convex.strongConvexOn_of_hasFDerivAt_gradient {s : Set E} (hs : Convex ℝ s)
+    {F : E → ℝ} {H : E → E →L[ℝ] E} {m : ℝ} (hF : ∀ x ∈ s, DifferentiableAt ℝ F x)
+    (hH : ∀ x ∈ s, HasFDerivAt (∇ F) (H x) x) (hm : ∀ x ∈ s, ∀ v, m * ‖v‖ ^ 2 ≤ ⟪H x v, v⟫_ℝ) :
+    StrongConvexOn s m F := by
+  -- Through the Riesz isomorphism `L`, the derivative of `F` is `L ∘ ∇ F`, which has derivative
+  -- `L ∘ H x`, whose value on `(v, v)` is `⟪H x v, v⟫`.
   set L : E →L[ℝ] StrongDual ℝ E := (toDual ℝ E).toContinuousLinearEquiv.toContinuousLinearMap
-  have hL : fderiv ℝ F = fun y => L (∇ F y) := funext fun y => by simp [L, toDual_gradient]
-  have hH' (x : E) (hx : x ∈ s) : HasFDerivAt (fderiv ℝ F) (L ∘L H x) x :=
-    hL ▸ L.hasFDerivAt.comp x (hH x hx)
-  refine strongConvexOn_zero.1 ((strongConvexOn_iff_le_fderiv_fderiv_self hso hs
-    (fun x hx => (hF x hx).differentiableWithinAt)
-    (fun x hx => (hH' x hx).differentiableAt.differentiableWithinAt)).2 fun x hx v => ?_)
-  simpa [(hH' x hx).fderiv, L] using hpos x hx v
+  refine hs.strongConvexOn_of_hasFDerivWithinAt (D := fun x ↦ L (∇ F x))
+    (B := fun x ↦ L ∘L H x) (fun x hx ↦ (hF x hx).hasGradientAt.hasFDerivAt.hasFDerivWithinAt)
+    (fun x hx ↦ (L.hasFDerivAt.comp x (hH x hx)).hasFDerivWithinAt) fun x hx v ↦ ?_
+  simpa [L] using hm x hx v
+
+/-- **A function with positive Hessian is convex.** Let `s` be a convex set and let `F : E → ℝ` be
+differentiable at every point of `s`, with the gradient `∇ F` having derivative `H x` at each
+`x ∈ s`. If `⟪H x v, v⟫ ≥ 0` for every `x ∈ s` and every `v`, then `F` is convex on `s`. On an open
+convex set this is the converse of `ConvexOn.isPositive_of_hasFDerivAt_gradient`; the sufficient
+condition also applies when `s` is not open. -/
+theorem _root_.Convex.convexOn_of_hasFDerivAt_gradient {s : Set E} (hs : Convex ℝ s) {F : E → ℝ}
+    {H : E → E →L[ℝ] E} (hF : ∀ x ∈ s, DifferentiableAt ℝ F x)
+    (hH : ∀ x ∈ s, HasFDerivAt (∇ F) (H x) x) (hpos : ∀ x ∈ s, ∀ v, 0 ≤ ⟪H x v, v⟫_ℝ) :
+    ConvexOn ℝ s F :=
+  strongConvexOn_zero.1 <| hs.strongConvexOn_of_hasFDerivAt_gradient hF hH fun x hx v ↦ by
+    simpa using hpos x hx v
 
 end TauCeti

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.Measure.DyadicLevel
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.DyadicLevel
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Partition
 import TauCeti.MeasureTheory.Function.LpSeminorm.DyadicApproximation
@@ -133,20 +134,15 @@ theorem Martingale.exists_dyadic_martingale_eLpNorm_sub_lt [NormedSpace ℝ E] [
   refine ⟨G, g, (martingale_condExp (f n) G μ).congr hgm fun j ↦ (hg j).symm,
     fun j hj ↦ ⟨(hH j).1, (hH j).2, hgr j, ?_⟩, fun h0 ↦ ?_⟩
   · obtain ⟨h, hhm, hfh⟩ := happ j hj
-    have hfj : Integrable (f j) μ := hf.integrable j
     -- `h` is measurable for a dyadic level, so it is bounded and hence integrable.
     have hh : Integrable h μ :=
       memLp_one_iff_integrable.1 ((hH j).2.memLp (G.le j) hhm.aestronglyMeasurable 1)
-    have hae : f j - g j =ᵐ[μ] (f j - h) - μ[f j - h | G j] := by
-      filter_upwards [hcond j hj, condExp_sub hfj hh (G j)] with ω h1 h2
-      rw [condExp_of_stronglyMeasurable (G.le j) hhm hh] at h2
-      simp [h1, h2]
     calc eLpNorm (f j - g j) p μ ≤ eLpNorm (f j - g j) q μ :=
           eLpNorm_le_eLpNorm_of_exponent_le (le_max_left p 1)
-      _ = eLpNorm ((f j - h) - μ[f j - h | G j]) q μ := eLpNorm_congr_ae hae
-      _ ≤ eLpNorm (f j - h) q μ + eLpNorm (μ[f j - h | G j]) q μ := eLpNorm_sub_le hq
-      _ ≤ eLpNorm (f j - h) q μ + eLpNorm (f j - h) q μ :=
-          add_le_add_right (eLpNorm_condExp_le_eLpNorm _ hq) _
+      _ ≤ 2 * eLpNorm (f j - h) q μ :=
+          TauCeti.MeasureTheory.eLpNorm_sub_le_two_mul_of_ae_eq_condExp (G.le j)
+            (hf.integrable j) hh hhm.aestronglyMeasurable (hcond j hj) hq
+      _ = eLpNorm (f j - h) q μ + eLpNorm (f j - h) q μ := two_mul _
       _ < ε / 2 + ε / 2 := ENNReal.add_lt_add hfh hfh
       _ = ε := ENNReal.add_halves ε
   · filter_upwards [hcond 0 n.zero_le, condExp_congr_ae (m := G 0) h0] with ω h1 h2

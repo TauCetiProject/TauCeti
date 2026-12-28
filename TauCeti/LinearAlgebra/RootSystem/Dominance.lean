@@ -16,10 +16,17 @@ public import TauCeti.Geometry.Convex.Cone.Face.Simplicial
 `b`'s simple roots. This is an explicit relation, not an order instance on the ambient module.
 It is translation invariant and antisymmetric, and on integral simple-root coordinates it is
 coordinatewise comparison. In particular, it is not the order obtained by saturating the root
-monoid: a fraction of a simple root need not be an allowed increment. A coweight positive on the
-simple roots is strictly increasing along it
-(`RootPairing.toLinearMap_apply_lt_of_rootLE_of_ne`). In a nonempty finite family of vectors, some
-member does not become another by adding a positive root (`RootPairing.exists_forall_ne_add_root`).
+monoid: a fraction of a simple root need not be an allowed increment. A coweight, or any
+additive map to an ordered group, that is positive on the simple roots is strictly increasing along
+it (`RootPairing.toLinearMap_apply_lt_of_rootLE_of_ne`, `RootPairing.map_lt_map_of_rootLE_of_ne`).
+Such a map is also positive on every root on which some dominant additive map is positive
+(`RootPairing.map_root_pos_of_map_root_pos`).
+In a nonempty finite family of vectors, some member does not become another by adding a positive
+root (`RootPairing.exists_forall_ne_add_root`).
+Two weights have a common upper bound exactly when their difference lies in the root lattice
+(`RootPairing.exists_rootLE_and_rootLE_iff`).
+Only finitely many natural multiples of a nonzero vector of the positive root cone lie below a given
+weight (`RootPairing.bddAbove_setOf_nsmul_rootLE`).
 
 The relation is defined on the whole weight module, with no spanning assumption, so central
 directions are retained. For coweights use `P.flip` and `b.flip`; the increments are then
@@ -70,9 +77,10 @@ theorem rootLE_iff_exists_nat {x y : M} :
     P.rootLE b x y ↔ ∃ n : ι → ℕ, y - x = ∑ i ∈ b.support, n i • P.root i :=
   mem_posRootCone P b
 
-/-- Comparable weights in the integral root order differ by an element of the root span. -/
-theorem sub_mem_rootSpan_of_rootLE {x y : M} (h : P.rootLE b x y) :
-    y - x ∈ P.rootSpan R := by
+/-- Comparable weights in the integral root order differ by an element of the root span over every
+ring of scalars `S`. For `S = ℤ` this is the root lattice. -/
+theorem sub_mem_rootSpan_of_rootLE {S : Type*} [CommRing S] [Module S M] {x y : M}
+    (h : P.rootLE b x y) : y - x ∈ P.rootSpan S := by
   obtain ⟨n, hn⟩ := (P.rootLE_iff_exists_nat b).mp h
   rw [hn]
   exact sum_mem fun i _ ↦
@@ -112,6 +120,23 @@ theorem rootLE_add {x₁ y₁ x₂ y₂ : M} (h₁ : P.rootLE b x₁ y₁)
   rw [rootLE] at *
   simpa only [add_sub_add_comm] using (posRootCone P b).add_mem h₁ h₂
 
+/-- **Two weights have a common upper bound for integral root dominance exactly when they differ by
+an element of the root lattice.** -/
+theorem exists_rootLE_and_rootLE_iff {x y : M} :
+    (∃ z, P.rootLE b x z ∧ P.rootLE b y z) ↔ x - y ∈ P.rootSpan ℤ := by
+  constructor
+  · rintro ⟨z, hx, hy⟩
+    simpa only [sub_sub_sub_cancel_left] using
+      sub_mem (P.sub_mem_rootSpan_of_rootLE b (S := ℤ) hy) (P.sub_mem_rootSpan_of_rootLE b hx)
+  · intro h
+    obtain ⟨p, hp, q, hq, hpq⟩ := P.exists_mem_posRootCone_sub_eq_of_mem_rootSpan b h
+    refine ⟨y + p, ?_, ?_⟩
+    · have hq' : y + p - x = q := by
+        rw [← sub_add_cancel p q, hpq]
+        abel
+      rwa [rootLE_iff_sub_mem_posRootCone, hq']
+    · rwa [rootLE_iff_sub_mem_posRootCone, add_sub_cancel_left]
+
 /-- Negation reverses integral root dominance. -/
 @[simp]
 theorem rootLE_neg_iff (x y : M) : P.rootLE b (-x) (-y) ↔ P.rootLE b y x := by
@@ -128,23 +153,56 @@ theorem rootLE_iff_eq_of_support_eq_empty (hb : b.support = ∅) {x y : M} :
     P.rootLE b x y ↔ x = y := by
   simp [rootLE_iff_exists_nat, hb, sub_eq_zero, eq_comm]
 
-/-- **A coweight positive on the simple roots is strictly monotone for integral dominance**: if
-`x ≤ y` and `x ≠ y`, then `⟨x, c⟩ < ⟨y, c⟩`, because `y - x` is a natural sum of simple roots in
-which some simple root occurs. -/
-theorem toLinearMap_apply_lt_of_rootLE_of_ne [Preorder R] [IsOrderedAddMonoid R] {x y : M}
-    (h : P.rootLE b x y) (hne : x ≠ y) {c : N} (hc : ∀ i ∈ b.support, 0 < P.root' i c) :
-    P.toLinearMap x c < P.toLinearMap y c := by
+/-- **An additive map nonnegative on the simple roots is monotone for integral dominance**: if
+`x ≤ y` then `f x ≤ f y`, because `y - x` is a natural sum of simple roots. -/
+theorem map_le_map_of_rootLE {A : Type*} [AddCommGroup A] [Preorder A] [IsOrderedAddMonoid A]
+    (f : M →+ A) (hf : ∀ i ∈ b.support, 0 ≤ f (P.root i)) {x y : M} (h : P.rootLE b x y) :
+    f x ≤ f y := by
+  rw [← sub_nonneg, ← map_sub]
+  exact map_nonneg_of_mem_posRootCone f hf ((P.rootLE_iff_sub_mem_posRootCone b).mp h)
+
+/-- **An additive map positive on the simple roots is strictly monotone for integral dominance**: if
+`x ≤ y` and `x ≠ y` then `f x < f y`, because `y - x` is a natural sum of simple roots in which some
+simple root occurs. -/
+theorem map_lt_map_of_rootLE_of_ne {A : Type*} [AddCommGroup A] [Preorder A] [IsOrderedAddMonoid A]
+    (f : M →+ A) (hf : ∀ i ∈ b.support, 0 < f (P.root i)) {x y : M} (h : P.rootLE b x y)
+    (hne : x ≠ y) : f x < f y := by
   -- translation is an order isomorphism, so it is strictly monotone
-  have : AddLeftStrictMono R := ⟨fun a _ _ h ↦ (OrderIso.addLeft a).strictMono h⟩
+  have : AddLeftStrictMono A := ⟨fun a _ _ h ↦ (OrderIso.addLeft a).strictMono h⟩
   obtain ⟨n, hn⟩ := (P.rootLE_iff_exists_nat b).mp h
   obtain ⟨i, hi, hni⟩ :=
     Finset.exists_ne_zero_of_sum_ne_zero (hn.symm.trans_ne (sub_ne_zero.mpr hne.symm))
-  rw [← sub_pos, ← LinearMap.sub_apply, ← map_sub, hn, map_sum, LinearMap.sum_apply]
-  refine Finset.sum_pos' (fun j hj ↦ ?_) ⟨i, hi, ?_⟩ <;> rw [map_nsmul, LinearMap.smul_apply]
-  · exact nsmul_nonneg (hc j hj).le _
-  · exact nsmul_pos (hc i hi) (left_ne_zero_of_smul hni)
+  rw [← sub_pos, ← map_sub, hn, map_sum]
+  refine Finset.sum_pos' (fun j hj ↦ ?_) ⟨i, hi, ?_⟩ <;> rw [map_nsmul]
+  · exact nsmul_nonneg (hf j hj).le _
+  · exact nsmul_pos (hf i hi) (left_ne_zero_of_smul hni)
+
+/-- **A coweight positive on the simple roots is strictly monotone for integral dominance**: if
+`x ≤ y` and `x ≠ y`, then `⟨x, c⟩ < ⟨y, c⟩`. This is the case of the additive map `⟨·, c⟩` in
+`RootPairing.map_lt_map_of_rootLE_of_ne`. -/
+theorem toLinearMap_apply_lt_of_rootLE_of_ne [Preorder R] [IsOrderedAddMonoid R] {x y : M}
+    (h : P.rootLE b x y) (hne : x ≠ y) {c : N} (hc : ∀ i ∈ b.support, 0 < P.root' i c) :
+    P.toLinearMap x c < P.toLinearMap y c := by
+  simpa using P.map_lt_map_of_rootLE_of_ne b (P.toLinearMap.flip c).toAddMonoidHom
+    (by simpa [root'] using hc) h hne
 
 variable [CharZero R]
+
+/-- **A root on which a dominant additive map is positive is a positive root**: if `f` is
+nonnegative on the simple roots and `g` is positive on them, then `g` is positive on every root on
+which `f` is positive. -/
+theorem map_root_pos_of_map_root_pos {A B : Type*} [AddCommGroup A] [Preorder A]
+    [IsOrderedAddMonoid A] [AddCommGroup B] [Preorder B] [IsOrderedAddMonoid B]
+    {f : M →+ A} (hf : ∀ i ∈ b.support, 0 ≤ f (P.root i))
+    {g : M →+ B} (hg : ∀ i ∈ b.support, 0 < g (P.root i)) {i : ι} (h : 0 < f (P.root i)) :
+    0 < g (P.root i) := by
+  by_cases hi : b.IsPos i
+  · simpa using P.map_lt_map_of_rootLE_of_ne b g hg ((P.rootLE_zero_left_iff b _).mpr
+      (root_mem_posRootCone_of_mem_posRoots P b ((mem_posRoots P b i).mpr hi))) (P.ne_zero i).symm
+  · -- On a negative root `f` is not positive.
+    have h' := map_nonneg_of_mem_posRootCone f hf (neg_root_mem_posRootCone_iff.mpr hi)
+    rw [map_neg, neg_nonneg] at h'
+    exact absurd h h'.not_gt
 
 /-- Pointedness of the integral root monoid makes integral dominance antisymmetric. -/
 theorem rootLE_antisymm {x y : M} (hxy : P.rootLE b x y) (hyx : P.rootLE b y x) :
@@ -202,6 +260,42 @@ theorem rootLE_sum_int_iff (a c : b.support → ℤ) :
     apply Finset.sum_congr rfl
     intro i _
     rw [← sub_smul, ← natCast_zsmul, Int.toNat_of_nonneg (sub_nonneg.mpr (h i))]
+
+/-- If the difference of two weights has integral simple-root coordinates `c`, then integral
+dominance is nonnegativity of `c`. -/
+theorem rootLE_iff_forall_nonneg_of_sub_eq {x y : M} {c : b.support → ℤ}
+    (h : y - x = ∑ i, c i • P.root i) : P.rootLE b x y ↔ ∀ i, 0 ≤ c i := by
+  have hc := P.rootLE_sum_int_iff b 0 c
+  simpa only [Pi.zero_apply, zero_smul, Finset.sum_const_zero, rootLE, sub_zero, ← h] using hc
+
+/-- If the difference of two coweights has integral simple-coroot coordinates `c`, then integral
+dominance for the dual base is nonnegativity of `c`. -/
+theorem rootLE_flip_iff_forall_nonneg_of_sub_eq {x y : N} {c : b.support → ℤ}
+    (h : y - x = ∑ i, c i • P.coroot i) : P.flip.rootLE b.flip x y ↔ ∀ i, 0 ≤ c i :=
+  P.flip.rootLE_iff_forall_nonneg_of_sub_eq b.flip h
+
+/-- **Only finitely many natural multiples `n v` of a nonzero vector `v` of the positive root cone
+lie below a given weight.** -/
+theorem bddAbove_setOf_nsmul_rootLE {v : M} (hv : v ∈ posRootCone P b) (hv0 : v ≠ 0) (x : M) :
+    BddAbove {n : ℕ | P.rootLE b (n • v) x} := by
+  obtain hempty | ⟨m, hm⟩ := {n : ℕ | P.rootLE b (n • v) x}.eq_empty_or_nonempty
+  · simp [hempty]
+  obtain ⟨f, hf⟩ := (mem_posRootCone P b).mp hv
+  obtain ⟨c, hc⟩ := (P.rootLE_iff_exists_nat b).mp hm
+  -- some simple root `α_j` occurs in `v`, so its coefficient in `n v` is unbounded
+  obtain ⟨j, hj, hfj⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hf ▸ hv0)
+  have hsum (n : ℕ) (d : ι → ℕ) : n • v + ∑ l ∈ b.support, d l • P.root l =
+      ∑ l : b.support, ((n * f l + d l : ℕ) : ℤ) • P.root l := by
+    simp_rw [natCast_zsmul, add_smul, mul_smul, Finset.sum_add_distrib, ← Finset.smul_sum]
+    rw [Finset.sum_coe_sort b.support fun l ↦ f l • P.root l,
+      Finset.sum_coe_sort b.support fun l ↦ d l • P.root l, ← hf]
+  refine ⟨m * f j + c j, fun n hn ↦ ?_⟩
+  have hx : x = m • v + ∑ l ∈ b.support, c l • P.root l := by rw [← hc, add_sub_cancel]
+  have hn0 : n • v = n • v + ∑ l ∈ b.support, (0 : ι → ℕ) l • P.root l := by simp
+  rw [Set.mem_ofPred_eq, hx, hn0, hsum, hsum, rootLE_sum_int_iff] at hn
+  have hle := Int.ofNat_le.mp (hn ⟨j, hj⟩)
+  exact (Nat.le_mul_of_pos_right n (Nat.pos_of_ne_zero (left_ne_zero_of_smul hfj))).trans
+    (by simpa using hle)
 
 /-- **A multiple of a simple root `α_i` dominates no nonzero multiple of a vector of the cone that
 is not a multiple of `α_i`.** Let `x` lie in the positive root cone without being a natural multiple
@@ -297,11 +391,9 @@ theorem rootLE_iff_sub_mem_hull_of_eq_sum_int {x y : M} (z : b.support → ℤ)
         simpa only [Nonneg.coe_smul] using hq.symm
   have he := Fintype.linearIndependent_iffₛ.mp
     (b.linearIndepOn_root.restrict_scalars' ℚ) _ _ heq
-  have hnonneg (i : b.support) : 0 ≤ z i := by
-    have hi : (0 : ℚ) ≤ z i := (he i).symm ▸ (q i).val_nonneg
-    exact_mod_cast hi
-  have hc := (P.rootLE_sum_int_iff b 0 z).mpr hnonneg
-  simpa only [Pi.zero_apply, zero_smul, Finset.sum_const_zero, rootLE, sub_zero, ← hz] using hc
+  refine (P.rootLE_iff_forall_nonneg_of_sub_eq b hz).mpr fun i ↦ ?_
+  have hi : (0 : ℚ) ≤ z i := (he i).symm ▸ (q i).val_nonneg
+  exact_mod_cast hi
 
 end RationalCone
 

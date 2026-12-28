@@ -15,13 +15,14 @@ import Mathlib.FieldTheory.PerfectClosure
 import TauCeti.Algebra.CharP.Frobenius.Basic
 import TauCeti.Algebra.CharP.Frobenius.Localization
 import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.RingTheory.AdicCompletion.Flat.Basic
 import TauCeti.RingTheory.AdicCompletion.Flat.Frobenius
 import TauCeti.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.Flat.ProjectiveDimension
 import TauCeti.RingTheory.LocalRing.CoefficientField
 import TauCeti.RingTheory.MvPowerSeries.Basic
-import TauCeti.RingTheory.Perfect.IsPRadical
+import TauCeti.RingTheory.Perfect.IsPRadical.Basic
 import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.Perfect.Projective.Dimension
 import TauCeti.RingTheory.RegularLocalRing.Descent
@@ -98,7 +99,6 @@ private theorem isRegularLocalRing_of_flat_frobenius_of_isAdicComplete [IsLocalR
   obtain ⟨-, -, φ, hφ, -, -⟩ :=
     exists_surjective_mvPowerSeries_spanFinrank (ZMod p) R (maximalIdeal R).fg_of_isNoetherianRing
   let P₀ := MvPowerSeries (Fin (maximalIdeal R).spanFinrank) (ResidueField R)
-  have : CharP (ResidueField R) p := charP_of_ringHom_of_prime (residue R) p
   -- The perfection of `φ` is a surjection onto `R_perf` from the perfection of a regular ring.
   let f : PerfectClosure P₀ p →+* PerfectClosure R p :=
     PerfectRing.lift (PerfectClosure.of P₀ p) ((PerfectClosure.of R p).comp φ) p

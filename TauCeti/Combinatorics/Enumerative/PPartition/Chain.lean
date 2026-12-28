@@ -90,7 +90,7 @@ private theorem nonDescentsBelow_add_card_le {n : ℕ} (u : Fin n → L) {r : �
   refine card_le_card fun j hj => ?_
   rcases mem_union.mp hj with hj | hj
   · exact mem_range.mpr (by have := mem_range.mp (mem_filter.mp hj).1; omega)
-  · exact mem_range.mpr (by have := lt_of_mem_descentSet hj; omega)
+  · exact descentSet_subset_range u hj
 
 /-- **Shifting P-partitions to strictly increasing words**: adding to `f r` the number of positions
 `j < r` that are not descents of `u` is a bijection from the P-partitions `f : Fin (k + 1) → Fin q`

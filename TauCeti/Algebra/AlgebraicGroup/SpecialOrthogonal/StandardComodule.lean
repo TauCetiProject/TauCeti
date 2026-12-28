@@ -42,7 +42,7 @@ subcomodule is stable under the action of every base-valued special orthogonal m
 * J. C. Jantzen, *Representations of Algebraic Groups*, I.2.
 
 The construction follows the corestriction and point-action interface of
-`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.StandardComodule`.
+`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule`.
 -/
 
 public section
@@ -125,10 +125,9 @@ theorem piScalarRight_comp_endOfPoint
     rw [← GeneralLinear.pointsMulEquiv_apply, pointsMulEquiv_coe]
   apply LinearMap.ext
   intro x
-  have hx := DFunLike.congr_fun (GeneralLinear.piScalarRight_comp_endOfPoint R n q) x
+  have hx := GeneralLinear.piScalarRight_endOfPoint R n q x
   rw [Comodule.endOfPoint_corestrict, hpoint]
-  simpa only [LinearMap.comp_apply, Matrix.GeneralLinearGroup.toLin_apply,
-    Matrix.mulVecLin_apply, hmatrix] using hx
+  rwa [hmatrix] at hx
 
 end PointAction
 

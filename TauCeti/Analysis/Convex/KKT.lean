@@ -10,7 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.Convex.Continuous
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.Function.Basic
-import TauCeti.Analysis.Convex.NormalCone
+import TauCeti.Analysis.Convex.NormalCone.Basic
 import TauCeti.Analysis.Convex.Separation
 import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
 import TauCeti.Analysis.Convex.Subdifferential.Sum.InnerProduct

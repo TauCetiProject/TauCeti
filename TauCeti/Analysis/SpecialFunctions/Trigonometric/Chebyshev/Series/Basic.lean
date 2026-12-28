@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Orthogon
 import Mathlib.Algebra.Polynomial.Eval.SMul
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Integrals.AbsSin.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Cosine.Transfer
 
 /-!
 # Chebyshev coefficients and projections
@@ -38,6 +39,7 @@ projection are defined to be zero, even for nonzero constant functions.
 
 * `TauCeti.chebyshevCoeff_eq_integral_measureT`: the weighted form of the coefficients.
 * `ContinuousLinearMap.map_chebyshevCoeff`: continuous linear maps commute with the coefficients.
+* `TauCeti.chebyshevCoeff_congr_ae`: functions equal a.e. on `[-1, 1]` have equal coefficients.
 * `TauCeti.chebyshevCoeff_T`: coefficients of a Chebyshev polynomial are Kronecker deltas.
 * `TauCeti.norm_chebyshevCoeff_le`: a bound `M` on `[-1, 1]` gives `‖a_k‖ ≤ c_k M`.
 * `TauCeti.norm_chebyshevCoeff_le_four_div_pi_mul`: the same bound gives `‖a_k‖ ≤ (4/π) M` for
@@ -157,6 +159,14 @@ theorem chebyshevCoeff_congr {f g : ℝ → E} (h : Set.EqOn f g (Set.Icc (-1) 1
   congr 1
   exact intervalIntegral.integral_congr fun θ _ ↦
     congrArg (Real.cos (k * θ) • ·) (h ⟨Real.neg_one_le_cos _, Real.cos_le_one _⟩)
+
+/-- Functions that agree almost everywhere on `[-1, 1]` have the same Chebyshev coefficients. -/
+theorem chebyshevCoeff_congr_ae {f g : ℝ → E}
+    (h : ∀ᵐ x ∂volume.restrict (Set.Icc (-1) 1), f x = g x) (k : ℕ) :
+    chebyshevCoeff f k = chebyshevCoeff g k := by
+  simp only [chebyshevCoeff_def, ← integral_chebyshevAngleMeasure]
+  rw [integral_congr_ae ((quasiMeasurePreserving_cos_chebyshevAngleMeasure.ae h).mono
+    fun θ hθ ↦ congrArg (Real.cos (k * θ) • ·) hθ)]
 
 /-- The coefficient of `T_m` at mode `k` is the Kronecker delta. -/
 @[simp]

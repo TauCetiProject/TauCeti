@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import TauCeti.Topology.VectorBundle.Associated.Bilinear
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
@@ -14,8 +15,10 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 The bilinear operation descended from an equivariant continuous bilinear map preserves smooth
 families in the native associated total spaces. In particular it acts on smooth sections.
 The model spaces can be different, as for Clifford multiplication of a covector and a spinor.
-For associated vector bundles, the operator itself is a smooth iterated Hom-bundle section,
-and partial evaluation preserves smooth families with values in the Hom bundle.
+For associated vector bundles, the operator itself is a smooth iterated Hom-bundle section
+(`TauCeti.AssociatedBundle.contMDiff_bilinearMap`), bundled as
+`TauCeti.AssociatedBundle.bilinearSection`, and partial evaluation preserves smooth families with
+values in the Hom bundle.
 
 These statements compare the existing bundle charts and require neither a fibre metric nor
 finite rank. Smoothness of the associated bundles themselves is supplied separately by smooth
@@ -65,6 +68,19 @@ theorem contMDiff_bilinearMap :
   TauCeti.contMDiff_hom_bundle_of_inCoordinates_eq_const
     (c := fun _ ↦ β) fun _ _ hb _ ↦
       inCoordinates_bilinearMap β hβ (by simpa only [baseSet_trivializationAt] using hb)
+
+variable (IB P n) in
+/-- The descended bilinear operators `TauCeti.AssociatedBundle.bilinearMap` as a bundled `C^n`
+section of the iterated Hom bundle. -/
+noncomputable def bilinearSection :
+    Cₛ^n⟮IB; F₁ →L[𝕜] F₂ →L[𝕜] F₃, fun b ↦ AssociatedBundle G P F₁ b →L[𝕜]
+      AssociatedBundle G P F₂ b →L[𝕜] AssociatedBundle G P F₃ b⟯ :=
+  ⟨bilinearMap β hβ, contMDiff_bilinearMap β hβ⟩
+
+@[simp]
+theorem bilinearSection_apply (b : B) :
+    bilinearSection n IB P β hβ b = bilinearMap β hβ b :=
+  (rfl)
 
 end TauCeti.AssociatedBundle
 
