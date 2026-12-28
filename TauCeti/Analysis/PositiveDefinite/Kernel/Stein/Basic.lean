@@ -32,8 +32,8 @@ gradient of `k` in `y`; `TauCeti.kernelMixedDivergence_eq_sum` is the sum over a
 
 If `k` is positive semidefinite and `C²`, with feature map `Φ`, then `k_b` is the kernel of the
 features `ξᵢ x = ⟪b x, eᵢ⟫ • Φ x + ∂ᵢ Φ x` (`TauCeti.steinKernel_eq_sum_inner`). So it is positive
-semidefinite (`Matrix.PosSemidef.steinKernel`), and on the diagonal it is at most twice
-`‖b x‖² k(x, x)` plus the mixed divergence at `(x, x)`
+semidefinite (`Matrix.PosSemidef.steinKernel`), and on the diagonal it is at most
+`2 (‖b x‖² k(x, x) + m(x))`, where `m(x)` is the mixed divergence at `(x, x)`
 (`Matrix.PosSemidef.steinKernel_self_le`).
 
 ## References
@@ -101,14 +101,9 @@ theorem steinKernel_const (c : ℝ) (b : E → E) (x y : E) :
 
 /-- For `b = 0` the Stein kernel is the mixed divergence. -/
 @[simp]
-theorem steinKernel_zero (k : E → E → ℝ) (x y : E) :
+theorem steinKernel_zero_right (k : E → E → ℝ) (x y : E) :
     steinKernel k 0 x y = kernelMixedDivergence k x y := by
   simp [steinKernel_def]
-
-/-- The gradient in the second variable of a `C²` kernel is a `C¹` function of the first. -/
-private theorem contDiff_gradient_left (hkc : ContDiff ℝ 2 (uncurry k)) (y : E) :
-    ContDiff ℝ 1 fun x ↦ ∇ (k x) y :=
-  (hkc.gradient_slice_right (m := 1) le_rfl).comp (contDiff_id.prodMk contDiff_const)
 
 /-- The mixed divergence of a `C²` kernel is continuous. -/
 theorem continuous_kernelMixedDivergence (hkc : ContDiff ℝ 2 (uncurry k)) :
@@ -154,8 +149,8 @@ theorem steinKernel_eq_sum_inner (hk : Matrix.PosSemidef k) (hkc : ContDiff ℝ 
     simp only [hsymm _ y]
   simp only [h₁]
   rw [steinKernel_def, kernelMixedDivergence_eq_sum
-      ((contDiff_gradient_left hkc y).differentiable one_ne_zero x) e, hexp _ (b x), hexp _ (b y),
-    ← e.sum_inner_mul_inner (b x) (b y), Finset.sum_mul]
+      ((hkc.gradient_slice_right_left (m := 1) le_rfl y).differentiable one_ne_zero x) e,
+    hexp _ (b x), hexp _ (b y), ← e.sum_inner_mul_inner (b x) (b y), Finset.sum_mul]
   have h₂ (i : ι) : ⟪b x, e i⟫ * ⟪e i, b y⟫ * k x y = ⟪b y, e i⟫ * (⟪b x, e i⟫ * k x y) := by
     rw [real_inner_comm (b y)]
     ring
@@ -189,11 +184,17 @@ theorem kernelMixedDivergence_self (hk : Matrix.PosSemidef k) (hkc : ContDiff �
     {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ E) (x : E) :
     kernelMixedDivergence k x x = ∑ i, ‖lineDeriv ℝ hk.kolmogorovFeature x (e i)‖ ^ 2 := by
   simp only [kernelMixedDivergence_eq_sum
-    ((contDiff_gradient_left hkc x).differentiable one_ne_zero x) e,
+    ((hkc.gradient_slice_right_left (m := 1) le_rfl x).differentiable one_ne_zero x) e,
     ← hk.inner_lineDeriv_kolmogorovFeature_lineDeriv hkc, real_inner_self_eq_norm_sq]
 
-/-- A bound for the gradient of a positive semidefinite `C²` kernel, by the Cauchy–Schwarz
-inequality for the features. -/
+/-- The mixed divergence of a positive semidefinite `C²` kernel is nonnegative on the diagonal. -/
+theorem kernelMixedDivergence_self_nonneg (hk : Matrix.PosSemidef k)
+    (hkc : ContDiff ℝ 2 (uncurry k)) (x : E) : 0 ≤ kernelMixedDivergence k x x := by
+  rw [hk.kernelMixedDivergence_self hkc (stdOrthonormalBasis ℝ E)]
+  positivity
+
+/-- For a positive semidefinite `C²` kernel `k` the squared norm of the gradient of `k x` at `y` is
+at most `k x x` times the mixed divergence of `k` at `(y, y)`. -/
 theorem norm_gradient_sq_le (hk : Matrix.PosSemidef k) (hkc : ContDiff ℝ 2 (uncurry k)) (x y : E) :
     ‖∇ (k x) y‖ ^ 2 ≤ k x x * kernelMixedDivergence k y y := by
   set e := stdOrthonormalBasis ℝ E

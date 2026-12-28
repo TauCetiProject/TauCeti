@@ -38,7 +38,8 @@ read off the second derivative of `f`.
 * `HasGradientAt.comp_snd`, `TauCeti.gradient_comp_snd`: the gradient of `y ↦ g y.snd`.
 * `TauCeti.gradient_slice_right`: `∇ (fun y ↦ f (a, y)) b = (toDual 𝕜 E).symm (df(a, b) ∘ inr)`.
 * `ContDiff.gradient_slice_right`: the gradients of the second-variable slices of a
-  `C^{m+1}` function of two variables are `Cᵐ` in both variables.
+  `C^{m+1}` function of two variables are `Cᵐ` in both variables; hence
+  `ContDiff.gradient_slice_right_left`, they are `Cᵐ` in the first variable.
 * `TauCeti.continuous_gradient_slice_right`: the gradients of the second-variable slices of a
   `C¹` function of two variables are continuous in both variables.
 * `TauCeti.contDiffAt_gradient_slice_right`: the field `q ↦ ∇ (fun y ↦ f (q.1, y)) q.2` is `Cᵐ`
@@ -126,6 +127,14 @@ theorem _root_.ContDiff.gradient_slice_right {D E : Type*} [NormedAddCommGroup D
     ContDiff ℝ m fun p : D × E ↦ ∇ (f p.1) p.2 :=
   (toDual ℝ E).symm.contDiff.comp (ContDiff.fderiv (f := fun (q : D × E) y ↦ f q.1 y)
     (hf.comp (contDiff_fst.fst.prodMk contDiff_snd)) contDiff_snd hmn)
+
+/-- Over `ℝ`, the gradient `∇ (f a) y` of the second-variable slices of a `C^{m+1}` function of
+`(a, y)` is `Cᵐ` as a function of the first variable `a`. -/
+theorem _root_.ContDiff.gradient_slice_right_left {D E : Type*} [NormedAddCommGroup D]
+    [NormedSpace ℝ D] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+    {m n : WithTop ℕ∞} {f : D → E → ℝ} (hf : ContDiff ℝ n fun p : D × E ↦ f p.1 p.2)
+    (hmn : m + 1 ≤ n) (y : E) : ContDiff ℝ m fun a ↦ ∇ (f a) y :=
+  (hf.gradient_slice_right hmn).comp (contDiff_id.prodMk contDiff_const)
 
 /-- Over `ℝ`, the gradient `∇ (f a) y` of the second-variable slices of a `C¹` function of `(a, y)`
 is continuous in `(a, y)`, as is the derivative (`TauCeti.continuous_fderiv_slice_right`). -/

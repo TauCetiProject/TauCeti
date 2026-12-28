@@ -14,8 +14,10 @@ import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Smul
+import TauCeti.Analysis.Calculus.Gradient.PositivePart
 import TauCeti.Analysis.Calculus.Gradient.Prod
 import TauCeti.Analysis.Calculus.LineDeriv.Divergence
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
 
 /-!
 # Kernel Stein discrepancies
@@ -32,7 +34,7 @@ so that the normalising constant of `P` is not needed.
 Let `k` be positive semidefinite and `C²`, with a bounded diagonal. Then `∫ k_b(x, y) dP(x) = 0` for
 every `y` (`Matrix.PosSemidef.integral_steinKernel_eq_zero`). This is the *Stein identity*: the
 function `p k_b(·, y)` is the divergence of an integrable vector field. If moreover the mixed
-divergence of `k` is bounded on the diagonal, and `b` is continuous and integrable for `P` and for
+divergence of `k` is bounded on the diagonal, and `b` is integrable for `P` and for
 the finite measure `μ`, then `KSD² (μ)` is the square of the maximum mean discrepancy of `μ` and `P`
 for the Stein kernel (`Matrix.PosSemidef.ksdSq_eq_mmd_sq`).
 
@@ -118,25 +120,6 @@ theorem _root_.TauCeti.integral_mul_steinKernel_eq_zero {y : E}
     real_inner_comm (b x) (∇ (k x) y)]
   ring
 
-omit [BorelSpace E] [FiniteDimensional ℝ E] [MeasurableSpace E] in
-/-- The positive part of a density with the score `b` has the score `b`: where the density vanishes,
-so does its gradient. -/
-private theorem hasGradientAt_max_zero [CompleteSpace E] {p : E → ℝ} {x : E}
-    (hp : HasGradientAt p (p x • b x) x) :
-    HasGradientAt (fun x ↦ max (p x) 0) (max (p x) 0 • b x) x := by
-  have hc : ContinuousAt p x := hp.hasFDerivAt.continuousAt
-  rcases lt_trichotomy (p x) 0 with h | h | h
-  · rw [max_eq_right h.le, zero_smul]
-    refine (hasGradientAt_const x (0 : ℝ)).congr_of_eventuallyEq ?_
-    filter_upwards [hc.eventually_lt_const h] with y hy using max_eq_right hy.le
-  · rw [hasGradientAt_iff_isLittleO] at hp ⊢
-    simp only [h, zero_smul, inner_zero_left, sub_zero, max_self] at hp ⊢
-    refine (Asymptotics.isBigO_of_le _ fun y ↦ ?_).trans_isLittleO hp
-    simpa using abs_max_sub_max_le_abs (p y) 0 0
-  · rw [max_eq_left h.le]
-    refine hp.congr_of_eventuallyEq ?_
-    filter_upwards [hc.eventually_const_lt h] with y hy using max_eq_left hy.le
-
 /-- **The Stein identity for a positive semidefinite kernel.** Let `P` have the integrable
 density `p` for a Haar measure, and let `b` be a score of `p`, that is `∇p = p b`. Let `k` be
 positive semidefinite and `C²`, with a bounded diagonal. Then the Stein kernel `k_b(·, y)` has the
@@ -152,46 +135,71 @@ theorem integral_steinKernel_eq_zero (hk : Matrix.PosSemidef k) (hkc : ContDiff 
       (hp x).hasFDerivAt.continuousAt).measurable.ennreal_ofReal
   rw [integral_withDensity_eq_integral_toReal_smul hpm (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
   simp only [ENNReal.toReal_ofReal', smul_eq_mul]
-  have hG : ContDiff ℝ 1 fun x ↦ ∇ (k x) y :=
-    (hkc.gradient_slice_right (m := 1) le_rfl).comp (contDiff_id.prodMk contDiff_const)
+  have hG : ContDiff ℝ 1 fun x ↦ ∇ (k x) y := hkc.gradient_slice_right_left le_rfl y
   have hky : ContDiff ℝ 2 fun x ↦ k x y := hkc.comp (contDiff_id.prodMk contDiff_const)
   refine integral_mul_steinKernel_eq_zero (p := fun x ↦ max (p x) 0)
     (fun x ↦ hasGradientAt_max_zero (hp x)) (hky.differentiable two_ne_zero)
     (hG.differentiable one_ne_zero) ?_
-  refine hpi.pos_part.smul_bdd (√(C * k y y) * ‖b y‖ + √(C * kernelMixedDivergence k y y))
+  refine hpi.pos_part.smul_bdd (C * ‖b y‖ + √(C * kernelMixedDivergence k y y))
     ((hky.continuous.smul continuous_const).add hG.continuous).aestronglyMeasurable
     (.of_forall fun x ↦ (norm_add_le _ _).trans (add_le_add ?_ ?_))
   · rw [norm_smul]
     gcongr
-    rw [← hk.inner_kolmogorovFeature x y]
-    refine (norm_inner_le_norm _ _).trans ?_
-    rw [norm_kolmogorovFeature, norm_kolmogorovFeature, RCLike.re_to_real, RCLike.re_to_real,
-      ← Real.sqrt_mul' _ hk.diag_nonneg]
-    exact Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right (hC x) hk.diag_nonneg)
+    exact hk.norm_le_of_norm_apply_self_le
+      (fun x ↦ (Real.norm_of_nonneg hk.diag_nonneg).trans_le (hC x)) x y
   · refine Real.le_sqrt_of_sq_le ((hk.norm_gradient_sq_le hkc x y).trans ?_)
     gcongr
-    · rw [hk.kernelMixedDivergence_self hkc (stdOrthonormalBasis ℝ E)]
-      positivity
+    · exact hk.kernelMixedDivergence_self_nonneg hkc y
     · exact hC x
 
 end SteinIdentity
 
+omit [FiniteDimensional ℝ E] [InnerProductSpace ℝ E] [NormedAddCommGroup E] [BorelSpace E] in
+/-- If a kernel is the sum over `i` of the Gram kernels of maps `ξ i` into a Hilbert space that are
+almost everywhere strongly measurable, then so is its canonical feature map: it is the map
+`x ↦ (ξ i x)ᵢ` up to an isometry. -/
+private theorem aestronglyMeasurable_kolmogorovFeature_of_sum_inner {H ι : Type*}
+    [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [Fintype ι]
+    (hk : Matrix.PosSemidef k) {ξ : ι → E → H} (hξ : ∀ x y, ∑ i, ⟪ξ i x, ξ i y⟫ = k x y)
+    {μ : Measure E} (hm : ∀ i, AEStronglyMeasurable (ξ i) μ) :
+    AEStronglyMeasurable hk.kolmogorovFeature μ := by
+  classical
+  let φ (x : E) : PiLp 2 fun _ : ι ↦ H := WithLp.toLp 2 fun i ↦ ξ i x
+  have hφ (x y : E) : ⟪φ x, φ y⟫ = k x y := by rw [PiLp.inner_apply, ← hξ]
+  rw [← (hk.kolmogorovIsometry φ hφ).isometry.isEmbedding.aestronglyMeasurable_comp_iff]
+  simp only [kolmogorovIsometry_apply]
+  have h (x : E) : φ x = ∑ i, WithLp.toLp 2 (Pi.single i (ξ i x)) := by
+    ext j
+    simp [φ, Pi.single_apply]
+  simp only [h]
+  exact Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
+    ((PiLp.continuous_toLp 2 _).comp (continuous_single i)).comp_aestronglyMeasurable (hm i)
+
+/-- Let `k` be positive semidefinite and `C²`. Then the feature map of the Stein kernel is almost
+everywhere strongly measurable for every measure for which the vector field `b` is. -/
+theorem aestronglyMeasurable_kolmogorovFeature_steinKernel (hk : Matrix.PosSemidef k)
+    (hkc : ContDiff ℝ 2 (uncurry k)) {μ : Measure E} (hb : AEStronglyMeasurable b μ) :
+    AEStronglyMeasurable (hk.steinKernel hkc b).kolmogorovFeature μ := by
+  set e := stdOrthonormalBasis ℝ E
+  refine (hk.steinKernel hkc b).aestronglyMeasurable_kolmogorovFeature_of_sum_inner
+    (fun x y ↦ (steinKernel_eq_sum_inner hk hkc e b x y).symm) fun i ↦ ?_
+  exact ((hb.inner (𝕜 := ℝ) aestronglyMeasurable_const).smul
+    (hk.continuous_kolmogorovFeature hkc.continuous).aestronglyMeasurable).add
+      (hk.continuous_lineDeriv_kolmogorovFeature hkc (e i)).aestronglyMeasurable
+
 /-- Let `k` be positive semidefinite and `C²`, and let `k` and its mixed divergence be bounded on
 the diagonal. Then the feature map of the Stein kernel is integrable for every finite measure for
-which the continuous vector field `b` is integrable. -/
+which the vector field `b` is integrable. -/
 theorem integrable_kolmogorovFeature_steinKernel (hk : Matrix.PosSemidef k)
     (hkc : ContDiff ℝ 2 (uncurry k)) (hC : ∀ x, k x x ≤ C)
-    (hD : ∀ x, kernelMixedDivergence k x x ≤ D) (hbc : Continuous b) {μ : Measure E}
+    (hD : ∀ x, kernelMixedDivergence k x x ≤ D) {μ : Measure E}
     [IsFiniteMeasure μ] (hb : Integrable b μ) :
     Integrable (hk.steinKernel hkc b).kolmogorovFeature μ := by
   have hC0 : 0 ≤ C := hk.diag_nonneg.trans (hC 0)
-  have hD0 : 0 ≤ D := by
-    refine le_trans ?_ (hD 0)
-    rw [hk.kernelMixedDivergence_self hkc (stdOrthonormalBasis ℝ E)]
-    positivity
+  have hD0 : 0 ≤ D := (hk.kernelMixedDivergence_self_nonneg hkc 0).trans (hD 0)
   refine ((hb.norm.mul_const √(2 * C)).add (integrable_const √(2 * D))).mono'
-    ((hk.steinKernel hkc b).continuous_kolmogorovFeature
-      (continuous_steinKernel hkc hbc)).aestronglyMeasurable (.of_forall fun x ↦ ?_)
+    (hk.aestronglyMeasurable_kolmogorovFeature_steinKernel hkc hb.aestronglyMeasurable)
+    (.of_forall fun x ↦ ?_)
   refine ((hk.steinKernel hkc b).norm_kolmogorovFeature x).trans_le ?_
   simp only [Pi.add_apply]
   refine Real.sqrt_le_iff.2 ⟨by positivity, (hk.steinKernel_self_le hkc b x).trans ?_⟩
@@ -202,22 +210,22 @@ theorem integrable_kolmogorovFeature_steinKernel (hk : Matrix.PosSemidef k)
 
 /-- Let `k` be positive semidefinite and `C²`, and let `k` and its mixed divergence be bounded on
 the diagonal. Then, for every `y`, the Stein kernel `k_b(·, y)` is integrable for every finite
-measure for which the continuous vector field `b` is integrable. -/
+measure for which the vector field `b` is integrable. -/
 theorem integrable_steinKernel (hk : Matrix.PosSemidef k) (hkc : ContDiff ℝ 2 (uncurry k))
-    (hC : ∀ x, k x x ≤ C) (hD : ∀ x, kernelMixedDivergence k x x ≤ D) (hbc : Continuous b)
+    (hC : ∀ x, k x x ≤ C) (hD : ∀ x, kernelMixedDivergence k x x ≤ D)
     {μ : Measure E} [IsFiniteMeasure μ] (hb : Integrable b μ) (y : E) :
     Integrable (fun x ↦ TauCeti.steinKernel k b x y) μ := by
   simpa only [inner_kolmogorovFeature] using
-    (hk.integrable_kolmogorovFeature_steinKernel hkc hC hD hbc hb).inner_const (𝕜 := ℝ)
+    (hk.integrable_kolmogorovFeature_steinKernel hkc hC hD hb).inner_const (𝕜 := ℝ)
       ((hk.steinKernel hkc b).kolmogorovFeature y)
 
 /-- **The Stein identity with integrability.** Let `P` have the integrable density `p` for a Haar
-measure, and let `b` be a continuous score of `p` that is integrable for `P`. Let `k` be positive
+measure, and let `b` be a score of `p` that is integrable for `P`. Let `k` be positive
 semidefinite and `C²`, and let `k` and its mixed divergence be bounded on the diagonal. Then, for
 every `y`, the Stein kernel `k_b(·, y)` is integrable for `P` and has the integral `0`. -/
 theorem integrable_and_integral_steinKernel_eq_zero (hk : Matrix.PosSemidef k)
     (hkc : ContDiff ℝ 2 (uncurry k)) (hC : ∀ x, k x x ≤ C)
-    (hD : ∀ x, kernelMixedDivergence k x x ≤ D) (hbc : Continuous b) {ν : Measure E}
+    (hD : ∀ x, kernelMixedDivergence k x x ≤ D) {ν : Measure E}
     [ν.IsAddHaarMeasure] {p : E → ℝ} (hp : ∀ x, HasGradientAt p (p x • b x) x)
     (hpi : Integrable p ν) (hbp : Integrable b (ν.withDensity fun x ↦ ENNReal.ofReal (p x)))
     (y : E) :
@@ -225,7 +233,7 @@ theorem integrable_and_integral_steinKernel_eq_zero (hk : Matrix.PosSemidef k)
       ∫ x, TauCeti.steinKernel k b x y ∂ν.withDensity (fun x ↦ ENNReal.ofReal (p x)) = 0 :=
   have : IsFiniteMeasure (ν.withDensity fun x ↦ ENNReal.ofReal (p x)) :=
     isFiniteMeasure_withDensity_ofReal hpi.2
-  ⟨hk.integrable_steinKernel hkc hC hD hbc hbp y, hk.integral_steinKernel_eq_zero hkc hC hp hpi y⟩
+  ⟨hk.integrable_steinKernel hkc hC hD hbp y, hk.integral_steinKernel_eq_zero hkc hC hp hpi y⟩
 
 omit [BorelSpace E] in
 /-- Let `k` be positive semidefinite and `C²`. If the feature map of the Stein kernel is integrable
@@ -235,6 +243,15 @@ theorem ksdSq_eq_norm_sq (hk : Matrix.PosSemidef k) (hkc : ContDiff ℝ 2 (uncur
     {μ : Measure E} (hμ : Integrable (hk.steinKernel hkc b).kolmogorovFeature μ) :
     ksdSq k b μ = ‖(hk.steinKernel hkc b).kernelMeanEmbedding μ‖ ^ 2 := by
   rw [← real_inner_self_eq_norm_sq, inner_kernelMeanEmbedding _ hμ hμ, ksdSq_def]
+
+omit [BorelSpace E] in
+/-- Let `k` be positive semidefinite and `C²`. If the feature map of the Stein kernel is integrable
+for `μ`, then the squared kernel Stein discrepancy of `μ` is nonnegative. -/
+theorem ksdSq_nonneg (hk : Matrix.PosSemidef k) (hkc : ContDiff ℝ 2 (uncurry k))
+    {μ : Measure E} (hμ : Integrable (hk.steinKernel hkc b).kolmogorovFeature μ) :
+    0 ≤ ksdSq k b μ := by
+  rw [hk.ksdSq_eq_norm_sq hkc hμ]
+  exact sq_nonneg _
 
 /-- The kernel Stein discrepancy of the target `P` itself is `0`, for a positive semidefinite `C²`
 kernel with a bounded diagonal and an integrable density `p` with the score `b`. The integrability
@@ -247,12 +264,12 @@ theorem ksdSq_withDensity_eq_zero (hk : Matrix.PosSemidef k) (hkc : ContDiff ℝ
   simp only [ksdSq_def, hk.integral_steinKernel_eq_zero hkc hC hp hpi, integral_zero]
 
 /-- **The kernel Stein discrepancy is a maximum mean discrepancy.** Let `P` have the integrable
-density `p` for a Haar measure `ν`, and let `b` be a continuous score of `p`. Let `k` be positive
+density `p` for a Haar measure `ν`, and let `b` be a score of `p`. Let `k` be positive
 semidefinite and `C²`, and let `k` and its mixed divergence be bounded on the diagonal. For a finite
 measure `μ`, and if `b` is integrable for `μ` and `P`, the squared kernel Stein discrepancy of `μ`
 is the squared maximum mean discrepancy of `μ` and `P` for the Stein kernel. -/
 theorem ksdSq_eq_mmd_sq (hk : Matrix.PosSemidef k) (hkc : ContDiff ℝ 2 (uncurry k))
-    (hC : ∀ x, k x x ≤ C) (hD : ∀ x, kernelMixedDivergence k x x ≤ D) (hbc : Continuous b)
+    (hC : ∀ x, k x x ≤ C) (hD : ∀ x, kernelMixedDivergence k x x ≤ D)
     {ν : Measure E} [ν.IsAddHaarMeasure] {p : E → ℝ}
     (hp : ∀ x, HasGradientAt p (p x • b x) x) (hpi : Integrable p ν)
     (hbp : Integrable b (ν.withDensity fun x ↦ ENNReal.ofReal (p x))) {μ : Measure E}
@@ -261,8 +278,8 @@ theorem ksdSq_eq_mmd_sq (hk : Matrix.PosSemidef k) (hkc : ContDiff ℝ 2 (uncurr
       (hk.steinKernel hkc b).mmd μ (ν.withDensity fun x ↦ ENNReal.ofReal (p x)) ^ 2 := by
   have : IsFiniteMeasure (ν.withDensity fun x ↦ ENNReal.ofReal (p x)) :=
     isFiniteMeasure_withDensity_ofReal hpi.2
-  have hμ := hk.integrable_kolmogorovFeature_steinKernel hkc hC hD hbc hbμ
-  have hP := hk.integrable_kolmogorovFeature_steinKernel hkc hC hD hbc hbp
+  have hμ := hk.integrable_kolmogorovFeature_steinKernel hkc hC hD hbμ
+  have hP := hk.integrable_kolmogorovFeature_steinKernel hkc hC hD hbp
   have h0 : (hk.steinKernel hkc b).kernelMeanEmbedding
       (ν.withDensity fun x ↦ ENNReal.ofReal (p x)) = 0 := by
     rw [← norm_eq_zero, ← sq_eq_zero_iff, ← hk.ksdSq_eq_norm_sq hkc hP,
