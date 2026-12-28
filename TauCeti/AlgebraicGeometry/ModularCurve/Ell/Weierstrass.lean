@@ -180,9 +180,34 @@ variable (K) (W) [Algebra A B] [IsScalarTower K A B] [Algebra A C] [IsScalarTowe
 variable (B) in
 /-- The arrow of `Ell/Spec K` from the base change of a Weierstrass equation `W` over `A` to an
 `A`-algebra `B` to `W`: the arrow `toEllObjOverMap` of the structure homomorphism `A → B`. -/
-noncomputable abbrev toEllObjOverBaseChange :
+noncomputable def toEllObjOverBaseChange :
     (W.map (algebraMap A B)).toEllObjOver K ⟶ W.toEllObjOver K :=
   toEllObjOverMap (IsScalarTower.toAlgHom K A B) (by rw [IsScalarTower.coe_toAlgHom])
+
+/-- The arrow `toEllObjOverBaseChange` is an instance of `toEllObjOverMap`. -/
+theorem toEllObjOverBaseChange_def :
+    W.toEllObjOverBaseChange K B =
+      toEllObjOverMap (IsScalarTower.toAlgHom K A B) (by rw [IsScalarTower.coe_toAlgHom]) :=
+  (rfl)
+
+/-- The arrow `toEllObjOverBaseChange` lies over `Spec B ⟶ Spec A`. -/
+@[simp]
+theorem toEllObjOverBaseChange_base :
+    (W.toEllObjOverBaseChange K B).base = Spec.map (CommRingCat.ofHom (algebraMap A B)) := by
+  rw [toEllObjOverBaseChange_def, toEllObjOverMap_base, IsScalarTower.coe_toAlgHom]
+
+/-- On projective models the arrow `toEllObjOverBaseChange` is the base change of the model. -/
+@[simp]
+theorem toEllObjOverBaseChange_total :
+    (W.toEllObjOverBaseChange K B).total =
+      (W.map (algebraMap A B)).toEllipticCurveGeomIso.hom ≫
+        W.projModelBaseChange (algebraMap A B) ≫ W.toEllipticCurveGeomIso.inv := by
+  have h (f : A →+* B) (hf : f = algebraMap A B) :
+      eqToHom (by rw [hf]) ≫ W.projModelBaseChange f = W.projModelBaseChange (algebraMap A B) := by
+    subst hf
+    simp
+  rw [toEllObjOverBaseChange_def, toEllObjOverMap_total,
+    reassoc_of% h _ (IsScalarTower.coe_toAlgHom K A B)]
 
 variable {K} in
 /-- Base change along a homomorphism `φ : B → C` of `A`-algebras is an arrow over `W`. -/
@@ -192,7 +217,7 @@ theorem toEllObjOverMap_comp_toEllObjOverBaseChange (φ : B →ₐ[K] C)
     toEllObjOverMap φ h ≫ W.toEllObjOverBaseChange K B = W.toEllObjOverBaseChange K C := by
   have h' : φ.comp (IsScalarTower.toAlgHom K A B) = IsScalarTower.toAlgHom K A C :=
     AlgHom.ext fun x ↦ RingHom.congr_fun hφ x
-  simp only [toEllObjOverMap_comp, h']
+  simp only [toEllObjOverBaseChange_def, toEllObjOverMap_comp, h']
 
 variable {T : Over (Spec (.of A))}
 
