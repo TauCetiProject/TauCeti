@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.Analysis.Approximation.HaarSpace.Uniqueness
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.TrigPoly
 
+import TauCeti.Analysis.Complex.Polynomial.Circle
 import TauCeti.Analysis.Fourier.Monomial
 
 /-!
@@ -205,15 +206,15 @@ private theorem eq_zero_of_add_smul_cosCircle_add_smul_sinCircle_eq_zero {n : �
   -- Multiplied by `z^{n+1}`, the relation becomes a polynomial identity in `z = e^{iθ}`.
   set Q : ℂ[X] := X * P + C (a / 2 + b / (2 * I)) * X ^ (2 * n + 2) + C (a / 2 - b / (2 * I))
   have hQ : Q = 0 := by
-    have hinj : Function.Injective fun x : AddCircle (2 * π) ↦ (toCircle x : ℂ) :=
-      Circle.coe_injective.comp (injective_toCircle two_pi_pos.ne')
-    refine eq_zero_of_infinite_isRoot Q (Set.infinite_of_injective_forall_mem hinj fun x ↦ ?_)
+    refine funext_on_circle fun z ↦ ?_
+    obtain ⟨x, rfl⟩ := (AddCircle.homeomorphCircle two_pi_pos.ne').surjective z
+    rw [AddCircle.homeomorphCircle_apply]
     have hfx : (f x : ℂ) + a * cosCircle (n + 1) x + b * sinCircle (n + 1) x = 0 := by
       exact_mod_cast DFunLike.congr_fun h x
     have hcos := ofReal_cosCircle_mul_pow (le_refl (n + 1)) x
     have hsin := ofReal_sinCircle_mul_pow (le_refl (n + 1)) x
     rw [Nat.sub_self, pow_zero] at hcos hsin
-    simp only [mem_ofPred_eq, IsRoot.def, eval_add, eval_mul, eval_X, eval_C, eval_pow, Q]
+    simp only [eval_zero, eval_add, eval_mul, eval_X, eval_C, eval_pow, Q]
     linear_combination (toCircle x : ℂ) ^ (n + 1) * hfx - (toCircle x : ℂ) * hfP x - a * hcos -
       b * hsin
   have hP1 : P.coeff (2 * n + 1) = 0 :=
