@@ -5,10 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.BigOperators.TriangularIterate
 public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
 
 /-!
 # The first subdiagonal of an iterated Čech–Lie action
+
+The first component is a cochain on the tail of a simplex, starting at its second vertex.
+The second is the edge component in the next Čech degree and one lower form degree.
+Each step propagates the edge and adds the contraction of the tail with the input parity
+sign. With initial edge zero and contraction by the difference of the two lifts, the
+second component isolates the signed single-contraction sum of Katz, *Algebraic solutions
+of differential equations (p-curvature and the Hodge filtration)* (1972), p. 47,
+Lemma 3.4.2, (3.4.2.2).
 -/
 
 public section
@@ -37,12 +46,7 @@ theorem iterate_deRhamLieDeriv_firstSubdiagonal {k l R S : Type*}
       ∑ p ∈ Finset.antidiagonal n, L^[p.1] (I (K^[p.2] (σ x)))) := by
   intro L K I σ T
   have hc : Function.Commute K σ := Q.deRhamLieDeriv_involute hQ
-  induction n with
-  | zero => simp [T]
-  | succ n ih =>
-    rw [Function.iterate_succ_apply' T, ih, Finset.Nat.sum_antidiagonal_succ]
-    simp only [T, Function.iterate_succ_apply', Function.iterate_zero_apply, map_add, map_sum]
-    rw [hc.iterate_left n x, hc.eq]
-    rw [add_assoc, add_comm _ (I _)]
+  simpa only [T, Function.comp_apply, LinearMap.toAddMonoidHom_coe, ← hc.iterate_left _ _] using
+    Function.iterate_triangular K L.toAddMonoidHom (I ∘ σ) n x y
 
 end Derivation

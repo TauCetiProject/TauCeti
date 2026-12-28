@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cohomology.Fibration.Dress.DoubleComplex
+public import TauCeti.AlgebraicTopology.Cohomology.Fibration.CupPairing
+public import TauCeti.AlgebraicTopology.Cohomology.Fibration.Dress.SpectralSequence
 public import TauCeti.AlgebraicTopology.Cohomology.SimplicialSpace.Cup
 
 /-!
@@ -29,18 +30,23 @@ degree `t + t'` on `simplexLifts p (s + s')`. `HomologicalComplex₂.Pairing` pr
 the total complex and on all pages of the column filtration, for which every differential is a
 derivation (`HomologicalComplex₂.Pairing.pageD_pageProduct`).
 
-These products are identified at the two ends of the spectral sequence.
+These products are identified on the first two pages and on the abutment.
 
 * On the first page `E₁^{s,s+t} ≅ Hᵗ(simplexLifts p s; M)` the product of `x` and `y` is
   `(-1)^{t s'}` times the cup product of their restrictions to the front `s`-face and to the back
   `s'`-face. This holds for every simplicial space, by
   `CategoryTheory.SimplicialObject.cochainBicomplexPairing_pageProduct_columnHomologyEquivPageOne`.
+* If `p` is a Serre fibration, the second page is the cohomology of the base with values in the
+  local system of the cohomology of the fibres, `E₂^{s,s+t} ≅ Hˢ(B; Hᵗ(F; M))`
+  (`TauCeti.TopCat.cohomologyEquivPageTwo`), and the product of `α` and `β` is `(-1)^{t s'}` times
+  their cup product with local coefficients, through the cup product of the cohomology of the fibres
+  (`TauCeti.TopCat.simplexLiftsPairing_pageProduct_cohomologyEquivPageTwo`).
 * The quasi-isomorphism `TopCat.Hom.simplexLiftsTotalπ` from the total complex to the singular
   cochain complex of `E` carries the product to the cup product of cochains on the nose
   (`TopCat.Hom.simplexLiftsTotalπ_total`), and so to the cup product on `H^•(E)`
   (`TopCat.Hom.homologyMap_simplexLiftsTotalπ_homologyProduct`).
 
-The second statement holds on cochains because the quasi-isomorphism only sees the bidegrees
+The last statement holds on cochains because the quasi-isomorphism only sees the bidegrees
 `(n, 0)`. There it evaluates a cochain at the singular `0`-simplex `TopCat.Hom.constLift p σ` given
 by a singular `n`-simplex `σ` of `E`. The restrictions of this `0`-simplex to the front and back
 faces are the ones given by the front and back faces of `σ`
@@ -54,6 +60,9 @@ products of cosimplicial modules use the tensor product of modules in a single u
 * `TopCat.Hom.simplexLiftsPairing`: the cup product of these bicomplexes.
 * `TopCat.Hom.simplexLiftsTotalπ_total`: the quasi-isomorphism is multiplicative on cochains.
 * `TopCat.Hom.homologyMap_simplexLiftsTotalπ_homologyProduct`: it is multiplicative on cohomology.
+* `TauCeti.TopCat.simplexLiftsPairing_pageProduct_cohomologyEquivPageTwo`: for a Serre fibration,
+  the product on the second page `E₂^{s,s+t} ≅ Hˢ(B; Hᵗ(F; M))` is `(-1)^{t s'}` times the cup
+  product with local coefficients.
 
 ## References
 
@@ -188,3 +197,34 @@ theorem homologyMap_simplexLiftsTotalπ_homologyProduct (a b n : ℕ) (h : a + b
 end Cup
 
 end TopCat.Hom
+
+/-! ### The product on the second page for a Serre fibration -/
+
+namespace TauCeti.TopCat
+
+open LocalCoefficientSystem
+
+variable {E B : TopCat.{w}} {p : E ⟶ B} (hp : serreFibrations p) {A : Type w} [CommRing A]
+  {R S T M N P : ModuleCat.{w} A} (k : Type w) [CommRing k] [Linear k (ModuleCat.{w} A)]
+  [MonoidalLinear k (ModuleCat.{w} A)] (v : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ P)
+
+/-- **The product on the second page for a Serre fibration.** Under
+`E₂^{s,s+t} ≅ Hˢ(B; Hᵗ(F; M))`, the product of `α ∈ Hˢ(B; Hᵗ(F; M))` and
+`β ∈ H^{s'}(B; H^{t'}(F; N))` is `(-1)^{t s'}` times their cup product with local coefficients,
+through the cup product `Hᵗ(F; M) ⊗ H^{t'}(F; N) ⟶ H^{t + t'}(F; P)` of the cohomology of the
+fibres. -/
+theorem simplexLiftsPairing_pageProduct_cohomologyEquivPageTwo {s t s' t' s'' t'' a b n : ℕ}
+    (h : a + b = n) (ha : s + t = a) (hb : s' + t' = b) (hs : s + s' = s'') (ht : t + t' = t'')
+    (α : cohomology (serreFiberCohomologyLocalSystem hp R k M t) s)
+    (β : cohomology (serreFiberCohomologyLocalSystem hp S k N t') s') :
+    (p.simplexLiftsPairing k v μ).pageProduct 2 s s' s'' (by omega) a b n h
+        (cohomologyEquivPageTwo hp R k M s t a ha α)
+        (cohomologyEquivPageTwo hp S k N s' t' b hb β) =
+      (-1 : ℤ) ^ (t * s') • cohomologyEquivPageTwo hp T k P s'' t'' n (by omega)
+        (cup.{w, w} (serreFiberCohomologyLocalSystemCup hp k v μ t t' t'' ht) s s' s'' hs α β) := by
+  rw [cohomologyEquivPageTwo_apply, cohomologyEquivPageTwo_apply, cohomologyEquivPageTwo_apply,
+    cohomologyIsoSimplexLifts_hom_cup]
+  exact p.simplexLifts.cochainBicomplexPairing_pageProduct_cohomologyEquivPageTwo k v μ
+    h ha hb hs ht _ _
+
+end TauCeti.TopCat
