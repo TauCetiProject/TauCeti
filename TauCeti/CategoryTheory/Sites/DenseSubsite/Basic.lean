@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Sites.DenseSubsite.Basic
 public import Mathlib.CategoryTheory.Limits.Preserves.Ulift
+public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
+public import Mathlib.CategoryTheory.Sites.Sheafification
 
 /-!
 # Sheaves along cover-dense functors
@@ -70,6 +72,16 @@ theorem hom_ext {A : Type w} [Category.{w'} A] {ℱ : Dᵒᵖ ⥤ A} {ℱ' : She
     (⟨_, G.is_cover_of_isCoverDense K X.unop⟩ : K.Cover X.unop) _ _ fun I ↦ ?_
   obtain ⟨s⟩ := I.hf
   rw [← s.fac, op_comp, Functor.map_comp, ← f.naturality_assoc, ← g.naturality_assoc, h]
+
+/-- If a presheaf vanishes on the image of a cover-dense functor, its sheafification is zero. -/
+theorem isZero_presheafToSheaf_of_isZero_obj {A : Type w} [Category.{w'} A]
+    [HasZeroMorphisms A] [HasWeakSheafify K A] (P : Dᵒᵖ ⥤ A)
+    (hP : ∀ Y, IsZero (P.obj (op (G.obj Y)))) : IsZero ((presheafToSheaf K A).obj P) := by
+  let S := (presheafToSheaf K A).obj P
+  apply IsZero.of_full_of_faithful_of_isZero (sheafToPresheaf K A)
+  rw [IsZero.iff_id_eq_zero]
+  apply sheafify_hom_ext K (P := P) _ _ S.property
+  exact hom_ext G (ℱ' := S) fun Y ↦ (hP Y).eq_of_src _ _
 
 /-- Precomposing a cover-dense functor with an essentially surjective functor gives a cover-dense
 functor. -/

@@ -1160,9 +1160,9 @@ theorem exists_forall_energyFormIntegral_eq_divergence_of_eLpNorm_gradient_le
       W1p.ofExponentLE_mem_w1p0Submodule hp2 (U n).property) hcau
   refine ⟨⟨w, hwmem⟩, fun v => ?_, ?_⟩
   · -- The equation holds for each `Wₙ` with datum `Gₙ`; pass to the limit on both sides.
-    refine tendsto_nhds_unique ?_ (TauCeti.tendsto_integral_inner_of_tendsto_eLpNorm_sub hF hGp
-      (Lp.memLp _) (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hinv
-        (fun _ => zero_le) fun _ => hGF' le_rfl)).neg
+    refine tendsto_nhds_unique ?_ (TauCeti.tendsto_integral_inner_of_tendsto_eLpNorm_sub
+      (.of_forall hGp) (Lp.memLp _) (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+        hinv (fun _ => zero_le) fun _ => hGF' le_rfl)).neg
     simpa only [W, Function.comp_def,
       energyFormIntegral_jetField_ofExponentLEL_eq_divergence hp2 h2q (hU _) v] using
       ((h.continuous_energyFormIntegral_jetField_left ha (v : W1p mu Omega q)).tendsto w).comp hw

@@ -228,6 +228,12 @@ instance : IsIso (kInjectiveReplacementAdjunction C).counit := by
     exact (inferInstance : IsIso (iso X).hom)
   exact NatIso.isIso_of_isIso_app _
 
+/-- The localization of the chosen K-injective replacement represents the original object. -/
+def QObjKInjectiveReplacementIso (X : DerivedCategory C) :
+    Q.obj ((kInjectiveReplacement C).obj X).as ≅ X :=
+  ((quotientCompQhIso C).app ((kInjectiveReplacement C).obj X).as).symm ≪≫
+    (asIso (kInjectiveReplacementAdjunction C).counit).app X
+
 variable (C) in
 /-- The K-injective replacement functor is fully faithful. -/
 def fullyFaithfulKInjectiveReplacement : (kInjectiveReplacement C).FullyFaithful :=

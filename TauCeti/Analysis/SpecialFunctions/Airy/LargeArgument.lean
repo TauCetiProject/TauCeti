@@ -10,7 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Airy.Real
 public import TauCeti.Analysis.SpecialFunctions.Airy.Zeta
 public import TauCeti.Analysis.SpecialFunctions.SchlafliIntegral.Amplitude
 import TauCeti.Analysis.Complex.Sector.Bounds
-import TauCeti.Analysis.LaplaceTransform.BinomialKernel
+import TauCeti.Analysis.LaplaceTransform.BinomialKernel.Basic
 import TauCeti.Analysis.SpecialFunctions.Airy.LaplaceIntegral
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 
