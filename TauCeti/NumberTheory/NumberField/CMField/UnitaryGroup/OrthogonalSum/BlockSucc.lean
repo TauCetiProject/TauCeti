@@ -10,18 +10,22 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSu
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Components
 
 /-!
-# The block successor of the archimedean unitary group
+# The block successor of the adelic unitary groups
 
 Along the bijection `TauCeti.finSumUnitEquiv n : Fin n ⊕ Unit ≃ Fin (n + 1)`, which keeps the
 first `n` indices and sends the extra index to the last one, the archimedean unitary group of the
 orthogonal sum of `n` and one definite line becomes `U(n + 1)^Φ`
 (`TauCeti.infiniteAdelicUnitaryGroup.blockSuccEquiv`), and the block diagonal point `diag(z, 1)`
-becomes the block inclusion `TauCeti.glBlockSucc` of `z`.
+becomes the block inclusion `TauCeti.glBlockSucc` of `z`. On the finite adelic unitary groups,
+`TauCeti.finiteAdelicUnitaryGroup.blockSuccHom` is the continuous injective homomorphism
+`g ↦ glBlockSucc g` from `G_f(Fin n)` into `G_f(Fin (n + 1))`.
 
 ## Main definitions
 
 * `TauCeti.infiniteAdelicUnitaryGroup.blockSuccEquiv`: `G_∞(1 ⊕ 1) ≃ₜ* G_∞(1)` from
   `Fin n ⊕ Unit` to `Fin (n + 1)`.
+* `TauCeti.finiteAdelicUnitaryGroup.blockSuccHom`: `G_f(Fin n) →* G_f(Fin (n + 1))` placing a
+  matrix in the upper-left block and fixing the last basis vector.
 
 ## Main results
 
@@ -29,6 +33,10 @@ becomes the block inclusion `TauCeti.glBlockSucc` of `z`.
   `glBlockSucc z`.
 * `TauCeti.CMType.unitaryAt_blockSuccEquiv_sumHom`: the same for the components read through a CM
   type.
+* `TauCeti.finiteAdelicUnitaryGroup.coe_blockSuccHom`,
+  `TauCeti.finiteAdelicUnitaryGroup.blockSuccHom_injective`,
+  `TauCeti.finiteAdelicUnitaryGroup.continuous_blockSuccHom`: the finite block inclusion acts as
+  `glBlockSucc`, is injective, and is continuous.
 
 ## Attribution
 
@@ -36,12 +44,12 @@ Adapted from the block embedding `New.G.blockEmb` (a sum followed by a reindexin
 `src/Lib/Adelic/AutomorphicForms/BlockPeriods.lean` of
 <https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0),
 which descends from grh-lean (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026
-Anthropic, PBC).
+Anthropic, PBC), and `New.Data.borderU` of `grh/src/New/UpperBound/Objects/Columns.lean`.
 -/
 
 public section
 
-open Matrix NumberField
+open IsDedekindDomain Matrix NumberField
 
 namespace TauCeti
 
@@ -107,5 +115,56 @@ theorem unitaryAt_blockSuccEquiv_sumHom (w : InfinitePlace E) {n : ℕ}
       coe_glBlockSucc, coe_unitaryAt, map_blockSucc (map_zero _) (map_one _)]
 
 end CMType
+
+namespace finiteAdelicUnitaryGroup
+
+variable (E : Type*) [Field E] [NumberField E] [IsCMField E] (n : ℕ)
+
+/-- The block inclusion `G_f(Fin n) →* G_f(Fin (n + 1))` placing a finite adelic unitary matrix in
+the upper-left block and fixing the last basis vector. -/
+noncomputable def blockSuccHom :
+    finiteAdelicUnitaryGroup E (Fin n) →* finiteAdelicUnitaryGroup E (Fin (n + 1)) :=
+  ((glBlockSucc (FiniteAdeleRing (𝓞 E) E) n).comp
+    (finiteAdelicUnitaryGroup E (Fin n)).subtype).codRestrict
+      (finiteAdelicUnitaryGroup E (Fin (n + 1))) fun g ↦
+    Unitary.mem_iff.2
+      ⟨by rw [MonoidHom.comp_apply, Subgroup.coe_subtype, ← glBlockSucc_star, ← map_mul,
+          (Unitary.mem_iff.1 g.property).1, map_one],
+       by rw [MonoidHom.comp_apply, Subgroup.coe_subtype, ← glBlockSucc_star, ← map_mul,
+          (Unitary.mem_iff.1 g.property).2, map_one]⟩
+
+/-- The finite block inclusion acts on matrices as `glBlockSucc`. -/
+@[simp]
+theorem coe_blockSuccHom (g : finiteAdelicUnitaryGroup E (Fin n)) :
+    (blockSuccHom E n g : GL (Fin (n + 1)) (FiniteAdeleRing (𝓞 E) E)) =
+      glBlockSucc (FiniteAdeleRing (𝓞 E) E) n g :=
+  (rfl)
+
+/-- The finite block inclusion is injective. -/
+theorem blockSuccHom_injective : Function.Injective (blockSuccHom E n) := fun g h hgh ↦
+  Subtype.ext <| glBlockSucc_injective (FiniteAdeleRing (𝓞 E) E) n <| by
+    simpa only [coe_blockSuccHom] using congrArg Subtype.val hgh
+
+/-- The finite block inclusion is continuous. -/
+@[fun_prop]
+theorem continuous_blockSuccHom : Continuous (blockSuccHom E n) := by
+  have heq (g : finiteAdelicUnitaryGroup E (Fin n)) :
+      (GeneralLinearGroup.reindexContinuousMulEquiv (FiniteAdeleRing (𝓞 E) E)
+          (finSumUnitEquiv n))
+        (finiteAdelicUnitaryGroup.sumHom E (Fin n) Unit (g, 1) :
+          GL (Fin n ⊕ Unit) (FiniteAdeleRing (𝓞 E) E)) =
+        (blockSuccHom E n g : GL (Fin (n + 1)) (FiniteAdeleRing (𝓞 E) E)) :=
+    Units.ext <| by
+      rw [GeneralLinearGroup.coe_reindexContinuousMulEquiv, Equiv.coe_reindexGL,
+        finiteAdelicUnitaryGroup.coe_sumHom, coe_fromBlocksGL, coe_blockSuccHom, coe_glBlockSucc]
+      simpa only [OneMemClass.coe_one, Units.val_one] using
+        submatrix_fromBlocks_finSumUnitEquiv_symm _
+  refine continuous_induced_rng.2 ?_
+  exact ((map_continuous (GeneralLinearGroup.reindexContinuousMulEquiv (FiniteAdeleRing (𝓞 E) E)
+    (finSumUnitEquiv n))).comp (continuous_subtypeVal.comp
+      ((finiteAdelicUnitaryGroup.continuous_sumHom (E := E) (ι := Fin n) (κ := Unit)).comp
+        (continuous_id.prodMk continuous_const)))).congr heq
+
+end finiteAdelicUnitaryGroup
 
 end TauCeti
