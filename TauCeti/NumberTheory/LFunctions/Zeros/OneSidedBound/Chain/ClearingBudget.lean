@@ -32,12 +32,13 @@ It proves:
 * the `log p`-weighted sum of the local defect bounds is at most
   `4 · 10⁶ · e¹⁸⁰ · f · (m / k) · b · log b` (`AdmissibleData.sum_localDefectBound_mul_log_le`);
 * the prime multiplicities of `o`, the twist allowance, the denominator error, and the prime
-  multiplicities of the `U(1)` class count at any level containing the principal congruence
-  subgroup of level `(D.auxiliaryLevelFactor * D.πN)` are negligible with exponents `2000`, `999`,
+  multiplicities of the class count of the standard genus, for any rank index of cardinality at
+  most `2 (r + 1 - m + m (5 r + 1))` and any level containing the principal congruence
+  subgroup of level `(D.auxiliaryLevelFactor * D.πN)`, are negligible with exponents `2000`, `999`,
   `4000` and `30` (`AdmissibleData.isNegligible_oddClass_factorization`,
   `AdmissibleData.isNegligible_twistAllowance`, `AdmissibleData.isNegligible_denominatorError`,
   `AdmissibleData.isNegligible_factorization_natCard_doubleCosetQuotient`);
-* the `log p`-weighted sum of the clearing bounds and the `U(1)` class-count multiplicities over
+* the `log p`-weighted sum of the clearing bounds and those class-count multiplicities over
   any finite set of natural numbers is at most `D.denominatorBudget`
   (`AdmissibleData.sum_clearingBound_add_factorization_mul_log_le_denominatorBudget`).
 
@@ -198,18 +199,14 @@ theorem isNegligible_denominatorError {o : ℕ}
   sum_mul_log_le T _ := D.sum_denominatorError_mul_log_le ho T
 
 private theorem sum_factorization_natCard_doubleCosetQuotient_mul_log_le
-    {ι : Type*} [Fintype ι] [DecidableEq ι] [Unique ι]
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (hn : Fintype.card ι ≤ 2 * (3 ^ D.e' + 1 - 2 ^ D.e + 2 ^ D.e * (5 * 3 ^ D.e' + 1)))
     {K : Subgroup (finiteAdelicUnitaryGroup E ι)}
     (hK : principalUnitaryLevel E ι (Ideal.span {D.auxiliaryLevelFactor * D.πN}) ≤ K)
     (S : Finset ℕ) :
     ∑ p ∈ S, ((Nat.card (DoubleCoset.Quotient
       ((FramedHermitianSpace.standard E ι).finiteRationalPoints :
         Set (finiteAdelicUnitaryGroup E ι)) K)).factorization p : ℝ) * log p ≤ (x : ℝ) ^ 30 := by
-  have hn : Fintype.card ι ≤
-      2 * (3 ^ D.e' + 1 - 2 ^ D.e + 2 ^ D.e * (5 * 3 ^ D.e' + 1)) := by
-    have hk := D.three_pow_add_one_sub_two_pow_pos
-    simp only [Fintype.card_unique]
-    omega
   obtain ⟨hfin, hcard⟩ :=
     D.finite_and_natCard_doubleCosetQuotient_standard_le_exp_of_principalUnitaryLevel_le hn hK
   have : Finite (DoubleCoset.Quotient
@@ -222,11 +219,13 @@ private theorem sum_factorization_natCard_doubleCosetQuotient_mul_log_le
   exact (Nat.sum_factorization_mul_log_le_log _ S).trans
     ((log_le_iff_le_exp hpos).mpr hcard)
 
-/-- The prime multiplicities of the `U(1)` class count at any level containing the principal
-congruence subgroup of level `(D.auxiliaryLevelFactor * D.πN)` are negligible with exponent `30`
+/-- The prime multiplicities of the class count of the standard genus, for any rank index `ι` of
+cardinality at most `2 (r + 1 - m + m (5 r + 1))` and any level containing the principal
+congruence subgroup of level `(D.auxiliaryLevelFactor * D.πN)`, are negligible with exponent `30`
 against `x`. -/
 theorem isNegligible_factorization_natCard_doubleCosetQuotient
-    {ι : Type*} [Fintype ι] [DecidableEq ι] [Unique ι]
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (hn : Fintype.card ι ≤ 2 * (3 ^ D.e' + 1 - 2 ^ D.e + 2 ^ D.e * (5 * 3 ^ D.e' + 1)))
     {K : Subgroup (finiteAdelicUnitaryGroup E ι)}
     (hK : principalUnitaryLevel E ι (Ideal.span {D.auxiliaryLevelFactor * D.πN}) ≤ K) :
     IsNegligible x 30 (fun ℓ ↦
@@ -234,7 +233,7 @@ theorem isNegligible_factorization_natCard_doubleCosetQuotient
         ((FramedHermitianSpace.standard E ι).finiteRationalPoints :
           Set (finiteAdelicUnitaryGroup E ι)) K)).factorization ℓ : ℝ)) where
   nonneg _ _ := Nat.cast_nonneg _
-  sum_mul_log_le T _ := D.sum_factorization_natCard_doubleCosetQuotient_mul_log_le hK T
+  sum_mul_log_le T _ := D.sum_factorization_natCard_doubleCosetQuotient_mul_log_le hn hK T
 
 private theorem clearingBound_clearingParameters_eq (o p : ℕ) :
     (D.clearingParameters o).clearingBound p =
@@ -253,14 +252,16 @@ private theorem clearingBound_clearingParameters_eq (o p : ℕ) :
   ring
 
 /-- **The clearing bounds fit the denominator budget.** For any odd-class bound `o` satisfying
-the cyclotomic size estimate and any level `K` of `U(1)` containing the principal congruence
+the cyclotomic size estimate, any rank index `ι` of cardinality at most
+`2 (r + 1 - m + m (5 r + 1))` and any level `K` containing the principal congruence
 subgroup of level `(D.auxiliaryLevelFactor * D.πN)`, the `log p`-weighted sum over any finite set
-`S` of natural numbers of the clearing bound and the `U(1)` class-count multiplicity is at most
+`S` of natural numbers of the clearing bound and the class-count multiplicity is at most
 `D.denominatorBudget`. -/
 theorem sum_clearingBound_add_factorization_mul_log_le_denominatorBudget {o : ℕ}
     (ho : o ≤ 2 ^ (4 * (P.d * P.q₁ (22 * D.e) + 5 * 3 ^ D.e' + 3) ^ 27) *
       NumberField.classNumber E)
-    {ι : Type*} [Fintype ι] [DecidableEq ι] [Unique ι]
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (hn : Fintype.card ι ≤ 2 * (3 ^ D.e' + 1 - 2 ^ D.e + 2 ^ D.e * (5 * 3 ^ D.e' + 1)))
     {K : Subgroup (finiteAdelicUnitaryGroup E ι)}
     (hK : principalUnitaryLevel E ι (Ideal.span {D.auxiliaryLevelFactor * D.πN}) ≤ K)
     (S : Finset ℕ) :
@@ -301,6 +302,6 @@ theorem sum_clearingBound_add_factorization_mul_log_le_denominatorBudget {o : �
     (hallowance := D.sum_twistAllowance_mul_log_le S)
     (herr := D.sum_denominatorError_mul_log_le ho S)
     (hGL := D.sum_factorization_auxiliaryReductionOrder_mul_log_le S)
-    (hclass := D.sum_factorization_natCard_doubleCosetQuotient_mul_log_le hK S)
+    (hclass := D.sum_factorization_natCard_doubleCosetQuotient_mul_log_le hn hK S)
 
 end TauCeti.OneSidedBound.AdmissibleData
