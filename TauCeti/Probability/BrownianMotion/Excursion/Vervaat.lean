@@ -96,12 +96,9 @@ private theorem IsBrownianBridge.tendstoInDistribution_contourFunction [IsProbab
       (fun ω ↦ √2 • vervaat (b ω)) (fun n ↦ uniformOn {T | T.size = n + 1}) P := by
     refine tendstoInDistribution_of_forall_integral_tendsto
       (fun _ ↦ Measurable.of_discrete.aemeasurable) fun F ↦ ?_
-    simpa [hvar, sizeConditionedLaw_geometric_eq_uniformOn] using
-      tendsto_integral_lukasiewiczPath_heightFunction_contourFunction_sizeConditionedLaw hmean
-        (by simp [hvar]) hn (fun G ↦
-          (tendsto_integral_interpolate_lukasiewiczPath_sizeConditionedLaw_of_isBrownianBridge hmean
-            (by simp [hvar]) hspan hb G).comp hn)
-        (F.compContinuous (.comp .snd .snd))
+    simpa [hvar, sizeConditionedLaw_geometric_eq_uniformOn, Function.comp_def] using
+      (tendsto_integral_lukasiewiczPath_heightFunction_contourFunction_sizeConditionedLaw_vervaat
+        hmean (by simp [hvar]) hspan hb (F.compContinuous (.comp .snd .snd))).comp hn
   -- Change the scale to `√(2n)`.
   have hscale : Tendsto (fun n : ℕ ↦ √(n + 1 : ℕ) / √(2 * n)) atTop (𝓝 (√2)⁻¹) := by
     have h : Tendsto (fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ) / (2 * n)) atTop (𝓝 2⁻¹) := by
