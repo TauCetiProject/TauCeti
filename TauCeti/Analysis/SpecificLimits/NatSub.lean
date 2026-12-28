@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Order.Filter.AtTopBot.Archimedean
+import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
 # The complement of a proportion of the first `n` integers
@@ -65,8 +65,7 @@ theorem atTop_of_natCast_div {ι 𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [
     [Archimedean 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {l : Filter ι} {k m : ι → ℕ} {a : 𝕜}
     (hk : Tendsto (fun i ↦ (k i : 𝕜) / m i) l (𝓝 a)) (ha : 0 < a) (hm : Tendsto m l atTop) :
     Tendsto k l atTop :=
-  tendsto_natCast_atTop_iff.1 ((hk.pos_mul_atTop ha (tendsto_natCast_atTop_iff.2 hm)).congr'
-    ((hm.eventually_ne_atTop 0).mono fun _ hi ↦ div_mul_cancel₀ _ (Nat.cast_ne_zero.2 hi)))
+  tendsto_natCast_atTop_iff.1 ((tendsto_natCast_atTop_iff.2 hm).num ha hk)
 
 /-- If `k n / n → a` with `a < 1`, then `n - k n → ∞`. -/
 theorem sub_atTop_of_natCast_div (hk : Tendsto (fun n : ℕ ↦ (k n : ℝ) / n) atTop (𝓝 a))

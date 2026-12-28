@@ -49,11 +49,11 @@ companion.
 
 ## Main results
 
-* `TauCeti.Probability.ae_tendsto_eigenvalues₀_sampleCovariance_diagonal_mul`: the almost-sure
+* `TauCeti.Probability.ae_tendsto_eigenvalues₀_sampleCovariance_diagonal_sqrt_mul`: the almost-sure
   limits of the ordered eigenvalues.
-* `TauCeti.Probability.ae_tendsto_cfc_indicator_sampleCovariance_diagonal_mul_apply`: the
+* `TauCeti.Probability.ae_tendsto_cfc_indicator_sampleCovariance_diagonal_sqrt_mul_apply`: the
   almost-sure limits of the entries of the spectral projectors at the outliers.
-* `TauCeti.Probability.ae_tendsto_norm_sq_apply_sampleCovariance_diagonal_mul`: the almost-sure
+* `TauCeti.Probability.ae_tendsto_norm_sq_apply_sampleCovariance_diagonal_sqrt_mul`: the almost-sure
   limits of the squared overlaps of the eigenvectors of a simple spike.
 
 ## References
@@ -430,7 +430,7 @@ spikes and `τᵢ = 1` for `i ≥ r`. Then almost surely, for every `j`, the `j`
 Marchenko–Pastur edge `(1 + √y)²` if `τⱼ ≤ 1 + √y`. Eigenvalues are counted from `j = 0` and with
 multiplicity, and spikes may be repeated. A negative `τᵢ` acts as the variance `0`. The `j`-th
 largest eigenvalue is read as `0` for the finitely many `n` with `p(n) ≤ j`. -/
-theorem ae_tendsto_eigenvalues₀_sampleCovariance_diagonal_mul (hx : ∀ ij, HasLaw (x ij) ν P)
+theorem ae_tendsto_eigenvalues₀_sampleCovariance_diagonal_sqrt_mul (hx : ∀ ij, HasLaw (x ij) ν P)
     (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
     (hsub : ∀ u : 𝕜, HasSubgaussianMGF (fun z ↦ RCLike.re (star u * z)) (‖u‖₊ ^ 2 * K) ν)
     (hy : 0 < y) (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 y))
@@ -448,14 +448,14 @@ theorem ae_tendsto_eigenvalues₀_sampleCovariance_diagonal_mul (hx : ∀ ij, Ha
 
 /-- **The spectral projectors of a sample covariance with finitely many spikes**
 (Benaych-Georges–Nadakuditi). Under the hypotheses of
-`TauCeti.Probability.ae_tendsto_eigenvalues₀_sampleCovariance_diagonal_mul`, except that the spikes
-need not be ordered, the following holds almost surely. Let `ℓ > 1 + √y` and let `O` be a compact
-neighbourhood of the outlier `ℓ (1 + y / (ℓ - 1))` above the edge `(1 + √y)²` that contains the
-outlier of no other spike. Then the spectral projector on `O` of the sample covariance, compressed
-to finitely many coordinates, tends to `(1 - y / (ℓ - 1)²) / (1 + y / (ℓ - 1))` times the projector
-on the coordinates `i` with `τᵢ = ℓ`. The entry at `(i, j)` is read as `0` for the finitely many `n`
-with `p(n) ≤ i` or `p(n) ≤ j`. -/
-theorem ae_tendsto_cfc_indicator_sampleCovariance_diagonal_mul_apply
+`TauCeti.Probability.ae_tendsto_eigenvalues₀_sampleCovariance_diagonal_sqrt_mul`, except that the
+spikes need not be ordered, the following holds almost surely. Let `ℓ > 1 + √y` and let `O` be a
+compact neighbourhood of the outlier `ℓ (1 + y / (ℓ - 1))` above the edge `(1 + √y)²` that contains
+the outlier of no other spike. Then the spectral projector on `O` of the sample covariance,
+compressed to finitely many coordinates, tends to `(1 - y / (ℓ - 1)²) / (1 + y / (ℓ - 1))` times the
+projector on the coordinates `i` with `τᵢ = ℓ`. The entry at `(i, j)` is read as `0` for the
+finitely many `n` with `p(n) ≤ i` or `p(n) ≤ j`. -/
+theorem ae_tendsto_cfc_indicator_sampleCovariance_diagonal_sqrt_mul_apply
     (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
     (hsub : ∀ u : 𝕜, HasSubgaussianMGF (fun z ↦ RCLike.re (star u * z)) (‖u‖₊ ^ 2 * K) ν)
     (hy : 0 < y) (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 y))
@@ -484,13 +484,13 @@ theorem ae_tendsto_cfc_indicator_sampleCovariance_diagonal_mul_apply
 
 /-- **The eigenvectors of a sample covariance with finitely many spikes** (Paul;
 Benaych-Georges–Nadakuditi). Under the hypotheses of
-`TauCeti.Probability.ae_tendsto_eigenvalues₀_sampleCovariance_diagonal_mul`, the following holds
-almost surely. Let `τⱼ > 1 + √y` be a spike different from all the others, and let `e n` be vectors
-which, for all large `n`, are unit eigenvectors of `Tₙ^{1/2} Xₙ Xₙᴴ Tₙ^{1/2} / n` for its `j`-th
-largest eigenvalue. Then the squared overlap `‖e n k‖ ^ 2` with the `k`-th population eigenvector,
-read as `0` for the finitely many `n` with `p(n) ≤ k`, tends to
+`TauCeti.Probability.ae_tendsto_eigenvalues₀_sampleCovariance_diagonal_sqrt_mul`, the following
+holds almost surely. Let `τⱼ > 1 + √y` be a spike different from all the others, and let `e n` be
+vectors which, for all large `n`, are unit eigenvectors of `Tₙ^{1/2} Xₙ Xₙᴴ Tₙ^{1/2} / n` for its
+`j`-th largest eigenvalue. Then the squared overlap `‖e n k‖ ^ 2` with the `k`-th population
+eigenvector, read as `0` for the finitely many `n` with `p(n) ≤ k`, tends to
 `(1 - y / (τⱼ - 1)²) / (1 + y / (τⱼ - 1))` if `k = j` and to `0` if `k ≠ j`. -/
-theorem ae_tendsto_norm_sq_apply_sampleCovariance_diagonal_mul
+theorem ae_tendsto_norm_sq_apply_sampleCovariance_diagonal_sqrt_mul
     (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
     (hsub : ∀ u : 𝕜, HasSubgaussianMGF (fun z ↦ RCLike.re (star u * z)) (‖u‖₊ ^ 2 * K) ν)
     (hy : 0 < y) (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 y))
@@ -505,9 +505,9 @@ theorem ae_tendsto_norm_sq_apply_sampleCovariance_diagonal_mul
         (∀ᶠ n in atTop, star (e n) ⬝ᵥ e n = 1) →
         ∀ k : ℕ, Tendsto (fun n ↦ if h : k < p n then ‖e n ⟨k, h⟩‖ ^ 2 else 0) atTop
           (𝓝 (if k = j then (1 - y / (τ j - 1) ^ 2) / (1 + y / (τ j - 1)) else 0)) := by
-  filter_upwards [ae_tendsto_eigenvalues₀_sampleCovariance_diagonal_mul hx hindep hvar hsub hy hp
-      hτ hanti,
-    ae_tendsto_cfc_indicator_sampleCovariance_diagonal_mul_apply hx hindep hvar hsub hy hp hτ]
+  filter_upwards [ae_tendsto_eigenvalues₀_sampleCovariance_diagonal_sqrt_mul hx hindep hvar hsub hy
+      hp hτ hanti,
+    ae_tendsto_cfc_indicator_sampleCovariance_diagonal_sqrt_mul_apply hx hindep hvar hsub hy hp hτ]
     with ω hlam hproj j hj hsimple e he he₁ k
   obtain ⟨O, hO, hOc, hOb, hOτ, hP⟩ := exists_mem_nhds_eventually_cfc_indicator_eq_vecMulVec
     (lam := fun i ↦ spikeLimit y (τ i)) (fun n ↦ isHermitian_sampleCovariance _) hlam
