@@ -203,7 +203,13 @@ noncomputable def almostPeriodicFunctions : StarSubalgebra ℂ (G →ᵇ ℂ) wh
   carrier := {f | IsAlmostPeriodic f}
   add_mem' := fun hf hg ↦ hf.add hg
   mul_mem' := fun hf hg ↦ hf.mul hg
-  algebraMap_mem' := isAlmostPeriodic_const
+  algebraMap_mem' c := by
+    have hc : algebraMap ℂ (G →ᵇ ℂ) c = BoundedContinuousFunction.const G c := by
+      ext y
+      simp [Algebra.algebraMap_eq_smul_one]
+    change IsAlmostPeriodic (algebraMap ℂ (G →ᵇ ℂ) c)
+    rw [hc]
+    exact isAlmostPeriodic_const c
   star_mem' := fun hf ↦ hf.star
 
 /-- Membership in `almostPeriodicFunctions G` is almost periodicity. -/

@@ -57,8 +57,8 @@ theorem rightRegular_apply_eq_rightTranslate (g : G) (f : G →ᵇ V) :
 /-- A surjective right translation preserves the supremum norm. -/
 theorem norm_rightRegular_of_surjective (g : G) (hg : Function.Surjective (· * g))
     (f : G →ᵇ V) : ‖rightRegular 𝕜 V G g f‖ = ‖f‖ := by
-  simpa only [rightRegular, MonoidHom.coe_mk, OneHom.coe_mk, compContinuousₗ_apply] using
-    f.norm_compContinuous_eq_of_surjective (ContinuousMap.mulRight g) hg
+  rw [rightRegular_apply_eq_rightTranslate]
+  exact norm_rightTranslate_of_surjective g hg f
 
 private theorem mem_iInf_fixedSubmodule_mulLeft_iff (S : Set G) (f : G →ᵇ V) :
     f ∈ ⨅ γ : S,

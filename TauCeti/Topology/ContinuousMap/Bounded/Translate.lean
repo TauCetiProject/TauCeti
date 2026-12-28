@@ -120,6 +120,24 @@ theorem rightTranslate_compContinuous [Monoid G] [SeparatelyContinuousMul G]
   ext y
   simp
 
+/-- Right translation preserves the supremum distance if right multiplication is surjective. -/
+theorem dist_rightTranslate_of_surjective [Mul G] [SeparatelyContinuousMul G]
+    (x : G) (hx : Function.Surjective (· * x)) (f g : G →ᵇ E) :
+    dist (rightTranslate x f) (rightTranslate x g) = dist f g := by
+  refine le_antisymm ?_ ((dist_le dist_nonneg).2 ?_)
+  · simpa [rightTranslate_def] using
+      (lipschitz_compContinuous (ContinuousMap.mulRight x)).dist_le_mul f g
+  · intro y
+    obtain ⟨z, rfl⟩ := hx y
+    simpa only [rightTranslate_apply] using
+      dist_coe_le_dist (f := rightTranslate x f) (g := rightTranslate x g) z
+
+/-- Right translation preserves the supremum norm if right multiplication is surjective. -/
+theorem norm_rightTranslate_of_surjective [Mul G] [SeparatelyContinuousMul G]
+    {E : Type*} [SeminormedAddCommGroup E] (x : G) (hx : Function.Surjective (· * x))
+    (f : G →ᵇ E) : ‖rightTranslate x f‖ = ‖f‖ := by
+  simpa using dist_rightTranslate_of_surjective x hx f 0
+
 end RightTranslate
 
 variable [Group G] [SeparatelyContinuousMul G]
@@ -210,11 +228,8 @@ theorem dist_leftTranslate (x : G) (f g : G →ᵇ E) :
 /-- Right translation is an isometry for the supremum metric. -/
 @[simp]
 theorem dist_rightTranslate (x : G) (f g : G →ᵇ E) :
-    dist (rightTranslate x f) (rightTranslate x g) = dist f g := by
-  have h (y : G) (f g : G →ᵇ E) : dist (rightTranslate y f) (rightTranslate y g) ≤ dist f g := by
-    simpa [rightTranslate_def] using
-      (lipschitz_compContinuous (ContinuousMap.mulRight y)).dist_le_mul f g
-  exact (h x f g).antisymm (by simpa using h x⁻¹ (rightTranslate x f) (rightTranslate x g))
+    dist (rightTranslate x f) (rightTranslate x g) = dist f g :=
+  dist_rightTranslate_of_surjective x (mul_right_surjective x) f g
 
 /-- Left translation preserves the supremum norm. -/
 @[simp]
@@ -225,8 +240,8 @@ theorem norm_leftTranslate {E : Type*} [SeminormedAddCommGroup E] (x : G) (f : G
 /-- Right translation preserves the supremum norm. -/
 @[simp]
 theorem norm_rightTranslate {E : Type*} [SeminormedAddCommGroup E] (x : G) (f : G →ᵇ E) :
-    ‖rightTranslate x f‖ = ‖f‖ := by
-  simpa using dist_rightTranslate x f 0
+    ‖rightTranslate x f‖ = ‖f‖ :=
+  norm_rightTranslate_of_surjective x (mul_right_surjective x) f
 
 /-- Left and right translations commute. -/
 theorem leftTranslate_rightTranslate (x y : G) (f : G →ᵇ E) :
