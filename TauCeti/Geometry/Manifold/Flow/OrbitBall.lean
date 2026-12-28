@@ -7,13 +7,13 @@ module
 
 public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
-import TauCeti.Data.Set.Function
 import TauCeti.Dynamics.Flow.Stable
 import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Diffeomorph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.RadialContraction
+import TauCeti.Topology.Order.Compact
 
 /-!
 # Embedded balls around backward orbits
@@ -46,42 +46,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
 
-/-- **Small embedded balls.** Every neighbourhood `U` of a point `p` of an `n`-manifold without
-boundary contains the image of an injective local diffeomorphism from any given `n`-dimensional
-normed space, sending `0` to `p`. -/
-theorem exists_isLocalDiffeomorph_injective_apply_zero_eq (hF : finrank ℝ F = finrank ℝ E) (p : M)
-    {U : Set M} (hU : U ∈ 𝓝 p) :
-    ∃ κ : F → M, IsLocalDiffeomorph 𝓘(ℝ, F) I ∞ κ ∧ Injective κ ∧ range κ ⊆ U ∧ κ 0 = p := by
-  obtain ⟨W, hpW, Φ, hWU, hΦ⟩ := exists_diffeomorph_modelSpace (I := I) (n := ∞) le_rfl p hU
-  let L : F ≃L[ℝ] E := ContinuousLinearEquiv.ofFinrankEq hF
-  let Ψ : F ≃ₘ^∞⟮𝓘(ℝ, F), I⟯ W := L.toDiffeomorph.trans Φ.symm
-  refine ⟨Subtype.val ∘ Ψ, ?_, Subtype.val_injective.comp Ψ.injective, ?_, ?_⟩
-  · exact (Ψ.isLocalDiffeomorph_comp_diffeomorph_iff le_rfl).2 isLocalDiffeomorph_subtype_val
-  · rintro _ ⟨x, rfl⟩
-    exact hWU (Ψ x).property
-  · have : Ψ 0 = ⟨p, hpW⟩ := by
-      rw [← Φ.symm_apply_apply ⟨p, hpW⟩, hΦ]
-      simp [Ψ]
-    rw [comp_apply, this]
-
-/-- A curve defined on `(-∞, T]` and converging as `t → -∞` traces, together with its limit, a
-compact set. -/
-private theorem isCompact_insert_image_Iic {Y : Type*} [TopologicalSpace Y] {γ : ℝ → Y} {T : ℝ}
-    {p : Y} (hγ : ContinuousOn γ (Iic T)) (hγp : Tendsto γ atBot (𝓝 p)) :
-    IsCompact (insert p (γ '' Iic T)) := by
-  let : Inhabited (Iic T) := ⟨T, self_mem_Iic⟩
-  have h : Tendsto (fun t : Iic T ↦ γ t) (cocompact (Iic T)) (𝓝 p) := by
-    rw [cocompact_eq_atBot]
-    exact tendsto_comp_val_Iic_atBot.2 hγp
-  simpa only [image_eq_range] using h.isCompact_insert_range_of_cocompact hγ.domRestrict
-
 variable [T2Space M]
 
-/-- **A backward orbit and its limit lie in an embedded ball.** Let `v` be a `C¹` vector field on a
-manifold without boundary and let `γ` be an integral curve of `v` on `(-∞, T]` converging to a point
-`p` as `t → -∞`. Every open set `U` containing `p` and the points `γ t`, `t ≤ T`, contains the
-image of an injective `C¹` local diffeomorphism from any given normed space of the dimension of the
-manifold, whose unit ball covers `p` and the points `γ t`, `t ≤ T`. -/
+/-- **A backward orbit and its limit lie in an embedded ball.** Let `v` be a `C^n` vector field,
+`n ≥ 1`, on a manifold without boundary and let `γ` be an integral curve of `v` on `(-∞, T]`
+converging to a point `p` as `t → -∞`. Every open set `U` containing `p` and the points `γ t`,
+`t ≤ T`, contains the image of an injective `C^n` local diffeomorphism from any given normed space
+of the dimension of the manifold, whose unit ball covers `p` and the points `γ t`, `t ≤ T`. -/
 theorem exists_isLocalDiffeomorph_insert_image_Iic_subset_image_ball
     (hF : finrank ℝ F = finrank ℝ E) {n : ℕ∞} (hn : 1 ≤ n) {v : (x : M) → TangentSpace I x}
     (hv : ContMDiff I I.tangent n fun x ↦ (⟨x, v x⟩ : TangentBundle I M))
@@ -121,22 +92,15 @@ theorem exists_isLocalDiffeomorph_insert_image_Iic_subset_image_ball
   set s := min (S - T) 0
   let Φ := globalFlowDiffeomorph hwc hn hw s
   have hΦ (x : M) : Φ x = ψ s x := globalFlowDiffeomorph_apply hwc hn hw s x
-  refine ⟨Φ.symm ∘ κ, ?_, Φ.symm.injective.comp hκi, ?_, ?_⟩
-  · exact (Φ.symm.isLocalDiffeomorph_diffeomorph_comp_iff le_rfl).2
-      (hκ.of_le (by exact_mod_cast le_top))
-  · rintro _ ⟨x, rfl⟩
-    refine (Φ.symm.injective.apply_mem_iff_of_eq_self (K := C) (fun y hy ↦ ?_) hCU _).2
-      (hκU (mem_range_self x))
-    exact (Φ.toEquiv.symm_apply_eq).2
-      ((hΦ y).trans ((forall_globalFlow_eq_self_iff _ hwc y).2 (hwC y hy) s)).symm
-  · intro x hx
-    obtain ⟨y, hy, hxy⟩ : Φ x ∈ κ '' ball 0 1 := by
-      rw [hΦ]
-      rcases hx with rfl | ⟨t, ht, rfl⟩
-      · rw [hψp]
-        exact mem_of_mem_nhds hball
-      · rw [hψγ t ht s (min_le_right _ _)]
-        exact hS _ (by linarith [min_le_left (S - T) 0, mem_Iic.1 ht])
-    exact ⟨y, hy, by rw [comp_apply, hxy, Φ.symm_apply_apply]⟩
+  refine Φ.exists_isLocalDiffeomorph_injective_subset_image_of_image_subset le_rfl
+    (hκ.of_le (by exact_mod_cast le_top)) hκi hCU
+    (fun y hy ↦ (hΦ y).trans ((forall_globalFlow_eq_self_iff _ hwc y).2 (hwC y hy) s)) hκU ?_
+  rintro _ ⟨x, hx, rfl⟩
+  rw [hΦ]
+  rcases hx with rfl | ⟨t, ht, rfl⟩
+  · rw [hψp]
+    exact mem_of_mem_nhds hball
+  · rw [hψγ t ht s (min_le_right _ _)]
+    exact hS _ (by linarith [min_le_left (S - T) 0, mem_Iic.1 ht])
 
 end TauCeti

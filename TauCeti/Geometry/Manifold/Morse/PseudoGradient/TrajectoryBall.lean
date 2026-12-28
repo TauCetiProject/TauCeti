@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Flow
-import TauCeti.Data.Set.Function
 import TauCeti.Dynamics.Flow.ConnectingOrbit
 import TauCeti.Geometry.Manifold.Diffeomorph.EndpointPush
 import TauCeti.Geometry.Manifold.Flow.OrbitBall
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Diffeomorph
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.RadialContraction
 import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Local.Basic
 
 /-!
@@ -112,11 +112,11 @@ private theorem exists_partialDiffeomorph_orbit_segment (hpq : p ≠ q)
       exact ⟨R, hR, hR'.trans_le (min_le_left _ _), fun _ ↦ hR'.trans_le (min_le_right _ _)⟩
     · exact ⟨ρ / 2, half_pos hρ, half_lt_self hρ, fun h ↦ absurd h hps⟩
   refine ⟨κ, hqs, hκq, κ y', hz, R, hR, fun x hx hxs hxR ↦ ?_, fun c hc ↦ ?_⟩
-  · rcases hx with rfl | rfl | ⟨t, rfl⟩
+  · rcases hx with rfl | rfl | hx
     · exact absurd hxR (hRp hxs).not_ge
     · exact ⟨0, le_rfl, by rw [hκq, zero_smul]⟩
-    · refine ⟨Real.exp (T - t), (Real.exp_pos _).le, ?_⟩
-      change κ (hX.flow t y) = _
+    · obtain ⟨t, rfl⟩ := hX.flow.mem_orbit_iff.1 hx
+      refine ⟨Real.exp (T - t), (Real.exp_pos _).le, ?_⟩
       rcases le_total T t with h | h
       · have := (hflow y' hy' hTs hTρ (t - T) (sub_nonneg.2 h)).2
         rwa [← Flow.map_add, sub_add_cancel, neg_sub] at this
@@ -152,10 +152,11 @@ theorem exists_isLocalDiffeomorph_insert_insert_orbit_subset_image_ball
       (I := 𝓘(ℝ, E)) hF p (hU.mem_nhds hpU)
     refine ⟨κ, hκ, hκi, hκU, ?_⟩
     have hyp := hX.eq_of_mem_unstableSet_inter_stableSet ⟨hp, hq⟩
-    rintro x (rfl | rfl | ⟨t, rfl⟩)
+    rintro x (rfl | rfl | hx)
     · exact ⟨0, mem_ball_self one_pos, hκ₀⟩
     · exact ⟨0, mem_ball_self one_pos, hκ₀⟩
-    · refine ⟨0, mem_ball_self one_pos, hκ₀.trans ?_⟩
+    · obtain ⟨t, rfl⟩ := hX.flow.mem_orbit_iff.1 hx
+      refine ⟨0, mem_ball_self one_pos, hκ₀.trans ?_⟩
       rw [hyp]
       exact (Flow.fixed_of_mem_stableSet hq t).symm
   set K := insert p (insert q (hX.flow.orbit y))
@@ -174,24 +175,19 @@ theorem exists_isLocalDiffeomorph_insert_insert_orbit_subset_image_ball
   have hΦT : Φ '' K ⊆ insert p ((fun t ↦ hX.flow t y) '' Iic T) := by
     rintro _ ⟨x, hx, rfl⟩
     have hx' := hΦK hx
-    rcases hx'.1 with h | h | ⟨t, ht⟩
+    rcases hx'.1 with h | h | h
     · exact h ▸ mem_insert _ _
     · exact absurd h hx'.2
-    · refine mem_insert_of_mem _ ⟨t, ?_, ht⟩
+    · obtain ⟨t, ht⟩ := hX.flow.mem_orbit_iff.1 h
+      refine mem_insert_of_mem _ ⟨t, ?_, ht⟩
       by_contra htT
       exact hT t (not_le.1 htT).le ⟨x, hx, ht.symm⟩
   obtain ⟨κ, hκ, hκi, hκU, hκK⟩ :=
     exists_isLocalDiffeomorph_insert_image_Iic_subset_image_ball (n := ⊤) hF le_top hX.contMDiff
       ((hX.isMIntegralCurve_flow y).isMIntegralCurveOn (Iic T)) (Flow.mem_unstableSet.1 hp) hU hpU
       fun t _ ↦ hyU (mem_insert_of_mem _ (mem_insert_of_mem _ (hX.flow.mem_orbit y t)))
-  refine ⟨Φ.symm ∘ κ, (Φ.symm.isLocalDiffeomorph_diffeomorph_comp_iff le_rfl).2 hκ,
-    Φ.symm.injective.comp hκi, ?_, fun x hx ↦ ?_⟩
-  · rintro _ ⟨x, rfl⟩
-    exact (Φ.symm.injective.apply_mem_iff_of_eq_self (K := U)
-      (fun y hy ↦ Φ.toEquiv.symm_apply_eq.2 (hΦU y hy).symm) Subset.rfl _).2
-      (hκU (mem_range_self x))
-  · obtain ⟨w, hw, hwx⟩ := hκK (hΦT (mem_image_of_mem Φ hx))
-    exact ⟨w, hw, by rw [comp_apply, hwx, Φ.symm_apply_apply]⟩
+  exact Φ.exists_isLocalDiffeomorph_injective_subset_image_of_image_subset le_rfl hκ hκi
+    Subset.rfl hΦU hκU (hΦT.trans hκK)
 
 end IsAdaptedPseudoGradient
 
