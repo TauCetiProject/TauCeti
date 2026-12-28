@@ -44,6 +44,12 @@ remainder because `0 < G(b, log x) ≤ 1` for `b ≤ 1`. For `a = n + 1` the coe
 * F. W. J. Olver, *Asymptotics and Special Functions*, Academic Press, 1974, Ch. 3, §1.1,
   pp. 66–67 (the exact remainder by repeated integration by parts, and its bound for real `a`), and
   Ch. 4, §§2.1–2.4, pp. 109–111 (the sector `|ph z| ≤ 3π/2 − δ`).
+
+The proofs are new; nothing is adapted from the lean-DLMF project
+(<https://github.com/bjbraams/lean-DLMF>). It also proves DLMF 8.11.3, as
+`upperIncompleteGamma_log_asymptotic` in
+`DLMF/IncompleteGamma/Asymptotics/LargeArgumentRemainders.lean`, by a different route, from the
+expansion of the generalized exponential integral.
 -/
 
 public section
@@ -218,16 +224,15 @@ private theorem exp_mul_rpow_mul_upperIncompleteGamma_ofReal_re_eq (a : ℝ) {x 
     push_cast
     ring_nf
   have hpow (k : ℕ) : cexp (-(k * Real.log x)) = ((x ^ k)⁻¹ : ℝ) := by
-    rw [exp_neg, exp_natCast_mul, ← ofReal_exp, Real.exp_log hx]
-    push_cast
-    rfl
+    rw [exp_neg, exp_natCast_mul, ← ofReal_exp, Real.exp_log hx, ofReal_inv, ofReal_pow]
   have hu (k : ℕ) : (descPochhammer ℂ k).eval ((a : ℂ) - 1) =
       ((descPochhammer ℝ k).eval (a - 1) : ℝ) := by
     simp [descPochhammer_eval_eq_prod_range]
   have hΓ (b : ℝ) : upperIncompleteGammaLog b (Real.log x) =
       ((upperIncompleteGamma b x).re : ℝ) := by
     rw [upperIncompleteGammaLog_ofReal, ← ofReal_exp, Real.exp_log hx]
-    exact Complex.ext rfl (upperIncompleteGamma_ofReal_im b hx.le)
+    exact Complex.ext (by rw [ofReal_re])
+      (by rw [upperIncompleteGamma_ofReal_im b hx.le, ofReal_im])
   have h := exp_mul_upperIncompleteGammaLog_eq_sum_add a (Real.log x) n
   rw [← ofReal_natCast n, ← ofReal_sub, ofReal_natCast] at h
   simp_rw [hexp, hpow, hu, hΓ] at h
@@ -249,9 +254,11 @@ theorem exp_mul_rpow_mul_upperIncompleteGamma_ofReal_re_sub_sum_mem_uIcc {a x : 
   have hρ1 : ρ ≤ 1 := by
     refine (mul_le_mul_of_nonneg_left (upperIncompleteGamma_ofReal_re_le_rpow_mul_exp_neg
       (by linarith) hx) hpos.le).trans_eq ?_
-    rw [mul_mul_mul_comm, mul_comm (Real.exp x), mul_mul_mul_comm, ← Real.rpow_add hx,
-      ← Real.exp_add]
-    simp
+    calc Real.exp x * x ^ (1 - (a - n)) * (x ^ (a - n - 1) * Real.exp (-x))
+        = x ^ (1 - (a - n)) * x ^ (a - n - 1) * (Real.exp x * Real.exp (-x)) := by ring
+      _ = 1 := by
+        rw [← Real.rpow_add hx, ← Real.exp_add]
+        simp
   rw [Set.mem_uIcc]
   rcases le_total 0 ((descPochhammer ℝ n).eval (a - 1) / x ^ n) with h | h
   · exact Or.inl ⟨mul_nonneg h hρ0, mul_le_of_le_one_right h hρ1⟩

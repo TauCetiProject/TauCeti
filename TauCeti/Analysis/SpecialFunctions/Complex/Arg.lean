@@ -144,6 +144,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   `Complex.one_add_ofReal_mul_exp_mul_I_mem_slitPlane`: along polar rays `1 + r e^{iθ}`,
   the norm lies between `(1 + r) cos (θ / 2)` and `1 + |r|`, and `1 + r e^{iθ} ∈ slitPlane`
   when `|θ| < π` and `0 ≤ r`.
+* `Complex.tendsto_arg_one_add_ofReal_mul_exp_mul_I`: `arg (1 + r e^{iθ}) → θ` as `r → ∞`, when
+  `|θ| < π`.
 * `Complex.sq_norm_ofReal_add_mul_exp`, `Complex.norm_ofReal_add_mul_exp_lt_iff`,
   `Complex.lt_norm_ofReal_add_mul_exp_iff`: for real `x`, `y`,
   `‖x + y e^{iθ}‖² = x² + y² + 2 x y cos θ`, so for `x, y, r > 0` which of `‖x + y e^{iθ}‖` and
@@ -892,6 +894,24 @@ theorem one_add_ofReal_mul_exp_mul_I_mem_slitPlane {θ r : ℝ} (hθ : |θ| < π
   · simpa using TauCeti.ofReal_add_mem_slitPlane
       (TauCeti.ofReal_mul_mem_slitPlane hr (exp_mem_slitPlane_of_abs_im_lt (by simpa using hθ)))
       zero_le_one
+
+open Filter Topology in
+/-- Along any ray avoiding the negative real axis (`|θ| < π`), the argument of
+`1 + r * exp (θ * I)` tends to `θ` as `r → ∞`. -/
+theorem tendsto_arg_one_add_ofReal_mul_exp_mul_I {θ : ℝ} (hθ : |θ| < π) :
+    Tendsto (fun r : ℝ ↦ arg (1 + (r : ℂ) * exp ((θ : ℂ) * I))) atTop (𝓝 θ) := by
+  have hmem : exp (θ * I) ∈ slitPlane := exp_mem_slitPlane_of_abs_im_lt (by simpa using hθ)
+  have harg : arg (exp (θ * I)) = θ := by
+    simpa using arg_ofReal_mul_exp_mul_I one_pos ⟨(abs_lt.1 hθ).1, (abs_lt.1 hθ).2.le⟩
+  have hlim : Tendsto (fun r : ℝ ↦ ((r⁻¹ : ℝ) : ℂ) + exp (θ * I)) atTop (𝓝 (exp (θ * I))) := by
+    simpa using ((continuous_ofReal.tendsto 0).comp tendsto_inv_atTop_zero).add_const
+      (exp (θ * I))
+  have h := tendsto_arg_of_tendsto_ofReal_mul (c := fun r : ℝ ↦ r⁻¹)
+    (f := fun r : ℝ ↦ 1 + (r : ℂ) * exp (θ * I)) hmem
+    ((eventually_gt_atTop 0).mono fun r hr ↦ inv_pos.2 hr) (hlim.congr' ?_)
+  · rwa [harg] at h
+  · filter_upwards [eventually_ne_atTop 0] with r hr
+    rw [mul_add, mul_one, ← mul_assoc, ← ofReal_mul, inv_mul_cancel₀ hr, ofReal_one, one_mul]
 
 /-- Half the principal argument of any complex number lies in `[-π / 2, π / 2]`. -/
 theorem abs_arg_div_two_le_pi_div_two (z : ℂ) : |arg z / 2| ≤ π / 2 := by
