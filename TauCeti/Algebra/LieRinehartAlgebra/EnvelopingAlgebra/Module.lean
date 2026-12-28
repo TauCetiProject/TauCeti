@@ -28,6 +28,7 @@ The action of `L` on `A` is a representation. It makes `A` a module over `V(A, L
 * `TauCeti.LieRinehartAlgebra.Representation.moduleEquiv`: the bijection between the
   `V(A, L)`-module structures on `M` that extend its `A`-module structure and the representations of
   `(A, L)` on `M`.
+* `TauCeti.LieRinehartAlgebra.Representation.finsupp`: direct sums of copies of a representation.
 * `TauCeti.LieRinehartAlgebra.Representation.self`: the representation of `(A, L)` on `A`.
 
 ## Main results
@@ -192,6 +193,28 @@ theorem moduleEquiv_apply_toLieHom_apply
 theorem moduleEquiv_symm_apply_coe (ρ : Representation R A L M) :
     ((moduleEquiv R A L M).symm ρ : Module (EnvelopingAlgebra R A L) M) = ρ.module :=
   (rfl)
+
+/-! ## Direct sums of copies of a representation -/
+
+section Finsupp
+
+variable (κ : Type*)
+
+/-- The direct sum `κ →₀ M` of copies of a representation `M`, on which `L` acts componentwise. -/
+protected def finsupp (ρ : Representation R A L M) : Representation R A L (κ →₀ M) where
+  toFun x := Finsupp.mapRange.linearMap (ρ.toLieHom x)
+  map_add' x y := by ext; simp
+  map_smul' r x := by ext; simp
+  map_lie' {x y} := by ext; simp [LieRing.of_associative_ring_bracket]
+  toLieHom_smul a x := by ext; simp
+  toLieHom_apply_smul x a m := by ext; simp
+
+@[simp]
+theorem finsupp_toLieHom_apply_apply (ρ : Representation R A L M) (x : L) (m : κ →₀ M) (k : κ) :
+    (ρ.finsupp κ).toLieHom x m k = ρ.toLieHom x (m k) :=
+  (rfl)
+
+end Finsupp
 
 /-! ## The representation on the base algebra -/
 

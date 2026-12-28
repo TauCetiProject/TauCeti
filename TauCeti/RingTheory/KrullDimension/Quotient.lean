@@ -84,6 +84,8 @@ many.
 * `TauCeti.isPureDimensional_primeSpectrum_iff_ringKrullDim_eq`: an irreducible spectrum is pure
   of dimension `d` exactly when the ring has Krull dimension `d`.
 * `TauCeti.ringKrullDim_quotient_nilradical`: reduction preserves Krull dimension.
+* `TauCeti.ringKrullDim_quotient_radical`: the quotients by an ideal and by its radical have the
+  same Krull dimension.
 * `TauCeti.ringKrullDim_le_add_one_of_forall_ringKrullDim_quotient_le`: if every quotient by a
   nonzero principal ideal has Krull dimension at most `n`, the ring has Krull dimension at most
   `n + 1`.
@@ -93,6 +95,8 @@ many.
   `q`, `ringKrullDim (R ⧸ q) + 1 ≤ ringKrullDim (R ⧸ p)`.
 * `Ideal.height_comap_map_quotientMk_of_surjective`: contracting both ideals along a
   surjection preserves the height of one modulo the other.
+* `Ideal.height_map_quotientMk_ker_of_surjective`: for a surjection `f : R → S`, the height of
+  the image of an ideal of `R` modulo `ker f` is the height of its image in `S`.
 * `Ideal.height_map_quotientMk_nilradical`: reduction preserves the height of a prime ideal.
 * `Ideal.height_map_quotientMk_add_one_le`: quotienting by an ideal contained in no minimal prime
   lowers the height of a prime containing it by at least one.
@@ -219,6 +223,14 @@ theorem ringKrullDim_quotient_le_of_le_radical {I J : Ideal R} (h : J ≤ I.radi
     (Set.inclusion ((PrimeSpectrum.zeroLocus_subset_zeroLocus_iff I J).mpr h))
       fun _ _ ↦ (Set.inclusion_lt_inclusion _).mpr
 
+/-- Passing from an ideal to its radical does not change the Krull dimension of the quotient,
+since both ideals have the same zero locus in `Spec R`. -/
+@[simp]
+theorem ringKrullDim_quotient_radical {I : Ideal R} :
+    ringKrullDim (R ⧸ I.radical) = ringKrullDim (R ⧸ I) :=
+  le_antisymm (ringKrullDim_quotient_le_of_le_radical (Ideal.le_radical.trans Ideal.le_radical))
+    (ringKrullDim_quotient_le_of_le_radical le_rfl)
+
 /-- If the quotient of `R` by every nonzero principal ideal has Krull dimension at most `n`, then
 `R` has Krull dimension at most `n + 1`. -/
 theorem ringKrullDim_le_add_one_of_forall_ringKrullDim_quotient_le {n : ℕ∞}
@@ -289,6 +301,16 @@ theorem height_comap_map_quotientMk_of_surjective {S : Type*} [CommRing S] {f : 
   have he : (e : R ⧸ p.comap f →+* S ⧸ p).comp (Quotient.mk _) =
       (Quotient.mk p).comp f := quotientMap_comp_mk le_rfl
   rw [← e.height_map, map_map, he, ← map_map, map_comap_of_surjective _ hf]
+
+/-- For a surjection `f : R → S`, the height of the image of an ideal `I` of `R` modulo `ker f`
+is the height of its image in `S`. -/
+theorem height_map_quotientMk_ker_of_surjective {S : Type*} [CommRing S] {f : R →+* S}
+    (hf : Function.Surjective f) (I : Ideal R) :
+    (I.map (Quotient.mk (RingHom.ker f))).height = (I.map f).height := by
+  let e := RingHom.quotientKerEquivOfSurjective hf
+  have he : (e : R ⧸ RingHom.ker f →+* S).comp (Quotient.mk _) = f :=
+    RingHom.ext fun _ ↦ RingHom.quotientKerEquivOfSurjective_apply_mk hf _
+  rw [← e.height_map, map_map, he]
 
 /-- The prime case of `Ideal.height_map_quotientMk_nilradical`. -/
 private theorem height_map_quotientMk_nilradical_of_isPrime (p : Ideal R) [p.IsPrime] :

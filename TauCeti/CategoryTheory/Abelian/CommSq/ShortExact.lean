@@ -15,8 +15,8 @@ public import TauCeti.CategoryTheory.Abelian.CommSq.Basic
 
 The short complex of a bicartesian square in an abelian category is short exact. Its first map
 is the difference of the two maps out of the initial corner and its second map is the sum of
-the two maps into the final corner. Conversely, a commutative square whose short complex is short
-exact is bicartesian.
+the two maps into the final corner. The same holds for a pushout square whose top map is a
+monomorphism. Conversely, a commutative square whose short complex is short exact is bicartesian.
 -/
 
 public section
@@ -37,6 +37,14 @@ theorem BicartesianSq.shortExact_shortComplex (sq : BicartesianSq a b c d) :
       sq.toIsPushout.toCommSq.shortComplexIsoShortComplex').2
       ⟨sq.toIsPullback.exact_shortComplex', sq.toIsPullback.mono_shortComplex'_f⟩).2
   epi_g := sq.toIsPushout.epi_shortComplex_g
+
+/-- The short complex of a pushout square in an abelian category is short exact if the top map of
+the square is a monomorphism. -/
+theorem IsPushout.shortExact_shortComplex (sq : IsPushout a b c d) [Mono a] :
+    sq.shortComplex.ShortExact where
+  exact := sq.exact_shortComplex
+  mono_f := mono_of_mono_fac (biprod.lift_fst a (-b))
+  epi_g := sq.epi_shortComplex_g
 
 /-- A commutative square in an abelian category is bicartesian if its short complex is short
 exact. -/

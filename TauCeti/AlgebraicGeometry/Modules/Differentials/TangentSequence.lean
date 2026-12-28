@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Cotangent.Sequence
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.InternalHom.Evaluation
+import TauCeti.AlgebraicGeometry.Modules.Pullback.InternalHom.Coherence
 import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Pullback
 import TauCeti.AlgebraicGeometry.VectorBundle.InternalHom.ShortExact
 
@@ -26,7 +27,9 @@ where `T_{X/Y}` is the dual of `Ω_{X/Y}`, the cokernel of the cotangent map.
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.tangentMap`: the tangent map `T_{X/R} ⟶ f^* T_{Y/R}`, characterized by
-  `TauCeti.AlgebraicGeometry.eq_tangentMap_iff`.
+  `TauCeti.AlgebraicGeometry.eq_tangentMap_iff`. It respects identities and composition through
+  the pullback isomorphisms (`TauCeti.AlgebraicGeometry.tangentMap_id` and
+  `TauCeti.AlgebraicGeometry.tangentMap_comp`).
 * `TauCeti.AlgebraicGeometry.shortExact_tangentMap`: the tangent sequence of a smooth morphism is
   short exact.
 
@@ -84,8 +87,43 @@ theorem eq_tangentMap_iff {φ : (ihom (X.relativeDifferentials R)).obj (𝟙_ X.
   rw [← cancel_mono (f.pullbackInternalDualComparison (Y.relativeDifferentials R)),
     tangentMap_comp_pullbackInternalDualComparison]
 
-/-- The composite `T_{X/Y} ⟶ T_{X/R} ⟶ f^* T_{Y/R}` is zero. -/
+/-- The tangent map of the identity is the inverse of the pullback identity isomorphism. -/
+@[simp]
+theorem tangentMap_id
+    [IsIso (Scheme.Hom.pullbackInternalDualComparison (𝟙 X) (X.relativeDifferentials R))] :
+    tangentMap R (𝟙 X) = (Scheme.Modules.pullbackId X).inv.app
+      ((ihom (X.relativeDifferentials R)).obj (𝟙_ X.Modules)) := by
+  symm
+  apply eq_tangentMap_iff.mpr
+  rw [cotangentMap_id, Scheme.Hom.pullbackInternalDualComparison_def,
+    Scheme.Modules.pullbackObjUnitIso_id, pullback_ihomComparison_id, Iso.inv_hom_id_app_assoc]
+
+/-- The tangent map of a composite is the first tangent map followed by the pullback
+of the second, transported through the composition isomorphism for pullbacks. -/
 @[reassoc]
+theorem tangentMap_comp {Z : Scheme.{u}} [Z.Over (Spec (.of R))] (g : Y ⟶ Z)
+    [g.IsOver (Spec (.of R))]
+    [IsIso (g.pullbackInternalDualComparison (Z.relativeDifferentials R))]
+    [IsIso ((f ≫ g).pullbackInternalDualComparison (Z.relativeDifferentials R))] :
+    tangentMap R (f ≫ g) = tangentMap R f ≫
+      (Scheme.Modules.pullback f).map (tangentMap R g) ≫
+      (Scheme.Modules.pullbackComp f g).hom.app _ := by
+  symm
+  apply eq_tangentMap_iff.mpr
+  have hc := f.pullbackInternalDualComparison_comp_congr (π := g) rfl (Z.relativeDifferentials R)
+  simp only [Scheme.Modules.pullbackCongr_refl, Iso.refl_hom, NatTrans.id_app,
+    Category.id_comp, Iso.trans_hom, Iso.app_hom, Category.comp_id] at hc
+  rw [cotangentMap_comp, pre_map, pre_map, NatTrans.comp_app, NatTrans.comp_app,
+    ← tangentMap_comp_pullbackInternalDualComparison R f]
+  simp only [Category.assoc]
+  rw [← Scheme.Hom.pullbackInternalDualComparison_naturality_assoc,
+    ← tangentMap_comp_pullbackInternalDualComparison R g, Functor.map_comp, Category.assoc,
+    reassoc_of% hc]
+  rw [← NatTrans.comp_app, ← pre_map, Iso.inv_hom_id_app, pre_id, NatTrans.id_app,
+    Category.comp_id]
+
+/-- The composite `T_{X/Y} ⟶ T_{X/R} ⟶ f^* T_{Y/R}` is zero. -/
+@[reassoc (attr := simp)]
 theorem pre_π_app_comp_tangentMap : (pre (cokernel.π (cotangentMap R f))).app (𝟙_ X.Modules) ≫
     tangentMap R f = 0 := by
   rw [← cancel_mono (f.pullbackInternalDualComparison (Y.relativeDifferentials R)),
