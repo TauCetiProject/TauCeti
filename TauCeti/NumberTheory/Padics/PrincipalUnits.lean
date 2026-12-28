@@ -31,11 +31,12 @@ basis of `1` in `ℤ_pˣ`; the index of `U^(f)` in `ℤ_pˣ` is Euler's totient 
 The main results are about the structure of these groups as topological groups. Raising to
 the `p ^ k`-th power moves an element of exact level `f` (in `U^(f)` but not in `U^(f+1)`) to
 exact level `f + k`, provided `f ≥ 1`, and `f ≥ 2` when `p = 2` (the *lifting-the-exponent*
-step, read off from Mathlib's expansion `(1 + p^f x)^(p^k) = 1 + p^(f+k) (x + p y)`,
-`ZMod.exists_one_add_mul_pow_prime_pow_eq`; for `p = 2` and `f = 1` it fails, since
-`(-1)^2 = 1`). Hence an element of exact level `f` generates each finite quotient
-`U^(f) / U^(f+k)`, which is cyclic of order `p ^ k`, so the closed subgroup it generates is all
-of `U^(f)`: the groups `U^(f)` are **procyclic**.
+step; for `p = 2` and `f = 1` it fails, since `(-1)^2 = 1`). That the power stays in `U^(f+k)` is
+read off from Mathlib's expansion `ZMod.exists_one_add_mul_pow_prime_pow_eq`; that it leaves
+`U^(f+k+1)` follows from `TauCeti.associated_pow_sub_one`, by which `u^(p^k) - 1` is associated to
+`p^k (u - 1)` for a principal unit `u` (with `u ≡ 1 mod 4` when `p = 2`). Hence an element of exact
+level `f` generates each finite quotient `U^(f) / U^(f+k)`, which is cyclic of order `p ^ k`, so the
+closed subgroup it generates is all of `U^(f)`: the groups `U^(f)` are **procyclic**.
 Consequently every nontrivial closed subgroup of `1 + pℤ_p` (of `1 + 4ℤ_2` when `p = 2`) is
 one of the `U^(f)`, and `f` is determined by the subgroup through its index.
 
@@ -74,7 +75,8 @@ is all of `ℤ_2ˣ`, so every subgroup of `ℤ_2ˣ` is pro-`2`.
   `TauCeti.inv_mul_mem_unitsPrincipal_two_succ`: two dyadic units of the same exact level are
   congruent modulo the next level.
 * `TauCeti.pow_pow_mem_unitsPrincipal`, `TauCeti.pow_pow_notMem_unitsPrincipal`: the `p ^ k`-th
-  power of an element of exact level `f` has exact level `f + k`.
+  power of an element of exact level `f` has exact level `f + k`; the non-membership half holds
+  for every `u ∉ U^(f+1)`, with `u ≡ 1 mod 4` when `p = 2`.
 * `TauCeti.infinite_unitsPrincipal`: every `U^(f)` (and `ℤ_pˣ = U^(0)`) is infinite.
 * `TauCeti.topologicalClosure_zpowers_eq_unitsPrincipal`: an element of exact level `f`
   topologically generates `U^(f)`; `TauCeti.exists_topologicalClosure_zpowers_eq_unitsPrincipal`:
@@ -424,7 +426,7 @@ theorem pow_pow_notMem_unitsPrincipal {f : ℕ} {u : ℤ_[p]ˣ} (hu₂ : p = 2 �
     exact PadicInt.p_nonunit
   have hassoc := associated_pow_sub_one (n := p ^ k) hp.out hjac hdvd
     (by rw [Nat.divMaxPow_base_pow hp.out.ne_zero]; simp)
-  rw [show padicValNat p (p ^ k) = k by simp [padicValNat, hp.out.one_lt], ← Units.val_pow_eq_pow_val] at hassoc
+  rw [Nat.padicValNat_def, Nat.multiplicity_prime_pow, ← Units.val_pow_eq_pow_val] at hassoc
   rwa [hassoc.dvd_iff_dvd_right, show f + k + 1 = k + (f + 1) by omega, pow_add,
     mul_dvd_mul_iff_left (pow_ne_zero _ (Nat.cast_ne_zero.mpr hp.out.ne_zero))] at h
 
