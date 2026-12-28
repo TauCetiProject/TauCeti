@@ -43,13 +43,21 @@ range, `M` is the whole module and the polar factor is the isometry
 * `TauCeti.AdjointableMap.polarFactor_apply_eq_zero_iff`,
   `TauCeti.AdjointableMap.range_polarFactor`: `V` has the kernel of `T`, and its range is the
   closure of the range of `T`.
-* `TauCeti.AdjointableMap.adjoint_polarFactor_comp`: `V* T = |T|`.
+* `TauCeti.AdjointableMap.adjoint_polarFactor_apply_apply`,
+  `TauCeti.AdjointableMap.adjoint_polarFactor_comp`: `V* T = |T|`.
 * `TauCeti.AdjointableMap.eq_polarFactor_iff`,
   `TauCeti.AdjointableMap.eq_polarFactor_of_range_adjoint_comp_self_subset`: uniqueness of the polar
   factor.
 * `TauCeti.AdjointableMap.exists_comp_abs_eq_iff_isOrthogonallyComplemented`: `T` has a polar
   decomposition with the support projections onto `M` and `N` if and only if `M` and `N` are
   orthogonally complemented.
+
+The uniqueness statements `TauCeti.AdjointableMap.eq_polarFactor` and
+`TauCeti.AdjointableMap.eq_polarFactor_iff`, and the identity
+`TauCeti.AdjointableMap.adjoint_polarFactor_apply_apply`, adapt the Hilbert-space API
+`ContinuousLinearMap.eq_polarFactor`, `ContinuousLinearMap.eq_polarFactor_iff` and
+`ContinuousLinearMap.adjoint_polarFactor_apply_apply` of
+`TauCeti.Analysis.InnerProductSpace.Polar.Bounded`.
 
 ## References
 
@@ -72,74 +80,40 @@ section Isometry
 
 variable (T : AdjointableMap A E F)
 
-omit [CompleteSpace F] in
-private theorem abs_apply_mem (x : E) : T.abs x ∈ T.adjoint.rangeSubmodule.topologicalClosure := by
-  rw [← topologicalClosure_rangeSubmodule_abs]
-  exact CStarSubmodule.le_topologicalClosure _ (mem_rangeSubmodule.2 ⟨x, rfl⟩)
-
-omit [CompleteSpace F] in
-private theorem denseRange_codRestrict_abs :
-    DenseRange (T.abs.codRestrict _ (abs_apply_mem T)) := by
-  refine (Subtype.dense_iff (s := (T.adjoint.rangeSubmodule.topologicalClosure : Set E))).2
-    fun y hy ↦ closure_mono (s := Set.range T.abs) ?_ ?_
-  · rintro _ ⟨x, rfl⟩
-    exact ⟨_, ⟨x, rfl⟩, coe_codRestrict_apply _ _ _ x⟩
-  · rwa [← coe_rangeSubmodule, ← CStarSubmodule.mem_topologicalClosure,
-      topologicalClosure_rangeSubmodule_abs]
-
 /-- The continuous extension of the norm-preserving rule `|T| x ↦ T x` from the range of `|T|` to
 its closure, the closure of the range of `T*`. -/
 private noncomputable def polarAux : T.adjoint.rangeSubmodule.topologicalClosure →ₗᵢ[ℂ] F :=
   T.toContinuousLinearMap.toLinearMap.extendOfIsometry
-    (e := (T.abs.codRestrict _ (abs_apply_mem T)).toContinuousLinearMap.toLinearMap)
+    (e := (toContinuousLinearMap (T.abs.codRestrict _
+      (abs_apply_mem_topologicalClosure_rangeSubmodule_adjoint T))).toLinearMap)
     (denseRange_codRestrict_abs T) fun x ↦ by
-      rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, toContinuousLinearMap_apply,
-        toContinuousLinearMap_apply,
-        ← (CStarSubmodule.subtypeₗᵢ T.adjoint.rangeSubmodule.topologicalClosure).norm_map,
-        CStarSubmodule.subtypeₗᵢ_apply, coe_codRestrict_apply, norm_abs_apply]
+      simp only [ContinuousLinearMap.coe_coe, toContinuousLinearMap_apply,
+        AddSubgroupClass.coe_norm, coe_codRestrict_apply, norm_abs_apply]
 
 private theorem polarAux_codRestrict (x : E) :
-    polarAux T (T.abs.codRestrict _ (abs_apply_mem T) x) = T x :=
+    polarAux T (T.abs.codRestrict _ (abs_apply_mem_topologicalClosure_rangeSubmodule_adjoint T) x) =
+      T x :=
   LinearMap.extendOfIsometry_eq _ _ _ x
 
 private theorem inner_polarAux (m m' : T.adjoint.rangeSubmodule.topologicalClosure) :
-    inner A (polarAux T m) (polarAux T m') = inner A (m : E) (m' : E) := by
-  refine (denseRange_codRestrict_abs T).induction_on₂
-    (p := fun m m' ↦ inner A (polarAux T m) (polarAux T m') = inner A (m : E) (m' : E))
-    (isClosed_eq ?_ ?_) (fun x y ↦ ?_) m m'
-  · exact CStarModule.continuous_inner.comp
-      (((polarAux T).continuous.comp continuous_fst).prodMk
-        ((polarAux T).continuous.comp continuous_snd))
-  · exact CStarModule.continuous_inner.comp
-      ((continuous_subtypeVal.comp continuous_fst).prodMk
-        (continuous_subtypeVal.comp continuous_snd))
-  · rw [polarAux_codRestrict, polarAux_codRestrict, coe_codRestrict_apply, coe_codRestrict_apply,
-      inner_abs_abs]
+    inner A (polarAux T m) (polarAux T m') = inner A (m : E) (m' : E) :=
+  (denseRange_codRestrict_abs T).inner_map_map (polarAux T).continuous (fun x y ↦ by
+    rw [polarAux_codRestrict, polarAux_codRestrict, CStarSubmodule.inner_coe,
+      coe_codRestrict_apply, coe_codRestrict_apply, inner_abs_abs]) m m'
 
 private theorem range_polarAux : Set.range (polarAux T) = closure (Set.range T) := by
   have : CompleteSpace T.adjoint.rangeSubmodule.topologicalClosure :=
     (CStarSubmodule.isClosed_topologicalClosure _).completeSpace_coe
-  have hrange : Set.range T ⊆ Set.range (polarAux T) := by
-    rintro _ ⟨x, rfl⟩
-    exact ⟨_, polarAux_codRestrict T x⟩
-  refine subset_antisymm ?_ <| closure_minimal hrange <|
-    ((polarAux T).isometry.isUniformInducing.isComplete_range).isClosed
-  have h := (polarAux T).continuous.range_subset_closure_image_dense
-    (denseRange_codRestrict_abs T)
-  rwa [← Set.range_comp, show polarAux T ∘ T.abs.codRestrict _ (abs_apply_mem T) = T from
-    funext (polarAux_codRestrict T)] at h
+  rw [← Set.image_univ, ← (denseRange_codRestrict_abs T).closure_range,
+    ← (polarAux T).isometry.isClosedEmbedding.closure_image_eq, ← Set.range_comp,
+    show polarAux T ∘ T.abs.codRestrict _
+      (abs_apply_mem_topologicalClosure_rangeSubmodule_adjoint T) = T from
+    funext (polarAux_codRestrict T)]
 
 private theorem polarAux_mem (m : T.adjoint.rangeSubmodule.topologicalClosure) :
     polarAux T m ∈ T.rangeSubmodule.topologicalClosure := by
   rw [CStarSubmodule.mem_topologicalClosure, coe_rangeSubmodule, ← range_polarAux]
   exact Set.mem_range_self m
-
-omit [CompleteSpace E] [CompleteSpace F] in
-/-- `T` vanishes exactly on the orthogonal complement of the closure of the range of `T*`. -/
-private theorem apply_eq_zero_iff_mem_orthogonal {x : E} :
-    T x = 0 ↔ x ∈ T.adjoint.rangeSubmodule.topologicalClosure.orthogonal := by
-  rw [CStarSubmodule.orthogonal_topologicalClosure,
-    ← kerSubmodule_eq_orthogonal_rangeSubmodule_adjoint, mem_kerSubmodule]
 
 end Isometry
 
@@ -195,8 +169,8 @@ private theorem polarAux_adjoint_polarFactor (y : F) :
 /-- The polar factor sends `|T| x` to `T x`. -/
 @[simp]
 theorem polarFactor_apply_abs (x : E) : T.polarFactor hM hN (T.abs x) = T x := by
-  rw [← coe_codRestrict_apply T.abs _ (abs_apply_mem T) x, polarFactor_apply_coe,
-    polarAux_codRestrict]
+  rw [← coe_codRestrict_apply T.abs _ (abs_apply_mem_topologicalClosure_rangeSubmodule_adjoint T) x,
+    polarFactor_apply_coe, polarAux_codRestrict]
 
 /-- **Polar decomposition** `T = V |T|` for the polar factor `V` of `T`. -/
 @[simp]
@@ -207,7 +181,8 @@ theorem polarFactor_comp_abs : (T.polarFactor hM hN).comp T.abs = T :=
 @[simp]
 theorem polarFactor_apply_eq_zero_iff {x : E} : T.polarFactor hM hN x = 0 ↔ T x = 0 := by
   rw [polarFactor_apply, map_eq_zero_iff _ (polarAux T).injective,
-    hM.orthogonalProjectionOnto_apply_eq_zero_iff, apply_eq_zero_iff_mem_orthogonal]
+    hM.orthogonalProjectionOnto_apply_eq_zero_iff,
+    ← kerSubmodule_eq_orthogonal_topologicalClosure_rangeSubmodule_adjoint, mem_kerSubmodule]
 
 /-- The initial projection `V* V` of the polar factor `V` of `T` is the orthogonal projection onto
 the closure of the range of `T*`. -/
@@ -227,21 +202,24 @@ theorem polarFactor_apply_adjoint_polarFactor (y : F) :
   obtain ⟨m, hm, hm'⟩ := polarAux_adjoint_polarFactor hM hN y
   rw [hm, polarFactor_apply_coe, hm']
 
+/-- The adjoint of the polar factor `V` of `T` sends `T x` to `|T| x`. -/
+@[simp]
+theorem adjoint_polarFactor_apply_apply (x : E) :
+    (T.polarFactor hM hN).adjoint (T x) = T.abs x := by
+  rw [← polarFactor_apply_abs hM hN x, adjoint_polarFactor_apply_polarFactor,
+    hM.starProjection_apply_of_mem (abs_apply_mem_topologicalClosure_rangeSubmodule_adjoint T x)]
+
 /-- The adjoint of the polar factor `V` of `T` recovers the modulus: `V* T = |T|`. -/
 @[simp]
 theorem adjoint_polarFactor_comp : (T.polarFactor hM hN).adjoint.comp T = T.abs :=
-  ext fun x ↦ by
-    rw [comp_apply, ← polarFactor_apply_abs hM hN x, adjoint_polarFactor_apply_polarFactor,
-      hM.starProjection_apply_of_mem (abs_apply_mem T x)]
+  ext fun x ↦ by rw [comp_apply, adjoint_polarFactor_apply_apply]
 
 /-- The range of the polar factor of `T` is the closure of the range of `T`. -/
 theorem range_polarFactor : Set.range (T.polarFactor hM hN) = closure (Set.range T) := by
-  rw [← range_polarAux]
-  refine subset_antisymm ?_ ?_
-  · rintro _ ⟨x, rfl⟩
-    exact ⟨_, (polarFactor_apply hM hN x).symm⟩
-  · rintro _ ⟨m, rfl⟩
-    exact ⟨m, polarFactor_apply_coe hM hN m⟩
+  have hs : Function.Surjective hM.orthogonalProjectionOnto :=
+    fun m ↦ ⟨m, hM.orthogonalProjectionOnto_apply_self m⟩
+  rw [show ⇑(T.polarFactor hM hN) = polarAux T ∘ hM.orthogonalProjectionOnto from
+    funext (polarFactor_apply hM hN), hs.range_comp, range_polarAux]
 
 /-- The initial projection `V* V` of the polar factor `V` of `T` is a star projection. -/
 theorem isStarProjection_adjoint_polarFactor_comp_polarFactor :
@@ -260,20 +238,18 @@ of `T*`. -/
 theorem range_adjoint_polarFactor_comp_polarFactor :
     Set.range ((T.polarFactor hM hN).adjoint.comp (T.polarFactor hM hN)) =
       closure (Set.range T.adjoint) := by
-  have h : ⇑((T.polarFactor hM hN).adjoint.comp (T.polarFactor hM hN)) = hM.starProjection :=
-    funext fun x ↦ by rw [comp_apply, adjoint_polarFactor_apply_polarFactor]
-  rw [h, ← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range, hM.range_starProjection,
-    CStarSubmodule.coe_toSubmodule, CStarSubmodule.coe_topologicalClosure, coe_rangeSubmodule]
+  rw [hM.range_eq_of_forall_apply_eq fun x ↦ by
+      rw [comp_apply, adjoint_polarFactor_apply_polarFactor],
+    CStarSubmodule.coe_topologicalClosure, coe_rangeSubmodule]
 
 /-- The final space of the polar factor of `T`, the range of `V V*`, is the closure of the range
 of `T`. -/
 theorem range_polarFactor_comp_adjoint_polarFactor :
     Set.range ((T.polarFactor hM hN).comp (T.polarFactor hM hN).adjoint) =
       closure (Set.range T) := by
-  have h : ⇑((T.polarFactor hM hN).comp (T.polarFactor hM hN).adjoint) = hN.starProjection :=
-    funext fun y ↦ by rw [comp_apply, polarFactor_apply_adjoint_polarFactor]
-  rw [h, ← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range, hN.range_starProjection,
-    CStarSubmodule.coe_toSubmodule, CStarSubmodule.coe_topologicalClosure, coe_rangeSubmodule]
+  rw [hN.range_eq_of_forall_apply_eq fun y ↦ by
+      rw [comp_apply, polarFactor_apply_adjoint_polarFactor],
+    CStarSubmodule.coe_topologicalClosure, coe_rangeSubmodule]
 
 /-- When `T*` has dense range, the polar factor of `T` is the isometry
 `TauCeti.AdjointableMap.polarIsometry`. -/
@@ -291,15 +267,13 @@ theorem eq_polarFactor {V : AdjointableMap A E F} (hV : V.comp T.abs = T)
     refine Set.EqOn.closure ?_ V.continuous (T.polarFactor hM hN).continuous
     rintro _ ⟨x, rfl⟩
     rw [← comp_apply V, hV, polarFactor_apply_abs]
-  refine ext fun x ↦ ?_
-  have hp : hM.starProjection x ∈ closure (Set.range T.abs) := by
-    rw [← coe_rangeSubmodule, ← CStarSubmodule.coe_topologicalClosure,
+  refine LinearMap.ext_on_codisjoint hM.isCompl_toSubmodule.codisjoint (fun x hx ↦ hon ?_)
+    fun x hx ↦ ?_
+  · rwa [← coe_rangeSubmodule, ← CStarSubmodule.coe_topologicalClosure,
       topologicalClosure_rangeSubmodule_abs]
-    exact hM.starProjection_apply_mem x
-  have hk : T (x - hM.starProjection x) = 0 :=
-    (apply_eq_zero_iff_mem_orthogonal T).2 (hM.sub_starProjection_mem_orthogonal x)
-  have hx : x = hM.starProjection x + (x - hM.starProjection x) := (add_sub_cancel _ _).symm
-  rw [hx, map_add, map_add, hV₀ _ hk, (polarFactor_apply_eq_zero_iff hM hN).2 hk, hon hp]
+  · have hk : T x = 0 := by
+      rwa [← mem_kerSubmodule, kerSubmodule_eq_orthogonal_topologicalClosure_rangeSubmodule_adjoint]
+    rw [hV₀ x hk, (polarFactor_apply_eq_zero_iff hM hN).2 hk]
 
 /-- **Uniqueness of the polar factor.** An adjointable map `V` is the polar factor of `T` if and
 only if `V |T| = T` and `V` vanishes on the kernel of `T`. -/
@@ -320,25 +294,13 @@ theorem eq_polarFactor_of_range_adjoint_comp_self_subset {V : AdjointableMap A E
     rw [CStarSubmodule.mem_topologicalClosure, coe_rangeSubmodule]
     exact hr ⟨x, comp_apply _ _ _⟩
   rw [← CStarModule.inner_self (A := A), ← V.adjoint_inner_right]
-  exact CStarSubmodule.inner_left_of_mem_orthogonal hmem
-    ((apply_eq_zero_iff_mem_orthogonal T).1 hx)
+  rw [← mem_kerSubmodule,
+    kerSubmodule_eq_orthogonal_topologicalClosure_rangeSubmodule_adjoint] at hx
+  exact CStarSubmodule.inner_left_of_mem_orthogonal hmem hx
 
 end PolarFactor
 
 /-! ### Existence of polar decompositions -/
-
-omit [StarOrderedRing A] [CompleteSpace E] [CompleteSpace F] in
-/-- A C⋆-submodule that is the range of an adjointable star projection is orthogonally
-complemented. -/
-private theorem isOrthogonallyComplemented_of_isStarProjection {G : Type*} [NormedAddCommGroup G]
-    [NormedSpace ℂ G] [SMul A G] [CStarModule A G] {P : AdjointableMap A G G}
-    (hP : IsStarProjection P) {K : CStarSubmodule A G} (hK : Set.range P = K) :
-    K.IsOrthogonallyComplemented := by
-  refine CStarSubmodule.isOrthogonallyComplemented_iff_exists_selfAdjoint_idempotent.mpr
-    ⟨P, ?_, fun x ↦ ?_, hK⟩
-  · have h := P.isAdjointPair
-    rwa [← star_eq_adjoint P, hP.isSelfAdjoint.star_eq] at h
-  · simpa [mul_def] using DFunLike.congr_fun hP.isIdempotentElem.eq x
 
 /-- **Polar decomposition in Hilbert C⋆-modules.** An adjointable map `T` factors as `T = V |T|`
 for an adjointable `V` whose initial projection `V* V` and final projection `V V*` are star
@@ -355,8 +317,8 @@ theorem exists_comp_abs_eq_iff_isOrthogonallyComplemented (T : AdjointableMap A 
         T.rangeSubmodule.topologicalClosure.IsOrthogonallyComplemented := by
   constructor
   · rintro ⟨V, -, hP, hPr, hQ, hQr⟩
-    refine ⟨isOrthogonallyComplemented_of_isStarProjection hP ?_,
-      isOrthogonallyComplemented_of_isStarProjection hQ ?_⟩
+    refine ⟨CStarSubmodule.isOrthogonallyComplemented_of_isStarProjection hP ?_,
+      CStarSubmodule.isOrthogonallyComplemented_of_isStarProjection hQ ?_⟩
     · rw [hPr, CStarSubmodule.coe_topologicalClosure, coe_rangeSubmodule]
     · rw [hQr, CStarSubmodule.coe_topologicalClosure, coe_rangeSubmodule]
   · rintro ⟨hM, hN⟩
