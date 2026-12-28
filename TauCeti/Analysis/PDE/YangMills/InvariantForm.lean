@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Basic
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Bilinear
 public import TauCeti.Analysis.PDE.YangMills.StructureGroup.Basic
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Normed.Module.Multilinear.Curry
 
 /-!
 # Characteristic forms along `Ad`-invariant multilinear forms

@@ -348,6 +348,6 @@ theorem holderOnWith_iteratedFDeriv_add_const {f : E → F} {s : Set E} {n : ℕ
   · rw [holderOnWith_iteratedFDeriv_zero_iff] at h ⊢
     intro a ha b hb
     simpa only [edist_add_right] using h a ha b hb
-  · rwa [iteratedFDeriv_succ_add_const]
+  · rwa [iteratedFDeriv_add_const (Nat.succ_pos _)]
 
 end TauCeti

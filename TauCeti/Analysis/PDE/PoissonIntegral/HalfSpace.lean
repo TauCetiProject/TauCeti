@@ -766,9 +766,8 @@ theorem exists_norm_iteratedFDeriv_halfSpacePoissonIntegral_le (v : U) {α : ℝ
   have hest := InnerProductSpace.HarmonicOnNhd.norm_iteratedFDeriv_le_of_norm_le hharm hbound
     (half_pos hx) k
   -- The constant `c` does not affect derivatives of positive order.
-  obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_le' hk
   simp_rw [sub_eq_add_neg] at hest
-  rw [hj, iteratedFDeriv_succ_add_const, ← hj] at hest
+  rw [iteratedFDeriv_add_const hk] at hest
   refine hest.trans_eq ?_
   have hk' : (t ^ ((α : ℝ) - k)) = t ^ (α : ℝ) / t ^ k := by
     rw [Real.rpow_sub hx, Real.rpow_natCast]

@@ -351,7 +351,7 @@ theorem tendsto_addCircle_addCircle_iff_lift (hn : 1 ≤ n) (hF : ∀ i, Continu
   have hsub (Φ : ℝ → ℝ) (m : ℕ) : iteratedFDeriv ℝ (m + 1) (fun x ↦ Φ x - Φ 0) =
       iteratedFDeriv ℝ (m + 1) Φ := by
     simp_rw [sub_eq_add_neg]
-    exact TauCeti.iteratedFDeriv_succ_add_const Φ _ m
+    exact iteratedFDeriv_add_const (Nat.succ_pos m) _
   constructor
   · refine fun hfg ↦ ⟨((continuous_eval_const_manifoldWeakWhitney (0 : AddCircle p)).tendsto g).comp
       hfg, fun m hm ↦ ?_⟩
@@ -388,7 +388,7 @@ theorem tendsto_addCircle_addCircle_iff_lift (hn : 1 ≤ n) (hF : ∀ i, Continu
         convert h0.add hc using 1
         funext x
         simp only [Pi.add_apply, add_zero, sub_add_cancel]
-      · simp only [TauCeti.iteratedFDeriv_succ_add_const, ← hsub G m]
+      · simp only [iteratedFDeriv_add_const (Nat.succ_pos _), ← hsub G m]
         simpa only [hsub] using h (m + 1) hm
 
 end CircleMaps

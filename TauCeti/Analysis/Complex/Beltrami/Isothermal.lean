@@ -537,7 +537,7 @@ private theorem exists_ckHolder_isothermal_chart (k : ℕ) {α : ℝ≥0} (hα0 
   have hdk : iteratedFDeriv ℝ (k + 1) e = iteratedFDeriv ℝ (k + 1) ψ := by
     rw [he]
     simp only [sub_eq_add_neg]
-    exact iteratedFDeriv_succ_add_const ψ (-ψ 0) k
+    exact iteratedFDeriv_add_const (Nat.succ_pos k) (-ψ 0)
   refine ⟨e, he0, by rw [he]; exact sub_self _, by rw [he]; exact hshift.contDiffOn,
     hec, ⟨_, hdk ▸ hψH.mono ((hes.trans ball_subset_closedBall).trans
       (closedBall_subset_closedBall one_le_two))⟩, hes, fun z J hJ hJf v ↦ ?_⟩

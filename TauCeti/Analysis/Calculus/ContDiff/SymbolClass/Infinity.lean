@@ -315,7 +315,7 @@ theorem comp_sub (hf : IsSymbolAtInfinity k ℓ fun x ↦ f x - c) (hℓ : ℓ <
       fun i hi ↦ isBigO_iteratedFDeriv_comp hf hℓ hgk j 1 i hi (by omega)).norm_left
     simp_rw [norm_iteratedFDeriv_iteratedFDeriv_zero_comp] at h
     refine h.of_norm_left.congr' (Eventually.of_forall fun x ↦ ?_) EventuallyEq.rfl
-    simp_rw [sub_eq_add_neg, iteratedFDeriv_succ_add_const]
+    simp_rw [sub_eq_add_neg, iteratedFDeriv_add_const (Nat.succ_pos _)]
 
 end IsSymbolAtInfinity
 

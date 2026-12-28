@@ -66,8 +66,8 @@ theorem norm_iteratedFDeriv_iterate_laplacian_sub_le {f : E → F} {n : ℕ} (hf
       hf.iterate_laplacian (by exact_mod_cast (by omega : m + 2 + 2 * r ≤ n))
     rw [Function.iterate_succ_apply', ← hφ.laplacian_iteratedFDeriv]
     refine (norm_laplacian_sub_laplacian_le _ x y).trans ?_
-    rw [norm_fderiv_fderiv_sub, norm_iteratedFDeriv_two_iteratedFDeriv_sub,
-      pow_succ', mul_assoc, show m + 2 * (r + 1) = m + 2 + 2 * r by omega]
+    rw [norm_fderiv_fderiv_sub, norm_iteratedFDeriv_iteratedFDeriv_sub,
+      pow_succ', mul_assoc, show m + 2 * (r + 1) = 2 + m + 2 * r by omega]
     exact mul_le_mul_of_nonneg_left (ih (by omega)) (Nat.cast_nonneg _)
 
 end TauCeti

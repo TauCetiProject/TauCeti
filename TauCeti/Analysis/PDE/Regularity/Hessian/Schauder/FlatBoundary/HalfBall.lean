@@ -371,8 +371,8 @@ theorem
   have key := hCS hν hx₀ hlam hEll hEll' (L := L) (K := Z * K + N * B₂) (r := R) hR.le hR
     hsmall' hL hWo hHW hw hw0 hJ (fun x hx => hsupp hx.1) hLw
   -- `ζ x₀` is one near `closedBall x₀ ρ`, so `D²(ζ x₀ u) = D²u` there.
-  exact TauCeti.holderOnWith_iteratedFDeriv_inter_of_mul_of_subset_interior
-    (key.mono_const (cutoff_constant_le hlam (by positivity) (by positivity)
-      ENNReal.toReal_nonneg hL2)) hζ1
+  exact ((key.mono_const (cutoff_constant_le hlam (by positivity) (by positivity)
+    ENNReal.toReal_nonneg hL2)).mono Set.inter_subset_right)
+      |>.iteratedFDeriv_of_mul_of_subset_interior (Set.inter_subset_left.trans hζ1)
 
 end TauCeti.PDE

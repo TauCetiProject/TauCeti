@@ -174,7 +174,7 @@ theorem BddDerivOn.add_const (h : BddDerivOn 𝕜 k f s) (c : F) :
   · have h0 := hC 0 hi x hx
     rw [norm_iteratedFDeriv_zero] at h0 ⊢
     exact (norm_add_le _ _).trans (add_le_add_left h0 _)
-  · rw [iteratedFDeriv_succ_add_const]
+  · rw [iteratedFDeriv_add_const (Nat.succ_pos _)]
     exact (hC _ hi x hx).trans (le_add_of_nonneg_right (norm_nonneg c))
 
 end BddDerivOn
