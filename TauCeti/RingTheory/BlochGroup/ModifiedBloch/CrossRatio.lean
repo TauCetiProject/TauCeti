@@ -29,8 +29,8 @@ distinct points the relation already holds in the pre-Bloch group
 
 ## Main results
 
-* `TauCeti.extendedPreBloch.mk_of_projCrossRatio_swap_first_second`: exchanging the first two vectors changes
-  the sign of the symbol of the cross-ratio.
+* `TauCeti.extendedPreBloch.mk_of_projCrossRatio_swap_first_second`: exchanging the first two
+  vectors changes the sign of the symbol of the cross-ratio.
 * `TauCeti.extendedPreBloch.mk_projCrossRatio_fiveTerm`: the five-term relation.
 
 ## References
