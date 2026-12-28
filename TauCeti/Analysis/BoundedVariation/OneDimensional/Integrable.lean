@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.BoundedVariation
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.BoundedVariation.OneDimensional.Translation
 import TauCeti.Topology.EMetricSpace.BoundedVariation.AtInfinity
 
 /-!
@@ -20,6 +23,9 @@ Integrability cannot be dropped: the indicator of `[0, ∞)` has total variation
 at `+∞`. The values lie in an arbitrary normed group, which need not be complete: integrability
 supplies the limit.
 
+Conversely, a function of bounded variation with values in a Banach space is integrable as soon as
+it has an integrable primitive.
+
 ## Main results
 
 * `BoundedVariationOn.tendsto_atTop_zero_of_integrable`,
@@ -27,6 +33,8 @@ supplies the limit.
   variation tends to `0` at `±∞`.
 * `BoundedVariationOn.two_mul_norm_le_eVariationOn_of_integrable`: `2 ‖f x‖ ≤ V`.
 * `BoundedVariationOn.norm_le_eVariationOn_of_integrable`: `‖f x‖ ≤ V`.
+* `BoundedVariationOn.integrable_of_integrable_primitive`: a function of bounded variation with an
+  integrable primitive is integrable.
 -/
 
 public section
@@ -80,5 +88,46 @@ theorem two_mul_norm_le_eVariationOn_of_integrable (hf : BoundedVariationOn f un
 theorem norm_le_eVariationOn_of_integrable (hf : BoundedVariationOn f univ) (hfi : Integrable f)
     (x : ℝ) : ‖f x‖ ≤ (eVariationOn f univ).toReal := by
   linarith [hf.two_mul_norm_le_eVariationOn_of_integrable hfi x, norm_nonneg (f x)]
+
+/-- A function `g` of bounded variation on the line, with values in a Banach space, is integrable if
+it has an integrable primitive `f`. Completeness is needed: otherwise every integral is `0` by
+convention, and `f = 0` is a primitive of each constant `g`. -/
+theorem integrable_of_integrable_primitive [NormedSpace ℝ E] [CompleteSpace E] {g : ℝ → E}
+    (hg : BoundedVariationOn g univ) (hf : Integrable f)
+    (hfg : ∀ x, f x = f 0 + ∫ t in 0..x, g t) : Integrable g := by
+  have hgm := hg.stronglyMeasurable
+  have hgint (a b : ℝ) : IntervalIntegrable g volume a b := hg.intervalIntegrable (subset_univ _)
+  refine ⟨hgm.aestronglyMeasurable, ?_⟩
+  -- `g x` differs from the increment `f (x + 1) - f x` by the mean of `g (x + s) - g x` over
+  -- `s ∈ [0, 1]`.
+  have hbound (x : ℝ) : ‖g x‖ₑ ≤
+      ‖f (x + 1) - f x‖ₑ + ∫⁻ s in Ioc 0 1, edist (g (x + s)) (g x) := by
+    have hmean : ∫ s in Ioc (0 : ℝ) 1, (g (x + s) - g x) = f (x + 1) - f x - g x := by
+      rw [← intervalIntegral.integral_of_le zero_le_one, intervalIntegral.integral_sub
+        (by simpa using (hgint x (x + 1)).comp_add_left x) intervalIntegrable_const,
+        intervalIntegral.integral_comp_add_left, hfg (x + 1), hfg x, add_sub_add_left_eq_sub,
+        intervalIntegral.integral_interval_sub_left (hgint _ _) (hgint _ _)]
+      simp
+    calc ‖g x‖ₑ = ‖(f (x + 1) - f x) - (f (x + 1) - f x - g x)‖ₑ := by simp
+      _ ≤ ‖f (x + 1) - f x‖ₑ + ‖f (x + 1) - f x - g x‖ₑ := eNorm_sub_le
+      _ ≤ _ := by
+        rw [← hmean]
+        simp_rw [eDist_eq_eNorm_sub]
+        gcongr
+        exact eNorm_integral_le_lintegral_eNorm _
+  -- By Tonelli and the translation estimate, the last term integrates to at most the variation.
+  have hswap : ∫⁻ x, ∫⁻ s in Ioc (0 : ℝ) 1, edist (g (x + s)) (g x) ≤ eVariationOn g univ := by
+    rw [lintegral_lintegral_swap ((hgm.comp_measurable measurable_add).edist
+      (hgm.comp_measurable measurable_fst)).measurable.aemeasurable]
+    calc ∫⁻ s in Ioc (0 : ℝ) 1, ∫⁻ x, edist (g (x + s)) (g x)
+        ≤ ∫⁻ _ in Ioc (0 : ℝ) 1, eVariationOn g univ :=
+          setLIntegral_mono' measurableSet_Ioc fun s hs ↦
+            (hg.lintegral_edist_comp_add_right_le s).trans <| mul_le_of_le_one_left' <| by
+              simpa [abs_of_pos hs.1] using hs.2
+      _ = eVariationOn g univ := by simp
+  have hinc : Integrable fun x ↦ f (x + 1) - f x := (hf.comp_add_right 1).sub hf
+  refine (lintegral_mono hbound).trans_lt ?_
+  rw [lintegral_add_left' hinc.aestronglyMeasurable.eNorm]
+  exact ENNReal.add_lt_top.2 ⟨hinc.2, hswap.trans_lt hg.lt_top⟩
 
 end BoundedVariationOn

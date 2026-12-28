@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 import Mathlib.Analysis.Fourier.FourierTransformDeriv
+import TauCeti.Analysis.BoundedVariation.OneDimensional.Integrable
 import TauCeti.Analysis.BoundedVariation.OneDimensional.Translation
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
@@ -23,12 +24,12 @@ of `f`, we use translations. The Fourier transform of `f (· + h) - f` is `(𝐞
 and its `L¹` norm is at most `|h| V`. Dividing by `h` and letting `h → 0` gives the bound with its
 sharp constant, for values in an arbitrary normed space.
 
-If moreover `f` is a primitive of an integrable function `g`, then `𝓕 g ξ = 2πi ξ 𝓕 f ξ`
+If `f` is an integrable primitive of an integrable function `g`, then `𝓕 g ξ = 2πi ξ 𝓕 f ξ`
 (`MeasureTheory.Integrable.fourier_eq_smul_fourier_primitive`). When `g` has bounded variation,
-`𝓕 f` therefore decays quadratically.
+`𝓕 f` therefore decays quadratically; here integrability of `g` follows from that of `f`.
 
-Integrability of `f` is not assumed in the first bound: Mathlib's `𝓕 f` is `0` when `f` is not
-integrable, so the bound has content only for integrable `f`.
+Integrability of `f` is not assumed in the bounds: Mathlib's `𝓕 f` is `0` when `f` is not
+integrable, so they have content only for integrable `f`.
 
 ## Main results
 
@@ -85,34 +86,41 @@ theorem norm_fourier_le_eVariationOn_div (hf : BoundedVariationOn f univ) {ξ : 
   rw [le_div_iff₀' (by positivity)]
   exact hf.two_pi_mul_abs_mul_norm_fourier_le ξ
 
-/-- Quadratic Fourier decay, without division: if `f` is an integrable primitive of an integrable
-function `g` of total variation `V₁`, then `(2π |ξ|)² ‖𝓕 f ξ‖ ≤ V₁` for every `ξ`. -/
+/-- Quadratic Fourier decay, without division: if `f` is a primitive of a function `g` of total
+variation `V₁`, then `(2π |ξ|)² ‖𝓕 f ξ‖ ≤ V₁` for every `ξ`. -/
 theorem two_pi_mul_abs_sq_mul_norm_fourier_primitive_le (hg : BoundedVariationOn g univ)
-    (hgi : Integrable g) (hf : Integrable f) (hfg : ∀ x, f x = f 0 + ∫ t in 0..x, g t) (ξ : ℝ) :
+    (hfg : ∀ x, f x = f 0 + ∫ t in 0..x, g t) (ξ : ℝ) :
     (2 * π * |ξ|) ^ 2 * ‖𝓕 f ξ‖ ≤ (eVariationOn g univ).toReal := by
+  -- `𝓕 f` is `0` if `E` is not complete or `f` is not integrable; otherwise `g` is integrable.
+  by_cases hE : CompleteSpace E
+  swap
+  · simp [Real.fourier_eq, integral_of_not_completeSpace hE]
+  by_cases hf : Integrable f
+  swap
+  · simp [Real.fourier_eq_zero_of_not_integrable hf]
   refine le_of_eq_of_le ?_ (hg.two_pi_mul_abs_mul_norm_fourier_le ξ)
   have hnorm : ‖(2 * π * Complex.I * ξ : ℂ)‖ = 2 * π * |ξ| := by simp [abs_of_pos pi_pos]
-  rw [hgi.fourier_eq_smul_fourier_primitive hf hfg, norm_smul, hnorm]
+  rw [(hg.integrable_of_integrable_primitive hf hfg).fourier_eq_smul_fourier_primitive hf hfg,
+    norm_smul, hnorm]
   ring
 
-/-- **Quadratic Fourier decay.** If `f` is an integrable primitive of an integrable function `g` of
-total variation `V₁`, then `‖𝓕 f ξ‖ ≤ V₁ / (2π |ξ|)²` for `ξ ≠ 0`. -/
-theorem norm_fourier_primitive_le (hg : BoundedVariationOn g univ) (hgi : Integrable g)
-    (hf : Integrable f) (hfg : ∀ x, f x = f 0 + ∫ t in 0..x, g t) {ξ : ℝ} (hξ : ξ ≠ 0) :
+/-- **Quadratic Fourier decay.** If `f` is a primitive of a function `g` of total variation `V₁`,
+then `‖𝓕 f ξ‖ ≤ V₁ / (2π |ξ|)²` for `ξ ≠ 0`. -/
+theorem norm_fourier_primitive_le (hg : BoundedVariationOn g univ)
+    (hfg : ∀ x, f x = f 0 + ∫ t in 0..x, g t) {ξ : ℝ} (hξ : ξ ≠ 0) :
     ‖𝓕 f ξ‖ ≤ (eVariationOn g univ).toReal / (2 * π * |ξ|) ^ 2 := by
   rw [le_div_iff₀' (by positivity)]
-  exact hg.two_pi_mul_abs_sq_mul_norm_fourier_primitive_le hgi hf hfg ξ
+  exact hg.two_pi_mul_abs_sq_mul_norm_fourier_primitive_le hfg ξ
 
-/-- **Quadratic Fourier decay**, uniformly in `ξ`: if `f` is an integrable primitive of an
-integrable function `g` of total variation `V₁`, then
-`(1 + ξ²) ‖𝓕 f ξ‖ ≤ ∫ ‖f‖ + V₁ / (4π²)` for every `ξ`. -/
+/-- **Quadratic Fourier decay**, uniformly in `ξ`: if `f` is a primitive of a function `g` of total
+variation `V₁`, then `(1 + ξ²) ‖𝓕 f ξ‖ ≤ ∫ ‖f‖ + V₁ / (4π²)` for every `ξ`. -/
 theorem one_add_sq_mul_norm_fourier_primitive_le (hg : BoundedVariationOn g univ)
-    (hgi : Integrable g) (hf : Integrable f) (hfg : ∀ x, f x = f 0 + ∫ t in 0..x, g t) (ξ : ℝ) :
+    (hfg : ∀ x, f x = f 0 + ∫ t in 0..x, g t) (ξ : ℝ) :
     (1 + ξ ^ 2) * ‖𝓕 f ξ‖ ≤ (∫ x, ‖f x‖) + (eVariationOn g univ).toReal / (4 * π ^ 2) := by
   rw [add_mul, one_mul]
   refine add_le_add (Real.norm_fourier_le_integral_norm f ξ) ?_
   rw [le_div_iff₀' (by positivity)]
-  refine le_of_eq_of_le ?_ (hg.two_pi_mul_abs_sq_mul_norm_fourier_primitive_le hgi hf hfg ξ)
+  refine le_of_eq_of_le ?_ (hg.two_pi_mul_abs_sq_mul_norm_fourier_primitive_le hfg ξ)
   rw [mul_pow, sq_abs]
   ring
 

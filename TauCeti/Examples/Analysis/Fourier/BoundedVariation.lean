@@ -10,13 +10,13 @@ public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
-import Mathlib.Analysis.Fourier.Inversion
 import TauCeti.Analysis.BoundedVariation.OneDimensional.Integrable
+import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Fourier
 import TauCeti.Analysis.Fourier.BoundedVariation
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Decay
-import TauCeti.Analysis.Fourier.ExpNegAbs
 import TauCeti.Analysis.Fourier.Interval
+import TauCeti.Analysis.Fourier.Primitive
 import TauCeti.Analysis.Spline.BSpline.Centered
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 
@@ -110,12 +110,18 @@ theorem not_integrable_indicator_Ici : ¬ Integrable ((Ici 0).indicator (1 : ℝ
 /-- The tent `max (1 - |x|) 0`, as a complex-valued function. -/
 noncomputable def tent (x : ℝ) : ℂ := (max (1 - |x|) 0 : ℝ)
 
+/-- The defining formula of the tent. -/
+theorem tent_apply (x : ℝ) : tent x = (max (1 - |x|) 0 : ℝ) := (rfl)
+
 /-- The almost everywhere derivative `1_[-1, 0) - 1_[0, 1)` of the tent. -/
 noncomputable def tentDeriv : ℝ → ℂ := (Ico (-1) 0).indicator 1 - (Ico 0 1).indicator 1
 
+/-- The defining formula of the derivative of the tent. -/
+theorem tentDeriv_def : tentDeriv = (Ico (-1) 0).indicator 1 - (Ico 0 1).indicator 1 := (rfl)
+
 private theorem tent_eq : tent = fun x ↦ (centeredBSpline 1 x : ℂ) := by
   ext x
-  rw [tent, centeredBSpline_one_apply]
+  rw [tent_apply, centeredBSpline_one_apply]
 
 /-- The tent is integrable. -/
 theorem integrable_tent : Integrable tent := by
@@ -123,8 +129,9 @@ theorem integrable_tent : Integrable tent := by
   exact (integrable_centeredBSpline 1).ofReal
 
 /-- The derivative of the tent is integrable. -/
-theorem integrable_tentDeriv : Integrable tentDeriv :=
-  ((integrableOn_const (by simp)).integrable_indicator measurableSet_Ico).sub
+theorem integrable_tentDeriv : Integrable tentDeriv := by
+  rw [tentDeriv_def]
+  exact ((integrableOn_const (by simp)).integrable_indicator measurableSet_Ico).sub
     ((integrableOn_const (by simp)).integrable_indicator measurableSet_Ico)
 
 /-- The tent is a primitive of its almost everywhere derivative. -/
@@ -138,7 +145,7 @@ theorem tent_eq_add_integral (x : ℝ) : tent x = tent 0 + ∫ t in 0..x, tentDe
       constructor <;> rintro ⟨h, h'⟩ <;> constructor <;> linarith
     have h2 : t - 1 / 2 ∈ Ico (-(1 / 2 : ℝ)) (1 / 2) ↔ t ∈ Ico (0 : ℝ) 1 := by
       constructor <;> rintro ⟨h, h'⟩ <;> constructor <;> linarith
-    simp only [centeredBSpline_zero, tentDeriv, Pi.sub_apply, indicator_apply, h1, h2]
+    simp only [centeredBSpline_zero, tentDeriv_def, Pi.sub_apply, indicator_apply, h1, h2]
     split_ifs <;> simp
   have key : centeredBSpline 1 x - centeredBSpline 1 0 =
       ∫ t in 0..x, (centeredBSpline 0 (t + 1 / 2) - centeredBSpline 0 (t - 1 / 2)) := by
@@ -156,17 +163,18 @@ theorem tent_eq_add_integral (x : ℝ) : tent x = tent 0 + ∫ t in 0..x, tentDe
 /-- The derivative of the tent has total variation `4`. -/
 theorem eVariationOn_tentDeriv : eVariationOn tentDeriv univ = 4 := by
   refine le_antisymm ?_ ?_
-  · calc eVariationOn tentDeriv univ ≤ 2 + 2 := eVariationOn.sub_le.trans
+  · rw [tentDeriv_def]
+    calc _ ≤ 2 + 2 := eVariationOn.sub_le.trans
           (add_le_add (ordConnected_Ico.eVariationOn_indicator_one_le_two _)
             (ordConnected_Ico.eVariationOn_indicator_one_le_two _))
       _ = 4 := by norm_num
   · -- The values at `-2, -1, 0, 1` are `0, 1, -1, 0`.
     have h1 : edist (tentDeriv (-2)) (tentDeriv (-1)) = 1 := by
-      norm_num [tentDeriv, indicator_apply, edist_dist]
+      norm_num [tentDeriv_def, indicator_apply, edist_dist]
     have h2 : edist (tentDeriv (-1)) (tentDeriv 0) = 2 := by
-      norm_num [tentDeriv, indicator_apply, edist_dist, Complex.dist_eq]
+      norm_num [tentDeriv_def, indicator_apply, edist_dist, Complex.dist_eq]
     have h3 : edist (tentDeriv 0) (tentDeriv 1) = 1 := by
-      norm_num [tentDeriv, indicator_apply, edist_dist]
+      norm_num [tentDeriv_def, indicator_apply, edist_dist]
     calc (4 : ENNReal) = 1 + 2 + 1 := by norm_num
       _ ≤ eVariationOn tentDeriv (Icc (-2) (-1)) + eVariationOn tentDeriv (Icc (-1) 0) +
           eVariationOn tentDeriv (Icc 0 1) := by
@@ -209,17 +217,24 @@ theorem uniform_bound_tent_zero : (1 + 0 ^ 2) * ‖𝓕 tent 0‖ = 1 ∧
 example {ξ : ℝ} (hξ : ξ ≠ 0) : ‖𝓕 tent ξ‖ ≤ 4 / (2 * π * |ξ|) ^ 2 := by
   have hbv : BoundedVariationOn tentDeriv univ := by
     simp [BoundedVariationOn, eVariationOn_tentDeriv]
-  simpa [eVariationOn_tentDeriv] using hbv.norm_fourier_primitive_le integrable_tentDeriv
-    integrable_tent tent_eq_add_integral hξ
+  simpa [eVariationOn_tentDeriv] using hbv.norm_fourier_primitive_le tent_eq_add_integral hξ
+
+/-- The transform of a primitive, applied to the tent. -/
+example (ξ : ℝ) : 𝓕 tentDeriv ξ = (2 * π * Complex.I * ξ) • 𝓕 tent ξ :=
+  integrable_tentDeriv.fourier_eq_smul_fourier_primitive integrable_tent tent_eq_add_integral ξ
 
 /-! ### The Lorentzian -/
 
 /-- The Lorentzian `(1 + t²)⁻¹`, as a complex-valued function. -/
 noncomputable def lorentzian (t : ℝ) : ℂ := ((1 + t ^ 2)⁻¹ : ℝ)
 
+/-- The defining formula of the Lorentzian. -/
+theorem lorentzian_apply (t : ℝ) : lorentzian t = ((1 + t ^ 2)⁻¹ : ℝ) := (rfl)
+
 /-- The Lorentzian is `C²`. -/
-theorem contDiff_lorentzian : ContDiff ℝ 2 lorentzian :=
-  Complex.ofRealCLM.contDiff.comp
+theorem contDiff_lorentzian : ContDiff ℝ 2 lorentzian := by
+  rw [funext lorentzian_apply]
+  exact Complex.ofRealCLM.contDiff.comp
     ((contDiff_const.add (contDiff_id.pow 2)).inv fun t ↦ (by positivity : 1 + t ^ 2 ≠ 0))
 
 /-- The second derivative of `(1 + t²)⁻¹` is `(6 t² - 2) / (1 + t²)³`. -/
@@ -227,6 +242,7 @@ theorem iteratedDeriv_two_lorentzian (t : ℝ) :
     iteratedDeriv 2 lorentzian t = ((6 * t ^ 2 - 2) / (1 + t ^ 2) ^ 3 : ℝ) := by
   have h1 (t : ℝ) : HasDerivAt lorentzian ((-(2 * t) / (1 + t ^ 2) ^ 2 : ℝ) : ℂ) t := by
     have h := ((hasDerivAt_pow 2 t).const_add 1).fun_inv (by positivity)
+    rw [funext lorentzian_apply]
     exact HasDerivAt.ofReal_comp (by simpa using h)
   have h2 : HasDerivAt (fun t : ℝ ↦ -(2 * t) / (1 + t ^ 2) ^ 2)
       ((6 * t ^ 2 - 2) / (1 + t ^ 2) ^ 3) t := by
@@ -239,7 +255,7 @@ theorem iteratedDeriv_two_lorentzian (t : ℝ) :
 
 /-- The first hypothesis of the `C²` bound, with `A = 2`. -/
 theorem norm_lorentzian_le (t : ℝ) : ‖lorentzian t‖ ≤ 2 / (1 + t ^ 2) := by
-  rw [lorentzian, Complex.norm_real, norm_of_nonneg (by positivity), ← one_div]
+  rw [lorentzian_apply, Complex.norm_real, norm_of_nonneg (by positivity), ← one_div]
   gcongr
   norm_num
 
@@ -262,27 +278,18 @@ example : Integrable (deriv lorentzian) :=
 
 /-- The Fourier transform of `(1 + t²)⁻¹` is `π exp (-2π |ξ|)`. -/
 theorem fourier_lorentzian (ξ : ℝ) : 𝓕 lorentzian ξ = (π * exp (-(2 * π * |ξ|)) : ℝ) := by
-  -- `(1 + t²)⁻¹` is `π` times the Fourier transform of `exp (-2π |x|)`; now invert.
-  let e : ℝ → ℂ := fun x ↦ (exp (-(2 * π * |x|)) : ℂ)
-  have he (t : ℝ) : 𝓕 e t = (π : ℂ)⁻¹ * lorentzian t := by
-    rw [fourier_exp_neg_mul_abs two_pi_pos, lorentzian, ← Complex.ofReal_inv,
-      ← Complex.ofReal_mul]
+  -- `(1 + t²)⁻¹` is `π` times the Poisson kernel of the upper half-plane at height `1`.
+  have hl : lorentzian =
+      (π : ℂ) • fun t : ℝ ↦ (upperHalfPlanePoissonKernel ((1 : ℝ) * Complex.I) t : ℂ) := by
+    ext t
+    have h := upperHalfPlanePoissonKernel_add_mul_I_eq 0 1 t
+    rw [Complex.ofReal_zero, zero_add] at h
+    rw [lorentzian_apply, Pi.smul_apply, h, smul_eq_mul, ← Complex.ofReal_mul]
     congr 1
     field_simp
-  have hl : lorentzian = fun t ↦ (π : ℂ) * 𝓕 e t := by
-    ext t
-    rw [he, mul_inv_cancel_left₀ (by simp [pi_ne_zero])]
-  have hli : Integrable (𝓕 e) := by
-    rw [funext he]
-    exact (integrable_inv_one_add_sq.ofReal).const_mul _
-  have hei : Integrable e := (integrable_exp_neg_mul_abs two_pi_pos).ofReal
-  have hinv := congrFun (Continuous.fourierInv_fourier_eq (by fun_prop) hei hli) (-ξ)
-  rw [Real.fourierInv_eq_fourier_neg, neg_neg] at hinv
-  have hmul : 𝓕 lorentzian ξ = π * 𝓕 (𝓕 e) ξ := by
-    rw [hl]
-    exact congrFun (Real.fourier_const_smul (π : ℂ) (𝓕 e)) ξ
-  rw [hmul, hinv]
-  simp [e]
+    ring
+  rw [hl, Real.fourier_const_smul, Pi.smul_apply, fourier_upperHalfPlanePoissonKernel_mul_I one_pos]
+  simp
 
 /-- The bound for `C²` functions, applied to `(1 + t²)⁻¹` with `A = 2`. At `ξ = 0` it reads
 `π ≤ 2 (π + 1 / (4π))`. -/
