@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
+import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -65,6 +66,10 @@ in a set avoiding the center are supported beyond the height `a` and up to the h
   side of its transition interval. On the strict sides it is locally constant away from the
   end center (`TauCeti.Floer.truncationCutoffFactor_eventuallyEq_one`,
   `TauCeti.Floer.truncationCutoffFactor_eventuallyEq_zero`).
+* `TauCeti.Floer.truncationCutoffFactor_smul_eventuallyEq`,
+  `TauCeti.Floer.contDiffOn_truncationCutoffFactor_smul`: a map cut off along one end is unchanged
+  below the cutoff, and is `C^n` on the whole pair of pants if the map is so below a height beyond
+  the cutoff.
 * `TauCeti.Floer.hasCompactSupport_truncationCutoff`, `TauCeti.Floer.contDiff_truncationCutoff`,
   `TauCeti.Floer.mem_thricePuncturedSphereReal_of_mem_tsupport_truncationCutoff`,
   `TauCeti.Floer.truncationCutoff_mem_Icc`,
@@ -147,6 +152,29 @@ theorem contDiffAt_truncationCutoffFactor {r : Puncture} {R : ℝ} {z : ℝ × �
     ContDiffAt ℝ n (truncationCutoffFactor r R) z :=
   contDiffAt_const.sub (smoothTransition.contDiffAt.comp z
     ((contDiffAt_fst_positiveEndCoord r hz).sub contDiffAt_const))
+
+/-- Below the height `R` of the end `r`, multiplying by the cutoff at the height `R` does not change
+a map near the point. -/
+theorem truncationCutoffFactor_smul_eventuallyEq {V : Type*} [AddCommGroup V] [Module ℝ V]
+    {r : Puncture} {R : ℝ} (f : ℝ × ℝ → V) {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm z ≠ r.endCenter) (h : (positiveEndCoord r z).1 < R) :
+    (fun z ↦ truncationCutoffFactor r R z • f z) =ᶠ[𝓝 z] f := by
+  filter_upwards [truncationCutoffFactor_eventuallyEq_one hz h] with z' hz'
+  rw [hz', one_smul]
+
+/-- A map which is `C^n` on the part of the pair of pants below a height `b > R + 1` of the end `r`
+is `C^n` on the whole pair of pants once it is multiplied by the cutoff at the height `R`. -/
+theorem contDiffOn_truncationCutoffFactor_smul {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {r : Puncture} {R b : ℝ} (hRb : R + 1 < b) {n : ℕ∞} {f : ℝ × ℝ → V}
+    (hf : ContDiffOn ℝ n f
+      (thricePuncturedSphereReal ∩ (fun z ↦ (positiveEndCoord r z).1) ⁻¹' Iio b)) :
+    ContDiffOn ℝ n (fun z ↦ truncationCutoffFactor r R z • f z) thricePuncturedSphereReal :=
+  contDiffOn_smul_of_eventuallyEq_zero (isOpen_fst_positiveEndCoord_lt r b)
+    (fun _ hz ↦ contDiffAt_truncationCutoffFactor
+      (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) r)) hf fun _ hz hzb ↦
+    truncationCutoffFactor_eventuallyEq_zero
+      (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) r)
+      (hRb.trans_le (not_lt.1 fun h ↦ hzb ⟨hz, h⟩))
 
 /-- The cutoff truncating the pair of pants at height `T` on each end: the product over the three
 ends of `1 - β(±s_q - T)`, and `0` at the punctures `0` and `1`. -/

@@ -232,7 +232,8 @@ theorem stress_const_smul (μ c : ℝ) (u : (ι → ℝ) → ι → ℝ) (p : (�
 
 /-- The row divergence `(Div σ)ᵢ = ∑ⱼ ∂ⱼ σᵢⱼ` of a matrix field `σ` at `x`. For the stress field
 `σ(u,p)`, the momentum equation of steady Stokes flow with body force `f` is
-`stressDivergence (stress μ u p) x + f x = 0`. -/
+`stressDivergence (stress μ u p) x + f x = 0`. The definition is meant for `σ` with entries
+differentiable at `x`; an entry that is not contributes `0` by convention. -/
 noncomputable def stressDivergence (σ : (ι → ℝ) → Matrix ι ι ℝ) (x : ι → ℝ) : ι → ℝ :=
   fun i => ∑ j, fderiv ℝ (fun y => σ y i j) x (Pi.single j 1)
 
@@ -280,7 +281,8 @@ theorem _root_.Filter.EventuallyEq.stressDivergence_eq {σ τ : (ι → ℝ) →
 
 /-- The incompressible steady Stokes equations at a point `x`, with viscosity `μ`, velocity `u`,
 pressure `p` and body-force density `f`: the momentum equation `Div σ(u,p) + f = 0` and the
-incompressibility condition `div u = 0`. -/
+incompressibility condition `div u = 0`. It is meant for `u` twice and `p` once differentiable at
+`x`. -/
 structure IsStokesSolutionAt (μ : ℝ) (u : (ι → ℝ) → ι → ℝ) (p : (ι → ℝ) → ℝ)
     (f : (ι → ℝ) → ι → ℝ) (x : ι → ℝ) : Prop where
   /-- The momentum equation `Div σ(u,p) + f = 0` at `x`. -/

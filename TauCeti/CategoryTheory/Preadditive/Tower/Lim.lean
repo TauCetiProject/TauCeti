@@ -9,8 +9,6 @@ public import Mathlib.CategoryTheory.Filtered.Connected
 public import Mathlib.CategoryTheory.Limits.Connected
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
 public import TauCeti.CategoryTheory.Preadditive.Tower.Difference
-import Mathlib.Algebra.BigOperators.Intervals
-import TauCeti.CategoryTheory.Functor.InverseSystem
 import Mathlib.Order.SuccPred.Nat
 import TauCeti.CategoryTheory.Limits.Constructions.EventuallyConstant
 
@@ -266,59 +264,16 @@ section SplitEpi
 
 variable {F : ℕᵒᵖ ⥤ C} [HasProduct fun n : ℕ ↦ F.obj (op n)]
 
-/-- Given sections `t n` of the transitions for `n ≥ N`, the part of a section of the
-product–difference map above `N`: `0` up to `N`, and
-`eventualComponent (n + 1) = (eventualComponent n - πₙ) ≫ t n` from `N` on. -/
-private def eventualComponent (N : ℕ)
-    (t : ∀ n, N ≤ n → (F.obj (op n) ⟶ F.obj (op (n + 1)))) :
-    ∀ n : ℕ, (∏ᶜ fun n : ℕ ↦ F.obj (op n)) ⟶ F.obj (op n)
-  | 0 => 0
-  | n + 1 => if h : N ≤ n then (eventualComponent N t n - Pi.π _ n) ≫ t n h else 0
-
-private lemma eventualComponent_eq_zero (N : ℕ)
-    (t : ∀ n, N ≤ n → (F.obj (op n) ⟶ F.obj (op (n + 1)))) :
-    ∀ n, n ≤ N → eventualComponent N t n = 0
-  | 0, _ => rfl
-  | n + 1, h => by
-    simp [eventualComponent, show ¬N ≤ n by lia]
-
-/-- The components of a section of the product–difference map. -/
-private def splitComponent (N : ℕ) (t : ∀ n, N ≤ n → (F.obj (op n) ⟶ F.obj (op (n + 1))))
-    (n : ℕ) : (∏ᶜ fun n : ℕ ↦ F.obj (op n)) ⟶ F.obj (op n) :=
-  eventualComponent N t n +
-    ∑ j ∈ Finset.Ico n N, if h : n ≤ j then Pi.π _ j ≫ F.map (homOfLE h).op else 0
-
-/-- From `N` on, the components follow the recursion `σ (n + 1) = (σ n - πₙ) ≫ t n`. -/
-private lemma splitComponent_succ_of_le (N : ℕ)
-    (t : ∀ n, N ≤ n → (F.obj (op n) ⟶ F.obj (op (n + 1)))) {n : ℕ} (hn : N ≤ n) :
-    splitComponent N t (n + 1) = (splitComponent N t n - Pi.π _ n) ≫ t n hn := by
-  simp [splitComponent, eventualComponent, hn, Finset.Ico_eq_empty_of_le, show N ≤ n + 1 by lia]
-
-/-- Below `N`, the components follow the recursion `σ n = πₙ + σ (n + 1) ≫ (Fₙ₊₁ ⟶ Fₙ)`. -/
-private lemma splitComponent_of_lt (N : ℕ)
-    (t : ∀ n, N ≤ n → (F.obj (op n) ⟶ F.obj (op (n + 1)))) {n : ℕ} (hn : n < N) :
-    splitComponent N t n =
-      Pi.π _ n + splitComponent N t (n + 1) ≫ F.map (homOfLE (Nat.le_add_right n 1)).op := by
-  simp only [splitComponent, eventualComponent_eq_zero N t n hn.le,
-    eventualComponent_eq_zero N t (n + 1) hn, zero_add, Finset.sum_eq_sum_Ico_succ_bot hn,
-    le_refl, ↓reduceDIte, homOfLE_refl, op_id, F.map_id, Category.comp_id, Preadditive.sum_comp]
-  congr 1
-  refine Finset.sum_congr rfl fun j hj ↦ ?_
-  have hj' : n + 1 ≤ j := (Finset.mem_Ico.1 hj).1
-  simp [hj', show n ≤ j by lia, F.map_homOfLE_op_comp_map_homOfLE_op]
-
 /-- **Eventually split towers.** If every transition `Fₙ₊₁ ⟶ Fₙ` with `n ≥ N` has a section,
-the product–difference map of the tower is a split epimorphism. Given `y`, a preimage `x` is
-`xₙ = Σ_{n ≤ j < N} yⱼ` (pushed to `Fₙ`) below `N`, and `x_N = 0`, `xₙ₊₁ = t (xₙ - yₙ)` from `N`
-on. -/
+the product–difference map of the tower is a split epimorphism. -/
 theorem isSplitEpi_towerDifference_of_le (N : ℕ)
     (t : ∀ n, N ≤ n → (F.obj (op n) ⟶ F.obj (op (n + 1))))
     (ht : ∀ n (h : N ≤ n), t n h ≫ F.map (homOfLE (Nat.le_add_right n 1)).op = 𝟙 _) :
     IsSplitEpi F.towerDifference := by
-  refine ⟨⟨Pi.lift (splitComponent N t), Pi.hom_ext _ _ fun n ↦ ?_⟩⟩
-  rcases le_or_gt N n with hn | hn
-  · simp [Preadditive.comp_sub, splitComponent_succ_of_le N t hn, ht n hn]
-  · simp [Preadditive.comp_sub, splitComponent_of_lt N t hn]
+  -- Lift all maps to the terms from N onwards and apply the result to the identity.
+  obtain ⟨x, -, hx⟩ := F.exists_comp_towerDifference_eq N
+    (fun r hr v ↦ ⟨v ≫ t r hr, by simp [ht r hr]⟩) 0 (𝟙 _)
+  exact ⟨⟨x, hx⟩⟩
 
 /-- If every transition `Fₙ₊₁ ⟶ Fₙ` of a tower has a section, the product–difference map is a
 split epimorphism: given `y`, the family `x₀ = 0`, `xₙ₊₁ = t (xₙ - yₙ)` has `(1 - s) x = y`. -/

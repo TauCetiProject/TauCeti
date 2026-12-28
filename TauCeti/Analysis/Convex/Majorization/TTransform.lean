@@ -196,12 +196,9 @@ theorem majorizes_iff_exists_perm_list_isTTransform (x y : ι → K) :
   refine ⟨fun h ↦ ?_, fun ⟨σ, L, _, hL, hx⟩ ↦
     (majorizes_comp_perm_right_iff σ).1 (hx ▸ majorizes_list_prod_mulVec_of_isTTransform hL _)⟩
   -- Rearrange `y` in the order of `x`, by listing the coordinates so that each is decreasing.
-  obtain ⟨s, hs⟩ := Fintype.exists_equiv_fin_antitone_comp_symm x
-  obtain ⟨t, ht⟩ := Fintype.exists_equiv_fin_antitone_comp_symm y
-  have hxy : Monovary x (y ∘ s.trans t.symm) := by
-    simpa [Function.comp_def] using (hs.monovary ht).comp_right s
+  obtain ⟨σ, hxy⟩ := Fintype.exists_perm_monovary_comp x y
   exact ⟨_, (majorizes_iff_exists_list_isTTransform_of_monovary hxy).1
-    ((majorizes_comp_perm_right_iff _).2 h)⟩
+    ((majorizes_comp_perm_right_iff σ).2 h)⟩
 
 /-- **Majorization through T-transforms.** A vector `x` is majorized by `y` exactly when `x` is
 obtained from `y` by at most `2 * (card ι - 1)` successive T-transforms. For similarly ordered

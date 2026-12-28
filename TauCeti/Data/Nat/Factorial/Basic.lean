@@ -47,7 +47,8 @@ of arithmetic and geometric means for a rising factorial of even length;
 `Nat.dvd_factorial_sub_one_add_one`, `n ∣ (n - 1 + 1)!` for `n ≠ 0`, which exhibits `n!` as a
 factorial of the form `(i + 1)!` divisible by `n`;
 `Nat.succ_dvd_factorial_succ_div_factorial`, `N + 1 ∣ (N + 1)! / n !` for `n ≤ N`, used to clear
-denominators in linear combinations of `ξ ^ n / n!`; and
+denominators in linear combinations of `ξ ^ n / n!`;
+`Nat.pow_mul_factorial_le_pow_mul_factorial`, `m ^ l * m ! ≤ m ^ m * l !`; and
 `Nat.le_three_of_factorial_le_mul_sub_one`, `n! ≤ n (n - 1) → n ≤ 3`, so that a ring of order `n`,
 which has at most `n (n - 1)` invertible affine maps when `n ≥ 2`, can realize all `n!` permutations
 only for `n ≤ 3`.
@@ -242,6 +243,21 @@ theorem succ_dvd_factorial_succ_div_factorial {N n : ℕ} (hn : n ≤ N) :
   refine Nat.dvd_div_of_mul_dvd ?_
   rw [Nat.factorial_succ, mul_comm]
   exact mul_dvd_mul_left _ (Nat.factorial_dvd_factorial hn)
+
+/-- For fixed `m`, the ratio `m ^ l / l !` is maximal at `l = m`, expressed here without
+division. This coordinatewise inequality compares count vectors of the same positive total
+under the empirical law of the maximizing vector. -/
+theorem pow_mul_factorial_le_pow_mul_factorial (m l : ℕ) : m ^ l * m ! ≤ m ^ m * l ! := by
+  rcases le_total m l with h | h
+  · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
+    rw [pow_add, mul_assoc]
+    refine Nat.mul_le_mul_left _ ?_
+    simpa [mul_comm] using Nat.factorial_mul_pow_sub_le_factorial (Nat.le_add_right m d)
+  · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
+    have hm := factorial_mul_descFactorial (Nat.le_add_left d l)
+    rw [Nat.add_sub_cancel] at hm
+    rw [← hm, pow_add, mul_comm (l !), mul_assoc]
+    exact Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ (descFactorial_le_pow _ _))
 
 /-- If `n! ≤ n (n - 1)` then `n ≤ 3`: from `n = 4` on, the factorial outgrows the product of its
 two largest factors. -/

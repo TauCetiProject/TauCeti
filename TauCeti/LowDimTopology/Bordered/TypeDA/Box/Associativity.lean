@@ -227,14 +227,14 @@ the operation `m_{n+1}(·, d₁, …, dₙ)` of the type `A` module `(M ⊠ Q) �
 theorem typeABoxAct_typeABoxModule_apply (hdA : IsUngradedDGAlgebra dA)
     (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hQ : ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) (n : ℕ)
     (d : Fin n → D) (φ : W → Z → M) (w' : W) (z' : Z) :
-    U.typeABoxAct (Q.typeABoxModule Mm hM) n d φ w' z' =
+    U.typeABoxAct (Q.typeABoxModule Mm (Or.inr hM)) n d φ w' z' =
       (Q.boxTypeDA U hdA hQ).typeABoxAct Mm n d (fun p => φ p.2 p.1) (z', w') := by
   obtain ⟨K', hK'⟩ := Q.exists_forall_ge_typeABoxModule_act_eq_zero Mm hM hQ
   obtain ⟨K, hK⟩ := id hM
   obtain ⟨L, hL⟩ := hQ
   -- Both operations are twisted differentials of matrix modules over products with `0, …, n`.
-  rw [U.typeABoxAct_apply_eq_twistedDifferential _ hK',
-    (Q.boxTypeDA U hdA ⟨L, hL⟩).typeABoxAct_apply_eq_twistedDifferential Mm hK]
+  rw [U.typeABoxAct_apply_eq_twistedDifferential _ (Or.inr ⟨_, hK'⟩),
+    (Q.boxTypeDA U hdA ⟨L, hL⟩).typeABoxAct_apply_eq_twistedDifferential Mm (Or.inr ⟨_, hK⟩)]
   -- Uncurry the iterated matrix modules into matrix modules over products of the indices.
   rw [UngradedAInfinityRightModule.twistedDifferential_matrix_matrix_apply,
     UngradedAInfinityRightModule.twistedDifferential_matrix_matrix_apply,
@@ -268,9 +268,10 @@ vanishing from some arity on, the operations of the type `A` module `(M ⊠ Q) �
 theorem typeABoxModule_typeABoxModule_act_apply (hdA : IsUngradedDGAlgebra dA)
     (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hQ : ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) (n : ℕ)
     (d : Fin n → D) (φ : W → Z → M) (w' : W) (z' : Z) :
-    (U.typeABoxModule (Q.typeABoxModule Mm hM)
-        (Q.exists_forall_ge_typeABoxModule_act_eq_zero Mm hM hQ)).act n d φ w' z' =
-      ((Q.boxTypeDA U hdA hQ).typeABoxModule Mm hM).act n d (fun p => φ p.2 p.1) (z', w') := by
+    (U.typeABoxModule (Q.typeABoxModule Mm (Or.inr hM))
+        (Or.inr (Q.exists_forall_ge_typeABoxModule_act_eq_zero Mm hM hQ))).act n d φ w' z' =
+      ((Q.boxTypeDA U hdA hQ).typeABoxModule Mm (Or.inr hM)).act n d (fun p => φ p.2 p.1)
+        (z', w') := by
   rw [typeABoxModule_act, typeABoxModule_act, Q.typeABoxAct_typeABoxModule_apply U Mm hdA hM hQ]
 
 end Module
@@ -303,11 +304,11 @@ theorem boxTypeDACoeff_boxTypeDA (hdA : IsUngradedDGAlgebra dA) (hdB : IsUngrade
   have he (ψ : Z → Y → B) : e ψ = fun p => ψ p.2 p.1 := LinearEquiv.curryProdComm_symm_apply ψ
   have hact (k : ℕ) (c : Fin k → C) (ψ : Z → Y → B) :
       ((P.boxTypeDA Q hdB hP).boxModule hB).act k c (e ψ) =
-        e ((Q.typeABoxModule (P.boxModule hB) hPM).act k c ψ) := by
+        e ((Q.typeABoxModule (P.boxModule hB) (Or.inr hPM)).act k c ψ) := by
     funext p
     rw [he, he]
     exact (P.typeABoxModule_boxModule_act_apply Q hdB hB hP k c ψ p.2 p.1).symm
-  have hK' (k : ℕ) (hk : K ≤ k) : (Q.typeABoxModule (P.boxModule hB) hPM).act k = 0 := by
+  have hK' (k : ℕ) (hk : K ≤ k) : (Q.typeABoxModule (P.boxModule hB) (Or.inr hPM)).act k = 0 := by
     refine MultilinearMap.ext fun c => LinearMap.ext fun ψ => funext fun z => funext fun y => ?_
     rw [P.typeABoxModule_boxModule_act_apply Q hdB hB hP, hK k hk]
     simp
@@ -319,7 +320,7 @@ theorem boxTypeDACoeff_boxTypeDA (hdA : IsUngradedDGAlgebra dA) (hdB : IsUngrade
     funext w₀ q
     simp only [he, hφ, Pi.single_apply, Prod.ext_iff, and_assoc]
   rw [boxTypeDACoeff_apply, boxTypeDACoeff_apply, hrow,
-    U.typeABoxAct_comp_apply _ _ e (fun k c ψ => hact k c ψ) hK' hK, he]
+    U.typeABoxAct_comp_apply _ _ e (fun k c ψ => hact k c ψ) (Or.inr ⟨_, hK'⟩) (Or.inr ⟨_, hK⟩), he]
   exact congrFun (Q.typeABoxAct_typeABoxModule_apply U (P.boxModule hB) hdA hPM hQ n d φ w' z') y'
 
 end Bimodule
