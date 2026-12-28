@@ -18,9 +18,7 @@ over `Ell/B` as soon as `𝒬` is (`ModuliProblem.RelRepData.HasProperty.isFlat`
 objects over which Katz and Mazur test quotients of moduli problems, those representing étale
 surjective moduli problems, are flat over `Ell/B`.
 
-For a flat object `V`, `EllObj.IsFlat.prod` is a chosen product with an object `X`, with projections
-`EllObj.IsFlat.fst` and `EllObj.IsFlat.snd`; the product of two flat objects is flat
-(`EllObj.IsFlat.isFlat_prod`).
+The product of two flat objects is flat (`EllObj.IsFlat.prod`).
 
 ## References
 
@@ -42,70 +40,44 @@ namespace EllObj
 
 /-- An object `V` of `Ell/B` is **flat over `Ell/B`** if every object `X` has a product with `V` in
 `Ell/B` whose projection to `X` is flat on bases. -/
-def IsFlat (V : EllObj B) : Prop :=
-  ∀ X : EllObj B, ∃ (W : EllObj B) (p : W ⟶ X) (a : W ⟶ V),
-    Nonempty (IsLimit (BinaryFan.mk p a)) ∧ Flat p.base
+structure IsFlat (V : EllObj B) : Prop where
+  /-- Every object has a product with `V`. -/
+  hasBinaryProduct (X : EllObj B) : HasBinaryProduct X V
+  /-- The projection of the product of `X` and `V` to `X` is flat on bases. -/
+  flat_fst_base (X : EllObj B) : Flat (prod.fst : X ⨯ V ⟶ X).base
 
-/-- An object `V` is flat over `Ell/B` if and only if every object `X` has a product with `V` whose
-projection to `X` is flat on bases. -/
+/-- An object `V` is flat over `Ell/B` if and only if every object `X` has a product with `V`, given
+by some limit cone, whose projection to `X` is flat on bases. -/
 theorem isFlat_iff {V : EllObj B} : V.IsFlat ↔ ∀ X : EllObj B, ∃ (W : EllObj B) (p : W ⟶ X)
-    (a : W ⟶ V), Nonempty (IsLimit (BinaryFan.mk p a)) ∧ Flat p.base :=
-  Iff.rfl
-
-namespace IsFlat
-
-variable {V : EllObj B} (hV : V.IsFlat) (X : EllObj B)
-
-/-- A chosen product of `X` and an object `V` flat over `Ell/B`, with flat projection to `X`. -/
-noncomputable def prod : EllObj B := (hV X).choose
-
-/-- The projection of `hV.prod X` to `X`. -/
-noncomputable def fst : hV.prod X ⟶ X := (hV X).choose_spec.choose
-
-/-- The projection of `hV.prod X` to `V`. -/
-noncomputable def snd : hV.prod X ⟶ V := (hV X).choose_spec.choose_spec.choose
-
-/-- `hV.prod X` is the product of `X` and `V`. -/
-noncomputable def isLimit : IsLimit (BinaryFan.mk (hV.fst X) (hV.snd X)) :=
-  (hV X).choose_spec.choose_spec.choose_spec.1.some
-
-/-- The projection of `hV.prod X` to `X` is flat on bases. -/
-instance flat_fst_base : Flat (hV.fst X).base := (hV X).choose_spec.choose_spec.choose_spec.2
-
-variable {X}
-
-/-- The arrow to `hV.prod X` with components `f` and `a`. -/
-noncomputable def lift {Y : EllObj B} (f : Y ⟶ X) (a : Y ⟶ V) : Y ⟶ hV.prod X :=
-  (hV.isLimit X).lift (BinaryFan.mk f a)
-
-/-- The first component of `hV.lift f a` is `f`. -/
-@[reassoc (attr := simp)]
-theorem lift_fst {Y : EllObj B} (f : Y ⟶ X) (a : Y ⟶ V) : hV.lift f a ≫ hV.fst X = f :=
-  (hV.isLimit X).fac _ ⟨.left⟩
-
-/-- The second component of `hV.lift f a` is `a`. -/
-@[reassoc (attr := simp)]
-theorem lift_snd {Y : EllObj B} (f : Y ⟶ X) (a : Y ⟶ V) : hV.lift f a ≫ hV.snd X = a :=
-  (hV.isLimit X).fac _ ⟨.right⟩
-
-/-- Two arrows to `hV.prod X` with the same components are equal. -/
-theorem hom_ext {Y : EllObj B} {f g : Y ⟶ hV.prod X} (h₁ : f ≫ hV.fst X = g ≫ hV.fst X)
-    (h₂ : f ≫ hV.snd X = g ≫ hV.snd X) : f = g :=
-  BinaryFan.IsLimit.hom_ext (hV.isLimit X) h₁ h₂
+    (a : W ⟶ V), Nonempty (IsLimit (BinaryFan.mk p a)) ∧ Flat p.base := by
+  refine ⟨fun hV X ↦ ?_, fun h ↦ ?_⟩
+  · have := hV.hasBinaryProduct X
+    exact ⟨X ⨯ V, prod.fst, prod.snd, ⟨prodIsProd X V⟩, hV.flat_fst_base X⟩
+  · have hprod (X : EllObj B) : HasBinaryProduct X V :=
+      have ⟨_, _, _, ⟨hl⟩, _⟩ := h X
+      ⟨⟨_, hl⟩⟩
+    refine ⟨hprod, fun X ↦ ?_⟩
+    obtain ⟨W, p, a, ⟨hl⟩, hp⟩ := h X
+    let e : X ⨯ V ≅ W := (prodIsProd X V).conePointUniqueUpToIso hl
+    have he : e.hom ≫ p = prod.fst :=
+      (prodIsProd X V).conePointUniqueUpToIso_hom_comp hl ⟨.left⟩
+    rw [← he, comp_base]
+    infer_instance
 
 /-- The product of two objects flat over `Ell/B` is flat over `Ell/B`. -/
-theorem isFlat_prod {V' : EllObj B} (hV' : V'.IsFlat) : (hV.prod V').IsFlat := fun X ↦ by
-  refine ⟨hV.prod (hV'.prod X), hV.fst _ ≫ hV'.fst X,
-    hV.lift (hV.fst _ ≫ hV'.snd X) (hV.snd _),
+theorem IsFlat.prod {V V' : EllObj B} (hV : V.IsFlat) (hV' : V'.IsFlat) [HasBinaryProduct V V'] :
+    (V ⨯ V').IsFlat := isFlat_iff.mpr fun X ↦ by
+  have := hV.hasBinaryProduct X
+  have := hV'.hasBinaryProduct (X ⨯ V)
+  have := hV.flat_fst_base X
+  have := hV'.flat_fst_base (X ⨯ V)
+  refine ⟨(X ⨯ V) ⨯ V', prod.fst ≫ prod.fst, prod.lift (prod.fst ≫ prod.snd) prod.snd,
     ⟨BinaryFan.isLimitMk
-      (fun s ↦ hV.lift (hV'.lift s.fst (s.snd ≫ hV.fst _)) (s.snd ≫ hV.snd _))
-      (fun s ↦ by simp) (fun s ↦ hV.hom_ext (by simp) (by simp))
-      fun s m h₁ h₂ ↦ hV.hom_ext (hV'.hom_ext (by simp [← h₁]) (by simp [← h₂])) (by simp [← h₂])⟩,
-    ?_⟩
+      (fun s ↦ prod.lift (prod.lift s.fst (s.snd ≫ prod.fst)) (s.snd ≫ prod.snd))
+      (fun s ↦ by simp) (fun s ↦ by ext <;> simp)
+      fun s m h₁ h₂ ↦ by ext <;> simp [← h₁, ← h₂]⟩, ?_⟩
   rw [comp_base]
   infer_instance
-
-end IsFlat
 
 end EllObj
 
@@ -113,7 +85,8 @@ namespace ModuliProblem
 
 /-- **An object representing a flat moduli problem is flat over `Ell/B`.** -/
 theorem RelRepData.HasProperty.isFlat {Q : ModuliProblem B} {D : Q.RelRepData}
-    (hD : D.HasProperty @Flat) {V : EllObj B} (R : Q.RepresentableBy V) : V.IsFlat := fun X ↦ by
+    (hD : D.HasProperty @Flat) {V : EllObj B} (R : Q.RepresentableBy V) : V.IsFlat := by
+  refine EllObj.isFlat_iff.mpr fun X ↦ ?_
   -- An arrow to `V` is a `𝒬`-structure, so the product of `X = (E/S)` with `V` is the base change
   -- of `E` to `𝒬_{E/S}`.
   refine ⟨_, X.baseChangeFunctorHom (D.rep X), R.homEquiv.symm (D.universal X),

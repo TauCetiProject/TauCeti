@@ -121,18 +121,20 @@ over `X` is determined by the single point of `F V` which it assigns to `a`. -/
 theorem ext_of_app_id {X V : EllObj B} {s t : FamilyOverFlatSection F π X} (a : X ⟶ V)
     (hV : V.IsFlat) (h : s.app (𝟙 X) a hV = t.app (𝟙 X) a hV) : s = t := by
   ext Y V' f b hV'
-  -- The point assigned to `f` and `b` comes from the point of `F (V' × V)` assigned to `f` and
-  -- `(b, f ≫ a)`, which is determined by its image in `F V`.
+  -- The point assigned to `f` and `b` comes from the point of `F (V × V')` assigned to `f` and
+  -- `(f ≫ a, b)`, which is determined by its image in `F V`.
+  have := hV'.hasBinaryProduct V
+  have := hV'.flat_fst_base V
   have key (r : FamilyOverFlatSection F π X) :
-      r.app f b hV' = r.app f (hV'.lift (f ≫ a) b) (hV'.isFlat_prod hV) ≫ F.map (hV'.snd V) := by
-    rw [← r.app_map _ _ _ _ hV', hV'.lift_snd]
+      r.app f b hV' = r.app f (prod.lift (f ≫ a) b) (hV.prod hV') ≫ F.map prod.snd := by
+    rw [← r.app_map _ _ _ _ hV', prod.lift_snd]
   have hfa (r : FamilyOverFlatSection F π X) :
-      r.app f (hV'.lift (f ≫ a) b) (hV'.isFlat_prod hV) ≫ F.map (hV'.fst V) =
+      r.app f (prod.lift (f ≫ a) b) (hV.prod hV') ≫ F.map prod.fst =
         f.base ≫ r.app (𝟙 X) a hV := by
-    rw [← r.app_map _ _ _ _ hV, hV'.lift_fst, ← r.app_comp, Category.comp_id]
+    rw [← r.app_map _ _ _ _ hV, prod.lift_fst, ← r.app_comp, Category.comp_id]
   rw [key, key]
   congr 1
-  exact (hF (hV'.fst V)).hom_ext (by rw [hfa, hfa, h]) (by rw [app_over, app_over])
+  exact (hF (prod.fst : V ⨯ V' ⟶ V)).hom_ext (by rw [hfa, hfa, h]) (by rw [app_over, app_over])
 
 variable (hπ : ∀ ⦃X Y : EllObj B⦄ (f : X ⟶ Y), F.map f ≫ π Y = π X ≫ f.base)
 
@@ -140,56 +142,71 @@ section OfHom
 
 variable {X V : EllObj B} (a : X ⟶ V) (c : X.base ⟶ F.obj V) (hc : c ≫ π V = a.base)
 
-/-- The point of `F (V' × V)` with component `f.base ≫ c` in `F V`, over `(b, f ≫ a)`. -/
-private noncomputable def liftProd {Y V' : EllObj B} (f : Y ⟶ X) (b : Y ⟶ V') (hV' : V'.IsFlat) :
-    Y.base ⟶ F.obj (hV'.prod V) :=
-  (hF (hV'.fst V)).lift (f.base ≫ c) (hV'.lift (f ≫ a) b).base (by
-    rw [Category.assoc, hc, ← EllObj.comp_base, ← EllObj.comp_base, hV'.lift_fst])
+/-- The point of `F (V × V')` with component `f.base ≫ c` in `F V`, over `(f ≫ a, b)`. -/
+private noncomputable def liftProd {Y V' : EllObj B} (f : Y ⟶ X) (b : Y ⟶ V')
+    [HasBinaryProduct V V'] [Flat (prod.fst : V ⨯ V' ⟶ V).base] : Y.base ⟶ F.obj (V ⨯ V') :=
+  (hF prod.fst).lift (f.base ≫ c) (prod.lift (f ≫ a) b).base (by
+    rw [Category.assoc, hc, ← EllObj.comp_base, ← EllObj.comp_base, prod.lift_fst])
 
 @[reassoc]
-private theorem liftProd_map_fst {Y V' : EllObj B} (f : Y ⟶ X) (b : Y ⟶ V') (hV' : V'.IsFlat) :
-    liftProd hF a c hc f b hV' ≫ F.map (hV'.fst V) = f.base ≫ c :=
-  (hF (hV'.fst V)).lift_fst _ _ _
+private theorem liftProd_map_fst {Y V' : EllObj B} (f : Y ⟶ X) (b : Y ⟶ V')
+    [HasBinaryProduct V V'] [Flat (prod.fst : V ⨯ V' ⟶ V).base] :
+    liftProd hF a c hc f b ≫ F.map prod.fst = f.base ≫ c :=
+  (hF prod.fst).lift_fst _ _ _
 
 @[reassoc]
-private theorem liftProd_over {Y V' : EllObj B} (f : Y ⟶ X) (b : Y ⟶ V') (hV' : V'.IsFlat) :
-    liftProd hF a c hc f b hV' ≫ π _ = (hV'.lift (f ≫ a) b).base :=
-  (hF (hV'.fst V)).lift_snd _ _ _
+private theorem liftProd_over {Y V' : EllObj B} (f : Y ⟶ X) (b : Y ⟶ V')
+    [HasBinaryProduct V V'] [Flat (prod.fst : V ⨯ V' ⟶ V).base] :
+    liftProd hF a c hc f b ≫ π _ = (prod.lift (f ≫ a) b).base :=
+  (hF prod.fst).lift_snd _ _ _
 
 /-- The section over `X` with value `c` at an arrow `a : X ⟶ V` to a flat object
 (`ofHom_app_id`). -/
 noncomputable def ofHom : FamilyOverFlatSection F π X where
-  app f b hV' := liftProd hF a c hc f b hV' ≫ F.map (hV'.snd V)
-  app_over f b hV' := by
-    rw [Category.assoc, hπ, liftProd_over_assoc, ← EllObj.comp_base, hV'.lift_snd]
-  app_comp g f b hV' := by
+  app {_ V'} f b hV' :=
+    haveI := hV'.hasBinaryProduct V
+    haveI := hV'.flat_fst_base V
+    liftProd hF a c hc f b ≫ F.map prod.snd
+  app_over {_ V'} f b hV' := by
+    have := hV'.hasBinaryProduct V
+    have := hV'.flat_fst_base V
+    rw [Category.assoc, hπ, liftProd_over_assoc, ← EllObj.comp_base, prod.lift_snd]
+  app_comp {_ _ V'} g f b hV' := by
+    have := hV'.hasBinaryProduct V
+    have := hV'.flat_fst_base V
     rw [← Category.assoc]
     congr 1
-    refine (hF (hV'.fst V)).hom_ext ?_ ?_
+    refine (hF (prod.fst : V ⨯ V' ⟶ V)).hom_ext ?_ ?_
     · rw [Category.assoc, liftProd_map_fst, liftProd_map_fst, EllObj.comp_base, Category.assoc]
     · rw [Category.assoc, liftProd_over, liftProd_over, ← EllObj.comp_base]
-      exact congrArg EllObj.Hom.base (hV'.hom_ext (by simp) (by simp))
-  app_map f b v hV' hV'' := by
-    let w : hV'.prod V ⟶ hV''.prod V := hV''.lift (hV'.fst V) (hV'.snd V ≫ v)
-    have h : liftProd hF a c hc f (b ≫ v) hV'' = liftProd hF a c hc f b hV' ≫ F.map w := by
-      refine (hF (hV''.fst V)).hom_ext ?_ ?_
-      · rw [Category.assoc, ← F.map_comp, hV''.lift_fst, liftProd_map_fst, liftProd_map_fst]
+      exact congrArg EllObj.Hom.base (prod.hom_ext (by simp) (by simp))
+  app_map {_ V' V''} f b v hV' hV'' := by
+    have := hV'.hasBinaryProduct V
+    have := hV'.flat_fst_base V
+    have := hV''.hasBinaryProduct V
+    have := hV''.flat_fst_base V
+    let w : V ⨯ V' ⟶ V ⨯ V'' := prod.lift prod.fst (prod.snd ≫ v)
+    have h : liftProd hF a c hc f (b ≫ v) = liftProd hF a c hc f b ≫ F.map w := by
+      refine (hF (prod.fst : V ⨯ V'' ⟶ V)).hom_ext ?_ ?_
+      · rw [Category.assoc, ← F.map_comp, prod.lift_fst, liftProd_map_fst, liftProd_map_fst]
       · rw [Category.assoc, hπ, liftProd_over_assoc, liftProd_over, ← EllObj.comp_base]
-        exact congrArg EllObj.Hom.base (hV''.hom_ext (by simp [w]) (by simp [w]))
-    rw [h, Category.assoc, Category.assoc, ← F.map_comp, ← F.map_comp, hV''.lift_snd]
+        exact congrArg EllObj.Hom.base (prod.hom_ext (by simp [w]) (by simp [w]))
+    rw [h, Category.assoc, Category.assoc, ← F.map_comp, ← F.map_comp, prod.lift_snd]
 
 /-- The section `ofHom hF hπ a c hc` has value `c` at `a`. -/
 @[simp]
 theorem ofHom_app_id (hV : V.IsFlat) : (ofHom hF hπ a c hc).app (𝟙 X) a hV = c := by
-  have h : liftProd hF a c hc (𝟙 X) a hV = c ≫ F.map (hV.lift (𝟙 V) (𝟙 V)) := by
-    refine (hF (hV.fst V)).hom_ext ?_ ?_
-    · rw [liftProd_map_fst, Category.assoc, ← F.map_comp, hV.lift_fst]
+  have := hV.hasBinaryProduct V
+  have := hV.flat_fst_base V
+  have h : liftProd hF a c hc (𝟙 X) a = c ≫ F.map (prod.lift (𝟙 V) (𝟙 V)) := by
+    refine (hF (prod.fst : V ⨯ V ⟶ V)).hom_ext ?_ ?_
+    · rw [liftProd_map_fst, Category.assoc, ← F.map_comp, prod.lift_fst]
       simp
     · rw [liftProd_over, Category.assoc, hπ, reassoc_of% hc, ← EllObj.comp_base]
-      exact congrArg EllObj.Hom.base (hV.hom_ext (by simp) (by simp))
+      exact congrArg EllObj.Hom.base (prod.hom_ext (by simp) (by simp))
   -- the values of `ofHom` are given by `liftProd` by definition
-  change liftProd hF a c hc (𝟙 X) a hV ≫ _ = c
-  rw [h, Category.assoc, ← F.map_comp, hV.lift_snd, F.map_id, Category.comp_id]
+  change liftProd hF a c hc (𝟙 X) a ≫ _ = c
+  rw [h, Category.assoc, ← F.map_comp, prod.lift_snd, F.map_id, Category.comp_id]
 
 end OfHom
 
@@ -200,8 +217,8 @@ noncomputable def equivHom {X V : EllObj B} (a : X ⟶ V) (hV : V.IsFlat) :
     FamilyOverFlatSection F π X ≃ {c : X.base ⟶ F.obj V // c ≫ π V = a.base} where
   toFun s := ⟨s.app (𝟙 X) a hV, s.app_over _ _ _⟩
   invFun c := ofHom hF hπ a c.val c.property
-  left_inv _ := ext_of_app_id hF a hV (ofHom_app_id hF hπ _ _ _ _)
-  right_inv _ := Subtype.ext (ofHom_app_id hF hπ _ _ _ _)
+  left_inv _ := ext_of_app_id hF a hV (ofHom_app_id hF hπ _ _ _ hV)
+  right_inv _ := Subtype.ext (ofHom_app_id hF hπ _ _ _ hV)
 
 /-- The point corresponding to a section is its value at `a`. -/
 @[simp]

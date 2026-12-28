@@ -1026,8 +1026,9 @@ lemma map_comp_map (hτ : HasInvariantAffineCover τ) (hυ : HasInvariantAffineC
 /-- **Base change of the quotient by a finite group, reduced to the projection.** Let `π : X ⟶ S` be
 a `G`-invariant morphism, and let `X'` be the base change of `X` along `g : S' ⟶ S`, with an action
 of `G` over `S'` for which `f : X' ⟶ X` is equivariant. Then `X'` is also the base change of the
-projection `X ⟶ X/G` along `X/G ×_S S' ⟶ X/G`. If the resulting morphism `q : X' ⟶ X/G ×_S S'`
-identifies `X/G ×_S S'` with `X'/G`, then `X'/G` is the base change of `X/G` along `g`. -/
+projection `X ⟶ X/G` along `X/G ×_S S' ⟶ X/G`. If every `G`-invariant `q : X' ⟶ X/G ×_S S'` which
+exhibits `X'` as this base change identifies `X/G ×_S S'` with `X'/G`, then `X'/G` is the base
+change of `X/G` along `g`. -/
 theorem isPullback_map_of_isIso_desc (hσ : HasInvariantAffineCover σ) {X' S S' : Scheme.{u}}
     {σ' : G →* Aut X'} {f : X' ⟶ X} {π' : X' ⟶ S'} {π : X ⟶ S} {g : S' ⟶ S}
     (sq : IsPullback f π' π g) (hf : ∀ a : G, (σ' a).asIso.hom ≫ f = f ≫ (σ a).asIso.hom)
