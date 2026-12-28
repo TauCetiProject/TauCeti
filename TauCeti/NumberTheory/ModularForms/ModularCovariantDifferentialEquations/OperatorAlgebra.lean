@@ -484,7 +484,8 @@ theorem mdifferentiableOn_coeff_serreLeftCompose {r : ℕ} (L : SerreOperator r)
 
 /-- Pure left Serre composition preserves holomorphic coefficients. -/
 theorem mdifferentiable_coeff_serreLeftCompose {r : ℕ} (L : SerreOperator r)
-    (hL : ∀ j, MDiff (L.coeff j)) : ∀ j, MDiff ((serreLeftCompose L).coeff j) := fun j ↦ mdifferentiableOn_univ.mp
+    (hL : ∀ j, MDiff (L.coeff j)) : ∀ j, MDiff ((serreLeftCompose L).coeff j) :=
+  fun j ↦ mdifferentiableOn_univ.mp
   (mdifferentiableOn_coeff_serreLeftCompose L isOpen_univ
     (fun j ↦ mdifferentiableOn_univ.mpr (hL j)) j)
 
@@ -528,7 +529,8 @@ theorem mdifferentiableOn_coeff_orderCast {r s : ℕ} (h : r = s) (L : SerreOper
 
 /-- Transporting formal order preserves coefficient holomorphy. -/
 theorem mdifferentiable_coeff_orderCast {r s : ℕ} (h : r = s) (L : SerreOperator r)
-    (hL : ∀ j, MDiff (L.coeff j)) : ∀ j, MDiff ((orderCast h L).coeff j) := fun j ↦ mdifferentiableOn_univ.mp
+    (hL : ∀ j, MDiff (L.coeff j)) : ∀ j, MDiff ((orderCast h L).coeff j) :=
+  fun j ↦ mdifferentiableOn_univ.mp
   (mdifferentiableOn_coeff_orderCast h L
     (fun j ↦ mdifferentiableOn_univ.mpr (hL j)) j)
 
@@ -559,9 +561,7 @@ theorem coeffCovariantOn_orderCast {r s : ℕ} (h : r = s) (L : SerreOperator r)
   exact hcov
 
 theorem isMonic_orderCast {r s : ℕ} (h : r = s) (L : SerreOperator r)
-    (hL : L.IsMonic) : (orderCast h L).IsMonic := by
-  subst s
-  exact hL
+    (hL : L.IsMonic) : (orderCast h L).IsMonic := h ▸ hL
 
 /-- Iterated pure Serre composition on the left. -/
 def serreLeftIterate {r : ℕ} (L : SerreOperator r) :
@@ -689,14 +689,13 @@ theorem serreLeftIterate_coeff_last {r : ℕ} (L : SerreOperator r) :
   | zero => simp [serreLeftIterate, orderCast]
   | succ n ih =>
       rw [serreLeftIterate_succ]
-      have hidx : Fin.last (r + (n + 1)) = Fin.last ((r + n) + 1) := Fin.ext (by simp only [Fin.val_last]; omega)
+      have hidx : Fin.last (r + (n + 1)) = Fin.last ((r + n) + 1) := rfl
       rw [hidx, serreLeftCompose_coeff_last, ih]
 
 /-- Iterated pure left composition preserves monicity. -/
 theorem isMonic_serreLeftIterate {r : ℕ} (L : SerreOperator r)
-    (hL : L.IsMonic) : ∀ n, (serreLeftIterate L n).IsMonic := by
-  intro n
-  simpa only [ isMonic_iff, serreLeftIterate_coeff_last] using hL
+    (hL : L.IsMonic) : ∀ n, (serreLeftIterate L n).IsMonic := fun n ↦ by
+  simpa only [isMonic_iff, serreLeftIterate_coeff_last] using hL
 
 /-- Regard an operator as one order higher by adjoining a zero top coefficient. -/
 def raiseOrder {r : ℕ} (L : SerreOperator r) : SerreOperator (r + 1) where
@@ -769,7 +768,8 @@ theorem raiseOrderIterate_coeff {r : ℕ} (L : SerreOperator r) : ∀ n
       · rw [raiseOrderIterate_succ]
         -- Identify the definitionally equal successor-index presentations before rewriting.
         have hidx :
-            (Fin.last (r + (n + 1)) : Fin ((r + n) + 2)) = Fin.last ((r + n) + 1) := Fin.ext (by simp only [Fin.val_last]; omega)
+            (Fin.last (r + (n + 1)) : Fin ((r + n) + 2)) =
+              Fin.last ((r + n) + 1) := rfl
         rw [hidx, raiseOrder_coeff_last]
         have hnot : ¬r + n + 1 < r + 1 := by omega
         simp only [Fin.val_last]
@@ -911,7 +911,8 @@ theorem mdifferentiableOn_coeff_composeMonomial {r d : ℕ} (R : SerreOperator r
 /-- Every coefficient of a padded composition monomial is holomorphic. -/
 theorem mdifferentiable_coeff_composeMonomial {r d : ℕ} (R : SerreOperator r)
     (hR : ∀ j, MDiff (R.coeff j)) (a : Fin (d + 1)) :
-    ∀ j, MDiff ((composeMonomial R a).coeff j) := fun j ↦ mdifferentiableOn_univ.mp
+    ∀ j, MDiff ((composeMonomial R a).coeff j) :=
+  fun j ↦ mdifferentiableOn_univ.mp
   (mdifferentiableOn_coeff_composeMonomial R isOpen_univ
     (fun j ↦ mdifferentiableOn_univ.mpr (hR j)) a j)
 
