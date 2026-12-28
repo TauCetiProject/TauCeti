@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Polynomial
+public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Polynomial.Basic
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Preimage
 
 /-!

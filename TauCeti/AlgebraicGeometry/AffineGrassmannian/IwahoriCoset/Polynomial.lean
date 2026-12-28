@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.PolynomialPreimage
+public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Polynomial.Preimage
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.IwahoriCoset.Basic
 import TauCeti.GroupTheory.QuotientGroup.Congr
 
@@ -25,7 +25,7 @@ public section
 
 open CategoryTheory Opposite
 
-universe u v w
+universe u v w w'
 
 noncomputable section
 
@@ -88,18 +88,15 @@ theorem polynomialIwahoriIncl_app (R : CommAlgCat.{w} k) :
       GrpCat.ofHom (polynomialIwahoriLoopSubgroup H J R).subtype :=
   GrpCat.subgroupFunctorIncl_app _ _ _ R
 
-/-- The range of the natural inclusion is the polynomial Iwahori subgroup. -/
-theorem range_polynomialIwahoriIncl_app (R : CommAlgCat.{w} k) :
-    ((polynomialIwahoriIncl H J).app R).hom.range = polynomialIwahoriLoopSubgroup H J R := by
-  rw [polynomialIwahoriIncl_app]
-  exact Subgroup.range_subtype _
-
 /-- Forget Iwahori level in the polynomial coset functor. -/
 def polynomialIwahoriCosetProjection :
-    cosetPresheaf.{0} (polynomialIwahoriIncl H J) ⟶
-      cosetPresheaf.{0} (positivePolynomialLoopToPolynomialLoop k H) :=
+    cosetPresheaf.{w'} (polynomialIwahoriIncl H J) ⟶
+      cosetPresheaf.{w'} (positivePolynomialLoopToPolynomialLoop k H) :=
   cosetPresheaf.map (𝟙 _) fun R g hg ↦ by
-    rw [range_polynomialIwahoriIncl_app] at hg
+    rw [polynomialIwahoriIncl_app] at hg
+    -- The bundled hom still has the subgroup functor's source, so expose the subtype map.
+    change g ∈ (polynomialIwahoriLoopSubgroup H J R).subtype.range at hg
+    rw [Subgroup.range_subtype] at hg
     rw [NatTrans.id_app, GrpCat.id_apply]
     exact (positivePolynomialLoopPreimage H J R).map_le_range
       ((positivePolynomialLoopToPolynomialLoop k H).app R).hom hg
@@ -108,7 +105,7 @@ def polynomialIwahoriCosetProjection :
 @[simp]
 theorem polynomialIwahoriCosetProjection_app_mk (R : CommAlgCat.{w} k)
     (g : (polynomialLoopGroup k H).obj R) :
-    (polynomialIwahoriCosetProjection H J).app R (cosetPresheaf.mk _ R g) =
+    (polynomialIwahoriCosetProjection H J).app R (cosetPresheaf.mk.{w'} _ R g) =
       cosetPresheaf.mk _ R g := by
   simp [polynomialIwahoriCosetProjection]
 
@@ -116,7 +113,7 @@ theorem polynomialIwahoriCosetProjection_app_mk (R : CommAlgCat.{w} k)
 @[simp]
 theorem polynomialIwahoriCosetProjection_app_smul (R : CommAlgCat.{w} k)
     (g : (polynomialLoopGroup k H).obj R)
-    (q : (cosetPresheaf.{0} (polynomialIwahoriIncl H J)).obj R) :
+    (q : (cosetPresheaf.{w'} (polynomialIwahoriIncl H J)).obj R) :
     (polynomialIwahoriCosetProjection H J).app R (g • q) =
       g • (polynomialIwahoriCosetProjection H J).app R q := by
   unfold polynomialIwahoriCosetProjection
@@ -153,9 +150,9 @@ private def polynomialIwahoriCosetComapEquiv (R : CommAlgCat.{u} k) :
     (cosetPresheaf.{0} (polynomialIwahoriIncl H J)).obj R ≃
       (polynomialLoopGroup k H).obj R ⧸
         (iwahoriLoopSubgroup H J R).comap ((polynomialLoopToLoop k H).app R).hom :=
-  (cosetPresheaf.objEquiv _ R).trans (Subgroup.quotientEquivOfEq
-    ((range_polynomialIwahoriIncl_app H J R).trans
-      (comap_iwahoriLoopSubgroup_polynomialLoopToLoop H J R).symm))
+  (cosetPresheaf.objEquiv _ R).trans (Subgroup.quotientEquivOfEq (by
+    rw [polynomialIwahoriIncl_app, comap_iwahoriLoopSubgroup_polynomialLoopToLoop]
+    exact Subgroup.range_subtype _))
 
 /-- The preimage identification preserves polynomial loop representatives. -/
 private theorem polynomialIwahoriCosetComapEquiv_mk (R : CommAlgCat.{u} k)
