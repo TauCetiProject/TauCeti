@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughInjectives
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.AbelianImages
 public import TauCeti.Geometry.Hodge.Semisimple
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 
 /-!
 # The abelian category of polarizable rational Hodge structures
@@ -252,22 +253,18 @@ noncomputable instance abelian : Abelian (PolarizableHodgeStructureCat.{u} n) :=
 
 /-- Every epimorphism of polarizable pure Hodge structures splits. -/
 noncomputable instance splitEpiCategory :
-    SplitEpiCategory (PolarizableHodgeStructureCat.{u} n) where
-  isSplitEpi_of_epi {X Y} f _ := by
-    exact (TauCeti.kernelSequence_shortExact f).splittingOfInjective.isSplitEpi_g
+    SplitEpiCategory (PolarizableHodgeStructureCat.{u} n) :=
+  TauCeti.splitEpiCategoryOfSplitMonoCategory
 
 /-- Every polarizable pure Hodge structure of fixed weight is projective in its abelian
 category. -/
-noncomputable instance projective (X : PolarizableHodgeStructureCat.{u} n) : Projective X where
-  factors f e _ := by
-    have : IsSplitEpi e := isSplitEpi_of_epi e
-    exact ⟨f ≫ section_ e, by simp⟩
+noncomputable instance projective (X : PolarizableHodgeStructureCat.{u} n) : Projective X :=
+  CategoryTheory.projectiveOfSplitEpiCategory X
 
-/-- Polarizable pure Hodge structures have enough projectives, with the identity as a
-presentation. -/
+/-- Polarizable pure Hodge structures have enough projectives. -/
 noncomputable instance enoughProjectives :
-    EnoughProjectives (PolarizableHodgeStructureCat.{u} n) where
-  presentation X := ⟨{ p := X, f := 𝟙 X }⟩
+    EnoughProjectives (PolarizableHodgeStructureCat.{u} n) :=
+  CategoryTheory.enoughProjectivesOfProjective
 
 /-- Positive-degree extensions between polarizable pure Hodge structures of the same weight
 vanish. The statement applies in the abelian category of polarizable structures. -/

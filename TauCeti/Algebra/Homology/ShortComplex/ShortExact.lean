@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Abelian.DiagramLemmas.KernelCokernelComp
 public import Mathlib.CategoryTheory.Abelian.Exact
 public import Mathlib.CategoryTheory.Subobject.Limits
 public import TauCeti.Algebra.Homology.ShortComplex.Biproduct
+import TauCeti.CategoryTheory.Preadditive.Injective.Basic
 import TauCeti.Algebra.Homology.ShortComplex.Exact
 import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 
@@ -91,6 +92,12 @@ instance epi_kernelSequence_g {X Y : C} (f : X ⟶ Y) [Epi f] :
 lemma kernelSequence_shortExact {X Y : C} (f : X ⟶ Y) [Epi f] :
     (ShortComplex.kernelSequence f).ShortExact :=
   { exact := ShortComplex.kernelSequence_exact _ }
+
+/-- In an abelian category with split monomorphisms, every epimorphism splits. -/
+theorem splitEpiCategoryOfSplitMonoCategory [SplitMonoCategory C] : SplitEpiCategory C where
+  isSplitEpi_of_epi {X Y} f _ := by
+    let (Z : C) : Injective Z := CategoryTheory.injectiveOfSplitMonoCategory Z
+    exact (kernelSequence_shortExact f).splittingOfInjective.isSplitEpi_g
 
 /-- The first map in the cokernel sequence of a monomorphism is a monomorphism. -/
 instance mono_cokernelSequence_f {X Y : C} (f : X ⟶ Y) [Mono f] :
