@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Representable
 public import TauCeti.LinearAlgebra.Matrix.TwistedCommutant
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Geometry
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.SplitTorus
+import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
 # The twisted centralizer of a point of the general linear group
@@ -73,9 +74,11 @@ theorem mem_twistedCentralizerBaseChange_iff_pointsMulEquiv_mem
           (Algebra.TensorProduct.includeRight : L →ₐ[K] A ⊗[K] L))).toSubmonoid.units := by
   rw [Matrix.mem_units_twistedCommutant_iff, AlgHom.mem_twistedCentralizerBaseChange_iff,
     ← (pointsMulEquiv n).injective.eq_iff, map_mul, map_mul, pointsMulEquiv_mapValue,
-    pointsMulEquiv_mapValue, Units.ext_iff]
-  -- `Matrix.GeneralLinearGroup.map` applies its ring homomorphism to the entries by definition.
-  exact Iff.rfl
+    pointsMulEquiv_mapValue, Units.ext_iff, Units.val_mul, Units.val_mul,
+    Matrix.GeneralLinearGroup.val_map_apply, Matrix.GeneralLinearGroup.val_map_apply]
+  -- The two sides differ in whether `id ⊗ σ` is linear over `K` or over `A`.
+  have h := funext (Algebra.TensorProduct.map_id_left_restrictScalars_apply A σ)
+  simp only [RingHom.coe_coe, h]
 
 variable [Module.Flat K A]
 
@@ -89,11 +92,10 @@ noncomputable def unitsTensorEquivTwistedCentralizer
     (C ⊗[K] A)ˣ ≃* AlgHom.twistedCentralizerBaseChange σ A b :=
   (Units.mapEquiv (Matrix.tensorEquivTwistedCommutant A e).toMulEquiv).trans <|
     (Submonoid.unitsEquivUnitsType _).symm.trans <|
-      ((pointsMulEquiv (R := K) (A := A ⊗[K] L) n).symm.subgroupMap _).trans <|
-        .subgroupCongr <| by
-          ext g
-          exact Subgroup.mem_map_equiv.trans
-            mem_twistedCentralizerBaseChange_iff_pointsMulEquiv_mem.symm
+      Subgroup.congrOfMapEq (pointsMulEquiv (R := K) (A := A ⊗[K] L) n).symm <| by
+        ext g
+        exact Subgroup.mem_map_equiv.trans
+          mem_twistedCentralizerBaseChange_iff_pointsMulEquiv_mem.symm
 
 /-- The matrix of the point attached to a unit `u` of `C ⊗[K] A` is the image of `u` under the
 isomorphism of algebras `Matrix.tensorEquivTwistedCommutant`, which sends `c ⊗ a` to the matrix with
@@ -105,8 +107,9 @@ theorem coe_pointsMulEquiv_unitsTensorEquivTwistedCentralizer
         WithConv (coordinateHopfAlgebra K n →ₐ[K] A ⊗[K] L)) : Matrix (Fin n) (Fin n) (A ⊗[K] L)) =
       Matrix.tensorEquivTwistedCommutant A e (u : C ⊗[K] A) := by
   simp only [unitsTensorEquivTwistedCentralizer, MulEquiv.trans_apply,
-    MulEquiv.subgroupCongr_apply, MulEquiv.coe_subgroupMap_apply, MulEquiv.apply_symm_apply]
-  -- `Submonoid.unitsEquivUnitsType` and `Units.mapEquiv` keep the underlying matrix by definition.
+    Subgroup.coe_congrOfMapEq_apply, MulEquiv.apply_symm_apply]
+  rw [Submonoid.val_unitsEquivUnitsType_symm_apply_coe, Units.coe_mapEquiv]
+  -- `AlgEquiv.toMulEquiv` is a structure projection, which keeps the underlying function.
   rfl
 
 /-- The identification `unitsTensorEquivTwistedCentralizer` is natural in the `K`-algebra `A`. -/
@@ -120,11 +123,10 @@ theorem mapValue_unitsTensorEquivTwistedCentralizer [Module.Flat K B]
         (Units.map (Algebra.TensorProduct.map (.id K C) φ : C ⊗[K] A →* C ⊗[K] B) u) := by
   apply (pointsMulEquiv n).injective
   apply Units.ext
-  rw [pointsMulEquiv_mapValue, coe_pointsMulEquiv_unitsTensorEquivTwistedCentralizer, Units.coe_map]
-  exact (congrArg (fun M : Matrix (Fin n) (Fin n) (A ⊗[K] L) ↦
-    M.map (Algebra.TensorProduct.map φ (.id K L)))
-      (coe_pointsMulEquiv_unitsTensorEquivTwistedCentralizer e u)).trans
-        (Matrix.coe_tensorEquivTwistedCommutant_map e φ _).symm
+  rw [pointsMulEquiv_mapValue, Matrix.GeneralLinearGroup.val_map_apply,
+    coe_pointsMulEquiv_unitsTensorEquivTwistedCentralizer,
+    coe_pointsMulEquiv_unitsTensorEquivTwistedCentralizer, Units.coe_map, RingHom.coe_coe,
+    MonoidHom.coe_ofClass, Matrix.coe_tensorEquivTwistedCommutant_map]
 
 end Points
 
@@ -233,7 +235,7 @@ private noncomputable def diagonalEquiv :
       (GeneralLinear.pointsMulEquiv n b : Matrix (Fin n) (Fin n) L) :=
   (Matrix.diagonalEquivTwistedCommutant hσ (fun i ↦
     (Pi.isUnit_iff.1 (Matrix.isUnit_diagonal.1
-      (h ▸ (GeneralLinear.pointsMulEquiv n b).isUnit)) i).ne_zero) hd).trans
+      (h ▸ (GeneralLinear.pointsMulEquiv n b).isUnit)) i).isRegular.left) hd).trans
         (Subalgebra.equivOfEq _ _ (by rw [h]))
 
 private theorem coe_diagonalEquiv_apply (f : Fin n → K) :
@@ -251,7 +253,7 @@ noncomputable def twistedCentralizerIsoSplitTorus :
     twistedCentralizer hσ b ≅
       (DiagonalizableGroup.coordinateRing K (SplitTorus.characterGroup (Fin n))).obj :=
   twistedCentralizerIsoUnitGroup hσ (diagonalEquiv hσ h hd) ≪≫
-    UnitGroup.coordinateHopfAlgebraIsoSplitTorus K n
+    UnitGroup.coordinateHopfAlgebraIsoSplitTorus K (Fin n)
 
 /-- Precomposition with `twistedCentralizerIsoSplitTorus` sends the point of the split torus with
 coordinates `c i ∈ Aˣ` to the point of the twisted centralizer with matrix
@@ -265,7 +267,7 @@ theorem coe_twistedCentralizerPointsMulEquiv_comp_twistedCentralizerIsoSplitToru
             Matrix (Fin n) (Fin n) (A ⊗[K] L)) =
       Matrix.diagonal fun i ↦ (SplitTorus.pointsMulEquiv x i : A) ⊗ₜ 1 := by
   let y : WithConv (UnitGroup.coordinateHopfAlgebra K (Fin n → K) →ₐ[K] A) :=
-    toConv (x.ofConv.comp ((UnitGroup.coordinateHopfAlgebraIsoSplitTorus K n).hom.hom :
+    toConv (x.ofConv.comp ((UnitGroup.coordinateHopfAlgebraIsoSplitTorus K (Fin n)).hom.hom :
       UnitGroup.coordinateHopfAlgebra K (Fin n → K) →ₐ[K]
         MonoidAlgebra K (Multiplicative (Fin n →₀ ℤ))))
   have h₁ := congrArg (fun g : AlgHom.twistedCentralizerBaseChange σ A b ↦

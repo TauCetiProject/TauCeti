@@ -171,16 +171,14 @@ matrices in `e` identifies the endomorphism algebra of `D` with the algebra of a
 `G A = A σ(G)`. For the isomorphisms, see `FiniteIsocrystal.isoEquivGL`. -/
 def endAlgEquivTwistedCommutant (e : Basis ι L D) {A : GL ι L} (h : D.frobeniusMatrix e = A) :
     End D ≃ₐ[E] Matrix.twistedCommutant (σ : L →ₐ[E] L) (A : Matrix ι ι L) :=
-  (AlgEquiv.ofInjective _ (endToMatrix_injective e)).trans
-    (Subalgebra.equivOfEq _ _ (h ▸ range_endToMatrix e))
+  (endToMatrix e).equivOfRangeEq (endToMatrix_injective e) (h ▸ range_endToMatrix e)
 
 /-- The matrix attached to an endomorphism is the matrix of its underlying linear map. -/
 @[simp]
 theorem coe_endAlgEquivTwistedCommutant_apply (e : Basis ι L D) {A : GL ι L}
     (h : D.frobeniusMatrix e = A) (f : End D) :
     (endAlgEquivTwistedCommutant e h f : Matrix ι ι L) = LinearMap.toMatrix e e f.asHom.hom := by
-  rw [endAlgEquivTwistedCommutant, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
-    AlgEquiv.ofInjective_apply, endToMatrix_apply]
+  rw [endAlgEquivTwistedCommutant, AlgHom.coe_equivOfRangeEq_apply, endToMatrix_apply]
 
 /-- The endomorphism attached to a matrix `G` is the linear map with matrix `G`. -/
 @[simp]

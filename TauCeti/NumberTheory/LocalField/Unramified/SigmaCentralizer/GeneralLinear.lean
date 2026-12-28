@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.GeneralLinear
-public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.SplitTorus
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Matrix
 public import TauCeti.CategoryTheory.Preadditive.BiproductEnd
 public import TauCeti.NumberTheory.LocalField.Unramified.SigmaCentralizer
@@ -180,19 +179,30 @@ end Geometry
 
 section Copies
 
-variable {D : FiniteIsocrystal.{v} (MaxUnramifiedCompletion.frobenius E)} {m : ℕ}
-  (e : Basis (Fin n) (Breve E) (FiniteIsocrystal.pi fun _ : Fin m ↦ D))
+variable {D : FiniteIsocrystal.{v} (MaxUnramifiedCompletion.frobenius E)}
+  {ι : Type} [Fintype ι] [DecidableEq ι]
+  (e : Basis (Fin n) (Breve E) (FiniteIsocrystal.pi fun _ : ι ↦ D))
   (h : FiniteIsocrystal.frobeniusMatrix _ e = GeneralLinear.pointsMulEquiv n b)
   {C : Type u} [Ring C] [Algebra E C] [Module.Finite E C] (f : C ≃ₐ[E] End D)
 
 /-- **Multiples of an isocrystal.** If `b ∈ GL_n(Breve E)` is the matrix of the Frobenius of the
-direct sum of `m` copies of an isocrystal `D`, and `f` identifies an `E`-algebra `C` with `End D`,
-then `J_b` is the affine group of units of the matrix algebra `M_m(C)`, that is, `GL_m(C)`. If `D`
-is simple of slope `λ`, then `C = A_λ` is a division algebra. -/
+direct sum of copies of an isocrystal `D` indexed by a finite type `ι`, and `f` identifies an
+`E`-algebra `C` with `End D`, then `J_b` is the affine group of units of the algebra of `ι × ι`
+matrices over `C`. For `m` copies this is `GL_m(C)`. If `D` is simple of slope `λ`, then `C = A_λ`
+is a division algebra. -/
 noncomputable def sigmaCentralizerIsoUnitGroupMatrix :
-    sigmaCentralizer b ≅ UnitGroup.coordinateHopfAlgebra E (Matrix (Fin m) (Fin m) C) :=
+    sigmaCentralizer b ≅ UnitGroup.coordinateHopfAlgebra E (Matrix ι ι C) :=
   sigmaCentralizerIsoUnitGroup e h <| f.mapMatrix.trans
-    ((FiniteIsocrystal.isBilimitBicone fun _ : Fin m ↦ D).endAlgEquivMatrix E).symm
+    ((FiniteIsocrystal.isBilimitBicone fun _ : ι ↦ D).endAlgEquivMatrix E).symm
+
+/-- The isomorphism `sigmaCentralizerIsoUnitGroupMatrix` is `sigmaCentralizerIsoUnitGroup` for the
+identification of `Matrix ι ι C` with the endomorphism algebra of the direct sum, in which a matrix
+of endomorphisms of `D` acts on the copies of `D`. So the formulas for points in both directions
+apply to it. -/
+theorem sigmaCentralizerIsoUnitGroupMatrix_def :
+    sigmaCentralizerIsoUnitGroupMatrix e h f = sigmaCentralizerIsoUnitGroup e h (f.mapMatrix.trans
+      ((FiniteIsocrystal.isBilimitBicone fun _ : ι ↦ D).endAlgEquivMatrix E).symm) :=
+  (rfl)
 
 end Copies
 
