@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.End
+public import Mathlib.Algebra.Group.PowIterate
 public import Mathlib.Algebra.Order.Group.End
 import Mathlib.Order.Iterate
 
@@ -16,8 +17,9 @@ Mathlib makes the relation automorphisms `r ≃r r` a group, with multiplication
 composition. This file records that forgetting to the underlying permutation, `RelIso.toEquiv`,
 preserves the identity (`RelIso.toEquiv_one`) and multiplication (`RelIso.toEquiv_mul`). Together
 with `RelIso.toEquiv_injective`, this turns an identity between the underlying permutations into
-an identity between the automorphisms. The `n`-th power of an automorphism is its `n`-th iterate
-(`RelIso.coe_pow`).
+an identity between the automorphisms. The `IsOneApplyEqSelf` and `IsMulApplyEqComp` instances for
+`r ≃r r` make Mathlib's `FunLike.coe_pow_eq_iterate` apply: the `n`-th power of an automorphism is
+its `n`-th iterate.
 
 The group `α ≃o α` of order automorphisms of a linear order is torsion-free
 (`OrderIso.instIsMulTorsionFree`): two commuting order automorphisms with the same `n`-th power,
@@ -44,9 +46,11 @@ theorem toEquiv_mul (e₁ e₂ : r ≃r r) :
     (e₁ * e₂).toEquiv = (e₁.toEquiv * e₂.toEquiv : Equiv.Perm α) :=
   rfl
 
-/-- The `n`-th power of a relation automorphism is its `n`-th iterate. -/
-theorem coe_pow (e : r ≃r r) (n : ℕ) : ⇑(e ^ n) = e^[n] :=
-  hom_coe_pow _ coe_one coe_mul e n
+/-- The identity automorphism acts as the identity. -/
+instance : IsOneApplyEqSelf (r ≃r r) where
+
+/-- The product of relation automorphisms acts by composition. -/
+instance : IsMulApplyEqComp (r ≃r r) where
 
 end RelIso
 
@@ -60,14 +64,14 @@ instance instIsMulTorsionFree : IsMulTorsionFree (α ≃o α) where
     ext t
     have hc : Function.Commute f g := fun s ↦ congr($hfg.eq s)
     rw [← hc.iterate_pos_eq_iff_map_eq f.monotone g.strictMono (Nat.pos_of_ne_zero hn),
-      ← RelIso.coe_pow, ← RelIso.coe_pow, h]
+      ← FunLike.coe_pow_eq_iterate, ← FunLike.coe_pow_eq_iterate, h]
 
 /-- A nonzero natural power of an order automorphism of a linear order has the same fixed points as
 the automorphism. -/
 @[simp]
 theorem pow_apply_eq_self_iff (e : α ≃o α) {n : ℕ} (hn : n ≠ 0) {x : α} :
     (e ^ n) x = x ↔ e x = x := by
-  rw [RelIso.coe_pow]
+  rw [FunLike.coe_pow_eq_iterate]
   simpa using (Function.Commute.id_right (f := e)).iterate_pos_eq_iff_map_eq e.monotone
     strictMono_id (Nat.pos_of_ne_zero hn) (x := x)
 

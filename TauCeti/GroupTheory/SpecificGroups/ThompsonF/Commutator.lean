@@ -154,7 +154,8 @@ theorem exists_mem_commutator_lt_apply_and_apply_lt {s t p q : ℝ} (hs : 0 < s)
 /-! ### The commutator subgroup is perfect -/
 
 /-- An element of the commutator subgroup of `F` is the identity outside some `[s, t] ⊆ (0, 1)`. -/
-theorem exists_forall_apply_eq_of_mem_commutator {f : ThompsonF} (hf : f ∈ commutator ThompsonF) :
+theorem exists_forall_apply_eq_self_of_mem_commutator {f : ThompsonF}
+    (hf : f ∈ commutator ThompsonF) :
     ∃ s t : ℝ, 0 < s ∧ t < 1 ∧ ∀ r, r ≤ s ∨ t ≤ r → (f : ℝ ≃o ℝ) r = r := by
   obtain ⟨h0, h1⟩ := mem_commutator_iff.1 hf
   obtain ⟨s, hs, hs'⟩ := (nhdsGE_basis_Icc (a := (0 : ℝ))).mem_iff.1 (mem_nhdsWithin_of_mem_nhds h0)
@@ -180,7 +181,7 @@ private theorem leftShift_shift_mem_commutator_commutator {g : ThompsonF}
 /-- The commutator subgroup of Thompson's group `F` is perfect. -/
 instance isPerfect_commutator : Group.IsPerfect (commutator ThompsonF) := by
   refine Subgroup.isPerfect_iff.2 (le_antisymm (Subgroup.commutator_le_self _) fun f hf ↦ ?_)
-  obtain ⟨s, t, hs, ht, hfst⟩ := exists_forall_apply_eq_of_mem_commutator hf
+  obtain ⟨s, t, hs, ht, hfst⟩ := exists_forall_apply_eq_self_of_mem_commutator hf
   -- Conjugate `f` by `u` to move its support into `(1/4, 1/2)`.
   obtain ⟨u, hu₁, hu₂⟩ := exists_lt_apply_and_apply_lt (p := 1 / 4) (q := 1 / 2) hs ht
     (by norm_num) (by norm_num) (by norm_num)
@@ -254,8 +255,8 @@ theorem commutator_le_of_le_normalizer {N : Subgroup ThompsonF} (hN : N ≠ ⊥)
     (hN' : commutator ThompsonF ≤ Subgroup.normalizer N) : commutator ThompsonF ≤ N := by
   rw [← Subgroup.commutator_eq_self (H := commutator ThompsonF)]
   refine Subgroup.commutator_le_of_forall_exists_disjoint_smul (α := ℝ) hN' fun f hf g hg ↦ ?_
-  obtain ⟨s, _, hs, -, hfs⟩ := exists_forall_apply_eq_of_mem_commutator hf
-  obtain ⟨_, t, -, ht, hgt⟩ := exists_forall_apply_eq_of_mem_commutator hg
+  obtain ⟨s, _, hs, -, hfs⟩ := exists_forall_apply_eq_self_of_mem_commutator hf
+  obtain ⟨_, t, -, ht, hgt⟩ := exists_forall_apply_eq_self_of_mem_commutator hg
   obtain ⟨a, ha, hst⟩ := exists_mem_lt_apply hN hN' hs ht
   -- The support of `f` lies to the right of `s`, and that of `g` to the left of `t < a s`.
   refine ⟨a, ha, Set.disjoint_left.2 ?_⟩

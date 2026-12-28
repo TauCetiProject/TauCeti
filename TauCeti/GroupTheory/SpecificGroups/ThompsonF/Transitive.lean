@@ -106,7 +106,7 @@ private theorem exists_pow_apply_lt {f : ThompsonF} {d t c : ℝ} (hd : (f : ℝ
       (fun s hs h ↦ by_contra fun hne ↦
         (hf s ⟨lt_of_le_of_ne hs.1 (Ne.symm hne), hs.2.trans_lt ht.2⟩).ne h) ⟨ht.1.le, le_rfl⟩
   obtain ⟨n, hn⟩ := (hlim.eventually_lt_const hc).exists
-  exact ⟨n, by rwa [Subgroup.coe_pow, RelIso.coe_pow]⟩
+  exact ⟨n, by rwa [Subgroup.coe_pow, FunLike.coe_pow_eq_iterate]⟩
 
 /-- **Compression.** For `0 < s` and `t < 1`, and every interval `(p, q)` that meets `(0, 1)`, some
 element of Thompson's group `F` maps `s` to the right of `p` and `t` to the left of `q`. For
@@ -151,7 +151,7 @@ theorem exists_lt_apply_and_apply_lt {s t p q : ℝ} (hs : 0 < s) (ht : t < 1) (
     ⟨hus.trans_le ((u : ℝ ≃o ℝ).monotone hst), hut⟩ hdq
   refine ⟨(g * x 1 * g⁻¹) ^ m * u, ?_, ?_⟩
   · have hdm : (((g * x 1 * g⁻¹) ^ m : ThompsonF) : ℝ ≃o ℝ) d = d := by
-      rw [Subgroup.coe_pow, RelIso.coe_pow]
+      rw [Subgroup.coe_pow, FunLike.coe_pow_eq_iterate]
       exact Function.iterate_fixed hyd m
     rw [Subgroup.coe_mul, RelIso.mul_apply]
     exact hpd.trans (hdm.symm.trans_lt ((OrderIso.strictMono _) hus))
