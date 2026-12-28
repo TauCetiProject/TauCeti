@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.Probability.Martingale.Convergence
 import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.WithDensity
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.WithDensity.Trim
 
 /-!
@@ -186,10 +187,7 @@ theorem eq_withDensity_limsup_add_restrict [IsFiniteMeasure μ] [IsFiniteMeasure
   have hG := Measure.measurable_rnDeriv ν (μ + ν)
   have hμ : μ ≪ μ + ν := Measure.AbsolutelyContinuous.rfl.add_right ν
   have hν : ν ≪ μ + ν := Measure.AbsolutelyContinuous.rfl.add_right' μ
-  have hsum : ∀ᵐ ω ∂(μ + ν), μ.rnDeriv (μ + ν) ω + ν.rnDeriv (μ + ν) ω = 1 := by
-    filter_upwards [Measure.rnDeriv_add' μ ν (μ + ν), Measure.rnDeriv_self (μ + ν)]
-      with ω h1 h2
-    rw [← Pi.add_apply, ← h1, h2]
+  have hsum := Measure.ae_rnDeriv_add_rnDeriv_eq_one μ ν
   calc μ = (μ + ν).withDensity (μ.rnDeriv (μ + ν)) :=
         (Measure.withDensity_rnDeriv_eq μ _ hμ).symm
     _ = (μ + ν).withDensity (ν.rnDeriv (μ + ν) * L +

@@ -8,7 +8,13 @@ module
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 
 /-!
-# Densities that the singular part does not see
+# The singular part and densities
+
+For `μ` and `ν` dominated by a measure `ξ`, the singular part of `μ` with respect to `ν` is the
+restriction of `μ` to the set where the density of `ν` with respect to `ξ` vanishes
+(`MeasureTheory.Measure.singularPart_eq_restrict_setOf_rnDeriv_eq_zero`).
+
+## Densities that the singular part does not see
 
 Let `g` be a density with `μ.withDensity g ≪ ν`: every `ν`-null set is `g μ`-null. The
 singular part `μ.singularPart ν` lives on a `ν`-null set, so it carries no `g`-mass either
@@ -36,6 +42,16 @@ against it (`MeasureTheory.integrable_singularPart_of_withDensity_eNorm`) with i
 
 This is the form of the support condition of importance sampling: a proposal `ν` may miss part of
 the target `μ`, as long as the integrand vanishes there.
+
+## Provenance
+
+`MeasureTheory.Measure.singularPart_eq_restrict_setOf_rnDeriv_eq_zero` is adapted from Statlib
+(https://github.com/stat-lib/statlib), commit `8c95743db43600d829d675bf3f8675be65e1ef10`,
+Apache 2.0, Copyright (c) 2024 Rémy Degenne: file
+`Statlib/ForMathlib/MeasureTheory/Measure/Decomposition/RadonNikodym.lean` by Rémy Degenne and
+Lorenzo Luccioli, declaration `singularPart_eq_restrict_rnDeriv_add_eq_zero`, stated there for
+`ξ = μ + ν`. That file is adapted from testing-lower-bounds
+(https://github.com/RemyDegenne/testing-lower-bounds).
 -/
 
 public section
@@ -47,6 +63,27 @@ namespace MeasureTheory
 variable {α : Type*} [MeasurableSpace α] {μ ν : Measure α} {g : α → ℝ≥0∞}
 
 namespace Measure
+
+/-- If `μ` and `ν` are dominated by `ξ`, the singular part of `μ` with respect to `ν` is the
+restriction of `μ` to the set where the density of `ν` with respect to `ξ` vanishes. -/
+theorem singularPart_eq_restrict_setOf_rnDeriv_eq_zero {ξ : Measure α}
+    [μ.HaveLebesgueDecomposition ν] [ν.HaveLebesgueDecomposition ξ] (hμ : μ ≪ ξ) (hν : ν ≪ ξ) :
+    μ.singularPart ν = μ.restrict {x | ν.rnDeriv ξ x = 0} := by
+  have hN : MeasurableSet {x | ν.rnDeriv ξ x = 0} :=
+    measurable_rnDeriv ν ξ (measurableSet_singleton 0)
+  have hνN : ν {x | ν.rnDeriv ξ x = 0} = 0 :=
+    measure_eq_zero_iff_ae_notMem.2 ((rnDeriv_pos hν).mono fun _ hx ↦ hx.ne')
+  refine singularPart_eq_restrict ?_ hνN
+  -- outside of this set, `μ` is absolutely continuous with respect to `ν`
+  have hac : μ.restrict {x | ν.rnDeriv ξ x = 0}ᶜ ≪ ν := by
+    refine AbsolutelyContinuous.mk fun s hs hνs ↦ ?_
+    rw [restrict_apply hs]
+    refine hμ ?_
+    rw [← setLIntegral_rnDeriv' hν hs, setLIntegral_eq_zero_iff hs (ν.measurable_rnDeriv _)] at hνs
+    rw [← compl_compl (s ∩ _), ← mem_ae_iff]
+    filter_upwards [hνs] with x hx hxN using hxN.2 (hx hxN.1)
+  rw [← restrict_apply_univ, ← singularPart_restrict μ ν hN.compl, singularPart_eq_zero_of_ac hac]
+  simp
 
 /-- If `μ.withDensity g ≪ ν`, the singular part of `μ` with respect to `ν` carries no `g`-mass. -/
 theorem withDensity_singularPart_eq_zero (h : μ.withDensity g ≪ ν) :
