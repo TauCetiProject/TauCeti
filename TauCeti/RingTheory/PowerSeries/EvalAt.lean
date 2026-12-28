@@ -251,16 +251,19 @@ theorem evalAt_smul_of_summable [ContinuousConstSMul R A] [T2Space A] {f : R⟦X
   (hasSum_evalAt_smul_of_summable hf a).tsum_eq
 
 /-- If the terms of `f` at `b` are summable, then the terms of `X f` at `b` sum to `b f(b)`. -/
-theorem hasSum_coeff_X_mul_smul_pow [IsTopologicalSemiring A] {f : R⟦X⟧} {b : A}
+theorem hasSum_coeff_X_mul_smul_pow [ContinuousConstSMul A A] {f : R⟦X⟧} {b : A}
     (hf : Summable fun n ↦ coeff n f • b ^ n) :
     HasSum (fun n ↦ coeff n (X * f) • b ^ n) (b * f.evalAt b) := by
-  have h : HasSum (fun n ↦ coeff (n + 1) (X * f) • b ^ (n + 1)) (b * f.evalAt b) := by
-    simpa only [evalAt_def, coeff_succ_X_mul, pow_succ', mul_smul_comm] using hf.hasSum.mul_left b
-  simpa using HasSum.zero_add (f := fun n ↦ coeff n (X * f) • b ^ n) h
+  refine ((add_left_injective 1).hasSum_iff fun n hn ↦ ?_).mp ?_
+  · cases n with
+    | zero => simp
+    | succ n => exact absurd ⟨n, rfl⟩ hn
+  · simpa only [evalAt_def, Function.comp_def, coeff_succ_X_mul, pow_succ', mul_smul_comm,
+      smul_eq_mul] using hf.hasSum.const_smul b
 
 /-- Multiplying a series by `X` multiplies its value at `b` by `b`, if its terms at `b` are
 summable. -/
-theorem evalAt_X_mul_of_summable [IsTopologicalSemiring A] [T2Space A] {f : R⟦X⟧} {b : A}
+theorem evalAt_X_mul_of_summable [ContinuousConstSMul A A] [T2Space A] {f : R⟦X⟧} {b : A}
     (hf : Summable fun n ↦ coeff n f • b ^ n) : (X * f).evalAt b = b * f.evalAt b :=
   (hasSum_coeff_X_mul_smul_pow hf).tsum_eq
 
