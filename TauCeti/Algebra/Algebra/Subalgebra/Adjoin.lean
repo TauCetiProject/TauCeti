@@ -217,9 +217,9 @@ theorem rank_adjoin_eq_of_ringEquiv {R₁ R₂ A : Type*} [CommSemiring R₁] [C
     rw [← he, RingHom.coe_comp, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, Set.range_comp,
       e.surjective.range_eq, Set.image_univ]
   have heq : ((Algebra.adjoin R₁ s : Subalgebra R₁ A) : Set A) =
-      (Algebra.adjoin R₂ s : Subalgebra R₂ A) := by
-    rw [← Subalgebra.coe_toSubsemiring, ← Subalgebra.coe_toSubsemiring,
-      Algebra.adjoin_toSubsemiring, Algebra.adjoin_toSubsemiring, hrange]
+      (Algebra.adjoin R₂ s : Subalgebra R₂ A) :=
+    (coe_adjoin_subset_coe_adjoin hrange.subset s).antisymm
+      (coe_adjoin_subset_coe_adjoin hrange.symm.subset s)
   exact Algebra.rank_eq_of_equiv_equiv e (Subalgebra.ringEquivOfSetEq _ _ heq)
     (RingHom.ext fun a ↦ Subtype.ext <| by
       simpa using congrArg (fun f : R₁ →+* A ↦ f a) he)

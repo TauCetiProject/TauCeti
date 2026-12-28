@@ -104,6 +104,13 @@ theorem mem_integralHolonomicSpan_iff {x : ℚ⸨X⸩} : x ∈ integralHolonomic
   choose f hf hfg using fun i ↦ (g i).property
   exact ⟨n, c, f, hf, by simpa only [hfg] using hg⟩
 
+/-- If `χ` has integral coefficients, then the variable belongs to the span of `H(U, χ, ℤ)`. -/
+theorem coe_X_mem_integralHolonomicSpan (h : IntegralSeries ℤ χ) :
+    ((X : ℚ⟦X⟧) : ℚ⸨X⸩) ∈ integralHolonomicSpan K U hχ := by
+  have hX : algebraMap ℤ[X] ℚ⟦X⟧ Polynomial.X = X := by simp [algebraMap_apply']
+  exact coe_mem_integralHolonomicSpan
+    (hX ▸ algebraMap_polynomial_mem_integralHolonomicSeries (U := U) h Polynomial.X)
+
 end CommSemiring
 
 variable [CommRing K] [Algebra K ℚ⸨X⸩] [CommRing K'] [Algebra K' ℚ⸨X⸩]
@@ -139,13 +146,6 @@ theorem toSubring_integralHolonomicSpan_eq
     (integralHolonomicSpan K U hχ).toSubring = (integralHolonomicSpan K' U hχ).toSubring := by
   rw [← SetLike.coe_set_eq, Subalgebra.coe_toSubring, Subalgebra.coe_toSubring]
   exact Algebra.coe_adjoin_eq_coe_adjoin h h'
-
-/-- If `χ` has integral coefficients, then the variable belongs to the span of `H(U, χ, ℤ)`. -/
-theorem coe_X_mem_integralHolonomicSpan (h : IntegralSeries ℤ χ) :
-    ((X : ℚ⟦X⟧) : ℚ⸨X⸩) ∈ integralHolonomicSpan K U hχ := by
-  have hX : algebraMap ℤ[X] ℚ⟦X⟧ Polynomial.X = X := by simp [algebraMap_apply']
-  exact coe_mem_integralHolonomicSpan
-    (hX ▸ algebraMap_polynomial_mem_integralHolonomicSeries (U := U) h Polynomial.X)
 
 /-! ### The spans over `ℚ(p)` and over `ℚ(X)` -/
 
