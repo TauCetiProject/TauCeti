@@ -33,8 +33,8 @@ The structure is a definition and not a global instance, since `ℝ` carries man
 ## Main results
 
 * `TauCeti.openCell_zero_realCWComplex`, `TauCeti.openCell_one_realCWComplex`,
-  `TauCeti.closedCell_one_realCWComplex`, `TauCeti.cellFrontier_one_realCWComplex`: the cells as
-  subsets of `ℝ`.
+  `TauCeti.closedCell_zero_realCWComplex`, `TauCeti.closedCell_one_realCWComplex`,
+  `TauCeti.cellFrontier_one_realCWComplex`: the cells as subsets of `ℝ`.
 * `TauCeti.isEmpty_cell_realCWComplex`: there are no cells of dimension at least `2`.
 
 ## References
@@ -100,26 +100,44 @@ private def realCellMap : (n : ℕ) → RealCell n → PartialEquiv (Fin n → �
   | 1, k => realEdgeMap k
   | _ + 2, i => Empty.elim i
 
+/-! The next three lemmas hold by the definition of `realCellMap`. Later proofs use them instead of
+unfolding it. -/
+
+private lemma realCellMap_zero_apply (k : ℤ) (x : Fin 0 → ℝ) : realCellMap 0 k x = k :=
+  rfl
+
+private lemma coe_realCellMap_one (k : ℤ) : ⇑(realCellMap 1 k) = realEdgeHomeomorph k :=
+  rfl
+
+private lemma coe_realCellMap_one_symm (k : ℤ) :
+    ⇑(realCellMap 1 k).symm = (realEdgeHomeomorph k).symm :=
+  rfl
+
 private lemma pairwiseDisjoint_realCellMap :
     (univ : Set (Σ n, RealCell n)).PairwiseDisjoint fun i ↦ realCellMap i.1 i.2 '' ball 0 1 := by
   have h01 (k l : ℤ) : Disjoint (realCellMap 0 k '' ball 0 1) (realCellMap 1 l '' ball 0 1) := by
+    rw [coe_realCellMap_one, image_realEdgeHomeomorph_ball]
     refine disjoint_left.2 ?_
     rintro _ ⟨x, -, rfl⟩ hx
-    obtain ⟨h₁, h₂⟩ : (k : ℝ) ∈ Ioo (l : ℝ) (l + 1) := image_realEdgeHomeomorph_ball l ▸ hx
+    rw [realCellMap_zero_apply] at hx
+    obtain ⟨h₁, h₂⟩ := hx
     norm_cast at h₁ h₂
     omega
+  have h11 (k l : ℤ) (hkl : k ≠ l) :
+      Disjoint (realCellMap 1 k '' ball 0 1) (realCellMap 1 l '' ball 0 1) := by
+    rw [coe_realCellMap_one, coe_realCellMap_one, image_realEdgeHomeomorph_ball,
+      image_realEdgeHomeomorph_ball]
+    exact Set.pairwise_disjoint_Ioo_intCast ℝ hkl
   rintro ⟨m, i⟩ - ⟨n, j⟩ - hne
   match m, i, n, j with
-  | 0, k, 0, l =>
+  | 0, (k : ℤ), 0, (l : ℤ) =>
     refine disjoint_left.2 ?_
     rintro _ ⟨x, -, rfl⟩ ⟨y, -, hy⟩
-    exact hne (Sigma.ext rfl (heq_of_eq (Int.cast_injective (α := ℝ) hy.symm)))
+    rw [realCellMap_zero_apply, realCellMap_zero_apply] at hy
+    exact hne (Sigma.ext rfl (heq_of_eq (Int.cast_injective hy.symm)))
   | 0, k, 1, l => exact h01 k l
   | 1, k, 0, l => exact (h01 l k).symm
-  | 1, k, 1, l =>
-    have hkl : k ≠ l := fun h ↦ hne (Sigma.ext rfl (heq_of_eq h))
-    exact (Set.pairwise_disjoint_Ioo_intCast ℝ hkl).mono (image_realEdgeHomeomorph_ball k).subset
-      (image_realEdgeHomeomorph_ball l).subset
+  | 1, k, 1, l => exact h11 k l fun h ↦ hne (Sigma.ext rfl (heq_of_eq h))
   | _ + 2, i, _, _ | _, _, _ + 2, i => exact Empty.elim i
 
 private lemma mapsTo_realCellMap (n : ℕ) (i : RealCell n) :
@@ -136,12 +154,12 @@ private lemma mapsTo_realCellMap (n : ℕ) (i : RealCell n) :
     -- Both end points are among the vertices `k` and `k + 1`.
     have hvertex (l : ℤ) (hl : l ∈ ({k, k + 1} : Finset ℤ)) :
         (l : ℝ) ∈ ⋃ (m < 1) (j ∈ I m), realCellMap m j '' closedBall 0 1 :=
-      mem_iUnion₂.2 ⟨0, zero_lt_one, mem_iUnion₂.2 ⟨l, hl, 0, by simp, rfl⟩⟩
+      mem_iUnion₂.2 ⟨0, zero_lt_one, mem_iUnion₂.2 ⟨l, hl, 0, by simp, realCellMap_zero_apply l 0⟩⟩
     obtain h | h := (image_realEdgeHomeomorph_sphere k).subset (mem_image_of_mem _ hx)
-    · have h' : realCellMap 1 k x = (k : ℝ) := h
-      exact h' ▸ hvertex k (by simp)
-    · have h' : realCellMap 1 k x = ((k + 1 : ℤ) : ℝ) := h.trans (by simp)
-      exact h' ▸ hvertex (k + 1) (by simp)
+    · rw [coe_realCellMap_one, h]
+      exact hvertex k (by simp)
+    · rw [coe_realCellMap_one, h]
+      exact_mod_cast hvertex (k + 1) (by simp)
   | _ + 2, i => exact Empty.elim i
 
 /-- **The CW structure on the real line** with a vertex at every integer and an edge between any
@@ -156,11 +174,15 @@ def realCWComplex : CWComplex (univ : Set ℝ) where
     | _ + 2, i => Empty.elim i
   continuousOn
     | 0, _ => continuousOn_const
-    | 1, k => (realEdgeHomeomorph k).continuous.continuousOn
+    | 1, (k : ℤ) => by
+      rw [coe_realCellMap_one]
+      exact (realEdgeHomeomorph k).continuous.continuousOn
     | _ + 2, i => Empty.elim i
   continuousOn_symm
     | 0, _ => continuousOn_const
-    | 1, k => (realEdgeHomeomorph k).symm.continuous.continuousOn
+    | 1, (k : ℤ) => by
+      rw [coe_realCellMap_one_symm]
+      exact (realEdgeHomeomorph k).symm.continuous.continuousOn
     | _ + 2, i => Empty.elim i
   pairwiseDisjoint' := pairwiseDisjoint_realCellMap
   mapsTo' := mapsTo_realCellMap
@@ -170,13 +192,14 @@ def realCWComplex : CWComplex (univ : Set ℝ) where
       (locallyFinite_Icc_of_tendsto tendsto_intCast_atTop_atTop
         (tendsto_atBot_add_const_right _ _ (tendsto_intCast_atBot_iff.2 tendsto_id))).subset
         fun _ ↦ inter_subset_right
-    have hclosed := hlf.isClosed_iUnion fun k ↦ image_realEdgeHomeomorph_closedBall k ▸ hA 1 k
+    have hclosed := hlf.isClosed_iUnion fun k ↦ by
+      simpa only [coe_realCellMap_one, image_realEdgeHomeomorph_closedBall] using hA 1 k
     rwa [← inter_iUnion, iUnion_Icc_intCast, inter_univ] at hclosed
   union' := by
     refine eq_univ_of_univ_subset ?_
     rw [← iUnion_Icc_intCast (α := ℝ)]
-    exact iUnion_subset fun k ↦ (image_realEdgeHomeomorph_closedBall k).superset.trans
-      (subset_iUnion₂_of_subset 1 k subset_rfl)
+    refine iUnion_subset fun k ↦ subset_iUnion₂_of_subset 1 k ?_
+    rw [coe_realCellMap_one, image_realEdgeHomeomorph_closedBall]
 
 attribute [local instance] realCWComplex
 
@@ -194,39 +217,52 @@ theorem map_zero_realCWComplex (i : cell (univ : Set ℝ) 0) (x : Fin 0 → ℝ)
     map (C := (univ : Set ℝ)) 0 i x = realCellZeroEquiv i :=
   (rfl)
 
+-- `realCellOneEquiv` is the identity by definition, and the characteristic maps are `realCellMap`.
+private lemma coe_map_one_realCWComplex (i : cell (univ : Set ℝ) 1) :
+    ⇑(map (C := (univ : Set ℝ)) 1 i) = realEdgeHomeomorph (realCellOneEquiv i) :=
+  coe_realCellMap_one (realCellOneEquiv i)
+
 /-- The characteristic map of the `1`-cell of the real line indexed by `k` is the increasing affine
 map from `[-1, 1]` onto `[k, k + 1]`. -/
 @[simp]
 theorem map_one_realCWComplex (i : cell (univ : Set ℝ) 1) (x : Fin 1 → ℝ) :
-    map (C := (univ : Set ℝ)) 1 i x = realCellOneEquiv i + (x 0 + 1) / 2 :=
-  (realEdgeHomeomorph_apply (realCellOneEquiv i) x).trans (by ring)
+    map (C := (univ : Set ℝ)) 1 i x = realCellOneEquiv i + (x 0 + 1) / 2 := by
+  rw [coe_map_one_realCWComplex, realEdgeHomeomorph_apply]
+  ring
 
 /-- The open `0`-cell of the real line indexed by `k` is the point `k`. -/
+@[simp]
 theorem openCell_zero_realCWComplex (i : cell (univ : Set ℝ) 0) :
     openCell (C := (univ : Set ℝ)) 0 i = {(realCellZeroEquiv i : ℝ)} := by
   rw [openCell_zero_eq_singleton, map_zero_realCWComplex]
+
+/-- The closed `0`-cell of the real line indexed by `k` is the point `k`. -/
+@[simp]
+theorem closedCell_zero_realCWComplex (i : cell (univ : Set ℝ) 0) :
+    closedCell (C := (univ : Set ℝ)) 0 i = {(realCellZeroEquiv i : ℝ)} := by
+  rw [closedCell_zero_eq_singleton, map_zero_realCWComplex]
 
 /-- The open `1`-cell of the real line indexed by `k` is the open interval from `k` to `k + 1`. -/
 @[simp]
 theorem openCell_one_realCWComplex (i : cell (univ : Set ℝ) 1) :
     openCell (C := (univ : Set ℝ)) 1 i =
-      Ioo (realCellOneEquiv i : ℝ) (realCellOneEquiv i + 1) :=
-  image_realEdgeHomeomorph_ball (realCellOneEquiv i)
+      Ioo (realCellOneEquiv i : ℝ) (realCellOneEquiv i + 1) := by
+  rw [openCell, coe_map_one_realCWComplex, image_realEdgeHomeomorph_ball]
 
 /-- The closed `1`-cell of the real line indexed by `k` is the closed interval from `k` to
 `k + 1`. -/
 @[simp]
 theorem closedCell_one_realCWComplex (i : cell (univ : Set ℝ) 1) :
     closedCell (C := (univ : Set ℝ)) 1 i =
-      Icc (realCellOneEquiv i : ℝ) (realCellOneEquiv i + 1) :=
-  image_realEdgeHomeomorph_closedBall (realCellOneEquiv i)
+      Icc (realCellOneEquiv i : ℝ) (realCellOneEquiv i + 1) := by
+  rw [closedCell, coe_map_one_realCWComplex, image_realEdgeHomeomorph_closedBall]
 
 /-- The frontier of the `1`-cell of the real line indexed by `k` consists of `k` and `k + 1`. -/
 @[simp]
 theorem cellFrontier_one_realCWComplex (i : cell (univ : Set ℝ) 1) :
     cellFrontier (C := (univ : Set ℝ)) 1 i =
-      {(realCellOneEquiv i : ℝ), (realCellOneEquiv i : ℝ) + 1} :=
-  image_realEdgeHomeomorph_sphere (realCellOneEquiv i)
+      {(realCellOneEquiv i : ℝ), (realCellOneEquiv i : ℝ) + 1} := by
+  rw [cellFrontier, coe_map_one_realCWComplex, image_realEdgeHomeomorph_sphere]
 
 /-- The real line has no cells of dimension at least `2`. -/
 theorem isEmpty_cell_realCWComplex {n : ℕ} (hn : 2 ≤ n) : IsEmpty (cell (univ : Set ℝ) n) := by

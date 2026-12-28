@@ -23,10 +23,10 @@ own orbit, so its action is not cocompact.
 
 * `TauCeti.Examples.CellularLine.isCellularAddAction_zmultiples_one`: integer translations act
   cellularly.
-* `TauCeti.Examples.CellularLine.nat_card_orbits_eq_two`: there are two orbits of cells.
+* `TauCeti.Examples.CellularLine.natCard_orbitRelQuotient_eq_two`: there are two orbits of cells.
 * `TauCeti.Examples.CellularLine.isCocompactAddAction_zmultiples_one`: the action is cocompact.
-* `TauCeti.Examples.CellularLine.infinite_orbits_bot`: the trivial subgroup has infinitely many
-  orbits of cells.
+* `TauCeti.Examples.CellularLine.infinite_orbitRelQuotient_bot`: the trivial subgroup has
+  infinitely many orbits of cells.
 
 ## References
 
@@ -61,7 +61,7 @@ theorem translation_surjective : Function.Surjective translation := by
 theorem translation_vadd_openCell_zero (m : ℤ) (i : cell (univ : Set ℝ) 0) :
     translation m +ᵥ openCell 0 i =
       openCell 0 (realCellZeroEquiv.symm (m + realCellZeroEquiv i)) := by
-  simp [openCell_zero_realCWComplex]
+  simp
 
 /-- Translation by `m` carries the edge from `k` to `k + 1` to the edge from `m + k` to
 `m + k + 1`. -/
@@ -94,7 +94,7 @@ theorem exists_vadd_openCell_one_eq (i j : cell (univ : Set ℝ) 1) :
     rw [translation_vadd_openCell_one, sub_add_cancel, Equiv.symm_apply_apply]⟩
 
 /-- The integer translations of the line have two orbits of cells, the vertices and the edges. -/
-theorem nat_card_orbits_eq_two :
+theorem natCard_orbitRelQuotient_eq_two :
     letI := isCellularAddAction_zmultiples_one.addAction
     Nat.card (AddAction.orbitRel.Quotient (AddSubgroup.zmultiples (1 : ℝ))
       (Σ n, cell (univ : Set ℝ) n)) = 2 := by
@@ -123,7 +123,7 @@ cells. -/
 theorem isCocompactAddAction_zmultiples_one :
     IsCocompactAddAction (AddSubgroup.zmultiples (1 : ℝ)) ℝ :=
   isCellularAddAction_zmultiples_one.isCocompactAddAction <|
-    Nat.finite_of_card_ne_zero (by rw [nat_card_orbits_eq_two]; exact two_ne_zero)
+    Nat.finite_of_card_ne_zero (by rw [natCard_orbitRelQuotient_eq_two]; exact two_ne_zero)
 
 /-- The trivial subgroup acts cellularly on the line. -/
 theorem isCellularAddAction_bot :
@@ -133,7 +133,7 @@ theorem isCellularAddAction_bot :
 
 /-- The action of the trivial subgroup has infinitely many orbits of cells: it is not cocompact,
 because the line is not compact. -/
-theorem infinite_orbits_bot :
+theorem infinite_orbitRelQuotient_bot :
     letI := isCellularAddAction_bot.addAction
     Infinite (AddAction.orbitRel.Quotient (⊥ : AddSubgroup ℝ) (Σ n, cell (univ : Set ℝ) n)) := by
   let := isCellularAddAction_bot.addAction
