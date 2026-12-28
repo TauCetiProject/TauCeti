@@ -50,24 +50,25 @@ identification `HahnModule.of R` of `R⸨X⸩` with this module.
 
 public section
 
-open Filter Topology PowerSeries
+open PowerSeries
 open scoped PowerSeries.WithPiTopology LaurentSeries
 
 namespace Continuous
 
 variable {R M : Type*} [Ring R] [AddCommMonoid M] [Module R M] [TopologicalSpace M]
-  [Module R⸨X⸩ M] {T : M →L[R] M}
+  [MulActionWithZero R⸨X⸩ M] {T : M →L[R] M}
 
-/-- If `X` acts by `T` in a continuous `R⸨X⸩`-module structure, then `T` is topologically
-nilpotent. -/
+/-- If `X` acts by `T` in a continuous action of `R⸨X⸩`, then `T` is topologically nilpotent. The
+action may be a module structure, but it need not be additive. -/
 theorem isTopologicallyNilpotent_laurentSeries_smul
     (hc : Continuous fun p : HahnModule ℤ R R × M ↦ (HahnModule.of R).symm p.1 • p.2)
     (h : ∀ m : M, (HahnSeries.single 1 1 : R⸨X⸩) • m = T m) : T.IsTopologicallyNilpotent := by
   let _ : TopologicalSpace R := ⊥
   have : DiscreteTopology R := ⟨rfl⟩
-  let _ : Module R⟦X⟧ M := Module.compHom M (HahnSeries.ofPowerSeries ℤ R)
+  let _ : MulActionWithZero R⟦X⟧ M :=
+    .compHom M (HahnSeries.ofPowerSeries ℤ R).toMonoidWithZeroHom
   have := hc.continuousSMul_compHom_ofPowerSeries
-  -- By definition `Module.compHom` lets `p` act by its image in `R⸨X⸩`.
+  -- By definition `MulActionWithZero.compHom` lets `p` act by its image in `R⸨X⸩`.
   have hsmul (p : R⟦X⟧) (m : M) : p • m = (p : R⸨X⸩) • m := rfl
   exact ContinuousLinearMap.isTopologicallyNilpotent_of_continuousSMul fun m ↦ by
     rw [hsmul, HahnSeries.ofPowerSeries_X, h]
@@ -76,11 +77,12 @@ end Continuous
 
 namespace ContinuousLinearMap
 
-/-- If `X` acts by `T` in an `R⸨X⸩`-module structure for which every Laurent series acts
-continuously, then `T` is a topological automorphism. -/
-theorem isUnit_of_continuousConstSMul_laurentSeries {R M : Type*} [Ring R] [AddCommMonoid M]
-    [Module R M] [TopologicalSpace M] [Module R⸨X⸩ M] [ContinuousConstSMul R⸨X⸩ M] {T : M →L[R] M}
-    (h : ∀ m : M, (HahnSeries.single 1 1 : R⸨X⸩) • m = T m) : IsUnit T := by
+/-- If `X` acts by `T` in an action of `R⸨X⸩` for which every Laurent series acts continuously,
+then `T` is a topological automorphism. The action may be a module structure, but it need not be
+additive. -/
+theorem isUnit_of_continuousConstSMul_laurentSeries {R M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [TopologicalSpace M] [MulAction R⸨X⸩ M] [ContinuousConstSMul R⸨X⸩ M]
+    {T : M →L[R] M} (h : ∀ m : M, (HahnSeries.single 1 1 : R⸨X⸩) • m = T m) : IsUnit T := by
   refine isInvertible_iff_isUnit.mp (isInvertible_iff_isHomeomorph.mpr ?_)
   simpa [h] using (TauCeti.LaurentSeries.unitX (R := R)).isUnit.isHomeomorph_smul (α := M)
 
@@ -224,38 +226,20 @@ theorem continuous_smul_laurentSeriesModule (hT : T.IsTopologicallyNilpotent)
   let _ := hT.laurentSeriesModule hb
   let _ : TopologicalSpace R := ⊥
   have : DiscreteTopology R := ⟨rfl⟩
-  have hlattice := TauCeti.HahnModule.lattice_mem_nhds_zero R R
+  have := IsLinearTopology.continuousSMul_of_discreteTopology R M
+  -- Power series form an open neighbourhood of zero, and their action is continuous.
+  have hzero (m : M) : ContinuousAt
+      (fun p : HahnModule ℤ R R × M ↦ (HahnModule.of R).symm p.1 • p.2) (0, m) := by
+    have h := (HahnModule.isOpenEmbedding_of_coe_powerSeries (R := R)).prodMap (.id (X := M))
+    simpa using (h.continuousAt_iff (x := (0, m))).mp <| hT.continuous_aeval.continuousAt.congr <|
+      .of_forall fun p ↦ by simp [hT.coe_smul_laurentSeriesModule hb]
   refine (continuous_of_continuousAt_zero₂ (G := HahnModule ℤ R R) (H := M)
     ((smulAddHom R⸨X⸩ M).comp (HahnModule.ofLinearEquiv R).symm.toLinearMap.toAddMonoidHom)
     ?_ ?_ ?_).congr fun p ↦ by simp
-  · -- Near zero only power series matter, and these are equicontinuous.
-    intro U hU
-    replace hU : U ∈ 𝓝 (0 : M) := by simpa using hU
-    rw [nhds_prod_eq]
-    refine mem_map.mpr ?_
-    filter_upwards [prod_mem_prod (hlattice 0)
-      (hT.eventually_forall_aeval_apply_mem hU)] with ⟨f, m⟩ ⟨hf, hm⟩
-    obtain ⟨p, hp⟩ := TauCeti.LaurentSeries.mem_lattice_zero_iff.mp
-      ((TauCeti.HahnModule.of_symm_mem_lattice_iff R R).mpr hf)
-    simpa [← hp, hT.coe_smul_laurentSeriesModule hb] using hm p
+  · simpa using hzero 0
   · exact fun f ↦ ((hT.continuous_const_smul_laurentSeriesModule hb ho
       ((HahnModule.of R).symm f)).congr fun _ ↦ by simp).continuousAt
-  · -- For fixed `m`, the series in `Xⁿ R⟦X⟧` send `m` into `R⟦X⟧ • Tⁿ m`, and `Tⁿ m → 0`.
-    intro m U hU
-    replace hU : U ∈ 𝓝 (0 : M) := by simpa using hU
-    obtain ⟨n, hn⟩ := ((hT.tendsto_pow_apply m).eventually
-      (hT.eventually_forall_aeval_apply_mem hU)).exists
-    refine mem_map.mpr ?_
-    filter_upwards [hlattice n] with f hf
-    obtain ⟨p, hp⟩ := TauCeti.LaurentSeries.mem_lattice_iff_exists.mp
-      ((TauCeti.HahnModule.of_symm_mem_lattice_iff R R).mpr hf)
-    have hpow : hT.aeval (X ^ n) m = (T ^ n) m := by
-      simp [← ContinuousLinearMap.toLinearMap_pow]
-    have hfm : (HahnModule.of R).symm f • m = hT.aeval p ((T ^ n) m) := by
-      rw [← hpow, ← mul_apply_eq_comp, ← map_mul, ← hT.coe_smul_laurentSeriesModule hb, ← hp,
-        mul_comm]
-      simp
-    simpa [hfm] using hn p
+  · exact fun m ↦ by simpa [Function.comp_def] using (hzero m).comp (f := (·, m)) (by fun_prop)
 
 /-- In every `R⸨X⸩`-module structure which extends the `R`-module structure, for which `X` acts by
 `T` and for which `f • m` is continuous in `f` for every `m`, a power series acts by
@@ -269,8 +253,8 @@ theorem coe_smul_eq_aeval_apply (hT : T.IsTopologicallyNilpotent) [Module R⸨X�
   have : DiscreteTopology R := ⟨rfl⟩
   have hφ := hT.eq_aeval
     (φ := (Algebra.lsmul R R M).comp (IsScalarTower.toAlgHom R R⟦X⟧ R⸨X⸩))
-    (fun m ↦ ((hc m).comp HahnModule.isEmbedding_of_coe_powerSeries.continuous).congr fun p ↦ by
-      simp)
+    (fun m ↦ ((hc m).comp HahnModule.isOpenEmbedding_of_coe_powerSeries.continuous).congr
+      fun p ↦ by simp)
     (LinearMap.ext fun m ↦ by simp [h])
   simpa using congr($hφ p m)
 

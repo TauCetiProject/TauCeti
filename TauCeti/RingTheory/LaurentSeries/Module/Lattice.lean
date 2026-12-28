@@ -24,9 +24,9 @@ inherit the power-series action. No freeness or finite-dimensionality of `V` is 
 The map `LinearMap.powerSeriesLatticeMap` makes each lattice functorial in the coefficient module.
 
 For the topology in which the lattices form a basis of neighbourhoods of zero, `R⟦X⟧` with the
-`X`-adic topology is a topological subspace of `HahnModule ℤ R R`
-(`HahnModule.isEmbedding_of_coe_powerSeries`). So every continuous action of `R⸨X⸩` restricts to a
-continuous action of `R⟦X⟧` (`Continuous.continuousSMul_compHom_ofPowerSeries`).
+`X`-adic topology is an open topological subspace of `HahnModule ℤ R R`
+(`HahnModule.isOpenEmbedding_of_coe_powerSeries`). So every continuous action of `R⸨X⸩`
+restricts to a continuous action of `R⟦X⟧` (`Continuous.continuousSMul_compHom_ofPowerSeries`).
 -/
 
 public section
@@ -384,10 +384,10 @@ open scoped PowerSeries.WithPiTopology
 
 variable {R : Type*} [Ring R]
 
-/-- Over a discrete ring, `R⟦X⟧` with its `X`-adic topology is a topological subspace of the Laurent
-series. -/
-theorem isEmbedding_of_coe_powerSeries [TopologicalSpace R] [DiscreteTopology R] :
-    IsEmbedding fun p : R⟦X⟧ ↦ of R (p : R⸨X⸩) := by
+/-- Over a discrete ring, `R⟦X⟧` with its `X`-adic topology is an open topological subspace of the
+Laurent series. -/
+theorem isOpenEmbedding_of_coe_powerSeries [TopologicalSpace R] [DiscreteTopology R] :
+    IsOpenEmbedding fun p : R⟦X⟧ ↦ of R (p : R⸨X⸩) := by
   let F : R⟦X⟧ →+ HahnModule ℤ R R :=
     (ofLinearEquiv R).toLinearMap.toAddMonoidHom.comp (HahnSeries.ofPowerSeries ℤ R).toAddMonoidHom
   have hcoe : ⇑F = fun p : R⟦X⟧ ↦ of R (p : R⸨X⸩) := funext fun p ↦ by simp [F]
@@ -398,6 +398,11 @@ theorem isEmbedding_of_coe_powerSeries [TopologicalSpace R] [DiscreteTopology R]
       HahnSeries.ofPowerSeries_injective.eq_iff, dvd_def, eq_comm]
   have hinj : Function.Injective F :=
     hcoe ▸ (of R).injective.comp HahnSeries.ofPowerSeries_injective
+  have hrange : Set.range (fun p : R⟦X⟧ ↦ of R (p : R⸨X⸩)) = lattice R R 0 := by
+    ext f
+    simp [← of_symm_mem_lattice_iff, TauCeti.LaurentSeries.mem_lattice_zero_iff,
+      Equiv.eq_symm_apply]
+  refine ⟨?_, hrange ▸ isOpen_lattice R R 0⟩
   rw [← hcoe]
   refine ⟨IsTopologicalAddGroup.isInducing_iff_nhds_zero.mpr (le_antisymm ?_ ?_), hinj⟩
   · refine ((hasBasis_nhds_zero_lattice R R).comap F).ge_iff.mpr fun a _ ↦ ?_
@@ -415,13 +420,13 @@ theorem isEmbedding_of_coe_powerSeries [TopologicalSpace R] [DiscreteTopology R]
 
 /-- Over a discrete ring, the restriction of a continuous action of `R⸨X⸩` to `R⟦X⟧` is
 continuous. The topology on `R⸨X⸩` is that of `HahnModule ℤ R R`. -/
-theorem _root_.Continuous.continuousSMul_compHom_ofPowerSeries {M : Type*} [AddCommMonoid M]
-    [TopologicalSpace M] [Module R⸨X⸩ M] [TopologicalSpace R] [DiscreteTopology R]
+theorem _root_.Continuous.continuousSMul_compHom_ofPowerSeries {M : Type*} [Zero M]
+    [TopologicalSpace M] [MulActionWithZero R⸨X⸩ M] [TopologicalSpace R] [DiscreteTopology R]
     (hc : Continuous fun p : HahnModule ℤ R R × M ↦ (of R).symm p.1 • p.2) :
-    letI := Module.compHom M (HahnSeries.ofPowerSeries ℤ R)
+    letI := MulActionWithZero.compHom M (HahnSeries.ofPowerSeries ℤ R).toMonoidWithZeroHom
     ContinuousSMul R⟦X⟧ M :=
-  letI := Module.compHom M (HahnSeries.ofPowerSeries ℤ R)
-  ⟨hc.comp (isEmbedding_of_coe_powerSeries.continuous.prodMap continuous_id)⟩
+  letI := MulActionWithZero.compHom M (HahnSeries.ofPowerSeries ℤ R).toMonoidWithZeroHom
+  ⟨hc.comp (isOpenEmbedding_of_coe_powerSeries.continuous.prodMap continuous_id)⟩
 
 end Topology
 

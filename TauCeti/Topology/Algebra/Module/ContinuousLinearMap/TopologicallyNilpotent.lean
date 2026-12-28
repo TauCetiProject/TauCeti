@@ -13,9 +13,12 @@ import Mathlib.Order.Filter.AtTopBot.Archimedean
 
 A continuous endomorphism `T` of a topological module `M` is *topologically nilpotent* if
 `Tⁿ m' → 0` as `n → ∞` and `m' → m`, for every `m` in `M`. So the powers of `T` tend to zero
-pointwise, and they do so uniformly near every point. The second condition is what makes the
-operators `∑ aₙ Tⁿ` continuous. It does not follow from the first one: on `R[t]` with the `t`-adic
-topology, the endomorphism `f ↦ (f - f(0)) / t` is continuous and every `f` is killed by one of its
+pointwise, and they do so uniformly near every point. If `M` is complete, Hausdorff and
+linearly topologized, then the first condition makes the series `∑ aₙ Tⁿ m` converge, and the second
+one makes the operators `∑ aₙ Tⁿ` continuous; see
+`TauCeti.Topology.Algebra.Module.LinearTopology.TopologicallyNilpotent.PowerSeries`. The second
+condition does not follow from the first one: on `R[t]` with the `t`-adic topology, for a nonzero
+ring `R`, the endomorphism `f ↦ (f - f(0)) / t` is continuous and every `f` is killed by one of its
 powers, but its `n`-th power sends `tⁿ` to `1`.
 
 The condition splits into its two halves
