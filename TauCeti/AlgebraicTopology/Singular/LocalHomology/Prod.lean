@@ -98,9 +98,9 @@ interior point `(ι x, ι' x')` generates that group
 (`TauCeti.HomologicalOrientation.span_cubicalHomologyKunnethPair_fundamentalClassRel_eq_top`).
 
 The local computation is the Künneth theorem for the open pairs `(X, X ∖ {x})` and
-`(X', X' ∖ {x'})` (`TauCeti.isIso_singularHomologyKunnethPair_of_projective`), whose union of
-preimages `(X ∖ {x}) × X' ∪ X × (X' ∖ {x'})` is the complement of `(x, x')`. When the local
-homology of `X` at `x` is projective and vanishes outside degree `m`, as at a point with a chart,
+`(X', X' ∖ {x'})` (`TauCeti.isIso_singularHomologyKunnethPair_of_flat`), whose union of preimages
+`(X ∖ {x}) × X' ∪ X × (X' ∖ {x'})` is the complement of `(x, x')`. When the local homology of `X` at
+`x` is projective and vanishes outside degree `m`, as at a point with a chart,
 the summand `Hₘ(X, X ∖ {x}) ⊗ Hₙ(X', X' ∖ {x'})` is all of the Künneth sum in degree `m + n`, so the
 Künneth class of two generators generates
 (`TauCeti.span_singularHomologyKunnethPair_tmul_eq_top`). The cross product of relative classes
@@ -358,11 +358,16 @@ theorem span_singularHomologyKunnethPair_tmul_eq_top {x : X} {y : Y} {m n : ℕ}
       singularHomologyKunnethPair k ({x}ᶜ : Set (TopCat.of X)) ({y}ᶜ : Set (TopCat.of Y))
         (m + n)).hom (z ⊗ₜ z') = ⊤ := by
   -- The Künneth map is an isomorphism, and so is the inclusion of the summand of `(m, n)`.
-  have (p : ℕ) : Projective (localHomology (ModuleCat.of k k) ({x} : Set X) p) := by
-    rcases eq_or_ne p m with rfl | hp
-    · infer_instance
-    · exact (hX p hp).projective
-  have := isIso_singularHomologyKunnethPair_of_projective k (A := ({x}ᶜ : Set (TopCat.of X)))
+  have (p : ℕ) : Module.Flat k
+      (localHomology (ModuleCat.of k k) ({x} : Set X) p : ModuleCat.{w} k) := by
+    have : Projective (localHomology (ModuleCat.of k k) ({x} : Set X) p) := by
+      rcases eq_or_ne p m with rfl | hp
+      · infer_instance
+      · exact (hX p hp).projective
+    have := ModuleCat.projective_of_module_projective
+      (localHomology (ModuleCat.of k k) ({x} : Set X) p)
+    infer_instance
+  have := isIso_singularHomologyKunnethPair_of_flat k (A := ({x}ᶜ : Set (TopCat.of X)))
     (B := ({y}ᶜ : Set (TopCat.of Y)))
     (isIso_singularHomologyMap_prodExcisionMap_of_isOpen _ _ _
       (range_ofSubset_map ▸ isOpen_compl_singleton (X := X))

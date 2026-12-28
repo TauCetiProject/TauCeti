@@ -41,6 +41,11 @@ and for path-connected `X` the Pontryagin ring `H_*(Ω; k)` is the tensor algebr
 each class of positive degree is in a unique way a sum of products `b · μ_* a`. It does not need `X`
 to be path-connected. In degree zero the map is not onto, as the unit of the ring is missing.
 
+The theorem itself, for every commutative ring over which the reduced homology of `X` is flat, is
+`TauCeti.ReducedSuspension.isIso_tensorAlgebraToLoopHomology`, in
+`TauCeti.AlgebraicTopology.Homotopy.LoopSpace.BottSamelson.TensorAlgebra`. It is deduced from the
+James theorem, which rests on the first statement.
+
 ## The proof
 
 Pull the space of Moore paths of `ΣX` starting at the base point back along the quotient map
