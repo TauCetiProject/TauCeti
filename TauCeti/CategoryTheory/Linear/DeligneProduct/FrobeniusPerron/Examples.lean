@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Linear.DeligneProduct.FrobeniusPerron
+public import TauCeti.CategoryTheory.Linear.DeligneProduct.FrobeniusPerron.Basic
 import TauCeti.CategoryTheory.GradedObject.VecTwisted.Free
 import TauCeti.CategoryTheory.GradedObject.VecTwisted.Homogeneous
 import TauCeti.CategoryTheory.GradedObject.VecTwisted.Simple
