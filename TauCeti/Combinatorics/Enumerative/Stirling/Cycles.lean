@@ -8,7 +8,9 @@ module
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import TauCeti.GroupTheory.Perm.OrbitCount.Basic
 import Mathlib.GroupTheory.Perm.Option
+import TauCeti.Combinatorics.Enumerative.Stirling.Basic
 import TauCeti.GroupTheory.Perm.OrbitCount.Option
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Permutations counted by their number of cycles
@@ -21,16 +23,21 @@ The proof is by induction on the number of points, through Mathlib's decompositi
 permutation of `α`. Inserting `none` as a fixed point adds one cycle; inserting it into a cycle
 of `τ` keeps the number of cycles. This is the recurrence `Nat.stirlingFirst_succ_succ`.
 
+The numbers `[n k]` are the coefficients of the rising factorial `x (x + 1) ⋯ (x + n - 1)`, so this
+polynomial is the generating function of the number of cycles.
+
 ## Main results
 
 * `Nat.card_orbitCount_option_succ` gives the recurrence for the count on `Option α`.
 * `Nat.card_orbitCount_eq_stirlingFirst`: the permutations of an `n`-element type with `k`
   cycles number `Nat.stirlingFirst n k`.
+* `TauCeti.sum_pow_orbitCount`: `∑ σ, x ^ c(σ) = x (x + 1) ⋯ (x + n - 1)`, where `c(σ)` is the
+  number of cycles of `σ`.
 
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, vol. 1, 2nd ed., Cambridge University Press, 2012,
-  Lemma 1.3.6.
+  Lemma 1.3.6 and Proposition 1.3.7.
 * R. L. Graham, D. E. Knuth, O. Patashnik, *Concrete Mathematics*, 2nd ed., Addison-Wesley, 1994,
   (6.8).
 -/
@@ -83,3 +90,22 @@ theorem card_orbitCount_eq_stirlingFirst [Fintype α] (k : ℕ) :
       rw [card_orbitCount_option_succ, ih, ih, Nat.stirlingFirst_succ_succ, add_comm]
 
 end Nat
+
+namespace TauCeti
+
+open Polynomial in
+/-- **The generating function of cycle counts** (Stanley EC1, Proposition 1.3.7): the sum of
+`x ^ c(σ)` over the permutations of a finite type `α`, where `c(σ)` is the number of cycles of `σ`
+with fixed points counted, is the rising factorial `x (x + 1) ⋯ (x + |α| - 1)`. -/
+theorem sum_pow_orbitCount {R : Type*} [CommSemiring R] (α : Type*) [Fintype α] [DecidableEq α]
+    (x : R) :
+    ∑ σ : Perm α, x ^ orbitCount σ = ∏ j ∈ Finset.range (Fintype.card α), (x + j) := by
+  have h : ∑ σ : Perm α, (X : R[X]) ^ orbitCount σ = ascPochhammer R (Fintype.card α) := by
+    ext k
+    rw [coeff_ascPochhammer, ← Nat.card_orbitCount_eq_stirlingFirst, Nat.card_eq_fintype_card,
+      Fintype.card_subtype, finsetSum_coeff]
+    simp [coeff_X_pow, eq_comm]
+  rw [← ascPochhammer_eval_eq_prod_range, ← h, eval_finsetSum]
+  simp
+
+end TauCeti

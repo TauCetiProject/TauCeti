@@ -16,6 +16,7 @@ public import TauCeti.Probability.Quantile.Discrete
 public import TauCeti.Probability.Distributions.Zipf.Basic
 public import TauCeti.Probability.ConditionalProbability
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.Cdf
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.NumberTheory.LSeries.Dirichlet
@@ -470,9 +471,7 @@ theorem tendsto_tvDist_finiteZipfMeasure_zipfMeasure {s : ℝ} (hs : 1 < s) :
   let _ := isProbabilityMeasure_zipfMeasure hs
   have hmass : Filter.Tendsto (fun N ↦ (zipfMeasure s).real (Iic N))
       Filter.atTop (nhds 1) := by
-    simpa only [measure_univ, ENNReal.toReal_one, measureReal_def, Function.comp_def] using
-      (ENNReal.tendsto_toReal (measure_ne_top (zipfMeasure s) univ)).comp
-        (tendsto_measure_Iic_atTop (zipfMeasure s))
+    simpa only [probReal_univ] using (zipfMeasure s).tendsto_measureReal_Iic_atTop
   simp_rw [finiteZipfMeasure_eq_cond _ hs]
   exact (zipfMeasure s).tendsto_tvDist_cond hmass
 

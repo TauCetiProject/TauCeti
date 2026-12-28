@@ -13,14 +13,16 @@ public import TauCeti.KnotTheory.PDCode.ResolvedCircle.Adjacent
 A diagram is *A-adequate* if, in its all-A smoothing, the two arcs left at each crossing lie on
 two different circles; it is *B-adequate* if the same holds in its all-B smoothing. In the native
 convention the all-A state is the constant state `true` and the all-B state the constant state
-`false`. Changing the smoothing of one crossing `c` either merges the circles through `c` or
-splits the circle through `c`, so adequacy says that every edge of the cube of resolutions leaving
-the all-A vertex is a merge, and every edge arriving at the all-B vertex is a split
-(`TauCeti.PDCode.isAAdequate_iff`, `TauCeti.PDCode.isBAdequate_iff`).
+`false`. Changing the smoothing of one crossing `c` merges the two circles through `c`, splits the
+one circle through `c`, or, for a nonplanar code, may replace one circle by one circle
+(see `TauCeti.KnotTheory.PDCode.ResolvedCircle.Adjacent`). In every case A-adequacy says that each
+edge of the cube of resolutions leaving the all-A vertex is a merge, and B-adequacy that each edge
+arriving at the all-B vertex is a split (`TauCeti.PDCode.isAAdequate_iff`,
+`TauCeti.PDCode.isBAdequate_iff`).
 
-These are the conditions under which the extreme states of the Khovanov complex survive in
-homology: they control the extreme quantum degrees, and hence the cochain support used in the
-crossing-number bound for adequate diagrams.
+For planar diagrams these are the conditions under which the extreme states of the Khovanov complex
+survive in homology: they control the extreme quantum degrees, and hence the cochain support used in
+the crossing-number bound for adequate diagrams.
 
 ## Main definitions
 

@@ -240,7 +240,11 @@ variable [SMul Gᵐᵒᵖ Z]
 
 /-- A set `S` of points of `Z` is a *locally trivial reduction* of `proj : Z → B` to a subgroup `H`
 when every point of the base lies in the base set of a trivialization of `S` with fibre `H` that
-turns the right action of `H` into right multiplication. -/
+turns the right action of `H` into right multiplication.
+
+The definition does not ask that `H` carry `S` into itself; the equivariance is only tested at
+points `p • g` that lie in `S`. A reduction of the structure group in the usual sense also satisfies
+this, and `TauCeti.IsLocallyTrivialReduction.principalBundle` has it as a hypothesis. -/
 def IsLocallyTrivialReduction (proj : Z → B) (H : Subgroup G) (S : Set Z) : Prop :=
   ∀ b : B, ∃ t : Trivialization H (fun p : S ↦ proj p), b ∈ t.baseSet ∧
     ∀ (g : H) (p : S) (hgp : op (g : G) • (p : Z) ∈ S),
