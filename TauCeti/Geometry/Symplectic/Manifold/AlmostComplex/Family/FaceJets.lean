@@ -155,7 +155,7 @@ private theorem exists_compatible_eventually_eq_compatibleRetraction (h₀ : σ.
   have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
   have : LocallyCompactSpace P := ChartedSpace.locallyCompactSpace HP P
   obtain ⟨W, hW, hKW, hWK, hs⟩ := h₀.exists_isOpen_contMDiffOn_compatibleRetraction
-    (IP := IP.prod I) (f := (Prod.snd : P × M → M)) (A := f) contMDiff_snd hf
+    (IP := IP.prod I) (f := (Prod.snd : P × M → M)) (A := f) hf
   have (q : P × M) : Nonempty (AlmostComplexStructure (TangentSpace I q.2)) :=
     ⟨J₀.almostComplexStructureAt q.2⟩
   choose! K hKc hKf using hWK
@@ -247,7 +247,7 @@ theorem exists_compatible_hasFaceJets_eqOn (hΦ : Φ.Finite) (h : FaceJetsCompat
   choose! K hKc hKa using hK
   -- First solve the linear problem, for tangent endomorphisms.
   obtain ⟨f, hf, hfa, hfG⟩ := h.exists_contMDiff_tangentEndomorphism_hasFaceJets_eqOn (I := I)
-    (IY := IN.prod I) (b := Prod.snd) (K := fun φ ↦ (K φ).endomorphismField) hΦ contMDiff_snd
+    (IY := IN.prod I) (b := Prod.snd) (K := fun φ ↦ (K φ).endomorphismField) hΦ
     (fun φ _ ↦ (K φ).contMDiff_endomorphismField) hKa hA hU hAU G.contMDiff_endomorphismField hGa
   -- At the faces the solution is a compatible structure; retract it nearby.
   let r (q : ((ι → ℝ) × N) × M) : (ι → ℝ) × (N × M) := (q.1.1, (q.1.2, q.2))

@@ -92,14 +92,14 @@ variable [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M]
 
 /-- **Tangent endomorphisms with prescribed corner jets.** Let `a φ m` be prescribed as normal
 derivatives of order `m` at finitely many coordinate faces `φ` of `(ι → ℝ) × Y`, for families of
-endomorphisms of the tangent spaces `T_{b y} M` along a smooth map `b : Y → M`. Suppose that they
-are compatible to all orders where two faces meet, and that at each face `φ` separately they are the
-normal derivatives of a smooth family `K φ`. Let `g` be a smooth family which already has the
-prescribed derivatives over a neighbourhood `U` of a closed set `A ⊆ Y`. Then there is a smooth
-family with all the prescribed derivatives which is equal to `g` over `A`. -/
+endomorphisms of the tangent spaces `T_{b y} M` along a map `b : Y → M`. (The map `b` is smooth
+because the family `g` below is.) Suppose that they are compatible to all orders where two
+faces meet, and that at each face `φ` separately they are the normal derivatives of a smooth family
+`K φ`. Let `g` be a smooth family which already has the prescribed derivatives over a neighbourhood
+`U` of a closed set `A ⊆ Y`. Then there is a smooth family with all the prescribed derivatives which
+is equal to `g` over `A`. -/
 theorem FaceJetsCompatible.exists_contMDiff_tangentEndomorphism_hasFaceJets_eqOn (hS : S.Finite)
-    (h : FaceJetsCompatible S a) (hb : ContMDiff IY I ∞ b)
-    {K : ι × ℝ → (ι → ℝ) × Y → E →L[ℝ] E}
+    (h : FaceJetsCompatible S a) {K : ι × ℝ → (ι → ℝ) × Y → E →L[ℝ] E}
     (hK : ∀ φ ∈ S, ContMDiff (𝓘(ℝ, ι → ℝ).prod IY) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞ fun p ↦
       TotalSpace.mk' (E →L[ℝ] E) (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
         (b p.2) (K φ p))
@@ -128,7 +128,7 @@ theorem FaceJetsCompatible.exists_contMDiff_tangentEndomorphism_hasFaceJets_eqOn
     (fun y ↦ L i (b y))
     (fun φ hφ y ↦ hfix ((hK φ hφ).comp (hslice y)))
     (fun φ hφ ↦ (hL i).comp (hK φ hφ)) hKa hA hU hAU
-    (fun y ↦ hfix (hg.comp (hslice y))) ((hL i).comp hg) hga
+    (fun y _ ↦ hfix (x := b y) (hg.comp (hslice y))) ((hL i).comp hg) hga
   -- Reassemble the solution from its coordinates; the sum is locally finite.
   have hsum {B : Finset M} {x : M} (hx : {i | R i x ≠ 0} ⊆ B) (w : M → E →L[ℝ] E) :
       ∑ᶠ i, R i x (w i) = ∑ i ∈ B, R i x (w i) :=
@@ -137,7 +137,7 @@ theorem FaceJetsCompatible.exists_contMDiff_tangentEndomorphism_hasFaceJets_eqOn
     fun t y hy ↦ by simp only [hfg _ t y hy, hRL]⟩
   · obtain ⟨N, hN, hfin⟩ := hloc (b p.2)
     have hbp : ContMDiff (𝓘(ℝ, ι → ℝ).prod IY) I ∞ fun p : (ι → ℝ) × Y ↦ b p.2 :=
-      hb.comp contMDiff_snd
+      (contMDiff_proj _).comp hg
     refine (ContMDiffAt.sum_sectionAlong (V := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
       hfin.toFinset (fun i p ↦ R i (b p.2) (f i p)) hbp.contMDiffAt
       fun i _ ↦ ((hR i).comp (hbp.prodMk (hf i))) p).congr_of_eventuallyEq ?_

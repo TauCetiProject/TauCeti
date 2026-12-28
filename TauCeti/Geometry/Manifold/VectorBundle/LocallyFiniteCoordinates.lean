@@ -42,7 +42,7 @@ namespace Bundle
 variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*} [TopologicalSpace HM]
   {I : ModelWithCorners ℝ EM HM} {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommMonoid (V x)]
   [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
   {n : ℕ∞ω} [ENat.LEInfty n] [ContMDiffVectorBundle n F V I]
 
@@ -90,6 +90,6 @@ theorem exists_locallyFinite_contMDiff_coordinates [FiniteDimensional ℝ EM] [I
           ContinuousLinearMap.id_apply, (hχ i x).2, sq]
       · simp [(hχ i x).2, image_eq_zero_of_notMem_tsupport fun h ↦ hx (hts i h)]
     simp only [h]
-    rw [← finsum_smul, f.sum_eq_one (mem_univ x), one_smul]
+    rw [← finsum_smul' (f.locallyFinite.point_finite x), f.sum_eq_one (mem_univ x), one_smul]
 
 end Bundle

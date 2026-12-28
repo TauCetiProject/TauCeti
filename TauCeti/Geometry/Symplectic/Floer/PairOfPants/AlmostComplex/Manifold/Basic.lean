@@ -223,15 +223,15 @@ end EndWeighted
 
 /-- **The end-weighted structures are jointly smooth.** Along families of end structures, weights,
 domain points `f` and target points `b`, the end-weighted structures are `C^n` at `y₀` as sections
-of the tangent endomorphism bundle along `b`, provided `b` and the weights read at `f` are `C^n` at
-`y₀` and so are the end structures read at the angular coordinates of `f` along `b`. -/
+of the tangent endomorphism bundle along `b`, provided the weights read at `f` are `C^n` at `y₀` and
+so are the end structures read at the angular coordinates of `f` along `b`. -/
 theorem contMDiffAt_endWeightedAlmostComplex
     {F G N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace G]
     {I' : ModelWithCorners ℝ F G} [TopologicalSpace N] [ChartedSpace G N]
     {n : ℕ∞ω} [ENat.LEInfty n] (J : N → Puncture → ℝ → SmoothAlmostComplexStructure I M)
     (hJ : ∀ y q t, σ.Tames (J y q t)) {c : N → Puncture → ℂ → ℝ} {hc : ∀ y q w, c y q w ∈ Icc 0 1}
     {hc₀ : ∀ y q w, c y q w ≠ 0 → 0 < q.endSign * (q.endCoord w).re}
-    {f : N → ℂ} {b : N → M} {y₀ : N} (hb : ContMDiffAt I' I n b y₀)
+    {f : N → ℂ} {b : N → M} {y₀ : N}
     (hcs : ∀ q, ContMDiffAt I' 𝓘(ℝ) n (fun y => c y q (f y)) y₀)
     (hJs : ∀ q, ContMDiffAt I' (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
       (fun y => TotalSpace.mk' (E →L[ℝ] E)
@@ -247,7 +247,8 @@ theorem contMDiffAt_endWeightedAlmostComplex
     (K := fun y => endWeightedAt h₀ (J y) (hJ y) (c y) (hc y) (hc₀ y) (f y) (b y))
     (L := fun q y => J y q (q.endCoord (f y)).im) (a := fun q y => c y q (f y))
     (fun y => Floer.tames_endWeightedAlmostComplex (h₀.compatibleAt (b y)) _ ())
-    (fun q y => hJ y q _) (fun y => cayley_endWeightedAt h₀ (J y) (hJ y) _ _ _ _ _) hb hcs hJs
+    (fun q y => hJ y q _) (fun y => cayley_endWeightedAt h₀ (J y) (hJ y) _ _ _ _ _)
+    ((contMDiff_proj _).contMDiffAt.comp y₀ (hJs Puncture.zero)) hcs hJs
 
 /-! ### The pair-of-pants structure -/
 
@@ -355,7 +356,7 @@ theorem contMDiff_pairOfPantsAlmostComplex_family
           (b p))) := by
   intro y₀
   have hq (q : Puncture) : f y₀ ≠ q.endCenter := ne_endCenter (hS y₀) q
-  exact h₀.contMDiffAt_endWeightedAlmostComplex (fun y => J (g y)) (fun y => hJ (g y)) (hb y₀)
+  exact h₀.contMDiffAt_endWeightedAlmostComplex (fun y => J (g y)) (fun y => hJ (g y))
     (fun q => Floer.contMDiffAt_smoothTransition_endCoord_comp q (hf y₀) contMDiffAt_const (hq q))
     fun q => q.contMDiffAt_toEndomorphism_comp_im_endCoord_family (fun t => hJp t q) (hJs q)
       (hg y₀) (hf y₀) (hb y₀) (hq q)

@@ -476,7 +476,7 @@ be compatible face jets, given at each face `φ` by a function `K φ`, and let `
 jets over an open subset `U` of `M`. If the linear images `L x (K φ (t, x))` and `L x (g (t, x))`
 are smooth, there is a smooth function with face jets `L x (a φ m (t, x))` which is equal to
 `L x (g (t, x))` over any given closed subset `A` of `U`. The functions `K φ` and `g` themselves are
-only assumed to be smooth in `t`. -/
+only assumed to be smooth in `t`, and `g` only at the points of `U`. -/
 theorem FaceJetsCompatible.exists_contMDiff_hasFaceJets_clm_apply_eqOn {F' : Type*}
     [NormedAddCommGroup F'] [NormedSpace ℝ F'] {a : ι × ℝ → ℕ → (ι → ℝ) × M → F'}
     (hS : S.Finite) (h : FaceJetsCompatible S a) (L : M → F' →L[ℝ] F)
@@ -485,7 +485,7 @@ theorem FaceJetsCompatible.exists_contMDiff_hasFaceJets_clm_apply_eqOn {F' : Typ
     (hLK : ∀ φ ∈ S, ContMDiff (𝓘(ℝ, ι → ℝ).prod I) 𝓘(ℝ, F) ∞ fun p ↦ L p.2 (K φ p))
     (hKa : ∀ φ ∈ S, HasFaceJets {φ} a (K φ)) {A U : Set M}
     (hA : IsClosed A) (hU : IsOpen U) (hAU : A ⊆ U) {g : (ι → ℝ) × M → F'}
-    (hgt : ∀ x, ContDiff ℝ ∞ fun t ↦ g (t, x))
+    (hgt : ∀ x ∈ U, ContDiff ℝ ∞ fun t ↦ g (t, x))
     (hLg : ContMDiff (𝓘(ℝ, ι → ℝ).prod I) 𝓘(ℝ, F) ∞ fun p ↦ L p.2 (g p))
     (hga : ∀ φ ∈ S, ∀ (m : ℕ) (t : ι → ℝ), ∀ x ∈ U, t φ.1 = φ.2 →
       iteratedDeriv m (fun s ↦ g (update t φ.1 s, x)) φ.2 = a φ m (t, x)) :
@@ -515,7 +515,7 @@ theorem FaceJetsCompatible.exists_contMDiff_hasFaceJets_clm_apply_eqOn {F' : Typ
     (fun φ hφ m ↦ contMDiff_iteratedDeriv_update m ((hLK φ hφ).of_le (by simp)) φ.1 φ.2)
     hA hU hAU hLg fun φ hφ m t x hx ht ↦ by
       rw [hca φ hφ m t x ht, ← hga φ hφ m t x hx ht]
-      exact (L x).iteratedDeriv_comp_left ((hgt x).comp_update φ.1 t).contDiffAt
+      exact (L x).iteratedDeriv_comp_left ((hgt x hx).comp_update φ.1 t).contDiffAt
         (by exact_mod_cast le_top)
   exact ⟨f, hf, hfc.congr hca, hfg⟩
 
