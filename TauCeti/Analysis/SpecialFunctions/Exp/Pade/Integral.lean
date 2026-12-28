@@ -31,10 +31,10 @@ Dividing it by `(m + n)! q(z)` gives the error `eᶻ - p(z) / q(z)` of the appro
   `TauCeti.factorial_mul_eval_padeDen_eq_integral`: the integrals for numerator and denominator.
 * `TauCeti.factorial_mul_exp_mul_eval_padeDen_sub_eval_padeNum`: the remainder.
 * `TauCeti.factorial_mul_eval_padeDen_neg_ofReal` and
-  `TauCeti.norm_factorial_mul_exp_neg_mul_eval_padeDen_sub_eval_padeNum` give real integrals
-  at `z = -x` for real `x`.
-* `TauCeti.norm_exp_neg_sub_pade_eq` divides the remainder integral scaled by `|x|^(m+n+1)`
-  by the absolute value of the denominator integral when `q(-x) ≠ 0`.
+  `TauCeti.factorial_mul_exp_neg_mul_eval_padeDen_sub_eval_padeNum_neg_ofReal` give real integrals
+  for the denominator and signed residual at `z = -x` for real `x`.
+* `TauCeti.exp_neg_sub_padeNum_div_padeDen_eq` gives the signed error as a quotient of
+  integrals when `q(-x) ≠ 0`.
 
 ## Implementation notes
 
@@ -178,44 +178,17 @@ theorem factorial_mul_exp_neg_mul_eval_padeDen_sub_eval_padeNum_neg_ofReal (m n 
   linear_combination (x : ℂ) ^ (m + n + 1) *
     ((∫ u in (0 : ℝ)..1, u ^ n * (1 - u) ^ m * Real.exp (-(u * x)) : ℝ) : ℂ) * h2
 
-/-- **The remainder of the Padé approximants on the real axis**: for real `x`,
-`‖(m + n)! (e^{-x} q(-x) - p(-x))‖ = |x|^(m + n + 1) ∫₀¹ uⁿ (1 - u)ᵐ e^{-ux} du` for the `[m/n]`
-Padé approximant `p / q` of the exponential. -/
-theorem norm_factorial_mul_exp_neg_mul_eval_padeDen_sub_eval_padeNum (m n : ℕ) (x : ℝ) :
-    ‖((m + n)! : ℂ) * (Complex.exp (-(x : ℂ)) * (padeDen m n).eval (-(x : ℂ)) -
-        (padeNum m n).eval (-(x : ℂ)))‖ =
-      |x| ^ (m + n + 1) * ∫ u in (0 : ℝ)..1, u ^ n * (1 - u) ^ m * Real.exp (-(u * x)) := by
-  have hI : 0 ≤ ∫ u in (0 : ℝ)..1, u ^ n * (1 - u) ^ m * Real.exp (-(u * x)) :=
-    intervalIntegral.integral_nonneg zero_le_one fun u hu ↦ by
-      obtain ⟨hu₀, hu₁⟩ := mem_Icc.mp hu
-      have : 0 ≤ 1 - u := sub_nonneg.2 hu₁
-      positivity
-  rw [factorial_mul_exp_mul_eval_padeDen_sub_eval_padeNum,
-    padeRemainder_integral_ofReal]
-  simp [norm_pow, abs_of_nonneg hI]
-
-/-- At every real argument `-x` where the denominator is nonzero, the Padé error is the
-scaled remainder integral divided by the absolute value of the denominator integral. -/
-theorem norm_exp_neg_sub_pade_eq (m n : ℕ) {x : ℝ}
+/-- **The error of the Padé approximants of `e^{-x}` on the real axis**: when `q(-x) ≠ 0`,
+the error of the `[m/n]` approximant `p / q` of `eᶻ` at `-x` is
+`e⁻ˣ - p(-x) / q(-x) = (-1)^(m + 1) ∫₀^x tⁿ (x - t)ᵐ e⁻ᵗ dt / ∫₀^∞ (t + x)ⁿ tᵐ e⁻ᵗ dt`. -/
+theorem exp_neg_sub_padeNum_div_padeDen_eq (m n : ℕ) {x : ℝ}
     (hq : (padeDen m n).eval (-(x : ℂ)) ≠ 0) :
-    ‖(Real.exp (-x) : ℂ) - (padeNum m n).eval (-(x : ℂ)) / (padeDen m n).eval (-(x : ℂ))‖ =
-      |x| ^ (m + n + 1) * (∫ u in (0 : ℝ)..1, u ^ n * (1 - u) ^ m * Real.exp (-(u * x))) /
-        |∫ t in Ioi (0 : ℝ), (t + x) ^ n * t ^ m * Real.exp (-t)| := by
-  let q := (padeDen m n).eval (-(x : ℂ))
-  let r := Complex.exp (-(x : ℂ)) * q - (padeNum m n).eval (-(x : ℂ))
-  let c : ℂ := (m + n)!
-  have hc : c ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
-  calc
-    _ = ‖r / q‖ := by
-      have hq' : q ≠ 0 := hq
-      rw [show r / q = Complex.exp (-(x : ℂ)) - (padeNum m n).eval (-(x : ℂ)) / q by
-        unfold r
-        rw [sub_div, mul_div_cancel_right₀ _ hq'], Complex.ofReal_exp, Complex.ofReal_neg]
-    _ = ‖c * r / (c * q)‖ := by rw [mul_div_mul_left _ _ hc]
-    _ = ‖c * r‖ / ‖c * q‖ := norm_div _ _
-    _ = _ := by
-      unfold c r q
-      rw [norm_factorial_mul_exp_neg_mul_eval_padeDen_sub_eval_padeNum,
-        factorial_mul_eval_padeDen_neg_ofReal, Complex.norm_real, Real.norm_eq_abs]
+    (Real.exp (-x) : ℂ) - (padeNum m n).eval (-(x : ℂ)) / (padeDen m n).eval (-(x : ℂ)) =
+      (-1) ^ (m + 1) * (((∫ t in (0 : ℝ)..x, t ^ n * (x - t) ^ m * Real.exp (-t)) /
+        ∫ t in Ioi (0 : ℝ), (t + x) ^ n * t ^ m * Real.exp (-t) : ℝ) : ℂ) := by
+  have hf : ((m + n)! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
+  rw [Complex.ofReal_div, ← factorial_mul_eval_padeDen_neg_ofReal, mul_div_assoc', ←
+    factorial_mul_exp_neg_mul_eval_padeDen_sub_eval_padeNum_neg_ofReal]
+  field_simp
 
 end TauCeti

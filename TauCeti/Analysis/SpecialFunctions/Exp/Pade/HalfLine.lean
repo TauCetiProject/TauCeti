@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Exp.Pade.Integral
 public import TauCeti.Analysis.SpecialFunctions.Exp.RationalDecay
+import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.Approximation.Rational.Basic
 import TauCeti.Analysis.Polynomial.Exp.Integral
 import TauCeti.FieldTheory.RatFunc.NumDenom
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # The Padé approximants of `e^{-x}` on the half-line
@@ -30,12 +32,8 @@ whenever `3` divides `n`.
 
 ## Main results
 
-* `TauCeti.factorial_mul_eval_padeDen_neg_ofReal`: the denominator at `-x` as a real integral.
-* `TauCeti.eval_padeDen_neg_ofReal_pos`: the denominator is positive at `-x` for `x ≥ 0`.
-* `TauCeti.factorial_mul_exp_neg_mul_eval_padeDen_sub_eval_padeNum_neg_ofReal`: the residual at
-  `-x` as a real integral over `[0, x]`.
-* `TauCeti.exp_neg_sub_padeNum_div_padeDen_eq`: the error at `-x`, for `x ≥ 0`, as the quotient
-  of the two integrals.
+* `TauCeti.three_pow_mul_integral_pow_mul_sub_pow_mul_exp_neg_le_integral_Ioi` compares the
+  residual and denominator integrals for the `(m, 3m)` approximant.
 * `TauCeti.exists_ratFunc_eval_eq_padeNum_div_padeDen`: on `[0, ∞)` the approximant at `-x` is a
   real rational function of type `(m, n)` without poles.
 * `TauCeti.norm_exp_neg_sub_pade_le`: the `(m, 3m)` approximant has a positive denominator and
@@ -57,22 +55,43 @@ open scoped ComplexOrder Nat
 
 namespace TauCeti
 
-/-! ### Perron's integrals on the negative real axis -/
-
-/-- **The error of the Padé approximants of `e^{-x}` on the half-line**: for `x ≥ 0` the error of
-the `[m/n]` approximant `p / q` of `eᶻ` at `-x` is
-`e⁻ˣ - p(-x) / q(-x) = (-1)^(m + 1) ∫₀^x tⁿ (x - t)ᵐ e⁻ᵗ dt / ∫₀^∞ (t + x)ⁿ tᵐ e⁻ᵗ dt`. -/
-theorem exp_neg_sub_padeNum_div_padeDen_eq (m n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
-    (Real.exp (-x) : ℂ) - (padeNum m n).eval (-(x : ℂ)) / (padeDen m n).eval (-(x : ℂ)) =
-      (-1) ^ (m + 1) * (((∫ t in (0 : ℝ)..x, t ^ n * (x - t) ^ m * Real.exp (-t)) /
-        ∫ t in Ioi (0 : ℝ), (t + x) ^ n * t ^ m * Real.exp (-t) : ℝ) : ℂ) := by
-  have hq := (eval_padeDen_neg_ofReal_pos m n hx).ne'
-  have hf : ((m + n)! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
-  rw [Complex.ofReal_div, ← factorial_mul_eval_padeDen_neg_ofReal, mul_div_assoc', ←
-    factorial_mul_exp_neg_mul_eval_padeDen_sub_eval_padeNum_neg_ofReal]
-  field_simp
-
 /-! ### The `(m, 3m)` approximants -/
+
+/-- For `x ≥ 0`, the residual integral of the `(m, 3m)` Padé approximant at `-x` is at most
+`3^(-3m)` times its denominator integral (Braess, (5.19), proof on p. 144). -/
+theorem three_pow_mul_integral_pow_mul_sub_pow_mul_exp_neg_le_integral_Ioi
+    (m : ℕ) {x : ℝ} (hx : 0 ≤ x) :
+    3 ^ (3 * m) * (∫ t in (0 : ℝ)..x, t ^ (3 * m) * (x - t) ^ m * Real.exp (-t)) ≤
+      ∫ t in Ioi (0 : ℝ), (t + x) ^ (3 * m) * t ^ m * Real.exp (-t) := by
+  set f : ℝ → ℝ := fun t ↦ (t + x) ^ (3 * m) * t ^ m * Real.exp (-t) with hf
+  have hint : IntegrableOn f (Ioi 0) := by
+    refine (integrableOn_eval_mul_exp_neg_Ioi (𝕜 := ℝ) ((X + C x) ^ (3 * m) * X ^ m)).congr_fun
+      (fun t _ ↦ ?_) measurableSet_Ioi
+    simp [hf]
+  -- the integral over `(0, ∞)` dominates the integral over `[0, x]`
+  have hnonneg : ∀ᵐ t ∂volume.restrict (Ioi 0), 0 ≤ f t :=
+    ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ by
+      have := mem_Ioi.mp ht
+      simp only [hf]
+      positivity
+  refine le_trans ?_ (hint.intervalIntegral_le_integral_Ioi hnonneg hx)
+  rw [← intervalIntegral.integral_const_mul]
+  refine intervalIntegral.integral_mono_on hx
+    (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (Continuous.intervalIntegrable (by fun_prop) _ _) fun t ht ↦ ?_
+  obtain ⟨ht₀, htx⟩ := mem_Icc.mp ht
+  have hv := sub_nonneg.mpr htx
+  have hc := twenty_seven_mul_sq_mul_le_two_mul_add_cube ht₀ hv
+  rw [show 2 * t + (x - t) = t + x by ring] at hc
+  have hpoly : 27 * (t ^ 3 * (x - t)) ≤ (t + x) ^ 3 * t := by
+    convert mul_le_mul_of_nonneg_right hc ht₀ using 1
+    ring
+  have hpow := pow_le_pow_left₀
+    (mul_nonneg (by norm_num) (mul_nonneg (pow_nonneg ht₀ 3) hv)) hpoly m
+  rw [mul_pow, mul_pow, mul_pow, ← pow_mul, ← pow_mul] at hpow
+  have h27 : (3 : ℝ) ^ (3 * m) = 27 ^ m := by rw [pow_mul]; norm_num
+  rw [h27, ← mul_assoc]
+  exact mul_le_mul_of_nonneg_right hpow (Real.exp_pos _).le
 
 /-- **The `(m, 3m)` Padé approximants of `e^{-x}`**: for `x ≥ 0` the denominator of the
 `[m/3m]` Padé approximant `p / q` of `eᶻ` is real and positive at `-x` (in the order
@@ -87,10 +106,16 @@ theorem norm_exp_neg_sub_pade_le (m : ℕ) {x : ℝ} (hx : 0 ≤ x) :
   have hD : 0 < ∫ t in Ioi (0 : ℝ), (t + x) ^ (3 * m) * t ^ m * Real.exp (-t) := by
     have h := mul_pos (by positivity : (0 : ℂ) < ((m + 3 * m)! : ℂ)) hq
     rwa [factorial_mul_eval_padeDen_neg_ofReal, Complex.zero_lt_real] at h
-  have hbound := three_pow_mul_integral_pow_mul_one_sub_pow_mul_exp_le_integral_Ioi m hx
-  rw [norm_exp_neg_sub_pade_eq m (3 * m) hq.ne', abs_of_nonneg hx, abs_of_pos hD]
-  rw [one_div_pow, div_le_div_iff₀ hD (by positivity), one_mul]
-  simpa only [mul_comm] using hbound
+  have hnum : 0 ≤ ∫ t in (0 : ℝ)..x, t ^ (3 * m) * (x - t) ^ m * Real.exp (-t) := by
+    refine intervalIntegral.integral_nonneg hx fun t ht ↦ ?_
+    obtain ⟨ht₀, htx⟩ := mem_Icc.mp ht
+    have := sub_nonneg.mpr htx
+    positivity
+  rw [exp_neg_sub_padeNum_div_padeDen_eq m (3 * m) hq.ne', norm_mul, norm_pow, norm_neg,
+    norm_one, one_pow, one_mul, Complex.norm_real, Real.norm_eq_abs]
+  rw [abs_div, abs_of_nonneg hnum, abs_of_pos hD]
+  rw [one_div_pow, div_le_div_iff₀ hD (by positivity), one_mul, mul_comm]
+  exact three_pow_mul_integral_pow_mul_sub_pow_mul_exp_neg_le_integral_Ioi m hx
 
 /-! ### The error of best approximation -/
 
