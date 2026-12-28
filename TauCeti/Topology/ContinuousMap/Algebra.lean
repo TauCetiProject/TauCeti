@@ -168,17 +168,16 @@ theorem continuous_constRingHom : Continuous (constRingHom X R) :=
 
 end ConstRingHom
 
-/-- For any source space, continuous maps to a topological ring form a topological ring.
-The additive group of the target is regular, so pairing is continuous for the compact-open
-topology. The lower priority leaves the locally compact case to Mathlib. -/
+/-- For any space `X` and topological ring `A`, possibly nonunital and nonassociative,
+`C(X, A)` is a topological ring in the compact-open topology. Mathlib supplies the additive
+structure for any source. This instance adds continuity of multiplication.
+The lower priority leaves the locally compact case to Mathlib. -/
 instance (priority := 100) isTopologicalRing {X A : Type*} [TopologicalSpace X]
     [NonUnitalNonAssocRing A] [TopologicalSpace A] [IsTopologicalRing A] :
     IsTopologicalRing C(X, A) where
-  continuous_add :=
-    (continuous_postcomp (⟨_, continuous_add⟩ : C(A × A, A))).comp ContinuousMap.continuous_prodMk
+  -- The additive group of the target is regular, so pairing is continuous.
   continuous_mul :=
     (continuous_postcomp (⟨_, continuous_mul⟩ : C(A × A, A))).comp ContinuousMap.continuous_prodMk
-  continuous_neg := continuous_postcomp (⟨_, continuous_neg⟩ : C(A, A))
 
 section OpenSubring
 
