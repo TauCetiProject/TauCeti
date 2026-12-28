@@ -25,9 +25,9 @@ coefficients in `p₁^* 𝓕`,
 
 They are constructed in `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectHom` and
 `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexUmkehrHom` from Morse data on `M` and `M'`, a
-Morse–Smale map, evaluation maps, and chain systems. This file bundles these choices and proves that
-they exist, for coefficients in a ring whose only unit is `1`, such as `ZMod 2`. No orientation is
-needed.
+Morse–Smale map, evaluation maps, and chain systems. This file bundles these choices, over any
+commutative ring, and proves that they exist for coefficients in a ring whose only unit is `1`, such
+as `ZMod 2`. No orientation is needed there.
 
 * A **continuation datum** (`TauCeti.DGMorseDatum.ContinuationDatum`) along a Morse–Smale map
   between two DG Morse data `D₀` and `D₁` is a chain system on the continuation spaces which
@@ -114,22 +114,21 @@ continuation trajectories along `φ` which represents their fundamental classes
 (`TauCeti.DGMorseRegionDatum.RepresentingContinuation`), and a marked homotopy for the change of the
 evaluation map of `D₀`.
 
-The coefficient ring is required to have `1` as its only unit, such as `ZMod 2`: the fundamental
-classes of the continuation spaces are then unique, so no choice of orientations is needed. Over a
-ring with other units they would have to be induced by orientations. -/
-structure ContinuationDatum [Subsingleton kˣ] (D₀ : DGMorseDatum E p₀ x₀ k)
-    (D₁ : DGMorseDatum E' p₁ y₀ k) (φ : C(M, M')) extends
-    DGMorseRegionDatum.RepresentingContinuation D₀ D₁ φ where
+Over a ring whose only unit is `1`, such as `ZMod 2`, the fundamental classes of the continuation
+spaces are unique, so no choice of orientations is involved. Over a ring with other units, they are
+not required to be compatible with orientations. -/
+structure ContinuationDatum (D₀ : DGMorseDatum E p₀ x₀ k) (D₁ : DGMorseDatum E' p₁ y₀ k)
+    (φ : C(M, M')) extends DGMorseRegionDatum.RepresentingContinuation D₀ D₁ φ where
   /-- The marked homotopy for the change of evaluation map on `M`. -/
   markedHomotopy : D₀.chainSystem.MarkedHomotopy
     (D₀.isAdapted.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp D₀.isMorse
       D₀.subset_closure_range_level D₀.level_ne)
 
-variable [Subsingleton kˣ] {D₀ : DGMorseDatum E p₀ x₀ k} {D₁ : DGMorseDatum E' p₁ y₀ k}
-  {φ : C(M, M')}
+variable {D₀ : DGMorseDatum E p₀ x₀ k} {D₁ : DGMorseDatum E' p₁ y₀ k} {φ : C(M, M')}
 
-/-- **Continuation data exist along Morse–Smale maps** of class `C¹`. -/
-theorem nonempty_continuationDatum
+/-- **Continuation data exist along Morse–Smale maps** of class `C¹`, with coefficients in a ring
+whose only unit is `1`. -/
+theorem nonempty_continuationDatum [Subsingleton kˣ]
     (h : IsAdaptedPseudoGradient.IsMorseSmaleMap D₀.isAdapted D₁.isAdapted φ)
     (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 φ) : Nonempty (D₀.ContinuationDatum D₁ φ) := by
   obtain ⟨Tm⟩ := TwistingChainSystem.nonempty_markedHomotopy
@@ -214,9 +213,12 @@ of `M'`, for a map `g : Y₀ → Y` and a homotopy `Hj` from `g ∘ p₀` to `p�
 which the Umkehr map and the direct map along `j` are built. They are a map of class `C¹` homotopic
 to `j`, whose composite with the evaluation map of `D₁` sends the critical points of `D₀` to `y₀`,
 and continuation data along it, between `D₀` and `D₁` for the Umkehr map and between the opposite
-data for the direct map. -/
-structure MapDatum [Subsingleton kˣ] (D₀ : DGMorseDatum E p₀ x₀ k) (D₁ : DGMorseDatum E' p₁ y₀ k)
-    (j : C(M, M')) (g : C(Y₀, Y)) (Hj : (g.comp p₀).Homotopy (p₁.comp j)) where
+data for the direct map.
+
+Over a ring with units other than `1`, the fundamental classes represented by the two continuation
+data are not required to be compatible with orientations or with each other. -/
+structure MapDatum (D₀ : DGMorseDatum E p₀ x₀ k) (D₁ : DGMorseDatum E' p₁ y₀ k) (j : C(M, M'))
+    (g : C(Y₀, Y)) (Hj : (g.comp p₀).Homotopy (p₁.comp j)) where
   /-- The Morse–Smale map. -/
   map : C(M, M')
   contMDiff_map : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 map
@@ -228,7 +230,7 @@ structure MapDatum [Subsingleton kˣ] (D₀ : DGMorseDatum E p₀ x₀ k) (D₁ 
   /-- The continuation datum for the negatives of the two pseudo-gradients. -/
   negContinuation : D₀.neg.ContinuationDatum D₁.neg map
 
-variable [Subsingleton kˣ] {D₀ : DGMorseDatum E p₀ x₀ k} {D₁ : DGMorseDatum E' p₁ y₀ k}
+variable {D₀ : DGMorseDatum E p₀ x₀ k} {D₁ : DGMorseDatum E' p₁ y₀ k}
   {j : C(M, M')} {g : C(Y₀, Y)} {Hj : (g.comp p₀).Homotopy (p₁.comp j)}
 
 /-- **Map data exist along every continuous map**, after changing the evaluation map of the target.
@@ -236,8 +238,9 @@ Let `D₀` and `D₁` be DG Morse data of `M` and `M'`, with coefficients in a r
 `1`, such as `ZMod 2`. Along every continuous map `j : M → M'`, with a based map `g` and a homotopy
 from `g ∘ p₀` to `p₁ ∘ j`, there is a map datum from `D₀` to the datum obtained from `D₁` by
 replacing its evaluation map by a homotopic one. -/
-theorem exists_nonempty_mapDatum (D₀ : DGMorseDatum E p₀ x₀ k) (D₁ : DGMorseDatum E' p₁ y₀ k)
-    (j : C(M, M')) (hg : g x₀ = y₀) (Hj : (g.comp p₀).Homotopy (p₁.comp j)) :
+theorem exists_nonempty_mapDatum [Subsingleton kˣ] (D₀ : DGMorseDatum E p₀ x₀ k)
+    (D₁ : DGMorseDatum E' p₁ y₀ k) (j : C(M, M')) (hg : g x₀ = y₀)
+    (Hj : (g.comp p₀).Homotopy (p₁.comp j)) :
     ∃ (θ : C((univ : Set M'), Y)) (Hθ : (p₁.restrict univ).Homotopy θ)
       (hθ : ∀ x : criticalPointsIn 𝓘(ℝ, E') D₁.morseFunction univ, θ ⟨x, x.property⟩ = y₀),
       Nonempty (D₀.MapDatum { D₁ with eval := θ, evalHomotopy := Hθ, eval_eq := hθ } j g Hj) := by
@@ -271,8 +274,9 @@ theorem exists_nonempty_mapDatum (D₀ : DGMorseDatum E p₀ x₀ k) (D₁ : DGM
 functions `f₀` on `M` and `f₁` on `M'`, with coefficients in a ring whose only unit is `1`, such as
 `ZMod 2`. The critical points have to be sent by `p₀` and `p₁` to points which can be joined to the
 base points. -/
-theorem exists_mapDatum {f₀ : M → ℝ} {f₁ : M' → ℝ} (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-    (hf₁ : IsMorse 𝓘(ℝ, E') f₁) (h₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, Joined (p₀ x) x₀)
+theorem exists_mapDatum [Subsingleton kˣ] {f₀ : M → ℝ} {f₁ : M' → ℝ}
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E') f₁)
+    (h₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, Joined (p₀ x) x₀)
     (h₁ : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, Joined (p₁ x) y₀) (j : C(M, M')) (hg : g x₀ = y₀)
     (Hj : (g.comp p₀).Homotopy (p₁.comp j)) :
     ∃ (D₀ : DGMorseDatum E p₀ x₀ k) (D₁ : DGMorseDatum E' p₁ y₀ k),
