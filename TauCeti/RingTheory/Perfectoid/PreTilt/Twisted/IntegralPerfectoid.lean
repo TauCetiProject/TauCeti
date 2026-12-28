@@ -16,6 +16,7 @@ import TauCeti.FieldTheory.Finite.Card
 import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
 import TauCeti.RingTheory.Perfectoid.Integral.Torsion.Basic
+import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.Uniqueness
 
 /-!
 # The kernel of the ramified Fontaine map of an integral perfectoid ring
@@ -346,12 +347,14 @@ theorem quotientSpanEquiv_symm_apply {ξ : RamifiedWittVector π T} (hξ : θ ξ
 section Map
 
 variable {S : Type*} [CommRing S] [Algebra O S] [CharP (S ⧸ Ideal.span {algebraMap O S π}) p]
-  [IsAdicComplete (Ideal.span {algebraMap O S π}) S] [IsIntegralPerfectoid p S]
+  [IsAdicComplete (Ideal.span {algebraMap O S π}) S] [IsIntegralPerfectoid p S] {Q' : O[X]}
+  [Fact (Q'.map (Ideal.Quotient.mk (Ideal.span {π})) = X ^ Nat.card (ResidueField O))]
 
-local notation "T'" => TwistedPreTilt (Ideal.span {algebraMap O S π}) p f (Q.map (algebraMap O S))
+local notation "T'" => TwistedPreTilt (Ideal.span {algebraMap O S π}) p f (Q'.map (algebraMap O S))
 
 /-- **`ker θ_Q` commutes with base change.** For an `O`-algebra map `g : R → S` of integral
-perfectoid rings, the image of `ker θ_Q` for `R` generates `ker θ_Q` for `S`. -/
+perfectoid rings and two polynomials `Q, Q' ≡ X ^ q` modulo `π`, the image of `ker θ_Q` for `R`
+generates `ker θ_{Q'}` for `S`. -/
 theorem map_ker_fontaineTheta (g : R →ₐ[O] S) :
     (kerθ).map ((RamifiedWittVector.map (mapOfResidueField g : T →ₐ[O] T') :
         RamifiedWittVector π T →ₐ[O] RamifiedWittVector π T') :
@@ -363,7 +366,7 @@ theorem map_ker_fontaineTheta (g : R →ₐ[O] S) :
   have h0 : θ ξ = 0 := mem_ker_fontaineTheta.1 (hξ.ge (Ideal.mem_span_singleton_self ξ))
   rw [hξ, Ideal.map_span, Set.image_singleton]
   exact (ker_fontaineTheta_eq_span_of_isDistinguished
-    (by rw [fontaineTheta_map, h0, map_zero]) (hd.map _)).symm
+    (by rw [fontaineTheta_map_mapOfResidueField, h0, map_zero]) (hd.map _)).symm
 
 end Map
 

@@ -41,7 +41,8 @@ inequality
 for compactly supported `C²` maps (`TauCeti.exists_eLpNorm_fderiv_sq_le`). Unlike an integration
 by parts against `|DU| ^ (q - 2) DU`, which needs `q ≥ 2`, this allows every `q > 1`. It is the
 step of the Gagliardo–Nirenberg inequality with an `L^∞` endpoint
-(`TauCeti.exists_eLpNorm_iteratedFDeriv_le`) for every `1 < p < ∞`.
+(`TauCeti.exists_eLpNorm_iteratedFDeriv_le`) for every `1 < p < ∞`. The endpoint `b = 1`, needed for
+`p = 1`, is proved in `TauCeti.Analysis.Sobolev.GagliardoNirenberg.ExponentOne`.
 
 ## The argument
 
