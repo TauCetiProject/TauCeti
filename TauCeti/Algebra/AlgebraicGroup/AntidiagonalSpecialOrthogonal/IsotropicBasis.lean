@@ -69,7 +69,7 @@ theorem exists_basis_toMatrix_eq_formMatrix_castLE_eq [Invertible (2 : K)]
     by_cases hij : i = j <;> simp [f, hij]
   have he (i j : Fin (l / 2)) : B (e i) (e j) = 0 :=
     (mem_orthogonal_iff.mp (hU (e j).property)) (e i) (e i).property
-  obtain ⟨f', hf'e, hf'f'⟩ := hB.exists_dual_isotropic_family (fun i ↦ (e i : V)) f he hfe
+  obtain ⟨f', hf'e, hf'f', -⟩ := hB.exists_dual_isotropic_family (fun i ↦ (e i : V)) f he hfe
   -- The middle vector, needed only for odd `l`.
   obtain ⟨u, heu, hfu, huu⟩ : ∃ u : V, (∀ i, B (e i) u = 0) ∧ (∀ i, B (f' i) u = 0) ∧
       (l % 2 = 1 → B u u = 1) := by

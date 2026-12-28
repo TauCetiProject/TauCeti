@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fin.Tuple.Sort
 public import TauCeti.Algebra.Lie.Basis.Nesting
 public import TauCeti.Algebra.Lie.Filtration.Basic
 public import TauCeti.LinearAlgebra.Basis.Filtration
@@ -29,6 +28,9 @@ nilmanifolds are written down, following Green and Tao.
 * `TauCeti.LieFiltration.exists_isAdapted_isNesting`: a filtration of a finite-dimensional Lie
   algebra over a field with `F 1 = L` and `F (s + 1) = 0` has an adapted basis indexed by
   `Fin (finrank K L)`, with monotone weights in `[1, s]`; it has the nesting property.
+* `TauCeti.LieFiltration.exists_isAdapted_isNesting_of_span_inter`: if moreover every layer is
+  spanned by the vectors of a set `S` it contains, the adapted nesting basis can be drawn from `S`,
+  for instance from the integer vectors of bounded size in a reference basis over `ℚ`.
 * `TauCeti.exists_basis_weight_lowerCentralSeries`: a finite-dimensional nilpotent Lie algebra
   has a basis with positive bounded weights describing every term of the lower central series by
   coordinate vanishing, so brackets of basis vectors have no coordinates below the sum of their
@@ -112,6 +114,27 @@ theorem IsAdapted.isNesting [LinearOrder ι] (h : F.IsAdapted e ω) (hω : Monot
   Basis.isNesting_iff.mpr fun i _ _ hl ↦
     h.repr_lie_eq_zero_of_lt (lt_add_of_pos_of_le (h.one_le i) (hω hl))
 
+/-- **Adapted nesting bases drawn from a spanning set.** Let `F` be a filtration of a
+finite-dimensional Lie algebra over a field with `F 1 = L` and `F (s + 1) = 0`, and let `S` be a
+set such that every layer `F j`, `j ≥ 1`, is spanned by the vectors of `S` it contains. Then `S`
+contains an adapted basis indexed by `Fin (finrank K L)`, with monotone weights at most `s`; such
+a basis has the nesting property. -/
+theorem exists_isAdapted_isNesting_of_span_inter {K : Type*} [Field K] [LieAlgebra K L]
+    [FiniteDimensional K L] (F : LieFiltration ℕ K L) {s : ℕ} (h1 : F.layer 1 = ⊤)
+    (hs : F.layer (s + 1) = ⊥) {S : Set L} (hS : ∀ j, 1 ≤ j → span K (S ∩ F.layer j) = F.layer j) :
+    ∃ (e : Basis (Fin (finrank K L)) K L) (ω : Fin (finrank K L) → ℕ),
+      (∀ i, e i ∈ S) ∧ Monotone ω ∧ (∀ i, ω i ≤ s) ∧ F.IsAdapted e ω ∧ e.IsNesting := by
+  -- A basis drawn from `S` adapted to the shifted filtration `k ↦ F (k + 1)`.
+  obtain ⟨e, ω, heS, hω, hωs, hmem⟩ := exists_basis_weight_of_antitone_of_span_inter
+    (fun k ↦ F.layer (k + 1)) (fun _ _ hk ↦ F.antitone (Nat.add_le_add_right hk 1)) h1 s hs S
+    (fun k ↦ hS (k + 1) (Nat.le_add_left 1 k))
+  have hadapted : F.IsAdapted e ω := by
+    refine isAdapted_iff.mpr ⟨fun i ↦ (hωs i).1, fun j x ↦ ?_⟩
+    rcases j with _ | k
+    · simp [F.layer_zero_eq_top_of_layer_one_eq_top h1]
+    · simpa only [Nat.lt_succ_iff] using hmem k x
+  exact ⟨e, ω, heS, hω, fun i ↦ (hωs i).2, hadapted, hadapted.isNesting hω⟩
+
 /-- A filtration of a finite-dimensional Lie algebra over a field with full degree-one layer and
 `F (s + 1) = 0` has an adapted basis indexed by `Fin (finrank K L)`, with monotone weights at
 most `s`; such a basis has the nesting property. -/
@@ -119,19 +142,9 @@ theorem exists_isAdapted_isNesting {K : Type*} [Field K] [LieAlgebra K L] [Finit
     (F : LieFiltration ℕ K L) {s : ℕ} (h1 : F.layer 1 = ⊤) (hs : F.layer (s + 1) = ⊥) :
     ∃ (e : Basis (Fin (finrank K L)) K L) (ω : Fin (finrank K L) → ℕ),
       Monotone ω ∧ (∀ i, ω i ≤ s) ∧ F.IsAdapted e ω ∧ e.IsNesting := by
-  -- An adapted basis for the shifted filtration `k ↦ F (k + 1)`, then sorted by weight.
-  obtain ⟨b, w, hw, hmem⟩ := exists_basis_weight_of_antitone (fun k ↦ F.layer (k + 1))
-    (fun _ _ hk ↦ F.antitone (Nat.add_le_add_right hk 1)) h1 s hs
-  let σ := Tuple.sort w
-  have hadapted : F.IsAdapted (b.reindex σ.symm) (w ∘ σ) := by
-    refine isAdapted_iff.mpr ⟨fun i ↦ (hw (σ i)).1, fun j x ↦ ?_⟩
-    rcases j with _ | k
-    · simp [F.layer_zero_eq_top_of_layer_one_eq_top h1]
-    · simp only [hmem k x, Basis.repr_reindex_apply, Equiv.symm_symm, Function.comp_apply,
-        Nat.lt_succ_iff]
-      exact σ.forall_congr_right.symm
-  exact ⟨_, _, Tuple.monotone_sort w, fun i ↦ (hw (σ i)).2, hadapted,
-    hadapted.isNesting (Tuple.monotone_sort w)⟩
+  obtain ⟨e, ω, -, hω⟩ := exists_isAdapted_isNesting_of_span_inter F h1 hs (S := Set.univ)
+    (by simp)
+  exact ⟨e, ω, hω⟩
 
 end LieFiltration
 

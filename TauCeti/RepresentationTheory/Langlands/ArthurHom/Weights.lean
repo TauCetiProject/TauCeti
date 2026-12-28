@@ -88,6 +88,25 @@ theorem basePointsRepresentation_langlandsHom_of_mem_cocharacterWeightSpace {v :
   rw [langlandsHom_apply,
     ψ.cocharacter.basePointsRepresentation_mul_pointsHom_of_mem_cocharacterWeightSpace _ _ hv]
 
+/-- A vector of weight `i` is an eigenvector of the Langlands homomorphism at `w` with eigenvalue
+`α` exactly when it is an eigenvector of `ψ(w)` with eigenvalue `(χ w) ^ (-i) * α`. -/
+theorem basePointsRepresentation_langlandsHom_eq_smul_iff {v : V} {α : k}
+    (hv : v ∈ ψ.cocharacter.cocharacterWeightSpace V i) :
+    Comodule.basePointsRepresentation (R := k) (H := H) V (ψ.langlandsHom χ w) v = α • v ↔
+      Comodule.basePointsRepresentation (R := k) (H := H) V (ψ.weil w) v =
+        (((χ w ^ (-i) : kˣ) : k) * α) • v := by
+  rw [ψ.basePointsRepresentation_langlandsHom_of_mem_cocharacterWeightSpace χ w hv,
+    ← Units.smul_def, ← eq_inv_smul_iff, ← zpow_neg, Units.smul_def, smul_smul]
+
+/-- The Langlands homomorphism preserves the weight spaces of the cocharacter of `ψ`. -/
+theorem mapsTo_basePointsRepresentation_langlandsHom_cocharacterWeightSpace (i : ℤ) :
+    Set.MapsTo (Comodule.basePointsRepresentation (R := k) (H := H) V (ψ.langlandsHom χ w))
+      (ψ.cocharacter.cocharacterWeightSpace V i) (ψ.cocharacter.cocharacterWeightSpace V i) :=
+  fun _ hv ↦ by
+    rw [ψ.basePointsRepresentation_langlandsHom_of_mem_cocharacterWeightSpace χ w hv]
+    exact Submodule.smul_mem _ _
+      (ψ.mapsTo_basePointsRepresentation_weil_cocharacterWeightSpace w i hv)
+
 end CommRing
 
 section Field

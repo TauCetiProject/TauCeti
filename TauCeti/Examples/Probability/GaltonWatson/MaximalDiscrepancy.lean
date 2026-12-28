@@ -17,7 +17,8 @@ Checks for `TauCeti.Probability.GaltonWatson.MaximalDiscrepancy`.
   the height process is compared with the walk above its running minimum itself.
 * The bound by finitely many fixed times holds for every constant `c`, also when the height process
   is not close to `c (S - I)`. For `c = 0` it concerns the maximum of the height process.
-* Closeness at fixed times is necessary for uniform closeness, as well as sufficient.
+* Closeness in probability at fixed times is necessary for uniform closeness in probability, as well
+  as sufficient.
 -/
 
 public section
@@ -30,22 +31,18 @@ namespace TauCeti.Examples.GaltonWatsonMaximalDiscrepancy
 
 open GaltonWatsonLocalLimit
 
-/-- Geometric offspring of parameter `½`: the bound over the vertices `k < 2 n`, for the constant
-`2 / σ² = 1`. -/
-example (h : ∀ t : ℝ≥0, TendstoInMeasure (infinitePi fun _ : ℕ ↦ geometricMeasure half)
-      (fun (n : ℕ) x ↦ (forestHeight x ⌊t * n⌋₊ -
-        2 / Var[fun k : ℕ ↦ (k : ℝ); geometricMeasure half] * (forestWalk x ⌊t * n⌋₊ -
-          (range (⌊t * n⌋₊ + 1)).inf' nonempty_range_add_one (forestWalk x))) / √n) atTop 0)
-    {ε : ℝ} (hε : 0 < ε) :
+/-- Geometric offspring of parameter `½`: over the vertices `k < 2 n`, the height process and the
+walk above its running minimum differ by `o(√n)` in probability, uniformly in `k`. -/
+example {ε : ℝ} (hε : 0 < ε) :
     Tendsto (fun n : ℕ ↦ infinitePi (fun _ : ℕ ↦ geometricMeasure half)
-      {x | ∃ k : ℕ, k < 2 * n ∧ ε * √n < |(forestHeight x k : ℝ) -
-        (forestWalk x k - (range (k + 1)).inf' nonempty_range_add_one (forestWalk x))|})
+      {x | ∃ k : ℕ, k < 2 * n ∧
+        ε * √n < |(forestHeight x k : ℝ) - (forestWalk x k - forestWalkInf x k)|})
       atTop (𝓝 0) := by
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (tendsto_infinitePi_exists_lt_abs_forestHeight_sub offspringMean_geometricMeasure_half
-      (memLp_two_of_variance_ne_zero .of_discrete
-        (by rw [variance_geometricMeasure_half]; exact two_ne_zero)) h 2 hε) (fun _ ↦ zero_le)
-    fun n ↦ measure_mono fun x ⟨k, hk, hlt⟩ ↦ ⟨k, by exact_mod_cast hk.le, ?_⟩
+    (tendsto_infinitePi_exists_lt_abs_forestHeight_sub_two_div_variance
+      offspringMean_geometricMeasure_half (by rw [variance_geometricMeasure_half]; exact two_pos)
+      2 hε) (fun _ ↦ zero_le) fun n ↦ measure_mono fun x ⟨k, hk, hlt⟩ ↦
+        ⟨k, by exact_mod_cast hk.le, ?_⟩
   simpa only [variance_geometricMeasure_half, div_self (two_ne_zero' ℝ), one_mul] using hlt
 
 /-- Up to `δ`, the probability that the maximum of the height process exceeds `ε √n` is bounded by
@@ -60,7 +57,8 @@ example {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ) : ∃ s : Finset ℝ≥0, �
       offspringMean_geometricMeasure_half (memLp_two_of_variance_ne_zero .of_discrete
         (by rw [variance_geometricMeasure_half]; exact two_ne_zero)) 0 1 hε hδ
 
-/-- Uniform closeness implies closeness at fixed times, for every offspring law. -/
+/-- Uniform closeness in probability implies closeness in probability at fixed times, for every
+offspring law. -/
 example {ν : Measure ℕ} [IsProbabilityMeasure ν] {c : ℝ}
     (h : ∀ A ε : ℝ, 0 < ε → Tendsto (fun n : ℕ ↦ infinitePi (fun _ : ℕ ↦ ν)
       {x | ∃ k : ℕ, k ≤ A * n ∧ ε * √n < |forestHeight x k - c *

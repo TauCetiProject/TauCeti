@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import TauCeti.NumberTheory.Cyclotomic.Tower
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
+public import TauCeti.NumberTheory.Padics.UnitsCharacter
 public import TauCeti.RepresentationTheory.Continuous.BanachRep.Basic
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
@@ -20,7 +21,6 @@ import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.NormalizedTrace
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
 import TauCeti.NumberTheory.Padics.PrincipalUnits
-import TauCeti.NumberTheory.Padics.UnitsCharacter
 import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 
 /-!
@@ -659,23 +659,21 @@ variable {p : ℕ} [Fact p.Prime] {Γ : Type*} [Monoid Γ]
 
 /-- The cyclotomic character pulled back along `j`, with values in the units of `ℚ_p`. -/
 noncomputable def rationalCyclotomicCharacter : Γ →* ℚ_[p]ˣ :=
-  (Units.map (algebraMap ℤ_[p] ℚ_[p]).toMonoidHom).comp
-    ((localCyclotomicCharacter p ℚ_[p]).comp j)
+  (padicIntUnitsInclusion p).toMonoidHom.comp ((localCyclotomicCharacter p ℚ_[p]).comp j)
 
 /-- The value at `g` is the image of the integral cyclotomic character of `j g`. -/
 @[simp]
 theorem rationalCyclotomicCharacter_apply (g : Γ) :
-    rationalCyclotomicCharacter j g = Units.map (algebraMap ℤ_[p] ℚ_[p]).toMonoidHom
+    rationalCyclotomicCharacter j g = padicIntUnitsInclusion p
       (cyclotomicCharacter (PadicAlgCl p) p (j g).toRingEquiv) :=
-  congrArg (Units.map (algebraMap ℤ_[p] ℚ_[p]).toMonoidHom)
-    (localCyclotomicCharacter_apply p ℚ_[p] (j g))
+  congrArg (padicIntUnitsInclusion p) (localCyclotomicCharacter_apply p ℚ_[p] (j g))
 
 /-- The power acting on rational periods becomes the usual Tate twist scalar over `ℂ_p`. -/
 theorem algebraMap_rationalCyclotomicCharacter_zpow (g : Γ) (m : ℤ) :
     algebraMap ℚ_[p] ℂ_[p] ((rationalCyclotomicCharacter j g ^ m : ℚ_[p]ˣ) : ℚ_[p]) =
       PadicComplex.twist m (j g).toRingEquiv := by
-  rw [rationalCyclotomicCharacter_apply, ← map_zpow, Units.coe_map, PadicComplex.twist_def]
-  rw [RingHom.coe_toMonoidHom, PadicInt.algebraMap_apply]
+  rw [rationalCyclotomicCharacter_apply, ← map_zpow, coe_padicIntUnitsInclusion_apply,
+    PadicComplex.twist_def]
 
 end MonoidHom
 

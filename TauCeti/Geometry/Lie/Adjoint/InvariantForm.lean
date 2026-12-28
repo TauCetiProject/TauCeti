@@ -49,6 +49,9 @@ It uses `TauCeti.Lie.hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero` for `
   `lieInvariant_averageAdjointBilinForm`: group and infinitesimal invariance.
 * `TauCeti.Lie.averageAdjointBilinForm_eq_self` and `averageAdjointBilinForm_eq_self_iff`:
   fixed forms are exactly the adjoint-invariant forms.
+* `TauCeti.Lie.exists_mem_apply_lie_Ad_self_eq_zero`: for a compact subgroup `K` and an
+  `ad`-invariant form `B`, some `k ∈ K` makes `B Z Z = 0` for `Z = ⁅Ad k X, Y⁆` if the one-parameter
+  subgroup of `Z` lies in `K`.
 * `LeftInvariantDerivation.exists_Ad_lie_eq_zero`: **Hunt's lemma**, for `X Y : 𝔤` in the Lie
   algebra of a compact Lie group, some adjoint translate of `X` brackets to zero with `Y`.
 * `TauCeti.Lie.lieInvariant_iff_adjoint_invariant`: on a connected group, tangent bilinear forms
@@ -326,40 +329,50 @@ theorem exists_bilinForm_isInvariantForm_adjointRepresentation [CompactSpace G] 
   · by_contra h
     exact (hpos a h).ne' (ha a)
 
+/-- **Hunt's lemma for a compact subgroup** `K` and an `ad`-invariant form `B`. For `X` and `Y` in
+the Lie algebra there is a `k ∈ K` such that `Z = ⁅Ad k X, Y⁆` satisfies `B Z Z = 0` if the
+one-parameter subgroup of `Z` lies in `K`. In that case, if `B` is definite on a subspace containing
+`Z`, then `Ad k X` commutes with `Y`. -/
+theorem exists_mem_apply_lie_Ad_self_eq_zero
+    {B : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G)}
+    (hB : B.lieInvariant (LeftInvariantDerivation I G)) {K : Subgroup G}
+    (hK : IsCompact (K : Set G)) (X Y : LeftInvariantDerivation I G) :
+    ∃ k ∈ K, (∀ s : ℝ, lieExp (I := I) (s • ⁅Ad (I := I) k X, Y⁆) ∈ K) →
+      B ⁅Ad (I := I) k X, Y⁆ ⁅Ad (I := I) k X, Y⁆ = 0 := by
+  let _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+  let φ := LinearMap.toContinuousLinearMap (B.flip Y)
+  have hcont : Continuous fun g : G ↦ φ (Ad (I := I) g X) :=
+    φ.continuous.comp ((contMDiff_Ad_apply (I := I) (G := G)).continuous.comp
+      (continuous_id.prodMk continuous_const))
+  -- Take `k` maximizing `B (Ad k X) Y` on `K`.
+  obtain ⟨k, hk, hmax⟩ := hK.exists_isMaxOn ⟨1, one_mem K⟩ hcont.continuousOn
+  refine ⟨k, hk, fun hexp ↦ ?_⟩
+  set X' := Ad (I := I) k X with hX'
+  set Z := ⁅X', Y⁆
+  -- Along the one-parameter subgroup of `Z`, the value at `k` is still maximal.
+  have hloc : IsLocalMax (fun s : ℝ ↦ φ (Ad (I := I) (lieExp (I := I) (s • Z)) X')) 0 := by
+    refine Filter.Eventually.of_forall fun s ↦ ?_
+    simpa [hX'] using hmax (mul_mem (hexp s) hk)
+  have hzero : B ⁅Z, X'⁆ Y = 0 := by
+    simpa [φ] using hloc.hasDerivAt_eq_zero (φ.hasFDerivAt.comp_hasDerivAt (0 : ℝ)
+      (hasDerivAt_Ad_lieExp_smul_apply_zero (I := I) Z X'))
+  -- By invariance the derivative at the maximum is `B Z Z`.
+  have h := hB X' Z Y
+  rw [← lie_skew, map_neg, LinearMap.neg_apply, hzero, neg_zero] at h
+  exact neg_eq_zero.mp h.symm
+
 /-- **Hunt's lemma.** For `X` and `Y` in the Lie algebra of a compact Lie group, some adjoint
 translate of `X` brackets to zero with `Y`. -/
 theorem _root_.LeftInvariantDerivation.exists_Ad_lie_eq_zero [CompactSpace G]
     (X Y : LeftInvariantDerivation I G) :
     ∃ g : G, ⁅Ad (I := I) g X, Y⁆ = 0 := by
-  let _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
   obtain ⟨B, -, hpos, hAd⟩ := exists_isSymm_bilinForm_Ad_invariant (I := I) (G := G)
-  have hinv := lieInvariant_of_isInvariantForm hAd
-  -- Let `g` maximize `g ↦ B (Ad g X) Y` over the compact group.
-  let φ := LinearMap.toContinuousLinearMap (B.flip Y)
-  have hcont : Continuous fun g : G ↦ φ (Ad (I := I) g X) :=
-    φ.continuous.comp ((contMDiff_Ad_apply (I := I) (G := G)).continuous.comp
-      (continuous_id.prodMk continuous_const))
-  obtain ⟨g, -, hg⟩ := isCompact_univ.exists_isMaxOn Set.univ_nonempty hcont.continuousOn
+  obtain ⟨g, -, hg⟩ := exists_mem_apply_lie_Ad_self_eq_zero (lieInvariant_of_isInvariantForm hAd)
+    (K := ⊤) (by simpa using isCompact_univ) X Y
   refine ⟨g, ?_⟩
-  set X' := Ad (I := I) g X with hX'
-  set Z := ⁅X', Y⁆
-  -- Along the one-parameter subgroup of `Z`, the value at `g` is still maximal.
-  have hmax : IsLocalMax (fun s : ℝ ↦ φ (Ad (I := I) (lieExp (I := I) (s • Z)) X')) 0 := by
-    refine Filter.Eventually.of_forall fun s ↦ ?_
-    have := hg (Set.mem_univ (lieExp (I := I) (s • Z) * g))
-    simpa [hX'] using this
-  have hderiv := φ.hasFDerivAt.comp_hasDerivAt (0 : ℝ)
-    (hasDerivAt_Ad_lieExp_smul_apply_zero (I := I) Z X')
-  have hzero : B ⁅Z, X'⁆ Y = 0 := by
-    simpa [φ] using hmax.hasDerivAt_eq_zero hderiv
-  -- By invariance the derivative at the maximum is `B Z Z`.
-  have hnorm : B Z Z = 0 := by
-    have h := hinv X' Z Y
-    rw [← lie_skew, map_neg, LinearMap.neg_apply, hzero, neg_zero] at h
-    exact neg_eq_zero.mp h.symm
   by_contra hne
-  exact (hpos Z hne).ne' hnorm
+  exact (hpos _ hne).ne' (hg fun _ ↦ Subgroup.mem_top _)
 
 end TauCeti.Lie
 

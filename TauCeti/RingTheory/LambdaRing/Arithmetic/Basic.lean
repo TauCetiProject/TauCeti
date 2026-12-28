@@ -373,4 +373,10 @@ theorem ArithmeticLambdaStructure.coe_adamsHom (Λ : ArithmeticLambdaStructure A
     ⇑(Λ.adamsHom n) = Λ.adams n :=
   (rfl)
 
+/-- The ring homomorphism underlying the `Λ`-map `ψ_n` is `ψ_n`. -/
+@[simp]
+theorem ArithmeticLambdaStructure.toRingHom_adamsHom (Λ : ArithmeticLambdaStructure A) (n : ℕ+) :
+    (Λ.adamsHom n : A →+* A) = Λ.adams n :=
+  RingHom.ext fun a ↦ congrFun (Λ.coe_adamsHom n) a
+
 end TauCeti
