@@ -401,6 +401,16 @@ theorem eval_neg_one_jacobi (α β : R) (n : ℕ) :
       (-1) ^ n * ((1 : ℚ) / n.factorial) • (ascPochhammer R n).smeval (β + 1) := by
   simpa [eval_comp, eval_smul] using congrArg (eval 1) (jacobi_comp_neg_X α β n)
 
+/-- The real Jacobi polynomial at `1` is the rising factorial `(α + 1)_n` divided by `n!`. -/
+theorem eval_one_jacobi_real (α β : ℝ) (n : ℕ) :
+    (jacobi α β n).eval 1 = (ascPochhammer ℝ n).eval (α + 1) / n.factorial := by
+  simp [Rat.smul_def, ← eval_eq_smeval, inv_mul_eq_div]
+
+/-- The real Jacobi polynomial at `-1` is `(-1)ⁿ` times its value at `1` with parameters swapped. -/
+theorem eval_neg_one_jacobi_real (α β : ℝ) (n : ℕ) :
+    (jacobi α β n).eval (-1) = (-1) ^ n * ((ascPochhammer ℝ n).eval (β + 1) / n.factorial) := by
+  rw [eval_neg_one_jacobi, ← eval_one_jacobi β α, eval_one_jacobi_real]
+
 /-- The expansion of `Pₙ^{(α,β)}` about `1`: with `u = (x - 1) / 2`, so that `(x + 1) / 2 = 1 + u`,
 `Pₙ^{(α,β)}(1 + 2u) = ∑ i ≤ n, ((β + n - i + 1)_i (α + i + 1)_{n-i} / (i! (n-i)!)) uⁱ (1 + u)ⁿ⁻ⁱ`,
 with the coefficients `Polynomial.jacobiCoeff α β i (n - i)`. -/

@@ -48,6 +48,30 @@ theorem prod_abs_sub_of_isMaxOn_stieltjesEnergy {α β : ℝ} (hα : -1 < α) (h
   have hdeg := natDegree_eq_of_degree_eq_some (degree_jacobi_real h n)
   rw [prod_abs_roots_sub_eq_sqrt_discr_div hr (by simp [hdeg]), hdeg, abs_of_pos hlc]
 
+/-- At a Stieltjes maximum, the product of distances to `1` is the value of the
+monic Jacobi polynomial at `1`. -/
+theorem prod_one_sub_of_isMaxOn_stieltjesEnergy {α β : ℝ} (hα : -1 < α) (hβ : -1 < β)
+    {n : ℕ} {x : Fin n → ℝ} (hx : x ∈ Set.pi Set.univ fun _ ↦ Set.Icc (-1 : ℝ) 1)
+    (hmax : IsMaxOn (stieltjesEnergy ((α + 1) / 2) ((β + 1) / 2))
+      (Set.pi Set.univ fun _ : Fin n ↦ Set.Icc (-1 : ℝ) 1) x) :
+    ∏ i, (1 - x i) =
+      (ascPochhammer ℝ n).eval (α + 1) / n.factorial / (jacobi α β n).leadingCoeff := by
+  simpa only [eval_prod, eval_sub, eval_X, eval_C, eval_mul, eval_one_jacobi_real,
+    inv_mul_eq_div] using congrArg (eval 1) ((isMaxOn_stieltjesEnergy_iff hα hβ hx).mp hmax)
+
+/-- At a Stieltjes maximum, the product of distances to `-1` is `(-1)ⁿ` times the
+value of the monic Jacobi polynomial at `-1`. -/
+theorem prod_one_add_of_isMaxOn_stieltjesEnergy {α β : ℝ} (hα : -1 < α) (hβ : -1 < β)
+    {n : ℕ} {x : Fin n → ℝ} (hx : x ∈ Set.pi Set.univ fun _ ↦ Set.Icc (-1 : ℝ) 1)
+    (hmax : IsMaxOn (stieltjesEnergy ((α + 1) / 2) ((β + 1) / 2))
+      (Set.pi Set.univ fun _ : Fin n ↦ Set.Icc (-1 : ℝ) 1) x) :
+    ∏ i, (1 + x i) =
+      (ascPochhammer ℝ n).eval (β + 1) / n.factorial / (jacobi α β n).leadingCoeff := by
+  apply mul_left_cancel₀ (by simp : (-1 : ℝ) ^ n ≠ 0)
+  simpa only [eval_prod, eval_sub, eval_X, eval_C, eval_mul, eval_neg_one_jacobi_real,
+    ← neg_add', prod_neg, card_univ, Fintype.card_fin, inv_mul_eq_div, mul_div_assoc] using
+    congrArg (eval (-1)) ((isMaxOn_stieltjesEnergy_iff hα hβ hx).mp hmax)
+
 /-- The greatest value of the Stieltjes energy on the cube, expressed using rising
 factorials and Szegő's product. Here `d` is the leading coefficient of `Pₙ^{(α,β)}`.
 The first two factors come from the fixed charges at `1` and `-1`, respectively. -/
@@ -65,25 +89,15 @@ theorem isGreatest_stieltjesEnergy_image {α β : ℝ} (hα : -1 < α) (hβ : -1
   have hd : (jacobi α β n).leadingCoeff = d := leadingCoeff_jacobi_real h n
   obtain ⟨x, hx, hmax⟩ := exists_isMaxOn_stieltjesEnergy (n := n)
     (p := (α + 1) / 2) (q := (β + 1) / 2) (by linarith) (by linarith)
-  have hprod := (isMaxOn_stieltjesEnergy_iff hα hβ hx).mp hmax
-  have hp := congrArg (eval 1) hprod
-  have hq := congrArg (eval (-1)) hprod
-  simp only [eval_prod, eval_sub, eval_X, eval_C, eval_mul, hd, eval_one_jacobi,
-    eval_neg_one_jacobi, Rat.smul_def, ← eval_eq_smeval] at hp hq
-  push_cast at hp hq
-  simp only [one_div_mul_eq_div] at hp hq
-  rw [inv_mul_eq_div] at hp
-  -- At the left endpoint each factor contributes a minus sign.
-  simp only [← neg_add', prod_neg, card_univ, Fintype.card_fin] at hq
-  rw [mul_left_comm d⁻¹, inv_mul_eq_div] at hq
-  replace hq := mul_left_cancel₀ (by simp : (-1 : ℝ) ^ n ≠ 0) hq
   have hx' := Set.mem_univ_pi.mp hx
   have hgreatest : IsGreatest (stieltjesEnergy ((α + 1) / 2) ((β + 1) / 2) '' _) _ :=
     ⟨Set.mem_image_of_mem _ hx, by rintro _ ⟨y, hy, rfl⟩; exact hmax hy⟩
   rw [stieltjesEnergy_def, prod_mul_distrib,
     Real.finsetProd_rpow _ _ (fun i _ ↦ sub_nonneg.mpr (hx' i).2),
     Real.finsetProd_rpow _ _ (fun i _ ↦ by linarith [(hx' i).1])] at hgreatest
-  simpa only [hp, hq, prod_abs_sub_of_isMaxOn_stieltjesEnergy hα hβ hx hmax, hd,
+  simpa only [prod_one_sub_of_isMaxOn_stieltjesEnergy hα hβ hx hmax,
+    prod_one_add_of_isMaxOn_stieltjesEnergy hα hβ hx hmax,
+    prod_abs_sub_of_isMaxOn_stieltjesEnergy hα hβ hx hmax, hd,
     discr_jacobi_real h n] using hgreatest
 
 end Polynomial
