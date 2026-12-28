@@ -323,6 +323,12 @@ of the source and the chart coordinates of the target. -/
 theorem inChartCoordinates_def (z x : X) (T : A.Fiber x →L[𝕜] D.Fiber x) :
     inChartCoordinates z x T = (D.chartCLM z x).comp (T.comp (A.chartSymmCLM z x)) := (rfl)
 
+/-- The expression of `T` in the charts at `z` sends a coordinate vector to the coordinates of the
+image under `T` of the vector with these coordinates. -/
+@[simp] theorem inChartCoordinates_apply (z x : X) (T : A.Fiber x →L[𝕜] D.Fiber x)
+    (v : Fin (A.rank z) → 𝕜) :
+    inChartCoordinates z x T v = D.chartCLM z x (T (A.chartSymmCLM z x v)) := (rfl)
+
 /-- Over the chart domain, the identity is expressed by the identity. -/
 @[simp] theorem inChartCoordinates_id {z x : X} (hx : x ∈ A.chartBaseSet z) :
     inChartCoordinates z x (ContinuousLinearMap.id 𝕜 (A.Fiber x)) = ContinuousLinearMap.id 𝕜 _ := by

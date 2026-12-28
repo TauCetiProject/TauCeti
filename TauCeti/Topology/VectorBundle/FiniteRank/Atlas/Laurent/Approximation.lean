@@ -192,9 +192,10 @@ theorem exists_laurentHom_seminorm_sub_le (a : ℤ →₀ (A ⟶ D)) {Y : Set X}
   let S := (sliceHom z (φ - laurentHom b)).fiberCLM x
   have hv : φ.fiberMap (x, z) v - (laurentHom b).fiberMap (x, z) v =
       D.chartSymmCLM x₀ x (inChartCoordinates x₀ x S (A.chartCLM x₀ x v)) := by
-    refine Eq.trans ?_ <| (DFunLike.congr_fun (chartSymmCLM_comp_chartCLM hD) (S v)).symm.trans <|
-      congrArg (D.chartSymmCLM x₀ x)
-        (DFunLike.congr_fun (inChartCoordinates_comp_chartCLM hA S) v).symm
+    have hAv : A.chartSymmCLM x₀ x (A.chartCLM x₀ x v) = v :=
+      DFunLike.congr_fun (chartSymmCLM_comp_chartCLM hA) v
+    rw [inChartCoordinates_apply, hAv]
+    refine Eq.trans ?_ (DFunLike.congr_fun (chartSymmCLM_comp_chartCLM hD) (S v)).symm
     -- The fibres of the pullbacks over `(x, z)` are literally those of `A` and `D` over `x`.
     exact ((Hom.fiberCLM_apply _ x v).trans <| LinearMap.congr_fun ((fiberMap_sliceHom z _ x).trans
       (fiberMap_sub φ (laurentHom b) (x, z))) v).symm
