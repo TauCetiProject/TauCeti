@@ -39,13 +39,13 @@ theorem exists_coefficientRelation_and_hasFPowerSeriesOnBall_linearizingCoordina
       Set.EqOn (fun u ↦ H (ψ.toEquiv.invFun (((ζ : ℂˣ) : ℂ) * u)))
         (fun u ↦ A (H (ψ.toEquiv.invFun u))) (Metric.ball 0 r) ∧
       CoefficientRelation A ((ζ : ℂˣ) : ℂ)
-        (taylorCoeff (fun u ↦ H (ψ.toEquiv.invFun u)) 0) ∧
+        (Complex.taylorCoeff (fun u ↦ H (ψ.toEquiv.invFun u)) 0) ∧
       HasFPowerSeriesOnBall (fun u ↦ H (ψ.toEquiv.invFun u))
-        (mkPiRingSeries ℂ (taylorCoeff (fun u ↦ H (ψ.toEquiv.invFun u)) 0))
+        (mkPiRingSeries ℂ (Complex.taylorCoeff (fun u ↦ H (ψ.toEquiv.invFun u)) 0))
         0 (ENNReal.ofReal r) ∧
       ∀ {u : ℂ}, u ∈ Metric.eball 0 (ENNReal.ofReal r) →
         Summable fun n : ℕ ↦
-          ‖u ^ n • taylorCoeff (fun u ↦ H (ψ.toEquiv.invFun u)) 0 n‖ := by
+          ‖u ^ n • Complex.taylorCoeff (fun u ↦ H (ψ.toEquiv.invFun u)) 0 n‖ := by
   have hr₀ : 0 < Real.tanh (ε / 2) := by
     rw [← Real.tanh_zero]
     exact Real.tanh_strictMono (half_pos ψ.ε_pos)

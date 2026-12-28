@@ -44,11 +44,12 @@ theorem exists_coefficientRelation_and_hasFPowerSeriesOnBall_of_analyticAt_autom
           ρ (ellipticWeightGauge τ₀ k F t)) (Metric.ball 0 r) ∧
       CoefficientRelation ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀) ^ k • ρ)
         ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀)⁻¹ ^ 2)
-        (taylorCoeff (ellipticWeightGauge τ₀ k F) 0) ∧
+        (Complex.taylorCoeff (ellipticWeightGauge τ₀ k F) 0) ∧
       HasFPowerSeriesOnBall (ellipticWeightGauge τ₀ k F)
-        (mkPiRingSeries ℂ (taylorCoeff (ellipticWeightGauge τ₀ k F) 0)) 0 (ENNReal.ofReal r) ∧
+        (mkPiRingSeries ℂ (Complex.taylorCoeff (ellipticWeightGauge τ₀ k F) 0)) 0
+          (ENNReal.ofReal r) ∧
       ∀ {z : ℂ}, z ∈ Metric.eball 0 (ENNReal.ofReal r) →
-        Summable fun n : ℕ ↦ ‖z ^ n • taylorCoeff (ellipticWeightGauge τ₀ k F) 0 n‖ := by
+        Summable fun n : ℕ ↦ ‖z ^ n • Complex.taylorCoeff (ellipticWeightGauge τ₀ k F) 0 n‖ := by
   have hHa : AnalyticAt ℂ (ellipticWeightGauge τ₀ k F) 0 :=
     analyticAt_ellipticWeightGauge τ₀ (by simp)
       (by simpa only [discCoordinateInv_zero] using hAnalytic)

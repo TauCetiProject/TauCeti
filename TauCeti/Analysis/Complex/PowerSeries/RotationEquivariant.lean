@@ -36,6 +36,7 @@ def CoefficientRelation (A : V →L[𝕜] V) (ξ : 𝕜) (v : ℕ → V) : Prop 
 theorem coefficientRelation_iff {A : V →L[𝕜] V} {ξ : 𝕜} {v : ℕ → V} :
     CoefficientRelation A ξ v ↔ ∀ n, A (v n) = ξ ^ n • v n := by
   simp only [CoefficientRelation]
+
 section Complex
 
 variable [NormedSpace ℂ V]
@@ -44,13 +45,13 @@ variable [NormedSpace ℂ V]
 theorem coefficientRelation_of_eventuallyEq (A : V →L[ℂ] V) (ξ : ℂ) (H : ℂ → V)
     (hH : ∀ n : ℕ, ContDiffAt ℂ n H 0)
     (hEquiv : (fun z ↦ H (ξ * z)) =ᶠ[𝓝 0] A ∘ H) :
-    CoefficientRelation A ξ (taylorCoeff H 0) := by
+    CoefficientRelation A ξ (Complex.taylorCoeff H 0) := by
   rw [coefficientRelation_iff]
   intro n
   have hd := hEquiv.iteratedDeriv_eq n
   rw [TauCeti.iteratedDeriv_comp_mul_left, A.iteratedDeriv_comp_left (hH n) le_rfl] at hd
   simp only [mul_zero] at hd
-  rw [taylorCoeff_def, map_smul, smul_comm]
+  rw [Complex.taylorCoeff_def, map_smul, smul_comm]
   exact congrArg ((n.factorial : ℂ)⁻¹ • ·) hd.symm
 
 /-- An analytic germ at zero that is equivariant near zero is holomorphic and equivariant on a
@@ -62,22 +63,23 @@ theorem exists_coefficientRelation_and_hasFPowerSeriesOnBall_of_analyticAt [Comp
     ∃ r : ℝ, 0 < r ∧ Metric.ball 0 r ⊆ s ∧
       DifferentiableOn ℂ H (Metric.ball 0 r) ∧
       Set.EqOn (fun t ↦ H (ξ * t)) (fun t ↦ A (H t)) (Metric.ball 0 r) ∧
-      CoefficientRelation A ξ (taylorCoeff H 0) ∧
-      HasFPowerSeriesOnBall H (mkPiRingSeries ℂ (taylorCoeff H 0)) 0 (ENNReal.ofReal r) ∧
+      CoefficientRelation A ξ (Complex.taylorCoeff H 0) ∧
+      HasFPowerSeriesOnBall H (mkPiRingSeries ℂ (Complex.taylorCoeff H 0)) 0 (ENNReal.ofReal r) ∧
       ∀ {z : ℂ}, z ∈ Metric.eball 0 (ENNReal.ofReal r) →
-        Summable fun n : ℕ ↦ ‖z ^ n • taylorCoeff H 0 n‖ := by
-  have hc : CoefficientRelation A ξ (taylorCoeff H 0) :=
+        Summable fun n : ℕ ↦ ‖z ^ n • Complex.taylorCoeff H 0 n‖ := by
+  have hc : CoefficientRelation A ξ (Complex.taylorCoeff H 0) :=
     coefficientRelation_of_eventuallyEq A ξ H (fun _ ↦ hH.contDiffAt) hEquiv
   obtain ⟨r, hr, hball⟩ :=
     Metric.eventually_nhds_iff_ball.mp ((hH.eventually_analyticAt.and hEquiv).and hs)
   have hd : DifferentiableOn ℂ H (Metric.ball 0 r) := fun t ht ↦
     (hball t ht).1.1.differentiableAt.differentiableWithinAt
-  have hp := hasFPowerSeriesOnBall_taylorCoeff (H := H)
+  have hp := Complex.hasFPowerSeriesOnBall_taylorCoeff (H := H)
     (by simpa only [Metric.eball_ofReal] using hd) (ENNReal.ofReal_pos.mpr hr)
   refine ⟨r, hr, fun t ht ↦ (hball t ht).2, hd, fun t ht ↦ (hball t ht).1.2, hc, hp, ?_⟩
   intro z hz
-  simpa only [mkPiRingSeries_apply] using (mkPiRingSeries ℂ (taylorCoeff H 0)).summable_norm_apply
-    (Metric.eball_subset_eball hp.r_le hz)
+  simpa only [mkPiRingSeries_apply] using
+    (mkPiRingSeries ℂ (Complex.taylorCoeff H 0)).summable_norm_apply
+      (Metric.eball_subset_eball hp.r_le hz)
 
 end Complex
 
@@ -187,22 +189,24 @@ theorem exists_residueNormalForm_of_equivariantOnBall [CompleteSpace V]
     (hH : DifferentiableOn ℂ H (Metric.ball 0 R))
     (he : Set.EqOn (fun z ↦ H (ξ * z)) (fun z ↦ A (H z)) (Metric.ball 0 R)) :
     ∃ r : NNReal, 0 < r ∧ (r : ENNReal) < ENNReal.ofReal R ∧
-      (∀ a : ZMod m, AnalyticAt ℂ (residueQuotientSum (𝕜 := ℂ) (taylorCoeff H 0) m a.val) 0 ∧
+      (∀ a : ZMod m,
+        AnalyticAt ℂ (residueQuotientSum (𝕜 := ℂ) (Complex.taylorCoeff H 0) m a.val) 0 ∧
         ∀ᶠ w in 𝓝 (0 : ℂ),
-          A (residueQuotientSum (taylorCoeff H 0) m a.val w) =
-            ξ ^ a.val • residueQuotientSum (taylorCoeff H 0) m a.val w) ∧
+          A (residueQuotientSum (Complex.taylorCoeff H 0) m a.val w) =
+            ξ ^ a.val • residueQuotientSum (Complex.taylorCoeff H 0) m a.val w) ∧
       ∀ {z : ℂ}, ‖z‖ < r →
         H z = ∑ a : ZMod m,
-          z ^ a.val • residueQuotientSum (taylorCoeff H 0) m a.val (z ^ m) := by
+          z ^ a.val • residueQuotientSum (Complex.taylorCoeff H 0) m a.val (z ^ m) := by
   have hball := Metric.ball_mem_nhds (0 : ℂ) hR
   have hc := coefficientRelation_of_eventuallyEq A ξ H
     (fun _ ↦ (hH.analyticAt hball).contDiffAt) (he.eventuallyEq_of_mem hball)
-  have hp := hasFPowerSeriesOnBall_taylorCoeff (H := H)
+  have hp := Complex.hasFPowerSeriesOnBall_taylorCoeff (H := H)
     (by simpa only [Metric.eball_ofReal] using hH) (ENNReal.ofReal_pos.mpr hR)
   obtain ⟨r, hr, hrR, hs, ha, hsum⟩ :=
-    exists_residueNormalForm_of_hasFPowerSeriesOnBall H (taylorCoeff H 0) m (ENNReal.ofReal R) hp
+    exists_residueNormalForm_of_hasFPowerSeriesOnBall H (Complex.taylorCoeff H 0) m
+      (ENNReal.ofReal R) hp
   exact ⟨r, hr, hrR, fun a ↦ ⟨ha a,
-    eventually_apply_residueQuotientSum_eq_smul_of_summable_norm (taylorCoeff H 0) r
+    eventually_apply_residueQuotientSum_eq_smul_of_summable_norm (Complex.taylorCoeff H 0) r
       (by exact_mod_cast hr) (NeZero.pos m) hξ a.val hc hs⟩, hsum⟩
 
 end Complex
