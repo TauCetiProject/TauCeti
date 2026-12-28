@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Irreducible
 import Mathlib.Algebra.CharP.Two
 import TauCeti.RepresentationTheory.Induction.Permutation
 import TauCeti.RepresentationTheory.OfMulAction
+import TauCeti.RepresentationTheory.Quotient
 
 /-!
 # The standard representation of the symmetric group
@@ -57,8 +58,8 @@ arbitrary `z` produces all the others, and those differences span.
   lattice of subrepresentations of `k[α]` over any division ring.
 * `TauCeti.isIrreducible_standardRepresentation`: over a field, the standard representation is
   irreducible under the cardinality and characteristic hypotheses above.
-* `TauCeti.char_standardRepresentation`: for nonempty `α` over any commutative ring, its character
-  is the character of `k[α]` less `1`.
+* `TauCeti.char_standardRepresentation`: for finite nonempty `α` over any commutative ring,
+  the standard character is the character of `k[α]` less `1`.
 * `TauCeti.char_standardRepresentation_fin_three`: for `α = Fin 3` the character is `2` at the
   identity, `0` at the transpositions and `-1` at the three-cycles, over every commutative ring.
 * `TauCeti.nonempty_equiv_trivial_standardRepresentation_iff`: over a nontrivial semiring, the
@@ -159,8 +160,8 @@ section Character
 
 variable {k : Type*} [CommRing k]
 
-/-- **The character of the standard representation** is the character of the permutation
-representation `k[α]` less `1`. For nonempty `α` the coefficient sum maps `k[α]` onto the
+/-- For finite nonempty `α`, **the character of the standard representation** is the character
+of the permutation representation `k[α]` less `1`. The coefficient sum maps `k[α]` onto the
 trivial representation on `k`, whose character is `1`. Additivity of trace gives the formula
 even when `|α|` is not a unit in `k` and the invariant line does not complement the kernel. -/
 @[simp]
@@ -350,8 +351,8 @@ theorem nonempty_equiv_trivial_standardRepresentation_iff [Semiring k] [Nontrivi
   classical
   constructor
   · rintro ⟨e⟩
-    have hg (g : Equiv.Perm α) : standardRepresentation k α g = 1 :=
-      MonoidHom.mem_ker.mp (e.ker_eq.le (MonoidHom.mem_ker.mpr rfl))
+    have hg (g : Equiv.Perm α) : standardRepresentation k α g = 1 := by
+      simp only [← MonoidHom.mem_ker, ← e.ker_eq, Representation.ker_trivial, Subgroup.mem_top]
     let v : MonoidAlgebra k α := e 1
     have hv : v ≠ 0 :=
       Submodule.coe_eq_zero.not.mpr (e.toLinearEquiv.map_ne_zero_iff.mpr one_ne_zero)
@@ -367,11 +368,12 @@ theorem nonempty_equiv_trivial_standardRepresentation_iff [Semiring k] [Nontrivi
     obtain ⟨hcard, h2⟩ := card_eq_two_and_add_self_eq_zero_of_standardRepresentation_eq_one
       (hg (Equiv.swap x y)) (x := x) (by simpa using (Finset.mem_erase.mp hy).1) ha hs
     -- All coefficients of `e 1` agree, so `e (1 + 1) = 0`.
-    have hfix (g : Equiv.Perm α) : Representation.ofMulAction k (Equiv.Perm α) α g v = v :=
-      congrArg Subtype.val (LinearMap.congr_fun (hg g) (e 1))
+    have hfix (g : Equiv.Perm α) : Representation.ofMulAction k (Equiv.Perm α) α g v = v := by
+      simpa only [coe_standardRepresentation_apply, one_apply_eq_self] using
+        congrArg Subtype.val (LinearMap.congr_fun (hg g) (e 1))
     refine ⟨hcard, EquivLike.injective e (Subtype.ext ?_)⟩
-    rw [← one_add_one_eq_two, map_add, map_zero]
-    change v + v = 0
+    suffices v + v = 0 by
+      rwa [← one_add_one_eq_two, map_add, map_zero, Submodule.coe_add, Submodule.coe_zero]
     ext z
     have hz : v.coeff z = v.coeff x := by
       simpa [Equiv.Perm.smul_def] using coeff_smul_of_forall_ofMulAction_eq hfix (Equiv.swap x z) x
@@ -408,7 +410,7 @@ theorem standardRepresentation_injective_iff [Ring k] [Nontrivial k] :
     obtain ⟨e⟩ := nonempty_equiv_trivial_standardRepresentation_iff.mpr hh
     obtain ⟨x, y, hxy, -⟩ := Nat.card_eq_two_iff.mp hh.1
     have := nontrivial_of_ne x y hxy
-    rw [← MonoidHom.ker_eq_bot_iff, ← e.ker_eq, Representation.trivial, MonoidHom.ker_one] at h
+    rw [← MonoidHom.ker_eq_bot_iff, ← e.ker_eq, Representation.ker_trivial] at h
     exact top_ne_bot h
   · rw [injective_iff_map_eq_one]
     intro h g hg

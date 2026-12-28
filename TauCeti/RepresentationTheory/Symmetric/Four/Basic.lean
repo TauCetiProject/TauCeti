@@ -60,9 +60,10 @@ section Defn
 
 variable (k : Type*)
 
-/-- **The two-dimensional representation `E` of `S₄`**: the standard representation of `S₃` on
+/-- **The matching representation `E` of `S₄`**: the standard representation of `S₃` on
 the sum-zero vectors of `k[Fin 3]`, pulled back along the action
-`TauCeti.symmetricGroupFourMatchingHom` of `S₄` on the three perfect matchings of `Fin 4`. -/
+`TauCeti.symmetricGroupFourMatchingHom` of `S₄` on the three perfect matchings of `Fin 4`.
+Over a field, `E` has dimension two. -/
 noncomputable def symmetricGroupFourTwoDimensionalRepresentation [Semiring k] :
     Representation k (Perm (Fin 4))
       (augmentationSubrepresentation k (Perm (Fin 3)) (Fin 3)).toSubmodule :=
