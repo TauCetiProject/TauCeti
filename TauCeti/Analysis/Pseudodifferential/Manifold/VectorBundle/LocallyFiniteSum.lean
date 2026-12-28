@@ -34,6 +34,8 @@ and near a point the sum is the finite sum of the `Pᵢ` whose sets `Sᵢ` come 
 
 ## Main results
 
+* `TauCeti.locallyFinite_smul_apply_ne_zero`: operators multiplied on the left by functions with
+  locally finite supports have locally finite sums.
 * `TauCeti.isSectionProperlySupported_locallyFiniteSum`: a locally finite sum of operators with
   outputs in compact sets `Sᵢ`, each only seeing its input near `Sᵢ`, is properly supported.
 * `TauCeti.exists_isSectionProperlySupported_locallyFiniteSum`: operators attached to the pieces
@@ -76,6 +78,17 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [VectorBundle ℝ W F] [VectorBundle ℂ W F] {ι : Type*}
   {P : ι → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
   {hP : ∀ s, LocallyFinite fun i ↦ {x | P i s x ≠ 0}} {S : ι → Set M}
+
+/-- Operators `Tᵢ` between bundles multiplied on the left by functions `gᵢ` with locally finite
+supports have locally finite sums: the sets where `(gᵢ Tᵢ) s` does not vanish form a locally finite
+family. -/
+theorem locallyFinite_smul_apply_ne_zero {g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hg : LocallyFinite fun i ↦ tsupport (g i))
+    (T : ι → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    LocallyFinite fun i ↦ {x | (g i • T i) s x ≠ 0} :=
+  hg.subset fun i x hx ↦ subset_tsupport _ fun h ↦ hx <| by
+    rw [LinearMap.smul_apply, ContMDiffSection.smul_apply_of_normedAlgebra, h, zero_smul]
 
 /-- **Locally finite sums are properly supported.** A locally finite sum of operators `Pᵢ` between
 bundles, with outputs supported in compact sets `Sᵢ` forming a locally finite family and each only

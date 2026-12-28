@@ -80,7 +80,7 @@ any scalar operators `Aᵢⱼₖ` with these principal symbols).
 
 On a σ-compact manifold the partition of unity `ρᵢ` is infinite but locally finite, and the cutoffs
 `θᵢ` have compact supports forming a locally finite family
-(`TauCeti.exists_smoothPartitionOfUnity_cutoff_eq_one_on_tsupport`). With `Aᵢⱼₖ = Q₀(sᵢⱼₖ)` for a
+(`TauCeti.exists_smoothPartitionOfUnity_cutoff_eq_one_nhds_tsupport`). With `Aᵢⱼₖ = Q₀(sᵢⱼₖ)` for a
 linear quantization `Q₀` of the scalar readings `sᵢⱼₖ`, the operator over the `i`-th base sets
 (`TauCeti.frameSymbolQuantization`) has its outputs in the support of `θᵢ` and kills the sections
 vanishing there, so the locally finite sum `TauCeti.patchedSectionSymbolQuantization` is a classical
@@ -1361,7 +1361,7 @@ theorem exists_finsum_eq_one_cutoff_eq_one_on_tsupport_subset_baseSet [SigmaComp
         (∀ x, tsupport (θ x) ⊆ (trivializationAt W F x).baseSet) ∧
         (∀ x, HasCompactSupport (θ x)) ∧ (LocallyFinite fun x ↦ tsupport (θ x)) ∧
         (∀ x, ∀ y ∈ tsupport (ρ x), θ x y = 1) ∧ ∀ y, ∑ᶠ x, ρ x y = 1 := by
-  obtain ⟨ρ, θ, hθρ, hθc, hθt, hθf⟩ := exists_smoothPartitionOfUnity_cutoff_eq_one_on_tsupport
+  obtain ⟨ρ, θ, hθρ, hθc, hθt, hθf⟩ := exists_smoothPartitionOfUnity_cutoff_eq_one_nhds_tsupport
     𝓘(ℝ, CoordinateSpace n) (M := M)
     (U := fun x ↦ (trivializationAt V E x).baseSet ∩ (trivializationAt W F x).baseSet)
     fun x ↦ Filter.inter_mem ((trivializationAt V E x).open_baseSet.mem_nhds
@@ -1370,8 +1370,8 @@ theorem exists_finsum_eq_one_cutoff_eq_one_on_tsupport_subset_baseSet [SigmaComp
         (FiberBundle.mem_baseSet_trivializationAt W F x))
   refine ⟨fun x ↦ ρ x, θ, fun x y hy ↦ (hθt x (subset_tsupport _ ?_)).2,
     fun x ↦ (hθt x).trans inter_subset_left, fun x ↦ (hθt x).trans inter_subset_right, hθc, hθf,
-    hθρ, fun y ↦ ρ.sum_eq_one (mem_univ y)⟩
-  simp [hθρ x y hy]
+    fun x y hy ↦ (hθρ x).self_of_nhdsSet y hy, fun y ↦ ρ.sum_eq_one (mem_univ y)⟩
+  simp [(hθρ x).self_of_nhdsSet y hy]
 
 /-- **The principal symbol map is surjective on a σ-compact manifold**: every smooth positively
 homogeneous `Hom(E, F)`-valued symbol of degree `m` on the cotangent bundle is the principal

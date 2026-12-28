@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.TestFunction
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.Manifold.Composition
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame.Square
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Complex
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Topology.LocallyFinite.Basic
 
@@ -88,6 +89,8 @@ near a compact set, `s` is a finite sum of cut-off frame sections with smooth co
 
 * `TauCeti.IsSectionProperlySupported.exists_isCompact_forall_eqOn`: near a compact set, a properly
   supported operator only sees its input on a compact set.
+* `TauCeti.IsSectionProperlySupported.exists_hasCompactSupport_smul_comp_comp_smul_eq`: for a
+  compactly supported `f`, there is a compactly supported `θ` with `f P θ = f P`.
 * `TauCeti.isSectionProperlySupported_smul_comp_comp_smul`: compressions `s ↦ f · P (g s)` by
   compactly supported functions are properly supported.
 * `IsSectionProperlySupported.locallyFinite_setOf_mem_union_and_smul_comp_comp_smul_ne_zero`:
@@ -232,6 +235,10 @@ theorem IsSectionProperlySupported.smul (hP : IsSectionProperlySupported P) (c :
   rw [hc]
   exact hP.smul_left _
 
+theorem IsSectionProperlySupported.sub (hP : IsSectionProperlySupported P)
+    (hQ : IsSectionProperlySupported Q) : IsSectionProperlySupported (P - Q) := by
+  simpa [sub_eq_add_neg] using hP.add (hQ.smul (-1))
+
 /-- **Compressions by compactly supported functions are properly supported.** For complex-valued
 smooth functions `f` and `g` with compact supports, the operator `s ↦ f · P (g s)` is properly
 supported, whatever `P` is, with `K' = supp f ∪ supp g`. This is
@@ -329,6 +336,26 @@ theorem smul_comp_comp_smul_apply (f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M
     (f • (Q ∘ₗ (g • LinearMap.id))) s x = f x • Q (g • s) x := by
   simp only [LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.id_apply,
     ContMDiffSection.smul_apply_of_normedAlgebra]
+
+/-- **A properly supported operator between bundles localized on the left sees a compactly
+supported part of its input.** If `P` is properly supported and `f` is a compactly supported
+smooth function, there is a compactly supported smooth function `θ` with `f P θ = f P`: on the
+support of `f`, the outputs of `P` only depend on the inputs on a compact set, and `θ` equals `1`
+near it. This is `TauCeti.IsProperlySupported.exists_hasCompactSupport_mulLeft_comp_comp_mulLeft_eq`
+for operators between bundles. -/
+theorem IsSectionProperlySupported.exists_hasCompactSupport_smul_comp_comp_smul_eq [T2Space M]
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] (hP : IsSectionProperlySupported P)
+    {f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f) :
+    ∃ θ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport θ ∧
+      f • (P ∘ₗ (θ • LinearMap.id)) = f • P := by
+  obtain ⟨K', hK', hPK'⟩ := hP.exists_isCompact_forall_eqOn hf.isCompact
+  obtain ⟨θ, hθ, hθ1⟩ := hK'.exists_contMDiffMap_complex_one_nhds_hasCompactSupport
+    𝓘(ℝ, CoordinateSpace n)
+  refine ⟨θ, hθ, LinearMap.ext fun s ↦ ContMDiffSection.ext fun x ↦ ?_⟩
+  rw [smul_comp_comp_smul_apply, LinearMap.smul_apply, ContMDiffSection.smul_apply_of_normedAlgebra]
+  by_cases hx : x ∈ tsupport f
+  · rw [hPK' (θ • s) s (fun y hy ↦ by simp [hθ1.self_of_nhdsSet y hy]) x hx]
+  · simp [image_eq_zero_of_notMem_tsupport hx]
 
 variable {ι : Type*} {g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
 

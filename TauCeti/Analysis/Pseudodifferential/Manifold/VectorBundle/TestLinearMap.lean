@@ -1,0 +1,87 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Cutoff
+
+/-!
+# Properly supported operators between bundles on bundle tests
+
+Let `E`, `F` be complex vector bundles over a manifold `M` modelled on `ℝⁿ`. A properly supported
+operator `P : Γ(E) → Γ(F)` (`TauCeti.IsSectionProperlySupported`) sends compactly supported smooth
+sections of `E` to compactly supported smooth sections of `F`. So it acts on the bundle tests
+`TauCeti.BundleTest`, as a complex-linear map
+(`TauCeti.IsSectionProperlySupported.testLinearMap`) which is the action of `P` on the underlying
+sections (`TauCeti.IsSectionProperlySupported.toSection_testLinearMap`). No order, finiteness
+or σ-compactness assumption is needed; for a classical pseudodifferential operator this map is
+continuous for the test topologies, which is
+`TauCeti.BundleTest.sectionPseudodifferentialCLM`.
+
+## Main declarations
+
+* `TauCeti.IsSectionProperlySupported.testLinearMap`: the action on bundle tests of a properly
+  supported operator, with `TauCeti.IsSectionProperlySupported.testLinearMap_apply`.
+* `TauCeti.IsSectionProperlySupported.toSection_testLinearMap`: it is the action of the operator on
+  the underlying sections, with the composed form
+  `TauCeti.IsSectionProperlySupported.toSection_comp_testLinearMap`.
+-/
+
+public section
+
+noncomputable section
+
+open Bundle ContMDiffSection
+open scoped ContDiff Manifold
+
+namespace TauCeti
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
+  [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
+  [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
+  [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, TopologicalSpace (F x)] [FiberBundle W F]
+  [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+
+/-- **Properly supported operators act on bundle tests.** A properly supported operator
+`P : Γ(E) → Γ(F)` sends compactly supported smooth sections of `E` to compactly supported smooth
+sections of `F`. This is the resulting complex-linear map; no order of `P` is assumed. -/
+def IsSectionProperlySupported.testLinearMap (hP : IsSectionProperlySupported P) :
+    BundleTest 𝓘(ℝ, CoordinateSpace n) V E →ₗ[ℂ] BundleTest 𝓘(ℝ, CoordinateSpace n) W F where
+  toFun s := BundleTest.ofCompactlySupported _ W F ⟨P (BundleTest.toSection ℂ _ V E s), by
+    obtain ⟨K', hK', hPK, -⟩ :=
+      isSectionProperlySupported_iff.1 hP _ (BundleTest.isCompact_tsupport_toSection (𝕜 := ℂ) s)
+    exact mem_compactlySupported.2
+      (hK'.of_isClosed_subset (P _).isClosed_tsupport (hPK _ subset_rfl))⟩
+  map_add' s t := BundleTest.ext fun x ↦ by simp
+  map_smul' c s := BundleTest.ext fun x ↦ by simp
+
+@[simp]
+theorem IsSectionProperlySupported.testLinearMap_apply (hP : IsSectionProperlySupported P)
+    (s : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) (x : M) :
+    hP.testLinearMap s x = P (BundleTest.toSection ℂ _ V E s) x := by
+  simp [testLinearMap]
+
+/-- The underlying section of the image of a bundle test `s` under a properly supported operator `P`
+is `P` applied to the underlying section of `s`. -/
+@[simp]
+theorem IsSectionProperlySupported.toSection_testLinearMap (hP : IsSectionProperlySupported P)
+    (s : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) :
+    BundleTest.toSection ℂ _ W F (hP.testLinearMap s) = P (BundleTest.toSection ℂ _ V E s) :=
+  ContMDiffSection.ext fun x ↦ by simp
+
+/-- The action of a properly supported operator `P` on bundle tests is the action of `P` on the
+underlying sections. -/
+theorem IsSectionProperlySupported.toSection_comp_testLinearMap
+    (hP : IsSectionProperlySupported P) :
+    BundleTest.toSection ℂ _ W F ∘ₗ hP.testLinearMap = P ∘ₗ BundleTest.toSection ℂ _ V E :=
+  LinearMap.ext hP.toSection_testLinearMap
+
+end TauCeti
