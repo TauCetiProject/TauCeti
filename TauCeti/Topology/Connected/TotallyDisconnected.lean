@@ -71,7 +71,7 @@ theorem TotallyDisconnectedSpace.of_continuous_smul {G M : Type*} [TopologicalSp
     [TopologicalSpace M] [SMul G M] [FaithfulSMul G M] [TotallyDisconnectedSpace M]
     (hcont : ∀ x : M, Continuous fun g : G ↦ g • x) : TotallyDisconnectedSpace G :=
   .of_injective_continuous_apply (fun g x ↦ g • x)
-    (fun _ _ h ↦ FaithfulSMul.eq_of_smul_eq_smul (congrFun h)) hcont
+    smul_left_injective' hcont
 
 /-- The universe lift of a totally disconnected space is totally disconnected. -/
 instance ULift.totallyDisconnectedSpace {X : Type u} [TopologicalSpace X]

@@ -146,25 +146,26 @@ has norm less than one, for example a division ring of characteristic `p`. Let a
 If a subgroup `P` satisfies `‖ρ g x / x - 1‖ < 1` for all `g ∈ P` and all `x ≠ 0`,
 then `P` is pro-`p`. -/
 theorem isProP_of_norm_map_div_self_sub_one_lt_one {p : ℕ} (hp : p.Prime) {C : Type*}
-    [NormedDivisionRing C] [IsUltrametricDist C] (hpC : ‖(p : C)‖ < 1) (ρ : G →* (C ≃+* C))
+    [NormedDivisionRing C] (hpC : ‖(p : C)‖ < 1) (ρ : G →* (C ≃+* C))
     (hρ : Function.Injective ρ) (hcont : ∀ x : C, Continuous fun g : G ↦ ρ g x)
     {P : Subgroup G} (hP : ∀ g ∈ P, ∀ x : C, x ≠ 0 → ‖ρ g x / x - 1‖ < 1) : IsProP p P := by
+  have : IsUltrametricDist C :=
+    IsUltrametricDist.isUltrametricDist_of_norm_natCast_le_one hp.one_lt hpC.le
   have : Fact p.Prime := ⟨hp⟩
   have : TotallyDisconnectedSpace G := .of_injective_continuous_apply
-    (fun g x ↦ ρ g x) (fun _ _ h ↦ hρ (RingEquiv.ext (congrFun h))) hcont
+    (fun g x ↦ ρ g x) (DFunLike.coe_injective.comp hρ) hcont
   let _ : MulSemiringAction G C := MulSemiringAction.compHom C ρ
   -- This is the definition of the action.
   have hsmul (g : P.topologicalClosure) (x : C) : g • x = ρ (g : G) x := rfl
-  have : FaithfulSMul G C := ⟨fun {g h} hgh ↦ hρ (RingEquiv.ext hgh)⟩
+  have : FaithfulSMul G C := ⟨fun {g h} hgh ↦ (DFunLike.coe_injective.comp hρ) (funext hgh)⟩
   -- Open balls are closed, so the bound extends to the closure of `P`, which is compact.
   rw [← P.isProP_topologicalClosure_iff]
   have hP' (g : G) (hg : g ∈ P.topologicalClosure) (x : C) (hx : x ≠ 0) :
       ‖ρ g x / x - 1‖ < 1 := by
-    have hcl : IsClosed ((fun g : G ↦ ρ g x / x) ⁻¹' Metric.ball 1 1) :=
-      (IsUltrametricDist.isClosed_ball 1 1).preimage ((hcont x).div_const x)
-    have hsub : (P : Set G) ⊆ (fun g : G ↦ ρ g x / x) ⁻¹' Metric.ball 1 1 := fun g hg ↦
-      Set.mem_preimage.mpr (mem_ball_iff_norm.mpr (hP g hg x hx))
-    exact mem_ball_iff_norm.mp (Set.mem_preimage.mp (closure_minimal hsub hcl hg))
+    have hsub : Set.MapsTo (fun g : G ↦ ρ g x / x) P (Metric.ball 1 1) :=
+      fun g hg ↦ mem_ball_iff_norm.mpr (hP g hg x hx)
+    exact mem_ball_iff_norm.mp
+      (hsub.closure_left ((hcont x).div_const x) (IsUltrametricDist.isClosed_ball 1 1) hg)
   have : CompactSpace P.topologicalClosure :=
     isCompact_iff_compactSpace.mp P.isClosed_topologicalClosure.isCompact
   refine isProP_of_norm_smul_sub_lt (M := C) (fun q hq hne x ↦ ?_) (fun x ↦ ?_) fun g x hx ↦ ?_
@@ -183,12 +184,14 @@ If the prime `p` has norm less than one and `g` acts trivially on leading terms,
 compact closed cyclic subgroup is pro-`p`. -/
 theorem isProP_closedZpowers_of_norm_map_div_self_sub_one_lt_one
     {p : ℕ} (hp : p.Prime) {C : Type*}
-    [NormedDivisionRing C] [IsUltrametricDist C] (hpC : ‖(p : C)‖ < 1)
+    [NormedDivisionRing C] (hpC : ‖(p : C)‖ < 1)
     (ρ : G →* (C ≃+* C)) (hρ : Function.Injective ρ)
     (hcont : ∀ x : C, Continuous fun a : G ↦ ρ a x) (g : G)
     (hc : IsCompact (closedZpowers g : Set G))
     (hg : ∀ x : C, x ≠ 0 → ‖ρ g x / x - 1‖ < 1) :
     IsProP p (closedZpowers g) := by
+  have : IsUltrametricDist C :=
+    IsUltrametricDist.isUltrametricDist_of_norm_natCast_le_one hp.one_lt hpC.le
   let H := closedZpowers g
   let a : H := ⟨g, mem_closedZpowers g⟩
   let σ := ρ.comp H.subtype
@@ -197,7 +200,7 @@ theorem isProP_closedZpowers_of_norm_map_div_self_sub_one_lt_one
   have he : ∀ x : C, Continuous fun b : H ↦ σ b x :=
     fun x ↦ (hcont x).comp continuous_subtypeVal
   have : TotallyDisconnectedSpace H := .of_injective_continuous_apply
-    (fun b x ↦ σ b x) (fun _ _ h ↦ hi (RingEquiv.ext (congrFun h))) he
+    (fun b x ↦ σ b x) (DFunLike.coe_injective.comp hi) he
   have hz : Subgroup.zpowers a ≤ (wildAutomorphisms C).comap σ :=
     Subgroup.zpowers_le.mpr (mem_wildAutomorphisms_iff_norm_div_sub_one_lt_one.mpr hg)
   have hP : IsProP p (Subgroup.zpowers a) :=
@@ -206,8 +209,7 @@ theorem isProP_closedZpowers_of_norm_map_div_self_sub_one_lt_one
   have htop : IsProP p (⊤ : Subgroup H) := by
     rw [← topologicallyGenerates_closedZpowers g]
     exact hP.topologicalClosure
-  exact htop.of_surjective (Subgroup.topEquiv (G := H)).toMonoidHom
-    continuous_subtypeVal (Subgroup.topEquiv (G := H)).surjective
+  exact htop.of_equiv Subgroup.topContinuousMulEquiv
 
 omit [CompactSpace G] in
 open Filter Topology in
@@ -216,12 +218,14 @@ normed division ring. If the prime `p` has norm less than one and `g` acts trivi
 terms with compact cyclic closure, the powers `g ^ (p ^ n)` converge pointwise to the identity. -/
 theorem tendsto_pow_pow_apply_of_norm_map_div_self_sub_one_lt_one
     {p : ℕ} (hp : p.Prime) {C : Type*}
-    [NormedDivisionRing C] [IsUltrametricDist C] (hpC : ‖(p : C)‖ < 1)
+    [NormedDivisionRing C] (hpC : ‖(p : C)‖ < 1)
     (ρ : G →* (C ≃+* C))
     (hcont : ∀ x : C, Continuous fun a : G ↦ ρ a x) (g : G)
     (hc : IsCompact (closedZpowers g : Set G))
     (hg : ∀ x : C, x ≠ 0 → ‖ρ g x / x - 1‖ < 1) (x : C) :
     Tendsto (fun n : ℕ ↦ ρ (g ^ p ^ n) x) atTop (𝓝 x) := by
+  have : IsUltrametricDist C :=
+    IsUltrametricDist.isUltrametricDist_of_norm_natCast_le_one hp.one_lt hpC.le
   let H := closedZpowers g
   let a : H := ⟨g, mem_closedZpowers g⟩
   let σ := ρ.comp H.subtype
@@ -235,7 +239,7 @@ theorem tendsto_pow_pow_apply_of_norm_map_div_self_sub_one_lt_one
       (hcont y).comp (continuous_subtypeVal (p := fun g : G ↦ g ∈ H))
   have hi := QuotientGroup.kerLift_injective σ
   have : TotallyDisconnectedSpace (H ⧸ σ.ker) := .of_injective_continuous_apply
-    (fun b y ↦ QuotientGroup.kerLift σ b y) (fun _ _ h ↦ hi (RingEquiv.ext (congrFun h))) he
+    (fun b y ↦ QuotientGroup.kerLift σ b y) (DFunLike.coe_injective.comp hi) he
   let q := QuotientGroup.mk' σ.ker a
   have hq : IsCompact (closedZpowers q : Set (H ⧸ σ.ker)) :=
     (isClosed_closedZpowers q).isCompact

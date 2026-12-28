@@ -38,7 +38,8 @@ the image of each nonzero element to that element differs from one by norm less 
 ## Main results
 
 * `TauCeti.wildAutomorphisms`: the subgroup preserving all leading terms in an ultrametric
-  division ring. Membership is equivalent to the strict bound on `‖b y / y - 1‖` for every `y ≠ 0`.
+  normed ring. For a normed division ring, membership is equivalent to the strict bound on
+  `‖b y / y - 1‖` for every `y ≠ 0`.
 
 ## References
 
@@ -134,8 +135,8 @@ theorem AddMonoidHomClass.isometry_of_norm_div_sub_one_lt {K : Type*} [NormedDiv
 
 namespace TauCeti
 
-/-- Division ring automorphisms that preserve the leading term of every nonzero element. -/
-def wildAutomorphisms (C : Type*) [NormedDivisionRing C] [IsUltrametricDist C] :
+/-- Ring automorphisms that preserve the leading term of every nonzero element. -/
+def wildAutomorphisms (C : Type*) [NormedRing C] [IsUltrametricDist C] :
     Subgroup (C ≃+* C) where
   carrier := {b | ∀ y : C, y ≠ 0 → ‖b y - y‖ < ‖y‖}
   one_mem' := by
@@ -152,11 +153,11 @@ def wildAutomorphisms (C : Type*) [NormedDivisionRing C] [IsUltrametricDist C] :
     rw [max_lt_iff, dist_eq_norm, dist_eq_norm]
     refine ⟨?_, hcy⟩
     rw [he]
-    exact hb _ ((map_ne_zero _).mpr hy)
+    exact hb _ (c.map_ne_zero_iff.mpr hy)
   inv_mem' := by
     intro b hb y hy
     rw [RingAut.inv_apply]
-    have hby := hb (b.symm y) ((map_ne_zero _).mpr hy)
+    have hby := hb (b.symm y) (b.symm.map_ne_zero_iff.mpr hy)
     rw [RingEquiv.apply_symm_apply] at hby
     have he := IsUltrametricDist.norm_eq_of_norm_sub_lt_left
       ((norm_sub_rev _ _).trans_lt hby)
@@ -165,7 +166,7 @@ def wildAutomorphisms (C : Type*) [NormedDivisionRing C] [IsUltrametricDist C] :
 
 /-- The leading-term criterion for membership in the wild subgroup. -/
 @[simp]
-theorem mem_wildAutomorphisms_iff {C : Type*} [NormedDivisionRing C] [IsUltrametricDist C]
+theorem mem_wildAutomorphisms_iff {C : Type*} [NormedRing C] [IsUltrametricDist C]
     {b : C ≃+* C} : b ∈ wildAutomorphisms C ↔ ∀ y : C, y ≠ 0 → ‖b y - y‖ < ‖y‖ :=
   Iff.rfl
 
