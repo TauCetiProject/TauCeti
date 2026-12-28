@@ -186,6 +186,15 @@ public section
 
 namespace TauCeti
 
+/-- Translating by `a⁻¹ - 1` and scaling by a positive `a` preserves the strict unit bound. -/
+theorem mul_add_inv_sub_one_lt_one_iff {R : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] {a : R} (ha : 0 < a) (t : R) :
+    a * (t + (a⁻¹ - 1)) < 1 ↔ t < 1 := by
+  have hscale : a * (t + (a⁻¹ - 1)) = a * (t - 1) + 1 := by
+    field_simp
+    ring
+  rw [hscale, add_lt_iff_neg_right, ← mul_zero a, mul_lt_mul_iff_right₀ ha, sub_neg]
+
 /-- A bound on a coefficient gives a quadratic bound on the absolute value of its product
 with two scalars. -/
 theorem abs_mul_mul_le_half_mul_add_sq_of_abs_le {R : Type*} [Field R] [LinearOrder R]

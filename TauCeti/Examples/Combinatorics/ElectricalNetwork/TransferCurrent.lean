@@ -263,6 +263,10 @@ theorem voltage_weightedTriangle_zero_two :
 def edgesTriangle : Fin 3 → Fin 3 × Fin 3 :=
   ![(0, 1), (1, 2), (0, 2)]
 
+/-- The entries of the list of edges of the triangle. -/
+theorem edgesTriangle_def : edgesTriangle = ![(0, 1), (1, 2), (0, 2)] :=
+  (rfl)
+
 /-- **The transfer-current matrix of the weighted triangle**: for the edges `(0, 1)`, `(1, 2)`
 and `(0, 2)`, the matrix `(Y(e_i, e_j))` has rows `(5, -6, 6)/11`, `(-3, 8, 3)/11` and
 `(2, 2, 9)/11`. -/
@@ -271,7 +275,7 @@ theorem transferCurrent_weightedTriangle :
       !![5 / 11, -6 / 11, 6 / 11; -3 / 11, 8 / 11, 3 / 11; 2 / 11, 2 / 11, 9 / 11] := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    norm_num [edgesTriangle, transferCurrent_apply, voltage_weightedTriangle_zero_one,
+    norm_num [edgesTriangle_def, transferCurrent_apply, voltage_weightedTriangle_zero_one,
       voltage_weightedTriangle_one_two, voltage_weightedTriangle_zero_two, weightedTriangle_cond]
 
 /-- On the weighted triangle `Y((0, 1), (1, 2)) = -6/11` while `Y((1, 2), (0, 1)) = -3/11`: the
@@ -280,7 +284,7 @@ theorem transferCurrent_weightedTriangle_zero_one_one_two :
     weightedTriangle.transferCurrent (0, 1) (1, 2) = -6 / 11 ∧
       weightedTriangle.transferCurrent (1, 2) (0, 1) = -3 / 11 := by
   have h := congrFun₂ transferCurrent_weightedTriangle
-  exact ⟨by simpa [edgesTriangle] using h 0 1, by simpa [edgesTriangle] using h 1 0⟩
+  exact ⟨by simpa [edgesTriangle_def] using h 0 1, by simpa [edgesTriangle_def] using h 1 0⟩
 
 /-- **The reciprocity law on the weighted triangle**: `c(0, 1) Y((0, 1), (1, 2)) = 1 · (-6/11)`
 equals `c(1, 2) Y((1, 2), (0, 1)) = 2 · (-3/11)`. -/

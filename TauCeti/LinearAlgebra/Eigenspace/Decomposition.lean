@@ -17,7 +17,7 @@ import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Eigenspace.Aeval
 import TauCeti.LinearAlgebra.Eigenspace.Intertwining
-import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
@@ -237,15 +237,9 @@ theorem scalarOn_mem_adjoin_singleton (F : End K V) (hF : IsIntegral K F) (s : K
         (hp ⟨μ, Multiset.mem_toFinset.mpr ((mem_roots (minpoly.ne_zero hF)).mpr hμ)⟩)
     · rw [rootMultiplicity_eq_zero hμ, pow_zero]
       exact one_dvd _
-  -- The complementary factor is coprime to every power of X - μ.
-  obtain ⟨q, hq, hn⟩ := (minpoly K F).exists_eq_pow_rootMultiplicity_mul_and_not_dvd
-    (minpoly.ne_zero hF) μ
-  have ha := minpoly.aeval K F
-  rw [hq] at ha
-  obtain ⟨k, _, hk⟩ := mem_genEigenspace.mp hv
-  rw [← genEigenspace_nat, genEigenspace_nat_eq_ker_aeval] at hk
-  have hz := ker_aeval_le_ker_aeval_of_isCoprime ha
-    ((irreducible_X_sub_C μ).coprime_iff_not_dvd.mpr hn).pow_left hk
+  have hz : v ∈ LinearMap.ker (aeval F ((X - C μ) ^ (minpoly K F).rootMultiplicity μ)) := by
+    rw [← genEigenspace_nat_eq_ker_aeval, ← maxGenEigenspace_eq_genEigenspace_rootMultiplicity hF]
+    exact hv
   have heq := aeval_apply_eq_zero_of_dvd hdiv (LinearMap.mem_ker.mp hz)
   simpa only [map_sub, aeval_C, LinearMap.sub_apply, Module.algebraMap_end_apply, sub_eq_zero]
     using heq

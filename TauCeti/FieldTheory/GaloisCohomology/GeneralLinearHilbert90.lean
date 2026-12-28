@@ -10,6 +10,8 @@ public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 public import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.LinearAlgebra.Matrix.Basis
+import TauCeti.Algebra.Ring.Action.End
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.RepresentationTheory.GaloisDescent.FiniteIndex
 import TauCeti.RepresentationTheory.GaloisDescent.Span
 
@@ -48,22 +50,11 @@ section TwistedRepresentation
 variable {G L n : Type*} [Group G] [Field L] [MulSemiringAction G L] [Fintype n] [DecidableEq n]
   {c : G → GL n L}
 
-private theorem coe_mul_of_cocycle
-    (hc : ∀ g h, c (g * h) =
-      c g * GeneralLinearGroup.map (MulSemiringAction.toRingHom G L g) (c h)) (g h : G) :
-    (c (g * h) : Matrix n n L) =
-      c g * (c h : Matrix n n L).map (MulSemiringAction.toRingHom G L g) := by
-  rw [hc, Units.val_mul]
-  ext i j
-  simp
-
 private theorem apply_one_of_cocycle
     (hc : ∀ g h, c (g * h) =
       c g * GeneralLinearGroup.map (MulSemiringAction.toRingHom G L g) (c h)) : c 1 = 1 := by
-  have h : c 1 = c 1 * c 1 := by
-    ext i j
-    simpa [Matrix.mul_apply] using congrFun₂ (coe_mul_of_cocycle hc 1 1) i j
-  exact left_eq_mul.mp h
+  simpa only [one_mul, TauCeti.MulSemiringAction.toRingHom_one, GeneralLinearGroup.map_id,
+    MonoidHom.id_apply, left_eq_mul] using hc 1 1
 
 /-- The semilinear action `g ↦ (v ↦ c g *ᵥ (g • v))` on `n → L`, twisted by the cocycle `c`. -/
 private def twistedRepresentation (R : Type*) [CommRing R] [Algebra R L] [SMulCommClass G R L]
@@ -79,7 +70,8 @@ private def twistedRepresentation (R : Type*) [CommRing R] [Algebra R L] [SMulCo
         (c h : Matrix n n L).map (MulSemiringAction.toRingHom G L g) *ᵥ ((g * h) • v) := by
       rw [mul_smul]
       exact funext ((MulSemiringAction.toRingHom G L g).map_mulVec (c h : Matrix n n L) (h • v))
-    simp [coe_mul_of_cocycle hc, hmap, mulVec_mulVec]
+    simp only [hc g h, Units.val_mul, GeneralLinearGroup.val_map_apply]
+    simp [hmap, mulVec_mulVec]
 
 private theorem twistedRepresentation_apply (R : Type*) [CommRing R] [Algebra R L]
     [SMulCommClass G R L]
@@ -154,25 +146,11 @@ theorem exists_mul_map_eq_of_isLocallyConstant_generalLinearGroup_cocycle {k L n
   obtain ⟨E, hE, hfix⟩ := (krullTopology_mem_nhds_one_iff k L _).mp hv
   let := hE
   let U := E.fixingSubgroup
-  have : Finite (Gal(L/k) ⧸ U) := by
-    let f : Gal(L/k) ⧸ U → (E →ₐ[k] L) := fun x ↦ x.out.toAlgHom.comp E.val
-    apply Finite.of_injective f
-    intro x y h
-    rw [← Quotient.out_eq x, ← Quotient.out_eq y]
-    apply QuotientGroup.eq.mpr
-    apply (IntermediateField.mem_fixingSubgroup_iff E _).mpr
-    intro z hz
-    have hz' : x.out z = y.out z := DFunLike.congr_fun h ⟨z, hz⟩
-    rw [AlgEquiv.mul_apply, ← hz', AlgEquiv.aut_inv, AlgEquiv.symm_apply_apply]
-  have : U.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
-  have : (U.comap (MonoidHom.id _)).FiniteIndex := by simpa only [Subgroup.comap_id]
+  have : U.FiniteIndex := IntermediateField.finiteIndex_fixingSubgroup E
   refine mem_span_invariants_of_finiteIndex (MonoidHom.id _) U ?_
     (twistedRepresentation_smul k hc) ?_
-  · intro g hg
-    apply (IntermediateField.mem_fixingSubgroup_iff E _).mpr
-    intro z hz
-    exact (mem_fixingSubgroup_iff Gal(L/k)).mp hg z fun u ↦
-      (IntermediateField.mem_fixingSubgroup_iff E _).mp u.property z hz
+  · exact IntermediateField.fixingSubgroup_le
+      ((IntermediateField.le_fixedField_iff_le_fixingSubgroup U E).2 le_rfl)
   · intro g hg
     have hg' : g ∈ U := hg
     rw [twistedRepresentation_apply, hfix hg', apply_one_of_cocycle hc, Units.val_one, one_mulVec]

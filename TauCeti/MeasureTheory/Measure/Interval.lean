@@ -49,6 +49,8 @@ longer windows linearly in their length, and so makes the measure locally finite
   intervals with endpoints `±δx` tends to the total mass of a finite real measure when `δ > 0`.
 * `MeasureTheory.tendsto_measureReal_Ioi_atBot`: the real mass of the ray `(x, ∞)` tends to
   the total mass of a finite measure as `x → -∞`.
+* `MeasureTheory.Measure.tendsto_measureReal_Iic_atTop`: the real mass of the ray `(-∞, x]` of a
+  finite measure tends to the total mass as `x → ∞`.
 * `MeasureTheory.Measure.tendsto_measureReal_Ioi_atTop`,
   `MeasureTheory.Measure.tendsto_rpow_mul_measureReal_Ioi_of_nonpos`: the real mass
   `μ.real (Ioi x)` of the open right tail of a measure tends to `0` (infinite right tails have
@@ -224,6 +226,12 @@ theorem tendsto_measureReal_Ioi_atBot [NoMinOrder α] (μ : Measure α) [IsFinit
   rw [iUnion_Ioi] at h
   simp only [measureReal_def]
   exact (ENNReal.tendsto_toReal (measure_ne_top μ univ)).comp h
+
+/-- For a finite measure, the real mass of `(-∞, x]` tends to the total real mass as `x → ∞`. -/
+theorem Measure.tendsto_measureReal_Iic_atTop {α : Type*} [Preorder α] [MeasurableSpace α]
+    [(atTop : Filter α).IsCountablyGenerated] (μ : Measure α) [IsFiniteMeasure μ] :
+    Tendsto (fun x ↦ μ.real (Iic x)) atTop (𝓝 (μ.real univ)) :=
+  (ENNReal.tendsto_toReal (measure_ne_top μ univ)).comp (tendsto_measure_Iic_atTop μ)
 
 end Preorder
 
