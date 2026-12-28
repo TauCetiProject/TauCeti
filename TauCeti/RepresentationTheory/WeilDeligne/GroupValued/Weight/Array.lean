@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Point
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.RealCoweight
 public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Basic
-public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.WeightFiltration
+public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Weight.Filtration
 public import TauCeti.RepresentationTheory.WeilDeligne.WeightArray
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Bounds
 import TauCeti.Algebra.AlgebraicGroup.Representation.WeightCocharacter.Global
@@ -109,10 +109,8 @@ theorem finrank_eq_count_or_exists_finrank_lt_count
         (weightMultiset q ((D.algebraicComp M).r Φ)).count i₀ ∧
       ∀ i, i₀ < i → finrank E (l.cocharacterWeightSpace M (-i)) =
         (weightMultiset q ((D.algebraicComp M).r Φ)).count i := by
-  have hφ : ∀ w, D.φ w ∈ parabolic E l := (forall_φ_mem_parabolic_iff hV).2 fun w a ↦ by
-    simpa using h.le_comap_r w (-a)
-  have hN := (N_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff (D := D) (l := l) hV).2 fun a ↦ by
-    simpa using h.le_comap_N (-a)
+  have hφ := φ_mem_parabolic_of_hasPureGradedPieces hV h
+  have hN := N_mem_lieSubalgebra_of_hasPureGradedPieces hV h
   have hM := hasPureGradedPieces_weightFiltration hH hq hV h M
   have hmono : Monotone fun i ↦ l.weightFiltration M (-i) := fun _ _ hij ↦
     l.weightFiltration_antitone M (neg_le_neg hij)
@@ -122,7 +120,8 @@ theorem finrank_eq_count_or_exists_finrank_lt_count
   exact (WeilDeligneParameter.forall_gradedPiece_N_eq_zero_or_exists_finrank_lt hmono
     hM.isPure_gradedPiece hΦ).imp_left
       (WeilDeligneParameter.forall_gradedPiece_N_eq_zero_iff_forall_finrank_eq hmono
-        (a := -a) (b := -b) (by simpa using ha) (by simpa using hb) hM.isPure_gradedPiece hΦ).1
+        (a := -a) (b := -b) (by simpa only [neg_neg] using ha)
+        (by simpa only [neg_neg] using hb) hM.isPure_gradedPiece hΦ).1
 
 end Cocharacter
 
@@ -135,6 +134,16 @@ variable [IsAlgClosed E] {q' : ℝ} {F : ℤ → Submodule E V} {a₀ b₀ : ℤ
   (hV : Comodule.IsFaithful (k := E) (H := H) (V := V)) (hF : Monotone F) (ha₀ : F a₀ = ⊥)
   (hb₀ : F b₀ = ⊤) (hγ : IsGradedPure q' 0 F (Comodule.basePointsRepresentation V γ))
   (h : (D.algebraicComp V).HasPureGradedPieces F)
+
+include hF ha₀ hb₀ hγ h in
+/-- The filtration `F` is the filtration of the inverse of the weight cocharacter of `γ`, which
+therefore has pure graded pieces. -/
+private theorem hasPureGradedPieces_weightFiltration_weightCocharacter (hmix : IsMixedPoint q' γ) :
+    (D.algebraicComp V).HasPureGradedPieces fun i ↦
+      hmix.weightCocharacter.oppositeCocharacter.weightFiltration V (-i) := by
+  simpa only [hmix.weightFiltration_oppositeCocharacter_weightCocharacter_of_isGradedPure
+    hF ha₀ hb₀ hγ, neg_neg, sub_zero] using h
+
 include hH hq hV hF ha₀ hb₀ hγ h
 
 /-- **The weight filtration of every representation has pure graded pieces.** Suppose that a
@@ -154,10 +163,8 @@ theorem hasPureGradedPieces_biSup_weightPart (M : Type u) [AddCommGroup M] [Modu
     exact (WeilDeligneParameter.hasPureGradedPieces_iff (by simp) (by simp)).2 fun i ↦
       WeilDeligneParameter.isPure_of_subsingleton _
   have hmix := hγ.isMixedPoint_of_isFaithful_of_monotone hV hq' hF ha₀ hb₀
-  have key := hasPureGradedPieces_weightFiltration (D := D)
-    (l := hmix.weightCocharacter.oppositeCocharacter) hH hq hV (by
-      simpa only [hmix.weightFiltration_oppositeCocharacter_weightCocharacter_of_isGradedPure
-        hF ha₀ hb₀ hγ, neg_neg, sub_zero] using h) M
+  have key := hasPureGradedPieces_weightFiltration hH hq hV
+    (hasPureGradedPieces_weightFiltration_weightCocharacter hF ha₀ hb₀ hγ h hmix) M
   simpa only [hmix.weightFiltration_oppositeCocharacter_weightCocharacter, neg_neg] using key
 
 /-- **The weight array in every representation is symmetric.** On a finite-dimensional
@@ -192,10 +199,8 @@ theorem count_weightMultiset_eq_or_exists_lt {Φ : W} (hΦ : deg Φ = Multiplica
       rw [Subsingleton.elim γ 1, Subsingleton.elim (D.φ Φ) 1, map_one, weightMultiset_one,
         weightMultiset_one]
   have hmix := hγ.isMixedPoint_of_isFaithful_of_nontrivial hV hF ha₀ hb₀
-  have key := finrank_eq_count_or_exists_finrank_lt_count (D := D)
-    (l := hmix.weightCocharacter.oppositeCocharacter) hH hq hV (by
-      simpa only [hmix.weightFiltration_oppositeCocharacter_weightCocharacter_of_isGradedPure
-        hF ha₀ hb₀ hγ, neg_neg, sub_zero] using h) hΦ M
+  have key := finrank_eq_count_or_exists_finrank_lt_count hH hq hV
+    (hasPureGradedPieces_weightFiltration_weightCocharacter hF ha₀ hb₀ hγ h hmix) hΦ M
   have hcount (i : ℤ) :
       finrank E (hmix.weightCocharacter.oppositeCocharacter.cocharacterWeightSpace M (-i)) =
         (weightMultiset q' (Comodule.basePointsRepresentation M γ)).count i := by

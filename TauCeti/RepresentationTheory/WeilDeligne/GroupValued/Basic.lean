@@ -316,7 +316,7 @@ noncomputable def codRestrict (D : GroupWeilDeligneParameter E W H deg q)
   let φ : W →* WithConv (K →ₐ[E] E) :=
     (MonoidHom.ofInjective hinj).symm.toMonoidHom.comp (D.φ.codRestrict _ hφ)
   have hφ' (w : W) : BialgHom.mapDomain f (φ w) = D.φ w :=
-    congrArg Subtype.val ((MonoidHom.ofInjective hinj).apply_symm_apply ⟨D.φ w, hφ w⟩)
+    MonoidHom.apply_ofInjective_symm hinj ⟨D.φ w, hφ w⟩
   { φ := φ
     isOpen_ker := Subgroup.isOpen_mono (fun w hw ↦ MonoidHom.mem_ker.2 <| hinj <| by
       rw [hφ', MonoidHom.mem_ker.1 hw, map_one]) D.isOpen_ker
@@ -328,16 +328,34 @@ noncomputable def codRestrict (D : GroupWeilDeligneParameter E W H deg q)
       rw [derivationComp_adDerivation, Bialgebra.CounitAlgebra.mapDomain_pointsMulEquiv_symm_apply,
         hφ', hN.choose_spec, D.adDerivation_N, map_smul, hN.choose_spec] }
 
+-- This is not a `simp` lemma: `BialgHom.mapDomain_apply` rewrites the left-hand side first.
+/-- In the ambient group, the homomorphism of the restriction of `D` to a closed subgroup has the
+values of `D`. -/
+theorem mapDomain_codRestrict_φ (D : GroupWeilDeligneParameter E W H deg q)
+    (hf : Function.Surjective f) (hφ : ∀ w, D.φ w ∈ (BialgHom.mapDomain (A := E) f).range)
+    (hN : D.N ∈ Set.range (derivationComp (B := E) f)) (w : W) :
+    BialgHom.mapDomain f ((D.codRestrict hf hφ hN).φ w) = D.φ w :=
+  MonoidHom.apply_ofInjective_symm
+    (BialgHom.mapDomain_injective_of_surjective (A := E) f hf) ⟨D.φ w, hφ w⟩
+
+/-- In the Lie algebra of the ambient group, the monodromy of the restriction of `D` to a closed
+subgroup is the monodromy of `D`. -/
+@[simp]
+theorem derivationComp_codRestrict_N (D : GroupWeilDeligneParameter E W H deg q)
+    (hf : Function.Surjective f) (hφ : ∀ w, D.φ w ∈ (BialgHom.mapDomain (A := E) f).range)
+    (hN : D.N ∈ Set.range (derivationComp (B := E) f)) :
+    derivationComp f (D.codRestrict hf hφ hN).N = D.N :=
+  hN.choose_spec
+
 /-- The image in the ambient group of the restriction of a parameter to a closed subgroup is the
 parameter itself. -/
 @[simp]
 theorem map_codRestrict (D : GroupWeilDeligneParameter E W H deg q) (hf : Function.Surjective f)
     (hφ : ∀ w, D.φ w ∈ (BialgHom.mapDomain (A := E) f).range)
     (hN : D.N ∈ Set.range (derivationComp (B := E) f)) : (D.codRestrict hf hφ hN).map f = D :=
-  GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦
-    congrArg Subtype.val ((MonoidHom.ofInjective
-      (BialgHom.mapDomain_injective_of_surjective (A := E) f hf)).apply_symm_apply ⟨D.φ w, hφ w⟩))
-    hN.choose_spec
+  GroupWeilDeligneParameter.ext
+    (MonoidHom.ext fun w ↦ (map_φ f _ w).trans (mapDomain_codRestrict_φ D hf hφ hN w))
+    ((map_N f _).trans (derivationComp_codRestrict_N D hf hφ hN))
 
 /-- A parameter with values in a closed subgroup is the restriction of its image. -/
 @[simp]

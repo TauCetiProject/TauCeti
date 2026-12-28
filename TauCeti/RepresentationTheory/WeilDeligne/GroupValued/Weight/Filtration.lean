@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.LeviLimit
 public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Pure
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Faithful
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Stabilizer
-import TauCeti.NumberTheory.WeilNumber.Power
 import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Restriction
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
@@ -58,7 +57,9 @@ geometric Frobenius lifts. This replaces `q` by `q ^ 2`, relative to which `q` h
 * `TauCeti.GroupWeilDeligneParameter.forall_φ_mem_parabolic_iff`,
   `TauCeti.GroupWeilDeligneParameter.N_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff`: a
   parameter takes values in `P(l)` exactly when it preserves the filtration of one faithful
-  representation.
+  representation. In particular it does if the filtration has pure graded pieces there
+  (`TauCeti.GroupWeilDeligneParameter.φ_mem_parabolic_of_hasPureGradedPieces`,
+  `TauCeti.GroupWeilDeligneParameter.N_mem_lieSubalgebra_of_hasPureGradedPieces`).
 * `TauCeti.GroupWeilDeligneParameter.hasPureGradedPieces_weightFiltration`: pure graded pieces on
   one faithful representation give pure graded pieces on every representation.
 
@@ -148,6 +149,53 @@ theorem cocharacterWeightSpace_le_comap_algebraicComp_limit_N (a : ℤ) :
     exact l.cocharacterWeightProj_mem a _
 
 variable (M) in
+/-- The projection of the step `F⁻ⁱ M` of the weight filtration onto the weight space `M₋ᵢ`, as a
+morphism from the restriction of a parameter to that of its limit. -/
+private noncomputable def weightFiltrationProj (i : ℤ) :
+    WeilDeligneParameter.Hom
+      ((D.algebraicComp M).subrepresentation (l.weightFiltration M (-i))
+        (fun w ↦ weightFiltration_le_comap_algebraicComp_r hφ w (-i))
+        (weightFiltration_le_comap_algebraicComp_N hN (-i)))
+      (((D.limit l hφ hN).algebraicComp M).subrepresentation (l.cocharacterWeightSpace M (-i))
+        (fun w ↦ cocharacterWeightSpace_le_comap_algebraicComp_limit_r hφ hN w (-i))
+        (cocharacterWeightSpace_le_comap_algebraicComp_limit_N hφ hN (-i))) where
+  toLinearMap := (l.cocharacterWeightProj M (-i)).restrict
+    fun v _ ↦ l.cocharacterWeightProj_mem (-i) v
+  isIntertwining' w := LinearMap.ext fun v ↦ Subtype.ext <| by
+    simpa [LinearMap.restrict_apply, -algebraicComp_r] using
+      cocharacterWeightProj_algebraicComp_r hφ hN w v.property
+  comp_N := LinearMap.ext fun v ↦ Subtype.ext <| by
+    simpa [LinearMap.restrict_apply, -algebraicComp_N] using
+      cocharacterWeightProj_algebraicComp_N hφ hN v.property
+
+private theorem coe_weightFiltrationProj_apply (i : ℤ) (v : l.weightFiltration M (-i)) :
+    (weightFiltrationProj M hφ hN i v : M) = l.cocharacterWeightProj M (-i) v :=
+  (rfl)
+
+/-- The kernel of the projection of `F⁻ⁱ M` onto `M₋ᵢ` is the previous step of the filtration. -/
+private theorem weightFiltrationProj_eq_zero_iff (i : ℤ) (v : l.weightFiltration M (-i)) :
+    weightFiltrationProj M hφ hN i v = 0 ↔ (v : M) ∈ l.weightFiltration M (-(i - 1)) := by
+  rw [← Submodule.coe_eq_zero, coe_weightFiltrationProj_apply,
+    l.cocharacterWeightProj_eq_zero_iff_of_mem_weightFiltration v.property,
+    show -i + 1 = -(i - 1) by ring]
+
+private theorem bijective_liftGradedPiece_weightFiltrationProj (i : ℤ) :
+    Function.Bijective (WeilDeligneParameter.Hom.liftGradedPiece
+      (Fil := fun i ↦ l.weightFiltration M (-i))
+      (hr := fun w i ↦ weightFiltration_le_comap_algebraicComp_r hφ w (-i))
+      (hN := fun i ↦ weightFiltration_le_comap_algebraicComp_N hN (-i))
+      (weightFiltrationProj M hφ hN i) fun v ↦ (weightFiltrationProj_eq_zero_iff hφ hN i v).2) := by
+  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun v ↦ ?_⟩
+  · obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+    rw [WeilDeligneParameter.Hom.liftGradedPiece_mk] at hx
+    exact (Submodule.Subquotient.mk_eq_zero_iff _).2
+      ((weightFiltrationProj_eq_zero_iff hφ hN i v).1 hx)
+  · refine ⟨Submodule.Quotient.mk
+      ⟨v, l.cocharacterWeightSpace_le_weightFiltration M le_rfl v.property⟩, Subtype.ext ?_⟩
+    rw [WeilDeligneParameter.Hom.liftGradedPiece_mk, coe_weightFiltrationProj_apply]
+    exact l.cocharacterWeightProj_of_mem v.property
+
+variable (M) in
 /-- **The graded pieces of the weight filtration are the weight spaces, with the action of the
 limit.** The isomorphism from the graded piece of degree `i` of `i ↦ F⁻ⁱ M` to the weight space
 `M₋ᵢ` is induced by the projection of `M` onto `M₋ᵢ`. -/
@@ -159,30 +207,26 @@ noncomputable def gradedPieceWeightFiltrationIso (i : ℤ) :
       (((D.limit l hφ hN).algebraicComp M).subrepresentation (l.cocharacterWeightSpace M (-i))
         (fun w ↦ cocharacterWeightSpace_le_comap_algebraicComp_limit_r hφ hN w (-i))
         (cocharacterWeightSpace_le_comap_algebraicComp_limit_N hφ hN (-i))) :=
-  WeilDeligneParameter.Iso.ofBijective
-    (WeilDeligneParameter.Hom.liftGradedPiece
-      { toLinearMap := (l.cocharacterWeightProj M (-i)).restrict
-          fun v _ ↦ l.cocharacterWeightProj_mem (-i) v
-        isIntertwining' w := LinearMap.ext fun v ↦ Subtype.ext <| by
-          simpa [LinearMap.restrict_apply, -algebraicComp_r] using
-            cocharacterWeightProj_algebraicComp_r hφ hN w v.property
-        comp_N := LinearMap.ext fun v ↦ Subtype.ext <| by
-          simpa [LinearMap.restrict_apply, -algebraicComp_N] using
-            cocharacterWeightProj_algebraicComp_N hφ hN v.property }
-      fun v hv ↦ Subtype.ext <|
-        (l.cocharacterWeightProj_eq_zero_iff_of_mem_weightFiltration v.property).2 <| by
-          rwa [show -i + 1 = -(i - 1) by ring]) <| by
-    refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun v ↦ ?_⟩
-    · obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-      rw [WeilDeligneParameter.Hom.liftGradedPiece_mk] at hx
-      refine (Submodule.Subquotient.mk_eq_zero_iff _).2 ?_
-      have := (l.cocharacterWeightProj_eq_zero_iff_of_mem_weightFiltration v.property).1
-        (congrArg Subtype.val hx)
-      rwa [show -i + 1 = -(i - 1) by ring] at this
-    · refine ⟨Submodule.Quotient.mk
-        ⟨v, l.cocharacterWeightSpace_le_weightFiltration M le_rfl v.property⟩, Subtype.ext ?_⟩
-      rw [WeilDeligneParameter.Hom.liftGradedPiece_mk]
-      exact l.cocharacterWeightProj_of_mem v.property
+  WeilDeligneParameter.Iso.ofBijective _ (bijective_liftGradedPiece_weightFiltrationProj hφ hN i)
+
+/-- The isomorphism from the graded piece of degree `i` to the weight space `M₋ᵢ` sends the class of
+`v` to the component of `v` of weight `-i`. -/
+@[simp]
+theorem coe_gradedPieceWeightFiltrationIso_mk (i : ℤ) (v : l.weightFiltration M (-i)) :
+    (gradedPieceWeightFiltrationIso M hφ hN i (Submodule.Quotient.mk v) : M) =
+      l.cocharacterWeightProj M (-i) v := by
+  rw [gradedPieceWeightFiltrationIso, WeilDeligneParameter.Iso.coe_ofBijective,
+    WeilDeligneParameter.Hom.liftGradedPiece_mk, coe_weightFiltrationProj_apply]
+
+/-- The inverse isomorphism, from the weight space `M₋ᵢ` to the graded piece of degree `i`, sends a
+vector to its class. -/
+@[simp]
+theorem gradedPieceWeightFiltrationIso_symm_apply (i : ℤ) (v : l.cocharacterWeightSpace M (-i)) :
+    (gradedPieceWeightFiltrationIso M hφ hN i).symm v = Submodule.Quotient.mk
+      ⟨v, l.cocharacterWeightSpace_le_weightFiltration M le_rfl v.property⟩ := by
+  rw [← (gradedPieceWeightFiltrationIso M hφ hN i).symm_apply_apply (Submodule.Quotient.mk _)]
+  refine congrArg _ (Subtype.ext ?_)
+  rw [coe_gradedPieceWeightFiltrationIso_mk, l.cocharacterWeightProj_of_mem v.property]
 
 end Parabolic
 
@@ -224,11 +268,12 @@ private noncomputable def twistedLimit : GroupWeilDeligneParameter E W H deg q :
 /-- The values of the twisted limit are those of the limit, multiplied by `l(s ^ (-deg w))`. -/
 private theorem twistedLimit_φ (w : W) : (D.twistedLimit l hφ hN hdeg s).φ w =
     pointsHom E l (((zpowersHom Eˣ s⁻¹).comp deg) w) * (D.limit l hφ hN).φ w := by
-  rw [twistedLimit, map_φ, centralTwist_φ, map_mul, mapDomain_leviTwist, ← map_leviLimit, map_φ]
+  rw [twistedLimit, map_φ, centralTwist_φ, map_mul, mapDomain_leviTwist, mapDomain_leviLimit_φ,
+    limit_φ]
 
 /-- The twisted limit has the monodromy of the limit. -/
 private theorem twistedLimit_N : (D.twistedLimit l hφ hN hdeg s).N = (D.limit l hφ hN).N := by
-  rw [twistedLimit, map_N, centralTwist_N, ← map_leviLimit, map_N]
+  rw [twistedLimit, map_N, centralTwist_N, derivationComp_leviLimit_N, limit_N]
 
 variable {D l hφ hN hdeg s} {M : Type*} [AddCommGroup M] [Module E M] [Comodule E H M]
   [FiniteDimensional E M]
@@ -315,6 +360,23 @@ theorem N_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff
 
 variable [Algebra ℚ E]
 
+/-- If the weight filtration of `l` on a faithful representation has pure graded pieces, every
+`φ(w)` lies in the dynamic parabolic `P(l)`. -/
+theorem φ_mem_parabolic_of_hasPureGradedPieces
+    (hV : Comodule.IsFaithful (k := E) (H := H) (V := V))
+    (h : (D.algebraicComp V).HasPureGradedPieces fun i ↦ l.weightFiltration V (-i)) (w : W) :
+    D.φ w ∈ parabolic E l :=
+  (forall_φ_mem_parabolic_iff hV).2 (fun w a ↦ by simpa only [neg_neg] using h.le_comap_r w (-a)) w
+
+/-- If the weight filtration of `l` on a faithful representation has pure graded pieces, the
+monodromy `N` lies in `Lie P(l)`. -/
+theorem N_mem_lieSubalgebra_of_hasPureGradedPieces
+    (hV : Comodule.IsFaithful (k := E) (H := H) (V := V))
+    (h : (D.algebraicComp V).HasPureGradedPieces fun i ↦ l.weightFiltration V (-i)) :
+    D.N ∈ (parabolicDefiningHopfIdeal l).lieSubalgebra (B := E) :=
+  (N_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff hV).2 fun a ↦ by
+    simpa only [neg_neg] using h.le_comap_N (-a)
+
 /-- The theorem under the assumption that `E` contains a Weil number `s` of weight `1` and that
 the elements of degree `0` form an open subgroup, so that the twisted limit exists. -/
 private theorem hasPureGradedPieces_weightFiltration_aux
@@ -344,10 +406,8 @@ theorem hasPureGradedPieces_weightFiltration
     (M : Type*) [AddCommGroup M] [Module E M] [Comodule E H M] [FiniteDimensional E M] :
     (D.algebraicComp M).HasPureGradedPieces fun i ↦ l.weightFiltration M (-i) := by
   have : CharZero E := algebraRat.charZero E
-  have hφ : ∀ w, D.φ w ∈ parabolic E l := (forall_φ_mem_parabolic_iff hV).2 fun w a ↦ by
-    simpa using h.le_comap_r w (-a)
-  have hN := (N_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff (D := D) (l := l) hV).2 fun a ↦ by
-    simpa using h.le_comap_N (-a)
+  have hφ := φ_mem_parabolic_of_hasPureGradedPieces hV h
+  have hN := N_mem_lieSubalgebra_of_hasPureGradedPieces hV h
   refine (WeilDeligneParameter.hasPureGradedPieces_iff
     (fun w i ↦ weightFiltration_le_comap_algebraicComp_r hφ w (-i))
     (fun i ↦ weightFiltration_le_comap_algebraicComp_N hN (-i))).2 fun i ↦ ?_

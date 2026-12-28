@@ -75,6 +75,20 @@ noncomputable def parabolicCodRestrict :
       obtain ⟨d, hd⟩ := hN
       exact ⟨d, by rw [← hd, HopfIdeal.quotientLieHom_apply]⟩)
 
+-- This is not a `simp` lemma: `BialgHom.mapDomain_apply` rewrites the left-hand side first.
+/-- In `G`, the homomorphism of the parameter with values in `P(l)` has the values of `D`. -/
+theorem mapDomain_parabolicCodRestrict_φ (w : W) :
+    mapDomain (Bialgebra.Quotient.mkBialgHom (parabolicDefiningHopfIdeal l).toIdeal)
+      ((D.parabolicCodRestrict l hφ hN).φ w) = D.φ w :=
+  mapDomain_codRestrict_φ _ _ _ _ w
+
+/-- In `Lie G`, the monodromy of the parameter with values in `P(l)` is the monodromy of `D`. -/
+@[simp]
+theorem derivationComp_parabolicCodRestrict_N :
+    derivationComp (Bialgebra.Quotient.mkBialgHom (parabolicDefiningHopfIdeal l).toIdeal)
+      (D.parabolicCodRestrict l hφ hN).N = D.N :=
+  derivationComp_codRestrict_N _ _ _ _
+
 /-- The image in `G` of the parameter with values in `P(l)` is the parameter itself. -/
 @[simp]
 theorem map_parabolicCodRestrict :
@@ -104,9 +118,8 @@ theorem map_leviLimit :
 @[simp]
 theorem limit_φ (w : W) : (D.limit l hφ hN).φ w = Cocharacter.limit E l ⟨D.φ w, hφ w⟩ := by
   refine WithConv.ext (AlgHom.ext fun h ↦ ?_)
-  have hD := congrArg (fun p : GroupWeilDeligneParameter E W H deg q ↦
-    (p.φ w).ofConv ((conjugationAlgHom l h).coeff 0)) (D.map_parabolicCodRestrict l hφ hN)
-  rw [limit_apply_eq_coeff_conjugate, coeff_conjugate, ← hD, limit, leviLimit]
+  rw [limit_apply_eq_coeff_conjugate, coeff_conjugate, Subtype.coe_mk,
+    ← D.mapDomain_parabolicCodRestrict_φ l hφ hN w, limit, leviLimit]
   simp only [map_φ, mapDomain_apply_apply]
   exact congrArg ((D.parabolicCodRestrict l hφ hN).φ w).ofConv
     (l.parabolicLimitToLeviCoordinateMap_mk h)
@@ -116,11 +129,26 @@ homomorphism. -/
 @[simp]
 theorem limit_N : (D.limit l hφ hN).N = parabolicLimitLieHom l ⟨D.N, hN⟩ := by
   refine Derivation.ext fun h ↦ ?_
-  have hD := congrArg (fun p : GroupWeilDeligneParameter E W H deg q ↦
-    p.N ((conjugationAlgHom l h).coeff 0)) (D.map_parabolicCodRestrict l hφ hN)
-  rw [parabolicLimitLieHom_apply_apply, ← hD, limit, leviLimit]
+  rw [parabolicLimitLieHom_apply_apply, Subtype.coe_mk,
+    ← D.derivationComp_parabolicCodRestrict_N l hφ hN, limit, leviLimit]
   simp only [map_N, derivationComp_apply]
   exact congrArg (D.parabolicCodRestrict l hφ hN).N (l.parabolicLimitToLeviCoordinateMap_mk h)
+
+-- This is not a `simp` lemma: `BialgHom.mapDomain_apply` rewrites the left-hand side first.
+/-- In `G`, the homomorphism of the limit with values in `Z(l)` sends `w` to the limit of the point
+`φ(w)`. -/
+theorem mapDomain_leviLimit_φ (w : W) :
+    mapDomain (Bialgebra.Quotient.mkBialgHom (leviDefiningHopfIdeal l).toIdeal)
+      ((D.leviLimit l hφ hN).φ w) = Cocharacter.limit E l ⟨D.φ w, hφ w⟩ := by
+  rw [← map_φ, map_leviLimit, limit_φ]
+
+/-- In `Lie G`, the monodromy of the limit with values in `Z(l)` is the image of `N` under the
+differential of the limit homomorphism. -/
+@[simp]
+theorem derivationComp_leviLimit_N :
+    derivationComp (Bialgebra.Quotient.mkBialgHom (leviDefiningHopfIdeal l).toIdeal)
+      (D.leviLimit l hφ hN).N = parabolicLimitLieHom l ⟨D.N, hN⟩ := by
+  rw [← map_N, map_leviLimit, limit_N]
 
 end LeviLimit
 
