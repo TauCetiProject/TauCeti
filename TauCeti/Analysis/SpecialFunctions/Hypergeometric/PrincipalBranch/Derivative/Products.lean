@@ -31,9 +31,9 @@ it decreases to `c - n`, we require only `(c - n)ₙ ≠ 0`. The operators
 `g ↦ (z ↦ z (d/dz)(z g(z)))` and of `g ↦ (z ↦ (1 - z) (d/dz)((1 - z) g(z)))`. Formulas with a
 power of `z` are on the cut plane with `z ∈ slitPlane`.
 
-We use the first derivative from `PrincipalBranch.Derivative.Basic` and the contiguous relations
-from `PrincipalBranch.Contiguous` to differentiate products. DLMF 15.5.3 and 15.5.4 specialize
-16.3.3 and 16.3.4. Euler’s transformation then gives 15.5.5, 15.5.6 and 15.5.9.
+DLMF 15.5.3 and 15.5.4 specialize 16.3.3 and 16.3.4, respectively. Euler’s transformation
+takes 15.5.3 to 15.5.5, 15.5.2 to 15.5.6, and 15.5.4 to 15.5.9. The contiguous relations
+in `PrincipalBranch.Contiguous` give the first steps of 15.5.7 and 15.5.8.
 
 ## Main results
 

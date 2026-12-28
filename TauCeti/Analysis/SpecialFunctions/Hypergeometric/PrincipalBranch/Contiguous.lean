@@ -26,8 +26,9 @@ disappears because the quotient form of the recurrence holds at zero.
 
 Six further relations from the parameter shifts in `PrincipalBranch.Basic` express
 `z`, `1 - z` or `z (1 - z)` times the derivative `a b 𝐅(a + 1, b + 1; c + 1; z)` in terms of
-`𝐅(a, b; c; z)` and one shifted function. They yield the derivative formulas for products
-with powers in DLMF §15.5(i).
+`𝐅(a, b; c; z)` and one shifted function. They correspond to the first steps of DLMF
+15.5.4–15.5.9. `PrincipalBranch.Derivative.Products` uses the shifts `(a + 1, c + 1)` and
+`(a - 1, c - 1)` for 15.5.7 and 15.5.8, respectively.
 
 See also Andrews, Askey and Roy, *Special Functions*, §2.5.
 -/
