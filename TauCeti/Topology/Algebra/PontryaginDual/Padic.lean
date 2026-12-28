@@ -13,6 +13,7 @@ import TauCeti.NumberTheory.Padics.InverseLimit
 import TauCeti.Topology.Algebra.PontryaginDual.Limits
 import TauCeti.Topology.Algebra.PontryaginDual.Profinite
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
+import TauCeti.GroupTheory.PGroup.TorsionBy
 import TauCeti.GroupTheory.Torsion.Basic
 
 /-!

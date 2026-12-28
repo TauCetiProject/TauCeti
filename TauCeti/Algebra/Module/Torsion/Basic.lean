@@ -263,15 +263,6 @@ theorem torsionBy_pow_succ_le_zmultiples {A : Type*} [AddCommGroup A] {n : ℤ} 
 
 end AddSubgroup
 
-/-- The subgroups killed by powers of `p` exhaust an abelian `p`-group. -/
-theorem IsAddPGroup.iSup_torsionBy_pow_eq_top {p : ℕ} {A : Type*} [AddCommGroup A]
-    (hA : IsAddPGroup p A) : ⨆ n : ℕ, AddSubgroup.torsionBy A ((p : ℤ) ^ n) = ⊤ := by
-  apply top_unique
-  intro x _
-  obtain ⟨n, hn⟩ := hA x
-  apply AddSubgroup.mem_iSup_of_mem n
-  rwa [← Int.natCast_pow, AddSubgroup.torsionBy.nsmul_iff]
-
 namespace TauCeti
 
 /-- The kernel of the `n`-th power map on a commutative group is the `n`-torsion subgroup of its
