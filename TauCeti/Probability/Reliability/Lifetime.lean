@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Reliability.AliveSet
 import Mathlib.Data.Fintype.Order
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # The lifetime of a system
@@ -115,12 +116,11 @@ theorem lifetime_parallelSystem (x : ι → ℝ) : lifetime (parallelSystem ι) 
 /-- If no component of a monotone system can fail before time `c`, the system almost surely does
 not fail before `c`. -/
 theorem map_lifetime_Iio_eq_zero (hW : IsMonotoneSystem W) {ν : ι → Measure ℝ}
-    [∀ i, SigmaFinite (ν i)] {c : ℝ} (hν : ∀ i, ν i (Iio c) = 0) :
+    {c : ℝ} (hν : ∀ i, ν i (Iio c) = 0) :
     (Measure.pi ν).map (lifetime W) (Iio c) = 0 := by
   rw [Measure.map_apply (measurable_lifetime W) measurableSet_Iio]
   have h : ∀ᵐ x ∂Measure.pi ν, ∀ i, c ≤ x i :=
-    Measure.ae_le_pi (f := fun _ _ ↦ c) (f' := fun _ ↦ id) fun i ↦
-      (measure_eq_zero_iff_ae_notMem.1 (hν i)).mono fun _ ↦ not_lt.1
+    Measure.ae_pi_of_ae fun i ↦ (measure_eq_zero_iff_ae_notMem.1 (hν i)).mono fun _ ↦ not_lt.1
   exact measure_eq_zero_iff_ae_notMem.2 (h.mono fun _ hx ↦ (le_lifetime hW hx).not_gt)
 
 /-- **Survival of a system.** For independent component lifetimes of laws `ν i`, the probability
