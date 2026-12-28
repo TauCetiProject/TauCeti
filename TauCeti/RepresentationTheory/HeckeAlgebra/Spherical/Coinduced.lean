@@ -11,15 +11,23 @@ public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Character
 /-!
 # Comparing a spherical representation to a character on a subgroup
 
-Let `G = B K`. A character `χ` of `B` trivial on `B ∩ K` gives a spherical vector in
-the coinduction of `χ` from `B` to `G`, with value `χ b` at `b k`. We compare the Hecke
-character of this coinduction with the action on the `K`-fixed space of `π`.
+Let `G = B K` and let `σ` act on the coefficient ring by a character `χ b = σ b 1` of
+`B` trivial on `B ∩ K`. The coinduction of `σ` from `B` to `G` has a spherical vector with
+value `χ b` at `b k`. We compare its Hecke character with the action on the `K`-fixed
+space of a representation `π` of `G`.
 
 Take one `g` per double coset and representatives `bᵢ kᵢ` for the left cosets of `K` in
 `K g K`. The test is that the fixed space is nonzero and that, for each such `g`,
 `∑ i, π (bᵢ kᵢ) v = (∑ i, χ bᵢ) • v` for every `K`-fixed `v`.
 The finite systems imply that `K` is commensurated by `G`.
-For the normalized Satake test one takes `χ b = δ(b)^(1/2) t(ν(b))`.
+
+In the normalized Satake test, `G` is the group of points of an unramified reductive group
+over a nonarchimedean local field, `B = T N` is a Borel subgroup and `K` is a compatible
+hyperspecial subgroup. Take `σ b 1 = δ_B(b)^(1/2) t(ν(b))`. Here `δ_B` is the modulus of
+`B`, the absolute determinant of the adjoint action on the Lie algebra of `N`. The point
+`t` of the complex dual torus is a character of the cocharacter lattice of `T`. Pairing
+the cocharacter `ν(b)` with a geometric character of `T` gives the normalized valuation
+of that character on the torus part of `b`, with a uniformizer of valuation one.
 -/
 
 public section

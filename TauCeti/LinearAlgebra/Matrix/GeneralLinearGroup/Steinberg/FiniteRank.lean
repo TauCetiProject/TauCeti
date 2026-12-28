@@ -34,7 +34,11 @@ for every `n`. This identification is compatible with coefficient homomorphisms,
 embeddings `Fin m ↪ Fin n` and with the projection to `GLₙ(R)`, whose image is the elementary
 subgroup `Eₙ(R)`. Through it, the Kervaire–Steinberg lifting theorem for
 `TauCeti.IndexedSteinbergGroup` shows that, for `n ≥ 5`, every central extension of the
-finite-word group `Stₙ(R)` splits by a unique homomorphic section. Separately,
+finite-word group `Stₙ(R)` splits by a unique homomorphic section `σ`, the lift
+`MonoidHom.IsUniversalCentralExtension.lift` from the identity of `Stₙ(R)`. Its values
+`y_{ij}(a) = σ (x_{ij}(a))` are the normalized lifts of the generators: the commutator of any
+preimages of `x_{ik}(a)` and `x_{kj}(b)` is `y_{ij}(a * b)`, whatever the auxiliary index `k` and
+the preimages. Separately,
 `TauCeti.Steinberg.FiniteRank.ker_toGL_le_center_of_injOn_ofFin_comp_equivIndexedSteinbergGroup`
 uses stable kernel centrality to show that the kernel of `Stₙ(R) → Eₙ(R)` is central when
 stabilization is injective on it.
@@ -74,13 +78,15 @@ stabilization is injective on it.
   `TauCeti.Steinberg.FiniteRank.isUniversalCentralExtension_id_of_five_le`: for `n ≥ 5`, every
   homomorphism out of `Stₙ(R)` lifts uniquely through every central extension of its target, so
   every central extension of `Stₙ(R)` has a unique homomorphic section.
+* `TauCeti.Steinberg.FiniteRank.commutatorElement_eq_lift_x`: the commutator of any
+  preimages of `x_{ik}(a)` and `x_{kj}(b)` is the normalized lift `σ (x_{ij}(a * b))`.
 
 ## References
 
 * J. Milnor, *Introduction to Algebraic K-Theory*, Annals of Mathematics Studies 72 (1971), §5.
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
   Mathematics 145 (2013), Chapter III, §5, Definition 5.1, Theorems 5.2.1 and 5.5.1,
-  and Remark 5.5.2.
+  Remark 5.5.2 and Exercise 5.3.
 -/
 
 public section
@@ -526,6 +532,27 @@ theorem isUniversalCentralExtension_id_of_five_le (hn : 5 ≤ n) :
   isCentralExtension := ⟨Function.surjective_id, by simp⟩
   existsUnique_comp_eq _ _ _ hq := existsUnique_comp_eq_of_five_le hn
     (MonoidHom.range_eq_top.mpr hq.surjective ▸ le_top) hq.ker_le_center
+
+/-! ### Normalized lifts of the generators -/
+
+variable {Y : Type*} [Group Y] {q : Y →* FiniteRank R n}
+
+/-- **The commutator of two lifts is a normalized lift.** For a central extension
+`q : Y →* Stₙ(R)` with `n ≥ 5`, let `σ` be its unique homomorphic section
+`MonoidHom.IsUniversalCentralExtension.lift` from
+`TauCeti.Steinberg.FiniteRank.isUniversalCentralExtension_id_of_five_le`, so that
+`y_{ij}(a) = σ (x_{ij}(a))` are the normalized lifts of the generators. For pairwise distinct
+indices `i, k, j` and any `u, v` in `Y` with `q u = x_{ik}(a)` and `q v = x_{kj}(b)`, the
+commutator `⁅u, v⁆` is the normalized lift `σ (x_{ij}(a * b))`. In particular it does not depend
+on `k`, and it is unchanged when `u` or `v` is multiplied by an element of the kernel of `q`. -/
+theorem commutatorElement_eq_lift_x (hn : 5 ≤ n) (hq : q.IsCentralExtension)
+    {i k j : Fin n} (hik : i ≠ k) (hkj : k ≠ j) (hij : i ≠ j) {a b : R} {u v : Y}
+    (hu : q u = x hik a) (hv : q v = x hkj b) :
+    ⁅u, v⁆ = (isUniversalCentralExtension_id_of_five_le R hn).lift hq (x hij (a * b)) := by
+  rw [← commutatorElement_x hik hkj hij, map_commutatorElement]
+  exact MonoidHom.commutatorElement_eq_of_ker_le_center hq.ker_le_center
+    (by rw [MonoidHom.IsUniversalCentralExtension.apply_lift, hu, MonoidHom.id_apply])
+    (by rw [MonoidHom.IsUniversalCentralExtension.apply_lift, hv, MonoidHom.id_apply])
 
 end Universal
 

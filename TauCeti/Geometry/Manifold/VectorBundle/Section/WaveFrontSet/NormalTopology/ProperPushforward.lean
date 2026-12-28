@@ -14,12 +14,12 @@ import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 Let `f : X → Y` be a smooth map of manifolds without boundary modelled on finite-dimensional real
 inner product spaces, and let `C ⊆ X` be a set on which `f` is proper: the part `C ∩ f⁻¹(K)` of `C`
-over every compact `K ⊆ Y` is compact. Every distribution density `T` on `X` supported in `C` then
-has a pushforward `f_* T` to `Y` (`TauCeti.BundleTest.pushforward`,
-`TauCeti.BundleTest.isProperOnSupport_of_dsupport_subset`), `(f_* T) s = T (χ (s ∘ f))` with a
-cutoff `χ` equal to one near `supp T ∩ f⁻¹(supp s)`. Let `Γ` be a cone of nonzero covectors of
-`X`, closed in the complement of the zero section, whose base points lie in `C`. If the wave front
-set of `T` lies in `Γ`, that of `f_* T` lies in the fixed cone
+over every compact `K ⊆ Y` is compact. Every distribution density `T` on `X` supported in `C`, with
+values in a field `𝕜` between `ℝ` and `ℂ`, then has a pushforward `f_* T` to `Y`
+(`TauCeti.BundleTest.pushforward`, `TauCeti.BundleTest.isProperOnSupport_of_dsupport_subset`),
+`(f_* T) s = T (χ (s ∘ f))` with a cutoff `χ` equal to one near `supp T ∩ f⁻¹(supp s)`. Let `Γ` be a
+cone of nonzero covectors of `X`, closed in the complement of the zero section, whose base points
+lie in `C`. If the wave front set of `T` lies in `Γ`, that of `f_* T` lies in the fixed cone
 
 `f_* (Γ, C) = {(f x, η) | x ∈ C, (x, η ∘ D f(x)) ∈ Γ, or η ≠ 0 and η ∘ D f(x) = 0}`
 
@@ -28,10 +28,10 @@ set of `T` lies in `Γ`, that of `f_* T` lies in the fixed cone
 `C` but not on `T`. This file proves that the pushforward is continuous for the normal topologies
 on this carrier (`TauCeti.BundleTest.DensityWaveFrontSpace.pushforwardCLM`):
 
-`f_* : {u ∈ 𝓓'_Γ(X) | supp u ⊆ C} →L[ℝ] 𝓓'_{f_* (Γ, C)}(Y)`,
+`f_* : {u ∈ 𝓓'_Γ(X) | supp u ⊆ C} →L[𝕜] 𝓓'_{f_* (Γ, C)}(Y)`,
 
 where the source is the subspace `TauCeti.BundleTest.ChartWaveFrontSpace.supportedIn` of the
-space `TauCeti.BundleTest.DensityWaveFrontSpace Γ` of distribution densities. The target cone is
+space `TauCeti.BundleTest.DensityWaveFrontSpace 𝕜 Γ` of distribution densities. The target cone is
 fixed in advance; it does not vary with the distribution density. Unlike the pushforward
 `f_* (χ ·)` with one fixed cutoff (`TauCeti.BundleTest.DensityWaveFrontSpace.cutoffPushforwardCLM`),
 the support of `u` need not be compact.
@@ -64,7 +64,7 @@ itself lie over `C`, so they contribute only covectors of `f_* (Γ, C)`.
 ## Main declarations
 
 * `TauCeti.BundleTest.DensityWaveFrontSpace.pushforwardCLM`: the pushforward
-  `f_* : supportedIn (densityChartReadings I) Γ C →L[ℝ] 𝓓'_{f_* (Γ, C)}(Y)`.
+  `f_* : supportedIn (densityChartReadings I 𝕜) Γ C →L[𝕜] 𝓓'_{f_* (Γ, C)}(Y)`.
 * `TauCeti.BundleTest.DensityWaveFrontSpace.toFunctional_pushforwardCLM`: it is
   `TauCeti.BundleTest.pushforward`.
 
@@ -92,6 +92,7 @@ variable {E H X E' H' Y : Type*}
   [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless]
   [TopologicalSpace Y] [ChartedSpace H' Y] [T2Space Y] [IsManifold J ∞ Y]
+  {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
 namespace TauCeti.BundleTest
 
@@ -111,7 +112,7 @@ be supported in `C` and `χ` equal to one near `C ∩ f⁻¹(c_α⁻¹(K))` for 
 target of the preferred chart `c_α` of `Y`. Then the readings in `c_α` of `f_* T` and `f_* (χ T)`
 agree on the test functions supported in `K`. -/
 private theorem isVanishingOn_densityReading_pushforward_sub
-    {T : BundleTest I ℝ (Trivial X ℝ) →L_c[ℝ] ℝ} (hT : IsProperOnSupport ⇑T f)
+    {T : BundleTest I ℝ (Trivial X ℝ) →L_c[ℝ] 𝕜} (hT : IsProperOnSupport ⇑T f)
     (hTC : dsupport ⇑T ⊆ C) {χ : C^∞⟮I, X; ℝ⟯} (hχc : HasCompactSupport χ) (α : Y) {K : Set E'}
     (hχ : ∀ᶠ x in 𝓝ˢ (C ∩ f ⁻¹' ((scalarDensityChart J α).symm '' K)), χ x = 1) :
     Distribution.IsVanishingOn
@@ -126,7 +127,7 @@ private theorem isVanishingOn_densityReading_pushforward_sub
   have h := Trivialization.isVanishingOn_chartComponent
     (t := trivializationAt ℝ (Trivial Y ℝ) α) (scalarDensityChart J α)
     (contMDiffOn_baseSetChart _ α) (by simp) hvan 1
-  have hsub := map_sub ((densityChartReadings J).read α) (pushforward T f hT)
+  have hsub := map_sub ((densityChartReadings J 𝕜).read α) (pushforward T f hT)
     (BundleTest.cutoffPushforwardCLM χ hχc f T)
   simp only [densityChartReadings_read] at hsub
   rwa [← hsub, densityReading_def]
@@ -192,7 +193,7 @@ private theorem exists_cutoff_isVanishingOn_densityReading_pushforward_sub
     (hK : IsCompact K) (hKc : K ⊆ (scalarDensityChart J α).target) {W : Set X} (hW : IsOpen W)
     (hLW : C ∩ f ⁻¹' ((scalarDensityChart J α).symm '' K) ⊆ W) :
     ∃ χ : C^∞⟮I, X; ℝ⟯, ∃ hχc : HasCompactSupport χ, tsupport χ ⊆ W ∧
-      ∀ (T : BundleTest I ℝ (Trivial X ℝ) →L_c[ℝ] ℝ) (hT : IsProperOnSupport ⇑T f),
+      ∀ (T : BundleTest I ℝ (Trivial X ℝ) →L_c[ℝ] 𝕜) (hT : IsProperOnSupport ⇑T f),
         dsupport ⇑T ⊆ C → Distribution.IsVanishingOn
           ⇑(densityReading (pushforward T f hT) α -
             densityReading (BundleTest.cutoffPushforwardCLM χ hχc f T) α) K := by
@@ -204,6 +205,27 @@ private theorem exists_cutoff_isVanishingOn_densityReading_pushforward_sub
   refine (isVanishingOn_densityReading_pushforward_sub hT hTC hσc α hσ1).mono ?_
   exact fun z hz ↦ ⟨hKc hz, mem_image_of_mem _ hz⟩
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space X] [IsManifold I ∞ X] [T2Space Y] in
+/-- **Data avoiding `f_* (Γ, C)` also avoid `f_* (Γ, K)`** when the covectors of `Γ` lie over `C`
+and, at the points `x ∈ K` over `c_α⁻¹(L)`, `η ∘ D f(x)` is nonzero for every nonzero covector `η`
+at `f x` read in `V`: the set `L × V` is then disjoint from the reading of `f_* (Γ, K)` in the
+preferred chart `c_α` of `Y` if it is disjoint from that of `f_* (Γ, C)`. -/
+private theorem disjoint_chartCone_covectorPushforward (α : Y) {K : Set X} {L V : Set E'}
+    (hΓC : ∀ p ∈ Γ, p.proj ∈ C)
+    (hLV : Disjoint (L ×ˢ V) (chartCone J (f.covectorPushforward C Γ) α))
+    (hK : K ⊆ {x : X | f x ∈ (scalarDensityChart J α).symm '' L →
+      ∀ η : TangentSpace J (f x) →L[ℝ] ℝ,
+        readCovector J α (f x) η ∈ V → η ∘L mfderiv I J f x = 0 → η = 0}) :
+    Disjoint (L ×ˢ V) (chartCone J (f.covectorPushforward K Γ) α) := by
+  refine disjoint_left.2 fun ⟨w, ζ⟩ ⟨hqL, hqV⟩ hq ↦ ?_
+  obtain ⟨⟨y, η⟩, hp, hys, hpq⟩ := mem_chartCone_iff.1 hq
+  obtain ⟨x, hxK, rfl, h⟩ := ContMDiffMap.mem_covectorPushforward.1 hp
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj hpq
+  rcases h with hΓx | ⟨hη0, h0⟩
+  · exact disjoint_left.1 hLV ⟨hqL, hqV⟩ (mem_chartCone_iff.2
+      ⟨_, ContMDiffMap.mem_covectorPushforward.2 ⟨x, hΓC _ hΓx, rfl, Or.inl hΓx⟩, hys, rfl⟩)
+  · exact hη0 (hK hxK ⟨_, hqL, (scalarDensityChart J α).left_inv hys⟩ η hqV h0)
+
 variable (hΓ : IsOpen (zeroSectionCompl (E →L[ℝ] ℝ) (fun x : X ↦ TangentSpace I x →L[ℝ] ℝ) \ Γ))
   (hcone : ∀ p ∈ Γ, ∀ t : ℝ, 0 < t → TotalSpace.mk p.proj (t • p.snd) ∈ Γ)
   (hΓ0 : ∀ p ∈ Γ, p.snd ≠ 0)
@@ -214,8 +236,8 @@ include hΓ hcone hΓ0 in
 near each point it is the reading of a pushforward `f_* (χ u)` with a cutoff. -/
 private theorem continuous_densityReading_pushforward
     (hC : ∀ K : Set Y, IsCompact K → IsCompact (C ∩ f ⁻¹' K)) (α : Y) :
-    Continuous fun u : ChartWaveFrontSpace.supportedIn (densityChartReadings I) Γ C ↦
-      densityReading (pushforward (u : DensityWaveFrontSpace Γ).toFunctional f
+    Continuous fun u : ChartWaveFrontSpace.supportedIn (densityChartReadings I 𝕜) Γ C ↦
+      densityReading (pushforward (u : DensityWaveFrontSpace 𝕜 Γ).toFunctional f
         (isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 u.property))) α := by
   -- Compact neighbourhoods `K z` in the chart target of its points `z`.
   have hK (z : (scalarDensityChart J α).target) := exists_compact_subset
@@ -227,10 +249,10 @@ private theorem continuous_densityReading_pushforward
     (le_antisymm (iSup_le fun z ↦ interior_subset.trans (hKc z)) fun z hz ↦
       Opens.mem_iSup.2 ⟨⟨z, hz⟩, hzK _⟩) fun z ↦ ?_
   -- On the tests supported in `K z`, the reading of `f_* u` is that of a pushforward with a cutoff.
-  obtain ⟨χ, hχc, -, hχ⟩ := exists_cutoff_isVanishingOn_densityReading_pushforward_sub hC α
+  obtain ⟨χ, hχc, -, hχ⟩ := exists_cutoff_isVanishingOn_densityReading_pushforward_sub (𝕜 := 𝕜) hC α
     (hK z) (hKc z) isOpen_univ (subset_univ _)
-  let B := ChartWaveFrontSpace.readingCLM α ∘L cutoffPushforwardCLM hΓ hcone hΓ0 χ hχc f ∘L
-    (ChartWaveFrontSpace.supportedIn (densityChartReadings I) Γ C).subtypeL
+  let B := ChartWaveFrontSpace.readingCLM α ∘L (cutoffPushforwardCLM hΓ hcone hΓ0 χ hχc f ∘L
+    (ChartWaveFrontSpace.supportedIn (densityChartReadings I 𝕜) Γ C).subtypeL).restrictScalars ℝ
   refine ((Distribution.restrictCLM (n := ⊤) (F := ℂ)).continuous.comp
     (TauCeti.WaveFrontSpace.continuous_toDistribution.comp B.continuous)).congr fun u ↦ ?_
   ext ψ
@@ -240,8 +262,9 @@ private theorem continuous_densityReading_pushforward
       rw [TestFunction.coe_monoCLM_of_le le_rfl (interior_subset.trans (hKc z))]
       exact ψ.tsupport_subset.trans interior_subset)
   simp only [Function.comp_apply, Distribution.restrictCLM_apply, B,
-    ContinuousLinearMap.comp_apply, ChartWaveFrontSpace.toDistribution_readingCLM,
-    densityChartReadings_read, Submodule.subtypeL_apply, toFunctional_cutoffPushforwardCLM]
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
+    ChartWaveFrontSpace.toDistribution_readingCLM, densityChartReadings_read,
+    Submodule.subtypeL_apply, toFunctional_cutoffPushforwardCLM]
   exact (sub_eq_zero.1 h).symm
 
 include hΓ hcone hΓ0 in
@@ -254,10 +277,10 @@ private theorem exists_continuous_decay_le
     (i : WaveFrontSeminormIndex
       ⟨(scalarDensityChart J α).target, (scalarDensityChart J α).open_target⟩
       (chartCone J (f.covectorPushforward C Γ) α)) :
-    ∃ g : ChartWaveFrontSpace.supportedIn (densityChartReadings I) Γ C → ℝ, Continuous g ∧
-      (∀ u, 0 ≤ g u) ∧ ∀ u : supportedIn (densityChartReadings I) Γ C, ∀ η ∈ i.cone,
+    ∃ g : ChartWaveFrontSpace.supportedIn (densityChartReadings I 𝕜) Γ C → ℝ, Continuous g ∧
+      (∀ u, 0 ≤ g u) ∧ ∀ u : supportedIn (densityChartReadings I 𝕜) Γ C, ∀ η ∈ i.cone,
         (1 + ‖η‖) ^ i.order *
-        ‖(densityReading (pushforward (u : DensityWaveFrontSpace Γ).toFunctional f
+        ‖(densityReading (pushforward (u : DensityWaveFrontSpace 𝕜 Γ).toFunctional f
           (isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 u.property))) α).localFourier
             i.cutoff η‖ ≤ g u := by
   set L := tsupport i.cutoff
@@ -283,25 +306,17 @@ private theorem exists_continuous_decay_le
         ⟨x, hxC, rfl, Or.inr ⟨hη0, h0⟩⟩, hfx, rfl⟩)
     rwa [← hw, (scalarDensityChart J α).right_inv (hLc hwL)]
   -- A cutoff `χ` equal to one near `C ∩ f⁻¹(c⁻¹(L))` and supported in `W`.
-  obtain ⟨χ, hχc, hχW, hχ⟩ := exists_cutoff_isVanishingOn_densityReading_pushforward_sub hC α
-    i.cutoff.hasCompactSupport.isCompact hLc hW hLW
+  obtain ⟨χ, hχc, hχW, hχ⟩ := exists_cutoff_isVanishingOn_densityReading_pushforward_sub (𝕜 := 𝕜)
+    hC α i.cutoff.hasCompactSupport.isCompact hLc hW hLW
   -- The data of the seminorm also avoid the reading of the cone `f_* (Γ, supp χ)` of
   -- `f_* (χ ·)`: the covectors of `Γ` lie over `C`, and `χ` is supported in `W`.
   let i' : WaveFrontSeminormIndex
       ⟨(scalarDensityChart J α).target, (scalarDensityChart J α).open_target⟩
       (chartCone J (f.covectorPushforward (tsupport χ) Γ) α) :=
     { i with
-      disjoint := disjoint_left.2 fun ⟨w, ζ⟩ ⟨hqL, hqV⟩ hq ↦ by
-        obtain ⟨⟨y, η⟩, hp, hys, hpq⟩ := mem_chartCone_iff.1 hq
-        obtain ⟨x, hxχ, rfl, h⟩ := ContMDiffMap.mem_covectorPushforward.1 hp
-        obtain ⟨rfl, rfl⟩ := Prod.mk.inj hpq
-        rcases h with hΓx | ⟨hη0, h0⟩
-        · exact disjoint_left.1 i.disjoint ⟨hqL, hqV⟩ (mem_chartCone_iff.2
-            ⟨_, ContMDiffMap.mem_covectorPushforward.2 ⟨x, hΓC _ hΓx, rfl, Or.inl hΓx⟩, hys,
-              rfl⟩)
-        · exact hη0 (hχW hxχ ⟨_, hqL, (scalarDensityChart J α).left_inv hys⟩ η hqV h0) }
-  let B := ChartWaveFrontSpace.readingCLM α ∘L cutoffPushforwardCLM hΓ hcone hΓ0 χ hχc f ∘L
-    (ChartWaveFrontSpace.supportedIn (densityChartReadings I) Γ C).subtypeL
+      disjoint := disjoint_chartCone_covectorPushforward α hΓC i.disjoint hχW }
+  let B := ChartWaveFrontSpace.readingCLM α ∘L (cutoffPushforwardCLM hΓ hcone hΓ0 χ hχc f ∘L
+    (ChartWaveFrontSpace.supportedIn (densityChartReadings I 𝕜) Γ C).subtypeL).restrictScalars ℝ
   refine ⟨fun u ↦ TauCeti.WaveFrontSpace.seminorm i' (B u),
     (TauCeti.WaveFrontSpace.continuous_seminorm i').comp B.continuous, fun u ↦ apply_nonneg _ _,
     fun u η hη ↦ ?_⟩
@@ -324,15 +339,15 @@ contains the wave front set of every such pushforward by Hörmander's bound (Hö
 Theorem 8.2.13). -/
 def pushforwardCLM (f : C^∞⟮I, X; J, Y⟯)
     (hC : ∀ K : Set Y, IsCompact K → IsCompact (C ∩ f ⁻¹' K)) (hΓC : ∀ p ∈ Γ, p.proj ∈ C) :
-    ChartWaveFrontSpace.supportedIn (densityChartReadings I) Γ C →L[ℝ]
-      DensityWaveFrontSpace (f.covectorPushforward C Γ) :=
-  let A : ChartWaveFrontSpace.supportedIn (densityChartReadings I) Γ C →ₗ[ℝ]
-      DensityWaveFrontSpace (f.covectorPushforward C Γ) :=
+    ChartWaveFrontSpace.supportedIn (densityChartReadings I 𝕜) Γ C →L[𝕜]
+      DensityWaveFrontSpace 𝕜 (f.covectorPushforward C Γ) :=
+  let A : ChartWaveFrontSpace.supportedIn (densityChartReadings I 𝕜) Γ C →ₗ[𝕜]
+      DensityWaveFrontSpace 𝕜 (f.covectorPushforward C Γ) :=
     { toFun u := ChartWaveFrontSpace.mk
-        (pushforward (u : DensityWaveFrontSpace Γ).toFunctional f
+        (pushforward (u : DensityWaveFrontSpace 𝕜 Γ).toFunctional f
           (isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 u.property)))
         (waveFrontSet_pushforward_subset_covectorPushforward _ (mem_supportedIn.1 u.property)
-          (u : DensityWaveFrontSpace Γ).waveFrontSet_toFunctional_subset)
+          (u : DensityWaveFrontSpace 𝕜 Γ).waveFrontSet_toFunctional_subset)
       map_add' u v := ChartWaveFrontSpace.ext <| by
         simp only [Submodule.coe_add, ChartWaveFrontSpace.toFunctional_add]
         exact pushforward_add
@@ -344,9 +359,9 @@ def pushforwardCLM (f : C^∞⟮I, X; J, Y⟯)
           (isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 u.property)) a _ }
   ⟨A, ChartWaveFrontSpace.continuous_iff.2 fun α ↦
     TauCeti.WaveFrontSpace.continuous_of_le
-      (by simpa [A] using continuous_densityReading_pushforward hΓ hcone hΓ0 (f := f) hC α)
+      (by simpa [A] using continuous_densityReading_pushforward (𝕜 := 𝕜) hΓ hcone hΓ0 (f := f) hC α)
       fun i ↦ by
-        obtain ⟨g, hg, hg0, hgi⟩ := exists_continuous_decay_le hΓ hcone hΓ0 hC hΓC α i
+        obtain ⟨g, hg, hg0, hgi⟩ := exists_continuous_decay_le (𝕜 := 𝕜) hΓ hcone hΓ0 hC hΓC α i
         exact ⟨g, hg, fun u ↦ TauCeti.WaveFrontSpace.seminorm_le_bound i _ (hg0 u)
           (by simpa [A] using hgi u)⟩⟩
 
@@ -356,9 +371,9 @@ include hΓ hcone hΓ0 in
 @[simp]
 theorem toFunctional_pushforwardCLM (f : C^∞⟮I, X; J, Y⟯)
     (hC : ∀ K : Set Y, IsCompact K → IsCompact (C ∩ f ⁻¹' K)) (hΓC : ∀ p ∈ Γ, p.proj ∈ C)
-    (u : ChartWaveFrontSpace.supportedIn (densityChartReadings I) Γ C) :
+    (u : ChartWaveFrontSpace.supportedIn (densityChartReadings I 𝕜) Γ C) :
     (pushforwardCLM hΓ hcone hΓ0 f hC hΓC u).toFunctional =
-      pushforward (u : DensityWaveFrontSpace Γ).toFunctional f
+      pushforward (u : DensityWaveFrontSpace 𝕜 Γ).toFunctional f
         (isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 u.property)) :=
   (rfl)
 

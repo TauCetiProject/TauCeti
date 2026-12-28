@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.MicrolocalEllipticRegularity
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ComplexLinear
+import TauCeti.Analysis.Normed.Module.Cone
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
-import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.ComplexValued
+import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.ComplexLinear
 
 /-!
 # Microlocal elliptic regularity for complex-linear functionals
@@ -28,10 +29,22 @@ of the bundle (Hörmander III, §18.1):
 * if `T` is complex-linear, `T (i s) = i T s`, then `WF(T) ⊆ WF(T ∘ P) ∪ -Char(P)`
   (`waveFrontSet_subset_union_neg_sectionClassicalCharacteristicSet_of_complexLinear`),
 
-and the same with a gain of `m` derivatives on the `H^s` scale. All are in the namespace
-`TauCeti.BundleTest`. The two cases are exchanged by complex conjugation, which reflects wave front
-sets. A complex-valued functional which is only real-linear is the sum of a complex-linear and a
-conjugate-linear one, and for it both sets are needed.
+and the same with a gain of `m` derivatives on the `H^s` scale.
+
+Conversely, elliptic test operators detect the regular covectors one at a time. If `T` is
+conjugate-linear, then `ξ ∉ WF(T)` exactly when some classical pseudodifferential operator
+`Q : Γ(F) → Γ(F)` of order `0` with `ξ ∉ Char(Q)` makes `T ∘ Q` smooth
+(`notMem_waveFrontSet_iff_exists_sectionPseudodifferentialDualCLM_of_conjLinear`), and if `T` is
+complex-linear, the condition on `Q` is `-ξ ∉ Char(Q)`
+(`notMem_waveFrontSet_iff_exists_sectionPseudodifferentialDualCLM_of_complexLinear`). For a real
+functional `Q` has to be noncharacteristic at both `ξ` and `-ξ`
+(`TauCeti.BundleTest.notMem_waveFrontSet_iff_exists_sectionPseudodifferentialDualCLM`). On the `H^s`
+scale the same holds with test operators of any fixed order `m` making `T ∘ Q` microlocally
+`H^{s - m}`.
+
+All are in the namespace `TauCeti.BundleTest`. The two cases are exchanged by complex conjugation,
+which reflects wave front sets. A complex-valued functional which is only real-linear is the sum of
+a complex-linear and a conjugate-linear one, and for it both sets are needed.
 
 The conjugate-linear statement is the one that gives `WF(u_ℂ) ⊆ WF((P u)_ℂ) ∪ Char(P)` for the
 complex-linear extension `u_ℂ` of a distributional section `u`
@@ -50,20 +63,29 @@ single covector `ξ` is the regularity of `Op(b) U` at the reading of `ξ`, and 
 systems (`TauCeti.Symbol.vectorWaveFrontSet_subset_quantizeDistribution_union_characteristicSet`)
 needs only `ξ ∉ Char(P)`.
 
+The test operators come from the same remark. If `T` is regular at `ξ`, then `U` itself is regular
+on a region `U₀ × Γ` around the reading `(y₀, η₀)` of `ξ`, and a test symbol living in this region,
+the identity on a closed cone `C ⊆ Γ` around `η₀`, gives an operator `Q` which is not characteristic
+at `ξ` and for which `Re T ∘ Q` is regular
+(`TauCeti.BundleTest.exists_sectionPseudodifferentialDualCLM_forall_isMicrolocallyAt`). As `T ∘ Q`
+is again conjugate-linear, it is as regular as its real part
+(`TauCeti.BundleTest.IsMicrolocallyAt.of_re_of_conjLinear`).
+
 ## References
 
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, Springer, 1985, §18.1
   (pseudodifferential operators between sections of vector bundles, their characteristic sets,
   and microlocal elliptic regularity).
 * M. Taylor, *Pseudodifferential Operators: Four Lectures at MSRI* (2008), Lecture I, §7
-  (`WF(u) ⊆ WF(Pu) ∪ Char(P)`).
+  (`WF(u) ⊆ WF(Pu) ∪ Char(P)`, and Proposition 7.3 and Corollary 7.4: the wave front set by elliptic
+  test operators).
 -/
 
 public section
 
 noncomputable section
 
-open Bundle Set TopologicalSpace Complex InnerProductSpace
+open Bundle Set TopologicalSpace Complex
 open scoped ContDiff Manifold Distributions CompactConvergenceCLM Topology
 
 namespace TauCeti
@@ -136,28 +158,21 @@ private theorem isMicrolocallyAt_smulLeftDualCLM_of_conjLinear [SigmaCompactSpac
   obtain ⟨eV, eW, R, b, hb, U, B, hBt, hyB, hbc, hY, hU⟩ :=
     exists_chartComponent_eq_re_inner hP hc hcE hcF hρc hρ hρx
       (reCLM.postcompCompactConvergenceCLM _ T)
-  -- `ρ T` and its transpose are conjugate-linear, with real parts `ρ Re T` and its transpose.
-  have hρT (s) : smulLeftDualCLM ρ T (I • s) = -(I * smulLeftDualCLM ρ T s) := by
-    rw [smulLeftDualCLM_apply, smulLeftDualCLM_apply, smulLeftCLM_smul_of_normedAlgebra, hT]
+  -- The transpose of `ρ T` is conjugate-linear, with real part the transpose of `ρ Re T`.
   have hρP (s) : sectionPseudodifferentialDualCLM P hP (smulLeftDualCLM ρ T) (I • s) =
       -(I * sectionPseudodifferentialDualCLM P hP (smulLeftDualCLM ρ T) s) := by
     rw [sectionPseudodifferentialDualCLM_apply, sectionPseudodifferentialDualCLM_apply,
-      sectionPseudodifferentialCLM_smul, hρT]
-  have hre : smulLeftDualCLM ρ (reCLM.postcompCompactConvergenceCLM _ T) =
-      reCLM.postcompCompactConvergenceCLM _ (smulLeftDualCLM ρ T) := by
-    ext s
-    simp only [smulLeftDualCLM_apply,
-      ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply]
+      sectionPseudodifferentialCLM_smul, smulLeftDualCLM_apply, smulLeftDualCLM_apply,
+      smulLeftCLM_smul_of_normedAlgebra, hT]
   -- So the components of `U` and `Op(b) U` are the chart components of `ρ T` and its transpose.
   have hY' := restrictCLM_inner_eq_of_re_eq (B := B) (S := Symbol.quantizeDistribution hb U)
     eV.symm.toLinearMap hcd hcE hρP fun v ↦ by
-      rw [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv, hY v, hre,
-        sectionPseudodifferentialDualCLM_postcomp]
-  have hU' := restrictCLM_inner_eq_of_re_eq (B := ⟨c.target, c.open_target⟩) (S := U)
-    eW.symm.toLinearMap hcd hcF hρT fun w ↦ by
-      rw [hU w, hre]
-      ext φ
-      simp
+      rw [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv, hY v,
+        smulLeftDualCLM_postcomp, sectionPseudodifferentialDualCLM_postcomp]
+  have hU' := restrictCLM_inner_eq_smulLeftDualCLM_of_re_eq (B := ⟨c.target, c.open_target⟩)
+    (S := U) eW.symm.toLinearMap hcd hcF hT ρ fun w ↦ by
+      rw [hU w, Distribution.restrictCLM_self, LinearEquiv.coe_toLinearMap,
+        ContinuousLinearEquiv.coe_toLinearEquiv]
   have hreg := hell hb U
     ((OpenPartialHomeomorph.toDual_symm_comp_mfderiv_symm_eq_zero_iff c hcd hcs hxc).not.2 hξ)
     (hbc ξ hPξ) fun v ↦ by
@@ -221,11 +236,8 @@ theorem IsMicrolocallySmoothAt.of_sectionPseudodifferentialDualCLM_of_conjLinear
       ((isMicrolocallySmoothAt_def.2 hS).sectionPseudodifferentialDualCLM hP hξ)) hT hξ hPξ h
   refine Distribution.isMicrolocallySmoothAt_of_notMem_waveFrontSet trivial hη fun hp ↦
     (Symbol.vectorWaveFrontSet_subset_quantizeDistribution_union_characteristicSet hb U
-      (Distribution.waveFrontSet_mapCLM_subset_vectorWaveFrontSet _ U hp)).elim (fun hYp ↦ ?_) hc
-  -- Every component of `Op(b) U` is `⟪v, Op(b) U⟫` for the vector `v` representing it.
-  obtain ⟨ℓ, hℓ⟩ := Distribution.mem_vectorWaveFrontSet_iff.1 hYp
-  obtain ⟨v, rfl⟩ := (toDual ℂ _).surjective ℓ
-  exact (Distribution.mem_waveFrontSet_iff.1 hℓ).2.2 (hY v)
+      (Distribution.waveFrontSet_mapCLM_subset_vectorWaveFrontSet _ U hp)).elim
+        (Distribution.notMem_vectorWaveFrontSet_of_forall_inner hY) hc
 
 /-- **Microlocal Sobolev elliptic regularity for conjugate-linear functionals** (Hörmander III,
 §18.1). Let `P : Γ(E) → Γ(F)` be a classical pseudodifferential operator of order `m`, `T` a
@@ -247,11 +259,8 @@ theorem IsMicrolocallySobolevAt.of_sectionPseudodifferentialDualCLM_of_conjLinea
   · refine not_not.1 fun hn ↦
       (Symbol.vectorSobolevWaveFrontSet_subset_quantizeDistribution_union_characteristicSet hb s U
         (Distribution.sobolevWaveFrontSet_mapCLM_subset_vectorSobolevWaveFrontSet _ _ U
-          (Distribution.mem_sobolevWaveFrontSet_iff.2 ⟨trivial, hη, hn⟩))).elim (fun hYp ↦ ?_) hc
-    -- Every component of `Op(b) U` is `⟪v, Op(b) U⟫` for the vector `v` representing it.
-    obtain ⟨ℓ, hℓ⟩ := Distribution.mem_vectorSobolevWaveFrontSet_iff.1 hYp
-    obtain ⟨v, rfl⟩ := (toDual ℂ _).surjective ℓ
-    exact (Distribution.mem_sobolevWaveFrontSet_iff.1 hℓ).2.2 (hY v)
+          (Distribution.mem_sobolevWaveFrontSet_iff.2 ⟨trivial, hη, hn⟩))).elim
+        (Distribution.notMem_vectorSobolevWaveFrontSet_of_forall_inner hY) hc
   · have hS' := (isMicrolocallySobolevAt_def.2 hS).sectionPseudodifferentialDualCLM hP hξ
     rw [add_sub_cancel_right] at hS'
     exact isMicrolocallySobolevAt_def.1 hS'
@@ -288,6 +297,162 @@ theorem sobolevWaveFrontSet_subset_union_sectionClassicalCharacteristicSet_of_co
   rw [mem_union, not_or] at hmem
   exact hpT (.of_sectionPseudodifferentialDualCLM_of_conjLinear hP hT hp0 hmem.2
     (not_not.1 fun h ↦ hmem.1 (mem_sobolevWaveFrontSet_iff.2 ⟨hp0, h⟩)))
+
+/-! ### Test operators of conjugate-linear functionals
+
+A conjugate-linear functional `T` is read in the chart by the components of `U` themselves, and not
+only by their real parts. So if `T` is regular at `ξ`, then `U` is regular on a region `U₀ × Γ`
+around the reading `(y₀, η₀)` of the single covector `ξ`, and the test symbol only has to live
+there. -/
+
+/-- The test operator of a conjugate-linear functional `T` at a covector `ξ`, for an invariant
+notion of microlocal regularity `Pr`. The Euclidean input `hreg` says that a vector-valued
+distribution `U` whose components satisfy `Pr` at `(y, η)` has a region `U₀ × Γ` around `(y, η)`
+such that every distribution `S` singular only there and only where `U` is satisfies `Pr`. -/
+private theorem exists_testOperator_of_conjLinear [SigmaCompactSpace M]
+    (hPr : Distribution.IsInvariantMicrolocalRegularity Pr)
+    (hreg : ∀ (U : 𝓓'((⊤ : Opens (CoordinateSpace n)),
+        EuclideanSpace ℂ (Fin (Module.finrank ℂ W)))) {y η : CoordinateSpace n}, η ≠ 0 →
+      (∀ w, Pr ⊤ (Distribution.mapCLM ((innerSL ℂ w).restrictScalars ℝ) U) y η) →
+      ∃ U₀ Γ : Set (CoordinateSpace n), IsOpen U₀ ∧ y ∈ U₀ ∧ IsOpen Γ ∧ η ∈ Γ ∧
+        (∀ t : ℝ, 0 < t → ∀ ζ ∈ Γ, t • ζ ∈ Γ) ∧
+        ∀ S : 𝓓'((⊤ : Opens (CoordinateSpace n)), EuclideanSpace ℂ (Fin (Module.finrank ℂ W))),
+          S.vectorWaveFrontSet ⊆ (U₀ ×ˢ Γ) ∩ U.vectorWaveFrontSet →
+          (∀ s, S.vectorSobolevWaveFrontSet s ⊆ U.vectorSobolevWaveFrontSet s) →
+          ∀ v (z ζ : CoordinateSpace n), ζ ≠ 0 → Pr ⊤ (Distribution.mapCLM (ofRealCLM ∘L reCLM)
+            (Distribution.mapCLM ((innerSL ℂ v).restrictScalars ℝ) S)) z ζ)
+    (hT : ∀ s, T (I • s) = -(I * T s)) (h : ξ ≠ 0 → IsMicrolocallyAt Pr T x ξ) :
+    ∃ (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+      (hQ : Q ∈ sectionClassicalPseudodifferentialOperators 0),
+      TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet 0 Q ∧
+      ∀ y (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace n) y →L[ℝ] ℝ), ζ ≠ 0 →
+        IsMicrolocallyAt Pr (sectionPseudodifferentialDualCLM Q hQ T) y ζ := by
+  -- At the zero covector, which is never characteristic, the zero operator will do.
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · refine ⟨0, zero_mem _, fun h ↦ (mem_sectionClassicalCharacteristicSet_iff.1 h).1 rfl,
+      fun y ζ _ ↦ ?_⟩
+    convert isMicrolocallyAt_zero (F := W) (V := F) (𝕜 := ℂ) Pr hPr y ζ
+    ext
+    simp [sectionPseudodifferentialDualCLM_apply]
+  obtain ⟨y₀, η₀, U, hη₀, hUP, hQ⟩ :=
+    exists_sectionPseudodifferentialDualCLM_forall_isMicrolocallyAt
+      (reCLM.postcompCompactConvergenceCLM _ T) hξ
+  obtain ⟨U₀, Γ, hU₀, hy₀, hΓ, hη₀Γ, hΓc, hS⟩ :=
+    hreg U hη₀ fun w ↦ (hUP Pr hPr w).2.2 T hT rfl (h hξ)
+  -- A closed cone `C ⊆ Γ` containing `η₀`, on which the principal symbol is the identity.
+  obtain ⟨C, Γ', hC, hCc, hCΓ, -, hη₀Γ', -, hΓ'C⟩ :=
+    hΓ.exists_isOpen_cone_subset_isClosed_cone hΓc hη₀Γ
+  obtain ⟨Q, hQ, hQξ, -, S, hSWF, hSWFs, hSP⟩ := hQ U₀ Γ C hU₀ hy₀ hΓ hΓc hC hCc hCΓ
+  -- `T ∘ Q` is conjugate-linear, and its real part `Re T ∘ Q` is read through `S`.
+  refine ⟨Q, hQ, hQξ (hΓ'C hη₀Γ'), fun y ζ hζ ↦ .of_re_of_conjLinear hPr (fun s ↦ ?_) ?_⟩
+  · rw [sectionPseudodifferentialDualCLM_apply, sectionPseudodifferentialDualCLM_apply,
+      sectionPseudodifferentialCLM_smul, hT]
+  · rw [← sectionPseudodifferentialDualCLM_postcomp]
+    exact hSP Pr hPr (hS S hSWF hSWFs) y ζ hζ
+
+/-- **Elliptic test operators detect regular covectors of conjugate-linear functionals.** Let `T` be
+a functional on the bundle tests of `F` with `T (i s) = -i T s`, and `ξ` a covector at `x` outside
+the wave front set of `T`. Some classical pseudodifferential operator `Q : Γ(F) → Γ(F)` of order
+`0`, not characteristic at `ξ`, makes the transpose `T ∘ Q` smooth. Nothing is assumed or claimed
+at `-ξ`. -/
+theorem exists_sectionPseudodifferentialDualCLM_of_notMem_waveFrontSet_of_conjLinear
+    [SigmaCompactSpace M] (hT : ∀ s, T (I • s) = -(I * T s))
+    (hξ : TotalSpace.mk x ξ ∉ waveFrontSet 𝓘(ℝ, CoordinateSpace n) T) :
+    ∃ (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+      (hQ : Q ∈ sectionClassicalPseudodifferentialOperators 0),
+      TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet 0 Q ∧
+      waveFrontSet 𝓘(ℝ, CoordinateSpace n) (sectionPseudodifferentialDualCLM Q hQ T) = ∅ := by
+  have key := exists_testOperator_of_conjLinear
+    Distribution.isInvariantMicrolocalRegularity_isMicrolocallySmoothAt ?_ hT
+    fun h0 ↦ isMicrolocallySmoothAt_def.1 (not_not.1 fun h ↦ hξ (mem_waveFrontSet_iff.2 ⟨h0, h⟩))
+  · obtain ⟨Q, hQ, hQξ, hQT⟩ := key
+    exact ⟨Q, hQ, hQξ, eq_empty_iff_forall_notMem.2 fun ⟨y, ζ⟩ hp ↦
+      (mem_waveFrontSet_iff.1 hp).2 (isMicrolocallySmoothAt_def.2
+        (hQT y ζ (mem_waveFrontSet_iff.1 hp).1))⟩
+  · intro U y η hη hU
+    -- `U` is smooth on some `U₀ × Γ`, so an `S` singular only there and where `U` is, is smooth.
+    obtain ⟨U₀, Γ, hU₀, hy, -, hΓ, hηΓ, hΓc, hU₀Γ⟩ :=
+      Distribution.exists_isOpen_cone_forall_notMem_vectorWaveFrontSet (T := U) (x := y) trivial hη
+        (Distribution.notMem_vectorWaveFrontSet_of_forall_inner hU)
+    refine ⟨U₀, Γ, hU₀, hy, hΓ, hηΓ, hΓc, fun S hS _ v z ζ hζ ↦ ?_⟩
+    have hS0 (p) : p ∉ S.vectorWaveFrontSet := fun hp ↦
+      hU₀Γ p.1 (hS hp).1.1 p.2 (hS hp).1.2 (hS hp).2
+    exact Distribution.isMicrolocallySmoothAt_re_inner_of_notMem_vectorWaveFrontSet trivial hζ
+      (hS0 _) (hS0 _) v
+
+/-- **Elliptic test operators of order `m` detect `H^s` regular covectors of conjugate-linear
+functionals.** Let `T` be a functional on the bundle tests of `F` with `T (i s) = -i T s`, and `ξ` a
+covector at `x` outside the `H^s` wave front set of `T`. For every real `m`, some classical
+pseudodifferential operator `Q : Γ(F) → Γ(F)` of order `m`, not characteristic at `ξ`, makes the
+transpose `T ∘ Q` microlocally `H^{s - m}` at every covector. -/
+theorem exists_sectionPseudodifferentialDualCLM_of_notMem_sobolevWaveFrontSet_of_conjLinear
+    [SigmaCompactSpace M] (hT : ∀ s, T (I • s) = -(I * T s)) {s : ℝ}
+    (hξ : TotalSpace.mk x ξ ∉ sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) s T) (m : ℝ) :
+    ∃ (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+      (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m),
+      TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet m Q ∧
+      sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) (s - m)
+        (sectionPseudodifferentialDualCLM Q hQ T) = ∅ := by
+  have key := exists_testOperator_of_conjLinear
+    (Distribution.isInvariantMicrolocalRegularity_isMicrolocallySobolevAt s) ?_ hT
+    fun h0 ↦ isMicrolocallySobolevAt_def.1
+      (not_not.1 fun h ↦ hξ (mem_sobolevWaveFrontSet_iff.2 ⟨h0, h⟩))
+  · obtain ⟨Q₀, hQ₀, hQ₀ξ, hQ₀T⟩ := key
+    obtain ⟨Q, hQ, hC, hQT⟩ :=
+      exists_sobolevWaveFrontSet_sectionPseudodifferentialDualCLM_eq_empty (T := T) (s := s) hQ₀
+        (eq_empty_iff_forall_notMem.2 fun ⟨y, ζ⟩ hp ↦ by
+          rw [sub_zero, mem_sobolevWaveFrontSet_iff] at hp
+          exact hp.2 (isMicrolocallySobolevAt_def.2 (hQ₀T y ζ hp.1))) m
+    exact ⟨Q, hQ, hC ▸ hQ₀ξ, hQT⟩
+  · intro U y η hη hU
+    -- `U` is microlocally `H^s` on some `U₀ × Γ`, so an `S` singular only there, and microlocally
+    -- `H^s` where `U` is, is microlocally `H^s` everywhere.
+    obtain ⟨U₀, Γ, hU₀, hy, -, hΓ, hηΓ, hΓc, hU₀Γ⟩ :=
+      Distribution.exists_isOpen_cone_forall_notMem_vectorSobolevWaveFrontSet (s := s) (T := U)
+        (x := y) trivial hη
+        (Distribution.notMem_vectorSobolevWaveFrontSet_of_forall_inner hU)
+    refine ⟨U₀, Γ, hU₀, hy, hΓ, hηΓ, hΓc, fun S hS hSs v z ζ hζ ↦ ?_⟩
+    have hS0 (p) : p ∉ S.vectorSobolevWaveFrontSet s := fun hp ↦ by
+      have hp' := (hS (Distribution.vectorSobolevWaveFrontSet_subset_vectorWaveFrontSet s S hp)).1
+      exact hU₀Γ p.1 hp'.1 p.2 hp'.2 (hSs s hp)
+    exact Distribution.isMicrolocallySobolevAt_re_inner_of_notMem_vectorSobolevWaveFrontSet trivial
+      hζ (hS0 _) (hS0 _) v
+
+/-- **The wave front set of a conjugate-linear functional by elliptic test operators** (Hörmander
+III, §18.1). For a functional `T` on the bundle tests of `F` with `T (i s) = -i T s`, a covector `ξ`
+at `x` lies outside `WF(T)` exactly when some classical pseudodifferential operator
+`Q : Γ(F) → Γ(F)` of order `0`, not characteristic at `ξ`, makes the transpose `T ∘ Q` smooth. -/
+theorem notMem_waveFrontSet_iff_exists_sectionPseudodifferentialDualCLM_of_conjLinear
+    [SigmaCompactSpace M] (hT : ∀ s, T (I • s) = -(I * T s)) :
+    TotalSpace.mk x ξ ∉ waveFrontSet 𝓘(ℝ, CoordinateSpace n) T ↔
+      ∃ (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+        (hQ : Q ∈ sectionClassicalPseudodifferentialOperators 0),
+        TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet 0 Q ∧
+        waveFrontSet 𝓘(ℝ, CoordinateSpace n) (sectionPseudodifferentialDualCLM Q hQ T) = ∅ := by
+  refine ⟨exists_sectionPseudodifferentialDualCLM_of_notMem_waveFrontSet_of_conjLinear hT,
+    fun ⟨Q, hQ, hQξ, hWF⟩ hp ↦ hQξ ?_⟩
+  simpa [hWF] using
+    waveFrontSet_subset_union_sectionClassicalCharacteristicSet_of_conjLinear hQ hT hp
+
+/-- **The `H^s` wave front set of a conjugate-linear functional by elliptic test operators**
+(Hörmander III, §18.1). For a functional `T` on the bundle tests of `F` with `T (i s) = -i T s` and
+every real `m`, a covector `ξ` at `x` lies outside `WF_s(T)` exactly when some classical
+pseudodifferential operator `Q : Γ(F) → Γ(F)` of order `m`, not characteristic at `ξ`, makes the
+transpose `T ∘ Q` microlocally `H^{s - m}` at every covector. -/
+theorem notMem_sobolevWaveFrontSet_iff_exists_sectionPseudodifferentialDualCLM_of_conjLinear
+    [SigmaCompactSpace M] (hT : ∀ s, T (I • s) = -(I * T s)) {s : ℝ} (m : ℝ) :
+    TotalSpace.mk x ξ ∉ sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) s T ↔
+      ∃ (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+        (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m),
+        TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet m Q ∧
+        sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) (s - m)
+          (sectionPseudodifferentialDualCLM Q hQ T) = ∅ := by
+  refine
+    ⟨fun h ↦ exists_sectionPseudodifferentialDualCLM_of_notMem_sobolevWaveFrontSet_of_conjLinear
+      hT h m, fun ⟨Q, hQ, hQξ, hWF⟩ hp ↦ hQξ ?_⟩
+  rw [← sub_add_cancel s m] at hp
+  simpa [hWF] using
+    sobolevWaveFrontSet_subset_union_sectionClassicalCharacteristicSet_of_conjLinear hQ _ hT hp
 
 /-! ### Complex-linear functionals -/
 
@@ -335,6 +500,59 @@ theorem sobolevWaveFrontSet_subset_union_neg_sectionClassicalCharacteristicSet_o
     (mem_sobolevWaveFrontSet_conj_postcomp_iff.2 (by simpa using hp))
   rw [sectionPseudodifferentialDualCLM_postcomp] at h
   exact h.imp (fun h ↦ by simpa using mem_sobolevWaveFrontSet_conj_postcomp_iff.1 h) id
+
+/-- **The wave front set of a complex-linear functional by elliptic test operators** (Hörmander III,
+§18.1). For a functional `T` on the bundle tests of `F` with `T (i s) = i T s`, a covector `ξ` at
+`x` lies outside `WF(T)` exactly when some classical pseudodifferential operator `Q : Γ(F) → Γ(F)`
+of order `0`, not characteristic at the reflected covector `-ξ`, makes the transpose `T ∘ Q` smooth.
+-/
+theorem notMem_waveFrontSet_iff_exists_sectionPseudodifferentialDualCLM_of_complexLinear
+    [SigmaCompactSpace M] (hT : ∀ s, T (I • s) = I * T s) :
+    TotalSpace.mk x ξ ∉ waveFrontSet 𝓘(ℝ, CoordinateSpace n) T ↔
+      ∃ (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+        (hQ : Q ∈ sectionClassicalPseudodifferentialOperators 0),
+        TotalSpace.mk x (-ξ) ∉ sectionClassicalCharacteristicSet 0 Q ∧
+        waveFrontSet 𝓘(ℝ, CoordinateSpace n) (sectionPseudodifferentialDualCLM Q hQ T) = ∅ := by
+  refine ⟨fun h ↦ ?_, fun ⟨Q, hQ, hQξ, hWF⟩ hp ↦ hQξ ?_⟩
+  · -- The conjugate of `T` is regular at `-ξ`, and conjugation commutes with the transpose.
+    obtain ⟨Q, hQ, hQξ, hWF⟩ :=
+      exists_sectionPseudodifferentialDualCLM_of_notMem_waveFrontSet_of_conjLinear
+        (x := x) (ξ := -ξ) (conj_postcomp_I_smul hT)
+        (mem_waveFrontSet_conj_postcomp_iff.not.2 (by simpa using h))
+    refine ⟨Q, hQ, hQξ, eq_empty_iff_forall_notMem.2 fun p hp ↦ ?_⟩
+    rw [sectionPseudodifferentialDualCLM_postcomp] at hWF
+    exact eq_empty_iff_forall_notMem.1 hWF (TotalSpace.mk p.proj (-p.snd))
+      (mem_waveFrontSet_conj_postcomp_iff.2 (by simpa using hp))
+  · simpa [hWF] using
+      waveFrontSet_subset_union_neg_sectionClassicalCharacteristicSet_of_complexLinear hQ hT hp
+
+/-- **The `H^s` wave front set of a complex-linear functional by elliptic test operators**
+(Hörmander III, §18.1). For a functional `T` on the bundle tests of `F` with `T (i s) = i T s` and
+every real `m`, a covector `ξ` at `x` lies outside `WF_s(T)` exactly when some classical
+pseudodifferential operator `Q : Γ(F) → Γ(F)` of order `m`, not characteristic at the reflected
+covector `-ξ`, makes the transpose `T ∘ Q` microlocally `H^{s - m}` at every covector. -/
+theorem notMem_sobolevWaveFrontSet_iff_exists_sectionPseudodifferentialDualCLM_of_complexLinear
+    [SigmaCompactSpace M] (hT : ∀ s, T (I • s) = I * T s) {s : ℝ} (m : ℝ) :
+    TotalSpace.mk x ξ ∉ sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) s T ↔
+      ∃ (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+        (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m),
+        TotalSpace.mk x (-ξ) ∉ sectionClassicalCharacteristicSet m Q ∧
+        sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) (s - m)
+          (sectionPseudodifferentialDualCLM Q hQ T) = ∅ := by
+  refine ⟨fun h ↦ ?_, fun ⟨Q, hQ, hQξ, hWF⟩ hp ↦ hQξ ?_⟩
+  · -- The conjugate of `T` is regular at `-ξ`, and conjugation commutes with the transpose.
+    obtain ⟨Q, hQ, hQξ, hWF⟩ :=
+      exists_sectionPseudodifferentialDualCLM_of_notMem_sobolevWaveFrontSet_of_conjLinear
+        (x := x) (ξ := -ξ) (conj_postcomp_I_smul hT)
+        (mem_sobolevWaveFrontSet_conj_postcomp_iff.not.2 (by simpa using h)) m
+    refine ⟨Q, hQ, hQξ, eq_empty_iff_forall_notMem.2 fun p hp ↦ ?_⟩
+    rw [sectionPseudodifferentialDualCLM_postcomp] at hWF
+    exact eq_empty_iff_forall_notMem.1 hWF (TotalSpace.mk p.proj (-p.snd))
+      (mem_sobolevWaveFrontSet_conj_postcomp_iff.2 (by simpa using hp))
+  · rw [← sub_add_cancel s m] at hp
+    simpa [hWF] using
+      sobolevWaveFrontSet_subset_union_neg_sectionClassicalCharacteristicSet_of_complexLinear hQ _
+        hT hp
 
 end BundleTest
 

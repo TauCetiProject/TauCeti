@@ -12,7 +12,7 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
 import TauCeti.LinearAlgebra.LinearMap.Segment
 
 /-!
-# Multiplicativity of the equivariant index for factors of any order
+# Multiplicativity of the equivariant index for operators of any order
 
 Let `G` and `H` be compact Lie groups acting smoothly on compact manifolds `M₁` and `M₂`, not both
 of dimension `0`, preserving measures with smooth positive densities, and smoothly by fibrewise
@@ -21,16 +21,19 @@ linear isometries on Hermitian bundles `E₀`, `E₁` over `M₁` and `F₀`, `F
 `m₁ ≥ 0`, and `Q : Γ(F₀) → Γ(F₁)` an `H`-equivariant one of order `m₂ ≥ 0`. The blocks of the
 external product symbol of `P` and `Q` are homogeneous of the two different degrees `m₁` and `m₂`,
 so the external product is formed after normalizing the symbols: with functions `r₁` and `r₂`
-positive at nonzero covectors, such as `|ξ| ^ (1 - m₁)` and `|η| ^ (1 - m₂)`, the symbols
-`a = r₁ σ(P)` and `b = r₂ σ(Q)` have degree `1`. This file proves that every `G × H`-equivariant
-elliptic classical operator `R` of order `1`, from `E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁` to `E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁` over
-`M₁ × M₂`, whose principal symbol is the cut-off external product `A_χ(a, a†, b, b†)`
+positive at nonzero covectors, such as `|ξ| ^ (l - m₁)` and `|η| ^ (l - m₂)`, the symbols
+`a = r₁ σ(P)` and `b = r₂ σ(Q)` have a common degree `l`. This file proves that every
+`G × H`-equivariant elliptic classical operator `R` of any order `m ≥ 0`, from
+`E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁` to `E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁` over `M₁ × M₂`, whose principal symbol is a positive
+multiple `w A_χ(a, a†, b, b†)` of the cut-off external product
 (`TauCeti.sectionExternalProductCotangentSymbol`), has
 
 `ind_{G × H} R = ind_G P ⊠ ind_H Q`
 
-in the representation ring of `G × H`. So neither the normalization of the orders nor the choice of
-the cutoff changes the index of the external product.
+in the representation ring of `G × H`. So neither the orders, nor their normalization, nor the
+choice of the cutoff changes the index of the external product. In particular `P`, `Q` and `R` may
+have the same order `m`, with `r₁ = r₂ = w = 1`: then the principal symbol of `R` is the cut-off
+external product of the principal symbols of `P` and `Q` themselves.
 
 ## The argument
 
@@ -43,17 +46,20 @@ operator `R'` of order `1`
 (`TauCeti.exists_sectionClassicalPrincipalSymbol_eq_and_apply_eq_hermitianSum_externalTensor`), and
 `ind R' = ind P₁ ⊠ ind Q₁`
 (`sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor` in the same namespace). The
-symbols `a` and `σ(P₁)`, and `b` and `σ(Q₁)`, are positive multiples of each other, so the
-straight-line homotopies between them are elliptic. Since the equivariant index of a quantized
-external product is invariant under such homotopies of its factors
+change of order applies to `R'` as well, over `M₁ × M₂`, and gives an operator `R''` of order `m`
+with `ind R'' = ind R'` whose principal symbol is a positive multiple of that of `R'`. The symbols
+`a` and `σ(P₁)`, and `b` and `σ(Q₁)`, are positive multiples of each other, so the straight-line
+homotopies between them are elliptic. Since the equivariant index of an operator whose principal
+symbol is a positive multiple of an external product is invariant under such homotopies of the
+factors
 (`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_sectionExternalProductCotangentSymbol_adjoint`),
-`ind R = ind R'`.
+`ind R = ind R''`.
 
 ## Main results
 
 * `sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor_of_eq_smul`, in the namespace
-  `TauCeti.IsSectionClassicalElliptic`: `ind_{G × H} R = ind_G P ⊠ ind_H Q` for `P` and `Q` of any
-  orders `m₁, m₂ ≥ 0`.
+  `TauCeti.IsSectionClassicalElliptic`: `ind_{G × H} R = ind_G P ⊠ ind_H Q` for `P`, `Q` and `R` of
+  any orders `m₁, m₂, m ≥ 0`.
 
 ## References
 
@@ -82,7 +88,7 @@ variable {n₁ n₂ : ℕ} {M₁ M₂ : Type*} [TopologicalSpace M₁] [ChartedS
   [T2Space M₂] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ M₂] [CompactSpace M₂]
   [SecondCountableTopology M₂] [MeasurableSpace M₂] [BorelSpace M₂] {ν : Measure M₂}
   [IsFiniteMeasure ν] {hν : HasSmoothPositiveDensity (CoordinateSpace n₂) ν}
-  {V₀ : Type*} [NormedAddCommGroup V₀] [InnerProductSpace ℂ V₀] [FiniteDimensional ℂ V₀]
+  {V₀ : Type*} [NormedAddCommGroup V₀] [NormedSpace ℂ V₀] [FiniteDimensional ℂ V₀]
   {E₀ : M₁ → Type*} [TopologicalSpace (TotalSpace V₀ E₀)] [∀ x, NormedAddCommGroup (E₀ x)]
   [∀ x, InnerProductSpace ℂ (E₀ x)] [∀ x, FiniteDimensional ℂ (E₀ x)] [FiberBundle V₀ E₀]
   [VectorBundle ℝ V₀ E₀] [VectorBundle ℂ V₀ E₀]
@@ -92,7 +98,7 @@ variable {n₁ n₂ : ℕ} {M₁ M₂ : Type*} [TopologicalSpace M₁] [ChartedS
   [∀ x, InnerProductSpace ℂ (E₁ x)] [∀ x, FiniteDimensional ℂ (E₁ x)] [FiberBundle V₁ E₁]
   [VectorBundle ℝ V₁ E₁] [VectorBundle ℂ V₁ E₁]
   [ContMDiffVectorBundle ∞ V₁ E₁ 𝓘(ℝ, CoordinateSpace n₁)] [ContinuousFiberNorm V₁ E₁]
-  {W₀ : Type*} [NormedAddCommGroup W₀] [InnerProductSpace ℂ W₀] [FiniteDimensional ℂ W₀]
+  {W₀ : Type*} [NormedAddCommGroup W₀] [NormedSpace ℂ W₀] [FiniteDimensional ℂ W₀]
   {F₀ : M₂ → Type*} [TopologicalSpace (TotalSpace W₀ F₀)] [∀ y, NormedAddCommGroup (F₀ y)]
   [∀ y, InnerProductSpace ℂ (F₀ y)] [∀ y, FiniteDimensional ℂ (F₀ y)] [FiberBundle W₀ F₀]
   [VectorBundle ℝ W₀ F₀] [VectorBundle ℂ W₀ F₀]
@@ -290,6 +296,103 @@ private theorem exists_invariant_and_sectionClassicalPrincipalSymbol_eq_external
       hE₀ hE₁ hF₀ hF₁
   exact ⟨q₁, q₂, R, hR, hRe, hRG, hq₁, hq₂, hq₁pos, hq₂pos, hq₁G, hq₂G, hRA⟩
 
+/-- For equivariant elliptic operators `P` and `Q` of order `1`, an equivariant elliptic operator
+`R` of order `m ≥ 0` has `ind R = ind P ⊠ ind Q` if its principal symbol is a positive multiple of
+the cut-off external product of families `a` and `b` which the straight-line homotopies join to
+`σ(P)` and `σ(Q)` through bijective maps at nonzero covectors. -/
+private theorem sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor_of_bijective
+    {m : ℝ} (hm : 0 ≤ m)
+    (hΦ₀ : Φ₀.IsContMDiff IG 𝓘(ℝ, CoordinateSpace n₁) ∞)
+    (hΦ₁ : Φ₁.IsContMDiff IG 𝓘(ℝ, CoordinateSpace n₁) ∞)
+    (hΨ₀ : Ψ₀.IsContMDiff IH 𝓘(ℝ, CoordinateSpace n₂) ∞)
+    (hΨ₁ : Ψ₁.IsContMDiff IH 𝓘(ℝ, CoordinateSpace n₂) ∞)
+    (hE₀ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₀ x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₁) ∞ V₀ E₀)
+    (hE₁ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₁ x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₁) ∞ V₁ E₁)
+    (hF₀ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (F₀ y)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ W₀ F₀)
+    (hF₁ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (F₁ y)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ W₁ F₁)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators 1)
+    (hPe : IsSectionClassicalElliptic 1 P)
+    (hPG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₁); V₀, E₀⟯),
+      (∀ x, v x = Φ₀ g x (u (g⁻¹ • x))) → ∀ x, P v x = Φ₁ g x (P u (g⁻¹ • x)))
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators 1)
+    (hQe : IsSectionClassicalElliptic 1 Q)
+    (hQH : ∀ (h : H) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); W₀, F₀⟯),
+      (∀ y, v y = Ψ₀ h y (u (h⁻¹ • y))) → ∀ y, Q v y = Ψ₁ h y (Q u (h⁻¹ • y)))
+    (χ : ConicCutoff) {q₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → ℝ}
+    {q₂ : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → ℝ}
+    (hq₁0 : ∀ x, q₁ x 0 = 0) (hq₂0 : ∀ y, q₂ y 0 = 0) (hq₁pos : ∀ x ξ, ξ ≠ 0 → 0 < q₁ x ξ)
+    (hq₂pos : ∀ y η, η ≠ 0 → 0 < q₂ y η)
+    {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
+    {b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
+    (ha : ∀ τ ∈ Set.Icc (0 : ℝ) 1, ∀ x ξ, ξ ≠ 0 →
+      Function.Bijective ((1 - τ : ℂ) • a x ξ + (τ : ℂ) • sectionClassicalPrincipalSymbol 1 P x ξ))
+    (hb : ∀ τ ∈ Set.Icc (0 : ℝ) 1, ∀ y η, η ≠ 0 →
+      Function.Bijective ((1 - τ : ℂ) • b y η + (τ : ℂ) • sectionClassicalPrincipalSymbol 1 Q y η))
+    {w : (p : M₁ × M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ) → ℝ}
+    (hw : ∀ p ζ, ζ ≠ 0 → 0 < w p ζ)
+    {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁)⟯}
+    (hR : R ∈ sectionClassicalPseudodifferentialOperators m)
+    (hRe : IsSectionClassicalElliptic m R)
+    (hRG : ∀ (g : G × H) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯),
+      (∀ p, v p = (Φ₀.externalTensor Ψ₀).hermitianSum (Φ₁.externalTensor Ψ₁) g p (u (g⁻¹ • p))) →
+      ∀ p, R v p = (Φ₁.externalTensor Ψ₀).hermitianSum (Φ₀.externalTensor Ψ₁) g p (R u (g⁻¹ • p)))
+    (hRA : ∀ p ζ, ζ ≠ 0 → sectionClassicalPrincipalSymbol m R p ζ =
+      (w p ζ : ℂ) • ((HermitianSum.toProd p).symm.toLinearMap ∘ₗ
+        sectionExternalProductCotangentSymbol χ q₁ q₂ a (sectionSymbolAdjoint V₀ V₁ a) b
+          (sectionSymbolAdjoint W₀ W₁ b) p ζ ∘ₗ (HermitianSum.toProd p).toLinearMap)) :
+    sectionChartSobolevEquivariantIndex (hμ.prod hν) hee ψe te ρe hρe be hψe hρψe hed ψd td ρd hρd
+        bd hψd hρψd hm ((Φ₀.externalTensor Ψ₀).hermitianSum (Φ₁.externalTensor Ψ₁))
+        ((Φ₁.externalTensor Ψ₀).hermitianSum (Φ₀.externalTensor Ψ₁))
+        (IndependentProd.measurePreserving_smul hμG hνH) hR hRe
+        (hΦ₀.hermitianSum_externalTensor hΦ₁ hΨ₀ hΨ₁).exists_contMDiffSection_apply_eq hRG
+        ((hΦ₀.hermitianSum_externalTensor hΦ₁ hΨ₀ hΨ₁).continuous_lpSectionRepresentation_apply
+          (IndependentProd.measurePreserving_smul hμG hνH) ENNReal.ofNat_ne_top)
+        ((hΦ₁.hermitianSum_externalTensor hΦ₀ hΨ₀ hΨ₁).continuous_lpSectionRepresentation_apply
+          (IndependentProd.measurePreserving_smul hμG hνH) ENNReal.ofNat_ne_top) =
+      contRepRingExternalTensor ℂ G H
+        (sectionChartSobolevEquivariantIndex hμ he₀ ψ₀ t₀ ρ₀ hρ₀ b₀ hψ₀ hρψ₀ he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ hψ₁
+          hρψ₁ zero_le_one Φ₀ Φ₁ hμG hP hPe hΦ₀.exists_contMDiffSection_apply_eq hPG
+          (hΦ₀.continuous_lpSectionRepresentation_apply hμG ENNReal.ofNat_ne_top)
+          (hΦ₁.continuous_lpSectionRepresentation_apply hμG ENNReal.ofNat_ne_top))
+        (sectionChartSobolevEquivariantIndex hν he₀' ψ₀' t₀' ρ₀' hρ₀' b₀' hψ₀' hρψ₀' he₁' ψ₁' t₁'
+          ρ₁' hρ₁' b₁' hψ₁' hρψ₁' zero_le_one Ψ₀ Ψ₁ hνH hQ hQe hΨ₀.exists_contMDiffSection_apply_eq
+          hQH
+          (hΨ₀.continuous_lpSectionRepresentation_apply hνH ENNReal.ofNat_ne_top)
+          (hΨ₁.continuous_lpSectionRepresentation_apply hνH ENNReal.ofNat_ne_top)) := by
+  -- The external product `R'` of `P` and `Q`, of order `1`.
+  obtain ⟨q₁', q₂', R', hR', hR'e, hR'G, hq₁', hq₂', hq₁'pos, hq₂'pos, hq₁'G, hq₂'G, hR'A⟩ :=
+    hPe.exists_invariant_and_sectionClassicalPrincipalSymbol_eq_externalProduct hΦ₀ hΦ₁ hΨ₀ hΨ₁
+      hE₀ hE₁ hF₀ hF₁ hPG hQe hQH χ
+  -- Bring it to order `m`, multiplying its symbol by a positive function.
+  obtain ⟨R'', hR'', hR''e, hR''G, ⟨w', hw', hσR''⟩, hind⟩ :=
+    hR'e.exists_symbol_eq_smul_and_sectionChartSobolevEquivariantIndex_eq (hμ := hμ.prod hν)
+      (he := hee) (ψ := ψe) (t := te) (ρ := ρe) (hρ := hρe) (b := be) (hψ := hψe) (hρψ := hρψe)
+      (he' := hed) (φ := ψd) (t' := td) (χ := ρd) (hχ := hρd) (b' := bd) (hφ := hψd)
+      (hχφ := hρψd) (hμG := IndependentProd.measurePreserving_smul hμG hνH) zero_le_one hm
+      (hΦ₀.hermitianSum_externalTensor hΦ₁ hΨ₀ hΨ₁) (hΦ₁.hermitianSum_externalTensor hΦ₀ hΨ₀ hΨ₁)
+      (hE₀.hermitianSum_externalTensor_rclikeToReal_prodEuclideanChartedSpace hE₁ hF₀ hF₁) hR' hR'G
+  -- `R` and `R''` are joined by a homotopy, since the factors of their symbols are.
+  exact (sectionChartSobolevEquivariantIndex_eq_of_sectionExternalProductCotangentSymbol_adjoint
+    (hμ := hμ.prod hν) (hμG := IndependentProd.measurePreserving_smul hμG hνH) χ χ hq₁0 hq₂0 hq₁pos
+    hq₂pos (fun x ↦ Complex.ofReal_eq_zero.1 ((mem_homogeneousCotangentSymbols_iff.1 hq₁').1 x))
+    (fun y ↦ Complex.ofReal_eq_zero.1 ((mem_homogeneousCotangentSymbols_iff.1 hq₂').1 y))
+    hq₁'pos hq₂'pos ha hb hw hw' hm hR hRe hR'' hR''e hRA
+    (fun p ζ hζ ↦ by rw [hσR'' p ζ hζ, hR'A p ζ hζ]) _ hRG hR''G _ _).trans <|
+    hind.trans <| hPe.sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor hΦ₀ hΦ₁
+      hΨ₀ hΨ₁ hE₀ hE₁ hF₀ hF₁ hP hPG hQ hQe hQH χ one_pos hq₁' hq₂' hq₁'pos hq₂'pos hq₁'G hq₂'G
+      hR' hR'e hR'G hR'A
+
 /-- **The equivariant index is multiplicative for elliptic operators of any orders `≥ 0`.** Let
 compact Lie groups `G` and `H` act smoothly on compact manifolds `M₁` and `M₂`, not both of
 dimension `0` (`n₁ + n₂ > 0`), preserving finite measures `μ` and `ν` with smooth positive
@@ -300,24 +403,23 @@ order `m₁ ≥ 0`, and `Q : Γ(F₀) → Γ(F₁)` an `H`-equivariant one of re
 
 `R : Γ(E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁) → Γ(E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁)`
 
-be a `G × H`-equivariant elliptic classical operator of order `1` on `M₁ × M₂` between the
-orthogonal sums, whose principal symbol at nonzero covectors is the cut-off external product
-`A_χ(a, a†, b, b†)` of the normalized symbols `a = r₁ σ(P)` and `b = r₂ σ(Q)`, for functions `r₁`
-and `r₂` positive at nonzero covectors, such as `|ξ| ^ (1 - m₁)` and `|η| ^ (1 - m₂)`. The functions
-`q₁` and `q₂` in the ratios of the cutoff vanish at the zero covector and are positive at the
-others. Then
+be a `G × H`-equivariant elliptic classical operator of real order `m ≥ 0` on `M₁ × M₂` between the
+orthogonal sums, whose principal symbol at nonzero covectors is a positive multiple
+`w A_χ(a, a†, b, b†)` of the cut-off external product of the rescaled symbols `a = r₁ σ(P)` and
+`b = r₂ σ(Q)`, for functions `r₁`, `r₂` and `w` positive at nonzero covectors, such as
+`|ξ| ^ (m - m₁)`, `|η| ^ (m - m₂)` and `1`. The functions `q₁` and `q₂` in the ratios of the cutoff
+vanish at the zero covector and are positive at the others. Then
 
 `ind_{G × H} R = ind_G P ⊠ ind_H Q`
 
 in the representation ring of `G × H`.
 
-The functions `r₁`, `r₂`, `q₁` and `q₂` need not be smooth, homogeneous or invariant: only the
-principal symbol of `R` formed with them has these properties. For `m₁ = m₂ = 1`, `r₁ = r₂ = 1` and
-invariant smooth homogeneous `q₁` and `q₂` this is
-`sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor`, in the same namespace, which
-does not ask for inner products on the model fibres of `E₀` and `F₀`. -/
+The functions `r₁`, `r₂`, `w`, `q₁` and `q₂` need not be smooth, homogeneous or invariant: only the
+principal symbol of `R` formed with them has these properties. For `m₁ = m₂ = m = 1`,
+`r₁ = r₂ = w = 1` and invariant smooth homogeneous `q₁` and `q₂` this is
+`sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor`, in the same namespace. -/
 theorem sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor_of_eq_smul
-    {m₁ m₂ : ℝ} (hm₁ : 0 ≤ m₁) (hm₂ : 0 ≤ m₂)
+    {m₁ m₂ m : ℝ} (hm₁ : 0 ≤ m₁) (hm₂ : 0 ≤ m₂) (hm : 0 ≤ m)
     (hΦ₀ : Φ₀.IsContMDiff IG 𝓘(ℝ, CoordinateSpace n₁) ∞)
     (hΦ₁ : Φ₁.IsContMDiff IG 𝓘(ℝ, CoordinateSpace n₁) ∞)
     (hΨ₀ : Ψ₀.IsContMDiff IH 𝓘(ℝ, CoordinateSpace n₂) ∞)
@@ -345,21 +447,23 @@ theorem sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor_of_eq_s
     {r₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → ℝ}
     {r₂ : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → ℝ}
     (hr₁ : ∀ x ξ, ξ ≠ 0 → 0 < r₁ x ξ) (hr₂ : ∀ y η, η ≠ 0 → 0 < r₂ y η)
+    {w : (p : M₁ × M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ) → ℝ}
+    (hw : ∀ p ζ, ζ ≠ 0 → 0 < w p ζ)
     {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
         ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
         HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯ →ₗ[ℂ]
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
         ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁,
         HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁)⟯}
-    (hR : R ∈ sectionClassicalPseudodifferentialOperators 1)
-    (hRe : IsSectionClassicalElliptic 1 R)
+    (hR : R ∈ sectionClassicalPseudodifferentialOperators m)
+    (hRe : IsSectionClassicalElliptic m R)
     (hRG : ∀ (g : G × H) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
         ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
         HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯),
       (∀ p, v p = (Φ₀.externalTensor Ψ₀).hermitianSum (Φ₁.externalTensor Ψ₁) g p (u (g⁻¹ • p))) →
       ∀ p, R v p = (Φ₁.externalTensor Ψ₀).hermitianSum (Φ₀.externalTensor Ψ₁) g p (R u (g⁻¹ • p)))
-    (hRA : ∀ p ζ, ζ ≠ 0 → sectionClassicalPrincipalSymbol 1 R p ζ =
-      (HermitianSum.toProd p).symm.toLinearMap ∘ₗ
+    (hRA : ∀ p ζ, ζ ≠ 0 → sectionClassicalPrincipalSymbol m R p ζ =
+      (w p ζ : ℂ) • ((HermitianSum.toProd p).symm.toLinearMap ∘ₗ
         sectionExternalProductCotangentSymbol χ q₁ q₂
           (fun x ξ ↦ (r₁ x ξ : ℂ) • sectionClassicalPrincipalSymbol m₁ P x ξ)
           (sectionSymbolAdjoint V₀ V₁
@@ -367,9 +471,9 @@ theorem sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor_of_eq_s
           (fun y η ↦ (r₂ y η : ℂ) • sectionClassicalPrincipalSymbol m₂ Q y η)
           (sectionSymbolAdjoint W₀ W₁
             (fun y η ↦ (r₂ y η : ℂ) • sectionClassicalPrincipalSymbol m₂ Q y η)) p ζ ∘ₗ
-        (HermitianSum.toProd p).toLinearMap) :
+        (HermitianSum.toProd p).toLinearMap)) :
     sectionChartSobolevEquivariantIndex (hμ.prod hν) hee ψe te ρe hρe be hψe hρψe hed ψd td ρd hρd
-        bd hψd hρψd zero_le_one ((Φ₀.externalTensor Ψ₀).hermitianSum (Φ₁.externalTensor Ψ₁))
+        bd hψd hρψd hm ((Φ₀.externalTensor Ψ₀).hermitianSum (Φ₁.externalTensor Ψ₁))
         ((Φ₁.externalTensor Ψ₀).hermitianSum (Φ₀.externalTensor Ψ₁))
         (IndependentProd.measurePreserving_smul hμG hνH) hR hRe
         (hΦ₀.hermitianSum_externalTensor hΦ₁ hΨ₀ hΨ₁).exists_contMDiffSection_apply_eq hRG
@@ -398,19 +502,11 @@ theorem sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor_of_eq_s
       (ψ := ψ₀') (t := t₀') (ρ := ρ₀') (hρ := hρ₀') (b := b₀') (hψ := hψ₀') (hρψ := hρψ₀')
       (he' := he₁') (φ := ψ₁') (t' := t₁') (χ := ρ₁') (hχ := hρ₁') (b' := b₁') (hφ := hψ₁')
       (hχφ := hρψ₁') (hμG := hνH) hm₂ zero_le_one hΨ₀ hΨ₁ hF₀ hQ hQH
-  rw [← hindP, ← hindQ]
-  -- The external product `R'` of `P₁` and `Q₁`, formed with other functions in the cutoffs.
-  obtain ⟨q₁', q₂', R', hR', hR'e, hR'G, hq₁', hq₂', hq₁'pos, hq₂'pos, hq₁'G, hq₂'G, hR'A⟩ :=
-    hP₁e.exists_invariant_and_sectionClassicalPrincipalSymbol_eq_externalProduct hΦ₀ hΦ₁ hΨ₀ hΨ₁
-      hE₀ hE₁ hF₀ hF₁ hP₁G hQ₁e hQ₁H χ
-  have hq₁'0 x : q₁' x 0 = 0 :=
-    Complex.ofReal_eq_zero.1 ((mem_homogeneousCotangentSymbols_iff.1 hq₁').1 x)
-  have hq₂'0 y : q₂' y 0 = 0 :=
-    Complex.ofReal_eq_zero.1 ((mem_homogeneousCotangentSymbols_iff.1 hq₂').1 y)
-  -- `R` and `R'` are joined by a homotopy, since the symbols of their factors are.
-  exact (sectionChartSobolevEquivariantIndex_eq_of_sectionExternalProductCotangentSymbol_adjoint
-    (hμ := hμ.prod hν) (hμG := IndependentProd.measurePreserving_smul hμG hνH) χ χ hq₁0 hq₂0 hq₁pos
-    hq₂pos hq₁'0 hq₂'0 hq₁'pos hq₂'pos
+  -- The symbols of `P₁` and `Q₁` are joined by homotopies to the given multiples of those of `P`
+  -- and `Q`.
+  refine .trans ?_ (congrArg₂ (fun a b ↦ contRepRingExternalTensor ℂ G H a b) hindP hindQ)
+  exact hP₁e.sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor_of_bijective hm hΦ₀
+    hΦ₁ hΨ₀ hΨ₁ hE₀ hE₁ hF₀ hF₁ hP₁ hP₁G hQ₁ hQ₁e hQ₁H χ hq₁0 hq₂0 hq₁pos hq₂pos
     (fun _ hτ x ξ hξ ↦ by
       rw [hσP₁ x ξ hξ]
       exact LinearMap.bijective_smul_smul_add_smul_smul
@@ -420,11 +516,7 @@ theorem sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor_of_eq_s
       rw [hσQ₁ y η hη]
       exact LinearMap.bijective_smul_smul_add_smul_smul
         (isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1 hQe y) η hη)
-        hτ (hr₂ y η hη) (hw₂ y η hη)) zero_le_one hR hRe hR' hR'e
-    hRA hR'A _ hRG hR'G _ _).trans
-    (hP₁e.sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor hΦ₀ hΦ₁ hΨ₀ hΨ₁ hE₀ hE₁
-      hF₀ hF₁ hP₁ hP₁G hQ₁ hQ₁e hQ₁H χ one_pos hq₁' hq₂' hq₁'pos hq₂'pos hq₁'G hq₂'G hR' hR'e hR'G
-      hR'A)
+        hτ (hr₂ y η hη) (hw₂ y η hη)) hw hR hRe hRG hRA
 
 end IsSectionClassicalElliptic
 
