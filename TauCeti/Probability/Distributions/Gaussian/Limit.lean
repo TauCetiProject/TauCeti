@@ -16,6 +16,7 @@ import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.CharacterLimit
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.Probability.Distributions.Gaussian.CharFun
+import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 
 /-!
 # Limits of Gaussian laws
@@ -29,9 +30,10 @@ allowed throughout: a limit of variances may be `0`, and then `μ` is a Dirac ma
 Consequently an almost sure limit of random vectors with Gaussian laws has a Gaussian law
 (`ProbabilityTheory.hasGaussianLaw_of_ae_tendsto`), and an almost sure limit, index by index, of
 Gaussian processes is a Gaussian process (`ProbabilityTheory.isGaussianProcess_of_ae_tendsto`). No
-moment assumption is made on the limit, and the variances of almost surely converging real Gaussian
-variables converge to the variance of the limit
-(`ProbabilityTheory.tendsto_variance_of_ae_tendsto`), as do the covariances of jointly Gaussian
+moment assumption is made on the limit, and the means and variances of almost surely converging real
+Gaussian variables converge to the mean and variance of the limit
+(`ProbabilityTheory.tendsto_integral_of_ae_tendsto` and
+`ProbabilityTheory.tendsto_variance_of_ae_tendsto`), as do the covariances of jointly Gaussian
 pairs (`ProbabilityTheory.tendsto_covariance_of_ae_tendsto`). This is how sums of Gaussian series,
 such as random power series with independent Gaussian coefficients, are shown to be Gaussian
 processes.
@@ -158,27 +160,44 @@ theorem hasGaussianLaw_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated] {F : Typ
         TauCeti.tendsto_charFun_apply_of_tendsto hconv.tendsto (tendsto_const_nhds (x := u))
   exact ⟨m₀, v₀, h⟩
 
+/-- If real random variables `X n` with Gaussian laws converge almost surely to `Y`, then their
+means and their variances converge to the mean and the variance of `Y`. -/
+private theorem tendsto_integral_and_variance_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated]
+    {X : ι → Ω → ℝ} {Y : Ω → ℝ} (hX : ∀ n, HasGaussianLaw (X n) P)
+    (hlim : ∀ᵐ ω ∂P, Tendsto (fun n ↦ X n ω) l (𝓝 (Y ω))) :
+    Tendsto (fun n ↦ P[X n]) l (𝓝 P[Y]) ∧ Tendsto (fun n ↦ Var[X n; P]) l (𝓝 Var[Y; P]) := by
+  obtain ⟨n₀⟩ := l.nonempty_of_neBot
+  have := (hX n₀).isProbabilityMeasure
+  have hY : AEMeasurable Y P :=
+    aemeasurable_of_tendsto_metrizable_ae l (fun n ↦ (hX n).aemeasurable) hlim
+  have hconv := tendstoInDistribution_of_ae_tendsto (fun n ↦ (hX n).aemeasurable) hY hlim
+  obtain ⟨m₀, v₀, hm, hv, h⟩ := exists_tendsto_and_eq_gaussianReal_of_tendsto_charFun
+    (l := l) (μ := P.map Y) (m := fun n ↦ P[X n]) (v := fun n ↦ Var[X n; P].toNNReal) fun u ↦ by
+      simp_rw [← (hX _).map_eq_gaussianReal]
+      simpa only [Measure.coe_toProbabilityMeasure] using
+        TauCeti.tendsto_charFun_apply_of_tendsto hconv.tendsto (tendsto_const_nhds (x := u))
+  have hlaw : HasLaw Y (gaussianReal m₀ v₀) P := ⟨hY, h⟩
+  rw [hlaw.integral_gaussianReal, hlaw.variance_gaussianReal]
+  refine ⟨hm, (NNReal.tendsto_coe.2 hv).congr fun n ↦ ?_⟩
+  rw [Real.coe_toNNReal _ (variance_nonneg _ _)]
+
+/-- **Means of almost sure limits of Gaussian variables.** If real random variables `X n` with
+Gaussian laws converge almost surely to `Y`, then their means converge to the mean of `Y`. No
+domination or uniform integrability is assumed. -/
+theorem tendsto_integral_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated] {X : ι → Ω → ℝ}
+    {Y : Ω → ℝ} (hX : ∀ n, HasGaussianLaw (X n) P)
+    (hlim : ∀ᵐ ω ∂P, Tendsto (fun n ↦ X n ω) l (𝓝 (Y ω))) :
+    Tendsto (fun n ↦ P[X n]) l (𝓝 P[Y]) :=
+  (tendsto_integral_and_variance_of_ae_tendsto hX hlim).1
+
 /-- **Variances of almost sure limits of Gaussian variables.** If real random variables `X n` with
 Gaussian laws converge almost surely to `Y`, then their variances converge to the variance of
 `Y`. No moment assumption is made on `Y`: it has a Gaussian law, hence finite variance. -/
 theorem tendsto_variance_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated] {X : ι → Ω → ℝ}
     {Y : Ω → ℝ} (hX : ∀ n, HasGaussianLaw (X n) P)
     (hlim : ∀ᵐ ω ∂P, Tendsto (fun n ↦ X n ω) l (𝓝 (Y ω))) :
-    Tendsto (fun n ↦ Var[X n; P]) l (𝓝 Var[Y; P]) := by
-  obtain ⟨n₀⟩ := l.nonempty_of_neBot
-  have := (hX n₀).isProbabilityMeasure
-  have hY : AEMeasurable Y P :=
-    aemeasurable_of_tendsto_metrizable_ae l (fun n ↦ (hX n).aemeasurable) hlim
-  have hconv := tendstoInDistribution_of_ae_tendsto (fun n ↦ (hX n).aemeasurable) hY hlim
-  obtain ⟨m₀, v₀, -, hv, h⟩ := exists_tendsto_and_eq_gaussianReal_of_tendsto_charFun
-    (l := l) (μ := P.map Y) (m := fun n ↦ (P.map (X n))[id])
-    (v := fun n ↦ Var[id; P.map (X n)].toNNReal) fun u ↦ by
-      simp_rw [← (hX _).isGaussian_map.eq_gaussianReal]
-      simpa only [Measure.coe_toProbabilityMeasure] using
-        TauCeti.tendsto_charFun_apply_of_tendsto hconv.tendsto (tendsto_const_nhds (x := u))
-  rw [← variance_id_map hY, h, variance_id_gaussianReal]
-  refine (NNReal.tendsto_coe.2 hv).congr fun n ↦ ?_
-  rw [← variance_id_map (hX n).aemeasurable, Real.coe_toNNReal _ (variance_nonneg _ _)]
+    Tendsto (fun n ↦ Var[X n; P]) l (𝓝 Var[Y; P]) :=
+  (tendsto_integral_and_variance_of_ae_tendsto hX hlim).2
 
 /-- **Covariances of almost sure limits of Gaussian pairs.** If the real random variables `X n` and
 `Y n` are jointly Gaussian for each `n` and converge almost surely to `X₀` and `Y₀`, then their

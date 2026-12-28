@@ -25,6 +25,8 @@ rank condition, the `Module.finrank` of a piece is the `Nat.card` of the set of 
 both are zero when there are infinitely many such words. When the degrees count occurrences of each
 generator, every piece is a finite module. For degrees in a commutative monoid the word reversal
 `star` preserves every piece.
+
+Evaluation at homogeneous elements of the same degrees commutes with the projections to the pieces.
 -/
 
 public section
@@ -97,6 +99,19 @@ noncomputable instance instGradedAlgebraWordSpan (deg : I → Γ) :
 instance instFiniteWordSpanSingle (ν : I →₀ ℕ) :
     Module.Finite R (wordSpan R (ι R) (fun i : I => Finsupp.single i 1) ν) :=
   finite_wordSpan_single R (ι R) ν
+
+/-- If the elements `a i` of a graded algebra have the degrees of the free generators, then the
+component of degree `g` of a polynomial in the `a i` is the value of the component of degree `g` of
+this polynomial. -/
+theorem decompose_lift {𝒯 : Γ → Submodule R (FreeAlgebra R I)} [GradedAlgebra 𝒯] {deg : I → Γ}
+    (hι : ∀ i, ι R i ∈ 𝒯 (deg i)) {A : Type*} [Semiring A] [Algebra R A] {𝒜 : Γ → Submodule R A}
+    [GradedAlgebra 𝒜] {a : I → A} (ha : ∀ i, a i ∈ 𝒜 (deg i)) (x : FreeAlgebra R I) (g : Γ) :
+    (DirectSum.decompose 𝒜 (lift R a x) g : A) = lift R a (DirectSum.decompose 𝒯 x g) := by
+  let L : 𝒯 →ₐᵍ[R] 𝒜 := GradedAlgHom.ofAdjoinRangeEqTop (lift R a) (adjoin_range_ι R I) hι
+    fun i => by simpa using ha i
+  have hL (y : FreeAlgebra R I) : L y = lift R a y := by
+    simp only [L, GradedAlgHom.coe_ofAdjoinRangeEqTop]
+  simpa only [hL] using (map_directSumDecompose 𝒯 𝒜 L (x := x) (i := g)).symm
 
 section Star
 

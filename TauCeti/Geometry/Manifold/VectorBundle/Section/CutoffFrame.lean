@@ -108,9 +108,11 @@ smooth section `u` as `∑ⱼₗ Φⱼ χⱼ bₗ*(tⱼ u) · χⱼ tⱼ⁻¹ b�
 On a compact manifold, finitely many chart cutoffs `ψᵢ` whose pullbacks add up to `1` can be
 chosen with each `(chartAt cᵢ)⁻¹(supp ψᵢ)` inside the base set of the trivialization at `cᵢ`,
 together with smooth functions `ρᵢ` supported in these base sets and equal to `1` on
-`(chartAt cᵢ)⁻¹(supp ψᵢ)` (`TauCeti.exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff`).
-Likewise, finitely many charts `eⱼ` of the maximal atlas with sources inside the base sets of
-trivializations of `V` carry cutoffs `θⱼ` whose pullbacks add up to `1` and cutoffs `θ'ⱼ` equal to
+`(chartAt cᵢ)⁻¹(supp ψᵢ)` (`TauCeti.exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff`), or with
+each `(chartAt cᵢ)⁻¹(supp ψᵢ)` inside the base sets of the trivializations of two bundles at `cᵢ`
+(`TauCeti.exists_sum_cutoffPullback_eq_one_and_image_subset_baseSet_inter`). Likewise, finitely
+many charts `eⱼ` of the maximal atlas with sources inside the base sets of trivializations of `V`
+carry cutoffs `θⱼ` whose pullbacks add up to `1` and cutoffs `θ'ⱼ` equal to
 `1` on their supports
 (`TauCeti.exists_sum_cutoffPullback_eq_one_and_source_subset_baseSet`). These
 are the data through which sections of a bundle are read in charts and frames, as in Sobolev
@@ -951,6 +953,29 @@ theorem exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff :
     𝓘(ℝ, EM) (trivializationAt F V (c i)).open_baseSet (hψU i).2
   exact ⟨N, c, ψ, fun i ↦ ⟨σ i, hσ i⟩, fun x ↦ hψ x (mem_univ x), hσt, fun i y hy ↦
     (hσ1 i).self_of_nhdsSet _ (mem_image_of_mem _ hy)⟩
+
+variable (F V) in
+/-- **Chart cutoffs over the trivializations of two bundles.** On a compact Hausdorff manifold,
+fibre bundles `V` and `V'` have finitely many points `cᵢ` and cutoffs `θᵢ` with compact supports in
+the targets of the preferred charts at the `cᵢ`, whose pullbacks `θᵢ ∘ chartAt cᵢ`, extended by
+`0`, add up to `1`, and whose supports lie, through the charts, over the base sets of the
+trivializations of both `V` and `V'` at `cᵢ`. -/
+theorem exists_sum_cutoffPullback_eq_one_and_image_subset_baseSet_inter (F' : Type*)
+    [TopologicalSpace F'] (V' : M → Type*) [TopologicalSpace (TotalSpace F' V')]
+    [∀ x, TopologicalSpace (V' x)] [FiberBundle F' V'] :
+    ∃ (N : ℕ) (c : Fin N → M)
+      (θ : ∀ i, 𝓓(⟨(chartAt EM (c i)).target, (chartAt EM (c i)).open_target⟩, ℝ)),
+      (∀ x, ∑ i, (chartAt EM (c i)).cutoffPullback (IsManifold.chart_mem_maximalAtlas (c i))
+        (θ i) 1 x = 1) ∧
+        ∀ i, (chartAt EM (c i)).symm '' tsupport (θ i) ⊆
+          (trivializationAt F V (c i)).baseSet ∩ (trivializationAt F' V' (c i)).baseSet := by
+  obtain ⟨N, c, θ, hθU, hθ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one_of_mem_nhds
+    (E := EM) (M := M)
+    (U := fun x ↦ (trivializationAt F V x).baseSet ∩ (trivializationAt F' V' x).baseSet)
+    fun x _ ↦ Filter.inter_mem
+      ((trivializationAt F V x).open_baseSet.mem_nhds (mem_baseSet_trivializationAt F V x))
+      ((trivializationAt F' V' x).open_baseSet.mem_nhds (mem_baseSet_trivializationAt F' V' x))
+  exact ⟨N, c, θ, fun x ↦ hθ x (mem_univ x), fun i ↦ (hθU i).2⟩
 
 variable (F V) in
 /-- **Trivializing charts with a partition of unity.** A fibre bundle `V` over a compact manifold

@@ -112,6 +112,10 @@ theorem lmul_eq_lsmul : Algebra.lmul R A = Algebra.lsmul R R A := by
   ext a z
   rw [Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', Algebra.lsmul_apply, smul_eq_mul]
 
+/-- The algebra homomorphism `Algebra.lmul` sends an element to its left multiplication map. -/
+theorem lmul_eq_mulLeft (a : A) : Algebra.lmul R A a = LinearMap.mulLeft R a := by
+  rw [lmul_eq_lsmul, lsmul_eq_mulLeft]
+
 end Algebra
 
 end TauCeti

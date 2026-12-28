@@ -29,6 +29,9 @@ step in comparing the length of a complex polynomial with its Mahler measure.
   `(∑ j ∈ s, monomial (a j) (w j)).support ⊆ s.image a`.
 * `MvPolynomial.card_support_sum_monomial_le`:
   `#(∑ j ∈ s, monomial (a j) (w j)).support ≤ #s`.
+* `MvPolynomial.sum_support_sum_monomial`: for `a` injective on `s` and `f 0 = 0`, the sum of
+  `f` over the coefficients of `P = ∑ j ∈ s, monomial (a j) (w j)` is
+  `∑ ν ∈ P.support, f (P.coeff ν) = ∑ j ∈ s, f (w j)`.
 * `MvPolynomial.support_sum_C_mul_X_subset`:
   `(∑ j ∈ s, C (w j) * X (g j)).support ⊆ s.image fun j ↦ Finsupp.single (g j) 1`.
 * `MvPolynomial.card_support_sum_C_mul_X_le`:
@@ -58,6 +61,21 @@ theorem card_support_sum_monomial_le (s : Finset ι) (a : ι → σ →₀ ℕ) 
     #(∑ j ∈ s, monomial (a j) (w j)).support ≤ #s := by
   classical
   exact (card_le_card (support_sum_monomial_subset s a w)).trans card_image_le
+
+/-- For a finite sum of monomials `P = ∑ j ∈ s, monomial (a j) (w j)` with exponents `a` injective
+on `s`, and a function `f` with `f 0 = 0`, summing `f` over the coefficients of `P` gives
+`∑ ν ∈ P.support, f (P.coeff ν) = ∑ j ∈ s, f (w j)`. -/
+theorem sum_support_sum_monomial {M : Type*} [AddCommMonoid M] (s : Finset ι) {a : ι → σ →₀ ℕ}
+    (ha : Set.InjOn a s) (w : ι → R) {f : R → M} (hf : f 0 = 0) :
+    ∑ ν ∈ (∑ j ∈ s, monomial (a j) (w j)).support,
+      f ((∑ j ∈ s, monomial (a j) (w j)).coeff ν) = ∑ j ∈ s, f (w j) := by
+  classical
+  rw [sum_subset (support_sum_monomial_subset s a w) fun ν _ hν ↦ by
+    rw [notMem_support_iff.1 hν, hf], sum_image ha]
+  refine sum_congr rfl fun j hj ↦ ?_
+  rw [coeff_sum, sum_eq_single j (fun k hk hkj ↦ ?_) fun hj' ↦ absurd hj hj', coeff_monomial,
+    ite_eq_left rfl]
+  rw [coeff_monomial, ite_eq_right fun h ↦ hkj (ha hk hj h.symm)]
 
 /-- The support of a finite linear combination `∑ j ∈ s, C (w j) * X (g j)` is contained in the
 image of `s` under `j ↦ Finsupp.single (g j) 1`. -/

@@ -84,6 +84,17 @@ variable {ι D E : Type*} [CommRing D] [CommRing E] [Algebra D E] {q : D} (F : Q
 
 attribute [simp] gamma_coord_self gamma_coord_of_ne
 
+/-- The inverse of `γ_s` divides the coordinate `x_s` by `q`. -/
+@[simp]
+theorem smul_gamma_symm_coord_self (s : ι) : q • (F.gamma s).symm (F.coord s) = F.coord s := by
+  rw [← map_smul, ← gamma_coord_self, AlgEquiv.symm_apply_apply]
+
+/-- The inverse of `γ_s` fixes the coordinates other than `x_s`. -/
+@[simp]
+theorem gamma_symm_coord_of_ne {s t : ι} (h : t ≠ s) :
+    (F.gamma s).symm (F.coord t) = F.coord t := by
+  rw [AlgEquiv.symm_apply_eq, F.gamma_coord_of_ne h]
+
 /-- Multiplication by `(q - 1) x_s` can be cancelled. -/
 theorem smul_coord_mul_left_cancel {s : ι} {f g : E}
     (h : (q - 1) • F.coord s * f = (q - 1) • F.coord s * g) : f = g :=
@@ -176,12 +187,12 @@ theorem pairwise_commute_qDeriv : Pairwise fun s t ↦ Commute (F.qDeriv s) (F.q
   fun s t _ ↦ LinearMap.ext (F.qDeriv_comm s t)
 
 /-- **The `q`-derivatives are natural**: a linear map `φ` compatible with multiplication by the
-coordinates and with the automorphisms of two `q`-framings is compatible with their
-`q`-derivatives. -/
-theorem map_qDeriv {E' : Type*} [CommRing E'] [Algebra D E'] (F' : QFraming ι E' q)
-    (φ : E →ₗ[D] E') {s : ι} (hcoord : ∀ f, φ (F.coord s * f) = F'.coord s * φ f)
-    (hgamma : ∀ f, φ (F.gamma s f) = F'.gamma s (φ f)) (f : E) :
-    φ (F.qDeriv s f) = F'.qDeriv s (φ f) :=
+coordinates `x_s` and `x'_t` and with the automorphisms `γ_s` and `γ'_t` of two `q`-framings is
+compatible with the `q`-derivatives `∇_s` and `∇'_t`. -/
+theorem map_qDeriv {κ E' : Type*} [CommRing E'] [Algebra D E'] (F' : QFraming κ E' q)
+    (φ : E →ₗ[D] E') {s : ι} {t : κ} (hcoord : ∀ f, φ (F.coord s * f) = F'.coord t * φ f)
+    (hgamma : ∀ f, φ (F.gamma s f) = F'.gamma t (φ f)) (f : E) :
+    φ (F.qDeriv s f) = F'.qDeriv t (φ f) :=
   Eq.symm <| F'.qDeriv_eq_iff.2 <| by
     rw [smul_mul_assoc, ← hcoord, ← map_smul, ← smul_mul_assoc, smul_coord_mul_qDeriv, map_sub,
       hgamma]

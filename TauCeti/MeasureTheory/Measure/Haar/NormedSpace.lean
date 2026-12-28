@@ -111,6 +111,8 @@ gives a set of measure one.
   radius, including trivial spaces.
 * `MeasureTheory.Measure.addHaar_setOf_le_norm_sub_le_ae_eq_setOf_lt_norm_sub_lt`:
   closed and open annuli agree up to a Haar-null set.
+* `MeasureTheory.Measure.addHaar_setOf_le_norm_sub_le_ae_eq_interior`:
+  a closed annulus and its interior agree up to a Haar-null set, including in a trivial space.
 * `MeasureTheory.Measure.addHaar_inter_closedBall_eq_addHaar_inter_ball`,
   `MeasureTheory.Measure.addHaar_inter_closedBall_eq_addHaar_inter_ball_of_ne_zero`: the part of a
   set in a closed ball has the measure of its part in the open ball.
@@ -703,6 +705,22 @@ theorem addHaar_setOf_le_norm_sub_le_ae_eq_setOf_lt_norm_sub_lt
     simp [dist_eq_norm, and_comm]
   rw [hclosed, hopen]
   exact (mu.addHaar_closedBall_ae_eq_ball c b).diff (mu.addHaar_closedBall_ae_eq_ball c a).symm
+
+/-- A closed annulus and its interior agree up to an additive Haar null set. -/
+theorem addHaar_setOf_le_norm_sub_le_ae_eq_interior
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (mu : Measure E) [mu.IsAddHaarMeasure] (c : E) (a b : ℝ) :
+    {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} =ᵐ[mu]
+      interior {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · exact Filter.EventuallyEqSet.of_eq (isOpen_discrete _).interior_eq.symm
+  · let U := {z : E | a < ‖z - c‖ ∧ ‖z - c‖ < b}
+    have hn : Continuous fun z : E ↦ ‖z - c‖ := (continuous_id.sub continuous_const).norm
+    have hopen : IsOpen U := (isOpen_lt continuous_const hn).inter (isOpen_lt hn continuous_const)
+    have hsub : U ⊆ interior {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} :=
+      interior_maximal (fun _ hz ↦ ⟨hz.1.le, hz.2.le⟩) hopen
+    filter_upwards [mu.addHaar_setOf_le_norm_sub_le_ae_eq_setOf_lt_norm_sub_lt c a b] with z hz
+    exact ⟨fun h ↦ hsub (hz.mp h), fun h ↦ interior_subset h⟩
 
 /-- In a nontrivial finite-dimensional space, restricting an additive Haar measure to a closed
 ball or to the open ball of the same radius gives the same measure. -/
