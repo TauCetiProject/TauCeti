@@ -47,7 +47,9 @@ particular the row indices of the cells sum to `∑ᵢ i μᵢ` and their column
 `∑ᵢ (μᵢ choose 2)` (`YoungDiagram.sum_cells_fst_eq_sum_range`,
 `YoungDiagram.sum_cells_snd_eq_sum_range`).  Products and sums over the cells of the transposed
 diagram are products and sums over the cells of the diagram itself with the two coordinates
-exchanged (`YoungDiagram.prod_cells_transpose`).
+exchanged (`YoungDiagram.prod_cells_transpose`), so the row indices of the cells also sum to
+`∑ⱼ (μ'ⱼ choose 2)` over the column lengths `μ'ⱼ`
+(`YoungDiagram.sum_cells_fst_eq_sum_range_choose`).
 
 The partial sums are the shape of every dominance statement about partitions, since dominance
 compares partial sums of decreasingly sorted parts, and the sorted parts of a partition are the
@@ -57,7 +59,8 @@ Reading the rows also describes containment: one diagram is contained in another
 each of its rows is shorter (`YoungDiagram.le_iff_forall_rowLen_le`), from which a diagram
 has only finitely many sub-diagrams (`YoungDiagram.finite_Iic`), so that Young diagrams form a
 locally finite order.  Columns are monotone in
-containment as well (`YoungDiagram.colLen_le_of_le`).  Every column of a diagram has
+containment as well (`YoungDiagram.colLen_le_of_le`), so the skew diagram `μ / ν` has
+`∑ⱼ (μ'ⱼ - ν'ⱼ)` cells (`YoungDiagram.sum_range_colLen_tsub_colLen`).  Every column of a diagram has
 positive height (`YoungDiagram.card_filter_colLen_eq_zero`), and its columns of height `m + 1`
 are the columns `j` with `μ.rowLen (m + 1) ≤ j < μ.rowLen m`
 (`YoungDiagram.card_filter_colLen_eq_rowLen_sub`); in particular its columns all have even length
@@ -302,6 +305,14 @@ theorem prod_cells_transpose {M : Type*} [CommMonoid M] (μ : YoungDiagram) (f :
     ∏ c ∈ μ.transpose.cells, f c = ∏ c ∈ μ.cells, f c.swap :=
   Finset.prod_equiv (Equiv.prodComm ℕ ℕ) (by simp) (by simp)
 
+/-- The sum of the row indices of the cells of a Young diagram is `∑ⱼ (μ'ⱼ choose 2)`, where `μ'ⱼ`
+is the length of column `j` and the rows are numbered from `0`: this is the other expression of
+Macdonald's `n(μ) = ∑ᵢ i μᵢ`. -/
+theorem sum_cells_fst_eq_sum_range_choose (μ : YoungDiagram) {N : ℕ} (hN : μ.rowLen 0 ≤ N) :
+    ∑ c ∈ μ.cells, c.1 = ∑ j ∈ Finset.range N, (μ.colLen j).choose 2 := by
+  have h := μ.transpose.sum_cells_snd_eq_sum_range (N := N) (by rwa [colLen_transpose])
+  simpa only [sum_cells_transpose, Prod.snd_swap, rowLen_transpose] using h
+
 /-- The first `k` entries of `YoungDiagram.rowLens` count the cells in the first `k` rows.  This
 is `YoungDiagram.sum_range_rowLen_eq_card_filter_fst` with the truncation taken on the
 list of row lengths, the form in which partial sums enter the dominance order on partitions. -/
@@ -404,6 +415,15 @@ theorem card_cells_sdiff {μ ν : YoungDiagram} (h : ν ≤ μ) :
 theorem colLen_le_of_le {μ ν : YoungDiagram} (h : ν ≤ μ) (j : ℕ) : ν.colLen j ≤ μ.colLen j := by
   rw [← rowLen_transpose, ← rowLen_transpose]
   exact rowLen_le_of_le (YoungDiagram.transpose_mono h) j
+
+/-- The cells of the skew diagram `μ / ν` number `∑ⱼ (μ'ⱼ - ν'ⱼ)`, summed over any range of
+columns covering `μ`. -/
+theorem sum_range_colLen_tsub_colLen {μ ν : YoungDiagram} (h : ν ≤ μ) {N : ℕ}
+    (hN : μ.rowLen 0 ≤ N) : ∑ j ∈ Finset.range N, (μ.colLen j - ν.colLen j) = μ.card - ν.card := by
+  have hμ := μ.sum_colLen_eq_card hN
+  have hν := ν.sum_colLen_eq_card ((rowLen_le_of_le h 0).trans hN)
+  rw [Fin.sum_univ_eq_sum_range] at hμ hν
+  rw [Finset.sum_tsub_distrib _ fun j _ ↦ colLen_le_of_le h j, hμ, hν]
 
 /-- A row of a Young diagram is at least `k` long exactly when it contains its first `k` cells. -/
 theorem le_rowLen_iff_forall_mem {ν : YoungDiagram} {i k : ℕ} :
