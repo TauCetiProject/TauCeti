@@ -270,9 +270,10 @@ theorem eq_rectifiableVarifold_of_immersions
     (hV : ∀ᵐ p ∂V, ∃ j, ∃ u ∈ U j, f j u = p.val.proj ∧ (p.val.snd.range : Submodule ℝ E) =
       (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u).range) :
     V = rectifiableVarifold I k (⋃ j, f j '' U j) θ := by
-  have hS := Manifold.countablyRectifiable_iUnion_image_of_mdifferentiableAt
-    finrank_euclideanSpace_fin hU hd
-  have hSm := Manifold.measurableSet_iUnion_image_of_injective_mfderiv hU hd hi
+  have hS : CountablyRectifiable k (⋃ j, f j '' U j) := .iUnion fun j ↦
+    Manifold.countablyRectifiable_image_of_mdifferentiableAt (by simp) (hU j) (hd j)
+  have hSm := MeasurableSet.iUnion fun j ↦
+    Manifold.measurableSet_image_of_injective_mfderiv (hU j) (hd j) (hi j)
   obtain ⟨T, hT⟩ := Manifold.exists_isTangentPlaneField I hS hSm.nullMeasurableSet
   refine (eq_rectifiableVarifold_iff hS hSm.nullMeasurableSet hT).2 ⟨hw, ?_⟩
   have htan := ae_all_iff.2 fun j ↦ Manifold.isTangentPlaneField_iff.1 hT (f j) (U j) (hU j)
@@ -293,9 +294,9 @@ theorem IsRectifiable.of_immersions (hθ : AEMeasurable θ (μHE[k].restrict (�
     (hV : ∀ᵐ p ∂V, ∃ j, ∃ u ∈ U j, f j u = p.val.proj ∧ (p.val.snd.range : Submodule ℝ E) =
       (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u).range) :
     IsRectifiable V :=
-  ⟨_, θ, Manifold.countablyRectifiable_iUnion_image_of_mdifferentiableAt
-      finrank_euclideanSpace_fin hU hd,
-    (Manifold.measurableSet_iUnion_image_of_injective_mfderiv hU hd hi).nullMeasurableSet, hθ,
+  ⟨_, θ, .iUnion fun j ↦ Manifold.countablyRectifiable_image_of_mdifferentiableAt
+      finrank_euclideanSpace_fin (hU j) (hd j), (MeasurableSet.iUnion fun j ↦
+      Manifold.measurableSet_image_of_injective_mfderiv (hU j) (hd j) (hi j)).nullMeasurableSet, hθ,
     eq_rectifiableVarifold_of_immersions hU hd hi hw hV⟩
 
 /-- **Integral varifolds from immersed pieces.** The case of
@@ -306,9 +307,9 @@ theorem IsIntegerRectifiable.of_immersions {n : M → ℕ}
     (hV : ∀ᵐ p ∂V, ∃ j, ∃ u ∈ U j, f j u = p.val.proj ∧ (p.val.snd.range : Submodule ℝ E) =
       (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f j) u).range) :
     IsIntegerRectifiable V :=
-  ⟨_, n, Manifold.countablyRectifiable_iUnion_image_of_mdifferentiableAt
-      finrank_euclideanSpace_fin hU hd,
-    (Manifold.measurableSet_iUnion_image_of_injective_mfderiv hU hd hi).nullMeasurableSet, hn,
+  ⟨_, n, .iUnion fun j ↦ Manifold.countablyRectifiable_image_of_mdifferentiableAt
+      finrank_euclideanSpace_fin (hU j) (hd j), (MeasurableSet.iUnion fun j ↦
+      Manifold.measurableSet_image_of_injective_mfderiv (hU j) (hd j) (hi j)).nullMeasurableSet, hn,
     eq_rectifiableVarifold_of_immersions hU hd hi hw hV⟩
 
 end Pieces
@@ -329,7 +330,8 @@ private theorem exists_immersions (hS : CountablyRectifiable k S)
   obtain ⟨T, hT⟩ := Manifold.exists_isTangentPlaneField I hS hSm
   have hd (j u) (hu : u ∈ U j) := (hf j u hu).1
   have hi (j u) (hu : u ∈ U j) := (hf j u hu).2
-  have hm := Manifold.measurableSet_iUnion_image_of_injective_mfderiv hU hd hi
+  have hm := MeasurableSet.iUnion fun j ↦
+    Manifold.measurableSet_image_of_injective_mfderiv (hU j) (hd j) (hi j)
   have hw : weight (rectifiableVarifold I k S θ) =
       (μHE[k].restrict (⋃ j, f j '' U j)).withDensity θ := by
     rw [weight_rectifiableVarifold hS hSm, Measure.restrict_congr_set (ae_eq_set.2

@@ -109,10 +109,8 @@ private theorem perimeter_tangentWindow_halfSpace {ν : E} (hν : ‖ν‖ = 1)
       rw [infDist_zero_of_mem (Submodule.mem_orthogonal_singleton_iff_inner_left.mpr hperp :
         y ∈ (ℝ ∙ ν)ᗮ)]
       exact mul_pos hε (norm_pos_iff.mpr hne)
-  have hzero : μHE[finrank ℝ E - 1] ({0} : Set E) = 0 := by
-    have := Measure.nullSingletonClass_hausdorff (X := E)
-      (Nat.cast_pos.2 (by omega : 0 < finrank ℝ E - 1))
-    exact Measure.euclideanHausdorffMeasure_eq_zero_iff.mpr (measure_singleton _)
+  have hzero : μHE[finrank ℝ E - 1] ({0} : Set E) = 0 :=
+    (countable_singleton 0).euclideanHausdorffMeasure_eq_zero (by omega)
   rw [heq, measure_sdiff_null hzero, hS, Opens.coe_mk]
 
 private theorem tendsto_reducedBoundary_tangentWindow_div {ε : ℝ} (hε : 0 < ε)

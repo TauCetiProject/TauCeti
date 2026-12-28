@@ -175,10 +175,8 @@ theorem not_isRectifiable_dirac {W : Opens E} (hk : k ≠ 0) (p : W × grassmann
     ¬ IsRectifiable (Measure.dirac p) := by
   intro h
   have hac := h.weight_absolutelyContinuous
-  have h0 : (μHE[k] : Measure E) {(p.1 : E)} = 0 := by
-    rw [euclideanHausdorffMeasure_eq_zero_iff]
-    have := nullSingletonClass_hausdorff E (d := (k : ℝ)) (by positivity)
-    exact measure_singleton _
+  have h0 : (μHE[k] : Measure E) {(p.1 : E)} = 0 :=
+    (countable_singleton _).euclideanHausdorffMeasure_eq_zero hk
   simpa using hac h0
 
 /-- **Lebesgue measure lifted with a constant `k`-plane is not rectifiable** for `k < dim E`. -/
@@ -218,8 +216,6 @@ theorem rectifiableVarifold_union_span_singleton {W : Opens E} {u v : E} (hu : u
       exact (Submodule.span_singleton_smul_eq (isUnit_iff_ne_zero.2 (left_ne_zero_of_smul hv))
         u).symm
     rw [← Submodule.coe_inf, hdisj.eq_bot, Submodule.bot_coe]
-  rw [hinter, euclideanHausdorffMeasure_eq_zero_iff]
-  have := nullSingletonClass_hausdorff E (d := ((1 : ℕ) : ℝ)) (by norm_num)
-  exact measure_singleton _
+  exact hinter ▸ (countable_singleton 0).euclideanHausdorffMeasure_eq_zero one_ne_zero
 
 end TauCeti.Examples.VarifoldRectifiable

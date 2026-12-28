@@ -45,22 +45,13 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {k : ℕ}
 
 /-! ### A Euclidean space -/
 
-private theorem conj_fromTangentSpaceₗᵢ [CompleteSpace E] (x : E)
-    (P : TangentSpace 𝓘(ℝ, E) x →L[ℝ] TangentSpace 𝓘(ℝ, E) x) :
-    (fromTangentSpaceₗᵢ x).conjStarAlgEquiv P = (P : E →L[ℝ] E) := by
-  ext v
-  rw [LinearIsometryEquiv.conjStarAlgEquiv_apply_apply, fromTangentSpaceₗᵢ_apply,
-    fromTangentSpaceₗᵢ_symm_apply]
-  -- `NormedSpace.fromTangentSpace x` is the identity of `E`.
-  rfl
-
 /-- The identification of `T_x E` with `E` does not change a plane. -/
 theorem coe_grassmannianCongr_fromTangentSpaceₗᵢ_symm [CompleteSpace E] (x : E)
     (P : Euclidean.grassmannian ℝ E k) :
     (((fromTangentSpaceₗᵢ x).grassmannianCongr k).symm P).val = (P : E →L[ℝ] E) := by
   have h := congrArg Subtype.val
     (((fromTangentSpaceₗᵢ x).grassmannianCongr k).apply_symm_apply P)
-  rw [LinearIsometryEquiv.coe_grassmannianCongr_apply, conj_fromTangentSpaceₗᵢ] at h
+  rw [LinearIsometryEquiv.coe_grassmannianCongr_apply, conjStarAlgEquiv_fromTangentSpaceₗᵢ] at h
   exact h
 
 variable (E k) in
@@ -85,7 +76,7 @@ theorem vectorSpaceHomeomorph_apply_fst [CompleteSpace E]
 theorem coe_vectorSpaceHomeomorph_apply_snd [CompleteSpace E]
     (p : grassmannBundle E (TangentSpace 𝓘(ℝ, E) : E → Type _) k) :
     ((vectorSpaceHomeomorph E k p).2 : E →L[ℝ] E) = (p.val.snd : E →L[ℝ] E) :=
-  (coe_homeomorphProd_apply_snd ..).trans (conj_fromTangentSpaceₗᵢ _ _)
+  (coe_homeomorphProd_apply_snd ..).trans (conjStarAlgEquiv_fromTangentSpaceₗᵢ _ _)
 
 /-- A pair `(x, P)`, as a point of `G_k(TE)`. -/
 @[simp]
@@ -99,14 +90,6 @@ theorem vectorSpaceHomeomorph_symm_apply [CompleteSpace E] (x : E)
 
 variable {W : Opens E}
 
-/-- The identification of `T_x W` with `E` is the identity of `E`. -/
-private theorem opens_fromTangentSpaceₗᵢ_apply (x : W) (v : TangentSpace 𝓘(ℝ, E) x) :
-    ((Manifold.tangentSpaceOpenLinearIsometryEquiv W x).trans (fromTangentSpaceₗᵢ (x : E))) v =
-      (v : E) := by
-  rw [LinearIsometryEquiv.trans_apply, Manifold.coe_tangentSpaceOpenLinearIsometryEquiv,
-    Manifold.tangentSpaceOpenEquiv_apply]
-  exact fromTangentSpaceₗᵢ_apply (x : E) v
-
 /-- **The Grassmann bundle of an open subset of Euclidean space.** The tangent spaces of `W ⊆ E`
 are `E`, so `G_k(TW)` is `W × G(E, k)`. -/
 def opensHomeomorph [CompleteSpace E] (W : Opens E) (k : ℕ) :
@@ -116,7 +99,8 @@ def opensHomeomorph [CompleteSpace E] (W : Opens E) (k : ℕ) :
     (fun x ↦ (Manifold.tangentSpaceOpenLinearIsometryEquiv W x).trans (fromTangentSpaceₗᵢ (x : E)))
     (Manifold.mem_trivializationAt_opens_model_space_baseSet (𝕜 := ℝ))
     fun x₀ x v ↦ (Manifold.trivializationAt_opens_model_space_symmL x₀ x v).trans
-      ((LinearIsometryEquiv.eq_symm_apply _).2 (opens_fromTangentSpaceₗᵢ_apply x v))
+      ((LinearIsometryEquiv.eq_symm_apply _).2
+        (Manifold.tangentSpaceOpen_trans_fromTangentSpaceₗᵢ_apply x v))
 
 /-- The point of `W` of a pair of `G_k(TW)`. -/
 @[simp]
@@ -132,9 +116,11 @@ theorem coe_opensHomeomorph_apply_snd [CompleteSpace E]
     ((opensHomeomorph W k p).2 : E →L[ℝ] E) = (p.val.snd : E →L[ℝ] E) := by
   refine (coe_homeomorphProd_apply_snd ..).trans ?_
   ext v
-  rw [LinearIsometryEquiv.conjStarAlgEquiv_apply_apply, opens_fromTangentSpaceₗᵢ_apply]
+  rw [LinearIsometryEquiv.conjStarAlgEquiv_apply_apply,
+    Manifold.tangentSpaceOpen_trans_fromTangentSpaceₗᵢ_apply]
   exact congrArg (p.val.snd : E →L[ℝ] E)
-    ((LinearIsometryEquiv.symm_apply_eq _).2 (opens_fromTangentSpaceₗᵢ_apply _ v).symm)
+    ((LinearIsometryEquiv.symm_apply_eq _).2
+      (Manifold.tangentSpaceOpen_trans_fromTangentSpaceₗᵢ_apply _ v).symm)
 
 /-- The base point of the point of `G_k(TW)` of a pair `(x, P)` is `x`. -/
 @[simp]

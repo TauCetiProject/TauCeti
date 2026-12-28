@@ -31,8 +31,8 @@ Let `M` be a second countable Riemannian manifold without boundary, with its Rie
   `TauCeti.CountablyRectifiable.exists_immersed_cover`, and the general case follows in charts.
 * Conversely the image in `M` of a measurable subset of a `k`-dimensional manifold, under a map that
   is differentiable at its points, is countably `k`-rectifiable
-  (`TauCeti.Manifold.countablyRectifiable_image_of_mdifferentiableAt`). So are a countable union of
-  such images and the range of a differentiable map.
+  (`TauCeti.Manifold.countablyRectifiable_image_of_mdifferentiableAt`). So is the range of a
+  differentiable map.
 
 ## References
 
@@ -110,15 +110,11 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimension
   {N : Type*} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N]
   [SecondCountableTopology N]
 
-section Image
-
-variable [MeasurableSpace N] [BorelSpace N]
-
 /-- Let `N` be a second countable manifold of dimension `k`. The image of a measurable subset of `N`
 under a map to `M` that is differentiable at its points is countably `k`-rectifiable. -/
-theorem countablyRectifiable_image_of_mdifferentiableAt {f : N → M} {A : Set N}
-    (hk : finrank ℝ F = k) (hA : MeasurableSet A) (hf : ∀ y ∈ A, MDifferentiableAt J I f y) :
-    CountablyRectifiable k (f '' A) := by
+theorem countablyRectifiable_image_of_mdifferentiableAt [MeasurableSpace N] [BorelSpace N]
+    {f : N → M} {A : Set N} (hk : finrank ℝ F = k) (hA : MeasurableSet A)
+    (hf : ∀ y ∈ A, MDifferentiableAt J I f y) : CountablyRectifiable k (f '' A) := by
   subst hk
   obtain ⟨s, t, e, U, h, hs, ht, he, -, hsub, hd, -, heq⟩ :=
     exists_image_eq_iUnion_symm_image hA hf
@@ -128,17 +124,6 @@ theorem countablyRectifiable_image_of_mdifferentiableAt {f : N → M} {A : Set N
   exact .iUnion fun i ↦ .iUnion fun j ↦ (CountablyRectifiable.of_hasFDerivWithinAt
     fun u hu ↦ (hd i j u hu).hasFDerivAt.hasFDerivWithinAt).image_of_locallyLipschitzOn
       (((he j).locallyLipschitzOn_of_isOpen (e j).open_target).mono (hsub i j))
-
-/-- Let `N` be a second countable manifold of dimension `k`. The union of the images of countably
-many measurable subsets of `N`, under maps to `M` that are differentiable at their points, is
-countably `k`-rectifiable. -/
-theorem countablyRectifiable_iUnion_image_of_mdifferentiableAt {ι : Type*} [Countable ι]
-    {f : ι → N → M} {A : ι → Set N} (hk : finrank ℝ F = k) (hA : ∀ i, MeasurableSet (A i))
-    (hf : ∀ i, ∀ y ∈ A i, MDifferentiableAt J I (f i) y) :
-    CountablyRectifiable k (⋃ i, f i '' A i) :=
-  .iUnion fun i ↦ countablyRectifiable_image_of_mdifferentiableAt hk (hA i) (hf i)
-
-end Image
 
 /-- The range of a differentiable map from a second countable manifold of dimension `k` to `M` is
 countably `k`-rectifiable. -/

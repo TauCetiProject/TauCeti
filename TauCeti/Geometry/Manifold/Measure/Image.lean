@@ -24,8 +24,7 @@ spaces cut `f(A)` into countably many images of measurable subsets of a Euclidea
 to a Euclidean space that are differentiable at their points
 (`TauCeti.Manifold.exists_image_eq_iUnion_symm_image`). If the differential of `f` is injective at
 the points of `A`, then `f(A)` is measurable
-(`TauCeti.Manifold.measurableSet_image_of_injective_mfderiv`); `f` need not be injective. The same
-holds for a countable union of such images and for the range of `f`.
+(`TauCeti.Manifold.measurableSet_image_of_injective_mfderiv`); `f` need not be injective.
 -/
 
 public section
@@ -109,23 +108,5 @@ theorem measurableSet_image_of_injective_mfderiv (hA : MeasurableSet A)
   exact .iUnion fun i ↦ .iUnion fun j ↦ (e j).symm.measurableSet_image_of_subset_source
     (measurableSet_image_of_injective_fderiv (hU i j)
       (fun u hu ↦ (hd i j u hu).hasFDerivAt.hasFDerivWithinAt) (hinj hi i j)) (hsub i j)
-
-/-- The union of the images of countably many measurable subsets of a second countable manifold,
-under maps to a second countable manifold that are differentiable with injective differential at the
-points of the subsets, is measurable. -/
-theorem measurableSet_iUnion_image_of_injective_mfderiv {ι : Type*} [Countable ι] {f : ι → N → M}
-    {A : ι → Set N} (hA : ∀ i, MeasurableSet (A i))
-    (hf : ∀ i, ∀ y ∈ A i, MDifferentiableAt J I (f i) y)
-    (hi : ∀ i, ∀ y ∈ A i, Injective (mfderiv J I (f i) y)) : MeasurableSet (⋃ i, f i '' A i) :=
-  .iUnion fun i ↦ measurableSet_image_of_injective_mfderiv (hA i) (hf i) (hi i)
-
-omit [MeasurableSpace N] [BorelSpace N] in
-/-- The range of a differentiable map with injective differential between second countable manifolds
-is measurable. -/
-theorem measurableSet_range_of_injective_mfderiv (hf : MDifferentiable J I f)
-    (hi : ∀ y, Injective (mfderiv J I f y)) : MeasurableSet (range f) := by
-  borelize N
-  exact image_univ ▸
-    measurableSet_image_of_injective_mfderiv .univ (fun y _ ↦ hf y) fun y _ ↦ hi y
 
 end TauCeti.Manifold
