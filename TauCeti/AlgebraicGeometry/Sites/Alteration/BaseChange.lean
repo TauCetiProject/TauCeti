@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Sites.Alteration.Pullback
 
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+
 /-!
 # Flat base change of alterations
 
@@ -22,6 +24,12 @@ morphisms `T ⟶ X` of schemes lying over `g`, because `T` is reduced. It sends 
 `(X ×_Z Y)^md` of alt/S to fibre products of alt/S', so it preserves finite limits. These are the
 properties along which covering families of the alteration topologies are pulled back.
 
+For a morphism `f : Y ⟶ X` of alt/S, the base change `(Y ×_S S')_red ⟶ (X ×_S S')_red` is the
+base change of `f` along `(X ×_S S')_red ⟶ X` up to nilpotents: the comparison morphism from
+`(Y ×_S S')_red` to the ordinary fibre product `Y ×_X (X ×_S S')_red` is a thickening. Hence base
+change preserves proper and surjective morphisms. It also preserves étale morphisms, because an
+étale scheme over the reduced scheme `(X ×_S S')_red` is reduced.
+
 ## Main definitions and results
 
 * `AlgebraicGeometry.Scheme.Alt.baseChange g`: the functor `X ↦ (X ×_S S')_red`, with the closed
@@ -33,6 +41,13 @@ properties along which covering families of the alteration topologies are pulled
   terminal in alt/S'.
 * `AlgebraicGeometry.Scheme.Alt.isPullback_baseChange_map`: base change carries fibre-product
   squares of alt/S to fibre-product squares of alt/S'.
+* `AlgebraicGeometry.Scheme.Alt.baseChangeMapToPullback`: the comparison morphism from the base
+  change of `Y` to `Y ×_X (X ×_S S')_red`, a thickening
+  (`AlgebraicGeometry.Scheme.Alt.isThickening_baseChangeMapToPullback`).
+* `AlgebraicGeometry.Scheme.Alt.etale_baseChange_map`,
+  `AlgebraicGeometry.Scheme.Alt.isProper_baseChange_map` and
+  `AlgebraicGeometry.Scheme.Alt.surjective_baseChange_map`: base change preserves étale, proper and
+  surjective morphisms.
 
 ## References
 
@@ -100,11 +115,25 @@ product followed by its first projection. -/
 noncomputable def baseChangeFst (X : S.Alt) : ((baseChange g).obj X).left ⟶ X.left :=
   baseChangeι g X ≫ pullback.fst X.hom g
 
+/-- The projection from the base change is the closed immersion into the fibre product followed by
+its first projection. -/
+@[reassoc]
+lemma baseChangeι_fst (X : S.Alt) :
+    baseChangeι g X ≫ pullback.fst X.hom g = baseChangeFst g X :=
+  (rfl)
+
 /-- The projection from the base change lies over `g`. -/
 @[reassoc (attr := simp)]
 lemma baseChangeFst_hom (X : S.Alt) :
     baseChangeFst g X ≫ X.hom = ((baseChange g).obj X).hom ≫ g := by
-  rw [baseChangeFst, Category.assoc, pullback.condition, baseChangeι_snd_assoc]
+  rw [← baseChangeι_fst, Category.assoc, pullback.condition, baseChangeι_snd_assoc]
+
+/-- The projection `(X ×_S S')_red ⟶ X` from the base change is maximally dominating: it is a
+homeomorphism followed by the flat projection `X ×_S S' ⟶ X`. -/
+theorem isMaximallyDominating_baseChangeFst (X : S.Alt) :
+    (baseChangeFst g X).IsMaximallyDominating :=
+  (pullback.fst X.hom g).isMaximallyDominating_of_flat.comp
+    (baseChangeι g X).isMaximallyDominating_of_isUniversalHomeomorphism
 
 /-- The base change of a morphism is the restriction of the induced map of fibre products. -/
 @[reassoc (attr := simp)]
@@ -161,6 +190,93 @@ noncomputable def isTerminalBaseChangeReduction : IsTerminal ((baseChange g).obj
 instance : PreservesLimit (Functor.empty.{0} S.Alt) (baseChange g) :=
   preservesLimit_of_preserves_limit_cone (isTerminalReduction S)
     ((isLimitMapConeEmptyConeEquiv _ _).symm (isTerminalBaseChangeReduction g))
+
+section Morphisms
+
+variable {X Y : S.Alt} (f : Y ⟶ X)
+
+/-- The morphism from the base change `(Y ×_S S')_red` to the ordinary fibre product
+`Y ×_X (X ×_S S')_red`, induced by the projection to `Y` and the base change of `f : Y ⟶ X`. It is
+a thickening. -/
+noncomputable def baseChangeMapToPullback :
+    ((baseChange g).obj Y).left ⟶ pullback f.hom.left (baseChangeFst g X) :=
+  pullback.lift (baseChangeFst g Y) ((baseChange g).map f).hom.left
+    (baseChange_map_hom_left_baseChangeFst g f).symm
+
+/-- The morphism to the ordinary fibre product recovers the projection to `Y`. -/
+@[reassoc (attr := simp)]
+lemma baseChangeMapToPullback_fst :
+    baseChangeMapToPullback g f ≫ pullback.fst f.hom.left (baseChangeFst g X) =
+      baseChangeFst g Y :=
+  pullback.lift_fst _ _ _
+
+/-- The morphism to the ordinary fibre product recovers the base change of `f`. -/
+@[reassoc (attr := simp)]
+lemma baseChangeMapToPullback_snd :
+    baseChangeMapToPullback g f ≫ pullback.snd f.hom.left (baseChangeFst g X) =
+      ((baseChange g).map f).hom.left :=
+  pullback.lift_snd _ _ _
+
+/-- **The base change of a morphism is a fibre product up to nilpotents.** The morphism from
+`(Y ×_S S')_red` to the ordinary fibre product `Y ×_X (X ×_S S')_red` is a thickening. -/
+instance isThickening_baseChangeMapToPullback :
+    TauCeti.AlgebraicGeometry.IsThickening (baseChangeMapToPullback g f) := by
+  -- `Y ×_S S'` is the base change of `X ×_S S'` along `f`, by pasting with `X ×_S S' ⟶ S'`.
+  have hY : IsPullback (pullback.fst Y.hom g)
+      (pullback.map Y.hom g X.hom g f.hom.left (𝟙 S') (𝟙 S) (by simp) (by simp))
+      f.hom.left (pullback.fst X.hom g) :=
+    .of_bot (by simpa using IsPullback.of_hasPullback Y.hom g) (by simp)
+      (.of_hasPullback X.hom g)
+  -- Hence `Y ×_X (X ×_S S')_red` is the base change of `X ×_S S'` along the thickening
+  -- `(X ×_S S')_red ⟶ X ×_S S'`, so its map `k` to `Y ×_S S'` is a thickening.
+  let k := pullback.lift (f := Y.hom) (g := g) (pullback.fst f.hom.left (baseChangeFst g X))
+    (pullback.snd f.hom.left (baseChangeFst g X) ≫ ((baseChange g).obj X).hom) (by
+      rw [← w f, pullback.condition_assoc, baseChangeFst_hom, Category.assoc])
+  have hk : IsPullback k (pullback.snd f.hom.left (baseChangeFst g X))
+      (pullback.map Y.hom g X.hom g f.hom.left (𝟙 S') (𝟙 S) (by simp) (by simp))
+      (baseChangeι g X) := by
+    refine .of_right ?_ (pullback.hom_ext ?_ ?_) hY
+    · simp only [k, pullback.lift_fst, baseChangeι_fst]
+      exact .of_hasPullback f.hom.left (baseChangeFst g X)
+    · simp [k, pullback.condition, ← baseChangeι_fst]
+    · simp [k]
+  have : TauCeti.AlgebraicGeometry.IsThickening k :=
+    MorphismProperty.of_isPullback (P := @TauCeti.AlgebraicGeometry.IsThickening) hk.flip
+      inferInstance
+  -- Our morphism followed by `k` is the thickening `(Y ×_S S')_red ⟶ Y ×_S S'`.
+  have hc : baseChangeMapToPullback g f ≫ k = baseChangeι g Y :=
+    pullback.hom_ext (by simp [k, ← baseChangeι_fst]) (by simp [k])
+  have : IsClosedImmersion (baseChangeMapToPullback g f ≫ k) := by
+    rw [hc]
+    infer_instance
+  have := IsClosedImmersion.of_comp (baseChangeMapToPullback g f) k
+  refine { surj := fun q ↦ ?_ }
+  obtain ⟨y, hy⟩ := (baseChangeι g Y).surjective (k q)
+  exact ⟨y, k.isClosedEmbedding.injective (by rw [← Scheme.Hom.comp_apply, hc, hy])⟩
+
+/-- The base change of an étale morphism of alt/S is étale: over the reduced scheme
+`(X ×_S S')_red` the ordinary fibre product `Y ×_X (X ×_S S')_red` is étale, hence reduced, so it
+is already `(Y ×_S S')_red`. -/
+instance etale_baseChange_map [Etale f.hom.left] : Etale ((baseChange g).map f).hom.left := by
+  have : IsReduced (pullback f.hom.left (baseChangeFst g X)) :=
+    (pullback.snd f.hom.left (baseChangeFst g X)).isReduced_of_smooth
+  have := isIso_of_isClosedImmersion_of_surjective (baseChangeMapToPullback g f)
+  rw [← baseChangeMapToPullback_snd]
+  infer_instance
+
+/-- The base change of a proper morphism of alt/S is proper. -/
+instance isProper_baseChange_map [IsProper f.hom.left] :
+    IsProper ((baseChange g).map f).hom.left := by
+  rw [← baseChangeMapToPullback_snd]
+  infer_instance
+
+/-- The base change of a surjective morphism of alt/S is surjective. -/
+instance surjective_baseChange_map [Surjective f.hom.left] :
+    Surjective ((baseChange g).map f).hom.left := by
+  rw [← baseChangeMapToPullback_snd]
+  infer_instance
+
+end Morphisms
 
 variable [IsLocallyNoetherian S]
 
