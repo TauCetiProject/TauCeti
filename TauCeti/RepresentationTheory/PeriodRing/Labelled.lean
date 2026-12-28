@@ -116,7 +116,7 @@ theorem IntertwiningMap.labeledPeriodSpace_le_comap (f : ρ.IntertwiningMap σ) 
   let f₀ : (ρ.restrictScalars F).IntertwiningMap (σ.restrictScalars F) :=
     LinearMap.intertwiningMap_of_isIntertwiningMap _ _ (f.toLinearMap.restrictScalars F)
       fun g v ↦ by
-        rw [restrictScalars_apply, restrictScalars_apply]
+        rw [Representation.restrictScalars_apply, Representation.restrictScalars_apply]
         exact f.isIntertwining ρ σ g v
   have hmap : (f.toLinearMap.baseChange C).comp (mapOfCompatibleSMul E F C C V) =
       (mapOfCompatibleSMul E F C C W).comp (f₀.toLinearMap.baseChange C) := by
