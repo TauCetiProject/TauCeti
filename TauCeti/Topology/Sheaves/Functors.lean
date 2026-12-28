@@ -87,6 +87,8 @@ preadditive category is the constant sheaf with value a zero object.
   `TopCat.Sheaf.pullbackToPushforwardOfCompEq_comp`.
 * `Topology.IsOpenEmbedding.sheafPullback_obj_obj_map`: the restriction maps of the restriction of
   a sheaf along an open embedding.
+* `Topology.IsOpenEmbedding.toPushforwardSheafPullback`: the morphism from a sheaf to the direct
+  image of its restriction along an open embedding.
 * `TopCat.Hom.preservesFiniteLimits_sheafPullback`: the inverse image of sheaves along a
   continuous map is left exact.
 * `TopCat.Hom.final_opensMap`: `Opens.map f` is final, so that the inverse image of a constant
@@ -441,6 +443,33 @@ theorem sheafPullback_obj_obj_map {C : Type u} [Category.{w} C] {X Y : TopCat.{w
     (hf : IsOpenEmbedding f) (F : Sheaf C X) {U V : (Opens Y)ᵒᵖ} (i : U ⟶ V) :
     ((hf.sheafPullback C).obj F).obj.map i = F.obj.map (hf.functor.map i.unop).op :=
   rfl
+
+section ToPushforward
+
+variable {C : Type u} [Category.{w} C] {X Y : TopCat.{w}} {f : Y ⟶ X} (hf : IsOpenEmbedding f)
+
+/-- The morphism from a sheaf `F` to the direct image of its restriction along the open embedding
+`f`, given over `V` by the restriction map `F(V) ⟶ F(f(f⁻¹ V))`. -/
+def toPushforwardSheafPullback (F : Sheaf C X) :
+    F ⟶ ((Opens.map f).sheafPushforwardContinuous C (Opens.grothendieckTopology X)
+      (Opens.grothendieckTopology Y)).obj ((hf.sheafPullback C).obj F) where
+  hom := Functor.whiskerRight (NatTrans.op hf.isOpenMap.adjunction.counit) F.obj
+
+@[simp]
+theorem toPushforwardSheafPullback_hom_app (F : Sheaf C X) (V : (Opens X)ᵒᵖ) :
+    (hf.toPushforwardSheafPullback F).hom.app V =
+      F.obj.map (hf.isOpenMap.adjunction.counit.app V.unop).op :=
+  (rfl)
+
+/-- The morphism `toPushforwardSheafPullback` is natural in the sheaf. -/
+@[reassoc]
+theorem toPushforwardSheafPullback_naturality {F G : Sheaf C X} (α : F ⟶ G) :
+    α ≫ hf.toPushforwardSheafPullback G = hf.toPushforwardSheafPullback F ≫
+      ((Opens.map f).sheafPushforwardContinuous C _ _).map ((hf.sheafPullback C).map α) := by
+  ext V : 3
+  exact (α.hom.naturality _).symm
+
+end ToPushforward
 
 end Topology.IsOpenEmbedding
 
