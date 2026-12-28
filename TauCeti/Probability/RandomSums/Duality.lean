@@ -279,7 +279,7 @@ theorem IsUnitLaw.biorthogonalAt_prod_apply {κ : Type*} [Fintype κ] {z : κ ×
     (hν : IsUnitLaw ν) (hi : iIndepFun z μ) (hz : ∀ q, HasLaw (z q) ν μ) (p : ℝ≥0∞) :
     TauCeti.BiorthogonalAt (fun (i : κ → ι) ω ↦ ∏ j, z (j, i j) ω)
       (fun i ω ↦ ∏ j, z (j, i j) ω) p μ := by
-  simpa only [TauCeti.prod_tupleGraph] using
-    hν.biorthogonalAt_finsetProd hi hz TauCeti.tupleGraph_injective p
+  simpa only [Function.prod_finsetGraph] using
+    hν.biorthogonalAt_finsetProd hi hz Function.finsetGraph_injective p
 
 end MeasureTheory.Measure

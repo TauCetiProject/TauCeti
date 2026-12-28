@@ -34,8 +34,8 @@ holds for every measure when the two families agree almost everywhere
 (`TauCeti.firstChaos_le_bochnerUpperEndpoint_of_ae_eq`). Now suppose that one family of tests is
 biorthogonal to `a` at both exponents `p₀` and `p₁`.
 
-* If arbitrarily large finite truncations are bounded on the two closed spans, then the values of
-  this contraction lie in the closed span in `Lᵖ(μ; [X₀, X₁]_θ)`
+* If arbitrarily large finite truncations are uniformly bounded on both closed spans, then this
+  contraction takes values in the closed span in `Lᵖ(μ; [X₀, X₁]_θ)`
   (`TauCeti.CompatibleCouple.firstChaosComplexMethodToLp_mem_firstChaos`). If the members of `a` are
   products of independent integrable centered random variables, this holds for every couple of
   Banach spaces, without further geometric assumptions
@@ -160,10 +160,10 @@ variable {α β : ι → Ω → ℂ} (h₀ : BiorthogonalAt α β p₀ μ) (h₁
   (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞)
 
 include ha in
-/-- **Interpolating closed spans of coefficient sums.** If arbitrarily large truncations are bounded
-on the closed spans in `L^{p₀}(μ; X₀)` and `L^{p₁}(μ; X₁)`, then the canonical map takes its values
-in the closed span of the coefficient sums `∑ i, a i ⊗ x i` with `x i ∈ [X₀, X₁]_θ`. The bounds
-`M₀` and `M₁` do not enter the conclusion. -/
+/-- **Interpolating closed spans of coefficient sums.** Suppose arbitrarily large truncations are
+bounded by `M₀` on the closed span in `L^{p₀}(μ; X₀)` and by `M₁` on the closed span in
+`L^{p₁}(μ; X₁)`. Then the canonical map takes its values in the closed span of the coefficient sums
+`∑ i, a i ⊗ x i` with `x i ∈ [X₀, X₁]_θ`. -/
 theorem firstChaosComplexMethodToLp_mem_firstChaos {M₀ M₁ : ℝ}
     (hM : ∃ᶠ t in atTop,
       (∀ f : firstChaos h₀.coord X₀, ‖h₀.truncation X₀ t (f : Lp X₀ p₀ μ)‖ ≤ M₀ * ‖f‖) ∧
@@ -250,7 +250,7 @@ theorem norm_le_rpow_mul_rpow_mul_norm_firstChaosComplexMethodToLp
     (fun g ↦ le_of_opNorm_le _ ht₁ (g : Lp X₁ p₁ μ)) _
 
 include ha hK in
-/-- If arbitrarily large truncations are bounded on the Bochner spaces `L^{p₀}(μ; X₀)` and
+/-- If arbitrarily large truncations are bounded by `K₀` on `L^{p₀}(μ; X₀)` and by `K₁` on
 `L^{p₁}(μ; X₁)`, then the canonical map is onto the closed span of the coefficient sums
 `∑ i, a i ⊗ x i` with `x i ∈ [X₀, X₁]_θ`. -/
 theorem range_firstChaosComplexMethodToLp :
@@ -375,8 +375,8 @@ theorem firstChaosComplexMethodToLp_mem_firstChaos_of_isUnitLaw [Fintype κ] {z 
   have hint (q : κ × ι) : Integrable (z q) μ :=
     ((hz q).memLp hν.memLp_id_top).integrable le_top
   exact C.firstChaosComplexMethodToLp_mem_firstChaos_of_ae_eq_finsetProd _ _ hi
-    (fun _ q _ ↦ hint q) (fun _ q _ ↦ hmean q) (A := tupleGraph)
-    (fun i ↦ .of_forall fun ω ↦ (prod_tupleGraph i fun q ↦ z q ω).symm)
+    (fun _ q _ ↦ hint q) (fun _ q _ ↦ hmean q) (A := Function.finsetGraph)
+    (fun i ↦ .of_forall fun ω ↦ (i.prod_finsetGraph fun q ↦ z q ω).symm)
     (fun i ↦ (hν.biorthogonalAt_prod_apply hi hz p).coord_ae_eq_coord _ i) hθ hp hp_top u
 
 end Product

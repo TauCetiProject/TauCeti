@@ -26,8 +26,8 @@ If arbitrarily large truncations are bounded by one constant on the closed span,
 approximate each of its elements (`TauCeti.BiorthogonalAt.eventually_dist_truncation_lt`). The
 truncations of two functions that agree almost everywhere in the ambient space of a compatible
 couple `(X₀, X₁)` have coefficients in `X₀ ∩ X₁`. Hence, if arbitrarily large truncations are
-bounded on both spans, the finite sums `∑ i, a i ⊗ w i` with `w i ∈ X₀ ∩ X₁` are dense in the
-intersection of the two spans (`TauCeti.CompatibleCouple.dense_iSup_range_chaosTermInter`).
+uniformly bounded on both spans, the finite sums `∑ i, a i ⊗ w i` with `w i ∈ X₀ ∩ X₁` are dense
+in the intersection of the two spans (`TauCeti.CompatibleCouple.dense_iSup_range_chaosTermInter`).
 
 ## References
 

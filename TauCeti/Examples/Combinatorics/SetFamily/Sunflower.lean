@@ -109,22 +109,24 @@ example {p : ℕ} (hp : 1 ≤ p) :
 
 section Transversals
 
+open Function (finsetGraph finsetGraph_injective mem_finsetGraph)
+
 variable {ι α : Type*} [Fintype ι] [DecidableEq ι] [DecidableEq α] [Fintype α]
 
 variable (ι α) in
 /-- The transversals of the disjoint blocks `{i} × α`, for `i : ι`: the sets with exactly one
-element in each block, which are the graphs `TauCeti.tupleGraph f` of the maps `f : ι → α`. -/
-def transversals : Finset (Finset (ι × α)) := univ.image tupleGraph
+element in each block, which are the graphs `Function.finsetGraph f` of the maps `f : ι → α`. -/
+def transversals : Finset (Finset (ι × α)) := univ.image finsetGraph
 
 @[simp]
 theorem mem_transversals {A : Finset (ι × α)} :
-    A ∈ transversals ι α ↔ ∃ f : ι → α, tupleGraph f = A := by
+    A ∈ transversals ι α ↔ ∃ f : ι → α, f.finsetGraph = A := by
   simp [transversals]
 
 /-- With `k` blocks of `n` elements each there are `n ^ k` transversals. -/
 @[simp]
 theorem card_transversals : #(transversals ι α) = Fintype.card α ^ Fintype.card ι := by
-  rw [transversals, card_image_of_injective _ tupleGraph_injective, card_univ, Fintype.card_fun]
+  rw [transversals, card_image_of_injective _ finsetGraph_injective, card_univ, Fintype.card_fun]
 
 /-- A sunflower with at least two members, all of them transversals of blocks of `n` elements, has
 at most `n` members: two members that agree on a block have their common element of that block in
@@ -133,15 +135,15 @@ theorem card_le_of_isSunflower_of_subset_transversals {S : Finset (Finset (ι ×
     (hS : S.IsSunflower) (hSt : S ⊆ transversals ι α) (hS1 : 1 < #S) : #S ≤ Fintype.card α := by
   by_contra! hlt
   obtain ⟨Y, hY⟩ := isSunflower_iff.mp hS
-  set T : Finset (ι → α) := {f | tupleGraph f ∈ S} with hT
-  have hTS : T.image tupleGraph = S := by
+  set T : Finset (ι → α) := {f | f.finsetGraph ∈ S} with hT
+  have hTS : T.image finsetGraph = S := by
     ext A
     simp only [mem_image, hT, mem_filter, mem_univ, true_and]
     refine ⟨by rintro ⟨f, hf, rfl⟩; exact hf, fun hA ↦ ?_⟩
     obtain ⟨f, rfl⟩ := mem_transversals.mp (hSt hA)
     exact ⟨f, hA, rfl⟩
-  have hcard : #T = #S := by rw [← hTS, card_image_of_injective _ tupleGraph_injective]
-  have hmem : ∀ f ∈ T, tupleGraph f ∈ S := fun f hf ↦ (mem_filter.mp hf).2
+  have hcard : #T = #S := by rw [← hTS, card_image_of_injective _ finsetGraph_injective]
+  have hmem : ∀ f ∈ T, f.finsetGraph ∈ S := fun f hf ↦ (mem_filter.mp hf).2
   -- On each block, two members agree by the pigeonhole principle, and then all of them do.
   have hagree : ∀ i, ∃ a, ∀ f ∈ T, f i = a := by
     intro i
@@ -149,12 +151,12 @@ theorem card_le_of_isSunflower_of_subset_transversals {S : Finset (Finset (ι ×
       (s := T) (t := univ) (f := fun f : ι → α ↦ f i) (by rw [card_univ]; omega)
       fun _ _ ↦ mem_univ _
     have hiY : (i, u i) ∈ Y := by
-      rw [← hY _ (hmem u hu) _ (hmem v hv) (tupleGraph_injective.ne huv)]
-      exact mem_inter.mpr ⟨mem_tupleGraph.mpr rfl, mem_tupleGraph.mpr huvi.symm⟩
+      rw [← hY _ (hmem u hu) _ (hmem v hv) (finsetGraph_injective.ne huv)]
+      exact mem_inter.mpr ⟨mem_finsetGraph.mpr rfl, mem_finsetGraph.mpr huvi.symm⟩
     refine ⟨u i, fun f hf ↦ ?_⟩
     obtain ⟨g, hg, hgf⟩ := exists_mem_ne (hcard ▸ hS1) f
-    rw [← hY _ (hmem f hf) _ (hmem g hg) (tupleGraph_injective.ne hgf.symm)] at hiY
-    exact mem_tupleGraph.mp (mem_inter.mp hiY).1
+    rw [← hY _ (hmem f hf) _ (hmem g hg) (finsetGraph_injective.ne hgf.symm)] at hiY
+    exact mem_finsetGraph.mp (mem_inter.mp hiY).1
   have hT1 : #T ≤ 1 := card_le_one.mpr fun f hf g hg ↦ funext fun i ↦ by
     obtain ⟨a, ha⟩ := hagree i
     rw [ha f hf, ha g hg]
