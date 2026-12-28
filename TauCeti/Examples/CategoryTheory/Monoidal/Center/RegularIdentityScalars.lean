@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Center.RegularIdentityScalars
+public import TauCeti.CategoryTheory.Monoidal.Center.Regular.IdentityScalars
 
 /-! # Scalar automorphisms of the regular identity: usage examples -/
 

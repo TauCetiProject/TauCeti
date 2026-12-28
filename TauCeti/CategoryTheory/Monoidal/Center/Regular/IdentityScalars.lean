@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Aut.Basic
-public import TauCeti.CategoryTheory.Monoidal.Center.RegularBimodule
+public import TauCeti.CategoryTheory.Monoidal.Center.Regular.Basic
 public import TauCeti.CategoryTheory.Monoidal.Center.Simple
 
 /-!
