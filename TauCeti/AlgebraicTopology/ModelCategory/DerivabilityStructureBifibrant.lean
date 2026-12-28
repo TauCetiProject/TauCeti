@@ -7,25 +7,25 @@ module
 
 public import Mathlib.AlgebraicTopology.ModelCategory.BifibrantObjectHomotopy
 public import Mathlib.CategoryTheory.Localization.DerivabilityStructure.Constructor
-public import Mathlib.CategoryTheory.Localization.DerivabilityStructure.OfLocalizedEquivalences
-public import TauCeti.AlgebraicTopology.ModelCategory.Opposite
 
 /-!
 # Derivability structures for bifibrant objects
 
 The inclusion of bifibrant objects into cofibrant objects is a right derivability
 structure, and the inclusion of bifibrant objects into fibrant objects is a left
-derivability structure. The second statement is deduced from the first by opposite-category
-duality and transport along the resulting equivalences of full subcategories.
+derivability structure.
 
 The first statement rests on two instances of independent use: the bifibrant right resolutions of a
 cofibrant object form a connected category, and maps between cofibrant objects have bifibrant right
-resolutions. Their duals, for the bifibrant left resolutions of fibrant objects and of maps between
-fibrant objects, are instances as well.
+resolutions. The second rests on the dual instances, for the bifibrant left resolutions of fibrant
+objects and of maps between fibrant objects.
 
-The proof of the first statement is adapted from the one for the inclusion of fibrant objects into
-all objects in `Mathlib/AlgebraicTopology/ModelCategory/DerivabilityStructureFibrant.lean`
-(Joël Riou), with bifibrant resolutions of cofibrant objects in place of fibrant resolutions.
+The proofs are adapted from Joël Riou's in Mathlib. Those for right resolutions follow
+`Mathlib/AlgebraicTopology/ModelCategory/DerivabilityStructureFibrant.lean`, on the inclusion of
+fibrant objects into all objects, with bifibrant resolutions of cofibrant objects in place of
+fibrant resolutions. Those for left resolutions follow
+`Mathlib/AlgebraicTopology/ModelCategory/DerivabilityStructureCofibrant.lean`, on the inclusion of
+cofibrant objects, with the cofibrant resolutions of fibrant objects, which are bifibrant.
 
 ## References
 
@@ -44,20 +44,6 @@ namespace HomotopicalAlgebra
 variable {C : Type u} [Category.{v} C] [ModelCategory C]
 
 namespace BifibrantObject
-
-private def bifibrantOpLocalizerMorphism :
-    LocalizerMorphism (weakEquivalences (BifibrantObject Cᵒᵖ))
-      (weakEquivalences (BifibrantObject C)).op :=
-  LocalizerMorphism.ofEq (F := (bifibrantOpEquivalence C).functor) (by
-    ext X Y f
-    rfl)
-
-private def cofibrantOpLocalizerMorphism :
-    LocalizerMorphism (weakEquivalences (CofibrantObject Cᵒᵖ))
-      (weakEquivalences (FibrantObject C)).op :=
-  LocalizerMorphism.ofEq (F := (cofibrantOpEquivalence C).functor) (by
-    ext X Y f
-    rfl)
 
 /-- The right resolutions of a cofibrant object by bifibrant objects form a connected category. -/
 instance isConnected_rightResolution_ιCofibrantObjectLocalizerMorphism (X : CofibrantObject C) :
@@ -141,22 +127,8 @@ instance hasLeftResolutions_arrow_ιFibrantObjectLocalizerMorphism :
 /-- The inclusion of bifibrant objects into fibrant objects is a left derivability
 structure. -/
 instance isLeftDerivabilityStructure_ιFibrantObjectLocalizerMorphism :
-    (ιFibrantObjectLocalizerMorphism C).IsLeftDerivabilityStructure := by
-  rw [LocalizerMorphism.isLeftDerivabilityStructure_iff_op]
-  let _ : (bifibrantOpLocalizerMorphism (C := C)).IsInduced := ⟨by
-    ext X Y f
-    rfl⟩
-  let _ : (cofibrantOpLocalizerMorphism (C := C)).IsInduced := ⟨by
-    ext X Y f
-    rfl⟩
-  let _ : (bifibrantOpLocalizerMorphism (C := C)).functor.IsEquivalence :=
-    (bifibrantOpEquivalence C).isEquivalence_functor
-  let _ : (cofibrantOpLocalizerMorphism (C := C)).functor.IsEquivalence :=
-    (cofibrantOpEquivalence C).isEquivalence_functor
-  exact LocalizerMorphism.isRightDerivabilityStructure_of_equivalences
-    (T := ιCofibrantObjectLocalizerMorphism Cᵒᵖ)
-    (L := bifibrantOpLocalizerMorphism (C := C))
-    (R := cofibrantOpLocalizerMorphism (C := C)) (Iso.refl _)
+    (ιFibrantObjectLocalizerMorphism C).IsLeftDerivabilityStructure :=
+  .mk' _
 
 end BifibrantObject
 

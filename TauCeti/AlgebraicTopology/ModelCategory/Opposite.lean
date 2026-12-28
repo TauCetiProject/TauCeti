@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.ModelCategory.Bifibrant
-public import Mathlib.AlgebraicTopology.ModelCategory.Opposite
-public import Mathlib.CategoryTheory.ObjectProperty.Opposite
 
 /-!
 # Cofibrant and fibrant objects of the opposite model category
