@@ -122,8 +122,9 @@ theorem dixonH2_norm_le_of_integrable {R : ℝ} (hR : ∀ t ∈ Ι a b, ‖γ t�
   rw [dixonH2_def, hcongr]
   exact norm_integral_inv_sub_smul_le hg hR hw
 
-/-- **`dixonH2 f γ a b` tends to `0` along `cocompact ℂ` (`L¹` form).** Apply the
-bounded-curve decay theorem with weight `f (γ ·) * deriv γ`. -/
+/-- **`dixonH2 f γ a b` tends to `0` along `cocompact ℂ` (`L¹` form).** It suffices that
+`‖γ t‖ ≤ R` on `Ι a b` and that the weight `t ↦ f (γ t) * deriv γ t` is interval-integrable
+from `a` to `b`. No uniform bound on the weight is needed. -/
 theorem dixonH2_tendsto_zero_of_integrable {R : ℝ} (hR : ∀ t ∈ Ι a b, ‖γ t‖ ≤ R)
     (hg : IntervalIntegrable (fun t ↦ f (γ t) * deriv γ t) volume a b) :
     Tendsto (dixonH2 f γ a b) (cocompact ℂ) (nhds 0) := by
