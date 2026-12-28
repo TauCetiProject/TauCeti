@@ -36,8 +36,6 @@ The extended distance `Metric.hausdorffEDist` is needed in the definition. The r
 
 ## Main results
 
-* `Isometry.edist_apply_le_two_mul_hausdorffEDist_add`: two geodesic rays whose images are at
-  Hausdorff distance `D` are at distance at most `2 * D + d(ρ 0, σ 0)` at every time.
 * `Metric.asymptoticRays_iff_coarselyClose`: two geodesic rays of a pseudometric space are
   asymptotic if and only if their distance is bounded uniformly in time.
 * `Metric.VisualBoundary.map_injective`: isometries induce injective maps of visual boundaries.
@@ -59,19 +57,6 @@ open scoped ENNReal NNReal
 
 variable {X Y Z : Type*} [PseudoEMetricSpace X] [PseudoEMetricSpace Y]
   [PseudoEMetricSpace Z] {ρ σ τ : ℝ≥0 → X} {f : X → Y} {g : Y → Z}
-
-/-- If the images of two geodesic rays are at Hausdorff distance `D`, then the rays are at distance
-at most `2 * D + d(ρ 0, σ 0)` at every time. -/
-theorem Isometry.edist_apply_le_two_mul_hausdorffEDist_add (hρ : Isometry ρ) (hσ : Isometry σ)
-    (t : ℝ≥0) : edist (ρ t) (σ t) ≤
-      2 * hausdorffEDist (range ρ) (range σ) + edist (ρ 0) (σ 0) := by
-  calc edist (ρ t) (σ t)
-    _ ≤ ⨅ s, (2 * edist (ρ t) (σ s) + edist (ρ 0) (σ 0)) :=
-      le_iInf fun s ↦ hρ.edist_apply_le_two_mul_edist_add hσ s t
-    _ = 2 * infEDist (ρ t) (range σ) + edist (ρ 0) (σ 0) := by
-      rw [infEDist, iInf_range, ENNReal.mul_iInf_of_ne two_ne_zero ENNReal.ofNat_ne_top,
-        ENNReal.iInf_add]
-    _ ≤ _ := by gcongr; exact infEDist_le_hausdorffEDist_of_mem (mem_range_self t)
 
 namespace Metric
 

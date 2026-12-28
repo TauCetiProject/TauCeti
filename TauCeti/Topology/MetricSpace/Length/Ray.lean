@@ -5,7 +5,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import Mathlib.Topology.MetricSpace.Isometry
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import Mathlib.Topology.Instances.NNReal.Lemmas
 import TauCeti.Topology.EMetricSpace.MetricCoupling
 
@@ -14,13 +14,14 @@ import TauCeti.Topology.EMetricSpace.MetricCoupling
 
 A based ray is an isometry from the nonnegative real numbers with a prescribed value at zero.
 The final parts of a ray are rays, and there are no rays in a bounded space. The distance between
-two rays `ρ` and `σ` at time `t` is bounded in terms of the distance from `ρ t` to any point of `σ`
-and the distance between the origins `ρ 0` and `σ 0`.
+two rays `ρ` and `σ` at time `t` is bounded in terms of the distance between the origins `ρ 0` and
+`σ 0` and either the distance from `ρ t` to any point of `σ` or the Hausdorff distance between the
+images of the two rays.
 -/
 
 public section
 
-open Set
+open Metric Set
 open scoped NNReal
 
 namespace TauCeti
@@ -70,6 +71,19 @@ theorem _root_.Isometry.edist_apply_le_two_mul_edist_add (hρ : Isometry ρ) (h�
     _ ≤ edist (ρ t) (σ s) + (edist (ρ t) (σ s) + edist (ρ 0) (σ 0)) := by
       rw [hσ.edist_eq]; gcongr
     _ = 2 * edist (ρ t) (σ s) + edist (ρ 0) (σ 0) := by rw [two_mul, add_assoc]
+
+/-- If the images of two geodesic rays are at Hausdorff distance `D`, then the rays are at distance
+at most `2 * D + d(ρ 0, σ 0)` at every time. -/
+theorem _root_.Isometry.edist_apply_le_two_mul_hausdorffEDist_add (hρ : Isometry ρ)
+    (hσ : Isometry σ) (t : ℝ≥0) :
+    edist (ρ t) (σ t) ≤ 2 * hausdorffEDist (range ρ) (range σ) + edist (ρ 0) (σ 0) := by
+  calc edist (ρ t) (σ t)
+    _ ≤ ⨅ s, (2 * edist (ρ t) (σ s) + edist (ρ 0) (σ 0)) :=
+      le_iInf fun s ↦ hρ.edist_apply_le_two_mul_edist_add hσ s t
+    _ = 2 * infEDist (ρ t) (range σ) + edist (ρ 0) (σ 0) := by
+      rw [infEDist, iInf_range, ENNReal.mul_iInf_of_ne two_ne_zero ENNReal.ofNat_ne_top,
+        ENNReal.iInf_add]
+    _ ≤ _ := by gcongr; exact infEDist_le_hausdorffEDist_of_mem (mem_range_self t)
 
 end PseudoEMetricSpace
 
