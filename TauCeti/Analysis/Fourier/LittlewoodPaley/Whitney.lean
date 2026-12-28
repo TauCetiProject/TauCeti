@@ -10,12 +10,7 @@ public import TauCeti.Analysis.Fourier.Haar.WhitneyCutoff
 public import TauCeti.Analysis.Fourier.LittlewoodPaley.Duality
 import TauCeti.Analysis.Fourier.FinsetSum
 import TauCeti.Analysis.Fourier.Haar.UMDBound
-import TauCeti.Analysis.Fourier.Multiplier.Bidual
-import TauCeti.Analysis.Normed.Module.UMD.Duality
-import TauCeti.Analysis.Normed.Module.UMD.Randomized.Comparison
-import TauCeti.Analysis.Normed.Module.UMD.ScalarField
 import TauCeti.Analysis.Normed.Module.SteinhausSum.Lp
-import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Haar.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Indicator
@@ -56,61 +51,9 @@ namespace TauCeti
 variable {ι d X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
   {p : ℝ≥0∞} {B C : ℝ≥0}
 
-variable [Fintype d] [Fintype ι]
+variable [Fintype d] [DecidableEq d] [Fintype ι]
   {ν : Measure Circle} [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant]
   {g : EuclideanSpace ℝ d → X}
-
-omit [Fintype ι] in
-private theorem UMD.CubeBound.coordinate_filter_bound
-    (hB : UMD.CubeBound ℂ X p B) (hp : 1 ≤ p) (ht : p ≠ ∞)
-    (j : d) (k : ι → ℤ) (t : Finset ι) (hk : InjOn k t)
-    (c : ι → ℂ) (hc : ∀ i ∈ t, ‖c i‖ ≤ 1) :
-    FourierMultiplierBound p (fun ξ : EuclideanSpace ℝ d ↦ (∑ i ∈ t, c i *
-      𝓕 (fun y ↦ (shiftCorrelation (E := ℝ) haarStep y : ℂ))
-        (ξ j / 2 ^ k i / 2)) • ContinuousLinearMap.id ℂ X) B := by
-  classical
-  have he (i : ι) (x : ℝ) : (2 : ℝ) ^ (-(k i + 1)) * x = x / 2 ^ k i / 2 := by
-    rw [zpow_neg, ← div_eq_inv_mul, zpow_add_one₀ (by norm_num), div_div]
-  have hv : ‖EuclideanSpace.single j (1 : ℝ)‖ = 1 := by simp
-  simpa only [EuclideanSpace.inner_single_right, RCLike.conj_to_real, one_mul, he] using
-    hB.fourierMultiplierBound_sum_fourier_shiftCorrelation_haarStep hp ht hv t
-      (fun i ↦ -(k i + 1)) (fun _ hi _ hl hij ↦ hk hi hl (by simpa using hij)) c hc
-
-omit [ν.IsMulLeftInvariant] in
-private theorem UMD.CubeBound.coordinate_filter_estimates
-    (hB : UMD.CubeBound ℂ X p B) (hp : 1 ≤ p) (ht : p ≠ ∞)
-    (j : d) (k : ι → ℤ) (hk : Injective k) (hg : Integrable g) (hgp : MemLp (𝓕⁻ g) p volume) :
-    let a := fun i (ξ : EuclideanSpace ℝ d) ↦
-      𝓕 (fun y ↦ (shiftCorrelation (E := ℝ) haarStep y : ℂ)) (ξ j / 2 ^ k i / 2) • g ξ
-    (∀ i, Integrable (a i)) ∧ (∀ i, MemLp (𝓕⁻ (a i)) p volume) ∧
-      eLpNorm (fun z : EuclideanSpace ℝ d × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) •
-        𝓕⁻ (a i) z.1) p (volume.prod (Measure.pi fun _ ↦ ν)) ≤
-        B * eLpNorm (𝓕⁻ g) p volume := by
-  classical
-  intro a
-  have ha (i : ι) : Integrable (a i) ∧ MemLp (𝓕⁻ (a i)) p volume := by
-    have h := hB.coordinate_filter_bound hp ht j k {i} hk.injOn (fun _ ↦ 1) (by simp)
-    simpa only [Finset.sum_singleton, one_mul, FunLike.coe_smul, Pi.smul_apply,
-      ContinuousLinearMap.id_apply, a] using
-        And.intro (h.isFourierSymbol.integrable_apply hg) (h.memLp_and_eLpNorm_le hg hgp).1
-  refine ⟨fun i ↦ (ha i).1, fun i ↦ (ha i).2, ?_⟩
-  have hcont (i) := (ha i).1.continuous_fourierInv
-  have hprod : Continuous (fun z : EuclideanSpace ℝ d × (ι → Circle) ↦
-      ∑ i, (z.2 i : ℂ) • 𝓕⁻ (a i) z.1) := by fun_prop
-  rw [eLpNorm_prod_eq_eLpNorm_eLpNorm_left hprod.aestronglyMeasurable]
-  refine (eLpNorm_mono_eNorm hprod.aestronglyMeasurable.eLpNorm_prod_left
-    (g := fun _ ↦ B * eLpNorm (𝓕⁻ g) p volume) fun ω ↦ ?_).trans_eq ?_
-  · have h := hB.coordinate_filter_bound hp ht j k Finset.univ hk.injOn (fun i ↦ ω i) (by simp)
-    have hsum := Real.fourierInv_finsetSum Finset.univ
-      (fun i _ ↦ (ha i).1.smul (ω i : ℂ))
-    simp only [Real.fourierInv_const_smul, Finset.sum_fn, Pi.smul_apply] at hsum
-    rw [eNorm_eq_self, eNorm_eq_self, ← hsum]
-    have hle := (h.memLp_and_eLpNorm_le hg hgp).2
-    simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply] at hle
-    simpa only [a, Finset.sum_smul, mul_smul] using hle
-  · simp [eLpNorm_const' _ (zero_lt_one.trans_le hp).ne' ht]
-
-variable [DecidableEq d]
 
 /-- On one Whitney shape, independent phase randomization of the sharp projections costs
 at most `9 C^d B`, for line Hilbert bound `C` and complex UMD cube bound `B`. -/
@@ -125,7 +68,8 @@ theorem FourierMultiplierBound.randomized_dyadicWhitney_le
         p (volume.prod (Measure.pi fun _ ↦ ν)) ≤
       (9 * C ^ Fintype.card d * B : ℝ≥0) * eLpNorm (𝓕⁻ g) p volume := by
   obtain ⟨j, hj⟩ := mem_dyadicWhitneyShapes.mp hs
-  obtain ⟨hi, hm, hb⟩ := hB.coordinate_filter_estimates (ν := ν) hp ht j k hk hg hgp
+  obtain ⟨hi, hm, hb⟩ :=
+    hB.randomized_fourier_shiftCorrelation_haarStep_coord_le (ν := ν) hp ht j k hk hg hgp
   have hid := (mihlinBound_const (ι := d) p.toReal
     (ContinuousLinearMap.id ℂ X)).mono ContinuousLinearMap.nnNorm_id_le
   have hu := hid.randomized_whitney_cutoff_inv_fourier_shiftCorrelation_haarStep_pow_le
@@ -157,7 +101,7 @@ private theorem FourierMultiplierBound.randomized_dyadicWhitney_subsum_le
   have he := (MeasurePreserving.id (volume : Measure (EuclideanSpace ℝ d))).prod
     (measurePreserving_pi_comp_embedding (fun _ : ι ↦ ν) (Embedding.subtype (· ∈ t)))
   refine le_of_eq_of_le ?_ (h.randomized_dyadicWhitney_le (ν := ν) hB hp ht hs
-    (fun i : ↥t ↦ k i) (fun i j hij ↦ Subtype.ext (hk i.property j.property hij)) hg hgp)
+    (fun i : ↥t ↦ k i) hk.injective hg hgp)
   simp_rw [← Finset.sum_coe_sort t]
   exact eLpNorm_comp_measurePreserving hc'.aestronglyMeasurable he
 
@@ -178,9 +122,7 @@ private theorem fourierInv_biUnion_dyadicWhitney (k : ℤ)
   rw [← Finset.sum_fn] at he
   simp only [preimage_iUnion]
   rw [he, Real.fourierInv_finsetSum S (fun s _ ↦ hi s), Finset.sum_apply, ← Finset.sum_filter]
-  have hf : dyadicWhitneyShapes.filter (· ∈ S) = S :=
-    Finset.ext fun _ ↦ Finset.mem_filter.trans (and_iff_right_of_imp fun h ↦ hS h)
-  rw [hf]
+  rw [Finset.filter_mem_eq_of_subset hS]
 
 /-- Randomize disjoint groups of Whitney cubes, each group lying in one shell. A shape
 can occur in different groups only at distinct scales. The constant counts the shapes
@@ -257,15 +199,7 @@ theorem FourierMultiplierBound.eLpNorm_sum_fourierInv_le_steinhausMoment_of_biUn
         eLpNorm (fun x ↦ steinhausMoment p (fun i ↦ 𝓕⁻ (a i) x)) (.ofReal p) volume := by
   let q := Real.conjExponent p
   have hpq : p.HolderConjugate q := Real.HolderConjugate.conjExponent hp
-  have : (ENNReal.ofReal q).HolderConjugate (.ofReal p) := hpq.symm.ennrealOfReal
-  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.mpr hp.le⟩
-  have : Fact (1 ≤ ENNReal.ofReal q) := ⟨ENNReal.one_le_ofReal.mpr hpq.symm.lt.le⟩
-  have hdual : FourierMultiplierBound (.ofReal q)
-      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ (StrongDual ℂ X)) C := by
-    rw [fourierMultiplierBound_iff_norm_le,
-      fourierMultiplierNorm_scalar_dual (p := .ofReal p)
-        (measurable_rieszSymbol _).aestronglyMeasurable ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top]
-    exact h.norm_le
+  obtain ⟨hdual, hBdual⟩ := h.hilbert_and_cubeBound_dual hB hpq
   let Q (i : Fin n) : Set (EuclideanSpace ℝ d) :=
     WithLp.ofLp ⁻¹' ⋃ s ∈ S i, dyadicCube (k i) (dyadicWhitneyPosition s)
   have hm (i) : MeasurableSet (Q i) :=
@@ -276,7 +210,7 @@ theorem FourierMultiplierBound.eLpNorm_sum_fourierInv_le_steinhausMoment_of_biUn
   let A := LinearIsometryEquiv.neg ℝ (E := EuclideanSpace ℝ d)
   have hv' : 𝓕⁻ (v ∘ A) = 𝓕⁻ v ∘ A := funext (Real.fourierInv_comp_linearIsometry A v)
   have hu := hdual.eLpNorm_steinhausMoment_biUnion_dyadicWhitney_le
-    (UMD.cubeBound_dual_iff.mpr hB) hpq.symm.lt.le k S hS hk
+    hBdual hpq.symm.lt.le k S hS hk
     (A.measurePreserving.integrable_comp_of_integrable hv)
     (by rw [hv']; exact hvq.comp_measurePreserving A.measurePreserving)
   rw [hv', eLpNorm_comp_measurePreserving hvq.aestronglyMeasurable A.measurePreserving] at hu
@@ -312,14 +246,8 @@ theorem eLpNorm_sum_fourierInv_le_and_eLpNorm_steinhausMoment_le_of_biUnion_dyad
     let T := eLpNorm (fun x ↦ ∑ i, 𝓕⁻ (a i) x) (.ofReal p) volume
     let R := eLpNorm (fun x ↦ steinhausMoment p (fun i ↦ 𝓕⁻ (a i) x)) (.ofReal p) volume
     T ≤ K * R ∧ R ≤ K * T := by
-  have hp1 := ENNReal.one_le_ofReal.mpr hp.le
-  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨hp1⟩
-  have hβ := (UMD.beta_complex_ne_top_iff_real hp1).mpr hX
-  have hB := UMD.cubeBound_beta_toNNReal hβ
-  have hr := hB.randomBound hp1 ENNReal.ofReal_ne_top
-  have hH := (fourierMultiplierBound_hilbert_two_mul_of_randomBound
-    (hr false) (hr true) ENNReal.ofReal_ne_top).norm_le.trans_lt ENNReal.coe_lt_top
-  have h := fourierMultiplierBound_norm_toNNReal hH.ne
+  obtain ⟨hβ, hB, hH, h⟩ := cubeBound_and_fourierMultiplierBound_hilbert_of_beta_ne_top
+    (ENNReal.one_le_ofReal.mpr hp.le) ENNReal.ofReal_ne_top hX
   let Q (i : Fin n) : Set (EuclideanSpace ℝ d) :=
     WithLp.ofLp ⁻¹' ⋃ s ∈ S i, dyadicCube (k i) (dyadicWhitneyPosition s)
   have hd : Pairwise (Disjoint on Q) := by
@@ -342,7 +270,7 @@ theorem eLpNorm_sum_fourierInv_le_and_eLpNorm_steinhausMoment_le_of_biUnion_dyad
   dsimp only [Q] at hpiece
   simp only [hpiece, he] at hu
   simp only [Finset.sum_fn, ENNReal.coe_mul, ENNReal.coe_ofNat, ENNReal.coe_natCast,
-    ENNReal.coe_pow, ENNReal.coe_toNNReal hH.ne, ENNReal.coe_toNNReal hβ] at hu hl
+    ENNReal.coe_pow, ENNReal.coe_toNNReal hH, ENNReal.coe_toNNReal hβ] at hu hl
   exact ⟨hl, hu⟩
 
 /-- **Sharp Whitney cube estimates.** Distinct cubes can carry independent phases,
