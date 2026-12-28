@@ -49,7 +49,7 @@ by `λ` does not change the solutions, and turns the ellipticity constants into 
 mean oscillation bound `δ λ` into `δ`. These are the theorems with the suffix `_of_le_mul`.
 
 Well-posedness in `W^{1,p}_0(Ω)` at every exponent `1 < p < ∞`, with the estimate normalized in this
-way, is `TauCeti.PDE.existsUnique_forall_testFunction_eq_divergence_of_isReifenbergFlat` in
+way, is `TauCeti.PDE.existsUnique_forall_testFunction_eq_and_eLpNorm_le_of_isReifenbergFlat` in
 `TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.FullRange`. Its proof uses the existence
 and uniqueness theorems of this file.
 

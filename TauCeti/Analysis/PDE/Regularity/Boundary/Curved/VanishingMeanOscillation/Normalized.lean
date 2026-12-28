@@ -43,7 +43,8 @@ uniform estimate at the ellipticity constants `1, ratio`, applied to `a / λ` an
 
 For weak solutions in `W^{1,p}_0(Ω)` at every exponent `1 < p < ∞`, well-posedness and regularity in
 the same normalized form are
-`TauCeti.PDE.existsUnique_forall_testFunction_eq_divergence_of_vmoModulus_le_of_contDiff_graph` and
+`TauCeti.PDE.existsUnique_forall_testFunction_eq_and_eLpNorm_le_of_vmoModulus_le_of_contDiff_graph`
+and
 `TauCeti.PDE.exists_w1p0_ae_eq_and_eLpNorm_gradient_le_of_vmoModulus_le_of_contDiff_graph`.
 
 ## References

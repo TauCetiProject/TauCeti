@@ -37,9 +37,9 @@ of the interior regularity theorem
 Both statements hold uniformly in the coefficients. There is a threshold `δ > 0`, depending only on
 `n`, the exponents and a bound for `Λ / λ`, such that it is enough that the VMO modulus of `a` is at
 most `λ δ` at some scale `r₀`, and then the constant depends on `a` only through `λ`, the bound for
-`Λ / λ` and `r₀`; in this form the unique solution also obeys the estimate with `r = p`
-(`TauCeti.PDE.existsUnique_forall_testFunction_eq_divergence_of_vmoModulus_le_of_contDiff_graph`,
-`TauCeti.PDE.exists_w1p0_ae_eq_and_eLpNorm_gradient_le_of_vmoModulus_le_of_contDiff_graph`).
+`Λ / λ` and `r₀`; in this form the unique solution also obeys the estimate with `r = p` (see
+`TauCeti.PDE.existsUnique_forall_testFunction_eq_and_eLpNorm_le_of_vmoModulus_le_of_contDiff_graph`
+and `TauCeti.PDE.exists_w1p0_ae_eq_and_eLpNorm_gradient_le_of_vmoModulus_le_of_contDiff_graph`).
 
 ## The argument
 
@@ -121,7 +121,7 @@ at the scale `r₀`, and every `F ∈ Lᵖ(Ω; ℝ^{n+1})`, the problem `-∂ᵢ
 `u = 0` on `∂Ω`, has exactly one weak solution `u ∈ W^{1,p}_0(Ω)`, and it obeys
 
 `‖∇u‖_{Lᵖ(Ω)} ≤ C (1 + (|Ω| / |B(0, min r₀ R)|)^(1/2)) ‖F‖_{Lᵖ(Ω)} / λ`. -/
-theorem existsUnique_forall_testFunction_eq_divergence_of_vmoModulus_le_of_contDiff_graph
+theorem existsUnique_forall_testFunction_eq_and_eLpNorm_le_of_vmoModulus_le_of_contDiff_graph
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) (ratio : ℝ) :
     ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧ ∀ {Ω : Opens E}, Bornology.IsBounded (Ω : Set E) →
       (Ω : Set E).HasC1GraphBoundary → ∃ R : ℝ, 0 < R ∧
@@ -141,7 +141,7 @@ theorem existsUnique_forall_testFunction_eq_divergence_of_vmoModulus_le_of_contD
                 C * (1 + (volume (Ω : Set E) / volume (ball (0 : E) (min r₀ R))) ^ (2⁻¹ : ℝ)) *
                   eLpNorm F p (volume.restrict Ω) / ENNReal.ofReal lam := by
   obtain ⟨C, δ, hδ, hwell⟩ :=
-    existsUnique_forall_testFunction_eq_divergence_of_isReifenbergFlat (n := n) hp hp_top ratio
+    existsUnique_forall_testFunction_eq_and_eLpNorm_le_of_isReifenbergFlat (n := n) hp hp_top ratio
   refine ⟨C, δ, hδ, fun {Ω} hΩ hbdry => ?_⟩
   obtain ⟨R, hR, hRΩ⟩ :=
     hbdry.exists_isReifenbergFlat_and_setAverage_le_of_vmoModulus_le hΩ.isCompact_frontier hδ
@@ -212,8 +212,8 @@ theorem existsUnique_forall_testFunction_eq_divergence_of_memVMO_of_contDiff_gra
         (W1p.gradient (u : W1p volume Ω p) x) = -∫ x in Ω, ⟪F x, ∇ (φ : E → ℝ) x⟫_ℝ := by
   have hlam := hell.pos
   obtain ⟨_, δ, hδ, hwell⟩ :=
-    existsUnique_forall_testFunction_eq_divergence_of_vmoModulus_le_of_contDiff_graph (n := n) hp
-      hp_top (Lam / lam)
+    existsUnique_forall_testFunction_eq_and_eLpNorm_le_of_vmoModulus_le_of_contDiff_graph (n := n)
+      hp hp_top (Lam / lam)
   obtain ⟨_, -, hwell⟩ := hwell hΩ hbdry
   obtain ⟨r₀, hr₀, hη⟩ :=
     (memVMO_iff.1 hvmo).2 (ENNReal.ofReal (lam * δ)) (ENNReal.ofReal_pos.2 (mul_pos hlam hδ))

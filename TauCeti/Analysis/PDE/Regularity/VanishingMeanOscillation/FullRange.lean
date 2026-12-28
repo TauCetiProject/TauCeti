@@ -32,7 +32,7 @@ nor `F` need be square integrable.
   the a priori estimate for every weak solution in `W^{1,p}_0(Ω)`.
 * **Well-posedness.** For every `F ∈ Lᵖ(Ω)` there is exactly one weak solution in `W^{1,p}_0(Ω)`,
   and it obeys the same estimate with `r = p`
-  (`TauCeti.PDE.existsUnique_forall_testFunction_eq_divergence_of_isReifenbergFlat`).
+  (`TauCeti.PDE.existsUnique_forall_testFunction_eq_and_eLpNorm_le_of_isReifenbergFlat`).
 
 The threshold `δ` and the constant `C` depend only on `n`, the exponents and a bound for
 `Λ / λ`.
@@ -280,7 +280,7 @@ flat for some `R₀ > 0`, and let `a` be as in
 solution `u ∈ W^{1,p}_0(Ω)`, and it obeys
 
 `‖∇u‖_{Lᵖ(Ω)} ≤ C (1 + (|Ω| / |B(0, R₀)|)^(1/2)) ‖F‖_{Lᵖ(Ω)} / λ`. -/
-theorem existsUnique_forall_testFunction_eq_divergence_of_isReifenbergFlat {p : ℝ≥0∞}
+theorem existsUnique_forall_testFunction_eq_and_eLpNorm_le_of_isReifenbergFlat {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) (ratio : ℝ) :
     ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
       ∀ {Omega : Opens E} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {F : E → E}
