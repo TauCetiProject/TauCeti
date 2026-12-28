@@ -14,6 +14,7 @@ import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Summable
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # Shifted `p`-series
@@ -60,6 +61,8 @@ Its summands use Lean's convention `x / 0 = 0` at the poles `w = -k`.
   `b > 1`, is absolutely summable along every arithmetic progression `a + n c` with `c ≠ 0`.
 * `TauCeti.tsum_nat_add_le_of_le_rpow` — a nonnegative sequence bounded by `E (m + n₀) ^ (e - s)`
   with `e ≤ 0` and `1 < s` has shifted tails `∑ᵢ b (i + t) ≤ E S (t + n₀) ^ e`.
+* `TauCeti.tsum_Ioi_le_of_le_rpow` — a sequence bounded on `m > n` by `E (m + n₀) ^ (e - s)`
+  with `0 ≤ E`, `e ≤ 0` and `1 < s` has tail `∑_{m > n} b m ≤ E S (n + 1 + n₀) ^ e`.
 * `TauCeti.tsum_inv_natCast_add_pow_le` — the tails `∑ᵢ (i + k)^{-(N + 2)}` of the `p`-series with
   natural exponent `N + 2` are at most `(∑ᵢ (i + 1)^{-2}) k^{-N}` for `k ≥ 1`.
 * `TauCeti.norm_div_natCast_add_pow_le`, `TauCeti.hasSumUniformlyOn_div_natCast_add_pow`: the
@@ -219,6 +222,23 @@ theorem tsum_nat_add_le_of_le_rpow {b : ℕ → ℝ} {E e s : ℝ} {n₀ : ℕ} 
         exact mul_le_mul_of_nonneg_left (hshift.tsum_le_tsum_of_inj (· + t) (add_left_injective t)
           (fun _ _ ↦ by positivity) (fun _ ↦ le_rfl) hsumm₂) (by positivity)
     _ = _ := by ring
+
+/-- **Tails dominated by shifted powers.** If `b m ≤ E * (m + n₀) ^ (e - s)` for all `m > n`,
+with `0 ≤ E`, `e ≤ 0`, and `1 < s`, then `∑_{m > n} b m ≤ E * S * (n + 1 + n₀) ^ e`, where
+`S = ∑ m, (m + n₀) ^ (-s)`. -/
+theorem tsum_Ioi_le_of_le_rpow {b : ℕ → ℝ} {E e s : ℝ} {n₀ n : ℕ} (hE : 0 ≤ E) (he : e ≤ 0)
+    (hs : 1 < s) (hb : ∀ m, n < m → b m ≤ E * ((m + n₀ : ℕ) : ℝ) ^ (e - s)) :
+    ∑' m : Set.Ioi n, b m ≤
+      E * (∑' m : ℕ, ((m + n₀ : ℕ) : ℝ) ^ (-s)) * ((n + 1 + n₀ : ℕ) : ℝ) ^ e := by
+  rw [tsum_Ioi_eq_tsum_nat_add]
+  by_cases hbs : Summable fun j : ℕ ↦ b (j + (n + 1))
+  · have hg : Summable fun j : ℕ ↦ E * ((j + (n + 1) + n₀ : ℕ) : ℝ) ^ (e - s) :=
+      (summable_nat_add_iff (n + 1)).2 ((Real.summable_nat_add_rpow_iff.2 (by linarith)).mul_left E)
+    refine (hbs.tsum_le_tsum (fun j ↦ hb (j + (n + 1)) (by omega)) hg).trans ?_
+    exact tsum_nat_add_le_of_le_rpow hE he hs (fun _ ↦ by positivity) (fun _ ↦ le_rfl)
+      (t := n + 1) (by omega)
+  · rw [tsum_eq_zero_of_not_summable hbs]
+    exact mul_nonneg (mul_nonneg hE (tsum_nonneg fun _ ↦ by positivity)) (by positivity)
 
 /-- **Tails of `∑ k^{-(N + 2)}` are `O(k^{-N})`.** For `k ≥ 1`,
 `∑ᵢ (i + k)^{-(N + 2)} ≤ (∑ᵢ (i + 1)^{-2}) k^{-N}`. This is
