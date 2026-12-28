@@ -692,12 +692,8 @@ theorem factorial_mul_coeff_multiWeightHilbertPolynomial_waldschmidtWeight_bot (
         (waldschmidtWeight (Fin (n + 1))) (⊥ : Ideal (MvPolynomial (Option (Fin (n + 1))) K))
         T).coeff (n + 2) = (n + 2) * T 0 ^ (n + 1) * T 1 := by
   have hbot : (⊥ : Ideal (MvPolynomial (Option (Fin (n + 1))) K)) =
-      (⊤ : Submodule K (Fin (n + 1) → K)).waldschmidtCosetIdeal 0 0 1 := by
-    rw [eq_comm, eq_bot_iff, Submodule.waldschmidtCosetIdeal_le_iff]
-    refine ⟨fun L hL ↦ ?_, by simp⟩
-    rw [Submodule.dualAnnihilator_top, Submodule.mem_bot] at hL
-    subst hL
-    simp [AffineMap.toMvPolynomial_eq_sum]
+      (⊤ : Submodule K (Fin (n + 1) → K)).waldschmidtCosetIdeal 0 0 1 :=
+    (Submodule.waldschmidtCosetIdeal_top_zero 0 1).symm
   have hpoly : MvPolynomial.multiWeightHilbertPolynomial
       (waldschmidtWeight (Fin (n + 1))) (⊥ : Ideal (MvPolynomial (Option (Fin (n + 1))) K)) T =
       (Polynomial.preHilbertPoly ℚ (n + 1) 0).comp (Polynomial.C (T 0 : ℚ) * Polynomial.X) *

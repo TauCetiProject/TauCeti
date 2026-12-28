@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Localization
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Homology.Additive
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # Base change of the ordinary de Rham complex
@@ -220,13 +221,10 @@ theorem ker_d_eq_span_of_flat [Module.Flat A A'] (n : ℕ) :
       ((fun ω ↦ exteriorPower.map n (map A A' B' B')
         (pullback (IsScalarTower.toAlgHom A B B') n ω)) '' (LinearMap.ker (d A B n) : Set _)) := by
   have h : LinearMap.ker (d A' B' n) =
-      (LinearMap.ker ((d A B n).baseChange A')).map (baseChangeEquiv A A' B B' n).toLinearMap := by
-    ext x
-    obtain ⟨y, rfl⟩ := (baseChangeEquiv A A' B B' n).surjective x
-    rw [LinearMap.mem_ker, ← baseChangeEquiv_d, LinearEquiv.map_eq_zero_iff, Submodule.mem_map]
-    simp only [LinearEquiv.coe_toLinearMap,
-      (baseChangeEquiv A A' B B' n).injective.eq_iff,
-      exists_eq_right, LinearMap.mem_ker]
+      (LinearMap.ker ((d A B n).baseChange A')).map (baseChangeEquiv A A' B B' n).toLinearMap :=
+    (LinearMap.map_ker_eq_ker_of_comp_eq _ (baseChangeEquiv A A' B B' n).surjective
+      (baseChangeEquiv A A' B B' (n + 1)).injective
+      (LinearMap.ext fun x => (baseChangeEquiv_d x).symm)).symm
   rw [h, LinearMap.ker_baseChange, Submodule.baseChange_eq_span, Submodule.map_span,
     Submodule.map_coe, Set.image_image]
   simp only [LinearEquiv.coe_toLinearMap, TensorProduct.mk_apply,

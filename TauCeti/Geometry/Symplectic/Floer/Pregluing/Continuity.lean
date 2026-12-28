@@ -266,11 +266,8 @@ theorem exists_pos_exists_norm_sub_le_of_ae_floer_preglue_add (ω : SymplecticFo
   simp only [hamiltonianVectorField_const, Pi.zero_apply, sub_zero] at hiff
   have hB'0 : 0 ≤ B' := (norm_nonneg _).trans (hB' 0 0)
   set Λ := ‖continuousValue (V := V) q‖ * (2 * K + M * B' + N)
-  set r := 1 / (4 * A * Λ + 1) with hr
-  have hr0 : 0 < r := by positivity
-  have hAr : 2 * (A * Λ * (r + r)) ≤ 1 := by
-    rw [show 2 * (A * Λ * (r + r)) = 4 * A * Λ / (4 * A * Λ + 1) by rw [hr]; ring]
-    exact div_le_one_of_le₀ (by linarith) (by positivity)
+  obtain ⟨r, hr0, hr⟩ := exists_pos_mul_lt one_pos (4 * A * Λ)
+  have hAr : 2 * (A * (Λ * (r + r))) ≤ 1 := by linarith
   have hw (R : ℝ) : Differentiable ℝ (preglue x u v R) :=
     differentiable_preglue (fun t ↦ (hx t).differentiableAt) (hu.differentiable two_ne_zero)
       (hv.differentiable two_ne_zero)
@@ -286,17 +283,10 @@ theorem exists_pos_exists_norm_sub_le_of_ae_floer_preglue_add (ω : SymplecticFo
       (hηr.trans (by linarith))
       (ae_floer_add_of_ae_eq_jet_sub hq hqt (hw R) (hw R') hδ ((hiff R ξ).2 hξ))
       ((hiff R' η).2 hη)
-    replace h : ‖ξ + δ - η‖ ≤ 2 * (A * ‖ℓ (ξ + δ - η)‖) := by
-      have hSr : ‖S‖ * Λ * (r + r) ≤ A * Λ * (r + r) := by gcongr
-      have hSℓ := mul_le_mul_of_nonneg_right hSA (norm_nonneg (ℓ (ξ + δ - η)))
-      nlinarith [norm_nonneg (ξ + δ - η)]
-    have hs : ξ + δ - η = (ξ - η) + δ := by abel
-    have h₁ : ‖ξ - η‖ ≤ ‖ξ + δ - η‖ + ‖δ‖ := by simpa [hs] using norm_sub_le ((ξ - η) + δ) δ
-    have h₂ : ‖ℓ (ξ + δ - η)‖ ≤ ‖ℓ (ξ - η)‖ + ‖ℓ‖ * (C * |R - R'|) := by
-      rw [hs, map_add]
-      exact norm_add_le_of_le le_rfl (ℓ.le_opNorm_of_le hδC)
-    have h₃ := mul_le_mul_of_nonneg_left h₂ A.coe_nonneg
-    have h₄ : 0 ≤ C * |R - R'| := by positivity
+    rw [add_sub_right_comm, mul_assoc ‖S‖] at h
+    have h₁ := norm_le_of_one_sub_mul_norm_add_le A.coe_nonneg (by positivity) hSA hAr h
+    have h₂ : (1 + 2 * A * ‖ℓ‖) * ‖δ‖ ≤ (1 + 2 * A * ‖ℓ‖) * (C * |R - R'|) := by gcongr
+    have h₃ : 0 ≤ C * |R - R'| := by positivity
     linarith
   · -- When the pre-glued maps are far apart the bound on the norms suffices.
     have h₁ : ‖ξ - η‖ ≤ 2 * (C * |R - R'|) := (norm_sub_le ξ η).trans (by linarith)
