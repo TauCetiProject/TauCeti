@@ -136,14 +136,7 @@ instance instIsManifold :
   obtain ⟨Θ', h', hΘ'⟩ := mem_atlas_iff.1 he'
   have := h.contDiffOn_sobolevChart_symm_trans (hp := hp) h'
   rw [← hΘ, ← hΘ'] at this
-  -- Unfold the model with corners and read the charts through their partial equivalences.
-  simpa only [modelWithCornersSelf_coe, modelWithCornersSelf_coe_symm, CompTriple.comp_eq,
-    OpenPartialHomeomorph.coe_trans, OpenPartialHomeomorph.trans_toPartialEquiv,
-    OpenPartialHomeomorph.symm_toPartialEquiv, PartialEquiv.trans_source,
-    PartialEquiv.symm_source, PartialHomeomorph.coe_toPartialEquiv_symm,
-    OpenPartialHomeomorph.coe_toPartialHomeomorph_symm, preimage_inter, preimage_id_eq, id_eq,
-    range_id, subset_univ, inf_of_le_left, PartialEquiv.coe_trans, PartialHomeomorph.toFun_eq_coe,
-    OpenPartialHomeomorph.coe_toPartialHomeomorph] using this
+  simpa only [mfld_simps] using this
 
 /-- **The evaluation at a time is smooth.** -/
 theorem contMDiff_eval (s : ℝ) :

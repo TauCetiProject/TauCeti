@@ -18,19 +18,21 @@ import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 /-!
 # Superposition operators on Sobolev paths
 
-Let `ψ : ℝ × F → G` be a map depending on time. The superposition operator `ξ ↦ (s ↦ ψ (s, ξ s))`
-acts on paths `ξ ∈ W^{1,p}(ℝ, F)`, `1 ≤ p < ∞`, read through their continuous representatives
-`TauCeti.WeakDerivStep.toZeroAtInfty`. This file constructs it with values in `W^{1,p}(ℝ, G)` and
-proves that it is smooth, when `ψ` is defined and smooth on an open set `O ⊆ ℝ × F` and is
-stationary for `s ≤ a` and for `s ≥ b` (`TauCeti.IsStationaryAtEnds`), and when it sends the zero
-path to the zero path near `±∞`: `ψ (a, 0) = 0` and `ψ (b, 0) = 0`.
+Let `F` be a finite-dimensional normed space (the assumption is `ProperSpace F`), let `G` be a
+Banach space, and let `ψ : ℝ × F → G` be a map depending on time. The superposition operator
+`ξ ↦ (s ↦ ψ (s, ξ s))` acts on paths `ξ ∈ W^{1,p}(ℝ, F)`, `1 ≤ p < ∞`, read through their
+continuous representatives `TauCeti.WeakDerivStep.toZeroAtInfty`. This file constructs it with
+values in `W^{1,p}(ℝ, G)` and proves that it is smooth, when `ψ` is defined and smooth on an open
+set `O ⊆ ℝ × F` and is stationary for `s ≤ a` and for `s ≥ b` (`TauCeti.IsStationaryAtEnds`), and
+when it sends the zero path to the zero path near `±∞`: `ψ (a, 0) = 0` and `ψ (b, 0) = 0`.
 
 These are the coordinate changes between charts on spaces of paths in a manifold: two charts along
 paths with the same ends differ by a time-dependent change of coordinates which is stationary near
 `±∞` and fixes the origin there. The line is not compact, so smoothness of `ψ` alone gives no
 uniform control of its derivatives along a path. This control comes from stationarity: since `ξ`
-vanishes at infinity, the points `(s, ξ s)`, with `s` moved into `[a, b]`, stay in a compact subset
-of `O`.
+vanishes at infinity, the points `(s, ξ s)`, with `s` moved into `[a, b]`, stay a positive distance
+inside a compact subset of `O`. This is where `F` has to be finite-dimensional: closed balls of `F`
+are then compact.
 
 ## Main definitions
 
@@ -562,7 +564,8 @@ private theorem contDiffAt_derivLp (hp : p ≠ ∞) (h : IsStationaryAtEnds a b 
 variable [CompleteSpace G]
 
 /-- **The superposition operator** `ξ ↦ (s ↦ ψ (s, ξ s))` from `W^{1,p}(ℝ, F)` to `W^{1,p}(ℝ, G)`,
-read through continuous representatives. It takes the value `0` at the paths `ξ` for which
+for a finite-dimensional (proper) space `F` and a Banach space `G`, read through continuous
+representatives. It takes the value `0` at the paths `ξ` for which
 `s ↦ ψ (s, ξ s)` does not represent an element of `W^{1,p}(ℝ, G)`. If `ψ` is `C¹` on an open set
 `O`, stationary at the ends, and vanishes at the origin there, then
 `TauCeti.WeakDerivStep.toZeroAtInfty_lineSuperposition_apply` excludes this for the paths with
@@ -647,10 +650,12 @@ private theorem contDiffOn_lineSuperposition_nat {n : ℕ} (hψ : ContDiffOn ℝ
       (hev.mono fun _ h ↦ h.1)
   · exact (contDiffAt_derivLp hp h hO hψ hξ₀).congr_of_eventuallyEq (hev.mono fun _ h ↦ h.2)
 
-/-- **Regularity of the superposition operator.** If `ψ` is `C^{n+1}` on the open set `O`,
-stationary at the ends, and vanishes at the origin there, then the superposition operator is `C^n`
-on the paths with graph in `O`. One derivative is lost to the weak derivative of the composite. For
-`n = ∞`, the superposition operator of a smooth map is smooth. -/
+/-- **Regularity of the superposition operator.** Let `F` be finite-dimensional (proper). If `ψ` is
+`C^{n+1}` on the open set `O`, stationary at the ends, and vanishes at the origin there, then the
+superposition operator is `C^n` on the paths with graph in `O`. Properness of `F` keeps the graphs
+of nearby paths in one compact subset of `O`, up to moving the time into `[a, b]`, on which the
+derivatives of `ψ` are uniformly controlled. One derivative is lost to the weak derivative of the
+composite. For `n = ∞`, the superposition operator of a smooth map is smooth. -/
 theorem contDiffOn_lineSuperposition {n : ℕ∞}
     (hψ : ContDiffOn ℝ ((n + 1 : ℕ∞) : WithTop ℕ∞) ψ O) (ha : ψ (a, 0) = 0)
     (hb : ψ (b, 0) = 0) :
