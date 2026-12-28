@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Y
-public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.FractionalBound
+public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Fractional.Bound
 import TauCeti.AlgebraicGeometry.AdicSpace.Cont.DominatingUnit
 import TauCeti.RingTheory.Huber.Adic
 
@@ -152,6 +152,7 @@ section CharP
 
 variable [CharP R p]
 
+omit [CharP R p] in
 /-- **Frobenius multiplies the radius by `p`, for lower bounds**: `q ≤ κ(φ v)` exactly when
 `q / p ≤ κ(v)`. -/
 theorem isRadiusLowerBound_comap_frobenius_iff (q : ℚ≥0) (v : Spv (WittVector p R)) :
@@ -161,6 +162,7 @@ theorem isRadiusLowerBound_comap_frobenius_iff (q : ℚ≥0) (v : Spv (WittVecto
     isRadiusLowerBound_iff_of_eq_div (mul_ne_zero (Fact.out : p.Prime).ne_zero q.den_ne_zero)]
   rw [Nat.cast_mul, mul_comm, ← div_div, NNRat.num_div_den]
 
+omit [CharP R p] in
 /-- **Frobenius multiplies the radius by `p`, for upper bounds**: `κ(φ v) ≤ q` exactly when
 `κ(v) ≤ q / p`. -/
 theorem isRadiusUpperBound_comap_frobenius_iff (q : ℚ≥0) (v : Spv (WittVector p R)) :
@@ -211,12 +213,11 @@ theorem exists_isRadiusLowerBound_zpow
     {v : Spv (WittVector p R)} (hv : v ∈ spaY p ϖ) :
     ∃ n : ℤ, IsRadiusLowerBound p ϖ ((p : ℚ≥0) ^ n) v ∧
       IsRadiusUpperBound p ϖ ((p : ℚ≥0) ^ (n + 1)) v := by
-  have hpow := exists_pow_vlt_of_mem_spaY hI hv 1
-  rw [pow_one, pow_one] at hpow
+  have hpow := exists_pow_vlt_and_pow_vlt_of_mem_spaY hI hv
   simp only [isRadiusLowerBound_iff_mem_fracPowLE, isRadiusUpperBound_iff_mem_fracPowGE]
   exact exists_mem_fracPowLE_zpow_mem_fracPowGE_zpow
     (by exact_mod_cast (Fact.out : p.Prime).one_lt)
-    (((mem_spa_iff _ v).mp ((mem_spaY_iff p ϖ v).mp hv).1).2 _ (Subring.mem_top _)) hpow.1 hpow.2
+    (vle_one_of_mem_spaY hv _) hpow.1 hpow.2
 
 /-! ### The windows -/
 
@@ -505,6 +506,7 @@ private theorem zpow_add_one_div (n : ℤ) : (p : ℚ≥0) ^ (n + 1) / p = (p : 
   have hp : (p : ℚ≥0) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
   rw [zpow_add_one₀ hp, mul_div_cancel_right₀ _ hp]
 
+omit [CharP R p] in
 /-- **Frobenius shifts the `U` windows**: pulling a point of `U_n` back along Frobenius gives a
 point of `U_(n+1)`. -/
 theorem comap_frobenius_mem_windowU
@@ -516,6 +518,7 @@ theorem comap_frobenius_mem_windowU
   · rwa [isRadiusLowerBound_comap_frobenius_iff, zpow_add_one_div]
   · rwa [isRadiusUpperBound_comap_frobenius_iff, mul_div_assoc, zpow_add_one_div]
 
+omit [CharP R p] in
 /-- **Frobenius shifts the `V` windows**: pulling a point of `V_n` back along Frobenius gives a
 point of `V_(n+1)`. -/
 theorem comap_frobenius_mem_windowV
@@ -547,6 +550,7 @@ theorem comap_frobenius_mem_windowV_iff [PerfectRing R p]
     isRadiusLowerBound_comap_frobenius_iff, isRadiusUpperBound_comap_frobenius_iff,
     mul_div_assoc, zpow_add_one_div, zpow_add_one_div]
 
+omit [CharP R p] in
 /-- Iterating Frobenius `k` times carries `U_n` into `U_(n+k)`. -/
 theorem mapsTo_iterate_comap_frobenius_windowU
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (n : ℤ) (k : ℕ) :
@@ -558,6 +562,7 @@ theorem mapsTo_iterate_comap_frobenius_windowU
     rw [Function.iterate_succ_apply', Nat.cast_succ, ← add_assoc]
     exact comap_frobenius_mem_windowU hI (ih hv)
 
+omit [CharP R p] in
 /-- Iterating Frobenius `k` times carries `V_n` into `V_(n+k)`. -/
 theorem mapsTo_iterate_comap_frobenius_windowV
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (n : ℤ) (k : ℕ) :
@@ -569,6 +574,7 @@ theorem mapsTo_iterate_comap_frobenius_windowV
     rw [Function.iterate_succ_apply', Nat.cast_succ, ← add_assoc]
     exact comap_frobenius_mem_windowV hI (ih hv)
 
+omit [CharP R p] in
 /-- **The `U` windows are wandering**: a nontrivial Frobenius iterate moves `U_n` off itself. -/
 theorem disjoint_image_iterate_comap_frobenius_windowU
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (n : ℤ) {k : ℕ}
@@ -576,6 +582,7 @@ theorem disjoint_image_iterate_comap_frobenius_windowU
   (disjoint_windowU hI (by omega)).mono_left
     (mapsTo_iterate_comap_frobenius_windowU hI n k).image_subset
 
+omit [CharP R p] in
 /-- **The `V` windows are wandering**: a nontrivial Frobenius iterate moves `V_n` off itself. -/
 theorem disjoint_image_iterate_comap_frobenius_windowV
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (n : ℤ) {k : ℕ}
@@ -583,6 +590,7 @@ theorem disjoint_image_iterate_comap_frobenius_windowV
   (disjoint_windowV hI (by omega)).mono_left
     (mapsTo_iterate_comap_frobenius_windowV hI n k).image_subset
 
+omit [CharP R p] in
 /-- **Frobenius acts freely on `𝒴`**: no nontrivial Frobenius iterate fixes a point of `𝒴`. -/
 theorem iterate_comap_frobenius_ne
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ}))
