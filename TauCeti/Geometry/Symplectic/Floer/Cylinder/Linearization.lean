@@ -62,7 +62,7 @@ gradings.
 The declarations are in the namespace `TauCeti.Floer.IsUnitaryCylinderFrame`.
 
 * `memLp_top_floerFrameConformalJetCoeff`: the coefficient field of the linearized operator is
-  essentially bounded.
+  essentially bounded, for orbits which need not be nondegenerate.
 * `isFredholm_jetOperator_floerFrameConformalJetCoeff`: the linearized operator is Fredholm. This
   needs `σ` only nondegenerate, not closed.
 * `index_jetOperator_floerFrameConformalJetCoeff`: its index, for arbitrary caps.
@@ -210,20 +210,17 @@ variable (hχ : IsUnitaryCylinderFrame σ J u χ)
   (h₁ : IsUnitaryOrbitEnd σ J Ks Kt u χ atTop H₁ J₁ x₁.val Θ₁ Ψ₁)
 include hχ hσ htor hJ hKs hKt hJp hKsp hKtp hH₀ hH₁ hx₀ hx₁ h₀ h₁
 
-/-- The coefficient field of the linearized operator along a cylinder between two nondegenerate
-orbits is that of `∂s + i (∂t - S(s, t))` for a continuous path `S` of loops, which converges at
-the ends to the loops of the coefficients of the orbits. -/
+omit hx₀ hx₁ in
+/-- The coefficient field of the linearized operator along a cylinder between two periodic orbits,
+not necessarily nondegenerate, is that of `∂s + i (∂t - S(s, t))` for a continuous path `S` of
+loops, which converges at the ends to the loops of the coefficients of the orbits. -/
 private theorem exists_path_forall_apply_eq :
     ∃ (S : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F)) (S₀ S₁ : C(AddCircle (1 : ℝ), F →L[ℝ] F)),
       Continuous S ∧ Tendsto S atBot (𝓝 S₀) ∧ Tendsto S atTop (𝓝 S₁) ∧
       ((fun t : ℝ ↦ S₀ t) = trivializedCoeff Ψ₀ (fun _ ↦ 0) ∧
-        (∀ θ v w, (⟪S₀ θ v, w⟫_ℂ).im + (⟪v, S₀ θ w⟫_ℂ).im = 0) ∧
-        ¬ Module.End.HasEigenvalue
-          ((dysonSeriesLeft (fun r : ℝ ↦ S₀ r) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1) ∧
+        ∀ θ v w, (⟪S₀ θ v, w⟫_ℂ).im + (⟪v, S₀ θ w⟫_ℂ).im = 0) ∧
       ((fun t : ℝ ↦ S₁ t) = trivializedCoeff Ψ₁ (fun _ ↦ 0) ∧
-        (∀ θ v w, (⟪S₁ θ v, w⟫_ℂ).im + (⟪v, S₁ θ w⟫_ℂ).im = 0) ∧
-        ¬ Module.End.HasEigenvalue
-          ((dysonSeriesLeft (fun r : ℝ ↦ S₁ r) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1) ∧
+        ∀ θ v w, (⟪S₁ θ v, w⟫_ℂ).im + (⟪v, S₁ θ w⟫_ℂ).im = 0) ∧
       ∀ z v, σ.floerFrameConformalJetCoeff cov (fun _ ↦ 1)
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
         (fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))) z v =
@@ -235,9 +232,9 @@ private theorem exists_path_forall_apply_eq :
       (by simpa [two_add_one_eq_three] using hH)
   obtain ⟨S, hS⟩ := exists_path_floerFrameCoeff hσ cov hJ hKs hKt hJp hKsp hKtp hχ
   obtain ⟨S₀, hS₀⟩ := h₀.isUnitaryOrbitFrame.exists_loop_trivializedCoeff hσ
-    (periodic_of_eventually_eq hKtp h₀.perturbation_snd_eq) ((hX hH₀).of_le one_le_two) hx₀
+    (periodic_of_eventually_eq hKtp h₀.perturbation_snd_eq) ((hX hH₀).of_le one_le_two)
   obtain ⟨S₁, hS₁⟩ := h₁.isUnitaryOrbitFrame.exists_loop_trivializedCoeff hσ
-    (periodic_of_eventually_eq hKtp h₁.perturbation_snd_eq) ((hX hH₁).of_le one_le_two) hx₁
+    (periodic_of_eventually_eq hKtp h₁.perturbation_snd_eq) ((hX hH₁).of_le one_le_two)
   have hu : MDifferentiable 𝓘(ℝ, ℝ × ℝ) I u := hχ.contMDiff_map.mdifferentiable one_ne_zero
   refine ⟨S, S₀, S₁, S.continuous,
     tendsto_path_floerFrameCoeff cov htor (fun _ ↦ interior_mem_atBot.2) h₀ hu (hX hH₀) hS hS₀.1,
@@ -246,14 +243,18 @@ private theorem exists_path_forall_apply_eq :
   rw [floerFrameConformalJetCoeff_apply, hS]
   simp [smul_sub, smul_smul, add_assoc]
 
-/-- The coefficient field of the linearized Floer operator along a cylinder between two
-nondegenerate orbits, read in a unitary frame, is essentially bounded. -/
+omit hx₀ hx₁ in
+/-- **The coefficient field of the linearized Floer operator along a cylinder is bounded.** For a
+cylinder which converges at the ends to contractible one-periodic orbits, as in
+`isFredholm_jetOperator_floerFrameConformalJetCoeff`, the coefficient field on jets of the
+linearized Floer operator, read in a unitary frame, is essentially bounded on the strip. The orbits
+need not be nondegenerate. -/
 theorem memLp_top_floerFrameConformalJetCoeff :
     MemLp (σ.floerFrameConformalJetCoeff cov (fun _ ↦ 1)
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
       fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))) ∞ stripMeasure := by
   obtain ⟨S, S₀, S₁, hSc, hbot, htop, -, -, hM⟩ :=
-    hχ.exists_path_forall_apply_eq hσ cov htor hJ hKs hKt hJp hKsp hKtp hH₀ hH₁ hx₀ hx₁ h₀ h₁
+    hχ.exists_path_forall_apply_eq hσ cov htor hJ hKs hKt hJp hKsp hKtp hH₀ hH₁ h₀ h₁
   exact memLp_jetCoeff_of_tendsto hSc hbot htop (.of_forall hM)
 
 /-- **The linearized Floer operator along a cylinder is Fredholm.** Let `σ` be a nondegenerate
@@ -277,12 +278,14 @@ theorem isFredholm_jetOperator_floerFrameConformalJetCoeff
         fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))).comp
       (CylinderSobolev.W1p F p).subtypeL).IsFredholm := by
   have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
-  obtain ⟨S, S₀, S₁, hSc, hbot, htop, ⟨hS₀, hSω₀, hev₀⟩, ⟨hS₁, hSω₁, hev₁⟩, hM⟩ :=
-    hχ.exists_path_forall_apply_eq hσ cov htor hJ hKs hKt hJp hKsp hKtp hH₀ hH₁ hx₀ hx₁ h₀ h₁
+  obtain ⟨S, S₀, S₁, hSc, hbot, htop, ⟨hS₀, hSω₀⟩, ⟨hS₁, hSω₁⟩, hM⟩ :=
+    hχ.exists_path_forall_apply_eq hσ cov htor hJ hKs hKt hJp hKsp hKtp hH₀ hH₁ h₀ h₁
   exact isFredholm_jetOperator_comp_subtypeL_of_tendsto_of_two_le hSc hbot htop
     (hS₀ ▸ h₀.isUnitaryOrbitFrame.contDiff_trivializedCoeff.of_le (by norm_num))
     (hS₁ ▸ h₁.isUnitaryOrbitFrame.contDiff_trivializedCoeff.of_le (by norm_num))
-    hSω₀ hSω₁ hev₀ hev₁ (.of_forall hM) hp2 hpt
+    hSω₀ hSω₁ (hS₀ ▸ h₀.isUnitaryOrbitFrame.not_hasEigenvalue_dysonSeriesLeft_trivializedCoeff hx₀)
+    (hS₁ ▸ h₁.isUnitaryOrbitFrame.not_hasEigenvalue_dysonSeriesLeft_trivializedCoeff hx₁)
+    (.of_forall hM) hp2 hpt
 
 /-- The index of the linearized Floer operator along a cylinder, in the frames
 `ρ = dφ_{0,t}(x(0)) ∘ Ψ_t` along the orbits: the difference of the Conley–Zehnder indices of the
@@ -311,11 +314,13 @@ private theorem index_eq_frameConleyZehnderIndex_sub
         frameConleyZehnderIndex (imInnerSymplecticForm F) hρ₀
           (continuous_orbitLinearizedFlow hX₀ x₀) hσ₀ := by
   have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
-  obtain ⟨S, S₀, S₁, hSc, hbot, htop, ⟨hS₀, hSω₀, hev₀⟩, ⟨hS₁, hSω₁, hev₁⟩, hM⟩ :=
-    hχ.exists_path_forall_apply_eq hσ cov htor hJ hKs hKt hJp hKsp hKtp hH₀ hH₁ hx₀ hx₁ h₀ h₁
+  obtain ⟨S, S₀, S₁, hSc, hbot, htop, ⟨hS₀, hSω₀⟩, ⟨hS₁, hSω₁⟩, hM⟩ :=
+    hχ.exists_path_forall_apply_eq hσ cov htor hJ hKs hKt hJp hKsp hKtp hH₀ hH₁ h₀ h₁
   have hc₀ : Continuous fun t : ℝ ↦ S₀ t := TauCeti.AddCircle.continuous_comp_coe S₀
   have hc₁ : Continuous fun t : ℝ ↦ S₁ t := TauCeti.AddCircle.continuous_comp_coe S₁
-  rw [index_jetOperator_comp_subtypeL_eq_conleyZehnderIndex_sub hSc hbot htop hSω₀ hSω₁ hev₀ hev₁
+  rw [index_jetOperator_comp_subtypeL_eq_conleyZehnderIndex_sub hSc hbot htop hSω₀ hSω₁
+    (hS₀ ▸ h₀.isUnitaryOrbitFrame.not_hasEigenvalue_dysonSeriesLeft_trivializedCoeff hx₀)
+    (hS₁ ▸ h₁.isUnitaryOrbitFrame.not_hasEigenvalue_dysonSeriesLeft_trivializedCoeff hx₁)
     (.of_forall hM) (propagatorPath hc₀) (propagatorPath hc₁)
     (imInnerSymplecticForm_propagatorPath_apply hc₀ fun t ↦ hSω₀ t)
     (imInnerSymplecticForm_propagatorPath_apply hc₁ fun t ↦ hSω₁ t)

@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cylinder.Linearization
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold
 import TauCeti.Analysis.Fredholm.Stabilization
-import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.W1p
+import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.Strip
 import TauCeti.Topology.Algebra.Order.Floor
 
 /-!
@@ -30,14 +30,10 @@ of `u` over a nonempty open subset `O` of the open strip `ℝ × (0, 1)`.
 
 ## Main results
 
-The first two are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
-
-* `sup_span_frameHamiltonianVariationsOn_strip_eq_top`: a closed subspace of finite codimension in
-  `Lᵖ(ℝ × [0, 1], F)`, `1 < p < ∞`, which contains `D_u ξ` for all `ξ` with compact support in the
-  open strip, spans the whole space together with the Hamiltonian variations.
-* `exists_surjective_coprod_frameHamiltonianVariationsOn_cylinder`: when `D_u` is Fredholm on
-  `W^{1,p}(ℝ × S¹, F)`, there are Hamiltonian variations `y₁, …, y_N` for which
-  `(ξ, c) ↦ D_u ξ + ∑ cᵢ yᵢ` maps `W^{1,p}(ℝ × S¹, F) × ℝᴺ` onto `Lᵖ(ℝ × S¹, F)`.
+* `exists_surjective_coprod_frameHamiltonianVariationsOn_cylinder`, in the namespace
+  `TauCeti.SmoothTwoForm.IsNondegenerate`: when `D_u` is Fredholm on `W^{1,p}(ℝ × S¹, F)`,
+  `1 < p < ∞`, there are Hamiltonian variations `y₁, …, y_N` for which `(ξ, c) ↦ D_u ξ + ∑ cᵢ yᵢ`
+  maps `W^{1,p}(ℝ × S¹, F) × ℝᴺ` onto `Lᵖ(ℝ × S¹, F)`.
 * `TauCeti.Floer.IsUnitaryCylinderFrame.exists_surjective_coprod_frameHamiltonianVariationsOn`: this
   holds for cylinders between nondegenerate orbits, for `2 ≤ p < ∞`.
 
@@ -51,11 +47,12 @@ a manifold `TauCeti.Geometry.Symplectic.Floer.Plane.Transversality.Manifold` and
 
 ## Method
 
-The strip measure is the area measure of the flat metric on the open strip, which is connected, so
-the detection of the cokernel by Hamiltonian variations on open sets of the plane
-(`TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.W1p`) applies there. A map
-with compact support in the open strip extends periodically to a section over the cylinder, so the
-range of `D_u` on `W^{1,p}(ℝ × S¹, F)` contains its image.
+On the strip, a closed subspace of finite codimension in `Lᵖ(ℝ × [0, 1], F)` which contains `D_u ξ`
+for all `ξ` with compact support in the open strip spans the whole space together with the
+Hamiltonian variations
+(`TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.Strip`). A map with compact
+support in the open strip extends periodically to a section over the cylinder, so the range of `D_u`
+on `W^{1,p}(ℝ × S¹, F)` is such a subspace.
 
 ## References
 
@@ -72,7 +69,7 @@ public section
 noncomputable section
 
 open Bundle CovariantDerivative Function Set Filter MeasureTheory TauCeti.Manifold
-open TauCeti.StripSobolev (stripMeasure jet)
+open TauCeti.StripSobolev (stripMeasure)
 open scoped Topology Manifold ENNReal
 
 namespace TauCeti
@@ -81,7 +78,7 @@ attribute [local instance] InnerProductSpace.complexToReal
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
-/-! ### The strip and the cylinder -/
+/-! ### The cylinder -/
 
 namespace SmoothTwoForm.IsNondegenerate
 
@@ -98,59 +95,17 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 include hω hM hO hOne hOS hΦ hΦi hW
 
-/-- **Hamiltonian variations span the cokernel of the linearized Floer operator on the strip.** Let
-`1 < p < ∞`, let `u` be a map into a manifold with a nondegenerate two-form and `Φ` a frame along
-`u`, and let `D_u` be the linearized Floer operator along `u` read in the frame, with essentially
-bounded coefficient field on the strip `ℝ × [0, 1]`. Let `S` be a closed subspace of
-`Lᵖ(ℝ × [0, 1], F)` of finite codimension which contains `D_u ξ` for every `C²` map `ξ` with compact
-support in the open strip `ℝ × (0, 1)`. Let the frame be continuous and invertible over a nonempty
-open subset `O` of the open strip, and let `W` be a neighbourhood of the graph of `u` over `O`. Then
-`S` and the Hamiltonian variations supported in `W` span `Lᵖ(ℝ × [0, 1], F)`.
-
-No boundary or periodicity condition is imposed, so this applies to the cylinder and to the strip
-with boundary conditions. -/
-theorem sup_span_frameHamiltonianVariationsOn_strip_eq_top (hp : 1 < p) (hpt : p ≠ ∞)
-    {S : Submodule ℝ (Lp F p stripMeasure)} (hSc : IsClosed (S : Set (Lp F p stripMeasure)))
-    (hSf : S.CoFG)
-    (hS : ∀ (ξ : ℝ × ℝ → F) (f : Lp (F × F × F) p stripMeasure), ContDiff ℝ 2 ξ →
-      HasCompactSupport ξ → tsupport ξ ⊆ univ ×ˢ Ioo (0 : ℝ) 1 → f =ᵐ[stripMeasure] jet ξ →
-        jetOperator p stripMeasure
-          (ω.floerFrameConformalJetCoeff cov (fun _ ↦ 1) J Ks Kt u Φ) f ∈ S) :
-    S ⊔ Submodule.span ℝ (ω.frameHamiltonianVariationsOn (univ ×ˢ Icc (0 : ℝ) 1) p Φ W) = ⊤ := by
-  set Ω : Set (ℝ × ℝ) := univ ×ˢ Ioo (0 : ℝ) 1
-  have hΩ : IsOpen Ω := isOpen_univ.prod isOpen_Ioo
-  have hρ : ConformalSobolev.IsWeight Ω fun _ ↦ 1 :=
-    ⟨hΩ, continuousOn_const, fun _ _ ↦ one_pos⟩
-  -- The strip measure is the area measure of the flat metric on the open strip.
-  have hμ : stripMeasure = ConformalSobolev.areaMeasure Ω fun _ ↦ 1 := by
-    simp [ConformalSobolev.areaMeasure_def, StripSobolev.stripMeasure_eq_restrict_univ_prod_Ioo, Ω]
-  have hvar : ω.frameHamiltonianVariationsOn (univ ×ˢ Icc (0 : ℝ) 1) p Φ W =
-      {g : Lp F p stripMeasure | ∃ δK : ℝ × ℝ → M → ℝ,
-        ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞) (uncurry δK) ∧
-          HasCompactSupport (uncurry δK) ∧ tsupport (uncurry δK) ⊆ W ∧
-            ∀ᵐ z ∂stripMeasure, Φ z (g z) = -ω.hamiltonianVectorField (δK z) (u z)} :=
-    Set.ext fun _ ↦ mem_frameHamiltonianVariationsOn_iff
-  rw [hvar]
-  clear hvar
-  generalize stripMeasure = μ at *
-  subst hμ
-  convert hω.sup_span_conformalFrameHamiltonianVariationsOn_eq_top_of_forall_toW1p_mem hM hO hOne
-    hOS hΦ hΦi hW hp hpt hρ hΩ (isPreconnected_univ.prod isPreconnected_Ioo) Subset.rfl (by simp)
-    hSc hSf fun ξ _ ↦ ?_ using 3
-  · ext g
-    simp [mem_conformalFrameHamiltonianVariationsOn_iff]
-  · obtain ⟨hξ, hξc, hξΩ⟩ := ConformalSobolev.mem_testSection_iff.1 ξ.property
-    refine hS ξ _ hξ hξc hξΩ ?_
-    filter_upwards [ConformalSobolev.coeFn_jetLp p hρ ξ] with z hz
-    simp [hz, ConformalSobolev.orthonormalJet_apply, StripSobolev.jet_apply]
-
 /-- **Finitely many Hamiltonian variations make the linearized operator on the cylinder onto.** Let
 `1 < p < ∞`, let `u` be a map into a manifold with a nondegenerate two-form and `Φ` a frame along
-`u`, and suppose that the linearized Floer operator `D_u` along `u`, read in the frame, has
-essentially bounded coefficient field and is Fredholm on `W^{1,p}(ℝ × S¹, F)`. Let the frame be
-continuous and invertible over a nonempty open subset `O` of the open strip `ℝ × (0, 1)`, and let
-`W` be a neighbourhood of the graph of `u` over `O`. Then there are finitely many Hamiltonian
-variations `y₁, …, y_N` supported in `W` such that `(ξ, c) ↦ D_u ξ + ∑ cᵢ yᵢ` maps
+`u`, and let `D_u` be the operator on jets with the coefficient field
+`TauCeti.SmoothTwoForm.floerFrameConformalJetCoeff` for the weight `1`, assumed essentially bounded.
+It is the linearized Floer operator along `u` read in the frame when `Φ` is invertible,
+differentiable and carries `i` to `J` along `u`
+(`TauCeti.SmoothTwoForm.apply_floerFrameConformalJetCoeff_jet`), as the unitary frames of
+`TauCeti.Floer.IsUnitaryCylinderFrame` do. Suppose that `D_u` is Fredholm on `W^{1,p}(ℝ × S¹, F)`.
+Let the frame be continuous and invertible over a nonempty open subset `O` of the open strip
+`ℝ × (0, 1)`, and let `W` be a neighbourhood of the graph of `u` over `O`. Then there are finitely
+many Hamiltonian variations `y₁, …, y_N` supported in `W` such that `(ξ, c) ↦ D_u ξ + ∑ cᵢ yᵢ` maps
 `W^{1,p}(ℝ × S¹, F) × ℝᴺ` onto `Lᵖ(ℝ × S¹, F)`. -/
 theorem exists_surjective_coprod_frameHamiltonianVariationsOn_cylinder (hp : 1 < p) (hpt : p ≠ ∞)
     (hD : ((jetOperator p stripMeasure
@@ -244,8 +199,7 @@ theorem exists_surjective_coprod_frameHamiltonianVariationsOn
           (CylinderSobolev.W1p F p).subtypeL).coprod
             (Fintype.linearCombination ℝ y).toContinuousLinearMap) :=
   hσ.exists_surjective_coprod_frameHamiltonianVariationsOn_cylinder
-    (hχ.memLp_top_floerFrameConformalJetCoeff hσ cov htor hJ hKs hKt hJp hKsp hKtp hH₀ hH₁ hx₀ hx₁
-      h₀ h₁)
+    (hχ.memLp_top_floerFrameConformalJetCoeff hσ cov htor hJ hKs hKt hJp hKsp hKtp hH₀ hH₁ h₀ h₁)
     hO hOne hOS (fun v ↦ (hχ.contMDiff v).continuous.continuousOn)
     (fun _ _ ↦ ContinuousLinearMap.isInvertible_equiv) hW (ENNReal.one_lt_two.trans_le hp2) hpt
     (hχ.isFredholm_jetOperator_floerFrameConformalJetCoeff hσ cov htor hJ hKs hKt hJp hKsp hKtp hH₀
