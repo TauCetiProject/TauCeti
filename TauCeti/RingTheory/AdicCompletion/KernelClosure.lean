@@ -44,7 +44,10 @@ theorem exists_mem_ker_comp_sub_mem_pow (g : Rhat →+* T) (fg : I.FG)
 
 variable [TopologicalSpace (AdicCompletion I R)]
 
-/-- The kernel is the closure of the image of the kernel on the original ring. -/
+/-- Let `g` map the completion at a finitely generated ideal to a ring separated for the
+image ideal. If the completion carries the adic topology and the restriction of `g` to the
+original ring is surjective, the kernel of `g` is the closure of the image of the kernel
+of this restriction. -/
 theorem coe_ker_eq_closure_image_ker_comp (g : Rhat →+* T) (fg : I.FG)
     (sep : IsHausdorff (I.map (g.comp (algebraMap R Rhat))) T)
     (h : IsAdic (I.map (algebraMap R Rhat)))

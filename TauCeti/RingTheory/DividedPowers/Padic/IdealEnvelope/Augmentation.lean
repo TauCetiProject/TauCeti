@@ -72,18 +72,22 @@ theorem augment_algebraMap_inclusion_dp (x : I) {n : ℕ} (hn : n ≠ 0) :
 theorem map_augmentationIdeal_le_ker_augment :
     (augmentationIdeal p I).map (algebraMap D Dhat) ≤ RingHom.ker (augment p f hf hp) := by
   rw [Ideal.map_le_iff_le_comap, augmentationIdeal_le_iff]
-  exact fun x _ hn ↦ augment_algebraMap_inclusion_dp p f hf hp x hn
+  exact fun x _ hn ↦ Ideal.mem_comap.mpr
+    (RingHom.mem_ker.mpr (augment_algebraMap_inclusion_dp p f hf hp x hn))
 
 /-- On the algebraic envelope the augmentation has kernel exactly the positive
 divided powers if the original map has kernel `I`. -/
 theorem ker_augment_comp_algebraMap (hker : RingHom.ker f = I) :
     RingHom.ker ((augment p f hker.ge hp).comp (algebraMap D Dhat)) = augmentationIdeal p I := by
-  have hle := Ideal.map_le_iff_le_comap.mp (map_augmentationIdeal_le_ker_augment p f hker.ge hp)
+  have hle : augmentationIdeal p I ≤
+      RingHom.ker ((augment p f hker.ge hp).comp (algebraMap D Dhat)) := by
+    rw [← RingHom.comap_ker, ← Ideal.map_le_iff_le_comap]
+    exact map_augmentationIdeal_le_ker_augment p f hker.ge hp
   refine le_antisymm (fun d hd ↦ ?_) hle
   obtain ⟨a, ha⟩ := exists_sub_algebraMap_mem_augmentationIdeal p I d
-  have hz : augment p f hker.ge hp (algebraMap D Dhat (d - algebraMap A D a)) = 0 := hle ha
-  have hd' : augment p f hker.ge hp (algebraMap D Dhat d) = 0 := hd
-  rw [map_sub, map_sub, hd', ← IsScalarTower.algebraMap_apply A D Dhat,
+  have hz := RingHom.mem_ker.mp (hle ha)
+  rw [RingHom.mem_ker, RingHom.comp_apply] at hd
+  rw [RingHom.comp_apply, map_sub, map_sub, hd, ← IsScalarTower.algebraMap_apply A D Dhat,
     augment_algebraMap, zero_sub, neg_eq_zero] at hz
   have hm := algebraMap_mem_augmentationIdeal p I (hker ▸ RingHom.mem_ker.mpr hz)
   simpa using add_mem ha hm
