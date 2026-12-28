@@ -14,6 +14,7 @@ public import TauCeti.Topology.Sheaves.Cohomology.Instances
 public import TauCeti.Topology.Sheaves.Flasque.Locality
 import TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence
 import TauCeti.Topology.Sheaves.Cohomology.DirectImage
+import TauCeti.Topology.Sets.Opens
 import TauCeti.Topology.Sheaves.Flasque.Basic
 
 /-!
@@ -60,9 +61,8 @@ theorem CategoryTheory.ShortComplex.ShortExact.map_pushforward_of_isFlasque
     {S : ShortComplex (TopCat.Sheaf AddCommGrpCat.{u} X)} (hS : S.ShortExact)
     [TopCat.Presheaf.IsFlasque S.X₁.obj] :
     (S.map (TopCat.Sheaf.pushforward AddCommGrpCat.{u} f)).ShortExact :=
-  have hB : Opens.IsBasis (Set.univ : Set (Opens Y)) :=
-    Opens.isBasis_iff_cover.2 fun U ↦ ⟨{U}, Set.subset_univ _, sSup_singleton.symm⟩
-  TauCeti.Topology.shortExact_map_pushforward f hB hS fun _ _ ↦ inferInstance
+  TauCeti.Topology.shortExact_map_pushforward f isTopologicalBasis_opens.isBasis_opens hS
+    fun _ _ ↦ inferInstance
 
 namespace TauCeti.Topology
 
@@ -93,8 +93,7 @@ theorem isRightAcyclic_pushforward_of_isBasis {B : Set (Opens Y)} (hB : Opens.Is
 theorem isRightAcyclic_pushforward_of_isFlasque (F : TopCat.Sheaf AddCommGrpCat.{u} X)
     [TopCat.Presheaf.IsFlasque F.obj] :
     (TopCat.Sheaf.pushforward AddCommGrpCat.{u} f).IsRightAcyclic F :=
-  isRightAcyclic_pushforward_of_isBasis f (B := Set.univ)
-    (Opens.isBasis_iff_cover.2 fun U ↦ ⟨{U}, Set.subset_univ _, sSup_singleton.symm⟩) F
+  isRightAcyclic_pushforward_of_isBasis f isTopologicalBasis_opens.isBasis_opens F
     fun _ _ _ ↦ inferInstance
 
 /-- **Bounded below flasque complexes compute derived direct images.** For a bounded below complex

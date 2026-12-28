@@ -15,8 +15,12 @@ For a real base `x ≤ 0` and a real exponent `r`, the principal power `x ^ r` i
 `k`-th power of `n ^ (-s)` is the inverse of `(n ^ k) ^ s`, the form of the term at `n ^ k` of a
 Dirichlet series.
 
+For `x > 0`, two exponents with the same imaginary part give scalar actions whose
+difference has norm independent of that imaginary part.
+
 ## Main results
 
+* `Complex.norm_ofReal_cpow_smul_sub_cpow_smul` computes this norm for `x > 0`.
 * `TauCeti.ofReal_cpow_ofReal_of_nonpos`: `x ^ r = e^{iπr} |x| ^ r` for real `x ≤ 0` and real `r`.
 * `TauCeti.natCast_cpow_neg_pow`: `(n ^ (-s)) ^ k = ((n ^ k) ^ s)⁻¹` for natural `n` and `k`.
 -/
@@ -25,6 +29,16 @@ public section
 
 open Complex
 open scoped Real
+
+/-- For `x > 0`, the norm `‖x^{a+iτ} • y - x^{b+iτ} • y‖` equals `|x^a - x^b| ‖y‖`,
+independently of `τ`. -/
+theorem Complex.norm_ofReal_cpow_smul_sub_cpow_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {x : ℝ} (hx : 0 < x) (a b τ : ℝ) (y : E) :
+    ‖(x : ℂ) ^ ((a : ℂ) + τ * I) • y - (x : ℂ) ^ ((b : ℂ) + τ * I) • y‖ =
+      |x ^ a - x ^ b| * ‖y‖ := by
+  have hx' := ofReal_ne_zero.mpr hx.ne'
+  rw [cpow_add _ _ hx', cpow_add _ _ hx', ← sub_smul, ← sub_mul, norm_smul, norm_mul]
+  simp [← ofReal_cpow hx.le, ← ofReal_sub, norm_cpow_eq_rpow_re_of_pos hx]
 
 namespace TauCeti
 

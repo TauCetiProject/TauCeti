@@ -269,6 +269,7 @@ theorem finrank_vectorSpan_range_add_finrank_lieSubalgebraOfSubgroup_ker
 
 variable [FaithfulSMul G M]
 
+omit [T2Space G] in
 /-- **Effective actions have moment images of full affine dimension.** For a moment map of an
 effective smooth action of a Lie group `G` on a preconnected manifold with a nondegenerate form,
 the affine span of the image of the moment map has dimension `dim G`. -/
@@ -279,6 +280,7 @@ theorem finrank_vectorSpan_range_of_faithfulSMul
   rw [← h.finrank_vectorSpan_range_add_finrank_ker hσ,
     InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot, finrank_bot, add_zero]
 
+omit [T2Space G] in
 /-- **Effective actions have moment images of full affine dimension.** For a moment map of an
 effective smooth action of a Lie group `G` on a nonempty preconnected manifold with a
 nondegenerate form, the image of the moment map affinely spans `𝔤*`. -/

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.
 -- The component formula `Functor.rightDerivedFunctorPlusUnit_app` mentions auxiliary proofs
 -- that are private to its module.
 import all Mathlib.Algebra.Homology.DerivedCategory.RightDerivedFunctorPlus
+import TauCeti.Algebra.Homology.Single.Basic
 
 /-!
 # Right acyclic objects and Leray's acyclicity lemma
@@ -206,27 +207,22 @@ theorem isRightAcyclic_iff_isIso_rightDerivedFunctorPlusUnit_app_single [Preserv
       ⟨(CochainComplex.singleFunctor C 0).obj B, 0, inferInstance⟩) := by
   refine ⟨fun h ↦ F.isIso_rightDerivedFunctorPlusUnit_app_of_isRightAcyclic _ fun n ↦ ?_,
     fun _ ↦ F.isRightAcyclic_of_isIso_rightDerivedFunctorPlusUnit_app_single B⟩
-  -- the terms of `B[0]` are `B` and zero objects
-  by_cases hn : n = 0
-  · subst hn
-    exact ObjectProperty.prop_of_iso _ (HomologicalComplex.singleObjXSelf _ 0 B).symm h
-  · exact ObjectProperty.prop_of_isZero _ (HomologicalComplex.isZero_single_obj_X _ 0 B n hn)
+  exact ObjectProperty.prop_single_obj_X F.IsRightAcyclic (ComplexShape.up ℤ) 0 h n
 
-/-- **Objects of an adapted class are right acyclic.** Let `F` be left exact and let `P` be a class
+/-- **Objects of an adapted class are right acyclic.** Let `P` be a class
 of objects containing the injective objects, closed under isomorphisms and under cokernels of
 monomorphisms, on whose short exact sequences `F` is exact. Then the objects of `P` are right
 acyclic for `F`. -/
-theorem isRightAcyclic_of_prop [PreservesFiniteLimits F] (P : ObjectProperty C)
+theorem isRightAcyclic_of_prop (P : ObjectProperty C)
     [P.IsClosedUnderIsomorphisms]
     (hP : ∀ S : ShortComplex C, S.ShortExact → P S.X₁ → P S.X₂ → P S.X₃)
     (hF : ∀ S : ShortComplex C, S.ShortExact → P S.X₁ → P S.X₂ → (S.map F).ShortExact)
     (hinj : ∀ Y : C, Injective Y → P Y) {B : C} (hB : P B) : F.IsRightAcyclic B := by
-  refine (F.isRightAcyclic_iff_isIso_rightDerivedFunctorPlusUnit_app_single B).2
-    (F.isIso_rightDerivedFunctorPlusUnit_app P hP hF hinj _ fun n ↦ ?_)
-  -- the terms of `B[0]` are `B` and zero objects, which are injective
-  by_cases hn : n = 0
-  · subst hn
-    exact P.prop_of_iso (HomologicalComplex.singleObjXSelf _ 0 B).symm hB
-  · exact hinj _ (HomologicalComplex.isZero_single_obj_X _ 0 B n hn).injective
+  have : P.ContainsZero := ⟨_, isZero_zero C, hinj _ (isZero_zero C).injective⟩
+  have : IsIso (F.rightDerivedFunctorPlusUnit.app
+      ⟨(CochainComplex.singleFunctor C 0).obj B, 0, inferInstance⟩) :=
+    F.isIso_rightDerivedFunctorPlusUnit_app P hP hF hinj _
+      (P.prop_single_obj_X (ComplexShape.up ℤ) 0 hB)
+  exact F.isRightAcyclic_of_isIso_rightDerivedFunctorPlusUnit_app_single B
 
 end CategoryTheory.Functor

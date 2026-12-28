@@ -229,7 +229,7 @@ theorem diracOperator_unitSectionConnection_canonicalSpinor_eq_zero
     (hcomp := fun Y ψ hY hψ w ↦ by
       simpa only [SpinCStructure.cliffordMulL_apply_apply] using
         (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂
-          ).covariantDerivative_cliffordMul_connectionForm hs A' cov hcov hA' rfl hY hψ w)
+          ).covariantDerivative_cliffordMul_connectionForm hs A' cov hcov rfl hY hψ w)
     (hcd := fun hY hψ ↦ (((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).contMDiff_cliffordMulL
       (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ) (ε := 1) hs rfl x).mdifferentiableAt
         (by simp)).clm_bundle_apply₂ hY hψ)
