@@ -231,7 +231,7 @@ theorem card_isSpanningPath_eq_length_filter_permutations' (D : Digraph W) [Deci
     ((List.permutations_perm_permutations' L).nodup_iff.1 (List.nodup_permutations L hL)).filter _
   have hmemM : ∀ l, l ∈ M.toFinset ↔ D.IsSpanningPath l := fun l => by
     simp [M, List.mem_permutations', isSpanningPath_iff_perm hL hmem]
-  rw [← List.toFinset_card_of_nodup hM, ← Nat.card_eq_finsetCard]
-  exact Nat.card_congr (Equiv.subtypeEquivRight fun l => (hmemM l).symm)
+  rw [← List.toFinset_card_of_nodup hM]
+  exact Nat.subtype_card _ hmemM
 
 end Digraph

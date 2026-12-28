@@ -17,7 +17,7 @@ By Rédei's theorem every finite tournament has an odd number of spanning paths
 tournaments, and compares them with strong connectivity and spanning cycles.
 
 * The cyclic triangle, on `ZMod 3` with an arc from each `i` to `i + 1`, has three spanning
-  paths. It is strongly connected, so by Camion's theorem it has a spanning cycle. The transitive
+  paths. It has a spanning cycle, the rotation, and so it is strongly connected. The transitive
   tournaments, with exactly one spanning path and no spanning cycle, are treated in general by
   `Digraph.card_isSpanningPath_lt` and `Digraph.not_isSpanningCycle_lt`.
 * Of the `2 ^ 6 = 64` labelled tournaments on `Fin 4`, counted by `Digraph.card_isTournament`,
@@ -80,22 +80,18 @@ theorem card_isSpanningPath_zmod_three :
     (by decide)]
   decide
 
-/-- The cyclic triangle, on `ZMod 3` with an arc from each `i` to `i + 1`, is strongly
-connected. -/
-theorem forall_reflTransGen_adj_zmod_three (u v : ZMod 3) :
-    Relation.ReflTransGen ({ Adj := fun i j => j = i + 1 } : Digraph (ZMod 3)).Adj u v := by
-  have hv : v = u ∨ v = u + 1 ∨ v = u + 1 + 1 := by revert u v; decide
-  rcases hv with rfl | rfl | rfl
-  · exact .refl
-  · exact .single rfl
-  · exact .tail (.single rfl) rfl
-
 /-- The cyclic triangle, on `ZMod 3` with an arc from each `i` to `i + 1`, has a spanning
-cycle. -/
+cycle, the rotation `finRotate 3` (`Digraph.isSpanningCycle_finRotate`). -/
 theorem exists_isSpanningCycle_zmod_three :
     ∃ σ, ({ Adj := fun i j => j = i + 1 } : Digraph (ZMod 3)).IsSpanningCycle σ :=
-  have : Nontrivial (ZMod 3) := ⟨⟨0, 1, by decide⟩⟩
-  isTournament_zmod_three.exists_isSpanningCycle_iff.2 forall_reflTransGen_adj_zmod_three
+  ⟨finRotate 3, { isSpanningCycle_finRotate (n := 3) (by decide) with adj := by decide }⟩
+
+/-- The cyclic triangle, on `ZMod 3` with an arc from each `i` to `i + 1`, is strongly
+connected, since it has a spanning cycle. -/
+theorem forall_reflTransGen_adj_zmod_three (u v : ZMod 3) :
+    Relation.ReflTransGen ({ Adj := fun i j => j = i + 1 } : Digraph (ZMod 3)).Adj u v := by
+  obtain ⟨_, hσ⟩ := exists_isSpanningCycle_zmod_three
+  exact hσ.forall_reflTransGen_adj u v
 
 /-- The rotational tournament on `ZMod 5`, with arcs from each `i` to `i + 1` and `i + 2`, is a
 tournament. -/

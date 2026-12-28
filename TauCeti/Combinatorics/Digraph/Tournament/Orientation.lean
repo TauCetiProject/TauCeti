@@ -18,9 +18,9 @@ sets of strictly increasing pairs, so a finite type with `n` elements carries
 identification also turns statements about all tournaments on `Fin n` into statements about the
 subsets of a finite set of pairs, which is how small cases are checked by computation.
 
-The set of all pairs gives the transitive tournament, the digraph of `<`. Its only spanning path
-is the increasing list of all vertices, and on two or more vertices it is not strongly connected,
-so it has no spanning cycle.
+The set of all pairs gives the transitive tournament, the digraph of `<`. On a finite linear order
+its only spanning path is the increasing list of all vertices. On two or more vertices it is not
+strongly connected, so on a finite vertex type it has no spanning cycle.
 
 ## Main definitions
 
