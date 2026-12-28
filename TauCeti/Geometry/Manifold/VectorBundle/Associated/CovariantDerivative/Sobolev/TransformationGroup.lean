@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.GaugeGroup
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.Gauge.Group
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SmoothAction
 import Mathlib.Algebra.Group.Graph
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.SectionTopology
@@ -56,6 +56,9 @@ of `H^s` connections.
   `sobolevGaugeTransformationGroup` is the action of a gauge function.
 * `TauCeti.AssociatedBundle.mem_gaugeGroup_of_sobolevGaugeAction_apply_eq`: a gauge function which
   sends a smooth connection to a smooth connection is smooth.
+* `TauCeti.AssociatedBundle.sobolevGaugeAction_apply_ofContMDiffSection_eq_iff`: a gauge function
+  sends a smooth connection to a smooth connection if and only if it is a smooth gauge
+  transformation between them.
 * `TauCeti.AssociatedBundle.mem_orbit_gaugeGroup_of_mem_sobolevGaugeTransformationGroup`: smooth
   connections which are related by an element of this group are equivalent under a smooth gauge
   transformation.
@@ -428,6 +431,29 @@ theorem mem_gaugeGroup_of_sobolevGaugeAction_apply_eq {hs : finrank ℝ E < 2 * 
   (isSmoothLimit_of_mem_sobolevGaugeActionGraph hΘ A B (p := (u, _))
     ((mem_sobolevGaugeActionGraph_iff hΘ A B).2 rfl)).mem_gaugeGroup hΘ B hs h
 
+/-- **A Sobolev gauge function relating two smooth connections is a smooth gauge transformation
+between them**: an element `u` of `sobolevGaugeGroup` sends the smooth one-form `η` to the smooth
+one-form `ζ` if and only if `u` is smooth and `gaugeTransform hΘ u η = ζ`. -/
+theorem sobolevGaugeAction_apply_ofContMDiffSection_eq_iff {hs : finrank ℝ E < 2 * s}
+    {u : sobolevGaugeGroup (P := P) A (hs.trans (by linarith) : _ < 2 * (s + 1))}
+    {η ζ : adTensorialForms G P I₀ IG 1} :
+    (sobolevGaugeAction hΘ A B hs u).val
+        (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η)) =
+        B.ofContMDiffSection s (adTensorialOneFormsEquivSection ζ) ↔
+      ∃ hu : u.val ∈ gaugeGroup G P I₀ IG, gaugeTransform hΘ ⟨u.val, hu⟩ η = ζ := by
+  have key (hu : u.val ∈ gaugeGroup G P I₀ IG) :
+      (sobolevGaugeAction hΘ A B hs u).val
+          (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η)) =
+        B.ofContMDiffSection s
+          (adTensorialOneFormsEquivSection (gaugeTransform hΘ ⟨u.val, hu⟩ η)) := by
+    have hu' := congrArg Subtype.val (sobolevGaugeAction_of_mem_gaugeGroup hΘ A B hs hu)
+    rw [Subtype.coe_eta] at hu'
+    rw [hu', sobolevGaugeHomeomorph_apply, sobolevGaugeTransform_ofContMDiffSection]
+  refine ⟨fun h ↦ ?_, fun ⟨hu, h⟩ ↦ h ▸ key hu⟩
+  have hu := mem_gaugeGroup_of_sobolevGaugeAction_apply_eq hΘ A B u h
+  exact ⟨hu, adTensorialOneFormsEquivSection.injective
+    (B.ofContMDiffSection_injective s ((key hu).symm.trans h))⟩
+
 /-- **Smooth connections which are related by an element of `sobolevGaugeTransformationGroup` are
 equivalent under a smooth gauge transformation.** -/
 theorem mem_orbit_gaugeGroup_of_mem_sobolevGaugeTransformationGroup {hs : finrank ℝ E < 2 * s}
@@ -438,12 +464,8 @@ theorem mem_orbit_gaugeGroup_of_mem_sobolevGaugeTransformationGroup {hs : finran
     Θ + ζ.val ∈ MulAction.orbit (gaugeGroup G P I₀ IG) (Θ + η.val) := by
   obtain ⟨u, hu⟩ := sobolevGaugeAction_surjective hΘ A B hs ⟨g, hg⟩
   obtain rfl : (sobolevGaugeAction hΘ A B hs u).val = g := congrArg Subtype.val hu
-  have hsm := mem_gaugeGroup_of_sobolevGaugeAction_apply_eq hΘ A B u h
-  have hsm' := congrArg Subtype.val (sobolevGaugeAction_of_mem_gaugeGroup hΘ A B hs hsm)
-  rw [Subtype.coe_eta] at hsm'
-  rw [hsm', sobolevGaugeHomeomorph_apply, sobolevGaugeTransform_ofContMDiffSection] at h
-  refine ⟨⟨u.val, hsm⟩, (add_coe_gaugeTransform hΘ _ η).symm.trans ?_⟩
-  rw [adTensorialOneFormsEquivSection.injective (B.ofContMDiffSection_injective s h)]
+  obtain ⟨hsm, h⟩ := (sobolevGaugeAction_apply_ofContMDiffSection_eq_iff hΘ A B).1 h
+  exact ⟨⟨u.val, hsm⟩, (add_coe_gaugeTransform hΘ _ η).symm.trans (by rw [h])⟩
 
 /-! ### The based transformation group -/
 

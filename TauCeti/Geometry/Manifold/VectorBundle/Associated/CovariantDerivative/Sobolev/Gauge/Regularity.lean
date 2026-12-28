@@ -67,8 +67,8 @@ for `u`, and `u` gains a derivative over itself
   a locally uniform limit of gauge transformations, whose transforms of a smooth connection converge
   in `H^s` to a smooth connection, is a gauge transformation.
 * `TauCeti.AssociatedBundle.eq_ofContMDiffSection_of_tendsto_of_mpullback_gaugeMap_eq`: if gauge
-  transformations converge locally uniformly to a smooth gauge transformation `w`, and their
-  transforms of a smooth connection converge in `H^s`, then the limit is the transform by `w`.
+  transformations converge locally uniformly to a function `w`, and their transforms of a smooth
+  connection converge in `H^s`, then the limit is the pullback along `Φ_w`.
 * `TauCeti.AssociatedBundle.mem_gaugeGroup_and_mpullback_gaugeMap_eq_of_sobolevGaugeExp_eq`,
   `mem_gaugeGroup_and_mpullback_gaugeMap_list_prod_eq_of_foldl_sobolevGaugeExp_eq`:
   Sobolev gauge transformations between smooth connections, and composites of them, are smooth.
@@ -276,6 +276,53 @@ private theorem exists_continuous_eval_oneForm (hs : finrank ℝ E < 2 * s) :
   exact adTensorialOneFormsEquivSection_proj_apply_mfderiv η v.proj v.snd
 
 omit [IG.Boundaryless] in
+/-- A limit `b` in `H^s` of smooth tensorial one-forms `η i` is a rough one-form `φ` on the total
+space of `P`, to which the `η i` converge locally uniformly, and which determines `b`: a smooth
+one-form `ζ` is `φ` if and only if `b` is the class of `ζ`. -/
+private theorem exists_roughForm_tendsto (hs : finrank ℝ E < 2 * s) {α : Type*} {l : Filter α}
+    {η : α → adTensorialForms G P I₀ IG 1} {b : B.sobolevSpace s}
+    (h : Tendsto (fun i ↦ B.ofContMDiffSection s (adTensorialOneFormsEquivSection (η i))) l (𝓝 b)) :
+    ∃ φ : RoughForm (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P) EG 1,
+      (∀ v : TangentBundle (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P),
+        Tendsto (fun p : α × TangentBundle (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P) ↦
+          (η p.1).val.val p.2.proj ![p.2.snd]) (l ×ˢ 𝓝 v) (𝓝 (φ v.proj ![v.snd]))) ∧
+      ∀ ζ : adTensorialForms G P I₀ IG 1, φ = ζ.val.val ↔
+        b = B.ofContMDiffSection s (adTensorialOneFormsEquivSection ζ) := by
+  obtain ⟨X, hX, hmk, hval⟩ := exists_continuous_eval_oneForm B hs
+  let of := AdjointModule.of (I := IG) (G := G)
+  -- The form `b(dπ ·)`, read in the frame given by the base point.
+  let e (y : ManifoldTotalSpace G P) := mkContinuousLinearEquiv (F := AdjointModule IG G) ℝ G
+    ((ManifoldTotalSpace.homeomorph G P).symm y).snd
+  let φ : RoughForm (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P) EG 1 := fun y ↦
+    ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace (𝓘(ℝ, E).prod IG) y) EG (0 : Fin 1)
+      (of.symm.toContinuousLinearMap ∘L (e y).symm.toContinuousLinearMap ∘L
+        B.continuousSection hs b (ManifoldTotalSpace.proj G P y) ∘L
+          mfderiv (𝓘(ℝ, E).prod IG) I₀ (ManifoldTotalSpace.proj G P) y)
+  have hφ (v : TangentBundle (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P)) :
+      φ v.proj ![v.snd] = of.symm (X (b, v)) :=
+    congrArg of.symm ((ContinuousLinearEquiv.symm_apply_eq _).2
+      ((hmk b v).symm.trans (mkContinuousLinearEquiv_apply _ _).symm))
+  have hval' (η : adTensorialForms G P I₀ IG 1) (v : TangentBundle
+      (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P)) :
+      of.symm (X (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η), v)) =
+        η.val.val v.proj ![v.snd] :=
+    (congrArg _ (hval η v)).trans (of.symm_apply_apply _)
+  refine ⟨φ, fun v ↦ ?_, fun ζ ↦ ⟨fun hζ ↦ B.continuousSection_injective hs ?_, fun hb ↦ ?_⟩⟩
+  · rw [hφ]
+    exact (((of.symm.continuous.comp hX).tendsto (b, v)).comp
+      ((h.prodMap tendsto_id).mono_right nhds_prod_eq.ge)).congr fun p ↦ hval' (η p.1) p.2
+  · refine funext fun x ↦ ContinuousLinearMap.ext fun z ↦ ?_
+    obtain ⟨y, rfl⟩ := ManifoldTotalSpace.proj_surjective (F := G) (E := P) x
+    obtain ⟨v, rfl⟩ : ∃ v, mfderiv (𝓘(ℝ, E).prod IG) I₀ (ManifoldTotalSpace.proj G P) y v = z :=
+      (ManifoldTotalSpace.isSubmersion_proj ∞ G P I₀ IG).surjective_mfderiv (by simp) y z
+    have h := (hφ ⟨y, v⟩).symm.trans ((congrArg (fun φ ↦ φ y ![v]) hζ).trans (hval' ζ ⟨y, v⟩).symm)
+    exact (hmk b ⟨y, v⟩).symm.trans ((congrArg _ (of.symm.injective h)).trans (hmk _ ⟨y, v⟩))
+  · refine funext fun y ↦ ContinuousAlternatingMap.ext fun w ↦ ?_
+    have h := (hφ ⟨y, w 0⟩).trans ((congrArg (fun b ↦ of.symm (X (b, ⟨y, w 0⟩))) hb).trans
+      (hval' ζ ⟨y, w 0⟩))
+    rwa [show ![w 0] = w from funext (Fin.forall_fin_one.2 rfl)] at h
+
+omit [IG.Boundaryless] in
 /-- **Convergence in `H^s` of tensorial one-forms is locally uniform**, `dim M < 2 s`: the values at
 tangent vectors of the total space of `P` converge jointly in the index and the tangent vector. -/
 theorem tendsto_apply_of_tendsto_ofContMDiffSection (hs : finrank ℝ E < 2 * s)
@@ -287,19 +334,9 @@ theorem tendsto_apply_of_tendsto_ofContMDiffSection (hs : finrank ℝ E < 2 * s)
     Tendsto (fun p : α × TangentBundle (𝓘(ℝ, E).prod IG)
         (ManifoldTotalSpace G P) ↦ (η p.1).val.val p.2.proj ![p.2.snd])
       (l ×ˢ 𝓝 v) (𝓝 (ζ.val.val v.proj ![v.snd])) := by
-  obtain ⟨X, hX, -, hval⟩ := exists_continuous_eval_oneForm B hs
-  have hval' (η : adTensorialForms G P I₀ IG 1) (v : TangentBundle
-      (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P)) :
-      (AdjointModule.of (I := IG) (G := G)).symm
-        (X (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η), v)) =
-          η.val.val v.proj ![v.snd] :=
-    (congrArg _ (hval η v)).trans
-      (ContinuousLinearEquiv.symm_apply_apply (AdjointModule.of (I := IG) (G := G)) _)
-  have hlim := (((AdjointModule.of (I := IG) (G := G)).symm.continuous.comp hX).tendsto
-    (B.ofContMDiffSection s (adTensorialOneFormsEquivSection ζ), v)).comp
-      ((h.prodMap tendsto_id).mono_right nhds_prod_eq.ge)
-  rw [Function.comp_apply, hval'] at hlim
-  exact hlim.congr fun p ↦ hval' (η p.1) p.2
+  obtain ⟨φ, hφ, hb⟩ := exists_roughForm_tendsto B hs h
+  obtain rfl := (hb ζ).2 rfl
+  exact hφ v
 
 omit [IG.Boundaryless] in
 /-- **Convergence in `H^s` of connections is locally uniform**, `dim M < 2 s`: if the tensorial
@@ -384,53 +421,11 @@ theorem mem_gaugeGroup_and_mpullback_gaugeMap_eq_of_tendsto_ofContMDiffSection
       (tendsto_add_apply_of_tendsto_ofContMDiffSection B hs h v).congr fun p ↦ by
         rw [heq, SmoothForm.coe_mpullback]
 
-omit [IG.Boundaryless] in
-/-- A limit `b` in `H^s` of smooth tensorial one-forms `η i` is a rough one-form `φ` on the total
-space of `P`, to which the `η i` converge locally uniformly, and which determines `b`. -/
-private theorem exists_roughForm_tendsto (hs : finrank ℝ E < 2 * s) {α : Type*} {l : Filter α}
-    {η : α → adTensorialForms G P I₀ IG 1} {b : B.sobolevSpace s}
-    (h : Tendsto (fun i ↦ B.ofContMDiffSection s (adTensorialOneFormsEquivSection (η i))) l (𝓝 b)) :
-    ∃ φ : RoughForm (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P) EG 1,
-      (∀ v : TangentBundle (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P),
-        Tendsto (fun p : α × TangentBundle (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P) ↦
-          (η p.1).val.val p.2.proj ![p.2.snd]) (l ×ˢ 𝓝 v) (𝓝 (φ v.proj ![v.snd]))) ∧
-      ∀ ζ : adTensorialForms G P I₀ IG 1, φ = ζ.val.val →
-        b = B.ofContMDiffSection s (adTensorialOneFormsEquivSection ζ) := by
-  obtain ⟨X, hX, hmk, hval⟩ := exists_continuous_eval_oneForm B hs
-  let of := AdjointModule.of (I := IG) (G := G)
-  -- The form `b(dπ ·)`, read in the frame given by the base point.
-  let e (y : ManifoldTotalSpace G P) := mkContinuousLinearEquiv (F := AdjointModule IG G) ℝ G
-    ((ManifoldTotalSpace.homeomorph G P).symm y).snd
-  let φ : RoughForm (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P) EG 1 := fun y ↦
-    ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace (𝓘(ℝ, E).prod IG) y) EG (0 : Fin 1)
-      (of.symm.toContinuousLinearMap ∘L (e y).symm.toContinuousLinearMap ∘L
-        B.continuousSection hs b (ManifoldTotalSpace.proj G P y) ∘L
-          mfderiv (𝓘(ℝ, E).prod IG) I₀ (ManifoldTotalSpace.proj G P) y)
-  have hφ (v : TangentBundle (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P)) :
-      φ v.proj ![v.snd] = of.symm (X (b, v)) :=
-    congrArg of.symm ((ContinuousLinearEquiv.symm_apply_eq _).2
-      ((hmk b v).symm.trans (mkContinuousLinearEquiv_apply _ _).symm))
-  have hval' (η : adTensorialForms G P I₀ IG 1) (v : TangentBundle
-      (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P)) :
-      of.symm (X (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η), v)) =
-        η.val.val v.proj ![v.snd] :=
-    (congrArg _ (hval η v)).trans (of.symm_apply_apply _)
-  refine ⟨φ, fun v ↦ ?_, fun ζ hζ ↦ B.continuousSection_injective hs ?_⟩
-  · rw [hφ]
-    exact (((of.symm.continuous.comp hX).tendsto (b, v)).comp
-      ((h.prodMap tendsto_id).mono_right nhds_prod_eq.ge)).congr fun p ↦ hval' (η p.1) p.2
-  · refine funext fun x ↦ ContinuousLinearMap.ext fun z ↦ ?_
-    obtain ⟨y, rfl⟩ := ManifoldTotalSpace.proj_surjective (F := G) (E := P) x
-    obtain ⟨v, rfl⟩ : ∃ v, mfderiv (𝓘(ℝ, E).prod IG) I₀ (ManifoldTotalSpace.proj G P) y v = z :=
-      (ManifoldTotalSpace.isSubmersion_proj ∞ G P I₀ IG).surjective_mfderiv (by simp) y z
-    have h := (hφ ⟨y, v⟩).symm.trans ((congrArg (fun φ ↦ φ y ![v]) hζ).trans (hval' ζ ⟨y, v⟩).symm)
-    exact (hmk b ⟨y, v⟩).symm.trans ((congrArg _ (of.symm.injective h)).trans (hmk _ ⟨y, v⟩))
-
 /-- **The limit of the transforms is determined by the limit of the gauge functions.** Let `u i` be
-gauge transformations converging locally uniformly to an element `w` of the gauge group,
+gauge transformations converging locally uniformly to a function `w` on the total space of `P`,
 `dim M < 2 s`, such that the transforms `Θ + η' i = Φ_{u i}^* (Θ + η)` of a smooth connection
-`Θ + η` converge in `H^s` to some `b`. Then `b` is the class of the smooth one-form `ζ` for which
-`Θ + ζ` is the pullback of `Θ + η` along `w`. -/
+`Θ + η` converge in `H^s` to some `b`. Then `b` is the class of any smooth one-form `ζ` for which
+`Θ + ζ` is the rough pullback of `Θ + η` along `Φ_w`. The smoothness of `w` is not assumed. -/
 theorem eq_ofContMDiffSection_of_tendsto_of_mpullback_gaugeMap_eq
     (hΘ : IsConnectionForm Θ) (hs : finrank ℝ E < 2 * s) {α : Type*} {l : Filter α} [l.NeBot]
     {u : α → ManifoldTotalSpace G P → G} {w : ManifoldTotalSpace G P → G}
@@ -445,7 +440,7 @@ theorem eq_ofContMDiffSection_of_tendsto_of_mpullback_gaugeMap_eq
       (Θ + η.val).val = (Θ + ζ.val).val) :
     b = B.ofContMDiffSection s (adTensorialOneFormsEquivSection ζ) := by
   obtain ⟨φ, hφ, hb⟩ := exists_roughForm_tendsto B hs h
-  refine hb ζ (add_right_injective Θ.val ?_)
+  refine (hb ζ).1 (add_right_injective Θ.val ?_)
   refine ((hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)
     ).mdifferentiable_and_mpullback_gaugeMap_eq_of_tendsto (A' := Θ.val + φ) (.of_forall fun i ↦
       (contMDiff_of_mem_gaugeGroup (hu i)).mdifferentiable (by simp)) hw fun v ↦ ?_).2.symm.trans hζ

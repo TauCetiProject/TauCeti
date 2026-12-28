@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.TransformationGroup
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.WeaklyFlat
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.GaugeInvariance.Curvature
+import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.Gauge.Invariance.Curvature
 
 /-!
 # The moduli space of weakly flat connections of Sobolev class
@@ -218,22 +218,6 @@ theorem weaklyFlatConnectionsOfSmooth_injective :
   exact Subtype.ext (sub_left_injective (congrArg Subtype.val
     (adTensorialOneFormsEquivSection.injective (B.ofContMDiffSection_injective s h'))))
 
-/-- A smooth gauge function acts on smooth flat connections, viewed as weakly flat connections, by
-its action on connection forms. -/
-theorem sobolevGaugeAction_smul_weaklyFlatConnectionsOfSmooth {u : ManifoldTotalSpace G P → G}
-    (hu : u ∈ gaugeGroup G P I₀ IG) (α : flatConnectionForms G P I₀ IG hβ) :
-    sobolevGaugeAction hΘ A B hs ⟨u, gaugeGroup_le_sobolevGaugeGroup A _ hu⟩ •
-        weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht α =
-      weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht ((⟨u, hu⟩ : gaugeGroup G P I₀ IG) • α) := by
-  refine Subtype.ext ?_
-  rw [coe_smul_weaklyFlatConnections, sobolevGaugeAction_of_mem_gaugeGroup hΘ A B hs hu,
-    coe_weaklyFlatConnectionsOfSmooth, coe_weaklyFlatConnectionsOfSmooth,
-    sobolevGaugeHomeomorph_apply, sobolevGaugeTransform_ofContMDiffSection]
-  refine congrArg (fun η ↦ B.ofContMDiffSection s (adTensorialOneFormsEquivSection η))
-    (Subtype.ext ?_)
-  rw [coe_gaugeTransform, add_sub_cancel]
-  rfl
-
 /-- **Sobolev gauge functions relating smooth flat connections are the smooth ones**: an element `u`
 of `sobolevGaugeGroup` sends the smooth flat connection `α` to the smooth flat connection `α'` if
 and only if `u` is smooth and `u • α = α'`. -/
@@ -244,15 +228,20 @@ theorem sobolevGaugeAction_smul_weaklyFlatConnectionsOfSmooth_eq_iff
     sobolevGaugeAction hΘ A B hs u • weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht α =
         weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht α' ↔
       ∃ hu : u.val ∈ gaugeGroup G P I₀ IG, (⟨u.val, hu⟩ : gaugeGroup G P I₀ IG) • α = α' := by
-  refine ⟨fun h ↦ ?_, fun ⟨hu, h⟩ ↦ ?_⟩
-  · have hu : u.val ∈ gaugeGroup G P I₀ IG := by
-      have h' := congrArg Subtype.val h
-      rw [coe_smul_weaklyFlatConnections, coe_weaklyFlatConnectionsOfSmooth,
-        coe_weaklyFlatConnectionsOfSmooth] at h'
-      exact mem_gaugeGroup_of_sobolevGaugeAction_apply_eq hΘ A B u h'
-    exact ⟨hu, weaklyFlatConnectionsOfSmooth_injective hβ hΘ A B C hs ht
-      ((sobolevGaugeAction_smul_weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht hu α).symm.trans h)⟩
-  · exact h ▸ sobolevGaugeAction_smul_weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht hu α
+  rw [← Subtype.coe_inj, coe_smul_weaklyFlatConnections, coe_weaklyFlatConnectionsOfSmooth,
+    coe_weaklyFlatConnectionsOfSmooth, sobolevGaugeAction_apply_ofContMDiffSection_eq_iff]
+  refine exists_congr fun hu ↦ ?_
+  rw [Subtype.ext_iff, coe_gaugeTransform, add_sub_cancel, ← SubMulAction.val_smul]
+  exact sub_left_inj.trans Subtype.coe_inj
+
+/-- A smooth gauge function acts on smooth flat connections, viewed as weakly flat connections, by
+its action on connection forms. -/
+theorem sobolevGaugeAction_smul_weaklyFlatConnectionsOfSmooth {u : ManifoldTotalSpace G P → G}
+    (hu : u ∈ gaugeGroup G P I₀ IG) (α : flatConnectionForms G P I₀ IG hβ) :
+    sobolevGaugeAction hΘ A B hs ⟨u, gaugeGroup_le_sobolevGaugeGroup A _ hu⟩ •
+        weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht α =
+      weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht ((⟨u, hu⟩ : gaugeGroup G P I₀ IG) • α) :=
+  (sobolevGaugeAction_smul_weaklyFlatConnectionsOfSmooth_eq_iff hβ hΘ A B C hs ht).2 ⟨hu, rfl⟩
 
 /-- **Smooth flat connections are related by `sobolevGaugeTransformationGroup` if and only if they
 are equivalent under smooth gauge transformations.** -/
