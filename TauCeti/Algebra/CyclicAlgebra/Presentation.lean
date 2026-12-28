@@ -92,18 +92,25 @@ namespace CyclicAlgebraPresentation
 variable {σ : B →ₐ[R] B} {π : R} {n : ℕ} {D : Type*} [Ring D] [Algebra R D]
   (h : CyclicAlgebraPresentation σ π n D)
 
+/-- The linear map `x ↦ ∑ j, f (x j) * u ^ j`. -/
+private noncomputable def sumMulPow {E : Type*} [Semiring E] [Algebra R E] (n : ℕ) (f : B →ₐ[R] E)
+    (u : E) : (Fin n → B) →ₗ[R] E :=
+  ∑ j : Fin n, LinearMap.mulRight R (u ^ (j : ℕ)) ∘ₗ f.toLinearMap ∘ₗ LinearMap.proj j
+
+private theorem sumMulPow_apply {E : Type*} [Semiring E] [Algebra R E] (f : B →ₐ[R] E) (u : E)
+    (x : Fin n → B) : sumMulPow n f u x = ∑ j, f (x j) * u ^ (j : ℕ) := by
+  simp [sumMulPow]
+
 /-- The coordinates in the left basis `1, Π, …, Π ^ (n - 1)`. -/
 noncomputable def coord : D ≃ₗ[R] (Fin n → B) :=
-  (LinearEquiv.ofBijective
-    (∑ j : Fin n, LinearMap.mulRight R (h.gen ^ (j : ℕ)) ∘ₗ h.ι.toLinearMap ∘ₗ
-      LinearMap.proj j)
-    (by convert h.bijective_sum with x; simp)).symm
+  (LinearEquiv.ofBijective (sumMulPow n h.ι h.gen)
+    (by simpa only [← sumMulPow_apply] using h.bijective_sum)).symm
 
 /-- The element with coordinates `x` is `∑ j, x j Π ^ j`. This is not a simp lemma, because it would
 hide `h.coord.symm` from the cancellation lemmas for `h.coord (h.coord.symm x)`. -/
 theorem coord_symm_apply (x : Fin n → B) :
     h.coord.symm x = ∑ j, h.ι (x j) * h.gen ^ (j : ℕ) := by
-  simp [coord]
+  simp [coord, sumMulPow_apply]
 
 /-- Every element is the combination of the powers of `Π` with its coordinates. -/
 theorem sum_ι_coord_mul_gen_pow (d : D) :
@@ -133,12 +140,13 @@ theorem coord_ι [NeZero n] (b : B) : h.coord (h.ι b) = Pi.single 0 b := by
 
 /-- Left multiplication by `u` on the sums `∑ j, f (x j) * u ^ j`, if `u` satisfies the relations of
 `Π`. -/
-private theorem mul_sum_mul_pow [NeZero n] {E : Type*} [Semiring E] [Algebra R E] (f : B →ₐ[R] E)
+private theorem mul_sumMulPow [NeZero n] {E : Type*} [Semiring E] [Algebra R E] (f : B →ₐ[R] E)
     (u : E) (hu : ∀ b, u * f b = f (σ b) * u) (hpow : u ^ n = algebraMap R E π) (x : Fin n → B) :
-    u * ∑ j, f (x j) * u ^ (j : ℕ) =
-      ∑ j, f ((if j = 0 then algebraMap R B π else 1) * σ (x (j - 1))) * u ^ (j : ℕ) := by
+    u * sumMulPow n f u x =
+      sumMulPow n f u fun j ↦ (if j = 0 then algebraMap R B π else 1) * σ (x (j - 1)) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne n)
-  rw [Finset.mul_sum, Fin.sum_univ_castSucc, Fin.sum_univ_succ, add_comm]
+  rw [sumMulPow_apply, sumMulPow_apply, Finset.mul_sum, Fin.sum_univ_castSucc, Fin.sum_univ_succ,
+    add_comm]
   congr 1
   · -- the last power of `u` becomes `π`
     rw [← mul_assoc, hu, mul_assoc, ← pow_succ', Fin.val_last, hpow, Fin.zero_sub_one_eq_last]
@@ -157,7 +165,8 @@ theorem coord_gen_mul [NeZero n] (d : D) (j : Fin n) :
       (if j = 0 then algebraMap R B π else 1) * σ (h.coord d (j - 1)) by
     rw [this, LinearEquiv.apply_symm_apply]
   conv_lhs => rw [← h.sum_ι_coord_mul_gen_pow d]
-  rw [mul_sum_mul_pow h.ι h.gen h.gen_mul_ι h.gen_pow, coord_symm_apply]
+  rw [← sumMulPow_apply, mul_sumMulPow h.ι h.gen h.gen_mul_ι h.gen_pow, sumMulPow_apply,
+    coord_symm_apply]
 
 /-- `Π` has only the coordinate at the place `1`. For `n = 1` this is the place `0`, and the
 coordinate is `π`. -/
@@ -190,22 +199,24 @@ variable {E : Type*} [Semiring E] [Algebra R E] (f : B →ₐ[R] E) (u : E)
 
 /-- The linear map underlying `TauCeti.CyclicAlgebraPresentation.lift`. -/
 private noncomputable def liftLinear : D →ₗ[R] E :=
-  (∑ j : Fin n, LinearMap.mulRight R (u ^ (j : ℕ)) ∘ₗ f.toLinearMap ∘ₗ LinearMap.proj j) ∘ₗ
-    h.coord.toLinearMap
+  sumMulPow n f u ∘ₗ h.coord.toLinearMap
 
 private theorem liftLinear_apply (d : D) :
     h.liftLinear f u d = ∑ j, f (h.coord d j) * u ^ (j : ℕ) := by
-  simp [liftLinear]
+  simp [liftLinear, sumMulPow_apply]
 
-variable [NeZero n] (hu : ∀ b, u * f b = f (σ b) * u) (hpow : u ^ n = algebraMap R E π)
-
-private theorem liftLinear_one : h.liftLinear f u 1 = 1 := by
+private theorem liftLinear_one [NeZero n] : h.liftLinear f u 1 = 1 := by
   simp [liftLinear_apply, Pi.single_apply, apply_ite f, ite_mul]
+
+variable (hu : ∀ b, u * f b = f (σ b) * u) (hpow : u ^ n = algebraMap R E π)
 
 include hu hpow in
 private theorem liftLinear_gen_mul (d : D) :
     h.liftLinear f u (h.gen * d) = u * h.liftLinear f u d := by
-  simp only [liftLinear_apply, mul_sum_mul_pow f u hu hpow, coord_gen_mul]
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [liftLinear_apply]
+  · have : NeZero n := ⟨hn⟩
+    simp only [liftLinear_apply, ← sumMulPow_apply, mul_sumMulPow f u hu hpow, coord_gen_mul]
 
 include hu hpow in
 private theorem liftLinear_mul (d e : D) :
@@ -218,6 +229,8 @@ private theorem liftLinear_mul (d e : D) :
     simp [liftLinear_apply, Finset.mul_sum, mul_assoc]
   conv_lhs => rw [← h.sum_ι_coord_mul_gen_pow d]
   simp only [Finset.sum_mul, map_sum, mul_assoc, hι, hgen, liftLinear_apply _ _ _ d]
+
+variable [NeZero n]
 
 /-- **The universal property**: an algebra map `f` on the coefficients and an element `u` which
 satisfies the relations of `Π` define an algebra map out of `D`. -/
@@ -389,13 +402,12 @@ private theorem shift_pow_card [NeZero n] (hσ : σ ^ n = 1) : shift σ π n ^ n
 
 /-- The left multiplication by `∑ j, x j Π ^ j`. -/
 private noncomputable def lmulSum [NeZero n] : (Fin n → B) →ₗ[R] Module.End R (Fin n → B) :=
-  ∑ j : Fin n, LinearMap.mulRight R (shift σ π n ^ (j : ℕ)) ∘ₗ
-    (Algebra.lsmul R R (Fin n → B)).toLinearMap ∘ₗ LinearMap.proj j
+  CyclicAlgebraPresentation.sumMulPow n (Algebra.lsmul R R (Fin n → B)) (shift σ π n)
 
 private theorem lmulSum_apply [NeZero n] (x : Fin n → B) :
     lmulSum σ π n x =
       ∑ j : Fin n, Algebra.lsmul R R (Fin n → B) (x j) * shift σ π n ^ (j : ℕ) := by
-  simp [lmulSum]
+  simp [lmulSum, CyclicAlgebraPresentation.sumMulPow_apply]
 
 private theorem lmulSum_apply_single [NeZero n] (x : Fin n → B) :
     lmulSum σ π n x (Pi.single 0 1) = x := by
@@ -418,16 +430,9 @@ private theorem lsmul_mul_shift_pow_mem [NeZero n] (b : B) (j : Fin n) :
 private theorem shift_mul_mem [NeZero n] (hσ : σ ^ n = 1) {f : Module.End R (Fin n → B)}
     (hf : f ∈ (lmulSum σ π n).range) : shift σ π n * f ∈ (lmulSum σ π n).range := by
   obtain ⟨x, rfl⟩ := hf
-  rw [lmulSum_apply, Finset.mul_sum]
-  refine sum_mem fun j _ ↦ ?_
-  rw [← mul_assoc, shift_mul_lsmul, mul_assoc, ← pow_succ']
-  refine lsmul_mul_mem σ π n _ ?_
-  rcases (Nat.succ_le_of_lt j.isLt).lt_or_eq with hj | hj
-  · simpa using lsmul_mul_shift_pow_mem σ π n 1 ⟨j + 1, hj⟩
-  · rw [Nat.succ_eq_add_one] at hj
-    rw [hj, shift_pow_card σ π n hσ]
-    refine Submodule.smul_mem _ _ ?_
-    simpa using lsmul_mul_shift_pow_mem σ π n 1 0
+  exact ⟨_, (CyclicAlgebraPresentation.mul_sumMulPow (Algebra.lsmul R R (Fin n → B)) (shift σ π n)
+    (shift_mul_lsmul σ π n) (by rw [shift_pow_card σ π n hσ, Algebra.algebraMap_eq_smul_one])
+    x).symm⟩
 
 /-- **The cyclic algebra** `(B / R, σ, π)` for an endomorphism `σ` with `σ ^ n = 1` and an arbitrary
 `π ∈ R`: the algebra of the endomorphisms `∑ j, b_j Π ^ j` of

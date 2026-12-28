@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.CyclicAlgebra.Presentation
 public import TauCeti.AlgebraicGeometry.LocalModel.Naive.Basic
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
 # The Drinfeld local model
@@ -39,6 +40,8 @@ No condition is imposed on `Π`.
 
 * `TauCeti.AlgebraicGeometry.isPoint_drinfeldDatum_iff`: its points are the `D`-stable submodules
   with the prescribed determinant polynomial.
+* `TauCeti.AlgebraicGeometry.isPoint_drinfeldDatum_iff_of_span_eq_top`: the points do not depend on
+  the choice of the family `b` which spans `O'`.
 * `TauCeti.AlgebraicGeometry.isProjectiveOver_drinfeldDatum_scheme`: the Drinfeld local model is
   projective over the base.
 
@@ -111,6 +114,37 @@ theorem isPoint_drinfeldDatum_iff (hb : Algebra.adjoin O (Set.range b) = ⊤)
       exact hN _
     · obtain rfl := Subsingleton.elim i 0
       exact hdet
+
+private theorem isPoint_drinfeldDatum_of_span_eq_top {κ' : Type*} [Fintype κ'] {b' : κ' → O'}
+    (hb : Submodule.span O (Set.range b) = ⊤) (hb' : Submodule.span O (Set.range b') = ⊤)
+    {N : Fin 1 → G(n, A ⊗[O] D; A)} (H : (drinfeldDatum h b).IsPoint N) :
+    (drinfeldDatum h b').IsPoint N := by
+  obtain ⟨hN, hdet⟩ := (isPoint_drinfeldDatum_iff h (Algebra.adjoin_eq_top_of_span_eq_top hb) N).1 H
+  refine (isPoint_drinfeldDatum_iff h (Algebra.adjoin_eq_top_of_span_eq_top hb') N).2 ⟨hN, ?_⟩
+  -- write `b'` through `b`, and substitute in the determinant polynomials
+  choose a ha using fun j ↦
+    (Submodule.mem_span_range_iff_exists_fun O).1 (hb.ge (Submodule.mem_top (x := b' j)))
+  have hD (j : κ') : LinearMap.mulLeft O (h.ι (b' j)) =
+      ∑ k, a j k • LinearMap.mulLeft O (h.ι (b k)) := by
+    ext x
+    simp [← ha, Finset.sum_mul]
+  have hO' (j : κ') : LinearMap.mulLeft O (b' j) = ∑ k, a j k • LinearMap.mulLeft O (b k) := by
+    ext x
+    simp [← ha, Finset.sum_mul]
+  simp only [hD, hO']
+  rw [quotientDetPoly_sum_smul (N 0) (fun k ↦ LinearMap.mulLeft O (h.ι (b k))) a fun _ ↦ hN _, hdet,
+    LinearMap.projectiveDetPoly_sum_smul]
+  generalize (LinearMap.projectiveDetPoly fun k ↦ LinearMap.mulLeft O (b k)) = p
+  induction p using MvPolynomial.induction_on <;> simp_all
+
+/-- **Independence of the family.** If the families `b` and `b'` both span `O'` over `O`, then the
+data `drinfeldDatum h b` and `drinfeldDatum h b'` have the same points: the determinant condition
+for a spanning family gives it for all elements of `O'`. -/
+theorem isPoint_drinfeldDatum_iff_of_span_eq_top {κ' : Type*} [Fintype κ'] {b' : κ' → O'}
+    (hb : Submodule.span O (Set.range b) = ⊤) (hb' : Submodule.span O (Set.range b') = ⊤)
+    (N : Fin 1 → G(n, A ⊗[O] D; A)) :
+    (drinfeldDatum h b).IsPoint N ↔ (drinfeldDatum h b').IsPoint N :=
+  ⟨isPoint_drinfeldDatum_of_span_eq_top h hb hb', isPoint_drinfeldDatum_of_span_eq_top h hb' hb⟩
 
 /-- **The Drinfeld local model is projective** over the base. -/
 instance isProjectiveOver_drinfeldDatum_scheme (b : κ → O') :

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.CyclicAlgebra.Splitting
 public import TauCeti.AlgebraicGeometry.LocalModel.Drinfeld.Basic
 public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Basic
+import Mathlib.LinearAlgebra.Matrix.Unique
 import TauCeti.AlgebraicGeometry.LocalModel.Naive.BaseChange
 import TauCeti.AlgebraicGeometry.Scheme.LiftEquiv
 import TauCeti.RingTheory.Grassmannian.Isotypic
@@ -105,14 +106,14 @@ private theorem splitCoords_mulLeft_gen (x : O' ⊗[O] D) (i : Fin n) (a : Fin 1
   split_ifs with hk <;> simp [hk]
 
 include hg hn in
-omit [Fintype κ] in
+omit [Fintype κ] [NeZero n] in
 /-- The families `(b_k)` generating `O'` generate the split algebra. -/
 private theorem span_range_splitAct {b : κ → O'} (hb : Submodule.span O (Set.range b) = ⊤) :
     Submodule.span O' (Set.range (splitAct b g n)) = ⊤ := by
+  have : NeZero n := ⟨hn ▸ (orderOf_pos g).ne'⟩
   let e : O' ⊗[O] O' ≃ₗ[O'] (∀ _ : Fin n, Matrix (Fin 1) (Fin 1) O') :=
     (Algebra.IsFiniteEtaleTorsor.cyclicGaloisMap O O' hg hn).toLinearEquiv.trans
-      (LinearEquiv.piCongrRight fun _ ↦ (LinearEquiv.funUnique (Fin 1) O' O').symm.trans
-        ((LinearEquiv.funUnique (Fin 1) O' (Fin 1 → O')).symm.trans (Matrix.ofLinearEquiv O')))
+      (LinearEquiv.piCongrRight fun _ ↦ Matrix.uniqueLinearEquiv.symm)
   have he : Set.range (splitAct b g n) = e '' (TensorProduct.mk O O' O' 1 '' Set.range b) := by
     rw [← Set.range_comp, ← Set.range_comp]
     refine congrArg _ (funext fun k ↦ funext fun i ↦ ?_)
@@ -122,10 +123,12 @@ private theorem span_range_splitAct {b : κ → O'} (hb : Submodule.span O (Set.
     Submodule.baseChange_top, Submodule.map_top, LinearEquiv.range]
 
 include hg hn in
+omit [NeZero n] in
 /-- The norm form of `O'` splits over `O'` as the product of the conjugate linear forms. -/
 private theorem map_detPoly_eq [Module.Finite O O'] [Module.Projective O O'] :
     MvPolynomial.map (algebraMap O O') (drinfeldDatum h b).detPoly =
       ∏ i, (∑ k, (X k : MvPolynomial κ O') • (splitAct b g n k i).map C).det ^ 1 := by
+  have : NeZero n := ⟨hn ▸ (orderOf_pos g).ne'⟩
   let e : O' ⊗[O] O' ≃ₗ[O'] (∀ _ : Fin n, Fin 1 → O') :=
     (Algebra.IsFiniteEtaleTorsor.cyclicGaloisMap O O' hg hn).toLinearEquiv.trans
       (LinearEquiv.piCongrRight fun _ ↦ (LinearEquiv.funUnique (Fin 1) O' O').symm)
