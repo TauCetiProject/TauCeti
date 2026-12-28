@@ -70,6 +70,8 @@ structure DiscreteCentralCharacterLift where
 
 namespace DiscreteCentralCharacterLift
 
+attribute [instance] isLinear
+
 variable {a χ ha hχ} (L : a.DiscreteCentralCharacterLift.{v} χ ha hχ)
 
 /-! ### Transport -/
@@ -81,6 +83,11 @@ variable {a χ ha hχ} (L : a.DiscreteCentralCharacterLift.{v} χ ha hχ)
       (discreteCentralCharacterModules.{v} (χ q)).FullSubcategory :=
   letI (p : Γ) := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
   L.val.actionTransport g
+
+/-- The transport functors are those of the underlying equivariant lift. -/
+lemma transport_eq_val_transport {p q : Γ} (g : p ⟶ q) : L.transport g = L.val.transport g :=
+  letI (p : Γ) := a.discreteCentralCharacterMonoidalLeftAction.{v} (χ p) ha (hχ p)
+  L.val.actionTransport_eq_transport g
 
 /-- The transport functors are `R`-linear. -/
 instance linear_transport {p q : Γ} (g : p ⟶ q) : (L.transport g).Linear R :=
@@ -241,7 +248,7 @@ variable {Λ : Type u₃} [Category.{v₃} Λ]
 @[expose] def pullback (ψ : Λ ⥤ Γ) :
     a.DiscreteCentralCharacterLift.{v} (fun l ↦ χ (ψ.obj l)) ha fun l ↦ hχ (ψ.obj l) where
   val := L.val.pullback ψ
-  isLinear := have := L.isLinear; EquivariantGroupoidLift.isLinear_pullback R L.val ψ
+  isLinear := EquivariantGroupoidLift.isLinear_pullback R L.val ψ
 
 @[simp]
 lemma pullback_val (ψ : Λ ⥤ Γ) : (L.pullback ψ).val = L.val.pullback ψ :=
@@ -249,8 +256,9 @@ lemma pullback_val (ψ : Λ ⥤ Γ) : (L.pullback ψ).val = L.val.pullback ψ :=
 
 @[simp]
 lemma pullback_transport (ψ : Λ ⥤ Γ) {l l' : Λ} (g : l ⟶ l') :
-    (L.pullback ψ).transport g = L.transport (ψ.map g) :=
-  L.val.pullback_transport ψ g
+    (L.pullback ψ).transport g = L.transport (ψ.map g) := by
+  rw [transport_eq_val_transport, transport_eq_val_transport, pullback_val]
+  exact L.val.pullback_transport ψ g
 
 /-- The composition isomorphisms of the pullback along `ψ` are those of `L` along the image of
 `ψ`. -/
@@ -298,7 +306,9 @@ theorem nonempty_discreteCentralCharacterLift_iff {Λ : Type u₃} [Category.{v�
     obtain ⟨L, hL⟩ := (EquivariantGroupoidLift.exists_isLinear_iff_of_equivalence
       (fun p ↦ a.discreteCentralCharacterPseudofunctor.{v} (χ p) ha (hχ p)) e R).2
         ⟨M.val, fun p ↦ strongTrans H (E p).functor, M.isLinear,
-          fun p ↦ ⟨(E p).isEquivalence_functor, hlin p⟩⟩
+          fun p ↦ by
+            rw [strongTrans_app, Functor.toCatHom_toFunctor]
+            exact ⟨(E p).isEquivalence_functor, hlin p⟩⟩
     exact ⟨⟨L, hL⟩⟩
 
 end MonoidHom

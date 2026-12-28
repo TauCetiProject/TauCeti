@@ -82,6 +82,8 @@ lemma actionTransportId_eq_transportId (p : Γ) :
 
 instance isLeftLinear_actionTransportId_hom (p : Γ) :
     NatTrans.IsLeftLinear (L.actionTransportId p).hom (Discrete H) :=
+  -- The lineators of transport are by definition the components of `L.transportCommIso`, see
+  -- `δₗ_actionTransport`, and those of the identity functor are identities.
   .of_app_comp_δₗ _ fun a X ↦
     (Category.comp_id _).trans (L.transportCommIso_id p a.as X).symm
 
@@ -100,6 +102,8 @@ lemma actionTransportComp_eq_transportComp {p q r : Γ} (g : p ⟶ q) (h : q ⟶
 instance isLeftLinear_actionTransportComp_hom {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r)
     (gh : p ⟶ r) (hgh : g ≫ h = gh) :
     NatTrans.IsLeftLinear (L.actionTransportComp g h gh hgh).hom (Discrete H) :=
+  -- The lineators of transport are by definition the components of `L.transportCommIso`, see
+  -- `δₗ_actionTransport`, and those of a composite functor are composites.
   .of_app_comp_δₗ _ fun a X ↦
     (L.transportCommIso_comp g h gh hgh a.as X).symm.trans (Category.assoc _ _ _).symm
 
@@ -122,19 +126,25 @@ lemma actionTransportEquivalence_inverse {p q : Γ} (g : p ≅ q) :
 instance isLeftLinear_actionTransportEquivalence_unitIso_hom {p q : Γ} (g : p ≅ q) :
     NatTrans.IsLeftLinear (F₂ := L.actionTransport g.hom ⋙ L.actionTransport g.inv)
       (L.actionTransportEquivalence g).unitIso.hom (Discrete H) := by
-  unfold actionTransportEquivalence
-  rw [transportEquivalence_unitIso]
-  exact inferInstanceAs (NatTrans.IsLeftLinear ((L.actionTransportId p).inv ≫
-    (L.actionTransportComp g.hom g.inv (𝟙 p)).inv) (Discrete H))
+  have h : (L.actionTransportEquivalence g).unitIso =
+      (L.actionTransportId p).symm ≪≫ (L.actionTransportComp g.hom g.inv (𝟙 p)).symm := by
+    rw [actionTransportId_eq_transportId, actionTransportComp_eq_transportComp]
+    -- The equivalence is by definition `L.transportEquivalence g`.
+    exact L.transportEquivalence_unitIso g
+  rw [h, Iso.trans_hom, Iso.symm_hom, Iso.symm_hom]
+  infer_instance
 
 /-- The counit of transport along an isomorphism is equivariant. -/
 instance isLeftLinear_actionTransportEquivalence_counitIso_hom {p q : Γ} (g : p ≅ q) :
     NatTrans.IsLeftLinear (F₁ := L.actionTransport g.inv ⋙ L.actionTransport g.hom)
       (L.actionTransportEquivalence g).counitIso.hom (Discrete H) := by
-  unfold actionTransportEquivalence
-  rw [transportEquivalence_counitIso]
-  exact inferInstanceAs (NatTrans.IsLeftLinear ((L.actionTransportComp g.inv g.hom (𝟙 q)).hom ≫
-    (L.actionTransportId q).hom) (Discrete H))
+  have h : (L.actionTransportEquivalence g).counitIso =
+      L.actionTransportComp g.inv g.hom (𝟙 q) ≪≫ L.actionTransportId q := by
+    rw [actionTransportId_eq_transportId, actionTransportComp_eq_transportComp]
+    -- The equivalence is by definition `L.transportEquivalence g`.
+    exact L.transportEquivalence_counitIso g
+  rw [h, Iso.trans_hom]
+  infer_instance
 
 section Linear
 

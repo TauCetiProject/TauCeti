@@ -37,8 +37,8 @@ that a critical lift exists. The case considered by Frenkel and Gaitsgory is `K 
 * `TauCeti.CurrentAlgebra.SlTwoCriticalLift`: the type of critical lifts.
 * `TauCeti.CurrentAlgebra.SlTwoCategoricalLiftConjecture`: the conjecture that this type is
   nonempty.
-* `TauCeti.CurrentAlgebra.SlTwoCriticalLift.regularAction`: for an oper without a pole, the action
-  of `PGL₂(K)` on `C(q)`, commuting with `SL₂(K⸨t⸩)`, which a critical lift gives.
+* `TauCeti.CurrentAlgebra.SlTwoCriticalLift.regularOperAction`: for an oper without a pole, the
+  action of `PGL₂(K)` on `C(q)`, commuting with `SL₂(K⸨t⸩)`, which a critical lift gives.
 * `TauCeti.CurrentAlgebra.SlTwoCriticalLift.descent`: the family of categories over the groupoid of
   all connections given by a critical lift, and
   `TauCeti.CurrentAlgebra.SlTwoCriticalLift.descentFiberEquivalence`, its fibers.
@@ -50,9 +50,7 @@ that a critical lift exists. The case considered by Frenkel and Gaitsgory is `K 
   equivariant equivalence.
 * `TauCeti.CurrentAlgebra.SlTwoCategoricalLiftConjecture.exists_equivalence_ofPowerSeries`: in
   particular this holds for any two opers without a pole.
-* `TauCeti.CurrentAlgebra.SlTwoCriticalLift.subsingleton_of_transport_iso`: the functor of a
-  critical lift between two different opers does not fix any nonzero module.
-* `TauCeti.CurrentAlgebra.slTwoCategoricalLiftConjecture_iff_nonempty_connectionLift`: the
+* `TauCeti.CurrentAlgebra.slTwoCategoricalLiftConjecture_iff_nonempty_slTwoConnectionLift`: the
   conjecture in terms of families over the groupoid of all connections.
 
 ## References
@@ -73,7 +71,7 @@ universe v
 open CategoryTheory Bicategory Derivation Matrix MonoidalCategory
 open LieAlgebra.SpecialLinear (sl)
 open TauCeti.ProjectiveGeneralLinear
-open scoped LaurentSeries ModuleCat.Algebra PowerSeries Pseudofunctor.StrongTrans
+open scoped LaurentSeries MatrixGroups ModuleCat.Algebra PowerSeries Pseudofunctor.StrongTrans
 
 -- The coefficientwise algebra structure matches the module used by the tensor product, and is the
 -- algebra structure on loops used for the isomonodromy groupoid of opers.
@@ -91,7 +89,6 @@ local notation "∂ₜ" => relativeLaurentSeriesDerivation K K
 local notation "Op" => OperTangentIsomonodromyGroupoid (relativeLaurentSeriesDerivation K K)
 local notation "oper" =>
   IsomonodromyGroupoid.objEquiv (relativeLaurentSeriesDerivation K K) (operTangent K)
-local notation "SL₂" => SpecialLinearGroup (Fin 2) K⸨X⸩
 
 /-! ### The conjecture -/
 
@@ -118,15 +115,6 @@ namespace SlTwoCriticalLift
 
 variable {h} (L : SlTwoCriticalLift.{v} (hΦ := hΦ) (hΦs := hΦs) h)
 
-/-- **Transport between different opers does not fix any nonzero module.** If the functor of a
-critical lift along an arrow `p ⟶ p'` between different opers sends a module to an isomorphic one,
-the module is zero. -/
-theorem subsingleton_of_transport_iso {p p' : Op} (hp : p ≠ p') (g : p ⟶ p')
-    (M : (slTwoCriticalModules.{v} (hΦ := hΦ) (hΦs := hΦs) h ((oper).symm p)).FullSubcategory)
-    (e : ((L.transport g).obj M).obj ≅ M.obj) : Subsingleton M.obj :=
-  subsingleton_of_slTwoCriticalModules h ((oper).symm.injective.ne hp) M.property
-    ((slTwoCriticalModules h _).prop_of_iso e ((L.transport g).obj M).property)
-
 /-! ### Opers without a pole -/
 
 /-- **The action of `PGL₂(K)` at an oper without a pole.** The automorphism group of the oper with
@@ -135,28 +123,30 @@ coordinate `q ∈ K⟦t⟧` in the isomonodromy groupoid is isomorphic to `PGL�
 these groups, a critical lift makes `PGL₂(K)` act on the critical fiber at `q` by functors which
 commute with the action of `SL₂(K⸨t⸩)`, up to coherent isomorphisms. -/
 -- Exposed so that the functor by which an element acts has the type of a transport functor of `L`,
--- as the statement of `regularAction_map_app_toFunctor` requires.
-@[expose] def regularAction (q : K⟦X⟧)
+-- as the statement of `regularOperAction_map_app_toFunctor` requires.
+@[expose] def regularOperAction (q : K⟦X⟧)
     (e : WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K) ≃* Aut (oper (q : K⸨X⸩))) :
     LocallyDiscrete (SingleObj (WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K))) ⥤ᵖ
-      (LocallyDiscrete (SingleObj SL₂) ⥤ᵖ Cat) :=
+      (LocallyDiscrete (SingleObj SL(2, K⸨X⸩)) ⥤ᵖ Cat) :=
   L.actionOfHom (Aut.toEnd.comp e.toMonoidHom)
 
 /-- The group `PGL₂(K)` acts on the critical fiber at `q` with its action of `SL₂(K⸨t⸩)`. -/
 @[simp]
-theorem regularAction_obj (q : K⟦X⟧)
+theorem regularOperAction_obj (q : K⟦X⟧)
     (e : WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K) ≃* Aut (oper (q : K⸨X⸩)))
     (x : LocallyDiscrete (SingleObj (WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K)))) :
-    (L.regularAction q e).obj x =
+    (L.regularOperAction q e).obj x =
       slTwoCriticalPseudofunctor.{v} (hΦ := hΦ) (hΦs := hΦs) h q :=
-  congrArg (slTwoCriticalPseudofunctor.{v} h) ((oper).symm_apply_apply (q : K⸨X⸩))
+  (L.actionOfHom_obj (Aut.toEnd.comp e.toMonoidHom) x).trans
+    (congrArg (slTwoCriticalPseudofunctor.{v} h) ((oper).symm_apply_apply (q : K⸨X⸩)))
 
 /-- An element of `PGL₂(K)` acts by transport along the corresponding automorphism of the oper. -/
-theorem regularAction_map_app_toFunctor (q : K⟦X⟧)
+theorem regularOperAction_map_app_toFunctor (q : K⟦X⟧)
     (e : WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K) ≃* Aut (oper (q : K⸨X⸩)))
     {x y : LocallyDiscrete (SingleObj (WithConv (coordinateHopfAlgebra 2 K →ₐ[K] K)))}
-    (g : x ⟶ y) (b : LocallyDiscrete (SingleObj SL₂)) :
-    (((L.regularAction q e).map g).app b).toFunctor = L.transport (e g.as).asIso.hom :=
+    (g : x ⟶ y) (b : LocallyDiscrete (SingleObj SL(2, K⸨X⸩))) :
+    (((L.regularOperAction q e).map g).app b).toFunctor = L.transport (e g.as).asIso.hom :=
+  -- By definition `L.regularOperAction q e` is `L.actionOfHom (Aut.toEnd.comp e.toMonoidHom)`.
   L.actionOfHom_map_app_toFunctor (Aut.toEnd.comp e.toMonoidHom) g b
 
 end SlTwoCriticalLift
@@ -176,8 +166,8 @@ theorem exists_equivalence {q q' : K⸨X⸩}
     letI := slTwoCriticalMonoidalLeftAction.{v} (hΦ := hΦ) (hΦs := hΦs) h q'
     ∃ E : (slTwoCriticalModules.{v} (hΦ := hΦ) (hΦs := hΦs) h q).FullSubcategory ≌
         (slTwoCriticalModules.{v} (hΦ := hΦ) (hΦs := hΦs) h q').FullSubcategory,
-      E.functor.Linear K ∧ Nonempty (E.functor.LeftLinear (Discrete SL₂)) := by
-  obtain ⟨L⟩ := hc
+      E.functor.Linear K ∧ Nonempty (E.functor.LeftLinear (Discrete SL(2, K⸨X⸩))) := by
+  obtain ⟨L⟩ := (slTwoCategoricalLiftConjecture_def h).1 hc
   obtain ⟨g⟩ := IsomonodromyGroupoid.isIsomorphic_objEquiv_iff.2 hq
   obtain ⟨p, rfl⟩ := (oper).symm.surjective q
   obtain ⟨p', rfl⟩ := (oper).symm.surjective q'
@@ -192,7 +182,7 @@ theorem exists_equivalence_ofPowerSeries (q q' : K⟦X⟧) :
     letI := slTwoCriticalMonoidalLeftAction.{v} (hΦ := hΦ) (hΦs := hΦs) h q'
     ∃ E : (slTwoCriticalModules.{v} (hΦ := hΦ) (hΦs := hΦs) h q).FullSubcategory ≌
         (slTwoCriticalModules.{v} (hΦ := hΦ) (hΦs := hΦs) h q').FullSubcategory,
-      E.functor.Linear K ∧ Nonempty (E.functor.LeftLinear (Discrete SL₂)) :=
+      E.functor.Linear K ∧ Nonempty (E.functor.LeftLinear (Discrete SL(2, K⸨X⸩))) :=
   hc.exists_equivalence
     (IsomonodromyGroupoid.isIsomorphic_objEquiv_iff.1 (isIsomorphic_objEquiv_ofPowerSeries q q'))
 
@@ -265,7 +255,7 @@ end SlTwoCriticalLift
 exists exactly when there is a coherent family of critical fibers over the gauge groupoid of all
 connections, whose category at the connection of an oper `p` is equivalent to the critical fiber at
 `p`, by a `K`-linear equivalence that is equivariant for `SL₂(K⸨t⸩)`. -/
-theorem slTwoCategoricalLiftConjecture_iff_nonempty_connectionLift :
+theorem slTwoCategoricalLiftConjecture_iff_nonempty_slTwoConnectionLift :
     letI (q : K⸨X⸩) := slTwoCriticalMonoidalLeftAction.{v} (hΦ := hΦ) (hΦs := hΦs) h q
     SlTwoCategoricalLiftConjecture.{v} (hΦ := hΦ) (hΦs := hΦs) h ↔
       Nonempty (SlTwoConnectionLift.{v} (hΦ := hΦ) (hΦs := hΦs) h) ∧
@@ -273,8 +263,9 @@ theorem slTwoCategoricalLiftConjecture_iff_nonempty_connectionLift :
             ((laurentOperGaugeEquivalence K K).inverse.obj
               ((laurentOperGaugeEquivalence K K).functor.obj p)))).FullSubcategory ≌
             (slTwoCriticalModules.{v} (hΦ := hΦ) (hΦs := hΦs) h ((oper).symm p)).FullSubcategory,
-          E.functor.Linear K ∧ Nonempty (E.functor.LeftLinear (Discrete SL₂)) :=
-  MonoidHom.nonempty_discreteCentralCharacterLift_iff _ _ _ _ (laurentOperGaugeEquivalence K K)
+          E.functor.Linear K ∧ Nonempty (E.functor.LeftLinear (Discrete SL(2, K⸨X⸩))) :=
+  (slTwoCategoricalLiftConjecture_def h).trans
+    (MonoidHom.nonempty_discreteCentralCharacterLift_iff _ _ _ _ (laurentOperGaugeEquivalence K K))
 
 end Descent
 

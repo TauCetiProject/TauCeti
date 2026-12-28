@@ -349,7 +349,9 @@ theorem exists_isLinear_iff_of_equivalence :
   · rintro ⟨L, hL⟩
     exact ⟨L.pullback e.inverse,
       fun p ↦ L.normalizedTransport.transportStrongTrans (e.unitInv.app p),
-      isLinear_pullback R L e.inverse, fun p ↦ ⟨inferInstance, hL.linear_transport _⟩⟩
+      isLinear_pullback R L e.inverse, fun p ↦ ⟨inferInstance, by
+        rw [NormalizedTransport.transportStrongTrans_app, Functor.toCatHom_toFunctor]
+        exact hL.linear_transport _⟩⟩
   · rintro ⟨M, φ, hM, hφ⟩
     have (p : Γ) := (hφ p).2
     exact ⟨(M.pullback e.functor).mapActions φ fun p ↦ (hφ p).1,
