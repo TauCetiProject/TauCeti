@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
-import TauCeti.Algebra.Algebra.Hom.Ker
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Scheme.OverPoints
@@ -218,14 +218,16 @@ theorem toSection_left (q : A →ₐ[R] R) :
 theorem toSection_bijective :
     Function.Bijective (toSection : (A →ₐ[R] R) → (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
       (algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R A)))) := by
-  refine ⟨fun q r h ↦ ?_, fun x ↦ ?_⟩
-  · apply (algSpecHomEquivAlgHom (R := CommRingCat.of R) (CommAlgCat.of R A)
-      (CommAlgCat.of R R)).symm.injective
-    rw [algSpecHomEquivAlgHom_symm_apply, algSpecHomEquivAlgHom_symm_apply]
-    exact q.toUnit_comp_toSection.symm.trans ((congrArg _ h).trans r.toUnit_comp_toSection)
-  · exact ⟨_, (cancel_epi (toUnit _)).1 <| (toUnit_comp_toSection _).trans <|
-      algSpec_map_algSpecHomEquivAlgHom (R := CommRingCat.of R) (A := CommAlgCat.of R A)
-        (B := CommAlgCat.of R R) (toUnit _ ≫ x)⟩
+  let e := (algSpecHomEquivAlgHom (R := CommRingCat.of R) (CommAlgCat.of R A)
+    (CommAlgCat.of R R)).symm.trans (asIso (toUnit
+      ((algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))))).homFromEquiv
+  have he : toSection = ⇑e := by
+    funext q
+    dsimp only [e]
+    rw [toSection, Equiv.trans_apply, algSpecHomEquivAlgHom_symm_apply,
+      Iso.homFromEquiv_apply, asIso_inv]
+  rw [he]
+  exact e.bijective
 
 /-- The section of a composite `A → B → R` is the image of the section of `B → R`. -/
 theorem toSection_comp (q : B →ₐ[R] R) (f : A →ₐ[R] B) :
@@ -242,15 +244,9 @@ theorem specMap_apply_inj {k B : Type u} [Field k] [CommRing B] [Algebra k B] {f
     (a : Spec (CommRingCat.of k)) :
     Spec.map (CommRingCat.ofHom (f : B →+* k)) a = Spec.map (CommRingCat.ofHom (g : B →+* k)) a ↔
       f = g := by
-  have key (f : B →ₐ[k] k) : (Spec.map (CommRingCat.ofHom (f : B →+* k)) a).asIdeal =
-      RingHom.ker (f : B →+* k) := by
-    have : a.asIdeal.IsPrime := PrimeSpectrum.isPrime a
-    have ha : a.asIdeal = ⊥ := Ideal.eq_bot_of_prime (K := k) a.asIdeal
-    -- The points of `Spec` are the points of the prime spectrum, and `Spec.map` is
-    -- `PrimeSpectrum.comap` by definition (`Spec.map_apply`).
-    exact (PrimeSpectrum.comap_asIdeal (f : B →+* k) a).trans
-      ((congrArg (Ideal.comap (f : B →+* k)) ha).trans (RingHom.ker_eq_comap_bot _).symm)
-  refine ⟨fun h ↦ ker_injective_of_surjective Function.surjective_id ?_, fun h ↦ by rw [h]⟩
-  exact (key f).symm.trans ((congrArg PrimeSpectrum.asIdeal h).trans (key g))
+  rw [← toSection_left f, ← toSection_left g]
+  exact
+    (TauCeti.AlgebraicGeometry.left_apply_eq_iff_eq f.toSection g.toSection a).trans
+      (toSection_bijective.1.eq_iff)
 
 end AlgHom

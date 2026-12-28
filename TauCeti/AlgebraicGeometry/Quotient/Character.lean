@@ -45,7 +45,7 @@ Under the hypotheses above:
   and `ψ j`.
 
 Two rational points have the same image in the affine quotient exactly when they agree on the
-coinvariants (`TauCeti.ComoduleAlgebra.AffineQuotient.projection_toSection_left_apply_eq_iff`).
+coinvariants (`AlgHom.projection_toSection_left_apply_eq_iff`).
 
 ## References
 
@@ -83,7 +83,7 @@ variable {k H A : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
 /-- The image in the affine quotient of the rational point of `q` is the point of the restriction of
 `q` to the coinvariants. -/
 -- This is not a `simp` lemma: `simp` first rewrites its left side with `AlgHom.toSection_left`.
-theorem AffineQuotient.projection_toSection_left_apply (q : A →ₐ[k] k)
+theorem _root_.AlgHom.projection_toSection_left_apply (q : A →ₐ[k] k)
     (a : (𝟙_ (Over (Spec (CommRingCat.of k)))).left) :
     AffineQuotient.projection k H A (q.toSection.left a) =
       Spec.map (CommRingCat.ofHom (q.comp (coinvariants k H A).val : _ →+* k)) a := by
@@ -94,13 +94,13 @@ theorem AffineQuotient.projection_toSection_left_apply (q : A →ₐ[k] k)
 
 /-- Two rational points have the same image in the affine quotient exactly when they agree on the
 coinvariants. -/
-theorem AffineQuotient.projection_toSection_left_apply_eq_iff (q r : A →ₐ[k] k)
+theorem _root_.AlgHom.projection_toSection_left_apply_eq_iff (q r : A →ₐ[k] k)
     (a : (𝟙_ (Over (Spec (CommRingCat.of k)))).left) :
     AffineQuotient.projection k H A (q.toSection.left a) =
         AffineQuotient.projection k H A (r.toSection.left a) ↔
       q.comp (coinvariants k H A).val = r.comp (coinvariants k H A).val := by
-  rw [AffineQuotient.projection_toSection_left_apply,
-    AffineQuotient.projection_toSection_left_apply]
+  rw [AlgHom.projection_toSection_left_apply,
+    AlgHom.projection_toSection_left_apply]
   exact AlgHom.specMap_apply_inj a
 
 variable [IsAlgClosed k] [Algebra.FiniteType k H]
@@ -122,7 +122,7 @@ theorem exists_hasClosedOrbit_comp_val_eq [Algebra.FiniteType k A]
       hH hp
   obtain ⟨q, rfl⟩ := AlgHom.toSection_bijective.2 x
   refine ⟨q, hasClosedOrbit_iff.2 hc, (AlgHom.specMap_apply_inj a).1 ?_⟩
-  exact (AffineQuotient.projection_toSection_left_apply (H := H) q a).symm.trans
+  exact (AlgHom.projection_toSection_left_apply (H := H) q a).symm.trans
     (hsub (SchemeAction.left_apply_mem_orbit 𝐆[k, H] _ _))
 
 /-- **Uniqueness of the closed orbit above a character.** Under the action of a linearly reductive
@@ -137,12 +137,12 @@ theorem HasClosedOrbit.exists_pointAct_eq (hH : Coalgebra.IsLinearlyReductive.{u
     AffineQuotient.orbit_eq_orbit_of_isLinearlyReductive_of_isClosed_of_projection_eq
       hH (hasClosedOrbit_iff.1 hq)
       (hasClosedOrbit_iff.1 hr) a
-      ((AffineQuotient.projection_toSection_left_apply_eq_iff q r a).2 h)
+      ((AlgHom.projection_toSection_left_apply_eq_iff q r a).2 h)
   obtain ⟨y, hy⟩ := (SchemeAction.left_apply_mem_orbit_iff 𝐆[k, H] _ _ a).1
     (hO ▸ SchemeAction.left_apply_mem_orbit 𝐆[k, H] r.toSection a)
   obtain ⟨g, rfl⟩ := AlgHom.toSection_bijective (R := k) (A := H).2 y
   exact ⟨(toConv g)⁻¹, AlgHom.toSection_bijective.1
-    ((toSection_smul_toSection (toConv g) q).symm.trans hy)⟩
+    ((WithConv.toSection_smul_toSection (toConv g) q).symm.trans hy)⟩
 
 end Field
 
@@ -183,7 +183,7 @@ theorem exists_forall_existsUnique_hasClosedOrbit_comp_eq
     refine
       AffineQuotient.orbit_subset_orbitClosure_of_isLinearlyReductive_of_isClosed_of_projection_eq
         hH (hasClosedOrbit_iff.1 (hq i))
-        a ((AffineQuotient.projection_toSection_left_apply_eq_iff _ _ a).2 ?_)
+        a ((AlgHom.projection_toSection_left_apply_eq_iff _ _ a).2 ?_)
         (SchemeAction.left_apply_mem_orbit 𝐆[k, H] _ a)
     rw [hqψ, ← hψ, ← hqψ j]
     exact AlgHom.ext fun _ ↦ by simp
@@ -194,23 +194,23 @@ theorem exists_forall_existsUnique_hasClosedOrbit_comp_eq
       ∃ g : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐆[k, H],
         g • (q j).toSection = r.toSection := by
     obtain ⟨g, rfl⟩ := (hq j).exists_pointAct_eq hH hr ((hqψ j).trans hrψ.symm)
-    exact ⟨_, (toSection_smul_toSection g⁻¹ (q j)).trans (by rw [inv_inv])⟩
+    exact ⟨_, (WithConv.toSection_smul_toSection g⁻¹ (q j)).trans (by rw [inv_inv])⟩
   refine ⟨?_, fun r hr hrψ hrf g hg ↦ ?_⟩
   · obtain ⟨r, rfl⟩ := AlgHom.toSection_bijective.2 w
     refine ⟨r, ⟨⟨?_, ?_⟩, ?_⟩, fun r' ⟨⟨hr', hrψ'⟩, hrf'⟩ ↦ ?_⟩
     · rw [hasClosedOrbit_iff, ← hg₀, SchemeAction.orbit_smul]
       exact hasClosedOrbit_iff.1 (hq j)
-    · rw [← hqψ j, ← AffineQuotient.projection_toSection_left_apply_eq_iff _ _ a, ← hg₀]
+    · rw [← hqψ j, ← AlgHom.projection_toSection_left_apply_eq_iff _ _ a, ← hg₀]
       exact AffineQuotient.projection_smul_left_apply _ _ _
     · exact AlgHom.toSection_bijective.1 ((AlgHom.toSection_comp r f).trans hw)
     · exact AlgHom.toSection_bijective.1 (huniq _
         ⟨(AlgHom.toSection_comp r' f).symm.trans (by rw [hrf']), htrans r' hr' hrψ'⟩)
   · obtain ⟨g', hg'⟩ := htrans r hr hrψ
     have h := hstab g' (by rw [hg', ← AlgHom.toSection_comp, hrf]) (g⁻¹.ofConv.toSection)
-      ((toSection_smul_toSection g⁻¹ (q i)).trans (by rw [inv_inv, hg]))
+      ((WithConv.toSection_smul_toSection g⁻¹ (q i)).trans (by rw [inv_inv, hg]))
     rw [hg'] at h
     exact AlgHom.toSection_bijective.1
-      (((toSection_smul_toSection g⁻¹ r).trans (by rw [inv_inv])).symm.trans h)
+      (((WithConv.toSection_smul_toSection g⁻¹ r).trans (by rw [inv_inv])).symm.trans h)
 
 end Family
 

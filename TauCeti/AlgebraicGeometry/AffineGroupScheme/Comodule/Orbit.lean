@@ -31,9 +31,9 @@ The section of `q` is `AlgHom.toSection q`.
 
 ## Main results
 
-* `TauCeti.ComoduleAlgebra.toSection_smul_toSection`: the translate of the section of `q` by the
+* `WithConv.toSection_smul_toSection`: the translate of the section of `q` by the
   section of `g` is the section of the translate of `q` by `g⁻¹`.
-* `TauCeti.ComoduleAlgebra.hasClosedOrbit_pointAct_iff`: the orbit of a translate is closed exactly
+* `WithConv.hasClosedOrbit_pointAct_iff`: the orbit of a translate is closed exactly
   when the orbit is closed.
 * `TauCeti.ComoduleAlgebra.orbitMap_eq_map_antipodeAlgHom_comp_orbitAlgHom`: the orbit morphism of a
   section is the spectrum of its orbit map, composed with the antipode.
@@ -107,7 +107,7 @@ theorem orbitClosure_eq_zeroLocus_ker_orbitAlgHom
 
 /-- The translate of the section of `q` by the section of `g` is the section of the translate of `q`
 by `g⁻¹`. -/
-theorem toSection_smul_toSection (g : WithConv (H →ₐ[R] R)) (q : A →ₐ[R] R) :
+theorem _root_.WithConv.toSection_smul_toSection (g : WithConv (H →ₐ[R] R)) (q : A →ₐ[R] R) :
     (show 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ 𝐆[R, H] from g.ofConv.toSection) •
       q.toSection = (q.pointAct g⁻¹).toSection := by
   refine (cancel_epi (toUnit 𝐗[R, R])).1 ?_
@@ -135,9 +135,9 @@ theorem hasClosedOrbit_iff {q : A →ₐ[R] R} :
 
 /-- The orbit of a translate is closed exactly when the orbit is closed. -/
 @[simp]
-theorem hasClosedOrbit_pointAct_iff {q : A →ₐ[R] R} (g : WithConv (H →ₐ[R] R)) :
+theorem _root_.WithConv.hasClosedOrbit_pointAct_iff {q : A →ₐ[R] R} (g : WithConv (H →ₐ[R] R)) :
     HasClosedOrbit H (q.pointAct g) ↔ HasClosedOrbit H q := by
-  have h := toSection_smul_toSection g⁻¹ q
+  have h := WithConv.toSection_smul_toSection g⁻¹ q
   rw [inv_inv] at h
   rw [hasClosedOrbit_iff, hasClosedOrbit_iff, ← h, SchemeAction.orbit_smul]
 

@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Quotient.Character
 public import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Functor
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 import TauCeti.Algebra.Category.CommAlgCat.IndexedTensorProduct
+import TauCeti.GroupTheory.CrossedCocycle.Restriction.CoordinateRing
 import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.RingTheory.PiTensorProduct.FiniteType
 
@@ -35,11 +36,11 @@ crossed cocycle `Γ → G(k)` from `χ`.
 
 Let `k` be an algebraically closed field, and let `G` be linearly reductive of finite type.
 
-* `TauCeti.InvariantWordAlgebra.exists_isClosedRepresentative`: each tuple `δ` in `Γ` has a closed
+* `AlgHom.exists_isClosedRepresentative`: each tuple `δ` in `Γ` has a closed
   representative.
 * `TauCeti.InvariantWordAlgebra.IsClosedRepresentative.exists_eq_mul_mul_inv`: it is unique up to
   conjugation by a rational point of `G`.
-* `TauCeti.InvariantWordAlgebra.exists_forall_existsUnique_isClosedRepresentative_append`: some
+* `AlgHom.exists_forall_existsUnique_isClosedRepresentative_append`: some
   tuple `δ` has a closed representative `x` that extends in exactly one way to a closed
   representative of `(δ, ε)`, for each tuple `ε`.
 
@@ -135,31 +136,46 @@ theorem coact_fiberwiseMul {m n : ℕ} (g : Fin m → Fin n) {θ : FreeGroup (Fi
         (AlgHom.id k H) (Comodule.coact (R := k) (C := H) a) := by
   let f : (⨂[k] _ : Fin m, H) →ₐ[k] ⨂[k] _ : Fin n, H :=
     PiTensorProduct.fiberwiseMul (R := k) (A := fun _ : Fin n ↦ H) g
-  have hf (S : CommAlgCat.{u} k) (x : Fin n → WithConv (H →ₐ[k] S)) :
-      (tupleEval x).comp f = tupleEval (x ∘ g) :=
-    AlgHom.ext fun a ↦ tupleEval_fiberwiseMul g x a
-  have hact (S : CommAlgCat.{u} k) (x : Fin n → 𝐏[k, H].obj S) (y : 𝐏[k, H].obj S) :
-      (tupleAction φ hφ θ).act (tupleEval (x ∘ g)) y =
-        tupleEval ((fun i ↦ y⁻¹ * x i * (φ S (θ' (.of i)) y⁻¹)⁻¹) ∘ g) :=
-    (tupleAction_act_tupleEval φ hφ θ S (x ∘ g) y).trans
-      (congrArg tupleEval (funext fun i ↦
-        congrArg (fun q ↦ y⁻¹ * x (g i) * (φ S q y⁻¹)⁻¹) (h i).symm))
-  -- The reindexing commutes with the actions on points with values in each algebra.
-  have key (S : CommAlgCat.{u} k) (p : (⨂[k] _ : Fin n, H) →ₐ[k] S) (y : WithConv (H →ₐ[k] S)) :
-      ((tupleAction φ hφ θ').act p y).comp f = (tupleAction φ hφ θ).act (p.comp f) y := by
-    obtain ⟨x, rfl⟩ := tupleEval_surjective p
-    rw [hf S x]
-    exact (congrArg (·.comp f) (tupleAction_act_tupleEval φ hφ θ' S x y)).trans
-      ((hf S _).trans (hact S x y).symm)
-  have h₁ := key (.of k ((⨂[k] _ : Fin n, H) ⊗[k] H)) Algebra.TensorProduct.includeLeft
-    (toConv Algebra.TensorProduct.includeRight)
-  have h₂ := (tupleAction φ hφ θ).comp_act (Algebra.TensorProduct.map f (AlgHom.id k H))
-    Algebra.TensorProduct.includeLeft (toConv Algebra.TensorProduct.includeRight)
-  rw [Algebra.TensorProduct.map_comp_includeLeft, AlgHom.mapValue_apply, ofConv_toConv,
-    Algebra.TensorProduct.map_comp_includeRight, AlgHom.comp_id] at h₂
-  rw [NaturalAction.coact_toComoduleAlgebra, NaturalAction.coact_toComoduleAlgebra,
-    NaturalAction.coactAlgHom_def, NaturalAction.coactAlgHom_def]
-  exact AlgHom.congr_fun (h₁.trans h₂.symm) a
+  let r := FreeGroup.lift (FreeGroup.of ∘ g)
+  have he : θ'.comp r = θ := by
+    apply FreeGroup.ext_hom
+    intro i
+    simpa [r] using h i
+  let e := cocycleCorepresentableBy φ hφ θ
+  let e' := cocycleCorepresentableBy φ hφ θ'
+  let t := CommAlgCat.ofHom f
+  let S := CommAlgCat.of k (⨂[k] _ : Fin n, H)
+  have ht (w : FreeGroup (Fin m)) :
+      DFunLike.coe (F := CrossedCocycle ((φ S).comp θ)) (e.homEquiv t) w =
+        DFunLike.coe (F := CrossedCocycle ((φ S).comp θ')) (e'.homEquiv (𝟙 _)) (r w) := by
+    have hα : (φ S).comp θ = ((φ S).comp θ').comp r :=
+      (congrArg (fun q ↦ (φ S).comp q) he).symm
+    let c' : CrossedCocycle ((φ S).comp θ') := e'.homEquiv (𝟙 _)
+    refine (CrossedCocycle.apply_eq_apply_of_freeGroup hα
+      (c := e.homEquiv t) (c' := c'.comap r) ?_ w).trans
+        (CrossedCocycle.comap_apply c' r w)
+    intro i
+    rw [CrossedCocycle.comap_apply]
+    dsimp only [c']
+    have hi : r (FreeGroup.of i) = FreeGroup.of (g i) := by simp [r]
+    rw [hi]
+    dsimp only [e, e', cocycleCorepresentableBy]
+    rw [crossedCocycleFunctor.corepresentableByCofan_homEquiv_apply_of,
+      crossedCocycleFunctor.corepresentableByCofan_homEquiv_apply_of,
+      CommAlgCat.tensorCofan_inj, CommAlgCat.tensorCofan_inj]
+    apply congrArg (pointsCorepresentableBy H).homEquiv
+    refine Eq.trans ?_ (Category.comp_id (CommAlgCat.ofHom
+      (PiTensorProduct.singleAlgHom (R := k) (A := fun _ : Fin n ↦ H) (g i)))).symm
+    let inc := PiTensorProduct.singleAlgHom (R := k) (A := fun _ : Fin m ↦ H) i
+    have hinc : f.comp inc =
+        PiTensorProduct.singleAlgHom (R := k) (A := fun _ : Fin n ↦ H) (g i) :=
+      AlgHom.ext fun x ↦ PiTensorProduct.fiberwiseMul_singleAlgHom
+        (R := k) (A := fun _ : Fin n ↦ H) g i x
+    exact (CommAlgCat.ofHom_comp inc f).symm.trans (congrArg CommAlgCat.ofHom hinc)
+  have hc := crossedCocycleFunctor.gaugeAction_coactAlgHom_comp 𝐏[k, H] φ hφ
+    e e' (f := r) (t := t) ht (𝟙 _) (fun w ↦ DFunLike.congr_fun he w)
+  rw [NaturalAction.coact_toComoduleAlgebra, NaturalAction.coact_toComoduleAlgebra]
+  exact AlgHom.congr_fun hc a
 
 variable {Γ : Type w} [Group Γ] {η : Γ →* Q} (χ : InvariantWordAlgebra 𝐏[k, H] φ hφ η →ₐ[k] k)
 
@@ -281,7 +297,7 @@ theorem isClosedRepresentative_conj_iff {n : ℕ} {δ : Fin n → Γ} {x : Fin n
   have h := pointAct_tupleEval (φ := φ) (hφ := hφ) (η := η) δ x g⁻¹
   rw [inv_inv] at h
   rw [isClosedRepresentative_iff_comp_val_eq, isClosedRepresentative_iff_comp_val_eq, ← h]
-  refine and_congr (hasClosedOrbit_pointAct_iff _) (Eq.congr_left (AlgHom.ext fun a ↦ ?_))
+  refine and_congr (WithConv.hasClosedOrbit_pointAct_iff _) (Eq.congr_left (AlgHom.ext fun a ↦ ?_))
   exact pointAct_apply_of_mem_coinvariants a.property _ _
 
 end
@@ -298,7 +314,8 @@ variable {k H : Type u} [Field k] [IsAlgClosed k] [CommRing H] [_root_.HopfAlgeb
 /-- **Existence of closed representatives.** Let `Spec H` be a linearly reductive group of finite
 type over an algebraically closed field `k`. Each character of the invariant word algebra has a
 closed representative at each tuple in `Γ`. -/
-theorem exists_isClosedRepresentative (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H) {n : ℕ}
+theorem _root_.AlgHom.exists_isClosedRepresentative
+    (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H) {n : ℕ}
     (δ : Fin n → Γ) : ∃ x, IsClosedRepresentative φ hφ χ δ x := by
   let := (tupleAction φ hφ (η.comp (FreeGroup.lift δ))).toComoduleAlgebra
   obtain ⟨q, hq, hqχ⟩ := exists_hasClosedOrbit_comp_val_eq hH (tupleCharacter φ hφ χ δ)
@@ -318,7 +335,7 @@ private theorem tupleCharacter_append_comp (hH : Coalgebra.IsLinearlyReductive.{
   let := (tupleAction φ hφ (η.comp (FreeGroup.lift δ))).toComoduleAlgebra
   let := (tupleAction φ hφ (η.comp (FreeGroup.lift (Fin.append δ ε)))).toComoduleAlgebra
   intro hco
-  obtain ⟨y, hy⟩ := exists_isClosedRepresentative χ hH (Fin.append δ ε)
+  obtain ⟨y, hy⟩ := AlgHom.exists_isClosedRepresentative χ hH (Fin.append δ ε)
   have hy' := forall_val_eq_comp hy.2 (Fin.castAdd m)
   have hδ : Fin.append δ ε ∘ Fin.castAdd m = δ := funext (Fin.append_left δ ε)
   simp only [Fin.append_left, hδ] at hy'
@@ -350,7 +367,7 @@ character of the invariant word algebra of `η : Γ →* Q`. There are a tuple `
 representative `x` of `χ` at `δ` such that, for each tuple `ε` in `Γ`, exactly one tuple `y` makes
 `(x, y)` a closed representative at `(δ, ε)`. Each rational point of `Spec H` that fixes `x` under
 the conjugation in the semidirect product also fixes this tuple `y`. -/
-theorem exists_forall_existsUnique_isClosedRepresentative_append
+theorem _root_.AlgHom.exists_forall_existsUnique_isClosedRepresentative_append
     (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H) :
     ∃ (n : ℕ) (δ : Fin n → Γ) (x : Fin n → 𝐏[k, H].obj (.of k k)),
       IsClosedRepresentative φ hφ χ δ x ∧ ∀ (m : ℕ) (ε : Fin m → Γ),
