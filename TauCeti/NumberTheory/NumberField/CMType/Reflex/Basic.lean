@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Algebra.Hom.Rat
 public import TauCeti.NumberTheory.NumberField.CMType.Basic
 public import TauCeti.NumberTheory.NumberField.CMType.Generalized.Reflex
 import Mathlib.RingTheory.Trace.Basic
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import TauCeti.RingTheory.Etale.Reduced
 import TauCeti.RingTheory.Etale.Trace
@@ -57,7 +58,8 @@ transport and the finiteness of the reflex field are derived from those for gene
   contains `φ(E)` for every `φ ∈ Φ`.
 * `TauCeti.CMType.mem_fixingSubgroup_reflexField_iff`: `σ ∈ Aut(ℂ)` fixes `E*` pointwise iff
   `σ ∘ φ ∈ Φ ↔ φ ∈ Φ` for every embedding `φ`, that is, iff `σΦ = Φ`.
-* `TauCeti.CMType.typeTrace_one`: `typeTrace_Φ(1) = |Φ|`.
+* `TauCeti.CMType.typeTrace_one`: `typeTrace_Φ(1) = |Φ|`, which is not zero on a nonzero integral
+  `ℚ`-algebra (`TauCeti.CMType.typeTrace_one_ne_zero`).
 * `TauCeti.CMType.typeTrace_star`: `typeTrace_{ιΦ} a = conj (typeTrace_Φ a)`.
 * `TauCeti.CMType.typeTrace_star_eq_typeTrace_apply`: `typeTrace_{ιΦ} a = typeTrace_Φ (σ a)` for a
   ring endomorphism `σ` with `φ ∘ σ = ι ∘ φ` for every embedding `φ`.
@@ -80,6 +82,10 @@ transport and the finiteness of the reflex field are derived from those for gene
 * `TauCeti.CMType.typeTrace_induced`, `TauCeti.CMType.reflexField_induced`: for number fields
   `K ⊆ L`, the type induced on `L` by `Φ₀` has type trace `typeTrace_{Φ₀} ∘ Tr_{L/K}` and the
   reflex field of `Φ₀`.
+* `TauCeti.CMType.reflexField_induced_le`: the type induced by `Φ` along any ring homomorphism has
+  reflex field contained in that of `Φ`.
+* `TauCeti.CMType.typeTrace_induced_eq_typeTrace_of_section`: if `s` is an `E`-linear section of
+  `E → F`, the type induced on `F` by `Φ` has type trace `typeTrace_Φ ∘ s`.
 * `TauCeti.CMType.reflexField_le_normalClosure`: the reflex field lies in the Galois closure of
   `E` in `ℂ`.
 * `TauCeti.CMType.finrank_reflexField_of_finrank_eq_two`: a CM type on a quadratic number field
@@ -134,6 +140,18 @@ theorem typeTrace_one (Φ : CMType E) : Φ.typeTrace 1 = Nat.card Φ := by
   have := Fintype.ofFinite (E →+* ℂ)
   rw [typeTrace_eq_sum]
   simp [Nat.card_eq_fintype_card, Fintype.card_subtype]
+
+/-- On a nonzero integral `ℚ`-algebra, such as a finite product of CM fields,
+`typeTrace_Φ(1) = |Φ|` is not zero: the algebra has a complex embedding, so `Φ` is not empty. -/
+theorem typeTrace_one_ne_zero [Nontrivial E] [Algebra ℚ E] [Algebra.IsIntegral ℚ E]
+    (Φ : CMType E) : Φ.typeTrace 1 ≠ 0 := by
+  obtain ⟨m, _⟩ := Ideal.exists_maximal E
+  let := Ideal.Quotient.field m
+  let φ : E ⧸ m →ₐ[ℚ] ℂ := IsAlgClosed.lift
+  have : Nonempty (E →+* ℂ) := ⟨(φ : E ⧸ m →+* ℂ).comp (Ideal.Quotient.mk m)⟩
+  have : Nonempty Φ := (Set.ne_empty_iff_nonempty.mp Φ.coe_ne_empty).to_subtype
+  rw [typeTrace_one]
+  exact Nat.cast_ne_zero.mpr Nat.card_pos.ne'
 
 /-- The type trace of the complementary type is the complex conjugate of the type trace. -/
 @[simp]
@@ -334,6 +352,51 @@ end FiniteDimensional
 
 section Induced
 
+section CommRing
+
+variable {E F : Type*} [CommRing E] [CommRing F] [Finite (E →+* ℂ)] [Finite (F →+* ℂ)]
+
+/-- **The reflex field of an induced type** lies in the reflex field of the type it is induced
+from: an automorphism of `ℂ` that preserves `Φ` preserves the type induced along `f`. For number
+fields the two are equal (`TauCeti.CMType.reflexField_induced`). -/
+theorem reflexField_induced_le (Φ : CMType E) (f : E →+* F) :
+    (Φ.induced f).reflexField ≤ Φ.reflexField := by
+  refine IntermediateField.le_iff_fixingSubgroup_le.mpr fun σ hσ ↦ ?_
+  rw [mem_fixingSubgroup_reflexField_iff] at hσ ⊢
+  intro ψ
+  rw [mem_induced, mem_induced, RingHom.comp_assoc, hσ]
+
+/-- **The type trace of an induced type through a section.** Let `F` be an `E`-algebra and `s` an
+`E`-linear section of `E → F`, such as the inclusion of a direct factor of `E`. The type trace of
+the type induced on `F` by `Φ` is `x ↦ typeTrace_Φ (s x)`: an embedding `φ` of `E` factors through
+`F` if `φ (s 1) ≠ 0`, and vanishes on the image of `s` otherwise. -/
+theorem typeTrace_induced_eq_typeTrace_of_section [Algebra E F] (Φ : CMType E) (s : F →ₗ[E] E)
+    (hs : ∀ x, algebraMap E F (s x) = x) (x : F) :
+    (Φ.induced (algebraMap E F)).typeTrace x = Φ.typeTrace (s x) := by
+  have hsurj : Function.Surjective (algebraMap E F) := fun y ↦ ⟨s y, hs y⟩
+  have hinj : Function.Injective fun ψ : F →+* ℂ ↦ ψ.comp (algebraMap E F) :=
+    fun _ _ ↦ (RingHom.cancel_right hsurj).mp
+  have hsc (c : E) : s (algebraMap E F c) = c * s 1 := by
+    rw [Algebra.algebraMap_eq_smul_one, map_smul, smul_eq_mul]
+  rw [typeTrace_apply, typeTrace_apply]
+  trans ∑ᶠ φ ∈ (fun ψ : F →+* ℂ ↦ ψ.comp (algebraMap E F)) ''
+      (Φ.induced (algebraMap E F) : Set (F →+* ℂ)), φ (s x)
+  · rw [finsum_mem_image hinj.injOn]
+    simp [hs]
+  · refine finsum_mem_inter_support_eq _ _ _ (Set.ext fun φ ↦ and_congr_left fun hφ ↦ ?_)
+    have h1 : φ (s 1) ≠ 0 := fun h ↦ hφ <| by
+      dsimp only
+      rw [← hs x, hsc, map_mul, h, mul_zero]
+    have hker : ∀ c ∈ RingHom.ker (algebraMap E F), φ c = 0 := fun c hc ↦ by
+      have h := congrArg φ (hsc c)
+      rw [RingHom.mem_ker.mp hc, map_zero, map_zero, map_mul] at h
+      exact (mul_eq_zero.mp h.symm).resolve_right h1
+    obtain ⟨ψ, rfl⟩ : ∃ ψ : F →+* ℂ, ψ.comp (algebraMap E F) = φ :=
+      ⟨(algebraMap E F).liftOfSurjective hsurj ⟨φ, hker⟩, RingHom.liftOfRightInverse_comp ..⟩
+    simp [hinj.eq_iff]
+
+end CommRing
+
 variable {K L : Type*} [Field K] [Field L] [NumberField K] [NumberField L] [Algebra K L]
 
 /-- The type trace of an induced type is the type trace of the inducing type composed with the
@@ -353,16 +416,14 @@ theorem typeTrace_induced (Φ₀ : CMType K) (b : L) :
 @[simp]
 theorem reflexField_induced (Φ₀ : CMType K) :
     (Φ₀.induced (algebraMap K L)).reflexField = Φ₀.reflexField := by
-  refine le_antisymm (reflexField_le_iff.mpr fun b ↦ ?_) (reflexField_le_iff.mpr fun a ↦ ?_)
-  · rw [typeTrace_induced]
-    exact typeTrace_mem_reflexField Φ₀ _
-  · -- On `K`, the induced type trace is `[L : K]` times the original one.
-    have h : (Φ₀.induced (algebraMap K L)).typeTrace (algebraMap K L a) =
-        (Module.finrank K L : ℂ) * Φ₀.typeTrace a := by
-      rw [typeTrace_induced, Algebra.trace_algebraMap, map_nsmul, nsmul_eq_mul]
-    have hn : (Module.finrank K L : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Module.finrank_pos.ne'
-    rw [← inv_mul_cancel_left₀ hn (Φ₀.typeTrace a), ← h]
-    exact mul_mem (inv_mem (IntermediateField.natCast_mem _ _)) (typeTrace_mem_reflexField _ _)
+  refine le_antisymm (Φ₀.reflexField_induced_le _) (reflexField_le_iff.mpr fun a ↦ ?_)
+  -- On `K`, the induced type trace is `[L : K]` times the original one.
+  have h : (Φ₀.induced (algebraMap K L)).typeTrace (algebraMap K L a) =
+      (Module.finrank K L : ℂ) * Φ₀.typeTrace a := by
+    rw [typeTrace_induced, Algebra.trace_algebraMap, map_nsmul, nsmul_eq_mul]
+  have hn : (Module.finrank K L : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Module.finrank_pos.ne'
+  rw [← inv_mul_cancel_left₀ hn (Φ₀.typeTrace a), ← h]
+  exact mul_mem (inv_mem (IntermediateField.natCast_mem _ _)) (typeTrace_mem_reflexField _ _)
 
 end Induced
 

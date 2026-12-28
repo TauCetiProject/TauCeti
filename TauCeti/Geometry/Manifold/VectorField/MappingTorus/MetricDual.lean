@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.Riemannian
 public import TauCeti.Geometry.Manifold.Riemannian.OneForm.Basic
-public import TauCeti.Geometry.Manifold.VectorField.MappingTorus.ReturnDerivative
+public import TauCeti.Geometry.Manifold.VectorField.MappingTorus.Flow
 import TauCeti.Geometry.Manifold.Riemannian.OneForm.PrescribedDual
 import TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic

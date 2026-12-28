@@ -38,6 +38,8 @@ and `Φ*` depends only on the component of `Φ` there.
 
 * `TauCeti.CMType.mem_reflexType_iff`: if `σ` extends `ψ`, then `ψ ∈ Φ*` exactly when
   `σ⁻¹ ∘ τ ∈ Φ`.
+* `TauCeti.CMType.comp_inclusion_mem_reflexType_iff_symm_comp_mem`: the same for the restriction to
+  `E*` of an embedding of a larger subfield of `ℂ`.
 * `TauCeti.CMType.mem_reflexType_star_iff`: the reflex type of the complementary type is
   complementary.
 * `TauCeti.CMType.reflexType_comp`: `Φ*` for the embedding `σ ∘ τ` is `σΦ*`.
@@ -99,6 +101,15 @@ theorem mem_reflexType_iff {Φ : CMType E} {τ : E →+* ℂ} {ψ : Φ.reflexFie
     ψ ∈ Φ.reflexType τ ↔ (σ.symm : ℂ →+* ℂ).comp τ ∈ Φ := by
   rw [← mem_smul]
   exact exists_extension_mem_smul_iff hσ
+
+/-- **Membership in the reflex type for embeddings of a larger field.** Let `ρ` be an embedding of a
+field `k ⊆ ℂ` containing `E*`, and `σ` an automorphism of `ℂ` that extends `ρ`. The restriction of
+`ρ` to `E*` lies in the reflex type exactly when `σ⁻¹ ∘ τ` lies in `Φ`. -/
+theorem comp_inclusion_mem_reflexType_iff_symm_comp_mem {Φ : CMType E} {τ : E →+* ℂ}
+    {k : IntermediateField ℚ ℂ} (hk : Φ.reflexField ≤ k) {ρ : k →+* ℂ} {σ : RingAut ℂ}
+    (hσ : ∀ x : k, σ x = ρ x) :
+    ρ.comp (IntermediateField.inclusion hk) ∈ Φ.reflexType τ ↔ (σ.symm : ℂ →+* ℂ).comp τ ∈ Φ :=
+  mem_reflexType_iff fun x ↦ hσ (IntermediateField.inclusion hk x)
 
 /-- The restriction of an automorphism `σ` of `ℂ` to `E*` lies in the reflex type exactly when
 `σ⁻¹ ∘ τ` lies in `Φ`. -/

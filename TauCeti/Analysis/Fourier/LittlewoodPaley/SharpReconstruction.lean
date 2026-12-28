@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Whitney
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Rectangle.LowFrequency
 import TauCeti.Analysis.SpecificLimits.ZPow
 import TauCeti.Topology.Algebra.Group.Telescoping
+import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
 
 /-!
 # Reconstruction by sharp cubic frequency shells
@@ -262,9 +263,7 @@ theorem exists_sharp_dyadic_reconstruction
         Tendsto (fun N : ℕ ↦ P k f + ∑ n ∈ Finset.range N, D (k + n) f)
           atTop (𝓝 f) := by
   have hb (k : ℤ) := h.dyadicFrequencyCubeProjection_of_hilbert (d := d) Fact.out k
-  have he (k : ℤ) := exists_fourierMultiplier_extension hp
-    (fun _ ha _ ↦ (hb k).isFourierSymbol.integrable_apply ha)
-    (fun _ ha hap ↦ ((hb k).memLp_and_eLpNorm_le ha hap).2)
+  have he (k : ℤ) := (hb k).exists_continuousLinearMap hp
   choose P hPnorm hP _ using he
   refine ⟨P, fun k ↦ P (k + 1) - P k, ?_, ?_, fun _ ↦ rfl, ?_⟩
   · intro k

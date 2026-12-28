@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass.Additive
 public import TauCeti.Topology.VectorBundle.SpinStructure.FirstChernClass
 public import TauCeti.Topology.VectorBundle.SpinStructure.Twist.Spinor
+import TauCeti.Topology.VectorBundle.SpinStructure.Twist.Transitive
 
 /-!
 # The first Chern class of a twisted `Spinᶜ` structure
@@ -29,6 +30,8 @@ the determinant line. For the canonical structure `s_ω` of an almost complex fo
 ## Main results
 
 * `TauCeti.SpinCStructure.firstChernClass_twist`: `c₁(s.twist Q) = c₁(s) + 2 c₁(E)`.
+* `TauCeti.SpinCStructure.exists_firstChernClass_eq_add_two_nsmul`: the first Chern classes of two
+  `Spinᶜ` structures with the same orientation differ by twice an integral class.
 
 ## References
 
@@ -70,6 +73,15 @@ theorem firstChernClass_twist (s : SpinCStructure F V n) :
     firstChernClass_eq_of_fiberwise (continuous_determinantLineTwistEquiv Q s),
     firstChernClass_tensorProduct_eq_add hL hE, firstChernClass_tensorProduct_eq_add
       (finrank_self ℂ) (finrank_self ℂ), two_smul]
+
+/-- **The first Chern classes of two `Spinᶜ` structures with the same orientation differ by twice an
+integral class**, since one structure is a twist of the other. -/
+theorem exists_firstChernClass_eq_add_two_nsmul [ContinuousFiberNorm F V]
+    (s t : SpinCStructure F V n) (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n))
+    (h : ∀ x, s.fiberOrientation o x = t.fiberOrientation o x) :
+    ∃ v, t.firstChernClass = s.firstChernClass + 2 • v := by
+  obtain ⟨Q, _, _, _, _, _, ⟨φ⟩⟩ := (exists_twist_equiv_iff_fiberOrientation_eq s t o).2 h
+  exact ⟨_, φ.firstChernClass_eq.symm.trans (firstChernClass_twist Q s)⟩
 
 end SpinCStructure
 

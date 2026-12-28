@@ -109,6 +109,16 @@ theorem slashActionOfAutomorphyFactor_changeFrame_map (J : β → AutomorphyFact
 
 end Slash
 
+/-- A linear map commutes with a slash transform defined by unit-valued automorphy factors. -/
+theorem _root_.LinearMap.comp_slash {R β G X V W : Type*} [Semiring R] [Monoid G]
+    [MulAction G X] [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W]
+    (L : V →ₗ[R] W) (J : β → AutomorphicBundles.AutomorphyFactor G X Rˣ)
+    (k : β) (g : G) (F : X → V) :
+    (fun x ↦ L ((AutomorphicBundles.slashActionOfAutomorphyFactor J).map k g F x)) =
+      (AutomorphicBundles.slashActionOfAutomorphyFactor J).map k g (fun x ↦ L (F x)) := by
+  funext x
+  simp [AutomorphicBundles.slashActionOfAutomorphyFactor_map_apply, Units.smul_def]
+
 /-! ### The modular automorphy factor -/
 
 section Modular
