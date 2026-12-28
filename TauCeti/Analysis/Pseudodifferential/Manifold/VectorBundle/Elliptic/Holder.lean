@@ -30,7 +30,8 @@ Schauder theory of this operator:
   the last two cases with `m` orders more;
 * `P : C^{a,α}(E) → C^{b,α'}(F)` is a **Fredholm operator**. Its kernel consists of the smooth
   solutions of `P u = 0`, a smooth section is in its range exactly when it is `P u` for a smooth
-  `u`, and its index is that of `P` acting on smooth sections;
+  `u`, and its index is `2 * P.index`, twice the index of `P` acting on smooth sections, the
+  factor being `dim_ℝ ℂ`;
 * the same holds for its restriction `h^{a,α}(E) → h^{b,α'}(F)` to the little Hölder spaces.
 
 In particular the index does not depend on the Hölder orders and exponents, and agrees with the
@@ -150,6 +151,64 @@ theorem exists_norm_le_mul_norm_holderSectionPseudodifferentialCLM_add
       gcongr
       exacts [le_max_left _ _, le_max_right _ _]
 
+/-! ### The parametrix identity modulo smooth sections and compact operators -/
+
+/-- If `Q ∘ P - 1` has order `-∞`, then `Q (P w) - w` is a smooth section for every element `w`
+of `C^{a,α}(E)`. -/
+private theorem holderSectionPseudodifferentialCLM_comp_sub_mem_smoothSections
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {m' : ℝ}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m')
+    (hQP : Q ∘ₗ P - LinearMap.id ∈ sectionSmoothingPseudodifferentialOperators)
+    (hα0 : 0 < α) (hα1 : α < 1) (hα0' : 0 < α') (hα1' : α' < 1) (hm : (b : ℝ) + α' + m ≤ a + α)
+    (hm' : (a : ℝ) + α + m' ≤ b + α') (w : HolderSection A a α) :
+    holderSectionPseudodifferentialCLM hQ B A b a hα0' hα1' hα0 hα1 hm'
+        (holderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hα0' hα1' hm w) - w ∈
+      smoothSections A a α := by
+  have hR :=
+    sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators 0 hQP
+  rw [holderSectionPseudodifferentialCLM_comp_sub hP hQ hR A A B hα0 hα1 hα0' hα1' hα0 hα1 hm hm'
+    (by simp) rfl]
+  exact holderSectionPseudodifferentialCLM_mem_smoothSections hR hQP A A hα0 hα1 hα0 hα1 _ w
+
+/-- If `Q ∘ P - 1` has order `-1`, then `Q ∘ P - 1` is compact on `C^{a,α}(E)`. -/
+private theorem isCompactOperator_holderSectionPseudodifferentialCLM_comp_sub_one
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {m' : ℝ}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m')
+    (hQP : Q ∘ₗ P - LinearMap.id ∈ sectionClassicalPseudodifferentialOperators (-1))
+    (hα0 : 0 < α) (hα1 : α < 1) (hα0' : 0 < α') (hα1' : α' < 1) (hm : (b : ℝ) + α' + m ≤ a + α)
+    (hm' : (a : ℝ) + α + m' ≤ b + α') :
+    IsCompactOperator ((holderSectionPseudodifferentialCLM hQ B A b a hα0' hα1' hα0 hα1 hm').comp
+      (holderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hα0' hα1' hm) - 1 :
+        HolderSection A a α →L[ℝ] HolderSection A a α) := by
+  convert isCompactOperator_holderSectionPseudodifferentialCLM hQP A A hα0 hα1 hα0 hα1
+    (a := a) (b := a) (by linarith) using 1
+  funext w
+  exact holderSectionPseudodifferentialCLM_comp_sub hP hQ hQP A A B hα0 hα1 hα0' hα1' hα0 hα1 hm
+    hm' (by linarith) rfl
+
+/-- If `Q ∘ P - 1` has order `-1`, then `w ↦ Q (P w) - w` is compact on `h^{a,α}(E)`. -/
+private theorem isCompactOperator_littleHolderSectionPseudodifferentialCLM_comp_sub_one
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {m' : ℝ}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m')
+    (hQP : Q ∘ₗ P - LinearMap.id ∈ sectionClassicalPseudodifferentialOperators (-1))
+    (hα0 : 0 < α) (hα1 : α < 1) (hα0' : 0 < α') (hα1' : α' < 1) (hm : (b : ℝ) + α' + m ≤ a + α)
+    (hm' : (a : ℝ) + α + m' ≤ b + α') :
+    IsCompactOperator fun w : littleHolder A a α ↦
+      littleHolderSectionPseudodifferentialCLM hQ B A b a hα0' hα1' hα0 hα1 hm'
+        (littleHolderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hα0' hα1' hm w) - w := by
+  convert isCompactOperator_littleHolderSectionPseudodifferentialCLM hQP A A hα0 hα1 hα0 hα1
+    (a := a) (b := a) (by linarith) using 1
+  funext w
+  refine Subtype.ext ?_
+  rw [Submodule.coe_sub, coe_littleHolderSectionPseudodifferentialCLM_apply,
+    coe_littleHolderSectionPseudodifferentialCLM_apply,
+    coe_littleHolderSectionPseudodifferentialCLM_apply]
+  exact holderSectionPseudodifferentialCLM_comp_sub hP hQ hQP A A B hα0 hα1 hα0' hα1' hα0 hα1 hm
+    hm' (by linarith) rfl
+
 /-! ### Elliptic regularity -/
 
 /-- **Elliptic regularity on the Hölder scale.** Let `P : Γ(E) → Γ(F)` be an elliptic classical
@@ -188,22 +247,22 @@ theorem holderSectionPseudodifferentialCLM_mem_smoothSections_iff
     {w : HolderSection A a α} :
     holderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hα0' hα1' hm.le w ∈
       smoothSections B b α' ↔ w ∈ smoothSections A a α := by
-  obtain ⟨Q, hQ, -, hQP⟩ :=
-    hPe.exists_comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators hP
-  have hR :=
-    sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators 0 hQP
-  rw [← range_ofContMDiffSection hα1.le, ← range_ofContMDiffSection hα1'.le]
-  refine ⟨fun ⟨f, hf⟩ ↦ ?_, fun ⟨u, hu⟩ ↦ ⟨P u, ?_⟩⟩
-  · -- `w = Q (P w) - (Q ∘ P - 1) w`, where `P w` is the smooth section `f`.
-    have hw := holderSectionPseudodifferentialCLM_comp_sub hP hQ hR A A B hα0 hα1 hα0' hα1' hα0 hα1
-      hm.le (by linarith) (by simp) (w := w) rfl
-    rw [← hf, holderSectionPseudodifferentialCLM_ofContMDiffSection, sub_eq_iff_eq_add',
-      ← sub_eq_iff_eq_add] at hw
-    rw [← hw, range_ofContMDiffSection]
-    exact Submodule.sub_mem _ ((range_ofContMDiffSection hα1.le).le ⟨_, rfl⟩)
-      (holderSectionPseudodifferentialCLM_mem_smoothSections hR hQP A A hα0 hα1 hα0 hα1 _ w)
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨Q, hQ, -, hQP⟩ :=
+      hPe.exists_comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators hP
+    have hm' : (a : ℝ) + α + -m ≤ b + α' := by linarith
+    -- `w = Q (P w) - (Q (P w) - w)`, where `P w` is a smooth section `f`.
+    obtain ⟨f, hf⟩ := (range_ofContMDiffSection hα1'.le).ge h
+    have hQf := (range_ofContMDiffSection (A := A) (k := a) hα1.le).le ⟨Q f, rfl⟩
+    rw [← holderSectionPseudodifferentialCLM_ofContMDiffSection hQ B A hα0' hα1' hα0 hα1 hm', hf]
+      at hQf
+    simpa only [sub_sub_cancel] using Submodule.sub_mem _ hQf
+      (holderSectionPseudodifferentialCLM_comp_sub_mem_smoothSections A B hP hQ hQP hα0 hα1 hα0'
+        hα1' hm.le hm' w)
   · -- `P` maps smooth sections to smooth sections.
+    obtain ⟨u, hu⟩ := (range_ofContMDiffSection hα1.le).ge h
     rw [← hu, holderSectionPseudodifferentialCLM_ofContMDiffSection]
+    exact (range_ofContMDiffSection hα1'.le).le ⟨P u, rfl⟩
 
 /-- **Little Hölder data give little Hölder solutions.** For an elliptic classical
 pseudodifferential operator `P : Γ(E) → Γ(F)` over a compact manifold, the image `P w` of an
@@ -218,19 +277,14 @@ theorem holderSectionPseudodifferentialCLM_mem_littleHolder_iff
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨Q, hQ, -, hQP⟩ :=
       hPe.exists_comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators hP
-    have hR :=
-      sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators 0
-        hQP
     have hm' : (a : ℝ) + α + -m ≤ b + α' := by linarith
-    -- `w = Q (P w) - (Q ∘ P - 1) w`, where the second term is smooth.
-    have hw := holderSectionPseudodifferentialCLM_comp_sub hP hQ hR A A B hα0 hα1 hα0' hα1' hα0 hα1
-      hm.le hm' (by simp) (w := w) rfl
-    rw [sub_eq_iff_eq_add', ← sub_eq_iff_eq_add] at hw
-    rw [← hw]
-    refine Submodule.sub_mem _ ?_ (smoothSections_le_littleHolder
-      (holderSectionPseudodifferentialCLM_mem_smoothSections hR hQP A A hα0 hα1 hα0 hα1 _ w))
-    rw [← coe_littleHolderSectionPseudodifferentialCLM_apply hQ B A hα0' hα1' hα0 hα1 hm' ⟨_, h⟩]
-    exact Subtype.property _
+    -- `w = Q (P w) - (Q (P w) - w)`, where the second term is smooth.
+    have hQw := (littleHolderSectionPseudodifferentialCLM hQ B A b a hα0' hα1' hα0 hα1 hm'
+      (⟨_, h⟩ : littleHolder B b α')).property
+    rw [coe_littleHolderSectionPseudodifferentialCLM_apply] at hQw
+    simpa only [sub_sub_cancel] using Submodule.sub_mem _ hQw (smoothSections_le_littleHolder
+      (holderSectionPseudodifferentialCLM_comp_sub_mem_smoothSections A B hP hQ hQP hα0 hα1 hα0'
+        hα1' hm.le hm' w))
   · rw [← coe_littleHolderSectionPseudodifferentialCLM_apply hP A B hα0 hα1 hα0' hα1' hm.le ⟨w, h⟩]
     exact Subtype.property _
 
@@ -254,18 +308,11 @@ theorem isFredholm_holderSectionPseudodifferentialCLM
     sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators
       (-1) hPQ
   have hm' : (a : ℝ) + α + -m ≤ b + α' := by linarith
-  refine .of_isCompactOperator_comp_sub_one
-    (S := holderSectionPseudodifferentialCLM hQ B A b a hα0' hα1' hα0 hα1 hm') ?_ ?_
-  · convert isCompactOperator_holderSectionPseudodifferentialCLM h1 A A hα0 hα1 hα0 hα1
-      (a := a) (b := a) (by linarith) using 1
-    funext w
-    exact holderSectionPseudodifferentialCLM_comp_sub hP hQ h1 A A B hα0 hα1 hα0' hα1' hα0 hα1
-      hm.le hm' (by linarith) rfl
-  · convert isCompactOperator_holderSectionPseudodifferentialCLM h2 B B hα0' hα1' hα0' hα1'
-      (a := b) (b := b) (by linarith) using 1
-    funext w
-    exact holderSectionPseudodifferentialCLM_comp_sub hQ hP h2 B B A hα0' hα1' hα0 hα1 hα0' hα1'
-      hm' hm.le (by linarith) rfl
+  exact .of_isCompactOperator_comp_sub_one
+    (isCompactOperator_holderSectionPseudodifferentialCLM_comp_sub_one A B hP hQ h1 hα0 hα1 hα0'
+      hα1' hm.le hm')
+    (isCompactOperator_holderSectionPseudodifferentialCLM_comp_sub_one B A hQ hP h2 hα0' hα1' hα0
+      hα1 hm' hm.le)
 
 /-- The regularity property of the inclusions of the smooth sections into the Hölder spaces: a
 solution `w` of `P w = f` with `f` smooth is smooth. -/
@@ -325,16 +372,15 @@ theorem range_holderSectionPseudodifferentialCLM_sup_smoothSections
       smoothSections B b α' = ⊤ := by
   obtain ⟨Q, hQ, hPQ, -⟩ :=
     hPe.exists_comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators hP
-  have hR :=
-    sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators 0 hPQ
+  have hm' : (a : ℝ) + α + -m ≤ b + α' := by linarith
   refine eq_top_iff.2 fun f _ ↦ ?_
-  -- `f = P (Q f) - (P ∘ Q - 1) f`.
-  have hf := holderSectionPseudodifferentialCLM_comp_sub hQ hP hR B B A hα0' hα1' hα0 hα1 hα0' hα1'
-    (by linarith) hm.le (by simp) (w := f) rfl
-  rw [sub_eq_iff_eq_add', ← sub_eq_iff_eq_add] at hf
-  rw [← hf]
-  exact Submodule.sub_mem _ (Submodule.mem_sup_left ⟨_, rfl⟩) (Submodule.mem_sup_right
-    (holderSectionPseudodifferentialCLM_mem_smoothSections hR hPQ B B hα0' hα1' hα0' hα1' _ f))
+  -- `f = P (Q f) - (P (Q f) - f)`, where the second term is smooth.
+  simpa only [ContinuousLinearMap.coe_coe, sub_sub_cancel] using Submodule.sub_mem _
+    (Submodule.mem_sup_left (LinearMap.mem_range_self
+      (holderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hα0' hα1' hm.le).toLinearMap
+      (holderSectionPseudodifferentialCLM hQ B A b a hα0' hα1' hα0 hα1 hm' f)))
+    (Submodule.mem_sup_right (holderSectionPseudodifferentialCLM_comp_sub_mem_smoothSections B A
+      hQ hP hPQ hα0' hα1' hα0 hα1 hm' hm.le f))
 
 /-- **The index of an elliptic operator on the Hölder spaces.** Let `P : Γ(E) → Γ(F)` be an elliptic
 classical pseudodifferential operator of order `m` over a compact manifold. For exponents
@@ -382,18 +428,10 @@ theorem isFredholm_littleHolderSectionPseudodifferentialCLM
   refine .of_isCompactOperator_comp_sub_one (𝕜 := ℝ) (E := littleHolder A a α)
     (F := littleHolder B b α')
     (S := littleHolderSectionPseudodifferentialCLM hQ B A b a hα0' hα1' hα0 hα1 hm') ?_ ?_
-  · convert isCompactOperator_littleHolderSectionPseudodifferentialCLM h1 A A hα0 hα1 hα0 hα1
-      (a := a) (b := a) (by linarith) using 1
-    funext w
-    refine Subtype.ext ?_
-    simpa using holderSectionPseudodifferentialCLM_comp_sub hP hQ h1 A A B hα0 hα1 hα0' hα1' hα0
-      hα1 hm.le hm' (by linarith) (w := (w : HolderSection A a α)) rfl
-  · convert isCompactOperator_littleHolderSectionPseudodifferentialCLM h2 B B hα0' hα1' hα0' hα1'
-      (a := b) (b := b) (by linarith) using 1
-    funext w
-    refine Subtype.ext ?_
-    simpa using holderSectionPseudodifferentialCLM_comp_sub hQ hP h2 B B A hα0' hα1' hα0 hα1 hα0'
-      hα1' hm' hm.le (by linarith) (w := (w : HolderSection B b α')) rfl
+  · exact isCompactOperator_littleHolderSectionPseudodifferentialCLM_comp_sub_one A B hP hQ h1 hα0
+      hα1 hα0' hα1' hm.le hm'
+  · exact isCompactOperator_littleHolderSectionPseudodifferentialCLM_comp_sub_one B A hQ hP h2 hα0'
+      hα1' hα0 hα1 hm' hm.le
 
 /-- **The index of an elliptic operator on the little Hölder spaces.** Let `P : Γ(E) → Γ(F)` be an
 elliptic classical pseudodifferential operator of order `m` over a compact manifold. For exponents
