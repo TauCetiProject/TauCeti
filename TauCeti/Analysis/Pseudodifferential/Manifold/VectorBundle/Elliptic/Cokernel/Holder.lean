@@ -224,7 +224,8 @@ theorem isTopCompl_range_holderSectionPseudodifferentialCLM_of_isFormalAdjoint :
 solution `u ∈ C^{a,α}(E)` with `∫ ⟪v, u⟫ dμ = 0` for every smooth solution `v` of `P v = 0`. Its
 norm is at most `C ‖f‖`, with `C` independent of `f`, by
 `exists_norm_le_mul_norm_holderSectionPseudodifferentialCLM_of_integralInnerL_eq_zero`. -/
-theorem existsUnique_holderSectionPseudodifferentialCLM_eq_and_integralInnerL_eq_zero_of_isFormalAdjoint
+theorem
+    existsUnique_holderSectionPseudodifferentialCLM_eq_and_integralInnerL_eq_zero_of_isFormalAdjoint
     [IsContinuousRiemannianBundle V E] {f : HolderSection B b α'}
     (hf : ∀ v, Q v = 0 → integralInnerL B b α' hμ.isPositiveDensityMeasure v f = 0) :
     ∃! u : HolderSection A a α,
