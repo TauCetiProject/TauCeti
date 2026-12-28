@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, jcguu95
 -/
 module
 
+public import Mathlib.RingTheory.Derivation.Lie
 public import Mathlib.Algebra.MvPolynomial.Expand
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 
@@ -939,5 +940,14 @@ theorem pderiv_rename_of_fiber {e : σ → τ} {i : σ}
     simp only [Function.comp_apply, pderiv_X, Pi.single_apply, heq j]
   simpa only [rename_eq_aeval] using
     Derivation.map_aeval_eq_aeval_pderiv (pderiv (R := R) (e i)) hx P
+
+/-- Partial derivatives on a multivariate polynomial ring commute in the Lie algebra of
+derivations. -/
+@[simp]
+theorem lie_pderiv {R σ : Type*} [CommRing R] (i j : σ) :
+    ⁅(pderiv (R := R) i : Derivation R (MvPolynomial σ R) (MvPolynomial σ R)),
+      pderiv (R := R) j⁆ = 0 := by
+  refine Derivation.ext fun f ↦ ?_
+  rw [Derivation.commutator_apply, pderiv_comm, sub_self, zero_apply]
 
 end MvPolynomial
