@@ -26,12 +26,13 @@ gauge is then stronger than bounded variation in the operator norm.
 ## Main results
 
 * `TauCeti.gaugeVariationOn_unitClosedBall`: over `ℝ` or `ℂ` and for the closed unit ball of a
-  normed space, `gaugeVariationOn` is Mathlib's `eVariationOn`.
-* `TauCeti.boundedVariationOn_of_gaugeVariationOn_ne_top`: if `D` is bounded, then finite gauge
-  variation implies bounded variation in norm. In particular
-  (`TauCeti.countable_not_continuousWithinAt_of_gaugeVariationOn_ne_top`), for the order topology,
-  such a function on a set `s` is continuous within `s` at all but countably many points of `s`.
-* `TauCeti.gaugeVariationNorm_smul_le`: over `ℝ` or `ℂ`, for a nonempty absolutely convex `D`,
+  seminormed space, `gaugeVariationOn` is Mathlib's `eVariationOn`.
+* `Bornology.IsBounded.boundedVariationOn_of_gaugeVariationOn_ne_top`: if `D` is bounded, then
+  finite gauge variation implies bounded variation in norm. In particular
+  (`Bornology.IsBounded.countable_not_continuousWithinAt_of_gaugeVariationOn_ne_top`), for the order
+  topology, such a function on a set `s` is continuous within `s` at all but countably many points
+  of `s`.
+* `AbsConvex.gaugeVariationNorm_smul_le`: over `ℝ` or `ℂ`, for a nonempty absolutely convex `D`,
   multiplying by a scalar function multiplies the variation norm by at most the variation norm of
   the scalar function for the closed unit ball.
 
@@ -52,7 +53,7 @@ variable {α : Type*} [LinearOrder α]
 
 section Definition
 
-variable {𝕜 E : Type*} [NNNorm 𝕜] [AddCommGroup E] [SMul 𝕜 E] {D D' : Set E} {f : α → E}
+variable {𝕜 E : Type*} [NNNorm 𝕜] [AddCommGroup E] [SMul 𝕜 E] {D D' : Set E} {f g : α → E}
   {s t : Set α}
 
 variable (𝕜) in
@@ -76,20 +77,29 @@ theorem gaugeVariationOn_le_iff {C : ℝ≥0∞} : gaugeVariationOn 𝕜 D f s �
   simp only [gaugeVariationOn_def, iSup_le_iff]
 
 /-- The sum of the gauges of the increments along a monotone sequence is at most the variation. -/
-theorem sum_le_gaugeVariationOn {u : ℕ → α} (hu : Monotone u) (hus : ∀ i, u i ∈ s) (n : ℕ) :
+theorem _root_.Monotone.sum_le_gaugeVariationOn {u : ℕ → α} (hu : Monotone u)
+    (hus : ∀ i, u i ∈ s) (n : ℕ) :
     ∑ i ∈ Finset.range n, egauge 𝕜 D (f (u (i + 1)) - f (u i)) ≤ gaugeVariationOn 𝕜 D f s :=
   gaugeVariationOn_le_iff.1 le_rfl n u hu hus
 
 /-- The gauge variation increases with the set of parameters. -/
 theorem gaugeVariationOn_mono (h : s ⊆ t) :
     gaugeVariationOn 𝕜 D f s ≤ gaugeVariationOn 𝕜 D f t :=
-  gaugeVariationOn_le_iff.2 fun n _ hu hus ↦ sum_le_gaugeVariationOn hu (fun i ↦ h (hus i)) n
+  gaugeVariationOn_le_iff.2 fun n _ hu hus ↦ hu.sum_le_gaugeVariationOn (fun i ↦ h (hus i)) n
 
 /-- The gauge variation decreases when the set defining the gauge grows. -/
 theorem gaugeVariationOn_anti (h : D ⊆ D') :
     gaugeVariationOn 𝕜 D' f s ≤ gaugeVariationOn 𝕜 D f s :=
   gaugeVariationOn_le_iff.2 fun n _ hu hus ↦
-    (Finset.sum_le_sum fun _ _ ↦ egauge_anti 𝕜 h _).trans (sum_le_gaugeVariationOn hu hus n)
+    (Finset.sum_le_sum fun _ _ ↦ egauge_anti 𝕜 h _).trans (hu.sum_le_gaugeVariationOn hus n)
+
+/-- The gauge variation on `s` only depends on the values of the function on `s`. -/
+theorem _root_.Set.EqOn.gaugeVariationOn_eq (h : EqOn f g s) :
+    gaugeVariationOn 𝕜 D f s = gaugeVariationOn 𝕜 D g s := by
+  refine eq_of_forall_ge_iff fun C ↦ ?_
+  simp only [gaugeVariationOn_le_iff]
+  refine forall₄_congr fun n u _ hus ↦ ?_
+  simp only [h (hus _)]
 
 variable (𝕜) in
 /-- The variation norm of `f` on `s` in the extended gauge of `D`: the supremum of the gauges of
@@ -112,11 +122,11 @@ theorem gaugeVariationOn_le_gaugeVariationNorm :
 
 /-- Along a monotone sequence, the gauge of the initial value plus the sum of the gauges of the
 increments is at most the variation norm. -/
-theorem egauge_add_sum_le_gaugeVariationNorm {u : ℕ → α} (hu : Monotone u) (hus : ∀ i, u i ∈ s)
-    (n : ℕ) :
+theorem _root_.Monotone.egauge_add_sum_le_gaugeVariationNorm {u : ℕ → α} (hu : Monotone u)
+    (hus : ∀ i, u i ∈ s) (n : ℕ) :
     egauge 𝕜 D (f (u 0)) + ∑ i ∈ Finset.range n, egauge 𝕜 D (f (u (i + 1)) - f (u i)) ≤
       gaugeVariationNorm 𝕜 D f s :=
-  add_le_add (le_biSup (fun t ↦ egauge 𝕜 D (f t)) (hus 0)) (sum_le_gaugeVariationOn hu hus n)
+  add_le_add (le_biSup (fun t ↦ egauge 𝕜 D (f t)) (hus 0)) (hu.sum_le_gaugeVariationOn hus n)
 
 /-- The variation norm increases with the set of parameters. -/
 theorem gaugeVariationNorm_mono (h : s ⊆ t) :
@@ -128,6 +138,13 @@ theorem gaugeVariationNorm_anti (h : D ⊆ D') :
     gaugeVariationNorm 𝕜 D' f s ≤ gaugeVariationNorm 𝕜 D f s :=
   add_le_add (iSup₂_mono fun _ _ ↦ egauge_anti 𝕜 h _) (gaugeVariationOn_anti h)
 
+/-- The variation norm on `s` only depends on the values of the function on `s`. -/
+theorem _root_.Set.EqOn.gaugeVariationNorm_eq (h : EqOn f g s) :
+    gaugeVariationNorm 𝕜 D f s = gaugeVariationNorm 𝕜 D g s := by
+  rw [gaugeVariationNorm_def, gaugeVariationNorm_def, h.gaugeVariationOn_eq]
+  congr 1
+  exact biSup_congr fun t ht ↦ by rw [h ht]
+
 end Definition
 
 section Constant
@@ -136,21 +153,22 @@ variable {𝕜 E : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E] {D
 
 /-- A constant function has zero variation in the gauge of a nonempty set. -/
 @[simp]
-theorem gaugeVariationOn_const (hD : D.Nonempty) (c : E) (s : Set α) :
+theorem _root_.Set.Nonempty.gaugeVariationOn_const (hD : D.Nonempty) (c : E) (s : Set α) :
     gaugeVariationOn 𝕜 D (fun _ ↦ c) s = 0 := by
   simp [gaugeVariationOn_def, egauge_zero_right 𝕜 hD]
 
 /-- On a nonempty set, the variation norm of a constant function in the gauge of a nonempty set `D`
 is the gauge of its value. -/
-theorem gaugeVariationNorm_const (hD : D.Nonempty) (c : E) (hs : s.Nonempty) :
+@[simp]
+theorem _root_.Set.Nonempty.gaugeVariationNorm_const (hD : D.Nonempty) (c : E) (hs : s.Nonempty) :
     gaugeVariationNorm 𝕜 D (fun _ ↦ c) s = egauge 𝕜 D c := by
-  rw [gaugeVariationNorm_def, gaugeVariationOn_const hD, add_zero, biSup_const hs]
+  rw [gaugeVariationNorm_def, hD.gaugeVariationOn_const, add_zero, biSup_const hs]
 
 end Constant
 
-section Normed
+section Seminormed
 
-variable {𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] {D : Set E}
+variable {𝕜 E : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] {D : Set E}
   {f : α → E} {s : Set α}
 
 /-- If `D` lies in the closed ball of radius `r ≠ 0`, then the norm variation is at most `r` times
@@ -165,12 +183,12 @@ theorem eVariationOn_le_mul_gaugeVariationOn {r : ℝ≥0} (hr : r ≠ 0) (hD : 
         exact (div_le_egauge_closedBall 𝕜 r _).trans (egauge_anti 𝕜 hD _)
     _ = r * ∑ i ∈ Finset.range n, egauge 𝕜 D (f (u (i + 1)) - f (u i)) :=
         (Finset.mul_sum _ _ _).symm
-    _ ≤ r * gaugeVariationOn 𝕜 D f s := by gcongr; exact sum_le_gaugeVariationOn hu hus n
+    _ ≤ r * gaugeVariationOn 𝕜 D f s := by gcongr; exact hu.sum_le_gaugeVariationOn hus n
 
 /-- If `D` is bounded, a function of finite variation in the gauge of `D` has bounded variation
 in norm. -/
-theorem boundedVariationOn_of_gaugeVariationOn_ne_top (hD : Bornology.IsBounded D)
-    (h : gaugeVariationOn 𝕜 D f s ≠ ∞) : BoundedVariationOn f s := by
+theorem _root_.Bornology.IsBounded.boundedVariationOn_of_gaugeVariationOn_ne_top
+    (hD : Bornology.IsBounded D) (h : gaugeVariationOn 𝕜 D f s ≠ ∞) : BoundedVariationOn f s := by
   obtain ⟨r, hr, hDr⟩ := hD.subset_closedBall_lt 0 0
   lift r to ℝ≥0 using hr.le
   exact ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top h)
@@ -178,39 +196,39 @@ theorem boundedVariationOn_of_gaugeVariationOn_ne_top (hD : Bornology.IsBounded 
 
 /-- If `D` is bounded, a function of finite variation on `s` in the gauge of `D` is continuous
 within `s` at all but countably many points of `s`. -/
-theorem countable_not_continuousWithinAt_of_gaugeVariationOn_ne_top [TopologicalSpace α]
-    [OrderTopology α] (hD : Bornology.IsBounded D) (h : gaugeVariationOn 𝕜 D f s ≠ ∞) :
-    {x ∈ s | ¬ContinuousWithinAt f s x}.Countable :=
-  (boundedVariationOn_of_gaugeVariationOn_ne_top hD h).locallyBoundedVariationOn
+theorem _root_.Bornology.IsBounded.countable_not_continuousWithinAt_of_gaugeVariationOn_ne_top
+    [TopologicalSpace α] [OrderTopology α] (hD : Bornology.IsBounded D)
+    (h : gaugeVariationOn 𝕜 D f s ≠ ∞) : {x ∈ s | ¬ContinuousWithinAt f s x}.Countable :=
+  (hD.boundedVariationOn_of_gaugeVariationOn_ne_top h).locallyBoundedVariationOn
     |>.countable_not_continuousWithinAt
 
-end Normed
+end Seminormed
 
 section RCLike
 
 variable {𝕜 E : Type*} [RCLike 𝕜] {s : Set α}
 
-/-- For the closed unit ball of a normed space over `ℝ` or `ℂ`, the gauge variation is the usual
+/-- For the closed unit ball of a seminormed space over `ℝ` or `ℂ`, the gauge variation is the usual
 variation `eVariationOn`. -/
 @[simp]
-theorem gaugeVariationOn_unitClosedBall [NormedAddCommGroup E] [NormedSpace 𝕜 E] (f : α → E)
-    (s : Set α) : gaugeVariationOn 𝕜 (closedBall 0 1) f s = eVariationOn f s := by
+theorem gaugeVariationOn_unitClosedBall [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    (f : α → E) (s : Set α) : gaugeVariationOn 𝕜 (closedBall 0 1) f s = eVariationOn f s := by
   refine eq_of_forall_ge_iff fun C ↦ ?_
   simp only [gaugeVariationOn_le_iff, egauge_unitClosedBall, ← eDist_eq_eNorm_sub, eVariationOn,
     iSup_le_iff, Prod.forall, Subtype.forall, and_imp]
 
-/-- For the closed unit ball of a normed space over `ℝ` or `ℂ`, the variation norm is the supremum
-norm plus the variation. -/
-theorem gaugeVariationNorm_unitClosedBall [NormedAddCommGroup E] [NormedSpace 𝕜 E] (f : α → E)
-    (s : Set α) :
+/-- For the closed unit ball of a seminormed space over `ℝ` or `ℂ`, the variation norm is the
+supremum norm plus the variation. -/
+theorem gaugeVariationNorm_unitClosedBall [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    (f : α → E) (s : Set α) :
     gaugeVariationNorm 𝕜 (closedBall 0 1) f s = (⨆ t ∈ s, ‖f t‖ₑ) + eVariationOn f s := by
   simp only [gaugeVariationNorm_def, egauge_unitClosedBall, gaugeVariationOn_unitClosedBall]
 
 /-- **Product rule.** Over `ℝ` or `ℂ`, let `D` be nonempty and absolutely convex. Multiplying `f` by
 a scalar function `φ` multiplies its variation norm in the gauge of `D` by at most the variation
 norm of `φ`, that is, the supremum of `‖φ‖` plus the variation of `φ`. -/
-theorem gaugeVariationNorm_smul_le [AddCommGroup E] [Module 𝕜 E] {D : Set E} (hD : AbsConvex 𝕜 D)
-    (hne : D.Nonempty) (φ : α → 𝕜) (f : α → E) :
+theorem _root_.AbsConvex.gaugeVariationNorm_smul_le [AddCommGroup E] [Module 𝕜 E] {D : Set E}
+    (hD : AbsConvex 𝕜 D) (hne : D.Nonempty) (φ : α → 𝕜) (f : α → E) :
     gaugeVariationNorm 𝕜 D (fun t ↦ φ t • f t) s ≤
       gaugeVariationNorm 𝕜 (closedBall 0 1) φ s * gaugeVariationNorm 𝕜 D f s := by
   have hsmul (c : 𝕜) (x : E) : egauge 𝕜 D (c • x) = ‖c‖ₑ * egauge 𝕜 D x :=
@@ -239,7 +257,7 @@ theorem gaugeVariationNorm_smul_le [AddCommGroup E] [Module 𝕜 E] {D : Set E} 
     refine (Finset.sum_le_sum fun i _ ↦ hstep i).trans ?_
     rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul]
     gcongr
-    · exact sum_le_gaugeVariationOn hu hus n
+    · exact hu.sum_le_gaugeVariationOn hus n
     · exact eVariationOn.sum_le hu hus
   calc _ ≤ A * B + (A * gaugeVariationOn 𝕜 D f s + eVariationOn φ s * B) := add_le_add hsup hvar
     _ ≤ A * B + (A * gaugeVariationOn 𝕜 D f s + eVariationOn φ s * B) +

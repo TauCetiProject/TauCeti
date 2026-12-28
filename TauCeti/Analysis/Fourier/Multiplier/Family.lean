@@ -133,7 +133,7 @@ theorem familyBound_multiplierOperators_le [IsProbabilityMeasure ν] (hp : p ≠
     RBounded.familyBound ν p p (multiplierOperators p M) ≤ RBounded.familyBound ν p p F := by
   rcases eq_or_ne (RBounded.familyBound ν p p F) ∞ with hF | hF
   · exact hF ▸ le_top
-  refine RBounded.familyBound_Lp_le_of_ae_tendsto hp hν hν Fact.out
+  refine RBounded.familyBound_Lp_le_of_ae_tendsto hp hν Fact.out
     (fourierInvLpDomain.denseRange_toLp (V := V) (X := X) hp) fun G hG ↦ ?_
   obtain ⟨m, hm, hG⟩ := mem_multiplierOperators.1 hG
   obtain ⟨m', hmeas, hreal, hlim⟩ := isSymbolLimit_iff.1 (hM m hm)

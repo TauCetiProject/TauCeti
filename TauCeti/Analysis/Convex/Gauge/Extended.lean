@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Convex.EGauge
 public import Mathlib.Analysis.LocallyConvex.AbsConvex
 public import Mathlib.Analysis.RCLike.Basic
+import Mathlib.Analysis.Normed.Module.Ball.Pointwise
+import TauCeti.Analysis.Convex.AbsConvex
 
 /-!
 # The extended gauge of absolutely convex sets
@@ -18,8 +20,8 @@ with `x ∈ c • s`. It is infinite when no such scalar exists, so `s` need not
 
 * `AbsConvex.egauge_add_le` and `AbsConvex.egauge_sum_le`: the extended gauge of an absolutely
   convex set is subadditive. For finite sums, which may be empty, the set must be nonempty.
-* `TauCeti.egauge_unitClosedBall`: the extended gauge of the closed unit ball of a normed space is
-  the extended norm.
+* `TauCeti.egauge_unitClosedBall`: the extended gauge of the closed unit ball of a seminormed space
+  is the extended norm.
 
 ## References
 
@@ -37,24 +39,6 @@ variable {𝕜 : Type*} [RCLike 𝕜]
 namespace AbsConvex
 
 variable {E : Type*} [AddCommGroup E] [Module 𝕜 E] {s : Set E}
-
-/-- If `x` and `y` lie in the dilates of an absolutely convex set by `c` and `d`, then `x + y` lies
-in its dilate by `‖c‖ + ‖d‖`. -/
-theorem add_mem_smul (hs : AbsConvex 𝕜 s) {c d : 𝕜} {x y : E} (hx : x ∈ c • s) (hy : y ∈ d • s) :
-    x + y ∈ ((‖c‖ + ‖d‖ : ℝ) : 𝕜) • s := by
-  rw [hs.1.smul_congr (b := ((‖c‖ : ℝ) : 𝕜)) (by simp)] at hx
-  rw [hs.1.smul_congr (b := ((‖d‖ : ℝ) : 𝕜)) (by simp)] at hy
-  obtain ⟨a, ha, rfl⟩ := hx
-  obtain ⟨b, hb, rfl⟩ := hy
-  rcases eq_or_ne (‖c‖ + ‖d‖) 0 with h0 | h0
-  · obtain ⟨hc, hd⟩ := (add_eq_zero_iff_of_nonneg_left (norm_nonneg c) (norm_nonneg d)).1 h0
-    exact ⟨a, ha, by simp [hc, hd]⟩
-  -- The sum is the dilate of the convex combination with weights proportional to the norms.
-  refine ⟨((‖c‖ / (‖c‖ + ‖d‖) : ℝ) : 𝕜) • a + ((‖d‖ / (‖c‖ + ‖d‖) : ℝ) : 𝕜) • b,
-    hs.2 ha hb (RCLike.ofReal_nonneg.2 (by positivity)) (RCLike.ofReal_nonneg.2 (by positivity))
-      ?_, ?_⟩
-  · rw [← RCLike.ofReal_add, ← add_div, div_self h0, RCLike.ofReal_one]
-  · simp only [smul_add, smul_smul, ← RCLike.ofReal_mul, mul_div_cancel₀ _ h0]
 
 /-- The extended gauge of an absolutely convex set is subadditive. -/
 theorem egauge_add_le (hs : AbsConvex 𝕜 s) (x y : E) :
@@ -76,18 +60,20 @@ end AbsConvex
 
 namespace TauCeti
 
-/-- Over `ℝ` or `ℂ`, the extended gauge of the closed unit ball of a normed space is the extended
-norm. -/
+/-- Over `ℝ` or `ℂ`, the extended gauge of the closed unit ball of a seminormed space is the
+extended norm. -/
 @[simp]
-theorem egauge_unitClosedBall {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] (x : E) :
+theorem egauge_unitClosedBall {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] (x : E) :
     egauge 𝕜 (closedBall 0 1) x = ‖x‖ₑ := by
-  refine le_antisymm ?_ (le_egauge_unitClosedBall 𝕜 x)
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp [egauge_zero_right 𝕜 (nonempty_closedBall.2 (zero_le_one' ℝ))]
-  have hx' : ((‖x‖ : ℝ) : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.2 (norm_ne_zero_iff.2 hx)
-  refine (egauge_le_of_mem_smul (c := ((‖x‖ : ℝ) : 𝕜))
-    ⟨((‖x‖ : ℝ) : 𝕜)⁻¹ • x, ?_, smul_inv_smul₀ hx' x⟩).trans_eq ?_
-  · simp [norm_smul, inv_mul_cancel₀ (norm_ne_zero_iff.2 hx)]
-  · rw [← ofReal_norm, RCLike.norm_ofReal, abs_norm, ofReal_norm]
+  refine le_antisymm (ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_)
+    (le_egauge_unitClosedBall 𝕜 x)
+  -- The dilate by `‖x‖ + ε` contains `x`, also when `‖x‖ = 0`.
+  have h : 0 < ‖x‖ + ε := by positivity
+  refine (egauge_le_of_mem_smul (c := ((‖x‖ + ε : ℝ) : 𝕜)) ?_).trans_eq ?_
+  · rw [smul_closedBall' (RCLike.ofReal_ne_zero.2 h.ne'), smul_zero, mul_one,
+      mem_closedBall_zero_iff, RCLike.norm_ofReal, abs_of_pos h]
+    exact le_add_of_nonneg_right ε.coe_nonneg
+  · rw [← ofReal_norm, RCLike.norm_ofReal, abs_of_pos h,
+      ENNReal.ofReal_add (norm_nonneg x) ε.coe_nonneg, ofReal_norm, ENNReal.ofReal_coe_nnreal]
 
 end TauCeti
