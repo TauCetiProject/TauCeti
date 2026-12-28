@@ -37,11 +37,7 @@ the `ϖ`-adic topology, and that `W_O(A)` is `(π, [ϖ])`-adically complete when
   `(π, [ϖ])`-adic topology is the product topology on coordinates.
 * `TauCeti.RamifiedWittVector.continuous_coeff`: each coordinate is continuous.
 * `TauCeti.RamifiedWittVector.ghostComponentZeroContinuousAlgHom`: the continuous reduction.
-  Its evaluation, surjectivity, openness and kernel estimate are given by
-  `TauCeti.RamifiedWittVector.ghostComponentZeroContinuousAlgHom_apply`,
-  `TauCeti.RamifiedWittVector.ghostComponentZeroContinuousAlgHom_surjective`,
-  `TauCeti.RamifiedWittVector.isOpenMap_ghostComponentZeroContinuousAlgHom` and
-  `TauCeti.RamifiedWittVector.exists_ker_ghostComponentZeroContinuousAlgHom_pow_subset`.
+  Its zeroth coordinate is the reduction, and the Teichmüller representatives prove surjectivity.
 * `TauCeti.RamifiedWittVector.exists_ker_ghostComponent_zero_pow_subset`: the kernel powers
   tend to zero.
 * `TauCeti.RamifiedWittVector.isOpenMap_ghostComponent_zero`: the reduction `W_O(A) → A` is open.
@@ -161,6 +157,26 @@ theorem isAdicComplete_span_algebraMap_self_teichmuller (hπ : algebraMap O A π
           (Nat.pow_le_pow_right Nat.card_pos hi.le))).trans
           (by simpa only [span_singleton_pow, mem_span_singleton] using hx i hi)⟩
 
+/-- If π vanishes in A, the adic topology is finer than the product topology on coordinates. -/
+theorem adicTopology_span_algebraMap_self_teichmuller_le_induced_coeff (hπ : algebraMap O A π = 0)
+    (ϖ : A) :
+    (span {algebraMap O (W A) π, teichmuller ϖ}).adicTopology ≤
+      TopologicalSpace.induced RamifiedWittVector.coeff
+        (@Pi.topologicalSpace ℕ (fun _ ↦ A) fun _ ↦ (span {ϖ}).adicTopology) := by
+  let : TopologicalSpace A := (span {ϖ}).adicTopology
+  let I := span {algebraMap O (W A) π, teichmuller ϖ}
+  refine le_of_nhds_le_nhds fun x ↦ ?_
+  let : TopologicalSpace (W A) := I.adicTopology
+  rw [nhds_induced, ← Filter.tendsto_iff_comap, tendsto_pi_nhds]
+  refine fun i ↦ (hasBasis_nhds_adic (span {ϖ}) _).tendsto_right_iff.2 fun m _ ↦ ?_
+  refine (hasBasis_nhds_adic I x).eventually_iff.2 ⟨i + 1 + m, trivial, ?_⟩
+  rintro _ ⟨z, hz, rfl⟩
+  refine ⟨(x + z).coeff i - x.coeff i, ?_, add_sub_cancel _ _⟩
+  rw [SetLike.mem_coe, span_singleton_pow, mem_span_singleton]
+  refine mem_span_singleton.1 <| (forall_coeff_sub_mem_iff (x + z) x _ (i + 1)).1
+    (fun j hj ↦ mem_span_singleton.2 <|
+      pow_dvd_coeff_of_mem_pow hπ (m := i + 1) (by simpa using hz) hj) i (Nat.lt_succ_self i)
+
 /-- If `π = 0` in `A` and the `q`-power map of `A` is surjective, the `(π, [ϖ])`-adic topology
 on `W_O(A)` is the product topology of the coordinates, each with the `ϖ`-adic topology. -/
 theorem adicTopology_span_algebraMap_self_teichmuller_eq_induced_coeff (hπ : algebraMap O A π = 0)
@@ -170,32 +186,31 @@ theorem adicTopology_span_algebraMap_self_teichmuller_eq_induced_coeff (hπ : al
         (@Pi.topologicalSpace ℕ (fun _ ↦ A) fun _ ↦ (span {ϖ}).adicTopology) := by
   let : TopologicalSpace A := (span {ϖ}).adicTopology
   let I := span {algebraMap O (W A) π, teichmuller ϖ}
-  refine TopologicalSpace.ext_nhds fun x ↦ le_antisymm ?_ ?_
-  · let : TopologicalSpace (W A) := I.adicTopology
-    rw [nhds_induced, ← Filter.tendsto_iff_comap, tendsto_pi_nhds]
-    refine fun i ↦ (hasBasis_nhds_adic (span {ϖ}) _).tendsto_right_iff.2 fun m _ ↦ ?_
-    refine (hasBasis_nhds_adic I x).eventually_iff.2 ⟨i + 1 + m, trivial, ?_⟩
-    rintro _ ⟨z, hz, rfl⟩
-    refine ⟨(x + z).coeff i - x.coeff i, ?_, add_sub_cancel _ _⟩
-    rw [SetLike.mem_coe, span_singleton_pow, mem_span_singleton]
-    refine mem_span_singleton.1 <| (forall_coeff_sub_mem_iff (x + z) x _ (i + 1)).1
-      (fun j hj ↦ mem_span_singleton.2 <|
-        pow_dvd_coeff_of_mem_pow hπ (m := i + 1) (by simpa using hz) hj) i (Nat.lt_succ_self i)
-  · refine (@hasBasis_nhds_adic (W A) _ I x).ge_iff.2 fun N _ ↦ ?_
-    let : TopologicalSpace (W A) := .induced RamifiedWittVector.coeff inferInstance
-    set M := N * q ^ N
-    have hmem : ∀ᶠ y in 𝓝 x, ∀ i ∈ Finset.range N, y.coeff i - x.coeff i ∈ span {ϖ ^ M} := by
-      refine (Finset.eventually_all _).2 fun i _ ↦ ?_
-      have hi : Filter.Tendsto (fun y : W A ↦ y.coeff i) (𝓝 x) (𝓝 (x.coeff i)) :=
-        ((continuous_apply i).comp continuous_induced_dom).tendsto x
-      refine (((hasBasis_nhds_adic (span {ϖ}) _).tendsto_right_iff.1 hi) M trivial).mono ?_
-      rintro y ⟨c, hc, hcy⟩
-      rwa [← hcy, add_sub_cancel_left, ← span_singleton_pow]
-    refine hmem.mono fun y hy ↦ ⟨y - x, span_pow_pair_le_span_pair_pow _ _ N ?_, add_sub_cancel _ _⟩
-    refine (mem_span_algebraMap_self_pow_teichmuller_pow_iff hπ hA).2 fun i hi ↦ ?_
-    refine (pow_dvd_pow ϖ (Nat.mul_le_mul_left N (Nat.pow_le_pow_right Nat.card_pos hi.le))).trans
-      (mem_span_singleton.1 <| (forall_coeff_sub_mem_iff y x _ N).2
-        (fun j hj ↦ hy j (Finset.mem_range.2 hj)) i hi)
+  refine le_antisymm (adicTopology_span_algebraMap_self_teichmuller_le_induced_coeff hπ ϖ) ?_
+  refine le_of_nhds_le_nhds fun x ↦ ?_
+  refine (@hasBasis_nhds_adic (W A) _ I x).ge_iff.2 fun N _ ↦ ?_
+  let : TopologicalSpace (W A) := .induced RamifiedWittVector.coeff inferInstance
+  set M := N * q ^ N
+  have hmem : ∀ᶠ y in 𝓝 x, ∀ i ∈ Finset.range N, y.coeff i - x.coeff i ∈ span {ϖ ^ M} := by
+    refine (Finset.eventually_all _).2 fun i _ ↦ ?_
+    have hi : Filter.Tendsto (fun y : W A ↦ y.coeff i) (𝓝 x) (𝓝 (x.coeff i)) :=
+      ((continuous_apply i).comp continuous_induced_dom).tendsto x
+    refine (((hasBasis_nhds_adic (span {ϖ}) _).tendsto_right_iff.1 hi) M trivial).mono ?_
+    rintro y ⟨c, hc, hcy⟩
+    rwa [← hcy, add_sub_cancel_left, ← span_singleton_pow]
+  refine hmem.mono fun y hy ↦ ⟨y - x, span_pow_pair_le_span_pair_pow _ _ N ?_, add_sub_cancel _ _⟩
+  refine (mem_span_algebraMap_self_pow_teichmuller_pow_iff hπ hA).2 fun i hi ↦ ?_
+  refine (pow_dvd_pow ϖ (Nat.mul_le_mul_left N (Nat.pow_le_pow_right Nat.card_pos hi.le))).trans
+    (mem_span_singleton.1 <| (forall_coeff_sub_mem_iff y x _ N).2
+      (fun j hj ↦ hy j (Finset.mem_range.2 hj)) i hi)
+
+/-- Reduction modulo an ideal kills a Witt vector exactly when it kills every coordinate. -/
+theorem mem_ker_map_quotient_mkₐ_iff (J : Ideal A) (z : W A) :
+    z ∈ RingHom.ker
+      ((RamifiedWittVector.map (Ideal.Quotient.mkₐ O J) : W A →ₐ[O] W (A ⧸ J)) :
+        W A →+* W (A ⧸ J)) ↔
+      ∀ m, z.coeff m ∈ J := by
+  simp [RingHom.mem_ker, RamifiedWittVector.ext_iff, funext_iff, Ideal.Quotient.eq_zero_iff_mem]
 
 section Topology
 
@@ -205,14 +220,13 @@ variable [TopologicalSpace A] [TopologicalSpace (RamifiedWittVector π A)] {ϖ :
 
 include hI hϖ
 
-/-- If `π = 0` in `A` and the `q`-power map of `A` is surjective, every Witt coordinate is
-continuous from the `(π, [ϖ])`-adic to the `ϖ`-adic topology. -/
-theorem continuous_coeff (hπ : algebraMap O A π = 0) (hA : Function.Surjective fun a : A ↦ a ^ q)
-    (n : ℕ) : Continuous fun x : W A ↦ x.coeff n := by
+/-- If π vanishes in A, every Witt coordinate is continuous for the adic topologies. -/
+theorem continuous_coeff (hπ : algebraMap O A π = 0) (n : ℕ) :
+    Continuous fun x : W A ↦ x.coeff n := by
   rw [IsAdic] at hI hϖ
-  have h := Eq.trans hI (adicTopology_span_algebraMap_self_teichmuller_eq_induced_coeff hπ hA ϖ)
+  have h := hI.le.trans (adicTopology_span_algebraMap_self_teichmuller_le_induced_coeff hπ ϖ)
   rw [← hϖ] at h
-  exact (continuous_apply n).comp (continuous_iff_le_induced.2 h.le)
+  exact (continuous_apply n).comp (continuous_iff_le_induced.2 h)
 
 /-- The zeroth ghost component, which is the zeroth coordinate, is open from the `(π, [ϖ])`-adic to
 the `ϖ`-adic topology when `π = 0` in `A`. -/
@@ -237,10 +251,12 @@ theorem exists_ker_ghostComponent_zero_pow_subset (hπ : algebraMap O A π = 0)
   obtain ⟨n, -, hn⟩ := hI.hasBasis_nhds_zero.mem_iff.1 hU
   refine ⟨n, (SetLike.coe_subset_coe.2 (pow_right_mono (fun x hx ↦ ?_) n)).trans hn⟩
   rw [RingHom.mem_ker, RingHom.coe_coe, ghostComponent_zero] at hx
-  simpa using (mem_span_algebraMap_self_pow_teichmuller_pow_iff hπ hA
-    (ϖ := ϖ) (x := x) (n := 1) (m := 1)).2 fun i hi ↦ by
-      rw [Nat.lt_one_iff.1 hi, hx]
-      exact dvd_zero _
+  have h := mem_span_algebraMap_self_pow_teichmuller_pow_iff hπ hA
+    (ϖ := ϖ) (x := x) (n := 1) (m := 1)
+  rw [pow_one, pow_one] at h
+  refine h.2 fun i hi ↦ ?_
+  rw [Nat.lt_one_iff.1 hi, hx]
+  exact dvd_zero _
 
 /-- If `π = 0` in `A` and the `q`-power map of `A` is surjective, a ramified Witt vector is
 topologically nilpotent for the `(π, [ϖ])`-adic topology exactly when its zeroth coordinate is
@@ -253,49 +269,43 @@ theorem isTopologicallyNilpotent_iff_coeff_zero (hπ : algebraMap O A π = 0)
   refine exists_congr fun k ↦ ?_
   have h := mem_span_algebraMap_self_pow_teichmuller_pow_iff hπ hA
     (ϖ := ϖ) (x := x ^ k) (n := 1) (m := 1)
-  simpa [← ghostComponent_zero, mem_span_singleton] using h
+  simp only [pow_one, Nat.lt_one_iff, forall_eq, pow_zero, one_mul] at h
+  rw [h, mem_span_singleton, ← ghostComponent_zero, map_pow, ghostComponent_zero]
 
 omit hI hϖ
 
 /-- The zeroth ghost component as a continuous algebra map. -/
 noncomputable def ghostComponentZeroContinuousAlgHom
     (hI : IsAdic (span {algebraMap O (W A) π, teichmuller ϖ})) (hϖ : IsAdic (span {ϖ}))
-    (hπA : algebraMap O A π = 0) (hA : Function.Surjective fun a : A ↦ a ^ q) :
+    (hπA : algebraMap O A π = 0) :
     W A →A[O] A :=
-  ⟨ghostComponent 0, (continuous_coeff hI hϖ hπA hA 0).congr fun x ↦ (ghostComponent_zero x).symm⟩
+  ⟨ghostComponent 0, (continuous_coeff hI hϖ hπA 0).congr fun x ↦ (ghostComponent_zero x).symm⟩
 
 /-- The continuous reduction takes the zeroth Witt coordinate. -/
 @[simp]
 theorem ghostComponentZeroContinuousAlgHom_apply
     (hI : IsAdic (span {algebraMap O (W A) π, teichmuller ϖ})) (hϖ : IsAdic (span {ϖ}))
-    (hπA : algebraMap O A π = 0) (hA : Function.Surjective fun a : A ↦ a ^ q)
+    (hπA : algebraMap O A π = 0)
     (x : W A) :
-    ghostComponentZeroContinuousAlgHom hI hϖ hπA hA x = x.coeff 0 :=
+    ghostComponentZeroContinuousAlgHom hI hϖ hπA x = x.coeff 0 :=
   ghostComponent_zero x
 
 /-- The Teichmüller representatives show that the continuous reduction is surjective. -/
 theorem ghostComponentZeroContinuousAlgHom_surjective
     (hI : IsAdic (span {algebraMap O (W A) π, teichmuller ϖ})) (hϖ : IsAdic (span {ϖ}))
-    (hπA : algebraMap O A π = 0) (hA : Function.Surjective fun a : A ↦ a ^ q) :
-    Function.Surjective (ghostComponentZeroContinuousAlgHom hI hϖ hπA hA) :=
+    (hπA : algebraMap O A π = 0) :
+    Function.Surjective (ghostComponentZeroContinuousAlgHom hI hϖ hπA) :=
   fun x ↦ ⟨teichmuller x, by simp⟩
 
-/-- The continuous reduction is open. -/
-theorem isOpenMap_ghostComponentZeroContinuousAlgHom
+/-- The uniformizer reduces to zero. -/
+theorem isTopologicallyNilpotent_reduction_algebraMap
     (hI : IsAdic (span {algebraMap O (W A) π, teichmuller ϖ})) (hϖ : IsAdic (span {ϖ}))
-    (hπA : algebraMap O A π = 0) (hA : Function.Surjective fun a : A ↦ a ^ q) :
-    IsOpenMap (ghostComponentZeroContinuousAlgHom hI hϖ hπA hA) :=
-  isOpenMap_ghostComponent_zero hI hϖ hπA
-
-/-- Every neighbourhood of zero contains a power of the kernel of the continuous reduction. -/
-theorem exists_ker_ghostComponentZeroContinuousAlgHom_pow_subset
-    (hI : IsAdic (span {algebraMap O (W A) π, teichmuller ϖ})) (hϖ : IsAdic (span {ϖ}))
-    (hπA : algebraMap O A π = 0) (hA : Function.Surjective fun a : A ↦ a ^ q)
-    (U : Set (W A)) (hU : U ∈ 𝓝 0) :
-    let f : W A →+* A := (ghostComponentZeroContinuousAlgHom hI hϖ hπA hA).toAlgHom.toRingHom
-    let K : Ideal (W A) := RingHom.ker f
-    ∃ n : ℕ, (↑(K ^ n) : Set (W A)) ⊆ U :=
-  exists_ker_ghostComponent_zero_pow_subset hI hπA hA hU
+    (hπA : algebraMap O A π = 0) :
+    IsTopologicallyNilpotent
+      (ghostComponentZeroContinuousAlgHom hI hϖ hπA
+        (algebraMap O (W A) (algebraMap O O π))) := by
+  rw [Algebra.algebraMap_self_apply, AlgHomClass.commutes, hπA]
+  exact .zero
 
 end Topology
 
