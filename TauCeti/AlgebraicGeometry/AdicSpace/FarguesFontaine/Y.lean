@@ -162,6 +162,11 @@ theorem spaY_subset_spaAnalytic
     spaY p ϖ ⊆ spaAnalytic (⊤ : Subring (WittVector p R)) := fun v hv ↦
   (mem_spaAnalytic_iff_of_isAdic hI ⊤ v).mpr ⟨hv.1, Or.inl hv.2.1⟩
 
+/-- At a point of `𝒴`, every Witt vector has value at most `1`. -/
+theorem vle_one_of_mem_spaY {v : Spv (WittVector p R)} (hv : v ∈ spaY p ϖ)
+    (x : WittVector p R) : v.toValuativeRel.vle x 1 :=
+  ((mem_spa_iff _ v).mp ((mem_spaY_iff p ϖ v).mp hv).1).2 _ (Subring.mem_top _)
+
 /-- **Power comparison on `𝒴`.** At a point `v ∈ 𝒴` of the `(p, [ϖ])`-adic Witt vectors, every
 power `v(p) ^ a` strictly dominates some power `v([ϖ]) ^ b`, and every power `v([ϖ]) ^ a` strictly
 dominates some power `v(p) ^ b`. Both `p` and `[ϖ]` are topologically nilpotent, and `v` is
@@ -180,6 +185,14 @@ theorem exists_pow_vlt_of_mem_spaY
     hcont.exists_pow_vlt_of_isTopologicallyNilpotent
       (IsAdic.isTopologicallyNilpotent_of_mem hI (Ideal.subset_span (by simp)))
       fun h ↦ hϖ (Ideal.IsPrime.mem_of_pow_mem inferInstance a h)⟩
+
+/-- At a point of `𝒴`, some power of each of `[ϖ]` and `p` is strictly dominated by the other. -/
+theorem exists_pow_vlt_and_pow_vlt_of_mem_spaY
+    (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ}))
+    {v : Spv (WittVector p R)} (hv : v ∈ spaY p ϖ) :
+    (∃ b : ℕ, v.toValuativeRel.vlt (teichmuller p ϖ ^ b) (p : WittVector p R)) ∧
+      ∃ b : ℕ, v.toValuativeRel.vlt ((p : WittVector p R) ^ b) (teichmuller p ϖ) := by
+  simpa only [pow_one] using exists_pow_vlt_of_mem_spaY hI hv 1
 
 /-- **Frobenius preserves `𝒴`**: pulling a point of `𝒴` back along a continuous Witt-vector
 Frobenius gives a point of `𝒴`. -/
