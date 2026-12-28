@@ -162,18 +162,14 @@ theorem trivial_trans : (trivial H L).trans P = P := by
 theorem trans_trivial : P.trans (trivial P.form L) = P := by
   refine PureInnerTwist.ext (P := P.trans (trivial P.form L)) (Q := P) rfl ?_ ?_
   · exact heq_of_eq (Iso.refl_trans P.iso)
-  · ext σ : 1
-    rw [P.trans_cocycle_apply (trivial P.form L) σ]
-    simp
+  · exact P.cocycleEquiv_one
 
 /-- A twist followed by its inverse is trivial. -/
 @[simp]
 theorem trans_symm : P.trans P.symm = trivial H L := by
   refine PureInnerTwist.ext (P := P.trans P.symm) (Q := trivial H L) rfl ?_ ?_
   · exact heq_of_eq (Iso.symm_self_id P.iso)
-  · ext σ : 1
-    rw [P.trans_cocycle_apply P.symm σ, P.symm_cocycle_apply σ]
-    simp
+  · exact P.cocycleEquiv.apply_symm_apply 1
 
 /-- An inverse followed by the original twist is trivial. -/
 @[simp]
@@ -191,10 +187,8 @@ theorem symm_trans : P.symm.trans P = trivial P.form L := by
 theorem symm_symm : P.symm.symm = P := by
   refine PureInnerTwist.ext (P := P.symm.symm) (Q := P) rfl ?_ ?_
   · exact heq_of_eq (Iso.symm_symm_eq P.iso)
-  · ext σ : 1
-    calc
-      _ = (mapOver P.iso.inv (P.symm.cocycle σ))⁻¹ := P.symm.symm_cocycle_apply σ
-      _ = P.cocycle σ := by simp
+  · exact P.symm.cocycleEquiv.symm_apply_eq.mpr
+      (congrArg PureInnerTwist.cocycle P.symm_trans).symm
 
 /-- Composition with the pure inner twist `P = (G', ψ, z)`, from the pure inner twists of `G'` to
 those of `G`. It sends an isomorphism `(f, g)` to `(f, ψ⁻¹ g)`. -/
@@ -232,12 +226,6 @@ theorem transFunctor_map_iso {Q R : PureInnerTwist P.form L} (a : Q ⟶ R) :
 theorem transFunctor_map_point {Q R : PureInnerTwist P.form L} (a : Q ⟶ R) :
     Hom.point (P.transFunctor.map a) = mapOver P.iso.inv (Hom.point a) :=
   (rfl)
-
-/-- Composition with a twist is injective on morphisms. -/
-instance : (transFunctor P).Faithful where
-  map_injective {Q R a b} h := hom_ext <| by
-    have h' := congrArg (mapOver P.iso.hom) (congrArg Hom.point h)
-    simpa only [transFunctor_map_point, mapOver_hom_mapOver_inv] using h'
 
 /-- Composing `P` with its inverse and then with `R` gives `R` again. -/
 noncomputable def transSymmTransIso (R : PureInnerTwist H L) : P.trans (P.symm.trans R) ≅ R :=
@@ -320,18 +308,19 @@ theorem transSymmTransNatIso_inv_app (R : PureInnerTwist H L) :
     P.transSymmTransNatIso.inv.app R = (P.transSymmTransIso R).inv :=
   (rfl)
 
+-- Cancellation for `P.symm` has first factor `P.symm.symm.transFunctor`. Transport the
+-- properties of this functor along double inversion, since its source depends on the twist.
+/-- Composition with a twist is injective on morphisms. -/
+instance : (transFunctor P).Faithful := by
+  have h := Functor.Faithful.of_comp_iso (H := 𝟭 (PureInnerTwist P.form L))
+    P.symm.transSymmTransNatIso
+  exact (congrArg (fun T : PureInnerTwist H L ↦ T.transFunctor.Faithful) P.symm_symm).mp h
+
 /-- Every morphism of composite twists comes from a morphism of the second twists. -/
 instance : (transFunctor P).Full := by
-  let F := P.transFunctor
-  -- Fix the source as `H` so both ends of the composite use the same category instance.
-  let G : PureInnerTwist H L ⥤ PureInnerTwist P.form L := P.symm.transFunctor
-  have e : G ⋙ F ≅ 𝟭 (PureInnerTwist H L) := P.transSymmTransNatIso
-  have : (G ⋙ F).Full := Functor.Full.of_iso e.symm
-  have : G.EssSurj := inferInstanceAs (P.symm.transFunctor).EssSurj
-  apply F.full_of_comp_essSurj G
-  intro X Y f
-  obtain ⟨g, hg⟩ := (G ⋙ F).map_surjective (X := X) (Y := Y) f
-  exact ⟨G.map g, (Functor.comp_map G F g).symm.trans hg⟩
+  have h := Functor.Full.of_comp_faithful_iso (H := 𝟭 (PureInnerTwist P.form L))
+    P.symm.transSymmTransNatIso
+  exact (congrArg (fun T : PureInnerTwist H L ↦ T.transFunctor.Full) P.symm_symm).mp h
 
 /-- Composition with a twist is an equivalence of groupoids. -/
 instance : (transFunctor P).IsEquivalence where

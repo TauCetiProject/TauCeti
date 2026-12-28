@@ -55,6 +55,8 @@ sections as polynomial variables, also after evaluation along an algebra map.
   over a locally Noetherian scheme is locally Noetherian.
 * `AlgebraicGeometry.AffineSpace.locallyOfFiniteType_over`: affine space in finitely many
   coordinates over a scheme locally of finite type over `B` is locally of finite type over `B`.
+* `AlgebraicGeometry.AffineSpace.isSeparated_of_isOver`: morphisms over `S` from an affine space
+  over `S` are separated.
 -/
 
 public section
@@ -79,6 +81,15 @@ instance locallyOfFiniteType_over (n : Type u) [Finite n] (S B : Scheme.{u}) [S.
     [LocallyOfFiniteType (S ↘ B)] : LocallyOfFiniteType (𝔸(n; S) ↘ B) := by
   rw [← comp_over (𝔸(n; S) ↘ S) B]
   infer_instance
+
+/-- Morphisms over `S` from an affine space over `S` are separated, for instance the coordinate
+projections. -/
+instance isSeparated_of_isOver {ι : Type u} {S Y : Scheme.{u}} [Y.Over S] (f : 𝔸(ι; S) ⟶ Y)
+    [f.IsOver S] : IsSeparated f :=
+  have : IsSeparated (f ≫ Y ↘ S) := by
+    rw [comp_over]
+    infer_instance
+  .of_comp f (Y ↘ S)
 
 /-- Restricting the coordinates before pulling them back along `homOfVector` gives the
 corresponding restricted entries of the coordinate family. -/
