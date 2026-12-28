@@ -59,6 +59,8 @@ and `N ^ j` maps the part of weight `w + j` isomorphically onto the part of weig
 * `TauCeti.WeilDeligneParameter.isPure_iff_of_N_eq_zero`: without monodromy, purity is purity
   of the geometric Frobenius lifts.
 * `TauCeti.WeilDeligneParameter.Iso.isPure_iff`: purity is invariant under isomorphism.
+* `TauCeti.WeilDeligneParameter.Iso.hasPureGradedPieces_iff`: an isomorphism of parameters carries
+  filtrations with pure graded pieces to filtrations with pure graded pieces.
 * `TauCeti.WeilDeligneParameter.isPure_prod_iff`: a direct sum is pure of weight `w` exactly when
   both summands are.
 * `TauCeti.WeilDeligneParameter.map_N_weightPart_r_le`: the monodromy operator carries the part of
@@ -177,13 +179,10 @@ theorem monodromyFiltration_le_comap_r (D : WeilDeligneParameter E W V deg q) (x
     have hN : D.N = 0 := LinearMap.ext fun v ↦ (D.r.apply_bijective x).injective <| by
       simpa [hc] using LinearMap.congr_fun (D.r_mul_N x) v
     exact Module.End.map_monodromyFiltration_le_of_comp_eq (by simp [hN]) a
-  · let e := LinearMap.GeneralLinearGroup.toLinearEquiv (D.r.toHomUnits x)
-    have he : e.conj D.N = (q : E) ^ (deg x).toAdd • D.N := by
-      rw [← D.conj_N]
-      ext v
-      simp [e, LinearEquiv.conj_apply_apply, ← LinearEquiv.coe_inv,
-        ← LinearMap.GeneralLinearGroup.toLinearEquiv_inv, ← map_inv]
-    exact (D.N.map_monodromyFiltration_of_conj_eq_smul e hc he a).le
+  · -- Otherwise `r(x)` intertwines `N` with a nonzero multiple of `N`, with the same filtration.
+    refine (Module.End.map_monodromyFiltration_le_of_comp_eq (N' := (q : E) ^ (deg x).toAdd • D.N)
+      ?_ a).trans_eq (by rw [D.N.monodromyFiltration_smul hc])
+    rw [← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp, D.r_mul_N, smul_mul_assoc]
 
 /-- **Purity on cyclic subgroups.** For `f ≠ 0`, a parameter is pure of weight `w` exactly when for
 every geometric Frobenius lift `Φ` its restriction to `ℤ` along `n ↦ Φ ^ (f n)`, a parameter for
@@ -414,6 +413,27 @@ theorem HasPureGradedPieces.le_comap_N (h : D.HasPureGradedPieces Fil) (i : ℤ)
 theorem HasPureGradedPieces.isPure_gradedPiece (h : D.HasPureGradedPieces Fil) (i : ℤ) :
     (D.gradedPiece Fil h.le_comap_r h.le_comap_N i).IsPure i :=
   h.choose_spec.choose_spec i
+
+/-- An isomorphism of parameters carries a filtration with pure graded pieces to one with pure
+graded pieces. -/
+theorem HasPureGradedPieces.of_iso (h : D.HasPureGradedPieces Fil)
+    {D' : WeilDeligneParameter E W V' deg q} (f : Iso D D') {Fil' : ℤ → Submodule E V'}
+    (hf : ∀ i, (Fil i).map (f.toLinearEquiv : V →ₗ[E] V') = Fil' i) :
+    D'.HasPureGradedPieces Fil' := by
+  refine (hasPureGradedPieces_iff (fun w i ↦ ?_) fun i ↦ ?_).2 fun i ↦
+    (f.gradedPieceCongr hf i).isPure_iff.1 (h.isPure_gradedPiece i)
+  · rw [← hf, ← Submodule.map_le_iff_le_comap, ← Submodule.map_comp, ← f.comp_r, Submodule.map_comp]
+    exact Submodule.map_mono (Submodule.map_le_iff_le_comap.2 (h.le_comap_r w i))
+  · rw [← hf, ← Submodule.map_le_iff_le_comap, ← Submodule.map_comp, ← f.comp_N, Submodule.map_comp]
+    exact Submodule.map_mono (Submodule.map_le_iff_le_comap.2 (h.le_comap_N i))
+
+/-- **Having pure graded pieces is invariant under isomorphism**, if the isomorphism carries one
+filtration to the other. -/
+theorem Iso.hasPureGradedPieces_iff {D' : WeilDeligneParameter E W V' deg q} (f : Iso D D')
+    {Fil' : ℤ → Submodule E V'} (hf : ∀ i, (Fil i).map (f.toLinearEquiv : V →ₗ[E] V') = Fil' i) :
+    D.HasPureGradedPieces Fil ↔ D'.HasPureGradedPieces Fil' :=
+  ⟨fun h ↦ h.of_iso f hf, fun h ↦ h.of_iso f.symm fun i ↦ by
+    rw [Iso.symm_toLinearEquiv]; exact (Submodule.map_symm_eq_iff _).2 (hf i)⟩
 
 /-- A geometric Frobenius lift is mixed on a parameter that has a finite filtration with pure graded
 pieces. -/

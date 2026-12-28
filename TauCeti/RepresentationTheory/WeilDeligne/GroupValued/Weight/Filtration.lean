@@ -247,8 +247,9 @@ omit [TopologicalSpace W] in
 private theorem mapDomain_leviTwist (l : H →ₐc[E] LaurentPolynomial E) (s : Eˣ) (w : W) :
     mapDomain (Bialgebra.Quotient.mkBialgHom (leviDefiningHopfIdeal l).toIdeal)
       (leviTwist l deg s w : WithConv (_ →ₐ[E] E)) =
-        pointsHom E l (((zpowersHom Eˣ s⁻¹).comp deg) w) :=
-  l.mapDomain_mkBialgHom_pointsHom_leviCocharacter _
+        pointsHom E l (((zpowersHom Eˣ s⁻¹).comp deg) w) := by
+  rw [leviTwist, MonoidHom.comp_assoc, MonoidHom.comp_apply, MonoidHom.codRestrict_apply,
+    l.mapDomain_mkBialgHom_pointsHom_leviCocharacter]
 
 variable [SeparatelyContinuousMul W]
 
@@ -383,13 +384,13 @@ private theorem hasPureGradedPieces_weightFiltration_aux
     (hH : Coalgebra.IsLinearlyReductive.{u, u, u} E H) (hq : 1 < q)
     (hV : Comodule.IsFaithful (k := E) (H := H) (V := V))
     (h : (D.algebraicComp V).HasPureGradedPieces fun i ↦ l.weightFiltration V (-i))
-    (hφ : ∀ w, D.φ w ∈ parabolic E l)
-    (hN : D.N ∈ (parabolicDefiningHopfIdeal l).lieSubalgebra (B := E))
     (hdeg : IsOpen (deg.ker : Set W)) {s : Eˣ} (hs : IsWeilNumber (q : ℝ) 1 (s : E))
     (M : Type*) [AddCommGroup M] [Module E M] [Comodule E H M] [FiniteDimensional E M] :
     (D.algebraicComp M).HasPureGradedPieces fun i ↦ l.weightFiltration M (-i) := by
-  have hpure := (isPure_twistedLimit_algebraicComp_iff (hφ := hφ) (hN := hN) (hdeg := hdeg) hs).2
-    h.isPure_gradedPiece
+  have hpure := (isPure_twistedLimit_algebraicComp_iff
+    (hφ := φ_mem_parabolic_of_hasPureGradedPieces hV h)
+    (hN := N_mem_lieSubalgebra_of_hasPureGradedPieces hV h) (hdeg := hdeg) hs).2
+      h.isPure_gradedPiece
   exact (WeilDeligneParameter.hasPureGradedPieces_iff _ _).2
     ((isPure_twistedLimit_algebraicComp_iff hs).1
       (((isPure_iff_of_isFaithful hH hq hV).2 hpure).isPure_algebraicComp M))
@@ -422,9 +423,8 @@ theorem hasPureGradedPieces_weightFiltration
     (h.isPure_gradedPiece i) Φ hΦ
   simp only [WeilDeligneParameter.restrict_gradedPiece, restrict_algebraicComp] at hpure ⊢
   exact (hasPureGradedPieces_weightFiltration_aux hH (Nat.one_lt_pow two_ne_zero hq) hV
-    ((WeilDeligneParameter.hasPureGradedPieces_iff _ _).2 hpure)
-    (fun _ ↦ by rw [restrict_φ_apply]; exact hφ _) (by rwa [restrict_N])
-    (isOpen_discrete _) hs M).isPure_gradedPiece i
+    ((WeilDeligneParameter.hasPureGradedPieces_iff _ _).2 hpure) (isOpen_discrete _) hs
+    M).isPure_gradedPiece i
 
 end Faithful
 

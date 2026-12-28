@@ -89,6 +89,11 @@ the weight parts of `φ` to be such a grading.
 * `TauCeti.isGradedPure_biSup_le`: an endomorphism pure of weight `k` on each piece `Vₖ` of a
   grading is pure of weight `w` on the graded pieces of `a ↦ ⨆_{k ≤ w + a} Vₖ`.
 * `TauCeti.isGradedPure_biSup_le_iff`: for independent pieces `Vₖ` the converse holds too.
+* `TauCeti.eventually_biSup_weightPart_eq_bot`,
+  `TauCeti.IsMixed.eventually_biSup_weightPart_eq_top`,
+  `TauCeti.IsMixed.finrank_gradedPiece_biSup_weightPart`: the filtration `a ↦ ⨆_{k ≤ a}` of the
+  weight parts of a mixed endomorphism runs from `0` to everything, and the dimensions of its graded
+  pieces are the multiplicities of the weights.
 * `TauCeti.IsSl2TripleOrZero.isGradedPure_monodromyFiltration_iff`: for an `sl₂` triple `(h, e, f)`
   of endomorphisms, purity of weight `w` on the monodromy filtration of `f` is purity of weight
   `w + j` on the eigenspace of `h` for every integer `j`.
@@ -661,6 +666,41 @@ theorem isGradedPure_biSup_le_iff (hG : iSupIndep G) (hφ : ∀ k, G k ≤ (G k)
       ((Submodule.Subquotient.mk_eq_zero_iff (Submodule.inclusion hmem x)).1 hx))
   · simp only [LinearMap.comp_apply, Submodule.mkQ_apply, GradedPiece.map_mk]
     exact congrArg _ (Subtype.ext (by simp))
+
+open Filter in
+/-- The filtration of an endomorphism by its weights starts at `0`. -/
+theorem eventually_biSup_weightPart_eq_bot :
+    ∀ᶠ a : ℤ in atBot, ⨆ k ≤ a, weightPart q k φ = ⊥ := by
+  obtain ⟨c, hc⟩ := (WellFoundedGT.finite_ne_bot_of_iSupIndep
+    (iSupIndep_weightPart (q := q) (F := φ))).bddBelow
+  filter_upwards [eventually_lt_atBot c] with a ha
+  exact iSup₂_eq_bot.2 fun k hk ↦ by_contra fun h ↦ (hc h).not_gt (hk.trans_lt ha)
+
+open Filter in
+/-- The filtration of a mixed endomorphism by its weights ends at the whole space. -/
+theorem IsMixed.eventually_biSup_weightPart_eq_top (h : IsMixed q φ) :
+    ∀ᶠ a : ℤ in atTop, ⨆ k ≤ a, weightPart q k φ = ⊤ := by
+  obtain ⟨c, hc⟩ := (WellFoundedGT.finite_ne_bot_of_iSupIndep
+    (iSupIndep_weightPart (q := q) (F := φ))).bddAbove
+  filter_upwards [eventually_ge_atTop c] with a ha
+  refine top_unique ((iSup_weightPart_eq_top fun _ hα ↦
+    h.exists_isWeilNumber_of_mem_aroots hα).ge.trans (iSup_le fun k ↦ ?_))
+  by_cases hk : weightPart q k φ = ⊥
+  · exact hk.trans_le bot_le
+  · exact le_iSup₂_of_le k ((hc hk).trans ha) le_rfl
+
+/-- The graded piece of degree `a` of the filtration of a mixed endomorphism by its weights has
+dimension the multiplicity of the weight `a`. -/
+theorem IsMixed.finrank_gradedPiece_biSup_weightPart (h : IsMixed q φ) (a : ℤ) :
+    finrank K (GradedPiece (fun a ↦ ⨆ k ≤ a, weightPart q k φ) a) =
+      (weightMultiset q φ).count a := by
+  obtain ⟨b, hb⟩ := (eventually_biSup_weightPart_eq_bot (q := q) (φ := φ)).exists
+  obtain ⟨c, hc⟩ := h.eventually_biSup_weightPart_eq_top.exists
+  have hpure : IsGradedPure q 0 (fun a ↦ ⨆ k ≤ a, weightPart q k φ) φ := by
+    simpa only [zero_add] using isGradedPure_biSup_le (w := 0) (fun _ ↦ weightPart_le_comap)
+      fun _ ↦ isPure_restrict_weightPart
+  rw [← hpure.count_weightMultiset_add (fun _ _ hab ↦ biSup_mono fun _ hk ↦ hk.trans hab) hb hc,
+    zero_add]
 
 attribute [local instance 100] LieRing.ofAssociativeRing in
 /-- **Purity on the monodromy filtration of an `sl₂` triple.** Let `(h, e, f)` be an `sl₂` triple of

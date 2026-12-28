@@ -335,6 +335,7 @@ theorem mapDomain_codRestrict_φ (D : GroupWeilDeligneParameter E W H deg q)
     (hf : Function.Surjective f) (hφ : ∀ w, D.φ w ∈ (BialgHom.mapDomain (A := E) f).range)
     (hN : D.N ∈ Set.range (derivationComp (B := E) f)) (w : W) :
     BialgHom.mapDomain f ((D.codRestrict hf hφ hN).φ w) = D.φ w :=
+  -- By definition, `(D.codRestrict hf hφ hN).φ w` is the preimage of `D.φ w` under `mapDomain f`.
   MonoidHom.apply_ofInjective_symm
     (BialgHom.mapDomain_injective_of_surjective (A := E) f hf) ⟨D.φ w, hφ w⟩
 
@@ -345,6 +346,7 @@ theorem derivationComp_codRestrict_N (D : GroupWeilDeligneParameter E W H deg q)
     (hf : Function.Surjective f) (hφ : ∀ w, D.φ w ∈ (BialgHom.mapDomain (A := E) f).range)
     (hN : D.N ∈ Set.range (derivationComp (B := E) f)) :
     derivationComp f (D.codRestrict hf hφ hN).N = D.N :=
+  -- By definition, `(D.codRestrict hf hφ hN).N` is a chosen preimage of `D.N`.
   hN.choose_spec
 
 /-- The image in the ambient group of the restriction of a parameter to a closed subgroup is the

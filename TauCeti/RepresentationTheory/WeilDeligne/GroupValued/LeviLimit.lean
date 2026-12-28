@@ -120,9 +120,10 @@ theorem limit_φ (w : W) : (D.limit l hφ hN).φ w = Cocharacter.limit E l ⟨D.
   refine WithConv.ext (AlgHom.ext fun h ↦ ?_)
   rw [limit_apply_eq_coeff_conjugate, coeff_conjugate, Subtype.coe_mk,
     ← D.mapDomain_parabolicCodRestrict_φ l hφ hN w, limit, leviLimit]
+  have h₀ := l.parabolicLimitToLeviCoordinateMap_mk h
+  rw [CommHopfAlgCat.hom_mkQuotient, CommHopfAlgCat.hom_mkQuotient] at h₀
   simp only [map_φ, mapDomain_apply_apply]
-  exact congrArg ((D.parabolicCodRestrict l hφ hN).φ w).ofConv
-    (l.parabolicLimitToLeviCoordinateMap_mk h)
+  rw [h₀]
 
 /-- The monodromy of the limit is the image of `N` under the differential of the limit
 homomorphism. -/
@@ -131,8 +132,10 @@ theorem limit_N : (D.limit l hφ hN).N = parabolicLimitLieHom l ⟨D.N, hN⟩ :=
   refine Derivation.ext fun h ↦ ?_
   rw [parabolicLimitLieHom_apply_apply, Subtype.coe_mk,
     ← D.derivationComp_parabolicCodRestrict_N l hφ hN, limit, leviLimit]
-  simp only [map_N, derivationComp_apply]
-  exact congrArg (D.parabolicCodRestrict l hφ hN).N (l.parabolicLimitToLeviCoordinateMap_mk h)
+  have h₀ := l.parabolicLimitToLeviCoordinateMap_mk h
+  rw [CommHopfAlgCat.hom_mkQuotient, CommHopfAlgCat.hom_mkQuotient] at h₀
+  simp only [map_N, derivationComp_apply, BialgHom.coe_toAlgHom]
+  exact congrArg _ h₀
 
 -- This is not a `simp` lemma: `BialgHom.mapDomain_apply` rewrites the left-hand side first.
 /-- In `G`, the homomorphism of the limit with values in `Z(l)` sends `w` to the limit of the point
