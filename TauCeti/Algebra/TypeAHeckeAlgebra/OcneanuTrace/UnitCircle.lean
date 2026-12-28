@@ -159,7 +159,7 @@ private theorem eq_q_or_eq_neg_inv_of_sq_le_one {r : ℝ} (hr₀ : 0 < r) (hr₁
   have hd₂ : ocneanuTrace ℂ q z (d ^ 2) = 0 := by
     simpa only [τ, StarPositiveFunctional.mk_apply, star_one, one_mul] using
       (τ.apply_star_mul_self_eq_zero_iff _).mp h₄' 1
-  rw [smul_pow, map_smul, ocneanuTrace_T_sub_T_sq, smul_eq_mul] at hd₂
+  rw [smul_pow, map_smul, ocneanuTrace_T_sub_T_sq _ zero_ne_one, smul_eq_mul] at hd₂
   have hz : (z - q) * (z + ↑q⁻¹) = 0 := by simpa [hc₀] using hd₂
   exact (mul_eq_zero.1 hz).imp sub_eq_zero.1 eq_neg_of_add_eq_zero_left
 
