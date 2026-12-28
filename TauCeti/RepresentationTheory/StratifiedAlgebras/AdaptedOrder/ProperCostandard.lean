@@ -45,6 +45,7 @@ theorem IsAdapted.properCostandardSubmodule_eq_of_le_of_lt_le (h : IsAdapted D) 
     @properCostandardSubmodule R _ I r.toLT L E ι i =
       @properCostandardSubmodule R _ I s.toLT L E ι i := by
   have := h.isIso_pseudocostandardComparison (r := r) i hu hess hmono hE
-  exact properCostandardSubmodule_eq_of_isIso_pseudocostandardComparison (r := r) ι i s hle hlt hι
+  exact properCostandardSubmodule_eq_of_isIso_pseudocostandardComparison (r := r) ι i s.lt
+    (fun j hj ↦ hlt j i hj) (fun j hij hji ↦ ((s.lt_iff_le_not_ge j i).mp hji).2 (hle i j hij)) hι
 
 end TauCeti.StratifiedAlgebras
