@@ -60,9 +60,13 @@ theorem exists_mul_map_eq_of_isLocallyConstant_specialLinearGroup_cocycle {k L n
   obtain ⟨Z, hZ⟩ := hY
   refine ⟨Z, fun g ↦ SpecialLinearGroup.toGL_injective ?_⟩
   have hD : GeneralLinearGroup.map (MulSemiringAction.toRingHom Gal(L/k) L g) D = D := by
-    ext a b
-    simp [D, Pi.mulSingle_apply]
-    split_ifs <;> simp [hdet]
+    let φ := Units.map (MulSemiringAction.toRingHom Gal(L/k) L g : L →* L)
+    have hφ : φ X.det = X.det := by
+      apply Units.ext
+      simpa [φ] using hdet g
+    dsimp only [D]
+    rw [TauCeti.map_diagGL, ← Pi.mulSingle_op (M := fun _ : n ↦ Lˣ) (N := fun _ ↦ Lˣ)
+      (fun _ ↦ φ) (fun _ ↦ map_one φ) i X.det⁻¹, map_inv, hφ]
   simp only [map_mul, SpecialLinearGroup.toGL_map, hZ, Y, hD, ← mul_assoc, hX]
 
 end TauCeti.GaloisDescent

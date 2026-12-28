@@ -9,9 +9,9 @@ public import Mathlib.Algebra.Ring.Action.Basic
 public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 public import Mathlib.Topology.LocallyConstant.Basic
-import Mathlib.LinearAlgebra.Matrix.Basis
 import TauCeti.Algebra.Ring.Action.End
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 import TauCeti.RepresentationTheory.GaloisDescent.FiniteIndex
 import TauCeti.RepresentationTheory.GaloisDescent.Span
 
@@ -85,10 +85,9 @@ private theorem twistedRepresentation_smul (R : Type*) [CommRing R] [Algebra R L
       c g * GeneralLinearGroup.map (MulSemiringAction.toRingHom G L g) (c h))
     (g : G) (a : L) (v : n → L) :
     twistedRepresentation R hc g (a • v) = (g • a) • twistedRepresentation R hc g v := by
-  rw [twistedRepresentation_apply, twistedRepresentation_apply, ← mulVec_smul]
-  congr 1
-  ext i
-  simp
+  simpa only [twistedRepresentation_apply, Matrix.mulVecSemilinear_apply, Function.comp_def,
+    MulSemiringAction.toRingHom_apply, Pi.smul_def] using
+    ((c g : Matrix n n L).mulVecSemilinear (MulSemiringAction.toRingHom G L g)).map_smulₛₗ a v
 
 /-- If the invariant vectors of the twisted action span `n → L`, the cocycle is a coboundary: a
 basis of invariant vectors gives the columns of the required matrix. -/

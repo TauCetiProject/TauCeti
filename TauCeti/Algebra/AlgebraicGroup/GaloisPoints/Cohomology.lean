@@ -228,10 +228,7 @@ theorem MulEquiv.subsingleton_nonabelianH1_galoisPoints {A B : Type*} [Semiring 
   let e' : GaloisPoints k A L ≃* B := (GaloisPoints.equiv k A L).symm.trans e
   have he' (σ : L ≃ₐ[k] L) (x : GaloisPoints k A L) : e' (σ • x) = φ σ (e' x) := by
     simp only [e', MulEquiv.trans_apply, GaloisPoints.equiv_symm_smul, he]
-  suffices H : ∀ f : NonabelianH1.Cocycle (L ≃ₐ[k] L) (GaloisPoints k A L),
-      NonabelianH1.mk f = 1 from
-    ⟨fun x y ↦ x.induction_on fun f ↦ y.induction_on fun g ↦ by rw [H, H]⟩
-  intro f
+  refine subsingleton_of_forall_eq 1 fun c ↦ c.induction_on fun f ↦ ?_
   obtain ⟨X, hX⟩ := h (fun σ ↦ e' (f σ))
     ((IsLocallyConstant.iff_continuous _).2 f.continuous |>.comp e')
     fun σ τ ↦ by rw [f.apply_mul, map_mul, he']
