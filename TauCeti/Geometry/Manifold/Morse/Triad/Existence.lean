@@ -357,15 +357,12 @@ private theorem exists_extended_of_approximation
     refine (hgc.tsupport_extend_zero_subset continuous_subtypeVal).trans ?_
     rintro y ⟨x, hxT, rfl⟩
     exact fun hxU ↦ hgs hxT (hC.ge (subset_closure hxU))
-  have hδsmooth : ContMDiff I 𝓘(ℝ) ∞ δ :=
-    ContMDiff.extend_zero_of_tsupport_subset_interior I
-      (g.contMDiff.sub (f₀.contMDiff.comp I.contMDiff_subtypeVal_interior))
-      (hδsupp.trans hKint)
+  have hδsmooth : ContMDiff I 𝓘(ℝ) ∞ δ := ContMDiff.extend_zero_of_tsupport_subset_interior I
+    (g.contMDiff.sub (f₀.contMDiff.comp I.contMDiff_subtypeVal_interior)) (hδsupp.trans hKint)
   let f : M → ℝ := f₀ + δ
   have hfs : ContMDiff I 𝓘(ℝ) ∞ f := f₀.contMDiff.add hδsmooth
   have hf_int (x : I.interior M) : f (x : M) = g x := by
-    simp only [f, δ, Pi.add_apply, Subtype.val_injective.extend_apply]
-    ring
+    simp only [f, δ, Pi.add_apply, Subtype.val_injective.extend_apply]; ring
   have hfU : EqOn f f₀ U := by
     intro x hxU
     have hδx : δ x = 0 := image_eq_zero_of_notMem_tsupport fun hxT ↦ hδsupp hxT hxU
@@ -382,9 +379,7 @@ private theorem exists_extended_of_approximation
     exact hfU hxU
   refine ⟨⟨f, hfs⟩, hf.of_eventuallyEq_nhdsSet_boundary_of_mapsTo_interior_Ioo
     hV hfs heq hgval', hfm, ?_⟩
-  have hfd : (fun y ↦ f y - f₀ y) = δ := by
-    funext y
-    simp [f]
+  have hfd : (fun y ↦ f y - f₀ y) = δ := by funext y; simp [f]
   have hs : tsupport δ ⊆ I.interior M := hδsupp.trans hKint
   rw [← hfd] at hs
   simpa only [ContMDiffMap.coeFn_mk] using hs
