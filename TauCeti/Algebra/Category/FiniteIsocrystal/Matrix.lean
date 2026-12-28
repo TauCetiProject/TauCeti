@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.IsomorphismClasses
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
+public import TauCeti.LinearAlgebra.Matrix.TwistedCommutant
 
 /-!
 # Finite isocrystals and twisted conjugacy classes of matrices
@@ -31,6 +32,8 @@ When `L` is the completion of the maximal unramified extension of a nonarchimede
 * `TauCeti.FiniteIsocrystal.isoOfMatrix`: a finite isocrystal is isomorphic to the one defined by
   the matrix of its Frobenius.
 * `TauCeti.FiniteIsocrystal.isoEquivGL`: isomorphisms of finite isocrystals as invertible matrices.
+* `TauCeti.FiniteIsocrystal.endAlgEquivTwistedCommutant`: the endomorphism algebra of a finite
+  isocrystal as an algebra of matrices.
 * `TauCeti.FiniteIsocrystal.IsoClassesOfRank σ n`: the isomorphism classes of finite isocrystals of
   rank `n`.
 * `TauCeti.FiniteIsocrystal.twistedConjClassesEquiv`: the bijection between `σ`-conjugacy classes
@@ -137,6 +140,56 @@ theorem nonempty_iso_iff_mk_frobeniusMatrix_eq (e : Basis ι L D) (e' : Basis ι
   simpa only [frobeniusEquiv_apply, frobeniusMatrix] using
     LinearEquiv.exists_forall_apply_eq_iff_mk_toMatrixGLₛₗ_eq (Φ := D.frobeniusEquiv)
       (Ψ := D'.frobeniusEquiv) e e'
+
+/-- The matrix in the basis `e` of the linear map underlying an endomorphism of a finite isocrystal,
+as a homomorphism of algebras. -/
+private def endToMatrix (e : Basis ι L D) : End D →ₐ[E] Matrix ι ι L where
+  __ := (LinearMap.toMatrixAlgEquiv e).toRingEquiv.toRingHom.comp D.endRingHom
+  commutes' c := (congrArg (LinearMap.toMatrixAlgEquiv e) (D.endRingHom_algebraMap c)).trans <|
+    ((LinearMap.toMatrixAlgEquiv e).commutes _).trans
+      (IsScalarTower.algebraMap_apply E L (Matrix ι ι L) c).symm
+
+private theorem endToMatrix_apply (e : Basis ι L D) (f : End D) :
+    endToMatrix e f = LinearMap.toMatrix e e f.asHom.hom :=
+  congrArg (LinearMap.toMatrixAlgEquiv e) (D.endRingHom_apply f)
+
+private theorem endToMatrix_injective (e : Basis ι L D) : Function.Injective (endToMatrix e) :=
+  (LinearMap.toMatrixAlgEquiv e).injective.comp D.endRingHom_injective
+
+private theorem range_endToMatrix (e : Basis ι L D) :
+    (endToMatrix e).range =
+      Matrix.twistedCommutant (σ : L →ₐ[E] L) (D.frobeniusMatrix e : Matrix ι ι L) := by
+  ext g
+  obtain ⟨g, rfl⟩ := (LinearMap.toMatrix e e).surjective g
+  rw [Matrix.mem_twistedCommutant_iff, coe_frobeniusMatrix]
+  refine Iff.trans ?_ (LinearMap.forall_map_apply_eq_iff_toMatrix_mul_eq (Φ := D.frobenius) g)
+  rw [← mem_range_endRingHom]
+  exact exists_congr fun f ↦ (LinearMap.toMatrixAlgEquiv e).injective.eq_iff
+
+/-- Let `A` be the matrix of the Frobenius of a finite isocrystal `D` in the basis `e`. Taking
+matrices in `e` identifies the endomorphism algebra of `D` with the algebra of all matrices `G` with
+`G A = A σ(G)`. For the isomorphisms, see `FiniteIsocrystal.isoEquivGL`. -/
+def endAlgEquivTwistedCommutant (e : Basis ι L D) {A : GL ι L} (h : D.frobeniusMatrix e = A) :
+    End D ≃ₐ[E] Matrix.twistedCommutant (σ : L →ₐ[E] L) (A : Matrix ι ι L) :=
+  (AlgEquiv.ofInjective _ (endToMatrix_injective e)).trans
+    (Subalgebra.equivOfEq _ _ (h ▸ range_endToMatrix e))
+
+/-- The matrix attached to an endomorphism is the matrix of its underlying linear map. -/
+@[simp]
+theorem coe_endAlgEquivTwistedCommutant_apply (e : Basis ι L D) {A : GL ι L}
+    (h : D.frobeniusMatrix e = A) (f : End D) :
+    (endAlgEquivTwistedCommutant e h f : Matrix ι ι L) = LinearMap.toMatrix e e f.asHom.hom := by
+  rw [endAlgEquivTwistedCommutant, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
+    AlgEquiv.ofInjective_apply, endToMatrix_apply]
+
+/-- The endomorphism attached to a matrix `G` is the linear map with matrix `G`. -/
+@[simp]
+theorem endAlgEquivTwistedCommutant_symm_apply_asHom_hom (e : Basis ι L D) {A : GL ι L}
+    (h : D.frobeniusMatrix e = A) (G) :
+    ((endAlgEquivTwistedCommutant e h).symm G).asHom.hom =
+      Matrix.toLin e e (G : Matrix ι ι L) := by
+  rw [← (LinearMap.toMatrix e e).injective.eq_iff, ← coe_endAlgEquivTwistedCommutant_apply e h,
+    AlgEquiv.apply_symm_apply, LinearMap.toMatrix_toLin]
 
 end FrobeniusMatrix
 
