@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.FieldTheory.KummerExtension
+import TauCeti.Algebra.Group.PowMonoidHom
 import TauCeti.FieldTheory.Kummer.Character
 import TauCeti.RingTheory.RootsOfUnity.PowFiber
 import TauCeti.Algebra.Polynomial.XPow.SubC
@@ -203,14 +204,9 @@ theorem _root_.IntermediateField.mem_comap_range_powMonoidHom_iff {K M : Type*} 
     [Field M] [Algebra K M] {n : ℕ} {L : IntermediateField K M} {a : Kˣ} :
     a ∈ (powMonoidHom n : Lˣ →* Lˣ).range.comap (Units.map (algebraMap K L : K →* L)) ↔
       ∃ y ∈ L, y ^ n = algebraMap K M a := by
-  refine ⟨fun ⟨u, hu⟩ ↦ ⟨((u : L) : M), (u : L).property, ?_⟩, fun ⟨y, hyL, hy⟩ ↦ ?_⟩
-  · simpa using congrArg (fun v : Lˣ ↦ ((v : L) : M)) hu
-  · rcases eq_or_ne n 0 with rfl | hn
-    · exact ⟨1, Units.ext (Subtype.ext (by simpa using hy))⟩
-    have : NeZero n := ⟨hn⟩
-    have hy0 : (⟨y, hyL⟩ : L) ≠ 0 :=
-      fun h0 ↦ ne_zero_of_pow_eq_algebraMap hy (congrArg Subtype.val h0)
-    exact ⟨Units.mk0 _ hy0, Units.ext (Subtype.ext (by simpa using hy))⟩
+  rw [Subgroup.mem_comap, ← QuotientGroup.eq_one_iff,
+    powMonoidHom_range_mk_eq_one_iff_exists_pow]
+  simp [Subtype.ext_iff, Subtype.exists]
 
 /-- If the base field contains the `n`-th roots of unity and `a` has an `n`-th root in a
 `K`-algebra `R` mapping to `M`, then every `n`-th root of `a` in `M` comes from `R`. -/
