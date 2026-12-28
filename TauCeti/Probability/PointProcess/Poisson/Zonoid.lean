@@ -22,7 +22,7 @@ absolutely homogeneous and, for `γ ≥ 0` and `φ`-integrable identity, subaddi
 always closed, convex and centrally symmetric, compact in finite dimension, and it contains the
 origin for `γ ≥ 0`. In a real Hilbert space, for `γ ≥ 0` and `φ`-integrable identity, its support
 function is `h_Π`; the identity is integrable for instance for a directional law in finite
-dimension.
+dimension with the Borel measurable structure.
 
 ## Main definitions
 
@@ -32,7 +32,9 @@ dimension.
 
 * `TauCeti.zonoidSupport_neg`, `TauCeti.zonoidSupport_smul`, `TauCeti.zonoidSupport_add_le`,
   `TauCeti.abs_zonoidSupport_le`: the function `h_Π` is even, absolutely homogeneous,
-  subadditive for `γ ≥ 0`, and bounded by a multiple of the norm; `TauCeti.zonoidSupport_zero` and
+  subadditive for `γ ≥ 0` and integrable absolute projections, and bounded by a multiple of the
+  norm when the norm is integrable. In particular, `Integrable id φ` suffices for both in a
+  normed space. `TauCeti.zonoidSupport_zero` and
   `TauCeti.zonoidSupport_nonneg` give its value at `0` and its sign.
 * `TauCeti.convex_associatedZonoid`, `TauCeti.isClosed_associatedZonoid`,
   `TauCeti.isCompact_associatedZonoid`, `TauCeti.neg_associatedZonoid`,
@@ -61,26 +63,26 @@ section SeminormedSpace
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   {γ : ℝ} {φ : Measure E}
 
-/-! ### The support function -/
+/-! ### The integral formula -/
 
-/-- The support function of the associated zonoid vanishes at the origin. -/
+/-- `zonoidSupport γ φ` vanishes at the origin. -/
 @[simp]
 theorem zonoidSupport_zero (γ : ℝ) (φ : Measure E) : zonoidSupport γ φ 0 = 0 := by
   simp [zonoidSupport_def]
 
-/-- The support function of the associated zonoid is even. -/
+/-- `zonoidSupport γ φ` is even. -/
 @[simp]
 theorem zonoidSupport_neg (γ : ℝ) (φ : Measure E) (u : E) :
     zonoidSupport γ φ (-u) = zonoidSupport γ φ u := by
   simp [zonoidSupport_def]
 
-/-- The support function of the associated zonoid is absolutely homogeneous. -/
+/-- `zonoidSupport γ φ` is absolutely homogeneous. -/
 theorem zonoidSupport_smul (γ : ℝ) (φ : Measure E) (c : ℝ) (u : E) :
     zonoidSupport γ φ (c • u) = |c| * zonoidSupport γ φ u := by
   simp only [zonoidSupport_def, real_inner_smul_left, abs_mul, integral_const_mul]
   ring
 
-/-- The support function of the associated zonoid is nonnegative for `γ ≥ 0`. -/
+/-- `zonoidSupport γ φ` is nonnegative for `γ ≥ 0`. -/
 theorem zonoidSupport_nonneg (hγ : 0 ≤ γ) (φ : Measure E) (u : E) : 0 ≤ zonoidSupport γ φ u := by
   rw [zonoidSupport_def]
   exact mul_nonneg (by positivity) (integral_nonneg fun _ ↦ abs_nonneg _)
@@ -100,17 +102,18 @@ theorem associatedZonoid_def (γ : ℝ) (φ : Measure E) :
 
 /-- A point lies in the associated zonoid exactly when its inner products are bounded by
 `zonoidSupport γ φ`. -/
+@[simp]
 theorem mem_associatedZonoid_iff {x : E} :
     x ∈ associatedZonoid γ φ ↔ ∀ u, ⟪x, u⟫ ≤ zonoidSupport γ φ u :=
   Iff.rfl
 
 /-- The associated zonoid is convex. -/
 theorem convex_associatedZonoid (γ : ℝ) (φ : Measure E) : Convex ℝ (associatedZonoid γ φ) :=
-  Set.convex_setOf_forall_inner_le _
+  convex_setOf_forall_inner_le _
 
 /-- The associated zonoid is closed. -/
 theorem isClosed_associatedZonoid (γ : ℝ) (φ : Measure E) : IsClosed (associatedZonoid γ φ) :=
-  Set.isClosed_setOf_forall_inner_le _
+  isClosed_setOf_forall_inner_le _
 
 /-- The associated zonoid is centrally symmetric. -/
 @[simp]
@@ -125,6 +128,35 @@ theorem neg_associatedZonoid (γ : ℝ) (φ : Measure E) :
 theorem zero_mem_associatedZonoid (hγ : 0 ≤ γ) (φ : Measure E) : 0 ∈ associatedZonoid γ φ :=
   mem_associatedZonoid_iff.2 fun u ↦ by simpa using zonoidSupport_nonneg hγ φ u
 
+/-- The associated zonoid is compact in finite dimension, for every measure `φ` and every `γ`. -/
+theorem isCompact_associatedZonoid [FiniteDimensional ℝ E] (γ : ℝ) (φ : Measure E) :
+    IsCompact (associatedZonoid γ φ) :=
+  isCompact_setOf_forall_inner_le _
+
+/-! ### Integrable directions -/
+
+/-- For `γ ≥ 0`, `zonoidSupport γ φ` is subadditive at `u` and `w` when the two absolute
+projections are integrable. -/
+theorem zonoidSupport_add_le (hγ : 0 ≤ γ) {u w : E}
+    (hu : Integrable (fun v ↦ |⟪u, v⟫|) φ) (hw : Integrable (fun v ↦ |⟪w, v⟫|) φ) :
+    zonoidSupport γ φ (u + w) ≤ zonoidSupport γ φ u + zonoidSupport γ φ w := by
+  simp only [zonoidSupport_def, inner_add_left]
+  rw [← mul_add, ← integral_add hu hw]
+  exact mul_le_mul_of_nonneg_left (integral_mono_of_nonneg
+    (Eventually.of_forall fun _ ↦ abs_nonneg _) (hu.add hw)
+    (Eventually.of_forall fun _ ↦ abs_add_le _ _)) (by positivity)
+
+/-- When the norm is integrable, `zonoidSupport γ φ` is bounded in absolute value by
+`(|γ| / 2) ∫ ‖v‖ φ(dv)` times the norm. -/
+theorem abs_zonoidSupport_le (γ : ℝ) (hφ : Integrable (fun v ↦ ‖v‖) φ) (u : E) :
+    |zonoidSupport γ φ u| ≤ |γ| / 2 * (∫ v, ‖v‖ ∂φ) * ‖u‖ := by
+  rw [zonoidSupport_def, abs_mul, abs_div, abs_two,
+    abs_of_nonneg (integral_nonneg fun _ ↦ abs_nonneg _), mul_assoc, ← integral_mul_const]
+  refine mul_le_mul_of_nonneg_left (integral_mono_of_nonneg
+    (Eventually.of_forall fun _ ↦ abs_nonneg _) (hφ.mul_const _)
+    (Eventually.of_forall fun v ↦ ?_)) (by positivity)
+  exact (abs_real_inner_le_norm u v).trans_eq (mul_comm _ _)
+
 end SeminormedSpace
 
 section NormedSpace
@@ -132,43 +164,17 @@ section NormedSpace
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   {γ : ℝ} {φ : Measure E}
 
-/-! ### Integrable directions -/
-
-/-- The support function of the associated zonoid is subadditive for `γ ≥ 0`. -/
-theorem zonoidSupport_add_le (hγ : 0 ≤ γ) (hφ : Integrable id φ) (u w : E) :
-    zonoidSupport γ φ (u + w) ≤ zonoidSupport γ φ u + zonoidSupport γ φ w := by
-  have hint (u : E) : Integrable (fun v ↦ |⟪u, v⟫|) φ := (hφ.const_inner u).abs
-  simp only [zonoidSupport_def]
-  rw [← mul_add, ← integral_add (hint u) (hint w)]
-  refine mul_le_mul_of_nonneg_left (integral_mono (hint _) ((hint u).add (hint w)) fun v ↦ ?_)
-    (by positivity)
-  simpa only [inner_add_left] using abs_add_le ⟪u, v⟫ ⟪w, v⟫
-
-/-- The support function of the associated zonoid is bounded in absolute value by
-`(|γ| / 2) ∫ ‖v‖ φ(dv)` times the norm. -/
-theorem abs_zonoidSupport_le (γ : ℝ) (hφ : Integrable id φ) (u : E) :
-    |zonoidSupport γ φ u| ≤ |γ| / 2 * (∫ v, ‖v‖ ∂φ) * ‖u‖ := by
-  rw [zonoidSupport_def, abs_mul, abs_div, abs_two,
-    abs_of_nonneg (integral_nonneg fun _ ↦ abs_nonneg _), mul_assoc, ← integral_mul_const]
-  refine mul_le_mul_of_nonneg_left (integral_mono (hφ.const_inner u).abs
-    (hφ.norm.mul_const _) fun v ↦ ?_) (by positivity)
-  exact (abs_real_inner_le_norm u v).trans_eq (mul_comm _ _)
-
-/-- The associated zonoid is compact in finite dimension, for every measure `φ` and every `γ`. -/
-theorem isCompact_associatedZonoid [FiniteDimensional ℝ E] (γ : ℝ) (φ : Measure E) :
-    IsCompact (associatedZonoid γ φ) :=
-  Set.isCompact_setOf_forall_inner_le _
-
 /-- **The support function of the associated zonoid.** In a real Hilbert space, for `γ ≥ 0` and a
 measure `φ` for which the identity is integrable, the support function of the associated zonoid
 is `u ↦ (γ / 2) ∫ |⟪u, v⟫| φ(dv)`. -/
 theorem realSupportFunction_associatedZonoid [CompleteSpace E] (hγ : 0 ≤ γ)
     (hφ : Integrable id φ) :
     realSupportFunction (associatedZonoid γ φ) = zonoidSupport γ φ := by
-  refine Set.realSupportFunction_setOf_forall_inner_le (C := |γ| / 2 * ∫ v, ‖v‖ ∂φ)
-    (fun c hc u ↦ by rw [zonoidSupport_smul, abs_of_pos hc]) (zonoidSupport_add_le hγ hφ) ?_
+  refine realSupportFunction_setOf_forall_inner_le (C := |γ| / 2 * ∫ v, ‖v‖ ∂φ)
+    (fun c hc u ↦ by rw [zonoidSupport_smul, abs_of_pos hc])
+    (fun u w ↦ zonoidSupport_add_le hγ (hφ.const_inner u).abs (hφ.const_inner w).abs) ?_
   filter_upwards [closedBall_mem_nhds (0 : E) one_pos] with u hu
-  exact ((le_abs_self _).trans (abs_zonoidSupport_le γ hφ u)).trans (mul_le_of_le_one_right
+  exact ((le_abs_self _).trans (abs_zonoidSupport_le γ hφ.norm u)).trans (mul_le_of_le_one_right
     (mul_nonneg (by positivity) (integral_nonneg fun _ ↦ norm_nonneg _))
     (mem_closedBall_zero_iff.1 hu))
 
