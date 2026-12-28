@@ -41,6 +41,7 @@ a finite set of at most `L` points is computed on a bounded set in `Υ^(3,L)`.
   class of affine functions.
 * `TauCeti.reluClass_mul_add_mul_add_const`: `a f + b g + c ∈ Υ^(W₁ + W₂,L)` for `f ∈ Υ^(W₁,L)` and
   `g ∈ Υ^(W₂,L)`.
+* `TauCeti.reluClass_comp`: `g ∘ f ∈ Υ^(W,L₁ + L₂)` for `f ∈ Υ^(W,L₁)` and `g ∈ Υ^(W,L₂)`.
 * `TauCeti.exists_mem_reluClass_three_eqOn_add_sum_mul_max_zero`: on a bounded set, an affine
   function plus `L` rectified units in one direction agrees with a member of `Υ^(3,L)`.
 * `TauCeti.AffineOffFinset.exists_mem_reluClass_three_eqOn`: on a bounded subset of `ℝ`, a
@@ -162,6 +163,35 @@ theorem reluClass_mul_add_mul_add_const {W₁ W₂ L d : ℕ} {f g : (Fin d → 
   · simp
   · obtain ⟨k, rfl⟩ := mem_hiddenLayers_succ_iff.1 hi
     simp
+
+/-- **Composition.** Composing `f ∈ Υ^(W,L₁)` with `g ∈ Υ^(W,L₂)` on `ℝ` gives a member of
+`Υ^(W,L₁ + L₂)`: the output layer of the first network merges with the input layer of the second.
+-/
+theorem reluClass_comp {W L₁ L₂ d : ℕ} {f : (Fin d → ℝ) → ℝ} {g : (Fin 1 → ℝ) → ℝ}
+    (hf : f ∈ reluClass W L₁ d) (hg : g ∈ reluClass W L₂ 1) :
+    (fun y => g fun _ => f y) ∈ reluClass W (L₁ + L₂) d := by
+  have h := hg.comp (reluNetComputes_iff_reluNetRealizes.1 hf) (Nat.succ_ne_zero L₁)
+  rw [mem_reluClass_iff, reluNetComputes_iff_reluNetRealizes]
+  refine (reluNetComputes_iff_reluNetRealizes.1 h).congr_widths (by omega) fun i => ?_
+  -- Layers `0, …, L₁` come from the first network, the remaining `L₂ + 1` from the second.
+  refine Fin.addCases (m := L₁ + 1) (n := L₂ + 1) (fun j => ?_) (fun j => ?_) i
+  · rw [Fin.append_left]
+    cases j using Fin.cases with
+    | zero => rfl
+    | succ k =>
+      rw [show Fin.cast _ (Fin.castAdd (L₂ + 1) k.succ) = (k.castAdd L₂).castSucc.succ from
+        Fin.ext rfl]
+      simp [Fin.init]
+  · rw [Fin.append_right]
+    cases j using Fin.lastCases with
+    | last =>
+      rw [show Fin.cast _ (Fin.natAdd (L₁ + 1) (Fin.last L₂)) = Fin.last (L₁ + L₂ + 1) from
+        Fin.ext (by simp)]
+      simp [Fin.tail]
+    | cast k =>
+      rw [show Fin.cast _ (Fin.natAdd (L₁ + 1) k.castSucc) = (k.natAdd L₁).castSucc.succ from
+        Fin.ext (by simp; omega), Fin.cons_succ, Fin.snoc_castSucc]
+      simp [Fin.tail]
 
 /-- The construction behind `exists_mem_reluClass_three_eqOn_add_sum_mul_max_zero`, on a compact
 set: by induction on `L`, the first hidden layer computes the shifted position, the first unit and
