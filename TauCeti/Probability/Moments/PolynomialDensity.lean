@@ -98,8 +98,8 @@ private theorem eLpNorm_one_sub_sub_mul_eval_le (μ : Measure ℝ) {z : ℂ} (hz
     refine Real.le_sqrt_of_sq_le ?_
     grw [norm_sub_le, Complex.norm_real, Real.norm_eq_abs]
     nlinarith [sq_nonneg (|x| * ‖z‖ - 1), sq_abs x]
-  rw [Complex.one_sub_sub_mul_eq_mul_resolvent_real_sub hz, norm_mul, norm_smul,
-    Real.norm_of_nonneg (Real.sqrt_nonneg _), ← mul_assoc]
+  rw [Complex.one_sub_sub_mul_eq_mul_resolvent_real_sub (Complex.mem_resolventSet_real hz x),
+    norm_mul, norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _), ← mul_assoc]
   gcongr
 
 end TauCeti
