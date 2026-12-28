@@ -484,10 +484,10 @@ theorem tensor_coact :
 namespace Hom
 
 /-- The associator as a comodule morphism. -/
-noncomputable def assoc (M N P : Type*) [AddCommMonoid M] [Module R M] [Comodule R (C) M]
-    [AddCommMonoid N] [Module R N] [Comodule R (C) N]
-    [AddCommMonoid P] [Module R P] [Comodule R (C) P] :
-    Comodule.Hom R (C) ((M ⊗[R] N) ⊗[R] P) (M ⊗[R] (N ⊗[R] P)) where
+noncomputable def assoc (M N P : Type*) [AddCommMonoid M] [Module R M] [Comodule R C M]
+    [AddCommMonoid N] [Module R N] [Comodule R C N]
+    [AddCommMonoid P] [Module R P] [Comodule R C P] :
+    Comodule.Hom R C ((M ⊗[R] N) ⊗[R] P) (M ⊗[R] (N ⊗[R] P)) where
   toLinearMap := (TensorProduct.assoc R M N P).toLinearMap
   map_coact := by
     apply TensorProduct.ext_threefold

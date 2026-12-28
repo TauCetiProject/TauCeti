@@ -96,7 +96,7 @@ attribute [local instance] Comodule.tensor Comodule.trivial fundamentalComodule
 variable {q : ℂ} [Fact (q ≠ 0)]
 
 variable {M N : Type*} [AddCommGroup M] [Module ℂ M] [Comodule ℂ (OqSL2 q) M]
-   [AddCommGroup N] [Module ℂ N] [Comodule ℂ (OqSL2 q) N]
+  [AddCommGroup N] [Module ℂ N] [Comodule ℂ (OqSL2 q) N]
 
 variable (q) in
 /-- **The contraction** `M ⊗ ℂ² → N ⊗ ℂ` of a comodule map `j : M → N ⊗ ℂ²`: apply `j`,
@@ -119,6 +119,8 @@ theorem contraction_tmul (j : Comodule.Hom ℂ (OqSL2 q) M (N ⊗[ℂ] (Fin 2 �
     LinearMap.lTensor_def]
   simp only [Comodule.Hom.coe_toLinearMap, LinearEquiv.coe_toLinearMap]
 
+/-- If `j x = n ⊗ e_a`, then the contraction sends `x ⊗ e_b` to `n ⊗ J_ab`, where `J` is the cap
+matrix. -/
 theorem contraction_tmul_of_eq (j : Comodule.Hom ℂ (OqSL2 q) M (N ⊗[ℂ] (Fin 2 → ℂ))) {x : M}
     {n : N} {a : Fin 2} (hx : j x = n ⊗ₜ[ℂ] Pi.single a 1) (b : Fin 2) :
     contraction q j (x ⊗ₜ[ℂ] Pi.single b 1) = n ⊗ₜ[ℂ] capMatrix q a b := by
@@ -161,11 +163,9 @@ theorem contraction_surjective {m : ℕ} (hm : quantumFactorial q m ≠ 0)
     (ψN.symm (TensorProduct.rid ℂ N y))
   rw [LinearMap.toSpanSingleton_apply] at ha
   refine ⟨pairedAction hq β a (x₀ ⊗ₜ[ℂ] Pi.single 1 1), ?_⟩
-  rw [Comodule.Hom.map_pairedAction, contraction_tmul_of_eq j hx₀]
-  have h01 := capMatrix_zero_one q
-  rw [h01, ← Comodule.Hom.ridSymm_apply (R := ℂ) (C := OqSL2 q), ← Comodule.Hom.map_pairedAction,
-    ← hψN, ha,
-    LinearEquiv.apply_symm_apply, Comodule.Hom.ridSymm_apply (R := ℂ) (C := OqSL2 q)]
+  rw [Comodule.Hom.map_pairedAction, contraction_tmul_of_eq j hx₀, capMatrix_zero_one q,
+    ← Comodule.Hom.ridSymm_apply (R := ℂ) (C := OqSL2 q), ← Comodule.Hom.map_pairedAction, ← hψN,
+    ha, LinearEquiv.apply_symm_apply, Comodule.Hom.ridSymm_apply (R := ℂ) (C := OqSL2 q)]
   exact (TensorProduct.rid ℂ N).injective (by simp)
 
 section Highest
@@ -232,8 +232,8 @@ theorem exists_ladderEquiv_ker_contraction {m : ℕ}
   set K := Comodule.Hom.ker (contraction q j)
   set v := ψM (LadderModule.vec q (m + 1) 1 0) ⊗ₜ[ℂ] (Pi.single 0 1 : Fin 2 → ℂ)
   have hvK : v ∈ K := by
-    rw [Comodule.Hom.mem_ker, contraction_tmul_of_eq j hj]
-    rw [capMatrix_zero_zero q, TensorProduct.tmul_zero]
+    rw [Comodule.Hom.mem_ker, contraction_tmul_of_eq j hj, capMatrix_zero_zero q,
+      TensorProduct.tmul_zero]
   have hsub (x : UqSl2 q) (w : K) :
       ((pairedAction hq β x w : K) : M ⊗[ℂ] (Fin 2 → ℂ)) = pairedAction hq β x (w : M ⊗[ℂ] _) := by
     rw [← Subcomodule.subtype_apply K, Comodule.Hom.map_pairedAction, Subcomodule.subtype_apply]

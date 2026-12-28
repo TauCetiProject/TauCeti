@@ -33,9 +33,13 @@ variable (q : ℂ)
 /-- The matrix of the `q`-antisymmetric pairing on `ℂ²`. -/
 def capMatrix : Matrix (Fin 2) (Fin 2) ℂ := !![0, 1; -q, 0]
 
+/-- The `(0, 0)` entry of the cap matrix is `0`. -/
 @[simp] theorem capMatrix_zero_zero : capMatrix q 0 0 = 0 := by simp [capMatrix]
+/-- The `(0, 1)` entry of the cap matrix is `1`. -/
 @[simp] theorem capMatrix_zero_one : capMatrix q 0 1 = 1 := by simp [capMatrix]
+/-- The `(1, 0)` entry of the cap matrix is `-q`. -/
 @[simp] theorem capMatrix_one_zero : capMatrix q 1 0 = -q := by simp [capMatrix]
+/-- The `(1, 1)` entry of the cap matrix is `0`. -/
 @[simp] theorem capMatrix_one_one : capMatrix q 1 1 = 0 := by simp [capMatrix]
 
 /-- The bilinear form with matrix `capMatrix`, lifted to the tensor square. -/
@@ -51,6 +55,7 @@ theorem capFunctional_tmul (v w : Fin 2 → ℂ) :
     capMatrix_one_one, smul_eq_mul]
   ring
 
+/-- The cap sends `e_i ⊗ e_j` to the matrix entry `J_ij`. -/
 theorem capFunctional_single (i j : Fin 2) :
     capFunctional q (Pi.single i 1 ⊗ₜ Pi.single j 1) = capMatrix q i j := by
   rw [capFunctional, TensorProduct.lift.tmul]
@@ -71,8 +76,8 @@ private theorem sum_capMatrix_mul_eq (i j : Fin 2) :
 
 variable [Fact (q ≠ 0)]
 
-/-- A consequence of the column relations and determinant identities of `O_q(SL₂)`: `∑_{k,l} J_kl
-u_ki u_lj = J_ij`. -/
+/-- A consequence of the column relations and determinant identities of `O_q(SL₂)`:
+`∑_{k,l} J_kl u_ki u_lj = J_ij`. -/
 theorem sum_capMatrix_mul (i j : Fin 2) :
     ∑ k : Fin 2, ∑ l : Fin 2,
         capMatrix q k l • (fundamentalMatrix q k i * fundamentalMatrix q l j) =
@@ -103,11 +108,10 @@ noncomputable def capHom :
       refine TensorProduct.ext (Module.Basis.ext (Pi.basisFun ℂ (Fin 2)) fun i =>
         Module.Basis.ext (Pi.basisFun ℂ (Fin 2)) fun j => ?_)
       simp only [LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearMap.comp_apply,
-        Pi.basisFun_apply, Comodule.tensor_coact,
-        Comodule.tensorCoact_tmul,
+        Pi.basisFun_apply, Comodule.tensor_coact, Comodule.tensorCoact_tmul,
         fundamentalComodule_coact_single q, Comodule.trivial_coact_apply, capFunctional_single,
-        TensorProduct.sum_tmul, TensorProduct.tmul_sum, map_sum,
-        Comodule.tensorCombine_tmul_tmul, TensorProduct.map_tmul, LinearMap.id_apply]
+        TensorProduct.sum_tmul, TensorProduct.tmul_sum, map_sum, Comodule.tensorCombine_tmul_tmul,
+        TensorProduct.map_tmul, LinearMap.id_apply]
       apply (TensorProduct.lid ℂ (OqSL2 q)).injective
       simp only [map_sum, TensorProduct.lid_tmul]
       rw [Finset.sum_comm, sum_capMatrix_mul, Algebra.algebraMap_eq_smul_one] }
@@ -116,8 +120,8 @@ noncomputable def capHom :
 @[simp]
 theorem capHom_toLinearMap :
     letI := fundamentalComodule q
-    (capHom q).toLinearMap = capFunctional q :=
-  by rw [capHom]
+    (capHom q).toLinearMap = capFunctional q := by
+  rw [capHom]
 
 /-- `capHom` is the `q`-antisymmetric functional. -/
 @[simp]

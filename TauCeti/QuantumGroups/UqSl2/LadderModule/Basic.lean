@@ -11,10 +11,10 @@ public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.QuantumGroups.UqSl2.Commutator
 public import TauCeti.QuantumGroups.UqSl2.QuantumTrace
 public import TauCeti.QuantumGroups.UqSl2.Weights
-import TauCeti.QuantumGroups.UqSl2.HighestWeight
 
 import Mathlib.Tactic
 import TauCeti.LinearAlgebra.Basis.MaxSupport
+import TauCeti.QuantumGroups.UqSl2.HighestWeight
 
 /-!
 # The signed ladder modules of `U_q(sl₂)`
