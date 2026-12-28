@@ -147,20 +147,19 @@ section EndomorphismAlgebra
 
 variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
 
+/-- The endomorphism algebra of every finite isocrystal over `Breve E`, simple or not, is
+finite-dimensional over `E`. -/
+instance finiteDimensional_end {D : FiniteIsocrystal.{v} (frobenius E)} :
+    FiniteDimensional E (End D) :=
+  FiniteIsocrystal.finiteDimensional_end
+    (fun _ hx => RingHom.mem_range.2 ((frobenius_eq_self_iff (E := E)).1 hx)) D
+
 /-- **The endomorphism algebra of `D(s, r)` over `Breve E` is simple**, for all integers `s` and
 `r > 0`, coprime or not. -/
 instance isSimpleRing_end_standardBlock {π : E} {hπ₀ : algebraMap E (Breve E) π ≠ 0} {s : ℤ}
     {r : ℕ} [NeZero r] : IsSimpleRing (End (standardBlock (frobenius E) hπ₀ s r)) :=
   have ⟨_, hc⟩ := exists_minimalPeriod_frobenius_eq E (NeZero.ne r)
   FiniteIsocrystal.isSimpleRing_end_standardBlock (fixedField_zpowers_frobenius E)
-    ((frobenius E).commutes _) hc
-
-/-- **The endomorphism algebra of `D(s, r)` over `Breve E` has centre `E`**, for all integers `s`
-and `r > 0`, coprime or not. -/
-instance isCentral_end_standardBlock {π : E} {hπ₀ : algebraMap E (Breve E) π ≠ 0} {s : ℤ}
-    {r : ℕ} [NeZero r] : Algebra.IsCentral E (End (standardBlock (frobenius E) hπ₀ s r)) :=
-  have ⟨_, hc⟩ := exists_minimalPeriod_frobenius_eq E (NeZero.ne r)
-  FiniteIsocrystal.isCentral_end_standardBlock (fixedField_zpowers_frobenius E)
     ((frobenius E).commutes _) hc
 
 /-- The endomorphism algebra of `D(s, r)` over `Breve E` has dimension `r ^ 2` over `E`. -/
@@ -175,6 +174,18 @@ theorem finrank_end_standardBlock {π : E} {hπ₀ : algebraMap E (Breve E) π �
   have : NeZero r := ⟨hr.ne'⟩
   obtain ⟨_, hc⟩ := exists_minimalPeriod_frobenius_eq E hr.ne'
   exact finrank_end_standardBlock_eq_sq (fixedField_zpowers_frobenius E)
+    ((frobenius E).commutes _) hc
+
+/-- **The endomorphism algebra of `D(s, r)` over `Breve E` is central over `E`**, for all integers
+`s` and `r ≥ 0`, coprime or not. For `r = 0` it is the zero algebra. -/
+instance isCentral_end_standardBlock {π : E} {hπ₀ : algebraMap E (Breve E) π ≠ 0} {s : ℤ}
+    {r : ℕ} : Algebra.IsCentral E (End (standardBlock (frobenius E) hπ₀ s r)) := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · have := Module.finrank_zero_iff.1 (finrank_end_standardBlock (hπ₀ := hπ₀) (s := s) (r := 0))
+    exact ⟨fun _ _ => Algebra.mem_bot.2 ⟨0, Subsingleton.elim _ _⟩⟩
+  have : NeZero r := ⟨hr⟩
+  obtain ⟨_, hc⟩ := exists_minimalPeriod_frobenius_eq E hr
+  exact FiniteIsocrystal.isCentral_end_standardBlock (fixedField_zpowers_frobenius E)
     ((frobenius E).commutes _) hc
 
 variable {D : FiniteIsocrystal.{u} (frobenius E)}
@@ -198,15 +209,7 @@ instance isCentral_end [Simple D] : Algebra.IsCentral E (End D) := by
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
   obtain ⟨q, hq, _⟩ := (simple_iff_existsUnique_hasBlockSlopes hπ D).1 inferInstance
   obtain ⟨e⟩ := (nonempty_iso_standardBlock_iff (hπ := hπ.algebraMap_breve_ne_zero)).2 hq
-  have : NeZero q.den := ⟨q.den_ne_zero⟩
   exact .of_algEquiv E _ _ (e.symm.conjAlgEquiv E)
-
-/-- The endomorphism algebra of every finite isocrystal over `Breve E`, simple or not, is
-finite-dimensional over `E`. -/
-instance finiteDimensional_end {D : FiniteIsocrystal.{v} (frobenius E)} :
-    FiniteDimensional E (End D) :=
-  FiniteIsocrystal.finiteDimensional_end
-    (fun _ hx => RingHom.mem_range.2 ((frobenius_eq_self_iff (E := E)).1 hx)) D
 
 end EndomorphismAlgebra
 
