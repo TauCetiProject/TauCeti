@@ -57,8 +57,7 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {W V : Finset (HeightOneSpectru
 restriction of `J`. -/
 def unitaryRestrict (h : W ⊆ V) {J' : Matrix n n (CompletionsAt E W)}
     (hJ' : J.map (restrictTo h) = J') : unitaryGroupOf J →* unitaryGroupOf J' :=
-  (MulEquiv.subgroupCongr (congrArg unitaryGroupOf hJ')).toMonoidHom.comp
-    (unitaryGroupOf.map (restrictTo_star h))
+  unitaryGroupOf.mapOfEq (restrictTo_star h) hJ'
 
 /-- The entries of a restricted unitary matrix are the restrictions of the entries. -/
 @[simp]
@@ -66,7 +65,7 @@ theorem coe_unitaryRestrict_apply (h : W ⊆ V) {J' : Matrix n n (CompletionsAt 
     (hJ' : J.map (restrictTo h) = J') (g : unitaryGroupOf J) (a b : n) :
     ((unitaryRestrict h hJ' g : GL n (CompletionsAt E W)) : Matrix n n (CompletionsAt E W)) a b =
       restrictTo h (((g : GL n (CompletionsAt E V)) : Matrix n n (CompletionsAt E V)) a b) := by
-  simp [unitaryRestrict, MulEquiv.subgroupCongr_apply, unitaryGroupOf.coe_map]
+  simp [unitaryRestrict, unitaryGroupOf.coe_mapOfEq]
 
 /-- Restriction of unitary groups is continuous. -/
 @[fun_prop]

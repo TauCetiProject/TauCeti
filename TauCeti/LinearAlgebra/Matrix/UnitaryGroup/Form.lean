@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Algebra.Star.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # The unitary group of a sesquilinear form
@@ -545,10 +546,9 @@ theorem coe_map {S : Type*} [CommRing S] [StarRing S] {f : R →+* S}
 /-- Base change of unitary groups along an injective ring homomorphism is injective. -/
 theorem map_injective {S : Type*} [CommRing S] [StarRing S] {f : R →+* S}
     (hf : ∀ r, f (star r) = star (f r)) (hinj : Function.Injective f) :
-    Function.Injective (map (A := A) hf) := fun g h hgh ↦
-  Subtype.ext <| Units.ext <| Matrix.map_injective hinj <| by
-    simpa only [coe_map, GeneralLinearGroup.val_map_apply] using
-      congrArg (fun u : unitaryGroupOf (A.map f) ↦ ((u : GL n S) : Matrix n n S)) hgh
+    Function.Injective (map (A := A) hf) := fun _ _ h ↦
+  Subtype.ext <| GeneralLinearGroup.map_injective hinj <| by
+    simpa only [coe_map] using congrArg Subtype.val h
 
 /-- Base change of unitary groups along a star-preserving ring homomorphism, transporting the
 target form `A.map f` along an equality `A.map f = B`. -/

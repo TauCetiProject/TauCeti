@@ -114,8 +114,7 @@ with the conjugations: `unitaryGroupOf.map` along `ψ`, whose target `U((diag s)
 `U(diag s)(ℂ)`. Both `proj s w` and `TauCeti.CMType.unitaryAt Φ w s` are of this form. -/
 private def projAlong (ψ : InfiniteAdeleRing E →+* ℂ) (hψ : ∀ a, ψ (star a) = star (ψ a)) :
     infiniteAdelicUnitaryGroup E s →* unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)) :=
-  (MulEquiv.subgroupCongr (by simp only [diagonal_map (map_zero _), map_intCast])).toMonoidHom.comp
-    (unitaryGroupOf.map hψ)
+  unitaryGroupOf.mapOfEq hψ (by simp only [diagonal_map (map_zero _), map_intCast])
 
 /-- The matrix of the base change along `ψ` is the matrix of `g` with the entries read through
 `ψ`. -/

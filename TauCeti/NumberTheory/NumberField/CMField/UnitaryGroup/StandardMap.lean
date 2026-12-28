@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseChange
 import TauCeti.Algebra.Group.End
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Rational points of standard definite spaces over CM fields
@@ -58,15 +57,15 @@ variable (ι) in
 a homomorphism `f` of CM fields. -/
 def standardMap (f : K →+* L) :
     unitaryGroupOf (standard K ι).gram →* unitaryGroupOf (standard L ι).gram :=
-  (MulEquiv.subgroupCongr (by rw [gram_standard, gram_standard, Matrix.map_one _ (map_zero f)
-    (map_one f)])).toMonoidHom.comp
-    (unitaryGroupOf.map fun x ↦ by rw [star_eq_complexConj, star_eq_complexConj, map_complexConj])
+  unitaryGroupOf.mapOfEq
+    (fun x ↦ by rw [star_eq_complexConj, star_eq_complexConj, map_complexConj])
+    (by rw [gram_standard, gram_standard, Matrix.map_one _ (map_zero f) (map_one f)])
 
 /-- The matrix of `standardMap ι f γ` is that of `γ` with `f` applied to the entries. -/
 @[simp]
 theorem coe_standardMap (f : K →+* L) (γ : unitaryGroupOf (standard K ι).gram) :
     (standardMap ι f γ : GL ι L) = GeneralLinearGroup.map f (γ : GL ι K) :=
-  unitaryGroupOf.coe_map _ γ
+  unitaryGroupOf.coe_mapOfEq _ _ γ
 
 /-- `standardMap` of the identity is the identity. -/
 @[simp]
@@ -80,8 +79,7 @@ theorem standardMap_comp (g : L →+* M) (f : K →+* L) :
 
 /-- `standardMap` is injective. -/
 theorem standardMap_injective (f : K →+* L) : Function.Injective (standardMap ι f) :=
-  fun _ _ h ↦ Subtype.ext <| GeneralLinearGroup.map_injective f.injective <| by
-    simpa using congrArg Subtype.val h
+  unitaryGroupOf.mapOfEq_injective _ _ f.injective
 
 section Algebra
 
