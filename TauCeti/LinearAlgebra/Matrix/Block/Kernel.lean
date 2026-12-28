@@ -119,6 +119,7 @@ section Injective
 variable {R m k n c : Type*} [Fintype k] [Fintype n]
 
 /-- The block triangular matrix `(1 W; 0 Z)` is injective exactly when `Z` is. -/
+@[simp]
 theorem mulVec_injective_fromBlocks_one_zero_iff [NonAssocSemiring R] [IsCancelAdd R]
     [DecidableEq k] (W : Matrix k n R) {Z : Matrix c n R} :
     Function.Injective (fromBlocks (1 : Matrix k k R) W 0 Z).mulVec ↔
