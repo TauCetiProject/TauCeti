@@ -98,8 +98,7 @@ private theorem finprod_siegelFunction_pow_twelve_mem {k : Subfield ℂ}
     unop_modularFunctionFieldGLAction_siegelMeromorphicFunction_apply_ofQuotient hsd hm M (hb M) τ
   exact finprod_mem_of_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq
     (cmPoint_quadratic _ (discr_emod_four_eq_zero_or_one K)) hτk hjk
-    (F := ⟨_, siegelMeromorphicFunction_mem_modularFunctionField hm⟩)
-    (fun M _ τ ↦ by rw [hval]; exact coe_ne_infty _) (fun M ↦ by rw [hval]; simp)
+    (F := ⟨_, siegelMeromorphicFunction_mem_modularFunctionField hm⟩) (fun M ↦ by rw [hval]; simp)
 
 /-- The level-two product of `finprod_siegelFunction_pow_twelve_mem` is an algebraic integer. -/
 private theorem isIntegral_finprod_siegelFunction_pow_twelve :

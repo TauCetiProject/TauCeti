@@ -197,6 +197,14 @@ theorem modulus_ofReal (x : E) : L.modulus (L.coords.symm (ofReal x)) = |x| := b
   rw [TauCeti.abs_smul]
   exact smul_le_of_le_one_left (abs_nonneg x) ((Complex.abs_re_le_norm c).trans hc)
 
+/-- The sum of the absolute values of the coordinates dominates the lattice modulus. -/
+theorem modulus_le_abs_re_add_abs_im (z : Z) :
+    L.modulus z ≤ |(L.coords z).re| + |(L.coords z).im| := by
+  have h := L.modulus_add_le (L.coords.symm (ofReal (L.coords z).re))
+    (Complex.I • L.coords.symm (ofReal (L.coords z).im))
+  rw [← map_smul, ← map_add, re_add_I_smul_im, LinearEquiv.symm_apply_apply] at h
+  simpa using h
+
 /-- The real copy of `E` is embedded isometrically. -/
 @[simp]
 theorem norm_coords_symm_ofReal [HasSolidNorm E] (x : E) :

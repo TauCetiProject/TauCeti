@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.UniformOn
 public import Mathlib.Topology.Algebra.InfiniteSum.DiscreteConvolution
 public import TauCeti.MeasureTheory.Group.Convolution.Power
+import TauCeti.Algebra.Group.Pointwise.Set.Finite
 import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport
 import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.MeasureTheory.Measure.Support
@@ -45,7 +46,9 @@ a point charged by `ν` (`MeasureTheory.Measure.mconv_apply_singleton_ne_zero_if
 convolution power of `μ` charges `g` exactly when `g` lies in the `n`-th pointwise power of the set
 of points charged by `μ` (`MeasureTheory.Measure.mconvolutionPower_apply_singleton_ne_zero_iff`):
 the random walk driven by `μ` reaches `g` from `1` in `n` steps exactly when `g` is a word of length
-`n` in these points.
+`n` in these points. Hence if a finite measure `μ` charges only finitely many points, so do its
+convolution powers, and every function is integrable against them
+(`MeasureTheory.Measure.integrable_mconvolutionPower_of_finite`).
 
 ## References
 
@@ -159,6 +162,20 @@ theorem mconvolutionPower_apply_singleton_ne_zero_iff (μ : Measure α) (n : ℕ
   | succ n ih =>
     have hset : {x | μ.mconvolutionPower n {x} ≠ 0} = {x | μ {x} ≠ 0} ^ n := Set.ext ih
     rw [mconvolutionPower_succ, mconv_apply_singleton_ne_zero_iff, pow_succ, hset]
+
+/-- On a countable monoid, if a finite measure `μ` charges only finitely many points, then every
+function into a seminormed group is integrable against each convolution power of `μ`. -/
+@[to_additive integrable_convolutionPower_of_finite /-- On a countable additive monoid, if a finite
+measure `μ` charges only finitely many points, then every function into a seminormed group is
+integrable against each convolution power of `μ`. -/]
+theorem integrable_mconvolutionPower_of_finite {E : Type*} [SeminormedAddGroup E] {μ : Measure α}
+    [IsFiniteMeasure μ] (hμ : {x | μ {x} ≠ 0}.Finite) (n : ℕ) (f : α → E) :
+    Integrable f (μ.mconvolutionPower n) := by
+  have hmem : ∀ᵐ x ∂μ.mconvolutionPower n, x ∈ {x | μ {x} ≠ 0} ^ n :=
+    ae_iff_of_countable.2 fun x ↦ (mconvolutionPower_apply_singleton_ne_zero_iff μ n x).1
+  rw [← restrict_eq_self_of_ae_mem hmem, ← IntegrableOn, ← Set.biUnion_of_singleton (_ ^ n),
+    integrableOn_finite_biUnion (hμ.pow n)]
+  exact fun _ _ ↦ integrableOn_singleton
 
 end Monoid
 

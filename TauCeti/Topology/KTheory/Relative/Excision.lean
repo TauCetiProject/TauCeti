@@ -91,7 +91,8 @@ the relative group of the restriction functor. -/
 theorem homotopySubgroup_eq_bot [ParacompactSpace X] [R1Space X] (hY : IsClosed Y) :
     homotopySubgroup (𝕜 := 𝕜) Y = ⊥ := by
   refine eq_bot_iff.2 (homotopySubgroup_le_iff.2 fun A D σ₀ σ₁ h ↦ ?_)
-  obtain ⟨γ, rfl⟩ := exists_mapIso_trans_eq_of_finiteRankAtlasHomotopic hY h
+  obtain ⟨γ, rfl⟩ := exists_mapIso_trans_eq_of_finiteRankAtlasHomotopic
+    hY.isClosedEmbedding_subtypeVal h
   rw [AddSubgroup.mem_bot, RelativeK0.of_trans, RelativeK0.of_mapIso, zero_add, sub_self]
 
 /-- For a closed subspace `Y` of a paracompact R₁ space, the relative group of the restriction

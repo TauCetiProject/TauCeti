@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Hessian
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq.Basic
-import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
@@ -252,13 +251,15 @@ private theorem contDiffAt_toContinuousLinearMap_comp_symm (h : σ.IsEquivariant
   (contMDiffOn_iff_contDiffOn.1 (h.toIsMomentMap.contMDiff_toContinuousLinearMap.comp_contMDiffOn
     ψ.symm.contMDiffOn_toFun)).contDiffAt (ψ.open_target.mem_nhds hz)
 
-omit [I'.Boundaryless] [T2Space M] [I.Boundaryless] [CompactSpace G] [T2Space G] in
+omit [I'.Boundaryless] [T2Space M] [I.Boundaryless] [CompactSpace G] [T2Space G]
+  [FiniteDimensional ℝ E'] [IsManifold I' ∞ M] [LieGroup I ∞ G] [MulAction G M]
+  [ContMDiffSMul I I' ∞ G M] in
 /-- **The moment map is stationary in the directions of nonzero weight.** Suppose that, for each
 nonzero weight `α_k(1)`, a rotation fixing the coordinates of weight zero and acting as the
 half-turn on the coordinate `k` is realized in the chart `ψ` by points with the same value of `μ`.
 At a point `z` of the chart whose coordinates of nonzero weight vanish, the derivative of
 `μ ∘ ψ⁻¹` then vanishes on every vector supported on the coordinates of nonzero weight. -/
-private theorem fderiv_eq_zero_of_mem_coordSubmodule (h : σ.IsEquivariantMomentMap μ) {n : ℕ}
+private theorem fderiv_eq_zero_of_mem_coordSubmodule {n : ℕ}
     {ψ : PartialDiffeomorph I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) M
       (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∞} {α : Fin n → StrongDual ℝ ℝ}
     (hrot : ∀ k, α k 1 ≠ 0 → ∃ θ : Fin n → ℝ, θ k = Real.pi ∧ (∀ j, α j 1 = 0 → θ j = 0) ∧
@@ -269,47 +270,23 @@ private theorem fderiv_eq_zero_of_mem_coordSubmodule (h : σ.IsEquivariantMoment
     (hw : w ∈ coordSubmodule {k | α k 1 = 0}ᶜ) :
     fderiv ℝ (fun z' ↦ (LinearMap.toContinuousLinearMap (μ (ψ.symm z')) : StrongDual ℝ E)) z w =
       0 := by
-  set m := fun z' ↦ (LinearMap.toContinuousLinearMap (μ (ψ.symm z')) : StrongDual ℝ E)
-  have hm : DifferentiableAt ℝ m z :=
-    (contDiffAt_toContinuousLinearMap_comp_symm h hz).differentiableAt (by simp)
-  -- Split `w` into its coordinate planes; those of weight zero vanish.
-  have hsum : w = ∑ k, (EuclideanSpace.single k (w.1 k), EuclideanSpace.single k (w.2 k)) := by
-    ext j <;> simp [Prod.fst_sum, Prod.snd_sum, WithLp.ofLp_sum]
-  rw [hsum, map_sum]
-  refine Finset.sum_eq_zero fun k _ ↦ ?_
-  by_cases hk : α k 1 = 0
-  · obtain ⟨h1, h2⟩ := mem_coordSubmodule.1 hw k (by simpa using hk)
-    rw [h1, h2, show EuclideanSpace.single k (0 : ℝ) = 0 from PiLp.single_eq_zero_iff 2 k |>.2 rfl,
-      Prod.mk_zero_zero, map_zero]
-  -- The rotation `R` of `hrot` fixes `z`, preserves `m` near `z` and negates the plane `k`.
+  refine fderiv_apply_eq_zero_of_mem_coordSubmodule (fun k hk ↦ ?_) hw
+  -- The rotation of `hrot` fixes `z` and preserves `μ ∘ ψ⁻¹` near `z`.
   obtain ⟨θ, hθk, hθ0, hθ⟩ := hrot k hk
-  have hmR : m ∘ weightRotation θ =ᶠ[𝓝 z] m :=
-    eventually_of_mem (ψ.open_target.mem_nhds hz) fun z' hz' ↦ by
-      obtain ⟨y', hy', hψy', hμy'⟩ := hθ _ (ψ.map_target hz')
-      rw [ψ.right_inv hz'] at hψy'
-      have hy'' : ψ.symm (weightRotation θ z') = y' := by
-        rw [← hψy']
-        exact ψ.left_inv hy'
-      simp only [comp_apply, m, hy'', hμy']
-      -- The two sides differ only in how `ψ.symm` is coerced to a function.
-      rw [PartialDiffeomorph.symm_toPartialEquiv]
-  have hRz : weightRotation θ z = z := by
-    refine (weightRotation_apply_eq_self_iff θ z).2 fun i hi ↦ ⟨0, ?_⟩
-    by_cases hi' : α i 1 = 0
+  refine ⟨θ, hθk, (weightRotation_apply_eq_self_iff θ z).2 fun i hi ↦ ⟨0, ?_⟩,
+    eventually_of_mem (ψ.open_target.mem_nhds hz) fun z' hz' ↦ ?_⟩
+  · by_cases hi' : α i 1 = 0
     · simp [hθ0 i hi']
     · obtain ⟨h1, h2⟩ := mem_coordSubmodule.1 hz0 i hi'
       exact absurd hi (by simp [h1, h2])
-  have hL : (fderiv ℝ m z).comp (weightRotation θ) = fderiv ℝ m z :=
-    HasFDerivAt.comp_eq_of_eventuallyEq hm.hasFDerivAt (weightRotation θ).hasFDerivAt hRz hmR
-  have hR : weightRotation θ (EuclideanSpace.single k (w.1 k), EuclideanSpace.single k (w.2 k)) =
-      -(EuclideanSpace.single k (w.1 k), EuclideanSpace.single k (w.2 k)) := by
-    ext j <;> by_cases hj : j = k <;> simp [weightRotation_apply_fst, weightRotation_apply_snd,
-      hj, hθk]
-  have h' := DFunLike.congr_fun hL
-    (EuclideanSpace.single k (w.1 k), EuclideanSpace.single k (w.2 k))
-  rw [ContinuousLinearMap.comp_apply, hR, map_neg] at h'
-  rw [eq_comm, eq_neg_iff_add_eq_zero, ← two_smul ℝ] at h'
-  exact (smul_eq_zero.1 h').resolve_left two_ne_zero
+  obtain ⟨y', hy', hψy', hμy'⟩ := hθ _ (ψ.map_target hz')
+  rw [ψ.right_inv hz'] at hψy'
+  have hy'' : ψ.symm (weightRotation θ z') = y' := by
+    rw [← hψy']
+    exact ψ.left_inv hy'
+  simp only [comp_apply, hy'', hμy']
+  -- The two sides differ only in how `ψ.symm` is coerced to a function.
+  rw [PartialDiffeomorph.symm_toPartialEquiv]
 
 omit [I'.Boundaryless] [T2Space M] [I.Boundaryless] [CompactSpace G] [T2Space G] in
 /-- **The Hessian of `‖μ‖²` in a central weight chart.** In a chart reading the component
@@ -483,7 +460,7 @@ private theorem posDef_restrict_neg_hessianQuadraticForm (h : σ.IsEquivariantMo
   have hw' : w ∈ coordSubmodule {k | α k 1 = 0}ᶜ := mem_coordSubmodule.2 fun k hk ↦
     mem_coordSubmodule.1 hwN k fun hk' ↦ hk (by simpa using (ne_of_gt (by simpa using hk')))
   rw [QuadraticMap.restrict_apply, neg_apply, hessianQuadraticForm_momentNormSq_comp_symm h hK hψ hy
-    hμ, fderiv_eq_zero_of_mem_coordSubmodule h hrot (ψ.map_source hy) hz0 hw',
+    hμ, fderiv_eq_zero_of_mem_coordSubmodule hrot (ψ.map_source hy) hz0 hw',
     ContinuousLinearMap.toLinearMap_zero]
   -- Some coordinate of `w`, necessarily of positive weight, is nonzero.
   obtain ⟨k, hk⟩ : ∃ k, w.1 k ≠ 0 ∨ w.2 k ≠ 0 := by
