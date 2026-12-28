@@ -391,12 +391,13 @@ theorem differentiable_ordinaryHypergeometric_neg_nat {𝕂 𝔸 : Type*} [Nontr
 open Filter Finset in
 /-- For fixed `z`, the polynomial `₂F₁(-m, b; c; z)` is continuous in `c` where no `(c)ₖ` with
 `k ≤ m` vanishes. -/
-theorem continuousAt_ordinaryHypergeometric_neg_natCast (b : ℂ) {c : ℂ}
-    (m : ℕ) (hc : ∀ k < m, c ≠ -k) (z : ℂ) :
-    ContinuousAt (fun c => ₂F₁ (-m : ℂ) b c z) c := by
-  simp only [ordinaryHypergeometric_neg_natCast_eq_sum_choose, smul_eq_mul]
-  refine tendsto_finsetSum _ fun k hk => ((ContinuousAt.div continuousAt_const
-    (Polynomial.continuous _).continuousAt fun h => ?_).mul continuousAt_const)
+theorem continuousAt_ordinaryHypergeometric_neg_natCast
+    [TopologicalSpace 𝕂] [IsTopologicalDivisionRing 𝕂] [ContinuousSMul 𝕂 𝔸]
+    (b : 𝕂) {c : 𝕂} (m : ℕ) (hc : ∀ k < m, c ≠ -k) (z : 𝔸) :
+    ContinuousAt (fun c => ₂F₁ (-m : 𝕂) b c z) c := by
+  simp only [ordinaryHypergeometric_neg_nat_eq_sum]
+  refine tendsto_finsetSum _ fun k hk => (ContinuousAt.mul continuousAt_const
+    ((Polynomial.continuous _).continuousAt.inv₀ fun h => ?_)).smul continuousAt_const
   obtain ⟨j, hj, hj'⟩ := (ascPochhammer_eval_eq_zero_iff k c).mp h
   exact hc j (hj.trans_le (mem_range_succ_iff.mp hk)) (by rw [hj', neg_neg])
 
