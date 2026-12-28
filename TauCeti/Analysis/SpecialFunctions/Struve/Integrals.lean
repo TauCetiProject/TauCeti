@@ -244,7 +244,7 @@ theorem tendsto_cpow_neg_mul_struveH_atTop {ν : ℂ} (hν : -1 / 2 < ν.re) :
   have harg (u : ℝ) : 2 * π * (id t / (2 * π)) * u = t * u := by
     rw [id, mul_div_cancel₀ _ (by positivity)]
   rw [cpow_neg_mul_struveH_eq_integral hν t]
-  simp only [Function.comp_apply, harg, coe_smul]
+  simp only [Function.comp_apply, harg]
 
 /-- The limit of the Dirichlet integral of the sine transform in Poisson's integral. -/
 private theorem mul_smul_integral_sign_smul_poissonDensity {ν : ℂ} (hν : -1 / 2 < ν.re) :

@@ -203,7 +203,7 @@ theorem isOpenQuotientMap_mk [CompleteSpace E] (hc : IsCompleteVectorField Z) :
     simp only [mem_preimage, mem_image, mem_iUnion, mem_ofPred_eq,
       eq_comm (b := mk x), mk_eq_mk_iff hZ]
     refine ⟨fun ⟨_, hy, t, ht⟩ ↦ ⟨t, ht ▸ hy⟩, fun ⟨t, ht⟩ ↦ ⟨⟨_, ?_⟩, ht, t, rfl⟩⟩
-    exact (flowOf_mem_liouvilleSkeleton_iff hZ hc t).not.2 x.property
+    exact (flowOf_mem_liouvilleSkeleton_iff hZ t).not.2 x.property
   rw [hsat, flowOf_eq_globalFlow hZ hc]
   exact isOpen_iUnion fun t ↦ hV.preimage
     (((globalFlow Z hZ hc).continuous_toFun t).comp continuous_subtypeVal)

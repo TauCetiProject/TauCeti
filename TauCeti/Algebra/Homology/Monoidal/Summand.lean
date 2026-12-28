@@ -30,8 +30,8 @@ graded objects with good associativity (`GradedObject.HasTensor`,
 object, from which, with the additivity of the tensor product, follows the preservation of the
 empty colimit that Mathlib also assumes.  The evaluation of `HomologicalComplex.ι_tensorHom` on
 pure tensors of modules, `HomologicalComplex.ι_tensorHom_apply`, is in
-`TauCeti/Algebra/Homology/ModuleCat/Tensor.lean`.  The identification of `⊗ₘ`, `◁` and `▷` with
-totalizations of morphisms, on which these formulas rest, is in
+`TauCeti/Algebra/Homology/ModuleCat/Tensor/Basic.lean`.  The identification of `⊗ₘ`, `◁` and `▷`
+with totalizations of morphisms, on which these formulas rest, is in
 `TauCeti/Algebra/Homology/Monoidal/Basic.lean`.
 
 ## Main results

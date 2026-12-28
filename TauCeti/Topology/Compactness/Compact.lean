@@ -88,7 +88,9 @@ set under each member of a family of open embeddings whose ranges form such a co
 If a map `G` has an inverse `Φ` continuous on a compact set `A`, with values in `W`, the part of `W`
 that `G` sends into `A` is the compact image `Φ '' A`, even when `G` is not continuous
 (`IsCompact.inter_preimage_of_continuousOn_inverse`). This reads compact subsets of a coordinate
-ball back on a manifold through the inverse chart.
+ball back on a manifold through the inverse chart. If a set `S` is given on a compact set `C` by a
+closed condition on the values of a map continuous on `C`, the part of `S` in `C` is compact as a
+subset of `S` (`IsCompact.preimage_subtypeVal_of_forall_mem_iff`).
 
 A map with compact fibres preserves nonempty downward directed intersections of closed sets
 (`TauCeti.image_iInter_of_isCompact_preimage_singleton`). In particular a continuous map from a
@@ -484,6 +486,18 @@ theorem _root_.IsCompact.inter_preimage {Y : Type*} [TopologicalSpace Y] {C : Se
   have : CompactSpace C := isCompact_iff_compactSpace.1 hC
   rw [← Subtype.image_preimage_coe]
   exact (hK.preimage hΦ.domRestrict).isCompact.image continuous_subtypeVal
+
+/-- If a set `S` is given on a compact set `C` by the condition `Φ x ∈ K`, with `Φ` continuous on
+`C` and `K` closed, then the part of `S` in `C` is compact, as a subset of `S`. The set `S` need not
+be closed. -/
+theorem _root_.IsCompact.preimage_subtypeVal_of_forall_mem_iff {Y : Type*} [TopologicalSpace Y]
+    {C S : Set X} {K : Set Y} {Φ : X → Y} (hC : IsCompact C) (hΦ : ContinuousOn Φ C)
+    (hK : IsClosed K) (hS : ∀ x ∈ C, x ∈ S ↔ Φ x ∈ K) :
+    IsCompact ((Subtype.val : S → X) ⁻¹' C) := by
+  rw [IsInducing.subtypeVal.isCompact_iff, Subtype.image_preimage_coe, inter_comm]
+  convert hC.inter_preimage hΦ hK using 1
+  ext x
+  exact and_congr_right (hS x)
 
 /-- Let `A` be compact and `Φ` continuous on `A` with values in `W`, and let `G` and `Φ` be inverse
 to each other, `G ∘ Φ = id` on `A` and `Φ ∘ G = id` on `W ∩ G ⁻¹' A`. Then the part of `W` that

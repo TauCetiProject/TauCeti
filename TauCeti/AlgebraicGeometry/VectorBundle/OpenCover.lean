@@ -40,6 +40,8 @@ modules over a ring, extend to modules on arbitrary schemes, along an affine ope
   locally free if and only if its pullback to each member of a given open cover is;
 * `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_of_forall_exists_open`: finite local
   freeness on an open neighborhood of every point implies finite local freeness on the scheme;
+* `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_pullback_of_forall_exists_open`: the same
+  for the pullback of a module along a morphism, stated with pullbacks along composites;
 * `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_iff_forall_exists_iso_free`: finite local
   freeness is equivalent to being finite free on an open neighborhood of each point.
 
@@ -126,6 +128,18 @@ theorem isFiniteLocallyFree_of_forall_exists_open (M : X.Modules)
       (top_unique fun x _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨x, hxU x⟩)) M).mpr fun x ↦ ?_
   exact (isFiniteLocallyFree (U x).toScheme).prop_of_iso
     ((restrictFunctorIsoPullback (U x).ι).app M) (hU x)
+
+/-- The pullback of an `𝒪_X`-module `M` along `f : Y ⟶ X` is finite locally free if every point of
+`Y` has an open neighborhood `U` such that the pullback of `M` along `U ⟶ Y ⟶ X` is finite locally
+free. -/
+theorem isFiniteLocallyFree_pullback_of_forall_exists_open {Y : Scheme.{u}} (M : X.Modules)
+    (f : Y ⟶ X) (h : ∀ y : Y, ∃ U : Y.Opens, y ∈ U ∧
+      isFiniteLocallyFree U.toScheme ((pullback (U.ι ≫ f)).obj M)) :
+    isFiniteLocallyFree Y ((pullback f).obj M) :=
+  isFiniteLocallyFree_of_forall_exists_open _ fun y ↦
+    have ⟨U, hyU, hU⟩ := h y
+    ⟨U, hyU, (isFiniteLocallyFree _).prop_of_iso ((restrictFunctorIsoPullback _).app _).symm
+      ((isFiniteLocallyFree_pullback_comp_iff _ _ _).1 hU)⟩
 
 /-- An `𝒪_X`-module is finite locally free if and only if every point of `X` has an open
 neighborhood over which it is isomorphic to a finite free sheaf. -/

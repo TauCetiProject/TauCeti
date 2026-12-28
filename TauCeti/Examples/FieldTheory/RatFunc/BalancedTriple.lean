@@ -12,10 +12,11 @@ import TauCeti.FieldTheory.RatFunc.BalancedTriple.Basis
 # Examples of balanced triples
 
 In `V = K(T)`, the triple of rings `(K[T, T⁻¹], A₀, A_∞)` is balanced, with space of global sections
-`K`. It stops being balanced when a lattice is multiplied by `T`: for `(K[T, T⁻¹], T A₀, A_∞)` there
-are no nonzero global sections, and for `(K[T, T⁻¹], A₀, T A_∞)` the global sections contain both
-`1` and `T`. These triples correspond to the line bundles `𝒪`, `𝒪(-1)` and `𝒪(1)` on `ℙ¹`. The
-triple `(K[T, T⁻¹], T A₀, T⁻¹ A_∞)`, for `𝒪(-2)`, is not balanced either.
+`K` (`TauCeti.latticeSections_one`). It stops being balanced when a lattice is multiplied by `T`:
+for `(K[T, T⁻¹], T A₀, A_∞)` there are no nonzero global sections, and for `(K[T, T⁻¹], A₀, T A_∞)`
+the global sections contain both `1` and `T`. These triples correspond to the line bundles
+`𝒪`, `𝒪(-1)` and `𝒪(1)` on `ℙ¹`. The triple `(K[T, T⁻¹], T A₀, T⁻¹ A_∞)`, for `𝒪(-2)`, is not
+balanced either.
 -/
 
 public section
@@ -28,29 +29,13 @@ open RationalSpecialization
 
 variable (K : Type*) [Field K]
 
-/-- The submodule `O` of `K(T)` is spanned by the basis `1`. -/
-private theorem span_singleton_eq (O : Type*) [CommRing O] [Algebra O (RatFunc K)] :
-    Submodule.span O (Set.range (Module.Basis.singleton Unit (RatFunc K))) = 1 := by
-  rw [Submodule.one_eq_span]
-  congr 1
-  ext x
-  simp
-
 /-- The triple `(K[T, T⁻¹], A₀, A_∞)` in `K(T)` is balanced. -/
 theorem isBalancedTriple_one :
     IsBalancedTriple (1 : Submodule (laurentToRatFunc K).range (RatFunc K))
       (1 : Submodule (regularSubring (0 : K)) (RatFunc K))
       (1 : Submodule (Place.infty K).integers (RatFunc K)) := by
-  simpa only [span_singleton_eq] using
+  simpa only [Set.range_unique, Module.Basis.singleton_apply, ← Submodule.one_eq_span] using
     (Module.Basis.singleton Unit (RatFunc K)).isBalancedTriple_span_range
-
-/-- The global sections of the triple `(K[T, T⁻¹], A₀, A_∞)` are the constants. -/
-theorem latticeSections_one :
-    latticeSections (1 : Submodule (laurentToRatFunc K).range (RatFunc K))
-      (1 : Submodule (regularSubring (0 : K)) (RatFunc K))
-      (1 : Submodule (Place.infty K).integers (RatFunc K)) = 1 := by
-  simpa only [span_singleton_eq] using
-    (Module.Basis.singleton Unit (RatFunc K)).latticeSections_span_range
 
 variable {K} in
 /-- For `L ⊆ A_∞` the triple `(K[T, T⁻¹], T A₀, L)` in `K(T)` has no nonzero global sections. -/
