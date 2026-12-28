@@ -114,9 +114,10 @@ theorem hochschildBarChainsSemilinearMap_antisymmetrizedHochschildChain (σ : k 
         (antisymmetrizedHochschildChain k A (InnerBimodule k A) n m a) =
       antisymmetrizedHochschildChain k' A' (InnerBimodule k' A') n (.of (e m.toEnveloping))
         (φ ∘ a) := by
-  rw [antisymmetrizedHochschildChain_apply, antisymmetrizedHochschildChain_apply, map_sum]
-  simp only [Units.smul_def, map_zsmul, hochschildBarChainsSemilinearMap_tmul_tprod',
-    Function.comp_assoc]
+  rw [hochschildBarChainsSemilinearMap_eq_hochschildChainsSemilinearMap,
+    hochschildChainsSemilinearMap_antisymmetrizedHochschildChain]
+  exact congrArg (antisymmetrizedHochschildChain k' A' _ n · (φ ∘ a))
+    (InnerBimodule.semilinearMap_of σ φ hφ e he m.toEnveloping)
 
 end ChangeOfRings
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplexCategory.MorphismProperty
 public import TauCeti.RingTheory.HochschildHomology.Basic
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Homology.Linear
 
 /-!
@@ -33,8 +34,15 @@ instances of one construction, the composition law also shows that the two funct
 The faces only see `φ` through its multiplicativity and the intertwining identities, and the
 degeneracies only through `φ 1 = 1`.
 
+The maps of chains exist over a change of the ground ring as well: for `A'` an algebra over `k'` and
+`φ : A → A'` a ring homomorphism over `σ : k → k'`, a `σ`-semilinear map `f` of the coefficients
+induces a `σ`-semilinear map `Cₙ(A, M) → Cₙ(A', M')`, and the maps over a fixed ground ring are the
+case `σ = RingHom.id k`.
+
 ## Main definitions
 
+* `TauCeti.hochschildChainsSemilinearMap`: the map `Cₙ(A, M) → Cₙ(A', M')` of Hochschild chains over
+  a change of the ground ring.
 * `TauCeti.hochschildChainsMap`: the map `Cₙ(A, M) → Cₙ(B, N)` of Hochschild chains.
 * `TauCeti.hochschildSimplicialMap`: the morphism `X(A, M) ⟶ X(B, N)` of Hochschild simplicial
   modules.
@@ -46,6 +54,11 @@ degeneracies only through `φ 1 = 1`.
 
 ## Main results
 
+* `TauCeti.hochschildChainsSemilinearMap_comp`,
+  `TauCeti.hochschildChainFace_hochschildChainsSemilinearMap`,
+  `TauCeti.hochschildChainDegeneracy_hochschildChainsSemilinearMap`,
+  `TauCeti.hochschildBoundary_hochschildChainsSemilinearMap`: the maps over a change of the ground
+  ring compose, and commute with the faces, the degeneracies and the boundary.
 * `TauCeti.hochschildChainFace_comp_hochschildChainsMap`,
   `TauCeti.hochschildChainDegeneracy_comp_hochschildChainsMap`: the maps commute with the faces and
   degeneracies.
@@ -81,15 +94,117 @@ variable {k A B C M N P : Type u} [CommRing k] [Ring A] [Algebra k A] [Ring B] [
   [Ring C] [Algebra k C] [AddCommGroup M] [Module k M] [AddCommGroup N] [Module k N]
   [AddCommGroup P] [Module k P]
 
+/-! ### The maps of chains over a change of the ground ring -/
+
+section ChangeOfRings
+
+variable {k' A' M' : Type u} [CommRing k'] [Ring A'] [Algebra k' A'] [AddCommGroup M']
+  [Module k' M'] (σ : k →+* k') (φ : A →+* A')
+  (hφ : φ.comp (algebraMap k A) = (algebraMap k' A').comp σ) (f : M →ₛₗ[σ] M')
+
+/-- The map `Cₙ(A, M) → Cₙ(A', M')`, `m ⊗ a₁ ⊗ ⋯ ⊗ aₙ ↦ f(m) ⊗ φ(a₁) ⊗ ⋯ ⊗ φ(aₙ)`, of Hochschild
+chains induced by a ring homomorphism `φ` compatible with a homomorphism `σ : k → k'` of the ground
+rings, and a `σ`-semilinear map `f` of the coefficients. -/
+noncomputable def hochschildChainsSemilinearMap (n : ℕ) :
+    hochschildChains k A M n →ₛₗ[σ] hochschildChains k' A' M' n :=
+  TensorProduct.map f
+    (PiTensorProduct.map fun _ ↦ φ.toSemilinearMapOfAlgebra fun c ↦ congr($hφ c))
+
+/-- On pure tensors, the semilinear map of chains applies `f` to the coefficient and `φ` to every
+entry. -/
+@[simp]
+theorem hochschildChainsSemilinearMap_tmul_tprod {n : ℕ} (m : M) (a : Fin n → A) :
+    hochschildChainsSemilinearMap σ φ hφ f n (m ⊗ₜ tprod k a) = f m ⊗ₜ tprod k' (φ ∘ a) := by
+  simp [hochschildChainsSemilinearMap, Function.comp_def]
+
+/-- The semilinear maps of chains compose. -/
+theorem hochschildChainsSemilinearMap_comp {k'' A'' M'' : Type u} [CommRing k''] [Ring A'']
+    [Algebra k'' A''] [AddCommGroup M''] [Module k'' M''] (σ' : k' →+* k'') (φ' : A' →+* A'')
+    (hφ' : φ'.comp (algebraMap k' A') = (algebraMap k'' A'').comp σ') (f' : M' →ₛₗ[σ'] M'')
+    {σ'' : k →+* k''} [RingHomCompTriple σ σ' σ'']
+    (hφ'' : (φ'.comp φ).comp (algebraMap k A) = (algebraMap k'' A'').comp σ'') (n : ℕ) :
+    hochschildChainsSemilinearMap σ'' (φ'.comp φ) hφ'' (f'.comp f) n =
+      (hochschildChainsSemilinearMap σ' φ' hφ' f' n).comp
+        (hochschildChainsSemilinearMap σ φ hφ f n) :=
+  hochschildChains_hom_ext fun m a ↦ by simp [Function.comp_assoc]
+
+/-- The semilinear maps of chains commute with the degeneracies, which insert the unit, since
+`φ 1 = 1`. -/
+theorem hochschildChainDegeneracy_hochschildChainsSemilinearMap (n : ℕ) (j : Fin (n + 1))
+    (x : hochschildChains k A M n) :
+    hochschildChainDegeneracy k' A' M' n j (hochschildChainsSemilinearMap σ φ hφ f n x) =
+      hochschildChainsSemilinearMap σ φ hφ f (n + 1) (hochschildChainDegeneracy k A M n j x) := by
+  suffices h : (hochschildChainDegeneracy k' A' M' n j).comp
+      (hochschildChainsSemilinearMap σ φ hφ f n) =
+        (hochschildChainsSemilinearMap σ φ hφ f (n + 1)).comp
+          (hochschildChainDegeneracy k A M n j) from congr($h x)
+  refine hochschildChains_hom_ext fun m a ↦ ?_
+  simp only [LinearMap.comp_apply, hochschildChainsSemilinearMap_tmul_tprod,
+    hochschildChainDegeneracy_tmul_tprod]
+  congr 2
+  ext i
+  induction i using j.succAboveCases <;> simp
+
+variable [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M] [IsScalarTower k Aᵐᵒᵖ M]
+  [Module A' M'] [Module A'ᵐᵒᵖ M'] [IsScalarTower k' A' M'] [IsScalarTower k' A'ᵐᵒᵖ M']
+
+/-- The semilinear maps of chains commute with the faces when `f` intertwines the left actions
+(`hl`, used by the last face) and the right actions (`hr`, used by the zeroth face) through `φ`. -/
+theorem hochschildChainFace_hochschildChainsSemilinearMap
+    (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) (n : ℕ) (i : Fin (n + 2))
+    (x : hochschildChains k A M (n + 1)) :
+    hochschildChainFace k' A' M' n i (hochschildChainsSemilinearMap σ φ hφ f (n + 1) x) =
+      hochschildChainsSemilinearMap σ φ hφ f n (hochschildChainFace k A M n i x) := by
+  suffices h : (hochschildChainFace k' A' M' n i).comp
+      (hochschildChainsSemilinearMap σ φ hφ f (n + 1)) =
+        (hochschildChainsSemilinearMap σ φ hφ f n).comp
+          (hochschildChainFace k A M n i) from congr($h x)
+  refine hochschildChains_hom_ext fun m a ↦ ?_
+  simp only [LinearMap.comp_apply, hochschildChainsSemilinearMap_tmul_tprod]
+  induction i using Fin.cases with
+  | zero =>
+    rw [hochschildChainFace_zero_tmul_tprod, hochschildChainFace_zero_tmul_tprod,
+      hochschildChainsSemilinearMap_tmul_tprod, hr, Function.comp_apply, Fin.comp_tail]
+  | succ i =>
+    induction i using Fin.lastCases with
+    | last =>
+      rw [Fin.succ_last, hochschildChainFace_last_tmul_tprod, hochschildChainFace_last_tmul_tprod,
+        hochschildChainsSemilinearMap_tmul_tprod, hl, Function.comp_apply, Fin.comp_init]
+    | cast j =>
+      rw [hochschildChainFace_castSucc_succ_tmul_tprod,
+        hochschildChainFace_castSucc_succ_tmul_tprod, hochschildChainsSemilinearMap_tmul_tprod,
+        Fin.comp_contractNth _ _ (map_mul φ)]
+
+/-- The semilinear maps of chains commute with the Hochschild boundary. -/
+theorem hochschildBoundary_hochschildChainsSemilinearMap
+    (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) (n : ℕ)
+    (x : hochschildChains k A M (n + 1)) :
+    hochschildBoundary k' A' M' n (hochschildChainsSemilinearMap σ φ hφ f (n + 1) x) =
+      hochschildChainsSemilinearMap σ φ hφ f n (hochschildBoundary k A M n x) := by
+  simp only [hochschildBoundary_apply, map_sum, map_zsmul,
+    hochschildChainFace_hochschildChainsSemilinearMap σ φ hφ f hl hr]
+
+end ChangeOfRings
+
 /-! ### The maps of chains -/
 
 section Chains
 
 /-- The map `Cₙ(A, M) → Cₙ(B, N)`, `m ⊗ a₁ ⊗ ⋯ ⊗ aₙ ↦ f(m) ⊗ φ(a₁) ⊗ ⋯ ⊗ φ(aₙ)`, of Hochschild
-chains induced by an algebra homomorphism `φ` and a linear map `f` of the coefficients. -/
+chains induced by an algebra homomorphism `φ` and a linear map `f` of the coefficients. It is the
+case `σ = RingHom.id k` of `TauCeti.hochschildChainsSemilinearMap`. -/
 noncomputable def hochschildChainsMap (φ : A →ₐ[k] B) (f : M →ₗ[k] N) (n : ℕ) :
     hochschildChains k A M n →ₗ[k] hochschildChains k B N n :=
-  TensorProduct.map f (PiTensorProduct.map fun _ ↦ φ.toLinearMap)
+  hochschildChainsSemilinearMap (RingHom.id k) (φ : A →+* B) φ.comp_algebraMap f n
+
+/-- Over the identity of the ground ring, the semilinear map of chains is
+`TauCeti.hochschildChainsMap`. -/
+theorem hochschildChainsSemilinearMap_id_eq_hochschildChainsMap (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
+    (h : (φ : A →+* B).comp (algebraMap k A) = (algebraMap k B).comp (RingHom.id k)) (n : ℕ) :
+    hochschildChainsSemilinearMap (RingHom.id k) (φ : A →+* B) h f n = hochschildChainsMap φ f n :=
+  (rfl)
 
 /-- On pure tensors, the map of chains applies `f` to the coefficient and `φ` to every entry. -/
 @[simp]
@@ -113,8 +228,8 @@ theorem hochschildChainsMap_comp (ψ : B →ₐ[k] C) (φ : A →ₐ[k] B) (g : 
 
 /-- With the identity of the algebra, the map of chains is `f ⊗ A^{⊗n}`. -/
 theorem hochschildChainsMap_id_eq_rTensor (f : M →ₗ[k] N) (n : ℕ) :
-    hochschildChainsMap (AlgHom.id k A) f n = f.rTensor (⨂[k]^n A) := by
-  rw [hochschildChainsMap, AlgHom.toLinearMap_id, PiTensorProduct.map_id, LinearMap.rTensor_def]
+    hochschildChainsMap (AlgHom.id k A) f n = f.rTensor (⨂[k]^n A) :=
+  hochschildChains_hom_ext fun m a ↦ by simp
 
 /-- The map of chains induced by the action of a scalar `s` on the coefficients is the action of `s`
 on the chains. -/
@@ -142,13 +257,8 @@ theorem hochschildChainsMap_smul (φ : A →ₐ[k] B) (c : k) (f : M →ₗ[k] N
 theorem hochschildChainDegeneracy_comp_hochschildChainsMap (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
     (n : ℕ) (j : Fin (n + 1)) :
     hochschildChainDegeneracy k B N n j ∘ₗ hochschildChainsMap φ f n =
-      hochschildChainsMap φ f (n + 1) ∘ₗ hochschildChainDegeneracy k A M n j := by
-  refine hochschildChains_hom_ext fun m a ↦ ?_
-  simp only [LinearMap.comp_apply, hochschildChainsMap_tmul_tprod,
-    hochschildChainDegeneracy_tmul_tprod]
-  congr 2
-  ext i
-  induction i using j.succAboveCases <;> simp
+      hochschildChainsMap φ f (n + 1) ∘ₗ hochschildChainDegeneracy k A M n j :=
+  LinearMap.ext <| hochschildChainDegeneracy_hochschildChainsSemilinearMap _ _ _ f n j
 
 variable [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M] [IsScalarTower k Aᵐᵒᵖ M]
   [Module B N] [Module Bᵐᵒᵖ N] [IsScalarTower k B N] [IsScalarTower k Bᵐᵒᵖ N]
@@ -159,34 +269,16 @@ theorem hochschildChainFace_comp_hochschildChainsMap (φ : A →ₐ[k] B) (f : M
     (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
     (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) (n : ℕ) (i : Fin (n + 2)) :
     hochschildChainFace k B N n i ∘ₗ hochschildChainsMap φ f (n + 1) =
-      hochschildChainsMap φ f n ∘ₗ hochschildChainFace k A M n i := by
-  refine hochschildChains_hom_ext fun m a ↦ ?_
-  simp only [LinearMap.comp_apply, hochschildChainsMap_tmul_tprod]
-  induction i using Fin.cases with
-  | zero =>
-    rw [hochschildChainFace_zero_tmul_tprod, hochschildChainFace_zero_tmul_tprod,
-      hochschildChainsMap_tmul_tprod, hr, Function.comp_apply, Fin.comp_tail]
-  | succ i =>
-    induction i using Fin.lastCases with
-    | last =>
-      rw [Fin.succ_last, hochschildChainFace_last_tmul_tprod, hochschildChainFace_last_tmul_tprod,
-        hochschildChainsMap_tmul_tprod, hl, Function.comp_apply, Fin.comp_init]
-    | cast j =>
-      rw [hochschildChainFace_castSucc_succ_tmul_tprod,
-        hochschildChainFace_castSucc_succ_tmul_tprod, hochschildChainsMap_tmul_tprod,
-        Fin.comp_contractNth _ _ (map_mul φ)]
+      hochschildChainsMap φ f n ∘ₗ hochschildChainFace k A M n i :=
+  LinearMap.ext <| hochschildChainFace_hochschildChainsSemilinearMap _ _ _ f hl hr n i
 
 /-- The maps of chains commute with the Hochschild boundary. -/
 theorem hochschildBoundary_comp_hochschildChainsMap (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
     (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
     (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) (n : ℕ) :
     hochschildBoundary k B N n ∘ₗ hochschildChainsMap φ f (n + 1) =
-      hochschildChainsMap φ f n ∘ₗ hochschildBoundary k A M n := by
-  refine LinearMap.ext fun x ↦ ?_
-  simp only [LinearMap.comp_apply, hochschildBoundary_apply, map_sum, map_zsmul]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← LinearMap.comp_apply (hochschildChainFace k B N n i),
-    hochschildChainFace_comp_hochschildChainsMap φ f hl hr, LinearMap.comp_apply]
+      hochschildChainsMap φ f n ∘ₗ hochschildBoundary k A M n :=
+  LinearMap.ext <| hochschildBoundary_hochschildChainsSemilinearMap _ _ _ f hl hr n
 
 end Chains
 
