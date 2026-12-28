@@ -73,6 +73,7 @@ theorem negFunctionFieldEquiv_genericY :
   rw [negFunctionFieldEquiv_apply, fieldPullback_negIsogeny_genericY]
 
 /-- **Pullback by negation commutes with extension of the coefficient field.** -/
+@[simp]
 theorem map_negFunctionFieldEquiv {K : Type*} [Field K] (f : F →+* K) (g : W.FunctionField) :
     FunctionField.map W f (W.negFunctionFieldEquiv g) =
       (W.map f).negFunctionFieldEquiv (FunctionField.map W f g) := by

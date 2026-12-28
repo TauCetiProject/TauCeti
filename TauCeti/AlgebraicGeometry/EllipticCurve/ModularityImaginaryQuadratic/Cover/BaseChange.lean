@@ -155,7 +155,7 @@ theorem constantExtension_coverReflection [Algebra.IsAlgebraic F K] (hm : (m : F
   suffices h : (w' : E →+* E).comp (algebraMap L E) =
       (algebraMap L E).comp (coverReflection hgen hy hS hR hnegR : L →+* L) from congr($h x)
   refine TauCeti.IntermediateField.ringHom_ext_of_adjoin_eq_top hgen (RingHom.ext fun g ↦ ?_) ?_
-  · simp [hLE, hw'K, map_negFunctionFieldEquiv]
+  · simp [hLE, hw'K]
   · simp [hw'y]
 
 /-- **The genus of the quotient by the reflection is unchanged by a separable extension of the base

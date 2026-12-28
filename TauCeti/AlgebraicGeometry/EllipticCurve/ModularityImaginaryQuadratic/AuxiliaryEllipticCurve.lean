@@ -149,6 +149,7 @@ noncomputable def auxiliaryEllipticCurvePointEquivPicZero :
 
 /-- The class on `C₃ / ⟨w⟩` attached to a point `P` of the auxiliary elliptic curve is the pullback
 of the class attached to `P` on the projective model. -/
+@[simp]
 theorem coe_auxiliaryEllipticCurvePointEquivPicZero_apply
     (P : (auxiliaryEllipticCurve hgen hy hS hR hnegR hn).toAffine.Point) :
     (auxiliaryEllipticCurvePointEquivPicZero hgen hy hS hR hnegR hn P :
