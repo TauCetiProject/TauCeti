@@ -27,7 +27,8 @@ Both statements are cases of the transfer of bar-invariant integral bases along 
 that send basis vectors to basis vectors or to `0`.
 
 These are conditions (a), (b) and (c) of Lusztig's statement that `N` and `M ⧸ N` are based modules
-if `M` is one. Condition (d), on the basis at `v = ∞`, is not considered here.
+if `M` is one. Condition (d), on the basis at `v = ∞`, is added in
+`TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.BasedModule.Subquotient`.
 
 ## Main results
 
