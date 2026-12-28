@@ -515,18 +515,6 @@ theorem _root_.TauCeti.mapCoeff_mextDerivₗ_mem_basicForms_of_connection
     (fun g ↦ Lie.mpullback_mapCoeff_eq_self_of_coadjointRepresentation_eq (hAinv g) (hν g))
     fun x ξ ↦ Lie.mapCoeff_apply_eq_neg_of_apply_eq_neg (hA x ξ) ν
 
-omit [CompleteSpace E] [LieGroup I ∞ G] [CompleteSpace E'] [MulAction G M]
-  [ContMDiffSMul I I' ∞ G M] [FiniteDimensional ℝ E'] [I'.Boundaryless] [T2Space M] in
-variable [FiniteDimensional ℝ E] in
-/-- The pairing `⟨ν, dA⟩` of a covector `ν` with the derivative of a `𝔤`-valued one-form `A` is
-closed. -/
-theorem _root_.TauCeti.mextDerivₗ_mapCoeff_mextDerivₗ_eq_zero
-    (ν : Module.Dual ℝ (GroupLieAlgebra I G)) (A : SmoothForm I' M E 1) :
-    mextDerivₗ I' 2 (SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν)
-      (mextDerivₗ I' 1 A)) = 0 := by
-  rw [SmoothForm.mextDerivₗ_mapCoeff]
-  exact (congrArg _ (LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I' 1) A)).trans (map_zero _)
-
 /-- The **transgression** of an invariant one-form `α` taking the constant value `c(ξ)` on every
 fundamental vector field `ξ_M`: the class of the closed basic two-form `dα`. It is not zero in
 general, since `α` is basic only when `c = 0`. -/
@@ -578,7 +566,7 @@ def curvaturePairing (ν : Module.Dual ℝ (GroupLieAlgebra I G))
     (hA : ∀ x (ξ : GroupLieAlgebra I G), A.val x ![fundamentalVectorField I' ξ x] = -ξ) :
     basicCohomology I G I' M 2 :=
   mk I G _ (mapCoeff_mextDerivₗ_mem_basicForms_of_connection hν hAinv hA)
-    (mextDerivₗ_mapCoeff_mextDerivₗ_eq_zero ν A)
+    (SmoothForm.mextDerivₗ_mapCoeff_mextDerivₗ _ A)
 
 section CurvaturePairing
 
@@ -593,7 +581,7 @@ variable [FiniteDimensional ℝ E] {A : SmoothForm I' M E 1}
 theorem curvaturePairing_def (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν) :
     curvaturePairing ν hν A hAinv hA =
       mk I G _ (mapCoeff_mextDerivₗ_mem_basicForms_of_connection hν hAinv hA)
-        (mextDerivₗ_mapCoeff_mextDerivₗ_eq_zero ν A) :=
+        (SmoothForm.mextDerivₗ_mapCoeff_mextDerivₗ _ A) :=
   (rfl)
 
 /-- The class `[⟨ν, dA⟩]` is additive in the covector `ν`. -/
