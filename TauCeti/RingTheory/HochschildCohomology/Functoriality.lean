@@ -51,9 +51,6 @@ Every declaration is named for the homomorphism it acts on, so that dot notation
 nonunital constructions live in `NonUnitalAlgHom`, the ones that need the unit in `AlgHom`, and the
 map induced by a homomorphism of bimodules, given as an `A ⊗[k] Aᵐᵒᵖ`-linear map, in `LinearMap`.
 
-In degree zero the cocycles are the centre of the bimodule. For the bimodule `A` itself the unit is
-central, and `f ↦ f 1` identifies the bimodule maps `A → M` with the centre of `M`.
-
 ## Main definitions
 
 * `AlgHom.hochschildBimoduleCosimplicialMap`: the morphism `Y(B, N) ⟶ Y(A, M)` of Hochschild
@@ -67,8 +64,6 @@ central, and `f ↦ f 1` identifies the bimodule maps `A → M` with the centre 
   `HHⁿ(B, N) → HHⁿ(A, M)`.
 * `LinearMap.hochschildBimoduleCohomologyMap`: the map `HHⁿ(A, M) → HHⁿ(A, N)` of a homomorphism
   `M → N` of `A`-bimodules.
-* `TauCeti.hochschildBimoduleCocyclesZeroEquivHom`: the centre of a bimodule `M`, that is, its
-  module of cocycles in degree zero, is the module of bimodule maps `A → M`.
 
 ## Main results
 
@@ -861,70 +856,3 @@ theorem hochschildBimoduleCohomologyMap_comp (g : N →ₗ[A ⊗[k] Aᵐᵒᵖ] 
 end Cohomology
 
 end LinearMap
-
-/-! ### The centre of a bimodule as bimodule maps -/
-
-namespace TauCeti
-
-section Center
-
-open scoped TensorProduct
-
--- The action `(a ⊗ op b) • m = a • op b • m` of the enveloping algebra on a bimodule, and its
--- action `(a ⊗ op b) • c = a * c * b` on `A`.
-attribute [local instance 10] TensorProduct.Algebra.module
-attribute [local instance] Algebra.TensorProduct.isScalarTower_module instModuleTensorProductMop
-
-variable (k A M : Type*) [CommSemiring k] [Semiring A] [Algebra k A] [AddCommGroup M]
-  [Module k M] [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M] [IsScalarTower k Aᵐᵒᵖ M]
-  [SMulCommClass A Aᵐᵒᵖ M]
-
-/-- **The centre of a bimodule as bimodule maps out of the algebra**, `Mᴬ ≃ Hom_{Aᵉ}(A, M)`. The
-centre is the module of Hochschild cocycles in degree zero; a central element `m` corresponds to the
-bimodule map `a ↦ a m`, and a bimodule map to its value at `1`. -/
-def hochschildBimoduleCocyclesZeroEquivHom :
-    hochschildBimoduleCocycles k A M 0 ≃ₗ[k] (A →ₗ[A ⊗[k] Aᵐᵒᵖ] M) where
-  toFun ψ :=
-    { toFun := fun a ↦ a • ψ.val 0
-      map_add' := fun a b ↦ add_smul a b _
-      map_smul' := fun e a ↦ by
-        have hψ := (mem_hochschildBimoduleCocycles_zero_iff ψ.val).1 ψ.property
-        induction e using TensorProduct.inductionOn with
-        | tmul c d =>
-          obtain ⟨d, rfl⟩ := op_surjective d
-          simp only [TensorProduct.Algebra.smul_def, RingHom.id_apply, smul_eq_mul, op_smul_eq_mul,
-            mul_smul]
-          rw [hψ d, smul_comm a (op d)]
-        | add e f he hf => simp only [add_smul, he, hf, RingHom.id_apply] }
-  map_add' ψ φ := LinearMap.ext fun a ↦ smul_add a _ _
-  map_smul' c ψ := LinearMap.ext fun a ↦ smul_comm a c _
-  invFun g := ⟨.constOfIsEmpty (RingHom.id k) (fun _ : Fin 0 ↦ A) (g 1),
-    (mem_hochschildBimoduleCocycles_zero_iff _).2 fun a ↦ by
-      have h : a • g 1 = op a • g 1 := by
-        rw [← g.map_smul_left_of_tensorProductAlgebraModule,
-          ← g.map_smul_right_of_tensorProductAlgebraModule, smul_eq_mul, op_smul_eq_mul, mul_one,
-          one_mul]
-      simpa using h⟩
-  left_inv ψ := Subtype.ext <| MultilinearMap.ext fun v ↦ by
-    simp [Subsingleton.elim v 0]
-  right_inv g := LinearMap.ext fun a ↦ by
-    simpa using (g.map_smul_left_of_tensorProductAlgebraModule a 1).symm
-
-variable {k A M}
-
-/-- The bimodule map attached to a central element `m` is `a ↦ a m`. -/
-@[simp]
-theorem hochschildBimoduleCocyclesZeroEquivHom_apply (ψ : hochschildBimoduleCocycles k A M 0)
-    (a : A) : hochschildBimoduleCocyclesZeroEquivHom k A M ψ a = a • ψ.val 0 :=
-  (rfl)
-
-/-- The central element attached to a bimodule map is its value at `1`. -/
-@[simp]
-theorem hochschildBimoduleCocyclesZeroEquivHom_symm_apply (g : A →ₗ[A ⊗[k] Aᵐᵒᵖ] M)
-    (v : Fin 0 → A) :
-    ((hochschildBimoduleCocyclesZeroEquivHom k A M).symm g).val v = g 1 :=
-  (rfl)
-
-end Center
-
-end TauCeti
