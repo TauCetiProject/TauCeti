@@ -49,16 +49,20 @@ variable {V : Type*} [Fintype V] (p : I)
 have at least two common elements. Each of them shares an edge with exactly `3 n - 8` of them,
 itself included. -/
 example [DecidableEq V] {s : Finset V} (hs : #s = 3) :
-    #{u ∈ (univ : Finset V).powersetCard 3 | 2 ≤ #(u ∩ s)} = 3 * Fintype.card V - 8 :=
-  card_filter_powersetCard_three_two_le_card_inter (subset_univ s) hs
+    #{u ∈ (univ : Finset V).powersetCard 3 | 2 ≤ #(u ∩ s)} = 3 * Fintype.card V - 8 := by
+  have hn := card_le_univ s
+  have hball := card_filter_powersetCard_sub_one_le_card_inter (subset_univ s) hs
+  rw [card_univ, Nat.add_one_sub_one] at hball
+  omega
 
 /-- On four vertices any two three-element sets share an edge: the neighbourhood of each consists
 of all four of them. -/
 example [DecidableEq V] (hV : Fintype.card V = 4) {s : Finset V} (hs : #s = 3) :
     {u ∈ (univ : Finset V).powersetCard 3 | 2 ≤ #(u ∩ s)} = (univ : Finset V).powersetCard 3 := by
   refine eq_of_subset_of_card_le (filter_subset _ _) ?_
-  rw [card_filter_powersetCard_three_two_le_card_inter (subset_univ s) hs, card_powersetCard,
-    card_univ, hV]
+  have hball := card_filter_powersetCard_sub_one_le_card_inter (subset_univ s) hs
+  rw [card_univ, hV, Nat.add_one_sub_one] at hball
+  rw [hball, card_powersetCard, card_univ, hV]
   decide
 
 /-! ### The variance and the moments -/
@@ -72,7 +76,7 @@ example (hV : Fintype.card V = 4) (hp : (p : ℝ) = 1 / 2) :
 /-- A centred indicator of an event of probability `1/2` has third absolute moment `1/8`. -/
 example {q : I} (hq : (q : ℝ) = 1 / 2) :
     ∫ x, |x - (q : ℝ)| ^ 3 ∂bernoulliMeasure (1 : ℝ) 0 q = 1 / 8 := by
-  rw [integral_abs_sub_pow_three_bernoulliMeasure, hq]
+  rw [integral_abs_sub_pow_succ_bernoulliMeasure, hq]
   norm_num
 
 /-! ### The value of the bound -/
@@ -108,6 +112,7 @@ theorem wassersteinEDist_le_triangleCountBound (hn : 3 ≤ Fintype.card V) (hp�
   have h := wassersteinEDist_triangleCount_le p (sqrt_pos.2 hpos)
     ((sq_sqrt hpos.le).trans (variance_triangleCount p))
   rw [variance_triangleCount] at h ⊢
+  rw [triangleCountBound_def]
   exact h
 
 /-- At `n = 6`, `p = 1/2` the bound is about `32.6`. -/
@@ -115,7 +120,7 @@ theorem triangleCountBound_six_mem_Ioo : triangleCountBound 6 (1 / 2) ∈ Set.Io
   have heq : triangleCountBound 6 (1 / 2) =
       4375 / (128 * √5) + 8 * √10 / √π * √(1505 / 1024) := by
     have h5 : √5 ^ 2 = (5 : ℝ) := sq_sqrt (by norm_num)
-    simp only [triangleCountBound, show Nat.choose 6 3 = 20 by decide]
+    simp only [triangleCountBound_def, show Nat.choose 6 3 = 20 by decide]
     norm_num
     rw [rpow_three_div_two_eq_mul_sqrt, pow_succ √5 2, h5]
     ring

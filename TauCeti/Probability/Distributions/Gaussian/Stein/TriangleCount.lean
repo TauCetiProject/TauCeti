@@ -145,7 +145,10 @@ private theorem card_neighbourhood_le [DecidableEq V] (α : Triple V) :
     · rw [inter_comm]
       exact not_le.1 (mt disjoint_filter_sym2_not_isDiag_iff.2 (mem_filter.1 hβ).2)
   refine (card_le_card_of_injOn Subtype.val hmaps Subtype.val_injective.injOn).trans ?_
-  exact (card_filter_powersetCard_three_two_le_card_inter (subset_univ _) hα).le
+  have hn := card_le_univ α.val
+  have hball := card_filter_powersetCard_sub_one_le_card_inter (subset_univ α.val) hα
+  rw [card_univ, Nat.add_one_sub_one] at hball
+  omega
 
 /-- The sum of the centred triangle indicators is the centred triangle count. -/
 private theorem sum_centredTriangle (G : SimpleGraph V) :
@@ -199,9 +202,9 @@ theorem wassersteinEDist_triangleCount_le {s : ℝ} (hs : 0 < s)
   have hcard : (Fintype.card (Triple V) : ℝ) = (Fintype.card V).choose 3 := by
     rw [Fintype.card_coe, card_powersetCard, card_univ]
   have h3 (α : Triple V) := (integral_comp_centredTriangle p α fun x ↦ |x| ^ 3).trans
-    (integral_abs_sub_pow_three_bernoulliMeasure _)
+    (integral_abs_sub_pow_succ_bernoulliMeasure _ 2)
   have h4 (α : Triple V) := (integral_comp_centredTriangle p α fun x ↦ x ^ 4).trans
-    (integral_sub_pow_four_bernoulliMeasure _)
+    (integral_sub_pow_succ_bernoulliMeasure _ 3)
   simp only [sum_centredTriangle, hD, h3, h4, sum_const, card_univ, nsmul_eq_mul, hcard] at key
   refine key.trans_eq ?_
   congr 1

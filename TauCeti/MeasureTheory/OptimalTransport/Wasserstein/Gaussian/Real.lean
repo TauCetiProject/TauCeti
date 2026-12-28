@@ -40,7 +40,8 @@ bounds the distance from `N(0, v)` to any measure `μ` from below by
 * `TauCeti.ofReal_sqrt_sub_integral_abs_le_wassersteinEDist_gaussianReal`:
   `√(2v/π) - ∫ |x| dμ ≤ W₁(μ, N(0, v))`.
 * `TauCeti.wassersteinEDist_gaussianReal_le_ofReal_sqrt_add_integral_abs`:
-  `W₁(μ, N(0, v)) ≤ √(2v/π) + ∫ |x| dμ` for a probability measure `μ` with a finite first moment.
+  `W₁(μ, N(m, v)) ≤ √(2v/π) + ∫ |x - m| dμ` for a probability measure `μ` with a finite first
+  moment.
 -/
 
 public section
@@ -97,16 +98,19 @@ theorem ofReal_sqrt_sub_integral_abs_le_wassersteinEDist_gaussianReal (μ : Meas
   rwa [integral_neg, integral_neg, Probability.integral_abs_gaussianReal, neg_sub_neg] at hd
 
 /-- A probability measure `μ` on `ℝ` with a finite first moment is at `1`-Wasserstein distance at
-most `E|X| + ∫ |x| dμ = √(2v/π) + ∫ |x| dμ` from a centred Gaussian law `X ∼ N(0, v)`, by the
-triangle inequality through the unit mass at `0`. -/
+most `E|X - m| + ∫ |x - m| dμ = √(2v/π) + ∫ |x - m| dμ` from a Gaussian law `X ∼ N(m, v)`, by the
+triangle inequality through the unit mass at `m`. -/
 theorem wassersteinEDist_gaussianReal_le_ofReal_sqrt_add_integral_abs {μ : Measure ℝ}
-    [IsProbabilityMeasure μ] (hμ : Integrable (fun x => x) μ) (v : ℝ≥0) :
-    wassersteinEDist 1 μ (gaussianReal 0 v) ≤ ENNReal.ofReal (√(2 * v / π) + ∫ x, |x| ∂μ) := by
-  have h0 : wassersteinEDist 1 μ (Measure.dirac 0) = ENNReal.ofReal (∫ x, |x| ∂μ) := by
-    simpa using wassersteinEDist_one_dirac_right measurable_edist (y := (0 : ℝ))
-      (by simpa using hμ.abs)
-  refine (wassersteinEDist_triangle measurable_edist le_rfl μ (Measure.dirac 0) _).trans_eq ?_
-  rw [h0, wassersteinEDist_dirac_gaussianReal, add_comm,
+    [IsProbabilityMeasure μ] (hμ : Integrable (fun x => x) μ) (m : ℝ) (v : ℝ≥0) :
+    wassersteinEDist 1 μ (gaussianReal m v) ≤
+      ENNReal.ofReal (√(2 * v / π) + ∫ x, |x - m| ∂μ) := by
+  have hm : wassersteinEDist 1 μ (Measure.dirac m) = ENNReal.ofReal (∫ x, |x - m| ∂μ) := by
+    simp_rw [← Real.dist_eq]
+    refine wassersteinEDist_one_dirac_right measurable_edist ?_
+    simp_rw [Real.dist_eq]
+    exact (hμ.sub (integrable_const m)).abs
+  refine (wassersteinEDist_triangle measurable_edist le_rfl μ (Measure.dirac m) _).trans_eq ?_
+  rw [hm, wassersteinEDist_dirac_gaussianReal, add_comm,
     ENNReal.ofReal_add (Real.sqrt_nonneg _) (integral_nonneg fun x => abs_nonneg _)]
 
 end TauCeti

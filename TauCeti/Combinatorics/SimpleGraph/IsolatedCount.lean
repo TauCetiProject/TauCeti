@@ -93,8 +93,8 @@ theorem isolatedCount_add_one_ne_card (G : SimpleGraph V) :
   obtain ⟨v, hv⟩ := h
   -- `v` is the only vertex that is not isolated, but its neighbours are not isolated either
   have hmem (w : V) : ¬ G.IsIsolated w ↔ w = v := by simpa using Finset.ext_iff.1 hv w
-  obtain ⟨w, hvw⟩ : ∃ w, G.Adj v w := by simpa [IsIsolated] using (hmem v).2 rfl
-  exact hvw.ne' ((hmem w).1 fun hw ↦ hw v hvw.symm)
+  obtain ⟨w, hvw⟩ := exists_adj_iff_not_isIsolated.2 ((hmem v).2 rfl)
+  exact hvw.ne' ((hmem w).1 hvw.not_isIsolated_right)
 
 /-- The complete graph on at least two vertices has no isolated vertex. -/
 @[simp]

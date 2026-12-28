@@ -198,6 +198,7 @@ theorem wassersteinEDist_le_isolatedCountBound [Nontrivial V] (hp₀ : 0 < (p : 
   have h := wassersteinEDist_isolatedCount_le p (sqrt_pos.2 hpos)
     ((sq_sqrt hpos.le).trans (variance_isolatedCount p))
   rw [variance_isolatedCount] at h ⊢
+  rw [isolatedCountBound_def]
   exact h
 
 /-- Decimal bounds on `isolatedCountBound n (1 / 2)`, from the exact values of `μ`, `s²`, `V₁` and
@@ -229,7 +230,7 @@ private theorem isolatedCountBound_half_mem_Ioo {n : ℕ} {m v w E slo shi tlo t
   have h2₁ := sqrt_two_gt_d6
   have h2₂ := sqrt_two_lt_d6
   have : 0 < √v := sqrt_pos.2 hv₀
-  simp only [isolatedCountBound, hm, hv, hw, hE]
+  simp only [isolatedCountBound_def, hm, hv, hw, hE]
   rw [pow_succ √v 2, sq_sqrt hv₀.le]
   constructor <;> gcongr
 
