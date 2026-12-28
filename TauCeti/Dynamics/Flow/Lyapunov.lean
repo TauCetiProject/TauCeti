@@ -57,6 +57,10 @@ the parameter space: the parametrization is then a homeomorphism onto the stable
   maximum or minimum of a function antitone along orbits is a fixed point.
 * `Flow.stableSet_eq_singleton_of_antitone` and `Flow.unstableSet_eq_singleton_of_antitone`:
   the stable set of a strict maximum, and the unstable set of a strict minimum, is a point.
+* `Flow.mem_stableSet_of_eventually_mem`, `Flow.mem_unstableSet_of_eventually_mem` and
+  `Flow.eq_of_forall_apply_mem`: for a continuous strict Lyapunov function and a compact set `K`
+  with at most one rest point `x`, orbits that are finally in `K` converge to `x`, and only `x` has
+  its complete orbit in `K`.
 * `Flow.isEmbedding_of_semiconj_of_antitone`: a continuous injective map from a locally compact
   space to a Hausdorff space, which intertwines a flow whose orbits all converge to one point with
   another flow, is a homeomorphism onto its image if some continuous function is antitone along the
@@ -260,6 +264,56 @@ theorem exists_tendsto_atBot_of_antitone (hK : IsCompact K) (hyK : ∀ᶠ t in a
   refine ⟨x, hx, ?_⟩
   simpa only [Function.comp_def, _root_.Flow.reverse_apply, neg_neg] using
     hlim.comp tendsto_neg_atBot_atTop
+
+/-! ### Compact sets containing one rest point -/
+
+section OneRestPoint
+
+variable {f : α → ℝ} {x : α}
+
+/-- **Orbits trapped near an isolated rest point converge to it.** Suppose a real flow has a
+continuous strict Lyapunov function, and the compact set `K` contains no rest point other than `x`.
+Then a point whose orbit lies in `K` for all large times belongs to the stable set of `x`. -/
+theorem mem_stableSet_of_eventually_mem (hf : Continuous f)
+    (hlt : ∀ y t, 0 < t → φ t y ≠ y → f (φ t y) < f y) (hK : IsCompact K)
+    (hrest : ∀ y ∈ K, (∀ t, φ t y = y) → y = x) (hy : ∀ᶠ t in atTop, φ t y ∈ K) :
+    y ∈ φ.stableSet x := by
+  obtain ⟨z, ⟨hz, -⟩, hlim⟩ := exists_tendsto_atTop_of_antitone (C := {x}) hK hy
+    (antitone_apply_of_lt hlt y)
+    (fun t ht _ ↦ subsingleton_singleton.anti (ht.trans inter_subset_left))
+    (fun _ _ _ _ ↦ hf.continuousAt) fun z hz hconst ↦
+      hrest z (hK.isClosed.mem_of_mapClusterPt hz hy) <| apply_eq_self_of_forall_pos fun t ht ↦
+        by_contra fun hne ↦ (hlt z t ht hne).ne (hconst t)
+  rwa [mem_stableSet, ← mem_singleton_iff.1 hz]
+
+/-- **Backward orbits trapped near an isolated rest point converge to it.** Suppose a real flow has
+a continuous strict Lyapunov function, and the compact set `K` contains no rest point other than
+`x`. Then a point whose orbit lies in `K` for all very negative times belongs to the unstable set
+of `x`. -/
+theorem mem_unstableSet_of_eventually_mem (hf : Continuous f)
+    (hlt : ∀ y t, 0 < t → φ t y ≠ y → f (φ t y) < f y) (hK : IsCompact K)
+    (hrest : ∀ y ∈ K, (∀ t, φ t y = y) → y = x) (hy : ∀ᶠ t in atBot, φ t y ∈ K) :
+    y ∈ φ.unstableSet x := by
+  rw [← stableSet_reverse]
+  exact mem_stableSet_of_eventually_mem (f := -f) hf.neg (lt_reverse_neg hlt) hK
+    (fun z hz hfix ↦ hrest z hz fun t ↦ by simpa only [reverse_apply, neg_neg] using hfix (-t))
+    (tendsto_neg_atTop_atBot.eventually hy)
+
+/-- **An isolated rest point is an isolated invariant set.** Suppose a real flow has a continuous
+strict Lyapunov function, and the compact set `K` contains no rest point other than `x`. Then `x`
+is the only point whose complete orbit can lie in `K`. -/
+theorem eq_of_forall_apply_mem (hf : Continuous f)
+    (hlt : ∀ y t, 0 < t → φ t y ≠ y → f (φ t y) < f y) (hK : IsCompact K)
+    (hrest : ∀ y ∈ K, (∀ t, φ t y = y) → y = x) (hy : ∀ t, φ t y ∈ K) : y = x := by
+  have hs := mem_stableSet_of_eventually_mem hf hlt hK hrest (Eventually.of_forall hy)
+  have hu := mem_unstableSet_of_eventually_mem hf hlt hK hrest (Eventually.of_forall hy)
+  by_contra hne
+  have hmove : ¬ ∀ t, φ t y = y := fun h ↦ hne <| hrest y
+    (by simpa only [map_zero_apply] using hy 0) h
+  exact (lt_of_mem_closure_stableSet hf hlt (subset_closure hs) hmove).asymm
+    (lt_of_mem_closure_unstableSet hf hlt (subset_closure hu) hmove)
+
+end OneRestPoint
 
 /-! ### Injective parametrizations of stable sets -/
 

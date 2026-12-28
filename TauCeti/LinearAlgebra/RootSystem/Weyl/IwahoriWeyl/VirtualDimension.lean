@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Defect
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.FiniteFactor
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Parity
 
 /-!

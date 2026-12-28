@@ -55,21 +55,14 @@ theorem completeSpace_prodTangentSpace :
   have hprod (p q : WithMetric (g₁.prodTangentSpace g₂)) :
       riemannianEDist (I.prod J) (e p) (e q) = edist p q :=
     (e.riemannianEDist_eq p q).trans (IsRiemannianManifold.out (I := I.prod J) p q).symm
-  -- The target's ordinary product metric is the maximum of the factor distances.
-  have hmax (p q : WithMetric (g₁.prodTangentSpace g₂)) :
-      edist (e p) (e q) = max (riemannianEDist I (e p).1 (e q).1)
-        (riemannianEDist J (e p).2 (e q).2) := by
-    rw [Prod.edist_eq, IsRiemannianManifold.out (I := I), IsRiemannianManifold.out (I := J)]
   have hlip : LipschitzWith 1 e := by
     intro p q
-    rw [hmax, ENNReal.coe_one, one_mul, ← hprod]
-    exact max_le (Manifold.riemannianEDist_fst_le_prod (J := J) _ _)
-      (Manifold.riemannianEDist_snd_le_prod (I := I) _ _)
+    rw [ENNReal.coe_one, one_mul, ← hprod]
+    exact Manifold.edist_prod_le_riemannianEDist (I := I) (J := J) (e p) (e q)
   have hanti : AntilipschitzWith 2 e := by
     intro p q
-    rw [← hprod, hmax, ENNReal.coe_ofNat, two_mul]
-    exact (Manifold.riemannianEDist_prod_le_add (I := I) (J := J) _ _).trans
-      (add_le_add (le_max_left _ _) (le_max_right _ _))
+    rw [← hprod, ENNReal.coe_ofNat]
+    exact Manifold.riemannianEDist_prod_le_two_mul_edist (I := I) (J := J) (e p) (e q)
   exact ((hanti.isUniformInducing hlip.uniformContinuous).completeSpace_congr e.surjective).2
     inferInstance
 

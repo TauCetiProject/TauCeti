@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.SetTheory.Cardinal.Order
+import Mathlib.Order.Antisymmetrization
+import Mathlib.Order.Prod.Lex.Basic
 
 /-!
 # Refining a map to a linear order into a linear order
@@ -21,6 +23,10 @@ maps is strictly increasing for the refined orders (`TauCeti.strictMonoOn_refine
 
 A typical use is a vertex type of a simplicial complex with a map that is injective on every face,
 such as a height function, so that each face is enumerated increasingly in that map.
+
+In the same way a preorder is refined to a partial order with the same pairs of comparable elements
+(`TauCeti.exists_partialOrder_equiv`): elements which are `≤` each other are ordered by their
+cardinals under `embeddingToCardinal`.
 -/
 
 public section
@@ -28,6 +34,8 @@ public section
 noncomputable section
 
 open Set
+
+universe u v
 
 namespace TauCeti
 
@@ -67,5 +75,26 @@ theorem strictMonoOn_refineLinearOrder {β γ : Type*} [LinearOrder γ] {o' : β
     letI := refineLinearOrder o'
     StrictMonoOn f s := fun a ha b hb hab =>
   refineLinearOrder_lt_of_lt o' (h a ha b hb ((refineLinearOrder_lt_iff_of_injOn o hs ha hb).1 hab))
+
+/-- **Breaking the ties of a preorder.** For every preorder `P` there is a partial order `P'` with a
+monotone bijection to `P` which has the same pairs of comparable elements, and hence the same
+chains. It can be taken in any larger universe. -/
+theorem exists_partialOrder_equiv (P : Type u) [Preorder P] :
+    ∃ (P' : Type (max u v)) (_ : PartialOrder P') (e : P' ≃ P), Monotone e ∧
+      ∀ p q, p ≤ q → e.symm p ≤ e.symm q ∨ e.symm q ≤ e.symm p := by
+  -- Order `P` lexicographically by the class of `p` in the antisymmetrization and an injective
+  -- function to a linear order.
+  let φ (p : ULift.{v} P) : Antisymmetrization P (· ≤ ·) ×ₗ Cardinal.{u} :=
+    toLex (toAntisymmetrization _ p.down, embeddingToCardinal p.down)
+  have hφ : Function.Injective φ := fun p q h ↦
+    ULift.down_injective (embeddingToCardinal.injective (congrArg (fun z ↦ (ofLex z).2) h))
+  refine ⟨ULift.{v} P, PartialOrder.lift φ hφ, Equiv.ulift, fun p q h ↦ ?_, fun p q h ↦ ?_⟩
+  · rcases Prod.Lex.le_iff.1 h with h | h
+    · exact toAntisymmetrization_le_toAntisymmetrization_iff.1 h.le
+    · exact toAntisymmetrization_le_toAntisymmetrization_iff.1 h.1.le
+  · rcases (toAntisymmetrization_le_toAntisymmetrization_iff.2 h).lt_or_eq with h | h
+    · exact .inl (Prod.Lex.le_iff.2 (.inl h))
+    · exact (le_total (embeddingToCardinal p) (embeddingToCardinal q)).imp
+        (fun h' ↦ Prod.Lex.le_iff.2 (.inr ⟨h, h'⟩)) fun h' ↦ Prod.Lex.le_iff.2 (.inr ⟨h.symm, h'⟩)
 
 end TauCeti

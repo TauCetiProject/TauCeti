@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.TreeWalk.Pairing
 public import TauCeti.Combinatorics.TreeWalk.PlaneTree
 public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Plane trees as combinatorial maps
@@ -47,6 +48,10 @@ The edge involution is the planar matching of the closed tree walk of `t`
   `TauCeti.PlaneTree.IsContourMap.vertexDegree_eq`: for `n ≠ 0`, its vertices are the vertices of
   the plane tree, with their numbers of neighbours as degrees.
 * `TauCeti.PlaneTree.IsContourMap.left_unique`: a contour map determines the unlabelled plane tree.
+* `TauCeti.PlaneTree.IsContourMap.contourAddr_σ_add_one_of_child` and
+  `TauCeti.PlaneTree.IsContourMap.contourAddr_σ_add_one_of_parent`: the endpoint of the rotated
+  dart `T.σ i`: the children of the starting vertex in order, then its parent (if it is not the
+  root), then its first child again.
 * `TauCeti.CombinatorialMap.IsTree.exists_isContourMap`: a tree with face permutation
   `finRotate (2 * n)` is a contour map.
 * `TauCeti.CombinatorialMap.natCard_isTree_and_facePerm_eq_finRotate`: for `n ≠ 0`, there are
@@ -93,12 +98,96 @@ theorem contourAddr_α_add_one (h : t.IsContourMap T) (i : Fin (2 * n)) :
     t.contourAddr (T.α i + 1) = t.contourAddr i := by
   rw [← h.contourAddr_α, T.α_α]
 
+/-- The rotation sends `i` to the step that follows the opposite dart of `i`, cyclically. -/
+theorem σ_apply (h : t.IsContourMap T) (i : Fin (2 * n)) :
+    T.σ i = finRotate (2 * n) (T.α i) := by
+  rw [← h.facePerm_eq, ← Perm.mul_apply, T.facePerm_mul_α]
+
+private theorem contourAddr_σ_add_one (h : t.IsContourMap T) {i : Fin (2 * n)}
+    (hi : (T.α i : ℕ) + 1 ≠ 2 * n) :
+    t.contourAddr (T.σ i + 1) = t.contourAddr (T.α i + 2) := by
+  rw [h.σ_apply i, Fin.coe_finRotate_eq_ite, ite_eq_right hi]
+
 /-- The rotation does not change the address at which a dart starts. -/
 theorem contourAddr_σ (h : t.IsContourMap T) (i : Fin (2 * n)) :
     t.contourAddr (T.σ i) = t.contourAddr i := by
-  have hσ : T.σ i = finRotate (2 * n) (T.α i) := by
-    rw [← h.facePerm_eq, ← Perm.mul_apply, T.facePerm_mul_α]
-  rw [hσ, contourAddr_finRotate h.size_eq, h.contourAddr_α_add_one]
+  rw [h.σ_apply i, contourAddr_finRotate h.size_eq, h.contourAddr_α_add_one]
+
+/-- In the contour map of a plane tree, let `i` be a step from a vertex to its `j`-th child. The
+rotated dart `T.σ i` starts at the same vertex, and its endpoint is the `(j + 1)`-st child when
+`j < t.degreeAt (t.contourAddr i)`, the parent of the vertex when `j` is its last child and the
+vertex is not the root, and the first child `[1]` when `j` is the last child of the root. -/
+theorem contourAddr_σ_add_one_of_child (hT : t.IsContourMap T)
+    {i : Fin (2 * n)} {j : ℕ} (h : t.contourAddr (i + 1) = t.contourAddr i ++ [j]) :
+    t.contourAddr (T.σ i + 1) =
+      if j < t.degreeAt (t.contourAddr i) then t.contourAddr i ++ [j + 1]
+        else if t.contourAddr i = [] then [1] else (t.contourAddr i).dropLast := by
+  let m := (T.α i : ℕ)
+  have hα0 : t.contourAddr m = t.contourAddr (i + 1) := hT.contourAddr_α i
+  have hα1 : t.contourAddr (m + 1) = t.contourAddr i := hT.contourAddr_α_add_one i
+  have hup : t.contourAddr m = t.contourAddr (m + 1) ++ [j] := by
+    rw [hα0, h, ← hα1]
+  have hstep := contourAddr_add_two_of_parent t hup
+  by_cases hw : m + 1 = 2 * n
+  · -- The opposite dart of `i` is the last step, so `T.σ i` is the dart `0`.
+    have hval : ((T.σ i : Fin (2 * n)) : ℕ) + 1 = 1 := by
+      rw [hT.σ_apply i, Fin.coe_finRotate_eq_ite, ite_eq_left hw]
+    have hnil : t.contourAddr i = [] := by
+      rw [← hα1, hw]
+      exact t.contourAddr_eq_nil_of_le (by have := hT.size_eq; omega)
+    have hnil2 : t.contourAddr (m + 2) = [] := by
+      rw [show m + 2 = 2 * n + 1 by omega]
+      exact t.contourAddr_eq_nil_of_le (by have := hT.size_eq; omega)
+    have hnot : ¬ j < t.degreeAt [] := by
+      intro hlt
+      have hstep' := hstep
+      rw [hα1, hnil, ite_eq_left hlt, hnil2] at hstep'
+      simp at hstep'
+    rw [hval, contourAddr_one_eq_of_one_lt_size t (by have := hT.size_eq; omega), hnil,
+      ite_eq_right hnot]
+    simp
+  · have hidx := contourAddr_σ_add_one hT (i := i) hw
+    rw [hidx, hstep, hα1]
+    by_cases hc : j < t.degreeAt (t.contourAddr i)
+    · simp [hc]
+    · -- A return to the root before the end of the walk must be followed by a step to a child.
+      have hne : t.contourAddr i ≠ [] := by
+        intro hnil
+        have hbound : m + 1 < 2 * (t.size - 1) := by
+          have := (T.α i).isLt
+          have := hT.size_eq
+          omega
+        rw [hnil] at hc
+        rw [hα1, hnil, ite_eq_right hc, List.dropLast_nil] at hstep
+        exact t.contourAddr_ne_contourAddr_add_one (i := m + 1) hbound (by
+          rw [hα1, hnil, hstep])
+      simp [hc, hne]
+
+/-- In the contour map of a plane tree, let `i` be a step from a vertex to its parent. The rotated
+dart `T.σ i` starts at the same vertex, and its endpoint is the first child `t.contourAddr i ++ [1]`
+when the vertex has children (`t.degreeAt (t.contourAddr i) ≠ 0`), and the parent
+`t.contourAddr (i + 1)` when the vertex is a leaf. -/
+theorem contourAddr_σ_add_one_of_parent (hT : t.IsContourMap T)
+    {i : Fin (2 * n)} {j : ℕ} (h : t.contourAddr i = t.contourAddr (i + 1) ++ [j]) :
+    t.contourAddr (T.σ i + 1) =
+      if t.degreeAt (t.contourAddr i) = 0 then t.contourAddr (i + 1)
+        else t.contourAddr i ++ [1] := by
+  let m := (T.α i : ℕ)
+  have hα0 : t.contourAddr m = t.contourAddr (i + 1) := hT.contourAddr_α i
+  have hα1 : t.contourAddr (m + 1) = t.contourAddr i := hT.contourAddr_α_add_one i
+  have hw : m + 1 ≠ 2 * n := by
+    intro hw
+    have hnil : t.contourAddr i = [] := by
+      rw [← hα1, hw]
+      exact t.contourAddr_eq_nil_of_le (by have := hT.size_eq; omega)
+    rw [h] at hnil
+    have hlen := congrArg List.length hnil
+    simp only [List.length_append, List.length_singleton, List.length_nil] at hlen
+    omega
+  have hdown : t.contourAddr (m + 1) = t.contourAddr m ++ [j] := by
+    rw [hα1, h, ← hα0]
+  have hstep := contourAddr_add_two_of_child t hdown
+  rw [contourAddr_σ_add_one hT (i := i) hw, hstep, hα0, hα1]
 
 /-- The edge involution of the contour map of a tree is the planar matching of its closed tree
 walk. -/

@@ -142,11 +142,9 @@ def eval : ℂ ⊗[ℝ] H →ₐ[ℂ] C^∞⟮𝓘(ℝ, m.E), points H; 𝓘(ℝ
 @[simp]
 theorem eval_tmul (z : ℂ) (a : H) (g : points H) :
     m.eval (z ⊗ₜ[ℝ] a) g = z * (g.ofConv a : ℂ) := by
-  rw [eval, Algebra.TensorProduct.liftEquivRight_apply, Algebra.TensorProduct.lift_tmul,
-    Algebra.ofId_apply, algebraMap_eq_complexSmoothConstants, ContMDiffMap.coe_mul,
-    Pi.mul_apply, complexSmoothConstants_apply]
-  -- Applying the defining function of evalReal gives the complex value at g.
-  rfl
+  -- The underlying function of evalReal evaluates a regular function at a real point.
+  have h : m.evalReal a g = (g.ofConv a : ℂ) := rfl
+  simp [eval, h]
 
 /-- Values on real regular functions already determine the complex restriction map. -/
 theorem eval_unique (f : ℂ ⊗[ℝ] H →ₐ[ℂ] C^∞⟮𝓘(ℝ, m.E), points H; 𝓘(ℝ, ℂ), ℂ⟯)
