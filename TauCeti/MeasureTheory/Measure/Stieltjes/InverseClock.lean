@@ -29,6 +29,8 @@ ordered time axis it is Mathlib's `StieltjesFunction.measure`, by
 * `StieltjesFunction.map_hittingAfter_Ioi`: the image of Lebesgue measure under the inverse clock.
 * `StieltjesFunction.lintegral_toMeasure_eq_lintegral_hittingAfter_Ioi`,
   `StieltjesFunction.integral_toMeasure_eq_integral_hittingAfter_Ioi`: the substitution formulas.
+* `StieltjesFunction.setIntegral_Ioc_toMeasure_eq_setIntegral_hittingAfter_Ioi`: the substitution
+  formula on an interval `(a, b]`.
 
 ## References
 
@@ -48,15 +50,16 @@ variable {R : Type*} [ConditionallyCompleteLinearOrder R] [OrderBot R] [Topologi
 
 /-- The levels `s ≥ f ⊥` with a finite inverse clock in `(a, b]` form the interval from `f a` to
 `f b`, up to its endpoints. -/
-private theorem volume_hittingAfter_Ioi_Ioc (f : StieltjesFunction R) (a b : R) :
-    volume ((fun s ↦ (hittingAfter f (Ioi s) ⊥).untopA) ⁻¹' Ioc a b ∩
-      {s | f ⊥ ≤ s ∧ hittingAfter f (Ioi s) ⊥ ≠ ⊤}) = ENNReal.ofReal (f b - f a) := by
+private theorem preimage_hittingAfter_Ioi_Ioc_ae_eq (f : StieltjesFunction R) (a b : R) :
+    ((fun s ↦ (hittingAfter f (Ioi s) ⊥).untopA) ⁻¹' Ioc a b ∩
+      {s | f ⊥ ≤ s ∧ hittingAfter f (Ioi s) ⊥ ≠ ⊤} : Set ℝ) =ᵐ[volume] Ioc (f a) (f b) := by
   have hc := isRightContinuous_iff_continuousWithinAt_Ici.2 f.right_continuous
-  refine le_antisymm (Real.volume_Icc ▸ measure_mono ?_) (Real.volume_Ioo ▸ measure_mono ?_)
-  · rintro s ⟨⟨ha, hb⟩, -, htop⟩
-    exact ⟨notMem_Ioi.1 (notMem_of_lt_hittingAfter bot_le ((WithTop.lt_untopA_iff htop).1 ha)),
+  filter_upwards [Ioo_ae_eq_Ioc (a := f a) (b := f b), Ioc_ae_eq_Icc (a := f a) (b := f b)]
+    with s hIoo hIcc
+  refine ⟨fun ⟨⟨ha, hb⟩, _, htop⟩ ↦ hIcc.2 ?_, fun hs ↦ ?_⟩
+  · exact ⟨notMem_Ioi.1 (notMem_of_lt_hittingAfter bot_le ((WithTop.lt_untopA_iff htop).1 ha)),
       f.mono.le_apply_of_hittingAfter_Ioi_le hc ((WithTop.untopA_le_iff htop).1 hb)⟩
-  · rintro s ⟨has, hsb⟩
+  · obtain ⟨has, hsb⟩ := hIoo.2 hs
     have hb : hittingAfter f (Ioi s) ⊥ ≤ b := hittingAfter_le_of_mem bot_le hsb
     have htop := ne_top_of_le_ne_top WithTop.coe_ne_top hb
     exact ⟨⟨(WithTop.lt_untopA_iff htop).2
@@ -65,8 +68,8 @@ private theorem volume_hittingAfter_Ioi_Ioc (f : StieltjesFunction R) (a b : R) 
 
 variable [SecondCountableTopology R] [MeasurableSpace R] [BorelSpace R]
 
-/-- The inverse clock is measurable. -/
-private theorem measurable_untopA_hittingAfter_Ioi (f : StieltjesFunction R) :
+/-- The inverse clock `s ↦ inf {t | s < f t}` is measurable. -/
+theorem measurable_untopA_hittingAfter_Ioi (f : StieltjesFunction R) :
     Measurable fun s ↦ (hittingAfter f (Ioi s) ⊥).untopA :=
   (monotone_hittingAfter_Ioi f ⊥).measurable.untopA
 
@@ -79,7 +82,7 @@ theorem map_hittingAfter_Ioi (f : StieltjesFunction R) :
   have hm := f.measurable_untopA_hittingAfter_Ioi
   refine f.eq_toMeasure_of_measure_Ioc (fun a b _ ↦ ?_) ?_
   · rw [Measure.map_apply hm measurableSet_Ioc, Measure.restrict_apply (hm measurableSet_Ioc),
-      f.volume_hittingAfter_Ioi_Ioc]
+      measure_congr (f.preimage_hittingAfter_Ioi_Ioc_ae_eq a b), Real.volume_Ioc]
   · have hbot := measurableSet_botSet (R := R)
     rw [Measure.map_apply hm hbot, Measure.restrict_apply (hm hbot),
       botSet_eq_singleton_of_isBot isBot_bot]
@@ -108,5 +111,18 @@ theorem integral_toMeasure_eq_integral_hittingAfter_Ioi {E : Type*} [NormedAddCo
       g (hittingAfter f (Ioi s) ⊥).untopA := by
   rw [← f.map_hittingAfter_Ioi] at hg ⊢
   exact integral_map f.measurable_untopA_hittingAfter_Ioi.aemeasurable hg
+
+/-- **Substitution of the inverse clock** on an interval:
+`∫ t in (a, b], g t df = ∫ s in (f a, f b], g (T s) ds`, with `T s = inf {t | s < f t}`. -/
+theorem setIntegral_Ioc_toMeasure_eq_setIntegral_hittingAfter_Ioi {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (f : StieltjesFunction R) {g : R → E}
+    (hg : AEStronglyMeasurable g f.toMeasure) (a b : R) :
+    ∫ t in Ioc a b, g t ∂f.toMeasure =
+      ∫ s in Ioc (f a) (f b), g (hittingAfter f (Ioi s) ⊥).untopA := by
+  have hm := f.measurable_untopA_hittingAfter_Ioi
+  rw [← f.map_hittingAfter_Ioi] at hg ⊢
+  rw [setIntegral_map measurableSet_Ioc hg hm.aemeasurable,
+    Measure.restrict_restrict (hm measurableSet_Ioc)]
+  exact setIntegral_congr_set (f.preimage_hittingAfter_Ioi_Ioc_ae_eq a b)
 
 end StieltjesFunction
