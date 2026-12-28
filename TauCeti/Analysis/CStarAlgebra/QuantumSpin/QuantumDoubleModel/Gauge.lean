@@ -9,8 +9,10 @@ public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.Data.Finset.NoncommProd
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import Mathlib.RepresentationTheory.Invariants
 import TauCeti.LinearAlgebra.Matrix.Permutation
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
+import TauCeti.RepresentationTheory.GroupAlgebra.Average
 
 /-!
 # Edge operators and vertex gauge projectors of the quantum double model
@@ -45,8 +47,10 @@ A gauge transformation `a : V → G` acts on a configuration by `z_e ↦ a_(tgt 
 `gaugePerm`. Its unitary operator is `gaugeOp src tgt a`. The vertex operator
 `A_g(v) = vertexOp src tgt v g` is the gauge transformation by `g` at `v` alone: it acts by
 `L⁺_g` on the edges entering `v` and by `L⁻_g` on the edges leaving `v`, so by `L⁺_g L⁻_g` on a
-loop at `v` (`vertexOp_eq_noncommProd`). The vertex projector
-`A(v) = |G|⁻¹ ∑_g A_g(v)` is `vertexProj G src tgt v`. It is an orthogonal projection
+loop at `v` (`vertexOp_eq_noncommProd`), and every gauge transformation is the product of the
+commuting vertex operators (`gaugeOp_eq_noncommProd`). The vertex projector
+`A(v) = |G|⁻¹ ∑_g A_g(v)` is `vertexProj G src tgt v`, the image of the averaging idempotent
+`GroupAlgebra.average` under `g ↦ A_g(v)`. It is an orthogonal projection
 (`isStarProjection_vertexProj`) onto the vectors fixed by every `A_g(v)`
 (`vertexProj_mulVec_eq_self_iff`), and the vertex operators and projectors at distinct
 vertices commute, also when the two vertices share edges.
@@ -85,6 +89,16 @@ def edgePerm : (E → G × G) →* Equiv.Perm (E → G) where
 theorem edgePerm_apply (c : E → G × G) (z : E → G) (e : E) :
     edgePerm c z e = (c e).1 * z e * (c e).2⁻¹ :=
   (rfl)
+
+variable [DecidableEq E] in
+/-- The action of `(g, k)` on the single edge `e` alone changes only the label of `e`, to
+`g z_e k⁻¹`. -/
+theorem edgePerm_mulSingle (e : E) (p : G × G) (z : E → G) :
+    edgePerm (Pi.mulSingle e p) z = Function.update z e (p.1 * z e * p.2⁻¹) := by
+  ext e'
+  by_cases he : e' = e
+  · subst he; simp
+  · simp [he]
 
 end EdgePerm
 
@@ -133,14 +147,13 @@ variable [Group G]
 noncomputable def edgeOp : (E → G × G) →* Matrix (E → G) (E → G) ℂ :=
   (permMatrixHom (R := ℂ)).comp edgePerm
 
+theorem edgeOp_def (c : E → G × G) : edgeOp c = permMatrixHom (edgePerm c) :=
+  (rfl)
+
+@[simp]
 theorem edgeOp_apply (c : E → G × G) (x y : E → G) :
     edgeOp c x y = if x = edgePerm c y then 1 else 0 := by
-  simp only [edgeOp, MonoidHom.comp_apply, permMatrixHom_apply, PEquiv.toMatrix_apply,
-    Equiv.toPEquiv_apply, Option.mem_def, Option.some.injEq]
-  by_cases h : x = edgePerm c y
-  · simp [h]
-  · have hy : ¬(edgePerm c).symm x = y := fun hy => h (by rw [← hy, Equiv.apply_symm_apply])
-    simp [h, hy]
+  simp [edgeOp, PEquiv.toMatrix_apply, Equiv.eq_symm_apply, eq_comm]
 
 theorem edgeOp_mulVec_single (c : E → G × G) (z : E → G) :
     edgeOp c *ᵥ Pi.single z 1 = Pi.single (edgePerm c z) 1 := by
@@ -165,6 +178,12 @@ noncomputable def labelProj (e : E) (h : G) : Matrix (E → G) (E → G) ℂ :=
   diagonal fun z => if z e = h then 1 else 0
 
 omit [DecidableEq E] [Fintype G] in
+theorem labelProj_def (e : E) (h : G) :
+    labelProj e h = diagonal fun z => if z e = h then 1 else 0 :=
+  (rfl)
+
+omit [DecidableEq E] [Fintype G] in
+@[simp]
 theorem labelProj_apply (e : E) (h : G) (x y : E → G) :
     labelProj e h x y = if x = y ∧ x e = h then 1 else 0 := by
   by_cases hxy : x = y <;> simp [labelProj, hxy]
@@ -246,21 +265,13 @@ theorem rightShift_def (e : E) (g : G) : rightShift e g = edgeOp (Pi.mulSingle e
 
 theorem leftShift_mulVec_single (e : E) (g : G) (z : E → G) :
     leftShift e g *ᵥ Pi.single z 1 = Pi.single (Function.update z e (g * z e)) 1 := by
-  rw [leftShift, edgeOp_mulVec_single]
-  congr 1
-  ext e'
-  by_cases he : e' = e
-  · subst he; simp
-  · simp [he]
+  rw [leftShift, edgeOp_mulVec_single, edgePerm_mulSingle]
+  simp
 
 theorem rightShift_mulVec_single (e : E) (g : G) (z : E → G) :
     rightShift e g *ᵥ Pi.single z 1 = Pi.single (Function.update z e (z e * g⁻¹)) 1 := by
-  rw [rightShift, edgeOp_mulVec_single]
-  congr 1
-  ext e'
-  by_cases he : e' = e
-  · subst he; simp
-  · simp [he]
+  rw [rightShift, edgeOp_mulVec_single, edgePerm_mulSingle]
+  simp
 
 @[simp]
 theorem leftShift_one (e : E) : leftShift e (1 : G) = 1 := by
@@ -346,23 +357,9 @@ theorem commute_leftShift_mul_rightShift {e e' : E} (he : e ≠ e') (g k g' k' :
 theorem edgeOp_eq_noncommProd (c : E → G × G) :
     edgeOp c = Finset.univ.noncommProd (fun e => leftShift e (c e).1 * rightShift e (c e).2)
       fun _ _ _ _ he => commute_leftShift_mul_rightShift he _ _ _ _ := by
-  suffices h : ∀ (S : Finset E) (hS : (S : Set E).Pairwise
-      (Function.onFun Commute fun e => leftShift e (c e).1 * rightShift e (c e).2)),
-      edgeOp (fun e => if e ∈ S then c e else 1) = S.noncommProd _ hS by
-    simpa using h Finset.univ fun _ _ _ _ he => commute_leftShift_mul_rightShift he _ _ _ _
-  intro S
-  induction S using Finset.induction_on with
-  | empty => simp [← Pi.one_def]
-  | insert a S ha ih =>
-    intro hS
-    rw [Finset.noncommProd_insert_of_notMem _ _ _ _ ha, ← ih (hS.mono (by simp)),
-      ← edgeOp_mulSingle, ← map_mul]
-    congr 1
-    ext e : 1
-    by_cases hea : e = a
-    · subst hea
-      simp [ha]
-    · simp [hea]
+  conv_lhs => rw [← Finset.noncommProd_mulSingle c]
+  exact (Finset.map_noncommProd _ _ _ (edgeOp (E := E) (G := G))).trans
+    (Finset.noncommProd_congr rfl (fun e _ => edgeOp_mulSingle e _ _) _)
 
 end Shift
 
@@ -445,6 +442,14 @@ theorem commute_vertexOp {v w : V} (hvw : v ≠ w) (g k : G) :
   rw [vertexOp, vertexOp]
   exact hc.map (gaugeOp src tgt)
 
+/-- A gauge transformation is the product of the vertex operators `A_(a v)(v)`; these factors
+commute, so the product needs no ordering of the vertices. -/
+theorem gaugeOp_eq_noncommProd [Fintype V] (a : V → G) :
+    gaugeOp src tgt a = Finset.univ.noncommProd (fun v => vertexOp src tgt v (a v))
+      fun _ _ _ _ hvw => commute_vertexOp src tgt hvw _ _ := by
+  conv_lhs => rw [← Finset.noncommProd_mulSingle a]
+  exact Finset.map_noncommProd _ _ _ (gaugeOp src tgt)
+
 variable (G) in
 /-- Kitaev's vertex projector `A(v) = |G|⁻¹ ∑_g A_g(v)`. -/
 noncomputable def vertexProj (v : V) : Matrix (E → G) (E → G) ℂ :=
@@ -454,27 +459,35 @@ theorem vertexProj_def (v : V) :
     vertexProj G src tgt v = (Fintype.card G : ℂ)⁻¹ • ∑ g, vertexOp src tgt v g :=
   (rfl)
 
+/-- `A(v)` is the image of the averaging idempotent `GroupAlgebra.average` of `ℂ[G]` under
+the group homomorphism `g ↦ A_g(v)`. -/
+theorem vertexProj_eq_lift_average [Invertible (Fintype.card G : ℂ)] (v : V) :
+    vertexProj G src tgt v = MonoidAlgebra.lift ℂ _ G
+      ((gaugeOp src tgt).comp (MonoidHom.mulSingle (fun _ => G) v)) (GroupAlgebra.average ℂ G) := by
+  simp [vertexProj, GroupAlgebra.average, invOf_eq_inv, vertexOp]
+
 theorem vertexOp_mul_vertexProj (v : V) (g : G) :
     vertexOp src tgt v g * vertexProj G src tgt v = vertexProj G src tgt v := by
-  rw [vertexProj, Matrix.mul_smul, Finset.mul_sum]
-  simp_rw [← vertexOp_mul]
-  exact congrArg _ (Equiv.sum_comp (Equiv.mulLeft g) (vertexOp src tgt v))
+  let := invertibleOfNonzero (Nat.cast_ne_zero.2 Fintype.card_ne_zero : (Fintype.card G : ℂ) ≠ 0)
+  rw [vertexProj_eq_lift_average]
+  conv_rhs => rw [← GroupAlgebra.mul_average_left ℂ G g]
+  rw [map_mul, MonoidAlgebra.lift_single, one_smul]
+  rfl
 
 theorem vertexProj_mul_vertexOp (v : V) (g : G) :
     vertexProj G src tgt v * vertexOp src tgt v g = vertexProj G src tgt v := by
-  rw [vertexProj, Matrix.smul_mul, Finset.sum_mul]
-  simp_rw [← vertexOp_mul]
-  exact congrArg _ (Equiv.sum_comp (Equiv.mulRight g) (vertexOp src tgt v))
+  let := invertibleOfNonzero (Nat.cast_ne_zero.2 Fintype.card_ne_zero : (Fintype.card G : ℂ) ≠ 0)
+  rw [vertexProj_eq_lift_average]
+  conv_rhs => rw [← GroupAlgebra.mul_average_right ℂ G g]
+  rw [map_mul, MonoidAlgebra.lift_single, one_smul]
+  rfl
 
 /-- `A(v)` is an orthogonal projection. -/
 theorem isStarProjection_vertexProj (v : V) : IsStarProjection (vertexProj G src tgt v) := by
+  let := invertibleOfNonzero (Nat.cast_ne_zero.2 Fintype.card_ne_zero : (Fintype.card G : ℂ) ≠ 0)
   refine ⟨?_, ?_⟩
-  · rw [IsIdempotentElem]
-    nth_rw 1 [vertexProj]
-    rw [Matrix.smul_mul, Finset.sum_mul]
-    simp_rw [vertexOp_mul_vertexProj]
-    rw [Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul ℂ, smul_smul,
-      inv_mul_cancel₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero), one_smul]
+  · rw [vertexProj_eq_lift_average]
+    exact (GroupAlgebra.isIdempotentElem_average ℂ G).map _
   · rw [IsSelfAdjoint, vertexProj, star_smul, star_sum, star_inv₀, star_natCast]
     simp_rw [star_vertexOp]
     exact congrArg _ (Equiv.sum_comp (Equiv.inv G) (vertexOp src tgt v))
@@ -484,21 +497,22 @@ theorem vertexProj_mulVec_eq_self_iff (v : V) (ψ : (E → G) → ℂ) :
     vertexProj G src tgt v *ᵥ ψ = ψ ↔ ∀ g, vertexOp src tgt v g *ᵥ ψ = ψ := by
   refine ⟨fun h g => ?_, fun h => ?_⟩
   · rw [← h, mulVec_mulVec, vertexOp_mul_vertexProj]
-  · simp only [vertexProj, smul_mulVec, sum_mulVec, h, Finset.sum_const, Finset.card_univ,
-      ← Nat.cast_smul_eq_nsmul ℂ, smul_smul]
-    rw [inv_mul_cancel₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero), one_smul]
+  · simp [vertexProj, smul_mulVec, sum_mulVec, h, ← Nat.cast_smul_eq_nsmul ℂ, smul_smul,
+      Fintype.card_ne_zero]
 
-theorem commute_vertexOp_vertexProj {v w : V} (hvw : v ≠ w) (g : G) :
-    Commute (vertexOp src tgt v g) (vertexProj G src tgt w) :=
-  (Commute.sum_right _ _ _ fun k _ => commute_vertexOp src tgt hvw g k).smul_right _
+/-- Every vertex operator commutes with every vertex projector: at its own vertex by the
+absorption laws, at distinct vertices also when they share edges. -/
+theorem commute_vertexOp_vertexProj (v w : V) (g : G) :
+    Commute (vertexOp src tgt v g) (vertexProj G src tgt w) := by
+  by_cases hvw : v = w
+  · subst hvw
+    exact (vertexOp_mul_vertexProj src tgt v g).trans (vertexProj_mul_vertexOp src tgt v g).symm
+  · exact (Commute.sum_right _ _ _ fun k _ => commute_vertexOp src tgt hvw g k).smul_right _
 
 /-- The vertex projectors commute, also at distinct vertices sharing edges. -/
 theorem commute_vertexProj (v w : V) :
-    Commute (vertexProj G src tgt v) (vertexProj G src tgt w) := by
-  by_cases hvw : v = w
-  · subst hvw
-    rfl
-  · exact (Commute.sum_left _ _ _ fun g _ => commute_vertexOp_vertexProj src tgt hvw g).smul_left _
+    Commute (vertexProj G src tgt v) (vertexProj G src tgt w) :=
+  (Commute.sum_left _ _ _ fun g _ => commute_vertexOp_vertexProj src tgt v w g).smul_left _
 
 end Gauge
 
