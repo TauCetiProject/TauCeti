@@ -46,8 +46,9 @@ inputs of that inequality transfer from `G` to `F` as follows.
 * A symplectic `S` satisfies `S J S† = J`
   (`TauCeti.AlmostComplexStructure.apply_apply_adjoint_apply`), so the Hermitian part
   `F(v, J' v) = G(S v, J S v)` is bounded by the flat-chart bound on `G` against `g x v`, while
-  `‖J' x - J‖ = ‖S†S - 1†1‖` (`ContinuousLinearMap.norm_adjoint_comp_self_sub_adjoint_comp_self_le`)
-  and `g x v / ‖v‖² - 1` are `O(‖S - 1‖)`.
+  `‖J' x v - J v‖ ≤ (2 + ε) ε ‖v‖` when `‖S x - 1‖ ≤ ε`
+  (`TauCeti.AlmostComplexStructure.norm_apply_adjoint_apply_sub_le`), and `g x v / ‖v‖² - 1` is also
+  `O(ε)` for bounded `ε`.
 * The whole curvature is bounded by the defect density, `‖G‖ ≤ (2 + C) δ + O(1)`
   (`TauCeti.SeibergWitten.norm_le_of_add_hodgeStar_eq_of_norm_smul_sub_hodgeStar_le`), hence so is
   `‖F‖ ≤ ‖G‖ ‖S‖²`. So on the sphere of radius `σ` the moving geometry costs a factor `1 + C' σ`.
