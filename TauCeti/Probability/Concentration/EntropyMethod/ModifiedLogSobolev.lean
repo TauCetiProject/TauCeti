@@ -120,7 +120,7 @@ private theorem entropy_exp_le_sum_lintegral_update_of_integrable {f : (∀ i, �
   have : Measurable fun q : (∀ j, α j) × α i ↦ f (Function.update q.1 i q.2) :=
     hf.comp measurable_update'
   rw [← lintegral_pi_update P (Measurable.lintegral_prod_right (by
-    simp only [Function.uncurry_def, dropLoss_def]
+    simp only [Function.uncurry_def]
     fun_prop)) i]
   refine lintegral_mono fun x ↦ ?_
   simp only [entropyAlong_def, Function.update_idem, dropLoss_def]
@@ -161,38 +161,6 @@ theorem entropy_exp_le_sum_lintegral_update {f : (∀ i, α i) → ℝ}
     (Finset.sum_congr rfl fun i _ ↦ (lintegral_lintegral_update_congr_ae (fun a b ↦
       ENNReal.ofReal (dropLoss a b)) hf.ae_eq_mk i).symm)
 
--- With `φ (u) = exp u - u - 1` and `τ (u) = u (exp u - 1)`, one has `φ (-u) ≤ τ (-u)` for `u ≥ 0`.
-private theorem exp_mul_drop_le_of_nonneg {t : ℝ} (ht : 0 ≤ t) (a b : ℝ) :
-    exp (t * a) * (exp (-max (t * a - t * b) 0) + max (t * a - t * b) 0 - 1) ≤
-      exp (t * a) * (-(t * max (a - b) 0) * (exp (-(t * max (a - b) 0)) - 1)) := by
-  have hmax : max (t * a - t * b) 0 = t * max (a - b) 0 := by
-    rw [← mul_sub, mul_max_of_nonneg _ _ ht, mul_zero]
-  rw [hmax]
-  set u := t * max (a - b) 0
-  have h : exp (-u) * (u + 1) ≤ exp (-u) * exp u :=
-    mul_le_mul_of_nonneg_left (add_one_le_exp u) (exp_pos _).le
-  rw [← exp_add, neg_add_cancel, exp_zero] at h
-  exact mul_le_mul_of_nonneg_left (by linarith) (exp_pos _).le
-
--- For `t ≤ 0` the same bound holds after exchanging `a` and `b` on the left.
-private theorem exp_mul_drop_swap_le_of_nonpos {t : ℝ} (ht : t ≤ 0) (a b : ℝ) :
-    exp (t * b) * (exp (-max (t * b - t * a) 0) + max (t * b - t * a) 0 - 1) ≤
-      exp (t * a) * (-(t * max (a - b) 0) * (exp (-(t * max (a - b) 0)) - 1)) := by
-  rcases le_total a b with hab | hba
-  · rw [max_eq_right (sub_nonpos.2 (mul_le_mul_of_nonpos_left hab ht)),
-      max_eq_right (sub_nonpos.2 hab)]
-    simp
-  rw [max_eq_left (sub_nonneg.2 (mul_le_mul_of_nonpos_left hba ht)),
-    max_eq_left (sub_nonneg.2 hba), show -(t * b - t * a) = t * (a - b) by ring]
-  have hb : exp (t * b) = exp (t * a) * exp (-(t * (a - b))) :=
-    (exp_mul_exp_neg_mul_sub t a b).symm
-  have hq : exp (-(t * (a - b))) * exp (t * (a - b)) = 1 := by
-    rw [← exp_add, neg_add_cancel, exp_zero]
-  have h := mul_nonneg (exp_pos (t * a)).le
-    (sub_nonneg.2 (add_one_le_exp (-(t * (a - b)))))
-  rw [hb]
-  linear_combination h + exp (t * a) * hq
-
 /-- **The symmetrized modified logarithmic Sobolev inequality.** Let `f` be almost everywhere
 measurable on a finite product of probability spaces. Then for every real `t` the entropy of
 `exp (t f)` is at most `∑ i, E [exp (t f (x)) τ (-t (f (x) - f (update x i y))₊)]`, where `y` is an
@@ -207,12 +175,12 @@ theorem entropy_exp_le_sum_lintegral_tau {f : (∀ i, α i) → ℝ}
         ∂(Measure.pi P) := by
   refine (entropy_exp_le_sum_lintegral_update (hf.const_mul t)).trans
     (Finset.sum_le_sum fun i _ ↦ ?_)
+  simp only [← dropLoss_def]
   rcases le_total 0 t with ht | ht
   · exact lintegral_mono fun x ↦ lintegral_mono fun y ↦
-      ENNReal.ofReal_le_ofReal (exp_mul_drop_le_of_nonneg ht _ _)
+      ENNReal.ofReal_le_ofReal (dropLoss_mul_le_of_nonneg ht _ _)
   -- For `t ≤ 0`, exchange the `i`-th coordinate with its copy, for a measurable version of `f`.
-  let Φ (a b : ℝ) : ℝ≥0∞ := ENNReal.ofReal
-    (exp (t * a) * (exp (-max (t * a - t * b) 0) + max (t * a - t * b) 0 - 1))
+  let Φ (a b : ℝ) : ℝ≥0∞ := ENNReal.ofReal (dropLoss (t * a) (t * b))
   let Ψ (a b : ℝ) : ℝ≥0∞ := ENNReal.ofReal
     (exp (t * a) * (-(t * max (a - b) 0) * (exp (-(t * max (a - b) 0)) - 1)))
   change ∫⁻ x, ∫⁻ y, Φ (f x) (f (Function.update x i y)) ∂(P i) ∂(Measure.pi P) ≤
@@ -227,6 +195,6 @@ theorem entropy_exp_le_sum_lintegral_tau {f : (∀ i, α i) → ℝ}
       fun_prop)]
   simp only [Function.update_idem, Function.update_eq_self]
   exact lintegral_mono fun x ↦ lintegral_mono fun y ↦
-    ENNReal.ofReal_le_ofReal (exp_mul_drop_swap_le_of_nonpos ht _ _)
+    ENNReal.ofReal_le_ofReal (dropLoss_mul_swap_le_of_nonpos ht _ _)
 
 end TauCeti

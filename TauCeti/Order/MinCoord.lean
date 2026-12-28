@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.Algebra.Order.Group.OrderIso
 public import Mathlib.Data.Fintype.Lattice
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 
 /-!
 # The smallest and the largest coordinate
@@ -165,13 +165,13 @@ end OrderedGroup
 
 /-- Replacing one summand decreases the largest coordinate by at most the decrease
 at any maximizing coordinate of the original sum. -/
-theorem maxCoord_sum_sub_update_le {κ : Type*} [Fintype κ] [DecidableEq κ]
+theorem maxCoord_sum_sub_update_le {κ : Type*} [DecidableEq κ] {u : Finset κ}
     [AddCommGroup α] [LinearOrder α] [AddLeftMono α] {x : κ → ι → α} {s : ι}
-    (hs : (∑ j, x j) s = maxCoord (∑ j, x j)) (i : κ) (y : ι → α) :
-    maxCoord (∑ j, x j) - maxCoord (∑ j, Function.update x i y j) ≤ x i s - y s := by
-  have he : y - x i + ∑ j, x j = ∑ j, Function.update x i y j := by
-    rw [sum_update_of_mem (mem_univ i), sdiff_singleton_eq_erase,
-      ← add_sum_erase _ _ (mem_univ i), ← add_assoc, sub_add_cancel]
+    (hs : (∑ j ∈ u, x j) s = maxCoord (∑ j ∈ u, x j)) {i : κ} (hi : i ∈ u) (y : ι → α) :
+    maxCoord (∑ j ∈ u, x j) - maxCoord (∑ j ∈ u, Function.update x i y j) ≤ x i s - y s := by
+  have he : y - x i + ∑ j ∈ u, x j = ∑ j ∈ u, Function.update x i y j := by
+    rw [add_comm]
+    simpa only [add_comm (x i), sub_add_cancel] using (sum_update_add_of_mem hi x (y - x i)).symm
   have h := le_maxCoord_add_sub_of_eq_maxCoord hs (y - x i)
   rw [he, Pi.sub_apply] at h
   simpa only [neg_sub] using neg_le_neg_iff.mpr h

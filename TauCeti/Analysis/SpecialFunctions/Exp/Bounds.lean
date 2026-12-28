@@ -331,6 +331,30 @@ theorem div_exp_sub_one_le_one {x : ℝ} (hx : 0 ≤ x) : x / (exp x - 1) ≤ 1 
 theorem _root_.Real.exp_neg_add_sub_one_nonneg (x : ℝ) : 0 ≤ exp (-x) + x - 1 :=
   sub_nonneg.2 (sub_le_iff_le_add.1 (one_sub_le_exp_neg x))
 
+/-- The exponential rate in the bounded process estimate is bounded by the Bernstein
+rate with variance factor `2 * (S + σ)` and scale `2`. -/
+theorem _root_.Real.bernstein_rate_le {t S σ : ℝ}
+    (ht : 0 < t) (ht' : 2 * t < 1) (hS : 0 ≤ S) (hσ : 0 ≤ σ) :
+    t ^ 2 / (t - t ^ 2) * (t * σ + S * (exp t - 1)) ≤
+      2 * (S + σ) * t ^ 2 / (2 * (1 - 2 * t)) := by
+  have ht₁ : 0 < 1 - t := by linarith
+  have ht₂ : 0 < 1 - 2 * t := by linarith
+  have he : exp t - 1 ≤ t / (1 - t) := by
+    have h := exp_bound_div_one_sub_of_interval ht.le (by linarith)
+    rw [show t / (1 - t) = 1 / (1 - t) - 1 by field_simp; ring]
+    linarith
+  have hσ' : t * σ ≤ t / (1 - t) * σ :=
+    mul_le_mul_of_nonneg_right (le_div_self ht.le ht₁ (by linarith)) hσ
+  calc t ^ 2 / (t - t ^ 2) * (t * σ + S * (exp t - 1))
+      = t / (1 - t) * (t * σ + S * (exp t - 1)) := by
+        congr 1
+        rw [show t - t ^ 2 = t * (1 - t) by ring, sq, mul_div_mul_left _ _ ht.ne']
+    _ ≤ t / (1 - t) * (t / (1 - t) * σ + S * (t / (1 - t))) := by gcongr
+    _ = (S + σ) * t ^ 2 / (1 - t) ^ 2 := by field_simp; ring
+    _ ≤ (S + σ) * t ^ 2 / (1 - 2 * t) :=
+        div_le_div_of_nonneg_left (by positivity) ht₂ (by nlinarith [sq_nonneg t])
+    _ = _ := by rw [mul_assoc, mul_div_mul_left _ _ two_ne_zero]
+
 /-- For nonnegative `t`, half of `exp (-t)` is at most one. -/
 theorem _root_.Real.one_sub_exp_neg_div_two_nonneg {t : ℝ} (ht : 0 ≤ t) :
     0 ≤ 1 - exp (-t) / 2 :=

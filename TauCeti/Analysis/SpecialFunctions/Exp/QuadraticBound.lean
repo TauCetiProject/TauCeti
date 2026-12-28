@@ -224,7 +224,9 @@ theorem one_sub_rpow_neg_half_le_exp {u : ℝ} (hu0 : 0 ≤ u) (hu : u ≤ 1 / 2
     mul_comm u 2, ← neg_neg (2 * u), exp_neg]
   exact inv_anti₀ (exp_pos _) hexp
 
-private theorem sub_two_mul_exp_add_add_two_nonpos {x : ℝ} (hx : x ≤ 0) :
+/-- On the nonpositive half-line, the numerator of the derivative of the normalized
+exponential remainder is nonpositive. -/
+theorem sub_two_mul_exp_add_add_two_nonpos {x : ℝ} (hx : x ≤ 0) :
     (x - 2) * exp x + x + 2 ≤ 0 := by
   let h : ℝ → ℝ := fun y ↦ (y - 2) * exp y + y + 2
   let h' : ℝ → ℝ := fun y ↦ (y - 1) * exp y + 1

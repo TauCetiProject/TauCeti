@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
-public import Mathlib.MeasureTheory.Function.L1Space.Integrable
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.Probability.Moments.Basic
+import Mathlib.Probability.Moments.IntegrableExpMul
 
 /-!
 # Exponential moments from bounded support
@@ -52,18 +55,49 @@ No lower bound on `f` is needed. -/
 theorem integrable_mul_exp_self_of_ae_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {f : Ω → ℝ} [IsFiniteMeasure μ] (hf : AEMeasurable f μ) {c : ℝ}
     (hc : ∀ᵐ x ∂μ, f x ≤ c) : Integrable (fun x ↦ f x * exp (f x)) μ := by
-  refine (integrable_const (|c| * exp c + exp (-1))).mono' (hf.mul hf.exp).aestronglyMeasurable ?_
-  filter_upwards [hc] with x hx
-  have hn : 0 ≤ |c| * exp c := by positivity
-  rw [norm_eq_abs, abs_le]
-  have h := mul_exp_neg_le_exp_neg_one (-f x)
-  rw [neg_neg] at h
-  refine ⟨by linarith, ?_⟩
-  have := exp_pos (-1)
-  rcases le_total (f x) 0 with h₀ | -
-  · linarith [mul_nonpos_of_nonpos_of_nonneg h₀ (exp_pos (f x)).le]
-  · linarith [mul_le_mul (hx.trans (le_abs_self c)) (exp_le_exp.2 hx) (exp_pos _).le
-      (abs_nonneg c)]
+  simpa only [pow_one, one_mul] using
+    ProbabilityTheory.integrable_pow_mul_exp_of_integrable_exp_mul (v := 1) one_ne_zero
+      (ProbabilityTheory.integrable_exp_mul_of_le _ c (by norm_num) hf hc)
+      (ProbabilityTheory.integrable_exp_mul_of_le _ c (by norm_num) hf hc) 1
+
+section
+
+open Real Filter
+open scoped Topology
+
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {f : Ω → ℝ}
+
+/-- An exponential step of nonnegative height `L` is bounded by `exp L`. -/
+theorem norm_exp_indicator_Ioi_le {L : ℝ} (hL : 0 ≤ L) (k : ℝ) (u : ℝ) :
+    ‖exp ((Set.Ioi k).indicator (fun _ ↦ L) u)‖ ≤ exp L := by
+  rw [norm_of_nonneg (exp_pos _).le]
+  exact exp_le_exp.2 ((le_norm_self _).trans ((norm_indicator_le_norm_self _ _).trans_eq
+    (Real.norm_of_nonneg hL)))
+
+/-- Exponentiating a constant on an upper tail gives an integrable weight. -/
+theorem integrable_exp_indicator_Ioi [IsFiniteMeasure μ] (hf : AEMeasurable f μ) {L : ℝ}
+    (hL : 0 ≤ L) (k : ℝ) :
+    Integrable (fun x ↦ exp ((Set.Ioi k).indicator (fun _ ↦ L) (f x))) μ :=
+  (integrable_const (exp L)).mono'
+    ((measurable_const.indicator measurableSet_Ioi).exp.comp_aemeasurable hf
+    |>.aestronglyMeasurable) (.of_forall fun x ↦ norm_exp_indicator_Ioi_le hL k (f x))
+
+/-- As the cutoff tends to infinity, the integral of the exponential step tends to the
+total mass of the measure. -/
+theorem tendsto_integral_exp_indicator_Ioi [IsFiniteMeasure μ] (hf : AEMeasurable f μ)
+    {L : ℝ} (hL : 0 ≤ L) :
+    Tendsto (fun k : ℝ ↦ ∫ x, exp ((Set.Ioi k).indicator (fun _ ↦ L) (f x)) ∂μ)
+      atTop (𝓝 (μ.real Set.univ)) := by
+  rw [← show ∫ _ : Ω, (1 : ℝ) ∂μ = μ.real Set.univ by simp]
+  refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ exp L)
+    (.of_forall fun k ↦ (integrable_exp_indicator_Ioi hf hL k).aestronglyMeasurable)
+    (.of_forall fun k ↦ .of_forall fun x ↦ norm_exp_indicator_Ioi_le hL k (f x))
+    (integrable_const _)
+    (.of_forall fun x ↦ tendsto_const_nhds.congr' ?_)
+  filter_upwards [eventually_ge_atTop (f x)] with k hk
+  rw [Set.indicator_of_notMem (Set.notMem_Ioi.mpr hk), exp_zero]
+
+end
 
 variable {α 𝕜 β : Type*} [SeminormedAddGroup α] [MeasurableSpace α] [OpensMeasurableSpace α]
 variable [RCLike 𝕜] [NormedAddCommGroup β] [Module 𝕜 β] [IsBoundedSMul 𝕜 β]

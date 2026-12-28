@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Group.PosPart
 public import TauCeti.Order.MinCoord
 public import TauCeti.Probability.Moments.SubGamma
 import TauCeti.Algebra.Order.Ring.PosPart.Sq
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.MinCoord
 import TauCeti.Probability.Concentration.EntropyMethod.ExponentialEfronStein
@@ -84,7 +85,8 @@ theorem sum_lintegral_maxCoord_sum_sub_update_sq_le [DecidableEq ι]
     rw [← hval, ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ sq_nonneg _)]
     refine lintegral_mono fun y ↦ ENNReal.ofReal_le_ofReal ?_
     rw [sq_le_sq, abs_of_nonneg (le_max_right _ _)]
-    exact max_le ((maxCoord_sum_sub_update_le hs i y).trans (le_abs_self _)) (abs_nonneg _)
+    exact max_le ((maxCoord_sum_sub_update_le hs (mem_univ i) y).trans (le_abs_self _))
+      (abs_nonneg _)
   refine (Finset.sum_le_sum fun i _ ↦ hstep i).trans ?_
   rw [← ENNReal.ofReal_sum_of_nonneg fun i _ ↦
     add_nonneg (sq_nonneg _) (integral_nonneg fun _ ↦ sq_nonneg _), Finset.sum_add_distrib]
@@ -133,12 +135,20 @@ private theorem posProxy_exp (hle : ∀ i, ∀ᵐ y ∂Q i, ∀ s, y s ≤ 1) (t
   have hc := hself.cgf_le (P := Q) (hmeas _).aemeasurable (fun i ↦ hmeas _) t
   rwa [cgf, mgf_congr heq, ← cgf, integral_congr_ae heq] at hc
 
--- The resampling bound with squared positive parts of `x` and squared negative parts of the copy.
-private theorem sum_lintegral_drop_le [DecidableEq ι]
+end BoundedProcess
+
+open BoundedProcess
+
+variable [∀ i, IsProbabilityMeasure (Q i)]
+
+/-- Without centring, the squared resampling drop is controlled by the squared positive parts
+of `x` and the second moments of the negative parts of the independent copy. -/
+theorem sum_lintegral_maxCoord_sum_sub_update_sq_le_posPart [DecidableEq ι]
     (hL : ∀ i s, MemLp (fun y ↦ y s) 2 (Q i)) (x : ι → T → ℝ) :
     ∑ i, ∫⁻ y, ENNReal.ofReal
         (max (maxCoord (∑ j, x j) - maxCoord (∑ j, Function.update x i y j)) 0 ^ 2) ∂(Q i) ≤
-      ENNReal.ofReal (2 * (posProxy x + negProxy Q)) := by
+      ENNReal.ofReal (2 * (maxCoord (∑ i, fun s ↦ (x i s)⁺ ^ 2) +
+        maxCoord (∑ i, fun s ↦ ∫ y, (y s)⁻ ^ 2 ∂Q i))) := by
   obtain ⟨s, hs⟩ := exists_eq_maxCoord (∑ j, x j)
   have hneg (i : ι) : Integrable (fun y ↦ (y s)⁻ ^ 2) (Q i) := by
     simpa only [negPart_def] using (hL i s).neg_part.integrable_sq
@@ -153,7 +163,7 @@ private theorem sum_lintegral_drop_le [DecidableEq ι]
         probReal_univ, one_smul]
     rw [← hint, ofReal_integral_eq_lintegral_ofReal hi (.of_forall fun y ↦ by positivity)]
     refine lintegral_mono fun y ↦ ENNReal.ofReal_le_ofReal ?_
-    have hdrop := maxCoord_sum_sub_update_le hs i y
+    have hdrop := maxCoord_sum_sub_update_le hs (mem_univ i) y
     have hmax : max (maxCoord (∑ j, x j) - maxCoord (∑ j, Function.update x i y j)) 0 ≤
         (x i s)⁺ + (y s)⁻ :=
       max_le (by linarith [le_posPart (x i s), neg_le_negPart (y s)])
@@ -167,33 +177,6 @@ private theorem sum_lintegral_drop_le [DecidableEq ι]
   have h₂ := le_maxCoord (∑ i, fun s ↦ ∫ y, (y s)⁻ ^ 2 ∂Q i) s
   rw [Finset.sum_apply] at h₁ h₂
   exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (add_le_add h₁ h₂) zero_le_two)
-
-private theorem rate_le {t S σ : ℝ} (ht : 0 < t) (ht' : 2 * t < 1) (hS : 0 ≤ S) (hσ : 0 ≤ σ) :
-    t ^ 2 / (t - t ^ 2) * (t * σ + S * (exp t - 1)) ≤
-      2 * (S + σ) * t ^ 2 / (2 * (1 - 2 * t)) := by
-  have ht₁ : 0 < 1 - t := by linarith
-  have ht₂ : 0 < 1 - 2 * t := by linarith
-  have he : exp t - 1 ≤ t / (1 - t) := by
-    have h := exp_bound_div_one_sub_of_interval ht.le (by linarith)
-    rw [show t / (1 - t) = 1 / (1 - t) - 1 by field_simp; ring]
-    linarith
-  have hσ' : t * σ ≤ t / (1 - t) * σ :=
-    mul_le_mul_of_nonneg_right (le_div_self ht.le ht₁ (by linarith)) hσ
-  calc t ^ 2 / (t - t ^ 2) * (t * σ + S * (exp t - 1))
-      = t / (1 - t) * (t * σ + S * (exp t - 1)) := by
-        congr 1
-        rw [show t - t ^ 2 = t * (1 - t) by ring, sq, mul_div_mul_left _ _ ht.ne']
-    _ ≤ t / (1 - t) * (t / (1 - t) * σ + S * (t / (1 - t))) := by gcongr
-    _ = (S + σ) * t ^ 2 / (1 - t) ^ 2 := by field_simp; ring
-    _ ≤ (S + σ) * t ^ 2 / (1 - 2 * t) :=
-        div_le_div_of_nonneg_left (by positivity) ht₂ (by nlinarith [sq_nonneg t])
-    _ = _ := by rw [mul_assoc, mul_div_mul_left _ _ two_ne_zero]
-
-end BoundedProcess
-
-open BoundedProcess
-
-variable [∀ i, IsProbabilityMeasure (Q i)]
 
 /-- **Bernstein-type inequality for the maximum of an empirical process**
 **using positive and negative parts.**
@@ -235,13 +218,13 @@ theorem hasSubgammaMGF_maxCoord_sum_posPart (hle : ∀ i, ∀ᵐ y ∂Q i, ∀ s
     (f := fun x ↦ maxCoord (∑ i, x i)) (V := fun x ↦ 2 * (posProxy x + negProxy Q))
     (by fun_prop) ht
     (by nlinarith) (.of_forall fun x ↦ mul_nonneg zero_le_two (add_nonneg (posProxy_nonneg x) hσ))
-    (.of_forall fun x ↦ sum_lintegral_drop_le hL x)
+    (.of_forall fun x ↦ sum_lintegral_maxCoord_sum_sub_update_sq_le_posPart hL x)
     (by simpa only [hV] using hexp.const_mul (exp (t * negProxy Q)))
   have hint' := (integrable_exp_mul_sub_const_iff
     (c := ∫ z, maxCoord (∑ i, z i) ∂(Measure.pi Q))).2 hint
   refine ⟨hint', (log_le_iff_le_exp (mgf_pos hint')).1 (hlog.trans ?_)⟩
   rw [hmgf, mul_div_cancel₀ t two_ne_zero]
-  refine le_trans ?_ (rate_le ht hct hS hσ)
+  refine le_trans ?_ (bernstein_rate_le ht hct hS hσ)
   have : 0 < t - t ^ 2 := by nlinarith
   gcongr
 

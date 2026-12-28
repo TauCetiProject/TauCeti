@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
-import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Analysis.SpecialFunctions.Artanh
+public import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.MeasureTheory.Function.BoundedSupportExponential
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
@@ -74,6 +76,24 @@ theorem dropLoss_of_le {u v : ℝ} (h : v ≤ u) :
 theorem dropLoss_of_ge {u v : ℝ} (h : u ≤ v) : dropLoss u v = 0 := by
   simp [dropLoss, max_eq_right (sub_nonpos.2 h)]
 
+/-- Equal exponents incur no loss. -/
+@[simp] theorem dropLoss_self (u : ℝ) : dropLoss u u = 0 := dropLoss_of_ge le_rfl
+
+/-- The loss vanishes exactly when the exponent does not decrease. -/
+@[simp] theorem dropLoss_eq_zero_iff {u v : ℝ} : dropLoss u v = 0 ↔ u ≤ v := by
+  refine ⟨fun h ↦ ?_, dropLoss_of_ge⟩
+  by_contra! hlt
+  rw [dropLoss_def, max_eq_left (sub_nonneg.2 hlt.le)] at h
+  have hp := add_one_lt_exp (neg_ne_zero.mpr (sub_pos.2 hlt).ne')
+  exact (mul_pos (exp_pos u) (by linarith : 0 < exp (-(u - v)) + (u - v) - 1)).ne' h
+
+/-- The loss of two measurable exponents is measurable. -/
+@[fun_prop] theorem _root_.Measurable.dropLoss {Ω : Type*} [MeasurableSpace Ω] {f g : Ω → ℝ}
+    (hf : Measurable f) (hg : Measurable g) :
+    Measurable fun x ↦ TauCeti.dropLoss (f x) (g x) := by
+  unfold TauCeti.dropLoss
+  fun_prop
+
 /-- Subtracting a common offset scales the loss by the exponential of its negation. -/
 theorem dropLoss_sub (u v c : ℝ) :
     dropLoss (u - c) (v - c) = exp (-c) * dropLoss u v := by
@@ -93,6 +113,39 @@ theorem dropLoss_min_le (a b c : ℝ) :
   rw [dropLoss_of_le hca] at h
   nlinarith [mul_nonneg (sub_nonneg.2 (exp_le_exp.2 hca)) (sub_nonneg.2 hbc)]
 
+/-- For nonnegative rates the loss is bounded by the symmetrized exponential cost. -/
+theorem dropLoss_mul_le_of_nonneg {t : ℝ} (ht : 0 ≤ t) (a b : ℝ) :
+    dropLoss (t * a) (t * b) ≤
+      exp (t * a) * (-(t * max (a - b) 0) * (exp (-(t * max (a - b) 0)) - 1)) := by
+  have hmax : max (t * a - t * b) 0 = t * max (a - b) 0 := by
+    rw [← mul_sub, mul_max_of_nonneg _ _ ht, mul_zero]
+  rw [dropLoss_def, hmax]
+  set u := t * max (a - b) 0
+  have h : exp (-u) * (u + 1) ≤ exp (-u) * exp u :=
+    mul_le_mul_of_nonneg_left (add_one_le_exp u) (exp_pos _).le
+  rw [← exp_add, neg_add_cancel, exp_zero] at h
+  exact mul_le_mul_of_nonneg_left (by linarith) (exp_pos _).le
+
+/-- For nonpositive rates the symmetrized cost bounds the loss with arguments reversed. -/
+theorem dropLoss_mul_swap_le_of_nonpos {t : ℝ} (ht : t ≤ 0) (a b : ℝ) :
+    dropLoss (t * b) (t * a) ≤
+      exp (t * a) * (-(t * max (a - b) 0) * (exp (-(t * max (a - b) 0)) - 1)) := by
+  rw [dropLoss_def]
+  rcases le_total a b with hab | hba
+  · rw [max_eq_right (sub_nonpos.2 (mul_le_mul_of_nonpos_left hab ht)),
+      max_eq_right (sub_nonpos.2 hab)]
+    simp
+  rw [max_eq_left (sub_nonneg.2 (mul_le_mul_of_nonpos_left hba ht)),
+    max_eq_left (sub_nonneg.2 hba), show -(t * b - t * a) = t * (a - b) by ring]
+  have hb : exp (t * b) = exp (t * a) * exp (-(t * (a - b))) :=
+    (exp_mul_exp_neg_mul_sub t a b).symm
+  have hq : exp (-(t * (a - b))) * exp (t * (a - b)) = 1 := by
+    rw [← exp_add, neg_add_cancel, exp_zero]
+  have h := mul_nonneg (exp_pos (t * a)).le
+    (sub_nonneg.2 (add_one_le_exp (-(t * (a - b)))))
+  rw [hb]
+  linear_combination h + exp (t * a) * hq
+
 end TauCeti
 
 open TauCeti
@@ -101,47 +154,18 @@ namespace MeasureTheory.Measure
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {f : Ω → ℝ}
 
-private theorem norm_exp_step_le {L : ℝ} (hL : 0 ≤ L) (k : ℕ) (u : ℝ) :
-    ‖exp ((Set.Ioi (k : ℝ)).indicator (fun _ ↦ L) u)‖ ≤ exp L := by
-  rw [norm_of_nonneg (exp_pos _).le]
-  exact exp_le_exp.2 ((le_norm_self _).trans ((norm_indicator_le_norm_self _ _).trans_eq
-    (Real.norm_of_nonneg hL)))
-
-private theorem integrable_exp_step [IsFiniteMeasure μ] (hf : AEMeasurable f μ) {L : ℝ}
-    (hL : 0 ≤ L) (k : ℕ) :
-    Integrable (fun x ↦ exp ((Set.Ioi (k : ℝ)).indicator (fun _ ↦ L) (f x))) μ :=
-  (integrable_const (exp L)).mono'
-    ((measurable_const.indicator measurableSet_Ioi).exp.comp_aemeasurable hf
-    |>.aestronglyMeasurable) (.of_forall fun x ↦ norm_exp_step_le hL k (f x))
-
--- As `k → ∞` the integral tends to the total mass.
-private theorem exists_integral_exp_step_lt [IsFiniteMeasure μ] (hf : AEMeasurable f μ) {L : ℝ}
-    (hL : 0 ≤ L) (hμ : μ.real Set.univ < exp L) :
-    ∃ k : ℕ, ∫ x, exp ((Set.Ioi (k : ℝ)).indicator (fun _ ↦ L) (f x)) ∂μ < exp L := by
-  have hlim : Tendsto (fun k : ℕ ↦ ∫ x, exp ((Set.Ioi (k : ℝ)).indicator (fun _ ↦ L) (f x)) ∂μ)
-      atTop (𝓝 (∫ _, 1 ∂μ)) := by
-    refine tendsto_integral_of_dominated_convergence (fun _ ↦ exp L)
-      (fun k ↦ (integrable_exp_step hf hL k).aestronglyMeasurable) (integrable_const _)
-      (fun k ↦ .of_forall fun x ↦ norm_exp_step_le hL k (f x))
-      (.of_forall fun x ↦ tendsto_const_nhds.congr' ?_)
-    filter_upwards [tendsto_natCast_atTop_atTop.eventually (eventually_ge_atTop (f x))]
-      with k hk
-    rw [Set.indicator_of_notMem (Set.notMem_Ioi.mpr hk), exp_zero]
-  simp only [integral_const, smul_eq_mul, mul_one] at hlim
-  exact (hlim.eventually (gt_mem_nhds hμ)).exists
-
 -- Testing on the upper tail turns an entropy bound into a bound on the mean.
 private theorem integral_mul_exp_le_of_entropy_le [IsFiniteMeasure μ] [NeZero μ] {g : Ω → ℝ}
-    (hf : AEMeasurable f μ) (hgf : ∀ x, g x ≤ f x) {k : ℕ} {C L : ℝ} (hL : 0 ≤ L)
+    (hf : AEMeasurable f μ) (hgf : ∀ x, g x ≤ f x) {k : ℝ} {C L : ℝ} (hL : 0 ≤ L)
     (hexp : Integrable (fun x ↦ exp (g x)) μ) (hmul : Integrable (fun x ↦ g x * exp (g x)) μ)
-    (hq : ∫ x, exp ((Set.Ioi (k : ℝ)).indicator (fun _ ↦ L) (f x)) ∂μ < exp L)
+    (hq : ∫ x, exp ((Set.Ioi k).indicator (fun _ ↦ L) (f x)) ∂μ < exp L)
     (hC : μ.entropy (fun x ↦ exp (g x)) ≤ C) :
     ∫ x, g x * exp (g x) ∂μ ≤
       C + ((C + L * (μ.real Set.univ * exp k)) /
-        (L - log (∫ x, exp ((Set.Ioi (k : ℝ)).indicator (fun _ ↦ L) (f x)) ∂μ))) ^ 2 := by
-  have hWi := integrable_exp_step hf hL k
+        (L - log (∫ x, exp ((Set.Ioi k).indicator (fun _ ↦ L) (f x)) ∂μ))) ^ 2 := by
+  have hWi := integrable_exp_indicator_Ioi hf hL k
   have hδ := sub_pos.2 ((log_lt_iff_lt_exp (integral_exp_pos hWi)).2 hq)
-  have hWe : Integrable (fun x ↦ (Set.Ioi (k : ℝ)).indicator (fun _ ↦ L) (f x) * exp (g x)) μ :=
+  have hWe : Integrable (fun x ↦ (Set.Ioi k).indicator (fun _ ↦ L) (f x) * exp (g x)) μ :=
     hexp.bdd_mul
       ((measurable_const.indicator measurableSet_Ioi).comp_aemeasurable hf).aestronglyMeasurable
       (.of_forall fun x ↦ (norm_indicator_le_norm_self _ _).trans_eq (Real.norm_of_nonneg hL))
@@ -164,7 +188,7 @@ private theorem integral_mul_exp_le_of_entropy_le [IsFiniteMeasure μ] [NeZero �
   have hM : 0 < ∫ x, exp (g x) ∂μ := integral_exp_pos hexp
   set M := ∫ x, exp (g x) ∂μ
   have hMle : M ≤ (C + L * (μ.real Set.univ * exp k)) /
-      (L - log (∫ x, exp ((Set.Ioi (k : ℝ)).indicator (fun _ ↦ L) (f x)) ∂μ)) := by
+      (L - log (∫ x, exp ((Set.Ioi k).indicator (fun _ ↦ L) (f x)) ∂μ)) := by
     rw [le_div_iff₀ hδ]
     linarith
   have hMsq := (mul_le_mul_of_nonneg_left (log_le_self hM.le) hM.le).trans
@@ -180,8 +204,11 @@ theorem integrable_mul_exp_of_entropy_exp_min_le [IsFiniteMeasure μ] (hf : AEMe
   · exact integrable_zero_measure
   have hm : 1 ≤ μ.real Set.univ + 1 := le_add_of_nonneg_left measureReal_nonneg
   have hL : 0 ≤ log (μ.real Set.univ + 1) := log_nonneg hm
-  obtain ⟨k, hk⟩ := exists_integral_exp_step_lt hf hL
-    (by rw [exp_log (one_pos.trans_le hm)]; exact lt_add_one _)
+  have hlt : μ.real Set.univ < exp (log (μ.real Set.univ + 1)) := by
+    rw [exp_log (one_pos.trans_le hm)]
+    exact lt_add_one _
+  obtain ⟨k, hk⟩ := ((tendsto_integral_exp_indicator_Ioi hf hL).eventually
+    (gt_mem_nhds hlt)).exists
   have hmin (n : ℕ) : AEMeasurable (fun x ↦ min (f x) n) μ := hf.min aemeasurable_const
   have hexp (n : ℕ) : Integrable (fun x ↦ exp (min (f x) n)) μ :=
     (integrable_const (exp n)).mono' (hmin n).exp.aestronglyMeasurable (.of_forall fun x ↦ by
@@ -227,12 +254,14 @@ private theorem exp_tangent_add_le (u v : ℝ) :
     nlinarith [mul_le_mul_of_nonneg_right hs (exp_pos u).le,
       mul_nonneg (sub_nonneg.2 hexp) (by linarith : 0 ≤ exp u - 1 - u)]
   · exact absurd (h₁.trans h) h₂
-  · linarith [le_exp_sub_one_mul_one_sub_div_two (not_le.1 h₁).le]
-  · have hu' := le_exp_sub_one_mul_one_sub_div_two (not_le.1 h₁).le
+  · linarith [sub_two_mul_exp_add_add_two_nonpos (not_le.1 h₁).le]
+  · have hu' := sub_two_mul_exp_add_add_two_nonpos (not_le.1 h₁).le
     nlinarith [mul_nonneg (sub_nonneg.2 (exp_le_one_iff.2 (not_le.1 h₁).le))
       (by linarith : 0 ≤ exp v - 1 - v)]
 
-private theorem integrable_of_integrable_dropLoss [IsProbabilityMeasure μ]
+/-- Integrable loss against an independent copy implies integrability of `f`, `exp f`
+and `exp f * f`. -/
+theorem integrable_of_integrable_dropLoss [IsProbabilityMeasure μ]
     (hf : AEMeasurable f μ)
     (h : Integrable (fun p : Ω × Ω ↦ dropLoss (f p.1) (f p.2)) (μ.prod μ)) :
     Integrable f μ ∧ Integrable (fun x ↦ exp (f x)) μ ∧
@@ -306,9 +335,8 @@ private theorem entropy_exp_le_of_integral_eq_one [IsProbabilityMeasure μ]
   have hL : Integrable (fun x ↦ exp (f x) * f x - exp (f x) + 1) μ :=
     (hmul.sub' hexp).add (integrable_const 1)
   have hL' : ∫ x, (exp (f x) * f x - exp (f x) + 1) ∂μ = μ.entropy (fun x ↦ exp (f x)) := by
-    rw [integral_add (hmul.sub' hexp) (integrable_const 1), integral_sub hmul hexp, hone,
-      entropy_def, hone]
-    simp
+    simpa [hone, sub_sub_eq_add_sub, sub_add_eq_add_sub] using
+      μ.integral_mul_log_sub_eq_entropy_add hexp (by simpa using hmul) 1
   have hk := integrable_multiplier hf hi hexp
   have hz : ∫ x, (exp (f x) - 1) ∂μ = 0 := by
     rw [integral_sub hexp (integrable_const 1), hone]
@@ -342,9 +370,8 @@ theorem ofReal_entropy_exp_le_lintegral_lintegral [IsProbabilityMeasure μ]
       ∫⁻ x, ∫⁻ y, ENNReal.ofReal
         (exp (f x) * (exp (-max (f x - f y) 0) + max (f x - f y) 0 - 1)) ∂μ ∂μ := by
   have hm : AEMeasurable (fun p : Ω × Ω ↦ dropLoss (f p.1) (f p.2)) (μ.prod μ) := by
-    have hd : Measurable fun q : ℝ × ℝ ↦ dropLoss q.1 q.2 := by
-      unfold dropLoss
-      fun_prop
+    have hd : Measurable fun q : ℝ × ℝ ↦ dropLoss q.1 q.2 :=
+      measurable_fst.dropLoss measurable_snd
     exact hd.comp_aemeasurable (hf.comp_fst.prodMk hf.comp_snd)
   have hn : 0 ≤ᵐ[μ.prod μ] fun p : Ω × Ω ↦ dropLoss (f p.1) (f p.2) :=
     .of_forall fun _ ↦ dropLoss_nonneg _ _
