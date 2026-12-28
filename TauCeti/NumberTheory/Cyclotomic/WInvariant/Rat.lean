@@ -10,7 +10,6 @@ public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import TauCeti.NumberTheory.Cyclotomic.WInvariant.Basic
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.DyadicPrimary
-import TauCeti.NumberTheory.Cyclotomic.WInvariant.Finite
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.OddPrimary
 import TauCeti.NumberTheory.Padics.PadicVal.Int
 
@@ -51,18 +50,16 @@ variable (K : Type*) [Field K] [Algebra ℚ K] [Normal ℚ K] [∀ n : ℕ+, Has
 
 /-- **`w_i(ℚ) = 2` for odd `i`.** -/
 theorem wInvariant_rat_of_odd (hi : Odd i) : wInvariant ℚ K i = 2 := by
-  have hi0 : i ≠ 0 := by rintro rfl; simp at hi
-  have := WInvariant.finite_of_numberField ℚ K hi0
   have (n : ℕ) [NeZero n] : HasEnoughRootsOfUnity K n :=
     ‹∀ n : ℕ+, HasEnoughRootsOfUnity K n› ⟨n, NeZero.pos n⟩
-  rw [wInvariant_eq_prod_primary_of_forall_notMem (S := {2}) (by simp [Nat.prime_two]),
-    Finset.prod_singleton, WInvariant.natCard_primary_two_rat K hi0, ite_eq_left hi]
-  intro ℓ hp h2
-  rw [Finset.mem_singleton] at h2
-  have : Fact ℓ.Prime := ⟨hp⟩
-  refine (WInvariant.primary_eq_bot_iff_of_coprime_discr (by simp)).2
-    fun h ↦ Int.not_even_iff_odd.2 hi ?_
-  exact ((Int.even_natCast _).2 (hp.even_sub_one h2)).trans_dvd h
+  rw [wInvariant_eq_prod_primary_mul_prod_of_coprime_discr (S := {2}) (by simp [Nat.prime_two])
+    (by simp) (by simp), Finset.prod_singleton,
+    WInvariant.natCard_primary_two_rat K (by rintro rfl; simp at hi), ite_eq_left hi,
+    Finset.filter_eq_empty_iff.2, Finset.prod_empty, mul_one]
+  -- For an odd prime `ℓ`, the even number `ℓ - 1` does not divide `i`.
+  rintro ℓ - ⟨hp, h2, h⟩
+  exact Int.not_even_iff_odd.2 hi
+    (((Int.even_natCast _).2 (hp.even_sub_one (by simpa using h2))).trans_dvd h)
 
 /-- **The numbers `w_i(ℚ)` for even `i ≠ 0`.** The number `w_i(ℚ)` is the product of
 `2 ^ (2 + v₂(i))` and of the powers `ℓ ^ (1 + v_ℓ(i))` for the odd primes `ℓ` such that `ℓ - 1`
@@ -71,28 +68,11 @@ theorem wInvariant_rat_of_even (hi : i ≠ 0) (h2 : Even i) :
     wInvariant ℚ K i = 2 ^ (2 + padicValInt 2 i) *
       ∏ ℓ ∈ Finset.range (i.natAbs + 2) with ℓ.Prime ∧ ℓ ≠ 2 ∧ ((ℓ - 1 : ℕ) : ℤ) ∣ i,
         ℓ ^ (1 + padicValInt ℓ i) := by
-  have := WInvariant.finite_of_numberField ℚ K hi
   have (n : ℕ) [NeZero n] : HasEnoughRootsOfUnity K n :=
     ‹∀ n : ℕ+, HasEnoughRootsOfUnity K n› ⟨n, NeZero.pos n⟩
-  rw [wInvariant_eq_prod_primary_of_forall_notMem (S := insert 2 (Finset.filter
-    (fun ℓ : ℕ ↦ ℓ.Prime ∧ ℓ ≠ 2 ∧ ((ℓ - 1 : ℕ) : ℤ) ∣ i) (Finset.range (i.natAbs + 2)))),
-    Finset.prod_insert (by simp), WInvariant.natCard_primary_two_rat K hi,
-    ite_eq_right (Int.not_odd_iff_even.2 h2)]
-  · congr 1
-    refine Finset.prod_congr rfl fun ℓ hℓ ↦ ?_
-    obtain ⟨-, hp, hℓ2, hdvd⟩ := Finset.mem_filter.1 hℓ
-    have : Fact ℓ.Prime := ⟨hp⟩
-    rw [WInvariant.natCard_primary_rat K hℓ2 hi, ite_eq_left hdvd]
-  · intro ℓ hℓ
-    rcases Finset.mem_insert.1 hℓ with rfl | hℓ
-    exacts [Nat.prime_two, (Finset.mem_filter.1 hℓ).2.1]
-  · intro ℓ hp hℓ
-    simp only [Finset.mem_insert, Finset.mem_filter, Finset.mem_range, not_or, not_and] at hℓ
-    have : Fact ℓ.Prime := ⟨hp⟩
-    refine (WInvariant.primary_eq_bot_iff_of_coprime_discr (by simp)).2
-      fun hdvd ↦ hℓ.2 ?_ hp hℓ.1 hdvd
-    have := Nat.le_of_dvd (Int.natAbs_pos.2 hi) (Int.natCast_dvd.1 hdvd)
-    omega
+  simp only [wInvariant_eq_prod_primary_mul_prod_of_coprime_discr (F := ℚ) (S := {2})
+    (by simp [Nat.prime_two]) (by simp) (by simp), Finset.prod_singleton, Finset.mem_singleton,
+    WInvariant.natCard_primary_two_rat K hi, ite_eq_right (Int.not_odd_iff_even.2 h2)]
 
 /-- **`w_2(ℚ) = 24 = 2 ^ 3 * 3`.** -/
 theorem wInvariant_rat_two : wInvariant ℚ K 2 = 24 := by

@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.RootsOfUnity.PPower
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
+import TauCeti.NumberTheory.Cyclotomic.WInvariant.Finite
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
 import TauCeti.NumberTheory.NumberField.Units.Torsion.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
@@ -33,7 +34,9 @@ groups need not be cyclic, and the formula fails. If `F(μ_ℓ)` contains all ro
 
 For a number field `F`, the exponent `a` is the exponent of `ℓ` in the number of roots of unity of
 `F(μ_ℓ)`. If the cyclotomic polynomial `Φ_{ℓ ^ 2}` is irreducible over `F`, for instance if `F` is a
-number field with discriminant prime to `ℓ`, such as `ℚ`, then `r = ℓ - 1` and `a = 1`.
+number field with discriminant prime to `ℓ`, such as `ℚ`, then `r = ℓ - 1` and `a = 1`. This
+determines `w_i(F)` for a number field `F` up to the primary parts at `2` and at the primes dividing
+the discriminant.
 
 ## Main results
 
@@ -49,6 +52,9 @@ number field with discriminant prime to `ℓ`, such as `ℚ`, then `r = ℓ - 1`
   the cases of a number field, of a number field with discriminant prime to `ℓ`, and of `ℚ`.
 * `TauCeti.WInvariant.primary_eq_bot_iff_of_coprime_discr`: for a number field with discriminant
   prime to `ℓ`, the `ℓ`-primary part is trivial exactly when `ℓ - 1` does not divide `i`.
+* `TauCeti.wInvariant_eq_prod_primary_mul_prod_of_coprime_discr`: the product formula for `w_i(F)`
+  for a number field `F`, in terms of the primary parts at `2` and at the primes dividing the
+  discriminant.
 
 ## References
 
@@ -61,7 +67,9 @@ public section
 
 open NumberField.Units Polynomial
 
-namespace TauCeti.WInvariant
+namespace TauCeti
+
+namespace WInvariant
 
 variable {F K : Type*} [Field F] [Field K] [Algebra F K] [Normal F K] {i : ℤ} {ℓ : ℕ}
   [Fact ℓ.Prime]
@@ -210,4 +218,48 @@ theorem natCard_primary_rat (K : Type*) [Field K] [Algebra ℚ K] [Normal ℚ K]
       if ((ℓ - 1 : ℕ) : ℤ) ∣ i then ℓ ^ (1 + padicValInt ℓ i) else 1 :=
   natCard_primary_of_irreducible_cyclotomic hℓ (cyclotomic.irreducible_rat (NeZero.pos _)) hi
 
-end TauCeti.WInvariant
+end WInvariant
+
+/-- **The product formula for `w_i(F)`.** Let `F` be a number field and `S` a finite set of primes
+that contains `2` and all primes dividing the discriminant of `F`. Then `w_i(F)` is the product of
+the orders of the `ℓ`-primary parts for `ℓ ∈ S` and of the powers `ℓ ^ (1 + v_ℓ(i))` for the primes
+`ℓ ∉ S` such that `ℓ - 1` divides `i`. For `i ≠ 0`, these primes satisfy `ℓ ≤ |i| + 1`. For `i = 0`
+both sides are `0`, as the `2`-primary part is infinite. -/
+theorem wInvariant_eq_prod_primary_mul_prod_of_coprime_discr {F K : Type*} [Field F] [NumberField F]
+    [Field K] [Algebra F K] [Normal F K] [∀ n : ℕ+, HasEnoughRootsOfUnity K n] {i : ℤ}
+    {S : Finset ℕ} (hS : ∀ ℓ ∈ S, ℓ.Prime) (h2 : 2 ∈ S)
+    (hd : ∀ ℓ, ℓ.Prime → ℓ ∉ S → (NumberField.discr F).natAbs.Coprime ℓ) :
+    wInvariant F K i = (∏ ℓ ∈ S, Nat.card (WInvariant.primary F K i ℓ)) *
+      ∏ ℓ ∈ Finset.range (i.natAbs + 2) with ℓ.Prime ∧ ℓ ∉ S ∧ ((ℓ - 1 : ℕ) : ℤ) ∣ i,
+        ℓ ^ (1 + padicValInt ℓ i) := by
+  have (n : ℕ) [NeZero n] : HasEnoughRootsOfUnity K n :=
+    ‹∀ n : ℕ+, HasEnoughRootsOfUnity K n› ⟨n, NeZero.pos n⟩
+  obtain rfl | hi := eq_or_ne i 0
+  · -- The group `W_0(F)` contains all roots of unity of two-power order.
+    have hinf : Infinite (WInvariant.primary F K 0 2) := by
+      rw [← not_finite_iff_infinite, WInvariant.finite_primary_iff]
+      simp [WInvariant.zero_eq_top]
+    have := Infinite.of_injective _ (WInvariant.primary F K 0 2).subtype_injective
+    rw [wInvariant_def, Nat.card_eq_zero_of_infinite,
+      Finset.prod_eq_zero h2 Nat.card_eq_zero_of_infinite, zero_mul]
+  have := WInvariant.finite_of_numberField F K hi
+  rw [wInvariant_eq_prod_primary_of_forall_notMem (S := S ∪ Finset.filter
+    (fun ℓ : ℕ ↦ ℓ.Prime ∧ ℓ ∉ S ∧ ((ℓ - 1 : ℕ) : ℤ) ∣ i) (Finset.range (i.natAbs + 2))),
+    Finset.prod_union (Finset.disjoint_right.2 fun ℓ hℓ ↦ (Finset.mem_filter.1 hℓ).2.2.1)]
+  · congr 1
+    refine Finset.prod_congr rfl fun ℓ hℓ ↦ ?_
+    obtain ⟨-, hp, hℓS, hdvd⟩ := Finset.mem_filter.1 hℓ
+    have : Fact ℓ.Prime := ⟨hp⟩
+    rw [WInvariant.natCard_primary_of_coprime_discr (hd ℓ hp hℓS)
+      (ne_of_mem_of_not_mem h2 hℓS).symm hi, ite_eq_left hdvd]
+  · intro ℓ hℓ
+    exact (Finset.mem_union.1 hℓ).elim (hS ℓ) fun hℓ ↦ (Finset.mem_filter.1 hℓ).2.1
+  · intro ℓ hp hℓ
+    simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_range, not_or, not_and] at hℓ
+    have : Fact ℓ.Prime := ⟨hp⟩
+    refine (WInvariant.primary_eq_bot_iff_of_coprime_discr (hd ℓ hp hℓ.1)).2
+      fun hdvd ↦ hℓ.2 ?_ hp hℓ.1 hdvd
+    have := Nat.le_of_dvd (Int.natAbs_pos.2 hi) (Int.natCast_dvd.1 hdvd)
+    omega
+
+end TauCeti

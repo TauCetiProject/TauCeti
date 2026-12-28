@@ -34,7 +34,8 @@ import TauCeti.RingTheory.RootsOfUnity.Eighth
 * `w_1(ℚ) = 2`, `w_2(ℚ) = 24`, `w_4(ℚ) = 240`, `w_6(ℚ) = 504` and `w_10(ℚ) = 264`. The last value is
   not divisible by `5`, as `5 - 1` does not divide `10`; Weibel's *K-book*, Chapter VI,
   Example 2.1.2, prints `1320`.
-* `W_1(ℚ(i))` and `W_2(ℚ(i))` have `2`-primary parts of orders `4` and `8`, and `w_2(ℚ(i)) = 24`.
+* `W_1(ℚ(i))` and `W_2(ℚ(i))` have `2`-primary parts of orders `4` and `8`. Moreover
+  `w_2(ℚ(i)) = 24` and `w_3(ℚ(i)) = 4`.
 * `W_1(ℚ(√-2))` and `W_2(ℚ(√-2))` have `2`-primary parts of orders `2` and `8`. As `ℚ(√-2, i)`
   contains the eighth roots of unity, the formula for exceptional fields would give `16` for `W_2`.
 * For the `p`-adic numbers, `w_2(ℚ_3) = (3² - 1) · 3 = 24`, and `w_2(ℚ_p) = p² - 1` for `p ≥ 5`.
@@ -145,6 +146,13 @@ theorem natCard_primary_gaussian_two_two :
     Nat.card (primary ℚi (AlgebraicClosure ℚi) 2 2) = 8 := by
   rw [natCard_primary_two_of_isCyclotomicExtension_four _ _ two_ne_zero,
     padicValInt_eq_of_dvd_of_not_dvd (v := 1) (by norm_num) (by norm_num)]
+  norm_num
+
+/-- `w_3(ℚ(i)) = 4`: the formula for `ℚ(i)` holds in odd weight too, where `w_3(ℚ) = 2`. -/
+theorem wInvariant_gaussian_three : wInvariant ℚi (AlgebraicClosure ℚi) 3 = 4 := by
+  rw [wInvariant_of_isCyclotomicExtension_four _ _ (by norm_num),
+    show Finset.filter _ _ = ∅ by decide, Finset.prod_empty,
+    padicValInt.eq_zero_of_not_dvd (by norm_num)]
   norm_num
 
 /-- `w_2(ℚ(i)) = 24`. -/
