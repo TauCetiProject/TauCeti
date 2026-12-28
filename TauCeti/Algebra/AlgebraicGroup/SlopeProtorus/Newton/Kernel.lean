@@ -95,11 +95,6 @@ theorem mem_newtonKernel_iff_isNewtonRepresentative {x : KottwitzSet E H} :
         (Bialgebra.counitBialgHom E H)) :=
   Iff.rfl
 
-variable (E H) in
-/-- The class of the unit element is in the Newton kernel. -/
-theorem mk_one_mem_newtonKernel : .mk _ 1 ∈ newtonKernel E H :=
-  isNewtonRepresentative_mk_one E H
-
 /-- **Functoriality of the Newton kernel.** For a homomorphism `G → G'`, the map `B(G) → B(G')`
 sends the Newton kernel of `G` to that of `G'`. -/
 theorem _root_.BialgHom.mapDomain_mem_newtonKernel {H' : Type*} [Semiring H'] [HopfAlgebra E H']
@@ -177,8 +172,8 @@ variable (E H) in
 /-- For a commutative group, the identity of `B(G)` is in the Newton kernel. -/
 @[simp]
 theorem one_mem_newtonKernel [Coalgebra.IsCocomm E H] : 1 ∈ newtonKernel E H := by
-  rw [← map_one (AlgHom.TwistedConjClasses.mkHom _), AlgHom.TwistedConjClasses.mkHom_apply]
-  exact mk_one_mem_newtonKernel E H
+  rw [← map_one (AlgHom.TwistedConjClasses.mkHom _), AlgHom.TwistedConjClasses.mkHom_apply,
+    mk_mem_newtonKernel_iff, newtonHom_one]
 
 end Semiring
 
