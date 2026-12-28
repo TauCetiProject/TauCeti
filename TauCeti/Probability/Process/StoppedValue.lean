@@ -61,7 +61,9 @@ measurable (`MeasureTheory.stronglyMeasurable_indicator_comp_of_measurableSet`).
 If a process is bounded by `a` before a random time `τ`, the norm of the process stopped at `τ` is
 at each time at most the maximum of `a` and its norm at any later time
 (`MeasureTheory.eNorm_stoppedProcess_le_max`), and its supremum up to time `t` is at most `a` plus
-the norm of the value at `min τ t` (`MeasureTheory.iSup_eNorm_stoppedProcess_le_add`).
+the norm of the value at `min τ t` (`MeasureTheory.iSup_eNorm_stoppedProcess_le_add`). Without any
+bound, the supremum up to time `t` of the norm of the process stopped at `τ` is the supremum of the
+norm of the process up to time `min t τ` (`MeasureTheory.biSup_eNorm_stoppedProcess`).
 
 For a strongly progressive process on a second-countable linear order, the stopped value at any
 stopping time is strongly measurable for the σ-algebra of that stopping time
@@ -238,6 +240,20 @@ theorem iSup_eNorm_stoppedProcess_le_add [LinearOrder ι] [ENorm β] {t : ι} {�
   simp only [min_comm (τ _), ← stoppedProcess_eq_stoppedValue_apply]
   exact iSup₂_le fun s hs ↦ (eNorm_stoppedProcess_le_max (ha s) hs).trans
     (max_le_add_of_nonneg zero_le zero_le)
+
+/-- The running supremum at time `t` of the norm of the process stopped at `τ` is the running
+supremum of the norm of the process at time `min t τ`. -/
+theorem biSup_eNorm_stoppedProcess [LinearOrder ι] [ENorm β] (u : ι → Ω → β) (τ : Ω → WithTop ι)
+    (t : ι) (ω : Ω) :
+    ⨆ s ≤ t, ‖stoppedProcess u τ s ω‖ₑ = ⨆ s ≤ (min (t : WithTop ι) (τ ω)).untopA, ‖u s ω‖ₑ := by
+  have hne (s : ι) : min (s : WithTop ι) (τ ω) ≠ ⊤ :=
+    ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_left _ _)
+  refine le_antisymm (iSup₂_le fun s hs ↦ ?_) (iSup₂_le fun s hs ↦ ?_)
+  · refine le_iSup₂_of_le (min (s : WithTop ι) (τ ω)).untopA ?_ le_rfl
+    exact WithTop.untopA_mono (hne t) (min_le_min_right _ (WithTop.coe_le_coe.2 hs))
+  · rw [WithTop.le_untopA_iff (hne t), le_min_iff] at hs
+    refine le_iSup₂_of_le s (WithTop.coe_le_coe.1 hs.1) ?_
+    rw [stoppedProcess_eq_of_le hs.2]
 
 /-- On the finite-time event `{τ ≠ ⊤}`, subtracting the stopped value from the stopped value at a
 translated time agrees with sampling the shifted increment process at `τ`. -/
