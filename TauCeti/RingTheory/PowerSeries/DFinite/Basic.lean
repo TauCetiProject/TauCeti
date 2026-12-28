@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.RingTheory.PowerSeries.Exp
+public import TauCeti.Algebra.Module.Submodule.Saturation
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Data.Fin.LastNeZero
 import TauCeti.LinearAlgebra.LinearIndependent.FiniteSpan
@@ -60,6 +61,8 @@ than `r`; differentiating it `r` more times gives a differential equation.
 
 ## Main results
 
+* `PowerSeries.iterate_derivative_mem_saturation`: if differentiation maps a `k[X]`-submodule `N`
+  into its saturation, then it maps the saturation of `N` into itself.
 * `PowerSeries.exists_smul_iterate_derivative_mem_span`: if `f` satisfies an equation of order
   `r`, every derivative of `f` has a nonzero `k[X]`-multiple in the span of `f, …, f⁽ʳ⁻¹⁾`.
 * `PowerSeries.exists_equation_add_le`, `PowerSeries.exists_equation_mul_le`: the order bounds
@@ -131,6 +134,25 @@ theorem isDFinite_iff_not_linearIndependent {f : K⟦X⟧} :
   (TauCeti.not_linearIndependent_iff_exists_last_ne_zero (v := fun i ↦ (d⁄dX)^[i] f)).symm
 
 /-! ### Finite rank of the module of derivatives -/
+
+/-- Let `N` be a submodule of `A⟦X⟧` over `R[X]` and `M` a submonoid of `R[X]`. If the derivative
+of every element of `N` has a multiple by an element of `M` in `N`, then so do all derivatives of
+every series that itself has such a multiple. -/
+theorem iterate_derivative_mem_saturation {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    {M : Submonoid R[X]} {N : Submodule R[X] A⟦X⟧}
+    (hN : ∀ y ∈ N, d⁄dX y ∈ Submodule.saturation M N) {y : A⟦X⟧}
+    (hy : y ∈ Submodule.saturation M N) (m : ℕ) :
+    (d⁄dX)^[m] y ∈ Submodule.saturation M N := by
+  induction m with
+  | zero => exact hy
+  | succ m ih =>
+    rw [Function.iterate_succ_apply']
+    obtain ⟨r, hr, hry⟩ := Submodule.mem_saturation_iff.mp ih
+    refine Submodule.mem_saturation_of_smul_mem dvd_rfl hr ?_
+    -- `r y' = (r y)' - r' y`, and both terms lie in the saturation.
+    rw [← add_sub_cancel_left (Polynomial.derivative r • (d⁄dX)^[m] y) (r • d⁄dX _),
+      ← derivative_polynomial_smul]
+    exact Submodule.sub_mem _ (hN _ hry) (Submodule.smul_mem _ _ ih)
 
 /-- If `f` satisfies an equation `∑ i ≤ r, pᵢ • f⁽ⁱ⁾ = 0` with `p_r ≠ 0`, then every derivative of
 `f` has a nonzero `k[X]`-multiple in the `k[X]`-span of `f, f′, …, f⁽ʳ⁻¹⁾`. -/
