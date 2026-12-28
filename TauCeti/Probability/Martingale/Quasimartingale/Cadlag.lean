@@ -11,7 +11,7 @@ public import TauCeti.Probability.Martingale.Quasimartingale.Basic
 public import TauCeti.Topology.Order.LimWithin
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.CountableDiscontinuity
 import TauCeti.Probability.Martingale.Quasimartingale
-import TauCeti.Probability.Process.Alternation
+import TauCeti.Probability.Martingale.Quasimartingale.Indicator
 import TauCeti.Probability.Process.RightLimit
 
 /-!
@@ -71,37 +71,22 @@ namespace TauCeti.IsQuasimartingale
 
 variable {ι Ω : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   [IsFiniteMeasure P] {𝓕 : Filtration ι mΩ} {X : ι → Ω → ℝ} {T : Set ι}
-
-variable [TopologicalSpace ι] [OrderTopology ι]
+  [TopologicalSpace ι]
 
 /-- **One-sided limits of a real quasimartingale along a countable set of times.** Almost surely,
 the path of a real quasimartingale along a countable set `T` of times has a limit from the right and
 a limit from the left at every time. -/
-theorem ae_forall_exists_tendsto (hX : IsQuasimartingale 𝓕 X P) (hT : T.Countable) :
+theorem ae_forall_exists_tendsto [OrderClosedTopology ι] (hX : IsQuasimartingale 𝓕 X P)
+    (hT : T.Countable) :
     ∀ᵐ ω ∂P, ∀ t, (∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Ioi t] t) (𝓝 y)) ∧
       ∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Iio t] t) (𝓝 y) := by
-  -- it is enough to have regular paths up to each time of `T`, and up to its supremum if it exists
-  let D : Set ι := T ∪ {d | IsLUB T d}
-  have hD : D.Countable := hT.union (Set.Subsingleton.countable fun _ h _ h' ↦ h.unique h')
-  have hreg : ∀ᵐ ω ∂P, ∀ d ∈ D, ω ∈ regularitySet T X d := by
-    refine (ae_ball_iff hD).2 fun d _ ↦ ?_
-    obtain ⟨C, hC⟩ := hX.exists_integral_sum_indicator_sub_le d
-    exact hX.stronglyAdapted.ae_mem_regularitySet (r := ⊥) hX.integrable
-      (fun n s A hs _ ↦ hC n s A hs) hT fun _ _ ↦ bot_le
-  filter_upwards [hreg] with ω hω t
-  have hR := isRegularityFamily_regularitySet T X
-  constructor
-  · rcases (T ∩ Set.Ioi t).eq_empty_or_nonempty with h | ⟨d, hdT, htd⟩
-    · simp [h]
-    · exact hR.exists_tendsto_nhdsGT htd (hω d (.inl hdT))
-  · rcases (𝓝[T ∩ Set.Iio t] t).eq_or_neBot with h | h
-    · simp [h]
-    by_cases ht : ∃ d ∈ T, t ≤ d
-    · obtain ⟨d, hdT, htd⟩ := ht
-      exact hR.exists_tendsto_nhdsLT htd (hω d (.inl hdT))
-    · have hlub : IsLUB T t := isLUB_of_mem_closure (fun d hd ↦ le_of_not_ge fun h ↦ ht ⟨d, hd, h⟩)
-        (closure_mono Set.inter_subset_left (mem_closure_iff_nhdsWithin_neBot.2 h))
-      exact hR.exists_tendsto_nhdsLT le_rfl (hω t (.inr hlub))
+  have hC (r t : ι) (_ : r < t) := (hX.exists_integral_sum_indicator_sub_le t).imp
+    fun _ hC n s A hs (_ : r ≤ s 0) ↦ hC n s A hs
+  filter_upwards [hX.stronglyAdapted.ae_forall_exists_tendsto_nhdsGT hX.integrable hC hT,
+    hX.stronglyAdapted.ae_forall_exists_tendsto_nhdsLT hX.integrable hC hT] with ω hr hl t
+    using ⟨hr t, hl t⟩
+
+variable [OrderTopology ι]
 
 /-- **The right limits of a real quasimartingale are limits in probability.** Let `T` be a countable
 dense set of times. As `s` decreases to `t` among all times, `X s` tends in probability to the right

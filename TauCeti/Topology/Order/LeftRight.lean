@@ -8,6 +8,8 @@ module
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.Order.LeftRightNhds
+import Mathlib.Topology.Order.AtTopBotIxx
+import Mathlib.Topology.Order.Separable
 import TauCeti.Topology.Closure
 
 /-!
@@ -202,13 +204,9 @@ theorem Dense.isCountablyGenerated_nhdsLT {X : Type*} [LinearOrder X] [Topologic
   rcases eq_or_neBot (𝓝[<] a) with h | h
   · rw [h]
     exact isCountablyGenerated_bot
-  -- The intervals `(v, a)`, for `v ∈ s` with `v < a`, form a basis.
-  refine HasCountableBasis.isCountablyGenerated (p := (· ∈ s ∩ Iio a)) (s := (Ioo · a))
-    ⟨(nhdsLT_basis_of_exists_lt (h.nonempty_of_mem self_mem_nhdsWithin)).to_hasBasis
-      (fun u hu ↦ ?_) fun v hv ↦ ⟨v, hv.2, subset_rfl⟩, hsc.mono inter_subset_left⟩
-  obtain ⟨v, hv, hvs⟩ := hs.inter_open_nonempty _ isOpen_Ioo
-    (h.nonempty_of_mem (Ioo_mem_nhdsLT hu))
-  exact ⟨v, ⟨hvs, hv.2⟩, Ioo_subset_Ioo_left hv.1.le⟩
+  have : TopologicalSpace.SeparableSpace X := ⟨s, hsc, hs⟩
+  rw [← map_coe_Iio_atTop a (fun b hb ↦ h.ne (nhdsLT_eq_bot_iff.2 (.inr ⟨b, hb⟩)))]
+  infer_instance
 
 /-- Along a nontrivial countably generated filter finer than the right neighbourhoods of `a`, there
 is a strictly decreasing sequence, which can be chosen with any property that holds eventually. -/
