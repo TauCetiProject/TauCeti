@@ -78,17 +78,18 @@ theorem isSymm_cellSesqForm_cellularBasis (hδ : IsSelfAdjoint δ) (k : Fin (n +
   ((cellularBasis R δ n).isSymm_cellSesqForm_iff k).2
     (isSelfAdjoint_gramMatrix_cellularBasis hδ k)
 
-variable [hδ : Fact (IsSelfAdjoint δ)]
-
 /-- Coefficient conjugation `κ` conjugates the cell representations entrywise, since it fixes
 the diagrams forming the cellular basis. -/
-theorem cellRep_cellularBasis_conjEquivOfStarEq (k : Fin (n + 1)) (a : TLAlg R δ n) :
-    (cellularBasis R δ n).cellRep k (conjEquivOfStarEq hδ.out.star_eq n a) =
+theorem cellRep_cellularBasis_conjEquivOfStarEq (h : star δ = δ) (k : Fin (n + 1))
+    (a : TLAlg R δ n) :
+    (cellularBasis R δ n).cellRep k (conjEquivOfStarEq h n a) =
       ((cellularBasis R δ n).cellRep k a).map star :=
-  (cellularBasis R δ n).cellRep_eq_map_star (κ := (conjEquivOfStarEq hδ.out.star_eq n).toRingHom)
+  (cellularBasis R δ n).cellRep_eq_map_star (κ := (conjEquivOfStarEq h n).toRingHom)
     (conjEquivOfStarEq_smul _) (fun ⟨k, s, t⟩ ↦ by
       rw [cellularBasis_basis]
       exact conjEquivOfStarEq_of_diagBasis _ _) k a
+
+variable [hδ : Fact (IsSelfAdjoint δ)]
 
 /-- **Invariance of the Hermitian cell forms under the adjoint**: at a self-adjoint loop value,
 `⟨a • u, v⟩ = ⟨u, adjoint a • v⟩` on every cell module of the diagram algebra, where
@@ -99,8 +100,8 @@ theorem cellSesqForm_cellularBasis_smul (k : Fin (n + 1)) (a : TLAlg R δ n)
     (cellularBasis R δ n).cellSesqForm k (a • u) v =
       (cellularBasis R δ n).cellSesqForm k u (adjoint a • v) := by
   rw [(cellularBasis R δ n).cellSesqForm_smul_of_cellRep_eq_map_star
-    (cellRep_cellularBasis_conjEquivOfStarEq k a), cellularBasis_antiInvolution_apply,
-    MulOpposite.unop_op, adjoint_eq_star_conjEquivOfStarEq]
+    (cellRep_cellularBasis_conjEquivOfStarEq hδ.out.star_eq k a),
+    cellularBasis_antiInvolution_apply, MulOpposite.unop_op, adjoint_eq_star_conjEquivOfStarEq]
 
 end TLAlg
 

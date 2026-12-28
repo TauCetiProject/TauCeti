@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Cellular.CellModule
 public import Mathlib.LinearAlgebra.SesquilinearForm.Star
+import TauCeti.LinearAlgebra.Basis.Semilinear
 
 /-!
 # Hermitian cell forms of cellular algebras over star rings
@@ -82,7 +83,7 @@ the bilinear cell form (`TauCeti.CellularBasis.toMatrix_cellBasis_cellForm`). -/
 @[simp]
 theorem toMatrix₂_cellSesqForm (μ : Λ) :
     LinearMap.toMatrix₂ (c.cellBasis μ) (c.cellBasis μ) (c.cellSesqForm μ) = c.gramMatrix μ :=
-  (LinearMap.toMatrix₂ (c.cellBasis μ) (c.cellBasis μ)).apply_symm_apply _
+  LinearMap.toMatrix₂_toLinearMapₛₗ₂ _ _ _
 
 @[simp]
 theorem cellSesqForm_cellBasis (μ : Λ) (s t : M μ) :
@@ -116,23 +117,6 @@ theorem isSymm_cellSesqForm_iff (μ : Λ) :
 
 /-! ### Invariance -/
 
-omit [∀ μ, DecidableEq (M μ)] in
-/-- Coordinates of the image of an element under a conjugate-linear ring endomorphism fixing the
-cellular basis are the conjugated coordinates. -/
-private theorem basis_repr_eq_star {κ : A →+* A}
-    (hsmul : ∀ (r : R) (a : A), κ (r • a) = star r • κ a)
-    (hbasis : ∀ i, κ (c.basis i) = c.basis i) (a : A) (i : Σ μ, M μ × M μ) :
-    c.basis.repr (κ a) i = star (c.basis.repr a i) := by
-  induction c.basis.mem_span a using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨j, rfl⟩ := hx
-    classical
-    rw [hbasis, Module.Basis.repr_self, Finsupp.single_apply]
-    split_ifs <;> simp
-  | zero => simp
-  | add x y _ _ hx hy => simp [hx, hy]
-  | smul r x _ hx => simp [hsmul, hx]
-
 /-- **Cell representations of conjugates.** If a ring endomorphism `κ` of the algebra is
 conjugate-linear and fixes every cellular basis vector, then the cell representation of `κ a` is
 the entrywise conjugate of that of `a`. -/
@@ -140,8 +124,8 @@ theorem cellRep_eq_map_star {κ : A →+* A} (hsmul : ∀ (r : R) (a : A), κ (r
     (hbasis : ∀ i, κ (c.basis i) = c.basis i) (μ : Λ) (a : A) :
     c.cellRep μ (κ a) = (c.cellRep μ a).map star := by
   ext u s
-  rw [cellRep_apply, Matrix.map_apply, cellRep_apply, ← hbasis ⟨μ, s, s⟩, ← map_mul, hbasis,
-    c.basis_repr_eq_star hsmul hbasis]
+  rw [cellRep_apply, Matrix.map_apply, cellRep_apply, ← hbasis ⟨μ, s, s⟩, ← map_mul, hbasis]
+  exact c.basis.repr_map_of_forall_map_eq { κ.toAddMonoidHom with map_smul' := hsmul } hbasis _ _
 
 /-- **Invariance of the Hermitian cell form.** If the cell representation of `b` is the entrywise
 conjugate of that of `a`, then `⟨a • x, y⟩ = ⟨x, b* • y⟩`, where `b*` is the anti-involution of
