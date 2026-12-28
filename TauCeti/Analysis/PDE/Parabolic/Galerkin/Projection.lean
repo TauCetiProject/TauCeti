@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.LeastSquares.Basic
 
 /-!
 # Pivot projections for Galerkin approximation
@@ -87,11 +88,12 @@ theorem norm_le_of_isPivotProjection {ι : V →ₗ[𝕜] H} {S : Submodule 𝕜
 image of every other vector of the trial space. -/
 theorem IsPivotProjection.norm_sub_le_norm_sub {ι : V →ₗ[𝕜] H} {S : Submodule 𝕜 V} {g : H} {p : V}
     (hp : IsPivotProjection ι S g p) {χ : V} (hχ : χ ∈ S) : ‖ι p - g‖ ≤ ‖ι χ - g‖ := by
-  have horth : inner 𝕜 (ι p - g) (ι χ - ι p) = 0 := by
-    simp only [inner_sub_left, inner_sub_right, hp.inner_eq hχ, hp.inner_eq hp.mem, sub_self]
-  have h := norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ horth
-  rw [sub_add_sub_cancel'] at h
-  nlinarith [norm_nonneg (ι χ - g), norm_nonneg (ι p - g), mul_self_nonneg ‖ι χ - ι p‖]
+  have hmin : (ι.domRestrict S).IsLeastSquares g ⟨p, hp.mem⟩ := by
+    rw [LinearMap.isLeastSquares_iff_sub_mem_orthogonal_range, Submodule.mem_orthogonal']
+    rintro _ ⟨χ, rfl⟩
+    simp only [LinearMap.domRestrict_apply, inner_sub_left, hp.inner_eq χ.property, sub_self]
+  simpa only [LinearMap.domRestrict_apply, norm_sub_rev g] using
+    LinearMap.isLeastSquares_def.1 hmin ⟨χ, hχ⟩
 
 /-- If `Th u` lies in the pivot image of the trial space, pairing `T u` with the pivot
 defect of `g` is bounded by the operator difference `T - Th`. -/
