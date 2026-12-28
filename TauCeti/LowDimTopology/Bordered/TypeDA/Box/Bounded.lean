@@ -30,9 +30,9 @@ product of `P` with the one underlying `Q`
 (`TauCeti.TypeDAStructure.toTypeD_boxTypeDA`), so the statement for bimodules is that for type `D`
 structures.
 
-If the operations `δ¹₁` of `P` and the coefficients of `N` strictly increase heights on the
-generators, boundedness also follows from a height on the pairs of generators
-(`TauCeti.TypeDAStructure.isBounded_boxTypeD_of_lt`).
+The hypotheses hold when the operation `δ¹₁` of `P` and the coefficients of `N` strictly increase
+heights on their generators (`TauCeti.TypeDAStructure.isLeftBounded_of_lt`,
+`TauCeti.TypeDStructure.isBounded_of_lt`).
 
 ## Main results
 

@@ -55,7 +55,8 @@ block exactly once
 (`TauCeti.UngradedAInfinityRightModule.sum_matrixAct_update_fromBlocks_apply_inr`). On a product
 `Y × X`, a path is a path in `X` together with one in `Y`, so the matrix module of `Y × X` is
 the matrix module over `X` of the matrix module of `Y`
-(`TauCeti.UngradedAInfinityRightModule.matrixAct_prod_apply`).
+(`TauCeti.UngradedAInfinityRightModule.matrixAct_prod_apply`); this too holds for the path sums of
+any multilinear family (`TauCeti.ungradedMatrixAct_prod_apply`).
 
 The matrix module of a strictly unital module is strictly unital for the diagonal matrices of
 units (`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.matrix`); more generally its higher
@@ -79,6 +80,7 @@ product of bordered Heegaard Floer homology; see `TauCeti.LowDimTopology.Bordere
 
 * `TauCeti.ungradedMatrixAct_apply_eq_sum_apply`: the components of a path sum, sorted by the
   starting points of the paths.
+* `TauCeti.ungradedMatrixAct_single_apply`: path sums on a row vector with one nonzero entry.
 * `TauCeti.UngradedAInfinityRightModule.matrixAct_apply`: the components of the matrix operations
   are sums over paths.
 * `TauCeti.UngradedAInfinityRightModule.matrixAct_eq_zero_of_act_eq_zero` and
@@ -87,16 +89,18 @@ product of bordered Heegaard Floer homology; see `TauCeti.LowDimTopology.Bordere
   height.
 * `TauCeti.ungradedMatrixAct_eq_zero_of_window`: path sums that vanish along a window of the
   matrices vanish.
-* `TauCeti.ungradedMatrixAct_prod_apply`: path sums over a product are iterated path sums.
-* `TauCeti.map_ι_pow_eq_zero_of_ungradedMatrixAct_eq_zero`: if the path sums along `n` copies of a
-  matrix vanish, so does its `n`-th power over the tensor algebra.
+* `TauCeti.map_ι_pow_eq_zero_of_ungradedMatrixAct_eq_zero` and
+  `TauCeti.ungradedMatrixAct_eq_zero_of_map_ι_pow_eq_zero`: the path sums along `n` copies of a
+  matrix vanish exactly when its `n`-th power over the tensor algebra does.
 * `TauCeti.UngradedAInfinityRightModule.matrixAct_apply_of_injective` and
   `TauCeti.UngradedAInfinityRightModule.matrixAct_apply_of_injective_of_forall_notMem_range`: the
   matrix operations restrict along an embedding whose range no path enters, respectively leaves.
 * `TauCeti.UngradedAInfinityRightModule.sum_matrixAct_update_fromBlocks_apply_inr`: along block
   upper-triangular matrices, paths from `X` to `Y` see the off-diagonal block exactly once.
-* `TauCeti.UngradedAInfinityRightModule.matrixAct_prod_apply`: the matrix module of `Y × X` is
-  the matrix module over `X` of the matrix module of `Y`.
+* `TauCeti.ungradedMatrixAct_prod_apply` and
+  `TauCeti.UngradedAInfinityRightModule.matrixAct_prod_apply`: path sums over `Y × X` are path sums
+  over `X` of path sums over `Y`, so the matrix module of `Y × X` is the matrix module over `X` of
+  the matrix module of `Y`.
 * `TauCeti.UngradedAInfinityRightModule.twistedDifferential_prod_apply`,
   `TauCeti.UngradedAInfinityRightModule.twistedDifferential_matrix_matrix_apply` and
   `TauCeti.UngradedAInfinityRightModule.twistedDifferential_reindex_apply`: twisted differentials
@@ -178,6 +182,19 @@ theorem ungradedMatrixAct_apply_eq_sum_apply (n : ℕ)
     rw [ite_eq_right fun h => ha h.1.symm, LinearMap.zero_apply]]
   simp only [true_and]
   split_ifs <;> rfl
+
+/-- The `z`-component of the path sum of `f` at `F₁, …, Fₙ`, on the row vector with entry `φ` at
+`x₀` and zeros elsewhere, is the sum over the paths `x₀ → ⋯ → xₙ = z` starting at `x₀` of
+`f(F₁ x₀ x₁, …, Fₙ xₙ₋₁ xₙ)(φ)`. -/
+theorem ungradedMatrixAct_single_apply (n : ℕ)
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
+    (F : Fin n → Matrix X X A) (x₀ : X) (φ : M) (z : X) :
+    ungradedMatrixAct X n f F (Pi.single x₀ φ) z = ∑ x : Fin (n + 1) → X,
+      if x 0 = x₀ ∧ x (Fin.last n) = z then f (fun l => F l (x l.castSucc) (x l.succ)) φ
+      else 0 := by
+  rw [ungradedMatrixAct_apply]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  by_cases hx0 : x 0 = x₀ <;> simp [hx0]
 
 /-- **Composing path sums.** The `z`-component of the path sum of `g` at `G₁, …, Gⱼ` applied to
 the path sum of `f` at `F₁, …, Fᵢ` and `φ` is the sum over the paths `w₀ → ⋯ → wᵢ₊ⱼ = z` of
@@ -400,6 +417,20 @@ theorem ungradedMatrixAct_prod_apply {Y : Type*} [Fintype Y] [DecidableEq Y] {n 
     simp [Equiv.arrowProdEquivProdArrow, hv, Prod.ext_iff]
   · refine Finset.sum_eq_zero fun u _ => ?_
     simp [Equiv.arrowProdEquivProdArrow, hv, Prod.ext_iff]
+
+variable {X} in
+/-- **Path sums along a nilpotent matrix vanish.** If the `n`-th power of `Γ`, with its entries read
+in the tensor algebra, vanishes, so do the path sums along `n` copies of `Γ` of every multilinear
+map in `n` variables. -/
+theorem ungradedMatrixAct_eq_zero_of_map_ι_pow_eq_zero {Γ : Matrix X X A} {n : ℕ}
+    (hΓ : Γ.map (TensorAlgebra.ι R) ^ n = 0)
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M')) :
+    (ungradedMatrixAct X n f fun _ => Γ) = 0 := by
+  refine LinearMap.ext fun φ => funext fun z => ?_
+  rw [ungradedMatrixAct_apply_eq_sum_apply]
+  refine Finset.sum_eq_zero fun a _ => ?_
+  rw [← Finset.sum_filter, Matrix.sum_path_multilinearMap_eq_zero_of_map_ι_pow_eq_zero hΓ,
+    LinearMap.zero_apply]
 
 variable {X} in
 /-- **Path sums detect nilpotence over the tensor algebra.** If the path sums along `n` copies of
@@ -647,10 +678,8 @@ concentrated at `x₀`, is the sum over the paths `x₀ → ⋯ → xₙ = z` of
 theorem matrixAct_single_apply (n : ℕ) (F : Fin n → Matrix X X A) (x₀ : X) (φ : M) (z : X) :
     Mm.matrixAct X n F (Pi.single x₀ φ) z = ∑ x : Fin (n + 1) → X,
       if x 0 = x₀ ∧ x (Fin.last n) = z then Mm.act n (fun l => F l (x l.castSucc) (x l.succ)) φ
-      else 0 := by
-  rw [matrixAct_apply]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  by_cases hx0 : x 0 = x₀ <;> simp [hx0]
+      else 0 :=
+  ungradedMatrixAct_single_apply X n (Mm.act n) F x₀ φ z
 
 /-- If the operation `m_{n+1}` of `M` vanishes, so does that of the matrix module. -/
 theorem matrixAct_eq_zero_of_act_eq_zero {n : ℕ} (h : Mm.act n = 0) : Mm.matrixAct X n = 0 := by
@@ -857,14 +886,14 @@ theorem sum_matrixAct_update_fromBlocks_apply_inr {n : ℕ} (δ : Matrix X X A) 
 /-- **The matrix module of a product.** Row vectors on `Y × X` are row vectors on `X` with entries
 row vectors on `Y`, and matrices on `Y × X` are matrices on `X` with entries matrices on `Y`: a
 path in `Y × X` is a path in `X` together with a path in `Y`. So the operations of the matrix
-module of `Y × X` are those of the matrix module over `X` of the matrix module of `Y`. -/
+module of `Y × X` are those of the matrix module over `X` of the matrix module of `Y`
+(`TauCeti.ungradedMatrixAct_prod_apply`). -/
 theorem matrixAct_prod_apply {n : ℕ} (F : Fin n → Matrix (Y × X) (Y × X) A) (φ : Y × X → M)
     (y : Y) (z : X) :
     Mm.matrixAct (Y × X) n F φ (y, z) =
       (Mm.matrix Y).matrixAct X n (fun l => Matrix.of fun x x' => (F l).submatrix (·, x) (·, x'))
-        (fun x y => φ (y, x)) z y := by
-  rw [matrixAct_def, matrixAct_def, matrix_act, matrixAct_def]
-  exact ungradedMatrixAct_prod_apply (Mm.act n) F φ y z
+        (fun x y => φ (y, x)) z y :=
+  ungradedMatrixAct_prod_apply (Mm.act n) F φ y z
 
 /-- **Twisted differentials of the matrix module of a product.** The differential of the matrix
 module of `Y × X` twisted by a matrix `Γ` on `Y × X` is the differential of the matrix module over
