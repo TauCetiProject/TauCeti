@@ -8,11 +8,9 @@ module
 public import TauCeti.Analysis.Approximation.ApproximationScheme.ApproxSpace
 public import TauCeti.Analysis.Approximation.QuasiENorm.Couple
 public import TauCeti.Analysis.Approximation.QuasiENorm.Map
-import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.Analysis.Approximation.QuasiENorm.AokiRolewicz
 import TauCeti.Analysis.MeanInequalities.DiscreteHardy
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
-import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 
 /-!
 # Approximation spaces as real interpolation spaces
