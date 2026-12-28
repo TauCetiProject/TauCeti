@@ -58,6 +58,27 @@ the product of an `aᵐ`-eigenvector and an `aⁿ`-eigenvector is an `aᵐ⁺ⁿ
 
 public section
 
+namespace LinearMap
+
+open Module.End
+
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [AddCommGroup N]
+  [Module R M] [Module R N]
+
+/-- A linear intertwiner restricts to the corresponding eigenspaces. -/
+def eigenspaceMapOfCommute (g : M →ₗ[R] N) {f : Module.End R M} {k : Module.End R N}
+    (h : k.comp g = g.comp f) (a : R) : eigenspace f a →ₗ[R] eigenspace k a :=
+  g.restrict fun _ hx ↦ mapsTo_genEigenspace_of_comp g h a 1 hx
+
+/-- The restricted map acts by the original intertwiner. -/
+@[simp]
+theorem coe_eigenspaceMapOfCommute_apply (g : M →ₗ[R] N) {f : Module.End R M} {k : Module.End R N}
+    (h : k.comp g = g.comp f) {a : R} (x : eigenspace f a) :
+    (g.eigenspaceMapOfCommute h a x : N) = g x := by
+  rw [eigenspaceMapOfCommute, LinearMap.restrict_apply, Subtype.coe_mk]
+
+end LinearMap
+
 namespace AlgHom
 
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
@@ -240,6 +261,28 @@ theorem coe_mulUnitEigenspaceEquiv_symm_apply (f : A →ₐ[R] A) {a : R} {u : A
   rw [mulUnitEigenspaceEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
     LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofSubmodule'_symm_apply,
     Units.symm_mulLeftLinearEquiv_apply]
+
+/-- If all fixed elements are scalars, the eigenspace of a unit consists of its scalar multiples. -/
+theorem exists_smul_unit_of_mem_eigenspace (f : A →ₐ[R] A) {a : R} {u : Aˣ}
+    (hu : f u = a • (u : A)) (h : ∀ x : A, f x = x → ∃ r : R, algebraMap R A r = x)
+    (x : Module.End.eigenspace f.toLinearMap a) :
+    ∃ r : R, r • (⟨u, Module.End.mem_eigenspace_iff.mpr hu⟩ :
+      Module.End.eigenspace f.toLinearMap a) = x := by
+  let y := (↑u⁻¹ : A) * (x : A)
+  have hx := Module.End.mem_eigenspace_iff.mp x.property
+  have he : f y = y := by
+    have hc : f (u * y) = f u * f y := map_mul _ _ _
+    have hy : (u : A) * y = x := Units.mul_inv_cancel_left u _
+    rw [toLinearMap_apply] at hx
+    rw [hy, hx, hu, smul_mul_assoc] at hc
+    have hu' : IsUnit (a • (u : A)) := hu ▸ u.isUnit.map f
+    apply hu'.mul_right_inj.mp
+    rw [smul_mul_assoc a (u : A) (f y), smul_mul_assoc a (u : A) y, hy]
+    exact hc.symm
+  obtain ⟨r, hr⟩ := h y he
+  refine ⟨r, Subtype.ext ?_⟩
+  rw [Submodule.coe_smul, Algebra.smul_def, Algebra.commutes, hr]
+  exact Units.mul_inv_cancel_left u _
 
 /-- Change of the scalar `π` in the eigenspaces of an algebra endomorphism `f`: if `f` scales the
 unit `v` by `π' / π`, then multiplication by `v ^ d` is a linear equivalence from the
