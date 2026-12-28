@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Basic
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.StandardComodule
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Character
 public import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.Weight
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Exact
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 
 /-!
 # Torus weights and formal characters of binary forms
@@ -46,6 +49,8 @@ A character of `T` is written `TauCeti.SplitTorus.weightCharacter fun _ ↦ n`, 
   diagonal in the monomial basis.
 * `TauCeti.SpecialLinear.corestrict_polynomialComodule_two_diagonalTorusCoordinateMap_eq_ofWeights`:
   for `SL₂`, the monomial `xⁱ yʲ` has weight `j - i`.
+* `TauCeti.SpecialLinear.binaryFormsMonomialBasis_mem_cocharacterWeightSpace`: the monomial
+  `xⁱ yᵈ⁻ⁱ` has weight `d - 2i` for the cocharacter `t ↦ diag(t, t⁻¹)`.
 * `TauCeti.SpecialLinear.formalCharacter_binaryForms`: the formal character of the binary forms
   of degree `d` is `∑ i ≤ d, e(d - 2i)`.
 * `TauCeti.SpecialLinear.finrank_weightSpace_binaryForms`: each weight `d - 2i`, `i ≤ d`, has
@@ -128,6 +133,42 @@ theorem corestrict_polynomialComodule_two_diagonalTorusCoordinateMap_eq_ofWeight
         SplitTorus.weightCharacter fun _ : ULift.{u} (Fin 1) ↦ (m 1 : ℤ) - m 0 := by
   rw [corestrict_polynomialComodule_diagonalTorusCoordinateMap_eq_ofWeights]
   exact congrArg _ (funext monomialWeight_inv_weightCharacter_diagonalTorusWeight)
+
+attribute [local instance] polynomialComodule
+
+/-- **Weights of the monomial basis for the coroot.** The monomial `xⁱ yᵈ⁻ⁱ` of the binary forms of
+degree `d` has weight `d - 2i` for the cocharacter `t ↦ diag(t, t⁻¹)` of `SL₂`. -/
+theorem binaryFormsMonomialBasis_mem_cocharacterWeightSpace (d : ℕ) (i : Fin (d + 1)) :
+    binaryFormsMonomialBasis R d i ∈
+      (simpleCorootCocharacter 1 R 0).cocharacterWeightSpace (binaryForms R d) (d - 2 * i) := by
+  -- The generic point of the coroot is the matrix `diag(T, T⁻¹)`.
+  have hT : (pointsMulEquiv (R := R) (A := LaurentPolynomial R) 2
+      (WithConv.toConv (simpleCorootCocharacter 1 R 0).toAlgHom) : Matrix (Fin 2) (Fin 2) _) =
+        !![(LaurentPolynomial.genericUnit R : LaurentPolynomial R), 0;
+          0, ((LaurentPolynomial.genericUnit R)⁻¹ : (LaurentPolynomial R)ˣ)] := by
+    rw [← BialgHom.genericPoint_self, Cocharacter.genericPoint_eq_pointsHom,
+      pointsMulEquiv_pointsHom_simpleCorootCocharacter_zero]
+    ext a b
+    fin_cases a <;> fin_cases b <;> simp
+  rw [BialgHom.cocharacterWeightSpace_eq_comap_of_injective _ (Subcomodule.subtype _)
+    (Subcomodule.subtype_injective _), Submodule.mem_comap,
+    BialgHom.mem_cocharacterWeightSpace_iff_endOfPoint]
+  have hb : (Subcomodule.subtype (binaryForms R d)).toLinearMap (binaryFormsMonomialBasis R d i) =
+      X 0 ^ (i : ℕ) * X 1 ^ (d - i : ℕ) := by
+    rw [Comodule.Hom.coe_toLinearMap, Subcomodule.subtype_apply, binaryFormsMonomialBasis_apply,
+      coe_binaryFormsMonomial, polynomialMonomial_of_le (Nat.sub_le _ _), Nat.sub_sub_self i.is_le]
+  have hw : (((LaurentPolynomial.genericUnit R)⁻¹ : (LaurentPolynomial R)ˣ) :
+      LaurentPolynomial R) ^ (i : ℕ) * (LaurentPolynomial.genericUnit R : LaurentPolynomial R) ^
+        (d - i : ℕ) = LaurentPolynomial.T (d - 2 * i) := by
+    rw [LaurentPolynomial.genericUnit_val, LaurentPolynomial.genericUnit_inv,
+      LaurentPolynomial.T_pow, LaurentPolynomial.T_pow, ← LaurentPolynomial.T_add]
+    congr 1
+    have := i.is_le
+    push_cast [this]
+    ring
+  rw [hb, ← WithConv.ofConv_toConv (simpleCorootCocharacter 1 R 0).toAlgHom,
+    endOfPoint_binaryForm_monomial_of_diagonal _ _ hT, hw, TensorProduct.smul_tmul', smul_eq_mul,
+    mul_one]
 
 end Monomial
 
