@@ -29,6 +29,8 @@ to the alphabets `Fin d`.
 
 * `TauCeti.SymmetricFunction.of_stableSchur_mul_of_stableSchur_eq_sum_natCard_lrTableau`: **the
   Littlewood–Richardson rule** `s_λ s_μ = ∑_ν c^ν_(λμ) s_ν` in `Λ_R`.
+* `TauCeti.SymmetricFunction.schurBasis_repr_stableSchur_mul_stableSchur`: the rule in coordinates,
+  the coefficient of `s_ν` in `s_λ s_μ` being `c^ν_(λμ)` for every Young diagram `ν`.
 * `TauCeti.SymmetricFunction.schurBasis_repr_mul_nonneg`: over an ordered commutative ring, the
   product of two symmetric functions with nonnegative Schur coordinates has nonnegative Schur
   coordinates.
@@ -84,14 +86,18 @@ theorem schurBasis_repr_mul_nonneg {R : Type*} [CommRing R] [PartialOrder R] [Is
   rw [map_nsmul, _root_.smul_apply, ← schurBasis_apply ⟨_, ν⟩]
   exact nsmul_nonneg ((schurBasis R).repr_self_nonneg _ κ) _
 
-/-- The Littlewood–Richardson coefficient `c^ν_(λμ)` is the coordinate of `s_λ s_μ` at `s_ν`. -/
-private theorem schurBasis_repr_stableSchur_mul_stableSchur (lam μ ν : YoungDiagram) :
-    (schurBasis ℤ).repr (of _ lam.card (stableSchur ℤ (shapePartition lam)) *
-        of _ μ.card (stableSchur ℤ (shapePartition μ))) ⟨ν.card, shapePartition ν⟩ =
+/-- **The Littlewood–Richardson rule in coordinates**: over a commutative ring, the coordinate of
+`s_λ s_μ` at `s_ν` in the Schur basis of `Λ_R` is the Littlewood–Richardson coefficient
+`c^ν_(λμ) = Nat.card (LRTableau λ ν μ)`, for all Young diagrams `λ`, `μ` and `ν`. If
+`|ν| ≠ |λ| + |μ|`, both sides vanish. -/
+theorem schurBasis_repr_stableSchur_mul_stableSchur {R : Type*} [CommRing R]
+    (lam μ ν : YoungDiagram) :
+    (schurBasis R).repr (of _ lam.card (stableSchur R (shapePartition lam)) *
+        of _ μ.card (stableSchur R (shapePartition μ))) ⟨ν.card, shapePartition ν⟩ =
       Nat.card (LRTableau lam ν μ) := by
   classical
   have hcoord (ρ : (lam.card + μ.card).Partition) :
-      (schurBasis ℤ).repr (of _ (lam.card + μ.card) (stableSchur ℤ ρ))
+      (schurBasis R).repr (of _ (lam.card + μ.card) (stableSchur R ρ))
         ⟨ν.card, shapePartition ν⟩ = if ofPartition ρ = ν then 1 else 0 := by
     rw [← schurBasis_apply ⟨_, ρ⟩, Module.Basis.repr_self, Finsupp.single_apply]
     refine if_congr ⟨fun h => ?_, fun h => ?_⟩ rfl rfl

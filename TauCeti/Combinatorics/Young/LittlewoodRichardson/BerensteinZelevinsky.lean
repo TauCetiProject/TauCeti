@@ -14,7 +14,7 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.LittlewoodRichardson
 A **Berenstein–Zelevinsky pattern** of size `r` is an integer labelling `y` of the triangular array
 of nodes `(i, j, k)` with `i, j, k < r` and `i + j + k = r`. Its sums along the lines `i = c`,
 `j = c` and `k = c`, for `1 ≤ c < r`, are prescribed, and the partial sums along these lines are
-nonnegative. The labels themselves may be negative (`TauCeti.isBZPattern_four_ite`).
+nonnegative. The labels themselves may be negative.
 
 For Young diagrams `λ, μ, ν` with at most `r` rows and `|λ| = |μ| + |ν|`, the patterns whose line
 sums are the differences of consecutive row lengths of `λ`, `μ` and `ν` are counted by the
@@ -158,9 +158,9 @@ theorem isBZPattern_iff_eq_zero_of_le_one {r : ℕ} (hr : r ≤ 1) {l m n : ℕ 
   · rintro rfl
     constructor <;> intros <;> first | rfl | omega
 
-/-- Berenstein–Zelevinsky patterns can have negative values: here is one of size four with the
-value `-1` at `(2, 1, 1)`. -/
-theorem isBZPattern_four_ite :
+-- Berenstein–Zelevinsky patterns can have negative values: here is one of size four with the
+-- value `-1` at `(2, 1, 1)`.
+example :
     IsBZPattern 4 (![0, 1, 2, 0] ∘ Fin.ofNat 4) (![0, 1, 1, 0] ∘ Fin.ofNat 4)
       (![0, 1, 2, 1] ∘ Fin.ofNat 4) fun x =>
         if x = (2, 0, 2) then 2 else if x = (2, 1, 1) then -1
