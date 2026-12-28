@@ -266,9 +266,18 @@ private abbrev restr (hLP : ∀ x v, L x v ∈ U x ↔ v ∈ P x) (x : Λ) : P x
 
 omit [FiniteDimensional ℝ E] [IsManifold I 1 M] [FiniteDimensional ℝ V]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
+private theorem norm_restr (hLP : ∀ x v, L x v ∈ U x ↔ v ∈ P x) (x : Λ) (v : P x) :
+    ‖restr hLP x v‖ = ‖L x v‖ := by
+  rw [← Submodule.norm_coe, restr, ContinuousLinearMap.coe_restrict_apply,
+    ContinuousLinearEquiv.coe_coe]
+
+omit [FiniteDimensional ℝ E] [IsManifold I 1 M] [FiniteDimensional ℝ V]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
 private theorem restr_injective (hLP : ∀ x v, L x v ∈ U x ↔ v ∈ P x) (x : Λ) :
-    Injective (restr hLP x) := fun _ _ h ↦
-  Subtype.ext ((L x).injective (congrArg Subtype.val h))
+    Injective (restr hLP x) := fun v w h ↦ by
+  have h' := congrArg Subtype.val h
+  simp only [restr, ContinuousLinearMap.coe_restrict_apply, ContinuousLinearEquiv.coe_coe] at h'
+  exact Subtype.ext ((L x).injective h')
 
 /-- The splitting `V = U x ⊕ (U x)ᗮ`, followed by `D x`. -/
 private def splitEquiv (D : Λ → V ≃L[ℝ] E) (U : Λ → Submodule ℝ V) (x : Λ) :
@@ -303,7 +312,7 @@ private theorem localPlaque_plaqueMap (hLP : ∀ x v, L x v ∈ U x ↔ v ∈ P 
   rw [mem_localPlaque_iff, mem_plaque_iff]
   constructor
   · rintro ⟨v, hv, rfl⟩
-    have hn : ‖restr hLP x v‖ ≤ t := (hLnorm x v).trans_le hv
+    have hn : ‖restr hLP x v‖ ≤ t := by rwa [norm_restr, hLnorm]
     refine ⟨_, mem_hadamardPerronGraph.2 ⟨restr hLP x v, hn.trans_lt ht, rfl⟩, ?_,
       (plaqueMap_eq_param A hLP φ x v).symm⟩
     rwa [(U x).orthogonalProjectionOnto_coe_add]
@@ -312,7 +321,8 @@ private theorem localPlaque_plaqueMap (hLP : ∀ x v, L x v ∈ U x ↔ v ∈ P 
     rw [(U x).orthogonalProjectionOnto_coe_add] at hzt
     have hu : L x ((L x).symm u) = u := (L x).apply_symm_apply _
     have hres : restr hLP x ⟨(L x).symm u, (hLP x _).1 (by rw [hu]; exact u.property)⟩ = u :=
-      Subtype.ext hu
+      Subtype.ext (by
+        rw [restr, ContinuousLinearMap.coe_restrict_apply, ContinuousLinearEquiv.coe_coe, hu])
     refine ⟨⟨(L x).symm u, (hLP x _).1 (by rw [hu]; exact u.property)⟩, ?_, ?_⟩
     · exact (hLnorm x _).ge.trans (by rw [hu]; exact hzt)
     · rw [plaqueMap_eq_param, hres]
@@ -544,13 +554,15 @@ private theorem isGraphInCharts_plaqueMap
     (hle : ∀ x, ∀ u ∈ ball (0 : U x) r, ‖φ x u‖ ≤ ‖u‖) {t : ℝ} (ht : t < r) :
     IsGraphInCharts g.toRiemannianMetric S.stable S.unstable t (plaqueMap A D hLP φ) := by
   refine isGraphInCharts_iff.2 fun x ↦ ⟨A.center x, A.mem_source x, fun v hv ↦ ?_⟩
-  have hball : ‖restr hLP x v‖ < r := (hLnorm x v).trans_lt (hv.trans_lt ht)
+  have hball : ‖restr hLP x v‖ < r := by
+    rw [norm_restr, hLnorm]
+    exact hv.trans_lt ht
   obtain ⟨-, hsource, heq⟩ := plaqueMap_spec hD hLP x hr (hφ x) (hmaps x) hball
   set u := φ x (restr hLP x v)
   have hw : L x ((L x).symm u) = u := (L x).apply_symm_apply _
   refine ⟨hsource, (L x).symm u, (hLQ x _).1 (by rw [hw]; exact u.property), ?_, ?_⟩
   · refine (hLnorm x _).ge.trans (le_trans ?_ (hLnorm x v).le)
-    rw [hw]
+    rw [hw, ← norm_restr hLP]
     exact hle x _ (mem_ball_zero_iff.2 hball)
   · rw [heq, ← hDL, _root_.map_add (L x), hw, restr, ContinuousLinearMap.coe_restrict_apply,
       ContinuousLinearEquiv.coe_coe]
@@ -582,8 +594,9 @@ private theorem isLocalStableManifoldFamily_plaqueMap {hf : MapsTo f.symm Λ Λ}
       localPlaque g.toRiemannianMetric (plaqueMap A D hLP φ) x t =
         plaque r (param A D x) (φ x) t :=
     localPlaque_plaqueMap hLP hLnorm x (by linarith)
-  have hball (x : Λ) {v : S.stable x} (hv : √(g.inner x v v) ≤ r / 2) : ‖restr hLP x v‖ < r :=
-    (hLnorm x v).trans_lt (hv.trans_lt (by linarith))
+  have hball (x : Λ) {v : S.stable x} (hv : √(g.inner x v v) ≤ r / 2) : ‖restr hLP x v‖ < r := by
+    rw [norm_restr, hLnorm]
+    linarith
   have hpt (x : Λ) := tangentMap_plaqueMap_zero hD hDL hLP x hr₀ hr (hφ.contDiffOn x)
     (hφ.mapsTo x) (hφ.map_zero x) (hφ0 x)
   refine
