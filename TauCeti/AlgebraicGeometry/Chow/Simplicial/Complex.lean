@@ -318,8 +318,8 @@ the simplicial identities. -/
     [LocallyOfFiniteType (X ↘ Spec (.of k))] (j : ℤ) :
     SimplicialObject.FaceDegeneracyData (ModuleCat.{u} ℤ) :=
   haveI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-  -- Composites and identities in `ModuleCat` evaluate, by definition, to those of the additive maps,
-  -- so each identity below is the corresponding statement about simplicial cycles.
+  -- Composites and identities in `ModuleCat` evaluate, by definition, to those of the additive
+  -- maps, so each identity below is the corresponding statement about simplicial cycles.
   { obj n := ModuleCat.of ℤ (simplicialCycles X j n)
     δ i := ModuleCat.ofHom (simplicialFace k j i).toIntLinearMap
     σ i := ModuleCat.ofHom (simplicialCyclesDegen j i).toIntLinearMap

@@ -89,9 +89,13 @@ variable (X : Scheme.{u}) [CompactSpace X] (k : ℤ)
 of dimension `k`: a cycle corresponds to its coefficients. -/
 noncomputable def cyclesOfDimensionEquivFinsupp :
     cyclesOfDimension X k ≃ₗ[ℤ] (pointsOfDimension X k →₀ ℤ) :=
-  ((AddEquiv.addSubgroupCongr (AddSubgroup.ext fun _ ↦ mem_cyclesOfDimension_iff.trans
-    Function.locallyFinsuppWithin.mem_supported.symm)).trans
-      (Function.locallyFinsuppWithin.supportedEquivFinsupp ℤ (pointsOfDimension X k))).toIntLinearEquiv
+  -- The body of `cyclesOfDimension` is not exposed, so it is identified by its membership lemma.
+  have h : cyclesOfDimension X k =
+      Function.locallyFinsuppWithin.supported ℤ Set.univ (pointsOfDimension X k) :=
+    AddSubgroup.ext fun _ ↦
+      mem_cyclesOfDimension_iff.trans Function.locallyFinsuppWithin.mem_supported.symm
+  ((AddEquiv.addSubgroupCongr h).trans
+    (Function.locallyFinsuppWithin.supportedEquivFinsupp ℤ _)).toIntLinearEquiv
 
 /-- The coefficients of a cycle under `cyclesOfDimensionEquivFinsupp`. -/
 @[simp]
