@@ -23,7 +23,7 @@ multisets are its ramification partitions.
 
 Summing over all added points gives the combinatorial form of the Riemann–Hurwitz formula: the
 total ramification `∑ (e - 1)` is `2 n - χ`, where `χ` is the Euler characteristic of the monodromy
-triple, so for a connected cover of genus `g` it is `2 n + 2 g - 2`.
+triple, so for a connected cover whose monodromy triple has genus `g` it is `2 n + 2 g - 2`.
 
 ## Main results
 

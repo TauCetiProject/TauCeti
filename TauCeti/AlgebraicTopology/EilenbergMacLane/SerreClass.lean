@@ -69,10 +69,10 @@ def SatisfiesEilenbergMacLaneAxiom (P : ObjectProperty (ModuleCat.{0} ℤ)) (k :
           Q (((singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj (ModuleCat.of ℤ ℤ)).obj
             (TopCat.of Z))
 
-/-- Unfolding `ObjectProperty.SatisfiesEilenbergMacLaneAxiom`: the class `P` satisfies Serre's
-axiom through degree `k` exactly when every `G ∈ P` and `m` admit a property `Q ≤ P`, closed
-under isomorphisms and direct sums and containing zero, which contains the integral homology in
-degrees `1, …, k` of every `K(G, m + 1)` space. -/
+/-- Unfolding `ObjectProperty.SatisfiesEilenbergMacLaneAxiom`: the class `P` satisfies this strong
+form of Serre's axiom through degree `k` exactly when every `G ∈ P` and `m` admit a property
+`Q ≤ P`, closed under isomorphisms and direct sums and containing zero, which contains the integral
+homology in degrees `1, …, k` of every `K(G, m + 1)` space. -/
 theorem satisfiesEilenbergMacLaneAxiom_iff (P : ObjectProperty (ModuleCat.{0} ℤ)) (k : ℕ) :
     P.SatisfiesEilenbergMacLaneAxiom k ↔
       ∀ (G : Type) [CommGroup G], P (ModuleCat.of ℤ (Additive G)) → ∀ m : ℕ,
