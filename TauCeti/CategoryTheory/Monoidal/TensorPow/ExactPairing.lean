@@ -19,7 +19,9 @@ duals in the opposite order, the last factor of `Y^⊗n` is paired with the firs
 
 * `CategoryTheory.ExactPairing.tensorPow`: the exact pairing of `X^⊗n` and `Y^⊗n`;
 * `CategoryTheory.ExactPairing.tensorPow_succ_evaluation` and
-  `CategoryTheory.ExactPairing.tensorPow_succ_coevaluation`: the recursive formulas.
+  `CategoryTheory.ExactPairing.tensorPow_succ_coevaluation`: the recursive formulas;
+* `CategoryTheory.ExactPairing.tensorPowSuccIso_hom_evaluation`: the evaluation, computed from the
+  other end.
 -/
 
 public section
@@ -67,5 +69,54 @@ protected theorem tensorPow_succ_coevaluation {X Y : C} (p : ExactPairing X Y) (
         tensorPow X (n + 1) ◁ (tensorPowSuccIso Y n).hom :=
   @exactPairingCongrRight_coevaluation C _ _ _ _ _
     (@ExactPairing.tensor C _ _ _ _ _ _ p (p.tensorPow n)) _
+
+/-- **The pairing of tensor powers may be computed from either end.** By definition the pairing of
+`Y^⊗(n+1)` and `X^⊗(n+1)` contracts the last factor of `Y^⊗(n+1)` with the first factor of
+`X^⊗(n+1)` innermost. Equivalently, it contracts the first factor of `Y^⊗(n+1)` with the last factor
+of `X^⊗(n+1)` outermost. -/
+theorem tensorPowSuccIso_hom_evaluation {X Y : C} (p : ExactPairing X Y) (n : ℕ) :
+    tensorPow Y (n + 1) ◁ (tensorPowSuccIso X n).hom ≫
+        @evaluation C _ _ _ _ (p.tensorPow (n + 1)) =
+      𝟙 _ ⊗≫ Y ◁ @evaluation C _ _ _ _ (p.tensorPow n) ▷ X ⊗≫
+        @evaluation C _ _ X Y p := by
+  induction n with
+  | zero =>
+    have h : @evaluation C _ _ _ _ (p.tensorPow 0) = (ρ_ (𝟙_ C)).hom := by
+      rw [ExactPairing.tensorPow_zero]; rfl
+    rw [ExactPairing.tensorPow_succ_evaluation, h]
+    simp only [ExactPairing.tensor_evaluation, tensorPowSuccIso_zero_hom, tensorPowSuccIso_zero_inv,
+      h]
+    monoidal
+  | succ n ih =>
+    let e := @evaluation C _ _ X Y p
+    let E := @evaluation C _ _ _ _ (p.tensorPow n)
+    have hY : (tensorPowSuccIso Y (n + 1)).inv =
+        Y ◁ (tensorPowSuccIso Y n).inv ≫ (α_ _ _ _).inv :=
+      Iso.inv_ext (by simp [tensorPowSuccIso_succ_hom])
+    let := p.tensorPow n
+    let := p.tensorPow (n + 1)
+    have hE : @evaluation C _ _ _ _ (p.tensorPow (n + 1)) =
+        (tensorPowSuccIso Y n).inv ▷ (X ⊗ tensorPow X n) ⊗≫ tensorPow Y n ◁ e ▷ tensorPow X n ⊗≫
+          E := by
+      rw [ExactPairing.tensorPow_succ_evaluation, ExactPairing.tensor_evaluation]
+      simp only [e, E]; monoidal
+    calc _ = ((Y ⊗ tensorPow Y (n + 1)) ◁ (tensorPowSuccIso X (n + 1)).hom ≫
+          (tensorPowSuccIso Y (n + 1)).inv ▷ (X ⊗ tensorPow X (n + 1))) ⊗≫
+            tensorPow Y (n + 1) ◁ e ▷ tensorPow X (n + 1) ⊗≫
+            @evaluation C _ _ _ _ (p.tensorPow (n + 1)) := by
+          rw [ExactPairing.tensorPow_succ_evaluation p (n + 1), ExactPairing.tensor_evaluation]
+          simp only [e]; monoidal
+      _ = 𝟙 _ ⊗≫ Y ◁ (tensorPowSuccIso Y n).inv ▷ (X ⊗ tensorPow X n ⊗ X) ⊗≫
+          (((Y ⊗ tensorPow Y n) ⊗ Y ⊗ X) ◁ (tensorPowSuccIso X n).hom ≫
+            (tensorPow Y (n + 1) ◁ e) ▷ tensorPow X (n + 1)) ⊗≫
+              @evaluation C _ _ _ _ (p.tensorPow (n + 1)) := by
+          rw [whisker_exchange, hY, tensorPowSuccIso_succ_hom]; monoidal
+      _ = 𝟙 _ ⊗≫ Y ◁ (tensorPowSuccIso Y n).inv ▷ (X ⊗ tensorPow X n ⊗ X) ⊗≫
+          tensorPow Y (n + 1) ◁ e ▷ (tensorPow X n ⊗ X) ⊗≫
+            (tensorPow Y (n + 1) ◁ (tensorPowSuccIso X n).hom ≫
+              @evaluation C _ _ _ _ (p.tensorPow (n + 1))) := by
+          rw [whisker_exchange]; monoidal
+      _ = _ := by
+          rw [ih, hE]; simp only [e, E]; monoidal
 
 end CategoryTheory.ExactPairing

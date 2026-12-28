@@ -424,6 +424,23 @@ theorem tensorPowAddIso_hom_whiskerRight_comp_tensorPowAddCommIso_hom (X : C) (m
   calc _ = e.hom ≫ e.inv ≫ (tensorPowAddIso X a b).hom ▷ tensorPow X m := by simp
     _ = _ := by rw [← h]; simp [e]
 
+/-- Moving a block of length one, with its trailing unit removed, from the right to the left end of
+a tensor power is appending it on the right. -/
+theorem whiskerLeft_rightUnitor_inv_comp_tensorPowAddCommIso_hom (X : C) (n : ℕ) :
+    tensorPow X n ◁ (ρ_ X).inv ≫ (tensorPowAddCommIso X n 1).hom ≫ (ρ_ X).hom ▷ tensorPow X n =
+      (tensorPowSuccIso X n).hom := by
+  rw [tensorPowSuccIso_hom, ← tensorPowAddIso_one_hom,
+    tensorPowAddCommIso_hom_comp_tensorPowAddIso_hom]
+
+/-- Moving a block of length one, with its trailing unit removed, from the left to the right end of
+a tensor power is splitting off the last factor. -/
+theorem rightUnitor_inv_whiskerRight_comp_tensorPowAddCommIso_hom (X : C) (n : ℕ) :
+    (ρ_ X).inv ▷ tensorPow X n ≫ (tensorPowAddCommIso X 1 n).hom ≫ tensorPow X n ◁ (ρ_ X).hom =
+      (tensorPowSuccIso X n).inv := by
+  rw [← tensorPowAddCommIso_inv, ← cancel_mono (tensorPowSuccIso X n).hom, Iso.inv_hom_id,
+    ← whiskerLeft_rightUnitor_inv_comp_tensorPowAddCommIso_hom]
+  simp
+
 /-- Moving a block of length one, with its trailing unit removed, appends it on the right. -/
 theorem whiskerLeft_rightUnitor_inv_comp_tensorPowAddCommIso_one_hom (X : C) (n : ℕ) :
     tensorPow X (n + 1) ◁ (ρ_ X).inv ≫ (tensorPowAddCommIso X (n + 1) 1).hom ≫
