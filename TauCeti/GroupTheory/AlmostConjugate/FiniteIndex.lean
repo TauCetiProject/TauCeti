@@ -36,6 +36,13 @@ structure AlmostConjugateOfFiniteIndex (H K : Subgroup G) : Prop where
   /-- Each element fixes the same number of cosets in both actions. -/
   natCard_fixedBy_eq (g : G) : Nat.card (fixedBy (G ⧸ H) g) = Nat.card (fixedBy (G ⧸ K) g)
 
+/-- Two finite-index subgroups are almost conjugate exactly when every group element
+fixes equally many left cosets of each. -/
+theorem almostConjugateOfFiniteIndex_iff_forall_natCard_fixedBy_eq [H.FiniteIndex] [K.FiniteIndex] :
+    H.AlmostConjugateOfFiniteIndex K ↔
+      ∀ g : G, Nat.card (fixedBy (G ⧸ H) g) = Nat.card (fixedBy (G ⧸ K) g) :=
+  ⟨fun h ↦ h.natCard_fixedBy_eq, fun h ↦ ⟨inferInstance, inferInstance, h⟩⟩
+
 namespace AlmostConjugateOfFiniteIndex
 
 /-- Every finite-index subgroup is almost conjugate to itself. -/
@@ -73,8 +80,8 @@ end AlmostConjugateOfFiniteIndex
 /-- In a finite group the fixed-coset relation agrees with Gassmann equivalence. -/
 theorem almostConjugateOfFiniteIndex_iff_almostConjugate [Finite G] :
     H.AlmostConjugateOfFiniteIndex K ↔ H.AlmostConjugate K := by
-  rw [almostConjugate_iff_forall_natCard_fixedBy_eq]
-  exact ⟨fun h ↦ h.natCard_fixedBy_eq, fun h ↦ ⟨inferInstance, inferInstance, h⟩⟩
+  rw [almostConjugateOfFiniteIndex_iff_forall_natCard_fixedBy_eq,
+    almostConjugate_iff_forall_natCard_fixedBy_eq]
 
 /-- Almost conjugacy of finite-index subgroups descends to and lifts from the quotient
 by any normal subgroup contained in both subgroups, even when the quotient is infinite. -/
