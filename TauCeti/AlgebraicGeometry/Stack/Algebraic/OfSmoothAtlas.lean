@@ -113,7 +113,7 @@ theorem IsRepresentableBySpaces.of_smoothAtlas {X : StackInGroupoids.{u}} {U : S
   obtain ⟨φ', hφ', -⟩ := exists_presentation_pullback φ hφ hα g e
   let γ : (StackInGroupoids.ofScheme S').toSchPseudofunctor ⟶
       (StackInGroupoids.ofScheme U).toSchPseudofunctor :=
-    ofSheafMap (Scheme.fppfTopology.yoneda.map t)
+    StackInGroupoids.ofSheafMap (Scheme.fppfTopology.yoneda.map t)
   -- `S' ×_X T` is the base change along `t : S' ⟶ U` of the algebraic space `U ×_X T`.
   have h₁ : IsRepresentableBySpace (Stack.twoFiberProduct.{u + 1, u} a x) :=
     (isRepresentableBySpace_iff_of_isEquivalence (Stack.twoFiberProduct.swap.{u + 1, u} x a)).1
