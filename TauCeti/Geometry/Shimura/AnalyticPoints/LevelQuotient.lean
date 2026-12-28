@@ -8,9 +8,9 @@ module
 public import Mathlib.GroupTheory.Index
 public import Mathlib.Topology.Algebra.Group.Pointwise
 public import Mathlib.Topology.Covering.Deck
-public import Mathlib.Topology.Homeomorph.Quotient
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.Geometry.Shimura.AnalyticPoints.RightTranslation
+public import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Change of level as a finite quotient
@@ -118,21 +118,16 @@ homeomorphic to `Sh_K(G, X)`, by the map induced by change of level. -/
 def levelActionQuotientHomeomorph (hK : K' ≤ K) [(K'.subgroupOf K).Normal] :
     MulAction.orbitRel.Quotient (levelAction (D := D) hK).range (AnalyticPoints D K') ≃ₜ
       AnalyticPoints D K :=
-  have hf : Topology.IsQuotientMap
-      (⟨levelMap hK, (isOpenQuotientMap_levelMap hK).continuous⟩ :
-        C(AnalyticPoints D K', AnalyticPoints D K)) :=
-    (isOpenQuotientMap_levelMap hK).isQuotientMap
-  (Homeomorph.Quotient.congrRight fun s t ↦ by
-      rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, Setoid.ker_def, ContinuousMap.coe_mk,
-        levelMap_eq_levelMap_iff_exists_levelAction]
-      simp [Subgroup.smul_def]).trans hf.homeomorph
+  (isOpenQuotientMap_levelMap hK).isQuotientMap.orbitRelQuotientHomeomorph fun s t ↦ by
+    rw [MulAction.mem_orbit_iff, levelMap_eq_levelMap_iff_exists_levelAction]
+    simp [Subgroup.smul_def]
 
 /-- The orbit-space homeomorphism sends the orbit of `s` to the image of `s` in `Sh_K(G, X)`. -/
 @[simp]
 theorem levelActionQuotientHomeomorph_mk (hK : K' ≤ K) [(K'.subgroupOf K).Normal]
     (s : AnalyticPoints D K') :
     levelActionQuotientHomeomorph hK (Quotient.mk _ s) = levelMap hK s :=
-  (rfl)
+  Topology.IsQuotientMap.orbitRelQuotientHomeomorph_mk _ _ s
 
 /-! ### Finiteness and properness -/
 
