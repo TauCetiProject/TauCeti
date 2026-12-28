@@ -304,14 +304,11 @@ theorem isCofiberSquare_mappingConeSquare_of_contractible (hX : Homotopy (𝟙 X
   apply (Edge.isEquivalence_iff_of_edge_eq (square.edgeFst_flip_edge _ 1)).2
   have hc : ∀ j, ∃ i, (ComplexShape.up ℤ).Rel i j := fun j ↦ ⟨j - 1, by simp⟩
   let e : HomotopyEquiv (homotopyCofiber f) Y := homotopyCofiber.homotopyEquivOfContraction f hX hc
-  let Q := _root_.HomotopyCategory.quotient C (.up ℤ)
-  -- Keep the homotopy cofibre as codomain until the inclusion is identified in the quotient.
-  have h : (_root_.HomotopyCategory.isoOfHomotopyEquiv e).inv = Q.map (homotopyCofiber.inr f) :=
-    (_root_.HomotopyCategory.isoOfHomotopyEquiv_inv e).trans
-      (congrArg (fun k : Y ⟶ homotopyCofiber f ↦ Q.map k)
-        (homotopyCofiber.homotopyEquivOfContraction_inv f hX hc))
-  have hi : IsIso (Q.map (homotopyCofiber.inr f)) := by
-    exact h.symm ▸ (inferInstance : IsIso (_root_.HomotopyCategory.isoOfHomotopyEquiv e).inv)
+  have hi := (HomologicalComplex.isIso_quotient_map_iff_homotopyEquivalences e.inv).2
+    e.homotopyEquivalences_inv
+  have hinv : e.inv = homotopyCofiber.inr f :=
+    homotopyCofiber.homotopyEquivOfContraction_inv f hX hc
+  rw [hinv] at hi
   -- The mapping cone and its inclusion are defined by the homotopy cofibre and its inclusion.
   exact (Edge.isEquivalence_iff_of_edge_eq ((edgeSnd_mappingConeSquare_one_edge R f).trans
     (edgeMk_edge R (CochainComplex C ℤ) _).symm)).2

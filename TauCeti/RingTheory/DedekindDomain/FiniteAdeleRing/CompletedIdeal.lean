@@ -29,6 +29,8 @@ only that `R` is dense in `Ô` and that `aÔ` is open in the finite adeles for e
 * `IsDedekindDomain.FiniteAdeleRing.completedIdeal`: the ideal `NÔ` of the integral finite
   adeles, together with `completedIdeal_span_singleton` and `completedIdeal_span_natCast` for
   principal ideals `r R` and `M R`.
+* `IsDedekindDomain.FiniteAdeleRing.exists_apply_eq_mul_of_mem_completedIdeal`: for `N ⊆ c R`, the
+  components of an element of `NÔ` are multiples of `c` in `𝒪_v` at every place `v`.
 * `IsDedekindDomain.FiniteAdeleRing.algebraMap_mem_completedIdeal_iff`: for `N ≠ ⊥`, or for every
   `N` when `R` is not a field, the rational points of `NÔ` are the elements of `N`.
 * `IsDedekindDomain.FiniteAdeleRing.exists_mem_algebraMap_eq_of_mem_completedIdeal`: under
@@ -135,6 +137,20 @@ theorem completedIdeal_span_singleton (r : R) :
 theorem completedIdeal_span_natCast (M : ℕ) :
     completedIdeal K (Ideal.span {(M : R)}) = Ideal.span {(M : integralAdeles R K)} := by
   rw [completedIdeal_span_singleton, map_natCast]
+
+/-- **Elements of `NÔ` at one place.** If `N ⊆ c R`, then at every finite place `v` the component of
+an element of `NÔ` is `c` times an element of `𝒪_v`. -/
+theorem exists_apply_eq_mul_of_mem_completedIdeal {N : Ideal R} {c : R}
+    (hN : N ≤ Ideal.span {c}) {x : integralAdeles R K} (hx : x ∈ completedIdeal K N)
+    (v : HeightOneSpectrum R) :
+    ∃ y : v.adicCompletionIntegers K,
+      (x : 𝔸ᶠ[R, K]) v = algebraMap R (v.adicCompletion K) c * y := by
+  obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton'.mp
+    ((completedIdeal_mono K hN).trans_eq (completedIdeal_span_singleton (K := K) c) hx)
+  refine ⟨integralProj K v y, ?_⟩
+  simp [-FiniteAdeleRing.algebraMap_apply, algebraMap_apply_eq_algebraMap, mul_comm,
+    IsScalarTower.algebraMap_apply R K 𝔸ᶠ[R, K],
+    IsScalarTower.algebraMap_apply R K (v.adicCompletion K)]
 
 /-- The image of an element of `N` lies in `NÔ`. -/
 theorem algebraMap_mem_completedIdeal {N : Ideal R} {r : R} (hr : r ∈ N) :
@@ -358,6 +374,34 @@ theorem integralAdelesToQuotient_surjective {N : Ideal R} (hN : N ≠ ⊥) :
     Function.Surjective (integralAdelesToQuotient K hN) := fun x ↦ by
   obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective x
   exact ⟨_, integralAdelesToQuotient_algebraMap hN r⟩
+
+variable (K) in
+/-- The reduction `Ô → R ⧸ N` of the integral finite adeles modulo a nonzero ideal `N`, as a
+homomorphism of `R`-algebras. -/
+noncomputable def integralAdelesToQuotientₐ {N : Ideal R} (hN : N ≠ ⊥) :
+    integralAdeles R K →ₐ[R] R ⧸ N :=
+  { integralAdelesToQuotient K hN with
+    commutes' := fun r ↦ integralAdelesToQuotient_algebraMap hN r }
+
+/-- The underlying function of `integralAdelesToQuotientₐ` is `integralAdelesToQuotient`. -/
+@[simp]
+theorem integralAdelesToQuotientₐ_apply {N : Ideal R} (hN : N ≠ ⊥) (x : integralAdeles R K) :
+    integralAdelesToQuotientₐ K hN x = integralAdelesToQuotient K hN x :=
+  (rfl)
+
+/-- The underlying ring homomorphism of `integralAdelesToQuotientₐ` is
+`integralAdelesToQuotient`. -/
+@[simp]
+theorem integralAdelesToQuotientₐ_toRingHom {N : Ideal R} (hN : N ≠ ⊥) :
+    (integralAdelesToQuotientₐ K hN : integralAdeles R K →+* R ⧸ N) =
+      integralAdelesToQuotient K hN :=
+  (rfl)
+
+/-- The kernel of the reduction `Ô → R ⧸ N`, as a homomorphism of `R`-algebras, is `NÔ`. -/
+theorem ker_integralAdelesToQuotientₐ {N : Ideal R} (hN : N ≠ ⊥) :
+    RingHom.ker (integralAdelesToQuotientₐ K hN : integralAdeles R K →+* R ⧸ N) =
+      completedIdeal K N := by
+  rw [integralAdelesToQuotientₐ_toRingHom, ker_integralAdelesToQuotient]
 
 variable (K) in
 /-- For `N ≠ ⊥`, the completion `NÔ` has the same index in `Ô` as `N` has in `R`. -/
