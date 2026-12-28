@@ -17,8 +17,7 @@ Represent the ideal boundary by the frontier of a Liouville domain. A stop is a 
 subset of this frontier. The relative skeleton adds to the ordinary skeleton all trajectories
 meeting the stop. Off the skeleton, the unique crossing of the frontier detects membership.
 This gives closedness even though the union of the added trajectories need not itself be closed.
-Boundary trace identifies closed invariant supersets of the skeleton with closed stops,
-preserving inclusion in both directions.
+An invariant superset of the skeleton is the relative skeleton of its trace on the frontier.
 
 See Ganatra, Pardon and Shende, *Covariantly functorial wrapped Floer theory on Liouville
 sectors*, Remark 2.16.
@@ -207,8 +206,8 @@ theorem isCompact_relativeLiouvilleSkeleton_iff (hF : F ⊆ frontier W) :
 
 /-- The boundary trace recovers any invariant superset of the skeleton, even without
 closedness. Each non-skeletal orbit meets the frontier. -/
-theorem relativeLiouvilleSkeleton_of_invariant {S : Set M} (hs : liouvilleSkeleton Z ⊆ S)
-    (hi : IsInvariant (flowOf Z) S) :
+theorem relativeLiouvilleSkeleton_inter_frontier_eq_self_of_isInvariant {S : Set M}
+    (hs : liouvilleSkeleton Z ⊆ S) (hi : IsInvariant (flowOf Z) S) :
     relativeLiouvilleSkeleton Z (S ∩ frontier W) = S := by
   refine Subset.antisymm (fun x hx ↦ ?_) fun x hx ↦ ?_
   · rcases mem_relativeLiouvilleSkeleton.mp hx with hx | ⟨t, ht, -⟩
@@ -218,40 +217,6 @@ theorem relativeLiouvilleSkeleton_of_invariant {S : Set M} (hs : liouvilleSkelet
     · exact liouvilleSkeleton_subset_relativeLiouvilleSkeleton hx'
     obtain ⟨t, ht, -⟩ := h.existsUnique_flowOf_mem_frontier hZ hx'
     exact mem_relativeLiouvilleSkeleton.mpr (.inr ⟨t, hi t hx, ht⟩)
-
-/-- Closed stops correspond in order to closed invariant supersets of the skeleton.
-The inverse intersects with the frontier of the chosen Liouville domain. -/
-def relativeLiouvilleSkeletonOrderIso :
-    {F : Set M // IsClosed F ∧ F ⊆ frontier W} ≃o
-      {S : Set M // IsClosed S ∧ liouvilleSkeleton Z ⊆ S ∧ IsInvariant (flowOf Z) S} :=
-  Equiv.toOrderIso
-    { toFun F := ⟨relativeLiouvilleSkeleton Z F,
-        (h.isClosed_relativeLiouvilleSkeleton_iff hZ F.property.2).mpr F.property.1,
-        liouvilleSkeleton_subset_relativeLiouvilleSkeleton, by
-          intro t x hx
-          have := h.finiteDimensional x
-          have h₁ : ContMDiff I I.tangent 1 (T% Z) :=
-            (h.contMDiff_of_interior_eq hZ).of_le (by simp)
-          rw [flowOf_eq_globalFlow h₁ (h.isCompleteVectorField hZ)]
-          exact isInvariant_relativeLiouvilleSkeleton h₁ (h.isCompleteVectorField hZ) t hx⟩
-      invFun S := ⟨S.val ∩ frontier W, S.property.1.inter isClosed_frontier, inter_subset_right⟩
-      left_inv F := Subtype.ext (h.relativeLiouvilleSkeleton_inter_frontier hZ F.property.2)
-      right_inv S := Subtype.ext
-        (h.relativeLiouvilleSkeleton_of_invariant hZ S.property.2.1 S.property.2.2) }
-    (fun _ _ hFG ↦ relativeLiouvilleSkeleton_mono hFG)
-    (fun _ _ hST ↦ inter_subset_inter_left (frontier W) hST)
-
-/-- The forward map takes a stop to its relative skeleton. -/
-@[simp] theorem coe_relativeLiouvilleSkeletonOrderIso_apply
-    (F : {F : Set M // IsClosed F ∧ F ⊆ frontier W}) :
-    (h.relativeLiouvilleSkeletonOrderIso hZ F).val = relativeLiouvilleSkeleton Z F.val :=
-  by rfl
-
-/-- The inverse reads off the stop on the chosen boundary. -/
-@[simp] theorem coe_relativeLiouvilleSkeletonOrderIso_symm_apply
-    (S : {S : Set M // IsClosed S ∧ liouvilleSkeleton Z ⊆ S ∧ IsInvariant (flowOf Z) S}) :
-    ((h.relativeLiouvilleSkeletonOrderIso hZ).symm S).val = S.val ∩ frontier W :=
-  by rfl
 
 end IsLiouvilleCompletion
 
