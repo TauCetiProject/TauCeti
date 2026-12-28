@@ -12,8 +12,8 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.NormalCone.Regular.Basic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Regular
+public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Pullback
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Conormal
-import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Pullback
 import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.Basic
 
 /-!
@@ -21,8 +21,9 @@ import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.Basic
 
 For a regular immersion `i : D ⟶ X` into a scheme smooth over an affine base, the adjunction
 line bundle is the restriction of the determinant of the ambient differentials tensored with
-the dual of the determinant of the conormal bundle. For an effective Cartier divisor this is
-the restriction of `det Ω_{X/R} ⊗ 𝒪_X(D)`. The formula also defines a line bundle when the
+the dual of the determinant of the conormal bundle. It comes with the evaluation
+`ω ⊗ det (I/I²) ≅ i^* det Ω_{X/R}` (`adjunctionEvaluation`). For an effective Cartier divisor the
+adjunction line bundle is the restriction of `det Ω_{X/R} ⊗ 𝒪_X(D)`. The formula also defines a line bundle when the
 divisor is singular. When the closed subscheme is smooth, the determinant of the conormal
 exact sequence identifies this line with its top relative differential forms.
 
@@ -74,6 +75,81 @@ theorem mk_adjunctionLineBundle :
         (LineBundleClass.mk ((determinant D c).obj h.conormal))⁻¹ := by
   rw [adjunctionLineBundle_def, LineBundleClass.mk_tensorProduct, LineBundleClass.pullback_mk,
     LineBundleClass.inv_mk]
+
+end AlgebraicGeometry.Scheme.Hom.IsRegularImmersion
+
+namespace AlgebraicGeometry.Scheme.Hom.IsRegularImmersion
+
+section Evaluation
+
+variable {X P : Scheme.{u}} {i : X ⟶ P} [IsImmersion i] {c : ℕ} (h : i.IsRegularImmersion c)
+  (R : Type u) [CommRing R] [P.Over (Spec (.of R))]
+
+variable (n : ℕ) [Smooth (P ↘ Spec (.of R))] [SmoothOfRelativeDimension n (P ↘ Spec (.of R))]
+
+local notation "D[" d "," A "]" =>
+  (Functor.obj (_root_.SheafOfModules.exteriorPower X.sheaf d) A : X.Modules)
+
+variable (i) in
+/-- The restriction to `X` of the canonical bundle of the ambient scheme is the determinant of the
+restriction of its differentials. -/
+def pullbackAmbientDeterminantIso :
+    ((InvertibleSheaf.pullback i).obj
+        (det (FiniteLocallyFreeSheaf.relativeDifferentials R P))).obj ≅
+      D[n,(Scheme.Modules.pullback i).obj (P.relativeDifferentials R)] :=
+  (ObjectProperty.ι _).mapIso ((InvertibleSheaf.pullback i).mapIso
+      (eqToIso (congrArg det (FixedRank.relativeDifferentials_obj R P n).symm) ≪≫
+        detIsoDeterminant (FixedRank.relativeDifferentials R P n)) ≪≫
+    (pullbackDeterminantIso i n).app _) ≪≫
+    eqToIso ((determinant_obj_obj ((FixedRank.pullback i).obj _)).trans (congrArg (D[n,·]) (by
+      rw [FixedRank.pullback_obj_obj, FiniteLocallyFreeSheaf.pullback_obj_obj,
+        FixedRank.relativeDifferentials_obj_obj])))
+
+omit [IsImmersion i] in
+variable (i) in
+/-- `pullbackAmbientDeterminantIso` is the comparison `det Ω_{P/R} ≅ ⋀ⁿ Ω_{P/R}`, pulled back to
+`X`, followed by the compatibility of determinants with pullback. -/
+theorem pullbackAmbientDeterminantIso_def :
+    pullbackAmbientDeterminantIso i R n =
+      (ObjectProperty.ι _).mapIso ((InvertibleSheaf.pullback i).mapIso
+          (eqToIso (congrArg det (FixedRank.relativeDifferentials_obj R P n).symm) ≪≫
+            detIsoDeterminant (FixedRank.relativeDifferentials R P n)) ≪≫
+        (pullbackDeterminantIso i n).app _) ≪≫
+        eqToIso ((determinant_obj_obj ((FixedRank.pullback i).obj _)).trans (congrArg (D[n,·]) (by
+          rw [FixedRank.pullback_obj_obj, FiniteLocallyFreeSheaf.pullback_obj_obj,
+            FixedRank.relativeDifferentials_obj_obj]))) :=
+  (rfl)
+
+/-- The evaluation isomorphism `ω ⊗ det (I/I²) ≅ i^* det Ω_{P/R}` of the adjunction line bundle
+`ω = i^* det Ω_{P/R} ⊗ det (I/I²)^∨` of a regular immersion `i : X ⟶ P`. -/
+def adjunctionEvaluation :
+    (h.adjunctionLineBundle R).obj ⊗ D[c,i.conormalModule] ≅
+      D[n,(Scheme.Modules.pullback i).obj (P.relativeDifferentials R)] :=
+  let A := (InvertibleSheaf.pullback i).obj (det (FiniteLocallyFreeSheaf.relativeDifferentials R P))
+  let K := (determinant X c).obj h.conormal
+  whiskerRightIso ((ObjectProperty.ι _).mapIso (eqToIso (h.adjunctionLineBundle_def R)) ≪≫
+      InvertibleSheaf.tensorProductObjIso A K.dual) _ ≪≫ α_ _ _ _ ≪≫
+    whiskerLeftIso A.obj (whiskerLeftIso K.dual.obj
+        (eqToIso (by rw [determinant_obj_obj, h.conormal_obj_obj])) ≪≫
+      β_ _ _ ≪≫ InvertibleSheaf.evaluationDualIso K) ≪≫ ρ_ _ ≪≫
+    pullbackAmbientDeterminantIso i R n
+
+/-- `adjunctionEvaluation` is the evaluation `det (I/I²)^∨ ⊗ det (I/I²) ≅ 𝒪_X`, tensored with
+`i^* det Ω_{P/R}` and followed by `pullbackAmbientDeterminantIso`. -/
+theorem adjunctionEvaluation_def :
+    letI A := (InvertibleSheaf.pullback i).obj
+      (det (FiniteLocallyFreeSheaf.relativeDifferentials R P))
+    letI K := (determinant X c).obj h.conormal
+    h.adjunctionEvaluation R n =
+      whiskerRightIso ((ObjectProperty.ι _).mapIso (eqToIso (h.adjunctionLineBundle_def R)) ≪≫
+          InvertibleSheaf.tensorProductObjIso A K.dual) _ ≪≫ α_ _ _ _ ≪≫
+        whiskerLeftIso A.obj (whiskerLeftIso K.dual.obj
+            (eqToIso (by rw [determinant_obj_obj, h.conormal_obj_obj])) ≪≫
+          β_ _ _ ≪≫ InvertibleSheaf.evaluationDualIso K) ≪≫ ρ_ _ ≪≫
+        pullbackAmbientDeterminantIso i R n :=
+  (rfl)
+
+end Evaluation
 
 end AlgebraicGeometry.Scheme.Hom.IsRegularImmersion
 

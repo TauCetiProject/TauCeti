@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.NormalCone.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
-public import TauCeti.AlgebraicGeometry.Scheme.HomExt
+public import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.Modules.Pullback.ClosedImmersion
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
@@ -171,6 +171,10 @@ variable {M : X.Modules}
     φ W' ⟨Y.presheaf.map k.op f, i.map_mem_ker_app k f.property⟩ =
       M.presheaf.map ((Opens.map i.base).map k).op (φ W f))
 
+/-- The function on `Y` underlying a section of the ideal sheaf of `X` in `i.coborderRange` vanishes
+on `X`. The sections of the open subscheme `i.coborderRange` over `O` are by definition those of `Y`
+over the image of `O` (Mathlib's `AlgebraicGeometry.Scheme.Opens.toScheme_presheaf_obj`, proved by
+`rfl`), the form in which `liftCoborder_app` is stated. -/
 private theorem mem_ker_app_image {O : i.coborderRange.toScheme.Opens}
     (s : Γ(i.liftCoborder.ker.sheaf, O)) :
     (i.liftCoborder.ker.sheafι.app O s : Γ(Y, i.coborderRange.ι ''ᵁ O)) ∈
@@ -194,7 +198,8 @@ private theorem map_eqToHom_desc {O O' : i.coborderRange.toScheme.Opens} (k : O'
     ⟨f, hf⟩)).trans ?_
   rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, ← Functor.map_comp,
     ← Functor.map_comp]
-  rfl
+  -- Two restriction maps between the same opens of `X` are equal.
+  exact congrArg (fun q ↦ M.presheaf.map q (φ _ ⟨f, hf⟩)) (Subsingleton.elim _ _)
 
 private def conormalDescAdjointApp (O : i.coborderRange.toScheme.Opens) :
     Γ(i.liftCoborder.ker.sheaf, O) →ₗ[Γ(i.coborderRange, O)]
@@ -213,6 +218,8 @@ private def conormalDescAdjointApp (O : i.coborderRange.toScheme.Opens) :
   map_smul' a s := by
     have h : (⟨_, mem_ker_app_image i (a • s)⟩ :
         RingHom.ker (i.app (i.coborderRange.ι ''ᵁ O)).hom) =
+        -- `Γ(i.coborderRange, O)` is by definition `Γ(Y, i.coborderRange.ι ''ᵁ O)`, as in
+        -- `mem_ker_app_image`.
         (show Γ(Y, i.coborderRange.ι ''ᵁ O) from a) • ⟨_, mem_ker_app_image i s⟩ :=
       Subtype.ext (Scheme.Modules.Hom.app_smul i.liftCoborder.ker.sheafι a s)
     have ha := ConcreteCategory.congr_hom (liftCoborder_app i O) a
@@ -265,7 +272,8 @@ theorem conormalDesc_app_conormalMk (W : Y.Opens) (V : X.Opens) (hV : V ≤ i �
     (M.presheaf.map (eqToHom (i.liftCoborder_preimage _)).op x)) (hφ _ _ k f)).trans ?_
   rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, ← Functor.map_comp,
     ← Functor.map_comp]
-  rfl
+  -- Two restriction maps between the same opens of `X` are equal.
+  exact congrArg (fun q ↦ M.presheaf.map q (φ W f)) (Subsingleton.elim _ _)
 
 end Desc
 
@@ -328,8 +336,7 @@ theorem conormalMk_eq_zero_of_mem_sq {V : X.Opens} (hV : V ≤ i ⁻¹ᵁ W)
       ∃ h : x ∈ RingHom.ker (i.app W).hom, i.conormalMk W V hV ⟨x, h⟩ = 0 := by
     intro x hx
     refine Submodule.smul_induction_on hx (fun a ha b hb ↦ ?_) (fun x y hx hy ↦ ?_)
-    · have h0 : i.appLE W V hV a = 0 :=
-        (congrArg (X.presheaf.map _) ha).trans (map_zero (X.presheaf.map _).hom)
+    · have h0 : i.appLE W V hV a = 0 := i.appLE_eq_zero_of_mem_ker_app hV ha
       refine ⟨Ideal.mul_mem_left _ a hb, ?_⟩
       refine (LinearMap.map_smulₛₗ (i.conormalMk W V hV) a ⟨b, hb⟩).trans ?_
       exact (congrArg (· • _) h0).trans (zero_smul _ _)

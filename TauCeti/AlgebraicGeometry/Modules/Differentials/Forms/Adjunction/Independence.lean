@@ -115,7 +115,7 @@ def extendEvaluation {L : X.Modules} (hi : isVectorBundleOfRank X c i.conormalMo
     L ⊗ D[d,j.conormalModule] ≅ D[m,(Scheme.Modules.pullback j).obj (Q.relativeDifferentials R)] :=
   extendDeterminantIso (C := .ofIsVectorBundleOfRank hi)
     (W := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_relativeDifferentials R i n))
-    (E := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_cokernel_cotangentMap R p j hr))
+    (E := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_cokernel_of_add_eq R p j hr))
     (shortExact_conormalHom R h)
     (shortExact_pullbackCotangentMap R h) hd hr e
 
@@ -131,7 +131,7 @@ theorem extendEvaluation_def {L : X.Modules}
       extendDeterminantIso (C := .ofIsVectorBundleOfRank hi)
         (W := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_relativeDifferentials R i n))
         (E := .ofIsVectorBundleOfRank
-          (isVectorBundleOfRank_pullback_cokernel_cotangentMap R p j hr))
+          (isVectorBundleOfRank_pullback_cokernel_of_add_eq R p j hr))
         (shortExact_conormalHom R h)
         (shortExact_pullbackCotangentMap R h) hd hr e :=
   (rfl)
@@ -146,7 +146,7 @@ theorem extendEvaluation_whiskerRightIso {L L₂ : X.Modules}
       whiskerRightIso θ _ ≪≫ extendEvaluation R hi h hr hd e :=
   extendDeterminantIso_whiskerRightIso (C := .ofIsVectorBundleOfRank hi)
     (W := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_relativeDifferentials R i n))
-    (E := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_cokernel_cotangentMap R p j hr))
+    (E := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_cokernel_of_add_eq R p j hr))
     (shortExact_conormalHom R h)
     (shortExact_pullbackCotangentMap R h) hd hr θ e
 
@@ -178,10 +178,10 @@ theorem extendEvaluation_comp {Q' : Scheme.{u}} {j' : X ⟶ Q'} {q : Q' ⟶ Q} [
     (W := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_relativeDifferentials R i n))
     (C₁ := .ofIsVectorBundleOfRank hj)
     (W₁ := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_relativeDifferentials R j m))
-    (P := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_cokernel_cotangentMap R p j hr))
-    (Q := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_cokernel_cotangentMap R q j' hr'))
+    (P := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_cokernel_of_add_eq R p j hr))
+    (Q := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_cokernel_of_add_eq R q j' hr'))
     (G := .ofIsVectorBundleOfRank
-      (isVectorBundleOfRank_pullback_cokernel_cotangentMap R (q ≫ p) j' hs))
+      (isVectorBundleOfRank_pullback_cokernel_of_add_eq R (q ≫ p) j' hs))
     (shortExact_conormalHom R h) (shortExact_conormalHom R h') (shortExact_conormalHom R h'')
     (shortExact_pullbackCotangentMap R h) (shortExact_pullbackCotangentMap R h')
     (shortExact_pullbackCotangentMap R h'') hG (by omega) hd hd' hs' hr hr' hs
@@ -190,74 +190,6 @@ theorem extendEvaluation_comp {Q' : Scheme.{u}} {j' : X ⟶ Q'} {q : Q' ⟶ Q} [
 end Extend
 
 namespace IsRegularImmersion
-
-section Evaluation
-
-variable {P : Scheme.{u}} {i : X ⟶ P} [IsImmersion i] {c : ℕ} (h : i.IsRegularImmersion c)
-  (R : Type u) [CommRing R] [P.Over (Spec (.of R))]
-
-variable (n : ℕ) [Smooth (P ↘ Spec (.of R))] [SmoothOfRelativeDimension n (P ↘ Spec (.of R))]
-
-variable (i) in
-/-- The restriction to `X` of the canonical bundle of the ambient scheme is the determinant of the
-restriction of its differentials. -/
-def pullbackAmbientDeterminantIso :
-    ((InvertibleSheaf.pullback i).obj
-        (det (FiniteLocallyFreeSheaf.relativeDifferentials R P))).obj ≅
-      D[n,(Scheme.Modules.pullback i).obj (P.relativeDifferentials R)] :=
-  (ObjectProperty.ι _).mapIso ((InvertibleSheaf.pullback i).mapIso
-      (eqToIso (congrArg det (FixedRank.relativeDifferentials_obj R P n).symm) ≪≫
-        detIsoDeterminant (FixedRank.relativeDifferentials R P n)) ≪≫
-    (pullbackDeterminantIso i n).app _) ≪≫
-    eqToIso ((determinant_obj_obj ((FixedRank.pullback i).obj _)).trans (congrArg (D[n,·]) (by
-      rw [FixedRank.pullback_obj_obj, FiniteLocallyFreeSheaf.pullback_obj_obj,
-        FixedRank.relativeDifferentials_obj_obj])))
-
-omit [IsImmersion i] in
-variable (i) in
-/-- `pullbackAmbientDeterminantIso` is the comparison `det Ω_{P/R} ≅ ⋀ⁿ Ω_{P/R}`, pulled back to
-`X`, followed by the compatibility of determinants with pullback. -/
-theorem pullbackAmbientDeterminantIso_def :
-    pullbackAmbientDeterminantIso i R n =
-      (ObjectProperty.ι _).mapIso ((InvertibleSheaf.pullback i).mapIso
-          (eqToIso (congrArg det (FixedRank.relativeDifferentials_obj R P n).symm) ≪≫
-            detIsoDeterminant (FixedRank.relativeDifferentials R P n)) ≪≫
-        (pullbackDeterminantIso i n).app _) ≪≫
-        eqToIso ((determinant_obj_obj ((FixedRank.pullback i).obj _)).trans (congrArg (D[n,·]) (by
-          rw [FixedRank.pullback_obj_obj, FiniteLocallyFreeSheaf.pullback_obj_obj,
-            FixedRank.relativeDifferentials_obj_obj]))) :=
-  (rfl)
-
-/-- The evaluation isomorphism `ω ⊗ det (I/I²) ≅ i^* det Ω_{P/R}` of the adjunction line bundle
-`ω = i^* det Ω_{P/R} ⊗ det (I/I²)^∨` of a regular immersion `i : X ⟶ P`. -/
-def adjunctionEvaluation :
-    (h.adjunctionLineBundle R).obj ⊗ D[c,i.conormalModule] ≅
-      D[n,(Scheme.Modules.pullback i).obj (P.relativeDifferentials R)] :=
-  let A := (InvertibleSheaf.pullback i).obj (det (FiniteLocallyFreeSheaf.relativeDifferentials R P))
-  let K := (determinant X c).obj h.conormal
-  whiskerRightIso ((ObjectProperty.ι _).mapIso (eqToIso (h.adjunctionLineBundle_def R)) ≪≫
-      InvertibleSheaf.tensorProductObjIso A K.dual) _ ≪≫ α_ _ _ _ ≪≫
-    whiskerLeftIso A.obj (whiskerLeftIso K.dual.obj
-        (eqToIso (by rw [determinant_obj_obj, h.conormal_obj_obj])) ≪≫
-      β_ _ _ ≪≫ InvertibleSheaf.evaluationDualIso K) ≪≫ ρ_ _ ≪≫
-    pullbackAmbientDeterminantIso i R n
-
-/-- `adjunctionEvaluation` is the evaluation `det (I/I²)^∨ ⊗ det (I/I²) ≅ 𝒪_X`, tensored with
-`i^* det Ω_{P/R}` and followed by `pullbackAmbientDeterminantIso`. -/
-theorem adjunctionEvaluation_def :
-    letI A := (InvertibleSheaf.pullback i).obj
-      (det (FiniteLocallyFreeSheaf.relativeDifferentials R P))
-    letI K := (determinant X c).obj h.conormal
-    h.adjunctionEvaluation R n =
-      whiskerRightIso ((ObjectProperty.ι _).mapIso (eqToIso (h.adjunctionLineBundle_def R)) ≪≫
-          InvertibleSheaf.tensorProductObjIso A K.dual) _ ≪≫ α_ _ _ _ ≪≫
-        whiskerLeftIso A.obj (whiskerLeftIso K.dual.obj
-            (eqToIso (by rw [determinant_obj_obj, h.conormal_obj_obj])) ≪≫
-          β_ _ _ ≪≫ InvertibleSheaf.evaluationDualIso K) ≪≫ ρ_ _ ≪≫
-        pullbackAmbientDeterminantIso i R n :=
-  (rfl)
-
-end Evaluation
 
 section PicardClass
 
@@ -329,7 +261,7 @@ over both ambient schemes. -/
 private def comparison :
     (h₁.adjunctionLineBundle R).obj ≅ (h₂.adjunctionLineBundle R).obj :=
   haveI := isEquivalence_tensorRight_exteriorPower
-    (isVectorBundleOfRank_conormal_of_comp_eq R h₁.isVectorBundleOfRank_conormal hj₁ hr₁ hd₁)
+    (isVectorBundleOfRank_conormal_of_add_eq R h₁.isVectorBundleOfRank_conormal hj₁ hr₁ hd₁)
   isoOfTensorIso (T := D[d,j.conormalModule])
     (extendEvaluation R h₁.isVectorBundleOfRank_conormal hj₁ hr₁ hd₁
       (h₁.adjunctionEvaluation R n₁))
@@ -343,7 +275,7 @@ private theorem whiskerRightIso_comparison :
       extendEvaluation R h₁.isVectorBundleOfRank_conormal hj₁ hr₁ hd₁
         (h₁.adjunctionEvaluation R n₁) :=
   haveI := isEquivalence_tensorRight_exteriorPower
-    (isVectorBundleOfRank_conormal_of_comp_eq R h₁.isVectorBundleOfRank_conormal hj₁ hr₁ hd₁)
+    (isVectorBundleOfRank_conormal_of_add_eq R h₁.isVectorBundleOfRank_conormal hj₁ hr₁ hd₁)
   whiskerRightIso_isoOfTensorIso _ _
 
 /-- An isomorphism that intertwines the extended evaluations is the comparison. -/
@@ -356,7 +288,7 @@ private theorem eq_comparison
         (h₁.adjunctionEvaluation R n₁)) :
     θ = comparison R h₁ h₂ n₁ n₂ hj₁ hj₂ hr₁ hr₂ hd₁ hd₂ :=
   haveI := isEquivalence_tensorRight_exteriorPower
-    (isVectorBundleOfRank_conormal_of_comp_eq R h₁.isVectorBundleOfRank_conormal hj₁ hr₁ hd₁)
+    (isVectorBundleOfRank_conormal_of_add_eq R h₁.isVectorBundleOfRank_conormal hj₁ hr₁ hd₁)
   eq_isoOfTensorIso h
 
 /-- The comparison does not change when the dominating immersion is replaced by one that is smooth
@@ -372,7 +304,7 @@ private theorem comparison_eq_of_smooth {Q' : Scheme.{u}} {j' : X ⟶ Q'} [IsImm
       comparison R h₁ h₂ n₁ n₂ hj₁' hj₂' hr₁' hr₂' hd₁' hd₂' := by
   subst hq₁ hq₂
   refine eq_comparison R h₁ h₂ n₁ n₂ hj₁' hj₂' hr₁' hr₂' hd₁' hd₂' ?_
-  have hj := isVectorBundleOfRank_conormal_of_comp_eq R h₁.isVectorBundleOfRank_conormal hj₁ hr₁ hd₁
+  have hj := isVectorBundleOfRank_conormal_of_add_eq R h₁.isVectorBundleOfRank_conormal hj₁ hr₁ hd₁
   have hd : d + r = d' := by omega
   have key := congrArg (extendEvaluation R hj hq hr hd)
     (whiskerRightIso_comparison R h₁ h₂ n₁ n₂ hj₁ hj₂ hr₁ hr₂ hd₁ hd₂)
@@ -418,9 +350,9 @@ theorem codimension_add_eq_of_nonempty [Nonempty X]
   have := SmoothOfRelativeDimension.smooth n₁ (P₁ ↘ Spec (.of R))
   have := SmoothOfRelativeDimension.smooth n₂ (P₂ ↘ Spec (.of R))
   have := smooth_product R (P₁ := P₁) (P₂ := P₂) n₁ n₂
-  obtain ⟨_, h⟩ := isVectorBundleOfRank_iff.mp <| isVectorBundleOfRank_conormal_of_comp_eq R
+  obtain ⟨_, h⟩ := isVectorBundleOfRank_iff.mp <| isVectorBundleOfRank_conormal_of_add_eq R
     h₁.isVectorBundleOfRank_conormal (pullback.lift_fst i₁ i₂ w) (rfl : n₁ + n₂ = _) rfl
-  obtain ⟨_, h'⟩ := isVectorBundleOfRank_iff.mp <| isVectorBundleOfRank_conormal_of_comp_eq R
+  obtain ⟨_, h'⟩ := isVectorBundleOfRank_iff.mp <| isVectorBundleOfRank_conormal_of_add_eq R
     h₂.isVectorBundleOfRank_conormal (pullback.lift_snd i₁ i₂ w) (add_comm n₂ n₁) rfl
   let x := Classical.arbitrary X
   exact ((isConstantRank_iff _ _).mp h x).symm.trans ((isConstantRank_iff _ _).mp h' x)
@@ -472,7 +404,13 @@ private theorem adjunctionLineBundleIso_eq_comparison
     ext1
     · rw [Category.assoc, hq₁, hj₁, pullback.lift_fst]
     · rw [Category.assoc, hq₂, hj₂, pullback.lift_snd]
-  refine Eq.trans (Iso.ext (congrArg Iso.hom (dite_eq_left hX))) ?_
+  have hdef : (ObjectProperty.ι _).mapIso (adjunctionLineBundleIso R h₁ h₂ n₁ n₂ w) =
+      comparison R h₁ h₂ n₁ n₂ (pullback.lift_fst i₁ i₂ w) (pullback.lift_snd i₁ i₂ w) rfl
+        (add_comm n₂ n₁) rfl (codimension_add_eq_of_nonempty R h₁ h₂ n₁ n₂ w).symm := by
+    ext1
+    rw [Functor.mapIso_hom, ObjectProperty.ι_map, adjunctionLineBundleIso, ObjectProperty.isoMk_hom,
+      dite_eq_left hX, ObjectProperty.homMk_hom]
+  rw [hdef]
   exact comparison_eq_of_smooth R h₁ h₂ n₁ n₂ (pullback.lift_fst i₁ i₂ w)
     (pullback.lift_snd i₁ i₂ w) rfl (add_comm n₂ n₁) rfl
     (codimension_add_eq_of_nonempty R h₁ h₂ n₁ n₂ w).symm hj hq₁ hq₂ hr hj₁ hj₂ hr₁ hr₂ hd₁ hd₂
@@ -584,7 +522,7 @@ theorem adjunctionLineBundleIso_trans
     hr₃ rfl hd' q₁₃ (by simp [q₁₃, p₁]) (by simp [q₁₃, p₃]) (r := n₂) (by omega)
   rw [Functor.mapIso_trans, e₁₂, e₂₃, e₁₃]
   have := isEquivalence_tensorRight_exteriorPower
-    (isVectorBundleOfRank_conormal_of_comp_eq R h₁.isVectorBundleOfRank_conormal hj₁ hr₁ rfl)
+    (isVectorBundleOfRank_conormal_of_add_eq R h₁.isVectorBundleOfRank_conormal hj₁ hr₁ rfl)
   exact isoOfTensorIso_trans _ _ _
 
 /-- **Cocycle condition**, for the underlying morphisms. -/

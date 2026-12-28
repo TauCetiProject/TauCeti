@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Quasicoherent
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Pullback
-public import TauCeti.AlgebraicGeometry.Scheme.HomExt
+public import TauCeti.AlgebraicGeometry.Scheme.Opens
 import Mathlib.RingTheory.Kaehler.TensorProduct
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 import TauCeti.AlgebraicGeometry.Modules.Differentials.BaseTower

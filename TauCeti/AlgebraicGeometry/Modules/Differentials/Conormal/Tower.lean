@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Conormal.Immersion
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Cotangent.Sequence
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Ramification
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
@@ -109,12 +108,19 @@ private theorem appLE_surjective_of_eq [IsImmersion i] (hW : IsAffineOpen W)
   rw [Scheme.Hom.appLE_eq_app]
   exact i.app_surjective_of_le_coborderRange hW hWc
 
+/-- The pullback along `p` of a function that vanishes on `X` vanishes on `X`, also after
+restriction to a smaller open. -/
+private theorem appLE_mem_ker_app (h : i' ≫ p = i) (hWW' : W' ≤ p ⁻¹ᵁ W)
+    (a : RingHom.ker (i.app W).hom) : p.appLE W W' hWW' a ∈ RingHom.ker (i'.app W').hom :=
+  -- `p.appLE W W' hWW'` is by definition `p.app W` followed by the restriction to `W'`.
+  i'.map_mem_ker_app (homOfLE hWW') (app_mem_ker_app_of_comp_eq h a.property)
+
 /-- `conormalHom` on the class of `a`, in terms of the restriction of `p^♯ a` to a smaller open. -/
 private theorem conormalHom_app_conormalMk_appLE [IsImmersion i] [IsImmersion i'] (h : i' ≫ p = i)
     (hWW' : W' ≤ p ⁻¹ᵁ W) (hV : V ≤ i ⁻¹ᵁ W) (hV' : V ≤ i' ⁻¹ᵁ W')
-    (a : RingHom.ker (i.app W).hom) (ha : p.appLE W W' hWW' a ∈ RingHom.ker (i'.app W').hom) :
+    (a : RingHom.ker (i.app W).hom) :
     (conormalHom h).app V (i.conormalMk W V hV a) =
-      i'.conormalMk W' V hV' ⟨p.appLE W W' hWW' a, ha⟩ :=
+      i'.conormalMk W' V hV' ⟨p.appLE W W' hWW' a, appLE_mem_ker_app h hWW' a⟩ :=
   (conormalHom_app_conormalMk h W V hV a).trans
     (i'.conormalMk_map (homOfLE hWW') hV' ⟨_, app_mem_ker_app_of_comp_eq h a.property⟩).symm
 
@@ -210,11 +216,7 @@ private theorem conormalHom_app_injective [Smooth p] (h : i' ≫ p = i) (hW : Is
     HasRingHomProperty.appLE @Smooth p ‹_› ⟨W, hW⟩ ⟨W', hW'⟩ hWW'
   have key (x : Γ(i.conormalModule, V)) (hx : (conormalHom h).app V x = 0) : x = 0 := by
     obtain ⟨a, rfl⟩ := conormalMk_surjective_of_eq hW hWc hV x
-    have ha : p.appLE W W' hWW' a.val ∈ RingHom.ker (i'.app W').hom := by
-      rw [← i'.ker_appLE_of_eq hV']
-      exact (appLE_appLE_of_comp_eq h hWW' hV'.le hV.le a.val).trans
-        ((i.ker_appLE_of_eq hV).ge a.property)
-    rw [conormalHom_app_conormalMk_appLE h hWW' hV.le hV'.le a ha] at hx
+    rw [conormalHom_app_conormalMk_appLE h hWW' hV.le hV'.le a] at hx
     refine (conormalMk_eq_zero_iff_of_eq hW hWc hV a).mpr ?_
     have hx' := (conormalMk_eq_zero_iff_of_eq hW' hWc' hV' _).mp hx
     exact Ideal.pow_right_mono (i.ker_appLE_of_eq hV).le 2
@@ -243,11 +245,8 @@ private theorem exists_conormalHom_app_eq (h : i' ≫ p = i) (hW : IsAffineOpen 
   obtain ⟨a, ha, hab⟩ := KaehlerDifferential.exists_mem_ker_sub_algebraMap_mem_ker_sq
     (appLE_surjective_of_eq hW hWc hV) hb (e.injective ((he _).trans (hy.trans (map_zero e).symm)))
   have ha' : a ∈ RingHom.ker (i.app W).hom := (i.ker_appLE_of_eq hV).le ha
-  have hpa : p.appLE W W' hWW' a ∈ RingHom.ker (i'.app W').hom := by
-    rw [← i'.ker_appLE_of_eq hV']
-    exact (appLE_appLE_of_comp_eq h hWW' hV'.le hV.le a).trans ha
   refine ⟨i.conormalMk W V hV.le ⟨a, ha'⟩, ?_⟩
-  rw [conormalHom_app_conormalMk_appLE h hWW' hV.le hV'.le _ hpa]
+  rw [conormalHom_app_conormalMk_appLE h hWW' hV.le hV'.le _]
   refine (sub_eq_zero.mp ?_).symm
   rw [← map_sub]
   exact (conormalMk_eq_zero_iff_of_eq hW' hWc' hV' _).mpr

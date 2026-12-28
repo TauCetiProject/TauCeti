@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.Basi
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.LocallyConstantRank
 import TauCeti.AlgebraicGeometry.Modules.Sections
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
+import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 import TauCeti.RingTheory.Kaehler.BaseChange
 
 /-!
@@ -63,9 +64,11 @@ base canonical line.
 * `TauCeti.AlgebraicGeometry.detCotangentIso`: the same comparison in locally constant rank,
   between the determinants `FiniteLocallyFreeSheaf.det` that define the canonical line;
 * `AlgebraicGeometry.Scheme.Hom.shortExact_pullbackCotangentMap`: the pullback of the cotangent
-  sequence along any morphism is short exact, and
-  `AlgebraicGeometry.Scheme.Hom.isVectorBundleOfRank_pullback_cokernel_cotangentMap`: the rank of
-  the pullback of `Ω_{X/Y}`.
+  sequence along any morphism is short exact;
+* `TauCeti.AlgebraicGeometry.isVectorBundleOfRank_cokernel_cotangentMap`: `Ω_{X/Y}` has rank `r`
+  when `f` is smooth of relative dimension `r`, and
+  `AlgebraicGeometry.Scheme.Hom.isVectorBundleOfRank_pullback_cokernel_cotangentMap`: the same for
+  its pullback along any morphism.
 
 ## References
 
@@ -169,6 +172,33 @@ theorem isFiniteLocallyFree_cokernel_cotangentMap :
     have : Algebra.Smooth Γ(Y, V) Γ(X, U) := HasRingHomProperty.appLE @Smooth f ‹_› V U hUV
     let e := cotangentCokernelSectionsEquiv R f V U hUV
     exact ⟨Module.Finite.equiv e, Module.Projective.of_equiv e⟩
+
+omit [Smooth f] in
+/-- For a morphism `f` smooth of relative dimension `r`, the sheaf of relative differentials
+`Ω_{X/Y}`, the cokernel of the cotangent map, is a vector bundle of rank `r`. Smoothness of `X` and
+`Y` over `Spec R` is not needed. -/
+theorem isVectorBundleOfRank_cokernel_cotangentMap (r : ℕ) [SmoothOfRelativeDimension r f] :
+    Scheme.Modules.isVectorBundleOfRank X r (cokernel (cotangentMap R f)) := by
+  have := SmoothOfRelativeDimension.smooth r f
+  refine Scheme.Modules.isVectorBundleOfRank_iff.mpr
+    ⟨isFiniteLocallyFree_cokernel_cotangentMap R f,
+      (FiniteLocallyFreeSheaf.isConstantRank_iff _ r).mpr fun x ↦ ?_⟩
+  -- Around `x`, the sections are the Kähler differentials of a standard smooth algebra of relative
+  -- dimension `r`, which are free of rank `r`.
+  obtain ⟨V, hV, U, hU, hx, e, hf⟩ :=
+    SmoothOfRelativeDimension.exists_isStandardSmoothOfRelativeDimension (n := r) (f := f) x
+  let : Algebra Γ(Y, V) Γ(X, U) := (f.appLE V U e).hom.toAlgebra
+  have : Algebra.IsStandardSmoothOfRelativeDimension r Γ(Y, V) Γ(X, U) := hf
+  have : Algebra.IsStandardSmooth Γ(Y, V) Γ(X, U) :=
+    Algebra.IsStandardSmoothOfRelativeDimension.isStandardSmooth r
+  have : Nonempty U := ⟨⟨x, hx⟩⟩
+  let b := Module.Free.chooseBasis Γ(X, U) Ω[Γ(X, U)⁄Γ(Y, V)]
+  rw [FiniteLocallyFreeSheaf.rank_apply_eq_natCard_of_basis_sections
+      ⟨_, isFiniteLocallyFree_cokernel_cotangentMap R f⟩ hU hx
+      (b.map (cotangentCokernelSectionsEquiv R f ⟨V, hV⟩ ⟨U, hU⟩ e)),
+    Nat.card, b.mk_eq_rank'',
+    Algebra.IsStandardSmoothOfRelativeDimension.rank_kaehlerDifferential r,
+    Cardinal.toNat_natCast]
 
 /-- The sheaf of relative differentials `Ω_{X/Y}` of a smooth morphism `f`, the cokernel of the
 cotangent map `f^* Ω_{Y/R} ⟶ Ω_{X/R}`, as a finite locally free sheaf. -/
@@ -369,10 +399,19 @@ theorem shortExact_pullbackCotangentMap [Smooth p] (h : i' ≫ p = i) :
   · simp
 
 variable (p) in
+/-- Let `p : Y' ⟶ Y` be smooth of relative dimension `r`. The pullback of `Ω_{Y'/Y}` along any
+morphism `i' : X ⟶ Y'` is a vector bundle of rank `r`. -/
+theorem isVectorBundleOfRank_pullback_cokernel_cotangentMap (i' : X ⟶ Y') (r : ℕ)
+    [SmoothOfRelativeDimension r p] :
+    isVectorBundleOfRank X r
+      ((Scheme.Modules.pullback i').obj (cokernel (cotangentMap R p))) :=
+  Scheme.Modules.isVectorBundleOfRank_pullback i' (isVectorBundleOfRank_cokernel_cotangentMap R p r)
+
+variable (p) in
 /-- Let `p : Y' ⟶ Y` be a smooth morphism between schemes smooth over `Spec R`, of relative
 dimensions `n + r` and `n`. The pullback of `Ω_{Y'/Y}` to `X` is a vector bundle of rank `r`. -/
-theorem isVectorBundleOfRank_pullback_cokernel_cotangentMap (i' : X ⟶ Y') [Smooth p] {n r m : ℕ}
-    [SmoothOfRelativeDimension n (Y ↘ Spec (.of R))]
+theorem isVectorBundleOfRank_pullback_cokernel_of_add_eq (i' : X ⟶ Y') [Smooth p]
+    {n r m : ℕ} [SmoothOfRelativeDimension n (Y ↘ Spec (.of R))]
     [SmoothOfRelativeDimension m (Y' ↘ Spec (.of R))] (h : n + r = m) :
     isVectorBundleOfRank X r
       ((Scheme.Modules.pullback i').obj (cokernel (cotangentMap R p))) := by

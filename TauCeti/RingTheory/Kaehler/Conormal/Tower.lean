@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Smooth.Basic
 import Mathlib.RingTheory.Extension.ExtendScalars
 import Mathlib.RingTheory.Smooth.Kaehler
+import TauCeti.RingTheory.Ideal.Cotangent.Smooth
 
 /-!
 # Conormal modules of a quotient of a smooth algebra over a ring with the same quotient
@@ -22,9 +23,10 @@ right exact, and it is exact when `P` is formally smooth over `A`. Geometrically
 subscheme of `Spec A` which lifts to a closed subscheme of the smooth `Spec A`-scheme `Spec P`. This
 file states the three parts of the exactness for elements of the ideals `I` and `J`.
 
-The first two parts are deduced from Mathlib's results on the first homology `H¹` of the naive
-cotangent complex, for the extensions `A → B` and `P → B` of the `A`-algebra `B`: that of `A → B` is
-`I/I²`, and that of `P → B` is the kernel of `J/J² → B ⊗[P] Ω[P⁄A]`.
+Exactness on the left is `Ideal.mapCotangent_injective_of_formallySmooth` for the lift
+`P → B ≅ A ⧸ I`. Exactness in the middle is deduced from Mathlib's results on the first homology
+`H¹` of the naive cotangent complex, for the extensions `A → B` and `P → B` of the `A`-algebra `B`:
+that of `A → B` is `I/I²`, and that of `P → B` is the kernel of `J/J² → B ⊗[P] Ω[P⁄A]`.
 
 ## Main results
 
@@ -74,23 +76,26 @@ theorem mem_ker_sq_of_algebraMap_mem_ker_sq [Algebra.FormallySmooth A P]
     (hf : Function.Surjective (algebraMap A B)) {a : A}
     (ha : algebraMap A P a ∈ RingHom.ker (algebraMap P B) ^ 2) :
     a ∈ RingHom.ker (algebraMap A B) ^ 2 := by
-  have hfP := surjective_algebraMap_of_tower P hf
-  let f := extensionHom P hf hfP
-  -- `H¹` does not depend on the formally smooth extension.
-  have hinj : Function.Injective (H1Cotangent.map f) := by
-    have h := (H1Cotangent.equivOfFormallySmooth (extension A hf) (extension A hfP)).injective
-    rwa [← LinearEquiv.coe_toLinearMap, H1Cotangent.equivOfFormallySmooth_toLinearMap f] at h
-  have haI : a ∈ (extension A hf).ker := by
-    have h : algebraMap P B (algebraMap A P a) = 0 := Ideal.pow_le_self two_ne_zero ha
-    rwa [← IsScalarTower.algebraMap_apply] at h
-  -- The class of `a` lies in `H¹`, since `da = 0` in `Ω[A⁄A]`.
-  have hd : (extension A hf).cotangentComplex (.mk ⟨a, haI⟩) = 0 := by
-    rw [cotangentComplex_mk]
-    exact (congrArg _ ((D A A).map_algebraMap a)).trans (tmul_zero _ _)
-  refine (Cotangent.mk_eq_zero_iff (P := extension A hf) ⟨a, haI⟩).mp ?_
-  refine congrArg Subtype.val (hinj (a₁ := ⟨.mk ⟨a, haI⟩, hd⟩) (a₂ := 0) ?_)
-  rw [map_zero]
-  exact Subtype.ext ((Cotangent.mk_eq_zero_iff (P := extension A hfP) _).mpr ha)
+  have hle : RingHom.ker (algebraMap A B) ≤
+      (RingHom.ker (algebraMap P B)).comap (Algebra.ofId A P) := fun x hx ↦ by
+    rwa [Ideal.mem_comap, RingHom.coe_coe, Algebra.ofId_apply, RingHom.mem_ker,
+      ← IsScalarTower.algebraMap_apply]
+  have haI : a ∈ RingHom.ker (algebraMap A B) := by
+    rw [RingHom.mem_ker, IsScalarTower.algebraMap_apply A P B]
+    exact Ideal.pow_le_self two_ne_zero ha
+  -- `P → B ≅ A ⧸ I` lifts the closed immersion `Spec (A ⧸ I) → Spec A` to `Spec P`.
+  let e := RingHom.quotientKerEquivOfSurjective hf
+  have hσ : (e.symm.toRingHom.comp (algebraMap P B)).comp (algebraMap A P) =
+      Ideal.Quotient.mk (RingHom.ker (algebraMap A B)) := by
+    rw [RingHom.comp_assoc, ← IsScalarTower.algebraMap_eq]
+    exact RingHom.quotientKerEquivOfSurjective_symm_comp hf
+  have h := Ideal.mapCotangent_injective_of_formallySmooth (Algebra.ofId A P)
+    (RingHom.formallySmooth_algebraMap.mpr ‹_›) hle _ hσ fun x hx ↦ by
+      rw [RingHom.mem_ker, RingHom.comp_apply, RingHom.mem_ker.mp hx, map_zero]
+  rw [← Ideal.toCotangent_eq_zero _ ⟨a, haI⟩]
+  refine h ?_
+  rw [map_zero, Ideal.mapCotangent_toCotangent, Ideal.toCotangent_eq_zero]
+  exact ha
 
 /-- Let `A → P → B` with `A → B` surjective. If `x` lies in `J = ker (P → B)` and
 `1 ⊗ dx = 0` in `B ⊗[P] Ω[P⁄A]`, then `x` is congruent modulo `J²` to the image of an element of

@@ -57,8 +57,7 @@ private theorem pullbackSectionsLE_d_mul {W : Y.Opens} {V : X.Opens} (hV : V ≤
         ((Y.universalDerivation R).d (X := op W) f) := by
   let φ := i.pullbackSectionsLE (Y.relativeDifferentials R) W V hV
   let d : Γ(Y, W) →+ Γ(Y.relativeDifferentials R, W) := (Y.universalDerivation R).d (X := op W)
-  have h0 : i.appLE W V hV f = 0 :=
-    (congrArg (X.presheaf.map _) hf).trans (map_zero (X.presheaf.map _).hom)
+  have h0 : i.appLE W V hV f = 0 := i.appLE_eq_zero_of_mem_ker_app hV hf
   have hd : d (a * f) = a • d f + f • d a := (Y.universalDerivation R).d_mul (X := op W) a f
   refine (congrArg φ hd).trans ?_
   rw [map_add, φ.map_smulₛₗ, φ.map_smulₛₗ]
