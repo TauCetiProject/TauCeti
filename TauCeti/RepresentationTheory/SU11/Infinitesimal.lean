@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.SU11.ImaginaryAngle
 public import TauCeti.RepresentationTheory.SU11.PrincipalSeries
 import TauCeti.Analysis.Calculus.ContinuousMap.Basic
 import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Recurrences
-import TauCeti.RepresentationTheory.SU11.MatrixElement
+import TauCeti.RepresentationTheory.SU11.MatrixElement.Basic
 
 /-!
 # Infinitesimal operators of the principal series of `SU(1,1)`
