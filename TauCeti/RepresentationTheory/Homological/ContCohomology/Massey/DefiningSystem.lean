@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Order.Interval.Finset.Fin
-public import Mathlib.Topology.Defs.Basic
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import TauCeti.Data.Fin.Basic
 
 /-!
@@ -118,7 +118,95 @@ theorem adjacent_mul (D : DefiningSystem Γ R n χ) (hn : 2 ≤ n) (i : Fin n) (
     (Fin.not_castSucc_eq_zero_and_succ_eq_last hn i) g h
   rwa [hIoo, Finset.sum_empty, add_zero, D.entry_castSucc_succ] at this
 
+/-- At length one the sole input fills the corner and need only be continuous. -/
+theorem nonempty_one {ψ : Fin 1 → Γ → R} (hψ : Continuous (ψ 0)) :
+    Nonempty (DefiningSystem Γ R 1 ψ) := by
+  refine ⟨⟨fun i j ↦ if i < j then ψ 0 else 0, ?_, ?_, ?_, ?_⟩⟩
+  · intro i j
+    split
+    · exact hψ
+    · exact continuous_const
+  · intro i
+    rw [ite_eq_left (Fin.castSucc_lt_succ (i := i)), Subsingleton.elim i 0]
+  · intro i j hij hc
+    exact (hc (by revert i j; decide)).elim
+  · intro i j hij
+    exact ite_eq_right (not_lt.mpr (hij.resolve_right (by simp)))
+
+/-- At length one the sum defining the value is empty. -/
+@[simp high]
+theorem value_one {ψ : Fin 1 → Γ → R} (D : DefiningSystem Γ R 1 ψ) : D.value = 0 := by
+  funext ⟨g, h⟩
+  rw [value_apply, show Finset.Ioo (0 : Fin 2) (Fin.last 1) = ∅ by decide,
+    Finset.sum_empty, neg_zero, Pi.zero_apply]
+
+variable {ψ : Fin 2 → Γ → R}
+
+/-- Two inputs leave no choices for intermediate cochains. -/
+instance : Subsingleton (DefiningSystem Γ R 2 ψ) where
+  allEq D E := by
+    apply DefiningSystem.ext
+    funext i j
+    by_cases h : j ≤ i ∨ (i = 0 ∧ j = Fin.last 2 ∧ 2 ≤ 2)
+    · rw [D.entry_eq_zero _ _ h, E.entry_eq_zero _ _ h]
+    obtain ⟨k, rfl, rfl⟩ : ∃ k : Fin 2, i = k.castSucc ∧ j = k.succ := by
+      revert i j
+      decide
+    simp
+
+/-- The two-input cochain has Kraines' minus sign. -/
+@[simp high]
+theorem value_two (D : DefiningSystem Γ R 2 ψ) (g h : Γ) :
+    D.value (g, h) = -(ψ 0 g * ψ 1 h) := by
+  have h01 : D.entry 0 1 = ψ 0 := D.entry_castSucc_succ 0
+  have h12 : D.entry 1 (Fin.last 2) = ψ 1 := D.entry_castSucc_succ 1
+  rw [value_apply, show Finset.Ioo (0 : Fin 3) (Fin.last 2) = {1} by decide,
+    Finset.sum_singleton, h01, h12]
+
 end DefiningSystem
+
+section Comap
+
+namespace DefiningSystem
+
+variable {Γ Δ : Type*} [Monoid Γ] [TopologicalSpace Γ] [Monoid Δ] [TopologicalSpace Δ]
+  {R : Type*} [Ring R] [TopologicalSpace R] {n : ℕ} {χ : Fin n → Γ → R}
+
+/-- Pull a defining system back along a continuous homomorphism, entry by entry. -/
+def comap (D : DefiningSystem Γ R n χ) (φ : Δ →ₜ* Γ) :
+    DefiningSystem Δ R n (fun i ↦ χ i ∘ φ) where
+  entry i j := D.entry i j ∘ φ
+  continuous_entry i j := (D.continuous_entry i j).comp φ.continuous
+  entry_castSucc_succ i := by rw [D.entry_castSucc_succ]
+  entry_mul i j hij hc g h := by
+    simp only [Function.comp_apply, map_mul, D.entry_mul i j hij hc]
+  entry_eq_zero i j h := by rw [D.entry_eq_zero i j h]; rfl
+
+@[simp]
+theorem comap_entry (D : DefiningSystem Γ R n χ) (φ : Δ →ₜ* Γ) (i j : Fin (n + 1)) :
+    (D.comap φ).entry i j = D.entry i j ∘ φ := (rfl)
+
+/-- Pullback of systems commutes with the value cochain. -/
+theorem value_comap (D : DefiningSystem Γ R n χ) (φ : Δ →ₜ* Γ) (g h : Δ) :
+    (D.comap φ).value (g, h) = D.value (φ g, φ h) := by
+  simp only [value_apply, comap_entry, Function.comp_apply]
+
+@[simp]
+theorem comap_id (D : DefiningSystem Γ R n χ) :
+    D.comap (ContinuousMonoidHom.id Γ) = D := by
+  ext i j g
+  simp
+
+@[simp]
+theorem comap_comap {Λ : Type*} [Monoid Λ] [TopologicalSpace Λ]
+    (D : DefiningSystem Γ R n χ) (φ : Δ →ₜ* Γ) (ρ : Λ →ₜ* Δ) :
+    (D.comap φ).comap ρ = D.comap (φ.comp ρ) := by
+  ext i j g
+  simp
+
+end DefiningSystem
+
+end Comap
 
 variable {Γ : Type*} [Mul Γ] [TopologicalSpace Γ] {R : Type*} [Ring R] [TopologicalSpace R]
   {n : ℕ}

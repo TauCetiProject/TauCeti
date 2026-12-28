@@ -5,22 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Finite.Defs
+public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Functor.FullyFaithful
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import Mathlib.CategoryTheory.Retract
+import Mathlib.Data.Fintype.EquivFin
 
 /-!
 # Retracts
 
 This module extends `Mathlib.CategoryTheory.Retract` with two composition lemmas, the
-vanishing of morphisms from a retract, and the reflection of retracts along a fully faithful
-functor.
+vanishing of morphisms from a retract, the finiteness of the endomorphisms of a retract, and the
+reflection of retracts along a fully faithful functor.
 
 * `CategoryTheory.Retract.r_comp_i_idempotent`: the ambient idempotence equation of a retract.
 * `CategoryTheory.Retract.preimage_comp_preimage`: composition of preimages of transition maps
   between objects in the image of a fully faithful functor that share a common retract.
 * `CategoryTheory.Retract.hom_eq_zero`: if every morphism from `Y` to `Z` vanishes, then so does
   every morphism to `Z` from a retract of `Y`.
+* `CategoryTheory.Retract.finite_end`: a retract of an object with finitely many endomorphisms has
+  finitely many endomorphisms.
 * `CategoryTheory.Functor.FullyFaithful.preimageRetract`: if `G.obj X` is a retract of `G.obj Y`
   for a fully faithful `G`, then `X` is a retract of `Y`.
 -/
@@ -51,6 +56,13 @@ of `Y`. -/
 theorem hom_eq_zero [HasZeroMorphisms C] {X Y Z : C} (r : Retract X Y) (h : ∀ φ : Y ⟶ Z, φ = 0)
     (φ : X ⟶ Z) : φ = 0 :=
   zero_of_epi_comp r.r (h (r.r ≫ φ))
+
+/-- A retract `X` of an object `Y` with finitely many endomorphisms has finitely many endomorphisms:
+`φ ↦ r.r ≫ φ ≫ r.i` embeds `End X` into `End Y`. -/
+theorem finite_end {X Y : C} (r : Retract X Y) [Finite (End Y)] : Finite (End X) := by
+  refine Finite.of_injective (fun φ : End X ↦ (End.of (r.r ≫ φ.asHom ≫ r.i) : End Y))
+    fun φ ψ h ↦ End.ext ?_
+  simpa using congr(r.i ≫ ($h).asHom ≫ r.r)
 
 end CategoryTheory.Retract
 

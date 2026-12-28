@@ -136,12 +136,8 @@ theorem baseChangeHopfIdeal_identityComponentHopfIdeal :
   · -- The identity component has connected spectrum and the counit as a rational point, so it is
     -- geometrically connected: the quotient morphism onto its base change kills the ideal of the
     -- identity component of the base change.
-    have : ConnectedSpace (PrimeSpectrum (quotient A I)) := by
-      -- Expose the quotient carrier of the bundled Hopf algebra.
-      change ConnectedSpace (PrimeSpectrum
-        (A ⧸ (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := A)).toIdeal))
-      rw [HopfAlgebra.identityComponentHopfIdeal_toIdeal]
-      exact PrimeSpectrum.connectedSpace_quotient_connectedComponentIdeal _
+    have : ConnectedSpace (PrimeSpectrum (quotient A I)) :=
+      HopfAlgebra.connectedSpace_quotient_identityComponentHopfIdeal (k := k) (H := A)
     have : ConnectedSpace (PrimeSpectrum (baseChange (K := K) (quotient A I))) :=
       ((geometricallyConnectedCommHopfAlgProperty.of_connectedSpace k (quotient A I)).baseChange
         k K _).connectedSpace

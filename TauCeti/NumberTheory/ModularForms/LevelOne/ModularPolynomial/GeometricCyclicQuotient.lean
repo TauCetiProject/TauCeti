@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Quotient.Basic
-public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.CyclicIsogeny
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SubgroupQuotient.EllipticCurve
+public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.Cyclic.Isogeny
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.PointHom.Kernel
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Quotient.WeierstrassIsogeny
 
@@ -32,9 +33,7 @@ theorem aevalAeval_j_toEllipticCurveGeom_modularPolynomial {K : Type u} [Field K
     {E : EllipticCurveGeom (Spec (.of K))} {I : E.carrier.IdealSheafData} {N : ℕ} [NeZero N]
     (Q : E.SubgroupQuotient I) (h : E.IsCyclicSubgroup I N) :
     aevalAeval ((Scheme.ΓSpecIso (.of K)).hom E.j)
-      ((Scheme.ΓSpecIso (.of K)).hom
-        (Q.toEllipticCurveGeom Q.nonempty_pointedWeierstrassAtlas_of_field).j)
-      (modularPolynomial N) = 0 := by
+      ((Scheme.ΓSpecIso (.of K)).hom Q.toEllipticCurveGeom.j) (modularPolynomial N) = 0 := by
   classical
   let L := AlgebraicClosure K
   let i := CommRingCat.ofHom (algebraMap K L)
@@ -43,7 +42,6 @@ theorem aevalAeval_j_toEllipticCurveGeom_modularPolynomial {K : Type u} [Field K
   have h' := h.comap hg (by simp)
   let Q' := h'.quotient
   have hj := Q.appTop_j_toEllipticCurveGeom hg (by simp) Q'
-    Q.nonempty_pointedWeierstrassAtlas_of_field Q'.nonempty_pointedWeierstrassAtlas_of_field
   have hmap (x : Γ(Spec (.of K), ⊤)) :
       (algebraMap K L).toIntAlgHom ((Scheme.ΓSpecIso (.of K)).hom x) =
         (Scheme.ΓSpecIso (.of L)).hom (f.appTop x) :=

@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 
 /-!
 # Moments of finite sums with a common coefficient law
@@ -80,10 +81,6 @@ theorem lawNorm_eq_zero_of_eLpNorm_eq_zero (ht : t ≠ 0) (h : eLpNorm id t ν =
   filter_upwards [Measure.ae_pi_of_ae fun _ : ι ↦ (eLpNorm_eq_zero_iff ht).1 h] with z hz
   simp_all
 
-end
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-
 /-- The zero tuple has random norm zero at every exponent. -/
 @[simp]
 theorem lawNorm_zero : lawNorm ν s (0 : ι → E) = 0 := by
@@ -94,13 +91,12 @@ theorem lawNorm_zero : lawNorm ν s (0 : ι → E) = 0 := by
 theorem lawNorm_smul (c : 𝕜) (x : ι → E) :
     lawNorm ν s (c • x) = ‖c‖ₑ * lawNorm ν s x := by
   simp_rw [lawNorm_def, Pi.smul_apply, smul_comm _ c, ← Finset.smul_sum]
-  exact eLpNorm_const_smul c _ s _
+  exact eLpNorm_const_smul' c _ s _
 
 /-- Negating a tuple preserves its random norm. -/
 @[simp]
 theorem lawNorm_neg (x : ι → E) : lawNorm ν s (-x) = lawNorm ν s x := by
-  simp_rw [lawNorm_def, Pi.neg_apply, smul_neg, Finset.sum_neg_distrib]
-  exact eLpNorm_neg _ s _
+  rw [← neg_one_smul 𝕜 x, lawNorm_smul, eNorm_neg, eNorm_one, one_mul]
 
 /-- The random norm satisfies the triangle inequality at moments at least one. -/
 theorem lawNorm_add_le (hs : 1 ≤ s) (x y : ι → E) :
@@ -112,6 +108,10 @@ theorem lawNorm_add_le (hs : 1 ≤ s) (x y : ι → E) :
 @[simp]
 theorem lawNorm_of_isEmpty [IsEmpty ι] (x : ι → E) : lawNorm ν s x = 0 := by
   simp [lawNorm_def]
+
+end
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 /-- Increasing the moment exponent increases the random norm on a probability space. -/
 theorem lawNorm_mono_exponent [IsProbabilityMeasure ν] (hst : s ≤ t) (x : ι → E) :
@@ -153,6 +153,19 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.lawNorm_single [DecidableEq ι
   exact eLpNorm_comp_measurePreserving hν (measurePreserving_eval (fun _ : ι ↦ ν) i)
 
 variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
+
+/-- At every moment at least one, including infinity, the random norm of a tuple is at most the
+scalar moment of the coefficient law times the sum of the norms of the vectors. Neither
+symmetry nor finiteness of the scalar moment is assumed. -/
+theorem lawNorm_le_eLpNorm_mul_sum_eNorm [IsProbabilityMeasure ν] (hs : 1 ≤ s)
+    (x : ι → E) :
+    lawNorm ν s x ≤ eLpNorm id s ν * ∑ i, ‖x i‖ₑ := by
+  classical
+  calc
+    lawNorm ν s x = lawNorm ν s (∑ i, Pi.single i (x i)) := by rw [Finset.univ_sum_single]
+    _ ≤ ∑ i, lawNorm ν s (Pi.single i (x i)) :=
+      Finset.le_sum_of_subadditive _ lawNorm_zero.le (lawNorm_add_le hs) _ _
+    _ = _ := by simp_rw [measurable_id.aestronglyMeasurable.lawNorm_single, Finset.mul_sum]
 
 /-- Over an index type with at most one element, the random norm is the scalar moment
 times the norm of the vector at any coordinate, for every coefficient law. -/

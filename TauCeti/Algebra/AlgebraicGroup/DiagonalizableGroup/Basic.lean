@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Defs
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
+import TauCeti.Algebra.Group.Hom.Lift
 
 /-!
 # The diagonalizable group and its character functor of points
@@ -42,6 +43,9 @@ by `AddMonoidAlgebra.toMultiplicativeAlgEquiv`.
   characters `G →* Aˣ`.
 * `TauCeti.DiagonalizableGroup.pointsMulEquiv`: the same equivalence as a multiplicative
   equivalence from the convolution group of points to the character group.
+* `TauCeti.DiagonalizableGroup.mem_mrange_mapValue_iff_forall_pointsMulEquiv`: for an
+  injective `A → B`, a point over `B` comes from a point over `A` exactly when its values at the
+  characters are images of units of `A`.
 * `TauCeti.DiagonalizableGroup.pointsMulEquiv_toConv_id_apply_coe`: for commutative `X`, the
   identity point of `D(X)` is the universal character `w ↦ single w 1`.
 * `TauCeti.DiagonalizableGroup.charOfPoint_ofAdd_one`: the bridge from the
@@ -199,6 +203,23 @@ theorem pointsMulEquiv_mapValue (φ : A →ₐ[R] B)
       (Units.map φ.toMonoidHom).comp
         (pointsMulEquiv (R := R) (A := A) (G := G) f) := by
   rw [pointsMulEquiv_apply, pointsMulEquiv_apply, charOfPoint_mapValue]
+
+/-- For an injective homomorphism `φ` of value algebras, a point of `D(G)` comes from a point valued
+in the source of `φ` exactly when its value at every character is the image of a unit. -/
+theorem mem_mrange_mapValue_iff_forall_pointsMulEquiv {φ : A →ₐ[R] B} (hφ : Function.Injective φ)
+    {f : WithConv (MonoidAlgebra R G →ₐ[R] B)} :
+    f ∈ MonoidHom.mrange (AlgHom.mapValue (H := MonoidAlgebra R G) φ) ↔
+      ∀ g, ∃ a : Aˣ, φ a = pointsMulEquiv f g := by
+  constructor
+  · rintro ⟨p, rfl⟩ g
+    exact ⟨pointsMulEquiv p g, by simp⟩
+  · intro h
+    -- Lift the character of `f` along the injective homomorphism of units.
+    have h' (g : G) : pointsMulEquiv f g ∈ Set.range (Units.map φ.toMonoidHom) :=
+      (h g).imp fun a ha ↦ Units.ext ha
+    refine ⟨pointsMulEquiv.symm ((pointsMulEquiv f).codLift _ (Units.map_injective hφ) h'),
+      pointsMulEquiv.injective ?_⟩
+    rw [pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply, MonoidHom.comp_codLift]
 
 /-- The inverse multiplicative equivalence sends a character to the point extending it. -/
 @[simp]

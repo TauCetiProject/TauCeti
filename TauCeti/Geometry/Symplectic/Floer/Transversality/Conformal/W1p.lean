@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.WeakCokernel
 import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.MeasureTheory.Function.Lp.Dual.SupSpan
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # Hamiltonian variations and the cokernel of the linearized Floer operator on `W^{1,p}`
@@ -42,6 +43,12 @@ over any nonempty open subset `O` of `U`, detect the whole cokernel of `D_u` on 
   finitely many variations suffice
   (`exists_finset_subset_conformalHamiltonianVariationsOn_range_sup_span_eq_top`), all in the
   namespace `TauCeti.SymplecticForm`.
+* **Sections supported off a null set.** The range of `D_u` may be replaced by any closed subspace
+  of finite codimension containing `D_u ξ` for the test sections `ξ` supported in a connected open
+  set `Ω ⊆ U` of full measure, such as the complement of finitely many points
+  (`sup_span_conformalHamiltonianVariationsOn_eq_top_of_forall_toW1p_mem`, in the same namespace).
+  This gives the surjectivity of the universal operator, `D_u` together with the Hamiltonian
+  variations, under side conditions at these points.
 * **Finitely many variations and their classes.** Equivalently, there are smooth variations
   `δK₁, …, δKₙ` of compact support in `W` whose classes `dᵢ` of `-ρ^(-1/2) X_{δKᵢ}(u)` span
   `Lᵖ(U, ρ ds dt; V)` together with the range of `D_u`
@@ -170,32 +177,30 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {ω : SymplecticForm V} {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} {J : ℝ × ℝ → V → V →L[ℝ] V}
   {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- **Cokernel elements are weak cokernel elements on `U`.** A covector field `η` annihilating the
-range of `D_u : W^{1,p}_0(U, V) → Lᵖ(U, ρ ds dt; V)` for the area measure gives, against Lebesgue
-measure, the covector field `√ρ η` annihilating `D_u ξ` for every smooth map `ξ` with compact
-support in `U`: on the orthonormal jet of `ξ`, `D_u` is `ρ^(-1/2) D_u ξ`. -/
+/-- **Cokernel elements are weak cokernel elements.** A covector field `η` annihilating `D_u ξ`,
+for a test section `ξ` in `U`, for the area measure gives, against Lebesgue measure, the covector
+field `√ρ η` annihilating the linearized Floer operator on `ξ`: on the orthonormal jet of `ξ`,
+`D_u` is `ρ^(-1/2) D_u ξ`. -/
 private theorem integral_sqrt_smul_floerLinearization_eq_zero (hρ : IsWeight U ρ)
     (hM : MemLp (ω.floerConformalJetCoeff ρ J Ks Kt u) ∞ (areaMeasure U ρ))
-    {η : ℝ × ℝ → V →L[ℝ] ℝ}
-    (hη : ∀ x, ∫ z, η z (ω.floerConformalW1pOperator U ρ p J Ks Kt u x z) ∂areaMeasure U ρ = 0)
-    {ξ : ℝ × ℝ → V} (hξ : ContDiff ℝ (⊤ : ℕ∞) ξ) (hξc : HasCompactSupport ξ)
-    (hξU : tsupport ξ ⊆ U) :
+    {η : ℝ × ℝ → V →L[ℝ] ℝ} (ξ : testSection V U)
+    (hη : ∫ z, η z (ω.floerConformalW1pOperator U ρ p J Ks Kt u (toW1p p hρ ξ) z)
+      ∂areaMeasure U ρ = 0) :
     ∫ z, (√(ρ z) • η z) (ω.floerLinearization J Ks Kt u ξ z) = 0 := by
-  set ξ' : testSection V U :=
-    ⟨ξ, mem_testSection_iff.2 ⟨hξ.of_le (WithTop.coe_le_coe.2 le_top), hξc, hξU⟩⟩
   rw [integral_sqrt_smul_apply_eq_integral_areaMeasure hρ η fun z hz ↦
-    ω.floerLinearization_of_notMem_tsupport J Ks Kt u fun h ↦ hz (hξU h), ← hη (toW1p p hρ ξ')]
-  exact integral_congr_ae ((ω.floerConformalW1pOperator_toW1p_ae_eq (p := p) hρ hM ξ').mono
-    fun z hz ↦ by simp only [hz, ξ'])
+    ω.floerLinearization_of_notMem_tsupport J Ks Kt u fun h ↦
+      hz ((mem_testSection_iff.1 ξ.property).2.2 h), ← hη]
+  exact integral_congr_ae ((ω.floerConformalW1pOperator_toW1p_ae_eq (p := p) hρ hM ξ).mono
+    fun z hz ↦ by simp only [hz])
 
 omit [Fact (1 ≤ p)] in
 /-- **Annihilating the Hamiltonian variations.** A covector field `η` annihilating every
 Hamiltonian variation in `W` for the area measure gives, against Lebesgue measure, the covector
 field `√ρ η` annihilating the change of the Floer operator under each smooth variation `δK` of
-compact support in `W` lying over an open set `O ⊆ U` on which `u` is `C²` and `K_s` is `C³` along
-`u`. -/
+compact support in `W` lying over an open set `O ⊆ U`, when `u` is `C²` on `U` and `K_s` is `C³`
+along `u` over `O`. -/
 private theorem integral_sqrt_smul_floerOperator_add_sub_eq_zero (hρ : IsWeight U ρ)
-    {O : Set (ℝ × ℝ)} (hOU : O ⊆ U) (hKs : ∀ z ∈ U, ContDiffAt ℝ 3 (uncurry Ks) (z, u z))
+    {O : Set (ℝ × ℝ)} (hOU : O ⊆ U) (hKs : ∀ z ∈ O, ContDiffAt ℝ 3 (uncurry Ks) (z, u z))
     (hu : ∀ z ∈ U, ContDiffAt ℝ 2 u z) {W : Set ((ℝ × ℝ) × V)} {η : ℝ × ℝ → V →L[ℝ] ℝ}
     (hη : ∀ g ∈ ω.conformalHamiltonianVariationsOn U ρ p u W,
       ∫ z, η z (g z) ∂areaMeasure U ρ = 0)
@@ -210,7 +215,7 @@ private theorem integral_sqrt_smul_floerOperator_add_sub_eq_zero (hρ : IsWeight
     (fun z hz ↦ (hu z hz).continuousAt.continuousWithinAt) p
   -- The change of the Floer operator is `-X_{δK}(u)`, which vanishes outside `U`.
   have hF := ω.floerOperator_add_sub_floerOperator_of_tsupport_subset J Ks Kt u
-    (fun z hz ↦ ((hKs z (hOU hz)).differentiableAt (by norm_num)).comp (u z)
+    (fun z hz ↦ ((hKs z hz).differentiableAt (by norm_num)).comp (u z)
       ((differentiableAt_const z).prodMk differentiableAt_id)) hδK1
     (h₃.trans inter_subset_right)
   simp_rw [hF]
@@ -219,6 +224,57 @@ private theorem integral_sqrt_smul_floerOperator_add_sub_eq_zero (hρ : IsWeight
         neg_zero],
     ← hη _ (toLp_mem_conformalHamiltonianVariationsOn h₁ h₂ (h₃.trans inter_subset_left) hX)]
   exact integral_congr_ae (hX.coeFn_toLp.mono fun z hz ↦ by simp only [hz, smul_neg])
+
+/-- **Hamiltonian variations span the cokernel of the operator on test sections off a null set.**
+Let `V` be a finite-dimensional uniformly convex real normed space with a symplectic form `ω`, let
+`U` be an open set with a conformal weight `ρ`, and let `1 < p < ∞`. Let `Ω ⊆ U` be open and
+connected with `U \ Ω` a null set, such as the complement of finitely many points of a connected
+`U`. Let `u` be `C²` on `U`, let `J` be `C²` with `J(z, u z)² = -1` and the Hamiltonians `K_s`,
+`K_t` be `C³` near the graph of `u` over `Ω`, and let the coefficient field of the linearized
+operator on conformal jets be essentially bounded for the area measure. Let `S` be a closed
+subspace of `Lᵖ(U, ρ ds dt; V)` of finite codimension containing `D_u ξ` for every test section `ξ`
+supported in `Ω`. Let `W` be a neighbourhood of the graph of `u` over a nonempty open set `O ⊆ U`.
+Then `S` and the Hamiltonian variations `-ρ^(-1/2) X_{δK}(u)` supported in `W` span
+`Lᵖ(U, ρ ds dt; V)`. -/
+theorem sup_span_conformalHamiltonianVariationsOn_eq_top_of_forall_toW1p_mem
+    [UniformConvexSpace V] (hp : 1 < p) (hp_top : p ≠ ∞) (hρ : IsWeight U ρ)
+    {Ω : Set (ℝ × ℝ)} (hΩ : IsOpen Ω) (hΩc : IsPreconnected Ω) (hΩU : Ω ⊆ U)
+    (hUΩ : volume (U \ Ω) = 0) (hJ : ∀ z ∈ Ω, ContDiffAt ℝ 2 (uncurry J) (z, u z))
+    (hJJ : ∀ z ∈ Ω, J z (u z) ∘L J z (u z) = -ContinuousLinearMap.id ℝ V)
+    (hKs : ∀ z ∈ Ω, ContDiffAt ℝ 3 (uncurry Ks) (z, u z))
+    (hKt : ∀ z ∈ Ω, ContDiffAt ℝ 3 (uncurry Kt) (z, u z)) (hu : ∀ z ∈ U, ContDiffAt ℝ 2 u z)
+    (hM : MemLp (ω.floerConformalJetCoeff ρ J Ks Kt u) ∞ (areaMeasure U ρ))
+    {S : Submodule ℝ (Lp V p (areaMeasure U ρ))}
+    (hSc : IsClosed (S : Set (Lp V p (areaMeasure U ρ)))) (hSf : S.CoFG)
+    (hS : ∀ ξ : testSection V U, tsupport (ξ : ℝ × ℝ → V) ⊆ Ω →
+      ω.floerConformalW1pOperator U ρ p J Ks Kt u (toW1p p hρ ξ) ∈ S)
+    {O : Set (ℝ × ℝ)} (hO : IsOpen O) (hOne : O.Nonempty) (hOU : O ⊆ U)
+    {W : Set ((ℝ × ℝ) × V)} (hW : ∀ z ∈ O, W ∈ 𝓝 (z, u z)) :
+    S ⊔ Submodule.span ℝ (ω.conformalHamiltonianVariationsOn U ρ p u W) = ⊤ := by
+  -- As `S` is closed of finite codimension, it suffices that every covector field `η` in `L^{p'}`
+  -- of the area measure annihilating `S` and the variations vanishes.
+  refine Lp.sup_span_eq_top_of_forall_ae_eq_zero hp hp_top hSc hSf fun η hηS hηT ↦ ?_
+  -- Against Lebesgue measure the pairing is integration against `√ρ η`, locally `L^{p'}` on `U`.
+  have hη : MemLpLoc p.conjExponent U fun z ↦ √(ρ z) • η z :=
+    (memLpLoc_of_memLp_areaMeasure hρ (Lp.memLp η)).continuousOn_smul
+      (Real.continuous_sqrt.comp_continuousOn hρ.continuousOn)
+  -- The open set `O` meets `Ω`, since `U \ Ω` is a null set.
+  have hOΩ : (O ∩ Ω).Nonempty :=
+    hO.inter_nonempty_of_measure_sdiff_eq_zero hOne
+      (measure_mono_null (sdiff_subset_sdiff_left hOU) hUΩ)
+  have h0 := ae_eq_zero_of_integral_floerLinearization_of_integral_floerOperator_add_sub
+    hΩ hΩc hJ hJJ hKs hKt (fun z hz ↦ hu z (hΩU hz))
+    ((ENNReal.HolderConjugate.lt_top_iff_one_lt p p.conjExponent).1 hp_top.lt_top)
+    (hη.mono_set hΩU)
+    -- `√ρ η` is a weak cokernel element of the universal operator on `Ω`.
+    (fun ξ hξ hξc hξΩ ↦ integral_sqrt_smul_floerLinearization_eq_zero hρ hM
+      ⟨ξ, mem_testSection_iff.2 ⟨hξ.of_le (WithTop.coe_le_coe.2 le_top), hξc, hξΩ.trans hΩU⟩⟩
+      (hηS _ (hS _ hξΩ))) (hO.inter hΩ) hOΩ inter_subset_right
+    (fun z hz ↦ inter_mem (hW z hz.1) (((hO.inter hΩ).prod isOpen_univ).mem_nhds ⟨hz, mem_univ _⟩))
+    fun δK h₁ h₂ h₃ ↦ integral_sqrt_smul_floerOperator_add_sub_eq_zero hρ
+      (inter_subset_left.trans hOU) (fun z hz ↦ hKs z hz.2) hu hηT h₁ h₂ h₃
+  -- So `√ρ η`, hence `η`, vanishes almost everywhere on `U`, which carries the area measure.
+  exact hρ.ae_eq_zero_of_sqrt_smul_ae_restrict_eq_zero hUΩ h0
 
 /-- **The universal linearized Floer operator on `W^{1,p}` is onto.** Let `V` be a
 finite-dimensional uniformly convex real normed space, such as an inner product space, with a
@@ -245,27 +301,10 @@ theorem range_floerConformalW1pOperator_sup_span_conformalHamiltonianVariationsO
     {O : Set (ℝ × ℝ)} (hO : IsOpen O) (hOne : O.Nonempty) (hOU : O ⊆ U)
     {W : Set ((ℝ × ℝ) × V)} (hW : ∀ z ∈ O, W ∈ 𝓝 (z, u z)) :
     (ω.floerConformalW1pOperator U ρ p J Ks Kt u).range ⊔
-      Submodule.span ℝ (ω.conformalHamiltonianVariationsOn U ρ p u W) = ⊤ := by
-  -- The range of `D_u` is closed of finite codimension, so it suffices that every covector field
-  -- `η` in `L^{p'}` of the area measure annihilating the range and the variations vanishes.
-  refine Lp.sup_span_eq_top_of_forall_ae_eq_zero hp hp_top hDc hDf fun η hηD hηT ↦ ?_
-  -- Against Lebesgue measure the pairing is integration against `√ρ η`, locally `L^{p'}` on `U`.
-  have hη : MemLpLoc p.conjExponent U fun z ↦ √(ρ z) • η z :=
-    (memLpLoc_of_memLp_areaMeasure hρ (Lp.memLp η)).continuousOn_smul
-      (Real.continuous_sqrt.comp_continuousOn hρ.continuousOn)
-  have h0 := ae_eq_zero_of_integral_floerLinearization_of_integral_floerOperator_add_sub
-    hρ.isOpen hUc hJ hJJ hKs hKt hu
-    ((ENNReal.HolderConjugate.lt_top_iff_one_lt p p.conjExponent).1 hp_top.lt_top) hη
-    -- `√ρ η` is a weak cokernel element of the universal operator on `U`.
-    (fun ξ hξ hξc hξU ↦ integral_sqrt_smul_floerLinearization_eq_zero hρ hM
-      (fun x ↦ hηD _ (LinearMap.mem_range.2 ⟨x, rfl⟩)) hξ hξc hξU) hO hOne hOU
-    (fun z hz ↦ inter_mem (hW z hz) ((hO.prod isOpen_univ).mem_nhds ⟨hz, mem_univ _⟩))
-    fun δK h₁ h₂ h₃ ↦ integral_sqrt_smul_floerOperator_add_sub_eq_zero hρ hOU hKs hu hηT h₁ h₂ h₃
-  -- So `√ρ η`, hence `η`, vanishes almost everywhere on `U`, which carries the area measure.
-  filter_upwards [areaMeasure_absolutelyContinuous.ae_le h0,
-    ae_areaMeasure_mem hρ.isOpen.measurableSet] with z hz hzU
-  have hs : √(ρ z) ≠ 0 := (Real.sqrt_pos.2 (hρ.pos z hzU)).ne'
-  rwa [Pi.zero_apply, smul_eq_zero_iff_right hs] at hz
+      Submodule.span ℝ (ω.conformalHamiltonianVariationsOn U ρ p u W) = ⊤ :=
+  sup_span_conformalHamiltonianVariationsOn_eq_top_of_forall_toW1p_mem hp hp_top hρ hρ.isOpen hUc
+    subset_rfl (by simp) hJ hJJ hKs hKt hu hM hDc hDf (fun _ _ ↦ LinearMap.mem_range_self _ _) hO
+    hOne hOU hW
 
 /-- **Finitely many Hamiltonian variations make the linearized operator on `W^{1,p}` onto.** Under
 the hypotheses of
