@@ -32,10 +32,12 @@ flat finitely presented `A`-algebra `B`, lying over the prime `p` of `A`, and le
 nonzerodivisor on the local ring `B_q ⧸ p B_q` of the fibre at `q`. Then `b` is a nonzerodivisor
 on `B_g`, with `B_g ⧸ (b)` flat over `A`, for some `g ∉ q`. Geometrically: the zero locus of `b`
 is an effective Cartier divisor near `q` which is flat over `Spec A`. Stacks applies it repeatedly
-at a Cohen–Macaulay point of a fibre, cutting a flat family down to one that is quasi-finite there
-(Lemma 37.23.5 (0570)). This gives, through every point of a flat finitely presented family, a
-flat, locally quasi-finite slice (Lemma 37.23.7 (0572)), which is how Stacks, Lemma 37.48.1
-(0DET), refines an arbitrary fppf covering by one with locally quasi-finite members.
+at a Cohen–Macaulay point that is closed in its fibre, cutting a flat family down to one that is
+quasi-finite there (Lemma 37.23.5 (0570)). This gives, over every point `s` of the base in the
+image of a flat, locally finitely presented `X → S`, a flat, locally finitely presented, locally
+quasi-finite `S' → S` with `s` in its image and an `S`-morphism `S' → X` (Lemma 37.23.7 (0572)),
+which is how Stacks, Lemma 37.48.1 (0DET), refines an arbitrary fppf covering by one with locally
+quasi-finite members.
 
 The fibre ring `κ(p) ⊗[A] B` is noetherian, so the kernel of multiplication by `b` on it is
 finitely generated; it vanishes at `q`, so a single element outside `q` annihilates it
@@ -218,21 +220,17 @@ theorem exists_notMem_forall_smul_eq_zero_of_isSMulRegular {A B : Type*} [CommRi
   have : IsNoetherianRing (p.Fiber B) := Algebra.FiniteType.isNoetherianRing p.ResidueField _
   obtain ⟨s, hsQ, -, hs⟩ := exists_notMem_smul_le_span_singleton_of_map_eq (P := Q)
     (Localization.AtPrime Q) (by rw [Ideal.map_span, Set.image_singleton]) hloc
-  -- Clear the denominator of `s`: `a • s = 1 ⊗ t` with `a ∉ p`, a unit of the fibre ring.
-  obtain ⟨a, ha, t, hat⟩ := Fiber.exists_smul_eq_one_tmul p s
-  have hunit : IsUnit (algebraMap A (p.Fiber B) a) := by
-    rw [IsScalarTower.algebraMap_apply A p.ResidueField]
-    exact (IsUnit.mk0 _ (by rwa [ne_eq, algebraMap_residueField_eq_zero])).map _
+  -- Clear the denominator of `s`: `s * u = 1 ⊗ t` for a unit `u` of the fibre ring.
+  obtain ⟨t, u, hst⟩ := Fiber.exists_associated_one_tmul p s
   refine ⟨t, fun ht ↦ hsQ ?_, fun y hy ↦ ?_⟩
-  · rw [← Q.unit_mul_mem_iff_mem hunit, ← Algebra.smul_def, hat]
+  · rw [← Q.unit_mul_mem_iff_mem u.isUnit, mul_comm, hst]
     exact ht
   -- Transport along `B ⊗[A] κ(p) ≃ κ(p) ⊗[A] B`, which turns `u • ·` into `(1 ⊗ u) * ·`.
   let c := Algebra.TensorProduct.comm A B p.ResidueField
   have hc (u : B) (z : B ⊗[A] p.ResidueField) : c (u • z) = (1 ⊗ₜ u) * c z := by
     rw [← Algebra.TensorProduct.tmul_one_mul_eq_smul, map_mul, Algebra.TensorProduct.comm_tmul]
   apply c.injective
-  rw [hc, ← hat, map_zero, Algebra.smul_def, mul_assoc, hs _ (by rw [← hc, hy, map_zero]),
-    mul_zero]
+  rw [hc, ← hst, map_zero, mul_comm s, mul_assoc, hs _ (by rw [← hc, hy, map_zero]), mul_zero]
 
 /-- **Slicing by one equation.** Let `B` be a flat finitely presented `A`-algebra, `q` a prime of
 `B` over the prime `p` of `A`, and `b ∈ B` a nonzerodivisor on the local ring `B_q ⧸ p B_q` of the

@@ -31,6 +31,8 @@ of `R \ p` is the localization of `B` at `q`
 * `Ideal.one_tmul_eq_zero_iff_exists_mul_mem_map`: `1 ⊗ y` vanishes in the fibre ring
   `κ(p) ⊗[R] B` exactly when some `t ∉ p` multiplies `y` into `p B`;
   `Ideal.tmul_one_eq_zero_iff_exists_mul_mem_map` is the same criterion in `B ⊗[R] κ(p)`.
+* `Ideal.Fiber.exists_associated_one_tmul`: every element of the fibre ring `κ(p) ⊗[R] B` is
+  associated to some `1 ⊗ b`.
 * `Ideal.Fiber.algEquivAux₂_algebraMap_one_tmul`: `Ideal.Fiber.algEquivAux₂` sends `1 ⊗ b` to the
   class of `b`.
 * `Ideal.Fiber.localizationAlgEquivQuotient_algebraMap_one_tmul`: the same for Mathlib's
@@ -75,6 +77,16 @@ open Algebra.TensorProduct
 
 variable (p : Ideal R) [p.IsPrime]
 
+/-- Every element of the fibre ring `κ(p) ⊗[R] B` is associated to some `1 ⊗ b`: clearing the
+denominator in `κ(p)` multiplies it by a nonzero element of `κ(p)`, a unit of the fibre ring. -/
+theorem exists_associated_one_tmul (x : p.Fiber B) :
+    ∃ b : B, Associated x ((1 : p.ResidueField) ⊗ₜ[R] b) := by
+  obtain ⟨r, hr, b, hrb⟩ := exists_smul_eq_one_tmul p x
+  have hunit : IsUnit (algebraMap R (p.Fiber B) r) := by
+    rw [IsScalarTower.algebraMap_apply R p.ResidueField]
+    exact (IsUnit.mk0 _ (by rwa [ne_eq, algebraMap_residueField_eq_zero])).map _
+  exact ⟨b, hunit.unit, by rw [IsUnit.unit_spec, mul_comm, ← Algebra.smul_def, hrb]⟩
+
 /-- The isomorphism `(κ(p) ⊗[R] B)_Q ≃ B_q ⧸ p B_q` of `Ideal.Fiber.algEquivAux₂`, where `q` is
 the prime of `B` under `Q`, is compatible with the maps from `B`: it sends `1 ⊗ b` to the class
 of `b`. -/
@@ -108,7 +120,8 @@ theorem localizationAlgEquivQuotient_algebraMap_one_tmul (Q : Ideal (p.Fiber B))
 
 /-- Let `Q` be a prime of the fibre ring `κ(p) ⊗[R] B`, lying over the prime `r` of `B`. Then
 `1 ⊗ b` is a nonzerodivisor on the local ring `(κ(p) ⊗[R] B)_Q` exactly when `b` is a
-nonzerodivisor on `B_r ⧸ p B_r`, the two rings being identified by `Ideal.Fiber.algEquivAux₂`. -/
+nonzerodivisor on `B_r ⧸ p B_r`, the two rings being identified by
+`Ideal.Fiber.localizationAlgEquivQuotient`. -/
 theorem isSMulRegular_algebraMap_one_tmul_iff (Q : Ideal (p.Fiber B)) [Q.IsPrime] (b : B) :
     IsSMulRegular (Localization.AtPrime Q)
         (algebraMap (p.Fiber B) (Localization.AtPrime Q) ((1 : p.ResidueField) ⊗ₜ[R] b)) ↔
@@ -117,15 +130,10 @@ theorem isSMulRegular_algebraMap_one_tmul_iff (Q : Ideal (p.Fiber B)) [Q.IsPrime
             (Localization.AtPrime (Q.comap (RingHomClass.toRingHom includeRight)))))
         (algebraMap B
           (Localization.AtPrime (Q.comap (RingHomClass.toRingHom includeRight))) b) := by
-  let Br := Localization.AtPrime (Q.comap (RingHomClass.toRingHom includeRight))
-  have hI : (p.map (algebraMap R B)).map (algebraMap B Br) = p.map (algebraMap R Br) := by
-    rw [Ideal.map_map, ← IsScalarTower.algebraMap_eq]
-  let e := (algEquivAux₂ p Q).toRingEquiv.trans (Ideal.quotEquivOfEq hI)
-  have he : e (algebraMap (p.Fiber B) _ ((1 : p.ResidueField) ⊗ₜ[R] b)) =
-      Ideal.Quotient.mk _ (algebraMap B Br b) := by
-    simp [e, Br, ← Ideal.Quotient.mk_algebraMap, Ideal.quotEquivOfEq_mk]
-  rw [← TauCeti.isSMulRegular_map_iff e, he, ← Ideal.Quotient.algebraMap_eq,
-    isSMulRegular_algebraMap_iff]
+  let := Localization.AtPrime.algebraOfLiesOver p (Q.comap (RingHomClass.toRingHom includeRight))
+  rw [← TauCeti.isSMulRegular_map_iff (localizationAlgEquivQuotient p Q),
+    localizationAlgEquivQuotient_algebraMap_one_tmul,
+    ← Ideal.Quotient.algebraMap_eq, isSMulRegular_algebraMap_iff]
 
 /-- Let `Q` be a prime of the fibre ring `κ(p) ⊗[R] B`, lying over the prime `r` of `B`. The
 isomorphism `(κ(p) ⊗[R] B)_Q ≃ B_r ⧸ p B_r` of `Ideal.Fiber.localizationAlgEquivQuotient` carries
