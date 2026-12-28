@@ -14,9 +14,10 @@ public import TauCeti.RingTheory.RootsOfUnity.Adjacency
 
 Adjacent elements `ζ`, `ζ'` of a commutative ring `R` (`TauCeti.RootAdjacent R ζ ζ'`) give
 Habiro's relation `X - ζ ⇒_R X - ζ'` between the linear factors, since `R` is separated at
-`ζ - ζ'`; for roots of unity in a domain the relation characterizes adjacency. So chains of
-adjacent elements make linear factors monic-separate, and restriction between completions of
-`R[X]` along linear factors is injective when every root is reached by such a chain.
+`ζ - ζ'`. So chains of adjacent elements make linear factors monic-separate, and restriction
+between completions of `R[X]` along linear factors is injective when every root is reached by such
+a chain. For roots of unity in a domain the relation characterizes adjacency, so there only such
+chains make linear factors monic-separate.
 
 ## Main results
 

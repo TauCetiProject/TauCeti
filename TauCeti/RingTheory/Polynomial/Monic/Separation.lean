@@ -90,8 +90,9 @@ generated: completeness of `R` at `I` is assumed directly.
   by any set containing it, separation passes to larger starting sets, only the part of the
   starting set inside `s` matters, and the empty set separates only the empty set.
 * `TauCeti.monicSeparates_image_of_reflTransGen`, `TauCeti.monicSeparates_image_iff`: chains of a
-  relation whose steps give `⇒_M` between the images make the images separate, and the converse
-  holds if the relation is `⇒_M` between the images.
+  relation whose steps give `⇒_M` between the images make the images separate. The
+  converse holds if the relation is `⇒_M` between the images and every starting element with the
+  same image as an element of the target set lies in the target set.
 * `TauCeti.PolyFamilyLimitModule.proj_eq_zero_of_mem_radical`,
   `TauCeti.PolyFamilyLimit.proj_eq_zero_of_mem_radical`: the one-step vanishing criterion for
   `M[X]` and for `R[X]`.
