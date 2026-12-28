@@ -57,11 +57,11 @@ word `(0, ∞)` would give `σ_* - 1` in its place.
 
 ## Main results
 
-* `TauCeti.projectiveLineSpectralSequence.inv_comp_homologyDifferential_one_comp_hom`,
-  `TauCeti.projectiveLineSpectralSequence.inv_comp_homologyDifferential_two_comp_hom`: the maps
-  `H_q(GL₂(F), C_1) ⟶ H_q(GL₂(F), C_0)` and `H_q(GL₂(F), C_2) ⟶ H_q(GL₂(F), C_1)` in terms of the
-  torus. The second is a monomorphism
-  (`TauCeti.projectiveLineSpectralSequence.mono_homologyDifferential_two`).
+* `TauCeti.ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_one_comp_hom_projectiveLine`,
+  `TauCeti.ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_two_comp_hom_projectiveLine`:
+  the maps `H_q(GL₂(F), C_1) ⟶ H_q(GL₂(F), C_0)` and `H_q(GL₂(F), C_2) ⟶ H_q(GL₂(F), C_1)` in terms
+  of the torus. The second is a monomorphism
+  (`TauCeti.mono_homologyDifferential_two_projectiveLine`).
 * `TauCeti.projectiveLineSpectralSequence.page_two_d_one_zero`,
   `TauCeti.projectiveLineSpectralSequence.page_two_d_two_one`: the first differentials.
 * `TauCeti.projectiveLineSpectralSequence.mono_page_two_d_two_one`,
@@ -101,13 +101,6 @@ theorem Projectivization.configurationFace_inftyZeroEmbedding {F : Type u} [Fiel
 
 variable (k F : Type u) [CommRing k] [Field F]
 
-/-- The spectral sequence of `GL₂(F)` acting on the complex of ordered configurations of points of
-the projective line, with first page `E¹_(p,q) = H_q(GL₂(F), C_p)`. -/
-abbrev projectiveLineSpectralSequence :=
-  (configurationComplex k (GL (Fin 2) F) (ℙ F (Fin 2 → F))).groupHyperhomologySpectralSequence
-
-namespace projectiveLineSpectralSequence
-
 -- Instance search does not see that the literals `1`, `2`, `3` are of the form `p + 1`.
 private instance : IsMultiplyPretransitive (GL (Fin 2) F) (ℙ F (Fin 2 → F)) (0 + 1) :=
   _root_.Projectivization.instIsMultiplyPretransitiveGLOne
@@ -117,6 +110,107 @@ private instance : IsMultiplyPretransitive (GL (Fin 2) F) (ℙ F (Fin 2 → F)) 
 
 private instance : IsMultiplyPretransitive (GL (Fin 2) F) (ℙ F (Fin 2 → F)) (2 + 1) :=
   _root_.Projectivization.instIsMultiplyPretransitiveGLThree
+
+section HomologyDifferential
+
+variable {F}
+
+/-- Conjugating the diagonal matrix with entries `a`, `d` by the identity, respectively by the
+Weyl element, gives the diagonal matrix with entries `a`, `d`, respectively `d`, `a`. -/
+private lemma coe_torusHom_eq_conj (i : Fin 2) (t : Fˣ × Fˣ) :
+    ((GL2Borel.torusHom ((![MonoidHom.id _, (MulEquiv.prodComm : Fˣ × Fˣ ≃* Fˣ × Fˣ)] :
+        Fin 2 → (Fˣ × Fˣ →* Fˣ × Fˣ)) i t) : GL2Borel F) : GL (Fin 2) F) =
+      (![1, GL2WeylElement F] i)⁻¹ * (stabilizerInftyZeroEquiv F).symm t *
+        ![1, GL2WeylElement F] i := by
+  rw [coe_stabilizerInftyZeroEquiv_symm_apply_eq_torusHom]
+  fin_cases i
+  · simp
+  · exact (GL2Borel.inv_weyl_mul_torusHom_mul_weyl t).symm
+
+/-- Scalar matrices are fixed by conjugation. -/
+private lemma coe_stabilizerInftyZeroEquiv_symm_diag (x : Fin 3 ↪ ℙ F (Fin 2 → F))
+    (g : GL (Fin 2) F) (a : Fˣ) :
+    ((stabilizerInftyZeroEquiv F).symm (a, a) : GL (Fin 2) F) =
+      g⁻¹ * (stabilizerThreeEquiv x).symm a * g := by
+  have h : ((stabilizerThreeEquiv x).symm a : GL (Fin 2) F) ∈ Subgroup.center _ :=
+    (_root_.Projectivization.stabilizer_eq_center x).le (Subtype.prop _)
+  rw [mul_assoc, ← Subgroup.mem_center_iff.1 h g, inv_mul_cancel_left]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
+/-- **The differential `C_1 ⟶ C_0` on homology comes from `1 - σ_*`.** Under Shapiro's isomorphisms
+of `H_q(GL₂(F), C_1)` and `H_q(GL₂(F), C_0)` with the homology of the torus `Fˣ × Fˣ` and of the
+group `B` of upper triangular matrices, it is `1 - σ_*`, for the exchange `σ` of the two factors of
+the torus, followed by the map induced by the inclusion of the torus into `B`. -/
+theorem ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_one_comp_hom_projectiveLine
+    (q : ℕ) :
+    (groupHomology.ofMulActionStabilizerEquivIso (inftyZeroEmbedding F)
+        (stabilizerInftyZeroEquiv F) q).inv ≫
+      configurationComplex.homologyDifferential k (GL (Fin 2) F) _ 1 q ≫
+        (groupHomology.ofMulActionStabilizerEquivIso (zeroEmbedding F)
+          (MulEquiv.subgroupCongr (stabilizer_zeroEmbedding F)) q).hom =
+    (𝟙 (groupHomology (Rep.trivial k (Fˣ × Fˣ) k) q) -
+        groupHomology.map (MulEquiv.prodComm : Fˣ × Fˣ ≃* Fˣ × Fˣ).toMonoidHom
+          (Rep.isIntertwiningMap_trivial k _).toRes q) ≫
+      groupHomology.map (GL2Borel.torusHom (R := F))
+        (Rep.isIntertwiningMap_trivial k _).toRes q := by
+  refine (configurationComplex.ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_comp_hom
+    (stabilizerInftyZeroEquiv F) (MulEquiv.subgroupCongr (stabilizer_zeroEmbedding F))
+    ![1, GL2WeylElement F]
+    (fun i ↦ GL2Borel.torusHom.comp ((![MonoidHom.id _, (MulEquiv.prodComm : Fˣ × Fˣ ≃* Fˣ × Fˣ)] :
+      Fin 2 → (Fˣ × Fˣ →* Fˣ × Fˣ)) i))
+    configurationFace_inftyZeroEmbedding coe_torusHom_eq_conj q).trans ?_
+  rw [Preadditive.sub_comp, Category.id_comp, groupHomology.map_trivial_comp_map]
+  simp [Fin.sum_univ_two, sub_eq_add_neg]
+
+/-- **The differential `C_2 ⟶ C_1` on homology is induced by the diagonal.** Under Shapiro's
+isomorphisms of `H_q(GL₂(F), C_2)` and `H_q(GL₂(F), C_1)` with the homology of the centre `Fˣ` and
+of the torus `Fˣ × Fˣ`, it is the map induced by `a ↦ (a, a)`, whatever word of three points is
+used. -/
+theorem ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_two_comp_hom_projectiveLine
+    (x : Fin 3 ↪ ℙ F (Fin 2 → F)) (q : ℕ) :
+    (groupHomology.ofMulActionStabilizerEquivIso x (stabilizerThreeEquiv x) q).inv ≫
+      configurationComplex.homologyDifferential k (GL (Fin 2) F) _ 2 q ≫
+        (groupHomology.ofMulActionStabilizerEquivIso (inftyZeroEmbedding F)
+          (stabilizerInftyZeroEquiv F) q).hom =
+    groupHomology.map ((MonoidHom.id Fˣ).prod (MonoidHom.id Fˣ))
+      (Rep.isIntertwiningMap_trivial k _).toRes q := by
+  choose g hg using fun i : Fin 3 ↦ exists_smul_eq (GL (Fin 2) F) (inftyZeroEmbedding F)
+    (configurationFace (GL (Fin 2) F) _ i x)
+  refine (configurationComplex.ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_comp_hom
+    (stabilizerThreeEquiv x) (stabilizerInftyZeroEquiv F) g
+    (fun _ ↦ (MonoidHom.id Fˣ).prod (MonoidHom.id Fˣ)) (fun i ↦ (hg i).symm)
+    (fun i a ↦ coe_stabilizerInftyZeroEquiv_symm_diag x (g i) a) q).trans ?_
+  simp [Fin.sum_univ_three]
+
+variable (F) in
+/-- The differential `C_2 ⟶ C_1` induces monomorphisms on homology: the first projection of the
+torus `Fˣ × Fˣ` splits the diagonal. -/
+instance mono_homologyDifferential_two_projectiveLine (q : ℕ) :
+    Mono (configurationComplex.homologyDifferential k (GL (Fin 2) F) (ℙ F (Fin 2 → F)) 2 q) := by
+  have hs : groupHomology.map ((MonoidHom.id Fˣ).prod (MonoidHom.id Fˣ))
+      (Rep.isIntertwiningMap_trivial k _).toRes q ≫
+        groupHomology.map (MonoidHom.fst Fˣ Fˣ) (Rep.isIntertwiningMap_trivial k _).toRes q =
+      𝟙 (groupHomology (Rep.trivial k Fˣ k) q) := by
+    rw [groupHomology.map_trivial_comp_map]
+    exact (groupHomology.map_trivial_congr k (MonoidHom.fst_comp_prod _ _) q).trans
+      (groupHomology.map_trivial_id k q)
+  have := mono_of_mono_fac hs
+  have hd :=
+    ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_two_comp_hom_projectiveLine k
+      (inftyZeroOneEmbedding F) q
+  rw [Iso.inv_comp_eq, ← Iso.eq_comp_inv] at hd
+  rw [hd]
+  infer_instance
+
+end HomologyDifferential
+
+/-- The spectral sequence of `GL₂(F)` acting on the complex of ordered configurations of points of
+the projective line, with first page `E¹_(p,q) = H_q(GL₂(F), C_p)`. -/
+abbrev projectiveLineSpectralSequence :=
+  (configurationComplex k (GL (Fin 2) F) (ℙ F (Fin 2 → F))).groupHyperhomologySpectralSequence
+
+namespace projectiveLineSpectralSequence
 
 /-- **The column `p = 0` of the first page**: `E¹_(0,q) = H_q(B, k)` for the group `B` of upper
 triangular matrices, the stabilizer of the word `(0)`. -/
@@ -179,90 +273,6 @@ theorem firstPageXTwoIso_inv (x : Fin 3 ↪ ℙ F (Fin 2 → F)) (q : ℕ) :
             (HomologicalComplex.groupHyperhomologySpectralSequenceFirstPageXIso _ 2 q).inv :=
   configurationComplex.spectralSequenceFirstPageXIso_inv (p := 2) _ _ q
 
-/-- Conjugating the diagonal matrix with entries `a`, `d` by the identity, respectively by the
-Weyl element, gives the diagonal matrix with entries `a`, `d`, respectively `d`, `a`. -/
-private lemma coe_torusHom_eq_conj (i : Fin 2) (t : Fˣ × Fˣ) :
-    ((GL2Borel.torusHom ((![MonoidHom.id _, (MulEquiv.prodComm : Fˣ × Fˣ ≃* Fˣ × Fˣ)] :
-        Fin 2 → (Fˣ × Fˣ →* Fˣ × Fˣ)) i t) : GL2Borel F) : GL (Fin 2) F) =
-      (![1, GL2WeylElement F] i)⁻¹ * (stabilizerInftyZeroEquiv F).symm t *
-        ![1, GL2WeylElement F] i := by
-  rw [coe_stabilizerInftyZeroEquiv_symm_apply_eq_torusHom]
-  fin_cases i
-  · simp
-  · exact (GL2Borel.inv_weyl_mul_torusHom_mul_weyl t).symm
-
-/-- Scalar matrices are fixed by conjugation. -/
-private lemma coe_stabilizerInftyZeroEquiv_symm_diag (x : Fin 3 ↪ ℙ F (Fin 2 → F))
-    (g : GL (Fin 2) F) (a : Fˣ) :
-    ((stabilizerInftyZeroEquiv F).symm (a, a) : GL (Fin 2) F) =
-      g⁻¹ * (stabilizerThreeEquiv x).symm a * g := by
-  have h : ((stabilizerThreeEquiv x).symm a : GL (Fin 2) F) ∈ Subgroup.center _ :=
-    (_root_.Projectivization.stabilizer_eq_center x).le (Subtype.prop _)
-  rw [mul_assoc, ← Subgroup.mem_center_iff.1 h g, inv_mul_cancel_left]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp
-
-/-- **The differential `C_1 ⟶ C_0` on homology comes from `1 - σ_*`.** Under Shapiro's isomorphisms
-of `H_q(GL₂(F), C_1)` and `H_q(GL₂(F), C_0)` with the homology of the torus `Fˣ × Fˣ` and of the
-group `B` of upper triangular matrices, it is `1 - σ_*`, for the exchange `σ` of the two factors of
-the torus, followed by the map induced by the inclusion of the torus into `B`. -/
-theorem inv_comp_homologyDifferential_one_comp_hom (q : ℕ) :
-    (groupHomology.ofMulActionStabilizerEquivIso (inftyZeroEmbedding F)
-        (stabilizerInftyZeroEquiv F) q).inv ≫
-      configurationComplex.homologyDifferential k (GL (Fin 2) F) _ 1 q ≫
-        (groupHomology.ofMulActionStabilizerEquivIso (zeroEmbedding F)
-          (MulEquiv.subgroupCongr (stabilizer_zeroEmbedding F)) q).hom =
-    (𝟙 (groupHomology (Rep.trivial k (Fˣ × Fˣ) k) q) -
-        groupHomology.map (MulEquiv.prodComm : Fˣ × Fˣ ≃* Fˣ × Fˣ).toMonoidHom
-          (Rep.isIntertwiningMap_trivial k _).toRes q) ≫
-      groupHomology.map (GL2Borel.torusHom (R := F))
-        (Rep.isIntertwiningMap_trivial k _).toRes q := by
-  refine (configurationComplex.ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_comp_hom
-    (stabilizerInftyZeroEquiv F) (MulEquiv.subgroupCongr (stabilizer_zeroEmbedding F))
-    ![1, GL2WeylElement F]
-    (fun i ↦ GL2Borel.torusHom.comp ((![MonoidHom.id _, (MulEquiv.prodComm : Fˣ × Fˣ ≃* Fˣ × Fˣ)] :
-      Fin 2 → (Fˣ × Fˣ →* Fˣ × Fˣ)) i))
-    configurationFace_inftyZeroEmbedding coe_torusHom_eq_conj q).trans ?_
-  rw [Preadditive.sub_comp, Category.id_comp, groupHomology.map_trivial_comp_map]
-  simp [Fin.sum_univ_two, sub_eq_add_neg]
-
-/-- **The differential `C_2 ⟶ C_1` on homology is induced by the diagonal.** Under Shapiro's
-isomorphisms of `H_q(GL₂(F), C_2)` and `H_q(GL₂(F), C_1)` with the homology of the centre `Fˣ` and
-of the torus `Fˣ × Fˣ`, it is the map induced by `a ↦ (a, a)`, whatever word of three points is
-used. -/
-theorem inv_comp_homologyDifferential_two_comp_hom (x : Fin 3 ↪ ℙ F (Fin 2 → F)) (q : ℕ) :
-    (groupHomology.ofMulActionStabilizerEquivIso x (stabilizerThreeEquiv x) q).inv ≫
-      configurationComplex.homologyDifferential k (GL (Fin 2) F) _ 2 q ≫
-        (groupHomology.ofMulActionStabilizerEquivIso (inftyZeroEmbedding F)
-          (stabilizerInftyZeroEquiv F) q).hom =
-    groupHomology.map ((MonoidHom.id Fˣ).prod (MonoidHom.id Fˣ))
-      (Rep.isIntertwiningMap_trivial k _).toRes q := by
-  choose g hg using fun i : Fin 3 ↦ exists_smul_eq (GL (Fin 2) F) (inftyZeroEmbedding F)
-    (configurationFace (GL (Fin 2) F) _ i x)
-  refine (configurationComplex.ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_comp_hom
-    (stabilizerThreeEquiv x) (stabilizerInftyZeroEquiv F) g
-    (fun _ ↦ (MonoidHom.id Fˣ).prod (MonoidHom.id Fˣ)) (fun i ↦ (hg i).symm)
-    (fun i a ↦ coe_stabilizerInftyZeroEquiv_symm_diag x (g i) a) q).trans ?_
-  simp [Fin.sum_univ_three]
-
-variable (F) in
-/-- The differential `C_2 ⟶ C_1` induces monomorphisms on homology: the first projection of the
-torus `Fˣ × Fˣ` splits the diagonal. -/
-instance mono_homologyDifferential_two (q : ℕ) :
-    Mono (configurationComplex.homologyDifferential k (GL (Fin 2) F) (ℙ F (Fin 2 → F)) 2 q) := by
-  have hs : groupHomology.map ((MonoidHom.id Fˣ).prod (MonoidHom.id Fˣ))
-      (Rep.isIntertwiningMap_trivial k _).toRes q ≫
-        groupHomology.map (MonoidHom.fst Fˣ Fˣ) (Rep.isIntertwiningMap_trivial k _).toRes q =
-      𝟙 (groupHomology (Rep.trivial k Fˣ k) q) := by
-    rw [groupHomology.map_trivial_comp_map]
-    exact (groupHomology.map_trivial_congr k (MonoidHom.fst_comp_prod _ _) q).trans
-      (groupHomology.map_trivial_id k q)
-  have := mono_of_mono_fac hs
-  have hd := inv_comp_homologyDifferential_two_comp_hom k (inftyZeroOneEmbedding F) q
-  rw [Iso.inv_comp_eq, ← Iso.eq_comp_inv] at hd
-  rw [hd]
-  infer_instance
-
 /-- The differential of the first page leaving the column `p = 0` is zero, since its target, in the
 column `p = -1`, is zero. -/
 theorem page_two_d_zero_neg_one_eq_zero (q : ℕ) :
@@ -285,7 +295,7 @@ theorem page_two_d_one_zero (q : ℕ) :
           (Rep.isIntertwiningMap_trivial k _).toRes q) ≫
       groupHomology.map (GL2Borel.torusHom (R := F))
         (Rep.isIntertwiningMap_trivial k _).toRes q) := by
-  rw [← inv_comp_homologyDifferential_one_comp_hom]
+  rw [← ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_one_comp_hom_projectiveLine]
   exact configurationComplex.spectralSequence_page_two_d (p := 0) _ _ _ _ q
 
 /-- **The differential `d¹ : E¹_(2,q) ⟶ E¹_(1,q)` is induced by the diagonal.** Under the
@@ -298,17 +308,17 @@ theorem page_two_d_two_one (x : Fin 3 ↪ ℙ F (Fin 2 → F)) (q : ℕ) :
       (firstPageXOneIso k F q).hom =
     ((-1 : ℤ) ^ q) • groupHomology.map ((MonoidHom.id Fˣ).prod (MonoidHom.id Fˣ))
       (Rep.isIntertwiningMap_trivial k _).toRes q := by
-  rw [← inv_comp_homologyDifferential_two_comp_hom k x]
+  rw [← ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_two_comp_hom_projectiveLine k x]
   exact configurationComplex.spectralSequence_page_two_d (p := 1) _ _ _ _ q
 
 /-- The differential leaving the column `p = 2` of the first page is a monomorphism, as the map
-`TauCeti.projectiveLineSpectralSequence.mono_homologyDifferential_two` is one. -/
+`TauCeti.mono_homologyDifferential_two_projectiveLine` is one. -/
 instance mono_page_two_d_two_one (q : ℕ) :
     Mono (((projectiveLineSpectralSequence k F).page 2).d
       (-(q : ℤ) - 2 * (2 : ℕ), (2 : ℕ)) (-(q : ℤ) - 2 * (1 : ℕ), (1 : ℕ))) := by
   have : Mono (configurationComplex.homologyDifferential k (GL (Fin 2) F) (ℙ F (Fin 2 → F))
       (1 + 1) q) :=
-    mono_homologyDifferential_two k F q
+    mono_homologyDifferential_two_projectiveLine k F q
   have hd := configurationComplex.spectralSequence_page_two_d (k := k) (p := 1)
     (inftyZeroOneEmbedding F) (inftyZeroEmbedding F) (stabilizerThreeEquiv _)
     (stabilizerInftyZeroEquiv F) q

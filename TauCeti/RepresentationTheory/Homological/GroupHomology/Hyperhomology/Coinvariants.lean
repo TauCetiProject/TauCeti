@@ -125,12 +125,15 @@ private lemma d_comp_columnIso_hom (p : ℕ) :
     C.groupHyperhomologyBicomplex.d (p + 1) p ≫ (C.columnIso e p).hom =
       (C.columnIso e (p + 1)).hom ≫ chainsMap (MonoidHom.id G) (δ p) := by
   have h : C.d (p + 1) p ≫ (e p).hom = (e (p + 1)).hom ≫ δ p := by simp [hδ]
-  rw [columnIso, columnIso, Iso.trans_hom, Iso.trans_hom, Iso.trans_hom, Iso.trans_hom,
-    Functor.mapIso_hom, Functor.mapIso_hom, Iso.symm_hom, Iso.symm_hom, Category.assoc,
-    Category.assoc, ← MonoidHom.barCoinvariantsMap_inhomogeneousChainsIso_inv,
-    MonoidHom.barCoinvariantsMap_id_eq_coinvariantsTensorFunctor_map, groupHyperhomologyBicomplex_d,
-    Category.assoc, Category.assoc, Iso.inv_hom_id_assoc, ← Functor.map_comp_assoc, h,
-    Functor.map_comp_assoc]
+  have hc (p : ℕ) : (C.columnIso e p).hom = (C.groupHyperhomologyBicomplexXIso p).hom ≫
+      (Rep.barComplex k G).coinvariantsTensorFunctor.map (e p).hom ≫
+        (inhomogeneousChainsIso (M p)).inv := by simp [columnIso]
+  -- Move `δ` through `inhomogeneousChainsIso`, then compare the two maps of coefficients by `h`.
+  rw [hc, hc, Category.assoc, Category.assoc,
+    ← MonoidHom.barCoinvariantsMap_inhomogeneousChainsIso_inv,
+    MonoidHom.barCoinvariantsMap_id_eq_coinvariantsTensorFunctor_map, ← Functor.map_comp_assoc, ← h,
+    Functor.map_comp_assoc, groupHyperhomologyBicomplex_d]
+  simp only [Category.assoc, Iso.inv_hom_id_assoc]
 
 /-- The augmentation of the row `0` is the projection to the coinvariants on inhomogeneous
 `0`-chains. -/

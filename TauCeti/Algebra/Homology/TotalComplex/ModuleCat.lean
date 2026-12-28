@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
-public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import Mathlib.Algebra.Homology.TotalComplex
 public import TauCeti.Algebra.Homology.TotalComplex.Product
 import TauCeti.Algebra.Category.ModuleCat.Colimits

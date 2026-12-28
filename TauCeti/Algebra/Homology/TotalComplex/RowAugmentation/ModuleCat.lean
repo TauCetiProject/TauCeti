@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.TotalComplex.RowAugmentation
 public import TauCeti.Algebra.Homology.TotalComplex.ModuleCat
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
 # The image of a row augmentation on homology, through zigzags
@@ -47,13 +48,13 @@ variable {R : Type u} [Ring R] (K : HomologicalComplex₂ (ModuleCat.{v} R) (dow
 /-- There are signs `s p` with `s n = 1` which rescale the components of bidegree `(p, q)` so that
 the signed cycle condition of the total complex becomes an unsigned equation. -/
 private lemma exists_sign (n : ℕ) :
-    ∃ s : ℕ → ℤ, s n = 1 ∧ ∀ p, s p = (-1) ^ (p + 1) * s (p + 1) := by
+    ∃ s : ℕ → ℤ, s n = 1 ∧ ∀ p, s p = -((-1) ^ p * s (p + 1)) := by
   let r (p : ℕ) : ℤ := ∏ i ∈ Finset.range p, (-1) ^ (i + 1)
   have hr (p : ℕ) : r p * r p = 1 := by
     simp [r, ← Finset.prod_mul_distrib, ← mul_pow]
   refine ⟨fun p ↦ r n * r p, hr n, fun p ↦ ?_⟩
   have h : r (p + 1) = r p * (-1) ^ (p + 1) := Finset.prod_range_succ _ _
-  have h' : ((-1 : ℤ) ^ (p + 1)) * (-1) ^ (p + 1) = 1 := by rw [← mul_pow]; simp
+  have h' : ((-1 : ℤ) ^ p) * (-1) ^ p = 1 := by rw [← mul_pow]; simp
   simp only [h]
   linear_combination -(r n * r p) * h'
 
@@ -102,8 +103,8 @@ theorem mem_range_homologyMap_totalRowAugmentation_iff (n : ℕ) (x : E.homology
     · have h₁ := K.total_d_totalToTotalProduct_f_πTotalProduct_down_apply n p q h y
       rw [LinearMap.mem_ker.1 hy, map_zero, map_zero, ← πTotalProductOrZero_eq,
         ← πTotalProductOrZero_eq] at h₁
-      rw [map_zsmul, map_zsmul, hs' p, mul_comm, mul_smul, pow_succ, mul_neg_one, neg_smul,
-        smul_neg, ← smul_neg, eq_neg_of_add_eq_zero_left h₁.symm]
+      rw [map_zsmul, map_zsmul, eq_neg_of_add_eq_zero_left h₁.symm, hs' p, smul_neg, neg_smul,
+        mul_smul, smul_comm]
     · simp only [hs, one_smul]
       refine Eq.trans ?_ (K.totalRowAugmentation_f_apply ε hε (n + 1) y).symm
       rw [πTotalProductOrZero_eq]
@@ -121,10 +122,8 @@ theorem mem_range_homologyMap_totalRowAugmentation_iff (n : ℕ) (x : E.homology
           (by omega),
         K.sum_ιTotal_totalToTotalProduct_f_πTotalProduct_apply _ (fun p q ↦ s p • c p q) _ _
           (by omega),
-        map_zsmul, map_zsmul, hc p q h, hs' p, ← mul_smul, ← add_smul]
-      convert zero_smul ℤ _ using 2
-      rw [← mul_assoc, pow_succ, ← mul_assoc, ← mul_pow]
-      simp
+        map_zsmul, map_zsmul, hc p q h, hs' p, neg_smul, smul_neg, mul_smul,
+        TauCeti.neg_one_pow_smul_neg_one_pow_smul, add_neg_cancel]
     refine ⟨HomologicalComplex.moduleCatKerHomologyClass _ (by simp) ⟨_, hy⟩, ?_⟩
     refine (HomologicalComplex.homologyMap_moduleCatKerHomologyClass _ _ _).trans ?_
     congr 1

@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import TauCeti.Algebra.Homology.TotalComplex.ModuleCat
-public import TauCeti.Algebra.Homology.TotalComplex.Product
 public import TauCeti.Algebra.Homology.TotalComplex.UpNat
 
 /-!

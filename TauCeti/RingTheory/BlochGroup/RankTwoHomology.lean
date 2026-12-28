@@ -48,8 +48,9 @@ matrices has to have the homology of its torus.
 
 ## Main results
 
-* `TauCeti.inv_comp_homologyDifferential_one_comp_rankTwoPointsToTorus`: on the homology of the
-  torus, the differential from the pairs of points to the points is `1 - σ_*`.
+* `ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_one_comp_rankTwoPointsToTorus`,
+  in the namespace `TauCeti`: on the homology of the torus, the differential from the pairs of
+  points to the points is `1 - σ_*`.
 * `TauCeti.preBloch.exists_mem_transgression`: every class `x` of `P(F)` has a zigzag, whose end has
   the invariants `(∂x, -∂x)`.
 * `TauCeti.coe_groupHomologyToBlochGroup`: the composite of the rank-two Bloch map with the
@@ -83,12 +84,14 @@ variable (k : Type u) [CommRing k] (F : Type u) [Field F]
 
 /-- On the homology of the torus, the differential from the pairs of points to the points is
 `1 - σ_*`, for the exchange `σ` of the two factors. -/
-theorem inv_comp_homologyDifferential_one_comp_rankTwoPointsToTorus (q : ℕ) :
+theorem ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_one_comp_rankTwoPointsToTorus
+    (q : ℕ) :
     (ofMulActionStabilizerEquivIso (inftyZeroEmbedding F) (stabilizerInftyZeroEquiv F) q).inv ≫
         homologyDifferential k (GL (Fin 2) F) (ℙ F (Fin 2 → F)) 1 q ≫ rankTwoPointsToTorus F k q =
       (swapShortComplex k Fˣ k q).g := by
-  have h := projectiveLineSpectralSequence.inv_comp_homologyDifferential_one_comp_hom k
-    (F := F) q
+  have h :=
+    ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_one_comp_hom_projectiveLine k
+      (F := F) q
   rw [← Category.assoc, ← Iso.eq_comp_inv] at h
   rw [← Category.assoc, h, Category.assoc, Category.assoc,
     map_torusHom_comp_inv_comp_rankTwoPointsToTorus, Category.comp_id]
@@ -161,7 +164,8 @@ private lemma toCoinvariants_homologyDifferential
   obtain ⟨ζ, rfl⟩ := (ModuleCat.epi_iff_surjective (ofMulActionStabilizerEquivIso (k := ℤ)
     (inftyZeroEmbedding F) (stabilizerInftyZeroEquiv F) 2).inv).1 inferInstance η
   exact (exact_swap_h2ProdSelfToExteriorSquareProdAntisymSquare _).2 ⟨ζ, (ConcreteCategory.congr_hom
-    (inv_comp_homologyDifferential_one_comp_rankTwoPointsToTorus ℤ F 2) ζ).symm⟩
+    (ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_one_comp_rankTwoPointsToTorus
+      ℤ F 2) ζ).symm⟩
 
 /-- For an infinite field, the invariants on the torus detect the classes in the homology of the
 points which come from the pairs of points. -/
@@ -175,7 +179,8 @@ private lemma mem_range_homologyDifferential [Infinite F]
       (stabilizerInftyZeroEquiv F) 2).inv ζ,
     (ModuleCat.mono_iff_injective (rankTwoPointsToTorus F ℤ 2)).1 inferInstance ?_⟩
   exact (ConcreteCategory.congr_hom
-    (inv_comp_homologyDifferential_one_comp_rankTwoPointsToTorus ℤ F 2) ζ).trans hζ
+    (ofMulActionStabilizerEquivIso_inv_comp_homologyDifferential_one_comp_rankTwoPointsToTorus
+      ℤ F 2) ζ).trans hζ
 
 variable (F) in
 /-- **The rank-two Bloch map on hyperhomology.** For every field `F`, the map from the

@@ -42,7 +42,8 @@ to the restricted sequence and retains the quotient-group action.
   `Representation.Coinvariants.ker A.ρ`.
 * `TauCeti.groupHomology.H0π_comp_H0IsoOfForallMemZpowers_hom`: `H0IsoOfForallMemZpowers` sends
   the class of `a` to the class of `a`.
-* `TauCeti.groupHomology.exact_d_chainsIso₀_hom_comp_coinvariantsMk`,
+* `TauCeti.groupHomology.d_comp_chainsIso₀_hom_comp_coinvariantsMk`,
+  `TauCeti.groupHomology.exact_d_chainsIso₀_hom_comp_coinvariantsMk`,
   `TauCeti.groupHomology.chainsIso₀_hom_comp_coinvariantsMk_surjective`: the sequence
   `C₁(G, A) ⟶ C₀(G, A) ⟶ A_G ⟶ 0` of inhomogeneous chains and coinvariants is exact.
 * `TauCeti.groupHomology.homologyMap_inhomogeneousChainsToCoinvariants`: in degree `0`,
@@ -117,7 +118,8 @@ open CategoryTheory HomologicalComplex Rep
 
 /-- The projection from the inhomogeneous `0`-chains of `A` to the coinvariants `A_G` vanishes on
 the image of the differential. -/
-private theorem d_comp_chainsIso₀_hom_comp_coinvariantsMk :
+@[reassoc (attr := simp)]
+theorem d_comp_chainsIso₀_hom_comp_coinvariantsMk :
     (inhomogeneousChains A).d 1 0 ≫ (chainsIso₀ A).hom ≫ (coinvariantsMk k G).app A = 0 := by
   rw [← reassoc_of% comp_d₁₀_eq, d₁₀_comp_coinvariantsMk, Limits.comp_zero]
 
