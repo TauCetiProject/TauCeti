@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Function.UnifTight
 public import TauCeti.Probability.Martingale.OnCover
-import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 
