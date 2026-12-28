@@ -37,6 +37,8 @@ not belong to any particular application.
   adjacent panels `[a + i h, a + (i + 1) h]` of width `h`.
 * `MonotoneOn.mul_sub_le_intervalIntegral`: the integral of a nondecreasing function from
   `a` to `b` is at least `f a * (b - a)` in either order of the endpoints.
+* `IntervalIntegrable.exists_mul_le_intervalIntegral`: a function integrable on `[a, b]`, `a < b`,
+  has a point `x ∈ (a, b)` with `(b - a) * f x ≤ ∫ t in a..b, f t`.
 * `TauCeti.intervalIntegral.monotoneOn_primitive_of_nonneg`: the primitive `t ↦ ∫ x in a..t, f x`
   of a function that is nonnegative and interval integrable on `[a, b]` is nondecreasing on
   `[a, b]`.
@@ -133,6 +135,8 @@ not belong to any particular application.
   interval.
 * `MeasureTheory.LocallyIntegrableOn.intervalIntegrable`: if `f` is locally integrable on a set
   `s` containing `[[x, y]]`, then `f` is interval integrable between `x` and `y`.
+* `MeasureTheory.LocallyIntegrable.intervalIntegrable`: a locally integrable function on `ℝ` is
+  interval integrable between any two points.
 * `LipschitzOnWith.integral_norm_sub_sq_le`: if `N` is `K`-Lipschitz on a set containing the
   values of `y` and `z` on `[a, b]`, then `∫ₐᵇ ‖N (y s) - N (z s)‖² ≤ K² ∫ₐᵇ ‖y s - z s‖²`.
 * `TauCeti.intervalIntegral.tendstoUniformlyOn_riemannSum` and
@@ -163,6 +167,18 @@ theorem MonotoneOn.mul_sub_le_intervalIntegral {f : ℝ → ℝ} {a b : ℝ}
     rw [intervalIntegral.integral_symm, intervalIntegral.integral_symm (f := f), neg_le_neg_iff]
     exact intervalIntegral.integral_mono_on h hi.symm intervalIntegrable_const
       fun _ ht ↦ hf ht (right_mem_Icc.mpr h) ht.2
+
+/-- A function integrable on `[a, b]`, `a < b`, is somewhere in `(a, b)` at most its mean value:
+`(b - a) * f x ≤ ∫ t in a..b, f t`. -/
+theorem IntervalIntegrable.exists_mul_le_intervalIntegral {f : ℝ → ℝ} {a b : ℝ}
+    (hf : IntervalIntegrable f volume a b) (hab : a < b) :
+    ∃ x ∈ Ioo a b, (b - a) * f x ≤ ∫ t in a..b, f t := by
+  obtain ⟨x, hx, h⟩ := exists_le_setAverage (by simpa using hab) measure_Ioo_lt_top.ne
+    ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).1 hf)
+  refine ⟨x, hx, ?_⟩
+  rwa [setAverage_eq, Real.volume_real_Ioo_of_le hab.le, smul_eq_mul,
+    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hab.le,
+    le_inv_mul_iff₀ (sub_pos.2 hab)] at h
 
 /-- An `Lᵖ` function for `1 ≤ p` on a finite measure closed interval is interval integrable
 between its endpoints. -/
@@ -1055,6 +1071,12 @@ theorem MeasureTheory.LocallyIntegrableOn.intervalIntegrable {E : Type*}
     (hf : LocallyIntegrableOn f s μ) (hxy : uIcc x y ⊆ s) :
     IntervalIntegrable f μ x y :=
   (hf.integrableOn_compact_subset hxy isCompact_uIcc).intervalIntegrable
+
+/-- A locally integrable function on `ℝ` is interval integrable between any two points. -/
+theorem MeasureTheory.LocallyIntegrable.intervalIntegrable {E : Type*} [NormedAddCommGroup E]
+    {f : ℝ → E} {μ : Measure ℝ} (hf : LocallyIntegrable f μ) (x y : ℝ) :
+    IntervalIntegrable f μ x y :=
+  (hf.locallyIntegrableOn univ).intervalIntegrable (subset_univ _)
 
 /-- If `N` is `K`-Lipschitz on a set that contains the values of `y` and `z` on `[a, b]`, then
 `∫ₐᵇ ‖N (y s) - N (z s)‖² ≤ K² ∫ₐᵇ ‖y s - z s‖²`. -/

@@ -43,6 +43,9 @@ a larger constant.
 * `TauCeti.mul_exp_neg_mul_sub_le`: `C exp (-κ' (d - T)) ≤ C' exp (-κ d)` for a slower rate
   `κ ≤ κ'`, `d ≥ 0` and `C' ≥ max C 0 · exp (κ' T)`, so a bound past a height `T` becomes a bound
   from `0` at the cost of the constant.
+* `TauCeti.add_mul_exp_neg_mul_sub_le`: `(d + D) exp (-κ' (d - T)) ≤ C exp (-κ d)` for a strictly
+  slower rate `κ < κ'` and `d, D ≥ 0`, with `C = ((κ' - κ)⁻¹ + D) exp (κ' T)`, so an affine
+  prefactor is absorbed by any loss in the rate.
 * `TauCeti.isBigO_exp_neg_mul_norm_of_le`: `exp (-c' ‖x‖) = O(exp (-c ‖x‖))` for `c ≤ c'`, so a
   decay estimate at a rate `c'` gives one at every slower rate `c`.
 * `TauCeti.exists_forall_le_mul_exp_of_eventually_le`: an exponential bound outside a compact set
@@ -131,6 +134,22 @@ theorem mul_exp_neg_mul_sub_le {C C' κ κ' d T : ℝ} (hC : max C 0 * Real.exp 
         rw [exp_neg_mul_sub, mul_assoc]
     _ ≤ C' * Real.exp (-(κ * d)) := mul_exp_neg_mul_le_mul_exp_neg_mul hC
         ((mul_nonneg (le_max_right _ _) (Real.exp_pos _).le).trans hC) hκ hd
+
+/-- An affine factor `d + D` with `d, D ≥ 0` in front of a shifted exponential of rate `κ'` is
+absorbed by any strictly smaller rate `κ`, at the cost of the constant
+`((κ' - κ)⁻¹ + D) exp (κ' T)`. -/
+theorem add_mul_exp_neg_mul_sub_le {D κ κ' d : ℝ} (hD : 0 ≤ D) (hκ : κ < κ') (hd : 0 ≤ d) (T : ℝ) :
+    (d + D) * Real.exp (-(κ' * (d - T))) ≤
+      ((κ' - κ)⁻¹ + D) * Real.exp (κ' * T) * Real.exp (-(κ * d)) := by
+  have hε : 0 < κ' - κ := sub_pos.2 hκ
+  calc _ ≤ ((κ' - κ)⁻¹ + D) * Real.exp ((κ' - κ) * d) * Real.exp (-(κ' * (d - T))) := by
+        gcongr
+        rw [add_mul]
+        exact add_le_add (Real.le_inv_mul_exp d hε)
+          (le_mul_of_one_le_right hD (Real.one_le_exp (by positivity)))
+    _ = _ := by
+        rw [mul_assoc, mul_assoc, ← Real.exp_add, ← Real.exp_add]
+        ring_nf
 
 open Asymptotics in
 /-- A faster exponential decay is a stronger bound: `exp (-c' ‖x‖) = O(exp (-c ‖x‖))` along any

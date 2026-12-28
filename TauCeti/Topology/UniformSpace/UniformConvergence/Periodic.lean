@@ -29,7 +29,9 @@ In particular, let `u : α × ℝ → V` have period `c > 0` in its second varia
 along a filter `l` in `s`. By periodicity the convergence is uniform on all of `ℝ`, so `u` converges
 to `x t` jointly in `(s, t)` along `l ×ˢ 𝓝 t` (`TauCeti.tendsto_prod_of_tendstoUniformlyOn_Icc`).
 Conversely, joint convergence along `l ×ˢ 𝓝 t` for every `t` implies uniform convergence of the
-loops on `ℝ` (`TauCeti.tendstoUniformly_of_forall_tendsto_prod`).
+loops on `ℝ` (`TauCeti.tendstoUniformly_of_forall_tendsto_prod`). Applied to the translates of one
+function, this shows that a continuous periodic function on `ℝ` is uniformly continuous
+(`Function.Periodic.uniformContinuous_of_continuous`).
 
 This is how a Floer cylinder `u : ℝ × S¹ → V`, lifted to a map of period one in `t`, converging
 uniformly to periodic orbits at its ends, is seen to converge to them along the ends of the plane.
@@ -127,6 +129,29 @@ theorem tendstoUniformly_of_forall_tendsto_prod {α V : Type*} [UniformSpace V] 
   rw [← SeparationQuotient.isUniformInducing_mk.comap_uniformity] at hU
   obtain ⟨W, hW, hWU⟩ := mem_comap.1 hU
   exact (hq W hW).mono fun s hs t ↦ hWU (hs t)
+
+end TauCeti
+
+namespace Function
+
+/-- A continuous function on `ℝ` of period `c ≠ 0` with values in a uniform space is uniformly
+continuous. -/
+theorem Periodic.uniformContinuous_of_continuous {V : Type*} [UniformSpace V] {f : ℝ → V} {c : ℝ}
+    (hp : Periodic f c) (hc : c ≠ 0) (hf : Continuous f) : UniformContinuous f := by
+  have hp' : Periodic f |c| := abs_by_cases (Periodic f) hp hp.neg
+  -- The functions `t ↦ f (s + t)` converge to `f` uniformly as `s → 0`.
+  have h := TauCeti.tendstoUniformly_of_forall_tendsto_prod (l := 𝓝 (0 : ℝ))
+    (u := fun p : ℝ × ℝ ↦ f (p.1 + p.2)) (abs_pos.2 hc) (fun s t ↦ by rw [← add_assoc, hp'])
+    fun t ↦ by
+      rw [← nhds_prod_eq]
+      exact (hf.comp' continuous_add).tendsto' (0, t) (f t) (by simp)
+  rw [UniformContinuous, uniformity_eq_comap_nhds_zero ℝ]
+  simpa [comp_def] using (tendstoUniformly_iff_tendsto.1 h).comp
+    ((tendsto_comap (f := fun x : ℝ × ℝ ↦ x.2 - x.1)).prodMk (tendsto_top (f := Prod.fst)))
+
+end Function
+
+namespace TauCeti
 
 /-- Maps `w_n : ℝ × ℝ → W` of period `c > 0` in `t` that converge locally uniformly along a filter
 `l` to `v`, also of period `c` in `t`, and that are eventually uniformly close to loops `y₋` and
