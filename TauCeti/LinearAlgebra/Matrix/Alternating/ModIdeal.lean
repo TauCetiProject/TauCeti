@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IdealEntries
+import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
 
 /-!
 # Matrices alternating modulo an ideal
@@ -29,13 +31,22 @@ every characteristic: `g` preserves the form with coefficient matrix `M` exactly
 * `Matrix.IsAltMod.sum_mul_mul_mem` and `Matrix.IsAltMod.dotProduct_mulVec_mem`: the quadratic
   expression of such a matrix lies in the ideal.
 * `Matrix.isAltMod_iff_forall_dotProduct_mulVec_mem`: the converse, over a commutative ring.
+* `Matrix.transpose_mul_mul_add_transpose`: framing `N ↦ Pᵀ N P` commutes with `N ↦ N + Nᵀ`.
 * `Matrix.IsAltMod.transpose_mul_mul`: stability under framing `N ↦ Pᵀ N P`.
 * `Matrix.IsAltMod.map`: stability under a ring morphism carrying the ideal into another.
 * `Matrix.altRelationSet`: the diagonal entries and symmetric sums, which generate the smallest
   ideal modulo which the matrix is alternating (`Matrix.span_altRelationSet_le_iff`), with
-  `Matrix.mem_altRelationSet_iff`, `Matrix.image_altRelationSet` and
-  `Matrix.IsAltMod.apply_mem_of_map`.
+  `Matrix.mem_altRelationSet_iff`, `Matrix.finite_altRelationSet`, `Matrix.image_altRelationSet`
+  and `Matrix.IsAltMod.apply_mem_of_map`.
+* `Matrix.formCoeff`: the linear map sending `N` to the coefficients of its quadratic form, with
+  `Matrix.isAltMod_iff_forall_formCoeff_mem`: `N` is alternating modulo `I` exactly when these lie
+  in `I`; `Matrix.formCoeff_eq_zero_iff` is the case `⊥`.
 * `Matrix.isAltMod_bot_iff`: alternating modulo `⊥` means the quadratic form vanishes.
+* `Matrix.isAltMod_bot_map_mk_iff`: alternating modulo `I` means alternating over the quotient ring.
+* `Matrix.IsAltMod.exists_eq_add_sub_transpose`: a matrix alternating modulo `I` is the sum of a
+  matrix with entries in `I` and a matrix `Z - Zᵀ`.
+* `Matrix.IsAltMod.transpose_mul_add_transpose_mul`: a matrix carrying one quadratic form to another
+  carries the polar Gram matrices to each other.
 * `Matrix.mul_mul_transpose_apply_self`: congruence `x ↦ h * x * hᵀ` by any matrix `h` keeps the
   diagonal of an alternating matrix (`xᵀ = -x` with zero diagonal) zero.
 -/
@@ -62,6 +73,12 @@ def IsAltMod (I : Ideal S) (N : Matrix ι ι S) : Prop :=
 theorem isAltMod_iff {I : Ideal S} {N : Matrix ι ι S} :
     IsAltMod I N ↔ (∀ i, N i i ∈ I) ∧ ∀ i j, N i j + N j i ∈ I :=
   Iff.rfl
+
+/-- Framing commutes with symmetrization: the sum of `Pᵀ N P` and its transpose is
+`Pᵀ (N + Nᵀ) P`, for any matrix `P`, square or not. -/
+theorem transpose_mul_mul_add_transpose [Fintype ι] (N : Matrix ι ι S) (P : Matrix ι κ S) :
+    Pᵀ * N * P + (Pᵀ * N * P)ᵀ = Pᵀ * (N + Nᵀ) * P := by
+  simp only [transpose_mul, transpose_transpose, Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc]
 
 namespace IsAltMod
 
@@ -124,13 +141,7 @@ theorem transpose_mul_mul [Fintype ι] (hN : IsAltMod I N) (P : Matrix ι κ S) 
     rw [Matrix.mul_assoc]
     simp only [Matrix.mul_apply, Matrix.transpose_apply, dotProduct, Matrix.mulVec,
       Matrix.col_apply]
-  · have hsum : (Pᵀ * N * P) k l + (Pᵀ * N * P) l k = (Pᵀ * (N + Nᵀ) * P) k l := by
-      rw [Matrix.mul_add, Matrix.add_mul, Matrix.add_apply]
-      congr 1
-      rw [← Matrix.transpose_apply (Pᵀ * N * P) k l, Matrix.transpose_mul,
-        Matrix.transpose_mul, Matrix.transpose_transpose]
-      simp only [Matrix.mul_assoc]
-    rw [hsum]
+  · rw [← transpose_apply (Pᵀ * N * P) k l, ← Matrix.add_apply, transpose_mul_mul_add_transpose]
     exact Matrix.mul_mul_apply_mem (fun i j => hN.add_transpose_mem i j) _ _ k l
 
 /-- The sum of two matrices alternating modulo `I` is alternating modulo `I`. -/
@@ -181,6 +192,11 @@ theorem mem_altRelationSet_iff {N : Matrix ι ι S} {x : S} :
     x ∈ N.altRelationSet ↔ (∃ i, N i i = x) ∨ ∃ i j, N i j + N j i = x := by
   rw [altRelationSet_def, Set.mem_union, Set.mem_range, Set.mem_range, Prod.exists]
 
+/-- The set of alternating relations of a matrix with finitely many entries is finite. -/
+theorem finite_altRelationSet [Finite ι] (N : Matrix ι ι S) : N.altRelationSet.Finite := by
+  rw [altRelationSet_def]
+  exact (Set.finite_range _).union (Set.finite_range _)
+
 /-- The image of the alternating relations of `N` under a ring morphism `f` is the set of
 alternating relations of `N.map f`. -/
 theorem image_altRelationSet {T F : Type*} [CommSemiring T] [FunLike F S T]
@@ -219,6 +235,54 @@ theorem IsAltMod.apply_mem_of_map {T F : Type*} [CommSemiring T] [FunLike F S T]
         h.add_transpose_mem i j
   exact Ideal.mem_comap.mp (span_altRelationSet_le_iff.mpr hcomap (Ideal.subset_span hx))
 
+section FormCoeff
+
+variable [DecidableEq ι]
+
+/-- The coefficients of the quadratic form `x ↦ xᵀ N x` of a square matrix `N`, as a linear map in
+`N`: the entries `N i i`, and the sums `N i j + N j i` for `i ≠ j`. -/
+def formCoeff : Matrix ι ι S →ₗ[S] ι × ι → S where
+  toFun N p := if p.1 = p.2 then N p.1 p.1 else N p.1 p.2 + N p.2 p.1
+  map_add' N N' := by
+    ext p
+    simp only [Matrix.add_apply, Pi.add_apply]
+    split_ifs <;> ring
+  map_smul' c N := by
+    ext p
+    simp only [Matrix.smul_apply, Pi.smul_apply, RingHom.id_apply, smul_eq_mul]
+    split_ifs <;> ring
+
+/-- The coefficient of `N` at `(i, j)` is `N i i` if `i = j`, and `N i j + N j i` otherwise. -/
+theorem formCoeff_apply (N : Matrix ι ι S) (p : ι × ι) :
+    formCoeff N p = if p.1 = p.2 then N p.1 p.1 else N p.1 p.2 + N p.2 p.1 :=
+  (rfl)
+
+/-- A matrix is alternating modulo `I` exactly when the coefficients of its quadratic form lie in
+`I`. -/
+theorem isAltMod_iff_forall_formCoeff_mem {I : Ideal S} {N : Matrix ι ι S} :
+    IsAltMod I N ↔ ∀ p, formCoeff N p ∈ I := by
+  simp only [Prod.forall, formCoeff_apply]
+  refine ⟨fun h i j ↦ ?_, fun h ↦ .of_mem (fun i ↦ by simpa using h i i) fun i j ↦ ?_⟩
+  · split_ifs
+    exacts [h.diag_mem i, h.add_transpose_mem i j]
+  · by_cases hij : i = j
+    · subst hij
+      have hi : N i i ∈ I := by simpa using h i i
+      exact add_mem hi hi
+    · simpa [hij] using h i j
+
+/-- The alternating matrices are the kernel of `Matrix.formCoeff`. -/
+theorem formCoeff_eq_zero_iff {N : Matrix ι ι S} : formCoeff N = 0 ↔ IsAltMod ⊥ N := by
+  simp only [isAltMod_iff_forall_formCoeff_mem, Ideal.mem_bot, funext_iff, Pi.zero_apply]
+
+/-- The coefficients of the quadratic form are compatible with ring morphisms. -/
+theorem formCoeff_map {T F : Type*} [CommSemiring T] [FunLike F S T] [RingHomClass F S T] (f : F)
+    (N : Matrix ι ι S) : formCoeff (N.map f) = f ∘ formCoeff N := by
+  ext p
+  simp only [formCoeff_apply, map_apply, Function.comp_apply, apply_ite f, map_add]
+
+end FormCoeff
+
 end CommSemiring
 
 section CommRing
@@ -252,6 +316,54 @@ theorem isAltMod_iff_forall_dotProduct_mulVec_mem [Fintype ι] {I : Ideal S}
 theorem isAltMod_bot_iff [Fintype ι] (N : Matrix ι ι S) :
     IsAltMod ⊥ N ↔ ∀ x : ι → S, x ⬝ᵥ (N *ᵥ x) = 0 := by
   simp only [isAltMod_iff_forall_dotProduct_mulVec_mem, Ideal.mem_bot]
+
+/-- A matrix `Z - Zᵀ` is alternating modulo every ideal. -/
+theorem isAltMod_sub_transpose (I : Ideal S) (Z : Matrix ι ι S) : IsAltMod I (Z - Zᵀ) :=
+  .of_mem (fun i ↦ by simp) fun i j ↦ by simp
+
+/-- A difference of matrices alternating modulo `I` is alternating modulo `I`. -/
+theorem IsAltMod.sub {I : Ideal S} {N N' : Matrix ι ι S} (hN : IsAltMod I N)
+    (hN' : IsAltMod I N') : IsAltMod I (N - N') := by
+  rw [sub_eq_add_neg]
+  exact hN.add hN'.neg
+
+/-- The image of a matrix in `S ⧸ I` is alternating exactly when the matrix is alternating modulo
+`I`. -/
+theorem isAltMod_bot_map_mk_iff {I : Ideal S} {N : Matrix ι ι S} :
+    IsAltMod ⊥ (N.map (Ideal.Quotient.mk I)) ↔ IsAltMod I N := by
+  simp only [isAltMod_iff, map_apply, ← map_add, Ideal.mem_bot, Ideal.Quotient.eq_zero_iff_mem]
+
+/-- **A matrix alternating modulo `I` is the sum of a matrix with entries in `I` and a matrix
+`Z - Zᵀ`.** -/
+theorem IsAltMod.exists_eq_add_sub_transpose [Finite ι] {I : Ideal S} {N : Matrix ι ι S}
+    (hN : IsAltMod I N) :
+    ∃ C Z : Matrix ι ι S, (∀ i j, C i j ∈ I) ∧ N = C + (Z - Zᵀ) := by
+  classical
+  have := Fintype.ofFinite ι
+  -- Over `S ⧸ I` the matrix is the Gram matrix of an alternating form, so it is `Y - Yᵀ`; lift `Y`.
+  have halt : (N.map (Ideal.Quotient.mk I)).toBilin'.IsAlt := fun x ↦ by
+    rw [toBilin'_apply']
+    exact (isAltMod_bot_iff _).mp (isAltMod_bot_map_mk_iff.mpr hN) x
+  obtain ⟨Y, hY⟩ :=
+    LinearMap.BilinForm.exists_toMatrix_eq_sub_transpose_of_isAlt (Pi.basisFun (S ⧸ I) ι) halt
+  rw [LinearMap.BilinForm.toMatrix_basisFun, LinearMap.BilinForm.toMatrix'_toBilin'] at hY
+  choose Z hZ using fun i j ↦ Ideal.Quotient.mk_surjective (Y i j)
+  refine ⟨N - (of Z - (of Z)ᵀ), of Z, fun i j ↦ ?_, (sub_add_cancel _ _).symm⟩
+  have h := congrFun₂ hY i j
+  rw [← Ideal.Quotient.eq_zero_iff_mem]
+  simpa [hZ, sub_eq_zero] using h
+
+/-- If `W` carries the quadratic form of `M'` to that of `M`, it carries the polar Gram matrix
+`M' + M'ᵀ` to `M + Mᵀ`. -/
+theorem IsAltMod.transpose_mul_add_transpose_mul [Fintype ι] {M' : Matrix ι ι S}
+    {M : Matrix κ κ S} {W : Matrix ι κ S} (h : IsAltMod ⊥ (Wᵀ * M' * W - M)) :
+    Wᵀ * (M' + M'ᵀ) * W = M + Mᵀ := by
+  rw [← transpose_mul_mul_add_transpose]
+  ext i j
+  have hij := h.add_transpose_mem i j
+  rw [Matrix.add_apply, Matrix.add_apply, transpose_apply, transpose_apply]
+  rw [Ideal.mem_bot, Matrix.sub_apply, Matrix.sub_apply] at hij
+  linear_combination hij
 
 /-- **Congruence preserves alternating matrices**: if `xᵀ = -x` and `x` has zero diagonal, then
 `h * x * hᵀ` has zero diagonal, for any matrix `h`, square or not. This is the case `⊥` of

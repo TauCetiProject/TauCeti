@@ -57,33 +57,6 @@ variable {𝕜 E H M F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpac
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : M → F} {c : F} {U : TopologicalSpace.Opens M}
   {p : M → Prop} {n : ℕ}
 
-/-- A set cut out in `U` by `f x = c` is the level of the restriction of `f` to the open
-submanifold `U`, with the same points. -/
-def regularLevelOnHomeomorph (hp : ∀ x, p x ↔ x ∈ U ∧ f x = c) :
-    {x : M // p x} ≃ₜ {x : U // f x = c} where
-  toFun x := ⟨⟨x.val, ((hp x).1 x.property).1⟩, ((hp x).1 x.property).2⟩
-  invFun y := ⟨y.val.val, (hp y.val).2 ⟨y.val.property, y.property⟩⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  continuous_toFun := by fun_prop
-  continuous_invFun := by fun_prop
-
-omit [NormedAddCommGroup F] in
-/-- The identification of the two levels does not move points. -/
-@[simp]
-theorem coe_coe_regularLevelOnHomeomorph_apply (hp : ∀ x, p x ↔ x ∈ U ∧ f x = c)
-    (x : {x : M // p x}) :
-    ((regularLevelOnHomeomorph hp x : U) : M) = x :=
-  (rfl)
-
-omit [NormedAddCommGroup F] in
-/-- The inverse identification of the two levels does not move points. -/
-@[simp]
-theorem coe_regularLevelOnHomeomorph_symm_apply (hp : ∀ x, p x ↔ x ∈ U ∧ f x = c)
-    (y : {x : U // f x = c}) :
-    ((regularLevelOnHomeomorph hp).symm y : M) = y :=
-  (rfl)
-
 /-- If `f` is `C^m` at the points of `{x : M // p x}`, its restriction to `U` is `C^m` at the
 points of its level. -/
 theorem contMDiffAt_restrict_regularLevelOn {m : ℕ∞ω} (hp : ∀ x, p x ↔ x ∈ U ∧ f x = c)

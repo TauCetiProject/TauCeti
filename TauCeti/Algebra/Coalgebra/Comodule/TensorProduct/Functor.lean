@@ -13,7 +13,9 @@ import Mathlib.CategoryTheory.Abelian.Exact
 # Left tensoring of comodules
 
 For comodules over a flat bialgebra, left tensoring by a comodule with flat underlying module
-is exact. Over a field with a commutative Hopf algebra, it also preserves injective comodules.
+is exact. Over a commutative bialgebra, the tensor products `M ⊗ N` and `N ⊗ M` are isomorphic
+(`TauCeti.ComoduleCat.tensorLeftFunctorObjComm`). Over a field with a commutative Hopf algebra, left
+tensoring also preserves injective comodules.
 -/
 
 public section
@@ -58,6 +60,63 @@ theorem tensorLeftFunctor_map (M : ComoduleCat.{u, v, w} R C)
     (tensorLeftFunctor M).map g = Comodule.Hom.tensorMap (𝟙 M) g := (rfl)
 
 end Semiring
+
+section CommSemiring
+
+variable {R : Type u} [CommSemiring R] {C : Type v} [CommSemiring C] [Bialgebra R C]
+
+attribute [local instance] Comodule.tensor
+
+/-- Over a commutative bialgebra, the swap `m ⊗ n ↦ n ⊗ m` is an isomorphism of comodules
+`M ⊗ N ≅ N ⊗ M`. -/
+noncomputable def tensorLeftFunctorObjComm (M N : ComoduleCat.{u, v, w} R C) :
+    (tensorLeftFunctor M).obj N ≅ (tensorLeftFunctor N).obj M :=
+  isoOfLinearEquiv R C (M := .of R C (M ⊗[R] N)) (N := .of R C (N ⊗[R] M))
+    (TensorProduct.comm R M N) <| TensorProduct.ext' fun m n ↦ by
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul,
+        Comodule.tensor_coact, Comodule.tensorCoact_tmul]
+      exact Comodule.tensorCombine_comm _ _
+
+/-- The isomorphism `M ⊗ N ≅ N ⊗ M` sends `m ⊗ n` to `n ⊗ m`. -/
+@[simp]
+theorem tensorLeftFunctorObjComm_hom_apply (M N : ComoduleCat.{u, v, w} R C) (m : M) (n : N) :
+    dsimp% (tensorLeftFunctorObjComm M N).hom (m ⊗ₜ[R] n) = n ⊗ₜ[R] m := by
+  rw [tensorLeftFunctorObjComm]
+  exact (isoOfLinearEquiv_hom_apply R C (M := .of R C (M ⊗[R] N))
+    (N := .of R C (N ⊗[R] M)) _ _ _).trans (TensorProduct.comm_tmul R M N m n)
+
+/-- The inverse tensor swap sends `n ⊗ m` to `m ⊗ n`. -/
+@[simp]
+theorem tensorLeftFunctorObjComm_inv_apply (M N : ComoduleCat.{u, v, w} R C) (n : N) (m : M) :
+    dsimp% (tensorLeftFunctorObjComm M N).inv (n ⊗ₜ[R] m) = m ⊗ₜ[R] n := by
+  rw [tensorLeftFunctorObjComm]
+  exact (isoOfLinearEquiv_inv_apply R C (M := .of R C (M ⊗[R] N))
+    (N := .of R C (N ⊗[R] M)) _ _ _).trans (TensorProduct.comm_symm_tmul R M N m n)
+
+/-- The inverse of the swap `M ⊗ N ≅ N ⊗ M` is the swap `N ⊗ M ≅ M ⊗ N`. -/
+@[simp]
+theorem tensorLeftFunctorObjComm_symm (M N : ComoduleCat.{u, v, w} R C) :
+    (tensorLeftFunctorObjComm M N).symm = tensorLeftFunctorObjComm N M := by
+  apply Iso.ext
+  rw [Iso.symm_hom]
+  apply Comodule.Hom.toLinearMap_injective
+  exact TensorProduct.ext' fun n m ↦
+    (tensorLeftFunctorObjComm_inv_apply M N n m).trans
+      (tensorLeftFunctorObjComm_hom_apply N M n m).symm
+
+/-- The tensor swap carries a map on the second factor to the same map on the first factor. -/
+@[reassoc]
+theorem tensorLeftFunctorObjComm_naturality (M : ComoduleCat.{u, v, w} R C)
+    {N N' : ComoduleCat.{u, v, w} R C} (g : N ⟶ N') :
+    (tensorLeftFunctor M).map g ≫ (tensorLeftFunctorObjComm M N').hom =
+      (tensorLeftFunctorObjComm M N).hom ≫ Comodule.Hom.tensorMap g (𝟙 M) := by
+  apply Comodule.Hom.toLinearMap_injective
+  rw [tensorLeftFunctor_map, tensorLeftFunctorObjComm, tensorLeftFunctorObjComm]
+  -- The composition uses the functor's object types, so the bundled-to-linear rewrite lemmas
+  -- do not match the unfolded swap. The underlying composite reduces to tensor maps and comm.
+  exact (TensorProduct.map_comp_comm_eq g.toLinearMap (LinearMap.id : M →ₗ[R] M)).symm
+
+end CommSemiring
 
 variable {R : Type u} [CommRing R] {C : Type v} [Semiring C] [Bialgebra R C]
 

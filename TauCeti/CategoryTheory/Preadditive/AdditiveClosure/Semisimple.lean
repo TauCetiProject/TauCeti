@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Idempotents.Karoubi
 public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.CategoryTheory.Preadditive.AdditiveClosure.Basic
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
+import TauCeti.CategoryTheory.Functor.RingEquivEnd
 import TauCeti.CategoryTheory.Preadditive.BiproductEnd
 import TauCeti.RingTheory.Idempotents.Corner.Semisimple
 
@@ -19,7 +21,10 @@ Let `C` be a preadditive category. If the endomorphism ring of an object `M` is 
 the endomorphism ring of every direct summand of `M`, being a corner of `End M`
 (`CategoryTheory.Retract.isSemisimpleRing_end`), and that of every finite biproduct `Mⁿ`, being the
 ring of `n × n` matrices over `End M`. Hence every object of the additive closure `add M` has a
-semisimple endomorphism ring (`TauCeti.isSemisimpleRing_end_of_additiveClosure`).
+semisimple endomorphism ring (`TauCeti.isSemisimpleRing_end_of_additiveClosure`). The idempotent
+completion of `C` keeps the semisimplicity of endomorphism rings
+(`CategoryTheory.Idempotents.Karoubi.isSemisimpleRing_end`), since each of its objects is a direct
+summand of an object of `C`.
 
 It follows that a finite biproduct, with repetitions, of members of a hom-orthogonal family has a
 semisimple endomorphism ring as soon as each of these members has one
@@ -43,6 +48,16 @@ theorem CategoryTheory.Retract.isSemisimpleRing_end {X Y : C} (h : Retract Y X)
   have he : IsIdempotentElem (End.of (h.r ≫ h.i)) := End.ext <| by simp
   have := he.isSemisimpleRing_corner
   exact (he.endRingEquivCorner h.i h.r h.retract rfl).symm.isSemisimpleRing
+
+/-- **The endomorphism ring of an object of the idempotent completion is semisimple** when that of
+the underlying object of `C` is, because the object is a direct summand of the image of the
+underlying object. -/
+instance CategoryTheory.Idempotents.Karoubi.isSemisimpleRing_end (P : Idempotents.Karoubi C)
+    [IsSemisimpleRing (End P.X)] : IsSemisimpleRing (End P) := by
+  have : IsSemisimpleRing (End ((Idempotents.toKaroubi C).obj P.X)) :=
+    ((Functor.FullyFaithful.ofFullyFaithful (Idempotents.toKaroubi C)).ringEquivEnd
+      P.X).isSemisimpleRing
+  exact P.retract.isSemisimpleRing_end
 
 variable [HasFiniteBiproducts C]
 

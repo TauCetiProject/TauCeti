@@ -29,8 +29,8 @@ by its determinant, so that exterior power is the determinant representation.
 
 ## Main results
 
-* `TauCeti.char_extPowerRep_diagonal` identifies the character on diagonal matrices with an
-  elementary symmetric polynomial.
+* `TauCeti.char_extPowerRep_diagonal` identifies the character on diagonal matrices over a
+  commutative ring with an elementary symmetric polynomial.
 * `TauCeti.extPowerRep_self_apply` and `TauCeti.char_extPowerRep_self` compute the top-degree
   action and character as the determinant.
 
@@ -54,11 +54,7 @@ universe u
 
 namespace TauCeti
 
-variable (k : Type u) (n d : ℕ)
-
-section CommRing
-
-variable [CommRing k]
+variable (k : Type u) (n d : ℕ) [CommRing k]
 
 /-- The `d`th exterior power of the standard representation of `GL n k`. -/
 noncomputable abbrev extPowerRep :
@@ -126,12 +122,6 @@ theorem extPowerFDRepDetIso_inv_hom : (extPowerFDRepDetIso k n).inv.hom =
   rw [extPowerFDRepDetIso]
   rfl
 
-end CommRing
-
-section Field
-
-variable [Field k]
-
 /-- The character of the `d`th exterior power on a diagonal matrix is the `d`th elementary
 symmetric polynomial in its diagonal entries. -/
 @[simp]
@@ -158,7 +148,5 @@ theorem char_extPowerRep_self (g : GL (Fin n) k) :
     (extPowerRep k n n).character g = Matrix.det (g : Matrix (Fin n) (Fin n) k) := by
   rw [Representation.char_iso (topExtPowerEquivDet k n), char_detPowerRep k n 1 g, zpow_one,
     Matrix.GeneralLinearGroup.val_det_apply]
-
-end Field
 
 end TauCeti

@@ -1,0 +1,176 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Topology.ContinuousMap.Interpolate
+import TauCeti.Topology.Order.Interval.Compact
+import TauCeti.Topology.UnitInterval
+
+/-!
+# The running infimum of a continuous path
+
+Let `f` be a continuous map on a linearly ordered space `T` with a least element and compact
+intervals, such as `[0, 1]` or `[0, ∞)`, with values in a conditionally complete linear order, such
+as `ℝ`. The running infimum `t ↦ inf_{s ≤ t} f s` is again a continuous map,
+`ContinuousMap.runningInf f`, and it depends continuously on `f` for the compact-open topology. By
+the continuous mapping theorem, limits in distribution of random paths therefore pass to the pairs
+of a path and its running infimum.
+
+The running minimum of a finite real sequence, linearly interpolated, is close to the running
+infimum of the interpolated sequence if the sequence has no large downward step
+(`TauCeti.dist_runningInf_interpolate_le`). In general the two paths differ: just before the
+sequence passes below its past minimum, the interpolated running minimum already decreases, while
+the running infimum only does so once the interpolation is below that minimum.
+
+## Main declarations
+
+* `ContinuousMap.runningInf`: the running infimum of a continuous path.
+* `ContinuousMap.le_runningInf_iff`: its characterization as a greatest lower bound, attained by
+  `ContinuousMap.exists_le_apply_eq_runningInf`.
+* `ContinuousMap.continuous_runningInf`: its continuity as a function of the path.
+* `TauCeti.dist_runningInf_interpolate_le`: the comparison with running minima of sequences.
+-/
+
+public section
+
+open Set unitInterval
+open scoped Topology
+
+namespace ContinuousMap
+
+variable {T E : Type*} [LinearOrder T] [TopologicalSpace T] [OrderClosedTopology T] [OrderBot T]
+  [CompactIccSpace T] [ConditionallyCompleteLinearOrder E] [TopologicalSpace E] [OrderTopology E]
+
+private theorem continuous_sInf_image_Iic :
+    Continuous fun p : C(T, E) × T ↦ sInf (p.1 '' Iic p.2) := by
+  -- The compact sets `Iic u` are neighbourhoods, so `T` is locally compact.
+  have : WeaklyLocallyCompactSpace T := ⟨fun t ↦
+    let ⟨u, hu⟩ := isBounded_le_nhds t
+    ⟨Iic u, TauCeti.isCompact_Iic, hu⟩⟩
+  refine continuous_iff_continuousAt.2 fun p ↦ ?_
+  -- Near `p`, the time is at most `u`, and the infimum is over the compact set `Iic u`.
+  obtain ⟨u, hu : Iic u ∈ 𝓝 p.2⟩ := isBounded_le_nhds p.2
+  have hcont : Continuous fun q : C(T, E) × T ↦ sInf ((fun s ↦ q.1 (min s q.2)) '' Iic u) :=
+    TauCeti.isCompact_Iic.continuous_sInf
+      (f := fun (q : C(T, E) × T) s ↦ q.1 (min s q.2)) (by fun_prop)
+  refine hcont.continuousAt.congr ?_
+  filter_upwards [continuousAt_snd hu] with q hq
+  congr 1
+  ext y
+  exact ⟨fun ⟨s, _, h⟩ ↦ ⟨_, min_le_right s q.2, h⟩,
+    fun ⟨s, hs, h⟩ ↦ ⟨s, le_trans hs hq, by simpa [min_eq_left (mem_Iic.1 hs)] using h⟩⟩
+
+/-- The **running infimum** `t ↦ inf_{s ≤ t} f s` of a continuous map `f` on a linearly
+ordered space with a first time and compact intervals, such as `[0, 1]` or `[0, ∞)`. -/
+noncomputable def runningInf (f : C(T, E)) : C(T, E) where
+  toFun t := sInf (f '' Iic t)
+  continuous_toFun := continuous_sInf_image_Iic.comp (.prodMk_right f)
+
+theorem runningInf_apply (f : C(T, E)) (t : T) : f.runningInf t = sInf (f '' Iic t) := (rfl)
+
+/-- The infimum of `f` up to time `t` is attained. -/
+theorem exists_le_apply_eq_runningInf (f : C(T, E)) (t : T) : ∃ s ≤ t, f s = f.runningInf t :=
+  (TauCeti.isCompact_Iic.image f.continuous).sInf_mem (nonempty_Iic.image f)
+
+/-- The running infimum at time `t` is the greatest lower bound of the values up to time `t`. -/
+@[simp]
+theorem le_runningInf_iff {f : C(T, E)} {t : T} {a : E} :
+    a ≤ f.runningInf t ↔ ∀ s ≤ t, a ≤ f s := by
+  rw [runningInf_apply, le_csInf_iff (TauCeti.isCompact_Iic.image f.continuous).bddBelow
+    (nonempty_Iic.image f), forall_mem_image]
+  simp only [mem_Iic]
+
+/-- The running infimum at time `t` is below `a` exactly when a value up to time `t` is. -/
+theorem runningInf_lt_iff {f : C(T, E)} {t : T} {a : E} :
+    f.runningInf t < a ↔ ∃ s ≤ t, f s < a := by
+  contrapose!
+  exact le_runningInf_iff
+
+theorem runningInf_le (f : C(T, E)) {s t : T} (h : s ≤ t) : f.runningInf t ≤ f s :=
+  le_runningInf_iff.1 le_rfl s h
+
+theorem antitone_runningInf (f : C(T, E)) : Antitone f.runningInf := fun _ _ h ↦
+  le_runningInf_iff.2 fun _ hs ↦ f.runningInf_le (hs.trans h)
+
+/-- The running infimum at the first time is the first value. -/
+@[simp]
+theorem runningInf_bot (f : C(T, E)) : f.runningInf ⊥ = f ⊥ := by
+  simp [runningInf_apply]
+
+/-- The running infimum of a path on `[0, 1]` at time `0` is the first value. -/
+@[simp]
+theorem runningInf_zero (f : C(I, E)) : f.runningInf 0 = f 0 :=
+  (f.runningInf_le le_rfl).antisymm <| le_runningInf_iff.2 fun _ hs ↦
+    (congrArg f (hs.antisymm nonneg')).ge
+
+/-- A path is its own running infimum exactly when it is nonincreasing. -/
+@[simp]
+theorem runningInf_eq_self_iff {f : C(T, E)} : f.runningInf = f ↔ Antitone f :=
+  ⟨fun h ↦ h ▸ f.antitone_runningInf, fun h ↦ ext fun _ ↦
+    (f.runningInf_le le_rfl).antisymm (le_runningInf_iff.2 fun _ hs ↦ h hs)⟩
+
+@[simp]
+theorem runningInf_runningInf (f : C(T, E)) : f.runningInf.runningInf = f.runningInf :=
+  runningInf_eq_self_iff.2 f.antitone_runningInf
+
+@[simp]
+theorem runningInf_const (a : E) : (const T a).runningInf = const T a :=
+  runningInf_eq_self_iff.2 antitone_const
+
+/-- The running infimum depends continuously on the path, for the compact-open topology. -/
+@[fun_prop]
+theorem continuous_runningInf : Continuous (runningInf : C(T, E) → C(T, E)) :=
+  continuous_of_continuous_uncurry _ continuous_sInf_image_Iic
+
+end ContinuousMap
+
+namespace TauCeti
+
+/-- **Running minima and linear interpolation.** If no step of `f 0, …, f n` goes down by more than
+`c ≥ 0`, the running infimum of the linear interpolation of `f` is at uniform distance at most `c`
+from the linear interpolation of the running minima `min_{j ≤ k} f j`. -/
+theorem dist_runningInf_interpolate_le {n : ℕ} {f : ℕ → ℝ} {c : ℝ} (hc : 0 ≤ c)
+    (h : ∀ k < n, f k - c ≤ f (k + 1)) :
+    dist (interpolate n f).runningInf
+      (interpolate n fun k ↦ (Finset.range (k + 1)).inf' Finset.nonempty_range_add_one f) ≤ c := by
+  set m : ℕ → ℝ := fun k ↦ (Finset.range (k + 1)).inf' Finset.nonempty_range_add_one f
+  have hm {k j : ℕ} (hj : j ≤ k) : m k ≤ f j :=
+    Finset.inf'_le _ (Finset.mem_range_succ_iff.2 hj)
+  refine (ContinuousMap.dist_le hc).2 fun t ↦ ?_
+  -- Both values lie between `m k - c` and `m k`, for the last grid point `k / n` up to `t`.
+  set k := ⌊(n : ℝ) * t⌋₊
+  obtain ⟨hkt, htk⟩ := unitInterval.natCast_mul_mem_Ico_floor n t
+  have hf {j : ℕ} (hjn : j ≤ n) (hjk : j ≤ k + 1) : m k - c ≤ f j := by
+    rcases hjk.lt_or_eq with hjk | rfl
+    · exact (sub_le_self _ hc).trans (hm (Nat.lt_succ_iff.1 hjk))
+    · exact (sub_le_sub_right (hm le_rfl) c).trans (h k hjn)
+  have hle {i : ℕ} {s : I} (hs : s ≤ t) (hi : |(n : ℝ) * s - i| < 1) : i ≤ k + 1 := by
+    have hst : (n : ℝ) * s ≤ n * t := mul_le_mul_of_nonneg_left hs n.cast_nonneg
+    have hik : (i : ℝ) < k + 2 := by linarith [(abs_lt.1 hi).1]
+    exact Nat.lt_succ_iff.1 (by exact_mod_cast hik)
+  have hinf : (interpolate n f).runningInf t ∈ Icc (m k - c) (m k) := by
+    refine ⟨ContinuousMap.le_runningInf_iff.2 fun s hs ↦ (convex_Ici _).interpolate_apply_mem
+      fun i hin hi ↦ hf hin (hle hs hi), ?_⟩
+    obtain ⟨j, hj, hjm⟩ : ∃ j ∈ Finset.range (k + 1), m k = f j :=
+      Finset.exists_mem_eq_inf' Finset.nonempty_range_add_one f
+    have hjk : j ≤ k := Finset.mem_range_succ_iff.1 hj
+    have hjn := hjk.trans (Nat.floor_le_of_le (mul_le_of_le_one_right n.cast_nonneg (le_one t)))
+    rw [hjm, ← interpolate_projIcc_div f hjn]
+    refine ContinuousMap.runningInf_le _
+      ((monotone_projIcc _ (div_le_of_le_mul₀ n.cast_nonneg (nonneg t) ?_)).trans_eq
+        (projIcc_val _ t))
+    exact (Nat.cast_le.2 hjk).trans (hkt.trans_eq (mul_comm _ _))
+  have hint : interpolate n m t ∈ Icc (m k - c) (m k) := by
+    refine (convex_Icc _ _).interpolate_apply_mem fun i hin hi ↦ ⟨?_, ?_⟩
+    · exact Finset.le_inf' _ _ fun j hj ↦
+        have hji := Finset.mem_range_succ_iff.1 hj
+        hf (hji.trans hin) (hji.trans (hle le_rfl hi))
+    · refine Finset.inf'_mono f (Finset.range_mono (Nat.succ_le_succ ?_)) _
+      have hki : (k : ℝ) < i + 1 := by linarith [(abs_lt.1 hi).2]
+      exact Nat.lt_succ_iff.1 (by exact_mod_cast hki)
+  simpa using Real.dist_le_of_mem_Icc hinf hint
+
+end TauCeti

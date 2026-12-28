@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.LambdaRing.Gamma.Basic
 public import TauCeti.RingTheory.LambdaRing.Special
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Gamma
 
+import TauCeti.Algebra.Module.Filtration.GenEigenspace
 import TauCeti.RingTheory.FilteredAlgebra.Basic
 import TauCeti.RingTheory.LambdaRing.Gamma.ZerothQuotient
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Universal
@@ -327,13 +328,9 @@ theorem IsSpecial.aeval_adams_prod_mem_gammaFiltration (hΛ : Λ.IsSpecial) {I :
       Λ.gammaFiltration I n := by
   rcases le_total n m with h | h
   · simpa [Ico_eq_empty_of_le h] using gammaFiltration_antitone h hx
-  induction n, h using Nat.le_induction with
-  | base => simpa using hx
-  | succ n hmn ih =>
-    rw [prod_Ico_succ_top hmn, mul_comm]
-    simpa only [aeval_mul, mul_apply_eq_comp, map_sub, LinearMap.sub_apply, aeval_X, aeval_C,
-      Module.algebraMap_end_apply, zsmul_eq_mul, Int.cast_pow, Int.cast_natCast,
-      AddMonoidHom.coe_toIntLinearMap] using hΛ.adams_sub_pow_mul_mem_gammaFiltration hI ih
+  exact Module.End.aeval_prod_X_sub_C_apply_mem
+    (F := fun i ↦ (Λ.gammaFiltration I i).restrictScalars ℤ) h
+    (fun i _ _ y hy ↦ by simpa using hΛ.adams_sub_pow_mul_mem_gammaFiltration hI hy) hx
 
 end PreLambdaStructure
 

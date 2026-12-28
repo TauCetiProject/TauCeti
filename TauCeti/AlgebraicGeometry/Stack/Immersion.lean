@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import TauCeti.AlgebraicGeometry.Stack.Monomorphism
+public import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Comp
 public import TauCeti.AlgebraicGeometry.Stack.Representable.SchemeProperty
 
 /-!
@@ -220,25 +221,34 @@ variable {f : Hom X Y} {g : Hom Y Z}
 /-- A composite of immersions of stacks in groupoids is an immersion. -/
 theorem IsImmersion.comp (hf : f.IsImmersion) (hg : g.IsImmersion) :
     IsImmersion (Pseudofunctor.StrongTrans.vcomp f g) :=
-  -- Instance search does not derive this from the `IsMultiplicative` instance.
-  have : MorphismProperty.IsStableUnderComposition
-      @_root_.AlgebraicGeometry.IsImmersion.{u} :=
+  -- Instance search needs the property as a local constant to find the instances for `Q.presheaf`,
+  -- and does not derive stability under composition from the `IsMultiplicative` instance.
+  let Q : MorphismProperty Scheme.{u} := @_root_.AlgebraicGeometry.IsImmersion
+  have : Q.IsStableUnderBaseChange :=
+    inferInstanceAs (MorphismProperty.IsStableUnderBaseChange @_root_.AlgebraicGeometry.IsImmersion)
+  have : Q.IsStableUnderComposition :=
     MorphismProperty.IsMultiplicative.toIsStableUnderComposition
-  RepresentableProperty.comp_presheaf hf hg
+      (W := @_root_.AlgebraicGeometry.IsImmersion)
+  RepresentableProperty.comp (P := Q.presheaf) hf hg
 
 /-- A composite of open immersions of stacks in groupoids is an open immersion. -/
 theorem IsOpenImmersion.comp (hf : f.IsOpenImmersion) (hg : g.IsOpenImmersion) :
     IsOpenImmersion (Pseudofunctor.StrongTrans.vcomp f g) :=
-  RepresentableProperty.comp_presheaf hf hg
+  RepresentableProperty.comp hf hg
 
 /-- A composite of closed immersions of stacks in groupoids is a closed immersion. -/
 theorem IsClosedImmersion.comp (hf : f.IsClosedImmersion) (hg : g.IsClosedImmersion) :
     IsClosedImmersion (Pseudofunctor.StrongTrans.vcomp f g) :=
-  -- Instance search does not derive this from the `IsMultiplicative` instance.
-  have : MorphismProperty.IsStableUnderComposition
-      @_root_.AlgebraicGeometry.IsClosedImmersion.{u} :=
+  -- Instance search needs the property as a local constant to find the instances for `Q.presheaf`,
+  -- and does not derive stability under composition from the `IsMultiplicative` instance.
+  let Q : MorphismProperty Scheme.{u} := @_root_.AlgebraicGeometry.IsClosedImmersion
+  have : Q.IsStableUnderBaseChange :=
+    inferInstanceAs (MorphismProperty.IsStableUnderBaseChange
+      @_root_.AlgebraicGeometry.IsClosedImmersion)
+  have : Q.IsStableUnderComposition :=
     MorphismProperty.IsMultiplicative.toIsStableUnderComposition
-  RepresentableProperty.comp_presheaf hf hg
+      (W := @_root_.AlgebraicGeometry.IsClosedImmersion)
+  RepresentableProperty.comp (P := Q.presheaf) hf hg
 
 end Hom
 
