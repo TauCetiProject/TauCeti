@@ -41,6 +41,7 @@ With the outer normal derivative `∂_ν = -∂_t = -iD_t`, of symbol `-iτ`, an
 * `TauCeti.isLopatinskiiShapiroAt_biharmonic_dirichlet`,
   `TauCeti.isLopatinskiiShapiroAt_biharmonic_navier`,
   `TauCeti.not_isLopatinskiiShapiroAt_biharmonic_laplacian`: the three classical pairs.
+* `TauCeti.isLopatinskiiShapiroAt_biharmonic`: the three pairs together, at `ξ′ ≠ 0`.
 
 ## References
 
@@ -106,5 +107,17 @@ theorem not_isLopatinskiiShapiroAt_biharmonic_laplacian (ξ' : E) :
     ring
   exact not_isLopatinskiiShapiroAt_of_isRoot (σ := I * ‖ξ'‖) (by simp) (by simp [hroot])
     fun h ↦ by fin_cases h <;> simp [hroot]
+
+/-- **Boundary pairs for `Δ²`.** For `ξ′ ≠ 0` the Dirichlet pair `(u, ∂_ν u)` and the Navier
+pair `(u, Δu)` satisfy the Lopatinskii–Shapiro condition for `Δ²`, while `(Δu, ∂_ν Δu)` does
+not. -/
+theorem isLopatinskiiShapiroAt_biharmonic (hξ' : ξ' ≠ 0) :
+    IsLopatinskiiShapiroAt (laplaceNormalSymbol ξ' ^ 2) ![1, -(C I * X)] ∧
+      IsLopatinskiiShapiroAt (laplaceNormalSymbol ξ' ^ 2) ![1, -laplaceNormalSymbol ξ'] ∧
+      ¬ IsLopatinskiiShapiroAt (laplaceNormalSymbol ξ' ^ 2)
+          ![-laplaceNormalSymbol ξ', C I * X * laplaceNormalSymbol ξ'] :=
+  ⟨isLopatinskiiShapiroAt_biharmonic_dirichlet hξ',
+    isLopatinskiiShapiroAt_biharmonic_navier hξ',
+    not_isLopatinskiiShapiroAt_biharmonic_laplacian ξ'⟩
 
 end TauCeti
