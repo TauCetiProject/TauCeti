@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Graded.Quadratic.Power.Basic
+public import TauCeti.CategoryTheory.Graded.Quadratic.Power.Composition
 
 /-!
 # Maps of composable tensor powers
 
-Linear maps on the arrows over any map of vertices act on every power. In particular,
+Linear maps on the arrows over any map of vertices preserve concatenation. In particular,
 inclusion of a full subquiver is an instance of this construction. In length two,
 `squareEquiv` identifies the result with the direct sum used for quadratic relations.
 -/
@@ -43,19 +43,38 @@ theorem map_step (n : ℕ) (i j x : ι) (a : V x j) (b : Power R V n i x) :
     map f F (n + 1) i j (step R x a b) = step R (f x) (F x j a) (map f F n i x b) := by
   rw [map, lift_step, LinearMap.comp_apply, LinearMap.compl₂_apply]
 
+/-- A family of linear maps on powers commutes with reindexing the degree. -/
+theorem apply_cast {i j : ι} {k l : κ} (g : ∀ d, Power R V d i j →ₗ[R] Power R W d k l)
+    {m n : ℕ} (h : m = n) (u : Power R V m i j) :
+    g n (LinearEquiv.cast (R := R) (M := fun d => ↥(Power R V d i j)) h u) =
+      LinearEquiv.cast (R := R) (M := fun d => ↥(Power R W d k l)) h (g m u) := by
+  subst n
+  rfl
+
+/-- Applying the arrow maps to a concatenation preserves the product, even when
+the map of vertices identifies different vertices. -/
+@[simp]
+theorem map_comp_apply {m n : ℕ} {i j k : ι} (u : Power R V m j k) (v : Power R V n i j) :
+    map f F (n + 1 + m) i k (comp u v) =
+      comp (map f F m j k u) (map f F n i j v) := by
+  induction m generalizing k with
+  | zero =>
+    obtain ⟨a, rfl⟩ := (arrow (V := V) (i := j) (j := k) R).surjective u
+    simp
+  | succ m ih =>
+    induction u using step_induction_on with
+    | zero => simp
+    | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
+    | cons x a b =>
+      rw [step_comp]
+      refine (map_step f F _ i k x a (comp b v)).trans ?_
+      rw [ih, map_step, step_comp]
+
 @[simp]
 theorem map_prepend (n : ℕ) (i j x : ι) (a : V i x) (t : Power R V n x j) :
     map f F (n + 1) i j (prepend n j a t) =
       prepend n (f j) (F i x a) (map f F n x j t) := by
-  induction n generalizing j with
-  | zero =>
-    obtain ⟨b, rfl⟩ := (arrow (V := V) (i := x) (j := j) R).surjective t
-    simp
-  | succ n ih =>
-    induction t using step_induction_on with
-    | zero => simp
-    | add _ _ h k => simp only [map_add, h, k]
-    | cons y b t => simp only [prepend_step, map_step, ih]
+  rw [← comp_arrow, apply_cast (fun d => map f F d i j), map_comp_apply, map_arrow, comp_arrow]
 
 @[simp]
 theorem map_id (n : ℕ) (i j : ι) :

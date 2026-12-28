@@ -97,6 +97,17 @@ theorem truncate_quotientComp {m n : ℕ} {i j k : κ}
   induction v using Submodule.Quotient.induction_on with | _ v =>
   simp only [quotientComp_mk, truncate_mk, proj_comp]
 
+/-- Truncation kills compositions of classes through any excluded vertex. -/
+@[simp]
+theorem truncate_quotientComp_of_notMem {m n : ℕ} {i k : κ} {x : ι} (hx : x ∉ Set.range e)
+    (u : Power R V m x (e k) ⧸ relations L m x (e k))
+    (v : Power R V n (e i) x ⧸ relations L n (e i) x) :
+    truncate e L K h (n + 1 + m) i k (quotientComp L u v) = 0 := by
+  induction u using Submodule.Quotient.induction_on with | _ u =>
+  induction v using Submodule.Quotient.induction_on with | _ v =>
+  simp only [quotientComp_mk, truncate_mk, proj_comp_of_notMem e V R hx,
+    Submodule.Quotient.mk_zero]
+
 variable (he : ∀ i j, (L (e i) (e j)).map (Square.proj e V R i j) = K i j)
   (n : ℕ) (i j : κ)
 

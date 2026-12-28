@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Graded.Quadratic.Power.Composition
 public import TauCeti.CategoryTheory.Graded.Quadratic.Power.Relations
 import Mathlib.LinearAlgebra.Quotient.Bilinear
 
