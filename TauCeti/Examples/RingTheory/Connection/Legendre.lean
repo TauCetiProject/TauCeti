@@ -44,7 +44,7 @@ public abbrev connectionMatrix (u v : A) : Matrix (Fin 2) (Fin 2) A :=
 
 /-- The matrix of the `5`-curvature of the Legendre connection, for `u = 1 / l` and
 `v = 1 / (l - 1)`. -/
-public abbrev curvatureMatrix (l u v : A) : Matrix (Fin 2) (Fin 2) A :=
+public abbrev pCurvatureMatrix (l u v : A) : Matrix (Fin 2) (Fin 2) A :=
   !![-(l + 1) * (l ^ 2 - l + 1) * u ^ 4 * v ^ 5, 2 * (l + 1) ^ 2 * u ^ 3 * v ^ 5;
     2 * (l ^ 2 - l + 1) ^ 2 * u ^ 5 * v ^ 5, (l + 1) * (l ^ 2 - l + 1) * u ^ 4 * v ^ 5]
 
@@ -72,7 +72,7 @@ variable [ExpChar A 5]
 `Γ_{n + 1} = D(Γ_n) + Γ(D) Γ_n`. -/
 public theorem iteratedConnectionMatrix_five (hl : D l = 1) (hu : l * u = 1)
     (hv : (l - 1) * v = 1) :
-    D.iteratedConnectionMatrix (connectionMatrix u v) 5 = curvatureMatrix l u v := by
+    D.iteratedConnectionMatrix (connectionMatrix u v) 5 = pCurvatureMatrix l u v := by
   have hDu : D u = -u ^ 2 := map_eq_neg_sq hu hl
   have hDv : D v = -v ^ 2 := map_eq_neg_sq hv (by simp [hl])
   have h5 : (5 : A) = 0 := by
@@ -107,7 +107,7 @@ include hD hl hu hv hc
 
 /-- The `5`-curvature along `D` of a connection on `A ^ 2` with the Legendre connection matrix. -/
 public theorem pCurvature_five_eq_toLin' :
-    c.pCurvature 5 D = Matrix.toLin' (curvatureMatrix l u v) := by
+    c.pCurvature 5 D = Matrix.toLin' (pCurvatureMatrix l u v) := by
   have h0 : c.connectionMatrix (D.pPow 5) = 0 := by
     ext i j
     simp [hD]
@@ -127,7 +127,7 @@ public theorem map_toMatrix'_pCurvature_five (φ : A →+* ZMod 5) (h : φ l = 2
     Matrix.toMatrix'_mulVecLin]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp only [curvatureMatrix, Matrix.map_apply, Fin.zero_eta, Fin.mk_one, Matrix.of_apply,
+    simp only [pCurvatureMatrix, Matrix.map_apply, Fin.zero_eta, Fin.mk_one, Matrix.of_apply,
       Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
       map_mul, map_neg, map_add, map_sub, map_pow, map_one, map_ofNat, h, hu', hv'] <;>
     decide

@@ -87,6 +87,12 @@ theorem isScalarTower_opOpModule {R A N : Type*} [CommSemiring R] [Semiring A] [
     IsScalarTower R Aᵐᵒᵖᵐᵒᵖ N :=
   IsScalarTower.of_algebraMap_smul fun r x => algebraMap_smul A r x
 
+/-- An action commuting with the `A`-action also commutes with the double-opposite action
+given by `opOpModule`. -/
+theorem smulCommClass_opOpModule {A T N : Type*} [Semiring A] [AddCommMonoid N]
+    [Module A N] [SMul T N] [SMulCommClass A T N] : SMulCommClass T Aᵐᵒᵖᵐᵒᵖ N :=
+  ⟨fun t a n ↦ (smul_comm a.unop.unop t n).symm⟩
+
 /-- A left `A`-module is semilinearly identified with itself over the double opposite `Aᵐᵒᵖᵐᵒᵖ`. -/
 def opOpSemilinearEquiv {A N : Type*} [Semiring A] [AddCommMonoid N] [Module A N] :
     N ≃ₛₗ[RingHomClass.toRingHom (RingEquiv.opOp A)] N :=
@@ -189,7 +195,7 @@ end Tower
 
 instance [Module S V] [Module Sᵐᵒᵖ V] [SMulCommClass S Sᵐᵒᵖ V] :
     SMulCommClass Sᵐᵒᵖ Sᵐᵒᵖᵐᵒᵖ (O V) :=
-  ⟨fun a b v ↦ (smul_comm (α := V) b.unop.unop a v).symm⟩
+  @smulCommClass_opOpModule S Sᵐᵒᵖ V _ _ _ inferInstance inferInstance
 
 section GroundAction
 

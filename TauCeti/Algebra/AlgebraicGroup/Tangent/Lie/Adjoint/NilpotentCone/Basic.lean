@@ -77,9 +77,12 @@ the `ad`-nilpotent elements of `𝔤` form the larger set `Z(𝔤) × 𝒩(⁅�
 central element and a point of the cone
 (`TauCeti.isNilpotent_ad_iff_exists_mem_center_add_nilpotentConeIdeal_le_ker_lift_eval`).
 
-The cone is not reduced in general, so the statement about `k`-points does not by itself say
-anything about points with values in a nonreduced ring. For a connected affine group of finite
-type over an algebraically closed field of characteristic zero, the trace-power polynomials
+For a connected group whose Lie algebra has nondegenerate Killing form, over an algebraically
+closed field of characteristic zero, the ideal of the cone is prime, so the cone is reduced
+(`TauCeti.isPrime_nilpotentConeIdeal`, after Kostant). Without these hypotheses reducedness is not
+established here, and the statement about `k`-points does not by itself say anything about points
+with values in a nonreduced ring. For a connected affine group of finite type over an
+algebraically closed field of characteristic zero, the trace-power polynomials
 `x ↦ tr (ρ_M(x) ^ m)` of positive degree of a `d`-dimensional module `M` over `𝔤` lie in the ideal
 of the cone. Over the coordinate ring of the cone, which is a `ℚ`-algebra, Newton's identities
 then make the characteristic polynomial of the matrix `A` of the universal element acting on `M`
@@ -158,6 +161,9 @@ matrix of the point acting on `M` has characteristic polynomial `T ^ d`.
 * `TauCeti.isPrime_radical_nilpotentConeIdeal`: for a connected group whose Lie algebra has
   nondegenerate Killing form, the cone is irreducible, the radical of its ideal being prime
   (`TauCeti.isPrime_radical_symmetricAlgebraHilbertIdeal_lieInvariants`).
+* `TauCeti.isPrime_nilpotentConeIdeal`: for such a group the ideal of the cone is itself prime, so
+  the cone is reduced as well as irreducible
+  (`TauCeti.isPrime_symmetricAlgebraHilbertIdeal_lieInvariants`).
 * `TauCeti.nilpotentConeIdeal_le_ker_lift_eval_iff_mem_derivedSeries_and_isNilpotent_ad`: for a
   connected group with reductive Lie algebra, the `k`-points of the cone are the `ad`-nilpotent
   elements of the derived ideal. In the coordinates `𝔤 = Z(𝔤) ⊕ ⁅𝔤, 𝔤⁆` the point `z + y` lies on
@@ -634,6 +640,15 @@ theorem isPrime_radical_nilpotentConeIdeal [LieAlgebra.IsKilling k 𝔤] :
     (nilpotentConeIdeal k H).radical.IsPrime := by
   rw [nilpotentConeIdeal_eq_symmetricAlgebraHilbertIdeal_lieInvariants]
   exact isPrime_radical_symmetricAlgebraHilbertIdeal_lieInvariants
+
+/-- **Kostant: the nilpotent cone is reduced and irreducible.** For a connected affine group of
+finite type over an algebraically closed field of characteristic zero whose Lie algebra `𝔤` has
+nondegenerate Killing form, the ideal of the nilpotent cone is prime. In particular it is radical:
+the nilpotent cone is a reduced and irreducible closed subscheme of `𝔤`. -/
+theorem isPrime_nilpotentConeIdeal [LieAlgebra.IsKilling k 𝔤] :
+    (nilpotentConeIdeal k H).IsPrime := by
+  rw [nilpotentConeIdeal_eq_symmetricAlgebraHilbertIdeal_lieInvariants]
+  exact isPrime_symmetricAlgebraHilbertIdeal_lieInvariants k 𝔤
 
 /-- **The nilpotent cone lies in the derived ideal.** For a connected affine group over an
 algebraically closed field of characteristic zero, a linear function on the Lie algebra vanishing on
