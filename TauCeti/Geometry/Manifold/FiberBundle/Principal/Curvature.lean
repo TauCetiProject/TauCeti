@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection
 public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Curvature
-import TauCeti.Geometry.Lie.Adjoint.Infinitesimal
-import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
-import TauCeti.Geometry.Manifold.DifferentialForm.Flow
 import TauCeti.Geometry.Manifold.DifferentialForm.LieDeriv
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.InfinitesimalEquivariance
 
 /-!
 # The curvature of a principal connection is horizontal and equivariant
@@ -27,10 +25,9 @@ a two-form on `B` with values in the adjoint bundle requires.
 
 **Infinitesimal equivariance.** The flow of the fundamental vector field `ξ♯` is right translation
 by `exp (t ξ)`, which pulls `A` back to `Ad (exp (-t ξ)) ∘ A`. Differentiating at `t = 0` computes
-the Lie derivative `L_{ξ♯} A = -ad ξ ∘ A`, as the derivative of the adjoint action along the
-exponential line is the bracket (`TauCeti.Lie.hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero`)
-and the Lie derivative is the velocity of pulled-back forms
-(`TauCeti.hasDerivAt_mpullback_of_eq_id`). Since `A (ξ♯) = ξ` is constant, Cartan's formula
+the Lie derivative `L_{ξ♯} A = -ad ξ ∘ A`
+(`TauCeti.PrincipalBundle.mlieDerivForm_rightFundamentalVectorField_apply`). Since
+`A (ξ♯) = ξ` is constant, Cartan's formula
 `L_{ξ♯} A = ι_{ξ♯} dA + d (A (ξ♯))` reduces this to
 
 `dA (ξ♯, w) = -[ξ, A w]`
@@ -150,26 +147,16 @@ theorem mextDeriv_apply_rightFundamentalVectorField [IB.Boundaryless] [IG.Bounda
     (x : ManifoldTotalSpace G P) (ξ : GroupLieAlgebra IG G) (w : TangentSpace (IB.prod IG) x) :
     mextDeriv A.val x ![rightFundamentalVectorField (IB.prod IG) ξ x, w] =
       -β ξ (A.val x ![w]) := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
-  have : BoundarylessManifold IG G := ContMDiffMul.boundarylessManifold
-  -- The flow of `ξ♯`: right translation by `exp (u ξ)`.
-  set ψ : ℝ → ManifoldTotalSpace G P → ManifoldTotalSpace G P :=
-    fun u y ↦ op (mulInvariantExp (u • ξ)) • y with hψ
-  have hid : ∀ y, ψ 0 y = y := fun y ↦ by
-    simp only [hψ, zero_smul, mulInvariantExp_zero, op_one, one_smul]
-  have hsmooth : ContMDiff (𝓘(ℝ, ℝ).prod (IB.prod IG)) (IB.prod IG) ∞
-      (fun p : ℝ × ManifoldTotalSpace G P ↦ ψ p.1 p.2) :=
-    contMDiff_op_smul.comp (contMDiff_snd.prodMk
-      ((contMDiff_mulInvariantExp_smul (I := IG) (G := G) ξ).comp contMDiff_fst))
-  -- The velocity of the pulled-back forms at `u = 0` is the Lie derivative `L_{ξ♯} A`.
-  have hderiv := hasDerivAt_mpullback_of_eq_id (ψ := ψ)
-    (V := rightFundamentalVectorField (IB.prod IG) ξ) (t := 0) x
-    (Filter.Eventually.of_forall hid) (hsmooth.of_le (by simp) _)
-    (Filter.Eventually.of_forall fun y ↦
-      isMIntegralCurve_op_mulInvariantExp_smul (IB := IB) ξ y 0)
-    (A.mdifferentiableAt x)
-  have heval := ((ContinuousAlternatingMap.apply ℝ (TangentSpace (IB.prod IG) x) EG
-    ![w]).hasFDerivAt.comp_hasDerivAt (0 : ℝ) hderiv)
+  -- Equivariance of `A` on families of one vector.
+  have hequiv (g : G) (y : ManifoldTotalSpace G P) (v : Fin 1 → TangentSpace (IB.prod IG) y) :
+      A.val (op g • y) (fun i ↦ mfderiv (IB.prod IG) (IB.prod IG) (fun z ↦ op g • z) y (v i)) =
+        Lie.adjointContinuousLinearMap (I := IG) g⁻¹ (A.val y v) := by
+    have hv : v = ![v 0] := funext (Fin.forall_fin_one.2 rfl)
+    have hdv : (fun i ↦ mfderiv (IB.prod IG) (IB.prod IG) (fun z ↦ op g • z) y (v i)) =
+        ![mfderiv (IB.prod IG) (IB.prod IG) (fun z ↦ op g • z) y (v 0)] :=
+      funext (Fin.forall_fin_one.2 rfl)
+    exact (congrArg (A.val (op g • y)) hdv).trans ((hA.apply_mfderiv_op_smul g y (v 0)).trans
+      (congrArg (fun w ↦ Lie.adjointContinuousLinearMap (I := IG) g⁻¹ (A.val y w)) hv.symm))
   -- Cartan's formula: `L_{ξ♯} A (w) = dA (ξ♯, w)`, as `A (ξ♯) = ξ` is constant.
   have hV : MDifferentiableAt (IB.prod IG) (IB.prod IG).tangent
       (fun y ↦ (rightFundamentalVectorField (IB.prod IG) ξ y :
@@ -179,18 +166,8 @@ theorem mextDeriv_apply_rightFundamentalVectorField [IB.Boundaryless] [IG.Bounda
   have hcartan := mlieDerivForm_apply_eq_mextDeriv_add (φ := A.val) (f := fun _ ↦ ξ)
     (fun y ↦ hA.apply_rightFundamentalVectorField y ξ) (A.mdifferentiableAt x) hV w
   rw [mvfderiv_const (I := IB.prod IG) (F := EG) ξ, zero_apply, add_zero] at hcartan
-  -- The pulled-back forms are `Ad (exp (-u ξ)) ∘ A`, with velocity `ad (-ξ) ∘ A` at `u = 0`.
-  have had := Lie.hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero (I := IG) (G := G) (-ξ)
-    (A.val x ![w])
-  have hpull (u : ℝ) : mpullback (F := EG) (k := 1) (IB.prod IG) (IB.prod IG) (ψ u) A.val x ![w] =
-        Lie.tangentAd (I := IG) (mulInvariantExp (I := IG) (G := G) (u • -ξ)) (A.val x ![w]) := by
-    rw [mpullback_apply_one, hψ, hA.apply_mfderiv_op_smul, smul_neg, mulInvariantExp_neg]
-    exact (Lie.tangentAd_apply _ _).symm
-  -- Both derivatives at `u = 0` are taken of the same function, after evaluation at `w`.
-  have key := heval.unique (had.congr_of_eventuallyEq (Filter.Eventually.of_forall hpull))
   rw [← hcartan]
-  exact key.trans ((LieAlgebra.ad_apply ℝ (GroupLieAlgebra IG G) _ _).trans
-    ((neg_lie _ _).trans (congrArg Neg.neg (hβ _ _).symm)))
+  exact mlieDerivForm_rightFundamentalVectorField_apply hβ hequiv x ξ ![w]
 
 /-! ### Horizontality -/
 
