@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.SumsOfSquares
-public import Mathlib.Data.ENat.Lattice
+public import TauCeti.Data.ENat.LeastBound
 import TauCeti.Algebra.Ring.Semireal
 import TauCeti.Algebra.Ring.SumsOfSquares
 
@@ -48,28 +48,23 @@ variable (R) in
 /-- The **Pythagoras number** of a semiring: the least `n` such that every sum of squares is a sum
 of `n` squares, and `⊤` if there is no such `n`. -/
 noncomputable def pythagorasNumber : ℕ∞ :=
-  ⨅ (n : ℕ) (_ : ∀ x : R, IsSumSq x → ∃ v : Fin n → R, x = ∑ i, v i ^ 2), (n : ℕ∞)
+  leastENatBound fun n ↦ ∀ x : R, IsSumSq x → ∃ v : Fin n → R, x = ∑ i, v i ^ 2
 
 variable (R) in
 /-- The Pythagoras number as an infimum in `ℕ∞`. -/
 theorem pythagorasNumber_def : pythagorasNumber R =
     ⨅ (n : ℕ) (_ : ∀ x : R, IsSumSq x → ∃ v : Fin n → R, x = ∑ i, v i ^ 2), (n : ℕ∞) :=
-  (rfl)
+  leastENatBound_eq_iInf _
 
 /-- The Pythagoras number is at most `n` exactly when every sum of squares is a sum of `n`
 squares. -/
 theorem pythagorasNumber_le_iff {n : ℕ} :
     pythagorasNumber R ≤ n ↔ ∀ x : R, IsSumSq x → ∃ v : Fin n → R, x = ∑ i, v i ^ 2 := by
-  rw [pythagorasNumber_def]
-  refine ⟨fun h x hx ↦ ?_, fun h ↦ iInf₂_le (f := fun (m : ℕ) _ ↦ (m : ℕ∞)) n h⟩
-  -- The infimum is attained at some `m ≤ n`; pad with zeros.
-  rw [← ENat.lt_add_one_iff (ENat.natCast_ne_top n)] at h
-  simp only [iInf_lt_iff] at h
-  obtain ⟨m, hm, hmn⟩ := h
+  unfold pythagorasNumber
+  apply leastENatBound_le_iff_of_monotone
+  intro m k hmk hm x hx
   obtain ⟨v, rfl⟩ := hm x hx
-  refine exists_sum_sq_eq_sum_sq_of_card_le ?_ v
-  rw [Fintype.card_fin, Fintype.card_fin]
-  exact Nat.lt_succ_iff.1 (by exact_mod_cast hmn)
+  exact exists_sum_sq_eq_sum_sq_of_card_le (by simpa using hmk) v
 
 /-- The Pythagoras number vanishes exactly for the zero ring. -/
 @[simp]

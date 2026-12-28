@@ -24,9 +24,9 @@ Statements that inspect the individual squares, such as the restrictions on thei
 A sum of squares may be padded with zeros, so a sum of `m` squares is a sum of `n` squares for every
 `n ≥ m` (`TauCeti.exists_sum_sq_eq_sum_sq_of_card_le`).
 
-The squares of a linear combination of two families are summed in `TauCeti.sum_mul_add_mul_sq`. If
-`∑ i, xᵢ² = 0` and `2 * xⱼ` is a unit for some `j`, then every element of the commutative semiring
-is a sum of squares indexed by the same family (`TauCeti.exists_eq_sum_sq_of_sum_sq_eq_zero`).
+If `∑ i, xᵢ² = 0` and `2 * xⱼ` is a unit for some `j`, then every element of the commutative
+semiring is a sum of squares with the same index type
+(`TauCeti.exists_eq_sum_sq_of_sum_sq_eq_zero`).
 
 In a semifield, `a / b` is a sum of squares exactly when `a * b` is one
 (`TauCeti.isSumSq_div_iff_isSumSq_mul`).
@@ -57,13 +57,6 @@ theorem exists_sum_sq_eq_sum_sq_of_card_le {R ι κ : Type*} [Semiring R] [Finty
   refine ⟨Function.extend e v 0, Fintype.sum_of_injective e e.injective _ _ (fun j hj ↦ ?_)
     fun i ↦ by rw [e.injective.extend_apply]⟩
   rw [Function.extend_apply' _ _ _ hj, Pi.zero_apply, zero_pow two_ne_zero]
-
-/-- The sum of the squares of the linear combination `a uᵢ + b vᵢ` of two finite families. -/
-theorem sum_mul_add_mul_sq {R ι : Type*} [CommSemiring R] [Fintype ι] (a b : R) (u v : ι → R) :
-    ∑ i, (a * u i + b * v i) ^ 2 =
-      a ^ 2 * ∑ i, u i ^ 2 + 2 * a * b * ∑ i, u i * v i + b ^ 2 * ∑ i, v i ^ 2 := by
-  simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun i _ ↦ by ring
 
 /-- Scaling a vanishing sum of squares so that the coordinate at `j` becomes one gives an
 additive inverse of one from the remaining squares. -/

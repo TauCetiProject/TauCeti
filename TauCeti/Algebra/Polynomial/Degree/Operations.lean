@@ -45,8 +45,7 @@ Over a formally real semiring, the degree of `a ^ 2 + b ^ 2` is twice the larger
 `a` and `b` (`Polynomial.natDegree_sq_add_sq`).
 If a sum of squares indexed by `ι` in `R` vanishes only for the zero family, then
 `Polynomial.two_mul_natDegree_le_natDegree_sum_sq` bounds twice the degree of each polynomial
-by the degree of the sum of their squares. By `Polynomial.eq_zero_of_sum_sq_eq_zero`, the same
-vanishing property holds in `R[X]`.
+by the degree of the sum of their squares.
 Over a semiring without zero divisors, `Polynomial.natDegree_X_mul_mul_le` bounds the degree of
 `X * A * B` by that of `X * A ^ 2 + B ^ 2`.
 `Polynomial.sub_C_ne_zero` records that a nonconstant polynomial differs from every constant
@@ -347,20 +346,6 @@ theorem _root_.Polynomial.two_mul_natDegree_le_natDegree_sum_sq
     exact congrFun (hR _ hc) j
   rw [leadingCoeff_eq_zero.1 h0, natDegree_zero] at hj
   omega
-
-/-- If `∑ i, x i ^ 2 = 0` in `R` implies every `x i = 0`, the same holds in `R[X]`. -/
-theorem _root_.Polynomial.eq_zero_of_sum_sq_eq_zero
-    (hR : ∀ x : ι → R, ∑ i, x i ^ 2 = 0 → x = 0) {g : ι → R[X]} (h : ∑ i, g i ^ 2 = 0) :
-    g = 0 := by
-  have hC (i : ι) : g i = C ((g i).coeff 0) :=
-    eq_C_of_natDegree_le_zero (by
-      have := two_mul_natDegree_le_natDegree_sum_sq hR (g := g) i
-      rw [h, natDegree_zero] at this
-      omega)
-  have h0 := hR (fun i ↦ (g i).coeff 0) <| by
-    simpa only [finsetSum_coeff, coeff_zero, sq, mul_coeff_zero] using congrArg (·.coeff 0) h
-  funext i
-  rw [hC i, congrFun h0 i, Pi.zero_apply, C_0, Pi.zero_apply]
 
 /-- A linear change `(p, q) ↦ (a p + b q, c p + d q)` with `a d - b c ≠ 0` of a pair of polynomials
 over a domain preserves the larger of their two degrees. -/

@@ -14,7 +14,7 @@ import TauCeti.Algebra.MvPolynomial.FormallyReal
 import TauCeti.Algebra.Polynomial.CasselsPfister
 import TauCeti.Algebra.Ring.SumsOfSquares
 import TauCeti.RingTheory.Localization.FormallyReal
-import TauCeti.RingTheory.Localization.SumsOfSquares
+import TauCeti.RingTheory.Localization.IsSumSq
 
 /-!
 # Sums of squares in rational function fields

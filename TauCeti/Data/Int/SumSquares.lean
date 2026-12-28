@@ -138,11 +138,10 @@ theorem Int.eq_zero_of_seven_mul_sq_eq {a b c d : ℤ} (h : 7 * d ^ 2 = a ^ 2 + 
     omega
   obtain ⟨d', rfl⟩ := hd₂
   rw [mul_pow, show (2 : ℤ) ^ 2 = 4 from rfl] at h
-  have := Int.sq_emod_four a
-  have := Int.sq_emod_four b
-  have := Int.sq_emod_four c
-  obtain ⟨a', rfl⟩ : 2 ∣ a := by omega
-  obtain ⟨b', rfl⟩ : 2 ∣ b := by omega
-  obtain ⟨c', rfl⟩ : 2 ∣ c := by omega
+  obtain ⟨a', b', c', ha, hb, hc⟩ :=
+    TauCeti.exists_eq_add_two_mul_of_four_dvd_sq_add_sq_add_sq_add_sq
+      (A := 0) (B := a) (C := b) (D := c) (by omega)
+  simp only [zero_add] at ha hb hc
+  subst a b c
   simp only [mul_pow, show (2 : ℤ) ^ 2 = 4 from rfl] at h
   exact hd (by rw [ih d'.natAbs (by omega) (a := a') (b := b') (c := c') (by omega) rfl, mul_zero])

@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Field.Rat
 public import TauCeti.Algebra.Ring.PythagorasNumber.Basic
 import Mathlib.NumberTheory.SumFourSquares
 import TauCeti.Data.Int.SumSquares
-import TauCeti.RingTheory.Localization.SumsOfSquares
+import TauCeti.RingTheory.Localization.IsSumSq
 
 /-!
 # The Pythagoras number of the rationals

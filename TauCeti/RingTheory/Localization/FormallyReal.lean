@@ -11,7 +11,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import TauCeti.Algebra.Ring.IsFormallyReal
 import TauCeti.Algebra.Ring.Semireal
 import TauCeti.Algebra.Ring.SumsOfSquares
-import TauCeti.RingTheory.Localization.SumsOfSquares
+import TauCeti.RingTheory.Localization.IsSumSq
 
 /-!
 # Localizations of formally real rings
