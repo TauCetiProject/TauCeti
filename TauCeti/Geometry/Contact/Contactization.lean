@@ -202,13 +202,10 @@ theorem mpullback_prodMk_contactization {E' H' L : Type*} [NormedAddCommGroup E'
 @[simp]
 theorem mpullback_slice_contactization (θ : SmoothForm I W ℝ 1) (c : ℝ) :
     mpullback (fun w ↦ (w, c)) (contMDiff_id.prodMk contMDiff_const) θ.contactization = -θ := by
-  have h0 : mpullback (fun _ : W ↦ c) (contMDiff_const (I := I)) realLineCoordForm = 0 :=
-    Subtype.ext ((coe_mpullback _ _ _).trans (mpullback_const one_ne_zero _ _))
-  -- The two projections of `w ↦ (w, c)` are the identity and the constant map `c`.
-  have hfst : Prod.fst ∘ (fun w : W ↦ (w, c)) = id := rfl
-  have hsnd : Prod.snd ∘ (fun w : W ↦ (w, c)) = fun _ ↦ c := rfl
-  rw [contactization_def, map_sub, mpullback_mpullback, mpullback_mpullback]
-  simp only [hfst, hsnd, h0, mpullback_id, LinearMap.id_apply, zero_sub]
+  have hc : mextDeriv (RoughForm.ofFunction I fun _ : W ↦ c) = 0 := by
+    rw [← mpullback_realLineCoordForm, TauCeti.mpullback_const one_ne_zero]
+  refine Subtype.ext ((mpullback_prodMk_contactization θ contMDiff_id contMDiff_const).trans ?_)
+  rw [hc, mpullback_id, LinearMap.id_apply, zero_sub, Submodule.coe_neg]
 
 /-- For a smooth map `h : W → W'`, the map `h × id` of the contactizations pulls the
 contactization form `dz - θ'` of a one-form `θ'` on `W'` back to the contactization form

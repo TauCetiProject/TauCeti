@@ -25,17 +25,18 @@ which descends along a covering map, is seen to be smooth from a smooth field up
 
 Conversely, the pullback `mpullback J I p V'` of a vector field `V'` on `M` is `p`-related to `V'`
 where `p` is a local diffeomorphism (`IsLocalDiffeomorphAt.mfderiv_mpullback_apply`), so it has the
-same zeros (`IsLocalDiffeomorphAt.mpullback_vectorField_apply_eq_zero_iff`), and it is `C^n` when
-`V'` is (`IsLocalDiffeomorph.contMDiff_mpullback_vectorField`). More generally, of two fields which
-are `p`-related near `z`, one is `C^n` at `z` exactly when the other is `C^n` at `p z`
-(`IsLocalDiffeomorphAt.contMDiffAt_iff_of_related`). No model space needs to be complete.
+same zeros (`IsLocalDiffeomorphAt.mpullback_vectorField_apply_eq_zero_iff`), and for
+`n + 1 ≤ m` it is `C^n` when `V'` is (`IsLocalDiffeomorph.contMDiff_mpullback_vectorField`). More
+generally, for `n + 1 ≤ m`, of two fields which are `p`-related near `z`, one is `C^n` at `z`
+exactly when the other is `C^n` at `p z` (`IsLocalDiffeomorphAt.contMDiffAt_iff_of_related`).
+No model space needs to be complete.
 
 ## Main results
 
 * `IsLocalDiffeomorphAt.contMDiffAt_of_related`: a vector field `p`-related to a field which is
   `C^n` at `z` is `C^n` at `p z`.
-* `IsLocalDiffeomorphAt.contMDiffAt_iff_of_related`: of two `p`-related fields, one is `C^n` at `z`
-  exactly when the other is `C^n` at `p z`.
+* `IsLocalDiffeomorphAt.contMDiffAt_iff_of_related`: for `n + 1 ≤ m`, of two `p`-related
+  fields, one is `C^n` at `z` exactly when the other is `C^n` at `p z`.
 * `IsLocalDiffeomorph.contMDiff_of_related`: a vector field `p`-related to a `C^n` field along a
   surjective local diffeomorphism is `C^n`.
 * `IsLocalDiffeomorphAt.mfderiv_mpullback_apply`: the pullback of a vector field along a local
@@ -43,7 +44,7 @@ are `p`-related near `z`, one is `C^n` at `z` exactly when the other is `C^n` at
 * `IsLocalDiffeomorphAt.mpullback_vectorField_apply_eq_zero_iff`: the pullback vanishes exactly
   where the field vanishes.
 * `IsLocalDiffeomorph.contMDiff_mpullback_vectorField`: the pullback of a `C^n` vector field along a
-  local diffeomorphism is `C^n`.
+  `C^m` local diffeomorphism is `C^n` for `n + 1 ≤ m`.
 * `IsLocalDiffeomorph.continuous_mpullback`: the pullback of a continuous vector field along a `C¹`
   local diffeomorphism is continuous.
 -/

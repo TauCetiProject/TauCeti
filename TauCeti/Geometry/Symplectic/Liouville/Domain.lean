@@ -56,8 +56,8 @@ primitive `-λ` of the cotangent bundle
   vector field of `ω`.
 * `TauCeti.IsLiouvilleDomain.exists_sublevel_of_interior_eq`: every vector field `Z` with
   `ι_Z ω = α` points strictly out of a Liouville domain along its boundary.
-* `TauCeti.IsLiouvilleDomain.smul`: rescaling the form and its primitive by a nonzero constant keeps
-  a Liouville domain.
+* `TauCeti.isLiouvilleDomain_smul_iff`: rescaling the form and its primitive by a nonzero constant
+  does not change the Liouville domains.
 * `TauCeti.IsLiouvilleDomain.finiteDimensional`: a manifold with a nonempty Liouville domain is
   finite-dimensional.
 * `TauCeti.IsLiouvilleDomain.exists_isRestrictedContactType`: the boundary is a regular level of
@@ -207,6 +207,19 @@ theorem exists_isRestrictedContactType [I.Boundaryless] [FiniteDimensional ℝ E
       exact (hf x hx).2.ne'⟩
 
 end IsLiouvilleDomain
+
+/-- For a constant `c ≠ 0`, `W` is a Liouville domain for `c ω` with primitive `c α` exactly when it
+is one for `ω` with primitive `α`. -/
+@[simp]
+theorem isLiouvilleDomain_smul_iff {c : ℝ} (hc : c ≠ 0) :
+    IsLiouvilleDomain (c • ω) (c • α) W ↔ IsLiouvilleDomain ω α W :=
+  ⟨fun h ↦ by simpa [smul_smul, hc] using h.smul (inv_ne_zero hc), fun h ↦ h.smul hc⟩
+
+/-- `W` is a Liouville domain for `-ω` with primitive `-α` exactly when it is one for `ω` with
+primitive `α`. -/
+@[simp]
+theorem isLiouvilleDomain_neg_iff : IsLiouvilleDomain (-ω) (-α) W ↔ IsLiouvilleDomain ω α W := by
+  rw [← neg_one_smul ℝ ω, ← neg_one_smul ℝ α, isLiouvilleDomain_smul_iff (by simp)]
 
 /-- **The sign of the primitive matters.** If `dα = ω` for a two-form `ω` on a nonempty manifold of
 positive dimension, then no set is a Liouville domain for `ω` with the primitive `-α`: its

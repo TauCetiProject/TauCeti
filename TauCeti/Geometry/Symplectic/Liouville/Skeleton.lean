@@ -225,8 +225,8 @@ theorem mem_flowDomain_of_mem_liouvilleSkeleton (hZ : ContMDiff I I.tangent 1 (T
   mem_flowDomain_of_mapsTo hZ hK ht fun s hs ↦ hxK s hs.1
 
 /-- **A map relating two vector fields maps skeleton to skeleton.** If `f` is differentiable and
-carries the `C¹` field `Z` to the `C¹` field `Y`, the forward trajectory of a point of the skeleton
-of `Z` is mapped onto that of its image, which therefore stays in a compact set. -/
+carries the `C¹` field `Z` to the `C¹` field `Y`, that is `df_x (Z x) = Y (f x)` for all `x`, then
+`f` maps the skeleton of `Z` into the skeleton of `Y`. -/
 theorem _root_.MDifferentiable.mapsTo_liouvilleSkeleton {E' H' M' : Type*} [NormedAddCommGroup E']
     [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
     [ChartedSpace H' M'] [T2Space M'] [IsManifold I' 1 M'] {f : M → M'}
@@ -236,14 +236,14 @@ theorem _root_.MDifferentiable.mapsTo_liouvilleSkeleton {E' H' M' : Type*} [Norm
     MapsTo f (liouvilleSkeleton Z) (liouvilleSkeleton Y) := by
   intro x hx
   obtain ⟨K, hK, hxK⟩ := mem_liouvilleSkeleton.1 hx
+  -- `f` maps the forward trajectory of `x`, which stays in `K`, onto that of `f x`.
   refine ⟨f '' K, hK.image hf.continuous, fun t ht ↦ ?_⟩
   rw [← hf.apply_flowOf hY hZY (mem_flowDomain_of_mem_liouvilleSkeleton hZ hx ht)]
   exact mem_image_of_mem f (hxK t ht)
 
 omit [IsManifold I 1 M] [T2Space M] [CompleteSpace E] [BoundarylessManifold I M] in
-/-- **The skeleton of the Euler vector field of a vector bundle is the zero section.** The flow
-`v ↦ e^t v` fixes the zero vectors. The forward trajectory of any other vector `v` stays in the
-fibre of `v`, a closed subset of the total space, and is unbounded there. -/
+/-- **The skeleton of the Euler vector field of a vector bundle is the zero section.** The total
+space is assumed to be Hausdorff; the fibres and the base may have infinite dimension. -/
 @[simp]
 theorem liouvilleSkeleton_vectorBundleEulerField {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] {V : M → Type*} [∀ b, AddCommGroup (V b)] [∀ b, Module ℝ (V b)]
@@ -255,6 +255,7 @@ theorem liouvilleSkeleton_vectorBundleEulerField {F : Type*} [NormedAddCommGroup
   simp only [mem_liouvilleSkeleton, flowOf_vectorBundleEulerField, mem_ofPred_eq]
   refine ⟨fun ⟨K, hK, hKv⟩ ↦ ?_, fun hv ↦ ⟨{⟨b, v⟩}, isCompact_singleton, by simp [hv]⟩⟩
   by_contra hv
+  -- The trajectory `e^t v` stays in the fibre of `v`, which is closed, and is unbounded there.
   have : T2Space M := .of_injective_continuous (f := zeroSection F V)
     (fun _ _ h ↦ congrArg TotalSpace.proj h) (Trivialization.continuous_zeroSection ℝ)
   -- The norm in a trivialization is bounded on the part of `K` in the fibre of `b`.

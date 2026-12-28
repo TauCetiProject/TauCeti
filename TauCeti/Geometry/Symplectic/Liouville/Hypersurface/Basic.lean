@@ -132,13 +132,14 @@ theorem kerDistribution_eq (h : IsLiouvilleHypersurface D α j W) {x : F} (hx : 
 theorem isCompact_image (h : IsLiouvilleHypersurface D α j W) : IsCompact (j '' W) :=
   h.isLiouvilleDomain.isCompact.image j.contMDiff.continuous
 
-/-- **The Reeb vector field is transverse to a Liouville hypersurface.** A tangent vector `v` with
-`dj(v) = R_α` would lie in the kernel of `d(j^* α)`, since `ι_{R_α} dα = 0`. That form is
-nondegenerate, so `v = 0`, although `α(R_α) = 1`. -/
+/-- **The Reeb vector field is transverse to a Liouville hypersurface**: at the point `j x` with
+`x ∈ W`, the Reeb vector `R_α` is not tangent to the hypersurface `j(F)`. -/
 theorem reebVectorField_notMem_range_mfderiv (h : IsLiouvilleHypersurface D α j W) {x : F}
     (hx : x ∈ W) : α.reebVectorField (j x) ∉ (mfderiv J I j x).range := by
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (h.finrank_add_one ▸ Nat.succ_pos _)
   have hc := h.isContactFormAt hx
+  -- A vector `v` with `dj(v) = R_α` lies in the kernel of the nondegenerate form `d(j^* α)`, since
+  -- `ι_{R_α} dα = 0`. So `v = 0`, although `α(R_α) = 1`.
   rintro ⟨v, hv⟩
   have hv' : mfderiv J I j x v = α.reebVectorField (j x) := hv
   have hv0 : v = 0 :=
@@ -221,8 +222,8 @@ theorem IsLiouvilleHypersurface.of_partialDiffeomorph {E₁ H₁ Y' : Type*} [No
       h.eventually_isContactFormAt _ (mem_image_of_mem j hx)] with y hy hcy
     refine ⟨?_, rfl⟩
     rw [φ.toFun'_toOpenPartialHomeomorph]
-    exact (SmoothForm.isContactFormAt_iff_of_mpullback_eventuallyEq
-      ((hφ y hy).contMDiffAt.of_le (by simp)) ((hφ y hy).isInvertible_mfderiv (by simp)).bijective
+    exact (isContactFormAt_iff_of_mpullback_eventuallyEq ((hφ y hy).contMDiffAt.of_le (by simp))
+      ((α'.contMDiff _).of_le (by simp)) ((hφ y hy).isInvertible_mfderiv (by simp)).bijective
       (eventually_of_mem (φ.open_source.mem_nhds hy) hα)).1 hcy.1
 
 end TauCeti

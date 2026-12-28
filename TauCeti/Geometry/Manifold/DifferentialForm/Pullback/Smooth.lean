@@ -37,11 +37,12 @@ a map pulls one form back to another near a set once its restriction to an open 
 (`TauCeti.SmoothForm.eventually_mpullback_eq_of_subtype_val_comp_eq`). Pulling back along a map
 restricted to an open subset is, at each point of the subset, pulling back along the map itself
 (`TauCeti.SmoothForm.coe_mpullback_comp_subtypeVal_apply`).
-Pulling back along `Φ ∘ f` only needs `Φ` near the image of `f`, where it need not be smooth
-(`TauCeti.SmoothForm.mpullback_eq_mpullback_of_comp_eq`).
 In particular, if `β(df_y v) = c α(v)` for one-forms `α`, `β` at a point `y` of `U`, the pullback
 of `β` along the restriction is `c` times the restriction of `α` at `y`
 (`TauCeti.SmoothForm.coe_mpullback_comp_subtypeVal_apply_eq_smul`).
+If `g = Φ ∘ f` for smooth maps `f` and `g`, the pullback along `g` is computed in two steps as soon
+as `Φ` is differentiable at the points of the image of `f`
+(`TauCeti.SmoothForm.mpullback_eq_mpullback_of_comp_eq`).
 A pullback `f^* φ` is invariant under every map `ψ` with `f ∘ ψ = f` near a point
 (`TauCeti.SmoothForm.mpullback_apply_mfderiv_of_eventuallyEq`).
 Pullback commutes with wedge products and wedge powers

@@ -16,7 +16,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 Contactness is invariant under a change of coordinates: a smooth map whose differential is
 bijective pulls a contact form back to a contact form. Pointwise the converse holds as well;
 global reflection only needs surjectivity of the map. It suffices that the map pulls one form back
-to the other near the point (`TauCeti.SmoothForm.isContactFormAt_iff_of_mpullback_eventuallyEq`). In
+to the other near the point (`TauCeti.isContactFormAt_iff_of_mpullback_eventuallyEq`). In
 particular diffeomorphisms preserve and reflect contactness. The contact hyperplanes are the inverse
 images under the differential.
 
@@ -114,6 +114,20 @@ theorem isContactFormAt_mpullback_iff {f : M → N} {x : M} {α : RoughForm J N 
     obtain ⟨u, rfl⟩ := hdf.2 w
     rw [← hd]
     exact hvw u ((hker u).mpr hw)
+
+/-- **Contactness is local and invariant under pullback.** Let `f : M → N` be of class `C²` at `x`
+with bijective differential there, let the one-form `β` be of class `C¹` at `f x`, and let `f` pull
+`β` back to `α` near `x`. Then `α` is a contact form at `x` exactly when `β` is one at `f x`. -/
+theorem isContactFormAt_iff_of_mpullback_eventuallyEq {f : M → N} {x : M} {α : RoughForm I M ℝ 1}
+    {β : RoughForm J N ℝ 1} (hf : ContMDiffAt I J 2 f x)
+    (hβ : ContMDiffAt J (J.prod 𝓘(ℝ, F [⋀^Fin 1]→L[ℝ] ℝ)) 1
+      (fun y ↦ Bundle.TotalSpace.mk' (F [⋀^Fin 1]→L[ℝ] ℝ) y (β y)) (f x))
+    (hdf : Function.Bijective (mfderiv I J f x))
+    (hfα : ∀ᶠ y in 𝓝 x, mpullback I J f β y = α y) :
+    IsContactFormAt α x ↔ IsContactFormAt β (f x) := by
+  rw [← isContactFormAt_mpullback_iff hf hβ hdf]
+  exact isContactFormAt_congr hfα.self_of_nhds.symm fun v _ w _ ↦ by
+    rw [mextDeriv_congr_of_eventuallyEq hfα]
 
 /-- If the pullback of a one-form `α` along a map `f` is contact at `x`, then the differential of
 `f` at `x` is injective. A vector killed by the differential lies in the kernel of `f^* α` and
@@ -245,18 +259,6 @@ theorem finiteDimensional_of_isContactForm_mpullback [FiniteDimensional ℝ F]
       ((α.contMDiff (f x)).of_le (by simp))
       (coe_mpullback f hf α ▸ isContactForm_iff_forall_isContactFormAt.1 hα x))
 
-/-- **Contactness is local and invariant under pullback.** Let `f : M → N` be of class `C²` at `x`
-with bijective differential there, and let it pull a one-form `β` back to `α` near `x`. Then `α` is
-a contact form at `x` exactly when `β` is one at `f x`. -/
-theorem isContactFormAt_iff_of_mpullback_eventuallyEq {α : SmoothForm I M ℝ 1}
-    {β : SmoothForm J N ℝ 1} {f : M → N} {x : M} (hf : ContMDiffAt I J 2 f x)
-    (hdf : Function.Bijective (mfderiv I J f x))
-    (hfα : ∀ᶠ y in 𝓝 x, TauCeti.mpullback I J f β.val y = α.val y) :
-    IsContactFormAt α.val x ↔ IsContactFormAt β.val (f x) := by
-  rw [← isContactFormAt_mpullback_iff hf ((β.contMDiff (f x)).of_le (by simp)) hdf]
-  exact isContactFormAt_congr hfα.self_of_nhds.symm fun v _ w _ ↦ by
-    rw [mextDeriv_congr_of_eventuallyEq hfα]
-
 /-- **Pullbacks carry Reeb vectors to Reeb vectors, pointwise.** Let `f : M → N` be of class `C²`
 at `x` with bijective differential there, and let it pull a one-form `β` back to `α` near `x`. If
 `β` is a contact form at `f x`, then the differential of `f` at `x` carries the Reeb vector
@@ -277,7 +279,7 @@ theorem mfderiv_reebVectorField_of_mpullback_eventuallyEq [FiniteDimensional ℝ
   have hd : mextDeriv (TauCeti.mpullback I J f β.val) x = mextDeriv α.val x :=
     mextDeriv_congr_of_eventuallyEq hfα
   have hαx : IsContactFormAt α.val x :=
-    (isContactFormAt_iff_of_mpullback_eventuallyEq hf hdf hfα).2 hβ
+    (isContactFormAt_iff_of_mpullback_eventuallyEq hf hβx hdf hfα).2 hβ
   refine (eq_reebVectorField_iff_of_isContactFormAt hβ).2 ⟨?_, fun w ↦ ?_⟩
   · rw [← TauCeti.mpullback_apply_one, hfα.self_of_nhds]
     exact apply_reebVectorField_of_isContactFormAt hαx
