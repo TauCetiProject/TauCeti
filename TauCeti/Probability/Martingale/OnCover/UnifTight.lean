@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.UnifTight
 public import TauCeti.Probability.Martingale.OnCover
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
+import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 
 /-!
 # Uniform tightness of `Lᵖ`-bounded martingales
@@ -71,13 +72,11 @@ theorem exists_measurableSet_eLpNorm_indicator_compl_lt (hf : MartingaleOnCover 
     exact ENNReal.rpow_le_rpow
       (((hf.isRelativeCondExp hij).indicator (hm₀ℱ i _ hs)).eLpNorm_le hp) hr.le
   have hadd {s : Set Ω} (hs : MeasurableSet[m₀] s) (i : ι) : T s i + T sᶜ i = T univ i := by
-    have hT' {t : Set Ω} (ht : MeasurableSet[m₀] t) :
-        T t i = ∫⁻ ω in t, ‖f i ω‖ₑ ^ p.toReal ∂μ := by
-      simp only [hT]
-      rw [eLpNorm_indicator_eq_setLIntegral_rpow (hmeas i) hp₀ hp_top
-        (hm₀ _ ht).nullMeasurableSet, one_div, ENNReal.rpow_inv_rpow hr.ne']
-    rw [hT' hs, hT' hs.compl, hT' MeasurableSet.univ, Measure.restrict_univ,
-      lintegral_add_compl _ (hm₀ _ hs)]
+    have hd : Disjoint (Function.support (s.indicator (f i)))
+        (Function.support (sᶜ.indicator (f i))) :=
+      disjoint_compl_right.mono support_indicator_subset support_indicator_subset
+    simpa only [hT, indicator_self_add_compl, indicator_univ] using
+      (hd.aedisjoint.eLpNorm_add_rpow hp₀ hp_top ((hmeas i).indicator (hm₀ _ hs))).symm
   have hbdd : ⨆ i, T univ i ≠ ∞ :=
     ne_top_of_le_ne_top (ENNReal.rpow_ne_top_of_nonneg hr.le hC_top) <| iSup_le fun i ↦ by
       simpa only [hT, indicator_univ] using ENNReal.rpow_le_rpow (hC i) hr.le
