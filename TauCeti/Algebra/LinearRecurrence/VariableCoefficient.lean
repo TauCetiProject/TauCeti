@@ -74,7 +74,8 @@ proportionality of two solutions of the two-sided recurrence that tend to zero i
   vanishes.
 * `TauCeti.IsRecurrenceSolution.mul_add_mul_eq` — for a solution `y` and a solution `g` of the
   adjoint backward recurrence `g(n) = bₙ₊₁ g(n + 1) + aₙ₊₂ g(n + 2)`, the quantity
-  `y(n + 1) g(n) + aₙ₊₁ y(n) g(n + 1)` does not depend on `n`.
+  `y(n + 1) g(n) + aₙ₊₁ y(n) g(n + 1)` does not depend on `n`, as far as the recurrence for
+  `g` holds.
 * `TauCeti.isRecurrenceSolution_of_backward` — such a `g` gives the solution
   `(-1)ⁿ a₁ ⋯ aₙ g(n)`.
 -/
@@ -355,16 +356,17 @@ theorem IsRecurrenceSolution.eq_zero_of_zero_of_one [NonUnitalNonAssocSemiring K
   | more m ih0 ih1 => rw [hy.eq (Nat.succ_pos m), Nat.succ_sub_one, ih0, ih1]; simp
 
 /-- If `y` solves `y(n + 1) = bₙ y(n) + aₙ y(n - 1)` (`n ≥ 1`) and `g` solves the adjoint backward
-recurrence `g(n) = bₙ₊₁ g(n + 1) + aₙ₊₂ g(n + 2)`, then `y(n + 1) g(n) + aₙ₊₁ y(n) g(n + 1)` does
-not depend on `n`. -/
+recurrence `g(k) = bₖ₊₁ g(k + 1) + aₖ₊₂ g(k + 2)` for `k < n`, then
+`y(n + 1) g(n) + aₙ₊₁ y(n) g(n + 1)` equals its value `y(1) g(0) + a₁ y(0) g(1)` at `0`. -/
 theorem IsRecurrenceSolution.mul_add_mul_eq [CommSemiring K] {a b g y : ℕ → K}
-    (hy : IsRecurrenceSolution a b y)
-    (hg : ∀ n, g n = b (n + 1) * g (n + 1) + a (n + 2) * g (n + 2)) (n : ℕ) :
+    (hy : IsRecurrenceSolution a b y) {n : ℕ}
+    (hg : ∀ k < n, g k = b (k + 1) * g (k + 1) + a (k + 2) * g (k + 2)) :
     y (n + 1) * g n + a (n + 1) * y n * g (n + 1) = y 1 * g 0 + a 1 * y 0 * g 1 := by
   induction n with
   | zero => rfl
   | succ n ih =>
-    rw [← ih, hy.eq (Nat.le_add_left 1 n), Nat.add_sub_cancel, hg n]
+    rw [← ih fun k hk => hg k (hk.trans n.lt_succ_self), hy.eq (Nat.le_add_left 1 n),
+      Nat.add_sub_cancel, hg n n.lt_succ_self]
     ring
 
 /-- A solution `g` of the backward recurrence `g(n) = bₙ₊₁ g(n + 1) + aₙ₊₂ g(n + 2)` gives the

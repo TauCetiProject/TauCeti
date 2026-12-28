@@ -28,7 +28,8 @@ and its terminating cases can be proved together.
 ## Main results
 
 * `TauCeti.contFrac_convs_eq_of_partNum_eq_zero`: if `aₙ₊₂ = 0` and `g(0) ≠ 0`, the convergent of
-  index `n + 1` is exactly `a₁ g(1)/g(0)`.
+  index `n + 1` is exactly `a₁ g(1)/g(0)`. Here the recurrence for `g` is needed only at the indices
+  `k ≤ n`.
 * `TauCeti.tendsto_convs_contFrac_of_backward`, `TauCeti.isMinimalSolution_of_backward`: over `ℝ`,
   if `g(0) ≠ 0` and eventually `g(n) > 0`, `aₙ ≤ 0` and `-aₙ₊₂ g(n + 2) ≤ ρ g(n)` with `ρ < 1`, the
   convergents tend to `a₁ g(1)/g(0)`, and the solution `(-1)ⁿ a₁ ⋯ aₙ g(n)` of the recurrence of
@@ -51,44 +52,44 @@ section Field
 
 variable {K : Type*} [Field K] {a b g : ℕ → K}
 
-/-- If `g` solves the backward recurrence `g(n) = bₙ₊₁ g(n + 1) + aₙ₊₂ g(n + 2)`, the denominators
-`Bₙ` of `contFrac a b` satisfy `Bₙ₊₁ g(n + 1) + aₙ₊₂ Bₙ g(n + 2) = g(0)`. -/
-theorem contFrac_dens_mul_add_mul_eq
-    (hg : ∀ n, g n = b (n + 1) * g (n + 1) + a (n + 2) * g (n + 2)) (n : ℕ) :
+/-- If `g` solves the backward recurrence `g(k) = bₖ₊₁ g(k + 1) + aₖ₊₂ g(k + 2)` for `k ≤ n`, the
+denominators `Bₙ` of `contFrac a b` satisfy `Bₙ₊₁ g(n + 1) + aₙ₊₂ Bₙ g(n + 2) = g(0)`. -/
+theorem contFrac_dens_mul_add_mul_eq {n : ℕ}
+    (hg : ∀ k ≤ n, g k = b (k + 1) * g (k + 1) + a (k + 2) * g (k + 2)) :
     (contFrac a b).dens (n + 1) * g (n + 1) + a (n + 2) * (contFrac a b).dens n * g (n + 2) =
       g 0 := by
   simpa [contFrac_dens_eq] using
-    (contFrac_contsAux_b_recurrence a b).mul_add_mul_eq hg (n + 1)
+    (contFrac_contsAux_b_recurrence a b).mul_add_mul_eq fun k hk => hg k (Nat.le_of_lt_succ hk)
 
-/-- If `g` solves the backward recurrence `g(n) = bₙ₊₁ g(n + 1) + aₙ₊₂ g(n + 2)`, the numerators
-`Aₙ` of `contFrac a b` satisfy `Aₙ₊₁ g(n + 1) + aₙ₊₂ Aₙ g(n + 2) = a₁ g(1)`. -/
-theorem contFrac_nums_mul_add_mul_eq
-    (hg : ∀ n, g n = b (n + 1) * g (n + 1) + a (n + 2) * g (n + 2)) (n : ℕ) :
+/-- If `g` solves the backward recurrence `g(k) = bₖ₊₁ g(k + 1) + aₖ₊₂ g(k + 2)` for `k ≤ n`, the
+numerators `Aₙ` of `contFrac a b` satisfy `Aₙ₊₁ g(n + 1) + aₙ₊₂ Aₙ g(n + 2) = a₁ g(1)`. -/
+theorem contFrac_nums_mul_add_mul_eq {n : ℕ}
+    (hg : ∀ k ≤ n, g k = b (k + 1) * g (k + 1) + a (k + 2) * g (k + 2)) :
     (contFrac a b).nums (n + 1) * g (n + 1) + a (n + 2) * (contFrac a b).nums n * g (n + 2) =
       a 1 * g 1 := by
   simpa [contFrac_nums_eq] using
-    (contFrac_contsAux_a_recurrence a b).mul_add_mul_eq hg (n + 1)
+    (contFrac_contsAux_a_recurrence a b).mul_add_mul_eq fun k hk => hg k (Nat.le_of_lt_succ hk)
 
 /-- **A terminating continued fraction, denominators.** If `aₙ₊₂ = 0`, then `Bₙ₊₁ g(n + 1) = g(0)`
-for every solution `g` of the backward recurrence. -/
-theorem contFrac_dens_mul_eq_of_partNum_eq_zero
-    (hg : ∀ n, g n = b (n + 1) * g (n + 1) + a (n + 2) * g (n + 2)) {n : ℕ}
+for every `g` that solves the backward recurrence at the indices `k ≤ n`. -/
+theorem contFrac_dens_mul_eq_of_partNum_eq_zero {n : ℕ}
+    (hg : ∀ k ≤ n, g k = b (k + 1) * g (k + 1) + a (k + 2) * g (k + 2))
     (hn : a (n + 2) = 0) : (contFrac a b).dens (n + 1) * g (n + 1) = g 0 := by
-  simpa [hn] using contFrac_dens_mul_add_mul_eq hg n
+  simpa [hn] using contFrac_dens_mul_add_mul_eq hg
 
 /-- **A terminating continued fraction, numerators.** If `aₙ₊₂ = 0`, then `Aₙ₊₁ g(n + 1) = a₁ g(1)`
-for every solution `g` of the backward recurrence. -/
-theorem contFrac_nums_mul_eq_of_partNum_eq_zero
-    (hg : ∀ n, g n = b (n + 1) * g (n + 1) + a (n + 2) * g (n + 2)) {n : ℕ}
+for every `g` that solves the backward recurrence at the indices `k ≤ n`. -/
+theorem contFrac_nums_mul_eq_of_partNum_eq_zero {n : ℕ}
+    (hg : ∀ k ≤ n, g k = b (k + 1) * g (k + 1) + a (k + 2) * g (k + 2))
     (hn : a (n + 2) = 0) : (contFrac a b).nums (n + 1) * g (n + 1) = a 1 * g 1 := by
-  simpa [hn] using contFrac_nums_mul_add_mul_eq hg n
+  simpa [hn] using contFrac_nums_mul_add_mul_eq hg
 
 /-- **The value of a terminating continued fraction.** If `aₙ₊₂ = 0`, the convergent of index
-`n + 1` of `contFrac a b` is `a₁ g(1)/g(0)`, for every solution `g` of the backward recurrence
-with `g(0) ≠ 0`. -/
-theorem contFrac_convs_eq_of_partNum_eq_zero
-    (hg : ∀ n, g n = b (n + 1) * g (n + 1) + a (n + 2) * g (n + 2)) (hg0 : g 0 ≠ 0) {n : ℕ}
-    (hn : a (n + 2) = 0) : (contFrac a b).convs (n + 1) = a 1 * g 1 / g 0 := by
+`n + 1` of `contFrac a b` is `a₁ g(1)/g(0)`, for every `g` that solves the backward recurrence at
+the indices `k ≤ n` and has `g(0) ≠ 0`. -/
+theorem contFrac_convs_eq_of_partNum_eq_zero {n : ℕ}
+    (hg : ∀ k ≤ n, g k = b (k + 1) * g (k + 1) + a (k + 2) * g (k + 2))
+    (hg0 : g 0 ≠ 0) (hn : a (n + 2) = 0) : (contFrac a b).convs (n + 1) = a 1 * g 1 / g 0 := by
   have hB := contFrac_dens_mul_eq_of_partNum_eq_zero hg hn
   rw [GenContFract.conv_eq_num_div_den, ← contFrac_nums_mul_eq_of_partNum_eq_zero hg hn, ← hB,
     mul_div_mul_right _ _ (right_ne_zero_of_mul (hB ▸ hg0))]
@@ -205,8 +206,8 @@ theorem tendsto_convs_contFrac_of_backward
   have hconvs : (contFrac a b).convs = fun n => (contFrac a b).nums n / (contFrac a b).dens n :=
     funext fun _ => GenContFract.conv_eq_num_div_den
   rw [hconvs]
-  exact tendsto_div_of_mul_add_mul_eq hg0 (contFrac_nums_mul_add_mul_eq hg)
-    (contFrac_dens_mul_add_mul_eq hg) hpos ha hρ hle
+  exact tendsto_div_of_mul_add_mul_eq hg0 (fun _ => contFrac_nums_mul_add_mul_eq fun k _ => hg k)
+    (fun _ => contFrac_dens_mul_add_mul_eq fun k _ => hg k) hpos ha hρ hle
 
 /-- Under the hypotheses of `TauCeti.tendsto_convs_contFrac_of_backward`, `(-1)ⁿ a₁ ⋯ aₙ g(n)` is a
 minimal solution of the recurrence `y(n + 1) = bₙ y(n) + aₙ y(n - 1)`. -/

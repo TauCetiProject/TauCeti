@@ -412,7 +412,7 @@ private theorem contFrac_dens_natCast_add_one_of_abs_lt_one (ha : ∀ k : ℕ, a
       (1 - x) ^ (m + 1) := by
   have hx' : 0 < 1 - x := by linarith [(abs_lt.1 hx).2]
   have h := contFrac_dens_mul_eq_of_partNum_eq_zero (b := fun _ => 1)
-    (fun n => contFracAux_eq (m + 1 : ℝ) (add_natCast_ne_neg_natCast ha n) hx)
+    (fun n _ => contFracAux_eq (m + 1 : ℝ) (add_natCast_ne_neg_natCast ha n) hx)
     (Real.incompleteBetaContFracPartNum_natCast_add_one a x m)
   have hc : ∀ k : ℕ, a + 2 * (m + 1 : ℕ) ≠ -k := by
     exact_mod_cast add_natCast_ne_neg_natCast ha (2 * (m + 1))
@@ -449,7 +449,7 @@ theorem contFrac_convs_incompleteBetaContFracPartNum_natCast_add_one (ha : ∀ k
     (contFrac (Real.incompleteBetaContFracPartNum a (m + 1) x) fun _ => 1).convs (2 * m + 2) =
       ₂F₁ (a + (m + 1)) 1 (a + 1) x := by
   rw [contFrac_convs_eq_of_partNum_eq_zero (b := fun _ => 1)
-    (fun n => contFracAux_eq (m + 1 : ℝ) (add_natCast_ne_neg_natCast ha n) hx)
+    (fun n _ => contFracAux_eq (m + 1 : ℝ) (add_natCast_ne_neg_natCast ha n) hx)
     (by simp [contFracAux_zero]) (Real.incompleteBetaContFracPartNum_natCast_add_one a x m)]
   simp [contFracAux_zero, contFracAux_one]
 
@@ -474,6 +474,6 @@ theorem _root_.Real.contFrac_convs_incompleteBetaContFracPartNum_zero_right (a b
   have h0 (k : ℕ) : Real.incompleteBetaContFracPartNum a b 0 (k + 2) = 0 :=
     Real.incompleteBetaContFracPartNum_zero_right a b (by omega)
   simpa using contFrac_convs_eq_of_partNum_eq_zero (b := fun _ => 1) (g := fun _ => (1 : ℝ))
-    (fun k => by simp [h0]) one_ne_zero (h0 n)
+    (fun k _ => by simp [h0]) one_ne_zero (h0 n)
 
 end TauCeti
