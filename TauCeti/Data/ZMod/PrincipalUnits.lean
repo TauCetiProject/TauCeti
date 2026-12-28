@@ -318,9 +318,8 @@ theorem geom_sum_orderOf_mul_eq_zero_iff {p r : ℕ} [Fact p.Prime] {u : ZMod (p
   obtain ⟨c, hcp, hc⟩ := exists_geom_sum_prime_pow_eq hp hs1 hsp hW t
   have hN : ∑ i ∈ Finset.range (orderOf u), u ^ i =
       (p : ZMod (p ^ (t + s))) ^ t * (c : ZMod (p ^ (t + s))) := by
-    rw [hord, hueq, ← Nat.cast_pow, ← Nat.cast_mul, ← hc]
-    push_cast
-    rfl
+    rw [hord, hueq, ← Nat.cast_pow, ← Nat.cast_mul, ← hc, Nat.cast_sum]
+    simp only [Nat.cast_pow]
   -- So `p ^ t * y = 0`, that is, `p ^ s ∣ y`, and `u - 1` is `p ^ s` times the unit `W`.
   rw [hN, mul_comm ((p : ZMod (p ^ (t + s))) ^ t), mul_assoc, (hunit c hcp).mul_right_eq_zero]
     at hy
