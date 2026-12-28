@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.CombinatorialMap.Opening
+public import TauCeti.Combinatorics.CombinatorialMap.Opening.Basic
 public import TauCeti.Examples.Combinatorics.CombinatorialMap.Bipartite
 
 /-!
@@ -25,7 +25,7 @@ open Equiv TauCeti.CombinatorialMap TauCeti.Examples.ContourMap TauCeti.Examples
 
 /-- The labels `0`, `1`, `2` on the path of two edges: the middle vertex has label `1`, the leaf
 of the dart `1` has label `0`, and the leaf of the dart `3` has label `2`. -/
-def cherryLabel : Fin 4 → ℤ
+@[expose] def cherryLabel : Fin 4 → ℤ
   | 0 => 1
   | 1 => 0
   | 2 => 1
