@@ -291,16 +291,18 @@ noncomputable def dualNumberFst : dualNumber A ⟶ A :=
   sqZeroExtFst A A
 
 /-- The morphism `a + bε ↦ φ a + φ b ε` between the objects `CommAlgCat.dualNumber`: this is
-`CommAlgCat.dualNumberBaseChange φ`. Exposed, like `CommAlgCat.dualNumberFunctor`, whose values on
-morphisms these are. -/
+`CommAlgCat.dualNumberBaseChange φ`. These are the values of `CommAlgCat.dualNumberFunctor` on
+morphisms (`CommAlgCat.dualNumberFunctor_map`), so the identity and composition laws are
+`Functor.map_id` and `Functor.map_comp` for that functor. Exposed, like the functor. -/
 @[expose]
 noncomputable def dualNumberMap (φ : A ⟶ A') : dualNumber A ⟶ dualNumber A' :=
   dualNumberBaseChange φ
 
 variable (R) in
 /-- The dual-number functor `A ↦ dualNumber A` on commutative `R`-algebras. Exposed so that its
-values are `dualNumber A` and `dualNumberMap φ` definitionally. -/
-@[expose, simps]
+values are `dualNumber A` and `dualNumberMap φ` definitionally. The lemma `dualNumberFunctor_map` is
+not a `simp` lemma, so that `simp` can use the functor laws. -/
+@[expose, simps obj, simps -isSimp map]
 noncomputable def dualNumberFunctor : CommAlgCat.{u} R ⥤ CommAlgCat.{u} R where
   obj A := dualNumber A
   map φ := dualNumberMap φ
