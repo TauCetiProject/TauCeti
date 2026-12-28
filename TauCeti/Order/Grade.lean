@@ -62,6 +62,8 @@ maxima as an upper bound for this rank.
   takes every value between the grades of two comparable elements.
 * `OrderEmbedding.grade_apply_eq_add_card`, `OrderIso.grade_eq_add_card`: along an interval
   isomorphic to the lattice of subsets of a finite set, the grade increases by the cardinality.
+* `OrderIso.grade_eq_add_card_apply`: the grade of an element of an interval isomorphic to the
+  lattice of finite subsets of a type, in terms of the corresponding subset.
 * `GradeOrder.isStronglyCoatomic`: in an `ℕ`-graded order, if `a < b` then some element `≥ a` is
   covered by `b`.
 * `TauCeti.exists_le_grade_eq`, `TauCeti.exists_isChain_image_grade_eq`: if minimal elements have
@@ -268,6 +270,19 @@ theorem OrderIso.grade_eq_add_card {α P : Type*} [Fintype α] [Preorder P] [Gra
   obtain ⟨f, hf, rfl, rfl⟩ := e.exists_orderEmbedding_range_eq_Icc
   simpa only [Finset.top_eq_univ, Finset.bot_eq_empty, Finset.card_univ] using
     f.grade_apply_eq_add_card (hf ▸ Set.ordConnected_Icc) Finset.univ
+
+/-- If an interval `[a, b]` of an `ℕ`-graded preorder is isomorphic to the lattice of finite subsets
+of `α`, then the grade of an element of `[a, b]` is the grade of `a` plus the cardinality of the
+corresponding subset. -/
+theorem OrderIso.grade_eq_add_card_apply {α P : Type*} [Preorder P] [GradeOrder ℕ P] {a b : P}
+    (e : Set.Icc a b ≃o Finset α) (s : Set.Icc a b) :
+    grade ℕ (s : P) = grade ℕ a + (e s).card := by
+  let f : Finset α ↪o P := e.symm.toOrderEmbedding.trans (OrderEmbedding.subtype _)
+  have hf : (Set.range f).OrdConnected :=
+    ((e.symm.surjective.range_comp Subtype.val).trans Subtype.range_coe) ▸ Set.ordConnected_Icc
+  have hab : a ≤ b := s.property.1.trans s.property.2
+  have h0 : e ⟨a, le_rfl, hab⟩ = ∅ := e.map_bot' (fun x => x.property.1) fun _ => bot_le
+  simpa [f, ← h0] using f.grade_apply_eq_add_card hf (e s)
 
 /-- Let `c` be a set in an `ℕ`-graded order that is saturated: two of its elements with no
 element of `c` strictly between them are related by `⋖`. Then the grade takes every value between

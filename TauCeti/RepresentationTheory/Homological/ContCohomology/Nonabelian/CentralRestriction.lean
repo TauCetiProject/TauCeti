@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Inflation
-public import TauCeti.Topology.Algebra.ContinuousMulEquiv
+public import TauCeti.Algebra.GroupAction.Equiv
 
 /-!
 # Classes with a central restriction to a normal subgroup

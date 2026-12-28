@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.TrajectorySpace
 public import TauCeti.Geometry.Manifold.Morse.Stable.Concatenation
-public import TauCeti.Geometry.Manifold.Morse.Stable.UnstableCompactification
+public import TauCeti.Geometry.Manifold.Morse.Stable.Unstable.Compactification
 import TauCeti.Data.Fin.Basic
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Topology.Order.OrderClosed

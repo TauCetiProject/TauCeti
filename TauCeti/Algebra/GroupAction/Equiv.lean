@@ -28,6 +28,13 @@ This file records elementary facts about additive equivalences that intertwine g
 
 public section
 
+/-- An equivalence of scalar types that preserves scalar multiplication has an inverse
+that also preserves scalar multiplication. -/
+theorem Equiv.symm_apply_smul_eq {M N A : Type*} [SMul M A] [SMul N A] (e : M ≃ N)
+    (he : ∀ (m : M) (a : A), e m • a = m • a) (n : N) (a : A) :
+    e.symm n • a = n • a := by
+  rw [← he, e.apply_symm_apply]
+
 namespace AddEquiv
 
 section Symm

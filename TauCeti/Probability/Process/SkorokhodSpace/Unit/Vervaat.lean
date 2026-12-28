@@ -38,10 +38,13 @@ and the path (`TauCeti.Cadlag.continuousAt_shift₂`).
 
 On the step path of a finite sequence, the transform acts by rotating the increments of the sequence
 at its first minimum (`TauCeti.CadlagUnit.vervaat_unitStepPath`,
-`TauCeti.CadlagUnit.vervaat_unitStepPath_sum_take`). On a continuous path `h` with `h 0 = h 1`, it
-is the transform `ContinuousMap.vervaat h` of `TauCeti.Topology.ContinuousMap.Vervaat`
-(`TauCeti.CadlagUnit.vervaat_ofContinuous`), and `h` is a continuity point if it attains its minimum
-at a single time (`TauCeti.CadlagUnit.continuousAt_vervaat_ofContinuous`).
+`TauCeti.CadlagUnit.vervaat_unitStepPath_sum_take`). On a continuous path `h`, it is the transform
+`ContinuousMap.vervaat h` of `TauCeti.Topology.ContinuousMap.Vervaat` exactly when `h 0 = h 1`
+(`TauCeti.CadlagUnit.vervaat_ofContinuous_eq_iff`). For every continuous path `h`,
+`ContinuousMap.vervaat h` is the transform of the drift-corrected path
+`t ↦ h t - t (h 1 - h 0)`
+(`TauCeti.CadlagUnit.vervaat_ofContinuous_driftCorrected`). A continuous path is a continuity point
+if it attains its minimum at a single time (`TauCeti.CadlagUnit.continuousAt_vervaat_ofContinuous`).
 
 Let random càdlàg paths converge in law to `Z`. Their first minimum times converge in law to that of
 `Z` if almost every path of `Z` reaches its infimum at a single time, and their Vervaat transforms
@@ -62,9 +65,11 @@ increments rotated at the first minimum converge in law to the Vervaat transform
   `TauCeti.CadlagUnit.vervaat_apply_of_one_le_add`.
 * `TauCeti.CadlagUnit.measurable_vervaat`, `TauCeti.CadlagUnit.continuousAt_vervaat`: its
   measurability and its continuity points.
-* `TauCeti.CadlagUnit.vervaat_ofContinuous`,
-  `TauCeti.CadlagUnit.continuousAt_vervaat_ofContinuous`: the transform of a continuous path
-  with equal end values, and its continuity at the continuous paths with a single minimum time.
+* `TauCeti.CadlagUnit.vervaat_ofContinuous`, `TauCeti.CadlagUnit.vervaat_ofContinuous_eq_iff`,
+  `TauCeti.CadlagUnit.vervaat_ofContinuous_driftCorrected`: comparison with the transform of
+  continuous paths.
+* `TauCeti.CadlagUnit.continuousAt_vervaat_ofContinuous`: continuity of the transform at the
+  continuous paths with a single minimum time.
 * `TauCeti.CadlagUnit.natCast_mul_vervaatTime_unitStepPath`,
   `TauCeti.CadlagUnit.vervaat_unitStepPath`, `TauCeti.CadlagUnit.vervaat_unitStepPath_sum_take`: the
   first minimum time and the transform of a step path.
@@ -83,8 +88,9 @@ increments rotated at the first minimum converge in law to the Vervaat transform
 * I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean,
   commit `3fe0ebb65a83f140bcdc288df6a00d659476cba3`: an earlier formalization on `[0,T]`, with
   `BGW.Skorokhod.vervaatTime`, `BGW.Skorokhod.vervaatD`, `BGW.Skorokhod.continuousAt_vervaatD`,
-  `BGW.Skorokhod.measurable_vervaatD` and `BGW.Skorokhod.vervaatD_stepPath` (statement reference
-  only).
+  `BGW.Skorokhod.measurable_vervaatD`, `BGW.Skorokhod.vervaatD_stepPath`,
+  `BGW.Skorokhod.vervaatTime_ofContinuous` and, for loops, `BGW.Skorokhod.vervaatD_ofContinuous`
+  (statement reference only).
 -/
 
 public section
@@ -346,7 +352,7 @@ theorem min_leftLim_ofContinuous_eq_iInf_iff {t : I} :
 
 /-- For a continuous path `g` with `g 0 = g 1`, the transform is `ContinuousMap.vervaat g`. In
 general `ContinuousMap.vervaat g` first removes the linear drift of `g`, which `vervaat` does
-not. -/
+not: see `vervaat_ofContinuous_driftCorrected` and `vervaat_ofContinuous_eq_iff`. -/
 theorem vervaat_ofContinuous (hg : g 0 = g 1) :
     vervaat (ofContinuous g) = ofContinuous g.vervaat := by
   have hinf : ⨅ s, ofContinuous g s = g g.firstArgmin := by
@@ -361,6 +367,24 @@ theorem vervaat_ofContinuous (hg : g 0 = g 1) :
   · rw [vervaat_apply_of_one_le_add (by simpa using h),
       ContinuousMap.cyclicShift_apply_of_one_le_add _ h, hinf]
     simp [hg]
+
+/-- **The Vervaat transforms on `C([0,1])` and on `D([0,1]; ℝ)` agree**, once the linear drift is
+removed: for every continuous path `g`, the transform `ContinuousMap.vervaat g` is the transform of
+the drift-corrected path of `g` as a càdlàg path. -/
+@[simp] theorem vervaat_ofContinuous_driftCorrected :
+    vervaat (ofContinuous g.driftCorrected) = ofContinuous g.vervaat := by
+  rw [vervaat_ofContinuous (g.driftCorrected_apply_one_eq_apply_zero).symm,
+    ContinuousMap.vervaat_driftCorrected]
+
+/-- For a continuous path `g`, the transform is `ContinuousMap.vervaat g` if and only if
+`g 0 = g 1`: at time `1` the two paths take the values `g 1 - g 0` and `0`. -/
+@[simp] theorem vervaat_ofContinuous_eq_iff :
+    vervaat (ofContinuous g) = ofContinuous g.vervaat ↔ g 0 = g 1 := by
+  refine ⟨fun h ↦ ?_, vervaat_ofContinuous⟩
+  have h1 := DFunLike.congr_fun h 1
+  simp only [vervaat_apply_one, vervaatTime_ofContinuous, coe_ofContinuous,
+    g.apply_firstArgmin_eq_iInf, ContinuousMap.vervaat_apply_one] at h1
+  linarith
 
 /-- The Vervaat transform is J1 continuous at every continuous path that attains its minimum at a
 single time of `[0, 1]`. -/

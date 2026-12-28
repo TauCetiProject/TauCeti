@@ -34,7 +34,7 @@ nontrivially normed field `S`. An injective `R`-linear map with closed range fro
 seminormed module into a complete normed module, both with contractive `S`-actions and continuous
 `R`-actions, is bounded below (`LinearMap.antilipschitz_of_injective_of_isClosed_range`): its
 range is complete and carries the module topology, so the inverse on the range is continuous and
-therefore bounded. If `R` is Hausdorff and the target is noetherian, every injective `R`-linear
+therefore bounded. If the target is noetherian, every injective `R`-linear
 map into it has closed range and finite source, so it is bounded below
 (`LinearMap.antilipschitz_of_injective_of_isNoetherian`).
 
@@ -135,14 +135,14 @@ theorem antilipschitz_of_injective_of_isClosed_range [Module.Finite R M] (f : M 
 
 include S in
 /-- **Injective linear maps into noetherian modules are bounded below.** Let `R` be a complete
-Hausdorff commutative topological Tate ring, and let `S` be a seminormed ring with a
+commutative topological Tate ring, and let `S` be a seminormed ring with a
 multiplicative pseudo-uniformiser acting on `R`. Let `M` be a seminormed module and `N` a complete
 normed module, both with contractive `S`-actions and with continuous `R`-actions compatible with
 `S`, and let `N` be noetherian over `R`. Every injective `R`-linear map `f : M → N` is
 antilipschitz, so `‖x‖ ≤ C ‖f x‖` for some `C`. Taking `S = R` covers a Banach-Tate ring `R`;
 taking `S` a nontrivially normed field covers complete commutative ultrametric normed algebras
 over it. -/
-theorem antilipschitz_of_injective_of_isNoetherian [T2Space R] [IsNoetherian R N]
+theorem antilipschitz_of_injective_of_isNoetherian [IsNoetherian R N]
     (f : M →ₗ[R] N) (hf : Function.Injective f) : ∃ C, AntilipschitzWith C f := by
   -- `M` is isomorphic to the range of `f`, which is finite and closed in the noetherian `N`.
   have : Module.Finite R M := Module.Finite.equiv (LinearEquiv.ofInjective f hf).symm
