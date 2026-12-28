@@ -27,7 +27,6 @@ graph `G.toSimpleGraph.map p` on the labels.
 ## Main definitions
 
 * `Graph.labelPart`: the vertices with a given label.
-* `Graph.edgesBetween`: the edges with one end in each of two vertex sets.
 * `Graph.labelCut`: the edges whose ends have different labels.
 * `Graph.IsConnectedLabeling`: every nonempty part is connected.
 
@@ -96,28 +95,6 @@ theorem ncard_labelPart_eq_card_filter [Fintype V(G)] [DecidableEq ι] (p : V(G)
 
 /-! ### Edges and labels -/
 
-/-- The edges of a multigraph with one end in `A` and the other in `B`. -/
-def edgesBetween (G : Graph V E) (A B : Set V) : Set E := {e | ∃ x ∈ A, ∃ y ∈ B, G.IsLink e x y}
-
-@[simp]
-theorem mem_edgesBetween {A B : Set V} {e : E} :
-    e ∈ G.edgesBetween A B ↔ ∃ x ∈ A, ∃ y ∈ B, G.IsLink e x y := Iff.rfl
-
-theorem edgesBetween_comm (G : Graph V E) (A B : Set V) :
-    G.edgesBetween A B = G.edgesBetween B A := by
-  ext e
-  constructor <;> exact fun ⟨x, hx, y, hy, hxy⟩ ↦ ⟨y, hy, x, hx, hxy.symm⟩
-
-/-- An edge with ends `x` and `y` joins `A` and `B` when one of its ends lies in `A` and the other
-in `B`. -/
-theorem IsLink.mem_edgesBetween_iff {A B : Set V} {e : E} {x y : V} (h : G.IsLink e x y) :
-    e ∈ G.edgesBetween A B ↔ (x ∈ A ∧ y ∈ B) ∨ (y ∈ A ∧ x ∈ B) := by
-  grind [mem_edgesBetween, isLink_comm, h.eq_and_eq_or_eq_and_eq]
-
-theorem edgesBetween_subset_edgeSet (G : Graph V E) (A B : Set V) :
-    G.edgesBetween A B ⊆ E(G) :=
-  fun _ ⟨_, _, _, _, h⟩ ↦ h.edge_mem
-
 /-- The edges cut by a labelling: those whose ends have different labels. -/
 def labelCut (G : Graph V E) (p : V(G) → ι) : Set E :=
   {e | ∃ x y : V(G), G.IsLink e x y ∧ p x ≠ p y}
@@ -169,6 +146,7 @@ theorem edgesBetween_labelPart (p : V(G) → ι) (i j : ι) :
     G.edgesBetween (labelPart p i) (labelPart p j) =
       Subtype.val '' {e : E(G) | (G.edgeEnds e).map p = s(i, j)} := by
   ext e
+  rw [mem_edgesBetween]
   constructor
   · rintro ⟨x, hx, y, hy, hxy⟩
     obtain ⟨hxG, rfl⟩ := mem_labelPart.mp hx
@@ -272,7 +250,7 @@ theorem mem_edgeSet_map_toSimpleGraph {z : Sym2 ι} : z ∈ (G.toSimpleGraph.map
       have hmem : e.val ∈ G.edgesBetween (labelPart p i) (labelPart p j) := by
         rw [edgesBetween_labelPart]
         exact ⟨e, he, rfl⟩
-      obtain ⟨x, hx, y, hy, hxy⟩ := hmem
+      obtain ⟨x, hx, y, hy, hxy⟩ := mem_edgesBetween.mp hmem
       obtain ⟨hxG, rfl⟩ := mem_labelPart.mp hx
       obtain ⟨hyG, rfl⟩ := mem_labelPart.mp hy
       exact ⟨⟨x, hxG⟩, ⟨y, hyG⟩, hxy.toSimpleGraph_adj fun h ↦ hij (by subst h; rfl), rfl, rfl⟩
@@ -310,7 +288,8 @@ theorem IsConnectedLabeling.comp (hp : G.IsConnectedLabeling p) {f : ι → ι}
     obtain ⟨x, rfl⟩ := labelPart_nonempty_iff.mp ha
     by_cases hx : f (p x) = p x
     · exact labelPart_nonempty_iff.mpr ⟨x, hx.symm⟩
-    · obtain ⟨e, -, -, y, hy, -⟩ := h (p x) (mem_range_self x) hx
+    · obtain ⟨e, he⟩ := h (p x) (mem_range_self x) hx
+      obtain ⟨-, -, y, hy, -⟩ := mem_edgesBetween.mp he
       exact ⟨y, hy⟩
   have hfa : f a = a := by
     obtain ⟨x, rfl⟩ := labelPart_nonempty_iff.mp ha
@@ -324,7 +303,8 @@ theorem IsConnectedLabeling.comp (hp : G.IsConnectedLabeling p) {f : ι → ι}
     by_cases hia : f i = i
     · obtain rfl : i = a := hia.symm.trans hxa
       exact (hpa.reachable hxi hz).mono (hle hfa)
-    · obtain ⟨e, u, hu, v, hv, huv⟩ := h i (mem_range_self _) hia
+    · obtain ⟨e, he⟩ := h i (mem_range_self _) hia
+      obtain ⟨u, hu, v, hv, huv⟩ := mem_edgesBetween.mp he
       have hxa' : f i = a := hxa
       rw [hxa'] at hv
       have huv' : (G.induce (labelPart (f ∘ p) a)).IsLink e u v :=
