@@ -63,6 +63,8 @@ closure of `k`, this is Stichtenoth's splitting `[F' : F] = [F' · K : F · K] �
   intermediate field `E` of `F' / F`.
 * `TauCeti.constantCompositum_tower_eq_top`: if `F' = F · k'` and `F'' = F' · k''` in a compatible
   square of extensions, then `F'' = F · k''`.
+* `TauCeti.constantCompositum_eq_top_of_adjoin_image_eq_top`: if `F' = F · k'` and `E` is generated
+  over `F'` by elements of an extension `L` of `F`, then `E = L · k'`.
 * `TauCeti.constantCompositum_eq_top_iff_adjoin_range_eq_top`: `F'` is the compositum `F · k'`
   exactly when the image of `F` generates `F'` over `k'`.
 * `TauCeti.algHom_ext_of_constantCompositum_eq_top`: algebra maps out of a compositum `F' = F · k'`
@@ -233,6 +235,31 @@ theorem constantCompositum_tower_eq_top {k'' F'' : Type*} [CommSemiring k''] [Fi
       algebraMap_mem_constantCompositum F k'' F'' w
   rw [h₂] at hle₂
   exact eq_top_iff.mpr fun z _ ↦ hle₂ IntermediateField.mem_top
+
+variable {F k' F'} in
+/-- **Extending constants passes to extensions generated downstairs**: let `F' = F · k'`, and let
+`E` be an extension of `F'` and of an extension `L` of `F`, compatibly. If `E` is generated over
+`F'` by the image of a subset of `L`, then `E = L · k'`. -/
+theorem constantCompositum_eq_top_of_adjoin_image_eq_top {L E : Type*} [Field L] [Field E]
+    [Algebra F L] [Algebra L E] [Algebra F E] [Algebra F' E] [Algebra k' E]
+    [IsScalarTower F L E] [IsScalarTower F F' E] [IsScalarTower k' F' E] {s : Set L}
+    (h : constantCompositum F k' F' = ⊤)
+    (hs : IntermediateField.adjoin F' (algebraMap L E '' s) = ⊤) :
+    constantCompositum L k' E = ⊤ := by
+  let M := constantCompositum L k' E
+  have hF' (z : F') : algebraMap F' E z ∈ M := by
+    have hle : constantCompositum F k' F' ≤
+        (M.restrictScalars F).comap (IsScalarTower.toAlgHom F F' E) :=
+      (constantCompositum_le_iff F k' F').2 fun a ↦ by
+        rw [IntermediateField.mem_comap, IntermediateField.mem_restrictScalars,
+          IsScalarTower.toAlgHom_apply, ← IsScalarTower.algebraMap_apply k' F' E]
+        exact algebraMap_mem_constantCompositum L k' E a
+    exact hle (h ▸ IntermediateField.mem_top)
+  have hle : IntermediateField.adjoin F' (algebraMap L E '' s) ≤
+      M.toSubfield.toIntermediateField hF' :=
+    IntermediateField.adjoin_le_iff.2 <| Set.image_subset_iff.2 fun x _ ↦ M.algebraMap_mem x
+  rw [hs] at hle
+  exact eq_top_iff.2 fun z _ ↦ hle IntermediateField.mem_top
 
 /-- **The compositum is everything when the image of `F` spans `F'` over `k'`**: if the `k'`-linear
 span of the image of `F` is all of `F'`, then `F' = F · k'`, because `F · k'` is closed under

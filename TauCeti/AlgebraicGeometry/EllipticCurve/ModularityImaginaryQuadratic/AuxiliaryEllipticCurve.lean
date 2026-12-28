@@ -118,20 +118,22 @@ theorem coverReflectionQuotientOrigin_coverReflectionQuotientIso_hom :
   (exists_auxiliaryEllipticCurve hgen hy hS hR hnegR hn).choose_spec.choose_spec.choose_spec.2
 
 /-- **The auxiliary elliptic curve is unique up to a change of variables**: every Weierstrass curve
-with a pointed isomorphism from `C₃ / ⟨w⟩` to its projective model has an equation obtained from
-that of `A` by a change of variables. -/
+whose projective model is isomorphic to `C₃ / ⟨w⟩` over `F` is related to `A` by a change of
+variables. The isomorphism need not carry the image of `(O, 1)` to the origin. -/
 theorem exists_variableChange_smul_eq_auxiliaryEllipticCurve (A' : WeierstrassCurve F)
     (e : (coverReflectionQuotient hgen hy hS hR hnegR).toScheme ≅ A'.projModel)
     (he : e.hom ≫ A'.projModelOver =
-      (coverReflectionQuotient hgen hy hS hR hnegR).toScheme ↘ Spec (.of F))
-    (h0 : coverReflectionQuotientOrigin hgen hy hS hR hnegR ≫ e.hom = A'.projModelZero) :
+      (coverReflectionQuotient hgen hy hS hR hnegR).toScheme ↘ Spec (.of F)) :
     ∃ C : VariableChange F, C • A' = auxiliaryEllipticCurve hgen hy hS hR hnegR hn := by
+  -- Translate `A` so that the rational point of the quotient below the origin of `A'` becomes the
+  -- origin of `A`.
+  obtain ⟨e', he', h0⟩ :=
+    (auxiliaryEllipticCurve hgen hy hS hR hnegR hn).exists_pointed_iso_projModel_of_iso _
+      (A'.projModelZero ≫ e.inv) (by simp [← he])
+      (coverReflectionQuotientIso hgen hy hS hR hnegR hn)
+      (coverReflectionQuotientIso_hom_projModelOver hgen hy hS hR hnegR hn)
   obtain ⟨C, ⟨hC, -⟩, -⟩ := existsUnique_eq_eqToHom_comp_projModelVariableChangeIso_hom
-    ((coverReflectionQuotientIso hgen hy hS hR hnegR hn).symm ≪≫ e)
-    (by simp [he, Iso.inv_comp_eq])
-    (by rw [Iso.trans_hom, Iso.symm_hom,
-      ← coverReflectionQuotientOrigin_coverReflectionQuotientIso_hom, Category.assoc,
-      Iso.hom_inv_id_assoc, h0])
+    (e'.symm ≪≫ e) (by simp [he, Iso.inv_comp_eq, he']) (by simp [← h0])
   exact ⟨C, hC⟩
 
 /-- The isomorphism of `C₃ / ⟨w⟩` with the auxiliary elliptic curve is a morphism over `F`. -/

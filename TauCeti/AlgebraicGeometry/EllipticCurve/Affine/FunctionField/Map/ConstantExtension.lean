@@ -99,30 +99,23 @@ theorem constantCompositum_eq_top_of_adjoin_algebraMap_eq_top {L E : Type*} [Fie
         (Affine.FunctionField.map W.toAffine (algebraMap k k') g))
     (hgen : (W.toAffine.map (algebraMap k k')).FunctionField⟮algebraMap L E y⟯ = ⊤) :
     constantCompositum L k' E = ⊤ := by
-  rw [constantCompositum_eq_top_iff_adjoin_range_eq_top]
-  set M := IntermediateField.adjoin k' (Set.range (algebraMap L E))
-  have hLM (x : L) : algebraMap L E x ∈ M := IntermediateField.subset_adjoin _ _ ⟨x, rfl⟩
-  -- `M` contains `k'(W)`, which is generated over `k'` by `k(W)`.
-  have hW : IntermediateField.adjoin k'
-      (Set.range (Affine.FunctionField.map W.toAffine (algebraMap k k'))) = ⊤ := by
-    have h := constantCompositum_functionField_eq_top k' W
-    rwa [constantCompositum_eq_top_iff_adjoin_range_eq_top,
-      algebraMap_functionFieldBaseChangeAlgebra] at h
-  have hM : (⊤ : IntermediateField k' (W.toAffine.map (algebraMap k k')).FunctionField) ≤
-      M.comap (IsScalarTower.toAlgHom k' (W.toAffine.map (algebraMap k k')).FunctionField E) := by
-    refine hW.ge.trans (IntermediateField.adjoin_le_iff.2 ?_)
-    rintro _ ⟨g, rfl⟩
-    simpa [hLE] using hLM (algebraMap W.toAffine.FunctionField L g)
-  rw [eq_top_iff]
-  rintro z -
-  have hz : z ∈ (W.toAffine.map (algebraMap k k')).FunctionField⟮algebraMap L E y⟯ :=
-    hgen ▸ IntermediateField.mem_top
-  induction hz using IntermediateField.adjoin_induction with
-  | mem x hx => exact Set.mem_singleton_iff.1 hx ▸ hLM y
-  | algebraMap x => exact hM IntermediateField.mem_top
-  | add _ _ _ _ hx hy => exact add_mem hx hy
-  | inv _ _ hx => exact inv_mem hx
-  | mul _ _ _ _ hx hy => exact mul_mem hx hy
+  let : Algebra W.toAffine.FunctionField (W.toAffine.map (algebraMap k k')).FunctionField :=
+    functionFieldBaseChangeAlgebra k' W
+  let : Algebra W.toAffine.FunctionField E :=
+    Algebra.compHom E (algebraMap W.toAffine.FunctionField L)
+  have : IsScalarTower W.toAffine.FunctionField L E := .of_algebraMap_eq fun _ ↦ rfl
+  have hmap : algebraMap W.toAffine.FunctionField
+      (W.toAffine.map (algebraMap k k')).FunctionField =
+        Affine.FunctionField.map W.toAffine (algebraMap k k') :=
+    algebraMap_functionFieldBaseChangeAlgebra k' W
+  have : IsScalarTower W.toAffine.FunctionField
+      (W.toAffine.map (algebraMap k k')).FunctionField E := .of_algebraMap_eq fun g ↦ by
+    rw [hmap, ← hLE, IsScalarTower.algebraMap_apply W.toAffine.FunctionField L E]
+  have hW : constantCompositum W.toAffine.FunctionField k'
+      (W.toAffine.map (algebraMap k k')).FunctionField = ⊤ :=
+    constantCompositum_functionField_eq_top k' W
+  exact constantCompositum_eq_top_of_adjoin_image_eq_top hW
+    (s := {y}) (by rwa [Set.image_singleton])
 
 /-- **Extending the constants keeps the degree**: `[k'(W) : k(W)] = [k' : k]` for every field
 extension `k' / k`. -/
