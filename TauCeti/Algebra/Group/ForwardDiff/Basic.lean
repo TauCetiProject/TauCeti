@@ -55,6 +55,8 @@ an integer.
 * `TauCeti.fwdDiff_iter_comp_add_zsmul`: the iterated difference with step `1` of the restriction
   `k ↦ f (x + k • h)` to a line is the restriction of the iterated difference with step `h`.
 * `TauCeti.fwdDiff_iter_smul_const`: iterated differences of `y ↦ f y • g` for a constant `g`.
+* `TauCeti.fwdDiff_iter_natCast_mul`: the iterated differences of step `1` of the samples
+  `ν ↦ f (ν * h)` of `f` on a grid are the iterated differences of `f` with step `h`.
 * `TauCeti.neg_one_pow_smul_fwdDiff_iter_succ`: a negative forward difference advances the
   alternating iterate by one step.
 * `TauCeti.neg_one_pow_smul_fwdDiff_iter_eq_alternating_sum`: the alternating iterate as a
@@ -144,6 +146,14 @@ theorem fwdDiff_iter_smul_const {R : Type*} [Ring R] [Module R G] (h : M) (f : M
   | zero => simp only [Function.iterate_zero, id_eq]
   | succ n ih =>
     simp only [Function.iterate_succ_apply, fwdDiff_smul_const, Pi.smul_def', ih]
+
+/-- **Change of step on a grid.** The iterated differences of step `1` of the sequence
+`ν ↦ f (ν * h)` of samples of `f` are the iterated differences of `f` with step `h`, evaluated at
+the grid point `ν * h`. -/
+theorem fwdDiff_iter_natCast_mul {R : Type*} [Semiring R] (f : R → G) (h : R) (k ν : ℕ) :
+    Δ_[1]^[k] (fun ν : ℕ ↦ f (ν * h)) ν = Δ_[h]^[k] f (ν * h) := by
+  simpa using
+    fwdDiff_iter_comp_addMonoidHom ((AddMonoidHom.mulRight h).comp (Nat.castAddMonoidHom R)) f 1 k ν
 
 /-- Differencing once advances the alternating iterated forward difference by one step. -/
 theorem neg_one_pow_smul_fwdDiff_iter_succ (n : ℕ) (F : M → G) (s : M) :
