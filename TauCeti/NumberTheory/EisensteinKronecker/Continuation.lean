@@ -35,25 +35,22 @@ value at a pole is `0`), and proves that they are genuine continuations, togethe
   `π^d / (Γ(d) vol_H Λ)`, and `K⁰(0) = -δ_{z ∈ Λ} e(⟨w, z⟩)`.
 
 The proof is the Mellin argument of Riemann and Hecke, in the form of David Loeffler's
-`WeakFEPair` in Mathlib. For `ν = 0`, the theta function `Θ(z, w, t; Λ)` with its omitted term
-`δ_{z ∈ Λ} e(⟨w, z⟩)` restored, and the corresponding function for `(Λ*, w, z)`, form a weak
-functional-equation pair of weight `d` and root number `e(⟨w, z⟩) / vol_H Λ` (`kroneckerFEPair`),
-by the theta transformation formula `kroneckerTheta_zero_functional_equation`. For `ν ≠ 0` the
-omitted terms vanish because `conj(0)^ν = 0`, and the theta functions `Θ^ν(z, w, t; Λ)` and
-`Θ^ν(w, z, t; Λ*)` form a strong pair of weight `d + |ν|` (`kroneckerFEPairOfNeZero`), by
-`kroneckerTheta_functional_equation_of_ne_zero`; so `M^ν` is the everywhere convergent Mellin
-transform of `Θ^ν`. The Mellin transform of `Θ^ν` is `M^ν` on its half-plane of convergence
-(`mellin_kroneckerTheta`). Since `1 / Γ` is entire and vanishes on `-ℕ`, the simple pole of `M⁰`
-at `0` cancels in `K⁰ = π^s Γ(s)⁻¹ M⁰`, and `K^ν` vanishes on `-ℕ` when `ν ≠ 0`.
+`WeakFEPair` in Mathlib. The theta function `Θ^ν(z, w, t; Λ)` with its omitted term
+`δ_{z ∈ Λ} conj(0)^ν e(⟨w, z⟩)` restored, and the corresponding function for `(Λ*, w, z)`, form a
+weak functional-equation pair of weight `d + |ν|` and root number `e(⟨w, z⟩) / vol_H Λ`
+(`kroneckerFEPair`), by the theta transformation formula `kroneckerTheta_functional_equation`.
+The Mellin transform of `Θ^ν` is `M^ν` on its half-plane of convergence (`mellin_kroneckerTheta`).
+For `ν ≠ 0` the omitted terms vanish because `conj(0)^ν = 0`, so the pair is strong
+(`isStrongFEPair_kroneckerFEPair`) and `M^ν` is the Mellin transform of `Θ^ν` on all of `ℂ`.
+Since `1 / Γ` is entire and vanishes on `-ℕ`, the simple pole of `M⁰` at `0` cancels in
+`K⁰ = π^s Γ(s)⁻¹ M⁰`, and `K^ν` vanishes on `-ℕ` when `ν ≠ 0`.
 
 ## Main definitions
 
 * `TauCeti.EisensteinKronecker.kroneckerContinuation`: the continuation of `K^ν`.
 * `TauCeti.EisensteinKronecker.completedKroneckerContinuation`: the continuation of `M^ν`.
 * `TauCeti.EisensteinKronecker.kroneckerFEPair`: the weak functional-equation pair of the theta
-  function for `ν = 0`.
-* `TauCeti.EisensteinKronecker.kroneckerFEPairOfNeZero`: the strong functional-equation pair of
-  the theta function for `ν ≠ 0`.
+  function, which is strong for `ν ≠ 0` (`isStrongFEPair_kroneckerFEPair`).
 
 ## Main results
 
@@ -165,15 +162,11 @@ private theorem ne_zero_and_ne_card_of_lt_re {s : ℂ} (hs : (Fintype.card ι : 
   · rw [hd, natCast_re] at hs
     exact lt_irrefl _ hs
 
-/-- Where `Re s > 0`, `π^s Γ(s)⁻¹` undoes the completion `M^ν = π^(-s) Γ(s) K^ν` of the series. -/
-private theorem pi_cpow_mul_inv_Gamma_mul_completedKroneckerSeries (h : ι → ℝ)
-    (Λ : Submodule ℤ (ι → ℂ)) (ν : ι → ℕ) (z w : ι → ℂ) {s : ℂ} (hs : 0 < s.re) :
-    (Real.pi : ℂ) ^ s * (Gamma s)⁻¹ * completedKroneckerSeries h Λ ν z w s =
-      kroneckerSeries h Λ ν z w s := by
-  have hpi : (Real.pi : ℂ) ^ s ≠ 0 := cpow_ne_zero_iff.2 (Or.inl (ofReal_ne_zero.2 Real.pi_pos.ne'))
-  have hG : Gamma s ≠ 0 := Gamma_ne_zero_of_re_pos hs
-  rw [completedKroneckerSeries_def, cpow_neg]
-  field_simp
+/-- `π^s Γ(s)⁻¹` is entire. -/
+private theorem differentiable_pi_cpow_mul_inv_Gamma :
+    Differentiable ℂ fun s : ℂ ↦ (Real.pi : ℂ) ^ s * (Gamma s)⁻¹ :=
+  (differentiable_id.const_cpow (Or.inl (ofReal_ne_zero.2 Real.pi_pos.ne'))).mul
+    differentiable_one_div_Gamma
 
 /-- The alternating dual of a lattice for a positive definite form is again a lattice. -/
 private theorem discreteTopology_and_isZLattice_alternatingDual {h : ι → ℝ}
@@ -182,161 +175,236 @@ private theorem discreteTopology_and_isZLattice_alternatingDual {h : ι → ℝ}
   have := discreteTopology_alternatingDual Λ fun i ↦ (hh i).ne'
   exact ⟨this, isZLattice_alternatingDual Λ fun i ↦ (hh i).ne'⟩
 
+omit [Fintype ι] [DecidableEq ι] in
+/-- A nonzero multi-index has a nonempty index type. -/
+private theorem nonempty_of_ne_zero {ν : ι → ℕ} (hν : ν ≠ 0) : Nonempty ι :=
+  ⟨(Function.ne_iff.1 hν).choose⟩
+
+omit [DecidableEq ι] in
+/-- For `ν ≠ 0` the factor `conj(0)^ν` of the omitted terms vanishes. -/
+private theorem prod_zero_pow_eq_zero {ν : ι → ℕ} (hν : ν ≠ 0) : ∏ i, (0 : ℂ) ^ ν i = 0 := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hν
+  exact Finset.prod_eq_zero (Finset.mem_univ i) (zero_pow hi)
+
 /-! ### The functional-equation pair of the theta function -/
 
 section FEPair
 
 variable {h : ι → ℝ} (hh : ∀ i, 0 < h i) (Λ : Submodule ℤ (ι → ℂ)) [DiscreteTopology Λ]
-  [IsZLattice ℝ Λ] [Nonempty ι] (z w : ι → ℂ)
+  [IsZLattice ℝ Λ] [Nonempty ι] (ν : ι → ℕ) (z w : ι → ℂ)
 
 include hh
 
 open scoped Classical in
-/-- The weak functional-equation pair of the Eisenstein–Kronecker theta function for `ν = 0`:
-`f(t) = Θ(z, w, t; Λ) + δ_{z ∈ Λ} e(⟨w, z⟩)` and `g(t) = Θ(w, z, t; Λ*) + δ_{w ∈ Λ*} e(⟨z, w⟩)`,
-the theta functions with their omitted terms restored, of weight `d` and root number
-`e(⟨w, z⟩) / vol_H Λ`. The constant terms are the two `δ` terms, and the functional equation
-is the theta transformation formula `kroneckerTheta_zero_functional_equation`. -/
+/-- The weak functional-equation pair of the Eisenstein–Kronecker theta function:
+`f(t) = Θ^ν(z, w, t; Λ) + δ_{z ∈ Λ} conj(0)^ν e(⟨w, z⟩)` and
+`g(t) = Θ^ν(w, z, t; Λ*) + δ_{w ∈ Λ*} conj(0)^ν e(⟨z, w⟩)`, the theta functions with their
+omitted terms restored, of weight `d + |ν|` and root number `e(⟨w, z⟩) / vol_H Λ`. The constant
+terms are the two `δ` terms, which vanish for `ν ≠ 0` (`isStrongFEPair_kroneckerFEPair`), and the
+functional equation is the theta transformation formula `kroneckerTheta_functional_equation`. -/
 def kroneckerFEPair : WeakFEPair ℂ where
-  f t := kroneckerTheta h Λ 0 z w t +
-    if z ∈ Λ then cexp (2 * Real.pi * I * (hermitianPairing h w z).im) else 0
-  g t := kroneckerTheta h (alternatingDual h Λ) 0 w z t +
-    if w ∈ alternatingDual h Λ then cexp (2 * Real.pi * I * (hermitianPairing h z w).im) else 0
-  k := Fintype.card ι
+  f t := kroneckerTheta h Λ ν z w t +
+    if z ∈ Λ then (∏ i, (0 : ℂ) ^ ν i) * cexp (2 * Real.pi * I * (hermitianPairing h w z).im)
+      else 0
+  g t := kroneckerTheta h (alternatingDual h Λ) ν w z t +
+    if w ∈ alternatingDual h Λ then
+      (∏ i, (0 : ℂ) ^ ν i) * cexp (2 * Real.pi * I * (hermitianPairing h z w).im) else 0
+  k := (Fintype.card ι + ∑ i, ν i : ℕ)
   ε := cexp (2 * Real.pi * I * (hermitianPairing h w z).im) / (metricCovolume h Λ : ℂ)
-  f₀ := if z ∈ Λ then cexp (2 * Real.pi * I * (hermitianPairing h w z).im) else 0
-  g₀ := if w ∈ alternatingDual h Λ then cexp (2 * Real.pi * I * (hermitianPairing h z w).im)
+  f₀ := if z ∈ Λ then (∏ i, (0 : ℂ) ^ ν i) * cexp (2 * Real.pi * I * (hermitianPairing h w z).im)
     else 0
-  hf_int := ((continuousOn_kroneckerTheta Λ 0 z w hh).add continuousOn_const).locallyIntegrableOn
+  g₀ := if w ∈ alternatingDual h Λ then
+      (∏ i, (0 : ℂ) ^ ν i) * cexp (2 * Real.pi * I * (hermitianPairing h z w).im) else 0
+  hf_int := ((continuousOn_kroneckerTheta Λ ν z w hh).add continuousOn_const).locallyIntegrableOn
     measurableSet_Ioi
   hg_int := by
     obtain ⟨_, _⟩ := discreteTopology_and_isZLattice_alternatingDual hh Λ
-    exact ((continuousOn_kroneckerTheta _ 0 w z hh).add continuousOn_const).locallyIntegrableOn
+    exact ((continuousOn_kroneckerTheta _ ν w z hh).add continuousOn_const).locallyIntegrableOn
       measurableSet_Ioi
-  hk := by exact_mod_cast Fintype.card_pos
+  hk := by exact_mod_cast Nat.add_pos_left Fintype.card_pos _
   hε := div_ne_zero (Complex.exp_ne_zero _) (ofReal_ne_zero.2 (metricCovolume_pos hh Λ).ne')
   h_feq x hx := by
     have hx : 0 < x := hx
     have hV := (metricCovolume_pos hh Λ).ne'
-    rw [kroneckerTheta_zero_functional_equation hh Λ z w (one_div_pos.2 hx), one_div, inv_inv,
+    rw [kroneckerTheta_functional_equation hh Λ ν z w (one_div_pos.2 hx), one_div, inv_inv,
       Real.rpow_natCast, smul_eq_mul]
     push_cast
     rw [inv_pow]
     field_simp
   hf_top r := by
-    simpa only [add_sub_cancel_right] using kroneckerTheta_isBigO_rpow_atTop Λ 0 z w hh r
+    simpa only [add_sub_cancel_right] using kroneckerTheta_isBigO_rpow_atTop Λ ν z w hh r
   hg_top r := by
     obtain ⟨_, _⟩ := discreteTopology_and_isZLattice_alternatingDual hh Λ
-    simpa only [add_sub_cancel_right] using kroneckerTheta_isBigO_rpow_atTop _ 0 w z hh r
+    simpa only [add_sub_cancel_right] using kroneckerTheta_isBigO_rpow_atTop _ ν w z hh r
 
 open scoped Classical in
 @[simp]
 theorem kroneckerFEPair_f :
-    (kroneckerFEPair hh Λ z w).f = fun t ↦ kroneckerTheta h Λ 0 z w t +
-      if z ∈ Λ then cexp (2 * Real.pi * I * (hermitianPairing h w z).im) else 0 :=
+    (kroneckerFEPair hh Λ ν z w).f = fun t ↦ kroneckerTheta h Λ ν z w t +
+      if z ∈ Λ then (∏ i, (0 : ℂ) ^ ν i) * cexp (2 * Real.pi * I * (hermitianPairing h w z).im)
+        else 0 :=
   (rfl)
 
 open scoped Classical in
 @[simp]
 theorem kroneckerFEPair_g :
-    (kroneckerFEPair hh Λ z w).g = fun t ↦ kroneckerTheta h (alternatingDual h Λ) 0 w z t +
-      if w ∈ alternatingDual h Λ then cexp (2 * Real.pi * I * (hermitianPairing h z w).im)
-        else 0 :=
+    (kroneckerFEPair hh Λ ν z w).g = fun t ↦ kroneckerTheta h (alternatingDual h Λ) ν w z t +
+      if w ∈ alternatingDual h Λ then
+        (∏ i, (0 : ℂ) ^ ν i) * cexp (2 * Real.pi * I * (hermitianPairing h z w).im) else 0 :=
   (rfl)
 
 @[simp]
-theorem kroneckerFEPair_k : (kroneckerFEPair hh Λ z w).k = Fintype.card ι := (rfl)
+theorem kroneckerFEPair_k :
+    (kroneckerFEPair hh Λ ν z w).k = (Fintype.card ι + ∑ i, ν i : ℕ) :=
+  (rfl)
 
 @[simp]
 theorem kroneckerFEPair_ε :
-    (kroneckerFEPair hh Λ z w).ε =
+    (kroneckerFEPair hh Λ ν z w).ε =
       cexp (2 * Real.pi * I * (hermitianPairing h w z).im) / (metricCovolume h Λ : ℂ) :=
   (rfl)
 
 open scoped Classical in
 @[simp]
 theorem kroneckerFEPair_f₀ :
-    (kroneckerFEPair hh Λ z w).f₀ =
-      if z ∈ Λ then cexp (2 * Real.pi * I * (hermitianPairing h w z).im) else 0 :=
+    (kroneckerFEPair hh Λ ν z w).f₀ =
+      if z ∈ Λ then (∏ i, (0 : ℂ) ^ ν i) * cexp (2 * Real.pi * I * (hermitianPairing h w z).im)
+        else 0 :=
   (rfl)
 
 open scoped Classical in
 @[simp]
 theorem kroneckerFEPair_g₀ :
-    (kroneckerFEPair hh Λ z w).g₀ =
-      if w ∈ alternatingDual h Λ then cexp (2 * Real.pi * I * (hermitianPairing h z w).im)
-        else 0 :=
+    (kroneckerFEPair hh Λ ν z w).g₀ =
+      if w ∈ alternatingDual h Λ then
+        (∏ i, (0 : ℂ) ^ ν i) * cexp (2 * Real.pi * I * (hermitianPairing h z w).im) else 0 :=
   (rfl)
 
-/-- In the half-plane `Re s > d`, the completed function of `kroneckerFEPair` is the completed
-Eisenstein–Kronecker series `M⁰(Λ; z, w; s)`. -/
+variable {ν} in
+/-- For `ν ≠ 0` the theta functions have no constant terms: `kroneckerFEPair` is a strong
+functional-equation pair. -/
+theorem isStrongFEPair_kroneckerFEPair (hν : ν ≠ 0) :
+    IsStrongFEPair (kroneckerFEPair hh Λ ν z w) := by
+  constructor <;> simp [prod_zero_pow_eq_zero hν]
+
+variable {ν} in
+/-- For `ν ≠ 0`, the first function of `kroneckerFEPair` is the theta function `Θ^ν`. -/
+private theorem kroneckerFEPair_f_of_ne_zero (hν : ν ≠ 0) :
+    (kroneckerFEPair hh Λ ν z w).f = kroneckerTheta h Λ ν z w := by
+  simp [prod_zero_pow_eq_zero hν]
+
+variable {ν} in
+/-- For `ν ≠ 0`, the second function of `kroneckerFEPair` is the dual theta function. -/
+private theorem kroneckerFEPair_g_of_ne_zero (hν : ν ≠ 0) :
+    (kroneckerFEPair hh Λ ν z w).g = kroneckerTheta h (alternatingDual h Λ) ν w z := by
+  simp [prod_zero_pow_eq_zero hν]
+
+/-- In the half-plane `Re s > d + |ν| / 2` of convergence, the completed function of
+`kroneckerFEPair` is the completed Eisenstein–Kronecker series `M^ν(Λ; z, w; s)`. -/
 theorem kroneckerFEPair_Λ_eq_completedKroneckerSeries {s : ℂ}
-    (hs : (Fintype.card ι : ℝ) < s.re) :
-    (kroneckerFEPair hh Λ z w).Λ s = completedKroneckerSeries h Λ 0 z w s := by
-  rw [← ((kroneckerFEPair hh Λ z w).hasMellin (by simpa using hs)).2,
-    ← mellin_kroneckerTheta Λ 0 z w hh (by simpa using hs)]
+    (hs : (Fintype.card ι : ℝ) + (∑ i, (ν i : ℝ)) / 2 < s.re) :
+    (kroneckerFEPair hh Λ ν z w).Λ s = completedKroneckerSeries h Λ ν z w s := by
+  rcases eq_or_ne ν 0 with rfl | hν
+  · rw [← ((kroneckerFEPair hh Λ 0 z w).hasMellin (by simpa using hs)).2,
+      ← mellin_kroneckerTheta Λ 0 z w hh hs]
+    simp
+  · rw [(isStrongFEPair_kroneckerFEPair hh Λ z w hν).Λ_eq,
+      kroneckerFEPair_f_of_ne_zero hh Λ z w hν, mellin_kroneckerTheta Λ ν z w hh hs]
+
+/-- In the half-plane `Re s > d + |ν| / 2` of convergence, the completed function of the
+symmetric pair of `kroneckerFEPair` is the completed Eisenstein–Kronecker series
+`M^ν(Λ*; w, z; s)` of the alternating dual. -/
+theorem kroneckerFEPair_symm_Λ_eq_completedKroneckerSeries {s : ℂ}
+    (hs : (Fintype.card ι : ℝ) + (∑ i, (ν i : ℝ)) / 2 < s.re) :
+    (kroneckerFEPair hh Λ ν z w).symm.Λ s =
+      completedKroneckerSeries h (alternatingDual h Λ) ν w z s := by
+  obtain ⟨_, _⟩ := discreteTopology_and_isZLattice_alternatingDual hh Λ
+  rcases eq_or_ne ν 0 with rfl | hν
+  · rw [← ((kroneckerFEPair hh Λ 0 z w).symm.hasMellin (by simpa using hs)).2,
+      ← mellin_kroneckerTheta _ 0 w z hh hs]
+    simp
+  · rw [(isStrongFEPair_kroneckerFEPair hh Λ z w hν).symm_Λ_eq,
+      kroneckerFEPair_g_of_ne_zero hh Λ z w hν, mellin_kroneckerTheta _ ν w z hh hs]
+
+end FEPair
+
+/-! ### The continuation for `ν = 0` -/
+
+section Zero
+
+variable {h : ι → ℝ} (hh : ∀ i, 0 < h i) (Λ : Submodule ℤ (ι → ℂ)) [DiscreteTopology Λ]
+  [IsZLattice ℝ Λ] [Nonempty ι] (z w : ι → ℂ)
+
+include hh
+
+/-- For `ν = 0` the weight of `kroneckerFEPair` is `d`. -/
+private theorem kroneckerFEPair_zero_k : (kroneckerFEPair hh Λ 0 z w).k = Fintype.card ι := by
   simp
 
-/-- In the half-plane `Re s > d`, the completed function of the symmetric pair of
-`kroneckerFEPair` is the completed Eisenstein–Kronecker series `M⁰(Λ*; w, z; s)` of the
-alternating dual. -/
-theorem kroneckerFEPair_symm_Λ_eq_completedKroneckerSeries {s : ℂ}
-    (hs : (Fintype.card ι : ℝ) < s.re) :
-    (kroneckerFEPair hh Λ z w).symm.Λ s =
-      completedKroneckerSeries h (alternatingDual h Λ) 0 w z s := by
-  obtain ⟨_, _⟩ := discreteTopology_and_isZLattice_alternatingDual hh Λ
-  rw [← ((kroneckerFEPair hh Λ z w).symm.hasMellin (by simpa using hs)).2,
-    ← mellin_kroneckerTheta _ 0 w z hh (by simpa using hs)]
+open scoped Classical in
+/-- For `ν = 0` the constant term of `Θ` is `δ_{z ∈ Λ} e(⟨w, z⟩)`. -/
+private theorem kroneckerFEPair_zero_f₀ :
+    (kroneckerFEPair hh Λ 0 z w).f₀ =
+      if z ∈ Λ then cexp (2 * Real.pi * I * (hermitianPairing h w z).im) else 0 := by
+  simp
+
+open scoped Classical in
+/-- For `ν = 0` the constant term of the dual theta function is `δ_{w ∈ Λ*} e(⟨z, w⟩)`. -/
+private theorem kroneckerFEPair_zero_g₀ :
+    (kroneckerFEPair hh Λ 0 z w).g₀ =
+      if w ∈ alternatingDual h Λ then cexp (2 * Real.pi * I * (hermitianPairing h z w).im)
+        else 0 := by
   simp
 
 /-! ### The completed continuation -/
 
 /-- The completed function of `kroneckerFEPair` is analytic on the half-plane `Re s > d`. -/
 private theorem analyticOnNhd_kroneckerFEPair_Λ :
-    AnalyticOnNhd ℂ (kroneckerFEPair hh Λ z w).Λ {s | (Fintype.card ι : ℝ) < s.re} := by
+    AnalyticOnNhd ℂ (kroneckerFEPair hh Λ 0 z w).Λ {s | (Fintype.card ι : ℝ) < s.re} := by
   intro s (hs : (Fintype.card ι : ℝ) < s.re)
   obtain ⟨hs0, hsd⟩ := ne_zero_and_ne_card_of_lt_re hs
-  exact ((kroneckerFEPair hh Λ z w).analyticAt_Λ_iff s).2 ⟨Or.inl hs0, Or.inl (by simpa using hsd)⟩
+  exact ((kroneckerFEPair hh Λ 0 z w).analyticAt_Λ_iff s).2
+    ⟨Or.inl hs0, Or.inl (by simpa using hsd)⟩
 
 /-- `M⁰` agrees with the completed function of `kroneckerFEPair` wherever the latter is
 analytic. -/
 private theorem completedKroneckerContinuation_zero_eq_kroneckerFEPair_Λ {s : ℂ}
-    (hs : AnalyticAt ℂ (kroneckerFEPair hh Λ z w).Λ s) :
-    completedKroneckerContinuation h Λ 0 z w s = (kroneckerFEPair hh Λ z w).Λ s := by
+    (hs : AnalyticAt ℂ (kroneckerFEPair hh Λ 0 z w).Λ s) :
+    completedKroneckerContinuation h Λ 0 z w s = (kroneckerFEPair hh Λ 0 z w).Λ s := by
   rw [completedKroneckerContinuation_def, card_add_sum_zero_div_two]
-  exact meromorphicContinuation_apply (kroneckerFEPair hh Λ z w).meromorphic_Λ
+  exact meromorphicContinuation_apply (kroneckerFEPair hh Λ 0 z w).meromorphic_Λ
     (analyticOnNhd_kroneckerFEPair_Λ hh Λ z w)
-    (fun _ hs ↦ kroneckerFEPair_Λ_eq_completedKroneckerSeries hh Λ z w hs) hs
+    (fun _ hs ↦ kroneckerFEPair_Λ_eq_completedKroneckerSeries hh Λ 0 z w (by simpa using hs)) hs
 
 /-- `M⁰` agrees with the completed function of `kroneckerFEPair` on a punctured neighbourhood of
 every point. -/
 private theorem completedKroneckerContinuation_zero_eventuallyEq_nhdsNE (s : ℂ) :
-    completedKroneckerContinuation h Λ 0 z w =ᶠ[𝓝[≠] s] (kroneckerFEPair hh Λ z w).Λ := by
+    completedKroneckerContinuation h Λ 0 z w =ᶠ[𝓝[≠] s] (kroneckerFEPair hh Λ 0 z w).Λ := by
   rw [completedKroneckerContinuation_def, card_add_sum_zero_div_two]
-  exact meromorphicContinuation_eventuallyEq (kroneckerFEPair hh Λ z w).meromorphic_Λ
+  exact meromorphicContinuation_eventuallyEq (kroneckerFEPair hh Λ 0 z w).meromorphic_Λ
     (analyticOnNhd_kroneckerFEPair_Λ hh Λ z w)
-    (fun _ hs ↦ kroneckerFEPair_Λ_eq_completedKroneckerSeries hh Λ z w hs) s
+    (fun _ hs ↦ kroneckerFEPair_Λ_eq_completedKroneckerSeries hh Λ 0 z w (by simpa using hs)) s
 
 /-- In the half-plane `Re s > d`, the continuation of the completed Eisenstein–Kronecker series
 `M⁰` is the series. -/
-theorem completedKroneckerContinuation_zero_eq_completedKroneckerSeries {s : ℂ}
+private theorem completedKroneckerContinuation_zero_eq_completedKroneckerSeries {s : ℂ}
     (hs : (Fintype.card ι : ℝ) < s.re) :
     completedKroneckerContinuation h Λ 0 z w s = completedKroneckerSeries h Λ 0 z w s := by
   rw [completedKroneckerContinuation_zero_eq_kroneckerFEPair_Λ hh Λ z w
       (analyticOnNhd_kroneckerFEPair_Λ hh Λ z w s hs),
-    kroneckerFEPair_Λ_eq_completedKroneckerSeries hh Λ z w hs]
+    kroneckerFEPair_Λ_eq_completedKroneckerSeries hh Λ 0 z w (by simpa using hs)]
 
 open scoped Classical in
 /-- `M⁰` is analytic at `s` unless `s = 0` and `z ∈ Λ`, or `s = d` and `w ∈ Λ*`. -/
-theorem analyticAt_completedKroneckerContinuation_zero_iff {s : ℂ} :
+private theorem analyticAt_completedKroneckerContinuation_zero_iff {s : ℂ} :
     AnalyticAt ℂ (completedKroneckerContinuation h Λ 0 z w) s ↔
       (s ≠ 0 ∨ z ∉ Λ) ∧ (s ≠ Fintype.card ι ∨ w ∉ alternatingDual h Λ) := by
-  set P := kroneckerFEPair hh Λ z w
+  set P := kroneckerFEPair hh Λ 0 z w
   have hf₀ : P.f₀ = 0 ↔ z ∉ Λ := by simp [P]
   have hg₀ : P.g₀ = 0 ↔ w ∉ alternatingDual h Λ := by simp [P]
   have hiff : (s ≠ 0 ∨ P.f₀ = 0) ∧ (s ≠ P.k ∨ P.g₀ = 0) ↔
       (s ≠ 0 ∨ z ∉ Λ) ∧ (s ≠ Fintype.card ι ∨ w ∉ alternatingDual h Λ) := by
-    rw [hf₀, hg₀, kroneckerFEPair_k, ofReal_natCast]
+    rw [hf₀, hg₀, kroneckerFEPair_zero_k, ofReal_natCast]
   rw [← hiff, ← P.analyticAt_Λ_iff s]
   -- `M⁰` is a normal form agreeing with `P.Λ` near `s`, so both have the same order at `s`.
   have hM := meromorphicNFOn_completedKroneckerContinuation h Λ 0 z w (mem_univ s)
@@ -359,8 +427,8 @@ theorem completedKroneckerContinuation_zero_residue_card
     (hw : w ∈ alternatingDual h Λ) :
     Tendsto (fun s ↦ (s - Fintype.card ι) * completedKroneckerContinuation h Λ 0 z w s)
       (𝓝[≠] (Fintype.card ι : ℂ)) (𝓝 (metricCovolume h Λ : ℂ)⁻¹) := by
-  have hres := (kroneckerFEPair hh Λ z w).Λ_residue_k
-  simp only [kroneckerFEPair_k, kroneckerFEPair_ε, kroneckerFEPair_g₀, hw, ↓reduceIte,
+  have hres := (kroneckerFEPair hh Λ 0 z w).Λ_residue_k
+  simp only [kroneckerFEPair_zero_k, kroneckerFEPair_ε, kroneckerFEPair_zero_g₀, hw, ↓reduceIte,
     ofReal_natCast, smul_eq_mul] at hres
   rw [div_mul_eq_mul_div, exp_mul_exp_im_hermitianPairing, one_div] at hres
   refine hres.congr' ?_
@@ -371,8 +439,8 @@ theorem completedKroneckerContinuation_zero_residue_card
 theorem completedKroneckerContinuation_zero_residue_zero (hz : z ∈ Λ) :
     Tendsto (fun s ↦ s * completedKroneckerContinuation h Λ 0 z w s) (𝓝[≠] 0)
       (𝓝 (-cexp (2 * Real.pi * I * (hermitianPairing h w z).im))) := by
-  have hres := (kroneckerFEPair hh Λ z w).Λ_residue_zero
-  simp only [kroneckerFEPair_f₀, hz, ↓reduceIte, smul_eq_mul] at hres
+  have hres := (kroneckerFEPair hh Λ 0 z w).Λ_residue_zero
+  simp only [kroneckerFEPair_zero_f₀, hz, ↓reduceIte, smul_eq_mul] at hres
   refine hres.congr' ?_
   filter_upwards [completedKroneckerContinuation_zero_eventuallyEq_nhdsNE hh Λ z w _] with s hs
   rw [hs]
@@ -383,11 +451,11 @@ theorem completedKroneckerContinuation_zero_residue_zero (hz : z ∈ Λ) :
 `M⁰(Λ; z, w; d - s) = e(⟨w, z⟩) / vol_H Λ · M⁰(Λ*; w, z; s)`,
 
 where `Λ*` is the alternating dual. At the poles both sides take the normal-form value `0`. -/
-theorem completedKroneckerContinuation_zero_functional_equation (s : ℂ) :
+private theorem completedKroneckerContinuation_zero_functional_equation (s : ℂ) :
     completedKroneckerContinuation h Λ 0 z w (Fintype.card ι - s) =
       cexp (2 * Real.pi * I * (hermitianPairing h w z).im) / metricCovolume h Λ *
         completedKroneckerContinuation h (alternatingDual h Λ) 0 w z s := by
-  set P := kroneckerFEPair hh Λ z w
+  set P := kroneckerFEPair hh Λ 0 z w
   set c := cexp (2 * Real.pi * I * (hermitianPairing h w z).im) / metricCovolume h Λ
   -- Both sides are normal forms on `ℂ`, and they agree on `Re s > d` by `P.functional_equation`.
   have hL : MeromorphicNFOn
@@ -407,7 +475,7 @@ theorem completedKroneckerContinuation_zero_functional_equation (s : ℂ) :
   obtain ⟨_, _⟩ := discreteTopology_and_isZLattice_alternatingDual hh Λ
   rw [completedKroneckerContinuation_zero_eq_kroneckerFEPair_Λ hh Λ z w hL', Pi.smul_apply,
     smul_eq_mul, completedKroneckerContinuation_zero_eq_completedKroneckerSeries hh _ w z hs,
-    ← kroneckerFEPair_symm_Λ_eq_completedKroneckerSeries hh Λ z w hs]
+    ← kroneckerFEPair_symm_Λ_eq_completedKroneckerSeries hh Λ 0 z w (by simpa using hs)]
   simpa [P, c] using P.functional_equation s
 
 /-! ### The uncompleted continuation -/
@@ -415,24 +483,24 @@ theorem completedKroneckerContinuation_zero_functional_equation (s : ℂ) :
 /-- An explicit representative of `K⁰ = π^s Γ(s)⁻¹ M⁰`, in which the simple pole of `M⁰` at `0`
 is cancelled by writing `Γ(s)⁻¹ / s = Γ(s + 1)⁻¹`. It is analytic away from `d`. -/
 private def kroneckerRep (s : ℂ) : ℂ :=
-  (Real.pi : ℂ) ^ s * ((Gamma s)⁻¹ * (kroneckerFEPair hh Λ z w).Λ₀ s -
-    (Gamma (s + 1))⁻¹ * (kroneckerFEPair hh Λ z w).f₀) -
-    (Real.pi : ℂ) ^ s * (Gamma s)⁻¹ * ((kroneckerFEPair hh Λ z w).ε *
-      (kroneckerFEPair hh Λ z w).g₀) / (Fintype.card ι - s)
+  (Real.pi : ℂ) ^ s * ((Gamma s)⁻¹ * (kroneckerFEPair hh Λ 0 z w).Λ₀ s -
+    (Gamma (s + 1))⁻¹ * (kroneckerFEPair hh Λ 0 z w).f₀) -
+    (Real.pi : ℂ) ^ s * (Gamma s)⁻¹ * ((kroneckerFEPair hh Λ 0 z w).ε *
+      (kroneckerFEPair hh Λ 0 z w).g₀) / (Fintype.card ι - s)
 
 /-- The two parts of the representative, `π^s (Γ(s)⁻¹ Λ₀(s) - Γ(s + 1)⁻¹ f₀)` and
 `π^s Γ(s)⁻¹ ε g₀`, are entire. -/
 private theorem differentiable_kroneckerRep_parts :
-    (Differentiable ℂ fun s ↦ (Real.pi : ℂ) ^ s * ((Gamma s)⁻¹ * (kroneckerFEPair hh Λ z w).Λ₀ s -
-      (Gamma (s + 1))⁻¹ * (kroneckerFEPair hh Λ z w).f₀)) ∧
+    (Differentiable ℂ fun s ↦ (Real.pi : ℂ) ^ s * ((Gamma s)⁻¹ * (kroneckerFEPair hh Λ 0 z w).Λ₀ s -
+      (Gamma (s + 1))⁻¹ * (kroneckerFEPair hh Λ 0 z w).f₀)) ∧
     Differentiable ℂ fun s ↦ (Real.pi : ℂ) ^ s * (Gamma s)⁻¹ *
-      ((kroneckerFEPair hh Λ z w).ε * (kroneckerFEPair hh Λ z w).g₀) := by
+      ((kroneckerFEPair hh Λ 0 z w).ε * (kroneckerFEPair hh Λ 0 z w).g₀) := by
   have hpi : Differentiable ℂ fun s : ℂ ↦ (Real.pi : ℂ) ^ s :=
     fun _ ↦ differentiableAt_id.const_cpow (Or.inl (ofReal_ne_zero.2 Real.pi_pos.ne'))
-  have hG : Differentiable ℂ fun s : ℂ ↦ (Gamma s)⁻¹ := by
-    simpa only [one_div] using differentiable_one_div_Gamma
-  refine ⟨hpi.mul ((hG.mul (kroneckerFEPair hh Λ z w).differentiable_Λ₀).sub
-    ((hG.comp (differentiable_id.add_const 1)).mul_const _)), (hpi.mul hG).mul_const _⟩
+  have hG : Differentiable ℂ fun s : ℂ ↦ (Gamma s)⁻¹ := differentiable_one_div_Gamma
+  refine ⟨hpi.mul ((hG.mul (kroneckerFEPair hh Λ 0 z w).differentiable_Λ₀).sub
+    ((hG.comp (differentiable_id.add_const 1)).mul_const _)),
+    differentiable_pi_cpow_mul_inv_Gamma.mul_const _⟩
 
 private theorem differentiableAt_kroneckerRep {s : ℂ}
     (hs : s ≠ Fintype.card ι ∨ w ∉ alternatingDual h Λ) :
@@ -440,7 +508,7 @@ private theorem differentiableAt_kroneckerRep {s : ℂ}
   obtain ⟨hA, hB⟩ := differentiable_kroneckerRep_parts hh Λ z w
   rcases hs with hs | hw
   · exact (hA s).sub ((hB s).div (by fun_prop) (sub_ne_zero.2 (Ne.symm hs)))
-  · have hg₀ : (kroneckerFEPair hh Λ z w).g₀ = 0 := by simp [hw]
+  · have hg₀ : (kroneckerFEPair hh Λ 0 z w).g₀ = 0 := by simp [hw]
     refine (hA s).congr_of_eventuallyEq (Eventually.of_forall fun t ↦ ?_)
     simp only [kroneckerRep, hg₀, mul_zero, zero_div, sub_zero]
 
@@ -456,8 +524,9 @@ private theorem analyticAt_kroneckerRep {s : ℂ}
 /-- Away from `0`, the representative is `π^s Γ(s)⁻¹ M⁰(s)`. -/
 private theorem kroneckerRep_eq {s : ℂ} (hs : s ≠ 0) :
     kroneckerRep hh Λ z w s =
-      (Real.pi : ℂ) ^ s * (Gamma s)⁻¹ * (kroneckerFEPair hh Λ z w).Λ s := by
-  rw [kroneckerRep, WeakFEPair.Λ, Gamma_add_one s hs, mul_inv, kroneckerFEPair_k, ofReal_natCast]
+      (Real.pi : ℂ) ^ s * (Gamma s)⁻¹ * (kroneckerFEPair hh Λ 0 z w).Λ s := by
+  rw [kroneckerRep, WeakFEPair.Λ, Gamma_add_one s hs, mul_inv, kroneckerFEPair_zero_k,
+    ofReal_natCast]
   simp only [smul_eq_mul]
   ring
 
@@ -472,8 +541,8 @@ private theorem meromorphic_kroneckerRep : Meromorphic (kroneckerRep hh Λ z w) 
 private theorem kroneckerRep_eq_kroneckerSeries {s : ℂ} (hs : (Fintype.card ι : ℝ) < s.re) :
     kroneckerRep hh Λ z w s = kroneckerSeries h Λ 0 z w s := by
   rw [kroneckerRep_eq hh Λ z w (ne_zero_and_ne_card_of_lt_re hs).1,
-    kroneckerFEPair_Λ_eq_completedKroneckerSeries hh Λ z w hs,
-    pi_cpow_mul_inv_Gamma_mul_completedKroneckerSeries h Λ 0 z w
+    kroneckerFEPair_Λ_eq_completedKroneckerSeries hh Λ 0 z w (by simpa using hs),
+    pi_cpow_mul_inv_Gamma_mul_completedKroneckerSeries Λ 0 z w
       ((Nat.cast_nonneg _).trans_lt hs)]
 
 /-- `K⁰` agrees with the explicit representative wherever the latter is analytic. -/
@@ -488,7 +557,7 @@ private theorem kroneckerContinuation_zero_eq_kroneckerRep {s : ℂ}
 
 /-- In the half-plane `Re s > d`, the continuation of the Eisenstein–Kronecker series `K⁰` is the
 series. -/
-theorem kroneckerContinuation_zero_eq_kroneckerSeries {s : ℂ}
+private theorem kroneckerContinuation_zero_eq_kroneckerSeries {s : ℂ}
     (hs : (Fintype.card ι : ℝ) < s.re) :
     kroneckerContinuation h Λ 0 z w s = kroneckerSeries h Λ 0 z w s := by
   rw [kroneckerContinuation_zero_eq_kroneckerRep hh Λ z w
@@ -505,8 +574,7 @@ theorem kroneckerContinuation_zero_residue_card (hw : w ∈ alternatingDual h Λ
   have hd0 : d ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   -- Near `d`, `K⁰ = π^s Γ(s)⁻¹ M⁰`, and `π^s Γ(s)⁻¹` is continuous at `d`.
   have hc : ContinuousAt (fun s : ℂ ↦ (Real.pi : ℂ) ^ s * (Gamma s)⁻¹) d :=
-    ((differentiableAt_id.const_cpow (Or.inl (ofReal_ne_zero.2 Real.pi_pos.ne'))).mul
-      (by simpa only [one_div] using differentiable_one_div_Gamma d)).continuousAt
+    (differentiable_pi_cpow_mul_inv_Gamma d).continuousAt
   have hres := completedKroneckerContinuation_zero_residue_card hh Λ z w hw
   have hlim := (hc.tendsto.mono_left nhdsWithin_le_nhds).mul hres
   rw [mul_assoc, ← mul_inv, ← div_eq_mul_inv] at hlim
@@ -531,7 +599,7 @@ theorem meromorphicOrderAt_kroneckerContinuation_zero_card (hw : w ∈ alternati
 
 /-- `K⁰` is analytic at `s` unless `s = d` and `w ∈ Λ*`, where it has a pole. In particular it
 is analytic at `s = 0`. -/
-theorem analyticAt_kroneckerContinuation_zero_iff {s : ℂ} :
+private theorem analyticAt_kroneckerContinuation_zero_iff {s : ℂ} :
     AnalyticAt ℂ (kroneckerContinuation h Λ 0 z w) s ↔
       s ≠ Fintype.card ι ∨ w ∉ alternatingDual h Λ := by
   refine ⟨fun han ↦ ?_, fun hs ↦ (analyticAt_kroneckerRep hh Λ z w hs).congr ?_⟩
@@ -545,17 +613,17 @@ theorem analyticAt_kroneckerContinuation_zero_iff {s : ℂ} :
 
 /-- **The continuations satisfy `M⁰ = π^(-s) Γ(s) K⁰`** away from the poles `s ∈ -ℕ` of `Γ`. At
 `s = d` with `w ∈ Λ*` both sides are poles, with normal-form value `0`. -/
-theorem completedKroneckerContinuation_zero_eq_mul {s : ℂ} (hs : ∀ n : ℕ, s ≠ -n) :
+private theorem completedKroneckerContinuation_zero_eq_mul {s : ℂ} (hs : ∀ n : ℕ, s ≠ -n) :
     completedKroneckerContinuation h Λ 0 z w s =
       (Real.pi : ℂ) ^ (-s) * Gamma s * kroneckerContinuation h Λ 0 z w s := by
-  set P := kroneckerFEPair hh Λ z w
+  set P := kroneckerFEPair hh Λ 0 z w
   have hs0 : s ≠ 0 := by simpa using hs 0
   by_cases hsd : s = Fintype.card ι ∧ w ∈ alternatingDual h Λ
   · -- In normal form, both continuations vanish at their pole `d`.
     obtain ⟨rfl, hw⟩ := hsd
     have hg₀ : P.g₀ ≠ 0 := by simp [P, hw]
     have hPk := P.meromorphicOrderAt_Λ_k hg₀
-    rw [kroneckerFEPair_k, ofReal_natCast, ← meromorphicOrderAt_congr
+    rw [kroneckerFEPair_zero_k, ofReal_natCast, ← meromorphicOrderAt_congr
       (completedKroneckerContinuation_zero_eventuallyEq_nhdsNE hh Λ z w _)] at hPk
     rw [MeromorphicNFAt.apply_eq_zero_of_meromorphicOrderAt_neg
         (meromorphicNFOn_completedKroneckerContinuation h Λ 0 z w (mem_univ _))
@@ -584,7 +652,8 @@ theorem kroneckerContinuation_zero_apply_zero :
     (Or.inl (Nat.cast_ne_zero.2 Fintype.card_ne_zero).symm))]
   simp [kroneckerRep, Gamma_zero]
 
-end FEPair
+
+end Zero
 
 /-! ### The continuation for `ν ≠ 0` -/
 
@@ -595,93 +664,30 @@ variable {h : ι → ℝ} (hh : ∀ i, 0 < h i) (Λ : Submodule ℤ (ι → ℂ)
 
 include hh hν
 
-omit [DecidableEq ι] hh in
-/-- For `ν ≠ 0` the weight `d + |ν|` is positive. -/
-private theorem card_add_sum_pos : 0 < Fintype.card ι + ∑ i, ν i := by
-  obtain ⟨i, hi⟩ := Function.ne_iff.1 hν
-  exact Nat.add_pos_right _ (Finset.sum_pos' (fun _ _ ↦ Nat.zero_le _)
-    ⟨i, Finset.mem_univ i, Nat.pos_of_ne_zero hi⟩)
-
-/-- The strong functional-equation pair of the Eisenstein–Kronecker theta function for `ν ≠ 0`:
-`f(t) = Θ^ν(z, w, t; Λ)` and `g(t) = Θ^ν(w, z, t; Λ*)`, of weight `d + |ν|` and root number
-`e(⟨w, z⟩) / vol_H Λ`. Since `conj(0)^ν = 0`, the summands at the omitted singular points vanish,
-so neither theta function has a constant term (`isStrongFEPair_kroneckerFEPairOfNeZero`); the
-functional equation is `kroneckerTheta_functional_equation_of_ne_zero`. -/
-def kroneckerFEPairOfNeZero : WeakFEPair ℂ where
-  f := kroneckerTheta h Λ ν z w
-  g := kroneckerTheta h (alternatingDual h Λ) ν w z
-  k := (Fintype.card ι + ∑ i, ν i : ℕ)
-  ε := cexp (2 * Real.pi * I * (hermitianPairing h w z).im) / (metricCovolume h Λ : ℂ)
-  f₀ := 0
-  g₀ := 0
-  hf_int := (continuousOn_kroneckerTheta Λ ν z w hh).locallyIntegrableOn measurableSet_Ioi
-  hg_int := by
-    obtain ⟨_, _⟩ := discreteTopology_and_isZLattice_alternatingDual hh Λ
-    exact (continuousOn_kroneckerTheta _ ν w z hh).locallyIntegrableOn measurableSet_Ioi
-  hk := by exact_mod_cast card_add_sum_pos hν
-  hε := div_ne_zero (Complex.exp_ne_zero _) (ofReal_ne_zero.2 (metricCovolume_pos hh Λ).ne')
-  h_feq x hx := by
-    have hx : 0 < x := hx
-    have hV := (metricCovolume_pos hh Λ).ne'
-    rw [kroneckerTheta_functional_equation_of_ne_zero hh Λ hν z w (one_div_pos.2 hx), one_div,
-      inv_inv, Real.rpow_natCast, smul_eq_mul]
-    push_cast
-    rw [inv_pow]
-    field_simp
-  hf_top r := by simpa only [sub_zero] using kroneckerTheta_isBigO_rpow_atTop Λ ν z w hh r
-  hg_top r := by
-    obtain ⟨_, _⟩ := discreteTopology_and_isZLattice_alternatingDual hh Λ
-    simpa only [sub_zero] using kroneckerTheta_isBigO_rpow_atTop _ ν w z hh r
-
-@[simp]
-theorem kroneckerFEPairOfNeZero_f :
-    (kroneckerFEPairOfNeZero hh Λ hν z w).f = kroneckerTheta h Λ ν z w :=
-  (rfl)
-
-@[simp]
-theorem kroneckerFEPairOfNeZero_g :
-    (kroneckerFEPairOfNeZero hh Λ hν z w).g = kroneckerTheta h (alternatingDual h Λ) ν w z :=
-  (rfl)
-
-@[simp]
-theorem kroneckerFEPairOfNeZero_k :
-    (kroneckerFEPairOfNeZero hh Λ hν z w).k = (Fintype.card ι + ∑ i, ν i : ℕ) :=
-  (rfl)
-
-@[simp]
-theorem kroneckerFEPairOfNeZero_ε :
-    (kroneckerFEPairOfNeZero hh Λ hν z w).ε =
-      cexp (2 * Real.pi * I * (hermitianPairing h w z).im) / (metricCovolume h Λ : ℂ) :=
-  (rfl)
-
-/-- For `ν ≠ 0` the theta functions have no constant terms: `kroneckerFEPairOfNeZero` is a strong
-functional-equation pair. -/
-theorem isStrongFEPair_kroneckerFEPairOfNeZero :
-    IsStrongFEPair (kroneckerFEPairOfNeZero hh Λ hν z w) :=
-  ⟨rfl, rfl⟩
-
-/-- For `ν ≠ 0`, `M^ν` is the completed function of `kroneckerFEPairOfNeZero`. -/
-private theorem completedKroneckerContinuation_eq_kroneckerFEPairOfNeZero_Λ :
-    completedKroneckerContinuation h Λ ν z w = (kroneckerFEPairOfNeZero hh Λ hν z w).Λ := by
-  have hP := isStrongFEPair_kroneckerFEPairOfNeZero hh Λ hν z w
+/-- For `ν ≠ 0`, `M^ν` is the completed function of `kroneckerFEPair`. -/
+private theorem completedKroneckerContinuation_eq_kroneckerFEPair_Λ_of_ne_zero [Nonempty ι] :
+    completedKroneckerContinuation h Λ ν z w = (kroneckerFEPair hh Λ ν z w).Λ := by
+  have hP := isStrongFEPair_kroneckerFEPair hh Λ z w hν
   rw [completedKroneckerContinuation_def]
   refine meromorphicContinuation_eq
     (AnalyticOnNhd.meromorphicNFOn fun s _ ↦ hP.differentiable_Λ.analyticAt s)
     fun s (hs : _ < s.re) ↦ ?_
-  rw [hP.Λ_eq, kroneckerFEPairOfNeZero_f, mellin_kroneckerTheta Λ ν z w hh hs]
+  rw [hP.Λ_eq, kroneckerFEPair_f_of_ne_zero hh Λ z w hν, mellin_kroneckerTheta Λ ν z w hh hs]
 
 /-- For `ν ≠ 0`, the continuation `M^ν` of the completed Eisenstein–Kronecker series is, on all
-of `ℂ`, the Mellin transform of the theta function `Θ^ν`, which converges everywhere. -/
+of `ℂ`, the Mellin transform of the theta function `Θ^ν`. -/
 theorem completedKroneckerContinuation_eq_mellin_of_ne_zero :
     completedKroneckerContinuation h Λ ν z w = mellin (kroneckerTheta h Λ ν z w) := by
-  rw [completedKroneckerContinuation_eq_kroneckerFEPairOfNeZero_Λ hh Λ hν z w,
-    (isStrongFEPair_kroneckerFEPairOfNeZero hh Λ hν z w).Λ_eq, kroneckerFEPairOfNeZero_f]
+  have := nonempty_of_ne_zero hν
+  rw [completedKroneckerContinuation_eq_kroneckerFEPair_Λ_of_ne_zero hh Λ hν z w,
+    (isStrongFEPair_kroneckerFEPair hh Λ z w hν).Λ_eq, kroneckerFEPair_f_of_ne_zero hh Λ z w hν]
 
 /-- For `ν ≠ 0`, the continuation `M^ν` of the completed Eisenstein–Kronecker series is entire. -/
 theorem differentiable_completedKroneckerContinuation_of_ne_zero :
     Differentiable ℂ (completedKroneckerContinuation h Λ ν z w) := by
-  rw [completedKroneckerContinuation_eq_kroneckerFEPairOfNeZero_Λ hh Λ hν z w]
-  exact (isStrongFEPair_kroneckerFEPairOfNeZero hh Λ hν z w).differentiable_Λ
+  have := nonempty_of_ne_zero hν
+  rw [completedKroneckerContinuation_eq_kroneckerFEPair_Λ_of_ne_zero hh Λ hν z w]
+  exact (isStrongFEPair_kroneckerFEPair hh Λ z w hν).differentiable_Λ
 
 /-- For `ν ≠ 0`, in the half-plane `Re s > d + |ν| / 2`, the continuation of the completed
 Eisenstein–Kronecker series `M^ν` is the series. -/
@@ -701,12 +707,13 @@ private theorem completedKroneckerContinuation_functional_equation_of_ne_zero (s
     completedKroneckerContinuation h Λ ν z w ((Fintype.card ι + ∑ i, ν i : ℕ) - s) =
       cexp (2 * Real.pi * I * (hermitianPairing h w z).im) / metricCovolume h Λ *
         completedKroneckerContinuation h (alternatingDual h Λ) ν w z s := by
-  set P := kroneckerFEPairOfNeZero hh Λ hν z w
-  have hP := isStrongFEPair_kroneckerFEPairOfNeZero hh Λ hν z w
+  have := nonempty_of_ne_zero hν
+  set P := kroneckerFEPair hh Λ ν z w
+  have hP := isStrongFEPair_kroneckerFEPair hh Λ z w hν
   obtain ⟨_, _⟩ := discreteTopology_and_isZLattice_alternatingDual hh Λ
-  rw [completedKroneckerContinuation_eq_kroneckerFEPairOfNeZero_Λ hh Λ hν z w,
+  rw [completedKroneckerContinuation_eq_kroneckerFEPair_Λ_of_ne_zero hh Λ hν z w,
     completedKroneckerContinuation_eq_mellin_of_ne_zero hh _ hν w z,
-    ← kroneckerFEPairOfNeZero_g hh Λ hν z w, ← hP.symm_Λ_eq]
+    ← kroneckerFEPair_g_of_ne_zero hh Λ z w hν, ← hP.symm_Λ_eq]
   simpa [P] using P.functional_equation s
 
 /-- For `ν ≠ 0`, the continuation of the Eisenstein–Kronecker series is
@@ -716,13 +723,12 @@ theorem kroneckerContinuation_eq_mul_completedKroneckerContinuation_of_ne_zero (
       (Real.pi : ℂ) ^ s * (Gamma s)⁻¹ * completedKroneckerContinuation h Λ ν z w s := by
   have hd : Differentiable ℂ fun s ↦
       (Real.pi : ℂ) ^ s * (Gamma s)⁻¹ * completedKroneckerContinuation h Λ ν z w s :=
-    ((differentiable_id.const_cpow (Or.inl (ofReal_ne_zero.2 Real.pi_pos.ne'))).mul
-      differentiable_one_div_Gamma).mul
+    differentiable_pi_cpow_mul_inv_Gamma.mul
       (differentiable_completedKroneckerContinuation_of_ne_zero hh Λ hν z w)
   rw [kroneckerContinuation_def, meromorphicContinuation_eq
     (AnalyticOnNhd.meromorphicNFOn fun s _ ↦ hd.analyticAt s) fun s (hs : _ < s.re) ↦ ?_]
   rw [completedKroneckerContinuation_eq_completedKroneckerSeries_of_ne_zero hh Λ hν z w hs,
-    pi_cpow_mul_inv_Gamma_mul_completedKroneckerSeries h Λ ν z w
+    pi_cpow_mul_inv_Gamma_mul_completedKroneckerSeries Λ ν z w
       (lt_of_le_of_lt (by positivity) hs)]
 
 /-- For `ν ≠ 0`, the continuation `K^ν` of the Eisenstein–Kronecker series is entire. In
@@ -730,8 +736,7 @@ particular it has no pole at `s = d`. -/
 theorem differentiable_kroneckerContinuation_of_ne_zero :
     Differentiable ℂ (kroneckerContinuation h Λ ν z w) := by
   rw [funext (kroneckerContinuation_eq_mul_completedKroneckerContinuation_of_ne_zero hh Λ hν z w)]
-  exact ((differentiable_id.const_cpow (Or.inl (ofReal_ne_zero.2 Real.pi_pos.ne'))).mul
-    differentiable_one_div_Gamma).mul
+  exact differentiable_pi_cpow_mul_inv_Gamma.mul
     (differentiable_completedKroneckerContinuation_of_ne_zero hh Λ hν z w)
 
 /-- For `ν ≠ 0`, in the half-plane `Re s > d + |ν| / 2`, the continuation of the
@@ -741,7 +746,7 @@ private theorem kroneckerContinuation_eq_kroneckerSeries_of_ne_zero {s : ℂ}
     kroneckerContinuation h Λ ν z w s = kroneckerSeries h Λ ν z w s := by
   rw [kroneckerContinuation_eq_mul_completedKroneckerContinuation_of_ne_zero hh Λ hν z w,
     completedKroneckerContinuation_eq_completedKroneckerSeries_of_ne_zero hh Λ hν z w hs,
-    pi_cpow_mul_inv_Gamma_mul_completedKroneckerSeries h Λ ν z w
+    pi_cpow_mul_inv_Gamma_mul_completedKroneckerSeries Λ ν z w
       (lt_of_le_of_lt (by positivity) hs)]
 
 /-- For `ν ≠ 0`, the continuations satisfy `M^ν = π^(-s) Γ(s) K^ν` away from the poles
@@ -770,23 +775,14 @@ section AllMultiIndices
 
 variable (h : ι → ℝ) (Λ : Submodule ℤ (ι → ℂ)) (ν : ι → ℕ) (z w : ι → ℂ)
 
-/-- On `ℂ⁰` the only lattice vector is the singular point `-z`, so the series vanishes. -/
-private theorem kroneckerSeries_of_isEmpty [IsEmpty ι] : kroneckerSeries h Λ ν z w = 0 := by
-  funext s
-  have hl (l : Λ) : kroneckerTerm h ν z w s l = 0 := by
-    rw [Subsingleton.elim (l : ι → ℂ) (-z), kroneckerTerm_neg_self]
-  simp [kroneckerSeries_eq_tsum, hl]
-
 private theorem kroneckerContinuation_of_isEmpty [IsEmpty ι] :
     kroneckerContinuation h Λ ν z w = 0 := by
   rw [kroneckerContinuation_def, kroneckerSeries_of_isEmpty, meromorphicContinuation_zero]
 
 private theorem completedKroneckerContinuation_of_isEmpty [IsEmpty ι] :
     completedKroneckerContinuation h Λ ν z w = 0 := by
-  have : completedKroneckerSeries h Λ ν z w = 0 := by
-    funext s
-    simp [completedKroneckerSeries_def, kroneckerSeries_of_isEmpty]
-  rw [completedKroneckerContinuation_def, this, meromorphicContinuation_zero]
+  rw [completedKroneckerContinuation_def, completedKroneckerSeries_of_isEmpty,
+    meromorphicContinuation_zero]
 
 variable {h} (hh : ∀ i, 0 < h i) [DiscreteTopology Λ] [IsZLattice ℝ Λ]
 
@@ -810,8 +806,7 @@ theorem completedKroneckerContinuation_eq_completedKroneckerSeries {s : ℂ}
     (hs : (Fintype.card ι : ℝ) + (∑ i, (ν i : ℝ)) / 2 < s.re) :
     completedKroneckerContinuation h Λ ν z w s = completedKroneckerSeries h Λ ν z w s := by
   rcases isEmpty_or_nonempty ι with hι | hι
-  · simp [completedKroneckerContinuation_of_isEmpty, completedKroneckerSeries_def,
-      kroneckerSeries_of_isEmpty]
+  · simp [completedKroneckerContinuation_of_isEmpty, completedKroneckerSeries_of_isEmpty]
   rcases eq_or_ne ν 0 with rfl | hν
   · exact completedKroneckerContinuation_zero_eq_completedKroneckerSeries hh Λ z w
       (by simpa using hs)
