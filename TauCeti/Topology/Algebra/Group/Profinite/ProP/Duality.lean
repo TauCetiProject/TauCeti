@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Algebra.PontryaginDual.Exact
+public import TauCeti.Topology.Algebra.PontryaginDual
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
+public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
+import TauCeti.Analysis.Complex.Circle.Basic
 
 /-!
 # Pontryagin duals of pro-p groups
@@ -26,7 +28,8 @@ theorem IsProP.isPGroup_pontryaginDual {p : ℕ} {G : Type*} [Group G] [Topologi
     [NonarchimedeanGroup G] [CompactSpace G] (hG : IsProP p G) :
     IsPGroup p (PontryaginDual G) := by
   intro χ
-  let N : OpenNormalSubgroup G := ⟨⟨χ.ker, χ.isOpen_ker_of_nonarchimedean⟩, inferInstance⟩
+  let N : OpenNormalSubgroup G := ⟨⟨χ.ker,
+    ContinuousMonoidHom.isOpen_ker_of_nonarchimedean χ Circle.hasNoSmallSubgroups⟩, inferInstance⟩
   have hfinite : Finite (G ⧸ N.toSubgroup) :=
     N.toSubgroup.quotient_finite_of_isOpen N.isOpen
   obtain ⟨n, hn⟩ := hG.exists_forall_pow_pow_eq_one N

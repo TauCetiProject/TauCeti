@@ -8,8 +8,6 @@ module
 public import TauCeti.GroupTheory.Divisible.Classification
 public import TauCeti.GroupTheory.Divisible.MaxDivisible
 public import TauCeti.NumberTheory.Padics.PruferQuotient
-import TauCeti.GroupTheory.Divisible.Torsion
-import TauCeti.GroupTheory.Torsion.Basic
 
 /-!
 # Classification of divisible abelian groups using p-adic quotients

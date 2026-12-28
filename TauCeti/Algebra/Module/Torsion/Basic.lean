@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Finsupp
 public import Mathlib.Algebra.Module.Torsion.Basic
-public import Mathlib.GroupTheory.PGroup
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import Mathlib.RingTheory.PrincipalIdealDomain
 public import TauCeti.Algebra.GroupWithZero.Basic

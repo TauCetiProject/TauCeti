@@ -139,9 +139,6 @@ theorem isRootableBy_iff_surjective_pow {G : Type*} [Group G] {p : ℕ}
   · obtain ⟨a, rfl⟩ := hqp
     obtain ⟨y, rfl⟩ := h x
     exact ⟨y ^ a, by simp only [← pow_mul _ a q, mul_comm a q]⟩
-  · obtain ⟨k, hk⟩ := hG x
-    obtain ⟨a, ha⟩ := TauCeti.exists_pow_pow_eq_of_coprime hk
-      ((hq.coprime_iff_not_dvd.mpr hqp).pow_right k)
-    exact ⟨x ^ a, ha⟩
+  · exact (hG.powEquiv (hq.coprime_iff_not_dvd.mpr hqp).symm).surjective x
 
 end TauCeti.IsPGroup

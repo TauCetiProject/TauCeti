@@ -92,15 +92,10 @@ theorem zmodPairing_natCast_div_mul {m : ℕ} [NeZero m] (h : m ∣ n)
     zmodPairing n (ofAdd a) (ofAdd ((n / m * b.val : ℕ) : ZMod n)) =
       zmodPairing m (ofAdd (ZMod.cast a)) (ofAdd b) := by
   simp only [zmodPairing_apply, toAdd_ofAdd]
-  rw [← ZMod.natCast_zmod_val a, ZMod.cast_natCast h]
-  conv_rhs => rw [← ZMod.natCast_zmod_val b]
-  rw [← Nat.cast_mul, ← Nat.cast_mul]
-  apply Subtype.ext
-  rw [← ZMod.stdAddChar_apply, ← ZMod.stdAddChar_apply]
-  have he := ZMod.stdAddChar_intCast_natCast_mul (m := m) (n := n / m)
-    (Nat.mul_div_cancel' h).symm ((a.val * b.val : ℕ) : ℤ)
-  rw [← Int.natCast_mul, Int.cast_natCast, Int.cast_natCast] at he
-  simpa only [Nat.mul_left_comm, Nat.mul_comm, Nat.mul_assoc] using he
+  ext
+  have := (ZMod.stdAddChar_castHom_mul (n / m) (Nat.mul_div_cancel' h) a b).symm
+  simpa only [ZMod.stdAddChar_apply, ZMod.castHom_apply,
+    ← ZMod.val_mulCastHom _ (Nat.mul_div_cancel' h), ZMod.natCast_zmod_val] using this
 
 end TauCeti
 
