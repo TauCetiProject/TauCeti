@@ -362,9 +362,7 @@ private theorem exists_isGalois_finrank_eq_of_isSeparable [FiniteDimensional F E
   have hM : fixedField H ≤ φ.fieldRange := by
     rw [← IsGalois.fixedField_fixingSubgroup φ.fieldRange]
     exact fixedField_antitone hle
-  have hmap : ((fixedField H).comap φ).map φ = fixedField H :=
-    SetLike.coe_injective (Set.image_preimage_eq_of_subset hM)
-  let e := (((fixedField H).comap φ).equivMap φ).trans (equivOfEq hmap)
+  let e := (((fixedField H).comap φ).equivMap φ).trans (equivOfEq (map_comap_eq_self hM))
   refine ⟨(fixedField H).comap φ, .of_algEquiv e.symm, ?_⟩
   rw [e.toLinearEquiv.finrank_eq, finrank_eq_fixingSubgroup_index, fixingSubgroup_fixedField, hidx]
 

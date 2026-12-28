@@ -34,10 +34,11 @@ if a surjective `K₁`-algebra homomorphism `K₁ ⊗[K] L →ₐ[K₁] E` restr
 Any two extensions `K₁` and `L` of `K` have a compositum `E`, generated over `L` by the image of
 `K₁` (`TauCeti.IntermediateField.exists_field_adjoin_image_eq_top`). If `K₁ / K` is normal or purely
 inseparable, then so is `E / L` (`TauCeti.IntermediateField.normal_of_adjoin_image_eq_top`,
-`TauCeti.IntermediateField.isPurelyInseparable_of_adjoin_image_eq_top`). If `K₁ / K` is finite, then
+`TauCeti.IntermediateField.isPurelyInseparable_of_adjoin_image_eq_top`). If `K₁ / K` is algebraic,
+then the rank of `E / L` is at most that of `K₁ / K`
+(`TauCeti.IntermediateField.lift_rank_le_of_adjoin_image_eq_top`). If `K₁ / K` is finite, then
 so is `E / L` (`TauCeti.IntermediateField.finiteDimensional_of_adjoin_image_eq_top`), and
-`[E : L] ≤ [K₁ : K]` (`TauCeti.IntermediateField.rank_le_of_adjoin_image_eq_top`,
-`TauCeti.IntermediateField.finrank_le_of_adjoin_image_eq_top`). If `K₁ / K` is
+`[E : L] ≤ [K₁ : K]` (`TauCeti.IntermediateField.finrank_le_of_adjoin_image_eq_top`). If `K₁ / K` is
 normal, then `[E : L]` divides `[K₁ : K]`
 (`TauCeti.IntermediateField.finrank_dvd_of_adjoin_image_eq_top`). When the two degrees agree and are
 prime to `[L : K]`, the image of any set of generators of `K₁ / K` generates `E / L`
@@ -94,21 +95,23 @@ theorem surjective_productLeftAlgHom_of_adjoin_image_eq_top (K : Type*) {K₁ L 
   have hx : x ∈ S := htop ▸ Algebra.mem_top
   exact (AlgHom.mem_range ψ).mp hx
 
-/-- **The rank does not increase under base change.** If `K₁ / K` is finite and `E` is generated
-over `L` by the image of a set `s ⊆ K₁`, then the rank of `E / L` is at most `[K₁ : K]`. -/
-theorem rank_le_of_adjoin_image_eq_top {K K₁ L E : Type*} [Field K] [Field K₁] [Field L]
-    [Field E] [Algebra K K₁] [Algebra K L] [Algebra K E] [Algebra K₁ E] [Algebra L E]
-    [IsScalarTower K K₁ E] [IsScalarTower K L E] [FiniteDimensional K K₁] {s : Set K₁}
-    (hgen : IntermediateField.adjoin L (algebraMap K₁ E '' s) = ⊤) :
-    Module.rank L E ≤ Module.finrank K K₁ := by
+/-- **The rank does not increase under base change.** If `K₁ / K` is algebraic and `E` is generated
+over `L` by the image of a set `s ⊆ K₁`, then the rank of `E / L` is at most that of `K₁ / K`. -/
+theorem lift_rank_le_of_adjoin_image_eq_top {K L : Type*} {K₁ : Type u} {E : Type v} [Field K]
+    [Field K₁] [Field L] [Field E] [Algebra K K₁] [Algebra K L] [Algebra K E] [Algebra K₁ E]
+    [Algebra L E] [IsScalarTower K K₁ E] [IsScalarTower K L E] [Algebra.IsAlgebraic K K₁]
+    {s : Set K₁} (hgen : IntermediateField.adjoin L (algebraMap K₁ E '' s) = ⊤) :
+    Cardinal.lift.{u} (Module.rank L E) ≤ Cardinal.lift.{v} (Module.rank K K₁) := by
   -- `E` is generated over `L` by the image `C` of `K₁`, which is an intermediate field of `E / K`.
   let e := (IsScalarTower.toAlgHom K K₁ E).equivFieldRange
   let C := (IsScalarTower.toAlgHom K K₁ E).fieldRange
-  have : FiniteDimensional K C := .of_surjective e.toLinearMap e.surjective
+  have : Algebra.IsAlgebraic K C := e.isAlgebraic
   have hC : adjoin L (C : Set E) = ⊤ :=
     top_unique (hgen ▸ adjoin.mono L _ _ (by rintro _ ⟨x, -, rfl⟩; exact ⟨x, rfl⟩))
   have h := adjoin_rank_le_of_isAlgebraic_right L C
-  rwa [hC, rank_top', ← Module.finrank_eq_rank K C, ← e.toLinearEquiv.finrank_eq] at h
+  rw [hC, rank_top'] at h
+  rw [e.toLinearEquiv.lift_rank_eq]
+  exact Cardinal.lift_le.2 h
 
 /-- **Finiteness is stable under base change.** If `K₁ / K` is finite and `E` is generated over `L`
 by the image of a set `s ⊆ K₁`, then `E / L` is finite. -/
@@ -116,8 +119,9 @@ theorem finiteDimensional_of_adjoin_image_eq_top (K : Type*) {K₁ L E : Type*} 
     [Field L] [Field E] [Algebra K K₁] [Algebra K L] [Algebra K E] [Algebra K₁ E] [Algebra L E]
     [IsScalarTower K K₁ E] [IsScalarTower K L E] [FiniteDimensional K K₁] {s : Set K₁}
     (hgen : IntermediateField.adjoin L (algebraMap K₁ E '' s) = ⊤) : FiniteDimensional L E :=
-  Module.rank_lt_aleph0_iff.1
-    ((rank_le_of_adjoin_image_eq_top (K := K) hgen).trans_lt Cardinal.natCast_lt_aleph0)
+  Module.rank_lt_aleph0_iff.1 <| Cardinal.lift_lt_aleph0.1 <|
+    (lift_rank_le_of_adjoin_image_eq_top (K := K) hgen).trans_lt
+      (Cardinal.lift_lt_aleph0.2 (Module.rank_lt_aleph0 K K₁))
 
 /-- **Degrees do not increase under base change.** If `K₁ / K` is finite and `E` is generated over
 `L` by the image of a set `s ⊆ K₁`, then `[E : L] ≤ [K₁ : K]`. -/
@@ -126,7 +130,9 @@ theorem finrank_le_of_adjoin_image_eq_top {K K₁ L E : Type*} [Field K] [Field 
     [IsScalarTower K K₁ E] [IsScalarTower K L E] [FiniteDimensional K K₁] {s : Set K₁}
     (hgen : IntermediateField.adjoin L (algebraMap K₁ E '' s) = ⊤) :
     Module.finrank L E ≤ Module.finrank K K₁ :=
-  Module.finrank_le_of_rank_le (rank_le_of_adjoin_image_eq_top hgen)
+  Module.finrank_le_of_rank_le <| by
+    simpa only [← Module.finrank_eq_rank K K₁, Cardinal.lift_natCast,
+      Cardinal.lift_le_natCast_iff] using lift_rank_le_of_adjoin_image_eq_top (K := K) hgen
 
 /-- **Normality is stable under base change.** If `K₁ / K` is normal and `E` is generated over `L`
 by the image of a set `s ⊆ K₁`, then `E / L` is normal. -/
