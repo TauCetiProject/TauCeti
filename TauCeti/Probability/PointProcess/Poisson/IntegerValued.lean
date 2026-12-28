@@ -25,9 +25,9 @@ allow the finite-measure integrality and extensionality criteria to be applied o
 Sigma-finite intensity also implies sigma-finiteness of almost every realization, without
 any countable-generation assumption. On a Lindelöf space, a locally finite intensity implies
 almost-sure local finiteness, even if open sets are not measurable. On a locally compact
-sigma-compact Hausdorff space that is also countably generated, the atoms of almost every
-realization then form a closed discrete set, as for the points of a locally finite point
-configuration. These statements justify passing from the independent-count definition to
+sigma-compact Hausdorff space with measurable open sets and a countably generated σ-algebra,
+the atoms of almost every realization then form a closed discrete set, as in a locally finite
+point configuration. These statements justify passing from the independent-count definition to
 point-measure realizations; they do not assert simplicity, since atomic intensities allow multiple
 occurrences.
 

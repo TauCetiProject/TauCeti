@@ -26,7 +26,7 @@ measurable version of the identity with values in `PointMeasure S` transports it
 
 ## Main results
 
-* `TauCeti.Probability.exists_isPoissonPointProcess`: a locally finite intensity on a Lindelöf
+* `MeasureTheory.Measure.exists_isPoissonPointProcess`: a locally finite intensity on a Lindelöf
   space with a countably generated σ-algebra has a Poisson law on the point measures.
 
 ## References
@@ -39,9 +39,9 @@ measurable version of the identity with values in `PointMeasure S` transports it
 
 public section
 
-open MeasureTheory ProbabilityTheory
+open MeasureTheory ProbabilityTheory TauCeti TauCeti.Probability
 
-namespace TauCeti.Probability
+namespace MeasureTheory.Measure
 
 variable {S : Type*} [TopologicalSpace S] [MeasurableSpace S]
 
@@ -64,4 +64,4 @@ theorem exists_isPoissonPointProcess [LindelofSpace S] [MeasurableSpace.Countabl
     exact Measure.map_congr (hLid.mono fun _ h ↦ h.symm)
   exact ⟨_, hQ.isProbabilityMeasure, hQ⟩
 
-end TauCeti.Probability
+end MeasureTheory.Measure
