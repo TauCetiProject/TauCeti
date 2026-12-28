@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Smooth
 public import TauCeti.Geometry.Manifold.Riemannian.OneForm.Basic
-import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
-import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Section.ParsevalFrame
+import TauCeti.Geometry.Manifold.VectorBundle.Section.ZerothOrder
 
 /-!
 # Operators of order zero on one-forms are bounded
@@ -20,17 +18,17 @@ then `L a` at `x` depends only on `a` at `x`, and `|L a (x)| ≤ C |a(x)|` with 
 independent of `a` and `x`, as soon as every single `L a` is bounded
 (`TauCeti.SmoothForm.exists_forall_norm_apply_le_of_map_funSMulₗ`).
 
-The proof expands `a = ∑ᵢ a(Xᵢ) Xᵢ♭` in a finite Parseval frame of vector fields `Xᵢ`
-(`IsCompact.exists_sum_inner_smul_apply_eq`), so that `L a = ∑ᵢ a(Xᵢ) L(Xᵢ♭)`. No continuity of
-`L a` is needed, and the target need not be a bundle.
+This is the case of the tangent bundle in
+`ContMDiffSection.exists_forall_norm_apply_le_of_map_smul`, read through the metric identification
+`X ↦ X♭` of vector fields with one-forms (`TauCeti.SmoothForm.metricFlat`).
 -/
 
 public section
 
 noncomputable section
 
-open Bundle Set
-open scoped ContDiff Manifold RealInnerProductSpace
+open Bundle
+open scoped ContDiff Manifold
 
 namespace TauCeti.SmoothForm
 
@@ -50,42 +48,14 @@ theorem exists_forall_norm_apply_le_of_map_funSMulₗ [T2Space M] [CompactSpace 
     (hL : ∀ (f : C^∞⟮I, M; ℝ⟯) (a : SmoothForm I M ℝ 1) x, L (funSMulₗ f a) x = f x • L a x)
     (hbdd : ∀ a, ∃ C, ∀ x, ‖L a x‖ ≤ C) :
     ∃ C, ∀ (a : SmoothForm I M ℝ 1) x, ‖L a x‖ ≤ C * ‖RoughForm.metricDual a.val x‖ := by
-  obtain ⟨N, X, -, hX⟩ := isCompact_univ.exists_sum_inner_smul_apply_eq (I := I) (n := ∞) (F := E)
-    (V := fun x : M ↦ TangentSpace I x)
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
-  have hK (i : Fin N) : ∃ K, ∀ x, ‖X i x‖ ≤ K := by
-    obtain ⟨K, hK⟩ := isCompact_univ.exists_bound_of_continuousOn
-      ((continuous_norm_bundle E (fun x : M ↦ TangentSpace I x)).comp
-        (X i).contMDiff.continuous).continuousOn
-    exact ⟨K, fun x ↦ (le_abs_self _).trans (hK x (mem_univ x))⟩
-  choose K hK using hK
-  choose C hC using fun i ↦ hbdd (metricFlat (X i))
-  refine ⟨∑ i, K i * C i, fun a x ↦ ?_⟩
-  -- The coefficients `a(Xᵢ)` of `a` in the frame.
-  let c (i : Fin N) : C^∞⟮I, M; ℝ⟯ :=
-    ⟨fun y ↦ a.val y ![X i y], a.contMDiff_apply_vectorField (X i).contMDiff⟩
-  have hc (i : Fin N) (y : M) : c i y = ⟪RoughForm.metricDual a.val y, X i y⟫ :=
-    (RoughForm.inner_metricDual _).symm
-  have ha : a = ∑ i, funSMulₗ (c i) (metricFlat (X i)) := by
-    refine Subtype.ext (funext fun y ↦ ContinuousAlternatingMap.ext fun v ↦ ?_)
-    have hv : v = ![v 0] := (FinVec.etaExpand_eq v).symm
-    simp only [Submodule.coe_sum, Finset.sum_apply, coe_funSMulₗ, _root_.sum_apply,
-      _root_.smul_apply, metricFlat_apply, hc]
-    conv_lhs => rw [hv, ← RoughForm.inner_metricDual, ← hX y (mem_univ y)
-      (RoughForm.metricDual a.val y), sum_inner]
-    exact Finset.sum_congr rfl fun i _ ↦ by
-      rw [real_inner_smul_left, real_inner_comm (X i y), smul_eq_mul]
-  have hLa : L a x = ∑ i, c i x • L (metricFlat (X i)) x := by
-    conv_lhs => rw [ha, map_sum, Finset.sum_apply]
-    exact Finset.sum_congr rfl fun i _ ↦ hL _ _ _
-  rw [hLa, Finset.sum_mul]
-  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  rw [norm_smul, hc, mul_right_comm]
-  refine mul_le_mul ((norm_inner_le_norm _ _).trans ?_) (hC i x) (norm_nonneg _) ?_
-  · rw [mul_comm]
-    gcongr
-    exact hK i x
-  · exact mul_nonneg ((norm_nonneg _).trans (hK i x)) (norm_nonneg _)
+  -- Fixing the bundle first lets the instances on the tangent spaces be found before unifying `L`.
+  have key := ContMDiffSection.exists_forall_norm_apply_le_of_map_smul (I := I) (n := ∞) (F := E)
+    (V := fun x : M ↦ TangentSpace I x) (G := G)
+  obtain ⟨C, hC⟩ := key (L ∘ₗ metricFlat)
+    (fun f X x ↦ (congrArg (L · x) (metricFlat_smul_function f X)).trans (hL f _ x))
+    fun X ↦ hbdd (metricFlat X)
+  refine ⟨C, fun a x ↦ ?_⟩
+  have h := hC ⟨RoughForm.metricDual a.val, a.contMDiff_metricDual⟩ x
+  rwa [LinearMap.comp_apply, metricFlat_metricDual] at h
 
 end TauCeti.SmoothForm

@@ -238,7 +238,7 @@ theorem gaugeFixedLinearizationHomotopy_one_covectorComplexStructure_I_smul
   have hψ' (v : TangentSpace IB x) := by
     simpa only [← SmoothAlmostComplexStructure.almostComplexStructureAt_apply] using hψ v
   have hω := (real_inner_comm _ _).trans
-    (s.inner_twoFormEquiv_symm_quadraticTwoFormPolarBundle_kahlerForm hjx hψ' Fact.out (φ x))
+    (s.inner_twoFormEquiv_symm_quadraticTwoFormPolarBundle_kahlerForm hjx hψ' (φ x))
   have hq := s.twoFormEquiv_symm_quadraticTwoFormPolarBundle_I_smul_right hjx hψ' (φ x)
   have hre : (⟪Complex.I • ψ x, Complex.I • φ x⟫_ℂ).re = (⟪φ x, ψ x⟫_ℂ).re := by
     rw [inner_smul_left, inner_smul_right, ← inner_conj_symm (ψ x) (φ x)]

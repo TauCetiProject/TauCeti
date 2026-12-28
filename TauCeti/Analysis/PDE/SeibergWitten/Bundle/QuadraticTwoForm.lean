@@ -638,21 +638,13 @@ theorem re_inner_cliffordMul_cliffordMul_I_smul (s : SpinCStructure F E 4) {x : 
         ((ContinuousAlternatingMap.ofSubsingleton ℝ (E x) ℝ (0 : Fin 1) (innerSL ℝ u)).wedge
           (ContinuousAlternatingMap.ofSubsingleton ℝ (E x) ℝ (0 : Fin 1) (innerSL ℝ v)))
         (alternatingFormEquiv (E x) 2 (s.quadraticTwoForm o hQ b ρ hρ x ψ)) := by
-  -- Only the component `w` of `v` orthogonal to `u` contributes, to either side.
-  obtain ⟨y, hy, w, hw, rfl⟩ := (ℝ ∙ u).exists_add_mem_mem_orthogonal v
-  obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.1 hy
-  have h := Submodule.mem_orthogonal_singleton_iff_inner_right.1 hw
-  have hι : exteriorPower.ιMulti ℝ 2 ![u, t • u + w] = exteriorPower.ιMulti ℝ 2 ![u, w] := by
-    rw [exteriorPower.ιMulti_two_add_right, exteriorPower.ιMulti_two_smul_right,
-      exteriorPower.ιMulti_two_self, smul_zero, zero_add]
-  rw [ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti (t • u + w),
-    ← alternatingFormEquiv_ιMulti_pair, hι, alternatingFormInner_alternatingFormEquiv,
-    real_inner_comm, inner_quadraticTwoForm_eq_re_inner,
-    cliffordRestriction_ιMulti_apply_of_inner_eq_zero s h]
-  simp only [map_smul, map_add, LinearMap.add_apply, LinearMap.smul_apply,
-    LinearMap.map_smul_of_tower, cliffordMul_cliffordMul, smul_add, inner_add_right,
-    Complex.add_re, inner_smul_right, inner_smul_right_eq_smul, inner_self_eq_norm_sq_to_K]
-  simp [← Complex.ofReal_pow]
+  have h : (⟪ψ, Complex.I • ((⟪u, v⟫_ℝ : ℝ) : ℂ) • ψ⟫_ℂ).re = 0 := by
+    rw [inner_smul_right, inner_smul_right, inner_self_eq_norm_sq_to_K]
+    simp [← Complex.ofReal_pow]
+  rw [ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti v, ← alternatingFormEquiv_ιMulti_pair,
+    alternatingFormInner_alternatingFormEquiv, real_inner_comm, inner_quadraticTwoForm_eq_re_inner,
+    cliffordRestriction_ιMulti_apply, smul_add, inner_add_right, Complex.add_re, h, map_smul,
+    map_smul]
   ring
 
 end TauCeti.SpinCStructure

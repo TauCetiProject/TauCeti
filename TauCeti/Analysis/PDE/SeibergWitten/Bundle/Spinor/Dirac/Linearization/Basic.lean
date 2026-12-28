@@ -906,15 +906,11 @@ theorem exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_eq_zero
     ∃ R, ∀ r ≥ R, ∀ (θ : SmoothForm IB B ℝ 1) (φ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y),
       (Smooth[1] φ) → (∀ x, s.gaugeFixedLinearization hs A' (√r • u) (θ, φ) x = 0) →
         θ = 0 ∧ φ = 0 := by
-  let _ : MeasurableSpace B := borel B
-  have : BorelSpace B := ⟨rfl⟩
-  obtain ⟨c, hc, R, hR⟩ :=
-    s.exists_forall_mul_integral_norm_sq_le_integral_gaugeFixedLinearization_sqrt_smul hs h₂ hA' hu
-      hu₀
-  refine ⟨max R 1, fun r hr θ φ hφ ↦ eq_zero_of_mul_integral_le s hs hφ (c := c * r) ?_
-    (hR r ((le_max_left _ _).trans hr) θ φ hφ)⟩
-  have := (le_max_right R 1).trans hr
-  positivity
+  obtain ⟨R, hR⟩ :=
+    s.exists_forall_eq_zero_of_gaugeAdjoint_add_mul_re_inner_sqrt_smul_sq_le_mul hs h₂ hA' hu hu₀ 0
+  refine ⟨R, fun r hr θ φ hφ hzero ↦ hR r hr 0 le_rfl θ φ hφ fun x ↦ ?_⟩
+  obtain ⟨hgauge, hcurv, hdirac⟩ := (s.gaugeFixedLinearization_eq_zero_iff hs).1 (hzero x)
+  simp [hgauge, hcurv, hdirac]
 
 omit [MeasurableSpace B] [BorelSpace B] in
 /-- **The gauge-fixed linearization at `√r u` is injective for large `r`.** Let `u` be a

@@ -60,10 +60,6 @@ variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type*}
 local notation "c⁺" => SpinCStructure.cliffordMul (ε := (1 : ℂ)) s o hQ b ρ hρ
   (Eq.refl (-(1 : ℂ))) x
 
-/-- Clifford multiplication `c(v) : W⁻ → W⁺` at `x`. -/
-local notation "c⁻" => SpinCStructure.cliffordMul (ε := (-1 : ℂ)) s o hQ b ρ hρ
-  (Eq.symm (neg_neg (1 : ℂ))) x
-
 /-- The Clifford map of two-vectors at `x`. -/
 local notation "C[" α "]" => SpinCStructure.cliffordRestriction o hQ b ρ hρ s x α
 
@@ -131,11 +127,11 @@ theorem cliffordRestriction_lieMap_apply [FiniteDimensional ℝ (E x)]
 /-- If `c(J v) ψ = i c(v) ψ` for every `v`, then `C(ω) ψ = 2 ψ` for the Kähler two-vector `ω`. -/
 theorem cliffordRestriction_kahlerForm_apply_of_forall_cliffordMul_apply [FiniteDimensional ℝ (E x)]
     {J : AlmostComplexStructure (E x)} (hJ : ∀ v w, ⟪J v, J w⟫_ℝ = ⟪v, w⟫_ℝ)
-    {ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x} (hψ : ∀ v, c⁺ (J v) ψ = Complex.I • c⁺ v ψ)
-    (hE : finrank ℝ (E x) = 4) : C[J.kahlerForm] ψ = (2 : ℂ) • ψ := by
+    {ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x} (hψ : ∀ v, c⁺ (J v) ψ = Complex.I • c⁺ v ψ) :
+    C[J.kahlerForm] ψ = (2 : ℂ) • ψ := by
   have h := s.cliffordRestriction_lieMap_apply hJ hψ J.kahlerForm
   rw [AlmostComplexStructure.lieMap_kahlerForm, map_zero, _root_.zero_apply,
-    AlmostComplexStructure.inner_kahlerForm_self hJ, hE] at h
+    AlmostComplexStructure.inner_kahlerForm_self hJ, s.finrank_fiber x] at h
   exact eq_two_smul_of_zero_eq h
 
 /-- If `c(J v) ψ = i c(v) ψ` for every `v`, then `⟨q'(ψ, φ), ω⟩ = Re⟪φ, ψ⟫` for the Kähler
@@ -143,10 +139,10 @@ two-vector `ω`. -/
 theorem inner_twoFormEquiv_symm_quadraticTwoFormPolarBundle_kahlerForm [FiniteDimensional ℝ (E x)]
     {J : AlmostComplexStructure (E x)} (hJ : ∀ v w, ⟪J v, J w⟫_ℝ = ⟪v, w⟫_ℝ)
     {ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x} (hψ : ∀ v, c⁺ (J v) ψ = Complex.I • c⁺ v ψ)
-    (hE : finrank ℝ (E x) = 4) (φ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    (φ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
     ⟪q'[ψ, φ], J.kahlerForm⟫_ℝ = (⟪φ, ψ⟫_ℂ).re := by
   rw [inner_twoFormEquiv_symm_quadraticTwoFormPolarBundle,
-    s.cliffordRestriction_kahlerForm_apply_of_forall_cliffordMul_apply hJ hψ hE, inner_smul_right]
+    s.cliffordRestriction_kahlerForm_apply_of_forall_cliffordMul_apply hJ hψ, inner_smul_right]
   simp
 
 /-- **The polarization at `i φ`.** If `c(J v) ψ = i c(v) ψ` for every `v`, then

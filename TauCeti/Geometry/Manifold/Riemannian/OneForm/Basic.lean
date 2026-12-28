@@ -236,6 +236,16 @@ theorem metricFlat_apply (X : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯
     (v : Fin 1 → TangentSpace I x) : (metricFlat X).val x v = inner ℝ (X x) (v 0) :=
   degreeOneEquiv_symm_apply_apply _ x v
 
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
+/-- `X ↦ X♭` commutes with multiplication by smooth functions: `(f X)♭ = f X♭`. -/
+@[simp]
+theorem metricFlat_smul_function (f : C^∞⟮I, M; ℝ⟯)
+    (X : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯) :
+    metricFlat (f • X) = funSMulₗ f (metricFlat X) := by
+  refine Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_)
+  simp only [metricFlat_apply, coe_funSMulₗ, _root_.smul_apply, ContMDiffSection.smul_apply,
+    real_inner_smul_left, smul_eq_mul]
+
 omit [IsManifold I ∞ M] in
 /-- The metric dual of `X♭` is `X`. -/
 @[simp]
