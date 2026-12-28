@@ -50,24 +50,13 @@ variable {k : Type*} {L : Type u} {G : Type*} {M : Type v} {N : Type w}
   [AddCommGroup M] [Module k M] [Module L M] [IsScalarTower k L M]
   [AddCommGroup N] [Module k N] [Module L N] [IsScalarTower k L N]
 
-/-- The coefficient field has no nontrivial ideals, and distinct group elements induce
-distinct automorphisms. Hence the crossed product is simple. -/
-private theorem simple_of_injective_action (hc : Function.Injective c.action) :
-    IsSimpleRing (Algebra c) := by
-  refine (Algebra.isSimpleRing_iff c fun g hg x hx ↦ ?_).2
-    ⟨inferInstance, fun J _ ↦ eq_bot_or_eq_top J⟩
-  obtain ⟨y, hy⟩ : ∃ y, c.action g y ≠ y := by
-    by_contra! hall
-    exact hg (hc (by rw [c.action_one]; exact AlgEquiv.ext hall))
-  exact (mul_eq_zero.1 (hx y)).resolve_right (sub_ne_zero.2 hy)
-
 /-- For a finite group acting faithfully on a field extension, semilinear actions of the
 same crossed system on spaces of equal rank over the extension are isomorphic. -/
 theorem exists_linearEquiv_of_lift_rank_eq [Finite G]
     (hc : Function.Injective c.action) (s : SemilinearAction c M) (t : SemilinearAction c N)
     (h : Cardinal.lift.{w} (Module.rank L M) = Cardinal.lift.{v} (Module.rank L N)) :
     ∃ e : M ≃ₗ[L] N, ∀ g m, e (s.operator g m) = t.operator g (e m) := by
-  have hsimple := simple_of_injective_action hc
+  have hsimple := Algebra.isSimpleRing_of_injective_action hc
   let := s.module
   let := t.module
   have := s.coefficientIsScalarTower
