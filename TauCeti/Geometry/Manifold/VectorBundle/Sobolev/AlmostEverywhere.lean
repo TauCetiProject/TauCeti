@@ -24,12 +24,14 @@ atlas or to a measure.
 * `TauCeti.SobolevSection.Represents.eq_iff_ae_eq`, `TauCeti.SobolevSection.Represents.eq_zero_iff`:
   two elements are equal exactly when their representatives agree almost everywhere, and an element
   is zero exactly when its representative vanishes almost everywhere.
+* `TauCeti.SobolevSection.Represents.of_tendsto`: a pointwise limit of representatives represents
+  the limit in `W^{k,p}(V)`.
 -/
 
 public section
 
-open Bundle MeasureTheory Set TopologicalSpace
-open scoped Manifold ContDiff ENNReal
+open Bundle Filter MeasureTheory Set TopologicalSpace
+open scoped Manifold ContDiff ENNReal Topology
 
 namespace TauCeti
 
@@ -77,6 +79,32 @@ theorem eq_zero_iff (hs : w.Represents s) :
     w = 0 ↔ ∀ᶠ x in Manifold.ae 𝓘(ℝ, E) M, s x = 0 :=
   hs.eq_iff_ae_eq fun i ↦ (A.sectionChartData.chartValueL_zero_ae_coord i).trans
     (A.sectionChartData_coord_ae_eq μ i 0)
+
+omit [IsManifold 𝓘(ℝ, E) 1 M] in
+/-- **Limits of representatives.** If `w a → w₀` in `W^{k,p}(V)` along a countably generated filter,
+if `s a` represents `w a`, and if `s a` converges to `s₀` pointwise, then `s₀` represents `w₀`. -/
+theorem of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
+    {w : ι → SobolevSection A μ p k} {w₀ : SobolevSection A μ p k} {s : ι → ∀ x, V x}
+    {s₀ : ∀ x, V x} (hs : ∀ᶠ a in l, (w a).Represents (s a)) (hw : Tendsto w l (𝓝 w₀))
+    (h : ∀ x, Tendsto (fun a ↦ s a x) l (𝓝 (s₀ x))) : w₀.Represents s₀ := by
+  obtain ⟨a, ha⟩ := l.exists_seq_tendsto
+  obtain ⟨m, hm⟩ := eventually_atTop.1 (ha.eventually hs)
+  intro i
+  -- Along a sequence the chart data converge almost everywhere.
+  have hval : Tendsto (fun n ↦ A.sectionChartData.chartValueL μ p k i (w (a n))) atTop
+      (𝓝 (A.sectionChartData.chartValueL μ p k i w₀)) :=
+    ((A.sectionChartData.chartValueL μ p k i).continuous.comp
+      continuous_subtypeVal).continuousAt.tendsto.comp (hw.comp ha)
+  obtain ⟨ns, hns_mono, hns⟩ := (tendstoInMeasure_of_tendsto_Lp hval).exists_seq_tendsto_ae
+  filter_upwards [hns, ae_all_iff.2 fun n : {n // m ≤ ns n} ↦ hm (ns n) n.property i,
+    ae_restrict_mem (A.image i).isOpen.measurableSet] with y hy hn hyi
+  have hb := A.image_subset_target_inter_preimage_baseSet i hyi
+  refine tendsto_nhds_unique hy (Tendsto.congr' (f₁ := fun n ↦ A.coord i (s (a (ns n))) y) ?_ ?_)
+  · filter_upwards [hns_mono.tendsto_atTop.eventually_ge_atTop m] with n hnm
+    exact (hn ⟨n, hnm⟩).symm
+  · simp only [A.coord_eq_continuousLinearMapAt hb.2]
+    exact ((A.triv i).continuousLinearMapAt ℝ _).continuous.continuousAt.tendsto.comp
+      ((h _).comp (ha.comp hns_mono.tendsto_atTop))
 
 end SobolevSection.Represents
 
