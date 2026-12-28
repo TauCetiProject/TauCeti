@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.BaseChange
+public import TauCeti.RingTheory.PolynomialLaw.Determinant.Continuous
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.MonoidAlgebra
 import TauCeti.RingTheory.PolynomialLaw.Determinant.Reconstruction
 
@@ -21,7 +22,11 @@ Over rings, `isCoefficientChange_iff` lets one recognize this equality of laws b
 characteristic polynomials on the monoid elements alone. This allows one to specify reductions
 of a determinant by their characteristic polynomials.
 
-See [Chenevier, §§1.1, 2.30](https://arxiv.org/abs/0809.0415).
+Coefficient change commutes with restriction along a monoid map
+(`coefficientChange_comap_mapDomainAlgHom`), and coefficient change along a continuous ring map
+preserves continuity (`IsContinuous.coefficientChange`).
+
+See [Chenevier, §1.1, Remark 1.4 and §2.30](https://arxiv.org/abs/0809.0415).
 -/
 
 public section
@@ -96,16 +101,30 @@ theorem coefficientChange_coefficientChange (ψ : B →+* C) :
   rw [evalMonoidAlgebra_coefficientChange, evalMonoidAlgebra_coefficientChange,
     evalMonoidAlgebra_coefficientChange]
 
+/-- Coefficient change commutes with restriction along `A[H] → A[G]` for a monoid map
+`f : H →* G`, as polynomial laws. -/
+@[simp]
+theorem coefficientChange_comap_mapDomainAlgHom {H : Type*} [Monoid H] (f : H →* G) :
+    (D.comap (MonoidAlgebra.mapDomainAlgHom A A f)).coefficientChange φ =
+      (D.coefficientChange φ).comap (MonoidAlgebra.mapDomainAlgHom B B f) := by
+  let := φ.toAlgebra
+  -- Both sides are restrictions of `D ⊗_A B`; compare the two algebra maps
+  -- `B[H] → B ⊗[A] A[G]` on the elements of `H`.
+  have h : (Algebra.TensorProduct.map (AlgHom.id B B)
+      (MonoidAlgebra.mapDomainAlgHom A A f)).comp
+        (tensorCommAlgEquivL A B H).symm.toAlgHom =
+      (tensorCommAlgEquivL A B G).symm.toAlgHom.comp
+        (MonoidAlgebra.mapDomainAlgHom B B f) :=
+    MonoidAlgebra.algHom_ext (fun h ↦ by simp) (Algebra.ext_id _ _ _)
+  rw [coefficientChange, coefficientChange, baseChange_comap, ← comap_comp, ← comap_comp, h]
+
 /-- Every characteristic coefficient commutes with change of coefficients. -/
 @[simp]
 theorem charCoeff_coefficientChange_mapRingHom (i : ℕ) (x : MonoidAlgebra A G) :
     (D.coefficientChange φ).charCoeff i (mapRingHom G φ x) = φ (D.charCoeff i x) := by
   let := φ.toAlgebra
-  have h : tensorCommAlgEquivL A B G (1 ⊗ₜ x) = mapRingHom G φ x := by
-    simpa only [MonoidAlgebra.coe_mapRingHom, RingHom.algebraMap_toAlgebra] using
-      tensorCommAlgEquivL_one_tmul A B G x
-  rw [coefficientChange, charCoeff_comap, AlgEquiv.coe_toAlgHom, ← h,
-    AlgEquiv.symm_apply_apply, charCoeff_baseChange, RingHom.algebraMap_toAlgebra]
+  rw [coefficientChange, charCoeff_comap, AlgEquiv.coe_toAlgHom, ← RingHom.algebraMap_toAlgebra φ,
+    tensorCommAlgEquivL_symm_mapRingHom, charCoeff_baseChange]
 
 /-- On a sum with coefficients in the original ring, coefficient change maps the value. -/
 @[simp]
@@ -169,6 +188,19 @@ theorem isCoefficientChange_iff :
   · rw [charpoly_coefficientChange_of, h g]
   · rintro rfl g
     rw [charpoly_coefficientChange_of]
+
+/-- The coefficient change of `D` along `φ` is a coefficient change of `D` along `φ`. -/
+theorem isCoefficientChange_coefficientChange :
+    D.IsCoefficientChange φ (D.coefficientChange φ) :=
+  (D.isCoefficientChange_iff φ _).2 rfl
+
+/-- Coefficient change along a continuous ring map preserves continuity of determinants. -/
+theorem IsContinuous.coefficientChange [TopologicalSpace G] [TopologicalSpace A]
+    [TopologicalSpace B] {D : Determinant A (MonoidAlgebra A G) d} (hD : D.IsContinuous)
+    {φ : A →+* B} (hφ : Continuous φ) : (D.coefficientChange φ).IsContinuous :=
+  isContinuous_iff.2 fun i ↦ by
+    simp only [charpoly_coefficientChange_of, Polynomial.coeff_map]
+    exact hφ.comp (isContinuous_iff.1 hD i)
 
 end CommRing
 
