@@ -140,7 +140,7 @@ theorem gaussNorm_le_max_of_mem_Icc (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hr :
 
 /-- **The Gauss norm is convex in the exponent** on every convex set `S` of exponents `ρ ≥ 0` for
 which the Gauss norms of the vector are finite. The sign of `c` does not matter, because the terms
-with a negative power of `c` do not contribute to the supremum. In particular, the Gauss norm is
+in which `c ^ n` is negative do not contribute to the supremum. In particular, the Gauss norm is
 continuous in the exponent if `S` is open (`ConvexOn.continuousOn`). -/
 theorem convexOn_gaussNorm {S : Set ℝ} (hS : Convex ℝ S) (hS0 : S ⊆ Ici 0) (hf : ∀ a, 0 ≤ f a)
     (hx : ∀ ρ ∈ S, HasGaussNorm f c ρ x) : ConvexOn ℝ S (gaussNorm f c · x) := by

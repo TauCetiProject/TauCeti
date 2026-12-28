@@ -11,9 +11,9 @@ public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.Bas
 # Maps between the rings of punctured relative period discs
 
 Let `B_(0,r]` be the ring of functions on the punctured relative period disc with exponents in
-`(0, r]` (`TauCeti.RamifiedWittVector.PuncturedDiscRing`). The maps between the rings of annuli in
-`TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map` are compatible with restriction, so they
-pass to the inverse limit. This file constructs in this way
+`(0, r]` (`TauCeti.RamifiedWittVector.PuncturedPeriodDiscRing`). The maps between the rings of
+annuli in `TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map` are compatible with restriction,
+so they pass to the inverse limit. This file constructs in this way
 
 * *restriction* `B_(0,r] → B_(0,r']` for `r' ≤ r`, which is injective with dense image if `r' > 0`;
 * the *Frobenius* `B_(0,q r] → B_(0,r]`, an isomorphism of topological rings that fixes `π` and
@@ -63,7 +63,7 @@ local notation "Wᵇ" => boundedSubalgebra (π := π) (f := f)
   (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ) hπ
 
 /-- The ring of functions on the punctured disc. -/
-local notation "D" => PuncturedDiscRing hpow hπ hc
+local notation "D" => PuncturedPeriodDiscRing hpow hπ hc
 
 variable {hpow hπ hc r} {s t : ℝ}
 
@@ -79,7 +79,7 @@ noncomputable def puncturedDiscRestrict (h : r' ≤ r) : D r →ₐ[Wᵇ] D r' w
   toRingHom := puncturedDiscLift
     (fun _ hs hsr ↦ (puncturedDiscToInterval hs hsr h : D r →ₐ[Wᵇ] _).toRingHom)
     fun _ _ hs hst htr x ↦ intervalRingRestrict_puncturedDiscToInterval hs _ h hst htr le_rfl x
-  commutes' a := puncturedDiscRing_ext fun s hs hsr ↦ by simp
+  commutes' a := puncturedPeriodDiscRing_ext fun s hs hsr ↦ by simp
 
 @[simp]
 theorem puncturedDiscToInterval_puncturedDiscRestrict (h : r' ≤ r) (hs : 0 < s) (hst : s ≤ t)
@@ -91,21 +91,21 @@ theorem puncturedDiscToInterval_puncturedDiscRestrict (h : r' ≤ r) (hs : 0 < s
 @[fun_prop]
 theorem continuous_puncturedDiscRestrict (h : r' ≤ r) :
     Continuous (puncturedDiscRestrict hpow hπ hc h) :=
-  continuous_puncturedDiscRing_iff.2 fun s hs hsr ↦ by
+  continuous_puncturedPeriodDiscRing_iff.2 fun s hs hsr ↦ by
     simpa using continuous_puncturedDiscToInterval hs hsr h
 
 /-- Restriction to the same punctured disc is the identity. -/
 @[simp]
 theorem puncturedDiscRestrict_self :
     puncturedDiscRestrict hpow hπ hc (le_refl r) = AlgHom.id Wᵇ (D r) :=
-  AlgHom.ext fun x ↦ puncturedDiscRing_ext fun s hs hsr ↦ by simp
+  AlgHom.ext fun x ↦ puncturedPeriodDiscRing_ext fun s hs hsr ↦ by simp
 
 /-- Restricting to a punctured disc and then to a smaller one is restricting to the smaller one. -/
 @[simp]
 theorem puncturedDiscRestrict_puncturedDiscRestrict (h : r' ≤ r) (h' : r'' ≤ r') (x : D r) :
     puncturedDiscRestrict hpow hπ hc h' (puncturedDiscRestrict hpow hπ hc h x) =
       puncturedDiscRestrict hpow hπ hc (h'.trans h) x :=
-  puncturedDiscRing_ext fun s hs hsr ↦ by simp
+  puncturedPeriodDiscRing_ext fun s hs hsr ↦ by simp
 
 /-- **Restriction to a smaller punctured disc is injective.** -/
 theorem puncturedDiscRestrict_injective (hr' : 0 < r') (h : r' ≤ r) :
@@ -117,12 +117,12 @@ theorem puncturedDiscRestrict_injective (hr' : 0 < r') (h : r' ≤ r) :
 /-- **Restriction to a smaller punctured disc has dense image.** -/
 theorem denseRange_puncturedDiscRestrict (h : r' ≤ r) :
     DenseRange (puncturedDiscRestrict hpow hπ hc h) := by
-  refine dense_setOf_pow_mul_eq_algebraMap_puncturedDiscRing.mono ?_
+  refine dense_setOf_pow_mul_eq_algebraMap_puncturedPeriodDiscRing.mono ?_
   rintro x ⟨n, w, hx⟩
-  obtain ⟨u, hu⟩ := (isUnit_algebraMap_self_puncturedDiscRing (hpow := hpow) (hπ := hπ) (hc := hc)
-    (r := r)).pow n
+  obtain ⟨u, hu⟩ := (isUnit_algebraMap_self_puncturedPeriodDiscRing (hpow := hpow) (hπ := hπ)
+    (hc := hc) (r := r)).pow n
   refine ⟨↑u⁻¹ * algebraMap Wᵇ (D r) w, ?_⟩
-  refine ((isUnit_algebraMap_self_puncturedDiscRing (r := r')).pow n).mul_left_cancel ?_
+  refine ((isUnit_algebraMap_self_puncturedPeriodDiscRing (r := r')).pow n).mul_left_cancel ?_
   have hO : algebraMap O (D r') π ^ n =
       puncturedDiscRestrict hpow hπ hc h (algebraMap O (D r) π ^ n) := by
     rw [IsScalarTower.algebraMap_apply O Wᵇ, IsScalarTower.algebraMap_apply O Wᵇ (D r), map_pow,
@@ -147,7 +147,7 @@ noncomputable def puncturedDiscFrobenius : D (q * r) →ₐ[O] D r where
             D (q * r) →ₐ[Wᵇ] _).toRingHom)
     fun s t hs hst htr x ↦ by
       simp [intervalRingRestrict_intervalRingFrobenius]
-  commutes' a := puncturedDiscRing_ext fun s hs hsr ↦ by
+  commutes' a := puncturedPeriodDiscRing_ext fun s hs hsr ↦ by
     simp [IsScalarTower.algebraMap_apply O Wᵇ (D _)]
 
 /-- The definition of the Frobenius, on the annuli with outer exponent `r`. -/
@@ -175,7 +175,7 @@ theorem puncturedDiscToInterval_puncturedDiscFrobenius (hs : 0 < s) (hst : s ≤
 @[fun_prop]
 theorem continuous_puncturedDiscFrobenius :
     Continuous (puncturedDiscFrobenius hpow hπ hc r) :=
-  continuous_puncturedDiscRing_iff.2 fun s hs hsr ↦ by
+  continuous_puncturedPeriodDiscRing_iff.2 fun s hs hsr ↦ by
     simp only [puncturedDiscToInterval_puncturedDiscFrobenius]
     fun_prop
 
@@ -184,7 +184,7 @@ theorem continuous_puncturedDiscFrobenius :
 theorem puncturedDiscFrobenius_algebraMap (x : Wᵇ) :
     puncturedDiscFrobenius hpow hπ hc r (algebraMap Wᵇ (D (q * r)) x) =
       algebraMap Wᵇ (D r) (boundedFrobenius _ _ hπ x) :=
-  puncturedDiscRing_ext fun s hs hsr ↦ by simp
+  puncturedPeriodDiscRing_ext fun s hs hsr ↦ by simp
 
 /-- Every exponent is at least `q s` for some `s ≤ r`. -/
 private theorem exists_mul_le (s : ℝ) (hs : 0 < s) (hsr : s ≤ q * r) :
@@ -205,7 +205,7 @@ theorem puncturedDiscFrobenius_bijective :
     (fun s ↦ (intervalRingFrobeniusEquiv hpow hπ hc s.property.1
       (s.property.1.trans_le s.property.2)).symm
         (puncturedDiscToInterval s.property.1 s.property.2 le_rfl y)) ?_ using 2 with x
-  · refine ⟨fun h s ↦ ?_, fun h ↦ puncturedDiscRing_ext fun s hs hsr ↦ ?_⟩
+  · refine ⟨fun h s ↦ ?_, fun h ↦ puncturedPeriodDiscRing_ext fun s hs hsr ↦ ?_⟩
     · subst h
       rw [puncturedDiscToInterval_puncturedDiscFrobenius,
         intervalRingFrobeniusEquiv_symm_intervalRingFrobenius]
@@ -274,7 +274,7 @@ theorem puncturedDiscRestrict_puncturedDiscFrobenius {r' : ℝ} (h : r' ≤ r) (
     puncturedDiscRestrict hpow hπ hc h (puncturedDiscFrobenius hpow hπ hc r x) =
       puncturedDiscFrobenius hpow hπ hc r' (puncturedDiscRestrict hpow hπ hc
         (mul_le_mul_of_nonneg_left h (Nat.cast_nonneg _)) x) :=
-  puncturedDiscRing_ext fun s hs hsr ↦ by simp
+  puncturedPeriodDiscRing_ext fun s hs hsr ↦ by simp
 
 end Frobenius
 
@@ -289,12 +289,12 @@ variable (hpow hπ hc r) in
 /-- **Functoriality of `B_(0,r]` in the coefficient algebra**: a contractive map `A → A'` induces a
 map `B_(0,r](A) → B_(0,r](A')`. -/
 noncomputable def puncturedDiscMap (g : A →ₐ[O] A') (hg : ∀ a, f' (g a) ≤ f a) :
-    D r →ₐ[O] PuncturedDiscRing hpow' hπ' hc r where
+    D r →ₐ[O] PuncturedPeriodDiscRing hpow' hπ' hc r where
   toRingHom := puncturedDiscLift (fun s hs hsr ↦
       (intervalRingMap hpow hπ hc hs (hs.trans_le hsr) hpow' hπ' g hg).toRingHom.comp
         (puncturedDiscToInterval hs hsr le_rfl : D r →ₐ[Wᵇ] _).toRingHom)
     fun s t hs hst htr x ↦ by simp [← intervalRingMap_intervalRingRestrict]
-  commutes' a := puncturedDiscRing_ext fun s hs hsr ↦ by simp
+  commutes' a := puncturedPeriodDiscRing_ext fun s hs hsr ↦ by simp
 
 variable {hpow' hπ'} {g : A →ₐ[O] A'} (hg : ∀ a, f' (g a) ≤ f a)
 
@@ -309,7 +309,7 @@ theorem puncturedDiscToInterval_puncturedDiscMap (hs : 0 < s) (hst : s ≤ t) (h
 @[fun_prop]
 theorem continuous_puncturedDiscMap :
     Continuous (puncturedDiscMap hpow hπ hc r hpow' hπ' g hg) :=
-  continuous_puncturedDiscRing_iff.2 fun s hs hsr ↦ by
+  continuous_puncturedPeriodDiscRing_iff.2 fun s hs hsr ↦ by
     simp only [puncturedDiscToInterval_puncturedDiscMap]
     fun_prop
 
@@ -317,14 +317,14 @@ theorem continuous_puncturedDiscMap :
 @[simp]
 theorem puncturedDiscMap_algebraMap (x : Wᵇ) :
     puncturedDiscMap hpow hπ hc r hpow' hπ' g hg (algebraMap Wᵇ (D r) x) =
-      algebraMap _ (PuncturedDiscRing hpow' hπ' hc r) (boundedMap _ _ hπ _ _ hπ' g hg x) :=
-  puncturedDiscRing_ext fun s hs hsr ↦ by simp
+      algebraMap _ (PuncturedPeriodDiscRing hpow' hπ' hc r) (boundedMap _ _ hπ _ _ hπ' g hg x) :=
+  puncturedPeriodDiscRing_ext fun s hs hsr ↦ by simp
 
 @[simp]
 theorem puncturedDiscMap_id :
     puncturedDiscMap hpow hπ hc r hpow hπ (.id O A)
       (fun a ↦ (congrArg f (AlgHom.id_apply a)).le) = AlgHom.id O (D r) :=
-  AlgHom.ext fun x ↦ puncturedDiscRing_ext fun s hs hsr ↦ by simp
+  AlgHom.ext fun x ↦ puncturedPeriodDiscRing_ext fun s hs hsr ↦ by simp
 
 /-- The map induced by a composite is the composite of the induced maps. -/
 @[simp]
@@ -336,20 +336,20 @@ theorem puncturedDiscMap_puncturedDiscMap {A'' : Type*} [CommRing A''] [Algebra 
         (puncturedDiscMap hpow hπ hc r hpow' hπ' g hg x) =
       puncturedDiscMap hpow hπ hc r hpow'' hπ'' (g'.comp g)
         (fun a ↦ (congrArg f'' (AlgHom.comp_apply g' g a)).trans_le ((hg' _).trans (hg a))) x :=
-  puncturedDiscRing_ext fun s hs hsr ↦ by simp
+  puncturedPeriodDiscRing_ext fun s hs hsr ↦ by simp
 
 /-- The induced maps commute with restriction. -/
 theorem puncturedDiscMap_puncturedDiscRestrict {r' : ℝ} (h : r' ≤ r) (x : D r) :
     puncturedDiscMap hpow hπ hc r' hpow' hπ' g hg (puncturedDiscRestrict hpow hπ hc h x) =
       puncturedDiscRestrict hpow' hπ' hc h (puncturedDiscMap hpow hπ hc r hpow' hπ' g hg x) :=
-  puncturedDiscRing_ext fun s hs hsr ↦ by simp
+  puncturedPeriodDiscRing_ext fun s hs hsr ↦ by simp
 
 /-- The induced maps commute with the Frobenius. -/
 theorem puncturedDiscMap_puncturedDiscFrobenius (x : D (q * r)) :
     puncturedDiscMap hpow hπ hc r hpow' hπ' g hg (puncturedDiscFrobenius hpow hπ hc r x) =
       puncturedDiscFrobenius hpow' hπ' hc r
         (puncturedDiscMap hpow hπ hc (q * r) hpow' hπ' g hg x) :=
-  puncturedDiscRing_ext fun s hs hsr ↦ by simp [intervalRingMap_intervalRingFrobenius]
+  puncturedPeriodDiscRing_ext fun s hs hsr ↦ by simp [intervalRingMap_intervalRingFrobenius]
 
 end Map
 

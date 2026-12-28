@@ -22,9 +22,9 @@ Tate algebra over `𝔽_q` with a spectral norm. The *relative* or *extended Rob
 
 where `B_[s,r]` is the ring of functions on the relative period annulus with exponents in `[s, r]`.
 The inverse limit is the ring `B_(0,r]` of functions on a punctured disc
-(`TauCeti.RamifiedWittVector.PuncturedDiscRing`). Restriction is injective, so `ℛ` is the increasing
-union of its subrings `B_(0,r]` for `r → 0`: it consists of the germs of functions near the locus
-`π = 0`. The Frobenius of `ℛ` is bijective and carries `B_(0,q r]` onto `B_(0,r]`.
+(`TauCeti.RamifiedWittVector.PuncturedPeriodDiscRing`). Restriction is injective, so `ℛ` is the
+increasing union of its subrings `B_(0,r]` for `r → 0`: it consists of the germs of functions near
+the locus `π = 0`. The Frobenius of `ℛ` is bijective and carries `B_(0,q r]` onto `B_(0,r]`.
 
 This ring differs from the Robba ring `TauCeti.RobbaRing` of Laurent series in one variable: there
 is no variable here, and the Frobenius is an automorphism. This file constructs `ℛ` as a ring. It
@@ -32,19 +32,21 @@ does not define a topology on `ℛ`; the Fréchet topologies are those of the ri
 
 ## Main definitions
 
-* `TauCeti.RamifiedWittVector.RobbaRing`: the ring `ℛ`.
-* `TauCeti.RamifiedWittVector.RobbaRing.of`: the inclusion `B_(0,r] → ℛ`.
-* `TauCeti.RamifiedWittVector.RobbaRing.lift`: the universal property of the union.
-* `TauCeti.RamifiedWittVector.RobbaRing.frobeniusEquiv`: the Frobenius automorphism.
-* `TauCeti.RamifiedWittVector.RobbaRing.map`: functoriality in the coefficient algebra.
+* `TauCeti.RamifiedWittVector.ExtendedRobbaRing`: the ring `ℛ`.
+* `TauCeti.RamifiedWittVector.ExtendedRobbaRing.of`: the inclusion `B_(0,r] → ℛ`.
+* `TauCeti.RamifiedWittVector.ExtendedRobbaRing.lift`: the universal property of the union.
+* `TauCeti.RamifiedWittVector.ExtendedRobbaRing.frobeniusEquiv`: the Frobenius automorphism.
+* `TauCeti.RamifiedWittVector.ExtendedRobbaRing.map`: functoriality in the coefficient algebra.
 
 ## Main results
 
-* `TauCeti.RamifiedWittVector.RobbaRing.of_injective`,
-  `TauCeti.RamifiedWittVector.RobbaRing.exists_of_eq`: `ℛ` is the union of the rings `B_(0,r]`.
-* `TauCeti.RamifiedWittVector.RobbaRing.frobeniusEquiv_of`: the Frobenius divides exponents by `q`.
-* `TauCeti.RamifiedWittVector.RobbaRing.exists_of_natCard_mul_eq`: every element comes from an
-  exponent of the form `q r`, to which the previous result applies.
+* `TauCeti.RamifiedWittVector.ExtendedRobbaRing.of_injective`,
+  `TauCeti.RamifiedWittVector.ExtendedRobbaRing.exists_of_eq`: `ℛ` is the union of the rings
+  `B_(0,r]`.
+* `TauCeti.RamifiedWittVector.ExtendedRobbaRing.frobeniusEquiv_of`: the Frobenius divides
+  exponents by `q`.
+* `TauCeti.RamifiedWittVector.ExtendedRobbaRing.exists_of_natCard_mul_eq`: every element comes
+  from an exponent of the form `q r`, to which the previous result applies.
 
 ## References
 
@@ -74,48 +76,48 @@ local notation "Wᵇ" => boundedSubalgebra (π := π) (f := f)
   (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ) hπ
 
 /-- The ring of functions on the punctured disc. -/
-local notation "D" => PuncturedDiscRing hpow hπ hc
+local notation "D" => PuncturedPeriodDiscRing hpow hπ hc
 
 variable {hpow hπ hc r}
 
 variable (hpow hπ hc) in
 /-- The restriction maps `B_(0,r] → B_(0,r']` as a system indexed by the exponents `r > 0`, in
 decreasing order. -/
-noncomputable def robbaTransition (i j : (Ioi (0 : ℝ))ᵒᵈ) (h : i ≤ j) :
+noncomputable def extendedRobbaTransition (i j : (Ioi (0 : ℝ))ᵒᵈ) (h : i ≤ j) :
     D (ofDual i).val →ₐ[Wᵇ] D (ofDual j).val :=
   puncturedDiscRestrict hpow hπ hc (r := (ofDual i).val) (r' := (ofDual j).val)
     (Subtype.coe_le_coe.2 (ofDual_le_ofDual.2 h))
 
 @[simp]
-theorem robbaTransition_eq_puncturedDiscRestrict (i j : (Ioi (0 : ℝ))ᵒᵈ) (h : i ≤ j) :
-    robbaTransition hpow hπ hc i j h =
+theorem extendedRobbaTransition_eq_puncturedDiscRestrict (i j : (Ioi (0 : ℝ))ᵒᵈ) (h : i ≤ j) :
+    extendedRobbaTransition hpow hπ hc i j h =
       puncturedDiscRestrict hpow hπ hc (r := (ofDual i).val) (r' := (ofDual j).val)
         (Subtype.coe_le_coe.2 (ofDual_le_ofDual.2 h)) := (rfl)
 
 instance : DirectedSystem (fun i : (Ioi (0 : ℝ))ᵒᵈ ↦ D (ofDual i).val)
-    (robbaTransition hpow hπ hc · · ·) where
+    (extendedRobbaTransition hpow hπ hc · · ·) where
   map_self i x := by simp
   map_map i j k hij hjk x := by simp
 
 variable (hpow hπ hc) in
-/-- **The relative Robba ring `ℛ`**, the union of the rings `B_(0,r]` of functions on the punctured
-relative period discs with exponents in `(0, r]`, for `r > 0`. -/
+/-- **The relative, or extended, Robba ring `ℛ`**, the union of the rings `B_(0,r]` of
+functions on the punctured relative period discs with exponents in `(0, r]`, for `r > 0`. -/
 -- The body is exposed because the ring structures below are transferred from `DirectLimit` along
 -- it.
 @[expose]
-def RobbaRing : Type _ :=
-  DirectLimit (fun i : (Ioi (0 : ℝ))ᵒᵈ ↦ D (ofDual i).val) (robbaTransition hpow hπ hc)
+def ExtendedRobbaRing : Type _ :=
+  DirectLimit (fun i : (Ioi (0 : ℝ))ᵒᵈ ↦ D (ofDual i).val) (extendedRobbaTransition hpow hπ hc)
 
 /-- The relative Robba ring. -/
-local notation "R" => RobbaRing hpow hπ hc
+local notation "R" => ExtendedRobbaRing hpow hπ hc
 
-namespace RobbaRing
+namespace ExtendedRobbaRing
 
 noncomputable instance : CommRing R :=
-  inferInstanceAs (CommRing (DirectLimit _ (robbaTransition hpow hπ hc)))
+  inferInstanceAs (CommRing (DirectLimit _ (extendedRobbaTransition hpow hπ hc)))
 
 noncomputable instance : Algebra Wᵇ R :=
-  inferInstanceAs (Algebra Wᵇ (DirectLimit _ (robbaTransition hpow hπ hc)))
+  inferInstanceAs (Algebra Wᵇ (DirectLimit _ (extendedRobbaTransition hpow hπ hc)))
 
 noncomputable instance : Algebra O R := .compHom R (algebraMap O Wᵇ)
 
@@ -125,18 +127,19 @@ variable (hpow hπ hc) in
 /-- **The inclusion `B_(0,r] → ℛ`** of the functions on the punctured disc with exponents in
 `(0, r]`. -/
 noncomputable def of (hr : 0 < r) : D r →ₐ[Wᵇ] R :=
-  DirectLimit.Algebra.of _ (robbaTransition hpow hπ hc) (toDual ⟨r, hr⟩)
+  DirectLimit.Algebra.of _ (extendedRobbaTransition hpow hπ hc) (toDual ⟨r, hr⟩)
 
 /-- The inclusions are compatible with restriction. -/
 @[simp]
 theorem of_puncturedDiscRestrict {r' : ℝ} (hr' : 0 < r') (h : r' ≤ r) (x : D r) :
     of hpow hπ hc hr' (puncturedDiscRestrict hpow hπ hc h x) = of hpow hπ hc (hr'.trans_le h) x :=
-  DirectLimit.Algebra.of_f (f := robbaTransition hpow hπ hc) (i := toDual ⟨r, hr'.trans_le h⟩)
-    (j := toDual ⟨r', hr'⟩) (toDual_le_toDual.2 (Subtype.mk_le_mk.2 h)) x
+  DirectLimit.Algebra.of_f (f := extendedRobbaTransition hpow hπ hc)
+    (i := toDual ⟨r, hr'.trans_le h⟩) (j := toDual ⟨r', hr'⟩)
+    (toDual_le_toDual.2 (Subtype.mk_le_mk.2 h)) x
 
 /-- **The map `B_(0,r] → ℛ` is injective.** -/
 theorem of_injective (hr : 0 < r) : Function.Injective (of hpow hπ hc hr) :=
-  TauCeti.DirectLimit.Algebra.of_injective (f := robbaTransition hpow hπ hc)
+  TauCeti.DirectLimit.Algebra.of_injective (f := extendedRobbaTransition hpow hπ hc)
     (fun _ j h ↦ puncturedDiscRestrict_injective (ofDual j).property
       (Subtype.coe_le_coe.2 (ofDual_le_ofDual.2 h))) _
 
@@ -173,7 +176,7 @@ compatible with restriction give a ring homomorphism out of `ℛ`. -/
 noncomputable def lift {S : Type*} [Semiring S] (g : ∀ (r : ℝ), 0 < r → D r →+* S)
     (hg : ∀ (r r' : ℝ) (hr' : 0 < r') (h : r' ≤ r) (x : D r),
       g r' hr' (puncturedDiscRestrict hpow hπ hc h x) = g r (hr'.trans_le h) x) : R →+* S :=
-  DirectLimit.Ring.lift _ (robbaTransition hpow hπ hc) S (fun i ↦ g _ (ofDual i).property)
+  DirectLimit.Ring.lift _ (extendedRobbaTransition hpow hπ hc) S (fun i ↦ g _ (ofDual i).property)
     fun _ j h x ↦ hg _ _ (ofDual j).property (Subtype.coe_le_coe.2 (ofDual_le_ofDual.2 h)) x
 
 @[simp]
@@ -182,7 +185,7 @@ theorem lift_of {S : Type*} [Semiring S] {g : ∀ (r : ℝ), 0 < r → D r →+*
       g r' hr' (puncturedDiscRestrict hpow hπ hc h x) = g r (hr'.trans_le h) x) (hr : 0 < r)
     (x : D r) : lift hpow hπ hc g hg (of hpow hπ hc hr x) = g r hr x := by
   exact DirectLimit.Ring.lift_of (G := fun i : (Ioi (0 : ℝ))ᵒᵈ ↦ D (ofDual i).val)
-    (f := robbaTransition hpow hπ hc) S (fun i ↦ g _ (ofDual i).property)
+    (f := extendedRobbaTransition hpow hπ hc) S (fun i ↦ g _ (ofDual i).property)
     (fun _ j h x ↦ hg _ _ (ofDual j).property (Subtype.coe_le_coe.2 (ofDual_le_ofDual.2 h)) x)
     (toDual ⟨r, hr⟩) x
 
@@ -196,13 +199,13 @@ theorem ringHom_ext {S : Type*} [Semiring S] {g h : R →+* S}
 theorem isUnit_algebraMap_self : IsUnit (algebraMap O R π) := by
   rw [IsScalarTower.algebraMap_apply O Wᵇ, ← (of hpow hπ hc one_pos).commutes,
     ← IsScalarTower.algebraMap_apply]
-  exact isUnit_algebraMap_self_puncturedDiscRing.map _
+  exact isUnit_algebraMap_self_puncturedPeriodDiscRing.map _
 
 /-- If `f` is a norm, then bounded ramified Witt vectors embed into `ℛ`. -/
 theorem algebraMap_injective (hdef : ∀ a, f a = 0 → a = 0) :
     Function.Injective (algebraMap Wᵇ R) := by
   rw [← (of hpow hπ hc one_pos).comp_algebraMap]
-  exact (of_injective one_pos).comp (algebraMap_puncturedDiscRing_injective one_pos hdef)
+  exact (of_injective one_pos).comp (algebraMap_puncturedPeriodDiscRing_injective one_pos hdef)
 
 /-! ### Frobenius -/
 
@@ -307,7 +310,7 @@ variable {A' : Type*} [CommRing A'] [Algebra O A'] {F' : Type*} [FunLike F' A' �
 variable (hpow hπ hc) in
 /-- The induced map as a ring homomorphism. -/
 private noncomputable def mapRingHom (g : A →ₐ[O] A') (hg : ∀ a, f' (g a) ≤ f a) :
-    R →+* RobbaRing hpow' hπ' hc :=
+    R →+* ExtendedRobbaRing hpow' hπ' hc :=
   lift hpow hπ hc (fun r hr ↦ (of hpow' hπ' hc hr).toRingHom.comp
       (puncturedDiscMap hpow hπ hc r hpow' hπ' g hg).toRingHom)
     fun r r' hr' h x ↦ by simp [puncturedDiscMap_puncturedDiscRestrict]
@@ -321,14 +324,14 @@ private theorem mapRingHom_of (hr : 0 < r) (x : D r) :
 
 private theorem mapRingHom_algebraMap (x : Wᵇ) :
     mapRingHom hpow hπ hc hpow' hπ' g hg (algebraMap Wᵇ R x) =
-      algebraMap _ (RobbaRing hpow' hπ' hc) (boundedMap _ _ hπ _ _ hπ' g hg x) := by
+      algebraMap _ (ExtendedRobbaRing hpow' hπ' hc) (boundedMap _ _ hπ _ _ hπ' g hg x) := by
   rw [← (of hpow hπ hc one_pos).commutes, mapRingHom_of, puncturedDiscMap_algebraMap,
     AlgHom.commutes]
 
 variable (hpow hπ hc hpow' hπ' g) in
 /-- **Functoriality of `ℛ` in the coefficient algebra**: a contractive map `A → A'` induces a map
 `ℛ(A) → ℛ(A')`. -/
-noncomputable def map : R →ₐ[O] RobbaRing hpow' hπ' hc where
+noncomputable def map : R →ₐ[O] ExtendedRobbaRing hpow' hπ' hc where
   __ := mapRingHom hpow hπ hc hpow' hπ' g hg
   commutes' a := (congrArg _ (IsScalarTower.algebraMap_apply O Wᵇ R a)).trans <|
     (mapRingHom_algebraMap hg _).trans <| by
@@ -348,7 +351,7 @@ theorem map_of (hr : 0 < r) (x : D r) :
 @[simp]
 theorem map_algebraMap (x : Wᵇ) :
     map hpow hπ hc hpow' hπ' g hg (algebraMap Wᵇ R x) =
-      algebraMap _ (RobbaRing hpow' hπ' hc) (boundedMap _ _ hπ _ _ hπ' g hg x) :=
+      algebraMap _ (ExtendedRobbaRing hpow' hπ' hc) (boundedMap _ _ hπ _ _ hπ' g hg x) :=
   (map_apply hg _).trans (mapRingHom_algebraMap hg x)
 
 @[simp]
@@ -376,5 +379,5 @@ theorem map_frobeniusEquiv (x : R) :
 
 end Map
 
-end RobbaRing
+end ExtendedRobbaRing
 end TauCeti.RamifiedWittVector
