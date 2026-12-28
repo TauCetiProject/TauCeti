@@ -13,7 +13,6 @@ import TauCeti.Analysis.InnerProductSpace.Gram.Pair
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Symmetry
 import TauCeti.LinearAlgebra.BilinearForm.KulkarniNomizu
-import TauCeti.LinearAlgebra.Multilinear.SectionalPolarization
 import TauCeti.LinearAlgebra.BilinearMap.Gram.Nondegenerate
 import TauCeti.Topology.Algebra.Module.BilinearForm.NondegeneratePlane
 
@@ -31,8 +30,10 @@ vectors: on such a plane `g(R(u, v)v, u)` is `-K`. If `∇` is compatible with `
 depends only on the plane.
 
 The nondegenerate planes are dense, so their sectional curvatures determine the curvature tensor of
-a torsion-free connection compatible with `g`. This file proves the case of constant curvature: for
-such a connection, all nondegenerate planes at `x` have sectional curvature `κ` exactly when
+a torsion-free connection compatible with `g`; the algebraic statement is
+`LinearMap.eq_of_apply_self_eq_of_gramDet_pair_ne_zero`. This file proves the case of constant
+curvature: for such a connection, all nondegenerate planes at `x` have sectional curvature `κ`
+exactly when
 
 `R(u, v)w = κ (g(v, w) u - g(u, w) v)`
 
@@ -363,28 +364,20 @@ theorem HasSectionalCurvatureAt.curvatureTensor_eq_smul_apply_sub {x : M} {κ : 
     simp only [T, LinearMap.compr₂_apply, LinearMap.compRight_apply,
       LinearMap.comp_apply, hG, ContinuousLinearMap.toBilinForm_apply]
   have key : T = LinearMap.BilinForm.kulkarniNomizu ((κ / 2) • G) G := by
-    refine T.eq_of_apply_self_eq_of_linearIndependent (fun _ ↦ smul_left_injective ℝ) (by norm_num)
+    refine LinearMap.eq_of_apply_self_eq_of_gramDet_pair_ne_zero (g.nondegenerate x).1
       (fun a b c d ↦ ?_) (fun a b c d ↦ ?_) (fun a b c d ↦ ?_)
       (LinearMap.BilinForm.kulkarniNomizu_antisymm_first _ _)
       (LinearMap.BilinForm.kulkarniNomizu_antisymm_last _ _)
-      (LinearMap.BilinForm.IsSymm.kulkarniNomizu_cyclic_eq_zero hκG hGs) fun a b hab ↦ ?_
+      (LinearMap.BilinForm.IsSymm.kulkarniNomizu_cyclic_eq_zero hκG hGs) fun a b hd ↦ ?_
     · rw [hT, hT, cov.curvatureTensor_antisymm x a b, LinearMap.neg_apply, map_neg, neg_apply]
     · rw [hT, hT, hcov.apply_curvatureTensor_eq_neg hk, g.apply_comm]
     · simpa only [hT, map_add, add_apply, map_zero, zero_apply] using
         congrArg (fun q ↦ g x q d) (cov.curvatureTensor_cyclic_eq_zero ht x a b c)
-    · -- The two sides agree on nondegenerate planes, and these are dense.
-      obtain ⟨u₀, v₀, h₀⟩ :=
-        LinearMap.BilinForm.exists_gramDet_pair_ne_zero (g.nondegenerate x).1 hab
-      refine sub_eq_zero.1 (LinearMap.BilinForm.eq_zero_of_forall_gramDet_pair_ne_zero h₀
-        (f := fun a b ↦ T a b b a - LinearMap.BilinForm.kulkarniNomizu ((κ / 2) • G) G a b b a)
-        (fun a b a' b' ↦ ?_) (fun a b hd ↦ ?_) a b)
-      · simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
-        fun_prop
-      · have h1 := g.sectionalCurvature_mul_gramDet cov hd
-        rw [h a b hd, hGs.gramDet_pair] at h1
-        rw [hT, ← h1, LinearMap.BilinForm.kulkarniNomizu_apply]
-        simp only [LinearMap.smul_apply, smul_eq_mul, hGs.eq b a]
-        ring
+    · have h1 := g.sectionalCurvature_mul_gramDet cov hd
+      rw [h a b hd, hGs.gramDet_pair] at h1
+      rw [hT, ← h1, LinearMap.BilinForm.kulkarniNomizu_apply]
+      simp only [LinearMap.smul_apply, smul_eq_mul, hGs.eq b a]
+      ring
   refine sub_eq_zero.1 ((g.nondegenerate x).1 _ fun z ↦ ?_)
   have hz := congrArg (fun S ↦ S u v w z) key
   simp only [hT, LinearMap.BilinForm.kulkarniNomizu_apply, LinearMap.smul_apply, smul_eq_mul, hG,

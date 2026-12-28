@@ -8,8 +8,10 @@ module
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.LinearAlgebra.BilinearMap.Gram.Determinant
 import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.LinearAlgebra.BilinearMap.Gram.Nondegenerate
+import TauCeti.LinearAlgebra.Multilinear.SectionalPolarization
 
 /-!
 # Density of the nondegenerate planes of a bilinear form
@@ -29,6 +31,9 @@ A nondegenerate form has such a pair unless all pairs of vectors are linearly de
 
 * `LinearMap.BilinForm.eq_zero_of_forall_gramDet_pair_ne_zero`: a function which vanishes on
   the pairs of nonzero Gram determinant vanishes on all pairs.
+* `LinearMap.eq_of_apply_self_eq_of_gramDet_pair_ne_zero`: two curvature-type tensors `T₁`, `T₂`
+  with `T₁(u, v, v, u) = T₂(u, v, v, u)` on the pairs of nonzero Gram determinant of a
+  left-separating form are equal.
 
 ## References
 
@@ -70,3 +75,34 @@ theorem eq_zero_of_forall_gramDet_pair_ne_zero {X : Type*} [TopologicalSpace X] 
   simpa using hcl.closure_subset_iff.2 hsub (hd 0)
 
 end LinearMap.BilinForm
+
+namespace LinearMap
+
+variable {V N : Type*} [AddCommGroup V] [Module ℝ V] [AddCommGroup N] [Module ℝ N]
+
+/-- **Nondegenerate planes determine a curvature-type tensor.** Two quadrilinear maps antisymmetric
+in their first and in their last pair of arguments and satisfying the first Bianchi identity are
+equal as soon as `T₁(u, v, v, u) = T₂(u, v, v, u)` for all pairs `u, v` on which the Gram
+determinant of a left-separating bilinear form `B` is nonzero. These pairs are the bases of the
+planes on which `B` is nondegenerate. -/
+theorem eq_of_apply_self_eq_of_gramDet_pair_ne_zero {B : LinearMap.BilinForm ℝ V}
+    (hB : B.SeparatingLeft) {T₁ T₂ : V →ₗ[ℝ] V →ₗ[ℝ] V →ₗ[ℝ] V →ₗ[ℝ] N}
+    (h₁ : ∀ x y z w, T₁ x y z w = -T₁ y x z w) (h₂ : ∀ x y z w, T₁ x y z w = -T₁ x y w z)
+    (h₃ : ∀ x y z w, T₁ x y z w + T₁ y z x w + T₁ z x y w = 0)
+    (h₁' : ∀ x y z w, T₂ x y z w = -T₂ y x z w) (h₂' : ∀ x y z w, T₂ x y z w = -T₂ x y w z)
+    (h₃' : ∀ x y z w, T₂ x y z w + T₂ y z x w + T₂ z x y w = 0)
+    (hT : ∀ u v, B.gramDet ![u, v] ≠ 0 → T₁ u v v u = T₂ u v v u) : T₁ = T₂ := by
+  refine T₁.eq_of_apply_self_eq_of_linearIndependent (fun _ ↦ smul_left_injective ℝ) (by norm_num)
+    h₁ h₂ h₃ h₁' h₂' h₃' fun u v huv ↦ ?_
+  obtain ⟨a, b, hab⟩ := LinearMap.BilinForm.exists_gramDet_pair_ne_zero hB huv
+  -- After applying a linear functional, the difference of the two sides is a real-valued function
+  -- which is polynomial along lines, so the density of the nondegenerate planes applies.
+  refine sub_eq_zero.1 ((Module.forall_dual_apply_eq_zero_iff ℝ _).1 fun φ ↦ ?_)
+  refine LinearMap.BilinForm.eq_zero_of_forall_gramDet_pair_ne_zero hab
+    (f := fun u v ↦ φ (T₁ u v v u - T₂ u v v u)) (fun u v u' v' ↦ ?_) (fun u v h ↦ ?_) u v
+  · simp only [map_sub, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
+      smul_eq_mul]
+    fun_prop
+  · simp only [hT u v h, sub_self, map_zero]
+
+end LinearMap
