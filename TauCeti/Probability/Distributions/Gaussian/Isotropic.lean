@@ -18,12 +18,13 @@ import TauCeti.Probability.Independence.Map
 /-!
 # Isotropic Gaussian vectors
 
-A vector with scalar covariance matrix is obtained by scaling and translating a standard
-Gaussian. A nonzero scale allows standardization, and the squared length of a centered
-projection divided by the variance has chi-squared law with degrees of freedom equal to the
-dimension of the subspace. Projections onto two orthogonal subspaces are independent even
-at zero scale. In dimension at least `3` the real-valued reciprocal `(‖x‖ ^ 2)⁻¹`, which takes
-the value `0` at the origin, is integrable under `N(θ, v I)`
+A vector with scalar covariance matrix is obtained by scaling and translating a standard Gaussian;
+for centred independent coordinates of a common variance this is
+`EuclideanSpace.map_toLp_pi_gaussianReal_zero`. A nonzero scale allows standardization, and the
+squared length of a centered projection divided by the variance has chi-squared law with degrees of
+freedom equal to the dimension of the subspace. Projections onto two orthogonal subspaces are
+independent even at zero scale. In dimension at least `3` the real-valued reciprocal `(‖x‖ ^ 2)⁻¹`,
+which takes the value `0` at the origin, is integrable under `N(θ, v I)`
 (`TauCeti.Probability.integrable_inv_norm_sq_multivariateGaussian`).
 
 For `v > 0` the law `N(m, v I)` is Lebesgue measure tilted by `x ↦ -‖x - m‖² / (2 v)`
@@ -55,6 +56,16 @@ theorem multivariateGaussian_sq_smul_one_eq_map_stdGaussian
   -- Specialize the affine Gaussian transport to the standard Gaussian.
   simpa only [multivariateGaussian_zero_one, smul_zero, add_zero] using
     (map_add_smul_multivariateGaussian 0 1 m σ).symm
+
+omit [DecidableEq ι] in
+/-- The product of centred Gaussian laws of variance `v`, seen on Euclidean space, is the image of
+the standard Gaussian under scaling by `√v`. The formula includes `v = 0`. -/
+theorem map_toLp_pi_gaussianReal_zero (v : ℝ≥0) :
+    (Measure.pi fun _ : ι ↦ gaussianReal 0 v).map (WithLp.toLp 2) =
+      (stdGaussian (EuclideanSpace ℝ ι)).map (fun z ↦ √(v : ℝ) • z) := by
+  rw [pi_gaussianReal_zero_eq_map_smul, ← map_pi_eq_stdGaussian,
+    Measure.map_map (by fun_prop) (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop)]
+  simp only [Function.comp_def, WithLp.toLp_smul]
 
 end EuclideanSpace
 

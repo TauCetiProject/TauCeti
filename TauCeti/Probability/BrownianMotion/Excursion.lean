@@ -19,6 +19,7 @@ import TauCeti.MeasureTheory.Measure.ContinuousMap
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.Distributions.Gaussian.PDF
 import TauCeti.Topology.UnitInterval.Basic
 
 /-!
@@ -68,6 +69,9 @@ obtains it from the Brownian bridge.
 * `TauCeti.killedHeatKernel_comm`: the killed transition density is symmetric.
 * `TauCeti.excursionDensity_one_sub_rev`: the marginal densities are invariant under the time
   reversal `t ↦ 1 - t`.
+* `TauCeti.killedHeatKernel_mul_hittingDensity`: the product `p*_s(x, y) q_t(y)` is `q_{s+t}(x)`
+  times a function of `y` that, for `s, t, x, y > 0`, is a transition density of the
+  three-dimensional Bessel process.
 * `TauCeti.integral_hittingDensity_mul_hittingDensity`:
   `∫_0^∞ q_s(x) q_u(x) dx = (2 √(2π (s + u)³))⁻¹`.
 * `TauCeti.lintegral_excursionDensity_fin_one`: the one-time marginal density has mass `1`.
@@ -272,6 +276,54 @@ theorem measurable_excursionDensity {p : ℕ} (t : Fin (p + 1) → ℝ) :
     Measurable (excursionDensity t) := by
   unfold excursionDensity
   fun_prop
+
+/-- For `s, t > 0`, the product of the transition density `p*_s(x, y)` of Brownian motion killed at
+`0` and of the exit density `q_t(y)` is `q_{s+t}(x)` times `(y / m) p*_v(m, y)`, where
+`m = t / (s + t) * x` and `v = s t / (s + t)` are the mean and the variance at time `s` of a
+Brownian bridge from `x` to `0` on `[0, s + t]`. For `m, y > 0` the factor `(y / m) p*_v(m, y)` is
+the transition density of the three-dimensional Bessel process. Both sides are `0` if `s ≤ 0`,
+`t ≤ 0` or `x = 0`. -/
+theorem killedHeatKernel_mul_hittingDensity (s t x y : ℝ) :
+    killedHeatKernel s x y * hittingDensity t y = hittingDensity (s + t) x *
+      (y / (t / (s + t) * x) * killedHeatKernel (s * t / (s + t)) (t / (s + t) * x) y) := by
+  rcases le_or_gt t 0 with ht | ht
+  · rcases le_or_gt (s + t) 0 with hst | hst
+    · simp [ht, hst]
+    have hv : s * t / (s + t) ≤ 0 :=
+      div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos (by linarith) ht) hst.le
+    simp [ht, killedHeatKernel_def, Real.toNNReal_of_nonpos hv]
+  rcases le_or_gt s 0 with hs | hs
+  · have hs0 : killedHeatKernel s x y = 0 := by
+      simp [killedHeatKernel_def, Real.toNNReal_of_nonpos hs]
+    rcases le_or_gt (s + t) 0 with hst | hst
+    · simp [hs0, hst]
+    have hv : s * t / (s + t) ≤ 0 :=
+      div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonpos_of_nonneg hs ht.le) hst.le
+    simp [hs0, killedHeatKernel_def, Real.toNNReal_of_nonpos hv]
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp [killedHeatKernel_def, hittingDensity_def, gaussianPDFReal_zero_neg]
+  -- The mean and the variance of a Gaussian product density, in terms of real times.
+  have hmean : (t.toNNReal * x + s.toNNReal * 0) / (s.toNNReal + t.toNNReal) = t / (s + t) * x := by
+    rw [Real.coe_toNNReal t ht.le, Real.coe_toNNReal s hs.le]
+    ring
+  have hvar : s.toNNReal * t.toNNReal / (s.toNNReal + t.toNNReal) =
+      (s * t / (s + t)).toNNReal := by
+    rw [← Real.toNNReal_add hs.le ht.le, ← Real.toNNReal_mul hs.le,
+      ← Real.toNNReal_div (by positivity)]
+  have hG (z : ℝ) : gaussianPDFReal x s.toNNReal z * gaussianPDFReal 0 t.toNNReal z =
+      gaussianPDFReal 0 (s + t).toNNReal x *
+        gaussianPDFReal (t / (s + t) * x) (s * t / (s + t)).toNNReal z := by
+    rw [gaussianPDFReal_comm 0, gaussianPDFReal_mul_gaussianPDFReal, hmean, hvar,
+      gaussianPDFReal_comm x, Real.toNNReal_add hs.le ht.le]
+  have hG' := hG (-y)
+  rw [gaussianPDFReal_zero_neg] at hG'
+  simp only [hittingDensity_eq_div_mul_gaussianPDFReal, killedHeatKernel_def]
+  calc
+    _ = y / t * (gaussianPDFReal x s.toNNReal y * gaussianPDFReal 0 t.toNNReal y -
+        gaussianPDFReal x s.toNNReal (-y) * gaussianPDFReal 0 t.toNNReal y) := by ring
+    _ = _ := by
+      rw [hG, hG']
+      field_simp
 
 /-- The product of two hitting densities as a Gaussian moment integrand:
 `q_s(x) q_u(x) = (2π s³)^(-1/2) (2π u³)^(-1/2) x² exp(-(s + u)/(2su) x²)`. -/
