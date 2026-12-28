@@ -31,6 +31,8 @@ handles both kinds of times, without any density assumption on the order.
   value at `t`.
 * `TauCeti.exists_seq_finset_eventually_le_leftStep`: an increasing sequence of finite sets whose
   left steps at `t` are eventually above each `a < t`.
+* `TauCeti.isCountablyGenerated_atTop_of_eventually_le_leftStep`: countably many finite sets with
+  this property exist only if the order has a countable cofinal subset.
 * `Filter.Tendsto.comp_leftStep`: along such left steps, the values of a function converge to its
   left value at `t`, the limit along `atTop` on `Iio t`.
 
@@ -128,5 +130,27 @@ theorem exists_seq_finset_eventually_le_leftStep [OrderTopology ι] [SecondCount
   · filter_upwards [(hlim t (bot_le.trans_lt ha).ne' (not_exists.1 h)).eventually
       (Ioo_mem_nhdsLT ha)] with n hn
     exact hn.1.le
+
+omit [TopologicalSpace ι] in
+/-- If the left steps of countably many finite sets at every time `t` are eventually above each
+`a < t`, then `atTop` is countably generated: the points of these finite sets are cofinal, unless
+there is a largest time. -/
+theorem isCountablyGenerated_atTop_of_eventually_le_leftStep {α : Type*} [Countable α]
+    {l : Filter α} [l.NeBot] {s : α → Finset ι}
+    (hs : ∀ t, ∀ a < t, ∀ᶠ n in l, a ≤ (s n).leftStep t) :
+    (atTop : Filter ι).IsCountablyGenerated := by
+  by_cases h : ∃ x : ι, IsTop x
+  · obtain ⟨x, hx⟩ := h
+    rw [atTop_eq_pure_of_isTop hx]
+    exact isCountablyGenerated_pure x
+  · simp only [IsTop, not_exists, not_forall, not_le] at h
+    have hgen : (atTop : Filter ι) = generate (Ici '' ⋃ n, ↑(insert ⊥ (s n))) := by
+      refine atTop_eq_generate_of_not_bddAbove fun ⟨x, hx⟩ ↦ ?_
+      obtain ⟨y, hxy⟩ := h x
+      obtain ⟨z, hyz⟩ := h y
+      obtain ⟨n, hn⟩ := (hs z y hyz).exists
+      exact (hxy.trans_le hn).not_ge
+        (hx (mem_iUnion.2 ⟨n, Finset.mem_coe.2 (Finset.leftStep_mem_insert_bot _ _)⟩))
+    exact ⟨_, (countable_iUnion fun n ↦ Finset.countable_toSet _).image _, hgen⟩
 
 end TauCeti

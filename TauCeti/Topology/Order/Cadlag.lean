@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Order.Interval.Set.ProjIcc
 public import Mathlib.Order.SuccPred.Limit
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Order.Cadlag
+public import Mathlib.Topology.Order.Compact
 public import Mathlib.Topology.Order.LiminfLimsup
+import Mathlib.Analysis.Normed.Group.Pointwise
 import Mathlib.Topology.Instances.Nat
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Order.AtTopBotIxx
@@ -72,6 +75,8 @@ reaches `ε` if and only if its values on `(-∞, T]` admit a uniform upper boun
 (`IsCadlag.forall_lt_and_leftLim_lt_iff_exists_le`), yielding the conditionally complete supremum
 criterion `IsCadlag.exists_le_or_le_leftLim_iff_le_sSup` and its complete-order form
 `IsCadlag.exists_le_or_le_leftLim_iff_le_biSup`.
+On a domain with a bottom element and compact intervals, the norm of a càdlàg function is bounded on
+every `[⊥, t]` (`IsCadlag.bddAbove_norm_image_Iic`).
 
 A càdlàg path has a left value at every time `s`, namely its limit along `atTop` on `Iio s`
 (`IsCadlag.exists_forall_tendsto_coe_Iio_atTop`). It differs from `Function.leftLim` when `s` has
@@ -350,6 +355,13 @@ protected theorem IccExtend {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
     [OrderClosedTopology X] [TopologicalSpace Y] {a b : X} (h : a ≤ b) {f : Icc a b → Y}
     (hf : IsCadlag f) : IsCadlag (IccExtend h f) :=
   hf.comp_monotone (monotone_projIcc h) TauCeti.continuous_projIcc'
+
+/-- The norm of a càdlàg function is bounded on every `[⊥, t]`, if these intervals are compact. -/
+theorem bddAbove_norm_image_Iic {X E : Type*} [LinearOrder X] [OrderBot X] [TopologicalSpace X]
+    [CompactIccSpace X] [SeminormedAddCommGroup E] {f : X → E} (hf : IsCadlag f) (t : X) :
+    BddAbove ((fun s ↦ ‖f s‖) '' Iic t) := by
+  simpa only [image_image] using (isBounded_image_of_isCadlag_of_isCompact hf
+    (Icc_bot (a := t) ▸ isCompact_Icc)).bddAbove_norm
 
 /-- Precomposing a càdlàg function with a continuous strictly increasing map gives a càdlàg
 function. The proof is adapted from `BGW.Skorokhod.isCadlag_comp_timeChange` of

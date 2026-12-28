@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Module.LinearMap.Basic
 public import Mathlib.Algebra.Order.Monoid.Canonical.Defs
 public import Mathlib.Algebra.Order.Sub.Unbundled.Basic
 public import Mathlib.Data.Finset.Max
 public import TauCeti.Order.LeftStep
+import Mathlib.Tactic.Abel
+import TauCeti.Data.Finset.Basic
 
 /-!
 # Spacings of a finite set
@@ -21,6 +24,8 @@ giving a total length of zero.
 In an additive commutative group the increments of any function between the consecutive points of a
 finite set telescope in the same way. `Finset.sum_sub_leftStep` states this for the points strictly
 before a time `t`, followed by `t` itself: this is the partition of `[⊥, t]` cut out by the set.
+Summation by parts along this partition, for a bilinear map, is
+`Finset.sum_map_sub_leftStep_sub_leftStep`.
 -/
 
 public section
@@ -58,16 +63,28 @@ theorem sum_sub_leftStep {ι M : Type*} [LinearOrder ι] [OrderBot ι] [AddCommG
   obtain ⟨p, hp, hpt⟩ := exists_mem_eq_sup _ hne id
   rw [← leftStep_def, id_eq] at hpt
   obtain ⟨hps, hplt⟩ := mem_filter.1 hp
-  have hfilter : s.filter (· < t) = insert p (s.filter (· < p)) := by
-    ext x
-    simp only [mem_filter, mem_insert]
-    refine ⟨fun ⟨hx, hxt⟩ ↦ ?_, ?_⟩
-    · exact (hpt ▸ le_leftStep hx hxt : x ≤ p).eq_or_lt.imp_right fun h ↦ ⟨hx, h⟩
-    · rintro (rfl | ⟨hx, hxp⟩)
-      exacts [⟨hps, hplt⟩, ⟨hx, hxp.trans hplt⟩]
+  have hfilter : s.filter (· < t) = insert p (s.filter (· < p)) :=
+    filter_lt_eq_insert_of_forall_lt (α := ιᵒᵈ) (S := s) (s := t) (c := p) (t₂ := p) hps hplt
+      (fun x hx hxt ↦ hpt ▸ le_leftStep hx hxt) hplt.le fun _ _ h ↦ h
   have hcard : (s.filter (· < p)).card < n := by
     rw [← h, hfilter, card_insert_of_notMem (by simp)]
     exact Nat.lt_succ_self _
   rw [hfilter, ih _ hcard p rfl, hpt, sub_add_sub_cancel]
+
+/-- **Summation by parts along a finite set stopped at `t`.** For a bilinear map `C`, the sum of the
+values of `C` at the increments of `u` and `x` along the partition of `[⊥, t]` cut out by `s` is the
+increment of `C (u ·) (x ·)` minus the sums of the values of `C` at the left value of one function
+and the increment of the other one. -/
+theorem sum_map_sub_leftStep_sub_leftStep {ι R M N P : Type*} [LinearOrder ι] [OrderBot ι]
+    [CommSemiring R] [AddCommGroup M] [AddCommGroup N] [AddCommGroup P] [Module R M] [Module R N]
+    [Module R P] (s : Finset ι) (C : M →ₗ[R] N →ₗ[R] P) (u : ι → M) (x : ι → N) (t : ι) :
+    ∑ d ∈ insert t (s.filter (· < t)), C (u d - u (s.leftStep d)) (x d - x (s.leftStep d)) =
+      C (u t) (x t) - C (u ⊥) (x ⊥) -
+        ∑ d ∈ insert t (s.filter (· < t)), C (u (s.leftStep d)) (x d - x (s.leftStep d)) -
+        ∑ d ∈ insert t (s.filter (· < t)), C (u d - u (s.leftStep d)) (x (s.leftStep d)) := by
+  rw [← s.sum_sub_leftStep (fun r ↦ C (u r) (x r)) t, ← sum_sub_distrib, ← sum_sub_distrib]
+  refine sum_congr rfl fun d _ ↦ ?_
+  simp only [map_sub, LinearMap.sub_apply]
+  abel
 
 end Finset
