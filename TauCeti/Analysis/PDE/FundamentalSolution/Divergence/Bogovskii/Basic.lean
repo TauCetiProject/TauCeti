@@ -293,6 +293,9 @@ theorem integrable_bogovskiiNearField_integrand {μ : Measure E} [BorelSpace E]
       (μ.prod (volume.restrict (Icc (1 : ℝ) 2))) := by
   rcases hac.eq_zero_or_finiteDimensional ℝ ha with rfl | _
   · simp
+  rw [show (fun p : E × ℝ ↦
+        (a p.1 * b (p.1 + p.2 • (x - p.1)) * p.2 ^ (finrank ℝ E - 1)) • (x - p.1)) =
+      segmentKernel a b x from funext fun p ↦ (segmentKernel_def a b x p).symm]
   exact integrable_prod_restrict_of_continuous (continuous_segmentKernel ha hb x) hac
     isCompact_Icc fun _ s _ hy ↦ segmentKernel_eq_zero b x hy s
 
@@ -485,13 +488,16 @@ private theorem integrable_segmentKernel [BorelSpace E] [FiniteDimensional ℝ E
       (HasCompactSupport.intro hac fun y hy ↦ segmentKernel_eq_zero b x hy s)
   rw [← Ioc_union_Ioi_eq_Ioi one_le_two, ← IntegrableOn, integrableOn_union]
   constructor
-  · have h := (integrable_bogovskiiNearField_integrand (μ := μ) ha hac hb x).norm
-      |>.integral_prod_right
-    exact IntegrableOn.mono_set (t := Icc 1 2) h Ioc_subset_Icc_self
-  · have h : IntegrableOn (fun t ↦ ∫ p, ‖segmentKernel b a x (p, t)‖ ∂μ) (Ioo (1 : ℝ) 2) :=
-      IntegrableOn.mono_set (t := Icc 1 2)
-        (integrable_bogovskiiNearField_integrand (μ := μ) hb hbc ha x).norm.integral_prod_right
-        Ioo_subset_Icc_self
+  · have h : IntegrableOn (fun s ↦ ∫ y, ‖segmentKernel a b x (y, s)‖ ∂μ) (Icc (1 : ℝ) 2) := by
+      rw [IntegrableOn]
+      simp_rw [segmentKernel_def]
+      exact (integrable_bogovskiiNearField_integrand (μ := μ) ha hac hb x).norm.integral_prod_right
+    exact h.mono_set Ioc_subset_Icc_self
+  · have h : IntegrableOn (fun t ↦ ∫ p, ‖segmentKernel b a x (p, t)‖ ∂μ) (Ioo (1 : ℝ) 2) := by
+      refine IntegrableOn.mono_set (t := Icc 1 2) ?_ Ioo_subset_Icc_self
+      rw [IntegrableOn]
+      simp_rw [segmentKernel_def]
+      exact (integrable_bogovskiiNearField_integrand (μ := μ) hb hbc ha x).norm.integral_prod_right
     rw [← image_div_sub_one_Ioi_two, integrableOn_image_iff_integrableOn_abs_deriv_smul
       measurableSet_Ioi (fun s hs ↦ hasDerivWithinAt_div_sub_one hs) injOn_div_sub_one] at h
     refine h.congr_fun (fun s hs ↦ ?_) measurableSet_Ioi
@@ -517,13 +523,16 @@ theorem bogovskiiField_eq_sub_bogovskiiNearField {μ : Measure E} [BorelSpace E]
   · exact Subsingleton.elim _ _
   have hint := integrable_segmentKernel (μ := μ) hf hfc hw hwc x
   have hnear {a b : E → ℝ} (ha : Continuous a) (hac : HasCompactSupport a) (hb : Continuous b) :
-      bogovskiiNearField a b x μ = ∫ s in Icc (1 : ℝ) 2, ∫ y, segmentKernel a b x (y, s) ∂μ :=
-    integral_prod_symm _ (integrable_bogovskiiNearField_integrand (μ := μ) ha hac hb x)
+      bogovskiiNearField a b x μ = ∫ s in Icc (1 : ℝ) 2, ∫ y, segmentKernel a b x (y, s) ∂μ := by
+    rw [bogovskiiNearField_def]
+    simp_rw [segmentKernel_def]
+    exact integral_prod_symm _ (integrable_bogovskiiNearField_integrand (μ := μ) ha hac hb x)
   have h₁ : bogovskiiField w f x μ =
       ∫ s in Ioi (1 : ℝ), ∫ y, segmentKernel f w x (y, s) ∂μ := by
-    rw [← integral_integral_swap (f := fun y s ↦ segmentKernel f w x (y, s)) hint]
+    rw [bogovskiiField_def,
+      ← integral_integral_swap (f := fun y s ↦ segmentKernel f w x (y, s)) hint]
     refine integral_congr_ae (.of_forall fun y ↦ ?_)
-    simp only [segmentKernel, integral_smul_const, mul_assoc, integral_const_mul]
+    simp only [segmentKernel_def, integral_smul_const, mul_assoc, integral_const_mul]
   have hs := hint.integral_prod_right
   rw [h₁, ← Ioc_union_Ioi_eq_Ioi one_le_two, setIntegral_union Ioc_disjoint_Ioi_same
     measurableSet_Ioi (IntegrableOn.mono_set hs Ioc_subset_Ioi_self)
