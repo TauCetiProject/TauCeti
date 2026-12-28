@@ -33,8 +33,8 @@ on the decomposition group `D` and the inertia group `I` of `B` in `Gal(L/K)`.
 
 * Restriction to a normal subextension maps inertia onto inertia.
 * If `O` is a discrete valuation ring, the fixed field of `I` has the same value group as `K`.
-* The residue field of `B` is normal over that of `O`, for which `L / K` need only be normal, and `D`
-  maps onto its automorphism group.
+* The residue field of `B` is normal over that of `O`, for which `L / K` need only be normal, and
+  `D` maps onto its automorphism group.
 
 No henselian or completeness hypothesis is made on `O`, and the residue extension may be
 inseparable.
