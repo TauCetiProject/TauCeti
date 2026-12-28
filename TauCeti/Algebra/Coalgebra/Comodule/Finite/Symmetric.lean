@@ -18,7 +18,7 @@ standard symmetric monoidal structure. The braiding is the ordinary tensor-produ
 
 The swap respects the diagonal coaction because commutativity identifies the coefficient
 products `m₁n₁` and `n₁m₁`. Its compatibility with the coaction is isolated in
-`Comodule.tensorCombine_comm`. The remaining naturality, hexagon, and symmetry laws are
+`Comodule.tensorCoact_comm`. The remaining naturality, hexagon, and symmetry laws are
 inherited from `SemimoduleCat` along the faithful monoidal forgetful functor.
 
 ## Main declarations
@@ -57,23 +57,8 @@ attribute [local instance] Comodule.tensor
 the diagonal coactions because the coefficient bialgebra is commutative. -/
 noncomputable def tensorBraiding (M N : FGComoduleCat.{u, v, u} R C) :
     tensor R C M N ≅ tensor R C N M :=
-  isoOfLinearEquiv (TensorProduct.comm R M N) <| by
-    -- As for `ComoduleCat.tensorAssociator` and `ComoduleCat.tensorLeftUnitor`, cross the module
-    -- boundary through the exposed elementwise coaction API and the carrier-generic compatibility
-    -- lemma.
-    have h : TensorProduct.map (TensorProduct.comm R M N).toLinearMap
-          (LinearMap.id : C →ₗ[R] C) ∘ₗ
-          Comodule.coact (R := R) (C := C) (M := M ⊗[R] N) =
-        Comodule.coact (R := R) (C := C) (M := N ⊗[R] M) ∘ₗ
-          (TensorProduct.comm R M N).toLinearMap := by
-      apply TensorProduct.ext'
-      intro m n
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        TensorProduct.comm_tmul, Comodule.tensor_coact, Comodule.tensorCoact_tmul]
-      exact Comodule.tensorCombine_comm (R := R) (C := C)
-        (Comodule.coact (R := R) (C := C) (M := M) m)
-        (Comodule.coact (R := R) (C := C) (M := N) n)
-    exact h
+  isoOfLinearEquiv (TensorProduct.comm R M N) <|
+    Comodule.tensorCoact_comm (R := R) (C := C) (M := M) (N := N)
 
 /-- The tensor-product swap makes finite comodules over a commutative bialgebra braided. -/
 noncomputable instance instBraidedCategory :

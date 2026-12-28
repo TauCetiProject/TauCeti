@@ -63,34 +63,24 @@ section CommSemiring
 
 variable {A : Type v} [CommSemiring A] [Bialgebra R A]
 
-private noncomputable def tensorCommHom (M N : ComoduleCat.{u, v, w} R A) :
-    (tensorLeftFunctor M).obj N ⟶ (tensorLeftFunctor N).obj M where
-  toLinearMap := (TensorProduct.comm R M N).toLinearMap
-  map_coact := by
-    change TensorProduct.map (TensorProduct.comm R M N).toLinearMap LinearMap.id ∘ₗ
-      Comodule.tensorCoact (R := R) (C := A) (M := M) (N := N) =
-        Comodule.tensorCoact (R := R) (C := A) (M := N) (N := M) ∘ₗ
-          (TensorProduct.comm R M N).toLinearMap
-    apply TensorProduct.ext'
-    intro m n
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      TensorProduct.comm_tmul, Comodule.tensorCoact_tmul, Comodule.tensorCoact_tmul]
-    exact Comodule.tensorCombine_comm _ _
-
 /-- Over a commutative bialgebra, exchanging the tensor factors respects the diagonal
 coaction. The inverse exchanges the factors again. -/
 noncomputable def tensorCommIso (M N : ComoduleCat.{u, v, w} R A) :
-    (tensorLeftFunctor M).obj N ≅ (tensorLeftFunctor N).obj M where
-  hom := tensorCommHom M N
-  inv := tensorCommHom N M
-  hom_inv_id := by
-    apply Comodule.Hom.ext
-    intro x
-    exact (TensorProduct.comm R M N).symm_apply_apply x
-  inv_hom_id := by
-    apply Comodule.Hom.ext
-    intro x
-    exact (TensorProduct.comm R N M).symm_apply_apply x
+    (tensorLeftFunctor M).obj N ≅ (tensorLeftFunctor N).obj M :=
+  isoOfLinearEquiv (R := R) (C := A) (TensorProduct.comm R M N)
+    (Comodule.tensorCoact_comm (R := R) (C := A) (M := M) (N := N))
+
+/-- The forward swap exchanges the factors of a pure tensor. -/
+@[simp]
+theorem tensorCommIso_hom_tmul (M N : ComoduleCat.{u, v, w} R A) (m : M) (n : N) :
+    ComoduleCat.hom R A (tensorCommIso M N).hom (m ⊗ₜ[R] n) = n ⊗ₜ[R] m :=
+  TensorProduct.comm_tmul R M N m n
+
+/-- The inverse swap exchanges the factors of a pure tensor. -/
+@[simp]
+theorem tensorCommIso_inv_tmul (M N : ComoduleCat.{u, v, w} R A) (m : M) (n : N) :
+    ComoduleCat.hom R A (tensorCommIso M N).inv (n ⊗ₜ[R] m) = m ⊗ₜ[R] n :=
+  TensorProduct.comm_tmul R N M n m
 
 end CommSemiring
 

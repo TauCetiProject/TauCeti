@@ -86,6 +86,8 @@ instance (priority := 100) ContinuousVAdd.measurableVAdd₂ {M α : Type*} [Topo
     [ContinuousVAdd M α] : MeasurableVAdd₂ M α :=
   ⟨continuous_vadd.measurable⟩
 
+attribute [to_additive existing ContinuousVAdd.measurableVAdd₂] ContinuousSMul.measurableSMul₂
+
 /-- Every σ-compact set in a Hausdorff space with measurable open sets is measurable. -/
 theorem IsSigmaCompact.measurableSet {X : Type*} [TopologicalSpace X] [T2Space X]
     [MeasurableSpace X] [OpensMeasurableSpace X] {s : Set X} (hs : IsSigmaCompact s) :

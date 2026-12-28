@@ -88,13 +88,8 @@ theorem goodFiltrationDimension_eq_of_iso {W : ComoduleCat.{u, v, max v w} R H}
   apply congrArg leastENatBound
   funext n
   apply propext
-  constructor
-  · intro h i j hj
-    exact (h i j hj).of_iso
-      ((cohomologyFunctor R H j).mapIso ((tensorLeftFunctor (D i)).mapIso e.symm))
-  · intro h i j hj
-    exact (h i j hj).of_iso
-      ((cohomologyFunctor R H j).mapIso ((tensorLeftFunctor (D i)).mapIso e))
+  exact forall₃_congr fun i j _ ↦
+    ((cohomologyFunctor R H j).mapIso ((tensorLeftFunctor (D i)).mapIso e)).isZero_iff
 
 section CommSemiring
 
@@ -108,11 +103,8 @@ theorem goodFiltrationDimension_le_iff_tensorRight (n : ℕ) :
     goodFiltrationDimension W E ≤ n ↔ ∀ i j, n < j →
       IsZero (cohomology R A ((tensorLeftFunctor W).obj (E i)) j) := by
   rw [goodFiltrationDimension_le_iff]
-  constructor
-  · intro h i j hj
-    exact (h i j hj).of_iso ((cohomologyFunctor R A j).mapIso (tensorCommIso W (E i)))
-  · intro h i j hj
-    exact (h i j hj).of_iso ((cohomologyFunctor R A j).mapIso (tensorCommIso (E i) W))
+  exact forall₃_congr fun i j _ ↦
+    ((cohomologyFunctor R A j).mapIso (tensorCommIso (E i) W)).isZero_iff
 
 /-- The dimension is zero exactly when all positive-degree cohomology vanishes with the
 family member on the right. -/
@@ -138,14 +130,13 @@ theorem goodFiltrationDimension_X₂_le (hS : S.ShortExact) :
     cases h₃ : goodFiltrationDimension S.X₃ D using ENat.recTopCoe with
     | top => simp
     | coe b =>
-      simp only [max_def, ENat.natCast_le_natCast]
-      rw [← apply_ite Nat.cast, ← max_def]
+      rw [← Nat.mono_cast.map_max]
       refine (goodFiltrationDimension_le_iff _ _ _).mpr fun i j hj ↦ ?_
       have h := mapShortComplex₂_exact (shortExact_map_tensorLeftFunctor hS (D i)) j
       have z₁ := (goodFiltrationDimension_le_iff _ _ _).mp h₁.le i j ((le_max_left _ _).trans_lt hj)
       have z₃ := (goodFiltrationDimension_le_iff _ _ _).mp h₃.le i j
         ((le_max_right _ _).trans_lt hj)
-      exact h.isZero_X₂ (z₁.eq_of_src _ _) (z₃.eq_of_tgt _ _)
+      exact h.isZero_of_both_isZero z₁ z₃
 
 /-- In a short exact sequence, bounds for the middle and last terms bound the first
 by the maximum of the middle bound and one more than the last bound, provided all
@@ -160,8 +151,7 @@ theorem goodFiltrationDimension_X₁_le (hS : S.ShortExact) :
     | top => simp
     | coe b =>
       rw [← ENat.natCast_one, ← ENat.natCast_add]
-      simp only [max_def, ENat.natCast_le_natCast]
-      rw [← apply_ite Nat.cast, ← max_def]
+      rw [← Nat.mono_cast.map_max]
       refine (goodFiltrationDimension_le_iff _ _ _).mpr fun i j hj ↦ ?_
       cases j with
       | zero => exact (Nat.not_lt_zero _ hj).elim
@@ -172,7 +162,7 @@ theorem goodFiltrationDimension_X₁_le (hS : S.ShortExact) :
           (Nat.lt_of_succ_lt_succ ((le_max_right _ _).trans_lt hj))
         have z₂ := (goodFiltrationDimension_le_iff _ _ _).mp h₂.le i (j + 1)
           ((le_max_left _ _).trans_lt hj)
-        exact h.isZero_X₂ (z₃.eq_of_src _ _) (z₂.eq_of_tgt _ _)
+        exact h.isZero_of_both_isZero z₃ z₂
 
 /-- In a short exact sequence, bounds for the first and middle terms bound the last
 by the maximum of the middle bound and the first bound decreased by one, provided
@@ -187,14 +177,13 @@ theorem goodFiltrationDimension_X₃_le (hS : S.ShortExact) :
     | top => simp
     | coe b =>
       rw [← ENat.natCast_one, ← ENat.natCast_sub]
-      simp only [max_def, ENat.natCast_le_natCast]
-      rw [← apply_ite Nat.cast, ← max_def]
+      rw [← Nat.mono_cast.map_max]
       refine (goodFiltrationDimension_le_iff _ _ _).mpr fun i j hj ↦ ?_
       have h := mapShortComplex₃_exact (shortExact_map_tensorLeftFunctor hS (D i)) (rfl :
         j + 1 = j + 1)
       have z₂ := (goodFiltrationDimension_le_iff _ _ _).mp h₂.le i j
         ((le_max_right _ _).trans_lt hj)
       have z₁ := (goodFiltrationDimension_le_iff _ _ _).mp h₁.le i (j + 1) (by omega)
-      exact h.isZero_X₂ (z₂.eq_of_src _ _) (z₁.eq_of_tgt _ _)
+      exact h.isZero_of_both_isZero z₂ z₁
 
 end TauCeti.ComoduleCat
