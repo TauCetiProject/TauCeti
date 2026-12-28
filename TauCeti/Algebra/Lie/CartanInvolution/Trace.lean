@@ -82,9 +82,9 @@ theorem trace_adAdCartanP_add_trace_adAdCartanP (h2 : IsUnit (2 : K)) (hθ : Fun
   -- `ad x : 𝔭 → 𝔨`, whose composite in the other order is `adAdCartanP y x`.
   have htrace : LinearMap.trace K θ.toLieHom.fixedSubalgebra.toSubmodule
       ((LieAlgebra.ad K L x ∘ₗ LieAlgebra.ad K L y).restrict hk) =
-      LinearMap.trace K θ.cartanP (θ.adAdCartanP y x) :=
-    LinearMap.trace_comp_comm' ((LieAlgebra.ad K L y).restrict (hkp y))
-      ((LieAlgebra.ad K L x).restrict (hpk x))
+      LinearMap.trace K θ.cartanP (θ.adAdCartanP y x) := by
+    rw [LinearMap.restrict_comp (hkp y) (hpk x), LinearMap.trace_comp_comm', adAdCartanP,
+      LinearMap.restrict_comp (hpk x) (hkp y)]
   -- Over `𝔭` the restriction of `ad x ∘ ad y` is `adAdCartanP x y` by definition.
   rw [killingForm_apply_apply, LinearMap.trace_eq_trace_restrict_add_trace_restrict
     (θ.isCompl_fixedSubalgebra_cartanP h2 hθ).symm _ hp hk, htrace, adAdCartanP]

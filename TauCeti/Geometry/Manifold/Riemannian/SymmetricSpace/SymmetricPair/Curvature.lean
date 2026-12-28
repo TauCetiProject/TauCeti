@@ -43,8 +43,8 @@ of a Cartan involution, and nonnegative if `β` is positive semidefinite there.
   curvature of a metric given by an invariant form.
 * `TauCeti.Lie.IsSymmetricPair.sectionalCurvature_nonpos`: nonpositive sectional curvature at every
   point.
-* `TauCeti.Lie.IsSymmetricPair.sectionalCurvature_tangentEquiv_eq_zero_iff`: if the form is negative
-  definite on `𝔨`, the flat planes at the base point are those spanned by commuting vectors.
+* `TauCeti.Lie.IsSymmetricPair.sectionalCurvature_tangentEquiv_eq_zero_iff`: if `β (A, A) ≠ 0`
+  for all nonzero `A ∈ 𝔨`, the flat planes at the base point are those spanned by commuting vectors.
 
 ## References
 
@@ -282,13 +282,13 @@ theorem sectionalCurvature_nonpos (hinv : β.lieInvariant (LeftInvariantDerivati
     (hneg _ (LieEquiv.lie_mem_fixedSubalgebra_of_mem_cartanP X.property Y.property))
     (Matrix.posSemidef_gram ℝ _).det_nonneg
 
-/-- **Flat planes**: if the metric at the base point is on `𝔭` a form `β` invariant under `ad` which
-is negative definite on `𝔨 = ker (dσ - 1)`, then `X, Y ∈ 𝔭` have sectional curvature `0` exactly
-when they commute. If `X` and `Y` are linearly dependent, both sides hold, the first because
-sectional curvature is then `0` by convention. -/
+/-- **Flat planes**: if the metric at the base point is on `𝔭` a form `β` invariant under `ad` with
+`β (A, A) ≠ 0` for all nonzero `A ∈ 𝔨 = ker (dσ - 1)`, for example a form which is definite on `𝔨`,
+then `X, Y ∈ 𝔭` have sectional curvature `0` exactly when they commute. If `X` and `Y` are linearly
+dependent, both sides hold, the first because sectional curvature is then `0` by convention. -/
 theorem sectionalCurvature_tangentEquiv_eq_zero_iff
     (hinv : β.lieInvariant (LeftInvariantDerivation I G))
-    (hneg : ∀ A ∈ (σ.lieEquiv I I).toLieHom.fixedSubalgebra, A ≠ 0 → β A A < 0)
+    (hβ0 : ∀ A ∈ (σ.lieEquiv I I).toLieHom.fixedSubalgebra, A ≠ 0 → β A A ≠ 0)
     (X Y : (σ.lieEquiv I I).cartanP) :
     letI := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
     haveI := Subgroup.isManifold_quotientOfIsClosed (I := I) h.isClosed
@@ -324,7 +324,7 @@ theorem sectionalCurvature_tangentEquiv_eq_zero_iff
     simp only [lie_add, lie_smul, lie_self, smul_zero, zero_add, lie_zero] at hX
     exact ⟨(smul_eq_zero.1 hY).resolve_right hne, (smul_eq_zero.1 hX).resolve_right hne⟩
   exact div_ne_zero
-    (hneg _ (LieEquiv.lie_mem_fixedSubalgebra_of_mem_cartanP X.property Y.property) hne).ne
+    (hβ0 _ (LieEquiv.lie_mem_fixedSubalgebra_of_mem_cartanP X.property Y.property) hne)
     (Matrix.det_gram_ne_zero_iff_linearIndependent.2 hind) h0
 
 end InvariantForm

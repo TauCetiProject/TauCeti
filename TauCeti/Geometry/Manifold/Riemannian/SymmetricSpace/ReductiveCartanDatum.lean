@@ -271,7 +271,7 @@ theorem sectionalCurvature_invariantMetric_eq_zero_iff (X Y : D.differential.car
   have := D.isSymmetricPair.t2Space_quotient
   exact D.isSymmetricPair.sectionalCurvature_tangentEquiv_eq_zero_iff
     D.lieInvariant_form
-    (fun _ hA hA0 ↦ D.form_apply_self_neg_of_mem_fixedSubalgebra hA hA0)
+    (fun _ hA hA0 ↦ (D.form_apply_self_neg_of_mem_fixedSubalgebra hA hA0).ne)
     X Y D.inner_mfderiv_smul_invariantMetric D.inner_tangentEquiv_invariantMetric
 
 /-- **The distance on `G ⧸ K` for the metric of a reductive Cartan datum**: if
