@@ -40,6 +40,8 @@ are points.
 
 ## Main statements
 
+* `TauCeti.height_scaledTreeClass`: the height of the class of `t`, with edges of length `|a|`, is
+  `|a|` times the height of `t`.
 * `TauCeti.ScaledTree.levyProkhorovEDist_map_toCodedTree_mass_le`: the Lévy–Prokhorov distance
   between the two measures is at most `a`.
 * `TauCeti.rootedGHPEDist_scaledTree_codedTree_le`,
@@ -48,6 +50,8 @@ are points.
   Gromov–Hausdorff–Prokhorov distance is at most `2 a`, for the spaces and for their classes.
 * `TauCeti.ghpEDist_scaledTree_codedTree_le`, `TauCeti.ghpDist_scaledTree_codedTree_le`: the
   Gromov–Hausdorff–Prokhorov distance without roots is at most `2 a`.
+* `TauCeti.scale_scaledTreeClass`: multiplying all distances by `|b|` in the class of `t` with edges
+  of length `|a|` gives the class of `t` with edges of length `|b * a|`.
 
 ## References
 
@@ -221,6 +225,13 @@ theorem forgetRoot_scaledTreeClass (t : PlaneTree α) (a : ℝ) :
       toGHPSpace (ScaledTree t a) (ScaledTree.uniformVertex t a) := by
   rw [scaledTreeClass_def, RootedGHPSpace.forgetRoot_toRootedGHPSpace]
 
+/-- The height of the class of the plane tree `t`, with edges of length `|a|`, is `|a|` times the
+height of `t`. -/
+@[simp]
+theorem height_scaledTreeClass (t : PlaneTree α) (a : ℝ) :
+    (scaledTreeClass t a).height = |a| * t.height := by
+  rw [scaledTreeClass_def, RootedGHPSpace.height_toRootedGHPSpace, ScaledTree.iSup_dist_root]
+
 /-- With edges of length `0`, every plane tree has the class of a point. -/
 @[simp]
 theorem scaledTreeClass_zero (t : PlaneTree α) :
@@ -232,6 +243,41 @@ theorem scaledTreeClass_zero (t : PlaneTree α) :
 theorem scaledTreeClass_leaf (b : α) (a : ℝ) :
     scaledTreeClass (PlaneTree.leaf b) a = toRootedGHPSpace Unit () (diracProba ()) :=
   (scaledTreeClass_def _ a).trans (toRootedGHPSpace_eq_of_subsingleton _ _ _ _)
+
+/-- **Scaling a plane tree.** Multiplying all distances by `|b|` in the class of `t` with edges of
+length `|a|` gives the class of `t` with edges of length `|b * a|`. If `a = 0` or `b = 0`, both are
+the class of a point. -/
+@[simp]
+theorem scale_scaledTreeClass (t : PlaneTree α) (a b : ℝ) :
+    (scaledTreeClass t a).scale b = scaledTreeClass t (b * a) := by
+  -- The identity of the vertices multiplies all distances by `|b|`.
+  let g : ScaledTree t a → ScaledTree t (b * a) := ScaledTree.lift t a (ScaledTree.vertex t (b * a))
+    fun u v h ↦ by
+      rw [ScaledTree.vertex_eq_vertex_iff] at h ⊢
+      exact h.imp_left (mul_eq_zero_of_right b)
+  have hgv (u : TreeVertex t) : g (ScaledTree.vertex t a u) = ScaledTree.vertex t (b * a) u :=
+    ScaledTree.lift_vertex ..
+  have hg : Function.Surjective g := .of_comp (g := ScaledTree.vertex t a) <| by
+    simpa only [Function.comp_def, hgv] using ScaledTree.surjective_vertex t (b * a)
+  have hgd (x y : ScaledTree t a) : dist (g x) (g y) = |b| * dist x y := by
+    obtain ⟨u, rfl⟩ := ScaledTree.surjective_vertex t a x
+    obtain ⟨v, rfl⟩ := ScaledTree.surjective_vertex t a y
+    simp [hgv, abs_mul, mul_assoc]
+  have hμ : (ScaledTree.uniformVertex t a).map g = ScaledTree.uniformVertex t (b * a) := by
+    ext1
+    rw [ProbabilityMeasure.toMeasure_map, ScaledTree.coe_uniformVertex,
+      ScaledTree.coe_uniformVertex, Measure.map_map .of_discrete .of_discrete, ← funext hgv,
+      Function.comp_def]
+  have hroot : g (ScaledTree.root t a) = ScaledTree.root t (b * a) := by
+    simp only [ScaledTree.root_def, hgv]
+  rw [scaledTreeClass_def, RootedGHPSpace.scale_toRootedGHPSpace _ _ hg hgd, hμ, hroot,
+    ← scaledTreeClass_def]
+
+/-- Opposite edge lengths give the same class. -/
+@[simp]
+theorem scaledTreeClass_neg (t : PlaneTree α) (a : ℝ) :
+    scaledTreeClass t (-a) = scaledTreeClass t a := by
+  rw [← neg_one_mul, ← scale_scaledTreeClass, RootedGHPSpace.scale_neg, RootedGHPSpace.scale_one]
 
 /-- **Plane trees and coded trees in the rooted Gromov–Hausdorff–Prokhorov space**: for `a ≥ 0`, the
 class of `t` with edges of length `a` is at distance at most `2 a` from the class of the tree coded

@@ -17,7 +17,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Charpoly
 -- Proof-only: `π` kills the differentials.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Differential
 -- Proof-only: the pullback of `ω` is additive in the morphism.
-import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential.Basic
 -- Proof-only: `[m] = [n]` only if `m = n`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Comp
 -- Proof-only: supersingularity and ordinarity read off the separable degree of `[p ^ k]`, and

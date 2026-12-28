@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.CyclicModule
 public import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.Factorization
+public import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.Module
 public import TauCeti.RingTheory.LaurentSeries.Valuation.Rescale
 
 /-!
@@ -75,8 +75,6 @@ theorem newtonSlopeMultiplicity_eq_of_linearEquiv_laurentSeries {k : Type*} [Fie
       ∀ σ : ℝ, P.newtonSlopeMultiplicity (realAddVal k) σ =
         Q.newtonSlopeMultiplicity (realAddVal k) σ := by
   let _ := TauCeti.LaurentSeries.zpowersRescaleAction q
-  exact newtonSlopeMultiplicity_eq_of_linearEquiv (isSeqComplete_realAddVal k)
-    (realAddVal_zpowersRescaleAction_smul q)
-
+  exact newtonSlopeMultiplicity_eq_of_quotientEquiv (realAddVal_zpowersRescaleAction_smul q)
 
 end SkewMonoidAlgebra

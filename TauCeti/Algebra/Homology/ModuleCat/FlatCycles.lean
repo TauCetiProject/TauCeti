@@ -8,15 +8,17 @@ module
 public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.Algebra.Homology.CyclesComplex
-public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.RingTheory.Flat.Extensions
+import TauCeti.Algebra.Homology.ModuleCat.Exact
 import TauCeti.CategoryTheory.Exact.HomologicalComplex
+import TauCeti.LinearAlgebra.Exact
 
 /-!
 # Flat cycles in complexes of modules
 
-This file collects flatness criteria for the cycles `Z_i(K)` and cycle cokernels `K_i / Z_i(K)`
-of complexes of modules over a commutative ring `R`.
+This file collects flatness criteria for the cycles `Z_i(K)`, the cycle cokernels `K_i / Z_i(K)`,
+the boundaries and the opcycles (the quotients of `K_i` by the boundaries) of complexes of modules
+over a commutative ring `R`.
 
 * **Exact tails of bounded-above cochain complexes**
   (`CochainComplex.flat_cycles_of_exactAt_of_isStrictlyLE` and
@@ -27,6 +29,17 @@ of complexes of modules over a commutative ring `R`.
   resolutions: the acyclic mapping cone of a quasi-isomorphism between bounded-above flat complexes
   has flat cycles. Only the terms at or above the cycle degree (strictly above the opcycle degree)
   need to be flat; nothing is assumed about the remaining terms.
+
+* **Flat homology in high degrees**
+  (`HomologicalComplex.flat_range_d_of_flat_opcycles`,
+  `HomologicalComplex.flat_opcycles_of_flat_homology_of_flat_opcycles`,
+  `CochainComplex.flat_opcycles_of_flat_homology_of_isStrictlyLE` and
+  `CochainComplex.flat_cycles_of_flat_homology_of_isStrictlyLE`): the boundaries in degree `j` are
+  flat if `K_j` and the opcycles in degree `j` are; for `c.Rel i j`, the opcycles in degree `i` are
+  then flat if `H_i(K)` is. So in a bounded-above cochain complex the opcycles in degree `i` are
+  flat if the terms in degrees `> i` and the homology in degrees `≥ i` are, and the cycles in degree
+  `i` are flat if the terms in degrees `≥ i` and the homology in degrees `> i` are. The statements
+  on exact tails are the special case of zero homology.
 
 * **Degreewise cycle and homology extensions**
   (`HomologicalComplex.flat_cyclesComplexShortComplex_X₁_X`,
@@ -60,64 +73,104 @@ open CategoryTheory Limits
 
 universe u v
 
+namespace HomologicalComplex
+
+variable {R : Type u} [CommRing R]
+
+/-- If the term `K_j` and its quotient `K.opcycles j` by the incoming boundaries are flat, then the
+boundaries `range (d : K_i ⟶ K_j)` are flat. -/
+theorem flat_range_d_of_flat_opcycles {ι : Type*} {c : ComplexShape ι}
+    (K : HomologicalComplex (ModuleCat.{v} R) c) (i j : ι)
+    [Module.Flat R (K.X j)] [Module.Flat R (K.opcycles j)] :
+    Module.Flat R (LinearMap.range (K.d i j).hom) := by
+  by_cases hij : c.Rel i j
+  · exact (K.moduleCat_exact_d_pOpcycles (c.prev_eq' hij)).range_subtype
+      |>.flat_left_of_injective_of_surjective (Submodule.subtype_injective _)
+        (K.moduleCat_pOpcycles_surjective j)
+  · rw [K.shape i j hij, ModuleCat.hom_zero, LinearMap.range_zero]
+    infer_instance
+
+/-- For `c.Rel i j`, if the homology `H_i(K)`, the term `K_j` and its quotient `K.opcycles j` by the
+incoming boundaries are flat, then `K.opcycles i` is flat. Nothing is assumed about `K_i`. -/
+theorem flat_opcycles_of_flat_homology_of_flat_opcycles {ι : Type*} {c : ComplexShape ι}
+    (K : HomologicalComplex (ModuleCat.{v} R) c) {i j : ι} (hij : c.Rel i j)
+    [Module.Flat R (K.homology i)] [Module.Flat R (K.X j)] [Module.Flat R (K.opcycles j)] :
+    Module.Flat R (K.opcycles i) := by
+  -- The opcycles in degree `i` are an extension of the boundaries in degree `j` by `H_i(K)`.
+  have : Module.Flat R (LinearMap.range (K.fromOpcycles i j).hom) := by
+    have := K.flat_range_d_of_flat_opcycles i j
+    rwa [← K.p_fromOpcycles i j, ModuleCat.hom_comp, LinearMap.range_comp_of_range_eq_top _
+      (LinearMap.range_eq_top.2 (K.moduleCat_pOpcycles_surjective i))] at this
+  have hι : Function.Exact (K.homologyι i).hom (K.fromOpcycles i j).hom := by
+    rw [← K.opcyclesToCycles_iCycles i j, ModuleCat.hom_comp]
+    exact (K.moduleCat_iCycles_injective j).comp_exact_iff_exact.2
+      (K.moduleCat_exact_homologyι_opcyclesToCycles hij)
+  exact hι.rangeRestrict.flat_of_injective_of_surjective (K.moduleCat_homologyι_injective i)
+    (LinearMap.surjective_rangeRestrict _)
+
+end HomologicalComplex
+
 namespace CochainComplex
 
 variable {R : Type u} [CommRing R]
+
+/-- In a bounded-above complex whose terms in degrees `> i` and homology in degrees `≥ i` are flat,
+the quotient in degree `i` by incoming boundaries is flat. Nothing is assumed about the term in
+degree `i`. -/
+theorem flat_opcycles_of_flat_homology_of_isStrictlyLE (K : CochainComplex (ModuleCat.{v} R) ℤ)
+    (n i : ℤ) [K.IsStrictlyLE n] (hFlat : ∀ j, i < j → Module.Flat R (K.X j))
+    (hH : ∀ j, i ≤ j → Module.Flat R (K.homology j)) : Module.Flat R (K.opcycles i) := by
+  -- Descend from a degree above the bound, where the term is zero.
+  suffices ∀ m ≤ max i (n + 1), i ≤ m → Module.Flat R (K.opcycles m) from
+    this i (le_max_left _ _) le_rfl
+  intro m hm
+  induction m, hm using Int.leInductionDown with
+  | base =>
+    have : Subsingleton (K.X (max i (n + 1))) := ModuleCat.subsingleton_of_isZero
+      (K.isZero_of_isStrictlyLE n _ (by omega))
+    have : Subsingleton (K.opcycles (max i (n + 1))) :=
+      (K.moduleCat_pOpcycles_surjective _).subsingleton
+    exact fun _ ↦ inferInstance
+  | pred m _ ih =>
+    intro him
+    have := ih (by omega)
+    have := hFlat m (by omega)
+    have := hH (m - 1) him
+    exact K.flat_opcycles_of_flat_homology_of_flat_opcycles (j := m) (by simp)
+
+/-- In a bounded-above complex whose terms in degrees `≥ i` and homology in degrees `> i` are flat,
+the cycles in degree `i` are flat. Nothing is assumed about the homology in degree `i`. -/
+theorem flat_cycles_of_flat_homology_of_isStrictlyLE (K : CochainComplex (ModuleCat.{v} R) ℤ)
+    (n i : ℤ) [K.IsStrictlyLE n] (hFlat : ∀ j, i ≤ j → Module.Flat R (K.X j))
+    (hH : ∀ j, i < j → Module.Flat R (K.homology j)) : Module.Flat R (K.cycles i) := by
+  have := hFlat i le_rfl
+  have := hFlat (i + 1) (by omega)
+  have := K.flat_opcycles_of_flat_homology_of_isStrictlyLE n (i + 1)
+    (fun j hj ↦ hFlat j (by omega)) fun j hj ↦ hH j (by omega)
+  -- The term in degree `i` is an extension of the boundaries in degree `i + 1` by the cycles.
+  have := K.flat_range_d_of_flat_opcycles i (i + 1)
+  exact (K.moduleCat_exact_iCycles_d (CochainComplex.next ℤ i)).rangeRestrict
+    |>.flat_left_of_injective_of_surjective (K.moduleCat_iCycles_injective i)
+      (LinearMap.surjective_rangeRestrict _)
 
 /-- In a bounded-above complex flat in degrees `≥ i`, exactness strictly above `i` makes its
 cycles in degree `i` flat. Exactness in degree `i` itself is not needed. -/
 theorem flat_cycles_of_exactAt_of_isStrictlyLE (K : CochainComplex (ModuleCat.{v} R) ℤ)
     (n i : ℤ) [K.IsStrictlyLE n] (hFlat : ∀ j, i ≤ j → Module.Flat R (K.X j))
-    (hK : ∀ j, i < j → K.ExactAt j) : Module.Flat R (K.cycles i) := by
-  have above (j : ℤ) (hj : n < j) : Module.Flat R (K.cycles j) := by
-    have : Subsingleton (K.X j) := ModuleCat.subsingleton_of_isZero
-      (K.isZero_of_isStrictlyLE n j hj)
-    have : Subsingleton (K.cycles j) :=
-      (ModuleCat.mono_iff_injective (K.iCycles j)).1 inferInstance |>.subsingleton
-    infer_instance
-  have step (j : ℤ) (hj : i ≤ j) [Module.Flat R (K.cycles (j + 1))] :
-      Module.Flat R (K.cycles j) := by
-    have := hFlat j hj
-    have hS := K.cyclesShortComplex_shortExact j (j + 1) (by simp) (hK _ (by omega))
-    rw [K.cyclesShortComplex_def] at hS
-    exact Function.Exact.flat_left_of_injective_of_surjective
-      ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp hS.exact)
-      hS.moduleCat_injective_f hS.moduleCat_surjective_g
-  by_cases hi : n < i
-  · exact above i hi
-  -- Descend from the zero cycle module above the bound, one short exact cycle sequence at a time.
-  have down (k : ℕ) (hk : i ≤ n + 1 - k) : Module.Flat R (K.cycles (n + 1 - k)) := by
-    induction k with
-    | zero =>
-      have heq : n + 1 - (0 : ℕ) = n + 1 := by omega
-      exact heq.symm ▸ above (n + 1) (by omega)
-    | succ k ih =>
-      have : Module.Flat R (K.cycles (n + 1 - k)) := ih (by omega)
-      have heq : n + 1 - (k + 1 : ℕ) + 1 = n + 1 - k := by omega
-      have : Module.Flat R (K.cycles (n + 1 - (k + 1 : ℕ) + 1)) := heq ▸ this
-      exact step _ hk
-  have heq : n + 1 - ((n + 1 - i).toNat : ℤ) = i := by omega
-  exact heq ▸ down (n + 1 - i).toNat (by omega)
+    (hK : ∀ j, i < j → K.ExactAt j) : Module.Flat R (K.cycles i) :=
+  K.flat_cycles_of_flat_homology_of_isStrictlyLE n i hFlat fun j hj ↦
+    have := ModuleCat.subsingleton_of_isZero (hK j hj).isZero_homology
+    inferInstance
 
 /-- In a bounded-above complex flat in degrees `> i` and exact in degrees `≥ i`, the quotient
 in degree `i` by incoming boundaries is flat. This is the term introduced by canonical
 truncation from below. -/
 theorem flat_opcycles_of_exactAt_of_isStrictlyLE (K : CochainComplex (ModuleCat.{v} R) ℤ)
     (n i : ℤ) [K.IsStrictlyLE n] (hFlat : ∀ j, i < j → Module.Flat R (K.X j))
-    (hK : ∀ j, i ≤ j → K.ExactAt j) : Module.Flat R (K.opcycles i) := by
-  have : Module.Flat R (K.cycles (i + 1)) :=
-    K.flat_cycles_of_exactAt_of_isStrictlyLE n (i + 1)
-      (fun j hj ↦ hFlat j (by omega)) (fun j hj ↦ hK j (by omega))
-  -- Exactness in degree `i` identifies the kernel of the differential with incoming boundaries;
-  -- corestricting the outgoing differential to cycles does not change its kernel.
-  have hE := (K.exactAt_iff' (i - 1) i (i + 1) (by simp) (by simp)).mp (hK i le_rfl)
-  have hS := K.exact_toCycles (i + 1) (K.d (i - 1) i) (K.d_comp_d _ _ _) hE
-  have : Epi (K.toCycles i (i + 1)) :=
-    HomologicalComplex.epi_toCycles_of_exactAt (hK (i + 1) (by omega)) (by simp)
-  -- Both `opcycles i` and `cycles (i + 1)` are cokernels of `d (i - 1) i`.
-  let e : K.opcycles i ≅ K.cycles (i + 1) :=
-    (K.opcyclesIsCokernel (i - 1) i (by simp)).coconePointUniqueUpToIso hS.gIsCokernel
-  exact Module.Flat.of_linearEquiv e.toLinearEquiv
+    (hK : ∀ j, i ≤ j → K.ExactAt j) : Module.Flat R (K.opcycles i) :=
+  K.flat_opcycles_of_flat_homology_of_isStrictlyLE n i hFlat fun j hj ↦
+    have := ModuleCat.subsingleton_of_isZero (hK j hj).isZero_homology
+    inferInstance
 
 end CochainComplex
 

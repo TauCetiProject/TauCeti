@@ -18,6 +18,7 @@ import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.Affine
 import TauCeti.AlgebraicGeometry.Sites.BigZariski
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
+import TauCeti.CategoryTheory.Sites.Descent.Pair
 import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 
 /-!
@@ -29,6 +30,10 @@ a prescribed rank can also be checked on the cover. So for a quasi-coherent modu
 bundle of rank `n` can be checked on a covering sieve
 (`AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_of_mem_fpqcTopology`) or a covering family
 (`AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_iff_forall_pullback_of_mem_fpqcTopology`).
+
+Two finite locally free sheaves on the members of a covering by two monomorphisms, with an
+isomorphism over the intersection, glue
+(`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.exists_glue_of_pair`).
 
 The rank-one case recovers descent of invertibility. Invertible modules and their
 morphisms satisfy effective fpqc descent.
@@ -66,21 +71,13 @@ private theorem isFiniteLocallyFree_spec_of_mem_fpqcTopology {R : CommRingCat.{u
     (h : ∀ ⦃Y : Scheme.{u}⦄ (f : Y ⟶ Spec R), S f →
       isFiniteLocallyFree Y ((pullback f).obj M)) :
     isFiniteLocallyFree (Spec R) M := by
-  rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at hS
-  obtain ⟨Q, hQ, hle⟩ := hS
-  rw [Scheme.fpqcPrecoverage] at hQ
+  -- The finite affine refinement uses the index universe of its input, so that the disjoint union
+  -- exists in the universe of the base. Therefore start from a family indexed in that universe.
+  obtain ⟨ι, Z, g, -, hgS, hg⟩ := Scheme.exists_flat_ofArrows_mem_fpqcPrecoverage hS
+  rw [Scheme.fpqcPrecoverage] at hg
   let P : MorphismProperty Scheme.{u} := @Flat
-  obtain ⟨𝒰, rfl⟩ :=
-    (Precoverage.mem_iff_exists_zeroHypercover (J := Scheme.propQCPrecoverage P)).mp hQ
-  -- The finite affine refinement uses the index universe of its input. First choose
-  -- a small subcover so its disjoint union exists in the universe of the base.
-  let 𝒲 : Scheme.Cover.{u} (Scheme.propQCPrecoverage P) (Spec R) :=
-    Precoverage.ZeroHypercover.restrictIndexOfSmall 𝒰
-  have hW : 𝒲.forgetQc.presieve₀ ≤ S.arrows := by
-    dsimp only [𝒲]
-    rw [Scheme.Cover.forgetQc_toPreZeroHypercover,
-      Precoverage.ZeroHypercover.restrictIndexOfSmall_toPreZeroHypercover]
-    exact (𝒰.presieve₀_restrictIndex_le _).trans hle
+  obtain ⟨𝒲, hW⟩ : ∃ 𝒲 : Scheme.Cover.{u} (Scheme.propQCPrecoverage P) (Spec R),
+      𝒲.forgetQc.presieve₀ ≤ S.arrows := ⟨⟨⟨ι, Z, g⟩, hg⟩, Presieve.ofArrows_le_iff.mpr hgS⟩
   have : IsZariskiLocalAtSource P :=
     HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Flat)
   have : MorphismProperty.RespectsLeft P @IsOpenImmersion :=
@@ -144,6 +141,29 @@ theorem isFiniteLocallyFree_iff_forall_pullback_of_mem_fpqcTopology
 end AlgebraicGeometry.Scheme.Modules
 
 namespace TauCeti.AlgebraicGeometry
+
+/-- **Finite locally free sheaves glue along two monomorphisms.** Let `f : U ⟶ X` and `g : V ⟶ X` be
+monomorphisms generating an fpqc covering, with intersection `W`. Finite locally free sheaves `E` on
+`U` and `F` on `V` with an isomorphism `e` over `W` glue to a finite locally free sheaf on `X`,
+compatibly with `e`. -/
+theorem FiniteLocallyFreeSheaf.exists_glue_of_pair {X U V W : Scheme.{u}} {f : U ⟶ X} {g : V ⟶ X}
+    {a : W ⟶ U} {b : W ⟶ V} [Mono f] [Mono g] (H : IsPullback a b f g)
+    (hf : Sieve.ofTwoArrows f g ∈ Scheme.fpqcTopology X) {E : U.Modules} {F : V.Modules}
+    (hE : Scheme.Modules.isFiniteLocallyFree U E) (hF : Scheme.Modules.isFiniteLocallyFree V F)
+    (e : (Scheme.Modules.pullback a).obj E ≅ (Scheme.Modules.pullback b).obj F) :
+    ∃ (G : FiniteLocallyFreeSheaf X) (s : (Scheme.Modules.pullback f).obj G.obj ≅ E)
+      (t : (Scheme.Modules.pullback g).obj G.obj ≅ F),
+      (Scheme.Modules.pullback a).map s.hom ≫ e.hom =
+        (Scheme.Modules.pullbackCompIsoOfCommSq H.toCommSq).hom.app G.obj ≫
+          (Scheme.Modules.pullback b).map t.hom := by
+  obtain ⟨⟨(P : X.Modules), hP⟩, s, t, hst⟩ := Descent.exists_glue_of_pair H hf
+    ⟨E, E.isQuasicoherent_of_isFiniteLocallyFree hE⟩
+    ⟨F, F.isQuasicoherent_of_isFiniteLocallyFree hF⟩ e
+  have : P.IsQuasicoherent := hP
+  exact ⟨⟨P, (Scheme.Modules.isFiniteLocallyFree_iff_forall_pullback_of_mem_fpqcTopology
+    (Limits.pairArrows f g) hf P).mpr fun
+      | .left => (Scheme.Modules.isFiniteLocallyFree U).prop_of_iso s.symm hE
+      | .right => (Scheme.Modules.isFiniteLocallyFree V).prop_of_iso t.symm hF⟩, s, t, hst⟩
 
 /-- A finite locally free sheaf has rank `n` everywhere if and only if every pullback
 in the fpqc covering family has rank `n` everywhere. -/

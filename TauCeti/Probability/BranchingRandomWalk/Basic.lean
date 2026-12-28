@@ -55,6 +55,10 @@ local finiteness: a generation may contain infinitely many particles in a bounde
 * `TauCeti.BranchingRandomWalk.generation_congr`, `TauCeti.BranchingRandomWalk.pathMeasure_congr`:
   generation `n` and its path measure only read the families at addresses of length less
   than `n`.
+* `TauCeti.BranchingRandomWalk.generation_succ`: a member of generation `n + 1` is a child of the
+  root followed by a member of generation `n` of the field rooted at that child; in particular
+  generation `n + 1` is empty exactly when generation `n` of every child field is
+  (`TauCeti.BranchingRandomWalk.generation_succ_eq_empty_iff`).
 * `TauCeti.BranchingRandomWalk.measurePreserving_subtree`: the field rooted at a fixed address
   has the field law.
 * `TauCeti.BranchingRandomWalk.measurable_pathMeasure`,
@@ -115,6 +119,11 @@ theorem measurable_getD_slot (i : ℕ) : Measurable fun f : Family ↦ (f i).get
 theorem measurable_numChildren : Measurable numChildren :=
   measurable_encard.comp <| measurable_set_iff.2 fun i ↦ measurableSet_setOfPred.1
     (measurableSet_slot i)
+
+/-- The event that a family has finitely many children is measurable. -/
+theorem measurableSet_numChildren_ne_top :
+    MeasurableSet {f : Family | numChildren f ≠ ⊤} :=
+  (measurable_numChildren (measurableSet_singleton ⊤)).compl
 
 /-! ### The field law and subtrees -/
 
@@ -282,6 +291,45 @@ theorem generation_congr {n : ℕ} {ω ω' : Environment}
   refine present_congr fun k hk ↦ h _ ?_
   rw [List.length_take]
   omega
+
+/-- A member of generation `n + 1` is a child `i + 1` of the root, at an occupied slot `i`,
+followed by a member of generation `n` of the field rooted at that child. -/
+theorem generation_succ (n : ℕ) (ω : Environment) :
+    generation (n + 1) ω =
+      ⋃ (i : ℕ) (_ : ω [] i ≠ none), List.cons (i + 1) '' generation n (subtree ω [i + 1]) := by
+  ext u
+  simp only [mem_generation, mem_iUnion, mem_image, exists_prop]
+  constructor
+  · rintro ⟨hl, hp⟩
+    cases u with
+    | nil => simp at hl
+    | cons j v =>
+      obtain ⟨hj, hocc, hv⟩ := (present_cons ω j v).1 hp
+      refine ⟨j - 1, hocc, v, ⟨by simpa using hl, ?_⟩, ?_⟩ <;> rw [Nat.sub_add_cancel hj]
+      exact hv
+  · rintro ⟨i, hi, v, ⟨hl, hv⟩, rfl⟩
+    exact ⟨by simp [hl], by simpa [present_cons] using ⟨hi, hv⟩⟩
+
+/-- Generation `n + 1` is empty exactly when generation `n` of the field rooted at every child of
+the root is empty. -/
+theorem generation_succ_eq_empty_iff {n : ℕ} {ω : Environment} :
+    generation (n + 1) ω = ∅ ↔ ∀ i, ω [] i ≠ none → generation n (subtree ω [i + 1]) = ∅ := by
+  simp [generation_succ]
+
+/-- Once a generation is empty, so are all later ones. -/
+theorem generation_eq_empty_of_le {m n : ℕ} {ω : Environment} (h : generation m ω = ∅)
+    (hmn : m ≤ n) : generation n ω = ∅ := by
+  refine Set.eq_empty_of_forall_notMem fun u hu ↦ ?_
+  have hm : u.take m ∈ generation m ω :=
+    mem_generation.2 ⟨by simp [(mem_generation.1 hu).1, hmn],
+      (mem_generation.1 hu).2.of_prefix (List.take_prefix m u)⟩
+  simp [h] at hm
+
+/-- The event that generation `n` is empty is measurable. -/
+theorem measurableSet_generation_eq_empty (n : ℕ) :
+    MeasurableSet {ω : Environment | generation n ω = ∅} := by
+  simp_rw [Set.eq_empty_iff_forall_notMem, Set.ofPred_forall]
+  exact MeasurableSet.iInter fun u ↦ (measurableSet_mem_generation n u).compl
 
 /-! ### Positions and ancestral paths -/
 

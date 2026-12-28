@@ -89,7 +89,7 @@ at each point of the unit circle, with `T` and its derivative `α`-Hölder on th
 boundary defect `φ w = w ^ k * conj (T w) - T w` has at each point `w` of the circle a derivative
 `v w` along the rotations `t ↦ φ (e^{it} w)`, and `v` is `α`-Hölder on the circle. -/
 private theorem exists_hasDerivAt_zpow_mul_conj_sub_holderOnWith (k : ℤ) {T : ℂ → ℂ}
-    (hT : ∀ w ∈ sphere (0 : ℂ) 1, DifferentiableAt ℝ T w) {α C D : ℝ≥0} (hα0 : 0 < α)
+    (hT : ∀ w ∈ sphere (0 : ℂ) 1, DifferentiableAt ℝ T w) {α C D : ℝ≥0}
     (hα1 : α ≤ 1) (hTH : HolderOnWith C α T (sphere 0 1))
     (hDH : HolderOnWith D α (fderiv ℝ T) (sphere 0 1)) :
     ∃ (v : ℂ → ℂ) (L : ℝ≥0), (∀ w ∈ sphere (0 : ℂ) 1,
@@ -105,16 +105,16 @@ private theorem exists_hasDerivAt_zpow_mul_conj_sub_holderOnWith (k : ℤ) {T : 
   -- The derivative of `T` in the rotation direction `i w`, and its Hölder bound.
   set R : ℂ → ℂ := fun w ↦ fderiv ℝ T w (I * w)
   obtain ⟨Ci, hIH⟩ := hS (g := fun w ↦ I * w) (differentiable_id.const_mul I).differentiableOn
-  obtain ⟨CR, hRH⟩ := (ContinuousLinearMap.apply ℝ ℂ).exists_holderOnWith_comp₂_of_isCompact
-    (isCompact_sphere 0 1) hα0 hIH hDH
+  obtain ⟨CR, hRH⟩ := (ContinuousLinearMap.apply ℝ ℂ).exists_holderOnWith_comp₂_of_isBounded
+    isBounded_sphere hIH hDH
   -- The three terms of `v`.
   obtain ⟨C₁, h₁⟩ := hS (g := fun w ↦ (k : ℂ) * w ^ (k - 1) * (I * w))
     (((hzpow (k - 1)).const_mul _).mul (differentiable_id.const_mul I).differentiableOn)
   obtain ⟨C₂, h₂⟩ := hS (hzpow k)
-  obtain ⟨CA, hA⟩ := (ContinuousLinearMap.mul ℝ ℂ).exists_holderOnWith_comp₂_of_isCompact
-    (isCompact_sphere 0 1) hα0 h₁ (Complex.isometry_conj.comp_holderOnWith hTH)
-  obtain ⟨CB, hB⟩ := (ContinuousLinearMap.mul ℝ ℂ).exists_holderOnWith_comp₂_of_isCompact
-    (isCompact_sphere 0 1) hα0 h₂ (Complex.isometry_conj.comp_holderOnWith hRH)
+  obtain ⟨CA, hA⟩ := (ContinuousLinearMap.mul ℝ ℂ).exists_holderOnWith_comp₂_of_isBounded
+    isBounded_sphere h₁ (Complex.isometry_conj.comp_holderOnWith hTH)
+  obtain ⟨CB, hB⟩ := (ContinuousLinearMap.mul ℝ ℂ).exists_holderOnWith_comp₂_of_isBounded
+    isBounded_sphere h₂ (Complex.isometry_conj.comp_holderOnWith hRH)
   refine ⟨fun w ↦ (k : ℂ) * w ^ (k - 1) * (I * w) * conj (T w) + w ^ k * conj (R w) - R w, _,
     fun w hw ↦ ?_, (hA.add hB).sub hRH⟩
   have hw0 : w ≠ 0 := ne_of_mem_sphere hw one_ne_zero
@@ -215,7 +215,7 @@ theorem
   -- The holomorphic correction `h` of the boundary values of `T`, whose solvability condition is
   -- the orthogonality of `f` to the adjoint solutions.
   obtain ⟨v, L, hv, hvH⟩ := exists_hasDerivAt_zpow_mul_conj_sub_holderOnWith k
-    (fun w hw ↦ hTdiff w (sphere_subset_closedBall hw)) hα0 hα1.le
+    (fun w hw ↦ hTdiff w (sphere_subset_closedBall hw)) hα1.le
     (hTH.mono sphere_subset_closedBall) (hDH.mono sphere_subset_closedBall)
   obtain ⟨h, hhd, ⟨Ch, hhH⟩, ⟨h', Ch', hh'H, hh'd⟩, hhb⟩ :=
     exists_holderOnWith_closedBall_deriv_sub_zpow_mul_conj_eq_of_fourierCoeffOn_eq_zero

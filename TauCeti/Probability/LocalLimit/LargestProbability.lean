@@ -36,10 +36,12 @@ The second limit is proved for real variables and real `δ`. The versions for in
 
 For sums of independent identically distributed variables in a domain of attraction,
 `TauCeti.Probability.LocalLimit.UniformBound` bounds `a n P(x ≤ S n ≤ x + h)` by a constant. The
-limits here are the best constants for large `n`, and they show how these depend on the span. They
-hold for every norming, centering and limit density for which the local limit theorem is known. At
-the scale `√n` it is known for all summands with a finite second moment, and the constants are
-explicit.
+limits here are the sharp asymptotic constants: every constant larger than the limit is a bound for
+all large `n`, and no constant smaller than the limit is. The limits show how the bound depends on
+the span. They hold for every norming, centering and limit density for which the local limit theorem
+is known. For summands in a stable domain of attraction they are deduced in
+`TauCeti.Probability.LocalLimit.Stable.LargestProbability`. At the scale `√n` the local limit
+theorem is known for all summands with a finite second moment, and the constants are explicit.
 
 ## Main results
 

@@ -219,6 +219,18 @@ theorem fourierRestrictionMeasure_one_zero (m : Measure Ξ) (h : Ξ → ℝ) :
     fourierRestrictionMeasure m h 1 0 = volume.prod m := by
   simp [fourierRestrictionMeasure_def, fourierRestrictionWeight]
 
+/-- At zero dispersion the restriction measure is the product of the Sobolev measure in
+time frequency with `w² m` in space frequency. -/
+theorem fourierRestrictionMeasure_zero {m : Measure Ξ} [SFinite m] {w : Ξ → ℝ}
+    (hw : Measurable w) (b : ℝ) :
+    fourierRestrictionMeasure m 0 w b =
+      (volume.withDensity fun σ : ℝ ↦ ENNReal.ofReal ((1 + ‖σ‖ ^ 2) ^ b)).prod
+        (m.withDensity fun ξ ↦ ENNReal.ofReal (w ξ ^ 2)) := by
+  rw [fourierRestrictionMeasure_def, prod_withDensity (by fun_prop) (by fun_prop)]
+  congr 1
+  funext ⟨σ, ξ⟩
+  simp [ENNReal.ofReal_mul (sq_nonneg _), mul_comm]
+
 /-- The Fourier restriction measure is absolutely continuous with respect to `dτ dm`. -/
 theorem fourierRestrictionMeasure_absolutelyContinuous (m : Measure Ξ) (h w : Ξ → ℝ) (b : ℝ) :
     fourierRestrictionMeasure m h w b ≪ volume.prod m :=
