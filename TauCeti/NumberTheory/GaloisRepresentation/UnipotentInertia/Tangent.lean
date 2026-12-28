@@ -36,6 +36,8 @@ in continuous cohomology left open by the discrete form in
 
 ## Main results
 
+* `TauCeti.absoluteGaloisGroupRestrictEquiv_smul_eq_self_of_mem_ker`: the kernel of `ρ` acts
+  trivially on `M ≅ ad⁰ ρ`.
 * `TauCeti.mem_unramifiedH1_iff_apply_one_zero_eq_zero`: if `ρ(τ) = U`, a class is unramified
   exactly when the lower left entry of its cocycle at `τ` vanishes.
 * `TauCeti.mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero`: `L_v = H¹_ur(K, ad⁰ ρ)`.
@@ -74,6 +76,18 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   (h2 : IsUnit (2 : k)) {τ : inertiaSubgroup K}
   (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
 
+omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] [TopologicalSpace M]
+  [IsTopologicalAddGroup M] [DiscreteTopology M] [ContinuousSMul (AbsoluteGaloisGroup K) M] in
+include hψ in
+/-- The kernel of `ρ` acts trivially on `M ≅ ad⁰ ρ`, for the action of `Gal(Kˢ/K)` read through
+`TauCeti.absoluteGaloisGroupRestrictEquiv`. -/
+theorem absoluteGaloisGroupRestrictEquiv_smul_eq_self_of_mem_ker
+    {g : Field.absoluteGaloisGroup K} (hg : g ∈ ρ.ker) (m : M) :
+    absoluteGaloisGroupRestrictEquiv K g • m = m :=
+  -- `hψ` is equivariance for this action of `Field.absoluteGaloisGroup K` by definition.
+  let : SMul (Field.absoluteGaloisGroup K) M := .comp M (absoluteGaloisGroupRestrictEquiv K)
+  smul_eq_self_of_mem_ker_of_adZeroRepresentation ψ.injective hψ hg m
+
 include hψ hw hM h2 hτ
 
 /-- **Unramified classes of `ad⁰ ρ` at a transvection.** If `ρ` is trivial on wild inertia and
@@ -86,12 +100,8 @@ theorem mem_unramifiedH1_iff_apply_one_zero_eq_zero (hρτ : ρ τ = upperRightH
       (ψ ((c : AbsoluteGaloisGroup K → M)
         (absoluteGaloisGroupRestrictEquiv K (τ : Field.absoluteGaloisGroup K))) :
           Matrix (Fin 2) (Fin 2) k) 1 0 = 0 := by
-  have hP (g : Field.absoluteGaloisGroup K) (hg : g ∈ wildInertiaSubgroup K) (m : M) :
-      absoluteGaloisGroupRestrictEquiv K g • m = m :=
-    -- `hψ` is equivariance for this action of `Field.absoluteGaloisGroup K` by definition.
-    let : SMul (Field.absoluteGaloisGroup K) M := .comp M (absoluteGaloisGroupRestrictEquiv K)
-    smul_eq_self_of_mem_ker_of_adZeroRepresentation ψ.injective hψ (hw hg) m
-  rw [TameCohomology.mem_unramifiedH1_iff_evalCoinvariants_eq_zero hP hM τ hτ,
+  rw [TameCohomology.mem_unramifiedH1_iff_evalCoinvariants_eq_zero
+      (fun _ hg ↦ absoluteGaloisGroupRestrictEquiv_smul_eq_self_of_mem_ker hψ (hw hg)) hM τ hτ,
     H1.evalCoinvariants_mk_eq_zero_iff,
     ← mem_range_adZeroRepresentation_sub_one_iff_of_upperRightHom ρ hρτ h2]
   constructor
