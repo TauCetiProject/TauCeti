@@ -141,21 +141,21 @@ private theorem norm_extChartAt_sub_le_of_hasMFDerivAt [IsManifold I 1 G]
     (hCW : ∀ (w : E), ∀ g ∈ W, ‖(show E from mfderiv I 𝓘(ℝ, E) (extChartAt I (1 : G)) g
       (mulRightInvariantVectorField (w : GroupLieAlgebra I G) g))‖ ≤ C * ‖w‖)
     {a : ℝ → E} {γ : ℝ → G} {s u : ℝ} (hsu : s ≤ u) (hγs : γ s = 1)
-    (hγ : ∀ v ∈ Icc s u, HasMFDerivAt 𝓘(ℝ, ℝ) I γ v
+    (hγc : ContinuousOn γ (Icc s u)) (hγ : ∀ v ∈ Ioo s u, HasMFDerivAt 𝓘(ℝ, ℝ) I γ v
       ((1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField (I := I) (a v) (γ v))))
     {B : ℝ → ℝ} (hB : IntervalIntegrable B volume s u)
     (ha : ∀ᵐ v, v ∈ Icc s u → ‖a v‖ ≤ B v) (hγW : ∀ v ∈ Icc s u, γ v ∈ W) :
     ‖extChartAt I (1 : G) (γ u) - extChartAt I (1 : G) 1‖ ≤ C * ∫ v in s..u, B v := by
   set φ := extChartAt I (1 : G)
-  have hd (v : ℝ) (hv : v ∈ Icc s u) :=
-    Manifold.hasDerivAt_comp_curve
-      (mdifferentiableAt_extChartAt (I := I) (hWs (hγW v hv))) (hγ v hv)
+  have hd (v : ℝ) (hv : v ∈ Ioo s u) :=
+    Manifold.hasDerivAt_comp_curve (mdifferentiableAt_extChartAt (I := I)
+      (hWs (hγW v (Ioo_subset_Icc_self hv)))) (hγ v hv)
   have hbound := norm_sub_le_integral_of_norm_deriv_le_of_le (f := φ ∘ γ) hsu
-    (fun v hv ↦ (hd v hv).continuousAt.continuousWithinAt)
-    (fun v hv ↦ (hd v (Ioo_subset_Icc_self hv)).differentiableAt.differentiableWithinAt)
+    ((continuousOn_extChartAt _).comp hγc fun v hv ↦ by simpa using hWs (hγW v hv))
+    (fun v hv ↦ (hd v hv).differentiableAt.differentiableWithinAt)
     (ha.mono fun v h hv ↦ by
       have hv' := Ioo_subset_Icc_self hv
-      rw [(hd v hv').deriv]
+      rw [(hd v hv).deriv]
       exact (hCW (a v) _ (hγW v hv')).trans (mul_le_mul_of_nonneg_left (h hv') hC))
     (hB.const_mul C)
   rwa [Function.comp_apply, Function.comp_apply, hγs, intervalIntegral.integral_const_mul] at hbound
@@ -165,11 +165,12 @@ variable [ContMDiffMul I 1 G] [RegularSpace G]
 /-- **Small integral of a majorant keeps every solution near the identity.** For every
 neighborhood `U` of `1` there is `δ > 0` such that every solution of the right-invariant group
 equation starting at `1` stays in `U` on `[s, t]` if the norm of its coefficient is bounded almost
-everywhere there by an integrable function of integral less than `δ`. -/
+everywhere there by an integrable function of integral less than `δ`. The solution need only
+be continuous on `[s, t]` and solve the equation on `(s, t)`. -/
 theorem exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField_of_integral_lt
     {U : Set G} (hU : U ∈ 𝓝 1) :
     ∃ δ > 0, ∀ (a : ℝ → E) (γ : ℝ → G) (s t : ℝ), γ s = 1 →
-      (∀ u ∈ Icc s t, HasMFDerivAt 𝓘(ℝ, ℝ) I γ u
+      ContinuousOn γ (Icc s t) → (∀ u ∈ Ioo s t, HasMFDerivAt 𝓘(ℝ, ℝ) I γ u
         ((1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField (I := I) (a u) (γ u)))) →
       ∀ B : ℝ → ℝ, IntervalIntegrable B volume s t → (∀ᵐ v, v ∈ Icc s t → ‖a v‖ ≤ B v) →
         (∫ v in s..t, B v) < δ → ∀ u ∈ Icc s t, γ u ∈ U := by
@@ -188,8 +189,7 @@ theorem exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField_of_in
     refine ⟨r, hr, fun g hg hgr ↦ ?_⟩
     have := hrK (y := extChartAt I (1 : G) g) (by rwa [dist_eq_norm])
     rwa [(extChartAt I (1 : G)).left_inv (by rwa [extChartAt_source])] at this
-  refine ⟨r / C, by positivity, fun a γ s t hγs hγ B hB ha hδ ↦ ?_⟩
-  have hγc : ContinuousOn γ (Icc s t) := fun u hu ↦ (hγ u hu).continuousAt.continuousWithinAt
+  refine ⟨r / C, by positivity, fun a γ s t hγs hγc hγ B hB ha hδ ↦ ?_⟩
   -- While `γ` stays in `K`, its coordinates move by less than `r`, so it is in the interior of `K`.
   have hint (u : ℝ) (hu : u ∈ Icc s t) (huK : ∀ v ∈ Icc s u, γ v ∈ K) : γ u ∈ interior K := by
     have hsub : Icc s u ⊆ Icc s t := Icc_subset_Icc_right hu.2
@@ -197,7 +197,7 @@ theorem exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField_of_in
     have hi : IntervalIntegrable B volume s u := hB.mono_set (by
       rwa [uIcc_of_le hu.1, uIcc_of_le (hu.1.trans hu.2)])
     refine (norm_extChartAt_sub_le_of_hasMFDerivAt hC.le hWs hCW hu.1 hγs
-      (fun v hv ↦ hγ v (hsub hv))
+      (hγc.mono hsub) (fun v hv ↦ hγ v (Ioo_subset_Ioo_right hu.2 hv))
       hi (ha.mono fun v h hv ↦ h (hsub hv)) fun v hv ↦ (hKWU (huK v hv)).1).trans_lt ?_
     have hpos : 0 ≤ᵐ[volume.restrict (Ioc s t)] B :=
       (ae_restrict_iff' measurableSet_Ioc).mpr (ha.mono fun v h hv ↦
@@ -232,17 +232,21 @@ theorem exists_pos_forall_rightEvolution_mem {U : Set G} (hU : U ∈ 𝓝 1) :
     exact mem_of_mem_nhds hU
   obtain ⟨γ, b, c, hs, ht, hγs, heq, hγ⟩ := exists_hasMFDerivAt_timeDependentFlowOf_eq hst
   rw [heq]
+  have hγc : ContinuousOn γ (Ioo b c) := fun v hv ↦ (hγ v hv).continuousAt.continuousWithinAt
   rcases le_total s t with hle | hle
-  · exact h a γ s t hγs (fun v hv ↦ hγ v (ordConnected_Ioo.out hs ht hv)) _ ha
+  · exact h a γ s t hγs (hγc.mono (ordConnected_Ioo.out hs ht))
+      (fun v hv ↦ hγ v (ordConnected_Ioo.out hs ht (Ioo_subset_Icc_self hv))) _ ha
       (.of_forall fun _ _ ↦ le_rfl) ((le_abs_self _).trans_lt hsmall) t (right_mem_Icc.mpr hle)
   -- Reflect the selected solution, without assuming that the flow itself solves the equation.
   suffices γ (0 - (0 - t)) ∈ U by simpa using this
+  have hsub : MapsTo (fun v ↦ 0 - v) (Icc (0 - s) (0 - t)) (Ioo b c) :=
+    fun v hv ↦ ordConnected_Ioo.out ht hs ⟨by linarith [hv.2], by linarith [hv.1]⟩
   refine h (fun v ↦ -a (0 - v)) (fun v ↦ γ (0 - v)) (0 - s) (0 - t)
-    (by simpa using hγs) ?_ _ (ha.comp_sub_left 0) (.of_forall fun _ _ ↦ (norm_neg _).le)
+    (by simpa using hγs) (hγc.comp (continuous_const.sub continuous_id).continuousOn hsub)
+    ?_ _ (ha.comp_sub_left 0) (.of_forall fun _ _ ↦ (norm_neg _).le)
     ?_ _ (right_mem_Icc.mpr (sub_le_sub_left hle 0))
   · intro v hv
-    have hv' : 0 - v ∈ Icc t s := ⟨by linarith [hv.2], by linarith [hv.1]⟩
-    refine (hγ _ (ordConnected_Ioo.out ht hs hv')).comp_const_sub.congr_mfderiv ?_
+    refine (hγ _ (hsub (Ioo_subset_Icc_self hv))).comp_const_sub.congr_mfderiv ?_
     ext
     have hneg := congrFun (mulRightInvariantVectorField_neg (I := I) (G := G) (a (0 - v)))
       (γ (0 - v))
@@ -252,21 +256,21 @@ theorem exists_pos_forall_rightEvolution_mem {U : Set G} (hU : U ∈ 𝓝 1) :
     exact (neg_le_abs _).trans_lt hsmall
 
 /-- **Solutions of the group equation with a small coefficient stay near `1`.** For every
-neighbourhood `U` of `1` and every length `T` there is `δ > 0` such that every curve `γ` with
-`γ s = 1` and `γ' u = dR_(γ u) (a u)` on an interval `[s, t]` of length at most `T`, for a
-coefficient `a` bounded by `δ` almost everywhere on `[s, t]`, stays in `U` on `[s, t]`. No
-measurability of `a` is required. -/
+neighbourhood `U` of `1` and every length `T` there is `δ > 0` such that on any interval `[s, t]`
+of length at most `T`, every continuous curve `γ` starting at `1` and solving
+`γ' u = dR_(γ u) (a u)` on `(s, t)` stays in `U` if `a` is bounded by `δ` almost everywhere on
+`[s, t]`. No measurability of `a` is required. -/
 theorem exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField
     {U : Set G} (hU : U ∈ 𝓝 1) (T : ℝ) :
     ∃ δ > 0, ∀ (a : ℝ → E) (γ : ℝ → G) (s t : ℝ), t - s ≤ T → γ s = 1 →
-      (∀ u ∈ Icc s t, HasMFDerivAt 𝓘(ℝ, ℝ) I γ u
+      ContinuousOn γ (Icc s t) → (∀ u ∈ Ioo s t, HasMFDerivAt 𝓘(ℝ, ℝ) I γ u
         ((1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField (I := I) (a u) (γ u)))) →
       (∀ᵐ u, u ∈ Icc s t → ‖a u‖ ≤ δ) → ∀ u ∈ Icc s t, γ u ∈ U := by
   obtain ⟨δ, hδ, h⟩ :=
     exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField_of_integral_lt
       (I := I) hU
-  refine ⟨δ / (|T| + 1), by positivity, fun a γ s t hT hγs hγ ha ↦
-    h a γ s t hγs hγ (fun _ ↦ δ / (|T| + 1)) intervalIntegrable_const ha ?_⟩
+  refine ⟨δ / (|T| + 1), by positivity, fun a γ s t hT hγs hγc hγ ha ↦
+    h a γ s t hγs hγc hγ (fun _ ↦ δ / (|T| + 1)) intervalIntegrable_const ha ?_⟩
   rw [intervalIntegral.integral_const, smul_eq_mul, ← mul_div_assoc]
   exact (div_lt_iff₀ (by positivity)).mpr (by nlinarith [le_abs_self T])
 
@@ -357,10 +361,11 @@ theorem tendsto_rightEvolution {ι : Type*} {l : Filter ι} {a : ι → ℝ → 
     (I := I) (G := G) hU (t - s)
   filter_upwards [ha, Metric.tendstoUniformlyOn_iff.1 h (δ / (|C| + 1)) (by positivity)]
     with i hi hiδ
+  have hd (u : ℝ) := hasMFDerivAt_inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField
+    (I := I) (G := G) (ha₀.hasMFDerivAt_rightEvolution s u) (hi.hasMFDerivAt_rightEvolution s u)
   refine hδU (fun u ↦ Lie.adjointContinuousLinearMap (I := I) (e u)⁻¹ (a i u - a₀ u))
     (fun u ↦ (e u)⁻¹ * rightEvolution I G (a i) s u) s t le_rfl (by simp [e])
-    (fun u _ ↦ hasMFDerivAt_inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField
-      (ha₀.hasMFDerivAt_rightEvolution s u) (hi.hasMFDerivAt_rightEvolution s u))
+    (fun u _ ↦ (hd u).continuousAt.continuousWithinAt) (fun u _ ↦ hd u)
     (.of_forall fun u hu ↦ ?_) t (right_mem_Icc.2 hst)
   have h₁ : ‖a i u - a₀ u‖ ≤ δ / (|C| + 1) := by
     simpa [dist_eq_norm, norm_sub_rev] using (hiδ u hu).le
