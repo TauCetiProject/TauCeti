@@ -219,6 +219,7 @@ theorem coe_cartanInvolution {n : ℕ} (g : lorentzGroup n) :
   (rfl)
 
 /-- `θ(g) = J g J`. -/
+@[simp]
 theorem coe_cartanInvolution_eq_mul_mul {n : ℕ} (g : lorentzGroup n) :
     (cartanInvolution n g : SpecialLinearGroup (Fin (n + 1)) ℝ).val =
       lorentzMatrix n * (g : SpecialLinearGroup (Fin (n + 1)) ℝ).val * lorentzMatrix n := by
