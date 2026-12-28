@@ -7,18 +7,15 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
 import Mathlib.Analysis.Complex.AbsMax
-import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
-import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.EulerTransformation
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Transformations
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.SolutionPairs.Basic
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.SolutionPairs.Connection
 import TauCeti.Analysis.SpecialFunctions.Pow.Inversion
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ComplexLevelSet
 
 /-!
 # Connection formulas of the Gauss function on the cut plane
@@ -75,183 +72,6 @@ namespace Complex
 
 variable {a b c z : ℂ}
 
-/-! ### The connection formula at `1` on the unit disks -/
-
-/-- The function `w ↦ 𝐅(a, b; c; 1 - w)` is differentiable for `‖1 - w‖ < 1`. -/
-private theorem hasDerivAt_regularizedGaussHGFun_one_sub (a b c : ℂ) (hz : ‖1 - z‖ < 1) :
-    HasDerivAt (fun w => regularizedGaussHGFun a b c (1 - w))
-      (-(a * b * regularizedGaussHGFun (a + 1) (b + 1) (c + 1) (1 - z))) z :=
-  (hasDerivAt_regularizedGaussHGFun a b c hz).comp_const_sub 1 z
-
-/-- The value at `0` of the series `𝐅(a, b; c; ·)` as the limit of `𝐅(a, b; c; 1 - z)` at
-`z = 1`. -/
-private theorem tendsto_regularizedGaussHGFun_one_sub (a b c : ℂ) :
-    Tendsto (fun z => regularizedGaussHGFun a b c (1 - z)) (𝓝 1) (𝓝 (Gamma c)⁻¹) := by
-  have h : ContinuousAt (fun z => regularizedGaussHGFun a b c (1 - z)) 1 :=
-    (hasDerivAt_regularizedGaussHGFun_one_sub a b c (by simp)).continuousAt
-  simpa [ContinuousAt] using h
-
-/-- The lens where both unit disks about `0` and `1` overlap. -/
-private noncomputable abbrev lens : Set ℂ := Metric.ball 0 1 ∩ Metric.ball 1 1
-
-private theorem mem_lens_iff : z ∈ lens ↔ ‖z‖ < 1 ∧ ‖1 - z‖ < 1 := by
-  rw [mem_inter_iff, mem_ball_zero_iff, Metric.mem_ball', dist_eq_norm]
-
-private theorem nhdsWithin_lens : 𝓝[lens] (1 : ℂ) = 𝓝[Metric.ball 0 1] 1 :=
-  nhdsWithin_inter_of_mem' (mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds _ one_pos))
-
-private theorem nhdsWithin_lens_neBot : (𝓝[lens] (1 : ℂ)).NeBot := by
-  rw [nhdsWithin_lens, ← mem_closure_iff_nhdsWithin_neBot, closure_ball _ one_ne_zero]
-  simp
-
-/-- The representation of `𝐅(a, b; c; ·)` on the lens by the two solutions at `1`, with
-coefficients `A` and `B`. -/
-private def IsConnection (a b c A B : ℂ) : Prop :=
-  ∀ z ∈ lens, regularizedGaussHGFun a b c z =
-    A * regularizedGaussHGFun a b (a + b - c + 1) (1 - z) +
-      B * ((1 - z) ^ (c - a - b) * regularizedGaussHGFun (c - a) (c - b) (c - a - b + 1) (1 - z))
-
-/-- The first coefficient, from the limit at `z = 1`. -/
-private theorem IsConnection.left {A B : ℂ} (h : IsConnection a b c A B)
-    (h₀ : 0 < (c - a - b).re) :
-    A * (Gamma (1 - (c - a - b)))⁻¹ =
-      Gamma (c - a - b) / (Gamma (c - a) * Gamma (c - b)) := by
-  have := nhdsWithin_lens_neBot
-  have hF := tendsto_regularizedGaussHGFun_nhdsWithin_ball_one (a := a) (b := b) (c := c)
-    (by simp only [sub_re, add_re] at h₀ ⊢; linarith)
-  rw [← nhdsWithin_lens] at hF
-  have h1z : Tendsto (fun z : ℂ => 1 - z) (𝓝 1) (𝓝 0) := by
-    simpa using (tendsto_const_nhds (x := (1 : ℂ))).sub (tendsto_id (α := ℂ) (x := 𝓝 1))
-  have hR := (((tendsto_regularizedGaussHGFun_one_sub a b (a + b - c + 1)).const_mul A).add
-    ((((tendsto_cpow_nhds_zero h₀).comp h1z).mul
-      (tendsto_regularizedGaussHGFun_one_sub (c - a) (c - b) (c - a - b + 1))).const_mul
-        B)).mono_left (nhdsWithin_le_nhds (s := lens))
-  have hparam : a + b - c + 1 = 1 - (c - a - b) := by ring
-  rw [zero_mul, mul_zero, add_zero, hparam] at hR
-  refine tendsto_nhds_unique (hR.congr' ?_) hF
-  filter_upwards [self_mem_nhdsWithin] with z hz
-  rw [h z hz, hparam, Function.comp_apply]
-
-/-- The derivative of the representation, multiplied by `(1 - z) ^ (1 - (c - a - b))`. -/
-private theorem IsConnection.deriv {A B : ℂ} (h : IsConnection a b c A B) (hz : z ∈ lens) :
-    a * b * regularizedGaussHGFun (c - a) (c - b) (c + 1) z =
-      A * ((1 - z) ^ (1 - (c - a - b)) *
-        -(a * b * regularizedGaussHGFun (a + 1) (b + 1) (a + b - c + 1 + 1) (1 - z))) +
-      B * (-((c - a - b) * regularizedGaussHGFun (c - a) (c - b) (c - a - b + 1) (1 - z)) +
-        (1 - z) * -((c - a) * (c - b) *
-          regularizedGaussHGFun (c - a + 1) (c - b + 1) (c - a - b + 1 + 1) (1 - z))) := by
-  obtain ⟨hz₀, hz₁⟩ := mem_lens_iff.mp hz
-  have hs := one_sub_mem_slitPlane_of_norm_lt_one hz₀
-  have hne := slitPlane_ne_zero hs
-  have hR := ((hasDerivAt_regularizedGaussHGFun_one_sub a b (a + b - c + 1) hz₁).const_mul A).add
-    (((((hasDerivAt_id z).const_sub 1).cpow_const (c := c - a - b) hs).mul
-      (hasDerivAt_regularizedGaussHGFun_one_sub (c - a) (c - b) (c - a - b + 1) hz₁)).const_mul B)
-  have hL := (hasDerivAt_regularizedGaussHGFun a b c hz₀).unique (hR.congr_of_eventuallyEq
-    (by filter_upwards [(Metric.isOpen_ball.inter Metric.isOpen_ball).mem_nhds hz] with w hw
-        using h w hw))
-  rw [regularizedGaussHGFun_euler (a + 1) (b + 1) (c + 1) hz₀] at hL
-  simp only [add_sub_add_right_eq_sub, show c - a - (b + 1) = c - a - b - 1 by ring] at hL
-  have e₁ : (1 - z) ^ (1 - (c - a - b)) * (1 - z) ^ (c - a - b - 1) = 1 := by
-    rw [← cpow_add _ _ hne, sub_add_sub_cancel, sub_self, cpow_zero]
-  have e₂ : (1 - z) ^ (1 - (c - a - b)) * (1 - z) ^ (c - a - b) = 1 - z := by
-    rw [← cpow_add _ _ hne, sub_add_cancel, cpow_one]
-  simp only [id] at hL
-  linear_combination (1 - z) ^ (1 - (c - a - b)) * hL -
-    (a * b * regularizedGaussHGFun (c - a) (c - b) (c + 1) z +
-      B * (c - a - b) * regularizedGaussHGFun (c - a) (c - b) (c - a - b + 1) (1 - z)) * e₁ -
-    B * ((c - a) * (c - b) *
-      regularizedGaussHGFun (c - a + 1) (c - b + 1) (c - a - b + 1 + 1) (1 - z)) * e₂
-
-/-- The second coefficient, from the limit of the derivative at `z = 1`. -/
-private theorem IsConnection.right {A B : ℂ} (h : IsConnection a b c A B)
-    (h₁ : (c - a - b).re < 1) :
-    B * (Gamma (c - a - b))⁻¹ = -(Gamma (1 - (c - a - b)) * (Gamma a * Gamma b)⁻¹) := by
-  have := nhdsWithin_lens_neBot
-  have hF := (tendsto_regularizedGaussHGFun_nhdsWithin_ball_one (a := c - a) (b := c - b)
-    (c := c + 1) (by simp only [sub_re, add_re, one_re] at h₁ ⊢; linarith)).const_mul (a * b)
-  rw [← nhdsWithin_lens, show c + 1 - (c - a) - (c - b) = 1 - (c - a - b) by ring,
-    show c + 1 - (c - a) = a + 1 by ring, show c + 1 - (c - b) = b + 1 by ring] at hF
-  have h1z : Tendsto (fun z : ℂ => 1 - z) (𝓝 1) (𝓝 0) := by
-    simpa using (tendsto_const_nhds (x := (1 : ℂ))).sub (tendsto_id (α := ℂ) (x := 𝓝 1))
-  have hp := (tendsto_cpow_nhds_zero (s := 1 - (c - a - b)) (by simpa using h₁)).comp h1z
-  have hR := (((hp.mul ((tendsto_regularizedGaussHGFun_one_sub (a + 1) (b + 1)
-      (a + b - c + 1 + 1)).const_mul (a * b)).neg).const_mul A).add
-    ((((tendsto_regularizedGaussHGFun_one_sub (c - a) (c - b) (c - a - b + 1)).const_mul
-      (c - a - b)).neg.add (h1z.mul ((tendsto_regularizedGaussHGFun_one_sub (c - a + 1) (c - b + 1)
-        (c - a - b + 1 + 1)).const_mul ((c - a) * (c - b))).neg)).const_mul B)).mono_left
-      (nhdsWithin_le_nhds (s := lens))
-  have hlim := tendsto_nhds_unique (hR.congr' (by
-    filter_upwards [self_mem_nhdsWithin] with z hz using (h.deriv hz).symm)) hF
-  have hs := one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (c - a - b)
-  have ha := one_div_Gamma_eq_self_mul_one_div_Gamma_add_one a
-  have hb := one_div_Gamma_eq_self_mul_one_div_Gamma_add_one b
-  rw [hs, mul_inv, ha, hb]
-  rw [div_eq_mul_inv, mul_inv] at hlim
-  linear_combination -hlim
-
-/-- The connection formula on the lens for `0 < re (c - a - b) < 1`. -/
-private theorem regularizedGaussHGFun_connection_one_of_re (hz : z ∈ lens)
-    (h₀ : 0 < (c - a - b).re) (h₁ : (c - a - b).re < 1) :
-    sin (π * (c - a - b)) / π * regularizedGaussHGFun a b c z =
-      (Gamma (c - a) * Gamma (c - b))⁻¹ * regularizedGaussHGFun a b (a + b - c + 1) (1 - z) -
-        (1 - z) ^ (c - a - b) * (Gamma a * Gamma b)⁻¹ *
-          regularizedGaussHGFun (c - a) (c - b) (c - a - b + 1) (1 - z) := by
-  have hint (n : ℤ) : c - a - b ≠ n := fun hn => by
-    rw [hn, intCast_re] at h₀ h₁
-    have : 0 < n ∧ n < 1 := ⟨by exact_mod_cast h₀, by exact_mod_cast h₁⟩
-    omega
-  obtain ⟨A, B, hAB⟩ :=
-    (Metric.isOpen_ball.inter Metric.isOpen_ball :
-      IsOpen lens).exists_eq_mul_add_mul_regularizedGaussHGFun_one_sub_of_hypergeometricEquation
-      ((convex_ball 0 1).inter (convex_ball 1 1)).isPreconnected
-      (fun w hw => ⟨one_sub_mem_slitPlane_of_norm_lt_one (mem_lens_iff.mp hw).1,
-        (mem_lens_iff.mp hw).2⟩) hint
-      (fun w hw => (analyticAt_regularizedGaussHGFun a b c
-        (mem_lens_iff.mp hw).1).differentiableAt.differentiableWithinAt)
-      (fun w hw => regularizedGaussHGFun_ode a b c (mem_lens_iff.mp hw).1)
-  have hA := IsConnection.left hAB h₀
-  have hB := IsConnection.right hAB h₁
-  have hΓ₀ : Gamma (c - a - b) ≠ 0 := Gamma_ne_zero_of_re_pos h₀
-  have hΓ₁ : Gamma (1 - (c - a - b)) ≠ 0 := Gamma_ne_zero_of_re_pos (by simpa using h₁)
-  rw [mul_inv_eq_iff_eq_mul₀ hΓ₁, div_eq_mul_inv] at hA
-  rw [mul_inv_eq_iff_eq_mul₀ hΓ₀] at hB
-  rw [hAB z hz, hA, hB, ← inv_Gamma_mul_inv_Gamma_one_sub]
-  field_simp
-  ring
-
-/-- **DLMF 15.8.4** for the series: for all complex `a`, `b`, `c` and `‖z‖ < 1`, `‖1 - z‖ < 1`,
-the function `𝐅(a, b; c; z)` times `sin (π (c - a - b)) / π` is a combination of two functions of
-`1 - z`. -/
-theorem regularizedGaussHGFun_connection_one (a b c : ℂ) (hz : ‖z‖ < 1) (hz₁ : ‖1 - z‖ < 1) :
-    sin (π * (c - a - b)) / π * regularizedGaussHGFun a b c z =
-      (Gamma (c - a) * Gamma (c - b))⁻¹ * regularizedGaussHGFun a b (a + b - c + 1) (1 - z) -
-        (1 - z) ^ (c - a - b) * (Gamma a * Gamma b)⁻¹ *
-          regularizedGaussHGFun (c - a) (c - b) (c - a - b + 1) (1 - z) := by
-  have hne : 1 - z ≠ 0 := slitPlane_ne_zero (one_sub_mem_slitPlane_of_norm_lt_one hz)
-  have hΓ (d : ℂ) : Differentiable ℂ fun c => (Gamma (c - d))⁻¹ :=
-    differentiable_one_div_Gamma.comp (differentiable_id.sub_const d)
-  have hf : Differentiable ℂ fun c => sin (π * (c - a - b)) / π * regularizedGaussHGFun a b c z :=
-    Differentiable.mul (by fun_prop) (Differentiable.regularizedGaussHGFun (by fun_prop)
-      (by fun_prop) (by fun_prop) (by fun_prop) fun _ => hz)
-  have hg : Differentiable ℂ fun c => (Gamma (c - a) * Gamma (c - b))⁻¹ *
-      regularizedGaussHGFun a b (a + b - c + 1) (1 - z) -
-        (1 - z) ^ (c - a - b) * (Gamma a * Gamma b)⁻¹ *
-          regularizedGaussHGFun (c - a) (c - b) (c - a - b + 1) (1 - z) := by
-    simp only [mul_inv]
-    refine (((hΓ a).mul (hΓ b)).mul (Differentiable.regularizedGaussHGFun (by fun_prop)
-      (by fun_prop) (by fun_prop) (by fun_prop) fun _ => hz₁)).sub
-      (Differentiable.mul (Differentiable.mul_const (fun c => ?_) _)
-        (Differentiable.regularizedGaussHGFun (by fun_prop) (by fun_prop) (by fun_prop)
-          (by fun_prop) fun _ => hz₁))
-    exact DifferentiableAt.const_cpow (by fun_prop) (Or.inl hne)
-  refine congrFun ((analyticOnNhd_univ_iff_differentiable.mpr hf).eq_of_eventuallyEq
-    (analyticOnNhd_univ_iff_differentiable.mpr hg) (z₀ := a + b + 1 / 2) ?_) c
-  have hcont : Continuous fun c : ℂ => (c - a - b).re := by fun_prop
-  have hhalf : a + b + 1 / 2 - a - b = 1 / 2 := by ring
-  filter_upwards [hcont.continuousAt.eventually_const_lt (u := 0) (by simp only [hhalf]; norm_num),
-    hcont.continuousAt.eventually_lt_const (u := 1) (by simp only [hhalf]; norm_num)] with c h₀ h₁
-  exact regularizedGaussHGFun_connection_one_of_re (mem_lens_iff.mpr ⟨hz, hz₁⟩) h₀ h₁
-
 /-! ### The connection formulas on the cut plane -/
 
 /-- **DLMF 15.8.4**: for all complex `a`, `b`, `c` and for `z` and `1 - z` in the slit plane, the
@@ -282,7 +102,7 @@ theorem regularizedGaussHypergeometric_connection_one (a b c : ℂ) {z : ℂ} (h
       (((h1.cpow analyticAt_const hw.2).mul analyticAt_const).mul (hF _ _ _))
   refine eqOn_slitPlane_inter_setOf_one_sub_mem_slitPlane_of_eqOn_ball_inter_ball hf hg
     (fun w hw => ?_) ⟨hz₀, hz₁⟩
-  obtain ⟨hw, hw₁⟩ := mem_lens_iff.mp hw
+  obtain ⟨hw, hw₁⟩ := mem_ball_zero_inter_ball_one_iff.mp hw
   simp only [regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ hw,
     regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ hw₁]
   exact regularizedGaussHGFun_connection_one a b c hw hw₁
@@ -365,8 +185,9 @@ theorem regularizedGaussHypergeometric_connection_infty (a b c : ℂ) {z : ℂ}
 
 /-! ### The jump across the cut -/
 
-/-- The jump `𝐅(a, b; c; 1 + w) - 𝐅(a, b; c; 1 + w')` from the connection formula at `1`, with the
-powers of `-w` and `-w'` written through those of `w` and `w'`. -/
+/-- For `y > 0` and nonintegral `c - a - b`, the connection formula extends the difference
+of the values at `1 + y ± ε i` from `ε > 0` to `ε = 0` by taking `w = y + ε i` and
+`w' = y - ε i`. At zero this extension can be nonzero even though the arguments coincide. -/
 private noncomputable def jump (a b c w w' : ℂ) : ℂ :=
   π / sin (π * (c - a - b)) *
     ((Gamma (c - a) * Gamma (c - b))⁻¹ *
@@ -377,10 +198,6 @@ private noncomputable def jump (a b c w w' : ℂ) : ℂ :=
             regularizedGaussHypergeometric (c - a) (c - b) (c - a - b + 1) (-w) -
           exp ((c - a - b) * π * I) * w' ^ (c - a - b) *
             regularizedGaussHypergeometric (c - a) (c - b) (c - a - b + 1) (-w')))
-
-private theorem mem_slitPlane_pair_of_im_ne_zero {v : ℂ} (hv : v.im ≠ 0) :
-    v ∈ slitPlane ∧ 1 - v ∈ slitPlane := by
-  simp [mem_slitPlane_iff, hv]
 
 private theorem sub_eq_jump {w w' : ℂ} (hs : sin (π * (c - a - b)) ≠ 0) (hw : 0 < w.im)
     (hw' : w'.im < 0) :
@@ -409,8 +226,8 @@ private theorem jump_self (hs : sin (π * (c - a - b)) ≠ 0) (w : ℂ) :
     regularizedGaussHypergeometric (c - a) (c - b) (c - a - b + 1) (-w) *
     (exp (-((c - a - b) * π * I)) - exp ((c - a - b) * π * I))) * I_sq
 
-/-- For `y > 0`, the jump at `y ± ε i` is jointly continuous in `c` and `ε` where
-`c - a - b` is not an integer. -/
+/-- For `y > 0`, the extension of the branch difference is jointly continuous in `c` and
+real `ε`, including at `ε = 0`, wherever `c - a - b` is nonintegral. -/
 private theorem continuousOn_jump (a b : ℂ) {y : ℝ} (hy : 0 < y) :
     ContinuousOn (fun p : ℝ × ℂ => jump a b p.2 (y + p.1 * I) (y - p.1 * I))
       {p | sin (π * (p.2 - a - b)) ≠ 0} := by
@@ -451,21 +268,6 @@ private theorem continuousOn_jump (a b : ℂ) {y : ℝ} (hy : 0 < y) :
       (continuousAt_const.mul (((he₁.continuousAt.mul (hpow hc₁ hr₁)).mul (hQ hc₁ hr₁)).sub
         ((he₂.continuousAt.mul (hpow hc₂ hr₂)).mul (hQ hc₂ hr₂)))))).continuousWithinAt
 
-/-- About every `c` there is a circle of positive radius on which `c' - a - b` is never
-an integer. -/
-private theorem exists_sphere_sin_ne_zero (a b c : ℂ) :
-    ∃ r > 0, ∀ c' ∈ Metric.sphere c r, sin (π * (c' - a - b)) ≠ 0 := by
-  obtain ⟨r, hr, hr₀, -⟩ := ((Set.countable_range fun n : ℤ => dist (a + b + n) c).dense_compl
-    ℝ).exists_between one_pos
-  refine ⟨r, hr₀, fun c' hc' hs => hr ?_⟩
-  obtain ⟨n, hn⟩ := sin_eq_zero_iff.mp hs
-  refine ⟨n, ?_⟩
-  rw [← Metric.mem_sphere.mp hc']
-  simp only
-  congr 1
-  apply mul_left_cancel₀ (show (π : ℂ) ≠ 0 by simp)
-  linear_combination -hn
-
 /-- **The jump across the cut** (DLMF 15.2.3): for all complex `a`, `b`, `c` and real `x > 1`, the
 difference `𝐅(a, b; c; x + i ε) - 𝐅(a, b; c; x - i ε)` tends to
 `(2 π i / (Γ(a) Γ(b))) (x - 1)^{c - a - b} 𝐅(c - a, c - b; c - a - b + 1; 1 - x)` as `ε → 0⁺`. -/
@@ -476,7 +278,8 @@ theorem tendsto_regularizedGaussHypergeometric_jump (a b c : ℂ) {x : ℝ} (hx 
         regularizedGaussHypergeometric (c - a) (c - b) (c - a - b + 1) (1 - x))) := by
   have hy : 0 < x - 1 := sub_pos.mpr hx
   have hy₀ : (x : ℂ) - 1 ≠ 0 := by exact_mod_cast hy.ne'
-  obtain ⟨r, hr, hs⟩ := exists_sphere_sin_ne_zero a b c
+  obtain ⟨r, hr, hs⟩ := exists_sphere_sin_pi_mul_sub_ne_zero (a + b) c
+  simp only [sub_add_eq_sub_sub] at hs
   rw [Metric.tendsto_nhds]
   intro δ hδ
   obtain ⟨v, hv, hJ⟩ := (isCompact_sphere c r).mem_uniformity_of_prod (s := univ) (q := (0 : ℝ))

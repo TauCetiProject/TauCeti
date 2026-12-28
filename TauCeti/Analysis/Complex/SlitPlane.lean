@@ -836,6 +836,30 @@ theorem isPreconnected_slitPlane_inter_setOf_one_sub_mem_slitPlane :
       ⟨by norm_num [mem_slitPlane_iff], by norm_num [mem_slitPlane_iff]⟩
     |>.isConnected.isPreconnected
 
+open scoped Topology
+
+/-- Every nonreal point lies in the plane cut along both real rays. -/
+theorem mem_slitPlane_pair_of_im_ne_zero {v : ℂ} (hv : v.im ≠ 0) :
+    v ∈ slitPlane ∧ 1 - v ∈ slitPlane := by
+  simp [mem_slitPlane_iff, hv]
+
+/-- Membership in the intersection of the unit disks about `0` and `1`. -/
+theorem mem_ball_zero_inter_ball_one_iff {z : ℂ} :
+    z ∈ Metric.ball 0 1 ∩ Metric.ball 1 1 ↔ ‖z‖ < 1 ∧ ‖1 - z‖ < 1 := by
+  rw [Set.mem_inter_iff, mem_ball_zero_iff, Metric.mem_ball', dist_eq_norm]
+
+/-- Near `1`, intersecting the unit disk about `0` with the one about `1` has no effect. -/
+theorem nhdsWithin_ball_zero_inter_ball_one :
+    𝓝[Metric.ball 0 1 ∩ Metric.ball 1 1] (1 : ℂ) = 𝓝[Metric.ball 0 1] 1 :=
+  nhdsWithin_inter_of_mem' (mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds _ one_pos))
+
+/-- The two open unit disks about `0` and `1` overlap arbitrarily close to `1`. -/
+theorem nhdsWithin_ball_zero_inter_ball_one_neBot :
+    (𝓝[Metric.ball 0 1 ∩ Metric.ball 1 1] (1 : ℂ)).NeBot := by
+  rw [nhdsWithin_ball_zero_inter_ball_one, ← mem_closure_iff_nhdsWithin_neBot,
+    closure_ball _ one_ne_zero]
+  simp
+
 /-- Two functions analytic on the plane cut along `(-∞, 0]` and `[1, ∞)` agree there if they
 agree on the intersection of the open unit disks centered at `0` and `1`. -/
 theorem eqOn_slitPlane_inter_setOf_one_sub_mem_slitPlane_of_eqOn_ball_inter_ball
