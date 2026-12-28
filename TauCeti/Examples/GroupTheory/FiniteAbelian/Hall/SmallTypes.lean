@@ -58,11 +58,9 @@ private theorem eq_of_fst_eq_two {A : FinAbPGroupClass} (h : A.1 = 2) :
     A = ⟨2, .indiscrete 2⟩ ∨ A = columnClass 2 := by
   obtain ⟨n, μ⟩ := A
   subst h
-  refine μ.sort_parts_two.imp (fun h ↦ sigmaPartition_ext ?_) fun h ↦ sigmaPartition_ext ?_
-  all_goals
-    rw [← Multiset.sort_eq μ.parts (· ≥ ·), h]
-    simp
-  rfl
+  have hμ := mem_univ μ
+  rw [Nat.Partition.univ_two, mem_insert, mem_singleton] at hμ
+  exact hμ.imp (congrArg _) fun h ↦ by rw [h, columnClass_def]
 
 /-- The classes of size `3` are `(3)`, `(2, 1)` and `(1, 1, 1)`. -/
 private theorem eq_of_fst_eq_three {A : FinAbPGroupClass} (h : A.1 = 3) :

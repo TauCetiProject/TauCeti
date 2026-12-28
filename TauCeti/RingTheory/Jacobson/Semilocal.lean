@@ -9,8 +9,8 @@ public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import TauCeti.RingTheory.Jacobson.MulOpposite
 public import TauCeti.RingTheory.LocalRing.Residue
 public import TauCeti.RingTheory.TwoSidedIdeal.Quotient
-import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Ideal.Quotient.Semilocal
+import TauCeti.RingTheory.Jacobson.Integral
 import TauCeti.RingTheory.Jacobson.Quotient
 
 /-!
@@ -163,7 +163,7 @@ theorem jacobson_le_iff_isMaximal_of_isIntegral (R : Type u) {S : Type v} [CommR
   refine ⟨fun h ↦ ?_, fun h ↦ haveI := h; Ring.jacobson_le_of_isMaximal Q⟩
   exact Ideal.isMaximal_of_isIntegral_of_isMaximal_under Q
     ((jacobson_le_iff_isMaximal_of_isPrime R _).mp fun r hr ↦
-      h (Ideal.map_le_ringJacobson_of_isIntegral le_rfl (Ideal.mem_map_of_mem _ hr)))
+      h (Ring.algebraMap_mem_jacobson hr))
 
 /-- **A commutative ring is semilocal exactly when it has finitely many maximal ideals** (Lam,
 Proposition (20.2)), matching the convention `Finite (MaximalSpectrum R)` of commutative algebra
