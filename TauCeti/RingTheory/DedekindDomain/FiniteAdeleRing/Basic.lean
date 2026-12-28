@@ -341,6 +341,12 @@ variable (R K) in
 theorem sIntegralAdeles_mono : Monotone (sIntegralAdeles R K) :=
   fun _ _ hST _ ha v hv ↦ ha v fun hvS ↦ hv (hST hvS)
 
+variable (R K) in
+/-- Every integral finite adele is `S`-integral for any set `S` of finite places. -/
+theorem integralAdeles_le_sIntegralAdeles (S : Set (HeightOneSpectrum R)) :
+    integralAdeles R K ≤ sIntegralAdeles R K S :=
+  sIntegralAdeles_empty R K ▸ sIntegralAdeles_mono R K (Set.empty_subset S)
+
 /-- **The restricted-product condition, in terms of `S`-integral adeles.** A finite adele is
 `S`-integral exactly when `S` contains the finitely many places
 (`IsDedekindDomain.FiniteAdeleRing.finite_valued_one_lt`) at which it is not integral. -/
@@ -695,8 +701,7 @@ theorem closure_image_algebraMap_integer (S : Set (HeightOneSpectrum R)) :
   refine mem_closure_iff_nhds.mpr fun U hU ↦ ?_
   obtain ⟨x, hxU, hx⟩ := exists_algebraMap_mem_and_sub_mem_integralAdeles a hU
   -- `x` differs from `a` by an integral finite adele, so it is integral outside `S`
-  have hxS := add_mem (sIntegralAdeles_mono R K (Set.empty_subset S)
-    ((sIntegralAdeles_empty R K).ge hx)) ha
+  have hxS := add_mem (integralAdeles_le_sIntegralAdeles R K S hx) ha
   rw [sub_add_cancel, algebraMap_mem_sIntegralAdeles_iff] at hxS
   exact ⟨_, hxU, x, hxS, rfl⟩
 

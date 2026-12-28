@@ -163,8 +163,8 @@ theorem isBoundedCombination_pairWeilRep_ofFinite_schrodingerOp_integralBoxResid
       Units.val_inv_eq_inv_val, map_mul, map_inv₀, norm_mul, norm_inv, ← RingEquiv.coe_toRingHom,
       h1, h2, inv_one, mul_one, le_rfl]
   have hd_mem : star (d : 𝔸ᶠ[E]) ∈ sIntegralAdeles (𝓞 E) E {w | (q : 𝓞 E) ∈ w.asIdeal} :=
-    sIntegralAdeles_mono (𝓞 E) E (Set.empty_subset _)
-      (by rw [sIntegralAdeles_empty]; exact IsCMField.star_mem_integralAdeles_iff.mpr d.property)
+    integralAdeles_le_sIntegralAdeles (𝓞 E) E _
+      (IsCMField.star_mem_integralAdeles_iff.mpr d.property)
   have hdatum := W.isBoundedCombination_schrodingerOp_dataVacuum (s := pairSigns s' s) τ hc hN hg₀
     hd hΨ hB
   have hmoved :=

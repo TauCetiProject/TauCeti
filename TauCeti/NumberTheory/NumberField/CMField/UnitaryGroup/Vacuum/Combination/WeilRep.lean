@@ -147,8 +147,8 @@ theorem isBoundedCombination_dataWeilRep_ofFinite_of_mem_integralOn {κ : Type*}
       ← Matrix.mulVec_smul]
     refine Matrix.mulVec_apply_mem hgM (fun j ↦ ?_) i
     rw [Pi.smul_apply, smul_eq_mul, Pi.add_apply, mul_add]
-    exact add_mem (hx j) (mul_mem hd (sIntegralAdeles_mono (𝓞 E) E (Set.empty_subset _)
-      (by rw [sIntegralAdeles_empty]; exact mem_piIntegralAdeles.mp hz j)))
+    exact add_mem (hx j) (mul_mem hd
+      (integralAdeles_le_sIntegralAdeles (𝓞 E) E _ (mem_piIntegralAdeles.mp hz j)))
   have hden : (1 : ℂ) * (W.finMultiplier (g : GL n 𝔸ᶠ[E]) /
       finiteAdelicUnitaryGroup.relIndexLattice g) ∈ integralAway q := by
     rw [one_mul, ← W.inv_finMultiplier_coe_inv, mem_integralAway_iff]

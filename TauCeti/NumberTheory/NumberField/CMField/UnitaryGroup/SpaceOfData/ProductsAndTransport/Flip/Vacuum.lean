@@ -88,8 +88,7 @@ theorem exists_boxProd_pairFlip_finHeisenbergOp_eq_smul
         ring
       rw [hprod]
       have hc_mem : -((c : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) ∈ sIntegralAdeles (𝓞 E) E T :=
-        sIntegralAdeles_mono (𝓞 E) E (Set.empty_subset _)
-          (by rw [sIntegralAdeles_empty]; exact neg_mem (c : integralAdeles (𝓞 E) E).property)
+        integralAdeles_le_sIntegralAdeles (𝓞 E) E T (neg_mem (c : integralAdeles (𝓞 E) E).property)
       have ht₁' : star (star d * t₁ (l, a)) ∈ sIntegralAdeles (𝓞 E) E T :=
         star_mem_sIntegralAdeles_iff.mpr (by rw [hT]; exact ht₁ (l, a))
       exact mul_mem hc_mem ht₁'
