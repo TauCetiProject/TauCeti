@@ -179,9 +179,20 @@ leaves. -/
 private theorem finite_and_coeff_pow (h1 : 1 ∉ S) (R : Type*) [Semiring R] (k m : ℕ) :
     Finite (leafSForests S k m) ∧
       coeff m ((mk fun i ↦ (Nat.card (leafSTrees S i) : R)) ^ k) =
-        Nat.card (leafSForests S k m) :=
-  CombinatorialClass.finite_and_coeff_pow_powerSeriesMk_natCard (·.IsSTree S) leafCount
-    (fun i ↦ (finite_leafSTrees h1 i).to_subtype) R k m
+        Nat.card (leafSForests S k m) := by
+  have eT (i : ℕ) : leafSTrees S i ≃ {t : PlaneTree Unit // t.IsSTree S ∧ t.leafCount = i} :=
+    Equiv.subtypeEquivRight fun _ ↦ mem_leafSTrees
+  have eF : leafSForests S k m ≃ {f : PlaneForest Unit //
+      f.length = k ∧ (∀ t ∈ f, t.IsSTree S) ∧ (f.map leafCount).sum = m} :=
+    Equiv.subtypeEquivRight fun _ ↦ mem_leafSForests
+  have hT : (fun i ↦ (Nat.card (leafSTrees S i) : R)) =
+      fun i ↦ (Nat.card {t : PlaneTree Unit // t.IsSTree S ∧ t.leafCount = i} : R) :=
+    funext fun i ↦ by rw [Nat.card_congr (eT i)]
+  obtain ⟨hfin, hcard⟩ := CombinatorialClass.finite_and_coeff_pow_powerSeriesMk_natCard
+    (·.IsSTree S) leafCount
+    (fun i ↦ have := (finite_leafSTrees h1 i).to_subtype; .of_equiv _ (eT i)) R k m
+  rw [hT, Nat.card_congr eF]
+  exact ⟨.of_equiv _ eF.symm, hcard⟩
 
 /-- If `1 ∉ S`, there are finitely many forests of `k` plane `S`-trees with `m` leaves. -/
 theorem finite_leafSForests (h1 : 1 ∉ S) (k m : ℕ) : (leafSForests S k m).Finite :=
@@ -266,8 +277,9 @@ variable {S} in
 /-- If `1 ∉ S`, the coefficient of `Xᵐ` in the `k`-th power of the leaf series is the number of
 forests of `k` plane `S`-trees with `m` leaves. -/
 theorem coeff_pow_sTreeLeafSeries (h1 : 1 ∉ S) (k m : ℕ) :
-    coeff m (sTreeLeafSeries R S ^ k) = Nat.card (leafSForests S k m) :=
-  (finite_and_coeff_pow h1 R k m).2
+    coeff m (sTreeLeafSeries R S ^ k) = Nat.card (leafSForests S k m) := by
+  rw [sTreeLeafSeries]
+  exact (finite_and_coeff_pow h1 R k m).2
 
 end Series
 
