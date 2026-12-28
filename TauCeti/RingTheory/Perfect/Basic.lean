@@ -44,6 +44,8 @@ roots relate to each other, the fact that `R` is reduced when `p` is prime, and 
   `((frobeniusEquiv R p).symm^[n]) x`.
 * `RingHom.map_iterateFrobeniusEquiv_symm`: ring homomorphisms between perfect rings commute with
   inverse iterated Frobenius.
+* `TauCeti.iterateFrobenius_comp_surjective`: every ring homomorphism to a perfect ring factors
+  through each power of its Frobenius.
 * `Subring.coe_iterateFrobeniusEquiv_symm`: coercion from a perfect subring commutes with
   inverse iterated Frobenius.
 * `TauCeti.iterateFrobeniusEquiv_symm_dvd_of_le`: deeper roots of `x` divide shallower ones.
@@ -197,6 +199,14 @@ theorem _root_.RingHom.map_iterateFrobeniusEquiv_symm {S : Type*} [CommSemiring 
     f ((iterateFrobeniusEquiv R p n).symm x) = (iterateFrobeniusEquiv S p n).symm (f x) := by
   rw [iterateFrobeniusEquiv_symm_apply_eq_iterate, iterateFrobeniusEquiv_symm_apply_eq_iterate,
     RingHom.map_iterate_frobeniusEquiv_symm]
+
+/-- Every ring homomorphism from `A` to a perfect ring `K` factors through the `n`-th power of the
+Frobenius of `K`. -/
+theorem iterateFrobenius_comp_surjective (A K : Type*) [NonAssocSemiring A] [CommSemiring K]
+    (p : ℕ) [ExpChar K p] [PerfectRing K p] (n : ℕ) :
+    Function.Surjective fun ψ : A →+* K ↦ (iterateFrobenius K p n).comp ψ := fun ψ ↦
+  ⟨((iterateFrobeniusEquiv K p n).symm : K →+* K).comp ψ,
+    RingHom.ext fun x ↦ (iterateFrobeniusEquiv K p n).apply_symm_apply (ψ x)⟩
 
 /-- Coercion from a perfect subring commutes with taking `p ^ n`-th roots. -/
 @[simp, norm_cast]

@@ -10,9 +10,11 @@ public import TauCeti.RingTheory.AffineGrassmannian.Lattice.RelativePosition
 public import TauCeti.RingTheory.WittVector.TypeLocus
 import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 import TauCeti.Algebra.Order.BigOperators.Sum.Min
+import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.Spectrum.Prime.RingHom
 import TauCeti.RingTheory.WittVector.FractionRing
+import TauCeti.RingTheory.WittVector.Frobenius.Basic
 import TauCeti.RingTheory.WittVector.MapEquiv
 
 /-!
@@ -67,6 +69,13 @@ of the ideals of those `ν`.
 * `TauCeti.AffineGrassmannian.hasWittRelativePositionLE_standard_diagonal_iff`,
   `TauCeti.AffineGrassmannian.hasWittRelativePosition_standard_diagonal_iff`: the standard lattice
   and `diag(p^ν) W(A)^ι` over a nonzero ring with `p = 0`.
+* `TauCeti.AffineGrassmannian.HasWittRelativePositionLE.trans`,
+  `TauCeti.AffineGrassmannian.hasWittRelativePositionLE_of_chain`: bounds which are ordered the same
+  way add along a chain of lattices.
+* `TauCeti.AffineGrassmannian.hasWittRelativePositionLE_awayNatCastBaseChange_frobenius_pow_iff`,
+  `TauCeti.AffineGrassmannian.hasWittRelativePosition_awayNatCastBaseChange_frobenius_pow_iff`:
+  base change of both lattices along a power of the Witt vector Frobenius does not change their
+  relative position.
 
 ## References
 
@@ -219,7 +228,7 @@ def HasWittRelativePosition (μ : ι → ℤ)
       (Λ.awayNatCastBaseChange (WittVector.map φ)) (Λ'.awayNatCastBaseChange (WittVector.map φ))
 
 variable {μ μ' : ι → ℤ}
-  {Λ Λ' : ProjectiveLattice (WittVector p A) (Localization.Away (p : WittVector p A))
+  {Λ Λ' Λ'' : ProjectiveLattice (WittVector p A) (Localization.Away (p : WittVector p A))
     (ι → Localization.Away (p : WittVector p A))}
 
 /-- Unfolds `TauCeti.AffineGrassmannian.HasWittRelativePositionLE`. -/
@@ -247,6 +256,25 @@ theorem HasWittRelativePosition.hasWittRelativePositionLE (h : HasWittRelativePo
 theorem HasWittRelativePositionLE.mono (h : HasWittRelativePositionLE μ Λ Λ')
     (hμ : Majorizes μ μ') : HasWittRelativePositionLE μ' Λ Λ' :=
   fun _ _ _ _ φ ↦ (h φ).mono hμ
+
+/-- **Triangle inequality for relative positions.** The bounds on the relative positions of `Λ`,
+`Λ'` and of `Λ'`, `Λ''` add up to a bound for `Λ`, `Λ''` when they are ordered the same way. -/
+theorem HasWittRelativePositionLE.trans (h : HasWittRelativePositionLE μ Λ Λ')
+    (h' : HasWittRelativePositionLE μ' Λ' Λ'') (hμ : Monovary μ μ') :
+    HasWittRelativePositionLE (μ + μ') Λ Λ'' :=
+  fun _ _ _ _ φ ↦ (h φ).trans (h' φ) (WittVector.irreducible p) hμ
+
+/-- If the `j`-th step of a chain of lattices has relative position at most `μ j`, and the bounds
+are ordered the same way, then the end points are in relative position at most `∑ j, μ j`. -/
+theorem hasWittRelativePositionLE_of_chain {m : ℕ} {μ : Fin m → ι → ℤ}
+    {Λ : Fin (m + 1) → ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
+      (ι → Localization.Away (p : 𝕎 A))}
+    (h : ∀ j, HasWittRelativePositionLE (μ j) (Λ j.castSucc) (Λ j.succ))
+    (hμ : Pairwise fun i j ↦ Monovary (μ i) (μ j)) :
+    HasWittRelativePositionLE (∑ j, μ j) (Λ 0) (Λ (Fin.last m)) :=
+  fun _ _ _ _ φ ↦ hasRelativePositionLE_of_chain
+    (Λ := fun j ↦ (Λ j).awayNatCastBaseChange (WittVector.map φ)) (fun j ↦ h j φ)
+    (WittVector.irreducible p) hμ
 
 /-- The bound on the relative position is only defined up to permutation. -/
 @[simp]
@@ -329,6 +357,13 @@ theorem hasWittRelativePosition_zero_iff [PerfectRing A p] (hA : (p : A) = 0) :
   · exact (le_iff_forall_perfectField hA).mpr fun K _ _ _ φ ↦ (h φ).eq.ge
   · rintro rfl K _ _ _ φ
     exact (hasRelativePosition_zero_iff (Submonoid.powers (p : 𝕎 K))).mpr rfl
+
+/-- Over a perfect ring with `p = 0`, two lattices are in relative position at most zero exactly
+when they are equal. -/
+theorem hasWittRelativePositionLE_zero_iff [PerfectRing A p] (hA : (p : A) = 0) :
+    HasWittRelativePositionLE 0 Λ Λ' ↔ Λ = Λ' := by
+  simp only [← hasWittRelativePosition_zero_iff hA, hasWittRelativePositionLE_iff,
+    hasWittRelativePosition_iff, hasRelativePositionLE_zero_iff_hasRelativePosition_zero]
 
 section Uniqueness
 
@@ -434,6 +469,42 @@ theorem HasWittRelativePosition.awayNatCastBaseChange (h : HasWittRelativePositi
   simpa only [← awayNatCastBaseChange_comp, ← WittVector.map_comp] using h (φ.comp f)
 
 end BaseChange
+
+section Frobenius
+
+variable [FaithfulSMul (WittVector p A) (Localization.Away (p : WittVector p A))]
+
+/-- Base change along a power `φ ^ r` of the Witt vector Frobenius neither creates nor destroys a
+bound on the relative position: perfect fields have bijective Frobenius. -/
+@[simp]
+theorem hasWittRelativePositionLE_awayNatCastBaseChange_frobenius_pow_iff (r : ℕ) :
+    HasWittRelativePositionLE μ
+        (Λ.awayNatCastBaseChange ((WittVector.frobenius : 𝕎 A →+* 𝕎 A) ^ r))
+        (Λ'.awayNatCastBaseChange ((WittVector.frobenius : 𝕎 A →+* 𝕎 A) ^ r)) ↔
+      HasWittRelativePositionLE μ Λ Λ' := by
+  rw [hasWittRelativePositionLE_iff, hasWittRelativePositionLE_iff]
+  refine forall₄_congr fun K _ _ _ ↦
+    .trans ?_ (iterateFrobenius_comp_surjective A K p r).forall.symm
+  -- `W(φ_K ^ r ∘ ψ) = W(ψ) ∘ φ ^ r`, for the Frobenius `φ_K` of `K` and every `ψ : A → K`.
+  simp only [← awayNatCastBaseChange_comp, WittVector.map_comp, WittVector.map_comp_frobenius_pow,
+    ← WittVector.frobenius_pow_eq_map_iterateFrobenius]
+
+/-- Base change along a power `φ ^ r` of the Witt vector Frobenius does not change the relative
+position. -/
+@[simp]
+theorem hasWittRelativePosition_awayNatCastBaseChange_frobenius_pow_iff (r : ℕ) :
+    HasWittRelativePosition μ
+        (Λ.awayNatCastBaseChange ((WittVector.frobenius : 𝕎 A →+* 𝕎 A) ^ r))
+        (Λ'.awayNatCastBaseChange ((WittVector.frobenius : 𝕎 A →+* 𝕎 A) ^ r)) ↔
+      HasWittRelativePosition μ Λ Λ' := by
+  rw [hasWittRelativePosition_iff, hasWittRelativePosition_iff]
+  refine forall₄_congr fun K _ _ _ ↦
+    .trans ?_ (iterateFrobenius_comp_surjective A K p r).forall.symm
+  -- `W(φ_K ^ r ∘ ψ) = W(ψ) ∘ φ ^ r`, for the Frobenius `φ_K` of `K` and every `ψ : A → K`.
+  simp only [← awayNatCastBaseChange_comp, WittVector.map_comp, WittVector.map_comp_frobenius_pow,
+    ← WittVector.frobenius_pow_eq_map_iterateFrobenius]
+
+end Frobenius
 
 section Field
 
