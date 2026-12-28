@@ -84,7 +84,7 @@ variable {M : Type*} [AddCommGroup M] {B : LinearMap.BilinForm ℤ M} (s : Isotr
 /-! ### The reflection in `r` -/
 
 /-- The pairing with `-r` takes the value `2` on `r`, so it defines the reflection in `r`. -/
-private theorem neg_flip_restrict_reyeExtraRoot_self :
+theorem neg_flip_restrict_reyeExtraRoot_self :
     (-(B.restrict s.reyeLattice).flip s.reyeExtraRoot) s.reyeExtraRoot = 2 := by
   simp
 
@@ -93,6 +93,11 @@ private theorem neg_flip_restrict_reyeExtraRoot_self :
 `Module.reflection` in `r` along the pairing with `-r`. -/
 noncomputable def reyeExtraReflection : s.reyeLattice ≃ₗ[ℤ] s.reyeLattice :=
   Module.reflection s.neg_flip_restrict_reyeExtraRoot_self
+
+/-- The reflection in `r` is Mathlib's `Module.reflection` in `r` along the pairing with `-r`. -/
+theorem reyeExtraReflection_def :
+    s.reyeExtraReflection = Module.reflection s.neg_flip_restrict_reyeExtraRoot_self := by
+  rw [reyeExtraReflection]
 
 /-- **The reflection formula** `s_r(x) = x + (x · r) r`. -/
 @[simp]
@@ -122,11 +127,13 @@ theorem reyeExtraReflection_mem_isometryGroup :
   ring
 
 /-- The reflection in `r` fixes the roots `β₀, …, β₈`, which are orthogonal to `r`. -/
+@[simp]
 theorem reyeExtraReflection_reyeBasis_of_ne {i : Fin 10} (hi : i ≠ 9) :
     s.reyeExtraReflection (s.reyeBasis i) = s.reyeBasis i :=
   Subtype.ext (by simp [apply_reyeRoot_extraRoot, hi])
 
 /-- The reflection in `r` sends `β₉` to `β₉ - 2r`. -/
+@[simp]
 theorem reyeExtraReflection_reyeBasis_nine :
     s.reyeExtraReflection (s.reyeBasis 9) = s.reyeBasis 9 - (2 : ℤ) • s.reyeExtraRoot :=
   Subtype.ext (by simp [sub_eq_add_neg])
@@ -148,9 +155,6 @@ theorem orderOf_reyeExtraReflection_mul_reyeReflection_nine :
     simp
   have hgx : (-(B.restrict s.reyeLattice).flip (s.reyeBasis 9)) s.reyeExtraRoot = 2 := by
     simp [-reyeRoot_nine, apply_extraRoot_reyeRoot]
-  have hgy := s.neg_flip_restrict_reyeBasis_self 9
-  have hs9 : Module.reflection hgy = s.reyeReflection 9 :=
-    LinearEquiv.ext fun x ↦ Subtype.ext (by simp [Module.reflection_apply]; module)
   -- `r` and `β₉` are linearly independent: compare their coordinates `0` and `9`
   have hli : LinearIndependent ℤ ![s.reyeExtraRoot, s.reyeBasis 9] := by
     refine LinearIndependent.pair_iff.2 fun a b hab ↦ ?_
@@ -159,7 +163,7 @@ theorem orderOf_reyeExtraReflection_mul_reyeReflection_nine :
     simp [reyeBasis_repr_reyeExtraRoot] at h0 h9
     omega
   -- so `s_r` and `s_{β₉}` are two reflections with Cartan product `2 * 2 = 4`
-  rw [← hs9, reyeExtraReflection]
+  rw [reyeReflection_def, reyeExtraReflection_def]
   exact Module.orderOf_reflection_mul_reflection_eq_zero hli (c := 4)
     (by rw [hfy, hgx]; norm_num) le_rfl
 

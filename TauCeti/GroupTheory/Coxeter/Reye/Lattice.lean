@@ -149,6 +149,11 @@ theorem neg_flip_restrict_reyeBasis_self (i : Fin 10) :
 noncomputable def reyeReflection (i : Fin 10) : s.reyeLattice ≃ₗ[ℤ] s.reyeLattice :=
   Module.reflection (s.neg_flip_restrict_reyeBasis_self i)
 
+/-- The reflection in `βᵢ` is Mathlib's `Module.reflection` in `βᵢ` along the pairing with `-βᵢ`. -/
+theorem reyeReflection_def (i : Fin 10) :
+    s.reyeReflection i = Module.reflection (s.neg_flip_restrict_reyeBasis_self i) := by
+  rw [reyeReflection]
+
 /-- **The reflection formula** `sᵢ(x) = x + (x · βᵢ) βᵢ`. -/
 @[simp]
 theorem coe_reyeReflection_apply (i : Fin 10) (x : s.reyeLattice) :

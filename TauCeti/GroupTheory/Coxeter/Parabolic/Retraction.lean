@@ -93,6 +93,7 @@ theorem parabolicRetraction_simple (i : B) :
   rw [parabolicRetraction, lift_apply_simple, retractionFun_apply cs' hf]
 
 /-- The retraction kills the generators outside the range of `f`. -/
+@[simp]
 theorem parabolicRetraction_simple_of_notMem {j : B'} (hj : j ∉ Set.range f) :
     cs.parabolicRetraction cs' hf heven (cs.simple j) = 1 := by
   rw [parabolicRetraction, lift_apply_simple, retractionFun_of_notMem cs' hj]

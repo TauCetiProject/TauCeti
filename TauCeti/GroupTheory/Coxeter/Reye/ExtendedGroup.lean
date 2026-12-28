@@ -48,7 +48,7 @@ Coxeter system maps onto `R`, compatibly with the forms and the actions, but not
 Instead, some vector of `R` pairs negatively with all eleven roots
 (`LinearMap.BilinForm.IsotropicTenSequence.exists_forall_apply_reyeExtendedRoot_neg`), so it lies
 in the open chamber of the extended system, and a reflection representation with a nonempty
-chamber is faithful (`CoxeterSystem.injective_of_forall_algebraMap_apply_pos`).
+chamber is faithful (`CoxeterSystem.injective_of_forall_apply_pos`).
 Similarly, the retraction onto the T246 Coxeter group and its kernel are the instance for the
 extended diagram of the retraction killing the nodes outside a standard parabolic subgroup with
 even edges (`CoxeterSystem.parabolicRetraction`, `CoxeterSystem.ker_parabolicRetraction`).
@@ -173,6 +173,14 @@ the nodes `some i`, and it is injective (`TauCeti.reyeExtendedInclusion_injectiv
 noncomputable def reyeExtendedInclusion : reyeDiagram.Group →* reyeExtendedDiagram.Group :=
   reyeDiagram.toCoxeterSystem.parabolicHom reyeExtendedDiagram.toCoxeterSystem (f := some)
     fun i j ↦ (reyeExtendedDiagram_some_some i j).symm
+
+/-- The inclusion is the inclusion `CoxeterSystem.parabolicHom` of a standard parabolic subgroup,
+along `some`. -/
+theorem reyeExtendedInclusion_def :
+    reyeExtendedInclusion =
+      reyeDiagram.toCoxeterSystem.parabolicHom reyeExtendedDiagram.toCoxeterSystem (f := some)
+        fun i j ↦ (reyeExtendedDiagram_some_some i j).symm := by
+  rw [reyeExtendedInclusion]
 
 /-- The inclusion sends `sᵢ` to the simple generator at `some i`. -/
 @[simp]
@@ -380,9 +388,10 @@ theorem reyeExtendedAction_injective : Function.Injective s.reyeExtendedAction :
   obtain ⟨v, hv⟩ := s.exists_forall_apply_reyeExtendedRoot_neg
   refine Function.Injective.of_comp (f := LinearEquiv.automorphismGroup.toLinearMapMonoidHom) ?_
   rw [← MonoidHom.coe_comp]
-  refine reyeExtendedDiagram.toCoxeterSystem.injective_of_forall_algebraMap_apply_pos
+  refine reyeExtendedDiagram.toCoxeterSystem.injective_of_forall_apply_pos
     (φ := fun i ↦ -B.restrict s.reyeLattice (s.reyeExtendedRoot i)) (α := s.reyeExtendedRoot)
-    (fun i j ↦ ?_) (fun i x ↦ ?_) (l := -(B.restrict s.reyeLattice).flip v) fun i ↦ ?_
+    (fun i j ↦ ?_) (fun i x ↦ ?_)
+    (l := Algebra.linearMap ℤ ℝ ∘ₗ (-(B.restrict s.reyeLattice).flip v)) fun i ↦ ?_
   · simpa [apply_reyeExtendedRoot_reyeExtendedRoot] using
       algebraMap_integralGramMatrix_reyeExtendedDiagram i j
   · refine Subtype.ext ?_

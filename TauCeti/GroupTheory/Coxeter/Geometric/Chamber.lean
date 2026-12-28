@@ -22,9 +22,9 @@ If `R → ℝ` is injective, the matrix `A i j = φᵢ(αⱼ)` defines the refle
 `CoxeterSystem.reflectionRepresentation` on `I →₀ R`, and the map `I →₀ R → L` sending `eᵢ` to `αᵢ`
 intertwines it with `ρ` (`CoxeterSystem.linearCombination_reflectionRepresentation`).
 
-If some linear functional `l` on `L` has `l(αᵢ) > 0` for every `i`, so that the chamber of the
+If some `R`-linear map `l : L → ℝ` has `l(αᵢ) > 0` for every `i`, so that the chamber of the
 contragredient representation is nonempty, then `ρ` is faithful
-(`CoxeterSystem.injective_of_forall_algebraMap_apply_pos`); here `R → ℝ` need not be injective.
+(`CoxeterSystem.injective_of_forall_apply_pos`); here `R → ℝ` need not be injective.
 Indeed, after extending scalars we may take `R = ℝ`. If `w ≠ 1` acts trivially on `L`, a right
 descent `i` of `w⁻¹` makes `w⁻¹ eᵢ` a negative root by the sign criterion
 (`CoxeterSystem.reflectionRepresentation_single_neg_iff`), while it maps to `αᵢ`, so that `l(αᵢ)`
@@ -33,8 +33,8 @@ would be a combination of the `l(αⱼ) > 0` with nonpositive coefficients.
 ## Main results
 
 * `CoxeterSystem.linearCombination_reflectionRepresentation`: the map `eᵢ ↦ αᵢ` is equivariant.
-* `CoxeterSystem.injective_of_forall_algebraMap_apply_pos`: a reflection representation with a
-  nonempty chamber is faithful.
+* `CoxeterSystem.injective_of_forall_apply_pos`: a reflection representation with a nonempty
+  chamber is faithful.
 
 ## References
 
@@ -76,7 +76,7 @@ theorem linearCombination_reflectionRepresentation (hα : ∀ i j, φ i (α j) =
   | one => simp
   | mul v w hv hw => simp only [map_mul, mul_apply_eq_comp, hw, hv]
 
-/-- The case `R = ℝ` of `CoxeterSystem.injective_of_forall_algebraMap_apply_pos`. -/
+/-- The case `R = ℝ` of `CoxeterSystem.injective_of_forall_apply_pos`. -/
 private theorem injective_of_forall_apply_pos_real {V : Type*} [AddCommGroup V] [Module ℝ V]
     {φ : I → Module.Dual ℝ V} {α : I → V} {ρ : Representation ℝ W V}
     (hφ : ∀ i j, φ i (α j) = 2 * M.geometricForm (Finsupp.single i 1) (Finsupp.single j 1))
@@ -108,18 +108,18 @@ private theorem injective_of_forall_apply_pos_real {V : Type*} [AddCommGroup V] 
 /-- **A reflection representation with a nonempty chamber is faithful.** Let `R` be a commutative
 ring with an algebra map to `ℝ`, and `ρ` a representation of `W` on an `R`-module `L` in which the
 simple reflection `sᵢ` acts by `x ↦ x - φᵢ(x) αᵢ`. If the `φᵢ(αⱼ)` map to the doubled Gram matrix
-`2 B_M(eᵢ, eⱼ)` of the canonical form of `M`, and some linear functional `l` on `L` has
-`l(αᵢ) > 0` in `ℝ` for every `i`, then `ρ` is injective. The `αᵢ` need not be linearly independent,
-and `R → ℝ` need not be injective. -/
-theorem injective_of_forall_algebraMap_apply_pos
+`2 B_M(eᵢ, eⱼ)` of the canonical form of `M`, and some `R`-linear map `l : L → ℝ` has `l(αᵢ) > 0`
+for every `i`, then `ρ` is injective. The `αᵢ` need not be linearly independent, and `R → ℝ` need
+not be injective. -/
+theorem injective_of_forall_apply_pos
     (hφ : ∀ i j, algebraMap R ℝ (φ i (α j)) =
       2 * M.geometricForm (Finsupp.single i 1) (Finsupp.single j 1))
-    (hρ : ∀ i x, ρ (cs.simple i) x = x - φ i x • α i) {l : Module.Dual R L}
-    (hpos : ∀ i, 0 < algebraMap R ℝ (l (α i))) : Function.Injective ρ := by
+    (hρ : ∀ i x, ρ (cs.simple i) x = x - φ i x • α i) {l : L →ₗ[R] ℝ}
+    (hpos : ∀ i, 0 < l (α i)) : Function.Injective ρ := by
   -- extend scalars to `ℝ`: an equality `ρ w = ρ w'` persists after base change
   have hinj : Function.Injective (Representation.baseChange ℝ ρ) := by
     refine cs.injective_of_forall_apply_pos_real (φ := fun i ↦ Module.Dual.baseChange ℝ (φ i))
-      (α := fun i ↦ 1 ⊗ₜ α i) (l := Module.Dual.baseChange ℝ l)
+      (α := fun i ↦ 1 ⊗ₜ α i) (l := l.liftBaseChange ℝ)
       (fun i j ↦ ?_) (fun i x ↦ ?_) fun i ↦ ?_
     · simpa [Algebra.algebraMap_eq_smul_one] using hφ i j
     · induction x with
@@ -128,7 +128,7 @@ theorem injective_of_forall_algebraMap_apply_pos
         rw [Representation.baseChange_apply, LinearMap.baseChange_tmul, hρ, TensorProduct.tmul_sub,
           Module.Dual.baseChange_apply_tmul, TensorProduct.smul_tmul', smul_eq_mul, mul_one,
           TensorProduct.smul_tmul]
-    · simpa [Algebra.algebraMap_eq_smul_one] using hpos i
+    · simpa using hpos i
   exact fun w w' h ↦ hinj (by ext; simp [Representation.baseChange_apply, h])
 
 end CoxeterSystem
