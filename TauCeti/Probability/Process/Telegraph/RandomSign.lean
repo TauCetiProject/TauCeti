@@ -75,11 +75,10 @@ theorem hasDerivAt_time_integral_comp_telegraphPosition [IsFiniteMeasure P]
     (hσm : AEMeasurable σ P) (hσ : ∀ᵐ ω ∂P, |σ ω| ≤ C) (hf : ContDiff ℝ 1 f) (c x : ℝ) :
     HasDerivAt (fun s ↦ ∫ ω, f (x + telegraphPosition c σ T s ω) ∂P)
       (∫ ω, telegraphVelocity c σ T t ω * deriv f (x + telegraphPosition c σ T t ω) ∂P) t := by
-  have hf' := hf.continuous_deriv le_rfl
   have hint (s : ℝ) := integrable_comp_add_telegraphPosition hT hσm hσ hf.continuous c s x
   -- Where the position can be up to time `|t| + 1`, the function `f` is Lipschitz.
-  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℝ)
-    (|x| + |c| * C * (|t| + 1))).exists_bound_of_continuousOn hf'.continuousOn
+  obtain ⟨M, hM⟩ := hf.contDiffOn.exists_lipschitzOnWith one_ne_zero
+    (convex_closedBall (0 : ℝ) (|x| + |c| * C * (|t| + 1))) (isCompact_closedBall _ _)
   refine (hasDerivAt_integral_of_dominated_loc_of_lip (bound := fun _ ↦ M * (|c| * C))
     (Metric.ball_mem_nhds t one_pos) (.of_forall fun s ↦ (hint s).aestronglyMeasurable) (hint t)
     (by fun_prop) ?_ (integrable_const _) ?_).2
@@ -96,12 +95,10 @@ theorem hasDerivAt_time_integral_comp_telegraphPosition [IsFiniteMeasure P]
       refine (abs_add_telegraphPosition_le c σ T x s ω).trans ?_
       gcongr
       linarith [abs_sub_abs_le_abs_sub s t]
-    have hM₀ : 0 ≤ M := (norm_nonneg _).trans (hM _ (hX t (Metric.mem_ball_self one_pos)))
     refine LipschitzOnWith.of_dist_le_mul fun s hs r hr ↦ ?_
-    rw [Real.coe_nnabs, abs_of_nonneg (by positivity), dist_eq_norm, Real.dist_eq]
+    rw [Real.coe_nnabs, abs_of_nonneg (by positivity), Real.dist_eq s r]
     calc _ ≤ M * |telegraphPosition c σ T s ω - telegraphPosition c σ T r ω| := by
-          simpa using (convex_closedBall (0 : ℝ) _).norm_image_sub_le_of_norm_deriv_le
-            (fun y _ ↦ hf.differentiable one_ne_zero y) hM (hX r hr) (hX s hs)
+          simpa [Real.dist_eq] using hM.dist_le_mul _ (hX s hs) _ (hX r hr)
       _ ≤ M * (|c| * C * |s - r|) := by
           gcongr
           exact (abs_telegraphPosition_sub_le c σ T r s ω).trans (by gcongr)

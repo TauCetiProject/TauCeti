@@ -12,9 +12,10 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 /-!
 # Examples for the telegraph equation and the diffusive limit
 
-The telegraph equation for `f y = y ^ 2` and `f y = cos (ξ y)`, the characteristic function for a
-symmetric start and at the double root `r = 0`, and the scaling `a = m + 1`, `c = √(m + 1)`, for
-which the position at time `t` tends to a centred Gaussian variable of variance `t`.
+For times `t ≥ 0`: the telegraph equation for `f y = y ^ 2` and `f y = cos (ξ y)`, where the time
+derivative of `v` at `t = 0` is a right derivative, the characteristic function for a symmetric
+start and at the double root `r = 0`, and the scaling `a = m + 1`, `c = √(m + 1)`, for which the
+position at time `t` tends to a centred Gaussian variable of variance `t`.
 -/
 
 public section
@@ -36,7 +37,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {T : ℕ → Ω → 
 include hindep hlaw hσm hσ hσT
 
 /-- For `f y = y ^ 2` the telegraph equation says that `v = E[V_t 2 (x + X_t)]`, the derivative of
-the second moment, satisfies `v' = 2 c² - 2 a v`. -/
+the second moment, satisfies `v' = 2 c² - 2 a v` for `t ≥ 0`, with the right derivative at `0`. -/
 example (c x t : ℝ) :
     HasDerivWithinAt
       (fun s ↦ ∫ ω, telegraphVelocity c σ T s ω * (2 * (x + telegraphPosition c σ T s ω)) ∂P)
@@ -52,7 +53,8 @@ example (c x t : ℝ) :
   exact h.congr_deriv (by ring)
 
 /-- For the test function `f y = cos (ξ y)` the space derivative is replaced by the factor `-ξ²`:
-the function `u(t) = E cos (ξ (x + X_t))` has a time derivative `v` with `v' = -c² ξ² u - 2a v`. -/
+the function `u(t) = E cos (ξ (x + X_t))` has a time derivative `v` with `v' = -c² ξ² u - 2a v`
+for `t ≥ 0`, with the right derivative of `v` at `0`. -/
 example (c ξ x : ℝ) : ∃ v : ℝ → ℝ,
     (∀ t, HasDerivAt (fun s ↦ ∫ ω, Real.cos (ξ * (x + telegraphPosition c σ T s ω)) ∂P) (v t) t) ∧
       ∀ t ≥ 0, HasDerivWithinAt v (-(c ^ 2 * ξ ^ 2 *
@@ -65,7 +67,7 @@ example (c ξ x : ℝ) : ∃ v : ℝ → ℝ,
   ring
 
 /-- For a symmetric start and rate `2`, speed `1`, the characteristic function at `1` is
-`e^(-2t) (cosh (√3 t) + 2 sinh (√3 t) / √3)`. -/
+`e^(-2t) (cosh (√3 t) + 2 sinh (√3 t) / √3)` for `t ≥ 0`. -/
 example (ha : a = 2) (hσ₀ : ∫ ω, σ ω ∂P = 0) {t : ℝ} (ht : 0 ≤ t) :
     charFun (P.map (telegraphPosition 1 σ T t)) 1 =
       (Real.exp (-(2 * t)) * (Real.cosh (√3 * t) + 2 * (Real.sinh (√3 * t) / √3)) : ℝ) := by
@@ -78,7 +80,7 @@ example (ha : a = 2) (hσ₀ : ∫ ω, σ ω ∂P = 0) {t : ℝ} (ht : 0 ≤ t) 
     norm_num
 
 /-- At the double root, for speed `a` and `ξ = 1`, the characteristic function is
-`e^(-at) (1 + (a + i a E[σ]) t)`. -/
+`e^(-at) (1 + (a + i a E[σ]) t)` for `t ≥ 0`. -/
 example {t : ℝ} (ht : 0 ≤ t) :
     charFun (P.map (telegraphPosition a σ T t)) 1 =
       Complex.exp (-(a * t)) * (1 + (a + Complex.I * a * (∫ ω, σ ω ∂P : ℝ)) * t) := by
@@ -87,7 +89,7 @@ example {t : ℝ} (ht : 0 ≤ t) :
 
 end Fixed
 
-/-- With the rates `m + 1` and the speeds `√(m + 1)` the position at time `t` converges in
+/-- With the rates `m + 1` and the speeds `√(m + 1)` the position at time `t ≥ 0` converges in
 distribution to the centred Gaussian law of variance `t`. -/
 example {Ω : ℕ → Type*} [∀ m, MeasurableSpace (Ω m)] {P : ∀ m, Measure (Ω m)}
     [∀ m, IsProbabilityMeasure (P m)] {T : ∀ m, ℕ → Ω m → ℝ≥0}

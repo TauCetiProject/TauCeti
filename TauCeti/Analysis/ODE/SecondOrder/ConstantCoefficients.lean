@@ -11,6 +11,8 @@ public import Mathlib.Analysis.Complex.Trigonometric
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Complex.RealDeriv
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 
 /-!
 # Second-order linear equations with constant coefficients
@@ -85,9 +87,8 @@ theorem secondOrder_const_eq_of_hasDerivWithinAt {φ χ : ℝ → ℂ} {a r : �
   have hconst {W : ℝ → ℂ} (hW : ∀ s ≥ 0, HasDerivWithinAt W 0 (Ici 0) s) : W t = W 0 :=
     isPreconnected_Ici.eq_of_hasDerivWithinAt_zero hW ht le_rfl
   have hexp (s : ℝ) : HasDerivWithinAt (fun s : ℝ ↦ Complex.exp (a * s))
-      (Complex.exp (a * s) * a) (Ici 0) s :=
-    ((Complex.hasDerivAt_exp (a * s)).comp s
-      (hasDerivAt_const_mul_ofReal a s)).hasDerivWithinAt
+      (a * Complex.exp (a * s)) (Ici 0) s :=
+    (Complex.hasDerivAt_exp_mul_ofReal a s).hasDerivWithinAt
   have h₁ := hconst (W := fun s ↦ Complex.exp (a * s) *
     (φ s * Complex.cosh (r * s) - (χ s + a * φ s) * sinhDiv r s)) fun s hs ↦
       ((hexp s).fun_mul (((hφ s hs).fun_mul (hasDerivAt_cosh_mul r s).hasDerivWithinAt).fun_sub
@@ -103,10 +104,9 @@ theorem secondOrder_const_eq_of_hasDerivWithinAt {φ χ : ℝ → ℂ} {a r : �
     one_mul, sub_zero] at h₁ h₂
   have hsq : Complex.cosh (r * t) ^ 2 - (r * sinhDiv r t) ^ 2 = 1 := by
     rw [mul_sinhDiv, Complex.cosh_sq_sub_sinh_sq]
-  have hexp' : Complex.exp (-(a * t)) * Complex.exp (a * t) = 1 := by
-    rw [← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
   linear_combination Complex.exp (-(a * t)) * Complex.cosh (r * t) * h₁ +
     Complex.exp (-(a * t)) * sinhDiv r t * h₂ - φ t * hsq -
-    φ t * (Complex.cosh (r * t) ^ 2 - (r * sinhDiv r t) ^ 2) * hexp'
+    φ t * (Complex.cosh (r * t) ^ 2 - (r * sinhDiv r t) ^ 2) *
+      Complex.exp_neg_mul_exp (a * t)
 
 end TauCeti
