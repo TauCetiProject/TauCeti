@@ -61,6 +61,18 @@ theorem pauliCLM_apply_apply (y z : ℝ³) (w : ℂ²) :
   rw [h, pauli_mul_pauli, pauliCLM_apply, map_add, _root_.add_apply, h₁, map_smul,
     _root_.smul_apply]
 
+/-- The commutator of two Pauli operators is the operator of their cross product scaled by
+`2i`. -/
+theorem pauliCLM_commutator_apply (y z : ℝ³) (w : ℂ²) :
+    pauliCLM y (pauliCLM z w) - pauliCLM z (pauliCLM y w) =
+      (2 * I) • pauliCLM (toLp 2 (ofLp y ⨯₃ ofLp z)) w := by
+  simp only [pauliCLM_apply]
+  simpa only [map_sub, map_mul, map_smul, _root_.sub_apply, mul_apply_eq_comp,
+    _root_.smul_apply] using
+      congrArg (fun m : Matrix (Fin 2) (Fin 2) ℂ ↦
+        Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) m w)
+        (pauli_mul_sub_mul_pauli (ofLp y) (ofLp z))
+
 /-- The operators `y ⬝ σ` are self-adjoint. -/
 theorem inner_pauliCLM (y : ℝ³) (v w : ℂ²) : ⟪pauliCLM y v, w⟫_ℂ = ⟪v, pauliCLM y w⟫_ℂ := by
   rw [pauliCLM_apply, pauliCLM_apply, ← ContinuousLinearMap.adjoint_inner_left,

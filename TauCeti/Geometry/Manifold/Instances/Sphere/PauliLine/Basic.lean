@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.Instances.Sphere.Hopf
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.IdempotentRange
 import TauCeti.Algebra.Ring.Int.Units
-import TauCeti.Analysis.Complex.Inner
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -232,6 +231,7 @@ def pauliLineEquiv {ε : ℤˣ} {x : S²} {z : S³} (hz : hopfMap z = ε • x) 
     inner_self_eq_one_of_norm_eq_one (norm_eq_of_mem_sphere z)
   let zL : PauliLine ε x := ⟨(z : ℂ²), mem_range_pauliProjection_iff.2 <|
     pauliProjection_eq_iff.1 <| by rw [pauliProjection_eq_inner_smul hz, hzz, one_smul]⟩
+  have hzL : (zL : ℂ²) = z := rfl
   refine ContinuousLinearEquiv.ofContinuousLinearMap
     (ContinuousLinearMap.toSpanSingleton ℂ zL) (innerSL ℂ zL) ?_ ?_
   · apply ContinuousLinearMap.ext
@@ -245,8 +245,7 @@ def pauliLineEquiv {ε : ℤˣ} {x : S²} {z : S³} (hz : hopfMap z = ε • x) 
     intro c
     rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSpanSingleton_apply,
       innerSL_apply_apply, ContinuousLinearMap.id_apply, Submodule.coe_inner, Submodule.coe_smul]
-    change ⟪(z : ℂ²), c • (z : ℂ²)⟫_ℂ = c
-    rw [inner_smul_right, hzz, mul_one]
+    rw [hzL, inner_smul_right, hzz, mul_one]
 
 /-- The frame `z` of `L_ε` is `c ↦ c z`. -/
 @[simp]
@@ -393,11 +392,12 @@ theorem isHermitianLine_pauliConnection (ε : ℤˣ) :
   (isMetricCompatible_pauliConnection ε).isHermitianLine Complex.finrank_real_complex
     (contMDiff_pauliComplexStructure ε)
     (fun x a b ↦ by
-      rw [pauliComplexStructure_apply, pauliComplexStructure_apply]
-      have hI (v w : PauliLine ε x) : ⟪I • v, I • w⟫_ℝ = ⟪v, w⟫_ℝ :=
-        real_inner_smul_smul_of_norm_eq_one (𝕜 := ℂ) (E := PauliLine ε x) Complex.norm_I v w
-      exact @real_inner_I_smul_left (PauliLine ε x) _
-        (rangeInnerProductSpace (pauliProjection ε) x) _ hI a b)
+      have hinner (v w : PauliLine ε x) : ⟪v, w⟫_ℝ = ⟪(v : ℂ²), (w : ℂ²)⟫_ℝ :=
+        rangeInnerProductSpace_inner (pauliProjection ε) x v w
+      rw [hinner, hinner, coe_pauliComplexStructure_apply, coe_pauliComplexStructure_apply]
+      have hI (v w : ℂ²) : ⟪I • v, I • w⟫_ℝ = ⟪v, w⟫_ℝ :=
+        real_inner_smul_smul_of_norm_eq_one (𝕜 := ℂ) (E := ℂ²) Complex.norm_I v w
+      exact real_inner_I_smul_left (E := ℂ²) hI (a : ℂ²) (b : ℂ²))
     fun x a ↦ by
       rw [pauliComplexStructure_apply, pauliComplexStructure_apply]
       exact Complex.I_smul_I_smul (X := PauliLine ε x) a

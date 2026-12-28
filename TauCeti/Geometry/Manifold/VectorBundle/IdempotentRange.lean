@@ -424,9 +424,9 @@ theorem contMDiff_rangeInclusion [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F'
   have h := contMDiff_range_inclusion hp hidem hF'
   exact (contMDiff_hom_bundle_iff _).2 (Bundle.Trivial.contMDiff_mk_iff.2 ⟨h.fst, h.snd⟩)
 
-/-- A differentiable section of a `C^n` range bundle is differentiable in the ambient space
-when `n ≠ 0`. -/
-theorem mdifferentiableAt_coe_range
+/-- A section of a `C^n` range bundle is differentiable exactly when its ambient representative
+is differentiable, provided `n ≠ 0`. -/
+theorem mdifferentiableAt_range_section_iff
     (hp : ContMDiff I 𝓘(𝕜, F →L[𝕜'] F) n p) (hidem : ∀ x, IsIdempotentElem (p x))
     (hF' : ∀ x, Nonempty (F' ≃L[𝕜'] (p x).range)) (hn : n ≠ 0)
     {s : Π x, (p x).range} {x : B} :
@@ -434,16 +434,26 @@ theorem mdifferentiableAt_coe_range
     let _ := rangeVectorBundle hp.continuous hidem hF'
     let _ := VectorBundle.restrictScalars 𝕜 𝕜' F' (fun x ↦ (p x).range)
     MDifferentiableAt I (I.prod 𝓘(𝕜, F'))
-      (fun y ↦ TotalSpace.mk' F' (E := fun x ↦ (p x).range) y (s y)) x →
+      (fun y ↦ TotalSpace.mk' F' (E := fun x ↦ (p x).range) y (s y)) x ↔
       MDifferentiableAt I 𝓘(𝕜, F) (fun y ↦ (s y : F)) x := by
   let _ := rangeFiberBundle hp.continuous hidem hF'
   let _ := rangeVectorBundle hp.continuous hidem hF'
   let _ := VectorBundle.restrictScalars 𝕜 𝕜' F' (fun x ↦ (p x).range)
   let _ := rangeContMDiffVectorBundle hp hidem hF'
   dsimp only
-  intro hs
-  exact (((contMDiff_range_inclusion hp hidem hF').mdifferentiable hn
-    ⟨x, s x⟩).comp x hs).snd
+  constructor
+  · intro hs
+    exact (((contMDiff_range_inclusion hp hidem hF').mdifferentiable hn
+      ⟨x, s x⟩).comp x hs).snd
+  · intro hs
+    have h := ((contMDiff_range_projection hp hidem hF').mdifferentiable hn
+      (x, (s x : F))).comp x (mdifferentiableAt_id.prodMk hs)
+    refine h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun y ↦ ?_)
+    have hy : (p y).rangeRestrict (s y : F) = s y :=
+      LinearMap.IsIdempotentElem.rangeRestrict_coe
+        (ContinuousLinearMap.IsIdempotentElem.toLinearMap (hidem y)) (s y)
+    change (⟨y, s y⟩ : TotalSpace F' fun x ↦ (p x).range) = ⟨y, (p y).rangeRestrict (s y : F)⟩
+    rw [hy]
 
 /-- The projection of the trivial bundle onto the range bundle is `C^n`. -/
 theorem contMDiff_rangeRetraction [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
@@ -487,6 +497,19 @@ variable (p) in
 abbrev rangeInnerProductSpace (x : B) : InnerProductSpace ℝ (p x).range :=
   inferInstanceAs (InnerProductSpace ℝ ((p x).range.restrictScalars ℝ))
 
+omit [TopologicalSpace B] [CompleteSpace F] in
+/-- The chosen range metric has the ambient real inner product. This characterization transports
+the inner product across the scalar restriction and the module boundary. -/
+theorem rangeInnerProductSpace_inner (p : B → F →L[𝕜'] F) (x : B) (a b : (p x).range) :
+    let _ := rangeInnerProductSpace p x
+    ⟪a, b⟫_ℝ = ⟪(a : F), (b : F)⟫_ℝ := by
+  let _ := rangeInnerProductSpace p x
+  dsimp only
+  rw [real_inner_eq_norm_mul_self_add_norm_mul_self_sub_norm_sub_mul_self_div_two a b,
+    real_inner_eq_norm_mul_self_add_norm_mul_self_sub_norm_sub_mul_self_div_two (a : F) (b : F)]
+  simp only [← Submodule.norm_coe a, ← Submodule.norm_coe b, ← Submodule.norm_coe (a - b),
+    Submodule.coe_sub]
+
 /-- The metric that the range bundle inherits from the ambient space is smooth. -/
 theorem isContMDiffRiemannianBundle_range
     (hp : ContMDiff I 𝓘(ℝ, F →L[𝕜'] F) n p) (hidem : ∀ x, IsIdempotentElem (p x))
@@ -502,11 +525,17 @@ theorem isContMDiffRiemannianBundle_range
   let _ := rangeContMDiffVectorBundle hp hidem hF'
   let _ := rangeInnerProductSpace p
   dsimp only
-  exact ⟨⟨fun x ↦ innerSL ℝ, fun x ↦ Manifold.contMDiffAt_bilinearField_of_apply₂ fun U W hU hW ↦
-    (contDiff_inner (𝕜 := ℝ)).comp_contMDiffAt
-      (((contMDiffAt_range_section_iff hp hidem hF').1 hU).prodMk_space
-        ((contMDiffAt_range_section_iff hp hidem hF').1 hW)), fun x a b ↦
-          (innerSL_apply_apply ℝ a b).symm⟩⟩
+  refine ⟨⟨fun x ↦ innerSL ℝ, fun x ↦ Manifold.contMDiffAt_bilinearField_of_apply₂
+    fun U W hU hW ↦ ?_, fun x a b ↦ (innerSL_apply_apply ℝ a b).symm⟩⟩
+  -- The chosen metric is the restricted ambient inner product.
+  have heq : (fun y ↦ (innerSL ℝ (U y)) (W y)) =
+      (fun y ↦ ⟪(U y : F), (W y : F)⟫_ℝ) :=
+    funext fun y ↦ (innerSL_apply_apply ℝ (U y) (W y)).trans
+      (rangeInnerProductSpace_inner p y (U y) (W y))
+  rw [heq]
+  exact (contDiff_inner (𝕜 := ℝ)).comp_contMDiffAt
+    (((contMDiffAt_range_section_iff hp hidem hF').1 hU).prodMk_space
+      ((contMDiffAt_range_section_iff hp hidem hF').1 hW))
 
 end Metric
 

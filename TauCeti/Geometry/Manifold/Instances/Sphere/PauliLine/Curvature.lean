@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Instances.Sphere.PauliLine.Basic
 public import TauCeti.Geometry.Symplectic.Coadjoint.Sphere
 import TauCeti.Algebra.Ring.Int.Units
-import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Summand
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
@@ -70,6 +69,28 @@ private theorem hom_pauliProjection_apply (ε : ℤˣ) (x : S²) (v : TangentSpa
   rw [hcomp, mvfderiv_pauliProjection_apply]
   simp
 
+/-- The scaled Pauli commutator evaluated on a signed eigenline vector. -/
+private theorem pauliProjection_commutator_apply (ε : ℤˣ) (x : S²)
+    (u v : TangentSpace (𝓡 2) x) (a : PauliLine ε x) :
+    (((ε : ℤ) : ℝ) / 2) • pauliCLM (dι x u) ((((ε : ℤ) : ℝ) / 2) •
+        pauliCLM (dι x v) (a : ℂ²)) -
+      (((ε : ℤ) : ℝ) / 2) • pauliCLM (dι x v) ((((ε : ℤ) : ℝ) / 2) •
+        pauliCLM (dι x u) (a : ℂ²)) =
+      (((ε : ℤ) : ℝ) / 2 * SmoothBundleForm.eval₂ sphereAreaForm x u v) • I • (a : ℂ²) := by
+  have hcross : pauliCLM (toLp 2 (ofLp (dι x u) ⨯₃ ofLp (dι x v))) (a : ℂ²) =
+      (SmoothBundleForm.eval₂ sphereAreaForm x u v * ((ε : ℤ) : ℝ)) • (a : ℂ²) := by
+    rw [cross_mvfderiv_coe_sphere, toLp_smul, toLp_ofLp, map_smul, _root_.smul_apply,
+      pauliProjection_eq_iff.1 (pauliProjection_coe a), smul_smul]
+  have htwo (w : ℂ²) : (2 * I) • w = (2 : ℝ) • I • w := by
+    calc (2 * I) • w = (2 : ℂ) • I • w := mul_smul _ _ _
+      _ = (2 : ℝ) • I • w := Complex.coe_smul 2 (I • w)
+  rw [ContinuousLinearMap.map_smul_of_tower, ContinuousLinearMap.map_smul_of_tower,
+    smul_smul, smul_smul, ← smul_sub, pauliCLM_commutator_apply, hcross, htwo, smul_comm I,
+    smul_smul, smul_smul]
+  have hsq := Int.cast_units_mul_self (R := ℝ) ε
+  refine congrArg (fun r : ℝ ↦ r • I • (a : ℂ²)) ?_
+  linear_combination (((ε : ℤ) : ℝ) / 2 * SmoothBundleForm.eval₂ sphereAreaForm x u v) * hsq
+
 /-- **The curvature of the Pauli connection** is `(ε / 2) σ(u, v) i`. -/
 theorem curvatureTensor_pauliConnection (ε : ℤˣ) (x : S²) (u v : TangentSpace (𝓡 2) x)
     (a : PauliLine ε x) :
@@ -77,6 +98,7 @@ theorem curvatureTensor_pauliConnection (ε : ℤˣ) (x : S²) (u v : TangentSpa
         (pauliConnection ε) x u v a =
       (((ε : ℤ) : ℝ) / 2 * SmoothBundleForm.eval₂ sphereAreaForm x u v) •
         pauliComplexStructure ε x a := by
+  -- Reduce the curvature to the generic summand formula.
   have hρι (x : S²) (a : PauliLine ε x) :=
     rangeRetraction_rangeInclusion ℝ (isIdempotentElem_pauliProjection ε x) a
   let D : CovariantDerivative (𝓡 2) ℂ (PauliLine ε) :=
@@ -92,39 +114,14 @@ theorem curvatureTensor_pauliConnection (ε : ℤˣ) (x : S²) (u v : TangentSpa
   refine (CovariantDerivative.curvatureTensor_summand
     (CovariantDerivative.trivial (I := 𝓡 2) (M := S²) ℂ²) (contMDiff_pauliInclusion ε)
     (contMDiff_pauliRetraction ε) hρι x u v a).trans ?_
-  have hcross : pauliCLM (toLp 2 (ofLp (dι x u) ⨯₃ ofLp (dι x v))) (a : ℂ²) =
-      (SmoothBundleForm.eval₂ sphereAreaForm x u v * ((ε : ℤ) : ℝ)) • (a : ℂ²) := by
-    rw [cross_mvfderiv_coe_sphere, toLp_smul, toLp_ofLp, map_smul, _root_.smul_apply,
-      pauliProjection_eq_iff.1 (pauliProjection_coe a), smul_smul]
-  have hcomm :
-      pauliCLM (dι x u) (pauliCLM (dι x v) (a : ℂ²)) -
-        pauliCLM (dι x v) (pauliCLM (dι x u) (a : ℂ²)) =
-      (2 * I) • pauliCLM (toLp 2 (ofLp (dι x u) ⨯₃ ofLp (dι x v))) (a : ℂ²) := by
-    simp only [pauliCLM_apply]
-    simpa only [map_sub, map_mul, map_smul, _root_.sub_apply, mul_apply_eq_comp,
-      _root_.smul_apply] using
-      congrArg (fun m : Matrix (Fin 2) (Fin 2) ℂ ↦
-        Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) m (a : ℂ²))
-        (pauli_mul_sub_mul_pauli (ofLp (dι x u)) (ofLp (dι x v)))
-  have htwo (w : ℂ²) : (2 * I) • w = (2 : ℝ) • I • w := by
-    calc (2 * I) • w = (2 : ℂ) • I • w := mul_smul _ _ _
-      _ = (2 : ℝ) • I • w := Complex.coe_smul 2 (I • w)
+  -- Evaluate the commutator of the two derivatives of the projector.
   rw [CovariantDerivative.curvatureTensor_trivial, LinearMap.zero_apply, LinearMap.zero_apply,
     LinearMap.zero_apply, zero_add, hom_pauliProjection_apply, hom_pauliProjection_apply,
     hom_pauliProjection_apply, hom_pauliProjection_apply, rangeInclusion_apply]
   refine Subtype.ext ?_
   rw [Submodule.coe_smul_of_tower, coe_pauliComplexStructure_apply, coe_rangeRetraction_apply]
-  have key : (((ε : ℤ) : ℝ) / 2) • pauliCLM (dι x u) ((((ε : ℤ) : ℝ) / 2) •
-        pauliCLM (dι x v) (a : ℂ²)) -
-      (((ε : ℤ) : ℝ) / 2) • pauliCLM (dι x v) ((((ε : ℤ) : ℝ) / 2) •
-        pauliCLM (dι x u) (a : ℂ²)) =
-      (((ε : ℤ) : ℝ) / 2 * SmoothBundleForm.eval₂ sphereAreaForm x u v) • I • (a : ℂ²) := by
-    rw [ContinuousLinearMap.map_smul_of_tower, ContinuousLinearMap.map_smul_of_tower,
-      smul_smul, smul_smul, ← smul_sub, hcomm, hcross, htwo, smul_comm I, smul_smul, smul_smul]
-    have hsq := Int.cast_units_mul_self (R := ℝ) ε
-    refine congrArg (fun r : ℝ ↦ r • I • (a : ℂ²)) ?_
-    linear_combination (((ε : ℤ) : ℝ) / 2 * SmoothBundleForm.eval₂ sphereAreaForm x u v) * hsq
-  refine (congrArg (pauliProjection ε x) key).trans ?_
+  -- Project the scaled commutator back to the eigenline.
+  refine (congrArg (pauliProjection ε x) (pauliProjection_commutator_apply ε x u v a)).trans ?_
   rw [ContinuousLinearMap.map_smul_of_tower, map_smul, pauliProjection_coe]
 
 /-- **The curvature form of the Pauli eigenline `L_ε` is `(ε / 2) σ`**, for the area form `σ` of

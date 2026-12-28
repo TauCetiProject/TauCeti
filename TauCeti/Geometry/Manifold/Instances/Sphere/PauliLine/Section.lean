@@ -378,28 +378,6 @@ theorem contMDiffAt_pauliTransition {ε : ℤˣ} {x : S²}
     inner_self_eq_one_of_norm_eq_one ((Submodule.norm_coe _).trans (norm_pauliSection hy))
   rw [coe_pauliSection_one_eq_smul hy, inner_smul_right, hss, mul_one]
 
-/-- Under a change of unit section, the phase form changes by the logarithmic derivative
-of the phase, provided the two sections agree with that rescaling near the point. -/
-theorem pauliPhaseForm_sub_eq_logDeriv {ε : ℤˣ} {x : S²} {s s' : Π y, PauliLine ε y}
-    {g : S² → ℂ}
-    (hs : MDifferentiableAt (𝓡 2) 𝓘(ℝ, ℂ²) (fun y ↦ (s y : ℂ²)) x)
-    (hg : MDifferentiableAt (𝓡 2) 𝓘(ℝ, ℂ) g x)
-    (hev : (fun y ↦ (s' y : ℂ²)) =ᶠ[𝓝 x] g • fun y ↦ (s y : ℂ²))
-    (hg₁ : ‖g x‖ = 1) (hs₁ : ‖s x‖ = 1) (v : TangentSpace (𝓡 2) x) :
-    pauliPhaseForm ε s' x v - pauliPhaseForm ε s x v =
-      ((g x)⁻¹ * mvfderiv (𝓡 2) g x v).im := by
-  have hd : mvfderiv (𝓡 2) (fun y ↦ (s' y : ℂ²)) x v =
-      g x • mvfderiv (𝓡 2) (fun y ↦ (s y : ℂ²)) x v +
-        mvfderiv (𝓡 2) g x v • (s x : ℂ²) := by
-    rw [hev.mvfderiv_eq, mvfderiv_smul_algebra hg hs]
-    simp only [_root_.add_apply, _root_.smul_apply, ContinuousLinearMap.smulRight_apply]
-  have hx : (s' x : ℂ²) = g x • (s x : ℂ²) := hev.self_of_nhds
-  have hss : ⟪(s x : ℂ²), (s x : ℂ²)⟫_ℂ = 1 :=
-    inner_self_eq_one_of_norm_eq_one ((Submodule.norm_coe _).trans hs₁)
-  rw [pauliPhaseForm_apply, pauliPhaseForm_apply, hd, hx,
-    inner_add_right, inner_smul_smul_of_norm_eq_one hg₁, inner_smul_left, inner_smul_right, hss,
-    mul_one, Complex.inv_eq_conj hg₁, Complex.add_im, add_sub_cancel_left]
-
 /-- **The gauge law.** The connection forms of the two unit sections differ by the logarithmic
 derivative of their transition phase: `θ₁ - θ₀ = Im (g⁻¹ dg)` where `s₁ = g s₀`. Since `|g| = 1`
 near `x`, the real part of `g⁻¹ dg` vanishes, but that is not part of the statement. -/
@@ -408,37 +386,42 @@ theorem pauliPhaseForm_pauliSection_one_sub_zero {ε : ℤˣ} {x : S²}
     (h₁ : pauliProjection ε x (EuclideanSpace.single 1 1) ≠ 0) (v : TangentSpace (𝓡 2) x) :
     pauliPhaseForm ε (pauliSection ε 1) x v - pauliPhaseForm ε (pauliSection ε 0) x v =
       ((pauliTransition ε x)⁻¹ * mvfderiv (𝓡 2) (pauliTransition ε) x v).im := by
-  exact pauliPhaseForm_sub_eq_logDeriv
-    ((contMDiffAt_coe_pauliSection h₀).mdifferentiableAt (by simp))
+  exact (isHermitianLine_pauliConnection ε).phaseForm_sub_eq_logDeriv
+    (pauliComplexStructure_apply ε) ((contMDiffAt_pauliSection h₀).mdifferentiableAt (by simp))
     ((contMDiffAt_pauliTransition h₀ h₁).mdifferentiableAt (by simp))
-    ((eventually_pauliProjection_ne_zero h₀).mono fun y hy ↦ coe_pauliSection_one_eq_smul hy)
+    ((eventually_pauliProjection_ne_zero h₀).mono fun y hy ↦
+      Subtype.ext (coe_pauliSection_one_eq_smul hy))
     (norm_pauliTransition h₀ h₁) (norm_pauliSection h₀) v
 
 /-! ### Comparison with the Hopf bundle -/
 
-/-- Over `h(z)`, the unit section `s_k` of the upper eigenline is `z`, if the `k`th coordinate of
-`z` is a positive real number. -/
-theorem coe_pauliSection_hopfMap {z : S³} {k : Fin 2} {r : ℝ} (hr : 0 < r)
-    (hz : (z : ℂ²) k = (r : ℂ)) : (pauliSection 1 k (hopfMap z) : ℂ²) = z := by
-  have hP : pauliProjection 1 (hopfMap z) (EuclideanSpace.single k 1) = r • (z : ℂ²) := by
-    rw [pauliProjection_eq_inner_smul (z := z) (one_smul ℤˣ (hopfMap z)).symm,
-      EuclideanSpace.inner_single_right, one_mul, hz, Complex.conj_ofReal, Complex.coe_smul]
+/-- Over a point `x` with `h(z) = ε • x`, the unit section `s_k` of the signed eigenline is
+`z`, if the `k`th coordinate of `z` is a positive real number. -/
+theorem coe_pauliSection_hopfMap {ε : ℤˣ} {x : S²} {z : S³} {k : Fin 2} {r : ℝ}
+    (hx : hopfMap z = ε • x) (hr : 0 < r)
+    (hz : (z : ℂ²) k = (r : ℂ)) : (pauliSection ε k x : ℂ²) = z := by
+  have hP : pauliProjection ε x (EuclideanSpace.single k 1) = r • (z : ℂ²) := by
+    rw [pauliProjection_eq_inner_smul hx, EuclideanSpace.inner_single_right, one_mul, hz,
+      Complex.conj_ofReal, Complex.coe_smul]
   rw [coe_pauliSection, hP, NormedSpace.normalize_smul_of_pos hr,
     NormedSpace.normalize_eq_self_of_norm_eq_one (by rw [norm_eq_of_mem_sphere])]
 
-/-- **The unit sections of the upper eigenline are the Hopf sections**: over the image in `S²` of a
-point `b` of `CP¹`, the section `s_k` is `hopfSection k b`. -/
-theorem coe_pauliSection_hopfMap_hopfSection (k : Fin 2) (b : ComplexProjectiveSpace 1) :
-    (pauliSection 1 k (hopfMap (hopfSection k b)) : ℂ²) = (hopfSection k b).val :=
-  coe_pauliSection_hopfMap
+/-- **The unit sections of each signed eigenline are the corresponding Hopf sections**:
+if `h(hopfSection k b) = ε • x`, then `s_k(x) = hopfSection k b`. -/
+theorem coe_pauliSection_hopfMap_hopfSection (k : Fin 2) (b : ComplexProjectiveSpace 1)
+    {ε : ℤˣ} {x : S²} (hx : hopfMap (hopfSection k b) = ε • x) :
+    (pauliSection ε k x : ℂ²) = (hopfSection k b).val :=
+  coe_pauliSection_hopfMap hx
     (inv_pos.2 (norm_pos_iff.2 (affineVector_ne_zero k (affineChart k b))))
     ((congrArg (fun u : sphere (0 : EuclideanSpace ℂ (Fin (1 + 1))) 1 ↦ u.val k)
       (hopfSection_apply k b)).trans (affineUnitVector_apply_self k _))
 
-/-- **The transition phase of the upper eigenline is the Hopf transition** `g₀₁`. -/
-theorem pauliTransition_hopfMap_hopfSection {b : ComplexProjectiveSpace 1}
-    (hb₀ : b ∈ affineOpen 0) (hb₁ : b ∈ affineOpen 1) :
-    pauliTransition 1 (hopfMap (hopfSection 0 b)) = (hopfTransition 0 1 b : ℂ) := by
+/-- **The transition phase of either signed eigenline is the corresponding Hopf transition**
+`g₀₁`. -/
+theorem pauliTransition_hopfMap_hopfSection {b : ComplexProjectiveSpace 1} {ε : ℤˣ} {x : S²}
+    (hb₀ : b ∈ affineOpen 0) (hb₁ : b ∈ affineOpen 1)
+    (hx : hopfMap (hopfSection 0 b) = ε • x) :
+    pauliTransition ε x = (hopfTransition 0 1 b : ℂ) := by
   let z₀ : S³ := hopfSection 0 b
   let z₁ : S³ := hopfSection 1 b
   have hz : (z₀ : ℂ²) ≠ 0 := ne_zero_of_mem_unit_sphere z₀
@@ -446,11 +429,11 @@ theorem pauliTransition_hopfMap_hopfSection {b : ComplexProjectiveSpace 1}
     (congrArg Subtype.val (hopfTransition_smul_hopfSection hb₀ hb₁)).symm.trans
       (Circle.coe_smul_sphere _ _)
   have hh : hopfMap z₀ = hopfMap z₁ := hopfMap_eq_hopfMap_iff.2 ⟨_, h₀₁⟩
-  have hs₀ : (pauliSection 1 0 (hopfMap z₀) : ℂ²) = z₀ := coe_pauliSection_hopfMap_hopfSection 0 b
-  have hs₁ : (pauliSection 1 1 (hopfMap z₀) : ℂ²) = z₁ :=
-    (congrArg (fun x ↦ (pauliSection 1 1 x : ℂ²)) hh).trans
-      (coe_pauliSection_hopfMap_hopfSection 1 b)
-  have hP : pauliProjection 1 (hopfMap z₀) (EuclideanSpace.single 0 1) ≠ 0 := fun h ↦
+  have hs₀ : (pauliSection ε 0 x : ℂ²) = z₀ :=
+    coe_pauliSection_hopfMap_hopfSection 0 b hx
+  have hs₁ : (pauliSection ε 1 x : ℂ²) = z₁ :=
+    coe_pauliSection_hopfMap_hopfSection 1 b (hh.symm.trans hx)
+  have hP : pauliProjection ε x (EuclideanSpace.single 0 1) ≠ 0 := fun h ↦
     hz (hs₀.symm.trans (by rw [coe_pauliSection, h, NormedSpace.normalize_zero_eq_zero]))
   have ht := coe_pauliSection_one_eq_smul hP
   rw [hs₀, hs₁, h₀₁] at ht

@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Induced
-import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
@@ -196,11 +195,13 @@ theorem inner_coe_mvfderiv_subtypeVal_sphere (x : sphere (0 : E) 1)
   rwa [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
 
 attribute [local instance] finrank_euclideanSpace_fin_succ_fact in
-/-- Tangent vectors of the unit two-sphere, read in `ℝ³`, are orthogonal to the radius. -/
-theorem dotProduct_mvfderiv_eq_zero (x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)
-    (v : TangentSpace (𝓡 2) x) :
-    WithLp.ofLp (mvfderiv (𝓡 2) ((↑) : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 →
-      EuclideanSpace ℝ (Fin 3)) x v) ⬝ᵥ WithLp.ofLp (x : EuclideanSpace ℝ (Fin 3)) = 0 := by
+/-- Tangent vectors of the unit sphere, read in its ambient Euclidean space, are orthogonal to the
+radius. -/
+theorem dotProduct_mvfderiv_eq_zero {n : ℕ} (x : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)
+    (v : TangentSpace (𝓡 n) x) :
+    WithLp.ofLp (mvfderiv (𝓡 n) ((↑) : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 →
+      EuclideanSpace ℝ (Fin (n + 1))) x v) ⬝ᵥ WithLp.ofLp (x : EuclideanSpace ℝ (Fin (n + 1))) =
+      0 := by
   have h := inner_coe_mvfderiv_subtypeVal_sphere x v
   rwa [EuclideanSpace.inner_eq_star_dotProduct, star_trivial] at h
 
