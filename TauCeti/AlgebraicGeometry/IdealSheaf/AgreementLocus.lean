@@ -310,7 +310,7 @@ theorem not_exists_forall_le_ker_iff_pullback_snd_SpecMap_localizationAway (r : 
         ∀ x : T, r ∈ (t x).asIdeal := by
     rw [hJ t, ← Category.assoc, ← Category.assoc,
       TauCeti.AlgebraicGeometry.comp_SpecMap_fst_eq_comp_SpecMap_snd_iff,
-      Scheme.isEmpty_pullback_SpecMap_localizationAway_iff]
+      Scheme.isEmpty_pullback_SpecMap_localizationAway_iff r (Localization.Away r)]
   -- Testing against `Spec R/I` makes `r` nilpotent modulo `I`.
   obtain ⟨n, hn⟩ : ∃ n : ℕ, r ^ n ∈ I := by
     have h := (key (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)))).1 (by

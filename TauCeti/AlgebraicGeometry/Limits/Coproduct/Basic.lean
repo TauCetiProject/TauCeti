@@ -164,17 +164,11 @@ theorem comp_SpecMap_fst_eq_comp_SpecMap_snd_iff {R S : Type u} [CommRing R] [Co
     {P : Scheme.{u}} (g : P ⟶ Spec (.of R)) (h : P ⟶ Spec (.of S)) :
     g ≫ Spec.map (CommRingCat.ofHom (RingHom.fst R S)) =
         h ≫ Spec.map (CommRingCat.ofHom (RingHom.snd R S)) ↔ IsEmpty P := by
-  refine ⟨fun e => ⟨fun x => ?_⟩, fun _ => isInitialOfIsEmpty.hom_ext _ _⟩
-  have hx : (g x).asIdeal.comap (RingHom.fst R S) = (h x).asIdeal.comap (RingHom.snd R S) := by
-    have := congr(($e x).asIdeal)
-    simp only [Scheme.Hom.comp_apply, Spec.map_apply, CommRingCat.hom_ofHom] at this
-    -- The points of `Spec R` are not reducibly those of `PrimeSpectrum R`, so
-    -- `PrimeSpectrum.comap_asIdeal`, which holds by `rfl`, is applied by `exact`, not by `rw`.
-    exact this
-  -- `(0, 1)` lies in the first prime but is the unit of the second.
-  have h₁ : ((0, 1) : R × S) ∈ (g x).asIdeal.comap (RingHom.fst R S) := by simp
-  rw [hx, Ideal.mem_comap] at h₁
-  exact (h x).isPrime.ne_top ((Ideal.eq_top_iff_one _).2 (by simpa using h₁))
+  -- Through `coprodSpec : Spec R ⨿ Spec S ≅ Spec (R × S)`, this is the disjointness of the
+  -- coproduct summands.
+  rw [← coprodSpec_inl, ← coprodSpec_inr, ← Category.assoc, ← Category.assoc, cancel_mono]
+  exact ⟨fun e => Scheme.isEmpty_of_commSq ⟨e⟩ (isCompl_range_inl_inr _ _).disjoint,
+    fun _ => isInitialOfIsEmpty.hom_ext _ _⟩
 
 end TauCeti.AlgebraicGeometry
 

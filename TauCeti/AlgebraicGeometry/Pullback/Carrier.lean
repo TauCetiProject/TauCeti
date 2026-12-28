@@ -237,17 +237,18 @@ theorem natCard_preimage_fst_singleton_of_isPullback (H : IsPullback fst snd f g
     Set.image_singleton]
 
 /-- The base change of the basic open `Spec R[1/r] ⟶ Spec R` along `t : T ⟶ Spec R` is empty
-exactly when `r` lies in the image under `t` of every point of `T`. -/
+exactly when `r` lies in the image under `t` of every point of `T`. Here `R[1/r]` is any
+localization `A` of `R` away from `r`. -/
 theorem isEmpty_pullback_SpecMap_localizationAway_iff {R : Type u} [CommRing R] (r : R)
+    (A : Type u) [CommRing A] [Algebra R A] [IsLocalization.Away r A]
     {T : Scheme.{u}} (t : T ⟶ Spec (.of R)) :
-    IsEmpty ↥(pullback t (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away r))))) ↔
+    IsEmpty ↥(pullback t (Spec.map (CommRingCat.ofHom (algebraMap R A)))) ↔
       ∀ x : T, r ∈ (t x).asIdeal := by
-  -- On points, `Spec.map` of the localization map is `PrimeSpectrum.comap`, whose range is
-  -- the basic open `D(r)`.
-  have h : Set.range (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away r)))) =
-      (PrimeSpectrum.basicOpen r : Set (PrimeSpectrum R)) := by
-    rw [← PrimeSpectrum.localization_away_comap_range (Localization.Away r) r]
-    exact congrArg Set.range (funext (Spec.map_apply _))
+  -- On points, `Spec.map` of the localization map is `PrimeSpectrum.comap` (`Spec.map_apply`,
+  -- which holds by `rfl`), whose range is the basic open `D(r)`.
+  have h : Set.range (Spec.map (CommRingCat.ofHom (algebraMap R A))) =
+      (PrimeSpectrum.basicOpen r : Set (PrimeSpectrum R)) :=
+    PrimeSpectrum.localization_away_comap_range A r
   rw [← Set.range_eq_empty_iff (f := ⇑(pullback.fst t _)), Pullback.range_fst, h,
     Set.eq_empty_iff_forall_notMem]
   exact forall_congr' fun x => (not_congr (PrimeSpectrum.mem_basicOpen r (t x))).trans not_not

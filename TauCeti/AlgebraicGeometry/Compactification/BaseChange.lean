@@ -57,7 +57,8 @@ theorem isEmpty_pullback_localizationAway {R A : CommRingCat.{u}}
   -- `Spec.map φ x` is `PrimeSpectrum.comap φ x` by `rfl` (`Spec.map_apply`).
   have : IsEmpty ↑(pullback (Spec.map (CommRingCat.ofHom φ))
       (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away r))))) :=
-    (Scheme.isEmpty_pullback_SpecMap_localizationAway_iff r (Spec.map (CommRingCat.ofHom φ))).2
+    (Scheme.isEmpty_pullback_SpecMap_localizationAway_iff r (Localization.Away r)
+      (Spec.map (CommRingCat.ofHom φ))).2
       fun x => (Ideal.mem_comap (f := φ)).2 (hφ ▸ x.asIdeal.zero_mem)
   exact ⟨fun z => isEmptyElim ((pullbackSymmetry
     (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away r))))
