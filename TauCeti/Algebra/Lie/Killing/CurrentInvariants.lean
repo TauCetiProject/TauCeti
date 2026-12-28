@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.HighestWeight.ChevalleyRestriction
 public import TauCeti.Algebra.Lie.Sl2.Exponents
 public import TauCeti.RingTheory.JetAlgebra.Differential
 public import TauCeti.RingTheory.JetAlgebra.Slice
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.Algebra.Lie.Sl2.SlodowySlice.Arc
 import TauCeti.Algebra.Lie.Sl2.SlodowySlice.Principal
 import TauCeti.Algebra.Lie.Subalgebra.Cartan.Arc
@@ -216,8 +217,7 @@ theorem map_val_lieInvariants_injective :
 adjoint quotient is the quotient of the arc space. -/
 def arcLieInvariantsEquiv :
     ArcAlgebra K (lieInvariants K L L) ≃ₐ[K] currentInvariants (lieModuleDerivation K L L) :=
-  (AlgEquiv.ofInjective _ H.map_val_lieInvariants_injective).trans
-    (Subalgebra.equivOfEq _ _ H.currentInvariants_eq_range_map.symm)
+  AlgHom.equivOfRangeEq _ H.map_val_lieInvariants_injective H.currentInvariants_eq_range_map.symm
 
 /-- The isomorphism `LieSubalgebra.arcLieInvariantsEquiv` is induced by the inclusion of `S(L)^L` in
 `S(L)`. -/
