@@ -50,13 +50,15 @@ motions that move a point of a manifold continuously to every nearby point.
   error supplies a global diffeomorphism over a real-like scalar field.
 * `TauCeti.exists_diffeomorph_family_apply_eq_add`: a jointly smooth family of diffeomorphisms of
   `E` supported in a ball `B(c, r)` and carrying `c` to `c + d` for every small `d`.
+* `TauCeti.exists_diffeomorph_smul_eq_smul`: a compactly supported diffeomorphism of `E`, in a
+  given neighbourhood of `0`, which slides the ray from `0` through `v` along itself.
 -/
 
 public section
 
 noncomputable section
 
-open Set Metric
+open Set Metric Topology
 open scoped Manifold ContDiff NNReal
 
 namespace LipschitzWith
@@ -377,5 +379,53 @@ theorem exists_diffeomorph_family_apply_eq_add (c : E) {r : ℝ} (hr : 0 < r) {n
   · have hdB : d ∈ closedBall 0 (B / 2) := mem_closedBall_zero_iff.2 hd.le
     rw [hτ, ρ.one_of_mem_closedBall (mem_closedBall_self (by positivity)), one_smul]
     simp only [κ, χ.one_of_mem_closedBall hdB, one_smul]
+
+/-- **Sliding a ray along itself.** In every neighbourhood of `0` some compactly supported
+diffeomorphism of `E` slides the ray from `0` through `v` along itself, and moves its end `0` into
+the ray: it carries `t • v`, for `0 ≤ t < 1`, to `t' • v` with `0 < t' < 1`. -/
+theorem exists_diffeomorph_smul_eq_smul (v : E) {U : Set E} (hU : U ∈ 𝓝 0) :
+    ∃ (ψ : E ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E) (C : Set E), IsCompact C ∧ C ⊆ U ∧ (∀ z ∉ C, ψ z = z) ∧
+      ∀ t ∈ Ico (0 : ℝ) 1, ∃ t' ∈ Ioo (0 : ℝ) 1, ψ (t • v) = t' • v := by
+  -- For `v = 0` the identity will do.
+  rcases eq_or_ne v 0 with rfl | hv
+  · exact ⟨Diffeomorph.refl _ _ _, ∅, isCompact_empty, empty_subset _, fun _ _ ↦ rfl,
+      fun _ _ ↦ ⟨1 / 2, by norm_num, by simp⟩⟩
+  obtain ⟨r, hr, hrU⟩ := Metric.mem_nhds_iff.1
+    (Filter.inter_mem hU (ball_mem_nhds (0 : E) (norm_pos_iff.2 hv)))
+  let ρ : ContDiffBump (0 : E) := ⟨r / 4, r / 2, by positivity, by linarith⟩
+  have hCr : closedBall (0 : E) (r / 2) ⊆ ball 0 r := closedBall_subset_ball (by linarith)
+  have hρ₀ (z : E) (hz : z ∉ closedBall (0 : E) (r / 2)) : ρ z = 0 :=
+    ρ.zero_of_le_dist (not_le.1 hz).le
+  -- For small `ε > 0` the map `z ↦ z + ε ρ(z) • v` is a diffeomorphism.
+  have hg : ContDiff ℝ ∞ fun z ↦ ρ z • v := ρ.contDiff.smul contDiff_const
+  obtain ⟨C, hC⟩ := hg.lipschitzWith_of_hasCompactSupport ρ.hasCompactSupport.smul_right (by simp)
+  obtain ⟨ε, hε, hεC⟩ : ∃ ε : ℝ, 0 < ε ∧ ‖ε‖₊ * C < 1 := by
+    refine ⟨((C + 1)⁻¹ : NNReal), by positivity, ?_⟩
+    rw [NNReal.nnNorm_eq, inv_mul_lt_iff₀ (by positivity), mul_one]
+    exact lt_add_one C
+  let ψ := ((lipschitzWith_smul ε).comp hC).idAddDiffeomorph hεC (hg.const_smul ε) (by simp)
+  have hψ (z : E) : ψ z = z + ε • ρ z • v :=
+    congrFun (LipschitzWith.coe_idAddDiffeomorph _ _ _ _) z
+  have hψ₀ (z : E) (hz : z ∉ closedBall (0 : E) (r / 2)) : ψ z = z := by
+    rw [hψ, hρ₀ z hz, zero_smul, smul_zero, add_zero]
+  refine ⟨ψ, _, isCompact_closedBall _ _, hCr.trans (hrU.trans inter_subset_left), hψ₀,
+    fun t ht ↦ ?_⟩
+  have hψt : ψ (t • v) = (t + ε * ρ (t • v)) • v := by rw [hψ, smul_smul, ← add_smul]
+  have hpos : 0 < t + ε * ρ (t • v) := by
+    rcases ht.1.eq_or_lt with rfl | ht₀
+    · rw [zero_smul, ρ.one_of_mem_closedBall (mem_closedBall_self ρ.rIn_pos.le)]
+      linarith
+    · exact add_pos_of_pos_of_nonneg ht₀ (mul_nonneg hε.le ρ.nonneg)
+  refine ⟨_, ⟨hpos, ?_⟩, hψt⟩
+  by_cases hmem : ψ (t • v) ∈ closedBall (0 : E) (r / 2)
+  · -- The image lies in a ball which does not contain `v`.
+    have := (hrU (hCr hmem)).2
+    rw [hψt, mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg hpos.le] at this
+    exact (mul_lt_iff_lt_one_left (norm_pos_iff.2 hv)).1 this
+  · -- The image is not in the support, so the point was not moved.
+    have : ψ (t • v) = t • v := ψ.injective (hψ₀ _ hmem)
+    rw [hψt] at this
+    rw [smul_left_injective ℝ hv this]
+    exact ht.2
 
 end TauCeti

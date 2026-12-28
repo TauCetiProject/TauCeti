@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Flow
 public import TauCeti.Geometry.Manifold.Morse.VectorFieldClass
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
-import TauCeti.Geometry.Manifold.Morse.Stable.TrajectoryBall
+import TauCeti.Geometry.Manifold.Morse.Stable.Trajectory.Ball
 
 /-!
 # Cancelling the critical points of a Morse function along trajectories
@@ -171,13 +171,6 @@ def vectorFieldClass (h : hX.IsCriticalPairing y) (hf : IsMorse 𝓘(ℝ, E) f)
   (h.exists_cancellingBalls hf hd (fun _ ↦ isOpen_univ)
     fun _ ↦ subset_univ _).choose.vectorFieldClass hf
 
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, E) 1 E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)] in
-private theorem isOpen_support {d : ℕ} (B : CancellingBalls 𝓘(ℝ, E) f d κ) : IsOpen B.support := by
-  rw [B.support_def]
-  exact isOpen_iUnion fun i ↦ (B.isLocalDiffeomorph_toFun i).isOpenMap _ isOpen_ball
-
 /-- Two systems of cancelling balls which both contain the trajectories of a critical pairing give
 the same class of vector fields. -/
 private theorem cancellingBalls_vectorFieldClass_eq
@@ -190,7 +183,7 @@ private theorem cancellingBalls_vectorFieldClass_eq
   have := h.finite hf
   -- A third system inside both, and a field which agrees with the gradient outside its balls.
   obtain ⟨B, hB⟩ := h.exists_cancellingBalls hf hd
-    (fun _ ↦ (isOpen_support B₁).inter (isOpen_support B₂)) fun i ↦ subset_inter (h₁ i) (h₂ i)
+    (fun _ ↦ B₁.isOpen_support.inter B₂.isOpen_support) fun i ↦ subset_inter (h₁ i) (h₂ i)
   have hsub : B.support ⊆ B₁.support ∩ B₂.support := by
     rw [B.support_def]
     exact iUnion_subset fun i ↦ (image_subset_range _ _).trans (hB i).2
@@ -212,10 +205,11 @@ theorem vectorFieldClass_eq (h : hX.IsCriticalPairing y)
     fun _ ↦ subset_univ _).choose_spec i).1
 
 /-- **The class depends only on the trajectories.** Two critical pairings, possibly indexed by
-different types, whose trajectories have the same union have the same class of vector fields. -/
+different types, have the same class of vector fields when the trajectories of the second lie in the
+union of those of the first. -/
 theorem vectorFieldClass_congr (h : hX.IsCriticalPairing y) (h' : hX.IsCriticalPairing y')
     (hf : IsMorse 𝓘(ℝ, E) f) (hd : finrank ℝ E = 3)
-    (hyy' : ⋃ i, hX.flow.orbit (y i) = ⋃ j, hX.flow.orbit (y' j)) :
+    (hyy' : ⋃ j, hX.flow.orbit (y' j) ⊆ ⋃ i, hX.flow.orbit (y i)) :
     h.vectorFieldClass hf hd = h'.vectorFieldClass hf hd := by
   have := h.finite hf
   have := h'.finite hf
@@ -227,7 +221,7 @@ theorem vectorFieldClass_congr (h : hX.IsCriticalPairing y) (h' : hX.IsCriticalP
   -- The union of the closures is closed and contains every trajectory of the second pairing.
   refine (closure_minimal ?_ (isClosed_iUnion_of_finite fun i ↦
     isClosed_closure (s := hX.flow.orbit (y i)))).trans (iUnion_subset hsub)
-  exact ((subset_iUnion _ j).trans hyy'.ge).trans (iUnion_mono fun _ ↦ subset_closure)
+  exact ((subset_iUnion _ j).trans hyy').trans (iUnion_mono fun _ ↦ subset_closure)
 
 end IsCriticalPairing
 

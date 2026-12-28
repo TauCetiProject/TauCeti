@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Morse.CriticalPairing
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Turaev
-import TauCeti.Geometry.Manifold.Morse.Stable.TrajectoryBall
 import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Classification
 
 /-!
@@ -274,6 +273,13 @@ def vectorFieldClass (hx : hX.IsHeegaardGenerator c x) (hz : hX.IsHeegaardBasepo
     (hc : IsHeegaardLevel 𝓘(ℝ, E) f c) (hf : IsMorse 𝓘(ℝ, E) f) (hd : finrank ℝ E = 3) :
     VectorFieldClass E (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) :=
   (hx.isCriticalPairing hz hc hd).vectorFieldClass hf hd
+
+/-- The class of vector fields of `x` and `z` is that of the critical pairing given by the
+trajectories through the points of `x` and through `z`. -/
+theorem vectorFieldClass_def (hx : hX.IsHeegaardGenerator c x) (hz : hX.IsHeegaardBasepoint c z)
+    (hc : IsHeegaardLevel 𝓘(ℝ, E) f c) (hf : IsMorse 𝓘(ℝ, E) f) (hd : finrank ℝ E = 3) :
+    hx.vectorFieldClass hz hc hf hd = (hx.isCriticalPairing hz hc hd).vectorFieldClass hf hd :=
+  (rfl)
 
 /-- **The class of a generator can be computed with any balls.** For all finite systems of
 cancelling balls which contain the trajectories through the points of `x` and through `z`, the

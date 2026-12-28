@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Geometry.Manifold.Instances.Real
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Flow
-import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Dynamics.Flow.ConnectingOrbit
 import TauCeti.Geometry.Manifold.Diffeomorph.Extend.Basic
 import TauCeti.Geometry.Manifold.Diffeomorph.Perturbation
@@ -60,52 +59,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
-/-! ### Sliding a ray along itself -/
-
-/-- In every neighbourhood of `0` some compactly supported diffeomorphism slides the ray from `0`
-through `v` along itself, and moves its end `0` into the ray: it carries `t • v`, for `0 ≤ t < 1`,
-to `t' • v` with `0 < t' < 1`. -/
-private theorem exists_diffeomorph_smul_eq_smul {v : E} (hv : v ≠ 0) {U : Set E} (hU : U ∈ 𝓝 0) :
-    ∃ (ψ : E ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E) (C : Set E), IsCompact C ∧ C ⊆ U ∧ (∀ z ∉ C, ψ z = z) ∧
-      ∀ t ∈ Ico (0 : ℝ) 1, ∃ t' ∈ Ioo (0 : ℝ) 1, ψ (t • v) = t' • v := by
-  obtain ⟨r, hr, hrU⟩ := Metric.mem_nhds_iff.1
-    (inter_mem hU (ball_mem_nhds (0 : E) (norm_pos_iff.2 hv)))
-  let ρ : ContDiffBump (0 : E) := ⟨r / 4, r / 2, by positivity, by linarith⟩
-  have hCr : closedBall (0 : E) (r / 2) ⊆ ball 0 r := closedBall_subset_ball (by linarith)
-  have hρ₀ (z : E) (hz : z ∉ closedBall (0 : E) (r / 2)) : ρ z = 0 :=
-    ρ.zero_of_le_dist (not_le.1 hz).le
-  -- For small `ε > 0` the map `z ↦ z + ε ρ(z) • v` is a diffeomorphism.
-  have hg : ContDiff ℝ ∞ fun z ↦ ρ z • v := ρ.contDiff.smul contDiff_const
-  obtain ⟨C, hC⟩ := hg.lipschitzWith_of_hasCompactSupport ρ.hasCompactSupport.smul_right (by simp)
-  obtain ⟨ε, hε, hεC⟩ : ∃ ε : ℝ, 0 < ε ∧ ‖ε‖₊ * C < 1 := by
-    refine ⟨((C + 1)⁻¹ : NNReal), by positivity, ?_⟩
-    rw [NNReal.nnNorm_eq, inv_mul_lt_iff₀ (by positivity), mul_one]
-    exact lt_add_one C
-  let ψ := ((lipschitzWith_smul ε).comp hC).idAddDiffeomorph hεC (hg.const_smul ε) (by simp)
-  have hψ (z : E) : ψ z = z + ε • ρ z • v :=
-    congrFun (LipschitzWith.coe_idAddDiffeomorph _ _ _ _) z
-  have hψ₀ (z : E) (hz : z ∉ closedBall (0 : E) (r / 2)) : ψ z = z := by
-    rw [hψ, hρ₀ z hz, zero_smul, smul_zero, add_zero]
-  refine ⟨ψ, _, isCompact_closedBall _ _, hCr.trans (hrU.trans inter_subset_left), hψ₀,
-    fun t ht ↦ ?_⟩
-  have hψt : ψ (t • v) = (t + ε * ρ (t • v)) • v := by rw [hψ, smul_smul, ← add_smul]
-  have hpos : 0 < t + ε * ρ (t • v) := by
-    rcases ht.1.eq_or_lt with rfl | ht₀
-    · rw [zero_smul, ρ.one_of_mem_closedBall (mem_closedBall_self ρ.rIn_pos.le)]
-      linarith
-    · exact add_pos_of_pos_of_nonneg ht₀ (mul_nonneg hε.le ρ.nonneg)
-  refine ⟨_, ⟨hpos, ?_⟩, hψt⟩
-  by_cases hmem : ψ (t • v) ∈ closedBall (0 : E) (r / 2)
-  · -- The image lies in a ball which does not contain `v`.
-    have := (hrU (hCr hmem)).2
-    rw [hψt, mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg hpos.le] at this
-    exact (mul_lt_iff_lt_one_left (norm_pos_iff.2 hv)).1 this
-  · -- The image is not in the support, so the point was not moved.
-    have : ψ (t • v) = t • v := ψ.injective (hψ₀ _ hmem)
-    rw [hψt] at this
-    rw [smul_left_injective ℝ hv this]
-    exact ht.2
-
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
   {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {a b y : M} {U : Set M}
@@ -157,19 +110,16 @@ private theorem exists_toChart_flow_eq_exp_smul (hf : IsMorse 𝓘(ℝ, E) f)
 points `w` is the open segment from `0` to the coordinates of `w`. -/
 private theorem exists_morseChart_orbit_eq_segment (hf : IsMorse 𝓘(ℝ, E) f)
     (hy : y ∈ hX.flow.unstableSet a) (hya : y ≠ a) :
-    ∃ (φ : MorseChart E f a) (w : M), φ.toChart w ≠ 0 ∧ f w < f a ∧
+    ∃ (φ : MorseChart E f a) (w : M), f w < f a ∧
       (∀ z ∈ insert a (hX.flow.orbit y), f w < f z →
         z ∈ φ.toChart.source ∧ ∃ t ∈ Ico (0 : ℝ) 1, φ.toChart z = t • φ.toChart w) ∧
       ∀ t ∈ Ioo (0 : ℝ) 1, φ.toChart.symm (t • φ.toChart w) ∈ hX.flow.orbit y := by
   have ha := hX.mfderiv_eq_zero_of_mem_unstableSet hy
   obtain ⟨φ, T, hφ⟩ := hX.exists_toChart_flow_eq_exp_smul hf hy
-  have hws : hX.flow T y ∈ φ.toChart.source := by simpa using (hφ 0 le_rfl).1
   have hwa : hX.flow T y ≠ a := fun h ↦ hya <| by
     rw [← hX.flow_apply_of_mfderiv_eq_zero ha (-T), ← h, ← Flow.map_add, neg_add_cancel,
       Flow.map_zero_apply]
-  refine ⟨φ, hX.flow T y, fun h ↦
-    hwa (φ.toChart.injOn hws φ.mem_source (h.trans φ.apply_self.symm)),
-    hX.isBottAdaptedPseudoGradient.apply_lt_of_mem_unstableSet_of_ne
+  refine ⟨φ, hX.flow T y, hX.isBottAdaptedPseudoGradient.apply_lt_of_mem_unstableSet_of_ne
       (hX.isBottAdaptedPseudoGradient_flow.symm ▸ (Flow.apply_mem_unstableSet_iff _ T).2 hy) hwa,
     fun z hz hfz ↦ ?_, fun t ht ↦ ?_⟩
   · rcases hz with rfl | ⟨s, rfl⟩
@@ -192,7 +142,7 @@ theorem exists_diffeomorph_mapsTo_insert_orbit (hf : IsMorse 𝓘(ℝ, E) f)
     (hy : y ∈ hX.flow.unstableSet a) (hya : y ≠ a) (hU : U ∈ 𝓝 a) :
     ∃ Φ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M, (∀ z ∉ U, Φ z = z) ∧
       MapsTo Φ (insert a (hX.flow.orbit y)) (hX.flow.orbit y) := by
-  obtain ⟨φ, w, hv, hfw, hray, hray'⟩ := hX.exists_morseChart_orbit_eq_segment hf hy hya
+  obtain ⟨φ, w, hfw, hray, hray'⟩ := hX.exists_morseChart_orbit_eq_segment hf hy hya
   -- Slide the segment along itself, inside `U` and above the level of `w`.
   have hN : φ.toChart.target ∩ φ.toChart.symm ⁻¹' (U ∩ {z | f w < f z}) ∈ 𝓝 (0 : E) := by
     rw [← φ.apply_self]
@@ -201,7 +151,7 @@ theorem exists_diffeomorph_mapsTo_insert_orbit (hf : IsMorse 𝓘(ℝ, E) f)
     rw [φ.toChart.left_inv φ.mem_source]
     exact inter_mem hU
       ((isOpen_lt continuous_const hX.mdifferentiable.continuous).mem_nhds hfw)
-  obtain ⟨ψ, C, hC, hCN, hψC, hψ⟩ := exists_diffeomorph_smul_eq_smul hv hN
+  obtain ⟨ψ, C, hC, hCN, hψC, hψ⟩ := exists_diffeomorph_smul_eq_smul _ hN
   let κ := φ.toChart.toPartialDiffeomorphOfMemMaximalAtlas φ.mem_maximalAtlas
   obtain ⟨Φ, hΦs, hΦC⟩ := κ.exists_diffeomorph_eq_symm_apply_apply ψ hC
     (fun z hz ↦ by simpa [κ] using (hCN hz).1) hψC

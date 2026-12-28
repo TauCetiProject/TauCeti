@@ -91,6 +91,10 @@ def support : Set M := ⋃ i, B.toFun i '' ball 0 1
 
 theorem support_def : B.support = ⋃ i, B.toFun i '' ball 0 1 := (rfl)
 
+/-- The union of the open balls is open. -/
+theorem isOpen_support : IsOpen B.support :=
+  isOpen_iUnion fun i ↦ (B.isLocalDiffeomorph_toFun i).isOpenMap _ isOpen_ball
+
 variable [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space M] [IsManifold I 2 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] [Finite ι]
