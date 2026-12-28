@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.PDCode.Alexander.Basic
+import TauCeti.RingTheory.FittingIdeal.Semilinear
 
 /-!
 # The elementary ideals of the reversed code
@@ -27,9 +28,9 @@ cyclic covers of their complements. Their statement does not identify the deck t
 Accordingly, the substitution by `t⁻¹` here is not quoted as a classical reversal theorem: it is
 the conclusion of the direct calculation from Tau Ceti's oriented PD-code definitions below.
 
-The comparison of the ideals of minors rests on a general fact: twisting the coefficients of a
-family of vectors in `ι → R` by a ring isomorphism `σ : R ≃+* S` maps the ideals of minors of the
-span by `σ` (`Submodule.minorsIdeal_span_range_ringEquiv`).
+The comparison of the ideals of minors applies `t ↦ t⁻¹` to every coordinate. This is a
+semilinear automorphism of the coordinate module over `LaurentPolynomial.invert`, and the minors
+ideals are transported along it by `Submodule.minorsIdeal_map_semilinearEquiv`.
 
 ## Main results
 
@@ -93,8 +94,29 @@ private theorem elementaryIdeal_of_orientation_not {E : OrientedPDCode n}
     · simp only [alexanderRelation_inr, hweight, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
         map_sub, map_mul, map_one, Pi.single_apply]
       split_ifs <;> simp
-  rw [elementaryIdeal_eq_minorsIdeal, elementaryIdeal_eq_minorsIdeal, hrel,
-    Submodule.minorsIdeal_span_range_ringEquiv]
+  -- Applying `invert` to every coordinate is a semilinear automorphism of the coordinate module.
+  let σ := (invert : ℤ[T;T⁻¹] ≃ₐ[ℤ] ℤ[T;T⁻¹]).toRingEquiv
+  have := RingHomInvPair.of_ringEquiv σ
+  have := RingHomInvPair.of_ringEquiv_symm σ
+  let G := Fin (4 * n) ⊕
+    Fin (⟨P, oD, f₁, f₂, cD, hcD⟩ : OrientedPDCode n).crossinglessComponentCount
+  let e : (G → ℤ[T;T⁻¹]) ≃ₛₗ[(σ : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹])] (G → ℤ[T;T⁻¹]) :=
+    { toFun x := σ ∘ x
+      invFun y := σ.symm ∘ y
+      map_add' x y := by ext; simp
+      map_smul' a x := by ext; simp
+      left_inv x := by ext; simp
+      right_inv y := by ext; simp }
+  have hspan :
+      Submodule.span ℤ[T;T⁻¹]
+          (Set.range (⟨P, oE, e₁, e₂, cE, hcE⟩ : OrientedPDCode n).alexanderRelation) =
+        (Submodule.span ℤ[T;T⁻¹]
+          (Set.range (⟨P, oD, f₁, f₂, cD, hcD⟩ : OrientedPDCode n).alexanderRelation)).map
+          (e : (G → ℤ[T;T⁻¹]) →ₛₗ[(σ : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹])] (G → ℤ[T;T⁻¹])) := by
+    rw [Submodule.map_span, hrel, ← Set.range_comp]
+    rfl
+  rw [elementaryIdeal_eq_minorsIdeal, elementaryIdeal_eq_minorsIdeal, hspan,
+    Submodule.minorsIdeal_map_semilinearEquiv]
   rfl
 
 /-- **The elementary ideals of the reversed code** are the images of those of the code under the

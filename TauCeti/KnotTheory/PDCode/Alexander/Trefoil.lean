@@ -236,7 +236,7 @@ theorem elementaryIdeal_reverse_rightHandedTrefoilPDCode_one :
   rw [elementaryIdeal_reverse, elementaryIdeal_rightHandedTrefoilPDCode_one, Ideal.map_span,
     Set.image_singleton]
   congr 2
-  simp only [map_add, map_sub, map_one, RingHom.coe_coe, invert_T]
+  simp only [map_add, map_sub, map_one, RingHom.coe_coe, invert_T, neg_neg]
   ring
 
 /-- The elementary ideals `E_k` of the right-handed trefoil diagram with `k ≥ 2` are the unit
