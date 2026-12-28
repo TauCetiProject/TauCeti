@@ -8,11 +8,11 @@ module
 public import TauCeti.Analysis.AbsoluteValue.Place
 public import TauCeti.NumberTheory.NumberField.PlacesOver.InfinitePlace.Basic
 public import TauCeti.NumberTheory.NumberField.PlacesOver.Relative
+public import TauCeti.NumberTheory.NumberField.Global.Places.Rat
 
-import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
-import TauCeti.NumberTheory.NumberField.Global.Places.Rat
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.PlacesOver.FinitePlace
+import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 
 /-!
 # Places as normalised absolute values, compared with infinite and finite places
@@ -207,6 +207,27 @@ theorem isNonarchimedean_toPlace (v : FinitePlace K) : IsNonarchimedean v.toPlac
 theorem toPlace_injective : Function.Injective (toPlace : FinitePlace K → Place K) :=
   fun _ _ h ↦ relativeAbsValue_injective (congrArg Subtype.val h)
 
+/-- Passage to the normalised place commutes with restriction to a number field. -/
+@[simp]
+theorem toPlace_under {L : Type*} [Field L] [NumberField L] (K : Type*) [Field K]
+    [NumberField K] [Algebra K L] (w : FinitePlace L) :
+    (w.under K).toPlace = w.toPlace.under K := by
+  have h := (w.isEquiv_relativeAbsValue (K := K)).symm.trans w.isEquiv_toPlace
+  have ht := (isNontrivial_iff_of_liesOver (w.relativeAbsValue K)
+    ((w.relativeAbsValue K).under ℚ)).mp (h.symm.isNontrivial w.toPlace.isNontrivial)
+  rw [← (AbsoluteValue.toPlace_eq_iff ht).mpr h, AbsoluteValue.under_toPlace]
+  apply Eq.symm
+  rw [AbsoluteValue.toPlace_eq_iff, AbsoluteValue.LiesOver.under_eq _ (w.under K).val]
+  exact (w.under K).isEquiv_toPlace
+
+/-- A finite place lies over another precisely when its normalised place restricts
+to the normalised place of the base. -/
+theorem liesOver_iff_toPlace_under_eq {L : Type*} [Field L] [NumberField L] [Algebra K L]
+    (w : FinitePlace L) (v : FinitePlace K) :
+    w.LiesOver v ↔ w.toPlace.under K = v.toPlace := by
+  rw [← toPlace_under, toPlace_injective.eq_iff, FinitePlace.LiesOver,
+    ← HeightOneSpectrum.under_eq_iff_liesOver, ← maximalIdeal_under, maximalIdeal_inj]
+
 /-- Every nonarchimedean place of a number field is the place attached to a finite place. -/
 theorem exists_toPlace_eq {w : Place K} (hw : IsNonarchimedean w.val) :
     ∃ v : FinitePlace K, v.toPlace = w := by
@@ -247,5 +268,45 @@ theorem toPlace_finitePlaceEquiv (w : {w : Place K // IsNonarchimedean w.val}) :
 @[simp]
 theorem finitePlaceEquiv_symm_apply (v : FinitePlace K) :
     ((finitePlaceEquiv K).symm v).val = v.toPlace := (rfl)
+
+/-- Restricting a finite place and passing to its norm-normalised representative commute. -/
+@[simp]
+theorem under_finitePlaceEquiv {F : Type*} [Field F] [NumberField F]
+    (K : Type*) [Field K] [NumberField K] [Algebra K F]
+    (v : {v : Place F // IsNonarchimedean v.val}) :
+    (finitePlaceEquiv F v).under K =
+      finitePlaceEquiv K ⟨v.val.under K, isNonarchimedean_under_of_liesOver _ v.property⟩ := by
+  apply FinitePlace.toPlace_injective
+  simp
+
+variable {K}
+
+/-- The ideal of a finite place lies over the prime of ℚ at `p` exactly when the normalised
+absolute value restricts to the `p`-adic absolute value. -/
+theorem maximalIdeal_liesOver_iff_under_eq_padic (v : Place K) (hv : IsNonarchimedean v.val)
+    {p : ℕ} [Fact p.Prime] :
+    (finitePlaceEquiv K ⟨v, hv⟩).maximalIdeal.asIdeal.LiesOver
+      ((primesEquiv (R := 𝓞 ℚ)).symm ⟨p, Fact.out⟩).asIdeal ↔
+        v.val.under ℚ = Rat.AbsoluteValue.padic p := by
+  let u := FinitePlace.mk ((primesEquiv (R := 𝓞 ℚ)).symm ⟨p, Fact.out⟩)
+  have hu : u.toPlace.val = u.val := by
+    ext x
+    simp [FinitePlace.relativeAbsValue_apply, FinitePlace.coe_apply]
+  rw [← FinitePlace.maximalIdeal_mk ((primesEquiv (R := 𝓞 ℚ)).symm ⟨p, Fact.out⟩)]
+  refine (FinitePlace.liesOver_iff_toPlace_under_eq _ u).trans ?_
+  rw [toPlace_finitePlaceEquiv, ← val_inj, val_under, hu,
+    ← Nat.Primes.finitePlace_mk_val_eq_padic ⟨p, Fact.out⟩]
+
+variable {L : Type*} [Field L] [CharZero L] (w : Place L)
+
+/-- Absolute local degrees of number fields increase for divisibility in towers. -/
+theorem localDegree_finitePlaceEquiv_under_dvd (K F : Type*) [Field K] [Field F]
+    [NumberField K] [NumberField F] [Algebra K F] [Algebra K L] [Algebra F L]
+    [IsScalarTower K F L] (hw : IsNonarchimedean w.val) :
+    (finitePlaceEquiv K ⟨w.under K, isNonarchimedean_under_of_liesOver _ hw⟩).localDegree ℚ ∣
+      (finitePlaceEquiv F ⟨w.under F, isNonarchimedean_under_of_liesOver _ hw⟩).localDegree ℚ := by
+  rw [FinitePlace.localDegree_tower ℚ K (F := F), under_finitePlaceEquiv]
+  simp only [under_under]
+  exact dvd_mul_right _ _
 
 end AbsoluteValue.Place
