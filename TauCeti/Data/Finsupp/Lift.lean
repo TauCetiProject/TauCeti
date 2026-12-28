@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Group.Subgroup.Ker
 /-!
 # Lifting a finitely supported family with prescribed sum
 
-Suppose each coefficient must lie in a given subgroup. If one subgroup contains the kernel,
+Suppose each coefficient lies in a given additive submonoid. If one contains the kernel,
 a lift of the family can be corrected at that index to have any compatible sum.
 For rational lifts of local invariants modulo integers, this permits a correction at a finite
 place without changing the slopes at infinity.
@@ -23,11 +23,12 @@ namespace Finsupp
 
 variable {ι A B : Type*}
 
-/-- If one allowed subgroup contains the kernel, the only extra condition for a prescribed
+/-- If one allowed submonoid contains the kernel, the only extra condition for a prescribed
 sum is that it maps to the sum of the given coefficients. -/
 theorem exists_mapRange_eq_sum_eq_iff [AddCommGroup A] [AddCommMonoid B]
-    (y : ι →₀ B) (f : A →+ B) (S : ι → AddSubgroup A)
-    (j : ι) (hj : f.ker ≤ S j) (a : A) :
+    {C : Type*} [SetLike C A] [AddSubmonoidClass C A]
+    (y : ι →₀ B) (f : A →+ B) (S : ι → C)
+    (j : ι) (hj : (f.ker : Set A) ⊆ (S j : Set A)) (a : A) :
     (∃ x : ι →₀ A, (∀ i, x i ∈ S i) ∧ mapRange f f.map_zero x = y ∧
       x.sum (fun _ b ↦ b) = a) ↔
       (∀ i, y i ∈ f '' (S i : Set A)) ∧ y.sum (fun _ b ↦ b) = f a := by
@@ -39,16 +40,18 @@ theorem exists_mapRange_eq_sum_eq_iff [AddCommGroup A] [AddCommMonoid B]
     exact ⟨fun i ↦ ⟨x i, hx i, rfl⟩, total x⟩
   · rintro ⟨hy, ha⟩
     obtain ⟨x, hx, rfl⟩ :=
-      (y.exists_mapRange_eq_iff f f.map_zero (fun i ↦ S i) (fun i ↦ (S i).zero_mem)).mpr hy
+      (y.exists_mapRange_eq_iff f f.map_zero (fun i ↦ S i) (fun i ↦ zero_mem (S i))).mpr hy
     let d := a - x.sum (fun _ b ↦ b)
     have hd : d ∈ f.ker := (f.sub_mem_ker_iff).mpr (ha.symm.trans (total x))
-    refine ⟨x + single j d, fun i ↦ (S i).add_mem (hx i) ?_, ?_, ?_⟩
-    · by_cases hi : i = j
-      · subst i
-        rw [single_eq_same]
-        exact hj hd
-      · rw [single_eq_of_ne hi]
-        exact (S i).zero_mem
+    refine ⟨x + single j d, fun i ↦ add_mem (hx i) ?_, ?_, ?_⟩
+    · classical
+      let T : ι → AddSubmonoid A := fun k ↦
+        { carrier := S k
+          zero_mem' := zero_mem (S k)
+          add_mem' := add_mem }
+      rw [Finsupp.coe_single]
+      exact (AddSubmonoid.single_mem_pi (I := Set.univ) (S := T) j d).mpr
+        (fun _ ↦ hj hd) i trivial
     · rw [mapRange_add f.map_add, mapRange_single, AddMonoidHom.mem_ker.mp hd,
         single_zero, add_zero]
     · rw [sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl), sum_single_index rfl]
