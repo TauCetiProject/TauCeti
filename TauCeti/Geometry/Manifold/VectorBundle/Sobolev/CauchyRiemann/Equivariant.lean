@@ -42,7 +42,8 @@ the isotypic decompositions (`ContIntertwiningMap.isotypicEquivPi_apply_eq_piMap
   to the index of the operator.
 * `TauCeti.IsRealCauchyRiemannOperator.isFredholm_restrictEigenspace_sobolevIntertwiningMap`,
   `TauCeti.IsRealCauchyRiemannOperator.index_sobolevSuccL_eq_index_restrictEigenspace_add`: for an
-  element of order two, the same for the restrictions to invariant and to anti-invariant elements.
+  element `g` with `g * g = 1`, the same for the restrictions to invariant and to anti-invariant
+  elements.
 
 ## References
 
