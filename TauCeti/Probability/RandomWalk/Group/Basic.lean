@@ -272,6 +272,12 @@ theorem walkSpectralRadius_le {μ : M → ℝ} {m : ℝ} (h0 : ∀ g, 0 ≤ μ g
   walkSpectralRadius_le_of_returnProb_le_mul_pow (K := 1) h0 (hμ.nonneg h0)
     (.of_forall fun n ↦ (one_mul (m ^ n)).symm ▸ returnProb_le_pow h0 hμ n)
 
+/-- The zero function has spectral radius `0`. -/
+@[simp]
+theorem walkSpectralRadius_zero : walkSpectralRadius (0 : M → ℝ) = 0 :=
+  (walkSpectralRadius_le (fun _ ↦ le_rfl) hasSum_zero).antisymm
+    (walkSpectralRadius_nonneg fun _ ↦ le_rfl)
+
 /-- For nonnegative summable `μ` and `n ≠ 0`, the `limsup` of the roots `p_{n k}^(1/(n k))` at
 the multiples of `n` is at most `ρ(μ)`, since the multiples of `n` are a subsequence. -/
 theorem limsup_returnProb_mul_rpow_le_walkSpectralRadius {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g)
@@ -445,6 +451,20 @@ theorem convPow_coeff (x : MonoidAlgebra ℝ M) (n : ℕ) : convPow ⇑x.coeff n
     rw [convPow_zero, pow_zero, one_def]
     by_cases hg : g = 1 <;> simp [hg]
   | succ n ih => rw [convPow_succ', ih, ringConvolution_coeff, pow_succ']
+
+/-- **Return probabilities of an image walk.** The return probability `p_n` of the image under a
+homomorphism `φ` of a finitely supported step `x` is the mass that the law `xⁿ` of the original
+walk at time `n` gives to the kernel of `φ`. -/
+theorem hasSum_ker_coeff_pow {G : Type*} [Group G] (φ : G →* M) (x : MonoidAlgebra ℝ G) (n : ℕ) :
+    HasSum (fun g : φ.ker ↦ (x ^ n).coeff g) (returnProb ⇑(mapDomain φ x).coeff n) := by
+  classical
+  rw [returnProb_def, convPow_coeff, ← mapDomainRingHom_apply, ← map_pow, mapDomainRingHom_apply,
+    coeff_mapDomain, ← φ.map_one, Finsupp.mapDomain_apply_eq_sum, Finset.sum_filter]
+  refine (hasSum_subtype_iff_indicator (f := ⇑(x ^ n).coeff) (s := (φ.ker : Set G))).2 ?_
+  convert hasSum_sum_of_ne_finset_zero (f := (φ.ker : Set G).indicator ⇑(x ^ n).coeff)
+    (s := (x ^ n).coeff.support) (L := .unconditional _) fun g hg ↦ by
+      simp [Finsupp.notMem_support_iff.1 hg] using 2 with g
+  simp [Set.indicator_apply, MonoidHom.mem_ker]
 
 /-- The return probability of a finitely supported step distribution is the coefficient at `1`
 of a power in the monoid algebra. -/
