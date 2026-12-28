@@ -172,8 +172,9 @@ theorem spechtSelfMultiplicityEquiv_symm_apply (h2 : IsLeftRegular (2 : R)) (t :
     (spechtSelfMultiplicityEquiv lam h2).symm f =
       (f ⟨polytabloid t, polytabloid_mem_spechtSubrepresentation t⟩).coeff (tabloid t) := by
   obtain ⟨κ, rfl⟩ := (spechtSelfMultiplicityEquiv lam h2).surjective f
-  rw [LinearEquiv.symm_apply_apply]
-  simp
+  rw [LinearEquiv.symm_apply_apply, spechtSelfMultiplicityEquiv_apply lam h2 κ]
+  simp only [Representation.IntertwiningMap.smul_apply, Subrepresentation.coe_subtype,
+    MonoidAlgebra.coeff_smul_apply, polytabloid_coeff_tabloid, smul_eq_mul, mul_one]
 
 end CommRing
 
