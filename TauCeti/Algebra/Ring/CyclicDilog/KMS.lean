@@ -277,7 +277,7 @@ private theorem prod_reducedNumerator_of_isAlgClosed [IsAlgClosed K] (hζ : IsPr
     obtain ⟨s, hs⟩ := exists_eval_normPolynomial_ne_zero hζ hy hyn a
     refine ⟨s, ?_⟩
     simpa [IsRoot, mul_left_iterate] using hs
-  obtain ⟨c, hc, -⟩ := exists_eq_mul_C_of_dvd_of_natDegree_le hdvd
+  obtain ⟨c, hc⟩ := exists_eq_mul_C_of_dvd_of_natDegree_le hdvd
     (by rwa [natDegree_normPolynomial n hζ0])
   -- The point `x = 1`, `z = 0` determines the constant.
   have hc1 := hP (x := 1) (z := 0) (by simp [hn.ne'])
