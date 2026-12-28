@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Basic
 
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
 
@@ -45,6 +46,8 @@ identification is not proved here.
 * `TauCeti.RamifiedWittVector.norm_intervalRingRestrict_le`,
   `TauCeti.RamifiedWittVector.denseRange_intervalRingRestrict`: restriction is contractive with
   dense image.
+* `TauCeti.RamifiedWittVector.norm_intervalRingRestrict_le_rpow_mul_rpow`: the three circles theorem
+  for `B_[r,s]`.
 * `TauCeti.RamifiedWittVector.intervalRingRestrict_self`,
   `TauCeti.RamifiedWittVector.intervalRingRestrict_intervalRingRestrict`: restriction is
   functorial.
@@ -305,6 +308,34 @@ theorem intervalRingRestrict_coe_mk' (x : Wᵇ) (m : Submonoid.powers (algebraMa
   simp only [coe_intervalRingRestrict, intervalRingExtend, Completion.mapAlgHom_coe,
     localizationExtend_mk', AlgHom.id_apply]
 
+/-- **The three circles theorem for `B_[r,s]`**: the norm of the restriction of a function to the
+circle with exponent `t` is log-convex in `t`. -/
+theorem norm_intervalRingRestrict_le_rpow_mul_rpow {t u v a b : ℝ} (hrt : r ≤ t) (hts : t ≤ s)
+    (hru : r ≤ u) (hus : u ≤ s) (hrv : r ≤ v) (hvs : v ≤ s) (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (hab : a + b = 1) (ht : a * u + b * v = t) (x : B) :
+    ‖intervalRingRestrict hpow hπ hc hr hs hrt le_rfl hts x‖ ≤
+      ‖intervalRingRestrict hpow hπ hc hr hs hru le_rfl hus x‖ ^ a *
+        ‖intervalRingRestrict hpow hπ hc hr hs hrv le_rfl hvs x‖ ^ b := by
+  induction x using Completion.induction_on with
+  | hp =>
+    refine isClosed_le (by fun_prop) (.mul ?_ ?_)
+    · exact .rpow_const (by fun_prop) fun _ ↦ .inr ha
+    · exact .rpow_const (by fun_prop) fun _ ↦ .inr hb
+  | ih x =>
+    obtain ⟨x, ⟨_, n, rfl⟩, rfl⟩ :=
+      IsLocalization.exists_mk'_eq (Submonoid.powers (algebraMap O Wᵇ π)) x
+    have hbdd {ρ : ℝ} (hρ : 0 < ρ) := hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ x.property
+      hc.1.le hc.2.le hρ.le
+    have hcn := pow_pos hc.1 n
+    have h0 {ρ : ℝ} := gaussNorm_nonneg (c := c) (ρ := ρ) (apply_nonneg f) (x : W A)
+    simp only [intervalRingRestrict_coe_mk', Completion.norm_coe, IntervalLocalization.norm_mk',
+      max_self]
+    rw [Real.div_rpow h0 hcn.le, Real.div_rpow h0 hcn.le, div_mul_div_comm, ← Real.rpow_add hcn,
+      hab, Real.rpow_one, ← ht]
+    gcongr
+    exact gaussNorm_le_rpow_mul_rpow_of_add_eq_one (apply_nonneg f) hc.1.le (hr.le.trans hru)
+      (hr.le.trans hrv) ha hb hab (hbdd (hr.trans_le hru)) (hbdd (hr.trans_le hrv))
+
 /-- Restriction of an interval to itself is the identity. -/
 @[simp]
 theorem intervalRingRestrict_self (h : r ≤ s) :
@@ -353,18 +384,6 @@ theorem intervalRingFrobenius_algebraMap (x : Wᵇ) :
     intervalRingFrobenius hpow hπ hc hr hs (algebraMap Wᵇ _ x) =
       algebraMap Wᵇ B (boundedFrobenius _ _ hπ x) :=
   intervalRingExtend_algebraMap _ x
-
-/-- The Frobenius on fractions `x / πⁿ` of bounded vectors. -/
-@[simp]
-theorem intervalRingFrobenius_coe_mk' (x : Wᵇ) (m : Submonoid.powers (algebraMap O Wᵇ π)) :
-    intervalRingFrobenius hpow hπ hc hr hs
-        (IsLocalization.mk' (IntervalLocalization hpow hπ hc
-          (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr : 0 < q * r)
-          (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs : 0 < q * s)) x m :
-            IntervalLocalization hpow hπ hc _ _) =
-      (IsLocalization.mk' L (boundedFrobenius _ _ hπ x) m : L) := by
-  obtain ⟨_, n, rfl⟩ := m
-  rw [intervalRingFrobenius, intervalRingExtend, Completion.mapAlgHom_coe, localizationExtend_mk']
 
 @[fun_prop]
 theorem continuous_intervalRingFrobenius :

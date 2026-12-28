@@ -56,8 +56,9 @@ the complex of the cyclic Frobenius module of rank `n + 1` and degree `d > 0`. I
 are coprime, this is the complex of the bundle `𝒪(d / (n + 1))`.
 
 This file does not construct the rings `B_I`, and it does not prove a decomposition of the elements
-of `W`. For the interval rings of ramified Witt vectors, the splitting and the resulting
-surjectivity are in `TauCeti.RingTheory.WittVector.Ramified.IntervalRing.StandardCohomology`.
+of `W`. For the interval rings of ramified Witt vectors, the splitting is in
+`TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary` and the resulting surjectivity is in
+`TauCeti.RingTheory.WittVector.Ramified.IntervalRing.StandardCohomology`.
 
 ## Main results
 
@@ -323,7 +324,7 @@ private theorem exists_forall_norm_sub_cyclic_le {n : ℕ} {φ ρ : V →+ W} {�
     refine norm_sub_cyclic_apply_le hT0 hTs hw hφμ hν hρμ (fun i ↦ (hab i).trans (hθ i))
       (fun i ↦ (ha i).trans (hθ i)) (fun i ↦ (hb i).trans ?_) i
     calc θ * w * ‖y i‖ = w * (θ * ‖y i‖) := by ring
-      _ ≤ w * ((θ * M : ℝ≥0) * w ^ (i : ℕ)) := 
+      _ ≤ w * ((θ * M : ℝ≥0) * w ^ (i : ℕ)) :=
         mul_le_mul_of_nonneg_left (hθ i) w.coe_nonneg
       _ = _ := by ring
 
@@ -339,9 +340,8 @@ every `y : W` is `φ a + ρ b` up to an error of norm at most `θ * ‖y‖`, wh
 `‖ρ a‖ ≤ θ * w⁻¹ * ‖y‖` and `‖φ b‖ ≤ θ * w * ‖y‖`, and the norms of `a` and `b` are at most
 `D * ‖y‖`. Then `T` is surjective, with preimages of norm at most a fixed multiple of the norm.
 
-The proof is by successive approximation, with the norm of the component of index `i` divided by
-`w ^ i`. So for `n > 0` the bounds on `a` and `b` involve the root `w` of the scaling factor
-`w ^ (n + 1)`, not the factor itself. -/
+For `n > 0` the bounds on `a` and `b` involve the root `w` of the scaling factor `w ^ (n + 1)`, not
+the factor itself. -/
 theorem exists_forall_apply_eq_norm_le_of_cyclic [CompleteSpace V] {n : ℕ} {φ ρ : V →+ W}
     (hφ : Continuous φ) (hρ : Continuous ρ) {μ : V → V} {ν : W →+ W}
     {T : (Fin (n + 1) → V) →+ (Fin (n + 1) → W)}
@@ -366,7 +366,7 @@ theorem exists_forall_apply_eq_norm_le_of_cyclic [CompleteSpace V] {n : ℕ} {φ
       obtain ⟨a, b, hab, ha, hbD⟩ := h y
       exact ⟨a, b, hab, (mul_le_mul_of_nonneg_left ha w.coe_nonneg).trans_eq
         (by push_cast; field_simp), hbD⟩
-  -- `B` and `L` compare the weights `w ^ i` with `1`.
+  -- Successive approximation for the norms divided by `w ^ i`. `B`, `L` compare `w ^ i` with `1`.
   obtain ⟨B, hB⟩ := Finite.exists_le fun i : Fin (n + 1) ↦ w ^ (i : ℕ)
   obtain ⟨L, hL⟩ := Finite.exists_le fun i : Fin (n + 1) ↦ (w ^ (i : ℕ))⁻¹
   replace hB (i : Fin (n + 1)) : (w : ℝ) ^ (i : ℕ) ≤ B := by exact_mod_cast hB i

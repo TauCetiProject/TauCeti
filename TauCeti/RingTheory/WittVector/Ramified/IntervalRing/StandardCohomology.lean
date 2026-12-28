@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.End.CyclicDifference
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 
 import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Algebra.Group.TwistedPeriodic
 import TauCeti.Analysis.Convex.Sequence.LogConvex
 import TauCeti.Analysis.Normed.Group.TwistedDifference
 import TauCeti.Topology.MetricSpace.Ultra.Completion
@@ -30,12 +31,13 @@ Its cohomology is the kernel and the cokernel of the map `F - 1 : B_[r,q r] ^ (n
 B_[r,r] ^ (n + 1)`, where `F x = (π ^ (-d) φ (x n), φ (x 0), …, φ (x (n - 1)))`. This file shows
 that `F - 1` is surjective for `d > 0` and injective for `d < 0`, for every rank.
 
-If `d` and `n + 1` are coprime, the cyclic module is the one of the standard bundle `𝒪(λ)` of slope
-`λ = d / (n + 1)` on the relative Fargues–Fontaine curve `X_S`, and these are the statements
-`H¹(X_S, 𝒪(λ)) = 0` for `λ > 0` and `H⁰(X_S, 𝒪(λ)) = 0` for `λ < 0` in terms of the Banach rings of
-the annuli. Without coprimality the rank of the cyclic module is a proper multiple of the rank of
-`𝒪(λ)`. The identification with the cohomology of a vector bundle on the relative curve is not
-proved here.
+If `(A, A⁺)` is a perfectoid Tate pair, `S = Spa(A, A⁺)` and `d` and `n + 1` are coprime, then the
+cyclic module is the one of the standard bundle `𝒪(λ)` of slope `λ = d / (n + 1)` on the relative
+Fargues–Fontaine curve `X_S`, and these are the statements `H¹(X_S, 𝒪(λ)) = 0` for `λ > 0` and
+`H⁰(X_S, 𝒪(λ)) = 0` for `λ < 0` in terms of the Banach rings of the annuli. Without coprimality the
+rank of the cyclic module is a proper multiple of the rank of `𝒪(λ)`. The results below hold for
+every `A` as above, for which there need not be a curve. The identification with the cohomology of a
+vector bundle on the relative curve is not proved here.
 
 ## Proofs
 
@@ -66,7 +68,8 @@ The algebra `A` need not be perfect.
   `d < 0`.
 * `TauCeti.RamifiedWittVector.boundaryFrobenius_sub_smul_boundaryRestrict_surjective`,
   `TauCeti.RamifiedWittVector.eq_zero_of_smul_boundaryFrobenius_eq_boundaryRestrict`: the two
-  statements for the line bundles `𝒪(m)` and `𝒪(-m)` with `m > 0`.
+  statements for rank one and the degrees `m` and `-m` with `m > 0`, which correspond to the line
+  bundles `𝒪(m)` and `𝒪(-m)`.
 
 ## References
 
@@ -102,8 +105,9 @@ local notation "B₁" => IntervalRing hpow hπ hc hr
 /-- **The map `F - 1` for the cyclic Frobenius module of rank `n + 1` and degree `d`**, from
 functions on the fundamental annulus to functions on its boundary circle. It sends `x` to
 `(π ^ (-d) φ (x n) - ρ (x 0), φ (x 0) - ρ (x 1), …, φ (x (n - 1)) - ρ (x n))`, where `φ` is
-`boundaryFrobenius` and `ρ` is `boundaryRestrict`. For coprime `d` and `n + 1` this is the module of
-the standard bundle `𝒪(d / (n + 1))`. -/
+`boundaryFrobenius` and `ρ` is `boundaryRestrict`. If `(A, A⁺)` is a perfectoid Tate pair and `d`
+and `n + 1` are coprime, this is the module of the standard bundle `𝒪(d / (n + 1))` on the relative
+Fargues–Fontaine curve of `Spa(A, A⁺)`. -/
 noncomputable def standardDifference (n : ℕ) (d : ℤ) :
     (Fin (n + 1) → B₁) →ₗ[O] (Fin (n + 1) → B₀) :=
   ((Module.End.cyclicDifference (1 : Module.End B₀ B₀)
@@ -263,34 +267,39 @@ private theorem exists_seq_of_mem_ker_standardDifference {x : Fin (n + 1) → B�
       (∀ k, X (k + (n + 1)) = ((intervalRingUniformizer hpow hπ hc hr
         (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr : 0 < q * r) ^ d : B₁ˣ) : B₁) * X k) ∧
       ∀ k, boundaryFrobenius hpow hπ hc hr (X k) = boundaryRestrict hpow hπ hc hr (X (k + 1)) := by
+  let θ₁ := DistribMulAction.toAddEquiv B₁ (intervalRingUniformizer hpow hπ hc hr
+    (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr : 0 < q * r) ^ (-d))
+  let θ₀ := DistribMulAction.toAddEquiv B₀ (intervalRingUniformizer hpow hπ hc hr hr ^ (-d))
+  -- `O`-algebra maps `B₁ → B₀` intertwine the multiplications by `π ^ (-d)`.
+  have hθ (g : B₁ →ₐ[O] B₀) (y : B₁) : θ₀ (g y) = g (θ₁ y) := by
+    simp only [θ₀, θ₁, DistribMulAction.toAddEquiv_apply, Units.smul_def, smul_eq_mul, map_mul,
+      map_intervalRingUniformizer_zpow]
+  -- Extend `x` to a sequence `X` indexed by `ℤ` with `π ^ (-d) X (k + (n + 1)) = X k`.
+  obtain ⟨⟨X, hX⟩, rfl⟩ := (θ₁.twistedPeriodicEquiv (n + 1)).surjective x
+  rw [AddEquiv.mem_twistedPeriodic_iff] at hX
   obtain ⟨h0, hs⟩ := mem_ker_standardDifference_iff.1 hx
-  let π₁ := intervalRingUniformizer hpow hπ hc hr (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr :
-    0 < q * r)
-  let X (k : ℕ) : B₁ := ((π₁ ^ (d * (k / (n + 1) : ℕ)) : B₁ˣ) : B₁) * x (Fin.ofNat (n + 1) k)
-  have hX (i : Fin (n + 1)) (j : ℕ) :
-      X (i + (n + 1) * j) = ((π₁ ^ (d * j) : B₁ˣ) : B₁) * x i := by
-    have hi : Fin.ofNat (n + 1) (i + (n + 1) * j) = i := Fin.ext (by simp [Nat.mod_eq_of_lt i.isLt])
-    simp only [X, hi, Nat.add_mul_div_left _ _ n.succ_pos, Nat.div_eq_of_lt i.isLt, zero_add]
-  have hk (k : ℕ) : ∃ (i : Fin (n + 1)) (j : ℕ), k = i + (n + 1) * j :=
-    ⟨⟨k % (n + 1), Nat.mod_lt _ n.succ_pos⟩, k / (n + 1), (Nat.mod_add_div ..).symm⟩
-  refine ⟨X, fun i ↦ by simpa using hX i 0, fun k ↦ ?_, fun k ↦ ?_⟩ <;> obtain ⟨i, j, rfl⟩ := hk k
-  · rw [show (i + (n + 1) * j + (n + 1) : ℕ) = i + (n + 1) * (j + 1) by ring, hX, hX, ← mul_assoc,
-      ← Units.val_mul, ← zpow_add]
-    congr 3
-    push_cast
-    ring
-  · induction i using Fin.lastCases with
+  simp only [AddEquiv.twistedPeriodicEquiv_apply] at h0 hs ⊢
+  -- The two sequences on the boundary circle agree, because they do so over one period.
+  have hφρ : (⟨fun k ↦ boundaryFrobenius hpow hπ hc hr (X k), AddEquiv.mem_twistedPeriodic_iff.2
+        fun k ↦ by rw [hθ, hX]⟩ : θ₀.twistedPeriodic (n + 1)) =
+      ⟨fun k ↦ boundaryRestrict hpow hπ hc hr (X (k + 1)), AddEquiv.mem_twistedPeriodic_iff.2
+        fun k ↦ by rw [hθ, add_right_comm, hX]⟩ := by
+    refine (θ₀.twistedPeriodicEquiv (n + 1)).injective (funext fun i ↦ ?_)
+    simp only [AddEquiv.twistedPeriodicEquiv_apply]
+    induction i using Fin.lastCases with
     | last =>
-      rw [show ((Fin.last n : ℕ) + (n + 1) * j + 1) = (0 : Fin (n + 1)) + (n + 1) * (j + 1) by
-        simp; ring, hX, hX, map_mul, map_mul, ← h0]
-      simp only [map_intervalRingUniformizer_zpow, π₁, ← mul_assoc, ← Units.val_mul, ← zpow_add]
-      congr 4
-      push_cast
-      ring
-    | cast i =>
-      rw [show ((i.castSucc : ℕ) + (n + 1) * j + 1) = i.succ + (n + 1) * j by simp; ring, hX, hX,
-        map_mul, map_mul, hs]
-      simp only [map_intervalRingUniformizer_zpow, π₁]
+      have h := hX 0
+      rw [zero_add, Nat.cast_add_one] at h
+      refine θ₀.injective ?_
+      rw [Fin.val_last, hθ (boundaryRestrict hpow hπ hc hr), h]
+      simpa [θ₀, Units.smul_def] using h0
+    | cast i => simpa using hs i
+  refine ⟨fun k ↦ X k, fun _ ↦ rfl, fun k ↦ ?_, fun k ↦ by
+    simpa using congrFun (congrArg Subtype.val hφρ) (k : ℤ)⟩
+  have h := hX k
+  rw [DistribMulAction.toAddEquiv_apply, zpow_neg, inv_smul_eq_iff, Units.smul_def,
+    smul_eq_mul] at h
+  exact_mod_cast h
 
 /-- **Vanishing of `H⁰` in negative slope.** For `d < 0`, the map `F - 1` of the cyclic Frobenius
 module of rank `n + 1` and degree `d` is injective. -/
