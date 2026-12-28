@@ -341,11 +341,6 @@ theorem dist_le_cellDiam {x y : P} (hx : x ∈ K.closedInterior) (hy : y ∈ K.c
     dist x y ≤ K.cellDiam :=
   K.cellDiam_def ▸ dist_le_diam_of_mem K.isCompact_closedInterior.isBounded hx hy
 
-/-- The open cell lies in the closed simplex. -/
-theorem cellOpen_subset_closedInterior : (K.cellOpen : Set P) ⊆ K.closedInterior := by
-  rw [coe_cellOpen]
-  exact interior_subset
-
 /-- The open cell of a simplex of positive dimension spanning the space is its open simplex. -/
 theorem coe_cellOpen_eq_interior [NeZero n] (hK : affineSpan ℝ (range K.points) = ⊤) :
     (K.cellOpen : Set P) = K.interior := by

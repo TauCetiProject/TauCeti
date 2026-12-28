@@ -50,7 +50,7 @@ cell. This file collects the facts with which estimates are transferred between 
   `‖Dⁱ v (F_K x)‖ ≤ ‖J_K⁻¹‖ⁱ ‖Dⁱ(v ∘ F_K)(x)‖`, for every function `v`;
 * the contravariant pullback `J_K⁻¹ (u ∘ F_K)` of a vector field, with its derivative
   `J_K⁻¹ ∘ Du(F_K x) ∘ J_K` (`Affine.Simplex.fderiv_cellJacobian_symm_comp_cellMap`) and the bound
-  of its `W^{1,1}` norm on `K̂`
+  of the integral over `K̂` of its norm plus that of its pointwise Fréchet derivative
   (`Affine.Simplex.setIntegral_norm_add_norm_fderiv_cellJacobian_symm_comp_cellMap_le`).
 
 Under shape regularity `h_K ≤ σ ρ_K` the Jacobian bounds give `‖J_K‖ ≲ h_K`, `‖J_K⁻¹‖ ≲ h_K⁻¹`
@@ -555,8 +555,8 @@ theorem fderiv_cellJacobian_symm_comp_cellMap (u : EuclideanSpace ℝ (Fin n) �
           (K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)) := by
   have h : (fun z ↦ K.cellJacobian.symm (u (K.cellMap z))) =
       K.cellJacobian.symm ∘ (fun y ↦ u (y + K.points 0)) ∘ K.cellJacobian := by
-    ext1 z
-    simp only [Function.comp_apply, cellMap_eq_cellJacobian_add]
+    rw [K.comp_cellJacobian_eq_comp_cellMap]
+    rfl
   rw [h, ContinuousLinearEquiv.comp_fderiv, ContinuousLinearEquiv.comp_right_fderiv,
     fderiv_comp_add_right, ← cellMap_eq_cellJacobian_add]
 
@@ -564,13 +564,16 @@ theorem fderiv_cellJacobian_symm_comp_cellMap (u : EuclideanSpace ℝ (Fin n) �
 continuous on the reference simplex. -/
 theorem continuousOn_fderiv_comp_cellMap {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {v : EuclideanSpace ℝ (Fin n) → F} (hv : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 v x) :
-    ContinuousOn (fun y ↦ fderiv ℝ v (K.cellMap y)) (fullSimplex n) := fun y hy ↦
-  (((hv _ (K.cellMap_image_fullSimplex ▸ mem_image_of_mem _ hy)).fderiv_right (m := 0)
-    (by simp)).continuousAt.comp (f := K.cellMap)
+    ContinuousOn (fun y ↦ fderiv ℝ v (K.cellMap y)) (fullSimplex n) := fun _ hy ↦
+  (((hv _ (K.cellMap_image_fullSimplex ▸ mem_image_of_mem _ hy)).continuousAt_fderiv
+    one_ne_zero).comp (f := K.cellMap)
       K.cellMap.continuous_of_finiteDimensional.continuousAt).continuousWithinAt
 
-/-- The `W^{1,1}` norm on the reference simplex of the pullback `w = J_K⁻¹ (u ∘ F_K)` of a
-measurable field is at most `‖J_K⁻¹‖ (∫ ‖u ∘ F_K‖ + ‖J_K‖ ∫ ‖Du ∘ F_K‖)`. -/
+/-- For the pullback `w = J_K⁻¹ (u ∘ F_K)` of a field `u` with `u ∘ F_K` almost everywhere strongly
+measurable on the reference simplex `K̂`, the integral `∫_K̂ (‖w‖ + ‖Dw‖)` is at most
+`‖J_K⁻¹‖ (∫_K̂ ‖u ∘ F_K‖ + ‖J_K‖ ∫_K̂ ‖Du ∘ F_K‖)`. Here `D` is the pointwise Fréchet derivative,
+which is `0` where the field is not differentiable. If `u` is `C¹` on the closed cell, the left-hand
+side is the `W^{1,1}` norm of `w` on `K̂`. -/
 theorem setIntegral_norm_add_norm_fderiv_cellJacobian_symm_comp_cellMap_le
     (hu : AEStronglyMeasurable (u ∘ K.cellMap) (volume.restrict (fullSimplex n))) :
     ∫ y in fullSimplex n, (‖K.cellJacobian.symm (u (K.cellMap y))‖ +

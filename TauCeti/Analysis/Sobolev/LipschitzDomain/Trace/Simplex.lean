@@ -132,9 +132,7 @@ theorem exists_setIntegral_faceOpposite_norm_le {d : ℕ} [NeZero d] (K : Simple
   let T (i : Fin (n + 2)) := K.facetTrace (μ := μ) hF ENNReal.one_ne_top i
   have hT : 0 ≤ ∑ j, ‖T j‖ := Finset.sum_nonneg fun j _ ↦ (T j).opNorm_nonneg
   refine ⟨∑ j, ‖T j‖, hT, fun f hf i ↦ ?_⟩
-  have hsub : (K.cellOpen : Set F) ⊆ K.closedInterior := by
-    rw [coe_cellOpen]
-    exact interior_subset
+  have hsub := K.cellOpen_subset_closedInterior
   have hU : IsOpen {x | ContDiffAt ℝ 1 f x} := isOpen_setOf_contDiffAt (by simp)
   obtain ⟨v, hv, hg⟩ := W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact (mu := μ)
     (p := 1) hU (fun x hx ↦ ContDiffAt.contDiffWithinAt hx) K.isCompact_closedInterior
@@ -142,7 +140,7 @@ theorem exists_setIntegral_faceOpposite_norm_le {d : ℕ} [NeZero d] (K : Simple
   have hcont : ContinuousOn f K.closedInterior := fun x hx ↦
     (hf x hx).continuousAt.continuousWithinAt
   have hdcont : ContinuousOn (fderiv ℝ f) K.closedInterior := fun x hx ↦
-    ((hf x hx).fderiv_right (m := 0) (by simp)).continuousAt.continuousWithinAt
+    ((hf x hx).continuousAt_fderiv one_ne_zero).continuousWithinAt
   have ht := K.facetTrace_ae_eq_of_continuousOn hF ENNReal.one_ne_top i
     (hcont.mono (closure_minimal hsub K.isClosed_closedInterior)) hv
   have hvi := hcont.norm.integrableOn_compact (μ := μ) K.isCompact_closedInterior

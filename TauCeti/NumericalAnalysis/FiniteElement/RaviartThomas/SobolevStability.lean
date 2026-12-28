@@ -10,6 +10,7 @@ public import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Field
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Assembly
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Simplex
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.NumericalAnalysis.FiniteElement.CellwiseEnergy
 import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Affine
 import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Stability
@@ -78,7 +79,7 @@ theorem exists_norm_raviartThomasInterpolant_le_integral_norm_add_norm_fderiv
   set I := ∫ y in K.closedInterior, (‖u y‖ + ‖fderiv ℝ u y‖) ∂μ
   have hI : 0 ≤ I := integral_nonneg fun _ ↦ by positivity
   have hdcont : ContinuousOn (fderiv ℝ u) K.closedInterior := fun x hx ↦
-    ((hdu x hx).fderiv_right (m := 0) (by simp)).continuousAt.continuousWithinAt
+    ((hdu x hx).continuousAt_fderiv one_ne_zero).continuousWithinAt
   have hint {g : EuclideanSpace ℝ ι → ℝ} (hg : ContinuousOn g K.closedInterior) :
       IntegrableOn g K.closedInterior μ := hg.integrableOn_compact K.isCompact_closedInterior
   have hmeas := K.isCompact_closedInterior.isClosed.measurableSet
@@ -94,7 +95,7 @@ theorem exists_norm_raviartThomasInterpolant_le_integral_norm_add_norm_fderiv
     have hc (y) (hy : y ∈ K.closedInterior) : ContDiffAt ℝ 1 (fun y ↦ ⟪u y, N⟫) y :=
       (hdu y hy).inner ℝ contDiffAt_const
     have hdc : ContinuousOn (fderiv ℝ fun y ↦ ⟪u y, N⟫) K.closedInterior := fun y hy ↦
-      ((hc y hy).fderiv_right (m := 0) (by simp)).continuousAt.continuousWithinAt
+      ((hc y hy).continuousAt_fderiv one_ne_zero).continuousWithinAt
     refine (hf _ hc i).trans ((mul_le_mul_of_nonneg_left (setIntegral_mono_on
       (hint (.add (by fun_prop) hdc.norm)) (hint (u.continuous.norm.continuousOn.add hdcont.norm))
       hmeas fun y hy ↦ ?_) hB).trans
@@ -117,9 +118,10 @@ local notation "𝔼" => EuclideanSpace ℝ (Fin d)
 local notation "K̂" => refSimplex d
 
 /-- The interpolant on `K` at `F_K x` is `J_K` applied to the interpolant on the reference
-simplex, at `x`, of the pullback `w = J_K⁻¹ (u ∘ F_K)`. -/
+simplex, at `x`, of any continuous field `w` equal to the pullback `J_K⁻¹ (u ∘ F_K)` there. -/
 private theorem raviartThomasInterpolant_cellMap (K : Affine.Simplex ℝ 𝔼 d) (k : ℕ)
-    {u w : C(𝔼, 𝔼)} (hw : ∀ z, w z = K.cellJacobian.symm (u (K.cellMap z))) (x : 𝔼) :
+    {u w : C(𝔼, 𝔼)} (hw : ∀ z ∈ fullSimplex d, w z = K.cellJacobian.symm (u (K.cellMap z)))
+    (x : 𝔼) :
     (WithLp.toLp 2 fun l ↦ polynomialEvalₗ (Fin d) ((K.raviartThomasInterpolant volume
         (K.affineSpan_eq_top finrank_euclideanSpace_fin) k u).val l) (K.cellMap x) : 𝔼) =
       K.cellJacobian (WithLp.toLp 2 fun l ↦ polynomialEvalₗ (Fin d)
@@ -132,7 +134,7 @@ private theorem raviartThomasInterpolant_cellMap (K : Affine.Simplex ℝ 𝔼 d)
     exact ((K.cellJacobian_apply _).symm.trans (K.cellJacobian.apply_symm_apply y)).symm
   have h := K̂.raviartThomasInterpolant_affine_pullback K e K.refSimplex_map_cellMap
     finrank_euclideanSpace_fin k
-    (fun z ↦ (hw z).trans (he _).symm) x
+    (fun z hz ↦ (hw z (closedInterior_refSimplex (n := d) ▸ hz)).trans (he _).symm) x
   rw [he] at h
   exact (K.cellJacobian.symm_apply_eq).1 h.symm
 
@@ -173,7 +175,7 @@ private theorem exists_norm_raviartThomasInterpolant_cellMap_le (k : ℕ) (σ : 
   have hc : 0 ≤ c := integral_nonneg fun _ ↦ norm_nonneg _
   have hP := hstab w hw x (closedInterior_refSimplex (n := d) ▸ hx)
   rw [closedInterior_refSimplex] at hP
-  rw [raviartThomasInterpolant_cellMap K k (w := w) fun _ ↦ rfl]
+  rw [raviartThomasInterpolant_cellMap K k (w := w) fun _ _ ↦ rfl]
   calc _ ≤ ‖J‖ * (A * (‖J'‖ * (b + ‖J‖ * c))) :=
         (J.le_opNorm _).trans (by gcongr; exact hP.trans (by gcongr))
     _ = ‖J‖ * ‖J'‖ * A * (b + ‖J‖ * c) := by ring
@@ -190,11 +192,9 @@ private theorem ofReal_setIntegral_norm_fullSimplex_le {G : Type*} [NormedAddCom
     ENNReal.ofReal (∫ y in fullSimplex d, ‖g y‖) ≤
       eLpNorm g p (volume.restrict (fullSimplex d)) *
         volume (fullSimplex d) ^ (1 - p.toReal⁻¹) := by
-  have hK := isCompact_fullSimplex d
-  have hgm := hg.aestronglyMeasurable_of_isCompact (μ := volume) hK hK.measurableSet
-  rw [ofReal_integral_norm_eq_lintegral_eNorm (hg.integrableOn_compact hK),
-    ← eLpNorm_one_eq_lintegral_eNorm hgm]
-  simpa using eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp hgm
+  have hi := hg.integrableOn_compact (μ := volume) (isCompact_fullSimplex d)
+  rw [← hi.eLpNorm_one_eq_ofReal_integral_norm]
+  simpa using eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp hi.1
 
 /-- **Uniform Sobolev stability of Raviart–Thomas interpolation.** Let a cell `K` of dimension `d`
 have diameter `h` and inscribed ball diameter `ρ` with `h ≤ σ ρ`, and let `u` be a continuous field

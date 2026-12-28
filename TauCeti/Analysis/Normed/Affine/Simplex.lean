@@ -126,6 +126,12 @@ theorem coe_cellOpen {n : ℕ} (K : Simplex ℝ P n) :
     (K.cellOpen : Set P) = interior K.closedInterior :=
   (rfl)
 
+/-- The open cell lies in the closed simplex. -/
+theorem cellOpen_subset_closedInterior {n : ℕ} (K : Simplex ℝ P n) :
+    (K.cellOpen : Set P) ⊆ K.closedInterior := by
+  rw [coe_cellOpen]
+  exact interior_subset
+
 /-- The topological interior of a closed simplex is bounded. -/
 theorem isBounded_interior_closedInterior {n : ℕ} (K : Simplex ℝ P n) :
     Bornology.IsBounded (interior K.closedInterior) :=
