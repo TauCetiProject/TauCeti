@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.Amenable.Basic
 public import TauCeti.GroupTheory.FreeGroup.Cogrowth
 public import TauCeti.Probability.RandomWalk.Group.FreeGroup.Basic
+import TauCeti.Data.Finsupp.Order
 import TauCeti.GroupTheory.FreeGroup.StartsWith
 import TauCeti.Probability.RandomWalk.Group.Kesten
 
@@ -40,9 +41,12 @@ of `φ` (`MonoidAlgebra.hasSum_ker_coeff_pow`).
 
 * For `t ≥ 1` the function is superharmonic also at `1`, so `μ^{*n}(x) ≤ (λ(t)/2k)ⁿ t^(-|x|)`. If
   `t > c`, summing over the kernel gives `p_n ≤ K (λ(t)/2k)ⁿ`, hence `2k ρ ≤ λ(t)`.
-* For `t > √(2k - 1)` the walk killed at rate `2k/λ(t)` satisfies
-  `t^(-|x|) ≤ ∑ₙ (2k/λ(t))ⁿ μ^{*n}(x)`. If `2k ρ < λ(t)`, summing over the kernel gives
-  `∑_{x ∈ ker φ} t^(-|x|) ≤ ∑ₙ (2k ρ/λ(t))ⁿ < ∞`, hence `c ≤ t`.
+* For `t > √(2k - 1)` the Green function of the walk at the parameter `z = 2k/λ(t)` satisfies
+  `t^(-|x|) ≤ ∑ₙ zⁿ μ^{*n}(x)`. If `2k ρ < λ(t)`, summing over the kernel gives
+  `∑_{x ∈ ker φ} t^(-|x|) ≤ ∑ₙ (z ρ)ⁿ < ∞`, hence `c ≤ t`.
+* The image walk has spectral radius at least that of the walk on the free group
+  (`MonoidHom.walkSpectralRadius_freeGroupStep_le_map`), so `2 √(2k - 1) ≤ 2k ρ`. This is the lower
+  bound when `c ≤ √(2k - 1)`.
 
 This replaces the comparison of singularities of generating functions in the cited proof.
 
@@ -89,6 +93,30 @@ private theorem eigen_pos [Nonempty α] {t : ℝ} (ht : 0 < t) : 0 < eigen α t 
   positivity
 
 omit [DecidableEq α] in
+private theorem eigen_sqrt :
+    eigen α √(2 * Fintype.card α - 1) = 2 * √(2 * Fintype.card α - 1) := by
+  rw [eigen, Real.div_sqrt, ← two_mul]
+
+omit [DecidableEq α] in
+/-- `λ` takes its smallest value `2 √(2k - 1)` only at `√(2k - 1)`:
+`λ(t) - 2r = (t - r)² / t` for `r = √(2k - 1)`. -/
+private theorem two_mul_sqrt_lt_eigen [Nonempty α] {t : ℝ}
+    (ht : √(2 * Fintype.card α - 1) < t) : 2 * √(2 * Fintype.card α - 1) < eigen α t := by
+  have hk : (1 : ℝ) ≤ Fintype.card α := Nat.one_le_cast.2 Fintype.card_pos
+  have ht0 : 0 < t := (Real.sqrt_nonneg _).trans_lt ht
+  have hr2 : √(2 * Fintype.card α - 1 : ℝ) ^ 2 = 2 * Fintype.card α - 1 :=
+    Real.sq_sqrt (by linarith)
+  have hpos : 0 < (t - √(2 * Fintype.card α - 1 : ℝ)) ^ 2 / t := by
+    have := sub_pos.2 ht
+    positivity
+  have heq : (t - √(2 * Fintype.card α - 1 : ℝ)) ^ 2 / t =
+      eigen α t - 2 * √(2 * Fintype.card α - 1 : ℝ) := by
+    rw [sub_sq, hr2, eigen]
+    field_simp
+    ring
+  linarith
+
+omit [DecidableEq α] in
 /-- One step of the walk: `μ^{*(n+1)}(g)` is the average of `μ^{*n}` over the neighbours of `g`. -/
 private theorem coeff_freeGroupStep_pow_succ (n : ℕ) (g : FreeGroup α) :
     (freeGroupStep α ^ (n + 1)).coeff g =
@@ -99,16 +127,10 @@ private theorem coeff_freeGroupStep_pow_succ (n : ℕ) (g : FreeGroup α) :
     coeff_sphereSum_one_mul, smul_eq_mul]
 
 omit [DecidableEq α] in
-private theorem coeff_step_nonneg (g : FreeGroup α) : 0 ≤ (freeGroupStep α).coeff g := by
-  classical
-  rw [coeff_freeGroupStep]
-  split_ifs <;> positivity
-
-omit [DecidableEq α] in
 private theorem coeff_freeGroupStep_pow_nonneg (n : ℕ) (g : FreeGroup α) :
     0 ≤ (freeGroupStep α ^ n).coeff g := by
   rw [← MonoidAlgebra.convPow_coeff]
-  exact convPow_nonneg coeff_step_nonneg n g
+  exact convPow_nonneg coeff_freeGroupStep_nonneg n g
 
 /-- For `t ≥ 1` the radial function `x ↦ t^(-|x|)` is superharmonic for the eigenvalue `λ(t)`. -/
 private theorem sum_inv_pow_norm_le {t : ℝ} (ht : 1 ≤ t) (g : FreeGroup α) :
@@ -149,9 +171,9 @@ private theorem coeff_freeGroupStep_pow_le [Nonempty α] {t : ℝ} (ht : 1 ≤ t
           exact sum_inv_pow_norm_le ht g
       _ = _ := by ring
 
-/-- For `1 ≤ u` and `1 ≤ t`, the function `x ↦ t^(-|x|)` is at most the partial sums of the Green
-function `∑ₙ (2k/λ(t))ⁿ μ^{*n}` of the walk on the free group, up to an error that tends to `0`
-when `λ(u) < λ(t)`. -/
+/-- For `1 ≤ u ≤ t`, the function `x ↦ t^(-|x|)` is at most the `N`-th partial sum of the Green
+function `∑ₙ (2k/λ(t))ⁿ μ^{*n}` of the walk on the free group plus the error term
+`(λ(u)/λ(t))^N u^(-|x|)`, which tends to `0` as `N → ∞` when `λ(u) < λ(t)`. -/
 private theorem inv_pow_norm_le_sum [Nonempty α] {t u : ℝ} (hu : 1 ≤ u) (hut : u ≤ t) (N : ℕ)
     (g : FreeGroup α) :
     t⁻¹ ^ norm g ≤
@@ -209,7 +231,7 @@ omit [DecidableEq α] in
 private theorem coeff_mapDomain_freeGroupStep_nonneg (φ : FreeGroup α →* Γ) (g : Γ) :
     0 ≤ (mapDomain φ (freeGroupStep α)).coeff g := by
   rw [coeff_mapDomain]
-  exact Finsupp.mapDomain_nonneg (fun w ↦ coeff_step_nonneg w) g
+  exact Finsupp.mapDomain_nonneg (fun w ↦ coeff_freeGroupStep_nonneg w) g
 
 /-- For `t ≥ 1` above the cogrowth, `2k ρ ≤ λ(t)`. -/
 private theorem mul_walkSpectralRadius_le_eigen [Nonempty α] {φ : FreeGroup α →* Γ} {t : ℝ}
@@ -232,7 +254,7 @@ private theorem cogrowth_le_of_mul_walkSpectralRadius_lt_eigen [Nonempty α]
     {φ : FreeGroup α →* Γ} {t : ℝ} (ht : √(2 * Fintype.card α - 1) < t)
     (hρ : 2 * Fintype.card α * walkSpectralRadius ⇑(mapDomain φ (freeGroupStep α)).coeff <
       eigen α t) : φ.cogrowth ≤ t := by
-  set k : ℝ := (Fintype.card α : ℝ) with hk_def
+  set k : ℝ := (Fintype.card α : ℝ)
   set ν := (mapDomain φ (freeGroupStep α)).coeff
   set ρ := walkSpectralRadius ⇑ν
   have hk : 1 ≤ k := Nat.one_le_cast.2 Fintype.card_pos
@@ -242,17 +264,12 @@ private theorem cogrowth_le_of_mul_walkSpectralRadius_lt_eigen [Nonempty α]
   have hE := eigen_pos (α := α) ht0
   have hν0 := coeff_mapDomain_freeGroupStep_nonneg φ
   have hρ0 : 0 ≤ ρ := walkSpectralRadius_nonneg hν0
-  -- the killed walk has a finite Green function at `1`
+  -- the Green function of the image walk at `z = 2k/λ(t)` is finite at `1`
   have hq0 : 0 ≤ 2 * k / eigen α t * ρ := by positivity
   have hq1 : 2 * k / eigen α t * ρ < 1 := by rwa [div_mul_eq_mul_div, div_lt_one hE]
-  -- `λ` is smallest at `u = √(2k - 1)`
-  have hu2 : u ^ 2 = 2 * k - 1 := Real.sq_sqrt (by linarith)
   have hlt : eigen α u / eigen α t < 1 := by
-    rw [div_lt_one hE, eigen, eigen, ← hk_def, ← hu2, ← sub_pos]
-    have : t + u ^ 2 / t - (u + u ^ 2 / u) = (t - u) ^ 2 / t := by field_simp; ring
-    rw [this]
-    have := sub_pos.2 ht
-    positivity
+    rw [div_lt_one hE, eigen_sqrt]
+    exact two_mul_sqrt_lt_eigen ht
   have hE0 : 0 ≤ eigen α u / eigen α t := div_nonneg (eigen_pos (by linarith)).le hE.le
   refine MonoidHom.cogrowth_le_of_summable_inv_pow_norm ht0 (summable_of_sum_le
     (c := (1 - 2 * k / eigen α t * ρ)⁻¹) (fun w ↦ by positivity) fun s ↦ ?_)
@@ -275,28 +292,6 @@ private theorem cogrowth_le_of_mul_walkSpectralRadius_lt_eigen [Nonempty α]
   refine ge_of_tendsto' (x := atTop) ?_ hbound
   simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one hE0 hlt).mul_const _).const_add
     (1 - 2 * k / eigen α t * ρ)⁻¹
-
-omit [DecidableEq α] in
-/-- The image walk returns to `1` at least as often as the walk on the free group, so
-`2 √(2k - 1) ≤ 2k ρ`. -/
-private theorem two_mul_sqrt_le_mul_walkSpectralRadius [Nonempty α] (φ : FreeGroup α →* Γ) :
-    2 * √(2 * Fintype.card α - 1) ≤
-      2 * Fintype.card α * walkSpectralRadius ⇑(mapDomain φ (freeGroupStep α)).coeff := by
-  have hk : (0 : ℝ) < Fintype.card α := Nat.cast_pos.2 Fintype.card_pos
-  have hμ0 := coeff_step_nonneg (α := α)
-  have hν0 := coeff_mapDomain_freeGroupStep_nonneg φ
-  have h : walkSpectralRadius ⇑(freeGroupStep α).coeff ≤
-      walkSpectralRadius ⇑(mapDomain φ (freeGroupStep α)).coeff := by
-    rw [walkSpectralRadius_def, walkSpectralRadius_def]
-    refine limsup_le_limsup (.of_forall fun n ↦ Real.rpow_le_rpow (returnProb_nonneg hμ0 n) ?_
-      (by positivity)) (isCoboundedUnder_le_of_le atTop fun n ↦
-        Real.rpow_nonneg (returnProb_nonneg hμ0 n) _)
-      (isBoundedUnder_returnProb_rpow hν0 (summable_of_hasFiniteSupport
-        (mapDomain φ (freeGroupStep α)).coeff.hasFiniteSupport))
-    rw [returnProb_coeff]
-    exact le_hasSum (hasSum_ker_coeff_pow φ _ n) 1 fun _ _ ↦ coeff_freeGroupStep_pow_nonneg n _
-  rw [walkSpectralRadius_freeGroupStep, div_le_iff₀ hk] at h
-  linarith
 
 end Image
 
@@ -337,10 +332,10 @@ theorem two_mul_card_mul_walkSpectralRadius_eq (φ : FreeGroup α →* Γ) :
     exact mul_walkSpectralRadius_le_eigen ((hr1.trans hrM).trans (Set.mem_Ioi.1 ht).le)
       ((le_max_left _ _).trans_lt ht)
   · rcases le_or_gt (φ.cogrowth) r with hc | hc
-    · have h2 : (2 * Fintype.card α - 1 : ℝ) = r * r :=
-        (Real.mul_self_sqrt (by linarith)).symm
-      rw [hM, max_eq_right hc, h2, mul_div_cancel_right₀ _ (by linarith), ← two_mul]
-      exact two_mul_sqrt_le_mul_walkSpectralRadius φ
+    · have h := φ.walkSpectralRadius_freeGroupStep_le_map
+      rw [div_le_iff₀ (by linarith)] at h
+      rw [hM, max_eq_right hc, Real.div_sqrt]
+      linarith
     · -- `λ(t) ≤ 2k ρ` for `r < t < c`; let `t` tend to `c`
       have hMc : M = φ.cogrowth := max_eq_left hc.le
       refine le_of_tendsto (hcont.tendsto.mono_left nhdsWithin_le_nhds : Tendsto _ (𝓝[<] M) _) ?_
@@ -384,18 +379,8 @@ theorem sqrt_lt_cogrowth_iff {φ : FreeGroup α →* Γ} :
     exact absurd hc (Real.sqrt_nonneg _).not_gt
   have hk : (1 : ℝ) ≤ Fintype.card α := Nat.one_le_cast.2 Fintype.card_pos
   have h := two_mul_card_mul_walkSpectralRadius_eq_of_sqrt_lt_cogrowth hc
-  have hc0 : 0 < φ.cogrowth := (Real.sqrt_nonneg _).trans_lt hc
-  have hr2 : √(2 * Fintype.card α - 1 : ℝ) ^ 2 = 2 * Fintype.card α - 1 :=
-    Real.sq_sqrt (by linarith)
-  -- `c + r² / c - 2 r = (c - r)² / c > 0` for `r = √(2k - 1)`
-  have hpos : 0 < (φ.cogrowth - √(2 * Fintype.card α - 1 : ℝ)) ^ 2 / φ.cogrowth := by
-    have := sub_pos.2 hc
-    positivity
-  have heq : (φ.cogrowth - √(2 * Fintype.card α - 1 : ℝ)) ^ 2 / φ.cogrowth = φ.cogrowth +
-      (2 * Fintype.card α - 1) / φ.cogrowth - 2 * √(2 * Fintype.card α - 1 : ℝ) := by
-    rw [sub_sq, hr2]
-    field_simp
-    ring
+  have hlt := two_mul_sqrt_lt_eigen hc
+  rw [eigen, ← h] at hlt
   rw [div_lt_iff₀ (by positivity)]
   linarith
 
@@ -423,52 +408,26 @@ theorem walkSpectralRadius_eq_one_iff_cogrowth_eq [Nontrivial α] {φ : FreeGrou
     rw [h, div_self (by linarith)] at h'
     exact mul_left_cancel₀ (by linarith : (2 * Fintype.card α : ℝ) ≠ 0) (by linarith)
 
-omit [DecidableEq α] in
-/-- The step law of the image walk: each of the `2k` letters `a`, `a⁻¹` contributes `1 / (2k)` at
-its image. -/
-private theorem coeff_mapDomain_freeGroupStep {Γ : Type*} [Group Γ] [DecidableEq Γ]
-    (φ : FreeGroup α →* Γ) (h : Γ) :
-    (mapDomain φ (freeGroupStep α)).coeff h = (2 * Fintype.card α : ℝ)⁻¹ *
-      ∑ a : α, ((if h = φ (of a) then 1 else 0) + if h = (φ (of a))⁻¹ then 1 else 0) := by
-  classical
-  rw [freeGroupStep_eq_smul_sphereSum_one, sphereSum_one_eq_sum_of, ← mapDomainRingHom_apply]
-  simp [coeff_sum, Finsupp.single_apply, mapDomainRingHom_apply, Finset.mul_sum, @eq_comm _ h,
-    Finset.smul_sum, Finsupp.mapDomain_add, Finsupp.mapDomain_single, mul_add]
-
 /-- **Grigorchuk's criterion.** Let `φ` be a surjective homomorphism from the free group of rank
 `k ≥ 2` onto a discrete group `Γ`. Then `Γ` is amenable exactly when the kernel of `φ` has the
 largest cogrowth `2k - 1`. -/
 theorem amenable_iff_cogrowth_eq [Nontrivial α] {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
     [DiscreteTopology Γ] {φ : FreeGroup α →* Γ} (hφ : Function.Surjective φ) :
     Amenable Γ ↔ φ.cogrowth = 2 * Fintype.card α - 1 := by
-  classical
-  have hk : (0 : ℝ) < Fintype.card α := Nat.cast_pos.2 Fintype.card_pos
-  set ν := ⇑(mapDomain φ (freeGroupStep α)).coeff with hν
-  have hν0 : ∀ h, 0 ≤ ν h := coeff_mapDomain_freeGroupStep_nonneg φ
-  have hνs (h : Γ) : ν h⁻¹ = ν h := by
-    simp only [hν, coeff_mapDomain_freeGroupStep, inv_eq_iff_eq_inv, inv_inv]
-    exact congrArg _ (sum_congr rfl fun a _ ↦ add_comm _ _)
-  have hν1 : HasSum ν 1 := by
-    have h := (hasSum_sum (s := univ) fun (a : α) _ ↦
-      (hasSum_ite_eq (φ (of a)) (1 : ℝ)).add (hasSum_ite_eq (φ (of a))⁻¹ 1)).mul_left
-        (2 * Fintype.card α : ℝ)⁻¹
-    convert h using 1
-    · exact funext fun h ↦ by rw [hν, coeff_mapDomain_freeGroupStep]
-    · simp only [sum_const, card_univ, nsmul_eq_mul]
-      field_simp
-      norm_num
   -- the support contains the images of the free generators, which generate `Γ`
-  have hgen : Subgroup.closure (Function.support ν) = ⊤ := by
+  have hgen : Subgroup.closure
+      (Function.support ⇑(mapDomain φ (freeGroupStep α)).coeff) = ⊤ := by
     rw [eq_top_iff, ← Subgroup.map_top_of_surjective φ hφ, ← FreeGroup.closure_range_of,
       MonoidHom.map_closure, Subgroup.closure_le]
     rintro _ ⟨_, ⟨a, rfl⟩, rfl⟩
     refine Subgroup.subset_closure (ne_of_gt ?_)
-    rw [hν, coeff_mapDomain_freeGroupStep]
-    have h0 (p : Prop) [Decidable p] : (0 : ℝ) ≤ if p then 1 else 0 := by split_ifs <;> norm_num
-    refine mul_pos (by positivity)
-      (sum_pos' (fun _ _ ↦ add_nonneg (h0 _) (h0 _)) ⟨a, mem_univ _, ?_⟩)
-    exact add_pos_of_pos_of_nonneg (by simp) (h0 _)
-  rw [← walkSpectralRadius_eq_iff_amenable hν0 hν1 hνs hgen, hν,
+    have ha : 0 < (freeGroupStep α).coeff (of a) := by
+      rw [coeff_freeGroupStep, ite_eq_left (norm_of a)]
+      have := Fintype.card_pos (α := α)
+      positivity
+    rw [coeff_mapDomain]
+    exact ha.trans_le (Finsupp.apply_le_mapDomain_apply (fun g ↦ coeff_freeGroupStep_nonneg g) φ _)
+  rw [← walkSpectralRadius_eq_one_iff_amenable _ (isSymmetricStep_freeGroupStep.mapDomain φ) hgen,
     walkSpectralRadius_eq_one_iff_cogrowth_eq]
 
 end MonoidHom
