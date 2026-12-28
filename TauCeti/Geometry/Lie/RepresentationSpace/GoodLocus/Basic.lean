@@ -13,7 +13,6 @@ import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
 import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType
 import TauCeti.Geometry.Manifold.Instances.Comap.Basic
-import TauCeti.Topology.Algebra.ProperAction.Basic
 
 /-!
 # The good locus of the representations of a surface group is a manifold
@@ -46,8 +45,9 @@ As for the regular locus, a map into it is smooth exactly when its evaluations a
 * `TauCeti.Lie.homGoodLocus_subset_homRegularLocus`: the good locus is contained in the regular
   locus.
 * `TauCeti.Lie.isOpen_homGoodLocus`: the good locus is open.
-* `TauCeti.Lie.contMDiffSMul_conjAct_homRegularLocus`,
-  `TauCeti.Lie.contMDiffSMul_conjAct_homGoodLocus`: conjugation is a smooth action on both loci.
+* `TauCeti.Lie.properSMul_conjAct_homGoodLocus`,
+  `TauCeti.Lie.contMDiffSMul_conjAct_homGoodLocus`: conjugation is a proper and smooth action on the
+  good locus.
 
 ## References
 
@@ -75,51 +75,27 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-! ### Proper actions of a compact group -/
 
-section Proper
-
-variable [CompactSpace G]
-
 variable (I G Γ) in
 include I in
 /-- For a compact Lie group `G`, conjugation is a proper action on the good locus. -/
-theorem properSMul_conjAct_homGoodLocus : ProperSMul (ConjAct G) (homGoodLocus G Γ) := by
+theorem properSMul_conjAct_homGoodLocus [CompactSpace G] :
+    ProperSMul (ConjAct G) (homGoodLocus G Γ) :=
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : IsTopologicalGroup (ConjAct G) := topologicalGroup_of_lieGroup I ∞
-  -- `ConjAct G` has the topology of `G`, and `ConjAct.toConjAct` is the identity.
-  have : ContinuousSMul (ConjAct G) (homGoodLocus G Γ) :=
-    ⟨((PointwiseTopology.continuous_conjAct_smul (M := Γ) (H := G)).comp
-      (continuous_id.prodMap continuous_subtypeVal)).subtype_mk _⟩
-  exact properSMul_of_compactSpace _ _
-
-variable [FiniteDimensional ℝ E]
-
-variable (I G Γ) in
-/-- For a compact Lie group `G`, conjugation is a proper action on the regular locus. -/
-theorem properSMul_conjAct_homRegularLocus :
-    ProperSMul (ConjAct G) (homRegularLocus I G Γ) := by
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : IsTopologicalGroup (ConjAct G) := topologicalGroup_of_lieGroup I ∞
-  -- `ConjAct G` has the topology of `G`, and `ConjAct.toConjAct` is the identity.
-  have : ContinuousSMul (ConjAct G) (homRegularLocus I G Γ) :=
-    ⟨((PointwiseTopology.continuous_conjAct_smul (M := Γ) (H := G)).comp
-      (continuous_id.prodMap continuous_subtypeVal)).subtype_mk _⟩
-  exact properSMul_of_compactSpace _ _
-
-end Proper
+  properSMul_conjAct_of_isEmbedding .subtypeVal fun _ _ ↦ rfl
 
 /-! ### The good locus is contained in the regular locus -/
 
 variable [FiniteDimensional ℝ E]
 
 variable (I G Γ) in
-/-- **The good locus is contained in the regular locus.** If `Ad ∘ ρ` fixes `X`, the elements
-`exp (t X)` commute with the image of `ρ`. If they are therefore central, every `Ad g` fixes `X`,
-and `X` is in the centre of the Lie algebra. -/
+/-- **The good locus is contained in the regular locus**: if the centralizer of the image of `ρ`
+is the centre of `G`, then every vector of the Lie algebra fixed by `Ad ∘ ρ` is central. -/
 theorem homGoodLocus_subset_homRegularLocus :
     (homGoodLocus G Γ : Set (Γ →* G)) ⊆ homRegularLocus I G Γ := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
+  -- If `Ad ∘ ρ` fixes `X`, the elements `exp (t X)` commute with the image of `ρ`. So they are
+  -- central, every `Ad g` fixes `X`, and `X` is in the centre of the Lie algebra.
   refine fun ρ hρ ↦ mem_homRegularLocus_iff.2 fun X hX ↦ ?_
   refine invariants_adjointRepresentation_le_center fun g ↦ ?_
   rw [← Representation.mem_stabilizer, stabilizer_adjointRepresentation_eq_centralizer,
@@ -155,22 +131,14 @@ variable {g : ℕ} {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)} [I.Bounda
 
 local notation "𝓚" => 𝓘(ℝ, Fin (homRegularLocusDim I G g) → ℝ)
 
-/-- **Conjugation is a smooth action on the regular locus** of the representations of a closed
-surface group. -/
-theorem contMDiffSMul_conjAct_homRegularLocus :
-    letI := homRegularLocusChartedSpace hB hB' e
-    ContMDiffSMul I 𝓚 ∞ (ConjAct G) (homRegularLocus I G Γ) :=
-  letI := homRegularLocusChartedSpace hB hB' e
-  -- The charts of `ConjAct G` are those of `G`, and `ConjAct.toConjAct` is the identity.
-  ⟨contMDiff_conjAct_smul_homRegularLocus hB hB' e⟩
-
 variable [CompactSpace G]
 
 include hB hB' e in
 /-- **The good locus is open** in the space of representations of a closed surface group in a
-compact connected Lie group. The stabilizer of every representation contains the centre, and near a
-point whose stabilizer is the centre there are no larger ones. -/
+compact connected Lie group. -/
 theorem isOpen_homGoodLocus : IsOpen (homGoodLocus G Γ : Set (Γ →* G)) := by
+  -- The stabilizer of every representation contains the centre, and by the slice theorem the
+  -- stabilizers near a point whose stabilizer is the centre are no larger.
   let := homRegularLocusChartedSpace hB hB' e
   have := isManifold_homRegularLocus hB hB' e
   have := contMDiffSMul_conjAct_homRegularLocus hB hB' e
@@ -262,8 +230,7 @@ theorem contMDiffSMul_conjAct_homGoodLocus :
   refine ⟨(contMDiff_homGoodLocus_iff hB hB' e).2 fun γ ↦ ?_⟩
   refine ((contMDiff_fst (I := I) (M := ConjAct G)).smul
     ((contMDiff_eval_homGoodLocus hB hB' e γ).comp contMDiff_snd)).congr fun p ↦ ?_
-  rw [SubMulAction.val_smul, MonoidHom.conjAct_smul_def, MonoidHom.comp_apply,
-    MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
+  rw [SubMulAction.val_smul, MonoidHom.conjAct_smul_apply]
   exact (ConjAct.smul_def p.1 (p.2.val γ)).symm
 
 /-! ### The tangent spaces -/

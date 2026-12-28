@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Lie.RepresentationSpace.GoodLocus.Basic
 public import TauCeti.Geometry.Manifold.GroupAction.Quotient.Effective
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.Geometry.Lie.Adjoint.WordMap
 import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.LinearAlgebra.LinearMap.Ker
@@ -22,12 +23,13 @@ compact connected Lie group with Lie algebra `𝔤`, whose centre is `𝔷`. The
 `Hom(Γ, G)`, the set of the representations whose stabilizer under conjugation is the centre
 `Z(G)`, is a smooth manifold of dimension `(2g - 1) dim 𝔤 + dim 𝔷`
 (`TauCeti.Lie.homGoodLocusChartedSpace`). This file proves that its quotient by conjugation
-(`TauCeti.Lie.homGoodModuli`) is a smooth manifold of dimension
+(`TauCeti.Lie.homGoodModuli`) is a smooth manifold (`TauCeti.Lie.homGoodModuliChartedSpace`), and
+that the projection to the quotient is a submersion. For `g ≠ 0` and a nonempty good locus its
+dimension is
 
 `(2g - 2) dim 𝔤 + 2 dim 𝔷`
 
-(`TauCeti.Lie.homGoodModuliChartedSpace`, `TauCeti.Lie.finrank_homGoodModuliModelSpace`), and that
-the projection to the quotient is a submersion. The tangent space of the quotient at the class of
+(`TauCeti.Lie.finrank_homGoodModuliModelSpace`). The tangent space of the quotient at the class of
 `ρ` is the first cohomology `H¹(Γ; 𝔤_Ad ρ)` (`TauCeti.Lie.homGoodModuliTangentEquiv`), and the
 derivative of the projection is the projection `Z¹ → H¹` from cocycles to cohomology classes
 (`TauCeti.Lie.homGoodModuliTangentEquiv_mfderiv_mk`).
@@ -35,8 +37,9 @@ derivative of the projection is the projection `Z¹ → H¹` from cocycles to co
 The action of `G` is not free, since `Z(G)` acts trivially. All stabilizers are equal to `Z(G)`, so
 the charts are given by the quotient manifold theorem for actions with a single stabilizer
 (`ProperSMul.orbitRelQuotientChartedSpaceOfStabilizerEq`). For the tangent spaces, the derivative at
-`1` in the direction `X` of `k ↦ k ρ k⁻¹` corresponds to the cocycle `γ ↦ X - Ad(ρ γ) X`, so the
-tangent space of the orbit of `ρ` corresponds to the space of coboundaries.
+`1` in the direction `X` of `k ↦ k ρ k⁻¹` corresponds to the cocycle `γ ↦ X - Ad(ρ γ) X`
+(`TauCeti.Lie.mulRightInvariantVectorFieldEquiv_symm_mfderiv_conj`), so the tangent space of the
+orbit of `ρ` corresponds to the space of coboundaries.
 
 The quotient is an open subset of the space `Hom(Γ, G) / G` of all conjugacy classes
 (`TauCeti.Lie.isOpenEmbedding_homGoodModuliToConjugacyClass`).
@@ -52,7 +55,8 @@ The quotient is an open subset of the space `Hom(Γ, G) / G` of all conjugacy cl
 
 * `TauCeti.Lie.isManifold_homGoodModuli`: the quotient is a smooth manifold.
 * `TauCeti.Lie.isSubmersion_homGoodModuli_mk`: the projection is a submersion.
-* `TauCeti.Lie.finrank_homGoodModuliModelSpace`: the dimension of the quotient.
+* `TauCeti.Lie.finrank_homGoodModuliModelSpace`: the dimension of the quotient, for `g ≠ 0` and a
+  nonempty good locus.
 * `TauCeti.Lie.coe_homGoodLocusTangentEquiv_mem_coboundaries₁_iff`: tangent vectors to the orbits
   correspond to coboundaries.
 
@@ -117,17 +121,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   {Γ : Type*} [Group Γ]
-
-/-- The centre of the Lie algebra of the conjugation copy of `G` has the dimension of the centre of
-the Lie algebra of `G`. -/
-private theorem finrank_center_conjAct :
-    finrank ℝ (center ℝ (LeftInvariantDerivation I (ConjAct G)) :
-      LieSubalgebra ℝ (LeftInvariantDerivation I (ConjAct G))).toSubmodule =
-      finrank ℝ (LieSubmodule.toSubmodule (center ℝ (GroupLieAlgebra I G))) :=
-  -- The group law and the charts of `ConjAct G` are those of `G`, so the Lie algebras agree.
-  (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := ConjAct G)
-    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : ConjAct G))
-    ).centerCongr.toLinearEquiv.finrank_eq
 
 section Surface
 
@@ -230,7 +223,7 @@ theorem finrank_homGoodModuliModelSpace [Nonempty (homGoodLocus G Γ)] (hg : g �
       finrank ℝ (LieSubmodule.toSubmodule (center ℝ (GroupLieAlgebra I G))) := by
     -- `ConjAct G` has the topology of `G`.
     have : PreconnectedSpace (ConjAct G) := inferInstanceAs (PreconnectedSpace G)
-    rw [ker_toPermHom_conjAct_homGoodLocus, lieSubalgebraOfSubgroup_center]
+    rw [ker_toPermHom_conjAct_homGoodLocus_eq_center, lieSubalgebraOfSubgroup_center]
     exact finrank_center_conjAct
   have h : finrank ℝ (homGoodModuliModelSpace I G Γ g) + finrank ℝ E = homRegularLocusDim I G g +
       finrank ℝ (LieSubmodule.toSubmodule (center ℝ (GroupLieAlgebra I G))) :=
@@ -247,28 +240,6 @@ end Surface
 /-! ### The orbit directions are the coboundaries -/
 
 section Coboundary
-
-omit [FiniteDimensional ℝ E] in
-/-- The derivative at `1` of `k ↦ k a k⁻¹`, translated back to the Lie algebra from the right, is
-`X ↦ X - Ad(a) X`. -/
-private theorem mulRightInvariantVectorFieldEquiv_symm_mfderiv_conj (a : G)
-    (X : GroupLieAlgebra I G) :
-    (mulRightInvariantVectorFieldEquiv I (1 * a * 1⁻¹)).symm
-      (mfderiv I I (fun k : G ↦ k * a * k⁻¹) 1 X) =
-        X - adjointContinuousLinearMap (I := I) a X := by
-  have h₁ : MDifferentiableAt I I (id : G → G) 1 := mdifferentiableAt_id
-  have h₂ : MDifferentiableAt I I (fun k : G ↦ k * a) 1 :=
-    (contMDiff_mul_right (I := I) (n := ∞) (a := a)).mdifferentiableAt (by simp)
-  have h₃ : MDifferentiableAt I I (fun k : G ↦ k⁻¹) 1 :=
-    (contMDiff_inv I ∞).mdifferentiableAt (by simp)
-  have hinv := mulRightInvariantVectorFieldEquiv_symm_mfderiv_inv h₁ X
-  simp only [id_eq, mfderiv_id, ContinuousLinearMap.id_apply] at hinv
-  refine (mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul h₂ h₃ X).trans ?_
-  rw [mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul_right (I := I) 1 a X, hinv, one_mul,
-    inv_one, mulRightInvariantVectorFieldEquiv_one, adjointContinuousLinearMap_one, map_neg,
-    ← sub_eq_add_neg]
-  -- The remaining `.refl` is the identity of the Lie algebra by definition.
-  rfl
 
 variable {g : ℕ} {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)} [I.Boundaryless]
   [PreconnectedSpace G] [CompactSpace G]
@@ -301,10 +272,16 @@ theorem homGoodLocusTangentEquiv_fundamentalVectorField_apply
   rw [homGoodLocusTangentEquiv_apply, fundamentalVectorField_apply]
   refine (hF _).trans ((congrArg (mulRightInvariantVectorFieldEquiv I
     (((1 : ConjAct G) • ρ).val γ)).symm hc.symm).trans ?_)
-  -- By definition `(k • ρ) γ = k * ρ γ * k⁻¹`.
-  have h (Y : GroupLieAlgebra I G) :=
-    mulRightInvariantVectorFieldEquiv_symm_mfderiv_conj (ρ.val γ) Y
-  exact h X
+  -- The orbit map of `ρ`, evaluated at `γ`, is conjugation of `ρ γ`, and `1 • ρ = ρ`.
+  have horbit : ((fun σ : homGoodLocus G Γ ↦ σ.val γ) ∘ fun k : ConjAct G ↦ k • ρ) =
+      fun k : ConjAct G ↦ ConjAct.ofConjAct k * ρ.val γ * (ConjAct.ofConjAct k)⁻¹ :=
+    funext fun k ↦ MonoidHom.conjAct_smul_apply k ρ.val γ
+  have hone : ((1 : ConjAct G) • ρ).val γ = ρ.val γ := by rw [one_smul]
+  rw [horbit, hone]
+  -- `ConjAct G` has the charts and the Lie algebra of `G`, and `ConjAct.ofConjAct` is the
+  -- identity, so the derivative of conjugation in `G`, at `X` read in `G`, is the goal.
+  let Y : GroupLieAlgebra I G := X
+  exact mulRightInvariantVectorFieldEquiv_symm_mfderiv_conj (ρ.val γ) Y
 
 /-- **Tangent vectors to the orbits correspond to coboundaries**: the cocycle of a tangent vector
 `v` of the good locus at `ρ` is a coboundary exactly when `v` is tangent to the orbit of `ρ`. -/
@@ -325,6 +302,8 @@ theorem coe_homGoodLocusTangentEquiv_mem_coboundaries₁_iff :
         Y - adjointContinuousLinearMap (I := I) (ρ.val γ) Y := by
     rw [groupCohomology.d₀₁_hom_apply, Rep.of_ρ, map_neg, sub_neg_eq_add, neg_add_eq_sub,
       MonoidHom.comp_apply, adjointRepresentation_apply]
+  -- The Lie algebra of `ConjAct G` is by definition that of `G`, so a vector `X` of the former is
+  -- also a cochain of degree `0`.
   have key (X : GroupLieAlgebra I (ConjAct G)) :
       (groupCohomology.d₀₁ (Rep.of ((adjointRepresentation ℝ I G).comp ρ.val))).hom (-X) =
         ⇑(homGoodLocusTangentEquiv hB hB' e ρ
@@ -336,6 +315,8 @@ theorem coe_homGoodLocusTangentEquiv_mem_coboundaries₁_iff :
   rw [groupCohomology.coboundaries₁, LinearMap.mem_range, InfinitesimalAction.mem_orbitTangent_iff]
   constructor
   · rintro ⟨X, hX⟩
+    -- The cochain `X` of degree `0` is a vector of the Lie algebra of `G`, which is by definition
+    -- that of `ConjAct G`.
     refine ⟨-(show GroupLieAlgebra I (ConjAct G) from X),
       (homGoodLocusTangentEquiv hB hB' e ρ).injective
         (DFunLike.coe_injective ((key _).symm.trans ?_))⟩

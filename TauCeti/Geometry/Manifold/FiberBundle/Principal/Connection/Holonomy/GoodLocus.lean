@@ -21,23 +21,24 @@ is homeomorphic, by the holonomy, to an open subset of `Hom(π₁(B, b₀), G) /
 (`TauCeti.PrincipalBundle.flatGoodLocus`) is the set of the classes whose holonomy representation
 has centralizer the centre `Z(G)`.
 
-For connected `G` the constant gauge transformations with values in `Z(G)` fix every connection,
-and they are the only ones which do. The good locus consists of the classes of the flat connections
-`A` which are fixed by no other gauge transformation
+For connected `G` the constant gauge transformations with values in `Z(G)` fix every connection.
+Over a base of positive dimension they are the only ones which do, and the good locus consists of
+the classes of the flat connections `A` which are fixed by no other gauge transformation
 (`TauCeti.PrincipalBundle.mk_mem_flatGoodLocus_iff`). So the stabilizer of `A` in the gauge group,
-modulo the gauge transformations acting trivially, is trivial. In particular the good locus does
-not depend on `y₀`.
+modulo the gauge transformations acting trivially, is trivial. In particular, over a base of
+positive dimension, the good locus does not depend on `y₀`.
 
 Let the fundamental group of `B` be that of the closed orientable surface of genus `g`, given by an
 isomorphism `TauCeti.SurfaceGroup.Orientable g 0 ≃* π₁(B, b₀)`, and let `G` be compact and
 connected. Then the good locus is open in the moduli space
-(`TauCeti.PrincipalBundle.isOpen_flatGoodLocus`) and is a smooth manifold of dimension
+(`TauCeti.PrincipalBundle.isOpen_flatGoodLocus`) and is a smooth manifold
+(`TauCeti.PrincipalBundle.flatGoodLocusChartedSpace`,
+`TauCeti.PrincipalBundle.isManifold_flatGoodLocus`). For `g ≠ 0` and a nonempty good locus its
+dimension is
 
 `(2g - 2) dim 𝔤 + 2 dim 𝔷`
 
-(`TauCeti.PrincipalBundle.flatGoodLocusChartedSpace`,
-`TauCeti.PrincipalBundle.isManifold_flatGoodLocus`,
-`TauCeti.PrincipalBundle.finrank_flatGoodLocusModelSpace`). Its tangent space at the class of a
+(`TauCeti.PrincipalBundle.finrank_flatGoodLocusModelSpace`). Its tangent space at the class of a
 connection with holonomy `ρ` is the first cohomology `H¹(π₁(B, b₀); 𝔤_Ad ρ)`
 (`TauCeti.PrincipalBundle.flatGoodLocusTangentEquiv`). The smooth structure is that of the moduli
 space of good representations (`TauCeti.Lie.homGoodModuliChartedSpace`), pulled back along the
@@ -57,12 +58,13 @@ forms.
 
 ## Main results
 
-* `TauCeti.PrincipalBundle.mk_mem_flatGoodLocus_iff`: the good locus in terms of stabilizers in the
-  gauge group.
+* `TauCeti.PrincipalBundle.mk_mem_flatGoodLocus_iff`: over a base of positive dimension, the good
+  locus in terms of stabilizers in the gauge group.
 * `TauCeti.PrincipalBundle.isManifold_flatGoodLocus`: the good locus is a smooth manifold.
 * `TauCeti.PrincipalBundle.isLocalDiffeomorph_flatGoodLocusHolonomy`: the holonomy map is a local
   diffeomorphism.
-* `TauCeti.PrincipalBundle.finrank_flatGoodLocusModelSpace`: the dimension of the good locus.
+* `TauCeti.PrincipalBundle.finrank_flatGoodLocusModelSpace`: the dimension of the good locus, for
+  `g ≠ 0` and a nonempty good locus.
 
 ## References
 

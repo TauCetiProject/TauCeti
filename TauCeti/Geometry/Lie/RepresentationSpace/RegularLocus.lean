@@ -119,6 +119,7 @@ theorem coe_conjAct_smul_homRegularLocus (k : ConjAct G) (ρ : homRegularLocus I
   (rfl)
 
 /-- The stabilizer of a point of the regular locus is its stabilizer in `Hom(Γ, G)`. -/
+@[simp]
 theorem stabilizer_conjAct_homRegularLocus (ρ : homRegularLocus I G Γ) :
     MulAction.stabilizer (ConjAct G) ρ = MulAction.stabilizer (ConjAct G) (ρ : Γ →* G) := by
   ext k
