@@ -75,10 +75,9 @@ private theorem abs_dist_sub_norm_le_double (h : IsAsymptoticallyEuclideanEnd I 
   constructor
   · refine h.le_dist_of_forall_norm_eq ht ha hp (by linarith) fun y hy ↦ ?_
     have hout : φ y ∉ φ '' (closedBall 0 a)ᶜ := by
-      rintro ⟨z, hz, he⟩
-      have hz' : a < ‖z‖ := by simpa using hz
-      have hzy := h.injOn (by simpa using ha.trans hz') (by simpa [hy] using ha) he
-      exact hz'.ne (hzy ▸ hy.symm)
+      rw [h.injOn.mem_image_iff (compl_subset_compl.2 (closedBall_subset_closedBall ha.le))
+        (by simpa [hy] using ha)]
+      simp [hy]
     have hlow : (1 - ε) * a ≤ dist (φ y) (φ x) := by
       rcases le_total (1 - ε) 0 with he | he
       · exact (mul_nonpos_of_nonpos_of_nonneg he ha₀.le).trans dist_nonneg
@@ -89,21 +88,9 @@ private theorem abs_dist_sub_norm_le_double (h : IsAsymptoticallyEuclideanEnd I 
         dist_comm, hx] at hb
       linarith
     linarith [(abs_le.mp (hD y hy)).1]
-  · let y := (1 / 2 : ℝ) • x
-    have hy : ‖y‖ = a := by simp [y, norm_smul, hx]
-    have hv : ‖x - y‖ = a := by
-      rw [show x - y = y by dsimp [y]; module, hy]
-    have hseg {z} (hz : z ∈ segment ℝ y x) : a ≤ ‖z‖ := by
-      rw [segment_eq_image'] at hz
-      obtain ⟨θ, hθ, rfl⟩ := hz
-      have he : y + θ • (x - y) = (1 + θ) • y := by dsimp [y]; module
-      beta_reduce
-      rw [he, norm_smul, Real.norm_of_nonneg (by linarith [hθ.1]), hy]
-      nlinarith [hθ.1]
-    have hu : dist (φ y) (φ x) ≤ a + ε * a := by
-      refine h.dist_le_of_norm_mfderiv_le (fun z hz ↦ by simpa using ha.trans_le (hseg hz))
-        fun z hz ↦ ?_
-      linarith [hv ▸ (abs_le.mp (hε z (hseg hz) (x - y))).2]
+  · obtain ⟨y, hy, hu⟩ := h.exists_norm_eq_dist_le ha (x := x) (by linarith) (K := 1 + ε)
+      fun z hz v ↦ by linarith [(abs_le.mp (hε z hz v)).2]
+    rw [hx] at hu
     linarith [(abs_le.mp (hD y hy)).2, dist_triangle p (φ y) (φ x)]
 
 /-- A bound of order `1 - t` that absorbs the error of one doubling propagates from
