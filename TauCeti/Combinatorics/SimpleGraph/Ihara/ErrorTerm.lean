@@ -9,9 +9,10 @@ public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 public import TauCeti.Combinatorics.SimpleGraph.Ihara.Regular
 public import TauCeti.NumberTheory.LucasSequence.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import TauCeti.Algebra.QuadraticDiscriminant
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecificLimits.PowerSum
 import TauCeti.Combinatorics.SimpleGraph.Degree
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
 import TauCeti.NumberTheory.LucasSequence.Real
@@ -35,9 +36,11 @@ main term `M_m = (e - n) (1 + (-1) ^ m) + κ (q ^ m + 1) + β ((-q) ^ m + (-1) ^
 
 The Ramanujan property is exactly a square-root bound on this error, the graph analogue of the
 error term in the prime number theorem that the Riemann hypothesis provides. If `G` is Ramanujan,
-every remaining eigenvalue has `|λ_v| ≤ 2 √q`, so `|N_m - M_m| ≤ 2 (n - κ - β) √q ^ m`. If an
-eigenvalue has `|λ_v| > 2 √q`, it contributes at least `rᵏ` to `N_{2k} - M_{2k}` for some `r > q`,
-while every other vertex contributes at least `-2 qᵏ`, so no bound `|N_m - M_m| ≤ c √q ^ m` holds.
+every remaining eigenvalue has `|λ_v| ≤ 2 √q`, so `|N_m - M_m| ≤ 2 (n - κ - β) √q ^ m`.
+Conversely, `N_m - M_m` is the `m`-th power sum of the roots of `X² - λ_v X + q` over the vertices
+with `|λ_v| ≠ q + 1`, and a bound `c √q ^ m` on such a power sum forces every root to have absolute
+value at most `√q` (`TauCeti.norm_le_of_norm_sum_pow_le`). So every eigenvalue with
+`|λ_v| ≠ q + 1`, the sum of two such roots, has `|λ_v| ≤ 2 √q`.
 
 ## Main results
 
@@ -105,13 +108,8 @@ private theorem closedNonBacktrackingCount_eq_of_one_le (hG : G.IsRegularOfDegre
         ∑ v, lucasV ((G.isHermitian_adjMatrix ℝ).eigenvalues v) (q : ℝ) m := by
   set ev := (G.isHermitian_adjMatrix ℝ).eigenvalues
   -- over `ℂ`, the roots `r_v`, `s_v` of `X² - λ_v X + q` have sum `λ_v` and product `q`
-  choose r hr using fun v ↦ exists_quadratic_eq_zero (a := (1 : ℂ)) (b := -(ev v : ℂ))
-    (c := (q : ℂ)) one_ne_zero (IsAlgClosed.isSquare _)
-  set s : V → ℂ := fun v ↦ ev v - r v
-  have hadd (v : V) : r v + s v = ev v := add_sub_cancel _ _
-  have hmul (v : V) : r v * s v = q := by
-    simp only [s]
-    linear_combination -hr v
+  choose r s hadd hmul using fun v ↦ exists_add_eq_and_mul_eq_of_isSquare_discrim
+    (s := (ev v : ℂ)) (p := (q : ℂ)) (IsAlgClosed.isSquare _)
   -- `N_m = tr Bᵐ` is the sum of the `m`-th powers of the eigenvalues of `B`
   have hroots : (G.hashimotoMatrix ℂ ^ m).charpoly.roots =
       ((#G.edgeFinset - Fintype.card V) • {1, -1} + univ.val.bind fun v ↦ {r v, s v}).map
@@ -146,9 +144,9 @@ private theorem closedNonBacktrackingCount_eq_of_isRegularOfDegree_one
     rw [← trace_hashimotoMatrix_pow hm,
       hashimotoMatrix_eq_zero_of_forall_degree_le_one fun v ↦ (hG v).le, zero_pow hm, trace_zero]
   have he : 2 * (#G.edgeFinset : ℝ) = Fintype.card V := by
-    have h := G.sum_degrees_eq_twice_card_edges
-    simp only [hG.degree_eq, sum_const, card_univ, smul_eq_mul, mul_one] at h
-    exact_mod_cast h.symm
+    have h := hG.two_mul_card_edgeFinset
+    rw [mul_one] at h
+    exact_mod_cast h
   have hsq (v : V) : ev v ^ 2 = 1 := by
     rw [← sq_abs, abs_eigenvalues_eq_one_of_isRegularOfDegree_one hG v, one_pow]
   have htr : ∑ v, ev v = 0 := by
@@ -176,18 +174,6 @@ theorem closedNonBacktrackingCount_eq_of_isRegularOfDegree (hG : G.IsRegularOfDe
   rcases Nat.eq_zero_or_pos q with rfl | hq
   · exact closedNonBacktrackingCount_eq_of_isRegularOfDegree_one hG hm
   · exact closedNonBacktrackingCount_eq_of_one_le hG hq hm
-
-/-- A sum over the vertices splits according to whether `λ_v = q + 1`, `λ_v = -(q + 1)`, or
-`|λ_v| ≠ q + 1`. -/
-private theorem sum_eq_sum_eigenvalues_eq_add_sum_eigenvalues_eq_neg_add_sum (f : V → ℝ) :
-    ∑ v, f v = ∑ v with (G.isHermitian_adjMatrix ℝ).eigenvalues v = q + 1, f v +
-      ∑ v with (G.isHermitian_adjMatrix ℝ).eigenvalues v = -(q + 1), f v +
-      ∑ v with |(G.isHermitian_adjMatrix ℝ).eigenvalues v| ≠ q + 1, f v := by
-  have hq : (0 : ℝ) < q + 1 := by positivity
-  rw [sum_filter, sum_filter, sum_filter, ← sum_add_distrib, ← sum_add_distrib]
-  refine sum_congr rfl fun v _ ↦ ?_
-  simp only [ne_eq, abs_eq hq.le]
-  split_ifs <;> first | (exfalso; linarith) | (exfalso; tauto) | ring
 
 /-- **The error term of the closed non-backtracking walk counts.** Let `G` be `(q + 1)`-regular
 with `n` vertices, `e` edges, adjacency eigenvalues `λ_v`, and `κ`, `β` vertices with
@@ -219,18 +205,8 @@ theorem closedNonBacktrackingCount_sub_eq_sum_of_isRegularOfDegree
     rw [sum_congr rfl fun v hv ↦ show lucasV (ev v) (q : ℝ) m = (-(q : ℝ)) ^ m + (-1) ^ m by
       rw [(mem_filter.1 hv).2, h₂], sum_const, nsmul_eq_mul]
   rw [closedNonBacktrackingCount_eq_of_isRegularOfDegree hG hm,
-    sum_eq_sum_eigenvalues_eq_add_sum_eigenvalues_eq_neg_add_sum (G := G) (q := q), hκ, hβ]
+    G.sum_eq_sum_eigenvalues_eq_add_sum_eigenvalues_eq_neg_add_sum q, hκ, hβ]
   ring
-
-/-- The number of vertices with `|λ_v| ≠ q + 1` is `n - κ - β`. -/
-private theorem card_abs_eigenvalues_ne :
-    (#{v | |(G.isHermitian_adjMatrix ℝ).eigenvalues v| ≠ q + 1} : ℝ) =
-      Fintype.card V - #{v | (G.isHermitian_adjMatrix ℝ).eigenvalues v = q + 1} -
-        #{v | (G.isHermitian_adjMatrix ℝ).eigenvalues v = -(q + 1)} := by
-  have h := sum_eq_sum_eigenvalues_eq_add_sum_eigenvalues_eq_neg_add_sum (G := G) (q := q)
-    fun _ ↦ (1 : ℝ)
-  simp only [sum_const, card_univ, nsmul_eq_mul, mul_one] at h
-  linarith
 
 /-- **The Ramanujan property bounds the error term by `√q ^ m`.** If `G` is `(q + 1)`-regular and
 Ramanujan, with `n` vertices and `κ`, `β` vertices with `λ_v = q + 1`, `λ_v = -(q + 1)`, then for
@@ -246,7 +222,8 @@ theorem IsRamanujan.abs_closedNonBacktrackingCount_sub_le (hRam : G.IsRamanujan 
             ((-(q : ℝ)) ^ m + (-1) ^ m))| ≤
       2 * ((Fintype.card V : ℝ) - #{v | (G.isHermitian_adjMatrix ℝ).eigenvalues v = q + 1} -
         #{v | (G.isHermitian_adjMatrix ℝ).eigenvalues v = -(q + 1)}) * √q ^ m := by
-  rw [closedNonBacktrackingCount_sub_eq_sum_of_isRegularOfDegree hG hm, ← card_abs_eigenvalues_ne]
+  rw [closedNonBacktrackingCount_sub_eq_sum_of_isRegularOfDegree hG hm,
+    ← G.card_abs_eigenvalues_ne q]
   refine (abs_sum_le_sum_abs _ _).trans <| (sum_le_sum fun v hv ↦ abs_lucasV_le_of_sq_le
     ((Real.abs_le_two_mul_sqrt_iff q.cast_nonneg).1
       ((G.isRamanujan_def q).1 hRam v (mem_filter.1 hv).2)) m).trans_eq ?_
@@ -269,41 +246,31 @@ theorem isRamanujan_iff_exists_abs_closedNonBacktrackingCount_sub_le
               ((-(q : ℝ)) ^ m + (-1) ^ m))| ≤ c * √q ^ m := by
   refine ⟨fun hRam ↦ ⟨_, fun m hm ↦ hRam.abs_closedNonBacktrackingCount_sub_le hG hm⟩, ?_⟩
   rintro ⟨c, hc⟩
-  by_contra hRam
   set ev := (G.isHermitian_adjMatrix ℝ).eigenvalues with hev
-  obtain ⟨v₀, hv₀, hlt⟩ : ∃ v, |ev v| ≠ q + 1 ∧ 2 * √q < |ev v| := by
-    simpa [isRamanujan_def] using hRam
-  -- the eigenvalue `λ_{v₀}` makes `N_{2k} - M_{2k}` grow like `rᵏ` with `r > q`
-  obtain ⟨r, hqr, hr⟩ := exists_lt_forall_pow_le_lucasV_two_mul (P := ev v₀) (Q := q) <| by
-    by_contra! h
-    exact hlt.not_ge ((Real.abs_le_two_mul_sqrt_iff q.cast_nonneg).2 h)
-  have hr0 : 0 < r := q.cast_nonneg.trans_lt hqr
-  set C : ℝ := c + 2 * Fintype.card V
-  have hbound (k : ℕ) (hk : k ≠ 0) : r ^ k ≤ C * (q : ℝ) ^ k := by
-    have h := hc (2 * k) (by omega)
-    have hmem : v₀ ∈ univ.filter fun v ↦ |ev v| ≠ q + 1 := mem_filter.2 ⟨mem_univ _, hv₀⟩
-    rw [closedNonBacktrackingCount_sub_eq_sum_of_isRegularOfDegree hG (by omega), ← hev, pow_mul,
-      Real.sq_sqrt q.cast_nonneg, ← add_sum_erase _ _ hmem] at h
-    -- every other vertex contributes `V_{2k} = V_k² - 2 qᵏ ≥ -2 qᵏ`
-    have hrest : #((univ.filter fun v ↦ |ev v| ≠ q + 1).erase v₀) • (-(2 * (q : ℝ) ^ k)) ≤
-        ∑ v ∈ (univ.filter fun v ↦ |ev v| ≠ q + 1).erase v₀, lucasV (ev v) (q : ℝ) (2 * k) := by
-      rw [← sum_const]
-      refine sum_le_sum fun v _ ↦ ?_
-      rw [lucasV_two_mul]
-      linarith [sq_nonneg (lucasV (ev v) (q : ℝ) k)]
-    have hcard : (#((univ.filter fun v ↦ |ev v| ≠ q + 1).erase v₀) : ℝ) * (q : ℝ) ^ k ≤
-        Fintype.card V * (q : ℝ) ^ k :=
-      mul_le_mul_of_nonneg_right (by exact_mod_cast card_le_univ _) (by positivity)
-    rw [nsmul_eq_mul] at hrest
-    linarith [le_abs_self (lucasV (ev v₀) (q : ℝ) (2 * k) +
-      ∑ v ∈ (univ.filter fun v ↦ |ev v| ≠ q + 1).erase v₀, lucasV (ev v) (q : ℝ) (2 * k)), hr k]
-  -- but `C (q / r)ᵏ → 0`
-  have hlim : Filter.Tendsto (fun k : ℕ ↦ C * (q / r) ^ k) Filter.atTop (nhds 0) := by
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (div_nonneg q.cast_nonneg hr0.le)
-      ((div_lt_one hr0).2 hqr)).const_mul C
-  obtain ⟨k, hk⟩ := Filter.eventually_atTop.1 (hlim.eventually (gt_mem_nhds one_pos))
-  have hk' := hk (k + 1) (by omega)
-  rw [div_pow, ← mul_div_assoc, div_lt_one (pow_pos hr0 _)] at hk'
-  exact hk'.not_ge (hbound (k + 1) (by omega))
+  -- over `ℂ`, the roots `r_v`, `s_v` of `X² - λ_v X + q` have sum `λ_v` and product `q`
+  choose r s hadd hmul using fun v ↦ exists_add_eq_and_mul_eq_of_isSquare_discrim
+    (s := (ev v : ℂ)) (p := (q : ℂ)) (IsAlgClosed.isSquare _)
+  -- the error is the `m`-th power sum of the roots `r_v`, `s_v` over the vertices with
+  -- `|λ_v| ≠ q + 1`, so by the power-sum lemma all these roots have absolute value `≤ √q`
+  let ω : {v // |ev v| ≠ q + 1} ⊕ {v // |ev v| ≠ q + 1} → ℂ :=
+    Sum.elim (fun v ↦ r v) (fun v ↦ s v)
+  have hω (n : ℕ) (hn : n ≥ 1) : ‖∑ i, ω i ^ n‖ ≤ c * √q ^ n := by
+    have h := hc n (by omega)
+    rw [closedNonBacktrackingCount_sub_eq_sum_of_isRegularOfDegree hG (by omega), ← hev,
+      sum_subtype (F := inferInstance) _ mem_filter_univ] at h
+    rw [Fintype.sum_sum_type, ← sum_add_distrib]
+    convert h using 1
+    rw [← Real.norm_eq_abs, ← Complex.norm_real, Complex.ofReal_sum]
+    refine congrArg _ (sum_congr rfl fun v _ ↦ ?_)
+    simp only [ω, Sum.elim_inl, Sum.elim_inr]
+    rw [← lucasV_add_mul, hadd, hmul, ← Complex.ofReal_natCast]
+    exact (map_lucasV Complex.ofRealHom _ _ n).symm
+  refine (G.isRamanujan_def q).2 fun v hv ↦ ?_
+  rw [← hev, ← Real.norm_eq_abs, ← Complex.norm_real, ← hadd]
+  refine (norm_add_le _ _).trans ?_
+  have hr := norm_le_of_norm_sum_pow_le (Real.sqrt_nonneg _) hω (Sum.inl ⟨v, hv⟩)
+  have hs := norm_le_of_norm_sum_pow_le (Real.sqrt_nonneg _) hω (Sum.inr ⟨v, hv⟩)
+  simp only [ω, Sum.elim_inl, Sum.elim_inr] at hr hs
+  linarith
 
 end SimpleGraph
