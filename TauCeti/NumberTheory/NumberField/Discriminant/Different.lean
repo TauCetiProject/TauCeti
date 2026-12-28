@@ -8,7 +8,8 @@ module
 public import Mathlib.NumberTheory.NumberField.Discriminant.Different
 public import Mathlib.RingTheory.FractionalIdeal.Norm
 
-import Mathlib.RingTheory.DedekindDomain.Factorization
+import TauCeti.RingTheory.FractionalIdeal.CoprimeRepresentative
+import TauCeti.RingTheory.Ideal.Quotient.Semilocal
 
 /-!
 # The inverse different of a number field
@@ -74,31 +75,14 @@ theorem exists_add_mul_mem_dual_one_eq_one {K : Type*} [Field K] [NumberField K]
     ∃ (c μ : 𝓞 K) (a : K), μ ∈ differentIdeal ℤ (𝓞 K) ∧
       a ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K) ∧
       algebraMap (𝓞 K) K (s * c) + algebraMap (𝓞 K) K μ * a = 1 := by
-  let codiff : FractionalIdeal (𝓞 K)⁰ K := FractionalIdeal.dual ℤ ℚ 1
-  have hsK : (Ideal.span {s} : FractionalIdeal (𝓞 K)⁰ K) ≠ 0 := by
-    rw [FractionalIdeal.coeIdeal_ne_zero, ne_eq, Ideal.span_singleton_eq_bot]
-    exact hs
-  obtain ⟨μ₀, h_sum⟩ : ∃ μ₀ : K,
-      (Ideal.span {s} : FractionalIdeal (𝓞 K)⁰ K) +
-        FractionalIdeal.spanSingleton (𝓞 K)⁰ μ₀ * codiff = 1 :=
-    IsDedekindDomain.exists_add_spanSingleton_mul_eq FractionalIdeal.coeIdeal_le_one hsK
-      (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero)
-  have h1_mem : (1 : K) ∈ (Ideal.span {s} : FractionalIdeal (𝓞 K)⁰ K) +
-      FractionalIdeal.spanSingleton (𝓞 K)⁰ μ₀ * codiff := by
-    rw [h_sum]
-    exact FractionalIdeal.one_mem_one _
-  rw [FractionalIdeal.mem_add] at h1_mem
-  obtain ⟨x₁, hx₁, x₂, hx₂, hx_add⟩ := h1_mem
-  obtain ⟨y₁, hy₁, rfl⟩ := (FractionalIdeal.mem_coeIdeal _).mp hx₁
-  obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.mp hy₁
-  obtain ⟨a, ha, rfl⟩ := FractionalIdeal.mem_singleton_mul.mp hx₂
-  have hμ₀_inv : μ₀ ∈ (differentIdeal ℤ (𝓞 K) : FractionalIdeal (𝓞 K)⁰ K) := by
-    rw [coeIdeal_differentIdeal ℤ ℚ K (𝓞 K),
-      FractionalIdeal.mem_inv_iff (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero)]
-    exact fun z hz ↦ (h_sum ▸ le_add_self)
-      (FractionalIdeal.mul_mem_mul (FractionalIdeal.mem_spanSingleton_self _ _) hz)
-  obtain ⟨μ, hμ, rfl⟩ := (FractionalIdeal.mem_coeIdeal _).mp hμ₀_inv
-  exact ⟨c, μ, a, hμ, ha, hx_add⟩
+  have hdual := FractionalIdeal.dual_ne_zero ℤ ℚ (one_ne_zero (α := FractionalIdeal (𝓞 K)⁰ K))
+  obtain ⟨_, ht, μ, hμ, a, ha, h⟩ :=
+    FractionalIdeal.exists_mem_inv_exists_mem_algebraMap_add_mul_eq_one (Units.mk0 _ hdual)
+      (Ideal.finite_setOfPred_isMaximal_and_le_of_ne_bot (𝔞 := .span {s}) (by simpa using hs))
+  obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.mp ht
+  rw [Units.val_inv_eq_inv_val, Units.val_mk0, ← coeIdeal_differentIdeal ℤ ℚ K (𝓞 K)] at hμ
+  obtain ⟨μ, hμd, rfl⟩ := (FractionalIdeal.mem_coeIdeal _).mp hμ
+  exact ⟨c, μ, a, hμd, ha, h⟩
 
 end NumberField
 

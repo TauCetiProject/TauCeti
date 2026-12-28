@@ -27,11 +27,13 @@ Let `K₀ ⊆ E` be CM number fields with `K₀` imaginary quadratic (`[K₀ : �
 `β₀ ∈ 𝓞 K₀` satisfy `conj β₀ = 1 - β₀` (for instance `K₀ = ℚ(√-d)` with `d ≡ 3 (mod 4)` and
 `β₀ = (1 + √-d) / 2`). Assume that `E` contains a primitive `5040`-th root of unity or, more
 generally, that
-* `E` contains a square root `γ ∈ 𝓞 E` of `-1`, and
-* every rational prime has more than two primes of `𝓞 E` above it.
+* `𝓞 E` contains a unit `γ` with `conj γ = -γ`, for instance a square root of `-1`, and
+* every finite place `w` of `E` above a split place of `K₀` shares that place with a second place
+  `v ≠ w` of `E`, for instance because every rational prime has more than two primes of `𝓞 E` above
+  it.
 
-(Together with `conj β₀ = 1 - β₀`, the existence of `γ` with `γ ^ 2 = -1` already forces the
-relative different `𝔇_{E/E⁺}` of `E` over its maximal real subfield to be trivial.)
+(Together with `conj β₀ = 1 - β₀`, the existence of such a unit `γ` already forces the relative
+different `𝔇_{E/E⁺}` of `E` over its maximal real subfield to be trivial.)
 
 Given a complex embedding `σ : E →+* ℂ`, a nonempty finite index type `n`, and a finite set `B` of
 finite places of `E`, this file constructs a CM type `Φ` of `E` containing `σ` whose other
@@ -46,12 +48,12 @@ The construction combines four ingredients with `TauCeti.exists_forall_dvd_exist
 * **Prescribed CM type** (`TauCeti.CMType.exists_mem_and_forall_ne_comp_eq_star`): start from the
   CM type of `E` induced by `{star (σ|_{K₀})}` on `K₀` and flip the single pair `{σ, star σ}`.
 * **Purely imaginary parameter in the inverse different**
-  (`TauCeti.exists_complexConj_eq_neg_and_im_pos_and_mul_eq_sub_one`): given `γ ∈ 𝓞 E` with
-  `γ ^ 2 = -1`, trivial relative different `𝔇_{E/E⁺} = ⊤`, and `s ≠ 0`, construct a purely
-  imaginary `ξ` in the inverse different with positive imaginary parts under `Φ` and
+  (`TauCeti.exists_complexConj_eq_neg_and_im_pos_and_mul_eq_sub_one`): given a unit `γ` of
+  `𝓞 E` with `conj γ = -γ`, trivial relative different `𝔇_{E/E⁺} = ⊤`, and `s ≠ 0`, construct a
+  purely imaginary `ξ` in the inverse different with positive imaginary parts under `Φ` and
   `m ξ = s c - 1`.
-* **Splitting bound**: every rational prime has more than two primes of `𝓞 E` above it, for
-  instance when `E` contains a primitive `5040`-th root of unity
+* **Splitting bound**: when `E` contains a primitive `5040`-th root of unity, every rational prime
+  has more than two primes of `𝓞 E` above it
   (`IsPrimitiveRoot.four_lt_ncard_primesOver_of_5040`), so above the place `u` of `K₀` below a safe
   place `w` there is a second place `v ≠ w`
   (`IsDedekindDomain.HeightOneSpectrum.exists_liesOver_notMem_and_conjPlace_notMem`).
@@ -123,12 +125,9 @@ private theorem span_level_sup_mul_eq_top (hK₀ : Module.finrank ℚ K₀ = 2) 
       exact (NumberField.liesOver_span_natCast_iff hP_prime.ne_top).mpr hpP
     rcases under_eq_or_under_eq_conjPlace_of_finrank_eq_two hK₀ (w.under (𝓞 K₀)) (v := P') with
       hPu | hPcu
-    · have hconj_map : ringOfIntegersComplexConj E (algebraMap (𝓞 K₀) (𝓞 E) β₀) =
-          algebraMap (𝓞 K₀) (𝓞 E) (ringOfIntegersComplexConj K₀ β₀) :=
-        complexConj_smul_algebraMap_ringOfIntegers E β₀
-      have hstar_mem : ringOfIntegersComplexConj K₀ (β₀ - b) ∈ (w.under (𝓞 K₀)).asIdeal := by
+    · have hstar_mem : ringOfIntegersComplexConj K₀ (β₀ - b) ∈ (w.under (𝓞 K₀)).asIdeal := by
         rw [← hPu]
-        exact Ideal.mem_comap.mpr (by simpa [hconj_map] using hconjP)
+        exact Ideal.mem_comap.mpr (by simpa using hconjP)
       exact (w.under (𝓞 K₀)).isPrime.notMem_of_isCoprime_of_mem hcop hb hstar_mem
     · exact hw.not_le_of_under_eq P' hPcu hlevP
 
@@ -156,8 +155,7 @@ theorem PELData.isGoodAt_of_isSafePlace {Φ : CMType E} {φ₀ : Φ} {n : Type*}
     Ideal.dvd_span_singleton.mp u.asIdeal_dvd_span_singleton_rationalPrimeBelow
   have hconj_map : ringOfIntegersComplexConj E D.beta =
       algebraMap (𝓞 K₀) (𝓞 E) (ringOfIntegersComplexConj K₀ β₀) := by
-    rw [hβ]
-    exact complexConj_smul_algebraMap_ringOfIntegers E β₀
+    rw [hβ, ringOfIntegersComplexConj_algebraMap]
   have hcop_E : IsCoprime (D.beta - b) (ringOfIntegersComplexConj E D.beta - b) := by
     simpa only [map_sub, map_intCast, ← hβ, ← hconj_map] using hcop.map (algebraMap (𝓞 K₀) (𝓞 E))
   have hp_mem_v : (p : 𝓞 E) ∈ v.asIdeal := by
@@ -194,10 +192,7 @@ private theorem beta_pel_conditions {Φ : CMType E} {σ : E →+* ℂ} (hσ : σ
         (φ : E →+* ℂ) β = (σ : E →+* ℂ) (ringOfIntegersComplexConj E β) := by
   let β : 𝓞 E := algebraMap (𝓞 K₀) (𝓞 E) β₀
   have hβ_conj : ringOfIntegersComplexConj E β = 1 - β := by
-    have h : ringOfIntegersComplexConj E β =
-        algebraMap (𝓞 K₀) (𝓞 E) (ringOfIntegersComplexConj K₀ β₀) :=
-      complexConj_smul_algebraMap_ringOfIntegers E β₀
-    rw [h, hβ₀, map_sub, map_one]
+    rw [ringOfIntegersComplexConj_algebraMap, hβ₀, map_sub, map_one]
   refine ⟨hβ_conj, fun φ hφ ↦ ?_⟩
   have hcomp := RingHom.congr_fun (hΦ_restrict φ hφ) (β₀ : K₀)
   have h1 : ((φ : E →+* ℂ) (β : E)) = (φ : E →+* ℂ).comp (algebraMap K₀ E) (β₀ : K₀) := by
@@ -208,17 +203,42 @@ private theorem beta_pel_conditions {Φ : CMType E} {σ : E →+* ℂ} (hσ : σ
     simp [β, RingOfIntegers.coe_eq_algebraMap, ← IsScalarTower.algebraMap_apply]
   rw [h1, hcomp, h2]
 
+/-- A natural number coprime to `m!` lies in no finite place of `E` of absolute norm at most
+`m`. -/
+private theorem natCast_notMem_of_coprime_factorial {E : Type*} [Field E] [NumberField E]
+    {m N : ℕ} (hN : m.factorial.Coprime N) {w : HeightOneSpectrum (𝓞 E)}
+    (hw : Ideal.absNorm w.asIdeal ≤ m) : (N : 𝓞 E) ∉ w.asIdeal := by
+  have hpos : 0 < Ideal.absNorm w.asIdeal :=
+    Nat.pos_of_ne_zero (by simp [Ideal.absNorm_eq_zero_iff, w.ne_bot])
+  exact w.isPrime.notMem_of_isCoprime_of_mem
+    (hN.of_dvd_left (Nat.dvd_factorial hpos hw)).cast w.asIdeal.absNorm_mem
+
+/-- If neither `k` nor `r` lies in the finite place `w`, then no divisor of `(k (r²)^d)^e` lies
+in `w`. This is applied to `#T`, using the bound of
+`TauCeti.exists_forall_dvd_exists_pelData`. -/
+private theorem natCast_notMem_of_dvd_mul_sq_pow_pow {E : Type*} [Field E]
+    {w : HeightOneSpectrum (𝓞 E)} {t k r d e : ℕ} (ht : t ∣ (k * (r ^ 2) ^ d) ^ e)
+    (hk : (k : 𝓞 E) ∉ w.asIdeal) (hr : (r : 𝓞 E) ∉ w.asIdeal) : (t : 𝓞 E) ∉ w.asIdeal := by
+  intro hmem
+  have hprod : ((k * (r ^ 2) ^ d) ^ e : 𝓞 E) ∈ w.asIdeal := by
+    exact_mod_cast w.asIdeal.mem_of_dvd (Nat.cast_dvd_cast ht) hmem
+  rcases w.isPrime.mem_or_mem (w.isPrime.mem_of_pow_mem _ hprod) with h | h
+  · exact hk h
+  · exact hr (w.isPrime.mem_of_pow_mem 2 (w.isPrime.mem_of_pow_mem _ h))
+
 /-- **Existence of PEL data good at all safe places.** Let `K₀ ⊆ E` be CM number fields with
 `[K₀ : ℚ] = 2`, `β₀ ∈ 𝓞 K₀` with `conj β₀ = 1 - β₀`, `n` a nonempty finite type, `σ : E →+* ℂ`,
-and `B` a finite set of finite places of `E`. Assume `E` contains `γ ∈ 𝓞 E` with `γ ^ 2 = -1`, and
-has more than two primes above every rational prime. Then there are a CM type `Φ` of `E` containing
-`σ` whose other embeddings restrict to `star (σ|_{K₀})` on `K₀`, and a positive integer `N` lying
-in no place of `B`, such that every nonzero `𝔑 ∈ 𝓞 E` divisible by `N` carries PEL data of rank
-`#n` with `β = β₀` and level `𝔑` that are good at every finite place safe for `𝔑` and `β₀`. -/
+and `B` a finite set of finite places of `E`. Assume `𝓞 E` contains a unit `γ`
+with `conj γ = -γ`, and every finite place `w` of `E` above a split place of `K₀` shares that place
+with a second place `v ≠ w` of `E`. Then there are a CM type `Φ` of `E` containing `σ` whose other
+embeddings restrict to `star (σ|_{K₀})` on `K₀`, and a positive integer `N` lying in no place of
+`B`, such that every nonzero `𝔑 ∈ 𝓞 E` divisible by `N` carries PEL data of rank `#n` with `β = β₀`
+and level `𝔑` that are good at every finite place safe for `𝔑` and `β₀`. -/
 theorem exists_pelData_isGoodAt_of_isSafePlace (hK₀ : Module.finrank ℚ K₀ = 2) {β₀ : 𝓞 K₀}
     (hβ₀ : ringOfIntegersComplexConj K₀ β₀ = 1 - β₀) (n : Type*) [Fintype n] [Nonempty n]
-    {γ : 𝓞 E} (hγ : γ ^ 2 = -1)
-    (hsplit : ∀ p : ℕ, p.Prime → 2 < ((Ideal.span {(p : ℤ)}).primesOver (𝓞 E)).ncard)
+    {γ : 𝓞 E} (hγ : IsUnit γ) (hγ_conj : ringOfIntegersComplexConj E γ = -γ)
+    (hsplit : ∀ w : HeightOneSpectrum (𝓞 E), (w.under (𝓞 K₀)).conjPlace ≠ w.under (𝓞 K₀) →
+      ∃ v : HeightOneSpectrum (𝓞 E), v ≠ w ∧ v.under (𝓞 K₀) = w.under (𝓞 K₀))
     (σ : E →+* ℂ) (B : Finset (HeightOneSpectrum (𝓞 E))) :
     ∃ (Φ : CMType E) (hσ : σ ∈ Φ),
       (∀ φ : Φ, φ ≠ ⟨σ, hσ⟩ →
@@ -229,24 +249,24 @@ theorem exists_pelData_isGoodAt_of_isSafePlace (hK₀ : Module.finrank ℚ K₀ 
             D.beta = algebraMap (𝓞 K₀) (𝓞 E) β₀ ∧ D.level = 𝔑 ∧
             ∀ w : HeightOneSpectrum (𝓞 E),
               IsSafePlace β₀ (Ideal.span {𝔑}) w → D.IsGoodAt w.asIdeal := by
-  classical
   obtain ⟨Φ, hσ, hΦ_restrict⟩ := CMType.exists_mem_and_forall_ne_comp_eq_star hK₀ σ
   obtain ⟨hβ_conj, hβΦ⟩ := beta_pel_conditions hσ hΦ_restrict hβ₀
   let β : 𝓞 E := algebraMap (𝓞 K₀) (𝓞 E) β₀
   have hdiff : differentIdeal (𝓞 (maximalRealSubfield E)) (𝓞 E) = ⊤ :=
-    differentIdeal_eq_top_of_add_ringOfIntegersComplexConj_eq_one
-      ((isUnit_pow_iff (by decide : 2 ≠ 0)).mp (hγ ▸ isUnit_one.neg))
-      (ringOfIntegersComplexConj_eq_neg_of_sq_eq_neg_one hγ)
+    differentIdeal_eq_top_of_add_ringOfIntegersComplexConj_eq_one hγ hγ_conj
       (by rw [hβ_conj, add_sub_cancel])
   obtain ⟨r₀, hr₀⟩ :=
     ((eventually_hasPadding E 1).and (eventually_hasPadding E β)).exists_forall_of_atTop
+  -- `s` is a factorial, so that it is even, at least `r₀`, and divisible by `N(w)` for `w ∈ B`.
   let s : ℕ := Nat.factorial (r₀ + B.sup (fun w ↦ Ideal.absNorm w.asIdeal) + 2)
   have hs_ge : r₀ + B.sup (fun w ↦ Ideal.absNorm w.asIdeal) + 2 ≤ s := Nat.self_le_factorial _
   have h2_dvd_s : 2 ∣ s := Nat.dvd_factorial (by norm_num) (by omega)
+  -- The padding `r = s + 1` and the numerator `κ = s c - 1` of `ξ` are coprime to `s`, hence odd.
   let r : ℕ := s + 1
   have hr_cop : s.Coprime r := by simp [r]
   obtain ⟨ξ, c, hξ_conj, hξ_im, hξ_int, m, hm, hmξ⟩ :=
-    exists_complexConj_eq_neg_and_im_pos_and_mul_eq_sub_one Φ hγ hdiff (Nat.factorial_ne_zero _)
+    exists_complexConj_eq_neg_and_im_pos_and_mul_eq_sub_one Φ hγ hγ_conj hdiff
+      (Nat.factorial_ne_zero _)
   let κ : 𝓞 E := (s : 𝓞 E) * c - 1
   have hκ_cop : s.Coprime (Ideal.absNorm (Ideal.span {κ})) :=
     (Ideal.absNorm_coprime_of_isCoprime_span_natCast ((Ideal.isCoprime_span_singleton_iff _ _).mpr
@@ -256,6 +276,7 @@ theorem exists_pelData_isGoodAt_of_isSafePlace (hK₀ : Module.finrank ℚ K₀ 
     exists_forall_dvd_exists_pelData (Φ := Φ) (φ₀ := ⟨σ, hσ⟩) n hβ_conj hβΦ hξ_conj hξ_im
       hξ_int hm hmξ hκ_odd ((hr_cop.of_dvd_left h2_dvd_s).odd_of_left)
       (hr₀ r (by omega)).1 (hr₀ r (by omega)).2
+  -- `N` includes the factor `r N(κ)`, so that safe places for levels divisible by `N` avoid `#T`.
   let N : ℕ := r * Ideal.absNorm (Ideal.span {κ}) * N₀
   have hN_cop : s.Coprime N :=
     (hr_cop.mul_right hκ_cop).mul_right (Nat.coprime_of_mem_factoredNumbers
@@ -263,37 +284,21 @@ theorem exists_pelData_isGoodAt_of_isSafePlace (hK₀ : Module.finrank ℚ K₀ 
       (hr_cop.mul_right hκ_cop)).symm
   refine ⟨Φ, hσ, hΦ_restrict, N, mul_pos (mul_pos (by omega) hκ_odd.pos) hN₀_pos,
     fun w hwB ↦ ?_, fun 𝔑 h𝔑 hN𝔑 ↦ ?_⟩
-  · have hw_pos : 1 ≤ Ideal.absNorm w.asIdeal :=
-      Nat.one_le_iff_ne_zero.mpr (by simp [Ideal.absNorm_eq_zero_iff, w.ne_bot])
-    have hw_dvd : Ideal.absNorm w.asIdeal ∣ s :=
-      Nat.dvd_factorial hw_pos <| le_trans
-        (Finset.le_sup (f := fun w : HeightOneSpectrum (𝓞 E) ↦ Ideal.absNorm w.asIdeal) hwB)
-        (by omega)
-    exact w.isPrime.notMem_of_isCoprime_of_mem
-      (hN_cop.of_dvd_left hw_dvd).cast w.asIdeal.absNorm_mem
-  · obtain ⟨D, hDβ, hDlev, -, -, hDT⟩ :=
+  · -- `N` is coprime to `s`, which is the factorial of a number that is at least `N(w)`.
+    have := Finset.le_sup (f := fun w : HeightOneSpectrum (𝓞 E) ↦ Ideal.absNorm w.asIdeal) hwB
+    exact natCast_notMem_of_coprime_factorial hN_cop (by omega)
+  · -- A safe place `w` does not contain the divisors `r` and `N(κ)` of `N`, so not `#T` either.
+    obtain ⟨D, hDβ, hDlev, -, -, hDT⟩ :=
       hN₀_pel 𝔑 h𝔑 ((Nat.cast_dvd_cast (dvd_mul_left N₀ _)).trans hN𝔑)
     refine ⟨D, hDβ, hDlev, fun w hw ↦ ?_⟩
-    have hwN : (N : 𝓞 E) ∉ w.asIdeal := fun hmem ↦
-      hw.not_le ((Ideal.span_singleton_le_iff_mem _).mpr (w.asIdeal.mem_of_dvd hN𝔑 hmem))
     have hnot {a : ℕ} (ha : a ∣ N) : (a : 𝓞 E) ∉ w.asIdeal := fun hmem ↦
-      hwN (w.asIdeal.mem_of_dvd (Nat.cast_dvd_cast ha) hmem)
-    have hwr : (r : 𝓞 E) ∉ w.asIdeal := hnot ((dvd_mul_right r _).trans (dvd_mul_right _ _))
-    have hwκ : (Ideal.absNorm (Ideal.span {κ}) : 𝓞 E) ∉ w.asIdeal :=
-      hnot ((dvd_mul_left _ r).trans (dvd_mul_right _ _))
-    have hwT : (Nat.card D.dualTorsion : 𝓞 E) ∉ w.asIdeal := fun hmem ↦ by
-      have hprod : ((Ideal.absNorm (Ideal.span {κ}) *
-          (r ^ 2) ^ Module.finrank ℤ (𝓞 E)) ^ Fintype.card n : 𝓞 E) ∈ w.asIdeal := by
-        exact_mod_cast w.asIdeal.mem_of_dvd (Nat.cast_dvd_cast hDT) hmem
-      rcases w.isPrime.mem_or_mem (w.isPrime.mem_of_pow_mem _ hprod) with h | h
-      · exact hwκ h
-      · exact hwr (w.isPrime.mem_of_pow_mem 2 (w.isPrime.mem_of_pow_mem _ h))
-    obtain ⟨v, hv_over, hv_ne, -⟩ := exists_liesOver_notMem_and_conjPlace_notMem hK₀
-      (w.under (𝓞 K₀)) {w} (by
-        rw [Finset.card_singleton, mul_one, under_eq_span_rationalPrimeBelow]
-        exact hsplit _ (prime_rationalPrimeBelow _))
-    exact D.isGoodAt_of_isSafePlace hK₀ hDβ (hDlev ▸ hw) hwT
-      ⟨v, Finset.notMem_singleton.mp hv_ne, under_eq_iff_liesOver.mpr hv_over⟩
+      hw.not_le ((Ideal.span_singleton_le_iff_mem _).mpr
+        (w.asIdeal.mem_of_dvd ((Nat.cast_dvd_cast ha).trans hN𝔑) hmem))
+    have hwT : (Nat.card D.dualTorsion : 𝓞 E) ∉ w.asIdeal :=
+      natCast_notMem_of_dvd_mul_sq_pow_pow hDT
+        (hnot ((dvd_mul_left _ r).trans (dvd_mul_right _ _)))
+        (hnot ((dvd_mul_right r _).trans (dvd_mul_right _ _)))
+    exact D.isGoodAt_of_isSafePlace hK₀ hDβ (hDlev ▸ hw) hwT (hsplit w hw.conjPlace_under_ne)
 
 /-- **Existence of PEL data good at all safe places, under a primitive `5040`-th root of unity.**
 Specialization of `TauCeti.exists_pelData_isGoodAt_of_isSafePlace` to a CM field `E` containing a
@@ -312,13 +317,17 @@ theorem exists_pelData_isGoodAt_of_isSafePlace_of_isPrimitiveRoot
             ∀ w : HeightOneSpectrum (𝓞 E),
               IsSafePlace β₀ (Ideal.span {𝔑}) w → D.IsGoodAt w.asIdeal := by
   have h₄ : IsPrimitiveRoot (ζ ^ 1260) 4 := hζ.pow (by norm_num) (by norm_num)
-  exact exists_pelData_isGoodAt_of_isSafePlace hK₀ hβ₀ n
-    (γ := ⟨ζ ^ 1260, h₄.isIntegral (by norm_num)⟩)
-    (h₄.toInteger_isPrimitiveRoot.sq_eq_neg_one)
-    (fun p hp ↦ by
-      have : Fact p.Prime := ⟨hp⟩
+  have hγ := h₄.toInteger_isPrimitiveRoot.sq_eq_neg_one
+  refine exists_pelData_isGoodAt_of_isSafePlace hK₀ hβ₀ n
+    (h₄.toInteger_isPrimitiveRoot.isUnit (by norm_num))
+    (ringOfIntegersComplexConj_eq_neg_of_sq_eq_neg_one hγ) (fun w _ ↦ ?_) σ B
+  -- More than two primes of `𝓞 E` lie above the rational prime below `w`.
+  have : Fact (rationalPrimeBelow (w.under (𝓞 K₀))).Prime := ⟨prime_rationalPrimeBelow _⟩
+  obtain ⟨v, hv_over, hv_ne, -⟩ := exists_liesOver_notMem_and_conjPlace_notMem hK₀
+    (w.under (𝓞 K₀)) {w} (by
+      rw [Finset.card_singleton, mul_one, under_eq_span_rationalPrimeBelow]
       exact lt_trans (by decide) hζ.four_lt_ncard_primesOver_of_5040)
-    σ B
+  exact ⟨v, Finset.notMem_singleton.mp hv_ne, under_eq_iff_liesOver.mpr hv_over⟩
 
 end Existence
 

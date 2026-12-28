@@ -98,7 +98,9 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   `β₀ + conj β₀ = 1` and `β₀ - conj β₀` divides `d ∈ ℤ`, then `β₀ - c d` is coprime to its
   conjugate for every `c ∈ ℤ`.
 * `NumberField.IsCMField.complexConj_smul_algebraMap_ringOfIntegers`: complex conjugations of CM
-  fields are compatible along the map of rings of integers.
+  fields are compatible along the map of rings of integers;
+  `NumberField.IsCMField.ringOfIntegersComplexConj_algebraMap` is the same statement for
+  `ringOfIntegersComplexConj`.
 * `NumberField.IsCMField.map_ringOfIntegersComplexConj_eq_smul`: mapping an ideal of `𝓞 K` by
   `ringOfIntegersComplexConj K` agrees with the Galois action `complexConj K • I`.
 * `NumberField.IsCMField.complexConj_algebraMap_mem_one`: complex conjugation maps `𝓞 K` into
@@ -582,6 +584,22 @@ theorem complexConj_smul_algebraMap_ringOfIntegers (L : Type*) [Field L] [CharZe
   apply FaithfulSMul.algebraMap_injective (𝓞 L) L
   simp only [algebraMap_smul_eq_apply, ← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L,
     IsScalarTower.algebraMap_apply (𝓞 K) K L, complexConj_algebraMap]
+
+/-- Complex conjugations of the rings of integers of CM fields are compatible along the map induced
+by a field extension: `complexConj_smul_algebraMap_ringOfIntegers` for
+`ringOfIntegersComplexConj`. -/
+@[simp]
+theorem ringOfIntegersComplexConj_algebraMap (L : Type*) [Field L] [CharZero L]
+    [Algebra.IsIntegral ℚ L] [IsCMField L] [Algebra K L] (x : 𝓞 K) :
+    ringOfIntegersComplexConj L (algebraMap (𝓞 K) (𝓞 L) x) =
+      algebraMap (𝓞 K) (𝓞 L) (ringOfIntegersComplexConj K x) := by
+  apply FaithfulSMul.algebraMap_injective (𝓞 L) L
+  rw [← RingOfIntegers.coe_eq_algebraMap, coe_ringOfIntegersComplexConj,
+    RingOfIntegers.coe_eq_algebraMap, ← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L,
+    ← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L, IsScalarTower.algebraMap_apply (𝓞 K) K L,
+    IsScalarTower.algebraMap_apply (𝓞 K) K L, complexConj_algebraMap,
+    ← RingOfIntegers.coe_eq_algebraMap, ← RingOfIntegers.coe_eq_algebraMap,
+    coe_ringOfIntegersComplexConj]
 
 open scoped Pointwise in
 /-- For CM fields algebraic over `ℚ`, contraction of an ideal to a CM subfield intertwines

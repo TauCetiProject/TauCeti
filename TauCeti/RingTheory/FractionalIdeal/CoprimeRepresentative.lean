@@ -32,10 +32,12 @@ congruent to `1` modulo `P` and to `0` modulo the other maximal ideals containin
 * `FractionalIdeal.exists_mem_inv_forall_exists_mem_mul_notMem`: for a finite set `S` of maximal
   ideals, a single `a ∈ J⁻¹` has, for each `P ∈ S`, some `a * x` with `x ∈ J` that is an element
   of `R` outside `P`.
+* `FractionalIdeal.exists_mem_inv_exists_mem_algebraMap_add_mul_eq_one`: a Bézout identity
+  `s + a * x = 1` with `s ∈ 𝔞`, `a ∈ J⁻¹` and `x ∈ J`.
 * `FractionalIdeal.exists_coeIdeal_eq_spanSingleton_mul_and_sup_eq_top`: an invertible fractional
   ideal has a nonzero multiple which is an integral ideal coprime to `𝔞`.
 
-The first two results hold for any `R`-algebra `K`; only the last one uses that `K` is the total
+The first three results hold for any `R`-algebra `K`; only the last one uses that `K` is the total
 fraction ring of `R`.
 
 ## References
@@ -106,6 +108,27 @@ theorem exists_mem_inv_forall_exists_mem_mul_notMem (J : (FractionalIdeal R⁰ K
   · simp only [map_add, map_sub, map_sum, map_mul, ht, hr, sub_add_cancel, a, Finset.sum_mul,
       mul_assoc]
   · simpa using (P : Ideal R).sub_mem hsP hsub
+
+/-- **Bézout identity for an invertible fractional ideal and its inverse.** Let `J` be an
+invertible fractional ideal of `R` and `𝔞` an ideal of `R` contained in only finitely many maximal
+ideals. Then `s + a * x = 1` for some `s ∈ 𝔞`, `a ∈ J⁻¹` and `x ∈ J`. -/
+theorem exists_mem_inv_exists_mem_algebraMap_add_mul_eq_one (J : (FractionalIdeal R⁰ K)ˣ)
+    {𝔞 : Ideal R} (h𝔞 : {P : Ideal R | P.IsMaximal ∧ 𝔞 ≤ P}.Finite) :
+    ∃ s ∈ 𝔞, ∃ a ∈ (↑J⁻¹ : FractionalIdeal R⁰ K), ∃ x ∈ (J : FractionalIdeal R⁰ K),
+      algebraMap R K s + a * x = 1 := by
+  obtain ⟨a, ha, hax⟩ := exists_mem_inv_forall_exists_mem_mul_notMem J h𝔞 fun P hP => hP.1
+  -- The ideal `I` of all `r : R` with `r ∈ a J` is coprime to `𝔞`.
+  let I : Ideal R := ((J : Submodule R K).map (LinearMap.mulLeft R a)).comap (Algebra.linearMap R K)
+  have hI : 𝔞 ⊔ I = ⊤ := by
+    by_contra hne
+    obtain ⟨Q, hQ, hle⟩ := Ideal.exists_le_maximal _ hne
+    obtain ⟨x, hx, r, hr, hrQ⟩ := hax Q ⟨hQ, le_sup_left.trans hle⟩
+    exact hrQ (hle (Ideal.mem_sup_right ⟨x, hx, hr.symm⟩))
+  obtain ⟨s, hs, r, ⟨x, hx, hxr⟩, hsr⟩ :=
+    Submodule.mem_sup.mp ((Ideal.eq_top_iff_one _).mp hI)
+  refine ⟨s, hs, a, ha, x, hx, ?_⟩
+  rw [← map_one (algebraMap R K), ← hsr, map_add]
+  exact congrArg _ hxr
 
 variable [IsFractionRing R K] [Nontrivial R]
 

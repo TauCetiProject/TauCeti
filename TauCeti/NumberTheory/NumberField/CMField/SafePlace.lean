@@ -159,11 +159,8 @@ theorem finite_setOf_prime_absNorm_and_not_isSafePlace [IsCMField K₀] {β₀ :
     {𝔑 : Ideal (𝓞 E)} (hβ : β₀ + ringOfIntegersComplexConj K₀ β₀ = 1) (h𝔑 : 𝔑 ≠ ⊥) :
     {w : HeightOneSpectrum (𝓞 E) |
       (Ideal.absNorm w.asIdeal).Prime ∧ ¬ IsSafePlace β₀ 𝔑 w}.Finite := by
-  -- `β₀ - conj β₀ ≠ 0`: otherwise `2 β₀ = 1`, but `2` is not a unit in `𝓞 K₀`.
-  have hs : β₀ - ringOfIntegersComplexConj K₀ β₀ ≠ 0 := fun hs ↦ by
-    have h2 := IsUnit.of_mul_eq_one (a := ((2 : ℕ) : 𝓞 K₀)) β₀ (by
-      push_cast; linear_combination hβ + hs)
-    exact absurd (isUnit_natCast_iff_eq_one.mp h2) (by norm_num)
+  have hs : β₀ - ringOfIntegersComplexConj K₀ β₀ ≠ 0 :=
+    sub_ne_zero.mpr (ringOfIntegersComplexConj_ne_self_of_eq_one_sub (eq_sub_of_add_eq' hβ)).symm
   -- A nonzero integer `d` divisible by `β₀ - conj β₀`: the norm of the ideal it generates.
   obtain ⟨d, hd, hdvd⟩ : ∃ d : ℤ, d ≠ 0 ∧ β₀ - ringOfIntegersComplexConj K₀ β₀ ∣ (d : 𝓞 K₀) :=
     ⟨Ideal.absNorm (Ideal.span {β₀ - ringOfIntegersComplexConj K₀ β₀}), by simpa using hs,
