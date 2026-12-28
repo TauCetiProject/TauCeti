@@ -130,9 +130,8 @@ theorem ferrari_factorization {K : Type*} [Field K] {p q r u w : K} (hw : w ^ 2 
   have h2u : 2 * u ≠ 0 := hw ▸ pow_ne_zero 2 hw0
   have h2 : (2 : K) ≠ 0 := left_ne_zero_of_mul h2u
   -- The product is `(X² + (P + u))² - (wX - t)²`, with `P = p/2` and `t = q/(2w)`.
-  obtain ⟨P, rfl⟩ : ∃ P, p = 2 * P := ⟨p / 2, (mul_div_cancel₀ _ h2).symm⟩
-  obtain ⟨t, rfl⟩ : ∃ t, q = 2 * w * t :=
-    ⟨q / (2 * w), (mul_div_cancel₀ _ (mul_ne_zero h2 hw0)).symm⟩
+  obtain ⟨P, rfl⟩ := mul_left_surjective₀ h2 p
+  obtain ⟨t, rfl⟩ := mul_left_surjective₀ (mul_ne_zero h2 hw0) q
   obtain rfl : r = (P + u) ^ 2 - t ^ 2 := by
     refine mul_left_cancel₀ (mul_ne_zero (mul_ne_zero h2 h2) h2u) ?_
     linear_combination -hu - 4 * t ^ 2 * hw

@@ -20,8 +20,9 @@ If `ω² + ω + 1 = 0`, `u³ + v³ = -q` and `3uv = -p`, then
 
 over any commutative ring. Over a field with a primitive cube root of unity `ω`, this solves the
 cubic by numbers `u`, `v` with `u³ + v³ = -q` and `uv = -p/3`, which exist over an algebraically
-closed field. Conversely, if `X³ + pX + q = (X - α₀)(X - α₁)(X - α₂)`, then `3u` and `3v` are
-the Lagrange resolvents `α₀ + ωα₁ + ω²α₂` and `α₀ + ω²α₁ + ωα₂`.
+closed field. Conversely, given an ordering `α₀`, `α₁`, `α₂` of the roots counted with multiplicity,
+we can define `u` and `v` by the Lagrange resolvent equations `3u = α₀ + ωα₁ + ω²α₂` and
+`3v = α₀ + ω²α₁ + ωα₂`.
 
 ## Main results
 
