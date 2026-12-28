@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.Algebra.Category.GradedModuleCat.Monoidal
 public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
+public import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Extension of scalars of graded modules
@@ -38,6 +38,8 @@ of degree two to `1`, is not graded and is not covered here.
 ## Main definitions
 
 * `TauCeti.GradedModuleCat.extendScalars`: extension of scalars `M ↦ B ⊗[A] M`.
+* `TauCeti.GradedModuleCat.extendScalarsIdIso`: extension along the identity via Mathlib's
+  `TensorProduct.lid`.
 * `TauCeti.GradedModuleCat.extendRestrictScalarsAdj`: extension of scalars is left adjoint to
   restriction of scalars.
 * `TauCeti.GradedModuleCat.extendScalarsShiftIso`: extension of scalars commutes with the
@@ -252,6 +254,44 @@ theorem extendScalarsShiftIso_inv_app_hom (n : ℤ) :
 end Shift
 
 end ExtendScalars
+
+section Id
+
+variable {k : Type uk} [CommRing k] {A : Type uA} [CommRing A] [Algebra k A]
+  {𝒜 : ℤ → Submodule k A} [GradedAlgebra 𝒜]
+
+/-- Extension along the identity of a graded algebra is naturally isomorphic to the identity
+functor. -/
+noncomputable def extendScalarsIdIso (𝒜 : ℤ → Submodule k A) [GradedAlgebra 𝒜] :
+    have h : ∀ ⦃i : ℤ⦄ ⦃a : A⦄, a ∈ 𝒜 i → algebraMap A A a ∈ 𝒜 i := fun _ _ ha ↦ ha
+    extendScalars.{max uA v} h ≅ 𝟭 (GradedModuleCat.{max uA v} 𝒜) := by
+  intro h
+  exact NatIso.ofComponents
+    (fun M ↦ isoMk (M := extendScalarsObj h M) (N := M) (TensorProduct.lid A M) fun d z ↦
+      (LinearMap.IsHomogeneous.linearEquiv_mem_piece_iff
+        (M.grading.isHomogeneous_lid_tensorProductOver 𝒜) d z).symm)
+    fun f ↦ hom_ext <| by
+      simp only [Functor.id_map, hom_comp, extendScalars_map_hom, isoMk_hom_hom]
+      refine LinearMap.ext fun z ↦ ?_
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.baseChange_eq_lTensor]
+      exact LinearMap.lid_lTensor_apply f.hom z
+
+/-- The identity comparison sends `a ⊗ₜ m` to `a • m`. -/
+@[simp]
+theorem extendScalarsIdIso_hom_app_tmul
+    (M : GradedModuleCat.{max uA v} 𝒜) (a : A) (m : M) :
+    dsimp% only [Functor.id_obj]
+    ((extendScalarsIdIso.{v} 𝒜).hom.app M).hom (a ⊗ₜ[A] m) = a • m :=
+  TensorProduct.lid_tmul ..
+
+/-- The inverse identity comparison sends `m` to `1 ⊗ₜ m`. -/
+@[simp]
+theorem extendScalarsIdIso_inv_app_apply (M : GradedModuleCat.{max uA v} 𝒜) (m : M) :
+    dsimp% only [Functor.id_obj]
+    ((extendScalarsIdIso.{v} 𝒜).inv.app M).hom m = (1 : A) ⊗ₜ[A] m :=
+  TensorProduct.lid_symm_apply ..
+
+end Id
 
 section Adjunction
 
