@@ -22,7 +22,9 @@ the morphism of projective spectra induced by a graded ring homomorphism `ψ` pu
 an affine open `V ≤ U` exactly in `D₊(b|_V)`
 (`CategoryTheory.CommMon.relativeProjCover_f_preimage_relativeProjBasicOpen`), so that `D₊(b)` can
 be computed on any chart over `U`, and its formation commutes with restriction of `b` to smaller
-opens (`CategoryTheory.CommMon.relativeProjBasicOpen_restrictGradedSections`).
+opens (`CategoryTheory.CommMon.relativeProjBasicOpen_restrictGradedSections`). Computing on the
+charts, `D₊(0) = ∅`, `D₊(1)` is everything over `U`, `D₊(b b') = D₊(b) ∩ D₊(b')` and
+`D₊(bⁿ) = D₊(b)` for `n > 0`, as for the standard opens of `Proj` of a graded ring.
 
 Standard opens are functorial. The morphism of relative `Proj`s induced by a morphism `φ : B ⟶ A`
 of graded algebras pulls `D₊(b)` back to `D₊(φ b)`
@@ -44,6 +46,11 @@ of its section algebra.
 * `CategoryTheory.CommMon.relativeProjCover_f_preimage_relativeProjBasicOpen`: the chart over an
   affine open `V ≤ U` meets `D₊(b)` in `D₊(b|_V)`.
 * `CategoryTheory.CommMon.relativeProjBasicOpen_le`: `D₊(b)` lies over `U`.
+* `CategoryTheory.CommMon.relativeProjBasicOpen_zero`,
+  `CategoryTheory.CommMon.relativeProjBasicOpen_one`,
+  `CategoryTheory.CommMon.relativeProjBasicOpen_mul`,
+  `CategoryTheory.CommMon.relativeProjBasicOpen_pow`: standard opens of `0`, `1`, products and
+  positive powers.
 * `CategoryTheory.CommMon.relativeProjBasicOpen_restrictGradedSections`: for `U' ≤ U`, the standard
   open of the restriction of `b` to `U'` is the part of `D₊(b)` over `U'`.
 * `CategoryTheory.CommMon.relativeProjMap_preimage_relativeProjBasicOpen`: morphisms of relative
@@ -178,20 +185,80 @@ theorem relativeProjBasicOpen_le {U : X.Opens} (b : ⨁ n, Γ(A.X n, U)) :
   exact A.relativeProjToBase.preimage_mono h
     (A.relativeProjCover_f_mem_relativeProjToBase_preimage V z)
 
+/-- A point of the chart over an affine open `V ≤ U` lies in `D₊(b)` exactly when it lies in the
+standard open `D₊(b|_V)` of the chart. -/
+theorem relativeProjCover_f_mem_relativeProjBasicOpen_iff {U : X.Opens} (b : ⨁ n, Γ(A.X n, U))
+    (V : X.AffineZariskiSite) (h : V.toOpens ≤ U) (z : Proj (A.gradedSectionsGrading V.toOpens)) :
+    A.relativeProjCover.f V z ∈ A.relativeProjBasicOpen b ↔
+      z ∈ Proj.basicOpen _ (A.restrictGradedSections (homOfLE h) b) :=
+  (Scheme.Hom.mem_preimage _).symm.trans
+    (SetLike.ext_iff.mp (relativeProjCover_f_preimage_relativeProjBasicOpen b V h) z)
+
+/-- An open lying over `U` is the standard open `D₊(b)` as soon as it meets every chart over an
+affine open `V ≤ U` in the standard open `D₊(b|_V)`. -/
+private theorem relativeProjBasicOpen_eq_of_forall_mem_iff {U : X.Opens} (b : ⨁ n, Γ(A.X n, U))
+    {O : A.relativeProj.Opens} (hO : O ≤ A.relativeProjToBase ⁻¹ᵁ U)
+    (h : ∀ (V : X.AffineZariskiSite) (hV : V.toOpens ≤ U)
+      (z : Proj (A.gradedSectionsGrading V.toOpens)),
+      A.relativeProjCover.f V z ∈ O ↔
+        z ∈ Proj.basicOpen _ (A.restrictGradedSections (homOfLE hV) b)) :
+    A.relativeProjBasicOpen b = O := by
+  refine le_antisymm (fun x hx ↦ ?_) fun x hx ↦ ?_
+  · obtain ⟨V, hV, z, rfl⟩ := A.exists_relativeProjCover_f_eq_of_mem (relativeProjBasicOpen_le _ hx)
+    exact (h V hV z).mpr ((relativeProjCover_f_mem_relativeProjBasicOpen_iff b V hV z).mp hx)
+  · obtain ⟨V, hV, z, rfl⟩ := A.exists_relativeProjCover_f_eq_of_mem (hO hx)
+    exact (relativeProjCover_f_mem_relativeProjBasicOpen_iff b V hV z).mpr ((h V hV z).mp hx)
+
+/-- The standard open of the zero section is empty. -/
+@[simp]
+theorem relativeProjBasicOpen_zero (U : X.Opens) :
+    A.relativeProjBasicOpen (0 : ⨁ n, Γ(A.X n, U)) = ⊥ :=
+  relativeProjBasicOpen_eq_of_forall_mem_iff _ bot_le fun V hV z ↦ by
+    rw [map_zero, Proj.basicOpen_zero, TopologicalSpace.Opens.mem_bot,
+      TopologicalSpace.Opens.mem_bot]
+
+/-- The standard open of the unit section over `U` is the whole part of `Proj_X(A)` over `U`. -/
+@[simp]
+theorem relativeProjBasicOpen_one (U : X.Opens) :
+    A.relativeProjBasicOpen (1 : ⨁ n, Γ(A.X n, U)) = A.relativeProjToBase ⁻¹ᵁ U :=
+  relativeProjBasicOpen_eq_of_forall_mem_iff _ le_rfl fun V hV z ↦ by
+    rw [map_one, Proj.basicOpen_one]
+    exact iff_of_true (A.relativeProjToBase.preimage_mono hV
+      (A.relativeProjCover_f_mem_relativeProjToBase_preimage V z))
+      (TopologicalSpace.Opens.mem_top z)
+
+/-- The standard open of a product is the intersection of the standard opens of the factors. -/
+theorem relativeProjBasicOpen_mul {U : X.Opens} (b b' : ⨁ n, Γ(A.X n, U)) :
+    A.relativeProjBasicOpen (b * b') = A.relativeProjBasicOpen b ⊓ A.relativeProjBasicOpen b' :=
+  relativeProjBasicOpen_eq_of_forall_mem_iff _ (inf_le_left.trans (relativeProjBasicOpen_le b))
+    fun V hV z ↦ by
+      rw [map_mul, Proj.basicOpen_mul]
+      exact and_congr (relativeProjCover_f_mem_relativeProjBasicOpen_iff b V hV z)
+        (relativeProjCover_f_mem_relativeProjBasicOpen_iff b' V hV z)
+
+/-- The standard open of a positive power of a section is the standard open of the section. -/
+@[simp]
+theorem relativeProjBasicOpen_pow {U : X.Opens} (b : ⨁ n, Γ(A.X n, U)) {n : ℕ} (hn : 0 < n) :
+    A.relativeProjBasicOpen (b ^ n) = A.relativeProjBasicOpen b :=
+  relativeProjBasicOpen_eq_of_forall_mem_iff _ (relativeProjBasicOpen_le b) fun V hV z ↦ by
+    rw [map_pow, Proj.basicOpen_pow _ _ _ hn]
+    exact relativeProjCover_f_mem_relativeProjBasicOpen_iff b V hV z
+
 /-- **Standard opens commute with restriction.** For an open `U' ≤ U`, the standard open of the
 restriction of `b` to `U'` is the part of `D₊(b)` over `U'`. -/
+@[simp]
 theorem relativeProjBasicOpen_restrictGradedSections {U U' : X.Opens} (j : U' ⟶ U)
     (b : ⨁ n, Γ(A.X n, U)) :
     A.relativeProjBasicOpen (A.restrictGradedSections j b) =
-      A.relativeProjBasicOpen b ⊓ A.relativeProjToBase ⁻¹ᵁ U' := by
+      A.relativeProjToBase ⁻¹ᵁ U' ⊓ A.relativeProjBasicOpen b := by
   refine le_antisymm (fun x hx ↦ ?_) fun x hx ↦ ?_
-  · refine ⟨?_, relativeProjBasicOpen_le _ hx⟩
+  · refine ⟨relativeProjBasicOpen_le _ hx, ?_⟩
     obtain ⟨V, h, z, hz, rfl⟩ := (mem_relativeProjBasicOpen_iff _ x).mp hx
     refine (mem_relativeProjBasicOpen_iff b _).mpr ⟨V, h.trans (leOfHom j), z, ?_, rfl⟩
     rwa [restrictGradedSections_restrictGradedSections] at hz
-  · obtain ⟨V, hV, z, rfl⟩ := A.exists_relativeProjCover_f_eq_of_mem hx.2
+  · obtain ⟨V, hV, z, rfl⟩ := A.exists_relativeProjCover_f_eq_of_mem hx.1
     have hz : z ∈ A.relativeProjCover.f V ⁻¹ᵁ A.relativeProjBasicOpen b :=
-      (Scheme.Hom.mem_preimage _).mpr hx.1
+      (Scheme.Hom.mem_preimage _).mpr hx.2
     rw [relativeProjCover_f_preimage_relativeProjBasicOpen b V (hV.trans (leOfHom j))] at hz
     refine (mem_relativeProjBasicOpen_iff _ _).mpr ⟨V, hV, z, ?_, rfl⟩
     rwa [restrictGradedSections_restrictGradedSections]

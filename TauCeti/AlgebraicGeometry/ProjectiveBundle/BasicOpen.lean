@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Basic
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.NonvanishingLocus
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.NonvanishingLocus
 
 /-!
 # Standard opens of a projective bundle
@@ -184,7 +183,8 @@ theorem basicOpen_res {U U' : S.Opens} (i : U' ⟶ U) (e : Γ(E, U)) :
   rw [basicOpen_eq_relativeProjBasicOpen, basicOpen_eq_relativeProjBasicOpen,
     Scheme.Modules.Hom.naturality_apply, ← CommMon.restrictGradedSections_of,
     CommMon.relativeProjBasicOpen_restrictGradedSections, projection_def]
-  exact inf_comm _ _
+  -- `symAlg S E` is the abbreviation of the graded algebra appearing in `projection_def`
+  rfl
 
 /-- **The tautological section is `e / 1` on the chart.** Over an affine open `U` of `S`, the
 tautological section `τ(e)` corresponds, on the chart `Proj (Sym Γ(E, U))`, to the section `e / 1`
