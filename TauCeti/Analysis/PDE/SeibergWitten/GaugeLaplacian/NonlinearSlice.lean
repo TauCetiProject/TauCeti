@@ -8,8 +8,8 @@ module
 public import Mathlib.Topology.OpenPartialHomeomorph.Defs
 public import TauCeti.Analysis.PDE.SeibergWitten.GaugeLaplacian.Sobolev
 public import TauCeti.Analysis.Normed.Operator.AffineExponential
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.LocalSlice
+import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.PointwiseLimit
 
 /-!
@@ -38,10 +38,10 @@ affine subspace `p₀ + ker d₀*` is a local slice at every configuration `p₀
 cases.
 
 * If `ψ₀ ≠ 0`, then `ker d₀ = 0`, and no complement is needed.
-* If `ψ₀ = 0`, then `ker d₀` is the line of constant functions, and `N` can be taken to be the space
-  of functions of mean value zero
-  (`TauCeti.SeibergWitten.isTopCompl_ker_sobolevIntegralL_ker_sobolevGaugeDirection_zero`). The
-  constant gauge transformations remain and act on the slice.
+* If `ψ₀ = 0`, then `ker d₀` is the line of constant functions
+  (`TauCeti.SeibergWitten.ker_sobolevGaugeDirection_zero`), and `N` can be taken to be the space of
+  functions of mean value zero
+  (`TauCeti.SeibergWitten.isTopCompl_ker_sobolevIntegralL_ker_sobolevGaugeDirection_zero`).
 
 ## Main definitions
 
@@ -123,31 +123,6 @@ private theorem hasFDerivAt_sub_affineExp {T : X →L[ℝ] Y × Z} {p : Y × Z}
   ext q <;> simp [hT]
 end Abstract
 
-/-- The series `e^{i t} v - v = ∑ₙ (n + 1)!⁻¹ (i t)ⁿ (i t v)`. -/
-private theorem hasSum_exp_smul_sub_self {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [Module ℂ V] [IsScalarTower ℝ ℂ V] (t : ℝ) (v : V) :
-    HasSum (fun n : ℕ ↦ ((n + 1).factorial : ℝ)⁻¹ • (fun w : V ↦ t • Complex.I • w)^[n]
-      (t • Complex.I • v)) (Complex.exp (t * Complex.I) • v - v) := by
-  have hr (r : ℝ) (w : V) : (r : ℂ) • w = r • w := (RCLike.real_smul_eq_coe_smul (K := ℂ) r w).symm
-  have hit (n : ℕ) : (fun w : V ↦ t • Complex.I • w)^[n] (t • Complex.I • v) =
-      ((t : ℂ) * Complex.I) ^ (n + 1) • v := by
-    induction n with
-    | zero => rw [Function.iterate_zero_apply, zero_add, pow_one, mul_smul, hr]
-    | succ n ih => rw [Function.iterate_succ_apply', ih, pow_succ' _ (n + 1), mul_smul _ _ v,
-        mul_smul, hr]
-  have h := (hasSum_nat_add_iff' 1).2 (NormedSpace.expSeries_div_hasSum_exp ((t : ℂ) * Complex.I))
-  rw [← Complex.exp_eq_exp_ℂ] at h
-  let L : ℂ →L[ℝ] V :=
-    LinearMap.toContinuousLinearMap ((LinearMap.toSpanSingleton ℂ V v).restrictScalars ℝ)
-  have h2 := h.mapL L
-  have hL (z : ℂ) : L z = z • v := rfl
-  simp only [hL, Finset.range_one, Finset.sum_singleton, pow_zero, Nat.factorial_zero, Nat.cast_one,
-    div_one, sub_smul, one_smul] at h2
-  refine h2.congr_fun fun n ↦ ?_
-  rw [hit, ← hr, smul_smul, div_eq_inv_mul]
-  push_cast
-  rfl
-
 open BundleDistribution SquareChartPartition TauCeti.Manifold CovariantDerivative
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
@@ -188,10 +163,9 @@ theorem sobolevPhaseGenerator_comm (hs : finrank ℝ (CoordinateSpace n) < 2 * s
     (f g : A.sobolevSpace s) (χ : C.sobolevSpace s) :
     sobolevPhaseGenerator A C hs f (sobolevPhaseGenerator A C hs g χ) =
       sobolevPhaseGenerator A C hs g (sobolevPhaseGenerator A C hs f χ) := by
-  rw [sobolevPhaseGenerator_apply, sobolevPhaseGenerator_apply, sobolevPhaseGenerator_apply,
-    sobolevPhaseGenerator_apply, sobolevComplexStructureL_sobolevSMulL,
-    sobolevComplexStructureL_sobolevSMulL, sobolevSMulL_sobolevSMulL, sobolevSMulL_sobolevSMulL,
-    sobolevSMulL_comm]
+  simp only [sobolevPhaseGenerator_apply, sobolevComplexStructureL_sobolevSMulL,
+    sobolevSMulL_sobolevSMulL]
+  rw [sobolevSMulL_comm]
 
 /-- **The gauge transformation `e^{i f}` on Sobolev spaces**, for `f ∈ H^(s + 1)` and `n < 2 s`:
 `e^{i f} · (a, ψ) = (a - 2 df, e^{i f} ψ)` on `H^s(T*M) × H^s(W)`. Here `ψ ↦ e^{i f} ψ` is the
@@ -266,22 +240,24 @@ theorem sobolevGaugeTransform_ofContMDiffSection (hs : finrank ℝ (CoordinateSp
       (C.ofContMDiffSection s τ) = C.ofContMDiffSection s (J τ) := by
     rw [sobolevPhaseGenerator_apply, sobolevComplexStructureL_ofContMDiffSection,
       sobolevSMulL_ofContMDiffSection]
-  have hJx (x : M) (τ : Cₛ^∞⟮I₀; F, W⟯) : J τ x = u x • Complex.I • τ x := by simp [J]
+  have hJx (x : M) (τ : Cₛ^∞⟮I₀; F, W⟯) : J τ x = ((u x : ℝ) * Complex.I) • τ x := by
+    rw [← Complex.real_smul, smul_assoc]
+    simp [J]
   have h := ContinuousLinearMap.hasSum_affineExp_sub_self
     (sobolevPhaseGenerator A C hs (A.ofContMDiffSection s u)) 0 (C.ofContMDiffSection s σ)
   have hit (n : ℕ) : (sobolevPhaseGenerator A C hs (A.ofContMDiffSection s u))^[n]
       (C.ofContMDiffSection s (J σ)) = C.ofContMDiffSection s (J^[n] (J σ)) :=
     ((Function.Semiconj.iterate_right (f := C.ofContMDiffSection s)
       (fun τ ↦ (hJ τ).symm) n).eq _).symm
-  have hitx (x : M) (n : ℕ) (τ : Cₛ^∞⟮I₀; F, W⟯) :
-      J^[n] τ x = (fun w ↦ u x • Complex.I • w)^[n] (τ x) :=
-    (Function.Semiconj.iterate_right (f := fun τ : Cₛ^∞⟮I₀; F, W⟯ ↦ τ x) (ga := J)
-      (gb := fun w ↦ u x • Complex.I • w) (hJx x) n).eq τ
+  have hitx (x : M) (n : ℕ) : J^[n] (J σ) x = ((u x : ℝ) * Complex.I) ^ (n + 1) • σ x := by
+    induction n with
+    | zero => rw [Function.iterate_zero_apply, hJx, zero_add, pow_one]
+    | succ n ih => rw [Function.iterate_succ_apply', hJx, ih, ← mul_smul, ← pow_succ']
   simp only [zero_add, hJ, hit, ← map_smul] at h
   have h' := C.eq_ofContMDiffSection_of_hasSum (nonneg_of_finrank_lt_two_mul hs) (ζ := ζ - σ) h
     fun x ↦ by
       simpa only [ContMDiffSection.coe_smul, ContMDiffSection.coe_sub, Pi.smul_apply, Pi.sub_apply,
-        hitx, hJx, hζ] using hasSum_exp_smul_sub_self (u x) (σ x)
+        hitx, hζ] using Complex.hasSum_exp_smul_sub_self ((u x : ℝ) * Complex.I) (σ x)
   rw [map_sub] at h'
   exact sub_left_injective h'
 

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.Algebra.Module.Complement
 public import Mathlib.Topology.OpenPartialHomeomorph.Defs
+import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 import Mathlib.Topology.OpenPartialHomeomorph.Composition
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.Analysis.Fredholm.TransverseSubspace
@@ -148,15 +149,12 @@ theorem exists_openPartialHomeomorph_slice_of_injective (hf : ContDiffOn 𝕜 n 
     rw [LinearMap.ker_eq_bot.2 hT]
     exact Submodule.isTopCompl_top_bot
   obtain ⟨e, h0, he, hc, hc'⟩ := hf.exists_openPartialHomeomorph_slice hU h₀U hn hf' hN hS
-  let L : X ≃L[𝕜] (⊤ : Submodule 𝕜 X) :=
-    { Submodule.topEquiv.symm with
-      continuous_toFun := by exact continuous_id.subtype_mk _
-      continuous_invFun := by exact continuous_subtypeVal }
-  let L' : (X × S) ≃L[𝕜] (⊤ : Submodule 𝕜 X) × S := L.prodCongr (.refl 𝕜 S)
-  refine ⟨L'.toHomeomorph.transOpenPartialHomeomorph e, ?_, fun p ↦ he _, ?_, ?_⟩
+  let L : (X × S) ≃L[𝕜] (⊤ : Submodule 𝕜 X) × S :=
+    Submodule.topContEquiv.symm.prodCongr (.refl 𝕜 S)
+  refine ⟨L.toHomeomorph.transOpenPartialHomeomorph e, ?_, fun p ↦ he _, ?_, ?_⟩
   · simpa using h0
-  · exact hc.comp L'.contDiff.contDiffOn fun _ h ↦ h
-  · exact L'.symm.contDiff.comp_contDiffOn hc'
+  · exact hc.comp L.contDiff.contDiffOn fun _ h ↦ h
+  · exact L.symm.contDiff.comp_contDiffOn hc'
 
 /-- **Moving points into a local slice for a locally free action.** If in the situation of
 `ContDiffOn.exists_contDiffAt_sub_mem_slice` the map `T` is injective, then every `a` near `a₀` is

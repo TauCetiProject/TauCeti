@@ -10,7 +10,9 @@ public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Tactic.Module
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Algebra.Ring.Commute
 import TauCeti.Analysis.Normed.Algebra.QuadraticRemainder
 import TauCeti.Topology.Algebra.Field
@@ -69,6 +71,8 @@ Baker--Campbell--Hausdorff expansion.
 * `NormedSpace.isBigO_exp_sub_quadratic`: `exp x - (1 + x + 2⁻¹ • x ^ 2)` is `O(‖x‖ ^ 3)` at the
   origin.
 * `NormedSpace.hasSum_exp_sub_one`: `exp x - 1 = ∑ₙ (n + 1)!⁻¹ • x ^ (n + 1)`.
+* `Complex.hasSum_exp_smul_sub_self`: `e^z v - v = ∑ₙ (n + 1)!⁻¹ • z ^ (n + 1) • v` in a real normed
+  space with a compatible complex module structure.
 * `NormedSpace.dvd_exp_sub_one`: `exp x - 1` is a multiple of `x`.
 * `NormedSpace.exp_add_smul`: `exp` is multiplicative on scalar multiples of a fixed element.
 * `NormedSpace.exp_add_real_smul_one`: `exp (a + c • 1) = Real.exp c • exp a` for real `c`.
@@ -196,6 +200,17 @@ theorem hasSum_exp_sub_one (x : A) :
     HasSum (fun n : ℕ ↦ (((n + 1)! : 𝕂))⁻¹ • x ^ (n + 1)) (exp x - 1) := by
   let _ : CharZero 𝕂 := DivisionRing.charZero_of_continuousSMul_rat
   simpa using (hasSum_nat_add_iff' 1).2 (exp_series_hasSum_exp' (𝕂 := 𝕂) x)
+
+/-- **The complex exponential acting on a vector**, without the constant term of the series:
+`e^z v - v = ∑ₙ (n + 1)!⁻¹ • z ^ (n + 1) • v`. The norm of `V` is only assumed to be compatible with
+real scalars. -/
+theorem _root_.Complex.hasSum_exp_smul_sub_self {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [Module ℂ V] [IsScalarTower ℝ ℂ V] (z : ℂ) (v : V) :
+    HasSum (fun n : ℕ ↦ (((n + 1)! : ℝ))⁻¹ • z ^ (n + 1) • v) (Complex.exp z • v - v) := by
+  -- `w ↦ w • v` is real linear on a finite-dimensional space, so it is continuous.
+  have h := (hasSum_exp_sub_one ℝ z).mapL
+    (LinearMap.toContinuousLinearMap ((LinearMap.toSpanSingleton ℂ V v).restrictScalars ℝ))
+  simpa [← Complex.exp_eq_exp_ℂ, sub_smul, ← smul_assoc] using h
 
 /-- In a complete normed algebra, `exp x - 1` is a multiple of `x`. -/
 theorem dvd_exp_sub_one {A : Type*} [NormedRing A] [NormedAlgebra ℚ A] [CompleteSpace A]
