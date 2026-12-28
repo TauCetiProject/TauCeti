@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finsupp.Lex
+public import TauCeti.Data.Finset.SortLex
 public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
 public import TauCeti.RingTheory.Trace.WeightedHermiteQuery
 
@@ -75,24 +76,13 @@ variable (m) in
 order of their exponent vectors (`MonomialOrder.strictMono_standardMonomialsLexEquiv`). -/
 noncomputable def standardMonomialsLexEquiv (hfin : (m.standardMonomials I).Finite) :
     Fin hfin.toFinset.card ≃ m.standardMonomials I :=
-  ((hfin.toFinset.map toLex.toEmbedding).orderIsoOfFin (Finset.card_map _)).toEquiv.trans
-    (Equiv.subtypeEquiv toLex.symm fun x ↦ by simp)
+  hfin.toFinset.lexEquivOfFin.trans (Equiv.subtypeEquivRight fun _ ↦ hfin.mem_toFinset)
 
 /-- The enumeration of the standard monomials is increasing for the lexicographic order of
 exponents. -/
 theorem strictMono_standardMonomialsLexEquiv (hfin : (m.standardMonomials I).Finite) :
     StrictMono fun i ↦ toLex (m.standardMonomialsLexEquiv hfin i : σ →₀ ℕ) :=
-  -- The enumeration is `orderIsoOfFin` followed by `ofLex`, and `toLex ∘ ofLex` is the identity
-  -- by definition, so the order isomorphism's monotonicity is the claim.
-  ((hfin.toFinset.map toLex.toEmbedding).orderIsoOfFin (Finset.card_map _)).strictMono
-
-/-- The enumeration of the standard monomials compares indices as the lexicographic order compares
-exponents. -/
-theorem toLex_standardMonomialsLexEquiv_lt_iff (hfin : (m.standardMonomials I).Finite)
-    {i j : Fin hfin.toFinset.card} :
-    toLex (m.standardMonomialsLexEquiv hfin i : σ →₀ ℕ) <
-      toLex (m.standardMonomialsLexEquiv hfin j : σ →₀ ℕ) ↔ i < j :=
-  (strictMono_standardMonomialsLexEquiv hfin).lt_iff_lt
+  hfin.toFinset.strictMono_lexEquivOfFin
 
 end CommSemiring
 
@@ -134,12 +124,6 @@ theorem IsGroebnerBasis.basisQuotientLex_repr_mk_of_isRemainder {f r : MvPolynom
     (h.basisQuotientLex hG hfin).repr (Ideal.Quotient.mk I f) i =
       r.coeff (m.standardMonomialsLexEquiv hfin i) := by
   rw [h.basisQuotientLex_repr_mk, ← (h.isRemainder_iff_eq_normalForm hG).1 hr]
-
-include h hG in
-/-- A quotient with finitely many standard monomials has dimension their number. -/
-theorem IsGroebnerBasis.finrank_quotient [Nontrivial R] :
-    Module.finrank R (MvPolynomial σ R ⧸ I) = hfin.toFinset.card := by
-  rw [Module.finrank_eq_card_basis (h.basisQuotientLex hG hfin), Fintype.card_fin]
 
 /-- **The multiplication table from normal forms.** In the lexicographic standard monomial basis,
 the unit vector consists of the coefficients of the normal form of `1`, and the structure constant

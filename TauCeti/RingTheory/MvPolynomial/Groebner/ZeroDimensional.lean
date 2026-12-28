@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
+import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import Mathlib.RingTheory.Finiteness.Cardinality
 import TauCeti.Data.Finsupp.Interval
 
@@ -34,7 +35,9 @@ is a leading monomial of `G` has all its pure powers standard
 
 Using `MonomialOrder.IsGroebnerBasis.basisQuotient`,
 `MonomialOrder.IsGroebnerBasis.finite_quotient_iff` characterizes module-finite quotients for ideals
-with a Gröbner basis whose nonzero members have unit leading coefficients.
+with a Gröbner basis whose nonzero members have unit leading coefficients, and
+`MonomialOrder.IsGroebnerBasis.finrank_quotient` computes their rank as the number of standard
+monomials.
 `MonomialOrder.finite_quotient_iff_finite_standardMonomials` specializes this to all ideals over a
 field.
 
@@ -54,6 +57,11 @@ namespace MonomialOrder
 
 section CommSemiring
 
+/-- An exponent vector dividing a pure power `X i ^ n` is itself a pure power of `X i`. -/
+private theorem eq_single_of_le_single {σ : Type*} {f : σ →₀ ℕ} {i : σ} {n : ℕ}
+    (h : f ≤ Finsupp.single i n) : f = Finsupp.single i (f i) :=
+  Finsupp.support_subset_singleton.mp ((Finsupp.support_mono h).trans Finsupp.support_single_subset)
+
 variable {σ R : Type*} [CommSemiring R] (m : MonomialOrder σ)
 
 variable {I : Ideal (MvPolynomial σ R)}
@@ -68,8 +76,7 @@ theorem exists_degree_eq_single_of_finite_standardMonomials
   rw [mem_standardMonomials_iff] at hn
   push Not at hn
   obtain ⟨p, hp, hp₀, hle⟩ := hn
-  exact ⟨m.degree p i, p, hp, hp₀, Finsupp.support_subset_singleton.mp
-    ((Finsupp.support_mono hle).trans Finsupp.support_single_subset)⟩
+  exact ⟨m.degree p i, p, hp, hp₀, eq_single_of_le_single hle⟩
 
 /-- In finitely many variables, the standard monomials form a finite set if some power of
 each variable is the leading monomial of a nonzero member of the ideal. -/
@@ -91,13 +98,7 @@ theorem finite_standardMonomials_iff_forall_exists_degree_eq_single [Finite σ] 
   ⟨m.exists_degree_eq_single_of_finite_standardMonomials,
     m.finite_standardMonomials_of_forall_exists_degree_eq_single⟩
 
-/-- A nonzero member of `I` whose leading monomial is `1` leaves no standard monomials. -/
-theorem standardMonomials_eq_empty_of_degree_eq_zero {p : MvPolynomial σ R} (hp : p ∈ I)
-    (hp₀ : p ≠ 0) (hdeg : m.degree p = 0) : m.standardMonomials I = ∅ :=
-  Set.eq_empty_of_forall_notMem fun c hc ↦
-    mem_standardMonomials_iff.mp hc p hp hp₀ (hdeg ▸ (_root_.zero_le : 0 ≤ c))
-
-variable {G : Set (MvPolynomial σ R)}
+variable {m} {G : Set (MvPolynomial σ R)}
 
 /-- **Pure powers among the leading monomials of a Gröbner basis.** For a Gröbner basis `G` of `I`
 in finitely many variables, `I` has finitely many standard monomials if and only if, for every
@@ -110,8 +111,7 @@ theorem IsGroebnerBasis.finite_standardMonomials_iff [Finite σ] (h : m.IsGroebn
     fun ⟨n, g, hg, hg₀, hgn⟩ ↦ ⟨n, g, h.subset hg, hg₀, hgn⟩⟩
   obtain ⟨g, hg, hg₀, hgp⟩ := h.exists_degree_le_degree hp hp₀
   rw [hpn] at hgp
-  exact ⟨m.degree g i, g, hg, hg₀, Finsupp.support_subset_singleton.mp
-    ((Finsupp.support_mono hgp).trans Finsupp.support_single_subset)⟩
+  exact ⟨m.degree g i, g, hg, hg₀, eq_single_of_le_single hgp⟩
 
 /-- If no nonzero member of a Gröbner basis `G` of `I` has leading monomial `1`, then in finitely
 many variables `I` has finitely many standard monomials if and only if, for every variable `i`,
@@ -147,8 +147,7 @@ theorem IsGroebnerBasis.forall_single_mem_standardMonomials_iff (h : m.IsGroebne
       ∀ n, ∀ g ∈ G, g ≠ 0 → m.degree g ≠ Finsupp.single i n := by
   simp only [h.mem_standardMonomials_iff]
   refine ⟨fun hc n g hg hg₀ hgn ↦ hc n g hg hg₀ hgn.le, fun hG n g hg hg₀ hgn ↦ ?_⟩
-  exact hG (m.degree g i) g hg hg₀ (Finsupp.support_subset_singleton.mp
-    ((Finsupp.support_mono hgn).trans Finsupp.support_single_subset))
+  exact hG (m.degree g i) g hg hg₀ (eq_single_of_le_single hgn)
 
 end CommSemiring
 
@@ -167,6 +166,15 @@ theorem IsGroebnerBasis.finite_quotient_iff {σ R : Type*} [CommRing R] [Nontriv
   · intro hfin
     have : Finite (m.standardMonomials I) := Set.finite_coe_iff.mpr hfin
     exact Module.Finite.of_basis basis
+
+/-- If `G` is a Gröbner basis of `I` and every nonzero member of `G` has unit leading
+coefficient, then the rank of `MvPolynomial σ R ⧸ I` over a nontrivial `R` is the number of
+standard monomials of `I` (both are `0` when there are infinitely many). -/
+theorem IsGroebnerBasis.finrank_quotient {σ R : Type*} [CommRing R] [Nontrivial R]
+    {m : MonomialOrder σ} {G : Set (MvPolynomial σ R)} {I : Ideal (MvPolynomial σ R)}
+    (h : m.IsGroebnerBasis G I) (hG : ∀ g ∈ G, g ≠ 0 → IsUnit (m.leadingCoeff g)) :
+    Module.finrank R (MvPolynomial σ R ⧸ I) = (m.standardMonomials I).ncard := by
+  rw [Module.finrank_eq_nat_card_basis (h.basisQuotient hG), Nat.card_coe_set_eq]
 
 /-- Over a field, the quotient by an ideal `I` is finite-dimensional if and only if `I` has
 finitely many standard monomials for the monomial order `m`. -/
