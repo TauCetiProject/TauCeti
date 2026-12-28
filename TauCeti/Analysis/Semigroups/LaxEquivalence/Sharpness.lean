@@ -103,6 +103,19 @@ theorem not_isConvergentScheme_expShift_id_one {lambda : ℝ} (hlambda : lambda 
     exact (mul_ne_zero hlambda (NNReal.coe_ne_zero.mpr hT.ne')) h1
   · exact hx h1
 
+/-- The lower bound `|y| e^(-|y|) ≤ |1 - e^(-y)|`, from `1 + z ≤ e^z` at `z = ±y`. -/
+private theorem abs_mul_exp_neg_abs_le_abs_one_sub_exp_neg (y : ℝ) :
+    |y| * Real.exp (-|y|) ≤ |1 - Real.exp (-y)| := by
+  have hinv : Real.exp y * Real.exp (-y) = 1 := by
+    rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
+  rcases le_total 0 y with hy | hy
+  · have h1 : Real.exp (-y) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
+    rw [abs_of_nonneg hy, abs_of_nonneg (sub_nonneg.mpr h1)]
+    nlinarith [Real.add_one_le_exp y, Real.exp_pos (-y)]
+  · have h1 : 1 ≤ Real.exp (-y) := Real.one_le_exp (by linarith)
+    rw [abs_of_nonpos hy, neg_neg, abs_of_nonpos (sub_nonpos.mpr h1)]
+    nlinarith [Real.add_one_le_exp (-y), Real.exp_le_one_iff.mpr hy]
+
 /-- **Consistency is needed in the Lax equivalence theorem.** On a nonzero space, the stable
 constant scheme `C τ = 1` is not consistent with the scalar semigroup `S t = e^(-λ t)` for
 `λ ≠ 0`, at any horizon: at every `x ≠ 0` its one-step error `|1 - e^(-λ τ)| ‖x‖` is of exact
@@ -125,19 +138,10 @@ theorem not_isConsistentScheme_expShift_id_one {lambda : ℝ} (hlambda : lambda 
   have hτ1 : (τ : ℝ) ≤ 1 := by exact_mod_cast min_le_right _ _
   have h := hδc τ hτ0 ((min_le_left _ _).trans_lt (half_lt_self hδ)) 0 bot_le
   rw [StronglyContinuousSemigroup.map_zero_apply, one_apply_eq_self,
-    StronglyContinuousSemigroup.expShift_apply_apply, StronglyContinuousSemigroup.id_apply_apply,
-    ← one_smul ℝ x, smul_smul, mul_one, ← sub_smul, norm_smul, Real.norm_eq_abs] at h
-  -- `|1 - e^(-y)| ≥ |y| e^(-|y|)` with `y = λ τ`, by `1 + z ≤ e^z` at `z = ±y`.
-  have hexp (y : ℝ) : |y| * Real.exp (-|y|) ≤ |1 - Real.exp (-y)| := by
-    have hinv : Real.exp y * Real.exp (-y) = 1 := by
-      rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
-    rcases le_total 0 y with hy | hy
-    · have h1 : Real.exp (-y) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
-      rw [abs_of_nonneg hy, abs_of_nonneg (sub_nonneg.mpr h1)]
-      nlinarith [Real.add_one_le_exp y, Real.exp_pos (-y)]
-    · have h1 : 1 ≤ Real.exp (-y) := Real.one_le_exp (by linarith)
-      rw [abs_of_nonpos hy, neg_neg, abs_of_nonpos (sub_nonpos.mpr h1)]
-      nlinarith [Real.add_one_le_exp (-y), Real.exp_le_one_iff.mpr hy]
+    StronglyContinuousSemigroup.expShift_apply_apply, StronglyContinuousSemigroup.id_apply_apply]
+    at h
+  have hsub (e : ℝ) : x - e • x = (1 - e) • x := by rw [sub_smul, one_smul]
+  rw [hsub, norm_smul, Real.norm_eq_abs] at h
   have hle : |lambda * τ| ≤ |lambda| := by
     rw [abs_mul, abs_of_pos hτ']
     exact mul_le_of_le_one_right (abs_nonneg _) hτ1
@@ -145,7 +149,7 @@ theorem not_isConsistentScheme_expShift_id_one {lambda : ℝ} (hlambda : lambda 
     calc c * τ = |lambda * τ| * Real.exp (-|lambda|) * ‖x‖ := by
           rw [hc_def, abs_mul, abs_of_pos hτ']; ring
       _ ≤ |lambda * τ| * Real.exp (-|lambda * τ|) * ‖x‖ := by gcongr
-      _ ≤ _ := by gcongr; exact hexp _
+      _ ≤ _ := by gcongr; exact abs_mul_exp_neg_abs_le_abs_one_sub_exp_neg _
   nlinarith
 
 end Consistency
@@ -234,7 +238,7 @@ theorem not_exists_forall_norm_doublingScheme_pow_apply_sub_le {T τ₀ : ℝ≥
   have hTn : (T : ℝ) ≤ T * n := le_mul_of_one_le_right hT'.le (by exact_mod_cast hn1)
   nlinarith [mul_lt_mul_of_pos_left h2n hT']
 
-/-- **A scheme with a one-step error of order two need not be stable.** The scheme
+/-- **A scheme whose one-step error at a vector is of order two need not be stable.** The scheme
 `doublingScheme` is not stable at any positive horizon, although its one-step error at `(1, 0)`
 is `τ²`: otherwise the global error bound `TauCeti.Semigroups.norm_pow_apply_sub_le` would make
 its global error `O(τ)`, contradicting
@@ -315,8 +319,8 @@ theorem not_isStableScheme_one_add_rpow_smul_one [NormedAddCommGroup X] [NormedS
   have hrpow : σ ^ (p - 1) = σ ^ p * σ⁻¹ := by
     rw [Real.rpow_sub_one hσ0.ne', div_eq_mul_inv]
   have : (T : ℝ) / 2 * σ ^ (p - 1) ≤ n * σ ^ p := by
-    rw [hrpow, ← mul_assoc, mul_comm _ (σ ^ p), mul_assoc, mul_comm (σ ^ p)]
-    exact mul_le_mul_of_nonneg_right (by linarith) hσp.le
+    calc (T : ℝ) / 2 * σ ^ (p - 1) = T / 2 * σ⁻¹ * σ ^ p := by rw [hrpow]; ring
+      _ ≤ n * σ ^ p := by gcongr
   linarith
 
 /-- **Stability of `1 + τ ^ p • 1`.** On a nonzero space, the scheme `1 + τ ^ p • 1` is stable at
