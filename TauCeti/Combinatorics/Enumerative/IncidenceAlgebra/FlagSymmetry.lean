@@ -9,6 +9,7 @@ public import Mathlib.Data.Finset.Interval
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.EulerianPoset
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MobiusChains
 import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.SignTwist
 import TauCeti.Order.Chain
 import TauCeti.Order.Interval.Finset.Basic
 
@@ -35,6 +36,8 @@ these relations say that the flag h-vector is symmetric.
 * `TauCeti.IsEulerian.sum_Icc_neg_one_pow_mul_flagF`: the relations between the entries of the flag
   f-vector of an Eulerian poset.
 * `TauCeti.IsEulerian.flagH_compl`: the flag h-vector of an Eulerian poset is symmetric.
+* `TauCeti.IsEulerian.sum_range_neg_one_pow_mul_flagF_singleton`: the Euler relation between the
+  numbers of elements of each grade.
 
 ## References
 
@@ -276,6 +279,17 @@ theorem IsEulerian.flagH_compl (hP : IsEulerian P) {S : Finset ℕ}
         refine sum_congr ?_ fun _ _ => rfl
         ext V
         simp [and_comm]
+
+/-- **The Euler relation.** In an Eulerian poset of rank `n = grade ℕ ⊤` with more than one element,
+the alternating sum over `k ≤ n` of the number `flagF P {k}` of elements of grade `k` is `0`. -/
+theorem IsEulerian.sum_range_neg_one_pow_mul_flagF_singleton [Nontrivial P] (hP : IsEulerian P) :
+    ∑ k ∈ range (grade ℕ (⊤ : P) + 1), (-1 : ℤ) ^ k * flagF P {k} = 0 := by
+  rw [← (forall_mu_eq_neg_one_pow_iff (R := ℤ) grade_mono).1 (fun _ _ h => hP.mu_eq ℤ h) (⊥ : P) ⊤
+    bot_lt_top, ← sum_fiberwise_of_maps_to (g := grade ℕ) (t := range (grade ℕ (⊤ : P) + 1))
+      fun x _ => mem_range_succ_iff.2 (grade_mono le_top)]
+  refine sum_congr rfl fun k _ => ?_
+  rw [sum_congr rfl fun x hx => by rw [(mem_filter.1 hx).2], sum_const, nsmul_eq_mul, mul_comm,
+    flagF_singleton, Nat.subtype_card {x ∈ Icc (⊥ : P) ⊤ | grade ℕ x = k} (by simp)]
 
 end Eulerian
 

@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Enumerative.CdIndex.AbIndex
-public import TauCeti.Combinatorics.Enumerative.CdIndex.Substitution
+public import TauCeti.Combinatorics.Enumerative.CdIndex.Basic
 public import TauCeti.Order.Grade.PolygonFace
 import Mathlib.Tactic.NoncommRing
 
@@ -23,6 +22,7 @@ Eulerian posets.
 ## Main results
 
 * `TauCeti.PolygonFace.abIndex_eq`: the ab-index of an `m`-gon is the image of `c² + (m - 2) d`.
+* `TauCeti.PolygonFace.cdIndex_eq`: the cd-index of an `m`-gon is `c² + (m - 2) d`.
 
 ## References
 
@@ -36,7 +36,7 @@ namespace TauCeti.PolygonFace
 
 open Finset FreeAlgebra
 
-/-- **The cd-index of a polygon.** For `m ≥ 2`, the ab-index of the face poset of an `m`-gon is
+/-- **The ab-index of a polygon.** For `m ≥ 2`, the ab-index of the face poset of an `m`-gon is
 `aa + (m - 1)(ab + ba) + bb`, the image of `c² + (m - 2) d` under the substitution
 `c ↦ a + b`, `d ↦ ab + ba`. -/
 theorem abIndex_eq {m : ℕ} [NeZero m] (hm : 2 ≤ m) (R : Type*) [CommRing R] :
@@ -50,5 +50,11 @@ theorem abIndex_eq {m : ℕ} [NeZero m] (hm : 2 ≤ m) (R : Type*) [CommRing R] 
     flagH_pair_one_two hm, mem_insert, or_false, or_true, Algebra.smul_def, map_sub, map_natCast,
     map_ofNat, map_add, map_pow, cdSubst_ι_zero, map_mul, cdSubst_ι_one]
   noncomm_ring
+
+/-- **The cd-index of a polygon.** For `m ≥ 2`, the cd-index of the face poset of an `m`-gon is
+`c² + (m - 2) d`. -/
+theorem cdIndex_eq {m : ℕ} [NeZero m] (hm : 2 ≤ m) (R : Type*) [CommRing R] :
+    cdIndex (PolygonFace m) R = ι R 0 ^ 2 + ((m : R) - 2) • ι R 1 :=
+  cdIndex_eq_of_cdSubst_eq (abIndex_eq hm R).symm
 
 end TauCeti.PolygonFace
