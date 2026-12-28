@@ -9,10 +9,9 @@ public import TauCeti.Analysis.ODE.Straightening
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.VectorField.LieBracket
-import TauCeti.Geometry.Manifold.Diffeomorph.Basic
-import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Recenter
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
@@ -206,12 +205,12 @@ theorem exists_partialDiffeomorph_mfderiv_eq_const {m : ℕ∞} {n : ℕ∞ω}
     unfold ψ
     rw [PartialDiffeomorph.coe_trans, coe_extChartPartialDiffeomorph,
       extChartAt_self_eq, OpenPartialHomeomorph.coe_toPartialDiffeomorph]
-  let Φ := ψ.trans (Diffeomorph.smulAdd m (1 : ℝ) (-I (e x)) one_ne_zero).toPartialDiffeomorph
+  let Φ := ψ.recenter (I (e x)) (.refl ℝ E)
   have hΦ : ⇑Φ = (fun z ↦ z - I (e x)) ∘ (I ∘ e) := by
     ext z
-    simp only [Φ, PartialDiffeomorph.coe_trans, hψ, Function.comp_apply,
-      Diffeomorph.coe_toPartialDiffeomorph, Diffeomorph.smulAdd_apply, one_smul, sub_eq_add_neg]
-  have hΦs : Φ.source = ψ.source := by simp [Φ]
+    simp only [Φ, PartialDiffeomorph.recenter_apply, hψ, ContinuousLinearEquiv.coe_refl', id_eq,
+      Function.comp_apply]
+  have hΦs : Φ.source = ψ.source := ψ.recenter_source _ _
   refine ⟨Φ, u, hΦs.symm ▸ hxψ, by rw [hΦ]; simp, hu, fun y hy ↦ ?_⟩
   rw [hΦs, hsrc] at hy
   -- Read both derivatives in the model space to remove the constant translation.

@@ -9,6 +9,7 @@ public import TauCeti.Topology.MetricSpace.Coarse.Lipschitz
 import Mathlib.Algebra.Order.Round
 import Mathlib.Analysis.Normed.Group.Uniform
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Order.Floor.Abs
 
 /-!
 # Quasi-isometries
@@ -90,6 +91,15 @@ theorem CoarseLipschitzWith.quasiIsometricEmbeddingWith {f : X → Y}
   ⟨hf, fun x y ↦ sub_le_iff_le_add.mpr
     ((inv_mul_le_iff₀ (zero_lt_one.trans_le hf.one_le)).mpr (h x y))⟩
 
+/-- A map within distance `E ≥ 0` of an `(L, C)`-quasi-isometric embedding is an
+`(L, C + 2 * E)`-quasi-isometric embedding. -/
+theorem QuasiIsometricEmbeddingWith.of_closeWith {f f' : X → Y}
+    (hf : QuasiIsometricEmbeddingWith L C f) (hff' : CloseWith E f f') (hE : 0 ≤ E) :
+    QuasiIsometricEmbeddingWith L (C + 2 * E) f' := by
+  refine ⟨hf.toCoarseLipschitzWith.of_closeWith hff' hE, fun x y ↦ ?_⟩
+  linarith [hf.le_dist x y, dist_triangle4 (f x) (f' x) (f' y) (f y),
+    closeWith_iff.mp hff' x, closeWith_iff.mp hff'.symm y]
+
 /-- The constants of a quasi-isometric embedding may be enlarged. -/
 theorem QuasiIsometricEmbeddingWith.weaken {f : X → Y} (hf : QuasiIsometricEmbeddingWith L C f)
     (hLM : L ≤ M) (hCD : C ≤ D) : QuasiIsometricEmbeddingWith M D f := by
@@ -132,6 +142,13 @@ theorem QuasiIsometricEmbeddingWith.comp {f : X → Y} {g : Y → Z}
     mul_le_mul_of_nonneg_left (hg.dist_le_mul (f x) (f y)) (zero_le_one.trans hL)
   simp only [Function.comp_apply]
   linarith
+
+/-- Restrict a quasi-isometric embedding to the preimage of a target set, with values
+in that set and unchanged constants. -/
+theorem QuasiIsometricEmbeddingWith.restrictPreimage {f : X → Y}
+    (hf : QuasiIsometricEmbeddingWith L C f) (s : Set Y) :
+    QuasiIsometricEmbeddingWith L C (s.restrictPreimage f) :=
+  ⟨⟨hf.one_le, hf.nonneg, fun x y ↦ hf.dist_le x y⟩, fun x y ↦ hf.le_dist x y⟩
 
 /-! ### Quasi-isometries -/
 
@@ -256,10 +273,8 @@ theorem QuasiIsometryWith.of_closeWith {f f' : X → Y} (hf : QuasiIsometryWith 
   refine (CoarseInverseWith.quasiIsometryWith (g := g)
     ⟨((hg.comp_closeWith hff'.symm).trans hfg.left_inv).weaken (by linarith),
       ((hff'.symm.comp_right g).trans hfg.right_inv).weaken (by linarith)⟩
-    ⟨hL, by positivity, fun x y ↦ ?_⟩ (hg.weaken le_rfl (by linarith)))
-  have h₁ := hf.dist_le x y
-  have h₂ := closeWith_iff.mp hff' y
-  linarith [dist_triangle4 (f' x) (f x) (f y) (f' y), closeWith_iff.mp hff'.symm x]
+    ((hf.toCoarseLipschitzWith.of_closeWith hff' hE).weaken le_rfl (by linarith))
+    (hg.weaken le_rfl (by linarith)))
 
 /-- Composites of quasi-isometries are quasi-isometries. -/
 theorem QuasiIsometryWith.comp {f : X → Y} {h : Y → Z} (hh : QuasiIsometryWith M D h)
@@ -418,6 +433,15 @@ real line, a `(1, 0)`-quasi-isometric embedding by `Real.isometry_intCast`, has 
 image. -/
 theorem exists_dist_intCast_le (x : ℝ) : ∃ n : ℤ, dist (n : ℝ) x ≤ 1 / 2 :=
   ⟨round x, by rw [Real.dist_eq, abs_sub_comm]; exact abs_sub_round x⟩
+
+/-- Rounding down changes distances by at most one. For the lower bound it matters that
+both rounding errors lie on the same side of zero. -/
+theorem quasiIsometricEmbeddingWith_floor :
+    QuasiIsometricEmbeddingWith 1 1 (Int.floor : ℝ → ℤ) := by
+  refine ⟨coarseLipschitzWith_floor, fun x y ↦ ?_⟩
+  rw [inv_one, one_mul, Real.dist_eq, Int.dist_eq, ← Int.cast_sub, sub_le_comm]
+  exact (abs_sub_le_iff.mp ((abs_abs_sub_abs_le_abs_sub _ _).trans
+    (Int.abs_floor_sub_floor_sub_lt y x).le)).2
 
 /-- The inclusion of the integers into the real line and the floor map are `1`-coarse inverse
 to each other. -/

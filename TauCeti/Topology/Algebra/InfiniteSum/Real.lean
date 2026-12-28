@@ -51,7 +51,9 @@ A square-summable real family is eventually small: `b i * C ≤ 1` for all but f
 
 A nonnegative sequence obeying the renewal inequality `vₙ ≤ uₙ + ∑_{i + j = n} vᵢ wⱼ`, driven by a
 summable `u` and a nonnegative summable `w` with `∑ w < 1`, is summable with
-`∑ v ≤ ∑ u / (1 - ∑ w)`; the proof bounds partial sums, so no termwise estimate is needed.
+`∑ v ≤ ∑ u / (1 - ∑ w)`; the proof bounds partial sums, so no termwise estimate is needed. In
+particular a nonnegative sequence with `v (n + 1) ≤ c v n + uₙ`, `c < 1` and `u` summable, is
+summable.
 
 Countably many continuous real functions on a `σ`-compact space admit positive weights making
 their weighted series summable at every point.
@@ -132,6 +134,8 @@ double series `∑ (n choose k) aₙ x^(n-k) sᵏ` with that of `∑ aₙ (x + s
   the renewal inequality. A nonnegative sequence `v` with `vₙ ≤ uₙ + ∑_{i + j = n} vᵢ wⱼ` for
   summable `u` and nonnegative summable `w` with `∑ w < 1` is summable, with
   `∑ v ≤ ∑ u / (1 - ∑ w)`.
+* `TauCeti.summable_of_le_mul_add`: a nonnegative sequence with `v (n + 1) ≤ c v n + uₙ` for
+  `c < 1` and summable `u` is summable.
 
 ## References
 
@@ -680,6 +684,31 @@ theorem tsum_le_div_of_le_add_sum_antidiagonal {u v w : ℕ → ℝ} (hv : ∀ n
     (hus.hasSum.tendsto_sum_nat.div_const _) fun N ↦ ?_
   rw [le_div_iff₀' hpos]
   exact one_sub_tsum_mul_sum_range_le hv hw hws h N
+
+/-- If `v ≥ 0` satisfies `v (n + 1) ≤ c * v n + uₙ`, where `c < 1` and `u` is summable, then `v`
+is summable. The constant `c` may be negative. -/
+theorem summable_of_le_mul_add {u v : ℕ → ℝ} {c : ℝ} (hv : ∀ n, 0 ≤ v n) (hus : Summable u)
+    (hc : c < 1) (h : ∀ n, v (n + 1) ≤ c * v n + u n) : Summable v := by
+  -- This is the renewal inequality with the single weight `max c 0` at lag one.
+  let w : ℕ → ℝ := fun n ↦ if n = 1 then max c 0 else 0
+  have hws : HasSum w (max c 0) := hasSum_ite_eq 1 (max c 0)
+  have hu : Summable fun n ↦ if n = 0 then v 0 else u (n - 1) :=
+    (summable_nat_add_iff 1).1 (by simpa using hus)
+  refine summable_of_le_add_sum_antidiagonal hv (fun n ↦ ?_) hu hws.summable
+    (hws.tsum_eq ▸ max_lt hc one_pos) fun n ↦ ?_
+  · by_cases hn : n = 1 <;> simp [w, hn]
+  cases n with
+  | zero => simp [w]
+  | succ n =>
+    rw [sum_eq_single (n, 1)]
+    · have := mul_le_mul_of_nonneg_right (le_max_left c 0) (hv n)
+      simp only [w, ite_true, Nat.add_one_ne_zero, ite_false, Nat.add_sub_cancel]
+      linarith [h n]
+    · rintro ⟨i, j⟩ hij hne
+      rw [mem_antidiagonal] at hij
+      have hj : j ≠ 1 := by rintro rfl; exact hne (by simp; omega)
+      simp [w, hj]
+    · simp
 
 end Renewal
 

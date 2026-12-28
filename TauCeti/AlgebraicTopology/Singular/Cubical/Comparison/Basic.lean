@@ -59,6 +59,8 @@ invariance, the long exact sequence of a pair, excision) are transported to cubi
   comparison sends the class of a point to the class of the point cube.
 * `TauCeti.singularCubicalHomologyIso_inv_homologyπ_cubicalCycleOfPoint`: conversely, the inverse
   comparison sends the class of the point cube to the class of the point.
+* `TauCeti.isIso_homologyMap_normalizedCubicalChainComplex_map_iff`: a map induces an isomorphism on
+  normalized cubical homology exactly when it does on singular homology.
 * `TauCeti.TopCat.isIso_singularHomologyMap_of_quasiIso`: a map inducing a quasi-isomorphism of
   normalized cubical chains induces isomorphisms on singular homology.
 
@@ -302,8 +304,8 @@ theorem singularChains_d_cubicalToSingularGen (n : ℕ) :
     ((singularChains k).obj (cubeModel.{u} (n + 1))).d (n + 1) n
         (cubicalToSingularGen k (n + 1)) =
       ∑ i : Fin (n + 1), ((-1 : k) ^ (i : ℕ)) •
-        (cubicalToSingularSubcube k (n + 1) (SingularCube.face i 0 (ContinuousMap.id _)) -
-          cubicalToSingularSubcube k (n + 1) (SingularCube.face i 1 (ContinuousMap.id _))) := by
+        (cubicalToSingularSubcube k (n + 1) (SingularCube.face i 1 (ContinuousMap.id _)) -
+          cubicalToSingularSubcube k (n + 1) (SingularCube.face i 0 (ContinuousMap.id _))) := by
   unfold cubicalToSingularGen cubicalToSingularSubcube
   refine (singularChains_d_cubicalToSingular n _).trans ?_
   rw [NormalizedCubicalChain.boundary_ofCube]
@@ -510,20 +512,24 @@ theorem singularCubicalHomologyNatIso_app (n : ℕ) (X : TopCat.{u}) :
     (singularCubicalHomologyNatIso k n).app X = singularCubicalHomologyIso k X n :=
   (rfl)
 
+/-- A map of spaces induces an isomorphism on normalized cubical homology exactly when it induces
+one on singular homology. -/
+theorem isIso_homologyMap_normalizedCubicalChainComplex_map_iff {X Y : TopCat.{u}} (f : X ⟶ Y)
+    (n : ℕ) :
+    IsIso (HomologicalComplex.homologyMap ((normalizedCubicalChainComplex k).map f) n) ↔
+      IsIso (((singularHomologyFunctor (ModuleCat.{u} k) n).obj (ModuleCat.of k k)).map f) :=
+  -- `singularCubicalHomologyNatIso` is a natural isomorphism of functors which send `f` to these
+  -- maps: `singularChains k` is by definition the singular chain complex functor.
+  (NatIso.isIso_map_iff (singularCubicalHomologyNatIso k n) f).symm
+
 namespace TopCat
 
 /-- A map of spaces which induces a quasi-isomorphism of normalized cubical chains induces
 isomorphisms on singular homology. -/
 theorem isIso_singularHomologyMap_of_quasiIso {X Y : TopCat.{u}} (f : X ⟶ Y)
     [QuasiIso ((normalizedCubicalChainComplex k).map f)] (n : ℕ) :
-    IsIso (((singularHomologyFunctor (ModuleCat.{u} k) n).obj (ModuleCat.of k k)).map f) := by
-  have h := singularCubicalHomologyIso_hom_naturality (k := k) f n
-  rw [← Iso.eq_comp_inv] at h
-  -- The singular homology functor sends a map to the homology map of its singular chain map.
-  have hS : IsIso (HomologicalComplex.homologyMap ((singularChains k).map f) n) := by
-    rw [h]
-    infer_instance
-  exact hS
+    IsIso (((singularHomologyFunctor (ModuleCat.{u} k) n).obj (ModuleCat.of k k)).map f) :=
+  (isIso_homologyMap_normalizedCubicalChainComplex_map_iff f n).1 inferInstance
 
 end TopCat
 

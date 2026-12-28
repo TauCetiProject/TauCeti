@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # The Cauchy–Schwarz inequality for real integrals
@@ -23,7 +24,9 @@ for real integrals with real exponents and roots
 (`MeasureTheory.integral_mul_le_Lp_mul_Lq_of_nonneg`); this is the squared form for `p = q = 2`,
 without roots or sign conditions, as it is used in energy estimates. Applied to `u²` and `v²`,
 the Cauchy–Schwarz inequality gives the fourth-moment form `∫ u² v² ≤ √(∫ u⁴) √(∫ v⁴)`
-(`TauCeti.integral_sq_mul_sq_le_sqrt_mul_sqrt`).
+(`TauCeti.integral_sq_mul_sq_le_sqrt_mul_sqrt`). If `fᵢ` and `gᵢ` are square-integrable,
+`∫ fᵢ² → 0` and the integrals `∫ gᵢ²` are bounded, then `∫ fᵢ gᵢ → 0`
+(`TauCeti.tendsto_integral_mul_of_integral_sq_le`).
 
 Against the constant function `1` it gives the set-integral form
 `(∫ x in S, f x ∂μ)² ≤ μ(S) ∫ x in S, f x² ∂μ` on a set of finite measure
@@ -45,7 +48,8 @@ public section
 
 namespace TauCeti
 
-open MeasureTheory
+open Filter MeasureTheory
+open scoped Topology
 
 /-- **The Cauchy–Schwarz inequality** `(∫ f g)² ≤ (∫ f²) (∫ g²)` for square-integrable real
 functions. -/
@@ -68,6 +72,19 @@ theorem sq_integral_mul_le_integral_sq_mul_integral_sq {α : Type*} [MeasurableS
         pow_le_pow_left₀ (integral_nonneg fun x ↦ by positivity) h 2
     _ = (∫ x, f x ^ 2 ∂μ) * ∫ x, g x ^ 2 ∂μ := by
         rw [mul_pow, Real.sq_sqrt hF, Real.sq_sqrt hG]
+
+/-- For square-integrable real functions `f i` and `g i`: if the integrals of `(f i)²` tend to zero
+and the integrals of `(g i)²` are bounded, then the integrals of `f i * g i` tend to zero. -/
+theorem tendsto_integral_mul_of_integral_sq_le {α ι : Type*} [MeasurableSpace α] {μ : Measure α}
+    {l : Filter ι} {f g : ι → α → ℝ} {C : ℝ} (hf : ∀ᶠ i in l, MemLp (f i) 2 μ)
+    (hg : ∀ᶠ i in l, MemLp (g i) 2 μ) (hf0 : Tendsto (fun i ↦ ∫ x, f i x ^ 2 ∂μ) l (𝓝 0))
+    (hgC : ∀ᶠ i in l, ∫ x, g i x ^ 2 ∂μ ≤ C) :
+    Tendsto (fun i ↦ ∫ x, f i x * g i x ∂μ) l (𝓝 0) := by
+  refine Real.tendsto_sq_nhds_zero_iff.1 <|
+    squeeze_zero' (.of_forall fun _ ↦ sq_nonneg _) ?_ (by simpa using hf0.mul_const C)
+  filter_upwards [hf, hg, hgC] with i h1 h2 h3
+  exact (sq_integral_mul_le_integral_sq_mul_integral_sq h1 h2).trans
+    (mul_le_mul_of_nonneg_left h3 (integral_nonneg fun _ ↦ sq_nonneg _))
 
 /-- **The Cauchy–Schwarz inequality for products of squares**,
 `∫ u² v² ≤ √(∫ u⁴) √(∫ v⁴)`, for real functions with integrable fourth powers. -/

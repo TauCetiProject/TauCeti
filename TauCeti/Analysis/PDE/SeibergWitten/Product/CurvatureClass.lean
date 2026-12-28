@@ -36,13 +36,12 @@ without circle component is pulled back from `Y`, two-torsion included
   (`TauCeti.SeibergWitten.`
   `homologyMap_two_smul_sub_mem_range_singularCohomologyMap_snd_addCircle_iff`).
 
-Two links are not formalized here: the instantiation of the abstract energy argument for the
-product `Spinᶜ` bundle on `X`, which needs the curvature of its spin connection, and the
-identification of the real class of `-F / 2π` with the real image of `l` (Chern–Weil), which is a
-hypothesis here. Together with them, this would say that a label that is not pulled back from `Y`
-and has `d(e) ≥ 0` admits no solution of the unperturbed equations. The argument through the Euler
-class of the determinant line, which does not need the second link, is
-`TauCeti.SeibergWitten.exists_diracOperator_ne_zero_of_notMem_range_singularCohomologyMap_snd`.
+The identification of the real class of `-F / 2π` with the real image of `l` (Chern–Weil) is a
+hypothesis here. The argument through the Euler class of the determinant line does not need it; for
+the half-spinor bundle of a `Spinᶜ` structure on `X` it gives that a label that is not pulled back
+from `Y` and has `d(e) ≥ 0` admits no smooth solution of the unperturbed equations
+(`TauCeti.SpinCStructure.`
+`not_exists_halfSpinorDiracOperator_eq_zero_and_selfDualPart_eq_of_notMem_range_snd`).
 
 ## Main results
 

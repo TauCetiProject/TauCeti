@@ -51,6 +51,8 @@ for finite `F' / F` are proved in
 
 ## Main results
 
+* `TauCeti.Place.hasExtension_valuation_of_restrict_eq`: the valuation of a place over `P` extends
+  that of `P`.
 * `TauCeti.Place.isAlgebraic_residueField_restrict`: the residue extension of an integral
   extension of places is algebraic.
 * `TauCeti.Place.one_le_relativeDegree`: `1 ≤ f(P' ∣ P)` when the residue extension `F'_{P'} / F_P`
@@ -111,6 +113,16 @@ residue-field extension. -/
 instance instHasExtensionValuation :
     Valuation.HasExtension (P'.restrict k F).valuation P'.valuation where
   val_isEquiv_comap := ((restrict_eq_iff_isEquiv_comap k F P' (P'.restrict k F)).mp rfl).symm
+
+variable {k F} in
+omit P' in
+/-- The valuation of a place `P'` over `P` extends the valuation of `P`. This is
+`TauCeti.Place.instHasExtensionValuation` indexed by the places over a fixed `P`. -/
+instance hasExtension_valuation_of_restrict_eq (P : Place k F)
+    (P' : {P' : Place k' F' // P'.restrict k F = P}) :
+    P.valuation.HasExtension P'.val.valuation := by
+  obtain ⟨P', rfl⟩ := P'
+  exact instHasExtensionValuation k F P'
 
 /-- The valuation ring of the restriction is carried into the valuation ring of `P'`, so the
 latter is an algebra over the former. -/
