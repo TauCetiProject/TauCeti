@@ -36,6 +36,8 @@ facts that make the Skorokhod space of càdlàg paths workable.
 * `IsCadlag.finite_setOf_dist_leftLim_gt`: before any horizon `T`, only finitely many times
   carry a jump `dist (f.leftLim t) (f t)` larger than a given `ε > 0`, so the jumps before `T`
   are bounded (`IsCadlag.exists_forall_dist_leftLim_le`);
+  `IsCadlag.finite_setOf_edist_leftLim_gt`: the same finiteness for `edist`, for paths valued in a
+  pseudo-emetric space;
   `IsCadlag.finite_setOf_dist_leftLim_ge`: if `f` has a limit at infinity, only finitely many
   times in all carry a jump of size at least `ε > 0`;
   `IsCadlag.countable_setOf_dist_leftLim_pos`: the jump times form a countable set.
@@ -242,6 +244,27 @@ theorem countable_setOf_dist_leftLim_pos (hf : IsCadlag f) :
 
 end Jumps
 
+section EMetricFinite
+
+variable {X E : Type*} [ConditionallyCompleteLinearOrderBot X] [TopologicalSpace X]
+  [OrderTopology X] [PseudoEMetricSpace E] {f : X → E}
+
+/-- Before any horizon `T`, a càdlàg path has only finitely many jumps larger than `ε > 0`, in
+extended distance. -/
+theorem finite_setOf_edist_leftLim_gt (hf : IsCadlag f) {ε : ℝ≥0∞} (hε : 0 < ε) (T : X) :
+    {t | t ≤ T ∧ ε < edist (f.leftLim t) (f t)}.Finite := by
+  obtain ⟨δ, -, hδ, hδε⟩ := ENNReal.lt_iff_exists_real_btwn.1 (lt_min hε one_pos)
+  have hδ0 := ENNReal.ofReal_pos.1 hδ
+  have hδ1 := ENNReal.ofReal_le_one.1 (hδε.le.trans (min_le_right _ _))
+  let := TauCeti.PseudoEMetricSpace.truncatedPseudoMetricSpace E
+  refine (hf.finite_setOf_dist_leftLim_gt (half_pos hδ0) T).subset fun t ht ↦ ⟨ht.1, ?_⟩
+  by_contra! hle
+  have hlt := TauCeti.PseudoEMetricSpace.edist_lt_ofReal_of_truncatedPseudoMetricSpace_dist_lt hδ1
+    (hle.trans_lt (half_lt_self hδ0))
+  exact ht.2.not_gt (hlt.trans_le (hδε.le.trans (min_le_left _ _)))
+
+end EMetricFinite
+
 section JumpSupport
 
 variable {X E F : Type*} [ConditionallyCompleteLinearOrderBot X] [TopologicalSpace X]
@@ -290,25 +313,6 @@ theorem tendsto_finsum_mem_jump (hx : IsCadlag x) {ι : Type*} {l : Filter ι} {
   exact tendsto_finsetSum _ fun s _ ↦ hlim _
 
 end JumpLimit
-
-section LeftLimitBound
-
-variable {X E : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
-  [PseudoMetricSpace E] {f g : X → E}
-
-/-- A uniform distance bound also bounds the distance between corresponding left limits. -/
-theorem dist_leftLim_le (hf : IsCadlag f) (hg : IsCadlag g) {T : X} {C : ℝ}
-    (h : ∀ s ≤ T, dist (f s) (g s) ≤ C) {t : X} (ht : t ≤ T) :
-    dist (f.leftLim t) (g.leftLim t) ≤ C := by
-  rcases eq_or_neBot (𝓝[<] t) with hbot | hbot
-  · rw [leftLim_eq_of_eq_bot _ hbot, leftLim_eq_of_eq_bot _ hbot]
-    exact h t ht
-  · apply le_of_tendsto_of_tendsto
-      ((hf.tendsto_nhdsLT_leftLim t).dist (hg.tendsto_nhdsLT_leftLim t)) tendsto_const_nhds
-    filter_upwards [self_mem_nhdsWithin] with s hs
-    exact h s (hs.le.trans ht)
-
-end LeftLimitBound
 
 section Oscillation
 

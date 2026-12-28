@@ -51,7 +51,9 @@ meets them. They are
 * `TauCeti.Forcing.CodedPreorder.isGeneric_truthTests`: a filter generic over the ground meets
   them.
 * `TauCeti.Forcing.CodedPreorder.realize_toExtension_iff_exists_forces`: the truth lemma for
-  filters generic over the ground.
+  filters generic over the ground, and
+  `TauCeti.Forcing.CodedPreorder.realize_sumElim_toExtension_iff`: its form for a formula with
+  parameters and distinguished variables.
 * `TauCeti.Forcing.CodedPreorder.isGeneric_atomicTests`,
   `TauCeti.Forcing.CodedPreorder.mem_mk_val_iff_exists_forcesMem_decodeName_checkCode`: such a
   filter meets the atomic tests, so a ground set belongs to the valuation of a ground name exactly
@@ -264,6 +266,21 @@ theorem realize_toExtension_iff_exists_forces [Finite α] {G : PFilter P.Cond}
       ∃ p ∈ G, PName.Forces P.groundNames φ v xs p :=
   PName.realize_toExtension_iff_exists_forces (subnameClosed_groundNames hM)
     (isGeneric_truthTests hM hG v φ) xs
+
+/-- **The truth lemma for a formula with parameters and distinguished variables.** Let `M` be a
+transitive model of ZF, `P` a preorder coded in `M`, and `G` a filter generic over `M`. A formula
+`φ` of set theory with parameters indexed by a finite type, assigned ground names `v`, and
+distinguished variables indexed by `Fin n`, assigned ground names `τ`, holds in the extension
+`M[G]` at their valuations exactly when some condition of `G` forces `φ` at `v` and `τ`. -/
+theorem realize_sumElim_toExtension_iff [Finite α] {G : PFilter P.Cond}
+    (hG : G.IsGeneric P.codedDenseSets) (φ : Language.set.Formula (α ⊕ Fin n))
+    (v : α → P.groundNames) (τ : Fin n → P.groundNames) :
+    φ.Realize (Sum.elim (PName.toExtension (G : Set P.Cond) ∘ v)
+        (FinVec.map (PName.toExtension (G : Set P.Cond)) τ)) ↔
+      ∃ p ∈ G, PName.Forces P.groundNames φ (Sum.elim v τ) Fin.elim0 p := by
+  rw [FinVec.map_eq, ← Sum.comp_elim, ← realize_toExtension_iff_exists_forces hM hG,
+    Formula.Realize]
+  exact iff_of_eq (congrArg _ (Subsingleton.elim _ _))
 
 /-- A filter generic over a transitive model `M` of ZF meets the atomic tests of the ground
 names. -/

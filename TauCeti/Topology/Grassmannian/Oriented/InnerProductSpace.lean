@@ -57,8 +57,10 @@ frame, the empty one, spans it with its canonical orientation.
 * `TauCeti.OrientedGrassmannian.isOpen_iff`, `TauCeti.OrientedGrassmannian.isClosed_iff` and
   `TauCeti.OrientedGrassmannian.continuous_iff`: in every degree, open and closed sets and
   continuous maps out of the oriented Grassmannian are detected on orthonormal frames.
-* `TauCeti.OrientedGrassmannian.isQuotientMap_ofStiefel` and the `CompactSpace` instance: the
-  oriented Grassmannian is a quotient of the Stiefel manifold, compact in finite dimension.
+* `TauCeti.OrientedGrassmannian.isQuotientMap_ofStiefel` gives the Stiefel quotient in
+  positive degree. The oriented Grassmannian is compact in finite dimension in every degree.
+* `TauCeti.OrientedGrassmannian.boolHomeomorphZero` identifies the two orientations in degree
+  zero with a discrete pair, with `true` for the orientation of the empty frame.
 * `TauCeti.OrientedGrassmannian.ofStiefel_update_neg` and the `ContinuousNeg` instance: negating
   one vector of a frame reverses the orientation of its span, and orientation reversal is
   continuous.
@@ -417,10 +419,90 @@ theorem isQuotientMap_ofStiefel [NeZero k] :
     Topology.IsQuotientMap (ofStiefel : stiefel E k → OrientedGrassmannian E k) :=
   ⟨⟨rfl⟩, ofStiefel_surjective⟩
 
-/-- The oriented Grassmannian of a finite-dimensional space is compact in positive degree. -/
-instance [FiniteDimensional ℝ E] [NeZero k] : CompactSpace (OrientedGrassmannian E k) :=
-  ⟨by simpa [ofStiefel_surjective.range_eq] using
-    isCompact_range (continuous_ofStiefel (E := E) (k := k))⟩
+/-! ### The two orientations in degree zero -/
+
+/-- The only underlying plane in degree zero is the zero subspace. -/
+@[simp]
+theorem plane_eq_bot (p : OrientedGrassmannian E 0) : p.plane = ⊥ :=
+  Submodule.finrank_eq_zero.mp p.finrank_plane
+
+/-- The zero plane with the canonical positive orientation of the empty basis. -/
+def positiveZero (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] :
+    OrientedGrassmannian E 0 :=
+  ⟨⊥, by simp, positiveOrientation⟩
+
+/-- The orientation of the distinguished zero plane is the positive ray. -/
+@[simp]
+theorem orientation_positiveZero : (positiveZero E).orientation = positiveOrientation :=
+  (rfl)
+
+/-- Every empty frame selects the canonical orientation. -/
+@[simp]
+theorem ofStiefel_zero (v : stiefel E 0) : ofStiefel v = positiveZero E := by
+  rw [ofStiefel_def, ofLinearIndependent_def, Basis.orientation_isEmpty]
+  exact ext (by rw [plane_eq_bot, plane_eq_bot])
+    ((Orientation.map_positiveOrientation_of_isEmpty _ _).trans orientation_positiveZero.symm)
+
+/-- In every degree an oriented plane has an orthonormal representative up to sign. -/
+theorem exists_eq_ofStiefel_or_eq_neg (p : OrientedGrassmannian E k) :
+    ∃ v : stiefel E k, p = ofStiefel v ∨ p = -ofStiefel v := by
+  cases k with
+  | zero =>
+    exact ⟨⟨![], mem_stiefel_iff.2 (Orthonormal.of_isEmpty _)⟩,
+      eq_or_eq_neg_of_plane_eq (by rw [plane_eq_bot, plane_eq_bot])⟩
+  | succ k =>
+    obtain ⟨v, rfl⟩ := ofStiefel_surjective p
+    exact ⟨v, .inl rfl⟩
+
+instance : DiscreteTopology (OrientedGrassmannian E 0) :=
+  discreteTopology_iff_forall_isOpen.2 fun _ ↦ isOpen_iff.2 (isOpen_discrete _)
+
+/-- The discrete sign datum of the zero plane, with `true` denoting its positive orientation. -/
+def boolHomeomorphZero (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] :
+    Bool ≃ₜ OrientedGrassmannian E 0 :=
+  Homeomorph.ofDiscrete (Equiv.ofBijective
+    (fun b : Bool ↦ if b then positiveZero E else -positiveZero E) (by
+      constructor
+      · exact Bool.injective_iff.mpr (neg_ne_self (positiveZero E))
+      · intro p
+        rcases eq_or_eq_neg_of_plane_eq (p := p) (q := positiveZero E)
+          (by rw [plane_eq_bot, plane_eq_bot]) with h | h
+        · exact ⟨true, h.symm⟩
+        · exact ⟨false, h.symm⟩))
+
+/-- The positive sign gives the orientation of the empty frame. -/
+@[simp]
+theorem boolHomeomorphZero_true : boolHomeomorphZero E true = positiveZero E :=
+  (rfl)
+
+/-- The negative sign gives the opposite orientation. -/
+@[simp]
+theorem boolHomeomorphZero_false : boolHomeomorphZero E false = -positiveZero E :=
+  (rfl)
+
+/-- The canonical orientation has positive sign. -/
+@[simp]
+theorem boolHomeomorphZero_symm_positiveZero :
+    (boolHomeomorphZero E).symm (positiveZero E) = true :=
+  (boolHomeomorphZero E).symm_apply_eq.mpr boolHomeomorphZero_true.symm
+
+/-- Orientation reversal flips the sign of a zero plane. -/
+@[simp]
+theorem boolHomeomorphZero_symm_neg (p : OrientedGrassmannian E 0) :
+    (boolHomeomorphZero E).symm (-p) = !(boolHomeomorphZero E).symm p := by
+  apply (boolHomeomorphZero E).injective
+  obtain ⟨b, rfl⟩ := (boolHomeomorphZero E).surjective p
+  rw [Homeomorph.apply_symm_apply, Homeomorph.symm_apply_apply]
+  cases b <;> simp
+
+instance : Finite (OrientedGrassmannian E 0) :=
+  Finite.of_surjective _ (boolHomeomorphZero E).surjective
+
+/-- The oriented Grassmannian of a finite-dimensional space is compact in every degree. -/
+instance [FiniteDimensional ℝ E] : CompactSpace (OrientedGrassmannian E k) := by
+  cases k with
+  | zero => infer_instance
+  | succ k => exact ofStiefel_surjective.compactSpace continuous_ofStiefel
 
 end OrientedGrassmannian
 

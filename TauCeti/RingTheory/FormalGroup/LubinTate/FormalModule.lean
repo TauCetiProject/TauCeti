@@ -57,6 +57,8 @@ interpolate the sum of the three variables.
   `TauCeti.IsLubinTateSeries.map_formalModule_act_uniformizer_pow`: over every ring in which `π`
   becomes zero, multiplication by `π` is `X ↦ X ^ q` and multiplication by `π ^ m` is
   `X ↦ X ^ (q ^ m)`.
+* `TauCeti.IsLubinTateSeries.formalModule_act_natCast_of_X_add_one_pow_sub_one`: on the formal
+  module of `(X + 1) ^ k - 1`, multiplication by `n` is `(X + 1) ^ n - 1`.
 * `TauCeti.IsLubinTateSeries.eq_formalModuleHom`: every homomorphism of formal modules
   `F_g → F_f` is `[a]_(f, g)` for its linear coefficient `a`.
 * `TauCeti.IsLubinTateSeries.formalModuleHom_comp_formalModuleHom` and
@@ -510,6 +512,25 @@ theorem exists_formalModule_of_isLubinTateSeries {O : Type*} [CommRing O] [IsDom
       ∀ (G : FormalGroup O) (φ : FormalGroupHom G G), φ.toPowerSeries = f → G = F :=
   ⟨hf.formalGroup hπ, hf.formalModule hπ, hf.formalModule_act_uniformizer hπ,
     fun G φ h ↦ (hf.eq_formalGroup_iff hπ G).2 ⟨φ, h⟩⟩
+
+open Polynomial in
+/-- Multiplication by a natural number `n` on the Lubin–Tate module of `(X + 1) ^ k - 1` is
+`(X + 1) ^ n - 1`, for every `k` for which `(X + 1) ^ k - 1` is a Lubin–Tate series. -/
+theorem IsLubinTateSeries.formalModule_act_natCast_of_X_add_one_pow_sub_one {O : Type*} [CommRing O]
+    [IsDomain O] [IsDiscreteValuationRing O] {π : O} {k : ℕ} (hπ : Irreducible π)
+    (hf : IsLubinTateSeries π (Nat.card (ResidueField O))
+      (((X + 1) ^ k - 1 : O[X]) : PowerSeries O)) (n : ℕ) :
+    ((hf.formalModule hπ).act (n : O)).toPowerSeries =
+      (((X + 1) ^ n - 1 : O[X]) : PowerSeries O) := by
+  have h₀ (j : ℕ) : (((X + 1) ^ j - 1 : O[X]) : PowerSeries O).constantCoeff = 0 := by
+    simp
+  refine (hf.formalModule_act_eq_iff hπ _ _).mpr ⟨h₀ n, ?_, ?_⟩
+  · rw [coeff_coe, coeff_sub, coeff_X_add_one_pow]
+    simp [Polynomial.coeff_one]
+  · -- Both composites are `(X + 1) ^ (k * n) - 1`.
+    rw [PowerSeries.subst_coe (.of_constantCoeff_zero' (h₀ n)),
+      PowerSeries.subst_coe (.of_constantCoeff_zero' (h₀ k))]
+    simp [← pow_mul, mul_comm]
 
 open Polynomial in
 /-- For a Lubin–Tate polynomial `f` for a uniformizer `π`, multiplication by `π ^ k` on the

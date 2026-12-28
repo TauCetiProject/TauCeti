@@ -70,7 +70,7 @@ namespace TauCeti
 
 section Injective
 
-open IntermediateField
+open _root_.IntermediateField
 
 variable {K L M ι : Type*} [Field K] [NormedField L] [SeminormedRing M] [NormOneClass M]
   [IsUltrametricDist M] [Algebra K L] [NormedAlgebra L M] {x y : ι → L}
@@ -104,7 +104,7 @@ end Injective
 
 section Perturbation
 
-open IntermediateField
+open _root_.IntermediateField
 
 variable {K L M ι : Type*} [Field K] [NormedField L] [NormedField M] [IsUltrametricDist M]
   [IsAlgClosed M] [Algebra K L] [NormedAlgebra L M]
@@ -407,7 +407,7 @@ end Perturbation
 
 section TopAlgIndependent
 
-open IntermediateField
+open _root_.IntermediateField
 
 /-- Let `L` be a normed field, contained isometrically in an algebraically closed ultrametric
 normed field `M`. Perturbing each member `x i` of a family in `L` by less than its radius over the

@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.IsPerfect
 public import Mathlib.LinearAlgebra.SpecialLinearGroup
 
 import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Perfect
 
@@ -26,9 +27,11 @@ special linear group is (`SpecialLinearGroup.isPerfect_iff`). Whether the image 
 `ρ : G →* GL(V)` contains `SL(V)` does not change under transport along a linear equivalence
 (`SpecialLinearGroup.range_toGeneralLinearGroup_le_range_comp_congrLinearEquiv_iff`), and can be
 tested on the matrices of `ρ` in a basis
-(`SpecialLinearGroup.range_toGL_le_range_unitsMap_toMatrixAlgEquiv_comp_iff`). These facts are used
-to compare the images of Galois representations that differ by a quadratic character, read on
-isomorphic modules, and to restrict such representations to abelian extensions.
+(`SpecialLinearGroup.range_toGL_le_range_unitsMap_toMatrixAlgEquiv_comp_iff`). Invariance under
+transport also holds for arbitrary sets of endomorphisms
+(`LinearEquiv.setOf_det_eq_one_subset_image_conj_iff`). These facts are used to compare the images
+of Galois representations that differ by a quadratic character, read on isomorphic modules, and to
+restrict such representations to abelian extensions.
 
 ## Main results
 
@@ -43,6 +46,8 @@ isomorphic modules, and to restrict such representations to abelian extensions.
 * `SpecialLinearGroup.dualMap_surjective`: for a finite free module `V`, every element of `SL(V*)`
   is a transpose.
 * `SpecialLinearGroup.isPerfect_iff`: perfectness is that of the matrix special linear group.
+* `LinearEquiv.setOf_det_eq_one_subset_image_conj_iff`: a set of endomorphisms of `V` contains
+  those of determinant one exactly when its conjugate along `V ≃ W` contains those of `W`.
 -/
 
 public section
@@ -120,3 +125,23 @@ theorem isPerfect_iff {n : Type*} [Fintype n] [DecidableEq n] (b : Module.Basis 
     fun _ ↦ .ofSurjective (f := e.toMonoidHom) e.surjective⟩
 
 end SpecialLinearGroup
+
+namespace LinearEquiv
+
+/-- **Conjugation preserves containing the endomorphisms of determinant one.** For
+`e : V ≃ₗ[R] W`, the image under conjugation by `e` of a set `S` of endomorphisms of `V` contains
+every endomorphism of `W` of determinant one exactly when `S` contains every endomorphism of `V`
+of determinant one. This is the set-level form of
+`SpecialLinearGroup.range_toGeneralLinearGroup_le_range_comp_congrLinearEquiv_iff`. -/
+theorem setOf_det_eq_one_subset_image_conj_iff {R V W : Type*} [CommRing R] [AddCommGroup V]
+    [Module R V] [AddCommGroup W] [Module R W] (e : V ≃ₗ[R] W) (S : Set (Module.End R V)) :
+    {u : Module.End R W | LinearMap.det u = 1} ⊆ e.conj '' S ↔
+      {u : Module.End R V | LinearMap.det u = 1} ⊆ S := by
+  constructor
+  · intro h u hu
+    obtain ⟨v, hv, hvu⟩ := h (a := e.conj u) (by rwa [Set.mem_ofPred_eq, LinearMap.det_conj'])
+    exact e.conj.injective hvu ▸ hv
+  · intro h u hu
+    exact ⟨e.symm.conj u, h (by rwa [Set.mem_ofPred_eq, LinearMap.det_conj']), by simp⟩
+
+end LinearEquiv
