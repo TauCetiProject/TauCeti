@@ -43,6 +43,8 @@ modelled on a Banach space.
   `x ↦ ‖mfderiv f x‖` is continuous.
 * `ContMDiffAt.continuousAt_norm_mfderiv`, `ContMDiff.continuous_norm_mfderiv`: the same for the
   operator norms of continuous Riemannian metrics.
+* `ContMDiffAt.continuousAt_norm_mvfderiv`: the same for the differential `mvfderiv I f` of a map
+  into a normed space.
 -/
 
 public section
@@ -313,6 +315,15 @@ continuous. -/
 theorem _root_.ContMDiff.continuous_norm_mfderiv (hf : ContMDiff I J 1 f) :
     Continuous fun x ↦ ‖mfderiv I J f x‖ :=
   continuous_iff_continuousAt.2 fun x ↦ (hf x).continuousAt_norm_mfderiv
+
+/-- For a continuous Riemannian metric on the source, the operator norm of the differential
+`mvfderiv I f` of a map `f` into a normed space is continuous at each point where `f` is `C¹`. The
+norm of the target need not come from an inner product. -/
+theorem _root_.ContMDiffAt.continuousAt_norm_mvfderiv {f : M → E'} {x₀ : M}
+    (hf : ContMDiffAt I 𝓘(ℝ, E') 1 f x₀) : ContinuousAt (fun x ↦ ‖mvfderiv I f x‖) x₀ :=
+  (hf.continuousAt_mfderivNorm (isContinuousTangentNorm_norm I M)
+    (isContinuousTangentNorm_modelSpace E')).congr
+      (.of_forall fun x ↦ Seminorm.opNorm_normSeminorm (W := E') (mvfderiv I f x))
 
 end Riemannian
 

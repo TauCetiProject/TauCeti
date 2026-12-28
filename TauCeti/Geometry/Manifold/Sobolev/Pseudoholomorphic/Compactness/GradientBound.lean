@@ -61,13 +61,15 @@ noncomputable section
 
 namespace TauCeti
 
-variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) ∞ X]
+section ChartBounds
+
+variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [UniformSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun y : M ↦ TangentSpace I y)]
   [IsContinuousRiemannianBundle E (fun y : M ↦ TangentSpace I y)]
-  {ℓ : ℕ} {p : ℝ≥0∞}
+  {p : ℝ≥0∞}
 
 /-- **Bounds on the differentials in a pair of charts.** Let the open sets `U n` eventually contain
 each compact subset of `X`, and let `du n` be a weak differential of `u n` on `U n`. Suppose that
@@ -123,7 +125,15 @@ theorem exists_eventually_eLpNorm_chartTangentHom_le {u : ℕ → X → M}
     _ ≤ C * B := by gcongr
     _ = ((C * B : ℝ≥0) : ℝ≥0∞) := by rw [ENNReal.coe_mul]
 
-variable [FiniteDimensional ℝ E]
+end ChartBounds
+
+variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) ∞ X]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {M : Type*} [UniformSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun y : M ↦ TangentSpace I y)]
+  [IsContinuousRiemannianBundle E (fun y : M ↦ TangentSpace I y)]
+  {ℓ : ℕ} {p : ℝ≥0∞}
 
 /-- **Compactness of weak pseudoholomorphic maps into a manifold** (McDuff–Salamon, Theorem B.4.2
 with Remark B.4.3, interior case with manifold target, for data converging in `C^ℓ` and a fixed

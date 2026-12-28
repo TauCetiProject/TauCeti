@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Norm
 import TauCeti.Topology.Compactness.Compact
 
 /-!
@@ -31,7 +31,7 @@ are continuous, a continuous Riemannian metric is uniformly equivalent to the no
 public section
 
 open Bundle ContinuousLinearMap Filter Set
-open scoped ContDiff Manifold Topology
+open scoped Manifold Topology
 
 variable {E F H G M N : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -91,45 +91,16 @@ theorem IsCompact.exists_pos_bound_norm_mfderiv {f : M → N} {K : Set M}
   exact ⟨max C 1, zero_lt_one.trans_le (le_max_right _ _),
     fun x hx ↦ (hC x hx).trans (le_max_left _ _)⟩
 
-/-- The operator norm of the differential `mvfderiv I f` of a map `f` into a normed space is locally
-bounded near a point where `f` is `C¹`, for a continuous Riemannian metric on the source. The norm
-of the target need not come from an inner product. -/
-theorem ContMDiffAt.exists_eventually_norm_mvfderiv_le {f : M → F} {x₀ : M}
-    (hf : ContMDiffAt I 𝓘(ℝ, F) 1 f x₀) :
-    ∃ C, ∀ᶠ x in 𝓝 x₀, ‖mvfderiv I f x‖ ≤ C := by
-  let e := trivializationAt E (TangentSpace I) x₀
-  let A := inTangentCoordinates I 𝓘(ℝ, F) id f (mfderiv I 𝓘(ℝ, F) f) x₀
-  have hA : ContinuousAt A x₀ := (hf.mfderiv_const (m := 0) (by simp)).continuousAt
-  have he : e.baseSet ∈ 𝓝 x₀ :=
-    e.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' x₀)
-  obtain ⟨C, -, hCe⟩ := eventually_norm_trivializationAt_lt E (TangentSpace I) x₀
-  refine ⟨(‖A x₀‖ + 1) * C, ?_⟩
-  filter_upwards [he, hCe, hA.norm.eventually (gt_mem_nhds (lt_add_one _))] with x hx hCx hAx
-  have hcoord : mvfderiv I f x = (A x).comp (e.continuousLinearMapAt ℝ x) := by
-    ext v
-    simp only [A, inTangentCoordinates, ContinuousLinearMap.inCoordinates,
-      ContinuousLinearMap.comp_apply, id_eq]
-    rw [e.symmL_continuousLinearMapAt hx, TangentBundle.continuousLinearMapAt_model_space,
-      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
-    -- The right side applies the identity `1` of `F` to a vector of `TangentSpace 𝓘(ℝ, F) (f x)`,
-    -- which is `F` by definition; `rw` cannot remove this `1` across the type synonym.
-    exact NormedSpace.fromTangentSpace_apply (f x) _
-  rw [hcoord]
-  exact (opNorm_comp_le _ _).trans
-    (mul_le_mul hAx.le hCx.le (opNorm_nonneg _) (by positivity))
-
 /-- The operator norm of the differential `mvfderiv I f` of a map `f` into a normed space is
 uniformly bounded on a compact set on which `f` is `C¹` at every point, for a continuous Riemannian
 metric on the source. The norm of the target need not come from an inner product. -/
 theorem IsCompact.exists_pos_bound_norm_mvfderiv {f : M → F} {K : Set M}
     (hK : IsCompact K) (hf : ∀ x ∈ K, ContMDiffAt I 𝓘(ℝ, F) 1 f x) :
     ∃ C > 0, ∀ x ∈ K, ‖mvfderiv I f x‖ ≤ C := by
-  obtain ⟨C, hC⟩ := hK.exists_forall_of_forall_exists_eventually (r := (· ≤ ·))
-    (p := fun C x ↦ ‖mvfderiv I f x‖ ≤ C) (fun _ _ hab _ h ↦ h.trans hab)
-    (fun x hx ↦ (hf x hx).exists_eventually_norm_mvfderiv_le.imp fun _ h ↦
-      h.filter_mono nhdsWithin_le_nhds)
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn fun x hx ↦
+    (hf x hx).continuousAt_norm_mvfderiv.continuousWithinAt
   exact ⟨max C 1, zero_lt_one.trans_le (le_max_right _ _),
-    fun x hx ↦ (hC x hx).trans (le_max_left _ _)⟩
+    fun x hx ↦ (Real.le_norm_self _).trans ((hC x hx).trans (le_max_left _ _))⟩
 
 /-- The differential of the extended chart at `y` is uniformly bounded on the part of its source
 that it maps into a compact subset `K` of its target, for a continuous Riemannian metric on `M`. -/
