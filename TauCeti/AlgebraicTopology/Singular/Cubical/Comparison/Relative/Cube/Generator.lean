@@ -775,7 +775,7 @@ private lemma cubeCoordinateValue_eq : cubeCoordinateValue k n =
 private theorem cubeCoordinateValue_succ :
     cubeCoordinateValue k (n + 1) = cubeCoordinateValue k n := by
   rw [cubeCoordinateValue_eq, cubeCoordinateValue_eq, reducedSingularHomologySphereIso_succ,
-    Preadditive.smul_iso_hom, Iso.trans_hom, ModuleCat.negOnePow_units_smul_hom_apply,
+    Preadditive.smul_iso_hom, Iso.trans_hom, ModuleCat.neg_one_pow_units_smul_apply,
     ModuleCat.comp_apply]
   let β := (reducedSingularHomologySphereIso (Coeff k) (stdBasis (n + 2)).orthogonalLast).hom
   have hrec := congrArg β (reduced_cube_recurrence k n)
