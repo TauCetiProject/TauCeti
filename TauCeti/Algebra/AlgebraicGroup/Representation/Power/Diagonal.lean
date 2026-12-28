@@ -27,6 +27,8 @@ the comparisons.
 
 * `TauCeti.PowerRep.diagonal`: the restriction of representations of `G^I` to the diagonal, with
   the comparisons `TauCeti.PowerRep.diagonalUnit` and `TauCeti.PowerRep.diagonalComp`.
+* `TauCeti.PowerRep.diagonalExternalTensorIso`: the restriction of an external tensor product to the
+  diagonal is the tensor product of the restrictions.
 * `TauCeti.DiagonalRepAction`: an `R`-linear monoidal functor on the representations of `G`, with
   actions of the powers of `Γ` on its values at restrictions to the diagonal.
 * `TauCeti.DiagonalRepAction.toPowerRepAction`: the coherent action of the powers.
@@ -54,6 +56,7 @@ the comparisons.
 public section
 
 open CategoryTheory MonoidalCategory CommHopfAlgCat Functor.LaxMonoidal Functor.OplaxMonoidal
+open scoped TensorProduct
 
 universe u v w x
 
@@ -154,6 +157,62 @@ theorem diagonalComp_unit_hom_app (V : PowerRep R H I) :
   rw [diagonalComp_def, diagonalUnit_def]
   -- `Functor.comp_obj` and `Functor.id_obj` identify the object of the identity in `h`.
   exact h.trans (Category.comp_id _)
+
+variable {R H}
+
+/-- The restriction of an external tensor product to the diagonal is the tensor product of the
+restrictions of the two factors. -/
+noncomputable def diagonalExternalTensorIso (V : PowerRep R H I) (W : PowerRep R H J) :
+    (diagonal R H (I ⊕ J)).obj (externalTensor V W) ≅
+      (diagonal R H I).obj V ⊗ (diagonal R H J).obj W :=
+  -- The composite of an inclusion with the map `I ⊕ J → Unit` is the map to `Unit`, by definition.
+  (Functor.Monoidal.μIso (diagonal R H (I ⊕ J)) _ _).symm ≪≫
+    ((diagonalComp R H Sum.inl).app V ⊗ᵢ (diagonalComp R H Sum.inr).app W)
+
+/-- The comparison `diagonalExternalTensorIso` is the inverse tensor map of the restriction to the
+diagonal, followed by the comparisons for the two inclusions. -/
+theorem diagonalExternalTensorIso_hom (V : PowerRep R H I) (W : PowerRep R H J) :
+    (diagonalExternalTensorIso V W).hom = δ (diagonal R H (I ⊕ J)) _ _ ≫
+      ((diagonalComp R H Sum.inl).hom.app V ⊗ₘ (diagonalComp R H Sum.inr).hom.app W) :=
+  (rfl)
+
+/-- The comparison `diagonalExternalTensorIso` is the identity on the tensor product of the
+modules. -/
+@[simp]
+theorem diagonalExternalTensorIso_hom_toLinearMap (V : PowerRep R H I) (W : PowerRep R H J) :
+    (diagonalExternalTensorIso V W).hom.hom.hom.toLinearMap = LinearMap.id := by
+  have hf (v : V.obj) :
+      ((diagonalComp R H (Sum.inl : I → I ⊕ J)).hom.app V).hom.hom.toLinearMap v = v :=
+    LinearMap.congr_fun (diagonalComp_hom_app_toLinearMap R H (Sum.inl : I → I ⊕ J) V) v
+  have hg (w : W.obj) :
+      ((diagonalComp R H (Sum.inr : J → I ⊕ J)).hom.app W).hom.hom.toLinearMap w = w :=
+    LinearMap.congr_fun (diagonalComp_hom_app_toLinearMap R H (Sum.inr : J → I ⊕ J) W) w
+  have hfg : ((diagonalComp R H (Sum.inl : I → I ⊕ J)).hom.app V ⊗ₘ
+      (diagonalComp R H (Sum.inr : J → I ⊕ J)).hom.app W).hom.hom.toLinearMap = LinearMap.id :=
+    TensorProduct.ext' fun (v : V.obj) (w : W.obj) ↦
+      (FGComoduleCat.tensorHom_tmul ((diagonalComp R H (Sum.inl : I → I ⊕ J)).hom.app V).hom
+        ((diagonalComp R H (Sum.inr : J → I ⊕ J)).hom.app W).hom v w).trans
+          (congrArg₂ (TensorProduct.tmul R) (hf v) (hg w))
+  have hδ : (δ (diagonal R H (I ⊕ J)) ((repPullbackProjective R H Sum.inl).obj V)
+      ((repPullbackProjective R H Sum.inr).obj W)).hom.hom.toLinearMap = LinearMap.id := by
+    rw [repPullbackProjective_δ_hom]
+    exact repPullback_δ_toLinearMap R H _ _ _
+  rw [diagonalExternalTensorIso_hom]
+  -- The restrictions keep the modules, by definition, so `hδ` and `hfg` are about `V ⊗ W`.
+  refine LinearMap.ext fun (x : V.obj ⊗[R] W.obj) ↦ ?_
+  exact (congrArg ((diagonalComp R H (Sum.inl : I → I ⊕ J)).hom.app V ⊗ₘ
+    (diagonalComp R H (Sum.inr : J → I ⊕ J)).hom.app W).hom.hom.toLinearMap
+      (LinearMap.congr_fun hδ x)).trans (LinearMap.congr_fun hfg x)
+
+/-- The inverse of `diagonalExternalTensorIso` is the identity on the tensor product of the
+modules. -/
+@[simp]
+theorem diagonalExternalTensorIso_inv_toLinearMap (V : PowerRep R H I) (W : PowerRep R H J) :
+    (diagonalExternalTensorIso V W).inv.hom.hom.toLinearMap = LinearMap.id := by
+  have h := congrArg (·.hom.hom.toLinearMap) (diagonalExternalTensorIso V W).inv_hom_id
+  exact LinearMap.ext fun (x : V.obj ⊗[R] W.obj) ↦
+    (LinearMap.congr_fun (diagonalExternalTensorIso_hom_toLinearMap V W) _).symm.trans
+      (LinearMap.congr_fun h x)
 
 end PowerRep
 
@@ -477,6 +536,73 @@ theorem μ_comp_diagonalIso_hom (V W : PowerRep R H I) :
   simp only [diagonalIso_hom]
   -- `Functor.comp_obj` and `Action.res_obj_V` identify the objects of `h` with those of the goal.
   exact h
+
+/-- `diagonalIso` is compatible with the inverse unit maps. -/
+theorem diagonalIso_hom_comp_η :
+    (T.diagonalIso (𝟙_ (PowerRep R H I))).hom ≫ (η (T.functor I)).hom =
+      (η (PowerRep.diagonal R H I ⋙ T.functor Unit)).hom := by
+  have h := congrArg Action.Hom.hom
+    (NatTrans.IsMonoidal.app_comp_η (T.pullbackIso fun _ : I ↦ ()).hom)
+  rw [Action.comp_hom, Functor.OplaxMonoidal.comp_η (T.functor I), Action.comp_hom,
+    Action.res_η_hom, Action.res_map_hom] at h
+  rw [diagonalIso_hom]
+  -- `Functor.comp_obj` and `Action.res_obj_V` identify the objects of `h` with those of the goal.
+  exact (congrArg (_ ≫ ·) (Category.comp_id _)).symm.trans h
+
+/-- `diagonalIso` is compatible with the inverse tensor maps. -/
+theorem diagonalIso_hom_comp_δ (V W : PowerRep R H I) :
+    (T.diagonalIso (V ⊗ W)).hom ≫ (δ (T.functor I) V W).hom =
+      (δ (PowerRep.diagonal R H I ⋙ T.functor Unit) V W).hom ≫
+        ((T.diagonalIso V).hom ⊗ₘ (T.diagonalIso W).hom) := by
+  have h := congrArg Action.Hom.hom (NatTrans.IsMonoidal.δ_comp_tensorHom_app
+    (T.pullbackIso fun _ : I ↦ ()).hom V W)
+  rw [Action.comp_hom, Action.comp_hom, Functor.OplaxMonoidal.comp_δ (T.functor I),
+    Action.comp_hom, Action.res_δ_hom, Action.res_map_hom, Action.tensorHom_hom] at h
+  simp only [diagonalIso_hom]
+  -- `Functor.comp_obj` and `Action.res_obj_V` identify the objects of `h` with those of the goal.
+  exact (congrArg (_ ≫ ·) (Category.comp_id _)).symm.trans h.symm
+
+/-- The value of the functor for one point at `PowerRep.diagonalExternalTensorIso` is compatible
+with `externalTensorIso`: the restriction to the diagonal of the external tensor product has the
+tensor product of the values at `V` and `W` as its value. -/
+theorem map_diagonalExternalTensorIso_hom_comp_δ (V : PowerRep R H I) (W : PowerRep R H J) :
+    ((T.functor Unit).map (PowerRep.diagonalExternalTensorIso V W).hom).hom ≫
+        (δ (T.functor Unit) _ _).hom ≫ ((T.diagonalIso V).hom ⊗ₘ (T.diagonalIso W).hom) =
+      (T.diagonalIso (PowerRep.externalTensor V W)).hom ≫ (T.externalTensorIso V W).hom.hom := by
+  have h1 := congrArg Action.Hom.hom (δ_natural (T.functor Unit)
+    ((PowerRep.diagonalComp R H (Sum.inl : I → I ⊕ J)).hom.app V)
+    ((PowerRep.diagonalComp R H (Sum.inr : J → I ⊕ J)).hom.app W))
+  rw [Action.comp_hom, Action.comp_hom, Action.tensorHom_hom] at h1
+  have h2 := T.diagonalIso_hom_comp_δ ((repPullbackProjective R H (Sum.inl : I → I ⊕ J)).obj V)
+    ((repPullbackProjective R H (Sum.inr : J → I ⊕ J)).obj W)
+  rw [Functor.OplaxMonoidal.comp_δ, Action.comp_hom] at h2
+  have h3 := tensorHom_comp_tensorHom
+    ((T.functor Unit).map ((PowerRep.diagonalComp R H (Sum.inl : I → I ⊕ J)).hom.app V)).hom
+    ((T.functor Unit).map ((PowerRep.diagonalComp R H (Sum.inr : J → I ⊕ J)).hom.app W)).hom
+    (T.diagonalIso V).hom (T.diagonalIso W).hom
+  rw [T.map_diagonalComp_comp_diagonalIso_hom, T.map_diagonalComp_comp_diagonalIso_hom] at h3
+  rw [externalTensorIso_hom_hom, PowerRep.diagonalExternalTensorIso_hom, Functor.map_comp,
+    Action.comp_hom, Category.assoc]
+  refine (congrArg (_ ≫ ·) (((reassoc_of% h1) _).symm.trans (congrArg (_ ≫ ·)
+    (h3.trans (tensorHom_comp_tensorHom _ _ _ _).symm)))).trans ?_
+  exact (reassoc_of% h2.symm) _
+
+/-- `diagonalIso` takes the action of `γ : Γ` on the one leg to the action of the constant tuple. -/
+theorem ρ_const_comp_diagonalIso_hom (V : PowerRep R H I) (γ : Γ) :
+    (((T.functor Unit).obj ((PowerRep.diagonal R H I).obj V)).ρ fun _ ↦ γ).asHom ≫
+        (T.diagonalIso V).hom =
+      (T.diagonalIso V).hom ≫ (((T.functor I).obj V).ρ fun _ ↦ γ).asHom := by
+  rw [diagonalIso_hom]
+  exact T.ρ_comp_pullbackIso_hom (fun _ : I ↦ ()) V fun _ ↦ γ
+
+/-- The inverse of `diagonalIso` takes the action of a constant tuple to the action on the one
+leg. -/
+theorem ρ_const_comp_diagonalIso_inv (V : PowerRep R H I) (γ : Γ) :
+    (((T.functor I).obj V).ρ fun _ ↦ γ).asHom ≫ (T.diagonalIso V).inv =
+      (T.diagonalIso V).inv ≫
+        (((T.functor Unit).obj ((PowerRep.diagonal R H I).obj V)).ρ fun _ ↦ γ).asHom := by
+  rw [diagonalIso_inv]
+  exact T.ρ_comp_pullbackIso_inv (fun _ : I ↦ ()) V fun _ ↦ γ
 
 /-- The action of `I → Γ` on the value of the functor for one point at the restriction of `V` to the
 diagonal: the action on the value of the functor for `I` at `V`, transported along `diagonalIso`. -/
