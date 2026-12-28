@@ -39,8 +39,8 @@ unless one is a basic open of the other.
 
 * `TauCeti.AffineModuleData.res_self`: the restriction map from an affine open to itself is the
   identity.
-* `TauCeti.AffineModuleData.sectionsEquiv_map`: the identification `sectionsEquiv` of the sections is
-  compatible with restriction to basic opens.
+* `TauCeti.AffineModuleData.sectionsEquiv_map`: `sectionsEquiv` is compatible with restriction to
+  basic opens.
 * `TauCeti.AffineModuleData.sectionsEquiv_map_eq_iff`: restriction between any two affine opens
   `V ⊆ U` is determined by the restriction maps to the common basic opens of `U` and `V`.
 * `TauCeti.AffineModuleData.isQuasicoherent_sheaf`: the module is quasi-coherent.

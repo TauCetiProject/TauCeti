@@ -119,7 +119,8 @@ theorem reducedLatticeMap_reducedLatticeMap {φ : A →+* A'} {ψ : A' →+* A''
     (h : Λ.awayNatCastBaseChange (WittVector.map φ) = Λ')
     (h' : Λ'.awayNatCastBaseChange (WittVector.map ψ) = Λ'') (z : ReducedLattice Λ) :
     reducedLatticeMap ψ h' (reducedLatticeMap φ h z) =
-      reducedLatticeMap χ (by rw [hχ, WittVector.map_comp, awayNatCastBaseChange_comp, h, h']) z := by
+      reducedLatticeMap χ
+        (by rw [hχ, WittVector.map_comp, awayNatCastBaseChange_comp, h, h']) z := by
   have : RingHomCompTriple φ ψ χ := ⟨hχ.symm⟩
   have : RingHomCompTriple (WittVector.map φ) (WittVector.map ψ) (WittVector.map (p := p) χ) :=
     ⟨by rw [hχ, WittVector.map_comp]⟩
