@@ -60,8 +60,9 @@ solve Bessel's equation `z² w′′ + z w′ + (z² − ν²) w = 0` (DLMF 10.2
   p. 113.
 
 The statements are adapted from the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>),
-file `DLMF/Bessel/Basic/WeberAndHankel.lean` (`hasDerivAt_hankelH1`, `hasDerivAt_hankelH2`,
-`wronskian_hankelH1_hankelH2`).
+files `DLMF/Bessel/Basic/WeberAndHankel.lean` (`hasDerivAt_hankelH1`, `hasDerivAt_hankelH2`,
+`wronskian_hankelH1_hankelH2`) and `DLMF/Bessel/Basic/SecondKind.lean` (reflection formulas
+`hankelH1_neg`, `hankelH2_neg`).
 -/
 
 public section
