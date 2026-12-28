@@ -16,6 +16,7 @@ import TauCeti.Analysis.Analytic.DilationEquation.Linear
 import TauCeti.Analysis.ODE.RungeKutta.Stability.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Exp.ExponentialPolynomial
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse

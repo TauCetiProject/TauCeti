@@ -7,8 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import TauCeti.Analysis.ODE.RungeKutta.Stability.Function
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
-import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 
 /-!
 # The numerator and denominator of the stability function
@@ -171,10 +171,7 @@ theorem stabilityFunction_of_eval_stabDen_eq_zero {z : ℂ} (hz : T.stabDen.eval
 
 /-- A nilpotent stage matrix gives the constant denominator `1`. -/
 theorem stabDen_eq_one_of_isNilpotent (hA : IsNilpotent T.A) : T.stabDen = 1 := by
-  have hM : IsNilpotent (T.A.map ((↑) : ℝ → ℂ)) := hA.map Complex.ofRealHom.mapMatrix
-  obtain ⟨c, _, hc⟩ := Polynomial.isUnit_iff.mp (isUnit_charpolyRev_of_isNilpotent hM)
-  have hc1 : c = 1 := by simpa using congrArg (eval 0) hc
-  rw [stabDen_def, ← hc, hc1, map_one]
+  rw [stabDen_eq_map_charpolyRev, Matrix.charpolyRev_eq_one_of_isNilpotent hA, Polynomial.map_one]
 
 /-- With constant denominator `1`, the stability function is the polynomial `stabNum`. -/
 theorem stabilityFunction_eq_eval_stabNum_of_stabDen_eq_one (h : T.stabDen = 1) (z : ℂ) :
