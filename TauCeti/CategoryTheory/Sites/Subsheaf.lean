@@ -44,6 +44,18 @@ Passing to the image of a sheaf morphism preserves its kernel pair.
   consists of the maps `f` such that the range of `S.map f` lies in `U T x`.
 * `CategoryTheory.Subfunctor.isSheaf_ofEqUniv`: the subfunctor is a subsheaf when `F` is a sheaf
   and the covering sieves are jointly surjective after applying `S`.
+
+For a presheaf with natural evaluations on points, `CategoryTheory.Subfunctor.sectionsInSubset`
+restricts to sections whose evaluations land in a fixed subset. If the presheaf is a sheaf and
+covering sieves are jointly surjective on points,
+`CategoryTheory.Subfunctor.isSheaf_sectionsInSubset`
+shows that this restriction is a sheaf. The equivalence
+`CategoryTheory.Subfunctor.sectionsInSubsetHomEquiv` describes maps into the restriction
+without any sheaf hypothesis. The membership test is
+`CategoryTheory.Subfunctor.mem_sectionsInSubset_iff`. The two directions are described by
+`CategoryTheory.Subfunctor.sectionsInSubsetHomEquiv_apply_coe` and
+`CategoryTheory.Subfunctor.sectionsInSubsetHomEquiv_symm_apply_ι`.
+
 -/
 
 public section
@@ -164,6 +176,70 @@ theorem isSheaf_ofEqUniv {J : GrothendieckTopology C} (hF : Presieve.IsSheaf J F
   exact (mem_sieveOfSection_ofEqUniv_iff U hU x f).mp hf ⟨q, rfl⟩
 
 end OfEqUniv
+
+section SectionsInSubset
+
+universe z
+
+variable {S : C ⥤ Type t} {Z : Type z}
+  (e : ∀ T : Cᵒᵖ, F.obj T → S.obj (unop T) → Z)
+  (he : ∀ {T T' : Cᵒᵖ} (f : T ⟶ T') (x : F.obj T),
+    e T' (F.map f x) = e T x ∘ S.map f.unop)
+  (D : Set Z)
+
+include he in
+private theorem sectionsInSubset_preimage {T T' : Cᵒᵖ} (f : T ⟶ T') (x : F.obj T) :
+    e T' (F.map f x) ⁻¹' D = S.map f.unop ⁻¹' (e T x ⁻¹' D) := by
+  rw [he f x, Set.preimage_comp]
+
+/-- For evaluations `e` compatible with restriction by `he`, the subfunctor of sections
+whose image lies in `D`. -/
+def sectionsInSubset : Subfunctor F :=
+  ofEqUniv (fun T x ↦ e T x ⁻¹' D) (sectionsInSubset_preimage e he D)
+
+/-- For evaluations compatible with restriction, a section belongs to the subfunctor
+exactly when its image lies in `D`. -/
+@[simp]
+theorem mem_sectionsInSubset_iff {T : Cᵒᵖ} {x : F.obj T} :
+    x ∈ (sectionsInSubset e he D).obj T ↔ Set.range (e T x) ⊆ D := by
+  exact (mem_ofEqUniv_iff _ (sectionsInSubset_preimage e he D)).trans
+    Set.preimage_eq_univ_iff
+
+/-- For evaluations compatible with restriction, if `F` is a sheaf and covering sieves
+are jointly surjective under `S`, sections with image in `D` form a sheaf. -/
+theorem isSheaf_sectionsInSubset {J : GrothendieckTopology C} (hF : Presieve.IsSheaf J F)
+    (hS : ∀ {T : C} {R : Sieve T}, R ∈ J T →
+      R.arrows ∈ Types.jointlySurjectivePrecoverage.comap S T) :
+    Presieve.IsSheaf J (sectionsInSubset e he D).toFunctor := by
+  exact isSheaf_ofEqUniv _ (sectionsInSubset_preimage e he D) hF hS
+
+/-- For evaluations compatible with restriction, maps to the subfunctor correspond to maps
+to `F` whose values all have image in `D`. -/
+def sectionsInSubsetHomEquiv (X : Cᵒᵖ ⥤ Type w) :
+    (X ⟶ (sectionsInSubset e he D).toFunctor) ≃
+      {g : X ⟶ F // ∀ T (x : X.obj T), Set.range (e T (g.app T x)) ⊆ D} :=
+  (homEquiv X (sectionsInSubset e he D)).trans (Equiv.subtypeEquivRight fun g ↦ by
+    rw [le_def]
+    exact forall_congr' fun T ↦ Set.range_subset_iff.trans
+      (forall_congr' fun x ↦ mem_sectionsInSubset_iff e he D))
+
+/-- For evaluations compatible with restriction, the forward map is composition with
+the inclusion. -/
+@[simp]
+theorem sectionsInSubsetHomEquiv_apply_coe {X : Cᵒᵖ ⥤ Type w}
+    (g : X ⟶ (sectionsInSubset e he D).toFunctor) :
+    (sectionsInSubsetHomEquiv e he D X g).val = g ≫ (sectionsInSubset e he D).ι :=
+  homEquiv_apply_coe g
+
+/-- For evaluations compatible with restriction, the inverse gives the unique map whose
+composite with the inclusion is the given map. -/
+@[reassoc (attr := simp)]
+theorem sectionsInSubsetHomEquiv_symm_apply_ι {X : Cᵒᵖ ⥤ Type w}
+    (g : {g : X ⟶ F // ∀ T (x : X.obj T), Set.range (e T (g.app T x)) ⊆ D}) :
+    (sectionsInSubsetHomEquiv e he D X).symm g ≫ (sectionsInSubset e he D).ι = g.val := by
+  rw [← sectionsInSubsetHomEquiv_apply_coe, Equiv.apply_symm_apply]
+
+end SectionsInSubset
 
 end CategoryTheory.Subfunctor
 

@@ -8,9 +8,8 @@ module
 public import TauCeti.Topology.Algebra.GroupAction.Convergence.Conical
 public import TauCeti.Topology.Algebra.GroupAction.Parabolic
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
-public import Mathlib.GroupTheory.Finiteness
+public import TauCeti.GroupTheory.Finiteness.Members
 public import Mathlib.Topology.Metrizable.Basic
-import Mathlib.GroupTheory.FiniteAbelian.Basic
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.GroupTheory.GroupAction.Hom
 
@@ -33,9 +32,8 @@ every action is a convergence action, and all points are conical.
 * `TauCeti.IsGeometricallyFiniteAction`: geometrically finite convergence actions.
 * `TauCeti.peripheralSubgroups`: the set of peripheral subgroups of an action. For an action by
   homeomorphisms it is closed under conjugation (`TauCeti.conj_smul_mem_peripheralSubgroups_iff`).
-* `TauCeti.HasFinitelyGeneratedPeripherals`: the condition that all peripheral subgroups are
-  finitely generated. It holds for finitely generated commutative groups
-  (`TauCeti.hasFinitelyGeneratedPeripherals_of_commGroup`).
+* `TauCeti.hasFinitelyGeneratedMembers_peripheralSubgroups_iff`: the peripheral subgroups are
+  finitely generated if and only if the stabilizers of the bounded parabolic points are.
 * `TauCeti.IsGeometricallyFiniteAction.of_forall_isConicalPoint`: convergence actions by
   homeomorphisms on compact metrizable spaces with at least three points, all of whose points are
   conical, are geometrically finite. Blayac and Viaggi call such actions uniform.
@@ -111,27 +109,13 @@ theorem infinite_of_mem_peripheralSubgroups {P : Subgroup G} (hP : P ∈ periphe
   obtain ⟨p, hp, rfl⟩ := hP
   exact hp.isParabolicPoint.infinite_stabilizer.to_subtype
 
-/-- An action has finitely generated peripherals if each of its peripheral subgroups is finitely
-generated. -/
-def HasFinitelyGeneratedPeripherals (G Y : Type*) [Group G] [MulAction G Y] [TopologicalSpace Y] :
-    Prop :=
-  ∀ P ∈ peripheralSubgroups G Y, IsMulFG P
-
-/-- The defining characterization of an action with finitely generated peripherals. -/
-theorem hasFinitelyGeneratedPeripherals_def :
-    HasFinitelyGeneratedPeripherals G Y ↔ ∀ P ∈ peripheralSubgroups G Y, IsMulFG P :=
-  Iff.rfl
-
 /-- The peripheral subgroups are finitely generated exactly when the stabilizers of the bounded
 parabolic points are. -/
-theorem hasFinitelyGeneratedPeripherals_iff : HasFinitelyGeneratedPeripherals G Y ↔
-    ∀ p : Y, IsBoundedParabolicPoint G p → IsMulFG (stabilizer G p) :=
-  ⟨fun h _ hp ↦ h _ hp.stabilizer_mem_peripheralSubgroups, fun h _ ⟨_, hp, hP⟩ ↦ hP ▸ h _ hp⟩
-
-/-- Every action of a finitely generated commutative group has finitely generated peripherals. -/
-theorem hasFinitelyGeneratedPeripherals_of_commGroup {G : Type*} [CommGroup G] [IsMulFG G]
-    [MulAction G Y] : HasFinitelyGeneratedPeripherals G Y :=
-  fun _ _ ↦ inferInstance
+theorem hasFinitelyGeneratedMembers_peripheralSubgroups_iff :
+    (peripheralSubgroups G Y).HasFinitelyGeneratedMembers ↔
+      ∀ p : Y, IsBoundedParabolicPoint G p → IsMulFG (stabilizer G p) :=
+  hasFinitelyGeneratedMembers_iff.trans
+    ⟨fun h _ hp ↦ h _ hp.stabilizer_mem_peripheralSubgroups, fun h _ ⟨_, hp, hP⟩ ↦ hP ▸ h _ hp⟩
 
 section Transfer
 
@@ -149,14 +133,24 @@ theorem map_mem_peripheralSubgroups_iff (φ : G ≃* H) (e : Y ≃ₜ Z)
   simp only [mem_peripheralSubgroups_iff, e.surjective.exists, hstab,
     isBoundedParabolicPoint_congr φ e he, hinj.eq_iff]
 
-/-- Having finitely generated peripherals is invariant under homeomorphisms that are equivariant
-along an isomorphism of the acting groups. -/
-theorem hasFinitelyGeneratedPeripherals_congr (φ : G ≃* H) (e : Y ≃ₜ Z)
+/-- A homeomorphism that is equivariant along an isomorphism of the acting groups maps the set of
+peripheral subgroups onto the set of peripheral subgroups. -/
+theorem _root_.MulEquiv.peripheralSubgroups_eq_image_map (φ : G ≃* H) (e : Y ≃ₜ Z)
     (he : ∀ (g : G) (y : Y), e (g • y) = φ g • e y) :
-    HasFinitelyGeneratedPeripherals G Y ↔ HasFinitelyGeneratedPeripherals H Z := by
-  have hφ : Surjective (Subgroup.map φ.toMonoidHom) := φ.mapSubgroup.surjective
-  simp only [HasFinitelyGeneratedPeripherals, hφ.forall, map_mem_peripheralSubgroups_iff φ e he]
-  exact forall₂_congr fun P _ ↦ isMulFG_congr (φ.subgroupMap P)
+    peripheralSubgroups H Z = Subgroup.map (φ : G →* H) '' peripheralSubgroups G Y := by
+  ext Q
+  obtain ⟨P, rfl⟩ := φ.mapSubgroup.surjective Q
+  rw [MulEquiv.coe_mapSubgroup, map_mem_peripheralSubgroups_iff φ e he, MulEquiv.toMonoidHom_eq_coe,
+    (Subgroup.map_injective φ.injective).mem_set_image]
+
+/-- That the peripheral subgroups are finitely generated is invariant under homeomorphisms that are
+equivariant along an isomorphism of the acting groups. -/
+theorem _root_.MulEquiv.hasFinitelyGeneratedMembers_peripheralSubgroups_congr (φ : G ≃* H)
+    (e : Y ≃ₜ Z) (he : ∀ (g : G) (y : Y), e (g • y) = φ g • e y) :
+    (peripheralSubgroups G Y).HasFinitelyGeneratedMembers ↔
+      (peripheralSubgroups H Z).HasFinitelyGeneratedMembers := by
+  rw [φ.peripheralSubgroups_eq_image_map e he,
+    MonoidHom.hasFinitelyGeneratedMembers_image_map_iff _ φ.injective]
 
 /-- A homeomorphism that is equivariant along an isomorphism of the acting groups carries a
 geometrically finite action to a geometrically finite action. -/

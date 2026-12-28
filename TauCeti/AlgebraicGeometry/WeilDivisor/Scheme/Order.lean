@@ -37,6 +37,9 @@ A rational function that restricts to a unit on an affine open has order zero th
 A function regular on `U` has no poles there, so its order at every point of `U` is nonnegative
 (`Scheme.ord_germToFunctionField_nonneg`). On an element of the local ring at a codimension-one
 point, the order is the length `Ring.ord` of its quotient (`Scheme.ord_algebraMap_stalk`).
+For a morphism `i : V ⟶ X` whose stalk map at a point is surjective, such as a closed immersion, the
+order at that point of the pullback of a germ on `X` is computed in the quotient of the local ring
+of `X` by the kernel of the stalk map (`AlgebraicGeometry.Scheme.Hom.ord_algebraMap_stalkMap`).
 More generally, at a codimension-one generization `η`
 of a point `x`, the order of a germ at `x` is the `Ring.ord` of its image in `𝒪_{X,η}`
 (`Scheme.ord_algebraMap_stalk_of_specializes`), and in particular it is nonnegative
@@ -163,6 +166,22 @@ theorem ord_algebraMap_stalk {x : X} (hx : Order.coheight x = 1)
   rw [X.ord_eq_iff hx hne, ← hn, ENat.toNat_natCast]
   simp only [_root_.AlgebraicGeometry.Scheme.ordHom]
   rw [Ring.ordFrac_eq_ord _, Ring.ordMonoidWithZeroHom_eq_coe _ hnz hn.symm]
+
+/-- For a morphism `i : V ⟶ X` and a point `w` of `V` of codimension one at which the stalk map of
+`i` is surjective, for instance if `i` is a closed immersion, the order at `w` of the pullback of a
+germ `c` at `i w` is the order of vanishing `Ring.ord` of the class of `c` in the quotient of
+`𝒪_{X,i w}` by the kernel of the stalk map, which is the local ring of `V` at `w`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.ord_algebraMap_stalkMap {V X : Scheme.{u}}
+    [IsIntegral V] [IsLocallyNoetherian V] (i : V ⟶ X) {w : V}
+    (hs : Function.Surjective (i.stalkMap w)) (hw : Order.coheight w = 1)
+    {P : Ideal (X.presheaf.stalk (i w))} (hP : RingHom.ker (i.stalkMap w).hom = P)
+    (c : X.presheaf.stalk (i w)) :
+    V.ord (algebraMap _ V.functionField (i.stalkMap w c)) w =
+      (Ring.ord (X.presheaf.stalk (i w) ⧸ P) (Ideal.Quotient.mk P c)).toNat := by
+  subst hP
+  rw [ord_algebraMap_stalk hw, ← TauCeti.Ring.ord_ringEquiv
+    (RingHom.quotientKerEquivOfSurjective hs),
+    RingHom.quotientKerEquivOfSurjective_apply_mk]
 
 /-- At a codimension-one generization `η` of `x`, the order of a germ at `x` is the order of
 vanishing `Ring.ord` of its image in the one-dimensional local ring `𝒪_{X,η}`. -/

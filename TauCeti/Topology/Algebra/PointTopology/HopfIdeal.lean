@@ -72,9 +72,12 @@ theorem coe_quotientPointsSubgroupContinuousMulEquiv_apply
       quotientPointsHom H I (CommAlgCat.of R A) x :=
   congrArg Subtype.val (ContinuousMonoidHom.equivRangeOfIsEmbedding_apply _ _ x)
 
+-- Index the coercion by the continuous equivalence, as for the evaluation rule above.
 /-- Forgetting the topology recovers the component of the algebraic isomorphism. -/
+@[simp]
 theorem quotientPointsSubgroupContinuousMulEquiv_toMulEquiv :
-    (quotientPointsSubgroupContinuousMulEquiv A H I).toMulEquiv =
+    MulEquivClass.toMulEquiv (F := no_index _) (α := no_index _) (β := no_index _)
+      (quotientPointsSubgroupContinuousMulEquiv A H I) =
       (quotientPointsSubgroupIso H I (CommAlgCat.of R A)).groupIsoToMulEquiv := by
   refine MulEquiv.ext fun x ↦ ?_
   change quotientPointsSubgroupContinuousMulEquiv A H I x =
@@ -89,7 +92,7 @@ theorem quotientPointsSubgroupContinuousMulEquiv_symm_apply
       liftQuotientPoint H I (CommAlgCat.of R A) g
         ((mem_quotientPointsSubgroup_iff H I (CommAlgCat.of R A) g).mp g.property) := by
   change (quotientPointsSubgroupContinuousMulEquiv A H I).toMulEquiv.symm g = _
-  rw [quotientPointsSubgroupContinuousMulEquiv_toMulEquiv]
+  rw [ContinuousMulEquiv.toMulEquiv_eq_coe, quotientPointsSubgroupContinuousMulEquiv_toMulEquiv]
   exact quotientPointsSubgroupIso_inv_apply H I (CommAlgCat.of R A) g
 
 -- Again index by the equivalence, for both bundled and unbundled Hopf algebras.
