@@ -27,15 +27,6 @@ namespace Complex
 
 open scoped ComplexConjugate Real
 
-/-- A quotient of powers lies in the slit plane if the difference of the scaled principal
-arguments lies strictly between `-π` and `π`. -/
-theorem pow_div_pow_mem_slitPlane_of_abs_arg_sub_lt {p q : ℂ} {m n : ℕ} (hp : p ≠ 0)
-    (hq : q ≠ 0) (h : |m * p.arg - n * q.arg| < π) : p ^ m / q ^ n ∈ slitPlane := by
-  have he : exp (m • log p - n • log q) = p ^ m / q ^ n := by
-    simp only [exp_sub, exp_nsmul, exp_log hp, exp_log hq]
-  rw [← he]
-  exact exp_mem_slitPlane_of_abs_im_lt (by simpa [log_im] using h)
-
 /-- The open sector of half-angle `π/3` excludes the origin. -/
 theorem abs_im_lt_sqrt_three_mul_re_iff {t : ℂ} :
     |t.im| < √3 * t.re ↔ t ≠ 0 ∧ |t.arg| < π / 3 := by
@@ -136,12 +127,16 @@ theorem mem_ramanujanLens_iff_ne_zero_and_abs_arg_lt {z : ℂ} :
   · exact iff_of_false (fun h => one_add_two_mul_ne_zero_of_mem_ramanujanLens h hd)
       (by simp [hd])
   have hn := normSq_pos.mpr hd
-  rw [mem_ramanujanLens_iff, ← abs_im_lt_sqrt_three_mul_re_iff, div_im, div_re,
-    ← sub_div, ← add_div, abs_div, abs_of_pos hn, ← mul_div_assoc, div_lt_div_iff_of_pos_right hn]
-  simp only [sub_im, sub_re, add_re, add_im, mul_re, mul_im, one_re, one_im, re_ofNat,
-    im_ofNat, zero_mul, sub_zero, add_zero, zero_add, zero_sub]
-  rw [show -z.im * (1 + 2 * z.re) - (1 - z.re) * (2 * z.im) = -(3 * z.im) by ring,
-    abs_neg, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 3)]
+  have hre : ((1 - z) / (1 + 2 * z)).re =
+      (1 + z.re - 2 * (z.re ^ 2 + z.im ^ 2)) / normSq (1 + 2 * z) := by
+    simp [div_re]
+    ring
+  have him : ((1 - z) / (1 + 2 * z)).im = -(3 * z.im) / normSq (1 + 2 * z) := by
+    simp [div_im]
+    ring
+  rw [mem_ramanujanLens_iff, ← abs_im_lt_sqrt_three_mul_re_iff, hre, him]
+  simp only [abs_div, abs_of_pos hn, abs_neg, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 3),
+    ← mul_div_assoc, div_lt_div_iff_of_pos_right hn]
   have hs : 0 < √3 := by positivity
   rw [← mul_lt_mul_iff_right₀ hs,
     mul_add, ← mul_assoc √3 √3, Real.mul_self_sqrt (by norm_num)]

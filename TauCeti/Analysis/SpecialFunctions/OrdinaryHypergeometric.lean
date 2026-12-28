@@ -633,12 +633,6 @@ open PowerSeries
 
 variable {K : Type*} [Field K] [CharZero K]
 
-/-- If `2a + 2b` is not a nonpositive integer, neither is `a + b + 1/2`: an equation
-`k = -(a + b + 1/2)` would give `2k + 1 = -(2a + 2b)`. -/
-theorem natCast_ne_neg_add_add_half {a b : K}
-    (hab : ∀ k : ℕ, (k : K) ≠ -(2 * a + 2 * b)) (k : ℕ) : (k : K) ≠ -(a + b + 1 / 2) := fun h ↦
-  hab (2 * k + 1) (by push_cast; linear_combination 2 * h)
-
 /-- The Gauss series `F = ∑ (a)ₙ (b)ₙ / ((c)ₙ n!) Xⁿ` satisfies the hypergeometric equation
 written with the Euler operator `θ = X * d⁄dX`, `θ (θ + c - 1) F = X (θ + a) (θ + b) F`, as a
 formal power series, when `c` is not a nonpositive integer. Comparing coefficients, this is the

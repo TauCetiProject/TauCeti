@@ -11,6 +11,7 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.EvalAt
+import TauCeti.Data.Nat.Cast.Field
 
 /-!
 # Clausen's formula

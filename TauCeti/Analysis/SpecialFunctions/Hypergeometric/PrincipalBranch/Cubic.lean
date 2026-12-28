@@ -60,16 +60,6 @@ namespace Complex
 open Filter Set
 open scoped Real Topology
 
-/-- After a continuous substitution fixing zero, the principal branch agrees locally with
-the series for admissible lower parameters. -/
-private theorem gaussHypergeometric_comp_eventuallyEq_ordinaryHypergeometric
-    (a b : ℂ) {c : ℂ} (hc : ∀ k : ℕ, c ≠ -k) {f : ℂ → ℂ}
-    (hf : ContinuousAt f 0) (h0 : f 0 = 0) :
-    (fun z => gaussHypergeometric a b c (f z)) =ᶠ[𝓝 0] fun z => ₂F₁ a b c (f z) := by
-  filter_upwards [hf.preimage_mem_nhds (by rw [h0]; exact Metric.ball_mem_nhds 0 one_pos)]
-    with z hz
-  exact gaussHypergeometric_eq_ordinaryHypergeometric a b hc (mem_ball_zero_iff.mp hz)
-
 /-- **DLMF 15.8.31** for the principal branch: if `4a + 2/3 ∉ {0, −1, −2, …}` and `Re z < 8/9`, then
 `F(3a, 3a + 1/2; 4a + 2/3; z) = (1 − 9z/8)^{−2a} F(a, a + 1/2; 2a + 5/6; 27z²(z − 1)/(9z − 8)²)`,
 with the principal power. -/
@@ -81,12 +71,8 @@ theorem gaussHypergeometric_cubic_15_8_31 {a z : ℂ} (h : ∀ k : ℕ, 4 * a + 
           (27 * z ^ 2 * (z - 1) / (9 * z - 8) ^ 2) := by
   -- The third parameter `2a + 5/6` of the right side is not a nonpositive integer either.
   have ha : ∀ k : ℕ, (k : ℂ) ≠ -(4 * a + 2 / 3) := fun k hk => h k (by rw [hk, neg_neg])
-  have h' : ∀ k : ℕ, 2 * a + 5 / 6 ≠ -k := by
-    have hab : ∀ k : ℕ, (k : ℂ) ≠ -(2 * (2 * a) + 2 * (1 / 3)) := by
-      convert ha using 1
-      ring_nf
-    intro k hk
-    exact TauCeti.natCast_ne_neg_add_add_half hab k (by linear_combination hk)
+  have h' : ∀ k : ℕ, 2 * a + 5 / 6 ≠ -k :=
+    fun k hk => TauCeti.natCast_ne_neg_two_mul_add_five_sixths ha k (neg_eq_iff_eq_neg.mpr hk).symm
   let U : Set ℂ := {w | w.re < 8 / 9}
   have hmem : ∀ {w}, w ∈ U ↔ w.re < 8 / 9 := by simp [U]
   have hU : ∀ w ∈ U, 1 - w ∈ slitPlane ∧ 1 - 9 / 8 * w ∈ slitPlane ∧ 9 * w - 8 ≠ 0 := by
@@ -116,14 +102,19 @@ theorem gaussHypergeometric_cubic_15_8_31 {a z : ℂ} (h : ∀ k : ℕ, 4 * a + 
   -- Near `0` both Gauss functions are given by their series.
   have hcont : ContinuousAt (fun w : ℂ => 27 * w ^ 2 * (w - 1) / (9 * w - 8) ^ 2) 0 := by
     fun_prop (disch := norm_num)
+  have hlim := hcont.tendsto
+  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, zero_mul,
+    zero_div] at hlim
   have hev : gaussHypergeometric (3 * a) (3 * a + 1 / 2) (4 * a + 2 / 3) =ᶠ[𝓝 0]
       fun w => (1 - 9 / 8 * w) ^ (-(2 * a)) * gaussHypergeometric a (a + 1 / 2) (2 * a + 5 / 6)
         (27 * w ^ 2 * (w - 1) / (9 * w - 8) ^ 2) := by
     filter_upwards [TauCeti.ordinaryHypergeometric_cubic_15_8_31_eventuallyEq ha,
-      gaussHypergeometric_comp_eventuallyEq_ordinaryHypergeometric (3 * a) (3 * a + 1 / 2)
-        h (f := fun z => z) continuousAt_id rfl,
-      gaussHypergeometric_comp_eventuallyEq_ordinaryHypergeometric a (a + 1 / 2) h' hcont
-        (by simp)] with w hw h1 h2
+      gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one
+        (3 * a) (3 * a + 1 / 2) h (z := 0) (by simp),
+      (gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one
+        a (a + 1 / 2) h' (z := 0) (by simp)).comp_tendsto
+          hlim] with w hw h1 h2
+    simp only [Function.comp_apply] at h2
     rw [h1, h2, hw]
   have h0 : (0 : ℂ) ∈ U := by norm_num [U]
   exact AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq hL hR
@@ -164,14 +155,18 @@ theorem gaussHypergeometric_ramanujan {z : ℂ}
   -- Near `0` both Gauss functions are given by their series.
   have hcont : ContinuousAt (fun w : ℂ => 1 - ((1 - w) / (1 + 2 * w)) ^ 3) 0 := by
     fun_prop (disch := norm_num)
+  have hlim := hcont.tendsto
+  simp only [sub_zero, mul_zero, add_zero, div_one, one_pow, sub_self] at hlim
   have hev : (fun w => gaussHypergeometric (1 / 3) (2 / 3) 1
       (1 - ((1 - w) / (1 + 2 * w)) ^ 3)) =ᶠ[𝓝 0]
       fun w => (1 + 2 * w) * gaussHypergeometric (1 / 3) (2 / 3) 1 (w ^ 3) := by
+    have hseries := gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one
+      (1 / 3) (2 / 3) h1 (z := 0) (by simp)
     filter_upwards [TauCeti.ordinaryHypergeometric_ramanujan_eventuallyEq,
-      gaussHypergeometric_comp_eventuallyEq_ordinaryHypergeometric (1 / 3) (2 / 3) h1 hcont
-        (by simp),
-      gaussHypergeometric_comp_eventuallyEq_ordinaryHypergeometric (1 / 3) (2 / 3) h1
-        (f := fun w => w ^ 3) (by fun_prop) (by simp)] with w hw hw₁ hw₂
+      hseries.comp_tendsto hlim,
+      hseries.comp_tendsto (show Tendsto (fun w : ℂ => w ^ 3) (𝓝 0) (𝓝 0) by
+        simpa using (tendsto_id (α := ℂ) (x := 𝓝 0)).pow 3)] with w hw hw₁ hw₂
+    simp only [Function.comp_apply] at hw₁ hw₂
     rw [hw₁, hw₂, hw]
   exact AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq hL hR
     ((convex_ball _ _).inter (convex_ball _ _)).isPreconnected h0 hev

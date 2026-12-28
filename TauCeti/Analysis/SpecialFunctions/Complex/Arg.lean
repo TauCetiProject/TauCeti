@@ -725,6 +725,15 @@ theorem exp_mem_slitPlane_of_abs_im_lt {x : ℂ} (hx : |x.im| < π) : exp x ∈ 
   rw [exp_mem_slitPlane, (toIocMod_eq_self _).2 ⟨h₁, by linarith [pi_pos]⟩]
   exact h₂.ne
 
+/-- A quotient of powers lies in the slit plane if the difference of the scaled principal
+arguments lies strictly between `-π` and `π`. -/
+theorem pow_div_pow_mem_slitPlane_of_abs_arg_sub_lt {p q : ℂ} {m n : ℕ} (hp : p ≠ 0)
+    (hq : q ≠ 0) (h : |m * p.arg - n * q.arg| < π) : p ^ m / q ^ n ∈ slitPlane := by
+  have he : exp (m • log p - n • log q) = p ^ m / q ^ n := by
+    simp only [exp_sub, exp_nsmul, exp_log hp, exp_log hq]
+  rw [← he]
+  exact exp_mem_slitPlane_of_abs_im_lt (by simpa [log_im] using h)
+
 /-- **The argument near one on the unit circle.** A unit complex number `z` has
 `|arg z| ≤ (π / 2) ‖z - 1‖`: writing `z = exp (i θ)` with `θ = arg z`, `‖z - 1‖ = 2 |sin (θ / 2)|`
 and Jordan's inequality gives `|θ| / 2 ≤ (π / 2) sin (|θ| / 2)`. -/
