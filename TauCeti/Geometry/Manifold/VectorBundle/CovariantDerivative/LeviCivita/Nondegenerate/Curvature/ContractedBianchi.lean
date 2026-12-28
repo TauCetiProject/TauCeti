@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Einstein
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Divergence
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Derivative.Trace
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.DifferentiatedSymmetries
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Symmetry
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -69,27 +69,13 @@ theorem IsMetricCompatible.apply_derivCurvatureTensor_eq_neg (hcov : g.IsMetricC
     (d u v s t : TangentSpace I x) :
     g x (cov.derivCurvatureTensor covT x d u v s) t =
       -g x s (cov.derivCurvatureTensor covT x d u v t) := by
-  obtain ⟨U, hU, rfl⟩ := exists_contMDiff_section_eq I E ∞ u
-  obtain ⟨W, hW, rfl⟩ := exists_contMDiff_section_eq I E ∞ v
-  obtain ⟨σ, hσ, rfl⟩ := exists_contMDiff_section_eq I E ∞ s
-  obtain ⟨τ, hτ, rfl⟩ := exists_contMDiff_section_eq I E ∞ t
-  have hfun : (fun y ↦ g y (cov.curvatureOperator U W σ y) (τ y)) =
-      fun y ↦ -(g y (σ y) (cov.curvatureOperator U W τ y)) := by
-    funext y
-    rw [← cov.curvatureTensor_apply y hU hW hσ, ← cov.curvatureTensor_apply y hU hW hτ]
-    exact hcov.apply_curvatureTensor_eq_neg hk y _ _ _ _
-  have hd := congrArg (fun f ↦ mvfderiv I f x d) hfun
-  rw [hcov.mvfderiv_eq
-      ((cov.contMDiff_curvatureOperator hU hW hσ).mdifferentiableAt (by simp))
-      (hτ.mdifferentiableAt (by simp)),
-    mvfderiv_fun_neg, _root_.neg_apply (f := mvfderiv I _ x),
-    hcov.mvfderiv_eq (hσ.mdifferentiableAt (by simp))
-      ((cov.contMDiff_curvatureOperator hU hW hτ).mdifferentiableAt (by simp))] at hd
-  rw [← cov.curvatureTensor_apply x hU hW hσ, ← cov.curvatureTensor_apply x hU hW hτ] at hd
-  rw [cov.derivCurvatureTensor_apply covT x d hU hW hσ,
-    cov.derivCurvatureTensor_apply covT x d hU hW hτ]
-  simp only [map_sub, _root_.sub_apply, hcov.apply_curvatureTensor_eq_neg hk] at hd ⊢
-  linarith
+  have hk0 : k ≠ 0 := (zero_lt_two.trans_le hk).ne'
+  simpa only [ContinuousLinearMap.toBilinForm_apply] using
+    (hcov.preservesPairing hk0).apply_derivCurvatureTensor_eq_neg
+      (fun σ τ hσ hτ y ↦ by
+        simpa only [ContinuousLinearMap.toBilinForm_apply] using
+          g.contMDiffAt_apply hk ((hσ y).of_le (by simp)) ((hτ y).of_le (by simp)))
+      covT x d u v s t
 
 /-- For a torsion-free connection compatible with a nondegenerate metric, the covariant derivative
 of the Ricci tensor is symmetric in the two arguments of the Ricci tensor. -/
@@ -105,8 +91,10 @@ theorem IsMetricCompatible.mvfderiv_scalarCurvature (hcov : g.IsMetricCompatible
     (hk : k ≠ 0) (x : M) :
     mvfderiv I (g.scalarCurvature cov) x = (g x).toBilinForm.traceOf (g.nondegenerate x)
       (ContinuousLinearMap.toLinearMap₁₂ (cov.derivRicciTensor x)) := by
-  have h := hcov.mvfderiv_traceOf hk (cov.contMDiff_ricciTensor.mdifferentiableAt (x := x)
-    (by simp))
+  have h := hcov.mvfderiv_traceOf hk (b := fun y ↦ (cov.ricciTensor y).toContinuousBilinearMap)
+    (x := x) fun σ τ hσ hτ ↦ by
+      simpa only [LinearMap.toContinuousBilinearMap_apply] using
+        cov.mdifferentiableAt_ricciTensor_apply hσ hτ
   simpa only [← scalarCurvature_def, LinearMap.BilinForm.toBilinForm_toContinuousBilinearMap,
     ← CovariantDerivative.derivRicciTensor_def] using h
 

@@ -28,7 +28,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `scalarCurvature_eq_sum_div`: `S = ∑ i, Ric(e_i, e_i) / g(e_i, e_i)` in an orthogonal basis.
 * `scalarCurvature_eq_of_apply_eq_inner`: if `g` is the inner product of a Riemannian bundle, this
   is the metric trace `CovariantDerivative.scalarCurvature` of the Ricci tensor of the same
-  connection, which need not be the Levi-Civita connection.
+  connection, which need not be the Levi-Civita connection. `scalarCurvature_ofRiemannianBundle` is
+  the case of the metric of a Riemannian bundle, regarded as a nondegenerate metric.
 * `contMDiff_scalarCurvature`: the regularity of the scalar curvature.
 * `Bundle.ContMDiffRiemannianMetric.scalarCurvature_toNondegenerateMetric`: for a Riemannian metric
   and a smooth Levi-Civita connection of it, this is the scalar curvature of the metric.
@@ -102,6 +103,13 @@ theorem scalarCurvature_eq_of_apply_eq_inner [RiemannianBundle (fun x : M ↦ Ta
   rw [scalarCurvature_def, cov.scalarCurvature_apply]
   exact (g x).toBilinForm.traceOf_eq_metricTrace _
     (fun v w ↦ by rw [ContinuousLinearMap.toBilinForm_apply, hg]) _
+
+/-- The scalar curvature with respect to the metric of a Riemannian bundle, regarded as a
+nondegenerate metric, is the Riemannian scalar curvature `CovariantDerivative.scalarCurvature`. -/
+theorem scalarCurvature_ofRiemannianBundle [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
+    (ofRiemannianBundle I M).scalarCurvature cov = cov.scalarCurvature :=
+  funext fun x ↦ scalarCurvature_eq_of_apply_eq_inner _ cov (ofRiemannianBundle_apply I M x)
 
 /-- The scalar curvature of a smooth connection with respect to a `C^k` nondegenerate metric is
 `C^n` for every `n ≤ k` that is at most `∞`. -/

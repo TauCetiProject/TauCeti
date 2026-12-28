@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Trace.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Divergence
+import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.MDifferentiable
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Leibniz
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.SMul
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Endomorphism
 import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
@@ -33,10 +35,13 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   bilinear forms, and its defining formula.
 * `divergenceBilinearTensor_apply_eq_sum_dualBasis`, `divergenceBilinearTensor_apply_eq_sum_div`:
   its values in a basis and the dual basis, and in an orthogonal basis.
-* `divergenceBilinearTensor_const_smul`: compatibility with constant scaling.
+* `divergenceBilinearTensor_const_smul`, `divergenceBilinearTensor_sub`: compatibility with constant
+  scaling and with differences.
 * `divergenceBilinearTensor_eq_of_apply_eq_inner`: agreement with the Riemannian divergence.
 * `IsMetricCompatible.mvfderiv_traceOf`: `d (tr_g b) = tr_g (∇b)`.
-* `IsMetricCompatible.divergenceBilinearTensor_sub_smul`: `div (b - f g) = div b - df`.
+* `IsMetricCompatible.divergenceBilinearTensor_smul_self`,
+  `IsMetricCompatible.divergenceBilinearTensor_sub_smul`: `div (f g) = df` and
+  `div (b - f g) = div b - df`.
 
 ## References
 
@@ -134,6 +139,22 @@ theorem divergenceBilinearTensor_const_smul (c : ℝ) :
   simp [g.divergenceBilinearTensor_apply_eq_sum_dualBasis cov _ (finBasis ℝ (TangentSpace I x)),
     Finset.mul_sum]
 
+variable {b} in
+/-- The divergence of a difference of two differentiable fields of bilinear forms is the difference
+of their divergences. -/
+theorem divergenceBilinearTensor_sub
+    {b' : (x : M) → TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ}
+    (hb : ∀ ⦃σ τ : Π y : M, TangentSpace I y⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →
+      MDiffAt (fun y ↦ b y (σ y) (τ y)) x)
+    (hb' : ∀ ⦃σ τ : Π y : M, TangentSpace I y⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →
+      MDiffAt (fun y ↦ b' y (σ y) (τ y)) x) :
+    g.divergenceBilinearTensor cov (fun y ↦ b y - b' y) x =
+      g.divergenceBilinearTensor cov b x - g.divergenceBilinearTensor cov b' x := by
+  classical
+  ext w
+  simp [g.divergenceBilinearTensor_apply_eq_sum_dualBasis cov _ (finBasis ℝ (TangentSpace I x)),
+    cov.derivBilinearTensor_sub_apply hb hb']
+
 /-- With respect to the inner product of a Riemannian bundle, the divergence is
 `CovariantDerivative.divergenceBilinearTensor`. -/
 theorem divergenceBilinearTensor_eq_of_apply_eq_inner
@@ -156,8 +177,8 @@ variable {g cov b}
 nondegenerate metric `g` and a differentiable field `b` of bilinear forms, `d (tr_g b)` is the trace
 of `∇b` over the two arguments of `b`. -/
 theorem IsMetricCompatible.mvfderiv_traceOf (hcov : g.IsMetricCompatible cov) (hk : k ≠ 0)
-    (hb : MDiffAt (fun y ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
-      (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z →L[ℝ] ℝ) y (b y)) x) :
+    (hb : ∀ ⦃σ τ : Π y : M, TangentSpace I y⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →
+      MDiffAt (fun y ↦ b y (σ y) (τ y)) x) :
     mvfderiv I (fun y ↦ (g y).toBilinForm.traceOf (g.nondegenerate y) (b y).toBilinForm) x =
       (g x).toBilinForm.traceOf (g.nondegenerate x)
         (ContinuousLinearMap.toLinearMap₁₂ (cov.derivBilinearTensor b x)) := by
@@ -167,10 +188,8 @@ theorem IsMetricCompatible.mvfderiv_traceOf (hcov : g.IsMetricCompatible cov) (h
     g.isStrong.apply_inverse_apply y (b y u) w
   have hA : MDiffAt (fun y ↦ TotalSpace.mk' (E →L[ℝ] E)
       (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z) y (A y)) x :=
-    (g.isStrong.contMDiff_inverse.mdifferentiable hk x).clm_bundle_comp hb
-  have hbd ⦃σ τ : Π y : M, TangentSpace I y⦄ (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x) :
-      MDiffAt (fun y ↦ b y (σ y) (τ y)) x := by
-    simpa only [hgA] using g.mdifferentiableAt_apply hk (hA.clm_bundle_apply hσ) hτ
+    (g.isStrong.contMDiff_inverse.mdifferentiable hk x).clm_bundle_comp
+      (mdifferentiableAt_bilinearField_of_apply₂ hb)
   ext v
   simp only [← ContinuousLinearMap.traceCLM_inverse_comp_eq_traceOf, traceCLM_apply]
   refine (cov.mvfderiv_trace_eq_trace_hom hA v).trans ?_
@@ -179,7 +198,7 @@ theorem IsMetricCompatible.mvfderiv_traceOf (hcov : g.IsMetricCompatible cov) (h
     have hu := mdifferentiableAt_extend I E u
     have hw := mdifferentiableAt_extend I E w
     have h₁ := cov.hom_apply cov hA hu v
-    have h₂ := cov.derivBilinearTensor_apply hbd hu hw v
+    have h₂ := cov.derivBilinearTensor_apply hb hu hw v
     have h₃ := hcov.mvfderiv_eq (hA.clm_bundle_apply hu) hw v
     simp only [hgA, extend_apply_self] at h₁ h₂ h₃
     rw [h₁, h₂, h₃, map_sub, _root_.sub_apply, hgA]
@@ -190,33 +209,29 @@ theorem IsMetricCompatible.mvfderiv_traceOf (hcov : g.IsMetricCompatible cov) (h
     key, LinearMap.BilinForm.traceOf_compr₂, LinearMap.comp_apply, LinearMap.applyₗ_apply_apply,
     ContinuousLinearMap.coeLM_apply, ContinuousLinearMap.coe_coe]
 
-/-- For a connection compatible with `g`, `(∇_v (b - f g))(u, w) = (∇_v b)(u, w) - df(v) g(u, w)`.
--/
-theorem IsMetricCompatible.derivBilinearTensor_sub_smul_apply (hcov : g.IsMetricCompatible cov)
-    (hk : k ≠ 0) {f : M → ℝ} (hf : MDiffAt f x)
-    (hb : ∀ ⦃σ τ : Π y : M, TangentSpace I y⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →
-      MDiffAt (fun y ↦ b y (σ y) (τ y)) x) (u w v : TangentSpace I x) :
-    cov.derivBilinearTensor (fun y ↦ b y - f y • g y) x u w v =
-      cov.derivBilinearTensor b x u w v - mvfderiv I f x v * g x u w := by
-  have hu := mdifferentiableAt_extend I E u
-  have hw := mdifferentiableAt_extend I E w
-  have hg := g.mdifferentiableAt_apply hk hu hw
-  have h₀ := cov.derivBilinearTensor_apply (b := fun y ↦ b y - f y • g y)
-    (fun σ τ hσ hτ ↦ (hb hσ hτ).sub (hf.mul (g.mdifferentiableAt_apply hk hσ hτ))) hu hw v
-  have h₁ := cov.derivBilinearTensor_apply hb hu hw v
-  have h₂ := hcov.mvfderiv_eq hu hw v
-  have h₃ : mvfderiv I (fun y ↦ (b y - f y • g y) (extend E u y) (extend E w y)) x v =
-      mvfderiv I (fun y ↦ b y (extend E u y) (extend E w y)) x v -
-        (f x * mvfderiv I (fun y ↦ g y (extend E u y) (extend E w y)) x v +
-          g x u w * mvfderiv I f x v) := by
-    simp only [_root_.sub_apply, _root_.smul_apply, smul_eq_mul]
-    rw [mvfderiv_fun_sub (g' := fun y ↦ f y * g y (extend E u y) (extend E w y)) (hb hu hw)
-      (hf.mul hg), mvfderiv_fun_mul hf hg]
-    simp
-  simp only [extend_apply_self, _root_.sub_apply, _root_.smul_apply, smul_eq_mul]
-    at h₀ h₁ h₂ h₃
-  rw [h₀, h₁, h₃, h₂]
-  ring
+/-! ### Function multiples of the metric -/
+
+/-- For a connection compatible with `g` and a differentiable function `f`,
+`(∇_v (f g))(u, w) = df(v) g(u, w)`. -/
+theorem IsMetricCompatible.derivBilinearTensor_smul_self_apply (hcov : g.IsMetricCompatible cov)
+    (hk : k ≠ 0) {f : M → ℝ} (hf : MDiffAt f x) (u w v : TangentSpace I x) :
+    cov.derivBilinearTensor (fun y ↦ f y • g y) x u w v = mvfderiv I f x v * g x u w := by
+  rw [cov.derivBilinearTensor_smul_apply hf (fun _ _ ↦ g.mdifferentiableAt_apply hk),
+    (isMetricCompatible_iff_derivBilinearTensor_eq_zero hk).1 hcov x]
+  simp
+
+/-- For a connection compatible with `g` and a differentiable function `f`, `div (f g) = df`. -/
+theorem IsMetricCompatible.divergenceBilinearTensor_smul_self (hcov : g.IsMetricCompatible cov)
+    (hk : k ≠ 0) {f : M → ℝ} (hf : MDiffAt f x) :
+    g.divergenceBilinearTensor cov (fun y ↦ f y • g y) x = mvfderiv I f x := by
+  classical
+  let e := finBasis ℝ (TangentSpace I x)
+  ext w
+  rw [g.divergenceBilinearTensor_apply_eq_sum_dualBasis cov _ e]
+  simp only [hcov.derivBilinearTensor_smul_self_apply hk hf]
+  -- The coefficients `g(e'_i, w)` expand `w` in the basis `e`.
+  conv_rhs => rw [← LinearMap.BilinForm.sum_apply_dualBasis_smul (g.nondegenerate x) e w]
+  simp [mul_comm]
 
 /-- For a connection compatible with `g` and a differentiable function `f`,
 `div (b - f g) = div b - df`. -/
@@ -226,15 +241,8 @@ theorem IsMetricCompatible.divergenceBilinearTensor_sub_smul (hcov : g.IsMetricC
       MDiffAt (fun y ↦ b y (σ y) (τ y)) x) :
     g.divergenceBilinearTensor cov (fun y ↦ b y - f y • g y) x =
       g.divergenceBilinearTensor cov b x - mvfderiv I f x := by
-  classical
-  let e := finBasis ℝ (TangentSpace I x)
-  ext w
-  rw [_root_.sub_apply, g.divergenceBilinearTensor_apply_eq_sum_dualBasis cov _ e,
-    g.divergenceBilinearTensor_apply_eq_sum_dualBasis cov _ e]
-  simp only [hcov.derivBilinearTensor_sub_smul_apply hk hf hb, Finset.sum_sub_distrib]
-  congr 1
-  -- The coefficients `g(e'_i, w)` expand `w` in the basis `e`.
-  conv_rhs => rw [← LinearMap.BilinForm.sum_apply_dualBasis_smul (g.nondegenerate x) e w]
-  simp [mul_comm]
+  rw [g.divergenceBilinearTensor_sub cov hb
+      (fun σ τ hσ hτ ↦ hf.mul (g.mdifferentiableAt_apply hk hσ hτ)),
+    hcov.divergenceBilinearTensor_smul_self hk hf]
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric

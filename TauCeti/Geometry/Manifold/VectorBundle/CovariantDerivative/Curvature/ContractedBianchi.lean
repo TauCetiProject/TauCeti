@@ -76,22 +76,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-omit [T2Space M] [ContMDiffCovariantDerivative cov ∞] in
-/-- A connection compatible with the metric of a Riemannian bundle is compatible with that metric
-regarded as a nondegenerate metric. -/
-private theorem IsMetricCompatible.isMetricCompatible_ofRiemannianBundle
-    (hcov : CovariantDerivative.IsMetricCompatible
-      (V := fun y : M ↦ TangentSpace I y) cov) :
-    (ofRiemannianBundle I M).IsMetricCompatible cov :=
-  (isMetricCompatible_iff_of_apply_eq_inner (ofRiemannianBundle_apply I M)).2 hcov
-
-variable (cov) in
-/-- The scalar curvature with respect to the metric of a Riemannian bundle, regarded as a
-nondegenerate metric, is the Riemannian scalar curvature. -/
-private theorem scalarCurvature_ofRiemannianBundle :
-    (ofRiemannianBundle I M).scalarCurvature cov = cov.scalarCurvature :=
-  funext fun x ↦ scalarCurvature_eq_of_apply_eq_inner _ cov (ofRiemannianBundle_apply I M x)
-
 /-- For a metric-compatible torsion-free connection, the covariant derivative of Ricci is
 symmetric in the two Ricci arguments. -/
 theorem IsMetricCompatible.derivRicciTensor_comm
@@ -99,7 +83,7 @@ theorem IsMetricCompatible.derivRicciTensor_comm
       (V := fun y : M ↦ TangentSpace I y) cov) (ht : cov.torsion = 0)
     (x : M) (u v : TangentSpace I x) :
     cov.derivRicciTensor x u v = cov.derivRicciTensor x v u :=
-  hcov.isMetricCompatible_ofRiemannianBundle.derivRicciTensor_comm (by simp) ht x u v
+  (isMetricCompatible_ofRiemannianBundle_iff.2 hcov).derivRicciTensor_comm (by simp) ht x u v
 
 /-- The divergence of the metric-lowered Riemann tensor is the antisymmetrized derivative of
 Ricci curvature. The sign uses `Rm(u, v, w, z) = ⟨R(u, v)w, z⟩`. -/
@@ -130,7 +114,7 @@ theorem IsMetricCompatible.sum_derivRicciTensor_self_eq_mvfderiv_scalarCurvature
     (x : M) (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (v : TangentSpace I x) :
     ∑ i, cov.derivRicciTensor x (b i) (b i) v = mvfderiv I cov.scalarCurvature x v := by
   rw [← scalarCurvature_ofRiemannianBundle cov,
-    hcov.isMetricCompatible_ofRiemannianBundle.mvfderiv_scalarCurvature (by simp),
+    (isMetricCompatible_ofRiemannianBundle_iff.2 hcov).mvfderiv_scalarCurvature (by simp),
     LinearMap.BilinForm.traceOf_eq_sum_inv_smul _ _ _ b.toBasis
       (LinearMap.isOrthoᵢ_def.2 fun i j hij ↦ by simpa using b.inner_eq_zero hij)]
   simp [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply]
@@ -144,7 +128,7 @@ theorem IsMetricCompatible.two_smul_divergenceBilinearTensor_ricciTensor_eq_mvfd
       mvfderiv I cov.scalarCurvature x := by
   rw [← scalarCurvature_ofRiemannianBundle cov,
     ← divergenceBilinearTensor_eq_of_apply_eq_inner _ cov _ (ofRiemannianBundle_apply I M x)]
-  exact hcov.isMetricCompatible_ofRiemannianBundle
+  exact isMetricCompatible_ofRiemannianBundle_iff.2 hcov
     |>.two_smul_divergenceBilinearTensor_ricciTensor_eq_mvfderiv_scalarCurvature (by simp) ht x
 
 /-- **The twice contracted second Bianchi identity** `2 div Ric = d Scal`: for a metric-compatible
