@@ -431,6 +431,9 @@ theorem Hom.baseChange_comp {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.
 @[simp]
 theorem Hom.baseChange_zero {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R} :
     (0 : P.Hom Q).baseChange S = 0 :=
+  -- Here and in the next two lemmas `1 ⊗ₜ m` lies in `(P.baseChange S).obj Λ` only by definition,
+  -- so `zero_hom`, `add_hom` and `smul_hom` cannot be rewritten at it. The values of `0`, `f + g`
+  -- and `r • f` are `0`, the sum of the values and `r` times the value by definition.
   baseChange_hom_ext fun Λ m ↦
     ((0 : P.Hom Q).baseChange_hom_tmul S Λ 1 m).trans (tmul_zero _ _)
 
@@ -452,6 +455,7 @@ theorem Hom.baseChange_smul {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.
 
 @[simp]
 theorem Hom.baseChange_one {P : PeriodicSystem.{u, w} D R} : (1 : P.Hom P).baseChange S = 1 :=
+  -- `1` is `.id P` and `f * g` is `f.comp g` by definition (`one_def`, `mul_def`)
   Hom.baseChange_id S P
 
 @[simp]

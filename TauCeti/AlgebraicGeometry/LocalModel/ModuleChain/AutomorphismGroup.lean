@@ -80,6 +80,21 @@ def autBasePointsEquiv :
   (UnitGroup.basePointsMulEquiv O D.endOrder).trans
     D.endOrder.toSubmonoid.unitsEquivUnitsType.symm
 
+/-- The automorphism of `V` given by an `O`-point of the group scheme is the corresponding unit of
+the order of endomorphisms preserving the lattices. -/
+@[simp]
+theorem val_autBasePointsEquiv (f : WithConv (D.autHopfAlgebra →ₐ[O] O)) :
+    (D.autBasePointsEquiv f).val.val = (UnitGroup.basePointsMulEquiv O D.endOrder f).val.val := by
+  rw [autBasePointsEquiv, MulEquiv.trans_apply, Submonoid.val_unitsEquivUnitsType_symm_apply_coe]
+
+/-- The unit of the order of endomorphisms preserving the lattices given by the `O`-point which
+corresponds to an element `u` of the stabilizer of the lattices is `u`. -/
+@[simp]
+theorem val_basePointsMulEquiv_autBasePointsEquiv_symm (u : D.endOrder.toSubmonoid.units) :
+    (UnitGroup.basePointsMulEquiv O D.endOrder (D.autBasePointsEquiv.symm u)).val.val =
+      u.val.val := by
+  rw [← val_autBasePointsEquiv, MulEquiv.apply_symm_apply]
+
 end PrincipalIdealRing
 
 variable {D} [IsDomain O] [IsDiscreteValuationRing O] [HenselianRing O (maximalIdeal O)]
@@ -127,9 +142,8 @@ theorem autPointsEquiv_equiv_apply (f : WithConv (D.autHopfAlgebra →ₐ[O] R))
       (standardEndOrderEquiv hϖ R (Algebra.TensorProduct.comm O D.endOrder R
         (UnitGroup.pointsMulEquiv O D.endOrder R f : D.endOrder ⊗[O] R))).hom Λ m := by
   rw [autPointsEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply, Iso.unitsHomEquiv_equiv_apply,
-    Units.coe_mapEquiv]
-  -- a composite of algebra equivalences is applied in the same way as a multiplicative equivalence
-  rfl
+    Units.coe_mapEquiv, MulEquiv.trans_apply]
+  simp
 
 variable {R}
 
@@ -140,14 +154,23 @@ private theorem standardEndOrderEquiv_comm_map {S : Type u} [CommRing S] [Algebr
       g.toLinearMap.rTensor (D.latticeSystem.obj Λ)
         ((standardEndOrderEquiv hϖ R (Algebra.TensorProduct.comm O D.endOrder R z)).hom Λ
           (1 ⊗ₜ[O] v)) := by
+  -- The modules of the standard systems are tensor products by definition. Name the vectors
+  -- `1 ⊗ₜ v` and the map `g ⊗ id` in terms of the standard systems, so that additivity can be
+  -- rewritten.
+  obtain ⟨w, hw⟩ : ∃ w : (D.standard R).obj Λ, w = 1 ⊗ₜ[O] v := ⟨_, rfl⟩
+  obtain ⟨w', hw'⟩ : ∃ w' : (D.standard S).obj Λ, w' = 1 ⊗ₜ[O] v := ⟨_, rfl⟩
+  obtain ⟨T, hT⟩ : ∃ T : (D.standard R).obj Λ →+ (D.standard S).obj Λ,
+      ∀ x, T x = g.toLinearMap.rTensor (D.latticeSystem.obj Λ) x :=
+    ⟨(g.toLinearMap.rTensor (D.latticeSystem.obj Λ)).toAddMonoidHom, fun _ ↦ rfl⟩
+  suffices h : (standardEndOrderEquiv hϖ S (Algebra.TensorProduct.comm O D.endOrder S
+      (Algebra.TensorProduct.map (.id O D.endOrder) g z))).hom Λ w' =
+        T ((standardEndOrderEquiv hϖ R (Algebra.TensorProduct.comm O D.endOrder R z)).hom Λ w) from
+    hw' ▸ hw ▸ h.trans (hT _)
   induction z with
-  | add z z' hz hz' =>
-    simp only [map_add]
-    -- the value of a sum of homomorphisms is the sum of the values, by definition
-    exact (congr_arg₂ (· + ·) hz hz').trans (map_add (g.toLinearMap.rTensor _) _ _).symm
+  | add z z' hz hz' => simp [hz, hz']
   | tmul f r =>
     rw [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.comm_tmul,
-      Algebra.TensorProduct.comm_tmul]
+      Algebra.TensorProduct.comm_tmul, hT, hw, hw']
     exact (standardEndOrderEquiv_tmul_hom_one_tmul hϖ S (g r) f Λ v).trans
       (congrArg (g.toLinearMap.rTensor (D.latticeSystem.obj Λ))
         (standardEndOrderEquiv_tmul_hom_one_tmul hϖ R r f Λ v)).symm
@@ -164,7 +187,7 @@ theorem autPointsEquiv_mapValue {S : Type u} [CommRing S] [Algebra O S] (g : R �
   refine (autPointsEquiv_equiv_apply hϖ S _ Λ _).trans (Eq.trans ?_ <|
     congrArg (g.toLinearMap.rTensor (D.latticeSystem.obj Λ))
       (autPointsEquiv_equiv_apply hϖ R f Λ _).symm)
-  rw [UnitGroup.pointsMulEquiv_mapValue]
+  rw [UnitGroup.pointsMulEquiv_mapValue, Units.coe_map, MonoidHom.coe_ofClass]
   exact standardEndOrderEquiv_comm_map hϖ g _ Λ v
 
 /-- The automorphism of the standard chain over `O` given by an element `u` of the stabilizer of the
@@ -175,10 +198,12 @@ theorem autPointsEquiv_autBasePointsEquiv_symm (u : D.endOrder.toSubmonoid.units
       1 ⊗ₜ[O] (D.endOrderToHom ⟨u.val, u.property.1⟩).hom Λ v := by
   have h : Algebra.TensorProduct.comm O D.endOrder O (UnitGroup.pointsMulEquiv O D.endOrder O
       (D.autBasePointsEquiv.symm u) : D.endOrder ⊗[O] O) = 1 ⊗ₜ ⟨u.val, u.property.1⟩ := by
-    rw [autBasePointsEquiv, MulEquiv.symm_trans_apply,
+    rw [← (UnitGroup.basePointsMulEquiv O D.endOrder).symm_apply_apply
+        (D.autBasePointsEquiv.symm u),
       UnitGroup.pointsMulEquiv_basePointsMulEquiv_symm]
-    -- the unit on the left is `f ⊗ₜ 1` for the element `f` of the order underlying `u`
-    rfl
+    refine Eq.trans ?_ <|
+      congrArg (1 ⊗ₜ ·) (Subtype.ext (D.val_basePointsMulEquiv_autBasePointsEquiv_symm u))
+    simp
   refine (autPointsEquiv_equiv_apply hϖ O _ Λ _).trans ?_
   rw [h]
   exact standardEndOrderEquiv_tmul_hom_one_tmul hϖ O 1 _ Λ v

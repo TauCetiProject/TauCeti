@@ -64,6 +64,7 @@ def endOrder : Subalgebra O (Module.End B V) where
 
 variable {D}
 
+@[simp]
 theorem mem_endOrder_iff {f : Module.End B V} :
     f ∈ D.endOrder ↔ ∀ Λ : D.Lattice, ∀ v ∈ Λ.toSubmodule, f v ∈ Λ.toSubmodule :=
   Iff.rfl
@@ -196,6 +197,35 @@ section DiscreteValuationRing
 
 variable [IsDomain O] [IsDiscreteValuationRing O] [IsScalarTower K B V]
 
+omit [IsScalarTower K B V] in
+/-- Let `b` be the image of an element of the maximal ideal of `O`. An endomorphism of `V` which
+maps `b ^ k Λ₀` into `b ^ (k + 1) Λ₀` for every `k` preserves every lattice of the chain. -/
+private theorem mem_endOrder_of_forall_zpow_smul {p : O} (hp : p ∈ maximalIdeal O)
+    {b : D.normalizer} (hb : ((b : Bˣ) : B) = algebraMap O B p) {Λ₀ : D.Lattice}
+    {g : Module.End B V}
+    (hg : ∀ (k : ℤ), ∀ v ∈ (b ^ k • Λ₀).toSubmodule, g v ∈ (b ^ (k + 1) • Λ₀).toSubmodule) :
+    g ∈ D.endOrder := fun Λ v hv ↦ by
+  obtain ⟨n, hn⟩ := Lattice.exists_pow_smul_le_of_mem_maximalIdeal hp hb Λ Λ₀
+  obtain ⟨m, hm⟩ := Lattice.exists_pow_smul_le_of_mem_maximalIdeal hp hb Λ₀ Λ
+  -- if `p ^ (k + 1) Λ₀ ≤ Λ` for some `k` with `v ∈ p ^ k Λ₀`, then `g v ∈ Λ`. Otherwise
+  -- `Λ ≤ p ^ (k + 1) Λ₀`, and `k` can be increased
+  have key (j : ℕ) : g v ∈ Λ.toSubmodule ∨ v ∈ (b ^ (j - n : ℤ) • Λ₀).toSubmodule := by
+    induction j with
+    | zero =>
+      refine .inr (Lattice.toSubmodule_le_toSubmodule.2 ?_ hv)
+      rw [Nat.cast_zero, zero_sub, zpow_neg, zpow_natCast]
+      exact Lattice.le_smul_iff.2 (by rwa [inv_inv])
+    | succ j ih =>
+      refine ih.elim .inl fun h ↦ ?_
+      rw [Nat.cast_succ, add_sub_right_comm]
+      exact (le_total (b ^ (j - n + 1 : ℤ) • Λ₀) Λ).imp (fun hle ↦ hle (hg _ v h))
+        fun hle ↦ hle hv
+  refine (key (n + m)).elim id fun h ↦ hm ?_
+  have hle : b ^ (m + 1 : ℤ) • Λ₀ ≤ b ^ m • Λ₀ := by
+    rw [zpow_add_one, zpow_natCast, mul_smul, Lattice.smul_le_smul_iff]
+    exact Lattice.smul_le_self (hb ▸ D.order.algebraMap_mem p) Λ₀
+  exact hle (hg m v (by simpa using h))
+
 /-- The order of endomorphisms preserving the lattices is an `O`-order in `End_B(V)`, if `O` is a
 discrete valuation ring. -/
 theorem isOrder_endOrder : IsOrder K D.endOrder := by
@@ -214,30 +244,10 @@ theorem isOrder_endOrder : IsOrder K D.endOrder := by
       Submodule.mem_map_of_mem (Lattice.smul_le_iff.1 (inv_smul_smul (b ^ k) Λ₀).le v hv)
     rw [LinearMap.restrictScalars_apply, map_smul, smul_comm] at h
     simpa [zpow_add_one, smul_smul] using h
-  have hmem : c • f ∈ D.endOrder := fun Λ v hv ↦ by
-    obtain ⟨n, hn⟩ := Lattice.exists_pow_smul_le_of_mem_maximalIdeal hpm hb Λ Λ₀
-    obtain ⟨m, hm⟩ := Lattice.exists_pow_smul_le_of_mem_maximalIdeal hpm hb Λ₀ Λ
-    -- if `p ^ (k + 1) Λ₀ ≤ Λ` for some `k` with `v ∈ p ^ k Λ₀`, then `c f v ∈ Λ`. Otherwise
-    -- `Λ ≤ p ^ (k + 1) Λ₀`, and `k` can be increased
-    have key (j : ℕ) : (c • f) v ∈ Λ.toSubmodule ∨ v ∈ (b ^ (j - n : ℤ) • Λ₀).toSubmodule := by
-      induction j with
-      | zero =>
-        refine .inr (Lattice.toSubmodule_le_toSubmodule.2 ?_ hv)
-        rw [Nat.cast_zero, zero_sub, zpow_neg, zpow_natCast]
-        exact Lattice.le_smul_iff.2 (by rwa [inv_inv])
-      | succ j ih =>
-        refine ih.elim .inl fun h ↦ ?_
-        rw [Nat.cast_succ, add_sub_right_comm]
-        exact (le_total (b ^ (j - n + 1 : ℤ) • Λ₀) Λ).imp (fun hle ↦ hle (hcf' _ v h))
-          fun hle ↦ hle hv
-    refine (key (n + m)).elim id fun h ↦ hm ?_
-    have hle : b ^ (m + 1 : ℤ) • Λ₀ ≤ b ^ m • Λ₀ := by
-      rw [zpow_add_one, zpow_natCast, mul_smul, Lattice.smul_le_smul_iff]
-      exact Lattice.smul_le_self (hb ▸ D.order.algebraMap_mem p) Λ₀
-    exact hle (hcf' m v (by simpa using h))
   have hc' : algebraMap O K c ≠ 0 := by simpa using hc
   rw [← inv_smul_smul₀ hc' f, algebraMap_smul]
-  exact Submodule.smul_mem _ _ (Submodule.subset_span hmem)
+  exact Submodule.smul_mem _ _ (Submodule.subset_span <|
+    D.mem_endOrder_of_forall_zpow_smul hpm hb hcf')
 
 /-- The generic fibre of the order of endomorphisms preserving the lattices is `End_B(V)`, by the
 map `x ⊗ f ↦ x f`. -/

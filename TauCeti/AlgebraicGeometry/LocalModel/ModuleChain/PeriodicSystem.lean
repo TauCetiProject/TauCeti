@@ -531,7 +531,6 @@ theorem Iso.baseChange_equiv_tmul {Q : PeriodicSystem.{u, w'} D R} (e : P.Iso Q)
   (e.equiv Λ).baseChange_tmul S s m
 
 /-- Extension of scalars of a periodic system along the identity of `R` does not change it. -/
-@[expose, simps -isSimp]
 noncomputable def baseChangeSelfIso : (P.baseChange R).Iso P where
   -- The representation `(P.baseChange R).rep Λ` is `(P.rep Λ).baseChange R` by definition
   -- (`baseChange_rep`).
@@ -546,7 +545,7 @@ noncomputable def baseChangeSelfIso : (P.baseChange R).Iso P where
 @[simp]
 theorem baseChangeSelfIso_equiv_tmul (Λ : D.Lattice) (r : R) (m : P.obj Λ) :
     P.baseChangeSelfIso.equiv Λ (r ⊗ₜ[R] m) = r • m :=
-  -- The component is `Representation.baseChangeSelfEquiv` by definition.
+  -- The component is `Representation.baseChangeSelfEquiv` by definition, here and below.
   (P.rep Λ).baseChangeSelfEquiv_tmul r m
 
 /-- The inverse of the isomorphism `R ⊗ M_Λ ≃ M_Λ` is `m ↦ 1 ⊗ m`. -/
