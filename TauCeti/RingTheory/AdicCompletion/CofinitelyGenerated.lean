@@ -11,12 +11,15 @@ public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.Regular.IsSMulRegular
+import TauCeti.Algebra.Module.LinearMap.Finite
 import TauCeti.Algebra.Module.Projective.LinearMap
+import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.Algebra.Module.Torsion.Map
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.LinearMap
 import TauCeti.RingTheory.AdicCompletion.Pow
-import TauCeti.RingTheory.Artinian.LinearMap
+import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Artinian.LocalRing
 import TauCeti.RingTheory.Artinian.QuotSMulTop
 import TauCeti.RingTheory.MatlisDuality.Socle
@@ -39,11 +42,11 @@ finitely generated `O`-torsion-free `A`-modules `D`, that is, the modules of `O`
 that are continuous for the `𝔪`-adic topology on `D` and the `ϖ`-adic topology on `O`. The results
 of this file do not assume this setting and do not use the duality.
 
-Over a Noetherian ring the last two conditions say together that `X ⧸ ϖ X` is Artinian
-(`TauCeti.isCofinitelyGenerated_iff_isAdicComplete_and_isSMulRegular_and_isArtinian_quotSMulTop`).
-Consequently `Hom(M, X)` is again cofinitely generated for every finitely generated module `M`
+If `X` is cofinitely generated, then so is `Hom(M, X)` for every finitely generated module `M`
 (`TauCeti.IsCofinitelyGenerated.linearMap`). For `M = A ⧸ J` this is the submodule `X[J]` of
-elements killed by an ideal `J`.
+elements killed by an ideal `J`. Over a Noetherian ring the last two conditions of the definition
+say together that `X ⧸ ϖ X` is Artinian
+(`TauCeti.isCofinitelyGenerated_iff_isAdicComplete_and_isSMulRegular_and_isArtinian_quotSMulTop`).
 
 ## Main definitions
 
@@ -96,6 +99,41 @@ instance [Subsingleton X] : IsCofinitelyGenerated ϖ X where
   primaryComponent_eq_top := Subsingleton.elim _ _
   finite_socle := inferInstance
 
+/-- **Linear maps into a cofinitely generated module.** If `X` is cofinitely generated, then so is
+`Hom(M, X)` for every finitely generated module `M`. The local ring `A` need not be Noetherian. -/
+instance IsCofinitelyGenerated.linearMap (M : Type*) [AddCommGroup M] [Module A M]
+    [Module.Finite A M] [h : IsCofinitelyGenerated ϖ X] : IsCofinitelyGenerated ϖ (M →ₗ[A] X) := by
+  have hX := h.isSMulRegular
+  have := h.isAdicComplete
+  have := h.finite_socle
+  -- Since `ϖ` is regular on `X`, the reduction of `Hom(M, X)` embeds into `Hom(M, X ⧸ ϖ X)`.
+  have hker := ker_compRight_mkQ_eq_smul_top (R := A) (A := A) M hX
+  rw [Algebra.algebraMap_self_apply, ideal_span_singleton_smul] at hker
+  let ι : QuotSMulTop ϖ (M →ₗ[A] X) →ₗ[A] M →ₗ[A] QuotSMulTop ϖ X :=
+    liftQ _ (LinearMap.compRight A (ϖ • ⊤ : Submodule A X).mkQ) hker.ge
+  have hι : Function.Injective ι := LinearMap.ker_eq_bot.1 (ker_liftQ_eq_bot _ _ _ hker.le)
+  refine ⟨hX.isAdicComplete_linearMap M, hX.linearMap, eq_top_iff'.2 fun q ↦ ?_, ?_⟩
+  · -- A map from `M` into a `𝔪`-power torsion module is killed by a power of `𝔪`.
+    obtain ⟨n, hn⟩ := ((maximalIdeal A).primaryComponent_mem _ _).1
+      ((maximalIdeal A).mem_primaryComponent_linearMap_of_finite
+        (fun x ↦ h.primaryComponent_eq_top ▸ mem_top) (ι q))
+    exact ((maximalIdeal A).primaryComponent_mem _ _).2
+      ⟨n, (LinearMap.comap_torsionBySet_of_injective hι _).le hn⟩
+  · -- The socle embeds into a finite power of the socle of `X ⧸ ϖ X`, which has finite length.
+    obtain ⟨n, g, hg⟩ := exists_injective_linearMap_pi_of_finite A A M (QuotSMulTop ϖ X)
+    let := Ideal.Quotient.field (maximalIdeal A)
+    have := (isFiniteLength_iff_isNoetherian_isArtinian.1 (isFiniteLength_of_isTorsionBySet
+      (torsionBySet_isTorsionBySet (R := A) (M := QuotSMulTop ϖ X)
+        (maximalIdeal A : Set A)))).1
+    let σ : torsionBySet A (QuotSMulTop ϖ (M →ₗ[A] X)) (maximalIdeal A) →ₗ[A]
+        Fin n → torsionBySet A (QuotSMulTop ϖ X) (maximalIdeal A) :=
+      LinearMap.pi fun i ↦ (LinearMap.proj i ∘ₗ g ∘ₗ ι).restrict
+        fun _ hx ↦ LinearMap.mapsTo_torsionBySet _ _ hx
+    have hσ : Function.Injective σ := fun x y hxy ↦ Subtype.ext <| hι <| hg <| funext fun i ↦
+      congrArg Subtype.val (congrFun hxy i)
+    have := isNoetherian_of_injective σ hσ
+    infer_instance
+
 variable [IsNoetherianRing A]
 
 /-- **Cofinitely generated modules have Artinian reduction.** Over a Noetherian local ring, a module
@@ -121,24 +159,6 @@ theorem primaryComponent_quotient_pow_smul_top_eq_top [IsCofinitelyGenerated ϖ 
   have := isArtinian_quotSMulTop ϖ X
   have := QuotSMulTop.isArtinian_quotient_pow_smul_top ϖ X n
   exact primaryComponent_maximalIdeal_eq_top_of_isArtinian _ _
-
-/-- **Linear maps into a cofinitely generated module.** If `X` is cofinitely generated, then so is
-`Hom(M, X)` for every finitely generated module `M`. -/
-instance linearMap (M : Type*) [AddCommGroup M] [Module A M] [Module.Finite A M]
-    [h : IsCofinitelyGenerated ϖ X] : IsCofinitelyGenerated ϖ (M →ₗ[A] X) := by
-  have hX := h.isSMulRegular
-  have := h.isAdicComplete
-  have := isArtinian_quotSMulTop ϖ X
-  refine (isCofinitelyGenerated_iff_isAdicComplete_and_isSMulRegular_and_isArtinian_quotSMulTop
-    ϖ _).2 ⟨?_, ?_, ?_⟩
-  · exact hX.isAdicComplete_linearMap M
-  · exact hX.linearMap
-  · -- Since `ϖ` is regular on `X`, the reduction of `Hom(M, X)` embeds into `Hom(M, X ⧸ ϖ X)`.
-    have := isArtinian_linearMap_of_finite (R := A) (S := A) (E := QuotSMulTop ϖ X) M
-    have hker := ker_compRight_mkQ_eq_smul_top (R := A) (A := A) M hX
-    rw [Algebra.algebraMap_self_apply, ideal_span_singleton_smul] at hker
-    exact isArtinian_of_linearEquiv (((quotEquivOfEq _ _ hker).symm.trans
-      (LinearMap.compRight A (ϖ • ⊤ : Submodule A X).mkQ).quotKerEquivRange).symm)
 
 end IsCofinitelyGenerated
 

@@ -20,7 +20,9 @@ import TauCeti.RingTheory.MatlisDuality.Finite
 Let `R` be a Noetherian local ring with maximal ideal `𝔪`. An `R`-module `M` is Artinian exactly
 when every element of `M` is killed by a power of `𝔪` and the socle `M[𝔪]` is finitely generated,
 that is, finite-dimensional over the residue field
-(`TauCeti.isArtinian_iff_primaryComponent_eq_top_and_finite_socle`).
+(`TauCeti.isArtinian_iff_primaryComponent_eq_top_and_finite_socle`). That the socle of an Artinian
+module is finitely generated holds without the Noetherian hypothesis
+(`TauCeti.finite_torsionBySet_of_isArtinian`).
 
 For the nontrivial direction, let `E` be the injective hull of the residue field, an Artinian
 module. The socle embeds into a finite power `Eⁿ`, and this embedding extends to a map `M → Eⁿ`,
@@ -48,27 +50,22 @@ killed by a power of `𝔪` and its socle, the submodule killed by `𝔪`, is fi
 theorem isArtinian_iff_primaryComponent_eq_top_and_finite_socle [IsNoetherianRing R] :
     IsArtinian R M ↔ (maximalIdeal R).primaryComponent M = ⊤ ∧
       Module.Finite R (torsionBySet R M (maximalIdeal R)) := by
-  refine ⟨fun _ ↦ ⟨primaryComponent_maximalIdeal_eq_top_of_isArtinian R M, ?_⟩, fun ⟨h, _⟩ ↦ ?_⟩
-  · let := Ideal.Quotient.field (maximalIdeal R)
-    have : IsArtinian (R ⧸ maximalIdeal R) (torsionBySet R M (maximalIdeal R)) :=
-      isArtinian_of_tower R inferInstance
-    have : IsNoetherian (R ⧸ maximalIdeal R) (torsionBySet R M (maximalIdeal R)) :=
-      IsSemiprimaryRing.isNoetherian_iff_isArtinian.2 this
-    exact Module.Finite.trans (R ⧸ maximalIdeal R) _
-  · let := Ideal.Quotient.field (maximalIdeal R)
-    have := (isFiniteLength_iff_isNoetherian_isArtinian.1 (isFiniteLength_of_isTorsionBySet
-      (torsionBySet_isTorsionBySet (R := R) (M := M) (maximalIdeal R : Set R)))).2
-    obtain ⟨E, _, _, ι, hι⟩ := exists_isInjectiveEnvelope R (ResidueField R)
-    have := hι.moduleInjective
-    have := hι.isArtinian
-    obtain ⟨n, g, hg⟩ := IsArtinian.exists_injective_linearMap_pi (R := R) (E := E)
-      (M := torsionBySet R M (maximalIdeal R))
-      fun _ hm ↦ exists_apply_ne_zero_of_injective hι.injective hm
-    have hess : IsEssential
-        (LinearMap.range (torsionBySet R M (maximalIdeal R : Set R)).subtype) := by
-      rw [range_subtype]
-      exact isEssential_torsionBySet_of_primaryComponent_eq_top h
-    obtain ⟨f, -, hf⟩ := hess.exists_injective (injective_subtype _) hg
-    exact isArtinian_of_injective f hf
+  let := Ideal.Quotient.field (maximalIdeal R)
+  refine ⟨fun _ ↦ ⟨primaryComponent_maximalIdeal_eq_top_of_isArtinian R M,
+    finite_torsionBySet_of_isArtinian M (maximalIdeal R)⟩, fun ⟨h, _⟩ ↦ ?_⟩
+  have := (isFiniteLength_iff_isNoetherian_isArtinian.1 (isFiniteLength_of_isTorsionBySet
+    (torsionBySet_isTorsionBySet (R := R) (M := M) (maximalIdeal R : Set R)))).2
+  obtain ⟨E, _, _, ι, hι⟩ := exists_isInjectiveEnvelope R (ResidueField R)
+  have := hι.moduleInjective
+  have := hι.isArtinian
+  obtain ⟨n, g, hg⟩ := IsArtinian.exists_injective_linearMap_pi (R := R) (E := E)
+    (M := torsionBySet R M (maximalIdeal R))
+    fun _ hm ↦ exists_apply_ne_zero_of_injective hι.injective hm
+  have hess : IsEssential
+      (LinearMap.range (torsionBySet R M (maximalIdeal R : Set R)).subtype) := by
+    rw [range_subtype]
+    exact isEssential_torsionBySet_of_primaryComponent_eq_top h
+  obtain ⟨f, -, hf⟩ := hess.exists_injective (injective_subtype _) hg
+  exact isArtinian_of_injective f hf
 
 end TauCeti

@@ -63,8 +63,8 @@ theorem factor_tensorQuotSMulTopEquiv {J : Ideal R} (h : I ≤ J)
   induction t with
   | tmul m n =>
     obtain ⟨n, rfl⟩ := mkQ_surjective _ n
-    rw [LinearMap.lTensor_tmul, factor_mk, mkQ_apply, mkQ_apply, tensorQuotSMulTopEquiv_tmul_mk,
-      tensorQuotSMulTopEquiv_tmul_mk, ← mkQ_apply, factor_mk, mkQ_apply]
+    simp only [LinearMap.lTensor_tmul, mkQ_apply, tensorQuotSMulTopEquiv_tmul_mk, factor,
+      mapQ_apply, LinearMap.id_apply]
   | add s t hs ht => simp only [map_add, hs, ht]
 
 end TensorProduct
