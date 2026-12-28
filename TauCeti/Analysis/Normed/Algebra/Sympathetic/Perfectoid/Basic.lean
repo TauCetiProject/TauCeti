@@ -47,6 +47,8 @@ which are ultrametric Tate rings, and so covers both kinds of base field.
 * `TauCeti.SympatheticAlgebra.isPowerBounded_iff_norm_le_one`: `Λ°` is the closed unit ball.
 * `TauCeti.SympatheticAlgebra.isPerfectoidTateRing`: a sympathetic algebra over a normed
   extension of `ℚ_p` is a perfectoid Tate ring.
+* `TauCeti.SympatheticAlgebra.isPerfectoidTateRing_base`: a normed extension of `ℚ_p` which has a
+  sympathetic algebra is complete and perfectoid.
 * `TauCeti.SympatheticAlgebra.isLocalization_away_natCast_powerBoundedSubring`: `Λ = Λ°[1/p]`.
 * `TauCeti.SympatheticAlgebra.fact_not_isUnit_natCast_powerBoundedSubring`: `p` is not a unit of
   `Λ°`.
@@ -191,6 +193,24 @@ instance isPerfectoidTateRing : IsPerfectoidTateRing p Λ :=
   isPerfectoidTateRing_of_isPowMul_of_forall_exists_pow_eq Λ.isSympathetic.isPowMul_norm
     (letI := NormedAlgebra.restrictScalars ℚ_[p] C Λ; norm_natCast_p_lt_one)
     Λ.isSympathetic.exists_pow_eq
+
+include Λ
+
+/-- A normed extension `C` of `ℚ_p` which has a sympathetic algebra `Λ` is a complete Tate ring, and
+it is perfectoid. -/
+theorem isPerfectoidTateRing_base :
+    ∃ (_ : CompleteSpace C) (_ : IsTateRing C), IsPerfectoidTateRing p C := by
+  have : IsUltrametricDist C := .of_normedAlgebra ℚ_[p]
+  have := Λ.completeSpace_base
+  have : IsTateRing C := .of_normedAlgebra ℚ_[p] C
+  refine ⟨‹_›, ‹_›, ?_⟩
+  -- A point `Λ → C` carries `p`-th roots in `Λ` to `p`-th roots in `C`.
+  obtain ⟨φ, -⟩ := Λ.isSympathetic.exists_apply_ne_zero 1 one_ne_zero
+  refine isPerfectoidTateRing_of_isPowMul_of_forall_exists_pow_eq (A := C)
+    (fun x n _ ↦ norm_pow x n) norm_natCast_p_lt_one fun x hx ↦ ?_
+  obtain ⟨y, hy⟩ := Λ.isSympathetic.exists_pow_eq (algebraMap C Λ x) <| by
+    rwa [← map_one (algebraMap C Λ), ← map_sub, norm_algebraMap']
+  exact ⟨φ y, by rw [← map_pow, hy]; exact AlgHomClass.commutes φ x⟩
 
 end Padic
 
