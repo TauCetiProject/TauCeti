@@ -51,6 +51,8 @@ compositional inverse.
   one is a translation followed by a scaling, `k (X + b)`.
 * `Polynomial.comp_right_cancel`: over a domain, `p.comp h = q.comp h` with `h` nonconstant
   implies `p = q`.
+* `Polynomial.natDegree_dvd_natDegree_comp`: over a semiring without zero divisors, the degree of
+  `p.comp q` is a multiple of the degree of `q`.
 * `Polynomial.Monic.natDegree_comp`, `Polynomial.Monic.leadingCoeff_comp`,
   `Polynomial.Monic.comp_eq_zero_iff`: over any semiring, composition on the right with a monic
   polynomial multiplies degrees and, in positive degree, keeps the leading coefficient, so
@@ -122,6 +124,12 @@ theorem comp_left_injective [NoZeroDivisors R] {h : R[X]} (hh : 0 < h.natDegree)
 theorem comp_right_cancel [NoZeroDivisors R] {p q h : R[X]} (hpq : p.comp h = q.comp h)
     (hh : 0 < h.natDegree) : p = q :=
   comp_left_injective hh hpq
+
+/-- Over a semiring without zero divisors, the degree of a composite is a multiple of the degree of
+its inner factor. -/
+theorem natDegree_dvd_natDegree_comp {S : Type*} [Semiring S] [NoZeroDivisors S] (p q : S[X]) :
+    q.natDegree ∣ (p.comp q).natDegree := by
+  simp [natDegree_comp]
 
 /-- Composition with a monic polynomial multiplies degrees. Unlike `Polynomial.natDegree_comp`,
 no assumption on zero divisors of `S` is needed. -/
