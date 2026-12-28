@@ -20,9 +20,9 @@ vary with the index.
   `d(θ, θ₀) ≥ ε`), and `Mₙ(θ̂ₙ) ≥ Mₙ(θ₀) - Rₙ` with `Rₙ → 0` in probability, then `θ̂ₙ → θ₀` in
   probability.
 * **Monotone estimating functions.** On a subset of ℝ, suppose the random functions
-  `Ψₙ` are nondecreasing and converge pointwise in probability to `Ψ`. If `Ψ` takes negative
-  values arbitrarily close to `θ₀` on the left and positive values arbitrarily close on the
-  right, then `Ψₙ(θ̂ₙ) → 0` in probability implies `θ̂ₙ → θ₀` in probability.
+  `Ψₙ` are nondecreasing and converge pointwise in probability to `Ψ`. Suppose for every `ε > 0`
+  there are `a ≥ θ₀ - ε` and `b ≤ θ₀ + ε` with `Ψ(a) < 0 < Ψ(b)`. Then `Ψₙ(θ̂ₙ) → 0` in probability
+  implies `θ̂ₙ → θ₀` in probability.
 
 No measurability of the criteria, the estimating functions or the estimators is assumed, and the
 measures need not be finite: `TauCeti.TendstoInProbability` measures every event by the outer
@@ -82,20 +82,20 @@ theorem tendstoInProbability_of_isWellSeparated {Θ : Type*} [Dist Θ] (μ : ∀
 
 /-- **Consistency of near zeros of monotone estimating functions** (van der Vaart, Lemma 5.10).
 Let `Θ` be a subset of ℝ and let `Ψn i ω : Θ → ℝ` be nondecreasing eventually and almost
-everywhere, with `Ψn i · θ → Ψ θ` in probability for every `θ`. Suppose there are points
-`a < θ₀ < b` arbitrarily close to `θ₀` with `Ψ a < 0 < Ψ b`. If `Ψn i ω (θhat i ω) → 0` in
-probability, then `θhat → θ₀` in probability. -/
+everywhere, with `Ψn i · θ → Ψ θ` in probability for every `θ`. Suppose for every `ε > 0` there
+are `a ≥ θ₀ - ε` and `b ≤ θ₀ + ε` in `Θ` with `Ψ a < 0 < Ψ b`. Either point may equal `θ₀`.
+If `Ψn i ω (θhat i ω) → 0` in probability, then `θhat → θ₀` in probability. -/
 theorem tendstoInProbability_of_monotone {Θ : Set ℝ} (μ : ∀ i, Measure (Ω i))
     (Ψn : ∀ i, Ω i → Θ → ℝ) (Ψ : Θ → ℝ) (θ₀ : Θ)
     (hmono : ∀ᶠ i in l, ∀ᵐ ω ∂μ i, Monotone (Ψn i ω))
     (hconv : ∀ θ, TendstoInProbability μ (fun i ω ↦ Ψn i ω θ) l (Ψ θ))
-    (hsign : ∀ ε > 0, ∃ a b : Θ, (θ₀ : ℝ) - ε ≤ a ∧ a < θ₀ ∧ θ₀ < b ∧
+    (hsign : ∀ ε > 0, ∃ a b : Θ, (θ₀ : ℝ) - ε ≤ a ∧
       (b : ℝ) ≤ θ₀ + ε ∧ Ψ a < 0 ∧ 0 < Ψ b)
     (θhat : ∀ i, Ω i → Θ)
     (hzero : TendstoInProbability μ (fun i ω ↦ Ψn i ω (θhat i ω)) l 0) :
     TendstoInProbability μ θhat l θ₀ := by
   refine tendstoInProbability_iff_dist.2 fun ε hε ↦ ?_
-  obtain ⟨a, b, ha, _, _, hb, hlo, hhi⟩ := hsign ε hε
+  obtain ⟨a, b, ha, hb, hlo, hhi⟩ := hsign ε hε
   -- Half the smaller distance of the two bracketing values from zero.
   set c := min (-Ψ a) (Ψ b) / 2 with hc
   have hc0 : 0 < c := half_pos (lt_min (neg_pos.2 hlo) hhi)
