@@ -9,7 +9,6 @@ public import TauCeti.Probability.Process.SimpleProcess.Map
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Basic
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Integrable
 public import TauCeti.Probability.StochasticIntegral.SqNormIntegral
-import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.UniformConvergence
 import TauCeti.Probability.Process.Predictable.Basic
@@ -243,11 +242,11 @@ theorem eLpNorm_iSup_integral_sub_integral_sq_le (hA : B₄.IsControlProcess X A
       eLpNorm (fun ω ↦ ⨆ t ∈ {t : ι | (t : WithTop ι) < τ ω}, ‖(U ●[B₄] X) t ω‖ₑ) 2 P ≤
         eLpNorm (uncurry ⇑U) 2 ν := by
     have h_meas : AEMeasurable
-        (fun ω ↦ ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), ‖(U ●[B₄] X) t ω‖ₑ) P :=
-      aemeasurable_iSup_lt (fun t ↦ (U.aestronglyMeasurable_integral hX t).eNorm)
-        (hX_rc.mono fun ω hω t _ ↦
-          ((U.isRightContinuous_integral hω).continuous_comp continuous_eNorm) t)
-        fun t ↦ (𝓕.le t _ (hτ.measurableSet_gt t)).nullMeasurableSet
+        (fun ω ↦ ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), ‖(U ●[B₄] X) t ω‖ₑ) P := by
+      have h := U.aemeasurable_iSup_lt_eNorm_integral_sq (B := B₄) hX hX_rc hτ
+      simp only [← ENNReal.iSup_pow_of_ne_zero two_ne_zero] at h
+      exact (ENNReal.powOrderIso 2
+        two_ne_zero).toHomeomorph.measurableEmbedding.aemeasurable_comp_iff.1 h
     simp only [mem_ofPred_eq]
     rw [← ENNReal.pow_le_pow_left_iff two_ne_zero,
       Measure.eLpNorm_two_sq_eq_controlNormSq hν U.stronglyMeasurable_uncurry,

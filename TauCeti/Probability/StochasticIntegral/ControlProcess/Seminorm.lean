@@ -19,16 +19,17 @@ import TauCeti.Topology.Instances.ENNReal
 Let `A` be a process with measurable values and nondecreasing, right-continuous paths, and `τ` a
 measurable random time. The iterated integrals `E[A_{τ-} ∫_{(⊥, τ)} f dA]` which define the squared
 control seminorm `MeasureTheory.Measure.controlNormSq P A τ` are the integrals of `f` for a measure
-`ν` on `ι × Ω`. The control seminorm of a jointly measurable process is therefore its seminorm in
-`L²(ν)`, and has the properties of such a seminorm. No finiteness of `P` is needed.
+`ν` on `ι × Ω`. The control seminorm of a jointly strongly measurable process is therefore its
+seminorm in `L²(ν)`, and has the properties of such a seminorm. No finiteness of `P` is needed.
 
 ## Main statements
 
 * `MeasureTheory.Measure.exists_lintegral_eq_lintegral_leftValue_mul`: the measure `ν` exists.
 * `MeasureTheory.Measure.eLpNorm_two_sq_eq_controlNormSq`: for such a measure `ν`, the squared
-  control seminorm is the square of the seminorm of `L²(ν)`.
+  control seminorm of a jointly strongly measurable process is the square of its seminorm in
+  `L²(ν)`.
 * `MeasureTheory.Measure.tendsto_controlNormSq_sub`: if the control seminorms of two families of
-  processes tend to `0`, then so do those of their differences.
+  jointly strongly measurable processes tend to `0`, then so do those of their differences.
 
 ## References
 
@@ -87,8 +88,8 @@ theorem exists_lintegral_eq_lintegral_leftValue_mul [CompactIccSpace ι]
 
 /-- If the integrals for `ν` are the iterated integrals `E[A_{τ-} ∫_{(⊥, τ)} f dA]`, as for the
 measure of `exists_lintegral_eq_lintegral_leftValue_mul`, then the squared control seminorm of a
-jointly measurable process is the square of its seminorm in `L²(ν)`. -/
-theorem eLpNorm_two_sq_eq_controlNormSq [NormedAddCommGroup E] {V : ι → Ω → E}
+jointly strongly measurable process is the square of its seminorm in `L²(ν)`. -/
+theorem eLpNorm_two_sq_eq_controlNormSq [TopologicalSpace E] [ContinuousENorm E] {V : ι → Ω → E}
     {ν : Measure (ι × Ω)}
     (hν : ∀ f : ι × Ω → ℝ≥0∞, Measurable f →
       ∫⁻ p, f p ∂ν = ∫⁻ ω, leftValue A τ ω * ∫⁻ s in {s | ⊥ < s ∧ (s : WithTop ι) < τ ω}, f (s, ω)
@@ -99,8 +100,8 @@ theorem eLpNorm_two_sq_eq_controlNormSq [NormedAddCommGroup E] {V : ι → Ω �
   rw [← h, hν _ (hV.eNorm.pow_const 2), controlNormSq_def]
   simp only [uncurry_apply_pair]
 
-/-- If the squared control seminorms of the jointly measurable processes `U i` and `U' i` tend to
-`0`, then so do those of `U i - U' i`. -/
+/-- If the squared control seminorms of the jointly strongly measurable processes `U i` and `U' i`
+tend to `0`, then so do those of `U i - U' i`. -/
 theorem tendsto_controlNormSq_sub [CompactIccSpace ι] [NormedAddCommGroup E]
     (hA : ∀ t, Measurable (A t)) (hA_mono : ∀ ω, Monotone (A · ω))
     (hA_rc : ∀ ω, IsRightContinuous (A · ω)) (hτ : Measurable τ) {κ : Type*} {l : Filter κ}

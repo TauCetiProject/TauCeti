@@ -94,10 +94,9 @@ tends to `0`. -/
 theorem _root_.ENNReal.tendsto_pow_nhds_zero_iff {ι : Type*} {l : Filter ι} {u : ι → ℝ≥0∞} {n : ℕ}
     (hn : n ≠ 0) :
     Filter.Tendsto (fun i ↦ u i ^ n) l (𝓝 0) ↔ Filter.Tendsto u l (𝓝 0) := by
-  refine ⟨fun hu ↦ ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_, fun hu ↦ ?_⟩
-  · filter_upwards [ENNReal.tendsto_nhds_zero.1 hu (ε ^ n) (ENNReal.pow_pos hε n)] with i hi
-    exact (ENNReal.pow_le_pow_left_iff hn).1 hi
-  · simpa [Function.comp_def, zero_pow hn] using ((ENNReal.continuous_pow n).tendsto 0).comp hu
+  have h : Filter.Tendsto u l (𝓝 0) ↔ Filter.Tendsto (fun i ↦ u i ^ n) l (𝓝 (0 ^ n)) :=
+    (ENNReal.powOrderIso n hn).toHomeomorph.isEmbedding.tendsto_nhds_iff
+  rw [h, zero_pow hn]
 
 /-- In `ℝ≥0∞`, a family that is within `wᵢ` of a fixed value `b` from both sides converges to `b`
 when `wᵢ → 0`. -/
