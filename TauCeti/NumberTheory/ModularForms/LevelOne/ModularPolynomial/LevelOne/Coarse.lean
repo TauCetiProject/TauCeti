@@ -33,11 +33,21 @@ open TauCeti.AlgebraicGeometry
 
 universe u
 
-variable {K : Type u} [CommRing K] [IsDomain K] [IsIntegrallyClosed K] [Invertible (2 : K)]
+variable {K : Type u} [CommRing K] [IsDomain K] [IsIntegrallyClosed K]
 
 local notation "B" => Spec (CommRingCat.of K)
 local notation "η" => Scheme.fromSpecStalk (modularPolynomialPlane 1 K)
   (genericPoint (modularPolynomialPlane 1 K))
+
+/-- The normalized level-one map is natural in the elliptic curve. -/
+@[reassoc]
+theorem toLevelOneModularPolynomialNormalization_naturality {X Y : EllObj B} (f : X ⟶ Y) :
+    f.base ≫ toLevelOneModularPolynomialNormalization Y.curve Y.structureMap =
+      toLevelOneModularPolynomialNormalization X.curve X.structureMap := by
+  rw [comp_toLevelOneModularPolynomialNormalization Y.structureMap f.isPullback,
+    f.base_structureMap]
+
+variable [Invertible (2 : K)]
 
 /-- Every scheme-valued natural invariant factors uniquely through the level-one family maps. -/
 theorem existsUnique_toLevelOneModularPolynomialNormalization_desc {T : Scheme.{u}}
