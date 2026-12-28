@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Basic
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.End.TensorProduct
 
@@ -23,6 +25,9 @@ particular over a field. So, when `H` is moreover a
 `TauCeti.HopfAlgebra.logPoint`, which is defined for locally unipotent points, is defined for every
 unipotent point.
 
+For a unipotent point `g` with values in a commutative `k`-algebra `A`, right translation by `g` on
+the base change `A ⊗ H` is locally unipotent, again if `H` is projective.
+
 ## Main results
 
 In the namespace `TauCeti.HopfAlgebra`:
@@ -31,6 +36,9 @@ In the namespace `TauCeti.HopfAlgebra`:
   a locally unipotent point is unipotent, over every commutative ring.
 * `isUnipotentPoint_iff_forall_exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero`:
   if `H` is a projective module over the base ring, the two conditions are equivalent.
+* `IsUnipotentPoint.exists_pow_rightTranslationAlgHom_baseChange_sub_one_apply_eq_zero`: right
+  translation by a unipotent point with values in an algebra is locally unipotent on the base
+  change.
 
 ## References
 
@@ -91,6 +99,19 @@ theorem isUnipotentPoint_iff_forall_exists_pow_rightTranslationAlgHom_sub_one_ap
   rw [hn, map_zero, TensorProduct.lid_tmul, one_smul,
     Comodule.basePointsRepresentation_self_eq_rightTranslationAlgHom] at h
   exact ⟨n, h.symm⟩
+
+/-- **Right translation by a unipotent point is locally unipotent**, for a point `g` with values in
+a commutative algebra `A` and a projective coordinate algebra: a power of `ρ_g - 1` annihilates each
+element of the base change `A ⊗ H`. -/
+theorem IsUnipotentPoint.exists_pow_rightTranslationAlgHom_baseChange_sub_one_apply_eq_zero
+    [CommRing k] [CommRing H] [_root_.HopfAlgebra k H] [Module.Projective k H] {A : Type*}
+    [CommRing A] [Algebra k A] {g : WithConv (H →ₐ[k] A)} (hg : IsUnipotentPoint g)
+    (x : A ⊗[k] H) :
+    ∃ n : ℕ, (((rightTranslationAlgHom
+      (AlgHom.baseChangePointsMulEquiv (K := A) g)).toLinearMap - 1) ^ n) x = 0 := by
+  have h := hg.exists_pow_endOfPoint_sub_one_apply_eq_zero H x
+  rw [← Comodule.basePointsRepresentation_baseChangePointsMulEquiv, Comodule.baseChange_self] at h
+  rwa [← Comodule.basePointsRepresentation_self_eq_rightTranslationAlgHom]
 
 end HopfAlgebra
 

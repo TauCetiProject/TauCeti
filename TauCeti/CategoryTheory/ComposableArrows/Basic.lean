@@ -81,6 +81,14 @@ theorem totalArrow_self (F : ComposableArrows C n) (i : Fin (n + 1)) :
     F.totalArrow i i le_rfl = ⟨F.obj i, F.obj i, 𝟙 (F.obj i)⟩ := by
   simp [totalArrow_def]
 
+/-- The arrow from vertex zero to vertex one of `mk₁ f` is `f`. -/
+@[simp]
+theorem totalArrow_mk₁ {X Y : C} (f : X ⟶ Y) :
+    (mk₁ f).totalArrow 0 1 (Fin.zero_le _) = ⟨X, Y, f⟩ := by
+  -- At these endpoints the defining map of the one-simplex selects f.
+  rw [totalArrow_def]
+  rfl
+
 /-- The first arrow of a string obtained by prepending an arrow is that arrow, including
 when its target is identified with the first vertex by an equality. -/
 @[simp]
@@ -151,6 +159,13 @@ theorem totalArrow_whiskerLeft {m : ℕ} (F : ComposableArrows C m)
   -- Morphisms in the poset `Fin (m + 1)` are unique, so `Φ` sends `homOfLE hij` to `homOfLE _`.
   have h : Φ.map (homOfLE hij) = homOfLE (Φ.monotone hij) := Subsingleton.elim _ _
   simp only [totalArrow, whiskerLeft, Functor.comp_obj, Functor.comp_map, h]
+
+/-- An arrow of the tail is the original arrow with both indices shifted by one. -/
+@[simp]
+theorem totalArrow_δ₀ (F : ComposableArrows C (n + 1)) (i j : Fin (n + 1)) (hij : i ≤ j) :
+    F.δ₀.totalArrow i j hij = F.totalArrow i.succ j.succ (Fin.succ_le_succ_iff.mpr hij) :=
+  -- Dropping the first vertex is reindexing along the successor functor.
+  F.totalArrow_whiskerLeft (Fin.succFunctor (n + 1)) i j hij
 
 /-- An arrow of the image of a string under a functor is the image of the arrow of the string. -/
 @[simp]

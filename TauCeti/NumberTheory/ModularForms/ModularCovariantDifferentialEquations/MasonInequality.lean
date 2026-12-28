@@ -37,9 +37,8 @@ The proof derives every ingredient from `ρ`, `F` and the expansions:
   matrix has the cusp shift of its row (`TauCeti.ModularForm.SemisimpleCuspExpansion.serreJets`).
 * The Leibniz formula turns the jet expansions into `W = exp (2πi (∑ rᵢ) τ) · ∑ cₙ qⁿ`, without
   assuming that any leading coefficient is nonzero.
-* `TauCeti.modularWronskian_slash_eq_det_mul` gives `W ∣[s (k + s - 1)] γ = det ρ(γ) · W`. The values
-  of the
-  character `det ∘ ρ` have order dividing `12`
+* `TauCeti.modularWronskian_slash_eq_det_mul` gives `W ∣[s (k + s - 1)] γ = det ρ(γ) · W`.
+  The values of the character `det ∘ ρ` have order dividing `12`
   (`TauCeti.ModularGroup.det_apply_pow_twelve_eq_one`), and comparing its value at `T` with the
   expansion of `W` makes `12 ∑ rᵢ` an integer `m`.
 * With `N = max 0 (-m)`, the function `W ^ 12 Δ ^ N` is a nonzero level-one modular form of weight

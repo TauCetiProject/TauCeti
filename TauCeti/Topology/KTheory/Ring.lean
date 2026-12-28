@@ -249,10 +249,7 @@ theorem pullbackRingHom_comp_trivialRingHom (f : C(X, Y)) :
       (trivialRingHom 𝕜 X).comp (LocallyConstant.comapRingHom f) :=
   RingHom.ext fun r ↦ by
     rw [RingHom.comp_apply, RingHom.comp_apply, pullbackRingHom_apply, trivialRingHom_apply,
-      trivialRingHom_apply, pullback_trivialHom]
-    -- `LocallyConstant.comapRingHom f r` is `r.comap f` by definition, and the pinned Mathlib has
-    -- no `_apply` lemma for `LocallyConstant.comapRingHom` to rewrite with.
-    rfl
+      trivialRingHom_apply, pullback_trivialHom, LocallyConstant.comapRingHom_apply]
 
 /-- Pullback sends the unit to the unit. -/
 @[simp]

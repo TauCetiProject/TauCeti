@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Algebra.QuadraticDiscriminant
 public import Mathlib.FieldTheory.Perfect
-import TauCeti.Algebra.QuadraticDiscriminant
-
+import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import Mathlib.Algebra.Polynomial.SpecificDegree
+import TauCeti.Algebra.Field.Basic
+import TauCeti.Algebra.QuadraticDiscriminant
 import Mathlib.Tactic
 
 /-!
@@ -49,6 +50,9 @@ linear and splits (`Polynomial.Splits.of_degree_le_one`):
   Artin-Schreier invariant `a c / b²` lies in the image of `z ↦ z² + z`, written division-free.
   Here `b ≠ 0` is required when `a ≠ 0`, where by `separable_quadratic_iff_discrim_ne_zero` it is
   separability.
+
+`Polynomial.map_add_div_roots_X_sq_sub_C_mul_X_add_C`: over a field, for `q ≠ 0`, if
+`X ^ 2 - u X + q` splits, then its two roots `α` satisfy `α + q / α = u`.
 
 Three statements need neither a field nor `a ≠ 0`, and are stated over a commutative (semi)ring:
 `Polynomial.derivative_quadratic`, computing the derivative as `2 a X + b`; the Bézout-type
@@ -286,6 +290,17 @@ theorem exists_X_sub_C_mul_X_sub_C_mul_eq_iff {k : Type*} [Field k] {t q s : k} 
         rw [div_mul_div_comm, div_eq_iff (mul_ne_zero hq1 hq1)]
         linear_combination ht
       rw [hfac, mul_div_cancel₀ t hq1, ha]
+
+/-- For `q ≠ 0`, if `X ^ 2 - u X + q` splits, then its two roots `α` satisfy `α + q / α = u`. -/
+theorem map_add_div_roots_X_sq_sub_C_mul_X_add_C {K : Type*} [Field K] {q : K} (hq : q ≠ 0)
+    {u : K} (hs : (X ^ 2 - C u * X + C q).Splits) :
+    (X ^ 2 - C u * X + C q).roots.map (fun α ↦ α + q / α) = Multiset.replicate 2 u := by
+  have hdeg : (X ^ 2 - C u * X + C q).natDegree = 2 :=
+    (isMonicOfDegree_sub_add_two u q).natDegree_eq
+  rw [Multiset.eq_replicate, Multiset.card_map, ← hs.natDegree_eq_card_roots]
+  refine ⟨hdeg, fun v hv ↦ ?_⟩
+  obtain ⟨α, hα, rfl⟩ := Multiset.mem_map.1 hv
+  exact (((TauCeti.sq_sub_mul_add_eq_zero_iff hq).1 (by simpa using isRoot_of_mem_roots hα)).2).symm
 
 end Polynomial
 

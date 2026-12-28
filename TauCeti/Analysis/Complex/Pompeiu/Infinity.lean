@@ -31,7 +31,7 @@ reciprocal tail `M / (w - c)` up to an error of order `‖w‖⁻²`:
 * `‖(T f)' w + ((w - c)²)⁻¹ • M‖ ≤ 6 π⁻¹ r ‖f‖₁ / ‖w - c‖³` for `2 r < ‖w - c‖`.
 
 In particular `T f → 0` at infinity (`HasCompactSupport.tendsto_cauchyTransform_cobounded`),
-while for nonzero mass `T f` belongs to no `Lᵖ`, `0 < p ≤ 2`, on the complement of any disc, in
+while for nonzero mass `T f` belongs to no `Lᵖ`, `p ≤ 2`, on the complement of any disc, in
 particular not to `Lᵖ(ℂ)`. In contrast its derivative is in `Lᵖ` of the complement of every
 disc `ball c R` with `r < R`, for every `1 < p < ∞`. This is why the global `Lᵖ` estimate for the
 Cauchy transform concerns only its derivative.
@@ -45,7 +45,7 @@ instances: there `M = r²` and the remainder vanishes identically outside the di
 * `TauCeti.deriv_cauchyTransform_add_inv_sq_smul_isBigO`:
   `(T f)' w + ((w - c)²)⁻¹ • M = O(w⁻³)` at infinity.
 * `TauCeti.not_memLp_cauchyTransform_compl_closedBall` and `TauCeti.not_memLp_cauchyTransform`:
-  for `∫ f ≠ 0` and `0 < p ≤ 2`, `T f ∉ Lᵖ`.
+  for `∫ f ≠ 0` and `p ≤ 2`, `T f ∉ Lᵖ`.
 * `TauCeti.memLp_deriv_cauchyTransform_compl_ball` and
   `TauCeti.memLp_wirtingerDeriv_cauchyTransform_compl_ball`: `∂ (T f) ∈ Lᵖ((ball c R)ᶜ)` for
   `r < R` and `1 < p < ∞`.
@@ -104,15 +104,22 @@ theorem norm_cauchyTransform_sub_inv_smul_le_of_two_mul_lt (hf : Integrable f)
 
 /-- **A lower bound for the Cauchy transform at infinity.** Far enough from the disc, the
 reciprocal tail dominates the remainder: `‖M‖ / (2 ‖w - c‖) ≤ ‖T f w‖`. -/
-theorem div_le_norm_cauchyTransform_of_two_mul_lt (hf : Integrable f)
-    (hsupp : support f ⊆ closedBall c r) (hw : 2 * (r : ℝ) < ‖w - c‖)
+theorem div_le_norm_cauchyTransform_of_lt_norm_sub
+    (hsupp : support f ⊆ closedBall c r)
     (hwM : 4 * π⁻¹ * r * (∫ z, ‖f z‖) / ‖(Real.pi : ℂ)⁻¹ • ∫ z, f z‖ < ‖w - c‖) :
     ‖(Real.pi : ℂ)⁻¹ • ∫ z, f z‖ / 2 / ‖w - c‖ ≤ ‖cauchyTransform f w‖ := by
   set M : F := (Real.pi : ℂ)⁻¹ • ∫ z, f z
-  have hρ0 : 0 < ‖w - c‖ := by linarith [r.coe_nonneg]
   rcases (norm_nonneg M).eq_or_lt with hM0 | hM0
   · rw [← hM0, zero_div, zero_div]
     exact norm_nonneg _
+  have hf : Integrable f := .of_integral_ne_zero fun h ↦ hM0.ne' (by simp [M, h])
+  have hMI : ‖M‖ ≤ π⁻¹ * ∫ z, ‖f z‖ := by
+    rw [norm_pi_inv_smul]; gcongr; exact norm_integral_le_integral_norm _
+  have hw : 2 * (r : ℝ) < ‖w - c‖ := by
+    refine lt_of_le_of_lt ((le_div_iff₀ hM0).2 ?_) hwM
+    nlinarith [mul_le_mul_of_nonneg_left hMI r.coe_nonneg,
+      mul_nonneg r.coe_nonneg ((norm_nonneg M).trans hMI)]
+  have hρ0 : 0 < ‖w - c‖ := by linarith [r.coe_nonneg]
   have hrem := norm_cauchyTransform_sub_inv_smul_le_of_two_mul_lt hf hsupp hw
   have htri := norm_sub_norm_le ((w - c)⁻¹ • M) (cauchyTransform f w)
   rw [norm_sub_rev, norm_smul, norm_inv] at htri
@@ -207,16 +214,16 @@ theorem deriv_cauchyTransform_add_inv_sq_smul_isBigO (hf : Integrable f)
 section Lp
 
 /-- **The Cauchy transform is not `Lᵖ` at infinity for `p ≤ 2`.** If `∫ f ≠ 0`, then on the
-complement of every disc `closedBall c R` the transform belongs to no `Lᵖ` with `0 < p ≤ 2`:
+complement of every disc `closedBall c R` the transform belongs to no `Lᵖ` with `p ≤ 2`:
 outside a sufficiently large disc it is bounded below by a multiple of `‖w - c‖⁻¹`. -/
-theorem not_memLp_cauchyTransform_compl_closedBall (hf : Integrable f)
-    (hsupp : support f ⊆ closedBall c r) (hf0 : ∫ z, f z ≠ 0) (R : ℝ) {p : ℝ≥0∞}
-    (hp0 : p ≠ 0) (hp_top : p ≠ ∞) (hp : p.toReal ≤ 2) :
+theorem not_memLp_cauchyTransform_compl_closedBall (hsupp : support f ⊆ closedBall c r)
+    (hf0 : ∫ z, f z ≠ 0) (R : ℝ) {p : ℝ≥0∞}
+    (hp_top : p ≠ ∞) (hp : p.toReal ≤ 2) :
     ¬ MemLp (cauchyTransform f) p (volume.restrict (closedBall c R)ᶜ) := by
   set M : F := (Real.pi : ℂ)⁻¹ • ∫ z, f z
   have hM0 : 0 < ‖M‖ := norm_pos_iff.mpr
     (smul_ne_zero (inv_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero)) hf0)
-  set R₁ : ℝ := max (max R 1) (max (2 * r) (4 * π⁻¹ * r * (∫ z, ‖f z‖) / ‖M‖))
+  set R₁ : ℝ := max (max R 1) (4 * π⁻¹ * r * (∫ z, ‖f z‖) / ‖M‖)
   have hR₁ : 0 < R₁ := lt_of_lt_of_le one_pos ((le_max_right R 1).trans (le_max_left _ _))
   intro hmem
   have hsub : (closedBall c R₁)ᶜ ⊆ (closedBall c R)ᶜ :=
@@ -231,19 +238,17 @@ theorem not_memLp_cauchyTransform_compl_closedBall (hf : Integrable f)
     filter_upwards [ae_restrict_mem measurableSet_closedBall.compl] with w hw
     have hρ : R₁ < ‖w - c‖ := by simpa [mem_closedBall, dist_eq_norm] using hw
     rw [pow_one, norm_div, norm_real, Real.norm_of_nonneg (by positivity)]
-    exact div_le_norm_cauchyTransform_of_two_mul_lt hf hsupp
-      (((le_max_left _ _).trans (le_max_right _ _)).trans_lt hρ)
-      (((le_max_right _ _).trans (le_max_right _ _)).trans_lt hρ)
+    exact div_le_norm_cauchyTransform_of_lt_norm_sub hsupp ((le_max_right _ _).trans_lt hρ)
   rw [memLp_div_sub_pow_compl_closedBall_iff (ofReal_ne_zero.mpr (by positivity)) c hR₁ 1
-    hp0 hp_top] at hlow
+    hp_top] at hlow
   push_cast at hlow
   linarith
 
-/-- If `∫ f ≠ 0` then the Cauchy transform is not in `Lᵖ(ℂ)` for `0 < p ≤ 2`. -/
-theorem not_memLp_cauchyTransform (hf : Integrable f) (hsupp : support f ⊆ closedBall c r)
-    (hf0 : ∫ z, f z ≠ 0) {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp_top : p ≠ ∞) (hp : p.toReal ≤ 2) :
+/-- If `∫ f ≠ 0` then the Cauchy transform is not in `Lᵖ(ℂ)` for `p ≤ 2`. -/
+theorem not_memLp_cauchyTransform (hsupp : support f ⊆ closedBall c r)
+    (hf0 : ∫ z, f z ≠ 0) {p : ℝ≥0∞} (hp_top : p ≠ ∞) (hp : p.toReal ≤ 2) :
     ¬ MemLp (cauchyTransform f) p volume := fun h ↦
-  not_memLp_cauchyTransform_compl_closedBall hf hsupp hf0 0 hp0 hp_top hp (h.restrict _)
+  not_memLp_cauchyTransform_compl_closedBall hsupp hf0 0 hp_top hp (h.restrict _)
 
 /-- **The derivative of the Cauchy transform is `Lᵖ` at infinity for `p > 1`.** On the
 complement of every disc `ball c R` with `r < R`, the derivative is bounded by a multiple of
@@ -263,7 +268,7 @@ theorem memLp_deriv_cauchyTransform_compl_ball [CompleteSpace F] (hf : Integrabl
     positivity
   have hdom : MemLp (fun w : ℂ ↦ (K : ℂ) / (w - c) ^ 2) p
       (volume.restrict (closedBall c R')ᶜ) :=
-    (memLp_div_sub_pow_compl_closedBall_iff (ofReal_ne_zero.mpr hK.ne') c hR' 2 hp0
+    (memLp_div_sub_pow_compl_closedBall_iff (ofReal_ne_zero.mpr hK.ne') c hR' 2
       hp_top).mpr (by push_cast; linarith)
   have hsub : (ball c R)ᶜ ⊆ (closedBall c R')ᶜ :=
     compl_subset_compl.mpr (closedBall_subset_ball (by simp only [R']; linarith))

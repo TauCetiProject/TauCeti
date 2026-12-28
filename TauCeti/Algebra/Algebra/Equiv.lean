@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Logic.Function.Iterate
 
 /-!
@@ -17,7 +18,8 @@ import TauCeti.Logic.Function.Iterate
 The underlying ring automorphism of an algebra automorphism turns the identity and product of
 `A ≃ₐ[R] A` into the identity and composition of ring equivalences
 (`AlgEquiv.toRingEquiv_one`, `AlgEquiv.toRingEquiv_mul`, `AlgEquiv.toRingEquiv_pow`,
-`AlgEquiv.toRingEquiv_pow_eq_one`, `AlgEquiv.orderOf_toRingEquiv`). For inverses, Mathlib's
+`AlgEquiv.toRingEquiv_pow_eq_one`, `AlgEquiv.orderOf_toRingEquiv`), and a power into the power of
+ring endomorphisms (`AlgEquiv.toRingHom_pow`). For inverses, Mathlib's
 `AlgEquiv.aut_inv` and `AlgEquiv.symm_toRingEquiv` already apply.
 `AlgEquiv.toRingHom_commutatorElement` computes the ring map of a commutator.
 An algebra with no nontrivial
@@ -32,7 +34,10 @@ automorphism and of its inverse cancel (`AlgEquiv.iterate_apply_iterate_symm_app
 `AlgEquiv.iterate_symm_apply_iterate_apply`): these restate `Equiv.iterate_apply_iterate_symm_apply`
 and `Equiv.iterate_symm_apply_iterate_apply` with the coercions of `A ≃ₐ[R] A`, which `simp` and
 `rw` do not identify with those of `A ≃ A`. An automorphism that is an involution as a function
-squares to the identity (`AlgEquiv.mul_self_eq_one_of_involutive`).
+squares to the identity (`AlgEquiv.mul_self_eq_one_of_involutive`). An isomorphism intertwines two
+endomorphisms exactly when its inverse intertwines them the other way
+(`AlgEquiv.symm_comp_eq_comp_symm_iff`). If an automorphism of an algebra `B` over `A` extends one
+of `A`, then so do their powers (`AlgEquiv.pow_apply_algebraMap_of_apply_algebraMap`).
 
 The remaining lemmas relate the action of an algebra automorphism on one factor to its action
 on a product or quotient with a fixed cancellable factor. An automorphism negating a nonzero
@@ -103,6 +108,13 @@ theorem toRingEquiv_pow (σ : A ≃ₐ[R] A) (n : ℕ) :
   simpa only [MulSemiringAction.toRingEquiv_algEquiv] using
     map_pow (MulSemiringAction.toRingEquiv (A ≃ₐ[R] A) A) σ n
 
+/-- A power of an algebra automorphism has underlying ring endomorphism equal to the same power of
+its underlying ring endomorphism. -/
+@[simp]
+theorem toRingHom_pow (σ : A ≃ₐ[R] A) (n : ℕ) :
+    ((σ ^ n : A ≃ₐ[R] A) : A →+* A) = (σ : A →+* A) ^ n :=
+  RingHom.ext fun a => by simp only [RingHom.coe_pow, RingHom.coe_coe, coe_pow]
+
 /-- The underlying ring automorphism of an algebra automorphism `σ` with `σ ^ n = 1` also has
 `n`-th power `1`. -/
 theorem toRingEquiv_pow_eq_one {σ : A ≃ₐ[R] A} {n : ℕ} (hσ : σ ^ n = 1) :
@@ -122,6 +134,14 @@ theorem orderOf_toRingEquiv (σ : A ≃ₐ[R] A) : orderOf (σ : A ≃+* A) = or
 theorem iterate_orderOf_eq_id (σ : A ≃ₐ[R] A) : (σ : A → A)^[orderOf σ] = id :=
   (AlgEquiv.coe_pow σ _).symm.trans (congrArg DFunLike.coe (pow_orderOf_eq_one σ))
 
+/-- If an automorphism `τ` of an `A`-algebra `B` extends the automorphism `σ` of `A`, then `τ ^ n`
+extends `σ ^ n`. This is `RingHom.pow_apply_algebraMap` for automorphisms. -/
+theorem pow_apply_algebraMap_of_apply_algebraMap {A B : Type*} [CommSemiring A] [Algebra R A]
+    [Semiring B] [Algebra R B] [Algebra A B] {σ : A ≃ₐ[R] A} {τ : B ≃ₐ[R] B}
+    (h : ∀ x, τ (algebraMap A B x) = algebraMap A B (σ x)) (n : ℕ) (x : A) :
+    (τ ^ n) (algebraMap A B x) = algebraMap A B ((σ ^ n) x) := by
+  simpa using RingHom.pow_apply_algebraMap (σ := (τ : B →+* B)) (τ := (σ : A →+* A)) h n x
+
 /-- An algebra automorphism that is an involution as a function squares to the identity. -/
 theorem mul_self_eq_one_of_involutive {σ : A ≃ₐ[R] A} (hσ : Function.Involutive σ) : σ * σ = 1 :=
   AlgEquiv.ext fun x ↦ by rw [mul_apply, hσ x, one_apply]
@@ -132,6 +152,18 @@ theorem subsingleton_of_subsingleton_aut {B : Type*} [Semiring B] [Algebra R B]
     [Subsingleton (B ≃ₐ[R] B)] : Subsingleton (A ≃ₐ[R] B) :=
   ⟨fun e₁ e₂ ↦ AlgEquiv.ext fun x ↦ by
     simpa using congr($(Subsingleton.elim (e₁.symm.trans e₂) AlgEquiv.refl) (e₁ x)).symm⟩
+
+/-- An isomorphism of algebras intertwines two endomorphisms exactly when its inverse intertwines
+them the other way. -/
+@[simp]
+theorem symm_comp_eq_comp_symm_iff {A' : Type*} [Semiring A'] [Algebra R A'] {F : A →ₐ[R] A}
+    {F' : A' →ₐ[R] A'} (ψ : A ≃ₐ[R] A') :
+    (ψ.symm : A' →ₐ[R] A).comp F' = F.comp (ψ.symm : A' →ₐ[R] A) ↔
+      (ψ : A →ₐ[R] A').comp F = F'.comp (ψ : A →ₐ[R] A') :=
+  ⟨fun h ↦ AlgHom.ext <| Function.Semiconj.inverse_left (f := ψ.symm) (DFunLike.congr_fun h)
+      ψ.apply_symm_apply ψ.symm_apply_apply,
+    fun h ↦ AlgHom.ext <| Function.Semiconj.inverse_left (f := ψ) (DFunLike.congr_fun h)
+      ψ.symm_apply_apply ψ.apply_symm_apply⟩
 
 /-- An automorphism fixing a left-regular factor `x` fixes `x * y` exactly when it fixes `y`. -/
 theorem apply_mul_eq_mul_iff (σ : A ≃ₐ[R] A) {x y : A} (hx : IsLeftRegular x)

@@ -6,38 +6,37 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
-import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Integral.Prod.Norm
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.BrownianMotion.Integral.Energy.Localization
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Stopping
-import TauCeti.Probability.Process.ContinuousAE
 import TauCeti.Probability.Process.Gronwall
-import TauCeti.Probability.Process.Version
+import TauCeti.Probability.Process.StochasticInterval
 
 /-!
 # A Grönwall lemma for Itô processes
 
-Let `Z t = ∫₀ᵗ β s ds + J t` almost surely for all `t`, where `J` is an Itô integral of `K` against
-a filtered pre-Brownian motion. If on every horizon `|β| ≤ L |Z|` and `|K| ≤ L |Z|` almost
-everywhere, then `Z` is indistinguishable from zero. The difference of two solutions of a stochastic
-differential equation with Lipschitz coefficients is a process of this kind.
+Let `Z t = ζ + ∫₀ᵗ β s ds + J t` almost surely for all `t ≤ T`, where `J` is an Itô integral of `K`
+against a filtered pre-Brownian motion and `β` is jointly measurable. If `|β| ≤ L₁ |Z|` and
+`|K| ≤ L₂ |Z|` almost everywhere on `(0, T]`, then
+`E sup_(t ≤ T) |Z t|² ≤ 3 E|ζ|² exp ((3 T L₁² + 12 L₂²) T)`. The difference of two solutions of a
+stochastic differential equation with Lipschitz coefficients is a process of this kind.
 
-The process `Z` need not be adapted, continuous or have moments. Along each path, Grönwall's
-inequality bounds `|Z t|` by `|J t| + C ∫₀ᵗ |J s| ds`, so the integrand `K` is controlled by its own
-Itô integral. Stopping at the first time the square energy `∫₀ᵗ K² ds` reaches an integer level
-makes the Itô isometry available. The second moment `E t` of the stopped integral then satisfies
-`E t ≤ C * ∫₀ᵗ E s ds` on a fixed horizon, and Grönwall's inequality yields `E = 0`.
+No moment of `Z`, `β` or `K` is assumed to be finite. The proof stops `J` when the square energy
+`∫₀ᵗ K² ds` reaches an integer level. If `E|ζ|² < ∞`, as one may assume because the bound is
+otherwise infinite, Grönwall's inequality along each path then shows that the second moments of the
+stopped process are finite, and Grönwall's inequality for these moments gives a bound which does not
+depend on the level.
 
 ## Main results
 
-* `TauCeti.Probability.IsItoIntegral.indist_zero_of_abs_le`: against a filtered pre-Brownian motion,
-  an Itô process whose drift and integrand are dominated by the process itself is indistinguishable
-  from zero.
+* `TauCeti.Probability.IsItoIntegral.lintegral_iSup_eNorm_sq_le_of_abs_le`: the estimate above.
 
 ## References
 
 * I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*, second edition,
-  Springer, 1991, §5.2.B, Theorem 2.5.
+  Springer, 1991, §5.2.B, Theorem 2.5 and Problem 2.7.
 -/
 
 public section
@@ -50,153 +49,189 @@ open scoped ENNReal NNReal Topology
 namespace TauCeti.Probability
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω}
-  {W K J Z β : ℝ≥0 → Ω → ℝ}
+  {W K J Z β : ℝ≥0 → Ω → ℝ} {ζ : Ω → ℝ} {T L₁ L₂ : ℝ≥0}
 
-/-- The squared form of the pathwise Grönwall bound, with a constant valid for all `t ≤ T`. -/
-private theorem eNorm_sq_le_add_mul_lintegral {z j β : ℝ≥0 → ℝ}
-    (heq : ∀ t, z t = (∫ s, β s ∂timeMeasure t) + j t) {L t T : ℝ≥0} (htT : t ≤ T)
-    (hβ : ∀ᵐ s ∂timeMeasure t, |β s| ≤ L * |z s|) :
-    ‖z t‖ₑ ^ 2 ≤ 2 * ‖j t‖ₑ ^ 2 +
-      (2 * T * ((Real.exp (L * T)).toNNReal * L) ^ 2 : ℝ≥0) *
-        ∫⁻ s, ‖j s‖ₑ ^ 2 ∂timeMeasure t := by
-  set c : ℝ≥0 := (Real.exp (L * T)).toNNReal * L with hc
-  have hz : ‖z t‖ₑ ≤ ‖j t‖ₑ + c * ∫⁻ s, ‖j s‖ₑ ∂timeMeasure t := by
-    refine (eNorm_le_add_mul_lintegral_timeMeasure (fun s _ ↦ heq s) hβ).trans ?_
-    rw [hc, ENNReal.coe_mul, mul_assoc, ENNReal.ofNNReal_toNNReal]
+/-- If the initial value and the integrand have finite energy, then so has the drift. -/
+private theorem lintegral_drift_ne_top
+    (hW : IsFilteredPreBrownianReal ℱ W P) (hJ : IsItoIntegral ℱ P W K J)
+    (heq : ∀ᵐ ω ∂P, ∀ t ≤ T, Z t ω = ζ ω + (∫ s, β s ω ∂timeMeasure t) + J t ω)
+    (hβ : ∀ᵐ p ∂(timeMeasure T).prod P, |β p.1 p.2| ≤ L₁ * |Z p.1 p.2|)
+    (hKT : ∫⁻ p, ‖K p.1 p.2‖ₑ ^ 2 ∂(timeMeasure T).prod P ≠ ∞)
+    (hζ : ∫⁻ ω, ‖ζ ω‖ₑ ^ 2 ∂P ≠ ∞) :
+    ∫⁻ p, ‖β p.1 p.2‖ₑ ^ 2 ∂(timeMeasure T).prod P ≠ ∞ := by
+  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
+  set c : ℝ≥0∞ := 1 + ENNReal.ofReal (Real.exp (L₁ * T)) * (L₁ * T)
+  have hsup : ∫⁻ ω, (⨆ s ≤ T, ‖ζ ω + J s ω‖ₑ) ^ 2 ∂P ≤
+      3 * (∫⁻ ω, ‖ζ ω‖ₑ ^ 2 ∂P + 4 * ∫⁻ p, ‖K p.1 p.2‖ₑ ^ 2 ∂(timeMeasure T).prod P) := by
+    simpa using hJ.lintegral_iSup_eNorm_add_integral_add_sq_le (ζ := ζ) (β := 0) hW T
+      aemeasurable_const
+  have hZc (t : ℝ≥0) (ht : t ≤ T) : ∫⁻ ω, ‖Z t ω‖ₑ ^ 2 ∂P ≤
+      c ^ 2 * ∫⁻ ω, (⨆ s ≤ T, ‖ζ ω + J s ω‖ₑ) ^ 2 ∂P := by
+    rw [← lintegral_const_mul' _ _ (by finiteness)]
+    refine lintegral_mono_ae ?_
+    filter_upwards [heq, Measure.ae_ae_snd_of_ae_prod _ _ hβ] with ω hω hβω
+    rw [← mul_pow]
     gcongr
-  have hcs : (∫⁻ s, ‖j s‖ₑ ∂timeMeasure t) ^ 2 ≤ (∫⁻ s, ‖j s‖ₑ ^ 2 ∂timeMeasure t) * T := by
-    have h := rpow_lintegral_le_measure_univ_rpow_mul (μ := timeMeasure t) (u := fun s ↦ ‖j s‖ₑ)
-      one_le_two
-    norm_num at h
-    rw [mul_comm]
-    exact le_trans (by exact_mod_cast h) (by gcongr)
-  calc ‖z t‖ₑ ^ 2 ≤ (‖j t‖ₑ + c * ∫⁻ s, ‖j s‖ₑ ∂timeMeasure t) ^ 2 := by gcongr
-    _ ≤ 2 * (‖j t‖ₑ ^ 2 + (c * ∫⁻ s, ‖j s‖ₑ ∂timeMeasure t) ^ 2) := by
-        have := ENNReal.rpow_add_le_mul_rpow_add_rpow ‖j t‖ₑ
-          (c * ∫⁻ s, ‖j s‖ₑ ∂timeMeasure t) one_le_two
-        norm_num at this
-        exact_mod_cast this
-    _ ≤ 2 * (‖j t‖ₑ ^ 2 + c ^ 2 * ((∫⁻ s, ‖j s‖ₑ ^ 2 ∂timeMeasure t) * T)) := by
-        rw [mul_pow]
-        gcongr
-    _ = _ := by push_cast; ring
+    exact eNorm_le_mul_iSup_eNorm_timeMeasure (j := fun s ↦ ζ ω + J s ω)
+      (fun s hs ↦ by rw [hω s hs]; ring) hβω ht
+  refine ne_top_of_le_ne_top ?_ ((lintegral_prod_eNorm_sq_le_of_norm_le_mul hβ).trans
+    (mul_le_mul_right (lintegral_mono_ae ((ae_mem_Ioc_timeMeasure T).mono fun s hs ↦
+      (hZc s hs.2).trans (mul_le_mul_right hsup _))) _))
+  rw [lintegral_const, timeMeasure_univ]
+  finiteness
 
-/-- Against a filtered pre-Brownian motion, an Itô integral `J` of `K`, stopped at the time `σ` at
-which the square energy of `K` reaches a level, vanishes at time `T` if the integrand
-`1_{[0, σ]} K` is bounded on `(0, T]`, in square, by the stopped integral and its running square
-energy. -/
-private theorem stoppedProcess_energyLocalizer_ae_eq_zero
-    (hW : IsFilteredPreBrownianReal ℱ W P) (hJ : IsItoIntegral ℱ P W K J) {C C₁ C₂ T : ℝ≥0}
-    (h : ∀ᵐ p ∂(timeMeasure T).prod P,
-      ‖if (p.1 : WithTop ℝ≥0) ≤ nnvolume.energyLocalizer K C p.2 then K p.1 p.2 else 0‖ₑ ^ 2 ≤
-        C₁ * ‖stoppedProcess J (nnvolume.energyLocalizer K C) p.1 p.2‖ₑ ^ 2 +
-          C₂ * ∫⁻ r, ‖stoppedProcess J (nnvolume.energyLocalizer K C) r p.2‖ₑ ^ 2
-            ∂timeMeasure p.1) :
-    stoppedProcess J (nnvolume.energyLocalizer K C) T =ᵐ[P] 0 := by
+/-- The maximal energy estimate for `Z` on `[0, t]`, with the constant of the horizon `T`. -/
+private theorem lintegral_iSup_eNorm_sq_le_three_mul
+    (hW : IsFilteredPreBrownianReal ℱ W P) (hJ : IsItoIntegral ℱ P W K J)
+    (heq : ∀ᵐ ω ∂P, ∀ t ≤ T, Z t ω = ζ ω + (∫ s, β s ω ∂timeMeasure t) + J t ω)
+    (hβm : AEMeasurable (Function.uncurry β) ((timeMeasure T).prod P)) {t : ℝ≥0} (ht : t ≤ T) :
+    ∫⁻ ω, (⨆ s ≤ t, ‖Z s ω‖ₑ) ^ 2 ∂P ≤
+      3 * (∫⁻ ω, ‖ζ ω‖ₑ ^ 2 ∂P + T * ∫⁻ p, ‖β p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P +
+        4 * ∫⁻ p, ‖K p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P) := by
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  have hV := hJ.locallyBrownianIntegrable.brownianIntegrable_ite_le_energyLocalizer C
-  have hM := hJ.stoppedProcess hW
-    (hJ.isStronglyPredictable.isStoppingTime_energyLocalizer nnvolume C)
-  set M := stoppedProcess J (nnvolume.energyLocalizer K C)
-  set V : ℝ≥0 → Ω → ℝ := fun t ω ↦
-    if (t : WithTop ℝ≥0) ≤ nnvolume.energyLocalizer K C ω then K t ω else 0
-  let E : ℝ≥0 → ℝ≥0∞ := fun t ↦ ∫⁻ ω, ‖M t ω‖ₑ ^ 2 ∂P
-  have hVs := hV.isStronglyPredictable.mono ℱ.predictable_le_prod
-  have hVm : Measurable fun p : ℝ≥0 × Ω ↦ ‖V p.1 p.2‖ₑ ^ 2 := hVs.measurable.eNorm.pow_const 2
-  have hEV (t : ℝ≥0) : E t = ∫⁻ p, ‖V p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P := by
-    calc E t = eLpNorm (M t) 2 P ^ 2 :=
-          (eLpNorm_two_sq_eq_lintegral (hM.memLp hW hV t).aestronglyMeasurable).symm
-      _ = eLpNorm (Function.uncurry V) 2 ((timeMeasure t).prod P) ^ 2 := by
-          rw [hM.eLpNorm_eq hW hV t]
-      _ = _ := eLpNorm_two_sq_eq_lintegral hVs.aestronglyMeasurable
-  have hE : Monotone E := fun s t hst ↦ by
-    rw [hEV, hEV]
-    exact lintegral_mono' (Measure.prod_mono (timeMeasure_mono hst) le_rfl) le_rfl
-  have hbound : ∀ᵐ s ∂timeMeasure T, ∫⁻ ω, ‖V s ω‖ₑ ^ 2 ∂P ≤ (C₁ + C₂ * T : ℝ≥0) * E s := by
-    filter_upwards [Measure.ae_ae_of_ae_prod h, ae_mem_Ioc_timeMeasure T] with s hs hsT
-    have hm : AEMeasurable (fun p : Ω × ℝ≥0 ↦ ‖M p.2 p.1‖ₑ ^ 2) (P.prod (timeMeasure s)) :=
-      (aestronglyMeasurable_uncurry_of_ae_continuous (hM.aestronglyMeasurable hW.adapted)
-        hM.ae_continuous _).prod_swap.eNorm.pow_const 2
-    calc ∫⁻ ω, ‖V s ω‖ₑ ^ 2 ∂P
-        ≤ ∫⁻ ω, (C₁ * ‖M s ω‖ₑ ^ 2 + C₂ * ∫⁻ r, ‖M r ω‖ₑ ^ 2 ∂timeMeasure s) ∂P :=
-          lintegral_mono_ae hs
-      _ = C₁ * E s + C₂ * ∫⁻ r, E r ∂timeMeasure s := by
-          rw [lintegral_add_right' _ (hm.lintegral_prod_right'.const_mul _),
-            lintegral_const_mul' _ _ ENNReal.coe_ne_top,
-            lintegral_const_mul' _ _ ENNReal.coe_ne_top,
-            lintegral_lintegral_swap hm]
-      _ ≤ C₁ * E s + C₂ * (E s * T) := by
+  calc ∫⁻ ω, (⨆ s ≤ t, ‖Z s ω‖ₑ) ^ 2 ∂P
+      = ∫⁻ ω, (⨆ s ≤ t, ‖ζ ω + (∫ r, β r ω ∂timeMeasure s) + J s ω‖ₑ) ^ 2 ∂P := by
+        refine lintegral_congr_ae (heq.mono fun ω hω ↦ ?_)
+        exact congrArg (· ^ 2) (biSup_congr fun s hs ↦ by rw [hω s (hs.trans ht)])
+    _ ≤ _ := hJ.lintegral_iSup_eNorm_add_integral_add_sq_le hW t
+        (hβm.mono_measure (Measure.prod_mono (timeMeasure_mono ht) le_rfl))
+    _ ≤ _ := by gcongr
+
+/-- The Grönwall lemma for an integrand of finite energy. -/
+private theorem lintegral_iSup_eNorm_sq_le_of_energy_ne_top
+    (hW : IsFilteredPreBrownianReal ℱ W P) (hJ : IsItoIntegral ℱ P W K J)
+    (heq : ∀ᵐ ω ∂P, ∀ t ≤ T, Z t ω = ζ ω + (∫ s, β s ω ∂timeMeasure t) + J t ω)
+    (hβm : AEMeasurable (Function.uncurry β) ((timeMeasure T).prod P))
+    (hβ : ∀ᵐ p ∂(timeMeasure T).prod P, |β p.1 p.2| ≤ L₁ * |Z p.1 p.2|)
+    (hK : ∀ᵐ p ∂(timeMeasure T).prod P, |K p.1 p.2| ≤ L₂ * |Z p.1 p.2|)
+    (hKT : ∫⁻ p, ‖K p.1 p.2‖ₑ ^ 2 ∂(timeMeasure T).prod P ≠ ∞) :
+    ∫⁻ ω, (⨆ t ≤ T, ‖Z t ω‖ₑ) ^ 2 ∂P ≤ 3 * (∫⁻ ω, ‖ζ ω‖ₑ ^ 2 ∂P) *
+      ENNReal.ofReal (Real.exp ((3 * T * L₁ ^ 2 + 12 * L₂ ^ 2) * T)) := by
+  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
+  set A := ∫⁻ ω, ‖ζ ω‖ₑ ^ 2 ∂P
+  rcases eq_or_ne A ∞ with hA | hA
+  · simp [hA, Real.exp_pos]
+  have hmono {t : ℝ≥0} (ht : t ≤ T) : (timeMeasure t).prod P ≤ (timeMeasure T).prod P :=
+    Measure.prod_mono (timeMeasure_mono ht) le_rfl
+  -- The bound `φ t` for `E sup_(s ≤ t) |Z s|²` satisfies a Grönwall inequality.
+  let φ : ℝ≥0 → ℝ≥0∞ := fun t ↦
+    3 * (A + T * ∫⁻ p, ‖β p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P +
+      4 * ∫⁻ p, ‖K p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P)
+  have hφ : Monotone φ := fun s t hst ↦ by
+    have := Measure.prod_mono (timeMeasure_mono hst) (le_refl P)
+    dsimp only [φ]
+    gcongr
+  have hsup {t : ℝ≥0} (ht : t ≤ T) : ∫⁻ ω, (⨆ s ≤ t, ‖Z s ω‖ₑ) ^ 2 ∂P ≤ φ t :=
+    lintegral_iSup_eNorm_sq_le_three_mul hW hJ heq hβm ht
+  have hZ {t : ℝ≥0} (ht : t ≤ T) : ∫⁻ ω, ‖Z t ω‖ₑ ^ 2 ∂P ≤ φ t := by
+    refine (lintegral_mono fun ω ↦ ?_).trans (hsup ht)
+    gcongr
+    exact le_iSup₂ (f := fun s (_ : s ≤ t) ↦ ‖Z s ω‖ₑ) t le_rfl
+  have hint {t : ℝ≥0} (ht : t ≤ T) : ∫⁻ s, ∫⁻ ω, ‖Z s ω‖ₑ ^ 2 ∂P ∂timeMeasure t ≤
+      ∫⁻ s, φ s ∂timeMeasure t :=
+    lintegral_mono_ae ((ae_mem_Ioc_timeMeasure t).mono fun s hs ↦ hZ (hs.2.trans ht))
+  have hφT : φ T ≠ ∞ := by
+    have hB := lintegral_drift_ne_top hW hJ heq hβ hKT hA
+    dsimp only [φ]
+    finiteness
+  have hstep (t : ℝ≥0) (ht : t ≤ T) :
+      φ t ≤ 3 * A + (3 * T * L₁ ^ 2 + 12 * L₂ ^ 2 : ℝ≥0) * ∫⁻ s, φ s ∂timeMeasure t := by
+    calc φ t ≤ 3 * (A + T * (L₁ ^ 2 * ∫⁻ s, φ s ∂timeMeasure t) +
+          4 * (L₂ ^ 2 * ∫⁻ s, φ s ∂timeMeasure t)) := by
+          dsimp only [φ]
           gcongr
-          refine (lintegral_mono_ae ((ae_mem_Ioc_timeMeasure s).mono fun r hr ↦ hE hr.2)).trans ?_
-          rw [lintegral_const, timeMeasure_univ]
-          gcongr
-          exact hsT.2
+          · exact (lintegral_prod_eNorm_sq_le_of_norm_le_mul (f := β) (g := Z)
+              (ae_mono (hmono ht) hβ)).trans
+              (mul_le_mul_right (hint ht) _)
+          · exact (lintegral_prod_eNorm_sq_le_of_norm_le_mul (f := K) (g := Z)
+              (ae_mono (hmono ht) hK)).trans
+              (mul_le_mul_right (hint ht) _)
       _ = _ := by push_cast; ring
-  have hE0 : E T = 0 := by
-    refine eq_zero_of_le_mul_lintegral_timeMeasure hE
-      ((hM.memLp hW hV T).aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1
-        (hM.memLp hW hV T)).ne (C := C₁ + C₂ * T) fun t ht ↦ ?_
-    rw [hEV, lintegral_prod _ hVm.aemeasurable, ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-    exact lintegral_mono_ae (ae_mono (timeMeasure_mono ht) hbound)
-  filter_upwards [(lintegral_eq_zero_iff'
-    ((hM.memLp hW hV T).aestronglyMeasurable.eNorm.pow_const 2)).1 hE0] with ω hω
-  simpa using hω
+  simpa using (hsup le_rfl).trans
+    ((hφ.monotoneOn _).le_mul_exp_of_le_add_mul_lintegral_timeMeasure hφT hstep)
 
-/-- Under the hypotheses of the Grönwall lemma on the horizon `T`, the stopped integral part
-vanishes at time `T`. -/
-private theorem stoppedProcess_ae_eq_zero (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hJ : IsItoIntegral ℱ P W K J)
-    (heq : ∀ᵐ ω ∂P, ∀ t, Z t ω = (∫ s, β s ω ∂timeMeasure t) + J t ω) {T L₁ L₂ : ℝ≥0}
-    (h₁ : ∀ᵐ ω ∂P, ∀ᵐ s ∂timeMeasure T, |β s ω| ≤ L₁ * |Z s ω|)
-    (h₂ : ∀ᵐ p ∂(timeMeasure T).prod P, |K p.1 p.2| ≤ L₂ * |Z p.1 p.2|)
-    (c : ℝ≥0) : stoppedProcess J (nnvolume.energyLocalizer K c) T =ᵐ[P] 0 := by
+/-- The Grönwall lemma on the event that the energy of `K` has not reached the level `c` by
+time `T`. -/
+private theorem setLIntegral_iSup_eNorm_sq_le
+    (hW : IsFilteredPreBrownianReal ℱ W P) (hJ : IsItoIntegral ℱ P W K J)
+    (heq : ∀ᵐ ω ∂P, ∀ t ≤ T, Z t ω = ζ ω + (∫ s, β s ω ∂timeMeasure t) + J t ω)
+    (hβm : AEMeasurable (Function.uncurry β) ((timeMeasure T).prod P))
+    (hβ : ∀ᵐ p ∂(timeMeasure T).prod P, |β p.1 p.2| ≤ L₁ * |Z p.1 p.2|)
+    (hK : ∀ᵐ p ∂(timeMeasure T).prod P, |K p.1 p.2| ≤ L₂ * |Z p.1 p.2|) (c : ℝ≥0) :
+    ∫⁻ ω in {ω | (T : WithTop ℝ≥0) ≤ nnvolume.energyLocalizer K c ω},
+        (⨆ t ≤ T, ‖Z t ω‖ₑ) ^ 2 ∂P ≤
+      3 * (∫⁻ ω, ‖ζ ω‖ₑ ^ 2 ∂P) *
+        ENNReal.ofReal (Real.exp ((3 * T * L₁ ^ 2 + 12 * L₂ ^ 2) * T)) := by
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  set C : ℝ≥0 := 2 * T * ((Real.exp (L₁ * T)).toNNReal * L₁) ^ 2
-  refine stoppedProcess_energyLocalizer_ae_eq_zero hW hJ (C₁ := L₂ ^ 2 * 2) (C₂ := L₂ ^ 2 * C) ?_
-  filter_upwards [h₂, ae_mem_Ioc_timeMeasure_prod P T,
-    Measure.quasiMeasurePreserving_snd.ae (heq.and h₁)] with p hKp hpT ⟨hp, hβp⟩
-  split_ifs with hpσ
-  swap
-  · simp
-  have hstop : ∀ᵐ r ∂timeMeasure p.1,
-      ‖stoppedProcess J (nnvolume.energyLocalizer K c) r p.2‖ₑ ^ 2 = ‖J r p.2‖ₑ ^ 2 :=
-    (ae_mem_Ioc_timeMeasure p.1).mono fun r hr ↦ by
-      rw [stoppedProcess_eq_of_le ((WithTop.coe_le_coe.2 hr.2).trans hpσ)]
-  rw [stoppedProcess_eq_of_le hpσ, lintegral_congr_ae hstop]
-  calc ‖K p.1 p.2‖ₑ ^ 2 ≤ (L₂ * ‖Z p.1 p.2‖ₑ) ^ 2 := by
-        gcongr
-        simpa [eNorm_eq_nnNorm, ← ENNReal.coe_mul, ← NNReal.coe_le_coe] using hKp
-    _ ≤ L₂ ^ 2 * (2 * ‖J p.1 p.2‖ₑ ^ 2 + C * ∫⁻ r, ‖J r p.2‖ₑ ^ 2 ∂timeMeasure p.1) := by
-        rw [mul_pow]
-        gcongr
-        exact eNorm_sq_le_add_mul_lintegral hp hpT.2 (ae_mono (timeMeasure_mono hpT.2) hβp)
-    _ = _ := by push_cast; ring
+  have hσ := hJ.isStronglyPredictable.isStoppingTime_energyLocalizer nnvolume c
+  set σ := nnvolume.energyLocalizer K c
+  have hV : BrownianIntegrable ℱ P fun t ω ↦ if (t : WithTop ℝ≥0) ≤ σ ω then K t ω else 0 :=
+    hJ.locallyBrownianIntegrable.brownianIntegrable_ite_le_energyLocalizer _
+  have hM := hJ.stoppedProcess hW hσ
+  set β' : ℝ≥0 → Ω → ℝ := fun t ω ↦ if (t : WithTop ℝ≥0) ≤ σ ω then β t ω else 0
+  set Z' : ℝ≥0 → Ω → ℝ := fun t ω ↦
+    ζ ω + (∫ s, β' s ω ∂timeMeasure t) + MeasureTheory.stoppedProcess J σ t ω
+  have hZ' : ∀ᵐ ω ∂P, ∀ t ≤ T, (t : WithTop ℝ≥0) ≤ σ ω → Z' t ω = Z t ω := by
+    filter_upwards [heq] with ω hω t ht hσt
+    have : ∫ s, β' s ω ∂timeMeasure t = ∫ s, β s ω ∂timeMeasure t :=
+      integral_congr_ae ((ae_mem_Ioc_timeMeasure t).mono fun s hs ↦
+        ite_eq_left ((WithTop.coe_le_coe.2 hs.2).trans hσt))
+    simp only [Z', this, stoppedProcess_eq_of_le hσt, hω t ht]
+  have hcut {f : ℝ≥0 → Ω → ℝ} {L : ℝ≥0}
+      (hf : ∀ᵐ p ∂(timeMeasure T).prod P, |f p.1 p.2| ≤ L * |Z p.1 p.2|) :
+      ∀ᵐ p ∂(timeMeasure T).prod P,
+        |if (p.1 : WithTop ℝ≥0) ≤ σ p.2 then f p.1 p.2 else 0| ≤ L * |Z' p.1 p.2| := by
+    filter_upwards [hf, ae_mem_Ioc_timeMeasure_prod P T,
+      Measure.quasiMeasurePreserving_snd.ae hZ'] with p hp hpT hpZ
+    split_ifs with hσt
+    · rwa [hpZ p.1 hpT.2 hσt]
+    · simp only [abs_zero]
+      positivity
+  have hset : MeasurableSet {p : ℝ≥0 × Ω | (p.1 : WithTop ℝ≥0) ≤ σ p.2} :=
+    ℱ.predictable_le_prod _ hσ.measurableSet_predictable_ge
+  have hβ'm : AEMeasurable (Function.uncurry β') ((timeMeasure T).prod P) :=
+    (hβm.indicator hset).congr (.of_forall fun p ↦ by
+      simp only [β', indicator, Function.uncurry, mem_ofPred_eq]
+      congr)
+  refine le_trans ?_ (lintegral_iSup_eNorm_sq_le_of_energy_ne_top (Z := Z') (β := β') hW hM
+    (.of_forall fun _ _ _ ↦ rfl) hβ'm (hcut hβ) (hcut hK) ?_)
+  · refine (setLIntegral_mono_ae' ?_ ?_).trans (setLIntegral_le_lintegral _ _)
+    · exact ℱ.le T _ (hσ.measurableSet_ge T)
+    · filter_upwards [hZ'] with ω hω hσt
+      exact (congrArg (· ^ 2) (biSup_congr fun t ht ↦ by
+        rw [hω t ht ((WithTop.coe_le_coe.2 ht).trans hσt)])).ge
+  · have h := hV.memLp_timeMeasure T
+    exact (h.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 h).ne
 
-/-- **Grönwall's lemma for Itô processes.** Suppose that almost surely `Z t = ∫₀ᵗ β s ds + J t` for
-all `t`, where `J` is an Itô integral of `K` against a filtered pre-Brownian motion. If for every
-horizon `T` there is a constant `L` with `|β| ≤ L |Z|` and `|K| ≤ L |Z|` almost everywhere on
-`(0, T]`, then `Z` is indistinguishable from zero. Neither adaptedness, path continuity nor
-integrability of `Z` is assumed. -/
-theorem IsItoIntegral.indist_zero_of_abs_le (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hJ : IsItoIntegral ℱ P W K J)
-    (heq : ∀ᵐ ω ∂P, ∀ t, Z t ω = (∫ s, β s ω ∂timeMeasure t) + J t ω)
-    (hβ : ∀ T : ℝ≥0, ∃ L : ℝ≥0, ∀ᵐ ω ∂P, ∀ᵐ s ∂timeMeasure T, |β s ω| ≤ L * |Z s ω|)
-    (hK : ∀ T : ℝ≥0, ∃ L : ℝ≥0, ∀ᵐ p ∂(timeMeasure T).prod P, |K p.1 p.2| ≤ L * |Z p.1 p.2|) :
-    Z ≡ᵐ[P] 0 := by
+/-- **Grönwall's lemma for Itô processes.** Suppose that almost surely
+`Z t = ζ + ∫₀ᵗ β s ds + J t` for all `t ≤ T`, where `J` is an Itô integral of `K` against a filtered
+pre-Brownian motion and `β` is jointly measurable. If `|β| ≤ L₁ |Z|` and `|K| ≤ L₂ |Z|` almost
+everywhere on `(0, T]`, then
+`E sup_(t ≤ T) |Z t|² ≤ 3 E|ζ|² exp ((3 T L₁² + 12 L₂²) T)`. The right-hand side may be infinite,
+and no measurability of `Z` or `ζ` is assumed. -/
+theorem IsItoIntegral.lintegral_iSup_eNorm_sq_le_of_abs_le
+    (hW : IsFilteredPreBrownianReal ℱ W P) (hJ : IsItoIntegral ℱ P W K J)
+    (heq : ∀ᵐ ω ∂P, ∀ t ≤ T, Z t ω = ζ ω + (∫ s, β s ω ∂timeMeasure t) + J t ω)
+    (hβm : AEMeasurable (Function.uncurry β) ((timeMeasure T).prod P))
+    (hβ : ∀ᵐ p ∂(timeMeasure T).prod P, |β p.1 p.2| ≤ L₁ * |Z p.1 p.2|)
+    (hK : ∀ᵐ p ∂(timeMeasure T).prod P, |K p.1 p.2| ≤ L₂ * |Z p.1 p.2|) :
+    ∫⁻ ω, (⨆ t ≤ T, ‖Z t ω‖ₑ) ^ 2 ∂P ≤ 3 * (∫⁻ ω, ‖ζ ω‖ₑ ^ 2 ∂P) *
+      ENNReal.ofReal (Real.exp ((3 * T * L₁ ^ 2 + 12 * L₂ ^ 2) * T)) := by
+  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
   have hloc := hJ.locallyBrownianIntegrable.isLocalizingSequence_energyLocalizer
-  have hJT (T : ℝ≥0) : J T =ᵐ[P] 0 := by
-    obtain ⟨L₁, h₁⟩ := hβ T
-    obtain ⟨L₂, h₂⟩ := hK T
-    filter_upwards [ae_all_iff.2 fun n : ℕ ↦
-      stoppedProcess_ae_eq_zero hW hJ heq h₁ h₂ ((n : ℝ≥0) + 1), hloc.tendsto_top] with ω hω hlim
-    obtain ⟨n, hn⟩ := ((WithTop.tendsto_nhds_top_iff _).1 hlim T).exists
-    simpa only [stoppedProcess_eq_of_le hn.le] using hω n
-  have hJ0 : ∀ᵐ ω ∂P, ∀ t, J t ω = 0 :=
-    indist_of_forall_ae_eq hJ.ae_continuous (.of_forall fun _ ↦ continuous_const) hJT
-  choose L hL using fun n : ℕ ↦ hβ n
-  filter_upwards [heq, hJ0, ae_all_iff.2 hL] with ω hω h0 hβω t
-  obtain ⟨n, hn⟩ := exists_nat_ge t
-  simpa [h0] using eNorm_le_add_mul_lintegral_timeMeasure (fun s _ ↦ hω s)
-    (ae_mono (timeMeasure_mono hn) (hβω n))
+  set σ : ℕ → Ω → WithTop ℝ≥0 := fun n ↦ nnvolume.energyLocalizer K ((n : ℝ≥0) + 1)
+  have hU : ∀ᵐ ω ∂P, ω ∈ ⋃ n, {ω | (T : WithTop ℝ≥0) ≤ σ n ω} := by
+    filter_upwards [hloc.tendsto_top] with ω hω
+    obtain ⟨n, hn⟩ := ((WithTop.tendsto_nhds_top_iff _).1 hω T).exists
+    exact mem_iUnion.2 ⟨n, hn.le⟩
+  have hd : Directed (· ⊆ ·) fun n ↦ {ω | (T : WithTop ℝ≥0) ≤ σ n ω} :=
+    Monotone.directed_le fun m n hmn ω hω ↦ le_trans (α := WithTop ℝ≥0) hω
+      (nnvolume.monotone_energyLocalizer K ω (by gcongr))
+  calc ∫⁻ ω, (⨆ t ≤ T, ‖Z t ω‖ₑ) ^ 2 ∂P
+      = ∫⁻ ω in ⋃ n, {ω | (T : WithTop ℝ≥0) ≤ σ n ω}, (⨆ t ≤ T, ‖Z t ω‖ₑ) ^ 2 ∂P := by
+        rw [Measure.restrict_eq_self_of_ae_mem hU]
+    _ ≤ _ := by
+        rw [setLIntegral_iUnion_of_directed _ hd]
+        exact iSup_le fun n ↦ setLIntegral_iSup_eNorm_sq_le hW hJ heq hβm hβ hK _
 
 end TauCeti.Probability

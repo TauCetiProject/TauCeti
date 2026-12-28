@@ -41,6 +41,7 @@ extended `ℤ[q]`-linearly; as the relations are `ℤ[q]`-linear in `x`, this gi
 * `TauCeti.QWittVector.lift`: the universal property of `qW_m(R)` as a ring.
 * `TauCeti.QWittVector.frobenius`, `TauCeti.QWittVector.verschiebung`: the ring homomorphism
   `F_{m/d} : qW_m(R) → qW_d(R)` and the additive map `V_{m/d} : qW_d(R) → qW_m(R)` for `d ∣ m`.
+* `TauCeti.QWittVector.verschiebungIdeal`: the image of `V_{m/d}`, an ideal of `qW_m(R)`.
 * `TauCeti.QWittVector.teichmuller`: the multiplicative map `R → qW_m(R)`.
 * `TauCeti.QWittVector.map`: functoriality in `R`.
 * `TauCeti.QWittVector.oneEquiv`: the isomorphism `qW_1(R) ≃ R`.
@@ -582,7 +583,58 @@ theorem verschiebung_map (h : d ∈ divisors m) (f : R →+* R') (x : QWittVecto
   | q_pow_mul n a => simp
   | add x y hx hy => simp only [map_add, hx, hy]
 
+/-! ### The ideals `V_{m/d} qW_d(R)` -/
+
+/-- The image `V_{m/d} qW_d(R)` of the Verschiebung, as an ideal of `qW_m(R)`. The module structure
+is given by the projection formula `x V_{m/d}(y) = V_{m/d}(F_{m/d}(x) y)`. -/
+def verschiebungIdeal (R : Type*) [CommRing R] (h : d ∈ divisors m) : Ideal (QWittVector m R) where
+  toAddSubmonoid := AddMonoidHom.mrange (verschiebung h : QWittVector d R →+ _)
+  smul_mem' := by
+    rintro x _ ⟨y, rfl⟩
+    exact ⟨frobenius h x * y, verschiebung_frobenius_mul h x y⟩
+
+theorem mem_verschiebungIdeal {h : d ∈ divisors m} {x : QWittVector m R} :
+    x ∈ verschiebungIdeal R h ↔ ∃ y, verschiebung h y = x :=
+  Iff.rfl
+
+@[simp]
+theorem verschiebung_mem_verschiebungIdeal (h : d ∈ divisors m) (y : QWittVector d R) :
+    verschiebung h y ∈ verschiebungIdeal R h :=
+  mem_verschiebungIdeal.2 ⟨y, rfl⟩
+
+@[simp]
+theorem verschiebungIdeal_self (h : m ∈ divisors m) : verschiebungIdeal R h = ⊤ :=
+  eq_top_iff.2 fun x _ ↦ mem_verschiebungIdeal.2 ⟨x, by simp⟩
+
+/-- `V_{m/e} qW_e(R) ⊆ V_{m/d} qW_d(R)` for `e ∣ d ∣ m`. -/
+theorem verschiebungIdeal_le_of_dvd (he : e ∈ divisors d) (hd : d ∈ divisors m) :
+    verschiebungIdeal R (mem_divisors_trans he hd) ≤ verschiebungIdeal R hd := fun x hx ↦ by
+  obtain ⟨y, rfl⟩ := mem_verschiebungIdeal.1 hx
+  exact mem_verschiebungIdeal.2 ⟨verschiebung he y, verschiebung_verschiebung he hd y⟩
+
+/-- The `q`-integer `[m/d]_{q ^ d} = V_{m/d}(1)` lies in `V_{m/d} qW_d(R)`. -/
+theorem qInteger_mem_verschiebungIdeal (h : d ∈ divisors m) :
+    qInteger (q m R ^ d) (m / d) ∈ verschiebungIdeal R h :=
+  verschiebung_one (R := R) h ▸ verschiebung_mem_verschiebungIdeal h 1
+
+/-- `[p]_{q ^ (m / p)} = V_p(1)` lies in the image of `V_p`. -/
+theorem qInteger_mem_verschiebungIdeal_div {p : ℕ} (hp : p ∈ divisors m) :
+    qInteger (q m R ^ (m / p)) p ∈ verschiebungIdeal R (div_mem_divisors hp) := by
+  simpa only [Nat.div_div_self (mem_divisors.1 hp).1 (mem_divisors.1 hp).2] using
+    qInteger_mem_verschiebungIdeal (R := R) (div_mem_divisors hp)
+
+/-- Coefficient homomorphisms preserve the ideals `V_{m/d} qW_d(R)`. -/
+theorem verschiebungIdeal_le_comap_map (h : d ∈ divisors m) (f : R →+* R') :
+    verschiebungIdeal R h ≤ (verschiebungIdeal R' h).comap (map m f) := fun x hx ↦ by
+  obtain ⟨y, rfl⟩ := mem_verschiebungIdeal.1 hx
+  exact Ideal.mem_comap.2 (mem_verschiebungIdeal.2 ⟨map d f y, verschiebung_map h f y⟩)
+
 /-! ### The ring `qW_1(R)` -/
+
+/-- `q = 1` in `qW_1(R)`. -/
+@[simp]
+theorem q_one : q 1 R = 1 := by
+  simpa using q_pow_self (m := 1) (R := R)
 
 variable (R) in
 /-- The isomorphism `qW_1(R) ≃ R`, sending a big Witt vector to its only coordinate and `q` to
@@ -598,16 +650,12 @@ def oneEquiv : QWittVector 1 R ≃+* R :=
     (by
       ext
       · simp [-BigWittVector.divisorsOneEquiv_apply]
-      · simpa using (q_pow_self (m := 1) (R := R)).symm)
+      · simp)
 
 @[simp]
 theorem oneEquiv_ofWitt (x : BigWittVector (divisors 1) R) :
     oneEquiv R (ofWitt 1 R x) = x.coeff 1 := by
   simp [oneEquiv]
-
-@[simp]
-theorem oneEquiv_q : oneEquiv R (q 1 R) = 1 :=
-  map_eq_one_iff _ (oneEquiv R).injective |>.2 (by simpa using q_pow_self (m := 1) (R := R))
 
 @[simp]
 theorem oneEquiv_teichmuller (r : R) : oneEquiv R (teichmuller 1 r) = r := by

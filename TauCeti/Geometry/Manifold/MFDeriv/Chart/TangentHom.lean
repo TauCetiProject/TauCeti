@@ -39,6 +39,8 @@ For manifolds `X` and `M` modelled on `J : ModelWithCorners 𝕜 E H'` and
 * `TauCeti.chartTangentHom_comp_of_extChartAt_symm_eq`,
   `TauCeti.chartTangentHom_comp_of_extChartAt_eq`: pre- and postcomposition with a map that reads
   as the identity in preferred charts.
+* `TauCeti.chartTangentHom_comp_subtypeVal_eq_restr`: the coordinate expression of the restriction
+  to an open subset is that of `du` in the restricted chart.
 -/
 
 public section
@@ -469,6 +471,26 @@ theorem chartTangentHom_comp_of_extChartAt_symm_eq {X' : Type*} [TopologicalSpac
   -- required `tangentSpaceCast` equation between the two tangent vectors.
   exact apply_eq_of_tangentSpaceCast (I := J) (fun x ξ ↦ mvfderiv I (ψ.extend I) (u x) (du x ξ))
     (hsymm x z hz) (DFunLike.congr_fun hmf _)
+
+/-- For a point `z` of an open subset `U` of `X`, the coordinate expression of the restriction of
+`du` to `U`, in the preferred chart of `U` at `z`, is that of `du` in the restricted chart
+`(chartAt H' z).restr U`. The chart `ψ` of the target is arbitrary. -/
+theorem chartTangentHom_comp_subtypeVal_eq_restr [IsManifold J 1 X] {U : Opens X} {z : X}
+    (hzU : z ∈ U) (ψ : OpenPartialHomeomorph M H)
+    {du : ∀ x : X, TangentSpace J x →L[𝕜] TangentSpace I (u x)} {y : E}
+    (hy : y ∈ (extChartAt J (⟨z, hzU⟩ : U)).target) :
+    chartTangentHom J I (chartAt H' (⟨z, hzU⟩ : U)) ψ (u ∘ ((↑) : U → X))
+        (fun x : U ↦ (du x).comp (mfderiv J J ((↑) : U → X) x)) y =
+      chartTangentHom J I ((chartAt H' z).restr U) ψ u du y := by
+  refine (chartTangentHom_comp_of_extChartAt_symm_eq (θ := ((↑) : U → X)) continuous_subtypeVal
+    U.extChartAt_target_subset (fun x _ hy ↦ U.coe_extChartAt_symm_apply x hy) ψ
+    ⟨z, hzU⟩ hy).trans ?_
+  -- The restricted chart has the inverse of the chart at `z`, so the two expressions agree.
+  have hsymm : ⇑(((chartAt H' z).restr U).extend J).symm = ((chartAt H' z).extend J).symm := by
+    ext w
+    simp only [OpenPartialHomeomorph.extend_coe_symm, OpenPartialHomeomorph.restr_symm_apply,
+      Function.comp_apply]
+  rw [chartTangentHom_apply, chartTangentHom_apply, hsymm]
 
 /-- **Postcomposition with a map reading as the identity.** If the preferred chart of `M` at each
 point `y` is the preferred chart of `M'` at `ι y` read through the continuous map `ι : M → M'`,

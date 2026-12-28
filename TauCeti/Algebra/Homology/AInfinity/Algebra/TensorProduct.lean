@@ -8,9 +8,11 @@ module
 public import TauCeti.Algebra.Homology.AInfinity.Algebra
 public import TauCeti.Algebra.Homology.DG.Algebra.Defs
 public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basic
+public import TauCeti.RingTheory.GradedAlgebra.Trivial
 import TauCeti.Algebra.GradedMonoid
 import TauCeti.Algebra.Homology.AInfinity.Algebra.CoaugmentedBar
 import TauCeti.Data.List.ProdOfFn
+import TauCeti.LinearAlgebra.Multilinear.Span
 import TauCeti.LinearAlgebra.TensorAlgebra.Basic
 import TauCeti.LinearAlgebra.TensorAlgebra.Grading
 import TauCeti.LinearAlgebra.TensorCoalgebra.Brace
@@ -735,6 +737,52 @@ theorem tensorDGAlgebra_m_apply (hB : IsDGAlgebra ℬ dB) {n : ℕ} (hn : n ≠ 
   ring
 
 end TensorDGAlgebra
+
+private theorem tensorDGAlgebra_trivialGrading_m_of_mem (𝒜 : AInfinityAlgebra R A) {n : ℕ}
+    (x : Fin n → A) (b : Fin n → B) (p : Fin n → ℤ)
+    (hp : ∀ i, x i ∈ 𝒜.grading.piece (p i)) :
+    (𝒜.tensorDGAlgebra (isDGAlgebra_zero (trivialGrading R B))).m n (fun i ↦ x i ⊗ₜ[R] b i) =
+      𝒜.m n x ⊗ₜ[R] (List.ofFn b).prod := by
+  by_cases hn : n = 1
+  · subst n
+    rw [List.ofFn_succ, List.ofFn_zero, List.prod_cons, List.prod_nil, mul_one]
+    have h := 𝒜.tensorDGAlgebra_m_one_apply
+      (isDGAlgebra_zero (trivialGrading R B)) (hp 0) (b 0)
+    have hx : ![x 0] = x := FinVec.etaExpand_eq x
+    have hxb : ![x 0 ⊗ₜ[R] b 0] = fun i ↦ x i ⊗ₜ[R] b i :=
+      FinVec.etaExpand_eq (fun i : Fin 1 ↦ x i ⊗ₜ[R] b i)
+    rw [hxb, hx] at h
+    simpa only [LinearMap.zero_apply, TensorProduct.tmul_zero, smul_zero, add_zero] using h
+  -- The general formula takes sequences on ℕ but only reads their first n values.
+  have h := 𝒜.tensorDGAlgebra_m_apply (isDGAlgebra_zero (trivialGrading R B)) hn
+    (Function.extend Fin.val x 0) (Function.extend Fin.val b 0)
+    (Function.extend Fin.val p 0) (fun _ ↦ 0)
+    (fun i hi ↦ by
+      rw [Fin.val_injective.extend_apply x 0 ⟨i, hi⟩, Fin.val_injective.extend_apply p 0 ⟨i, hi⟩]
+      exact hp _) (by simp)
+  have hs : AInfinity.shuffleExp n (Function.extend Fin.val p 0) (fun _ ↦ 0) = 0 := by
+    simp [AInfinity.shuffleExp_def]
+  rw [hs] at h
+  simpa only [Fin.val_injective.extend_apply, negOnePowCast_zero, one_smul] using h
+
+/-- Tensoring with an ordinary algebra in degree zero acts on pure tensors by multiplying
+the second factors in input order. No homogeneity assumption on the first factors is needed. -/
+@[simp]
+theorem tensorDGAlgebra_trivialGrading_m_apply (𝒜 : AInfinityAlgebra R A) {n : ℕ} (a : Fin n → A)
+    (b : Fin n → B) :
+    (𝒜.tensorDGAlgebra (isDGAlgebra_zero (trivialGrading R B))).m n (fun i ↦ a i ⊗ₜ[R] b i) =
+      𝒜.m n a ⊗ₜ[R] (List.ofFn b).prod := by
+  let t : B → A →ₗ[R] (A ⊗[R] B) :=
+    fun y ↦ (TensorProduct.mk R _ _).flip y
+  suffices h : ((𝒜.tensorDGAlgebra (isDGAlgebra_zero (trivialGrading R B))).m n).compLinearMap
+      (fun i ↦ t (b i)) =
+      (t (List.ofFn b).prod).compMultilinearMap (𝒜.m n) from
+    MultilinearMap.congr_fun h a
+  refine MultilinearMap.ext_of_decomposition (𝒜 := fun _ ↦ 𝒜.grading.piece) fun x hx ↦ ?_
+  simp only [t, MultilinearMap.compLinearMap_apply, LinearMap.compMultilinearMap_apply,
+    LinearMap.flip_apply, TensorProduct.mk_apply]
+  choose p hp using hx
+  exact 𝒜.tensorDGAlgebra_trivialGrading_m_of_mem x b p hp
 
 end AInfinityAlgebra
 

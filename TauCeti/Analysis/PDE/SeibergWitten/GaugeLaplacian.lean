@@ -108,8 +108,9 @@ The linearization of the Seiberg–Witten map at a solution is not a linear map 
 variations: they constrain `φ` only through `Re ⟪i ψ, φ⟫`, so the Dirac part of the linearization
 is not defined on them. The results above are stated for any `V ≤ smoothVariations I ψ` containing
 the gauge directions so that a domain on which `φ` is smooth can be used as `V`. Constructing the
-linearization on such a domain, the Sobolev completions with the inverse `H^(s-1) → H^(s+1)`, and
-the nonlinear slice theorem built from it are not treated here.
+linearization on such a domain, and the nonlinear slice theorem built from it, are not treated here.
+The Sobolev completions with the inverse `H^(s-1) → H^(s+1)` are the subject of
+`TauCeti.Analysis.PDE.SeibergWitten.GaugeLaplacian.Sobolev`.
 
 ## Main definitions
 
