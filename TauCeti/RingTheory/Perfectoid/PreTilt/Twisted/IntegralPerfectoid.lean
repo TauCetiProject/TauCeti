@@ -211,7 +211,8 @@ private theorem mem_ker_fontaineTheta {x : RamifiedWittVector π T} : x ∈ ker�
 theorem associated_teichmuller₀_coeff_zero_of_isDistinguished {ξ : RamifiedWittVector π T}
     (hξ : θ ξ = 0) (hd : ξ.IsDistinguished) :
     Associated (ξ.coeff 0)♯ (algebraMap O R π) := by
-  obtain ⟨u, hu⟩ := (isDistinguished_iff_exists_unit algebraMap_uniformizer_eq_zero).1 hd
+  obtain ⟨u, hu⟩ := (isDistinguished_iff_exists_unit algebraMap_uniformizer_eq_zero
+    (powMulEquiv T (Nat.card (ResidueField O))).surjective).1 hd
   have h := hξ
   rw [hu, map_add, map_mul, fontaineTheta_teichmuller, AlgHom.commutes, add_eq_zero_iff_eq_neg,
     ← mul_neg] at h
@@ -268,7 +269,8 @@ theorem ker_fontaineTheta_eq_span_of_isDistinguished {ξ : RamifiedWittVector π
   rw [map_mul, AlgHom.commutes] at hπz
   obtain ⟨σ, hσ, hσz⟩ := exists_mul_eq_zero_teichmuller₀_eq ha
     (Ideal.dvd_natCast_of_charP_quotient_span_singleton p) hπz
-  obtain ⟨c, hc⟩ := hd.dvd_algebraMap_mul_teichmuller algebraMap_uniformizer_eq_zero hσ
+  obtain ⟨c, hc⟩ := hd.dvd_algebraMap_mul_teichmuller algebraMap_uniformizer_eq_zero
+    (powMulEquiv T (Nat.card (ResidueField O))).surjective hσ
   have hx' : x = ξ * (teichmuller b + c) + algebraMap O _ π * (z - teichmuller σ) := by
     linear_combination hz + hc
   rw [hx']

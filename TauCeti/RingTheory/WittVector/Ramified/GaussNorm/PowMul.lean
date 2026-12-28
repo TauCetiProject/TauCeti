@@ -38,7 +38,8 @@ the claim to `u`. In general the supremum need not be attained, but it is after 
 * `TauCeti.RamifiedWittVector.gaussMulRingSeminorm`: for multiplicative `f`, the Gauss norm as a
   multiplicative ring seminorm.
 * `TauCeti.RamifiedWittVector.gaussTerm_mul_gaussNorm_le`: if `f` is only power-multiplicative, but
-  multiplicative at the coordinate `xₘ`, then `cᵐ f(xₘ) ^ (ρ / qᵐ) |y|_ρ ≤ |x y|_ρ`.
+  multiplicative at the coordinate `xₘ`, then `cᵐ f(xₘ) ^ (ρ / qᵐ) |y|_ρ ≤ |x y|_ρ` for `x` of
+  finite Gauss norm.
 
 ## References
 
@@ -394,12 +395,14 @@ end Mul
 /-! ### A lower bound for products -/
 
 /-- **A lower bound for the Gauss norm of a product.** Let `f` be power-multiplicative, and suppose
-that it is multiplicative at the coordinate `xₘ`, that is, `f(xₘ a) = f(xₘ) f(a)` for all `a`. Then
-the `m`-th term of the Gauss norm of `x`, times the Gauss norm of `y`, is at most `|x y|_ρ`.
+that it is multiplicative at the coordinate `xₘ`, that is, `f(xₘ a) = f(xₘ) f(a)` for all `a`. If
+`|x|_ρ` is finite, then the `m`-th term of the Gauss norm of `x`, times the Gauss norm of `y`, is at
+most `|x y|_ρ`.
 
-For each `n` there is a multiplicative seminorm `g ≤ f` with `g(xₘ yₙ) = f(xₘ yₙ)`. The `m`-th term
-of `x` and the `n`-th term of `y` are the same for `g` and for `f`, and the Gauss norm for `g` is
-multiplicative. -/
+For each `n` with `f(xₘ yₙ) ≠ 0` there is a multiplicative seminorm `g ≤ f` with
+`g(xₘ yₙ) = f(xₘ yₙ)`. The `m`-th term of `x` and the `n`-th term of `y` are the same for `g` and
+for `f`, and the Gauss norm for `g` is multiplicative. If `f(xₘ yₙ) = 0`, then one of the two terms
+is zero, or `ρ = 0` and all Gauss norms are `1`. -/
 theorem gaussTerm_mul_gaussNorm_le (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : 0 ≤ c)
     (hc1 : c ≤ 1) (hρ : 0 ≤ ρ) (hx : HasGaussNorm f c ρ x) (y : W A)
     {m : ℕ} (hm : ∀ a, f (x.coeff m * a) = f (x.coeff m) * f a) :
@@ -420,15 +423,11 @@ theorem gaussTerm_mul_gaussNorm_le (hpow : IsPowMul f) (hπ : algebraMap O A π 
       rw [ha, Real.zero_rpow (div_ne_zero hρ.ne' (pow_ne_zero _ (by simp [Nat.card_pos.ne'])))]
     rcases mul_eq_zero.1 h0 with h0 | h0 <;> simp [gaussTerm_def, h _ _ h0]
   -- choose `g ≤ f` multiplicative with `g(xₘ yₙ) = f(xₘ yₙ)`
-  let f' : RingSeminorm A :=
-    { toFun := f, map_zero' := map_zero f, add_le' := map_add_le_add f, neg' := map_neg_eq_map f
-      mul_le' := map_mul_le_mul f }
-  obtain ⟨g, hgf, hg⟩ := RingSeminorm.exists_mulRingSeminorm_le_and_apply_eq (ρ := f') hpow
-    (fun h ↦ h0 (by rw [← hm]; exact congrArg (· (x.coeff m * y.coeff n)) h))
+  obtain ⟨g, hgf, hg⟩ := RingSeminorm.exists_mulRingSeminorm_le_and_apply_eq
+    (ρ := RingSeminorm.ofClass f) (by simpa using hpow)
+    (RingSeminorm.ne_zero_iff.2 ⟨x.coeff m * y.coeff n, by rwa [RingSeminorm.coe_ofClass, hm]⟩)
     (x.coeff m * y.coeff n)
-  replace hg : g (x.coeff m) * g (y.coeff n) = f (x.coeff m) * f (y.coeff n) := by
-    rw [← map_mul, ← hm]; exact hg
-  replace hgf : ∀ a, g a ≤ f a := hgf
+  simp only [RingSeminorm.coe_ofClass, map_mul, hm] at hgf hg
   -- hence `g(xₘ) = f(xₘ)` and `g(yₙ) = f(yₙ)`
   obtain ⟨hgx, hgy⟩ : g (x.coeff m) = f (x.coeff m) ∧ g (y.coeff n) = f (y.coeff n) :=
     (mul_eq_mul_iff_eq_and_eq_of_pos (hgf _) (hgf _)

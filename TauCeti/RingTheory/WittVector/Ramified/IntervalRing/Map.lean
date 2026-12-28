@@ -268,6 +268,14 @@ private theorem coe_intervalRingRestrict :
         (max_gaussNorm_le hpow hπ hc hr h₁ h₁₂ h₂) :=
   rfl
 
+/-- Restriction to a subinterval is the identity on integral Witt vectors. -/
+@[simp]
+theorem intervalRingRestrict_toIntervalRing {A' : Subalgebra O A} {hA' : ∀ a ∈ A', f a ≤ 1}
+    (x : W A') :
+    intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂ (toIntervalRing hpow hπ hc hr hs hA' x) =
+      toIntervalRing hpow hπ hc _ _ hA' x := by
+  rw [toIntervalRing_apply, AlgHom.commutes, toIntervalRing_apply]
+
 @[fun_prop]
 theorem continuous_intervalRingRestrict :
     Continuous (intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂) := by
@@ -362,6 +370,15 @@ theorem intervalRingFrobenius_algebraMap (x : Wᵇ) :
     intervalRingFrobenius hpow hπ hc hr hs (algebraMap Wᵇ _ x) =
       algebraMap Wᵇ B (boundedFrobenius _ _ hπ x) :=
   intervalRingExtend_algebraMap _ x
+
+/-- On integral Witt vectors, the Frobenius is the Frobenius of ramified Witt vectors. -/
+@[simp]
+theorem intervalRingFrobenius_toIntervalRing {A' : Subalgebra O A} {hA' : ∀ a ∈ A', f a ≤ 1}
+    (x : W A') :
+    intervalRingFrobenius hpow hπ hc hr hs (toIntervalRing hpow hπ hc _ _ hA' x) =
+      toIntervalRing hpow hπ hc hr hs hA' (frobenius x) := by
+  rw [toIntervalRing_apply, intervalRingFrobenius_algebraMap, toIntervalRing_apply]
+  exact congrArg _ (Subtype.ext (by simp [map_frobenius]))
 
 @[fun_prop]
 theorem continuous_intervalRingFrobenius :

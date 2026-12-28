@@ -33,6 +33,8 @@ the `ϖ`-adic topology, and that `W_O(A)` is `(π, [ϖ])`-adically complete when
   `(π, [ϖ])`-adically Hausdorff.
 * `TauCeti.RamifiedWittVector.isAdicComplete_span_algebraMap_self_teichmuller`: `W_O(A)` is
   `(π, [ϖ])`-adically complete.
+* `TauCeti.RamifiedWittVector.isAdicComplete_span_algebraMap_self`: `W_O(A)` is `π`-adically
+  complete. This needs no condition on the `q`-power map of `A`.
 * `TauCeti.RamifiedWittVector.adicTopology_span_algebraMap_self_teichmuller_eq_induced_coeff`: the
   `(π, [ϖ])`-adic topology is the product topology on coordinates.
 
@@ -62,9 +64,8 @@ theorem pow_dvd_coeff_of_mem_span_algebraMap_self_pow_teichmuller_pow (hπ : alg
     {ϖ : A} {x : W A} {n m : ℕ} (hx : x ∈ span {algebraMap O (W A) π ^ n, teichmuller ϖ ^ m})
     {i : ℕ} (hi : i < n) : ϖ ^ (m * q ^ i) ∣ x.coeff i := by
   obtain ⟨a, b, rfl⟩ := mem_span_pair.1 hx
-  have h0 : truncate n (a * algebraMap O (W A) π ^ n) = 0 :=
-    RingHom.mem_ker.1 <| (mem_ker_truncate _).2 fun j hj ↦ by
-      rw [mul_comm, coeff_algebraMap_pow_mul hπ, ite_eq_left hj]
+  have h0 : truncate n (a * algebraMap O (W A) π ^ n) = 0 := by
+    rw [mul_comm, truncate_algebraMap_self_pow_mul hπ]
   have htr : truncate n (a * algebraMap O (W A) π ^ n + b * teichmuller ϖ ^ m) =
       truncate n (teichmuller ϖ ^ m * b) := by
     rw [mul_comm b, map_add, h0, zero_add]
@@ -176,6 +177,44 @@ theorem isAdicComplete_span_algebraMap_self_teichmuller (hπ : algebraMap O A π
         (pow_dvd_pow ϖ (Nat.mul_le_mul_left n
           (Nat.pow_le_pow_right Nat.card_pos hi.le))).trans
           (by simpa only [span_singleton_pow, mem_span_singleton] using hx i hi)⟩
+
+/-- If `π = 0` in `A`, then `W_O(A)` is `π`-adically complete. The `q`-power map of `A` need not be
+surjective: the first `n` coordinates of `π ^ n x` vanish, so a series `∑ π ^ n zₙ` can be summed
+coordinatewise, and so can its tails after division by a power of `π`. -/
+theorem isAdicComplete_span_algebraMap_self (hπ : algebraMap O A π = 0) :
+    IsAdicComplete (span {algebraMap O (W A) π}) (W A) where
+  haus' x hx := ext_truncate fun k ↦ by
+    have h := hx k
+    rw [SModEq.zero, smul_eq_mul, mul_top, span_singleton_pow, mem_span_singleton] at h
+    obtain ⟨y, rfl⟩ := h
+    rw [truncate_algebraMap_self_pow_mul hπ, map_zero]
+  prec' f hf := by
+    have hdvd (n : ℕ) : ∃ z, f (n + 1) - f n = algebraMap O (W A) π ^ n * z := by
+      have h := (hf n.le_succ).symm
+      rwa [SModEq.sub_mem, smul_eq_mul, mul_top, span_singleton_pow, mem_span_singleton] at h
+    choose z hz using hdvd
+    -- `y m` is the sum of the `π ^ i z (m + i)`
+    choose y hy using fun m ↦ exists_forall_truncate_eq (π := π)
+      (u := fun k ↦ ∑ i ∈ Finset.range k, algebraMap O (W A) π ^ i * z (m + i)) fun k ↦ by
+        rw [Finset.sum_range_succ, map_add, truncate_algebraMap_self_pow_mul hπ, add_zero]
+    have hstep (m : ℕ) : y m = z m + algebraMap O (W A) π * y (m + 1) := ext_truncate fun k ↦ by
+      rw [hy, map_add, map_mul, hy, ← map_mul, ← map_add, Finset.mul_sum]
+      have h := Finset.sum_range_succ' (fun i ↦ algebraMap O (W A) π ^ i * z (m + i)) k
+      rw [Finset.sum_range_succ] at h
+      replace h := congrArg (truncate k) h
+      rw [map_add, truncate_algebraMap_self_pow_mul hπ, add_zero] at h
+      rw [h, add_comm (z m)]
+      simp only [pow_zero, one_mul, add_zero, pow_succ', mul_assoc, add_assoc, add_comm 1]
+    have hlim (m : ℕ) : f 0 + y 0 = f m + algebraMap O (W A) π ^ m * y m := by
+      induction m with
+      | zero => rw [pow_zero, one_mul]
+      | succ m ih =>
+        rw [ih, hstep m]
+        linear_combination -hz m
+    refine ⟨f 0 + y 0, fun m ↦ SModEq.symm ?_⟩
+    rw [SModEq.sub_mem, smul_eq_mul, mul_top, span_singleton_pow, mem_span_singleton, hlim m,
+      add_sub_cancel_left]
+    exact dvd_mul_right _ _
 
 /-- If `π = 0` in `A` and the `q`-power map of `A` is surjective, the `(π, [ϖ])`-adic topology
 on `W_O(A)` is the product topology of the coordinates, each with the `ϖ`-adic topology. -/

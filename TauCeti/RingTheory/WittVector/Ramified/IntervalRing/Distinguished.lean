@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.Distinguished
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Basic
 
 import TauCeti.Analysis.Normed.Ring.Lipschitz
+import TauCeti.Analysis.Normed.Ring.Quotient.Principal
 import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
@@ -28,20 +29,18 @@ multiplicative in general, but `|ξ x|_ρ` is at least the first term `c f(ξ₁
 times `|x|_ρ`, because `f` is multiplicative at the unit `ξ₁` of `A⁺`.
 
 A distinguished element `ξ ∈ W(A⁺)` *has exponent `ρ`* if `ξ₀` is a unit of `A` at which `f` is
-multiplicative, with `f(ξ₀) ^ ρ = c` (`TauCeti.RamifiedWittVector.IsDistinguishedAt`). So `[ξ₀]` and
-`π` have the same absolute value at the exponent `ρ`, as they have in `W(A⁺) ⧸ (ξ)`, and the
-divisor of `ξ` lies on the circle with exponent `ρ`: if `ρ ∉ [r, s]`, then `ξ` is a unit of
+multiplicative, with `f(ξ₀) ^ ρ = c` (`TauCeti.RamifiedWittVector.IsDistinguishedAt`). For `f` as
+above and `ρ > 0`, the Gauss norm for the exponent `ρ` of `[ξ₀]` is therefore the value `c` of `π`.
+The divisor of `ξ` lies on the circle with exponent `ρ`: if `ρ ∉ [r, s]`, then `ξ` is a unit of
 `B_[r,s]`. The Frobenius of `W(A⁺)` divides the exponent by `q`.
 
 ## Main definitions
 
-* `TauCeti.RamifiedWittVector.toIntervalRing`: the map `W(A⁺) → B_[r,s]`.
 * `TauCeti.RamifiedWittVector.IsDistinguishedAt`: distinguished elements of exponent `ρ`.
 
 ## Main results
 
-* `TauCeti.RamifiedWittVector.min_gaussTerm_mul_norm_le_intervalRing`: a lower bound for `‖ξ x‖` for
-  a bounded vector `ξ` such that `f` is multiplicative at one of its coordinates.
+* `TauCeti.RamifiedWittVector.IsDistinguished.mul_norm_le_intervalRing`: `c ‖x‖ ≤ ‖ξ x‖`.
 * `TauCeti.RamifiedWittVector.IsDistinguished.toIntervalRing_mem_nonZeroDivisors`,
   `TauCeti.RamifiedWittVector.IsDistinguished.isClosed_span_toIntervalRing`: a distinguished element
   defines a closed Cartier divisor.
@@ -75,8 +74,9 @@ local notation "W" => RamifiedWittVector π
 
 /-- **Distinguished elements of exponent `ρ`.** For a subalgebra `A'` of `A`, a real function `f` on
 `A` and a value `c` of `π`, a distinguished element `ξ` of `W(A')` has exponent `ρ` if `ξ₀` is a
-unit of `A` at which `f` is multiplicative, and `f(ξ₀) ^ ρ = c`. In other words, `[ξ₀]` and `π` have
-the same Gauss norm for the exponent `ρ`. -/
+unit of `A` at which `f` is multiplicative, and `f(ξ₀) ^ ρ = c`. If `f` is the seminorm of an
+interval ring and `ρ > 0`, the last condition says that the Gauss norm of `[ξ₀]` for the exponent
+`ρ` is the value `c` of `π`. -/
 structure IsDistinguishedAt (f : A → ℝ) (c ρ : ℝ) (ξ : RamifiedWittVector π A') : Prop where
   /-- `ξ` is distinguished. -/
   isDistinguished : ξ.IsDistinguished
@@ -84,7 +84,7 @@ structure IsDistinguishedAt (f : A → ℝ) (c ρ : ℝ) (ξ : RamifiedWittVecto
   isUnit_coeff_zero : IsUnit (ξ.coeff 0 : A)
   /-- `f` is multiplicative at `ξ₀`. -/
   map_coeff_zero_mul : ∀ a, f ((ξ.coeff 0 : A) * a) = f (ξ.coeff 0 : A) * f a
-  /-- `[ξ₀]` and `π` have the same Gauss norm for the exponent `ρ`. -/
+  /-- The value of `f` at `ξ₀`, raised to the power `ρ`, is `c`. -/
   map_coeff_zero_rpow : f (ξ.coeff 0 : A) ^ ρ = c
 
 namespace IsDistinguishedAt
@@ -97,14 +97,14 @@ theorem map_coeff_zero_lt_one (h : IsDistinguishedAt f c ρ ξ) (hc : c < 1) (h�
   by_contra! hlt
   exact ((Real.one_le_rpow hlt hρ).trans_eq h.map_coeff_zero_rpow).not_gt hc
 
-/-- If `f` is nonnegative, `0 < c` and `ρ ≠ 0`, then `f(ξ₀)` is positive. -/
-theorem map_coeff_zero_pos (h : IsDistinguishedAt f c ρ ξ) (hf : ∀ a, 0 ≤ f a) (hc : 0 < c)
-    (hρ : ρ ≠ 0) : 0 < f (ξ.coeff 0 : A) :=
-  (hf _).lt_of_ne' fun h0 ↦
+/-- If `f(ξ₀)` is nonnegative, `0 < c` and `ρ ≠ 0`, then `f(ξ₀)` is positive. -/
+theorem map_coeff_zero_pos (h : IsDistinguishedAt f c ρ ξ) (hf : 0 ≤ f (ξ.coeff 0 : A))
+    (hc : 0 < c) (hρ : ρ ≠ 0) : 0 < f (ξ.coeff 0 : A) :=
+  hf.lt_of_ne' fun h0 ↦
     hc.ne (by rw [← h.map_coeff_zero_rpow, h0, Real.zero_rpow hρ])
 
-/-- If `0 ≤ f`, `f(ξ₀) ≤ 1` and `0 < c < 1`, then the exponent of `ξ` is positive. -/
-theorem exponent_pos (h : IsDistinguishedAt f c ρ ξ) (hf : ∀ a, 0 ≤ f a)
+/-- If `0 ≤ f(ξ₀) ≤ 1` and `0 < c < 1`, then the exponent of `ξ` is positive. -/
+theorem exponent_pos (h : IsDistinguishedAt f c ρ ξ) (hf : 0 ≤ f (ξ.coeff 0 : A))
     (h1 : f (ξ.coeff 0 : A) ≤ 1) (hc : c ∈ Set.Ioo 0 1) : 0 < ρ := by
   by_contra! hρ
   refine (h.map_coeff_zero_rpow.trans_lt hc.2).not_ge ?_
@@ -177,82 +177,9 @@ local notation "Wᵇ" => boundedSubalgebra (π := π) (f := f)
 
 local notation "B" => IntervalRing hpow hπ hc hr hs
 
-/-! ### The map from integral Witt vectors to the interval ring -/
-
-/-- **The map `W(A⁺) → B_[r,s]`** for a subalgebra `A⁺` of `{f ≤ 1}`, for instance the ring of
-integral elements of a perfectoid Tate pair. -/
-noncomputable def toIntervalRing : W A' →ₐ[O] B :=
-  (IsScalarTower.toAlgHom O Wᵇ B).comp (mapBounded _ _ hπ hA')
-
-theorem toIntervalRing_apply (x : W A') :
-    toIntervalRing hpow hπ hc hr hs hA' x = algebraMap Wᵇ B (mapBounded _ _ hπ hA' x) :=
-  (rfl)
-
-@[simp]
-theorem toIntervalRing_teichmuller (a : A') :
-    toIntervalRing hpow hπ hc hr hs hA' (teichmuller a) =
-      algebraMap Wᵇ B (boundedTeichmuller _ _ hπ (a : A)) := by
-  rw [toIntervalRing_apply, mapBounded_teichmuller]
-
-/-- The maps `W(A⁺) → B_[r,s]` for different subalgebras `A⁺` are compatible. -/
-@[simp]
-theorem toIntervalRing_map_inclusion {A₁ : Subalgebra O A} (hle : A₁ ≤ A')
-    (x : RamifiedWittVector π A₁) :
-    toIntervalRing hpow hπ hc hr hs hA' (map (Subalgebra.inclusion hle) x) =
-      toIntervalRing hpow hπ hc hr hs (fun a ha ↦ hA' a (hle ha)) x := by
-  rw [toIntervalRing_apply, toIntervalRing_apply]
-  congr 1
-  ext n
-  simp
-
 variable {hpow hπ hc hr hs hA'}
 
-/-- The image of `W(A⁺)` lies in the unit ball of `B_[r,s]`. -/
-theorem norm_toIntervalRing_le_one (x : W A') : ‖toIntervalRing hpow hπ hc hr hs hA' x‖ ≤ 1 := by
-  rw [toIntervalRing_apply, ← isPowerBounded_iff_norm_le_one_intervalRing,
-    ← mem_powerBoundedSubring]
-  exact algebraMap_mapBounded_mem_powerBoundedSubring_intervalRing hpow hπ hc hr hs hA' x
-
-/-- The image of `V ^ n x` in `B_[r,s]` has norm at most `c ^ n`. -/
-theorem norm_toIntervalRing_verschiebung_pow_le (n : ℕ) (x : W A') :
-    ‖toIntervalRing hpow hπ hc hr hs hA' ((verschiebung ^ n) x)‖ ≤ c ^ n := by
-  have h {ρ : ℝ} (hρ : 0 < ρ) : gaussNorm f c ρ (map A'.val ((verschiebung ^ n) x)) ≤ c ^ n := by
-    rw [map_verschiebung_pow, gaussNorm_verschiebung_pow hc.1.le hρ, gaussNorm_map]
-    exact mul_le_of_le_one_right (pow_nonneg hc.1.le n) <|
-      gaussNorm_le_one_of_forall_le_one (fun _ ↦ apply_nonneg f _)
-        (fun a : A' ↦ hA' a a.property) hc.1.le hc.2.le (by positivity) x
-  rw [toIntervalRing_apply, norm_algebraMap_intervalRing, coe_mapBounded]
-  exact max_le (h hr) (h hs)
-
 /-! ### Closed Cartier divisors -/
-
-/-- **A lower bound for products in `B_[r,s]`.** If `f` is multiplicative at the coordinate `ξₘ` of
-a bounded vector `ξ`, then multiplication by `ξ` is bounded below by the smaller of the two `m`-th
-terms of the Gauss norms of `ξ` for the exponents `r` and `s`. -/
-theorem min_gaussTerm_mul_norm_le_intervalRing (ξ : Wᵇ) {m : ℕ}
-    (hm : ∀ a, f ((ξ : W A).coeff m * a) = f ((ξ : W A).coeff m) * f a) (x : B) :
-    min (gaussTerm f c r (ξ : W A) m) (gaussTerm f c s (ξ : W A) m) * ‖x‖ ≤
-      ‖algebraMap Wᵇ B ξ * x‖ := by
-  have hW (y : Wᵇ) : min (gaussTerm f c r (ξ : W A) m) (gaussTerm f c s (ξ : W A) m) *
-      ‖algebraMap Wᵇ B y‖ ≤ ‖algebraMap Wᵇ B ξ * algebraMap Wᵇ B y‖ := by
-    have hbdd {ρ : ℝ} (hρ : 0 < ρ) : HasGaussNorm f c ρ (ξ : W A) :=
-      hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ ξ.property hc.1.le hc.2.le hρ.le
-    have h {ρ : ℝ} (hρ : 0 < ρ) :=
-      gaussTerm_mul_gaussNorm_le hpow hπ hc.1.le hc.2.le hρ.le (hbdd hρ) (y : W A) hm
-    have h0 (ρ : ℝ) := gaussNorm_nonneg (c := c) (ρ := ρ) (apply_nonneg f) (y : W A)
-    rw [← map_mul, norm_algebraMap_intervalRing, norm_algebraMap_intervalRing, Subalgebra.coe_mul,
-      mul_max_of_nonneg _ _ (le_min (gaussTerm_nonneg (apply_nonneg f) hc.1.le _ _)
-        (gaussTerm_nonneg (apply_nonneg f) hc.1.le _ _))]
-    exact max_le_max ((mul_le_mul_of_nonneg_right (min_le_left _ _) (h0 r)).trans (h hr))
-      ((mul_le_mul_of_nonneg_right (min_le_right _ _) (h0 s)).trans (h hs))
-  induction x using Completion.induction_on with
-  | hp => exact isClosed_le (by fun_prop) (by fun_prop)
-  | ih x =>
-    obtain ⟨n, y, hy⟩ := exists_algebraMap_self_pow_mul_coe_eq hpow hπ hc hr hs x
-    refine le_of_mul_le_mul_left ?_ (pow_pos hc.1 n)
-    rw [mul_left_comm, ← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs,
-      ← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs, mul_left_comm, hy]
-    exact hW y
 
 /-- **Multiplication by a distinguished element `ξ` of `W(A⁺)` is bounded below by the value `c`
 of `π`** on every interval ring. -/
@@ -267,7 +194,7 @@ theorem IsDistinguished.mul_norm_le_intervalRing (hξ : ξ.IsDistinguished) (x :
     refine (hle u a).antisymm ?_
     simpa [← mul_assoc, ← Subalgebra.coe_mul] using hle u⁻¹ ((u : A') * a)
   have h1 : f (ξ.coeff 1 : A) = f 1 := by rw [← hmul 1, mul_one]
-  rcases eq_or_ne (f 1) 0 with h0 | h0
+  rcases hpow.map_one_eq_zero_or_one with h0 | h1'
   · -- then `f = 0` and `B_[r,s] = 0`
     have h : (1 : B) = 0 := by
       have h := norm_teichmuller_intervalRing hpow hπ hc hr hs 1
@@ -275,10 +202,9 @@ theorem IsDistinguished.mul_norm_le_intervalRing (hξ : ξ.IsDistinguished) (x :
         norm_eq_zero] at h
     rw [← one_mul x, h]
     simp
-  · have h1' : f 1 = 1 := mul_left_cancel₀ h0 (by rw [← sq, ← hpow 1 one_le_two, one_pow, mul_one])
-    simpa [gaussTerm_def, h1, h1', toIntervalRing_apply] using
-      min_gaussTerm_mul_norm_le_intervalRing (hc := hc) (hr := hr) (hs := hs)
-        (mapBounded _ _ hπ hA' ξ) (m := 1) (fun a ↦ by simp [hmul, h1, h1']) x
+  · simpa [gaussTerm_def, h1, h1', toIntervalRing_apply] using
+      min_gaussTerm_mul_norm_le_intervalRing hpow hπ hc hr hs (mapBounded _ _ hπ hA' ξ) (m := 1)
+        (fun a ↦ by simp [hmul, h1, h1']) x
 
 /-- Multiplication by a distinguished element is a closed embedding of `B_[r,s]` into itself. -/
 theorem IsDistinguished.isClosedEmbedding_toIntervalRing_mul (hξ : ξ.IsDistinguished) :
@@ -288,17 +214,13 @@ theorem IsDistinguished.isClosedEmbedding_toIntervalRing_mul (hξ : ξ.IsDisting
 /-- **Distinguished elements are nonzerodivisors of `B_[r,s]`.** -/
 theorem IsDistinguished.toIntervalRing_mem_nonZeroDivisors (hξ : ξ.IsDistinguished) :
     toIntervalRing hpow hπ hc hr hs hA' ξ ∈ nonZeroDivisors B :=
-  mem_nonZeroDivisors_iff_left.2 fun _ hx ↦
-    hξ.isClosedEmbedding_toIntervalRing_mul.injective (hx.trans (mul_zero _).symm)
+  isRegular_iff_mem_nonZeroDivisors.1 (isRegular_of_bound hc.1 hξ.mul_norm_le_intervalRing)
 
 /-- **Distinguished elements generate closed ideals of `B_[r,s]`.** So `ξ` defines a closed Cartier
 divisor on the annulus. -/
 theorem IsDistinguished.isClosed_span_toIntervalRing (hξ : ξ.IsDistinguished) :
-    IsClosed (Ideal.span {toIntervalRing hpow hπ hc hr hs hA' ξ} : Set B) := by
-  convert hξ.isClosedEmbedding_toIntervalRing_mul (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr)
-    (hs := hs) (hA' := hA') |>.isClosed_range using 1
-  ext x
-  simp [Ideal.mem_span_singleton', mul_comm]
+    IsClosed (Ideal.span {toIntervalRing hpow hπ hc hr hs hA' ξ} : Set B) :=
+  isClosed_span_singleton_of_bound hc.1 hξ.mul_norm_le_intervalRing
 
 /-- If `x` is invertible with inverse `z` and `‖z y‖ < 1`, then `x + y` is a unit. -/
 private theorem isUnit_add_of_mul_eq_one {x y z : B} (hxz : x * z = 1) (hy : ‖z * y‖ < 1) :
@@ -309,30 +231,36 @@ private theorem isUnit_add_of_mul_eq_one {x y z : B} (hxz : x * z = 1) (hy : ‖
 `ξ = [ξ₀] + V [ξ₁] + V ^ 2 y`, and `ξ` is a unit. -/
 private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_lt (h : IsDistinguishedAt f c ρ ξ)
     (hρr : ρ < r) (hρs : ρ < s) : IsUnit (toIntervalRing hpow hπ hc hr hs hA' ξ) := by
-  have hρ := h.exponent_pos (apply_nonneg f) (hA' _ (ξ.coeff 0).property) hc
-  have h0 := h.map_coeff_zero_pos (apply_nonneg f) hc.1 hρ.ne'
+  have hρ := h.exponent_pos (apply_nonneg f _) (hA' _ (ξ.coeff 0).property) hc
+  have h0 := h.map_coeff_zero_pos (apply_nonneg f _) hc.1 hρ.ne'
   have h1 := h.map_coeff_zero_lt_one hc.2 hρ.le
   have hT : ‖toIntervalRing hpow hπ hc hr hs hA' (teichmuller (ξ.coeff 0))‖ < c := by
     rw [toIntervalRing_teichmuller, norm_teichmuller_intervalRing, ← h.map_coeff_zero_rpow]
     exact max_lt (Real.rpow_lt_rpow_of_exponent_gt h0 h1 hρr)
       (Real.rpow_lt_rpow_of_exponent_gt h0 h1 hρs)
   -- the inverse of `V [ξ₁]` is `V [ξ₁⁻¹] / π ^ 2`
-  obtain ⟨p, hp⟩ := (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs
-    ).isUnit.exists_right_inv
   obtain ⟨u, hu⟩ := isDistinguished_iff.1 h.isDistinguished
   have hV : verschiebung (teichmuller (ξ.coeff 1)) * verschiebung (teichmuller ((u⁻¹ : A'ˣ) : A')) =
       algebraMap O (W A') π ^ 2 := by
-    have hπ' : algebraMap O A' π = 0 := Subtype.ext (by simpa using hπ)
-    rw [verschiebung_mul_verschiebung, ← map_mul teichmuller, ← hu, u.mul_inv, map_one, sq,
-      ← map_one RamifiedWittVector.frobenius, verschiebung_frobenius hπ', mul_one]
-  rw [← sum_verschiebung_pow_teichmuller_add ξ 2, Finset.sum_range_succ, Finset.sum_range_one,
-    pow_zero, pow_one, one_apply_eq_self, add_comm (teichmuller _), add_assoc, map_add]
+    rw [verschiebung_mul_verschiebung, ← map_mul teichmuller, ← hu, u.mul_inv, map_one,
+      verschiebung_one (Subtype.ext (by simpa using hπ)), sq]
+  obtain ⟨p, hp⟩ := (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs
+    ).isUnit.exists_right_inv
+  have hp2 : algebraMap O B π ^ 2 * p ^ 2 = 1 := by rw [← mul_pow, hp, one_pow]
+  have hcancel (z : B) : c ^ 2 * ‖p ^ 2 * z‖ = ‖z‖ := by
+    rw [← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs, ← mul_assoc, hp2, one_mul]
+  obtain ⟨y, hy⟩ : ∃ y, ξ = verschiebung (teichmuller (ξ.coeff 1)) +
+      (teichmuller (ξ.coeff 0) + (verschiebung ^ 2) y) :=
+    ⟨_, by simpa [Finset.sum_range_succ, add_assoc, add_left_comm] using
+      (sum_verschiebung_pow_teichmuller_add ξ 2).symm⟩
+  rw [hy, map_add]
   refine isUnit_add_of_mul_eq_one (z := p ^ 2 * toIntervalRing hpow hπ hc hr hs hA'
     (verschiebung (teichmuller ((u⁻¹ : A'ˣ) : A')))) ?_ ?_
-  · rw [mul_left_comm, ← map_mul, hV, map_pow, AlgHom.commutes, ← mul_pow, mul_comm, hp, one_pow]
+  · replace hV := congrArg (toIntervalRing hpow hπ hc hr hs hA') hV
+    simp only [map_mul, map_pow, AlgHom.commutes] at hV
+    linear_combination p ^ 2 * hV + hp2
   · refine lt_of_mul_lt_mul_left ?_ (pow_pos hc.1 2).le
-    rw [← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs, ← mul_assoc, ← mul_assoc,
-      ← mul_pow, hp, one_pow, one_mul, mul_one, sq c]
+    rw [mul_assoc, hcancel, mul_one, sq c]
     refine (norm_mul_le _ _).trans_lt (mul_lt_mul' ?_ ?_ (norm_nonneg _) hc.1)
     · simpa using norm_toIntervalRing_verschiebung_pow_le (hA' := hA') 1 (teichmuller _)
     · rw [map_add]
@@ -344,8 +272,8 @@ private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_lt (h : IsDistinguish
 `ξ = [ξ₀] + V y`, and `ξ` is a unit. -/
 private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_gt (h : IsDistinguishedAt f c ρ ξ)
     (hrρ : r < ρ) (hsρ : s < ρ) : IsUnit (toIntervalRing hpow hπ hc hr hs hA' ξ) := by
-  have hρ := h.exponent_pos (apply_nonneg f) (hA' _ (ξ.coeff 0).property) hc
-  have h0 := h.map_coeff_zero_pos (apply_nonneg f) hc.1 hρ.ne'
+  have hρ := h.exponent_pos (apply_nonneg f _) (hA' _ (ξ.coeff 0).property) hc
+  have h0 := h.map_coeff_zero_pos (apply_nonneg f _) hc.1 hρ.ne'
   have h1 := h.map_coeff_zero_lt_one hc.2 hρ.le
   obtain ⟨b, hb⟩ := h.isUnit_coeff_zero.exists_right_inv
   have hfb : f b ≤ (f (ξ.coeff 0 : A))⁻¹ := by
@@ -356,8 +284,9 @@ private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_gt (h : IsDistinguish
     rw [Real.inv_rpow h0.le, inv_lt_inv₀ (Real.rpow_pos_of_pos h0 σ) hc.1,
       ← h.map_coeff_zero_rpow]
     exact Real.rpow_lt_rpow_of_exponent_gt h0 h1 hσρ
-  rw [← sum_verschiebung_pow_teichmuller_add ξ 1, Finset.sum_range_one, pow_zero,
-    one_apply_eq_self, map_add]
+  obtain ⟨y, hy⟩ : ∃ y, ξ = teichmuller (ξ.coeff 0) + (verschiebung ^ 1) y :=
+    ⟨_, by simpa using (sum_verschiebung_pow_teichmuller_add ξ 1).symm⟩
+  rw [hy, map_add]
   refine isUnit_add_of_mul_eq_one (z := algebraMap Wᵇ B (boundedTeichmuller _ _ hπ b)) ?_ ?_
   · rw [toIntervalRing_teichmuller, ← map_mul, ← map_mul, hb, map_one, map_one]
   · refine (norm_mul_le _ _).trans_lt <| (mul_le_mul_of_nonneg_left
