@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.Basic
 public import TauCeti.Geometry.Manifold.VectorField.Suspension
+import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.Geometry.Manifold.Algebra.LieGroup
 import TauCeti.Geometry.Manifold.Flow.Diffeomorph
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Topology.Order.Interval.Basic
 
@@ -241,10 +243,9 @@ theorem _root_.IsMIntegralCurveOn.fst_timeDependentSuspensionField {γ : ℝ →
     (hS : IsPreconnected S) (h0 : 0 ∈ S) (hγ0 : γ 0 = (s, x)) (hτ : τ ∈ S) :
     (γ τ).1 = s + τ := by
   have hv (u : ℝ) (_ : u ∈ S) : mvfderiv (𝓘(ℝ, ℝ).prod I) Prod.fst (γ u)
-      (timeDependentSuspensionField X (γ u)) = (1 : ℝ) := by
-    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
-      mfderiv_fst]
-    exact timeDependentSuspensionField_fst X _
+      (timeDependentSuspensionField X (γ u)) = (1 : ℝ) :=
+    (mfderiv_fst_apply (γ u) (timeDependentSuspensionField X (γ u))).trans
+      (timeDependentSuspensionField_fst X _)
   simpa [hγ0] using hγ.apply_eq_add_smul_of_mvfderiv_apply_eq hS
     (fun _ _ ↦ mdifferentiableAt_fst) hv h0 hτ
 
@@ -258,11 +259,11 @@ theorem exists_hasMFDerivAt_timeDependentFlowOf_eq (h : ((s, t), x) ∈ timeDepe
     exists_isMIntegralCurveOn_maximalIntegralCurve_eq
       (mem_flowDomain.1 (mem_timeDependentFlowDomain.1 h))
   refine ⟨fun u ↦ (Γ (u - s)).2, a + s, b + s, ?_, ?_, by simp [hΓ0], ?_, ?_⟩
-  · exact ⟨by linarith [h0.1], by linarith [h0.2]⟩
-  · exact ⟨lt_sub_iff_add_lt.mp ht.1, sub_lt_iff_lt_add.mp ht.2⟩
+  · rwa [← sub_mem_Ioo_iff_left, sub_self]
+  · exact sub_mem_Ioo_iff_left.mp ht
   · rw [timeDependentFlowOf_def, flowOf_apply, heq]
   · intro u hu
-    have hτ : u - s ∈ Ioo a b := ⟨lt_sub_iff_add_lt.mpr hu.1, sub_lt_iff_lt_add.mpr hu.2⟩
+    have hτ : u - s ∈ Ioo a b := sub_mem_Ioo_iff_left.mpr hu
     have hclock := hΓ.fst_timeDependentSuspensionField isPreconnected_Ioo h0 hΓ0 hτ
     have hd := (isMIntegralCurveAt_comp_sub (dt := s)).2
       (hΓ.isMIntegralCurveAt (isOpen_Ioo.mem_nhds hτ))

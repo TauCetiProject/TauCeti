@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Flow.Diffeomorph
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
 import TauCeti.Geometry.Manifold.VectorField.Constant
 import TauCeti.Topology.Order.Interval.Basic
@@ -159,10 +160,9 @@ theorem _root_.IsMIntegralCurveOn.coe_fst_timeDependentSuspensionFieldOn
   have hXY (p : J × M) :
       mvfderiv (𝓘(ℝ, ℝ).prod I) (Subtype.val ∘ Prod.fst) p
         (timeDependentSuspensionFieldOn X p) = (1 : ℝ) := by
-    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
-      mfderiv_comp_apply _ (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero)
-      mdifferentiableAt_fst, mfderiv_fst, Manifold.mfderiv_subtype_val_apply]
-    exact timeDependentSuspensionFieldOn_fst X p
+    rw [mvfderiv_comp_fst_apply]
+    exact (Manifold.mvfderiv_subtype_val_apply (𝕜 := ℝ) p.1 _).trans
+      (timeDependentSuspensionFieldOn_fst X p)
   simpa [hΓ0] using hΓ.apply_eq_add_smul_of_mvfderiv_apply_eq hS
     (fun r _ ↦ hf (Γ r)) (fun r _ ↦ hXY (Γ r)) h0 hτ
 
