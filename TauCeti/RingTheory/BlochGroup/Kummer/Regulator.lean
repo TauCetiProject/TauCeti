@@ -289,8 +289,8 @@ noncomputable def finiteRegulator (hn : Odd n) (hζ : IsPrimitiveRoot ζ n)
   ModN.liftEquiv'.symm ⟨((TauCeti.finiteRegulator hn hζ hF).comp (AddSubgroup.inclusion
     (projExteriorBlochGroup_le_projExteriorBoundaryDvd F n))).codRestrict
       ((powerClassRepresentation (K := F) (L := L) n).charEigenspace (hζ.autToPow F)⁻¹)
-      fun z ↦ finiteRegulator_mem_charEigenspace hn hζ hF _, fun z ↦ by
-        rw [← Nat.cast_smul_eq_nsmul (ZMod n), ZMod.natCast_self, zero_smul]⟩
+      fun _ ↦ finiteRegulator_mem_charEigenspace hn hζ hF _,
+    fun _ ↦ ZModModule.char_nsmul_eq_zero n _⟩
 
 /-- On the class of `z ∈ B_old(F)` the finite regulator modulo `n` is `TauCeti.finiteRegulator`. -/
 @[simp]

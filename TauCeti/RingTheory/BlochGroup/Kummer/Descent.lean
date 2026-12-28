@@ -321,7 +321,7 @@ theorem kummerHom_mem_range_powerClassMap_of_mem_projExteriorBoundaryDvd (hn : O
   exact powerClassMap_algebraMap_mem_range <|
     hζ.mem_range_of_isConnectingCocycle_kummerExteriorPairing hK
       (isConnectingCocycle_kummerHom_mk hn hζ hK α) fun σ τ ↦ by
-        rw [hα, map_nsmul, ← Nat.cast_smul_eq_nsmul (ZMod n), ZMod.natCast_self, zero_smul]
+        rw [hα, map_nsmul, ZModModule.char_nsmul_eq_zero]
 
 /-- **The descent criterion on the projective line.** For odd `n` and a Galois extension `E/L` with
 commutative group, the value of the Kummer homomorphism at the class of `α ∈ ℤ[ℙ¹(F)]` is the class
