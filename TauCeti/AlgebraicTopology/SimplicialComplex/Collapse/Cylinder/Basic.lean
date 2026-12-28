@@ -27,6 +27,8 @@ onto its terminal copy is from
 
 ## Main results
 
+* `PreAbstractSimplicialComplex.IsCone.collapsesTo_point_orderedProd_interval_one`: the ordered
+  product of a finite cone and the interval collapses to the terminal apex.
 * `AbstractSimplicialComplex.collapsesTo_point_orderedCylinder_of_isCone`: a finite cone's
   ordered cylinder collapses to its terminal apex.
 * `AbstractSimplicialComplex.collapsible_orderedCylinder_of_isCone`: a finite cone's ordered
@@ -39,6 +41,22 @@ onto its terminal copy is from
 
 public section
 
+namespace PreAbstractSimplicialComplex
+
+variable {ι : Type*} [LinearOrder ι]
+
+/-- The ordered product of a finite cone with the interval collapses to the terminal apex. Not every
+element of the vertex type need be a vertex of the cone. -/
+theorem IsCone.collapsesTo_point_orderedProd_interval_one {v : ι}
+    {K : PreAbstractSimplicialComplex ι} (hK : IsCone K v) (hfin : K.faces.Finite) :
+    CollapsesTo (orderedProd K (⊤ : PreAbstractSimplicialComplex (Fin 2)))
+      (point (v, (1 : Fin 2))) := by
+  rw [← map_point (fun a ↦ (a, (1 : Fin 2)))]
+  exact (collapsesTo_orderedProd_interval_one K hfin).trans
+    ((hK.collapsesTo_point hfin).map _ (Prod.mk_left_injective 1))
+
+end PreAbstractSimplicialComplex
+
 namespace AbstractSimplicialComplex
 
 variable {ι : Type*} [LinearOrder ι]
@@ -50,9 +68,8 @@ theorem collapsesTo_point_orderedCylinder_of_isCone {v : ι}
     (hK : PreAbstractSimplicialComplex.IsCone K.toPreAbstractSimplicialComplex v) :
     PreAbstractSimplicialComplex.CollapsesTo K.orderedCylinder.toPreAbstractSimplicialComplex
       (PreAbstractSimplicialComplex.point (v, (1 : Fin 2))) := by
-  rw [← PreAbstractSimplicialComplex.map_point (fun a ↦ (a, (1 : Fin 2)))]
-  exact (collapsesTo_orderedCylinder_one K hfin).trans
-    ((hK.collapsesTo_point hfin).map _ (Prod.mk_left_injective 1))
+  rw [orderedCylinder_toPreAbstractSimplicialComplex]
+  exact hK.collapsesTo_point_orderedProd_interval_one hfin
 
 /-- The ordered cylinder of a finite cone is collapsible. -/
 theorem collapsible_orderedCylinder_of_isCone {v : ι} {K : AbstractSimplicialComplex ι}
