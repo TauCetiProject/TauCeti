@@ -29,9 +29,9 @@ from angle `θ` to angle `θ'` (`TauCeti.Contour.circleCap`), giving `exciseCros
 a curve that agrees with `γ` outside the window. Each further property it has comes with its own
 hypotheses:
 
-* it is again piecewise `C¹` on `[a, b]` (`IsPiecewiseC1On.exciseCrossing`) provided `γ` is and the
-  window is nondegenerate, `l < u`, wherever it sits relative to `[a, b]`, the two endpoint
-  conditions being what glues the cap to `γ`;
+* it is again piecewise `C¹` on `[a, b]` (`IsPiecewiseC1On.exciseCrossing`) provided `γ` is,
+  wherever the window sits relative to `[a, b]`, the two endpoint conditions being what glues the
+  cap to `γ`;
 * it is again closed (`exciseCrossing_closed`) provided `γ a = γ b` and the window misses the two
   endpoints, `a < l` and `u < b`;
 * and — this is the point — it **avoids `s`** (`exciseCrossing_ne_center`) provided the signed
@@ -99,7 +99,7 @@ variable {γ : ℝ → ℂ} {s : ℂ} {a b l u r θ θ' t : ℝ}
 (`circleCap_left`) to angle `θ'` at `u` (`circleCap_right`) whenever the window is nondegenerate,
 `l ≠ u`. For `l = u` the affine
 change of parameter divides by zero, so the cap is constantly `circleMap s r θ` and does not reach
-angle `θ'`; every result below that needs the far endpoint assumes `l < u` or `l ≠ u`.
+angle `θ'`; the results below on the value at the far endpoint assume `l ≠ u`.
 
 It is written as `circleMap s r` precomposed with an affine change of parameter, which is the shape
 the reparametrisation and principal-value lemmas for circular arcs consume. -/
@@ -170,9 +170,9 @@ circular cap with signed radial scale `r` about `s` running from angle `θ` to a
 the curve HW Proposition 2.2 calls `\tilde{\Lambda}`.
 
 The definition itself assumes nothing; the properties that make it a surgery each need hypotheses.
-If `γ` is continuous (indeed piecewise `C¹`) on `[a, b]`, the window is nondegenerate, `l < u`, and
-the two endpoint conditions `γ l = circleMap s r θ` and `γ u = circleMap s r θ'` hold, then the
-replacement glues continuously and the result is again piecewise `C¹`
+If `γ` is continuous (indeed piecewise `C¹`) on `[a, b]` and the two endpoint conditions
+`γ l = circleMap s r θ` and `γ u = circleMap s r θ'` hold, then the replacement glues continuously
+and the result is again piecewise `C¹`
 (`IsPiecewiseC1On.exciseCrossing`). If moreover `γ a = γ b` and the window lies strictly inside
 the parameter interval, `a < l` and `u < b`, it is again closed
 (`exciseCrossing_closed`). And if the signed radial scale is nonzero, `r ≠ 0`, and `γ` meets `s`
@@ -206,13 +206,14 @@ theorem exciseCrossing_eqOn_Iic (hθ : γ l = circleMap s r θ) (θ' : ℝ) :
   · exact exciseCrossing_of_notMem fun h => absurd h.1 (not_le.mpr hlt)
 
 /-- Right of the window the excised curve is `γ`, including at the right endpoint, where the cap
-ends at `γ u`. -/
-theorem exciseCrossing_eqOn_Ici (hlu : l < u) (θ : ℝ) (hθ' : γ u = circleMap s r θ') :
+ends at `γ u`. For `l = u` the cap is constantly the point of angle `θ`, which need not be `γ u`. -/
+theorem exciseCrossing_eqOn_Ici (hlu : l ≠ u) (θ : ℝ) (hθ' : γ u = circleMap s r θ') :
     EqOn (exciseCrossing γ s r l u θ θ') γ (Ici u) := by
   intro t ht
-  rcases eq_or_lt_of_le (mem_Ici.mp ht) with rfl | hlt
-  · rw [exciseCrossing_of_mem ⟨hlu.le, le_refl _⟩, circleCap_right s r hlu.ne, hθ']
-  · exact exciseCrossing_of_notMem fun h => absurd h.2 (not_le.mpr hlt)
+  by_cases h : t ∈ Icc l u
+  · obtain rfl : t = u := le_antisymm h.2 ht
+    rw [exciseCrossing_of_mem h, circleCap_right s r hlu, hθ']
+  · exact exciseCrossing_of_notMem h
 
 /-- Inside the window the excised curve is the cap. -/
 theorem exciseCrossing_eqOn_Icc (γ : ℝ → ℂ) (s : ℂ) (r l u θ θ' : ℝ) :
@@ -242,10 +243,17 @@ theorem exciseCrossing_ne_center (hr : r ≠ 0) (θ θ' : ℝ)
 
 /-- **The excised curve is piecewise `C¹`.** Left of the window it is `γ`, inside it the smooth
 cap, and right of it `γ` again; the window endpoints that fall inside `[a, b]` are where these
-pieces are glued (`IsPiecewiseC1On.trans`), the endpoint conditions making the gluing continuous. -/
+pieces are glued (`IsPiecewiseC1On.trans`), the endpoint conditions making the gluing continuous.
+For `u ≤ l` the excised curve is `γ`. -/
 theorem _root_.TauCeti.IsPiecewiseC1On.exciseCrossing (hγ : IsPiecewiseC1On γ a b)
-    (hlu : l < u) (hθ : γ l = circleMap s r θ) (hθ' : γ u = circleMap s r θ') :
+    (hθ : γ l = circleMap s r θ) (hθ' : γ u = circleMap s r θ') :
     IsPiecewiseC1On (TauCeti.Contour.exciseCrossing γ s r l u θ θ') a b := by
+  rcases le_or_gt u l with hul | hlu
+  · -- the window is at most the point `l`, where the cap starts at `γ l`
+    refine hγ.congr fun t _ => ?_
+    rcases le_or_gt t l with htl | hlt
+    · exact exciseCrossing_eqOn_Iic hθ θ' htl
+    · exact exciseCrossing_of_notMem fun h => (h.2.trans hul).not_gt hlt
   wlog hab : a ≤ b generalizing a b
   · exact (this hγ.symm (not_le.mp hab).le).symm
   -- `γ` is piecewise `C¹` on every subinterval of `[a, b]`
@@ -267,7 +275,7 @@ theorem _root_.TauCeti.IsPiecewiseC1On.exciseCrossing (hγ : IsPiecewiseC1On γ 
   have hR {c d : ℝ} (hac : a ≤ c) (huc : u ≤ c) (hcd : c ≤ d) (hdb : d ≤ b) :
       IsPiecewiseC1On (TauCeti.Contour.exciseCrossing γ s r l u θ θ') c d :=
     (hsub hac hcd hdb).congr fun t ht =>
-      exciseCrossing_eqOn_Ici hlu θ hθ' (huc.trans ((uIcc_of_le hcd).subset ht).1)
+      exciseCrossing_eqOn_Ici hlu.ne θ hθ' (huc.trans ((uIcc_of_le hcd).subset ht).1)
   -- glue at whichever of `l` and `u` lie strictly inside `[a, b]`
   rcases le_or_gt l a with hla | hal
   · rcases le_or_gt u a with hua | hau
