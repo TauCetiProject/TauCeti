@@ -95,11 +95,6 @@ theorem explicitCor2_unitsCoeff_bijective (U : Subgroup (AbsoluteGaloisGroup K))
     refine ⟨E, ?_, by rw [IntermediateField.fieldRange_val, hE]⟩
     rw [← InfiniteGalois.isOpen_iff_finite, hE]
     exact hU
-  -- The canonical structure of nonarchimedean local field on `E`.
-  let _ := algebraicExtensionValuativeRel K E
-  let _ := algebraicExtensionNormedFieldTopology K E
-  have := finiteExtension_isNonarchimedeanLocalField K E
-  have := algebraicExtension_valuativeExtension K E
   -- Instance search for these two times out here, first trying the `IntermediateField` instance
   -- `Algebra E X` from `Algebra (SeparableClosure K) X`, so provide the canonical ones directly.
   let : Algebra E (SeparableClosure E) := (separableClosure E (AlgebraicClosure E)).algebra'
