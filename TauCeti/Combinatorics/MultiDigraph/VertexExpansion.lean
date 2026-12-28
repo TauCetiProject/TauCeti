@@ -74,29 +74,6 @@ theorem IsVertexExpander.mono (h : G.IsVertexExpander K A) (hK : K' ≤ K) (hA :
     G.IsVertexExpander K' A' := fun S hS ↦
   (mul_le_mul_of_nonneg_right hA (Nat.cast_nonneg _)).trans (h S (hS.trans hK))
 
-/-- When singletons are within the size bound, each vertex has at least `A` out-neighbours. -/
-theorem IsVertexExpander.le_card_outNeighborFinset (h : G.IsVertexExpander K A) (hK : 1 ≤ K)
-    (v : V) : A ≤ #(G.outNeighborFinset {v}) := by
-  simpa using h {v} (by simpa using hK)
-
-/-- Expansion up to size one is equivalent to a lower bound on each vertex's neighbourhood. -/
-theorem isVertexExpander_one_iff :
-    G.IsVertexExpander 1 A ↔ ∀ v, A ≤ #(G.outNeighborFinset {v}) := by
-  refine ⟨fun h ↦ h.le_card_outNeighborFinset le_rfl, fun h S hS ↦ ?_⟩
-  have hc : #S ≤ 1 := by exact_mod_cast hS
-  rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hc with hs | hs
-  · simp [Finset.card_eq_zero.1 hs]
-  · obtain ⟨v, rfl⟩ := Finset.card_eq_one.1 hs
-    simpa using h v
-
-/-- A sink prevents positive expansion whenever the size bound includes singletons. -/
-theorem not_isVertexExpander_of_outDegree_eq_zero {v : V} (hv : G.outDegree v = 0)
-    (hK : 1 ≤ K) (hA : 0 < A) : ¬ G.IsVertexExpander K A := by
-  intro h
-  have hc : #(G.outNeighborFinset {v}) = 0 := by
-    simpa [hv] using G.card_outNeighborFinset_le {v}
-  exact hA.not_ge (by simpa [hc] using h.le_card_outNeighborFinset hK v)
-
 variable [Fintype V] {L : Finset V} {n r : ℕ}
 
 /-- `G.IsBipartiteVertexExpander L n r K A` says that `G` is a bipartite multidigraph with left part
@@ -120,22 +97,6 @@ theorem IsVertexExpander.isBipartiteVertexExpander (h : G.IsVertexExpander K A)
     (hL : G.IsLeftRegularBipartite L n r) : G.IsBipartiteVertexExpander L n r K A where
   toIsLeftRegularBipartite := hL
   mul_card_le _ := h _
-
-/- A single edge from `0` to `1` on two vertices is a `(1, 1)` bipartite vertex expander with left
-part `{0}`, in the class `Bip(1, 1)`. -/
-example :
-    (⟨fun _ ↦ 0, fun _ ↦ 1⟩ : MultiDigraph (Fin 2) Unit).IsBipartiteVertexExpander {0} 1 1 1 1 := by
-  refine ⟨⟨rfl, by rw [card_compl, card_singleton, Fintype.card_fin], by simp,
-    fun {u} hu ↦ ?_⟩, fun {S} hS _ ↦ ?_⟩
-  · rw [← card_outEdges, card_eq_one]
-    exact ⟨(), by ext; simp [mem_singleton.1 hu]⟩
-  · rcases subset_singleton_iff.1 hS with rfl | rfl
-    · simp
-    · have h1 : (⟨fun _ ↦ 0, fun _ ↦ 1⟩ : MultiDigraph (Fin 2) Unit).outNeighborFinset {0} =
-          {1} := by
-        ext w
-        simp [eq_comm]
-      simp [h1]
 
 end Expansion
 

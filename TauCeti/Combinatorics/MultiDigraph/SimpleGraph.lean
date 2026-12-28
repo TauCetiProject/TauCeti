@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.MultiDigraph.AdjMatrix
-public import TauCeti.Combinatorics.MultiDigraph.VertexExpansion
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 
@@ -89,15 +88,5 @@ theorem outNeighborFinset_toMultiDigraph (S : Finset V) :
   simp only [MultiDigraph.mem_outNeighborFinset, toMultiDigraph_src, toMultiDigraph_tgt,
     mem_biUnion, mem_neighborFinset]
   exact ⟨fun ⟨d, hd, hw⟩ ↦ ⟨_, hd, hw ▸ d.adj⟩, fun ⟨v, hv, h⟩ ↦ ⟨⟨(v, w), h⟩, hv, rfl⟩⟩
-
-/-- The complete graph on `n` vertices is a `(1, n - 1)` vertex expander: a single vertex has the
-other `n - 1` vertices as out-neighbours. -/
-theorem isVertexExpander_top_toMultiDigraph :
-    (⊤ : SimpleGraph V).toMultiDigraph.IsVertexExpander 1 (Fintype.card V - 1) := by
-  refine TauCeti.MultiDigraph.isVertexExpander_one_iff.2 fun v ↦ ?_
-  have hV : 1 ≤ Fintype.card V := Fintype.card_pos_iff.2 ⟨v⟩
-  rw [outNeighborFinset_toMultiDigraph, Finset.singleton_biUnion, neighborFinset_top,
-    Finset.card_compl, Finset.card_singleton, Nat.cast_sub hV]
-  simp
 
 end SimpleGraph
