@@ -82,8 +82,8 @@ theorem abs_restrictScalarsCoweight_le {ν : κ × Fin e → Fin n → ℤ} {N :
     |restrictScalarsCoweight ν k m| ≤ N :=
   hν _ _
 
-/-- The coweights `ν` and `restrictScalarsCoweight ν` define lattices whose windows have the same
-rank. -/
+/-- The truncated sums `splitRank N ν` and `splitRank N (restrictScalarsCoweight ν)` are equal. When
+`|ν i j| ≤ N`, they are the ranks of the quotients of the windows by the diagonal lattices. -/
 @[simp]
 theorem splitRank_restrictScalarsCoweight [Fintype κ] (N : ℕ) (ν : κ × Fin e → Fin n → ℤ) :
     splitRank N (restrictScalarsCoweight ν) = splitRank N ν := by
