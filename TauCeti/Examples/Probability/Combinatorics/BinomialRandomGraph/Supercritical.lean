@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Probability.Combinatorics.BinomialRandomGraph.EdgeProb
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Supercritical
 import TauCeti.Probability.GaltonWatson.PoissonExtinction
 
@@ -19,7 +20,7 @@ import TauCeti.Probability.GaltonWatson.PoissonExtinction
 -/
 
 open Asymptotics Filter MeasureTheory Measure ProbabilityTheory Real SimpleGraph unitInterval
-  TauCeti.Probability
+  TauCeti.Probability TauCeti.RandomGraph
 open scoped NNReal
 
 -- A vertex is isolated with probability at most `(1 - p) ^ (|V| - 1)`.
@@ -32,13 +33,10 @@ example {V : Type*} [Fintype V] (p : I) (v : V) :
 
 -- The gap in the component sizes of `G(n, c / n)`.
 example {c : ℝ≥0} (hc : 1 < c) : ∃ ζ : ℝ, 0 < ζ ∧ 1 - ζ = exp (-(c * ζ)) ∧ ∀ α < ζ, ∃ K : ℝ, 0 < K ∧
-    (fun n : ℕ ↦ G(Fin n, Set.projIcc 0 1 zero_le_one (c / n)).real
+    (fun n : ℕ ↦ G(Fin n, edgeProb c n).real
       {G | ∃ v, (G.componentSize v : ℝ) ∈ Set.Icc (K * log n) (α * n)}) =O[atTop]
     fun n : ℕ ↦ (n : ℝ) ^ (-1 : ℝ) := by
   obtain ⟨ζ, ⟨hζ0, hζ⟩, -⟩ := existsUnique_pos_one_sub_eq_exp_neg_mul hc
   refine ⟨ζ, hζ0, hζ, fun α hα ↦
-    exists_isBigO_binomialRandom_real_exists_componentSize_mem_Icc hζ hα ?_ 1⟩
-  filter_upwards [eventually_ge_atTop ⌈c⌉₊, eventually_gt_atTop 0] with n hcn hn
-  have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 hn
-  have hle : (c : ℝ) / n ≤ 1 := (div_le_one hn0).2 (by exact_mod_cast Nat.ceil_le.1 hcn)
-  rw [Set.projIcc_of_mem zero_le_one ⟨by positivity, hle⟩, mul_div_cancel₀ _ hn0.ne']
+    exists_isBigO_binomialRandom_real_exists_componentSize_mem_Icc hζ hα
+      ((eventually_natCast_mul_edgeProb_eq c.coe_nonneg).mono fun _ ↦ Eq.ge) 1⟩
