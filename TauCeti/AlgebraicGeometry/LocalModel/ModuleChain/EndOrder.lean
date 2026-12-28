@@ -138,12 +138,12 @@ theorem endOrderToHom_surjective : Function.Surjective D.endOrderToHom := fun φ
   -- extend the component at `Λ₀` to an `O`-linear endomorphism of `V`
   have := Λ₀.toSubmodule.isLocalizedModule_subtype_of_span_eq_top (F := K) (nonZeroDivisors O)
     Submodule.IsFullLattice.span_eq_top
-  let F : V →ₗ[O] V := IsLocalizedModule.lift (nonZeroDivisors O) Λ₀.toSubmodule.subtype
-    (Λ₀.toSubmodule.subtype ∘ₗ (φ.hom Λ₀).toLinearMap)
-    (IsLocalizedModule.map_units Λ₀.toSubmodule.subtype)
+  let F : V →ₗ[O] V := IsLocalizedModule.map (nonZeroDivisors O) Λ₀.toSubmodule.subtype
+    Λ₀.toSubmodule.subtype (φ.hom Λ₀).toLinearMap
   have hF₀ (v : V) (h : v ∈ Λ₀.toSubmodule) :
       F v = (φ.hom Λ₀ (⟨v, h⟩ : Λ₀.toSubmodule) : Λ₀.toSubmodule).val :=
-    IsLocalizedModule.lift_apply (nonZeroDivisors O) Λ₀.toSubmodule.subtype _ _ ⟨v, h⟩
+    IsLocalizedModule.map_apply (nonZeroDivisors O) Λ₀.toSubmodule.subtype Λ₀.toSubmodule.subtype
+      _ ⟨v, h⟩
   have hF {Λ : D.Lattice} (v : Λ.toSubmodule) : F v = (φ.hom Λ v : Λ.toSubmodule).val := by
     obtain ⟨c, hc, hcv⟩ := Submodule.IsLattice.exists_ne_zero_smul_mem K Λ₀.toSubmodule
       Submodule.IsFullLattice.span_eq_top (v : V)
