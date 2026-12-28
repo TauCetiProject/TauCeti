@@ -397,11 +397,19 @@ indexed by a finite type `ι` from a probability law with null singletons, obser
 smaller than every other observation with probability `1 / card ι`. -/
 theorem _root_.MeasureTheory.Measure.measureReal_pi_forall_ne_gt {ι : Type*} [Fintype ι]
     (P : Measure α) [IsProbabilityMeasure P] [NullSingletonClass P] (k : ι) :
-    (Measure.pi fun _ : ι ↦ P).real {y | ∀ i ≠ k, y k < y i} = (Fintype.card ι : ℝ)⁻¹ :=
-  let Q : Measure αᵒᵈ := P
-  have : IsProbabilityMeasure Q := ‹IsProbabilityMeasure P›
-  have : NullSingletonClass Q := ‹NullSingletonClass P›
-  Q.measureReal_pi_forall_ne_lt k
+    (Measure.pi fun _ : ι ↦ P).real {y | ∀ i ≠ k, y k < y i} = (Fintype.card ι : ℝ)⁻¹ := by
+  -- Transport the sample along `OrderDual.toDual`, which turns the minimum into a maximum. This
+  -- map is measurable because `αᵒᵈ` carries the σ-algebra of `α`.
+  have hd : Measurable (OrderDual.toDual : α → αᵒᵈ) := measurable_id
+  have : NullSingletonClass (P.map OrderDual.toDual) :=
+    Measure.nullSingletonClass_map_of_injective hd.aemeasurable OrderDual.toDual.injective
+  have hS : MeasurableSet {y : ι → αᵒᵈ | ∀ i ≠ k, y i < y k} := by
+    simp only [ofPred_forall]
+    exact .iInter fun i ↦ .iInter fun _ ↦ measurableSet_lt (by fun_prop) (by fun_prop)
+  rw [← (P.map OrderDual.toDual).measureReal_pi_forall_ne_lt k,
+    ← (measurePreserving_pi _ _ fun _ : ι ↦ hd.measurePreserving P).measureReal_preimage
+      hS.nullMeasurableSet]
+  simp only [preimage_ofPred_eq, OrderDual.toDual_lt_toDual]
 
 /-- **The strict minimum of observations restricted to a set.** Let `S` be a measurable set of
 finite measure on which `μ` has null singletons. Under the product of copies of `μ` indexed by a
