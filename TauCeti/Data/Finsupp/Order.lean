@@ -36,7 +36,9 @@ estimates (`Finsupp.sum_add_index_le`, `Finsupp.sum_finset_sum_index_le`,
 `Finsupp.sum_smul_index_le`).
 
 Scaling by a positive scalar is strictly monotone for the lexicographic order
-(`Finsupp.Lex.posSMulStrictMono`), so the lexicographic order of a real vector space is convex.
+(`Finsupp.Lex.posSMulStrictMono`). So for finitely supported functions on a linearly ordered index
+type, the open segment between two functions lies in the open lexicographic interval between them
+(via `openSegment_subset_Ioo`).
 -/
 
 public section

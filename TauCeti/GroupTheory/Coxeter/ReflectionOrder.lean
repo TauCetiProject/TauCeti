@@ -29,8 +29,8 @@ positive combination of two others,
 
 Through the bijection `β ↦ t_β` this is the same as a total order on the positive roots in
 which every positive root lying in the open cone spanned by two others lies between them.
-Reflection orders label the edges `x → x t` of the directed Bruhat graph, and the paths of that
-graph whose labels increase compute the tilde-R polynomials.
+The edges `x → x t` of the directed Bruhat graph are labelled by reflections, and a reflection
+order compares these labels; the paths whose labels increase compute the tilde-R polynomials.
 
 The order reversed is again a reflection order (`CoxeterSystem.ReflectionOrder.reverse`).
 
@@ -38,10 +38,10 @@ The order reversed is again a reflection order (`CoxeterSystem.ReflectionOrder.r
 `β / ht β`, where `ht β = Σᵢ βᵢ > 0` is its height (`Finsupp.degree`), and compare the
 normalised roots lexicographically (`CoxeterSystem.ReflectionOrder.lex`). If
 `γ = a α + b β`, then `γ / ht γ` is a proper convex combination of `α / ht α` and
-`β / ht β`, and the lexicographic order of a real vector space is convex, so this is a
-reflection order. Distinct positive roots have distinct normalisations, since no positive
-multiple of a root other than itself is a root. As every type has a linear order, every
-Coxeter system has a reflection order, `W` finite or not.
+`β / ht β`, and the open segment between two finitely supported functions lies in the open
+lexicographic interval between them, so this is a reflection order. Distinct positive roots have
+distinct normalisations, since no positive multiple of a root other than itself is a root. As
+every type has a linear order, every Coxeter system has a reflection order, `W` finite or not.
 
 **Conjugation by a simple reflection.** A simple reflection `s = sᵢ` permutes the positive
 roots other than `αᵢ`. If `s` is the least element of a reflection order `≺`, then moving `s`
@@ -194,8 +194,9 @@ private theorem lt_and_lt_lex [LinearOrder I] {α β γ : I →₀ ℝ} (hα : �
   -- the normalised `γ` is a proper convex combination of the normalised `α` and `β`
   have hcomb : (γ.degree)⁻¹ • γ = (a * α.degree / γ.degree) • ((α.degree)⁻¹ • α) +
       (b * β.degree / γ.degree) • ((β.degree)⁻¹ • β) := by
-    rw [smul_smul, smul_smul, hγab, smul_add, smul_smul, smul_smul]
-    congr 2 <;> field_simp
+    set g := γ.degree
+    rw [hγab]
+    match_scalars <;> field_simp
   have hsum : a * α.degree / γ.degree + b * β.degree / γ.degree = 1 := by
     rw [← add_div, ← hdeg, div_self hγ₀.ne']
   rw [hcomb, toLex_add, toLex_smul, toLex_smul]
@@ -235,7 +236,7 @@ private def UpperConjLt (o : cs.ReflectionOrder) (i : I) (t t' : {t : W | cs.IsR
     Prop :=
   (t : W) ≠ cs.simple i ∧
     ((t' : W) = cs.simple i ∨
-      o.lt (cs.conjReflection (cs.simple i) t) (cs.conjReflection (cs.simple i) t'))
+      o.lt (ConjAct.toConjAct (cs.simple i) • t) (ConjAct.toConjAct (cs.simple i) • t'))
 
 private theorem isStrictTotalOrder_upperConjLt (o : cs.ReflectionOrder) (i : I) :
     IsStrictTotalOrder {t : W | cs.IsReflection t} (UpperConjLt o i) where
@@ -248,7 +249,7 @@ private theorem isStrictTotalOrder_upperConjLt (o : cs.ReflectionOrder) (i : I) 
       · exact absurd ⟨ht, Or.inl ht'⟩ h₁
       · have := Std.Trichotomous.trichotomous (r := o.lt) _ _ (fun h ↦ h₁ ⟨ht, Or.inr h⟩)
           (fun h ↦ h₂ ⟨ht', Or.inr h⟩)
-        simpa using congrArg (cs.conjReflection (cs.simple i)) this
+        exact (smul_left_cancel_iff _).1 this
   irrefl _ h := h.2.elim h.1 (Std.Irrefl.irrefl _)
   trans _ _ _ h₁ h₂ := ⟨h₁.1, h₂.2.imp_right fun h ↦ _root_.trans (h₁.2.resolve_left h₂.1) h⟩
 
@@ -303,15 +304,15 @@ private theorem lt_and_lt_upperConjLt (o : cs.ReflectionOrder) (i : I)
       hb.le (hγi ▸ hγab))
   have hσα := cs.geometricRepresentation_simple_mem_posGeometricRoots hα hαi
   have hσγ := cs.geometricRepresentation_simple_mem_posGeometricRoots hγ hγi
-  rw [conjReflection_posGeometricRootsEquiv _ _ hα hσα,
-    conjReflection_posGeometricRootsEquiv _ _ hγ hσγ]
-  rw [conjReflection_posGeometricRootsEquiv _ _ hα hσα] at hβlt
+  rw [toConjAct_smul_posGeometricRootsEquiv _ _ hα hσα,
+    toConjAct_smul_posGeometricRootsEquiv _ _ hγ hσγ]
+  rw [toConjAct_smul_posGeometricRootsEquiv _ _ hα hσα] at hβlt
   by_cases hβi : β = Finsupp.single i 1
   · subst hβi
     exact ⟨⟨hαi, Or.inr (lt_conj_of_eq_smul_add_smul_single o i h hγ ha hb hγab hσα hσγ)⟩,
       hγi, Or.inl rfl⟩
   · have hσβ := cs.geometricRepresentation_simple_mem_posGeometricRoots hβ hβi
-    rw [conjReflection_posGeometricRootsEquiv _ _ hβ hσβ] at hβlt ⊢
+    rw [toConjAct_smul_posGeometricRootsEquiv _ _ hβ hσβ] at hβlt ⊢
     have hconv := o.lt_and_lt_of_eq_smul_add_smul hσα hσβ hσγ ha hb
       (by rw [hγab, map_add, map_smul, map_smul]) (hβlt.resolve_left hβi)
     exact ⟨⟨hαi, Or.inr hconv.1⟩, hγi, Or.inr hconv.2⟩
@@ -336,7 +337,7 @@ def lowerConj (o : cs.ReflectionOrder) (i : I)
     (h : ∀ t : {t : W | cs.IsReflection t}, (t : W) ≠ cs.simple i →
       o.lt t ⟨cs.simple i, cs.isReflection_simple i⟩) :
     cs.ReflectionOrder :=
-  (o.reverse.upperConj i h).reverse
+  (o.reverse.upperConj i fun t ht ↦ (o.reverse_lt _ _).2 (h t ht)).reverse
 
 variable (o : cs.ReflectionOrder) (i : I)
 
@@ -349,7 +350,7 @@ theorem upperConj_lt_iff
     (t t' : {t : W | cs.IsReflection t}) :
     (o.upperConj i h).lt t t' ↔ (t : W) ≠ cs.simple i ∧
       ((t' : W) = cs.simple i ∨
-        o.lt (cs.conjReflection (cs.simple i) t) (cs.conjReflection (cs.simple i) t')) :=
+        o.lt (ConjAct.toConjAct (cs.simple i) • t) (ConjAct.toConjAct (cs.simple i) • t')) :=
   Iff.rfl
 
 /-- In `CoxeterSystem.ReflectionOrder.lowerConj`, `sᵢ` is the least element, and the other
@@ -361,7 +362,7 @@ theorem lowerConj_lt_iff
     (t t' : {t : W | cs.IsReflection t}) :
     (o.lowerConj i h).lt t t' ↔ (t' : W) ≠ cs.simple i ∧
       ((t : W) = cs.simple i ∨
-        o.lt (cs.conjReflection (cs.simple i) t) (cs.conjReflection (cs.simple i) t')) :=
+        o.lt (ConjAct.toConjAct (cs.simple i) • t) (ConjAct.toConjAct (cs.simple i) • t')) :=
   Iff.rfl
 
 /-- The simple reflection `sᵢ` is the greatest element of
@@ -389,8 +390,8 @@ theorem lowerConj_upperConj
       o.lt ⟨cs.simple i, cs.isReflection_simple i⟩ t) :
     (o.upperConj i h).lowerConj i (fun _ ht ↦ o.upperConj_lt_simple i h ht) = o := by
   ext t t'
-  simp only [lowerConj_lt_iff, upperConj_lt_iff, conjReflection_simple_conjReflection_simple,
-    ne_eq, coe_conjReflection_eq_iff]
+  simp only [lowerConj_lt_iff, upperConj_lt_iff, toConjAct_simple_smul_toConjAct_simple_smul,
+    ne_eq, coe_toConjAct_smul_eq_iff]
   constructor
   · rintro ⟨ht', ht | ⟨-, ht'' | hlt⟩⟩
     · rw [(Subtype.ext ht : t = ⟨cs.simple i, cs.isReflection_simple i⟩)]
@@ -415,8 +416,12 @@ theorem upperConj_lowerConj
     (h : ∀ t : {t : W | cs.IsReflection t}, (t : W) ≠ cs.simple i →
       o.lt t ⟨cs.simple i, cs.isReflection_simple i⟩) :
     (o.lowerConj i h).upperConj i (fun _ ht ↦ o.lowerConj_simple_lt i h ht) = o := by
-  have := congrArg reverse (o.reverse.lowerConj_upperConj i h)
-  rwa [reverse_reverse] at this
+  have := congrArg reverse
+    (o.reverse.lowerConj_upperConj i fun t ht ↦ (o.reverse_lt _ _).2 (h t ht))
+  -- unfold both `lowerConj`s to `reverse ∘ upperConj ∘ reverse` and cancel the double reverses
+  unfold lowerConj at this ⊢
+  rw [reverse_reverse, reverse_reverse] at this
+  exact this
 
 /-- For the lexicographic reflection order, the simple reflection of the least index is the
 greatest element: every other normalised positive root has a smaller coefficient there. -/

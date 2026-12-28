@@ -37,8 +37,8 @@ for simple roots: for a positive root `β` and any `w`,
 
 So the right inversions of `w` correspond to the positive roots that `w` makes negative.
 
-Conjugation by `w` permutes the reflections (`CoxeterSystem.conjReflection`), and on positive roots
-it is `β ↦ ρ(w) β` whenever `ρ(w) β` stays positive. In particular a simple reflection `sᵢ`
+Conjugation by `w` permutes the reflections (an action of `ConjAct W`), and on positive roots it
+is `β ↦ ρ(w) β` whenever `ρ(w) β` stays positive. In particular a simple reflection `sᵢ`
 permutes the reflections other than `sᵢ` through their positive roots other than `αᵢ`, and the
 simple root `αᵢ` is not a positive combination of two other positive roots. These
 are the facts on which reflection orders and the directed Bruhat graph, whose edges
@@ -50,7 +50,7 @@ are the facts on which reflection orders and the directed Bruhat graph, whose ed
 * `CoxeterSystem.posGeometricRoots`: the positive roots.
 * `CoxeterSystem.posGeometricRootsEquiv`: the bijection from the positive roots onto the
   reflections.
-* `CoxeterSystem.conjReflection`: conjugation of the reflections by an element of `W`.
+* `CoxeterSystem.instMulActionConjAct`: the action of `W` on its reflections by conjugation.
 
 ## Main results
 
@@ -67,7 +67,7 @@ are the facts on which reflection orders and the directed Bruhat graph, whose ed
   right and on the left.
 * `CoxeterSystem.length_eq_ncard_posGeometricRoots_neg`: `ℓ(w)` is the number of positive roots
   that `w` makes negative.
-* `CoxeterSystem.conjReflection_posGeometricRootsEquiv`: conjugating `t_β` by `w` gives
+* `CoxeterSystem.toConjAct_smul_posGeometricRootsEquiv`: conjugating `t_β` by `w` gives
   `t_{ρ(w) β}` when `ρ(w) β` is positive.
 * `CoxeterSystem.eq_single_of_single_eq_smul_add_smul`: a simple root is not a positive
   combination of two other positive roots.
@@ -409,54 +409,39 @@ theorem length_eq_ncard_posGeometricRoots_neg (w : W) :
 
 /-! ### Conjugating reflections and simple roots -/
 
-/-- **Conjugation of the reflections** of a Coxeter system by an element `w` of `W`,
-`t ↦ w t w⁻¹`. -/
-def conjReflection (w : W) (t : {t : W | cs.IsReflection t}) : {t : W | cs.IsReflection t} :=
-  ⟨w * t * w⁻¹, IsReflection.conj t.property w⟩
+variable {cs} in
+/-- **Conjugation permutes the reflections**: `W` acts on its reflections by `t ↦ w t w⁻¹`,
+through the conjugation action of `ConjAct W`. -/
+instance instMulActionConjAct : MulAction (ConjAct W) {t : W | cs.IsReflection t} where
+  smul g t := ⟨g • (t : W), by rw [ConjAct.smul_def]; exact IsReflection.conj t.property _⟩
+  one_smul t := Subtype.ext (one_smul _ (t : W))
+  mul_smul g g' t := Subtype.ext (mul_smul g g' (t : W))
 
+/-- The conjugate of a reflection `t` by `g : ConjAct W` is `g t g⁻¹` in `W`. -/
 @[simp]
-theorem coe_conjReflection (w : W) (t : {t : W | cs.IsReflection t}) :
-    (cs.conjReflection w t : W) = w * t * w⁻¹ :=
+theorem coe_conjAct_smul (g : ConjAct W) (t : {t : W | cs.IsReflection t}) :
+    ((g • t : {t : W | cs.IsReflection t}) : W) =
+      ConjAct.ofConjAct g * t * (ConjAct.ofConjAct g)⁻¹ :=
   (rfl)
-
-@[simp]
-theorem conjReflection_one (t : {t : W | cs.IsReflection t}) : cs.conjReflection 1 t = t := by
-  ext
-  simp
-
-@[simp]
-theorem conjReflection_mul (w w' : W) (t : {t : W | cs.IsReflection t}) :
-    cs.conjReflection (w * w') t = cs.conjReflection w (cs.conjReflection w' t) := by
-  ext
-  simp [mul_assoc]
-
-@[simp]
-theorem conjReflection_inv_conjReflection (w : W) (t : {t : W | cs.IsReflection t}) :
-    cs.conjReflection w⁻¹ (cs.conjReflection w t) = t := by
-  rw [← conjReflection_mul, inv_mul_cancel, conjReflection_one]
-
-@[simp]
-theorem conjReflection_conjReflection_inv (w : W) (t : {t : W | cs.IsReflection t}) :
-    cs.conjReflection w (cs.conjReflection w⁻¹ t) = t := by
-  rw [← conjReflection_mul, mul_inv_cancel, conjReflection_one]
 
 /-- Conjugation by a simple reflection is an involution of the reflections. -/
 @[simp]
-theorem conjReflection_simple_conjReflection_simple (i : I) (t : {t : W | cs.IsReflection t}) :
-    cs.conjReflection (cs.simple i) (cs.conjReflection (cs.simple i) t) = t := by
-  simpa using cs.conjReflection_inv_conjReflection (cs.simple i) t
+theorem toConjAct_simple_smul_toConjAct_simple_smul (i : I) (t : {t : W | cs.IsReflection t}) :
+    ConjAct.toConjAct (cs.simple i) • ConjAct.toConjAct (cs.simple i) • t = t := by
+  have h := inv_smul_smul (ConjAct.toConjAct (cs.simple i)) t
+  rwa [← map_inv, inv_simple] at h
 
 /-- Conjugation by `w` sends a reflection `t` to `w` exactly when `t = w`. -/
-theorem coe_conjReflection_eq_iff (w : W) (t : {t : W | cs.IsReflection t}) :
-    (cs.conjReflection w t : W) = w ↔ (t : W) = w := by
-  rw [coe_conjReflection, mul_inv_eq_iff_eq_mul, mul_right_inj]
+theorem coe_toConjAct_smul_eq_iff (w : W) (t : {t : W | cs.IsReflection t}) :
+    ((ConjAct.toConjAct w • t : {t : W | cs.IsReflection t}) : W) = w ↔ (t : W) = w := by
+  rw [coe_conjAct_smul, ConjAct.ofConjAct_toConjAct, mul_inv_eq_iff_eq_mul, mul_right_inj]
 
 /-- **The reflection of a root is equivariant**, on the positive roots: conjugating `t_β` by `w`
 gives the reflection of `ρ(w) β` whenever that root is again positive. -/
-theorem conjReflection_posGeometricRootsEquiv (w : W) {β : I →₀ ℝ}
+theorem toConjAct_smul_posGeometricRootsEquiv (w : W) {β : I →₀ ℝ}
     (hβ : β ∈ cs.posGeometricRoots)
     (hwβ : cs.geometricRepresentation w β ∈ cs.posGeometricRoots) :
-    cs.conjReflection w (cs.posGeometricRootsEquiv ⟨β, hβ⟩) =
+    ConjAct.toConjAct w • cs.posGeometricRootsEquiv ⟨β, hβ⟩ =
       cs.posGeometricRootsEquiv ⟨cs.geometricRepresentation w β, hwβ⟩ := by
   ext
   simp
