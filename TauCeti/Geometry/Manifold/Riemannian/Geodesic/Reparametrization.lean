@@ -37,6 +37,11 @@ geodesic on an open interval acquires initial data once an interior parameter `�
 * `TauCeti.Manifold.IsGeodesicCurveOnFrom.mono` and
   `TauCeti.Manifold.IsGeodesicCurveOnFrom.comp_mul_left`: the two operations on a geodesic with
   prescribed initial data.
+* `TauCeti.Manifold.IsGeodesicCurveOnFrom.pos_of_Icc`: a geodesic with initial data on `[0, T]`
+  has `0 < T`.
+* `TauCeti.Manifold.IsGeodesicCurveOn.isGeodesicCurveOnFrom_comp_affine`: reparametrizing a
+  geodesic on any parameter set by `t ↦ a * t + b` gives a geodesic with initial data
+  `(γ b, a • γ'(b))`, the velocity at `b` taken within the original parameter set.
 * `TauCeti.Manifold.IsGeodesicCurveOn.isGeodesicCurveOnFrom_comp_add_const`: translating a
   geodesic on an open interval so that an interior parameter `τ` becomes `0` gives a geodesic with
   initial data `(γ τ, γ'(τ))`.
@@ -109,6 +114,16 @@ theorem IsGeodesicCurveOnFrom.mono (h : IsGeodesicCurveOnFrom I γ s p v) (hu : 
       (h.isGeodesicCurveOn.mdifferentiableOn 0 (hus h0))]
     exact h.initial_eq
 
+/-- A geodesic with initial data on a closed interval `[0, T]` has `0 < T`: the interval contains
+`0`, and a single point has no unique derivatives. -/
+theorem IsGeodesicCurveOnFrom.pos_of_Icc {T : ℝ} (h : IsGeodesicCurveOnFrom I γ (Icc 0 T) p v) :
+    0 < T := by
+  by_contra hT
+  have hsub : Icc (0 : ℝ) T ⊆ {0} := fun r hr ↦ le_antisymm (hr.2.trans (not_lt.1 hT)) hr.1
+  obtain ⟨y, ⟨-, hy⟩, hne⟩ := accPt_iff_nhds.1
+    ((h.isGeodesicCurveOn.uniqueDiffOn 0 h.zero_mem).mono hsub).accPt univ univ_mem
+  exact hne hy
+
 /-- The reparametrization `t ↦ a * t` fixes the initial parameter `0`, so a geodesic with
 prescribed initial data keeps its initial point and has its initial velocity multiplied by `a`. -/
 theorem IsGeodesicCurveOnFrom.comp_mul_left (h : IsGeodesicCurveOnFrom I γ s p v) (a : ℝ)
@@ -124,6 +139,21 @@ theorem IsGeodesicCurveOnFrom.comp_mul_left (h : IsGeodesicCurveOnFrom I γ s p 
     -- Scaling the fibre component by `a` is a map of the tangent bundle, so it can be applied
     -- to the bundled initial data of `h`.
     exact congrArg (fun z : TangentBundle I M ↦ TotalSpace.mk' E z.proj (a • z.snd)) h.initial_eq
+
+/-- **Restarting a geodesic at any parameter.** If `γ` is a geodesic on `s` and the affine map
+`t ↦ a * t + b` carries a parameter set `u ∋ 0` into `s`, then `γ (a * t + b)` is a geodesic on `u`
+with initial data `(γ b, a • γ'(b))`, the velocity at `b` being taken within `s`. The parameter
+`b` may be an endpoint of `s`, where the velocity is one-sided. -/
+theorem IsGeodesicCurveOn.isGeodesicCurveOnFrom_comp_affine (h : IsGeodesicCurveOn I γ s)
+    (a b : ℝ) (hu : UniqueDiffOn ℝ u) (hmaps : MapsTo (fun t : ℝ ↦ a * t + b) u s)
+    (h0 : (0 : ℝ) ∈ u) :
+    IsGeodesicCurveOnFrom I (γ ∘ fun t : ℝ ↦ a * t + b) u (γ b)
+      (a • curveVelocityWithin I γ s b) where
+  isGeodesicCurveOn := h.comp_affine a b hu hmaps
+  zero_mem := h0
+  initial_eq := by
+    rw [curveVelocityWithin_comp ((hasDerivAt_const_mul a).add_const b).hasDerivWithinAt hmaps
+      (h.mdifferentiableOn _ (hmaps h0)) (hu 0 h0), Function.comp_apply, mul_zero, zero_add]
 
 /-- **Restarting a geodesic.** Translating a geodesic `γ` on an open interval `(a, b)` in time,
 so that a parameter `τ ∈ (a, b)` becomes `0`, gives a geodesic on `(a - τ, b - τ)` with initial

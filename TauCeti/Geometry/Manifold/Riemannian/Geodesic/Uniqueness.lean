@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Reparametrization
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Smoothness
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Maximal
 
@@ -18,6 +19,8 @@ by hand. Only a C² metric on a C³ manifold is required for uniqueness, and the
 have boundary.
 When both curves are differentiable at the initial parameter, equality of their actual
 velocity lifts also suffices, including at the left endpoint of a closed interval.
+Two geodesics with the same initial data on intervals `[0, T]` and `[0, T']` have the same
+position and velocity at every common time, the velocities being one-sided at the endpoints.
 
 ## References
 
@@ -95,6 +98,29 @@ theorem IsGeodesicCurveOn.eqOn_Icc_of_curveVelocityLift_left_eq
   · exact hγ.eqOn_of_curveVelocityLift_eq hδ isPreconnected_Icc (left_mem_Icc.mpr hab)
       hγdiff hδdiff heq
   · simp only [Icc_eq_empty hab, eqOn_empty]
+
+/-- Geodesics with the same initial data on `[0, T]` and on `[0, T']` have the same position and
+velocity at every common time `t`, each velocity taken within its own interval, so one-sided at
+`t = T` or `t = T'`. -/
+theorem IsGeodesicCurveOnFrom.curveVelocityLiftWithin_Icc_eq {p : M} {v : TangentSpace I p}
+    {T T' t : ℝ} (hγ : IsGeodesicCurveOnFrom I γ (Icc 0 T) p v)
+    (hδ : IsGeodesicCurveOnFrom I δ (Icc 0 T') p v) (ht : t ∈ Icc 0 T) (ht' : t ≤ T') :
+    curveVelocityLiftWithin I γ (Icc 0 T) t = curveVelocityLiftWithin I δ (Icc 0 T') t := by
+  have hm : 0 < min T T' := lt_min hγ.pos_of_Icc hδ.pos_of_Icc
+  have htm : t ∈ Icc 0 (min T T') := ⟨ht.1, le_min ht.2 ht'⟩
+  have hγm := hγ.mono (uniqueDiffOn_Icc hm) (Icc_subset_Icc_right (min_le_left _ _)) ⟨le_rfl, hm.le⟩
+  have hδm :=
+    hδ.mono (uniqueDiffOn_Icc hm) (Icc_subset_Icc_right (min_le_right _ _)) ⟨le_rfl, hm.le⟩
+  have key := hγm.isGeodesicCurveOn.curveVelocityLiftWithin_eqOn hδm.isGeodesicCurveOn
+    isPreconnected_Icc hγm.zero_mem (by
+      rw [curveVelocityLiftWithin_apply, curveVelocityLiftWithin_apply, hγm.initial_eq,
+        hδm.initial_eq]) htm
+  rwa [curveVelocityLiftWithin_apply, curveVelocityLiftWithin_apply,
+    curveVelocityWithin_subset (Icc_subset_Icc_right (min_le_left _ _)) (uniqueDiffOn_Icc hm t htm)
+      (hγ.isGeodesicCurveOn.mdifferentiableOn t ht),
+    curveVelocityWithin_subset (Icc_subset_Icc_right (min_le_right _ _))
+      (uniqueDiffOn_Icc hm t htm) (hδ.isGeodesicCurveOn.mdifferentiableOn t ⟨ht.1, ht'⟩),
+    ← curveVelocityLiftWithin_apply, ← curveVelocityLiftWithin_apply] at key
 
 end FiniteRegularity
 
