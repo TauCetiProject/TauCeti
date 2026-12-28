@@ -303,9 +303,10 @@ private theorem hardy_fderiv_infEDist_compl_volume_le (hp : 1 < p) (hΩ : IsOpen
   · simp [ENNReal.zero_rpow_of_pos hp0]
   obtain ⟨e, he, -⟩ := exists_forall_mul_lineDist_le hΩc hne hx₀
   set σ := (volume : Measure E).toSphere
-  have hA0 := lintegral_toSphere_eNorm_inner_rpow_ne_zero (μ := volume) p he
-  have hAtop := lintegral_toSphere_eNorm_inner_rpow_ne_top (μ := volume) hp0.le he
-  have hright (x : E) := lintegral_toSphere_eNorm_apply_rpow (μ := volume) hp0.le he (fderiv ℝ u x)
+  have hA0 := lintegral_toSphere_eNorm_inner_rpow_ne_zero (μ := volume) p
+    (norm_ne_zero_iff.1 (he.trans_ne one_ne_zero))
+  have hAtop := lintegral_toSphere_eNorm_inner_rpow_ne_top (μ := volume) hp0.le e
+  have hright (x : E) := lintegral_toSphere_eNorm_apply_rpow (μ := volume) p he (fderiv ℝ u x)
   have hleft (x : E) (hx : x ∈ Ω) := mul_div_infEDist_rpow_le hp0.le hΩc hne hx ‖u x‖ₑ he
   -- `A` is the integral of `|⟪e, v⟫|^p` over the unit sphere.
   generalize ∫⁻ v : sphere (0 : E) 1, ‖⟪e, (v : E)⟫‖ₑ ^ p ∂σ = A at hA0 hAtop hright hleft
