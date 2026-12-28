@@ -6,6 +6,8 @@ Authors: Codex
 module
 
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Product
+import TauCeti.RepresentationTheory.Homological.TateCohomology.Restriction.AllDegrees
+import TauCeti.RingTheory.Coprime.Lemmas
 
 /-!
 # The unit of the Tate cup product
@@ -89,23 +91,15 @@ theorem cupH0_zsmul_bijective_of_isCoprime {G : Type} [Group G] [Fintype G]
     rw [← cupUnit_eq_trivialOne]
     -- `Rep.trivial ℤ G ℤ` is by definition the monoidal unit `𝟙_ (Rep ℤ G)` of `cupUnit`.
     exact cupH0_cupUnit_bijective M r
-  -- `m` is invertible modulo `|G|`, and `|G|` kills the class of `1`.
-  obtain ⟨a, b, hab⟩ := hm
-  have ha : a • m • trivialOne (k := ℤ) (G := G) ℤ = trivialOne ℤ := by
-    apply (H0LinearEquivTrivialIntZModCard G).injective
-    have hab' : ((a * m : ℤ) : ZMod (Nat.card G)) = 1 := by
-      rw [show a * m = 1 - b * Nat.card G by linarith]
-      simp [-Nat.card_eq_fintype_card]
-    simp [smul_smul, hab']
-  -- Multiplication by `m` on the target is therefore inverted by multiplication by `a`.
-  have key (t : tateCohomology (M ⊗ Rep.trivial ℤ G ℤ) r) : a • m • t = t := by
-    obtain ⟨x, rfl⟩ := hone.2 t
-    simp only
-    rw [← map_zsmul, ← map_zsmul, ha]
-  have hm' : Function.Bijective fun t : tateCohomology (M ⊗ Rep.trivial ℤ G ℤ) r ↦ m • t :=
-    Function.bijective_iff_has_inverse.2 ⟨fun t ↦ a • t, key, fun t ↦ by
-      simp only
-      rw [← mul_zsmul', mul_zsmul, key]⟩
+  have hm' : Function.Bijective fun t : tateCohomology (M ⊗ Rep.trivial ℤ G ℤ) r ↦ m • t := by
+      let T := tateCohomology (M ⊗ Rep.trivial ℤ G ℤ) r
+      have hscalar : (fun t : T ↦ (inferInstance : Module ℤ T).smul m t) =
+          (fun t : T ↦ m • t) := funext (int_smul_eq_zsmul inferInstance m)
+      rw [← hscalar]
+      exact TauCeti.bijective_smul_of_forall_exists_isCoprime_smul_eq_zero (R := ℤ) (a := m)
+        (M := T) fun t ↦
+          ⟨(Nat.card G : ℤ), hm, (Nat.cast_smul_eq_nsmul ℤ (Nat.card G) t).trans
+            (natCard_nsmul_eq_zero (A := M ⊗ Rep.trivial ℤ G ℤ) (n := r) t)⟩
   have hmap : (fun x : tateCohomology M r ↦
       cupH0 M (Rep.trivial ℤ G ℤ) r x (m • trivialOne ℤ)) =
         (fun t ↦ m • t) ∘ fun x ↦ cupH0 M (Rep.trivial ℤ G ℤ) r x (trivialOne ℤ) :=
