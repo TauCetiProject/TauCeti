@@ -6,11 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.Probability.RandomSums.Norm
+public import TauCeti.Probability.RandomSums.Symmetry
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.Probability.RandomSums.Norm.Sign
+import TauCeti.Probability.RandomSums.UnitRandomization
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # Random sums of integrals
@@ -28,13 +33,22 @@ their values:
 At infinity, continuity in the coefficients gives a bound on the support of their law.
 The measure of integration is arbitrary: the finitely many integrable functions vanish almost
 everywhere off a set on which it is σ-finite, so the inequality follows by restriction to that set.
-The inequality bounds random sums of integral means of operator families.
+
+For symmetric laws the inequality also bounds random sums of integral means, with a separate set or
+weight for each `i`. Here the functions need not be integrable: a function that is not integrable
+has integral zero by convention, and deleting an entry does not increase the random norm.
+
+* `MeasureTheory.Measure.lawNorm_setIntegral_le_lintegral_lawNorm`: for a σ-finite law invariant
+  under negation, `‖∑ᵢ zᵢ • ∫_{sᵢ} fᵢ dμ‖_{Lᵖ} ≤ ∫ ‖∑ᵢ zᵢ • fᵢ(t)‖_{Lᵖ} dμ(t)`.
+* `MeasureTheory.Measure.lawNorm_integral_smul_le_mul_lintegral_lawNorm`: for a field-symmetric
+  probability law and weights with `‖φᵢ‖ ≤ M`,
+  `‖∑ᵢ zᵢ • ∫ φᵢ • fᵢ dμ‖_{Lᵖ} ≤ M ∫ ‖∑ᵢ zᵢ • fᵢ(t)‖_{Lᵖ} dμ(t)`, by the contraction principle.
 -/
 
 public section
 
 open MeasureTheory
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
 
@@ -76,5 +90,52 @@ theorem lawNorm_integral_le_lintegral_lawNorm (hp : 1 ≤ p)
       exact TauCeti.eLpNorm_integral_le_lintegral_eLpNorm
         (Measure.pi fun _ : ι ↦ ν).support_mem_ae hF (fun _ ↦ by fun_prop) hp
     _ ≤ ∫⁻ t, ν.lawNorm p (fun i ↦ f i t) ∂μ := setLIntegral_le_lintegral _ _
+
+omit [IsScalarTower ℝ 𝕜 E]
+
+/-- **Random sums of integrals over sets.** For finitely many functions `fᵢ` on an arbitrary
+measure space, null measurable sets `sᵢ`, a σ-finite coefficient law invariant under negation and
+`1 ≤ p ≤ ∞`, the random norm of the tuple of integrals `∫ t in sᵢ, fᵢ t ∂μ` is at most the integral
+over the whole space of the random norms of the tuples of values `fᵢ(t)`. The functions need not
+be integrable. -/
+theorem lawNorm_setIntegral_le_lintegral_lawNorm [ν.IsNegInvariant] (hp : 1 ≤ p)
+    (f : ι → Ω → E) {s : ι → Set Ω} (hs : ∀ i, NullMeasurableSet (s i) μ) :
+    ν.lawNorm p (fun i ↦ ∫ t in s i, f i t ∂μ) ≤ ∫⁻ t, ν.lawNorm p (fun i ↦ f i t) ∂μ := by
+  classical
+  have := ContinuousSMul.isScalarTower_real 𝕜 E
+  -- If `fᵢ` is not integrable on `sᵢ`, its integral is zero, and `sᵢ` can be replaced by `∅`.
+  let r (i : ι) : Set Ω := if IntegrableOn (f i) (s i) μ then s i else ∅
+  have hr (i : ι) : NullMeasurableSet (r i) μ ∧ IntegrableOn (f i) (r i) μ ∧
+      ∫ t in s i, f i t ∂μ = ∫ t in r i, f i t ∂μ := by
+    by_cases h : IntegrableOn (f i) (s i) μ
+    · simp [r, h, hs i]
+    · simp [r, h, integral_undef h]
+  simp only [(hr _).2.2, ← integral_indicator₀ (hr _).1]
+  refine (lawNorm_integral_le_lintegral_lawNorm hp fun i ↦
+    (integrable_indicator_iff₀ (hr i).1).2 (hr i).2.1).trans (lintegral_mono fun t ↦ ?_)
+  -- At each point `t` the vectors with `t ∉ rᵢ` are deleted.
+  exact lawNorm_indicator_le hp {i | t ∈ r i} fun i ↦ f i t
+
+omit [SigmaFinite ν] in
+/-- **Random sums of integrals against bounded weights.** For finitely many functions `fᵢ` on an
+arbitrary measure space, weights `φᵢ` with `‖φᵢ‖ ≤ M` almost everywhere, a field-symmetric
+probability law of the coefficients and `1 ≤ p ≤ ∞`, the random norm of the tuple of integrals
+`∫ φᵢ • fᵢ dμ` is at most `M` times the integral of the random norms of the tuples of values
+`fᵢ(t)`. Neither the weights nor the functions need be measurable, and the products need not be
+integrable. -/
+theorem lawNorm_integral_smul_le_mul_lintegral_lawNorm [IsProbabilityMeasure ν]
+    (hν : TauCeti.SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p) (f : ι → Ω → E) {φ : ι → Ω → 𝕜} {M : ℝ≥0}
+    (hφ : ∀ i, ∀ᵐ t ∂μ, ‖φ i t‖ ≤ M) :
+    ν.lawNorm p (fun i ↦ ∫ t, φ i t • f i t ∂μ) ≤ M * ∫⁻ t, ν.lawNorm p (fun i ↦ f i t) ∂μ := by
+  have := hν.isNegInvariant
+  have h := lawNorm_setIntegral_le_lintegral_lawNorm (ν := ν) (μ := μ) hp
+    (fun i t ↦ φ i t • f i t) fun _ ↦ nullMeasurableSet_univ
+  simp only [setIntegral_univ] at h
+  refine h.trans ?_
+  rw [← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
+  -- The contraction principle removes the weights at almost every point.
+  refine lintegral_mono_ae ?_
+  filter_upwards [ae_all_iff.2 hφ] with t ht
+    using lawNorm_smul_le_of_forall_norm_le hν hp ht fun i ↦ f i t
 
 end MeasureTheory.Measure
