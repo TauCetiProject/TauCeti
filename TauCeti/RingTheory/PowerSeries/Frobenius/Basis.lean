@@ -56,6 +56,8 @@ and Hausdorffness for the same ideal.
   to the expansion by `p`.
 * `PowerSeries.frobeniusSubst_frobeniusSubst`: the substitutions for `p` and `q` compose to the one
   for `p * q`.
+* `PowerSeries.natCast_dvd_pow_sub_subst_map`: if `σ` lifts the Frobenius of `R ⧸ p` and `g` is
+  congruent to `X ^ p` modulo `p`, then `p ∣ f ^ p - (σ f)(g)`.
 * `PowerSeries.natCast_dvd_pow_sub_frobeniusSubst`: `p ∣ g ^ p - φ g` when the Frobenius of
   `R ⧸ p` is the identity.
 * `PowerSeries.map_frobeniusAssembly`: the Frobenius assembly commutes with change of
@@ -167,19 +169,41 @@ theorem natCast_dvd_frobeniusSubst_sub_expand [hp : Fact p.Prime] (g : R⟦X⟧)
   rw [← map_natCast C, C_dvd_iff_map_mk_eq_zero, map_sub, map_frobeniusSubst,
     frobeniusSubst_eq_expand p (Ideal.Quotient.natCast_singleton_self p), map_expand, sub_self]
 
-/-- **The Frobenius substitution modulo `p`.** If `p ∣ r ^ p - r` for every `r : R`, that is the
-Frobenius of `R ⧸ p` is the identity, then `φ g` is congruent to `g ^ p` modulo `p`. -/
-theorem natCast_dvd_pow_sub_frobeniusSubst [Fact p.Prime] (hF : ∀ r : R, (p : R) ∣ r ^ p - r)
-    (g : R⟦X⟧) : (p : R⟦X⟧) ∣ g ^ p - frobeniusSubst R p g := by
-  have hp := (Fact.out : p.Prime).ne_zero
-  -- `g ^ p ≡ expand p g`, the Frobenius congruence for the identity of `R`.
-  have h₁ : (p : R⟦X⟧) ∣ g ^ p - expand p hp g := by
-    have h := MvPowerSeries.natCast_dvd_pow_sub_expand_map (σ := Unit) 1 (φ := RingHom.id R)
-      (fun a ↦ by simpa [dvd_sub_comm] using hF a) g
-    simp only [pow_one, MvPowerSeries.map_id, RingHom.id_apply] at h
+/-- **Substitutions congruent to the `p`-th power map.** Let `σ` lift the Frobenius of `R ⧸ p`,
+that is `p ∣ σ r - r ^ p` for every `r`, and let `g` be a series that can be substituted, for
+instance one with constant coefficient zero, congruent to `X ^ p` modulo `p`. Then `f ^ p` is
+congruent modulo `p` to `(σ f)(g)`, the series obtained by applying `σ` to the coefficients of `f`
+and substituting `g`.
+
+The Frobenius substitution is the case `σ = id`, `g = (1 + X) ^ p - 1`
+(`PowerSeries.natCast_dvd_pow_sub_frobeniusSubst`). Another case is `g = (X + C ζ) ^ p - C ζ ^ p`,
+which takes the expansion around `ζ ^ p` of a function of `q` to the expansion around `ζ` of the
+same function at `q ^ p`. -/
+theorem natCast_dvd_pow_sub_subst_map [hp : Fact p.Prime] {σ : R →+* R}
+    (hσ : ∀ r, (p : R) ∣ σ r - r ^ p) {g : R⟦X⟧} (hgs : HasSubst g)
+    (hg : (p : R⟦X⟧) ∣ g - X ^ p) (f : R⟦X⟧) :
+    (p : R⟦X⟧) ∣ f ^ p - (map σ f).subst g := by
+  -- `f ^ p ≡ (σ f)(X ^ p)`, the Frobenius congruence for the lift `σ`.
+  have h₁ : (p : R⟦X⟧) ∣ f ^ p - expand p hp.out.ne_zero (map σ f) := by
+    have h := MvPowerSeries.natCast_dvd_pow_sub_expand_map (σ := Unit) 1 (φ := σ)
+      (by simpa using hσ) f
+    simp only [pow_one] at h
     -- `PowerSeries.expand` is by definition `MvPowerSeries.expand` in one variable.
     exact h
-  simpa using dvd_sub h₁ (natCast_dvd_frobeniusSubst_sub_expand p g)
+  -- `(σ f)(g) ≡ (σ f)(X ^ p)`, since `g ≡ X ^ p`.
+  have h₂ := hg.trans (sub_dvd_subst_sub_subst hgs (HasSubst.X_pow hp.out.ne_zero) (map σ f))
+  rw [← expand_apply p hp.out.ne_zero] at h₂
+  simpa using dvd_sub h₁ h₂
+
+/-- **The Frobenius substitution modulo `p`.** If `p ∣ r ^ p - r` for every `r : R`, that is the
+Frobenius of `R ⧸ p` is the identity, then `φ g` is congruent to `g ^ p` modulo `p`. -/
+theorem natCast_dvd_pow_sub_frobeniusSubst [hp : Fact p.Prime]
+    (hF : ∀ r : R, (p : R) ∣ r ^ p - r) (g : R⟦X⟧) : (p : R⟦X⟧) ∣ g ^ p - frobeniusSubst R p g := by
+  obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp.out (1 : R⟦X⟧) X
+  have h := natCast_dvd_pow_sub_subst_map p (σ := RingHom.id R)
+    (fun r ↦ by simpa [dvd_sub_comm] using hF r) (hasSubst_one_add_X_pow_sub_one p)
+    ⟨X * r, by rw [hr]; ring⟩ g
+  rwa [map_id, id_eq, ← frobeniusSubst_apply] at h
 
 /-! ### The Frobenius scalar algebra -/
 

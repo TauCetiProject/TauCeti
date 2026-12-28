@@ -61,6 +61,8 @@ least `n`, the coefficient of `X ^ (n * k)` in `f ^ k` is the `k`-th power of th
   `constantCoeff f = 0`.
 * `PowerSeries.coeff_pow_eq_zero_of_lt`: if `constantCoeff g = 0` and `n < k`, then
   `coeff n (g ^ k) = 0`.
+* `PowerSeries.coeff_pow_mul_of_constantCoeff_eq_zero`: if `constantCoeff g = 0`, then
+  `coeff n (g ^ n * f) = coeff 1 g ^ n * constantCoeff f`.
 * `PowerSeries.coeff_eval_eq_sum_range`: evaluating a polynomial over `R⟦X⟧` at a series without
   constant term only uses terms of degree at most `k` for the `k`-th coefficient.
 
@@ -218,6 +220,15 @@ theorem order_eq_one_iff {f : R⟦X⟧} : f.order = 1 ↔ coeff 1 f ≠ 0 ∧ co
 theorem coeff_pow_eq_zero_of_lt {g : R⟦X⟧} (hg : constantCoeff g = 0) {n k : ℕ} (h : n < k) :
     coeff n (g ^ k) = 0 :=
   coeff_of_lt_order _ ((Nat.cast_lt.mpr h).trans_le (le_order_pow_of_constantCoeff_eq_zero k hg))
+
+/-- If `g` has zero constant coefficient, the `n`-th coefficient of `g ^ n * f` is the `n`-th power
+of the linear coefficient of `g` times the constant coefficient of `f`. -/
+theorem coeff_pow_mul_of_constantCoeff_eq_zero {g : R⟦X⟧} (hg : constantCoeff g = 0) (n : ℕ)
+    (f : R⟦X⟧) : coeff n (g ^ n * f) = coeff 1 g ^ n * constantCoeff f := by
+  obtain ⟨g₁, rfl⟩ := X_dvd_iff.2 hg
+  rw [(commute_X g₁).symm.mul_pow, mul_assoc, coeff_X_pow_mul', ite_eq_left le_rfl, Nat.sub_self,
+    coeff_zero_eq_constantCoeff_apply, map_mul, map_pow, coeff_succ_X_mul,
+    coeff_zero_eq_constantCoeff_apply]
 
 /-- Evaluating a polynomial over `R⟦X⟧` at a series `g` without constant term only uses terms of
 degree at most `k` for the `k`-th coefficient. -/
