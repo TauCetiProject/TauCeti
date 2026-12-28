@@ -51,8 +51,10 @@ equation on an open interval containing `s` and `t` satisfies
 `γ t = rightEvolution I G a s t * γ s` (`ContDiffOn.eq_rightEvolution_mul_of_hasMFDerivAt`). The
 evolution satisfies the cocycle law
 `rightEvolution I G a t u * rightEvolution I G a s t = rightEvolution I G a s u`
-(`ContDiff.rightEvolution_mul_rightEvolution`), so `rightEvolution I G a t s` is the inverse of
-`rightEvolution I G a s t` (`ContDiff.rightEvolution_symm`), and it is jointly `C^n` in both times
+(`ContDiff.rightEvolution_mul_rightEvolution`). Even without completeness,
+`rightEvolution I G a t s` is the inverse of `rightEvolution I G a s t`
+(`ContDiff.rightEvolution_symm`): if there is no solution, both values are `1`. Over a complete
+model, the right evolution is jointly `C^n` in both times
 when `a` is `C^n` and multiplication is `C^(n + 1)`, for `1 ≤ n` finite or `∞`
 (`TauCeti.contMDiff_rightEvolution`). If `a` depends jointly `C^n` on a parameter in a boundaryless
 Banach manifold, the evolution also depends jointly `C^n` on this parameter and both times
@@ -90,7 +92,8 @@ is only continuous, and that case, like the horizontal lifts themselves, is not 
   the right evolution.
 * `ContDiff.hasMFDerivAt_rightEvolution`, `ContDiffOn.eq_rightEvolution_mul_of_hasMFDerivAt`: the
   right evolution solves the group equation, and every solution is a right translate of it.
-* `ContDiff.rightEvolution_mul_rightEvolution`, `ContDiff.rightEvolution_symm`: the cocycle law.
+* `ContDiff.rightEvolution_symm`: the inverse law, even over incomplete models.
+* `ContDiff.rightEvolution_mul_rightEvolution`: the cocycle law.
 * `TauCeti.contMDiff_rightEvolution`: smooth dependence on both times.
 * `TauCeti.contMDiff_rightEvolution_param`: smooth dependence on a parameter and both times.
 * `TauCeti.exists_pos_forall_rightEvolution_mem`: the right evolution of a coefficient which is
@@ -201,8 +204,28 @@ end ContDiffOn
 
 namespace ContDiff
 
-variable [CompleteSpace E] (ha : ContDiff ℝ 1 a)
+variable (ha : ContDiff ℝ 1 a)
 include ha
+
+/-- Evolving backwards from time `t` to time `s` inverts evolving from `s` to `t`. This holds even
+over incomplete models: if the flow is undefined in one direction, it is undefined in both, and
+both evolutions equal `1`. -/
+theorem rightEvolution_symm (s t : ℝ) :
+    rightEvolution I G a t s = (rightEvolution I G a s t)⁻¹ := by
+  set X : ℝ → (x : G) → TangentSpace I x := fun u x ↦ mulRightInvariantVectorField (a u) x
+  have hX := contMDiff_mulRightInvariantVectorField_comp (I := I) (G := G) (n := 2)
+    (by norm_num) ha
+  by_cases h : ((s, t), (1 : G)) ∈ timeDependentFlowDomain X
+  · rw [eq_inv_iff_mul_eq_one, ← ha.contDiffOn.timeDependentFlowOf_mulRightInvariantVectorField
+      (fun _ _ ↦ Filter.univ_mem)]
+    exact (timeDependentFlowOf_symm_of_mem hX h).2
+  · have h' : ((t, s), (1 : G)) ∉ timeDependentFlowDomain X := fun ht ↦
+      h (mem_timeDependentFlowDomain_mulRightInvariantVectorField_iff_one.mp
+        (timeDependentFlowOf_symm_of_mem hX ht).1)
+    rw [rightEvolution_def, rightEvolution_def, timeDependentFlowOf_of_notMem h',
+      timeDependentFlowOf_of_notMem h, inv_one]
+
+variable [CompleteSpace E]
 
 /-- **The group equation has global solutions.** For a `C¹` curve `a` in the Lie algebra of a Lie
 group modelled on a complete space without boundary, the suspension of the time-dependent field
@@ -263,11 +286,6 @@ theorem rightEvolution_mul_rightEvolution (s t u : ℝ) :
   exact timeDependentFlowOf_trans
     ha.isCompleteVectorField_timeDependentSuspensionField_mulRightInvariantVectorField
     (contMDiff_mulRightInvariantVectorField_comp (n := 2) (by norm_num) ha) s t u 1
-
-/-- Evolving backwards from time `t` to time `s` inverts evolving from `s` to `t`. -/
-theorem rightEvolution_symm (s t : ℝ) :
-    rightEvolution I G a t s = (rightEvolution I G a s t)⁻¹ := by
-  rw [eq_inv_iff_mul_eq_one, ha.rightEvolution_mul_rightEvolution, rightEvolution_self]
 
 end ContDiff
 
