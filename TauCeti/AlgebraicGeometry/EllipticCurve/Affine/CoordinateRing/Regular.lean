@@ -26,9 +26,9 @@ If the local ring `R_p` is regular and the singular point is the reduction of a 
 elements of `R`, the scheme `Spec R[W]` is nevertheless regular at `P` as soon as `F(x, y)` does not
 lie in the square of the maximal ideal of `R_p`: evaluation at `(x, y)` shows that `F` does not lie
 in the square of the maximal ideal of the local ring of the plane at `P`, so `F = 0` is a regular
-hypersurface there (`Ideal.isRegularLocalRing_localization_of_algHom_notMem_sq`). If `p` is maximal, the condition is `F(x, y) ∉ p²`, and it holds in particular
-when `p²` does not contain the discriminant
-(`WeierstrassCurve.Affine.evalEval_notMem_sq_of_Δ_notMem_sq`).
+hypersurface there (`Ideal.isRegularLocalRing_localization_of_algHom_notMem_sq`). If `p` is maximal,
+the condition is `F(x, y) ∉ p²`, and it holds in particular when `p²` does not contain the
+discriminant (`WeierstrassCurve.Affine.evalEval_notMem_sq_of_Δ_notMem_sq`).
 
 ## Main results
 

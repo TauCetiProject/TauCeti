@@ -37,7 +37,8 @@ separated over a base that agree over the base and on `D₊(Z)` are equal.
 
 * `WeierstrassCurve.opensRange_chartι`: the image of the chart `chartι W i` is the standard affine
   open `D₊(Xᵢ)`.
-* `WeierstrassCurve.exists_mem_range_chartι`: the three charts cover the projective model.
+* `WeierstrassCurve.iSup_opensRange_chartι` and `WeierstrassCurve.exists_mem_range_chartι`: the
+  three charts cover the projective model.
 * `WeierstrassCurve.isSchemeTheoreticallyDominant_chartι_two`: the chart `D₊(Z)` is
   scheme-theoretically dense in the projective model.
 * `WeierstrassCurve.chartι_projModelOver`: on the chart `D₊(Xᵢ)`, the structure morphism of the
@@ -116,13 +117,15 @@ theorem opensRange_chartι (i : Fin 3) :
     (W.chartι i).opensRange = Proj.basicOpen W.toProjective.grading (W.toProjective.coord i) :=
   (Scheme.Hom.opensRange_comp_of_isIso _ _).trans (Proj.opensRange_awayι _ _ _ _)
 
+/-- The images of the charts `D₊(X₀)`, `D₊(X₁)` and `D₊(X₂)` cover the projective model. -/
+theorem iSup_opensRange_chartι : ⨆ i, (W.chartι i).opensRange = ⊤ := by
+  rw [iSup_congr W.opensRange_chartι,
+    Proj.iSup_basicOpen_eq_top _ _ W.toProjective.irrelevant_le_span_range_coord]
+
 /-- The charts `D₊(X₀)`, `D₊(X₁)` and `D₊(X₂)` cover the projective model. -/
 theorem exists_mem_range_chartι (y : W.projModel) : ∃ i, y ∈ Set.range (W.chartι i) := by
-  -- the opens `D₊(Xᵢ)` cover the projective model, and `D₊(Xᵢ)` is the image of the chart `i`
-  have hy : y ∈ ⨆ i, (W.chartι i).opensRange := by
-    rw [iSup_congr W.opensRange_chartι,
-      Proj.iSup_basicOpen_eq_top _ _ W.toProjective.irrelevant_le_span_range_coord]
-    exact TopologicalSpace.Opens.mem_top y
+  have hy : y ∈ ⨆ i, (W.chartι i).opensRange :=
+    W.iSup_opensRange_chartι ▸ TopologicalSpace.Opens.mem_top y
   obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.mp hy
   exact ⟨i, Set.mem_range.mpr (Scheme.Hom.mem_opensRange.mp hi)⟩
 
@@ -154,10 +157,7 @@ theorem projModelOver_iff_forall_chart {P : MorphismProperty Scheme.{u}}
     P W.projModelOver ↔ ∀ i, Q (algebraMap R (W.toProjective.ChartRing i)) := by
   have : IsZariskiLocalAtSource P :=
     HasRingHomProperty.instIsZariskiLocalAtSource (P := P) (Q := Q)
-  have hU : ⨆ i, (W.chartι i).opensRange = ⊤ := top_le_iff.mp fun y _ ↦
-    have ⟨i, hi⟩ := W.exists_mem_range_chartι y
-    TopologicalSpace.Opens.mem_iSup.mpr ⟨i, Scheme.Hom.mem_opensRange.mpr hi⟩
-  rw [IsZariskiLocalAtSource.iff_of_iSup_eq_top (P := P) _ hU]
+  rw [IsZariskiLocalAtSource.iff_of_iSup_eq_top (P := P) _ W.iSup_opensRange_chartι]
   refine forall_congr' fun i ↦ ?_
   have h := HasRingHomProperty.Spec_iff (P := P)
     (φ := CommRingCat.ofHom (algebraMap R (W.toProjective.ChartRing i)))

@@ -64,9 +64,9 @@ theorem Δ_mem_under (hX : mk W W.polynomialX ∈ P) (hY : mk W W.polynomialY �
   rwa [map_Δ, IsScalarTower.algebraMap_apply R W.CoordinateRing, Ideal.Quotient.algebraMap_eq,
     Ideal.Quotient.eq_zero_iff_mem] at h
 
-/-- **The singular points of a fibre with a rational singular point.** If a radical ideal `P` of the coordinate ring
-contains the classes of both partial derivatives of the Weierstrass polynomial, and `(x, y)` reduces
-to a singular point modulo `P ∩ R`, then `P` contains the ideal of `(x, y)`. -/
+/-- **The singular points of a fibre with a rational singular point.** If a radical ideal `P` of the
+coordinate ring contains the classes of both partial derivatives of the Weierstrass polynomial, and
+`(x, y)` reduces to a singular point modulo `P ∩ R`, then `P` contains the ideal of `(x, y)`. -/
 theorem XYIdeal_le_of_isSingular (hP : P.IsRadical) (hX : mk W W.polynomialX ∈ P)
     (hY : mk W W.polynomialY ∈ P) {x y : R}
     (h : (W.map (Ideal.Quotient.mk (P.under R))).toAffine.IsSingular (Ideal.Quotient.mk _ x)

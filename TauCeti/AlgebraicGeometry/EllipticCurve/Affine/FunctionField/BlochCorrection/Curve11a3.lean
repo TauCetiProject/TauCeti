@@ -333,13 +333,13 @@ noncomputable def curve11a3Certificate : SymbolCertificate ℚ curve11a3Candidat
 
 /-- The certificate of `{x, y} + {-1, x}` on 11.a3 is supported on the zeros and poles of `x` and
 `y`. -/
-@[simp]
 theorem curve11a3Certificate_support : curve11a3Certificate.support =
     SymbolCandidate.divisorSupport (isFunctionField _) curve11a3Candidate :=
   SymbolCertificate.ofForallTameEqOne_support _ _
 
 /-- **The support of the certificate of `{x, y} + {-1, x}`** on 11.a3 consists of the places of `O`,
 `P = (0, 0)`, `-P = (0, -1)` and `3P = (1, 0)`. -/
+@[simp]
 theorem mem_support_curve11a3Certificate_iff
     {Q : Place ℚ (curve11a3.baseChange ℚ).toAffine.FunctionField} :
     Q ∈ curve11a3Certificate.support ↔
@@ -347,22 +347,13 @@ theorem mem_support_curve11a3Certificate_iff
         Q = (pointEquivDegreeOnePlace _ (-curve11a3Point)).val ∨
         Q = (pointEquivDegreeOnePlace _ (3 • curve11a3Point)).val := by
   classical
-  rw [curve11a3Certificate_support, SymbolCandidate.mem_divisorSupport_iff,
-    ← ord_curve11a3_ne_zero_iff]
-  constructor
-  · rintro ⟨fg, hfg, h⟩
-    obtain hfg | hfg := Finset.mem_union.1 (Finsupp.support_add (curve11a3Candidate_def ▸ hfg))
-    · obtain rfl := Finset.mem_singleton.1 (Finsupp.support_single_subset hfg)
-      exact h
-    · obtain rfl := Finset.mem_singleton.1 (Finsupp.support_single_subset hfg)
-      exact .inl (h.resolve_left (by simp))
-  · refine fun h ↦ ⟨(curve11a3X, curve11a3Y), ?_, h⟩
-    -- the two symbols differ, as `x` is not the constant `-1`
-    have hX : (-1, curve11a3X) ≠ (curve11a3X, curve11a3Y) := fun h ↦
-      genericX_ne_algebraMap (curve11a3.baseChange ℚ).toAffine (-1)
-        (by simpa using (congrArg (fun fg ↦ (fg.1 : (curve11a3.baseChange ℚ).toAffine.FunctionField))
-          h).symm)
-    simp [curve11a3Candidate_def, Finsupp.single_eq_of_ne hX.symm]
+  -- the two symbols differ, as `x` is not the constant `-1`
+  have hX : (curve11a3X, curve11a3Y) ≠ (-1, curve11a3X) := fun h ↦
+    genericX_ne_algebraMap (curve11a3.baseChange ℚ).toAffine (-1)
+      (by simpa using congrArg Units.val (Prod.ext_iff.mp h).1)
+  rw [curve11a3Certificate_support, SymbolCandidate.mem_divisorSupport_iff, curve11a3Candidate_def,
+    Finsupp.support_single_add_single hX one_ne_zero one_ne_zero, ← ord_curve11a3_ne_zero_iff]
+  simp +contextual
 
 /-- **Bloch's correction of `5 {x, y}` on 11.a3**: there are functions `z_Q` with divisor
 `5(Q) - 5(O)` at the four nonzero rational torsion points `Q`, such that

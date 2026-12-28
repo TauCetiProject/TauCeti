@@ -117,11 +117,11 @@ theorem ord_functionFieldEquiv_curve11a3Model_eq_zero {p : HeightOneSpectrum ℤ
       ((curve11a3.baseChange ℚ).projModelFunctionFieldEquiv.symm (genericY _))) y = 0 :=
     curve11a3.ord_functionFieldEquiv_regularProperModel_genericY_eq_zero
       ((curve11a3Model.coheight_eq_one_iff_isFiberGenericPoint hy).1 y.property)
-  obtain h | h := Finset.mem_union.1 (Finsupp.support_add (curve11a3ProjCandidate_eq ▸ hfg))
-  · obtain rfl := Finset.mem_singleton.1 (Finsupp.support_single_subset h)
-    exact ⟨by simpa using hX, by simpa using hY⟩
-  · obtain rfl := Finset.mem_singleton.1 (Finsupp.support_single_subset h)
-    refine ⟨?_, by simpa using hX⟩
+  have h := Finsupp.support_single_add_single_subset (curve11a3ProjCandidate_eq ▸ hfg)
+  rw [Finset.mem_insert, Finset.mem_singleton] at h
+  obtain rfl | rfl := h
+  · exact ⟨by simpa using hX, by simpa using hY⟩
+  · refine ⟨?_, by simpa using hX⟩
     have h1 := RegularProperModel.ord_functionFieldEquiv_algebraMap_units (M := curve11a3Model)
       (y : curve11a3Model.X) (-1)
     rwa [Units.val_neg, Units.val_one, map_neg, map_neg, map_one, map_one] at h1

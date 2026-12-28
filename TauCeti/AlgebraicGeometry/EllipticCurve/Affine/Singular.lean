@@ -570,10 +570,9 @@ theorem exists_isSingular_of_Δ_eq_zero_of_c₄_ne_zero {F : Type*} [Field F]
   · exact exists_isSingular_of_discr_eq_zero_of_c₄_ne_zero W h2
       (by rw [W.twoTorsionPolynomial_discr, hΔ, mul_zero]) hc₄
 
-/-- **If `I²` does not contain the discriminant, it does not contain the value at a singular point.**
-If `(x, y)` reduces to a singular point modulo an ideal
-`I` whose square does not contain the discriminant, then `I²` does not contain the value `F(x, y)`
-of the Weierstrass polynomial. -/
+/-- **The value at a singular point of a reduction.** If `(x, y)` reduces to a singular point modulo
+an ideal `I` whose square does not contain the discriminant, then `I²` does not contain the value
+`F(x, y)` of the Weierstrass polynomial. -/
 theorem evalEval_notMem_sq_of_Δ_notMem_sq {I : Ideal R} {x y : R}
     (h : (W.map (Ideal.Quotient.mk I)).toAffine.IsSingular (Ideal.Quotient.mk I x)
       (Ideal.Quotient.mk I y)) (hΔ : W.Δ ∉ I ^ 2) : W.polynomial.evalEval x y ∉ I ^ 2 := by

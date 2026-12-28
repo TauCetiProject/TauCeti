@@ -125,8 +125,9 @@ theorem isRegularLocalRing_localization_of_algHom_notMem_sq [Algebra.EssFiniteTy
   -- the prime of `A` below `P` is the preimage of `p` under `ε`
   have hQ : P.comap (Ideal.Quotient.mk (span {f})) = (P.under R).comap (ε : A →+* R) := by
     ext a
+    have ha : a - algebraMap R A (ε a) ∈ RingHom.ker (ε : A →+* R) := by simp
     have h := (P.comap (Ideal.Quotient.mk (span {f}))).add_mem_iff_right
-      (b := algebraMap R A (ε a)) (hP (show a - algebraMap R A (ε a) ∈ RingHom.ker (ε : A →+* R) by simp))
+      (b := algebraMap R A (ε a)) (hP ha)
     rw [sub_add_cancel] at h
     rw [h, hunder]
     simp only [under_def, mem_comap, RingHom.coe_coe]
