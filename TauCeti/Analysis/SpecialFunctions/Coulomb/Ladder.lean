@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Coulomb.Wave
 
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Relations
@@ -148,17 +149,6 @@ private theorem isLadder_of_hasDerivAt (ℓ : ℕ) {u v : ℂ → ℂ} {u' v' p 
     field_simp
     linear_combination -z ^ (ℓ + 3) * v z * hp
 
-/-- `R_{ℓ+1}² (ℓ + 1)² = (ℓ + 1)² + η²`, factored over the complex numbers. -/
-private theorem ofReal_sqrt_mul_self (ℓ : ℕ) (η : ℝ) :
-    (√(1 + η ^ 2 / ((ℓ : ℝ) + 1) ^ 2) : ℂ) * √(1 + η ^ 2 / ((ℓ : ℝ) + 1) ^ 2) *
-      ((ℓ : ℂ) + 1) ^ 2 = (ℓ + 1 + η * I) * (ℓ + 1 - η * I) := by
-  have h := Complex.mul_conj (((ℓ : ℝ) + 1 : ℝ) + η * I)
-  rw [normSq_eq_norm_sq, norm_add_mul_I,
-    Real.sqrt_sq_add_eq_mul_sqrt (Nat.cast_add_one_pos ℓ)] at h
-  simp only [ofReal_pow, ofReal_mul, ofReal_add, ofReal_natCast, ofReal_one, map_add, map_mul,
-    conj_ofReal, conj_natCast, map_one, conj_I, mul_neg, ← sub_eq_add_neg] at h
-  linear_combination -h
-
 /-! ### The regular wave -/
 
 /-- The ladder relations for the regular wave. -/
@@ -192,7 +182,8 @@ private theorem isLadder_coulombF (ℓ : ℕ) (η : ℝ) {ρ : ℝ} (hρ : ρ �
     rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_mul_eq_mul_div,
       div_eq_iff (mul_ne_zero hL h3)]
     ring
-  have hrr := ofReal_sqrt_mul_self ℓ η
+  have hrr := mul_self_ofReal_sqrt_one_add_sq_div_sq_mul_sq (Nat.cast_add_one_pos ℓ) η
+  rw [ofReal_add, ofReal_natCast, ofReal_one] at hrr
   set z : ℂ := -2 * ρ * I
   have h₁ := regularizedHGFun_singleton_sub_mul_add_one_left ((ℓ : ℂ) + 1 + η * I) (2 * ℓ + 2) z
   have h₂ := regularizedHGFun_singleton_sub_mul ((ℓ : ℂ) + 1 + η * I + 1) (2 * ℓ + 2 + 1) z
@@ -254,7 +245,8 @@ private theorem isLadder_coulombHPlus_of_pos (ℓ : ℕ) (η : ℝ) {ρ : ℝ} (
     simp only [k]
     ring
   have hk := exp_coulombPhase_succ ℓ η
-  have hrr := ofReal_sqrt_mul_self ℓ η
+  have hrr := mul_self_ofReal_sqrt_one_add_sq_div_sq_mul_sq (Nat.cast_add_one_pos ℓ) η
+  rw [ofReal_add, ofReal_natCast, ofReal_one] at hrr
   have ha₀ : (ℓ : ℂ) + 1 + η * I ≠ 0 :=
     ne_zero_of_re_pos (re_natCast_add_one_add_mul_I_pos ℓ η)
   have hzρ : -2 * (ρ : ℂ) * I ≠ 0 := by simp [hρ.ne']
