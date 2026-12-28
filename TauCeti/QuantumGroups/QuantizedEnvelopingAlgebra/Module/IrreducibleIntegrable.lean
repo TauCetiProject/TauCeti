@@ -338,6 +338,22 @@ theorem integrableKernel_def (lam : X) :
         ((D.coweight lam i).toNat + 1)} := (rfl)
 
 variable (D q) in
+/-- The simple quantum divided powers generate `integrableKernel` when their quantum
+factorials are nonzero. -/
+theorem integrableKernel_eq_iSup_span_quantumDividedPower (lam : X) {t : ι → K}
+    (hfactorial : ∀ i, quantumFactorial (t i) ((D.coweight lam i).toNat + 1) ≠ 0) :
+    integrableKernel D q lam = ⨆ i, Submodule.span H
+      {quantumDividedPower (t i) (halfGenerator _ (cartanBraiding_symm D q) i)
+        ((D.coweight lam i).toNat + 1)} := by
+  rw [integrableKernel_def]
+  congr 1
+  funext i
+  have hunit : IsUnit (algebraMap K H
+      (quantumFactorial (t i) ((D.coweight lam i).toNat + 1))⁻¹) :=
+    (inv_ne_zero (hfactorial i)).isUnit.map _
+  rw [quantumDividedPower_def, ← algebraMap_smul H, Submodule.span_singleton_smul_eq hunit]
+
+variable (D q) in
 theorem halfGenerator_pow_mem_integrableKernel (lam : X) (i : ι) :
     halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i ^
       ((D.coweight lam i).toNat + 1) ∈ integrableKernel D q lam :=

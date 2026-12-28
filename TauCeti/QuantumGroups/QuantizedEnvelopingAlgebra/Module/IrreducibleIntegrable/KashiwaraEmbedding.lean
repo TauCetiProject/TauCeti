@@ -202,14 +202,8 @@ theorem ker_kashiwaraEmbeddingSMul_highestVector_eq_iSup_span_quantumDividedPowe
       (⨆ i, Submodule.span Hₖ
         {quantumDividedPower (q ^ D.symmetrizer i) (halfGenerator _ (cartanBraiding_symm D q⁻¹) i)
           ((D.coweight lam i).toNat + 1)}).restrictScalars K := by
-  rw [ker_kashiwaraEmbeddingSMul_highestVector D hq hlam, integrableKernel_def]
-  congr 1
-  congr 1
-  funext i
-  have hunit : IsUnit (algebraMap K Hₖ
-      (quantumFactorial (q ^ D.symmetrizer i) ((D.coweight lam i).toNat + 1))⁻¹) :=
-    (inv_ne_zero (hfactorial i)).isUnit.map _
-  rw [quantumDividedPower_def, ← algebraMap_smul Hₖ, Submodule.span_singleton_smul_eq hunit]
+  rw [ker_kashiwaraEmbeddingSMul_highestVector D hq hlam,
+    integrableKernel_eq_iSup_span_quantumDividedPower D q⁻¹ lam hfactorial]
 
 /-- In the stable range `νᵢ ≤ ⟨λ, hᵢ⟩`, the projection is injective on the degree-`ν` piece. -/
 theorem injOn_kashiwaraEmbeddingSMul_highestVector_halfGradedPiece (hq : q ≠ 0)
