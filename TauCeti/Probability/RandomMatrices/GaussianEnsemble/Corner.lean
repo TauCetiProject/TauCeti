@@ -17,8 +17,8 @@ array `g`. Its entries carry the factor `1 / √n`, so `√n Hₙ(g)` has entrie
 `n`, and a principal submatrix of `√n Hₙ(g)` of size `m`, with rows and columns in increasing
 order, is `√m Hₘ(g')` for the corresponding subarray `g'` of `g`.
 
-If `g` has independent standard Gaussian coordinates, so does `g'`. Since the largest eigenvalue
-does not increase when passing to a principal submatrix, the distribution function of
+If the coordinates of `g` are independent with a common law, so are those of `g'`. Since the largest
+eigenvalue does not increase when passing to a principal submatrix, the distribution function of
 `√n λ_max(Hₙ)` decreases with `n`. This compares the ensembles of neighbouring sizes.
 
 ## Main results
@@ -63,23 +63,21 @@ theorem sqrt_mul_iSup_eigenvalues_gaussianEnsemble_le [NeZero m] (β : ℕ) {f :
     (hf : StrictMono f) (g : Fin n × Fin n → ℝ) :
     √(m : ℝ) * ⨆ i, (isHermitian_gaussianEnsemble β m fun p ↦ g (f p.1, f p.2)).eigenvalues i ≤
       √(n : ℝ) * ⨆ i, (isHermitian_gaussianEnsemble β n g).eigenvalues i := by
-  have hn := (isHermitian_gaussianEnsemble β n g).smul (k := √(n : ℝ)) (.all _)
-  have hm := (isHermitian_gaussianEnsemble β m fun p ↦ g (f p.1, f p.2)).smul
-    (k := √(m : ℝ)) (.all _)
-  rw [← IsHermitian.iSup_eigenvalues_smul _ (Real.sqrt_nonneg _) hn,
-    ← IsHermitian.iSup_eigenvalues_smul _ (Real.sqrt_nonneg _) hm]
-  have h := hn.iSup_eigenvalues_submatrix_le ⟨f, hf.injective⟩
+  rw [← IsHermitian.iSup_eigenvalues_smul _ (Real.sqrt_nonneg _),
+    ← IsHermitian.iSup_eigenvalues_smul _ (Real.sqrt_nonneg _)]
+  have h := ((isHermitian_gaussianEnsemble β n g).smul (k := √(n : ℝ))
+    (.all _)).iSup_eigenvalues_submatrix_le ⟨f, hf.injective⟩
   simpa only [Function.Embedding.coeFn_mk, submatrix_smul, Pi.smul_apply,
     sqrt_smul_submatrix_gaussianEnsemble β hf g] using h
 
-/-- **The distribution functions of `√n λ_max(Hₙ)` decrease with `n`.** Let `G` and `G'` have
-independent standard Gaussian coordinates and sizes `m ≤ n`, `m ≠ 0`. Then
-`P(√n λ_max(Hₙ) ≤ t) ≤ P(√m λ_max(Hₘ) ≤ t)`. -/
+/-- **The distribution functions of `√n λ_max(Hₙ)` decrease with `n`.** Let `G` and `G'`
+have independent coordinates with a common law `μ`, for example the standard Gaussian law, and sizes
+`m ≤ n`, `m ≠ 0`. Then `P(√n λ_max(Hₙ) ≤ t) ≤ P(√m λ_max(Hₘ) ≤ t)`. -/
 theorem measureReal_sqrt_mul_iSup_eigenvalues_gaussianEnsemble_le_of_le [NeZero m] (β : ℕ)
-    (hmn : m ≤ n) {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {P : Measure Ω}
-    {P' : Measure Ω'} {G : Ω → Fin m × Fin m → ℝ} {G' : Ω' → Fin n × Fin n → ℝ}
-    (hG : HasLaw G (Measure.pi fun _ ↦ gaussianReal 0 1) P)
-    (hG' : HasLaw G' (Measure.pi fun _ ↦ gaussianReal 0 1) P') (t : ℝ) :
+    (hmn : m ≤ n) {μ : Measure ℝ} [IsProbabilityMeasure μ] {Ω Ω' : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace Ω'] {P : Measure Ω} {P' : Measure Ω'} {G : Ω → Fin m × Fin m → ℝ}
+    {G' : Ω' → Fin n × Fin n → ℝ} (hG : HasLaw G (Measure.pi fun _ ↦ μ) P)
+    (hG' : HasLaw G' (Measure.pi fun _ ↦ μ) P') (t : ℝ) :
     P'.real {ω | √(n : ℝ) * ⨆ i, (isHermitian_gaussianEnsemble β n (G' ω)).eigenvalues i ≤ t} ≤
       P.real {ω | √(m : ℝ) * ⨆ i, (isHermitian_gaussianEnsemble β m (G ω)).eigenvalues i ≤ t} := by
   have : IsProbabilityMeasure P' := hG'.isProbabilityMeasure_iff.2 inferInstance
@@ -89,8 +87,8 @@ theorem measureReal_sqrt_mul_iSup_eigenvalues_gaussianEnsemble_le_of_le [NeZero 
     measurableSet_le (measurable_iSup_eigenvalues_gaussianEnsemble.const_mul _) measurable_const
   -- The upper left corner of the array `G'` has the law of `G`.
   have hc : HasLaw (fun ω (p : Fin m × Fin m) ↦ G' ω (Fin.castLE hmn p.1, Fin.castLE hmn p.2))
-      (Measure.pi fun _ ↦ gaussianReal 0 1) P' :=
-    (measurePreserving_pi_comp_embedding (fun _ : Fin n × Fin n ↦ gaussianReal 0 1)
+      (Measure.pi fun _ ↦ μ) P' :=
+    (measurePreserving_pi_comp_embedding (fun _ : Fin n × Fin n ↦ μ)
       ⟨Prod.map (Fin.castLE hmn) (Fin.castLE hmn),
         hf.injective.prodMap hf.injective⟩).hasLaw.comp hG'
   rw [hG.measureReal_eq (hS m), ← hc.measureReal_eq (hS m)]

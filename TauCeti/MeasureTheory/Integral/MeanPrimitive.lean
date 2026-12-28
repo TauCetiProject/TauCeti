@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Basic.Sign.Defs
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.Instances.Sign
@@ -30,8 +31,8 @@ matrix theory.
 
 * `TauCeti.continuous_meanPrimitive`, `TauCeti.abs_meanPrimitive_le`: the mean primitive of an
   integrable function is continuous and bounded.
-* `TauCeti.meanPrimitive_eq_setIntegral_Iic`: `ε f` is the primitive `x ↦ ∫_{-∞}^x f` minus the
-  constant `½ ∫ f`.
+* `MeasureTheory.Integrable.meanPrimitive_eq_setIntegral_Iic`: `ε f` is the primitive
+  `x ↦ ∫_{-∞}^x f` minus the constant `½ ∫ f`.
 * `TauCeti.meanPrimitive_eq_of_hasDerivAt`: the mean primitive inverts the derivative.
 * `TauCeti.integral_mul_meanPrimitive`: skew-adjointness.
 
@@ -112,7 +113,8 @@ theorem continuous_meanPrimitive (hf : Integrable f) : Continuous (meanPrimitive
       h).div_const 2).mul_const _
 
 /-- The half-sign kernel on a set `B`: `∫_B ½ sign(x - y) f(y) dy = ∫_{B ∩ (-∞, x]} f - ½ ∫_B f`. -/
-theorem setIntegral_sign_sub_div_two_mul (hf : Integrable f) (B : Set ℝ) (x : ℝ) :
+theorem _root_.MeasureTheory.IntegrableOn.setIntegral_sign_sub_div_two_mul {B : Set ℝ}
+    (hf : IntegrableOn f B) (x : ℝ) :
     ∫ y in B, (SignType.sign (x - y) : ℝ) / 2 * f y =
       (∫ y in Iic x ∩ B, f y) - (∫ y in B, f y) / 2 := by
   have h : ∀ᵐ y ∂volume.restrict B, (SignType.sign (x - y) : ℝ) / 2 * f y =
@@ -124,22 +126,22 @@ theorem setIntegral_sign_sub_div_two_mul (hf : Integrable f) (B : Set ℝ) (x : 
       ring
     · rw [indicator_of_notMem (notMem_Iic.2 hyx), sign_neg (sub_neg.2 hyx), SignType.coe_neg_one]
       ring
-  rw [integral_congr_ae h, integral_sub (hf.indicator measurableSet_Iic).restrict
-    (hf.div_const 2).restrict, integral_indicator measurableSet_Iic,
+  rw [integral_congr_ae h, integral_sub (Integrable.indicator hf measurableSet_Iic)
+    (Integrable.div_const hf 2), integral_indicator measurableSet_Iic,
     Measure.restrict_restrict measurableSet_Iic, integral_div]
 
 /-- The mean primitive is the primitive that vanishes at `-∞`, minus half the total integral. -/
-theorem meanPrimitive_eq_setIntegral_Iic (hf : Integrable f) (x : ℝ) :
-    meanPrimitive f x = (∫ y in Iic x, f y) - (∫ y, f y) / 2 := by
+theorem _root_.MeasureTheory.Integrable.meanPrimitive_eq_setIntegral_Iic (hf : Integrable f)
+    (x : ℝ) : meanPrimitive f x = (∫ y in Iic x, f y) - (∫ y, f y) / 2 := by
   rw [meanPrimitive_def]
-  simpa using setIntegral_sign_sub_div_two_mul hf univ x
+  simpa using hf.integrableOn.setIntegral_sign_sub_div_two_mul (B := univ) x
 
 /-- The product of an integrable function with the primitive `x ↦ ∫_{-∞}^x g` of an integrable
 function is integrable. -/
-theorem integrable_mul_setIntegral_Iic (hf : Integrable f) (hg : Integrable g) :
-    Integrable fun x ↦ f x * ∫ y in Iic x, g y := by
+theorem _root_.MeasureTheory.Integrable.mul_setIntegral_Iic (hf : Integrable f)
+    (hg : Integrable g) : Integrable fun x ↦ f x * ∫ y in Iic x, g y := by
   have h (x : ℝ) : ∫ y in Iic x, g y = meanPrimitive g x + (∫ y, g y) / 2 := by
-    rw [meanPrimitive_eq_setIntegral_Iic hg, sub_add_cancel]
+    rw [hg.meanPrimitive_eq_setIntegral_Iic, sub_add_cancel]
   simp only [h, mul_add]
   exact (hf.mul_bdd (continuous_meanPrimitive hg).aestronglyMeasurable
     (.of_forall fun x ↦ abs_meanPrimitive_le hg x)).add (hf.mul_const _)

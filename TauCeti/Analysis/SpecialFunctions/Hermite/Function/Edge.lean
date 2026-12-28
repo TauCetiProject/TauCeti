@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Basic
 public import TauCeti.Analysis.SpecialFunctions.Airy.Real
+public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Tail
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
@@ -16,10 +16,10 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Stirling
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Airy.RealIntegral
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Fourier.Integral
+import TauCeti.Analysis.SpecialFunctions.Pow.ForwardDiff
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -68,6 +68,9 @@ normalized integrand is dominated by `exp(-τ²/2)`.
 * `TauCeti.exists_abs_hermiteFunction_edge_le`: the uniform exponential bound on half-lines;
 * `TauCeti.tendsto_edgeShift_add_one`, `TauCeti.tendsto_edgeShift_add_one_left`: the edge variables
   of neighbouring sizes agree in the limit;
+* `TauCeti.edgeHermiteFunction_eq_mul_dilatedHermiteFunction`,
+  `TauCeti.superexponentialDecay_edgeHermiteFunction`: the rescaled functions are multiples of
+  translates of dilated Hermite functions, and decay superexponentially;
 * `TauCeti.tendsto_edgeHermiteFunction_pred`, `TauCeti.exists_abs_edgeHermiteFunction_le`: the same
   for the functions `ψₙ₋₁` and `ψₙ`, rescaled around the common centre `√(2n)`.
 
@@ -771,58 +774,80 @@ theorem integral_edgeHermiteFunction (m n : ℕ) :
     Real.mul_rpow zero_le_two hn'.le, ← h2, ← h3, Real.sqrt_eq_rpow]
   ring
 
+/-- The edge-rescaled Hermite functions at size `n = r⁶` are multiples of translates by `2 r⁴` of
+the Hermite functions dilated by `(√2 r)⁻¹`. -/
+theorem edgeHermiteFunction_eq_mul_dilatedHermiteFunction {n : ℕ} {r : ℝ} (hr : 0 < r)
+    (h6 : r ^ 6 = n) (k : ℕ) (σ : ℝ) :
+    edgeHermiteFunction k n σ = r * dilatedHermiteFunction (√2 * r)⁻¹ k (σ + 2 * r ^ 4) := by
+  have hr' : (n : ℝ) ^ ((1 : ℝ) / 6) = r := by
+    rw [← h6, one_div]
+    exact_mod_cast Real.pow_rpow_inv_natCast hr.le (by norm_num : (6 : ℕ) ≠ 0)
+  have harg : √(2 * n) + σ / (√2 * r) = (√2 * r)⁻¹ * (σ + 2 * r ^ 4) := by
+    rw [← h6, sqrt_two_mul_pow_six hr.le]
+    field_simp
+    linear_combination r ^ 4 * Real.sq_sqrt (zero_le_two (α := ℝ))
+  have hcoef : (2 : ℝ) ^ (-(1 / 4 : ℝ)) * √r = r * √(√2 * r)⁻¹ := by
+    refine (sq_eq_sq₀ (by positivity) (by positivity)).1 ?_
+    rw [mul_pow, mul_pow, Real.sq_sqrt hr.le, Real.sq_sqrt (by positivity),
+      two_rpow_neg_one_div_four_sq]
+    field_simp
+  rw [edgeHermiteFunction, rpow_one_div_twelve_eq_sqrt n.cast_nonneg, hr', harg, hcoef,
+    dilatedHermiteFunction_def, mul_assoc]
+
+/-- The edge-rescaled Hermite functions decay superexponentially. -/
+theorem superexponentialDecay_edgeHermiteFunction (k n : ℕ) :
+    SuperexponentialDecay (edgeHermiteFunction k n) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simpa [funext (edgeHermiteFunction_def k 0)] using
+      (superexponentialDecay_hermiteFunction k).const_smul (0 : ℝ)
+  have hr := edgeR_pos hn
+  rw [funext (edgeHermiteFunction_eq_mul_dilatedHermiteFunction hr
+    (rpow_one_div_six_pow_six n.cast_nonneg) k)]
+  exact ((superexponentialDecay_dilatedHermiteFunction (by positivity) k).comp_add_const
+    _).const_smul ((n : ℝ) ^ ((1 : ℝ) / 6))
+
 /-- The edge variable at size `M` of the point with the edge variable `σ` at size `N`: the solution
 `σ'` of `2 √M + σ' / M^{1/6} = 2 √N + σ / N^{1/6}`. -/
 def edgeShift (M N σ : ℝ) : ℝ :=
   M ^ (1 / 6 : ℝ) * (2 * √N - 2 * √M) + M ^ (1 / 6 : ℝ) * (N ^ (1 / 6 : ℝ))⁻¹ * σ
 
-/-- The defining property of `TauCeti.edgeShift`. -/
+/-- The defining formula of `TauCeti.edgeShift`. -/
+theorem edgeShift_def (M N σ : ℝ) : edgeShift M N σ =
+    M ^ (1 / 6 : ℝ) * (2 * √N - 2 * √M) + M ^ (1 / 6 : ℝ) * (N ^ (1 / 6 : ℝ))⁻¹ * σ := (rfl)
+
+/-- The characteristic property of `TauCeti.edgeShift`. -/
 theorem two_mul_sqrt_add_inv_mul_edgeShift {M : ℝ} (hM : 0 < M) (N σ : ℝ) :
     2 * √M + (M ^ (1 / 6 : ℝ))⁻¹ * edgeShift M N σ = 2 * √N + (N ^ (1 / 6 : ℝ))⁻¹ * σ := by
   have h : M ^ (1 / 6 : ℝ) ≠ 0 := (Real.rpow_pos_of_pos hM _).ne'
   rw [edgeShift, mul_add, inv_mul_cancel_left₀ h, mul_assoc, inv_mul_cancel_left₀ h]
   ring
 
-/-- `x^{1/6} (√(x + 1) - √x) = x^{-1/3} · √x (√(x + 1) - √x) → 0 · 1/2`. -/
 private theorem tendsto_rpow_mul_sqrt_sub :
     Tendsto (fun x : ℝ ↦ x ^ (1 / 6 : ℝ) * (√(x + 1) - √x)) atTop (𝓝 0) := by
-  have h := (tendsto_rpow_neg_atTop (by norm_num : (0 : ℝ) < 1 / 3)).mul
-    Real.tendsto_sqrt_mul_sqrt_add_one_sub_sqrt
-  rw [zero_mul] at h
-  refine h.congr' ((eventually_gt_atTop 0).mono fun x hx ↦ ?_)
-  dsimp only
-  rw [← mul_assoc, Real.sqrt_eq_rpow x, ← Real.rpow_add hx]
-  norm_num
-
-private theorem tendsto_rpow_ratio (p : ℝ) :
-    Tendsto (fun x : ℝ ↦ (x + 1) ^ p * (x ^ p)⁻¹) atTop (𝓝 1) := by
-  have h := (tendsto_inv_atTop_zero.const_add (1 : ℝ)).rpow_const (p := p) (.inl (by norm_num))
-  rw [add_zero, Real.one_rpow] at h
-  refine h.congr' ((eventually_gt_atTop 0).mono fun x hx ↦ ?_)
-  dsimp only
-  rw [← div_eq_mul_inv, ← Real.div_rpow (by positivity) hx.le, add_div, div_self hx.ne', one_div x]
+  simpa only [Real.sqrt_eq_rpow] using Real.tendsto_rpow_mul_add_one_rpow_sub_rpow (by norm_num)
 
 /-- The edge variables at the sizes `x` and `x + 1` agree in the limit `x → ∞`. -/
 theorem tendsto_edgeShift_add_one (σ₀ : ℝ) :
     Tendsto (fun p : ℝ × ℝ ↦ edgeShift p.1 (p.1 + 1) p.2) (atTop ×ˢ 𝓝 σ₀) (𝓝 σ₀) := by
   have h := ((tendsto_rpow_mul_sqrt_sub.const_mul 2).comp (tendsto_fst (g := 𝓝 σ₀))).add
-    ((((tendsto_rpow_ratio (1 / 6)).inv₀ one_ne_zero).comp tendsto_fst).mul tendsto_snd)
+    ((((Real.tendsto_add_one_rpow_div_rpow (1 / 6)).inv₀ one_ne_zero).comp tendsto_fst).mul
+      tendsto_snd)
   rw [mul_zero, zero_add, inv_one, one_mul] at h
   refine h.congr fun p ↦ ?_
-  simp only [edgeShift, Function.comp_apply, mul_inv, inv_inv]
+  simp only [edgeShift, Function.comp_apply, inv_div]
   ring
 
 /-- The edge variables at the sizes `x + 1` and `x` agree in the limit `x → ∞`. -/
 theorem tendsto_edgeShift_add_one_left (σ₀ : ℝ) :
     Tendsto (fun p : ℝ × ℝ ↦ edgeShift (p.1 + 1) p.1 p.2) (atTop ×ˢ 𝓝 σ₀) (𝓝 σ₀) := by
-  have hr := tendsto_rpow_ratio (1 / 6)
+  have hr := Real.tendsto_add_one_rpow_div_rpow (1 / 6)
   have h := (((hr.mul tendsto_rpow_mul_sqrt_sub).const_mul (-2)).comp
     (tendsto_fst (g := 𝓝 σ₀))).add ((hr.comp tendsto_fst).mul tendsto_snd)
   rw [mul_zero, mul_zero, zero_add, one_mul] at h
   refine h.congr' (((eventually_gt_atTop 0).prod_inl _).mono fun p hp ↦ ?_)
   have hp' : p.1 ^ (1 / 6 : ℝ) ≠ 0 := (Real.rpow_pos_of_pos hp _).ne'
   simp only [edgeShift, Function.comp_apply]
-  rw [← mul_assoc _ (p.1 ^ _), inv_mul_cancel_right₀ hp']
+  rw [← mul_assoc _ (p.1 ^ _), div_mul_cancel₀ _ hp']
   ring
 
 /-- The rescaled Hermite function of index `m` at the centre `√(2(m+1))` is a rescaled Hermite
@@ -832,7 +857,6 @@ private theorem edgeHermiteFunction_succ_eq {m : ℕ} (hm : m ≠ 0) (σ : ℝ) 
       ((m + 1 : ℝ) / m) ^ ((1 : ℝ) / 12) *
         edgeHermiteFunction m m (edgeShift m (m + 1) σ) := by
   have hm0 : (0 : ℝ) < m := by exact_mod_cast Nat.pos_of_ne_zero hm
-  have hm1 : (0 : ℝ) < m + 1 := by positivity
   have harg (N τ : ℝ) : √(2 * N) + τ / (√2 * N ^ ((1 : ℝ) / 6)) =
       (√2)⁻¹ * (2 * √N + (N ^ (1 / 6 : ℝ))⁻¹ * τ) := by
     rw [Real.sqrt_mul zero_le_two, mul_add, ← mul_assoc, inv_mul_eq_div √2 2, Real.div_sqrt,
@@ -840,7 +864,7 @@ private theorem edgeHermiteFunction_succ_eq {m : ℕ} (hm : m ≠ 0) (σ : ℝ) 
     ring
   have h12 : ((m + 1 : ℕ) : ℝ) ^ ((1 : ℝ) / 12) =
       ((m + 1 : ℝ) / m) ^ ((1 : ℝ) / 12) * (m : ℝ) ^ ((1 : ℝ) / 12) := by
-    rw [Real.div_rpow hm1.le hm0.le, div_mul_cancel₀ _ (Real.rpow_pos_of_pos hm0 _).ne']
+    rw [Real.div_rpow (by positivity) hm0.le, div_mul_cancel₀ _ (Real.rpow_pos_of_pos hm0 _).ne']
     push_cast
     rfl
   simp only [edgeHermiteFunction]
@@ -853,8 +877,9 @@ theorem tendsto_edgeHermiteFunction_pred (t₀ : ℝ) :
     Tendsto (fun p : ℕ × ℝ => edgeHermiteFunction (p.1 - 1) p.1 p.2) (atTop ×ˢ 𝓝 t₀)
       (𝓝 (Real.airyAi t₀)) := by
   have hratio : Tendsto (fun m : ℕ => (((m + 1 : ℝ) / m) ^ ((1 : ℝ) / 12))) atTop (𝓝 1) :=
-    ((tendsto_rpow_ratio (1 / 12)).comp tendsto_natCast_atTop_atTop).congr fun m ↦ by
-      rw [Real.div_rpow (by positivity) m.cast_nonneg, Function.comp_apply, ← div_eq_mul_inv]
+    ((Real.tendsto_add_one_rpow_div_rpow (1 / 12)).comp
+      tendsto_natCast_atTop_atTop).congr fun m ↦ by
+        rw [Real.div_rpow (by positivity) m.cast_nonneg, Function.comp_apply]
   have hlim := (hratio.comp tendsto_fst).mul ((tendsto_hermiteFunction_edge t₀).comp
     (tendsto_fst.prodMk ((tendsto_edgeShift_add_one t₀).comp
       (tendsto_natCast_atTop_atTop.prodMap tendsto_id))))
@@ -900,15 +925,13 @@ private theorem abs_edgeHermiteFunction_succ_le {m : ℕ} (hm : m ≠ 0) {C₀ s
   have hratio : ((m + 1 : ℝ) / m) ^ ((1 : ℝ) / 12) ≤ 2 :=
     (Real.rpow_le_self_of_one_le ((le_div_iff₀ hm0).2 (by linarith)) (by norm_num)).trans
       ((div_le_iff₀ hm0).2 (by linarith))
-  have hq0 : 0 ≤ q := by linarith
-  have hge : min s 0 ≤ edgeShift m (m + 1) t := by
+  obtain ⟨hge, hu⟩ : min s 0 ≤ edgeShift m (m + 1) t ∧
+      -edgeShift m (m + 1) t ≤ |s| - t / 2 := by
     rcases le_or_gt 0 t with h | h
-    · exact (min_le_right _ _).trans (by nlinarith [mul_nonneg h hq0])
-    · exact (min_le_left _ _).trans (ht.trans (by nlinarith [mul_le_mul_of_nonpos_left hq1 h.le]))
-  have hu : -edgeShift m (m + 1) t ≤ |s| - t / 2 := by
-    rcases le_or_gt 0 t with h | h
-    · nlinarith [mul_le_mul_of_nonneg_left hq2 h, abs_nonneg s]
-    · nlinarith [mul_le_mul_of_nonpos_left hq1 h.le, abs_nonneg s]
+    · have := mul_le_mul_of_nonneg_left hq2 h
+      exact ⟨(min_le_right _ _).trans (by linarith), by linarith [abs_nonneg s]⟩
+    · have := mul_le_mul_of_nonpos_left hq1 h.le
+      exact ⟨(min_le_left _ _).trans (by linarith), by linarith⟩
   rw [abs_mul, abs_of_nonneg (Real.rpow_nonneg (by positivity) _)]
   calc ((m + 1 : ℝ) / m) ^ ((1 : ℝ) / 12) * |edgeHermiteFunction m m (edgeShift m (m + 1) t)|
       ≤ 2 * (|C₀| * Real.exp |s| * Real.exp (-(t / 2))) :=

@@ -34,16 +34,16 @@ this curve, and the differential equation of `f` becomes one for the curve.
 * `TauCeti.tailTranslate_of_memLp`, `TauCeti.tailTranslate_of_not_memLp`: `tailTranslate f t` is
   the class of `x ↦ f (x + t)` if this function is square-integrable on `(0, ∞)`, and `0` otherwise.
 * `TauCeti.SuperexponentialDecay.inner_tailTranslate_tailTranslate`,
-  `TauCeti.SuperexponentialDecay.inner_tailTranslate_tailTranslate_self`: the inner product of two
+  `MeasureTheory.MemLp.inner_tailTranslate_tailTranslate_self`: the inner product of two
   translates is `∫₀^∞ f (x + s) g (x + t) dx`, which is `∫ₜ^∞ f g` for `s = t`.
 * `TauCeti.SuperexponentialDecay.tailTranslate`: the curve `t ↦ f(· + t)` in `L²(0, ∞)` decays
   superexponentially. In particular it is continuous, is square-integrable on every half-line and
   tends to `0` at `∞`.
 * `TauCeti.SuperexponentialDecay.hasDerivAt_tailTranslate`: the curve `t ↦ f(· + t)` has derivative
   `t ↦ f'(· + t)` in `L²(0, ∞)`.
-* `TauCeti.tailTranslate_comp_add_const`, `TauCeti.SuperexponentialDecay.tailTranslate_sub`,
-  `TauCeti.SuperexponentialDecay.tailTranslate_const_mul`: the curve of a translate, of a
-  difference and of a multiple.
+* `TauCeti.tailTranslate_comp_add_const`, `TauCeti.tailTranslate_const_mul`,
+  `MeasureTheory.MemLp.tailTranslate_sub`: the curve of a translate, of a multiple and of a
+  difference.
 * `TauCeti.SuperexponentialDecay.integral_Ioi_tailTranslate`: the integral of the curve over
   `(s, ∞)` is the translate by `s` of `x ↦ ∫ₓ^∞ f`.
 -/
@@ -83,6 +83,36 @@ theorem tailTranslate_comp_add_const (f : ℝ → ℝ) (b t : ℝ) :
     exact MemLp.toLp_congr _ _ (.of_forall (congr_fun h))
   · rw [tailTranslate_of_not_memLp hm, tailTranslate_of_not_memLp (h ▸ hm)]
 
+/-- The translate of a multiple is the multiple of the translate. -/
+theorem tailTranslate_const_mul (f : ℝ → ℝ) (c t : ℝ) :
+    tailTranslate (fun x ↦ c * f x) t = c • tailTranslate f t := by
+  by_cases hf : MemLp (fun x ↦ f (x + t)) 2 (volume.restrict (Ioi 0))
+  · rw [tailTranslate_of_memLp hf, tailTranslate_of_memLp (hf.const_mul c), ← MemLp.toLp_const_smul]
+    rfl
+  rcases eq_or_ne c 0 with rfl | hc
+  · rw [tailTranslate_of_memLp (by simp), zero_smul]
+    exact (MemLp.toLp_congr _ MemLp.zero (.of_forall fun x ↦ zero_mul _)).trans (MemLp.toLp_zero _)
+  · rw [tailTranslate_of_not_memLp hf, smul_zero, tailTranslate_of_not_memLp fun h ↦
+      hf (by simpa [hc] using h.const_mul c⁻¹)]
+
+/-- The translate of a difference of functions whose translates are square-integrable. -/
+theorem _root_.MeasureTheory.MemLp.tailTranslate_sub
+    (hf : MemLp (fun x ↦ f (x + t)) 2 (volume.restrict (Ioi 0)))
+    (hg : MemLp (fun x ↦ g (x + t)) 2 (volume.restrict (Ioi 0))) :
+    tailTranslate (fun x ↦ f x - g x) t = tailTranslate f t - tailTranslate g t := by
+  rw [tailTranslate_of_memLp (hf.sub hg), tailTranslate_of_memLp hf, tailTranslate_of_memLp hg]
+  rfl
+
+/-- The inner product of two square-integrable translates by the same `t` is the integral of `f g`
+over `(t, ∞)`. -/
+theorem _root_.MeasureTheory.MemLp.inner_tailTranslate_tailTranslate_self
+    (hf : MemLp (fun x ↦ f (x + t)) 2 (volume.restrict (Ioi 0)))
+    (hg : MemLp (fun x ↦ g (x + t)) 2 (volume.restrict (Ioi 0))) :
+    ⟪tailTranslate f t, tailTranslate g t⟫ = ∫ x in Ioi t, f x * g x := by
+  rw [tailTranslate_of_memLp hf, tailTranslate_of_memLp hg, L2.toLp_inner_of_ae_eq hf hg.coeFn_toLp,
+    ← zero_add t, ← integral_comp_add_right_Ioi (fun x ↦ f x * g x), zero_add]
+  simp only [RCLike.inner_apply, conj_trivial, mul_comm]
+
 namespace SuperexponentialDecay
 
 /-- The translate of a superexponentially decaying function is the class of `x ↦ f (x + t)`. -/
@@ -104,33 +134,12 @@ theorem inner_tailTranslate (hf : SuperexponentialDecay f) (t : ℝ)
   rw [hf.tailTranslate_eq_toLp, L2.toLp_inner_of_ae_eq _ .rfl]
   simp only [RCLike.inner_apply, conj_trivial, mul_comm]
 
-/-- The translate of a difference of superexponentially decaying functions. -/
-theorem tailTranslate_sub (hf : SuperexponentialDecay f) (hg : SuperexponentialDecay g) (t : ℝ) :
-    tailTranslate (fun x ↦ f x - g x) t = tailTranslate f t - tailTranslate g t := by
-  rw [(hf.sub hg).tailTranslate_eq_toLp, hf.tailTranslate_eq_toLp, hg.tailTranslate_eq_toLp,
-    ← MemLp.toLp_sub]
-  rfl
-
-/-- The translate of a multiple of a superexponentially decaying function. -/
-theorem tailTranslate_const_mul (hf : SuperexponentialDecay f) (c t : ℝ) :
-    tailTranslate (fun x ↦ c * f x) t = c • tailTranslate f t := by
-  have h : SuperexponentialDecay fun x ↦ c * f x := hf.const_smul c
-  rw [h.tailTranslate_eq_toLp, hf.tailTranslate_eq_toLp, ← MemLp.toLp_const_smul]
-  rfl
-
 /-- The inner product of two translates. -/
 theorem inner_tailTranslate_tailTranslate (hf : SuperexponentialDecay f)
     (hg : SuperexponentialDecay g) (s t : ℝ) :
     ⟪tailTranslate f s, tailTranslate g t⟫ = ∫ x in Ioi 0, f (x + s) * g (x + t) := by
   rw [hf.inner_tailTranslate]
   exact integral_congr_ae ((hg.coeFn_tailTranslate t).mono fun x hx ↦ by simp only [hx])
-
-/-- The inner product of two translates by the same `t` is the integral of `f g` over `(t, ∞)`. -/
-theorem inner_tailTranslate_tailTranslate_self (hf : SuperexponentialDecay f)
-    (hg : SuperexponentialDecay g) (t : ℝ) :
-    ⟪tailTranslate f t, tailTranslate g t⟫ = ∫ x in Ioi t, f x * g x := by
-  rw [hf.inner_tailTranslate_tailTranslate hg, integral_comp_add_right_Ioi (fun x ↦ f x * g x),
-    zero_add]
 
 /-- On a half-line `t ≥ s` the translates `x ↦ f (x + t)` have a common square-integrable majorant
 on `(0, ∞)`, up to the factor `e^{-kt}`. -/
@@ -221,7 +230,7 @@ theorem integral_Ioi_tailTranslate (hf : SuperexponentialDecay f) (s : ℝ) :
   have h := integral_Ioi_of_hasDerivAt_of_tendsto' (a := s)
     (fun t _ ↦ hf.integral_Ioi.hasDerivAt_tailTranslate hneg hd t)
     (hneg.tailTranslate.integrableOn_Ioi s) hf.integral_Ioi.tailTranslate.tendsto_zero
-  simp only [hf.tailTranslate_const_mul, neg_one_smul] at h
+  simp only [tailTranslate_const_mul, neg_one_smul] at h
   rwa [integral_neg, zero_sub, neg_inj] at h
 
 end SuperexponentialDecay

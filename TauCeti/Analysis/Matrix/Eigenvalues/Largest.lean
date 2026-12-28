@@ -34,14 +34,14 @@ variable {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] [DecidableEq m
 
 /-- The largest eigenvalue of a nonnegative multiple `c • A` of a Hermitian matrix is `c` times the
 largest eigenvalue of `A`. For an empty index type both sides are `0`. -/
-theorem iSup_eigenvalues_smul (hA : A.IsHermitian) {c : ℝ} (hc : 0 ≤ c)
-    (h : (c • A).IsHermitian) : ⨆ i, h.eigenvalues i = c * ⨆ i, hA.eigenvalues i := by
+theorem iSup_eigenvalues_smul (hA : A.IsHermitian) {c : ℝ} (hc : 0 ≤ c) :
+    ⨆ i, (hA.smul (k := c) (.all _)).eigenvalues i = c * ⨆ i, hA.eigenvalues i := by
   cases isEmpty_or_nonempty n
   · simp
   · have hne : (spectrum ℝ A).Nonempty := by
       rw [hA.spectrum_real_eq_range_eigenvalues]
       exact Set.range_nonempty _
-    rw [iSup, iSup, ← h.spectrum_real_eq_range_eigenvalues, ← hA.spectrum_real_eq_range_eigenvalues,
+    rw [iSup, iSup, ← spectrum_real_eq_range_eigenvalues, ← spectrum_real_eq_range_eigenvalues,
       spectrum.smul_eq_smul c A hne, Real.sSup_smul_of_nonneg hc, smul_eq_mul]
 
 /-- The largest eigenvalue of a principal submatrix of a Hermitian matrix is at most the largest

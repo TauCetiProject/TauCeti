@@ -12,6 +12,7 @@ public import TauCeti.Analysis.SpecialFunctions.Airy.Transform
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Algebra.Ring.Invertible
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.Normed.Operator.BoundedLinearMaps
 import TauCeti.Analysis.ODE.Regularity
 import TauCeti.Analysis.SpecialFunctions.Airy.Recessive
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
@@ -54,11 +55,13 @@ It closes by two identities. Integrating the derivative of `⟪a_t, f⟫ ⟪a_t,
 
 ## The integral of `q`
 
-Let `Λ(t) = ∫ₜ^∞ Ai(x) dx`. The function `v = (1 - K_s)⁻¹ (1 - Λ)` on `(s, ∞)` is
-`v(t) = 1 - Λ(t) + ⟪a_t, w⟫`, where `w = (1 - G_s)⁻¹ ∫ₛ^∞ (1 - Λ(t)) a_t dt`
-(`TauCeti.airyPrimitiveSource`). The numbers `x = v(s)` and `y = 1 - ∫ₛ^∞ Ai(t) v(t) dt`, as
-functions of `s`, solve the linear system `x' = q y`, `y' = q x` and tend to `1` as `s → ∞`, so
-`x = y = exp(-∫ₛ^∞ q)`.
+Let `Λ(t) = ∫ₜ^∞ Ai(x) dx` and `w = (1 - G_s)⁻¹ ∫ₛ^∞ (1 - Λ(t)) a_t dt`
+(`TauCeti.airyPrimitiveSource`), where the integral converges in `L²(0, ∞)`, and put
+`v(t) = 1 - Λ(t) + ⟪a_t, w⟫`. For `f` in `L²(s, ∞)` the resolvent of `K_s` is
+`(1 - K_s)⁻¹ f = f + T (1 - G_s)⁻¹ T† f`. The formula for `v` extends this to `f = 1 - Λ`, which
+tends to `1` at `∞` and is not in `L²(s, ∞)`, so `v` is not a value of the resolvent. The numbers
+`x = v(s)` and `y = 1 - ∫ₛ^∞ Ai(t) v(t) dt`, as functions of `s`, solve the linear system
+`x' = q y`, `y' = q x` and tend to `1` as `s → ∞`, so `x = y = exp(-∫ₛ^∞ q)`.
 
 ## Main definitions
 
@@ -503,9 +506,7 @@ private theorem tendsto_resolvent : Tendsto (fun s ↦ (1 - airyGram s)⁻¹ʳ) 
   simpa [Function.comp_def] using h1.comp h
 
 private theorem tendsto_psi : Tendsto ψᵣ atTop (𝓝 0) := by
-  have h := (isBoundedBilinearMap_apply (𝕜 := ℝ) (E := L2₊) (F := L2₊)).continuous.tendsto (1, 0)
-  simpa [Function.comp_def] using h.comp
-    (tendsto_resolvent.prodMk_nhds superexponentialDecay_airyAi.tailTranslate.tendsto_zero)
+  simpa using tendsto_resolvent.smul superexponentialDecay_airyAi.tailTranslate.tendsto_zero
 
 /-- The diagonal resolvent kernel of the Airy kernel on `(s, ∞)` decays superexponentially. -/
 theorem superexponentialDecay_airyResolventDiag : SuperexponentialDecay airyResolventDiag := by
@@ -608,8 +609,9 @@ theorem airyResolventDiag_pos (s : ℝ) : 0 < airyResolventDiag s := by
 /-- `Λ(t) = ∫ₜ^∞ Ai(x) dx`. -/
 local notation "Λ" => fun t : ℝ ↦ ∫ x in Ioi t, Real.airyAi x
 
-/-- The transpose of the Airy transform applied to the primitive `1 - ∫ₜ^∞ Ai = ∫_{-∞}^t Ai` of the
-Airy function: the vector `∫ₛ^∞ (1 - ∫ₜ^∞ Ai(x) dx) a_t dt`. -/
+/-- The vector `∫ₛ^∞ (1 - ∫ₜ^∞ Ai(x) dx) a_t dt` of `L²(0, ∞)`. The integral converges since `a_t`
+decays superexponentially. The coefficient `1 - ∫ₜ^∞ Ai = ∫_{-∞}^t Ai` tends to `1` as `t → ∞`, so
+it is not in `L²(s, ∞)`, and the vector is not a value of the adjoint of the Airy transform. -/
 def airyPrimitiveSource (s : ℝ) : L2₊ :=
   ∫ t in Ioi s, (1 - ∫ x in Ioi t, Real.airyAi x) • 𝐚 t
 
@@ -660,14 +662,11 @@ private theorem inner_deriv_w (s t : ℝ) :
   have h1 : ⟪𝐛 t, wᵣ s⟫ = ⟪𝐛 t, airyPrimitiveSource s⟫ + ⟪𝐛 t, airyGram s (wᵣ s)⟫ := by
     rw [← inner_add_right, ← resolvent_eq]
   have h2 := inner_deriv_airyGram_add s t (wᵣ s)
-  have hint {v : ℝ → L2₊} (hv : SuperexponentialDecay v) (f : L2₊) :
-      Integrable (fun x ↦ (1 - Λ x) * ⟪v x, f⟫) (volume.restrict (Ioi s)) :=
-    integrable_primitive_mul_inner hv s f
   have h3 : ⟪airyPrimitiveSource s, 𝐛 t⟫ + ⟪∫ x in Ioi s, (1 - Λ x) • 𝐛 x, 𝐚 t⟫ =
       -(Real.airyAi t * ∫ x in Ioi s, (1 - Λ x) * Real.airyAi x) := by
     rw [airyPrimitiveSource_def, inner_integral_primitive_smul ha,
-      inner_integral_primitive_smul hb, ← integral_add (hint ha _) (hint hb _),
-      ← integral_const_mul, ← integral_neg]
+      inner_integral_primitive_smul hb, ← integral_add (integrable_primitive_mul_inner ha s _)
+        (integrable_primitive_mul_inner hb s _), ← integral_const_mul, ← integral_neg]
     congr with x
     linear_combination (1 - Λ x) * inner_deriv_add x t
   rw [edgeDeriv, inner_add_right, edgeMean]
@@ -761,9 +760,8 @@ private theorem hasDerivAt_edgeMean (s : ℝ) :
   linear_combination -edgeValue s * hastingsMcLeod_eq s - Real.airyAi s * hv
 
 private theorem tendsto_w : Tendsto wᵣ atTop (𝓝 0) := by
-  have h := (isBoundedBilinearMap_apply (𝕜 := ℝ) (E := L2₊) (F := L2₊)).continuous.tendsto (1, 0)
   have h0 : Tendsto airyPrimitiveSource atTop (𝓝 0) := tendsto_integral_Ioi_zero tendsto_id
-  simpa [Function.comp_def] using h.comp (tendsto_resolvent.prodMk_nhds h0)
+  simpa using tendsto_resolvent.smul h0
 
 private theorem tendsto_edgeValue : Tendsto edgeValue atTop (𝓝 1) := by
   unfold edgeValue
@@ -810,17 +808,18 @@ private theorem edgeValue_eq_and_edgeMean_eq (s : ℝ) :
   rw [and_self, Real.exp_neg]
   exact eq_inv_of_mul_eq_one_left (by linarith)
 
-/-- **The exponential of the integral of the Hastings–McLeod function** is the value at `s` of the
-function `(1 - K_s)⁻¹ (1 - Λ)`, where `K_s` is the Airy kernel on `L²(s, ∞)` and
-`Λ(t) = ∫ₜ^∞ Ai(x) dx`. -/
+/-- **The exponential of the integral of the Hastings–McLeod function** is the value at `s` of
+`v(t) = 1 - Λ(t) + ⟪a_t, (1 - G_s)⁻¹ ∫ₛ^∞ (1 - Λ(x)) a_x dx⟫`, where `Λ(t) = ∫ₜ^∞ Ai(x) dx`. This
+formula extends the resolvent of the Airy kernel on `L²(s, ∞)` to the function `1 - Λ`, which is not
+in `L²(s, ∞)`. -/
 theorem exp_neg_integral_hastingsMcLeod_eq_add_inner (s : ℝ) :
     Real.exp (-∫ x in Ioi s, hastingsMcLeod x) = 1 - (∫ x in Ioi s, Real.airyAi x) +
       ⟪tailTranslate Real.airyAi s, (1 - airyGram s)⁻¹ʳ (airyPrimitiveSource s)⟫ :=
   (edgeValue_eq_and_edgeMean_eq s).1.symm
 
 /-- **The exponential of the integral of the Hastings–McLeod function** is
-`1 - ⟪Ai, (1 - K_s)⁻¹ (1 - Λ)⟫`, where `K_s` is the Airy kernel on `L²(s, ∞)` and
-`Λ(t) = ∫ₜ^∞ Ai(x) dx`. -/
+`1 - ∫ₛ^∞ Ai(t) v(t) dt`, for the function `v` of
+`TauCeti.exp_neg_integral_hastingsMcLeod_eq_add_inner`. -/
 theorem exp_neg_integral_hastingsMcLeod_eq_sub_inner (s : ℝ) :
     Real.exp (-∫ x in Ioi s, hastingsMcLeod x) =
       1 - (∫ t in Ioi s, (1 - ∫ x in Ioi t, Real.airyAi x) * Real.airyAi t) -

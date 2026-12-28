@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.CDF
-public import TauCeti.Analysis.SpecialFunctions.Airy.HastingsMcLeod.Basic
 public import TauCeti.Probability.Determinantal.TracyWidom
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Eigenvalues
 import TauCeti.Analysis.SpecialFunctions.Airy.HastingsMcLeod.Uniqueness
@@ -132,9 +131,8 @@ theorem hasDerivAt_log_tracyWidomOne (s : ℝ) : HasDerivAt (fun s ↦ Real.log 
 `F₁'(s) = ½ F₁(s) (∫ₛ^∞ q(x)² dx + q(s))`. -/
 theorem hasDerivAt_tracyWidomOne (s : ℝ) : HasDerivAt tracyWidomOne
     (tracyWidomOne s * (((∫ x in Ioi s, hastingsMcLeod x ^ 2) + hastingsMcLeod s) / 2)) s := by
-  have h := (hasDerivAt_log_tracyWidomOne s).exp
-  simp only [Real.exp_log (tracyWidomOne_pos _), airyResolventDiag_eq_integral] at h
-  exact h
+  simpa only [Real.exp_log (tracyWidomOne_pos _), airyResolventDiag_eq_integral] using
+    (hasDerivAt_log_tracyWidomOne s).exp
 
 /-- The GOE Tracy–Widom distribution function is continuous. -/
 theorem continuous_tracyWidomOne : Continuous tracyWidomOne :=
@@ -157,13 +155,6 @@ namespace TauCeti.Probability
 private def edgeDistribution (N : ℕ) (s : ℝ) : ℝ :=
   (Measure.pi fun _ : Fin N × Fin N ↦ gaussianReal 0 1).real {g | (N : ℝ) ^ (2 / 3 : ℝ) *
     ((⨆ i, (isHermitian_gaussianEnsemble 1 N g).eigenvalues i) - 2) ≤ s}
-
-/-- The events of `edgeDistribution` are measurable. -/
-private theorem measurableSet_edge (N : ℕ) (s : ℝ) :
-    MeasurableSet {g : Fin N × Fin N → ℝ | (N : ℝ) ^ (2 / 3 : ℝ) *
-      ((⨆ i, (isHermitian_gaussianEnsemble 1 N g).eigenvalues i) - 2) ≤ s} :=
-  measurableSet_le ((measurable_iSup_eigenvalues_gaussianEnsemble.sub_const 2).const_mul _)
-    measurable_const
 
 private theorem monotone_edgeDistribution (N : ℕ) : Monotone (edgeDistribution N) :=
   fun _ _ h ↦ measureReal_mono fun _ hg ↦ le_trans hg h
@@ -284,10 +275,9 @@ theorem tendsto_measureReal_mul_iSup_eigenvalues_gaussianEnsemble_sub_le_tracyWi
         ((⨆ i, (isHermitian_gaussianEnsemble 1 (n + 1) (G n ω)).eigenvalues i) - 2) ≤ s})
       atTop (𝓝 (tracyWidomOne s)) := by
   refine (tendsto_edgeDistribution s).congr fun n ↦ ?_
-  have h := (hG n).measureReal_eq (measurableSet_edge (n + 1) s)
-  rw [Nat.cast_succ] at h
   rw [edgeDistribution, Nat.cast_succ]
-  exact h.symm
+  exact ((hG n).measureReal_eq (measurableSet_le
+    ((measurable_iSup_eigenvalues_gaussianEnsemble.sub_const 2).const_mul _) measurable_const)).symm
 
 /-- **The Tracy–Widom limit of the largest GOE eigenvalue, for a solution of the Painlevé II
 equation** (Anderson–Guionnet–Zeitouni, Theorem 3.1.7). Let `q` solve `q'' = x q + 2 q³` with
@@ -375,11 +365,10 @@ theorem tracyWidomOne_le_mul_exp {s : ℝ} (hs : s ≤ 0) :
   rw [← Real.log_le_log_iff (tracyWidomOne_pos s) (mul_pos (tracyWidomOne_pos 0) (Real.exp_pos _)),
     Real.log_mul (tracyWidomOne_pos 0).ne' (Real.exp_pos _).ne', Real.log_exp]
   have h4 := mul_le_mul_of_nonneg_left h (by linarith [hr 0] : 0 ≤ r 0 / 4)
-  have h5 (L : ℝ) : r 0 / 4 * (4 / r 0 * L) = L := by
-    rw [← mul_assoc, div_mul_div_cancel₀ four_ne_zero, div_self (hr 0).ne', one_mul]
-  have h6 : r 0 / 4 * (r 0)⁻¹ = 1 / 4 := by
-    rw [div_mul_eq_mul_div, mul_inv_cancel₀ (hr 0).ne']
-  rw [mul_add, mul_add, h5, h5, h6, mul_sub] at h4
+  have h5 (a L : ℝ) : r 0 / 4 * (a + 4 / r 0 * L) = r 0 * a / 4 + L := by
+    have := (hr 0).ne'
+    field_simp
+  rw [h5, h5, mul_inv_cancel₀ (hr 0).ne', mul_sub] at h4
   linarith [mul_pos (hr 0) h0]
 
 /-- **The GOE Tracy–Widom distribution function tends to `0` at `-∞`.** -/

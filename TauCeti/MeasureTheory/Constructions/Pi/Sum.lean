@@ -20,6 +20,10 @@ indexed by `ι` and one indexed by `ι'` along `e` is the map
 product measures of the two groups to the product measure of `A^κ`
 (`MeasureTheory.measurePreserving_sumElim_comp_symm`, in
 `TauCeti.MeasureTheory.Constructions.Pi`).
+
+A bijection `e : ι ⊕ ι ≃ κ` groups the coordinates of `A^κ` into the pairs
+`(x (e (inl i)), x (e (inr i)))`. This regrouping carries a product measure to the product of the
+product measures of the pairs (`MeasureTheory.measurePreserving_pi_pair`).
 -/
 
 public section
@@ -34,3 +38,14 @@ theorem MeasurableEquiv.coe_sumPiEquivProdPi_symm_trans_arrowCongr' {ι ι' κ A
   rw [Equiv.symm_symm] at h
   ext p k
   obtain ⟨i | i, rfl⟩ := e.surjective k <;> simp [h, coe_sumPiEquivProdPi_symm]
+
+/-- **Grouping the coordinates of a product measure into pairs.** For `e : ι ⊕ ι ≃ κ` the map
+`x ↦ fun i ↦ (x (e (inl i)), x (e (inr i)))` carries the product of the measures `μ k` to the
+product of the measures `μ (e (inl i)) ⊗ μ (e (inr i))`. -/
+theorem MeasureTheory.measurePreserving_pi_pair {ι κ A : Type*} [Fintype ι] [Fintype κ]
+    [MeasurableSpace A] (e : ι ⊕ ι ≃ κ) (μ : κ → Measure A) [∀ k, SigmaFinite (μ k)] :
+    MeasurePreserving (fun (x : κ → A) (i : ι) ↦ (x (e (.inl i)), x (e (.inr i))))
+      (Measure.pi μ) (Measure.pi fun i ↦ (μ (e (.inl i))).prod (μ (e (.inr i)))) :=
+  ((measurePreserving_arrowProdEquivProdArrow A A ι (fun i ↦ μ (e (.inl i)))
+    fun i ↦ μ (e (.inr i))).symm.comp (measurePreserving_sumPiEquivProdPi fun i ↦ μ (e i))).comp
+      (measurePreserving_piCongrLeft μ e).symm

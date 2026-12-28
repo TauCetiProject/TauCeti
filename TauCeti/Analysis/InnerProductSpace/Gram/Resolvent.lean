@@ -64,8 +64,6 @@ theorem det_one_sub_gram_add_mul_conjTranspose (e : ι → E)
         (1 - ∑ i, rankOne 𝕜 (e i) (e i))⁻¹ʳ (∑ i, U i l • e i)⟫_𝕜).det := by
   set R : Matrix ι ι 𝕜 := of fun i j ↦ ⟪e i, (1 - ∑ i, rankOne 𝕜 (e i) (e i))⁻¹ʳ (e j)⟫_𝕜 with hR
   have h : (1 - gram 𝕜 e) * (1 + R) = 1 := one_sub_gram_mul_one_add_inner_resolvent e hK
-  have h1 : 1 - gram 𝕜 e + U * Vᴴ = (1 - gram 𝕜 e) * (1 + (1 + R) * U * Vᴴ) := by
-    rw [mul_add, mul_one, ← Matrix.mul_assoc, ← Matrix.mul_assoc, h, Matrix.one_mul]
   have h2 : Vᴴ * (R * U) = of fun k l ↦ ⟪∑ i, V i k • e i,
       (1 - ∑ i, rankOne 𝕜 (e i) (e i))⁻¹ʳ (∑ i, U i l • e i)⟫_𝕜 := by
     ext k l
@@ -75,7 +73,7 @@ theorem det_one_sub_gram_add_mul_conjTranspose (e : ι → E)
     exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
       rw [RCLike.star_def]
       ring
-  rw [h1, det_mul, det_one_add_mul_comm, Matrix.add_mul, Matrix.one_mul, Matrix.mul_add, h2,
-    add_assoc]
+  rw [det_add_mul U Vᴴ (isUnit_det_of_right_inverse h), inv_eq_right_inv h, Matrix.mul_assoc Vᴴ,
+    Matrix.add_mul, Matrix.one_mul, Matrix.mul_add, h2, add_assoc]
 
 end TauCeti

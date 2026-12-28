@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Real.Pi.Wallis
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Dilation
-import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Tail
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
@@ -105,8 +104,7 @@ theorem tendsto_rpow_mul_integral_hermiteFunction :
       (𝓝 (8 * π * 1 * (π / 2)⁻¹)) :=
     ((tendsto_natCast_div_add_atTop (1 / 2 : ℝ)).const_mul _).mul
       (Wallis.tendsto_W_nhds_pi_div_two.inv₀ (by positivity))
-  have h2 := (Real.continuousAt_rpow_const (8 * π * 1 * (π / 2)⁻¹) (1 / 4)
-    (.inr (by norm_num))).tendsto.comp h1
+  have h2 := h1.rpow_const (p := 1 / 4) (.inr (by norm_num))
   have h3 : (8 * π * 1 * (π / 2)⁻¹) ^ (1 / 4 : ℝ) = 2 := by
     rw [show 8 * π * 1 * (π / 2)⁻¹ = 2 ^ (4 : ℕ) by field_simp; norm_num, one_div]
     exact pow_rpow_inv_natCast zero_le_two four_ne_zero
@@ -119,7 +117,7 @@ theorem tendsto_rpow_mul_integral_hermiteFunction :
     have h := wallisW_mul_integral_hermiteFunction_pow_four k
     field_simp
     linear_combination (-4 * (k : ℝ)) * h
-  rw [Function.comp_apply, h4, mul_rpow (by positivity) (by positivity),
+  rw [h4, mul_rpow (by positivity) (by positivity),
     show (1 / 4 : ℝ) = ((4 : ℕ) : ℝ)⁻¹ by norm_num, pow_rpow_inv_natCast hpos.le (by norm_num)]
 
 end TauCeti

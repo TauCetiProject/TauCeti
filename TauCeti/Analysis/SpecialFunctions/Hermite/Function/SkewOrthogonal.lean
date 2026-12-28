@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Dilation
 public import TauCeti.MeasureTheory.Integral.Kernel.Pfaffian
 public import TauCeti.MeasureTheory.Integral.MeanPrimitive
 import TauCeti.Analysis.Calculus.Deriv.Parity
+import TauCeti.LinearAlgebra.Matrix.Pfaffian.Sign
 import TauCeti.LinearAlgebra.SymplecticGroup
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
@@ -231,19 +232,6 @@ theorem kernelPfaffian_skewHermiteKernel_eq_zero_of_card_lt (c : ℝ) {κ : Type
   exact kernelPfaffian_correctedPairKernel_eq_zero_of_card_lt (Matrix.J_transpose _ _)
     (Matrix.J_apply_self _ _) _ _ (by simpa [two_mul] using hκ) x
 
-/-- The Pfaffian of the matrix `[½ sign(xᵢ - xⱼ)]` of the kernel of the mean primitive is
-`(-½)ᵐ pf [sign(xⱼ - xᵢ)]`. -/
-theorem pfaffian_of_sign_sub_div_two (x : Fin (2 * m) → ℝ) :
-    pfaffian (of fun i j ↦ (SignType.sign (x i - x j) : ℝ) / 2) =
-      (-1 / 2) ^ m * pfaffian (of fun i j ↦ (SignType.sign (x j - x i) : ℝ)) := by
-  have h : (of fun i j ↦ (SignType.sign (x i - x j) : ℝ) / 2) =
-      (-1 / 2 : ℝ) • of fun i j ↦ (SignType.sign (x j - x i) : ℝ) := by
-    ext i j
-    simp only [of_apply, Matrix.smul_apply, smul_eq_mul]
-    rw [sign_sub_div_two_swap]
-    ring
-  rw [h, pfaffian_smul, Fintype.card_fin, Nat.mul_div_cancel_left _ two_pos]
-
 /-- **The Pfaffian of the skew-orthogonal Hermite kernel at `2m` points** is a multiple of
 `det [φᵢ(xⱼ)]`, for the first `2m` dilated Hermite functions `φᵢ`, times `pf [sign(xⱼ - xᵢ)]`. -/
 theorem exists_kernelPfaffian_skewHermiteKernel_eq (c : ℝ) (m : ℕ) :
@@ -281,7 +269,8 @@ theorem exists_kernelPfaffian_skewHermiteKernel_eq (c : ℝ) (m : ℕ) :
     simp only [of_apply, Matrix.mul_apply, hV]
   have ha' := ha x
   simp only [of_apply, cons_val_zero] at ha'
-  rw [skewHermiteKernel_def, ha', hdet, pfaffian_of_sign_sub_div_two]
+  rw [skewHermiteKernel_def, ha', hdet, pfaffian_of_sign_sub_div_two,
+    Nat.mul_div_cancel_left _ two_pos]
   ring
 
 /-! ### The entries of the kernel -/
