@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Biproducts
+import TauCeti.CategoryTheory.Preadditive.Comma
 
 /-!
 # Biproducts of homological complexes and their homology
@@ -156,12 +157,12 @@ both are: each of them is a retract of it. -/
 lemma quasiIso_biprod_map_iff {A' B' : HomologicalComplex C c} (g₁ : A ⟶ A') (g₂ : B ⟶ B') :
     QuasiIso (biprod.map g₁ g₂) ↔ QuasiIso g₁ ∧ QuasiIso g₂ :=
   ⟨fun _ ↦ ⟨quasiIso_of_retractArrow (f' := biprod.map g₁ g₂)
-      { i := Arrow.homMk biprod.inl biprod.inl (biprod.inl_map _ _)
-        r := Arrow.homMk biprod.fst biprod.fst (biprod.map_fst _ _).symm
+      { i := Arrow.biprodInl g₁ g₂
+        r := Arrow.biprodFst g₁ g₂
         retract := Arrow.hom_ext _ _ biprod.inl_fst biprod.inl_fst },
     quasiIso_of_retractArrow (f' := biprod.map g₁ g₂)
-      { i := Arrow.homMk biprod.inr biprod.inr (biprod.inr_map _ _)
-        r := Arrow.homMk biprod.snd biprod.snd (biprod.map_snd _ _).symm
+      { i := Arrow.biprodInr g₁ g₂
+        r := Arrow.biprodSnd g₁ g₂
         retract := Arrow.hom_ext _ _ biprod.inr_snd biprod.inr_snd }⟩,
     fun ⟨_, _⟩ ↦ inferInstance⟩
 
