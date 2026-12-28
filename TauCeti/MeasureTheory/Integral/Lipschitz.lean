@@ -8,9 +8,9 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 
-import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
 import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 
 /-!
@@ -161,21 +161,15 @@ variable {E : Type*} [NormedAddCommGroup E] {K : ℝ≥0}
 /-- For a finite measure with finite first moment, a function that is Lipschitz on a set of full
 measure is integrable. The set need not be measurable. -/
 theorem integrable_of_ae_mem {X : Type*} [NormedAddCommGroup X] [MeasurableSpace X]
-    [OpensMeasurableSpace X] {μ : Measure X} [IsFiniteMeasure μ] {f : X → E} {s : Set X}
+    {μ : Measure X} [IsFiniteMeasure μ] {f : X → E} {s : Set X}
     (hf : LipschitzOnWith K f s) (hμ : ∀ᵐ x ∂μ, x ∈ s) (hid : Integrable (fun x ↦ x) μ) :
     Integrable f μ := by
   by_cases h : μ = 0
   · simp [h]
   have : NeZero μ := ⟨h⟩
   obtain ⟨y, hy⟩ := hμ.exists
-  have hmeas : AEStronglyMeasurable f μ := by
-    obtain ⟨t, ht, hmem⟩ := hid.aestronglyMeasurable.isSeparable_ae_range
-    obtain ⟨s', hs'μ, hs', hsub⟩ := hμ.exists_measurable_mem
-    have hfull : ∀ᵐ x ∂μ, x ∈ s' ∩ closure t :=
-      Filter.Eventually.and hs'μ (hmem.mono fun _ hx ↦ subset_closure hx)
-    rw [← Measure.restrict_eq_self_of_ae_mem hfull]
-    exact (hf.continuousOn.mono (inter_subset_left.trans hsub)).aestronglyMeasurable_of_isSeparable
-      (hs'.inter isClosed_closure.measurableSet) (ht.closure.mono inter_subset_right)
+  have hmeas : AEStronglyMeasurable f μ :=
+    hf.continuousOn.comp_aestronglyMeasurable hid.aestronglyMeasurable hμ
   refine (((hid.sub (integrable_const y)).norm.const_mul (K : ℝ)).add
     (integrable_const ‖f y‖)).mono' hmeas ?_
   filter_upwards [hμ] with x hx

@@ -207,7 +207,7 @@ private theorem exists_hasLaplace_and_eq_smul
       ∀ x : ℝ, 0 < x → r x = (x : ℂ) • F x := by
   have hF (z : ℂ) (hz : 0 < z.re) :
       HasLaplace Φ z (∫ t : ℝ in Ioi 0, Complex.exp (-z * t) • Φ t) :=
-    hasLaplace_iff.2 ⟨(hr z.re hz).integrableOn_of_re_le (by simp), rfl⟩
+    ((hr z.re hz).integrableOn_of_re_le (s := z) (by simp)).integrable.hasLaplace
   refine ⟨_, hF, fun x hx ↦ ?_⟩
   rw [← (hr x hx).unique (hF x (by simpa using hx)),
     smul_inv_smul₀ (Complex.ofReal_ne_zero.2 hx.ne')]
