@@ -8,8 +8,10 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Complexification
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Initial.Basic
 public import TauCeti.MeasureTheory.Function.LpSection.Dense
+import TauCeti.Geometry.Manifold.DifferentialOperator.LaplaceType.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Support.Tangent
 
 /-!
 # The weak gradient of a square-integrable function on a Riemannian manifold
@@ -50,7 +52,7 @@ differential forms. The gradient used here needs no orientation and acts on comp
   and complex Hilbert spaces of square-integrable vector fields.
 * `TauCeti.Manifold.vectorFieldToL2 I M`: the class of a compactly supported smooth vector field.
 * `TauCeti.Manifold.weakGradient I M`: the weak gradient, a partial operator on `L²(M; ℂ)`.
-* `TauCeti.Manifold.testGradient`: the gradient of a test function, in `L²`.
+* `TauCeti.Manifold.testGradient I M`: the gradient of a test function, in `L²`.
 
 ## Main results
 
@@ -100,14 +102,18 @@ abbrev L2VectorField : Type _ :=
 fields. -/
 abbrev L2ComplexVectorField : Type _ := WithLp 2 (Complexification (L2VectorField I M))
 
-/-- The class in `L²(TM)` of a compactly supported smooth vector field. -/
+/-- The class in `L²(TM)` of a compactly supported smooth vector field, as a real-linear map. -/
 def vectorFieldToL2 :
-    ContMDiffSection.compactlySupported I E ∞ (fun x : M ↦ TangentSpace I x) →+
+    ContMDiffSection.compactlySupported I E ∞ (fun x : M ↦ TangentSpace I x) →ₗ[ℝ]
       L2VectorField I M :=
   haveI := I.secondCountableTopology
   haveI := ChartedSpace.secondCountable_of_sigmaCompact H M
-  LpSection.ofCompactlySupported (F := E) (E := fun x : M ↦ TangentSpace I x) (n := ∞) ℝ I 2
-    (riemannianVolume I M)
+  { LpSection.ofCompactlySupported (F := E) (E := fun x : M ↦ TangentSpace I x) (n := ∞) ℝ I 2
+      (riemannianVolume I M) with
+    map_smul' := fun c X ↦ by
+      have h := LpSection.ofCompactlySupported_smul (𝕜 := ℝ) (I := I) (F := E)
+        (E := fun x : M ↦ TangentSpace I x) (n := ∞) (p := 2) (μ := riemannianVolume I M)
+      exact h c X }
 
 variable {I M}
 
@@ -171,57 +177,122 @@ theorem inner_l2ComplexVectorField (G K : L2ComplexVectorField I M) :
 
 /-! ### Gradients of test functions -/
 
-omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [SigmaCompactSpace M]
-  [MeasurableSpace M] [BorelSpace M] in
-/-- The support condition on a compactly supported vector field, for the underlying function. -/
-private theorem hasCompactSupport_val
-    (X : ContMDiffSection.compactlySupported I E ∞ (fun x : M ↦ TangentSpace I x)) :
-    HasCompactSupport (β := E) fun y ↦ X.val y := by
-  have h := ContMDiffSection.mem_compactlySupported.1 X.property
-  rwa [ContMDiffSection.tsupport_def] at h
+/-- The real part of a test function, as a smooth function. -/
+private def reMap (u : LieTestFunction I M) : C^∞⟮I, M; ℝ⟯ :=
+  ⟨fun x ↦ (u x).re, Complex.reCLM.contDiff.comp_contMDiff u.contMDiff⟩
 
-omit [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] in
-/-- The gradient of a compactly supported smooth function, as a compactly supported smooth vector
-field. -/
-private def gradientField (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hfc : HasCompactSupport f) :
-    ContMDiffSection.compactlySupported I E ∞ (fun x : M ↦ TangentSpace I x) :=
-  ⟨⟨fun x ↦ mgradient I f x, contMDiff_mgradient_infty hf⟩, by
-    have h := hfc.mgradient I
-    rwa [ContMDiffSection.mem_compactlySupported, ContMDiffSection.tsupport_def]⟩
+/-- The imaginary part of a test function, as a smooth function. -/
+private def imMap (u : LieTestFunction I M) : C^∞⟮I, M; ℝ⟯ :=
+  ⟨fun x ↦ (u x).im, Complex.imCLM.contDiff.comp_contMDiff u.contMDiff⟩
 
 /-- The gradient of the real part of a test function. -/
 private def reGradientField (u : LieTestFunction I M) :
     ContMDiffSection.compactlySupported I E ∞ (fun x : M ↦ TangentSpace I x) :=
-  gradientField (fun x ↦ (u x).re) (Complex.reCLM.contDiff.comp_contMDiff u.contMDiff)
+  compactlySupportedGradient (reMap u)
     (u.hasCompactSupport.comp_left (g := Complex.re) Complex.zero_re)
 
 /-- The gradient of the imaginary part of a test function. -/
 private def imGradientField (u : LieTestFunction I M) :
     ContMDiffSection.compactlySupported I E ∞ (fun x : M ↦ TangentSpace I x) :=
-  gradientField (fun x ↦ (u x).im) (Complex.imCLM.contDiff.comp_contMDiff u.contMDiff)
+  compactlySupportedGradient (imMap u)
     (u.hasCompactSupport.comp_left (g := Complex.im) Complex.zero_im)
 
-/-- The gradient `∇ Re u + i ∇ Im u` of a test function `u`, in `L²(TM ⊗ ℂ)`. -/
-def testGradient (u : LieTestFunction I M) : L2ComplexVectorField I M :=
-  toLp 2 ⟨vectorFieldToL2 I M (reGradientField u), vectorFieldToL2 I M (imGradientField u)⟩
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [SigmaCompactSpace M]
+  [MeasurableSpace M] [BorelSpace M] in
+private theorem reMap_apply (u : LieTestFunction I M) (x : M) : reMap u x = (u x).re := rfl
 
-/-- The real part of `testGradient u` is the gradient of the real part of `u`. -/
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [SigmaCompactSpace M]
+  [MeasurableSpace M] [BorelSpace M] in
+private theorem imMap_apply (u : LieTestFunction I M) (x : M) : imMap u x = (u x).im := rfl
+
+omit [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] in
+private theorem coe_reGradientField (u : LieTestFunction I M) :
+    (reGradientField u : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯) = smoothGradient I M (reMap u) :=
+  coe_compactlySupportedGradient _ _
+
+omit [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] in
+private theorem coe_imGradientField (u : LieTestFunction I M) :
+    (imGradientField u : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯) = smoothGradient I M (imMap u) :=
+  coe_compactlySupportedGradient _ _
+
+omit [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] in
+private theorem reGradientField_apply (u : LieTestFunction I M) (x : M) :
+    (reGradientField u).val x = mgradient I (fun y ↦ (u y).re) x :=
+  compactlySupportedGradient_apply _ _ x
+
+omit [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] in
+private theorem imGradientField_apply (u : LieTestFunction I M) (x : M) :
+    (imGradientField u).val x = mgradient I (fun y ↦ (u y).im) x :=
+  compactlySupportedGradient_apply _ _ x
+
+omit [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] in
+private theorem reGradientField_add (u v : LieTestFunction I M) :
+    reGradientField (u + v) = reGradientField u + reGradientField v := by
+  have h : reMap (u + v) = reMap u + reMap v := ContMDiffMap.ext fun x ↦ by simp [reMap_apply]
+  refine Subtype.ext ?_
+  rw [Submodule.coe_add, coe_reGradientField, coe_reGradientField, coe_reGradientField, h, map_add]
+
+omit [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] in
+private theorem imGradientField_add (u v : LieTestFunction I M) :
+    imGradientField (u + v) = imGradientField u + imGradientField v := by
+  have h : imMap (u + v) = imMap u + imMap v := ContMDiffMap.ext fun x ↦ by simp [imMap_apply]
+  refine Subtype.ext ?_
+  rw [Submodule.coe_add, coe_imGradientField, coe_imGradientField, coe_imGradientField, h, map_add]
+
+omit [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] in
+private theorem reGradientField_smul (c : ℂ) (u : LieTestFunction I M) :
+    reGradientField (c • u) = c.re • reGradientField u - c.im • imGradientField u := by
+  have h : reMap (c • u) = c.re • reMap u - c.im • imMap u :=
+    ContMDiffMap.ext fun x ↦ by simp [reMap_apply, imMap_apply]
+  refine Subtype.ext ?_
+  rw [Submodule.coe_sub, Submodule.coe_smul, Submodule.coe_smul, coe_reGradientField,
+    coe_reGradientField, coe_imGradientField, h, map_sub, map_smul, map_smul]
+
+omit [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] in
+private theorem imGradientField_smul (c : ℂ) (u : LieTestFunction I M) :
+    imGradientField (c • u) = c.re • imGradientField u + c.im • reGradientField u := by
+  have h : imMap (c • u) = c.re • imMap u + c.im • reMap u :=
+    ContMDiffMap.ext fun x ↦ by simp [reMap_apply, imMap_apply]
+  refine Subtype.ext ?_
+  rw [Submodule.coe_add, Submodule.coe_smul, Submodule.coe_smul, coe_imGradientField,
+    coe_imGradientField, coe_reGradientField, h, map_add, map_smul, map_smul]
+
+variable (I M) in
+/-- The gradient `∇ Re u + i ∇ Im u` of a test function `u`, in `L²(TM ⊗ ℂ)`, as a complex-linear
+map. -/
+def testGradient : LieTestFunction I M →ₗ[ℂ] L2ComplexVectorField I M where
+  toFun u :=
+    toLp 2 ⟨vectorFieldToL2 I M (reGradientField u), vectorFieldToL2 I M (imGradientField u)⟩
+  map_add' u v := by
+    refine ofLp_injective 2 (Complexification.ext ?_ ?_)
+    · simp [reGradientField_add]
+    · simp [imGradientField_add]
+  map_smul' c u := by
+    refine ofLp_injective 2 (Complexification.ext ?_ ?_)
+    · simp [reGradientField_smul]
+    · simp [imGradientField_smul, add_comm]
+
+/-- The real part of `testGradient I M u` is the gradient of the real part of `u`. -/
 theorem coeFn_re_testGradient (u : LieTestFunction I M) :
     ∀ᵐ x ∂riemannianVolume I M,
-      (testGradient u).ofLp.re x = mgradient I (fun y ↦ (u y).re) x :=
-  coeFn_vectorFieldToL2 (reGradientField u)
+      (testGradient I M u).ofLp.re x = mgradient I (fun y ↦ (u y).re) x :=
+  (coeFn_vectorFieldToL2 (reGradientField u)).mono fun x hx ↦
+    hx.trans (reGradientField_apply u x)
 
-/-- The imaginary part of `testGradient u` is the gradient of the imaginary part of `u`. -/
+/-- The imaginary part of `testGradient I M u` is the gradient of the imaginary part of `u`. -/
 theorem coeFn_im_testGradient (u : LieTestFunction I M) :
     ∀ᵐ x ∂riemannianVolume I M,
-      (testGradient u).ofLp.im x = mgradient I (fun y ↦ (u y).im) x :=
-  coeFn_vectorFieldToL2 (imGradientField u)
+      (testGradient I M u).ofLp.im x = mgradient I (fun y ↦ (u y).im) x :=
+  (coeFn_vectorFieldToL2 (imGradientField u)).mono fun x hx ↦
+    hx.trans (imGradientField_apply u x)
 
 /-- The `L²` inner product of the gradients of two test functions is the Dirichlet form
 `∫ ⟨du, dv⟩_g dV`. -/
 theorem inner_testGradient (u v : LieTestFunction I M) :
-    ⟪testGradient u, testGradient v⟫_ℂ = ∫ x, gradientPairing I u v x ∂riemannianVolume I M := by
+    ⟪testGradient I M u, testGradient I M v⟫_ℂ =
+      ∫ x, gradientPairing I u v x ∂riemannianVolume I M := by
   rw [inner_l2ComplexVectorField]
   refine integral_congr_ae ?_
   filter_upwards [coeFn_re_testGradient u, coeFn_im_testGradient u, coeFn_re_testGradient v,
@@ -236,7 +307,8 @@ def testDivergence
     LieTestFunction I M :=
   ⟨fun x ↦ (divergence I (fun y ↦ X.val y) x : ℂ),
     Complex.ofRealCLM.contDiff.comp_contMDiff X.val.contMDiff_divergence,
-    ((hasCompactSupport_val X).divergence I).comp_left (g := ((↑) : ℝ → ℂ)) Complex.ofReal_zero⟩
+    ((ContMDiffSection.hasCompactSupport_of_mem_compactlySupported X.property).divergence
+      I).comp_left (g := ((↑) : ℝ → ℂ)) Complex.ofReal_zero⟩
 
 omit [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 /-- `testDivergence X` is the divergence of `X`. -/
@@ -350,7 +422,8 @@ theorem mem_graph_weakGradient_of_contMDiff [I.Boundaryless] {u : M → ℂ}
   intro X
   have hure : ContMDiff I 𝓘(ℝ) 1 fun y ↦ (u y).re := Complex.reCLM.contDiff.comp_contMDiff hu
   have huim : ContMDiff I 𝓘(ℝ) 1 fun y ↦ (u y).im := Complex.imCLM.contDiff.comp_contMDiff hu
-  have hXc : HasCompactSupport (β := E) fun y ↦ X.val y := hasCompactSupport_val X
+  have hXc : HasCompactSupport (β := E) fun y ↦ X.val y :=
+    ContMDiffSection.hasCompactSupport_of_mem_compactlySupported X.property
   have hX : ContMDiff I I.tangent 1 fun x ↦ (⟨x, X.val x⟩ : TangentBundle I M) :=
     X.val.contMDiff.of_le (by simp)
   -- The divergence theorem for a real function `w` and a field `W` equal to `∇w` almost everywhere.
@@ -400,11 +473,11 @@ theorem const_mem_graph_weakGradient [I.Boundaryless] [IsFiniteMeasure (riemanni
 /-- **Green's formula against a test function**: `⟪∇φ, ∇u⟫ = ⟪Δφ, u⟫` for a test function `φ` and
 `u` with a square-integrable weak gradient, where `Δ = -div grad`. -/
 theorem inner_testGradient_weakGradient (φ : LieTestFunction I M) (u : (weakGradient I M).domain) :
-    ⟪testGradient φ, weakGradient I M u⟫_ℂ =
+    ⟪testGradient I M φ, weakGradient I M u⟫_ℂ =
       ⟪LieTestFunction.toL2 (riemannianVolume I M) (testNegLaplacian I M φ),
         (u : Lp ℂ 2 (riemannianVolume I M))⟫_ℂ := by
   have h := mem_graph_weakGradient_iff.1 ((weakGradient I M).mem_graph u)
-  have hgrad : testGradient φ =
+  have hgrad : testGradient I M φ =
       toLp 2 (Complexification.ofReal (vectorFieldToL2 I M (reGradientField φ))) +
         Complex.I • toLp 2 (Complexification.ofReal (vectorFieldToL2 I M (imGradientField φ))) := by
     refine ofLp_injective 2 (Complexification.ext ?_ ?_) <;> simp [testGradient]
@@ -412,17 +485,19 @@ theorem inner_testGradient_weakGradient (φ : LieTestFunction I M) (u : (weakGra
       -(testDivergence (reGradientField φ) + Complex.I • testDivergence (imGradientField φ)) := by
     refine LieTestFunction.ext fun x ↦ ?_
     have hre : divergence I (fun y ↦ (reGradientField φ).val y) x =
-        laplaceBeltrami I (fun y ↦ (φ y).re) x := (laplaceBeltrami_def I _ x).symm
+        laplaceBeltrami I (fun y ↦ (φ y).re) x := by
+      rw [funext (reGradientField_apply φ), laplaceBeltrami_def]
     have him : divergence I (fun y ↦ (imGradientField φ).val y) x =
-        laplaceBeltrami I (fun y ↦ (φ y).im) x := (laplaceBeltrami_def I _ x).symm
+        laplaceBeltrami I (fun y ↦ (φ y).im) x := by
+      rw [funext (imGradientField_apply φ), laplaceBeltrami_def]
     have h : (-(testDivergence (reGradientField φ) +
         Complex.I • testDivergence (imGradientField φ)) : LieTestFunction I M) x =
           -(testDivergence (reGradientField φ) x +
             Complex.I * testDivergence (imGradientField φ) x) := by simp
     rw [h, coe_testNegLaplacian, complexNegLaplacian_def, testDivergence_apply,
       testDivergence_apply, hre, him]
-  rw [hgrad, hlap, map_neg, map_add, map_smul, inner_neg_left, inner_add_left, inner_add_left,
-    inner_smul_left, inner_smul_left, h, h]
+  rw [hgrad, hlap]
+  simp only [map_neg, map_add, map_smul, inner_neg_left, inner_add_left, inner_smul_left, h]
   ring
 
 variable [I.Boundaryless]
@@ -430,7 +505,8 @@ variable [I.Boundaryless]
 /-- The pair of the class of a test function and its gradient lies on the graph of the weak
 gradient. -/
 theorem toL2_testGradient_mem_graph_weakGradient (u : LieTestFunction I M) :
-    (LieTestFunction.toL2 (riemannianVolume I M) u, testGradient u) ∈ (weakGradient I M).graph :=
+    (LieTestFunction.toL2 (riemannianVolume I M) u, testGradient I M u) ∈
+      (weakGradient I M).graph :=
   mem_graph_weakGradient_of_contMDiff (u.contMDiff.of_le (by simp))
     (LieTestFunction.coeFn_toL2 _ u) (coeFn_re_testGradient u) (coeFn_im_testGradient u)
 
@@ -443,7 +519,7 @@ theorem toL2_mem_domain_weakGradient (u : LieTestFunction I M) :
 @[simp]
 theorem weakGradient_toL2 (u : LieTestFunction I M)
     (hu : LieTestFunction.toL2 (riemannianVolume I M) u ∈ (weakGradient I M).domain) :
-    weakGradient I M ⟨LieTestFunction.toL2 (riemannianVolume I M) u, hu⟩ = testGradient u :=
+    weakGradient I M ⟨LieTestFunction.toL2 (riemannianVolume I M) u, hu⟩ = testGradient I M u :=
   (weakGradient I M).mem_graph_snd_inj (LinearPMap.mem_graph _ _)
     (toL2_testGradient_mem_graph_weakGradient u) rfl
 

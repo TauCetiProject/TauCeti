@@ -16,8 +16,8 @@ Let `S` be a densely defined symmetric operator with lower bound `γ` on a Hilbe
 
 * The domain of `S_F` is the intersection of the form domain of `S` with the domain of the adjoint
   `S†`, and `S_F` acts there as `S†`
-  (`LinearPMap.mem_graph_friedrichsExtension_iff_mem_graph_adjoint`,
-  `LinearPMap.mem_domain_friedrichsExtension_iff_mem_domain_adjoint`).
+  (`LinearPMap.mem_graph_friedrichsExtension_iff_mem_domain_closedForm_and_mem_graph_adjoint`,
+  `LinearPMap.mem_domain_friedrichsExtension_iff_mem_domain_closedForm_and_mem_domain_adjoint`).
 * Suppose that `⟪S x, y⟫ = ⟪T x, T y⟫ + γ ⟪x, y⟫` for a closed operator `T : E → F` with core the
   domain of `S`; for instance `S = -div grad` on test functions and `T` the closure of `grad` on
   test functions. Then the closure of the form of `S` is the form `⟪T x, T y⟫ + γ ⟪x, y⟫` on the
@@ -44,7 +44,7 @@ variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSp
 /-- **The Friedrichs extension is the adjoint on the form domain.** A pair `(x, h)` lies on the
 graph of the Friedrichs extension of `S` exactly when `x` lies in the form domain of `S` and
 `(x, h)` lies on the graph of `S†`. -/
-theorem mem_graph_friedrichsExtension_iff_mem_graph_adjoint
+theorem mem_graph_friedrichsExtension_iff_mem_domain_closedForm_and_mem_graph_adjoint
     (hdense : Dense (S.domain : Set E)) {x h : E} :
     (x, h) ∈ (friedrichsExtension hS hdense).graph ↔
       x ∈ (friedrichsClosedForm hS).domain ∧ (x, h) ∈ S.adjoint.graph := by
@@ -59,19 +59,18 @@ theorem mem_graph_friedrichsExtension_iff_mem_graph_adjoint
     refine (denseRange_toFriedrichsSpace hS).induction_on v
       (isClosed_eq (by fun_prop) (by fun_prop)) fun y ↦ ?_
     obtain ⟨z, hz, hzh⟩ := S.adjoint.mem_graph_iff.1 hadj
-    dsimp only at hz hzh
+    simp only [ContinuousLinearMap.coe_coe] at hz hzh
     rw [friedrichsForm_toFriedrichsSpace_right, friedrichsInclusion_toFriedrichsSpace, ← hzh,
       adjoint_isFormalAdjoint hdense z y, hz]
-    rfl
 
 /-- **The domain of the Friedrichs extension** is the intersection of the form domain of `S` with
 the domain of `S†`. -/
-theorem mem_domain_friedrichsExtension_iff_mem_domain_adjoint
+theorem mem_domain_friedrichsExtension_iff_mem_domain_closedForm_and_mem_domain_adjoint
     (hdense : Dense (S.domain : Set E)) {x : E} :
     x ∈ (friedrichsExtension hS hdense).domain ↔
       x ∈ (friedrichsClosedForm hS).domain ∧ x ∈ S.adjoint.domain := by
-  simp only [mem_domain_iff, mem_graph_friedrichsExtension_iff_mem_graph_adjoint,
-    exists_and_left]
+  simp only [mem_domain_iff, exists_and_left,
+    mem_graph_friedrichsExtension_iff_mem_domain_closedForm_and_mem_graph_adjoint]
 
 section Factorization
 

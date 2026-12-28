@@ -50,8 +50,9 @@ of bounded Fredholm operators applies. The bounded operator has the same range a
 * `LinearPMap.IsClosed.hasCore_of_denseRange_toGraphSpace`: a submodule of a closed
   operator's domain with dense graph-space image is a core; conversely, the graph vectors of a
   core are dense in the graph space (`LinearPMap.HasCore.denseRange_toGraphSpace`).
-* `LinearPMap.IsClosable.mem_closure_range_toGraphSpace_iff`: the closure in the graph space of the
-  graph vectors over a submodule `S` is the domain of the closure of `f` restricted to `S`.
+* `LinearPMap.IsClosable.mem_closure_range_toGraphSpace_iff`: an element of the graph space lies in
+  the closure of the graph vectors over a submodule `S` exactly when its first coordinate lies in
+  the domain of the closure of `f` restricted to `S`.
 * `LinearPMap.graphFst` and `LinearPMap.graphSnd`: the inclusion of the graph space into `E` and
   the operator `f` itself, as continuous linear maps of norm at most one.
 * `LinearPMap.isClosed_graphSpace_iff`: the graph space is closed exactly when `f` is.
@@ -420,17 +421,18 @@ theorem IsClosable.mem_closure_range_toGraphSpace_iff {T : E →ₗ.[𝕜] F} (h
         WithLp.homeomorphProd 2 E F ⁻¹' (T.domRestrict S).graph := by
     ext w
     simp only [Set.mem_image, Set.mem_range, exists_exists_eq_and, coe_toGraphSpace,
-      Set.mem_preimage, SetLike.mem_coe, mem_graph_iff']
+      Set.mem_preimage, SetLike.mem_coe, mem_graph_iff', ← Homeomorph.coe_toEquiv,
+      WithLp.toEquiv_homeomorphProd, WithLp.equiv_apply]
     constructor
     · rintro ⟨x, rfl⟩
+      rw [WithLp.ofLp_toLp]
       exact ⟨⟨x, Submodule.mem_inf.2 ⟨x.property, hS x.property⟩⟩,
-        Prod.ext rfl (domRestrict_apply rfl)⟩
+        congrArg (Prod.mk (x : E)) (domRestrict_apply rfl)⟩
     · rintro ⟨x, hx⟩
       have hTx : T.domRestrict S x = T ⟨x, (Submodule.mem_inf.1 x.property).2⟩ :=
         domRestrict_apply rfl
-      refine ⟨⟨x, (Submodule.mem_inf.1 x.property).1⟩,
-        (WithLp.homeomorphProd 2 E F).injective (Eq.trans ?_ hx)⟩
-      exact Prod.ext rfl hTx.symm
+      refine ⟨⟨x, (Submodule.mem_inf.1 x.property).1⟩, WithLp.ofLp_injective 2 ?_⟩
+      rw [WithLp.ofLp_toLp, ← hx, hTx]
   rw [closure_subtype, himage, ← (WithLp.homeomorphProd 2 E F).preimage_closure,
     Set.mem_preimage, ← Submodule.topologicalClosure_coe, hTS.graph_closure_eq_closure_graph,
     SetLike.mem_coe, graphFst_apply]

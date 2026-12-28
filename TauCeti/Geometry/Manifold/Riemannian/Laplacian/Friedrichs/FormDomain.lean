@@ -12,7 +12,6 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.Squa
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Friedrichs.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.WeakGradient.Sobolev
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Friedrichs.Factorization
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.SubmoduleAdjoint
 
 /-!
 # The form domain and the domain of the Friedrichs Laplacian
@@ -27,7 +26,8 @@ closure of `⟪Δ₀ u, v⟫` on test functions
 (`TauCeti.Manifold.friedrichsClosedForm_initialNegLaplacian_eq_energyFormZero`). Hence
 
 * `dom Δ_F = H¹₀(M) ∩ dom Δ₀†`, where `Δ₀†` is the maximal Laplacian, and `Δ_F` acts as `Δ₀†`
-  (`TauCeti.Manifold.domain_friedrichsNegLaplacian`);
+  (`TauCeti.Manifold.domain_friedrichsNegLaplacian`,
+  `TauCeti.Manifold.mem_graph_friedrichsNegLaplacian_iff`);
 * `⟪Δ_F u, v⟫ = ⟪∇u, ∇v⟫` for `u ∈ dom Δ_F` and `v ∈ H¹₀(M)`
   (`TauCeti.Manifold.inner_friedrichsNegLaplacian`);
 * `Δ_F = D†D` for the minimal gradient `D`
@@ -88,6 +88,7 @@ theorem domain_energyFormZero : (energyFormZero I M).domain = (minimalGradient I
 variable {I M}
 
 /-- The energy form on `H¹(M)` is `⟪∇u, ∇v⟫`. -/
+@[simp]
 theorem energyForm_form_apply (u v : (energyForm I M).domain) :
     (energyForm I M).form u v =
       ⟪weakGradient I M ⟨u, (domain_energyForm I M).le u.property⟩,
@@ -95,6 +96,7 @@ theorem energyForm_form_apply (u v : (energyForm I M).domain) :
   simpa using SemiboundedForm.form_eq_of_eq_ofLinearPMap (q := energyForm I M) rfl u v _ _
 
 /-- The energy form on `H¹₀(M)` is `⟪∇u, ∇v⟫`. -/
+@[simp]
 theorem energyFormZero_form_apply (u v : (energyFormZero I M).domain) :
     (energyFormZero I M).form u v =
       ⟪minimalGradient I M ⟨u, (domain_energyFormZero I M).le u.property⟩,
@@ -190,7 +192,7 @@ theorem mem_graph_friedrichsNegLaplacian_iff {u f : Lp ℂ 2 (riemannianVolume I
     (u, f) ∈ (friedrichsNegLaplacian I M).graph ↔
       u ∈ (minimalGradient I M).domain ∧ (u, f) ∈ (initialNegLaplacian I M)†.graph := by
   rw [friedrichsNegLaplacian_eq_friedrichsExtension,
-    LinearPMap.mem_graph_friedrichsExtension_iff_mem_graph_adjoint,
+    LinearPMap.mem_graph_friedrichsExtension_iff_mem_domain_closedForm_and_mem_graph_adjoint,
     friedrichsClosedForm_initialNegLaplacian_eq_energyFormZero, domain_energyFormZero]
 
 variable (I M) in
@@ -250,24 +252,10 @@ theorem norm_sqrtPosPart_friedrichsNegLaplacian (u : (minimalGradient I M).domai
 
 /-- **`H¹₀(M) = H¹(M)` when the Laplacian is essentially self-adjoint** on test functions. -/
 theorem complexSobolevH1Zero_eq_top_of_isSelfAdjoint_closure
-    (h : IsSelfAdjoint (initialNegLaplacian I M).closure) : complexSobolevH1Zero I M = ⊤ := by
-  refine complexSobolevH1Zero_eq_top_of_deficiencySubspace_eq_bot ((Submodule.eq_bot_iff _).2 ?_)
-  intro w hw
-  obtain ⟨hw', hval⟩ :=
-    (LinearPMap.mem_deficiencySubspace_iff_adjoint dense_domain_initialNegLaplacian).1 hw
-  -- The maximal Laplacian is the adjoint of the closure, hence the closure.
-  have hadj : (initialNegLaplacian I M)† ≤ friedrichsNegLaplacian I M := by
-    have hc := LinearPMap.adjoint_isClosed (dense_domain_initialNegLaplacian (I := I) (M := M))
-    have h' := LinearPMap.adjoint_adjoint_eq_closure hc.isClosable
-      (dense_domain_initialNegLaplacian.mono initialNegLaplacian_le_adjoint.1)
-    rw [LinearPMap.adjoint_adjoint_eq_closure isClosable_initialNegLaplacian
-      dense_domain_initialNegLaplacian, LinearPMap.isSelfAdjoint_def.1 h, hc.closure_eq] at h'
-    rw [friedrichsNegLaplacian_eq_closure h, h']
-  -- The Friedrichs Laplacian is nonnegative and maps `w` to `-w`.
-  have h0 := re_inner_friedrichsNegLaplacian_self_nonneg ⟨w, hadj.1 hw'⟩
-  rw [← hadj.2 (x := ⟨w, hw'⟩) rfl, hval, inner_smul_right, RCLike.re_to_complex,
-    Complex.re_ofReal_mul, ← RCLike.re_to_complex, inner_self_eq_norm_sq] at h0
-  exact norm_eq_zero.1 (by nlinarith [norm_nonneg w])
+    (h : IsSelfAdjoint (initialNegLaplacian I M).closure) : complexSobolevH1Zero I M = ⊤ :=
+  complexSobolevH1Zero_eq_top_of_deficiencySubspace_eq_bot
+    (isSymmetricBoundedBelow_initialNegLaplacian.deficiencySubspace_eq_bot_of_isSelfAdjoint_closure
+      h neg_one_lt_zero)
 
 /-- **If `H¹₀(M) = H¹(M)`, then `dom Δ_F = {u ∈ H¹(M) | Δu ∈ L²}`**, with `Δu` in the weak sense. -/
 theorem domain_friedrichsNegLaplacian_of_eq_top (h : complexSobolevH1Zero I M = ⊤) :

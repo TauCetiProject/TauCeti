@@ -32,6 +32,8 @@ As a consequence, the adjoint of a closable partial linear map has dense domain.
   operator.
 * `LinearPMap.adjoint_adjoint`, `LinearPMap.adjoint_adjoint_apply`: `T†† = T` for a closed
   densely defined operator.
+* `LinearPMap.adjoint_eq_closure_of_isSelfAdjoint_closure`: the adjoint of an essentially
+  self-adjoint operator is its closure.
 
 ## Provenance
 
@@ -180,6 +182,15 @@ map `T` between Hilbert spaces, `T†† = T`. -/
 theorem adjoint_adjoint {T : E →ₗ.[𝕜] F} (hT : T.IsClosed) (hd : Dense (T.domain : Set E)) :
     T.adjoint.adjoint = T :=
   (adjoint_adjoint_eq_closure hT.isClosable hd).trans hT.closure_eq
+
+/-- **The adjoint of an essentially self-adjoint operator is its closure.** If the closure of `T` is
+self-adjoint, then `T† = closure T`. -/
+theorem adjoint_eq_closure_of_isSelfAdjoint_closure {T : E →ₗ.[𝕜] E}
+    (h : IsSelfAdjoint T.closure) : T.adjoint = T.closure := by
+  have hT : T.IsClosable := h.isClosed.isClosable.leIsClosable T.le_closure
+  have hd : Dense (T.domain : Set E) := T.closureHasCore.dense h.dense_domain
+  rw [← adjoint_adjoint (adjoint_isClosed hd) (dense_adjoint_domain hT),
+    adjoint_adjoint_eq_closure hT hd, isSelfAdjoint_def.1 h]
 
 /-- For a closed densely defined `T`, the double adjoint `T††` evaluates as `T` on `dom T`. -/
 theorem adjoint_adjoint_apply {T : E →ₗ.[𝕜] F} (hT : T.IsClosed) (hd : Dense (T.domain : Set E))

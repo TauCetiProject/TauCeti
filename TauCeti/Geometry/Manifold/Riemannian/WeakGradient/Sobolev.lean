@@ -14,7 +14,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.WeakGradient.Basic
 
 Let `M` be a smooth Riemannian manifold without boundary, Hausdorff and σ-compact, compact or not
 and complete or not. The Sobolev space `H¹(M)` consists of the `u ∈ L²(M; ℂ)` with
-square-integrable weak gradient, with the norm `‖u‖² + ‖∇u‖²`. It is defined here as the graph space
+square-integrable weak gradient, with the squared norm `‖u‖² + ‖∇u‖²`. It is defined here as the
+graph space
 `TauCeti.Manifold.ComplexSobolevH1 I M` of the closed operator `TauCeti.Manifold.weakGradient I M`:
 its elements are the pairs `(u, ∇u)`, and `u` is recovered by the injection
 `(weakGradient I M).graphFst`. It is a Hilbert space.
@@ -127,7 +128,8 @@ theorem toL2_mem_domain_minimalGradient (u : LieTestFunction I M) :
 @[simp]
 theorem minimalGradient_toL2 (u : LieTestFunction I M)
     (hu : LieTestFunction.toL2 (riemannianVolume I M) u ∈ (minimalGradient I M).domain) :
-    minimalGradient I M ⟨LieTestFunction.toL2 (riemannianVolume I M) u, hu⟩ = testGradient u := by
+    minimalGradient I M ⟨LieTestFunction.toL2 (riemannianVolume I M) u, hu⟩ =
+      testGradient I M u := by
   rw [minimalGradient_apply_eq_weakGradient, weakGradient_toL2]
 
 end Boundaryless
@@ -136,13 +138,13 @@ end Boundaryless
 
 variable (I M) in
 /-- **The Sobolev space `H¹(M)`** of complex functions on a Riemannian manifold: the pairs `(u, ∇u)`
-with `u ∈ L²(M; ℂ)` and `∇u` its square-integrable weak gradient, with the norm
+with `u ∈ L²(M; ℂ)` and `∇u` its square-integrable weak gradient, with the squared norm
 `‖u‖² + ‖∇u‖²`. The function `u` is the image under the injection `(weakGradient I M).graphFst`,
 and `∇u` the image under `(weakGradient I M).graphSnd`. -/
 abbrev ComplexSobolevH1 : Type _ := (weakGradient I M).graphSpace
 
 omit [T2Space M] in
-/-- The norm of `H¹(M)`: `‖u‖² + ‖∇u‖²`. -/
+/-- The squared norm of `H¹(M)` is `‖u‖² + ‖∇u‖²`. -/
 theorem norm_sq_complexSobolevH1 (u : ComplexSobolevH1 I M) :
     ‖u‖ ^ 2 = ‖(weakGradient I M).graphFst u‖ ^ 2 + ‖(weakGradient I M).graphSnd u‖ ^ 2 := by
   simpa using (weakGradient I M).norm_graphSpace_sq u
@@ -166,16 +168,25 @@ theorem testToComplexSobolevH1_apply (φ : LieTestFunction I M) :
       (weakGradient I M).toGraphSpace ⟨_, toL2_mem_domain_weakGradient φ⟩ :=
   (rfl)
 
+/-- A test function `φ`, as an element of `H¹(M)`, is the pair `(φ, ∇φ)`. With
+`LinearPMap.graphFst_apply` and `LinearPMap.graphSnd_apply`, `simp` computes both parts. -/
+@[simp]
+theorem coe_testToComplexSobolevH1 (φ : LieTestFunction I M) :
+    (testToComplexSobolevH1 I M φ :
+      WithLp 2 (Lp ℂ 2 (riemannianVolume I M) × L2ComplexVectorField I M)) =
+        WithLp.toLp 2 (LieTestFunction.toL2 (riemannianVolume I M) φ, testGradient I M φ) := by
+  rw [testToComplexSobolevH1_apply, LinearPMap.coe_toGraphSpace, weakGradient_toL2]
+
 /-- The function underlying a test function in `H¹(M)`. -/
 theorem graphFst_testToComplexSobolevH1 (φ : LieTestFunction I M) :
     (weakGradient I M).graphFst (testToComplexSobolevH1 I M φ) =
       LieTestFunction.toL2 (riemannianVolume I M) φ := by
-  rw [testToComplexSobolevH1_apply, LinearPMap.graphFst_toGraphSpace]
+  simp
 
 /-- The gradient of a test function in `H¹(M)`. -/
 theorem graphSnd_testToComplexSobolevH1 (φ : LieTestFunction I M) :
-    (weakGradient I M).graphSnd (testToComplexSobolevH1 I M φ) = testGradient φ := by
-  rw [testToComplexSobolevH1_apply, LinearPMap.graphSnd_toGraphSpace, weakGradient_toL2]
+    (weakGradient I M).graphSnd (testToComplexSobolevH1 I M φ) = testGradient I M φ := by
+  simp
 
 variable (I M) in
 /-- **The Sobolev space `H¹₀(M)`**: the closure of the test functions `C_c^∞(M)` in `H¹(M)`. -/
