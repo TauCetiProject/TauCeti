@@ -179,8 +179,9 @@ structure IsRSKGrowth (σ : Equiv.Perm (Fin n)) (G : ℕ → ℕ → YoungDiagra
   /-- If the two middle corners of a square differ, the upper right corner is their union. -/
   eq_sup : ∀ i k : Fin n, G (i + 1) k ≠ G i (k + 1) →
     G (i + 1) (k + 1) = G (i + 1) k ⊔ G i (k + 1)
-  /-- If the two middle corners of a square agree and arise from the lower left corner by adding a
-  cell, the upper right corner arises from them by adding a cell in the next row. -/
+  /-- If the two middle corners of a square agree and differ from the lower left corner, they arise
+  from it by adding a cell, and the upper right corner arises from them by adding a cell in the next
+  row. -/
   exists_eq_addCell : ∀ i k : Fin n, G (i + 1) k = G i (k + 1) → G (i + 1) k ≠ G i k →
     ∃ c c' : ℕ × ℕ, (G i k).IsAddable c ∧ G (i + 1) k = (G i k).addCell c ∧
       (G (i + 1) k).IsAddable c' ∧ c'.1 = c.1 + 1 ∧
