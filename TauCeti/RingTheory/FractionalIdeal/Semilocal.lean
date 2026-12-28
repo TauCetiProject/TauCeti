@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.FractionalIdeal.Basic
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 public import TauCeti.RingTheory.Localization.AtPrime.FractionRing
 import TauCeti.Algebra.Module.Submodule.LocalGlobal
+import TauCeti.RingTheory.Localization.Defs
 
 /-!
 # Intersecting local fractional ideals over a semilocal domain
@@ -39,17 +40,12 @@ theorem TauCeti.isFractional_iInf_restrictScalars {R K : Type*} [CommRing R] [Is
   have hden (m : MaximalSpectrum R) : ∃ d ∈ R⁰, ∀ x ∈ I m,
       IsLocalization.IsInteger (Localization.AtPrime m.asIdeal) (d • x) := by
     obtain ⟨a, ha, h⟩ := (I m).isFractional
-    obtain ⟨s, d, hd⟩ := IsLocalization.exists_integer_multiple m.asIdeal.primeCompl a
-    rw [Algebra.smul_def] at hd
-    refine ⟨d, ?_, fun x hx ↦ ?_⟩
-    · rw [mem_nonZeroDivisors_iff_ne_zero]
-      intro e
-      rw [e, map_zero] at hd
-      exact nonZeroDivisors.ne_zero ha
-        ((IsLocalization.map_units (Localization.AtPrime m.asIdeal) s).mul_right_eq_zero.mp hd.symm)
-    · rw [← IsScalarTower.algebraMap_smul (Localization.AtPrime m.asIdeal) d x, hd,
-        mul_smul]
-      exact IsLocalization.isInteger_smul (h x hx)
+    refine ⟨(IsLocalization.sec m.asIdeal.primeCompl a).1,
+      mem_nonZeroDivisors_iff_ne_zero.mpr
+        (IsLocalization.sec_fst_ne_zero (nonZeroDivisors.ne_zero ha)), fun x hx ↦ ?_⟩
+    rw [← IsScalarTower.algebraMap_smul (Localization.AtPrime m.asIdeal),
+      IsLocalization.sec_spec', mul_smul]
+    exact IsLocalization.isInteger_smul (h x hx)
   choose d hd h using hden
   refine ⟨∏ m, d m, prod_mem fun m _ ↦ hd m, fun x hx ↦ ?_⟩
   apply RingHom.mem_rangeS.mpr
@@ -59,11 +55,12 @@ theorem TauCeti.isFractional_iInf_restrictScalars {R K : Type*} [CommRing R] [Is
   obtain ⟨r, hr⟩ := Finset.dvd_prod_of_mem d (Finset.mem_univ m)
   rw [hr, mul_comm, mul_smul]
   rw [Submodule.mem_iInf] at hx
-  obtain ⟨y, hy⟩ := h m x (hx m)
-  obtain ⟨s, b, hb⟩ := IsLocalization.exists_integer_multiple p.primeCompl y
-  refine ⟨s, s.property, ?_⟩
-  rw [smul_comm, ← hy]
+  have hu (s : p.primeCompl) : IsUnit (algebraMap R K s) :=
+    IsLocalization.map_units K (⟨s, p.primeCompl_le_nonZeroDivisors s.property⟩ : R⁰)
+  -- The local algebra map to K is the lift of the base algebra map.
+  obtain ⟨s, b, hb⟩ := (IsLocalization.mem_range_lift_iff (S := Localization.AtPrime p)
+    (g := algebraMap R K) hu (v := d m • x)).mp (h m x (hx m))
+  refine ⟨s, Ideal.mem_primeCompl_iff.mp s.property, ?_⟩
+  rw [smul_comm]
   apply Submodule.smul_mem
-  refine ⟨b, ?_⟩
-  rw [Algebra.linearMap_apply, IsScalarTower.algebraMap_apply R (Localization.AtPrime p) K, hb,
-    Algebra.smul_def, map_mul, ← IsScalarTower.algebraMap_apply, Algebra.smul_def]
+  exact ⟨b, by rw [Algebra.linearMap_apply, Algebra.smul_def, hb]⟩
