@@ -20,6 +20,10 @@ preserves the Kähler form `ω = -i∂∂bar log (1 - ‖x‖²)` of the ball
 (`TauCeti.ComplexUnitBall.kahlerForm`), and hence its Riemannian metric. This makes the unit ball a
 homogeneous Kähler manifold, the ball model of complex hyperbolic space.
 
+Conversely, every holomorphic isometry of the ball is the map of an element of `U(1, q)`: a
+holomorphic isometry is a biholomorphism, and the biholomorphisms of the ball are known
+(`TauCeti.Matrix.indefiniteUnitaryGroup.exists_eqOn_ballMap_of_invOn`).
+
 ## Main definitions
 
 * `TauCeti.ComplexUnitBall.instMulAction`: the action of `U(1, q)` on the ball.
@@ -34,6 +38,10 @@ homogeneous Kähler manifold, the ball model of complex hyperbolic space.
   subtype `Metric.ball 0 1`.
 * `TauCeti.ComplexUnitBall.mpullback_smul_kahlerForm`: the Kähler form is `U(1, q)`-invariant.
 * `TauCeti.ComplexUnitBall.inner_mfderiv_smul`: the metric is `U(1, q)`-invariant.
+* `TauCeti.ComplexUnitBall.exists_unitaryToIsom_eq_iff`: **the holomorphic isometries of the ball
+  are the maps of the elements of `U(1, q)`**, and by
+  `TauCeti.ComplexUnitBall.unitaryToIsom_eq_unitaryToIsom_iff` the element is determined up to a
+  unit scalar. So `PU(1, q)` is the group of holomorphic isometries.
 
 ## References
 
@@ -170,5 +178,85 @@ def unitaryToIsom : indefiniteUnitaryGroup (Fin 1) q ℂ →*
 theorem unitaryToIsom_apply (g : indefiniteUnitaryGroup (Fin 1) q ℂ)
     (x : ComplexUnitBall (EuclideanSpace ℂ q)) : unitaryToIsom g x = g • x := by
   rw [unitaryToIsom, RiemannianIsometry.constSMulHom_apply, RiemannianIsometry.constSMul_apply]
+
+/-! ### Holomorphic isometries -/
+
+section Holomorphic
+
+local notation "𝔼" => EuclideanSpace ℂ q
+local notation "𝔹" => ComplexUnitBall (EuclideanSpace ℂ q)
+
+/-- Two elements of `U(1, q)` give the same isometry of the ball iff they differ by a unit scalar,
+that is, iff they have the same class in `PU(1, q)`. -/
+theorem unitaryToIsom_eq_unitaryToIsom_iff {g h : Matrix.indefiniteUnitaryGroup (Fin 1) q ℂ} :
+    unitaryToIsom g = unitaryToIsom h ↔
+      (g : Matrix.ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ) = h := by
+  rw [← Matrix.indefiniteUnitaryGroup.eqOn_ballMap_ball_iff]
+  refine ⟨fun H w hw ↦ ?_, fun H ↦ RiemannianIsometry.ext fun x ↦ ext ?_⟩
+  · have h := congrArg coe (DFunLike.congr_fun H (mk w (mem_ball_zero_iff.1 hw)))
+    simpa using h
+  · simpa using H (mem_ball_zero_iff.2 x.norm_coe_lt_one)
+
+/-- A map of the ball to itself, read in `𝔼`; its value off the ball is not used. -/
+private def extend (f : 𝔹 → 𝔹) (y : 𝔼) : 𝔼 :=
+  f ((chartAt 𝔼 (0 : 𝔹)).symm y)
+
+omit [DecidableEq q] in
+private theorem extend_coe (f : 𝔹 → 𝔹) (x : 𝔹) : extend f (x : 𝔼) = f x := by
+  rw [extend, chartAt_symm_coe]
+
+omit [DecidableEq q] in
+private theorem differentiableAt_extend {f : 𝔹 → 𝔹} {x : 𝔹}
+    (hf : MDifferentiableAt 𝓘(ℂ, 𝔼) 𝓘(ℂ, 𝔼) f x) : DifferentiableAt ℂ (extend f) x := by
+  have hsymm : MDifferentiableAt 𝓘(ℂ, 𝔼) 𝓘(ℂ, 𝔼) (chartAt 𝔼 (0 : 𝔹)).symm (x : 𝔼) :=
+    mdifferentiableAt_atlas_symm (chart_mem_atlas 𝔼 (0 : 𝔹))
+      (by rw [chartAt_target]; exact mem_ball_zero_iff.2 x.norm_coe_lt_one)
+  rw [← chartAt_symm_coe 0 x] at hf
+  exact (((contMDiff_coe (𝕜 := ℂ) (n := 1) _).mdifferentiableAt one_ne_zero).comp _
+    (hf.comp _ hsymm)).differentiableAt
+
+omit [DecidableEq q] in
+/-- The inverse of a holomorphic isometry is holomorphic. -/
+private theorem mdifferentiable_symm {Φ : Isom 𝓘(ℝ, 𝔼) 𝔹}
+    (hΦ : MDifferentiable 𝓘(ℂ, 𝔼) 𝓘(ℂ, 𝔼) Φ) : MDifferentiable 𝓘(ℂ, 𝔼) 𝓘(ℂ, 𝔼) Φ.symm := by
+  rw [RiemannianIsometry.coe_symm]
+  exact isPseudoholomorphic_ofComplexManifold_iff.1
+    ((isPseudoholomorphic_ofComplexManifold_iff.2 hΦ).diffeomorph_symm (Φ := Φ.toDiffeomorph)
+      (by simp))
+
+/-- **The holomorphic isometries of the ball are the maps of the elements of `U(1, q)`.** Together
+with `TauCeti.ComplexUnitBall.unitaryToIsom_eq_unitaryToIsom_iff` this identifies the group of
+holomorphic isometries of the complex hyperbolic metric with `PU(1, q)`. -/
+theorem exists_unitaryToIsom_eq_iff (Φ : Isom 𝓘(ℝ, 𝔼) 𝔹) :
+    (∃ g : Matrix.indefiniteUnitaryGroup (Fin 1) q ℂ, unitaryToIsom g = Φ) ↔
+      MDifferentiable 𝓘(ℂ, 𝔼) 𝓘(ℂ, 𝔼) Φ := by
+  constructor
+  · rintro ⟨g, rfl⟩
+    rw [show ⇑(unitaryToIsom g) = (g • · : 𝔹 → 𝔹) from funext (unitaryToIsom_apply g)]
+    exact (contMDiff_const_smul (n := 1) g).mdifferentiable one_ne_zero
+  · intro hΦ
+    have hlift {y : 𝔼} (hy : y ∈ Metric.ball (0 : 𝔼) 1) : ∃ z : 𝔹, (z : 𝔼) = y :=
+      ⟨mk y (mem_ball_zero_iff.1 hy), coe_mk _ _⟩
+    have hmaps (f : 𝔹 → 𝔹) : Set.MapsTo (extend f) (Metric.ball 0 1) (Metric.ball 0 1) :=
+      fun y _ ↦ mem_ball_zero_iff.2 (norm_coe_lt_one _)
+    obtain ⟨g, hg⟩ := Matrix.indefiniteUnitaryGroup.exists_eqOn_ballMap_of_invOn
+      (f := extend Φ) (f' := extend Φ.symm)
+      (fun y hy ↦ by
+        obtain ⟨z, rfl⟩ := hlift hy
+        exact (differentiableAt_extend (hΦ z)).differentiableWithinAt)
+      (fun y hy ↦ by
+        obtain ⟨z, rfl⟩ := hlift hy
+        exact (differentiableAt_extend (mdifferentiable_symm hΦ z)).differentiableWithinAt)
+      (hmaps _) (hmaps _)
+      ⟨fun y hy ↦ by
+        obtain ⟨z, rfl⟩ := hlift hy
+        rw [extend_coe, extend_coe, Φ.symm_apply_apply], fun y hy ↦ by
+        obtain ⟨z, rfl⟩ := hlift hy
+        rw [extend_coe, extend_coe, Φ.apply_symm_apply]⟩
+    refine ⟨g, RiemannianIsometry.ext fun x ↦ ext ?_⟩
+    rw [unitaryToIsom_apply, coe_smul, ← extend_coe Φ x]
+    exact (hg (mem_ball_zero_iff.2 x.norm_coe_lt_one)).symm
+
+end Holomorphic
 
 end TauCeti.ComplexUnitBall

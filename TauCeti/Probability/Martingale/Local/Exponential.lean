@@ -47,6 +47,10 @@ the other direction, the integrals of the exponential over an event of the past 
 
 * `MeasureTheory.StronglyAdapted.locally_martingale_cexp`: if `M` and `M ^ 2 - A` are local
   martingales, then `exp (z M - z ^ 2 A / 2)` is a local martingale for every complex `z`.
+* `MeasureTheory.StronglyAdapted.setIntegral_cexp_sub_eq`: if `M` is strongly adapted and
+  `exp (i M + c t / 2)` is a local martingale for a real number `c`, then the integral of
+  `exp (i (M t - M s))` over an event of the past of `s ≤ t` is the measure of the event times
+  `exp (-c (t - s) / 2)`. Here the paths need not be continuous.
 * `MeasureTheory.StronglyAdapted.locally_martingale_of_frequently_exp`: if
   `exp (α M - α ^ 2 A / 2)` is a local martingale for real numbers `α ≠ 0` arbitrarily close to
   zero, then `M` and `M ^ 2 - A` are local martingales. Here `A` need not be monotone.
@@ -520,6 +524,57 @@ theorem locally_martingale_cexp (hM : StronglyAdapted 𝓕 M) (hA : StronglyAdap
   refine (martingale_stopIndicator_comp_iff (X := fun t ω ↦ (M t ω, A t ω))
     (fun x : ℝ × ℝ ↦ Complex.exp (z * x.1 - z ^ 2 / 2 * x.2)) (hτ ⊥)).2 ?_
   rwa [stopIndicator_comp₂ (ρ n) M A Prod.mk rfl]
+
+/-- Let `M` be a strongly adapted real process and `c` a real number. If `exp (i M + c t / 2)` is a
+local martingale, then the integral of `exp (i (M t - M s))` over an event of the past of `s ≤ t` is
+the measure of the event times `exp (-c (t - s) / 2)`. No regularity of the paths is assumed. -/
+theorem setIntegral_cexp_sub_eq (hM : StronglyAdapted 𝓕 M) {c : ℝ}
+    (h : Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕
+      (fun t ω ↦ Complex.exp (M t ω * Complex.I + c / 2 * t)) P)
+    {s t : ℝ≥0} (hst : s ≤ t) {S : Set Ω} (hS : MeasurableSet[𝓕 s] S) :
+    ∫ ω in S, Complex.exp ((M t ω - M s ω : ℝ) * Complex.I) ∂P =
+      P.real S * Complex.exp (-(c / 2 * (t - s))) := by
+  let Z (r : ℝ≥0) (ω : Ω) : ℂ := Complex.exp (M r ω * Complex.I + c / 2 * r)
+  have hnorm (r q : ℝ≥0) (ω : Ω) : ‖Complex.exp (M r ω * Complex.I + c / 2 * q)‖ =
+      Real.exp (c / 2 * q) := by
+    simp [Complex.norm_exp]
+  -- the exponential is bounded on bounded time intervals, hence is a martingale
+  have hZ : Martingale Z 𝓕 P := by
+    refine StronglyAdapted.martingale_of_locally_martingale_of_bounded (fun r ↦ ?_) h
+      fun r ↦ ⟨Real.exp (|c / 2| * r), .of_forall fun ω q hq ↦ ?_⟩
+    · exact (by fun_prop : Continuous fun x : ℝ ↦
+        Complex.exp (x * Complex.I + c / 2 * r)).comp_stronglyMeasurable (hM r)
+    · rw [hnorm]
+      gcongr
+      exact le_abs_self _
+  -- multiply it by a bounded function of the past
+  let f : Ω → ℂ := S.indicator fun ω ↦ Complex.exp (-(M s ω * Complex.I + c / 2 * t))
+  have hf : StronglyMeasurable[𝓕 s] f :=
+    ((by fun_prop : Continuous fun x : ℝ ↦ Complex.exp (-(x * Complex.I + c / 2 * t)))
+      |>.comp_stronglyMeasurable (hM s)).indicator hS
+  have hfZ : Integrable (fun ω ↦ f ω * Z t ω) P := by
+    refine (hZ.integrable t).bdd_mul (c := (Real.exp (c / 2 * t))⁻¹)
+      (hf.mono (𝓕.le s)).aestronglyMeasurable
+      (.of_forall fun ω ↦ (norm_indicator_le_norm_self _ _).trans_eq ?_)
+    rw [Complex.exp_neg, norm_inv, hnorm s t ω]
+  have hpull : ∫ ω, f ω * Z s ω ∂P = ∫ ω, f ω * Z t ω ∂P := by
+    have hce : P[fun ω ↦ f ω * Z t ω | 𝓕 s] =ᵐ[P] fun ω ↦ f ω * Z s ω := by
+      simpa only [ContinuousLinearMap.mul_apply'] using hZ.condExp_bilin_left
+        (ContinuousLinearMap.mul ℝ ℂ) hst hf.aestronglyMeasurable
+          (by simpa only [ContinuousLinearMap.mul_apply'] using hfZ)
+    exact (integral_congr_ae hce).symm.trans (integral_condExp (𝓕.le s))
+  have hmul (r : ℝ≥0) : (fun ω ↦ f ω * Z r ω) = S.indicator fun ω ↦
+      Complex.exp ((M r ω - M s ω : ℝ) * Complex.I - c / 2 * (t - r)) := by
+    ext ω
+    by_cases hω : ω ∈ S
+    · simp only [f, Z, Set.indicator_of_mem hω, ← Complex.exp_add]
+      congr 1
+      push_cast
+      ring
+    · simp [f, hω]
+  have hS' := 𝓕.le s S hS
+  simp only [hmul, integral_indicator hS'] at hpull
+  simpa using hpull.symm
 
 /-- Let `M` and `A` be adapted, almost surely continuous real processes. If the exponential
 `exp (α M - α ^ 2 A / 2)` is a local martingale for real numbers `α ≠ 0` arbitrarily close to zero,

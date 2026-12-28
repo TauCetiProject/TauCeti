@@ -21,12 +21,16 @@ A real combination `a cos x + b sin x` is a single shifted cosine: with `z = a +
 set of `cos` is a union of two cosets of `2πℤ`, so it is countable (`Real.countable_setOf_cos_eq`),
 hence a Lebesgue null set (`Real.volume_setOf_cos_eq`; almost everywhere, `Real.ae_cos_ne`),
 and each level set of `a cos x + b sin x` is countable unless `a = b = 0`
-(`Real.countable_setOf_mul_cos_add_mul_sin_eq`). Since an interval of positive length is
-uncountable, the complement of such a level set, or of a countable union of them, is dense.
+(`Real.countable_setOf_mul_cos_add_mul_sin_eq`). In particular `sin x ≠ c` for almost every `x`
+(`Real.ae_sin_ne`). Since an interval of positive length is uncountable, the complement of such a
+level set, or of a countable union of them, is dense.
 
 This is the form in which a one-parameter family of `2 × 2` matrices such as `θ ↦ R(θ) A`, with
 `R(θ)` a rotation, has trace avoiding a prescribed countable set of values for all but countably
 many parameters.
+
+Unless `a = b = 0`, the function `a cos x + b sin x` has exactly two zeros in `[0, 2π)`
+(`Real.encard_setOf_mul_cos_add_mul_sin_eq_zero`).
 -/
 
 public section
@@ -83,5 +87,52 @@ theorem countable_setOf_mul_cos_add_mul_sin_eq {a b : ℝ} (hab : a ≠ 0 ∨ b 
   rw [mul_cos_add_mul_sin_eq_norm_mul_cos_sub_arg] at hx
   simp only [mem_preimage, mem_ofPred_eq]
   rw [eq_div_iff hz, ← hx, mul_comm]
+
+/-- Almost every `x` has `sin x ≠ c`, since the level set `{x | sin x = c}` is countable. -/
+theorem ae_sin_ne (c : ℝ) : ∀ᵐ x : ℝ, sin x ≠ c := by
+  simpa using (countable_setOf_mul_cos_add_mul_sin_eq (a := 0) (.inr one_ne_zero) c).ae_notMem
+    MeasureTheory.volume
+
+/-- The function `a cos t + b sin t` vanishes at some point of `[0, π)`. -/
+theorem exists_mem_Ico_mul_cos_add_mul_sin_eq_zero (a b : ℝ) :
+    ∃ t ∈ Ico 0 π, a * cos t + b * sin t = 0 := by
+  obtain rfl | ha := eq_or_ne a 0
+  · exact ⟨0, ⟨le_rfl, pi_pos⟩, by simp⟩
+  have hf : ContinuousOn (fun t ↦ a * cos t + b * sin t) (uIcc 0 π) := by fun_prop
+  obtain ⟨t, ht, h0⟩ := intermediate_value_uIcc hf (show (0 : ℝ) ∈ _ by
+    simp [mem_uIcc, le_total])
+  rw [uIcc_of_le pi_pos.le] at ht
+  refine ⟨t, ⟨ht.1, ht.2.lt_of_ne ?_⟩, h0⟩
+  rintro rfl
+  simp [ha] at h0
+
+/-- If `a` and `b` are not both zero, then `a cos t + b sin t` has exactly two zeros in `[0, 2π)`.
+-/
+theorem encard_setOf_mul_cos_add_mul_sin_eq_zero {a b : ℝ} (hab : a ≠ 0 ∨ b ≠ 0) :
+    {t ∈ Ico 0 (2 * π) | a * cos t + b * sin t = 0}.encard = 2 := by
+  obtain ⟨s, ⟨hs0, hsπ⟩, hs⟩ := exists_mem_Ico_mul_cos_add_mul_sin_eq_zero a b
+  have hset : {t ∈ Ico 0 (2 * π) | a * cos t + b * sin t = 0} = {s, s + π} := by
+    ext t
+    simp only [mem_ofPred_eq, mem_Ico, mem_insert_iff, mem_singleton_iff]
+    constructor
+    · rintro ⟨⟨ht0, ht⟩, h⟩
+      -- Two zeros differ by a zero of the sine, because `(a, b) ≠ 0`.
+      have hsin : sin (t - s) = 0 := by
+        rw [sin_sub]
+        rcases hab with ha | hb
+        · exact mul_left_cancel₀ ha (by linear_combination sin t * hs - sin s * h)
+        · exact mul_left_cancel₀ hb (by linear_combination cos s * h - cos t * hs)
+      obtain hts | hts := lt_or_ge (t - s) π
+      · left
+        linarith [(sin_eq_zero_iff_of_lt_of_lt (by linarith) hts).1 hsin]
+      · right
+        have hsin' : sin (t - s - π) = 0 := by rw [sin_sub_pi, hsin, neg_zero]
+        linarith [(sin_eq_zero_iff_of_lt_of_lt (by linarith) (by linarith)).1 hsin']
+    · rintro (rfl | rfl)
+      · exact ⟨⟨hs0, by linarith⟩, hs⟩
+      · refine ⟨⟨by positivity, by linarith⟩, ?_⟩
+        rw [cos_add_pi, sin_add_pi]
+        linear_combination -hs
+  rw [hset, encard_pair (by simp [pi_ne_zero])]
 
 end Real

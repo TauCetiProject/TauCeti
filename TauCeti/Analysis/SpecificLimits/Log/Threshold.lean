@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
@@ -34,6 +37,11 @@ The parameters `n i : ℕ` and `p i : ℝ` run along any filter, and the positio
   `p ≥ 0`, then `n p² → 0` and `p → 0`;
 * `Real.tendsto_atTop_of_tendsto_natCast_mul_sub_log_atBot`: if `n p - log n → -∞` and `p ≥ 0`, then
   `n → ∞`;
+* `TauCeti.Real.tendsto_natCast_mul_exp_neg_nhds_exp_neg`: if `n` is eventually positive and
+  `n p - log n → c`, then `n exp (-n p) → exp (-c)`, where `n` need not tend to `∞`;
+* `TauCeti.Real.isEquivalent_natCast_mul_exp_neg_sub`: if `n → ∞` and `n p - log n → c`, then
+  `n exp (-n p)` exceeds `n (1 - p) ^ (n - 1)` by asymptotically `exp (-c) (log n)² / (2 n)`, so the
+  two have the same limit but differ by more than `log n / n`;
 * `Real.isEquivalent_one_sub_pow_add_sub_one_mul_one_sub_pow`: if `n p - log n → c`, then the
   probability `(1 - p) ^ (n - 1) + (n - 1) p (1 - p) ^ (n - 2)` of at most one success in `n - 1`
   trials is asymptotic to `exp (-c) log n / n`, and
@@ -227,3 +235,86 @@ theorem tendsto_natCast_mul_one_sub_pow_nhds_zero (hp : ∀ᶠ i in l, p i ≤ 1
         exact mul_le_of_le_one_right (Nat.cast_nonneg _) hi
 
 end Real
+
+namespace TauCeti.Real
+
+open _root_.Real
+
+variable {ι : Type*} {l : Filter ι} {n : ι → ℕ} {p : ι → ℝ}
+
+/-- If eventually `n > 0`, and `n p - log n → c`, then `n exp (-n p) → exp (-c)`. -/
+theorem tendsto_natCast_mul_exp_neg_nhds_exp_neg {c : ℝ} (hn : ∀ᶠ i in l, 0 < n i)
+    (h : Tendsto (fun i ↦ (n i : ℝ) * p i - log (n i)) l (𝓝 c)) :
+    Tendsto (fun i ↦ (n i : ℝ) * exp (-(n i * p i))) l (𝓝 (exp (-c))) := by
+  refine h.neg.rexp.congr' ?_
+  filter_upwards [hn] with i hi
+  rw [neg_sub, sub_eq_add_neg, exp_add, exp_log (Nat.cast_pos.2 hi)]
+
+/-- The exponent `-(n p + (n - 1) log (1 - p))`, by which `log (n (1 - p) ^ (n - 1))` falls short of
+`log (n exp (-n p))`, is asymptotic to `(log n)² / (2 n)` if `n p - log n → c`. -/
+private theorem isEquivalent_natCast_mul_neg_log_one_sub_sub_add {c : ℝ} (hn : Tendsto n l atTop)
+    (h : Tendsto (fun i ↦ (n i : ℝ) * p i - log (n i)) l (𝓝 c)) :
+    (fun i ↦ (n i : ℝ) * (-log (1 - p i) - p i) + log (1 - p i)) ~[l]
+      fun i ↦ log (n i) ^ 2 / (2 * n i) := by
+  have hn' : Tendsto (fun i ↦ (n i : ℝ)) l atTop := tendsto_natCast_atTop_atTop.comp hn
+  have hp := tendsto_zero_of_tendsto_natCast_mul_sub_log hn h
+  have hn₀ := hn.eventually_ne_atTop 0
+  -- `n p ~ log n`, so `n (-log (1 - p) - p) ~ n p² / 2 ~ (log n)² / (2 n)`
+  have hnp : (fun i ↦ (n i : ℝ) * p i) ~[l] fun i ↦ log (n i) :=
+    (h.isBigO_one ℝ).trans_isLittleO
+      ((isLittleO_const_log_atTop (c := 1)).comp_tendsto hn')
+  have hquad : (fun i ↦ (n i : ℝ) * (-log (1 - p i) - p i)) ~[l]
+      fun i ↦ log (n i) ^ 2 / (2 * n i) := by
+    refine ((IsEquivalent.refl (u := fun i ↦ (n i : ℝ))).mul
+      (isEquivalent_neg_log_one_sub_sub.comp_tendsto hp)).trans ?_
+    refine ((hnp.pow 2).div (IsEquivalent.refl (u := fun i ↦ 2 * (n i : ℝ)))).congr_left ?_
+    filter_upwards [hn₀] with i hi
+    simp only [Pi.div_apply, Pi.pow_apply, Pi.mul_apply, Function.comp_apply]
+    field_simp
+  -- `log (1 - p) = O(p) = O(log n / n)` is of lower order
+  have hlin : (fun i ↦ log (1 - p i)) =o[l] fun i ↦ log (n i) ^ 2 / (2 * n i) := by
+    have h1 : (fun x : ℝ ↦ log (1 - x)) =O[𝓝 0] fun x ↦ x := by
+      have : DifferentiableAt ℝ (fun x : ℝ ↦ log (1 - x)) 0 := by
+        refine DifferentiableAt.log (by fun_prop) (by simp)
+      simpa using this.isBigO_sub
+    have h2 : p =O[l] fun i ↦ log (n i) / n i := by
+      refine (hnp.div (IsEquivalent.refl (u := fun i ↦ (n i : ℝ)))).isBigO.congr' ?_ .rfl
+      filter_upwards [hn₀] with i hi
+      simp only [Pi.div_apply]
+      field_simp
+    refine ((h1.comp_tendsto hp).trans h2).trans_isLittleO ?_
+    refine (isLittleO_log_div_log_sq_div.comp_tendsto hn').trans_isBigO ?_
+    refine (isBigO_const_mul_self 2 (fun i ↦ log (n i) ^ 2 / (2 * n i)) l).congr_left fun i ↦ ?_
+    simp only [Function.comp_apply]
+    field
+  exact hquad.add_isLittleO hlin
+
+/-- If `n → ∞` and `n p - log n → c`, then `n exp (-n p)` and `n (1 - p) ^ (n - 1)` both tend to
+`exp (-c)`, and their difference is asymptotic to `exp (-c) (log n)² / (2 n)`. -/
+theorem isEquivalent_natCast_mul_exp_neg_sub {c : ℝ} (hn : Tendsto n l atTop)
+    (h : Tendsto (fun i ↦ (n i : ℝ) * p i - log (n i)) l (𝓝 c)) :
+    (fun i ↦ n i * exp (-(n i * p i)) - n i * (1 - p i) ^ (n i - 1)) ~[l]
+      fun i ↦ exp (-c) * (log (n i) ^ 2 / (2 * n i)) := by
+  have hn' : Tendsto (fun i ↦ (n i : ℝ)) l atTop := tendsto_natCast_atTop_atTop.comp hn
+  have hexp : Tendsto (fun i ↦ log (n i) ^ 2 / (2 * n i)) l (𝓝 0) := by
+    simpa [Function.comp_def] using
+      (tendsto_pow_log_div_mul_add_atTop 2 0 2 two_ne_zero).comp hn'
+  have hsum := isEquivalent_natCast_mul_neg_log_one_sub_sub_add hn h
+  have hone : (fun x : ℝ ↦ 1 - exp (-x)) ~[𝓝 0] fun x ↦ x := by
+    have := ((hasDerivAt_neg (0 : ℝ)).exp.const_sub 1).isLittleO
+    simpa [IsEquivalent, Pi.sub_def] using this
+  have hconst := (isEquivalent_const_iff_tendsto (exp_ne_zero _)).2
+    (tendsto_natCast_mul_exp_neg_nhds_exp_neg (hn.eventually_gt_atTop 0) h)
+  refine (hconst.mul ((hone.comp_tendsto (hsum.symm.tendsto_nhds hexp)).trans hsum)).congr_left ?_
+  filter_upwards [hn.eventually_ne_atTop 0,
+    (tendsto_zero_of_tendsto_natCast_mul_sub_log hn h).eventually_lt_const one_pos] with i hi hpi
+  obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero hi
+  have hpow : (1 - p i) ^ m = exp (m * log (1 - p i)) := by
+    rw [exp_natCast_mul, exp_log (sub_pos.2 hpi)]
+  simp only [Pi.mul_apply, Function.comp_apply, hm, Nat.succ_sub_one, hpow]
+  rw [mul_sub, mul_one, mul_assoc, ← exp_add]
+  congr 3
+  push_cast
+  ring
+
+end TauCeti.Real

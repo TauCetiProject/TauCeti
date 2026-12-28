@@ -31,6 +31,8 @@ finite part.
 
 * `TauCeti.WeilData.finitePartTensorEquiv`: the isomorphism `𝒮_f(V₁) ⊗ 𝒮_f(V₂) ≃ 𝒮_f(V)`,
   `f₁ ⊗ f₂ ↦ f₁ ⊠ f₂`.
+* `TauCeti.WeilData.CoordChange.finitePartEquiv`: the isomorphism `𝒮_f(V₁) ≃ 𝒮_f(V)` induced by a
+  change of coordinates, semilinear along its ring homomorphism `σ` of `ℂ`.
 
 ## Main results
 
@@ -160,6 +162,20 @@ theorem map_mem_finitePart_iff {f : W.spaceOfData s₁} :
     D.map f ∈ W.finitePart s ↔ f ∈ W.finitePart s₁ := by
   rw [← D.map_finitePart]
   exact ⟨fun ⟨g, hg, h⟩ ↦ D.map_bijective.injective h ▸ hg, fun hf ↦ ⟨f, hf, rfl⟩⟩
+
+/-- **The finite-part equivalence of a change of coordinates**: the `σ`-semilinear isomorphism
+`𝒮_f(V₁) ≃ 𝒮_f(V)` induced by `D.map`. -/
+def finitePartEquiv {σ' : ℂ →+* ℂ} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ] :
+    W.finitePart s₁ ≃ₛₗ[σ] W.finitePart s :=
+  (LinearEquiv.ofBijective D.map.toLinearMap D.map_bijective).ofSubmodules
+    (W.finitePart s₁) (W.finitePart s) D.map_finitePart
+
+/-- The finite-part equivalence of a change of coordinates acts as `D.map`. -/
+@[simp]
+theorem coe_finitePartEquiv_apply {σ' : ℂ →+* ℂ} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
+    (f : W.finitePart s₁) :
+    (D.finitePartEquiv f : W.spaceOfData s) = D.map f :=
+  (rfl)
 
 end CoordChange
 
