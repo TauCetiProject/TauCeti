@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Exchangeability.ConditionallyIID.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 -- Non-public: the `measurable_probabilityMeasure_toMeasure_apply` lemmas evaluate a random measure
 -- at a fixed measurable set, in the `ℝ≥0∞` and `.toReal` forms.
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Ext
@@ -77,8 +78,8 @@ namespace TauCeti
 
 namespace Probability
 
-variable {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
-  {μ : Measure Ω} {X : ℕ → Ω → α} {ν ν' : Ω → ProbabilityMeasure α} {B : Set α}
+variable {ι Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
+  {μ : Measure Ω} {X : ι → Ω → α} {ν ν' : Ω → ProbabilityMeasure α} {B : Set α}
 
 /-! ### Weighted block identities -/
 
@@ -90,7 +91,7 @@ Taking `g = 1` recovers the block probabilities that `MixedIIDWith` already dete
 of the conditional predicate is that an arbitrary weight in the directing measure may be carried
 along. -/
 theorem ConditionallyIIDWith.lintegral_mul_indicator_iInter
-    (h : ConditionallyIIDWith μ X ν) {m : ℕ} {k : Fin m → ℕ} (hk : Function.Injective k)
+    (h : ConditionallyIIDWith μ X ν) {m : ℕ} {k : Fin m → ι} (hk : Function.Injective k)
     {g : ProbabilityMeasure α → ℝ≥0∞} (hg : Measurable g) (hB : MeasurableSet B) :
     ∫⁻ ω, g (ν ω) * (⋂ i : Fin m, X (k i) ⁻¹' B).indicator (1 : Ω → ℝ≥0∞) ω ∂μ
       = ∫⁻ ω, g (ν ω) * (ν ω : Measure α) B ^ m ∂μ := by
@@ -133,7 +134,7 @@ theorem ConditionallyIIDWith.lintegral_mul_indicator_iInter
 
 /-- One-coordinate form of the weighted block identity. -/
 theorem ConditionallyIIDWith.lintegral_mul_indicator_single
-    (h : ConditionallyIIDWith μ X ν) (i : ℕ)
+    (h : ConditionallyIIDWith μ X ν) (i : ι)
     {g : ProbabilityMeasure α → ℝ≥0∞} (hg : Measurable g) (hB : MeasurableSet B) :
     ∫⁻ ω, g (ν ω) * (X i ⁻¹' B).indicator (1 : Ω → ℝ≥0∞) ω ∂μ
       = ∫⁻ ω, g (ν ω) * (ν ω : Measure α) B ∂μ := by
@@ -143,7 +144,7 @@ theorem ConditionallyIIDWith.lintegral_mul_indicator_single
 
 /-- Two-coordinate form of the weighted block identity, at distinct indices. -/
 theorem ConditionallyIIDWith.lintegral_mul_indicator_pair
-    (h : ConditionallyIIDWith μ X ν) {i j : ℕ} (hij : i ≠ j)
+    (h : ConditionallyIIDWith μ X ν) {i j : ι} (hij : i ≠ j)
     {g : ProbabilityMeasure α → ℝ≥0∞} (hg : Measurable g) (hB : MeasurableSet B) :
     ∫⁻ ω, g (ν ω) * (X i ⁻¹' B ∩ X j ⁻¹' B).indicator (1 : Ω → ℝ≥0∞) ω ∂μ
       = ∫⁻ ω, g (ν ω) * (ν ω : Measure α) B ^ 2 ∂μ := by
@@ -178,21 +179,6 @@ private theorem integrable_mul_of_nonneg_of_le_one [IsFiniteMeasure μ] {u v : �
   filter_upwards [hu01, hv01] with ω ⟨hu0, hu1⟩ ⟨hv0, hv1⟩
   rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg hu0, abs_of_nonneg hv0]
   nlinarith
-
-/-- **Expanding a centred product.** Whenever the four products are integrable, the integral of
-`(u - q)(v - q)` splits into the four moments of the product expansion. -/
-private theorem integral_sub_mul_sub {u v q : Ω → ℝ}
-    (hi1 : Integrable (fun ω ↦ u ω * v ω) μ) (hi2 : Integrable (fun ω ↦ q ω * u ω) μ)
-    (hi3 : Integrable (fun ω ↦ q ω * v ω) μ) (hi4 : Integrable (fun ω ↦ q ω ^ 2) μ) :
-    ∫ ω, (u ω - q ω) * (v ω - q ω) ∂μ
-      = ∫ ω, u ω * v ω ∂μ - ∫ ω, q ω * u ω ∂μ - ∫ ω, q ω * v ω ∂μ
-        + ∫ ω, q ω ^ 2 ∂μ := by
-  have hexp : ∀ ω, (u ω - q ω) * (v ω - q ω)
-      = u ω * v ω - q ω * u ω - q ω * v ω + q ω ^ 2 := fun ω ↦ by ring
-  have hiB : Integrable (fun ω ↦ u ω * v ω - q ω * u ω) μ := hi1.sub hi2
-  have hiA : Integrable (fun ω ↦ u ω * v ω - q ω * u ω - q ω * v ω) μ := hiB.sub hi3
-  rw [integral_congr_ae (ae_of_all _ hexp), integral_add hiA hi4,
-    integral_sub hiB hi3, integral_sub hi1 hi2]
 
 omit [MeasurableSpace Ω] in
 /-- The real part of a `{0, 1}`-valued `ℝ≥0∞` indicator is the corresponding real indicator. -/
@@ -307,10 +293,10 @@ private theorem ConditionallyIIDWith.integral_indicator_sub_directing_mul_indica
     ⟨ENNReal.toReal_nonneg, measureReal_le_one⟩
   rw [integral_sub_mul_sub
     (integrable_mul_of_nonneg_of_le_one hei hej (hb i) (hb j))
-    (integrable_mul_of_nonneg_of_le_one hq.aemeasurable hei hbq (hb i))
+    (integrable_mul_of_nonneg_of_le_one hei hq.aemeasurable (hb i) hbq)
     (integrable_mul_of_nonneg_of_le_one hq.aemeasurable hej hbq (hb j))
-    (by simpa [sq] using
-      integrable_mul_of_nonneg_of_le_one hq.aemeasurable hq.aemeasurable hbq hbq)]
+    (integrable_mul_of_nonneg_of_le_one hq.aemeasurable hq.aemeasurable hbq hbq)]
+  simp_rw [mul_comm ((X i ⁻¹' B).indicator (1 : Ω → ℝ) _) (((ν _ : Measure α) B).toReal), ← sq]
   by_cases hij : i = j
   · -- On the diagonal the indicator is idempotent, so the first moment appears in place of the
     -- pair moment and the diagonal value is `∫ q - ∫ q²`.

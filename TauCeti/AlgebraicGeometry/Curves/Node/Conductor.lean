@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Curves.Node.Normalization
+public import TauCeti.AlgebraicGeometry.Curves.Node.Normalization.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Conductor.Basic
 import TauCeti.AlgebraicGeometry.Blowup.Conductor
 import TauCeti.AlgebraicGeometry.Curves.Node.Cotangent

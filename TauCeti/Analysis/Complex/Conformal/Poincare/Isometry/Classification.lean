@@ -155,7 +155,7 @@ theorem exists_norm_eq_one_eqOn_ball_const_mul_or_const_mul_conj
     ∃ u : ℂ, ‖u‖ = 1 ∧
       (EqOn g (fun z => u * z) (ball (0 : ℂ) 1) ∨
         EqOn g (fun z => u * conj z) (ball (0 : ℂ) 1)) :=
-  exists_norm_eq_one_eqOn_ball_const_mul_or_const_mul_conj_of_dist_map_eq one_pos h0
+  exists_norm_eq_one_eqOn_ball_const_mul_or_const_mul_conj_of_dist_map_eq h0
     (dist_map_of_pseudoHyperbolicExpr_map_eq hg h0)
 
 /-! ## The classification -/

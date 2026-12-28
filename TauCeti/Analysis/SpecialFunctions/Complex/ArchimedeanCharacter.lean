@@ -41,6 +41,7 @@ angular frequency `k` of a character of `ℂˣ` from its restriction to the unit
 
 ## Main results
 
+* `Complex.div_norm_pow_mul_conj_pow`: `(z / |z|) ^ n * conj (z ^ n) = |z| ^ n`.
 * `TauCeti.existsUnique_eq_expUnitHom_complex`: continuous homomorphisms `ℝ → ℂˣ` are
   exponentials.
 * `TauCeti.realUnitsCharacter_comp_expUnitHom`, `TauCeti.realUnits_ext`: restriction to the
@@ -80,6 +81,7 @@ noncomputable section
 namespace TauCeti
 
 open Complex
+open scoped ComplexConjugate
 
 /-! ### The basic characters -/
 
@@ -117,6 +119,11 @@ def complexAngularCharacter : ℂˣ →ₜ* ℂˣ where
 theorem coe_complexAngularCharacter_apply (z : ℂˣ) :
     (complexAngularCharacter z : ℂ) = (z : ℂ) / (‖(z : ℂ)‖ : ℂ) :=
   (rfl)
+
+/-- The angular factor `(z / |z|) ^ n` cancels the argument of `conj (z ^ n)`, leaving `|z| ^ n`. -/
+theorem _root_.Complex.div_norm_pow_mul_conj_pow (z : ℂ) (n : ℕ) :
+    (z / (‖z‖ : ℂ)) ^ n * conj (z ^ n) = (‖z‖ : ℂ) ^ n := by
+  rw [map_pow, ← mul_pow, div_mul_eq_mul_div, mul_conj', sq, mul_self_div_self]
 
 /-! ### Characters of `ℝˣ` -/
 
@@ -182,6 +189,14 @@ theorem realUnitsCharacter_add (s t : ℂ) (ε η : ZMod 2) :
   rw [realUnitsCharacter, realUnitsCharacter, realUnitsCharacter, normCpowCharacter_add,
     ZMod.val_add, ← pow_eq_pow_mod _ realSignCharacter_sq, pow_add]
   exact mul_mul_mul_comm (normCpowCharacter ℝ s) _ _ _
+
+/-- Negating the radial exponent inverts a real character, since its sign has order at most two. -/
+@[simp]
+theorem realUnitsCharacter_neg (s : ℂ) (ε : ZMod 2) :
+    realUnitsCharacter (-s) ε = (realUnitsCharacter s ε)⁻¹ := by
+  apply eq_inv_of_mul_eq_one_left
+  rw [← realUnitsCharacter_add, neg_add_cancel, CharTwo.add_self_eq_zero]
+  simp
 
 /-- Restricting `realUnitsCharacter s ε` to the positive reals gives `expUnitHom s`; the sign
 parameter is invisible on the identity component. -/
@@ -334,6 +349,20 @@ theorem complexUnitsCharacter_add (s t : ℂ) (k l : ℤ) :
   rw [complexUnitsCharacter, complexUnitsCharacter, complexUnitsCharacter, normCpowCharacter_add,
     zpow_add]
   exact mul_mul_mul_comm (normCpowCharacter ℂ s) _ _ _
+
+/-- Negating both parameters inverts the complex character. -/
+@[simp]
+theorem complexUnitsCharacter_neg (s : ℂ) (k : ℤ) :
+    complexUnitsCharacter (-s) (-k) = (complexUnitsCharacter s k)⁻¹ := by
+  apply eq_inv_of_mul_eq_one_left
+  rw [← complexUnitsCharacter_add, neg_add_cancel, neg_add_cancel]
+  simp
+
+/-- An angular character of even weight is a power of the ratio to the conjugate. -/
+theorem coe_complexUnitsCharacter_zero_two_mul (k : ℤ) (z : ℂˣ) :
+    (complexUnitsCharacter 0 (2 * k) z : ℂ) = ((z : ℂ) / conj (z : ℂ)) ^ k := by
+  rw [div_zpow, div_eq_mul_inv, ← zpow_neg]
+  simpa [sub_neg_eq_add, two_mul] using coe_complexUnitsCharacter_intCast k (-k) z
 
 /-- Pulling back `x ↦ |x| ^ s * sgn(x) ^ ε` along the norm `z ↦ |z|²` of `ℂ / ℝ` gives
 `z ↦ |z| ^ (2 * s)`: the sign character is trivial on the positive values of the norm. -/

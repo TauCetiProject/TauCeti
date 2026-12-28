@@ -62,8 +62,8 @@ compactness gives the homeomorphism.
   `TauCeti.IsUniform.image_padicPowProd_eq_closedPowerSubgroup`: the ordered product carries
   `p ^ n ℤ_p ^ d` onto `λ_n = G^{p^n}`, and only those coordinates.
 * `TauCeti.IsProP.exists_mk_padicPowProd_eq`, `TauCeti.IsProP.padicPowProd_surjective`: in a
-  topologically finitely generated powerful pro-`p` group, every element, and every class modulo
-  `λ_n`, is an ordered product of any topological generating family.
+  powerful pro-`p` group, every element, and every class modulo `λ_n`, is an ordered product of any
+  finite topological generating family.
 * `TauCeti.IsUniform.padicPowProd_bijective`: every element of a uniform group is a unique ordered
   product.
 * `TauCeti.IsUniform.nonempty_homeomorph_pi_padicInt`: a uniform group of dimension `d` is
@@ -256,10 +256,10 @@ theorem linearIndependent_gradedMkZero (hG : IsProP p G) (hfg : IsTopologicallyF
 
 /-- Every class in `gr_0(G)` is the class of an ordered product of a topological generating
 family. -/
-private theorem exists_gradedMkZero_padicPowProd_eq (hG : IsProP p G)
-    (hfg : IsTopologicallyFinitelyGenerated G) {d : ℕ} {u : Fin d → G}
+private theorem exists_gradedMkZero_padicPowProd_eq (hG : IsProP p G) {d : ℕ} {u : Fin d → G}
     (hu : (Subgroup.closure (Set.range u)).topologicalClosure = ⊤) (g : G) :
     ∃ z : Fin d → ℤ_[p], gradedMkZero p G (hG.padicPowProd u z) = gradedMkZero p G g := by
+  have hfg := (Set.finite_range u).isTopologicallyFinitelyGenerated hu
   have hspan := span_gradedMkZero_image_eq_top (hfg.isOpen_pLowerCentralSeries hp.out 1) hu
   rw [← Set.range_comp] at hspan
   obtain ⟨a, ha⟩ := (Submodule.mem_span_range_iff_exists_fun (ZMod p)).mp
@@ -279,15 +279,15 @@ private theorem dvd_of_padicPowProd_mem_pLowerCentralSeries_one (hG : IsProP p G
   have h := Fintype.linearIndependent_iff.mp (hG.linearIndependent_gradedMkZero hfg hu hd) _ hz i
   exact (PadicInt.toZMod_eq_zero_iff_dvd _).mp h
 
-/-! ### Ordered products in a finitely generated powerful group -/
+/-! ### Ordered products in a powerful group -/
 
-/-- **Every class modulo `λ_n` is the class of an ordered product** of a topological generating
-family of a topologically finitely generated powerful pro-`p` group. -/
-theorem exists_mk_padicPowProd_eq (hG : IsProP p G) (hP : IsPowerful p G)
-    (hfg : IsTopologicallyFinitelyGenerated G) {d : ℕ} {u : Fin d → G}
+/-- **Every class modulo `λ_n` is the class of an ordered product** of a finite topological
+generating family of a powerful pro-`p` group. -/
+theorem exists_mk_padicPowProd_eq (hG : IsProP p G) (hP : IsPowerful p G) {d : ℕ} {u : Fin d → G}
     (hu : (Subgroup.closure (Set.range u)).topologicalClosure = ⊤) (n : ℕ) (g : G) :
     ∃ x : Fin d → ℤ_[p], QuotientGroup.mk' (pLowerCentralSeries p G n)
       (hG.padicPowProd u x) = QuotientGroup.mk' (pLowerCentralSeries p G n) g := by
+  have hfg := (Set.finite_range u).isTopologicallyFinitelyGenerated hu
   induction n with
   | zero =>
     refine ⟨0, ?_⟩
@@ -300,7 +300,7 @@ theorem exists_mk_padicPowProd_eq (hG : IsProP p G) (hP : IsPowerful p G)
     obtain ⟨v, hv⟩ := hP.gradedPowIter_surjective hp.out
       (hfg.isOpen_pLowerCentralSeries hp.out (n + 1)) (gradedMk p G n ⟨_, hx⟩)
     obtain ⟨h, rfl⟩ := gradedMkZero_surjective v
-    obtain ⟨z, hz⟩ := hG.exists_gradedMkZero_padicPowProd_eq hfg hu h
+    obtain ⟨z, hz⟩ := hG.exists_gradedMkZero_padicPowProd_eq hu h
     have hE := hG.gradedMk_padicPowProd_pow_smul hP u n z
     rw [hz, hv, gradedMk_eq_gradedMk_iff] at hE
     refine ⟨x + (p : ℤ_[p]) ^ n • z, ?_⟩
@@ -308,10 +308,9 @@ theorem exists_mk_padicPowProd_eq (hG : IsProP p G) (hP : IsPowerful p G)
     rw [QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, hE,
       ← QuotientGroup.mk_mul, mul_inv_cancel_left]
 
-/-- **Every element is an ordered product**: the ordered product of a topological generating family
-of a topologically finitely generated powerful pro-`p` group is surjective. -/
-theorem padicPowProd_surjective (hG : IsProP p G) (hP : IsPowerful p G)
-    (hfg : IsTopologicallyFinitelyGenerated G) {d : ℕ} {u : Fin d → G}
+/-- **Every element is an ordered product**: the ordered product of a finite topological generating
+family of a powerful pro-`p` group is surjective. -/
+theorem padicPowProd_surjective (hG : IsProP p G) (hP : IsPowerful p G) {d : ℕ} {u : Fin d → G}
     (hu : (Subgroup.closure (Set.range u)).topologicalClosure = ⊤) :
     Function.Surjective (hG.padicPowProd u) := by
   intro g
@@ -323,7 +322,7 @@ theorem padicPowProd_surjective (hG : IsProP p G) (hP : IsPowerful p G)
     (isClosed_pLowerCentralSeries n).preimage
       ((hG.continuous_padicPowProd u).inv.mul continuous_const)
   have hne (n : ℕ) : (t n).Nonempty := by
-    obtain ⟨x, hx⟩ := hG.exists_mk_padicPowProd_eq hP hfg hu n g
+    obtain ⟨x, hx⟩ := hG.exists_mk_padicPowProd_eq hP hu n g
     rw [QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, QuotientGroup.eq] at hx
     exact ⟨x, hx⟩
   obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed t
@@ -398,7 +397,7 @@ theorem padicPowProd_injective : Function.Injective (hG.isProP.padicPowProd u) :
 minimal topological generating family. -/
 theorem padicPowProd_bijective : Function.Bijective (hG.isProP.padicPowProd u) :=
   ⟨hG.padicPowProd_injective hu hd,
-    hG.isProP.padicPowProd_surjective hG.isPowerful hG.isTopologicallyFinitelyGenerated hu⟩
+    hG.isProP.padicPowProd_surjective hG.isPowerful hu⟩
 
 /-- **Ordered coordinates of a uniform group.** For a uniform group of dimension `d` and a
 topological generating family `u₁, …, u_d`, the ordered product `x ↦ u₁ ^ x₁ ⋯ u_d ^ x_d` is a

@@ -51,21 +51,14 @@ theorem isKFlat_total_of_finite_columns [∀ K L : CochainComplex C ℤ, HasTens
     (n : ℕ) (a : ℤ)
     (hb : ∀ p, p < a ∨ a + n < p → IsZero (K.X p))
     (hc : ∀ p, a ≤ p → p ≤ a + n → IsKFlat (K.X p)) :
-    IsKFlat (@total _ _ _ _ _ _ _ _ K (.up ℤ) _ _ (hasTotal_of_isZero_X K a (a + n) hb)) := by
-  -- At the sole object of the constant diagram, totalization and shifts evaluate
-  -- by definition to the total and shifts of the given complexes.
-  let j : Discrete PUnit.{1} := ⟨⟨⟩⟩
-  let E := (evaluation _ (CochainComplex C ℤ)).obj j
-  let P := (CochainComplex.kFlat C).inverseImage E
-  rw [← kFlat_iff]
-  refine P.prop_totalComplex_of_shifted_columns ?_ n a ((Functor.const _).obj K)
-    (fun _ ↦ hb) (fun p hp hp' ↦ (kFlat_iff _).2 ((isKFlat_shift_iff _ _).2 (hc p hp hp')))
-  intro S hS hs h₁ h₃
-  -- Evaluation sends the maps of S to their components at j.
-  have : ∀ i, IsSplitMono ((S.map E).f.f i) := hs j
-  have : IsKFlat (S.map E).X₁ := (kFlat_iff _).1 h₁
-  have : IsKFlat (S.map E).X₃ := (kFlat_iff _).1 h₃
-  exact (kFlat_iff _).2 (hS.map_of_exact E).isKFlat_X₂
+    IsKFlat (@total _ _ _ _ _ _ _ _ K (.up ℤ) _ _ (hasTotal_of_isZero_X K a (a + n) hb)) :=
+  haveI := hasTotal_of_isZero_X K a (a + n) hb
+  haveI : (CochainComplex.kFlat C).ContainsZero :=
+    ⟨⟨_, isZero_zero _, (kFlat_iff _).2 (isZero_zero _).isKFlat⟩⟩
+  (kFlat_iff _).1 ((CochainComplex.kFlat C).prop_total
+    (fun hS hs h₁ h₃ ↦ haveI := hs; haveI := (kFlat_iff _).1 h₁; haveI := (kFlat_iff _).1 h₃
+      (kFlat_iff _).2 hS.isKFlat_X₂)
+    K a (a + n) hb fun p hp hp' ↦ (kFlat_iff _).2 (hc p hp hp'))
 
 attribute [local instance]
   hasCountableCoproducts_of_hasFiniteCoproducts_and_hasSequentialColimits in

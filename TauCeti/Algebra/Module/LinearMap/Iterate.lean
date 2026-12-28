@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Module.Rat
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+import Mathlib.Algebra.GroupWithZero.Units.Lemmas
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
@@ -24,10 +26,20 @@ iterates of a scalar multiple `c • φ` are the iterates of `φ`, scaled by the
 ## Main results
 
 * `LinearMap.semilinearIterate`: the iterate with a specified scalar twist.
+* `LinearMap.smulIterate`: the multiple `a • φ^[n]` of an iterate by a scalar, with a specified
+  scalar twist.
 * `LinearMap.linearIterate`: the linear endomorphism induced by a semilinear iterate whose
   scalar twist is the identity.
 * `LinearMap.iterate_smul_apply_eq_twistedNorm_smul`: the iterates of `c • φ` for a semilinear map
   `φ`.
+* `LinearMap.iterate_mul_apply_eq_zpow_smul`: if `σ` fixes `c`, an equation `φ^[n] x = c ^ k • x`
+  for a `σ`-semilinear map `φ` persists for the multiples of `n`.
+* `LinearMap.iterate_map_zpow_smul`: if `σ` fixes the unit `u`, the iterates of a `σ`-semilinear
+  map commute with the powers of `u`.
+* `LinearMap.iterate_mul_apply_eq_units_zpow_smul`: if `σ` fixes the unit `u`, an equation
+  `φ^[n] x = u ^ k • x` for a `σ`-semilinear map `φ` persists for the multiples of `n`.
+* `LinearMap.iterate_zpow_smul_iterate`: if `σ` fixes the unit `u`, the iterates of
+  `u ^ c • φ^[d]` for a `σ`-semilinear map `φ` are the `u ^ (c * m) • φ^[d * m]`.
 * `TauCeti.iterate_map_eq_zero_of_le`: an iterate killing a vector is followed by iterates
   killing it.
 * `TauCeti.iterate_map_sum`: the iterates of an additive map preserve finite sums.
@@ -81,6 +93,26 @@ def semilinearIterate {E V : Type*} [Semiring E] [AddCommMonoid V] [Module E V]
     [Module E V] {σ τ : E →+* E} (φ : V →ₛₗ[σ] V) {n : ℕ} (hn : (σ : E → E)^[n] = τ)
     (v : V) : φ.semilinearIterate hn v = φ^[n] v := (rfl)
 
+/-- The multiple `a • φ^[n]` of the `n`-fold iterate of a `σ`-semilinear map by a scalar `a` whose
+action commutes with the one of `E`. It is `τ`-semilinear when `τ = σ^[n]`. -/
+def smulIterate {S E V : Type*} [Semiring E] [AddCommMonoid V] [Module E V] [DistribSMul S V]
+    [SMulCommClass E S V] {σ τ : E →+* E} (φ : V →ₛₗ[σ] V) (a : S) {n : ℕ}
+    (hn : (σ : E → E)^[n] = τ) : V →ₛₗ[τ] V :=
+  a • φ.semilinearIterate hn
+
+/-- The underlying function of `LinearMap.smulIterate`. -/
+@[simp] theorem coe_smulIterate {S E V : Type*} [Semiring E] [AddCommMonoid V] [Module E V]
+    [DistribSMul S V] [SMulCommClass E S V] {σ τ : E →+* E} (φ : V →ₛₗ[σ] V) (a : S) {n : ℕ}
+    (hn : (σ : E → E)^[n] = τ) : ⇑(φ.smulIterate a hn) = a • φ^[n] := by
+  simp [smulIterate]
+
+/-- The value of `LinearMap.smulIterate` at a vector. As for `LinearMap.restrictScalarsₛₗ_apply`,
+`simp` proves this by `LinearMap.coe_smulIterate`. -/
+theorem smulIterate_apply {S E V : Type*} [Semiring E] [AddCommMonoid V] [Module E V]
+    [DistribSMul S V] [SMulCommClass E S V] {σ τ : E →+* E} (φ : V →ₛₗ[σ] V) (a : S) {n : ℕ}
+    (hn : (σ : E → E)^[n] = τ) (x : V) : φ.smulIterate a hn x = a • φ^[n] x := by
+  simp
+
 /-- The iterate of a semilinear endomorphism is linear when the corresponding iterate
 of its scalar endomorphism is the identity. The coercion of `RingHom.id E` to a function
 is definitionally the identity function. -/
@@ -104,5 +136,44 @@ theorem iterate_smul_apply_eq_twistedNorm_smul {E V : Type*} [CommSemiring E] [A
     (⇑(c • φ))^[n] v = (σ : E →* E).twistedNorm n c • φ^[n] v := by
   simpa only [LinearMap.coe_smul] using
     (σ : E →* E).iterate_smul_apply_eq_twistedNorm_smul (fun a x ↦ by simp) c n v
+
+/-- If `σ` fixes `c` and an iterate of a `σ`-semilinear map satisfies `φ^[n] x = c ^ k • x`, then
+`φ^[n * m] x = c ^ (k * m) • x`. This is `TauCeti.iterate_mul_apply_eq_pow_smul` for integer powers
+of `c`. -/
+theorem iterate_mul_apply_eq_zpow_smul {E V : Type*} [DivisionRing E] [AddCommMonoid V]
+    [Module E V] {σ : E →+* E} {φ : V →ₛₗ[σ] V} {c : E} (hc : σ c = c) {n : ℕ} {k : ℤ} {x : V}
+    (hx : φ^[n] x = c ^ k • x) (m : ℕ) : φ^[n * m] x = c ^ (k * m) • x := by
+  rw [TauCeti.iterate_mul_apply_eq_pow_smul φ (by rw [map_zpow₀, hc]) hx m, ← zpow_natCast,
+    ← zpow_mul]
+
+/-- If `σ` fixes the unit `u`, the iterates of a `σ`-semilinear map commute with the powers
+of `u`. -/
+theorem iterate_map_zpow_smul {E V : Type*} [Semiring E] [AddCommMonoid V] [Module E V]
+    {σ : E →+* E} (φ : V →ₛₗ[σ] V) {u : Eˣ} (hu : σ u = u) (c : ℤ) (d : ℕ) (x : V) :
+    φ^[d] (u ^ c • x) = u ^ c • φ^[d] x := by
+  rw [Units.smul_def, TauCeti.iterate_map_smulₛₗ,
+    Function.iterate_fixed (Units.map_val_zpow hu c), ← Units.smul_def]
+
+/-- If `σ` fixes the unit `u` and an iterate of a `σ`-semilinear map satisfies
+`φ^[n] x = u ^ k • x`, then `φ^[n * m] x = u ^ (k * m) • x`. This is
+`TauCeti.iterate_mul_apply_eq_pow_smul` for integer powers of a unit. -/
+theorem iterate_mul_apply_eq_units_zpow_smul {E V : Type*} [Semiring E] [AddCommMonoid V]
+    [Module E V] {σ : E →+* E} {φ : V →ₛₗ[σ] V} {u : Eˣ} (hu : σ u = u) {n : ℕ} {k : ℤ} {x : V}
+    (hx : φ^[n] x = u ^ k • x) (m : ℕ) : φ^[n * m] x = u ^ (k * m) • x := by
+  rw [TauCeti.iterate_mul_apply_eq_pow_smul φ (Units.map_val_zpow hu k)
+    (hx.trans (Units.smul_def _ _)) m, ← Units.val_pow_eq_pow_val, ← Units.smul_def,
+    ← zpow_natCast, ← zpow_mul]
+
+/-- If `σ` fixes the unit `u`, the iterates of `u ^ c • φ^[d]` for a `σ`-semilinear map `φ` are
+`(u ^ c • φ^[d])^[m] = u ^ (c * m) • φ^[d * m]`. -/
+theorem iterate_zpow_smul_iterate {E V : Type*} [Semiring E] [AddCommMonoid V] [Module E V]
+    {σ : E →+* E} (φ : V →ₛₗ[σ] V) {u : Eˣ} (hu : σ u = u) (c : ℤ) (d m : ℕ) :
+    (u ^ c • φ^[d])^[m] = u ^ (c * m) • φ^[d * m] := by
+  have hcomp (v : Eˣ) (n : ℕ) : v • φ^[n] = (v • · : V → V) ∘ φ^[n] := funext fun x ↦ by
+    rw [Pi.smul_apply, Function.comp_apply]
+  have hcomm : Function.Commute (u ^ c • · : V → V) φ^[d] := fun x ↦
+    (iterate_map_zpow_smul φ hu c d x).symm
+  rw [hcomp, hcomp, hcomm.comp_iterate, smul_iterate, ← Function.iterate_mul, zpow_mul,
+    zpow_natCast]
 
 end LinearMap

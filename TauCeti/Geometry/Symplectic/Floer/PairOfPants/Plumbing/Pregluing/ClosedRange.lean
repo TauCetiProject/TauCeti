@@ -70,8 +70,9 @@ In the namespace `TauCeti.SymplecticForm`:
 * `isClosed_range_floerConformalSobolevOperator_preglueComposition`: the linearized operator along
   the pre-glued composition has closed range on `W^{1,2}`.
 
-The target is a symplectic vector space. The surjectivity of `D_{w_R}` for long necks and the
-bound on its right inverses that is uniform in `R` are not treated here.
+The target is a symplectic vector space. The surjectivity of `D_{w_R}` for long necks, with right
+inverses bounded uniformly in `R`, is proved for regular pieces in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Linearization`.
 
 ## References
 
@@ -145,16 +146,6 @@ private theorem ne_zero_and_re_endCoord_inf_nonneg (hp : p ≠ inf) (hζ : 0 ≤
     (by rw [endSign_eq_one hp, one_mul]; exact hζ)
   rw [fst_positiveEndCoord, endSign_inf, neg_one_mul, neg_nonpos] at h
   exact ⟨(endChart_mem_thricePuncturedSphereReal_of_nonneg hp hζ ζ.2).1, h⟩
-
-/-- A point of the part `s > 0` of an end `p ≠ q` of the receiving pair of pants lies in the pair
-of pants, at a nonpositive height of the end `q`. -/
-private theorem positiveEndChart_mem_and_fst_positiveEndCoord_nonpos (hpq : p ≠ q)
-    (hζ : 0 < ζ.1) :
-    positiveEndChart p ζ ∈ thricePuncturedSphereReal ∧
-      (positiveEndCoord q (positiveEndChart p ζ)).1 ≤ 0 :=
-  ⟨positiveEndChart_mem_thricePuncturedSphereReal hζ, by
-    rw [positiveEndChart_apply]
-    exact fst_positiveEndCoord_endChart_nonpos_of_ne hpq.symm (by simpa [← mul_assoc] using hζ.le)⟩
 
 /-- On the part `s > 0` of an end `p ≠ q` of the receiving pair of pants, the pre-glued composition
 is `u`, for `R > 1`. -/

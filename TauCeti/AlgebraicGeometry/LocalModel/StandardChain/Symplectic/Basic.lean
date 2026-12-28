@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Pairing
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.IsotropicFlag.Antidiagonal.Basic
 public import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 public import TauCeti.RingTheory.Grassmannian.Dual
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
 /-!
@@ -44,8 +45,12 @@ the chain. When `O` is a discrete valuation ring and the chain is self-dual, thi
 model of Rapoport and Zink of `GSp_{2m}` for the lattice chain and its minuscule cocharacter. Its
 generic fibre is identified with the Lagrangian Grassmannian in
 `TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Symplectic.GenericFiber`
-(`TauCeti.AlgebraicGeometry.isIso_pullback_map_standardSymplecticChainProjection`). Its flatness
-is not treated here.
+(`TauCeti.AlgebraicGeometry.isIso_pullback_map_standardSymplecticChainProjection`). If the chain is
+self-dual, the scheme is universally generalizing over `O`, and flat over a discrete valuation ring
+if its special fibre is reduced, by
+`TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Symplectic.Generalizing`
+(`TauCeti.AlgebraicGeometry.universally_generalizingMap_standardSymplecticChainScheme_hom`,
+`TauCeti.AlgebraicGeometry.flat_standardSymplecticChainScheme_hom_of_isReduced_specialFiber`).
 
 The summands attached to dual lattices are not merely orthogonal: each is the orthogonal of the
 other (`TauCeti.AlgebraicGeometry.standardSymplecticChain_toSubmodule_eq_orthogonal`), because
@@ -59,9 +64,16 @@ self-dual, while the dual of `Λ_m` is `Λ_{-m} = π⁻¹ Λ_m`.
 
 * `TauCeti.AlgebraicGeometry.standardSymplecticChainScheme O π m a`: the incidence scheme of the
   standard symplectic lattice chain `a` with its annihilator conditions.
+* `TauCeti.AlgebraicGeometry.standardSymplecticChainSchemeHomEquivPi`: the affine points over `A` as
+  families of points of `G(m, A^(2m); A)`.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.coe_standardSymplecticChainSchemeHomEquivPi_apply` and
+  `pairingSchemeHomEquiv_standardSymplecticChainSchemeHomEquivPi_symm_apply`:
+  the passage to these coordinates and back transports each point along `A ⊗[R] R^(2m) ≃ A^(2m)`.
+* `TauCeti.AlgebraicGeometry.SpecMap_comp_standardSymplecticChainSchemeHomEquivPi_symm_left`:
+  base change in these coordinates applies the ring map to the vectors.
 * `TauCeti.AlgebraicGeometry.standardSymplecticChainSchemeHomEquivFinOne`: for the chain of a
   single lattice fixed by the duality `j ↦ -j`, a self-dual periodic chain, the points are the
   Lagrangian points of `G(m, A^(2m); A)`.
@@ -104,6 +116,78 @@ noncomputable abbrev standardSymplecticChainScheme (a : Fin r → Fin (m + m)) :
     fun _ ↦ toBilin' (JAntidiag m R)
 
 variable {R π m}
+
+section Coordinates
+
+variable {A : Type u} [CommRing A] [Algebra R A] {a : Fin r → Fin (m + m)}
+
+/-- **Points in coordinates.** Under `A ⊗[R] R^(2m) ≃ A^(2m)`, the affine points of the symplectic
+incidence scheme over `A` are the families of points `F_i` of `G(m, A^(2m); A)` such that the `i`th
+transition of the chain over `A` maps `F_{i+1}` into `F_i`, cyclically, and such that `F_i` and
+`F_j` are orthogonal for the antidiagonal form over `A` whenever `a j = -a i`. -/
+noncomputable def standardSymplecticChainSchemeHomEquivPi :
+    (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
+        standardSymplecticChainScheme R π m a) ≃
+      {N : Fin r → G(m, Fin (m + m) → A; A) //
+        (∀ i, ∀ x ∈ (N (finRotate r i)).toSubmodule,
+          standardChainDiag (algebraMap R A π) a i * x ∈ (N i).toSubmodule) ∧
+        ∀ i j, a j = -a i → ∀ x ∈ (N i).toSubmodule, ∀ y ∈ (N j).toSubmodule,
+          toBilin' (JAntidiag m A) x y = 0} :=
+  pairingSchemeHomEquiv.trans <| Equiv.subtypeEquiv
+    (Equiv.piCongrRight fun _ ↦ (piScalarRight R A A (Fin (m + m))).grassmannianCongr) fun N ↦ by
+      simp only [Equiv.piCongrRight_apply, Pi.map_apply, le_iff_mem_imp_mem,
+        LinearEquiv.toSubmodule_grassmannianCongr_apply, Submodule.mem_map,
+        LinearEquiv.coe_toLinearMap, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂,
+        Subtype.forall, Prod.forall, ← piScalarRight_baseChange_standardChainTransition,
+        EmbeddingLike.apply_eq_iff_eq, exists_eq_right, baseChange_toBilin'_JAntidiag_apply, id_eq]
+
+/-- The points in coordinates attached to an affine point are the images of its points under
+`A ⊗[R] R^(2m) ≃ A^(2m)`. -/
+@[simp]
+theorem coe_standardSymplecticChainSchemeHomEquivPi_apply
+    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
+      standardSymplecticChainScheme R π m a) (i : Fin r) :
+    (standardSymplecticChainSchemeHomEquivPi g).val i =
+      (piScalarRight R A A (Fin (m + m))).grassmannianCongr ((pairingSchemeHomEquiv g).val i) :=
+  (rfl)
+
+/-- The points of the affine point attached to a family in coordinates are the images of its members
+under `A^(2m) ≃ A ⊗[R] R^(2m)`. -/
+@[simp]
+theorem pairingSchemeHomEquiv_standardSymplecticChainSchemeHomEquivPi_symm_apply
+    {N : Fin r → G(m, Fin (m + m) → A; A)} (hN) (i : Fin r) :
+    (pairingSchemeHomEquiv
+        (standardSymplecticChainSchemeHomEquivPi (R := R) (π := π) (a := a).symm ⟨N, hN⟩)).val i =
+      (piScalarRight R A A (Fin (m + m))).symm.grassmannianCongr (N i) := by
+  rw [← LinearEquiv.grassmannianCongr_symm, Equiv.eq_symm_apply,
+    ← coe_standardSymplecticChainSchemeHomEquivPi_apply, Equiv.apply_symm_apply]
+
+/-- **Naturality.** Let `f : A →ₐ[R] B`, and let `N` and `N'` be families of points in coordinates
+over `A` and `B`. If `f` maps the vectors of `N i` into `N' i` for every `i`, then the affine
+point attached to `N'` is the base change along `f` of the one attached to `N`. -/
+theorem SpecMap_comp_standardSymplecticChainSchemeHomEquivPi_symm_left {B : Type u} [CommRing B]
+    [Algebra R B] (f : A →ₐ[R] B) {N : Fin r → G(m, Fin (m + m) → A; A)} {hN}
+    {N' : Fin r → G(m, Fin (m + m) → B; B)} {hN'}
+    (h : ∀ i, ∀ x ∈ (N i).toSubmodule, f ∘ x ∈ (N' i).toSubmodule) :
+    Spec.map (CommRingCat.ofHom (f : A →+* B)) ≫
+        (standardSymplecticChainSchemeHomEquivPi (R := R) (π := π) (a := a).symm ⟨N, hN⟩).left =
+      (standardSymplecticChainSchemeHomEquivPi (R := R) (π := π) (a := a).symm ⟨N', hN'⟩).left := by
+  refine pairingScheme_hom_ext ?_ fun i ↦ ?_
+  · rw [Category.assoc, Over.w, Over.w]
+    simp only [Over.mk_hom, ← Spec.map_comp, ← CommRingCat.ofHom_comp, f.comp_algebraMap]
+  · rw [Category.assoc, ← toSchemeHom_pairingSchemeHomEquiv_apply,
+      ← toSchemeHom_pairingSchemeHomEquiv_apply, ← toSchemeHom_map,
+      pairingSchemeHomEquiv_standardSymplecticChainSchemeHomEquivPi_symm_apply,
+      pairingSchemeHomEquiv_standardSymplecticChainSchemeHomEquivPi_symm_apply]
+    refine congrArg _ (eq_of_le ?_)
+    rw [map_toSubmodule_eq_span, Submodule.span_le, LinearEquiv.toSubmodule_grassmannianCongr_apply,
+      LinearEquiv.toSubmodule_grassmannianCongr_apply]
+    rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩
+    refine ⟨f ∘ x, h i x hx, (piScalarRight R B B _).injective ?_⟩
+    simpa [-piScalarRight_apply] using
+      (piScalarRight_rTensor A f.toLinearMap ((piScalarRight R A A _).symm x)).symm
+
+end Coordinates
 
 /-- **The summands of dual lattices are each other's orthogonals.** For an affine point of the
 symplectic incidence scheme over `A` and lattice indices with `a j = -a i`, the summand `F_j` is

@@ -42,6 +42,9 @@ any rational isometry `a* J_W a = J_V` produces `g ∈ G(s)` carrying `Λ_V` int
   only if `g` carries `Λ_V` into `Λ_V`.
 * `TauCeti.FramedHermitianSpace.mul_inv_mem_rationalPoints_of_mapsTo_rationalVectors`: two elements
   carrying `Λ_V` into `Λ_W` differ on the left by an element of `Γ_W`.
+* `TauCeti.FramedHermitianSpace.mul_mul_inv_mem_rationalPoints_iff_of_mapsTo`,
+  `TauCeti.FramedHermitianSpace.rationalPoints_eq_map_conj_of_mapsTo`: if `k` carries `Λ_V` into
+  `Λ_W`, conjugation by `k` carries `Γ_V` onto `Γ_W`, so `Γ_V = k⁻¹ Γ_W k`.
 
 ## Provenance
 
@@ -198,5 +201,29 @@ theorem mul_inv_mem_rationalPoints_of_mapsTo_rationalVectors {V W : FramedHermit
   dsimp only
   rw [mul_smul]
   exact hg₂ (mapsTo_rationalVectors_inv hg₁ hx)
+
+/-- If `k ∈ G(s)` carries `Λ_V` into `Λ_W`, then `k g k⁻¹ ∈ Γ_W` exactly when `g ∈ Γ_V`. -/
+theorem mul_mul_inv_mem_rationalPoints_iff_of_mapsTo {V W : FramedHermitianSpace E s}
+    {k : adelicUnitaryGroup E s}
+    (hk : Set.MapsTo (k • ·)
+      (V.rationalVectors.range : Set ((ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])))
+      W.rationalVectors.range) (g : adelicUnitaryGroup E s) :
+    k * g * k⁻¹ ∈ W.rationalPoints ↔ g ∈ V.rationalPoints := by
+  have hk' := mapsTo_rationalVectors_inv hk
+  rw [mem_rationalPoints_iff_mapsTo_rationalVectors, mem_rationalPoints_iff_mapsTo_rationalVectors]
+  refine ⟨fun h x hx ↦ ?_, fun h x hx ↦ ?_⟩
+  · simpa only [mul_smul, inv_smul_smul] using hk' (h (hk hx))
+  · simpa only [mul_smul, smul_inv_smul] using hk (h (hk' hx))
+
+/-- If `k ∈ G(s)` carries `Λ_V` into `Λ_W`, then `Γ_V = k⁻¹ Γ_W k`. -/
+theorem rationalPoints_eq_map_conj_of_mapsTo {V W : FramedHermitianSpace E s}
+    {k : adelicUnitaryGroup E s}
+    (hk : Set.MapsTo (k • ·)
+      (V.rationalVectors.range : Set ((ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])))
+      W.rationalVectors.range) :
+    V.rationalPoints = W.rationalPoints.map (MulAut.conj k⁻¹).toMonoidHom := by
+  ext g
+  rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply, inv_inv,
+    mul_mul_inv_mem_rationalPoints_iff_of_mapsTo hk]
 
 end TauCeti.FramedHermitianSpace

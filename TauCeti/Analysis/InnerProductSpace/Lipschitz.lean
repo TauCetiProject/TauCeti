@@ -17,8 +17,10 @@ If `f` is `K`-Lipschitz on a set `s`, then its pairing `x ↦ ⟪f x, y⟫` with
 is `‖y‖₊ * K`-Lipschitz on `s` (`LipschitzOnWith.inner_const`), by the Cauchy–Schwarz inequality.
 
 In a real inner product space, a vector field satisfying
-`‖G x - G y‖² ≤ K * ⟪G x - G y, x - y⟫` for every pair of points and a fixed `K ≥ 0` is
-`K`-Lipschitz (`TauCeti.lipschitzWith_of_norm_sub_sq_le_mul_inner_sub`).
+`‖G x - G y‖² ≤ K * ⟪G x - G y, x - y⟫` for every pair of points of a set `s` and a fixed
+`K ≥ 0` is `K`-Lipschitz on `s` (`TauCeti.lipschitzOnWith_of_norm_sub_sq_le_mul_inner_sub`), and
+`K`-Lipschitz when the bound holds everywhere
+(`TauCeti.lipschitzWith_of_norm_sub_sq_le_mul_inner_sub`).
 -/
 
 public section
@@ -39,13 +41,22 @@ theorem LipschitzOnWith.inner_const {f : α → E} {K : ℝ≥0} {s : Set α}
   exact hy.comp_lipschitzOnWith hf
 
 /-- For `K ≥ 0`, a vector field satisfying `‖G x - G y‖² ≤ K * ⟪G x - G y, x - y⟫`
+for all `x` and `y` in a set `s` is `K`-Lipschitz on `s`, even if the seminorm is degenerate. -/
+theorem TauCeti.lipschitzOnWith_of_norm_sub_sq_le_mul_inner_sub [InnerProductSpace ℝ E]
+    {G : E → E} {K : ℝ≥0} {s : Set E}
+    (h : ∀ x ∈ s, ∀ y ∈ s, ‖G x - G y‖ ^ 2 ≤ K * ⟪G x - G y, x - y⟫_ℝ) :
+    LipschitzOnWith K G s := by
+  refine LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ ?_
+  rw [dist_eq_norm, dist_eq_norm]
+  have hxy : 1 * ‖G x - G y‖ ^ 2 ≤ innerSL ℝ ((K : ℝ) • (x - y)) (G x - G y) := by
+    rw [one_mul, innerSL_apply_apply, real_inner_smul_left, real_inner_comm]
+    exact h x hx y hy
+  simpa only [one_mul, innerSL_apply_norm, norm_smul, NNReal.norm_eq] using
+    ContinuousLinearMap.mul_norm_le_norm_of_mul_sq_le hxy
+
+/-- For `K ≥ 0`, a vector field satisfying `‖G x - G y‖² ≤ K * ⟪G x - G y, x - y⟫`
 for all `x` and `y` is `K`-Lipschitz, even if the seminorm is degenerate. -/
 theorem TauCeti.lipschitzWith_of_norm_sub_sq_le_mul_inner_sub [InnerProductSpace ℝ E]
     {G : E → E} {K : ℝ≥0}
-    (h : ∀ x y, ‖G x - G y‖ ^ 2 ≤ K * ⟪G x - G y, x - y⟫_ℝ) : LipschitzWith K G := by
-  refine lipschitzWith_iff_norm_sub_le.mpr fun x y ↦ ?_
-  have hxy : 1 * ‖G x - G y‖ ^ 2 ≤ innerSL ℝ ((K : ℝ) • (x - y)) (G x - G y) := by
-    rw [one_mul, innerSL_apply_apply, real_inner_smul_left, real_inner_comm]
-    exact h x y
-  simpa only [one_mul, innerSL_apply_norm, norm_smul, NNReal.norm_eq] using
-    ContinuousLinearMap.mul_norm_le_norm_of_mul_sq_le hxy
+    (h : ∀ x y, ‖G x - G y‖ ^ 2 ≤ K * ⟪G x - G y, x - y⟫_ℝ) : LipschitzWith K G :=
+  lipschitzOnWith_univ.mp <| lipschitzOnWith_of_norm_sub_sq_le_mul_inner_sub fun x _ y _ ↦ h x y

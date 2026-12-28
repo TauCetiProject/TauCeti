@@ -152,8 +152,7 @@ theorem dataHeisenbergRep_finVec_projectPlaces_apply
           (star ((indicatorOne (K := E) S + star (indicatorOne (K := E) S)) • z) ⬝ᵥ
             ((indicatorOne (K := E) S + star (indicatorOne (K := E) S)) • y))) : ℂ) •
         W.dataHeisenbergRep s (W.finVec (projectPlaces (S ∪ conjPlace ⁻¹' S) (y + z))) v := by
-  rw [HeisenbergDatum.Representation.apply_apply, adelicHeisenbergDatum_finVec_finVec,
-    finiteDatum_apply, ← finVec_add, ← projectPlaces_add,
+  rw [dataHeisenbergRep_finVec_dataHeisenbergRep_finVec, finiteDatum_apply, ← projectPlaces_add,
     projectPlaces_union_preimage_conjPlace_of_mul_star_eq_zero hc y,
     projectPlaces_union_preimage_conjPlace_of_mul_star_eq_zero hc z]
 
@@ -475,10 +474,8 @@ theorem schrodingerOp_mem_finitePart
     (hf : f ∈ W.finitePart s) : W.schrodingerOp s hc Ψ f ∈ W.finitePart s := by
   obtain ⟨_, c, rfl⟩ := Ψ
   rw [schrodingerOp_schrodingerCombination, heisenbergCombination_apply]
-  refine Submodule.finsuppSum_mem _ _ _ _ fun y _ ↦ Submodule.smul_mem _ _ ?_
-  rw [dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp]
-  exact Submodule.smul_mem _ _
-    (W.finHeisenbergOp_mem_finitePart s _ (W.projOn_mem_finitePart hf))
+  exact Submodule.finsuppSum_mem _ _ _ _ fun y _ ↦ Submodule.smul_mem _ _
+    (W.dataHeisenbergRep_finVec_mem_finitePart s _ (W.projOn_mem_finitePart hf))
 
 /-- **The real insertion commutes with naming**: `v ⊗ (Ψ·f) = Ψ·(v ⊗ f)` for `S` disjoint from its
 conjugate, `Ψ` in the range of the coefficient map, `v` a Fock vector and `f ∈ 𝒮(V)`. -/
@@ -597,8 +594,8 @@ theorem dataHeisenbergRep_projOn_dataHeisenbergRep_projOn {T : Set (HeightOneSpe
   -- The translate by the part of `y` vanishes above `S ∪ conj S`, so it commutes with `P^S`, and
   -- the two translates commute exactly.
   rw [W.projOn_dataHeisenbergRep_finVec (projectPlaces_projectPlaces_of_disjoint hAB y),
-    ← projOn_union, HeisenbergDatum.Representation.apply_apply, adelicHeisenbergDatum_finVec_finVec,
-    finiteDatum_apply, ← finVec_add, ← star_dotProduct_projectPlaces,
+    ← projOn_union, dataHeisenbergRep_finVec_dataHeisenbergRep_finVec, finiteDatum_apply,
+    ← star_dotProduct_projectPlaces,
     projectPlaces_projectPlaces_of_disjoint hAB.symm]
   simp
 

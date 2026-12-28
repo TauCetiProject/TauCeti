@@ -62,6 +62,8 @@ which runs through the interior, to lie on the side.
   later collisions, at times shifted by the elapsed time.
 * `TauCeti.PolygonalTable.collisionState_add`, `TauCeti.PolygonalTable.collisionTime_add`: the
   collision data after the `m`-th collision are those of the `m`-th collision state.
+* `TauCeti.PolygonalTable.norm_collisionState_fst_sub_le`,
+  `TauCeti.PolygonalTable.norm_trajectory_fst_sub_le`: trajectories move at most at unit speed.
 * `TauCeti.PolygonalTable.PointsInward.im_conj_direction_mul_ne_zero`,
   `TauCeti.PolygonalTable.PointsInward.pointsInward_directionReflection`: at a hit point in the
   relative interior of a side, the incoming direction is not parallel to the side and the reflected
@@ -311,6 +313,18 @@ theorem collisionTime_nonneg (q : ℂ × Circle) (n : ℕ) : 0 ≤ T.collisionTi
   rw [← collisionTime_zero (T := T) q]
   exact monotone_collisionTime q n.zero_le
 
+/-- **Collisions travel at most at unit speed**: the `n`-th collision point is at distance at most
+the `n`-th collision time from the initial position. -/
+theorem norm_collisionState_fst_sub_le (q : ℂ × Circle) (n : ℕ) :
+    ‖(T.collisionState q n).1 - q.1‖ ≤ T.collisionTime q n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [collisionState_succ, bounce_fst, hitPoint_def, collisionTime_succ, add_sub_right_comm]
+    refine (norm_add_le _ _).trans (add_le_add ih ?_)
+    rw [norm_mul, Circle.norm_coe, mul_one, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_nonneg (flightTime_nonneg _ _)]
+
 /-- Between the `n`-th and the `(n+1)`-st collision times the trajectory has made `n`
 reflections. -/
 theorem reflectionCount_eq {q : ℂ × Circle} {n : ℕ} {t : ℝ}
@@ -360,6 +374,27 @@ theorem trajectory_of_mem_Ico_flightTime {q : ℂ × Circle} {u : ℝ}
 theorem trajectory_zero_of_flightTime_pos {q : ℂ × Circle} (h : 0 < T.flightTime q.1 q.2) :
     T.trajectory q 0 = q := by
   simpa using trajectory_of_mem_Ico_flightTime (T := T) (q := q) ⟨le_rfl, h⟩
+
+/-- At a time `t ≥ 0`, the reflections counted by `TauCeti.PolygonalTable.reflectionCount` have
+all happened by the time `t`. -/
+theorem collisionTime_reflectionCount_le (q : ℂ × Circle) {t : ℝ} (ht : 0 ≤ t) :
+    T.collisionTime q (T.reflectionCount q t) ≤ t := by
+  rw [reflectionCount_def]
+  by_cases hB : BddAbove {n | T.collisionTime q n ≤ t}
+  · exact Nat.sSup_mem ⟨0, by simpa using ht⟩ hB
+  · rw [Nat.sSup_of_not_bddAbove hB, collisionTime_zero]
+    exact ht
+
+/-- **Trajectories move at most at unit speed**: at a time `t ≥ 0` the position of the trajectory
+is at distance at most `t` from the initial position. -/
+theorem norm_trajectory_fst_sub_le (q : ℂ × Circle) {t : ℝ} (ht : 0 ≤ t) :
+    ‖(T.trajectory q t).1 - q.1‖ ≤ t := by
+  have hle := collisionTime_reflectionCount_le (T := T) q ht
+  rw [trajectory_def, add_sub_right_comm]
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_mul, Circle.norm_coe, mul_one, Complex.norm_real, Real.norm_eq_abs,
+    abs_of_nonneg (sub_nonneg.2 hle)]
+  linarith [norm_collisionState_fst_sub_le (T := T) q (T.reflectionCount q t)]
 
 /-! ### Inward states and the free flight -/
 
@@ -475,7 +510,7 @@ theorem PointsInward.add_mul_mem_interior {x : ℂ} {v : Circle} (h : T.PointsIn
   have ht₀ : t₀ ∈ Ioo 0 (T.flightTime x v) :=
     ⟨lt_min (half_pos hδ) (half_pos hτ), (min_le_right _ _).trans_lt (half_lt_self hτ)⟩
   have ht₀δ : t₀ ∈ Ioo 0 δ := ⟨ht₀.1, (min_le_left _ _).trans_lt (half_lt_self hδ)⟩
-  rcases hpre.subset_interior_or_subset_compl_of_isClosed T.isClosed_carrier hdisj with hs | hs
+  rcases hpre.subset_interior_or_subset_compl hdisj with hs | hs
   · exact hs ⟨t, ht, rfl⟩
   · exact (hs ⟨t₀, ht₀, rfl⟩ (interior_subset (hint t₀ ht₀δ))).elim
 

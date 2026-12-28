@@ -11,6 +11,7 @@ import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Sections
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Section
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 
 /-!
 # Base change of points of an elliptic curve
@@ -277,10 +278,8 @@ include hg h0 in
 /-- **The zero section of a base change is the base change of the zero section.** For a pullback
 square of elliptic curves over `f : S' ⟶ S`, the square formed by the zero sections, `f` and `g`
 is a pullback square. -/
-theorem isPullback_zero_of_isPullback : IsPullback E'.zero f g E.zero := by
-  refine IsPullback.of_right ?_ h0 hg.flip
-  rw [E'.zero_comp, E.zero_comp]
-  exact IsPullback.of_horiz_isIso ⟨by simp⟩
+theorem isPullback_zero_of_isPullback : IsPullback E'.zero f g E.zero :=
+  hg.of_sections E.zero_comp E'.zero_comp h0
 
 include hg h0 in
 /-- **A section of a base change meets the zero section where its image does.** For a pullback
@@ -289,16 +288,8 @@ square of elliptic curves over `f : S' ⟶ S`, an `S'`-point `P` of `E'` meets t
 at `f s'`. -/
 theorem left_apply_eq_zero_iff_of_isPullback (P : 𝟙_ (Over S') ⟶ Over.mk E'.structureMap)
     (s' : S') : P.left s' = E'.zero s' ↔ g (P.left s') = E.zero (f s') := by
-  refine ⟨fun h ↦ by rw [h, ← Scheme.Hom.comp_apply, h0, Scheme.Hom.comp_apply], fun h ↦ ?_⟩
-  -- `P s'` lies in the fibre product `E' ×_E S` of `g` and the zero section, which is `S'`
-  have hP := isPullback_zero_of_isPullback hg h0
-  obtain ⟨z, hz, -⟩ := Scheme.Pullback.exists_preimage_pullback (P.left s') (f s') h
-  have hw : E'.zero (hP.isoPullback.inv z) = P.left s' := by
-    rw [← Scheme.Hom.comp_apply, IsPullback.isoPullback_inv_fst, hz]
-  have hs : hP.isoPullback.inv z = s' := by
-    rw [← section_apply E'.zero_comp (hP.isoPullback.inv z), hw,
-      section_apply (left_comp_structureMap P)]
-  rw [← hw, hs]
+  simpa [hom_one_left] using left_apply_eq_iff_of_isPullback (G := Over.mk E.structureMap)
+    (G' := Over.mk E'.structureMap) hg P (y' := 1) (y := 1) (by simp [hom_one_left, h0]) s'
 
 /-- **A base-changed point meets the zero section exactly over the points where the original
 point does.** For a pullback square of elliptic curves over `f : S' ⟶ S` and an `S`-point `P` of
@@ -339,12 +330,8 @@ the ideal sheaf of `P`. -/
 theorem ker_pointsPullback_left (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) :
     (pointsPullback hg h0 P).left.ker = P.left.ker.comap g := by
   have := P.left.isClosedImmersion_of_comp_eq_id (f := E.structureMap) (left_comp_structureMap P)
-  refine Scheme.IdealSheafData.ker_eq_comap_of_isPullback (g := f) _ ?_
-  -- The square `P' ≫ g = f ≫ P` is the left half of a pasted square whose outer rectangle, the
-  -- composite of `P'` and `P` with the structure morphisms, is the identity square over `f`.
-  refine IsPullback.of_right ?_ (pointsPullback_left_comp hg h0 P) hg.flip
-  rw [left_comp_structureMap, left_comp_structureMap]
-  exact IsPullback.of_horiz_isIso ⟨by simp⟩
+  exact hg.ker_eq_comap_of_comp_eq_id (left_comp_structureMap P) (left_comp_structureMap _)
+    (pointsPullback_left_comp hg h0 P)
 
 end EllipticCurveGeom
 

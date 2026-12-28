@@ -40,7 +40,12 @@ also satisfies `⟨x, S c⟩ = ⟨S x, c⟩`, the dual comodule goes to the cont
 * `TauCeti.Comodule.convolutionAction_trivial`: the action on the trivial comodule.
 * `TauCeti.Comodule.convolutionAction_tensor_tmul`: the action on a pure tensor of the
   tensor-product comodule.
+* `TauCeti.Comodule.convolutionAction_comp_tensor`: for an algebra map from a bialgebra `U` that
+  satisfies the pairing equation on products, the action of `U` on a tensor product of comodules
+  is the tensor product action through the comultiplication of `U`.
 * `TauCeti.Comodule.convolutionAction_dual_apply`: the action on the dual comodule.
+* `TauCeti.Comodule.convolutionAction_dual`: the action on the dual comodule as the transpose of
+  the action of a functional `g` with `f (S c) = g c`.
 
 ## References
 
@@ -49,7 +54,7 @@ also satisfies `⟨x, S c⟩ = ⟨S x, c⟩`, the dual comodule goes to the cont
 
 public section
 
-open scoped TensorProduct
+open scoped TensorProduct Coalgebra
 
 namespace TauCeti.Comodule
 
@@ -107,6 +112,26 @@ theorem convolutionAction_tensor_tmul {ι : Type*} (s : Finset ι) {f : WithConv
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [TensorProduct.smul_tmul_smul, mul_comm]
 
+/-- **The action of a bialgebra on a tensor product of comodules.** Let `Φ` be an algebra map from
+a bialgebra `U` to the convolution algebra of functionals on `C` that turns products in `C` into
+the comultiplication of `U`: `Φ x (c c') = ∑ Φ x₍₁₎ (c) Φ x₍₂₎ (c')`. Then the action of `U` on
+`M ⊗ N` through `Φ` is the comultiplication of `U` followed by the actions on `M` and on `N`. -/
+theorem convolutionAction_comp_tensor {U : Type*} [Semiring U] [Bialgebra R U]
+    {Φ : U →ₐ[R] WithConv (C →ₗ[R] R)}
+    (hΦ : ∀ (x : U) (c c' : C), (Φ x).ofConv (c * c') =
+      ∑ i ∈ (ℛ R x).index, (Φ ((ℛ R x).left i)).ofConv c * (Φ ((ℛ R x).right i)).ofConv c') :
+    letI : Comodule R C (M ⊗[R] N) := tensor R C M N
+    (convolutionAction (R := R) (C := C) (M := M ⊗[R] N)).comp Φ =
+      (Module.endTensorEndAlgHom (R := R) (S := R) (A := R)).comp
+        ((Algebra.TensorProduct.map ((convolutionAction (R := R) (C := C) (M := M)).comp Φ)
+            ((convolutionAction (R := R) (C := C) (M := N)).comp Φ)).comp
+          (Bialgebra.comulAlgHom R U)) := by
+  let : Comodule R C (M ⊗[R] N) := tensor R C M N
+  refine AlgHom.ext fun x ↦ TensorProduct.ext' fun m n ↦ ?_
+  rw [AlgHom.comp_apply, convolutionAction_tensor_tmul (ℛ R x).index (hΦ x), AlgHom.comp_apply,
+    AlgHom.comp_apply, Bialgebra.comulAlgHom_apply, ← (ℛ R x).eq]
+  simp [map_sum, Module.endTensorEndAlgHom_apply]
+
 end Bialgebra
 
 section Dual
@@ -127,6 +152,20 @@ theorem convolutionAction_dual_apply (f : WithConv (H →ₗ[R] R)) (φ : Module
     ← coactComponent_apply, ← Module.Dual.eval_apply,
     ← LinearMap.apply_matrixCoefficient (M := Module.Dual R M), matrixCoefficient_dual_eval,
     WithConv.ofConv_toConv, ← LinearMap.comp_apply, LinearMap.apply_matrixCoefficient]
+
+/-- **The convolution action on the dual comodule is a transpose.** If `f (S c) = g c` for all
+`c`, then `f` acts on the dual of a finite projective comodule over a Hopf algebra as the
+transpose of the action of `g`: `(f ⇀ φ)(m) = φ(g ⇀ m)`. -/
+theorem convolutionAction_dual {f g : WithConv (H →ₗ[R] R)}
+    (hf : ∀ c : H, f.ofConv (HopfAlgebra.antipode R c) = g.ofConv c) :
+    letI : Comodule R H (Module.Dual R M) := dual R H M
+    convolutionAction (R := R) (C := H) (M := Module.Dual R M) f =
+      (convolutionAction (R := R) (C := H) (M := M) g).dualMap := by
+  let : Comodule R H (Module.Dual R M) := dual R H M
+  have h : WithConv.toConv (f.ofConv ∘ₗ HopfAlgebra.antipode R) = g :=
+    WithConv.ofConv_injective <| LinearMap.ext hf
+  refine LinearMap.ext fun φ ↦ LinearMap.ext fun m ↦ ?_
+  rw [convolutionAction_dual_apply, LinearMap.dualMap_apply, h]
 
 end Dual
 

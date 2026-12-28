@@ -7,15 +7,14 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
-public import Mathlib.AlgebraicGeometry.Over
+public import TauCeti.AlgebraicGeometry.Pullback.FirstProjection
 
 /-!
 # Pullbacks along field-valued points
 
 Given a field-valued point `s : Spec k ⟶ S` and a morphism `f : X ⟶ S`, the first
-projection makes `Spec k ×_S X` a scheme over `k`. The scope
-`TauCeti.AlgebraicGeometry.FieldValuedPullback` supplies this structure and the
-properties inherited by the fibre from `f`.
+projection makes `Spec k ×_S X` a scheme over `k`. Open `PullbackFirstProjection` for this
+structure and `FieldValuedPullback` for the properties inherited by the fibre from `f`.
 -/
 
 public section
@@ -24,13 +23,11 @@ open CategoryTheory Limits AlgebraicGeometry
 
 namespace TauCeti.AlgebraicGeometry.FieldValuedPullback
 
+open scoped PullbackFirstProjection
+
 universe u
 
 variable {S X : Scheme.{u}} {k : Type u} [Field k] (s : Spec (.of k) ⟶ S) (f : X ⟶ S)
-
-/-- The first projection gives a field-valued pullback its structure over the field. -/
-noncomputable scoped instance over : (pullback s f).Over (Spec (.of k)) :=
-  ⟨pullback.fst s f⟩
 
 /-- A field-valued pullback of a proper morphism is proper over the field. -/
 scoped instance isProper [IsProper f] : IsProper (pullback s f ↘ Spec (.of k)) :=

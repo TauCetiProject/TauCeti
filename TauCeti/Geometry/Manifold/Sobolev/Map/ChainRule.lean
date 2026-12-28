@@ -97,7 +97,6 @@ theorem IsSobolevMap.contMDiffOn_comp (hf : IsSobolevMap I J p f) (hg : ContMDif
     hf.continuous hft, fun e he e' he' ↦ memW1pLoc_iff_locally.2 fun y hy ↦ ?_⟩
   -- Near `y`, read `f` in `e` and the preferred chart of `N` at the image of `y`.
   set z := (e.extend I).symm y
-  have : CompleteSpace E' := (hf.memW1pLoc z).completeSpace
   obtain ⟨V, hyV, hV, hVf, hVc, hmaps⟩ := exists_opens_mapsTo_chart_source (J := J)
     hf.continuous hg.continuousOn ht hft hy (mem_chart_source H' (f z))
   have hψ := IsManifold.chart_mem_maximalAtlas (I := J) (n := 1) (f z)
@@ -125,7 +124,6 @@ theorem HasWeakMFDerivMap.contMDiffOn_comp
     hasWeakFDerivOn_iff_locally.2 fun y hy ↦ ?_
   -- Near `y`, read `f` in `e` and the preferred chart of `N` at the image of `y`.
   set z := (e.extend I).symm y
-  have : CompleteSpace E' := (hasWeakMFDerivMap_iff.1 h z).completeSpace
   obtain ⟨V, hyV, -, hVf, hVc, hmaps⟩ := exists_opens_mapsTo_chart_source (J := J) hf
     hg.continuousOn ht hft hy (mem_chart_source H' (f z))
   have hψ := IsManifold.chart_mem_maximalAtlas (I := J) (n := 1) (f z)

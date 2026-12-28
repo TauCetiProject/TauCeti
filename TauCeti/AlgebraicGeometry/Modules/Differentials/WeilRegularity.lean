@@ -28,10 +28,16 @@ corresponds to a regular section on the open subset exactly when it has no poles
 supplies the local-lattice comparison for identifying the differential line bundle with a
 canonical divisor sheaf.
 
+Over an exact constant field `k`, at a codimension-one point `y` whose local ring is a discrete
+valuation ring and whose residue field is separable over `k`, the local component at `1` of the Weil
+differential attached to `(a / f) df`, for `f` of order `1` at `y` and `a` a germ at `y`, is
+`Tr_{κ(y)/k} a(y)` (`repartitionDualComponent_toPlace_mul_inv_smul_D`).
+
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, II, Section 8, and IV, Section 1.
-* H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., Section IV.3.
+* H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., Section IV.3, with
+  Theorem 4.3.2(d) and Remark 4.3.7(d) for the residue at a place of arbitrary degree.
 
 The sheaf regularity criterion is `mem_range_rationalDifferential_iff`. The valuation-ring
 comparison uses `Scheme.stalkToPlaceIntegersAlgEquiv`, the rank-one stalks come from
@@ -187,6 +193,30 @@ theorem smul_D_mem_range_rationalDifferential_iff (U : X.Opens) [Nonempty U]
   omega
 
 end Invertible
+
+/-- **The local component of a differential with a simple pole at a point of a curve.** Over an
+exact constant field `k`, let `y` be a codimension-one point of `X` whose local ring is a discrete
+valuation ring and whose residue field is separable over `k`, `f` a rational function of order `1`
+at `y`, and `a` a germ of a function at `y`. The local component at the place of `y`, evaluated at
+`1`, of the Weil differential attached to `(a / f) df` by the Kähler–Weil comparison, built from any
+separating function `t`, is the trace `Tr_{κ(y)/k} a(y)` of the value of `a` at `y`. -/
+theorem repartitionDualComponent_toPlace_mul_inv_smul_D [IsLocallyNoetherian X]
+    {t : X.functionField} (ht : Transcendental k t) [Algebra.IsSeparable k⟮t⟯ X.functionField]
+    (hF : IsFunctionField k X.functionField) (hk : IsIntegrallyClosedIn k X.functionField)
+    (y : CodimensionOnePoint X) [IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
+    [Algebra.IsSeparable k (X.residueField (y : X))] {f : X.functionField}
+    (hf : X.ord f (y : X) = 1) (a : X.presheaf.stalk (y : X)) :
+    repartitionDualComponent (kaehlerDifferentialEquivWeilDifferentialOfSeparating hF hk ht
+        ((algebraMap (X.presheaf.stalk (y : X)) X.functionField a * f⁻¹) •
+          KaehlerDifferential.D k X.functionField f) :
+        Module.Dual k ↥(repartitionSpace k X.functionField)) (X.toPlace (k := k) (y : X)) 1 =
+      Algebra.trace k (X.residueField (y : X)) (X.residue (y : X) a) := by
+  have : Algebra.IsSeparable k (X.toPlace (k := k) (y : X)).ResidueField :=
+    AlgEquiv.Algebra.isSeparable (X.toPlaceResidueFieldAlgEquiv (k := k) (y : X))
+  rw [← X.coe_stalkToPlaceIntegersAlgEquiv (k := k) (y : X) a,
+    Place.repartitionDualComponent_mul_inv_smul_D hF hk ht
+      ((CodimensionOnePoint.toPlace_ord (k := k) y f).trans hf),
+    ← X.toPlaceResidueFieldAlgEquiv_residue (k := k) (y : X) a, Algebra.trace_eq_of_algEquiv]
 
 end
 

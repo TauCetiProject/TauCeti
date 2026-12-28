@@ -23,7 +23,12 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 For an isogeny `φ : E₁ → E₂` over a fraction field `K`, its finite local Kummer ratio at `v` is
 `[E₂(K_v) : φ E₁(K_v)] / #E₁(K_v)[φ]`. It is positive when the residue field is finite and the
 degree is nonzero in the base Dedekind domain. With finite residue fields and degree nonzero
-in `K`, the factors are one almost everywhere.
+in `K`, the factors are one almost everywhere; over a number field this also holds for the Kummer
+ratios over the completions at all places
+(`TauCeti.Isogeny.hasFiniteMulSupport_kummerRatio_baseChange_place`). If the residue field at `v`
+is finite and `n = deg φ` is nonzero in the Dedekind domain, the local Kummer ratios of `φ` and
+its dual `φ̂` at `v` multiply to `#(𝒪_v ⧸ n 𝒪_v)`
+(`TauCeti.Isogeny.kummerRatio_baseChange_mul_kummerRatio_dual_baseChange_adicCompletion`).
 
 Over `ℚ`, the product including the real factor is a positive rational number,
 `TauCeti.Isogeny.kummerRatioProduct`. This is the local product that enters the global Selmer
@@ -181,7 +186,52 @@ theorem finiteKummerRatio_equivOfRingEquiv {R' : Type*} [CommRing R'] [IsDedekin
   rw [finiteKummerRatio, finiteKummerRatio, ← kummerRatio_baseChange, ← kummerRatio_baseChange]
   exact (kummerRatio_baseChange_congr φ c).symm
 
+/-- **The local Kummer ratios of `φ` and `φ̂` at a finite place**: for an isogeny `φ` of degree `n`
+over the fraction field `K` of a Dedekind domain `R` and a height-one prime `v` of `R` with finite
+residue field, if `n` is nonzero in `R`, then the Kummer ratios of the base changes of `φ` and `φ̂`
+to the completion `K_v` multiply to `#(𝒪_v ⧸ n 𝒪_v)`. -/
+theorem kummerRatio_baseChange_mul_kummerRatio_dual_baseChange_adicCompletion
+    (φ : Isogeny W₁.toAffine W₂.toAffine) (v : HeightOneSpectrum R) [Finite (R ⧸ v.asIdeal)]
+    (hn : (φ.degree : R) ≠ 0) :
+    (φ.baseChange (v.adicCompletion K)).kummerRatio *
+        (φ.dual.baseChange (v.adicCompletion K)).kummerRatio =
+      Nat.card (v.adicCompletionIntegers K ⧸
+        Ideal.span {algebraMap R (v.adicCompletionIntegers K) φ.degree}) := by
+  classical
+  set ψ := φ.baseChange (v.adicCompletion K)
+  have hdeg : ψ.degree = φ.degree := degree_baseChange φ
+  have h := Hom.index_range_mul_index_range_dual_eq_card_ker_mul_card_ker_dual_mul (A := R) v
+    (f := Hom.ofIsogeny ψ) (by rwa [Hom.degree_ofIsogeny, hdeg])
+  rw [Hom.dual_ofIsogeny, Hom.degree_ofIsogeny, hdeg] at h
+  have hψ : φ.dual.baseChange (v.adicCompletion K) = ψ.dual := dual_map φ _
+  have h₁ := (Hom.ofIsogeny ψ).natCard_ker_pointMapHom_pos (Hom.ofIsogeny_ne_zero ψ)
+  have h₂ := (Hom.ofIsogeny ψ.dual).natCard_ker_pointMapHom_pos (Hom.ofIsogeny_ne_zero ψ.dual)
+  rw [hψ, kummerRatio_def, kummerRatio_def, div_mul_div_comm,
+    div_eq_iff (mul_ne_zero (Nat.cast_ne_zero.2 h₁.ne') (Nat.cast_ne_zero.2 h₂.ne')), map_natCast]
+  exact_mod_cast h.trans (by ring)
+
 end Finite
+
+section Place
+
+variable {K : Type*} [Field K] [NumberField K] {W₁ W₂ : WeierstrassCurve K} [W₁.IsElliptic]
+  [W₂.IsElliptic]
+
+/-- **The local Kummer ratios are `1` at almost every place**: for an isogeny `φ` over a number
+field `K`, the Kummer ratio `[E₂(K_v) : φ E₁(K_v)] / #E₁(K_v)[φ]` of its base change to the
+completion `K_v` is `1` at all but finitely many places `v` of `K`. -/
+theorem hasFiniteMulSupport_kummerRatio_baseChange_place (φ : Isogeny W₁.toAffine W₂.toAffine) :
+    Function.HasFiniteMulSupport fun v : GlobalNumberFields.Place K ↦
+      (φ.baseChange v.Completion).kummerRatio := by
+  refine hasFiniteMulSupport_sum_type ?_ (Set.toFinite _)
+  -- at a finite place, the Kummer ratio over the completion is the finite local Kummer ratio
+  have h : (fun v : GlobalNumberFields.Place K ↦ (φ.baseChange v.Completion).kummerRatio) ∘
+      Sum.inl = φ.finiteKummerRatio (R := 𝓞 K) :=
+    funext fun v ↦ (kummerRatio_baseChange φ).trans (finiteKummerRatio_def φ v).symm
+  rw [h]
+  exact φ.hasFiniteMulSupport_finiteKummerRatio (Nat.cast_ne_zero.mpr φ.degree_ne_zero)
+
+end Place
 
 section Rational
 

@@ -27,6 +27,8 @@ to zero uniformly, while their derivatives `z ^ (n - 1)` converge to zero only l
 
 ## Main results
 
+* `TauCeti.HolomorphicFunctions.derivCLM_eq_iff`: `derivCLM U f = g` exactly when `g` is the
+  derivative of `f` at every point of `U`.
 * `TauCeti.HolomorphicFunctions.derivCLM_mul` and `TauCeti.HolomorphicFunctions.derivCLM_comp`:
   the Leibniz and chain rules.
 * `TauCeti.HolomorphicFunctions.derivCLM_pow_apply`: powers of `derivCLM` are iterated derivatives.
@@ -34,7 +36,8 @@ to zero uniformly, while their derivatives `z ^ (n - 1)` converge to zero only l
 
 ## References
 
-* A. Rainer, *Advanced Complex Analysis*, §11, Exercises 19 and 20.
+* A. Rainer, *Advanced Complex Analysis* (lecture notes, TU Wien, 2025), §11, equation (11.2)
+  and Exercises 19 and 20, p. 25.
 
 The continuity of differentiation is Mathlib's `TendstoLocallyUniformlyOn.deriv`.
 -/
@@ -58,9 +61,7 @@ def derivCLM (U : Opens ℂ) : holomorphicFunctions U →L[ℂ] holomorphicFunct
     simp [deriv_add hf hg]
   map_smul' c f := by
     ext z
-    have h : EqOn (extend (c • f)) (c • extend f) U := fun w hw => by
-      simp [extend_apply _ ⟨w, hw⟩]
-    simp [h.deriv U.isOpen z.property, deriv_const_smul_field]
+    simp [deriv_const_smul_field]
   cont := by
     refine continuous_iff_continuousAt.mpr fun f => tendsto_iff_tendstoLocallyUniformlyOn.mpr ?_
     have h := (tendsto_iff_tendstoLocallyUniformlyOn.mp (tendsto_id (x := 𝓝 f))).deriv
@@ -78,6 +79,21 @@ theorem derivCLM_apply (f : holomorphicFunctions U) (z : U) :
 theorem extend_derivCLM (f : holomorphicFunctions U) :
     EqOn (extend (derivCLM U f)) (deriv (extend f)) U := fun z hz => by
   rw [extend_apply _ ⟨z, hz⟩, derivCLM_apply]
+
+/-- At every point of `U`, the zero extension of `f` has derivative given by `derivCLM U f`. -/
+theorem hasDerivAt_extend (f : holomorphicFunctions U) {z : ℂ} (hz : z ∈ U) :
+    HasDerivAt (extend f) (extend (derivCLM U f) z) z := by
+  rw [extend_derivCLM f hz]
+  exact ((differentiableOn_extend f).differentiableAt (U.isOpen.mem_nhds hz)).hasDerivAt
+
+/-- The derivative is the unique holomorphic function on `U` whose values are the derivatives
+of `f` at the points of `U`. -/
+theorem derivCLM_eq_iff {f g : holomorphicFunctions U} :
+    derivCLM U f = g ↔ ∀ z : U, HasDerivAt (extend f) (g.val z) z := by
+  refine ⟨?_, fun h => Subtype.ext <| ContinuousMap.ext fun z => ?_⟩
+  · rintro rfl z
+    simpa only [extend_apply] using hasDerivAt_extend f z.property
+  · rw [derivCLM_apply, (h z).deriv]
 
 /-- The derivative is computed by any ambient holomorphic representative. -/
 @[simp]

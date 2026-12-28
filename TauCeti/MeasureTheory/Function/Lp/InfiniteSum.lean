@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Analytic.Basic
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.MeasureTheory.Function.Lp.CompactlySupported
@@ -14,7 +16,9 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Normed.Lp.L2Norm
+import TauCeti.Topology.Algebra.InfiniteSum.Ring
 
 /-!
 # Infinite sums in `Lᵖ`: pointwise behaviour and absolutely convergent series in `L^r`
@@ -53,6 +57,14 @@ convergence.
 * `MeasureTheory.ae_summable_mul_pow`: a power series `∑ k, a k x * t ^ k` with square-integrable
   coefficients whose second moments satisfy `∑ k, ∫ a k ² r ^ (2 k) < ∞` for every `r < R`
   converges at almost every point for every `|t| < R` at once.
+* `MeasureTheory.ae_analyticOnNhd_tsum_mul_pow`: under the same moment condition, at almost every
+  point the sum `t ↦ ∑' k, a k x * t ^ k` is analytic on `{t | |t| < R}`.
+* `MeasureTheory.ae_hasSum_iteratedDeriv_tsum_mul_pow`: under the same moment condition, at almost
+  every point each derivative of the sum is the sum of the termwise differentiated series.
+* `MeasureTheory.ae_tsum_mul_pow_eq_add_tsum_succ`, `MeasureTheory.ae_deriv_tsum_mul_pow_succ_eq`
+  and `MeasureTheory.ae_map_analyticOnNhd_tsum_mul_pow_succ`: under the same moment condition, at
+  almost every point the constant coefficient splits off the sum, and the rest has the same
+  derivative as the sum and is analytic on `{t | |t| < R}`.
 * `MeasureTheory.summable_integral_of_ae_sum_range_le`: almost everywhere nonnegative real functions
   whose partial sums are dominated by one integrable function have summable integrals.
 * `MeasureTheory.exists_eLpNorm_sub_sum_le_tsum_compl`: a series of `Lᵖ` functions whose `L^r`
@@ -179,6 +191,101 @@ theorem ae_summable_mul_pow {a : ℕ → α → ℝ} (ha : ∀ k, MemLp (a k) 2 
   refine (TauCeti.summable_mul_of_summable_sq (hx q (by exact_mod_cast hq0) hqR) hgeo).congr
     fun k ↦ ?_
   rw [div_pow, mul_assoc, mul_div_cancel₀ _ (pow_ne_zero _ hq.ne')]
+
+/-- **Power series with square-integrable coefficients are analytic.** If the second moments of
+real functions `a k` satisfy `∑ k, ∫ a k ² r ^ (2 k) < ∞` for every `r < R`, then at almost every
+point `x` the sum `t ↦ ∑' k, a k x * t ^ k` is analytic on `{t | |t| < R}`. For random variables
+`a k` this needs neither independence nor Gaussianity. -/
+theorem ae_analyticOnNhd_tsum_mul_pow {a : ℕ → α → ℝ} (ha : ∀ k, MemLp (a k) 2 μ) {R : ℝ≥0∞}
+    (hR : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R →
+      Summable fun k ↦ (∫ x, a k x ^ 2 ∂μ) * (r : ℝ) ^ (2 * k)) :
+    ∀ᵐ x ∂μ, AnalyticOnNhd ℝ (fun t ↦ ∑' k, a k x * t ^ k) {t | ENNReal.ofReal |t| < R} := by
+  filter_upwards [ae_summable_mul_pow ha hR] with x hx t ht
+  have hR' := FormalMultilinearSeries.le_radius_ofScalars_of_summable (fun k ↦ a k x)
+    fun z _ hz ↦ hx z (by rwa [← Real.eNorm_eq_ofReal_abs])
+  exact (TauCeti.hasFPowerSeriesOnBall_tsum_mul_pow _ (zero_le.trans_lt ht) hR').analyticOnNhd t
+    (by rwa [Metric.mem_eball, edist_zero_right, Real.eNorm_eq_ofReal_abs])
+
+/-- **Termwise derivatives of power series with square-integrable coefficients.** If the second
+moments of real functions `a k` satisfy `∑ k, ∫ a k ² r ^ (2 k) < ∞` for every `r < R`, then at
+almost every point `x`, for every `j` and every `|t| < R`, the `j`-th termwise derivative series
+`∑ k, a k x * (k (k - 1) ⋯ (k - j + 1) t ^ (k - j))` converges to the `j`-th derivative at `t` of
+the sum `s ↦ ∑' k, a k x * s ^ k`. -/
+theorem ae_hasSum_iteratedDeriv_tsum_mul_pow {a : ℕ → α → ℝ} (ha : ∀ k, MemLp (a k) 2 μ)
+    {R : ℝ≥0∞} (hR : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R →
+      Summable fun k ↦ (∫ x, a k x ^ 2 ∂μ) * (r : ℝ) ^ (2 * k)) :
+    ∀ᵐ x ∂μ, ∀ j : ℕ, ∀ t : ℝ, ENNReal.ofReal |t| < R →
+      HasSum (fun k ↦ a k x * (k.descFactorial j * t ^ (k - j)))
+        (iteratedDeriv j (fun s ↦ ∑' k, a k x * s ^ k) t) := by
+  filter_upwards [ae_summable_mul_pow ha hR] with x hx j t ht
+  have hR' := FormalMultilinearSeries.le_radius_ofScalars_of_summable (fun k ↦ a k x)
+    fun z _ hz ↦ hx z (by rwa [← Real.eNorm_eq_ofReal_abs])
+  exact TauCeti.hasSum_iteratedDeriv_tsum_mul_pow _
+    ((Real.eNorm_eq_ofReal_abs t ▸ ht).trans_le hR') j
+
+/-- **The constant coefficient of a power series with square-integrable coefficients splits off.**
+If the real functions `a (k + 1)` are square-integrable and
+`∑ k, ∫ a k ² r ^ (2 k) < ∞` for every `r < R`, then at almost every point `x`,
+`∑' k, a k x * t ^ k = a 0 x + ∑' k, a (k + 1) x * t ^ (k + 1)` for every `|t| < R` at once. Nothing
+is assumed of the constant coefficient `a 0`. -/
+theorem ae_tsum_mul_pow_eq_add_tsum_succ {a : ℕ → α → ℝ} (ha : ∀ k, MemLp (a (k + 1)) 2 μ)
+    {R : ℝ≥0∞} (hR : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R →
+      Summable fun k ↦ (∫ x, a k x ^ 2 ∂μ) * (r : ℝ) ^ (2 * k)) :
+    ∀ᵐ x ∂μ, ∀ t : ℝ, ENNReal.ofReal |t| < R →
+      ∑' k, a k x * t ^ k = a 0 x + ∑' k, a (k + 1) x * t ^ (k + 1) := by
+  have hR' (r : ℝ≥0) (hr : (r : ℝ≥0∞) < R) :
+      Summable fun k ↦ (∫ x, a (k + 1) x ^ 2 ∂μ) * (r : ℝ) ^ (2 * k) := by
+    simp only [pow_mul] at hR ⊢
+    exact TauCeti.summable_succ_mul_pow_iff.2 (hR r hr)
+  filter_upwards [ae_summable_mul_pow ha hR'] with x hx t ht
+  have hs : Summable fun k ↦ a (k + 1) x * t ^ (k + 1) := by
+    simpa only [pow_succ, mul_assoc] using (hx t ht).mul_right t
+  simpa using ((summable_nat_add_iff (f := fun k ↦ a k x * t ^ k) 1).1 hs).tsum_eq_zero_add
+
+/-- If the real functions `a (k + 1)` are square-integrable and `∑ k, ∫ a k ² r ^ (2 k) < ∞` for
+every `r < R`, then at almost every point the power series without its constant coefficient has the
+same derivative as the whole series at every `|t| < R`. -/
+theorem ae_deriv_tsum_mul_pow_succ_eq {a : ℕ → α → ℝ} (ha : ∀ k, MemLp (a (k + 1)) 2 μ)
+    {R : ℝ≥0∞} (hR : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R →
+      Summable fun k ↦ (∫ x, a k x ^ 2 ∂μ) * (r : ℝ) ^ (2 * k)) :
+    ∀ᵐ x ∂μ, ∀ t : ℝ, ENNReal.ofReal |t| < R →
+      deriv (fun s ↦ ∑' k, a (k + 1) x * s ^ (k + 1)) t =
+        deriv (fun s ↦ ∑' k, a k x * s ^ k) t := by
+  have hopen : IsOpen {t : ℝ | ENNReal.ofReal |t| < R} :=
+    isOpen_lt (ENNReal.continuous_ofReal.comp continuous_abs) continuous_const
+  filter_upwards [ae_tsum_mul_pow_eq_add_tsum_succ ha hR] with x hx t ht
+  have h : (fun s ↦ ∑' k, a k x * s ^ k) =ᶠ[𝓝 t]
+      fun s ↦ a 0 x + ∑' k, a (k + 1) x * s ^ (k + 1) :=
+    Filter.mem_of_superset (hopen.mem_nhds ht) hx
+  rw [h.deriv_eq, deriv_const_add]
+
+/-- **The power series without its constant coefficient is analytic.** If the real functions
+`a (k + 1)` are square-integrable and `∑ k, ∫ a k ² r ^ (2 k) < ∞` for every `r < R`, then for
+almost every value `y` of the sequence `(a 1, a 2, …)` the sum `t ↦ ∑' k, y k * t ^ (k + 1)` is
+analytic on `{t | |t| < R}`. The statement is about the image of `μ` on `ℕ → ℝ`, so it can be used
+without checking that the set of sequences with this property is measurable. -/
+theorem ae_map_analyticOnNhd_tsum_mul_pow_succ {a : ℕ → α → ℝ} (ha : ∀ k, MemLp (a (k + 1)) 2 μ)
+    {R : ℝ≥0∞} (hR : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R →
+      Summable fun k ↦ (∫ x, a k x ^ 2 ∂μ) * (r : ℝ) ^ (2 * k)) :
+    ∀ᵐ y ∂μ.map (fun x k ↦ a (k + 1) x),
+      AnalyticOnNhd ℝ (fun t ↦ ∑' k, y k * t ^ (k + 1)) {t | ENNReal.ofReal |t| < R} := by
+  have hmeas : AEMeasurable (fun x k ↦ a (k + 1) x) μ :=
+    .of_eval fun k ↦ (ha k).aestronglyMeasurable.aemeasurable
+  -- The coordinates have the same second moments under the image measure as the `a (k + 1)`.
+  have hy (k : ℕ) : MemLp (fun y : ℕ → ℝ ↦ y k) 2 (μ.map fun x k ↦ a (k + 1) x) :=
+    (memLp_map_measure_iff (measurable_pi_apply k).aestronglyMeasurable hmeas).2 (ha k)
+  have hsq (k : ℕ) : ∫ y : ℕ → ℝ, y k ^ 2 ∂μ.map (fun x k ↦ a (k + 1) x) =
+      ∫ x, a (k + 1) x ^ 2 ∂μ :=
+    integral_map hmeas ((measurable_pi_apply k).pow_const 2).aestronglyMeasurable
+  have hsum (r : ℝ≥0) (hr : (r : ℝ≥0∞) < R) :
+      Summable fun k ↦ (∫ y : ℕ → ℝ, y k ^ 2 ∂μ.map fun x k ↦ a (k + 1) x) * (r : ℝ) ^ (2 * k) := by
+    simp only [hsq, pow_mul] at hR ⊢
+    exact TauCeti.summable_succ_mul_pow_iff.2 (hR r hr)
+  filter_upwards [ae_analyticOnNhd_tsum_mul_pow hy hsum] with y hy
+  have hfac (t : ℝ) : ∑' k, y k * t ^ (k + 1) = t * ∑' k, y k * t ^ k := by
+    rw [← tsum_mul_left]
+    exact tsum_congr fun k ↦ by ring
+  simpa only [hfac] using analyticOnNhd_id.mul hy
 
 /-- If the partial sums of almost everywhere nonnegative real functions `f i` are dominated almost
 everywhere by one integrable function `G`, then the integrals `∫ f i` are summable. -/

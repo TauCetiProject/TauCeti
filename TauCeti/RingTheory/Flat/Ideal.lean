@@ -28,9 +28,10 @@ Central scalar images in a possibly noncommutative algebra give both divisibilit
 orientations and principal left-ideal intersections.
 
 In a flat module the elements killed by a scalar `r` are exactly `ann(r) • M`
-(`Module.Flat.torsionBy_eq_annihilator_smul_top`). Over a ring `A` of characteristic `m`, a module
-flat over `ℤ ⧸ m` similarly has no `k`-torsion beyond
-`ann(k) • M` (`Module.Flat.mem_annihilator_smul_top_of_smul_eq_zero`), the torsion condition of
+(`Module.Flat.torsionBy_eq_annihilator_smul_top`). So a flat module killed by `r ^ n` is zero when
+`ann(r ^ n) ⊆ (r)` (`Module.Flat.subsingleton_of_pow_smul_eq_zero`). Over a ring `A` of
+characteristic `m`, a module flat over `ℤ ⧸ m` similarly has no `k`-torsion beyond `ann(k) • M`
+(`Module.Flat.mem_annihilator_smul_top_of_smul_eq_zero`), the torsion condition of
 `Module.Projective.of_quotient_smul_top`.
 
 ## References
@@ -137,6 +138,21 @@ theorem torsionBy_eq_annihilator_smul_top (r : R) :
     simpa using hrel j
   · rw [Submodule.mem_annihilator_span_singleton, smul_eq_mul] at ha
     rw [Submodule.mem_torsionBy_iff, smul_smul, mul_comm, ha, zero_smul]
+
+/-- Let `R` be a ring in which `r ^ n * a = 0` implies `r ∣ a`. A flat `R`-module killed by `r ^ n`
+is zero: it is `ann(r ^ n) • M`, so `M = r • M`, and then `M = r ^ n • M`. -/
+theorem subsingleton_of_pow_smul_eq_zero {r : R} {n : ℕ} (hr : ∀ a, r ^ n * a = 0 → r ∣ a)
+    (h : ∀ x : M, r ^ n • x = 0) : Subsingleton M := by
+  have hsurj : Function.Surjective (r • · : M → M) := fun x ↦ by
+    have hx : x ∈ Submodule.torsionBy R M (r ^ n) := h x
+    rw [torsionBy_eq_annihilator_smul_top] at hx
+    have hle : (Ideal.span {r ^ n}).annihilator ≤ Ideal.span {r} := fun a ha ↦
+      Ideal.mem_span_singleton.2 <| hr a <| by
+        rwa [Submodule.mem_annihilator_span_singleton, smul_eq_mul, mul_comm] at ha
+    exact Submodule.mem_span_singleton_smul_top_iff.1 (Submodule.smul_mono_left hle hx)
+  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
+  obtain ⟨y, rfl⟩ := hsurj.iterate n x
+  exact (smul_iterate_apply r n y).trans (h y)
 
 /-- A common scalar multiple in a flat module is a multiple of any generator `d` of
 `(p) ∩ (q)`. Neither scalar has to be regular and the module need not be faithful. -/

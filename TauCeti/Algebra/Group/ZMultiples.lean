@@ -19,16 +19,13 @@ injective on `zmultiples p` whenever it is nonzero at `p`. If `n ↦ n • g` id
 group `H`, then any element that an additive endomorphism of `H` sends to `g` is `g` up to a unit
 of `ℤ`, and every surjective additive endomorphism of `H` is an involution. A homomorphism out of
 an infinite cyclic group is injective as soon as some element has image of infinite order. Free
-generation `n ↦ n • g` is transported along additive equivalences, and generation of the whole
-group is transported along surjective additive maps.
+generation `n ↦ n • g` is transported along additive equivalences.
 
 ## Main declarations
 
 * `TauCeti.intEquivZMultiples`: the isomorphism `ℤ ≃+ zmultiples p` for a non-torsion `p`.
 * `TauCeti.intEquivOpZMultiples`: the bijection `ℤ ≃ (zmultiples p).op`, under which `n` acts on
   the group by right translation by `n • p`.
-* `TauCeti.zmultiples_apply_eq_top_of_surjective`: a surjective additive map sends a generator
-  of the source to a generator of the target.
 * `AddMonoidHom.comp_zmultiples_subtype_injective`: injectivity on a cyclic subgroup when
   its generator has nonzero image in a torsion-free group.
 * `AddMonoidHom.exists_eq_units_smul_of_map_eq`: in an infinite cyclic group with generator `g`,
@@ -104,15 +101,6 @@ theorem intEquivOpZMultiples_symm_zsmul (hp : ¬ IsOfFinAddOrder p) (a : (zmulti
     (intEquivOpZMultiples hp).symm a • p = (a : Gᵃᵒᵖ).unop := by
   rw [← AddOpposite.op_inj, ← coe_intEquivOpZMultiples hp, Equiv.apply_symm_apply,
     AddOpposite.op_unop]
-
-/-- A surjective additive map sends an element whose `ℤ`-multiples exhaust the source to an element
-whose `ℤ`-multiples exhaust the target. -/
-theorem zmultiples_apply_eq_top_of_surjective {F H : Type*} [AddGroup H] [FunLike F G H]
-    [AddMonoidHomClass F G H] {g : F} (hg : Function.Surjective g) (hp : zmultiples p = ⊤) :
-    zmultiples (g p) = ⊤ := by
-  rw [← AddMonoidHom.coe_ofClass g, ← AddMonoidHom.map_zmultiples, hp, ← AddMonoidHom.range_eq_map,
-    AddMonoidHom.range_eq_top]
-  exact hg
 
 end TauCeti
 

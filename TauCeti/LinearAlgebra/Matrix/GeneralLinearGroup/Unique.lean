@@ -16,6 +16,8 @@ determinant of a scalar matrix is that scalar.
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.scalar_surjective`: for `[Unique n]`, over a possibly noncommutative
+  semiring, every invertible matrix is the scalar matrix of a unit.
 * `Matrix.GeneralLinearGroup.eq_scalar_det`: for `[Unique n]`, `M = scalar n (det M)`.
 * `Matrix.GeneralLinearGroup.det_scalar_of_unique`: for `[Unique n]`, `det (scalar n a) = a`.
 * `Matrix.GeneralLinearGroup.commute_of_subsingleton`: for `[Subsingleton n]`, `GL n R` is
@@ -38,6 +40,15 @@ theorem commute_of_subsingleton [Subsingleton n] [CommSemiring R] (M N : GL n R)
     simp only [Units.val_mul, Matrix.mul_apply]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [Subsingleton.elim k i, Subsingleton.elim j i, mul_comm]
+
+/-- In rank one every invertible matrix is the scalar matrix of a unit, over any semiring. -/
+theorem scalar_surjective [Unique n] [Semiring R] :
+    Function.Surjective (scalar n : Rˣ →* GL n R) := fun M ↦
+  ⟨⟨M default default, M⁻¹ default default,
+      by simpa [Matrix.mul_apply] using congrFun (congrFun M.mul_inv default) default,
+      by simpa [Matrix.mul_apply] using congrFun (congrFun M.inv_mul default) default⟩,
+    Units.ext <| Matrix.ext fun i j ↦ by
+      simp [Subsingleton.elim i default, Subsingleton.elim j default]⟩
 
 variable [Unique n] [CommRing R] [CommRing S]
 

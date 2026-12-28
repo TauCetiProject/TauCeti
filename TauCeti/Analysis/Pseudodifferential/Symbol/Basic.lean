@@ -49,7 +49,8 @@ uniform exactly when all derivatives of `f` are bounded (`TauCeti.Symbol.isUnifo
 so the local estimates alone do not give uniform ones: a coordinate function `x_j` is a symbol of
 order `0` that is not uniform (`TauCeti.Symbol.not_isUniform_ofSpatial_smul`).
 The position slices of a uniform symbol have temperate growth
-(`TauCeti.Symbol.IsUniform.hasTemperateGrowth_coefficient_slice`).
+(`TauCeti.Symbol.IsUniform.hasTemperateGrowth_coefficient_slice`). Families of symbols with common
+constants are studied in `TauCeti.Analysis.Pseudodifferential.Symbol.UniformFamily`.
 
 Spatial and frequency derivatives are developed in
 `TauCeti.Analysis.Pseudodifferential.Symbol.Deriv`, pointwise composition in
@@ -245,6 +246,16 @@ theorem IsUniform.exists_bound_coefficient {a : Symbol n V W m} (ha : a.IsUnifor
     ∃ C, 0 ≤ C ∧ ∀ x ξ, ‖a.coefficient (x, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
   obtain ⟨C, hC0, hC⟩ := ha [] []
   exact ⟨C, hC0, fun x ξ ↦ by simpa [mixedDeriv_nil_nil] using hC x ξ⟩
+
+/-- Finitely many of the constants of a uniform symbol have a common bound. -/
+theorem IsUniform.exists_forall_mem_norm_mixedDeriv_le {a : Symbol n V W m} (ha : a.IsUniform)
+    (s : Finset (List (Fin n) × List (Fin n))) :
+    ∃ A : ℝ, 0 ≤ A ∧ ∀ i ∈ s, ∀ x ξ, ‖mixedDeriv i.1 i.2 a.coefficient x ξ‖ ≤
+      A * (1 + ‖ξ‖ ^ 2) ^ ((m - i.2.length) / 2) := by
+  choose D hD0 hD using fun i : List (Fin n) × List (Fin n) ↦ isUniform_iff.1 ha i.1 i.2
+  refine ⟨∑ i ∈ s, D i, Finset.sum_nonneg fun i _ ↦ hD0 i, fun i hi x ξ ↦ (hD i x ξ).trans ?_⟩
+  gcongr
+  exact Finset.single_le_sum (fun i _ ↦ hD0 i) hi
 
 section Module
 

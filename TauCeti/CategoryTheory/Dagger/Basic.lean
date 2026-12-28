@@ -106,6 +106,17 @@ instance isIso_dagger (f : X ⟶ Y) [IsIso f] : IsIso (dagger f) where
     have := h
     infer_instance
 
+/-- The dagger of an arrow is a monomorphism exactly when the arrow is an epimorphism. -/
+@[simp] theorem mono_dagger_iff (f : X ⟶ Y) : Mono (dagger f) ↔ Epi f := by
+  refine ⟨fun h => ⟨fun g g' hg => ?_⟩, fun h => ⟨fun g g' hg => ?_⟩⟩
+  · rw [← dagger_inj, ← cancel_mono (dagger f), ← dagger_comp, ← dagger_comp, hg]
+  · rw [← dagger_inj, ← cancel_epi f, ← dagger_inj]
+    simpa only [dagger_comp, dagger_dagger] using hg
+
+/-- The dagger of an arrow is an epimorphism exactly when the arrow is a monomorphism. -/
+@[simp] theorem epi_dagger_iff (f : X ⟶ Y) : Epi (dagger f) ↔ Mono f := by
+  rw [← mono_dagger_iff, dagger_dagger]
+
 /-- Taking the dagger commutes with the inverse of an invertible arrow. -/
 @[simp] theorem dagger_inv (f : X ⟶ Y) [IsIso f] :
     dagger (inv f) = inv (dagger f) := by
@@ -171,6 +182,19 @@ def daggerAddEquiv (X Y : C) : (X ⟶ Y) ≃+ (Y ⟶ X) where
 @[simp] theorem dagger_sum {ι : Type*} (s : Finset ι) (f : ι → (X ⟶ Y)) :
     dagger (∑ i ∈ s, f i) = ∑ i ∈ s, dagger (f i) :=
   map_sum (daggerAddEquiv X Y) f s
+
+/-- For arrows pairwise orthogonal on a finite set, composing their sum with its dagger cancels
+all cross terms. -/
+theorem sum_comp_dagger_sum_of_pairwise {ι : Type*} {s : Finset ι} {g : ι → (X ⟶ Y)}
+    (h : (s : Set ι).Pairwise fun i j ↦ g i ≫ dagger (g j) = 0) :
+    (∑ i ∈ s, g i) ≫ dagger (∑ i ∈ s, g i) = ∑ i ∈ s, g i ≫ dagger (g i) := by
+  classical
+  rw [dagger_sum, Preadditive.sum_comp]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [Preadditive.comp_sum, Finset.sum_eq_single i]
+  · intro j hj hij
+    exact h hi hj (Ne.symm hij)
+  · simp [hi]
 
 end Preadditive
 

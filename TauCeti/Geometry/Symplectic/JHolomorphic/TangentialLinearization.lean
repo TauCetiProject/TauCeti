@@ -84,7 +84,7 @@ theorem normalizedCauchyRiemannLinearization_fderiv_apply_complex
     exact (fderiv_apply_eq_of_cauchyRiemannOperator_eq_zero hy (a y)).symm
   have h_Ia : DifferentiableAt ℝ (Complex.I • a) x :=
     (lsmul ℝ ℂ Complex.I).differentiableAt.comp x ha
-  rw [h_eq.normalizedCauchyRiemannLinearization_eq,
+  rw [h_eq.normalizedCauchyRiemannLinearization_eq .rfl,
     normalizedCauchyRiemannLinearization_fderiv_apply hu h_Ia hJ hhol,
     normalizedCauchyRiemannLinearization_fderiv_apply hu ha hJ hhol,
     conjWirtingerDeriv_const_smul, smul_apply]
@@ -131,7 +131,8 @@ theorem normalizedCauchyRiemannLinearization_commutes_of_injective
   have hηEq : (fun y ↦ J (u y) (ξ y)) =ᶠ[𝓝 x] fun y ↦ J (u y) (fderiv ℝ u y (a y)) :=
     hEq.mono fun y h ↦ congrArg (J (u y)) h
   have hEq' : ξ =ᶠ[𝓝 x] fun y ↦ fderiv ℝ u y (a y) := hEq
-  rw [hηEq.normalizedCauchyRiemannLinearization_eq, hEq'.normalizedCauchyRiemannLinearization_eq]
+  rw [hηEq.normalizedCauchyRiemannLinearization_eq .rfl,
+    hEq'.normalizedCauchyRiemannLinearization_eq .rfl]
   exact normalizedCauchyRiemannLinearization_fderiv_apply_complex hu ha hJ hhol v
 
 /-- The normalized linearization is complex-linear on tangent directions across an isolated

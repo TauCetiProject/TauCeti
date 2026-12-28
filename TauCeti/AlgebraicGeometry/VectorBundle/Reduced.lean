@@ -19,8 +19,11 @@ On a reduced scheme `X`, a section of a finite locally free sheaf `E` whose germ
 points of a dense subset of `X` is zero (`FiniteLocallyFreeSheaf.eq_zero_of_germ_eq_zero`), and so
 is a morphism of `𝒪_X`-modules into `E` whose stalk maps vanish at the points of a dense subset
 (`FiniteLocallyFreeSheaf.hom_eq_zero_of_stalkₗ_eq_zero`); in particular a morphism into `E`
-vanishing over a dense open subscheme is zero. A morphism into `E` that is injective on the
-stalks at the points of a dense subset kills exactly the sections whose germs vanish there
+vanishing over a dense open subscheme is zero, and a subsheaf of `E` whose stalks vanish at the
+points of a dense subset is zero
+(`FiniteLocallyFreeSheaf.isZero_of_mono_of_subsingleton_stalk`). A morphism into `E` that is
+injective on the stalks at the points of a dense subset kills exactly the sections whose germs
+vanish there
 (`FiniteLocallyFreeSheaf.app_eq_zero_iff_forall_germ_eq_zero`). Consequently a morphism into `E`
 factors uniquely through any epimorphism that is injective on the stalks at a dense subset
 (`FiniteLocallyFreeSheaf.existsUnique_comp_eq`), and two such epimorphisms onto finite locally
@@ -74,6 +77,15 @@ theorem hom_eq_zero_of_stalkₗ_eq_zero (hD : Dense D) {M : X.Modules} (φ : M �
   ext m
   refine (E.eq_zero_of_germ_eq_zero hD _ fun x hx hxD ↦ ?_).trans (by simp)
   rw [← Scheme.Modules.Hom.stalkₗ_germ, h x hxD, LinearMap.zero_apply]
+
+/-- **Vector bundles are torsion-free.** On a reduced scheme, an `𝒪_X`-module mapping
+monomorphically to a finite locally free sheaf is zero when its stalks at the points of a dense
+subset are zero. On an integral scheme, the generic point alone is a dense subset. -/
+theorem isZero_of_mono_of_subsingleton_stalk (hD : Dense D) {M : X.Modules} (f : M ⟶ E.obj)
+    [Mono f] (h : ∀ x ∈ D, Subsingleton (M.presheaf.stalk x)) : Limits.IsZero M :=
+  .of_mono_eq_zero f <| E.hom_eq_zero_of_stalkₗ_eq_zero hD f fun x hx ↦
+    have := h x hx
+    LinearMap.ext fun m ↦ by rw [Subsingleton.elim m 0, map_zero, map_zero]
 
 variable {E}
 

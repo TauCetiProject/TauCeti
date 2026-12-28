@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
+import TauCeti.Data.Fin.Basic
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # The monomial subgroup of `GLₙ`
@@ -30,7 +32,9 @@ diagonal torus with index `n!` (`TauCeti.relIndex_diagonalTorus_monomialGL`).
 
 In rank two the diagonal torus is the split Cartan subgroup `C_s` of `GL₂(𝔽_q)` and the monomial
 subgroup, the matrices that are diagonal or antidiagonal, is the subgroup `C_s⁺` stabilizing the
-pair of coordinate lines. They have indices `q(q + 1)` and `q(q + 1) / 2`
+pair of coordinate lines. For `q > 2`, elements of the normalizer outside the torus have
+trace zero (`TauCeti.trace_eq_zero_of_mem_normalizer_diagonalTorus`).
+The two subgroups have indices `q(q + 1)` and `q(q + 1) / 2`
 (`TauCeti.index_diagonalTorus_two`, `TauCeti.two_mul_index_monomialGL_two`), both contain `-1`,
 and the determinant is surjective on both (`TauCeti.map_det_diagonalTorus`,
 `TauCeti.map_det_monomialGL`).
@@ -38,7 +42,8 @@ and the determinant is surjective on both (`TauCeti.map_det_diagonalTorus`,
 ## Main declarations
 
 * `TauCeti.monomialGL k n`: the monomial subgroup, with `TauCeti.mem_monomialGL_iff` and the
-  entrywise criterion `TauCeti.mem_monomialGL_iff_exists_perm`.
+  entrywise criterion `TauCeti.mem_monomialGL_iff_exists_perm`; in rank two,
+  `TauCeti.mem_monomialGL_two_iff` says that a monomial matrix is diagonal or antidiagonal.
 * `TauCeti.coe_permutationGL_mul_diagGL_apply`: the entries of a permutation matrix times a diagonal
   matrix, over any finite index type.
 * `TauCeti.diagonalTorus_le_monomialGL`, `TauCeti.permutationGL_mem_monomialGL`,
@@ -154,6 +159,19 @@ theorem mem_monomialGL_iff_exists_perm {g : GL (Fin n) k} :
       fun i j l hj hl ↦ σ.injective ?_
     rw [← not_ne_iff.1 (mt (hσ i j) hj), ← not_ne_iff.1 (mt (hσ i l) hl)]
 
+/-- An invertible `2 × 2` matrix is monomial exactly when it is diagonal or antidiagonal. -/
+theorem mem_monomialGL_two_iff {g : GL (Fin 2) k} :
+    g ∈ monomialGL k 2 ↔ (g 0 1 = 0 ∧ g 1 0 = 0) ∨ (g 0 0 = 0 ∧ g 1 1 = 0) := by
+  rw [mem_monomialGL_iff_exists_perm]
+  constructor
+  · rintro ⟨σ, hσ⟩
+    rcases σ.eq_one_or_swap_fin_two with rfl | rfl
+    · exact Or.inl ⟨hσ 0 1 (by simp), hσ 1 0 (by simp)⟩
+    · exact Or.inr ⟨hσ 0 0 (by simp), hσ 1 1 (by simp)⟩
+  · rintro (⟨h, h'⟩ | ⟨h, h'⟩)
+    · exact ⟨1, fun i j ↦ by fin_cases i <;> fin_cases j <;> simp [h, h']⟩
+    · exact ⟨Equiv.swap 0 1, fun i j ↦ by fin_cases i <;> fin_cases j <;> simp [h, h']⟩
+
 end Semiring
 
 section Quotient
@@ -246,6 +264,16 @@ theorem normalizer_diagonalTorus_eq_monomialGL :
     Subgroup.normalizer (diagonalTorus k n : Set (GL (Fin n) k)) = monomialGL k n := by
   ext g
   exact mem_normalizer_diagonalTorus_iff_exists
+
+/-- When `kˣ` is nontrivial, a matrix normalizing the diagonal torus but outside it
+has trace zero. This fails over `𝔽₂`, where the diagonal torus is trivial. -/
+theorem trace_eq_zero_of_mem_normalizer_diagonalTorus {g : GL (Fin 2) k}
+    (hg : g ∈ Subgroup.normalizer (diagonalTorus k 2 : Set (GL (Fin 2) k)))
+    (hn : g ∉ diagonalTorus k 2) : trace (g : Matrix (Fin 2) (Fin 2) k) = 0 := by
+  rw [normalizer_diagonalTorus_eq_monomialGL] at hg
+  rw [mem_diagonalTorus_iff, isDiag_fin_two_iff] at hn
+  obtain ⟨h₀, h₁⟩ := (mem_monomialGL_two_iff.mp hg).resolve_left hn
+  rw [trace_fin_two, h₀, h₁, zero_add]
 
 end Normalizer
 

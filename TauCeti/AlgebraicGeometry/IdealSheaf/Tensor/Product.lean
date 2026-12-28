@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Dual
 public import TauCeti.AlgebraicGeometry.Modules.InternalHom.Quasicoherent
 import Mathlib.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Desc
 import TauCeti.AlgebraicGeometry.Modules.Sections
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
@@ -256,18 +257,7 @@ private lemma tensorPresheafHom_comp_sheafι :
 /-- Multiplication of local functions `I ⊗ J ⟶ I * J`, as a morphism of `𝒪_X`-modules out of the
 tensor product. It is the restriction of the multiplication of `𝒪_X` (`sheafMul_sheafι`). -/
 def sheafMul : I.sheaf ⊗ J.sheaf ⟶ (I * J).sheaf :=
-  (SheafOfModules.tensorUnderlyingIso (R := X.sheaf) I.sheaf J.sheaf).hom ≫
-    ((TauCeti.SheafOfModules.sheafificationForgetAdjunction X.sheaf).homEquiv _ _).symm
-      (tensorPresheafHom I J)
-
-/-- On underlying presheaves, `sheafMul` is the sectionwise multiplication `tensorPresheafHom`. -/
-private lemma forget_μ_comp_sheafMul :
-    Functor.LaxMonoidal.μ (SheafOfModules.forget (TauCeti.SheafOfModules.ringCatSheaf X.sheaf))
-        I.sheaf J.sheaf ≫
-      (SheafOfModules.forget (TauCeti.SheafOfModules.ringCatSheaf X.sheaf)).map (sheafMul I J) =
-    tensorPresheafHom I J :=
-  (TauCeti.SheafOfModules.forget_μ_comp_map (R := X.sheaf) (sheafMul I J)).trans
-    ((congrArg _ (Iso.inv_hom_id_assoc _ _)).trans (Equiv.apply_symm_apply _ _))
+  TauCeti.SheafOfModules.tensorDesc (R := X.sheaf) (tensorPresheafHom I J)
 
 /-- Multiplication `I ⊗ J ⟶ I * J`, followed by the inclusion `I * J ⟶ 𝒪_X`, is the inclusion
 `I ⊗ J ⟶ 𝒪_X ⊗ 𝒪_X` followed by the multiplication `𝒪_X ⊗ 𝒪_X ≅ 𝒪_X`. As the inclusion is a
@@ -278,7 +268,8 @@ theorem sheafMul_sheafι :
   refine TauCeti.SheafOfModules.tensor_hom_ext (R := X.sheaf) ?_
   -- The composites are taken in `X.Modules` and in the category of sheaves of modules over
   -- `ringCatSheaf X.sheaf`, which agree only up to unfolding, so they are rewritten with `erw`.
-  erw [Functor.map_comp, reassoc_of% forget_μ_comp_sheafMul I J, Functor.map_comp,
+  erw [Functor.map_comp, TauCeti.SheafOfModules.forget_μ_comp_tensorDesc_val_assoc
+    (R := X.sheaf) (tensorPresheafHom I J), Functor.map_comp,
     ← Functor.LaxMonoidal.μ_natural_assoc]
   -- The inclusion of sheaves of modules has identity unit map, so its left unitality reads
   -- `μ ≫ forget.map λ = λ` on `𝒪_X`.
@@ -299,8 +290,8 @@ theorem sheafMul_app_surjective {V : X.Opens} (hV : IsAffineOpen V) :
     Function.Surjective (Scheme.Modules.Hom.app (sheafMul I J) V) := fun z ↦ by
   obtain ⟨w, rfl⟩ := tensorPresheafHom_app_surjective I J hV z
   -- On sections, `sheafMul` after the comparison of tensor products is `tensorPresheafHom`.
-  exact ⟨_, ConcreteCategory.congr_hom
-    (congrArg (fun φ ↦ φ.app (op V)) (forget_μ_comp_sheafMul I J)) w⟩
+  exact ⟨_, TauCeti.SheafOfModules.tensorDesc_val_app_forget_μ_app (R := X.sheaf)
+    (tensorPresheafHom I J) (op V) w⟩
 
 /-- **Multiplication of ideal sheaves is an epimorphism.** Multiplication of local functions
 `I ⊗ J ⟶ I * J` is an epimorphism of `𝒪_X`-modules, for all ideal sheaves `I` and `J`, as it is
@@ -343,6 +334,24 @@ def tensorSheafι (I : X.IdealSheafData) (E : X.Modules) : E ⊗ I.sheaf ⟶ E :
 theorem tensorSheafι_def (I : X.IdealSheafData) (E : X.Modules) :
     I.tensorSheafι E = E ◁ I.sheafι ≫ (ρ_ E).hom :=
   (rfl)
+
+/-- The inclusion `E ⊗ I ⟶ E` in terms of `sheafιUnit`. The composite is formed in `X.Modules`, so
+the lemmas on monoidal categories apply to it. -/
+theorem tensorSheafι_eq_whiskerLeft_sheafιUnit (I : X.IdealSheafData) (E : X.Modules) :
+    I.tensorSheafι E = E ◁ I.sheafιUnit ≫ (ρ_ E).hom :=
+  (rfl)
+
+/-- The inclusion `E ⊗ I ⟶ E` is natural in the sheaf of modules `E`. -/
+@[reassoc (attr := simp)]
+theorem tensorSheafι_naturality (I : X.IdealSheafData) {E F : X.Modules} (f : E ⟶ F) :
+    f ▷ I.sheaf ≫ I.tensorSheafι F = I.tensorSheafι E ≫ f := by
+  rw [tensorSheafι_eq_whiskerLeft_sheafιUnit, tensorSheafι_eq_whiskerLeft_sheafιUnit,
+    Category.assoc, ← rightUnitor_naturality, whisker_exchange_assoc]
+
+/-- The inclusion `(L ⊗ E) ⊗ I ⟶ L ⊗ E` is obtained from `E ⊗ I ⟶ E` by tensoring with `L`. -/
+theorem tensorSheafι_tensor (I : X.IdealSheafData) (L E : X.Modules) :
+    I.tensorSheafι (L ⊗ E) = (α_ L E I.sheaf).hom ≫ L ◁ I.tensorSheafι E := by
+  simp [tensorSheafι_eq_whiskerLeft_sheafιUnit]
 
 end SheafιUnit
 

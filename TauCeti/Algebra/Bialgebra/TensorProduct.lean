@@ -7,13 +7,21 @@ module
 
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import TauCeti.Algebra.TensorProduct.BaseChange
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Bialgebra maps and base change for tensor products
 
 This file packages the canonical inclusions into and projections out of a tensor product of
 bialgebras as bialgebra morphisms, and records their action on pure tensors. The projections are
-obtained by applying the counit to the other tensor factor.
+obtained by applying the counit to the other tensor factor. They retract the inclusions, which are
+therefore injective. The exchange of the factors interchanges the two projections, and both
+projections are natural in the two factors.
+
+For a tensor `θ : B ⊗[k] A`, multiplicativity of `θ` in one variable for the comultiplication
+passes to the image of `θ` under tensor products of morphisms (`comul_left_map`,
+`comul_right_map`), and the exchange of the factors turns one side into the other
+(`comul_left_comm_iff`).
 
 Tensor products of bialgebra maps compose factorwise. They commute with the inclusions, and compose
 to the identity exactly when both factors do, which is the input for transporting isomorphisms along
@@ -120,6 +128,18 @@ theorem projectRight_comp_includeRight :
   ext y
   simp
 
+/-- The left inclusion is injective, since the left projection retracts it. -/
+theorem includeLeft_injective :
+    Function.Injective (includeLeft (R := R) (H₁ := H₁) (H₂ := H₂)) :=
+  Function.LeftInverse.injective (g := projectLeft)
+    (DFunLike.congr_fun projectLeft_comp_includeLeft)
+
+/-- The right inclusion is injective, since the right projection retracts it. -/
+theorem includeRight_injective :
+    Function.Injective (includeRight (R := R) (H₁ := H₁) (H₂ := H₂)) :=
+  Function.LeftInverse.injective (g := projectRight)
+    (DFunLike.congr_fun projectRight_comp_includeRight)
+
 /-- The left projection is `rid ∘ (id ⊗ ε)` as a linear map. -/
 theorem projectLeft_toLinearMap :
     (projectLeft (R := R) (H₁ := H₁) (H₂ := H₂)).toLinearMap =
@@ -171,6 +191,16 @@ theorem map_id_comp (g₂ : D →ₐc[R] F) (g₁ : B →ₐc[R] D) :
         (_root_.Bialgebra.TensorProduct.map (BialgHom.id S A) g₁) := by
   rw [← map_comp, BialgHom.id_comp]
 
+variable (R S A B) in
+/-- The tensor product of two identity maps is the identity. -/
+@[simp]
+theorem map_id :
+    _root_.Bialgebra.TensorProduct.map (BialgHom.id S A) (BialgHom.id R B) =
+      BialgHom.id S (A ⊗[R] B) := by
+  apply BialgHom.coe_toAlgHom_injective
+  simp only [_root_.Bialgebra.TensorProduct.map_toAlgHom, BialgHom.id_toAlgHom,
+    Algebra.TensorProduct.map_id]
+
 end Comp
 
 /-- Tensor products of bialgebra maps commute with the left inclusions. -/
@@ -192,6 +222,76 @@ theorem map_comp_includeRight {A B C D : Type*} [Semiring A] [Semiring B] [Semir
   apply BialgHom.coe_toAlgHom_injective
   simp only [BialgHom.comp_toAlgHom, _root_.Bialgebra.TensorProduct.map_toAlgHom,
     includeRight_toAlgHom, Algebra.TensorProduct.map_comp_includeRight]
+
+/-- After the exchange of the tensor factors, the left projection is the right projection. -/
+@[simp]
+theorem projectLeft_comp_comm :
+    (projectLeft (R := R) (H₁ := H₂) (H₂ := H₁)).toAlgHom.comp
+        (Algebra.TensorProduct.comm R H₁ H₂).toAlgHom =
+      (projectRight (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom :=
+  Algebra.TensorProduct.ext' fun x y ↦ by simp
+
+/-- After the exchange of the tensor factors, the right projection is the left projection. -/
+@[simp]
+theorem projectRight_comp_comm :
+    (projectRight (R := R) (H₁ := H₂) (H₂ := H₁)).toAlgHom.comp
+        (Algebra.TensorProduct.comm R H₁ H₂).toAlgHom =
+      (projectLeft (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom :=
+  Algebra.TensorProduct.ext' fun x y ↦ by simp
+
+/-- The left projection is natural. The map of the left factor can be any algebra morphism, and
+the map of the right factor, to which the counit is applied, is a bialgebra morphism. -/
+@[simp]
+theorem projectLeft_comp_map {A B C D : Type*} [Semiring A] [Semiring B] [Semiring C] [Semiring D]
+    [_root_.Bialgebra R A] [_root_.Bialgebra R B] [_root_.Bialgebra R C] [_root_.Bialgebra R D]
+    (φ : A →ₐ[R] B) (ψ : C →ₐc[R] D) :
+    (projectLeft (R := R) (H₁ := B) (H₂ := D)).toAlgHom.comp
+        (Algebra.TensorProduct.map φ (ψ : C →ₐ[R] D)) =
+      φ.comp (projectLeft (R := R) (H₁ := A) (H₂ := C)).toAlgHom :=
+  Algebra.TensorProduct.ext' fun x y ↦ by simp
+
+/-- The right projection is natural. The map of the right factor can be any algebra morphism, and
+the map of the left factor, to which the counit is applied, is a bialgebra morphism. -/
+@[simp]
+theorem projectRight_comp_map {A B C D : Type*} [Semiring A] [Semiring B] [Semiring C] [Semiring D]
+    [_root_.Bialgebra R A] [_root_.Bialgebra R B] [_root_.Bialgebra R C] [_root_.Bialgebra R D]
+    (φ : A →ₐc[R] B) (ψ : C →ₐ[R] D) :
+    (projectRight (R := R) (H₁ := B) (H₂ := D)).toAlgHom.comp
+        (Algebra.TensorProduct.map (φ : A →ₐ[R] B) ψ) =
+      ψ.comp (projectRight (R := R) (H₁ := A) (H₂ := C)).toAlgHom :=
+  Algebra.TensorProduct.ext' fun x y ↦ by simp
+
+/-- The left projection of a tensor with exchanged factors is its right projection. -/
+@[simp]
+theorem _root_.Bialgebra.TensorProduct.projectLeft_comm_apply (x : H₁ ⊗[R] H₂) :
+    projectLeft (R := R) (Algebra.TensorProduct.comm R H₁ H₂ x) = projectRight (R := R) x :=
+  AlgHom.congr_fun projectLeft_comp_comm x
+
+/-- The right projection of a tensor with exchanged factors is its left projection. -/
+@[simp]
+theorem _root_.Bialgebra.TensorProduct.projectRight_comm_apply (x : H₁ ⊗[R] H₂) :
+    projectRight (R := R) (Algebra.TensorProduct.comm R H₁ H₂ x) = projectLeft (R := R) x :=
+  AlgHom.congr_fun projectRight_comp_comm x
+
+/-- The left projection is natural, on elements. -/
+@[simp]
+theorem _root_.Bialgebra.TensorProduct.projectLeft_map_apply {A B C D : Type*}
+    [Semiring A] [Semiring B] [Semiring C] [Semiring D]
+    [_root_.Bialgebra R A] [_root_.Bialgebra R B] [_root_.Bialgebra R C] [_root_.Bialgebra R D]
+    (φ : A →ₐ[R] B) (ψ : C →ₐc[R] D) (x : A ⊗[R] C) :
+    projectLeft (R := R) (Algebra.TensorProduct.map φ (ψ : C →ₐ[R] D) x) =
+      φ (projectLeft (R := R) x) :=
+  AlgHom.congr_fun (projectLeft_comp_map φ ψ) x
+
+/-- The right projection is natural, on elements. -/
+@[simp]
+theorem _root_.Bialgebra.TensorProduct.projectRight_map_apply {A B C D : Type*}
+    [Semiring A] [Semiring B] [Semiring C] [Semiring D]
+    [_root_.Bialgebra R A] [_root_.Bialgebra R B] [_root_.Bialgebra R C] [_root_.Bialgebra R D]
+    (φ : A →ₐc[R] B) (ψ : C →ₐ[R] D) (x : A ⊗[R] C) :
+    projectRight (R := R) (Algebra.TensorProduct.map (φ : A →ₐ[R] B) ψ x) =
+      ψ (projectRight (R := R) x) :=
+  AlgHom.congr_fun (projectRight_comp_map φ ψ) x
 
 section MulBialgHom
 
@@ -321,6 +421,83 @@ theorem baseChangeTensorBialgEquiv_symm_tmul
       (Algebra.TensorProduct.baseChangeTensorAlgEquiv_symm_tmul k K H L s t h l)
 
 end BaseChange
+
+section Legs
+
+variable {k A B A' B' : Type*} [CommSemiring k] [Semiring A] [Semiring B] [Semiring A']
+  [Semiring B']
+
+/-- Exchanging the factors turns the condition on the comultiplication of `A` into the condition on
+the left factor. -/
+theorem comul_left_comm_iff [Bialgebra k A] [Algebra k B] {θ : B ⊗[k] A} :
+    Algebra.TensorProduct.map (Bialgebra.comulAlgHom k A) (AlgHom.id k B)
+          (Algebra.TensorProduct.comm k B A θ) =
+        Algebra.TensorProduct.map (Algebra.TensorProduct.includeLeft : A →ₐ[k] A ⊗[k] A)
+            (AlgHom.id k B)
+            (Algebra.TensorProduct.comm k B A θ) *
+          Algebra.TensorProduct.map (Algebra.TensorProduct.includeRight : A →ₐ[k] A ⊗[k] A)
+              (AlgHom.id k B)
+            (Algebra.TensorProduct.comm k B A θ) ↔
+      Algebra.TensorProduct.map (AlgHom.id k B) (Bialgebra.comulAlgHom k A) θ =
+        Algebra.TensorProduct.map (AlgHom.id k B)
+            (Algebra.TensorProduct.includeLeft : A →ₐ[k] A ⊗[k] A) θ *
+          Algebra.TensorProduct.map (AlgHom.id k B)
+              (Algebra.TensorProduct.includeRight : A →ₐ[k] A ⊗[k] A) θ := by
+  rw [← Algebra.TensorProduct.comm_comp_map_apply, ← Algebra.TensorProduct.comm_comp_map_apply,
+    ← Algebra.TensorProduct.comm_comp_map_apply, ← map_mul, EmbeddingLike.apply_eq_iff_eq]
+
+/-- Multiplicativity in the left variable passes to the image under a bialgebra morphism of the left
+factor and an algebra morphism of the right factor. -/
+theorem comul_left_map [Algebra k A] [Algebra k A'] [Bialgebra k B] [Bialgebra k B']
+    {θ : B ⊗[k] A}
+    (h : Algebra.TensorProduct.map (Bialgebra.comulAlgHom k B) (AlgHom.id k A) θ =
+      Algebra.TensorProduct.map (Algebra.TensorProduct.includeLeft : B →ₐ[k] B ⊗[k] B)
+          (AlgHom.id k A) θ *
+        Algebra.TensorProduct.map (Algebra.TensorProduct.includeRight : B →ₐ[k] B ⊗[k] B)
+            (AlgHom.id k A) θ)
+    (f : B →ₐc[k] B') (g : A →ₐ[k] A') :
+    Algebra.TensorProduct.map (Bialgebra.comulAlgHom k B') (AlgHom.id k A')
+        (Algebra.TensorProduct.map (f : B →ₐ[k] B') g θ) =
+      Algebra.TensorProduct.map (Algebra.TensorProduct.includeLeft : B' →ₐ[k] B' ⊗[k] B')
+          (AlgHom.id k A')
+          (Algebra.TensorProduct.map (f : B →ₐ[k] B') g θ) *
+        Algebra.TensorProduct.map (Algebra.TensorProduct.includeRight : B' →ₐ[k] B' ⊗[k] B')
+            (AlgHom.id k A')
+          (Algebra.TensorProduct.map (f : B →ₐ[k] B') g θ) := by
+  -- `f ⊗ f` commutes with the comultiplication and with both inclusions of the factors.
+  have hΔ := AlgHom.congr_fun (Algebra.TensorProduct.map_comp_map_of_comp_eq_left
+    g (BialgHom.map_comp_comulAlgHom f)) θ
+  have hl := AlgHom.congr_fun (Algebra.TensorProduct.map_comp_map_of_comp_eq_left
+    g (Algebra.TensorProduct.map_comp_includeLeft (f : B →ₐ[k] B') (f : B →ₐ[k] B'))) θ
+  have hr := AlgHom.congr_fun (Algebra.TensorProduct.map_comp_map_of_comp_eq_left
+    g (Algebra.TensorProduct.map_comp_includeRight (f : B →ₐ[k] B') (f : B →ₐ[k] B'))) θ
+  simp only [AlgHom.comp_apply] at hΔ hl hr
+  rw [hΔ, h, map_mul, hl, hr]
+
+/-- Multiplicativity in the right variable passes to the image under an algebra morphism of the left
+factor and a bialgebra morphism of the right factor. -/
+theorem comul_right_map [Bialgebra k A] [Bialgebra k A'] [Algebra k B] [Algebra k B']
+    {θ : B ⊗[k] A}
+    (h : Algebra.TensorProduct.map (AlgHom.id k B) (Bialgebra.comulAlgHom k A) θ =
+      Algebra.TensorProduct.map (AlgHom.id k B)
+          (Algebra.TensorProduct.includeLeft : A →ₐ[k] A ⊗[k] A) θ *
+        Algebra.TensorProduct.map (AlgHom.id k B)
+            (Algebra.TensorProduct.includeRight : A →ₐ[k] A ⊗[k] A) θ)
+    (f : B →ₐ[k] B') (g : A →ₐc[k] A') :
+    Algebra.TensorProduct.map (AlgHom.id k B') (Bialgebra.comulAlgHom k A')
+        (Algebra.TensorProduct.map f (g : A →ₐ[k] A') θ) =
+      Algebra.TensorProduct.map (AlgHom.id k B')
+          (Algebra.TensorProduct.includeLeft : A' →ₐ[k] A' ⊗[k] A')
+          (Algebra.TensorProduct.map f (g : A →ₐ[k] A') θ) *
+        Algebra.TensorProduct.map (AlgHom.id k B')
+            (Algebra.TensorProduct.includeRight : A' →ₐ[k] A' ⊗[k] A')
+          (Algebra.TensorProduct.map f (g : A →ₐ[k] A') θ) := by
+  -- Exchange the factors in `comul_left_map`.
+  have hθ := comul_left_map (comul_left_comm_iff.mpr h) g f
+  rw [← Algebra.TensorProduct.comm_comp_map_apply f (g : A →ₐ[k] A') θ] at hθ
+  exact comul_left_comm_iff.mp hθ
+
+end Legs
 
 end Bialgebra.TensorProduct
 
