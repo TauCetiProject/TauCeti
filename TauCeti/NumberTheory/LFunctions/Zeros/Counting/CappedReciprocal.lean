@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.NumberTheory.Harmonic.Defs
+public import Mathlib.Algebra.Order.Floor.Semiring
 import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Algebra.Order.Floor.Semiring
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 
 /-!
 # Capped reciprocal weights and height bands
@@ -60,30 +61,33 @@ theorem sum_le_mul_of_sum_mul_min_inv_norm_le (m : ℂ → ℝ) {S : Finset ℂ}
     rw [abs_of_pos hr.1]
     linarith [hr.2]))
 
+/-- Sum a nonnegative weight against the mass of the bands
+`j ≤ |Im ρ| < j + 1`, allowing a different upper bound in each band. -/
+theorem sum_mul_le_of_floor_abs_im_band_le (m : ℂ → ℝ) {S : Finset ℂ} {K : ℕ}
+    (w B : ℕ → ℝ) (hS : ∀ ρ ∈ S, ⌊|ρ.im|⌋₊ < K)
+    (hw : ∀ j < K, 0 ≤ w j) (hB : ∀ j < K, ∑ ρ ∈ S with ⌊|ρ.im|⌋₊ = j, m ρ ≤ B j) :
+    ∑ ρ ∈ S, m ρ * w ⌊|ρ.im|⌋₊ ≤ ∑ j ∈ Finset.range K, B j * w j := by
+  have hk : ∀ ρ ∈ S, ⌊|ρ.im|⌋₊ ∈ Finset.range K :=
+    fun ρ hρ ↦ Finset.mem_range.mpr (hS ρ hρ)
+  rw [← sum_sum_filter_mul_eq_sum_mul_comp hk m w]
+  exact Finset.sum_le_sum fun j hj ↦ mul_le_mul_of_nonneg_right
+    (hB j (Finset.mem_range.mp hj)) (hw j (Finset.mem_range.mp hj))
+
 /-- A uniform mass bound `B` on each of the first `K` absolute-height bands gives a
 `2 * B * harmonic K` bound on the sum with capped reciprocal norm weights. -/
 theorem sum_mul_min_inv_norm_le_harmonic (m : ℂ → ℝ) {S : Finset ℂ} {K : ℕ} {B : ℝ}
     (hm : ∀ ρ ∈ S, 0 ≤ m ρ) (hS : ∀ ρ ∈ S, ⌊|ρ.im|⌋₊ < K)
     (hcount : ∀ k < K, ∑ ρ ∈ S with ⌊|ρ.im|⌋₊ = k, m ρ ≤ B) :
     ∑ ρ ∈ S, m ρ * min 1 ‖ρ‖⁻¹ ≤ 2 * B * (harmonic K : ℝ) := by
-  let k (ρ : ℂ) := ⌊|ρ.im|⌋₊
-  have hmaps : ∀ ρ ∈ S, k ρ ∈ Finset.range K := fun ρ hρ ↦ Finset.mem_range.mpr (hS ρ hρ)
   calc
-    ∑ ρ ∈ S, m ρ * min 1 ‖ρ‖⁻¹ ≤ ∑ ρ ∈ S, m ρ * (2 / (k ρ + 1 : ℝ)) :=
+    _ ≤ ∑ ρ ∈ S, m ρ * (2 / (⌊|ρ.im|⌋₊ + 1 : ℝ)) :=
       Finset.sum_le_sum fun ρ hρ ↦ mul_le_mul_of_nonneg_left
         (min_one_inv_norm_le_two_div_floor_add_one ρ) (hm ρ hρ)
-    _ = ∑ j ∈ Finset.range K, ∑ ρ ∈ S with k ρ = j, m ρ * (2 / (k ρ + 1 : ℝ)) :=
-      (Finset.sum_fiberwise_of_maps_to hmaps _).symm
-    _ ≤ ∑ j ∈ Finset.range K, 2 * B * ((j : ℝ) + 1)⁻¹ := by
-      refine Finset.sum_le_sum fun j hj ↦ ?_
-      have heq (ρ : ℂ) (hρ : ρ ∈ S.filter (fun ρ ↦ k ρ = j)) :
-          m ρ * (2 / (k ρ + 1 : ℝ)) = m ρ * (2 / (j + 1 : ℝ)) := by
-        rw [(Finset.mem_filter.mp hρ).2]
-      rw [Finset.sum_congr rfl heq, ← Finset.sum_mul]
-      simpa only [div_eq_mul_inv, mul_left_comm B 2, mul_assoc] using
-        mul_le_mul_of_nonneg_right (hcount j (Finset.mem_range.mp hj))
-          (by positivity : 0 ≤ 2 / (j + 1 : ℝ))
-    _ = _ := by simp [harmonic, Finset.mul_sum]
+    _ ≤ ∑ j ∈ Finset.range K, B * (2 / (j + 1 : ℝ)) :=
+      sum_mul_le_of_floor_abs_im_band_le m (fun j ↦ 2 / (j + 1 : ℝ)) (fun _ ↦ B)
+        hS (fun _ _ ↦ by positivity) hcount
+    _ = _ := by
+      simp [harmonic, Finset.mul_sum, div_eq_mul_inv, mul_comm, mul_left_comm]
 
 /-- The mass in the absolute-height band `k ≤ |Im ρ| < k + 1` is bounded by the sum
 of the budgets for the signed bands of radius one about `k` and `-k`. The two pieces
