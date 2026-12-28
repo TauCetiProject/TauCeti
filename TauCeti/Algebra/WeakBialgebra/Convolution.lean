@@ -5,15 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Coalgebra.Convolution
+public import TauCeti.Algebra.Coalgebra.Convolution
 public import TauCeti.Algebra.WeakBialgebra.Basic
+import TauCeti.Algebra.WeakBialgebra.CounitalSubalgebra
 
 /-!
 # Convolution and weak bialgebra multiplication
 
 Multiplication in a weak bialgebra preserves the coproduct and therefore pulls back
-convolution products. This gives the convolution identities on the tensor square used
-to prove that the antipode reverses multiplication.
+convolution products. The source and target counital maps also commute under convolution
+when pulled back along the first and second tensor factors, respectively. These identities
+on the tensor square are used to prove that the antipode reverses multiplication.
 -/
 
 public section
@@ -41,3 +43,23 @@ theorem toConv_comp_mul'_convMul (f g : WithConv (A →ₗ[R] B)) :
     TensorProduct.map_map, LinearEquiv.coe_toLinearMap]
 
 end WithConv
+
+namespace TauCeti.WeakBialgebra
+
+open WithConv
+
+variable {R A : Type*} [CommSemiring R] [Semiring A] [WeakBialgebra R A]
+
+/-- The source counital map on the first tensor factor and the target counital map on the
+second tensor factor commute under convolution. -/
+theorem commute_left_sourceCounit_right_targetCounit :
+    Commute (mulTensor (toConv (sourceCounit R)) (1 : WithConv (A →ₗ[R] A)))
+      (mulTensor (1 : WithConv (A →ₗ[R] A)) (toConv (targetCounit R))) := by
+  unfold Commute SemiconjBy
+  rw [mulTensor_convMul_of_commute, mulTensor_convMul_of_commute]
+  · simp
+  · exact fun a b => (commute_sourceCounit_targetCounit (R := R) a b).symm
+  · intro x y
+    simp [LinearMap.convOne_apply, Algebra.commute_algebraMap_left]
+
+end TauCeti.WeakBialgebra

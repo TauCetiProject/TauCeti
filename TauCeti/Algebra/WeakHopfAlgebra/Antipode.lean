@@ -10,6 +10,8 @@ public import TauCeti.Algebra.WeakBialgebra.CounitalSubalgebra
 public import TauCeti.Algebra.WeakHopfAlgebra.Basic
 import TauCeti.Algebra.WeakBialgebra.Convolution
 import TauCeti.Algebra.Coalgebra.Convolution.TensorProduct
+import TauCeti.Algebra.Group.Basic
+import TauCeti.Algebra.WeakHopfAlgebra.Hom
 
 /-!
 # The antipode as an anti-algebra map
@@ -54,12 +56,12 @@ theorem antipode_targetCounit (a : A) :
       LinearMap.mulLeft_one, ← LinearMap.rTensor_def, LinearMap.lTensor_rTensor_comm,
       lTensor_targetCounit_comul_one]
   calc
-    _ = (𝑺 * 𝑻) (targetCounit R a) := by rw [antipode_convMul_targetCounit]
+    _ = (𝑺 * 𝑻) (targetCounit R a) := by rw [antipode_mul_targetCounit]
     _ = (𝑺 * 𝑰) (targetCounit R a) := by
       have hh := congrArg ((antipode R).rTensor A) hcomul
       simpa only [LinearMap.convMul_apply, ofConv_toConv, LinearMap.rTensor_def,
         LinearMap.map_lTensor, LinearMap.id_comp] using congrArg μ hh
-    _ = _ := by rw [antipode_convMul_id]
+    _ = _ := by rw [antipode_mul_id]
 
 /-- On the source counital image, the antipode agrees with the target counital map. -/
 @[simp]
@@ -71,12 +73,12 @@ theorem antipode_sourceCounit (a : A) :
       LinearMap.mulLeft_one, ← LinearMap.lTensor_def, ← LinearMap.lTensor_rTensor_comm,
       rTensor_sourceCounit_comul_one]
   calc
-    _ = (𝑷 * 𝑺) (sourceCounit R a) := by rw [sourceCounit_convMul_antipode]
+    _ = (𝑷 * 𝑺) (sourceCounit R a) := by rw [sourceCounit_mul_antipode]
     _ = (𝑰 * 𝑺) (sourceCounit R a) := by
       have hh := congrArg ((antipode R).lTensor A) hcomul
       simpa only [LinearMap.convMul_apply, ofConv_toConv, LinearMap.lTensor_def,
         LinearMap.map_rTensor, LinearMap.id_comp] using congrArg μ hh
-    _ = _ := by rw [id_convMul_antipode]
+    _ = _ := by rw [id_mul_antipode]
 
 /-- The antipode sends the target base into the source base. -/
 theorem antipode_mem_sourceSubalgebra {a : A} (ha : a ∈ targetSubalgebra R A) :
@@ -94,15 +96,6 @@ theorem antipode_mem_targetSubalgebra {a : A} (ha : a ∈ sourceSubalgebra R A) 
 local notation "L(" f ")" => mulTensor f (1 : WithConv (A →ₗ[R] A))
 local notation "D(" f ")" => mulTensor (1 : WithConv (A →ₗ[R] A)) f
 
-private theorem commute_left_sourceCounit_right_targetCounit :
-    Commute (L(𝑷)) (D(𝑻)) := by
-  unfold Commute SemiconjBy
-  rw [mulTensor_convMul_of_commute, mulTensor_convMul_of_commute]
-  · simp
-  · exact fun a b => (commute_sourceCounit_targetCounit (R := R) a b).symm
-  · intro x y
-    simp [LinearMap.convOne_apply, Algebra.commute_algebraMap_left]
-
 -- Compare the antipode after multiplication with the product of antipodes in reverse order.
 local notation "m" => toConv (μ : A ⊗[R] A →ₗ[R] A)
 local notation "g" => toConv (antipode R ∘ₗ μ)
@@ -119,7 +112,7 @@ private theorem mul_candidateAntipode :
   calc
     _ = ∑ i ∈ ra.index, ra.left i * targetCounit R b * antipode R (ra.right i) := by
       have hb := rb.convMul_apply 𝑰 𝑺
-      rw [id_convMul_antipode] at hb
+      rw [id_mul_antipode] at hb
       simp only [LinearMap.id_apply] at hb
       simp_rw [hb, Finset.mul_sum, Finset.sum_mul, mul_assoc]
     _ = targetCounit R (a * b) := by
@@ -139,7 +132,7 @@ private theorem candidateAntipode_mul :
   calc
     _ = ∑ j ∈ rb.index, antipode R (rb.left j) * sourceCounit R a * rb.right j := by
       have ha := ra.convMul_apply 𝑺 𝑰
-      rw [antipode_convMul_id] at ha
+      rw [antipode_mul_id] at ha
       simp only [LinearMap.id_apply] at ha
       simp_rw [ha, Finset.mul_sum, Finset.sum_mul, mul_assoc]
     _ = sourceCounit R (a * b) := by
@@ -157,34 +150,31 @@ private theorem candidateAntipode_mul_mul_candidateAntipode : h * m * h = h := b
     _ = D(𝑺) * (L(𝑺) * L(𝑰)) * (D(𝑰) * D(𝑺)) * L(𝑺) := by simp only [mul_assoc]
     _ = D(𝑺) * L(𝑷) * D(𝑻) * L(𝑺) := by
       rw [mulTensor_one_mul_mulTensor_one, one_mulTensor_mul_one_mulTensor,
-        antipode_convMul_id, id_convMul_antipode]
+        antipode_mul_id, id_mul_antipode]
     _ = (D(𝑺) * D(𝑻)) * (L(𝑷) * L(𝑺)) := by
       rw [mul_assoc (D(𝑺)) (L(𝑷)), commute_left_sourceCounit_right_targetCounit.eq]
       simp only [mul_assoc]
     _ = h := by
       rw [mulTensor_one_mul_mulTensor_one, one_mulTensor_mul_one_mulTensor,
-        sourceCounit_convMul_antipode, antipode_convMul_targetCounit]
+        sourceCounit_mul_antipode, antipode_mul_targetCounit]
 
 /-- The antipode of a weak Hopf algebra reverses multiplication. -/
 @[simp]
 theorem antipode_mul_antidistrib (a b : A) :
     antipode R (a * b) = antipode R b * antipode R a := by
   have hsource : g * m = toConv (sourceCounit R ∘ₗ μ) := by
-    simpa only [ofConv_toConv, LinearMap.id_comp, antipode_convMul_id] using
+    simpa only [ofConv_toConv, LinearMap.id_comp, antipode_mul_id] using
       ((𝑺).toConv_comp_mul'_convMul 𝑰).symm
   have htarget : m * g = toConv (targetCounit R ∘ₗ μ) := by
-    simpa only [ofConv_toConv, LinearMap.id_comp, id_convMul_antipode] using
+    simpa only [ofConv_toConv, LinearMap.id_comp, id_mul_antipode] using
       ((𝑰).toConv_comp_mul'_convMul 𝑺).symm
   have hg : g * m * g = g := by
     rw [hsource]
-    simpa only [ofConv_toConv, sourceCounit_convMul_antipode] using
+    simpa only [ofConv_toConv, sourceCounit_mul_antipode] using
       ((𝑷).toConv_comp_mul'_convMul 𝑺).symm
-  have heq : g = h := calc
-    g = g * m * g := hg.symm
-    _ = h * m * h := by
-      rw [hsource, ← candidateAntipode_mul, mul_assoc, htarget,
-        ← mul_candidateAntipode, ← mul_assoc]
-    _ = h := candidateAntipode_mul_mul_candidateAntipode
+  have heq : g = h :=
+    eq_of_mul_mul_self hg candidateAntipode_mul_mul_candidateAntipode
+      (hsource.trans candidateAntipode_mul.symm) (htarget.trans mul_candidateAntipode.symm)
   simpa only [ofConv_toConv, LinearMap.comp_apply, LinearMap.mul'_apply,
     mulTensor_one_left_mul_one_right_apply_tmul] using
     congrArg (fun f => f.ofConv (a ⊗ₜ[R] b)) heq
