@@ -365,9 +365,11 @@ theorem isUnit_natCard_pi_iff {ι : Type*} [Finite ι] {X : ι → Type*} {R : T
 cardinality of a nontrivial type and `d ≠ 0`. If `α` is infinite, then `q⁻¹ = 0`. -/
 theorem isUnit_one_sub_inv_natCard_pow (α : Type*) [Nontrivial α] {K : Type*} [DivisionRing K]
     [CharZero K] {d : ℕ} (hd : d ≠ 0) : IsUnit (1 - (Nat.card α : K)⁻¹ ^ d) := by
-  rw [isUnit_iff_ne_zero, sub_ne_zero, inv_pow, ne_comm, inv_ne_one, ← Nat.cast_pow,
-    Nat.cast_ne_one, ne_eq, Nat.pow_eq_one, or_iff_left hd]
-  exact fun h ↦ not_subsingleton α (Nat.card_eq_one_iff_unique.1 h).1
+  have hα : Nat.card α ≠ 1 := fun h ↦ not_subsingleton α (Nat.card_eq_one_iff_unique.1 h).1
+  have hpow : Nat.card α ^ d ≠ 1 := by simp [hd, hα]
+  refine (sub_ne_zero.mpr ?_).isUnit
+  rw [inv_pow, ne_comm, inv_ne_one]
+  exact_mod_cast hpow
 
 end TauCeti
 

@@ -136,18 +136,13 @@ theorem hasProd_mk_finsum_finprod_pow_multiplicity_charpoly :
   let := Fintype.ofFinite (Matrix (Fin n) (Fin n) F)
   have hmem (M : Matrix (Fin n) (Fin n) F) : M.charpoly ∈ Polynomial.monicsOfDegree F n :=
     Polynomial.mem_monicsOfDegree.mpr ⟨M.charpoly_monic, by simp [M.charpoly_natDegree_eq_dim]⟩
-  rw [finsum_eq_sum_of_fintype, ← sum_fiberwise_of_maps_to (g := Matrix.charpoly) fun M _ ↦ hmem M,
-    smul_sum]
+  rw [finsum_eq_sum_of_fintype,
+    ← sum_fiberwise_of_maps_to' (g := Matrix.charpoly) (fun M _ ↦ hmem M)
+      fun p ↦ ∏ᶠ f : MonicIrreducible F, t f ^ multiplicity f.val p, smul_sum]
   refine sum_congr rfl fun p hp ↦ ?_
   obtain ⟨hpm, rfl⟩ := Polynomial.mem_monicsOfDegree.mp hp
-  -- The matrices with characteristic polynomial `p` all have the same weight.
-  have hfib : ∑ M : Matrix (Fin p.natDegree) (Fin p.natDegree) F with M.charpoly = p,
-      ∏ᶠ f : MonicIrreducible F, t f ^ multiplicity f.val M.charpoly =
-        Nat.card {M : Matrix (Fin p.natDegree) (Fin p.natDegree) F // M.charpoly = p} •
-          ∏ᶠ f : MonicIrreducible F, t f ^ multiplicity f.val p := by
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype, ← sum_const]
-    exact sum_congr rfl fun M hM ↦ by rw [(mem_filter.mp hM).2]
-  rw [finprod_coeff_rescale_qPochhammerInvSeries t hpm, hfib, nsmul_eq_mul, Algebra.smul_def]
+  rw [finprod_coeff_rescale_qPochhammerInvSeries t hpm, sum_const, ← Fintype.card_subtype,
+    ← Nat.card_eq_fintype_card, nsmul_eq_mul, Algebra.smul_def]
   simp only [div_eq_mul_inv, map_mul, map_natCast]
   ring
 

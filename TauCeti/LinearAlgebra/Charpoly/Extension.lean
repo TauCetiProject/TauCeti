@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Charpoly.Basic
-public import TauCeti.LinearAlgebra.End.Prod
+public import TauCeti.LinearAlgebra.Prod.Shear
 import Mathlib.Algebra.Exact.Basic
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 

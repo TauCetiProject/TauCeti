@@ -24,9 +24,10 @@ Mathlib's finite geometric sum; `mul_neg_geom_sum` gives `(1 - q) [n]_q = 1 - q 
 * the q-factorial `[n]_q! = ∏_{i = 1}^{n} [i]_q`, and
 * the finite q-Pochhammer product `(x; q)_n = ∏_{i < n} (1 - x q ^ i)`,
 
-and proves the elementary identities relating them. Everything is an identity of ring
-elements, with no division, so it holds in positive characteristic and at roots of unity, and
-with coefficient ring `R[q]` and `q = X` it gives polynomial identities. In particular
+and proves the elementary identities relating them. The polynomial identities among them involve
+no division, so they hold in positive characteristic and at roots of unity, and with coefficient
+ring `R[q]` and `q = X` they are identities in `R[q]`. The identities with quotients or inverses
+carry the hypotheses they need, such as `(q; q)_n ≠ 0` or that `q` is a unit. In particular
 `(q; q)_N = ∏_{i = 1}^{N} (1 - q ^ i)` is the factorial polynomial whose multiples define the
 cyclotomic (Habiro) completion of `R[q]`.
 
@@ -67,7 +68,7 @@ factorial.
   sum of the terms `(b_0 + ⋯ + b_n) q ^ n (x; q)_n`, and its special case
   `TauCeti.sum_range_mul_pow_mul_qPochhammer`: the telescoping sum
   `∑_{n < N} x q ^ n (x; q)_n = 1 - (x; q)_N`.
-* `TauCeti.sum_range_succ_pow_div_qPochhammer`: over a field,
+* `TauCeti.sum_range_succ_pow_div_qPochhammer`: over a field, if `(q; q)_n ≠ 0`, then
   `∑_{j ≤ n} q ^ j / (q; q)_j = 1 / (q; q)_n`.
 * `TauCeti.one_sub_pow_mul_qFactorial`: `(1 - q) ^ n [n]_q! = (q; q)_n`.
 * `TauCeti.qPochhammer_base_one`: at base `q = 1`, `(x; 1)_n = (1 - x) ^ n`.
