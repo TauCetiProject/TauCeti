@@ -175,7 +175,7 @@ theorem liesOver_res_alternatingGroup_iff (W B : FDRep k (Equiv.Perm α)) [Simpl
         coe_signLinearCharacter_apply, Equiv.Perm.sign_inv] using hsign
   · have : Nontrivial B := hB.nontrivial
     have hself := liesOver_res_self B (alternatingGroup α).subtype
-    rintro (⟨e⟩ | ⟨e⟩)
+    rintro (h | h) <;> obtain ⟨e⟩ := h
     · exact hself.of_iso_left e
     · exact (hself.of_res_iso (resSignTwistAlternatingGroupIso B).symm).of_iso_left e
 
@@ -201,9 +201,15 @@ theorem liesOver_trivial_alternatingGroup_iff (W : FDRep k (Equiv.Perm α)) [Sim
         (FDRep.ofLinearCharacter (1 : alternatingGroup α →* kˣ)) ↔
       Nonempty (FDRep.ofLinearCharacter (1 : Equiv.Perm α →* kˣ) ≅ W) ∨
         Nonempty (FDRep.ofLinearCharacter (signLinearCharacter k α) ≅ W) := by
+  have hB : Simple (FDRep.of (Representation.trivial k (Equiv.Perm α) k)) :=
+    simple_of_of_isIrreducible _
   have h := liesOver_res_alternatingGroup_iff W
-    (FDRep.ofLinearCharacter (1 : Equiv.Perm α →* kˣ))
-  simp only [Subgroup.resFDRep, actionRes_obj_ofLinearCharacter, MonoidHom.one_comp] at h
+    (FDRep.of (Representation.trivial k (Equiv.Perm α) k))
+  -- Restricting the trivial action preserves its carrier and trivial action by definition.
+  have hres : (alternatingGroup α).resFDRep
+      (FDRep.of (Representation.trivial k (Equiv.Perm α) k)) =
+      FDRep.of (Representation.trivial k (alternatingGroup α) k) := (rfl)
+  rw [hres] at h
   simpa only [ofLinearCharacter_def, of_ρ', Representation.ofLinearCharacter_one,
     Representation.charTwist_trivial] using h
 
