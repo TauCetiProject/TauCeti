@@ -10,7 +10,7 @@ public import Mathlib.Analysis.SumOverResidueClass
 public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.RootsOfUnity.Complex
-import TauCeti.Analysis.Normed.Operator.CyclicEigenProj
+import TauCeti.Topology.Algebra.Module.End.CyclicEigenProj
 import TauCeti.LinearAlgebra.End.Basic
 
 /-!

@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.VectorValued.EllipticCoefficientNormalForm.Basic
-public import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Automorphy.Basic
+public import TauCeti.Analysis.Complex.PowerSeries.RotationEquivariant
+public import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Linearizing
 
 /-!
 # Elliptic coefficient normal forms in a linearizing coordinate
 
-An equivariant holomorphic function pulls back along the inverse of a
-`Subgroup.LinearizingCoordinate` to a germ whose Taylor coefficients satisfy the rotation
-eigenvalue relation.
+An analytic germ at the centre that is rotation-equivariant near the centre pulls back along the
+inverse of a `Subgroup.LinearizingCoordinate` to a germ whose Taylor coefficients satisfy the
+rotation eigenvalue relation.
 -/
 
 public noncomputable section
@@ -26,15 +26,14 @@ namespace TauCeti.EllipticCoefficientNormalForm
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 variable {Γ : Subgroup PSL(2, ℝ)} {z : ℍ} {ε : ℝ} [Finite (stabilizer Γ z)]
 
-/-- An equivariant holomorphic germ in the disc chart remains holomorphic and equivariant
-on a positive disk in the linearizing coordinate. Its Taylor coefficients satisfy the
-rotation relation and the series converges normally on that disk. -/
+/-- An analytic germ at the centre of the disc chart that is rotation-equivariant near the centre
+remains holomorphic and equivariant on a positive disk in the linearizing coordinate. Its Taylor
+coefficients satisfy the rotation relation and the series converges normally on that disk. -/
 theorem exists_coefficientRelation_and_hasFPowerSeriesOnBall_linearizingCoordinate
     [CompleteSpace V] (ψ : Γ.LinearizingCoordinate z ε)
     (ζ : rootsOfUnity (Nat.card (stabilizer Γ z)) ℂ) (A : V →L[ℂ] V) (H : ℂ → V)
-    (hH : DifferentiableOn ℂ H (Metric.ball 0 (Real.tanh (ε / 2))))
-    (hEquiv : Set.EqOn (fun t ↦ H (((ζ : ℂˣ) : ℂ) * t)) (fun t ↦ A (H t))
-      (Metric.ball 0 (Real.tanh (ε / 2)))) :
+    (hH : AnalyticAt ℂ H 0)
+    (hEquiv : ∀ᶠ t in 𝓝 0, H (((ζ : ℂˣ) : ℂ) * t) = A (H t)) :
     ∃ r : ℝ, 0 < r ∧ Metric.ball 0 r ⊆ ψ.toEquiv.target ∧
       DifferentiableOn ℂ (fun u ↦ H (ψ.toEquiv.invFun u)) (Metric.ball 0 r) ∧
       Set.EqOn (fun u ↦ H (ψ.toEquiv.invFun (((ζ : ℂˣ) : ℂ) * u)))
@@ -47,25 +46,26 @@ theorem exists_coefficientRelation_and_hasFPowerSeriesOnBall_linearizingCoordina
       ∀ {u : ℂ}, u ∈ Metric.eball 0 (ENNReal.ofReal r) →
         Summable fun n : ℕ ↦
           ‖u ^ n • taylorCoeff (fun u ↦ H (ψ.toEquiv.invFun u)) 0 n‖ := by
-  let G : ℂ → V := fun u ↦ H (ψ.toEquiv.invFun u)
-  have hd : DifferentiableOn ℂ G ψ.toEquiv.target :=
-    hH.comp ψ.differentiableOn_invFun (fun u hu ↦ ψ.mem_ball_invFun hu)
-  have he : Set.EqOn (fun u ↦ G (((ζ : ℂˣ) : ℂ) * u)) (fun u ↦ A (G u))
-      ψ.toEquiv.target := by
-    intro u hu
-    dsimp only [G]
+  have hr₀ : 0 < Real.tanh (ε / 2) := by
+    rw [← Real.tanh_zero]
+    exact Real.tanh_strictMono (half_pos ψ.ε_pos)
+  have hinv0 : ψ.toEquiv.invFun 0 = 0 := by
+    have h := ψ.toEquiv.left_inv' (by rw [ψ.toEquiv_source]; exact mem_ball_self hr₀)
+    rwa [ψ.map_zero] at h
+  have htarget : ψ.toEquiv.target ∈ 𝓝 (0 : ℂ) := ψ.isOpen_target.mem_nhds ψ.zero_mem_target
+  have hinv : AnalyticAt ℂ ψ.toEquiv.invFun 0 :=
+    ψ.differentiableOn_invFun.analyticAt htarget
+  have hG : AnalyticAt ℂ (fun u ↦ H (ψ.toEquiv.invFun u)) 0 :=
+    (hinv0.symm ▸ hH : AnalyticAt ℂ H (ψ.toEquiv.invFun 0)).comp hinv
+  have hpull : ∀ᶠ u in 𝓝 (0 : ℂ),
+      H (((ζ : ℂˣ) : ℂ) * ψ.toEquiv.invFun u) = A (H (ψ.toEquiv.invFun u)) :=
+    hinv.continuousAt.tendsto.eventually (hinv0.symm ▸ hEquiv)
+  have he : ∀ᶠ u in 𝓝 (0 : ℂ),
+      H (ψ.toEquiv.invFun (((ζ : ℂˣ) : ℂ) * u)) = A (H (ψ.toEquiv.invFun u)) := by
+    filter_upwards [htarget, hpull] with u hu hpu
     rw [show ψ.toEquiv.invFun (((ζ : ℂˣ) : ℂ) * u) = ((ζ : ℂˣ) : ℂ) * ψ.toEquiv.invFun u by
       simpa only [rootsOfUnity.smul_eq_mul] using ψ.invFun_smul hu ζ]
-    exact hEquiv (ψ.mem_ball_invFun hu)
-  rcases Metric.mem_nhds_iff.mp (ψ.isOpen_target.mem_nhds ψ.zero_mem_target) with
-    ⟨r, hr, hrt⟩
-  have hc := coefficientRelation_of_equivariantOnBall A ((ζ : ℂˣ) : ℂ) G r hr
-    (hd.mono hrt) (he.mono hrt)
-  have hp := hasFPowerSeriesOnBall_taylorCoeff (H := G)
-    (by simpa only [Metric.eball_ofReal] using hd.mono hrt) (ENNReal.ofReal_pos.mpr hr)
-  refine ⟨r, hr, hrt, hd.mono hrt, he.mono hrt, hc, hp, ?_⟩
-  intro u hu
-  simpa only [mkPiRingSeries_apply] using (mkPiRingSeries ℂ (taylorCoeff G 0)).summable_norm_apply
-    (Metric.eball_subset_eball hp.r_le hu)
+    exact hpu
+  exact exists_coefficientRelation_and_hasFPowerSeriesOnBall_of_analyticAt htarget hG he
 
 end TauCeti.EllipticCoefficientNormalForm

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Taylor.Basic
-public import TauCeti.Analysis.Normed.Operator.CyclicEigenProj
+public import TauCeti.Topology.Algebra.Module.End.CyclicEigenProj
 public import TauCeti.Analysis.Complex.PowerSeries.ResidueClass
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.Analysis.Calculus.Deriv.Second
@@ -53,27 +53,40 @@ theorem coefficientRelation_of_eventuallyEq (A : V →L[ℂ] V) (ξ : ℂ) (H : 
   rw [taylorCoeff_def, map_smul, smul_comm]
   exact congrArg ((n.factorial : ℂ)⁻¹ • ·) hd.symm
 
-/-- Analytic equivariance on a disk forces the Taylor coefficient relation at zero. -/
-theorem coefficientRelation_of_equivariantOnBall [CompleteSpace V]
-    (A : V →L[ℂ] V) (ξ : ℂ) (H : ℂ → V) (r : ℝ)
-    (hr : 0 < r)
-    (hH : DifferentiableOn ℂ H (Metric.ball 0 r))
-    (hEquiv : Set.EqOn (fun z ↦ H (ξ * z)) (fun z ↦ A (H z)) (Metric.ball 0 r)) :
-    CoefficientRelation A ξ (taylorCoeff H 0) := by
-  have hball := Metric.ball_mem_nhds (0 : ℂ) hr
-  apply coefficientRelation_of_eventuallyEq A ξ H
-  · intro n
-    exact (hH.analyticAt hball).contDiffAt
-  · exact hEquiv.eventuallyEq_of_mem hball
+/-- An analytic germ at zero that is equivariant near zero is holomorphic and equivariant on a
+positive ball inside any prescribed neighborhood of zero. Its Taylor coefficients satisfy the
+coefficient relation, and its Taylor series converges normally on that ball. -/
+theorem exists_coefficientRelation_and_hasFPowerSeriesOnBall_of_analyticAt [CompleteSpace V]
+    {A : V →L[ℂ] V} {ξ : ℂ} {H : ℂ → V} {s : Set ℂ} (hs : s ∈ 𝓝 0)
+    (hH : AnalyticAt ℂ H 0) (hEquiv : ∀ᶠ t in 𝓝 0, H (ξ * t) = A (H t)) :
+    ∃ r : ℝ, 0 < r ∧ Metric.ball 0 r ⊆ s ∧
+      DifferentiableOn ℂ H (Metric.ball 0 r) ∧
+      Set.EqOn (fun t ↦ H (ξ * t)) (fun t ↦ A (H t)) (Metric.ball 0 r) ∧
+      CoefficientRelation A ξ (taylorCoeff H 0) ∧
+      HasFPowerSeriesOnBall H (mkPiRingSeries ℂ (taylorCoeff H 0)) 0 (ENNReal.ofReal r) ∧
+      ∀ {z : ℂ}, z ∈ Metric.eball 0 (ENNReal.ofReal r) →
+        Summable fun n : ℕ ↦ ‖z ^ n • taylorCoeff H 0 n‖ := by
+  have hc : CoefficientRelation A ξ (taylorCoeff H 0) :=
+    coefficientRelation_of_eventuallyEq A ξ H (fun _ ↦ hH.contDiffAt) hEquiv
+  obtain ⟨r, hr, hball⟩ :=
+    Metric.eventually_nhds_iff_ball.mp ((hH.eventually_analyticAt.and hEquiv).and hs)
+  have hd : DifferentiableOn ℂ H (Metric.ball 0 r) := fun t ht ↦
+    (hball t ht).1.1.differentiableAt.differentiableWithinAt
+  have hp := hasFPowerSeriesOnBall_taylorCoeff (H := H)
+    (by simpa only [Metric.eball_ofReal] using hd) (ENNReal.ofReal_pos.mpr hr)
+  refine ⟨r, hr, fun t ht ↦ (hball t ht).2, hd, fun t ht ↦ (hball t ht).1.2, hc, hp, ?_⟩
+  intro z hz
+  simpa only [mkPiRingSeries_apply] using (mkPiRingSeries ℂ (taylorCoeff H 0)).summable_norm_apply
+    (Metric.eball_subset_eball hp.r_le hz)
 
 end Complex
 
 /-- If `ξ ^ m = 1`, each term of a sequence satisfying the coefficient relation is fixed by
 `A ^ m`. -/
-theorem coefficient_mem_kerPowSubOne {A : V →L[𝕜] V} {ξ : 𝕜} {m : ℕ}
+theorem coefficient_mem_fixedSubmodule_pow {A : V →L[𝕜] V} {ξ : 𝕜} {m : ℕ}
     {v : ℕ → V} (hξ : ξ ^ m = 1) (hv : CoefficientRelation A ξ v) (n : ℕ) :
-    v n ∈ Module.End.kerPowSubOne A.toLinearMap m :=
-  Module.End.mem_kerPowSubOne_of_apply_eq_smul (T := A.toLinearMap) hξ
+    v n ∈ (A.toLinearMap ^ m).fixedSubmodule :=
+  Module.End.mem_fixedSubmodule_pow_of_apply_eq_smul (T := A.toLinearMap) hξ
     (by simpa only [ContinuousLinearMap.coe_coe] using hv n)
 /-- The projector for residue `n % m` fixes the `n`th term of a sequence satisfying the
 coefficient relation. -/
@@ -105,14 +118,14 @@ theorem coefficient_eq_zero_of_apply_eq_smul_of_mod_ne {A : V →L[𝕜] V} {ξ 
   exact (smul_eq_zero.mp hs).resolve_left (sub_ne_zero.mpr hpne)
 /-- Every value of a convergent equivariant germ lies in the subspace fixed by the `m`th power of
 `A`, even when the ambient operator does not have finite order. -/
-theorem tsum_mem_kerPowSubOne {A : V →L[𝕜] V} {ξ z : 𝕜}
+theorem tsum_mem_fixedSubmodule_pow {A : V →L[𝕜] V} {ξ z : 𝕜}
     {m : ℕ} {v : ℕ → V} (hξ : ξ ^ m = 1) (hv : CoefficientRelation A ξ v)
     (hs : Summable fun n : ℕ ↦ z ^ n • v n) :
-    ∑' n : ℕ, z ^ n • v n ∈ Module.End.kerPowSubOne A.toLinearMap m := by
-  rw [Module.End.mem_kerPowSubOne_iff, ← ContinuousLinearMap.toLinearMap_pow,
+    ∑' n : ℕ, z ^ n • v n ∈ (A.toLinearMap ^ m).fixedSubmodule := by
+  rw [LinearMap.mem_fixedSubmodule_iff, ← ContinuousLinearMap.toLinearMap_pow,
     ContinuousLinearMap.coe_coe, (A ^ m).map_tsum hs]
   refine tsum_congr fun n ↦ ?_
-  have hn := Module.End.mem_kerPowSubOne_iff.mp (coefficient_mem_kerPowSubOne hξ hv n)
+  have hn := LinearMap.mem_fixedSubmodule_iff.mp (coefficient_mem_fixedSubmodule_pow hξ hv n)
   rw [← ContinuousLinearMap.toLinearMap_pow, ContinuousLinearMap.coe_coe] at hn
   rw [map_smul, hn]
 /-- At a point of summability, rotation of the Taylor sum applies the operator `A`. -/
@@ -181,7 +194,9 @@ theorem exists_residueNormalForm_of_equivariantOnBall [CompleteSpace V]
       ∀ {z : ℂ}, ‖z‖ < r →
         H z = ∑ a : ZMod m,
           z ^ a.val • residueQuotientSum (taylorCoeff H 0) m a.val (z ^ m) := by
-  have hc := coefficientRelation_of_equivariantOnBall A ξ H R hR hH he
+  have hball := Metric.ball_mem_nhds (0 : ℂ) hR
+  have hc := coefficientRelation_of_eventuallyEq A ξ H
+    (fun _ ↦ (hH.analyticAt hball).contDiffAt) (he.eventuallyEq_of_mem hball)
   have hp := hasFPowerSeriesOnBall_taylorCoeff (H := H)
     (by simpa only [Metric.eball_ofReal] using hH) (ENNReal.ofReal_pos.mpr hR)
   obtain ⟨r, hr, hrR, hs, ha, hsum⟩ :=

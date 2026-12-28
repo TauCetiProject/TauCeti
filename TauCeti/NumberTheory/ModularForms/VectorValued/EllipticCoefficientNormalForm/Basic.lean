@@ -49,39 +49,17 @@ theorem exists_coefficientRelation_and_hasFPowerSeriesOnBall_of_analyticAt_autom
         (mkPiRingSeries ℂ (taylorCoeff (ellipticWeightGauge τ₀ k F) 0)) 0 (ENNReal.ofReal r) ∧
       ∀ {z : ℂ}, z ∈ Metric.eball 0 (ENNReal.ofReal r) →
         Summable fun n : ℕ ↦ ‖z ^ n • taylorCoeff (ellipticWeightGauge τ₀ k F) 0 n‖ := by
-  let H := ellipticWeightGauge τ₀ k F
-  have hHa : AnalyticAt ℂ H 0 :=
+  have hHa : AnalyticAt ℂ (ellipticWeightGauge τ₀ k F) 0 :=
     analyticAt_ellipticWeightGauge τ₀ (by simp)
       (by simpa only [discCoordinateInv_zero] using hAnalytic)
-  have hHeq : ∀ᶠ t in 𝓝 0,
-      H ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀)⁻¹ ^ 2 * t) =
-        (UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀) ^ k • ρ (H t) := by
-    simpa only [ContinuousLinearMap.coe_coe] using
+  have hHeq : ∀ᶠ t in 𝓝 0, ellipticWeightGauge τ₀ k F
+      ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀)⁻¹ ^ 2 * t) =
+        ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀) ^ k • ρ)
+          (ellipticWeightGauge τ₀ k F t) := by
+    simpa only [ContinuousLinearMap.coe_coe, _root_.smul_apply] using
       (ellipticWeightGauge_eventually_equivariant γ τ₀ ρ.toLinearMap F hfix
         (by simpa only [ContinuousLinearMap.coe_coe] using hF))
-  have hlocal : ∀ᶠ t in 𝓝 (0 : ℂ),
-      AnalyticAt ℂ H t ∧
-        H ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀)⁻¹ ^ 2 * t) =
-          (UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀) ^ k • ρ (H t) :=
-    hHa.eventually_analyticAt.and hHeq
-  rcases Metric.eventually_nhds_iff.mp hlocal with ⟨r, hr, hball⟩
-  have hHd : DifferentiableOn ℂ H (Metric.ball 0 r) := by
-    intro t ht
-    exact (hball (by simpa [Metric.mem_ball] using ht)).1.differentiableAt.differentiableWithinAt
-  have hEqOn : Set.EqOn
-      (fun t ↦ H (((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀)⁻¹) ^ 2 * t))
-      (fun t ↦ (UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀) ^ k • ρ (H t))
-      (Metric.ball 0 r) := by
-    intro t ht
-    exact (hball (by simpa [Metric.mem_ball] using ht)).2
-  have hc := coefficientRelation_of_equivariantOnBall
-    ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀) ^ k • ρ)
-    ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀)⁻¹ ^ 2) H r hr hHd
-    (by simpa only [_root_.smul_apply] using hEqOn)
-  have hp := hasFPowerSeriesOnBall_taylorCoeff (H := H)
-    (by simpa only [Metric.eball_ofReal] using hHd) (ENNReal.ofReal_pos.mpr hr)
-  refine ⟨r, hr, hHd, hEqOn, hc, hp, ?_⟩
-  intro z hz
-  simpa only [mkPiRingSeries_apply] using (mkPiRingSeries ℂ (taylorCoeff H 0)).summable_norm_apply
-    (Metric.eball_subset_eball hp.r_le hz)
+  obtain ⟨r, hr, -, hd, he, hc, hp, hs⟩ :=
+    exists_coefficientRelation_and_hasFPowerSeriesOnBall_of_analyticAt Filter.univ_mem hHa hHeq
+  exact ⟨r, hr, hd, by simpa only [_root_.smul_apply] using he, hc, hp, hs⟩
 end TauCeti.EllipticCoefficientNormalForm
