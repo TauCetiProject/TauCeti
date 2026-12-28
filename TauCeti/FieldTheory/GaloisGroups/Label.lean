@@ -40,9 +40,9 @@ equivalent to transitivity of the even part of the reference subgroup. Since eve
 subgroup is transitive, a polynomial with a label is irreducible.
 
 Separability and the degree are part of the predicate, so an inseparable polynomial, or one of
-degree other than `n`, has no label in degree `n`; nor does a polynomial of degree zero or of
-degree above five, where there are no reference subgroups. In degree one the label is determined
-by the degree alone, and in degree two by separability and irreducibility.
+degree other than `n`, has no label in degree `n`; nor does a polynomial of degree zero or of degree
+above seven, where there are no reference subgroups. In degree one the label is determined by the
+degree alone, and in degree two by separability and irreducibility.
 
 ## Main definitions
 
