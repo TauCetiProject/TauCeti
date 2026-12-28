@@ -28,9 +28,10 @@ supported on `Y` a class in `K′₀(Y)`, the sum of the classes of the factors 
 of `F` whose factors are direct images from `Y`. This class is `[i^* F]` if `𝒥` kills `F`, but not
 in general: for `Spec 𝔽_p → Spf ℤ_p` and `F = ℤ/pⁿ` it is `n [𝔽_p]`, while `i^* F = 𝔽_p`.
 
-The target depends only on the class of formally supported modules. So `K′₀(Y)` does not change when
-`Y = V(𝒥)` is replaced by `V(𝒥ⁿ)` with `n ≠ 0`, or by any closed formal subscheme with the same
-formally supported modules (`TauCeti.FormalScheme.cohK0EquivOfFormallySupportedEq`), which on
+We write `Y = V(𝒥)` if `Y` is given by a closed immersion into `X` with ideal sheaf `𝒥`. The target
+depends only on the class of formally supported modules. So `K′₀(Y)` does not change when `Y = V(𝒥)`
+is replaced by a `Y' = V(𝒥ⁿ)` with `n ≠ 0`, or by any closed formal subscheme with the same formally
+supported modules (`TauCeti.FormalScheme.cohK0EquivOfFormallySupportedEq`), which on
 `Spf A` means an ideal with the same radical (`TauCeti.FormalScheme.cohK0EquivOfRadicalEq`).
 
 The isomorphism is stated for every ideal sheaf `𝒥` with the same formally supported modules as the
@@ -267,15 +268,46 @@ variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [I
   [IsNoetherianRing A]
 
 /-- For ideals `I` and `J` with the same radical of a noetherian adic ring `A`, the closed formal
-subschemes `Spf (A ⧸ I)` and `Spf (A ⧸ J)` of `Spf A` have isomorphic groups `K′₀`. This abbreviates
-a case of `cohK0EquivOfFormallySupportedEq`, whose lemmas apply to it. -/
-noncomputable abbrev cohK0EquivOfRadicalEq {I J : Ideal A} (h : I.radical = J.radical)
+subschemes `Spf (A ⧸ I)` and `Spf (A ⧸ J)` of `Spf A` have isomorphic groups `K′₀`. This is the
+isomorphism `cohK0EquivOfFormallySupportedEq` for these subschemes
+(`cohK0EquivOfRadicalEq_eq_cohK0EquivOfFormallySupportedEq`). -/
+noncomputable def cohK0EquivOfRadicalEq {I J : Ideal A} (h : I.radical = J.radical)
     [EssentiallySmall.{w} (ofSpf (A ⧸ I)).Coh] [EssentiallySmall.{w'} (ofSpf (A ⧸ J)).Coh] :
     CohK0 (ofSpf (A ⧸ I)) ≃+ CohK0 (ofSpf (A ⧸ J)) :=
   cohK0EquivOfFormallySupportedEq (X := ofSpf A)
     (ofSpfMap (Ideal.Quotient.mk I) (QuotientRing.isOpenQuotientMap_mk I).continuous)
     (ofSpfMap (Ideal.Quotient.mk J) (QuotientRing.isOpenQuotientMap_mk J).continuous)
     ((IdealSheafData.formallySupported_ker_ofSpfMap_quotientMk_eq_formallySupported_iff I J).mpr h)
+
+/-- The isomorphism `K′₀(Spf (A ⧸ I)) ≃+ K′₀(Spf (A ⧸ J))` for ideals with the same radical is the
+one for closed formal subschemes of `Spf A` with the same formally supported modules. -/
+theorem cohK0EquivOfRadicalEq_eq_cohK0EquivOfFormallySupportedEq {I J : Ideal A}
+    (h : I.radical = J.radical) [EssentiallySmall.{w} (ofSpf (A ⧸ I)).Coh]
+    [EssentiallySmall.{w'} (ofSpf (A ⧸ J)).Coh] :
+    (cohK0EquivOfRadicalEq h : CohK0 (ofSpf (A ⧸ I)) ≃+ CohK0 (ofSpf (A ⧸ J))) =
+      cohK0EquivOfFormallySupportedEq (X := ofSpf A)
+        (ofSpfMap (Ideal.Quotient.mk I) (QuotientRing.isOpenQuotientMap_mk I).continuous)
+        (ofSpfMap (Ideal.Quotient.mk J) (QuotientRing.isOpenQuotientMap_mk J).continuous)
+        ((IdealSheafData.formallySupported_ker_ofSpfMap_quotientMk_eq_formallySupported_iff I
+          J).mpr h) :=
+  (rfl)
+
+/-- The isomorphism `K′₀(Spf (A ⧸ I)) ≃+ K′₀(Spf (A ⧸ J))` preserves the class of the direct image
+in the Grothendieck group of the coherent modules formally supported on `Spf (A ⧸ J)`, or
+equivalently on `Spf (A ⧸ I)`. This determines it. -/
+@[simp]
+theorem cohK0EquivCohSupported_cohK0EquivOfRadicalEq {I J : Ideal A} (h : I.radical = J.radical)
+    [EssentiallySmall.{w} (ofSpf (A ⧸ I)).Coh] [EssentiallySmall.{w'} (ofSpf (A ⧸ J)).Coh]
+    (x : CohK0 (ofSpf (A ⧸ I))) :
+    cohK0EquivCohSupported.{w', u + 1} (X := ofSpf A)
+        (ofSpfMap (Ideal.Quotient.mk J) (QuotientRing.isOpenQuotientMap_mk J).continuous) rfl
+        (cohK0EquivOfRadicalEq h x) =
+      cohK0EquivCohSupported.{w, u + 1} (X := ofSpf A)
+        (ofSpfMap (Ideal.Quotient.mk I) (QuotientRing.isOpenQuotientMap_mk I).continuous)
+        ((IdealSheafData.formallySupported_ker_ofSpfMap_quotientMk_eq_formallySupported_iff I
+          J).mpr h) x := by
+  rw [cohK0EquivOfRadicalEq_eq_cohK0EquivOfFormallySupportedEq,
+    cohK0EquivCohSupported_cohK0EquivOfFormallySupportedEq]
 
 end Spf
 

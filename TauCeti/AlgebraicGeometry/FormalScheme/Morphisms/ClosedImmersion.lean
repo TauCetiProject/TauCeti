@@ -20,8 +20,9 @@ import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Morphism.Stalk
 A morphism `f : X ⟶ Y` of formal schemes is a *closed immersion*
 (`TauCeti.FormalScheme.IsClosedImmersion`) if it is a closed embedding of topological spaces, the
 maps of local rings `𝒪_{Y, f x} → 𝒪_{X, x}` are surjective, and its ideal sheaf
-`ker f = ker (𝒪_Y → f_* 𝒪_X)` is of finite type. Closed immersions are the inclusions of the closed
-formal subschemes `V(𝒥)` cut out by ideal sheaves `𝒥` of finite type.
+`ker f = ker (𝒪_Y → f_* 𝒪_X)` is of finite type. We then regard `X` as the closed formal subscheme
+of `Y` cut out by `ker f`. This file does not construct a closed formal subscheme `V(𝒥)` from a
+given ideal sheaf `𝒥`.
 
 The last condition does not follow from the others, even if `Y` is a noetherian scheme. For example,
 `Spf ℤ_p ⟶ Spec ℤ_p` is a closed embedding onto the closed point, with bijective map of local rings.
@@ -46,7 +47,8 @@ immersion preserves modules of finite presentation
   modules of finite presentation are of finite presentation.
 * `TauCeti.FormalScheme.IsClosedImmersion.comp`: composition of closed immersions.
 * `TauCeti.FormalScheme.IsClosedImmersion.of_comp`: if `g` and `f ≫ g` are closed immersions, so is
-  `f`. This applies to the inclusion of closed formal subschemes `V(𝒥) ⊆ V(𝒥')`.
+  `f`. So a morphism over `Z` between closed formal subschemes of `Z`, given by closed immersions
+  `X ⟶ Z` and `Y ⟶ Z`, is a closed immersion.
 * `TauCeti.FormalScheme.IsClosedImmersion.ofSpfMap_quotientMk`: `Spf (A ⧸ 𝔞) ⟶ Spf A` is a closed
   immersion if `A` is noetherian.
 * `TauCeti.FormalScheme.IsClosedImmersion.ofScheme_map`: closed immersions of schemes that are
