@@ -172,6 +172,7 @@ theorem exists_pos_forall_exists_strictMono_heights_positiveEndChart (hω : ω.I
   obtain ⟨δ, hδ, ℓ, hℓ, hheights⟩ := hω.exists_pos_forall_exists_strictMono_heights_of_floer_Ioi
     hH₂ (periodic_positiveEndHamiltonian hH) hJ hX he he_inj hde hc hJc hiso
     (hω.finite_periodicSolutions_hamiltonianVectorField hH₂ hnd)
+  replace hheights := hheights hδ le_rfl le_rfl
   refine ⟨δ, hδ, ℓ, hℓ, fun T₀ K J u hKH hJe hu hfl B hB hBk x₁ hx₁ hux₁ ↦ ?_⟩
   -- Beyond the height `T₁ = max T₀ 2` the readings are Floer half-cylinders of the end data.
   have hr (k : ℕ) := contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart (hKH k)
