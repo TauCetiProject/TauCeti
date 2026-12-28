@@ -108,7 +108,7 @@ theorem exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le_of_isUniforml
       ratio hθ hθ1
   refine ⟨C, δ, hδ,
     fun {a r₀ lam Lam} ham hratio hη {Ω x₀ R} hRr hell hball u G f hG hf hu => ?_⟩
-  obtain ⟨b, hab, hb⟩ := hell.exists_ae_eq_and_uniformlyEllipticOn measurableSet_ball
+  obtain ⟨b, hab, -, hb⟩ := hell.exists_ae_eq_and_eqOn_compl_and_uniformlyEllipticOn
   exact h (ham.congr hab) hratio
     ((vmoModulus_congr_ae (hab.fun_comp (toEuclideanCLM (𝕜 := ℝ))) r₀).symm.trans_le hη) hRr hb
     hball u G f hG hf (setIntegral_matrixBilinearForm_eq_of_ae_eq hab hu)
@@ -174,8 +174,7 @@ theorem memLpLoc_value_and_memLpLoc_gradient_of_memVMO_of_isUniformlyEllipticAE 
     (hu : ∀ φ : 𝓓(Ω, ℝ), ∫ x in Ω, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) =
       (∫ x in Ω, f x * φ x) + ∫ x in Ω, ⟪G x, ∇ φ x⟫_ℝ) :
     MemLpLoc r Ω (W1p.value u) volume ∧ MemLpLoc r Ω (W1p.gradient u) volume := by
-  obtain ⟨b, hab, hb⟩ :=
-    hell.exists_ae_eq_and_uniformlyEllipticOn Ω.isOpen.measurableSet
+  obtain ⟨b, hab, -, hb⟩ := hell.exists_ae_eq_and_eqOn_compl_and_uniformlyEllipticOn
   exact memLpLoc_value_and_memLpLoc_gradient_of_memVMO hp hr_top
     (hvmo.congr_ae (hab.fun_comp (toEuclideanCLM (𝕜 := ℝ)))) hb hG hf
     (setIntegral_matrixBilinearForm_eq_of_ae_eq hab hu)
