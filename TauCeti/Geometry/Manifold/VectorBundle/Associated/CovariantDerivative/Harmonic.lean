@@ -33,8 +33,6 @@ exact one-forms is isomorphic to the quotient (`Submodule.quotientEquivOfIsCompl
 
 ## Main results
 
-* `TauCeti.AssociatedBundle.smoothExteriorCovDeriv_adTensorialOneFormsEquivSection_eq_zero_iff`:
-  the section of a tensorial one-form `b` is closed exactly when `d_Θ b = 0`.
 * `TauCeti.AssociatedBundle.adHarmonicOneFormsEquiv_apply`: it sends a harmonic one-form to the
   class of its tensorial one-form.
 * `TauCeti.AssociatedBundle.finrank_harmonicOneForms_eq_finrank_adCohomologyOne`: the harmonic
@@ -79,21 +77,6 @@ local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 /- Tensorial one-forms as smooth `ad(P)`-valued one-forms on the base, as a linear map. -/
 local notation "e₁" =>
   LinearEquiv.toLinearMap (adTensorialOneFormsEquivSection (G := G) (P := P) (IB := I₀) (IG := IG))
-
-omit [CompactSpace M] [RiemannianBundle (fun x : M ↦ TangentSpace I₀ x)]
-  [IsContMDiffRiemannianBundle I₀ ∞ (CoordinateSpace n) (fun x : M ↦ TangentSpace I₀ x)]
-  [IsIsometricSMul G (AdjointModule IG G)] in
-/-- The section of a tensorial one-form `b` is closed for the connection which `Θ` induces on
-`ad(P)` exactly when `d_Θ b = 0`. -/
-theorem smoothExteriorCovDeriv_adTensorialOneFormsEquivSection_eq_zero_iff
-    (b : adTensorialForms G P I₀ IG 1) :
-    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-    (covariantDerivative (F := AdjointModule IG G) Θ).smoothExteriorCovDeriv
-        (adTensorialOneFormsEquivSection b) = 0 ↔ adCovariantExtDeriv hβ hΘ b = 0 := by
-  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  rw [smoothExteriorCovDeriv_adTensorialOneFormsEquivSection hβ hΘ,
-    ← toContMDiffSectionEquiv_apply]
-  exact (LinearEquiv.map_eq_zero_iff _).trans (LinearEquiv.map_eq_zero_iff _)
 
 omit [CompactSpace M] [IsIsometricSMul G (AdjointModule IG G)] in
 /-- A tensorial one-form whose section is harmonic is closed. -/
@@ -176,10 +159,15 @@ theorem adHarmonicOneFormsEquiv_apply (hF : ∀ x v z, β ((gaugeCurvature β Θ
         (covariantDerivative (F := AdjointModule IG G) Θ).harmonicOneForms
           (leviCivitaConnection I₀ M)) :
     adHarmonicOneFormsEquiv hβ hΘ hF ⟨_, hb⟩ = adCohomologyOne.mk hβ hΘ b := by
-  rw [adCohomologyOne.mk_apply]
-  -- Only the representative `e.symm (e b)` of the class differs from `b`.
-  exact congrArg Submodule.Quotient.mk (Subtype.ext
-    (adTensorialOneFormsEquivSection.symm_apply_apply (b : adTensorialForms G P I₀ IG 1)))
+  -- `delta`, since generating the equation lemma of the definition exhausts the heartbeats.
+  delta adHarmonicOneFormsEquiv
+  rw [adCohomologyOne.mk_apply, LinearEquiv.trans_apply,
+    LinearEquiv.trans_apply, Submodule.quotientEquivOfIsCompl_symm_apply]
+  refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
+  -- The inverse of `Submodule.comapSubtypeEquivOfLe`, which has no apply lemma, keeps the element.
+  change ((adTensorialOneFormsEquivSection.ofSubmodules _ _ _).symm ⟨_, hb⟩ :
+    adTensorialForms G P I₀ IG 1) = b
+  rw [LinearEquiv.ofSubmodules_symm_apply, LinearEquiv.symm_apply_apply]
 
 /-- **The space of harmonic one-forms has the dimension of `H¹_Θ`**: over a compact Riemannian
 manifold, the harmonic one-forms of a connection form `Θ` with central curvature have the dimension

@@ -139,6 +139,21 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
 /- The quadratic term `(a, b) ↦ ½ [a ∧ b]` of the curvature, on `ad(P)`-valued one-forms. -/
 local notation "Q₀" => wedgeOneSection ((2⁻¹ : ℝ) • AdjointBundle.lieSection IG G P IB)
 
+omit [FiniteDimensional ℝ EB] [T2Space M] [CompactSpace M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace IB x)]
+  [IsContMDiffRiemannianBundle IB ∞ EB (fun x : M ↦ TangentSpace IB x)]
+  [IsIsometricSMul G (AdjointModule IG G)]
+  [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) IB] in
+/- The sections of the curvature forms of `Θ + η` and `Θ` agree exactly when the curvatures do. -/
+private theorem toContMDiffSection_adCurvature_sub_eq_zero_iff (η : adTensorialForms G P IB IG 1) :
+    (adTensorialFormsEquivAdjointBundleForms G P IB IG 2 (adCurvature hβ
+        (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)))).toContMDiffSection -
+          (adTensorialFormsEquivAdjointBundleForms G P IB IG 2
+            (adCurvature hβ hΘ)).toContMDiffSection = 0 ↔
+      gaugeCurvature β (Θ + (η : SmoothForm _ _ EG 1)) = gaugeCurvature β Θ := by
+  rw [sub_eq_zero, toContMDiffSection_injective.eq_iff, EmbeddingLike.apply_eq_iff_eq,
+    Subtype.ext_iff, coe_adCurvature, coe_adCurvature]
+
 include hβ in
 /-- **The connections with the curvature of `Θ` in the thickening.** A connection `Θ + η` in Coulomb
 gauge relative to `Θ` has the curvature `F_{Θ + η} = F_Θ` if and only if `η` lies in the thickening
@@ -160,10 +175,8 @@ theorem smoothFormalAdjoint_eq_zero_and_gaugeCurvature_add_eq_iff [MeasurableSpa
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
   rw [← (isMetricCompatible_covariantDerivative
       hΘ).smoothFormalAdjoint_eq_zero_and_smoothExteriorCovDeriv_add_eq_zero_iff,
-    smoothExteriorCovDeriv_add_wedgeOneSection_eq hβ hΘ, sub_eq_zero,
-    toContMDiffSection_injective.eq_iff, EmbeddingLike.apply_eq_iff_eq]
-  exact and_congr_right fun _ ↦
-    (Subtype.ext_iff.trans (by rw [coe_adCurvature, coe_adCurvature])).symm
+    smoothExteriorCovDeriv_add_wedgeOneSection_eq hβ hΘ,
+    toContMDiffSection_adCurvature_sub_eq_zero_iff]
 
 /-- **At a regular point of the curvature map the thickening has no obstruction.** Let `Θ` be a
 connection form at which the derivative `d_Θ` of the curvature is onto the direction of the
@@ -171,8 +184,7 @@ central-curvature level, the space of the two-forms with exact central part. The
 thickening exactly when `Θ + η` is in Coulomb gauge relative to `Θ` and has the curvature of `Θ`:
 the orthogonality conditions of
 `TauCeti.AssociatedBundle.smoothFormalAdjoint_eq_zero_and_gaugeCurvature_add_eq_iff` hold on the
-whole thickening. The difference `F_{Θ + η} - F_Θ` has exact central part, so it is `d_Θ b` for
-some `b`, and a form in the image of `d_Θ` and in the kernel of `d_Θ^*` vanishes. -/
+whole thickening. -/
 theorem
     adTensorialOneFormsEquivSection_mem_kuranishiThickening_iff_of_range_adCovariantExtDeriv_eq
     [CompactSpace G]
@@ -205,18 +217,15 @@ theorem
         (adCurvature hβ hΘη)).toContMDiffSection -
           (adTensorialFormsEquivAdjointBundleForms G P IB IG 2
             (adCurvature hβ hΘ)).toContMDiffSection := by
-    have hsub := LinearMap.map_sub (adTensorialFormsEquivAdjointBundleForms G P IB IG 2).toLinearMap
-      (adCurvature hβ hΘη) (adCurvature hβ hΘ)
-    rw [LinearEquiv.coe_toLinearMap] at hsub
-    rw [smoothExteriorCovDeriv_adTensorialOneFormsEquivSection hβ hΘ, hb, hsub,
-      SmoothBundleForm.sub_toContMDiffSection]
+    rw [smoothExteriorCovDeriv_adTensorialOneFormsEquivSection hβ hΘ, hb]
+    exact (congrArg toContMDiffSection
+      ((adTensorialFormsEquivAdjointBundleForms G P IB IG 2).toLinearMap.map_sub _ _)).trans
+        (sub_toContMDiffSection _ _)
   -- It is also in the kernel of `d_Θ^*`, so it vanishes.
-  rw [← hsec] at hd
   have hzero := ((isMetricCompatible_covariantDerivative (F := AdjointModule IG G)
-    hΘ).smoothExteriorCovDeriv_add_eq_zero_iff (ζ := 0) (by rwa [add_zero])).2 fun ζ _ ↦ by simp
-  rw [add_zero, hsec, sub_eq_zero, toContMDiffSection_injective.eq_iff,
-    EmbeddingLike.apply_eq_iff_eq, Subtype.ext_iff, coe_adCurvature, coe_adCurvature] at hzero
-  exact hzero
+    hΘ).smoothExteriorCovDeriv_add_eq_zero_iff (ζ := 0) (by rwa [add_zero, hsec])).2
+      fun ζ _ ↦ by simp
+  rwa [add_zero, hsec, toContMDiffSection_adCurvature_sub_eq_zero_iff] at hzero
 
 end ZeroLocus
 
