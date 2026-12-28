@@ -24,6 +24,9 @@ covers `n = 0`.
   their successors is a statement about all `j : Fin n`.
 * `Fin.monotone_iff_forall_adjacent`: a tuple is monotone exactly when it weakly increases between
   adjacent positions.
+* `Fin.exists_apply_castSucc_le_and_lt_apply_succ`: for a monotone tuple `s`, the intervals
+  `[s i, s (i + 1))` between the values at adjacent positions `a ≤ i < b` cover `[s a, s b)`.
+* `Fin.le_of_forall_le_of_monotone`: bounds over these intervals combine.
 -/
 
 public section
@@ -62,5 +65,32 @@ theorem monotone_iff_forall_adjacent {α : Type*} [Preorder α] {u : Fin n → �
     -- `Fin (n + 1 - 1)` is `Fin n`, and `i.castSucc`, `i.succ` are by definition the positions
     -- with values `i` and `i + 1`.
     exact forall_congr' fun i => Iff.rfl
+
+/-- For a monotone tuple `s : Fin (n + 1) → α`, the intervals `[s i, s (i + 1))` between the values
+at adjacent positions `a ≤ i < b` cover the interval `[s a, s b)`: every `y` with
+`s a ≤ y < s b` lies in one of them. -/
+theorem exists_apply_castSucc_le_and_lt_apply_succ {α : Type*} [LinearOrder α]
+    {s : Fin (n + 1) → α} (hs : Monotone s) {a b : Fin (n + 1)} {y : α} (ha : s a ≤ y)
+    (hb : y < s b) :
+    ∃ i : Fin n, a ≤ i.castSucc ∧ i.castSucc < b ∧ s i.castSucc ≤ y ∧ y < s i.succ := by
+  induction b using Fin.induction with
+  | zero => exact absurd (hs (Fin.zero_le a)) (not_le.mpr (ha.trans_lt hb))
+  | succ i ih =>
+    by_cases hy : y < s i.castSucc
+    · obtain ⟨j, h₁, h₂, h₃, h₄⟩ := ih hy
+      exact ⟨j, h₁, h₂.trans i.castSucc_lt_succ, h₃, h₄⟩
+    · refine ⟨i, not_lt.mp fun h ↦ ?_, i.castSucc_lt_succ, not_lt.mp hy, hb⟩
+      exact (hb.trans_le ((hs (Fin.castSucc_lt_iff_succ_le.mp h)).trans ha)).false
+
+/-- Bounds over the intervals `[s i, s (i + 1))` of a monotone `s : Fin (n + 1) → Fin (m + 1)`
+combine: if `V i ≤ U l` for `s i ≤ l < s (i + 1)` and `w ≤ V i` for `a ≤ i < b`, then `w ≤ U l`
+for `s a ≤ l < s b`. -/
+theorem le_of_forall_le_of_monotone {β : Type*} [Preorder β] {m : ℕ}
+    {s : Fin (n + 1) → Fin (m + 1)} (hs : Monotone s) {U : Fin m → β} {V : Fin n → β}
+    (hV : ∀ i l, s i.castSucc ≤ l.castSucc → l.castSucc < s i.succ → V i ≤ U l)
+    {a b : Fin (n + 1)} {w : β} (hw : ∀ i : Fin n, a ≤ i.castSucc → i.castSucc < b → w ≤ V i)
+    (l : Fin m) (h₁ : s a ≤ l.castSucc) (h₂ : l.castSucc < s b) : w ≤ U l := by
+  obtain ⟨i, hi₁, hi₂, hi₃, hi₄⟩ := exists_apply_castSucc_le_and_lt_apply_succ hs h₁ h₂
+  exact (hw i hi₁ hi₂).trans (hV i l hi₃ hi₄)
 
 end Fin
