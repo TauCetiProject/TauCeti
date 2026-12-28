@@ -27,14 +27,17 @@ inverse powers `((n + 1) ^ k)⁻¹` in an Archimedean ordered semifield, with th
 limit under the correction `d / (n + 1)`, with the equality of the averaged limits `n⁻¹ b n`
 and `n⁻¹ a n` of two real sequences with `a (n + 1) - b n` bounded, with the limit of `C / n`
 from above for `0 < C`, with the bound `y ≤ M` for a number that is at most `max M (r ^ n)` for
-all `n`, with the invariance of a sublevel set `u < r` under a contraction
-that holds only on it, and with the comparison, for large `s`, of a finite sum of powers
-`(c + d_j s + 1) ^ n` of natural numbers with `N (s + 1) ^ n`.
+all `n`, with the affine bound `u n ≤ c n + C` for a sequence with `u n / n → L < c`, with the
+invariance of a sublevel set `u < r` under a contraction that holds only on it, and with the
+comparison, for large `s`, of a finite sum of powers `(c + d_j s + 1) ^ n` of natural numbers with
+`N (s + 1) ^ n`.
 
 ## Main results
 
 * `TauCeti.eventually_natCast_lt_two_mul`: a natural sequence asymptotic to its index is
   eventually less than twice the index.
+* `TauCeti.exists_le_mul_add_of_tendsto_div`: if `u n / n → L` and `L < c`, then
+  `u n ≤ c n + C` for some `C` and every `n`.
 
 * `TauCeti.tendsto_atTop_of_eventually_geom_le`: if `1 < c`, `c * v m ≤ v (m + 1)` eventually,
   and `0 < v m` frequently, then `v n → +∞`.
@@ -94,6 +97,18 @@ theorem eventually_natCast_lt_two_mul {k : ℕ → ℕ}
     ∀ᶠ l : ℕ in atTop, (k l : ℝ) < 2 * l := by
   filter_upwards [(tendsto_order.1 hk).2 2 one_lt_two, eventually_gt_atTop 0] with l h hl
   exact (div_lt_iff₀ (Nat.cast_pos.2 hl)).1 h
+
+/-- **Affine bound from a linear rate.** If `u n / n → L`, for instance by Fekete's lemma, then for
+every `c > L` the sequence is at most `c n` up to an additive constant: `u n ≤ c n + C` for some `C`
+and every `n`. -/
+theorem exists_le_mul_add_of_tendsto_div {u : ℕ → ℝ} {L c : ℝ}
+    (h : Tendsto (fun n : ℕ ↦ u n / n) atTop (nhds L)) (hc : L < c) :
+    ∃ C, ∀ n : ℕ, u n ≤ c * n + C := by
+  have hle : ∀ᶠ n : ℕ in atTop, u n - c * n ≤ 0 := by
+    filter_upwards [h.eventually (gt_mem_nhds hc), eventually_gt_atTop 0] with n hn hn0
+    exact sub_nonpos.2 ((div_lt_iff₀ (Nat.cast_pos.2 hn0)).1 hn).le
+  obtain ⟨C, hC⟩ := (isBoundedUnder_of_eventually_le hle).bddAbove_range
+  exact ⟨C, fun n ↦ sub_le_iff_le_add'.1 (hC ⟨n, rfl⟩)⟩
 
 /-- If `1 < c`, `c * v m ≤ v (m + 1)` eventually, and `0 < v m` frequently, then `v n → +∞` as
 `n → ∞`. -/

@@ -165,8 +165,8 @@ theorem isIso_singularHomologyMap_isTerminalPUnit_from_of_forall_isTorsion'_redu
   cases q with
   | zero =>
     -- In degree `0`, path-connectedness identifies `H₀(W; A)` with `A ≅ H₀(*; A)`.
-    exact IsIso.of_isIso_fac_right (singularHomologyMap_singularHomology₀ε
-      (ModuleCat.of A A) (TopCat.isTerminalPUnit.from W))
+    exact isIso_singularHomologyMap_zero_of_pathConnectedSpace (ModuleCat.of A A)
+      (TopCat.isTerminalPUnit.from W)
   | succ r =>
     -- In positive degrees, reduced and ordinary homology agree, so flat base change turns
     -- `S`-torsion in `H~_{r + 1}(W; ℤ)` into vanishing of `H_{r + 1}(W; A)`.

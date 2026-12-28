@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Exact.Basic
 public import TauCeti.Algebra.Group.Hom.SurjectionCount
-public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass
+public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass.Basic
 
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Data.FunLike.Fintype

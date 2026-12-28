@@ -27,8 +27,12 @@ This file computes the elementary moments and transforms of the real-valued Bern
 ## Main results
 
 * `bernoulliMeasure_eq_smul_add_smul`: the law `Ber(x, y, p)` is affine in its parameter `p`;
+* `two_smul_bernoulliMeasure_half`: scaling a fair Bernoulli law `Ber(x, y, 1/2)` by `2` gives
+  the counting measure `δ_x + δ_y`;
 * `bernoulliMeasure_singleton_left_ne_zero` and `bernoulliMeasure_singleton_right_ne_zero`:
   `Ber(x, y, p)` charges `x` when `0 < p` and `y` when `p < 1`;
+* `measureReal_bernoulliMeasure_singleton`: the masses of the points under `Ber(x, y, p)` are the
+  values of the finitely supported function `single x p + single y (1 - p)`;
 * `Bool.bernoulliMeasure_half_singleton`: the fair Boolean Bernoulli law gives each outcome the mass
   `1 / 2`;
 * `covariance_bernoulliMeasure`: on a space with measurable singletons, the covariance of any real
@@ -46,13 +50,16 @@ This file computes the elementary moments and transforms of the real-valued Bern
   Bernoulli variables to their real casts;
 * `measureReal_bernoulliMeasure_sigmoid_singleton`: the Boolean Bernoulli law with success
   probability `sigmoid x` gives `b` the mass `sigmoid (±x)`, with sign `+` when `b` is true;
+* `measureReal_pi_bernoulliMeasure_eval_eq_true_and_eval_eq_true`: two distinct coordinates under a
+  product of Boolean Bernoulli laws are both true with the product of their probabilities;
 * `measureReal_pi_bernoulliMeasure_eval_eq_true`, `measureReal_pi_bernoulliMeasure_singleton`,
   `measureReal_pi_bernoulliMeasure_singleton_eq_pow`,
-  `map_pi_bernoulliMeasure`, `continuous_integral_pi_bernoulliMeasure`,
-  `integrable_integral_pi_bernoulliMeasure`, and `iIndepFun_pi_bernoulliMeasure_indicator_eval`
-  give the coordinate marginals, the point masses, coordinatewise pushforwards, parameter
-  continuity and integrability of expectations, and the independence of the coordinate indicators
-  under a product of Bernoulli laws;
+  `map_pi_bernoulliMeasure`, `integrable_pi_bernoulliMeasure`,
+  `continuous_integral_pi_bernoulliMeasure`, `integrable_integral_pi_bernoulliMeasure`, and
+  `iIndepFun_pi_bernoulliMeasure_indicator_eval` give the coordinate marginals, the point masses,
+  coordinatewise pushforwards, integrability of every observable, parameter continuity and
+  integrability of expectations, and the independence of the coordinate indicators under a product
+  of Bernoulli laws;
 * `eq_pi_bernoulliMeasure_of_ae_forall_ne_eq`: a law on `α → Bool` concentrated on an edge of
   the cube is the product of its marginals;
 * `pgf_bernoulliMeasure` computes the probability-generating function on the native carrier;
@@ -80,7 +87,7 @@ noncomputable section
 
 open MeasureTheory ProbabilityTheory
 
-open scoped ProbabilityTheory unitInterval
+open scoped ProbabilityTheory unitInterval ENNReal NNReal
 
 namespace TauCeti
 
@@ -112,6 +119,16 @@ theorem bernoulliMeasure_eq_smul_add_smul {α : Type*} [MeasurableSpace α] (x y
   simp only [bernoulliMeasure_def, h₁, h₂, add_smul, mul_smul, smul_add]
   abel
 
+/-- Scaling a fair Bernoulli law `Ber(x, y, 1/2)` by `2` gives the counting measure
+`δ_x + δ_y`. -/
+theorem two_smul_bernoulliMeasure_half {α : Type*} [MeasurableSpace α] (x y : α) :
+    (2 : ℝ≥0∞) • Ber(x, y, unitInterval.half) = Measure.dirac x + Measure.dirac y := by
+  simp only [bernoulliMeasure_def, unitInterval.symm_half, unitInterval.toNNReal_half,
+    ENNReal.smul_def, smul_add, smul_smul]
+  rw [show (2 : ℝ≥0∞) * ((2⁻¹ : ℝ≥0) : ℝ≥0∞) = 1 by
+    rw [← ENNReal.coe_ofNat, ← ENNReal.coe_mul, mul_inv_cancel₀ two_ne_zero, ENNReal.coe_one]]
+  simp
+
 /-- The Bernoulli law `Ber(x, y, p)` gives positive mass to `x` when `0 < p`. -/
 theorem bernoulliMeasure_singleton_left_ne_zero {α : Type*} [MeasurableSpace α]
     [MeasurableSingletonClass α] {x y : α} {p : I} (hp : 0 < (p : ℝ)) :
@@ -131,6 +148,17 @@ theorem bernoulliMeasure_singleton_right_ne_zero {α : Type*} [MeasurableSpace �
   · rw [bernoulliMeasure_apply_of_notMem_of_mem p (measurableSet_singleton y)
       (by simpa [eq_comm] using h) rfl]
     simpa [← NNReal.coe_eq_zero, sub_eq_zero] using hp.ne'
+
+/-- The point masses of the Bernoulli law `Ber(x, y, p)`, as a finitely supported function: `p` at
+`x` plus `1 - p` at `y`. The points `x` and `y` may be equal. -/
+theorem measureReal_bernoulliMeasure_singleton {α : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] (x y : α) (p : I) (z : α) :
+    Ber(x, y, p).real {z} = (Finsupp.single x (p : ℝ) + Finsupp.single y (1 - p : ℝ)) z := by
+  classical
+  rw [bernoulliMeasure_real_apply p (measurableSet_singleton z), add_apply,
+    Finsupp.single_apply, Finsupp.single_apply]
+  simp only [Set.mem_singleton_iff, eq_comm (b := z)]
+  split_ifs <;> simp
 
 /-- The fair Boolean Bernoulli law gives each outcome the mass `1 / 2`. -/
 @[simp]
@@ -176,6 +204,20 @@ theorem measureReal_pi_bernoulliMeasure_eval_eq_true {α : Type*} [Fintype α]
     ← measureReal_def]
   simp
 
+/-- Under independent Boolean Bernoulli trials with success probabilities `q`, two distinct
+coordinates `a` and `b` are both `true` with probability `q a * q b`. -/
+theorem measureReal_pi_bernoulliMeasure_eval_eq_true_and_eval_eq_true {α : Type*} [Fintype α]
+    (q : α → unitInterval) {a b : α} (hab : a ≠ b) :
+    (Measure.pi fun a ↦ bernoulliMeasure true false (q a)).real {x | x a = true ∧ x b = true} =
+      q a * q b := by
+  have h := (iIndepFun_pi (μ := fun a ↦ bernoulliMeasure true false (q a)) (X := fun _ ↦ id)
+    fun _ ↦ aemeasurable_id).indepFun hab
+  have h' := congrArg ENNReal.toReal (indepFun_iff_measure_inter_preimage_eq_mul.1 h {true} {true}
+    (measurableSet_singleton _) (measurableSet_singleton _))
+  rw [ENNReal.toReal_mul] at h'
+  simpa only [← measureReal_def, id_eq, Set.preimage, Set.mem_singleton_iff, ← Set.ofPred_and,
+    measureReal_pi_bernoulliMeasure_eval_eq_true] using h'
+
 /-- Under independent Boolean Bernoulli trials with success probabilities `q`, the outcome `x`
 has probability `∏ a, (q a or 1 - q a)`, according as `x a` is true or false. -/
 @[simp]
@@ -211,6 +253,27 @@ theorem map_pi_bernoulliMeasure {ι : Type*} {α β : ι → Type*} [Fintype ι]
       Measure.pi fun i ↦ Ber(f i (a i), f i (b i), q i) :=
   (measurePreserving_pi _ _ (f := f) fun i ↦
     ⟨hf i, map_bernoulliMeasure' (a i) (b i) (hf i) (q i)⟩).map_eq
+
+/-- Every function on a finite product of Bernoulli laws on spaces with measurable singletons is
+integrable. -/
+theorem integrable_pi_bernoulliMeasure {ι : Type*} [Fintype ι] {X : ι → Type*} {E : Type*}
+    [∀ i, MeasurableSpace (X i)] [∀ i, MeasurableSingletonClass (X i)]
+    [NormedAddCommGroup E] (a b : ∀ i, X i) (p : ι → I) (f : (∀ i, X i) → E) :
+    Integrable f (Measure.pi fun i ↦ Ber(a i, b i, p i)) := by
+  set μ := Measure.pi fun i ↦ Ber(a i, b i, p i)
+  set S : Set (∀ i, X i) := Set.univ.pi fun i ↦ ({a i, b i} : Set (X i))
+  have hSfin : S.Finite := Set.Finite.pi fun i ↦ (Set.finite_singleton (b i)).insert (a i)
+  have hSc : μ Sᶜ = 0 := by
+    have hSm : MeasurableSet S := MeasurableSet.univ_pi fun i ↦
+      (measurableSet_singleton (b i)).insert (a i)
+    have hS1 : μ S = 1 := by
+      rw [Measure.pi_pi]
+      refine Finset.prod_eq_one fun i _ ↦ ?_
+      exact bernoulliMeasure_apply_of_mem_of_mem (p i)
+        ((measurableSet_singleton (b i)).insert (a i)) (Or.inl rfl) (Or.inr rfl)
+    exact (prob_compl_eq_zero_iff hSm).2 hS1
+  rw [← integrableOn_univ]
+  exact (IntegrableOn.of_finite hSfin).congr_set_ae (ae_eq_univ.2 hSc).symm
 
 /-- If `f · x : unitInterval → E` is continuous for every `{a, b}`-valued sample `x : ι → α`,
 then the product-Bernoulli expectation `p ↦ ∫ x, f p x ∂(Measure.pi fun _ ↦ Ber(a, b, p))` is

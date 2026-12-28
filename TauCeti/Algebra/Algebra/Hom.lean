@@ -82,6 +82,8 @@ scalar `a ≠ 1` only when `n ≠ 0`. In particular `α ^ (e * n) = u * ϖ ^ e` 
   descent is the only homomorphism factoring it.
 * `Function.Injective.smul_eq_smul_of_mul_eq`: clearing a scalar factor `w₁` from
   `j b = α * j b'` and `α * w₁ = w₀` along an injective `W`-algebra homomorphism `j : B →ₐ[W] L`.
+* `RingHom.pow_apply_algebraMap`: if a ring endomorphism `σ` of an algebra restricts to `τ` on
+  scalars, then `σ ^ n` restricts to `τ ^ n`.
 * `RingHom.toSemilinearMapOfAlgebra`: views an algebra-compatible ring endomorphism `ψ : K →+* K`
   as a `φ`-semilinear endomorphism `K →ₛₗ[φ] K`.
 
@@ -424,6 +426,13 @@ theorem Function.Injective.smul_eq_smul_of_mul_eq {W B L : Type*} [CommSemiring 
     Algebra.commutes, h_mul]
 
 section Semilinear
+
+/-- If `σ` restricts to `τ` on scalars, then `σ ^ n` restricts to `τ ^ n`. -/
+theorem RingHom.pow_apply_algebraMap {F A : Type*} [CommSemiring F] [Semiring A] [Algebra F A]
+    {σ : A →+* A} {τ : F →+* F} (h : ∀ a, σ (algebraMap F A a) = algebraMap F A (τ a)) (n : ℕ)
+    (a : F) : (σ ^ n) (algebraMap F A a) = algebraMap F A ((τ ^ n) a) := by
+  have := Function.Semiconj.iterate_right (f := algebraMap F A) (fun a ↦ (h a).symm) n
+  simpa using (this.eq a).symm
 
 /-- View a ring endomorphism `ψ : K →+* K` compatible with `φ : B →+* B` along `algebraMap B K`
 as a `φ`-semilinear endomorphism `K →ₛₗ[φ] K`. -/
