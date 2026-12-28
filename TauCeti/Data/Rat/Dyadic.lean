@@ -32,8 +32,6 @@ height at most `n * h`, and the height of a sum is at most the larger height plu
 
 * `Rat.isDyadic_cast_iff_exists_den_eq`: a rational number is dyadic exactly when its denominator
   is a power of `2`.
-* `Rat.odd_den_sum`: a finite sum of rational numbers with odd denominators has an odd
-  denominator.
 * `Rat.den_eq_one_of_isDyadic_cast_of_odd_den`: a dyadic rational number with an odd denominator
   is an integer.
 * `Rat.isDyadic_cast_iff_exists_isDyadicOfHeight`: a rational number is dyadic exactly when it has
@@ -69,12 +67,6 @@ theorem isDyadic_cast_iff_exists_den_eq : (x : ℝ).IsDyadic ↔ ∃ k : ℕ, x.
   refine ⟨fun ⟨k, hk⟩ ↦ ?_, fun ⟨k, hk⟩ ↦ ⟨k, hk.dvd⟩⟩
   obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow Nat.prime_two).1 hk
   exact ⟨j, hj⟩
-
-/-- A finite sum of rational numbers with odd denominators has an odd denominator. -/
-theorem odd_den_sum {ι : Type*} (s : Finset ι) {f : ι → ℚ} (h : ∀ i ∈ s, Odd (f i).den) :
-    Odd (∑ i ∈ s, f i).den :=
-  Finset.sum_induction _ (fun r : ℚ ↦ Odd r.den)
-    (fun r t hr ht ↦ (hr.mul ht).of_dvd_nat (add_den_dvd r t)) (by simp) h
 
 /-- A dyadic rational number with an odd denominator is an integer. -/
 theorem den_eq_one_of_isDyadic_cast_of_odd_den (hx : (x : ℝ).IsDyadic) (hodd : Odd x.den) :

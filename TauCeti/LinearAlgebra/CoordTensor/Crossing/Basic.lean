@@ -179,13 +179,23 @@ theorem table_smul (c : ℤ) (τ : SquareTerm X) :
     (c • τ).table = Function.update τ.table 0 (c • τ.table 0) :=
   (rfl)
 
+/-- The table of the party `0` of `c • τ` is that of `τ` scaled by `c`. -/
+@[simp]
+theorem table_smul_zero (c : ℤ) (τ : SquareTerm X) : (c • τ).table 0 = c • τ.table 0 := by
+  rw [table_smul, Function.update_self]
+
+/-- The tables of the parties other than `0` are the same in `c • τ` and in `τ`. -/
+@[simp]
+theorem table_smul_of_ne {k : Fin 4} (hk : k ≠ 0) (c : ℤ) (τ : SquareTerm X) :
+    (c • τ).table k = τ.table k := by
+  rw [table_smul, Function.update_of_ne hk]
+
 @[simp]
 theorem coeff_smul (c : ℤ) (τ : SquareTerm X) (x : Fin 4 → X) :
     (c • τ).coeff x = c * τ.coeff x := by
-  have h₀ : (c • τ).table 0 = c • τ.table 0 := by rw [table_smul, Function.update_self]
-  have h (k : Fin 4) (hk : k ≠ 0) : (c • τ).table k = τ.table k := by
-    rw [table_smul, Function.update_of_ne hk]
-  simp only [coeff_def, h₀, h 1 (by decide), h 2 (by decide), h 3 (by decide), Finset.mul_sum]
+  simp only [coeff_def, table_smul_zero, table_smul_of_ne (show (1 : Fin 4) ≠ 0 by decide),
+    table_smul_of_ne (show (2 : Fin 4) ≠ 0 by decide),
+    table_smul_of_ne (show (3 : Fin 4) ≠ 0 by decide), Finset.mul_sum]
   refine Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ =>
     Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => ?_
   simp only [Pi.smul_apply, smul_eq_mul]
@@ -196,11 +206,11 @@ square term of height `a + h`. -/
 theorem IsOfHeight.smul {τ : SquareTerm X} {h a : ℕ} (hτ : τ.IsOfHeight h) {c : ℤ}
     (hc : |c| ≤ 2 ^ a) : (c • τ).IsOfHeight (a + h) := by
   intro k y i b
-  rw [table_smul, pow_add]
+  rw [pow_add]
   rcases eq_or_ne k 0 with rfl | hk
-  · rw [Function.update_self, Pi.smul_apply, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, abs_mul]
+  · rw [table_smul_zero, Pi.smul_apply, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, abs_mul]
     exact mul_le_mul hc (hτ 0 y i b) (abs_nonneg _) (by positivity)
-  · rw [Function.update_of_ne hk]
+  · rw [table_smul_of_ne hk]
     exact (hτ k y i b).trans (le_mul_of_one_le_left (by positivity) (one_le_pow₀ one_le_two))
 
 end SquareTerm

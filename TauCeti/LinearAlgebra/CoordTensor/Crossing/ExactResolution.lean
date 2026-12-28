@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.CoordTensor.Crossing.Basic
+import Mathlib.Algebra.GCDMonoid.FinsetLemmas
 import Mathlib.Data.Int.ModEq
+import Mathlib.Data.Nat.GCD.BigOperators
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Data.Rat.Lemmas
 import TauCeti.Data.Rat.Dyadic
@@ -81,37 +83,58 @@ theorem HasExactCrossingResolution.mono {H L N H' L' N' : ℕ}
   obtain ⟨hnum, hden, hh, hl⟩ := hτ l
   exact ⟨hnum.trans (by exact_mod_cast h2), hden.trans h2, hh.mono hH, hl.trans hL⟩
 
+/-- One term of the passage from an exact rational resolution to a two-error one: if `c` has
+denominator `2 ^ b * q` and `q * q' - 1 = 2 ^ (P + b) * k`, then replacing `c * T` by
+`2 ^ (-b) * (num c * q' * T)` changes it by `2 ^ P * (-(num c * k * T) / q)`. -/
+private theorem mul_sub_two_zpow_mul_eq {P : ℕ} {c : ℚ} {T : ℤ} {b q : ℕ} {q' k : ℤ}
+    (hden : c.den = 2 ^ b * q) (hk : (q : ℤ) * q' - 1 = 2 ^ (P + b) * k) :
+    c * T - (2 : ℚ) ^ (-(b : ℤ)) * ((c.num * q' * T : ℤ) : ℚ) =
+      2 ^ P * (((-(c.num * k * T) : ℤ) : ℚ) / ((q : ℤ) : ℚ)) := by
+  have hc : c = (c.num : ℚ) / ((2 : ℚ) ^ b * q) := by
+    conv_lhs => rw [← Rat.num_div_den c]
+    rw [hden]
+    push_cast
+    ring
+  have hkl : ((q : ℤ) : ℚ) * q' - 1 = 2 ^ (P + b) * k := by exact_mod_cast hk
+  have hq0 : (q : ℚ) ≠ 0 := by
+    have h := c.den_ne_zero
+    rw [hden] at h
+    exact_mod_cast right_ne_zero_of_mul h
+  generalize c.num = n at hc ⊢
+  rw [hc, zpow_neg, zpow_natCast]
+  push_cast at hkl ⊢
+  field_simp
+  linear_combination (-(n : ℚ) * T) * hkl
+
 /-- The closeness step of the passage from an exact rational resolution to a two-error one, at one
 coordinate. Let the integer `y` be `∑ l, c l * T l` with integers `T l` and rationals `c l` of
-denominators `2 ^ b l * q l`, `q l` odd, and let `q' l` invert `q l` modulo `2 ^ (P + b l)`. Then
-`y` is `P`-close to `∑ l, 2 ^ (-b l) * (num (c l) * q' l * T l)`, with no small error: the
-difference is `2 ^ P` times a rational number with an odd denominator that is also dyadic, hence
-an integer. -/
+denominators `2 ^ b l * q l`, and let `q' l` invert `q l` modulo `2 ^ (P + b l)`. Then `y` is
+`P`-close to `∑ l, 2 ^ (-b l) * (num (c l) * q' l * T l)`. For `P ≥ 1` there is no small error:
+each `q l` is odd, and the difference is `2 ^ P` times a rational number with an odd denominator
+that is also dyadic, hence an integer. -/
 private theorem isPClose_sum_two_zpow_of_eq_sum {m P : ℕ} {y : ℤ} {c : Fin m → ℚ}
-    {T : Fin m → ℤ} {b q : Fin m → ℕ} {q' k : Fin m → ℤ} (hq : ∀ l, Odd (q l))
+    {T : Fin m → ℤ} {b q : Fin m → ℕ} {q' k : Fin m → ℤ}
     (hden : ∀ l, (c l).den = 2 ^ b l * q l) (hk : ∀ l, (q l : ℤ) * q' l - 1 = 2 ^ (P + b l) * k l)
     (hy : (y : ℚ) = ∑ l, c l * T l) :
     IsPClose P y (∑ l, (2 : ℂ) ^ (-(b l : ℤ)) * (((c l).num * q' l * T l : ℤ) : ℂ)) := by
+  rcases Nat.eq_zero_or_pos P with rfl | hP
+  · exact isPClose_zero _ _
+  -- Each `q l` is odd, since `q l * q' l` is `1` modulo the even number `2 ^ (P + b l)`.
+  have hq (l : Fin m) : Odd (q l) := by
+    have h : Odd ((q l : ℤ) * q' l) := by
+      rw [show (q l : ℤ) * q' l = 2 ^ (P + b l) * k l + 1 by linear_combination hk l]
+      exact ((Int.even_pow.2 ⟨even_two, by omega⟩).mul_right _).add_one
+    exact (Int.odd_natCast _).1 (Int.odd_mul.1 h).1
   -- The difference is `2 ^ P * z` for a rational `z`.
   set z : ℚ := ∑ l, (-((c l).num * k l * T l) : ℤ) / ((q l : ℤ) : ℚ) with hz
   have hdiff : (y : ℚ) - ∑ l, (2 : ℚ) ^ (-(b l : ℤ)) * (((c l).num * q' l * T l : ℤ) : ℚ) =
       2 ^ P * z := by
     rw [hy, hz, Finset.mul_sum, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun l _ => ?_
-    have hc : c l = ((c l).num : ℚ) / ((2 : ℚ) ^ b l * q l) := by
-      conv_lhs => rw [← Rat.num_div_den (c l)]
-      rw [hden l]
-      push_cast
-      ring
-    have hkl : ((q l : ℤ) : ℚ) * q' l - 1 = 2 ^ (P + b l) * k l := by exact_mod_cast hk l
-    have hq0 : (q l : ℚ) ≠ 0 := by exact_mod_cast (hq l).pos.ne'
-    generalize (c l).num = n at hc ⊢
-    rw [hc, zpow_neg, zpow_natCast]
-    push_cast at hkl ⊢
-    field_simp
-    linear_combination (-(n : ℚ) * T l) * hkl
+    exact Finset.sum_congr rfl fun l _ => mul_sub_two_zpow_mul_eq (hden l) (hk l)
   -- `z` has an odd denominator, as a sum of fractions with odd denominators.
-  have hodd : Odd z.den := Rat.odd_den_sum _ fun l _ => by
+  have hodd : Odd z.den := by
+    refine Nat.coprime_two_right.1 ((Nat.coprime_prod_left_iff.2 fun l _ =>
+      Nat.coprime_two_right.2 ?_).coprime_dvd_left (Finset.Rat.den_sum_dvd_prod_den _ _))
     rw [← Rat.divInt_eq_div]
     exact (hq l).of_dvd_nat (Int.natCast_dvd_natCast.1 (Rat.den_dvd _ _))
   -- `z` is dyadic, as `2 ^ (-P)` times an integer minus a sum of dyadic numbers.
@@ -174,7 +197,7 @@ theorem HasExactCrossingResolution.hasCloseCrossingResolution {H L N : ℕ}
         (hq'0 l) (by positivity)
     exact (hheight.smul hcq).mono (by omega)
   · simp only [SquareTerm.coeff_smul]
-    have := isPClose_sum_two_zpow_of_eq_sum (T := fun l => (τ l).coeff x) hq hden hk (hx x)
+    have := isPClose_sum_two_zpow_of_eq_sum (T := fun l => (τ l).coeff x) hden hk (hx x)
     push_cast at this ⊢
     exact this
 
