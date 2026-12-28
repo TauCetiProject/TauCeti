@@ -7,7 +7,6 @@ module
 
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
-public import Mathlib.RingTheory.Unramified.Locus
 public import Mathlib.RingTheory.Valuation.RamificationGroup
 public import TauCeti.RingTheory.Valuation.Center
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
@@ -18,7 +17,7 @@ import TauCeti.FieldTheory.Galois.Profinite
 import TauCeti.RingTheory.Invariant.Etale
 import TauCeti.RingTheory.Invariant.Galois
 import TauCeti.RingTheory.Invariant.Profinite.Inertia
-import TauCeti.RingTheory.Invariant.Profinite.ValuationSubring
+import TauCeti.RingTheory.LocalRing.ResidueField.Instances
 import TauCeti.RingTheory.Valuation.Integral.Prufer
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
 import TauCeti.RingTheory.Valuation.Ramification.Unramified
@@ -33,7 +32,8 @@ on the decomposition group `D` and the inertia group `I` of `B` in `Gal(L/K)`.
 
 * Restriction to a normal subextension maps inertia onto inertia.
 * If `O` is a discrete valuation ring, the fixed field of `I` has the same value group as `K`.
-* The residue field of `B` is normal over that of `O`, and `D` maps onto its automorphism group.
+* The residue field of `B` is normal over that of `O`, for which `L / K` need only be normal, and `D`
+  maps onto its automorphism group.
 
 No henselian or completeness hypothesis is made on `O`, and the residue extension may be
 inseparable.
@@ -54,7 +54,8 @@ below `Q`. A uniformizer of `O` is then a uniformizer there.
   has ramification index one**, every element fixed by inertia has the value of an element of `K`;
   `ValuationSubring.exists_valuation_eq_zpow_of_forall_mem_inertiaGroup`: this value is a power of
   the value of a uniformizer.
-* `ValuationSubring.normal_residueField`: the residue extension is normal.
+* `ValuationSubring.normal_residueField`: the residue extension of a normal extension
+  is normal.
 * `ValuationSubring.exists_decompositionSubgroup_smul_eq`: the decomposition group maps onto the
   automorphism group of the residue extension.
 
@@ -254,16 +255,16 @@ private theorem exists_quotientEquivResidueField [Algebra.IsAlgebraic K L] :
   exact (hk o).symm
 
 variable (B) in
+omit [IsGalois K L] in
 include hk in
-/-- **The residue extension of a place of a Galois extension is normal.** -/
-theorem normal_residueField : Normal (ResidueField O) (ResidueField B) := by
-  obtain ⟨Q, hQ, _, _, e, -, he⟩ := exists_quotientEquivResidueField hB hk
-  let _ : Field (O ⧸ maximalIdeal O) := Ideal.Quotient.field _
-  let _ : Field (integralClosure O L ⧸ Q) := Ideal.Quotient.field _
-  have := Ideal.Quotient.normal_of_profinite Gal(L/K) (maximalIdeal O) Q
-  -- the residue field of `O` is by definition the quotient by its maximal ideal
-  exact Normal.of_equiv_equiv (f := (RingEquiv.refl _ : (O ⧸ maximalIdeal O) ≃+* ResidueField O))
-    (g := e) (RingHom.ext fun x ↦ (he x).symm)
+/-- **The residue extension of a place of a normal extension is normal.** -/
+theorem normal_residueField [Normal K L] : Normal (ResidueField O) (ResidueField B) := by
+  obtain ⟨Q, hQ, _, _, e, he, -⟩ := exists_quotientEquivResidueField hB hk
+  refine TauCeti.normal_of_surjective_of_isIntegralClosure K L (f := residue O)
+    (g := e.toRingHom.comp (Ideal.Quotient.mk Q))
+    (e.surjective.comp Ideal.Quotient.mk_surjective) (RingHom.ext fun a ↦ ?_)
+  -- by definition, `O` acts on its integral closure through `K`
+  exact (hk a).trans (he (algebraMap O _ a)).symm
 
 variable (B) in
 include hk in

@@ -81,7 +81,7 @@ order of the decomposition group, and the decomposition field — is in
 * `TauCeti.Place.card_decompositionQuotientInertia_eq_finSepDegree` and
   `TauCeti.Place.card_inertiaSubgroup_eq_ramificationIdx_mul_finInsepDegree`: the unconditional
   formulas `|G_Z/G_T| = f_sep` and `|G_T| = e · f_ins`.
-* `TauCeti.Place.normal_residueField`: the residue extension at a place of a Galois extension is
+* `TauCeti.Place.normal_residueField`: the residue extension at a place of a normal extension is
   normal; hence `TauCeti.Place.card_residueFieldAut` and
   `TauCeti.Place.card_inertiaSubgroup`, which give the residue automorphism group order
   `f(P ∣ P ∩ F)` and the inertia group order `e(P ∣ P ∩ F)` once the residue extension is
@@ -221,6 +221,12 @@ theorem ker_residueAut : (residueAut F P).ker = P.integers.inertiaSubgroup F := 
     rw [residueAut_residue]
     exact hg x
 
+/-- **The residue extension at a place of a normal extension is normal** (Stichtenoth,
+Theorem 3.8.2, for a Galois extension). -/
+theorem normal_residueField [Normal F F'] : Normal (P.restrict k F).ResidueField P.ResidueField :=
+  P.integers.normal_residueField (integers_comap_restrict k F P)
+    IsLocalRing.ResidueField.algebraMap_residue
+
 end ResidueAction
 
 section Galois
@@ -296,13 +302,6 @@ theorem card_inertiaSubgroup_mul_card_residueFieldAut :
   rw [← card_decompositionSubgroup F P,
     ← Nat.card_congr (decompositionQuotientInertiaEquiv F P).toEquiv, mul_comm]
   exact (Subgroup.card_eq_card_quotient_mul_card_subgroup _).symm
-
-omit [FiniteDimensional F F'] in
-/-- **The residue extension at a place of a Galois extension is normal** (Stichtenoth,
-Theorem 3.8.2). -/
-theorem normal_residueField : Normal (P.restrict k F).ResidueField P.ResidueField :=
-  P.integers.normal_residueField (integers_comap_restrict k F P)
-    IsLocalRing.ResidueField.algebraMap_residue
 
 /-- **The residue automorphism group is the automorphism group of the separable part**
 (Stichtenoth, Theorem 3.8.2).  Restriction to the separable closure is an isomorphism because the

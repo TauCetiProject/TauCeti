@@ -88,8 +88,7 @@ theorem exists_mem_inertiaGroup_kummerCocycle_eq (ζ : KummerCoeff K n) :
     ∃ σ ∈ B.inertiaGroup (AbsoluteGaloisGroup K), kummerCocycle hβ σ = ζ := by
   have h0 : 0 < B.valuation (algebraMap K _ (ϖ : K)) :=
     pos_iff_ne_zero.2 (by simpa using hϖ.ne_zero)
-  have h1 : B.valuation (algebraMap K _ (ϖ : K)) ≠ 1 := by
-    refine ne_of_lt ?_
+  have h1 : B.valuation (algebraMap K _ (ϖ : K)) ≠ 1 := ne_of_lt <| by
     rw [← mem_nonunits_iff, ← mem_nonunits_comap, hB]
     exact coe_mem_nonunits_iff.2 hϖ.not_isUnit
   have hβv := valuation_root_pow B ha hβ
@@ -107,10 +106,9 @@ theorem exists_mem_inertiaGroup_kummerCocycle_eq (ζ : KummerCoeff K n) :
   let P : UnitsCoeff K := ∑ x : T, (x : UnitsCoeff K)
   have hP (σ : AbsoluteGaloisGroup K) (hσ : σ ∈ B.inertiaGroup (AbsoluteGaloisGroup K)) :
       σ • P = P := by
-    refine Finset.smul_sum.trans (Eq.trans (Finset.sum_congr rfl fun x _ ↦ ?_)
-      (Equiv.sum_comp (MulAction.toPerm (⟨σ, hσ⟩ : B.inertiaGroup (AbsoluteGaloisGroup K)))
-        fun x : T ↦ (x : UnitsCoeff K)))
-    exact (MulAction.orbit.coe_smul.trans (Subgroup.mk_smul ..)).symm
+    rw [Finset.smul_sum]
+    exact Fintype.sum_equiv (MulAction.toPerm (⟨σ, hσ⟩ : B.inertiaGroup (AbsoluteGaloisGroup K)))
+      _ _ fun x ↦ (MulAction.orbit.coe_smul.trans (Subgroup.mk_smul ..)).symm
   have hTv (x : T) : B.valuation (((x : UnitsCoeff K).toMul : (SeparableClosure K)ˣ) :
       SeparableClosure K) = B.valuation (β : SeparableClosure K) := by
     obtain ⟨ξ, hξ⟩ := hT x.property
@@ -134,9 +132,8 @@ theorem exists_mem_inertiaGroup_kummerCocycle_eq (ζ : KummerCoeff K n) :
       (Int.natCast_dvd_natCast.1 (hkn ▸ dvd_mul_left _ _)))
   obtain ⟨σ, hσ⟩ := (Set.eq_of_subset_of_ncard_le hT ((Finite.card_range_le _).trans hle)
     (Set.finite_range _)).ge ⟨ζ, rfl⟩
-  refine ⟨σ, σ.property, kummerCoeffIncl_injective K n ?_⟩
-  rw [kummerCoeffIncl_kummerCocycle, sub_eq_iff_eq_add, ← Subgroup.smul_def]
-  exact hσ
+  exact ⟨σ, σ.property, kummerCoeffIncl_injective K n <| by
+    rwa [kummerCoeffIncl_kummerCocycle, sub_eq_iff_eq_add, ← Subgroup.smul_def]⟩
 
 include hn in
 /-- **Every character of inertia with values in the `n`-th roots of unity is a multiple of the tame
