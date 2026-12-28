@@ -109,8 +109,8 @@ private instance : IsScalarTower k A (Twist φ N) := .of_algebraMap_smul fun r n
 private instance : IsScalarTower k Aᵐᵒᵖ (Twist φ N) := .of_algebraMap_smul fun r n ↦ by
   rw [MulOpposite.algebraMap_apply, twist_op_smul, AlgHom.commutes,
     ← Algebra.TensorProduct.algebraMap_apply', algebraMap_smul]
-private instance : SMulCommClass A Aᵐᵒᵖ (Twist φ N) := ⟨fun a b n ↦
-  smul_comm (φ a ⊗ₜ[k] (1 : B)) ((1 : B) ⊗ₜ[k] φ b.unop) (show N from n)⟩
+private instance : SMulCommClass A Aᵐᵒᵖ (Twist φ N) := ⟨fun a b n ↦ by
+  rw [← op_unop b, twist_op_smul, twist_op_smul, twist_smul, twist_smul, smul_comm]⟩
 
 variable {N} {N' N'' : Type u} [AddCommGroup N'] [Module (B ⊗[k] B) N'] [Module k N']
   [IsScalarTower k (B ⊗[k] B) N'] [AddCommGroup N''] [Module (B ⊗[k] B) N''] [Module k N'']
@@ -149,6 +149,7 @@ private noncomputable def algMap (n : ℕ) :
       hochschildHomology k B (Twist (AlgHom.id k B) N) n :=
   hochschildHomologyMap φ (twistId φ N) (twistId_smul φ) (twistId_op_smul φ) n
 
+-- `twistMap φ g ∘ₗ twistMap φ f` is `twistMap φ (g ∘ₗ f)` by definition: both are `g ∘ f`.
 private theorem coeffMap_comp (g : N' →ₗ[B ⊗[k] B] N'') (f : N →ₗ[B ⊗[k] B] N') (n : ℕ)
     (x : hochschildHomology k A (Twist φ N) n) :
     coeffMap φ g n (coeffMap φ f n x) = coeffMap φ (g ∘ₗ f) n x :=
@@ -163,6 +164,10 @@ private theorem twistId_comp_twistMap (f : N →ₗ[B ⊗[k] B] N') :
 private theorem algMap_coeffMap (f : N →ₗ[B ⊗[k] B] N') (n : ℕ)
     (x : hochschildHomology k A (Twist φ N) n) :
     algMap φ N' n (coeffMap φ f n x) = coeffMap (AlgHom.id k B) f n (algMap φ N n x) := by
+  -- Both sides are induced by `φ` and the two equal composites of `twistId_comp_twistMap`, which
+  -- are `f` by definition. The compatibility of `f` with the actions of `A` is `twistMap_smul φ f`
+  -- and `twistMap_op_smul φ f`, read in `Twist (AlgHom.id k B) N'` by `twistId_smul` and
+  -- `twistId_op_smul`.
   refine (LinearMap.congr_fun (hochschildHomologyMap_comp φ (AlgHom.id k A) (twistId φ N')
     (twistMap φ f) (twistId_smul φ) (twistId_op_smul φ) (twistMap_smul φ f) (twistMap_op_smul φ f)
     (twistMap_smul φ f) (twistMap_op_smul φ f) n) x).symm.trans ?_
@@ -245,6 +250,7 @@ private theorem isZero_hochschildHomology_twist_tensor (hφ : φ.toRingHom.Flat)
     inferInstanceAs (Module (A ⊗[k] Aᵐᵒᵖ) ((B ⊗[k] B) ⊗[k] V))
   have : IsScalarTower k (A ⊗[k] Aᵐᵒᵖ) (Twist φ ((B ⊗[k] B) ⊗[k] V)) :=
     inferInstanceAs (IsScalarTower k (A ⊗[k] Aᵐᵒᵖ) ((B ⊗[k] B) ⊗[k] V))
+  -- The action of `A ⊗[k] Aᵐᵒᵖ` on the twist is by definition the one on `(B ⊗[k] B) ⊗[k] V`.
   have : IsCentralScalar (A ⊗[k] Aᵐᵒᵖ) (Twist φ ((B ⊗[k] B) ⊗[k] V)) :=
     ⟨fun s x ↦ (op_smul_twist φ s x).trans
       (algebraMap_smul (B ⊗[k] B) s (show (B ⊗[k] B) ⊗[k] V from x))⟩

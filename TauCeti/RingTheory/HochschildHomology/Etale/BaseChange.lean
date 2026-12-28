@@ -116,6 +116,8 @@ private theorem hochschildChainsMap_chainsBaseChangeEquiv (n : ℕ)
   induction x using TensorProduct.inductionOn with
   | add x y hx hy =>
     rw [map_add, map_add, hx, hy]
+    -- The terms of the complexes are the modules of chains by definition
+    -- (`hochschildCommChainComplex_X`), so additivity is applied as a term.
     exact ((congrArg _ (map_add _ x y)).trans (map_add _ _ _)).symm
   | tmul b x =>
     rw [chainsBaseChangeEquiv_tmul]
@@ -191,6 +193,8 @@ private theorem algebraChainMap_f_restrictExtendIsoX (n : ℕ)
     (algebraChainMap k A B).f n ((restrictExtendIsoX k A B n).hom x) =
       (hochschildCommChainComplexBaseChange k A B).f n x := by
   rw [restrictExtendIsoX_hom_apply]
+  -- The terms of the complexes are the modules of chains by definition (`hochschildChainComplex_X`,
+  -- `hochschildCommChainComplex_X`), so the steps are composed as terms.
   exact (algebraChainMap_f_apply k A B n _).trans
     ((hochschildChainsMap_chainsBaseChangeEquiv k A B n _).trans (congrArg _
       ((ModuleCat.extendScalarsAlgebraMapIso (S := B)

@@ -237,6 +237,8 @@ theorem hochschildCommHomologyBaseChange_tmul_hochschildCommHomologyBaseChange_o
     hochschildCommHomologyBaseChange_tmul_homologyπ c w v hv,
     hochschildCommHomologyBaseChange_tmul_homologyπ c z v]
   rw [hv, hw, ← h, AlgHom.comp_toLinearMap, hochschildChainsMap_comp]
+  -- The terms of the complexes are the modules of chains by definition
+  -- (`hochschildCommChainComplex_X`), so the last step is given as a term.
   exact (LinearMap.comp_apply _ _ _).symm
 
 end Homology
