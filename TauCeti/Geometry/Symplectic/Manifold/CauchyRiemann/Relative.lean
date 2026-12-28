@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Universal
 import TauCeti.Geometry.Symplectic.JHolomorphic.InjectivePointExhaustion
 
 /-!
-# Transversality with `J` prescribed on a closed part of a contractible region
+# The universal linearized operator with `J` prescribed on part of a contractible region
 
 Let `f : S → N` be a somewhere injective closed pseudoholomorphic curve, for an almost complex
 structure `J` tamed by a closed two-form `σ`. The universal linearized Cauchy–Riemann operator at
@@ -24,8 +24,9 @@ somewhere injective curve is not. Since the injective points of `f` are dense, o
 outside `K` (`TauCeti.IsSomewhereInjective.exists_isInjectivePoint_apply_notMem`), and variations of
 `J` supported outside `K` make the universal operator onto.
 
-This is how structures which are standard on an embedded symplectic ball are made regular in
-Gromov's proof of the nonsqueezing theorem.
+This is the surjectivity input to the Sard–Smale argument which, in Gromov's proof of the
+nonsqueezing theorem, perturbs a structure that is standard on an embedded symplectic ball to a
+regular one without changing it on the ball. It does not say that `D_f` itself is onto.
 
 ## Main results
 

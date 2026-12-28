@@ -124,8 +124,7 @@ compatible with the product form `σ = pr₁^*(a • ω_FS) + pr₂^*ω_T`, a co
 contractible open subset `U` of `S²(a) × T`, and a point `q` of `K` with the following property. For
 every almost complex structure `J'` which is tamed by `σ` and agrees with `J` on `K`, no one-marked
 `J'`-sphere of the class `A = [S² × pt]` passes through `q`: the point `q` is not in the image of
-the evaluation map of `TauCeti.degreeOneMarkedSphereModuli J'`. In the proof, `K` and `U` are the
-images of concentric closed and open balls about `x₀`, and `q` is the image of `x₀`. -/
+the evaluation map of `TauCeti.degreeOneMarkedSphereModuli J'`. -/
 theorem exists_compatible_forall_eqOn_notMem_image_eval_degreeOneMarkedSphereModuli
     (hf : ContDiffOn ℝ ∞ f (ball x₀ r)) (hinj : InjOn f (ball x₀ r))
     (hω : ∀ x ∈ ball x₀ r, ∀ v w, (⟪fderiv ℝ f x v, fderiv ℝ f x w⟫_ℂ).im = (⟪v, w⟫_ℂ).im)

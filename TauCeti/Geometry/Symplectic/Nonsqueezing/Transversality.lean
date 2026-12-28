@@ -11,14 +11,17 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.Sphere
 import TauCeti.Geometry.Symplectic.JHolomorphic.InjectivePointExhaustion
 
 /-!
-# The class-`A` spheres of `S²(a) × T` are transverse relative to a contractible region
+# The universal linearized operator at the class-`A` spheres of `S²(a) × T` is onto
 
 Gromov's proof of the nonsqueezing theorem counts pseudoholomorphic spheres of the class
 `A = [S² × pt]` in the product `S²(a) × T` of the Riemann sphere `OnePoint ℂ`, with `a` times its
 Fubini–Study form `ω_FS`, and a torus `T = ∀ i : ι ⊕ ι, AddCircle (p i)` with its standard
 symplectic form `ω_T`. The almost complex structure `J` is prescribed on a closed ball embedded
-symplectically in `S²(a) × T`, and may only be perturbed outside it. This file proves that such
-perturbations are enough for transversality.
+symplectically in `S²(a) × T`, and may only be perturbed outside it. This file proves that the
+universal linearized operator, which adds to the linearized operator `D_u` of a sphere `u` the
+variations of `J`, is onto already with variations supported outside the ball. This is the
+surjectivity input to the Sard–Smale argument for regular `J`; it does not say that `D_u` itself is
+onto, or that a given `J` is regular.
 
 Let `J` be tamed by the product form `σ = pr₁^*(a • ω_FS) + pr₂^*ω_T`, and let `u` be a smooth
 `J`-holomorphic sphere of the class `A`, that is, one whose sphere component `pr₁ ∘ u` has mapping
