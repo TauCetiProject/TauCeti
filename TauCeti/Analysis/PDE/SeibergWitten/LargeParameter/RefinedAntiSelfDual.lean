@@ -117,7 +117,6 @@ private theorem isCoarselyBounded_neg_mextDerivₗ (hjo : j.IsCompatibleOrientat
       r / (4 * √2) * (1 + C / √r) * max (1 - ‖P x (χ x)‖ ^ 2) 0 + C) :
     IsCoarselyBounded hjo (-mextDerivₗ I 1 θ) (fun x ↦ ‖P x (χ x)‖)
       (fun x ↦ ‖χ x - P x (χ x)‖) r K := by
-  have hneg (φ : SmoothForm I M ℝ 2) (x : M) : (-φ).val x = -φ.val x := rfl
   have hsplit := norm_sq_eq_add_norm_sub_sq hPadj hPP χ
   have hχc : Continuous fun x ↦ ‖χ x‖ ^ 2 := ((contMDiff_norm_sq_bundle I ∞ F V).comp hχ).continuous
   refine ⟨?_, hφ, ?_, fun x ↦ ?_, fun x ↦ ?_, fun x ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩
@@ -128,7 +127,7 @@ private theorem isCoarselyBounded_neg_mextDerivₗ (hjo : j.IsCompatibleOrientat
       rw [hsplit, add_sub_cancel_left, Real.sqrt_sq (norm_nonneg _)]
     rw [h]
     exact (hχc.sub (hφ.pow 2)).sqrt
-  · rw [hneg, map_neg, norm_norm, norm_norm, ← abs_neg]
+  · rw [SmoothForm.neg_toRoughForm, Pi.neg_apply, map_neg, norm_norm, norm_norm, ← abs_neg]
     refine (le_of_eq ?_).trans ((hω x).trans hΛK)
     congr 1
     ring
@@ -136,9 +135,11 @@ private theorem isCoarselyBounded_neg_mextDerivₗ (hjo : j.IsCompatibleOrientat
     exact (hχ₁ x).trans (by gcongr)
   · rw [norm_norm]
     exact (hβ x).trans hΛK
-  · rw [norm_norm, map_neg, hneg, map_neg, map_neg, LinearMap.neg_apply, neg_neg]
+  · rw [norm_norm, map_neg, SmoothForm.neg_toRoughForm, Pi.neg_apply, map_neg, map_neg,
+      LinearMap.neg_apply, neg_neg]
     exact (hsd x).trans (by gcongr)
-  · rw [norm_norm, map_neg, hneg, map_neg, map_neg, LinearMap.neg_apply, neg_neg]
+  · rw [norm_norm, map_neg, SmoothForm.neg_toRoughForm, Pi.neg_apply, map_neg, map_neg,
+      LinearMap.neg_apply, neg_neg]
     exact (hasd x).trans (by gcongr)
 
 end Pointwise

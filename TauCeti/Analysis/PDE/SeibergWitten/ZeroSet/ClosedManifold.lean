@@ -74,7 +74,8 @@ pass from chart balls to metric balls.
 * `TauCeti.SeibergWitten.exists_forall_withDensity_closedBall_le`: the quadratic upper bound.
 * `TauCeti.SeibergWitten.exists_forall_ofReal_mul_sq_le_withDensity_closedBall`: the quadratic
   lower bound.
-* `TauCeti.SeibergWitten.exists_forall_coveringNumber_le`: the packing bound.
+* `TauCeti.SeibergWitten.exists_forall_coveringNumber_le_of_isCurvatureDensity`: the packing
+  bound.
 
 ## References
 
@@ -129,7 +130,7 @@ structure IsCurvatureDensity
   le_inner_add : ∀ y, δ y ≤
     alternatingFormInner (TangentSpace I y) 2 ((J.kahlerTwoForm hJ).val y) (F.val y) + K
   /-- The Hermitian part of the two-form is at most `(1 + κ) δ`, up to `K`. -/
-  apply_self_le : ∀ y (v : TangentSpace I y),
+  hermitianForm_apply_self_le : ∀ y (v : TangentSpace I y),
     F.val y ![v, J y v] ≤ ((1 + κ) * δ y + K) * ‖v‖ ^ 2
   /-- The norm of the two-form is at most `A δ`, up to `K`. -/
   abs_apply_le : ∀ y (u v : TangentSpace I y), |F.val y ![u, v]| ≤ (A * δ y + K) * ‖u‖ * ‖v‖
@@ -229,7 +230,7 @@ private theorem toReal_withDensity_closedBall_le_of_isUnitaryDarbouxChart
   -- The form in the coframe, at every point of the chart.
   have hread (x : W) (hx : x ∈ e.target) := by
     have h := exists_eq_compContinuousLinearMap_coframe hJ h h₀ h₂ F (e.map_target hx)
-      (hF.apply_self_le _) (hN₀ _) (hF.abs_apply_le _)
+      (hF.hermitianForm_apply_self_le _) (hN₀ _) (hF.abs_apply_le _)
     rwa [e.right_inv hx] at h
   choose! G hFG hGω hGB hGn using hread
   have hσR : sphere (0 : W) σ ⊆ ball 0 R :=
@@ -251,15 +252,6 @@ private theorem toReal_withDensity_closedBall_le_of_isUnitaryDarbouxChart
     (fun x hx ↦ hGn x (hRe (hσR hx))) hσ
 
 end Chart
-
-/-- A basis `b` of a real four-space is a unitary frame of some complex structure: there is `J₀`
-with `J₀ b₀ = b₁` and `J₀ b₂ = b₃`. -/
-private theorem exists_almostComplexStructure_of_basis {W : Type*} [AddCommGroup W] [Module ℝ W]
-    (b : Basis (Fin 4) ℝ W) :
-    ∃ J₀ : AlmostComplexStructure W, J₀ (b 0) = b 1 ∧ J₀ (b 2) = b 3 := by
-  let T : W →ₗ[ℝ] W := b.constr ℝ ![b 1, -b 0, b 3, -b 2]
-  have hT (i : Fin 4) : T (b i) = ![b 1, -b 0, b 3, -b 2] i := b.constr_basis ℝ _ i
-  exact ⟨⟨T, b.ext fun i ↦ by fin_cases i <;> simp [hT]⟩, hT 0, hT 2⟩
 
 section LowerBound
 
@@ -354,9 +346,7 @@ theorem exists_forall_exists_chart_toReal_withDensity_closedBall_le {A K : ℝ} 
               σ / 2 * (1 + C * σ) * (1 + κ) * deriv (fun s ↦
                 ((volume.withDensity fun x ↦ ENNReal.ofReal (δ (e.symm x)))
                   (closedBall 0 s)).toReal) σ + K' * σ ^ 4 := by
-  obtain ⟨J₀, h₀, h₂⟩ :=
-    exists_almostComplexStructure_of_basis (EuclideanSpace.basisFun (Fin 4) ℝ).toBasis
-  rw [OrthonormalBasis.coe_toBasis] at h₀ h₂
+  obtain ⟨J₀, h₀, h₂⟩ := (EuclideanSpace.basisFun (Fin 4) ℝ).exists_almostComplexStructure_finFour
   have hsymp : SmoothTwoForm.IsSymplectic (J.kahlerTwoForm hJ) :=
     ⟨hω, (J.compatible_kahlerTwoForm hJ).isNondegenerate⟩
   obtain ⟨R, hR, ρ, hρ, L, Λ, hchart⟩ := hsymp.exists_forall_isUnitaryDarbouxChart
@@ -501,8 +491,8 @@ that for every `r ≥ 1` and every curvature density `δ` of a closed two-form w
 `C₁ / √r`, `A` and `K`, whose measure `μ = δ dvol` has total mass at most `m`, the following holds.
 A set `Z` of points `z` with `μ (closedBall z (c₀ / √r)) ≥ c₁ / r` is covered by at most `N / σ²`
 closed balls of radius `σ` centred in `Z`, for every `0 < σ ≤ σ₀` with `r ≥ (2 c₀ / σ)²`. -/
-theorem exists_forall_coveringNumber_le {A K C₁ m c₀ c₁ : ℝ} (hA : 0 ≤ A) (hK : 0 ≤ K)
-    (hC₁ : 0 ≤ C₁) (hm : 0 ≤ m) (hc₀ : 0 < c₀) (hc₁ : 0 < c₁) :
+theorem exists_forall_coveringNumber_le_of_isCurvatureDensity {A K C₁ m c₀ c₁ : ℝ} (hA : 0 ≤ A)
+    (hK : 0 ≤ K) (hC₁ : 0 ≤ C₁) (hm : 0 ≤ m) (hc₀ : 0 < c₀) (hc₁ : 0 < c₁) :
     ∃ N ≥ 0, ∃ σ₀ > (0 : ℝ), ∀ r, 1 ≤ r → ∀ (F : SmoothForm I M ℝ 2) (δ : M → ℝ),
       IsCurvatureDensity hJ F δ (C₁ / √r) A K →
       ((riemannianVolume I M).withDensity fun y ↦ ENNReal.ofReal (δ y)) univ ≤ ENNReal.ofReal m →

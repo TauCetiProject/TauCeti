@@ -168,7 +168,10 @@ theorem exists_linearIsometryEquiv (h : IsUnitaryDarbouxChart form J J₀ e S) {
     fun v w ↦ (h.inner_coframe_mvfderiv hy v w).trans (hg y v w).symm
   have hT₀ : Function.Surjective T₀ :=
     (h.surjective_coframe _ (e.map_source hy)).comp (e.bijective_mvfderiv (by simp) hy).surjective
-  exact ⟨.ofSurjective T₀ hT₀, fun v ↦ rfl, h.coframe_mvfderiv y hy⟩
+  have hT (v : TangentSpace I y) : LinearIsometryEquiv.ofSurjective T₀ hT₀ v =
+      S (e y) (mvfderiv I e y v) := by
+    simp [T₀, LinearMap.coe_isometryOfInner]
+  exact ⟨.ofSurjective T₀ hT₀, hT, fun v ↦ by simp only [hT]; exact h.coframe_mvfderiv y hy v⟩
 
 omit [FiniteDimensional ℝ W] in
 /-- **Darboux coordinates have unit Jacobian** for the metric `g = form(·, J ·)`. -/

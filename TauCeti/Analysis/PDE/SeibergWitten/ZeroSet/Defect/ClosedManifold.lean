@@ -174,7 +174,7 @@ theorem IsCoarselyBounded.isCurvatureDensity (h : IsCoarselyBounded hJo F α β 
     have := div_mul_abs_one_sub_sub_le_add_of_abs_sub_le (by linarith) hK (sq_nonneg _)
       (h.norm_sq_add_norm_sq_le y) (h.abs_inner_div_two_sub_le y)
     nlinarith
-  apply_self_le y v := by
+  hermitianForm_apply_self_le y v := by
     have hdim := (o.fact_finrank_tangentSpace y).out
     have : Fact (finrank ℝ (TangentSpace I y) = 4) := ⟨hdim⟩
     obtain ⟨e, he, h₀, h₂⟩ := hJo.exists_frame y
@@ -252,7 +252,7 @@ theorem exists_forall_ofReal_div_le_defectMeasure_closedBall (hE : finrank ℝ E
   have hsr : 0 < √r := Real.sqrt_pos.2 hr0
   have hv := hvol z (c₀ / √r) (by positivity)
     ((div_le_self hc₀.le (Real.one_le_sqrt.2 hr1)).trans (min_le_left _ _))
-  rw [hE] at hv
+  rw [hE, Real.rpow_natCast] at hv
   have hδ (y : M) (hy : y ∈ closedBall z (c₀ / √r)) :
       ENNReal.ofReal (r / 4 * ((1 - s₀) / 2)) ≤
         ENNReal.ofReal (r / 4 * |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2|) := by
@@ -268,7 +268,6 @@ theorem exists_forall_ofReal_div_le_defectMeasure_closedBall (hE : finrank ℝ E
   refine ENNReal.ofReal_le_ofReal (le_trans (le_of_eq ?_)
     (mul_le_mul_of_nonneg_left hv (by positivity)))
   have h4 : √r ^ 4 = r ^ 2 := by rw [show √r ^ 4 = (√r ^ 2) ^ 2 by ring, Real.sq_sqrt hr0.le]
-  norm_num
   rw [div_pow, h4]
   field_simp
   ring
@@ -343,8 +342,9 @@ theorem exists_forall_coveringNumber_le_of_isCoarselyBounded {K m s₀ : ℝ} (h
   have hE : finrank ℝ E = 4 := (o.fact_finrank_tangentSpace x₀).out
   obtain ⟨c₀, hc₀, c₁, hc₁, r₀, hr₀, hbase⟩ :=
     exists_forall_ofReal_div_le_defectMeasure_closedBall I M (G := G) (G' := G') hE hK hs₀ hs₁
-  obtain ⟨N, hN, σ₀, hσ₀, h⟩ := exists_forall_coveringNumber_le hJo.inner_apply_apply hω hE
-    (by positivity : 0 ≤ 2 + K) (by positivity : 0 ≤ K * (K + 4)) hK hm hc₀ hc₁
+  obtain ⟨N, hN, σ₀, hσ₀, h⟩ := exists_forall_coveringNumber_le_of_isCurvatureDensity
+    hJo.inner_apply_apply hω hE (by positivity : 0 ≤ 2 + K) (by positivity : 0 ≤ K * (K + 4)) hK
+    hm hc₀ hc₁
   refine ⟨c₀, hc₀, N, hN, σ₀, hσ₀, r₀, hr₀, fun r hr F α β hF hα hmass ↦ ?_⟩
   have hb z (hz : z ∈ {z | ‖α z‖ ^ 2 ≤ s₀}) :=
     hbase r hr α β z hz (fun y ↦ hα y z) hF.mul_norm_sq_le
