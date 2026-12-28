@@ -195,6 +195,14 @@ theorem wordMap_injective (hF : ∀ i, Injective (F i)) (w : List ι) : Injectiv
   | nil => exact injective_id
   | cons i w ih => rw [wordMap_cons]; exact (hF i).comp ih
 
+/-- If every map of the system sends `s` into itself and is injective on `s`, then the composite
+along every word is injective on `s`. -/
+theorem injOn_wordMap {s : Set X} (hs : ∀ i, MapsTo (F i) s s) (hF : ∀ i, InjOn (F i) s)
+    (w : List ι) : InjOn (F.wordMap w) s := by
+  induction w with
+  | nil => simp
+  | cons i w ih => rw [wordMap_cons]; exact (hF i).comp ih (F.mapsTo_wordMap hs w)
+
 /-- If every map of the system is surjective, so is the composite along every word. -/
 theorem wordMap_surjective (hF : ∀ i, Surjective (F i)) (w : List ι) :
     Surjective (F.wordMap w) := by

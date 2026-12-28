@@ -23,6 +23,8 @@ compact. A *coding map* of `F` (`TauCeti.IFS.IsCodingMap`) is a continuous map
 for every index `i` (`TauCeti.IFS.IsCodingMap.apply_cons`, `TauCeti.IFS.IsCodingMap.comp_cons`).
 Iterating the equation, `π ω = f_(ω|n) (π (σⁿ ω))`, where `ω|n` is the word
 `[ω 0, …, ω (n - 1)]` and `f_w` is `F.wordMap w` (`TauCeti.IFS.IsCodingMap.apply_eq_wordMap`).
+Conversely `π` sends a word `w` followed by `ω` to `f_w (π ω)`
+(`TauCeti.IFS.IsCodingMap.apply_prependWord`).
 
 The main results are these.
 
@@ -114,12 +116,28 @@ theorem apply_cons (hπ : F.IsCodingMap π) (i : ι) (η : ℕ → ι) :
 theorem comp_cons (hπ : F.IsCodingMap π) (i : ι) : π ∘ Stream'.cons i = F i ∘ π :=
   funext (hπ.apply_cons i)
 
+/-- A coding map sends the sequence `w` followed by `ω` to `f_w (π ω)`. -/
+theorem apply_prependWord (hπ : F.IsCodingMap π) (w : List ι) (ω : ℕ → ι) :
+    π (prependWord w ω) = F.wordMap w (π ω) := by
+  induction w with
+  | nil => simp
+  | cons i w ih => simp [hπ.apply_eq (prependWord (i :: w) ω), ih]
+
+/-- A coding map sends the constant sequence `i` to a fixed point of `F i`. -/
+theorem isFixedPt_apply_const (hπ : F.IsCodingMap π) (i : ι) :
+    IsFixedPt (F i) (π fun _ ↦ i) :=
+  (hπ.apply_eq fun _ ↦ i).symm
+
+/-- Every map of the system sends the range of a coding map into itself. -/
+theorem mapsTo_range (hπ : F.IsCodingMap π) (i : ι) : MapsTo (F i) (range π) (range π) := by
+  rintro _ ⟨η, rfl⟩
+  exact ⟨_, hπ.apply_cons i η⟩
+
 /-- The range of a coding map is invariant under the system. -/
 theorem iUnion_image_range (hπ : F.IsCodingMap π) : ⋃ i, F i '' range π = range π := by
-  refine Subset.antisymm (iUnion_subset fun i ↦ ?_) fun x ⟨ω, hω⟩ ↦ ?_
-  · rintro _ ⟨_, ⟨η, rfl⟩, rfl⟩
-    exact ⟨_, hπ.apply_cons i η⟩
-  · exact mem_iUnion.2 ⟨ω 0, _, mem_range_self _, (hπ.apply_eq ω).symm.trans hω⟩
+  refine Subset.antisymm (iUnion_subset fun i ↦ (hπ.mapsTo_range i).image_subset)
+    fun x ⟨ω, hω⟩ ↦ ?_
+  exact mem_iUnion.2 ⟨ω 0, _, mem_range_self _, (hπ.apply_eq ω).symm.trans hω⟩
 
 /-- A coding map is bounded, its domain being compact. -/
 theorem isBounded_range [Finite ι] (hπ : F.IsCodingMap π) :

@@ -53,6 +53,8 @@ the proof that eventual equality `E₀` is generically ergodic.
   first `w.length` coordinates. `PiNat.mem_wordCylinder_ofFn_iff` is the version for a word given
   as a function on `Fin n`, and `PiNat.map_range_length_eq_iff_mem_wordCylinder` compares `w` with
   the word of the first `w.length` coordinates.
+* `PiNat.exists_eq_prependWord_of_ne`: two different points split after the word of their common
+  first coordinates.
 * `PiNat.wordCylinder_ofFn`: the cylinder of `List.ofFn y` is the set of points `x` with `x i = y i`
   for all `i : Fin n`.
 * `PiNat.wordCylinder_subset_wordCylinder_iff`: over a nontrivial alphabet, inclusion of word
@@ -124,6 +126,16 @@ theorem prependWord_apply_length (w : List α) (x : ℕ → α) : prependWord w 
 theorem prependWord_nil (x : ℕ → α) : prependWord [] x = x :=
   Stream'.nil_append_stream x
 
+@[simp]
+theorem prependWord_cons_apply_zero (a : α) (w : List α) (x : ℕ → α) :
+    prependWord (a :: w) x 0 = a :=
+  prependWord_apply_of_lt (by simp)
+
+@[simp]
+theorem prependWord_cons_apply_succ (a : α) (w : List α) (x : ℕ → α) (n : ℕ) :
+    prependWord (a :: w) x (n + 1) = prependWord w x n :=
+  (rfl)
+
 /-- Prepending `v ++ w` is prepending `w` and then `v`. -/
 @[simp]
 theorem prependWord_append (v w : List α) (x : ℕ → α) :
@@ -138,6 +150,18 @@ theorem prependWord_eq_self (hy : ∀ i (h : i < w.length), y i = w[i]) :
   rcases lt_or_ge n w.length with h | h
   · rw [prependWord_apply_of_lt h, hy n h]
   · rw [prependWord_apply_of_le h, Nat.add_sub_cancel' h]
+
+/-- Two different points split at the first coordinate where they differ: both start with the word
+`w` of their common coordinates, and they continue with points whose first coordinates differ. -/
+theorem exists_eq_prependWord_of_ne (h : x ≠ y) :
+    ∃ (w : List α) (x' y' : ℕ → α), x' 0 ≠ y' 0 ∧ x = prependWord w x' ∧ y = prependWord w y' := by
+  refine ⟨List.ofFn fun i : Fin (firstDiff x y) ↦ x i, fun n ↦ x (firstDiff x y + n),
+    fun n ↦ y (firstDiff x y + n), apply_firstDiff_ne h, ?_, ?_⟩
+  · simpa using (prependWord_eq_self (w := List.ofFn fun i : Fin (firstDiff x y) ↦ x i)
+      (y := x) (by simp)).symm
+  · simpa using (prependWord_eq_self (w := List.ofFn fun i : Fin (firstDiff x y) ↦ x i)
+      (y := y) fun i hi ↦ by
+        simpa using (apply_eq_of_lt_firstDiff (by simpa using hi)).symm).symm
 
 /-- Prepending a fixed word is injective. -/
 theorem prependWord_injective (w : List α) : Injective (prependWord w) :=
