@@ -12,9 +12,10 @@ public import TauCeti.Data.Finset.CutSeq
 public import TauCeti.Order.Grade.FlagVector
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Multinomial
 import TauCeti.Combinatorics.Enumerative.Descent.Determinant
+import TauCeti.Combinatorics.Enumerative.PropertyCounts
 import TauCeti.GroupTheory.Perm.Poincare
-import TauCeti.LinearAlgebra.Dimension.Grade
 import TauCeti.LinearAlgebra.Submodule.Flag.Card
+import TauCeti.LinearAlgebra.Submodule.Grade
 
 /-!
 # The flag vectors of the lattice of subspaces over a finite field
@@ -23,7 +24,8 @@ Let `V` be a vector space of dimension `n` over a finite division ring with `q` 
 subspaces of `V` are graded by dimension, and the chains of subspaces whose set of dimensions is
 `S = {s₁ < ⋯ < s_k}` are the partial flags of `V` with these dimensions. The flag f-vector
 `TauCeti.flagF` of the lattice of subspaces counts them. Let `(s₀, …, s_{k+1}) = (0, s₁, …, s_k, n)`
-be the cut sequence of `S` (`Finset.cutSeq`). If no element of `S` exceeds `n`, the number is
+be the cut sequence of `S` (`Finset.cutSeq`). Suppose from now on that no element of `S` exceeds
+`n`. Then the number is
 
 `α(S) = ∏ᵢ [s_{i+1}  s_i]_q = [n; s₁, s₂ - s₁, …, n - s_k]_q`,
 
@@ -34,9 +36,12 @@ h-vector `TauCeti.flagH` counts by inversions the permutations with descent set 
 `β(S) = ∑_{D(σ) = S} q ^ inv(σ)`.
 
 The grading is any `GradeMinOrder ℕ (Submodule K V)`: one exists exactly when `V` is
-finite-dimensional, and it is the dimension (`Submodule.grade_eq_finrank`).
+finite-dimensional, and it is the dimension (`Submodule.grade_eq`).
 
 ## Main results
+
+Except for the product of Gaussian binomials, the statements about a set `S` assume that none of its
+elements exceeds `n`.
 
 * `TauCeti.flagF_submodule_eq_prod_gaussianBinomial`, `TauCeti.flagF_submodule_eq_qMultinomial`,
   `TauCeti.flagF_submodule_mul_prod_qFactorial`: the flag f-vector as a product of Gaussian
@@ -78,11 +83,11 @@ exceeds `n`, both sides are `0`. -/
 theorem flagF_submodule_eq_prod_gaussianBinomial (hn : finrank K V = n) (S : Finset ℕ) :
     flagF (Submodule K V) S = ∏ i : Fin (#S + 1),
       gaussianBinomial (Nat.card K) (S.cutSeq n i.succ) (S.cutSeq n i.castSucc) := by
-  have := Module.Finite.of_gradeOrder_submodule K V
+  have := IsNoetherian.of_gradeOrder_submodule K V
   have h := card_partialFlag_eq_prod_gaussianBinomial (K := K) (V := V)
     (fun i ↦ S.cutSeq n i.succ) (by simp [hn])
   simp only [cutSeq_succ_castSucc] at h
-  simp only [flagF_eq_natCard_monotone _ rfl, Submodule.grade_eq_finrank]
+  simp only [flagF_eq_natCard_monotone _ rfl, Submodule.grade_eq]
   rw [h, Fin.prod_univ_succ, Fin.castSucc_zero, cutSeq_zero, gaussianBinomial_zero_right, one_mul]
   exact prod_congr rfl fun i _ ↦ by rw [← Fin.succ_castSucc, cutSeq_succ_castSucc]
 
@@ -123,8 +128,9 @@ the set of all dimensions of proper nonzero subspaces, is `[n]_q!`. This is also
 complete flags, `TauCeti.card_flag_submodule`. -/
 theorem flagF_submodule_Ioo (hn : finrank K V = n) :
     flagF (Submodule K V) (Ioo 0 n) = qFactorial (Nat.card K) n := by
-  have hD (σ : Equiv.Perm (Fin n)) : descentSubset σ ⊆ Ioo 0 n :=
-    (descentSubset_subset_Icc σ).trans fun i hi ↦ by simp at hi ⊢; omega
+  have hD (σ : Equiv.Perm (Fin n)) : descentSubset σ ⊆ Ioo 0 n := by
+    rw [← Icc_add_one_sub_one_eq_Ioo, zero_add]
+    exact descentSubset_subset_Icc σ
   rw [flagF_submodule_eq_sum_pow_card_inversions hn fun s hs ↦ (mem_Ioo.1 hs).2.le,
     filter_true_of_mem fun σ _ ↦ hD σ, sum_pow_card_inversions]
 
@@ -139,10 +145,11 @@ theorem flagH_submodule_eq_sum_pow_card_inversions (hn : finrank K V = n)
     flagH (Submodule K V) S =
       ∑ σ ∈ {σ : Equiv.Perm (Fin n) | descentSubset σ = S},
         (Nat.card K : ℤ) ^ #(univ.inversions σ) := by
-  refine flagH_eq_of_forall_flagF_eq_sum _ (fun U ↦ ∑ σ ∈ {σ : Equiv.Perm (Fin n) |
-    descentSubset σ = U}, (Nat.card K : ℤ) ^ #(univ.inversions σ)) fun T hT ↦ ?_
-  rw [flagF_submodule_eq_sum_pow_card_inversions hn fun s hs ↦ hS s (hT hs),
-    sum_fiberwise_eq_sum_filter]
-  simp only [mem_powerset, Nat.cast_sum, Nat.cast_pow]
+  rw [← exactWeight_def (fun σ : Equiv.Perm (Fin n) ↦ descentSubset σ)
+    fun σ ↦ (Nat.card K : ℤ) ^ #(univ.inversions σ)]
+  refine flagH_eq_of_forall_flagF_eq_sum _ _ fun T hT ↦ ?_
+  rw [← atMostWeight_eq_sum_subset, atMostWeight_def,
+    flagF_submodule_eq_sum_pow_card_inversions hn fun s hs ↦ hS s (hT hs)]
+  simp only [Nat.cast_sum, Nat.cast_pow]
 
 end TauCeti

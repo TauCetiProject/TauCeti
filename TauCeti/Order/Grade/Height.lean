@@ -28,7 +28,6 @@ grading from a function that rises by one along covers is `GradeMinOrder.ofCovBy
   of the grades.
 * `TauCeti.grade_top_sub_grade_eq_coheight`: in an order with a greatest element, the grade of `⊤`
   minus the grade of `a` is the coheight of `a`.
-* `TauCeti.height_le_grade`: the height is at most the grade.
 * `TauCeti.grade_eq_height`: the grade is the height.
 * `OrderIso.grade_apply_of_Iic`: an order isomorphism between the principal order ideals of two
   orders preserves the grade.
@@ -78,12 +77,6 @@ theorem grade_top_sub_grade_eq_coheight {P : Type*} [PartialOrder P] [OrderTop P
   rw [Set.Icc_top, ← Order.coheight_eq_krullDim_Ici] at h
   exact WithBot.coe_injective (by rw [h, WithBot.coe_natCast])
 
-/-- The height of an element of an order graded by `ℕ` is at most its grade. -/
-theorem height_le_grade {P : Type*} [Preorder P] [GradeOrder ℕ P] (a : P) :
-    Order.height a ≤ grade ℕ a := by
-  simpa only [Order.height_nat] using
-    Order.height_le_height_apply_of_strictMono (grade ℕ) grade_strictMono a
-
 /-- The grade of an element of an order graded by `ℕ`, with minimal elements in grade zero, is its
 height. -/
 theorem grade_eq_height {P : Type*} [Preorder P] [GradeMinOrder ℕ P] (a : P) :
@@ -104,7 +97,8 @@ theorem grade_eq_height {P : Type*} [Preorder P] [GradeMinOrder ℕ P] (a : P) :
     have hlast : p.last = s.last := s.last_map _
     rw [← hp, ← hlast]
     exact Order.length_le_height_last
-  · exact height_le_grade a
+  · simpa only [Order.height_nat] using
+      Order.height_le_height_apply_of_strictMono (grade ℕ) grade_strictMono a
 
 end TauCeti
 
