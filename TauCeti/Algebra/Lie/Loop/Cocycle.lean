@@ -12,6 +12,7 @@ import TauCeti.Algebra.Lie.BaseChange.Perfect
 import TauCeti.Algebra.Lie.Cochain
 import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.Algebra.Lie.Killing.Perfect
+import TauCeti.Algebra.Lie.Perfect
 import TauCeti.Algebra.Lie.Whitehead
 
 /-!
@@ -176,8 +177,8 @@ theorem single_add_tmul_mem_span_lie (hL : derivedSeries R L 1 = ⊤) (a b : A) 
       {u | ∃ y z : L, ⁅(AddMonoidAlgebra.single a 1 ⊗ₜ y : loopAlgebra R A L),
         AddMonoidAlgebra.single b 1 ⊗ₜ z⁆ = u} := by
   simpa only [AddMonoidAlgebra.single_mul_single, mul_one] using
-    ExtendScalars.mul_tmul_mem_span_lie hL (AddMonoidAlgebra.single a (1 : R))
-      (AddMonoidAlgebra.single b 1) x
+    ExtendScalars.mul_tmul_mem_span_lie (AddMonoidAlgebra.single a (1 : R))
+      (AddMonoidAlgebra.single b 1) (hL ▸ LieSubmodule.mem_top x)
 
 end Perfect
 
@@ -238,8 +239,7 @@ private theorem modeForm_add_left (hL : derivedSeries K L 1 = ⊤)
     (hc : ∀ (x : L) (a : loopAlgebra K A L), c.val (1 ⊗ₜ x) a = 0) (k m n : A) :
     modeForm c.val (k + m) n = modeForm c.val k (m + n) + modeForm c.val m (k + n) := by
   have hinv := modeForm_lieInvariant c hc
-  refine LinearMap.ext_on (s := {⁅y, z⁆ | (y : L) (z : L)})
-    (eq_top_iff.mpr fun x _ ↦ mem_span_lie_of_derivedSeries_one_eq_top hL x) ?_
+  refine LinearMap.ext_on (TauCeti.derivedSeries_one_eq_top_iff_span_eq_top.mp hL) ?_
   rintro _ ⟨x, y, rfl⟩
   ext z
   have h := cocycle_single_tmul c k m n x y z

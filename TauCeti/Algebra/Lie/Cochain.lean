@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Lie.Solvable
 public import Mathlib.Algebra.Lie.TensorProduct
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.Isomorphisms
-import TauCeti.Algebra.Lie.BaseChange.Perfect
+import TauCeti.Algebra.Lie.Perfect
 
 /-!
 # Low-degree Lie algebra cochains
@@ -130,7 +130,7 @@ theorem exists_d₁₂_eq_of_forall_dual [LieModule.IsTrivial L M] [Module.Proje
   have hB : Function.Surjective B := fun u ↦
     (Submodule.span_le (p := LinearMap.range B)).mpr
       (by rintro _ ⟨x, y, rfl⟩; exact ⟨x ⊗ₜ y, hB_apply x y⟩)
-      (TauCeti.LieAlgebra.mem_span_lie_of_derivedSeries_one_eq_top hL u)
+      ((TauCeti.derivedSeries_one_eq_top_iff_span_eq_top.mp hL).ge Submodule.mem_top)
   -- The kernel of the bracket is killed by every functional applied to `c`, hence by `c`.
   have hker : LinearMap.ker B ≤ LinearMap.ker (TensorProduct.lift c.val) := by
     intro w hw
