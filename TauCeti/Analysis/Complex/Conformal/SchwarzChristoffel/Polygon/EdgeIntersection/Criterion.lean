@@ -79,8 +79,8 @@ theorem schwarzChristoffelBoundary_injective_of_polygon_edge_intersections
   · exact hxy.ne (hrightInj hxn (hxn.trans hxy.le) heq)
   by_cases hx₀ : x ≤ a 0
   · by_cases hyn : a (Fin.last (n + 1)) ≤ y
-    · have hd := disjoint_schwarzChristoffelBoundary_unbounded_images a e z₀ ha
-        (fun k ↦ by simpa [ha.injective.eq_iff, Finset.filter_eq'] using hfinite k) hsum
+    · have hd := disjoint_schwarzChristoffelBoundary_unbounded_images a e z₀ ha.monotone
+        (hfinite _) (hfinite _) hsum
       exact Set.disjoint_left.mp hd ⟨x, hx₀, rfl⟩ ⟨y, hyn, heq.symm⟩
     · obtain ⟨i, hi⟩ := exists_mem_edgeSet_schwarzChristoffelBoundary_of_mem_Icc a e z₀
         ha.monotone hfinite

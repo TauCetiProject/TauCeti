@@ -85,10 +85,13 @@ theorem schwarzChristoffelPolygon_bounded_edgeSet_eq_endpoint_of_im_le
       exact False.elim (not_lt_of_ge hzim hlt)
 
 /-- Strict intermediate vertex heights discharge both closing-side intersection
-hypotheses of the polygonal simplicity criterion. The exponents may be positive. -/
+hypotheses of the polygonal simplicity criterion. The prevertices may coincide, and only the total
+exponents at the first and last prevertex have to be greater than `-1`, so exponents may be
+positive. -/
 theorem schwarzChristoffelPolygon_closing_intersections_of_vertex_heights
-    (a e : Fin (n + 3) → ℝ) (z₀ : UpperHalfPlane) (ha : StrictMono a)
-    (he : ∀ k, -1 < e k) (hsum : ∑ k, e k = -2)
+    (a e : Fin (n + 3) → ℝ) (z₀ : UpperHalfPlane) (ha : Monotone a)
+    (h0 : -1 < ∑ i with a i = a 0, e i)
+    (hlast : -1 < ∑ i with a i = a (Fin.last (n + 2)), e i) (hsum : ∑ k, e k = -2)
     (hheight : ∀ k : Fin (n + 3), k ≠ 0 → k ≠ Fin.last (n + 2) →
       (schwarzChristoffelVertex a e z₀ 0).im < (schwarzChristoffelVertex a e z₀ k).im) :
     (∀ (i : Fin (n + 2)) (z : ℂ),
@@ -100,9 +103,7 @@ theorem schwarzChristoffelPolygon_closing_intersections_of_vertex_heights
       z ∈ (schwarzChristoffelPolygon a e z₀).edgeSet ℝ (Fin.last (n + 2)).castSucc →
         z = schwarzChristoffelVertex a e z₀ (Fin.last (n + 2))) := by
   obtain ⟨hr, hl⟩ :=
-    schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha.monotone
-      (lt_sum_filter_eq_apply_of_injective ha.injective he _)
-      (lt_sum_filter_eq_apply_of_injective ha.injective he _) hsum
+    schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha h0 hlast hsum
   have hends : (schwarzChristoffelVertex a e z₀ (Fin.last (n + 2))).im =
       (schwarzChristoffelVertex a e z₀ 0).im :=
     (Complex.lt_def.mp hr).2.trans (Complex.lt_def.mp hl).2
@@ -147,7 +148,7 @@ theorem schwarzChristoffelCompactifiedBoundary_injective_of_bounded_intersection
   have hfinite := lt_sum_filter_eq_apply_of_injective ha.injective he
   obtain ⟨hleft, hright⟩ :=
     schwarzChristoffelPolygon_closing_intersections_of_vertex_heights
-      a e z₀ ha he hsum hheight
+      a e z₀ ha.monotone (hfinite _) (hfinite _) hsum hheight
   exact schwarzChristoffelCompactifiedBoundary_injective_of_edge_intersections
     a e z₀ ha hfinite hsum hbounded hleft hright
 

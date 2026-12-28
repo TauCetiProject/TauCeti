@@ -17,8 +17,9 @@ import TauCeti.LinearAlgebra.AffineSpace.Independent
 /-!
 # Short-turn separation of Schwarz--Christoffel sides
 
-The bounded sides of a Schwarz--Christoffel polygon are positive multiples of unit vectors whose
-arguments are the Schwarz--Christoffel edge angles.  If `i + 1 < j` and the edge angles from `i`
+For nondecreasing prevertices and integrable endpoints, each bounded side of a
+Schwarz--Christoffel polygon is a nonnegative multiple of the unit vector whose argument is the
+Schwarz--Christoffel edge angle, and a positive multiple when its two prevertices are distinct.  If `i + 1 < j` and the edge angles from `i`
 through `j` are strictly increasing by less than `π`, then the intermediate chord from vertex
 `i + 1` to vertex `j` lies strictly on one side of the supporting line of side `i`.  Consequently
 the first and last sides cannot meet when at least one complete side lies between them.
@@ -32,6 +33,8 @@ the other arc through the closing side.
 ## Main results
 
 * `TauCeti.schwarzChristoffelVertex_succ_sub_eq_norm_mul` identifies each bounded side vector.
+* `TauCeti.im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_eq` computes the height of a rotated
+  bounded side vector.
 * `TauCeti.im_exp_neg_mul_schwarzChristoffelVertex_sub_pos_of_short_turn` puts the intermediate
   chord from vertex `i + 1` to vertex `j` strictly to the left of side `i` when `i + 1 < j` and
   the edge angles are strictly ordered with total turn less than `π`.
@@ -111,6 +114,30 @@ theorem schwarzChristoffelVertex_succ_sub_eq_norm_mul (a e : Fin (n + 1) → ℝ
     schwarzChristoffelBoundary_sub_eq_norm_mul a e z₀ hfree hfinite_left hfinite_right
       (x := a i.succ) (y := a i.castSucc) ⟨hai, le_rfl⟩ ⟨le_rfl, hai⟩ hai
 
+/-- After rotating by `-θ`, the height of a bounded Schwarz--Christoffel side vector is its length
+times the sine of its edge angle measured from `θ`.
+
+The prevertices are nondecreasing, and integrability is required only at the two endpoints of
+the side. -/
+theorem im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_eq
+    (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : Monotone a)
+    (θ : ℝ) (k : Fin n)
+    (hfinite_left : -1 < ∑ l with a l = a k.castSucc, e l)
+    (hfinite_right : -1 < ∑ l with a l = a k.succ, e l) :
+    (Complex.exp (-θ * Complex.I) *
+      (schwarzChristoffelVertex a e z₀ k.succ -
+        schwarzChristoffelVertex a e z₀ k.castSucc)).im =
+      ‖schwarzChristoffelVertex a e z₀ k.succ -
+        schwarzChristoffelVertex a e z₀ k.castSucc‖ *
+        Real.sin (schwarzChristoffelEdgeAngle a e (a k.castSucc) - θ) := by
+  conv_lhs => rw [schwarzChristoffelVertex_succ_sub_eq_norm_mul a e z₀ ha k
+    hfinite_left hfinite_right]
+  rw [mul_left_comm, ← Complex.exp_add,
+    show -(θ : ℂ) * Complex.I + schwarzChristoffelEdgeAngle a e (a k.castSucc) * Complex.I =
+      ((schwarzChristoffelEdgeAngle a e (a k.castSucc) - θ : ℝ) : ℂ) * Complex.I by
+        push_cast; ring,
+    Complex.im_ofReal_mul, Complex.exp_ofReal_mul_I_im]
+
 private lemma norm_schwarzChristoffelVertex_succ_sub_pos (a e : Fin (n + 1) → ℝ)
     (z₀ : UpperHalfPlane) (ha : StrictMono a) (i : Fin n)
     (hfinite_left : -1 < ∑ k with a k = a i.castSucc, e k)
@@ -139,38 +166,10 @@ private lemma im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_pos
     0 < (Complex.exp (-schwarzChristoffelEdgeAngle a e (a i.castSucc) * Complex.I) *
       (schwarzChristoffelVertex a e z₀ k.succ -
         schwarzChristoffelVertex a e z₀ k.castSucc)).im := by
-  let θi := schwarzChristoffelEdgeAngle a e (a i.castSucc)
-  let θk := schwarzChristoffelEdgeAngle a e (a k.castSucc)
-  let d := ‖schwarzChristoffelVertex a e z₀ k.succ -
-    schwarzChristoffelVertex a e z₀ k.castSucc‖
-  have hθ : θi < θk := hturn
-  have hθdiff : θk - θi ∈ Ioo (0 : ℝ) Real.pi := by
-    constructor
-    · exact sub_pos.mpr hθ
-    · dsimp only [θi, θk]
-      linarith
-  have hd : 0 < d := norm_schwarzChristoffelVertex_succ_sub_pos a e z₀ ha k
-    hfinite_left hfinite_right
-  have hexp : -θi * Complex.I + θk * Complex.I = ((θk - θi : ℝ) : ℂ) * Complex.I := by
-    push_cast
-    ring
-  rw [schwarzChristoffelVertex_succ_sub_eq_norm_mul a e z₀ ha.monotone k
+  rw [im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_eq a e z₀ ha.monotone _ k
     hfinite_left hfinite_right]
-  -- Expose the local names through the real-to-complex coercions before combining exponentials.
-  change 0 < (Complex.exp (-θi * Complex.I) *
-    ((d : ℂ) * Complex.exp (θk * Complex.I))).im
-  have hmul : Complex.exp (-θi * Complex.I) *
-      ((d : ℂ) * Complex.exp (θk * Complex.I)) =
-      (d : ℂ) * Complex.exp (((θk - θi : ℝ) : ℂ) * Complex.I) := by
-    calc
-      _ = (d : ℂ) * (Complex.exp (-θi * Complex.I) *
-          Complex.exp (θk * Complex.I)) := by ring
-      _ = (d : ℂ) * Complex.exp (-θi * Complex.I + θk * Complex.I) := by
-        rw [Complex.exp_add]
-      _ = _ := by rw [hexp]
-  rw [hmul, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero,
-    Complex.exp_ofReal_mul_I_im]
-  exact mul_pos hd (Real.sin_pos_of_pos_of_lt_pi hθdiff.1 hθdiff.2)
+  exact mul_pos (norm_schwarzChristoffelVertex_succ_sub_pos a e z₀ ha k hfinite_left hfinite_right)
+    (Real.sin_pos_of_pos_of_lt_pi (sub_pos.mpr hturn) (by linarith))
 
 /-- A chord across a nonempty part of a short-turn Schwarz--Christoffel side chain lies strictly
 to the left of the first side.

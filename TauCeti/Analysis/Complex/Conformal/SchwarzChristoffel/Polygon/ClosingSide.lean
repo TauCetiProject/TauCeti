@@ -76,27 +76,26 @@ theorem schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero
 first finite vertex. -/
 @[simp]
 theorem im_schwarzChristoffelVertexAtInfinity_eq_im_zero
-    (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : StrictMono a)
-    (he : ∀ k, e k ∈ Ioo (-1 : ℝ) 0) (hsum : ∑ k, e k = -2) :
+    (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : Monotone a)
+    (h0 : -1 < ∑ i with a i = a 0, e i)
+    (hlast : -1 < ∑ i with a i = a (Fin.last n), e i) (hsum : ∑ k, e k = -2) :
     (schwarzChristoffelVertexAtInfinity a e z₀).im =
       (schwarzChristoffelVertex a e z₀ 0).im := by
   exact (Complex.lt_def.mp
-    (schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha.monotone
-      (lt_sum_filter_eq_apply_of_injective ha.injective (fun k ↦ (he k).1) _)
-      (lt_sum_filter_eq_apply_of_injective ha.injective (fun k ↦ (he k).1) _) hsum).2).2
+    (schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha h0 hlast
+      hsum).2).2
 
 /-- **The first and last finite vertices lie on the same closing line.** Their imaginary parts
 agree. -/
 @[simp]
 theorem im_schwarzChristoffelVertex_last_eq_im_zero
-    (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : StrictMono a)
-    (he : ∀ k, e k ∈ Ioo (-1 : ℝ) 0) (hsum : ∑ k, e k = -2) :
+    (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : Monotone a)
+    (h0 : -1 < ∑ i with a i = a 0, e i)
+    (hlast : -1 < ∑ i with a i = a (Fin.last n), e i) (hsum : ∑ k, e k = -2) :
     (schwarzChristoffelVertex a e z₀ (Fin.last n)).im =
       (schwarzChristoffelVertex a e z₀ 0).im := by
   obtain ⟨hr, hl⟩ :=
-    schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha.monotone
-      (lt_sum_filter_eq_apply_of_injective ha.injective (fun k ↦ (he k).1) _)
-      (lt_sum_filter_eq_apply_of_injective ha.injective (fun k ↦ (he k).1) _) hsum
+    schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha h0 hlast hsum
   exact (Complex.lt_def.mp hr).2.trans (Complex.lt_def.mp hl).2
 
 /-- The height increment along a bounded side is its positive length times the sine of its edge
@@ -141,7 +140,7 @@ theorem im_schwarzChristoffelVertex_zero_lt (a e : Fin (n + 1) → ℝ) (z₀ : 
   -- The first and last vertices have equal heights.
   have hends : (schwarzChristoffelVertex a e z₀ (Fin.last n)).im =
       (schwarzChristoffelVertex a e z₀ 0).im :=
-    im_schwarzChristoffelVertex_last_eq_im_zero a e z₀ ha he hsum
+    im_schwarzChristoffelVertex_last_eq_im_zero a e z₀ ha.monotone (hfinite _) (hfinite _) hsum
   -- Telescope the heights along the natural-number indices.
   let W : ℕ → ℝ := fun m ↦ if hm : m < n + 1 then (schwarzChristoffelVertex a e z₀ ⟨m, hm⟩).im
     else 0
@@ -182,7 +181,9 @@ theorem im_schwarzChristoffelVertex_zero_le (a e : Fin (n + 1) → ℝ) (z₀ : 
   rcases eq_or_ne k 0 with rfl | hk₀
   · exact le_rfl
   rcases eq_or_ne k (Fin.last n) with rfl | hkn
-  · exact (im_schwarzChristoffelVertex_last_eq_im_zero a e z₀ ha he hsum).ge
+  · have hfinite := lt_sum_filter_eq_apply_of_injective ha.injective fun k ↦ (he k).1
+    exact (im_schwarzChristoffelVertex_last_eq_im_zero a e z₀ ha.monotone (hfinite _) (hfinite _)
+      hsum).ge
   · exact (im_schwarzChristoffelVertex_zero_lt a e z₀ ha he hsum hk₀ hkn).le
 
 /-- A point of a bounded side lying no higher than the closing line is the endpoint `V k` of that
@@ -347,42 +348,42 @@ theorem schwarzChristoffelBoundary_ne_vertexAtInfinity
 /-- Under the closing-side hypotheses, the unbounded piece of the boundary leaving the last bounded
 vertex points along the positive real axis. -/
 lemma schwarzChristoffelVertexAtInfinity_sub_vertex_last_eq_norm
-    (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : StrictMono a) (he : ∀ k, -1 < e k)
-    (hsum : ∑ k, e k = -2) :
+    (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : Monotone a)
+    (h0 : -1 < ∑ i with a i = a 0, e i)
+    (hlast : -1 < ∑ i with a i = a (Fin.last n), e i) (hsum : ∑ k, e k = -2) :
     schwarzChristoffelVertexAtInfinity a e z₀ - schwarzChristoffelVertex a e z₀ (Fin.last n) =
       (‖schwarzChristoffelVertexAtInfinity a e z₀ -
         schwarzChristoffelVertex a e z₀ (Fin.last n)‖ : ℂ) :=
   Complex.eq_coe_norm_of_nonneg <| sub_nonneg.mpr
-    (schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha.monotone
-      (lt_sum_filter_eq_apply_of_injective ha.injective he _)
-      (lt_sum_filter_eq_apply_of_injective ha.injective he _) hsum).1.le
+    (schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha h0 hlast
+      hsum).1.le
 
 /-- Under the closing-side hypotheses, the unbounded piece of the boundary arriving at the first
 bounded vertex points along the positive real axis. -/
 lemma schwarzChristoffelVertex_zero_sub_vertexAtInfinity_eq_norm
-    (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : StrictMono a) (he : ∀ k, -1 < e k)
-    (hsum : ∑ k, e k = -2) :
+    (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : Monotone a)
+    (h0 : -1 < ∑ i with a i = a 0, e i)
+    (hlast : -1 < ∑ i with a i = a (Fin.last n), e i) (hsum : ∑ k, e k = -2) :
     schwarzChristoffelVertex a e z₀ 0 - schwarzChristoffelVertexAtInfinity a e z₀ =
       (‖schwarzChristoffelVertex a e z₀ 0 - schwarzChristoffelVertexAtInfinity a e z₀‖ : ℂ) :=
   Complex.eq_coe_norm_of_nonneg <| sub_nonneg.mpr
-    (schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha.monotone
-      (lt_sum_filter_eq_apply_of_injective ha.injective he _)
-      (lt_sum_filter_eq_apply_of_injective ha.injective he _) hsum).2.le
+    (schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha h0 hlast
+      hsum).2.le
 
 /-- Both pieces incident to infinity point along the positive real axis when the total exponent
 is `-2`, so their sum, rotated by `-θ` with `θ ∈ (-π, 0)`, has strictly positive height. -/
 lemma im_exp_neg_mul_schwarzChristoffelVertex_zero_sub_last_pos
-    (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : StrictMono a) (he : ∀ k, -1 < e k)
-    (hsum : ∑ k, e k = -2) (θ : ℝ) (hθ₀ : θ < 0) (hθπ : -Real.pi < θ) :
+    (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : Monotone a)
+    (h0 : -1 < ∑ i with a i = a 0, e i)
+    (hlast : -1 < ∑ i with a i = a (Fin.last n), e i) (hsum : ∑ k, e k = -2) (θ : ℝ) (hθ₀ : θ < 0) (hθπ : -Real.pi < θ) :
     0 < (Complex.exp (-θ * Complex.I) *
       (schwarzChristoffelVertex a e z₀ 0 - schwarzChristoffelVertex a e z₀ (Fin.last n))).im := by
-  have hlt := schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha.monotone
-      (lt_sum_filter_eq_apply_of_injective ha.injective he _)
-      (lt_sum_filter_eq_apply_of_injective ha.injective he _) hsum
+  have hlt := schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha h0 hlast
+    hsum
   rw [← sub_add_sub_cancel (schwarzChristoffelVertex a e z₀ 0)
     (schwarzChristoffelVertexAtInfinity a e z₀) (schwarzChristoffelVertex a e z₀ (Fin.last n)),
-    schwarzChristoffelVertex_zero_sub_vertexAtInfinity_eq_norm a e z₀ ha he hsum,
-    schwarzChristoffelVertexAtInfinity_sub_vertex_last_eq_norm a e z₀ ha he hsum, mul_add,
+    schwarzChristoffelVertex_zero_sub_vertexAtInfinity_eq_norm a e z₀ ha h0 hlast hsum,
+    schwarzChristoffelVertexAtInfinity_sub_vertex_last_eq_norm a e z₀ ha h0 hlast hsum, mul_add,
     Complex.add_im,
     ← Complex.ofReal_neg θ]
   simp only [Complex.mul_im, Complex.exp_ofReal_mul_I_im, Complex.exp_ofReal_mul_I_re,

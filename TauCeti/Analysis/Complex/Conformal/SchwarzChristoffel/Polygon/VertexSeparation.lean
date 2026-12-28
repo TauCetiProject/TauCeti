@@ -82,7 +82,7 @@ theorem schwarzChristoffelBoundary_injOn_prevertex_interval_of_vertex_separation
   have hline : (c * (schwarzChristoffelVertex a e z₀ i.succ - u)).im = 0 := by
     simpa only [c, u, sub_self, Real.sin_zero, mul_zero] using
       im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_eq
-        a e z₀ ha (schwarzChristoffelEdgeAngle a e (a i.castSucc)) i
+        a e z₀ ha.monotone (schwarzChristoffelEdgeAngle a e (a i.castSucc)) i
         (hfinite _) (hfinite _)
   have hdisj : Disjoint
       ((schwarzChristoffelPolygon a e z₀).edgeSet ℝ i.castSucc.castSucc)
