@@ -81,7 +81,7 @@ theorem exists_mem_symplecticGroup_mulVec_single_eq_iff [IsDomain R] [IsPrincipa
     -- The columns of `A` are the rows of `Aᵀ`, which is symplectic.
     rw [← hx, ← hx, mulVec_single_one, mulVec_single_one, col_def,
       mem_symplecticGroup_iff_forall_toBilin'_J.1 (SymplecticGroup.transpose_mem hA)]
-    rcases a with a | a <;> rcases b with b | b <;> simp [J, Matrix.one_apply]
+    exact congrFun₂ (submatrix_sumMap_J R e.injective) a b
   intro hx
   have hJ : LinearMap.BilinForm.toMatrix (Pi.basisFun R (l ⊕ l)) (toBilin' (J l R)) = J l R := by
     rw [LinearMap.BilinForm.toMatrix_basisFun, LinearMap.BilinForm.toMatrix'_toBilin']
