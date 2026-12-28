@@ -186,6 +186,17 @@ lemma mem_smallEtaleAbsoluteGaloisStabilizer_iff {n : ℕ}
       smallEtaleAbsoluteGaloisAction k toBase F n σ x = x :=
   Iff.rfl
 
+/-- The stabiliser of `x` in `G_k` is the preimage of its stabiliser in `Gal(k^sep/k)` under
+restriction to `k^sep`. -/
+lemma smallEtaleAbsoluteGaloisStabilizer_eq_comap {n : ℕ}
+    (x : Sheaf.H (((genericFiberι k (SeparableClosure k) toBase).smallEtalePullback
+      AddCommGrpCat.{u}).obj F) n) :
+    smallEtaleAbsoluteGaloisStabilizer k toBase F x =
+      (smallEtaleGaloisStabilizer k (SeparableClosure k) toBase F x).comap
+        (absoluteGaloisGroupRestrictEquiv k).toMonoidHom := by
+  ext σ
+  simp [smallEtaleAbsoluteGaloisAction]
+
 end AbsoluteGaloisGroup
 
 end

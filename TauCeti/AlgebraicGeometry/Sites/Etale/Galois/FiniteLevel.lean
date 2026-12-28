@@ -41,13 +41,17 @@ When `X` is quasi-compact and quasi-separated and `Ω = k^sep`, the cocone is a 
 `X_{k^sep}` is the limit of the `X_E` along affine transition maps and étale cohomology commutes
 with such limits (Stacks, Theorem 59.51.3). Every class of `Hⁿ(X_{k^sep}, pr⁻¹ F)` then lies in
 `TauCeti.smallEtaleFiniteLevelSubgroup`, so that `Hⁿ(X_{k^sep}, pr⁻¹ F)` is a discrete
-`G_k`-module. The limit theorem is not proved here.
+`G_k`-module. The limit theorem is not proved here. This description of `Hⁿ(X_{k^sep}, pr⁻¹ F)` by
+finite levels is the case of the geometric point `Spec k^sep ⟶ Spec k` in the proof of Stacks,
+Theorem 59.53.1 (Tag 03Q9), which computes a stalk of a higher direct image as the colimit of the
+cohomology over the étale neighbourhoods of the point.
 
 ## References
 
 * The Stacks Project, [Tag 09YQ](https://stacks.math.columbia.edu/tag/09YQ), étale cohomology
-  of a limit of schemes, and [Tag 03QW](https://stacks.math.columbia.edu/tag/03QW), the Galois
-  action at a geometric point.
+  of a limit of schemes, [Tag 03Q9](https://stacks.math.columbia.edu/tag/03Q9), stalks of higher
+  direct images, and its proof, and [Tag 03QW](https://stacks.math.columbia.edu/tag/03QW), the
+  Galois action at a geometric point.
 * A. J. de Jong and M. van der Put, *Étale cohomology of rigid analytic spaces*, Documenta Math.
   1 (1996), §3.6 and Corollary 3.7.5.
 -/
@@ -252,12 +256,7 @@ theorem isOpen_smallEtaleAbsoluteGaloisStabilizer {n : ℕ}
     (hx : x ∈ smallEtaleFiniteLevelSubgroup k (SeparableClosure k) toBase F n) :
     IsOpen
       (smallEtaleAbsoluteGaloisStabilizer k toBase F x : Set (Field.absoluteGaloisGroup k)) := by
-  have h : (smallEtaleAbsoluteGaloisStabilizer k toBase F x : Set (Field.absoluteGaloisGroup k)) =
-      absoluteGaloisGroupRestrictEquiv k ⁻¹'
-        smallEtaleGaloisStabilizer k (SeparableClosure k) toBase F x := Set.ext fun σ ↦ by
-    simp only [SetLike.mem_coe, Set.mem_preimage, mem_smallEtaleAbsoluteGaloisStabilizer_iff,
-      mem_smallEtaleGaloisStabilizer_iff, smallEtaleAbsoluteGaloisAction_apply]
-  rw [h]
+  rw [smallEtaleAbsoluteGaloisStabilizer_eq_comap]
   exact (isOpen_smallEtaleGaloisStabilizer k (SeparableClosure k) toBase F hx).preimage
     (map_continuous (absoluteGaloisGroupRestrictEquiv k))
 
