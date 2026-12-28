@@ -109,6 +109,8 @@ submodule.
   torsion modules are torsion.
 * `TauCeti.isTorsion_pi_self_iff`: over a nontrivial ring `R`, the free module `ι → R` is torsion
   exactly when `ι` is empty.
+* `TauCeti.ker_toModuleEnd_pow`: the kernel of the `n`-th power of multiplication by `a` is the
+  `a ^ n`-torsion submodule.
 * `LinearEquiv.isTorsion'_iff`: being `S`-torsion is invariant under linear equivalences.
 * `LinearEquiv.smul_eq_zero_of_smul_eq_zero`: implications `s • y = 0 → t • y = 0` transfer along
   linear equivalences.
@@ -645,6 +647,21 @@ theorem isTorsion_pi_self_iff {R ι : Type*} [CommSemiring R] [Nontrivial R] :
   refine ⟨fun h ↦ ⟨fun i ↦ ?_⟩, fun _ _ ↦ ⟨1, Subsingleton.elim _ _⟩⟩
   obtain ⟨c, hc⟩ := h (x := fun _ ↦ 1)
   exact nonZeroDivisors.coe_ne_zero c (by simpa [Submonoid.smul_def] using congr_fun hc i)
+
+/-- The kernel of the `n`-th power of multiplication by `a` is the `a ^ n`-torsion submodule. -/
+theorem ker_toModuleEnd_pow {R : Type*} [CommSemiring R] (a : R) (M : Type*) [AddCommMonoid M]
+    [Module R M] (n : ℕ) :
+    LinearMap.ker (DistribMulAction.toModuleEnd R M a ^ n) = Submodule.torsionBy R M (a ^ n) := by
+  ext x
+  rw [LinearMap.mem_ker, Submodule.mem_torsionBy_iff, ← map_pow,
+    DistribMulAction.toModuleEnd_apply, DistribSMul.toLinearMap_apply]
+
+/-- An element lies in the kernel of the `n`-th power of multiplication by `a` when it is killed
+by `a ^ n`. -/
+theorem mem_ker_toModuleEnd_pow_iff {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    {a : R} {n : ℕ} {x : M} :
+    x ∈ LinearMap.ker (DistribMulAction.toModuleEnd R M a ^ n) ↔ a ^ n • x = 0 := by
+  rw [ker_toModuleEnd_pow, Submodule.mem_torsionBy_iff]
 
 end TauCeti
 
