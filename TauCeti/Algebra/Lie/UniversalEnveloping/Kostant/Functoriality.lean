@@ -216,12 +216,6 @@ theorem coe_kostantFormInclusion_apply (hle : K e h ≤ K e' h') (x : K e h) :
     (kostantFormInclusion e h hle x : U) = x :=
   (rfl)
 
-/-- The inclusion of Kostant forms is injective. -/
-theorem kostantFormInclusion_injective (hle : K e h ≤ K e' h') :
-    Function.Injective (kostantFormInclusion e h hle) :=
-  -- The underlying function of `kostantFormInclusion` is `Subring.inclusion hle` by definition.
-  Subring.inclusion_injective hle
-
 /-- Two families that generate the same Kostant form give the same integral bialgebra: the
 identity on underlying elements is a bialgebra equivalence. -/
 noncomputable def kostantFormBialgEquivOfEq (heq : K e h = K e' h') : K e h ≃ₐc[ℤ] K e' h' :=

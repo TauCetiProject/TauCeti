@@ -150,7 +150,9 @@ theorem kostantFormMap_kostantGenerator_inr (j : J) (n : ℕ) :
         (UniversalEnvelopingAlgebra.kostantGenerator E[c] H[c, bY] (.inr j) n) =
       ⟨Ring.choose (ιU (1 ⊗ₜ ChevalleyLieAlgebra.cartan c' (φ.toLinearMap (bY j)))) n,
         ChevalleyLieAlgebra.ringChoose_cartan_mem_kostantForm c' bY' (φ.toLinearMap (bY j)) n⟩ :=
-  Subtype.ext <| by simp [Ring.map_choose]
+  (congrArg _ (Subtype.ext (UniversalEnvelopingAlgebra.coe_kostantGenerator_inr _ _ j n))).trans <|
+    φ.kostantFormMap_choose_cartan σ σ' c c' bY bY' (bY j) n
+      (UniversalEnvelopingAlgebra.ringChoose_mem_kostantForm E[c] H[c, bY] j n)
 
 /-- The identity morphism of a Cartan datum induces the identity of the Kostant form, for one table
 of constants and one basis of the lattice. -/
