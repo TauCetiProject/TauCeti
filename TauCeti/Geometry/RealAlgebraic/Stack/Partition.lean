@@ -119,7 +119,7 @@ theorem exists_eq_range_sectionSet_union_range_sectorSet [PreconnectedSpace X] [
     obtain ⟨B, hwB⟩ := mem_iUnion.1 (hcov hw)
     exact ⟨B, B.property, (isPreconnected_sectorSet hc hθ j).subset_of_subset_iUnion
       (u := fun C : ↥(𝒜 \ range (sectionSet θ)) ↦ C.val) (fun C ↦ (hsector C.property).1)
-      (fun C C' h ↦ hdisjA C.property C'.property (Subtype.coe_injective.ne h)) hcov ⟨w, hw, hwB⟩⟩
+      (Set.Pairwise.subtype _ _ hdisjA) hcov ⟨w, hw, hwB⟩⟩
   refine ⟨k, θ, hc, hθ, ?_⟩
   rw [← (hdisjA.subset_of_forall_exists_le (fun h ↦ (hsector h).2.2.ne_empty rfl) hsub
     hsup).antisymm (hdisjS.subset_of_forall_exists_le ?_ hsup hsub), union_sdiff_cancel hS]

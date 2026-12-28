@@ -220,8 +220,8 @@ theorem tail_tail_comp_swap_zero_one {n : ℕ} (a : Fin (n + 2) → α) :
 
 /-- The first entry of the tail of `a` is the entry of `a` in position `1`. -/
 @[simp]
-theorem tail_apply_zero {n : ℕ} (a : Fin (n + 2) → α) : tail a 0 = a 1 := by
-  simp [tail_def]
+theorem tail_apply_zero {n : ℕ} {α : Fin (n + 2) → Sort*} (a : ∀ i, α i) : tail a 0 = a 1 :=
+  rfl
 
 /-- Dropping the first entry of `Fin.snoc a x` is appending `x` to the tail of `a`. -/
 theorem tail_snoc {n : ℕ} (a : Fin (n + 1) → α) (x : α) :

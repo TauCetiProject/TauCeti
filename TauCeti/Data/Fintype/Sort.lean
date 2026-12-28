@@ -218,7 +218,7 @@ theorem exists_strictMono_range_eq_of_pairwise {B Y : Type*} [Preorder Y] {G : S
   have : IsStrictTotalOrder G r :=
     { trichotomous f g hfg hgf := by
         by_contra hne
-        exact (h f.property g.property (Subtype.coe_injective.ne hne)).elim hfg hgf
+        exact (h.subtype _ _ hne).elim hfg hgf
       irrefl f hf := (hf x₀).false
       trans f g k hfg hgk x := (hfg x).trans (hgk x) }
   have := hG.fintype

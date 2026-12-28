@@ -59,7 +59,7 @@ theorem IsSemialgebraicStack.exists_isDefinableStack {θ : Fin k → C → ℝ}
     ∃ θ' : Fin k → (Fin n → ℝ) → ℝ, S.IsDefinableStack C θ' ∧
       ∀ i, C.domRestrict (θ' i) = θ i := by
   have hθ (i : Fin k) : C.domRestrict (Function.extend Subtype.val (θ i) 0) = θ i :=
-    funext fun x => Subtype.val_injective.extend_apply _ _ x
+    (domRestrict_eq _ C).trans (Function.extend_comp Subtype.val_injective (θ i) 0)
   refine ⟨fun i => Function.extend Subtype.val (θ i) 0, ⟨fun i => ?_, fun i => ?_, fun x hx => ?_⟩,
     hθ⟩
   · rw [OMinimalStructure.definableFunOn_iff_tail,

@@ -135,7 +135,7 @@ theorem exists_isCellDecomposition_hyperbola :
     have hCZ : C = {x | x 0 = 0} := by simpa [k] using h
     exact hCZ.subset hx
   · -- The three stacks have `3`, `1` and `3` cells, and no cell lies in two of them.
-    have hcard (C) (hC : C ∈ 𝒟₀) := (h₀.nonempty hC).ncard_stackCells (hmono C hC)
+    have hcard (C) (hC : C ∈ 𝒟₀) := (hmono C hC (h₀.nonempty hC).to_subtype.some).ncard_stackCells
     have hNZ : {x : Fin 1 → ℝ | x 0 < 0} ≠ {x | x 0 = 0} := fun h ↦ by
       simpa using congr((fun _ ↦ -1) ∈ $h)
     have hNP : {x : Fin 1 → ℝ | x 0 < 0} ≠ {x | 0 < x 0} := fun h ↦ by
@@ -146,8 +146,7 @@ theorem exists_isCellDecomposition_hyperbola :
       finsum_mem_congr rfl hcard, finsum_mem_insert _ (by simp [hNZ, hNP]) (toFinite _),
       finsum_mem_pair hPZ.symm]
     · simp [k, hNZ, hPZ]
-    · exact fun C hC C' hC' hne ↦ disjoint_left.2 fun E hE hE' ↦ hne <|
-        (image_tail_of_mem_stackCells (hmono C hC) hE).symm.trans
-          (image_tail_of_mem_stackCells (hmono C' hC') hE')
+    · exact (pairwiseDisjoint_fiber (image (Fin.tail (α := fun _ : Fin 2 ↦ ℝ))) 𝒟₀).mono_on
+        fun C hC E hE ↦ image_tail_of_mem_stackCells (hmono C hC) hE
 
 end TauCeti.OMinimalStructure

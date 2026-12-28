@@ -194,7 +194,7 @@ theorem IsCellDecomposition.exists_isDefinableStack (h : S.IsCellDecomposition (
     refine ⟨E, ⟨E.property.1, E.property.2.1⟩, hj.subset_of_subset_iUnion
       (U := fun E : 𝒪 => E.val) (fun E => ?_)
       hcov (h.definable E.property.1)
-      (fun E' hE => (hdisj E.property.1 E'.property.1 (Subtype.coe_injective.ne hE.symm)).mono
+      (fun E' hE => (Set.Pairwise.subtype _ _ (hdisj.subset (sep_subset _ _)) hE.symm).mono
         inter_subset_right inter_subset_right) ⟨x, hx, hxE⟩⟩
     obtain ⟨A, hA, hEA⟩ := (hopen E E.property.1 E.property.2.1).resolve_left E.property.2.2
     rw [hEA]
