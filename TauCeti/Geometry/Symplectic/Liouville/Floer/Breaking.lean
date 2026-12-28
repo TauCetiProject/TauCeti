@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
 public import TauCeti.Geometry.Symplectic.Floer.Chart
 public import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 public import TauCeti.Geometry.Symplectic.Liouville.Floer.NoEscape
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.CompactSet
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Exact.Breaking
 
 /-!
@@ -54,7 +55,7 @@ namespace TauCeti.IsLiouvilleCompletion
 variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I (⊤ : ℕ∞) M] [T2Space M]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [UniformSpace F]
   {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {W : Set M} {Z : (x : M) → TangentSpace I x}
   {R : ℝ} {G : ℝ → M → ℝ} {J : ℝ → SmoothAlmostComplexStructure I M} {a : ℝ} {b : ℝ → ℝ} {e : M → F}
 
@@ -62,10 +63,10 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 radial coordinate of a completion of the Liouville domain `W`, and let `R ≥ 1`. Let `G` be a smooth
 time-dependent Hamiltonian with `G_t = a r + b(t)` on `{r > R}`, whose one-periodic orbits in
 `{r ≤ R}` are nondegenerate. Let `J_t` be a smooth family of almost complex structures tamed by `ω`
-and of contact type on `{r > R}`, `dr ∘ J_t = -α`. Let `e : M → F` be a `C¹` map into a normed
-space, injective on `{r ≤ R}`.
+and of contact type on `{r > R}`, `dr ∘ J_t = -α`. Let `e : M → F` be a continuous map into a
+uniform space.
 
-Let `u_k : ℝ × ℝ → M` be smooth solutions of the Floer equation
+Let `u_k : ℝ × ℝ → M` be `C¹` solutions of the Floer equation
 `∂ₛu + J_t(u) (∂ₜu - X_{G_t}(u)) = 0`, of period one in `t`, whose loops converge to `x₀` as
 `s → -∞` and to `x₁ ≠ x₀` as `s → ∞`, for two fixed loops in `{r ≤ R}`. Then there are a
 subsequence `φ`, a number `ℓ`, shifts `τ 0, …, τ ℓ`, maps `g 0, …, g ℓ` and one-periodic orbits
@@ -94,9 +95,8 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add
     (hJt : ∀ t, ω.Tames (J t))
     (hJc : ∀ t x, R < liouvilleRadialCoordinate Z W x → ∀ v,
       mvfderiv I (liouvilleRadialCoordinate Z W) x (J t x v) = -α.val x ![v])
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e)
-    (he_inj : InjOn e {x | liouvilleRadialCoordinate Z W x ≤ R}) {u : ℕ → ℝ × ℝ → M}
-    (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k))
+    (he : Continuous e) {u : ℕ → ℝ × ℝ → M}
+    (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (u k))
     (hper : ∀ k s t, u k (s, t + 1) = u k (s, t))
     (hfl : ∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       ((J z.2).almostComplexStructureAt (u k z))
@@ -133,19 +133,23 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add
             ((-pathIntegral α.val (y j.castSucc) 0 1 - ∫ t in 0..1, G t (y j.castSucc t)) -
               (-pathIntegral α.val (y j.succ) 0 1 - ∫ t in 0..1, G t (y j.succ t))) := by
   have hω := h.isNondegenerate
+  -- The cylinders are smooth by elliptic regularity.
+  have hus (k : ℕ) := hω.contMDiff_of_isComplexLinearMap_perturbedMFDeriv_cylindrical (n := ⊤) hG hJ
+    (hu k) (hfl k)
   -- By the maximum principle the cylinders lie in the compact set `{r ≤ R}`.
   have huR (k : ℕ) (z : ℝ × ℝ) : liouvilleRadialCoordinate Z W (u k z) ≤ R :=
     h.liouvilleRadialCoordinate_le_of_isComplexLinearMap_perturbedMFDeriv hZ hR
       (K := fun z ↦ G z.2) (J := fun z ↦ J z.2) (a := fun _ ↦ a) (b := fun z ↦ b z.2)
       (fun z ↦ hGlin z.2) (differentiable_const a) (fun _ ↦ monotone_const) (fun z ↦ hJc z.2)
-      (fun z x _ ↦ (hJt z.2).eval₂_nonneg x) ((hu k).of_le (by simp)) (hper k) (hfl k) hx₀R hx₁R
+      (fun z x _ ↦ (hJt z.2).eval₂_nonneg x) ((hus k).of_le (by simp)) (hper k) (hfl k) hx₀R hx₁R
       (fun t _ ↦ (hx₀ k t).mono_left (prod_mono_right _ nhdsWithin_le_nhds))
       (fun t _ ↦ (hx₁ k t).mono_left (prod_mono_right _ nhdsWithin_le_nhds)) z
   exact hω.exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_mextDeriv_eq h.mextDeriv_eq
     (h.isCompact_setOf_liouvilleRadialCoordinate_le hZ R) hG
     (hω.forall_mem_periodicSolutions_hamiltonianVectorField_eventually_eq
       (K := {x | liouvilleRadialCoordinate Z W x ≤ R}) (hG.of_le (by simp)) hnd)
-    hJ (fun t ↦ hω.tames_iff.1 (hJt t))
-    (fun t ↦ ⟨J t, (J t).almostComplexStructureAt_apply⟩) he he_inj hu hper huR hfl hne hx₀ hx₁
+    hJ (fun t ↦ hω.tames_iff.1 (hJt t)) he hu hper huR hfl hne
+    (fun k t ↦ (hx₀ k t).comp (tendsto_id.prodMk tendsto_const_nhds))
+    fun k t ↦ (hx₁ k t).comp (tendsto_id.prodMk tendsto_const_nhds)
 
 end TauCeti.IsLiouvilleCompletion

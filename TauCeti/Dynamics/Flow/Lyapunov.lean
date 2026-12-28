@@ -214,6 +214,21 @@ theorem unstableSet_eq_singleton_of_antitone (hg : ContinuousAt g x)
   exact stableSet_eq_singleton_of_antitone hg.neg (fun y ↦ antitone_reverse_neg (hanti y))
     fun y hy ↦ neg_lt_neg (hmin y hy)
 
+/-- **Values across a neck.** Let `φ (σ n) (z n) → a` and `φ (σ' n) (z n) → b` with
+`σ' n - σ n → ∞`. A continuous function antitone along orbits takes at every point of the orbit of
+`b` a value at most its value at every point of the orbit of `a`. -/
+theorem apply_le_apply_of_neck (hg : Continuous g) (hanti : ∀ x, Antitone fun t ↦ g (φ t x))
+    {z : ℕ → α} {σ σ' : ℕ → ℝ} {a b : α} (ha : Tendsto (fun n ↦ φ (σ n) (z n)) atTop (𝓝 a))
+    (hb : Tendsto (fun n ↦ φ (σ' n) (z n)) atTop (𝓝 b))
+    (hσ : Tendsto (fun n ↦ σ' n - σ n) atTop atTop) (s t : ℝ) : g (φ t b) ≤ g (φ s a) := by
+  refine le_of_tendsto_of_tendsto
+    ((hg.tendsto _).comp (φ.tendsto_apply_of_tendsto_sub hb (c := fun n ↦ σ' n + t)
+      (tendsto_const_nhds.congr fun n ↦ (add_sub_cancel_left _ _).symm)))
+    ((hg.tendsto _).comp (φ.tendsto_apply_of_tendsto_sub ha (c := fun n ↦ σ n + s)
+      (tendsto_const_nhds.congr fun n ↦ (add_sub_cancel_left _ _).symm))) ?_
+  filter_upwards [hσ.eventually_ge_atTop (s - t)] with n hn
+  exact hanti (z n) (by linarith)
+
 end Limit
 
 /-! ### Convergence of trapped orbits -/

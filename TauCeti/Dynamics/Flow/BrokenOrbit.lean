@@ -10,11 +10,11 @@ public import Mathlib.Data.Fin.Basic
 import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.Sequences
+import TauCeti.Dynamics.Flow.LevelCrossing
 import TauCeti.Dynamics.Flow.Lyapunov
--- Private: used only to keep one limit out of each run of translates.
-import TauCeti.Geometry.Symplectic.Floer.Breaking.Levels
 import TauCeti.Order.Interval.Finite
 import TauCeti.Topology.Sequences.Basic
+import TauCeti.Topology.Sequences.Levels
 
 /-!
 # Convergence of connecting orbits to a broken orbit
@@ -47,7 +47,7 @@ action. Nothing is assumed about the flow near its rest points.
   a rest point outside the neighbourhoods, which is absurd. If instead the times stay close, then
   `g (i + 1)` lies on the orbit of `g i`.
 * **Selection.** Keeping one limit from each run of limits on the same orbit gives the chain
-  (`TauCeti.Floer.exists_levels_of_translate_or_neck`).
+  (`TauCeti.exists_levels_of_translate_or_neck`).
 
 `TauCeti.Dynamics.Flow.Breaking` contains a local version of the neck argument, at a single rest
 point with trapping hypotheses in a ball and with no Lyapunov function.
@@ -65,26 +65,6 @@ open Filter Function Set Topology
 namespace Flow
 
 variable {X : Type*} [TopologicalSpace X] {φ : _root_.Flow ℝ X} {f : X → ℝ}
-
-/-- The translates of a convergent sequence of points of orbits converge to the orbit of the
-limit. -/
-private theorem tendsto_add_apply {x : ℕ → X} {σ : ℕ → ℝ} {a : X}
-    (h : Tendsto (fun n ↦ φ (σ n) (x n)) atTop (𝓝 a)) (T : ℝ) :
-    Tendsto (fun n ↦ φ (σ n + T) (x n)) atTop (𝓝 (φ T a)) := by
-  simpa only [comp_def, ← φ.map_add, add_comm T] using ((φ.continuous_toFun T).tendsto a).comp h
-
-/-- **Values across a neck.** Let `φ (σ n) (x n) → a` and `φ (σ' n) (x n) → b` with
-`σ' n - σ n → ∞`. A function antitone along orbits takes at every point of the orbit of `b` a value
-at most its value at every point of the orbit of `a`. -/
-private theorem apply_le_apply_of_neck (hf : Continuous f)
-    (hanti : ∀ x, Antitone fun t ↦ f (φ t x)) {x : ℕ → X} {σ σ' : ℕ → ℝ} {a b : X}
-    (ha : Tendsto (fun n ↦ φ (σ n) (x n)) atTop (𝓝 a))
-    (hb : Tendsto (fun n ↦ φ (σ' n) (x n)) atTop (𝓝 b))
-    (hσ : Tendsto (fun n ↦ σ' n - σ n) atTop atTop) (s t : ℝ) : f (φ t b) ≤ f (φ s a) := by
-  refine le_of_tendsto_of_tendsto ((hf.tendsto _).comp (tendsto_add_apply hb t))
-    ((hf.tendsto _).comp (tendsto_add_apply ha s)) ?_
-  filter_upwards [hσ.eventually_ge_atTop (s - t)] with n hn
-  exact hanti (x n) (by linarith)
 
 /-- **The two sides of a neck end at the same rest point.** Let `φ (σ n) (x n) → a` and
 `φ (σ' n) (x n) → b` with `σ' n - σ n → ∞`, where `a` flows to `y` in forward time and `b` to `y'`
@@ -115,8 +95,12 @@ private theorem eq_of_neck [T2Space X] [SeqCompactSpace X] (hf : Continuous f)
       ((hay.eventually (hU.mem_nhds hyU)).and (eventually_ge_atTop (k : ℝ))).exists
     obtain ⟨T', hTV, hTk'⟩ :=
       ((hby.eventually (hV.mem_nhds hy'V)).and (eventually_le_atBot (-k : ℝ))).exists
-    obtain ⟨n, hnU, hnV, hnσ, hnk⟩ := (((tendsto_add_apply ha T).eventually (hU.mem_nhds hTU)).and
-      (((tendsto_add_apply hb T').eventually (hV.mem_nhds hTV)).and
+    obtain ⟨n, hnU, hnV, hnσ, hnk⟩ := (((φ.tendsto_apply_of_tendsto_sub ha (c := fun n ↦ σ n + T)
+      (tendsto_const_nhds.congr fun n ↦ (add_sub_cancel_left _ _).symm)).eventually
+        (hU.mem_nhds hTU)).and
+      (((φ.tendsto_apply_of_tendsto_sub hb (c := fun n ↦ σ' n + T')
+        (tendsto_const_nhds.congr fun n ↦ (add_sub_cancel_left _ _).symm)).eventually
+          (hV.mem_nhds hTV)).and
         ((hσ.eventually_ge_atTop (T - T')).and (eventually_ge_atTop k)))).exists
     have hle : σ n + T ≤ σ' n + T' := by linarith
     by_contra! hcov
@@ -149,32 +133,19 @@ private theorem eq_of_neck [T2Space X] [SeqCompactSpace X] (hf : Continuous f)
   · exact hzU (.inl (hzy ▸ hyU))
   · exact hzU (.inr (hFV (.inl ⟨hzfix, hzy⟩)))
 
-/-- Along points whose orbits all start at `p`, there are times before any prescribed times, by
-margins tending to infinity, at which the orbits converge to `p`. -/
-private theorem exists_tendsto_of_mem_unstableSet [FirstCountableTopology X] {x : ℕ → X} {p : X}
-    (hp : ∀ n, x n ∈ φ.unstableSet p) (σ : ℕ → ℝ) :
-    ∃ σ' : ℕ → ℝ, Tendsto (fun n ↦ σ n - σ' n) atTop atTop ∧
-      Tendsto (fun n ↦ φ (σ' n) (x n)) atTop (𝓝 p) := by
-  obtain ⟨U, hU⟩ := (𝓝 p).exists_antitone_basis
-  choose σ' hσ' hσ'U using fun n ↦ ((eventually_le_atBot (σ n - n)).and
-    ((mem_unstableSet.1 (hp n)).eventually (hU.mem n))).exists
-  exact ⟨σ', tendsto_atTop_mono (fun n ↦ by linarith [hσ' n]) tendsto_natCast_atTop_atTop,
-    hU.tendsto hσ'U⟩
-
 /-- **The first limit starts at the common start of the orbits.** -/
 private theorem mem_unstableSet_of_tendsto_of_forall_mem [T2Space X] [CompactSpace X]
     [FirstCountableTopology X] (hf : Continuous f) (hanti : ∀ x, Antitone fun t ↦ f (φ t x))
     (hfix : ∀ x, (∀ t, f (φ t x) = f x) → ∀ t, φ t x = x)
     (hfin : {x | ∀ t, φ t x = x}.Finite) {x : ℕ → X} {σ : ℕ → ℝ} {p g : X}
-    (hp : ∀ n, x n ∈ φ.unstableSet p) (hpfix : ∀ t, φ t p = p)
-    (hg : Tendsto (fun n ↦ φ (σ n) (x n)) atTop (𝓝 g))
+    (hp : ∀ n, x n ∈ φ.unstableSet p) (hg : Tendsto (fun n ↦ φ (σ n) (x n)) atTop (𝓝 g))
     (hval : ∀ y, (∀ t, φ t y = y) → f g ≤ f y → f y ≤ f p → f y = f p) :
     g ∈ φ.unstableSet p := by
   obtain ⟨y, ⟨hy, -⟩, hgy⟩ := exists_tendsto_atBot_of_antitone (φ := φ) isCompact_univ (by simp)
     (C := {x | ∀ t, φ t x = x}) (hanti g) (hfin.inter_of_left univ).countable.isTotallyDisconnected
     (fun _ _ _ _ ↦ hf.continuousAt) fun z _ ↦ hfix z
   obtain ⟨σ', hσ', hpσ'⟩ := exists_tendsto_of_mem_unstableSet hp σ
-  have hps : p ∈ φ.stableSet p := self_mem_stableSet_iff.2 hpfix
+  have hps : p ∈ φ.stableSet p := self_mem_stableSet_iff.2 (fixed_of_mem_unstableSet (hp 0))
   have hle : f y ≤ f p := le_of_tendsto' ((hf.tendsto y).comp hgy) fun t ↦ by
     simpa using apply_le_apply_of_neck hf hanti hpσ' hg hσ' 0 t
   have hgu : g ∈ φ.unstableSet y := mem_unstableSet.2 hgy
@@ -186,8 +157,7 @@ private theorem mem_stableSet_of_tendsto_of_forall_mem [T2Space X] [CompactSpace
     [FirstCountableTopology X] (hf : Continuous f) (hanti : ∀ x, Antitone fun t ↦ f (φ t x))
     (hfix : ∀ x, (∀ t, f (φ t x) = f x) → ∀ t, φ t x = x)
     (hfin : {x | ∀ t, φ t x = x}.Finite) {x : ℕ → X} {σ : ℕ → ℝ} {q g : X}
-    (hq : ∀ n, x n ∈ φ.stableSet q) (hqfix : ∀ t, φ t q = q)
-    (hg : Tendsto (fun n ↦ φ (σ n) (x n)) atTop (𝓝 g))
+    (hq : ∀ n, x n ∈ φ.stableSet q) (hg : Tendsto (fun n ↦ φ (σ n) (x n)) atTop (𝓝 g))
     (hval : ∀ y, (∀ t, φ t y = y) → f y ≤ f g → f q ≤ f y → f y = f q) :
     g ∈ φ.stableSet q := by
   -- Reverse the flow and change the sign of `f`.
@@ -197,7 +167,7 @@ private theorem mem_stableSet_of_tendsto_of_forall_mem [T2Space X] [CompactSpace
   refine mem_unstableSet_of_tendsto_of_forall_mem (φ := φ.reverse) (f := -f) (σ := fun n ↦ -σ n)
     hf.neg (fun x ↦ antitone_reverse_neg (hanti x))
     (fun x hx ↦ hrest.2 (hfix x fun t ↦ by simpa using hx (-t))) (by simpa only [hrest] using hfin)
-    (by simpa only [unstableSet_reverse] using hq) (hrest.2 hqfix) (by simpa using hg)
+    (by simpa only [unstableSet_reverse] using hq) (by simpa using hg)
     fun y hy h₁ h₂ ↦ ?_
   simpa using hval y (hrest.1 hy) (by simpa using h₁) (by simpa using h₂)
 
@@ -226,12 +196,9 @@ private theorem exists_regular_values (hf : Continuous f) (hanti : ∀ x, Antito
   have hσ (i : Fin (m + 1)) (n : ℕ) : ∃ t, f (φ t (x n)) = -b i := by
     have hlo : f q < -b i := lt_neg_of_lt_neg (((hb.monotone (Fin.le_last i)).trans_lt hbm))
     have hhi : -b i < f p := neg_lt_of_neg_lt (hb0.trans_le (hb.monotone (Fin.zero_le i)))
-    exact mem_range_of_exists_le_of_exists_ge
-      (hf.comp (φ.continuous continuous_id continuous_const))
-      ((((hf.tendsto q).comp (mem_stableSet.1 (hq n))).eventually_lt_const hlo).exists.imp
-        fun _ ↦ le_of_lt)
-      ((((hf.tendsto p).comp (mem_unstableSet.1 (hp n))).eventually_const_lt hhi).exists.imp
-        fun _ ↦ le_of_lt)
+    exact exists_apply_flow_eq_of_mem_unstableSet_inter_stableSet
+      (hf.comp (φ.continuous continuous_id continuous_const)) hf.continuousAt hf.continuousAt
+      ⟨hp n, hq n⟩ ⟨hlo, hhi⟩
   choose σ hσ using hσ
   refine ⟨m, fun i ↦ -b i, σ, fun i y hy h ↦ hbC i ?_, fun y hy h₁ h₂ ↦ ?_, fun y hy h₁ h₂ ↦ ?_,
     fun i y y' hy hy' h h' ↦ ?_, hσ, fun i n ↦ ?_⟩
@@ -320,11 +287,7 @@ theorem exists_subseq_forall_tendsto_mem_unstableSet_inter_stableSet [T2Space X]
         (hanti _)).trans (heq ▸ hle))
       (hge.trans (heq ▸ le_of_mem_stableSet_of_antitone (isInvariant_stableSet φ q t (hq 0))
         hf.continuousAt (hanti _)))
-    have hp0 := mem_unstableSet.1 (hp 0)
-    have hq0 := mem_stableSet.1 (hq 0)
-    simp only [hrest] at hp0 hq0
-    exact (tendsto_nhds_unique hp0 tendsto_const_nhds).trans
-      (tendsto_nhds_unique tendsto_const_nhds hq0)
+    exact (eq_of_mem_unstableSet hrest (hp 0)).symm.trans (eq_of_mem_stableSet hrest (hq 0))
   obtain ⟨m, v, σ, hv, hvp, hvq, hvi, hσ, hσle⟩ :=
     exists_regular_values hf hanti hfin hp hq hpfix hqfix hlt
   -- Along a common subsequence the orbits converge at the times `σ i`, and the differences of
@@ -340,12 +303,12 @@ theorem exists_subseq_forall_tendsto_mem_unstableSet_inter_stableSet [T2Space X]
     tendsto_nhds_unique ((hf.tendsto _).comp (hG' i))
       (tendsto_const_nhds.congr fun n ↦ (hσ i _).symm)
   obtain ⟨ℓ, r, y, hy0, hyl, hy, hlev, hdiv, -⟩ :=
-    TauCeti.Floer.exists_levels_of_translate_or_neck (P := fun y ↦ ∀ t, φ t y = y)
+    TauCeti.exists_levels_of_translate_or_neck (P := fun y ↦ ∀ t, φ t y = y)
       (S := fun g y ↦ g ∈ φ.unstableSet y) (T := fun g y ↦ g ∈ φ.stableSet y) m
       (fun i n ↦ σ i (ψ₁ (ψ₂ n))) G p q hpfix hqfix
-      (mem_unstableSet_of_tendsto_of_forall_mem hf hanti hfix hfin (fun n ↦ hp _) hpfix (hG' 0)
+      (mem_unstableSet_of_tendsto_of_forall_mem hf hanti hfix hfin (fun n ↦ hp _) (hG' 0)
         (by simpa only [hGv] using hvp))
-      (mem_stableSet_of_tendsto_of_forall_mem hf hanti hfix hfin (fun n ↦ hq _) hqfix
+      (mem_stableSet_of_tendsto_of_forall_mem hf hanti hfix hfin (fun n ↦ hq _)
         (hG' (Fin.last m)) (by simpa only [hGv] using hvq))
       fun i ↦ translate_or_neck hf hanti hfix hfin (hG' i.castSucc) (hG' i.succ)
         (by simpa only [hGv] using hvi i) (hdiff i)
