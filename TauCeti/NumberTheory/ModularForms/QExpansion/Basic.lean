@@ -12,6 +12,7 @@ public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.Complex.Periodic.Basic
 import Mathlib.Analysis.Analytic.IsolatedZeros
+import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
 import TauCeti.Topology.LimUnder
 
 /-!
@@ -273,21 +274,15 @@ theorem UpperHalfPlane.hasFPowerSeriesAt_cuspFunction_of_eventually {c : ℕ →
     (hf : ∀ᶠ τ : ℍ in atImInfty,
       HasSum (fun m ↦ c m • Function.Periodic.qParam h τ ^ m) (f τ)) :
     HasFPowerSeriesAt (cuspFunction h f) (.ofScalars ℂ c) 0 := by
-  have hpunct : ∀ᶠ q : ℂ in 𝓝[≠] 0,
-      HasSum (fun m ↦ c m * q ^ m) (cuspFunction h f q) := by
-    filter_upwards [self_mem_nhdsWithin,
-      eventually_nhdsWithin_of_eventually_nhds (Metric.ball_mem_nhds 0 one_pos),
-      (tendsto_comap_im_ofComplex.comp (Function.Periodic.invQParam_tendsto hh)).eventually hf]
-      with q hq hqball hsum
-    have hqnorm : ‖q‖ < 1 := by simpa [Metric.mem_ball] using hqball
-    have hq0 : q ≠ 0 := Set.mem_compl_singleton_iff.mp hq
-    have hqim := Function.Periodic.im_invQParam_pos_of_norm_lt_one hh hqnorm hq0
-    rw [cuspFunction_of_ne_zero hq0]
-    simpa only [smul_eq_mul, Function.comp_apply, ofComplex_apply_of_im_pos hqim,
-      Function.Periodic.qParam_right_inv hh.ne' hq0] using hsum
-  have hs := TauCeti.hasFPowerSeriesAt_tsum_mul_pow (hpunct.mono fun _ hq ↦ hq.summable)
-  exact hs.congr (cuspFunction_eventuallyEq_nhds_of_continuousAt
-    (hpunct.mono fun _ hq ↦ hq.tsum_eq.symm) hs.continuousAt).symm
+  have hsumm : ∀ᶠ q : ℂ in 𝓝[≠] 0, Summable fun m ↦ c m * q ^ m := by
+    rw [← map_qParam_atImInfty hh, eventually_map]
+    exact hf.mono fun _ hτ ↦ by simpa only [smul_eq_mul] using hτ.summable
+  have hs := TauCeti.hasFPowerSeriesAt_tsum_mul_pow hsumm
+  refine hs.congr (cuspFunction_eventuallyEq_nhds_of_continuousAt ?_ hs.continuousAt).symm
+  exact (cuspFunction_eventuallyEq_of_eventuallyEq_atImInfty hh
+      (g := fun τ ↦ ∑' m, c m * Function.Periodic.qParam h τ ^ m)
+      (hf.mono fun _ hτ ↦ by simpa only [smul_eq_mul] using hτ.tsum_eq.symm)).trans
+    (cuspFunction_comp_qParam_eventuallyEq_nhdsNE hh (ψ := fun q ↦ ∑' m, c m * q ^ m))
 
 /-- Pulling a function continuous at zero back along the local parameter recovers its germ
 as the cusp function. -/
@@ -314,7 +309,7 @@ theorem UpperHalfPlane.qExpansion_order_eq_zero_of_cuspFunction_ne_zero
     simpa [← PowerSeries.coeff_zero_eq_constantCoeff, qExpansion_coeff, iteratedDeriv_zero]
       using hcoeff)
 
-open Filter Complex Topology in
+open Filter _root_.Complex Topology in
 /-- A modular form with nondiscrete strict periods is constant on the upper half-plane. -/
 theorem _root_.ModularFormClass.exists_const_of_not_discreteTopology_strictPeriods
     {Γ : Subgroup (GL (Fin 2) ℝ)} {k : ℤ} {F : Type*} [FunLike F ℍ ℂ]
@@ -625,7 +620,7 @@ theorem smul_qParam_pow_shift_eq {d : ℕ} {c : ℕ → ℂ}
 
 namespace UpperHalfPlane
 
-open Complex Filter Function Real
+open _root_.Complex Filter Function Real
 open scoped Topology
 
 /-- A positive-width cusp germ detects holomorphy on a neighbourhood in the upper half plane. -/
