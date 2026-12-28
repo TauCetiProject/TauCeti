@@ -14,8 +14,8 @@ import TauCeti.Logic.Relation
 For arbitrary words each projection of a connected component is an interval.
 A projection is injective if the opposite word is reduced. When both outer
 words are reduced, all matches through two components sharing a middle word
-lie in one outer component (`quot_mk_eq_of_middle`). Thus a nonzero composite of
-graph maps is a single graph map.
+lie in one outer component (`quot_mk_eq_of_middle`). A nonempty composite is then
+an admissible component, as is the diagonal of a reduced word.
 -/
 
 public section
@@ -59,11 +59,10 @@ private theorem forward_le (h : ReflTransGen Forward p q) :
 
 private theorem eq_of_forward (h : ReflTransGen Forward p q)
     (hle : q.1.left.length ≤ p.1.left.length) : p = q := by
-  rcases h.cases_tail with he | ⟨r, hr, e⟩
-  · exact he.symm
-  · have hl := forward_le hr
-    have := e.2
-    omega
+  by_contra hne
+  exact hle.not_gt (ReflTransGen.lt_of_forall_ne
+    (g := fun s : Position w × Position w' => s.1.left.length)
+    (fun _ _ e _ => Nat.lt_of_succ_le e.2.ge) (reflTransGen_swap.mpr h) hne)
 
 private theorem neighbour_eq (hw' : w'.IsReduced) (h : SymmGen MatchingStep p q)
     (e : SymmGen MatchingStep p r)
@@ -180,5 +179,35 @@ theorem quot_mk_eq_of_middle (hw : w.IsReduced) (hw'' : w''.IsReduced)
   · exact synchronize (ascend hw (swap_quot_eq h) hl) (ascend hw'' e hl) rfl rfl
   · exact (synchronize (ascend hw (swap_quot_eq h.symm) hl)
       (ascend hw'' e.symm hl) rfl rfl).symm
+
+variable (C : AdmissibleComponent w w') (D : AdmissibleComponent w' w'')
+
+/-- For reduced outer words, a nonempty composite is one admissible component. -/
+theorem exists_composite (hw : w.IsReduced) (hw'' : w''.IsReduced)
+    {p : Position w × Position w''} (h : Through C D p) :
+    ∃ E : AdmissibleComponent w w'', ∀ q, Quot.mk MatchingStep q = E.val ↔ Through C D q := by
+  refine ⟨⟨Quot.mk MatchingStep p, isAdmissible_of_through C D h⟩, ?_⟩
+  intro q
+  refine ⟨fun he => (through_congr C D he).mpr h, ?_⟩
+  obtain ⟨y, hy, hz⟩ := (through_iff C D).mp h
+  rw [through_iff]
+  rintro ⟨t, ht, hu⟩
+  exact quot_mk_eq_of_middle hw hw'' (ht.trans hy.symm) (hu.trans hz.symm)
+
+/-- On a reduced word, the diagonal forms an admissible component. -/
+theorem exists_diagonal (hw : w.IsReduced) :
+    ∃ E : AdmissibleComponent w w, ∀ x y, Quot.mk MatchingStep (x, y) = E.val ↔ x = y := by
+  let x₀ : Position w := ⟨a, Path.nil, w, Path.nil_comp w⟩
+  let T := Quot.mk MatchingStep (x₀, x₀)
+  have diag (x y : Position w) : Quot.mk MatchingStep (x, y) = T ↔ x = y := by
+    refine ⟨fun he => ?_, fun h => by subst y; exact diagonal_eq x x₀⟩
+    have hxy := he.trans (diagonal_eq x₀ x)
+    exact (congrArg Prod.snd (eq_of_quot_eq_of_fst_eq hw hxy rfl)).symm
+  have ha : IsAdmissible T := by
+    apply isAdmissible_iff.mpr
+    rintro ⟨x, y⟩ h
+    obtain rfl := (diag x y).mp h
+    refine ⟨rfl, ?_, ?_⟩ <;> intro i j e t he <;> exact ⟨t, he⟩
+  exact ⟨⟨T, ha⟩, diag⟩
 
 end TauCeti.PathAlgebra.Position

@@ -15,7 +15,8 @@ The vertices of the overlap graph are pairs of positions, so repeated visits to 
 quiver vertex remain distinct. A simultaneous step with the same label identifies
 the coefficients at its endpoints. A component contributes one free coefficient
 precisely when every pair satisfies the vertex and boundary conditions. Isolated
-pairs are included.
+pairs are included. For two admissible components, a middle witness propagates
+across matching steps of the outer words and gives an admissible outer component.
 
 This is the coefficient description for the string case of W. Crawley-Boevey,
 *Maps between representations of zero-relation algebras* (1989). Compare also
@@ -91,12 +92,51 @@ variable (C : AdmissibleComponent w w') (D : AdmissibleComponent w' w'')
 
 /-- The composite relation on cuts, through a common middle position. -/
 def Through (p : Position w × Position w'') : Prop :=
-  ∃ y : Position w', Quot.mk MatchingStep (p.1, y) = C.val ∧
-    Quot.mk MatchingStep (y, p.2) = D.val
+  Relation.Comp (fun x y => Quot.mk MatchingStep (x, y) = C.val)
+    (fun y z => Quot.mk MatchingStep (y, z) = D.val) p.1 p.2
 
 theorem through_iff {p : Position w × Position w''} :
     Through C D p ↔ ∃ y : Position w', Quot.mk MatchingStep (p.1, y) = C.val ∧
       Quot.mk MatchingStep (y, p.2) = D.val := Iff.rfl
+
+private theorem through_step {p q : Position w × Position w''} (h : MatchingStep p q) :
+    Through C D p ↔ Through C D q := by
+  rw [through_iff, through_iff]
+  obtain ⟨i, j, e, hx, hz⟩ := matchingStep_iff.mp h
+  constructor
+  · rintro ⟨y, hy, ht⟩
+    obtain ⟨t, he⟩ := ((isAdmissible_iff.mp D.property) (y, p.2) ht).2.2 hz
+    have hc : MatchingStep (p.1, y) (q.1, t) := matchingStep_iff.mpr ⟨i, j, e, hx, he⟩
+    have hd : MatchingStep (y, p.2) (t, q.2) := matchingStep_iff.mpr ⟨i, j, e, he, hz⟩
+    exact ⟨t, (Quot.sound hc).symm.trans hy, (Quot.sound hd).symm.trans ht⟩
+  · rintro ⟨t, ht, hu⟩
+    obtain ⟨y, he⟩ := ((isAdmissible_iff.mp C.property) (q.1, t) ht).2.1 hx
+    have hc : MatchingStep (p.1, y) (q.1, t) := matchingStep_iff.mpr ⟨i, j, e, hx, he⟩
+    have hd : MatchingStep (y, p.2) (t, q.2) := matchingStep_iff.mpr ⟨i, j, e, he, hz⟩
+    exact ⟨y, (Quot.sound hc).trans ht, (Quot.sound hd).trans hu⟩
+
+/-- Existence of a middle witness is constant on outer components. -/
+theorem through_congr {p q : Position w × Position w''}
+    (h : Quot.mk MatchingStep p = Quot.mk MatchingStep q) :
+    Through C D p ↔ Through C D q :=
+  iff_of_eq (congrArg (Quot.lift (Through C D)
+    (fun _ _ he => propext (through_step C D he))) h)
+
+/-- Outer cuts matched through a common middle cut form a pair in an admissible component. -/
+theorem isAdmissible_of_through {p : Position w × Position w''} (h : Through C D p) :
+    IsAdmissible (Quot.mk MatchingStep p) := by
+  apply isAdmissible_iff.mpr
+  intro q hq
+  obtain ⟨y, hy, ht⟩ := (through_iff C D).mp ((through_congr C D hq).mpr h)
+  obtain ⟨hv, hi, ho⟩ := (isAdmissible_iff.mp C.property) (q.1, y) hy
+  obtain ⟨hv', hi', ho'⟩ := (isAdmissible_iff.mp D.property) (y, q.2) ht
+  refine ⟨hv.trans hv', ?_, ?_⟩
+  · intro i j e x hx
+    obtain ⟨t, he⟩ := hi hx
+    exact hi' he
+  · intro i j e z hz
+    obtain ⟨t, he⟩ := ho' hz
+    exact ho he
 
 end
 

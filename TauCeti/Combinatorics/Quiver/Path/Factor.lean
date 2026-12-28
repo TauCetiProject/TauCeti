@@ -204,6 +204,7 @@ theorem not_isInfix_toPath_cons_reverse [HasReverse V] {c : V}
 
 /-- Appending an arrow preserves reducedness exactly when it does not cancel
 the previous arrow. The equality test includes the endpoints. -/
+@[simp]
 theorem isReduced_cons_cons_iff [HasReverse V] {c d : V} {p : Path a b} {e : b ⟶ c}
     {f : c ⟶ d} : ((p.cons e).cons f).IsReduced ↔ (p.cons e).IsReduced ∧
       (⟨d, f⟩ : Σ t : V, c ⟶ t) ≠ ⟨b, Quiver.reverse e⟩ := by
