@@ -100,12 +100,17 @@ theorem nnvolume_Iic (t : ℝ≥0) : nnvolume (Iic t) = (t : ℝ≥0∞) := by
   rw [nnvolume_apply, NNReal.image_coe_Iic, Real.volume_Icc]
   simp
 
+/-- The half-line has infinite length. -/
+@[simp]
+theorem nnvolume_univ : nnvolume univ = ∞ := by
+  simp [nnvolume_apply, NNReal.range_coe]
+
 /-- The length of an initial interval with an extended endpoint, including infinity. -/
 @[simp]
 theorem nnvolume_setOf_coe_le (t : ℝ≥0∞) :
     nnvolume {u : ℝ≥0 | (u : ℝ≥0∞) ≤ t} = t := by
   induction t using ENNReal.recTopCoe with
-  | top => simp [nnvolume_apply, NNReal.range_coe]
+  | top => simp
   | coe t => simpa only [ENNReal.coe_le_coe, Iic_def] using nnvolume_Iic t
 
 /-- A half-open interval has its usual length; the formula is zero for reversed endpoints. -/

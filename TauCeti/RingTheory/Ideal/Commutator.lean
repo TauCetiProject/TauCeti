@@ -11,6 +11,7 @@ public import TauCeti.Algebra.RingQuot.Abelianization
 
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Algebra.RingQuot
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.TwoSidedIdeal.Span
 
 /-!
@@ -51,8 +52,8 @@ instance : (commutatorIdeal A).IsTwoSided := by
 
 /-- Every commutator lies in the commutator ideal. -/
 theorem mul_sub_mul_mem_commutatorIdeal (a b : A) : a * b - b * a ∈ commutatorIdeal A := by
-  rw [commutatorIdeal_def, RingHom.mem_ker, map_sub, RingQuot.mkRingHom_rel (commRel_mul a b),
-    sub_self]
+  rw [commutatorIdeal_def, RingHom.sub_mem_ker_iff]
+  exact RingQuot.mkRingHom_rel (commRel_mul a b)
 
 /-- An ideal contains the commutator ideal exactly when it contains every commutator. -/
 theorem commutatorIdeal_le_iff {I : Ideal A} :
@@ -73,7 +74,7 @@ theorem _root_.RingHom.commutatorIdeal_le_ker {B : Type*} [CommSemiring B] (f : 
   rw [commutatorIdeal_le_iff]
   intro a b
   have h : f (a * b) = f (b * a) := by rw [map_mul, map_mul, mul_comm]
-  rw [RingHom.mem_ker, sub_eq_add_neg, map_add, h, ← map_add, add_neg_cancel, map_zero]
+  exact (RingHom.sub_mem_ker_iff_eq f).2 h
 
 /-- The abelianization of a ring is a commutative ring. -/
 instance : CommRing (A ⧸ commutatorIdeal A) where

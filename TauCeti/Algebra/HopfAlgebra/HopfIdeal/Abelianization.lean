@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Bialgebra.Quotient
 public import TauCeti.RingTheory.Ideal.Commutator
 
 import Mathlib.RingTheory.HopfAlgebra.Convolution
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # The abelianization of a Hopf algebra
@@ -28,6 +29,8 @@ the factorization is an isomorphism of convolution monoids.
 
 * `TauCeti.commutatorIdealQuotientPointsMulEquiv`: the point monoids of the abelianization and of
   `H` are isomorphic.
+* `TauCeti.commutatorIdealQuotientPointsMulEquiv_apply`: the forward map is precomposition
+  with the quotient bialgebra morphism.
 -/
 
 public section
@@ -59,28 +62,30 @@ variable (A : Type*) [CommSemiring A] [Algebra R A]
 algebra `A`: precomposition with the quotient map is an isomorphism of convolution monoids. -/
 noncomputable def commutatorIdealQuotientPointsMulEquiv :
     WithConv (H ⧸ commutatorIdeal H →ₐ[R] A) ≃* WithConv (H →ₐ[R] A) :=
-  MulEquiv.ofBijective (BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom (commutatorIdeal H)))
-    ⟨BialgHom.mapDomain_injective_of_surjective _
-        (Bialgebra.Quotient.mkBialgHom_surjective _),
-      fun f ↦ by
-        have hf : ∀ a, a ∈ commutatorIdeal H → f.ofConv a = 0 :=
-          fun _ hx ↦ (RingHom.mem_ker (f := f.ofConv.toRingHom)).mp
-            (f.ofConv.toRingHom.commutatorIdeal_le_ker hx)
-        refine ⟨toConv (Ideal.Quotient.liftₐ (commutatorIdeal H) f.ofConv hf),
-          ofConv_injective <| AlgHom.ext fun x ↦ ?_⟩
-        rw [BialgHom.mapDomain_apply_apply, Bialgebra.Quotient.mkBialgHom_apply,
-          Ideal.Quotient.liftₐ_apply]
-        exact Ideal.Quotient.lift_mk (commutatorIdeal H) (a := x) f.ofConv.toRingHom hf⟩
+  { toEquiv := WithConv.congr (Ideal.Quotient.algHomEquivOfLeKer R (commutatorIdeal H)
+      (fun f ↦ RingHom.commutatorIdeal_le_ker (f : H →+* A)))
+    map_mul' f g := by
+      simpa only [Equiv.toFun_as_coe, WithConv.congr_apply, Ideal.Quotient.algHomEquivOfLeKer_apply,
+        BialgHom.mapDomain_apply, Bialgebra.Quotient.mkBialgHom_toAlgHom] using
+        map_mul (BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom (commutatorIdeal H))) f g }
+
+-- Keep the equivalence visible to the simp lemma for evaluation below.
+/-- The forward map on points is precomposition by the quotient bialgebra morphism. -/
+theorem commutatorIdealQuotientPointsMulEquiv_apply
+    (f : WithConv (H ⧸ commutatorIdeal H →ₐ[R] A)) :
+    commutatorIdealQuotientPointsMulEquiv R H A f =
+      BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom (commutatorIdeal H)) f := by
+  rw [commutatorIdealQuotientPointsMulEquiv, MulEquiv.coe_mk]
+  rw [WithConv.congr_apply, Ideal.Quotient.algHomEquivOfLeKer_apply,
+    BialgHom.mapDomain_apply, Bialgebra.Quotient.mkBialgHom_toAlgHom]
 
 /-- The point of `H` given by a point of the abelianization evaluates it on the quotient class. -/
 @[simp]
 theorem commutatorIdealQuotientPointsMulEquiv_apply_apply
     (f : WithConv (H ⧸ commutatorIdeal H →ₐ[R] A)) (h : H) :
     commutatorIdealQuotientPointsMulEquiv R H A f h = f.ofConv (Ideal.Quotient.mk _ h) := by
-  have hmap : commutatorIdealQuotientPointsMulEquiv R H A f =
-      BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom (commutatorIdeal H)) f :=
-    MulEquiv.ofBijective_apply _ _ _
-  rw [hmap, BialgHom.mapDomain_apply_apply, Bialgebra.Quotient.mkBialgHom_apply]
+  rw [commutatorIdealQuotientPointsMulEquiv_apply, BialgHom.mapDomain_apply_apply,
+    Bialgebra.Quotient.mkBialgHom_apply]
 
 /-- The inverse isomorphism factors a point of `H` through the abelianization. -/
 @[simp]
@@ -93,10 +98,7 @@ theorem commutatorIdealQuotientPointsMulEquiv_mapValue {B : Type*} [CommSemiring
     (φ : A →ₐ[R] B) (f : WithConv (H ⧸ commutatorIdeal H →ₐ[R] A)) :
     commutatorIdealQuotientPointsMulEquiv R H B (AlgHom.mapValue φ f) =
       AlgHom.mapValue φ (commutatorIdealQuotientPointsMulEquiv R H A f) := by
-  have hmap : commutatorIdealQuotientPointsMulEquiv R H A f =
-      BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom (commutatorIdeal H)) f :=
-    MulEquiv.ofBijective_apply _ _ _
-  rw [hmap]
+  rw [commutatorIdealQuotientPointsMulEquiv_apply, commutatorIdealQuotientPointsMulEquiv_apply]
   exact BialgHom.mapDomain_mapValue_apply _ φ f
 
 end Bialgebra
