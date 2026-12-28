@@ -120,6 +120,14 @@ section GaugeLe
 variable {Φ μ e p j} {d : finiteAdelicUnitaryGroup E (Fin n)} {c c' : ℝ}
 
 omit [IsUltrametricDist F] in
+/-- A coinduced function `φ` has gauge at most `c` at `d` exactly when for every finite adelic
+point `g`, the value `φ(g)` has gauge at most `c` at `g * d`. -/
+theorem gaugeLe_iff {φ : coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ)} :
+    Φ.GaugeLe μ e p j d c φ ↔
+      ∀ g, weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) (g * d) (φ.val g).coords ≤ c :=
+  Iff.rfl
+
+omit [IsUltrametricDist F] in
 /-- A gauge bound can be weakened to a larger constant. -/
 theorem GaugeLe.mono (hφ : Φ.GaugeLe μ e p j d c φ) (hc : c ≤ c') : Φ.GaugeLe μ e p j d c' φ :=
   fun g ↦ (hφ g).trans hc
@@ -128,10 +136,12 @@ omit [IsUltrametricDist F] in
 /-- The zero form is bounded by every nonnegative constant. -/
 theorem GaugeLe.zero (hc : 0 ≤ c) : Φ.GaugeLe μ e p j d c 0 := fun g ↦ by simpa using hc
 
+omit [IsUltrametricDist F] in
 /-- The gauge is ultrametric: if two forms have gauge at most `c` at `d`, so does their sum. -/
 theorem GaugeLe.add (hφ : Φ.GaugeLe μ e p j d c φ) (hψ : Φ.GaugeLe μ e p j d c ψ) :
-    Φ.GaugeLe μ e p j d c (φ + ψ) :=
-  fun g ↦ by simpa using (isNonarchimedean_weylGauge _ _ _).trans (max_le (hφ g) (hψ g))
+    Φ.GaugeLe μ e p j d c (φ + ψ) := by
+  have : IsUltrametricDist F := .of_normedAlgebra ℚ_[p]
+  exact fun g ↦ by simpa using (isNonarchimedean_weylGauge _ _ _).trans (max_le (hφ g) (hψ g))
 
 omit [IsUltrametricDist F] in
 /-- If `φ` has gauge at most `c` at `d`, then `a • φ` has gauge at most `‖j a‖ * c` at `d`. -/
@@ -140,16 +150,12 @@ theorem GaugeLe.smul (hφ : Φ.GaugeLe μ e p j d c φ) (a : ℂ) :
   rw [Submodule.coe_smul, Pi.smul_apply, WeylCoord.coords_smul, weylGauge_smul]
   exact mul_le_mul_of_nonneg_left (hφ g) (norm_nonneg _)
 
+omit [IsUltrametricDist F] in
 /-- A finite sum of forms each of gauge at most `c ≥ 0` at `d` has gauge at most `c` at `d`. -/
 theorem GaugeLe.sum {ι : Type*} {s : Finset ι}
     {f : ι → coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ)} (hc : 0 ≤ c)
-    (hf : ∀ i ∈ s, Φ.GaugeLe μ e p j d c (f i)) : Φ.GaugeLe μ e p j d c (∑ i ∈ s, f i) := by
-  classical
-  induction s using Finset.induction with
-  | empty => simpa using GaugeLe.zero hc
-  | insert i s hi ih =>
-    rw [Finset.sum_insert hi]
-    exact (hf i (Finset.mem_insert_self _ _)).add (ih fun k hk ↦ hf k (Finset.mem_insert_of_mem hk))
+    (hf : ∀ i ∈ s, Φ.GaugeLe μ e p j d c (f i)) : Φ.GaugeLe μ e p j d c (∑ i ∈ s, f i) :=
+  Finset.sum_induction f (Φ.GaugeLe μ e p j d c) (fun _ _ ↦ GaugeLe.add) (GaugeLe.zero hc) hf
 
 end GaugeLe
 
@@ -159,14 +165,13 @@ base point `d`: for every finite adelic point `g`, the value `φ(g)` has gauge a
 noncomputable def integralFormsAt (d : finiteAdelicUnitaryGroup E (Fin n)) :
     Submodule 𝒪 (coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ)) where
   carrier := {φ | Φ.GaugeLe μ e p j d 1 φ}
-  zero_mem' g := by simp
-  add_mem' hφ hψ g := by
-    simpa using (isNonarchimedean_weylGauge _ _ _).trans (max_le (hφ g) (hψ g))
-  smul_mem' a φ hφ g := by
-    rw [← algebraMap_smul ℂ a φ, Submodule.coe_smul, Pi.smul_apply, WeylCoord.coords_smul,
-      weylGauge_smul, Algebra.algebraMap_ofSubsemiring_apply]
-    exact (mul_le_of_le_one_left (apply_nonneg _ _)
-      (RingHom.mem_integralScalarSubring.1 a.property)).trans (hφ g)
+  zero_mem' := GaugeLe.zero zero_le_one
+  add_mem' hφ hψ := hφ.add hψ
+  smul_mem' a φ hφ := by
+    rw [← algebraMap_smul ℂ a φ]
+    exact (hφ.smul _).mono <| by
+      simpa only [Algebra.algebraMap_ofSubsemiring_apply, mul_one] using
+        RingHom.mem_integralScalarSubring.1 a.property
 
 /-- A coinduced function is integral at `d` exactly when its value at every `g` has gauge at most
 `1` at `g * d`. -/
