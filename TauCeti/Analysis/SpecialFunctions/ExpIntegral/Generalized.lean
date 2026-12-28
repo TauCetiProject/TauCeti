@@ -51,6 +51,8 @@ integral `E₁ = Γ(0, ·)` is the case `p = 1`.
   `TauCeti.expIntegralELog_natCast_add_one_add_two_pi_mul_I`, its limiting form
   `E_{n+1}(e^{w + 2πim}) = E_{n+1}(e^w) − 2πim (−1)ⁿ e^{nw}/n!` at the positive integers, with
   the monodromy `E₁(e^{w + 2πim}) = E₁(e^w) − 2πim` (DLMF 6.4.2) as its case `n = 0`;
+* `TauCeti.expIntegralELog_add_two_pi_I`, `TauCeti.expIntegralELog_sub_two_pi_I`: the monodromy
+  over one turn, `m = ±1`, in a form that holds for every `p`;
 * the special values `E₀(z) = e^{−z}/z`, `E₁(z) = Γ(0, z)` and `E₂(z) = e^{−z} − z E₁(z)`.
 
 * `TauCeti.expIntegralE_one_eq_integral`, `TauCeti.expIntegralE_one_eq_exp_neg_mul_integral`,
@@ -303,6 +305,43 @@ theorem expIntegralELog_natCast_add_one_add_two_pi_mul_I (n : ℕ) (w : ℂ) (m 
   rw [expIntegralELog_def, expIntegralELog_def, add_sub_cancel_right,
     show (1 : ℂ) - (n + 1) = -n by ring, he, h]
   ring
+
+/-- **The monodromy of `E_p` over one positive turn**, for every `p`:
+`E_p(e^{w + 2πi}) = E_p(e^w) + 2πi e^{pπi} Γ(p)⁻¹ e^{(p−1)w}`. This is DLMF 8.19.18 at `m = 1`, with
+its limiting values at `p ∈ ℤ`. -/
+theorem expIntegralELog_add_two_pi_I (p w : ℂ) :
+    expIntegralELog p (w + 2 * π * I) =
+      expIntegralELog p w + 2 * π * I * cexp (p * π * I) / Gamma p * cexp ((p - 1) * w) := by
+  have h := exp_mul_upperIncompleteGammaLog_add_pi_mul_I_sub (1 - p) (w + π * I)
+  rw [add_sub_cancel_right, sub_sub_cancel, show w + π * I + π * I = w + 2 * π * I by ring] at h
+  have h₁ : cexp ((p - 1) * (w + π * I)) * cexp (-(π * I * (1 - p))) =
+      cexp ((p - 1) * (w + 2 * π * I)) := by
+    rw [← Complex.exp_add]
+    ring_nf
+  have h₂ : cexp ((p - 1) * (w + π * I)) * cexp (π * I * (1 - p)) = cexp ((p - 1) * w) := by
+    rw [← Complex.exp_add]
+    ring_nf
+  have h₃ : cexp ((p - 1) * (w + π * I)) = -(cexp (p * π * I) * cexp ((p - 1) * w)) := by
+    rw [← Complex.exp_add, ← Complex.exp_sub_pi_mul_I]
+    ring_nf
+  rw [expIntegralELog_def, expIntegralELog_def]
+  linear_combination cexp ((p - 1) * (w + π * I)) * h -
+    upperIncompleteGammaLog (1 - p) (w + 2 * π * I) * h₁ +
+    upperIncompleteGammaLog (1 - p) w * h₂ - 2 * π * I * (Gamma p)⁻¹ * h₃
+
+/-- **The monodromy of `E_p` over one negative turn**, for every `p`:
+`E_p(e^{w − 2πi}) = E_p(e^w) − 2πi e^{−pπi} Γ(p)⁻¹ e^{(p−1)w}`. This is DLMF 8.19.18 at `m = −1`,
+with its limiting values at `p ∈ ℤ`. -/
+theorem expIntegralELog_sub_two_pi_I (p w : ℂ) :
+    expIntegralELog p (w - 2 * π * I) =
+      expIntegralELog p w - 2 * π * I * cexp (-(p * π * I)) / Gamma p * cexp ((p - 1) * w) := by
+  have h := expIntegralELog_add_two_pi_I p (w - 2 * π * I)
+  have he : cexp (p * π * I) * cexp ((p - 1) * (w - 2 * π * I)) =
+      cexp (-(p * π * I)) * cexp ((p - 1) * w) := by
+    rw [← Complex.exp_add, ← Complex.exp_add, show p * π * I + (p - 1) * (w - 2 * π * I) =
+      -(p * π * I) + (p - 1) * w + 2 * π * I by ring, Complex.exp_periodic]
+  rw [sub_add_cancel] at h
+  linear_combination -h - 2 * π * I / Gamma p * he
 
 /-! ### Special values -/
 
