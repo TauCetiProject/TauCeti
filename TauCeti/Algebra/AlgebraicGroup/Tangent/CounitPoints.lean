@@ -268,6 +268,13 @@ theorem dualNumberPoint_add (x y : Derivation R H (Bialgebra.CounitAlgebra R H B
     (x + y).dualNumberPoint = x.dualNumberPoint * y.dualNumberPoint := by
   simp only [dualNumberPoint, ofAdd_add, map_mul, Subgroup.coe_mul]
 
+/-- Subtracting tangent vectors divides their dual-number points:
+`1 + ε (x - y) = (1 + ε x) (1 + ε y)⁻¹`. -/
+@[simp]
+theorem dualNumberPoint_sub (x y : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    (x - y).dualNumberPoint = x.dualNumberPoint * y.dualNumberPoint⁻¹ :=
+  eq_mul_inv_of_mul_eq (by rw [← dualNumberPoint_add, sub_add_cancel])
+
 /-- A tangent vector is determined by its dual-number point. -/
 theorem dualNumberPoint_injective :
     Function.Injective (dualNumberPoint (R := R) (H := H) (B := B)) := by
@@ -431,6 +438,11 @@ theorem dualNumberTangentEquiv_apply
     dualNumberTangentEquiv p =
       mapValue (inlAlgHom R B B) p.1 + (ε : B[ε]) • mapValue (inlAlgHom R B B) p.2 := by
   simp [dualNumberTangentEquiv]
+
+/-- The tangent vector `A + ε 0` is the constant tangent vector `A`. -/
+theorem dualNumberTangentEquiv_mk_zero (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    dualNumberTangentEquiv (A, 0) = mapValue (inlAlgHom R B B) A := by
+  rw [dualNumberTangentEquiv_apply, map_zero, smul_zero, add_zero]
 
 /-- A tangent vector over `B[ε]` splits into its classical and its first-order part. -/
 @[simp]

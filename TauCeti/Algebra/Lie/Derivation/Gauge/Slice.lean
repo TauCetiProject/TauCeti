@@ -14,7 +14,6 @@ import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Derivation.BaseChange
 import TauCeti.Algebra.Lie.InnerAutomorphism
-import TauCeti.LinearAlgebra.End.DiagonalAction
 
 /-!
 # A slice theorem for the exponential gauge action
@@ -59,10 +58,9 @@ conclusion holds for `B ⊗ 𝔤`, with the derivation `δ ⊗ 1`, for every fla
   `TauCeti.eq_of_expGauge_sub_expGauge_mem_baseChange` and
   `TauCeti.existsUnique_mem_baseChange_expGauge_sub_mem`: the previous three statements after
   extension of scalars to a differential algebra.
-* `TauCeti.exists_mem_baseChange_iSup_add_lie_sum_tmul_mem`: transversality to a sum of homogeneous
-  elements `gⱼ` gives transversality to `∑ⱼ ψⱼ gⱼ` for suitable units `ψⱼ` of `B`.
 * `TauCeti.exists_mem_smul_top_add_lie_sub_mem_baseChange_layer_zero`: for a filtration with a full
-  layer and under a transversality condition of this kind, infinitesimal gauge transformations with
+  layer, if for `i < 0` every element of layer `i` is moved into layer `i + 1` by adding `⁅y, a⁆`
+  for some `y` in layer `i + 1`, then infinitesimal gauge transformations with
   coefficients in an ideal of `B` stable under `δ` move all perturbations with coefficients in this
   ideal into layer `0`.
 
@@ -311,73 +309,6 @@ section BaseChange
 variable {K 𝔤 : Type*} [CommRing K] [Algebra ℚ K] [LieRing 𝔤] [LieAlgebra K 𝔤]
   {F : LieFiltration ℤ K 𝔤} {d : ℤ} {f : 𝔤}
 
-omit [Algebra ℚ K] in
-/-- **Transversality to a rescaled element.** Let `𝔤 = ⨁ W μ`, and let `g j` be homogeneous: the
-bracket with `g j` maps `W μ` to `W (τ j μ)`. Suppose that every `x` in the sum of the `W μ` for
-`μ ∈ S` is moved into the sum over `U` by adding `⁅y, ∑ⱼ gⱼ⁆` for some `y` in the sum over `T`.
-After extension of scalars to `B` the same holds for `∑ⱼ ψⱼ gⱼ` in place of `∑ⱼ gⱼ`, if there are
-units `s μ` with `s (τ j μ) = s μ * ψ j`. -/
-theorem exists_mem_baseChange_iSup_add_lie_sum_tmul_mem {Λ J : Type*} [DecidableEq Λ] [Fintype J]
-    {W : Λ → Submodule K 𝔤} (hW : DirectSum.IsInternal W) {g : J → 𝔤} {τ : J → Λ → Λ}
-    (hg : ∀ j μ, ∀ y ∈ W μ, ⁅y, g j⁆ ∈ W (τ j μ)) {S T U : Set Λ}
-    (h : ∀ x ∈ ⨆ μ ∈ S, W μ, ∃ y ∈ ⨆ μ ∈ T, W μ, x + ⁅y, ∑ j, g j⁆ ∈ ⨆ μ ∈ U, W μ)
-    {B : Type*} [CommRing B] [Algebra K B] {ψ : J → B} {s : Λ → Bˣ}
-    (hs : ∀ j μ, (s (τ j μ) : B) = s μ * ψ j) {x : B ⊗[K] 𝔤}
-    (hx : x ∈ (⨆ μ ∈ S, W μ).baseChange B) :
-    ∃ y ∈ (⨆ μ ∈ T, W μ).baseChange B,
-      x + ⁅y, ∑ j, ψ j ⊗ₜ[K] g j⁆ ∈ (⨆ μ ∈ U, W μ).baseChange B := by
-  -- `σ u` multiplies the extension of `W μ` by `u μ`.
-  let σ := (hW.baseChange (S := B)).diagonalAlgHom
-  have hσ (u : Λ → B) {μ} {z} (hz : z ∈ (W μ).baseChange B) : σ u z = u μ • z :=
-    (hW.baseChange (S := B)).diagonalAlgHom_apply_of_mem u hz
-  have hmem (u : Λ → B) (V : Set Λ) {z} (hz : z ∈ (⨆ μ ∈ V, W μ).baseChange B) :
-      σ u z ∈ (⨆ μ ∈ V, W μ).baseChange B := by
-    suffices (⨆ μ ∈ V, W μ).baseChange B ≤ ((⨆ μ ∈ V, W μ).baseChange B).comap (σ u) from this hz
-    simp only [Submodule.baseChange_iSup]
-    refine iSup₂_le fun μ hμ z hz ↦ ?_
-    rw [Submodule.mem_comap, hσ u hz]
-    exact Submodule.smul_mem _ _ (Submodule.mem_iSup_of_mem μ (Submodule.mem_iSup_of_mem hμ hz))
-  have hinv (z) : σ (fun μ ↦ s μ) (σ (fun μ ↦ ↑(s μ)⁻¹) z) = z := by
-    rw [← mul_apply_eq_comp, ← map_mul]
-    simp [Pi.mul_def, ← Pi.one_def]
-  -- `σ s` carries the bracket with `∑ⱼ gⱼ` to the bracket with `∑ⱼ ψⱼ gⱼ`.
-  have hlie (y : B ⊗[K] 𝔤) :
-      σ (fun μ ↦ s μ) ⁅y, 1 ⊗ₜ[K] ∑ j, g j⁆ = ⁅σ (fun μ ↦ s μ) y, ∑ j, ψ j ⊗ₜ[K] g j⁆ := by
-    induction y with
-    | add y z hy hz => rw [add_lie, map_add, map_add, add_lie, hy, hz]
-    | tmul c y =>
-      induction y using hW.induction with
-      | zero => simp
-      | add y z hy hz => rw [TensorProduct.tmul_add, add_lie, map_add, map_add, add_lie, hy, hz]
-      | mem μ y hy =>
-        simp only [hσ _ (Submodule.tmul_mem_baseChange_of_mem c hy), TensorProduct.tmul_sum,
-          lie_sum, map_sum, LieAlgebra.ExtendScalars.bracket_tmul, mul_one,
-          hσ _ (Submodule.tmul_mem_baseChange_of_mem c (hg _ μ y hy)), hs,
-          TensorProduct.smul_tmul', smul_eq_mul]
-        exact Finset.sum_congr rfl fun j _ ↦ by rw [mul_right_comm, mul_assoc _ c]
-  obtain ⟨y, hy, hxy⟩ :=
-    Submodule.exists_mem_baseChange_add_lie_mem h (hmem (fun μ ↦ ↑(s μ)⁻¹) S hx)
-  refine ⟨σ (fun μ ↦ s μ) y, hmem _ T hy, ?_⟩
-  simpa only [map_add, hinv, hlie] using hmem (fun μ ↦ s μ) U hxy
-
-omit [Algebra ℚ K] in
-/-- If `z ↦ ⁅z, f⁆` is injective from `p` to `𝔤 ⧸ V`, then it stays so after extension of scalars to
-a flat algebra. -/
-private theorem eq_zero_of_mem_baseChange_of_lie_mem {p V : Submodule K 𝔤}
-    (h : ∀ y ∈ p, ⁅y, f⁆ ∈ V → y = 0) {B : Type*} [CommRing B] [Algebra K B] [Module.Flat K B]
-    {y : B ⊗[K] 𝔤} (hy : y ∈ p.baseChange B) (hyV : ⁅y, (1 : B) ⊗ₜ[K] f⁆ ∈ V.baseChange B) :
-    y = 0 := by
-  have hbot : p ⊓ V.comap (LieModule.toEnd K 𝔤 𝔤 f) = ⊥ := by
-    refine (Submodule.eq_bot_iff _).2 fun z hz ↦ h z hz.1 ?_
-    rw [← lie_skew, neg_mem_iff]
-    simpa using hz.2
-  have hy' : y ∈ (p ⊓ V.comap (LieModule.toEnd K 𝔤 𝔤 f)).baseChange B := by
-    rw [Submodule.baseChange_inf_of_flat, Submodule.baseChange_comap, Submodule.mem_inf,
-      Submodule.mem_comap, ← LieModule.toEnd_baseChange, LieModule.toEnd_apply_apply]
-    rw [← lie_skew, neg_mem_iff] at hyV
-    exact ⟨hy, hyV⟩
-  rwa [hbot, Submodule.baseChange_bot, Submodule.mem_bot] at hy'
-
 /-- For `x` in the extension of layer `d ≥ 0`, the gauge transformation by `exp x` preserves the set
 of connections `δ + a` with `a - f` in the extension of layer `0`, in both directions. -/
 theorem expGauge_sub_mem_baseChange_layer_zero_iff (hd : 0 ≤ d) (hf : f ∈ F.layer (-d))
@@ -461,7 +392,7 @@ private theorem slice_hypotheses_baseChange (hf : f ∈ F.layer (-d)) {V : Submo
   exact ⟨fun _ _ hx ↦ Lie.Derivation.ofDerivation_mem_baseChange δ hx,
     Submodule.tmul_mem_baseChange_of_mem _ hf,
     fun i hi _ hb ↦ Submodule.exists_mem_baseChange_add_lie_mem (hsurj i hi) hb,
-    fun _ hy hyV ↦ eq_zero_of_mem_baseChange_of_lie_mem hinj hy hyV⟩
+    fun _ hy hyV ↦ Submodule.eq_zero_of_mem_baseChange_of_lie_mem hinj hy hyV⟩
 
 /-- **Gauge transforms that agree modulo the slice, after extension of scalars.** Let `F`, `f` and
 `V` in a Lie algebra `𝔤` over `K` satisfy the hypotheses of
