@@ -189,7 +189,7 @@ private theorem satisfiesRelations_pair :
       (lie_ad_pow_lie_eq_zero_same (R := R) (φ := cartanLift R φ)
         (E := fun k => pair (positiveGenerator R k) (E k))
         (F := fun k => pair (negativeGenerator R k) (F k))
-        i j (hdiag i) (hneg i j hij) hE1 (hF1 _ _) (hs i) (hn j i hij.symm))
+        i j (hdiag i) (hneg i j hij) hE1 (hs i) (hn j i hij.symm))
       (eq_zero_of_lie_negativeGenerator_eq_zero (hdiag i) (hneg i j hij) (hE i))
   · obtain rfl | hij := eq_or_ne i j
     · simp
@@ -202,7 +202,7 @@ private theorem satisfiesRelations_pair :
         (E := fun k => pair (negativeGenerator R k) (F k))
         (F := fun k => pair (positiveGenerator R k) (E k))
         i j (hdiag i) (hneg i j hij) (fun x k => by rw [LinearMap.neg_apply, neg_lie, hF1, neg_neg])
-        (by rw [LinearMap.neg_apply, neg_lie, hE1]) (hs' i) (hn' j i hij.symm))
+        (hs' i) (hn' j i hij.symm))
       (eq_zero_of_lie_positiveGenerator_eq_zero (hdiag i) (hneg i j hij) (hF i))
 
 public section
