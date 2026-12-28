@@ -53,6 +53,8 @@ object of `TLDiagCat` to that of its image along the identity
   the identity.
 * `TauCeti.TLCat.linearize_sendsSelfDuality`: linearization sends each self-duality of
   `TLDiagCat` to the corresponding one of `TLCat R δ`.
+* `TauCeti.TLCat.liftDiag_sendsSelfDuality`: the `R`-linear extension of a monoidal functor out of
+  `TLDiagCat` sends the self-duality of a single boundary point where the functor sends it.
 
 ## References
 
@@ -238,6 +240,33 @@ theorem linearize_sendsSelfDuality (X : TLDiagCat) :
     -- passes through `(linearize R δ).obj (𝟙_ TLDiagCat)`, while the identity is that of
     -- `𝟙_ (TLCat R δ)`. These agree only after unfolding `linearize` on objects.
     exact Category.comp_id _
+
+/-- **Linear extension preserves sending self-dualities**: the `R`-linear extension
+`liftDiag F hF` of a monoidal functor `F` out of `TLDiagCat` sends the self-duality of a single
+boundary point to the self-duality of `W`, if `F` does. -/
+theorem liftDiag_sendsSelfDuality {D : Type*} [Category D] [Preadditive D]
+    [CategoryTheory.Linear R D] [MonoidalCategory D] [MonoidalPreadditive D] [MonoidalLinear R D]
+    (F : TLDiagCat ⥤ D) [F.Monoidal]
+    (hF : ∀ {n m : ℕ} (x : PlanarMatching (n + m)) (c : ℕ),
+      F.map (TLDiagCat.Hom.mk ⟨x, c + 1⟩ : .of n ⟶ .of m) =
+        δ • F.map (TLDiagCat.Hom.mk ⟨x, c⟩ : .of n ⟶ .of m))
+    {W : D} [ExactPairing W W] {e : F.obj (TLDiagCat.of 1) ≅ W} (he : SendsSelfDuality F W e) :
+    SendsSelfDuality (liftDiag F hF) W e where
+  coevaluation := by
+    -- The coevaluation of `of 1` is by definition the image of that of `TLDiagCat.of 1` under
+    -- linearization.
+    have h : (liftDiag F hF).map (η_ (of 1 : TLCat R δ) (of 1)) =
+        F.map (η_ (TLDiagCat.of 1) (TLDiagCat.of 1)) :=
+      liftDiag_map_linearize_map F hF _
+    rw [liftDiag_ε, liftDiag_μ, h]
+    exact he.coevaluation
+  evaluation := by
+    -- As for the coevaluation.
+    have h : (liftDiag F hF).map (ε_ (of 1 : TLCat R δ) (of 1)) =
+        F.map (ε_ (TLDiagCat.of 1) (TLDiagCat.of 1)) :=
+      liftDiag_map_linearize_map F hF _
+    rw [liftDiag_μ, h]
+    exact he.evaluation
 
 end TLCat
 
