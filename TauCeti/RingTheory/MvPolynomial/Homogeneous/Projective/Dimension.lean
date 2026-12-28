@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Growth
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Projective.ZeroLocus
+import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Finiteness
 
@@ -27,10 +28,13 @@ exactly when `0` is the only common zero.
 Over an algebraically closed field `k`, the projective weak Nullstellensatz
 `TauCeti.projectiveZeroLocus_eq_empty_iff` and the criterion `Ideal.hilbertPolynomial_eq_zero_iff`
 characterize the same ideals, those containing a power of the ideal of the variables, so the
-projective zero set is empty exactly when `P = 0`. When it is nonempty, the coordinate ring
-`k[X] ⧸ I(V(I))` of the affine cone over the zero set has Krull dimension `deg P + 1`, that is,
-the projective zero set has dimension `deg P`. Here `I(V(I))` is the radical of `I` by the
-Nullstellensatz, whose quotient has the Krull dimension of `k[X] ⧸ I`, computed by
+projective zero set is empty exactly when `P = 0`.
+
+For any field `k` and algebraically closed extension `K`, let `V(I) ⊆ K^σ` be the affine cone of
+common zeros and `I(V(I))` the ideal of polynomials over `k` vanishing on it. If the cone contains
+a nonzero point, its coordinate ring `k[X] ⧸ I(V(I))` has Krull dimension `deg P + 1`. A projective
+zero over `k` suffices. By the Nullstellensatz, `I(V(I))` is the radical of `I`, whose quotient
+has the Krull dimension of `k[X] ⧸ I`, computed by
 `Ideal.IsHomogeneous.ringKrullDim_quotient_eq_natDegree_hilbertPolynomial_add_one`.
 
 ## Main statements
@@ -40,8 +44,10 @@ Nullstellensatz, whose quotient has the Krull dimension of `k[X] ⧸ I`, compute
   common zero of `I`.
 * `TauCeti.projectiveZeroLocus_eq_empty_iff_hilbertPolynomial_eq_zero`: over an algebraically
   closed field, the projective zero set is empty exactly when the Hilbert polynomial is zero.
+* `ringKrullDim_quotient_vanishingIdeal_eq_natDegree_hilbertPolynomial_add_one_of_exists_ne_zero`
+  in `Ideal.IsHomogeneous`: the dimension formula requires only a nonzero common zero over `K`.
 * `Ideal.IsHomogeneous.ringKrullDim_quotient_vanishingIdeal_eq_natDegree_hilbertPolynomial_add_one`:
-  the dimension theorem, `dim k[X] ⧸ I(V(I)) = deg P + 1` for a nonempty projective zero set.
+  a projective zero over `k` gives `dim k[X] ⧸ I(V(I)) = deg P + 1` for every such extension `K`.
 
 ## References
 
@@ -99,10 +105,13 @@ namespace Ideal.IsHomogeneous
 variable {σ k K : Type*} [Field k] [Field K] [Algebra k K] [Finite σ]
   {I : Ideal (MvPolynomial σ k)} {P : Polynomial ℚ}
 
-/-- The affine cone has dimension `deg P + 1` if it has a nonzero point over the
-algebraically closed extension `K`, even when it has no nonzero point over `k`. -/
+/-- Let `I` be a homogeneous ideal of `k[X_i : i ∈ σ]` in finitely many variables, and let `P`
+agree with its Hilbert function in all large degrees. If the affine cone `V(I) ⊆ K^σ` of common
+zeros over an algebraically closed extension `K` contains a nonzero point, then the coordinate
+ring `k[X] ⧸ I(V(I))` has Krull dimension `deg P + 1`, even if there is no projective zero over
+`k`. -/
 theorem
-    ringKrullDim_quotient_vanishingIdeal_eq_natDegree_hilbertPolynomial_add_one_of_nonzero_point
+    ringKrullDim_quotient_vanishingIdeal_eq_natDegree_hilbertPolynomial_add_one_of_exists_ne_zero
     [IsAlgClosed K] (hI : I.IsHomogeneous (homogeneousSubmodule σ k))
     (hP : ∀ᶠ s in atTop, (I.hilbertFunction s : ℚ) = P.eval (s : ℚ))
     (hV : ∃ v ∈ zeroLocus K I, v ≠ 0) :
@@ -112,13 +121,7 @@ theorem
   -- If the Hilbert polynomial vanishes, a power of each coordinate vanishes at v.
   have hP0 : P ≠ 0 := fun h ↦ by
     obtain ⟨r, hr⟩ := (hilbertPolynomial_eq_zero_iff hP).mp h
-    apply hv0
-    funext i
-    have hX : (X i : MvPolynomial σ k) ^ r ∈ I :=
-      hr (Ideal.pow_mem_pow (Ideal.subset_span (Set.mem_range_self i)) r)
-    have hi := mem_zeroLocus_iff.mp hv _ hX
-    rw [map_pow, aeval_X] at hi
-    exact eq_zero_of_pow_eq_zero hi
+    exact hv0 (TauCeti.zeroLocus_subset_singleton_zero_of_pow_idealOfVars_le hr hv)
   rw [vanishingIdeal_zeroLocus_eq_radical, TauCeti.ringKrullDim_quotient_radical,
     hI.ringKrullDim_quotient_eq_natDegree_hilbertPolynomial_add_one hP hP0]
 
@@ -135,14 +138,13 @@ theorem ringKrullDim_quotient_vanishingIdeal_eq_natDegree_hilbertPolynomial_add_
       (P.natDegree + 1 : ℕ) := by
   obtain ⟨p, hp⟩ := hV
   apply
-    hI.ringKrullDim_quotient_vanishingIdeal_eq_natDegree_hilbertPolynomial_add_one_of_nonzero_point
+    hI.ringKrullDim_quotient_vanishingIdeal_eq_natDegree_hilbertPolynomial_add_one_of_exists_ne_zero
       hP
   refine ⟨algebraMap k K ∘ p.rep, ?_, ?_⟩
-  · intro f hf
+  · refine mem_zeroLocus_iff.mpr fun f hf ↦ ?_
     have h := TauCeti.mem_projectiveZeroLocus_iff.mp hp f hf p.rep
       (by rw [Projectivization.submodule_eq]; exact Submodule.mem_span_singleton_self _)
-    change eval₂ (algebraMap k K) (algebraMap k K ∘ p.rep) f = 0
-    rw [← eval₂_comp, h, map_zero]
+    rw [aeval_algebraMap_apply, aeval_eq_eval, h, map_zero]
   · intro h
     apply p.rep_ne_zero
     funext i
