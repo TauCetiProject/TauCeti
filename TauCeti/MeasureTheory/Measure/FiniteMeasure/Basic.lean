@@ -33,6 +33,8 @@ continuous curve of finite measures when `u` is bounded continuous and uniformly
 * `MeasureTheory.Measure.measureReal_finset_eq_zero`
 * `MeasureTheory.FiniteMeasure.tendsto_integral_of_tendstoUniformly`: narrow convergence against
   uniformly convergent `RCLike`-valued integrands.
+* `MeasureTheory.Measure.tendsto_measure_of_isClopen_of_forall_integral_tendsto`: if the integrals
+  of all bounded continuous real functions converge, so does the mass of every clopen set.
 * `MeasureTheory.FiniteMeasure.measure_compl_eq_zero_of_tendsto`: if a weakly convergent family
   of finite measures is eventually carried by a closed set, so is its limit.
 * `MeasureTheory.FiniteMeasure.tendsto_integral_of_tendstoUniformlyOn_closedBall`: narrow
@@ -164,6 +166,18 @@ theorem FiniteMeasure.tendsto_integral_of_tendstoUniformly [TopologicalSpace α]
   rw [measureReal_def, ← FiniteMeasure.ennreal_mass, ENNReal.coe_toReal, div_mul_eq_mul_div,
     div_lt_iff₀ hK]
   exact mul_lt_mul_of_pos_left hmi hε
+
+/-- If the integrals of every bounded continuous real function against finite measures `μ i`
+converge to its integral against the finite measure `ν`, then the masses `μ i E` converge to `ν E`
+for every clopen set `E`. The total masses are not assumed to be `1`, or to be equal. -/
+theorem Measure.tendsto_measure_of_isClopen_of_forall_integral_tendsto {Ω ι : Type*}
+    [TopologicalSpace Ω] [MeasurableSpace Ω] [OpensMeasurableSpace Ω] {l : Filter ι}
+    {μ : ι → Measure Ω} {ν : Measure Ω} [∀ i, IsFiniteMeasure (μ i)] [IsFiniteMeasure ν]
+    (h : ∀ g : Ω →ᵇ ℝ, Tendsto (fun i ↦ ∫ x, g x ∂μ i) l (𝓝 (∫ x, g x ∂ν)))
+    {E : Set Ω} (hE : IsClopen E) : Tendsto (fun i ↦ μ i E) l (𝓝 (ν E)) := by
+  refine (ENNReal.tendsto_toReal_iff (fun _ ↦ measure_ne_top _ _) (measure_ne_top _ _)).1 ?_
+  simpa only [BoundedContinuousFunction.indicator_apply,
+    integral_indicator_one hE.1.measurableSet, measureReal_def] using h (.indicator E hE)
 
 /-- If a weakly convergent filter of finite measures is eventually carried by a closed set `K`,
 then the limit measure is also carried by `K`. -/

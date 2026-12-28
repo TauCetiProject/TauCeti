@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Hermitian.Geometric
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.HalfSpin
 public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Real.Neg
@@ -15,6 +16,7 @@ public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.VectorBilinear
 public import TauCeti.Topology.VectorBundle.SpinStructure.Basic
 import TauCeti.Analysis.InnerProductSpace.IsometricSMul
 import TauCeti.Analysis.Normed.Module.FiniteDimension.ContinuousSMul
+import TauCeti.Data.ZMod.Two
 
 /-!
 # Spinor bundles of Spin structures
@@ -81,7 +83,9 @@ lemmas are adapted from the rank-four `Spinᶜ` half-spinor bundles in
 ## Main results
 
 * `TauCeti.SpinorModel.inner_smul_smul`: `Spin(n)` acts unitarily on the model.
-* `TauCeti.SpinorModel.negOne_smul`: the central element `-1` acts by `-1`.
+* `TauCeti.SpinorModel.negOne_smul`: the central element `-1` acts by `-1`, and
+  `TauCeti.SpinorModel.realCliffordSpinDoubleCoverZero_inl_smul`: a central sign `ε ∈ ℤ/2` acts by
+  the scalar `±1` of the sign character.
 * `TauCeti.SpinorModel.smul_cliffordMul`: `g • c(v) ψ = c(g v g⁻¹) (g • ψ)`.
 * `TauCeti.SpinStructure.finrank_spinorBundle`: the spinor bundle has complex rank `dim_ℂ W`.
 * `TauCeti.SpinStructure.mk_negOne_smul_spinorBundle`: `[p • (-1), ψ] = -[p, ψ]`.
@@ -204,6 +208,21 @@ theorem negOne_smul [NeZero n] (ψ : SpinorModel hQ b ρ hρ) :
   rw [toModule_smul, OrthonormalBasis.realSpinGroupEquiv_negOne _ hQ _
     (b.ne_zero_of_neg_norm_sq hQ), spinGroup.coe_negOne,
     map_neg, map_one, LinearMap.neg_apply, one_apply_eq_self, map_neg]
+
+/-- **A central sign acts on the spinors by its sign**: a sign `ε` of `ℤ/2`, as a central element
+of `Spin(n)` (`CliffordAlgebra.realCliffordSpinDoubleCoverZero`), acts on the model spinors as the
+scalar `±1` it gives under the sign character `ℤ/2 → U(1)` (`ZMod.toCircleContinuousMonoidHom 2`).
+-/
+@[simp]
+theorem realCliffordSpinDoubleCoverZero_inl_smul [NeZero n] (ε : Multiplicative (ZMod 2))
+    (ψ : SpinorModel hQ b ρ hρ) :
+    (realCliffordSpinDoubleCoverZero n).inl ε • ψ =
+      (ZMod.toCircleContinuousMonoidHom 2 ε : ℂ) • ψ := by
+  rcases Multiplicative.eq_one_or_eq_ofAdd_one ε with rfl | rfl
+  · rw [map_one, map_one, one_smul, Circle.coe_one, one_smul]
+  · rw [realCliffordSpinDoubleCoverZero_inl_ofAdd_one, negOne_smul,
+      ZMod.toCircleContinuousMonoidHom_ofAdd, ZMod.toCircle_one_zmod_two, Circle.coe_neg,
+      Circle.coe_one, neg_one_smul]
 
 /-- **Model Clifford multiplication** `c(v) = ρ(ι v)` on the model spinors, by `v ∈ V`. -/
 def cliffordMul : V →ₗ[ℝ] SpinorModel hQ b ρ hρ →ₗ[ℂ] SpinorModel hQ b ρ hρ :=

@@ -10,9 +10,10 @@ public import Mathlib.Analysis.Normed.Module.Basic
 /-!
 # Regular cell decompositions
 
-A *regular cell decomposition* of a space `X` cuts `X` into closed cells, each an embedded closed
-unit ball of a normed space, whose open cells are disjoint and such that the boundary sphere of
-every cell is a union of smaller cells. The cells are indexed by a partial order `P`. For
+A *regular cell decomposition* of a space `X` cuts `X` into closed cells, each the image of the
+closed unit ball of a normed space under a continuous injective map (an embedding when the normed
+space is proper and `X` is Hausdorff), whose open cells are disjoint and such that the boundary
+sphere of every cell is a union of smaller cells. The cells are indexed by a partial order `P`. For
 well-founded `P`, in particular for finitely many cells, the order is inclusion of closed cells
 (`TauCeti.RegularCellDecomposition.closedCell_subset_closedCell_iff`). For instance, a finite graph
 without loops on a closed surface, whose edges are embedded arcs with two distinct endpoints and
@@ -206,8 +207,8 @@ theorem disjoint_openCell_closedCell {p q : P} (h : q < p) :
   obtain ⟨v, hv, rfl⟩ := D.mem_openCell_iff.1 hx
   exact hv.ne (D.coord_map v ▸ D.norm_coord_eq_one h hq)
 
-/-- Every point of a closed cell lies in an open cell of the decomposition below it. The
-cell is unique, by `eq_of_mem_openCell`. -/
+/-- For a well-founded order on the cells, every point of a closed cell lies in an open cell of the
+decomposition below it. The cell is unique, by `eq_of_mem_openCell`. -/
 theorem exists_mem_openCell [WellFoundedLT P] {p : P} {x : X} (hx : x ∈ D.closedCell p) :
     ∃ q ≤ p, x ∈ D.openCell q := by
   induction p using WellFoundedLT.induction with
@@ -228,7 +229,7 @@ theorem closedCell_subset_closedCell_iff [WellFoundedLT P] {p q : P} :
   obtain ⟨r, hr, hx⟩ := D.exists_mem_openCell (h (D.openCell_subset_closedCell p h0))
   exact D.eq_of_mem_openCell h0 hx ▸ hr
 
-/-- A closed cell is compact. -/
+/-- A closed cell modelled on a proper normed space is compact. -/
 theorem isCompact_closedCell (p : P) [ProperSpace (E p)] : IsCompact (D.closedCell p) :=
   isCompact_range (D.continuous_map p)
 
@@ -240,7 +241,8 @@ theorem compactSpace [Finite P] [∀ p, ProperSpace (E p)] : CompactSpace X := b
   rw [← D.iUnion_range]
   exact isCompact_iUnion fun p ↦ D.isCompact_closedCell p
 
-/-- Cell coordinates are continuous on the closed cell. -/
+/-- In a Hausdorff space, the coordinates of a cell modelled on a proper normed space are
+continuous on the closed cell. -/
 theorem continuousOn_coord [T2Space X] (p : P) [ProperSpace (E p)] :
     ContinuousOn (D.coord p) (D.closedCell p) := by
   have hf := (D.continuous_map p).isClosedEmbedding (D.injective_map p)
