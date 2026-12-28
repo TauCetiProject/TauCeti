@@ -57,12 +57,13 @@ of this holds on a bounded `Ω`: the constants have zero energy, and `0` is a mi
 * `TauCeti.PDE.firstMixedEigenvalue`: the first mixed eigenvalue `‖S‖⁻¹`.
 * `TauCeti.PDE.firstMixedEigenvalue_pos`, `TauCeti.PDE.firstMixedEigenvalue_le`,
   `TauCeti.PDE.isMixedEigenvalue_firstMixedEigenvalue`: it is positive, at most every mixed
-  eigenvalue, and under the Rellich property a mixed eigenvalue.
+  eigenvalue, and, for a symmetric energy form under the Rellich property, a mixed eigenvalue.
 * `TauCeti.PDE.firstMixedEigenvalue_mul_norm_value_sq_le`,
   `TauCeti.PDE.isGreatest_firstMixedEigenvalue` and
-  `TauCeti.PDE.isLeast_rayleighQuotient_firstMixedEigenvalue`: the Rayleigh principle.
-* `TauCeti.PDE.isLeast_spectrum_mixedOperator_firstMixedEigenvalue`: it is the bottom of the
-  spectrum of the mixed realization.
+  `TauCeti.PDE.isLeast_rayleighQuotient_firstMixedEigenvalue`: the Rayleigh principle, for a
+  symmetric energy form.
+* `TauCeti.PDE.isLeast_spectrum_mixedOperator_firstMixedEigenvalue`: for a symmetric energy form
+  it is the bottom of the spectrum of the mixed realization.
 * `TauCeti.PDE.firstMixedEigenvalue_frontier`: at `Γ = ∂Ω` it is the first Dirichlet eigenvalue.
 * `TauCeti.PDE.isLeast_norm_value_le_mul_norm_gradient_inv_sqrt_firstMixedEigenvalue`: for `-Δ_Γ`,
   the optimal Poincaré–Friedrichs constant.

@@ -91,15 +91,17 @@ value map.
 * `TauCeti.PDE.inner_value_eq_zero_of_energyFormH1_eq_of_ne`: for a symmetric form,
   eigenfunctions of distinct eigenvalues are orthogonal in `L²(Ω)`, with
   `TauCeti.PDE.W1p.inner_value_eq_zero_of_energyFormH1_eq_of_ne` for any test space.
-* `TauCeti.PDE.firstDirichletEigenvalue` and `TauCeti.PDE.isDirichletEigenvalue_first`: the least
-  Dirichlet eigenvalue and its attainment on a nonempty bounded domain; on the empty domain it is
-  `0` (`TauCeti.PDE.firstDirichletEigenvalue_eq_zero_of_eq_empty`).
+* `TauCeti.PDE.firstDirichletEigenvalue`: the reciprocal of the norm of the solution operator; on
+  the empty domain it is `0` (`TauCeti.PDE.firstDirichletEigenvalue_eq_zero_of_eq_empty`).
+* `TauCeti.PDE.isDirichletEigenvalue_first`: for a symmetric energy form on a nonempty bounded
+  domain that number is a Dirichlet eigenvalue, hence the least one.
 * `TauCeti.PDE.pos_of_isDirichletEigenvalue` and `TauCeti.PDE.le_of_isDirichletEigenvalue`:
   every Dirichlet eigenvalue of a coercive form is positive, and every Dirichlet eigenvalue is
   at least any `C` with `C‖w‖²_{L²} ≤ a(w, w)` on `H¹₀(Ω)`.
 * `TauCeti.PDE.isLeast_rayleighQuotient_firstDirichletEigenvalue`: the Rayleigh principle, that
-  the first Dirichlet eigenvalue is the minimum of `a(u, u) / ‖u‖²_{L²(Ω)}`, with its inequality
-  half `TauCeti.PDE.firstDirichletEigenvalue_mul_norm_value_sq_le` and its reading as the optimal
+  for a symmetric energy form the first Dirichlet eigenvalue is the minimum of
+  `a(u, u) / ‖u‖²_{L²(Ω)}`, with its inequality half
+  `TauCeti.PDE.firstDirichletEigenvalue_mul_norm_value_sq_le` and its reading as the optimal
   Poincaré constant `TauCeti.PDE.isGreatest_firstDirichletEigenvalue`.
 * `TauCeti.PDE.isDirichletEigenvalue_iff_hasEigenvalue`: the reciprocal correspondence with the
   nonzero eigenvalues of the solution operator.
