@@ -7,6 +7,9 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
+public import Mathlib.Geometry.Euclidean.Volume.Basic
+public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
+import Mathlib.Geometry.Euclidean.Volume.MeasureSimplex
 import Mathlib.Data.Set.Card.Arithmetic
 import TauCeti.Analysis.Convex.BoundedOverlap
 import TauCeti.Analysis.Convex.Combination
@@ -165,6 +168,44 @@ theorem SharesFacet.cellDiam_le_mul_cellDiam {M : SimplicialMesh d} {i j : Fin M
   obtain ⟨⟨a', rfl⟩, b', hb'⟩ := hq
   exact (M.cell i).cellDiam_le_mul_cellDiam hσ (fun haa' ↦ hpq (congrArg _ haa'))
     (hb ▸ (M.cell j).point_mem_closedInterior b) (hb' ▸ (M.cell j).point_mem_closedInterior b')
+
+/-- The two orientations of a shared facet give the same intrinsic volume. -/
+theorem volume_faceOpposite_eq_of_neighborFacet_eq_some {i j : Fin M.numCells}
+    {a b : Fin (d + 1)} (h : M.neighborFacet i a = some (j, b)) :
+    ((M.cell j).faceOpposite b).volume = ((M.cell i).faceOpposite a).volume := by
+  simp_rw [Affine.Simplex.volume_eq_euclideanHausdorffMeasure_real_closedInterior,
+    M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some h]
+
+/-- Across a facet, the weight `|K| / h_K²` for jumps of cell values is controlled by
+the weight on the neighbouring cell using only the neighbour's shape constant. -/
+theorem SharesFacet.volume_div_cellDiam_sq_le {M : SimplicialMesh d} {i j : Fin M.numCells}
+    (h : M.SharesFacet i j) (hd : 2 ≤ d)
+    (hσ : (M.cell j).cellDiam ≤ σ * (M.cell j).cellInball) :
+    (M.cell i).volume / (M.cell i).cellDiam ^ 2 ≤
+      σ ^ 2 * ((M.cell j).volume / (M.cell j).cellDiam ^ 2) := by
+  obtain ⟨a, b, hab⟩ := M.sharesFacet_iff_exists_neighborFacet_eq_some.mp h
+  have hv := M.volume_faceOpposite_eq_of_neighborFacet_eq_some hab
+  have hσ' := (M.cell j).pos_of_cellDiam_le_mul_cellInball hσ
+  have hi : (M.cell i).height a ≤ (M.cell i).cellDiam := by
+    obtain ⟨c, hc⟩ := exists_ne a
+    exact ((M.cell i).height_le_dist hc.symm).trans
+      ((M.cell i).dist_le_cellDiam ((M.cell i).point_mem_closedInterior a)
+        ((M.cell i).point_mem_closedInterior c))
+  have hj : (M.cell j).cellDiam ≤ σ * (M.cell j).height b := by
+    rw [Affine.Simplex.cellInball_def] at hσ
+    exact hσ.trans (mul_le_mul_of_nonneg_left ((M.cell j).two_mul_inradius_le_height b)
+      hσ'.le)
+  rw [← mul_div_assoc, div_le_div_iff₀ (sq_pos_of_pos (M.cell i).cellDiam_pos)
+    (sq_pos_of_pos (M.cell j).cellDiam_pos), (M.cell i).volume_eq a, (M.cell j).volume_eq b, hv,
+    sq (M.cell j).cellDiam]
+  have hpos := (M.cell j).cellDiam_pos
+  have hpos' := (M.cell i).cellDiam_pos
+  calc
+    _ ≤ (d : ℝ)⁻¹ * (M.cell i).cellDiam * ((M.cell i).faceOpposite a).volume *
+        (σ * (M.cell j).height b * (σ * (M.cell i).cellDiam)) := by
+      gcongr
+      exact h.symm.cellDiam_le_mul_cellDiam hd hσ
+    _ = _ := by ring
 
 /-- **Neighbouring cells.** In a mesh of dimension `d ≥ 2` with connected stars whose cells
 satisfy `h_K ≤ σ ρ_K`, two cells that meet have comparable diameters:
