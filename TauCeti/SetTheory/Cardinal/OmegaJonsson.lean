@@ -23,12 +23,15 @@ function. In Kunen's proof that no nontrivial elementary embedding of the univer
 itself exists, an `ω`-Jónsson function for the supremum `λ` of the critical sequence shows that the
 pointwise image of `λ` is not a member of the target model.
 
-The proof is that of Galvin and Prikry. Fix a linear order on `A`, and choose a representative of
-every class of subsets of `A` modulo finite sets. Send `s` to the greatest element of its
-representative that lies below all of `s`. If `a₀ < a₁ < ⋯` is an increasing sequence, then for all
-large `n` this function sends the tail `{aₙ₊₁, aₙ₊₂, …}` to `aₙ`. So one cannot repeatedly pass to a
-smaller set `B` of full cardinality while losing a value `aₙ` each time, and the function is
-`ω`-Jónsson on some subset of full cardinality, which is in bijection with `A`.
+The proof is that of Galvin and Prikry. Well-order `A` in order type the initial ordinal of `#A`, so
+that every proper initial segment has fewer than `#A` elements, and choose a representative of every
+class of subsets of `A` modulo finite sets. Send `s` to the greatest element of its representative
+that lies below all of `s`. If `a₀ < a₁ < ⋯` is an increasing sequence, then for all large `n` this
+function sends the tail `{aₙ₊₁, aₙ₊₂, …}` to `aₙ`. Suppose that every set of full cardinality had a
+subset `B` of full cardinality on which the function omits some value `a` of the larger set. The
+elements of `B` above `a` still form a set of full cardinality, so one could repeat this and get an
+increasing sequence of omitted values, a contradiction. Hence the function is `ω`-Jónsson on some
+subset of full cardinality, which is in bijection with `A`.
 
 ## Main definitions
 
@@ -108,8 +111,8 @@ private theorem exists_apply_image_Ioi_eq [LinearOrder A] [Nonempty A] :
   refine ⟨f, fun a ha ↦ ?_⟩
   -- The representative of the range agrees with the range off a finite set.
   have hq : q (R (range a)) = q (range a) := Function.invFun_eq ⟨_, rfl⟩
-  have hD : {x | ¬(x ∈ R (range a) ↔ x ∈ range a)}.Finite := by
-    simpa [EventuallyEq, eventually_cofinite] using Germ.coe_eq.1 hq
+  have hD : {x | ¬(x ∈ R (range a) ↔ x ∈ range a)}.Finite :=
+    eventually_cofinite.1 (eventuallyEqSet_iff.1 (eventuallyEqSet_iff'.2 (Germ.coe_eq.1 hq)))
   -- For large `n`, the representative contains `a n`, and no point of the finite set lies strictly
   -- between `a n` and `a (n + 1)`. Points of the finite set above the whole sequence do no harm.
   have h₁ : ∀ᶠ n in atTop, a n ∈ R (range a) := by
@@ -127,12 +130,13 @@ private theorem exists_apply_image_Ioi_eq [LinearOrder A] [Nonempty A] :
       exact .of_forall fun n hn ↦ absurd hn (hx _).not_gt
   obtain ⟨n, hn₁, hn₂⟩ := (h₁.and h₂).exists
   have hR : R (a '' Ioi n) = R (range a) := by
-    refine congrArg (Function.invFun q) (Germ.coe_eq.2 ?_)
-    refine eventually_cofinite.2 (((finite_Iic n).image a).subset fun x hx ↦ ?_)
-    by_contra hxn
-    refine hx (propext ⟨fun h ↦ image_subset_range _ _ h, ?_⟩)
-    rintro ⟨m, rfl⟩
-    exact mem_image_of_mem a (mem_Ioi.2 (not_le.1 fun hm ↦ hxn (mem_image_of_mem a (mem_Iic.2 hm))))
+    have htail : a '' Ioi n =ᶠ[cofinite] range a := by
+      rw [eventuallyEqSet_iff]
+      filter_upwards [((finite_Iic n).image a).compl_mem_cofinite] with x hx
+      refine ⟨fun h ↦ image_subset_range _ _ h, ?_⟩
+      rintro ⟨m, rfl⟩
+      exact mem_image_of_mem a (mem_Ioi.2 (not_le.1 fun hm ↦ hx (mem_image_of_mem a hm)))
+    exact congrArg (Function.invFun q) (Germ.coe_eq.2 (eventuallyEqSet_iff'.1 htail))
   have hgr : IsGreatest {x ∈ R (a '' Ioi n) | ∀ y ∈ a '' Ioi n, x < y} (a n) := by
     rw [hR]
     refine ⟨⟨hn₁, forall_mem_image.2 fun m hm ↦ ha hm⟩, fun x ⟨hxR, hx⟩ ↦ ?_⟩
@@ -159,10 +163,9 @@ private theorem exists_subset_forall_exists_apply_eq (A : Type u) [Infinite A] :
   -- Every `C` of full cardinality has a smaller one `B C` on which `f` omits the value `p C ∈ C`.
   choose! B hBC hB p hpC hp using h
   have hnext (C : Set A) (hC : #C = #A) : #(B C ∩ Ioi (p C) : Set A) = #A := by
-    refine (mk_set_le _).antisymm (not_lt.1 fun hlt ↦ ?_)
-    rw [← compl_Iic, ← sdiff_eq] at hlt
-    exact ((hB C hC).symm.trans_le (le_mk_sdiff_add_mk _ _)).not_gt
-      (add_lt_of_lt (aleph0_le_mk A) hlt (mk_Iic_lt _ hA (aleph0_le_mk A)))
+    have hinf : (B C).Infinite := aleph0_le_mk_set.1 (hB C hC ▸ aleph0_le_mk A)
+    have hlt : #(Iic (p C)) < #(B C) := hB C hC ▸ mk_Iic_lt _ hA (aleph0_le_mk A)
+    rw [← compl_Iic, ← sdiff_eq, mk_sdiff_eq_left hinf hlt, hB C hC]
   let C : ℕ → {C : Set A // #C = #A} := fun n ↦
     n.rec ⟨univ, mk_univ⟩ fun _ C ↦ ⟨B C ∩ Ioi (p C), hnext C C.property⟩
   have hsucc (n : ℕ) : (C (n + 1)).val = B (C n).val ∩ Ioi (p (C n).val) := rfl
