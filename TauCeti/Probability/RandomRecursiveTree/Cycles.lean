@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.UniformOn
-public import TauCeti.GroupTheory.Perm.Cycle.InsertAfter
+public import TauCeti.GroupTheory.Perm.Cycle.Insert.After
 public import TauCeti.Probability.RandomRecursiveTree.Branches
 public import TauCeti.Probability.RandomRecursiveTree.Growth
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
@@ -36,7 +36,8 @@ Under uniform attachment all recursive trees on `n + 1` vertices have the same p
 * `TauCeti.RandomRecursiveTree.History.cycleProcess_eq_cycleProcess_iff`,
   `TauCeti.RandomRecursiveTree.History.cycleProcess_surjective`: the first `n` entries of a history
   correspond bijectively to the permutations of `Fin n`.
-* `TauCeti.RandomRecursiveTree.History.setoid_cycleProcess`: **the cycles are the root branches**.
+* `TauCeti.RandomRecursiveTree.History.sameCycleSetoid_cycleProcess`: **the cycles are the root
+  branches**.
 * `TauCeti.RandomRecursiveTree.History.sameCycle_cycleProcess_iff_reachable`: the cycles are
   the connected components of the tree without its root.
 * `RandomRecursiveTree.History.FollowsGrowth.measureReal_setOf_cycleProcess_eq_inv_factorial`,
@@ -149,7 +150,7 @@ theorem sameCycle_cycleProcess_iff {i j : Fin n} :
 
 /-- **The cycles are the root branches.** The partition of `Fin n` into the cycles of the
 permutation, fixed points included, is the restriction of the partition into root branches. -/
-theorem setoid_cycleProcess (h : History) (n : ℕ) :
+theorem sameCycleSetoid_cycleProcess (h : History) (n : ℕ) :
     Perm.SameCycle.setoid (h.cycleProcess n) = h.branches.comap Fin.val :=
   Setoid.ext fun _ _ ↦ by rw [Setoid.comap_rel]; exact sameCycle_cycleProcess_iff
 

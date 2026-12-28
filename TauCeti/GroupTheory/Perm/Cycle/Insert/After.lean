@@ -156,7 +156,8 @@ theorem sameCycle_insertAfter_castSucc_iff :
     (σ.insertAfter p).SameCycle i.castSucc j.castSucc ↔ σ.SameCycle i j := by
   have hs : Function.Semiconj Fin.castSucc σ (finSuccEquivLast.symm.permCongr (optionCongr σ)) :=
     fun k ↦ by simp
-  exact sameCycle_mul_swap_map_iff (Fin.castSucc_injective n) hs (by simp) Fin.castSucc_ne_last
+  exact sameCycle_mul_swap_map_iff (Fin.castSucc_injective n) hs (by simp)
+    (Fin.castSucc_ne_last i) (Fin.castSucc_ne_last j)
 
 /-- **The new label joins the cycle of the label after which it was inserted**, and lies in the
 cycle of no old label if it was inserted as a fixed point. -/

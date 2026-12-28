@@ -51,13 +51,13 @@ theorem sameCycle_mul_swap_iff_of_apply_eq_self [DecidableEq β] {τ : Perm β} 
       exact hx'.trans hy'.symm
   · exact fun h => hab.swap_mul_of_sameCycle h
 
-/-- Extend `σ` along an injection `f` to a permutation `τ` that fixes a point `p` outside the image
-of `f`, and splice `p` into a cycle. The old points keep the cycle relation of `σ`. -/
+/-- Extend `σ` along an injection `f` to a permutation `τ` that fixes a point `p`, and splice `p`
+into a cycle. Old points whose images are not `p` keep the cycle relation of `σ`. -/
 theorem sameCycle_mul_swap_map_iff [DecidableEq β] {σ : Perm α} {τ : Perm β} {f : α → β}
     {p a : β} {x y : α} (hf : Injective f) (hcomm : Semiconj f σ τ) (hp : τ p = p)
-    (hfp : ∀ x, f x ≠ p) :
+    (hxp : f x ≠ p) (hyp : f y ≠ p) :
     (τ * Equiv.swap a p).SameCycle (f x) (f y) ↔ σ.SameCycle x y := by
-  rw [sameCycle_mul_swap_iff_of_apply_eq_self hp (hfp x) (hfp y)]
+  rw [sameCycle_mul_swap_iff_of_apply_eq_self hp hxp hyp]
   exact ⟨fun ⟨k, hk⟩ ↦ ⟨k, hf ((hcomm.perm_zpow_right k x).trans hk)⟩, fun h ↦ h.map hcomm⟩
 
 /-- Removing a point `m` from its cycle `σ p = m` by `σ * swap p m` does not change the cycle
@@ -90,7 +90,7 @@ noncomputable def orbitQuotientEquivSplice [DecidableEq β] (σ : Perm α) (τ :
   have hp := apply_eq_self_of_semiconj hfp hsurj hcomm
   have hcycle (x y : α) : σ.SameCycle x y ↔
       (τ * Equiv.swap (f a) p).SameCycle (f x) (f y) :=
-    (sameCycle_mul_swap_map_iff hf hcomm hp hfp).symm
+    (sameCycle_mul_swap_map_iff hf hcomm hp (hfp x) (hfp y)).symm
   refine Equiv.ofBijective (Quotient.map f (fun x y h => (hcycle x y).mp h)) ⟨?_, ?_⟩
   · intro c d h
     induction c using Quotient.inductionOn with
