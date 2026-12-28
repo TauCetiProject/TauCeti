@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.ThompsonF.Generators
 public import TauCeti.GroupTheory.SpecificGroups.ThompsonF.Relations
-import Mathlib.Algebra.Group.TypeTags.Hom
 import TauCeti.GroupTheory.SpecificGroups.ThompsonF.EndpointSlope
 import TauCeti.GroupTheory.SpecificGroups.ThompsonF.Generation
 
@@ -72,6 +71,12 @@ private theorem logSlopeZero_pow_mul_shift_mul (f : ThompsonF) (k l : ℕ) :
     ← ofAdd_nsmul, ← ofAdd_neg, ← ofAdd_add]
   simp [sub_eq_neg_add]
 
+/-- The slope at `0` of `x 0 ^ b 0 * x 1 ^ b 1 * ⋯ * (x 0 ^ a 0 * x 1 ^ a 1 * ⋯)⁻¹` is
+`2 ^ (a 0 - b 0)`. -/
+private theorem logSlopeZero_prodPow_mul_inv (b a : ℕ →₀ ℕ) :
+    logSlopeZero (prodPow x b * (prodPow x a)⁻¹) = ofAdd ((a 0 : ℤ) - b 0) := by
+  rw [prodPow_x_mul_inv_eq, logSlopeZero_pow_mul_shift_mul]
+
 /-- Conjugating a shift by `x 0 ^ n` shifts it `n` more times. -/
 private theorem inv_x_zero_pow_mul_shift_mul (f : ThompsonF) (n : ℕ) :
     (x 0 ^ n)⁻¹ * shift f * x 0 ^ n = shift (shift^[n] f) := by
@@ -84,24 +89,21 @@ private theorem inv_x_zero_pow_mul_shift_mul (f : ThompsonF) (n : ℕ) :
 /-- If an element with normal exponents is a shift, then the exponents of `x 0` vanish. -/
 private theorem IsNormal.eq_zero_of_mem_range_shift {b a : ℕ →₀ ℕ} (hba : IsNormal b a)
     (h : prodPow x b * (prodPow x a)⁻¹ ∈ shift.range) : b 0 = 0 ∧ a 0 = 0 := by
+  have hslope {b a : ℕ →₀ ℕ} (h : prodPow x b * (prodPow x a)⁻¹ ∈ shift.range) : a 0 = b 0 := by
+    obtain ⟨g, hg⟩ := h
+    have := congrArg logSlopeZero hg
+    rw [logSlopeZero_shift, logSlopeZero_prodPow_mul_inv, ← ofAdd_zero,
+      ofAdd.injective.eq_iff] at this
+    omega
+  suffices b 0 = 0 from ⟨this, (hslope h).trans this⟩
   obtain ⟨n, hn⟩ := b.exists_forall_le_eq_zero
   induction n generalizing b a with
-  | zero =>
-    obtain ⟨g, hg⟩ := h
-    have := congrArg logSlopeZero (hg.trans (prodPow_x_mul_inv_eq b a))
-    rw [logSlopeZero_shift, logSlopeZero_pow_mul_shift_mul, ← ofAdd_zero, ofAdd.injective.eq_iff,
-      hn 0 le_rfl] at this
-    exact ⟨hn 0 le_rfl, by omega⟩
+  | zero => exact hn 0 le_rfl
   | succ n ih =>
+    have hab := hslope h
     obtain ⟨g, hg⟩ := h
     rw [prodPow_x_mul_inv_eq] at hg
-    have h₀ := congrArg logSlopeZero hg
-    rw [logSlopeZero_shift, logSlopeZero_pow_mul_shift_mul, ← ofAdd_zero,
-      ofAdd.injective.eq_iff] at h₀
-    have hab : a 0 = b 0 := by omega
-    rw [hab]
     rw [isNormal_iff_natTail] at hba
-    suffices b 0 = 0 from ⟨this, this⟩
     by_contra hb
     -- The remaining factors form a shift as well, so the exponents of `x 1` vanish.
     have hmem : prodPow x b.natTail * (prodPow x a.natTail)⁻¹ ∈ shift.range := by
@@ -110,9 +112,10 @@ private theorem IsNormal.eq_zero_of_mem_range_shift {b a : ℕ →₀ ℕ} (hba 
       rw [← Function.iterate_succ_apply' shift, ← hm,
         ← inv_x_zero_pow_mul_shift_mul, hg, hab]
       group
-    have := ih hba.2 hmem fun i hi ↦ by simpa using hn (i + 1) (by omega)
-    simp only [Finsupp.natTail_apply, Nat.zero_add] at this
-    exact (hba.1 hb (hab ▸ hb)).elim (· this.1) (· this.2)
+    have hb₁ := ih hba.2 hmem fun i hi ↦ by simpa using hn (i + 1) (by omega)
+    have ha₁ := (hslope hmem).trans hb₁
+    simp only [Finsupp.natTail_apply, Nat.zero_add] at hb₁ ha₁
+    exact (hba.1 hb (hab ▸ hb)).elim (· hb₁) (· ha₁)
 
 /-- Equal expressions with normal exponents have the same exponents of `x 0`. -/
 private theorem IsNormal.apply_zero_eq {b a b' a' : ℕ →₀ ℕ} (h : IsNormal b a)
@@ -121,25 +124,22 @@ private theorem IsNormal.apply_zero_eq {b a b' a' : ℕ →₀ ℕ} (h : IsNorma
     b 0 = b' 0 ∧ a 0 = a' 0 := by
   wlog hle : b 0 ≤ b' 0 generalizing b a b' a'
   · exact (this h' h heq.symm (le_of_not_ge hle)).imp Eq.symm Eq.symm
-  rw [prodPow_x_mul_inv_eq b, prodPow_x_mul_inv_eq b'] at heq
   have h₀ := congrArg logSlopeZero heq
-  rw [logSlopeZero_pow_mul_shift_mul, logSlopeZero_pow_mul_shift_mul,
-    ofAdd.injective.eq_iff] at h₀
+  rw [logSlopeZero_prodPow_mul_inv, logSlopeZero_prodPow_mul_inv, ofAdd.injective.eq_iff] at h₀
   obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hle
   have hd' : a' 0 = a 0 + d := by omega
   -- After cancelling powers of `x 0`, the left side is a shift and the right side is normal, with
   -- exponents `d` and `d` of `x 0`.
-  obtain ⟨c, hc₀, hc⟩ := Finsupp.exists_natTail_eq d b'.natTail
-  obtain ⟨e, he₀, he⟩ := Finsupp.exists_natTail_eq d a'.natTail
-  have hce : IsNormal c e := by
-    rw [isNormal_iff_natTail] at h' ⊢
-    rw [← Nat.zero_add 1, ← Finsupp.natTail_apply, ← Finsupp.natTail_apply] at h' ⊢
-    rw [hc, he, hc₀, he₀]
-    exact ⟨fun _ _ ↦ h'.1 (by omega) (by omega), h'.2⟩
+  have hce : IsNormal (.natCons d b'.natTail) (.natCons d a'.natTail) := by
+    rw [isNormal_iff_natTail] at h'
+    refine isNormal_natCons.2 ⟨fun _ _ ↦ ?_, h'.2⟩
+    simpa using h'.1 (by omega) (by omega)
   have := (hce.eq_zero_of_mem_range_shift ⟨prodPow x b.natTail * (prodPow x a.natTail)⁻¹, ?_⟩).1
-  · omega
-  · rw [prodPow_x_mul_inv_eq c, hc, he, hc₀, he₀]
-    rw [hd, hd', pow_add, pow_add] at heq
+  · rw [Finsupp.natCons_zero] at this
+    omega
+  · rw [prodPow_x_mul_inv_eq (.natCons _ _)]
+    simp only [Finsupp.natCons_zero, Finsupp.natTail_natCons]
+    rw [prodPow_x_mul_inv_eq b, prodPow_x_mul_inv_eq b', hd, hd', pow_add, pow_add] at heq
     rw [mul_assoc, ← eq_inv_mul_iff_mul_eq] at heq
     rw [← mul_left_inj (x 0 ^ a 0)⁻¹, heq]
     group

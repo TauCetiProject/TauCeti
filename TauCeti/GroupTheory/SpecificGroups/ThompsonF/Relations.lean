@@ -11,6 +11,8 @@ import Mathlib.Algebra.Group.End
 import Mathlib.Algebra.Group.Subgroup.Pointwise
 import Mathlib.Algebra.Group.Submonoid.Membership
 import Mathlib.Tactic.Group
+import TauCeti.Algebra.BigOperators.Finset.OrderedProd
+import TauCeti.Data.Finset.Sort
 
 /-!
 # Sequences satisfying the relations of Thompson's group `F`
@@ -150,20 +152,15 @@ variable {M N : Type*} [Monoid M] [Monoid N]
 /-- The ordered product `y 0 ^ b 0 * y 1 ^ b 1 * y 2 ^ b 2 * ⋯`, for finitely supported exponents
 `b`. -/
 def prodPow (y : ℕ → M) (b : ℕ →₀ ℕ) : M :=
-  ((List.range (b.support.sup (· + 1))).map fun i ↦ y i ^ b i).prod
+  orderedProd (fun i ↦ y i ^ b i) b.support
 
 /-- If `b` vanishes from `n` on, then `prodPow y b = y 0 ^ b 0 * ⋯ * y (n - 1) ^ b (n - 1)`. -/
 theorem prodPow_eq_prod_range (y : ℕ → M) {b : ℕ →₀ ℕ} {n : ℕ} (hn : ∀ i, n ≤ i → b i = 0) :
     prodPow y b = ((List.range n).map fun i ↦ y i ^ b i).prod := by
-  have hle : b.support.sup (· + 1) ≤ n := Finset.sup_le fun i hi ↦ by
-    by_contra h
-    exact Finsupp.mem_support_iff.1 hi (hn i (by omega))
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hle
-  rw [prodPow, List.range_add, List.map_append, List.prod_append, List.map_map,
-    List.prod_eq_one (l := ((List.range m).map _)), mul_one]
-  intro g hg
-  obtain ⟨i, -, rfl⟩ := List.mem_map.1 hg
-  rw [Function.comp_apply, Finsupp.eq_zero_of_support_sup_le (Nat.le_add_right _ i), pow_zero]
+  have hsub : b.support ⊆ Finset.range n := fun i hi ↦
+    Finset.mem_range.2 <| not_le.1 fun h ↦ Finsupp.mem_support_iff.1 hi (hn i h)
+  rw [prodPow, orderedProd_def, Finset.prod_map_sort_subset hsub _ fun i _ hi ↦ by
+    rw [Finsupp.notMem_support_iff.1 hi, pow_zero], Finset.sort_range]
 
 @[simp]
 theorem prodPow_zero (y : ℕ → M) : prodPow y 0 = 1 := by
@@ -171,18 +168,14 @@ theorem prodPow_zero (y : ℕ → M) : prodPow y 0 = 1 := by
 
 @[simp]
 theorem prodPow_single (y : ℕ → M) (i k : ℕ) : prodPow y (.single i k) = y i ^ k := by
-  rw [prodPow_eq_prod_range y (n := i + 1) fun j hj ↦ Finsupp.single_eq_of_ne (by omega),
-    List.range_succ, List.map_append, List.prod_append]
-  have : ((List.range i).map fun j ↦ y j ^ Finsupp.single i k j).prod = 1 :=
-    List.prod_eq_one fun g hg ↦ by
-      obtain ⟨j, hj, rfl⟩ := List.mem_map.1 hg
-      rw [Finsupp.single_eq_of_ne (List.mem_range.1 hj).ne, pow_zero]
-  simp [this]
+  obtain rfl | hk := eq_or_ne k 0
+  · simp
+  · simp [prodPow, hk]
 
 /-- Homomorphisms map ordered products to ordered products. -/
 theorem map_prodPow (φ : M →* N) (y : ℕ → M) (b : ℕ →₀ ℕ) :
     φ (prodPow y b) = prodPow (fun n ↦ φ (y n)) b := by
-  simp [prodPow, map_list_prod, Function.comp_def]
+  simp [prodPow]
 
 /-- The first factor of an ordered product; the others form the ordered product for the sequence
 `y 1, y 2, …` and the exponents `b 1, b 2, …`. -/
@@ -193,6 +186,12 @@ theorem prodPow_eq_pow_mul (y : ℕ → M) (b : ℕ →₀ ℕ) :
     prodPow_eq_prod_range (n := n) _ fun i hi ↦ by simpa using hn (i + 1) (by omega),
     List.range_succ_eq_map, List.map_cons, List.prod_cons, List.map_map]
   simp [Function.comp_def]
+
+/-- The ordered product for exponents with a prescribed first term. -/
+@[simp]
+theorem prodPow_natCons (y : ℕ → M) (m : ℕ) (b : ℕ →₀ ℕ) :
+    prodPow y (.natCons m b) = y 0 ^ m * prodPow (fun n ↦ y (n + 1)) b := by
+  simp [prodPow_eq_pow_mul y (.natCons m b)]
 
 end Monoid
 
@@ -240,6 +239,15 @@ theorem isNormal_iff_natTail {b a : ℕ →₀ ℕ} :
   | zero => exact h.1
   | succ i => simpa using h.2 i
 
+/-- Normality of exponents with prescribed first terms. -/
+@[simp]
+theorem isNormal_natCons {m n : ℕ} {b a : ℕ →₀ ℕ} :
+    IsNormal (.natCons m b) (.natCons n a) ↔
+      (m ≠ 0 → n ≠ 0 → b 0 ≠ 0 ∨ a 0 ≠ 0) ∧ IsNormal b a := by
+  have h (m : ℕ) (b : ℕ →₀ ℕ) : Finsupp.natCons m b 1 = b 0 := Finsupp.natCons_succ m b 0
+  rw [isNormal_iff_natTail]
+  simp [h]
+
 /-! ### Existence of the normal form -/
 
 namespace SatisfiesRelations
@@ -249,15 +257,12 @@ private theorem exists_prodPow_mul_eq (hy : SatisfiesRelations y) (b : ℕ →�
     ∃ b', prodPow y b * y j = prodPow y b' := by
   induction j generalizing y b with
   | zero =>
-    obtain ⟨c, hc₀, hc⟩ := Finsupp.exists_natTail_eq 0 b.natTail
-    obtain ⟨b', hb₀, hb⟩ := Finsupp.exists_natTail_eq (b 0 + 1) c
-    refine ⟨b', ?_⟩
-    rw [prodPow_eq_pow_mul y b, mul_assoc, hy.prodPow_mul, prodPow_eq_pow_mul y b', hb₀, hb,
-      prodPow_eq_pow_mul _ c, hc₀, hc, pow_zero, one_mul, pow_succ, mul_assoc]
+    refine ⟨.natCons (b 0 + 1) (.natCons 0 b.natTail), ?_⟩
+    rw [prodPow_eq_pow_mul y b, mul_assoc, hy.prodPow_mul, prodPow_natCons, prodPow_natCons,
+      pow_zero, one_mul, pow_succ, mul_assoc]
   | succ j ih =>
     obtain ⟨c, hc⟩ := ih hy.succ b.natTail
-    obtain ⟨b', hb₀, hb⟩ := Finsupp.exists_natTail_eq (b 0) c
-    exact ⟨b', by rw [prodPow_eq_pow_mul y b, mul_assoc, hc, prodPow_eq_pow_mul y b', hb₀, hb]⟩
+    exact ⟨.natCons (b 0) c, by rw [prodPow_eq_pow_mul y b, mul_assoc, hc, prodPow_natCons]⟩
 
 /-- Every product of terms of the sequence is an ordered product. -/
 private theorem exists_eq_prodPow (hy : SatisfiesRelations y) {g : G}
@@ -323,17 +328,13 @@ private theorem exists_isNormal_pow_mul (hy : SatisfiesRelations y) (k l : ℕ) 
         (y 0 ^ l)⁻¹ := by
   induction k generalizing l c d with
   | zero =>
-    obtain ⟨b, hb₀, rfl⟩ := Finsupp.exists_natTail_eq 0 c
-    obtain ⟨a, ha₀, rfl⟩ := Finsupp.exists_natTail_eq l d
-    refine ⟨b, a, isNormal_iff_natTail.2 ⟨fun h ↦ absurd hb₀ h, hcd⟩, ?_⟩
-    rw [prodPow_eq_pow_mul y b, prodPow_eq_pow_mul y a, hb₀, ha₀]
+    refine ⟨.natCons 0 c, .natCons l d, isNormal_natCons.2 ⟨fun h ↦ absurd rfl h, hcd⟩, ?_⟩
+    rw [prodPow_natCons, prodPow_natCons]
     group
   | succ k ih =>
     by_cases h : l ≠ 0 → c 0 ≠ 0 ∨ d 0 ≠ 0
-    · obtain ⟨b, hb₀, rfl⟩ := Finsupp.exists_natTail_eq (k + 1) c
-      obtain ⟨a, ha₀, rfl⟩ := Finsupp.exists_natTail_eq l d
-      refine ⟨b, a, isNormal_iff_natTail.2 ⟨fun _ ↦ by simpa [ha₀] using h, hcd⟩, ?_⟩
-      rw [prodPow_eq_pow_mul y b, prodPow_eq_pow_mul y a, hb₀, ha₀]
+    · refine ⟨.natCons (k + 1) c, .natCons l d, isNormal_natCons.2 ⟨fun _ ↦ h, hcd⟩, ?_⟩
+      rw [prodPow_natCons, prodPow_natCons]
       group
     · -- Cancel a factor `y 0` and a factor `(y 0)⁻¹`, lowering the other indices by one.
       push Not at h

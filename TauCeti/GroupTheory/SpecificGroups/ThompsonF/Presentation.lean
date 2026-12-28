@@ -125,8 +125,8 @@ theorem lift_x (y : ℕ → G) (hy : SatisfiesRelations y) (n : ℕ) : lift y hy
 
 /-- Two homomorphisms from Thompson's group `F` are equal if they agree on `x 0` and `x 1`. -/
 @[ext]
-theorem hom_ext {φ ψ : ThompsonF →* G} (h₀ : φ (x 0) = ψ (x 0)) (h₁ : φ (x 1) = ψ (x 1)) :
-    φ = ψ :=
+theorem hom_ext {M : Type*} [Monoid M] {φ ψ : ThompsonF →* M} (h₀ : φ (x 0) = ψ (x 0))
+    (h₁ : φ (x 1) = ψ (x 1)) : φ = ψ :=
   MonoidHom.eq_of_eqOn_dense closure_x_zero_x_one_eq_top <| by
     rintro _ (rfl | rfl)
     exacts [h₀, h₁]
@@ -166,10 +166,11 @@ def finiteRelators : Set (FreeGroup (Fin 2)) :=
   {⁅of (0 : Fin 2) * (of 1)⁻¹, (of (0 : Fin 2))⁻¹ * of 1 * of 0⁆,
     ⁅of (0 : Fin 2) * (of 1)⁻¹, (of (0 : Fin 2))⁻¹ ^ 2 * of 1 * of 0 ^ 2⁆}
 
-theorem finiteRelators_eq :
-    finiteRelators = {⁅of (0 : Fin 2) * (of 1)⁻¹, (of (0 : Fin 2))⁻¹ * of 1 * of 0⁆,
-      ⁅of (0 : Fin 2) * (of 1)⁻¹, (of (0 : Fin 2))⁻¹ ^ 2 * of 1 * of 0 ^ 2⁆} := by
-  rw [finiteRelators]
+theorem mem_finiteRelators {r : FreeGroup (Fin 2)} :
+    r ∈ finiteRelators ↔
+      r = ⁅of (0 : Fin 2) * (of 1)⁻¹, (of (0 : Fin 2))⁻¹ * of 1 * of 0⁆ ∨
+        r = ⁅of (0 : Fin 2) * (of 1)⁻¹, (of (0 : Fin 2))⁻¹ ^ 2 * of 1 * of 0 ^ 2⁆ :=
+  Iff.rfl
 
 theorem finite_finiteRelators : finiteRelators.Finite := by
   simp [finiteRelators]
@@ -180,7 +181,7 @@ theorem forall_finiteRelators_lift_eq_one_iff {g : Fin 2 → G} :
     (∀ r ∈ finiteRelators, FreeGroup.lift g r = 1) ↔
       Commute (g 0 * (g 1)⁻¹) ((g 0)⁻¹ * g 1 * g 0) ∧
         Commute (g 0 * (g 1)⁻¹) ((g 0)⁻¹ ^ 2 * g 1 * g 0 ^ 2) := by
-  simp [finiteRelators, map_commutatorElement, commutatorElement_eq_one_iff_commute]
+  simp [mem_finiteRelators, map_commutatorElement, commutatorElement_eq_one_iff_commute]
 
 /-- The generators of the finite presentation satisfy the two commutation relations. -/
 private theorem commute_of_finiteRelators :
@@ -221,7 +222,7 @@ theorem finitePresentedGroupEquiv_symm_x_one : finitePresentedGroupEquiv.symm (x
 
 /-- **Thompson's group `F` is finitely presented.** -/
 instance instIsFinitelyPresented : Group.IsFinitelyPresented ThompsonF :=
-  have : Finite finiteRelators := finite_finiteRelators
+  have := finite_finiteRelators.to_subtype
   .equiv finitePresentedGroupEquiv
 
 end ThompsonF
