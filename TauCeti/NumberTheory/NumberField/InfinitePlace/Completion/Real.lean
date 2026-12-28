@@ -102,6 +102,13 @@ theorem ofReal_extensionEmbeddingOfIsReal {w : InfinitePlace K} (hw : w.IsReal)
     (x : w.Completion) : ofReal w (extensionEmbeddingOfIsReal hw x) = x := by
   rw [eq_comm, eq_ofReal_iff, extensionEmbeddingOfIsReal_apply]
 
+/-- At a real place, embedding an element of the ground field in ℝ and then in the
+completion gives its canonical image in the completion. -/
+@[simp]
+theorem ofReal_embedding_of_isReal {w : InfinitePlace K} (hw : w.IsReal) (x : K) :
+    ofReal w (embedding_of_isReal hw x) = algebraMap K w.Completion x := by
+  rw [← extensionEmbeddingOfIsReal_algebraMap, ofReal_extensionEmbeddingOfIsReal]
+
 section RealPlace
 
 variable {w : InfinitePlace K} [Algebra K ℝ] (hw : w.IsReal)
