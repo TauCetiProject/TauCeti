@@ -131,6 +131,12 @@ theorem toAdjointableMap_sub (S T : E →ₗ[A] F) :
   AdjointableMap.ext fun _ ↦ by simp
 
 @[simp]
+theorem toAdjointableMap_smul {R : Type*} [DistribSMul R F] [SMulCommClass A R F]
+    [SMul R (AdjointableMap A E F)] [IsSMulApply R (AdjointableMap A E F)] (r : R)
+    (T : E →ₗ[A] F) : (r • T).toAdjointableMap = r • T.toAdjointableMap :=
+  AdjointableMap.ext fun _ ↦ by simp
+
+@[simp]
 theorem toAdjointableMap_sum {ι : Type*} (s : Finset ι) (T : ι → E →ₗ[A] F) :
     (∑ i ∈ s, T i).toAdjointableMap = ∑ i ∈ s, (T i).toAdjointableMap :=
   AdjointableMap.ext fun _ ↦ by simp
@@ -143,6 +149,13 @@ theorem toAdjointableMap_one : (1 : E →ₗ[A] E).toAdjointableMap = 1 :=
 theorem toAdjointableMap_mul (S T : E →ₗ[A] E) :
     (S * T).toAdjointableMap = S.toAdjointableMap * T.toAdjointableMap :=
   AdjointableMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toAdjointableMap_pow (T : E →ₗ[A] E) (n : ℕ) :
+    (T ^ n).toAdjointableMap = T.toAdjointableMap ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [pow_succ, ih]
 
 @[simp]
 theorem toAdjointableMap_id : (LinearMap.id : E →ₗ[A] E).toAdjointableMap = .id A E :=

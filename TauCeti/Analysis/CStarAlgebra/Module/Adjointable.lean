@@ -614,6 +614,12 @@ theorem toCoeffLinearMap_sub (S T : AdjointableMap A E F) :
   LinearMap.ext fun _ ↦ by simp
 
 @[simp]
+theorem toCoeffLinearMap_smul {R : Type*} [DistribSMul R F] [SMulCommClass A R F]
+    [SMul R (AdjointableMap A E F)] [IsSMulApply R (AdjointableMap A E F)] (r : R)
+    (T : AdjointableMap A E F) : (r • T).toCoeffLinearMap = r • T.toCoeffLinearMap :=
+  LinearMap.ext fun _ ↦ by simp
+
+@[simp]
 theorem toCoeffLinearMap_sum {ι : Type*} (s : Finset ι) (T : ι → AdjointableMap A E F) :
     (∑ i ∈ s, T i).toCoeffLinearMap = ∑ i ∈ s, (T i).toCoeffLinearMap :=
   LinearMap.ext fun _ ↦ by simp
@@ -626,6 +632,13 @@ theorem toCoeffLinearMap_one : (1 : AdjointableMap A E E).toCoeffLinearMap = 1 :
 theorem toCoeffLinearMap_mul (S T : AdjointableMap A E E) :
     (S * T).toCoeffLinearMap = S.toCoeffLinearMap * T.toCoeffLinearMap :=
   LinearMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toCoeffLinearMap_pow (T : AdjointableMap A E E) (n : ℕ) :
+    (T ^ n).toCoeffLinearMap = T.toCoeffLinearMap ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [pow_succ, ih]
 
 @[simp]
 theorem toCoeffLinearMap_id : (AdjointableMap.id A E).toCoeffLinearMap = LinearMap.id :=
