@@ -515,6 +515,20 @@ lemma truncGETruncLTIsoSingleFunctor_hom_naturality {X X' : DerivedCategory C} (
     Category.assoc, isoSingleFunctorHomology_hom_naturality_assoc, ← Functor.map_comp,
     homologyTruncGETruncLTIso_hom_naturality]
 
+/-- A map from a single object to a complex with homology only in that degree is an
+isomorphism if its map on that homology is an isomorphism. -/
+theorem isIso_from_singleFunctor_obj_of_isZero_homology_of_isIso_homologyFunctor_map
+    {A : C} {n : ℤ} {Y : DerivedCategory C}
+    (f : (singleFunctor C n).obj A ⟶ Y)
+    (hzero : ∀ i, i ≠ n → IsZero ((homologyFunctor C i).obj Y))
+    [IsIso ((homologyFunctor C n).map f)] : IsIso f := by
+  apply (isIso_iff C _).2
+  intro i
+  by_cases hi : i = n
+  · subst i
+    infer_instance
+  · exact (isZero_homologyFunctor_obj_singleFunctor_obj A hi).isIso (hzero i hi) _
+
 end DerivedCategory
 
 namespace CategoryTheory.Functor
