@@ -40,8 +40,8 @@ coefficients themselves.
 (`TauCeti.IsUniformlyC1On.comp_right`) makes them defined and uniformly `C¹` for all values, without
 changing them near `ξ = 0`. The sections of `TauCeti.Analysis.Sobolev.QuasilinearSection` are then
 strictly differentiable, and the local form of the Sard-Smale theorem
-(`TauCeti.exists_mem_nhds_isNowhereDense_forall_surjective_add_sum_smul`) applies. For index at
-most `0` it needs no more than `C¹` regularity.
+(`TauCeti.exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_add_sum_smul`) applies. For index
+at most `0` it needs no more than `C¹` regularity.
 
 ## References
 
@@ -225,11 +225,12 @@ theorem exists_mem_nhds_isNowhereDense_forall_exists_ae_linearization_eq [Finite
     simp [h₁, h₂, h₃]
   have hS' (x : X) := (hS x).hasFDerivAt.fderiv
   have hN' (i : ι) (x : X) := (hN i x).hasFDerivAt.fderiv
-  obtain ⟨U₁, hU₁, Z, hZ, hreg⟩ := exists_mem_nhds_isNowhereDense_forall_surjective_add_sum_smul
-    (n := 1) (x₀ := 0) (c₀ := 0) (y := 0) (contDiff_one_of_forall_hasStrictFDerivAt hS)
-    (fun i ↦ contDiff_one_of_forall_hasStrictFDerivAt (hN i)) (by simp [hS0])
-    (by simpa [hS', hSD] using hDF) (by simpa [hS', hSD, hN0] using hspan)
-    (by simp [hS', hSD, Int.toNat_eq_zero.2 hind])
+  obtain ⟨U₁, hU₁, Z, hZ, hreg⟩ :=
+    exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_add_sum_smul (n := 1) (x₀ := 0)
+      (c₀ := 0) (y := 0) (contDiff_one_of_forall_hasStrictFDerivAt hS)
+      (fun i ↦ contDiff_one_of_forall_hasStrictFDerivAt (hN i)) (by simp [hS0])
+      (by simpa [hS', hSD] using hDF) (by simpa [hS', hSD, hN0] using hspan)
+      (by simp [hS', hSD, Int.toNat_eq_zero.2 hind])
   simp only [hS', hN'] at hreg
   have hVo : ∀ᶠ q : X × (ι → ℝ) in 𝓝 0, ‖e q.1‖ < δ :=
     ((e.continuous.comp continuous_fst).norm.tendsto' 0 0 (by simp)).eventually_lt_const hδ

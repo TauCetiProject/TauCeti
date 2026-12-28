@@ -72,8 +72,8 @@ smooth compatibility and a countable cover, and is not asserted here.
   set of parameters.
 * `TauCeti.exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_comp_inl`: the same, stated
   for a map whose derivative at the solution is a given universal operator `D.coprod T`.
-* `TauCeti.exists_mem_nhds_isNowhereDense_forall_surjective_add_sum_smul`: the same, for the family
-  `S + ∑ cᵢ Nᵢ` of maps perturbed by finitely many variations.
+* `TauCeti.exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_add_sum_smul`: the same, for
+  the family `S + ∑ cᵢ Nᵢ` of maps perturbed by finitely many variations.
 
 ## References
 
@@ -567,9 +567,9 @@ between Banach spaces, let `(x₀, c₀)` solve `S x + ∑ cᵢ Nᵢ x = y`, let
 `S + ∑ c₀ᵢ Nᵢ` at `x₀` be Fredholm with `n > max (index D, 0)`, and let the range of `D` and the
 vectors `Nᵢ x₀` together span `F`. Then for `c` outside a nowhere dense set, the derivative of
 `S + ∑ cᵢ Nᵢ` is onto at every solution `(x, c)` near `(x₀, c₀)`. -/
-theorem exists_mem_nhds_isNowhereDense_forall_surjective_add_sum_smul {ι : Type*} [Fintype ι]
-    {S : E → F} {N : ι → E → F} {n : ℕ} {x₀ : E} {c₀ : ι → ℝ} {y : F} (hS : ContDiff ℝ n S)
-    (hN : ∀ i, ContDiff ℝ n (N i)) (h₀ : S x₀ + ∑ i, c₀ i • N i x₀ = y)
+theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_add_sum_smul {ι : Type*}
+    [Fintype ι] {S : E → F} {N : ι → E → F} {n : ℕ} {x₀ : E} {c₀ : ι → ℝ} {y : F}
+    (hS : ContDiff ℝ n S) (hN : ∀ i, ContDiff ℝ n (N i)) (h₀ : S x₀ + ∑ i, c₀ i • N i x₀ = y)
     (hFred : (fderiv ℝ S x₀ + ∑ i, c₀ i • fderiv ℝ (N i) x₀).IsFredholm)
     (hspan : (fderiv ℝ S x₀ + ∑ i, c₀ i • fderiv ℝ (N i) x₀).range ⊔
       Submodule.span ℝ (range fun i ↦ N i x₀) = ⊤)

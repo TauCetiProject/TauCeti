@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.FrameCoeff
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Frame
@@ -108,8 +109,7 @@ theorem contMDiffAt_fiberChartFrame_apply [IsManifold I 1 M] {m n : WithTop ℕ�
     ContMDiffAt 𝓘(ℝ, (ℝ × ℝ) × F) I.tangent m
       (fun q ↦ (⟨Φ q.1 q.2, fiberChartFrame I Φ q.1 q.2 v⟩ : TangentBundle I M)) q := by
   have hev : ∀ᶠ q' in 𝓝 q, MDifferentiableAt 𝓘(ℝ, (ℝ × ℝ) × F) I (uncurry Φ) q' :=
-    ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1
-      (hΦ.of_le (le_add_self.trans hmn))).mono fun q' hq ↦ hq.mdifferentiableAt one_ne_zero
+    (hΦ.of_le (le_add_self.trans hmn)).eventually_mdifferentiableAt one_ne_zero
   refine (ContMDiffAt.mfderiv_apply_modelSpace (b := id) (s := fun _ ↦ ((0 : ℝ × ℝ), v)) hΦ
     contDiffAt_id contDiffAt_const hmn).congr_of_eventuallyEq (hev.mono fun q' hq ↦ ?_)
   exact congrArg (TotalSpace.mk' E (Φ q'.1 q'.2)) (fiberChartFrame_apply hq v)
@@ -337,8 +337,7 @@ theorem differentiableAt_fiberChartZerothOrder
       (b := Φ z) (ϕ := fun y' ↦ J z (Φ z y')) (hJ.comp y hb) hX)
   have hev : ∀ᶠ y' in 𝓝 y, MDifferentiableAt 𝓘(ℝ, (ℝ × ℝ) × F) I (uncurry Φ) (z, y') :=
     (Continuous.prodMk_right z).continuousAt.eventually
-      (((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hΦ).mono
-        fun q hq ↦ hq.mdifferentiableAt two_ne_zero)
+      (hΦ.eventually_mdifferentiableAt two_ne_zero)
   refine (((hcoord (mdifferentiableAt_mfderiv_uncurry_apply hΦ ((1, 0), 0))).sub
     (hcoord (hKs.comp y hb))).add
       ((hJX (mdifferentiableAt_mfderiv_uncurry_apply hΦ ((0, 1), 0))).sub
@@ -411,8 +410,7 @@ private theorem alongCurve_floerOperator_fiberChart
   have hL : ∀ᶠ a in 𝓝 (0 : ℝ), ω.floerOperator J Ks Kt (fun w ↦ Φ w (ζ a w)) z =
       fiberChartFrame I Φ z (ζ a z) (L a) := by
     have hev : ∀ᶠ q in 𝓝 (z, ξ z), MDifferentiableAt 𝓘(ℝ, (ℝ × ℝ) × F) I (uncurry Φ) q :=
-      ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hΦ).mono
-        fun q hq ↦ hq.mdifferentiableAt two_ne_zero
+      hΦ.eventually_mdifferentiableAt two_ne_zero
     filter_upwards [ht.eventually hi, (tendsto_const_nhds.prodMk_nhds ht).eventually hev]
       with a hia hda
     rw [ω.floerOperator_fiberChart J Ks Kt hda hia (hζd a).differentiableAt, (hζd a).fderiv]
@@ -482,8 +480,7 @@ theorem floerLinearization_fiberChart (htor : cov.IsTorsionFree)
   have hvel : ∀ᶠ w in 𝓝 z, curveVelocity I (fun a ↦ Φ w (ζ a w)) 0 =
       fiberChartFrame I Φ w (ζ 0 w) (η w) := by
     have hev : ∀ᶠ q in 𝓝 (z, ξ z), MDifferentiableAt 𝓘(ℝ, (ℝ × ℝ) × F) I (uncurry Φ) q :=
-      ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hΦ).mono
-        fun q hq ↦ hq.mdifferentiableAt two_ne_zero
+      hΦ.eventually_mdifferentiableAt two_ne_zero
     filter_upwards [(continuousAt_id.prodMk hξ.continuousAt).eventually hev] with w hw
     have hd : HasDerivAt (fun a ↦ ζ a w) (η w) 0 := by
       simpa [hζ] using ((hasDerivAt_id (0 : ℝ)).smul_const (η w)).const_add (ξ w)
