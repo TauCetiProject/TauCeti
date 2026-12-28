@@ -179,12 +179,13 @@ theorem forall_dvd_apply_iff_of_mul_eq_mul {R : Type*} [CommRing R] [Fintype n] 
 
 /-- **A right divisor passes through a left factor of coprime determinant.** If `P * M = N * Q`,
 where `det P` and `det Q` are coprime, then `Q` is a right divisor of `M`: `M = W * Q` and
-`N = P * W` for some `W`. If `a * det P + b * det Q = 1`, then
-`W = a • (adj P * N) + b • (M * adj Q)`. -/
+`N = P * W` for some `W`. -/
 theorem exists_eq_mul_and_eq_mul_of_mul_eq_mul_of_isCoprime {R : Type*} [CommRing R] [Fintype m]
     [DecidableEq m] [Fintype n] [DecidableEq n] {P : Matrix m m R} {Q : Matrix n n R}
     {M N : Matrix m n R} (h : P * M = N * Q) (hcop : IsCoprime P.det Q.det) :
     ∃ W, M = W * Q ∧ N = P * W := by
+  -- The Bézout cofactor: if `a * det P + b * det Q = 1`, take
+  -- `W = a • (adj P * N) + b • (M * adj Q)`.
   obtain ⟨a, b, hab⟩ := hcop
   refine ⟨a • (P.adjugate * N) + b • (M * Q.adjugate), ?_, ?_⟩
   · calc M = (a * P.det + b * Q.det) • M := by rw [hab, one_smul]

@@ -23,8 +23,9 @@ the dilation `X ↦ q X` this is `Sᵢ = q⁻¹ • Bᵢ`
 (`Matrix.map_rescale_rightFactorGaugeRatFunc_mul_mul_inv`). Suppose the shifted polynomial again
 has a right factor for the other group, `(X I - Sᵢ) Mᵢ = Nⱼ (X I - Bⱼ')` with
 `Bⱼ'.charpoly = Bⱼ.charpoly`, and symmetrically `(X I - Sⱼ) Mⱼ = Nᵢ (X I - Bᵢ')` with
-`Bᵢ'.charpoly = Bᵢ.charpoly`. If the spectrum of `Sᵢ` is disjoint from that of `Bⱼ` and the
-spectrum of `Sⱼ` from that of `Bᵢ`, then
+`Bᵢ'.charpoly = Bᵢ.charpoly`. If `Sᵢ.charpoly` is coprime to `Bⱼ.charpoly` and `Sⱼ.charpoly`
+to `Bᵢ.charpoly` (over an algebraically closed field: the spectra of `Sᵢ` and `Bⱼ`, and of `Sⱼ`
+and `Bᵢ`, are disjoint), then
 
 * the two composite quadratic factors agree, `(X I - Bⱼ') (X I - Bᵢ) = (X I - Bᵢ') (X I - Bⱼ)`
   (`Matrix.charmatrix_mul_charmatrix_eq_of_mul_charmatrix_eq`). By
@@ -116,8 +117,8 @@ private theorem exists_eq_charmatrix_mul_and_charmatrix_mul_charmatrix_eq
 /-- **Commuting square of right-factor shifts.** Let `Mᵢ (X I - Bᵢ) = Mⱼ (X I - Bⱼ)`, where
 `Bᵢ.charpoly` is coprime to `det Mᵢ` and `Bⱼ.charpoly` to `det Mⱼ`. Suppose that
 `(X I - Sᵢ) Mᵢ = Nⱼ (X I - Bⱼ')` and `(X I - Sⱼ) Mⱼ = Nᵢ (X I - Bᵢ')`, where `Bᵢ'` and `Bⱼ'` have
-the characteristic polynomials of `Bᵢ` and `Bⱼ`, and the spectra of `Sᵢ` and `Bⱼ`, and of `Sⱼ`
-and `Bᵢ`, are disjoint. Then `(X I - Bⱼ') (X I - Bᵢ) = (X I - Bᵢ') (X I - Bⱼ)`. -/
+the characteristic polynomials of `Bᵢ` and `Bⱼ`, and `Sᵢ.charpoly` is coprime to `Bⱼ.charpoly`
+and `Sⱼ.charpoly` to `Bᵢ.charpoly`. Then `(X I - Bⱼ') (X I - Bᵢ) = (X I - Bᵢ') (X I - Bⱼ)`. -/
 theorem charmatrix_mul_charmatrix_eq_of_mul_charmatrix_eq
     {Mᵢ Mⱼ Nᵢ Nⱼ : Matrix n n R[X]} {Bᵢ Bⱼ Bᵢ' Bⱼ' Sᵢ Sⱼ : Matrix n n R}
     (h : Mᵢ * charmatrix Bᵢ = Mⱼ * charmatrix Bⱼ)
@@ -134,8 +135,8 @@ theorem charmatrix_mul_charmatrix_eq_of_mul_charmatrix_eq
 `Bᵢ.charpoly` is coprime to `det Mᵢ` and `Bⱼ.charpoly` to `det Mⱼ`. Shift along `Bᵢ` to
 `(X I - c • Bᵢ) Mᵢ = Nⱼ (X I - Bⱼ')` and then along `Bⱼ'`, or along `Bⱼ` to
 `(X I - c • Bⱼ) Mⱼ = Nᵢ (X I - Bᵢ')` and then along `Bᵢ'`, where `Bᵢ'` and `Bⱼ'` have the
-characteristic polynomials of `Bᵢ` and `Bⱼ` and the spectra of `c • Bᵢ` and `Bⱼ`, and of `c • Bⱼ`
-and `Bᵢ`, are disjoint. Both orders give the same polynomial:
+characteristic polynomials of `Bᵢ` and `Bⱼ`, `(c • Bᵢ).charpoly` is coprime to `Bⱼ.charpoly`, and
+`(c • Bⱼ).charpoly` is coprime to `Bᵢ.charpoly`. Both orders give the same polynomial:
 `(X I - c • Bⱼ') Nⱼ = (X I - c • Bᵢ') Nᵢ`. -/
 theorem charmatrix_smul_mul_eq_of_mul_charmatrix_eq (c : R)
     {Mᵢ Mⱼ Nᵢ Nⱼ : Matrix n n R[X]} {Bᵢ Bⱼ Bᵢ' Bⱼ' : Matrix n n R}
