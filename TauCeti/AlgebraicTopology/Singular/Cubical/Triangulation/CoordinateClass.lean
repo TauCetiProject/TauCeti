@@ -30,7 +30,7 @@ The computation compares the triangulation with the acyclic-models comparison
 `TauCeti.cubicalToSingular`, whose value on the identity cube is calibrated in
 `TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Cube.Generator`: by
 `TopPair.singularCubicalHomologyIso_inv_homologyπ_cubicalCycleOfCube` the coordinate cube class
-is `(-1) ^ n` times the image of the cubical class of the identity cube.
+is the image of the cubical class of the identity cube.
 
 The cube is identified with the closed unit ball of the sup norm by the affine map
 `t ↦ 2t - 1` (`TauCeti.cubeBoundaryPairIsoSupBall`), and that ball with the Euclidean disk by a
@@ -105,10 +105,10 @@ theorem coordinateCubeClass_def (m : ℕ) :
           (mapsTo_upCube_boundary (m + 1))) :=
   (rfl)
 
-/-- The coordinate cube class is `(-1) ^ (m + 1)` times the cubical class of the identity cube. -/
-theorem coordinateCubeClass_eq_neg_one_pow_smul (m : ℕ) :
+/-- The coordinate cube class is the cubical class of the identity cube. -/
+theorem coordinateCubeClass_eq_singularCubicalHomologyIso_inv (m : ℕ) :
     coordinateCubeClass k m =
-      (-1 : k) ^ (m + 1) • (TopPair.singularCubicalHomologyIso k (cubeBoundaryPair.{u} (m + 1))
+      (TopPair.singularCubicalHomologyIso k (cubeBoundaryPair.{u} (m + 1))
         (m + 1)).inv (((cubeBoundaryPair.{u} (m + 1)).cubicalChainComplex k).homologyπ (m + 1)
           (cubeBoundaryPairCycle k m)) := by
   have hz : cubeBoundaryPairCycle k m = TopPair.cubicalCycleOfCube k
@@ -116,26 +116,19 @@ theorem coordinateCubeClass_eq_neg_one_pow_smul (m : ℕ) :
       (mapsTo_upCube_boundary (m + 1)) :=
     HomologicalComplex.moduleCat_iCycles_injective _ (m + 1)
       ((iCycles_cubeBoundaryPairCycle k m).trans (TopPair.iCycles_cubicalCycleOfCube ..).symm)
-  have h := congrArg ((-1 : k) ^ (m + 1) • ·)
-    (TopPair.singularCubicalHomologyIso_inv_homologyπ_cubicalCycleOfCube (k := k)
-      (P := cubeBoundaryPair.{u} (m + 1)) _ (mapsTo_upCube_boundary (m + 1)))
-  rw [hz]
+  rw [hz, coordinateCubeClass_def]
   -- The ambient space of the cube pair is the cube model only up to unfolding `Arrow.mk`, so the
-  -- relative formula is combined with equations rather than rewritten.
-  exact (h.trans ((smul_smul _ _ _).trans
-    ((congrArg (fun a : k ↦ a • coordinateCubeClass k m)
-      (neg_one_pow_mul_neg_one_pow (m + 1))).trans (one_smul k _)))).symm
+  -- relative formula is applied as a term rather than rewritten.
+  exact (TopPair.singularCubicalHomologyIso_inv_homologyπ_cubicalCycleOfCube (k := k)
+    (P := cubeBoundaryPair.{u} (m + 1)) _ (mapsTo_upCube_boundary (m + 1))).symm
 
 /-- **The coordinate of the cube class**: under `TauCeti.singularHomologyCubeBoundaryPairIso`, the
 coordinate cube class of `Iⁿ`, `n = m + 1`, is `(-1) ^ (n (n + 1) / 2)`. -/
 theorem singularHomologyCubeBoundaryPairIso_hom_coordinateCubeClass (m : ℕ) :
     (singularHomologyCubeBoundaryPairIso (ModuleCat.of k k) (m + 1)).hom (coordinateCubeClass k m) =
       (-1 : k) ^ ((m + 1) * (m + 2) / 2) := by
-  rw [coordinateCubeClass_eq_neg_one_pow_smul, map_smul,
-    singularHomologyCubeBoundaryPairIso_hom_cubeBoundaryPairCycle, smul_eq_mul, ← pow_add]
-  congr 1
-  have h : (m + 1) * (m + 2) = m * (m + 1) + 2 * (m + 1) := by ring
-  rw [h, Nat.add_mul_div_left _ _ two_pos, add_comm]
+  rw [coordinateCubeClass_eq_singularCubicalHomologyIso_inv,
+    singularHomologyCubeBoundaryPairIso_hom_cubeBoundaryPairCycle]
 
 /-- The selected generator of `Hₘ₊₁(Iᵐ⁺¹, ∂Iᵐ⁺¹; k)` is `(-1) ^ ((m + 1) (m + 2) / 2)` times the
 coordinate cube class. -/

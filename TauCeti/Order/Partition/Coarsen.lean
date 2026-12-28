@@ -25,6 +25,9 @@ These two constructions are inverse to each other.
 * `Finpartition.coarsen_le_coarsen_iff`: coarsening preserves and reflects refinement.
 * `Finpartition.exists_coarsen_eq_iff`: the coarsenings of `P` are the partitions that `P` refines,
   with `Finpartition.coarsen_groupParts` exhibiting each of them as a coarsening.
+* `Finpartition.prod_parts_coarsen`: a product over the parts of a coarsening of `P`.
+* `Finpartition.prod_filter_le_eq_prod_coarsen`: a product over the partitions that `P` refines is a
+  product over the partitions of the set of parts of `P`.
 
 ## References
 
@@ -164,10 +167,16 @@ theorem le_coarsen (P : Finpartition a) (R : Finpartition P.parts) : P ≤ P.coa
 @[simp]
 theorem card_parts_coarsen (P : Finpartition a) (R : Finpartition P.parts) :
     #(P.coarsen R).parts = #R.parts := by
-  classical
-  rw [parts_coarsen]
-  refine card_image_of_injOn fun u hu v hv (huv : u.sup id = v.sup id) => ?_
-  rw [← P.filter_le_sup_id_eq (R.le hu), huv, P.filter_le_sup_id_eq (R.le hv)]
+  rw [parts_coarsen, card_image_of_injOn (P.injOn_sup_id.mono fun _ hu => mem_powerset.2 (R.le hu))]
+
+/-- A product over the parts of the coarsening of `P` along `R` is the product over the parts of `R`
+of the values at their suprema. -/
+@[to_additive /-- A sum over the parts of the coarsening of `P` along `R` is the sum over the parts
+of `R` of the values at their suprema. -/]
+theorem prod_parts_coarsen {M : Type*} [CommMonoid M] (P : Finpartition a)
+    (R : Finpartition P.parts) (φ : α → M) :
+    ∏ d ∈ (P.coarsen R).parts, φ d = ∏ u ∈ R.parts, φ (u.sup id) := by
+  rw [parts_coarsen, prod_image (P.injOn_sup_id.mono fun _ hu => mem_powerset.2 (R.le hu))]
 
 /-- Two coarsenings of `P` are ordered by refinement as the partitions of the set of parts of `P`
 that define them. -/
@@ -245,6 +254,19 @@ theorem exists_coarsen_eq_iff {P Q : Finpartition a} :
     (∃ R : Finpartition P.parts, P.coarsen R = Q) ↔ P ≤ Q := by
   classical
   exact ⟨fun ⟨R, hR⟩ => hR ▸ P.le_coarsen R, fun h => ⟨_, coarsen_groupParts h⟩⟩
+
+/-- A product over the partitions that `P` refines is the product over the partitions `R` of the set
+of parts of `P` of the values at the coarsenings of `P` along `R`. -/
+@[to_additive /-- A sum over the partitions that `P` refines is the sum over the partitions `R` of
+the set of parts of `P` of the values at the coarsenings of `P` along `R`. -/]
+theorem prod_filter_le_eq_prod_coarsen [Fintype (Finpartition a)] [DecidableLE (Finpartition a)]
+    {M : Type*} [CommMonoid M] (P : Finpartition a) (φ : Finpartition a → M) :
+    ∏ Q with P ≤ Q, φ Q = ∏ R : Finpartition P.parts, φ (P.coarsen R) := by
+  classical
+  have h : ({Q | P ≤ Q} : Finset (Finpartition a)) = univ.image P.coarsen := by
+    ext Q
+    simp [exists_coarsen_eq_iff]
+  rw [h, prod_image P.coarsen_injective.injOn]
 
 end IsModularLattice
 

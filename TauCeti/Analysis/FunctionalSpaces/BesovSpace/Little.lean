@@ -90,7 +90,7 @@ particular, across the full range `1 ≤ p ≤ ∞`:
   dyadic partial sums, Sobolev embeddings, and higher-regularity Besov closures.
 * `TauCeti.BesovSpace.tendsto_norm_weightedDyadicBlocks_of_mem_littleBesov` and
   `TauCeti.BesovSpace.mem_littleBesov_iff_tendsto_norm_weightedDyadicBlocks`: decay of the blocks
-  of an arbitrary smooth dyadic partition.
+  of an arbitrary smooth dyadic family, which characterizes `b^s_{p,∞}` for a dyadic partition.
 * `TauCeti.BesovSpace.le_norm_sub_of_frequently_le`: if the weighted blocks of `u` are at least
   `c` infinitely often, `u` is at distance at least `c` from every element whose weighted blocks
   vanish at high frequency, in particular from `b^s_{p,∞}`.
@@ -325,13 +325,13 @@ theorem mem_littleBesov_iff_tendsto (hp : p ≠ ∞) {u : BesovSpace F φ s p �
   rw [mem_littleBesov_iff, ← hcoe, and_iff_left_iff_imp]
   exact fun _ j ↦ hdense (u.block j)
 
-/-- **The blocks of any dyadic partition vanish at high frequency on `b^s_{p,∞}`:** for every smooth
-dyadic partition `ψ` and `1 ≤ p ≤ ∞`, `2^{js} ‖ψⱼ(D) u‖_p → 0` for `u ∈ b^s_{p,∞}`. -/
+/-- **The blocks of any dyadic family vanish at high frequency on `b^s_{p,∞}`:** for every smooth
+dyadic family `ψ` and `1 ≤ p ≤ ∞`, `2^{js} ‖ψⱼ(D) u‖_p → 0` for `u ∈ b^s_{p,∞}`. -/
 theorem tendsto_norm_weightedDyadicBlocks_of_mem_littleBesov {ψ : ℕ → E → ℝ}
-    (hψ : IsDyadicPartition ψ) {u : BesovSpace F φ s p ∞} (hu : u ∈ littleBesov F φ s p) :
+    (hψ : IsDyadicFamily ψ) {u : BesovSpace F φ s p ∞} (hu : u ∈ littleBesov F φ s p) :
     Tendsto (fun j ↦ ‖weightedDyadicBlocks hψ u j‖) atTop (𝓝 0) := by
-  refine
-    (tendsto_norm_weightedDyadicBlocks_iff φ.isDyadicPartition_inhomogeneousLittlewoodPaley hψ).1 ?_
+  refine tendsto_norm_weightedDyadicBlocks_of_tendsto
+    φ.isDyadicPartition_inhomogeneousLittlewoodPaley hψ ?_
   simpa only [weightedDyadicBlocks_inhomogeneousLittlewoodPaley, norm_weightedBlocks_apply] using
     tendsto_rpow_mul_norm_block_of_mem_littleBesov hu
 
@@ -339,8 +339,9 @@ theorem tendsto_norm_weightedDyadicBlocks_of_mem_littleBesov {ψ : ℕ → E →
 when `2^{js} ‖ψⱼ(D) u‖_p → 0`, for any smooth dyadic partition `ψ`. -/
 theorem mem_littleBesov_iff_tendsto_norm_weightedDyadicBlocks (hp : p ≠ ∞) {ψ : ℕ → E → ℝ}
     (hψ : IsDyadicPartition ψ) {u : BesovSpace F φ s p ∞} :
-    u ∈ littleBesov F φ s p ↔ Tendsto (fun j ↦ ‖weightedDyadicBlocks hψ u j‖) atTop (𝓝 0) := by
-  refine ⟨tendsto_norm_weightedDyadicBlocks_of_mem_littleBesov hψ, fun h ↦
+    u ∈ littleBesov F φ s p ↔
+      Tendsto (fun j ↦ ‖weightedDyadicBlocks hψ.toIsDyadicFamily u j‖) atTop (𝓝 0) := by
+  refine ⟨tendsto_norm_weightedDyadicBlocks_of_mem_littleBesov hψ.toIsDyadicFamily, fun h ↦
     (mem_littleBesov_iff_tendsto hp).2 ?_⟩
   simpa only [weightedDyadicBlocks_inhomogeneousLittlewoodPaley, norm_weightedBlocks_apply] using
     (tendsto_norm_weightedDyadicBlocks_iff hψ φ.isDyadicPartition_inhomogeneousLittlewoodPaley).1 h

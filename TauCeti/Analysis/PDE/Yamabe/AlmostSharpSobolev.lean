@@ -264,7 +264,7 @@ theorem exists_integral_abs_toLp_rpow_rpow_le_mul_dirichletForm_add_mul_of_lt
   obtain ⟨C, hC⟩ :=
     exists_integral_abs_rpow_rpow_le_mul_integral_mgradient_sq_add_mul_of_lt (I := I) (M := M) hn hK
   refine ⟨C, fun w ↦ SobolevH1.induction_on w (isClosed_le ?_ ?_) fun u ↦ ?_⟩
-  · exact ((SobolevH1.continuous_integral_abs_toLp_rpow hn
+  · exact ((SobolevH1.continuous_integral_abs_toLp_rpow
       (one_le_two.trans (two_lt_criticalExponent hn).le) (criticalExponent_def _).le).rpow_const
         fun _ ↦ Or.inr (div_nonneg zero_le_two (criticalExponent_pos hn).le))
   · exact (continuous_const.mul (SobolevH1.dirichletForm.continuous₂.comp

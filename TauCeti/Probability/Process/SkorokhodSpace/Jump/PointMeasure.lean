@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
+import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.MeasureTheory.Measure.Count.Enumeration
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.Process.OscillationExit
@@ -27,10 +29,13 @@ the jumps against it.
 
 The measure of a measurable set `A` counts the jump times `s` with `(s, x s - x (s-)) ∈ A`
 (`TauCeti.Cadlag.jumpPointMeasure_apply`), and the measure vanishes exactly at the continuous
-paths (`TauCeti.Cadlag.jumpPointMeasure_eq_zero_iff`). Integrals against the measure are sums over
+paths (`TauCeti.Cadlag.jumpPointMeasure_eq_zero_iff`). If `A` contains no point `(s, 0)`, its
+measure is `0` exactly when `(s, x s - x (s-)) ∉ A` for every time `s`
+(`TauCeti.Cadlag.jumpPointMeasure_apply_eq_zero_iff`). Integrals against the measure are sums over
 the jumps (`TauCeti.Cadlag.lintegral_jumpPointMeasure`). Over a window `(a, b]` of times, the sum of
 a function vanishing near `0` is a finite sum
-(`TauCeti.Cadlag.setLIntegral_jumpPointMeasure_Ioc_prod`), so a window holds only finitely many
+(`TauCeti.Cadlag.setLIntegral_jumpPointMeasure_Ioc_prod` and, for functions with values in a Banach
+space, `TauCeti.Cadlag.setIntegral_jumpPointMeasure_Ioc_prod`), so a window holds only finitely many
 jumps with size in a set bounded away from `0`
 (`TauCeti.Cadlag.jumpPointMeasure_Ioc_prod_lt_top`).
 
@@ -124,6 +129,16 @@ theorem lintegral_jumpPointMeasure [TopologicalSpace E] [AddGroup E] [Measurable
     (s := {s | leftLim x s ≠ x s}) fun s hs h ↦ hs ?_
   simp only [h, sub_self, hf0]
 
+/-- The jump point measure does not charge a measurable set `A` which contains no point `(s, 0)` if
+and only if `(s, x s - x (s-)) ∉ A` for every time `s`. -/
+theorem jumpPointMeasure_apply_eq_zero_iff [TopologicalSpace E] [AddGroup E] [MeasurableSpace E]
+    (x : Cadlag E) {A : Set (ℝ≥0 × E)} (hA : MeasurableSet A) (hA0 : ∀ s, (s, 0) ∉ A) :
+    x.jumpPointMeasure A = 0 ↔ ∀ s, (s, x s - leftLim x s) ∉ A := by
+  rw [jumpPointMeasure_apply x hA, ENat.toENNReal_eq_zero, encard_eq_zero,
+    eq_empty_iff_forall_notMem]
+  refine forall_congr' fun s ↦ ⟨fun h hs ↦ h ⟨fun h0 ↦ hA0 s ?_, hs⟩, fun h hs ↦ h hs.2⟩
+  simpa [h0] using hs
+
 /-- A càdlàg path has no jump at time `0`. -/
 @[simp]
 theorem jumpPointMeasure_singleton_zero_prod_univ [TopologicalSpace E] [Sub E] [MeasurableSpace E]
@@ -174,6 +189,38 @@ theorem setLIntegral_jumpPointMeasure_Ioc_prod (x : Cadlag E) {h : E → ℝ≥0
   · refine hfin.subset fun s hs ↦ ?_
     rw [support_indicator] at hs
     exact ⟨hs.1, fun h ↦ hs.2 (ENNReal.coe_eq_zero.2 h)⟩
+
+/-- The integral over a window of a Banach space valued function of the jump size which vanishes
+near `0` is the finite sum of its values at the jumps in the window. -/
+theorem setIntegral_jumpPointMeasure_Ioc_prod {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [CompleteSpace F] (x : Cadlag E) {h : E → F} (hh : StronglyMeasurable h)
+    (h0 : ∀ᶠ r in 𝓝 0, h r = 0) (a b : ℝ≥0) :
+    ∫ p in Ioc a b ×ˢ univ, h p.2 ∂x.jumpPointMeasure =
+      ∑ᶠ s ∈ Ioc a b, h (x s - leftLim x s) := by
+  obtain ⟨ε, hε, hhε⟩ := Metric.eventually_nhds_iff.1 h0
+  have hS : MeasurableSet (Ioc a b ×ˢ (univ : Set E)) := measurableSet_Ioc.prod .univ
+  have hm : StronglyMeasurable ((Ioc a b ×ˢ univ).indicator fun p : ℝ≥0 × E ↦ h p.2) :=
+    (hh.comp_measurable measurable_snd).indicator hS
+  have hint : Integrable ((Ioc a b ×ˢ univ).indicator fun p : ℝ≥0 × E ↦ h p.2)
+      x.jumpPointMeasure := by
+    have hlt := (x.setLIntegral_jumpPointMeasure_Ioc_prod hh.nnNorm.measurable
+      (h0.mono fun r hr ↦ by simp [hr]) a b).trans_lt ENNReal.ofReal_lt_top
+    refine (integrable_indicator_iff hS).2
+      ⟨(hh.comp_measurable measurable_snd).aestronglyMeasurable, ?_⟩
+    simpa only [hasFiniteIntegral_iff_eNorm, eNorm_eq_nnNorm] using hlt
+  have hval (s : ℝ≥0) : (Ioc a b ×ˢ univ).indicator (fun p : ℝ≥0 × E ↦ h p.2)
+      (s, x s - leftLim x s) = (Ioc a b).indicator (fun s ↦ h (x s - leftLim x s)) s := by
+    by_cases hs : s ∈ Ioc a b <;> simp [indicator, hs]
+  rw [← integral_indicator hS, jumpPointMeasure_def, integral_sum_measure
+    (by rwa [jumpPointMeasure_def] at hint)]
+  simp only [integral_dirac' _ _ hm, hval]
+  rw [finsum_mem_def, ← tsum_eq_finsum (L := .unconditional _)]
+  · refine tsum_subtype_eq_of_support_subset
+      (f := (Ioc a b).indicator fun s ↦ h (x s - leftLim x s)) (s := {s | leftLim x s ≠ x s})
+      fun s hs hx ↦ hs ?_
+    simp [indicator, hx, h0.self_of_nhds]
+  · exact (x.isCadlag.finite_Ioc_inter_support_jump hε
+      (fun y hy ↦ hhε (by rwa [dist_zero_right])) a b).subset support_indicator.subset
 
 /-- The number of jumps in a window with size in a set bounded away from `0` is the sum of the
 indicator of the set over the jumps in the window. -/

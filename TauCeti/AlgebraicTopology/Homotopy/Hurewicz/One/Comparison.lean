@@ -120,36 +120,36 @@ lemma simplex₁_eq_topCatSimplex₁ (p : Ω^ (Fin 1) X x) :
   rw [ContinuousMap.comp_apply, toSSetObjEquiv_cubeSimplex_apply]
   exact (toCubeBoundaryPairHom_fst_apply p _).trans (congrArg p (cubePoint_down _))
 
-section Integer
+section Ring
 
-variable {X : Type} [TopologicalSpace X] {x : X}
+variable (k : Type w) [Ring k]
 
-/-- With integer coefficients, the class of the singular `1`-simplex traced by a generalized loop is
-the homology class of the corresponding loop. -/
+/-- With coefficients in a ring `k`, the class of the singular `1`-simplex traced by a generalized
+loop is the homology class of the corresponding loop. -/
 lemma ιHomology₁_hom_one_eq_H₁AddEquivHomology_loopClass (p : Ω^ (Fin 1) X x) :
-    (SSet.ιHomology₁ (ModuleCat.of ℤ ℤ) (pairSSet x) (simplex₁ p)
+    (SSet.ιHomology₁ (ModuleCat.of k k) (pairSSet x) (simplex₁ p)
       (δ_zero_simplex₁_eq_δ_one_simplex₁ p)).hom 1 =
-      HurewiczOne.H₁AddEquivHomology ℤ (TopCat.of X)
-        (HurewiczOne.loopClass ℤ (genLoopEquivOfUnique (Fin 1) p)) := by
+      HurewiczOne.H₁AddEquivHomology k (TopCat.of X)
+        (HurewiczOne.loopClass k (genLoopEquivOfUnique (Fin 1) p)) := by
   rw [SSet.ιHomology₁_def]
   refine (HurewiczOne.H₁AddEquivHomology_loopClass _ _ ?_).symm
   refine (congr($(HomologicalComplex.liftCycles_i
-    ((pairSSet x).chainComplex (ModuleCat.of ℤ ℤ)) ((pairSSet x).ιChainComplex (simplex₁ p)) 0
+    ((pairSSet x).chainComplex (ModuleCat.of k k)) ((pairSSet x).ιChainComplex (simplex₁ p)) 0
       (by simp) _).hom 1)).trans ?_
   exact congrArg (fun s ↦ ((TopCat.toSSet.obj (TopCat.of X)).ιChainComplex
-    (R := ModuleCat.of ℤ ℤ) s).hom 1) (simplex₁_eq_topCatSimplex₁ p)
+    (R := ModuleCat.of k k) s).hom 1) (simplex₁_eq_topCatSimplex₁ p)
 
-/-- With integer coefficients, the Hurewicz class of a generalized loop, evaluated at `1`, is minus
-the homology class of the corresponding loop. -/
+/-- With coefficients in a ring `k`, the Hurewicz class of a generalized loop, evaluated at `1`, is
+minus the homology class of the corresponding loop. -/
 theorem hurewicz_hom_one_eq_neg_loopClass (p : Ω^ (Fin 1) X x) :
-    (hurewicz (ModuleCat.of ℤ ℤ) p).hom 1 =
-      -HurewiczOne.H₁AddEquivHomology ℤ (TopCat.of X)
-        (HurewiczOne.loopClass ℤ (genLoopEquivOfUnique (Fin 1) p)) :=
+    (hurewicz (ModuleCat.of k k) p).hom 1 =
+      -HurewiczOne.H₁AddEquivHomology k (TopCat.of X)
+        (HurewiczOne.loopClass k (genLoopEquivOfUnique (Fin 1) p)) :=
   (congrArg (fun f ↦ ModuleCat.Hom.hom f 1)
-    (hurewicz_eq_neg_ιHomology₁ (ModuleCat.of ℤ ℤ) p)).trans
-      (congrArg Neg.neg (ιHomology₁_hom_one_eq_H₁AddEquivHomology_loopClass p))
+    (hurewicz_eq_neg_ιHomology₁ (ModuleCat.of k k) p)).trans
+      (congrArg Neg.neg (ιHomology₁_hom_one_eq_H₁AddEquivHomology_loopClass k p))
 
-end Integer
+end Ring
 
 end GenLoop
 
@@ -171,7 +171,7 @@ theorem hurewiczHom_hom_one_eq_neg_hurewicz₁ (a : Additive (HomotopyGroup (Fin
   induction a using Quotient.inductionOn with | h p =>
   refine (congrArg (fun f ↦ ModuleCat.Hom.hom f 1)
     ((hurewiczHom_apply _ 0 _).trans (hurewicz_mk _ 0 p))).trans
-      ((GenLoop.hurewicz_hom_one_eq_neg_loopClass p).trans
+      ((GenLoop.hurewicz_hom_one_eq_neg_loopClass ℤ p).trans
         (congrArg (fun h ↦ -H₁AddEquivHomology ℤ _ h) ?_))
   exact (congrArg Multiplicative.toAdd
     (hurewicz₁_mk (X := TopCat.of X) (genLoopEquivOfUnique (Fin 1) p))).symm
