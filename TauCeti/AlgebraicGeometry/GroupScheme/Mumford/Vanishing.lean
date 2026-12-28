@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Kernel
 public import TauCeti.AlgebraicGeometry.Cohomology.Basic
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
-import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.FieldProductTwist
+import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.FieldProduct.Twist
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.LineBundle.NonzeroSections
 
@@ -48,7 +48,7 @@ variable {K : Type u} [Field K] {G : Over (Spec (.of K))} [GrpObj G] [IsProper G
 
 /-- A line bundle in the kernel of the Mumford correspondence of a proper geometrically integral
 group scheme over a field has no nonzero global section unless it is trivial. -/
-theorem eq_zero_of_mem_ker_mumfordClass {L : InvertibleSheaf G.left}
+theorem unitHom_eq_zero_of_mem_ker_mumfordClass_of_ne_one {L : InvertibleSheaf G.left}
     (hL : LineBundleClass.mk L ∈ (mumfordClass G).ker) (hne : LineBundleClass.mk L ≠ 1)
     (s : 𝟙_ G.left.Modules ⟶ L.obj) : s = 0 := by
   by_contra hs
@@ -95,8 +95,8 @@ theorem subsingleton_cohomology_of_mem_ker_mumfordClass {L : InvertibleSheaf G.l
       (eqToIso (InvertibleSheaf.pullback_obj_obj (fst G G).left L) ⊗ᵢ
         eqToIso (InvertibleSheaf.pullback_obj_obj (snd G G).left L))
   have hN (φ : 𝟙_ G.left.Modules ⟶ ((snd G G).left.higherDirectImage n).obj N) : φ = 0 := by
-    have h := H.eq_zero_of_hom_higherDirectImage_tensor L.obj E
-      (eq_zero_of_mem_ker_mumfordClass hL hne) n
+    have h := H.hom_higherDirectImage_tensor_eq_zero_of_forall_hom_eq_zero L.obj E
+      (unitHom_eq_zero_of_mem_ker_mumfordClass_of_ne_one hL hne) n
       (φ ≫ ((snd G G).left.higherDirectImage n).map e'.hom)
     exact (Preadditive.IsIso.comp_right_eq_zero _ _).mp h
   have : IsProper (snd G G).left := MorphismProperty.of_isPullback H ‹_›

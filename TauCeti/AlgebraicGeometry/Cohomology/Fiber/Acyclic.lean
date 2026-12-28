@@ -126,17 +126,6 @@ variable {X S : Scheme.{u}} (f : X ⟶ S) [IsProper f] [IsLocallyNoetherian S] (
       Module.compHom _ (f.stalkMap x).hom
     Module.Flat (S.presheaf.stalk (f x)) (M.presheaf.stalk x))
 
-omit [IsProper f] [IsLocallyNoetherian S] [M.IsFinitePresentation] in
-/-- Cohomology over the inverse image of an open is the cohomology of the pullback. -/
-private lemma subsingleton_cohomologyOn_preimage_iff (U : S.Opens) (n : ℕ) :
-    Subsingleton (cohomologyOn M n (f ⁻¹ᵁ U)) ↔
-      Subsingleton (Cohomology ((Scheme.Modules.pullback (f ⁻¹ᵁ U).ι).obj M) n) := by
-  have e := cohomologyOnOpensRangeIso (f ⁻¹ᵁ U).ι M n
-  rw [Scheme.Opens.opensRange_ι] at e
-  exact e.addCommGroupIsoToAddEquiv.toEquiv.subsingleton_congr.trans
-    (subsingleton_cohomology_congr
-      ((Scheme.Modules.restrictFunctorIsoPullback (f ⁻¹ᵁ U).ι).app M) n)
-
 /-- Let `f` be proper to a locally Noetherian scheme and `M` a coherent sheaf flat over the affine
 open `U` of the base. If the degree `n` cohomology of `M` vanishes on the fibres over `U`, then
 `Hⁿ(f⁻¹ U, M) = 0`. -/
@@ -147,7 +136,7 @@ theorem subsingleton_cohomologyOn_preimage_of_isAffineOpen {U : S.Opens} (hU : I
       Module.Flat (S.presheaf.stalk (f x)) (M.presheaf.stalk x)) (n : ℕ)
     (h : ∀ s ∈ U, Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj M) n)) :
     Subsingleton (cohomologyOn M n (f ⁻¹ᵁ U)) := by
-  rw [subsingleton_cohomologyOn_preimage_iff]
+  rw [Scheme.Modules.subsingleton_cohomologyOn_iff]
   exact f.subsingleton_cohomology_pullback_preimage_of_isAffineOpen M hU hM n h
 
 /-- Let `f` be proper to a locally Noetherian scheme and `M` a coherent sheaf flat over the affine
@@ -168,7 +157,7 @@ theorem subsingleton_cohomology_fiber_of_isAffineOpen {U : S.Opens} (hU : IsAffi
   have : p.asIdeal.IsPrime := p.isPrime
   exact (f.subsingleton_cohomology_fiber_iff_subsingleton_cohomology_pullback_residueField
     M hU n p.asIdeal).mpr (subsingleton_cohomology_fiber_of_forall_subsingleton_cohomology _ hN
-      (fun n ↦ (f.subsingleton_cohomologyOn_preimage_iff M U n).mp (h n)) p.asIdeal n)
+      (fun n ↦ (Scheme.Modules.subsingleton_cohomologyOn_iff M (f ⁻¹ᵁ U) n).mp (h n)) p.asIdeal n)
 
 /-- Let `f` be proper to a locally Noetherian scheme and `M` a coherent sheaf flat over the
 quasi-compact open `W` of the base. If all the cohomology of `M` vanishes on the fibres over `W`,
@@ -288,18 +277,3 @@ theorem subsingleton_cohomology_fiber_of_finite [JacobsonSpace S]
   · exact key s hs n
 
 end AlgebraicGeometry.Scheme.Hom
-
-/-- **Fibre cohomology at a field-valued point.** Let `Y` be the base change of a quasi-compact
-quasi-separated morphism `f` along `b : Spec K ⟶ S`, for a field `K`. For a quasi-coherent sheaf `M`
-on `X`, the cohomology of `M` vanishes on the fibre of `f` over the image of `b` if and only if the
-cohomology of the pullback of `M` to `Y` vanishes. -/
-theorem CategoryTheory.IsPullback.subsingleton_cohomology_fiber_iff_of_field
-    {X Y S : Scheme.{u}} {K : Type u} [Field K] {f : X ⟶ S} [QuasiCompact f] [QuasiSeparated f]
-    {g : Y ⟶ X}
-    {q : Y ⟶ Spec (.of K)} {b : Spec (.of K) ⟶ S} (H : IsPullback g q f b) (M : X.Modules)
-    [M.IsQuasicoherent] (n : ℕ) (x : Spec (.of K)) :
-    Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι (b x))).obj M) n) ↔
-      Subsingleton (Cohomology ((Scheme.Modules.pullback g).obj M) n) := by
-  let : Y.Over (Spec (.of K)) := ⟨q⟩
-  exact (H.subsingleton_cohomology_fiber_baseChange_iff M n x).symm.trans
-    (Scheme.Modules.subsingleton_cohomology_fiber_iff_of_field (K := K) _ x n)

@@ -28,7 +28,6 @@ import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Slice
 
 /-!
