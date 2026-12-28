@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Complex.Trigonometric
 public import TauCeti.Statistics.Bayes.Leapfrog.Error
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.Geometry.Symplectic.Hamiltonian.Oscillator.Basic
 

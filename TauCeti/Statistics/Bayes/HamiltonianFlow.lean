@@ -208,8 +208,8 @@ theorem lipschitzWith_fst_of_hamiltonian_le {γ : ℝ → E × E} {V : ℝ≥0}
   exact norm_snd_le_of_hamiltonian_le (hm _) V.coe_nonneg
     ((hamiltonian_eq_of_hasDerivAt hγ hU t).trans_le hV)
 
-/-- Along a solution of energy at most `m + V ^ 2 / 2` the second derivative
-`-(g' q) p` of the momentum is Lipschitz in time, if the gradient `g` of the potential is
+/-- Let `m ≤ U q` for every `q`. Along a solution of energy at most `m + V ^ 2 / 2` the second
+derivative `-(g' q) p` of the momentum is Lipschitz in time, if the gradient `g` of the potential is
 `L`-Lipschitz and has an `M`-Lipschitz derivative `g'`. -/
 theorem lipschitzWith_neg_apply_snd_of_hamiltonian_le {γ : ℝ → E × E} {g' : E → E →L[ℝ] E}
     {M V : ℝ≥0}

@@ -51,56 +51,6 @@ open scoped NNReal
 
 namespace TauCeti
 
-section Stability
-
-variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {g : E → E} {L : ℝ≥0}
-
-/-- **Stability of the leapfrog step**, the position part: if `g` is `L`-Lipschitz, one step
-increases the distance of the positions to at most `(1 + L * h ^ 2 / 2) * a + |h| * b`, where `a`
-and `b` are the distances of the positions and of the momenta before it. -/
-theorem _root_.LipschitzWith.norm_fst_leapfrogStep_sub_le (hg : LipschitzWith L g) (h : ℝ)
-    (z w : E × E) :
-    ‖(leapfrogStep g h z).1 - (leapfrogStep g h w).1‖ ≤
-      (1 + L * h ^ 2 / 2) * ‖z.1 - w.1‖ + |h| * ‖z.2 - w.2‖ := by
-  have hsplit : (leapfrogStep g h z).1 - (leapfrogStep g h w).1 =
-      (z.1 - w.1) + h • (z.2 - w.2) - (h ^ 2 / 2) • (g z.1 - g w.1) := by
-    simp only [leapfrogStep_apply]
-    module
-  rw [hsplit]
-  calc _ ≤ ‖z.1 - w.1‖ + |h| * ‖z.2 - w.2‖ + h ^ 2 / 2 * (L * ‖z.1 - w.1‖) := by
-        refine (norm_sub_le _ _).trans (add_le_add ((norm_add_le _ _).trans_eq ?_) ?_)
-        · rw [norm_smul, Real.norm_eq_abs]
-        · rw [norm_smul, Real.norm_of_nonneg (by positivity)]
-          gcongr
-          exact hg.norm_sub_le _ _
-    _ = _ := by ring
-
-/-- **Stability of the leapfrog step**, the momentum part: if `g` is `L`-Lipschitz, one step
-increases the distance of the momenta to at most
-`L * |h| * (1 + L * h ^ 2 / 4) * a + (1 + L * h ^ 2 / 2) * b`, where `a` and `b` are the distances
-of the positions and of the momenta before it. -/
-theorem _root_.LipschitzWith.norm_snd_leapfrogStep_sub_le (hg : LipschitzWith L g) (h : ℝ)
-    (z w : E × E) :
-    ‖(leapfrogStep g h z).2 - (leapfrogStep g h w).2‖ ≤
-      L * |h| * (1 + L * h ^ 2 / 4) * ‖z.1 - w.1‖ + (1 + L * h ^ 2 / 2) * ‖z.2 - w.2‖ := by
-  have hsplit : (leapfrogStep g h z).2 - (leapfrogStep g h w).2 =
-      (z.2 - w.2) - ((h / 2) • (g z.1 - g w.1) +
-        (h / 2) • (g (leapfrogStep g h z).1 - g (leapfrogStep g h w).1)) := by
-    simp only [leapfrogStep_apply]
-    module
-  have hhalf : ‖h / 2‖ = |h| / 2 := by rw [Real.norm_eq_abs, abs_div, abs_two]
-  rw [hsplit]
-  calc _ ≤ ‖z.2 - w.2‖ + (|h| / 2 * (L * ‖z.1 - w.1‖) + |h| / 2 *
-        (L * ((1 + L * h ^ 2 / 2) * ‖z.1 - w.1‖ + |h| * ‖z.2 - w.2‖))) := by
-        refine (norm_sub_le _ _).trans (add_le_add_right ((norm_add_le _ _).trans ?_) _)
-        rw [norm_smul, norm_smul, hhalf]
-        gcongr
-        · exact hg.norm_sub_le _ _
-        · exact (hg.norm_sub_le _ _).trans (by gcongr; exact hg.norm_fst_leapfrogStep_sub_le h z w)
-    _ = _ := by linear_combination L * ‖z.2 - w.2‖ / 2 * sq_abs h
-
-end Stability
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {U : E → ℝ} {g : E → E}
   {L : ℝ≥0} {m : ℝ}
 
