@@ -23,7 +23,7 @@ public section
 
 namespace TauCeti.AdicSpace
 
-open Huber
+open _root_.CategoryTheory Huber
 
 /-- The affinoid adic space `Spa(K, K°)` of a complete nontrivially normed ultrametric field, with
 the closed unit ball as its ring of integral elements. -/
@@ -32,5 +32,17 @@ noncomputable abbrev ofNormedField (K : Type*) [NontriviallyNormedField K] [IsUl
   ofPair (Pair.powerBounded K)
     (isSheafyForEveryPresentation_of_isStronglyNoetherian
       (Pair.powerBounded K).isRingOfIntegralElements)
+
+universe u
+
+variable {L Ω E : Type u}
+  [NontriviallyNormedField L] [IsUltrametricDist L] [CompleteSpace L]
+  [NontriviallyNormedField Ω] [IsUltrametricDist Ω] [CompleteSpace Ω]
+  [NontriviallyNormedField E] [IsUltrametricDist E] [CompleteSpace E]
+
+/-- A map between adic spectra of fields detects equality of maps to a field spectrum. -/
+theorem ofNormedField_comp_right_inj (v : ofNormedField Ω ⟶ ofNormedField E)
+    {f g : ofNormedField E ⟶ ofNormedField L} : v ≫ f = v ≫ g ↔ f = g := by
+  exact ofPair_comp_right_inj v (ofPairHomEquiv _ _ v).toRingHom.injective
 
 end TauCeti.AdicSpace

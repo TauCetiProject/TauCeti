@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Quotient.Affine
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
-import TauCeti.RingTheory.Invariant.Normal
+import TauCeti.RingTheory.Invariant.Normal.Basic
 import TauCeti.RingTheory.Localization.Reduced
 
 /-!

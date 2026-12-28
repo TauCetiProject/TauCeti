@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Map
+import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
@@ -60,6 +61,10 @@ spaces `[X₀, X₁]_θ` (`TauCeti.CompatibleCouple.ComplexMethodSpace`), define
 * `ComplexMethodSpace.mapEquiv`: isomorphisms of the endpoints that, as do their inverses, agree on
   the intersections induce an isomorphism of the complex interpolation spaces, isometric when the
   endpoint isomorphisms are (`ComplexMethodSpace.norm_mapEquiv`).
+* Every element of `[X₀, X₁]_θ` lies in the closure of `X₀` in the sum space
+  (`ComplexMethodSpace.toSum_mem_closure_range_fstToSum`), without completeness of the endpoints.
+  The statement for `X₁` follows by symmetry
+  (`ComplexMethodSpace.toSum_mem_closure_range_sndToSum`).
 
 ## References
 
@@ -787,6 +792,42 @@ theorem norm_mapEquiv (h₀ : ∀ x, ‖e₀ x‖ = ‖x‖) (h₁ : ∀ x, ‖e
 end ComplexMethodSpace
 
 end Equiv
+
+namespace ComplexMethodSpace
+
+/-- Every element of `[X₀, X₁]_θ` lies in the closure of `X₀` in the sum space `X₀ + X₁`. For
+complete endpoints even the intersection `X₀ ∩ X₁` is dense in `[X₀, X₁]_θ`
+(`ComplexMethodSpace.denseRange_ofInter`); this statement needs no completeness. -/
+theorem toSum_mem_closure_range_fstToSum {θ : ℝ} (u : C.ComplexMethodSpace θ) :
+    toSum u ∈ closure (Set.range C.fstToSum) := by
+  rw [← ContinuousLinearMap.coe_coe C.fstToSum, ← LinearMap.coe_range,
+    ← Submodule.topologicalClosure_coe, SetLike.mem_coe,
+    Submodule.mem_topologicalClosure_iff_forall_dual_eq_zero]
+  -- A functional `f` that vanishes on `X₀` maps `(X₀, X₁)` to the couple `(0, ℂ)`, whose
+  -- interpolation spaces are zero.
+  intro f hf
+  have hf₀ (x : X₀) : f (C.fstToSum x) = 0 := hf _ ⟨x, rfl⟩
+  let D : CompatibleCouple ℂ PUnit.{1} ℂ ℂ :=
+    ⟨0, .id ℂ ℂ, Function.injective_of_subsingleton _, Function.injective_id⟩
+  have h (x : C.inter) : D.fstToSum ((0 : X₀ →L[ℂ] PUnit.{1}) (C.interFst x)) =
+      D.sndToSum ((f.comp C.sndToSum) (C.interSnd x)) := by
+    have hx : (f.comp C.sndToSum) (C.interSnd x) = 0 :=
+      (congrArg f (C.fstToSum_interFst x)).symm.trans (hf₀ _)
+    exact (map_zero D.fstToSum).trans ((congrArg D.sndToSum hx).trans (map_zero _)).symm
+  -- The induced map of the sum spaces is `D.sndToSum ∘ f`.
+  have hfst : (D.sndToSum.comp f).comp C.fstToSum = D.fstToSum.comp (0 : X₀ →L[ℂ] PUnit.{1}) :=
+    ContinuousLinearMap.ext fun x ↦ (congrArg D.sndToSum (hf₀ x)).trans
+      ((map_zero D.sndToSum).trans (map_zero D.fstToSum).symm)
+  have hlift := C.sumLift_unique (D.fstToSum.comp (0 : X₀ →L[ℂ] PUnit.{1}))
+    (D.sndToSum.comp (f.comp C.sndToSum)) h hfst (ContinuousLinearMap.comp_assoc _ _ _)
+  have hD := subsingleton_of_subsingleton_fst (C := D) θ
+  have hu : D.sndToSum (f (toSum u)) = 0 :=
+    calc D.sndToSum (f (toSum u)) = toSum (map θ 0 (f.comp C.sndToSum) h u) :=
+          (DFunLike.congr_fun hlift (toSum u)).trans (toSum_map _ _ h u).symm
+      _ = 0 := by rw [Subsingleton.elim (map θ 0 (f.comp C.sndToSum) h u) 0, map_zero]
+  exact D.sndToSum_injective (hu.trans (map_zero _).symm)
+
+end ComplexMethodSpace
 
 end CompatibleCouple
 
