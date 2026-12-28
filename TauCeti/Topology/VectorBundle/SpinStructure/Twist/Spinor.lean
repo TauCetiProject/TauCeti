@@ -65,6 +65,8 @@ they form the tensor product vector bundles of `TauCeti.Topology.VectorBundle.Te
   `TauCeti.SpinCStructure.halfSpinorBundleTwistEquiv_mk`: the formulas in frames, and
   `TauCeti.SpinCStructure.determinantLineTwistEquiv_symm_tmul`,
   `TauCeti.SpinCStructure.halfSpinorBundleTwistEquiv_symm_tmul` for their inverses.
+* `TauCeti.SpinCStructure.inner_halfSpinorBundleTwistEquiv_symm_tmul`: the Hermitian product
+  of pure tensors is `⟪φ ⊗ e, φ' ⊗ e'⟫ = ⟪φ, φ'⟫ ⟪e, e'⟫`.
 * `TauCeti.SpinCStructure.norm_halfSpinorBundleTwistEquiv_symm_tmul`: the comparison of
   half-spinor bundles is isometric on pure tensors, `‖φ ⊗ e‖ = ‖φ‖ ‖e‖`.
 * `TauCeti.SpinCStructure.continuous_determinantLineTwistEquiv`,
@@ -88,7 +90,7 @@ public section
 noncomputable section
 
 open Bundle MulOpposite CliffordAlgebra TauCeti.PrincipalBundle
-open scoped TensorProduct TauCeti.ModuleTopology
+open scoped InnerProductSpace TensorProduct TauCeti.ModuleTopology
 
 namespace TauCeti
 
@@ -428,6 +430,24 @@ theorem halfSpinorBundleTwistEquiv_symm_tmul (s : SpinCStructure F V 4) {x : X} 
   -- `[q, a] = a [q, 1]`.
   rw [AssociatedBundle.mk_smul_scalar, TensorProduct.smul_tmul,
     ← AssociatedBundle.mk_eq_smul_mk_one]
+
+/-- **The Hermitian product of pure tensors in the half-spinor bundle of a twist**: under
+`W^ε(s.twist Q)_x ≃ W^ε(s)_x ⊗ E_x`, `⟪φ ⊗ e, φ' ⊗ e'⟫ = ⟪φ, φ'⟫ ⟪e, e'⟫`. -/
+theorem inner_halfSpinorBundleTwistEquiv_symm_tmul (s : SpinCStructure F V 4) {x : X}
+    (φ φ' : s.halfSpinorBundle o hqf b ρ hρ ε x) (e e' : AssociatedBundle Circle Q ℂ x) :
+    ⟪(s.halfSpinorBundleTwistEquiv Q o hqf b ρ hρ ε x).symm (φ ⊗ₜ[ℂ] e),
+      (s.halfSpinorBundleTwistEquiv Q o hqf b ρ hρ ε x).symm (φ' ⊗ₜ[ℂ] e')⟫_ℂ =
+      ⟪φ, φ'⟫_ℂ * ⟪e, e'⟫_ℂ := by
+  obtain ⟨p, φ, rfl⟩ := AssociatedBundle.exists_mk φ
+  obtain ⟨q, a, rfl⟩ := AssociatedBundle.exists_mk e
+  obtain ⟨φ', rfl⟩ := (AssociatedBundle.mk_bijective p).2 φ'
+  obtain ⟨a', rfl⟩ := (AssociatedBundle.mk_bijective q).2 e'
+  rw [halfSpinorBundleTwistEquiv_symm_tmul, halfSpinorBundleTwistEquiv_symm_tmul]
+  -- The half-spinor bundles are associated bundles, whose frames are isometries.
+  refine (AssociatedBundle.inner_mk (G := SpinC₄) _ (a • φ) (a' • φ')).trans ?_
+  rw [inner_smul_left, inner_smul_right, ← mul_assoc, mul_comm, ← RCLike.inner_apply']
+  exact congrArg₂ (· * ·) (AssociatedBundle.inner_mk _ _ _).symm
+    (AssociatedBundle.inner_mk _ _ _).symm
 
 /-- **The comparison of half-spinor bundles is isometric on pure tensors**: under
 `W^ε(s.twist Q)_x ≃ W^ε(s)_x ⊗ E_x`, `‖φ ⊗ e‖ = ‖φ‖ ‖e‖`. -/
