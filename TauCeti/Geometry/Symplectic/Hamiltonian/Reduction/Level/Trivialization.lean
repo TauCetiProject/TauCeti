@@ -8,11 +8,11 @@ module
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.GroupLieAlgebra
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
-import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Slice
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.Topology.Algebra.GroupAction.Prod
 
 /-!
 # Trivializations of the levels of a moment map
@@ -143,22 +143,21 @@ theorem stabilizer_apply (hΘ : IsLevelTrivialization J I' μ b U Θ) (p : P) (u
 fixed `u` it is the identification of `P / G` with the reduced space at `u`. -/
 def orbitRelQuotientMap (hΘ : IsLevelTrivialization J I' μ b U Θ)
     (z : MulAction.orbitRel.Quotient G P × U) : MulAction.orbitRel.Quotient G M :=
-  MulActionHom.orbitRelQuotientMap (σ := @id G) ⟨fun p ↦ Θ (p, z.2), fun g p ↦ hΘ.map_smul g p z.2⟩
-    z.1
+  MulAction.orbitRelQuotientMapOfProd Θ hΘ.map_smul z
 
 /-- The induced map sends `([p], u)` to `[Θ (p, u)]`. -/
 @[simp]
 theorem orbitRelQuotientMap_mk (hΘ : IsLevelTrivialization J I' μ b U Θ) (p : P) (u : U) :
     hΘ.orbitRelQuotientMap (Quotient.mk (MulAction.orbitRel G P) p, u) =
       Quotient.mk (MulAction.orbitRel G M) (Θ (p, u)) :=
-  MulActionHom.orbitRelQuotientMap_mk _ p
+  MulAction.orbitRelQuotientMapOfProd_mk hΘ.map_smul p u
 
 /-- The induced map on orbit spaces is onto the orbits over `U`. -/
 theorem range_orbitRelQuotientMap (hΘ : IsLevelTrivialization J I' μ b U Θ) :
     range hΘ.orbitRelQuotientMap =
       Quotient.mk (MulAction.orbitRel G M) '' {x | (fun i ↦ μ x (b i)) ∈ U} := by
-  rw [← hΘ.range_eq, ← range_comp, ← (Quotient.mk_surjective.prodMap surjective_id).range_comp]
-  exact congrArg range (funext fun z ↦ hΘ.orbitRelQuotientMap_mk z.1 z.2)
+  rw [← hΘ.range_eq]
+  exact MulAction.range_orbitRelQuotientMapOfProd hΘ.map_smul
 
 /-- **The reduced spaces over `U` form a trivial family.** If `μ` is continuous, the map
 `(P / G) × U → M / G` induced by a level trivialization is an open embedding. With
@@ -167,33 +166,9 @@ theorem range_orbitRelQuotientMap (hΘ : IsLevelTrivialization J I' μ b U Θ) :
 free. -/
 theorem isOpenEmbedding_orbitRelQuotientMap [ContinuousConstSMul G M]
     (hΘ : IsLevelTrivialization J I' μ b U Θ) (hμ : Continuous fun x i ↦ μ x (b i)) :
-    Topology.IsOpenEmbedding hΘ.orbitRelQuotientMap := by
-  have hΘe := hΘ.isSmoothEmbedding.isEmbedding
-  have hΘo : Topology.IsOpenEmbedding Θ := ⟨hΘe, hΘ.range_eq ▸ U.isOpen.preimage hμ⟩
-  obtain _ | ⟨⟨u₀⟩⟩ := isEmpty_or_nonempty U
-  · exact .of_isEmpty _
-  -- The action on `P` is by homeomorphisms, as `P` embeds equivariantly into `M`.
-  have : ContinuousConstSMul G P :=
-    (hΘe.comp (isEmbedding_prodMkLeft u₀)).isInducing.continuousConstSMul id
-      fun {g p} ↦ hΘ.map_smul g p u₀
-  -- `π` is the projection `P × U → (P / G) × U`, and `[Θ] ∘ π` is `Θ` followed by `M → M / G`.
-  have hπ : IsOpenQuotientMap
-      (Prod.map (Quotient.mk (MulAction.orbitRel G P)) id : P × U → _ × U) :=
-    MulAction.isOpenQuotientMap_quotientMk.prodMap .id
-  have hcomp : hΘ.orbitRelQuotientMap ∘ Prod.map (Quotient.mk (MulAction.orbitRel G P)) id =
-      Quotient.mk (MulAction.orbitRel G M) ∘ Θ := funext fun z ↦ hΘ.orbitRelQuotientMap_mk z.1 z.2
-  refine .of_continuous_injective_isOpenMap ?_ ?_ ?_
-  · exact hπ.isQuotientMap.continuous_iff.2
-      (hcomp ▸ continuous_quotient_mk'.comp hΘe.continuous)
-  · rintro ⟨q, u⟩ ⟨q', v⟩ h
-    obtain ⟨p, rfl⟩ := Quotient.mk_surjective q
-    obtain ⟨p', rfl⟩ := Quotient.mk_surjective q'
-    rw [orbitRelQuotientMap_mk, orbitRelQuotientMap_mk] at h
-    obtain ⟨g, hg⟩ : ∃ g : G, g • Θ (p', v) = Θ (p, u) := Quotient.exact h
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (hΘe.injective ((hΘ.map_smul g p' v).trans hg))
-    exact congrArg (·, v) (Quotient.sound ⟨g, rfl⟩)
-  · exact IsOpenMap.of_comp hπ.continuous hπ.surjective
-      (hcomp ▸ (isOpenMap_quotient_mk'_mul (Γ := G) (T := M)).comp hΘo.isOpenMap)
+    Topology.IsOpenEmbedding hΘ.orbitRelQuotientMap :=
+  MulAction.isOpenEmbedding_orbitRelQuotientMapOfProd hΘ.map_smul
+    ⟨hΘ.isSmoothEmbedding.isEmbedding, hΘ.range_eq ▸ U.isOpen.preimage hμ⟩
 
 variable [IsManifold I' ∞ P] [J.Boundaryless] [I'.Boundaryless] [FiniteDimensional ℝ F]
   [IsManifold J ∞ M]
