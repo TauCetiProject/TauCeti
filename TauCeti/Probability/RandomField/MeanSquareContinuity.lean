@@ -10,6 +10,7 @@ public import Mathlib.Probability.Moments.Covariance
 public import TauCeti.Probability.RandomField.CanonicalDist
 public import TauCeti.Probability.RandomField.Stationary
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 /-!
@@ -55,6 +56,9 @@ continuous at `0`; and then `C`, being positive definite, is continuous everywhe
 * `TauCeti.IsSecondOrderStationary.isMeanSquareContinuous_iff`: the stationary case in full, with
   the mean square `E (Z x − Z y)² = 2 (C(0) − C(x − y))` of the increments, the criterion, and the
   continuity of `C` everywhere once it is continuous at `0`.
+* `TauCeti.IsMeanSquareContinuous.continuous_covariance_of_const_mean`: for a constant-mean
+  second-order field, mean-square continuity implies continuity of covariance with a fixed
+  observation over any measure.
 * `TauCeti.IsMeanSquareContinuous.continuous_stationaryCov`: the stationary covariance of a
   mean-square continuous second-order stationary field is continuous, over any measure.
 
@@ -197,40 +201,36 @@ theorem IsSecondOrderStationary.isMeanSquareContinuous_iff [IsFiniteMeasure P]
 
 end Stationary
 
+/-- For a mean-square continuous second-order field of constant mean, the covariance with
+a fixed observation is continuous over any measure. -/
+theorem IsMeanSquareContinuous.continuous_covariance_of_const_mean
+    (h : IsMeanSquareContinuous Z P) (hZ : IsSecondOrderField Z P) (s : T)
+    (hmean : ∀ t, P[Z t] = P[Z s]) : Continuous fun t ↦ cov[Z t, Z s; P] := by
+  have hc := hZ.isMeanSquareContinuous_iff_continuous_toLp.1 h
+  by_cases hP : IsFiniteMeasure P
+  · let m : Lp ℝ 2 P := (memLp_const P[Z s]).toLp _
+    have hcov (t : T) : cov[Z t, Z s; P] =
+        inner ℝ ((hZ.memLp t).toLp _ - m) ((hZ.memLp s).toLp _ - m) := by
+      rw [← inner_toLp_sub_integral (hZ.memLp t) (hZ.memLp s), hmean t]
+      rfl
+    simp_rw [hcov]
+    exact (hc.sub continuous_const).inner continuous_const
+  by_cases hm : P[Z s] = 0
+  · simp_rw [← MemLp.inner_toLp_eq_covariance_of_integral_eq_zero (hZ.memLp _)
+      (hZ.memLp s) ((hmean _).trans hm) hm]
+    exact hc.inner continuous_const
+  · have hzero (t : T) : cov[Z t, Z s; P] = 0 :=
+      covariance_eq_zero_of_not_isFiniteMeasure hP (by rw [hmean]; exact hm) hm
+    simp_rw [hzero]
+    exact continuous_const
+
 /-- The stationary covariance `C(h) = cov(Z h, Z 0)` of a mean-square continuous second-order
 stationary field is continuous. The measure is arbitrary, and the topology on the index group
 need not be compatible with the group structure. -/
 theorem IsMeanSquareContinuous.continuous_stationaryCov {G : Type*} [AddCommGroup G]
     [TopologicalSpace G] {Z : G → Ω → ℝ} (h : IsMeanSquareContinuous Z P)
     (hZ : IsSecondOrderStationary Z P) : Continuous (stationaryCov Z P) := by
-  have hL := hZ.isSecondOrderField
-  set m := P[Z 0]
-  have hmean (t : G) : P[Z t] = m := hZ.integral_eq t 0
-  by_cases hP : IsFiniteMeasure P ∨ m = 0
-  · -- `C(t)` is the `L²(P)` inner product of `Z t` and `Z 0 - m`, up to a constant.
-    have hc : MemLp (fun ω ↦ Z 0 ω - m) 2 P := by
-      rcases hP with hP | hm
-      · exact (hL.memLp 0).sub (memLp_const m)
-      · simpa [hm] using hL.memLp 0
-    have hcov (t : G) : stationaryCov Z P t =
-        inner ℝ ((hL.memLp t).toLp (Z t)) (hc.toLp _) - ∫ ω, m * (Z 0 ω - m) ∂P := by
-      have hi : Integrable (fun ω ↦ m * (Z 0 ω - m)) P := by
-        rcases hP with hP | hm
-        · exact (hc.integrable one_le_two).const_mul m
-        · simp [hm]
-      have hint : Integrable (fun ω ↦ Z t ω * (Z 0 ω - m)) P := (hL.memLp t).integrable_mul hc
-      rw [L2.toLp_inner_of_ae_eq (hL.memLp t) hc.coeFn_toLp]
-      simp only [Real.inner_apply]
-      rw [← integral_sub hint hi, stationaryCov_def, covariance, hmean]
-      simp only [sub_mul, m]
-    simp_rw [funext hcov]
-    exact ((hL.isMeanSquareContinuous_iff_continuous_toLp.1 h).inner continuous_const).sub
-      continuous_const
-  · -- Over an infinite measure, all covariances of a field of nonzero mean vanish.
-    push Not at hP
-    have hzero (t : G) : stationaryCov Z P t = 0 := by
-      rw [stationaryCov_def, covariance_eq_zero_of_not_isFiniteMeasure hP.1
-        (by rw [hmean]; exact hP.2) hP.2]
-    simpa only [funext hzero] using continuous_const
+  rw [funext (stationaryCov_def (Z := Z) (P := P))]
+  exact h.continuous_covariance_of_const_mean hZ.isSecondOrderField 0 (fun t ↦ hZ.integral_eq t 0)
 
 end TauCeti

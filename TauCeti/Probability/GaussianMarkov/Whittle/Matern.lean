@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.GaussianMarkov.Whittle
+public import TauCeti.Probability.GaussianMarkov.Whittle.Basic
 public import TauCeti.Probability.RandomField.MaternSpectral
 public import TauCeti.Probability.RandomField.Spectral.Measure
+import TauCeti.Analysis.Bochner.CharFun.Basic
 
 /-!
 # Stationary solutions of Whittle's equation are Matérn fields
@@ -27,7 +28,7 @@ covariance. The dimension `d` may be `0`.
 ## Main results
 
 * `TauCeti.Probability.whittleVariance_pos`, `TauCeti.Probability.whittleVariance_zero_left`: the
-  marginal variance is positive for `ν, κ > 0`, and `κ^{-2ν}` in dimension `0` when `ν` is not a
+  marginal variance is positive for `ν, κ > 0`, and `(κ^{2ν})⁻¹` in dimension `0` when `ν` is not a
   nonpositive integer.
 * `TauCeti.Probability.whittleDensity_eq_whittleVariance_mul`: the Whittle density is `σ²` times
   the Matérn spectral density of scale `1/κ`, and
@@ -82,7 +83,7 @@ theorem whittleVariance_pos (d : ℕ) (hν : 0 < ν) (hκ : 0 < κ) : 0 < whittl
   rw [whittleVariance_def]
   positivity
 
-/-- In dimension `0` the marginal variance is `κ^{-2ν}`, for `ν` not a nonpositive integer. -/
+/-- In dimension `0` the marginal variance is `(κ^{2ν})⁻¹`, for `ν` not a nonpositive integer. -/
 @[simp]
 theorem whittleVariance_zero_left (hν : ∀ m : ℕ, ν ≠ -m) (κ : ℝ) :
     whittleVariance 0 ν κ = (κ ^ (2 * ν))⁻¹ := by
@@ -140,9 +141,9 @@ with density `whittleDensity d ν κ` is `h ↦ σ² φ_{ν,1/κ}(‖h‖)` with
 theorem charFun_whittleMeasure (hν : 0 < ν) (hκ : 0 < κ) (h : EuclideanSpace ℝ (Fin d)) :
     charFun (volume.withDensity fun k ↦ ENNReal.ofReal (whittleDensity d ν κ k)) h =
       ((whittleVariance d ν κ * maternCorrelation ν (1 / κ) ‖h‖ : ℝ) : ℂ) := by
-  rw [withDensity_whittleDensity_eq_smul hν hκ, charFun_apply, integral_smul_measure,
-    ← charFun_apply, charFun_maternSpectralMeasure hν (one_div_pos.2 hκ),
-    ENNReal.toReal_ofReal (whittleVariance_pos d hν hκ).le, Complex.real_smul, Complex.ofReal_mul]
+  rw [withDensity_whittleDensity_eq_smul hν hκ, charFun_smul_measure,
+    ENNReal.toReal_ofReal (whittleVariance_pos d hν hκ).le,
+    charFun_maternSpectralMeasure hν (one_div_pos.2 hκ), Complex.ofReal_mul]
 
 /-- **Scaling the solution divides the variance**: for `ν, κ > 0`, if `τ² F`, the spectral measure
 of `τ x` for a stationary field `x` with spectral measure `F`, solves Whittle's equation in spectral
@@ -153,8 +154,8 @@ theorem IsWhittleSpectral.charFun_eq (hν : 0 < ν) (hκ : 0 < κ) {τ : ℝ}
     charFun F h = ((whittleVariance d ν κ / τ ^ 2 * maternCorrelation ν (1 / κ) ‖h‖ : ℝ) : ℂ) := by
   have hc (x : EuclideanSpace ℝ (Fin d)) : ((τ ^ 2 : ℝ) : ℂ) * charFun F x =
       ((whittleVariance d ν κ * maternCorrelation ν (1 / κ) ‖x‖ : ℝ) : ℂ) := by
-    rw [← charFun_whittleMeasure hν hκ, ← (isWhittleSpectral_iff hκ.ne' _).1 hF, charFun_apply,
-      charFun_apply, integral_smul_measure, ENNReal.toReal_ofReal (sq_nonneg τ), Complex.real_smul]
+    rw [← charFun_whittleMeasure hν hκ, ← (isWhittleSpectral_iff hκ.ne' _).1 hF,
+      charFun_smul_measure, ENNReal.toReal_ofReal (sq_nonneg τ)]
   -- The measure `0` does not solve the equation, so `τ ≠ 0`.
   have hτ : τ ≠ 0 := by
     rintro rfl
