@@ -17,6 +17,7 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Eigenvalue
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Points
 import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.PointFaithful
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Split
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
@@ -86,6 +87,46 @@ theorem IsPositiveRealPart.mapDomain {H' : Type*} [Semiring H'] [_root_.HopfAlge
   rw [← Comodule.basePointsRepresentation_corestrict φ r]
   let : Comodule ℂ H M := Comodule.Corestrict φ.toCoalgHom
   exact hr M μ x hx
+
+/-- The product of positive real parts satisfies the eigenspace condition for the product of
+the original points when those points commute and the first is semisimple. -/
+theorem IsPositiveRealPart.mul_of_commute {u r' : WithConv (H →ₐ[ℂ] ℂ)}
+    (hr : IsPositiveRealPart s r) (hr' : IsPositiveRealPart u r')
+    (hs : IsSemisimplePoint s) (h : Commute s u) : IsPositiveRealPart (s * u) (r * r') := by
+  intro M _ _ _ _ μ x hx
+  let ρ := Comodule.basePointsRepresentation (R := ℂ) (H := H) M
+  let E := (ρ (s * u)).eigenspace μ
+  have hstable : Set.MapsTo (ρ s) E E := by
+    intro y hy
+    have hc := ((Commute.refl s).mul_right h).map ρ
+    have hy' : ρ (s * u) y = μ • y := End.mem_eigenspace_iff.mp hy
+    apply End.mem_eigenspace_iff.mpr
+    rw [← mul_apply_eq_comp, hc.eq.symm, mul_apply_eq_comp, hy', map_smul]
+  -- Split the product eigenspace into its intersections with eigenspaces of the first factor.
+  have hsplit : E = ⨆ α : ℂ, E ⊓ (ρ s).eigenspace α := by
+    have htop : ⨆ α : ℂ, (ρ s).eigenspace α = ⊤ :=
+      (hs.isSemisimple_basePointsRepresentation (M := M)).iSup_eigenspace_eq_top
+    have hn := E.inf_iSup_iInf_eigenspace (f := fun _ : Unit ↦ ρ s) (fun _ ↦ hstable)
+      (fun α : ℂ ↦ fun _ ↦ α)
+    simpa only [iInf_unique, htop, inf_top_eq] using hn
+  have hle : E ≤ (ρ (r * r')).eigenspace (‖μ‖ : ℂ) := by
+    rw [hsplit]
+    refine iSup_le fun α y hy ↦ ?_
+    obtain ⟨hy, hys⟩ := Submodule.mem_inf.mp hy
+    by_cases hy₀ : y = 0
+    · simp [hy₀]
+    have hα : α ≠ 0 := Comodule.ne_zero_of_hasEigenvalue_basePointsRepresentation
+      (End.hasEigenvalue_of_hasEigenvector ⟨hys, hy₀⟩)
+    have hprod : ρ (s * u) y = μ • y := End.mem_eigenspace_iff.mp hy
+    rw [h.eq, map_mul, mul_apply_eq_comp, End.mem_eigenspace_iff.mp hys, map_smul] at hprod
+    have hyu : y ∈ (ρ u).eigenspace (α⁻¹ * μ) := by
+      apply End.mem_eigenspace_iff.mpr
+      rw [← smul_smul, ← hprod, smul_smul, inv_mul_cancel₀ hα, one_smul]
+    have hnorm : ‖α⁻¹ * μ‖ * ‖α‖ = ‖μ‖ := by
+      rw [mul_comm, ← norm_mul, ← mul_assoc, mul_inv_cancel₀ hα, one_mul]
+    rw [End.mem_eigenspace_iff, map_mul, mul_apply_eq_comp, hr' M _ y hyu, map_smul, hr M α y hys,
+      smul_smul, ← Complex.ofReal_mul, hnorm]
+  exact End.mem_eigenspace_iff.mp (hle hx)
 
 open DiagonalizableGroup in
 /-- If a power of a complex point has real part `ν` after dividing by the exponent, the image
@@ -219,6 +260,13 @@ theorem IsSemisimplePoint.isPositiveRealPart_iff_eq (hs : IsSemisimplePoint s) :
     IsPositiveRealPart s r ↔ r = hs.positiveRealPart :=
   ⟨fun hr ↦ hr.eq_positiveRealPart hs, fun h ↦ h ▸ hs.isPositiveRealPart_positiveRealPart⟩
 
+/-- Taking the positive real part preserves products of commuting semisimple points. -/
+theorem IsSemisimplePoint.positiveRealPart_mul_of_commute {u : WithConv (H →ₐ[ℂ] ℂ)}
+    (hs : IsSemisimplePoint s) (hu : IsSemisimplePoint u) (h : Commute s u) :
+    (hs.mul_of_commute hu h).positiveRealPart = hs.positiveRealPart * hu.positiveRealPart :=
+  ((hs.isPositiveRealPart_positiveRealPart.mul_of_commute
+    hu.isPositiveRealPart_positiveRealPart hs h).eq_positiveRealPart (hs.mul_of_commute hu h)).symm
+
 /-- The positive real part is semisimple. -/
 @[simp]
 theorem IsSemisimplePoint.isSemisimplePoint_positiveRealPart (hs : IsSemisimplePoint s) :
@@ -298,10 +346,10 @@ theorem positiveRealPart_mapDomain_mul {X : Type*} [CommGroup X]
     ((DiagonalizableGroup.isSemisimplePoint (t * u)).mapDomain π).positiveRealPart =
       ((DiagonalizableGroup.isSemisimplePoint t).mapDomain π).positiveRealPart *
         ((DiagonalizableGroup.isSemisimplePoint u).mapDomain π).positiveRealPart := by
-  simp only [positiveRealPart_mapDomain_realPoint π _ (q := 2) zero_lt_two (by norm_num),
-    charOfPoint_convMul, realPart_mul, realPoint_add, ← map_mul]
-  apply congrArg (BialgHom.mapDomain π)
-  simp only [← pointsMulEquiv_symm_apply, map_mul]
+  simpa only [map_mul] using
+    ((DiagonalizableGroup.isSemisimplePoint t).mapDomain π).positiveRealPart_mul_of_commute
+      ((DiagonalizableGroup.isSemisimplePoint u).mapDomain π)
+      ((Commute.all t u).map (BialgHom.mapDomain π))
 
 end Diagonalizable
 
