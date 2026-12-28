@@ -66,23 +66,43 @@ theorem adjEigenMultiplicity_degree : G.adjEigenMultiplicity k = 1 := by
   exact G.card_connectedComponent_eq_one_iff.mpr hconn
 
 include h hμ htop in
-private theorem sum_adjEigenvalues_apply [DecidableEq V] (F : ℝ → ℝ) :
-    ∑ i, F (G.adjEigenvalues i) = F k + f * F r + g * F s := by
-  classical
+/-- **The adjacency spectrum of a strongly regular graph.** For a noncomplete strongly regular
+graph with `0 < μ`, the adjacency spectrum consists of the degree `k` once, of
+`r = srgEigenvalueR k ℓ μ` with multiplicity `f` and of `s = srgEigenvalueS k ℓ μ` with
+multiplicity `g`. -/
+theorem adjSpectrum_eq [DecidableEq V] :
+    G.adjSpectrum = (k : ℝ) ::ₘ (Multiset.replicate (G.adjEigenMultiplicity r) r +
+      Multiset.replicate (G.adjEigenMultiplicity s) s) := by
   have hbot := h.ne_bot hμ htop
   have hrk := h.srgEigenvalueR_lt hμ hbot
   have hsr := h.srgEigenvalueS_lt_srgEigenvalueR htop hbot
   have hsk := hsr.trans hrk
-  have hmaps : (↑(univ : Finset (Fin (Fintype.card V))) : Set _).MapsTo
-      G.adjEigenvalues (↑({(k : ℝ), r, s} : Finset ℝ) : Set ℝ) := by
-    intro i _
-    have hi := G.adjEigenvalues_mem_spectrum i
-    rw [h.spectrum_adjMatrix htop hbot] at hi
-    simpa only [mem_coe, mem_insert, mem_singleton, Set.mem_insert_iff, Set.mem_singleton_iff]
-      using hi
-  rw [← sum_fiberwise_of_maps_to' hmaps F]
-  simp [sum_const, ← G.adjEigenMultiplicity_eq_card_filter, h.adjEigenMultiplicity_degree hμ htop,
-    hrk.ne', hsk.ne', hsr.ne', nsmul_eq_mul, add_assoc]
+  ext θ
+  rw [← G.adjEigenMultiplicity_eq_count_adjSpectrum]
+  by_cases hθk : θ = k
+  · subst hθk
+    simp [h.adjEigenMultiplicity_degree hμ htop, Multiset.count_replicate, hrk.ne, hsk.ne]
+  by_cases hθr : θ = r
+  · subst hθr
+    simp [Multiset.count_replicate, hrk.ne, hsr.ne]
+  by_cases hθs : θ = s
+  · subst hθs
+    simp [Multiset.count_replicate, hsk.ne, hsr.ne']
+  have hθ : θ ∉ G.adjSpectrum := by
+    rw [mem_adjSpectrum_iff, h.spectrum_adjMatrix htop hbot]
+    simp [hθk, hθr, hθs]
+  rw [G.adjEigenMultiplicity_eq_count_adjSpectrum, Multiset.count_eq_zero.2 hθ, eq_comm,
+    Multiset.count_eq_zero]
+  simp [Multiset.mem_replicate, hθk, hθr, hθs]
+
+include h hμ htop in
+private theorem sum_adjEigenvalues_apply [DecidableEq V] (F : ℝ → ℝ) :
+    ∑ i, F (G.adjEigenvalues i) = F k + f * F r + g * F s := by
+  have hsum : ∑ i, F (G.adjEigenvalues i) = (G.adjSpectrum.map F).sum := by
+    rw [adjSpectrum_def, Multiset.map_map]
+    rfl
+  rw [hsum, h.adjSpectrum_eq hμ htop]
+  simp [nsmul_eq_mul, add_assoc]
 
 include h hμ htop in
 /-- The two restricted adjacency multiplicities sum to the number of vertices minus one. -/
@@ -235,36 +255,6 @@ theorem adjEigenvalues_eq [DecidableEq V] (i : Fin (Fintype.card V)) :
     rcases hmem i with hj | hj | hj <;> rw [hj] at hle hlt ⊢ <;> linarith
   · have hlt := not_le.1 (mt h1.2 (by omega))
     rcases hmem i with hj | hj | hj <;> rw [hj] at hlt ⊢ <;> linarith
-
-include h hμ htop in
-/-- **The adjacency spectrum of a strongly regular graph.** For a noncomplete strongly regular
-graph with `0 < μ`, the adjacency spectrum consists of the degree `k` once, of
-`r = srgEigenvalueR k ℓ μ` with multiplicity `f` and of `s = srgEigenvalueS k ℓ μ` with
-multiplicity `g`. -/
-theorem adjSpectrum_eq [DecidableEq V] :
-    G.adjSpectrum = (k : ℝ) ::ₘ (Multiset.replicate (G.adjEigenMultiplicity r) r +
-      Multiset.replicate (G.adjEigenMultiplicity s) s) := by
-  have hbot := h.ne_bot hμ htop
-  have hrk := h.srgEigenvalueR_lt hμ hbot
-  have hsr := h.srgEigenvalueS_lt_srgEigenvalueR htop hbot
-  have hsk := hsr.trans hrk
-  ext θ
-  rw [← G.adjEigenMultiplicity_eq_count_adjSpectrum]
-  by_cases hθk : θ = k
-  · subst hθk
-    simp [h.adjEigenMultiplicity_degree hμ htop, Multiset.count_replicate, hrk.ne, hsk.ne]
-  by_cases hθr : θ = r
-  · subst hθr
-    simp [Multiset.count_replicate, hrk.ne, hsr.ne]
-  by_cases hθs : θ = s
-  · subst hθs
-    simp [Multiset.count_replicate, hsk.ne, hsr.ne']
-  have hθ : θ ∉ G.adjSpectrum := by
-    rw [mem_adjSpectrum_iff, h.spectrum_adjMatrix htop hbot]
-    simp [hθk, hθr, hθs]
-  rw [G.adjEigenMultiplicity_eq_count_adjSpectrum, Multiset.count_eq_zero.2 hθ, eq_comm,
-    Multiset.count_eq_zero]
-  simp [Multiset.mem_replicate, hθk, hθr, hθs]
 
 section Cospectral
 
