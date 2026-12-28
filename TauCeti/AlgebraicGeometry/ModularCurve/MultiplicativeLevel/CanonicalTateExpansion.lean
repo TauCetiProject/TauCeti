@@ -96,8 +96,8 @@ private noncomputable def mapSeries (L : Type u) [Field L] [Algebra K L] : K⸨X
   map_add' := map_add _
   map_smul' a x := by ext n; simp [Algebra.smul_def]
 
-private theorem mapSeries_apply (L : Type u) [Field L] [Algebra K L] (x : K⸨X⸩) :
-    mapSeries K L x = HahnSeries.mapRingHom (algebraMap K L) x := rfl
+private theorem coe_mapSeries (L : Type u) [Field L] [Algebra K L] :
+    ⇑(mapSeries K L) = HahnSeries.mapRingHom (algebraMap K L) := rfl
 
 variable (K N k) in
 /-- **The canonical Tate expansion** of weak arithmetic modular forms of weight `k` on `Γ₁(N)` over
@@ -111,20 +111,15 @@ noncomputable def canonicalTateExpansion [NeZero (N : K)] :
     ((canonicalTateMarkedCurveOfRoot
       (IsCyclotomicExtension.zeta_spec N K (CyclotomicField N K))).evalLaurentSeries K k)
     (mapSeries K (CyclotomicField N K))
-    (HahnSeries.mapRingHom_injective (algebraMap K (CyclotomicField N K)).injective) fun f ↦ by
+    (by
+      rw [coe_mapSeries]
+      exact HahnSeries.mapRingHom_injective (algebraMap K (CyclotomicField N K)).injective)
+    fun f ↦ by
       have hf := mem_weakArithmeticForms.mp f.property
-      choose c hc using hf.coeff_canonicalTateMarkedCurveOfRoot_mem_range
-        (IsCyclotomicExtension.zeta_spec N K (CyclotomicField N K))
-      refine ⟨⟨c, ?_⟩, ?_⟩
-      · refine (HahnSeries.isPWO_support (f.val (.of K (CyclotomicField N K)⸨X⸩)
-          (canonicalTateMarkedCurveOfRoot (IsCyclotomicExtension.zeta_spec N K _)))).mono
-            fun n hn ↦ ?_
-        rw [HahnSeries.mem_support, ← hc]
-        simpa using hn
-      · ext n
-        rw [mapSeries_apply, HahnSeries.coeff_mapRingHom,
-          MuMarkedWeierstrassCurve.evalLaurentSeries_apply]
-        exact hc n
+      rw [LinearMap.mem_range, coe_mapSeries, MuMarkedWeierstrassCurve.evalLaurentSeries_apply]
+      simpa only [HahnSeries.mapRingHom_apply] using HahnSeries.exists_map_eq_iff.mpr
+        (hf.coeff_canonicalTateMarkedCurveOfRoot_mem_range
+          (IsCyclotomicExtension.zeta_spec N K (CyclotomicField N K)))
 
 variable [NeZero (N : K)]
 
@@ -137,9 +132,9 @@ theorem mapRingHom_canonicalTateExpansion {L : Type u} [Field L] [Algebra K L] {
   have hf := mem_weakArithmeticForms.mp f.property
   have h0 : HahnSeries.mapRingHom (algebraMap K (CyclotomicField N K))
       (canonicalTateExpansion K N k f) = f.val (.of K (CyclotomicField N K)⸨X⸩)
-        (canonicalTateMarkedCurveOfRoot (IsCyclotomicExtension.zeta_spec N K _)) :=
-    (LinearMap.codRestrictOfInjective_comp_apply _ (mapSeries K (CyclotomicField N K)) _ _ f).trans
-      (MuMarkedWeierstrassCurve.evalLaurentSeries_apply _ f)
+        (canonicalTateMarkedCurveOfRoot (IsCyclotomicExtension.zeta_spec N K _)) := by
+    rw [← coe_mapSeries, canonicalTateExpansion, LinearMap.codRestrictOfInjective_comp_apply,
+      MuMarkedWeierstrassCurve.evalLaurentSeries_apply]
   have := IsCyclotomicExtension.finiteDimensional {N} K (CyclotomicField N K)
   -- compare the two values over a field which contains `L` and the cyclotomic field
   let i : CyclotomicField N K →ₐ[K] AlgebraicClosure L := IsAlgClosed.lift
@@ -202,8 +197,10 @@ private theorem tateCoeff_apply (f : weakArithmeticForms K N k) (n : ℤ) :
     tateCoeff K N k f n = (canonicalTateExpansion K N k f).coeff n := rfl
 
 private theorem tateCoeff_injective_iff :
-    Function.Injective (tateCoeff K N k) ↔ Function.Injective (canonicalTateExpansion K N k) :=
-  Function.Injective.of_comp_iff (f := HahnSeries.coeff) HahnSeries.coeff_injective _
+    Function.Injective (tateCoeff K N k) ↔ Function.Injective (canonicalTateExpansion K N k) := by
+  have h : ⇑(tateCoeff K N k) = HahnSeries.coeff ∘ canonicalTateExpansion K N k :=
+    funext₂ tateCoeff_apply
+  rw [h, HahnSeries.coeff_injective.of_comp_iff]
 
 private theorem tateCoeff_baseChangeEquiv (t : K' ⊗[K] weakArithmeticForms K N k) :
     tateCoeff K' N k (baseChangeEquiv K' (NeZero.ne (N : K)).isUnit k t) =

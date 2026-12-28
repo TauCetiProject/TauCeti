@@ -242,27 +242,27 @@ private noncomputable def submoduleBaseChangeEquiv (hN : IsUnit (N : K))
     {P : Submodule K (∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A)}
     {P' : Submodule K' (∀ A : CommAlgCat.{u} K', MuMarkedWeierstrassCurve A N → A)}
     (hP : P ≤ weakArithmeticForms K N k) (hP' : P' ≤ weakArithmeticForms K' N k)
-    (h : ((P.submoduleOf (weakArithmeticForms K N k)).baseChange K').map
-      (baseChangeEquiv K' hN k).toLinearMap = P'.submoduleOf (weakArithmeticForms K' N k)) :
+    (h : ((P.comap (weakArithmeticForms K N k).subtype).baseChange K').map
+      (baseChangeEquiv K' hN k).toLinearMap = P'.comap (weakArithmeticForms K' N k).subtype) :
     K' ⊗[K] P ≃ₗ[K'] P' :=
-  (Submodule.submoduleOfEquivOfLe hP).symm.baseChange K K' _ _ ≪≫ₗ
+  (Submodule.comapSubtypeEquivOfLe hP).symm.baseChange K K' _ _ ≪≫ₗ
     Submodule.toBaseChange.toLinearEquiv K' _ ≪≫ₗ
-    (baseChangeEquiv K' hN k).ofSubmodules _ _ h ≪≫ₗ Submodule.submoduleOfEquivOfLe hP'
+    (baseChangeEquiv K' hN k).ofSubmodules _ _ h ≪≫ₗ Submodule.comapSubtypeEquivOfLe hP'
 
 variable (K') in
 private theorem coe_submoduleBaseChangeEquiv_tmul (hN : IsUnit (N : K))
     {P : Submodule K (∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A)}
     {P' : Submodule K' (∀ A : CommAlgCat.{u} K', MuMarkedWeierstrassCurve A N → A)}
     (hP : P ≤ weakArithmeticForms K N k) (hP' : P' ≤ weakArithmeticForms K' N k)
-    (h : ((P.submoduleOf (weakArithmeticForms K N k)).baseChange K').map
-      (baseChangeEquiv K' hN k).toLinearMap = P'.submoduleOf (weakArithmeticForms K' N k))
+    (h : ((P.comap (weakArithmeticForms K N k).subtype).baseChange K').map
+      (baseChangeEquiv K' hN k).toLinearMap = P'.comap (weakArithmeticForms K' N k).subtype)
     (a : K') (f : P) :
     (submoduleBaseChangeEquiv K' hN hP hP' h (a ⊗ₜ f)).val = a • extendScalarsRule K' f.val := by
-  have h' := congrArg Subtype.val (baseChangeEquiv_tmul K' hN a ⟨f.val, hP f.property⟩)
-  rw [SetLike.val_smul, coe_extendScalars] at h'
-  -- `Submodule.submoduleOfEquivOfLe`, for which there are no lemmas, preserves the underlying
-  -- vectors by definition
-  exact h'
+  rw [submoduleBaseChangeEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    LinearEquiv.trans_apply, LinearEquiv.baseChange_tmul, Submodule.comapSubtypeEquivOfLe_apply_coe,
+    LinearEquiv.ofSubmodules_apply, Submodule.toBaseChange.toLinearEquiv_apply,
+    Submodule.coe_toBaseChange_tmul, Submodule.comapSubtypeEquivOfLe_symm_apply,
+    baseChangeEquiv_tmul, SetLike.val_smul, coe_extendScalars]
 
 section ExtendScalars
 
@@ -337,16 +337,16 @@ theorem IsArithmeticCuspForm.extendScalars (hf : IsArithmeticCuspForm k f) :
 
 end Rule
 
-private theorem submoduleOf_arithmeticForms :
-    (arithmeticForms K N k).submoduleOf (weakArithmeticForms K N k) = boundedForms K N k 0 :=
+private theorem comap_subtype_arithmeticForms :
+    (arithmeticForms K N k).comap (weakArithmeticForms K N k).subtype = boundedForms K N k 0 :=
   Submodule.ext fun f ↦ by
-    rw [Submodule.mem_submoduleOf, mem_arithmeticForms, mem_boundedForms,
+    rw [Submodule.mem_comap, Submodule.subtype_apply, mem_arithmeticForms, mem_boundedForms,
       isArithmeticForm_iff_tateBound (mem_weakArithmeticForms.mp f.property)]
 
-private theorem submoduleOf_arithmeticCuspForms :
-    (arithmeticCuspForms K N k).submoduleOf (weakArithmeticForms K N k) = boundedForms K N k 1 :=
+private theorem comap_subtype_arithmeticCuspForms :
+    (arithmeticCuspForms K N k).comap (weakArithmeticForms K N k).subtype = boundedForms K N k 1 :=
   Submodule.ext fun f ↦ by
-    rw [Submodule.mem_submoduleOf, mem_arithmeticCuspForms, mem_boundedForms,
+    rw [Submodule.mem_comap, Submodule.subtype_apply, mem_arithmeticCuspForms, mem_boundedForms,
       isArithmeticCuspForm_iff_tateBound (mem_weakArithmeticForms.mp f.property)]
 
 variable (K')
@@ -408,7 +408,8 @@ noncomputable def baseChangeEquiv (k : ℤ) :
     K' ⊗[K] arithmeticForms K N k ≃ₗ[K'] arithmeticForms K' N k :=
   submoduleBaseChangeEquiv K' (NeZero.ne (N : K)).isUnit arithmeticForms_le_weakArithmeticForms
     arithmeticForms_le_weakArithmeticForms
-    (by rw [submoduleOf_arithmeticForms, submoduleOf_arithmeticForms, map_baseChange_boundedForms])
+    (by rw [comap_subtype_arithmeticForms, comap_subtype_arithmeticForms,
+      map_baseChange_boundedForms])
 
 @[simp]
 theorem baseChangeEquiv_tmul (a : K') (f : arithmeticForms K N k) :
@@ -496,7 +497,7 @@ noncomputable def baseChangeEquiv (k : ℤ) :
     K' ⊗[K] arithmeticCuspForms K N k ≃ₗ[K'] arithmeticCuspForms K' N k :=
   submoduleBaseChangeEquiv K' (NeZero.ne (N : K)).isUnit arithmeticCuspForms_le_weakArithmeticForms
     arithmeticCuspForms_le_weakArithmeticForms
-    (by rw [submoduleOf_arithmeticCuspForms, submoduleOf_arithmeticCuspForms,
+    (by rw [comap_subtype_arithmeticCuspForms, comap_subtype_arithmeticCuspForms,
       map_baseChange_boundedForms])
 
 @[simp]
