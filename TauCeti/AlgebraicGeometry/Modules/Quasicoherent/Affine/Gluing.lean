@@ -166,19 +166,15 @@ private theorem toChart_comp {V U : X.AffineZariskiSite} (h : V ≤ U) :
 def sectionsEquiv (U : X.AffineZariskiSite) : Γ(D.sheaf, U.toOpens) ≃ₗ[Γ(X, U.toOpens)] D.obj U :=
   U.property.sectionsEquivOfTilde (D.toChart U) (D.bijective_toChart_app U)
 
-private theorem sectionsEquiv_eq_iff {U : X.AffineZariskiSite} {s : Γ(D.sheaf, U.toOpens)}
-    {m : D.obj U} :
-    D.sectionsEquiv U s = m ↔ (D.toChart U).app U.toOpens s =
-      tilde.toOpen (D.obj U) (U.property.fromSpec ⁻¹ᵁ U.toOpens) m :=
-  U.property.sectionsEquivOfTilde_eq_iff ..
-
 /-- Restriction of sections of the module defined by `D` from an affine open `U` to a basic open `V`
 of `U` is given by the restriction maps of `D`. -/
 @[simp]
 theorem sectionsEquiv_map {U V : X.AffineZariskiSite} (h : V ≤ U) (s : Γ(D.sheaf, U.toOpens)) :
     D.sectionsEquiv V (D.sheaf.presheaf.map (homOfLE (toOpens_mono h)).op s) =
       D.res h (D.sectionsEquiv U s) := by
-  have hs := D.sectionsEquiv_eq_iff.1 (rfl : D.sectionsEquiv U s = _)
+  have hs : (D.toChart U).app U.toOpens s =
+      tilde.toOpen (D.obj U) (U.property.fromSpec ⁻¹ᵁ U.toOpens) (D.sectionsEquiv U s) :=
+    (U.property.toOpen_sectionsEquivOfTilde _ (D.bijective_toChart_app U) s).symm
   have hV : V.property.fromSpec ⁻¹ᵁ V.toOpens ≤ V.property.fromSpec ⁻¹ᵁ U.toOpens :=
     V.property.fromSpec.preimage_mono (toOpens_mono h)
   have key : (D.toChart V).app U.toOpens s =
@@ -203,9 +199,8 @@ theorem sectionsEquiv_map {U V : X.AffineZariskiSite} (h : V ≤ U) (s : Γ(D.sh
     -- The pushforward comparisons act on sections by restriction along equalities of opens
     -- (`Modules.pushforwardCongr_hom_app_app`, `Modules.pushforwardComp_hom_app_app`).
     rfl
-  refine D.sectionsEquiv_eq_iff.2 ?_
-  refine (NatTrans.naturality_apply (D.toChart V).mapPresheaf
-    (homOfLE (toOpens_mono h)).op s).trans ?_
+  refine (V.property.sectionsEquivOfTilde_eq_iff _ (D.bijective_toChart_app V)).2 ?_
+  refine (Modules.Hom.naturality_apply (D.toChart V) (homOfLE (toOpens_mono h)) s).trans ?_
   refine (congrArg _ key).trans ?_
   exact ConcreteCategory.congr_hom (tilde.toOpen_res (D.obj V) _ _ (homOfLE hV)) _
 

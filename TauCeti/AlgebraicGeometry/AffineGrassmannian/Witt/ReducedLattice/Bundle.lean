@@ -72,13 +72,13 @@ noncomputable def affineOpenLattice (U : X.left.affineOpens) :
     ProjectiveLattice (WittVector p Γ(X.left, U.val))
       (Localization.Away (p : WittVector p Γ(X.left, U.val)))
       (Fin n → Localization.Away (p : WittVector p Γ(X.left, U.val))) :=
-  x.app (X.perfectSectionsAlg U.val) (X.perfectAffineOpenPoint U.property)
+  x.app (X.perfectSectionsAlg U.val) (U.property.fromSpecOver (R := k))
 
 /-- The lattice over an affine open `U` is the value of `x` at the point of `X` given by the
 inclusion of `U`. -/
 theorem affineOpenLattice_def (U : X.left.affineOpens) :
     affineOpenLattice x U =
-      x.app (X.perfectSectionsAlg U.val) (X.perfectAffineOpenPoint U.property) :=
+      x.app (X.perfectSectionsAlg U.val) (U.property.fromSpecOver (R := k)) :=
   (rfl)
 
 /-- The lattice over `V ≤ U` is the base change of the lattice over `U`. -/
@@ -90,7 +90,7 @@ theorem awayNatCastBaseChange_affineOpenLattice {U V : X.left.affineOpens} (h : 
   rw [← X.perfectSectionsAlgMap_hom_hom (p := p) h]
   exact (perfectAlgebraWittLatticeFunctor_map_apply (X.perfectSectionsAlgMap h) _).symm.trans <|
     (NatTrans.naturality_apply x _ _).symm.trans <|
-      congrArg _ (X.map_perfectSectionsAlgMap_perfectAffineOpenPoint U.property V.property h)
+      congrArg _ (X.map_perfectSectionsAlgMap_fromSpecOver U.property V.property h)
 
 /-- The reductions `Γ(X, U) ⊗ Λ_U` of the lattices `Λ_U`, with their restriction maps. -/
 private noncomputable def reducedLatticeModuleData : AffineModuleData X.left where

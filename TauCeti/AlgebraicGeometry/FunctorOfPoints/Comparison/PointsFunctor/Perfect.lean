@@ -27,13 +27,12 @@ gives compatible elements of `F(Γ(X, U))`: the restrictions of the universal el
 * `CategoryTheory.Over.perfectSectionsAlg X U`: the ring `Γ(X, U)` as a perfect `R`-algebra.
 * `CategoryTheory.Over.perfectSectionsAlgMap X h`: restriction of functions for `V ≤ U`, as a
   map of perfect `R`-algebras.
-* `CategoryTheory.Over.perfectAffineOpenPoint X hU`: the inclusion of `U`, as a point of `X`
-  with values in `Γ(X, U)`.
 
 ## Main results
 
-* `CategoryTheory.Over.map_perfectSectionsAlgMap_perfectAffineOpenPoint`: these points are
-  compatible with restriction.
+* `CategoryTheory.Over.map_perfectSectionsAlgMap_fromSpecOver`: the inclusions
+  `AlgebraicGeometry.IsAffineOpen.fromSpecOver` of the affine opens, as points of `X` with values in
+  their rings of functions, are compatible with restriction.
 
 ## References
 
@@ -85,26 +84,16 @@ theorem perfectSectionsAlgMap_hom_hom {U V : X.left.Opens} (h : V ≤ U) :
       (X.left.presheaf.map (homOfLE h).op).hom :=
   X.hom.resₐ_toRingHom h
 
-/-- The inclusion of an affine open `U`, as a point of `X` with values in `Γ(X, U)`. -/
-noncomputable def perfectAffineOpenPoint {U : X.left.Opens} (hU : IsAffineOpen U) :
-    ((perfectPointsFunctor p R).obj X).obj (perfectSectionsAlg X U) :=
-  Over.homMk hU.fromSpec (X.hom.fromSpec_toSpec hU)
-
-/-- The morphism of schemes underlying `perfectAffineOpenPoint X hU`. -/
-@[simp]
-theorem perfectAffineOpenPoint_left {U : X.left.Opens} (hU : IsAffineOpen U) :
-    Over.Hom.left (perfectAffineOpenPoint (p := p) X hU) = hU.fromSpec :=
-  (rfl)
-
-/-- Restriction to `V ≤ U` sends the inclusion of `U` to the inclusion of `V`. -/
-theorem map_perfectSectionsAlgMap_perfectAffineOpenPoint {U V : X.left.Opens} (hU : IsAffineOpen U)
+/-- The inclusion of an affine open `U` is a point of `X` with values in `Γ(X, U)`. Restriction to
+`V ≤ U` sends it to the inclusion of `V`. -/
+theorem map_perfectSectionsAlgMap_fromSpecOver {U V : X.left.Opens} (hU : IsAffineOpen U)
     (hV : IsAffineOpen V) (h : V ≤ U) :
-    ((perfectPointsFunctor p R).obj X).map (X.perfectSectionsAlgMap h)
-        (X.perfectAffineOpenPoint hU) =
-      X.perfectAffineOpenPoint hV :=
+    ((perfectPointsFunctor p R).obj X).map (X.perfectSectionsAlgMap h) (hU.fromSpecOver (R := R)) =
+      hV.fromSpecOver (R := R) := by
   -- By definition the functor of points acts by precomposition with maps of spectra.
-  Over.OverMorphism.ext <|
-    (congrArg (fun f ↦ Spec.map (CommRingCat.ofHom f) ≫ hU.fromSpec)
-      (perfectSectionsAlgMap_hom_hom (p := p) X h)).trans (hU.map_fromSpec hV (homOfLE h).op)
+  refine Over.OverMorphism.ext ((Over.comp_left ..).trans ?_)
+  rw [hU.fromSpecOver_left, hV.fromSpecOver_left, ← hU.map_fromSpec hV (homOfLE h).op]
+  exact congrArg (fun f ↦ Spec.map (CommRingCat.ofHom f) ≫ hU.fromSpec)
+    (perfectSectionsAlgMap_hom_hom (p := p) X h)
 
 end CategoryTheory.Over
