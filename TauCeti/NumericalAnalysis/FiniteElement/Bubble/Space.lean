@@ -203,8 +203,8 @@ theorem exists_cellBubble_mul_map (k : ℕ) {p : ℝ≥0∞} [Fact (1 ≤ p)] (h
         =ᵐ[volume.restrict (M.cell i).closedInterior]
           (M.cell i).bubble (M.affineSpan_cell_eq_top i) * (w i).val := by
   let B : (Fin M.numCells → polynomialsDegLE (Fin d) k) →ₗ[ℝ] (EuclideanSpace ℝ (Fin d) → ℝ) :=
-    ∑ i, LinearMap.mul ℝ _ (M.cellBubble i) ∘ₗ
-      (polynomialsDegLE (Fin d) k).subtype ∘ₗ LinearMap.proj i
+    LinearMap.lsum ℝ _ ℝ fun i ↦
+      LinearMap.mul ℝ _ (M.cellBubble i) ∘ₗ (polynomialsDegLE (Fin d) k).subtype
   have hB (w : Fin M.numCells → polynomialsDegLE (Fin d) k) (x : EuclideanSpace ℝ (Fin d)) :
       B w x = ∑ i, M.cellBubble i x * (w i).val x := by
     simp [B, LinearMap.sum_apply, Finset.sum_apply]

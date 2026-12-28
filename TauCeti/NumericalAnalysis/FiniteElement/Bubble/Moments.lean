@@ -10,6 +10,7 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Bubble.Space
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Normed.Module.FiniteDimension.EquivalentNorms
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.MeasureTheory.Function.L2Space.BilinForm
 import TauCeti.NumericalAnalysis.FiniteElement.CellwiseEnergy
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
@@ -41,7 +42,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set TauCeti Module
+open MeasureTheory Set TauCeti
 open scoped ENNReal
 
 namespace Affine.Simplex
@@ -88,21 +89,19 @@ private theorem exists_bubble_moment_map (k : ℕ) :
     simpa only [EuclideanSpace.euclideanHausdorffMeasure_eq_volume] using
       K.memLp_euclideanHausdorffMeasure_of_mem_polynomialsDegLE q.property 2
   let G := S.subtype.integralMulBilinForm hm
-  let A : P k →ₗ[ℝ] Dual ℝ (P k) := G.compl₁₂ B J
+  let A : LinearMap.BilinForm ℝ (P k) := G.compl₁₂ B J
   have hA (p q : P k) :
       A p q = ∫ x in K.closedInterior, b x * p.val x * q.val x :=
     S.subtype.integralMulBilinForm_apply hm (B p) (J q)
-  have hinj : Function.Injective A := by
-    apply (injective_iff_map_eq_zero A).2
+  have hnd : A.Nondegenerate := by
+    apply A.nondegenerate_of_anisotropic
+    rw [A.anisotropic_toQuadraticMap_iff]
     intro p hp
-    apply Subtype.ext
-    apply K.eq_zero_of_setIntegral_bubble_mul_self_eq_zero p.property
-    rw [← hA, hp, LinearMap.zero_apply]
-  let e := A.linearEquivOfInjective hinj Subspace.dual_finrank_eq.symm
-  refine ⟨e.symm.toLinearMap.comp (G.compl₁₂ J J), fun w q ↦ ?_⟩
-  have he (y) : A (e.symm y) = y := by
-    simpa only [e, LinearMap.linearEquivOfInjective_apply] using e.apply_symm_apply y
-  rw [← hA, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he]
+    rw [hA] at hp
+    exact Subtype.ext (K.eq_zero_of_setIntegral_bubble_mul_self_eq_zero p.property hp)
+  let D : LinearMap.BilinForm ℝ (P k) := G.compl₁₂ J J
+  refine ⟨D.symmCompOfNondegenerate A hnd, fun w q ↦ ?_⟩
+  rw [← hA, D.symmCompOfNondegenerate_left_apply hnd]
   exact S.subtype.integralMulBilinForm_apply hm (J w) (J q)
 
 private theorem exists_lpNorm_bubble_moment_map_le (k : ℕ) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
@@ -228,7 +227,7 @@ private theorem exists_lifting_brokenPolyLp_local (σ : ℝ) :
   obtain ⟨F, hF⟩ := M.exists_cell_polynomial_map 2 k
   obtain ⟨A, hA⟩ := M.exists_cellBubble_mul_map k (p := 2) (by simp)
   choose T hm hb using fun i ↦ hT (M.cell i)
-  let U := LinearMap.pi fun i ↦ T i ∘ₗ LinearMap.proj i ∘ₗ F
+  let U := LinearMap.piMap T ∘ₗ F
   refine ⟨A ∘ₗ U, fun w ↦ ⟨?_, fun i hi ↦ ?_⟩⟩
   · refine Submodule.eq_starProjection_of_mem_of_inner_eq_zero w.property ?_
     intro q hq

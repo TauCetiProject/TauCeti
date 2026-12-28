@@ -136,19 +136,16 @@ theorem exists_cell_polynomial_map (p : ℝ≥0∞) (k : ℕ) :
     ∃ F : M.brokenPolyLp p k →ₗ[ℝ] (Fin M.numCells → polynomialsDegLE (Fin d) k),
       ∀ (w : M.brokenPolyLp p k) i,
         ⇑w.val =ᵐ[volume.restrict (M.cell i).closedInterior] (F w i).val := by
-  let e : M.brokenPoly k ≃ₗ[ℝ] M.brokenPolyLp p k :=
-    (Submodule.equivMapOfInjective (M.brokenPolyToLp p) (M.brokenPolyToLp_injective p)
-      (M.brokenPoly k)).trans (LinearEquiv.ofEq _ _ (M.brokenPolyLp_def k).symm)
+  rw [brokenPolyLp_def]
+  let e := Submodule.equivMapOfInjective (M.brokenPolyToLp p) (M.brokenPolyToLp_injective p)
+    (M.brokenPoly k)
   let F (i : Fin M.numCells) := (polynomialEvalₗ (Fin d)) ∘ₗ
     (LinearMap.proj i) ∘ₗ (M.brokenPoly k).subtype ∘ₗ e.symm.toLinearMap
   have hF (i) (w) : F i w ∈ polynomialsDegLE (Fin d) k :=
     (polynomialEvalₗ_mem_polynomialsDegLE_iff _ _ _).2
       (M.mem_brokenPoly.mp (e.symm w).property i)
   refine ⟨LinearMap.pi fun i ↦ (F i).codRestrict _ (hF i), fun w i ↦ ?_⟩
-  have hw : M.brokenPolyToLp p (e.symm w).val = w.val := by
-    simpa only [e, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
-      Submodule.coe_equivMapOfInjective_apply] using congrArg Subtype.val (e.apply_symm_apply w)
-  rw [← hw]
+  rw [← Submodule.map_equivMapOfInjective_symm_apply _ (M.brokenPolyToLp_injective p) _ w]
   exact M.coeFn_brokenPolyToLp p (e.symm w).val i
 
 local notation "μ" => volume.restrict (M.domainOpens : Set E)
