@@ -80,7 +80,7 @@ model vectors (`TauCeti.contMDiffAt_continuousAlternatingMap_apply`).
   `TauCeti.RoughForm.alternatingFormInner_hodgeStar_left`: in an even middle degree the star is
   an involution and is pointwise self-adjoint.
 * `TauCeti.RoughForm.wedge_apply_eq_alternatingFormInner_hodgeStar`: `α ∧ β = ⟨β, ⋆α⟩ vol` for
-  middle-degree forms `α` and `β`, with the case `α = β` in
+  a `k`-form `α` and an `l`-form `β` in dimension `k + l`, with the case `α = β` in
   `TauCeti.RoughForm.wedge_self_apply_eq_alternatingFormInner_hodgeStar`.
 * `TauCeti.IsSmoothForm.continuous_alternatingFormInner_hodgeStar`: the pairing `⟨β, ⋆α⟩` of
   continuous forms is continuous for a continuous metric.
@@ -190,22 +190,21 @@ theorem alternatingFormInner_hodgeStar_left (o : Manifold.Orientation I M (Fin (
   rw [hodgeStar_apply, hodgeStar_apply]
   exact (o.orientationAt x).alternatingFormInner_formHodgeStar_left hk _ (α x) (β x)
 
-/-- The wedge of two middle-degree forms is `α ∧ β = ⟨β, ⋆α⟩ vol`, where `vol` is the Riemannian
-volume form. -/
+/-- The wedge of a `k`-form `α` and an `l`-form `β` in dimension `k + l` is `α ∧ β = ⟨β, ⋆α⟩ vol`,
+where `vol` is the Riemannian volume form. -/
 theorem wedge_apply_eq_alternatingFormInner_hodgeStar
-    (o : Manifold.Orientation I M (Fin (k + k))) (α β : RoughForm I M ℝ k) (x : M)
-    (v : Fin (k + k) → TangentSpace I x) :
+    (o : Manifold.Orientation I M (Fin (k + l))) (α : RoughForm I M ℝ k) (β : RoughForm I M ℝ l)
+    (x : M) (v : Fin (k + l) → TangentSpace I x) :
     α.wedge β x v =
-      alternatingFormInner (TangentSpace I x) k (β x) (hodgeStar o rfl α x) *
+      alternatingFormInner (TangentSpace I x) l (β x) (hodgeStar o rfl α x) *
         riemannianVolumeForm o x v := by
-  -- Graded commutativity supplies the same sign as applying the middle-degree star twice.
-  calc
-    _ = (-1 : ℝ) ^ (k * k) • β.wedge α x v := by simpa using wedge_comm α β x v
-    _ = _ := by
-      have h := wedge_hodgeStar_apply o rfl β (hodgeStar o rfl α) x v
-      rw [hodgeStar_hodgeStar, Pi.smul_apply, ContinuousAlternatingMap.wedge_smul_right] at h
-      simpa only [wedge_def, wedgeWith_apply', ← ContinuousAlternatingMap.wedge_def,
-        _root_.smul_apply, Function.comp_def, finCongr_apply, Fin.cast_eq_self] using h
+  -- Graded commutativity supplies the same sign as applying the star twice.
+  have h := wedge_hodgeStar_apply o (Nat.add_comm l k) β (hodgeStar o rfl α) x
+    (v ∘ Fin.cast (Nat.add_comm l k))
+  rw [hodgeStar_hodgeStar, Pi.smul_apply, ContinuousAlternatingMap.wedge_smul_right] at h
+  rw [wedge_comm]
+  simpa only [wedge_def, wedgeWith_apply', ← ContinuousAlternatingMap.wedge_def,
+    _root_.smul_apply, Function.comp_def, finCongr_apply, Fin.cast_cast, Fin.cast_eq_self] using h
 
 /-- The wedge square of a middle-degree form is `α ∧ α = ⟨α, ⋆α⟩ vol`, where `vol`
 is the Riemannian volume form. -/

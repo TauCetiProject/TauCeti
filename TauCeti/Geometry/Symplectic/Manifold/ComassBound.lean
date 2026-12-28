@@ -167,9 +167,10 @@ theorem SmoothTwoForm.exists_abs_eval₂_le_mul_eval₂_of_continuous [FiniteDim
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
       (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
   obtain ⟨c, hc, hcσ⟩ := SmoothTwoForm.exists_pos_forall_mul_norm_sq_le_eval₂ (b := Prod.snd)
-    (J := fun q ↦ J q.1) hJ isCompact_univ fun q _ ↦ SmoothTwoForm.tames_iff.1 (hσ q.1) q.2
+    (J := fun q ↦ J q.1) hJ.continuousOn isCompact_univ
+    fun q _ ↦ SmoothTwoForm.tames_iff.1 (hσ q.1) q.2
   obtain ⟨C, hC₀, hC⟩ := θ.exists_forall_abs_eval₂_le_mul_norm_sq (b := Prod.snd)
-    (J := fun q ↦ J q.1) hJ isCompact_univ
+    (J := fun q ↦ J q.1) hJ.continuousOn isCompact_univ
   refine ⟨C / c, by positivity, fun p x v ↦ ?_⟩
   calc |θ.eval₂ x v (J p x v)| ≤ C / c * (c * ‖v‖ ^ 2) := by
         rw [← mul_assoc, div_mul_cancel₀ _ hc.ne']

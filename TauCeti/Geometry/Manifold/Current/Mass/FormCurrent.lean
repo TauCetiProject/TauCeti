@@ -48,7 +48,7 @@ where `|vol b| = 1`, `|f| = |(F ∧ ζ) b| ≤ ‖F ∧ ζ‖ ≤ (j + l).choose
 (`TauCeti.abs_le_norm_smul_riemannianVolumeForm`), and `‖ζ‖ ≤ 1` for the tests of the mass, while
 `f` vanishes off the support of `ζ`.
 
-In middle degree, `F ∧ ζ = ⟪ζ, ⋆F⟫ vol`, so the current of a middle-degree form is
+In terms of the Hodge star, `F ∧ ζ = ⟪ζ, ⋆F⟫ vol`, so
 `[F] ζ = ∫_M ⟪ζ, ⋆F⟫ d(vol_g)` (`TauCeti.Manifold.Orientation.formCurrent_apply_eq_integral_inner`).
 
 ## Main results
@@ -59,7 +59,7 @@ In middle degree, `F ∧ ζ = ⟪ζ, ⋆F⟫ vol`, so the current of a middle-de
   `mass [F] ≤ (j + l).choose j ∫_M ‖F‖ d(vol_g)`.
 * `TauCeti.Manifold.Orientation.hasLocallyFiniteMass_formCurrent`: the current of a continuous
   form has locally finite mass.
-* `TauCeti.Manifold.Orientation.formCurrent_apply_eq_integral_inner`: in middle degree,
+* `TauCeti.Manifold.Orientation.formCurrent_apply_eq_integral_inner`:
   `[F] ζ = ∫_M ⟪ζ, ⋆F⟫ d(vol_g)`.
 
 ## References
@@ -143,16 +143,15 @@ theorem mass_formCurrent_le (hF : IsSmoothForm I 0 F) :
       (j + l).choose j * ∫⁻ x, ‖F x‖ₑ ∂riemannianVolume I M := by
   simpa [Current.localMass_univ] using o.localMass_formCurrent_le hF univ
 
-/-- **The current of a middle-degree form as an integral of inner products.** On an oriented
-manifold of dimension `k + k` with a continuous Riemannian metric, the current of a continuous
-`k`-form `F` is `[F] ζ = ∫_M ⟪ζ, ⋆F⟫ d(vol_g)`. -/
-theorem formCurrent_apply_eq_integral_inner {k : ℕ} (o : Manifold.Orientation I M (Fin (k + k)))
-    {F : RoughForm I M ℝ k} (hF : IsSmoothForm I 0 F) (ζ : TestForm I M k) :
-    o.formCurrent F ζ = ∫ x, ⟪(alternatingFormEquiv (TangentSpace I x) k).symm
-      (TestForm.formEquiv ζ x), (alternatingFormEquiv (TangentSpace I x) k).symm
+/-- **The current of a form as an integral of inner products.** On a manifold of dimension `j + l`
+oriented by `o`, with a continuous Riemannian metric, the current of a continuous `j`-form `F` is
+`[F] ζ = ∫_M ⟪ζ, ⋆F⟫ d(vol_g)`. -/
+theorem formCurrent_apply_eq_integral_inner (hF : IsSmoothForm I 0 F) (ζ : TestForm I M l) :
+    o.formCurrent F ζ = ∫ x, ⟪(alternatingFormEquiv (TangentSpace I x) l).symm
+      (TestForm.formEquiv ζ x), (alternatingFormEquiv (TangentSpace I x) l).symm
         (RoughForm.hodgeStar o rfl F x)⟫ ∂riemannianVolume I M := by
   have hζ : IsSmoothForm I 0 ⇑(TestForm.formEquiv ζ) := ζ.isSmoothForm_formEquiv.of_le bot_le
-  have hwedge : F.wedge ⇑(TestForm.formEquiv ζ) = fun x ↦ alternatingFormInner (TangentSpace I x) k
+  have hwedge : F.wedge ⇑(TestForm.formEquiv ζ) = fun x ↦ alternatingFormInner (TangentSpace I x) l
       (TestForm.formEquiv ζ x) (RoughForm.hodgeStar o rfl F x) • riemannianVolumeForm o x := by
     funext x
     ext v

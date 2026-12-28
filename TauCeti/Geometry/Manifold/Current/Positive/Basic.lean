@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Current.Mass
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CompatibleMetric
 import TauCeti.Geometry.Symplectic.Manifold.Taming
 
 /-!
@@ -29,10 +30,11 @@ test two-form `θ` is nonnegative on complex lines, and on a set `U` satisfies
 supported in `U` the forms `(K / c₀) θ ± φ` are nonnegative on complex lines. So the local mass of
 a positive current `T` on `U` is at most `(K / c₀) T θ` (`TauCeti.Current.IsPositive.localMass_le`).
 A two-form `σ` taming `J` satisfies such bounds uniformly over compact sets
-(`TauCeti.SmoothTwoForm.Tames.exists_mul_norm_sq_le_and_norm_le`). Hence, when `J` is tamed by a
-two-form, positive currents have locally finite mass
-(`TauCeti.Current.IsPositive.hasLocallyFiniteMass`), and on a compact manifold the mass of a
-positive current is at most a constant times its pairing with the taming form
+(`TauCeti.SmoothTwoForm.Tames.exists_mul_norm_sq_le_and_norm_le`). On a σ-compact Hausdorff
+manifold some two-form, not necessarily closed, tames `J`
+(`TauCeti.SmoothAlmostComplexStructure.exists_compatible`), so positive currents have locally finite
+mass (`TauCeti.Current.IsPositive.hasLocallyFiniteMass`). On a compact manifold the mass of a
+positive current is at most a constant times its pairing with a given taming form
 (`TauCeti.SmoothTwoForm.Tames.exists_mass_le`).
 
 ## Main definitions
@@ -187,11 +189,13 @@ section Tames
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] {σ : SmoothTwoForm I M}
 
-/-- **Positive currents have locally finite mass**, for an almost complex structure tamed by a
-two-form and any continuous Riemannian metric. -/
-theorem Current.IsPositive.hasLocallyFiniteMass [T2Space M]
-    {T : Current I M 2} (hT : Current.IsPositive J T) (hσ : σ.Tames J) :
-    T.HasLocallyFiniteMass := by
+/-- **Positive currents have locally finite mass** on a σ-compact Hausdorff manifold, for any
+continuous Riemannian metric. -/
+theorem Current.IsPositive.hasLocallyFiniteMass [T2Space M] [SigmaCompactSpace M]
+    {T : Current I M 2} (hT : Current.IsPositive J T) : T.HasLocallyFiniteMass := by
+  -- Some smooth two-form `σ` tames `J`.
+  obtain ⟨σ, hσJ⟩ := J.exists_compatible
+  have hσ : σ.Tames J := hσJ.tames
   refine Current.hasLocallyFiniteMass_iff_localMass_ne_top.2 fun A hA ↦ ?_
   obtain ⟨c₀, hc₀, K, hK, h⟩ := hσ.exists_mul_norm_sq_le_and_norm_le hA
   -- Cut `σ` off by a compactly supported function with values in `[0, 1]`, equal to one on `A`.

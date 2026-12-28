@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CutoffCurrent.CurvatureComparison
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CutoffCurrent
 public import TauCeti.Geometry.Manifold.Current.Positive.ConeDefect
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.DBar
 import TauCeti.Analysis.InnerProductSpace.TwoDim
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CutoffArea
 
@@ -18,32 +19,31 @@ complex structure `j`, let `∇ₙ` be unitary connections on it with curvature 
 `αₙ` be smooth sections. Taubes's cutoff current is the closed two-form `Θₙ = d(χ(s) τ) - fₙ`, with
 `s = |αₙ|²`, `τ = ⟪J αₙ, ∇ₙ αₙ⟫ / s` the phase form and `χ` a cutoff vanishing near `0`
 (`CovariantDerivative.cutoffCurrent`). This file passes to weak limits of the currents
-`ζ ↦ (2 π)⁻¹ ∫ Θₙ ∧ ζ`.
+`ζ ↦ (2 π)⁻¹ ∫ Θₙ ∧ ζ`. Unlike in the results of
+`TauCeti.Geometry.Manifold.Current.Positive.ConeDefect` that it uses, the metric is assumed
+compatible with `j`.
 
-**The pointwise estimate.** Since `Θ = (1 - χ(s)) i F_∇ + 2 χ'(s) ⟪J ∇α, ∇α⟫`, and the last term is
-a positive `(1,1)`-form when `∂bar_∇ α = 0`,
+**The pointwise estimate.** Let `j` be orthogonal for the metric, `χ(s) ≤ 1` and `χ'(s) ≥ 0`. Since
+`Θ = (1 - χ(s)) i F_∇ + 2 χ'(s) ⟪J ∇α, ∇α⟫`, and the last term is a positive `(1,1)`-form when
+`∂bar_∇ α = 0`,
 
 `dist(Θ, positiveCone) ≤ (1 - χ(s)) dist(i F_∇, positiveCone) + 4 χ'(s) |∂bar_∇ α| |∇α|`
 
 (`CovariantDerivative.IsHermitianLine.infDist_positiveCone_cutoffCurrent_le`). The version for a
 trivial line over a vector space is `TauCeti.SeibergWitten.infDist_positiveCone_cutoffCurrent_le`.
 
-**Closed positive limits.** Let a closed two-form `σ` tame `j`. The pairing `∫ Θₙ ∧ σ` is the
-topological number `-∫ f' ∧ σ`, for the curvature form `f'` of any unitary connection on `V`. So if
-the right side of the pointwise estimate tends to zero in `L¹`, the currents have bounded mass and a
-weak cluster point which is closed, positive and has that pairing with `σ`
+**Closed positive limits.** Let `j` have positively oriented unitary frames, that is, be compatible
+with the metric and the orientation, let `χ` be nondecreasing with `χ ≤ 1`, and let a closed
+two-form `σ` tame `j`. The pairing `∫ Θₙ ∧ σ` is the topological number `-∫ f' ∧ σ`, for the
+curvature form `f'` of any unitary connection on `V`. So if the right side of the pointwise estimate
+tends to zero in `L¹`, the normalized currents have bounded mass and a weak cluster point which is
+closed, positive and has pairing `-(2 π)⁻¹ ∫ f' ∧ σ` with `σ`
 (`TauCeti.SmoothTwoForm.Tames.exists_mapClusterPt_formCurrent_cutoffCurrent_isPositive`).
-
-**Curvature currents.** If `∫ |1 - |αₙ|²|` and `∫ |∂bar αₙ|` tend to zero, then the currents of `Θₙ`
-and of `i F_∇ₙ` have the same weak cluster points; this holds on a closed manifold of any dimension
-(`CovariantDerivative.IsHermitianLine.mapClusterPt_formCurrent_cutoffCurrent_iff`).
 
 ## Main results
 
 * `CovariantDerivative.IsHermitianLine.infDist_positiveCone_cutoffCurrent_le`: the distance of the
   cutoff current to the cone of positive `(1,1)`-forms.
-* `CovariantDerivative.IsHermitianLine.mapClusterPt_formCurrent_cutoffCurrent_iff`: the cutoff and
-  curvature currents have the same weak limits.
 * `TauCeti.SmoothTwoForm.Tames.exists_mapClusterPt_formCurrent_cutoffCurrent_isPositive`:
   existence of a closed positive weak limit of the normalized cutoff currents.
 
@@ -165,49 +165,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
   [IsContMDiffRiemannianBundle I ∞ F V]
   {J : Π x : M, V x →L[ℝ] V x} {j : SmoothAlmostComplexStructure I M}
-
-/-- **The cutoff and curvature currents have the same weak limits.** On a closed oriented
-Riemannian manifold with an almost complex structure `j`, let `∇ₙ` be unitary connections on a
-Hermitian line with curvature forms `fₙ`, `αₙ` smooth sections and `χ` a smooth cutoff with
-`|χ| ≤ 1` vanishing near `0`. If `∫ |1 - |αₙ|²|` and `∫ Dₙ` tend to zero, for continuous bounds
-`Dₙ` of `|∂bar αₙ|`, then the currents of the cutoff currents `Θₙ` and those of `i F_∇ₙ = -fₙ`
-have the same weak cluster points. The manifold has dimension `2 + l`, and the currents act on test
-`l`-forms. -/
-theorem IsHermitianLine.mapClusterPt_formCurrent_cutoffCurrent_iff {ι : Type*} {L : Filter ι}
-    {cov : ι → CovariantDerivative I F V} [∀ n, ContMDiffCovariantDerivative (cov n) ∞]
-    (hL : ∀ n, (cov n).IsHermitianLine J) {α : ι → Π x : M, V x} (hα : ∀ n, CMDiff ∞ (T% (α n)))
-    {χ : ℝ → ℝ} (hχ : ContDiff ℝ ∞ χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hχ₁ : ∀ t, |χ t| ≤ 1)
-    {l : ℕ} (o : Manifold.Orientation I M (Fin (2 + l))) {D : ι → M → ℝ}
-    (hD : ∀ n, Continuous (D n))
-    (hDα : ∀ n x, ‖(cov n).covariantDBar J j (α n) x‖ ≤ D n x)
-    (hα₁ : Tendsto (fun n ↦ integralTopForm o
-      (fun x ↦ |1 - ‖α n x‖ ^ 2| • riemannianVolumeForm o x)) L (𝓝 0))
-    (hD₀ : Tendsto (fun n ↦ integralTopForm o (fun x ↦ D n x • riemannianVolumeForm o x)) L (𝓝 0))
-    {S : TestForm I M l → ℝ} :
-    MapClusterPt S L (fun n ↦ ⇑(o.formCurrent ((cov n).cutoffCurrent J χ (α n)))) ↔
-      MapClusterPt S L (fun n ↦ ⇑(o.formCurrent (-(cov n).lineCurvatureForm J))) := by
-  have : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
-    IsContinuousRiemannianBundle.toIsContMDiffZero
-  -- `χ` vanishes on some interval `[0, c)`.
-  obtain ⟨c, hc, hχc⟩ := Metric.eventually_nhds_iff.1 hχ₀
-  have hχc' (t : ℝ) (ht : 0 ≤ t) (htc : t < c) : χ t = 0 :=
-    hχc (by rwa [Real.dist_0_eq_abs, abs_of_nonneg ht])
-  -- Along an ultrafilter, both families converge on each test form to the same limit, or neither.
-  simp only [mapClusterPt_iff_ultrafilter, tendsto_pi_nhds]
-  refine exists_congr fun U ↦ and_congr_right fun hU ↦ forall_congr' fun ζ ↦ ?_
-  let ζ' : SmoothForm I M ℝ l := ⟨_, (TestForm.isSmoothForm_formEquiv ζ).mem_smoothBundleForms⟩
-  have h := IsHermitianLine.tendsto_integralTopForm_cutoffCurrent_wedge_iff j hL hα hχ hχ₀ hc hχc'
-    hχ₁ o ζ' hD hDα (hα₁.mono_left hU) (hD₀.mono_left hU) (a := S ζ)
-  have h₁ (n : ι) : o.formCurrent ((cov n).cutoffCurrent J χ (α n)) ζ =
-      integralTopForm o (((cov n).cutoffCurrent J χ (α n)).wedge ζ'.val) :=
-    Manifold.Orientation.formCurrent_apply o ((isSmoothForm_def ∞ _).1
-      ((hL n).isSmoothForm_cutoffCurrent (hα n) hχ hχ₀)).continuous ζ
-  have h₂ (n : ι) : o.formCurrent (-(cov n).lineCurvatureForm J) ζ =
-      -integralTopForm o (((cov n).lineCurvatureForm J).wedge ζ'.val) := by
-    rw [Manifold.Orientation.formCurrent_neg, _root_.neg_apply,
-      Manifold.Orientation.formCurrent_apply o ((isSmoothForm_def ∞ _).1
-        (hL n).isSmoothForm_lineCurvatureForm).continuous ζ]
-  simpa only [h₁, h₂] using h
 
 variable [MeasurableSpace M] [BorelSpace M] {σ : SmoothTwoForm I M}
 

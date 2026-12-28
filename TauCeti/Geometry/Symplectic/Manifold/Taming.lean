@@ -63,49 +63,49 @@ private theorem neg_flat_comp_apply_self (σ : SmoothTwoForm I M)
   rw [ContinuousLinearMap.comp_apply, flat_apply, SmoothBundleForm.eval₂_neg,
     SmoothBundleForm.eval₂_swap, neg_neg]
 
-/-- The bilinear forms `-σ(J q ·, ·)` at `b q` vary continuously with `q`. -/
-private theorem continuous_neg_flat_comp (σ : SmoothTwoForm I M)
-    (hJ : Continuous fun q ↦ TotalSpace.mk' (E →L[ℝ] E)
+/-- The bilinear forms `-σ(J q ·, ·)` at `b q` vary continuously with `q ∈ A`. -/
+private theorem continuousOn_neg_flat_comp (σ : SmoothTwoForm I M) {A : Set X}
+    (hJ : ContinuousOn (fun q ↦ TotalSpace.mk' (E →L[ℝ] E)
       (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (b q)
-      ((J q).toEndomorphism (b q))) :
-    Continuous fun q ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+      ((J q).toEndomorphism (b q))) A) :
+    ContinuousOn (fun q ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
       (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) (b q)
-      (((-σ).flat (b q)).comp ((J q).toEndomorphism (b q))) :=
-  Continuous.clm_bundle_comp (F₃ := E →L[ℝ] ℝ) (E₃ := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)
-    (ψ := fun q ↦ (-σ).flat (b q))
-    ((-σ).contMDiff_flat.continuous.comp ((FiberBundle.continuous_proj _ _).comp hJ)) hJ
+      (((-σ).flat (b q)).comp ((J q).toEndomorphism (b q)))) A :=
+  ContinuousOn.clm_bundle_comp (F₃ := E →L[ℝ] ℝ) (E₃ := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)
+    (ψ := fun q ↦ (-σ).flat (b q)) ((-σ).contMDiff_flat.continuous.comp_continuousOn
+      ((FiberBundle.continuous_proj _ _).comp_continuousOn hJ)) hJ
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
 /-- **Uniform taming over a compact family.** Let `q ↦ J q` be almost complex structures whose
-endomorphisms at the points `b q` vary continuously with `q`, and let `σ` tame `J q` at `b q` for
-every `q` in a compact set `A`. For a continuous Riemannian metric there is `c > 0` with
+endomorphisms at the points `b q` vary continuously with `q` in a compact set `A`, and let `σ` tame
+`J q` at `b q` for every `q ∈ A`. For a continuous Riemannian metric there is `c > 0` with
 `c |v|² ≤ σ(v, J q v)` for every `q ∈ A` and every `v` tangent at `b q`. -/
 theorem exists_pos_forall_mul_norm_sq_le_eval₂ [FiniteDimensional ℝ E] {σ : SmoothTwoForm I M}
-    (hJ : Continuous fun q ↦ TotalSpace.mk' (E →L[ℝ] E)
+    {A : Set X} (hJ : ContinuousOn (fun q ↦ TotalSpace.mk' (E →L[ℝ] E)
       (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (b q)
-      ((J q).toEndomorphism (b q)))
-    {A : Set X} (hA : IsCompact A)
+      ((J q).toEndomorphism (b q))) A)
+    (hA : IsCompact A)
     (hσ : ∀ q ∈ A, ∀ v : TangentSpace I (b q), v ≠ 0 → 0 < σ.eval₂ (b q) v (J q (b q) v)) :
     ∃ c > 0, ∀ q ∈ A, ∀ v : TangentSpace I (b q),
       c * ‖v‖ ^ 2 ≤ σ.eval₂ (b q) v (J q (b q) v) := by
   simp only [← neg_flat_comp_apply_self] at hσ ⊢
-  exact hA.exists_pos_forall_mul_norm_sq_le_bundle (continuous_neg_flat_comp σ hJ).continuousOn hσ
+  exact hA.exists_pos_forall_mul_norm_sq_le_bundle (continuousOn_neg_flat_comp σ hJ) hσ
 
 /-- **Uniform bounds on complex lines over a compact family.** Let `q ↦ J q` be almost complex
-structures whose endomorphisms at the points `b q` vary continuously with `q`. For a continuous
-Riemannian metric, a two-form `θ` and a compact set `A` of parameters there is `C ≥ 0` with
+structures whose endomorphisms at the points `b q` vary continuously with `q` in a compact set `A`.
+For a continuous Riemannian metric and a two-form `θ` there is `C ≥ 0` with
 `|θ(v, J q v)| ≤ C |v|²` for every `q ∈ A` and every `v` tangent at `b q`. -/
 theorem exists_forall_abs_eval₂_le_mul_norm_sq (θ : SmoothTwoForm I M)
-    (hJ : Continuous fun q ↦ TotalSpace.mk' (E →L[ℝ] E)
+    {A : Set X} (hJ : ContinuousOn (fun q ↦ TotalSpace.mk' (E →L[ℝ] E)
       (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (b q)
-      ((J q).toEndomorphism (b q)))
-    {A : Set X} (hA : IsCompact A) :
+      ((J q).toEndomorphism (b q))) A)
+    (hA : IsCompact A) :
     ∃ C, 0 ≤ C ∧ ∀ q ∈ A, ∀ v : TangentSpace I (b q),
       |θ.eval₂ (b q) v (J q (b q) v)| ≤ C * ‖v‖ ^ 2 := by
   obtain ⟨C, hC⟩ :=
-    hA.exists_bound_of_continuousOn_bilinear_bundle (continuous_neg_flat_comp θ hJ).continuousOn
+    hA.exists_bound_of_continuousOn_bilinear_bundle (continuousOn_neg_flat_comp θ hJ)
   refine ⟨max C 0, le_max_right _ _, fun q hq v ↦ ?_⟩
   rw [← neg_flat_comp_apply_self, ← Real.norm_eq_abs, sq, ← mul_assoc]
   refine (ContinuousLinearMap.le_opNorm₂ _ _ _).trans ?_
@@ -124,7 +124,7 @@ theorem Tames.exists_mul_norm_sq_le_and_norm_le [FiniteDimensional ℝ E]
     ∃ c₀ > 0, ∃ K, 0 ≤ K ∧ ∀ x ∈ A, ∀ v : TangentSpace I x,
       c₀ * ‖v‖ ^ 2 ≤ σ.eval₂ x v (J x v) ∧ ‖J x v‖ ≤ K * ‖v‖ := by
   obtain ⟨c₀, hc₀, hc⟩ := exists_pos_forall_mul_norm_sq_le_eval₂ (b := id) (J := fun _ ↦ J)
-    J.toEndomorphism.contMDiff.continuous hA fun x _ ↦ tames_iff.1 hσ x
+    J.toEndomorphism.contMDiff.continuous.continuousOn hA fun x _ ↦ tames_iff.1 hσ x
   -- The bilinear forms `⟪J ·, ·⟫` are bounded.
   obtain ⟨g, hg⟩ := IsContinuousRiemannianBundle.exists_continuous (F := E)
     (E := fun x : M ↦ TangentSpace I x)
