@@ -11,6 +11,7 @@ import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.Flow.SpanningFamily
 import TauCeti.Geometry.Manifold.Morse.PseudoGradient.SublevelSaturated
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.OrderedFlow
+import TauCeti.Geometry.Manifold.SmoothApprox.Basic
 
 /-!
 # Perturbing a map between sublevels to a Morse–Smale map
@@ -34,7 +35,11 @@ closure of `W₀` is a compact subset of `W₁`, and small perturbations stay in
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `exists_homotopy_isMorseSmaleMap`: small Morse–Smale perturbations of a smooth map.
+* `exists_homotopy_isMorseSmaleMap`: small Morse–Smale perturbations of a smooth map;
+  `exists_homotopy_forall_isMorseSmaleMap` is the version for countably many pairs of
+  pseudo-gradients at once.
+* `exists_isMorseSmaleMap_and_neg_homotopic`: every continuous map is homotopic to one which is
+  Morse–Smale for the pseudo-gradients and for their negatives.
 * `exists_isMorseSmaleMap_mapsTo_homotopic`: the perturbation of a map between regions.
 
 ## References
@@ -66,16 +71,21 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {f₀ : M → ℝ} {f₁ : M' → ℝ} {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
   {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x}
 
-/-- **Small Morse–Smale perturbations.** For Morse functions on closed manifolds with adapted
-pseudo-gradients, a smooth map `g : M → M'` is the value at `s = 0` of a homotopy `H` whose value at
-`s = 1` is smooth and Morse–Smale, and `H` can be chosen to send a given compact set `K` into a
-given open set containing `g(K)`. -/
-theorem exists_homotopy_isMorseSmaleMap (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
-    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E') f₁)
+/-- **Small perturbations which are Morse–Smale for countably many pairs of pseudo-gradients.** Let
+`F₀ i` and `F₁ i` be countably many Morse functions on closed manifolds `M` and `M'`, with adapted
+pseudo-gradients `Z₀ i` and `Z₁ i`. A smooth map `g : M → M'` is the value at `s = 0` of a homotopy
+`H` whose value at `s = 1` is smooth and Morse–Smale for all the pairs `(Z₀ i, Z₁ i)`, and `H` can
+be chosen to send a given compact set `K` into a given open set containing `g(K)`. -/
+theorem exists_homotopy_forall_isMorseSmaleMap {ι : Sort*} [Countable ι] {F₀ : ι → M → ℝ}
+    {F₁ : ι → M' → ℝ} {Z₀ : ι → (x : M) → TangentSpace 𝓘(ℝ, E) x}
+    {Z₁ : ι → (x : M') → TangentSpace 𝓘(ℝ, E') x}
+    (hZ₀ : ∀ i, IsAdaptedPseudoGradient (F₀ i) (Z₀ i))
+    (hZ₁ : ∀ i, IsAdaptedPseudoGradient (F₁ i) (Z₁ i))
+    (hF₀ : ∀ i, IsMorse 𝓘(ℝ, E) (F₀ i)) (hF₁ : ∀ i, IsMorse 𝓘(ℝ, E') (F₁ i))
     (g : C(M, M')) (hg : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ g) {K : Set M} (hK : IsCompact K)
     {U : Set M'} (hU : IsOpen U) (hKU : MapsTo g K U) :
     ∃ (φ : C(M, M')) (H : g.Homotopy φ), ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ φ ∧
-      IsMorseSmaleMap hX₀ hX₁ φ ∧ ∀ s, ∀ x ∈ K, H (s, x) ∈ U := by
+      (∀ i, IsMorseSmaleMap (hZ₀ i) (hZ₁ i) φ) ∧ ∀ s, ∀ x ∈ K, H (s, x) ∈ U := by
   obtain ⟨k, V, hV, hsurj⟩ :=
     exists_eventually_forall_surjective_mfderiv_orderedFlowOf (I := 𝓘(ℝ, E')) (M := M')
   have hc (i : Fin k) : IsCompleteVectorField (V i) :=
@@ -90,7 +100,7 @@ theorem exists_homotopy_isMorseSmaleMap (hX₀ : IsAdaptedPseudoGradient f₀ X�
         (hU.mem_nhds (by simpa [h0] using hKU hx))
   obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1 hsmall
   -- For times arbitrarily close to zero, `g` followed by the ordered flow is Morse–Smale.
-  have hMS := hX₀.frequently_isMorseSmaleMap_orderedFlowOf_comp hX₁ hf₀ hf₁ hg hV hsurj
+  have hMS := frequently_forall_isMorseSmaleMap_orderedFlowOf_comp hZ₀ hZ₁ hF₀ hF₁ hg hV hsurj
   obtain ⟨t, ht, htε⟩ := (hMS.and_eventually (Metric.ball_mem_nhds 0 hε)).exists
   refine ⟨⟨fun x ↦ orderedFlowOf V t (g x),
       hcont.comp (continuous_const.prodMk g.continuous)⟩,
@@ -101,6 +111,38 @@ theorem exists_homotopy_isMorseSmaleMap (hX₀ : IsAdaptedPseudoGradient f₀ X�
   rw [dist_zero_right] at htε
   rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg s.property.1]
   exact (mul_le_of_le_one_left (norm_nonneg t) s.property.2).trans_lt htε
+
+/-- **Small Morse–Smale perturbations.** For Morse functions on closed manifolds with adapted
+pseudo-gradients, a smooth map `g : M → M'` is the value at `s = 0` of a homotopy `H` whose value at
+`s = 1` is smooth and Morse–Smale, and `H` can be chosen to send a given compact set `K` into a
+given open set containing `g(K)`. -/
+theorem exists_homotopy_isMorseSmaleMap (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
+    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E') f₁)
+    (g : C(M, M')) (hg : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ g) {K : Set M} (hK : IsCompact K)
+    {U : Set M'} (hU : IsOpen U) (hKU : MapsTo g K U) :
+    ∃ (φ : C(M, M')) (H : g.Homotopy φ), ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ φ ∧
+      IsMorseSmaleMap hX₀ hX₁ φ ∧ ∀ s, ∀ x ∈ K, H (s, x) ∈ U :=
+  let ⟨φ, H, hφ, hMS, hH⟩ := exists_homotopy_forall_isMorseSmaleMap (ι := Unit) (fun _ ↦ hX₀)
+    (fun _ ↦ hX₁) (fun _ ↦ hf₀) (fun _ ↦ hf₁) g hg hK hU hKU
+  ⟨φ, H, hφ, hMS (), hH⟩
+
+/-- **Every map is homotopic to one which is Morse–Smale for the pseudo-gradients and for their
+negatives.** For Morse functions `f₀` and `f₁` on closed manifolds `M` and `M'` with adapted
+pseudo-gradients `X₀` and `X₁`, every continuous map `g : M → M'` is homotopic to a smooth map which
+is Morse–Smale for `(X₀, X₁)` and for `(-X₀, -X₁)`. The two conditions are the transversality
+hypotheses of the Umkehr map and of the direct map along one map. -/
+theorem exists_isMorseSmaleMap_and_neg_homotopic (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
+    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E') f₁)
+    (g : C(M, M')) :
+    ∃ φ : C(M, M'), ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ φ ∧ IsMorseSmaleMap hX₀ hX₁ φ ∧
+      IsMorseSmaleMap (hX₀.neg hf₀) (hX₁.neg hf₁) φ ∧ g.Homotopic φ := by
+  obtain ⟨g', hg', hgg'⟩ := g.exists_contMDiff_homotopic (I := 𝓘(ℝ, E)) (J := 𝓘(ℝ, E')) ⊤
+  obtain ⟨φ, H, hφ, hMS, -⟩ := exists_homotopy_forall_isMorseSmaleMap (ι := Bool)
+    (F₀ := fun b ↦ cond b f₀ (-f₀)) (F₁ := fun b ↦ cond b f₁ (-f₁))
+    (Z₀ := fun b ↦ cond b X₀ (-X₀)) (Z₁ := fun b ↦ cond b X₁ (-X₁))
+    (Bool.rec (hX₀.neg hf₀) hX₀) (Bool.rec (hX₁.neg hf₁) hX₁) (Bool.rec hf₀.neg hf₀)
+    (Bool.rec hf₁.neg hf₁) g' hg' isCompact_empty isOpen_empty (mapsTo_empty _ _)
+  exact ⟨φ, hφ, hMS true, hMS false, hgg'.trans ⟨H⟩⟩
 
 /-- **Morse–Smale perturbations of a map between regions.** Let `f₀` and `f₁` be Morse functions on
 closed manifolds `M` and `M'` with adapted pseudo-gradients, and let `W₁` be an open region of `M'`
