@@ -17,9 +17,12 @@ For a valuation subring `A` of a field and a subfield of its residue field, the
 transcendence degree bounds the length of strict chains of refinements trivial on
 that subfield in the residue field.
 
-## Main result
+## Main results
 
-* `LTSeries.length_le_toENat_trdeg_of_comap_mapResidue_eq_top` gives this bound
+* `LTSeries.length_le_toENat_trdeg_of_comap_eq_top` bounds the length of a chain of valuation
+  subrings of a field extension when the least member is trivial on the base field.
+
+* `LTSeries.length_le_toENat_trdeg_of_comap_mapResidue_eq_top` applies the bound to refinements
   when the residue valuation of the smallest subring in the chain is trivial on
   the base field.
 
@@ -41,6 +44,20 @@ open ValuationSubring
 
 namespace LTSeries
 
+/-- A strict chain of valuation subrings of `L` whose least member is trivial on
+`k` has length at most the transcendence degree of `L` over `k`. -/
+theorem length_le_toENat_trdeg_of_comap_eq_top
+    {k L : Type*} [Field k] [Field L] [Algebra k L] (p : LTSeries (ValuationSubring L))
+    (h : p.head.comap (algebraMap k L) = ⊤) :
+    (p.length : ℕ∞) ≤ (Algebra.trdeg k L).toENat := by
+  have hlen : (p.length : ℕ∞) ≤ coheight p.head := length_le_coheight_head
+  have hdim : (p.length : WithBot ℕ∞) ≤ (coheight p.head : WithBot ℕ∞) := by
+    exact_mod_cast hlen
+  rw [coheight_eq_krullDim_Ici, ← ringKrullDim_eq_krullDim_overring] at hdim
+  have hd := p.head.ringKrullDim_le_ringKrullDim_comap_add (K := k)
+  rw [h, ringKrullDim_eq_zero_of_field (⊤ : ValuationSubring k), zero_add] at hd
+  exact_mod_cast hdim.trans hd
+
 /-- Let `A` be a valuation subring of a field `K` and let `k` be a field mapping
 to its residue field. If the residue valuation of the smallest member of a strict
 chain of refinements of `A` is trivial on `k`, the chain has length at most
@@ -51,14 +68,8 @@ theorem length_le_toENat_trdeg_of_comap_mapResidue_eq_top
     (h : (A.mapResidue p.head.property).comap (algebraMap k (ResidueField A)) = ⊤) :
     (p.length : ℕ∞) ≤ (Algebra.trdeg k (ResidueField A)).toENat := by
   let e := (comapResidueOrderIso A).symm
-  have hlen : (p.length : ℕ∞) ≤ coheight (e p.head) :=
-    length_le_coheight_head.trans_eq (coheight_orderIso e p.head).symm
-  have hdim : (p.length : WithBot ℕ∞) ≤ (coheight (e p.head) : WithBot ℕ∞) := by
-    exact_mod_cast hlen
-  rw [coheight_eq_krullDim_Ici, ← ringKrullDim_eq_krullDim_overring,
-    comapResidueOrderIso_symm_apply] at hdim
-  have hd := (A.mapResidue p.head.property).ringKrullDim_le_ringKrullDim_comap_add (K := k)
-  rw [h, ringKrullDim_eq_zero_of_field (⊤ : ValuationSubring k), zero_add] at hd
-  exact_mod_cast hdim.trans hd
+  apply (p.map e e.strictMono).length_le_toENat_trdeg_of_comap_eq_top (k := k)
+  rw [LTSeries.head_map, comapResidueOrderIso_symm_apply]
+  exact h
 
 end LTSeries
