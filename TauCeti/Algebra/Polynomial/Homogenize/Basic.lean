@@ -66,7 +66,7 @@ roots of `F(X, 1)` multiplied by `a`.
 * `Polynomial.homogenize_eq_C_mul_multiset_prod`: the same factorization as
   `leadingCoeff p * ∏ (ℓ.1 X₀ + ℓ.2 X₁)` over the multiset of the forms `X₀ - a X₁` and
   `n - natDegree p` copies of `X₁`.
-* `TauCeti.pairwise_det_ne_zero_map_add_replicate`: these linear forms are pairwise
+* `Multiset.pairwise_det_ne_zero_map_add_replicate`: these linear forms are pairwise
   non-proportional.
 * `Polynomial.sub_natDegree_le_one_of_not_sq_dvd_homogenize`,
   `Polynomial.nodup_roots_of_not_sq_dvd_homogenize`: if neither `X₁ ^ 2` nor any
@@ -116,7 +116,7 @@ roots of `F(X, 1)` multiplied by `a`.
 
 public section
 
-namespace TauCeti
+namespace Multiset
 
 variable {R : Type*} [CommRing R]
 
@@ -139,7 +139,7 @@ theorem pairwise_det_ne_zero_map_add_replicate (s : Multiset R) (k : ℕ) :
     exact hne rfl
   all_goals simp_all
 
-end TauCeti
+end Multiset
 
 namespace Polynomial
 
@@ -549,7 +549,7 @@ theorem IsHomogeneous.exists_linear_factors {R : Type*} [CommRing R] [IsDomain R
   set T : Finset (R × R) := ⟨s, hs⟩
   refine ⟨g.leadingCoeff, Polynomial.leadingCoeff_ne_zero.2 hg₀, T, ?_, ?_, ?_, ?_⟩
   · simp [T, s, hroots, hdk]
-  · exact (TauCeti.pairwise_det_ne_zero_map_add_replicate g.roots k).mono
+  · exact (g.roots.pairwise_det_ne_zero_map_add_replicate k).mono
       fun ℓ hℓ ↦ Finset.mem_mk.1 hℓ
   · intro ℓ hℓ
     rcases hmem ℓ (Finset.mem_mk.1 hℓ) with ⟨α, hα, rfl⟩ | rfl

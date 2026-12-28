@@ -103,7 +103,7 @@ private theorem exists_algebraMap_eval_homogenize_eq_mul_prod [PerfectField K] {
     rw [Multiset.toFinset_add, card_union_of_disjoint hdisj, Multiset.toFinset_map,
       card_image_of_injective _ hf, Multiset.toFinset_replicate]
     split_ifs at hg ⊢ with h1 h2 h2 <;> simp <;> omega
-  · exact (pairwise_det_ne_zero_map_add_replicate gL.roots _).mono
+  · exact (gL.roots.pairwise_det_ne_zero_map_add_replicate _).mono
       fun ℓ hℓ ↦ Multiset.mem_toFinset.1 hℓ
   · exact Multiset.count_ne_zero.mpr (Multiset.mem_toFinset.1 hℓ)
   · rw [← Finset.prod_multiset_map_count, MvPolynomial.map_eval, ← homogenize_map,
