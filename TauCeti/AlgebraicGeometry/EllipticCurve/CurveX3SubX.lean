@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
+public import Mathlib.AlgebraicGeometry.EllipticCurve.NormalForms
 
 /-!
 # The curve `y² = x³ - x`
@@ -52,17 +53,14 @@ section Coefficients
 variable (R : Type*) [CommRing R]
 
 /-- The coefficient `a₁` of `y² = x³ - x` is `0`. -/
-@[simp]
 theorem curve_a₁ : (curve R).a₁ = 0 :=
   (rfl)
 
 /-- The coefficient `a₂` of `y² = x³ - x` is `0`. -/
-@[simp]
 theorem curve_a₂ : (curve R).a₂ = 0 :=
   (rfl)
 
 /-- The coefficient `a₃` of `y² = x³ - x` is `0`. -/
-@[simp]
 theorem curve_a₃ : (curve R).a₃ = 0 :=
   (rfl)
 
@@ -76,10 +74,13 @@ theorem curve_a₄ : (curve R).a₄ = -1 :=
 theorem curve_a₆ : (curve R).a₆ = 0 :=
   (rfl)
 
+/-- `y² = x³ - x` is in short normal form: `a₁ = a₂ = a₃ = 0`. -/
+instance : (curve R).IsShortNF :=
+  ⟨curve_a₁ R, curve_a₂ R, curve_a₃ R⟩
+
 end Coefficients
 
 /-- The discriminant of `y² = x³ - x` is `64`. -/
-@[simp]
 theorem Δ_curve (R : Type*) [CommRing R] : (curve R).Δ = 64 := by
   simp only [Δ, b₂, b₄, b₆, b₈, curve_a₁, curve_a₂, curve_a₃, curve_a₄, curve_a₆]
   ring

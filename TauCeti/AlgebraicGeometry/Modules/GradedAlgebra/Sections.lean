@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.GradedObject.MonObj
-public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
+public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.GradedRing
 public import TauCeti.RingTheory.GradedAlgebra.DirectSum
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
@@ -42,7 +42,8 @@ arguments here follow the proofs there.
 * `CategoryTheory.CommMon.gCommRingSections` and
   `CategoryTheory.CommMon.gAlgebraSections`: the graded
   commutative `Γ(X, U)`-algebra structure on `n ↦ Γ(Aₙ, U)`, characterized by
-  `sections_gMul_def`, `sections_gOne_def` and `gAlgebraSections_toFun`;
+  `sections_gMul_def`, `sections_gOne_def` and `gAlgebraSections_toFun`; the product is also
+  the multiplication applied to a product of sections (`sections_gMul_eq_mul_app_tmulRight`);
 * `CategoryTheory.CommMon.finite_sections_zero_of_isIso_one`: when the unit `𝒪_X ⟶ A₀` is an
   isomorphism, the degree-zero sections are a finite module over the sections of `X`;
 * `CategoryTheory.CommMon.gradedSectionsGrading`: the grading of `⨁ n, Γ(Aₙ, U)` by its
@@ -159,6 +160,17 @@ lemma sections_gMul_def {i j : ℕ}
       (A.toMon.mul i j).app U
         (Functor.LaxMonoidal.μ (Scheme.Modules.sectionsFunctor U) _ _ (x ⊗ₜ y)) :=
   (rfl)
+
+/-- The product of homogeneous sections `x : Γ(Aᵢ, U)` and `y : Γ(Aⱼ, U)` is the homogeneous
+multiplication of `A` applied to their product `x ⊗ y` in the sections of `Aᵢ ⊗ Aⱼ`
+(`Scheme.Modules.tmulRight`). -/
+lemma sections_gMul_eq_mul_app_tmulRight {i j : ℕ} (x : Γ(A.X i, U)) (y : Γ(A.X j, U)) :
+    GradedMonoid.GMul.mul (A := fun n ↦ Γ(A.X n, U)) x y =
+      (A.toMon.mul i j).app U (Scheme.Modules.tmulRight (A.X i) y x) := by
+  rw [sections_gMul_def, Scheme.Modules.tmulRight_apply]
+  -- both sides apply `μ` of the sections functor to `x ⊗ₜ y`; on the left `x` and `y` are read in
+  -- `(sectionsFunctor U).obj _`, which is `Γ(_, U)` after unfolding `sectionsFunctor`
+  rfl
 
 /-- The unit of the graded ring of sections is the unit of `A` applied to `1 : Γ(X, U)`. -/
 @[simp]

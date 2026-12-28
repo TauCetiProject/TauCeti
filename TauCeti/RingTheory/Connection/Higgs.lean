@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Connection.DeRham
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # The graded Higgs field of a Griffiths-transversal connection
@@ -166,12 +167,10 @@ theorem grHiggs_naturality_iff {N : Type*} [AddCommGroup N] [Module A N]
       (fun x hx ↦ Submodule.mem_comap.mpr (hs x (Submodule.mem_comap.mp hx)))
     let t := (LinearMap.range ((F i).subtype.rTensor Ω)).mapQ
       (LinearMap.range ((G i).subtype.rTensor Ω)) (f.rTensor Ω) (by
-        rintro _ ⟨z, rfl⟩
-        refine ⟨(f.restrict hi).rTensor Ω z, ?_⟩
+        apply LinearMap.range_le_comap_range_of_comp_eq (f := (f.restrict hi).rTensor Ω)
         have h : (G i).subtype ∘ₗ f.restrict hi = f ∘ₗ (F i).subtype :=
           LinearMap.subtype_comp_restrict hi
-        simpa only [LinearMap.rTensor_comp, LinearMap.comp_apply] using
-          LinearMap.congr_fun (congrArg (LinearMap.rTensor Ω) h) z)
+        simpa only [LinearMap.rTensor_comp] using congrArg (LinearMap.rTensor Ω) h.symm)
     (c'.grHiggs hc' i).comp g = t.comp (c.grHiggs hc i) ↔
       ∀ x ∈ F i, c' (f x) - f.rTensor Ω (c x) ∈ LinearMap.range ((G i).subtype.rTensor Ω) := by
   intro g t
