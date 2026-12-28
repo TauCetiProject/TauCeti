@@ -30,7 +30,7 @@ public section
 
 namespace Module.Basis
 
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] {E : Type*}
+variable {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] {E : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
   [NormedSpace ℝ G] {ι : Type*} [Fintype ι]
 
@@ -40,6 +40,7 @@ basis vectors. -/
 theorem norm_iteratedFDeriv_le_sum (b : Basis ι 𝕜 G) {f : E → G} {i : ℕ} {x : E}
     (hf : ContDiffAt ℝ i f x) :
     ‖iteratedFDeriv ℝ i f x‖ ≤ ∑ l, ‖b l‖ * ‖iteratedFDeriv ℝ i (fun y ↦ b.coord l (f y)) x‖ := by
+  let : NontriviallyNormedField 𝕜 := ⟨NormedSpace.exists_lt_norm ℝ 𝕜 1⟩
   have : CompleteSpace 𝕜 := NormedAlgebra.Real.completeSpace 𝕜
   have : FiniteDimensional 𝕜 G := .of_basis b
   -- The coordinates and the maps `z ↦ z • b l`, as continuous `ℝ`-linear maps.
@@ -55,7 +56,6 @@ theorem norm_iteratedFDeriv_le_sum (b : Basis ι 𝕜 G) {f : E → G} {i : ℕ}
   nth_rewrite 1 [hf']
   refine (TauCeti.norm_iteratedFDeriv_sum_comp_left_le (𝕜 := ℝ) Finset.univ A fun l _ ↦
     hΛ l).trans (Finset.sum_le_sum fun l _ ↦ mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
-  exact ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun z ↦ by
-    simp [A, norm_smul, mul_comm]
+  simp [A, ContinuousLinearMap.norm_restrictScalars, ContinuousLinearMap.norm_toSpanSingleton]
 
 end Module.Basis

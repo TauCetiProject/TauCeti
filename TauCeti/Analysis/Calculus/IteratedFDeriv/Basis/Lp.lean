@@ -29,7 +29,7 @@ open MeasureTheory
 
 namespace Module.Basis
 
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] {E : Type*}
+variable {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] {E : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] {G : Type*} [NormedAddCommGroup G]
   [NormedSpace 𝕜 G] [NormedSpace ℝ G] {ι : Type*} {p : ENNReal} {μ : Measure E}
 
@@ -39,6 +39,7 @@ theorem memLp_iteratedFDeriv_of_memLp_coord [Finite ι] (b : Basis ι 𝕜 G) {f
     (hf : ContDiff ℝ i f) (hmem : ∀ l, MemLp (iteratedFDeriv ℝ i fun y ↦ b.coord l (f y)) p μ) :
     MemLp (iteratedFDeriv ℝ i f) p μ := by
   have := Fintype.ofFinite ι
+  let : NontriviallyNormedField 𝕜 := ⟨NormedSpace.exists_lt_norm ℝ 𝕜 1⟩
   have : CompleteSpace 𝕜 := NormedAlgebra.Real.completeSpace 𝕜
   have : FiniteDimensional 𝕜 G := .of_basis b
   have : IsScalarTower ℝ 𝕜 G := Real.isScalarTower
@@ -51,12 +52,8 @@ theorem memLp_iteratedFDeriv_of_memLp_coord [Finite ι] (b : Basis ι 𝕜 G) {f
   have hf' : f = fun y ↦ ∑ l, (A l ∘ c l) y :=
     funext fun y ↦ by simp [A, c, b.sum_repr (f y)]
   -- The `i`-th derivative of `f` is the sum of those of the terms `A l ∘ c l`.
-  have hD : iteratedFDeriv ℝ i f = fun x ↦ ∑ l, iteratedFDeriv ℝ i (A l ∘ c l) x := by
-    funext x
-    conv_lhs => rw [hf']
-    exact iteratedFDeriv_fun_sum_apply fun l _ ↦ ((A l).contDiff.comp (hc l)).contDiffAt
-  rw [hD]
-  exact memLp_finsetSum (ε' := ContinuousMultilinearMap ℝ (fun _ : Fin i ↦ E) G) Finset.univ
+  rw [hf', iteratedFDeriv_sum (f := fun l ↦ A l ∘ c l) fun l _ ↦ (A l).contDiff.comp (hc l)]
+  exact memLp_finsetSum' (ε' := ContinuousMultilinearMap ℝ (fun _ : Fin i ↦ E) G) Finset.univ
     (f := fun l ↦ iteratedFDeriv ℝ i (A l ∘ c l)) fun l _ ↦
       (A l).memLp_iteratedFDeriv_comp_left (hc l) le_rfl (hmem l)
 
@@ -68,6 +65,7 @@ theorem lpNorm_iteratedFDeriv_le_sum [Fintype ι] (b : Basis ι 𝕜 G) {f : E �
     (hf : ContDiff ℝ i f) (hp : 1 ≤ p) :
     lpNorm (iteratedFDeriv ℝ i f) p μ ≤
       ∑ l, ‖b l‖ * lpNorm (iteratedFDeriv ℝ i fun y ↦ b.coord l (f y)) p μ := by
+  let : NontriviallyNormedField 𝕜 := ⟨NormedSpace.exists_lt_norm ℝ 𝕜 1⟩
   have : CompleteSpace 𝕜 := NormedAlgebra.Real.completeSpace 𝕜
   have : FiniteDimensional 𝕜 G := .of_basis b
   have : IsScalarTower ℝ 𝕜 G := Real.isScalarTower
