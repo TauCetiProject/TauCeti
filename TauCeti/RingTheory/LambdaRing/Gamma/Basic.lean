@@ -263,12 +263,6 @@ theorem gammaFiltration_zero : Λ.gammaFiltration I 0 = ⊤ := by
 theorem gammaFiltration_antitone : Antitone (Λ.gammaFiltration I) := fun _ _ hmn =>
   gammaFiltration_le_iff.2 fun l hl hn => list_prod_mem_gammaFiltration l hl (hmn.trans hn)
 
-/-- An element congruent modulo `Fⁿ⁺¹` to a multiple of an element of `Fⁿ` lies in `Fⁿ`. -/
-theorem mem_gammaFiltration_of_sub_mul_mem {x y c : R} (hx : x ∈ Λ.gammaFiltration I n)
-    (h : y - c * x ∈ Λ.gammaFiltration I (n + 1)) : y ∈ Λ.gammaFiltration I n :=
-  (Submodule.sub_mem_iff_left _ (Ideal.mul_mem_left _ c hx)).1
-    (gammaFiltration_antitone n.le_succ h)
-
 /-- The γ-filtration is monotone in the ideal. -/
 theorem gammaFiltration_mono (h : I ≤ J) (n : ℕ) :
     Λ.gammaFiltration I n ≤ Λ.gammaFiltration J n :=

@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.LambdaRing.Gamma.Adams
 
 import TauCeti.Algebra.GradedMonoid
 import TauCeti.Algebra.Group.ForwardDiff.Basic
+import TauCeti.RingTheory.FilteredAlgebra.Basic
 import TauCeti.RingTheory.LambdaRing.Decomposable
 import TauCeti.RingTheory.LambdaRing.Gamma.ZerothQuotient
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Universal
@@ -39,18 +40,21 @@ follows from the first, since `γᵏ = ∑ⱼ (k - 1 choose j) λʲ⁺¹` and th
 
 ## Main results
 
-* `TauCeti.PreLambdaStructure.IsSpecial.lambda_gamma_lambda_sub_pow_mul_mem_gammaFiltration`:
+In the namespace `TauCeti.PreLambdaStructure`, for a special λ-ring:
+
+* `IsSpecial.lambda_gamma_lambda_sub_neg_one_pow_mul_pow_mul_mem_gammaFiltration`:
   `λᵏ (γⁱ x) ≡ (-1)ᵏ⁺¹ kⁱ⁻¹ γⁱ x` modulo `Fⁱ⁺¹` for `x ∈ I`.
-* `TauCeti.PreLambdaStructure.IsSpecial.isLambdaIdeal_gammaFiltration`: `Fⁿ` is a λ-ideal.
-* `TauCeti.PreLambdaStructure.IsSpecial.lambda_sub_pow_mul_mem_gammaFiltration`:
+* `IsSpecial.isLambdaIdeal_gammaFiltration`: `Fⁿ` is a λ-ideal.
+* `IsSpecial.lambda_sub_neg_one_pow_mul_pow_mul_mem_gammaFiltration`:
   `λᵏ x ≡ (-1)ᵏ⁺¹ kⁿ⁻¹ x` modulo `Fⁿ⁺¹` for `x ∈ Fⁿ`.
-* `TauCeti.PreLambdaStructure.IsSpecial.gamma_lambda_sub_stirlingSecond_mul_mem_gammaFiltration`:
+* `IsSpecial.gamma_lambda_sub_stirlingSecond_mul_mem_gammaFiltration`:
   `γᵏ x ≡ (-1)ᵏ⁺¹ (k - 1)! S(n, k) x` modulo `Fⁿ⁺¹` for `x ∈ Fⁿ`.
-* `TauCeti.PreLambdaStructure.IsSpecial.gamma_lambda_self_sub_factorial_mul_mem_gammaFiltration`:
+* `IsSpecial.gamma_lambda_self_sub_factorial_mul_mem_gammaFiltration`:
   `γⁿ x ≡ (-1)ⁿ⁺¹ (n - 1)! x` modulo `Fⁿ⁺¹` for `x ∈ Fⁿ`.
-* `TauCeti.PreLambdaHom.lambda_sub_pow_mul_mem_gammaFiltration`,
-  `TauCeti.PreLambdaHom.gamma_lambda_self_sub_factorial_mul_mem_gammaFiltration`: the congruences
-  for the kernel of an augmentation.
+
+For the kernel of an augmentation, the last congruences for `λᵏ` and `γⁿ` are
+`TauCeti.PreLambdaHom.lambda_sub_neg_one_pow_mul_pow_mul_mem_gammaFiltration` and
+`TauCeti.PreLambdaHom.gamma_lambda_self_sub_factorial_mul_mem_gammaFiltration`.
 
 ## References
 
@@ -69,13 +73,13 @@ open PreLambdaStructure SymmetricFunction
 /-- **The λ-operations on the `γⁱ e₁`**: in the ring of symmetric functions, for `i, k ≥ 1`,
 `λᵏ (γⁱ e₁) - (-1)ᵏ⁺¹ kⁱ⁻¹ γⁱ e₁` is a polynomial in the `γʲ e₁` whose monomials have weight at
 least `i + 1`. -/
-theorem SymmetricFunction.lambda_gamma_lambda_sub_pow_mul_mem_gammaWeightIdeal {k i : ℕ}
-    (hk : k ≠ 0) (hi : i ≠ 0) :
+theorem SymmetricFunction.lambda_gamma_lambda_sub_neg_one_pow_mul_pow_mul_mem_gammaWeightIdeal
+    {k i : ℕ} (hk : k ≠ 0) (hi : i ≠ 0) :
     (symmetricFunction (binomial ℤ)).lambda k ((symmetricFunction (binomial ℤ)).gamma.lambda i
         (DirectSum.of _ 1 (stableEsymm ℤ 1))) -
       (-1) ^ (k + 1) * k ^ (i - 1) * (symmetricFunction (binomial ℤ)).gamma.lambda i
         (DirectSum.of _ 1 (stableEsymm ℤ 1)) ∈ gammaWeightIdeal ℤ (i + 1) :=
-  lambda_sub_pow_mul_mem_of_adams gammaWeightIdeal_antitone
+  lambda_sub_neg_one_pow_mul_pow_mul_mem_of_adams gammaWeightIdeal_antitone
     (fun _ _ hj => mem_gammaWeightIdeal_of_natCast_mul_mem hj) hi
     (gamma_lambda_mem_gammaWeightIdeal isLine_binomial_one i)
     (fun _ hj => adams_gamma_lambda_sub_pow_mul_mem_gammaWeightIdeal hj i) hk
@@ -86,12 +90,12 @@ variable {R : Type*} [CommRing R] {Λ : PreLambdaStructure R} {I : Ideal R} {k n
 
 /-- **The λ-operations on the γ-operations**: in a special λ-ring,
 `λᵏ (γⁱ x) ≡ (-1)ᵏ⁺¹ kⁱ⁻¹ γⁱ x` modulo `Fⁱ⁺¹` for `x ∈ I` and `i, k ≥ 1`. -/
-theorem IsSpecial.lambda_gamma_lambda_sub_pow_mul_mem_gammaFiltration (hΛ : Λ.IsSpecial)
-    (hx : x ∈ I) {i : ℕ} (hk : k ≠ 0) (hi : i ≠ 0) :
+theorem IsSpecial.lambda_gamma_lambda_sub_neg_one_pow_mul_pow_mul_mem_gammaFiltration
+    (hΛ : Λ.IsSpecial) (hx : x ∈ I) {i : ℕ} (hk : k ≠ 0) (hi : i ≠ 0) :
     Λ.lambda k (Λ.gamma.lambda i x) - (-1) ^ (k + 1) * k ^ (i - 1) * Λ.gamma.lambda i x ∈
       Λ.gammaFiltration I (i + 1) := by
   have h := plethysm_mem_gammaFiltration (Λ := Λ) hx
-    (lambda_gamma_lambda_sub_pow_mul_mem_gammaWeightIdeal hk hi)
+    (lambda_gamma_lambda_sub_neg_one_pow_mul_pow_mul_mem_gammaWeightIdeal hk hi)
   rw [← hΛ.coe_symmetricFunctionHomEquiv_symm_apply] at h
   simpa only [map_sub, map_mul, map_pow, map_neg, map_one, map_natCast, PreLambdaHom.map_lambda,
     PreLambdaHom.map_gamma_lambda, hΛ.symmetricFunctionHomEquiv_symm_apply_of_stableEsymm_one]
@@ -120,7 +124,7 @@ private theorem IsSpecial.lambda_mul_sub_mem (hΛ : Λ.IsSpecial) {m : ℕ} (hn 
   ring
 
 /-- The case of a generator of the γ-filtration of
-`TauCeti.PreLambdaStructure.IsSpecial.lambda_sub_pow_mul_mem_gammaFiltration`. -/
+`TauCeti.PreLambdaStructure.IsSpecial.lambda_sub_neg_one_pow_mul_pow_mul_mem_gammaFiltration`. -/
 private theorem IsSpecial.lambda_list_prod_sub_mem (hΛ : Λ.IsSpecial) {l : List (ℕ × R)}
     (hl0 : l ≠ []) (hl : ∀ p ∈ l, 1 ≤ p.1 ∧ p.2 ∈ I) (hk : k ≠ 0) :
     Λ.lambda k (l.map fun p => Λ.gamma.lambda p.1 p.2).prod -
@@ -132,7 +136,8 @@ private theorem IsSpecial.lambda_list_prod_sub_mem (hΛ : Λ.IsSpecial) {l : Lis
   | cons p l ih =>
     obtain ⟨hp, hpI⟩ := hl p List.mem_cons_self
     have hbase {j : ℕ} (hj : j ≠ 0) :=
-      hΛ.lambda_gamma_lambda_sub_pow_mul_mem_gammaFiltration hpI hj (Nat.one_le_iff_ne_zero.1 hp)
+      hΛ.lambda_gamma_lambda_sub_neg_one_pow_mul_pow_mul_mem_gammaFiltration hpI hj
+        (Nat.one_le_iff_ne_zero.1 hp)
     rcases eq_or_ne l [] with rfl | hl1
     · simpa using hbase hk
     have hl' := fun q hq => hl q (List.mem_cons_of_mem p hq)
@@ -143,9 +148,9 @@ private theorem IsSpecial.lambda_list_prod_sub_mem (hΛ : Λ.IsSpecial) {l : Lis
       omega
     simp only [List.map_cons, List.prod_cons, List.sum_cons]
     exact hΛ.lambda_mul_sub_mem hsum hk
-      (fun j hj => mem_gammaFiltration_of_sub_mul_mem (gamma_lambda_mem_gammaFiltration hpI _)
-        (hbase hj))
-      (fun j hj => mem_gammaFiltration_of_sub_mul_mem
+      (fun j hj => Ideal.mem_of_sub_mul_mem gammaFiltration_antitone
+        (gamma_lambda_mem_gammaFiltration hpI _) (hbase hj))
+      (fun j hj => Ideal.mem_of_sub_mul_mem gammaFiltration_antitone
         (list_prod_mem_gammaFiltration l hl' le_rfl) (ih hl1 hl' hj))
       (hΛ.adams_gamma_lambda_sub_pow_mul_mem_gammaFiltration hpI hk p.1) (ih hl1 hl' hk)
 
@@ -162,14 +167,14 @@ theorem IsSpecial.isLambdaIdeal_gammaFiltration (hΛ : Λ.IsSpecial) (I : Ideal 
   have hl0 : l ≠ [] := by
     rintro rfl
     exact hn (by simpa using hnl)
-  exact gammaFiltration_antitone hnl (mem_gammaFiltration_of_sub_mul_mem
+  exact gammaFiltration_antitone hnl (Ideal.mem_of_sub_mul_mem gammaFiltration_antitone
     (list_prod_mem_gammaFiltration l hl le_rfl) (hΛ.lambda_list_prod_sub_mem hl0 hl hk))
 
 /-- **The λ-operations on the γ-graded quotients.** Let `Λ` be a special λ-ring structure on `R`,
 `k ≥ 1`, and `I` an ideal such that `ψᵏ r ≡ r` modulo `F¹` for every `r`, for instance the kernel of
 an augmentation onto a binomial λ-ring. Then `λᵏ x ≡ (-1)ᵏ⁺¹ kⁿ⁻¹ x` modulo `Fⁿ⁺¹` for `x ∈ Fⁿ` and
 `n ≥ 1`. -/
-theorem IsSpecial.lambda_sub_pow_mul_mem_gammaFiltration (hΛ : Λ.IsSpecial)
+theorem IsSpecial.lambda_sub_neg_one_pow_mul_pow_mul_mem_gammaFiltration (hΛ : Λ.IsSpecial)
     (hI : ∀ r, Λ.adams k r - r ∈ Λ.gammaFiltration I 1) (hk : k ≠ 0) (hn : n ≠ 0)
     (hx : x ∈ Λ.gammaFiltration I n) :
     Λ.lambda k x - (-1) ^ (k + 1) * k ^ (n - 1) * x ∈ Λ.gammaFiltration I (n + 1) := by
@@ -216,13 +221,14 @@ theorem IsSpecial.gamma_lambda_sub_stirlingSecond_mul_mem_gammaFiltration (hΛ :
   have hsum := neg_one_pow_mul_fwdDiff_iter_eq_alternating_sum k (fun t : R => t ^ n) 1 1
   rw [fwdDiff_iter_pow_apply_one] at hsum
   have h := sum_mem fun j (_ : j ∈ range (k + 1)) => Ideal.mul_mem_left _ (k.choose j : R)
-    (hΛ.lambda_sub_pow_mul_mem_gammaFiltration (hI (j + 1) j.succ_ne_zero) j.succ_ne_zero hn hx)
+    (hΛ.lambda_sub_neg_one_pow_mul_pow_mul_mem_gammaFiltration
+      (hI (j + 1) j.succ_ne_zero) j.succ_ne_zero hn hx)
+  have hsign : (-1 : R) ^ (k + 1 + 1) = (-1) ^ k := by ring
   convert h using 1
-  rw [gamma_lambda_succ, pow_add _ (k + 1), pow_succ (-1 : R) k, Nat.add_sub_cancel, mul_neg_one,
-    pow_one, neg_mul_neg, mul_one, hsum, sum_mul, ← sum_sub_distrib]
+  simp only [Nat.add_sub_cancel]
+  rw [gamma_lambda_succ, hsign, hsum, sum_mul, ← sum_sub_distrib]
   refine sum_congr rfl fun j _ => ?_
-  simp only [nsmul_one, Nat.add_sub_cancel]
-  push_cast
+  push_cast [nsmul_one]
   ring
 
 /-- **The operation `γⁿ` on the `n`th γ-graded quotient**, under the hypotheses of
@@ -246,12 +252,13 @@ variable {R H : Type*} [CommRing R] [CommRing H] {Λ : PreLambdaStructure R}
 from a special λ-ring, and suppose that `ψᵏ` is the identity of `H`, as it is for the binomial
 structure and `k ≥ 1`. Then `λᵏ` acts on the `n`th graded quotient of the γ-filtration of `ker ε`,
 for `n ≥ 1`, as multiplication by `(-1)ᵏ⁺¹ kⁿ⁻¹`. -/
-theorem lambda_sub_pow_mul_mem_gammaFiltration (ε : PreLambdaHom Λ Λ') (hΛ : Λ.IsSpecial) {k : ℕ}
-    (hψ : ∀ h, Λ'.adams k h = h) (hk : k ≠ 0) (hn : n ≠ 0)
+theorem lambda_sub_neg_one_pow_mul_pow_mul_mem_gammaFiltration (ε : PreLambdaHom Λ Λ')
+    (hΛ : Λ.IsSpecial) {k : ℕ} (hψ : ∀ h, Λ'.adams k h = h) (hk : k ≠ 0) (hn : n ≠ 0)
     (hx : x ∈ Λ.gammaFiltration (RingHom.ker (ε : R →+* H)) n) :
     Λ.lambda k x - (-1) ^ (k + 1) * k ^ (n - 1) * x ∈
       Λ.gammaFiltration (RingHom.ker (ε : R →+* H)) (n + 1) :=
-  hΛ.lambda_sub_pow_mul_mem_gammaFiltration (ε.adams_sub_mem_gammaFiltration_one hψ) hk hn hx
+  hΛ.lambda_sub_neg_one_pow_mul_pow_mul_mem_gammaFiltration
+    (ε.adams_sub_mem_gammaFiltration_one hψ) hk hn hx
 
 /-- **The operation `γⁿ` on the `n`th γ-graded quotient of an augmentation.** Let `ε : R → H` be a
 morphism from a special λ-ring, and suppose that `ψʲ` is the identity of `H` for `j ≥ 1`, as it is

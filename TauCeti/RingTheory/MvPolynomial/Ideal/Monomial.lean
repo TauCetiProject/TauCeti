@@ -170,11 +170,14 @@ theorem isMonomial_span_X_image (s : Set σ) :
 
 /-- The product of two monomial ideals is monomial. -/
 theorem IsMonomial.mul (hI : I.IsMonomial) (hJ : J.IsMonomial) : (I * J).IsMonomial := by
-  rw [hI.eq_span, hJ.eq_span, span_mul_span, ← Set.image2_mul, Set.image2_image_left,
-    Set.image2_image_right]
-  simp only [monomial_mul_monomial, one_mul]
-  rw [← Set.image_image2 (· + ·) (fun s ↦ monomial s (1 : R))]
-  exact isMonomial_span_monomial _
+  -- `I * J` is spanned by the monomials whose exponent is a sum of exponents from `I` and `J`
+  have h : I * J = span ((fun s ↦ monomial s (1 : R)) ''
+      {s | ∃ a, monomial a 1 ∈ I ∧ ∃ b, monomial b 1 ∈ J ∧ a + b = s}) := by
+    conv_lhs => rw [hI.eq_span, hJ.eq_span, span_mul_span]
+    congr 1
+    ext p
+    simp [Set.mem_mul, monomial_mul_monomial]
+  exact h ▸ isMonomial_span_monomial _
 
 /-- The powers of a monomial ideal are monomial. -/
 theorem IsMonomial.pow (hI : I.IsMonomial) (n : ℕ) : (I ^ n).IsMonomial := by

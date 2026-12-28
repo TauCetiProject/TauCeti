@@ -460,12 +460,15 @@ theorem fwdDiff_iter_pow_apply_zero [Ring R] (k m : ℕ) :
 `1` is `k!` times the Stirling number of the second kind `S(m + 1, k + 1)`. -/
 theorem fwdDiff_iter_pow_apply_one [Ring R] (k m : ℕ) :
     Δ_[1]^[k] (fun t : R ↦ t ^ m) 1 = k.factorial * (m + 1).stirlingSecond (k + 1) := by
-  have h := fwdDiff_iter_pow_apply_zero (R := R) (k + 1) m
-  rw [Function.iterate_succ_apply', fwdDiff, zero_add, fwdDiff_iter_pow_apply_zero,
-    sub_eq_iff_eq_add] at h
-  rw [h, Nat.stirlingSecond_succ_succ, Nat.factorial_succ]
-  push_cast
-  rw [mul_add, ← mul_assoc, ← Nat.cast_succ, (Nat.cast_commute (k + 1) _).eq]
+  -- the difference of order `k + 1` at `0` compares the differences of order `k` at `1` and `0`
+  have h : Δ_[1]^[k] (fun t : R ↦ t ^ m) 1 =
+      Δ_[1]^[k + 1] (fun t : R ↦ t ^ m) 0 + Δ_[1]^[k] (fun t : R ↦ t ^ m) 0 := by
+    simp [Function.iterate_succ_apply', fwdDiff]
+  rw [h, fwdDiff_iter_pow_apply_zero, fwdDiff_iter_pow_apply_zero, Nat.stirlingSecond_succ_succ,
+    Nat.factorial_succ]
+  simp only [← Nat.cast_mul, ← Nat.cast_add]
+  congr 1
+  ring
 
 /-- **Forward differences of powers with any step.** The `k`-th forward difference of
 `y ↦ y ^ m` with step `h` at `x` is `∑ₗ C(m, l) x ^ (m - l) h ^ l k! S(l, k)`, where `S` is the

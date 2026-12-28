@@ -35,8 +35,9 @@ The plethysm of the γ-structure is the one adapted to the γ-filtration `Fⁿ` 
 ## Main definitions
 
 * `TauCeti.SymmetricFunction.gammaEquiv`: the automorphism `eₙ₊₁ ↦ ∑ j ≤ n, (n choose j) eⱼ₊₁`.
-* `TauCeti.SymmetricFunction.gammaWeightIdeal`: the polynomials in the `γʲ e₁` whose monomials have
-  weight at least `n`.
+* `TauCeti.SymmetricFunction.gammaWeightIdeal`: the polynomials in the `gammaEquiv eⱼ` whose
+  monomials have weight at least `n`, where `gammaEquiv eⱼ` has weight `j`. If `1` is a line element
+  of the coefficients, then `gammaEquiv eⱼ = γʲ e₁`.
 
 ## Main results
 
@@ -48,9 +49,9 @@ The plethysm of the γ-structure is the one adapted to the γ-filtration `Fⁿ` 
   a symmetric function without components of degree less than `n` with an element of `I` lies in
   `Fⁿ`.
 * `TauCeti.SymmetricFunction.plethysm_mem_gammaFiltration`: the plethysm with an element of `I`
-  sends the polynomials in the `γʲ e₁` of weight at least `n` into `Fⁿ`.
+  sends the polynomials in the `gammaEquiv eⱼ` of weight at least `n` into `Fⁿ`.
 * `TauCeti.SymmetricFunction.mem_gammaWeightIdeal_of_natCast_mul_mem`: the quotients by the
-  filtration by weight are torsion-free.
+  filtration by weight are torsion-free, over coefficients without additive torsion.
 
 ## References
 
@@ -153,10 +154,12 @@ theorem plethysm_gamma_mem_gammaFiltration {I : Ideal B} {x : B} (hx : x ∈ I) 
 /-! ### The filtration by weight -/
 
 variable (R) in
-/-- The **filtration by weight in the γ-operations**: the ideal of the polynomials in the `γʲ e₁`
-whose monomials have weight at least `n`, where `γʲ e₁` has weight `j`. It is the image under
-`TauCeti.SymmetricFunction.gammaEquiv`, which sends `eⱼ` to `γʲ e₁`, of the symmetric functions
-without components of degree less than `n`. -/
+/-- The **filtration by weight in the γ-operations**: the ideal of the polynomials in the
+`gammaEquiv eⱼ` whose monomials have weight at least `n`, where `gammaEquiv eⱼ` has weight `j`. It
+is the image under `TauCeti.SymmetricFunction.gammaEquiv` of the symmetric functions without
+components of degree less than `n`. If `1` is a line element of the coefficients, for instance for
+the binomial structure on `ℤ`, then `gammaEquiv eⱼ = γʲ e₁`
+(`TauCeti.SymmetricFunction.gammaEquiv_of_stableEsymm_eq_gamma_lambda`). -/
 def gammaWeightIdeal (n : ℕ) : Ideal (SymmetricFunction R) :=
   ((GradedAlgebra.degreeFiltration (DirectSum.summand R fun k => stableSymmetricSubmodule R k)
     (Nat.castAddMonoidHom ℤ) (fun i hi => absurd hi (Int.natCast_nonneg i).not_gt)).ideal n).comap
@@ -175,12 +178,11 @@ theorem gammaWeightIdeal_antitone : Antitone (gammaWeightIdeal R) := fun _ _ h _
   mem_gammaWeightIdeal.2 fun j hj => mem_gammaWeightIdeal.1 hf j (hj.trans_le h)
 
 /-- The weight of a product is at least the sum of the weights. -/
-instance gammaWeightIdeal_gradedMonoid : SetLike.GradedMonoid (gammaWeightIdeal R) where
-  one_mem := by simp
-  mul_mem _ _ _ _ ha hb := by
-    rw [gammaWeightIdeal, Ideal.mem_comap] at ha hb ⊢
-    rw [map_mul]
-    exact SetLike.mul_mem_graded ha hb
+instance gammaWeightIdeal_gradedMonoid : SetLike.GradedMonoid (gammaWeightIdeal R) := by
+  -- by definition, the ideals are the preimages of those of the filtration by degree
+  delta gammaWeightIdeal
+  exact Ideal.gradedMonoid_comap _
+    ((gammaEquiv R).symm : SymmetricFunction R →+* SymmetricFunction R)
 
 /-- `γⁿ e₁` has weight `n`, if `1` is a line element of the coefficients. -/
 theorem gamma_lambda_mem_gammaWeightIdeal {Λ : PreLambdaStructure R} (h : Λ.IsLine 1) (n : ℕ) :
@@ -201,7 +203,7 @@ theorem mem_gammaWeightIdeal_of_natCast_mul_mem [IsAddTorsionFree R] {i : ℕ} (
   exact (nsmul_eq_zero_iff_right hi).1 (by simpa using h)
 
 /-- For `x ∈ I`, the plethysm with `x` sends the symmetric functions of weight at least `n` in the
-`γʲ e₁` into `Fⁿ`. -/
+`gammaEquiv eⱼ` into `Fⁿ`. -/
 theorem plethysm_mem_gammaFiltration {I : Ideal B} {x : B} (hx : x ∈ I)
     (hf : f ∈ gammaWeightIdeal R n) : plethysm R Λ x f ∈ Λ.gammaFiltration I n := by
   rw [← plethysm_gamma_gammaEquiv_symm]

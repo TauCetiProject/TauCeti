@@ -91,14 +91,10 @@ private theorem lambda_mul_sub_mem_of_torsionFree (hΛ : Λ.IsSpecial) {I J : Id
       rw [mem_Ico] at hi
       rw [sq]
       exact Ideal.mul_mem_mul (Ideal.mul_mem_left _ _ (hy i (by omega))) (adams_mem hy _)
-  have h := Ideal.mul_mem_left _ ((-1) ^ (n + 1))
-    (sub_mem (Ideal.mul_mem_mul (adams_mem hx n) hyy) hxy)
-  have hsq : (-1 : R) ^ (n + 1) * (-1) ^ (n + 1) = 1 := by rw [← mul_pow]; simp
-  have hmul := hΛ.adams_mul n x y
-  rw [Λ.adams_eq_sum n (x * y), Λ.adams_eq_sum n y] at hmul
-  convert h using 1
-  linear_combination (-(n : R) * (Λ.lambda n (x * y) - Λ.adams n x * Λ.lambda n y)) * hsq +
-    (-1) ^ (n + 1) * hmul
+  convert Ideal.mul_mem_left _ ((-1) ^ (n + 1))
+    (sub_mem (Ideal.mul_mem_mul (adams_mem hx n) hyy) hxy) using 1
+  rw [mul_sub, mul_left_comm, natCast_mul_lambda, natCast_mul_lambda, hΛ.adams_mul]
+  ring
 
 /-- **The λ-operations of a product modulo decomposable elements**: let `I` and `J` be ideals of a
 special λ-ring containing `λⁿ x`, respectively `λⁿ y`, for every `n ≥ 1`. Then

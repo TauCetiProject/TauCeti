@@ -66,6 +66,7 @@ satisfies `ψᵖ x ≡ xᵖ` modulo `p`. Multiplicativity and `ψⁿ ∘ ψᵐ =
 * `TauCeti.PreLambdaStructure.sum_antidiagonal_lambda_mul_adams`: Newton's identity
   `∑_{i + j = n} (-1)ⁱ λⁱ x ψʲ x = (-1)^(n + 1) n λⁿ x`.
 * `TauCeti.PreLambdaStructure.adams_eq_sum`: Newton's recurrence for `ψⁿ`.
+* `TauCeti.PreLambdaStructure.natCast_mul_lambda`: the recurrence solved for `n λⁿ x`.
 * `TauCeti.PreLambdaStructure.adams_one`, `TauCeti.PreLambdaStructure.adams_two`,
   `TauCeti.PreLambdaStructure.adams_three`: the first three Adams operations.
 * `TauCeti.PreLambdaStructure.adams_eq_aeval_lambdaAdamsPoly`: `ψⁿ x = Nₙ(λ¹ x, λ² x, …)`.
@@ -76,8 +77,9 @@ satisfies `ψᵖ x ≡ xᵖ` modulo `p`. Multiplicativity and `ψⁿ ∘ ψᵐ =
 * `TauCeti.PreLambdaStructure.map_lambda_sub_pow_mul_mem`: for a decreasing multiplicative
   filtration `F` by ideals with torsion-free quotients and `λⁿ x ∈ F n`, the congruences
   `ψ (ψⁿ x) ≡ cⁿ ψⁿ x` modulo `F (n + 1)` imply the same for `λⁿ x`.
-* `TauCeti.PreLambdaStructure.lambda_sub_pow_mul_mem_of_adams`: for such a filtration and `n ≥ 1`,
-  if `ψᵏ` acts on `x ∈ F n` as `kⁿ` modulo `F (n + 1)`, then `λᵏ` acts on it as `(-1)ᵏ⁺¹ kⁿ⁻¹`.
+* `TauCeti.PreLambdaStructure.lambda_sub_neg_one_pow_mul_pow_mul_mem_of_adams`: for such a
+  filtration and `n ≥ 1`, if `ψᵏ` acts on `x ∈ F n` as `kⁿ` modulo `F (n + 1)`, then `λᵏ` acts on it
+  as `(-1)ᵏ⁺¹ kⁿ⁻¹`.
 * `TauCeti.PreLambdaHom.map_adams`: morphisms of pre-λ structures commute with Adams operations.
 * `TauCeti.PreLambdaStructure.IsLine.adams_eq_pow`: `ψⁿ l = lⁿ` for a line element `l` and `n ≥ 1`.
 * `TauCeti.PreLambdaStructure.binomial_adamsSeries`,
@@ -209,6 +211,14 @@ theorem adams_eq_sum (n : ℕ) (x : R) :
   rw [sum_Ico_eq_sum_range, ← h]
   simp [add_comm 1, pow_succ]
 
+/-- Newton's recurrence `TauCeti.PreLambdaStructure.adams_eq_sum` solved for the λ-operation:
+`n λⁿ x = (-1)^(n + 1) (ψⁿ x - ∑_{0 < i < n} (-1)^(i + 1) λⁱ x ψⁿ⁻ⁱ x)`. -/
+theorem natCast_mul_lambda (n : ℕ) (x : R) :
+    n * Λ.lambda n x = (-1) ^ (n + 1) *
+      (Λ.adams n x - ∑ i ∈ Ico 1 n, (-1) ^ (i + 1) * Λ.lambda i x * Λ.adams (n - i) x) := by
+  rw [adams_eq_sum, add_sub_cancel_left]
+  rcases neg_one_pow_eq_or R (n + 1) with h | h <;> simp [h]
+
 @[simp]
 theorem adams_one : Λ.adams 1 = AddMonoidHom.id R := by
   ext x
@@ -329,13 +339,11 @@ variable {Λ} in
 decreasing multiplicative filtration by ideals, `n ≥ 1` and `x ∈ F n` with `ψᵏ x ≡ kⁿ x` modulo
 `F (n + 1)` for every `k ≥ 1`. If `R / F (n + 1)` is torsion-free, then
 `λᵏ x ≡ (-1)ᵏ⁺¹ kⁿ⁻¹ x` modulo `F (n + 1)` for every `k ≥ 1`, by Newton's identities. -/
-theorem lambda_sub_pow_mul_mem_of_adams {F : ℕ → Ideal R} [SetLike.GradedMonoid F]
+theorem lambda_sub_neg_one_pow_mul_pow_mul_mem_of_adams {F : ℕ → Ideal R} [SetLike.GradedMonoid F]
     (hF : Antitone F) {n : ℕ} (htors : ∀ (i : ℕ) (a : R), i ≠ 0 → (i : R) * a ∈ F (n + 1) →
       a ∈ F (n + 1)) (hn : n ≠ 0) {x : R} (hx : x ∈ F n)
     (hψ : ∀ k ≠ 0, Λ.adams k x - k ^ n * x ∈ F (n + 1)) {k : ℕ} (hk : k ≠ 0) :
     Λ.lambda k x - (-1) ^ (k + 1) * k ^ (n - 1) * x ∈ F (n + 1) := by
-  have hmem {a c : R} (h : a - c * x ∈ F (n + 1)) : a ∈ F n :=
-    (Submodule.sub_mem_iff_left _ (Ideal.mul_mem_left _ c hx)).1 (hF n.le_succ h)
   induction k using Nat.strong_induction_on with
   | _ k ih =>
   refine htors k _ hk ?_
@@ -343,14 +351,11 @@ theorem lambda_sub_pow_mul_mem_of_adams {F : ℕ → Ideal R} [SetLike.GradedMon
     sum_mem fun i hi => by
       rw [mem_Ico] at hi
       exact hF (by omega) (SetLike.mul_mem_graded
-        (Ideal.mul_mem_left _ _ (hmem (ih i hi.2 (by omega)))) (hmem (hψ (k - i) (by omega))))
-  have h := Ideal.mul_mem_left _ ((-1) ^ (k + 1)) (sub_mem (hψ k hk) hsum)
-  have hsq : (-1 : R) ^ (k + 1) * (-1) ^ (k + 1) = 1 := by rw [← mul_pow]; simp
-  have hpow : (k : R) ^ n = k * k ^ (n - 1) := (mul_pow_sub_one hn _).symm
-  rw [Λ.adams_eq_sum k] at h
-  convert h using 1
-  rw [hpow]
-  linear_combination (-(k : R) * Λ.lambda k x) * hsq
+        (Ideal.mul_mem_left _ _ (Ideal.mem_of_sub_mul_mem hF hx (ih i hi.2 (by omega))))
+        (Ideal.mem_of_sub_mul_mem hF hx (hψ (k - i) (by omega))))
+  convert Ideal.mul_mem_left _ ((-1) ^ (k + 1)) (sub_mem (hψ k hk) hsum) using 1
+  rw [mul_sub, natCast_mul_lambda, ← mul_pow_sub_one hn (k : R)]
+  ring
 
 /-! ### Line elements -/
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.LambdaRing.Adams
 public import TauCeti.RingTheory.LambdaRing.Gamma.Basic
 import TauCeti.Data.Nat.Choose.Sum
+import TauCeti.RingTheory.FilteredAlgebra.Basic
 import TauCeti.RingTheory.LambdaRing.Binomial
 
 /-!
@@ -96,7 +97,7 @@ theorem lambda_sub_neg_one_pow_mul_mem_gammaFiltration_two (hx : x ∈ I) {k : �
 /-- `λᵏ x ∈ F¹` for `x ∈ I` and `k ≥ 1`. -/
 theorem lambda_mem_gammaFiltration_one (hx : x ∈ I) {k : ℕ} (hk : k ≠ 0) :
     Λ.lambda k x ∈ Λ.gammaFiltration I 1 :=
-  mem_gammaFiltration_of_sub_mul_mem (le_gammaFiltration_one hx)
+  Ideal.mem_of_sub_mul_mem gammaFiltration_antitone (le_gammaFiltration_one hx)
     (Λ.lambda_sub_neg_one_pow_mul_mem_gammaFiltration_two hx hk)
 
 /-- **The λ-operations on translates of `I`, modulo `F²`**: if `1` is a line element, then
@@ -126,8 +127,8 @@ theorem adams_sub_natCast_mul_mem_gammaFiltration_two (hx : x ∈ I) (k : ℕ) :
     Λ.adams k x - k * x ∈ Λ.gammaFiltration I 2 := by
   rcases eq_or_ne k 0 with rfl | hk
   · simp
-  -- In Newton's recurrence `ψᵏ x = ∑_{0 < i < k} (-1)^(i+1) λⁱ x ψᵏ⁻ⁱ x + (-1)^(k+1) k λᵏ x`, the
-  -- products lie in `F¹ F¹ ⊆ F²`, and the last term is congruent to `k x`.
+  -- In Newton's identity `k λᵏ x = (-1)^(k+1) (ψᵏ x - ∑_{0 < i < k} (-1)^(i+1) λⁱ x ψᵏ⁻ⁱ x)`, the
+  -- products lie in `F¹ F¹ ⊆ F²`, and the left-hand side is congruent to `(-1)^(k+1) k x`.
   have hsum : ∑ i ∈ Ico 1 k, (-1) ^ (i + 1) * Λ.lambda i x * Λ.adams (k - i) x ∈
       Λ.gammaFiltration I 2 :=
     Ideal.sum_mem _ fun i hi ↦ by
@@ -135,13 +136,12 @@ theorem adams_sub_natCast_mul_mem_gammaFiltration_two (hx : x ∈ I) (k : ℕ) :
       exact gammaFiltration_mul_le 1 1 (Ideal.mul_mem_mul
         (Ideal.mul_mem_left _ _ (Λ.lambda_mem_gammaFiltration_one hx (by omega)))
         (Λ.adams_mem_gammaFiltration_one hx (k - i)))
-  have hlast := Ideal.mul_mem_left _ ((-1 : R) ^ (k + 1) * k)
+  have hlambda := Ideal.mul_mem_left _ (k : R)
     (Λ.lambda_sub_neg_one_pow_mul_mem_gammaFiltration_two hx hk)
-  have hsq : (-1 : R) ^ (k + 1) * (-1) ^ (k + 1) = 1 :=
-    (pow_add _ _ _).symm.trans (Even.neg_one_pow ⟨k + 1, rfl⟩)
-  rw [adams_eq_sum]
-  convert Ideal.add_mem _ hsum hlast using 1
-  linear_combination ((k : R) * x) * hsq
+  rw [← Ideal.unit_mul_mem_iff_mem _ (isUnit_one.neg.pow (k + 1))]
+  convert add_mem hlambda (Ideal.mul_mem_left _ ((-1) ^ (k + 1)) hsum) using 1
+  rw [mul_sub (k : R), natCast_mul_lambda]
+  ring
 
 end PreLambdaStructure
 

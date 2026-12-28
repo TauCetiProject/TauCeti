@@ -255,10 +255,9 @@ theorem IsSpecial.adams_mem_gammaFiltration (hΛ : Λ.IsSpecial) {I : Ideal R} {
   rw [← hΛ.coe_adamsRingHom hk, ← Ideal.mem_comap]
   refine gammaFiltration_le_iff.2 (fun l hl hn => ?_) hx
   rw [Ideal.mem_comap, hΛ.coe_adamsRingHom hk]
-  refine (Submodule.sub_mem_iff_left _ (Ideal.mul_mem_left _ (k ^ (l.map Prod.fst).sum : R)
-    (list_prod_mem_gammaFiltration l hl hn))).1 ?_
-  exact gammaFiltration_antitone (by omega)
-    (hΛ.adams_list_prod_sub_mem hk l fun p hp => (hl p hp).2)
+  exact gammaFiltration_antitone hn (Ideal.mem_of_sub_mul_mem gammaFiltration_antitone
+    (list_prod_mem_gammaFiltration l hl le_rfl)
+    (hΛ.adams_list_prod_sub_mem hk l fun p hp => (hl p hp).2))
 
 /-- **The Adams operations on the γ-graded quotients.** Let `Λ` be a special λ-ring structure on `R`
 and `I` an ideal such that `ψᵏ r ≡ r` modulo `F¹` for every `r`, for instance `k ≥ 1`
