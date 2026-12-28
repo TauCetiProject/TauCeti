@@ -235,8 +235,8 @@ theorem mk_eq_mk_of_nonvanishingHomotopicOn_compl_of_subset_iUnion_ball [T2Space
     (hW : Continuous fun x ↦ (⟨x, W x⟩ : TotalSpace F E)) (hW₀ : ∀ x, W x ≠ 0)
     (h : NonvanishingHomotopicOn F Pᶜ V W) : mk hV hV₀ = mk hW hW₀ := by
   -- `V` is homotopic over all of `X` to a section `V'` which agrees with `W` outside the balls.
-  obtain ⟨V', hVV', hV'W⟩ := h.exists_homotopicOn_univ_eqOn hP (isOpen_iUnion hU).isClosed_compl
-    (disjoint_compl_right.mono_left hPφ) hV fun x _ ↦ hV₀ x
+  obtain ⟨V', hVV', hV'W⟩ := h.exists_nonvanishingHomotopicOn_univ_eqOn hP
+    (isOpen_iUnion hU).isClosed_compl (disjoint_compl_right.mono_left hPφ) hV fun x _ ↦ hV₀ x
   exact (mk_eq_mk hV hV₀ (continuousOn_univ.1 hVV'.continuousOn_right)
     (fun x ↦ hVV'.ne_zero_right (mem_univ x))
       (hVV'.homologousOffBall (hφ (Classical.arbitrary ι)) (hU _))).trans

@@ -33,7 +33,7 @@ the straight-line homotopy (`TauCeti.NonvanishingHomotopicOn.of_forall_not_sameR
 A homotopy given only outside a closed set `P` can be stopped near `P`: over a normal space, the
 first section is homotopic over all of `X` to a section which agrees with the second one on a
 prescribed closed set disjoint from `P`
-(`TauCeti.NonvanishingHomotopicOn.exists_homotopicOn_univ_eqOn`).
+(`TauCeti.NonvanishingHomotopicOn.exists_nonvanishingHomotopicOn_univ_eqOn`).
 
 ## Main definitions
 
@@ -46,8 +46,8 @@ prescribed closed set disjoint from `P`
 * `TauCeti.NonvanishingHomotopicOn.trans`: homotopies of sections without zeros compose.
 * `TauCeti.NonvanishingHomotopicOn.map`: continuous maps of bundles which send no nonzero vector to
   zero preserve homotopy.
-* `TauCeti.NonvanishingHomotopicOn.exists_homotopicOn_univ_eqOn`: extension of a homotopy given
-  outside a closed set.
+* `TauCeti.NonvanishingHomotopicOn.exists_nonvanishingHomotopicOn_univ_eqOn`: extension of a
+  homotopy given outside a closed set.
 * `TauCeti.NonvanishingHomotopicOn.of_forall_not_sameRay_neg`: nowhere opposite sections are
   homotopic through sections without zeros.
 -/
@@ -198,7 +198,7 @@ theorem map (h : NonvanishingHomotopicOn F A V W) {F' : Type*} {E' : X → Type*
 normal space, homotopic to `W` through sections without zeros outside a closed set `P`. For every
 closed set `Q` disjoint from `P`, the section `V` is homotopic through sections without zeros, over
 the whole space, to a section which agrees with `W` on `Q`. -/
-theorem exists_homotopicOn_univ_eqOn [NormalSpace X] {P Q : Set X} (hP : IsClosed P)
+theorem exists_nonvanishingHomotopicOn_univ_eqOn [NormalSpace X] {P Q : Set X} (hP : IsClosed P)
     (hQ : IsClosed Q) (hPQ : Disjoint P Q) (hV : Continuous fun x ↦ (⟨x, V x⟩ : TotalSpace F E))
     (hV₀ : ∀ x ∈ P, V x ≠ 0) (h : NonvanishingHomotopicOn F Pᶜ V W) :
     ∃ V' : ∀ x, E x, NonvanishingHomotopicOn F univ V V' ∧ ∀ x ∈ Q, V' x = W x := by
