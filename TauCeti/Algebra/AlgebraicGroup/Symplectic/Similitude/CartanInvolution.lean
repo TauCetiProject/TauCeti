@@ -105,7 +105,8 @@ theorem isCartanInvolution_innerConjugationIso_centerQuotient_of_eq_smul
       simp [hj, JFin_mul_self]
     -- The value of `HopfAlgebra.pointsFunctor` is the group of points only by definition, so the
     -- equality of points is given as a term.
-    exact CommHopfAlgCat.innerConjugationIso_hom_comp_self _ ((map_mul _ _ _).symm.trans hJ)
+    exact (CommHopfAlgCat.innerConjugationIso_hom_comp_self_eq_id_iff _ _).2
+      (((map_mul _ _ _).symm.trans hJ).symm ▸ HopfAlgebra.isCentralPoint_one)
   · obtain ⟨q, hq⟩ :=
       mapDomain_symplecticCenterQuotientBaseChangeMap_surjective (k := k) ℂ (toConv p)
     obtain rfl := toConv_injective ((BialgHom.mapDomain_apply _ q).symm.trans hq)
