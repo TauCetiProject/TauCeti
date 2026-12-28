@@ -62,8 +62,8 @@ variable {B : Type} [TopologicalSpace B] [CompactSpace B]
   {T : ∀ x, E' x} {φ : ∀ x, E x →ₗ[ℝ] E' x}
 
 omit [FiniteDimensional ℝ F'] in
-/-- **The line subbundle spanned by a continuous nowhere vanishing section** is trivial, so its total
-Stiefel–Whitney class is `1`. -/
+/-- **The line subbundle spanned by a continuous nowhere vanishing section** is trivial, so its
+total Stiefel–Whitney class is `1`. -/
 theorem totalStiefelWhitneyClass_span_singleton_eq_one
     (hT : Continuous fun x ↦ TotalSpace.mk' F' x (T x)) (hT₀ : ∀ x, T x ≠ 0) :
     (hasLocalSubbundleFrames_span_singleton (𝕜 := ℝ) hT hT₀).totalStiefelWhitneyClass = 1 := by

@@ -11,7 +11,6 @@ public import TauCeti.Topology.VectorBundle.Projectivization.StiefelWhitney
 public import TauCeti.Topology.VectorBundle.SpinStructure.DeterminantComparison
 public import TauCeti.Topology.VectorBundle.SpinStructure.FirstChernClass
 import TauCeti.AlgebraicTopology.Cohomology.Point
-import TauCeti.LinearAlgebra.Complex.Finrank
 import TauCeti.Topology.FiberBundle.Separation
 import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Orientation.Continuous
 import TauCeti.Topology.VectorBundle.Projectivization.ModelChange
@@ -126,7 +125,7 @@ private theorem continuous_tautologicalSection :
   Bundle.Pullback.continuous_iff.2 ⟨continuous_id, continuous_subtypeVal⟩
 
 /-- Pullback to the sphere bundle is injective on `H²(–; 𝔽₂)` in rank at least three. -/
-private theorem injective_map_sphereProj [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+private theorem injective_map_sphereProj [NormedSpace ℝ F]
     [∀ x, InnerProductSpace ℝ (E x)] [VectorBundle ℝ F E] [ContinuousFiberNorm F E]
     (hF : 2 < finrank ℝ F) :
     Injective (fun a : ModTwoCohomology (TopCat.of X) 2 ↦
