@@ -156,7 +156,8 @@ private theorem IsCoarselyBounded.abs_apply_le (h : IsCoarselyBounded hJo F α �
   have hrw : r / 4 * w ≤ δ + K / 4 := by linarith [h.mul_norm_sq_le y]
   have hn : ‖F.val y‖ ≤ ‖(SmoothForm.selfDualPart o F).val y‖ +
       ‖(SmoothForm.antiSelfDualPart o F).val y‖ := by
-    conv_lhs => rw [← SmoothForm.selfDualPart_add_antiSelfDualPart o F]
+    conv_lhs => rw [← SmoothForm.selfDualPart_add_antiSelfDualPart o F, SmoothForm.add_toRoughForm,
+      Pi.add_apply]
     exact norm_add_le ((SmoothForm.selfDualPart o F).val y)
       ((SmoothForm.antiSelfDualPart o F).val y)
   have hp := (ContinuousAlternatingMap.norm_le_sqrt_alternatingFormInner_self _).trans

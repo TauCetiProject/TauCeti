@@ -119,7 +119,8 @@ constants `κ`, `A` and `K`, if up to the error `K`
 For a solution of the large-parameter Seiberg–Witten equations `δ` is the density of the defect
 energy and `F` the real curvature form of the twisting line. In dimension four the `ω`-component is
 the sum of the two eigenvalues of the Hermitian part `v ↦ F(v, J v)`, so the first two conditions
-say that these lie between `0` and `δ`, up to the errors `κ δ` and `K`. -/
+say that each eigenvalue is at most `δ` and that their sum is at least `δ`, up to the errors `κ δ`
+and `K`. In particular both eigenvalues lie between `0` and `δ` up to such errors. -/
 structure IsCurvatureDensity
     (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫)
     (F : SmoothForm I M ℝ 2) (δ : M → ℝ) (κ A K : ℝ) : Prop where
@@ -207,9 +208,14 @@ private theorem exists_eq_compContinuousLinearMap_coframe
     obtain ⟨w, rfl⟩ : ∃ w : Fin 2 → TangentSpace I y, v = fun i ↦ mvfderiv I e y (w i) :=
       ⟨fun i ↦ ((e.bijective_mvfderiv (by simp) hy).surjective (v i)).choose,
         funext fun i ↦ ((e.bijective_mvfderiv (by simp) hy).surjective (v i)).choose_spec.symm⟩
-    refine (e.mpullbackWithin_symm_apply_mvfderiv (by simp) F.val hy w).trans ?_
-    refine congrArg (F.val y) (funext fun i ↦ ?_)
-    exact (T.symm_apply_eq.2 (hT (w i)).symm).symm
+    -- The evaluation is stated on `W`, which is the tangent space of the model at `e y`.
+    have hGS : G.compContinuousLinearMap (S (e y)) (fun i ↦ (mvfderiv I e y (w i) : W)) =
+        F.val y w := by
+      simp only [G, ContinuousAlternatingMap.compContinuousLinearMap_apply]
+      congr 1
+      ext i
+      simp [← hT]
+    exact (e.mpullbackWithin_symm_apply_mvfderiv (by simp) F.val hy w).trans hGS.symm
   · -- `T⁻¹ b` is a unitary frame of the tangent space.
     rw [alternatingFormInner_apply, J.alternatingFormEquiv_symm_kahlerTwoForm hJ,
       AlmostComplexStructure.inner_kahlerForm_alternatingFormEquiv_symm (e := b.map T.symm)

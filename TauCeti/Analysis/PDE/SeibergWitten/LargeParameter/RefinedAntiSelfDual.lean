@@ -78,15 +78,6 @@ namespace TauCeti.SeibergWitten
 
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
-/-- The orthogonal splitting `|χ|² = |P χ|² + |χ - P χ|²` for a field of orthogonal projections. -/
-private theorem norm_sq_eq_add_norm_sub_sq {M : Type*} {V : M → Type*}
-    [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)] {P : Π y : M, V y →L[ℝ] V y}
-    (hPadj : ∀ x (s t : V x), ⟪P x s, t⟫ = ⟪s, P x t⟫)
-    (hPP : ∀ x (s : V x), P x (P x s) = P x s) (χ : Π y : M, V y) (x : M) :
-    ‖χ x‖ ^ 2 = ‖P x (χ x)‖ ^ 2 + ‖χ x - P x (χ x)‖ ^ 2 := by
-  simpa using (ContinuousLinearMap.isSymmetricProjection_of_apply (hPP x)
-    (hPadj x)).norm_sq_eq_add_norm_sq (χ x)
-
 section Pointwise
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -126,7 +117,9 @@ theorem isCoarselyBounded_neg_mextDerivₗ (hjo : j.IsCompatibleOrientation o)
       r / (4 * √2) * (1 + C / √r) * max (1 - ‖P x (χ x)‖ ^ 2) 0 + C) :
     IsCoarselyBounded hjo (-mextDerivₗ I 1 θ) (fun x ↦ ‖P x (χ x)‖)
       (fun x ↦ ‖χ x - P x (χ x)‖) r K := by
-  have hsplit := norm_sq_eq_add_norm_sub_sq hPadj hPP χ
+  have hsplit (x : M) : ‖χ x‖ ^ 2 = ‖P x (χ x)‖ ^ 2 + ‖χ x - P x (χ x)‖ ^ 2 :=
+    (ContinuousLinearMap.isSymmetricProjection_of_apply (hPP x)
+      (hPadj x)).norm_sq_eq_add_norm_sub_apply_sq (χ x)
   have hχc : Continuous fun x ↦ ‖χ x‖ ^ 2 := ((contMDiff_norm_sq_bundle I ∞ F V).comp hχ).continuous
   refine ⟨?_, hφ, ?_, fun x ↦ ?_, fun x ↦ ?_, fun x ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩
   · rw [SmoothForm.isClosed_iff_mextDerivₗ_eq_zero, map_neg, neg_eq_zero]
@@ -274,8 +267,9 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_isClosed_
       linarith
   · refine hup r hr1 _ _ _ hcb ?_ x σ hσ
     have hd (y : M) : 1 - ‖P y (χ y)‖ ^ 2 - ‖χ y - P y (χ y)‖ ^ 2 = 1 - ‖χ y‖ ^ 2 := by
-      rw [norm_sq_eq_add_norm_sub_sq hPadj hPP χ y]
-      ring
+      rw [sub_sub]
+      exact congrArg (1 - ·) ((ContinuousLinearMap.isSymmetricProjection_of_apply (hPP y)
+        (hPadj y)).norm_sq_eq_add_norm_sub_apply_sq (χ y)).symm
     refine (defectMeasure_le_ofReal_of_mul_setIntegral_abs_le hr0.le ?_ (A := A) ?_).trans
       (ENNReal.ofReal_le_ofReal (by linarith [le_abs_self A, abs_nonneg A]))
     · exact (((continuous_const.sub (hcb.continuous_left.norm.pow 2)).sub
