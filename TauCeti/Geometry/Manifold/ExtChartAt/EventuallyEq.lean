@@ -42,9 +42,8 @@ theorem eventually_eq_of_writtenInExtChartAt {x x' : M} {y : M'}
     (hw : ∀ z ∈ B ∩ (extChartAt I x).target,
       writtenInExtChartAt I I' x u z = extChartAt I' (u x) y) :
     ∀ᶠ x'' in 𝓝 x', u x'' = y := by
-  have hmem : extChartAt I x ⁻¹' B ∈ 𝓝 x' := by
-    rwa [← map_extChartAt_nhds' hx'] at hB
-  filter_upwards [(isOpen_extChartAt_source x).mem_nhds hx', hmem] with x'' hs hb
+  filter_upwards [extChartAt_source_mem_nhds' hx',
+    extChartAt_preimage_mem_nhds_of_mem_nhdsWithin hx' hB] with x'' hs hb
   have hz : extChartAt I x x'' ∈ B ∩ (extChartAt I x).target := ⟨hb, (extChartAt I x).map_source hs⟩
   have h := hw _ hz
   have hs' := hBs _ hz

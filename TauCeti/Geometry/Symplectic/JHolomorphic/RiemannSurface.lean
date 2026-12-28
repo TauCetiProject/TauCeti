@@ -303,10 +303,9 @@ theorem exists_writtenInExtChartAt_ne_of_isPseudoholomorphic [PreconnectedSpace 
     (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) {x : S} {B : Set ℂ} (hB : B ∈ 𝓝 (extChartAt 𝓘(ℝ, ℂ) x x)) :
     ∃ z ∈ B, writtenInExtChartAt 𝓘(ℝ, ℂ) I x u z ≠ extChartAt I (u x) (u x) := by
   have hsrc : (extChartAt 𝓘(ℝ, ℂ) x).symm ⁻¹' (u ⁻¹' (extChartAt I (u x)).source) ∈
-      𝓝 (extChartAt 𝓘(ℝ, ℂ) x x) := by
-    refine (continuousAt_extChartAt_symm x).preimage_mem_nhds ?_
-    rw [extChartAt_to_inv]
-    exact hu.continuous.continuousAt.preimage_mem_nhds (extChartAt_source_mem_nhds (u x))
+      𝓝 (extChartAt 𝓘(ℝ, ℂ) x x) :=
+    extChartAt_preimage_mem_nhds
+      (hu.continuous.continuousAt.preimage_mem_nhds (extChartAt_source_mem_nhds (u x)))
   obtain ⟨z, hz, hzne⟩ := exists_writtenInExtChartAt_ne_of_frequently_apply_ne
     (I := 𝓘(ℝ, ℂ)) (I' := I) (frequently_apply_ne_of_isPseudoholomorphic hu hJu hne x)
     (mem_nhdsWithin_of_mem_nhds (Filter.inter_mem hB hsrc)) (fun z hz ↦ hz.1.2)
