@@ -7,15 +7,18 @@ module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+public import TauCeti.Analysis.SpecialFunctions.Bessel.J.Normalized
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.SpecialFunctions.Beta.OneSubSq
+import TauCeti.Analysis.SpecialFunctions.Bessel.J.Sonine
+import TauCeti.Analysis.SpecialFunctions.Bessel.Zonal.Fourier
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
-# Bochner–Riesz functions: integrability and the integral
+# Bochner–Riesz functions and their Fourier transform
 
 For a complex exponent `a`, the Bochner–Riesz function on a finite-dimensional real inner product
 space `V` of dimension `n` is `m_a(x) = (1 - ‖x‖²)^a` on the open unit ball and `0` outside it.
@@ -33,6 +36,17 @@ radial integral
 (`Complex.integral_one_sub_sq_cpow_mul_pow`), where `|B| = π^{n/2} / Γ(n/2 + 1)` is the volume of
 the unit ball. In dimension `0` both sides are `1`.
 
+Away from the origin the transform is a Bessel function:
+
+`𝓕 m_a(ξ) = Γ(a + 1) π^{-a} J_{n/2+a}(2π‖ξ‖) ‖ξ‖^{-n/2-a}` for `ξ ≠ 0`.
+
+The radial Fourier transform (`TauCeti.fourier_radial_eq_integral_besselZonal`) writes `𝓕 m_a(ξ)`
+as the sphere area times `∫₀¹ (1 - r²)^a r^{n-1} 𝔧_{n/2-1}(2π‖ξ‖ r) dr`, with the normalized Bessel
+function `𝔧_ν` (`TauCeti.besselJNormalized`), and Sonine's first finite integral
+(`TauCeti.integral_one_sub_sq_cpow_mul_cpow_mul_besselJNormalized`) evaluates this as a multiple
+of `𝔧_{n/2+a}(2π‖ξ‖)`. For `a = 0` it gives the transform `J_{n/2}(2π‖ξ‖) / ‖ξ‖^{n/2}` of the
+indicator of the unit ball.
+
 ## Main definitions
 
 * `TauCeti.bochnerRiesz a`: the Bochner–Riesz function `m_a`.
@@ -45,6 +59,9 @@ the unit ball. In dimension `0` both sides are `1`.
 * `TauCeti.integrable_bochnerRiesz`: `m_a` is integrable for `Re a > -1`.
 * `TauCeti.integral_bochnerRiesz`, `TauCeti.fourier_bochnerRiesz_zero`:
   `𝓕 m_a(0) = ∫ m_a = π^{n/2} Γ(a + 1) / Γ(n/2 + a + 1)` for `Re a > -1`.
+* `TauCeti.fourier_bochnerRiesz_eq_besselJNormalized`: for `Re a > -1` and every `ξ`,
+  `𝓕 m_a(ξ) = π^{n/2} Γ(a + 1) / Γ(n/2 + a + 1) 𝔧_{n/2+a}(2π‖ξ‖)`.
+* `TauCeti.fourier_bochnerRiesz`: the Bessel form of the transform for `ξ ≠ 0`.
 
 ## References
 
@@ -183,5 +200,107 @@ theorem fourier_bochnerRiesz_zero {a : ℂ} (ha : -1 < a.re) :
     𝓕 (bochnerRiesz (V := V) a) 0 = (π : ℂ) ^ ((finrank ℝ V : ℂ) / 2) *
       Complex.Gamma (a + 1) / Complex.Gamma ((finrank ℝ V : ℂ) / 2 + a + 1) := by
   rw [Real.fourier_apply_zero, integral_bochnerRiesz ha]
+
+/-- In polar coordinates the Fourier transform of `m_a` on a space of dimension `n ≥ 1` is the
+sphere area `2π^{n/2}/Γ(n/2)` times the integral in Sonine's first finite integral with
+`μ = n/2 - 1` and `z = 2π‖ξ‖`. -/
+private theorem fourier_bochnerRiesz_eq_intervalIntegral [Nontrivial V] {a : ℂ} (ha : -1 < a.re)
+    (ξ : V) :
+    𝓕 (bochnerRiesz (V := V) a) ξ =
+      ((2 * π ^ ((finrank ℝ V : ℝ) / 2) / Real.Gamma ((finrank ℝ V : ℝ) / 2) : ℝ) : ℂ) *
+        ∫ r in (0 : ℝ)..1, (1 - (r : ℂ) ^ 2) ^ a *
+          (r : ℂ) ^ (2 * ((finrank ℝ V : ℂ) / 2 - 1) + 1) *
+            besselJNormalized ((finrank ℝ V : ℂ) / 2 - 1) ((2 * π * ‖ξ‖ : ℂ) * r) := by
+  set n := finrank ℝ V with hn_def
+  have hn : n ≠ 0 := finrank_pos.ne'
+  set φ : ℝ → ℂ := (Iio (1 : ℝ)).indicator fun r => ((1 - r ^ 2 : ℝ) : ℂ) ^ a with hφ_def
+  have hfun : bochnerRiesz (V := V) a = fun x => φ ‖x‖ :=
+    funext (bochnerRiesz_eq_indicator_comp_norm a)
+  have hφ : IntegrableOn (fun r : ℝ => φ r * r ^ (n - 1)) (Ioi 0) := by
+    have h := (integrable_fun_norm_addHaar (volume : Measure V) (f := φ)).1
+      (hfun ▸ integrable_bochnerRiesz ha)
+    simpa only [Complex.real_smul, Complex.ofReal_pow, mul_comm] using h
+  -- the zonal form of the radial transform, cut off at `r = 1`
+  rw [hfun, fourier_radial_eq_integral_besselZonal φ hφ ξ, toSphere_volume_apply_univ,
+    ENNReal.toReal_ofReal (by positivity), ← hn_def,
+    setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi Ioc_subset_Ioi_self
+      fun r hr => by
+        rw [hφ_def, indicator_of_notMem (fun h => hr.2 ⟨hr.1, (mem_Iio.1 h).le⟩), zero_mul,
+          mul_zero],
+    ← intervalIntegral.integral_of_le zero_le_one]
+  -- on `(0, 1)` the zonal function is `𝔧_{n/2-1}` and `r^{n-1} = r^{2(n/2-1)+1}`
+  refine congrArg _ (intervalIntegral.integral_congr_Ioo_of_le zero_le_one fun r hr => ?_)
+  have hpow : 2 * ((n : ℂ) / 2 - 1) + 1 = ((n - 1 : ℕ) : ℂ) := by
+    rw [Nat.cast_sub (Nat.one_le_iff_ne_zero.2 hn), Nat.cast_one]
+    ring
+  have harg : ((2 * π * ‖ξ‖ : ℝ) : ℂ) * r = (2 * π : ℂ) * ((‖ξ‖ * r : ℝ) : ℂ) := by
+    push_cast
+    ring
+  rw [hφ_def, indicator_of_mem (mem_Iio.2 hr.2), hpow, Complex.cpow_natCast,
+    ← besselJNormalized_natCast_div_two_sub_one, ← harg]
+  push_cast
+  ring
+
+/-- **The Fourier transform of the Bochner–Riesz function, normalized form**: for `Re a > -1` and
+every `ξ`, with `n = dim V`,
+`𝓕 m_a(ξ) = π^{n/2} Γ(a + 1) / Γ(n/2 + a + 1) 𝔧_{n/2+a}(2π‖ξ‖)`,
+where `𝔧_ν` is the normalized Bessel function `TauCeti.besselJNormalized`, an entire function
+with `𝔧_ν(0) = 1`. At `ξ = 0` this is `TauCeti.fourier_bochnerRiesz_zero`. -/
+theorem fourier_bochnerRiesz_eq_besselJNormalized {a : ℂ} (ha : -1 < a.re) (ξ : V) :
+    𝓕 (bochnerRiesz (V := V) a) ξ = (π : ℂ) ^ ((finrank ℝ V : ℂ) / 2) *
+      Complex.Gamma (a + 1) / Complex.Gamma ((finrank ℝ V : ℂ) / 2 + a + 1) *
+        besselJNormalized ((finrank ℝ V : ℂ) / 2 + a) (2 * π * ‖ξ‖) := by
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · have hΓ : Complex.Gamma ((finrank ℝ V : ℂ) / 2 + a + 1) ≠ 0 :=
+      Complex.Gamma_ne_zero_of_re_pos <| by
+        simp only [Complex.add_re, Complex.div_ofNat_re, Complex.natCast_re, Complex.one_re]
+        linarith [(finrank ℝ V).cast_nonneg (α := ℝ)]
+    rw [Subsingleton.elim ξ 0, fourier_bochnerRiesz_zero ha, norm_zero, Complex.ofReal_zero,
+      mul_zero, besselJNormalized_zero_right hΓ, mul_one]
+  set n := finrank ℝ V with hn_def
+  have hn : n ≠ 0 := finrank_pos.ne'
+  have hμ : -1 < ((n : ℂ) / 2 - 1).re := by
+    have : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn
+    simp only [Complex.sub_re, Complex.div_ofNat_re, Complex.natCast_re, Complex.one_re]
+    linarith
+  -- Sonine's integral, after which the sphere area `2π^{n/2}/Γ(n/2)` cancels `Γ(n/2)` and `2`
+  rw [fourier_bochnerRiesz_eq_intervalIntegral ha,
+    integral_one_sub_sq_cpow_mul_cpow_mul_besselJNormalized hμ ha, ← hn_def]
+  have hΓn : Complex.Gamma ((n : ℂ) / 2) ≠ 0 := Complex.Gamma_natCast_div_two_ne_zero hn
+  rw [Complex.ofReal_div, Complex.ofReal_mul, Complex.ofReal_cpow Real.pi_pos.le,
+    ← Complex.Gamma_ofReal]
+  push_cast
+  rw [show (n : ℂ) / 2 - 1 + 1 = n / 2 by ring,
+    show (n : ℂ) / 2 - 1 + a + 2 = n / 2 + a + 1 by ring,
+    show (n : ℂ) / 2 - 1 + a + 1 = n / 2 + a by ring]
+  field_simp
+
+/-- **The Fourier transform of the Bochner–Riesz function**: for `Re a > -1` and `ξ ≠ 0`, with
+`n = dim V`, `𝓕 m_a(ξ) = Γ(a + 1) π^{-a} J_{n/2+a}(2π‖ξ‖) ‖ξ‖^{-n/2-a}`. For `a = 0` this is the
+transform `J_{n/2}(2π‖ξ‖) / ‖ξ‖^{n/2}` of the indicator of the open unit ball. -/
+theorem fourier_bochnerRiesz {a : ℂ} (ha : -1 < a.re) {ξ : V} (hξ : ξ ≠ 0) :
+    𝓕 (bochnerRiesz (V := V) a) ξ = Complex.Gamma (a + 1) / (π : ℂ) ^ a *
+      Complex.besselJ ((finrank ℝ V : ℂ) / 2 + a) (2 * π * ‖ξ‖) /
+        (‖ξ‖ : ℂ) ^ ((finrank ℝ V : ℂ) / 2 + a) := by
+  set s : ℂ := (finrank ℝ V : ℂ) / 2 + a with hs
+  have hξ0 : 0 < ‖ξ‖ := norm_pos_iff.2 hξ
+  have hz : (2 * π * ‖ξ‖ : ℂ) ≠ 0 := by
+    have : (0 : ℝ) < 2 * π * ‖ξ‖ := by positivity
+    exact_mod_cast this.ne'
+  have hΓ : Complex.Gamma (s + 1) ≠ 0 := Complex.Gamma_ne_zero_of_re_pos <| by
+    simp only [hs, Complex.add_re, Complex.div_ofNat_re, Complex.natCast_re, Complex.one_re]
+    linarith [(finrank ℝ V).cast_nonneg (α := ℝ)]
+  have hπ : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.pi_ne_zero
+  have hnorm : (‖ξ‖ : ℂ) ^ s ≠ 0 :=
+    Complex.cpow_ne_zero_iff.2 (Or.inl (Complex.ofReal_ne_zero.2 hξ0.ne'))
+  rw [fourier_bochnerRiesz_eq_besselJNormalized ha, ← hs, besselJNormalized_eq_mul_besselJ _ hz]
+  -- `(π‖ξ‖)^{-s} = π^{-s} ‖ξ‖^{-s}`, and `π^{n/2} π^{-s} = π^{-a}`
+  have hsplit : (2 * π * ‖ξ‖ / 2 : ℂ) ^ (-s) = ((π : ℂ) ^ s)⁻¹ * ((‖ξ‖ : ℂ) ^ s)⁻¹ := by
+    rw [show (2 * π * ‖ξ‖ / 2 : ℂ) = ((π : ℝ) : ℂ) * ((‖ξ‖ : ℝ) : ℂ) by ring,
+      Complex.ofReal_mul_cpow Real.pi_pos.le, Complex.cpow_neg, Complex.cpow_neg]
+  have hπs : (π : ℂ) ^ ((finrank ℝ V : ℂ) / 2) = (π : ℂ) ^ s * ((π : ℂ) ^ a)⁻¹ := by
+    rw [← Complex.cpow_neg, ← Complex.cpow_add _ _ hπ, hs, add_neg_cancel_right]
+  rw [hsplit, hπs]
+  field_simp
 
 end TauCeti

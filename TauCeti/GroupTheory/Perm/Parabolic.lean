@@ -79,7 +79,8 @@ points `w · μ` on a coadjoint orbit of `U(n)` through a point `μ` on a wall o
 * `Equiv.Perm.permCoxeterSystem_length_finSumPerm`: Coxeter length is additive across
   `Equiv.Perm.finSumPerm`.
 * `TauCeti.permCoxeterSystem_parabolic_blockParabolicSet`: the standard parabolic subgroup of
-  `TauCeti.blockParabolicSet k l` is `(Equiv.Perm.finSumPermHom k l).range`.
+  `TauCeti.blockParabolicSet k l` is `(Equiv.Perm.finSumPermHom k l).range`; it contains the block
+  permutations `σ ⊕ τ` (`Equiv.Perm.finSumPerm_mem_parabolic_blockParabolicSet`).
 * `TauCeti.isMinimalCosetRep_blockParabolicSet_iff` and
   `TauCeti.eq_of_isMinimalCosetRep_blockParabolicSet`: minimal coset representatives are the
   `(k, l)`-shuffles, determined by the image of the first `k` letters.
@@ -274,6 +275,14 @@ theorem permCoxeterSystem_parabolic_blockParabolicSet (k l : ℕ) :
         ← Equiv.Perm.finSumPerm_inr_eq_parabolicHom]
       exact ⟨τ, by simp⟩
 
+/-- A block permutation `σ ⊕ τ` lies in the standard parabolic subgroup `S_k × S_l`. -/
+theorem _root_.Equiv.Perm.finSumPerm_mem_parabolic_blockParabolicSet (σ : Equiv.Perm (Fin k))
+    (τ : Equiv.Perm (Fin l)) :
+    Equiv.Perm.finSumPerm σ τ ∈
+      (permCoxeterSystem (k + l)).parabolic (blockParabolicSet k l) := by
+  rw [permCoxeterSystem_parabolic_blockParabolicSet]
+  exact ⟨(σ, τ), Equiv.Perm.finSumPermHom_apply _⟩
+
 /-- Placing a word of `S_k` on the first `k` letters and a word of `S_l` on the last `l` letters,
 and concatenating, gives a word for the block sum of their products. -/
 theorem permCoxeterSystem_wordProd_append_map (ω₁ : List (Fin (k - 1))) (ω₂ : List (Fin (l - 1))) :
@@ -400,16 +409,13 @@ theorem isReduced_shuffleBlockWord {n m : ℕ}
   have hblock := permCoxeterSystem_wordProd_append_map (k := n) (l := m)
     ((permCoxeterSystem n).reducedWord p.2.1) ((permCoxeterSystem m).reducedWord p.2.2)
   simp only [CoxeterSystem.wordProd_reducedWord] at hblock
-  have hmem : Equiv.Perm.finSumPerm p.2.1 p.2.2 ∈
-      (permCoxeterSystem (n + m)).parabolic (blockParabolicSet n m) := by
-    rw [permCoxeterSystem_parabolic_blockParabolicSet]
-    exact ⟨p.2, Equiv.Perm.finSumPermHom_apply _⟩
   rw [shuffleBlockWord]
   refine (hω _ p.1.property).append_of_length_mul
     (((permCoxeterSystem n).isReduced_reducedWord _).append_map_finSumPerm
       ((permCoxeterSystem m).isReduced_reducedWord _)) ?_
   rw [hprod _ p.1.property, hblock]
-  exact (permCoxeterSystem (n + m)).length_mul_of_isMinimalCosetRep p.1.property hmem
+  exact (permCoxeterSystem (n + m)).length_mul_of_isMinimalCosetRep p.1.property
+    (Equiv.Perm.finSumPerm_mem_parabolic_blockParabolicSet _ _)
 
 /-- **A `(k, l)`-shuffle is uniquely determined by the image of the first `k` letters.** Two
 minimal coset representatives of `S_k × S_l` whose inverses send the same positions into
