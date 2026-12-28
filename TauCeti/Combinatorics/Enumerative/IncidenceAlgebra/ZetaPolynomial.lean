@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Order.KrullDimension
 public import Mathlib.RingTheory.Binomial
@@ -76,6 +77,8 @@ The coefficients `(-m choose k)` are those of the binomial series
   monotone maps `Fin m → P` is `∑ x, numMultichains m ⊥ x`.
 * `TauCeti.eval_natCast_zetaPoly`: `Z(a, b; m) = ζ^m(a, b)`, and
   `TauCeti.eval_natCast_zetaPoly_eq_numMultichains`: `Z(a, b; m)` counts `m`-step multichains.
+* `TauCeti.fwdDiff_iter_eval_zetaPoly`: the `k`-th forward difference of `Z(a, b; x)` at `x = 0` is
+  `c_k(a, b)`.
 * `TauCeti.eval_neg_natCast_zetaPoly`: `Z(a, b; -m) = μ^m(a, b)`.
 * `TauCeti.zetaPoly_comp_X_add_one`: `Z(a, b; x + 1) = ∑_{a ≤ t ≤ b} Z(a, t; x)`.
 * `TauCeti.eval_intCast_zetaPoly`: `Z(a, b; n) = ζ^n(a, b)` for every integer `n`.
@@ -86,7 +89,9 @@ The coefficients `(-m choose k)` are those of the binomial series
   §3.12, Proposition 3.12.1.
 * Counting multichains and chains by their two ends (`TauCeti.sum_sum_numMultichains`,
   `TauCeti.sum_sum_numChains`) is adapted from `card_filter_eq_sum_natCard`, and the statement of
-  `TauCeti.eval_intCast_zetaPoly` from `eval_zetaPolynomial_eq_zetaUnit_zpow`, both in
+  `TauCeti.eval_intCast_zetaPoly` from `eval_zetaPolynomial_eq_zetaUnit_zpow`, and
+  `TauCeti.fwdDiff_iter_eval_zetaPoly` is the analogue for a pair of elements of
+  `fwdDiff_iter_eval_zetaPolynomial`, all in
   `EnumerativeCombinatorics/IncidenceAlgebra/ZetaPolynomial.lean` of
   [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics) by
   Colin Defant (Apache-2.0), commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`.
@@ -369,13 +374,19 @@ theorem zetaPoly_eq_sum_range {a b : P} {N : ℕ} (hN : #(Icc a b) ≤ N) :
   refine sum_subset (range_mono hN) fun k _ hk => ?_
   rw [numChains_eq_zero_of_card_le (by simpa using hk), Nat.cast_zero, zero_mul]
 
-/-- The value of the zeta polynomial at `r` is `∑_k c_k(a, b) (r choose k)`. -/
-theorem eval_zetaPoly (r : ℚ) (a b : P) :
-    (zetaPoly a b).eval r = ∑ k ∈ range #(Icc a b), Ring.choose r k * numChains k a b := by
-  rw [zetaPoly, eval_finsetSum]
+/-- The value of the zeta polynomial at `r` is `∑_{k < N} c_k(a, b) (r choose k)` for any
+`N ≥ #[a, b]`. -/
+theorem eval_zetaPoly_eq_sum_range (r : ℚ) {a b : P} {N : ℕ} (hN : #(Icc a b) ≤ N) :
+    (zetaPoly a b).eval r = ∑ k ∈ range N, Ring.choose r k * numChains k a b := by
+  rw [zetaPoly_eq_sum_range hN, eval_finsetSum]
   refine sum_congr rfl fun k _ => ?_
   rw [eval_mul, eval_natCast, ← coe_evalRingHom, Ring.map_choose, coe_evalRingHom, eval_X,
     mul_comm]
+
+/-- The value of the zeta polynomial at `r` is `∑_k c_k(a, b) (r choose k)`. -/
+theorem eval_zetaPoly (r : ℚ) (a b : P) :
+    (zetaPoly a b).eval r = ∑ k ∈ range #(Icc a b), Ring.choose r k * numChains k a b :=
+  eval_zetaPoly_eq_sum_range r le_rfl
 
 /-- The zeta polynomial vanishes unless `a ≤ b`. -/
 @[simp]
@@ -519,6 +530,18 @@ theorem eval_natCast_zetaPoly_eq_numMultichains (m : ℕ) (a b : P) :
     (zetaPoly a b).eval (m : ℚ) = numMultichains m a b := by
   classical
   rw [eval_natCast_zetaPoly, zeta_pow_apply]
+
+omit [DecidableLE P] in
+/-- The iterated forward differences of the zeta polynomial at `0` count chains:
+`(Δ^k Z(a, b; ·))(0) = c_k(a, b)`. -/
+theorem fwdDiff_iter_eval_zetaPoly (k : ℕ) (a b : P) :
+    (fwdDiff 1)^[k] (zetaPoly a b).eval 0 = numChains k a b := by
+  classical
+  -- The `k`-th difference of `m ↦ ζ^m` at `0` is `(ζ - 1)^k`.
+  have h := congr($(fwdDiff_addChar_eq (AddChar.toMonoidHomEquiv.symm
+    (powersHom _ (zeta ℚ : IncidenceAlgebra ℚ P))) 0 1 k) a b)
+  simpa [-zsmul_eq_mul, fwdDiff_iter_eq_sum_shift, _root_.sum_apply, eval_natCast_zetaPoly,
+    zeta_sub_one_pow_apply] using h
 
 omit [DecidableLE P] in
 /-- *The zeta polynomial at `x + 1`*: `Z(a, b; x + 1) = ∑_{a ≤ t ≤ b} Z(a, t; x)`. At a natural
