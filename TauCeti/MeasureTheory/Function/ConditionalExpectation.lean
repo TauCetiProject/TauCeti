@@ -69,6 +69,8 @@ import TauCeti.MeasureTheory.Integral.Bochner.Basic
 - `integral_bilin_condExp`: pairing with an a.e. `m`-measurable function through a continuous
   bilinear map does not distinguish an integrable function from its conditional expectation.
 - `integral_norm_condExp_mono`: `∫ ‖μ[f | m]‖` increases with the σ-algebra `m`.
+- `integral_norm_condExp_sub_mono`: so does `∫ ‖μ[f | m] - g‖`, for a fixed function `g` that is
+  measurable for the smaller σ-algebra.
 - `integral_condExp_smul` and `integral_condExpL1CLM_smul`: integrating against an
   a.e. `m`-measurable normed-space-valued `g` does not distinguish an integrable real function, or a
   class in `L¹(μ)`, from its conditional expectation, `∫ μ[f | m] • g = ∫ f • g`.
@@ -622,6 +624,38 @@ theorem integral_norm_condExp_mono {Ω E : Type*} [NormedAddCommGroup E] [Normed
     ∫ ω, ‖μ[f | m₁] ω‖ ∂μ ≤ ∫ ω, ‖μ[f | m₂] ω‖ ∂μ := by
   rw [← integral_congr_ae ((condExp_condExp_of_le hm₁₂ hm₂).mono fun ω hω ↦ congrArg norm hω)]
   exact integral_norm_condExp_le _
+
+/-- The mean distance of the conditional expectation from a function `g` that is measurable for the
+smaller σ-algebra increases with the σ-algebra: `∫ ‖μ[f | m₁] - g‖ ≤ ∫ ‖μ[f | m₂] - g‖` for
+`m₁ ≤ m₂`. Neither `f` nor `g` need be integrable. -/
+theorem integral_norm_condExp_sub_mono {Ω E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {m₁ m₂ mΩ : MeasurableSpace Ω} {μ : Measure Ω} (hm₁₂ : m₁ ≤ m₂)
+    (hm₂ : m₂ ≤ mΩ) [SigmaFinite (μ.trim (hm₁₂.trans hm₂))] (f : Ω → E) {g : Ω → E}
+    (hg : AEStronglyMeasurable[m₁] g μ) :
+    ∫ ω, ‖μ[f | m₁] ω - g ω‖ ∂μ ≤ ∫ ω, ‖μ[f | m₂] ω - g ω‖ ∂μ := by
+  have hm₁ := hm₁₂.trans hm₂
+  have : SigmaFinite (μ.trim hm₂) := sigmaFiniteTrim_mono hm₂ hm₁₂
+  by_cases hf : Integrable f μ
+  swap
+  · simp [condExp_of_not_integrable hf]
+  by_cases hgi : Integrable g μ
+  · -- Subtracting `g` commutes with both conditional expectations.
+    have h {m : MeasurableSpace Ω} (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)]
+        (hgm : AEStronglyMeasurable[m] g μ) :
+        ∫ ω, ‖μ[f | m] ω - g ω‖ ∂μ = ∫ ω, ‖μ[f - g | m] ω‖ ∂μ := by
+      refine integral_congr_ae ?_
+      filter_upwards [condExp_sub hf hgi m, condExp_of_aestronglyMeasurable' hm hgm hgi]
+        with ω h₁ h₂
+      rw [h₁, Pi.sub_apply, h₂]
+    rw [h hm₁ hg, h hm₂ (hg.mono hm₁₂)]
+    exact integral_norm_condExp_mono hm₁₂ hm₂ _
+  · -- The left side is the integral of a function that is not integrable.
+    rw [integral_undef]
+    · positivity
+    intro h
+    have hsub : Integrable (fun ω ↦ μ[f | m₁] ω - g ω) μ :=
+      (integrable_norm_iff (integrable_condExp.aestronglyMeasurable.sub (hg.mono hm₁))).1 h
+    exact hgi ((integrable_condExp.sub hsub).congr (.of_forall fun ω ↦ sub_sub_cancel _ _))
 
 /-- **Comparison through finitely many conditionally centred differences.** Let `h i` be
 integrable with `μ[h i | m] = 0`, and let `G i` be almost everywhere `m`-measurable with
