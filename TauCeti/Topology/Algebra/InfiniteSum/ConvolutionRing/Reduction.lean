@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.Topology.Algebra.InfiniteSum.ConvolutionRing
 public import TauCeti.Topology.Algebra.Valued.Integer
 import TauCeti.RingTheory.HahnSeries.Map
+import TauCeti.RingTheory.Ideal.Quotient.EquivOfEqKer
 import TauCeti.RingTheory.LaurentSeries.Multiplication
 import TauCeti.Topology.Algebra.Ring.Ideal
 
@@ -179,16 +180,14 @@ noncomputable def quotientEquiv (hI : I ≠ ⊥)
     (h : ∀ a : ℤ → 𝒪[K], a ∈ S ↔ (fun n ↦ (a n : K)) ∈ T)
     (hsurj : Function.Surjective (reduction I (Valued.integer.isOpen_ideal hI) hS)) :
     S ⧸ I.map (algebraMap 𝒪[K] S) ≃+* (𝒪[K] ⧸ I)⸨X⸩ :=
-  (Ideal.quotEquivOfEq (ker_reduction_integer I hI h).symm).trans <|
-    RingHom.quotientKerEquivOfSurjective hsurj
+  RingHom.quotientEquivOfEqKer hsurj (ker_reduction_integer I hI h).symm
 
 @[simp]
 theorem quotientEquiv_mk (hI : I ≠ ⊥) (h : ∀ a : ℤ → 𝒪[K], a ∈ S ↔ (fun n ↦ (a n : K)) ∈ T)
     (hsurj : Function.Surjective (reduction I (Valued.integer.isOpen_ideal hI) hS)) (f : S) :
     quotientEquiv I hI h hsurj (Ideal.Quotient.mk _ f) =
       reduction I (Valued.integer.isOpen_ideal hI) hS f := by
-  rw [quotientEquiv, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
-    RingHom.quotientKerEquivOfSurjective_apply_mk]
+  rw [quotientEquiv, RingHom.quotientEquivOfEqKer_mk]
 
 end Integer
 

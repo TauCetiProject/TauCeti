@@ -9,9 +9,11 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Algebra.UniformConvergence
 public import TauCeti.RingTheory.Robba.Reduction
+import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.RingTheory.AdicCompletion.Topology
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import TauCeti.Analysis.Normed.Group.Bounded
+import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
 # The weak topology on the Amice ring
@@ -37,8 +39,11 @@ Laurent series.
 The weak topology is coarser than the topology of the Gauss norm, which on `O_E` is the `π`-adic
 topology, and differs from it: every power of the variable `t` has Gauss norm `1`, but these powers
 tend weakly to zero. Weakly, every series is the sum of its monomials, so Laurent polynomials are
-dense, which fails for the Gauss norm. Hence a weakly continuous homomorphism is determined by its
-values on constants and on `t`.
+dense, which fails for the Gauss norm. Hence a weakly continuous homomorphism to a semiring
+with a Hausdorff topology is determined by its values on constants and on `t`.
+
+The construction follows that of `TauCeti.OpenAnnulusRing`: a structure wrapping the ring of series,
+with the algebra transported from it and the uniformity induced by a map to a uniform space.
 
 ## Main definitions
 
@@ -52,8 +57,8 @@ values on constants and on `t`.
   reductions to formal Laurent series.
 * `TauCeti.WeakAmiceRing.hasSum_monomial`, `TauCeti.WeakAmiceRing.dense_finite_support`: every
   series is the sum of its monomials, and Laurent polynomials are dense.
-* `TauCeti.WeakAmiceRing.ringHom_ext`: a continuous ring homomorphism is determined by its values
-  on constants and on the variable.
+* `TauCeti.WeakAmiceRing.ringHom_ext`: a continuous ring homomorphism to a semiring with a
+  Hausdorff topology is determined by its values on constants and on the variable.
 * `TauCeti.AmiceRing.existsUnique_reduction_eq`: compatible families of formal Laurent series over
   the quotients `R ⧸ J ^ m` lift uniquely to the Amice ring.
 
@@ -161,9 +166,9 @@ theorem ofAmice_sum {ι : Type*} (s : Finset ι) (f : ι → AmiceRing R) :
 
 end Module
 
-section Ring
+section Mul
 
-variable {R : Type*} [NormedRing R] [IsUltrametricDist R] [CompleteSpace R]
+variable {R : Type*} [SeminormedRing R] [IsUltrametricDist R] [CompleteSpace R]
 
 instance instOne : One (WeakAmiceRing R) := ⟨ofAmice 1⟩
 
@@ -176,17 +181,6 @@ theorem toAmice_one : (1 : WeakAmiceRing R).toAmice = 1 := (rfl)
 @[simp]
 theorem toAmice_mul (f g : WeakAmiceRing R) : (f * g).toAmice = f.toAmice * g.toAmice := (rfl)
 
-/-- The ring structure extends `instAddCommGroup`. Transferring it separately with `Equiv.ring`
-would give a second additive structure, not visibly equal to the first one. -/
-noncomputable instance instRing : Ring (WeakAmiceRing R) where
-  mul_assoc f g h := toAmice_injective <| by simp only [toAmice_mul, mul_assoc]
-  one_mul f := toAmice_injective <| by rw [toAmice_mul, toAmice_one, one_mul]
-  mul_one f := toAmice_injective <| by rw [toAmice_mul, toAmice_one, mul_one]
-  zero_mul f := toAmice_injective <| by rw [toAmice_mul, toAmice_zero, zero_mul]
-  mul_zero f := toAmice_injective <| by rw [toAmice_mul, toAmice_zero, mul_zero]
-  left_distrib f g h := toAmice_injective <| by simp only [toAmice_mul, toAmice_add, mul_add]
-  right_distrib f g h := toAmice_injective <| by simp only [toAmice_mul, toAmice_add, add_mul]
-
 @[simp]
 theorem ofAmice_one : (ofAmice 1 : WeakAmiceRing R) = 1 := (rfl)
 
@@ -194,7 +188,8 @@ theorem ofAmice_one : (ofAmice 1 : WeakAmiceRing R) = 1 := (rfl)
 theorem ofAmice_mul (f g : AmiceRing R) : ofAmice (f * g) = ofAmice f * ofAmice g := (rfl)
 
 variable (R) in
-/-- The Amice ring with its weak topology is, as a ring, the Amice ring. -/
+/-- The Amice ring with its weak topology is, as a ring, the Amice ring. The equivalence only refers
+to addition and multiplication, so it exists over seminormed coefficients. -/
 noncomputable def toAmiceRingEquiv : WeakAmiceRing R ≃+* AmiceRing R where
   __ := toAmiceLinearEquiv R
   map_mul' := toAmice_mul
@@ -205,6 +200,23 @@ theorem toAmiceRingEquiv_apply (f : WeakAmiceRing R) : toAmiceRingEquiv R f = f.
 @[simp]
 theorem toAmiceRingEquiv_symm_apply (f : AmiceRing R) :
     (toAmiceRingEquiv R).symm f = ofAmice f := (rfl)
+
+end Mul
+
+section Ring
+
+variable {R : Type*} [NormedRing R] [IsUltrametricDist R] [CompleteSpace R]
+
+/-- The ring structure extends `instAddCommGroup`. Transferring it separately with `Equiv.ring`
+would give a second additive structure, not visibly equal to the first one. -/
+noncomputable instance instRing : Ring (WeakAmiceRing R) where
+  mul_assoc f g h := toAmice_injective <| by simp only [toAmice_mul, mul_assoc]
+  one_mul f := toAmice_injective <| by rw [toAmice_mul, toAmice_one, one_mul]
+  mul_one f := toAmice_injective <| by rw [toAmice_mul, toAmice_one, mul_one]
+  zero_mul f := toAmice_injective <| by rw [toAmice_mul, toAmice_zero, zero_mul]
+  mul_zero f := toAmice_injective <| by rw [toAmice_mul, toAmice_zero, mul_zero]
+  left_distrib f g h := toAmice_injective <| by simp only [toAmice_mul, toAmice_add, mul_add]
+  right_distrib f g h := toAmice_injective <| by simp only [toAmice_mul, toAmice_add, add_mul]
 
 @[simp]
 theorem toAmice_pow (f : WeakAmiceRing R) (k : ℕ) : (f ^ k).toAmice = f.toAmice ^ k :=
@@ -383,7 +395,7 @@ instance [IsUltrametricDist R] : NonarchimedeanAddGroup (WeakAmiceRing R) where
 coefficient ring is needed, because the coefficients of each series are bounded. -/
 instance : ContinuousSMul R (WeakAmiceRing R) := by
   refine .of_nhds_zero (tendsto_zero_iff.2 fun N ε hε ↦ ?_)
-    (fun f ↦ tendsto_zero_iff.2 fun N ε hε ↦ ?_) fun c ↦ tendsto_zero_iff.2 fun N ε hε ↦ ?_
+    (fun f ↦ tendsto_zero_iff.2 fun N ε hε ↦ ?_) fun c ↦ tendsto_iff.2 fun N ↦ ?_
   · filter_upwards [(tendsto_norm_zero.eventually (gt_mem_nhds one_pos)).prod_mk
       (tendsto_zero_iff.1 tendsto_id N ε hε)] with q hq n hn
     calc ‖((q.1 • q.2).toAmice : ℤ → R) n‖ ≤ ‖q.1‖ * ‖(q.2.toAmice : ℤ → R) n‖ := by
@@ -397,12 +409,9 @@ instance : ContinuousSMul R (WeakAmiceRing R) := by
     refine lt_of_le_of_lt ?_ hc
     simpa using (norm_mul_le c _).trans (mul_le_mul_of_nonneg_left
       (AmiceRing.norm_coe_apply_le_laurentGaussNorm f.toAmice n) (norm_nonneg c))
-  · have hδ : 0 < ε / (‖c‖ + 1) := by positivity
-    filter_upwards [tendsto_zero_iff.1 tendsto_id N _ hδ] with f hf n hn
-    calc ‖((c • f).toAmice : ℤ → R) n‖ ≤ ‖c‖ * ‖(f.toAmice : ℤ → R) n‖ := by
-          simpa using norm_mul_le c ((f.toAmice : ℤ → R) n)
-      _ ≤ (‖c‖ + 1) * ‖(f.toAmice : ℤ → R) n‖ := by gcongr; simp
-      _ < ε := (lt_div_iff₀' (by positivity)).1 (hf n hn)
+  · have h := (tendsto_iff.1 (tendsto_id (x := 𝓝 (0 : WeakAmiceRing R))) N).const_smul c
+    rw [toAmice_zero, Submodule.coe_zero, smul_zero] at h
+    exact h.congr (.of_forall fun f n _ ↦ by simp)
 
 /-! ### Sums of monomials -/
 
@@ -428,12 +437,9 @@ private theorem hasSum_single (f : WeakAmiceRing R) :
 /-- **Laurent polynomials are weakly dense** in the Amice ring. -/
 theorem dense_finite_support :
     Dense {f : WeakAmiceRing R | (Function.support (f.toAmice : ℤ → R)).Finite} := by
-  classical
   refine fun f ↦ mem_closure_of_tendsto (hasSum_single f) (.of_forall fun s ↦ ?_)
-  refine s.finite_toSet.subset fun n hn ↦ ?_
-  contrapose! hn
-  simp only [toAmice_sum, Submodule.coe_sum, Function.mem_support, not_not, Finset.sum_apply,
-    Finset.sum_pi_single, ite_eq_right (Finset.mem_coe.not.1 hn)]
+  rw [Set.mem_ofPred_eq, toAmice_sum, Submodule.coe_sum, Finset.sum_fn]
+  exact Function.HasFiniteSupport.sum (fun _ ↦ Pi.subsingleton_support_single.finite) s
 
 section Monomial
 
@@ -460,7 +466,8 @@ theorem isTopologicallyNilpotent_monomial_one_one {R : Type*} [NormedRing R] [Is
     fun n ↦ WeakAmiceRing.ext fun k ↦ ?_
   simp
 
-/-- **A continuous homomorphism is determined by its values on constants and on `t`.** -/
+/-- **A continuous homomorphism to a semiring with a Hausdorff topology is determined by its values
+on constants and on `t`.** -/
 theorem ringHom_ext {R : Type*} [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R]
     {A : Type*} [Semiring A] [TopologicalSpace A] [T2Space A]
     {φ ψ : WeakAmiceRing R →+* A} (hφ : Continuous φ) (hψ : Continuous ψ)
