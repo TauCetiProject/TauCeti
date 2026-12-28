@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
+import TauCeti.Algebra.Group.Hom.Powers
 
 /-!
 # Naturality of Jordan decomposition for algebraic-group points
@@ -30,6 +31,8 @@ Jordan factors.
 * `TauCeti.HopfAlgebra.Point.semisimplePart_mapDomain` and
   `TauCeti.HopfAlgebra.Point.unipotentPart_mapDomain`: the two component formulas, with
   `semisimplePart_toConv_comp` and `unipotentPart_toConv_comp` as their simp-normal forms.
+* `TauCeti.HopfAlgebra.Point.exists_isConj_semisimplePart_pow`: conjugacy of semisimple parts lifts
+  through a homomorphism with finite kernel, up to a nonzero power.
 * `TauCeti.HopfAlgebra.isSemisimplePoint_mapDomain_iff_of_surjective`: precomposition by a
   surjective coordinate morphism detects semisimple points.
 * `TauCeti.HopfAlgebra.isSemisimplePoint_semisimplePart`: the semisimple part of a point is a
@@ -133,6 +136,22 @@ theorem unipotentPart_toConv_comp (φ : H₁ →ₐc[k] H₂)
     unipotentPart k H₁ K (toConv (g.ofConv.comp (φ : H₁ →ₐ[k] H₂))) =
       toConv ((unipotentPart k H₂ K g).ofConv.comp (φ : H₁ →ₐ[k] H₂)) := by
   simpa only [BialgHom.mapDomain_apply] using unipotentPart_mapDomain φ g
+
+/-- **Conjugacy of semisimple parts along a homomorphism with finite kernel.** Let `G₂ → G₁` be
+surjective with finite kernel on points. If the images in `G₁` of two points `g` and `g'` of `G₂`
+have conjugate semisimple parts, then so do `g` and `g'`, up to a common nonzero power. -/
+theorem exists_isConj_semisimplePart_pow {φ : H₁ →ₐc[k] H₂}
+    [Finite (BialgHom.mapDomain (A := K) φ).ker]
+    (hφ : Function.Surjective (BialgHom.mapDomain (A := K) φ)) {g g' : WithConv (H₂ →ₐ[k] K)}
+    (h : IsConj (semisimplePart k H₁ K (BialgHom.mapDomain φ g))
+      (semisimplePart k H₁ K (BialgHom.mapDomain φ g'))) :
+    ∃ n : ℕ, n ≠ 0 ∧ IsConj (semisimplePart k H₂ K g ^ n) (semisimplePart k H₂ K g' ^ n) := by
+  obtain ⟨c, hc⟩ := isConj_iff.1 h
+  obtain ⟨c, rfl⟩ := hφ c
+  rw [semisimplePart_mapDomain, semisimplePart_mapDomain, ← map_inv, ← map_mul, ← map_mul] at hc
+  obtain ⟨n, hn, hpow⟩ := MonoidHom.exists_pow_eq_pow_of_finite_image_ker (.id _)
+    (BialgHom.mapDomain (A := K) φ) (Set.toFinite _) hc
+  exact ⟨n, hn, isConj_iff.2 ⟨c, by simpa only [MonoidHom.id_apply, conj_pow] using hpow⟩⟩
 
 end Point
 
