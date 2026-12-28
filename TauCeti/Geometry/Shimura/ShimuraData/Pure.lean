@@ -123,6 +123,24 @@ theorem IsNontrivialOnRationalQuotients.of_augmentation_eq_bot
     bot_unique (hA ▸ HopfIdeal.le_augmentation ℚ A (CommHopfAlgCat.kernelHopfIdeal f))
   exact CommHopfAlgCat.augmentation_eq_bot_of_kernelHopfIdeal_eq_bot f hf hker
 
+/-- The rational nontriviality condition holds as soon as every rational homomorphism which becomes
+trivial after composition with `h` is trivial. -/
+theorem IsNontrivialOnRationalQuotients.of_forall_eq_unit_comp_counit
+    {h : CommHopfAlgCat.baseChange (K := ℝ) A ⟶ S₀}
+    (H : ∀ ⦃Q : FiniteTypeCommHopfAlgCat.{0, 0} ℚ⦄ (f : Q.obj ⟶ A),
+      CommHopfAlgCat.baseChangeMap f ≫ h =
+        CommHopfAlgCat.ofHom ((Bialgebra.unitBialgHom ℝ S₀).comp
+          (Bialgebra.counitBialgHom ℝ (CommHopfAlgCat.baseChange (K := ℝ) Q.obj))) →
+      f = CommHopfAlgCat.ofHom ((Bialgebra.unitBialgHom ℚ A).comp
+        (Bialgebra.counitBialgHom ℚ Q.obj))) :
+    IsNontrivialOnRationalQuotients h := by
+  refine ⟨fun Q f hf hQ hfh ↦ hQ ((eq_bot_iff).2 fun x hx ↦ hf.injective ?_)⟩
+  have hx₀ : Coalgebra.counit (R := ℚ) x = 0 := (HopfIdeal.mem_augmentation ..).1 hx
+  have hfx := congrArg (fun φ ↦ φ.hom x) (H f hfh)
+  simp only [CommHopfAlgCat.hom_ofHom, BialgHom.comp_apply, Bialgebra.counitBialgHom_apply, hx₀,
+    map_zero] at hfx
+  exact hfx.trans (map_zero _).symm
+
 /-- A pure Shimura datum in Hopf coordinates. The quotient by the full scheme-theoretic
 center is determined by the rational reductive group. Axioms SV2 and SV3 refer to the
 Deligne torus map projected to this quotient. -/
