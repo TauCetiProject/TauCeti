@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.ProjectiveLattice.Demazure.Truncation
 public import TauCeti.RingTheory.WittVector.Teichmuller.Splitting
-import TauCeti.RingTheory.Grassmannian.Basic
-import TauCeti.RingTheory.PicardGroup.RankOne
+import TauCeti.RingTheory.Grassmannian.Invertible
 
 /-!
 # The first two steps of the Demazure resolution
@@ -154,6 +153,7 @@ variable {x}
 
 /-- A vector `w` of `W(S)^ι` lies in `L 1` exactly when its vector of zeroth coordinates lies in the
 first step. -/
+@[simp]
 theorem coeff_zero_mem_wittFirstStep_iff {w : ι → 𝕎 S} :
     (fun i ↦ (w i).coeff 0) ∈ (wittFirstStep x).toSubmodule ↔
       (fun i ↦ algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) (w i)) ∈ x.step 1 := by
@@ -164,7 +164,8 @@ theorem coeff_zero_mem_wittFirstStep_iff {w : ι → 𝕎 S} :
 representatives lies in `L 1`. -/
 theorem mem_wittFirstStep_iff {u : ι → S} : u ∈ (wittFirstStep x).toSubmodule ↔
     (fun i ↦ algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) (teichmuller p (u i))) ∈ x.step 1 := by
-  simp [← coeff_zero_mem_wittFirstStep_iff]
+  rw [← coeff_zero_mem_wittFirstStep_iff]
+  simp only [teichmuller_coeff_zero]
 
 /-- **Points with parts at most one.** If all parts of `μ` are at most one, a point of type `μ` is
 the same as a submodule of `S^ι` whose quotient is finite projective of rank `#{j | 0 < μ j}`. -/
@@ -241,19 +242,12 @@ theorem toSubmodule_wittFirstStep_awayNatCastBaseChange {T : Type*} [CommRing T]
 /-- If all but one of the parts of `μ` are nonzero, the first step `K` is an invertible
 `S`-module. -/
 theorem invertible_wittFirstStep (hμ : #{j | 0 < μ j} + 1 = Fintype.card ι) :
-    Module.Invertible S (wittFirstStep x).toSubmodule := by
-  refine .of_rankAtStalk_eq_one fun 𝔭 ↦ ?_
-  have := 𝔭.nontrivial
-  exact (wittFirstStep x).rankAtStalk_toSubmodule (l := 1)
-    (fun 𝔮 ↦ (congrFun (rankAtStalk_eq_finrank_of_free (R := S)) 𝔮).trans (by simp [hμ])) 𝔭
+    Module.Invertible S (wittFirstStep x).toSubmodule :=
+  (wittFirstStep x).invertible_toSubmodule fun 𝔭 ↦ by
+    have := 𝔭.nontrivial
+    simp [rankAtStalk_eq_finrank_of_free, hμ]
 
 variable (x)
-
-/-- If exactly one part of `μ` is nonzero, the quotient of `S^ι` by the first step is an invertible
-`S`-module. -/
-theorem invertible_quotient_wittFirstStep (hμ : #{j | 0 < μ j} = 1) :
-    Module.Invertible S ((ι → S) ⧸ (wittFirstStep x).toSubmodule) :=
-  .of_rankAtStalk_eq_one fun 𝔭 ↦ ((wittFirstStep x).rankAtStalk_eq 𝔭).trans hμ
 
 /-- The vectors of `W(S)^ι` whose zeroth coordinates lie in the first step form the lattice
 `L 1`. -/

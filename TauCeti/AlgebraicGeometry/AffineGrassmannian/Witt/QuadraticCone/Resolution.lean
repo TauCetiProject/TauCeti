@@ -7,8 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Resolution.Splitting
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.QuadraticCone.Chart
-import TauCeti.LinearAlgebra.ExteriorPower.ProjectiveDeterminant.Picard
-import TauCeti.LinearAlgebra.ExteriorPower.ProjectiveDeterminant.ShortExact
+import TauCeti.RingTheory.Grassmannian.Invertible
 
 /-!
 # The Demazure resolution of the quadratic cone
@@ -67,14 +66,10 @@ the first step `K ⊆ S²` satisfies `K ⊗ S² ⧸ K ≅ S`, as both sides are 
 theorem nonempty_wittFirstStep_tensor_quotient_linearEquiv (hμ : #{j | 0 < μ j} = 1) :
     Nonempty ((wittFirstStep x).toSubmodule ⊗[S]
       ((Fin 2 → S) ⧸ (wittFirstStep x).toSubmodule) ≃ₗ[S] S) := by
-  have := invertible_wittFirstStep (x := x) (by simp [hμ])
-  have := invertible_quotient_wittFirstStep x hμ
-  have h := CommRing.Pic.mk_eq_mk_iff.2 ⟨projectiveDeterminantShortExactEquiv
-    (Submodule.injective_subtype _) (LinearMap.exact_subtype_mkQ (wittFirstStep x).toSubmodule)
-      (Submodule.mkQ_surjective _)⟩
-  rw [CommRing.Pic.mk_tensor] at h
-  rw [← CommRing.Pic.mk_eq_one_iff, CommRing.Pic.mk_tensor]
-  simpa using h
+  obtain ⟨e⟩ := (wittFirstStep x).nonempty_tensor_quotient_equiv_projectiveDeterminant hμ fun 𝔭 ↦ by
+    have := 𝔭.nontrivial
+    simp [rankAtStalk_eq_finrank_of_free]
+  exact ⟨e.trans (Pi.basisFun S (Fin 2)).projectiveDeterminantEquiv⟩
 
 /-- **The chains over the vertex of the cone.** Let the parts of `μ` be at most two. A chain ends in
 the lattice `p W(S)²` of the vertex of the cone exactly when its second step is the summand

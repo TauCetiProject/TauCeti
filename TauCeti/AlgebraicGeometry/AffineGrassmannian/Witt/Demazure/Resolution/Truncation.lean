@@ -280,11 +280,8 @@ theorem mem_wittDemazureResolutionFiberIso_inv_iff {T : PerfectFpAlgCat.{u} p S.
       ⊗[𝕎 S.obj] y.lattice.toSubmodule} :
     z ∈ ((wittDemazureResolutionFiberIso y hψ hker).inv.app T g).toSubmodule ↔
       Grassmannian.restrictScalarsTensorMap ψ T.obj z ∈ g.toSubmodule := by
-  have h : (wittDemazureResolutionFiberIso y hψ hker).hom.app T
-      ((wittDemazureResolutionFiberIso y hψ hker).inv.app T g) = g := by simp
-  conv_rhs => rw [← h]
-  rw [wittDemazureResolutionFiberIso, Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app]
-  exact Grassmannian.restrictScalarsTensorMap_mem_iff.symm
+  rw [wittDemazureResolutionFiberIso, Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app]
+  exact Grassmannian.mem_restrictScalarsFunctorIso_inv_iff _ hψ _
 
 /-- **The fibre of the truncation in terms of `M ≅ Λ ⧸ p Λ`, mapped to `D_μ`.** Over a perfect
 `S`-algebra `T`, a quotient of `T ⊗ M` which is finite projective of rank `#{j | m < μ j}` goes to
