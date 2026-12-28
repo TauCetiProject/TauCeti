@@ -34,9 +34,10 @@ diagonal matrix `diagonal λ`.
 
 ## Main results
 
-* `TauCeti.IsQRIteration.exists_norm_accumulatedQ_mul_diagonal_sub_le`: for a real symmetric `A`
-  with every eigenvalue but the last nonzero and `Q₀ᵀ = L * Y` a product of lower and upper
-  triangular matrices, after sign changes
+* `TauCeti.IsQRIteration.exists_norm_accumulatedQ_mul_diagonal_sub_le`:
+  for `A = Q₀ * diagonal λ * Q₀ᴴ`
+  with `Q₀` unitary, every eigenvalue but the last nonzero and `Q₀ᴴ = L * Y` a product of
+  lower and upper triangular matrices, after column phase changes
   `‖P k * S k - Q₀‖ ≤ C * ‖Matrix.diagonalPowConj λ L k - 1‖`, and
   `‖B k - diagonal λ‖ ≤ 2 * ‖A‖ * ‖P k * S k - Q₀‖`.
 * `TauCeti.IsQRIteration.norm_sub_diagonal_le_of_isSymm`: `‖B k - diagonal λ‖ ≤ C * c ^ k` and,
@@ -56,26 +57,27 @@ namespace TauCeti
 
 namespace IsQRIteration
 
-/-- **The accumulated orthogonal factors of the QR algorithm for a symmetric matrix.** Let
-`A = Q₀ * diagonal d * Q₀ᵀ` be real symmetric with `Q₀` orthogonal and every entry of `d` but
-the last nonzero, and let `Q₀ᵀ = L * Y` with `L` lower triangular and `Y` upper triangular.
-Then for every QR iteration started at `A` there are a constant `C ≥ 0` and signs `σ k` with
+/-- **The accumulated unitary factors of the QR algorithm.** Let
+`A = Q₀ * diagonal d * Q₀ᴴ` with `Q₀` unitary and every entry of `d` but
+the last nonzero, and let `Q₀ᴴ = L * Y` with `L` lower triangular and `Y` upper triangular.
+Then for every QR iteration started at `A` there are a constant `C ≥ 0` and phases `σ k` with
 `‖P k * diagonal (σ k) - Q₀‖ ≤ C * ‖diagonalPowConj d L k - 1‖` and
 `‖B k - diagonal d‖ ≤ 2 * ‖A‖ * ‖P k * diagonal (σ k) - Q₀‖` for every `k` in the spectral norm,
 where `P k = Q 0 * ⋯ * Q (k - 1)`. -/
 theorem exists_norm_accumulatedQ_mul_diagonal_sub_le {n : Type*} [Fintype n] [LinearOrder n]
-    {A : Matrix n n ℝ} {B Q R : ℕ → Matrix n n ℝ} (h : IsQRIteration A B Q R) {d : n → ℝ}
-    (hd : ∀ j, ¬ IsMax j → d j ≠ 0) {Q₀ : Matrix n n ℝ} (hQ₀ : Q₀ ∈ orthogonalGroup n ℝ)
-    (hA : A = Q₀ * diagonal d * Q₀ᵀ) {L Y : Matrix n n ℝ}
-    (hL : L.IsLowerTriangular) (hY : Y.IsUpperTriangular) (hLY : Q₀ᵀ = L * Y) :
-    ∃ C, 0 ≤ C ∧ ∃ σ : ℕ → n → ℝ, (∀ k i, ‖σ k i‖ = 1) ∧ ∀ k,
+    {𝕜 : Type*} [RCLike 𝕜] {A : Matrix n n 𝕜} {B Q R : ℕ → Matrix n n 𝕜}
+    (h : IsQRIteration A B Q R) {d : n → 𝕜}
+    (hd : ∀ j, ¬ IsMax j → d j ≠ 0) {Q₀ : Matrix n n 𝕜} (hQ₀ : Q₀ ∈ unitary (Matrix n n 𝕜))
+    (hA : A = Q₀ * diagonal d * Q₀ᴴ) {L Y : Matrix n n 𝕜}
+    (hL : L.IsLowerTriangular) (hY : Y.IsUpperTriangular) (hLY : Q₀ᴴ = L * Y) :
+    ∃ C, 0 ≤ C ∧ ∃ σ : ℕ → n → 𝕜, (∀ k i, ‖σ k i‖ = 1) ∧ ∀ k,
       ‖accumulatedQ Q k * diagonal (σ k) - Q₀‖ ≤ C * ‖diagonalPowConj d L k - 1‖ ∧
         ‖B k - diagonal d‖ ≤ 2 * ‖A‖ * ‖accumulatedQ Q k * diagonal (σ k) - Q₀‖ := by
-  have hinv : Q₀⁻¹ = Q₀ᵀ := inv_eq_left_inv ((mem_orthogonalGroup_iff' n ℝ).mp hQ₀)
-  -- conjugation by signs `S = diagonal u` fixes `diagonal d = Q₀ᴴ * A * Q₀`
-  have hB (k : ℕ) {u : n → ℝ} (hu : ∀ i, ‖u i‖ = 1) :
+  have hinv : Q₀⁻¹ = Q₀ᴴ := inv_eq_left_inv (Unitary.star_mul_self_of_mem hQ₀)
+  -- conjugation by phases `S = diagonal u` fixes `diagonal d = Q₀ᴴ * A * Q₀`
+  have hB (k : ℕ) {u : n → 𝕜} (hu : ∀ i, ‖u i‖ = 1) :
       ‖B k - diagonal d‖ ≤ 2 * ‖A‖ * ‖accumulatedQ Q k * diagonal u - Q₀‖ := by
-    have hS : diagonal u ∈ orthogonalGroup n ℝ :=
+    have hS : diagonal u ∈ unitary (Matrix n n 𝕜) :=
       diagonal_mem_unitary.mpr (Pi.mem_unitary_iff.mpr fun i ↦
         TauCeti.RCLike.mem_unitary_iff_norm_eq_one.mpr (hu i))
     have hSS : diagonal u * star (diagonal u) = 1 := Unitary.mul_star_self_of_mem hS
@@ -86,14 +88,14 @@ theorem exists_norm_accumulatedQ_mul_diagonal_sub_le {n : Type*} [Fintype n] [Li
       simpa only [Matrix.mul_assoc] using
         Matrix.mul_mul_mul_mul_of_mul_eq_one hSS (star (accumulatedQ Q k) * A * accumulatedQ Q k)
     have h2 : diagonal u * (star Q₀ * A * Q₀) * star (diagonal u) = diagonal d := by
-      rw [hA, ← conjTranspose_eq_transpose_of_trivial, ← star_eq_conjTranspose]
+      rw [hA, ← star_eq_conjTranspose]
       rw [Matrix.mul_mul_mul_mul_of_mul_eq_one hQQ, (Matrix.commute_diagonal u d).eq,
         Matrix.mul_assoc, hSS, Matrix.mul_one]
     rw [← h1, ← h2, CStarRing.norm_unitary_conj_sub ⟨_, hS⟩]
     exact CStarRing.norm_star_mul_mul_sub_star_mul_mul_le
       (mul_mem (h.accumulatedQ_mem_unitary k) hS) hQ₀ A
   rw [← hinv] at hA hLY
-  obtain ⟨C, hC, hCb⟩ := exists_forall_exists_norm_mul_diagonal_sub_le (n := n)
+  obtain ⟨C, hC, hCb⟩ := exists_forall_exists_norm_mul_diagonal_sub_le (n := n) (𝕜 := 𝕜)
   choose σ hσ hP using fun k ↦ hCb hQ₀ (h.accumulatedQ_mem_unitary k)
     (h.isUpperTriangular_conjTranspose_accumulatedQ_mul hd
       (Matrix.UnitaryGroup.det_isUnit ⟨Q₀, hQ₀⟩)
@@ -123,6 +125,7 @@ theorem norm_sub_diagonal_le_of_isSymm {n : ℕ} {A : Matrix (Fin (n + 1)) (Fin 
     rw [leadingBlock_transpose, det_transpose]
     exact isUnit_iff_ne_zero.mpr (hminor k hk)
   have hd : StrictAnti fun i ↦ ‖eigs i‖ := by simpa only [Real.norm_eq_abs] using hord
+  rw [← conjTranspose_eq_transpose_of_trivial] at hA hLU
   obtain ⟨C, hC, σ, hσ, hPB⟩ := h.exists_norm_accumulatedQ_mul_diagonal_sub_le
     (fun j hj ↦ ne_zero_of_strictAnti_norm_of_not_isMax hd hj) hQ₀ hA
     hLU.isLowerTriangular hLU.isUpperTriangular hLU.mul_eq.symm
