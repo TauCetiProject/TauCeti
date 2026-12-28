@@ -7,11 +7,7 @@ module
 
 public import Mathlib.Order.Partition.Finpartition
 public import Mathlib.RingTheory.PowerSeries.Substitution
-import Mathlib.Algebra.MvPolynomial.Eval
-import TauCeti.Combinatorics.Enumerative.ExponentialFormula
-import TauCeti.Data.Nat.Factorial.Field
-import TauCeti.Order.Partition.Finpartition
-import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.LowerIntervalSum
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -29,11 +25,12 @@ This file proves that Bell matrices turn composition into the matrix product: if
 compositional inverse of `g` is the inverse of the Bell matrix of `g`. Bell matrices are lower
 triangular, so all the sums are finite. The entries are written out as sums over set partitions.
 
-Over a `ℚ`-algebra, the exponential formula with `k` blocks says that `k! B_{n,k}(u) = n! [Xⁿ] uᵏ`
-when `u(0) = 0`, and the product formula is the expansion of `f(g)ᵏ = (fᵏ)(g)` in powers of `g`.
-Both sides are polynomials with integer coefficients in the coefficients of `f` and `g`, so the
-formula holds over `ℤ[x₀, x₁, …]`, which embeds in `ℚ[x₀, x₁, …]`, and therefore over every
-commutative ring.
+The Bell matrix of `u` is the matrix of lower-interval sums
+(`TauCeti.PartitionIncidence.lowerIntervalSum`) of the sequence of incidence functions on the
+partition lattices that is multiplicative with the exponential coefficients of `u`. By the formula
+for the coefficients of a composite, the convolution of the sequences of `g` and of `f` is the
+sequence of `f(g)`, and lower-interval sums turn convolution into the matrix product. No factorial
+has to be inverted, so the result holds over every commutative ring.
 
 ## Main results
 
@@ -61,63 +58,6 @@ namespace PowerSeries
 
 variable {R α : Type*} [DecidableEq α]
 
-section QAlgebra
-
-variable [CommRing R] [Algebra ℚ R]
-
-/-- The exponential formula with `k` blocks, read for the exponential coefficients of a power
-series `u` with `u(0) = 0`. -/
-private theorem factorial_card_mul_coeff_pow_eq {u : R⟦X⟧} (hu : constantCoeff u = 0)
-    (s : Finset α) (k : ℕ) :
-    ((#s)! : R) * coeff #s (u ^ k) =
-      k ! * ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, ((#B)! : R) * coeff #B u := by
-  have hegf : TauCeti.egf (fun m => (m ! : R) * coeff m u) = u := by
-    ext m
-    rw [TauCeti.coeff_egf, ← mul_assoc, Nat.algebraMap_one_div_mul_natCast_factorial, one_mul]
-  have h := s.factorial_card_mul_coeff_egf_pow (fun m => (m ! : R) * coeff m u) (by simpa) k
-  rwa [hegf] at h
-
-/-- The Bell matrix of a composite over a `ℚ`-algebra, for an outer series with `f(0) = 0`. -/
-private theorem sum_finpartition_prod_factorial_mul_coeff_subst_aux {f g : R⟦X⟧}
-    (hf : constantCoeff f = 0) (hg : constantCoeff g = 0) (s : Finset α) (k : ℕ) :
-    ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, ((#B)! : R) * coeff #B (f.subst g) =
-      ∑ j ∈ range (#s + 1),
-        (∑ P : Finpartition s with #P.parts = j, ∏ B ∈ P.parts, ((#B)! : R) * coeff #B g) *
-          ∑ Q : Finpartition (univ : Finset (Fin j)) with #Q.parts = k,
-            ∏ B ∈ Q.parts, ((#B)! : R) * coeff #B f := by
-  have hfg : constantCoeff (f.subst g) = 0 := by
-    rw [constantCoeff_subst_of_constantCoeff_zero' hg, hf, map_zero]
-  have hk : IsUnit (k ! : R) :=
-    .of_mul_eq_one _ (Nat.natCast_factorial_mul_algebraMap_one_div (K := ℚ) k)
-  refine hk.mul_left_cancel ?_
-  -- Expand `f(g)ᵏ = (fᵏ)(g)` in powers of `g`.
-  rw [← factorial_card_mul_coeff_pow_eq hfg, ← subst_pow (.of_constantCoeff_zero' hg),
-    coeff_subst_eq_sum_range _ hg, mul_sum, mul_sum]
-  refine sum_congr rfl fun j _ => ?_
-  have hj := factorial_card_mul_coeff_pow_eq hf (univ : Finset (Fin j)) k
-  rw [card_univ, Fintype.card_fin] at hj
-  rw [mul_left_comm (k ! : R), ← hj, smul_eq_mul, mul_left_comm,
-    factorial_card_mul_coeff_pow_eq hg]
-  ring
-
-end QAlgebra
-
-/-- A block-product sum depends only on the weights of positive index. -/
-private theorem sum_finpartition_prod_factorial_mul_coeff_congr [CommSemiring R] {u v : R⟦X⟧}
-    (h : ∀ m ≠ 0, coeff m u = coeff m v) (s : Finset α) (k : ℕ) :
-    ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, ((#B)! : R) * coeff #B u =
-      ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, ((#B)! : R) * coeff #B v :=
-  sum_congr rfl fun P _ => prod_congr rfl fun B hB => by
-    rw [h _ (P.nonempty_of_mem_parts hB).card_pos.ne']
-
-/-- The block-product sums of the exponential coefficients of a power series commute with ring
-homomorphisms. -/
-private theorem map_sum_finpartition_prod_factorial_mul_coeff {S : Type*} [CommSemiring R]
-    [CommSemiring S] (e : R →+* S) (u : R⟦X⟧) (s : Finset α) (k : ℕ) :
-    e (∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, ((#B)! : R) * coeff #B u) =
-      ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, ((#B)! : S) * coeff #B (map e u) := by
-  simp
-
 section CommRing
 
 variable [CommRing R]
@@ -135,33 +75,21 @@ theorem sum_finpartition_prod_factorial_mul_coeff_subst (f : R⟦X⟧) {g : R⟦
         (∑ P : Finpartition s with #P.parts = j, ∏ B ∈ P.parts, ((#B)! : R) * coeff #B g) *
           ∑ Q : Finpartition (univ : Finset (Fin j)) with #Q.parts = k,
             ∏ B ∈ Q.parts, ((#B)! : R) * coeff #B f := by
-  -- Neither side changes when the constant coefficient of `f` is replaced by `0`.
-  wlog hf : constantCoeff f = 0 generalizing f
-  · have hcoeff (m : ℕ) (hm : m ≠ 0) : coeff m f = coeff m (f - C (constantCoeff f)) := by
-      simp [coeff_C, hm]
-    have hcoeff' (m : ℕ) (hm : m ≠ 0) :
-        coeff m (f.subst g) = coeff m ((f - C (constantCoeff f)).subst g) := by
-      -- `subst_C` is stated with `MvPowerSeries.C`, which `PowerSeries.C` unfolds to.
-      have hC : (C (constantCoeff f)).subst g = C (constantCoeff f) := subst_C _
-      simp [subst_sub (.of_constantCoeff_zero' hg), hC, coeff_C, hm]
-    rw [sum_finpartition_prod_factorial_mul_coeff_congr hcoeff', this _ (by simp)]
-    simp_rw [sum_finpartition_prod_factorial_mul_coeff_congr hcoeff]
-  -- Lift `f` and `g` to integral polynomials as coefficients, and embed these in rational ones.
-  have hπ : Function.Surjective (MvPolynomial.aeval (R := ℤ) (id : R → R)).toRingHom :=
-    fun r => ⟨.X r, by simp⟩
-  obtain ⟨F, hF, rfl⟩ := exists_constantCoeff_eq_and_map_eq hπ f (r := 0) (by simp [hf])
-  obtain ⟨G, hG, rfl⟩ := exists_constantCoeff_eq_and_map_eq hπ g (r := 0) (by simp [hg])
-  let ι := MvPolynomial.map (σ := R) (Int.castRingHom ℚ)
-  have hι : Function.Injective ι := MvPolynomial.map_injective _ Int.cast_injective
-  -- `map_subst` is stated with `MvPowerSeries.map`, which `PowerSeries.map` unfolds to.
-  have hmap {S : Type _} [CommRing S] (e : MvPolynomial R ℤ →+* S) :
-      map e (F.subst G) = (map e F).subst (map e G) := map_subst (.of_constantCoeff_zero' hG) F
-  rw [← hmap]
-  simp_rw [← map_sum_finpartition_prod_factorial_mul_coeff, ← map_mul, ← map_sum]
-  congr 1
-  apply hι
-  simp_rw [map_sum ι (fun _ => _ * _), map_mul, map_sum_finpartition_prod_factorial_mul_coeff, hmap]
-  exact sum_finpartition_prod_factorial_mul_coeff_subst_aux (by simp [hF]) (by simp [hG]) s k
+  obtain ⟨F, hF, -⟩ :=
+    TauCeti.PartitionIncidence.existsUnique_isMultiplicativeWith fun m => (m ! : R) * coeff m g
+  obtain ⟨G, hG, -⟩ :=
+    TauCeti.PartitionIncidence.existsUnique_isMultiplicativeWith fun m => (m ! : R) * coeff m f
+  -- The convolution `F * G` is the multiplicative sequence of the composite `f(g)`.
+  have hFG : (F * G).IsMultiplicativeWith fun m => (m ! : R) * coeff m (f.subst g) := by
+    refine (hF.mul hG).isMultiplicativeWith_iff.2 fun n _ => ?_
+    rw [factorial_mul_coeff_subst_eq_sum_finpartition f hg,
+      sum_finpartition_eq_sum_range_card_parts, card_fin]
+    refine sum_congr rfl fun j _ => ?_
+    rw [mul_sum]
+    exact sum_congr rfl fun P hP => by rw [(mem_filter.1 hP).2]
+  simp_rw [hFG.sum_finpartition_prod_eq_lowerIntervalSum,
+    hF.sum_finpartition_prod_eq_lowerIntervalSum, hG.sum_finpartition_prod_eq_lowerIntervalSum,
+    TauCeti.PartitionIncidence.lowerIntervalSum_mul F hG.isMultiplicative, card_fin]
 
 end CommRing
 
@@ -171,12 +99,12 @@ into `k` blocks, of the products of the exponential coefficients of `X` at the b
 theorem sum_finpartition_prod_factorial_mul_coeff_X [CommSemiring R] (s : Finset α) (k : ℕ) :
     ∑ P : Finpartition s with #P.parts = k,
       ∏ B ∈ P.parts, ((#B)! : R) * coeff #B (X : R⟦X⟧) = if #s = k then 1 else 0 := by
-  have h (P : Finpartition s) :
-      ∏ B ∈ P.parts, ((#B)! : R) * coeff #B (X : R⟦X⟧) = if P = ⊥ then 1 else 0 := by
-    simp_rw [P.eq_bot_iff_forall_card_eq_one, ← prod_boole]
-    refine prod_congr rfl fun B _ => ?_
-    split_ifs with hB <;> simp [coeff_X, hB]
-  simp [h, sum_ite_eq']
+  have h : (1 : TauCeti.PartitionIncidence R).IsMultiplicativeWith fun m =>
+      (m ! : R) * coeff m (X : R⟦X⟧) :=
+    TauCeti.PartitionIncidence.isMultiplicativeWith_one.isMultiplicativeWith_iff.2 fun n _ => by
+      rw [coeff_X, mul_ite, mul_one, mul_zero]
+      split_ifs with hn <;> simp [hn]
+  rw [h.sum_finpartition_prod_eq_lowerIntervalSum, TauCeti.PartitionIncidence.lowerIntervalSum_one]
 
 section CommRing
 
