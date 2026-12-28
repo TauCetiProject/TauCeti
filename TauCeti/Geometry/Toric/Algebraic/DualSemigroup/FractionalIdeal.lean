@@ -303,7 +303,7 @@ theorem IsToricCone.functionIdeal_orderFunction_eq_nsmulSaturation (hi : IsInteg
     (hσ.rational.mem_saturatedMultiple_iff hG 1
       ⟨m + p, functionIdeal_orderFunction_map_subset G ((htr m).mpr hm)⟩).mpr fun x hx ↦ by
       rw [Nat.cast_one, one_mul]
-      exact (htr m).mpr hm x hx
+      exact mem_functionIdeal.mp ((htr m).mpr hm) x hx
   -- Untranslate: `c • m = Σ_{g ∈ t} (g - p) + d` with every `g - p ∈ H` and `d ∈ P`.
   have hd' : c • m = (t.map fun g : dualSemigroup hi σ ↦ (g : N →+ ℤ) - p).sum + d := by
     have h := congrArg Subtype.val hd
@@ -345,8 +345,8 @@ theorem IsToricCone.exists_finset_functionIdeal_orderFunction_eq (hi : IsIntegra
     refine ⟨fun hm ↦ ?_, ?_⟩
     · have hmem : (⟨m + p, functionIdeal_orderFunction_map_subset G ((htr m).mpr hm)⟩ :
           dualSemigroup hi σ) ∈ Set.univ + (G' : Set (dualSemigroup hi σ)) := by
-        rw [← hG']
-        exact (htr m).mpr hm
+        rw [← hG', Set.mem_ofPred_eq]
+        exact mem_functionIdeal.mp ((htr m).mpr hm)
       obtain ⟨q, -, g, hg, hqg⟩ := hmem
       refine ⟨q, q.property, (g : N →+ ℤ) - p,
         Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (Finset.mem_coe.mp hg)), ?_⟩
@@ -361,7 +361,8 @@ theorem IsToricCone.exists_finset_functionIdeal_orderFunction_eq (hi : IsIntegra
         hG' ▸ Set.subset_add_right _ (Set.mem_univ 0) (Finset.mem_coe.mpr hgG')
       rw [← dualSemigroup_add_functionIdeal]
       refine Set.add_mem_add hq ((htr _).mp ?_)
-      rw [sub_add_cancel]
+      rw [Set.mem_ofPred_eq] at hgm
+      rw [sub_add_cancel, mem_functionIdeal]
       exact hgm
   have hHG := (Set.subset_add_right _ (dualSemigroup hi σ).zero_mem).trans
     ((dualSemigroup_add_subset_functionIdeal_orderFunction σ H).trans heq.subset)
