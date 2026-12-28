@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Coadjoint
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.BasicForm
-public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.LevelTransport
+public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Level.Transport
 
 /-!
 # The Duistermaat–Heckman variation for locally free reduction

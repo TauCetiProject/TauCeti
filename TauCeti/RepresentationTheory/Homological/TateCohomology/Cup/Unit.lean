@@ -17,8 +17,8 @@ for the cup product in every integer degree. The two unit laws use the right and
 of the tensor product of representations. These identities normalize the cup product used in
 Tate's theorem, including when the order of the finite group vanishes in the coefficient ring.
 
-For integral coefficients, `cupH0_zsmul_bijective_of_isCoprime` gives bijectivity of cup product
-with any multiple of the unit by an integer coprime to the group order.
+Over any commutative ring, `cupH0_smul_bijective_of_isCoprime` gives bijectivity of cup product
+with a scalar multiple of the unit when the scalar is coprime to the group order.
 
 The construction follows the standard normalization of the cup product in Artin and Tate,
 *Class Field Theory*, Preliminaries §2.
@@ -79,31 +79,24 @@ theorem cup_left_unit (M : Rep k G) (p : ℤ) (x : tateCohomology M p) :
     braiding_leftUnitor]
   simpa only [cup_zero_right] using cup_right_unit M p x
 
-/-- Cup product with an integer `m` prime to `|G|`, read as a class of `H⁰(G, ℤ) = ℤ/|G|`, is
-bijective. -/
-theorem cupH0_zsmul_bijective_of_isCoprime {G : Type} [Group G] [Fintype G]
-    (M : Rep ℤ G) {r m : ℤ}
-    (hm : IsCoprime m (Nat.card G : ℤ)) :
+/-- Cup product with a scalar multiple of the unit is bijective when the scalar is coprime
+to the group order in the coefficient ring. -/
+theorem cupH0_smul_bijective_of_isCoprime (M : Rep k G) {r : ℤ} {m : k}
+    (hm : IsCoprime m (Nat.card G : k)) :
     Function.Bijective fun x : tateCohomology M r ↦
-      cupH0 M (Rep.trivial ℤ G ℤ) r x (m • trivialOne ℤ) := by
+      cupH0 M (Rep.trivial k G k) r x (m • trivialOne k) := by
   have hone : Function.Bijective fun x : tateCohomology M r ↦
-      cupH0 M (Rep.trivial ℤ G ℤ) r x (trivialOne ℤ) := by
+      cupH0 M (Rep.trivial k G k) r x (trivialOne k) := by
     rw [← cupUnit_eq_trivialOne]
-    -- `Rep.trivial ℤ G ℤ` is by definition the monoidal unit `𝟙_ (Rep ℤ G)` of `cupUnit`.
     exact cupH0_cupUnit_bijective M r
-  have hm' : Function.Bijective fun t : tateCohomology (M ⊗ Rep.trivial ℤ G ℤ) r ↦ m • t := by
-      let T := tateCohomology (M ⊗ Rep.trivial ℤ G ℤ) r
-      have hscalar : (fun t : T ↦ (inferInstance : Module ℤ T).smul m t) =
-          (fun t : T ↦ m • t) := funext (int_smul_eq_zsmul inferInstance m)
-      rw [← hscalar]
-      exact TauCeti.bijective_smul_of_forall_exists_isCoprime_smul_eq_zero (R := ℤ) (a := m)
-        (M := T) fun t ↦
-          ⟨(Nat.card G : ℤ), hm, (Nat.cast_smul_eq_nsmul ℤ (Nat.card G) t).trans
-            (natCard_nsmul_eq_zero (A := M ⊗ Rep.trivial ℤ G ℤ) (n := r) t)⟩
+  have hm' : Function.Bijective fun t : tateCohomology (M ⊗ Rep.trivial k G k) r ↦ m • t :=
+    TauCeti.bijective_smul_of_forall_exists_isCoprime_smul_eq_zero (R := k) (a := m)
+      fun t ↦ ⟨_, hm, (Nat.cast_smul_eq_nsmul k (Nat.card G) t).trans
+        (natCard_nsmul_eq_zero (A := M ⊗ Rep.trivial k G k) (n := r) t)⟩
   have hmap : (fun x : tateCohomology M r ↦
-      cupH0 M (Rep.trivial ℤ G ℤ) r x (m • trivialOne ℤ)) =
-        (fun t ↦ m • t) ∘ fun x ↦ cupH0 M (Rep.trivial ℤ G ℤ) r x (trivialOne ℤ) :=
-    funext fun x ↦ map_zsmul _ m _
+      cupH0 M (Rep.trivial k G k) r x (m • trivialOne k)) =
+        (fun t ↦ m • t) ∘ fun x ↦ cupH0 M (Rep.trivial k G k) r x (trivialOne k) :=
+    funext fun x ↦ map_smul _ m _
   rw [hmap]
   exact hm'.comp hone
 

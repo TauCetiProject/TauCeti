@@ -329,7 +329,10 @@ theorem cup_bijective_of_forall_isPGroup_of_lTensor_injective (C : Rep ℤ G)
   refine (cup_δ_bijective_iff_of_leftInverse M shortExact_augSES hs (p := r) (q := 0) (n := r)
     (add_zero r) (hMP _) (hMP _) _).2 ?_
   simp only [cup_zero_right]
-  refine cupH0_zsmul_bijective_of_isCoprime M ?_
+  -- The connecting maps use additive integer multiples, while the cup lemma uses the module action.
+  rw [← int_smul_eq_zsmul
+    (inferInstance : Module ℤ (tateCohomology (Rep.trivial ℤ G ℤ) 0)) m (trivialOne ℤ)]
+  refine cupH0_smul_bijective_of_isCoprime M ?_
   rw [Int.isCoprime_iff_gcd_eq_one, Int.gcd_eq_natAbs, Int.natAbs_natCast]
   exact Nat.Coprime.symm <| Nat.coprime_of_dvd fun p hp hpG hpm ↦
     not_dvd_of_eq_zsmul C u hgen hcard huw p hp hpG (Int.natCast_dvd.2 hpm)
