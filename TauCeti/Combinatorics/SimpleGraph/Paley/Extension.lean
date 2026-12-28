@@ -16,21 +16,23 @@ import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 For a finite field of order `q ≡ 1 (mod 4)`, every adjacency pattern on at most `n` vertices
 of the Paley graph occurs at a new vertex if `quadraticPatternError q n < q`. In particular,
-`n ^ 2 * 4 ^ (n - 1) < q` suffices. The graph then contains every graph on at most `n + 1`
-vertices as an induced subgraph.
+`n ^ 2 * 4 ^ (n - 1) < q` suffices; `TauCeti.exists_adj_forall_of_card_le` states this case for
+two disjoint sets of prescribed neighbours and non-neighbours. The graph then contains every
+graph on at most `n + 1` vertices as an induced subgraph.
 
 ## References
 
 * A. Bonato, *The search for n-e.c. graphs*, Contributions to Discrete Mathematics 4 (2009),
   Theorem 4, p. 6 (Paley extension), and Theorem 2 (4), p. 4 (induced subgraphs).
-* A. Blass, G. Exoo and F. Harary, *Paley graphs and adjacency properties of graphs* (1981),
-  and B. Bollobás and A. Thomason, *Graphs which contain all small graphs* (1981),
-  for the character-sum approach to Paley extension.
+* A. Blass, G. Exoo and F. Harary, *Paley graphs satisfy all first-order adjacency axioms*,
+  J. Graph Theory 5 (1981), 435–439, and B. Bollobás and A. Thomason, *Graphs which contain all
+  small graphs*, European J. Combin. 2 (1981), 13–15, for the character-sum approach to Paley
+  extension.
 -/
 
 public section
 
-open SimpleGraph
+open Finset SimpleGraph
 
 namespace TauCeti
 
@@ -63,6 +65,18 @@ theorem hasExtensionPropertyUpTo_paleyGraph_of_lt (hF : Nat.card F % 4 = 1)
     (hn : n ^ 2 * 4 ^ (n - 1) < Nat.card F) :
     (paleyGraph F).HasExtensionPropertyUpTo n :=
   hasExtensionPropertyUpTo_paleyGraph hF (quadraticPatternError_lt hn)
+
+/-- **Paley graphs are existentially closed.** Let `q ≡ 1 (mod 4)` and `q > n ^ 2 * 4 ^ (n - 1)`.
+For disjoint sets `A`, `B` of vertices with `#A + #B ≤ n`, some vertex outside `A ∪ B` is adjacent
+in the Paley graph of order `q` to every vertex of `A` and to no vertex of `B`. -/
+theorem exists_adj_forall_of_card_le (hF : Nat.card F % 4 = 1)
+    (hn : n ^ 2 * 4 ^ (n - 1) < Nat.card F) (A B : Finset F) (hAB : Disjoint A B)
+    (hcard : #A + #B ≤ n) :
+    ∃ z, z ∉ A ∧ z ∉ B ∧ (∀ a ∈ A, (paleyGraph F).Adj z a) ∧
+      ∀ b ∈ B, ¬ (paleyGraph F).Adj z b := by
+  obtain ⟨z, hB, hadj, hnadj⟩ := (hasExtensionPropertyUpTo_def _ _).mp
+    (hasExtensionPropertyUpTo_paleyGraph_of_lt hF hn) A B hAB hcard
+  exact ⟨z, fun hA ↦ (hadj z hA).ne rfl, hB, hadj, hnadj⟩
 
 /-- Every graph on at most `n + 1` vertices embeds as an induced subgraph of the Paley graph
 of order `q ≡ 1 (mod 4)` when `q > n ^ 2 * 4 ^ (n - 1)`. -/

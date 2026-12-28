@@ -62,6 +62,22 @@ def regular (b : ℕ) : LocallyFiniteTree := prune fun _ ↦ b
 theorem regular_eq (b : ℕ) : regular b = prune fun _ ↦ b := by
   rw [regular]
 
+/-- A plane tree with `n + 1` vertices in which every vertex has at most one child is the path with
+`n + 1` vertices. -/
+theorem eq_path_of_forall_mem_degrees_le_one :
+    ∀ {n : ℕ} {t : PlaneTree Unit}, t.size = n + 1 → (∀ k ∈ t.degrees, k ≤ 1) → t = path n
+  | n, .node () [], hsize, _ => by
+    obtain rfl : n = 0 := by simpa using hsize.symm
+    simp [path_zero, PlaneTree.leaf_def]
+  | 0, .node () [s], hsize, _ => by
+    have := s.size_pos
+    simp at hsize
+    omega
+  | n + 1, .node () [s], hsize, hdeg => by
+    rw [path_succ, eq_path_of_forall_mem_degrees_le_one (n := n) (t := s)
+      (by simp at hsize; omega) fun k hk ↦ hdeg k (by simp [hk])]
+  | _, .node () (s :: s' :: ts), _, hdeg => by simpa using hdeg (s :: s' :: ts).length (by simp)
+
 /-- The path with `n + 1` vertices is the truncation of the ray at height `n`. -/
 theorem path_eq_truncate (n : ℕ) : path n = (regular 1).truncate n := by
   induction n with

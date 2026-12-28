@@ -9,6 +9,11 @@ public import TauCeti.AlgebraicGeometry.Curves.Genus.ConstantExtension
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Genus
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FunctionField
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.GeneratedByY
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Map.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
+import TauCeti.FieldTheory.FunctionField.Elliptic.Weierstrass.Model
 
 /-!
 # Elliptic function fields under constant field extension
@@ -22,6 +27,11 @@ every algebraic constant field extension `k' / k`, separable or not
 field extension is not `k`-isomorphic to `k(W)` for any elliptic curve `W` over `k`: it has no
 nonsingular Weierstrass model over `k`.
 
+The same invariance shows that a Weierstrass curve `W` over any field `k` is elliptic as soon as
+`k(W)` is the function field of a smooth proper geometrically integral curve of genus one: then
+`k'(W)` has genus one over an algebraic closure `k'` of `k`, where a singular Weierstrass curve has
+a rational singular point and hence a function field of genus zero.
+
 An application to the genus-drop curve `y ^ 2 = x ^ p - t` over `𝔽_p(t)`, which has no
 nonsingular Weierstrass model although for `p = 3` it has genus one, is in
 `TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ConstantExtension.InseparableGenusDrop`.
@@ -32,6 +42,8 @@ nonsingular Weierstrass model although for `p = 3` it has genus one, is in
   curve has genus one after every algebraic constant field extension.
 * `WeierstrassCurve.isEmpty_algEquiv_functionField_of_genus_lt`: a field whose genus drops under
   an algebraic constant field extension is not the function field of an elliptic curve.
+* `WeierstrassCurve.isElliptic_of_algEquiv_functionField`: a Weierstrass curve whose function field
+  is that of a smooth proper geometrically integral curve of genus one is elliptic.
 
 ## References
 
@@ -52,6 +64,36 @@ namespace WeierstrassCurve
 attribute [local instance high] Scheme.functionFieldBaseAlgebra
 
 variable {k : Type u} [Field k] (W : WeierstrassCurve k)
+
+/-- **A Weierstrass curve birational to a smooth curve of genus one is elliptic**, over any field:
+if `k(W)` is `k`-isomorphic to the function field of a smooth proper geometrically integral curve
+of genus one over `k`, then the discriminant of `W` is nonzero. Without smoothness this fails over
+imperfect fields (`TauCeti.GenusDrop.not_isElliptic_cubic`). -/
+theorem isElliptic_of_algEquiv_functionField {X : Scheme.{u}} [X.Over (Spec (.of k))]
+    [IsIntegral X] [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
+    [GeometricallyIntegral (X ↘ Spec (.of k))] (hg : genus k X.functionField = 1)
+    (e : W.toAffine.FunctionField ≃ₐ[k] X.functionField) : W.IsElliptic := by
+  let i := algebraMap k (AlgebraicClosure k)
+  let W' := W.map i
+  let F' := W'.toAffine.FunctionField
+  let : Algebra W.toAffine.FunctionField F' := (Affine.FunctionField.map W.toAffine i).toAlgebra
+  have hmap (z : W.toAffine.FunctionField) :
+      algebraMap _ F' z = Affine.FunctionField.map W.toAffine i z := rfl
+  have : IsScalarTower k W.toAffine.FunctionField F' := .of_algebraMap_eq fun c ↦ by
+    rw [hmap, Affine.FunctionField.map_algebraMap]
+    exact IsScalarTower.algebraMap_apply k (AlgebraicClosure k) F' c
+  -- The compositum of `k(W)` with the constants contains the coordinates, so it is everything.
+  have htop : constantCompositum W.toAffine.FunctionField (AlgebraicClosure k) F' = ⊤ := by
+    rw [constantCompositum_eq_top_iff_adjoin_range_eq_top, eq_top_iff,
+      ← W'.toAffine.adjoin_genericX_genericY_eq_top]
+    exact IntermediateField.adjoin.mono _ _ _ <| Set.pair_subset
+      ⟨_, Affine.FunctionField.map_genericX W.toAffine i⟩
+      ⟨_, Affine.FunctionField.map_genericY W.toAffine i⟩
+  have hF' : genus (AlgebraicClosure k) F' = 1 := by
+    rw [genus_eq_genus_of_constantCompositum_eq_top_of_algEquiv e htop, ← hg]
+    exact (genus_eq_of_ringEquiv (RingEquiv.refl k) e.toRingEquiv e.commutes).symm
+  exact (isElliptic_map_iff i).mp <| ((Place.isWeierstrassCoordinates_infinity
+    W').isElliptic_iff_genus_eq_one W'.toAffine.isFunctionField Place.degree_infinity).mpr hF'
 
 variable [W.IsElliptic]
 

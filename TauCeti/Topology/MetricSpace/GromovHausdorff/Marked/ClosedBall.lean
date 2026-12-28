@@ -13,7 +13,12 @@ import TauCeti.Topology.MetricSpace.Isometry.Restrict
 import Mathlib.Tactic.Linarith
 
 /-!
-# Proper limits of sequences with compact marked balls
+# Marked convergence of closed balls and proper limits
+
+In ambient length spaces, marked convergence of closed balls passes to every smaller
+nonnegative radius. Maps from a reference length space into varying length spaces give
+marked convergence on a test ball if their distance errors vanish on a ball containing
+it and the images of that ball eventually cover the target test ball.
 
 In length spaces, the radial inclusions of closed balls pass to the marked limits,
 including the boundary. Compact marked limits at a nonnegative increasing cofinal
@@ -59,6 +64,141 @@ theorem MarkedGHConverges.mem_closedBall_of_closedBall {ι : Type*} {X : ι → 
       ∀ i, closedBall (x i) r) l a) (z : A) : z ∈ closedBall a r :=
   ha.mem_closedBall_of_eventually_forall_mem_closedBall
     (.of_forall fun _ v ↦ by simpa only [mem_closedBall, Subtype.dist_eq] using v.property) z
+
+section Restrict
+
+variable {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
+  {x : X} {y : Y} {r δ : ℝ}
+
+/-- Thicken an ambient relation by `δ` in each coordinate and restrict to the two closed balls. -/
+private def thickenOnClosedBalls (C : Set (X × Y)) :
+    Set (closedBall x r × closedBall y r) :=
+  {p | ∃ q ∈ C, dist q.1 (p.1 : X) ≤ δ ∧ dist q.2 (p.2 : Y) ≤ δ}
+
+private theorem distortion_thickenOnClosedBalls_le {C : Set (X × Y)}
+    (hC : ∀ p ∈ C, ∀ q ∈ C, |dist p.1 q.1 - dist p.2 q.2| < δ) :
+    distortion (thickenOnClosedBalls (x := x) (y := y) (r := r) (δ := δ) C) ≤
+      ENNReal.ofReal (5 * δ) := by
+  apply distortion_le_iff.mpr
+  rintro u ⟨p, hp, hp₁, hp₂⟩ v ⟨q, hq, hq₁, hq₂⟩
+  have hleft := dist_dist_dist_le p.1 q.1 (u.1 : X) (v.1 : X)
+  have hright := dist_dist_dist_le p.2 q.2 (u.2 : Y) (v.2 : Y)
+  rw [Real.dist_eq] at hleft hright
+  simp only [Subtype.dist_eq]
+  apply ENNReal.ofReal_le_ofReal
+  rcases abs_le.mp hleft with ⟨hl₁, hl₂⟩
+  rcases abs_le.mp hright with ⟨hr₁, hr₂⟩
+  rcases abs_lt.mp (hC p hp q hq) with ⟨hm₁, hm₂⟩
+  exact abs_le.mpr ⟨by linarith, by linarith⟩
+
+private theorem exists_closedBall_correspondence_of_relation [IsLengthSpace X] [IsLengthSpace Y]
+    (hr : 0 ≤ r) (hδ : 0 < δ) {C : Set (X × Y)} (hxy : (x, y) ∈ C)
+    (hD : ∀ p ∈ C, ∀ q ∈ C, |dist p.1 q.1 - dist p.2 q.2| < δ)
+    (hleft : closedBall x r ⊆ Prod.fst '' C) (hright : closedBall y r ⊆ Prod.snd '' C) :
+    ∃ D : Set (closedBall x r × closedBall y r), IsCorrespondence D ∧
+      ((⟨x, mem_closedBall_self hr⟩ : closedBall x r),
+        (⟨y, mem_closedBall_self hr⟩ : closedBall y r)) ∈ D ∧
+      distortion D ≤ ENNReal.ofReal (5 * δ) := by
+  refine ⟨thickenOnClosedBalls (δ := δ) C, isCorrespondence_iff.mpr ⟨?_, ?_⟩,
+    ⟨(x, y), hxy, by simpa only [dist_self] using hδ.le,
+      by simpa only [dist_self] using hδ.le⟩, distortion_thickenOnClosedBalls_le hD⟩
+  · intro a
+    obtain ⟨⟨u, v⟩, huv, hu⟩ := hleft a.property
+    have hua : u = (a : X) := hu
+    subst u
+    have h := (abs_lt.mp (hD (a, v) huv (x, y) hxy)).1
+    obtain ⟨b, hb, hbv⟩ := IsLengthSpace.exists_mem_closedBall_dist_lt hr hδ
+      (show dist v y < r + δ by linarith [mem_closedBall.mp a.property])
+    exact ⟨⟨b, hb⟩, (a, v), huv, by simpa only [dist_self] using hδ.le,
+      by simpa only [dist_comm v b] using hbv.le⟩
+  · intro b
+    obtain ⟨⟨u, v⟩, huv, hv⟩ := hright b.property
+    have hvb : v = (b : Y) := hv
+    subst v
+    have h := (abs_lt.mp (hD (u, b) huv (x, y) hxy)).2
+    obtain ⟨a, ha, hau⟩ := IsLengthSpace.exists_mem_closedBall_dist_lt hr hδ
+      (show dist u x < r + δ by linarith [mem_closedBall.mp b.property])
+    exact ⟨⟨a, ha⟩, (u, b), huv, by simpa only [dist_comm u a] using hau.le,
+      by simpa only [dist_self] using hδ.le⟩
+
+end Restrict
+
+section Approximation
+
+variable {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
+  [IsLengthSpace X] [IsLengthSpace Y] {x : X} {y : Y} {r : ℝ}
+
+/-- Maps from a reference length space into varying length spaces give marked convergence on a
+test ball if the distance error vanishes on a ball containing it and the images of that ball
+eventually cover the target test ball. The maps need not be injective, continuous or defined by
+common embeddings. -/
+theorem markedGHConverges_closedBall_of_eventually_approximation
+    {ι : Type*} {M : ι → Type*} [∀ i, PseudoMetricSpace (M i)] [∀ i, IsLengthSpace (M i)]
+    {l : Filter ι} {R : ℝ} (hr : 0 ≤ r) (hrR : r ≤ R) (f : ∀ i, Y → M i)
+    (h : ∀ ε : ℝ, 0 < ε → ∀ᶠ i in l,
+      closedBall (f i y) r ⊆ f i '' closedBall y R ∧
+      ∀ u ∈ closedBall y R, ∀ v ∈ closedBall y R,
+        |dist (f i u) (f i v) - dist u v| < ε) :
+    MarkedGHConverges (fun i ↦ ⟨f i y, mem_closedBall_self hr⟩ :
+      ∀ i, closedBall (f i y) r) l (⟨y, mem_closedBall_self hr⟩ : closedBall y r) := by
+  apply (markedGHConverges_def _ _ _).mpr
+  intro ε hε
+  let δ := ε / 6
+  have hδ : 0 < δ := by positivity
+  filter_upwards [h δ hδ] with i ⟨hcover, hdist⟩
+  let C : Set (M i × Y) := (fun z ↦ (f i z, z)) '' closedBall y R
+  have hmark : (f i y, y) ∈ C := mem_image_of_mem _ (mem_closedBall_self (hr.trans hrR))
+  have hD : ∀ p ∈ C, ∀ q ∈ C, |dist p.1 q.1 - dist p.2 q.2| < δ := by
+    rintro _ ⟨u, hu, rfl⟩ _ ⟨v, hv, rfl⟩
+    exact hdist u hu v hv
+  have hleft : closedBall (f i y) r ⊆ Prod.fst '' C := by
+    intro a ha
+    obtain ⟨z, hz, hz'⟩ := hcover ha
+    exact ⟨(f i z, z), mem_image_of_mem _ hz, hz'⟩
+  have hright : closedBall y r ⊆ Prod.snd '' C := fun z hz ↦
+    ⟨(f i z, z), mem_image_of_mem _ (closedBall_subset_closedBall hrR hz), rfl⟩
+  obtain ⟨D, hC, hm, hbound⟩ :=
+    exists_closedBall_correspondence_of_relation hr hδ hmark hD hleft hright
+  exact ⟨D, hC, hm, hbound.trans_lt
+    (ENNReal.ofReal_lt_ofReal_iff'.mpr ⟨by dsimp [δ]; linarith, hε⟩)⟩
+
+end Approximation
+
+/-- In length spaces, marked convergence of closed balls passes to every smaller nonnegative
+radius. Only the ambient spaces must be length spaces, and compactness is not required. -/
+theorem MarkedGHConverges.closedBall_of_le
+    {ι : Type*} {X : ι → Type*} [∀ i, PseudoMetricSpace (X i)] [∀ i, IsLengthSpace (X i)]
+    {Y : Type*} [PseudoMetricSpace Y] [IsLengthSpace Y]
+    {l : Filter ι} {x : ∀ i, X i} {y : Y} {r R : ℝ} (hr : 0 ≤ r) (hrR : r ≤ R)
+    (h : MarkedGHConverges (fun i ↦ ⟨x i, mem_closedBall_self (hr.trans hrR)⟩ :
+      ∀ i, closedBall (x i) R) l (⟨y, mem_closedBall_self (hr.trans hrR)⟩ : closedBall y R)) :
+    MarkedGHConverges (fun i ↦ ⟨x i, mem_closedBall_self hr⟩ : ∀ i, closedBall (x i) r) l
+      (⟨y, mem_closedBall_self hr⟩ : closedBall y r) := by
+  apply (markedGHConverges_def _ _ _).mpr
+  intro ε hε
+  let δ := ε / 6
+  have hδ : 0 < δ := by positivity
+  filter_upwards [(markedGHConverges_def _ _ _).mp h δ hδ] with i ⟨C, hC, hmark, hD⟩
+  let coePair (p : closedBall (x i) R × closedBall y R) : X i × Y := (p.1, p.2)
+  let E := coePair '' C
+  have he : (x i, y) ∈ E := mem_image_of_mem coePair hmark
+  have hd : ∀ p ∈ E, ∀ q ∈ E, |dist p.1 q.1 - dist p.2 q.2| < δ := by
+    rintro _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩
+    simpa only [coePair, Subtype.dist_eq] using abs_dist_sub_dist_lt_of_distortion_lt hp hq hD
+  have hleft : closedBall (x i) r ⊆ Prod.fst '' E := by
+    intro a ha
+    let u : closedBall (x i) R := ⟨a, closedBall_subset_closedBall hrR ha⟩
+    obtain ⟨v, huv⟩ := (isCorrespondence_iff.mp hC).1 u
+    exact ⟨coePair (u, v), mem_image_of_mem coePair huv, rfl⟩
+  have hright : closedBall y r ⊆ Prod.snd '' E := by
+    intro b hb
+    let v : closedBall y R := ⟨b, closedBall_subset_closedBall hrR hb⟩
+    obtain ⟨u, huv⟩ := (isCorrespondence_iff.mp hC).2 v
+    exact ⟨coePair (u, v), mem_image_of_mem coePair huv, rfl⟩
+  obtain ⟨D, hcor, hmarks, hbound⟩ :=
+    exists_closedBall_correspondence_of_relation hr hδ he hd hleft hright
+  exact ⟨D, hcor, hmarks, hbound.trans_lt
+    (ENNReal.ofReal_lt_ofReal_iff'.mpr ⟨by dsimp [δ]; linarith, hε⟩)⟩
 
 section Transition
 

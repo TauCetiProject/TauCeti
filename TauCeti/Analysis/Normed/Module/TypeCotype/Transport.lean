@@ -142,6 +142,34 @@ theorem cot_le_of_distortion [Fact (1 ≤ q)] (f : E →ₗ[𝕜] F)
 
 end LinearMap
 
+namespace ContinuousLinearEquiv
+
+open TauCeti.TypeCotype
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace 𝕜]
+  [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {ν : Measure 𝕜} {p q s : ℝ≥0∞}
+
+/-- A continuous linear equivalence transports uniform type with loss at most its distortion,
+for arbitrary coefficient laws and random moments. -/
+theorem tau_le [Fact (1 ≤ p)] (e : E ≃L[𝕜] F) :
+    tau E ν p s ≤ ‖e.symm.toContinuousLinearMap‖ₑ * tau F ν p s *
+      ‖e.toContinuousLinearMap‖ₑ := by
+  simpa only [eNorm_eq_nnNorm] using e.toLinearMap.tau_le (M := ‖e.toContinuousLinearMap‖₊)
+    (e.antilipschitzWith.le_mul_norm (map_zero e)) e.toContinuousLinearMap.le_opNorm
+
+/-- A continuous linear equivalence transports uniform cotype with loss at most its distortion,
+for arbitrary coefficient laws and random moments. -/
+theorem cot_le [Fact (1 ≤ q)] (e : E ≃L[𝕜] F) :
+    cot E ν q s ≤ ‖e.symm.toContinuousLinearMap‖ₑ * cot F ν q s *
+      ‖e.toContinuousLinearMap‖ₑ := by
+  simpa only [eNorm_eq_nnNorm] using e.toLinearMap.cot_le (M := ‖e.toContinuousLinearMap‖₊)
+    (e.antilipschitzWith.le_mul_norm (map_zero e)) e.toContinuousLinearMap.le_opNorm
+
+end ContinuousLinearEquiv
+
 namespace LinearIsometry
 
 open TauCeti.TypeCotype

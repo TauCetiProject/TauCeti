@@ -51,6 +51,8 @@ such a sum is contained in that of `T`
   neighbourhood `U × Γ` outside it, with `Γ` an open cone.
 * `Distribution.exists_isOpen_cone_forall_notMem_vectorWaveFrontSet_span`: if `(x, ±ξ)` are
   outside it, so is `U × Γ` for an open cone `Γ` containing the nonzero multiples of `ξ`.
+* `Distribution.notMem_vectorWaveFrontSet_of_forall_inner`: for values in a complex inner product
+  space, `(x, ξ)` lies outside it if all components `⟪w, T⟫` are microlocally smooth at `(x, ξ)`.
 * `Distribution.notMem_vectorWaveFrontSet_of_forall_re_inner`,
   `Distribution.isMicrolocallySmoothAt_re_inner_of_notMem_vectorWaveFrontSet`: for values in a
   complex inner product space, `(x, ±ξ)`, with `x ∈ Ω` and `ξ ≠ 0`, lie outside it exactly when
@@ -289,6 +291,17 @@ end LinearEquiv
 section InnerProductValues
 
 variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G]
+
+omit [FiniteDimensional ℝ E] in
+/-- If the components `⟪w, T⟫` of `T` are all microlocally smooth at `(x, ξ)`, then `(x, ξ)` lies
+outside the wave front set of `T`: every component of `T` is `⟪w, T⟫` for the vector `w`
+representing it. -/
+theorem notMem_vectorWaveFrontSet_of_forall_inner [CompleteSpace G] {T : 𝓓'(Ω, G)} {x ξ : E}
+    (h : ∀ w : G, (mapCLM ((innerSL ℂ w).restrictScalars ℝ) T).IsMicrolocallySmoothAt x ξ) :
+    (x, ξ) ∉ T.vectorWaveFrontSet := fun hp ↦ by
+  obtain ⟨ℓ, hℓ⟩ := mem_vectorWaveFrontSet_iff.1 hp
+  obtain ⟨w, rfl⟩ := (InnerProductSpace.toDual ℂ G).surjective ℓ
+  exact (mem_waveFrontSet_iff.1 hℓ).2.2 (h w)
 
 /-- **Real parts detect the wave front set.** If the real parts `Re ⟪w, T⟫` of all components of
 `T` are microlocally smooth at `(x, ξ)`, then `(x, ξ)` lies outside the wave front set of `T`: every

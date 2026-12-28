@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.LSeries.Basic
 public import TauCeti.NumberTheory.LSeries.BoundaryConvergence.StepCorrection
 import TauCeti.Analysis.LaplaceTransform.UniformStep
 import TauCeti.Analysis.SpecialFunctions.Log.Base
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.FloorStep
 import TauCeti.NumberTheory.LSeries.BoundaryConvergence.LaplaceBridge
 
 /-!
@@ -78,7 +79,6 @@ theorem sum_Icc_natLog_div_add_stepCorrectionTerm {b : ℕ} (hb : 1 < b) (c : �
         ∑ n ∈ Finset.range (b ^ K),
           stepCorrectionTerm (fun n ↦ c (Nat.log b n)) n 0 =
       (Real.log b : ℂ) * ∑ k ∈ Finset.range K, c k := by
-  have hlogb : 0 < Real.log b := Real.log_pos (by exact_mod_cast hb)
   have hpow_pos : 1 ≤ b ^ K := Nat.one_le_pow K b (by omega)
   have hlog_eq : Real.log (((b ^ K - 1 : ℕ) : ℝ) + 1) = (K : ℝ) * Real.log b := by
     have hcast : (((b ^ K - 1 : ℕ) : ℝ) + 1) = (b : ℝ) ^ K := by
@@ -87,7 +87,7 @@ theorem sum_Icc_natLog_div_add_stepCorrectionTerm {b : ℕ} (hb : 1 < b) (c : �
   -- Evaluate the integral of `t ↦ c (Nat.log b ⌊exp t⌋₊) = c ⌊t / log b⌋₊` over `[0, K * log b]`.
   have hL := intervalIntegral_floor_exp_log_succ (fun n ↦ c (Nat.log b n)) (b ^ K - 1)
   simp_rw [hlog_eq, Nat.sub_add_cancel hpow_pos, Real.natLog_natFloor_exp] at hL
-  exact hL.symm.trans (intervalIntegral_floor_div c hlogb K)
+  rw [← hL, intervalIntegral_floor_div, Complex.real_smul]
 
 /-- **Transfer of a disc-algebra power series to a `b`-adic block Dirichlet series.** Given an
 integer base `b > 1` and a bounded sequence `c : ℕ → ℂ` whose power series `∑' n, c n * w ^ n`

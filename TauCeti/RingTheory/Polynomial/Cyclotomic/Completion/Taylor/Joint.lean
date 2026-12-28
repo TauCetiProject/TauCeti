@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Factorial
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.TaylorProduct
 public import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 
 /-!
 # The joint Taylor map
@@ -199,20 +200,13 @@ over `R'` of the coefficient change of `x` is the coefficient change of the join
 theorem iota_map {R' : Type*} [CommRing R'] (φ : R →+* R') (x : CycloCompletion R {n | 0 < n}) :
     iota R' (CycloCompletion.map φ {n | 0 < n} x) = TaylorProduct.map φ (iota R x) := by
   funext m
+  -- The coefficient change `A_m(R) → A_m(R')` carries the universal root to the universal root.
+  have h := taylorAt_map (φ := φ) (ψ := AdjoinRoot.map φ _ _ (map_cyclotomic m φ).symm.dvd) m.pos
+    (RingHom.ext fun r ↦ by simp [AdjoinRoot.algebraMap_eq])
+    (ζ := AdjoinRoot.root _) (by rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]) x
+  simp only [AdjoinRoot.map_root] at h
   ext k
-  obtain ⟨g, hg⟩ := AdjoinRoot.mk_surjective (proj (⟨cyclotomic (m : ℕ) R ^ (k + 1),
-    cyclotomic_pow_mem_cycloIndex m.pos (k + 1)⟩ : cycloIndex R {n | 0 < n}) x)
-  have hg' : proj (⟨cyclotomic (m : ℕ) R' ^ (k + 1),
-      cyclotomic_pow_mem_cycloIndex m.pos (k + 1)⟩ : cycloIndex R' {n | 0 < n})
-      (CycloCompletion.map φ {n | 0 < n} x) = AdjoinRoot.mk _ (g.map φ) := by
-    rw [proj_map φ (f := ⟨_, cyclotomic_pow_mem_cycloIndex m.pos (k + 1)⟩)
-      (f' := ⟨_, cyclotomic_pow_mem_cycloIndex m.pos (k + 1)⟩)
-      (by rw [Polynomial.map_pow, map_cyclotomic]), ← hg, AdjoinRoot.map_mk]
-  -- `by exact` postpones `dvd_rfl` until the index is known from the representative.
-  rw [TaylorProduct.map_apply, PowerSeries.coeff_map,
-    coeff_iota_of_proj_eq_mk (by exact dvd_rfl) hg', coeff_iota_of_proj_eq_mk (by exact dvd_rfl)
-      hg.symm]
-  simp [hasseDeriv_map]
+  simp [iota_apply, h, PowerSeries.coeff_rescale]
 
 open scoped PowerSeries.WithPiTopology in
 /-- The joint Taylor map is continuous for the product topology on the coefficients, whatever the

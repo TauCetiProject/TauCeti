@@ -20,12 +20,16 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 
 Proves `TauCeti.eLpNorm_rubioDeFrancia_le` (majorant `Lᵖ` bound) and **abstract operator Rubio de
 Francia extrapolation** to `1 < p < ∞` from `p₀ = 1` (`lintegral_rpow_mul_le_of_extrapolation_one`)
-and from any `1 ≤ p₀ < ∞` (`lintegral_rpow_mul_le_of_extrapolation`),
+and from any `1 ≤ p₀ < ∞` (`lintegral_rpow_mul_le_of_extrapolation`), with the **vector-valued**
+form for `ℓ^{p₀}` norms of countable families (`lintegral_rpow_tsum_rpow_mul_le_of_extrapolation`),
 after Rubio de Francia (1984) and Cruz-Uribe–Martell–Pérez (*Weights, Extrapolation...*, 2011).
 
 The general case reduces to `p₀ = 1`: if `H` is the majorant of `N ^ (1 / p₀) * g + t * f`, `t > 0`,
 the hypothesis for the weights `v * H ^ (1 - p₀)` and Young's inequality give `∫ f v ≤ ∫ H v` for
 admissible `v`, so the case `p₀ = 1` applies to the pair `(f, H)`; then `t` tends to `0`.
+
+The vector-valued form is the scalar one for the pair of `ℓ^{p₀}` norms, whose hypothesis is the sum
+of those of the single pairs, by Tonelli's theorem.
 -/
 
 public section
@@ -266,4 +270,48 @@ theorem lintegral_rpow_mul_le_of_extrapolation
   refine h.trans ((mul_le_mul_right hHn 2).trans ?_)
   rw [← mul_assoc, show (2 : ℝ≥0∞) * 2 = 4 by norm_num, mul_add, mul_left_comm 4 (t : ℝ≥0∞)]
   gcongr
+
+omit hf in
+/-- **Vector-valued Rubio de Francia extrapolation**, from `1 ≤ p₀ < ∞` to `1 < p < ∞`, for the
+`ℓ^{p₀}` norms of countable families. For Hölder conjugates `p, q`, a.e.-measurable, a.e. positive
+finite `w`, a.e.-measurable `f i, g i` with `i` in a countable type, and countably subadditive,
+sub-homogeneous `M` preserving a.e. measurability and bounded on `Lᵖ(μ.withDensity w)` with
+`K₁ ∈ (0, ∞)` and on `L^q(μ.withDensity (w ^ (1 - q)))` with `K₂ ∈ (0, ∞)`, suppose that, with the
+same `N` for all `i`, `∫⁻ f i ^ p₀ * W ≤ N * ∫⁻ g i ^ p₀ * W` whenever the left side is finite and
+`W = v₀ * v₁ ^ (1 - p₀)` with a.e.-measurable, a.e.-finite `v₀, v₁` satisfying the `A₁`-type bounds
+`M v₀ ≤ (2 * K₂) * v₀` and `M v₁ ≤ (2 * K₁) * v₁`. Then
+`∫⁻ (∑' i, f i ^ p₀) ^ (p / p₀) * w ≤ (4 * N ^ (1 / p₀)) ^ p * ∫⁻ (∑' i, g i ^ p₀) ^ (p / p₀) * w`
+whenever the left side is finite. -/
+theorem lintegral_rpow_tsum_rpow_mul_le_of_extrapolation {ι : Type*} [Countable ι]
+    (hsub : ∀ (u : ℕ → X → ℝ≥0∞), (∀ k, AEMeasurable (u k) μ) →
+      ∀ x, M (fun y ↦ ∑' k, u k y) x ≤ ∑' k, M (u k) x)
+    (hhom : ∀ (c : ℝ≥0∞) (u : X → ℝ≥0∞), c ≠ ∞ → AEMeasurable u μ →
+      ∀ x, M (fun y ↦ c * u y) x ≤ c * M u x)
+    {p₀ : ℝ} (hp₀ : 1 ≤ p₀) {K₁ N : ℝ≥0∞} (hK₁0 : K₁ ≠ 0) (hK₁top : K₁ ≠ ∞) (hK₂0 : K₂ ≠ 0)
+    (hK₂top : K₂ ≠ ∞) (hM_primal : ∀ u, AEMeasurable u (μ.withDensity w) →
+      eLpNorm (M u) (ENNReal.ofReal p) (μ.withDensity w) ≤
+        K₁ * eLpNorm u (ENNReal.ofReal p) (μ.withDensity w))
+    {f g : ι → X → ℝ≥0∞} (hf : ∀ i, AEMeasurable (f i) μ) (hg : ∀ i, AEMeasurable (g i) μ)
+    (hextrap : ∀ (i : ι) (v₀ v₁ : X → ℝ≥0∞), AEMeasurable v₀ μ → AEMeasurable v₁ μ →
+      (∀ᵐ x ∂μ, v₀ x < ∞) → (∀ᵐ x ∂μ, v₁ x < ∞) →
+      (∀ x, M v₀ x ≤ (2 * K₂) * v₀ x) → (∀ x, M v₁ x ≤ (2 * K₁) * v₁ x) →
+      ∫⁻ x, f i x ^ p₀ * (v₀ x * v₁ x ^ (1 - p₀)) ∂μ ≠ ∞ →
+      ∫⁻ x, f i x ^ p₀ * (v₀ x * v₁ x ^ (1 - p₀)) ∂μ ≤
+        N * ∫⁻ x, g i x ^ p₀ * (v₀ x * v₁ x ^ (1 - p₀)) ∂μ)
+    (hfin : ∫⁻ x, (∑' i, f i x ^ p₀) ^ (p / p₀) * w x ∂μ ≠ ∞) :
+    ∫⁻ x, (∑' i, f i x ^ p₀) ^ (p / p₀) * w x ∂μ ≤
+      (4 * N ^ (1 / p₀)) ^ p * ∫⁻ x, (∑' i, g i x ^ p₀) ^ (p / p₀) * w x ∂μ := by
+  have hp0 : p₀ ≠ 0 := (zero_lt_one.trans_le hp₀).ne'
+  simp only [← inv_mul_eq_div p₀ p, ENNReal.rpow_mul] at hfin ⊢
+  refine lintegral_rpow_mul_le_of_extrapolation hM_meas hpq hw hw_pos hw_top hM_dual
+    ((AEMeasurable.tsum fun i ↦ (hf i).pow_const p₀).pow_const p₀⁻¹) hsub hhom hp₀ hK₁0 hK₁top
+    hK₂0 hK₂top hM_primal ((AEMeasurable.tsum fun i ↦ (hg i).pow_const p₀).pow_const p₀⁻¹)
+    (fun v₀ v₁ hv₀ hv₁ hv₀t hv₁t hMv₀ hMv₁ hF ↦ ?_) hfin
+  have hfW (i) : AEMeasurable (fun x ↦ f i x ^ p₀ * (v₀ x * v₁ x ^ (1 - p₀))) μ := by fun_prop
+  have hgW (i) : AEMeasurable (fun x ↦ g i x ^ p₀ * (v₀ x * v₁ x ^ (1 - p₀))) μ := by fun_prop
+  simp only [ENNReal.rpow_inv_rpow hp0, ← ENNReal.tsum_mul_right] at hF ⊢
+  rw [lintegral_tsum hfW] at hF ⊢
+  rw [lintegral_tsum hgW, ← ENNReal.tsum_mul_left]
+  exact tsum_le_tsum fun i ↦ hextrap i v₀ v₁ hv₀ hv₁ hv₀t hv₁t hMv₀ hMv₁
+    (ne_top_of_tsum_ne_top hF i)
 end TauCeti

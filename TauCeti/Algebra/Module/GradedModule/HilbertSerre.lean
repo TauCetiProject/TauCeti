@@ -100,8 +100,8 @@ polynomial.
 
 * M. F. Atiyah and I. G. Macdonald, *Introduction to Commutative Algebra*, Addison–Wesley (1969),
   Chapter 11, Theorem 11.1 and Corollary 11.2.
-* The Stacks Project, Commutative Algebra, Section 10.58, Lemmas 10.58.5–10.58.7 (tags 00K7, 00K8,
-  00K9), <https://stacks.math.columbia.edu/tag/00K9>.
+* The Stacks Project, Commutative Algebra, Section 10.58, Lemmas 10.58.5 and 10.58.6 and
+  Proposition 10.58.7 (tags 00JZ, 00K0, 00K1), <https://stacks.math.columbia.edu/tag/00K1>.
 -/
 
 public section

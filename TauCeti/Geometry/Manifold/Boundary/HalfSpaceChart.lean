@@ -279,6 +279,19 @@ theorem contMDiff_subtypeVal_of_forall_mem_atlas_halfSpaceChart
   contMDiff_subtypeVal_of_forall_mem_atlas_rangeChart
     (forall_mem_atlas_rangeChart_of_halfSpaceChart h)
 
+/-- In an atlas of half-space restrictions, the preferred extended chart agrees near its
+centre with an ambient chart whose forward and inverse maps are both of class `C^m`. -/
+theorem exists_eventuallyEq_extChartAt_of_forall_mem_atlas_halfSpaceChart
+    (h : ∀ e ∈ atlas (EuclideanHalfSpace (n + 1)) s,
+      ∃ (e' : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin (n + 1))))
+        (he' : ∀ w ∈ e'.source, w ∈ s ↔ 0 ≤ e' w 0) (x : s),
+        e'.IsExtendTransChart I m ∧ e = e'.halfSpaceChart he' x) (x : s) :
+    ∃ e : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin (n + 1))),
+      ContMDiffOn I (𝓡 (n + 1)) m e e.source ∧ ContMDiffOn (𝓡 (n + 1)) I m e.symm e.target ∧
+        (x : M) ∈ e.source ∧ (e ∘ Subtype.val : s → _) =ᶠ[nhds x] extChartAt (𝓡∂ (n + 1)) x :=
+  exists_eventuallyEq_extChartAt_of_forall_mem_atlas_rangeChart
+    (forall_mem_atlas_rangeChart_of_halfSpaceChart h) x
+
 /-- **Maps into a regular domain.** Under the hypotheses of
 `TauCeti.contMDiff_subtypeVal_of_forall_mem_atlas_halfSpaceChart`, a map `g` into `s` is `C^k`,
 `k ≤ m`, within a set `t` at a point exactly when its composite with the inclusion `s → M` is, also
@@ -297,8 +310,8 @@ theorem contMDiffWithinAt_subtypeVal_comp_iff_of_forall_mem_atlas_halfSpaceChart
   refine ⟨fun hg ↦ ?_, fun hg ↦
     ((contMDiff_subtypeVal_of_forall_mem_atlas_halfSpaceChart h (g y)).of_le
       hk).comp_contMDiffWithinAt y hg⟩
-  obtain ⟨e, hc, -, hx, heq⟩ := exists_eventuallyEq_extChartAt_of_forall_mem_atlas_rangeChart
-    (forall_mem_atlas_rangeChart_of_halfSpaceChart h) (g y)
+  obtain ⟨e, hc, -, hx, heq⟩ := exists_eventuallyEq_extChartAt_of_forall_mem_atlas_halfSpaceChart
+    h (g y)
   have hcont : ContinuousWithinAt g t y :=
     Topology.IsInducing.subtypeVal.continuousWithinAt_iff.2 hg.continuousWithinAt
   -- Near `y`, the reading of `g` in the preferred chart of `s` is the ambient chart after `g`.
@@ -321,8 +334,8 @@ theorem isInvertible_mfderiv_subtypeVal_of_forall_mem_atlas_halfSpaceChart
         (he' : ∀ w ∈ e'.source, w ∈ s ↔ 0 ≤ e' w 0) (x : s),
         e'.IsExtendTransChart I m ∧ e = e'.halfSpaceChart he' x) (x : s) :
     (mfderiv (𝓡∂ (n + 1)) I (Subtype.val : s → M) x).IsInvertible := by
-  obtain ⟨e, hc, -, hx, heq⟩ := exists_eventuallyEq_extChartAt_of_forall_mem_atlas_rangeChart
-    (forall_mem_atlas_rangeChart_of_halfSpaceChart h) x
+  obtain ⟨e, hc, -, hx, heq⟩ := exists_eventuallyEq_extChartAt_of_forall_mem_atlas_halfSpaceChart
+    h x
   -- The ambient chart `e` composed with the inclusion is the extended chart of `s` near `x`,
   -- whose derivative at `x` is the identity.
   have he : MDifferentiableAt I 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))) e (x : M) :=

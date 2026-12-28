@@ -48,10 +48,10 @@ lower bound on the dimension is needed: in dimension one, both measures count po
 ## Main results
 
 * `TauCeti.euclideanHausdorffMeasure_restrict_sphere_eq_smul_map`: rescaling Hausdorff measure on
-  spheres, with the integral and integrability forms
+  spheres, with the integral, integrability and almost-everywhere forms
   `TauCeti.setLIntegral_sphere_eq_mul_setLIntegral_sphere_zero_one`,
-  `TauCeti.setIntegral_sphere_eq_smul_setIntegral_sphere_zero_one` and
-  `TauCeti.integrableOn_sphere_iff`. For the total measure, see
+  `TauCeti.setIntegral_sphere_eq_smul_setIntegral_sphere_zero_one`,
+  `TauCeti.integrableOn_sphere_iff` and `TauCeti.ae_restrict_sphere_iff`. For the total measure, see
   `TauCeti.euclideanHausdorffMeasure_sphere_eq_mul_sphere_zero_one`.
   For `r ≤ 0` the sphere contains at most its center
   (`TauCeti.setIntegral_sphere_eq_zero_of_nonpos`).
@@ -63,6 +63,12 @@ lower bound on the dimension is needed: in dimension one, both measures count po
   with its almost-everywhere, lower-integral and integrability forms
   `TauCeti.ae_toSphere_volume_iff`, `TauCeti.lintegral_toSphere_volume` and
   `TauCeti.integrable_toSphere_volume_iff`.
+* `TauCeti.ae_restrict_sphere_iff_ae_toSphere`,
+  `TauCeti.setLIntegral_sphere_eq_mul_lintegral_toSphere`,
+  `TauCeti.setIntegral_sphere_eq_smul_integral_toSphere` and
+  `TauCeti.integrableOn_sphere_iff_integrable_toSphere`: the almost-everywhere, lower-integral,
+  integral and integrability forms on `sphere c r`, `r > 0`, parametrized by the unit sphere through
+  `u ↦ c + r • u`.
 * `TauCeti.euclideanHausdorffMeasure_sphere_zero_one_eq_ofReal`: the unit sphere has
   `(n - 1)`-dimensional Hausdorff measure `2 π ^ (n / 2) / Γ(n / 2)`.
 * `TauCeti.toSphere_volume_apply_univ`: the same value `2 π ^ (n / 2) / Γ(n / 2)` for the total
@@ -192,6 +198,18 @@ theorem integrableOn_sphere_iff {F : Type*} [TopologicalSpace F] [ESeminormedAdd
     ← funext (addSMulEquiv_apply c hr.ne'),
     (addSMulEquiv c hr.ne').measurableEmbedding.integrable_map_iff]
   simp only [IntegrableOn, Function.comp_def, addSMulEquiv_apply]
+
+/-- A property holds almost everywhere on `sphere c r`, `r > 0`, for `d`-dimensional Hausdorff
+measure if and only if its pullback by `u ↦ c + r • u` holds almost everywhere on the unit
+sphere. -/
+theorem ae_restrict_sphere_iff (d : ℕ) (c : E) {r : ℝ} (hr : 0 < r) {p : E → Prop} :
+    (∀ᵐ y ∂(μHE[d] : Measure E).restrict (sphere c r), p y) ↔
+      ∀ᵐ u ∂(μHE[d] : Measure E).restrict (sphere 0 1), p (c + r • u) := by
+  rw [euclideanHausdorffMeasure_restrict_sphere_eq_smul_map d c hr,
+    ae_ennreal_smul_measure_eq (pow_ne_zero _ (ENNReal.ofReal_pos.2 hr).ne'),
+    ← funext (addSMulEquiv_apply c hr.ne'),
+    (addSMulEquiv c hr.ne').measurableEmbedding.ae_map_iff]
+  simp only [addSMulEquiv_apply]
 
 end Scaling
 
@@ -418,6 +436,48 @@ theorem integrable_toSphere_volume_iff {F : Type*} [NormedAddCommGroup F] {g : E
   rw [IntegrableOn, euclideanHausdorffMeasure_restrict_sphere,
     (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).integrable_map_iff,
     Function.comp_def]
+
+/-- A property holds almost everywhere on `sphere c r`, `r > 0`, for normalized
+`(n - 1)`-dimensional Hausdorff measure exactly when its pullback by `u ↦ c + r • u` holds almost
+everywhere on the unit sphere for Mathlib's surface measure `Measure.toSphere volume`. -/
+theorem ae_restrict_sphere_iff_ae_toSphere (c : E) {r : ℝ} (hr : 0 < r) {p : E → Prop} :
+    (∀ᵐ y ∂(μHE[finrank ℝ E - 1] : Measure E).restrict (sphere c r), p y) ↔
+      ∀ᵐ u : sphere (0 : E) 1 ∂(volume : Measure E).toSphere, p (c + r • (u : E)) :=
+  (ae_restrict_sphere_iff _ c hr).trans
+    (ae_toSphere_volume_iff (p := fun u ↦ p (c + r • u))).symm
+
+/-- The lower integral over `sphere c r`, `r > 0`, for normalized `(n - 1)`-dimensional Hausdorff
+measure is `r ^ (n - 1)` times the lower integral of the pullback by `u ↦ c + r • u` for Mathlib's
+surface measure `Measure.toSphere volume` on the unit sphere. -/
+theorem setLIntegral_sphere_eq_mul_lintegral_toSphere (c : E) {r : ℝ} (hr : 0 < r)
+    (f : E → ℝ≥0∞) :
+    ∫⁻ y in sphere c r, f y ∂μHE[finrank ℝ E - 1] =
+      ENNReal.ofReal r ^ (finrank ℝ E - 1) *
+        ∫⁻ u : sphere (0 : E) 1, f (c + r • (u : E)) ∂(volume : Measure E).toSphere := by
+  rw [setLIntegral_sphere_eq_mul_setLIntegral_sphere_zero_one _ c hr,
+    lintegral_toSphere_volume fun u ↦ f (c + r • u)]
+
+/-- The integral over `sphere c r`, `r > 0`, for normalized `(n - 1)`-dimensional Hausdorff measure
+is `r ^ (n - 1)` times the integral of the pullback by `u ↦ c + r • u` for Mathlib's surface measure
+`Measure.toSphere volume` on the unit sphere. -/
+theorem setIntegral_sphere_eq_smul_integral_toSphere {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (c : E) {r : ℝ} (hr : 0 < r) (f : E → F) :
+    ∫ y in sphere c r, f y ∂μHE[finrank ℝ E - 1] =
+      r ^ (finrank ℝ E - 1) •
+        ∫ u : sphere (0 : E) 1, f (c + r • (u : E)) ∂(volume : Measure E).toSphere := by
+  rw [setIntegral_sphere_eq_smul_setIntegral_sphere_zero_one _ c hr,
+    euclideanHausdorffMeasure_restrict_sphere,
+    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).integral_map]
+
+/-- A function is integrable on `sphere c r`, `r > 0`, for normalized `(n - 1)`-dimensional
+Hausdorff measure exactly when its pullback by `u ↦ c + r • u` is integrable on the unit sphere for
+Mathlib's surface measure `Measure.toSphere volume`. -/
+theorem integrableOn_sphere_iff_integrable_toSphere {F : Type*} [NormedAddCommGroup F] (c : E)
+    {r : ℝ} (hr : 0 < r) {f : E → F} :
+    IntegrableOn f (sphere c r) (μHE[finrank ℝ E - 1] : Measure E) ↔
+      Integrable (fun u : sphere (0 : E) 1 ↦ f (c + r • (u : E))) (volume : Measure E).toSphere :=
+  (integrableOn_sphere_iff _ c hr).trans
+    (integrable_toSphere_volume_iff (g := fun u ↦ f (c + r • u))).symm
 
 /-- The unit sphere of an `n`-dimensional real inner product space has `(n - 1)`-dimensional
 Hausdorff measure `n ω_n`, where `ω_n` is the volume of the unit ball. -/

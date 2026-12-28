@@ -9,6 +9,7 @@ public import TauCeti.Algebra.TemperleyLieb.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
 public import TauCeti.CategoryTheory.Monoidal.Scalar
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
+import TauCeti.Algebra.TemperleyLieb.EndomorphismAction
 
 /-!
 # The Temperley–Lieb generators on the tensor powers of a self-dual object
@@ -269,16 +270,9 @@ through its augmentation. -/
 theorem tensorPowTLHom_comp_eq_aug_smul (hδ : η_ V V ≫ ε_ V V = δ • 𝟙 (𝟙_ C)) {n : ℕ} {W : C}
     {r : tensorPow V n ⟶ W} (hr : ∀ i, i + 1 < n → tlGen V n i ≫ r = 0)
     (x : TemperleyLieb R δ n) :
-    (tensorPowTLHom V hδ n x).asHom ≫ r = TemperleyLieb.aug x • r := by
-  induction x using TemperleyLieb.induction with
-  | e i => rw [tensorPowTLHom_e, TemperleyLieb.aug_e, zero_smul]; exact hr i (by omega)
-  | algebraMap c =>
-    rw [AlgHom.commutes, AlgHom.commutes, End.algebraMap_asHom, Linear.smul_comp, Category.id_comp,
-      Algebra.algebraMap_self_apply]
-  | add x y hx hy =>
-    rw [map_add, map_add, add_smul, ← hx, ← hy, End.add_asHom, Preadditive.add_comp]
-  | mul x y hx hy =>
-    rw [map_mul, map_mul, End.mul_asHom, Category.assoc, hx, Linear.comp_smul, hy, smul_smul]
+    (tensorPowTLHom V hδ n x).asHom ≫ r = TemperleyLieb.aug x • r :=
+  TemperleyLieb.asHom_comp_eq_aug_smul (tensorPowTLHom V hδ n)
+    (fun i ↦ (congrArg (End.asHom · ≫ r) (tensorPowTLHom_e V hδ i)).trans (hr i (by omega))) x
 
 end Linear
 

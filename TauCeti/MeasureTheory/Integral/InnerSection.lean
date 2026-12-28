@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import TauCeti.MeasureTheory.Function.LpSection.Measurable
+public import TauCeti.MeasureTheory.Function.LpSection.Measurable.Basic
 public import TauCeti.Topology.VectorBundle.CompactlySupportedSection
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 import Mathlib.MeasureTheory.Integral.Bochner.Set
@@ -24,11 +24,15 @@ of norm at most one is at most one in absolute value almost everywhere
 (`TauCeti.eNorm_integral_inner_le_lintegral_eNorm`). When `X` has norm at most one and is
 supported in a set `W`, the integral is an integral over `W`
 (`TauCeti.setIntegral_inner_eq_integral_of_tsupport_norm_subset`) and is bounded by the measure of
-`W` (`TauCeti.eNorm_integral_inner_le_measure`).
+`W` (`TauCeti.eNorm_integral_inner_le_measure`). So a linear functional on compactly supported
+continuous sections of a vector bundle that is represented by such an `η` and a measure finite on
+compact sets is bounded on the sections of norm at most one supported in a compact set
+(`TauCeti.exists_le_of_apply_eq_integral_inner_section`).
 
 For a vector bundle with continuous fibre norm, against a measure finite on compact sets and an
 a.e.-strongly measurable section of bounded norm, the fibre inner product with a compactly supported
-continuous section is integrable (`TauCeti.integrable_inner_compactlySupportedSections`).
+continuous section is integrable (`TauCeti.integrable_inner_compactlySupportedSections`). Its
+integral is the linear functional `TauCeti.integralInnerSectionₗ` on these sections.
 -/
 
 public section
@@ -77,13 +81,30 @@ theorem eNorm_integral_inner_le_measure (hη : ∀ᵐ x ∂μ, ‖η x‖ ≤ 1)
   filter_upwards [ae_restrict_of_ae (ae_abs_inner_le_one hη hX)] with x hx
   rwa [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_le_one]
 
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace (TotalSpace F E)]
+  [FiberBundle F E] [VectorBundle ℝ F E]
+
+/-- A functional represented by a measure finite on compact sets and a section of norm at most one
+almost everywhere is bounded on the sections of norm at most one supported in each compact set. -/
+theorem exists_le_of_apply_eq_integral_inner_section [IsFiniteMeasureOnCompacts μ]
+    {L : compactlySupportedSections F E →ₗ[ℝ] ℝ} (hη : ∀ᵐ x ∂μ, ‖η x‖ ≤ 1)
+    (h : ∀ X : compactlySupportedSections F E, L X = ∫ x, ⟪η x, (X : ∀ x, E x) x⟫ ∂μ)
+    (K : Set B) (hK : IsCompact K) :
+    ∃ C : ℝ, ∀ X : compactlySupportedSections F E,
+      tsupport (fun x ↦ ‖(X : ∀ x, E x) x‖) ⊆ K → (∀ x, ‖(X : ∀ x, E x) x‖ ≤ 1) → L X ≤ C := by
+  refine ⟨μ.real K, fun X hXK hX ↦ ?_⟩
+  rw [h X]
+  refine (le_abs_self _).trans ?_
+  rw [← Real.norm_eq_abs, ← toReal_eNorm]
+  exact ENNReal.toReal_mono hK.measure_lt_top.ne (eNorm_integral_inner_le_measure hη hX hXK)
+
+variable [ContinuousFiberNorm F E] [OpensMeasurableSpace B] [SecondCountableTopology B]
+  [IsFiniteMeasureOnCompacts μ]
+
 /-- Against a measure finite on compact sets and an a.e.-strongly measurable section of norm at most
 `C` almost everywhere, the fibre inner product with a compactly supported continuous section is
 integrable, when the fibre norm is continuous on the total space. -/
-theorem integrable_inner_compactlySupportedSections {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
-    [VectorBundle ℝ F E] [ContinuousFiberNorm F E] [OpensMeasurableSpace B]
-    [SecondCountableTopology B] [IsFiniteMeasureOnCompacts μ]
+theorem integrable_inner_compactlySupportedSections
     (hηm : AEStronglyMeasurableSection ℝ F μ η) {C : ℝ} (hη : ∀ᵐ x ∂μ, ‖η x‖ ≤ C)
     (X : compactlySupportedSections F E) :
     Integrable (fun x ↦ ⟪η x, (X : ∀ x, E x) x⟫) μ := by
@@ -94,5 +115,25 @@ theorem integrable_inner_compactlySupportedSections {F : Type*} [NormedAddCommGr
   filter_upwards [hη] with x hx
   rw [Real.norm_eq_abs]
   exact (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right hx (norm_nonneg _))
+
+/-- The linear functional `X ↦ ∫ ⟪η, X⟫ dμ` on the compactly supported continuous sections, for a
+measure `μ` finite on compact sets and an a.e.-strongly measurable section `η` of norm at most `C`
+almost everywhere. -/
+noncomputable def integralInnerSectionₗ (hηm : AEStronglyMeasurableSection ℝ F μ η) {C : ℝ}
+    (hη : ∀ᵐ x ∂μ, ‖η x‖ ≤ C) : compactlySupportedSections F E →ₗ[ℝ] ℝ where
+  toFun X := ∫ x, ⟪η x, (X : ∀ x, E x) x⟫ ∂μ
+  map_add' X Y := by
+    simp only [Submodule.coe_add, Pi.add_apply, inner_add_right,
+      integral_add (integrable_inner_compactlySupportedSections hηm hη X)
+        (integrable_inner_compactlySupportedSections hηm hη Y)]
+  map_smul' c X := by
+    simp only [Submodule.coe_smul, Pi.smul_apply, real_inner_smul_right, integral_const_mul,
+      RingHom.id_apply, smul_eq_mul]
+
+@[simp]
+theorem integralInnerSectionₗ_apply (hηm : AEStronglyMeasurableSection ℝ F μ η) {C : ℝ}
+    (hη : ∀ᵐ x ∂μ, ‖η x‖ ≤ C) (X : compactlySupportedSections F E) :
+    integralInnerSectionₗ hηm hη X = ∫ x, ⟪η x, (X : ∀ x, E x) x⟫ ∂μ :=
+  (rfl)
 
 end TauCeti

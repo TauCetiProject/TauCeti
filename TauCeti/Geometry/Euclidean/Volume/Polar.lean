@@ -49,8 +49,9 @@ The inputs are the polar decomposition of volume, Mathlib's
 `MeasureTheory.Measure.measurePreserving_homeomorphUnitSphereProd` and its integral forms such
 as `TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi`, the identification of its surface
 measure with Hausdorff measure, `TauCeti.euclideanHausdorffMeasure_restrict_sphere`, and
-the rescaling of Hausdorff measure on spheres,
-`TauCeti.euclideanHausdorffMeasure_restrict_sphere_eq_smul_map`. Null spherical slices come from
+the resulting integral formulas on `sphere c r`,
+`TauCeti.setLIntegral_sphere_eq_mul_lintegral_toSphere` and
+`TauCeti.setIntegral_sphere_eq_smul_integral_toSphere`. Null spherical slices come from
 Eilenberg's inequality for the distance to the centre,
 `LipschitzOnWith.ae_euclideanHausdorffMeasure_inter_preimage_eq_zero`, and the radial derivatives
 from Mathlib's Lebesgue differentiation theorem on the line,
@@ -58,9 +59,6 @@ from Mathlib's Lebesgue differentiation theorem on the line,
 
 ## Main results
 
-* `TauCeti.setIntegral_sphere_eq_smul_integral_toSphere`: integration against Hausdorff measure on
-  `sphere c r` is integration against `volume.toSphere` on the unit sphere, scaled by
-  `r ^ (n - 1)`.
 * `TauCeti.lintegral_eq_lintegral_Ioi_setLIntegral_sphere`,
   `TauCeti.setLIntegral_ball_eq_lintegral_Ioo_setLIntegral_sphere`: nonnegative polar integration
   over the whole space and over balls.
@@ -102,28 +100,6 @@ namespace TauCeti
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- Integration against Mathlib's surface measure on the unit sphere, transported to the sphere
-`sphere c r` by `u ↦ c + r • u`, is integration against Hausdorff measure on `sphere c r`. -/
-private lemma setLIntegral_sphere_eq_mul_lintegral_toSphere (c : E) {r : ℝ} (hr : 0 < r)
-    (f : E → ℝ≥0∞) :
-    ∫⁻ y in sphere c r, f y ∂μHE[finrank ℝ E - 1] =
-      ENNReal.ofReal (r ^ (finrank ℝ E - 1)) *
-        ∫⁻ u : sphere (0 : E) 1, f (c + r • (u : E)) ∂(volume : Measure E).toSphere := by
-  rw [setLIntegral_sphere_eq_mul_setLIntegral_sphere_zero_one _ c hr,
-    euclideanHausdorffMeasure_restrict_sphere,
-    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).lintegral_map,
-    ENNReal.ofReal_pow hr.le]
-
-/-- Integration against Mathlib's surface measure on the unit sphere, transported to the sphere
-`sphere c r` by `u ↦ c + r • u`, is integration against Hausdorff measure on `sphere c r`. -/
-theorem setIntegral_sphere_eq_smul_integral_toSphere (c : E) {r : ℝ} (hr : 0 < r)
-    (f : E → F) :
-    ∫ y in sphere c r, f y ∂μHE[finrank ℝ E - 1] = r ^ (finrank ℝ E - 1) •
-      ∫ u : sphere (0 : E) 1, f (c + r • (u : E)) ∂(volume : Measure E).toSphere := by
-  rw [setIntegral_sphere_eq_smul_setIntegral_sphere_zero_one _ c hr,
-    euclideanHausdorffMeasure_restrict_sphere,
-    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).integral_map]
-
 /-- **Integration in polar coordinates against Hausdorff measure.** In a nontrivial real inner
 product space of dimension `n`, the integral of a measurable nonnegative function is the integral
 over the radii `r ∈ (0, ∞)` of its integrals against `(n - 1)`-dimensional Hausdorff measure on
@@ -136,7 +112,7 @@ theorem lintegral_eq_lintegral_Ioi_setLIntegral_sphere [Nontrivial E] (c : E)
   rw [← lintegral_add_left_eq_self f c, lintegral_eq_lintegral_toSphere_lintegral_Ioi hfc,
     lintegral_lintegral_swap (by fun_prop)]
   refine setLIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
-  rw [setLIntegral_sphere_eq_mul_lintegral_toSphere c hr f,
+  rw [setLIntegral_sphere_eq_mul_lintegral_toSphere c hr f, ← ENNReal.ofReal_pow (le_of_lt hr),
     lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
 
 /-- **Integration over a ball in polar coordinates against Hausdorff measure.** In a nontrivial
@@ -181,10 +157,7 @@ theorem ae_integrableOn_sphere (c : E) {f : E → F} (hf : Integrable f) :
       (ae_of_all _ fun r ↦ pow_pos r.property _) hint.prod_left_ae
   rw [ae_restrict_iff_subtype measurableSet_Ioi]
   filter_upwards [hae] with r hr
-  rw [integrableOn_sphere_iff _ c r.property, IntegrableOn,
-      euclideanHausdorffMeasure_restrict_sphere,
-    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).integrable_map_iff]
-  exact hr
+  exact (integrableOn_sphere_iff_integrable_toSphere c r.property).2 hr
 
 /-- For an integrable function, the integrals against `(n - 1)`-dimensional Hausdorff measure on
 the spheres `sphere c r` are integrable in the radius `r ∈ (0, ∞)`. -/

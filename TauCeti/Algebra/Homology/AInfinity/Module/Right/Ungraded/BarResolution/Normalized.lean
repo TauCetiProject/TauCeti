@@ -113,6 +113,11 @@ differentials. -/
 noncomputable def barDegenerate : Submodule Aᵐᵒᵖ (UngradedBarCarrier R A M) :=
   Submodule.span Aᵐᵒᵖ (degenerate R M ι ∪ Mm.barDifferential '' degenerate R M ι)
 
+/-- The degenerate submodule as a span. -/
+theorem barDegenerate_def : Mm.barDegenerate ι =
+    Submodule.span Aᵐᵒᵖ (degenerate R M ι ∪ Mm.barDifferential '' degenerate R M ι) :=
+  (rfl)
+
 /-- The degenerate generators lie in the degenerate submodule `barDegenerate`. -/
 theorem mem_barDegenerate_of_mem_degenerate {x : UngradedBarCarrier R A M}
     (hx : x ∈ degenerate R M ι) : x ∈ Mm.barDegenerate ι :=
@@ -165,6 +170,11 @@ variable (ι) in
 /-- The projection of the bar resolution onto the normalized bar resolution. -/
 noncomputable def normalizedBarMk : UngradedBarCarrier R A M →ₗ[R] Mm.NormalizedBarCarrier ι :=
   (Mm.barDegenerate ι).mkQ.restrictScalars R
+
+/-- The projection onto the normalized bar resolution is the quotient map. -/
+theorem normalizedBarMk_apply (x : UngradedBarCarrier R A M) :
+    Mm.normalizedBarMk ι x = Submodule.Quotient.mk x :=
+  (rfl)
 
 /-- The projection onto the normalized bar resolution is surjective. -/
 theorem normalizedBarMk_surjective : Function.Surjective (Mm.normalizedBarMk ι) :=

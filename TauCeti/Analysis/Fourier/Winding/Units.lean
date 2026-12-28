@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.ContinuousMap.Units
+public import Mathlib.Topology.Homotopy.Contractible
+public import TauCeti.Analysis.Fourier.AddCircle.FourierUnit
 public import TauCeti.Analysis.Fourier.Winding
+import Mathlib.Analysis.Complex.Tietze
 import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Topology.ContinuousMap.Units
 
@@ -29,6 +32,12 @@ unit of winding number zero has a continuous logarithm `g`
 (`ContinuousMap.windingNumber_eq_zero_iff_exists_exp`), and `s ↦ exp (s g)` joins it to `1`
 through units (`ContinuousMap.mem_connectedComponentOfOne_of_exp`).
 
+The winding number is also the obstruction to extending a unit over a space in which the circle is
+contractible, such as the disc that it bounds. If `f : AddCircle T → X` is nullhomotopic, then
+`u ∘ f` has winding number zero for every unit `u` of `C(X, ℂ)`. Conversely, if `f` is a closed
+embedding into a normal space, nullhomotopic or not, then every unit of winding number zero is such
+a `u ∘ f`, since its logarithm extends to `X` by Tietze's theorem.
+
 Composed with the determinant, this invariant detects nontrivial components of the stable general
 linear group over `C(AddCircle T, ℂ)`.
 
@@ -40,11 +49,18 @@ linear group over `C(AddCircle T, ℂ)`.
 ## Main results
 
 * `ContinuousMap.windingNumberHom_of_coe_eq_fourier`: a unit equal to `fourier k` has winding
-  number `k`, so `windingNumberHom T` is surjective (`ContinuousMap.windingNumberHom_surjective`).
+  number `k`. In particular this holds for `AddCircle.fourierUnit ℂ k`
+  (`ContinuousMap.windingNumberHom_fourierUnit`), so `windingNumberHom T` is surjective
+  (`ContinuousMap.windingNumberHom_surjective`).
 * `ContinuousMap.ker_windingNumberHom`: the kernel of the winding number is the identity component
   of the unit group.
 * `ContinuousMap.windingNumberHom_eq_one_iff_exists_exp`: a unit has winding number zero exactly
   when it is the exponential of a continuous function.
+* `ContinuousMap.exists_comp_eq_of_windingNumberHom_eq_one`: along a closed embedding of the circle
+  in a normal space, a unit of winding number zero extends to a unit.
+* `ContinuousMap.windingNumberHom_eq_one_iff_exists_comp_eq`: along a closed embedding of the circle
+  in a normal space, nullhomotopic there, a unit extends to a unit exactly when it has winding
+  number zero.
 -/
 
 public section
@@ -87,14 +103,18 @@ theorem windingNumberHom_of_coe_eq_fourier [Fact (0 < T)] {u : C(AddCircle T, �
   rw [windingNumberHom_apply, ← windingNumber_fourier (T := T) k]
   exact congrArg _ (windingNumber_congr _ _ fun x ↦ by rw [hu])
 
+/-- The unit `zᵏ` of `C(AddCircle T, ℂ)` has winding number `k`. -/
+@[simp]
+theorem windingNumberHom_fourierUnit [Fact (0 < T)] (k : ℤ) :
+    windingNumberHom T (AddCircle.fourierUnit ℂ k) = .ofAdd k :=
+  windingNumberHom_of_coe_eq_fourier (by ext; simp)
+
 variable (T) in
 /-- Every integer is the winding number of a unit of `C(AddCircle T, ℂ)`, namely of the Fourier
 monomial `fourier k`. -/
 theorem windingNumberHom_surjective [Fact (0 < T)] :
     Function.Surjective (windingNumberHom T) := fun k ↦
-  have hk : IsUnit (AddCircle.fourier (T := T) k.toAdd) :=
-    (isUnit_iff_forall_ne_zero _).2 (TauCeti.fourier_apply_ne_zero _)
-  ⟨hk.unit, windingNumberHom_of_coe_eq_fourier hk.unit_spec⟩
+  ⟨AddCircle.fourierUnit ℂ k.toAdd, windingNumberHom_fourierUnit _⟩
 
 variable [Fact (0 < T)]
 
@@ -119,6 +139,45 @@ theorem windingNumberHom_eq_one_iff_exists_exp (u : C(AddCircle T, ℂ)ˣ) :
       ∃ g : C(AddCircle T, ℂ), ∀ x, (u : C(AddCircle T, ℂ)) x = Complex.exp (g x) := by
   rw [windingNumberHom_apply, ofAdd_eq_one]
   exact windingNumber_eq_zero_iff_exists_exp _ _
+
+section Extension
+
+variable {X : Type*} [TopologicalSpace X] {f : C(AddCircle T, X)}
+
+omit [Fact (0 < T)] in
+/-- Along a nullhomotopic map `f : AddCircle T → X`, a unit `u` of `C(X, ℂ)` restricts to a unit
+`u ∘ f` of winding number zero. -/
+theorem windingNumberHom_eq_one_of_nullhomotopic (hf : f.Nullhomotopic) {u : C(X, ℂ)ˣ}
+    {v : C(AddCircle T, ℂ)ˣ} (h : (u : C(X, ℂ)).comp f = v) : windingNumberHom T v = 1 := by
+  obtain ⟨x₀, ⟨F⟩⟩ := hf
+  have hu := (isUnit_iff_forall_ne_zero (u : C(X, ℂ))).1 u.isUnit
+  rw [windingNumberHom_apply, ofAdd_eq_one]
+  exact (windingNumber_eq_of_homotopy _ (fun _ ↦ hu x₀) ((u : C(X, ℂ)).comp F.toContinuousMap)
+    (fun _ ↦ hu _) (by simp [← h]) (by simp)).trans (windingNumber_const (hu x₀))
+
+/-- Let the circle be embedded as a closed subset of a normal space `X`. Every unit of
+`C(AddCircle T, ℂ)` of winding number zero extends to a unit of `C(X, ℂ)`. -/
+theorem exists_comp_eq_of_windingNumberHom_eq_one [NormalSpace X] (hf : IsClosedEmbedding f)
+    {v : C(AddCircle T, ℂ)ˣ} (h : windingNumberHom T v = 1) :
+    ∃ u : C(X, ℂ)ˣ, (u : C(X, ℂ)).comp f = v := by
+  -- Extend a logarithm `g` of `v` to `X`, and exponentiate.
+  obtain ⟨g, hg⟩ := (windingNumberHom_eq_one_iff_exists_exp v).1 h
+  obtain ⟨G, hG⟩ := g.exists_extension hf
+  have hu : IsUnit (⟨fun x ↦ Complex.exp (G x), by fun_prop⟩ : C(X, ℂ)) :=
+    (isUnit_iff_forall_ne_zero _).2 fun _ ↦ Complex.exp_ne_zero _
+  exact ⟨hu.unit, by ext x; simp [hg, ← hG]⟩
+
+/-- **The winding number is the obstruction to extending a unit.** Let the circle be embedded as a
+closed subset of a normal space `X`, in which it is nullhomotopic, for instance as the boundary of a
+disc. A unit of `C(AddCircle T, ℂ)` extends to a unit of `C(X, ℂ)` exactly when it has winding
+number zero. -/
+theorem windingNumberHom_eq_one_iff_exists_comp_eq [NormalSpace X] (hf : f.Nullhomotopic)
+    (hf' : IsClosedEmbedding f) {v : C(AddCircle T, ℂ)ˣ} :
+    windingNumberHom T v = 1 ↔ ∃ u : C(X, ℂ)ˣ, (u : C(X, ℂ)).comp f = v :=
+  ⟨exists_comp_eq_of_windingNumberHom_eq_one hf',
+    fun ⟨_, hu⟩ ↦ windingNumberHom_eq_one_of_nullhomotopic hf hu⟩
+
+end Extension
 
 variable (T) in
 /-- **The winding number classifies the components of the units of `C(AddCircle T, ℂ)`**: the

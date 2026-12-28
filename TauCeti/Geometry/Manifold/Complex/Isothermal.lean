@@ -61,6 +61,8 @@ whose transitions to and from `q` are `C^(ℓ+1, α)`
   charts is holomorphic, hence analytic.
 * `TauCeti.SmoothAlmostComplexStructure.exists_isIsothermalChart`: every smooth almost complex
   structure on a surface has isothermal charts.
+* `TauCeti.SmoothAlmostComplexStructure.iUnion_source_isIsothermalChart`: the isothermal charts
+  cover the surface.
 * `TauCeti.IsothermalSurface j`: the surface `M` charted by the isothermal charts of `j`; it is a
   complex analytic curve, `IsManifold 𝓘(ℂ) ω (IsothermalSurface j)`.
 * `TauCeti.IsIsothermalChart.mem_maximalAtlas_infty`: every isothermal chart is smooth in the
@@ -272,6 +274,13 @@ theorem SmoothAlmostComplexStructure.exists_isIsothermalChart (x : M) :
     ∃ e : OpenPartialHomeomorph M ℂ, IsIsothermalChart j e ∧ x ∈ e.source := by
   obtain ⟨e, he, hx, -⟩ := j.exists_smooth_isIsothermalChart x
   exact ⟨e, he, hx⟩
+
+/-- The isothermal charts of a smooth almost complex structure cover the surface. -/
+theorem SmoothAlmostComplexStructure.iUnion_source_isIsothermalChart :
+    ⋃ e : {e : OpenPartialHomeomorph M ℂ // IsIsothermalChart j e}, e.val.source = univ :=
+  iUnion_eq_univ_iff.2 fun x ↦
+    let ⟨e, he, hx⟩ := j.exists_isIsothermalChart x
+    ⟨⟨e, he⟩, hx⟩
 
 variable {j} in
 /-- Every isothermal chart belongs to the smooth maximal atlas: its transitions with smooth

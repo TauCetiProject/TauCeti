@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Basi
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Normal.SubgroupWeights
 public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
 public import Mathlib.RingTheory.HopfAlgebra.GroupLike
+import TauCeti.Algebra.Coalgebra.Convolution
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Semi-invariant projective orbit coordinates
@@ -83,16 +85,9 @@ theorem convMul_apply_orbitCoordinates_of_mem_weightSpace
     (g * toConv (h.ofConv.comp (Ideal.Quotient.mkₐ R I.toIdeal))).ofConv
         (Comodule.orbitCoordinates (H := H) m s) =
       h.ofConv χ.val ^ n * g.ofConv (Comodule.orbitCoordinates (H := H) m s) := by
-  rw [AlgHom.convMul_apply]
-  have he : (Algebra.TensorProduct.lift g.ofConv h.ofConv (fun _ _ ↦ .all _ _)).comp
-      (Algebra.TensorProduct.map (AlgHom.id R H) (Ideal.Quotient.mkₐ R I.toIdeal)) =
-      Algebra.TensorProduct.lift g.ofConv
-        (h.ofConv.comp (Ideal.Quotient.mkₐ R I.toIdeal)) (fun _ _ ↦ .all _ _) := by
-    ext <;> simp
-  rw [← he, AlgHom.comp_apply]
   have hsemi := I.map_comul_orbitCoordinates_of_mem_weightSpace χ hm hs
-  simp only [AlgHom.comp_apply, Bialgebra.comulAlgHom_apply] at hsemi
-  rw [hsemi]
+  rw [AlgHom.comp_apply, Bialgebra.comulAlgHom_apply, ← AlgHom.lTensor_toLinearMap_apply] at hsemi
+  rw [← toConv_ofConv g, AlgHom.convMul_toConv_comp_apply, hsemi]
   simp [Algebra.TensorProduct.lift_tmul, mul_comm]
 
 /-- A right subgroup translate lies in the same standard projective chart as the original

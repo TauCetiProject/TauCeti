@@ -9,9 +9,11 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveLevel
 public import TauCeti.AlgebraicGeometry.ModularCurve.HomLevel
 public import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 public import TauCeti.Data.ZMod.MonoidHomEquiv
+public import TauCeti.Data.ZMod.MulCastHom.Prod
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Adjugate
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.Module.ZMod.Exponent
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy.Finite
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Rigidity
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Locus
@@ -92,7 +94,10 @@ Instead, for `N ≠ 0` the naive full-level locus lies over the open set `D(N)` 
 `N` is invertible, because a naive `[Γ(N)]`-structure forces `N` to be nonzero in every residue
 field (`EllipticCurveGeom.IsFiberwiseInjective.natCast_residueField_ne_zero`). Over `D(N)` the
 scheme `E[N]` is étale, so `[Γ(N)]` is étale over `Ell/B` for every base `B`
-(`ModuliProblem.hasProperty_etale_gammaNaiveRelRepData`).
+(`ModuliProblem.hasProperty_etale_gammaNaiveRelRepData`). Over `D(N)` each representing scheme is
+also finite, as a closed subscheme of `E[N] ×_S E[N]`, and the inclusion of `D(N)` is an affine
+morphism, so `[Γ(N)]` is affine over `Ell/B` for every base `B`
+(`ModuliProblem.hasProperty_isAffineHom_gammaNaiveRelRepData`).
 
 **Finiteness and surjectivity where `N` is invertible.** When `N` is invertible on `B`, the
 representing schemes of `[Γ₁(N)]` and `[Γ(N)]` are also closed in `E[N]` and `E[N] ×_S E[N]`, so
@@ -109,6 +114,8 @@ field of the base, the `N`-torsion of an elliptic curve is `(ℤ/Nℤ)²`, so ev
   `A`-structures over `Ell/B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.naiveLevelEquiv`: the naive `A`-structures on an object
   `(E/S)` of `Ell/B` are the homomorphisms `A →* E(S)` injective on every fibre.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.uniqueNaiveLevelObjOfIsEmpty`: over the empty scheme
+  there is exactly one naive `A`-structure.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.naiveLevelRestrictIso`: naive structures over `Ell/B`
   restrict to naive structures over `Ell/B'` along a morphism `B' ⟶ B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.naiveLevelMap`: restriction of naive structures along
@@ -119,6 +126,8 @@ field of the base, the `N`-torsion of an elliptic curve is `(ℤ/Nℤ)²`, so ev
   the naive moduli problem `[Γ(N)]`, `F · g = adj(g) F` on column frames `F = (P, Q)ᵀ`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveToGammaOneNaive`: the point projection
   `[Γ(N)] ⟶ [Γ₁(N)]`, keeping the second point `Q`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveMul`: the morphism `[Γ(N)] ⟶ [Γ(d)]`,
+  `(P, Q) ↦ (kP, kQ)`, for `N = d * k`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneNaive B N` and
   `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaive B N`: the naive moduli problems `[Γ₁(N)]`
   and `[Γ(N)]`.
@@ -143,13 +152,20 @@ field of the base, the `N`-torsion of an elliptic curve is `(ℤ/Nℤ)²`, so ev
 * `TauCeti.AlgebraicGeometry.ModuliProblem.naiveLevelEquiv_gammaNaiveToGammaOneNaive_app_apply`:
   the point projection `[Γ(N)] ⟶ [Γ₁(N)]` restricts a naive `[Γ(N)]`-structure along
   `z ↦ (0, z)`.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.eq_one_of_naiveLevelAction_hom_app_eq_self` and
-  `TauCeti.AlgebraicGeometry.ModuliProblem.eq_one_of_gammaNaiveAction_hom_app_eq_self`: the actions
-  are free over a nonempty base.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.actsFreely_naiveLevelAction` and
+  `TauCeti.AlgebraicGeometry.ModuliProblem.actsFreely_gammaNaiveAction`: the actions are free, that
+  is, over a nonempty base only the identity fixes a structure.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.actsTransitivelyOnGeometricPoints_gammaNaiveAction`: for
+  `N ≠ 0`, `GL₂(ℤ/Nℤ)` permutes transitively the naive `[Γ(N)]`-structures on an elliptic curve over
+  an algebraically closed field.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.naiveLevelEquiv_gammaNaiveAction_hom_app_apply`: the
   structure `(P, Q)ᵀ · g` sends `(x, y)` to `(dx - cy) P + (ay - bx) Q` for `g = !![a, b; c, d]`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveEquiv_gammaNaiveAction_hom_app_fst_torsionι`
   and its `snd` analogue: `(P, Q)ᵀ · g = (dP - bQ, -cP + aQ)ᵀ`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveEquiv_gammaNaiveMul_app_fst_torsionι` and its
+  `snd` analogue: `gammaNaiveMul` sends `(P, Q)` to `(kP, kQ)`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveAction_hom_comp_gammaNaiveMul`: `gammaNaiveMul`
+  is equivariant for the reduction of matrices modulo `d`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isRigid_naiveLevel`,
   `TauCeti.AlgebraicGeometry.ModuliProblem.isRigid_gammaNaive` and
   `TauCeti.AlgebraicGeometry.ModuliProblem.isRigid_gammaOneNaive`: naive `A`-structures are rigid
@@ -170,6 +186,12 @@ field of the base, the `N`-torsion of an elliptic curve is `(ℤ/Nℤ)²`, so ev
   `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_gammaNaiveRelRepData`: the representing
   morphisms of `[Γ₁(N)]` and `[Γ(N)]` inherit the properties of `E[N]` stable under base change
   and composition and holding for open immersions.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_gammaNaiveRelRepData_of_basicOpen_ι`:
+  let `W` be a property of morphisms which respects isomorphisms, is stable under composition and
+  holds for the inclusions of basic open sets. Then `[Γ(N)]` has the property `W` over `Ell/B`, for
+  every `B`, if its representing morphisms over the bases on which `N` is invertible have it.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_isAffineHom_gammaNaiveRelRepData`: for
+  `N ≠ 0`, `[Γ(N)]` is affine over `Ell/B` over every `B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_etale_gammaOneNaiveRelRepData` and
   `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_etale_gammaNaiveRelRepData`: the naive
   problem `[Γ₁(N)]` is étale over `Ell/B` if `N` is invertible on `B`, and, for `N ≠ 0`, `[Γ(N)]` is
@@ -237,6 +259,14 @@ noncomputable def naiveLevelEquiv (X : EllObj B) :
       {φ : A →* (𝟙_ (Over X.base) ⟶ Over.mk X.curve.structureMap) //
         X.curve.IsFiberwiseInjective φ} :=
   homLevelEquiv (hp := EllObj.Hom.isFiberwiseInjective_pointsPullback) X
+
+/-- An elliptic curve over the empty scheme has exactly one naive `A`-structure. -/
+noncomputable instance uniqueNaiveLevelObjOfIsEmpty (X : (EllObj B)ᵒᵖ) [IsEmpty X.unop.base] :
+    Unique ((naiveLevel B A).obj X) where
+  default := (naiveLevelEquiv X.unop).symm
+    ⟨1, EllipticCurveGeom.isFiberwiseInjective_iff.mpr fun _ _ s ↦ isEmptyElim s⟩
+  uniq _ := (naiveLevelEquiv X.unop).injective <| Subtype.ext <| MonoidHom.ext fun _ ↦
+    Over.OverMorphism.ext <| (isInitialOfIsEmpty (X := X.unop.base)).hom_ext _ _
 
 /-- The pull-back of a naive `A`-structure along an arrow `φ` of `Ell/B` is its composite with
 base change of points along `φ`. -/
@@ -344,9 +374,8 @@ theorem naiveLevelEquiv_naiveLevelAction_inv_app (σ : (MulAut A)ᵐᵒᵖ) (X :
 /-- **The action of the automorphisms of `A` on naive `A`-structures is free.** Over a nonempty
 base, an automorphism of `A` fixing a naive `A`-structure is the identity, because a naive
 structure is injective. Over the empty base every automorphism fixes the unique structure. -/
-theorem eq_one_of_naiveLevelAction_hom_app_eq_self {X : EllObj B} [Nonempty X.base]
-    {σ : (MulAut A)ᵐᵒᵖ} {α : (naiveLevel B A).obj (op X)}
-    (h : (naiveLevelAction B A σ).asIso.hom.app (op X) α = α) : σ = 1 := by
+theorem actsFreely_naiveLevelAction : ActsFreely (naiveLevelAction B A) := by
+  refine actsFreely_iff.mpr fun X _ σ α h ↦ ?_
   have h' := congrArg (fun α ↦ (naiveLevelEquiv X α).val) h
   simp only [naiveLevelEquiv_naiveLevelAction_hom_app] at h'
   refine MulOpposite.unop_injective (MulEquiv.ext fun a ↦ (naiveLevelEquiv X α).property.injective
@@ -453,6 +482,68 @@ theorem gammaNaiveToGammaOneNaive_app_naiveLevelRestrictIso_inv_app {B' : Scheme
       (naiveLevelRestrictIso q).inv.app (op X)
         ((gammaNaiveToGammaOneNaive B' N).app (op X) α) :=
   naiveLevelMap_app_naiveLevelRestrictIso_inv_app _ _ q X α
+
+/-! ### Lowering the level of naive `[Γ(N)]`-structures -/
+
+section Mul
+
+variable {B N} {d k : ℕ}
+
+variable (B) in
+/-- **Lowering the full level.** For `N = d * k` with `k ≠ 0`, the morphism `[Γ(N)] ⟶ [Γ(d)]` of
+naive moduli problems which sends a basis `(P, Q)` of the `N`-torsion to the basis `(kP, kQ)` of the
+`d`-torsion. In terms of homomorphisms it is restriction along the multiplication by `k`,
+`(ℤ/dℤ)² →* (ℤ/Nℤ)²`. -/
+noncomputable def gammaNaiveMul (h : d * k = N) (hk : k ≠ 0) : gammaNaive B N ⟶ gammaNaive B d :=
+  naiveLevelMap B (zmodProdMulCastHom k h) (zmodProdMulCastHom_injective h hk)
+
+/-- The structure `(kP, kQ)` is `(P, Q)` composed with multiplication by `k`. -/
+@[simp]
+theorem naiveLevelEquiv_gammaNaiveMul_app (h : d * k = N) (hk : k ≠ 0) (X : EllObj B)
+    (α : (gammaNaive B N).obj (op X)) :
+    (naiveLevelEquiv X ((gammaNaiveMul B h hk).app (op X) α)).val =
+      (naiveLevelEquiv X α).val.comp (zmodProdMulCastHom k h) :=
+  naiveLevelEquiv_naiveLevelMap_app _ _ X α
+
+/-- The structure `(kP, kQ)` sends `(1, 0)` to `kP`. -/
+theorem naiveLevelEquiv_gammaNaiveMul_app_one_zero (h : d * k = N) (hk : k ≠ 0) (X : EllObj B)
+    (α : (gammaNaive B N).obj (op X)) :
+    (naiveLevelEquiv X ((gammaNaiveMul B h hk).app (op X) α)).val (.ofAdd (1, 0)) =
+      (naiveLevelEquiv X α).val (.ofAdd (1, 0)) ^ k := by
+  rw [naiveLevelEquiv_gammaNaiveMul_app, MonoidHom.comp_apply, zmodProdMulCastHom_ofAdd_one_zero,
+    map_pow]
+
+/-- The structure `(kP, kQ)` sends `(0, 1)` to `kQ`. -/
+theorem naiveLevelEquiv_gammaNaiveMul_app_zero_one (h : d * k = N) (hk : k ≠ 0) (X : EllObj B)
+    (α : (gammaNaive B N).obj (op X)) :
+    (naiveLevelEquiv X ((gammaNaiveMul B h hk).app (op X) α)).val (.ofAdd (0, 1)) =
+      (naiveLevelEquiv X α).val (.ofAdd (0, 1)) ^ k := by
+  rw [naiveLevelEquiv_gammaNaiveMul_app, MonoidHom.comp_apply, zmodProdMulCastHom_ofAdd_zero_one,
+    map_pow]
+
+/-- Multiplication by `1` does not change a naive `[Γ(N)]`-structure. -/
+@[simp]
+theorem gammaNaiveMul_one : gammaNaiveMul B (mul_one N) one_ne_zero = 𝟙 (gammaNaive B N) :=
+  naiveLevel_hom_ext fun X α ↦ by simp
+
+/-- Lowering the full level in two steps, by `k` and then by `k'`, is lowering it by `k' * k`. -/
+@[reassoc]
+theorem gammaNaiveMul_comp_gammaNaiveMul {d' k' : ℕ} (h : d * k = N) (hk : k ≠ 0)
+    (h' : d' * k' = d) (hk' : k' ≠ 0) (h'' : d' * (k' * k) = N) :
+    gammaNaiveMul B h hk ≫ gammaNaiveMul B h' hk' =
+      gammaNaiveMul B h'' (mul_ne_zero hk' hk) :=
+  naiveLevel_hom_ext fun X α ↦ by
+    simp [MonoidHom.comp_assoc, zmodProdMulCastHom_comp_zmodProdMulCastHom h' h h'']
+
+/-- Lowering the full level commutes with the comparison `naiveLevelRestrictIso`. -/
+theorem gammaNaiveMul_app_naiveLevelRestrictIso_inv_app {B' : Scheme.{u}} (q : B' ⟶ B)
+    (h : d * k = N) (hk : k ≠ 0) (X : EllObj B') (α : (gammaNaive B' N).obj (op X)) :
+    (gammaNaiveMul B h hk).app (op ((EllObj.map q).obj X))
+        ((naiveLevelRestrictIso q).inv.app (op X) α) =
+      (naiveLevelRestrictIso q).inv.app (op X) ((gammaNaiveMul B' h hk).app (op X) α) :=
+  naiveLevelMap_app_naiveLevelRestrictIso_inv_app _ _ q X α
+
+end Mul
 
 /-! ### Naive level structures as points of `E[N]` -/
 
@@ -562,6 +653,22 @@ theorem gammaNaiveEquiv_map_snd_torsionι {X Y : EllObj B} (φ : X ⟶ Y)
         ((gammaNaiveEquiv Y α).val.2 ≫ Y.curve.torsionι N) := by
   simp
 
+/-- The first `S`-point of `E[d]` of the naive `[Γ(d)]`-structure `(kP, kQ)` is `kP`. -/
+theorem gammaNaiveEquiv_gammaNaiveMul_app_fst_torsionι {d k : ℕ} [NeZero d] (h : d * k = N)
+    (hk : k ≠ 0) (X : EllObj B) (α : (gammaNaive B N).obj (op X)) :
+    (gammaNaiveEquiv X ((gammaNaiveMul B h hk).app (op X) α)).val.1 ≫ X.curve.torsionι d =
+      ((gammaNaiveEquiv X α).val.1 ≫ X.curve.torsionι N) ^ k := by
+  rw [gammaNaiveEquiv_apply_fst_torsionι, gammaNaiveEquiv_apply_fst_torsionι,
+    naiveLevelEquiv_gammaNaiveMul_app_one_zero]
+
+/-- The second `S`-point of `E[d]` of the naive `[Γ(d)]`-structure `(kP, kQ)` is `kQ`. -/
+theorem gammaNaiveEquiv_gammaNaiveMul_app_snd_torsionι {d k : ℕ} [NeZero d] (h : d * k = N)
+    (hk : k ≠ 0) (X : EllObj B) (α : (gammaNaive B N).obj (op X)) :
+    (gammaNaiveEquiv X ((gammaNaiveMul B h hk).app (op X) α)).val.2 ≫ X.curve.torsionι d =
+      ((gammaNaiveEquiv X α).val.2 ≫ X.curve.torsionι N) ^ k := by
+  rw [gammaNaiveEquiv_apply_snd_torsionι, gammaNaiveEquiv_apply_snd_torsionι,
+    naiveLevelEquiv_gammaNaiveMul_app_zero_one]
+
 end Points
 
 /-! ### The action of `GL₂(ℤ/Nℤ)` on naive `[Γ(N)]`-structures -/
@@ -616,18 +723,33 @@ theorem naiveLevelEquiv_gammaNaiveAction_inv_app (g : (GL (Fin 2) (ZMod N))ᵐ�
         (zmodProdMulAutEquiv N (adjugateTranspose g.unop)).symm.toMonoidHom :=
   naiveLevelEquiv_naiveLevelAction_inv_app _ X α
 
-/-- The naive `[Γ(N)]`-structures are acted on freely by `GL₂(ℤ/Nℤ)` over a nonempty base. -/
-theorem eq_one_of_gammaNaiveAction_hom_app_eq_self {X : EllObj B} [Nonempty X.base]
-    {g : (GL (Fin 2) (ZMod N))ᵐᵒᵖ} {α : (gammaNaive B N).obj (op X)}
-    (h : (gammaNaiveAction B N g).asIso.hom.app (op X) α = α) : g = 1 := by
-  rw [gammaNaiveAction_apply] at h
-  -- the automorphisms of `(ℤ/Nℤ)²` act freely, so `adj(g)ᵀ = 1`
-  have hρ : adjugateTranspose g.unop = 1 :=
-    (zmodProdMulAutEquiv N).map_eq_one_iff.mp
-      ((MulOpposite.op_eq_one_iff _).mp (eq_one_of_naiveLevelAction_hom_app_eq_self h))
-  -- and the adjugate transpose is an involution in size two
-  rw [← MulOpposite.unop_eq_one_iff,
-    ← adjugateTranspose_adjugateTranspose (Fintype.card_fin 2) g.unop, hρ, map_one]
+/-- **`GL₂(ℤ/Nℤ)` acts freely on naive full level-`N` structures**, by change of basis. -/
+theorem actsFreely_gammaNaiveAction : ActsFreely (gammaNaiveAction B N) := by
+  -- the adjugate transpose is an involution in size two, hence injective
+  have hadj : Function.Injective (adjugateTranspose (n := Fin 2) (R := ZMod N)) :=
+    Function.LeftInverse.injective (adjugateTranspose_adjugateTranspose (Fintype.card_fin 2))
+  rw [gammaNaiveAction]
+  refine actsFreely_naiveLevelAction.comp fun g g' h ↦ MulOpposite.unop_injective (hadj ?_)
+  simpa using h
+
+/-- For `N ≠ 0`, the group `GL₂(ℤ/Nℤ)` permutes transitively the naive full level-`N` structures on
+an elliptic curve over an algebraically closed field: they are the bases of its `N`-torsion if `N`
+is invertible in the field, and there are none otherwise. -/
+theorem actsTransitivelyOnGeometricPoints_gammaNaiveAction [NeZero N] :
+    ActsTransitivelyOnGeometricPoints (gammaNaiveAction B N) := by
+  refine actsTransitivelyOnGeometricPoints_iff.mpr fun K _ _ s E β β' ↦ ?_
+  let X : EllObj B := ⟨_, s, E⟩
+  have hK : (N : K) ≠ 0 := by
+    let z : Spec (.of K) := default
+    exact (Spec.natCast_residueField_ne_zero_iff z).mp
+      (EllipticCurveGeom.IsFiberwiseInjective.natCast_residueField_ne_zero
+        (naiveLevelEquiv X β).property z)
+  obtain ⟨g, hg, -⟩ := EllipticCurveGeom.IsFiberwiseInjective.existsUnique_eq_comp E hK
+    (naiveLevelEquiv X β).property (naiveLevelEquiv X β').property
+  refine ⟨.op (adjugateTranspose g), (naiveLevelEquiv X).injective (Subtype.ext ?_)⟩
+  rw [naiveLevelEquiv_gammaNaiveAction_hom_app, MulOpposite.unop_op,
+    adjugateTranspose_adjugateTranspose (Fintype.card_fin 2)]
+  exact hg.symm
 
 variable (B) in
 /-- **The point projection is invariant under `Γ₁`.** A matrix `g = !![a, b; c, d]` of
@@ -663,6 +785,18 @@ theorem gammaNaiveToGammaOneNaive_app_gammaNaiveAction_hom_app_eq_iff {X : EllOb
     exact ⟨ha, neg_eq_zero.mp hc⟩
   · refine (naiveLevelEquiv X).injective (Subtype.ext (MonoidHom.ext fun z ↦ ?_))
     simp [Matrix.adjugate_fin_two, h₀₀, h₁₀]
+
+/-- **Lowering the full level is equivariant**: a matrix over `ℤ/Nℤ` acts on `(kP, kQ)` through its
+reduction modulo `d`. -/
+@[reassoc (attr := simp)]
+theorem gammaNaiveAction_hom_comp_gammaNaiveMul {d k : ℕ} (h : d * k = N)
+    (hk : k ≠ 0) (g : GL (Fin 2) (ZMod N)) :
+    (gammaNaiveAction B N (.op g)).asIso.hom ≫ gammaNaiveMul B h hk =
+      gammaNaiveMul B h hk ≫ (gammaNaiveAction B d (.op
+        (Matrix.GeneralLinearGroup.map (ZMod.castHom (Dvd.intro k h) (ZMod d)) g))).asIso.hom :=
+  naiveLevel_hom_ext fun X α ↦ by
+    simp [-MulEquiv.toMonoidHom_eq_coe, MonoidHom.comp_assoc,
+      zmodProdMulAutEquiv_comp_zmodProdMulCastHom]
 
 variable [NeZero N]
 
@@ -911,8 +1045,7 @@ theorem hasProperty_isFinite_gammaOneNaiveRelRepData (hN : ∀ b : B, (N : B.res
   have := X.curve.isFinite_torsion_hom (n := (N : ℤ)) (by exact_mod_cast NeZero.ne N)
   refine EllipticCurveGeom.isFinite_naiveLocusOver_hom _
     (fun s ↦ X.structureMap.natCast_residueField_ne_zero_iff.mpr (hN _)) fun a ↦ ?_
-  have ha : a ^ N = 1 := Multiplicative.toAdd.injective (by simp)
-  rw [← map_pow, ha, map_one]
+  rw [← map_pow, a.pow_eq_one_of_module_zmod, map_one]
 
 /-- **The naive moduli problem `[Γ₁(N)]` is surjective over `Ell/B` when `N` is invertible on
 `B`**: every elliptic curve acquires a point of exact order `N` in every fibre over an algebraic
@@ -969,25 +1102,24 @@ theorem hasProperty_locallyOfFinitePresentation_gammaNaiveRelRepData :
     (gammaNaiveRelRepData (B := B) (N := N)).HasProperty @LocallyOfFinitePresentation :=
   hasProperty_gammaNaiveRelRepData (fun _ _ _ _ ↦ inferInstance) fun _ ↦ inferInstance
 
-/-- **The naive moduli problem `[Γ(N)]` is étale over `Ell/B`** for `N ≠ 0`, over every base `B`:
-a naive `[Γ(N)]`-structure forces `N` to be invertible
-(`EllipticCurveGeom.IsFiberwiseInjective.natCast_residueField_ne_zero`), so each representing
-scheme lies over the open set where `N` is invertible, where it is étale as an open subscheme of
-`E[N] ×_S E[N]`. -/
-theorem hasProperty_etale_gammaNaiveRelRepData :
-    (gammaNaiveRelRepData (B := B) (N := N)).HasProperty @Etale := by
+/-- Let `W` be a property of morphisms which respects isomorphisms, is stable under composition and
+holds for the inclusions of basic open sets. Over every base `B`, the problem `[Γ(N)]` has the
+property `W` over `Ell/B` as soon as `W` holds for the representing schemes over those elliptic
+curves on whose base `N` is invertible: each representing scheme lies over the open set where `N` is
+invertible, by `EllipticCurveGeom.IsFiberwiseInjective.natCast_residueField_ne_zero`. -/
+theorem hasProperty_gammaNaiveRelRepData_of_basicOpen_ι {W : MorphismProperty Scheme.{u}}
+    [W.IsStableUnderComposition] [W.RespectsIso]
+    (hι : ∀ {S : Scheme.{u}} (f : Γ(S, ⊤)), W (S.basicOpen f).ι)
+    (h : ∀ X : EllObj B, (∀ s : X.base, (N : X.base.residueField s) ≠ 0) →
+      W ((gammaNaiveRelRepData (B := B) (N := N)).rep X).hom) :
+    (gammaNaiveRelRepData (B := B) (N := N)).HasProperty W := by
   refine (RelRepData.hasProperty_iff _).mpr fun X ↦ ?_
   let D := gammaNaiveRelRepData (B := B) (N := N)
   -- the open set `U` of the base where `N` is invertible
   let U : X.base.Opens := X.base.basicOpen (N : Γ(X.base, ⊤))
-  -- over `U`, `E[N]` is étale, and so is the representing scheme
   let T : Over X.base := Over.mk U.ι
-  have hT : Etale (D.rep (X.baseChangeFunctor.obj T)).hom := by
-    have h : Etale ((X.baseChangeFunctor.obj T).curve.torsion N).X.hom :=
-      (X.baseChangeFunctor.obj T).curve.etale_torsion_hom_of_forall_intCast_ne_zero (n := N)
-        fun u ↦ by exact_mod_cast Scheme.natCast_residueField_basicOpen_natCast_ne_zero u
-    exact EllipticCurveGeom.naiveLocusOver_hom_mem _ (fun _ _ _ _ ↦ inferInstance)
-      (MorphismProperty.comp_mem _ _ _ (MorphismProperty.pullback_fst _ _ h) h)
+  have hT : W (D.rep (X.baseChangeFunctor.obj T)).hom :=
+    h _ fun u ↦ Scheme.natCast_residueField_basicOpen_natCast_ne_zero u
   -- the representing scheme lies over `U`, since its tautological structure forces `N ≠ 0`
   have hrange : Set.range (D.rep X).hom ⊆ Set.range U.ι := by
     rintro _ ⟨r, rfl⟩
@@ -1000,11 +1132,21 @@ theorem hasProperty_etale_gammaNaiveRelRepData :
       (X.baseChangeFunctorHom T).base := by
     rw [EllObj.baseChangeFunctorHom_base]
     exact (IsOpenImmersion.isPullback_lift_id (D.rep X).hom U.ι hrange).flip
-  have : Etale (IsOpenImmersion.lift U.ι (D.rep X).hom hrange) := by
-    rw [← (D.isPullback (X.baseChangeFunctorHom T)).isoIsPullback_inv_snd _ _ hlift]
-    exact MorphismProperty.comp_mem _ _ _ inferInstance hT
   rw [← IsOpenImmersion.lift_fac U.ι (D.rep X).hom hrange]
-  infer_instance
+  refine W.comp_mem _ _ ?_ (hι _)
+  rw [← (D.isPullback (X.baseChangeFunctorHom T)).isoIsPullback_inv_snd _ _ hlift]
+  exact (W.cancel_left_of_respectsIso _ _).mpr hT
+
+/-- **The naive moduli problem `[Γ(N)]` is étale over `Ell/B`** for `N ≠ 0`, over every base `B`:
+each representing scheme lies over the open set where `N` is invertible, where it is étale as an
+open subscheme of `E[N] ×_S E[N]`. -/
+theorem hasProperty_etale_gammaNaiveRelRepData :
+    (gammaNaiveRelRepData (B := B) (N := N)).HasProperty @Etale :=
+  hasProperty_gammaNaiveRelRepData_of_basicOpen_ι (fun _ ↦ inferInstance) fun X hX ↦ by
+    have h : Etale (X.curve.torsion N).X.hom :=
+      X.curve.etale_torsion_hom_of_forall_intCast_ne_zero (n := N) fun s ↦ by exact_mod_cast hX s
+    exact EllipticCurveGeom.naiveLocusOver_hom_mem _ (fun _ _ _ _ ↦ inferInstance)
+      (MorphismProperty.comp_mem _ _ _ (MorphismProperty.pullback_fst _ _ h) h)
 
 /-- For `N ≠ 0`, the representing morphisms of the naive problem `[Γ(N)]` are étale. -/
 instance etale_gammaNaiveRelRepData_rep_hom (X : EllObj B) :
@@ -1017,20 +1159,39 @@ theorem hasProperty_flat_gammaNaiveRelRepData :
     (gammaNaiveRelRepData (B := B) (N := N)).HasProperty @Flat :=
   (RelRepData.hasProperty_iff _).mpr fun _ ↦ inferInstance
 
-/-- **The naive moduli problem `[Γ(N)]` is finite over `Ell/B` when `N` is invertible on `B`**:
-if `N` is invertible in every residue field of `B`, every representing scheme is finite over its
-base, as a closed subscheme of the finite scheme `E[N] ×_S E[N]`. -/
-theorem hasProperty_isFinite_gammaNaiveRelRepData (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
-    (gammaNaiveRelRepData (B := B) (N := N)).HasProperty @IsFinite := by
-  refine (RelRepData.hasProperty_iff _).mpr fun X ↦ ?_
+/-- The scheme representing `[Γ(N)]` over an elliptic curve `E/S` is finite over `S` if `N` is
+invertible in every residue field of `S`, as a closed subscheme of the finite scheme
+`E[N] ×_S E[N]`. -/
+theorem isFinite_gammaNaiveRelRepData_rep_hom (X : EllObj B)
+    (hN : ∀ s : X.base, (N : X.base.residueField s) ≠ 0) :
+    IsFinite ((gammaNaiveRelRepData (B := B) (N := N)).rep X).hom := by
   have := X.curve.isFinite_torsion_hom (n := (N : ℤ)) (by exact_mod_cast NeZero.ne N)
   have : IsFinite ((X.curve.torsion N).X ⊗ (X.curve.torsion N).X).hom := by
     rw [Over.tensorObj_hom]
     infer_instance
-  refine EllipticCurveGeom.isFinite_naiveLocusOver_hom _
-    (fun s ↦ X.structureMap.natCast_residueField_ne_zero_iff.mpr (hN _)) fun a ↦ ?_
-  have ha : a ^ N = 1 := Multiplicative.toAdd.injective (by ext <;> simp)
-  rw [← map_pow, ha, map_one]
+  refine EllipticCurveGeom.isFinite_naiveLocusOver_hom _ hN fun a ↦ ?_
+  rw [← map_pow, a.pow_eq_one_of_module_zmod, map_one]
+
+/-- **The naive moduli problem `[Γ(N)]` is finite over `Ell/B` when `N` is invertible on `B`**, that
+is, in every residue field of `B`. -/
+theorem hasProperty_isFinite_gammaNaiveRelRepData (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
+    (gammaNaiveRelRepData (B := B) (N := N)).HasProperty @IsFinite :=
+  (RelRepData.hasProperty_iff _).mpr fun X ↦ isFinite_gammaNaiveRelRepData_rep_hom X
+    fun _ ↦ X.structureMap.natCast_residueField_ne_zero_iff.mpr (hN _)
+
+/-- **The naive moduli problem `[Γ(N)]` is affine over `Ell/B`** for `N ≠ 0`, over every base `B`:
+each representing scheme is finite over the open set where `N` is invertible, whose inclusion is an
+affine morphism. -/
+theorem hasProperty_isAffineHom_gammaNaiveRelRepData :
+    (gammaNaiveRelRepData (B := B) (N := N)).HasProperty @IsAffineHom :=
+  -- Instance search does not reach these consequences of Mathlib's instances for `IsAffineHom`.
+  have : MorphismProperty.IsStableUnderComposition @IsAffineHom :=
+    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
+  have : MorphismProperty.RespectsIso @IsAffineHom :=
+    MorphismProperty.IsStableUnderBaseChange.respectsIso
+  hasProperty_gammaNaiveRelRepData_of_basicOpen_ι (fun _ ↦ inferInstance) fun X hX ↦
+    have := isFinite_gammaNaiveRelRepData_rep_hom X hX
+    inferInstance
 
 /-- **The naive moduli problem `[Γ(N)]` is surjective over `Ell/B` when `N` is invertible on
 `B`**: every elliptic curve acquires a basis of its `N`-torsion over an algebraic closure of each

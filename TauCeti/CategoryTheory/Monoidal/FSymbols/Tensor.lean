@@ -52,9 +52,11 @@ F-matrices, so `P` is any `TauCeti.PreFSymbols R N`.
 ## Simple tensor multiplicity spaces
 
 `TauCeti.FSymbols.Model.simpleTensorIndexEquiv` identifies the native simple tensor indices with
-fusion channels. With `[CommRing R]`, `TauCeti.FSymbols.Model.simpleTensorBasis` gives the basis of
-morphisms from a tensor product of two simple objects to a simple object, with its coordinate
-formula and unit specializations. These retain the chosen finite carriers and need no pentagon.
+fusion channels, so `simple a ⊗ simple b` has a basis vector in grade `c` if `N_{ab}^c ≠ 0`
+(`TauCeti.FSymbols.Model.nonempty_tensor_basis`). With `[CommRing R]`,
+`TauCeti.FSymbols.Model.simpleTensorBasis` gives the basis of morphisms from a tensor product of two
+simple objects to a simple object, with its coordinate formula and unit specializations. These
+retain the chosen finite carriers and need no pentagon.
 
 ## Implementation notes
 
@@ -85,7 +87,7 @@ namespace FSymbols
 
 namespace Model
 
-universe u v
+universe u v w
 
 variable {ι : Type u} [Fintype ι] [DecidableEq ι] {R : Type v} [CommSemiring R]
   {N : FusionRules ι} {P : PreFSymbols R N}
@@ -265,43 +267,47 @@ theorem rightUnitorEquiv_symm_apply (X : Model P) (c : ι) (x : X.basis c) :
       N.unitRight c⟩ : (X ⊗ 𝟙_ (Model P)).basis c) :=
   (rfl)
 
-section Change
+section Basis
 
-/-! The regroupings of bases do not depend on the F-matrices. -/
+/-! The regroupings of bases depend only on the bases of the objects: neither on the F-matrices nor
+on the coefficients. The model of `Q`, over a second semiring, has the object `⟨X.basis⟩` with the
+same bases as the object `X` of the model of `P`. -/
 
-variable (P Q : PreFSymbols R N) (X Y Z : Model P)
+variable {S : Type w} [CommSemiring S] (Q : PreFSymbols S N) (X Y Z : Model P)
 
-/-- The regrouping of the basis of `(X ⊗ Y) ⊗ Z` is the same in the models of `P` and `Q`. -/
-theorem leftEquiv_changeFunctor_obj (d : ι) :
-    leftEquiv ((changeFunctor P Q).obj X) ((changeFunctor P Q).obj Y) ((changeFunctor P Q).obj Z)
-      d = leftEquiv X Y Z d :=
+/-- The regrouping of the basis of `(X ⊗ Y) ⊗ Z` depends only on the bases of `X`, `Y` and `Z`. -/
+theorem leftEquiv_mk_basis (d : ι) :
+    leftEquiv (⟨X.basis⟩ : Model Q) ⟨Y.basis⟩ ⟨Z.basis⟩ d = leftEquiv X Y Z d :=
+  -- The definition of `leftEquiv` mentions only the bases.
   (rfl)
 
-/-- The regrouping of the basis of `X ⊗ (Y ⊗ Z)` is the same in the models of `P` and `Q`. -/
-theorem rightEquiv_changeFunctor_obj (d : ι) :
-    rightEquiv ((changeFunctor P Q).obj X) ((changeFunctor P Q).obj Y) ((changeFunctor P Q).obj Z)
-      d = rightEquiv X Y Z d :=
+/-- The regrouping of the basis of `X ⊗ (Y ⊗ Z)` depends only on the bases of `X`, `Y` and `Z`. -/
+theorem rightEquiv_mk_basis (d : ι) :
+    rightEquiv (⟨X.basis⟩ : Model Q) ⟨Y.basis⟩ ⟨Z.basis⟩ d = rightEquiv X Y Z d :=
+  -- The definition of `rightEquiv` mentions only the bases.
   (rfl)
 
-/-- The bijection removing the unit from `𝟙 ⊗ X` is the same in the models of `P` and `Q`. -/
-theorem leftUnitorEquiv_changeFunctor_obj (c : ι) :
-    leftUnitorEquiv ((changeFunctor P Q).obj X) c = leftUnitorEquiv X c := by
+/-- The bijection removing the unit from `𝟙 ⊗ X` depends only on the bases of `X`. -/
+theorem leftUnitorEquiv_mk_basis (c : ι) :
+    leftUnitorEquiv (⟨X.basis⟩ : Model Q) c = leftUnitorEquiv X c := by
   refine Equiv.symm_bijective.injective (Equiv.ext fun x ↦ ?_)
-  refine (leftUnitorEquiv_symm_apply ((changeFunctor P Q).obj X) c x).trans
+  refine (leftUnitorEquiv_symm_apply (⟨X.basis⟩ : Model Q) c x).trans
     (Eq.trans ?_ (leftUnitorEquiv_symm_apply X c x).symm)
+  -- The unit objects of the two models have the same bases by definition.
   exact congrArg (fun s ↦ (⟨N.unit, c, s, x, N.unitLeft c⟩ : (𝟙_ (Model P) ⊗ X).basis c))
     (Subsingleton.elim (α := (simple P N.unit).basis N.unit) _ _)
 
-/-- The bijection removing the unit from `X ⊗ 𝟙` is the same in the models of `P` and `Q`. -/
-theorem rightUnitorEquiv_changeFunctor_obj (c : ι) :
-    rightUnitorEquiv ((changeFunctor P Q).obj X) c = rightUnitorEquiv X c := by
+/-- The bijection removing the unit from `X ⊗ 𝟙` depends only on the bases of `X`. -/
+theorem rightUnitorEquiv_mk_basis (c : ι) :
+    rightUnitorEquiv (⟨X.basis⟩ : Model Q) c = rightUnitorEquiv X c := by
   refine Equiv.symm_bijective.injective (Equiv.ext fun x ↦ ?_)
-  refine (rightUnitorEquiv_symm_apply ((changeFunctor P Q).obj X) c x).trans
+  refine (rightUnitorEquiv_symm_apply (⟨X.basis⟩ : Model Q) c x).trans
     (Eq.trans ?_ (rightUnitorEquiv_symm_apply X c x).symm)
+  -- The unit objects of the two models have the same bases by definition.
   exact congrArg (fun s ↦ (⟨c, N.unit, x, s, N.unitRight c⟩ : (X ⊗ 𝟙_ (Model P)).basis c))
     (Subsingleton.elim (α := (simple P N.unit).basis N.unit) _ _)
 
-end Change
+end Basis
 
 @[simp]
 theorem tensorHom_apply (f : X₁ ⟶ Y₁) (g : X₂ ⟶ Y₂) (c : ι) :
@@ -471,6 +477,10 @@ theorem tensorHom_id (f : X₁ ⟶ Y₁) (Y : Model P) : f ⊗ₘ 𝟙 Y = f ▷
 /-- The unit object is the simple object of the unit index. -/
 theorem tensorUnit_eq : 𝟙_ (Model P) = simple P N.unit :=
   (rfl)
+
+/-- The unit object has a basis vector in the grade of the unit index. -/
+theorem nonempty_tensorUnit_basis : Nonempty ((𝟙_ (Model P)).basis N.unit) :=
+  ⟨(default : (simple P N.unit).basis N.unit)⟩
 
 /-- The left unitor is given by the bijection `TauCeti.FSymbols.Model.leftUnitorEquiv`. -/
 theorem leftUnitor_eq (X : Model P) : λ_ X = isoOfEquiv (leftUnitorEquiv X) :=
@@ -738,6 +748,12 @@ theorem simpleTensorIndexEquiv_symm_apply (a b c : ι)
   rw [← h]
   exact (simpleTensorIndexEquiv (P := P) a b c).symm_apply_apply i
 
+/-- The tensor product of two simple objects has a basis vector in every grade that admits a fusion
+channel. -/
+theorem nonempty_tensor_basis {a b c : ι} (h : N.N a b c ≠ 0) :
+    Nonempty ((simple P a ⊗ simple P b).basis c) :=
+  ⟨simpleTensorIndexEquiv a b c ⟨0, Nat.pos_of_ne_zero h⟩⟩
+
 end Index
 
 variable [CommRing R] {N : FusionRules ι} {P : PreFSymbols R N}
@@ -785,6 +801,16 @@ theorem homSimpleEquiv_simpleTensorBasis (a b c : ι) (i : Fin (N.N a b c)) :
       Pi.single (simpleTensorIndexEquiv a b c i) (1 : R) := by
   simp only [simpleTensorBasis, Module.Basis.map_apply, Module.Basis.reindex_apply,
     Equiv.symm_symm, LinearEquiv.apply_symm_apply, Pi.basisFun_apply]
+
+/-- The entries of a standard fusion vector `simple a ⊗ simple b ⟶ simple c`: the entry at the basis
+vector of the fusion channel `i` is `1` for the vector of `i`, and the others vanish. -/
+@[simp]
+theorem simpleTensorBasis_apply_default (a b c : ι) (i : Fin (N.N a b c))
+    (w : (simple P a ⊗ simple P b).basis c) :
+    simpleTensorBasis (P := P) a b c i c w default =
+      if w = ⟨a, b, default, default, i⟩ then 1 else 0 := by
+  have h := congrFun (homSimpleEquiv_simpleTensorBasis (P := P) a b c i) w
+  rwa [homSimpleEquiv_apply, simpleTensorIndexEquiv_apply, Pi.single_apply] at h
 
 /-- The left unit fusion channel is precisely the canonical model left unitor. -/
 theorem simpleTensorBasis_unitLeft (a : ι) :

@@ -27,9 +27,10 @@ When `π` is an optimal coupling, `dis_p (π) = GW_p (X, Y)`, so on the quotient
 `GromovWassersteinSpace p Z` the classes of these kernels trace a constant-speed geodesic from the
 class of `(X, μ, ωX)` to the class of `(Y, ν, ωY)`; the triangle inequality turns the displacement
 bound into an equality. This needs a choice of geodesics in `Z` along which the interpolating
-kernels are almost-everywhere strongly measurable. On a complete separable geodesic target,
+kernels are almost-everywhere strongly measurable. On a geodesic target with a Polish topology,
 `MeasureTheory.Measure.exists_measurable_ae_mem_geodesicPaths` chooses these geodesics relative
-to the law of the pair of kernel values, without requiring a global Borel choice.
+to the law of the pair of kernel values, without requiring a global Borel choice. The metric need
+not be complete.
 The companion module `Geodesic.Bicombing` treats supplied Borel or continuous bicombings.
 
 The exponent `1 ≤ p ≤ ∞` is arbitrary, including `p = ∞`.
@@ -44,8 +45,8 @@ The exponent `1 ≤ p ≤ ∞` is arbitrary, including `p = ∞`.
 * `TauCeti.GromovWassersteinSpace.isGeodesicSpace_of_ae_isGeodesicSegment`: the reduction
   criterion: `GromovWassersteinSpace p Z` is a geodesic space as soon as every coupling carries an
   almost everywhere strongly measurable family of geodesic segments.
-* `TauCeti.GromovWassersteinSpace.instIsGeodesicSpace`: over a complete separable geodesic target,
-  `GromovWassersteinSpace p Z` is a geodesic space.
+* `TauCeti.GromovWassersteinSpace.instIsGeodesicSpace`: over a geodesic target with a Polish
+  topology, `GromovWassersteinSpace p Z` is a geodesic space.
 
 ## References
 
@@ -192,12 +193,12 @@ theorem isGeodesicSpace_of_ae_isGeodesicSegment
         ← ENNReal.toReal_ofReal (sub_nonneg.2 hst), ← ENNReal.toReal_mul]
       exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hdis) hle
 
-/-- **The Gromov–Wasserstein space over a Polish geodesic target is geodesic.** Over a complete
-separable geodesic metric space `Z`, any two weak-isomorphism classes of measured kernels are
-joined by a geodesic segment of `GromovWassersteinSpace p Z`, for every `1 ≤ p ≤ ∞`. It is traced
-by interpolating the two kernels along geodesics of `Z` chosen measurably relative to an optimal
-coupling. -/
-instance instIsGeodesicSpace [CompleteSpace Z] [SecondCountableTopology Z] [IsGeodesicSpace Z] :
+/-- **The Gromov–Wasserstein space over a Polish geodesic target is geodesic.** Over a geodesic
+metric space `Z` with a Polish topology, whose metric need not be complete, any two
+weak-isomorphism classes of measured kernels are joined by a geodesic segment of
+`GromovWassersteinSpace p Z`, for every `1 ≤ p ≤ ∞`. It is traced by interpolating the two kernels
+along geodesics of `Z` chosen measurably relative to an optimal coupling. -/
+instance instIsGeodesicSpace [PolishSpace Z] [IsGeodesicSpace Z] :
     IsGeodesicSpace (GromovWassersteinSpace.{u} p Z) := by
   borelize Z
   refine isGeodesicSpace_of_ae_isGeodesicSegment fun K L π hπ ↦ ?_

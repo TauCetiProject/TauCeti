@@ -59,6 +59,9 @@ there is no residue field, and no congruence `σ x ≡ x ^ q`.
 * `NumberField.ComplexEmbedding.IsConj.notMem_range_restrictScalarsHom`: conversely, in a tower
   `F ⊆ K ⊆ Ω` with `K` totally complex, no complex conjugation in `Gal(Ω/F)` comes from
   `Gal(Ω/K)`.
+* `NumberField.ComplexEmbedding.IsConj.apply_mul_apply`: if `σ` conjugates the embedding `φ`, then
+  `φ (x * σ x) = ‖φ x‖ ^ 2`, so that a rational number of the form `x * σ x` is nonnegative
+  (`NumberField.ComplexEmbedding.IsConj.nonneg_of_mul_apply_eq_ratCast`).
 
 The general tower facts these rest on — equivariance of the action along the tower, and the
 ramification of a complex induced place — are in
@@ -261,3 +264,22 @@ theorem _root_.NumberField.ComplexEmbedding.IsConj.notMem_range_restrictScalarsH
   exact not_isReal_iff_isComplex.2 (IsTotallyComplex.isComplex _) (isReal_mk_iff.2 hτ.isReal_comp)
 
 end TauCeti.NumberField
+
+namespace NumberField.ComplexEmbedding
+
+/-- If `σ` is the conjugation under the complex embedding `φ`, then `φ` sends `x * σ x` to the
+squared absolute value `‖φ x‖ ^ 2`. -/
+theorem IsConj.apply_mul_apply {k K : Type*} [Field k] [Field K] [Algebra k K] {φ : K →+* ℂ}
+    {σ : Gal(K/k)} (hσ : IsConj φ σ) (x : K) : φ (x * σ x) = (‖φ x‖ : ℂ) ^ 2 := by
+  rw [map_mul, hσ.eq, Complex.star_def, Complex.mul_conj']
+
+/-- If `σ` is the conjugation under the complex embedding `φ` and `x * σ x` is a rational number
+`s`, then `s` is nonnegative, being `‖φ x‖ ^ 2`. -/
+theorem IsConj.nonneg_of_mul_apply_eq_ratCast {k K : Type*} [Field k] [Field K] [Algebra k K]
+    {φ : K →+* ℂ} {σ : Gal(K/k)} (hσ : IsConj φ σ) {x : K} {s : ℚ} (hs : x * σ x = s) :
+    0 ≤ s := by
+  have h : ((s : ℝ) : ℂ) = ((‖φ x‖ ^ 2 : ℝ) : ℂ) := by
+    rw [Complex.ofReal_ratCast, ← map_ratCast φ, ← hs, hσ.apply_mul_apply, Complex.ofReal_pow]
+  exact_mod_cast (Complex.ofReal_injective h).symm ▸ sq_nonneg _
+
+end NumberField.ComplexEmbedding

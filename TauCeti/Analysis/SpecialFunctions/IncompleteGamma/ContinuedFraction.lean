@@ -332,14 +332,14 @@ theorem tricomiContFractSol_two_mul (a z : ℂ) {k : ℕ} (hk : 1 ≤ k) :
       Nat.mul_add_div (by decide : 0 < 2), Nat.mul_div_right _ (by decide : 0 < 2),
       Nat.reduceDiv, add_zero]
 
-/-- Explicit form of `tricomiContFractSol` at odd indices `2k + 1` (`k ≥ 1`). -/
-theorem tricomiContFractSol_two_mul_add_one (a z : ℂ) {k : ℕ} (hk : 1 ≤ k) :
+/-- Explicit form of `tricomiContFractSol` at odd indices `2k + 1`. -/
+theorem tricomiContFractSol_two_mul_add_one (a z : ℂ) (k : ℕ) :
     tricomiContFractSol a z (2 * k + 1) =
       (-1) ^ (k + 1) * Gamma (a + 1) * z ^ (2 * k) *
         ((ascPochhammer ℂ (k - 1)).eval (a + 1) * (k ! : ℂ)) *
         regularizedHGFun {(k + 1 : ℂ)} {a + (2 * k + 1 : ℕ)} z := by
   rcases k with _ | m
-  · omega
+  · simp
   · rw [tricomiContFractSol_succ, Nat.mul_succ, ← Nat.cast_add_one (m + 1),
       Nat.add_sub_assoc (by decide : 1 ≤ 2)]
     simp only [Nat.add_sub_cancel, Nat.add_assoc, Nat.reduceAdd, Nat.reduceSub,

@@ -32,7 +32,8 @@ probability measure as soon as `S` is nonempty, and every point has positive mas
 positive mass (`TauCeti.gibbs_pos_of_mem`). At `β = 0` it is the uniform law
 (`TauCeti.gibbs_zero_right`), it does not change when a constant is added to the energy
 (`TauCeti.gibbs_add_const`), and changing the sign of `β` amounts to changing the sign of `U`
-(`TauCeti.gibbs_neg_right`).
+(`TauCeti.gibbs_neg_right`). Relabelling the points along a measurable bijection `e` carries the
+Gibbs law of `U ∘ e` to the Gibbs law of `U` (`TauCeti.map_gibbs_comp`).
 
 As a function of `β`, the mass of a point `x` is differentiable, with derivative
 `π_β{x} (∑ y, π_β{y} U y - U x)`: the mass grows with `β` exactly when `U x` lies below the mean
@@ -93,6 +94,14 @@ theorem gibbs_add_const (U : S → ℝ) (c β : ℝ) : gibbs (fun x ↦ U x + c)
     ring_nf
   simp_rw [gibbs_def, h]
   exact finiteBoltzmannMeasure_const_mul _ _ (exp_pos _).ne'
+
+/-- **The Gibbs law is transported along measurable bijections.** Relabelling the points of `S` by
+a measurable bijection `e : S ≃ S'` carries the Gibbs law of the energy `U ∘ e` to the Gibbs law of
+`U`. The inverse of `e` need not be measurable. -/
+theorem map_gibbs_comp {S' : Type*} [MeasurableSpace S'] [Finite S'] {e : S ≃ S'}
+    (he : Measurable e) (U : S' → ℝ) (β : ℝ) : (gibbs (U ∘ e) β).map e = gibbs U β := by
+  rw [gibbs_def, gibbs_def]
+  exact map_finiteBoltzmannMeasure_of_bijOn _ _ he (Set.bijOn_univ.2 e.bijective) fun _ _ ↦ (rfl)
 
 /-- **Reversing the sign of the inverse temperature reverses the sign of the energy**: the Gibbs
 law of `U` at `-β` is the Gibbs law of `-U` at `β`. -/

@@ -9,6 +9,7 @@ public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Nat.PrimeFin
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Data.Nat.GCD.Prime
+import Mathlib.Order.SuccPred.Nat
 
 /-!
 # Finite sets of primes: ordered prime factorizations and smallest prime factors
@@ -18,7 +19,8 @@ into two primes, namely `(p, q)` and `(q, p)`, and at most one with a prime `p` 
 Also, the smallest prime factor of any `1 < n ≤ N`
 is a prime in `[1, N]`. The prime factors of the least common multiple of two nonzero natural
 numbers are exactly those of its two inputs, so for any predicate at most the two filtered counts
-add up.
+add up. The elements of a divisibility chain of proper divisors of `m > 1` all divide `m / l` for
+one prime factor `l` of `m`.
 
 ## Main results
 
@@ -28,6 +30,8 @@ add up.
   and `0 < q ≤ p`.
 * `Nat.minFac_mem_filter_prime_Icc`: for `1 < n ≤ N`, `n.minFac` is a prime in `Finset.Icc 1 N`.
 * `Nat.primeFactors_lcm`: the prime factors of `m.lcm n` are those of `m` or `n`.
+* `Nat.exists_mem_primeFactors_forall_dvd_div`: a divisibility chain of proper divisors of `m > 1`
+  lies in the divisors of `m / l` for some prime factor `l` of `m`.
 -/
 
 public section
@@ -97,5 +101,22 @@ theorem card_filter_primeFactors_lcm_le (m n : ℕ) (P : ℕ → Prop) [Decidabl
   · simp
   rw [primeFactors_lcm hm hn, Finset.filter_union]
   exact Finset.card_union_le _ _
+
+/-- If a set `S` of proper divisors of `m > 1` is a chain for divisibility, its elements all divide
+`m / l` for some prime divisor `l` of `m`. -/
+theorem exists_mem_primeFactors_forall_dvd_div {m : ℕ} (hm : 1 < m) {S : Set ℕ}
+    (hS : ∀ k ∈ S, k ∣ m ∧ k ≠ m) (hSc : IsChain (· ∣ ·) S) :
+    ∃ l ∈ m.primeFactors, ∀ k ∈ S, k ∣ m / l := by
+  have hm0 : 0 < m := zero_lt_one.trans hm
+  obtain rfl | hne := S.eq_empty_or_nonempty
+  · obtain ⟨l, hl⟩ := nonempty_primeFactors.2 hm
+    exact ⟨l, hl, by simp⟩
+  -- All elements of `S` divide the largest one, `k`. Take a prime `l` with `k ∣ m / l`.
+  have hbdd : BddAbove S := ⟨m, fun k hk ↦ le_of_dvd hm0 (hS k hk).1⟩
+  obtain ⟨k, hkS, hk⟩ := hbdd.exists_isGreatest_of_nonempty hne
+  obtain ⟨l, hl, hlm, hkl⟩ := exists_prime_and_dvd_and_dvd_div (hS k hkS).1 (hS k hkS).2
+  refine ⟨l, mem_primeFactors.2 ⟨hl, hlm, hm0.ne'⟩, fun k' hk' ↦ dvd_trans ?_ hkl⟩
+  refine (hSc.total hk' hkS).elim id fun h ↦ ?_
+  exact ((hk hk').antisymm (le_of_dvd (pos_of_dvd_of_pos (hS k' hk').1 hm0) h)).dvd
 
 end Nat

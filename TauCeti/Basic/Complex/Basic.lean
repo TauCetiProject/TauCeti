@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Star.SelfAdjoint
 public import Mathlib.Basic.Complex.Basic
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
@@ -16,6 +17,9 @@ import Mathlib.Tactic.Ring
 The imaginary part of a complex affine expression with real coefficients factors
 as a real coefficient times the imaginary part of its argument. This reduces imaginary-part
 estimates at division points to real inequalities.
+
+On a vertical strip `u ≤ Re s ≤ v`, the real part of `c + d s`, for a complex shift `c` and a real
+slope `d`, stays within `|d| max |u| |v|` of `Re c` (`Complex.re_add_ofReal_mul_mem_Icc`).
 
 For real `t`, the complex number `1 + t ^ 2` is nonzero (`Complex.one_add_ofReal_sq_ne_zero`), as
 needed to clear the denominator of kernels such as `t / (1 + t ^ 2)`.
@@ -53,6 +57,17 @@ lemma im_ofReal_mul_add_ofReal_div_sub_ofReal_mul (a b d c : ℝ) (z : ℂ) :
     (((a : ℂ) * z + b) / d - c * z).im = (a / d - c) * z.im := by
   simp only [sub_im, div_ofReal_im, add_im, mul_im, ofReal_re, ofReal_im, zero_mul, add_zero]
   ring
+
+/-- The real part of `c + d s` lies within `|d| max |u| |v|` of `Re c` when `u ≤ Re s ≤ v`, for a
+complex shift `c` and a real slope `d`. -/
+theorem re_add_ofReal_mul_mem_Icc (c : ℂ) (d : ℝ) {u v : ℝ} {s : ℂ} (hu : u ≤ s.re)
+    (hv : s.re ≤ v) :
+    (c + d * s).re ∈ Set.Icc (c.re - |d| * max |u| |v|) (c.re + |d| * max |u| |v|) := by
+  have h : |d * s.re| ≤ |d| * max |u| |v| := by
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left (abs_le_max_abs_abs hu hv) (abs_nonneg d)
+  rw [add_re, re_ofReal_mul]
+  exact ⟨by linarith [(abs_le.1 h).1], by linarith [(abs_le.1 h).2]⟩
 
 /-- The imaginary part of `(k : ℂ) * z` is `k * z.im` for `k : ℕ`. -/
 theorem im_natCast_mul (k : ℕ) (z : ℂ) : ((k : ℂ) * z).im = k * z.im := by

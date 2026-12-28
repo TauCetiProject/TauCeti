@@ -70,7 +70,7 @@ example (m : ℕ+) :
     arithmeticHabiroRing.taylor m (arithmeticHabiroRing.ofCycloCompletion R ℤ
       (CycloCompletion.fromPoly ℤ _ X)) =
       PowerSeries.X + PowerSeries.C (AdjoinRoot.root (cyclotomic (m : ℕ) R)) := by
-  simp [CycloCompletion.taylorAt_fromPoly]
+  simp
 
 /-- The constant family of a square root of `-1` is not glued at the prime `3`. -/
 example {i : R} (hi : i ^ 2 = -1) (h3 : ¬IsUnit (3 : R)) :
