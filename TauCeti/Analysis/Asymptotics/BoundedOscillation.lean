@@ -23,6 +23,8 @@ on the open right half-line.
 
 * `TauCeti.isBigO_id_of_forall_norm_sub_le`: a function whose oscillation on intervals of a fixed
   length beyond some point is bounded is `O(t)` as `t → ∞`.
+* `TauCeti.isBigO_id_of_forall_mul_norm_sub_le`: the same when the oscillation on `[t, t + δ]` is
+  at most `M / t`, the hypothesis of Tauberian theorems for the function itself.
 -/
 
 public section
@@ -89,5 +91,14 @@ theorem isBigO_id_of_forall_norm_sub_le (hδ : 0 < δ)
       · exact (norm_sub_le_natCast_mul_of_forall_norm_sub_le hδ.le hK0 hKb n t hn).trans
           (mul_le_mul_of_nonneg_right hn' hK0)
     _ = (‖g b‖ + (δ⁻¹ + 1) * K) * t := by ring
+
+/-- **Decaying oscillation gives linear growth.** If `t ‖g(u) - g(t)‖ ≤ M` whenever
+`τ ≤ t ≤ u ≤ t + δ`, for some `δ > 0`, then `g(t) = O(t)` as `t → ∞`. -/
+theorem isBigO_id_of_forall_mul_norm_sub_le {τ M : ℝ} (hδ : 0 < δ)
+    (hM : ∀ t ≥ τ, ∀ u ∈ Icc t (t + δ), t * ‖g u - g t‖ ≤ M) :
+    g =O[atTop] id :=
+  isBigO_id_of_forall_norm_sub_le (a := max τ 1) hδ fun t ht u hu ↦
+    (le_mul_of_one_le_left (norm_nonneg _) ((le_max_right _ _).trans ht)).trans
+      (hM t ((le_max_left _ _).trans ht) u hu)
 
 end TauCeti

@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Convolution
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # Real Laplace integrals: moments, parametric differentiation, and Abelian limits
@@ -43,7 +44,7 @@ Lebesgue-measure (`volume`) result for a Banach target space `E`.
   `p ^ (j + 1) • ∫ t in Ioi 0, (exp (-(p * t)) * t ^ j) • h t → j ! • L` as `p → 0⁺`.
 * `TauCeti.integral_exp_neg_mul_smul_eq_smul_integral_primitive`: the Laplace integral of `f` at
   `x > 0` is `x` times that of the primitive `t ↦ ∫ u in 0..t, f u`.
-* `TauCeti.integral_exp_neg_mul_smul_comp_add`: the advance rule, the Laplace integral of
+* `TauCeti.integral_exp_neg_mul_smul_comp_add_right`: the advance rule, the Laplace integral of
   `t ↦ f (t + δ)` for `δ ≥ 0`.
 -/
 
@@ -200,7 +201,7 @@ theorem integral_exp_neg_mul_smul_eq_smul_integral_primitive {f : ℝ → E} {x 
 
 /-- **The advance rule.** If `e^{-xt} f(t)` is integrable on `(0, ∞)` and `δ ≥ 0`, then
 `∫₀^∞ e^{-xt} f(t + δ) dt = e^{xδ} (∫₀^∞ e^{-xt} f(t) dt - ∫₀^δ e^{-xt} f(t) dt)`. -/
-theorem integral_exp_neg_mul_smul_comp_add {f : ℝ → E} {x δ : ℝ} (hδ : 0 ≤ δ)
+theorem integral_exp_neg_mul_smul_comp_add_right {f : ℝ → E} {x δ : ℝ} (hδ : 0 ≤ δ)
     (hf : IntegrableOn (fun t ↦ Real.exp (-(x * t)) • f t) (Ioi 0)) :
     ∫ t in Ioi 0, Real.exp (-(x * t)) • f (t + δ) =
       Real.exp (x * δ) • ((∫ t in Ioi 0, Real.exp (-(x * t)) • f t) -
@@ -210,10 +211,8 @@ theorem integral_exp_neg_mul_smul_comp_add {f : ℝ → E} {x δ : ℝ} (hδ : 0
     refine integral_congr_ae (.of_forall fun t ↦ ?_)
     simp only [smul_smul, ← Real.exp_add]
     ring_nf
-  have hpre := (measurePreserving_add_right volume δ).setIntegral_preimage_emb
-    (measurableEmbedding_addRight δ) (fun t ↦ Real.exp (-(x * t)) • f t) (Ioi δ)
-  rw [preimage_add_const_Ioi, sub_self] at hpre
-  rw [hshift, integral_smul, hpre, ← intervalIntegral.integral_interval_add_Ioi hf
+  rw [hshift, integral_smul, integral_comp_add_right_Ioi (fun t ↦ Real.exp (-(x * t)) • f t) 0 δ,
+    zero_add, ← intervalIntegral.integral_interval_add_Ioi hf
     (hf.mono_set (Ioi_subset_Ioi hδ)), add_sub_cancel_left]
 
 end TauCeti

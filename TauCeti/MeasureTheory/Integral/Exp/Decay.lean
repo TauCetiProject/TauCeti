@@ -9,7 +9,10 @@ public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.Basic.Real.Sign
+import Mathlib.Algebra.Order.Field.GeomSum
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
+import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Overlap
@@ -114,6 +117,10 @@ inclusion.
   integrability and norm bound on `(0, ∞)` for a locally integrable function bounded almost
   everywhere on a tail. `TauCeti.integrableOn_exp_neg_mul_smul_of_ae_norm_le` is the absolute
   convergence of the Laplace integral of such a function.
+* `TauCeti.integrableOn_exp_neg_mul_smul_of_isBigO_id`,
+  `TauCeti.integrableOn_exp_neg_mul_smul_of_forall_integral_norm_le`: the Laplace integral of a
+  function locally integrable on `[0, ∞)` converges absolutely at every real `x > 0` if the function
+  grows at most linearly, or if its integrals over intervals of a fixed length are bounded.
 * `TauCeti.memLp_exp_mul_mul_of_eventually_eq`,
   `TauCeti.not_memLp_exp_mul_of_eventually_eq_one`: a cutoff `χ` equal to `1` near `-∞` and `0`
   near `+∞` stays in every `Lᵖ` against a growing exponential, `exp (c s) χ s` for `c > 0`, but
@@ -917,6 +924,81 @@ theorem integrableOn_exp_neg_mul_smul_of_ae_norm_le {E : Type*} [NormedAddCommGr
   simpa using (integrableOn_and_norm_integral_exp_neg_mul_mul_pow_smul_le hx (le_max_right τ 0) 0
     hf (ae_restrict_of_ae_restrict_of_subset
       ((Ioi_subset_Ioi (le_max_left τ 0)).trans Ioi_subset_Ici_self) hM)).1
+
+/-- If `f` is locally integrable on `[0, ∞)` and grows at most linearly, then its Laplace integral
+converges absolutely at every real `x > 0`. -/
+theorem integrableOn_exp_neg_mul_smul_of_isBigO_id {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} {x : ℝ} (hf : LocallyIntegrableOn f (Ici 0))
+    (ho : f =O[atTop] id) (hx : 0 < x) :
+    IntegrableOn (fun t ↦ Real.exp (-(x * t)) • f t) (Ioi 0) := by
+  have ho' : f =O[atTop] fun t ↦ Real.exp (x / 2 * t) :=
+    ho.trans (by simpa [Function.id_def] using
+      (isLittleO_pow_exp_pos_mul_atTop 1 (half_pos hx)).isBigO)
+  simpa only [neg_mul] using
+    (integrableOn_exp_neg_smul_of_isBigO_exp hf ho' (half_lt_self hx)).mono_set Ioi_subset_Ici_self
+
+/-- If `f` is locally integrable on `[0, ∞)` and `∫_t^{t+δ} ‖f‖ ≤ M` for every `t ≥ a`, for some
+`δ > 0`, then its Laplace integral converges absolutely at every real `x > 0`: the integral of
+`e^{-xt} ‖f(t)‖` over the `k`-th interval of length `δ` beyond `max a 0` is at most `M e^{-kxδ}`. -/
+theorem integrableOn_exp_neg_mul_smul_of_forall_integral_norm_le {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {a δ M x : ℝ}
+    (hf : LocallyIntegrableOn f (Ici 0)) (hδ : 0 < δ) (hM : ∀ t ≥ a, ∫ r in t..t + δ, ‖f r‖ ≤ M)
+    (hx : 0 < x) :
+    IntegrableOn (fun t ↦ Real.exp (-(x * t)) • f t) (Ioi 0) := by
+  set b := max a 0
+  have hb : 0 ≤ b := le_max_right a 0
+  set q := Real.exp (-(x * δ)) with hq
+  have hq1 : q < 1 := Real.exp_lt_one_iff.2 (neg_neg_of_pos (mul_pos hx hδ))
+  have hfi {c d : ℝ} (hc : 0 ≤ c) (hd : 0 ≤ d) : IntervalIntegrable f volume c d :=
+    (hf.integrableOn_compact_subset (fun t (ht : t ∈ uIcc c d) ↦ (le_min hc hd).trans ht.1)
+      isCompact_uIcc).intervalIntegrable
+  have hg : LocallyIntegrableOn (fun t ↦ Real.exp (-(x * t)) • f t) (Ici 0) :=
+    hf.continuousOn_smul isClosed_Ici.isLocallyClosed (by fun_prop)
+  have hgi {c d : ℝ} (hc : 0 ≤ c) (hd : 0 ≤ d) :
+      IntervalIntegrable (fun t ↦ Real.exp (-(x * t)) • f t) volume c d :=
+    (hg.integrableOn_compact_subset (fun t (ht : t ∈ uIcc c d) ↦ (le_min hc hd).trans ht.1)
+      isCompact_uIcc).intervalIntegrable
+  -- The integral over the `k`-th interval `[b + k δ, b + (k + 1) δ]` is at most `M q ^ k`.
+  have hblock (k : ℕ) : ∫ t in b + k * δ..b + (k + 1 : ℕ) * δ, ‖Real.exp (-(x * t)) • f t‖ ≤
+      M * q ^ k := by
+    set s := b + k * δ
+    have hs : 0 ≤ s := by positivity
+    rw [show b + (k + 1 : ℕ) * δ = s + δ by push_cast; ring]
+    calc ∫ t in s..s + δ, ‖Real.exp (-(x * t)) • f t‖
+        ≤ ∫ t in s..s + δ, Real.exp (-(x * s)) * ‖f t‖ := by
+          refine intervalIntegral.integral_mono_on (by linarith) (hgi hs (by linarith)).norm
+            ((hfi hs (by linarith)).norm.const_mul _) fun t ht ↦ ?_
+          rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
+          gcongr
+          exact ht.1
+      _ = Real.exp (-(x * s)) * ∫ t in s..s + δ, ‖f t‖ := intervalIntegral.integral_const_mul _ _
+      _ ≤ Real.exp (-(x * (k * δ))) * M :=
+          mul_le_mul (Real.exp_le_exp.2 (by nlinarith)) (hM s ((le_max_left a 0).trans
+            (le_add_of_nonneg_right (by positivity)))) (intervalIntegral.integral_nonneg
+              (by linarith) fun _ _ ↦ norm_nonneg _) (Real.exp_pos _).le
+      _ = M * q ^ k := by rw [mul_comm, hq, ← Real.exp_natCast_mul]; ring_nf
+  rw [← Ioc_union_Ioi_eq_Ioi hb]
+  refine IntegrableOn.union ((hg.integrableOn_compact_subset Icc_subset_Ici_self
+    isCompact_Icc).mono_set Ioc_subset_Icc_self) ?_
+  refine integrableOn_Ioi_of_intervalIntegral_norm_bounded (M * (1 - q)⁻¹) b
+    (b := fun n : ℕ ↦ b + n * δ) (fun n ↦ ?_)
+    (tendsto_atTop_add_const_left _ _ (tendsto_natCast_atTop_atTop.atTop_mul_const hδ))
+    (.of_forall fun n ↦ ?_)
+  · exact (hg.integrableOn_compact_subset (fun t (ht : t ∈ Icc b (b + n * δ)) ↦ hb.trans ht.1)
+      isCompact_Icc).mono_set Ioc_subset_Icc_self
+  · have hsum := intervalIntegral.sum_integral_adjacent_intervals (μ := volume)
+      (f := fun t ↦ ‖Real.exp (-(x * t)) • f t‖) (a := fun k : ℕ ↦ b + k * δ) (n := n)
+      fun k _ ↦ (hgi (by positivity) (by positivity)).norm
+    simp only [Nat.cast_zero, zero_mul, add_zero] at hsum
+    rw [← hsum]
+    have hM0 : 0 ≤ M := (intervalIntegral.integral_nonneg (by linarith)
+      fun _ _ ↦ norm_nonneg _).trans (hM a le_rfl)
+    calc _ ≤ ∑ k ∈ Finset.range n, M * q ^ k := Finset.sum_le_sum fun k _ ↦ hblock k
+      _ = M * ∑ k ∈ Finset.range n, q ^ k := (Finset.mul_sum _ _ _).symm
+      _ ≤ M * (1 - q)⁻¹ := by
+          gcongr
+          have h := geom_sum_Ico_le_of_lt_one (m := 0) (n := n) (Real.exp_pos _).le hq1
+          rwa [← Finset.range_eq_Ico, pow_zero, one_div] at h
 
 section Cutoff
 

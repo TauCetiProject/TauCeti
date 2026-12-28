@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import TauCeti.Analysis.LaplaceTransform.Improper.Basic
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Asymptotics.BoundedOscillation
@@ -28,18 +27,24 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 Let `f : ℝ → E` take values in a real normed space and be locally integrable on `[0, ∞)`, and let
 `F(x) = ∫₀^∞ e^{-xt} f(t) dt`. An Abelian theorem deduces the behaviour of `F(x)` as `x → 0+` from
-that of `f(t)` or `∫₀^t f` as `t → ∞`. This file proves three Tauberian theorems, which go back
+that of `f(t)` or `∫₀^t f` as `t → ∞`. This file proves four Tauberian theorems, which go back
 under a bound on `f`:
 
 * if `f` is bounded near infinity and the Abel means `x F(x)` tend to `A`, then the Cesàro means
   `T⁻¹ ∫₀^T f` tend to `A`;
 * (Hardy and Littlewood) if `t ‖f(t)‖` is bounded near infinity and `F(x) → A`, then the improper
   integral `∫₀^∞ f` converges to `A`;
-* if `t ‖f(u) - f(t)‖ ≤ M` whenever `τ ≤ t ≤ u ≤ t + δ`, for some `δ > 0`, and `x F(x) → A`, then
-  `f(t) → A` itself.
+* if `E` is complete, `t ‖f(u) - f(t)‖ ≤ M` whenever `τ ≤ t ≤ u ≤ t + δ`, for some `δ > 0`, and
+  `x F(x) → A`, then `f(t) → A` itself;
+* if `E` is complete, `∫_t^{t+δ} r ‖f(r)‖ dr ≤ M` for all `t ≥ τ`, for some `δ > 0`, and
+  `F(x) → A`, then the improper integral `∫₀^∞ f` converges to `A`.
+
+The first two theorems hold in every real normed space: in an incomplete one every Bochner integral
+is `0`, and they reduce to `A = 0`. The last two need completeness, since there `f` is not `0`.
 
 The bounds make the integrals `F(x)`, `x > 0`, absolutely convergent; in the third case because
-`f` then grows at most linearly. None of the bounds can be dropped: `f(t) = t sin t` has
+`f` then grows at most linearly, and in the fourth because the integrals of `‖f‖` over the
+intervals `[t, t + δ]` are bounded. None of the bounds can be dropped: `f(t) = t sin t` has
 `x F(x) → 0` but divergent Cesàro means, and `f(t) = cos t` has `F(x) → 0` but a divergent improper
 integral, while `f = sin` has `x F(x) → 0` and no limit.
 
@@ -49,11 +54,10 @@ bounded `f`, convergence of the Abel means to `A` gives `∫₀^∞ h(u) f(αu) 
 
 The third theorem follows from the second, applied to the difference `f(t + δ) - f(t)`: its
 Laplace integrals tend to `δ A - ∫₀^δ f` by the advance rule
-`TauCeti.integral_exp_neg_mul_smul_comp_add`, so the means `δ⁻¹ ∫_T^{T+δ} f` tend to `A`, and
-the oscillation bound puts `f(T)` within `M / T` of them. For values in a complex Banach space the
-third theorem holds verbatim for the improper Laplace transform `TauCeti.improperLaplace`, and,
-applied to the primitive `Φ(t) = ∫₀^t f`, it gives the convergence of `∫₀^∞ f` to `A` when
-`F(x) → A` and `∫_t^{t+δ} r ‖f(r)‖ dr` is bounded.
+`TauCeti.integral_exp_neg_mul_smul_comp_add_right`, so the means `δ⁻¹ ∫_T^{T+δ} f` tend to `A`,
+and the oscillation bound puts `f(T)` within `M / T` of them. The fourth theorem is the third,
+applied to the primitive `Φ(t) = ∫₀^t f`. The versions of the last two for the improper Laplace
+transform `TauCeti.improperLaplace` are in `TauCeti.Analysis.LaplaceTransform.Improper.Tauberian`.
 
 ## Main results
 
@@ -65,9 +69,10 @@ applied to the primitive `Φ(t) = ∫₀^t f`, it gives the convergence of `∫�
   theorem.
 * `TauCeti.tendsto_of_tendsto_smul_integral_exp_neg_mul_smul`: the Tauberian theorem for the
   function itself under the oscillation bound.
-* `TauCeti.tendsto_of_tendsto_smul_improperLaplace`: the same for the improper transform.
-* `TauCeti.hasImproperLaplace_zero_of_tendsto_improperLaplace_of_forall_integral_mul_norm_le`: the
-  Tauberian theorem for the primitive.
+* `tendsto_intervalIntegral_of_tendsto_integral_exp_neg_mul_smul_of_forall_integral_mul_norm_le`:
+  the Tauberian theorem for the primitive.
+* `TauCeti.integrableOn_exp_neg_mul_smul_of_forall_integral_mul_norm_le`: the absolute convergence
+  of `F(x)` for `x > 0` under the bound of the fourth theorem.
 
 The absolute convergence of `F(x)` for `x > 0` and bounded `f` is
 `TauCeti.integrableOn_exp_neg_mul_smul_of_ae_norm_le`, in
@@ -75,7 +80,9 @@ The absolute convergence of `F(x)` for `x > 0` and bounded `f` is
 primitive `Φ(t) = ∫₀^t f`, which reduces the second theorem to the first, is
 `TauCeti.integral_exp_neg_mul_smul_eq_smul_integral_primitive`, in
 `TauCeti.Analysis.LaplaceTransform.Real`. The linear growth of a function of bounded oscillation is
-`TauCeti.isBigO_id_of_forall_norm_sub_le`, in `TauCeti.Analysis.Asymptotics.BoundedOscillation`.
+`TauCeti.isBigO_id_of_forall_mul_norm_sub_le`, in `TauCeti.Analysis.Asymptotics.BoundedOscillation`,
+and the absolute convergence of `F(x)` for such a function is
+`TauCeti.integrableOn_exp_neg_mul_smul_of_isBigO_id`.
 
 ## References
 
@@ -380,29 +387,9 @@ theorem tendsto_intervalIntegral_of_tendsto_integral_exp_neg_mul_smul
 
 /-! ### A Tauberian theorem for the function itself -/
 
-omit [NormedSpace ℝ E] in
-/-- If `t ‖g(u) - g(t)‖ ≤ M` whenever `τ ≤ t ≤ u ≤ t + δ`, then `g` grows at most linearly. -/
-private theorem isBigO_id_of_forall_mul_norm_sub_le {g : ℝ → E} {δ : ℝ} (hδ : 0 < δ)
-    (hM : ∀ t ≥ τ, ∀ u ∈ Icc t (t + δ), t * ‖g u - g t‖ ≤ M) :
-    g =O[atTop] id :=
-  isBigO_id_of_forall_norm_sub_le (a := max τ 1) hδ fun t ht u hu ↦
-    (le_mul_of_one_le_left (norm_nonneg _) ((le_max_right _ _).trans ht)).trans
-      (hM t ((le_max_left _ _).trans ht) u hu)
-
-/-- A function locally integrable on `[0, ∞)` and growing at most linearly has an absolutely
-convergent Laplace integral at every real `x > 0`. -/
-private theorem integrableOn_exp_neg_mul_smul_of_isBigO_id (hf : LocallyIntegrableOn f (Ici 0))
-    (ho : f =O[atTop] id) {x : ℝ} (hx : 0 < x) :
-    IntegrableOn (fun t ↦ Real.exp (-(x * t)) • f t) (Ioi 0) := by
-  have ho' : f =O[atTop] fun t ↦ Real.exp (x / 2 * t) :=
-    ho.trans (by simpa [Function.id_def] using
-      (isLittleO_pow_exp_pos_mul_atTop 1 (half_pos hx)).isBigO)
-  simpa only [neg_mul] using
-    (integrableOn_exp_neg_smul_of_isBigO_exp hf ho' (half_lt_self hx)).mono_set Ioi_subset_Ici_self
-
 /-- If the Abel means of `f` tend to `A`, then the Laplace integrals of the difference
 `t ↦ f(t + δ) - f(t)` tend to `δ A - ∫₀^δ f` as `x → 0+`. -/
-private theorem tendsto_integral_exp_neg_mul_smul_comp_add_sub
+private theorem tendsto_integral_exp_neg_mul_smul_comp_add_right_sub
     (hf : LocallyIntegrableOn f (Ici 0)) {δ : ℝ} (hδ : 0 ≤ δ)
     (hi : ∀ x > 0, IntegrableOn (fun t ↦ Real.exp (-(x * t)) • f t) (Ioi 0))
     (hig : ∀ x > 0, IntegrableOn (fun t ↦ Real.exp (-(x * t)) • (f (t + δ) - f t)) (Ioi 0))
@@ -426,8 +413,8 @@ private theorem tendsto_integral_exp_neg_mul_smul_comp_add_sub
     ((hig x hx).add (hi x hx)).congr_fun (fun t _ ↦ by simp [smul_sub]) measurableSet_Ioi
   have hsc : x⁻¹ * (Real.exp (x * δ) - 1) * x = Real.exp (x * δ) - 1 := by field_simp
   simp_rw [smul_sub]
-  rw [integral_sub hshift (hi x hx), integral_exp_neg_mul_smul_comp_add hδ (hi x hx), smul_smul,
-    hsc, sub_smul, one_smul, smul_sub]
+  rw [integral_sub hshift (hi x hx), integral_exp_neg_mul_smul_comp_add_right hδ (hi x hx),
+    smul_smul, hsc, sub_smul, one_smul, smul_sub]
   abel
 
 /-- If `T ‖f(u) - f(T)‖ ≤ M` for `u ∈ [T, T + δ]`, then `f(T)` differs from the mean of `f` over
@@ -453,8 +440,9 @@ private theorem norm_sub_smul_intervalIntegral_le [CompleteSpace E]
         field_simp
 
 /-- **A Tauberian theorem for the function itself.** Let `f` be locally integrable on `[0, ∞)`,
-and let `t ‖f(u) - f(t)‖ ≤ M` whenever `τ ≤ t ≤ u ≤ t + δ`, for some `δ > 0`. If
-`x ∫₀^∞ e^{-xt} f(t) dt → A` as `x → 0+`, then `f(t) → A` as `t → ∞`.
+with values in a real Banach space, and let `t ‖f(u) - f(t)‖ ≤ M` whenever
+`τ ≤ t ≤ u ≤ t + δ`, for some `δ > 0`. If `x ∫₀^∞ e^{-xt} f(t) dt → A` as `x → 0+`, then
+`f(t) → A` as `t → ∞`.
 
 The bound makes `f` grow at most linearly, so the Laplace integrals converge absolutely for
 `x > 0`. -/
@@ -480,7 +468,7 @@ theorem tendsto_of_tendsto_smul_integral_exp_neg_mul_smul [CompleteSpace E]
   -- By the Hardy–Littlewood theorem for `g`, the means `δ⁻¹ ∫_T^{T+δ} f` tend to `A`.
   have hHL := tendsto_intervalIntegral_of_tendsto_integral_exp_neg_mul_smul hg
     (ae_restrict_of_forall_mem measurableSet_Ici hgM)
-    (tendsto_integral_exp_neg_mul_smul_comp_add_sub hf hδ.le hi
+    (tendsto_integral_exp_neg_mul_smul_comp_add_right_sub hf hδ.le hi
       (fun x hx ↦ integrableOn_exp_neg_mul_smul_of_ae_norm_le hg hgb hx) hA)
   have hmean : Tendsto (fun T ↦ δ⁻¹ • ∫ t in T..T + δ, f t) atTop (𝓝 A) := by
     have h := (hHL.add_const (∫ t in (0 : ℝ)..δ, f t)).const_smul δ⁻¹
@@ -503,59 +491,21 @@ theorem tendsto_of_tendsto_smul_integral_exp_neg_mul_smul [CompleteSpace E]
       (one_pos.trans_le ((le_max_right _ _).trans hT)) (hM T ((le_max_left _ _).trans hT))
   simpa using hdiff.add hmean
 
-end Real
+/-! ### A Tauberian theorem for the primitive -/
 
-/-! ### The improper transform -/
-
-section Improper
-
-open Complex
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] {f : ℝ → E}
-  {τ M : ℝ} {A : E}
-
-/-- For a function locally integrable on `[0, ∞)` and growing at most linearly, the improper Laplace
-transform at a real `x > 0` is the absolutely convergent Laplace integral. -/
-private theorem improperLaplace_ofReal_eq_integral (hf : LocallyIntegrableOn f (Ici 0))
-    (ho : f =O[atTop] id) {x : ℝ} (hx : 0 < x) :
-    improperLaplace f x = ∫ t in Ioi 0, Real.exp (-(x * t)) • f t := by
-  have hreal (t : ℝ) : cexp (-(x : ℂ) * t) • f t = Real.exp (-(x * t)) • f t := by
-    rw [← ofReal_neg, ← ofReal_mul, ← ofReal_exp, coe_smul, neg_mul]
-  have hi : IntegrableOn (fun t : ℝ ↦ cexp (-(x : ℂ) * t) • f t) (Ioi 0) := by
-    simpa only [hreal] using integrableOn_exp_neg_mul_smul_of_isBigO_id hf ho hx
-  rw [hi.hasLaplace.hasImproperLaplace.improperLaplace_eq]
-  simp_rw [hreal]
-
-/-- **A Tauberian theorem for the function itself**, for the improper Laplace transform. Let `f`
-be locally integrable on `[0, ∞)`, with values in a complex Banach space, and let
-`t ‖f(u) - f(t)‖ ≤ M` whenever `τ ≤ t ≤ u ≤ t + δ`, for some `δ > 0`. If `x F(x) → A` as real
-`x → 0+`, where `F` is the improper Laplace transform of `f`, then `f(t) → A` as `t → ∞`. -/
-theorem tendsto_of_tendsto_smul_improperLaplace (hf : LocallyIntegrableOn f (Ici 0)) {δ : ℝ}
-    (hδ : 0 < δ) (hM : ∀ t ≥ τ, ∀ u ∈ Icc t (t + δ), t * ‖f u - f t‖ ≤ M)
-    (hA : Tendsto (fun x : ℝ ↦ x • improperLaplace f x) (𝓝[>] 0) (𝓝 A)) :
-    Tendsto f atTop (𝓝 A) :=
-  tendsto_of_tendsto_smul_integral_exp_neg_mul_smul hf hδ hM
-    (hA.congr' (eventually_mem_nhdsWithin.mono fun x hx ↦ by
-      rw [improperLaplace_ofReal_eq_integral hf (isBigO_id_of_forall_mul_norm_sub_le hδ hM) hx]))
-
-omit [CompleteSpace E] in
-/-- If `∫_t^{t+δ} r ‖f(r)‖ dr ≤ M` for all `t ≥ τ`, then the primitive `Φ(t) = ∫₀^t f` satisfies
-`t ‖Φ(u) - Φ(t)‖ ≤ M` whenever `max τ 0 ≤ t ≤ u ≤ t + δ`. -/
-private theorem mul_norm_intervalIntegral_sub_le (hf : LocallyIntegrableOn f (Ici 0)) {δ t u : ℝ}
+omit [NormedSpace ℝ E] in
+/-- If `0 ≤ t ≤ u ≤ t + δ` and `∫_t^{t+δ} r ‖f(r)‖ dr ≤ M`, then `t ∫_t^u ‖f‖ ≤ M`. -/
+private theorem mul_intervalIntegral_norm_le (hf : LocallyIntegrableOn f (Ici 0)) {δ t u : ℝ}
     (ht : 0 ≤ t) (hu : u ∈ Icc t (t + δ)) (hM : ∫ r in t..t + δ, r * ‖f r‖ ≤ M) :
-    t * ‖(∫ r in (0 : ℝ)..u, f r) - ∫ r in (0 : ℝ)..t, f r‖ ≤ M := by
+    t * ∫ r in t..u, ‖f r‖ ≤ M := by
   have hfi {b c : ℝ} (hb : 0 ≤ b) (hc : 0 ≤ c) : IntervalIntegrable f volume b c :=
     hf.intervalIntegrable fun r hr ↦ (le_min hb hc).trans hr.1
   have hu0 : 0 ≤ u := ht.trans hu.1
   have hr {b c : ℝ} (hb : 0 ≤ b) (hc : 0 ≤ c) :
       IntervalIntegrable (fun r ↦ r * ‖f r‖) volume b c :=
     (hfi hb hc).norm.continuousOn_mul continuousOn_id
-  calc t * ‖(∫ r in (0 : ℝ)..u, f r) - ∫ r in (0 : ℝ)..t, f r‖ = t * ‖∫ r in t..u, f r‖ := by
-        rw [intervalIntegral.integral_interval_sub_left (hfi le_rfl hu0) (hfi le_rfl ht)]
-    _ ≤ t * ∫ r in t..u, ‖f r‖ := by
-        gcongr
-        exact intervalIntegral.norm_integral_le_integral_norm hu.1
-    _ = ∫ r in t..u, t * ‖f r‖ := (intervalIntegral.integral_const_mul _ _).symm
+  calc t * ∫ r in t..u, ‖f r‖ = ∫ r in t..u, t * ‖f r‖ :=
+        (intervalIntegral.integral_const_mul _ _).symm
     _ ≤ ∫ r in t..u, r * ‖f r‖ :=
         intervalIntegral.integral_mono_on hu.1 ((hfi ht hu0).norm.const_mul t) (hr ht hu0)
           fun r hr ↦ mul_le_mul_of_nonneg_right hr.1 (norm_nonneg _)
@@ -566,38 +516,55 @@ private theorem mul_norm_intervalIntegral_sub_le (hf : LocallyIntegrableOn f (Ic
           (hr ht (by linarith [hu.1, hu.2]))
     _ ≤ M := hM
 
-/-- **The Tauberian theorem for the primitive.** Let `f` be locally integrable on `[0, ∞)`, with
-values in a complex Banach space, and let `∫_t^{t+δ} r ‖f(r)‖ dr ≤ M` for all `t ≥ τ`, for some
-`δ > 0`. If `F(x) → A` as real `x → 0+`, where `F` is the improper Laplace transform of `f`, then
-the improper integral `∫₀^∞ f` converges to `A`. -/
-theorem hasImproperLaplace_zero_of_tendsto_improperLaplace_of_forall_integral_mul_norm_le
+/-- If `0 ≤ t ≤ u ≤ t + δ` and `∫_t^{t+δ} r ‖f(r)‖ dr ≤ M`, then the primitive `Φ(t) = ∫₀^t f`
+satisfies `t ‖Φ(u) - Φ(t)‖ ≤ M`. -/
+private theorem mul_norm_intervalIntegral_sub_le (hf : LocallyIntegrableOn f (Ici 0)) {δ t u : ℝ}
+    (ht : 0 ≤ t) (hu : u ∈ Icc t (t + δ)) (hM : ∫ r in t..t + δ, r * ‖f r‖ ≤ M) :
+    t * ‖(∫ r in (0 : ℝ)..u, f r) - ∫ r in (0 : ℝ)..t, f r‖ ≤ M := by
+  have hfi {b c : ℝ} (hb : 0 ≤ b) (hc : 0 ≤ c) : IntervalIntegrable f volume b c :=
+    hf.intervalIntegrable fun r hr ↦ (le_min hb hc).trans hr.1
+  rw [intervalIntegral.integral_interval_sub_left (hfi le_rfl (ht.trans hu.1)) (hfi le_rfl ht)]
+  exact (mul_le_mul_of_nonneg_left (intervalIntegral.norm_integral_le_integral_norm hu.1) ht).trans
+    (mul_intervalIntegral_norm_le hf ht hu hM)
+
+/-- If `f` is locally integrable on `[0, ∞)` and `∫_t^{t+δ} r ‖f(r)‖ dr ≤ M` for all `t ≥ τ`, for
+some `δ > 0`, then the Laplace integral of `f` converges absolutely at every real `x > 0`. -/
+theorem integrableOn_exp_neg_mul_smul_of_forall_integral_mul_norm_le
     (hf : LocallyIntegrableOn f (Ici 0)) {δ : ℝ} (hδ : 0 < δ)
+    (hM : ∀ t ≥ τ, ∫ r in t..t + δ, r * ‖f r‖ ≤ M) {x : ℝ} (hx : 0 < x) :
+    IntegrableOn (fun t ↦ Real.exp (-(x * t)) • f t) (Ioi 0) := by
+  refine integrableOn_exp_neg_mul_smul_of_forall_integral_norm_le hf hδ (a := max τ 1) (M := M)
+    (fun t ht ↦ ?_) hx
+  -- For `t ≥ 1`, `∫_t^{t+δ} ‖f‖ ≤ t ∫_t^{t+δ} ‖f‖ ≤ M`.
+  have ht1 : 1 ≤ t := (le_max_right _ _).trans ht
+  exact (le_mul_of_one_le_left (intervalIntegral.integral_nonneg (by linarith)
+    fun _ _ ↦ norm_nonneg _) ht1).trans (mul_intervalIntegral_norm_le hf (by linarith)
+      ⟨by linarith, le_rfl⟩ (hM t ((le_max_left _ _).trans ht)))
+
+/-- **The Tauberian theorem for the primitive.** Let `f` be locally integrable on `[0, ∞)`, with
+values in a real Banach space, and let `∫_t^{t+δ} r ‖f(r)‖ dr ≤ M` for all `t ≥ τ`, for some
+`δ > 0`. If `∫₀^∞ e^{-xt} f(t) dt → A` as `x → 0+`, then the improper integral `∫₀^∞ f` converges
+to `A`.
+
+The primitive `Φ(t) = ∫₀^t f` satisfies the oscillation bound of
+`TauCeti.tendsto_of_tendsto_smul_integral_exp_neg_mul_smul`, and the Laplace integral of `f` at
+`x > 0` is `x` times that of `Φ`. -/
+theorem
+    tendsto_intervalIntegral_of_tendsto_integral_exp_neg_mul_smul_of_forall_integral_mul_norm_le
+    [CompleteSpace E] (hf : LocallyIntegrableOn f (Ici 0)) {δ : ℝ} (hδ : 0 < δ)
     (hM : ∀ t ≥ τ, ∫ r in t..t + δ, r * ‖f r‖ ≤ M)
-    (hA : Tendsto (fun x : ℝ ↦ improperLaplace f x) (𝓝[>] 0) (𝓝 A)) :
-    HasImproperLaplace f 0 A := by
-  -- The primitive `Φ(t) = ∫₀^t f` satisfies the oscillation bound, so it grows at most linearly.
-  set Φ : ℝ → E := fun t ↦ ∫ r in (0 : ℝ)..t, f r
-  have hΦ : LocallyIntegrableOn Φ (Ici 0) :=
+    (hA : Tendsto (fun x : ℝ ↦ ∫ t in Ioi 0, Real.exp (-(x * t)) • f t) (𝓝[>] 0) (𝓝 A)) :
+    Tendsto (fun T ↦ ∫ t in (0 : ℝ)..T, f t) atTop (𝓝 A) := by
+  have hΦ : LocallyIntegrableOn (fun t ↦ ∫ r in (0 : ℝ)..t, f r) (Ici 0) :=
     (hf.continuousOn_primitive_of_ordConnected ordConnected_Ici 0).locallyIntegrableOn
       measurableSet_Ici
-  have hΦM : ∀ t ≥ max τ 0, ∀ u ∈ Icc t (t + δ), t * ‖Φ u - Φ t‖ ≤ M := fun t ht u hu ↦
-    mul_norm_intervalIntegral_sub_le hf ((le_max_right _ _).trans ht) hu
-      (hM t ((le_max_left _ _).trans ht))
-  have ho := isBigO_id_of_forall_mul_norm_sub_le hδ hΦM
-  -- `F(x) = x 𝓛Φ(x)` for `x > 0`.
-  have hF : ∀ x : ℝ, 0 < x → improperLaplace f x = x • improperLaplace Φ x := by
-    intro x hx
-    have hox : Φ =O[atTop] fun t ↦ Real.exp (x / 2 * t) :=
-      ho.trans (by simpa [Function.id_def] using
-        (isLittleO_pow_exp_pos_mul_atTop 1 (half_pos hx)).isBigO)
-    obtain ⟨G, hG, hFG⟩ := hf.exists_hasLaplace_primitive_of_isBigO (s₀ := 0) (s := x)
-      (by simpa [Φ] using hox) (by simpa using half_lt_self hx)
-    simp only [neg_zero, zero_mul, Complex.exp_zero, one_smul, sub_zero] at hG hFG
-    rw [hFG.improperLaplace_eq, hG.hasImproperLaplace.improperLaplace_eq, coe_smul]
-  have hlim := tendsto_of_tendsto_smul_improperLaplace hΦ hδ hΦM
-    (hA.congr' (eventually_mem_nhdsWithin.mono hF))
-  exact ⟨hf, by simpa using hlim⟩
+  refine tendsto_of_tendsto_smul_integral_exp_neg_mul_smul hΦ hδ (τ := max τ 0)
+    (fun t ht u hu ↦ mul_norm_intervalIntegral_sub_le hf ((le_max_right _ _).trans ht) hu
+      (hM t ((le_max_left _ _).trans ht)))
+    (hA.congr' (eventually_mem_nhdsWithin.mono fun x hx ↦
+      integral_exp_neg_mul_smul_eq_smul_integral_primitive hx
+        (integrableOn_exp_neg_mul_smul_of_forall_integral_mul_norm_le hf hδ hM hx)))
 
-end Improper
+end Real
 
 end TauCeti
