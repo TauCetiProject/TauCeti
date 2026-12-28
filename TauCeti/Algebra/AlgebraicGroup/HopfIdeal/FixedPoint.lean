@@ -30,7 +30,8 @@ For a monoid action `ρ : Θ →* CategoryTheory.End H`, the underlying ideal of
 (`CommHopfAlgCat.fixedPointHopfIdeal_toIdeal_eq_fixedPointIdeal`); a group action
 `ρ : Θ →* CategoryTheory.Aut H` factors through `CategoryTheory.Aut.toEnd`. Combining with
 `MulSemiringAction.smooth_quotient_fixedPointIdeal` yields **Edixhoven's tame fixed-point theorem**
-(`CommHopfAlgCat.smooth_quotient_fixedPointHopfIdeal`,
+(`CommHopfAlgCat.formallySmooth_quotient_fixedPointHopfIdeal`,
+`CommHopfAlgCat.smooth_quotient_fixedPointHopfIdeal`,
 `FiniteTypeCommHopfAlgCat.smooth_quotient_fixedPointHopfIdeal`,
 `FiniteTypeCommHopfAlgCat.exists_smooth_fixedPoints`). The sharpness example `(𝔾ₘ)^{-1} ≃ μ₂` lives
 in `TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Inversion`.
@@ -43,6 +44,7 @@ differential of every `f i` (`HopfIdeal.mem_lieSubalgebra_fixedPoint_iff`).
 * `TauCeti.CommHopfAlgCat.fixedPointHopfIdeal`, `TauCeti.CommHopfAlgCat.liftFixedPoint`, and
   `TauCeti.FiniteTypeCommHopfAlgCat.fixedPointHopfIdeal`: bundled fixed-point Hopf ideals.
 * `CommHopfAlgCat.fixedPointHopfIdeal_toIdeal_eq_fixedPointIdeal`,
+  `CommHopfAlgCat.formallySmooth_quotient_fixedPointHopfIdeal`,
   `CommHopfAlgCat.smooth_quotient_fixedPointHopfIdeal`, and
   `TauCeti.FiniteTypeCommHopfAlgCat.exists_smooth_fixedPoints`: Edixhoven's smoothness theorem.
 
@@ -186,6 +188,30 @@ theorem fixedPointHopfIdeal_toIdeal_eq_fixedPointIdeal {Θ : Type w} [Monoid Θ]
   refine iSup_congr fun θ ↦ (HopfIdeal.equalizerIdeal_eq_span _ _).trans ?_
   simp only [H.smul_mulSemiringActionOfEnd ρ, BialgHom.id_apply]
 
+/-- The version of `fixedPointHopfIdeal_toIdeal_eq_fixedPointIdeal` for an action by
+automorphisms. -/
+private theorem fixedPointHopfIdeal_aut_toIdeal_eq_fixedPointIdeal {Θ : Type w} [Group Θ]
+    (ρ : Θ →* CategoryTheory.Aut H) :
+    letI := H.mulSemiringActionOfEnd (CategoryTheory.Aut.toEnd.comp ρ)
+    (TauCeti.CommHopfAlgCat.fixedPointHopfIdeal fun θ : Θ ↦ (ρ θ).asIso.hom).toIdeal =
+      MulSemiringAction.fixedPointIdeal Θ H := by
+  simpa using H.fixedPointHopfIdeal_toIdeal_eq_fixedPointIdeal (CategoryTheory.Aut.toEnd.comp ρ)
+
+/-- **Edixhoven's tame fixed-point theorem, formally smooth case.** If a group `Θ` acts by
+Hopf-algebra automorphisms on a formally smooth `H : CommHopfAlgCat R` and `(Nat.card Θ : R)` is
+invertible in `R`, then `H.quotient (fixedPointHopfIdeal ...)` is formally smooth over `R`. -/
+theorem formallySmooth_quotient_fixedPointHopfIdeal [Algebra.FormallySmooth R H] {Θ : Type w}
+    [Group Θ] (ρ : Θ →* CategoryTheory.Aut H) (hΘ : IsUnit (Nat.card Θ : R)) :
+    Algebra.FormallySmooth R
+      (H.quotient
+        (TauCeti.CommHopfAlgCat.fixedPointHopfIdeal fun θ : Θ ↦ (ρ θ).asIso.hom)) := by
+  let _ := H.mulSemiringActionOfEnd (CategoryTheory.Aut.toEnd.comp ρ)
+  have _ := H.smulCommClass_mulSemiringActionOfEnd (CategoryTheory.Aut.toEnd.comp ρ)
+  have _ : Algebra.FormallySmooth R (H ⧸ MulSemiringAction.fixedPointIdeal Θ H) :=
+    MulSemiringAction.formallySmooth_quotient_fixedPointIdeal hΘ
+  exact Algebra.FormallySmooth.of_equiv
+    (Ideal.quotientEquivAlgOfEq R (H.fixedPointHopfIdeal_aut_toIdeal_eq_fixedPointIdeal ρ).symm)
+
 /-- **Edixhoven's tame fixed-point theorem for commutative Hopf algebras.** If a group `Θ` acts by
 Hopf-algebra automorphisms on a smooth `H : CommHopfAlgCat R` and `(Nat.card Θ : R)` is invertible
 in `R`, then `H.quotient (fixedPointHopfIdeal ...)` is smooth over `R`. -/
@@ -196,15 +222,12 @@ theorem smooth_quotient_fixedPointHopfIdeal {Θ : Type w} [Group Θ]
       (H.quotient
         (TauCeti.CommHopfAlgCat.fixedPointHopfIdeal fun θ : Θ ↦ (ρ θ).asIso.hom)) := by
   rw [smoothCommHopfAlgProperty_iff] at hH ⊢
-  let ρEnd : Θ →* CategoryTheory.End H := CategoryTheory.Aut.toEnd.comp ρ
-  let _ : MulSemiringAction Θ H := H.mulSemiringActionOfEnd ρEnd
-  have _ : SMulCommClass Θ R H := H.smulCommClass_mulSemiringActionOfEnd ρEnd
-  have hEq : (TauCeti.CommHopfAlgCat.fixedPointHopfIdeal fun θ : Θ ↦ (ρ θ).asIso.hom).toIdeal =
-      MulSemiringAction.fixedPointIdeal Θ H := by
-    simpa [ρEnd] using H.fixedPointHopfIdeal_toIdeal_eq_fixedPointIdeal ρEnd
+  let _ := H.mulSemiringActionOfEnd (CategoryTheory.Aut.toEnd.comp ρ)
+  have _ := H.smulCommClass_mulSemiringActionOfEnd (CategoryTheory.Aut.toEnd.comp ρ)
   have _ : Algebra.Smooth R (H ⧸ MulSemiringAction.fixedPointIdeal Θ H) :=
     MulSemiringAction.smooth_quotient_fixedPointIdeal hΘ
-  exact Algebra.Smooth.of_equiv (Ideal.quotientEquivAlgOfEq R hEq.symm)
+  exact Algebra.Smooth.of_equiv
+    (Ideal.quotientEquivAlgOfEq R (H.fixedPointHopfIdeal_aut_toIdeal_eq_fixedPointIdeal ρ).symm)
 
 end CommHopfAlgCat
 

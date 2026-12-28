@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Invariant.Defs
 public import TauCeti.RingTheory.Invariant.Coinvariant
 import Mathlib.RingTheory.Flat.Tensor
+import Mathlib.RingTheory.Nakayama
 import TauCeti.RingTheory.Invariant.Basic
 import TauCeti.SetTheory.Cardinal.Finite
 
