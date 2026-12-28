@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.ModelTransport.Homeomorph
+public import TauCeti.Geometry.Manifold.ModelTransport.Diffeomorph
 public import TauCeti.Geometry.Manifold.Translation.ParallelVectorField
 import TauCeti.Geometry.Manifold.Flow.Related
 
@@ -26,8 +26,6 @@ surface and `A` a rotation, this is the action of rotations on translation surfa
   translation atlas with a continuous linear equivalence is a translation atlas.
 * `ContinuousLinearEquiv.transHomeomorph_mem_maximalAtlas_translationGroupoid`: the same for the
   charts of the maximal atlas.
-* `ContinuousLinearEquiv.hasMFDerivAt_id_chartedSpaceComp`: the identity of `M`, from the first
-  atlas to the second, has the derivative `A`.
 * `ContinuousLinearEquiv.mem_flowDomain_parallelVectorField_chartedSpaceComp_iff`,
   `ContinuousLinearEquiv.flowOf_parallelVectorField_chartedSpaceComp`: the flow of `A w` for the new
   atlas is the flow of `w`.
@@ -98,37 +96,6 @@ theorem isMIntegralCurveOn_parallelVectorField_chartedSpaceComp_iff {γ : ℝ �
     simpa [Function.comp_def, Homeomorph.chartAt_chartedSpaceComp] using this
   · have := (A : E →L[ℝ] E').hasFDerivAt.comp_hasDerivWithinAt t h
     simpa [Function.comp_def, Homeomorph.chartAt_chartedSpaceComp] using this
-
-section Derivative
-
-variable (x : M)
-
-/-- The derivative of the identity of `M`, from the original atlas to the atlas composed with `A`,
-is `A`. -/
-theorem hasMFDerivAt_id_chartedSpaceComp :
-    letI := A.toHomeomorph.chartedSpaceComp M
-    HasMFDerivAt 𝓘(ℝ, E) 𝓘(ℝ, E') (id : M → M) x (A : E →L[ℝ] E') := by
-  let := A.toHomeomorph.chartedSpaceComp M
-  refine ⟨continuousAt_id, ?_⟩
-  simp only [mfld_simps, hasFDerivWithinAt_univ]
-  refine A.hasFDerivAt.congr_of_eventuallyEq ?_
-  filter_upwards [chart_target_mem_nhds E x] with z hz
-  simp [Homeomorph.chartAt_chartedSpaceComp, hz]
-
-/-- The derivative of the identity of `M`, from the atlas composed with `A` to the original atlas,
-is the inverse of `A`. -/
-theorem hasMFDerivAt_id_chartedSpaceComp_symm :
-    letI := A.toHomeomorph.chartedSpaceComp M
-    HasMFDerivAt 𝓘(ℝ, E') 𝓘(ℝ, E) (id : M → M) x (A.symm : E' →L[ℝ] E) := by
-  let := A.toHomeomorph.chartedSpaceComp M
-  refine ⟨continuousAt_id, ?_⟩
-  simp only [mfld_simps, hasFDerivWithinAt_univ]
-  refine A.symm.hasFDerivAt.congr_of_eventuallyEq ?_
-  filter_upwards [chart_target_mem_nhds E' x] with z hz
-  rw [Homeomorph.chartAt_chartedSpaceComp] at hz
-  simp_all [Homeomorph.chartAt_chartedSpaceComp]
-
-end Derivative
 
 section Flow
 
