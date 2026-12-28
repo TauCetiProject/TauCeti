@@ -16,7 +16,6 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
 import TauCeti.Geometry.Diffeomorphism.Action
 import TauCeti.Geometry.Manifold.VectorBundle.Section.IsometricAction
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import TauCeti.RepresentationTheory.Compact.Averaging
 import TauCeti.RepresentationTheory.Continuous.Average
 
 /-!
@@ -39,12 +38,13 @@ The conjugates `g · T = τ g ∘ T ∘ σ g⁻¹` of an operator `T` in `𝒫^m
 Since the kernel of the symbol consists of the compact operators, the symbol of `T` is invariant
 under `g` exactly when `g · T - T` is compact.
 
-Let now `G` be a compact Lie group and `M` have positive dimension. The Haar average
-`∫ g · T dν(g)`, a Bochner integral of operators, lies in `𝒫^m_s`, and its symbol is the average of
-the symbol of `T`. The symbol of `T` is invariant exactly when the average differs from `T` by a
-compact operator. Averaging an operator with a given invariant symbol shows that the symbols of the
-operators in `𝒫^m_s` which commute with `G` are exactly the invariant continuous homogeneous
-symbols: the symbol sequence of `𝒫^m_s` remains exact on the right after passing to invariants.
+An average `∫ g · T dμ(g)`, a Bochner integral of operators, lies in `𝒫^m_s`, and its symbol is the
+average of the symbol of `T` whenever `g ↦ g · T` is integrable. This is the case for every finite
+measure on a compact Lie group `G` when `M` has positive dimension. The symbol of `T` is then
+invariant exactly when the Haar average differs from `T` by a compact operator. Averaging an
+operator with a given invariant symbol shows that the symbols of the operators in `𝒫^m_s` which
+commute with `G` are exactly the invariant continuous homogeneous symbols: the symbol sequence of
+`𝒫^m_s` remains exact on the right after passing to invariants.
 
 For strongly continuous representations the Bochner integral is
 `ContRepresentation.averageOperator`, by `ContRepresentation.averageOperator_eq_integral_linHom`.
@@ -59,7 +59,9 @@ For strongly continuous representations the Bochner integral is
   `g · T - T` is compact.
 * `TauCeti.integral_linHom_comp_sectionChartSobolevRepresentation`: averages against a
   left-invariant measure commute with `G`.
-* `TauCeti.sectionClassicalClosurePrincipalSymbol_apply_eq_integral`: the symbol of the average.
+* `TauCeti.sectionClassicalClosurePrincipalSymbol_apply_eq_integral_of_integrable`,
+  `TauCeti.sectionClassicalClosurePrincipalSymbol_apply_eq_integral`: the symbol of an average, for
+  an integrable family of conjugates and for a finite measure on a compact Lie group.
 * `TauCeti.isCompactOperator_integral_linHom_sub_iff`: averaging changes `T` by a compact operator
   exactly when the symbol of `T` is invariant.
 * `TauCeti.exists_comp_eq_and_sectionClassicalClosurePrincipalSymbol_eq_iff`: the symbols of the
@@ -267,6 +269,41 @@ theorem apply_sectionClassicalClosurePrincipalSymbol_eq_of_comp_eq {g : G}
     comp_inv_self, ContinuousLinearMap.comp_id, sub_self]
   exact isCompactOperator_zero
 
+/-- **The principal symbol of an average.** Let `T` lie in the closure of the operators of order
+`m`, let `μ` be a measure on `G` for which the conjugates `τ g ∘ T ∘ σ g⁻¹` are integrable, and let
+`A = ∫ τ g ∘ T ∘ σ g⁻¹ dμ(g)`, which also lies in the closure
+(`TauCeti.integral_linHom_mem_sectionClassicalPseudodifferentialOperatorClosure`). Then the symbol
+of `A` is the average of that of `T`:
+`σ(A)(x, ξ) v = ∫ Ψ_g(x) (σ(T)(g⁻¹x, ξ ∘ dg) (Φ_g(x)⁻¹ v)) dμ(g)`. -/
+theorem sectionClassicalClosurePrincipalSymbol_apply_eq_integral_of_integrable [MeasurableSpace G]
+    {μ : Measure G}
+    {T A : sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ
+        m s hq}
+    (hT : Integrable (fun g ↦ linHom (sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s)
+        (sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q) g T.val) μ)
+    (hA : A.val = ∫ g, linHom (sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s)
+        (sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q) g T.val ∂μ)
+    (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (v : E x) :
+    (sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s
+        hq A).val x ξ v =
+      ∫ g, Ψ g x ((sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ
+        hχφ m s hq T).val (g⁻¹ • x)
+        (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n)
+          (g • · : M → M) (g⁻¹ • x)))
+        ((Φ.linearIsometryEquiv g x).symm v)) ∂μ := by
+  have : FiniteDimensional ℂ (F x) := VectorBundle.finiteDimensional ℂ W F x
+  have : CompleteSpace (F x) := FiniteDimensional.completeSpace ℂ (F x)
+  simp only [apply_sectionClassicalClosurePrincipalSymbol_eq_linHom hψ hρψ hφ hχφ hσΦ hτΨ hσ hτ hq,
+    IsometricBundleAction.apply_linearIsometryEquiv_symm_apply]
+  -- The value of the symbol at `(x, ξ)` and `v` is a continuous linear map on the closure.
+  rw [show A = ⟨_, integral_linHom_mem_sectionClassicalPseudodifferentialOperatorClosure hψ hρψ hφ
+    hχφ hσΦ hτΨ hσ hτ hq μ T.property⟩ from Subtype.ext hA]
+  exact apply_integral_of_isClosed (LinearMap.isClosed_rangeClosure _) hT
+    _ ⟨LinearMap.applyₗ v ∘ₗ LinearMap.proj ξ ∘ₗ LinearMap.proj x ∘ₗ Submodule.subtype _ ∘ₗ
+      sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq,
+      continuous_apply_sectionClassicalClosurePrincipalSymbol _ _ _ _ _ _ _ _ _ _ _ _ hψ hρψ hφ hχφ
+        m s hq x ξ (LinearMap.applyₗ v)⟩
+
 end ConstSMul
 
 omit [CompactSpace M] [MulAction G M] in
@@ -316,18 +353,18 @@ private theorem continuous_linHom_apply
 
 variable [MeasurableSpace G] [BorelSpace G]
 
-/-- **The principal symbol of the Haar average.** Let a compact Lie group `G` act smoothly on a
-compact manifold `M` of positive dimension, and by smooth isometric actions on `E` and `F`. Let `T`
-lie in the closure of the operators of order `m`, and let `A = ∫ τ g ∘ T ∘ σ g⁻¹ dν(g)` be its Haar
-average, which also lies in it
-(`TauCeti.integral_linHom_mem_sectionClassicalPseudodifferentialOperatorClosure`). Then the symbol
-of `A` is the average of that of `T`:
-`σ(A)(x, ξ) v = ∫ Ψ_g(x) (σ(T)(g⁻¹x, ξ ∘ dg) (Φ_g(x)⁻¹ v)) dν(g)`. -/
-theorem sectionClassicalClosurePrincipalSymbol_apply_eq_integral
+omit [IsTopologicalGroup G] in
+/-- **The principal symbol of an average over a compact Lie group.** Let a compact Lie group `G` act
+smoothly on a compact manifold `M` of positive dimension, and by smooth isometric actions on `E` and
+`F`. Let `T` lie in the closure of the operators of order `m`, and let
+`A = ∫ τ g ∘ T ∘ σ g⁻¹ dμ(g)` be its average against a finite measure `μ`, such as the normalized
+Haar measure. Then the symbol of `A` is the average of that of `T`:
+`σ(A)(x, ξ) v = ∫ Ψ_g(x) (σ(T)(g⁻¹x, ξ ∘ dg) (Φ_g(x)⁻¹ v)) dμ(g)`. -/
+theorem sectionClassicalClosurePrincipalSymbol_apply_eq_integral {μ : Measure G} [IsFiniteMeasure μ]
     {T A : sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ
         m s hq}
     (hA : A.val = ∫ g, linHom (sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s)
-        (sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q) g T.val ∂haarProb G)
+        (sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q) g T.val ∂μ)
     (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (v : E x) :
     (sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s
         hq A).val x ξ v =
@@ -335,21 +372,12 @@ theorem sectionClassicalClosurePrincipalSymbol_apply_eq_integral
         hχφ m s hq T).val (g⁻¹ • x)
         (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n)
           (g • · : M → M) (g⁻¹ • x)))
-        ((Φ.linearIsometryEquiv g x).symm v)) ∂haarProb G := by
+        ((Φ.linearIsometryEquiv g x).symm v)) ∂μ := by
   have : ContMDiffConstSMul 𝓘(ℝ, CoordinateSpace n) ∞ G M := ContMDiffSMul.contMDiffConstSMul IG
-  have : FiniteDimensional ℂ (F x) := VectorBundle.finiteDimensional ℂ W F x
-  have : CompleteSpace (F x) := FiniteDimensional.completeSpace ℂ (F x)
-  simp only [apply_sectionClassicalClosurePrincipalSymbol_eq_linHom hψ hρψ hφ hχφ hσΦ hτΨ hσ hτ hq,
-    IsometricBundleAction.apply_linearIsometryEquiv_symm_apply]
-  -- The value of the symbol at `(x, ξ)` and `v` is a continuous linear map on the closure.
-  rw [show A = ⟨_, integral_linHom_mem_sectionClassicalPseudodifferentialOperatorClosure hψ hρψ hφ
-    hχφ hσΦ hτΨ hσ hτ hq (haarProb G) T.property⟩ from Subtype.ext hA]
-  exact apply_integral_of_isClosed (LinearMap.isClosed_rangeClosure _)
-    (integrable_continuousMap G ⟨_, continuous_linHom_apply hψ hρψ hφ hχφ hσΦ hτΨ hσ hτ hq hΦ hΨ T⟩)
-    _ ⟨LinearMap.applyₗ v ∘ₗ LinearMap.proj ξ ∘ₗ LinearMap.proj x ∘ₗ Submodule.subtype _ ∘ₗ
-      sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq,
-      continuous_apply_sectionClassicalClosurePrincipalSymbol _ _ _ _ _ _ _ _ _ _ _ _ hψ hρψ hφ hχφ
-        m s hq x ξ (LinearMap.applyₗ v)⟩
+  have hT := (continuous_linHom_apply hψ hρψ hφ hχφ hσΦ hτΨ hσ hτ hq hΦ hΨ T).continuousOn
+    |>.integrableOn_compact' (μ := μ) isCompact_univ MeasurableSet.univ
+  exact sectionClassicalClosurePrincipalSymbol_apply_eq_integral_of_integrable hψ hρψ hφ hχφ hσΦ hτΨ
+    hσ hτ hq (integrableOn_univ.1 hT) hA x ξ v
 
 /-- **Averaging and invariant symbols.** For smooth isometric actions of a compact Lie group `G`
 as in `TauCeti.sectionClassicalClosurePrincipalSymbol_apply_eq_integral`, the Haar average of an
