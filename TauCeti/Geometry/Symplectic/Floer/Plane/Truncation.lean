@@ -87,21 +87,6 @@ private theorem bounds_mono {E F : Type*} [NormedAddCommGroup E] [NormedSpace �
 
 variable [FiniteDimensional ℝ V]
 
-/-- The zeroth-order term of the Floer operator in the orthonormal frame of the cylindrical weight
-is as regular as the unweighted one. -/
-private theorem contDiff_uncurry_floerConformalZerothOrder_cylindricalWeight (ω : SymplecticForm V)
-    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} (hJ : ContDiff ℝ 2 (uncurry J))
-    (hKs : ContDiff ℝ 3 (uncurry Ks)) (hKt : ContDiff ℝ 3 (uncurry Kt)) :
-    ContDiff ℝ 2 (uncurry (ω.floerConformalZerothOrder cylindricalWeight J Ks Kt)) := by
-  have hw : ContDiff ℝ 2 fun z : ℝ × ℝ ↦ (√(cylindricalWeight z))⁻¹ := by
-    simp only [← Real.sqrt_inv, inv_cylindricalWeight]
-    exact (contDiff_const.add (Complex.equivRealProdCLM.symm.contDiff.norm_sq ℝ)).sqrt
-      fun z ↦ by positivity
-  convert (hw.comp contDiff_fst).smul (ω.contDiff_uncurry_floerZerothOrder hJ
-    (hKs.of_le (by norm_num)) (hKt.of_le (by norm_num))) using 1
-  funext q
-  simp only [uncurry_def, floerConformalZerothOrder_def, Pi.smul_apply', comp_apply]
-
 variable {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : ℝ → V → ℝ} {T₀ : ℝ} {J : ℝ × ℝ → V → V →L[ℝ] V}
   {Je : ℝ → V → V →L[ℝ] V} {B : Set V} {χ : V → ℝ}
 
@@ -220,8 +205,8 @@ theorem exists_planeData_eventually_nhdsSet_eq_and_bounds (ω : SymplecticForm V
   have hK' (v : ℂ) (h : ContDiff ℝ 3
       (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v)) :
       ContDiff ℝ 3 (uncurry (Kv v)) := ((hχ 3).comp contDiff_snd).mul h
-  have hG := ω.contDiff_uncurry_floerConformalZerothOrder_cylindricalWeight hJ' (hK' 1 hKs)
-    (hK' Complex.I hKt)
+  have hG := ω.contDiff_uncurry_floerConformalZerothOrder contDiff_cylindricalWeight
+    (fun z ↦ isWeight_cylindricalWeight.pos z (mem_univ z)) hJ' (hK' 1 hKs) (hK' Complex.I hKt)
   set G := ω.floerConformalZerothOrder cylindricalWeight J' (Kv 1) (Kv Complex.I)
   have hG0 (z : ℝ × ℝ) (y : V) (hy : y ∉ tsupport χ) : G z y = 0 := by
     have hX (v : ℂ) : ω.hamiltonianVectorField (Kv v z) y = 0 :=

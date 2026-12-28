@@ -42,8 +42,10 @@ zeroth-order coefficient `ρ^(-1/2) G` (`TauCeti.SymplecticForm.floerConformalZe
 Sard–Smale theorems are applied for Floer solutions on surfaces with cylindrical ends.
 
 * **The zeroth-order term.** In the orthonormal frame it is `ρ^(-1/2) G`
-  (`TauCeti.SymplecticForm.floerConformalZerothOrder`), and like `G` it is affine in the
-  perturbation `K_s`: a variation `δK` changes it by `-ρ^(-1/2) X_{δK}`
+  (`TauCeti.SymplecticForm.floerConformalZerothOrder`). It is as regular as `G` where `ρ` is
+  positive and equally regular
+  (`TauCeti.SymplecticForm.contDiffOn_uncurry_floerConformalZerothOrder`), and like `G` it is
+  affine in the perturbation `K_s`: a variation `δK` changes it by `-ρ^(-1/2) X_{δK}`
   (`TauCeti.SymplecticForm.floerConformalZerothOrder_add_apply`,
   `TauCeti.SymplecticForm.floerConformalZerothOrder_add_sum_mul`).
 * **The section.** It is defined on any space `X` of `Lᵖ(μ)` jets whose values have continuous
@@ -189,6 +191,34 @@ theorem continuousOn_floerConformalZerothOrder (ω : SymplecticForm V) {U : Set 
     ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ Set.univ) := by
   exact ((continuousOn_inv_sqrt_fst hρc hρ).smul hG).congr fun q _ ↦
     ω.floerConformalZerothOrder_def ρ J Ks Kt q.1 q.2
+
+/-- On an open set `U` on which the weight `ρ` is positive and of class `Cⁿ`, the zeroth-order term
+`ρ^(-1/2) G` in the orthonormal frame is of class `Cⁿ` in `(z, y)` on `U × V` for structures `J` of
+class `Cⁿ` and Hamiltonians `K_s`, `K_t` of class `Cⁿ⁺¹`. -/
+theorem contDiffOn_uncurry_floerConformalZerothOrder (ω : SymplecticForm V) {U : Set (ℝ × ℝ)}
+    (hU : IsOpen U) {ρ : ℝ × ℝ → ℝ} {n : WithTop ℕ∞} (hρc : ContDiffOn ℝ n ρ U)
+    (hρ : ∀ z ∈ U, 0 < ρ z) {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
+    (hJ : ContDiffOn ℝ n (uncurry J) (U ×ˢ Set.univ))
+    (hKs : ContDiffOn ℝ (n + 1) (uncurry Ks) (U ×ˢ Set.univ))
+    (hKt : ContDiffOn ℝ (n + 1) (uncurry Kt) (U ×ˢ Set.univ)) :
+    ContDiffOn ℝ n (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ Set.univ) := by
+  have hr : ContDiffOn ℝ n (fun z ↦ (√(ρ z))⁻¹) U :=
+    (hρc.sqrt fun z hz ↦ (hρ z hz).ne').inv fun z hz ↦ (Real.sqrt_pos.2 (hρ z hz)).ne'
+  exact ((hr.comp contDiffOn_fst fun _ (hq : _ ∈ U ×ˢ Set.univ) ↦ hq.1).smul
+    (ω.contDiffOn_uncurry_floerZerothOrder hU hJ hKs hKt)).congr fun q _ ↦
+      ω.floerConformalZerothOrder_def ρ J Ks Kt q.1 q.2
+
+/-- For a positive weight `ρ` of class `Cⁿ` on the whole plane, the zeroth-order term `ρ^(-1/2) G`
+in the orthonormal frame is of class `Cⁿ` in `(z, y)` for structures `J` of class `Cⁿ` and
+Hamiltonians `K_s`, `K_t` of class `Cⁿ⁺¹`. -/
+theorem contDiff_uncurry_floerConformalZerothOrder (ω : SymplecticForm V) {ρ : ℝ × ℝ → ℝ}
+    {n : WithTop ℕ∞} (hρc : ContDiff ℝ n ρ) (hρ : ∀ z, 0 < ρ z) {J : ℝ × ℝ → V → V →L[ℝ] V}
+    {Ks Kt : ℝ × ℝ → V → ℝ} (hJ : ContDiff ℝ n (uncurry J))
+    (hKs : ContDiff ℝ (n + 1) (uncurry Ks)) (hKt : ContDiff ℝ (n + 1) (uncurry Kt)) :
+    ContDiff ℝ n (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) := by
+  have h := ω.contDiffOn_uncurry_floerConformalZerothOrder isOpen_univ hρc.contDiffOn
+    (fun z _ ↦ hρ z) hJ.contDiffOn hKs.contDiffOn hKt.contDiffOn
+  rwa [Set.univ_prod_univ, contDiffOn_univ] at h
 
 /-- **The zeroth-order term and the derivatives of the data in the target point are continuous on
 an open set.** For a weight `ρ` continuous and positive on an open set `U`, structures `J` of class

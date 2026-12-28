@@ -9,8 +9,6 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Geometry.Symplectic.Floer.Plane.ModuliSpace.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
-import Mathlib.Topology.MetricSpace.UniformConvergence
-import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Fredholm.LevelSet.Compact
 import TauCeti.Analysis.Sobolev.Conformal.WeakJet
 import TauCeti.Geometry.Manifold.ChartedSpace
@@ -18,8 +16,8 @@ import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.SobolevConvergence
 import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Exhaustion
 import TauCeti.Geometry.Symplectic.Floer.Plane.Truncation
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
-import TauCeti.Geometry.Symplectic.Hamiltonian.Variation.CompactSupport
-import TauCeti.Topology.ContinuousMap.Bounded.Perturbation
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.ZeroSet
+import TauCeti.Topology.ContinuousMap.Bounded.Normed
 import TauCeti.Topology.Maps.IsOpenMap
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -160,67 +158,6 @@ theorem eventually_add_continuousValue_iff_ae_floerConformal (hp : 2 < p) (hpt :
     rw [add_sub_cancel_left]
     exact (BoundedContinuousFunction.norm_coe_le_norm _ z).trans (mem_closedBall_zero_iff.1 hξε)
 
-/-- **The Floer section of uniformly bounded data on the plane.** Let the data `J`, `K_s`, `K_t` be
-such that `J`, its derivative in `y` and that of the zeroth-order term in the orthonormal frame are
-bounded, with derivatives Lipschitz in `y`, uniformly in `z`. Around a `C¹` solution `w` of the
-Floer equation with bounded `ρ^(-1/2) ∂t w`, the conformal Floer section on `W^{1,p}` is strictly
-differentiable at `0` with derivative `D_w`, and its zeros are the weak solutions `w + ξ`. -/
-private theorem hasStrictFDerivAt_and_floerConformalSection_eq_zero_iff (hp : 2 < p) (hpt : p ≠ ∞)
-    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} (hJ : ContDiff ℝ 2 (uncurry J))
-    (hKs : ContDiff ℝ 3 (uncurry Ks)) (hKt : ContDiff ℝ 3 (uncurry Kt)) {A : ℝ≥0}
-    (hJA : ∀ z y, ‖J z y‖ ≤ A) (hJ'A : ∀ z y, ‖fderiv ℝ (J z) y‖ ≤ A)
-    (hJ'L : ∀ z, LipschitzWith A (fderiv ℝ (J z)))
-    (hGA : ∀ z y, ‖fderiv ℝ (ω.floerConformalZerothOrder cylindricalWeight J Ks Kt z) y‖ ≤ A)
-    (hGL : ∀ z, LipschitzWith A
-      (fderiv ℝ (ω.floerConformalZerothOrder cylindricalWeight J Ks Kt z)))
-    (hw : ContDiff ℝ 1 w) {C : ℝ}
-    (hwC : ∀ z, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ C)
-    (hF : ∀ z, ω.floerOperator J Ks Kt w z = 0) :
-    HasStrictFDerivAt (ω.floerConformalSection cylindricalWeight
-        (continuousValue p hasBoundedGeometry_cylindricalWeight) J Ks Kt w)
-      (ω.floerConformalW1pOperator univ cylindricalWeight p J Ks Kt w) 0 ∧
-    ∀ ξ : ConformalSobolev.W1p V univ cylindricalWeight p,
-      ω.floerConformalSection cylindricalWeight
-          (continuousValue p hasBoundedGeometry_cylindricalWeight) J Ks Kt w ξ = 0 ↔
-        ∀ᵐ z ∂areaMeasure univ cylindricalWeight,
-          fderiv ℝ w z (1, 0) + √(cylindricalWeight z) •
-                ((ξ : Lp (V × V × V) p (areaMeasure univ cylindricalWeight)) z).2.1 -
-              ω.hamiltonianVectorField (Ks z)
-                (w z + continuousValue p hasBoundedGeometry_cylindricalWeight ξ z) +
-            J z (w z + continuousValue p hasBoundedGeometry_cylindricalWeight ξ z)
-              (fderiv ℝ w z (0, 1) + √(cylindricalWeight z) •
-                  ((ξ : Lp (V × V × V) p (areaMeasure univ cylindricalWeight)) z).2.2 -
-                ω.hamiltonianVectorField (Kt z)
-                  (w z + continuousValue p hasBoundedGeometry_cylindricalWeight ξ z)) = 0 := by
-  have hKs2 := hKs.of_le (show (2 : WithTop ℕ∞) ≤ 3 by norm_num)
-  have hKt2 := hKt.of_le (show (2 : WithTop ℕ∞) ≤ 3 by norm_num)
-  have hJd (z : ℝ × ℝ) (y : V) : HasFDerivAt (J z) (fderiv ℝ (J z) y) y :=
-    ((hJ.comp (contDiff_const.prodMk contDiff_id)).differentiable two_ne_zero y).hasFDerivAt
-  have hGd (z : ℝ × ℝ) (y : V) :
-      HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight J Ks Kt z)
-        (fderiv ℝ (ω.floerConformalZerothOrder cylindricalWeight J Ks Kt z) y) y :=
-    (ω.hasFDerivAt_floerConformalZerothOrder _ (((ω.contDiff_uncurry_floerZerothOrder hJ hKs
-      hKt).comp (contDiff_const.prodMk contDiff_id)).differentiable two_ne_zero
-        y).hasFDerivAt).differentiableAt.hasFDerivAt
-  have hpos (z : ℝ × ℝ) : 0 < cylindricalWeight z :=
-    isWeight_cylindricalWeight.pos z (mem_univ z)
-  obtain ⟨hGc, hJ'c, hG'c⟩ := ω.continuous_fderiv_structure_and_floerConformalZerothOrder
-    continuous_cylindricalWeight hpos (hJ.of_le one_le_two) hKs2 hKt2 hJd hGd
-  have hwm := hw.continuous.aestronglyMeasurable (μ := areaMeasure univ cylindricalWeight)
-  constructor
-  · exact hasStrictFDerivAt_floerConformalSection_zero hasBoundedGeometry_cylindricalWeight hp hpt
-      hJ.continuous.continuousOn hGc.continuousOn hJ'c.continuousOn hG'c.continuousOn hwm hwC hJA
-      hJd hJ'A (LipschitzWith.uniformEquicontinuous _ A hJ'L) hGd hGA
-      (LipschitzWith.uniformEquicontinuous _ A hGL)
-      (fun z ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry hKs2 z _)
-      (fun z ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry hKt2 z _)
-  · exact floerConformalSection_eq_zero_iff
-      (fst_ae_eq_continuousValue hasBoundedGeometry_cylindricalWeight hp hpt)
-      (ae_areaMeasure_mem MeasurableSet.univ) hJ.continuous.continuousOn hGc.continuousOn
-      isWeight_cylindricalWeight.aemeasurable (.of_forall hpos) hwm hwC hJA
-      (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hJd z) (hJ'A z))
-      (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hGd z) (hGA z)) (.of_forall hF)
-
 /-- **Floer planes near a Floer plane are the zeros of a section.** Let `w` be a Floer plane
 asymptotic to `x` with values in a compact set `B₀` of which `B` is a neighbourhood, for data as in
 `TauCeti.SymplecticForm.exists_isFloerPlane_and_tendsto_hamiltonianAction`, and let `2 < p < ∞`.
@@ -268,8 +205,10 @@ theorem exists_hasStrictFDerivAt_eventually_eq_zero_iff (hp : 2 < p) (hpt : p �
       (fun ζ hζ ↦ by simp only [hJeq ζ hζ]) (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3)))
       (hJ.of_le (hle (n := 2))) hB₀
   have hdata' (z : ℝ × ℝ) := eventually_nhdsSet_iff_forall.1 hdata (w z) (hw.mem z)
-  obtain ⟨hS, hSiff⟩ := hasStrictFDerivAt_and_floerConformalSection_eq_zero_iff (ω := ω) hp hpt hJ'
-    hKs' hKt' hJA hJ'A hJ'L hGA hGL hw.contDiff hwd fun z ↦
+  obtain ⟨hS, hSiff⟩ := ω.hasStrictFDerivAt_floerConformalSection_zero_and_eq_zero_iff_of_contDiff
+    hasBoundedGeometry_cylindricalWeight hp hpt (hJ'.of_le one_le_two) (hKs'.of_le (by norm_num))
+    (hKt'.of_le (by norm_num)) hJA hJ'A hJ'L hGA hGL hw.contDiff.continuous.aestronglyMeasurable hwd
+    fun z _ ↦
       (ω.floerOperator_congr_data_of_eventuallyEq w ((hdata' z).self_of_nhds z).1
         ((hdata' z).mono fun y hy ↦ (hy z).2.1) ((hdata' z).mono fun y hy ↦ (hy z).2.2)).trans
           ((ω.floerOperator_eq_zero_iff J _ _ w z).2 (hw.isComplexLinearMap z))
