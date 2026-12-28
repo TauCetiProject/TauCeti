@@ -64,11 +64,7 @@ point of `E₁` of prime order `ℓ ≠ p`, applying `φ` to the relation for `E
 relation for `E₂` at `φ P` gives `(a₁ - a₂) • φ P = 0`, so `deg φ · (a₁ - a₂)` kills `P`. Taking
 `ℓ` larger than this integer forces `a₁ = a₂`, so the reductions have the same number
 `q + 1 - a_q` of points. The local polynomial is `1 - a_q T + q T²` at good reduction, so isogenous
-curves have the same local polynomial there. At bad reduction that is
-potentially good the local polynomial is `1`
-(`WeierstrassCurve.localPolynomial_eq_one_of_hasPotentialGoodReduction_of_not_hasGoodReduction`),
-so **isogenous curves have the same local polynomial wherever they have potential good
-reduction**.
+curves have the same local polynomial there.
 
 At multiplicative reduction the local polynomial is `1 - a_q T`, with `a_q = ±1` recording
 whether the node splits. Over a finite unramified extension, lift a point of prime order `ℓ`
@@ -101,8 +97,6 @@ singular point contributes to the Frobenius trace but is omitted from the point 
   of points, including at bad reduction.
 * `TauCeti.Isogeny.localPolynomial_eq_of_hasGoodReduction`: at good reduction, isogenous curves
   have the same local polynomial.
-* `TauCeti.Isogeny.localPolynomial_eq_of_hasPotentialGoodReduction`: at potential good reduction,
-  isogenous curves have the same local polynomial.
 * `TauCeti.Isogeny.frobeniusTrace_reduction_eq_of_hasMultiplicativeReduction`: isogenous minimal
   equations have the same Frobenius trace at multiplicative reduction.
 * `TauCeti.Isogeny.hasMultiplicativeReduction_iff`: isogenous minimal equations have
@@ -278,20 +272,6 @@ theorem localPolynomial_eq_of_hasGoodReduction (φ : Isogeny W₁.toAffine W₂.
   rw [WeierstrassCurve.localPolynomial_eq_of_hasGoodReduction _ W₁ h,
     WeierstrassCurve.localPolynomial_eq_of_hasGoodReduction _ W₂ (ψ.hasGoodReduction_iff.mp h),
     ψ.frobeniusTrace_reduction_eq_of_hasGoodReduction h]
-
-/-- **Isogenous curves have the same local factor at potential good reduction.** If there is an
-isogeny `W₁ → W₂` of elliptic curves over a nonarchimedean local field `K` and `W₁` has potential
-good reduction, then the local polynomials (`WeierstrassCurve.localPolynomial`) of `W₁` and `W₂`
-agree: at good reduction they are `1 - a_q T + q T²` with the same `a_q`, and at bad reduction
-both are `1`. -/
-theorem localPolynomial_eq_of_hasPotentialGoodReduction (φ : Isogeny W₁.toAffine W₂.toAffine)
-    (h : W₁.HasPotentialGoodReduction 𝒪[K]) :
-    W₁.localPolynomial 𝒪[K] = W₂.localPolynomial 𝒪[K] := by
-  by_cases hb : (W₁.minimal 𝒪[K]).HasGoodReduction 𝒪[K]
-  · exact φ.localPolynomial_eq_of_hasGoodReduction hb
-  rw [localPolynomial_eq_one_of_hasPotentialGoodReduction_of_not_hasGoodReduction _ h hb,
-    localPolynomial_eq_one_of_hasPotentialGoodReduction_of_not_hasGoodReduction _
-      (φ.hasPotentialGoodReduction_iff.1 h) (φ.hasGoodReduction_minimal_iff.not.1 hb)]
 
 end LocalField
 
