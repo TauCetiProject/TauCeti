@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Basic
 
 /-!
 # Local expansion of a smooth family of sections
@@ -31,7 +32,7 @@ that do not depend on `p`.
 
 public section
 
-open Bundle Module Set
+open Bundle Module Set TauCeti.Manifold
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti
@@ -65,16 +66,13 @@ theorem exists_eq_sum_smul_of_contMDiff_family (hn : n ≤ ∞) {σ : P → Π x
   -- Smooth sections on `M` that agree with the local frame of `e` near `x₀`.
   obtain ⟨s, hs, hse⟩ := e.exists_contMDiff_eventuallyEq_localFrame (I := I) b hn hx₀
   obtain ⟨U, hU, hUo, hxU⟩ := eventually_nhds_iff.1 (hse.and (e.open_baseSet.mem_nhds hx₀))
-  refine ⟨U, hUo, hxU, s, fun j q ↦ b.repr (e (TotalSpace.mk' F q.2 (σ q.1 q.2))).2 j, hs,
-    fun j ↦ ?_, fun p x hx ↦ ?_⟩
-  · have hcoord : ContMDiffOn (J.prod I) 𝓘(ℝ, F) n
-        (fun q : P × M ↦ (e (TotalSpace.mk' F q.2 (σ q.1 q.2))).2) (univ ×ˢ U) := fun q hq ↦
-      ((e.contMDiffAt_iff (e.mem_source.2 (hU q.2 hq.2).2)).1 (hσ q)).2.contMDiffWithinAt
-    exact (LinearMap.toContinuousLinearMap (b.coord j)).contMDiff.comp_contMDiffOn hcoord
+  let W : ∀ q : P × M, V q.2 := fun q ↦ σ q.1 q.2
+  refine ⟨U, hUo, hxU, s, fun j q ↦ b.repr (sectionCoord ℝ (F := F) Prod.snd W x₀ q) j, hs,
+    fun j q hq ↦ ?_, fun p x hx ↦ ?_⟩
+  · exact ((LinearMap.toContinuousLinearMap (b.coord j)).contMDiff.contMDiffAt.comp q
+      (contMDiffAt_sectionCoord Prod.snd W (hσ q) (hU q.2 hq.2).2)).contMDiffWithinAt
   · obtain ⟨hsx, hxe⟩ := hU x hx
-    rw [← (e.basisAt b hxe).sum_repr (σ p x)]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [hsx j, e.localFrame_apply_of_mem_baseSet b hxe]
-    simp [Trivialization.basisAt]
+    simp only [hsx]
+    exact eq_sum_repr_sectionCoord_smul_localFrame Prod.snd W b (t := (p, x)) hxe
 
 end TauCeti
