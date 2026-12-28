@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.Topology.ContinuousMap.Compact
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.Topology.ContinuousMap.Weierstrass
 import TauCeti.Analysis.Approximation.Muntz.FullL2
+import TauCeti.Analysis.SpecialFunctions.Integrals.RpowSum
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
@@ -39,7 +41,7 @@ hence `∑ₖ 1 / λₖ = ∞`. The necessity needs neither distinct exponents n
 
 ## References
 
-* J. M. Borwein and T. Erdélyi, *Polynomials and Polynomial Inequalities*, Graduate Texts in
+* P. Borwein and T. Erdélyi, *Polynomials and Polynomial Inequalities*, Graduate Texts in
   Mathematics 161, Springer, New York, 1995, §4.2, Theorem 4.2.1 and the remark after it, p. 171,
   proof p. 173.
 * R. A. DeVore and G. G. Lorentz, *Constructive Approximation*, Grundlehren der mathematischen
@@ -57,28 +59,6 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {ι : Type*} {lam : ι → ℝ}
-
-/-- The antiderivative identity behind the derivative trick: for positive exponents, `q` times the
-integral over `[0, x]` of `t ^ (q - 1) - ∑ cₖ t ^ (λₖ - 1)` is `x ^ q - ∑ (q cₖ / λₖ) x ^ λₖ`. -/
-private theorem mul_integral_rpow_sub_sum {q : ℝ} (hq : 0 < q) (hlam : ∀ k, 0 < lam k)
-    (s : Finset ι) (c : ι → ℝ) (x : ℝ) :
-    q * ∫ t in (0 : ℝ)..x, (t ^ (q - 1) - ∑ k ∈ s, c k * t ^ (lam k - 1)) =
-      x ^ q - ∑ k ∈ s, q * c k / lam k * x ^ lam k := by
-  have hint {r : ℝ} (hr : 0 < r) : IntervalIntegrable (fun t : ℝ ↦ t ^ (r - 1)) volume 0 x :=
-    intervalIntegral.intervalIntegrable_rpow' (by linarith)
-  have hval {r : ℝ} (hr : 0 < r) : ∫ t in (0 : ℝ)..x, t ^ (r - 1) = x ^ r / r := by
-    rw [integral_rpow (Or.inl (by linarith)), sub_add_cancel, Real.zero_rpow hr.ne', sub_zero]
-  have hterm (k : ι) : IntervalIntegrable (fun t : ℝ ↦ c k * t ^ (lam k - 1)) volume 0 x :=
-    (hint (hlam k)).const_mul (c k)
-  have hsum : IntervalIntegrable (fun t : ℝ ↦ ∑ k ∈ s, c k * t ^ (lam k - 1)) volume 0 x := by
-    simpa only [Finset.sum_fn] using IntervalIntegrable.sum s fun k _ ↦ hterm k
-  rw [intervalIntegral.integral_sub (hint hq) hsum,
-    intervalIntegral.integral_finsetSum fun k _ ↦ hterm k, hval hq,
-    mul_sub, mul_div_cancel₀ _ hq.ne', Finset.mul_sum]
-  congr 1
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [intervalIntegral.integral_const_mul, hval (hlam k)]
-  field_simp [(hlam k).ne']
 
 /-- For exponents `λₖ ≥ 1` with `∑ₖ 1 / λₖ = ∞`, the `L²` divergence condition holds for the
 exponents `λₖ - 1`. -/
@@ -108,26 +88,18 @@ private theorem mem_closure_span_rpow {f : ι → C(Icc (0 : ℝ) 1, ℝ)}
   obtain ⟨s, c, hsc⟩ := hL2 (ε / q) (by positivity)
   set h : ℝ → ℝ := fun t ↦ t ^ (q - 1) - ∑ k ∈ s, c k * t ^ (lam k - 1)
   set B := eLpNorm h 2 (volume.restrict (Icc 0 1))
-  have hB : B.toReal < ε / q := by
-    rwa [← ENNReal.toReal_ofReal (by positivity : 0 ≤ ε / q),
-      ENNReal.toReal_lt_toReal hsc.ne_top ENNReal.ofReal_ne_top]
+  have hB : B.toReal < ε / q := ENNReal.toReal_lt_of_lt_ofReal hsc
   -- Pointwise, `|g x - v x| = q |∫ h|` over `[0, x]`, which is at most `q ‖h‖₁ ≤ q ‖h‖₂`.
   have hpt (x : Icc (0 : ℝ) 1) :
       ‖(g - ∑ k ∈ s, (q * c k / lam k) • f k) x‖ ≤ q * B.toReal := by
     have hx := x.property
-    have hh : AEStronglyMeasurable h (volume.restrict (Icc 0 1)) := by
-      refine Continuous.aestronglyMeasurable ?_
-      exact (Real.continuous_rpow_const (by linarith)).sub (continuous_finsetSum _ fun k _ ↦
-        continuous_const.mul (Real.continuous_rpow_const (by linarith [hlam k])))
-    have hle : ‖∫ t in (0 : ℝ)..x, h t‖ₑ ≤ B := by
-      rw [intervalIntegral.integral_of_le hx.1]
-      refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
-      refine (lintegral_mono_set (Ioc_subset_Icc_self.trans (Icc_subset_Icc le_rfl hx.2))).trans ?_
-      rw [← eLpNorm_one_eq_lintegral_eNorm hh]
-      exact eLpNorm_le_eLpNorm_of_exponent_le (by norm_num)
     have hre : ‖∫ t in (0 : ℝ)..x, h t‖ ≤ B.toReal := by
-      rw [← ofReal_norm] at hle
-      exact (ENNReal.ofReal_le_iff_le_toReal hsc.ne_top).1 hle
+      rw [intervalIntegral.integral_of_le hx.1]
+      apply TauCeti.MeasureTheory.norm_integral_le_of_eLpNorm_one_le ENNReal.toReal_nonneg
+      rw [ENNReal.ofReal_toReal hsc.ne_top]
+      refine (eLpNorm_mono_measure h (Measure.restrict_mono
+        (Ioc_subset_Icc_self.trans (Icc_subset_Icc le_rfl hx.2)) le_rfl)).trans ?_
+      exact eLpNorm_le_eLpNorm_of_exponent_le (by norm_num)
     simp only [sub_apply, FunLike.coe_sum, Finset.sum_apply,
       smul_apply, hf, hg, smul_eq_mul]
     rw [← mul_integral_rpow_sub_sum (by linarith) (fun k ↦ by linarith [hlam k]), norm_mul,
@@ -150,42 +122,21 @@ private theorem dense_span_one_rpow_of_one_le {f : ι → C(Icc (0 : ℝ) 1, ℝ
   set V := span ℝ (insert 1 (range f))
   -- Every polynomial function is in the closure of `V`: monomials of degree at least `1` by the
   -- derivative trick, constants since `1 ∈ V`.
-  have hpoly : (polynomialFunctions (Icc (0 : ℝ) 1) : Set C(Icc (0 : ℝ) 1, ℝ)) ⊆
-      V.topologicalClosure := by
-    rw [polynomialFunctions_coe]
-    rintro _ ⟨p, rfl⟩
-    induction p using Polynomial.induction_on' with
-    | add p r hp hr =>
-      rw [map_add]
-      exact add_mem hp hr
-    | monomial n a =>
-      rw [← mul_one a, ← smul_eq_mul, ← Polynomial.smul_monomial, map_smul]
-      refine smul_mem _ a ?_
-      rcases eq_or_ne n 0 with rfl | hn
-      · refine V.le_topologicalClosure (subset_span (mem_insert_iff.2 (Or.inl ?_)))
-        ext x
-        simp only [Polynomial.monomial_zero_left, map_one, one_apply]
-      · rw [← SetLike.mem_coe, topologicalClosure_coe]
-        refine closure_mono (span_mono (subset_insert _ _))
-          (mem_closure_span_rpow hf hinj hlam hs hn fun x ↦ ?_)
-        simp only [Polynomial.toContinuousMapOnAlgHom_apply, Polynomial.toContinuousMapOn_apply,
-          Polynomial.toContinuousMap_apply, Polynomial.eval_monomial, one_mul]
-  have hdense : Dense (polynomialFunctions (Icc (0 : ℝ) 1) : Set C(Icc (0 : ℝ) 1, ℝ)) := by
-    rw [dense_iff_closure_eq, ← Subalgebra.topologicalClosure_coe,
-      polynomialFunctions_closure_eq_top, Algebra.coe_top]
-  exact (hdense.mono (hpoly.trans (topologicalClosure_coe V).subset)).of_closure
-
-/-- A continuous function on `[0, 1]` that agrees with `x ↦ x ^ r` has `r ≥ 0`: for `r < 0` the
-power is unbounded near `0`. -/
-private theorem nonneg_of_forall_apply_eq_rpow {F : C(Icc (0 : ℝ) 1, ℝ)} {r : ℝ}
-    (hF : ∀ x, F x = (x : ℝ) ^ r) : 0 ≤ r := by
-  by_contra! hr
-  -- The point `t = (‖F‖ + 1) ^ r⁻¹` of `(0, 1]` has `t ^ r = ‖F‖ + 1`.
-  have hM := norm_nonneg F
-  have ht := F.norm_coe_le_norm ⟨(‖F‖ + 1) ^ r⁻¹, Real.rpow_nonneg (by linarith) _,
-    Real.rpow_le_one_of_one_le_of_nonpos (by linarith) (inv_nonpos.2 hr.le)⟩
-  rw [hF, Real.rpow_inv_rpow (by linarith) hr.ne, Real.norm_of_nonneg (by linarith)] at ht
-  linarith
+  have hpoly : (polynomialFunctions (Icc (0 : ℝ) 1)).toSubmodule ≤ V.topologicalClosure := by
+    rw [polynomialFunctions.eq_adjoin_X, Algebra.adjoin_toSubmodule_le,
+      ← Submonoid.powers_eq_closure, Submonoid.coe_powers]
+    rintro _ ⟨n, rfl⟩
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp only [pow_zero]
+      exact V.le_topologicalClosure (subset_span (mem_insert _ _))
+    rw [topologicalClosure_coe]
+    refine closure_mono (span_mono (Set.subset_insert _ _))
+      (mem_closure_span_rpow hf hinj hlam hs hn fun x ↦ ?_)
+    simp
+  have hdense : Dense (polynomialFunctions (Icc (0 : ℝ) 1) : Set C(Icc (0 : ℝ) 1, ℝ)) :=
+    Subalgebra.dense_iff_topologicalClosure_eq_top.2 (polynomialFunctions_closure_eq_top _ _)
+  exact (hdense.mono (SetLike.coe_subset_coe.mpr hpoly |>.trans
+    (topologicalClosure_coe V).subset)).of_closure
 
 /-- **Uniform approximation gives `L²` approximation.** If the span of `1` and the powers `x ^ λₖ`
 is dense in `C[0, 1]`, then every power `x ^ q`, `q ≥ 0`, is an `L²[0, 1]` limit of combinations
@@ -233,8 +184,10 @@ theorem not_summable_one_div_of_dense_span_one_rpow {f : ι → C(Icc (0 : ℝ) 
   set σ : R → ι := fun r ↦ rangeSplitting lam ⟨r, r.property.1⟩
   have hσ r : lam (σ r) = r := apply_rangeSplitting lam _
   have hσinj : Injective σ := fun r r' h ↦ Subtype.ext (by rw [← hσ r, ← hσ r', h])
-  have hpos (r : R) : 0 < (r : ℝ) :=
-    (hσ r ▸ nonneg_of_forall_apply_eq_rpow (hf (σ r))).lt_of_ne' r.property.2
+  have hpos (r : R) : 0 < (r : ℝ) := by
+    refine lt_of_le_of_ne ?_ (Ne.symm r.property.2)
+    refine Real.nonneg_of_forall_rpow_le (M := ‖f (σ r)‖) fun δ hδ hδ1 ↦ ?_
+    simpa only [hf, hσ] using (f (σ r)).apply_le_norm ⟨δ, hδ.le, hδ1⟩
   have hdR : Dense (span ℝ (insert 1 (range (f ∘ σ))) : Set C(Icc (0 : ℝ) 1, ℝ)) := by
     refine hd.mono (span_le.2 ?_)
     rintro _ (rfl | ⟨k, rfl⟩)
@@ -249,7 +202,7 @@ theorem not_summable_one_div_of_dense_span_one_rpow {f : ι → C(Icc (0 : ℝ) 
     simpa only [comp_def, hσ] using hsum.comp_injective hσinj
   -- A power `x ^ q`, `0 < q < 1`, with `q ∉ R`: only finitely many `r ∈ R` have `r ≤ 1`.
   have hfin : {r : R | ¬1 / (r : ℝ) < 1}.Finite :=
-    hsumR.tendsto_cofinite_zero.eventually (gt_mem_nhds one_pos)
+    Filter.eventually_cofinite.mp (hsumR.tendsto_cofinite_zero.eventually (gt_mem_nhds one_pos))
   obtain ⟨q, ⟨hq0, hq1⟩, hqR⟩ := ((Ioo_infinite (zero_lt_one' ℝ)).sdiff (hfin.image (↑))).nonempty
   have hinj : Injective (Sum.elim ((↑) : R → ℝ) fun _ : Unit ↦ (0 : ℝ)) :=
     Subtype.val_injective.sumElim (fun _ _ _ ↦ Subsingleton.elim _ _) fun r _ ↦ (hpos r).ne'
