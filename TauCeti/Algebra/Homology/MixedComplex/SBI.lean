@@ -497,22 +497,33 @@ theorem cyclicHomologyB_naturality (f : M ⟶ N) (n : ℤ) :
 
 variable (M)
 
+/-- If `HC_{n - 2}(M)` vanishes, then `I : HH_n(M) ⟶ HC_n(M)` is an epimorphism. -/
+lemma epi_homologyMap_toCyclic {n : ℤ} (h : IsZero (M.cyclic.homology (n - 2))) :
+    Epi (HomologicalComplex.homologyMap M.toCyclic n) :=
+  (M.exact_homologyMap_toCyclic_cyclicHomologyS n).epi_f (h.eq_of_tgt _ _)
+
+/-- If `HC_{n - 1}(M)` and `HC_{n - 2}(M)` vanish, then `I : HH_n(M) ⟶ HC_n(M)` is an
+isomorphism. -/
+lemma isIso_homologyMap_toCyclic {n : ℤ} (h₁ : IsZero (M.cyclic.homology (n - 1)))
+    (h₂ : IsZero (M.cyclic.homology (n - 2))) :
+    IsIso (HomologicalComplex.homologyMap M.toCyclic n) := by
+  have := M.epi_homologyMap_toCyclic h₂
+  obtain ⟨m, rfl⟩ : ∃ m, n = m - 1 := ⟨n + 1, by omega⟩
+  have : Mono (HomologicalComplex.homologyMap M.toCyclic (m - 1)) :=
+    (M.exact_cyclicHomologyB_homologyMap_toCyclic m).mono_g
+      ((show m - 1 - 1 = m - 2 by omega) ▸ h₁ |>.eq_of_src _ _)
+  exact isIso_of_mono_of_epi _
+
 /-- If `M` vanishes in negative degrees, then `I : HH_0(M) ⟶ HC_0(M)` is an isomorphism. -/
 lemma isIso_homologyMap_toCyclic_zero (hM : ∀ n < 0, IsZero (M.complex.X n)) :
-    IsIso (HomologicalComplex.homologyMap M.toCyclic 0) := by
-  have hmono : Mono (HomologicalComplex.homologyMap M.toCyclic 0) :=
-    (M.exact_cyclicHomologyB_homologyMap_toCyclic 1).mono_g
-      ((M.isZero_cyclic_homology_of_neg hM (by omega)).eq_of_src _ _)
-  have hepi : Epi (HomologicalComplex.homologyMap M.toCyclic 0) :=
-    (M.exact_homologyMap_toCyclic_cyclicHomologyS 0).epi_f
-      ((M.isZero_cyclic_homology_of_neg hM (by omega)).eq_of_tgt _ _)
-  exact isIso_of_mono_of_epi _
+    IsIso (HomologicalComplex.homologyMap M.toCyclic 0) :=
+  M.isIso_homologyMap_toCyclic (M.isZero_cyclic_homology_of_neg hM (by omega))
+    (M.isZero_cyclic_homology_of_neg hM (by omega))
 
 /-- If `M` vanishes in negative degrees, then `I : HH_1(M) ⟶ HC_1(M)` is an epimorphism. -/
 lemma epi_homologyMap_toCyclic_one (hM : ∀ n < 0, IsZero (M.complex.X n)) :
     Epi (HomologicalComplex.homologyMap M.toCyclic 1) :=
-  (M.exact_homologyMap_toCyclic_cyclicHomologyS 1).epi_f
-    ((M.isZero_cyclic_homology_of_neg hM (by omega)).eq_of_tgt _ _)
+  M.epi_homologyMap_toCyclic (M.isZero_cyclic_homology_of_neg hM (by omega))
 
 /-- If `HH_n(M)` vanishes, then `S : HC_n(M) ⟶ HC_{n - 2}(M)` is a monomorphism. -/
 lemma mono_cyclicHomologyS {n : ℤ} (h : IsZero (M.complex.homology n)) :
@@ -531,19 +542,6 @@ lemma isIso_cyclicHomologyS {n : ℤ} (h₁ : IsZero (M.complex.homology n))
   have := M.mono_cyclicHomologyS h₁
   have := M.epi_cyclicHomologyS h₂
   isIso_of_mono_of_epi _
-
-/-- If `HC_{n - 2}(M)` and `HC_{n - 1}(M)` vanish, then `I : HH_n(M) ⟶ HC_n(M)` is an
-isomorphism. -/
-lemma isIso_homologyMap_toCyclic {n : ℤ} (h₁ : IsZero (M.cyclic.homology (n - 1)))
-    (h₂ : IsZero (M.cyclic.homology (n - 2))) :
-    IsIso (HomologicalComplex.homologyMap M.toCyclic n) := by
-  have : Epi (HomologicalComplex.homologyMap M.toCyclic n) :=
-    (M.exact_homologyMap_toCyclic_cyclicHomologyS n).epi_f (h₂.eq_of_tgt _ _)
-  obtain ⟨m, rfl⟩ : ∃ m, n = m - 1 := ⟨n + 1, by omega⟩
-  have : Mono (HomologicalComplex.homologyMap M.toCyclic (m - 1)) :=
-    (M.exact_cyclicHomologyB_homologyMap_toCyclic m).mono_g
-      ((show m - 1 - 1 = m - 2 by omega) ▸ h₁ |>.eq_of_src _ _)
-  exact isIso_of_mono_of_epi _
 
 variable {M}
 
@@ -594,9 +592,7 @@ theorem isZero_cyclic_homology_of_isIso_homologyB (hB : IsIso (M.homologyB n (n 
     induction j using Nat.twoStepInduction with
     | zero =>
       rw [Nat.cast_zero, add_zero]
-      have : Epi (HomologicalComplex.homologyMap M.toCyclic (m - 1)) :=
-        (M.exact_homologyMap_toCyclic_cyclicHomologyS (m - 1)).epi_f
-          ((hlt _ (by omega)).eq_of_tgt _ _)
+      have := M.epi_homologyMap_toCyclic (hlt (m - 1 - 2) (by omega))
       refine IsZero.of_epi_eq_zero (HomologicalComplex.homologyMap M.toCyclic (m - 1)) ?_
       rw [← cancel_epi (M.cyclicHomologyB m), cyclicHomologyB_homologyMap_toCyclic, comp_zero]
     | one =>

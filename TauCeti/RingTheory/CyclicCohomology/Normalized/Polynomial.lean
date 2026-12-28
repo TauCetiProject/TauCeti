@@ -159,10 +159,8 @@ theorem isIso_homologyMap_cyclicMap_ofId_polynomial {i : ℤ} (hi : 1 ≤ i) :
     IsIso (HomologicalComplex.homologyMap
       (cyclicMap (mixedComplexMap (Algebra.ofId k k[X]))) i) := by
   have h : HomologicalComplex.homologyMap (cyclicMap (mixedComplexMap (Algebra.ofId k k[X]))) i ≫
-      HomologicalComplex.homologyMap (cyclicMap (mixedComplexMap (aeval (0 : k)))) i = 𝟙 _ := by
-    rw [← HomologicalComplex.homologyMap_comp, ← cyclicMap_comp, ← mixedComplexMap_comp,
-      Subsingleton.elim ((aeval (0 : k)).comp (Algebra.ofId k k[X])) (AlgHom.id k k),
-      mixedComplexMap_id, cyclicMap_id, HomologicalComplex.homologyMap_id]
+      HomologicalComplex.homologyMap (cyclicMap (mixedComplexMap (aeval (0 : k)))) i = 𝟙 _ :=
+    homologyMap_cyclicMap_ofId_comp _ i
   have : Mono (HomologicalComplex.homologyMap
       (cyclicMap (mixedComplexMap (Algebra.ofId k k[X]))) i) :=
     mono_of_mono_fac h
@@ -181,8 +179,8 @@ theorem homologyMap_cyclicMap_polynomial_eq_of_ne_zero {A : Type u} [Ring A] [Al
   have := isIso_homologyMap_cyclicMap_ofId_polynomial k hi
   rw [← cancel_epi (HomologicalComplex.homologyMap
     (cyclicMap (mixedComplexMap (Algebra.ofId k k[X]))) i)]
-  simp only [← HomologicalComplex.homologyMap_comp, ← cyclicMap_comp, ← mixedComplexMap_comp]
-  rw [Subsingleton.elim (f.comp (Algebra.ofId k k[X])) (g.comp (Algebra.ofId k k[X]))]
+  rw [← homologyMap_cyclicMap_mixedComplexMap_comp, ← homologyMap_cyclicMap_mixedComplexMap_comp,
+    Subsingleton.elim (f.comp (Algebra.ofId k k[X])) (g.comp (Algebra.ofId k k[X]))]
 
 /-- If `k` contains `ℚ`, the cyclic homology of `k[X]` vanishes in odd degrees. -/
 theorem isZero_cyclic_homology_polynomial_of_odd {i : ℤ} (hi : Odd i) :

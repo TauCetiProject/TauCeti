@@ -19,9 +19,9 @@ another word. Each rotation class of primitive words has exactly one Lyndon word
 its least element in lexicographic order. This identifies Lyndon words with primitive
 necklaces, the rotation classes used to enumerate words by their primitive roots.
 
-We use the existing power predicate from the list commutation API rather than introduce
-a second notion of primitivity. In particular, the empty word is not primitive.
-`List.IsLyndon.isPrimitive` states the primitivity of Lyndon words with `List.IsPrimitive`.
+Primitive words are those with `List.IsPrimitive`; in particular, the empty word is not
+primitive. `List.IsLyndon.isPrimitive` states the primitivity of Lyndon words in this form. The
+other lemmas use the unfolded form of `List.isPrimitive_iff`, that of the list commutation API.
 
 ## References
 

@@ -246,6 +246,12 @@ lemma cyclicMap_comp (f : M ⟶ N) (g : N ⟶ P) :
   simp only [cyclicMap, comp_hom, HomologicalComplex.comp_f]
   exact (Limits.Sigma.map_comp_map _ _).symm
 
+@[simp]
+lemma cyclicMap_zero : cyclicMap (0 : M ⟶ N) = 0 := by
+  ext n : 1
+  refine M.cyclic_hom_ext fun i ↦ ?_
+  simp
+
 /-- `CC` takes sums of morphisms of mixed complexes to sums. -/
 @[simp]
 lemma cyclicMap_add (f g : M ⟶ N) : cyclicMap (f + g) = cyclicMap f + cyclicMap g := by
@@ -354,6 +360,8 @@ lemma preservesColimitsOfShape_comp_cyclicFunctor {D J : Type*} [Category* D] [C
             naturality j j' φ :=
               (cyclicι_cyclicMap_f_assoc _ n i _).symm.trans <|
                 ((G.obj (K.obj j)).cyclicι n i ≫= s.w φ).trans (Category.comp_id _).symm } }
+    -- The maps of the functors composed here are the components of `cyclicMap` by definition, so the
+    -- lemmas on `cyclicι` apply to them directly.
     exact ⟨
       { desc s := (G.obj c.pt).cyclicDesc n fun i ↦ (hG i).desc (t s i)
         fac s j := (G.obj (K.obj j)).cyclic_hom_ext fun i ↦

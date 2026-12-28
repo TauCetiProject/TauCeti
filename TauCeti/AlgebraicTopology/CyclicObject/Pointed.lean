@@ -203,12 +203,15 @@ lemma reducedCyclicHomology_map_eq_zero {X Y : CyclicObject Pointed.{u}} {f : X 
     -- The components of the image of `f` are those of `f` under `reducedFree k` by definition.
     exact reducedFree_hom_ext fun z ↦ (reducedFree_map_mk _ z).trans
       ((congrArg _ (h n z)).trans reducedFreeMk_point)
-  have hf' : mixedComplexMap (((whiskering _ _).obj (reducedFree k)).map f) = 0 := by
+  have hg (g : X.map (reducedFree k) ⟶ Y.map (reducedFree k))
+      (hg : PrecyclicObject.hochschildComplexMap (toPrecyclicMap g) = 0) :
+      mixedComplexMap g = 0 := by
     refine MixedComplex.hom_ext ?_
-    rw [mixedComplexMap_hom, hf]
+    rw [mixedComplexMap_hom, hg]
     exact HomologicalComplex.extendMap_zero _ _ _
-  let F := MixedComplex.cyclicFunctor (ModuleCat.{u} k) ⋙ HomologicalComplex.homologyFunctor _ _ q
-  exact (congrArg F.map hf').trans (F.map_zero _ _)
+  rw [← cancel_mono (reducedCyclicHomologyObjIso k q Y).hom,
+    reducedCyclicHomologyObjIso_hom_naturality, hg _ hf, MixedComplex.cyclicMap_zero,
+    HomologicalComplex.homologyMap_zero, Limits.comp_zero, Limits.zero_comp]
 
 /-- Reduced cyclic homology preserves the colimits of every shape whose colimits of modules are
 exact, for functors on Connes' cyclic category. -/

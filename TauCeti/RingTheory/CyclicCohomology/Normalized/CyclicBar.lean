@@ -130,6 +130,7 @@ lemma cyclicBarChainMap_f (n : ℕ) : (cyclicBarChainMap R A).f n =
     (algebraCyclicBar.toPrecyclicIso R A).hom.app n ≫ precyclicBarπ R A n := (rfl)
 
 /-- The quotient map from the cyclic bar construction commutes with Connes' operators. -/
+@[reassoc]
 lemma cyclicBarChainMap_f_comp_BFamily (n : ℕ) :
     (cyclicBarChainMap R A).f n ≫ BFamily R A n (n + 1) =
       ((((ConnesCyclicObject.toCyclicObject _).obj
@@ -145,13 +146,6 @@ lemma cyclicBarChainMap_f_comp_BFamily (n : ℕ) :
     ← algebraCyclicBar.extraDegeneracy_comp_toPrecyclicIso_hom_app_assoc]
   rw [PrecyclicObject.Hom.comm_one_sub_cyclicOperator_assoc]
 
-/-- Conjugating the two sides of a commutative square by isomorphisms. -/
-private lemma conj_comp_conj {C : Type*} [Category* C] {W W' X X' Y Y' Z Z' : C} (w : W ≅ W')
-    (x : X ≅ X') (y : Y ≅ Y') (z : Z ≅ Z') {f : W' ⟶ X'} {g : X' ⟶ Z'} {f' : W' ⟶ Y'} {g' : Y' ⟶ Z'}
-    (h : f ≫ g = f' ≫ g') :
-    (w.hom ≫ f ≫ x.inv) ≫ x.hom ≫ g ≫ z.inv = (w.hom ≫ f' ≫ y.inv) ≫ y.hom ≫ g' ≫ z.inv := by
-  simp [reassoc_of% h]
-
 /-- **The comparison of mixed complexes.** The morphism from the mixed complex `(b, B)` of the
 cyclic bar construction of `A` to the normalized Hochschild mixed complex, given by the quotient by
 the degenerate chains. -/
@@ -165,8 +159,9 @@ def cyclicBarToMixedComplex : ((ConnesCyclicObject.toCyclicObject _).obj
         rw [CyclicObject.mixedComplex_B,
           HomologicalComplex.extendMap_f _ _ (embeddingDownNatDownInt_f n),
           HomologicalComplex.extendMap_f _ _ (embeddingDownNatDownInt_f (n + 1))]
-        exact (congrArg _ (MixedComplex.extendNat_B_natCast ..)).trans
-          (conj_comp_conj _ _ _ _ (cyclicBarChainMap_f_comp_BFamily R A n))
+        dsimp only [mixedComplex]
+        rw [MixedComplex.extendNat_B_natCast]
+        simp [cyclicBarChainMap_f_comp_BFamily_assoc]
       · exact (HomologicalComplex.isZero_extend_embeddingDownNatDownInt_X _ hi).eq_of_src _ _
     · rw [MixedComplex.shape_B _ _ _ hij, MixedComplex.shape_B _ _ _ hij, Limits.comp_zero,
         Limits.zero_comp]
@@ -241,6 +236,8 @@ variable {k B} in
 private lemma hochschildChainComplexIsoCyclicBar_hom_f {n : ℕ} (a₀ : B) (x : Fin n → B) :
     ((hochschildChainComplexIsoCyclicBar k B).hom.f n).hom (a₀ ⊗ₜ tprod k x) =
       algebraCyclicBar.mk k (a := .mk n) (Fin.cons a₀ x) :=
+  -- The component is, by definition, that of `hochschildSimplicialIso` followed by that of the
+  -- inverse of `hochschildComplexIso`, which is the identity.
   (congrArg _ (algebraCyclicBar.hochschildSimplicialIso_hom_app_tmul_tprod a₀ x)).trans <|
     LinearMap.congr_fun (congrArg ModuleCat.Hom.hom (CyclicObject.hochschildComplexIso_inv_f
       ((ConnesCyclicObject.toCyclicObject _).obj (algebraCyclicBar k B)) n)) _

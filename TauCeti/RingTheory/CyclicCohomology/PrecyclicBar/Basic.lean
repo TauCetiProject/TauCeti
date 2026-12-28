@@ -126,9 +126,8 @@ lemma cyclicOperator_pow_tprod (j : ℕ) (a : Fin (n + 1) → A) :
   | zero => simp [← Equiv.Perm.inv_def]
   | succ j ih =>
     rw [pow_succ', mul_apply_eq_comp, ih, map_zsmul, cyclicOperator_tprod, smul_smul, ← pow_add,
-      mul_add_one, pow_succ', Function.comp_assoc]
-    -- The inverse of a product of permutations is the composite of the inverses by definition.
-    rfl
+      mul_add_one, pow_succ', Function.comp_assoc, ← Equiv.Perm.inv_def, ← Equiv.Perm.inv_def,
+      ← Equiv.Perm.inv_def, mul_inv_rev, Equiv.Perm.coe_mul]
 
 /-- The cyclic norm on pure tensors is the signed sum of the rotations. -/
 lemma cyclicNorm_tprod (a : Fin (n + 1) → A) :

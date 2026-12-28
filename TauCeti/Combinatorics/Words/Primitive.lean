@@ -255,6 +255,7 @@ theorem IsRotated.primitiveRoot {l l' : List α} (h : l ~r l') :
   exact ⟨k, (primitiveRoot_rotate l k).symm⟩
 
 /-- An injective map of alphabets preserves and reflects primitive words. -/
+@[simp]
 theorem isPrimitive_map_iff {f : α → β} (hf : f.Injective) {w : List α} :
     (w.map f).IsPrimitive ↔ w.IsPrimitive := by
   simp only [isPrimitive_iff]
@@ -265,6 +266,7 @@ theorem isPrimitive_map_iff {f : α → β} (hf : f.Injective) {w : List α} :
   exact ⟨v, n + 1, hn, hf.list_map (h.trans (by simp))⟩
 
 /-- The primitive root commutes with injective maps of alphabets. -/
+@[simp]
 theorem primitiveRoot_map {f : α → β} (hf : f.Injective) (w : List α) :
     (w.map f).primitiveRoot = w.primitiveRoot.map f := by
   rcases eq_or_ne w [] with rfl | hw
@@ -478,6 +480,7 @@ theorem period_dvd_length (ω : Cycle α) : ω.period ∣ ω.length := by
   | h w => exact w.length_primitiveRoot_dvd
 
 /-- The period does not change under injective maps of alphabets. -/
+@[simp]
 theorem period_map {β : Type*} {f : α → β} (hf : f.Injective) (ω : Cycle α) :
     (ω.map f).period = ω.period := by
   induction ω using Quotient.inductionOn with

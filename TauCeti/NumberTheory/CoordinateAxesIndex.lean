@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Words.NoCyclicRepetition
 public import TauCeti.Combinatorics.Words.Primitive
 public import TauCeti.RingTheory.WittVector.Big.TruncationSet.PTypicalLength
 import Mathlib.Algebra.Order.Ring.Abs
+import Mathlib.Data.Set.Finite.List
 import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.Combinatorics.Words.Necklace
 import TauCeti.Data.List.Chain
@@ -220,15 +221,9 @@ theorem mem_axesCyclicWords_iff {ι : Type*} {ω : Cycle ι} :
 
 /-- There are finitely many such words in a finite alphabet. -/
 instance (ι : Type*) [Finite ι] (m : ℕ) : Finite (axesCyclicWords ι m) :=
-  ((Set.finite_range fun v : Fin m → ι ↦ (List.ofFn v : Cycle ι))).subset fun ω hω ↦ by
+  ((List.finite_length_eq ι m).image ((↑) : List ι → Cycle ι)).subset fun ω hω ↦ by
     induction ω using Quotient.inductionOn with
-    | h w =>
-      obtain rfl : w.length = m := hω.1
-      exact ⟨w.get, congrArg _ (List.ofFn_get w)⟩
-
-/-- The quotient of a nonzero number by a divisor is not zero. -/
-private lemma div_ne_zero_of_mem_divisors {m s : ℕ} (hs : s ∈ m.divisors) : m / s ≠ 0 :=
-  (Nat.div_pos (Nat.divisor_le hs) (Nat.pos_of_mem_divisors hs)).ne'
+    | h w => exact ⟨w, hω.1, rfl⟩
 
 /-- The cyclic word of length `m` which is a power of a Lyndon word without cyclic repetitions, of
 length `s` dividing `m` and of the same parity as `m`. -/
@@ -239,44 +234,45 @@ private noncomputable def axesCycleOfLyndon (d m : ℕ)
   ⟨((List.replicate (m / x.1) (List.ofFn x.2.val)).flatten : Cycle (Fin d)), by
     obtain ⟨⟨s, hs⟩, w, hw, hc⟩ := x
     obtain ⟨hs, hsm⟩ := Finset.mem_filter.1 hs
-    have hm := div_ne_zero_of_mem_divisors hs
+    have hm : m / s ≠ 0 := (Nat.div_ne_zero_iff_of_dvd (Nat.dvd_of_mem_divisors hs)).2
+      ⟨Nat.ne_zero_of_mem_divisors hs, (Nat.pos_of_mem_divisors hs).ne'⟩
     refine ⟨by simp [Nat.div_mul_cancel (Nat.dvd_of_mem_divisors hs)], ?_, ?_⟩
     · exact (Cycle.chain_coe_flatten_replicate hm).2 ((Cycle.chain_coe_ofFn w).2 hc)
     · rwa [Cycle.period_coe, hw.isPrimitive.primitiveRoot_flatten_replicate hm, List.length_ofFn]⟩
 
 private theorem card_axesCyclicWords_fin (d : ℕ) {m : ℕ} (hm : m ≠ 0) :
     Nat.card (axesCyclicWords (Fin d) m) = axesMultiplicity d m := by
+  have hdiv {s : ℕ} (hs : s ∈ m.divisors) : m / s ≠ 0 :=
+    (Nat.div_ne_zero_iff_of_dvd (Nat.dvd_of_mem_divisors hs)).2
+      ⟨hm, (Nat.pos_of_mem_divisors hs).ne'⟩
   have hbij : Function.Bijective (axesCycleOfLyndon d m) := by
     constructor
     · rintro ⟨⟨s, hs⟩, w, hw, hc⟩ ⟨⟨s', hs'⟩, w', hw', hc'⟩ h
       have hs₀ := Finset.mem_filter.1 hs
       have hs₀' := Finset.mem_filter.1 hs'
       have h := (Cycle.coe_eq_coe.1 (congrArg Subtype.val h)).primitiveRoot
-      rw [hw.isPrimitive.primitiveRoot_flatten_replicate (div_ne_zero_of_mem_divisors hs₀.1),
-        hw'.isPrimitive.primitiveRoot_flatten_replicate (div_ne_zero_of_mem_divisors hs₀'.1)] at h
+      rw [hw.isPrimitive.primitiveRoot_flatten_replicate (hdiv hs₀.1),
+        hw'.isPrimitive.primitiveRoot_flatten_replicate (hdiv hs₀'.1)] at h
       have h := hw.eq_of_isRotated hw' h
       obtain rfl : s = s' := by simpa using congrArg List.length h
       obtain rfl := List.ofFn_injective h
       rfl
     · rintro ⟨ω, hω, hc, hp⟩
-      induction ω using Quotient.inductionOn with
-      | h u =>
-        have hu : u.length = m := hω
-        have hc : Cycle.Chain (· ≠ ·) (u : Cycle (Fin d)) := hc
-        have hp : Even (u : Cycle (Fin d)).period ↔ Even m := hp
-        obtain ⟨l, i, hl, hd, -, h⟩ := List.exists_isLyndon_rotate_flatten_replicate (w := u)
-          (by rintro rfl; exact hm hu.symm)
-        rw [hu] at h hd
-        have hm₀ := div_ne_zero_of_mem_divisors (Nat.mem_divisors.2 ⟨hd, hm⟩)
-        have hr : ((List.replicate (m / l.length) l).flatten : Cycle (Fin d)) = u :=
-          Cycle.coe_eq_coe.2 ⟨i, h.symm⟩
-        rw [← hr] at hc hp
-        rw [Cycle.period_coe, hl.isPrimitive.primitiveRoot_flatten_replicate hm₀] at hp
-        refine ⟨⟨⟨l.length, Finset.mem_filter.2 ⟨Nat.mem_divisors.2 ⟨hd, hm⟩, hp⟩⟩, l.get,
-          by rwa [List.ofFn_get], (Cycle.chain_coe_ofFn l.get).1 ?_⟩, Subtype.ext ?_⟩
-        · rw [List.ofFn_get]
-          exact (Cycle.chain_coe_flatten_replicate hm₀).1 hc
-        · simpa [axesCycleOfLyndon] using hr
+      obtain ⟨u, rfl⟩ : ∃ u : List (Fin d), (u : Cycle (Fin d)) = ω := Quotient.exists_rep ω
+      rw [Cycle.length_coe] at hω
+      obtain ⟨l, i, hl, hd, -, h⟩ := List.exists_isLyndon_rotate_flatten_replicate (w := u)
+        (by rintro rfl; exact hm hω.symm)
+      rw [hω] at h hd
+      have hm₀ := hdiv (Nat.mem_divisors.2 ⟨hd, hm⟩)
+      have hr : ((List.replicate (m / l.length) l).flatten : Cycle (Fin d)) = u :=
+        Cycle.coe_eq_coe.2 ⟨i, h.symm⟩
+      rw [← hr] at hc hp
+      rw [Cycle.period_coe, hl.isPrimitive.primitiveRoot_flatten_replicate hm₀] at hp
+      refine ⟨⟨⟨l.length, Finset.mem_filter.2 ⟨Nat.mem_divisors.2 ⟨hd, hm⟩, hp⟩⟩, l.get,
+        by rwa [List.ofFn_get], (Cycle.chain_coe_ofFn l.get).1 ?_⟩, Subtype.ext ?_⟩
+      · rw [List.ofFn_get]
+        exact (Cycle.chain_coe_flatten_replicate hm₀).1 hc
+      · simpa [axesCycleOfLyndon] using hr
   rw [← Nat.card_congr (Equiv.ofBijective _ hbij), Nat.card_sigma, axesMultiplicity_def]
   simp only [← noCyclicRepetitionCyclicWordCount_def]
   exact Finset.sum_coe_sort {s ∈ m.divisors | (Even s ↔ Even m)} _
