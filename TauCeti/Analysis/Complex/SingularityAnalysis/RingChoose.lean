@@ -166,20 +166,15 @@ private theorem X_pow_dvd_subst_sub_sum (f : PowerSeries ℂ) (M : ℕ) :
       ∑ k ∈ range M, PowerSeries.C (PowerSeries.coeff k f) * PowerSeries.X ^ k *
         PowerSeries.binomialSeries ℂ (-(k : ℂ)) := by
   set T := PowerSeries.X * PowerSeries.binomialSeries ℂ (-1 : ℂ)
-  have hT : PowerSeries.HasSubst T := .of_constantCoeff_zero' (by simp [T])
-  obtain ⟨g, hg⟩ := PowerSeries.X_pow_dvd_sub_trunc M f
-  have h : f.subst T = PowerSeries.subst (R := ℂ) T (PowerSeries.trunc M f : PowerSeries ℂ) +
-      T ^ M * PowerSeries.subst T g := by
-    conv_lhs => rw [← sub_add_cancel f (PowerSeries.trunc M f : PowerSeries ℂ), hg, add_comm]
-    rw [PowerSeries.subst_add hT, PowerSeries.subst_mul hT, PowerSeries.subst_pow hT,
-      PowerSeries.subst_X hT]
+  have hT0 : PowerSeries.constantCoeff T = 0 := by simp [T]
+  have hT : PowerSeries.HasSubst T := .of_constantCoeff_zero' hT0
   have hsum : PowerSeries.subst (R := ℂ) T (PowerSeries.trunc M f : PowerSeries ℂ) =
       ∑ k ∈ range M, PowerSeries.C (PowerSeries.coeff k f) * PowerSeries.X ^ k *
         PowerSeries.binomialSeries ℂ (-(k : ℂ)) := by
     rw [PowerSeries.subst_coe hT, PowerSeries.aeval_trunc]
     simp only [T, pow_X_mul_binomialSeries_neg_one, PowerSeries.smul_eq_C_mul, mul_assoc]
-  rw [h, hsum, add_sub_cancel_left, pow_X_mul_binomialSeries_neg_one, mul_assoc]
-  exact dvd_mul_right _ _
+  have h := PowerSeries.X_pow_dvd_subst hT0 (PowerSeries.X_pow_dvd_sub_trunc M f)
+  rwa [PowerSeries.subst_sub hT, hsum] at h
 
 /-- Truncating every binomial series in the functional equation of `TauCeti.standardScaleCoeff`
 gives a polynomial identity modulo `X ^ M`. -/
@@ -195,17 +190,22 @@ private theorem X_pow_dvd_recurrence_poly (α : ℂ) (M : ℕ) :
         (PowerSeries.trunc M f) = Ideal.Quotient.mk _ f :=
     Ideal.Quotient.eq.2 (Ideal.mem_span_singleton.2
       (dvd_sub_comm.1 (PowerSeries.X_pow_dvd_sub_trunc M f)))
+  -- Modulo `X ^ M`, the functional equation of `standardScaleCoeff` says that
+  -- `(1 + X) ^ (-α) (1 + α X) E` agrees with `∑_{k < M} eₖ X ^ k (1 + X) ^ (-k)`.
+  have hsub := Ideal.Quotient.eq.2 (Ideal.mem_span_singleton.2 (X_pow_dvd_subst_sub_sum
+    (PowerSeries.mk (standardScaleCoeff α)) M))
+  rw [subst_mk_standardScaleCoeff] at hsub
+  simp only [map_sum, map_mul, map_pow, map_add, map_one, PowerSeries.coeff_mk] at hsub
   rw [Polynomial.X_pow_dvd_iff]
   intro d hd
   rw [← Polynomial.coeff_coe]
   refine PowerSeries.X_pow_dvd_iff.1 ?_ d hd
-  rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem, ← sub_eq_zero.2
-    (Ideal.Quotient.eq.2 (Ideal.mem_span_singleton.2 (X_pow_dvd_subst_sub_sum
-      (PowerSeries.mk (standardScaleCoeff α)) M))), subst_mk_standardScaleCoeff]
+  -- Truncating each series changes nothing modulo `X ^ M`, so the polynomial vanishes there.
+  rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem]
   simp only [← Polynomial.coeToPowerSeries.ringHom_apply, map_sum, map_mul, map_pow, map_sub,
     map_add, map_one]
-  simp only [Polynomial.coeToPowerSeries.ringHom_apply, Polynomial.coe_C, Polynomial.coe_X, hπ,
-    PowerSeries.coeff_mk]
+  simp only [Polynomial.coeToPowerSeries.ringHom_apply, Polynomial.coe_C, Polynomial.coe_X, hπ]
+  exact sub_eq_zero.2 hsub
 
 /-- The truncation `F(w) = ∑_{k < M} eₖ(α) wᵏ` of the generating function of
 `TauCeti.standardScaleCoeff` satisfies its functional equation
