@@ -12,6 +12,7 @@ import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 import Mathlib.RingTheory.MvPowerSeries.Trunc
 import TauCeti.Algebra.BigOperators.Associated
 import TauCeti.RingTheory.MvPolynomial.OneSubMonomial
+import TauCeti.RingTheory.MvPowerSeries.Basic
 
 /-!
 # The denominator theorem for linear homogeneous Diophantine systems
@@ -55,6 +56,8 @@ the support of `β`.
   `Matrix.exists_genFun_positiveSolutions_mul_solutionDenominator_eq_coe`,
   `Matrix.exists_mul_genFun_solutionMonoid_eq_coe_iff`,
   `Matrix.exists_mul_genFun_positiveSolutions_eq_coe_iff`: the statements for `E(x)` and `Ē(x)`.
+* `TauCeti.IsCompletelyFundamental.prime_one_sub_monomial`: over a domain, `1 - x^β` is prime if `β`
+  is completely fundamental in a saturated monoid, such as `E_Φ`.
 
 ## References
 
@@ -67,6 +70,22 @@ the support of `β`.
 public section
 
 open Finset Function MvPowerSeries TauCeti
+
+namespace TauCeti
+
+/-- Over a domain, the factor `1 - x^β` is prime for every completely fundamental element `β` of a
+saturated monoid of vectors of natural numbers, because such a `β` is not a proper multiple. -/
+theorem IsCompletelyFundamental.prime_one_sub_monomial {ι : Type*} [Finite ι]
+    {S : AddSubmonoid (ι → ℕ)} {β : ι → ℕ} (hβ : IsCompletelyFundamental (S : Set (ι → ℕ)) β)
+    (hS : S.NSMulSaturated) (R : Type*) [CommRing R] [IsDomain R] :
+    Prime (1 - MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm β) (1 : R)) := by
+  refine MvPolynomial.prime_one_sub_monomial_iff.2 fun m γ hγ => ?_
+  have hγ' : β = m • ⇑γ := by simpa using congrArg (⇑· : (ι →₀ ℕ) → ι → ℕ) hγ
+  refine hβ.eq_one_of_eq_nsmul ((hS (hγ' ▸ hβ.mem)).resolve_left ?_) hγ'
+  rintro rfl
+  exact hβ.ne_zero (hγ'.trans (zero_nsmul _))
+
+end TauCeti
 
 namespace Matrix
 
@@ -148,10 +167,22 @@ polynomial `P` at `b` is nonzero, then `a ∈ s` and `b` is an exponent of `P`. 
 private theorem mem_of_coeff_genFun_mul_coeff_ne_zero {s : Set (ι → ℕ)} {P : MvPolynomial ι R}
     {a b : ι →₀ ℕ} (h : coeff a (genFun R s) * coeff b (P : MvPowerSeries ι R) ≠ 0) :
     ⇑a ∈ s ∧ b ∈ P.support := by
-  classical
-  refine ⟨by_contra fun ha => left_ne_zero_of_mul h (by rw [coeff_genFun, ite_eq_right ha]), ?_⟩
+  refine ⟨mem_of_coeff_genFun_ne_zero (left_ne_zero_of_mul h), ?_⟩
   rw [MvPolynomial.mem_support_iff, ← MvPolynomial.coeff_coe]
   exact right_ne_zero_of_mul h
+
+omit [Fintype ι] in
+variable {R} in
+/-- The exponents of a product of factors `1 - x^β` lie in every submonoid containing the `β`. -/
+private theorem coe_mem_of_mem_support_prod_one_sub_monomial [Finite ι]
+    {S : AddSubmonoid (ι → ℕ)} {B : Finset (ι → ℕ)} (hB : ∀ β ∈ B, β ∈ S) {d : ι →₀ ℕ}
+    (hd : d ∈ (∏ β ∈ B,
+      (1 - MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm β) (1 : R))).support) :
+    ⇑d ∈ S := by
+  have h := MvPolynomial.mem_of_mem_support_prod_one_sub_monomial
+    (S := S.comap (FunLike.coeAddMonoidHom (ι →₀ ℕ)))
+    (fun β hβ => AddSubmonoid.mem_comap.2 (by simpa using hB β hβ)) hd
+  simpa using AddSubmonoid.mem_comap.1 h
 
 /-- The factor `1 - x^β` cancels the coefficient at `d` of the generating function of
 `{α ∈ E_Φ | w ≤ α}` if `d` is large on the support of the solution `β`. -/
@@ -164,7 +195,8 @@ private theorem coeff_genFun_mul_one_sub_monomial_eq_zero {β : ι → ℕ} (hβ
     by_cases hi : β i = 0
     · simp [hi]
     · exact (Nat.le_add_left _ _).trans (hd i hi)
-  have hle' : Finsupp.equivFunOnFinite.symm β ≤ d := hle
+  have hle' : Finsupp.equivFunOnFinite.symm β ≤ d :=
+    Finsupp.le_def.2 fun i => by simpa using hle i
   have hiff : (⇑d ∈ Φ.solutionMonoid ∧ w ≤ ⇑d) ↔
       (⇑d - β ∈ Φ.solutionMonoid ∧ w ≤ ⇑d - β) := by
     refine and_congr ⟨fun h => tsub_mem_solutionMonoid hβ h hle, fun h => ?_⟩
@@ -194,7 +226,7 @@ private theorem coeff_genFun_mul_one_sub_monomial_mul_eq_zero {β : ι → ℕ}
   refine sum_eq_zero fun p hp => ?_
   rw [mem_antidiagonal] at hp
   by_cases hs : p.2 ∈ D.support
-  · rw [MvPolynomial.coe_one_sub_monomial,
+  · rw [MvPolynomial.coe_sub, MvPolynomial.coe_one, MvPolynomial.coe_monomial,
       coeff_genFun_mul_one_sub_monomial_eq_zero Φ R w hβ, zero_mul]
     intro i hi
     have h₁ := hd p.2 hs i hi
@@ -217,8 +249,7 @@ private theorem coeff_genFun_mul_prod_eq_zero {B : Finset (ι → ℕ)}
   obtain ⟨h₁, h₂⟩ := mem_of_coeff_genFun_mul_coeff_ne_zero h
   refine hd (hp ▸ ?_)
   rw [FunLike.coe_add]
-  exact add_mem h₁.1 (MvPolynomial.mem_of_mem_support_prod_one_sub_monomial
-    (S := Φ.solutionMonoid.comap (FunLike.coeAddMonoidHom (ι →₀ ℕ))) hB h₂)
+  exact add_mem h₁.1 (coe_mem_of_mem_support_prod_one_sub_monomial hB h₂)
 
 /-- **The denominator theorem** (Stanley), rationality: over every commutative ring, the generating
 function of the solutions `α ≥ w` of `Φ α = 0`, multiplied by the denominator `∏ (1 - x^β)`, is a
@@ -310,9 +341,8 @@ private theorem coeff_genFun_mul_prod_eq_one {β : ι → ℕ}
   obtain ⟨⟨he, hwe⟩, h₂⟩ := mem_of_coeff_genFun_mul_coeff_ne_zero h
   -- Otherwise `e` is a solution with a smaller sum of these coordinates.
   have hs : μ s ≠ 0 := fun hs => hne <| by
-    obtain rfl : s = 0 := DFunLike.coe_injective <|
-      MvPolynomial.mem_of_mem_support_prod_one_sub_monomial
-        (S := S.comap (FunLike.coeAddMonoidHom (ι →₀ ℕ))) hBS h₂ hs
+    have hsS : ⇑s ∈ S := coe_mem_of_mem_support_prod_one_sub_monomial hBS h₂
+    obtain rfl : s = 0 := FunLike.coe_zero_iff.1 (hsS hs)
     exact Prod.ext (by simpa using hes) rfl
   have hsum : μ e + μ s = μ α := by
     rw [← map_add, ← FunLike.coe_add, hes, Finsupp.coe_equivFunOnFinite_symm, map_add, map_nsmul,
@@ -366,14 +396,8 @@ theorem exists_mul_genFun_eq_coe_iff (hne : {α | α ∈ Φ.solutionMonoid ∧ w
   have hmem {β : ι → ℕ} :
       β ∈ C ↔ IsCompletelyFundamental (Φ.solutionMonoid : Set (ι → ℕ)) β := by simp [hC]
   have hprime (β : ι → ℕ) (hβ : β ∈ C) :
-      Prime (1 - MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm β) (1 : R)) := by
-    refine MvPolynomial.prime_one_sub_monomial_iff.2 fun m γ hγ => ?_
-    have hγ' : β = m • ⇑γ := by simpa using congrArg (⇑· : (ι →₀ ℕ) → ι → ℕ) hγ
-    have hβ' := hmem.1 hβ
-    refine hβ'.eq_one_of_eq_nsmul (((nsmulSaturated_solutionMonoid Φ)
-      (hγ' ▸ hβ'.mem)).resolve_left ?_) hγ'
-    rintro rfl
-    exact hβ'.ne_zero (hγ'.trans (zero_nsmul _))
+      Prime (1 - MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm β) (1 : R)) :=
+    (hmem.1 hβ).prime_one_sub_monomial (nsmulSaturated_solutionMonoid Φ) R
   have hQN : Q * N = P * Φ.solutionDenominator R := (MvPolynomial.coe_injective (σ := ι) R) <| by
     rw [MvPolynomial.coe_mul, MvPolynomial.coe_mul, ← hN, ← hP, mul_assoc]
   refine prod_primes_dvd_of_pairwise_not_dvd hprime (fun β hβ γ hγ hne h =>

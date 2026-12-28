@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.MvPowerSeries.Basic
 import Mathlib.Algebra.MvPolynomial.Nilpotent
 import TauCeti.Algebra.Group.UniqueProds.TorsionFree
@@ -31,6 +32,8 @@ the map from the polynomial ring to this group ring, a toric ideal.
   `γ ≠ 0` has constant coefficient `1`.
 * `MvPolynomial.mem_of_mem_support_prod_one_sub_monomial`: the exponents of a product of
   polynomials `1 - r x^γ` lie in every submonoid containing the `γ`.
+* `MvPolynomial.monomial_add_nsmul_sub_monomial_mem_span`: exponents that differ by a multiple of
+  `γ` have congruent monomials modulo `1 - x^γ`.
 
 ## References
 
@@ -81,13 +84,14 @@ theorem mem_of_mem_support_prod_one_sub_monomial {α : Type*} {S : AddSubmonoid 
       · exact hba ▸ hγ a (Finset.mem_insert_self a s)
       · exact absurd (by simp [coeff_one, coeff_monomial, hb0, hba]) hb
 
-/-- The polynomial `1 - r x^γ` as a power series. -/
-@[simp]
-theorem coe_one_sub_monomial (γ : σ →₀ ℕ) (r : R) :
-    ((1 - monomial γ r : MvPolynomial σ R) : MvPowerSeries σ R) =
-      1 - MvPowerSeries.monomial γ r := by
-  simp only [← coeToMvPowerSeries.ringHom_apply, map_sub, map_one]
-  simp
+/-- Exponents that differ by a multiple of `γ` have congruent monomials modulo `1 - x^γ`. -/
+theorem monomial_add_nsmul_sub_monomial_mem_span (γ v : σ →₀ ℕ) (n : ℕ) :
+    monomial (v + n • γ) 1 - monomial v 1 ∈ Ideal.span {1 - monomial γ (1 : R)} := by
+  refine Ideal.mem_span_singleton.2 (Dvd.dvd.trans (one_sub_dvd_one_sub_pow _ n)
+    ⟨-monomial v 1, ?_⟩)
+  rw [monomial_pow, one_pow, sub_mul, one_mul, mul_neg, monomial_mul_monomial, mul_one,
+    add_comm v]
+  ring
 
 variable [IsDomain R]
 
@@ -140,16 +144,6 @@ private theorem eq_one_of_irreducible_one_sub_monomial {γ : σ →₀ ℕ}
       rw [coeff_monomial, ite_eq_right (hi i h)], one_nsmul, coeff_monomial, ite_eq_left rfl] at h1
     exact not_isNilpotent_one h1
 
-omit [IsDomain R] in
-/-- Exponents that differ by a multiple of `γ` have congruent monomials modulo `1 - x^γ`. -/
-private theorem monomial_sub_monomial_mem_span {γ u v : σ →₀ ℕ} {n : ℕ} (h : u = v + n • γ) :
-    monomial u 1 - monomial v 1 ∈ Ideal.span {1 - monomial γ (1 : R)} := by
-  refine Ideal.mem_span_singleton.2 (Dvd.dvd.trans (one_sub_dvd_one_sub_pow _ n)
-    ⟨-monomial v 1, ?_⟩)
-  rw [h, monomial_pow, one_pow, sub_mul, one_mul, mul_neg, monomial_mul_monomial, mul_one,
-    add_comm v]
-  ring
-
 /-- If `γ` is not a proper multiple, then `1 - x^γ` is prime. -/
 private theorem prime_one_sub_monomial {γ : σ →₀ ℕ}
     (hγ : ∀ (m : ℕ) (γ' : σ →₀ ℕ), γ = m • γ' → m = 1) :
@@ -181,15 +175,17 @@ private theorem prime_one_sub_monomial {γ : σ →₀ ℕ}
       -- The two exponents differ by a multiple of `γ`, in one of the two directions.
       have hk' (i : σ) : k * γ i = u i - v i := by simpa using DFunLike.congr_fun hk i
       obtain ⟨n, rfl | rfl⟩ := k.eq_nat_or_neg
-      · exact monomial_sub_monomial_mem_span (n := n) (Finsupp.ext fun i => by
+      · obtain rfl : u = v + n • γ := Finsupp.ext fun i => by
           have := hk' i
           simp only [add_apply, smul_apply, smul_eq_mul]
-          lia)
-      · rw [SetLike.mem_coe, ← neg_sub (monomial v 1)]
-        exact neg_mem (monomial_sub_monomial_mem_span (n := n) (Finsupp.ext fun i => by
+          lia
+        exact monomial_add_nsmul_sub_monomial_mem_span γ v n
+      · obtain rfl : v = u + n • γ := Finsupp.ext fun i => by
           have := hk' i
           simp only [add_apply, smul_apply, smul_eq_mul]
-          lia))
+          lia
+        rw [SetLike.mem_coe, ← neg_sub (monomial (u + n • γ) 1)]
+        exact neg_mem (monomial_add_nsmul_sub_monomial_mem_span γ u n)
     · rw [one_def]
       refine monomial_sub_monomial_mem_toricIdeal ?_
       rw [ha, ha, Finsupp.mapRange_zero, map_zero]
