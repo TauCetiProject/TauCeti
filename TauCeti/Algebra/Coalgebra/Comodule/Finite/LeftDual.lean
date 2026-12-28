@@ -95,14 +95,14 @@ def leftDualIsoDual (hinv : Function.Involutive (HopfAlgebra.antipode k : H →�
 theorem leftDualIsoDual_hom_toLinearMap
     (hinv : Function.Involutive (HopfAlgebra.antipode k : H →ₗ[k] H)) :
     (leftDualIsoDual hS M hinv).hom.hom.toLinearMap = (leftDualEquiv hS M).toLinearMap :=
-  (rfl)
+  isoOfLinearEquiv_hom_toLinearMap _ _
 
 /-- The inverse of `leftDualIsoDual` is the inverse of `leftDualEquiv` on the underlying modules. -/
 @[simp]
 theorem leftDualIsoDual_inv_toLinearMap
     (hinv : Function.Involutive (HopfAlgebra.antipode k : H →ₗ[k] H)) :
     (leftDualIsoDual hS M hinv).inv.hom.toLinearMap = (leftDualEquiv hS M).symm.toLinearMap :=
-  (rfl)
+  isoOfLinearEquiv_inv_toLinearMap _ _
 
 section Evaluation
 
@@ -124,8 +124,12 @@ def leftDualEvalIso : M ≅ dual k H (leftDual hS M) :=
 /-- The evaluation isomorphism sends a vector `m` to the functional `φ ↦ φ m`. -/
 @[simp]
 theorem leftDualEvalIso_hom_apply (m : M) (φ : leftDual hS M) :
-    (leftDualEvalIso hS M).hom m φ = leftDualEquiv hS M φ m :=
-  (rfl)
+    (leftDualEvalIso hS M).hom m φ = leftDualEquiv hS M φ m := by
+  rw [leftDualEvalIso]
+  -- The carrier of the bundled dual is definitionally the linear dual, but matching
+  -- the projection at that carrier requires unfolding the dual construction.
+  erw [isoOfLinearEquiv_hom_apply]
+  exact Module.Dual.eval_apply k M m φ
 
 /-- The inverse of the evaluation isomorphism sends `x` to the vector at which each functional `φ`
 has the value `x φ`. -/
@@ -148,6 +152,10 @@ theorem leftDualEvalIso_inv_coevaluationTensor (r : k) :
     rw [map_smul, coevaluationTensor_dual, ← LinearMap.lTensor_comp_apply,
       ← Module.evalEquiv_toLinearMap, LinearEquiv.symm_comp, LinearMap.lTensor_id_apply,
       LinearMap.rTensor_id_apply]
+  rw [leftDualEvalIso]
+  -- The carrier of the bundled dual is definitionally the linear dual, but matching
+  -- the projection at that carrier requires unfolding the dual construction.
+  erw [isoOfLinearEquiv_inv_toLinearMap]
   exact h
 
 end Evaluation

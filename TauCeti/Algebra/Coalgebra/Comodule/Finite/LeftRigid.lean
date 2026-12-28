@@ -79,6 +79,7 @@ theorem leftDualCoevaluation_apply (r : k) :
     leftDualCoevaluation hS M r = r • (leftDualEquiv hS M).symm.toLinearMap.rTensor M
       (TensorProduct.comm k _ _ (coevaluationTensor k M)) := by
   rw [leftDualCoevaluation, ConcreteCategory.comp_apply, dualCoevaluation_apply]
+  rw [← hom_toLinearMap_apply, whiskerLeft_toLinearMap, ← LinearMap.lTensor_def]
   exact leftDualEvalIso_inv_coevaluationTensor hS M r
 
 /-- The linear dual with the coaction twisted by the inverse antipode is a left dual of a finite

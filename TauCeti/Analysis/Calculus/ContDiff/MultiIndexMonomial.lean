@@ -14,7 +14,7 @@ import Mathlib.Analysis.Calculus.ContDiff.WithLp
 # Monomials indexed by multi-indices
 
 The monomial `t ↦ t₁ ^ j₁ ⋯ tₘ ^ jₘ` on `ℝᵐ` of a multi-index `j` in `TauCeti.MultiIndex m d`,
-and its smoothness.
+its smoothness, and its affineness in degree at most `1`.
 
 ## Main definitions
 
@@ -23,6 +23,7 @@ and its smoothness.
 ## Main results
 
 * `TauCeti.MultiIndex.contDiff_monomial`: monomials are smooth.
+* `TauCeti.MultiIndex.monomial_lineMap`: monomials of degree at most `1` are affine.
 -/
 
 public section
@@ -44,6 +45,21 @@ theorem MultiIndex.monomial_apply (j : MultiIndex m d) (t : EuclideanSpace ℝ (
 theorem MultiIndex.monomial_zero : (0 : MultiIndex m d).monomial = 1 := by
   ext t
   simp [monomial_apply]
+
+/-- A monomial of degree at most `1` is affine: it commutes with taking affine combinations. -/
+theorem MultiIndex.monomial_lineMap (j : MultiIndex m 1) (s t : EuclideanSpace ℝ (Fin m)) (r : ℝ) :
+    j.monomial (AffineMap.lineMap s t r) = AffineMap.lineMap (j.monomial s) (j.monomial t) r := by
+  by_cases! h : ∀ k, (j.val k : ℕ) = 0
+  · simp [monomial_apply, h]
+  · obtain ⟨k, hk⟩ := h
+    have hsum := Finset.sum_le_one_iff.1 j.property
+    have hk1 : (j.val k : ℕ) = 1 := (hsum k k (Finset.mem_univ k) (Finset.mem_univ k) hk hk).2
+    have hl (l : Fin m) (hlk : l ≠ k) : (j.val l : ℕ) = 0 :=
+      by_contra fun hl ↦ hlk (hsum l k (Finset.mem_univ l) (Finset.mem_univ k) hl hk).1
+    have hj (u : EuclideanSpace ℝ (Fin m)) : j.monomial u = u k := by
+      rw [monomial_apply, Finset.prod_eq_single k (fun l _ h ↦ by simp [hl l h]) (by simp), hk1,
+        pow_one]
+    simp [hj, AffineMap.lineMap_apply]
 
 /-- Monomials are smooth. -/
 @[fun_prop]

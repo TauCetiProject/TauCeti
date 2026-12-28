@@ -24,7 +24,9 @@ from morphisms `X ⟶ X`, so that algebra maps out of `End X` can then be applie
 compute the structure map of an `R`-linear category, `(algebraMap R (End X) r).asHom = r • 𝟙 X`.
 When that structure map is surjective, every endomorphism is a scalar multiple of the identity
 (`CategoryTheory.End.exists_smul_id_eq_of_surjective`). Over a field the structure map is then
-bijective unless the object is zero (`CategoryTheory.End.bijective_algebraMap_iff`).
+bijective unless the object is zero (`CategoryTheory.End.bijective_algebraMap_iff`), and an
+idempotent endomorphism is `0` or the identity
+(`CategoryTheory.End.idempotent_eq_zero_or_id_of_surjective`).
 
 The native precomposition action of `(End X)ᵐᵒᵖ` on `X ⟶ Y` respects the ground
 scalar tower.
@@ -119,6 +121,18 @@ theorem exists_smul_id_eq_of_surjective {R : Type w} [CommSemiring R] [Linear R 
     (h : Function.Surjective (algebraMap R (End X))) (f : X ⟶ X) : ∃ r : R, r • 𝟙 X = f := by
   obtain ⟨r, hr⟩ := h (End.of f)
   exact ⟨r, by rw [← algebraMap_asHom, hr]⟩
+
+/-- Over a field, if the structure map `k → End X` is surjective, then an idempotent endomorphism
+of `X` is `0` or the identity. -/
+theorem idempotent_eq_zero_or_id_of_surjective {k : Type w} [Field k] [Linear k C]
+    (h : Function.Surjective (algebraMap k (End X))) {p : X ⟶ X} (hp : p ≫ p = p) :
+    p = 0 ∨ p = 𝟙 X := by
+  obtain ⟨c, rfl⟩ := exists_smul_id_eq_of_surjective h p
+  obtain rfl | hc := eq_or_ne c 0
+  · exact .inl (zero_smul k _)
+  · refine .inr ?_
+    have h : (c * c) • 𝟙 X = c • 𝟙 X := by simpa [smul_smul] using hp
+    simpa [smul_smul, hc] using congrArg (c⁻¹ • ·) h
 
 /-- Over a field, the structure map `k → End X` is bijective exactly when it is surjective and `X`
 is not a zero object. -/

@@ -79,6 +79,6 @@ theorem ofFixedTensor_apply (w : M ⊗[R] N) (hw : w ∈ fixedSubcomodule R H (M
     (φ : Module.Dual R M) :
     ofFixedTensor w hw φ = TensorProduct.lid R N (φ.rTensor N w) := by
   rw [LinearMap.rTensor_def]
-  exact dualTensorHom_map_eval_apply w φ
+  exact TensorProduct.dualTensorHom_map_eval_apply w φ
 
 end TauCeti.Comodule.Hom

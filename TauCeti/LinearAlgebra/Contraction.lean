@@ -45,7 +45,7 @@ variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
   [AddCommMonoid N] [Module R N]
 
 /-- Evaluating the bidual leg of a tensor at a functional contracts its first factor. -/
-theorem dualTensorHom_map_eval_apply (t : M ⊗[R] N) (φ : Module.Dual R M) :
+theorem TensorProduct.dualTensorHom_map_eval_apply (t : M ⊗[R] N) (φ : Module.Dual R M) :
     dualTensorHom R (Module.Dual R M) N
       (TensorProduct.map (Module.Dual.eval R M) LinearMap.id t) φ =
         TensorProduct.lid R N (TensorProduct.map φ LinearMap.id t) := by

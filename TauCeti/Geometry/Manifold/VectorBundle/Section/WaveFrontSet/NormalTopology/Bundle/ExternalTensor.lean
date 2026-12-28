@@ -287,7 +287,7 @@ theorem continuous_externalTensorProductRightCLM :
   refine ⟨ρ, hρ1, ?_⟩
   -- Instance search for this instance on the scalar space over `M × N` times out, so it is given
   -- directly.
-  have : ContinuousConstSMul ℝ (ScalarWaveFrontSpace (tensorCone Γ₁ Γ₂)) :=
+  have : ContinuousConstSMul ℝ (ScalarWaveFrontSpace ℝ (tensorCone Γ₁ Γ₂)) :=
     BundleTest.ChartWaveFrontSpace.instContinuousSMul.continuousConstSMul
   -- In the frames, `v ↦ ρ ⟨(· ⊠ v), γ⟩` is a finite sum of scalar tensor products with the
   -- contractions of `v`, which depend continuously on `v` by hypocontinuity of the scalar tensor
@@ -324,7 +324,7 @@ theorem continuous_externalTensorProductLeftCLM :
   refine ⟨ρ, hρ1, ?_⟩
   -- Instance search for this instance on the scalar space over `M × N` times out, so it is given
   -- directly.
-  have : ContinuousConstSMul ℝ (ScalarWaveFrontSpace (tensorCone Γ₁ Γ₂)) :=
+  have : ContinuousConstSMul ℝ (ScalarWaveFrontSpace ℝ (tensorCone Γ₁ Γ₂)) :=
     BundleTest.ChartWaveFrontSpace.instContinuousSMul.continuousConstSMul
   -- In the frames, `u ↦ ρ ⟨(u ⊠ ·), γ⟩` is a finite sum of scalar tensor products with the
   -- contractions of `u`, which depend continuously on `u` by hypocontinuity of the scalar tensor

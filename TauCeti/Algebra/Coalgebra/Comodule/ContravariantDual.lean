@@ -313,7 +313,7 @@ theorem map_eval_coact_contravariantDual (θ θ' : H →ₗc[R] H)
   rw [LinearMap.comp_apply, LinearMap.comp_apply,
     dualTensorHom_contravariantDual_coact_apply, matrixCoefficient_contravariantDual_eval,
     hθ, matrixCoefficient_def]
-  exact dualTensorHom_map_eval_apply _ φ
+  exact TensorProduct.dualTensorHom_map_eval_apply _ φ
 
 /-- **Biduality for the contravariant dual.** If `θ ∘ S` is an involution of `H`, which in the
 group setting says that the anti-automorphism `τ` is an involution, then evaluation is a morphism
