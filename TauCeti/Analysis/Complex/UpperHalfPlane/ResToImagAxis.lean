@@ -49,8 +49,8 @@ constant is not determined by the goal.
   from manifold differentiability at the corresponding point.
 * `UpperHalfPlane.tendsto_ofComplex_add_mul_I_atTop_atImInfty`: `x + i t → i∞` as `t → ∞`, and
   its case `x = 0`, `UpperHalfPlane.tendsto_ofComplex_I_mul_atTop_atImInfty`.
-* `UpperHalfPlane.smul_ofComplex_neg_div_add_mul_I`: for a matrix `σ = [a, b; c, d]` with `c ≠ 0`,
-  `σ (-d / c + i / (c ^ 2 y)) = a / c + i y`, and
+* `UpperHalfPlane.smul_ofComplex_neg_div_add_mul_I`: for a matrix `σ = [a, b; c, d]` of
+  determinant one with `c ≠ 0`, and `y > 0`, `σ (-d / c + i / (c ^ 2 y)) = a / c + i y`, and
   `UpperHalfPlane.tendsto_ofComplex_neg_div_add_mul_I_atImInfty`: this preimage tends to `i∞` as
   `y → 0⁺`.
 * `Asymptotics.IsBigO.resToImagAxis`: an asymptotic bound at `i∞` restricts to a bound on the
