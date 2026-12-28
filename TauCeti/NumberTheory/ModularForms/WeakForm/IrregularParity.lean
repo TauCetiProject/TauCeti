@@ -29,8 +29,8 @@ At any period of `f ∣[k] g`, replacing `g` by `-g` scales it by `(-1)ᵏ`. At 
 in `WeakForm.PrincipalPart`. For holomorphic modular forms, the full strict-width power series
 transport under `g Tʲ` is `ModularForm.qExpansionAt_mul_T_zpow`.
 
-In even weight, adjoining `-1` turns membership of `g Tʰ g⁻¹` into membership of
-`g (-Tʰ) g⁻¹`. Thus all odd Laurent coefficients at doubled width vanish. The results provide
+If `Γ` contains `g Tʰ g⁻¹`, the translate has period `h` in any weight. Its expansion at
+period `2h` is a series in `q²`, so all odd Laurent coefficients vanish. The results provide
 the parity input for studying weakly holomorphic forms at irregular cusps without imposing a
 finite-index hypothesis.
 
@@ -42,8 +42,8 @@ finite-index hypothesis.
 * `TauCeti.IsWeakForm.principalPart_slash_mul_left`,
   `TauCeti.IsWeakForm.principalPart_slash_neg`, and
   `TauCeti.IsWeakForm.principalPart_slash_mul_T_zpow`: change of representative.
-* `TauCeti.IsWeakForm.laurentQExpansion_coeff_slash_eq_zero_of_even`: in even weight, odd
-  Laurent coefficients at the doubled width vanish.
+* `TauCeti.IsWeakForm.laurentQExpansion_coeff_slash_eq_zero_of_conj_T_pow_mem`: in any weight,
+  odd Laurent coefficients at the doubled period of a positive translation vanish.
 
 ## References
 
@@ -158,18 +158,25 @@ theorem laurentQExpansion_coeff_slash_eq_zero (hf : IsWeakForm Γ k f)
   · exact absurd ⟨fun he ↦ absurd he (Int.not_even_iff_odd.mpr hn'),
       fun he ↦ absurd he (Int.not_even_iff_odd.mpr hk)⟩ hn
 
-/-! ### Adjoining `-1` in even weight -/
+/-! ### Positive translations in any weight -/
 
-/-- **Even weight.** If `Γ` contains `g Tʰ g⁻¹`, every odd Laurent coefficient of an
-even-weight weak form at `g`, read at the doubled width `2h`, vanishes. -/
-theorem laurentQExpansion_coeff_slash_eq_zero_of_even (hf : IsWeakForm Γ k f) (hk : Even k)
-    (hΓ : g * ModularGroup.T ^ h * g⁻¹ ∈ Γ) {n : ℤ} (hn : ¬ Even n) :
-    (laurentQExpansion (2 * (h : ℝ)) (f ∣[k] g)).coeff n = 0 :=
-  (hf.adjoinNegOne hk).laurentQExpansion_coeff_slash_eq_zero
-    (by
-      rw [Subgroup.mem_adjoinNegOne_iff, mul_neg, neg_mul, neg_neg]
-      exact Or.inr hΓ)
-    (fun he ↦ hn (he.mpr hk))
+/-- If `Γ` contains `g Tʰ g⁻¹`, every odd Laurent coefficient of a weak form at `g`,
+read at the doubled period `2h`, vanishes, in any weight. At `h = 0` this follows from
+the constant-series convention. -/
+theorem laurentQExpansion_coeff_slash_eq_zero_of_conj_T_pow_mem
+    (hf : IsWeakForm Γ k f) (hΓ : g * ModularGroup.T ^ h * g⁻¹ ∈ Γ)
+    {n : ℤ} (hn : ¬ Even n) :
+    (laurentQExpansion (2 * (h : ℝ)) (f ∣[k] g)).coeff n = 0 := by
+  have hper : Periodic ((f ∣[k] g) ∘ ofComplex) (h : ℂ) :=
+    UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ by
+      have hT := ModularForm.slash_T_zpow_apply k h (f ∣[k] g) τ
+      rw [zpow_natCast, Int.cast_natCast] at hT
+      rw [← hT, ← SlashAction.slash_mul,
+        show g * ModularGroup.T ^ h = g * ModularGroup.T ^ h * g⁻¹ * g by group,
+        SlashAction.slash_mul, hf.slash_eq _ hΓ]
+  rw [laurentQExpansion_pnat_mul hper ((hf.slash g).meromorphicAt_cuspFunction hper) (2 : ℕ+)]
+  exact TauCeti.LaurentSeries.coeff_expand_of_not_dvd (2 : ℕ+) _
+    (by simpa only [even_iff_two_dvd] using hn)
 
 end IsWeakForm
 

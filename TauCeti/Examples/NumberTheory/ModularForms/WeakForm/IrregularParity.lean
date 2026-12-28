@@ -17,8 +17,8 @@ modulo `4`, the group contains `γ (-T) γ⁻¹` (`TauCeti.mul_neg_T_mul_inv_mem
 `-1 ∉ Γ₁(4)`, odd-weight weak forms need not vanish, and at such `γ` their expansions in
 `exp (π i τ)` have only odd exponents. Replacing `γ` by `-γ` scales its principal part by `-1`,
 while replacing it by `γ Tʲ` gives the root-of-unity twist from the general representative
-transport law. At the regular cusp `∞`, every odd coefficient of an even-weight weak form's
-Laurent expansion in `exp (π i τ)` vanishes, read through `±Γ₁(4)`.
+transport law. At the regular cusp `∞`, every odd coefficient of a weak form's
+Laurent expansion in `exp (π i τ)` vanishes, in any weight.
 -/
 
 public section
@@ -70,12 +70,12 @@ example {k : ℤ} (f : ModularForm ((Gamma1 4).map (mapGL ℝ)) k) (γ : SL(2, �
       (ModularForm.qExpansionAt γ f) :=
   ModularForm.qExpansionAt_mul_T_zpow γ j f
 
-/-- At the regular cusp `∞`, every odd Laurent coefficient of an even-weight weak form on
-`Γ₁(4)` vanishes in the doubled-width parameter `exp (π i τ)`. -/
-example {k : ℤ} (hk : Even k) {f : ℍ → ℂ} (hf : IsWeakForm (Gamma1 4) k f) {n : ℤ}
+/-- At the regular cusp `∞`, every odd Laurent coefficient of a weak form on `Γ₁(4)`
+vanishes in the doubled-width parameter `exp (π i τ)`, in any weight. -/
+example {k : ℤ} {f : ℍ → ℂ} (hf : IsWeakForm (Gamma1 4) k f) {n : ℤ}
     (hn : ¬ Even n) : (laurentQExpansion 2 f).coeff n = 0 := by
   have hT : (1 : SL(2, ℤ)) * T ^ 1 * 1⁻¹ ∈ Gamma1 4 := by simp
-  simpa using hf.laurentQExpansion_coeff_slash_eq_zero_of_even
-    (g := (1 : SL(2, ℤ))) (h := 1) hk hT hn
+  simpa using hf.laurentQExpansion_coeff_slash_eq_zero_of_conj_T_pow_mem
+    (g := (1 : SL(2, ℤ))) (h := 1) hT hn
 
 end TauCeti.Examples.IrregularParity
