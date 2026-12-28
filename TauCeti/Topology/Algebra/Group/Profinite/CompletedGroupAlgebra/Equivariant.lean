@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Map
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.CompletedGroupAlgebraModule
+import TauCeti.NumberTheory.Padics.Module
 
 /-!
 # Equivariant maps of completed group algebra modules
@@ -49,12 +50,16 @@ theorem map_completedGroupAlgebraModule_smul (φ : Γ →* Δ) (hφ : Continuous
   have := hX.continuousSMul_completedGroupAlgebraModule Γ
   have := hY.continuousSMul_completedGroupAlgebraModule Δ
   have := hY.isCompactModule.t2Space
-  simpa only [toContinuousLinearMap_apply] using
+  have := hX.continuousSMul_module
+  have := hY.continuousSMul_module
+  have hcoe := AddMonoidHom.coe_toPadicIntLinearMap p (MonoidHom.toAdditive f) hf
+  simpa only [hcoe, MonoidHom.coe_toAdditive, Function.comp_apply] using
     completedGroupAlgebra.map_smul_of_forall_of_smul φ hφ
-      (completedGroupAlgebra.continuous_map ℤ_[p] φ hφ) (hX.toContinuousLinearMap hY f hf)
+      (completedGroupAlgebra.continuous_map ℤ_[p] φ hφ)
+      ((MonoidHom.toAdditive f).toPadicIntLinearMap p hf)
       (fun γ m ↦ by simp only [hX.completedGroupAlgebraModule_of_smul,
-        hY.completedGroupAlgebraModule_of_smul, toContinuousLinearMap_apply,
-        Additive.toMul_smul, he, Additive.ofMul_smul]) a x
+        hY.completedGroupAlgebraModule_of_smul, hcoe, MonoidHom.coe_toAdditive,
+        Function.comp_apply, Additive.toMul_smul, he, Additive.ofMul_smul]) a x
 
 /-- For a fixed acting group, a continuous equivariant homomorphism of abelian pro-p groups
 is a continuous linear map over the completed group algebra. -/

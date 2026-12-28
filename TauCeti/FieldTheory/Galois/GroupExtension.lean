@@ -47,6 +47,18 @@ theorem galoisGroupExtension_inl : (galoisGroupExtension K L E).inl =
 theorem galoisGroupExtension_rightHom : (galoisGroupExtension K L E).rightHom =
     AlgEquiv.restrictNormalHom L := (rfl)
 
+/-- In the ambient Galois group the action on the relative group is ordinary conjugation. -/
+theorem restrictScalarsHom_galoisGroupExtension_conjAct (σ : Gal(E/K)) (x : Gal(E/L)) :
+    AlgEquiv.restrictScalarsHom K ((galoisGroupExtension K L E).conjAct σ x) =
+      σ * AlgEquiv.restrictScalarsHom K x * σ⁻¹ :=
+  (galoisGroupExtension K L E).inl_conjAct_comm
+
+/-- The action on a relative automorphism evaluated at a field element. -/
+@[simp]
+theorem galoisGroupExtension_conjAct_apply (σ : Gal(E/K)) (x : Gal(E/L)) (e : E) :
+    (galoisGroupExtension K L E).conjAct σ x e = σ (x (σ⁻¹ e)) :=
+  DFunLike.congr_fun (restrictScalarsHom_galoisGroupExtension_conjAct K L E σ x) e
+
 /-- Inclusion of the relative Galois group induces its Krull topology. -/
 theorem isInducing_galoisGroupExtension_inl :
     IsInducing (galoisGroupExtension K L E).inl := by
@@ -65,12 +77,9 @@ theorem conjugation_lift_independent [IsMulCommutative Gal(E/L)] {σ τ : Gal(E/
     (h : AlgEquiv.restrictNormalHom L σ = AlgEquiv.restrictNormalHom L τ) (x : Gal(E/L)) :
     σ * AlgEquiv.restrictScalarsHom K x * σ⁻¹ =
       τ * AlgEquiv.restrictScalarsHom K x * τ⁻¹ := by
-  let S := galoisGroupExtension K L E
-  have h' : S.rightHom σ = S.rightHom τ := by simpa [S] using h
-  have he := TauCeti.GroupExtension.conjAct_eq_of_rightHom_eq (S := S) h'
-  have hh : S.inl (S.conjAct σ x) = S.inl (S.conjAct τ x) :=
-    congrArg (fun e : MulAut Gal(E/L) ↦ S.inl (e x)) he
-  rw [S.inl_conjAct_comm, S.inl_conjAct_comm] at hh
-  simpa only [S, galoisGroupExtension_inl] using hh
+  rw [← restrictScalarsHom_galoisGroupExtension_conjAct K L E σ,
+    ← restrictScalarsHom_galoisGroupExtension_conjAct K L E τ,
+    TauCeti.GroupExtension.conjAct_eq_of_rightHom_eq (S := galoisGroupExtension K L E)
+      (e := σ) (e' := τ) h]
 
 end TauCeti

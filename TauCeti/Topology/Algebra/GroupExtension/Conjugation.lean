@@ -75,6 +75,13 @@ noncomputable def conjugationModule (hi : IsInducing S.inl) (hq : IsQuotientMap 
   letI := S.continuousSMul_conjugationAction hi hq
   hX.completedGroupAlgebraModule Γ
 
+/-- The conjugation module is the completed group algebra module for the descended action. -/
+theorem conjugationModule_eq (hi : IsInducing S.inl) (hq : IsQuotientMap S.rightHom)
+    (hX : IsProP p X) :
+    letI := S.conjugationAction
+    letI := S.continuousSMul_conjugationAction hi hq
+    S.conjugationModule hi hq hX = hX.completedGroupAlgebraModule Γ := (rfl)
+
 /-- Group-like elements of the completed group algebra act by conjugation by a lift. -/
 theorem conjugationModule_of_smul (hi : IsInducing S.inl) (hq : IsQuotientMap S.rightHom)
     (hX : IsProP p X) (e : E) (x : X) :
@@ -82,11 +89,9 @@ theorem conjugationModule_of_smul (hi : IsInducing S.inl) (hq : IsQuotientMap S.
     completedGroupAlgebra.of ℤ_[p] Γ (S.rightHom e) • Additive.ofMul x =
       Additive.ofMul (S.conjAct e x) := by
   let := S.conjugationAction
-  let := S.continuousSMul_conjugationAction hi hq
-  -- Identify the locally installed module with the supplier module for this quotient action.
-  change (letI := hX.completedGroupAlgebraModule Γ; _ • _) = _
-  rw [hX.completedGroupAlgebraModule_of_smul, ← Additive.ofMul_smul,
-    S.conjugationAction_rightHom_smul]
+  have := S.continuousSMul_conjugationAction hi hq
+  rw [S.conjugationModule_eq hi hq hX, hX.completedGroupAlgebraModule_of_smul,
+    ← Additive.ofMul_smul, S.conjugationAction_rightHom_smul]
 
 /-- The completed conjugation action is jointly continuous. -/
 theorem continuousSMul_conjugationModule (hi : IsInducing S.inl) (hq : IsQuotientMap S.rightHom)
