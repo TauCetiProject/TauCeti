@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+public import Mathlib.Combinatorics.SimpleGraph.Operations
 import TauCeti.Combinatorics.SimpleGraph.Basic
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
@@ -24,6 +25,8 @@ not monotone in the graph, since a new edge may join two isolated vertices.
 
 ## Main results
 
+* `SimpleGraph.AtMostOneNontrivialComponent.sup_edge`: the property survives a new edge at a
+  vertex that is not isolated.
 * `SimpleGraph.atMostOneNontrivialComponent_iff_subsingleton_setOf_nontrivial_supp`: at most one
   component has more than one vertex.
 * `SimpleGraph.connected_iff_atMostOneNontrivialComponent_and_forall_not_isIsolated`: on a
@@ -59,6 +62,19 @@ theorem atMostOneNontrivialComponent_bot : (⊥ : SimpleGraph V).AtMostOneNontri
 theorem Preconnected.atMostOneNontrivialComponent (h : G.Preconnected) :
     G.AtMostOneNontrivialComponent :=
   fun x _ y _ ↦ h x y
+
+/-- Adding an edge at a vertex that already has positive degree preserves
+`AtMostOneNontrivialComponent`: the other endpoint joins the nontrivial component. -/
+theorem AtMostOneNontrivialComponent.sup_edge (h : G.AtMostOneNontrivialComponent) {x : V}
+    (hx : x ∈ G.support) (y : V) : (G ⊔ edge x y).AtMostOneNontrivialComponent := by
+  have key : ∀ u ∈ (G ⊔ edge x y).support, (G ⊔ edge x y).Reachable x u := by
+    rintro u ⟨v, huv⟩
+    rcases (sup_adj ..).1 huv with hG | he
+    · exact (h x hx u ⟨v, hG⟩).mono le_sup_left
+    · rcases (edge_adj ..).1 he with ⟨⟨rfl, -⟩ | ⟨-, rfl⟩, -⟩
+      · rfl
+      · exact huv.reachable.symm
+  exact fun u hu v hv ↦ (key u hu).symm.trans (key v hv)
 
 /-- `AtMostOneNontrivialComponent` says that at most one component has more than one vertex. -/
 theorem atMostOneNontrivialComponent_iff_subsingleton_setOf_nontrivial_supp :

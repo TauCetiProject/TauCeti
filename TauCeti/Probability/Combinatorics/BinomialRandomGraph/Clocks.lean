@@ -25,7 +25,8 @@ injection of unordered pairs, in particular along a permutation, preserves their
 (`TauCeti.RandomGraph.measurePreserving_clocks_comp`). On a finite vertex type the graph changes
 only at the clock values of pairs of distinct vertices
 (`TauCeti.RandomGraph.atTime_eq_or_exists_atTime_apply_eq`), and it is right-continuous in time
-(`TauCeti.RandomGraph.eventually_atTime_eq`).
+(`TauCeti.RandomGraph.eventually_atTime_eq`) with left limits
+(`TauCeti.RandomGraph.eventually_nhdsLT_atTime_eq`).
 
 For a countable vertex type `V` and each fixed `t`, `TauCeti.RandomGraph.law_atTime` gives
 the law `SimpleGraph.binomialRandom V t`. At time `0` the graph is then almost surely edgeless
@@ -209,6 +210,19 @@ theorem eventually_atTime_eq [Finite V] (U : Sym2 V → I) (s : I) :
   simp only [atTime_adj]
   exact and_congr_left fun _ =>
     ⟨fun hU => not_lt.1 fun hs => (ht _ hs).not_ge hU, fun hU => hU.trans hst⟩
+
+/-- On a finite vertex type, the graph process has left limits: shortly before a time `t` it is the
+graph of the pairs whose clocks ring strictly before `t`. -/
+theorem eventually_nhdsLT_atTime_eq [Finite V] (U : Sym2 V → I) (t : I) :
+    ∀ᶠ r in 𝓝[<] t, atTime U r = fromEdgeSet {e | U e < t} := by
+  have h : ∀ᶠ r in 𝓝[<] t, ∀ e, U e < t → U e < r :=
+    Filter.eventually_all.2 fun e => Filter.eventually_imp_distrib_left.2 fun he =>
+      nhdsWithin_le_nhds (eventually_gt_nhds he)
+  filter_upwards [h, self_mem_nhdsWithin] with r hr hrt
+  rw [atTime_def]
+  congr 1
+  ext e
+  exact ⟨fun he => he.trans_lt hrt, fun he => (hr e he).le⟩
 
 section Transition
 
