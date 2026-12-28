@@ -13,9 +13,10 @@ import Mathlib.Tactic.Linarith
 # Straight elements for a length function
 
 Let `τ` be an endomorphism of a group `G` and let `ℓ : G → ℕ` be subadditive, `ℓ (x y) ≤ ℓ x + ℓ y`,
-like a length. If `ℓ (τ x) ≤ ℓ x` for every `x`, the twisted norms `N_n(w) = w · τ w ⋯ τ^(n-1) w`
-satisfy `ℓ (N_n(w)) ≤ n ℓ w`. The element `w` is **`τ`-straight** when equality holds for every `n`
-(`MonoidHom.IsStraight`). When `τ` is the identity, this says that `ℓ (wⁿ) = n ℓ w`.
+like a length, with `ℓ 1 = 0`. If `ℓ (τ x) ≤ ℓ x` for every `x`, the twisted norms
+`N_n(w) = w · τ w ⋯ τ^(n-1) w` satisfy `ℓ (N_n(w)) ≤ n ℓ w`. The element `w` is **`τ`-straight**
+when equality holds for every `n` (`MonoidHom.IsStraight`). When `τ` is the identity, this says that
+`ℓ (wⁿ) = n ℓ w`.
 
 For the length of an extended affine Weyl group and the action `τ` of Frobenius, the straight
 elements are those whose length is determined by their Newton point. This file proves the part of
@@ -29,7 +30,9 @@ class, and every element of the class with that length is straight. The reason i
 
 ## Main results
 
-* `MonoidHom.length_twistedNorm_le`: `ℓ (N_n(w)) ≤ n ℓ w`.
+In these results `ℓ` is subadditive and `τ` does not increase `ℓ`.
+
+* `MonoidHom.length_twistedNorm_le`: `ℓ (N_n(w)) ≤ n ℓ w`, if `ℓ 1 = 0`.
 * `MonoidHom.IsStraight.length_le`: **a straight element has minimal length in its `τ`-conjugacy
   class.**
 * `MonoidHom.IsStraight.of_length_le`: **an element of minimal length in the `τ`-conjugacy class of
@@ -75,7 +78,8 @@ theorem length_iterate_le (hτ : ∀ x, ℓ (τ x) ≤ ℓ x) (n : ℕ) (x : G) 
     ℓ ((⇑τ)^[n] x) ≤ ℓ x := by
   simpa using monotone_id.le_iterate_comp_of_le (h := ℓ) (g := ⇑τ) (fun y ↦ by simpa using hτ y) n x
 
-/-- The length of the `n`-th twisted norm of `w` is at most `n ℓ w`. -/
+/-- If `ℓ` is subadditive with `ℓ 1 = 0` and `τ` does not increase it, the length of the `n`-th
+twisted norm of `w` is at most `n ℓ w`. -/
 theorem length_twistedNorm_le (h1 : ℓ 1 = 0) (hmul : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y)
     (hτ : ∀ x, ℓ (τ x) ≤ ℓ x) (w : G) (n : ℕ) : ℓ (τ.twistedNorm n w) ≤ n * ℓ w := by
   induction n with
@@ -84,7 +88,8 @@ theorem length_twistedNorm_le (h1 : ℓ 1 = 0) (hmul : ∀ x y, ℓ (x * y) ≤ 
     rw [twistedNorm_succ, Nat.succ_mul, Nat.add_comm]
     exact (hmul _ _).trans (Nat.add_le_add_left ((hτ _).trans ih) _)
 
-/-- **An element of length zero is straight**, if `τ` does not increase the length. -/
+/-- **An element of length zero is straight**, if the length is subadditive with `ℓ 1 = 0` and `τ`
+does not increase it. -/
 theorem isStraight_of_length_eq_zero (h1 : ℓ 1 = 0) (hmul : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y)
     (hτ : ∀ x, ℓ (τ x) ≤ ℓ x) (hw : ℓ w = 0) : τ.IsStraight ℓ w := fun n ↦
   (length_twistedNorm_le h1 hmul hτ w n).antisymm (by simp [hw])
@@ -93,7 +98,8 @@ end Monoid
 
 variable {G : Type*} [Group G] {τ : G →* G} {ℓ : G → ℕ} {w : G}
 
-/-- A `τ`-conjugation by `g` lowers the lengths of all twisted norms by at most `ℓ g⁻¹ + ℓ g`. -/
+/-- If `ℓ` is subadditive and `τ` does not increase it, a `τ`-conjugation by `g` lowers the lengths
+of all twisted norms by at most `ℓ g⁻¹ + ℓ g`. -/
 theorem length_twistedNorm_le_length_twistedNorm_twistedConj_add
     (hmul : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y) (hτ : ∀ x, ℓ (τ x) ≤ ℓ x) (g w : G) (n : ℕ) :
     ℓ (τ.twistedNorm n w) ≤ ℓ (τ.twistedNorm n (g * w * (τ g)⁻¹)) + (ℓ g⁻¹ + ℓ g) := by
@@ -109,7 +115,8 @@ theorem length_twistedNorm_le_length_twistedNorm_twistedConj_add
 
 namespace IsStraight
 
-/-- **A straight element has minimal length in its `τ`-conjugacy class.** -/
+/-- **A straight element has minimal length in its `τ`-conjugacy class**, if `ℓ` is subadditive and
+`τ` does not increase it. -/
 theorem length_le (hw : τ.IsStraight ℓ w) (hmul : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y)
     (hτ : ∀ x, ℓ (τ x) ≤ ℓ x) (g : G) :
     ℓ w ≤ ℓ (g * w * (τ g)⁻¹) := by
@@ -122,7 +129,7 @@ theorem length_le (hw : τ.IsStraight ℓ w) (hmul : ∀ x y, ℓ (x * y) ≤ �
   nlinarith
 
 /-- **An element of the `τ`-conjugacy class of a straight element `w` is straight if it is not
-longer than `w`.** -/
+longer than `w`**, provided `ℓ` is subadditive and `τ` does not increase it. -/
 theorem of_length_le (hw : τ.IsStraight ℓ w) (hmul : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y)
     (hτ : ∀ x, ℓ (τ x) ≤ ℓ x) {g : G}
     (hg : ℓ (g * w * (τ g)⁻¹) ≤ ℓ w) : τ.IsStraight ℓ (g * w * (τ g)⁻¹) := by

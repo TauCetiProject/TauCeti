@@ -209,9 +209,9 @@ theorem isSolution_monopoleConfigurationChargeConjEquiv_iff
       circleCurvature_detConnectionChargeConjEquiv, Submodule.coe_neg, Pi.neg_apply]
     rw [neg_sub_neg, ← neg_sub]
   · have h := s.halfSpinorDiracOperator_chargeConj_halfSpinorBundleChargeConjEquiv (hρ' := hρ')
-      (hj := hj) hs (s.contMDiff_fiberwiseMap_frameFiber_chargeConj hs) c.connection.val
+      (hj := hj) hs c.connection.val
       (s.detConnectionChargeConjEquiv c.connection).val cov (map_one _) rfl rfl hcov
-      c.connection.isConnectionForm (s.detConnectionChargeConjEquiv c.connection).isConnectionForm
+      (s.detConnectionChargeConjEquiv c.connection).isConnectionForm
       (s.mpullback_detConnectionChargeConjEquiv c.connection)
       ((c.spinor.contMDiff x).mdifferentiableAt (by simp))
     have hψ : ⇑(s.halfSpinorSectionChargeConjEquiv IB hρ hρ' j hj (map_one _) c.spinor) =

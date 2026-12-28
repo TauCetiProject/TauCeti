@@ -8,9 +8,8 @@ module
 public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Homology.TotalComplex
 public import Mathlib.Algebra.Homology.TotalComplexSymmetry
+public import TauCeti.Algebra.Homology.ComplexShape.Signs
 import Mathlib.Tactic.Abel
-import Mathlib.Tactic.Ring
-import TauCeti.Algebra.Homology.ComplexShape.Signs
 
 /-!
 # Maps of total complexes from maps of columns that commute up to homotopy
@@ -28,8 +27,9 @@ and the `H p p'` together define a map of total complexes. Its component of bide
 ## Main results
 
 * `HomologicalComplex₂.total.ι_mapOfHomotopy_f`: its value on the summand of bidegree `(p, q)`.
-* `HomologicalComplex₂.total.ι_mapOfHomotopy_flip_f_up_int`: the component formula after
-  switching the totalization convention.
+* `HomologicalComplex₂.total.ι_mapOfHomotopy_flip_f`: the component formula after flipping
+  compatible total-complex shapes. Its integer cochain specialization
+  `HomologicalComplex₂.total.ι_mapOfHomotopy_flip_f_up_int` has coefficient `(-1)^(q-1)`.
 * `HomologicalComplex₂.total.mapOfHomotopy_ofEq`: for a morphism of bicomplexes and the trivial
   homotopies it is `HomologicalComplex₂.total.map`.
 -/
@@ -235,6 +235,33 @@ theorem mapOfHomotopy_ofEq (φ : K ⟶ L) :
     simp
   · rw [ι_mapOfHomotopy_f_of_not_rel _ _ c _ p q n h hpq, ιTotal_map]
 
+open ComplexShape in
+/-- After conjugation by the signed flips, the shifted component uses the product of the
+two signs for the reversed shapes at `(q', p)`. -/
+@[reassoc]
+theorem ι_mapOfHomotopy_flip_f [TotalComplexShape c₂ c₁ c] [TotalComplexShapeSymmetry c₁ c₂ c]
+    {p p' : I₁} (hp : c₁.Rel p p') {q' q : I₂} (hq : c₂.Rel q' q) (n : J)
+    (h : π c₂ c₁ c (q, p) = n) :
+    K.flip.ιTotal c q p n h ≫ (K.totalFlipIso c).hom.f n ≫
+      (mapOfHomotopy f H c hH).f n ≫ (L.totalFlipIso c).inv.f n =
+      (f p).f q ≫ L.flip.ιTotal c q p n h +
+        (ε₁ c₂ c₁ c (q', p) * ε₂ c₂ c₁ c (q', p)) •
+          ((H p p' hp).hom q q' ≫
+            L.flip.ιTotal c q' p' n ((c.π_eq_of_rel hq hp).symm.trans h)) := by
+  -- Multiply the two symmetry laws at the common corner (p, q').
+  have hs := congrArg₂ (· * ·) (σ_ε₂ c₁ c p hq) (σ_ε₁ c₂ c hp q')
+  rw [mul_mul_mul_comm, Int.units_mul_self, one_mul, mul_mul_mul_comm] at hs
+  have sign : σ c₁ c₂ c p q * (ε₁ c₁ c₂ c (p, q') * ε₂ c₁ c₂ c (p, q') *
+      σ c₁ c₂ c p' q') = ε₁ c₂ c₁ c (q', p) * ε₂ c₂ c₁ c (q', p) := by
+    rw [← mul_assoc, mul_comm (σ c₁ c₂ c p q), mul_assoc, mul_comm (ε₁ c₁ c₂ c (p, q'))]
+    rw [hs, mul_assoc, Int.units_mul_self, mul_one]
+  have hn := (π_symm c₁ c₂ c p q).symm.trans h
+  rw [ιTotal_totalFlipIso_f_hom_assoc, Linear.units_smul_comp,
+    ι_mapOfHomotopy_f_assoc f H c hH hp hq n hn ((c.π_eq_of_rel hp hq).trans hn)]
+  simp only [Preadditive.add_comp, Linear.units_smul_comp, Category.assoc,
+    ιTotal_totalFlipIso_f_inv, Linear.comp_units_smul, smul_add, smul_smul,
+    Int.units_mul_self, one_smul, sign]
+
 /-- For cochain bicomplexes indexed by the integers, `mapOfHomotopy` is `f p + (-1) ^ p H` on the
 summand of bidegree `(p, q)`. -/
 @[reassoc (attr := simp)]
@@ -266,15 +293,8 @@ theorem ι_mapOfHomotopy_flip_f_up_int
       (f p).f q ≫ L.flip.ιTotal (ComplexShape.up ℤ) q p n (by simp [add_comm, ← h]) +
         (q - 1).negOnePow • ((H p (p + 1) rfl).hom q (q - 1) ≫
           L.flip.ιTotal (ComplexShape.up ℤ) (q - 1) (p + 1) n (by simp; omega)) := by
-  have hs : (p * q).negOnePow * (p.negOnePow * ((p + 1) * (q - 1)).negOnePow) =
-      (q - 1).negOnePow := by
-    rw [← Int.negOnePow_add, ← Int.negOnePow_add,
-      show p * q + (p + (p + 1) * (q - 1)) = p * q + p * q + (q - 1) by ring,
-      Int.negOnePow_add, Int.negOnePow_add, Int.units_mul_self, one_mul]
-  rw [ιTotal_totalFlipIso_f_hom_assoc, Linear.units_smul_comp,
-    ι_mapOfHomotopy_f_up_int_assoc f H hH p q n h]
-  simp only [Preadditive.add_comp, Linear.units_smul_comp, Category.assoc,
-    ιTotal_totalFlipIso_f_inv, Linear.comp_units_smul, ComplexShape.σ_up_ℤ, smul_add,
-    smul_smul, Int.units_mul_self, one_smul, hs]
+  rw [ι_mapOfHomotopy_flip_f f H _ hH (p' := p + 1) rfl (q' := q - 1) (sub_add_cancel q 1) n
+    (by simp [add_comm, ← h])]
+  simp [ComplexShape.ε₁_def, ComplexShape.ε₂_def]
 
 end HomologicalComplex₂.total

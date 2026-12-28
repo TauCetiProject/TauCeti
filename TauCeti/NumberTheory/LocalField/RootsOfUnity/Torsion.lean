@@ -49,6 +49,8 @@ a principal unit.
 * `TauCeti.finite_pPowerRootsOfUnity_ringChar`: `μ_{p^∞}(K)` is finite, in every characteristic.
 * `TauCeti.finite_torsion_units` and `TauCeti.natCard_torsion_units`: `μ(K)` is finite, of order
   `(q - 1) · #μ_{p^∞}(K)`.
+* `TauCeti.finite_torsion_units_of_finiteDimensional`: a finite extension of `K` has finitely many
+  roots of unity.
 * `TauCeti.torsion_units_eq_rootsOfUnity_of_natCast_eq_zero`: in equal characteristic,
   `μ(K) = μ_{q-1}(K)`.
 
@@ -239,6 +241,16 @@ instance finite_torsion_units : Finite (CommGroup.torsion Kˣ) := by
   have : Finite (rootsOfUnity (Nat.card 𝓀[K] - 1) K) :=
     .of_equiv _ (rootsOfUnityAlgebraMulEquivUnitsResidueField 𝒪[K] K).symm.toEquiv
   exact .of_equiv _ (torsionUnitsEquivProd K).symm.toEquiv
+
+/-- A finite extension `L` of a nonarchimedean local field `K` has only finitely many roots of
+unity. -/
+theorem finite_torsion_units_of_finiteDimensional (L : Type*) [Field L] [Algebra K L]
+    [FiniteDimensional K L] : Finite (CommGroup.torsion Lˣ) := by
+  -- The field `L` is itself a nonarchimedean local field, for the spectral norm.
+  let := algebraicExtensionValuativeRel K L
+  let := algebraicExtensionNormedFieldTopology K L
+  have := finiteExtension_isNonarchimedeanLocalField K L
+  infer_instance
 
 /-- **The order of `μ(K)`.** A nonarchimedean local field has `(q - 1) · #μ_{p^∞}(K)` roots of
 unity, where `q = #𝓀[K]` and `p` is the residue characteristic. -/
