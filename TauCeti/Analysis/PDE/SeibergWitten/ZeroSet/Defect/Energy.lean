@@ -72,7 +72,8 @@ computed only for an additive Haar measure.
 
 * `TauCeti.SeibergWitten.toReal_defectMeasure_apply`: `E_r(B) = (r / 4) ∫_B |1 - |α|² - |β|²|` as
   real numbers, and `TauCeti.SeibergWitten.mul_setIntegral_abs_le_four_mul_toReal`: a bound
-  `E_r(B) ≤ A` gives the `L¹` defect bound `r ∫_B |1 - |α|² - |β|²| ≤ 4 A`.
+  `E_r(B) ≤ A` gives the `L¹` defect bound `r ∫_B |1 - |α|² - |β|²| ≤ 4 A`, with the converse
+  `TauCeti.SeibergWitten.defectMeasure_le_ofReal_of_mul_setIntegral_abs_le`.
 * `TauCeti.SeibergWitten.norm_sq_le_norm_sq_add_mul_dist`:
   `|α(y)|² ≤ |α(x₀)|² + 2 A G |y - x₀|` on a convex set containing `x₀`, if `|α| ≤ A` and
   `|∇_a α| ≤ G` there.
@@ -251,6 +252,19 @@ theorem mul_setIntegral_abs_le_four_mul_toReal {G : Type*} [NormedAddCommGroup G
   have h := ENNReal.toReal_mono hA hle
   rw [toReal_defectMeasure_apply hr hm] at h
   linarith
+
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
+/-- An `L¹` defect bound `r ∫_B |1 - |α|² - |β|²| ≤ A` gives the bound `E_r(B) ≤ A / 4` on the
+defect energy. This is the converse of
+`TauCeti.SeibergWitten.mul_setIntegral_abs_le_four_mul_toReal`. -/
+theorem defectMeasure_le_ofReal_of_mul_setIntegral_abs_le {G : Type*} [NormedAddCommGroup G]
+    {μ : Measure E} [SFinite μ] {r : ℝ} {α : E → G} {β : E → F} {s : Set E} {A : ℝ} (hr : 0 ≤ r)
+    (hint : IntegrableOn (fun y ↦ 1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2) s μ)
+    (hA : r * ∫ y in s, |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2| ∂μ ≤ A) :
+    defectMeasure μ r α β s ≤ ENNReal.ofReal (A / 4) := by
+  rw [defectMeasure_apply, ← ofReal_integral_eq_lintegral_ofReal (hint.abs.const_mul (r / 4))
+    (ae_of_all _ fun y ↦ by positivity), integral_const_mul]
+  exact ENNReal.ofReal_le_ofReal (by linarith)
 
 section OpensMeasurable
 
