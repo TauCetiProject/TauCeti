@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.Plane.LeafCount
+import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
 
 /-!
@@ -86,24 +87,12 @@ theorem IsSTree.mono {t : PlaneTree α} (h : t.IsSTree S) (hST : S ⊆ T) : t.Is
 @[simp] theorem isSTree_insert_zero {t : PlaneTree α} : t.IsSTree (insert 0 S) ↔ t.IsSTree S := by
   simp [isSTree_iff]
 
-/-- If no entry of a list of natural numbers is `1`, its nonzero entries are at least `2`, so their
-number is at most half the sum of the list. -/
-private theorem two_mul_countP_ne_zero_le_sum {w : List ℕ} (h : ∀ k ∈ w, k ≠ 1) :
-    2 * w.countP (· ≠ 0) ≤ w.sum := by
-  induction w with
-  | nil => simp
-  | cons a w ih =>
-    rw [List.forall_mem_cons] at h
-    have := ih h.2
-    rw [List.countP_cons, List.sum_cons]
-    split_ifs with ha <;> grind
-
 /-- If `1 ∉ S`, so that no vertex of a plane `S`-tree has exactly one child, the tree has fewer
 than twice as many vertices as leaves. -/
 theorem IsSTree.size_lt_two_mul_leafCount (h1 : 1 ∉ S) {t : PlaneTree α} (ht : t.IsSTree S) :
     t.size < 2 * t.leafCount := by
   -- The letters of the word other than `0` are at least `2`, and they add up to `size - 1`.
-  have hle := two_mul_countP_ne_zero_le_sum (w := t.degrees) fun k hk hk1 ↦
+  have hle := List.two_mul_countP_ne_zero_le_sum (w := t.degrees) fun k hk hk1 ↦
     (isSTree_iff.1 ht k hk).elim (by omega) fun hkS ↦ h1 (hk1 ▸ hkS)
   have hsum := t.sum_degrees_add_one
   have hcount := t.countP_ne_zero_degrees_add_leafCount
