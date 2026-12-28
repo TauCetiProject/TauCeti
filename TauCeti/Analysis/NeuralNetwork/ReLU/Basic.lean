@@ -120,6 +120,21 @@ def hiddenLayers (L : ℕ) : Finset (Fin (L + 1)) :=
     i ∈ hiddenLayers L ↔ i ≠ 0 ∧ i ≠ Fin.last L := by
   simp [hiddenLayers, Fin.pos_iff_ne_zero, Fin.lt_last_iff_ne_last]
 
+/-- The hidden layers of a network of depth `L + 1` are the layers `k.castSucc.succ` for
+`k : Fin L`. -/
+theorem mem_hiddenLayers_succ_iff {i : Fin (L + 2)} :
+    i ∈ hiddenLayers (L + 1) ↔ ∃ k : Fin L, i = k.castSucc.succ := by
+  rw [mem_hiddenLayers]
+  constructor
+  · rintro ⟨hi₀, hi₁⟩
+    obtain ⟨j, rfl⟩ := Fin.exists_succ_eq.2 hi₀
+    obtain ⟨k, rfl⟩ := Fin.exists_castSucc_eq.2 fun hj : j = Fin.last L => hi₁ (by
+      rw [hj, Fin.succ_last])
+    exact ⟨k, rfl⟩
+  · rintro ⟨k, rfl⟩
+    exact ⟨Fin.succ_ne_zero _, by
+      simpa only [← Fin.succ_last, ne_eq, Fin.succ_inj] using k.castSucc_ne_last⟩
+
 /-- A network of depth `L` has `L - 1` hidden layers. -/
 @[simp] theorem card_hiddenLayers (L : ℕ) : (hiddenLayers L).card = L - 1 := by
   simp [hiddenLayers]
