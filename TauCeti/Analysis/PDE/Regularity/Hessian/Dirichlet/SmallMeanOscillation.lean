@@ -212,8 +212,7 @@ private theorem le_mul_add_mul_of_le_mul_of_le_mul_add {a v g f h w S C V m ε :
 `exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`. For every
 `ε > 0` there are `δ > 0` and `D` such that `‖u‖_{Lᵖ(Ω)} ≤ D ‖f‖ + ε ‖u‖_{W^{2,p}(Ω)}` for all
 solutions `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` with coefficients as there, `A` being bounded by `Λ` and
-elliptic with constant `λ` at every point of `ℝ^{n+1}`, and `η_A(r₀) ≤ δ`. The estimate uniform in
-the VMO modulus is applied to the mollified equation at a lower exponent. -/
+elliptic with constant `λ` at every point of `ℝ^{n+1}`, and `η_A(r₀) ≤ δ`. -/
 private theorem exists_norm_value_le_add_mul_norm_of_vmoModulus_le (hp : 1 < p) (hp_top : p ≠ ⊤)
     {Omega : Opens E} (hΩ : Bornology.IsBounded (Omega : Set E))
     (hbdry : (Omega : Set E).HasC11GraphBoundary) (Λ : ℝ≥0) {lam : ℝ} (hlam : 0 < lam) (β κ : ℝ)

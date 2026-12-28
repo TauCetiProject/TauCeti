@@ -54,8 +54,7 @@ only on `X` and on the finite-dimensional real inner product space `V`, and not 
 `‖A x‖ ≤ Λ` and `λ ‖ξ‖² ≤ ⟪A x ξ, ξ⟫` for all `ξ`, `0 ≤ λ`, at almost every point `x` of a set `s`.
 Then `A` agrees almost everywhere on `s` with a measurable field `A'` which is elliptic with
 constant `λ` and bounded by `max Λ λ` at every point, and whose VMO modulus is at most `L` times
-that of `A` at every radius. The proof takes `L = 2 L_V + 1`, where `L_V` is a Lipschitz constant,
-depending on `V` alone, of retractions onto the elliptic endomorphisms for all `λ` and `Λ`. -/
+that of `A` at every radius. -/
 theorem exists_forall_elliptic_ae_eq_and_vmoModulus_le (X V : Type*) [PseudoMetricSpace X]
     [MeasurableSpace X] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] :
     ∃ L : ℝ≥0, 0 < L ∧ ∀ {μ : Measure X} {A : X → V →L[ℝ] V}, AEStronglyMeasurable A μ →
@@ -65,6 +64,8 @@ theorem exists_forall_elliptic_ae_eq_and_vmoModulus_le (X V : Type*) [PseudoMetr
         (∀ x ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A' x ξ, ξ⟫_ℝ) ∧ A' =ᵐ[μ.restrict s] A ∧
         ∀ r, vmoModulus A' μ r ≤ L * vmoModulus A μ r := by
   obtain ⟨L, hL⟩ := exists_forall_lipschitzWith_retraction_elliptic V
+  -- `L` is a Lipschitz constant, depending on `V` alone, of retractions onto the elliptic
+  -- endomorphisms for all `λ` and `Λ`; the extension constant is `2 L + 1`.
   refine ⟨2 * L + 1, by positivity, fun {μ A} hA {s Λ lam} hlam hAΛ hell => ?_⟩
   obtain ⟨P, hP, hPΛ, hPell, hPeq⟩ := hL hlam (le_max_right Λ lam)
   refine ⟨P ∘ A, hP.continuous.comp_aestronglyMeasurable hA, fun x => hPΛ _, fun x => hPell _, ?_,
