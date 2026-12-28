@@ -41,8 +41,6 @@ with `f(xₙ) ≥ 1` go into `u`, and the others into `v`.
 
 ## Main results
 
-* `TauCeti.RamifiedWittVector.norm_eq_max_norm_intervalRingRestrict`: the norm of `B_[r,t]` is the
-  maximum of the norms of the restrictions to `[r, s']` and `[s, t]`.
 * `TauCeti.RamifiedWittVector.existsUnique_intervalRingRestrict_eq`: functions on the two annuli
   that agree on the overlap glue uniquely.
 * `TauCeti.RamifiedWittVector.exists_intervalRingRestrict_sub_eq`: every function on the overlap is
@@ -78,23 +76,6 @@ local notation "L[" hr ", " hs "]" => IntervalLocalization hpow hπ hc hr hs
 
 /-- The interval ring of an interval. -/
 local notation "B[" hr ", " hs "]" => IntervalRing hpow hπ hc hr hs
-
-/-- **The norm of a function on an annulus is the maximum of its norms on two annuli that
-cover it.** -/
-theorem norm_eq_max_norm_intervalRingRestrict
-    (x : B[hr, ((hr.trans_le hrs).trans_le hss').trans_le hst]) :
-    ‖x‖ = max ‖intervalRingRestrict hpow hπ hc hr _ le_rfl (hrs.trans hss') hst x‖
-      ‖intervalRingRestrict hpow hπ hc hr _ hrs (hss'.trans hst) le_rfl x‖ := by
-  refine le_antisymm ?_ (max_le (norm_intervalRingRestrict_le ..) (norm_intervalRingRestrict_le ..))
-  induction x using Completion.induction_on with
-  | hp => exact isClosed_le (by fun_prop) (by fun_prop)
-  | ih x =>
-    obtain ⟨x, ⟨_, n, rfl⟩, rfl⟩ :=
-      IsLocalization.exists_mk'_eq (Submonoid.powers (algebraMap O Wᵇ π)) x
-    simp only [intervalRingRestrict_coe_mk', Completion.norm_coe, IntervalLocalization.norm_mk']
-    have := pow_pos hc.1 n
-    rw [max_div_div_right this.le]
-    exact div_le_div_of_nonneg_right (max_le_max (le_max_left _ _) (le_max_right _ _)) this.le
 
 variable (hpow hc hr) in
 /-- **Splitting functions on the overlap of two annuli**, for fractions `x / πⁿ` of bounded vectors:
@@ -235,7 +216,7 @@ theorem existsUnique_intervalRingRestrict_eq
       intervalRingRestrict hpow hπ hc hr _ hrs (hss'.trans hst) le_rfl x)
   have hρ : Isometry ρ := .of_dist_eq fun x x' ↦ by
     rw [Prod.dist_eq, dist_eq_norm, dist_eq_norm, dist_eq_norm, ← map_sub, ← map_sub,
-      ← norm_eq_max_norm_intervalRingRestrict hrs hss' hst]
+      ← norm_eq_max_norm_intervalRingRestrict (hrs.trans hss') hst hrs (hss'.trans hst)]
   have hyz : (y, z) ∈ Set.range ρ := by
     rw [← hρ.isClosedEmbedding.isClosed_range.closure_eq, Metric.mem_closure_range_iff]
     intro ε hε
