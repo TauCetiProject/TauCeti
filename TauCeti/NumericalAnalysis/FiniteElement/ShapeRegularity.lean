@@ -7,9 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
-public import Mathlib.Geometry.Euclidean.Volume.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
-import Mathlib.Geometry.Euclidean.Volume.MeasureSimplex
 import Mathlib.Data.Set.Card.Arithmetic
 import TauCeti.Analysis.Convex.BoundedOverlap
 import TauCeti.Analysis.Convex.Combination
@@ -168,13 +166,6 @@ theorem SharesFacet.cellDiam_le_mul_cellDiam {M : SimplicialMesh d} {i j : Fin M
   obtain ⟨⟨a', rfl⟩, b', hb'⟩ := hq
   exact (M.cell i).cellDiam_le_mul_cellDiam hσ (fun haa' ↦ hpq (congrArg _ haa'))
     (hb ▸ (M.cell j).point_mem_closedInterior b) (hb' ▸ (M.cell j).point_mem_closedInterior b')
-
-/-- The two orientations of a shared facet give the same intrinsic volume. -/
-theorem volume_faceOpposite_eq_of_neighborFacet_eq_some {i j : Fin M.numCells}
-    {a b : Fin (d + 1)} (h : M.neighborFacet i a = some (j, b)) :
-    ((M.cell j).faceOpposite b).volume = ((M.cell i).faceOpposite a).volume := by
-  simp_rw [Affine.Simplex.volume_eq_euclideanHausdorffMeasure_real_closedInterior,
-    M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some h]
 
 /-- Across a facet, the weight `|K| / h_K²` for jumps of cell values is controlled by
 the weight on the neighbouring cell using only the neighbour's shape constant. -/
