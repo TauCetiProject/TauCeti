@@ -376,7 +376,9 @@ variable [IP.Boundaryless] [IZ.Boundaryless] [FiniteDimensional ℝ EP] [FiniteD
 /-- **Retracted relative perturbations of a map on a manifold over a region model are generically
 transverse.** The analogue of `ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily` for a
 Lindelöf source `M` over a model `I` on `ℝᵈ` whose range is cut out by the nonnegativity of the
-coordinates of `T`: if for every `k` the restriction of `h` to the depth stratum
+coordinates of `T`. It keeps the hypotheses of that theorem on the retraction `r` of `W` with
+section `e`, on the cut-off `β ≥ 0`, on `U` and on the regularity `n`. The transversality at the
+zeros of `β` is now tested on each depth stratum: if for every `k` the restriction of `h` to
 `I.depthStratum M k` is transverse to `g` at the zeros of `β`, then the `s ∈ U` for which the
 restriction of `x ↦ r (e (h x) + β x • s)` to some depth stratum fails to be transverse to `g` form
 a null set. The strata carry the charts of `TauCeti.depthStratumChartedSpaceOfRangeEq`. -/

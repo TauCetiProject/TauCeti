@@ -285,10 +285,13 @@ theorem exists_contMDiff_homotopyRel_transverse_halfSpace
 
 /-- **Relative transversality homotopy theorem for a manifold over a region model.** The analogue
 of `ContinuousMap.exists_contMDiff_homotopyRel_transverse` for a source `M` over a model `IM` on
-`ℝᵈ` whose range is cut out by the nonnegativity of the coordinates of `T`: if `f` is smooth near
-`C` and its restriction to every depth stratum of `M` is transverse to `g` at the points of `C`,
-then `f` is homotopic relative to `C`, within `D`, to a smooth map whose restriction to every depth
-stratum is transverse to `g`. The strata carry the charts of
+`ℝᵈ` whose range is cut out by the nonnegativity of the coordinates of `T`. As there, `M` is
+Hausdorff and σ-compact, `P` is a compact Hausdorff manifold without boundary, `C` is closed and
+`g` is a smooth topological embedding. If `f` is smooth on a neighbourhood `U` of `C` and its
+restriction to every depth stratum of `M` is transverse to `g` at the points of `C`, then `f` is
+homotopic relative to `C` to a smooth map whose restriction to every depth stratum is transverse
+to `g`, by a homotopy `F` with `(F (t, x), f x) ∈ D` for all `t` and `x`, for the given
+neighbourhood `D` of the diagonal. The strata carry the charts of
 `TauCeti.depthStratumChartedSpaceOfRangeEq`. -/
 theorem exists_contMDiff_homotopyRel_transverse_of_range_eq {G : Type*} [TopologicalSpace G]
     {IM : ModelWithCorners ℝ (EuclideanSpace ℝ (Fin d)) G} {T : Set (Fin d)} [ChartedSpace G M]
@@ -328,9 +331,10 @@ theorem exists_contMDiff_homotopyRel_transverse_of_range_eq {G : Type*} [Topolog
 
 /-- **Relative transversality homotopy theorem for a manifold with corners.** The analogue of
 `ContinuousMap.exists_contMDiff_homotopyRel_transverse` for a source `M` modelled on the quadrant
-`𝓡c d`: if `f` is smooth near `C` and its restriction to every depth stratum of `M` is transverse
-to `g` at the points of `C`, then `f` is homotopic relative to `C`, within `D`, to a smooth map
-whose restriction to every depth stratum is transverse to `g`. -/
+`𝓡c d`, under the same hypotheses: if `f` is smooth on a neighbourhood `U` of `C` and its
+restriction to every depth stratum of `M` is transverse to `g` at the points of `C`, then `f` is
+homotopic relative to `C` to a smooth map whose restriction to every depth stratum is transverse
+to `g`, by a homotopy `F` with `(F (t, x), f x) ∈ D` for all `t` and `x`. -/
 theorem exists_contMDiff_homotopyRel_transverse_quadrant [ChartedSpace (EuclideanQuadrant d) M]
     [IsManifold (𝓡c d) ∞ M] (f : C(M, P)) {C U : Set M} (hC : IsClosed C) (hU : U ∈ 𝓝ˢ C)
     (hfU : ContMDiffOn (𝓡c d) IP ∞ f U) (hg : ContMDiff IZ IP ∞ g) (hgi : IsEmbedding g)

@@ -30,9 +30,9 @@ Three source classes are covered.
   charts in `ℝᵈ` of `TauCeti.boundaryChartedSpace`.
 * A manifold `M` modelled on the quadrant `𝓡c d` has the depth strata
   `(𝓡c d).depthStratum M k`, with the charts in `ℝᵈ⁻ᵏ` of `TauCeti.depthStratumChartedSpace`.
-* More generally, a manifold `M` over a model `I` on `ℝᵈ` whose range is cut out by the
-  nonnegativity of the coordinates of a set `T`, such as a quadrant `{z | ∀ i ∈ T, 0 ≤ z i}`
-  bounded only in some directions, has the depth strata `I.depthStratum M k`, with the charts of
+* More generally, a manifold `M` over a model `I` on `ℝᵈ` whose range is
+  `{z | ∀ i ∈ T, 0 ≤ z i}`, where the coordinates in `T` are nonnegative and the other coordinates
+  are unrestricted, has the depth strata `I.depthStratum M k`, with the charts of
   `TauCeti.depthStratumChartedSpaceOfRangeEq`. The quadrant case is the special case `T = univ`.
 
 Each stratum is a boundaryless manifold of class `C^n` whose inclusion into `M` is `C^n`, and it
