@@ -60,12 +60,9 @@ functions on the weights `H*`, the restriction evaluates a polynomial on `L*` at
   system, the projection vanishes on both nilradicals.
 * `LinearMap.BilinForm.lieInvariant.apply_killingCartanProjection`: `Φ(h, π x) = Φ(h, x)` for every
   invariant form `Φ` and `h ∈ H`.
-* `LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_posFittingComp` and
-  `LinearMap.BilinForm.lieInvariant.bijective_compl₁₂_incl`: invariant forms pair `H` and its
-  Fitting complement to zero, and a nondegenerate invariant form is nondegenerate on `H`. Here the
-  Killing form of `L` may be degenerate.
-* `TauCeti.lieCartanRestriction_ι_cartan` and `TauCeti.lieCartanRestriction_ι_root`: the same for
-  the restriction map on generators.
+* `TauCeti.lieCartanRestriction_ι_cartan` and `TauCeti.lieCartanRestriction_ι_root`: the
+  restriction map is the identity on the generators from `H` and kills the generators from the root
+  spaces of nonzero roots.
 * `TauCeti.coe_killingCartanProjection`: the projection is the projection
   `TauCeti.genWeightSpaceProjection` of the root-space decomposition at the zero weight.
 * `TauCeti.killingExtend_eq_comp_killingCartanProjection`: the extension `TauCeti.killingExtend λ`
@@ -203,25 +200,6 @@ theorem coe_killingCartanProjection [IsTriangularizable K H L] [Nontrivial H] (x
   rw [killingForm_genWeightSpaceProjection, genWeightSpaceProjection_apply_of_mem]
   simp
 
-/-- An invariant form pairs a nilpotent subalgebra `N`, for example a Cartan subalgebra, and the
-Fitting complement of `N` to zero. -/
-theorem _root_.LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_posFittingComp
-    {R 𝔤 : Type*} [CommRing R] [LieRing 𝔤] [LieAlgebra R 𝔤] {N : LieSubalgebra R 𝔤}
-    [LieRing.IsNilpotent N] {Φ : LinearMap.BilinForm R 𝔤} (hΦ : Φ.lieInvariant 𝔤) (y : N) {x : 𝔤}
-    (hx : x ∈ posFittingComp R N 𝔤) : Φ y x = 0 :=
-  eq_zero_of_mem_genWeightSpace_mem_posFitting R N 𝔤 (hΦ.lieSubalgebra N)
-    (le_zeroRootSubalgebra R 𝔤 N y.property) hx
-
-omit [IsKilling K L] in
-/-- **The Fitting decomposition for a Cartan subalgebra**: every element of `L` is the sum of an
-element of `H` and an element of the Fitting complement of `H`. -/
-theorem exists_add_mem_posFittingComp_eq [FiniteDimensional K L] (x : L) :
-    ∃ u : H, ∃ m ∈ posFittingComp K H L, (u : L) + m = x := by
-  obtain ⟨u, hu, m, hm, rfl⟩ := (LieSubmodule.mem_sup _ _ _).1 <|
-    (isCompl_genWeightSpace_zero_posFittingComp K H L).sup_eq_top ▸ LieSubmodule.mem_top x
-  rw [← rootSpace, rootSpace_zero_eq K L H, LieSubalgebra.mem_toLieSubmodule] at hu
-  exact ⟨⟨u, hu⟩, m, hm, rfl⟩
-
 variable {H} in
 /-- **Every invariant form is computed on the Cartan subalgebra by the projection**: for an
 invariant bilinear form `Φ`, not only for the Killing form, `Φ(h, π x) = Φ(h, x)` for `h ∈ H`. -/
@@ -229,28 +207,9 @@ theorem _root_.LinearMap.BilinForm.lieInvariant.apply_killingCartanProjection
     {Φ : LinearMap.BilinForm K L} (hΦ : Φ.lieInvariant L) (h : H) (x : L) :
     Φ h (killingCartanProjection H x) = Φ h x := by
   -- `x - π x` lies in the Fitting complement of `H`, to which `H` is orthogonal.
-  obtain ⟨u, m, hm, rfl⟩ := exists_add_mem_posFittingComp_eq H x
+  obtain ⟨u, m, hm, rfl⟩ := H.exists_add_mem_posFittingComp_eq x
   simp [hΦ.apply_eq_zero_of_mem_posFittingComp h hm,
     killingCartanProjection_eq_zero_of_mem_posFittingComp hm]
-
-variable {H} in
-omit [IsKilling K L] in
-/-- **Nondegenerate invariant forms are nondegenerate on the Cartan subalgebra**: if an invariant
-form identifies `L` with its dual, then its restriction identifies `H` with its dual. The Killing
-form of `L` may be degenerate here. -/
-theorem _root_.LinearMap.BilinForm.lieInvariant.bijective_compl₁₂_incl
-    {Φ : LinearMap.BilinForm K L} (hΦ : Φ.lieInvariant L) (hb : Function.Bijective Φ) :
-    Function.Bijective (Φ.compl₁₂ H.incl.toLinearMap H.incl.toLinearMap) := by
-  -- A vector space which is isomorphic to its dual is finite-dimensional.
-  have : FiniteDimensional K L :=
-    Basis.linearEquiv_dual_iff_finiteDimensional.1 ⟨.ofBijective Φ hb⟩
-  have hinj : Function.Injective (Φ.compl₁₂ H.incl.toLinearMap H.incl.toLinearMap) := by
-    refine (injective_iff_map_eq_zero _).2 fun h hh ↦ Subtype.ext <|
-      (injective_iff_map_eq_zero _).1 hb.injective _ <| LinearMap.ext fun x ↦ ?_
-    obtain ⟨u, m, hm, rfl⟩ := exists_add_mem_posFittingComp_eq H x
-    simpa [hΦ.apply_eq_zero_of_mem_posFittingComp h hm] using LinearMap.congr_fun hh u
-  exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    Subspace.dual_finrank_eq.symm).1 hinj⟩
 
 /-! ### The projection on the nilradicals -/
 

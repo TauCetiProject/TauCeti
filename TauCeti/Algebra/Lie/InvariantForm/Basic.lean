@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Lie.Dual
 public import TauCeti.Algebra.Lie.Weights.Span
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 import TauCeti.Algebra.Lie.Solvable.Basic
+import TauCeti.Algebra.Lie.Weights.Basic
 
 /-!
 # Invariant bilinear forms on Lie modules
@@ -85,6 +86,10 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
   invariant form pairs the generalized weight spaces of `χ` and `ψ` to zero unless `χ + ψ = 0`.
   `LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_genWeightSpaceSpan_of_add_ne_zero` is the
   version for the spans of two sets of weight spaces.
+* `LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_posFittingComp`: an invariant form pairs a
+  nilpotent subalgebra and its Fitting complement to zero.
+* `LinearMap.BilinForm.lieInvariant.bijective_compl₁₂_incl`: a nondegenerate invariant form is
+  nondegenerate on every Cartan subalgebra.
 * `TauCeti.LieModule.traceForm_mem_invariantForms`: the trace form of a Lie module, in particular
   the Killing form, is an invariant symmetric form on the Lie algebra.
 * `TauCeti.LieModule.invariantForms_le_maxTrivSubmodule`: invariant symmetric forms lie in the
@@ -289,6 +294,32 @@ theorem apply_eq_zero_of_mem_genWeightSpaceSpan_of_add_ne_zero [LieRing.IsNilpot
     (by simp) fun n n' h h' ↦ by simp [h, h']
   exact hΦ.apply_eq_zero_of_mem_genWeightSpace_of_add_ne_zero hm hn
     (h χ χ.property ψ ψ.property)
+
+/-- An invariant form pairs a nilpotent subalgebra `H`, for example a Cartan subalgebra, and the
+Fitting complement of `H` to zero. -/
+theorem apply_eq_zero_of_mem_posFittingComp {Φ : LinearMap.BilinForm R L} (hΦ : Φ.lieInvariant L)
+    {H : LieSubalgebra R L} [LieRing.IsNilpotent H] (h : H) {x : L}
+    (hx : x ∈ LieModule.posFittingComp R H L) : Φ h x = 0 :=
+  LieModule.eq_zero_of_mem_genWeightSpace_mem_posFitting R H L (hΦ.lieSubalgebra H)
+    (LieAlgebra.le_zeroRootSubalgebra R L H h.property) hx
+
+/-- **Nondegenerate invariant forms are nondegenerate on a Cartan subalgebra**: if an invariant
+form identifies `L` with its dual, then its restriction identifies `H` with its dual. The Killing
+form of `L` may be degenerate here. -/
+theorem bijective_compl₁₂_incl {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+    {H : LieSubalgebra K L} [H.IsCartanSubalgebra] {Φ : LinearMap.BilinForm K L}
+    (hΦ : Φ.lieInvariant L) (hb : Function.Bijective Φ) :
+    Function.Bijective (Φ.compl₁₂ H.incl.toLinearMap H.incl.toLinearMap) := by
+  -- A vector space which is isomorphic to its dual is finite-dimensional.
+  have : FiniteDimensional K L :=
+    Basis.linearEquiv_dual_iff_finiteDimensional.1 ⟨.ofBijective Φ hb⟩
+  have hinj : Function.Injective (Φ.compl₁₂ H.incl.toLinearMap H.incl.toLinearMap) := by
+    refine (injective_iff_map_eq_zero _).2 fun h hh ↦ Subtype.ext <|
+      (injective_iff_map_eq_zero _).1 hb.injective _ <| LinearMap.ext fun x ↦ ?_
+    obtain ⟨u, m, hm, rfl⟩ := H.exists_add_mem_posFittingComp_eq x
+    simpa [hΦ.apply_eq_zero_of_mem_posFittingComp h hm] using LinearMap.congr_fun hh u
+  exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    Subspace.dual_finrank_eq.symm).1 hinj⟩
 
 end LinearMap.BilinForm.lieInvariant
 

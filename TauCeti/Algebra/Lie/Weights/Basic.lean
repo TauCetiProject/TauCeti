@@ -77,6 +77,8 @@ weight-space theory. The transport and finrank identities hold over any commutat
   vanishes, together with a basis of the Cartan subalgebra, span the Lie algebra.
 * `LieSubalgebra.exists_nonzero_rootVectors`: a nonzero vector in each root space, with a
   nilpotency degree of its adjoint action.
+* `LieSubalgebra.exists_add_mem_posFittingComp_eq`: the Fitting decomposition for a Cartan
+  subalgebra.
 * `LieModuleHom.exists_mem_weight_of_injective`: if the weights of `N` lie in a set of linear
   forms, then so do the weights of any module embedding in `N`.
 
@@ -537,6 +539,15 @@ open LieAlgebra LieAlgebra.IsKilling LieModule
 variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
 
 variable (H : LieSubalgebra K L)
+
+/-- **The Fitting decomposition for a Cartan subalgebra**: every element of `L` is the sum of an
+element of `H` and an element of the Fitting complement of `H`. -/
+theorem exists_add_mem_posFittingComp_eq [FiniteDimensional K L] [H.IsCartanSubalgebra] (x : L) :
+    ∃ u : H, ∃ m ∈ posFittingComp K H L, (u : L) + m = x := by
+  obtain ⟨u, hu, m, hm, rfl⟩ := (LieSubmodule.mem_sup _ _ _).1 <|
+    (isCompl_genWeightSpace_zero_posFittingComp K H L).sup_eq_top ▸ LieSubmodule.mem_top x
+  rw [← rootSpace, rootSpace_zero_eq K L H, LieSubalgebra.mem_toLieSubmodule] at hu
+  exact ⟨⟨u, hu⟩, m, hm, rfl⟩
 
 variable [CharZero K] [FiniteDimensional K L] [LieAlgebra.IsKilling K L]
   [H.IsCartanSubalgebra] [IsTriangularizable K H L]
