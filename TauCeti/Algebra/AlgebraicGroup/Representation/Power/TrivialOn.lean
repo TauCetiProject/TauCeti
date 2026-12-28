@@ -34,12 +34,13 @@ It follows that, if `P` acts trivially on `T_U(A)` for one representation `U` of
 then `P^I` acts trivially on `T_V(A)` for all retracts `V` of finite sums of tensor powers of
 `⨁ i, U_i`, where `U_i` is the representation `U` of the factor `i` of `G^I`.
 
-The functor `T` is also exact in the applications, so an extension of representations gives a
-distinguished triangle, and a resolution gives a homotopy colimit. For these, `R` must be a
-noetherian `𝔞`-adic ring with `𝔞` in the Jacobson radical, for example `ℤ_ℓ`, and `P` must be the
-image of a group whose pro-order is invertible in `R` and which acts continuously. For resolutions,
-`T_V(A)` must also be compact, and the action must be continuous on each stage of the homotopy
-colimit. Closure under arbitrary subobjects or quotients does not follow.
+There are also two criteria in a triangulated category `C`. They apply if `R` is a noetherian
+`𝔞`-adic ring with `𝔞` in the Jacobson radical, for example `ℤ_ℓ`, and `P` is the image of a group
+whose pro-order is invertible in `R`. In the first, `T_V(A)` is the middle of a distinguished
+triangle, and the group acts continuously on it through each leg. In the second, `T_V(A)` is compact
+and a homotopy colimit of stages on which the group acts continuously through each leg. The
+triangles and the homotopy colimit are hypotheses: this file does not assume that `T` is exact, and
+it does not construct them from an extension or from a resolution of `V`.
 
 ## Main definitions
 
@@ -59,10 +60,14 @@ colimit. Closure under arbitrary subobjects or quotients does not follow.
   `P^I`.
 * `TauCeti.PowerRepAction.isTrivialOn_repPullbackProjective_iff`: the pullback of representations
   along an injective map of legs preserves and reflects the triviality.
-* `TauCeti.PowerRepAction.isTrivialOn_mrange_of_distTriang`: closure under extensions, under these
-  hypotheses on `R` and `P`.
-* `TauCeti.PowerRepAction.isTrivialOn_mrange_of_filtration`: closure under resolutions, under the
-  same hypotheses, if `T_V(A)` is compact and the action on each stage is continuous.
+* `TauCeti.PowerRepAction.isTrivialOn_mrange_of_distTriang`: under these hypotheses on `R` and `P`,
+  if `V' ⟶ V ⟶ V''` gives a distinguished triangle on the values at `A`, the action on `T_V(A)` is
+  continuous, and `P^I` acts trivially on `T_{V'}(A)` and `T_{V''}(A)`, then it acts trivially on
+  `T_V(A)`.
+* `TauCeti.PowerRepAction.isTrivialOn_mrange_of_filtration`: under the same hypotheses on `R` and
+  `P`, let `T_V(A)` be compact and a homotopy colimit of stages on which the action is continuous
+  and whose successive cones are shifts of `T_{W n}(A)`. If `P^I` acts trivially on the first stage
+  and on each `T_{W n}(A)`, then it acts trivially on `T_V(A)`.
 * `TauCeti.PowerRepAction.tensorPowRetractHull_le_isTrivialOn`: the reduction to one leg.
 
 ## References
@@ -266,7 +271,7 @@ instance isMonoidal_isTrivialOn : (T.isTrivialOn P I A).IsMonoidal where
       (isTrivialOn_iff_actionAt.mp <|
         isTrivialOn_repPullbackProjective (Sum.elim id id) (isTrivialOn_externalTensor hV hW))
 
-/-! ### Extensions and resolutions -/
+/-! ### Distinguished triangles and homotopy colimits -/
 
 section Continuous
 
@@ -274,11 +279,11 @@ variable [TopologicalSpace R] [IsNoetherianRing R] [HasZeroObject C] [HasShift C
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
   {𝔞 : Ideal R} {K : Type*} [Group K] [TopologicalSpace K] {φ : K →* Γ}
 
-/-- **Extensions.** Let `R` be a noetherian `𝔞`-adic ring with `𝔞` in the Jacobson radical, and let
-`K` be a group whose pro-order is invertible in `R`. Let `V' ⟶ V ⟶ V''` be morphisms of
-representations which give a distinguished triangle on the values at `A`, for example a short exact
-sequence if `T` is exact. Suppose that `K` acts continuously on `T_V(A)` through each leg. If the
-powers of the image of `K` act trivially on `T_{V'}(A)` and `T_{V''}(A)`, then they act trivially on
+/-- **Distinguished triangles.** Let `R` be a noetherian `𝔞`-adic ring with `𝔞` in the Jacobson
+radical, and let `K` be a group whose pro-order is invertible in `R`. Let `V' ⟶ V ⟶ V''` be
+morphisms of representations which give the first two morphisms of a distinguished triangle on the
+values at `A`. Suppose that `K` acts continuously on `T_V(A)` through each leg. Let `P` be the image
+of `K`. If `P^I` acts trivially on `T_{V'}(A)` and `T_{V''}(A)`, then it acts trivially on
 `T_V(A)`. -/
 theorem isTrivialOn_mrange_of_distTriang [DecidableEq I] (h𝔞 : IsAdic 𝔞)
     (h𝔞j : 𝔞 ≤ Ring.jacobson R) (hK : HasUnitProOrder R K) {V' V'' : PowerRep R H I}
@@ -292,13 +297,13 @@ theorem isTrivialOn_mrange_of_distTriang [DecidableEq I] (h𝔞 : IsAdic 𝔞)
   rw [isTrivialOn_iff_actionAt, Action.trivialOnSet_pi_mrange_iff] at h' h'' ⊢
   exact fun i ↦ Action.trivialOnSet_range_of_distTriang h𝔞 h𝔞j hK _ _ hT (hφ i) (h' i) (h'' i)
 
-/-- **Resolutions.** Let `R` be a noetherian `𝔞`-adic ring with `𝔞` in the Jacobson radical, and let
-`K` be a group whose pro-order is invertible in `R`. Let `T_V(A)` be compact and a homotopy colimit
-of a sequential diagram `D` of objects on which `K` acts continuously through each leg. Suppose that
-the cone of `D.obj n ⟶ D.obj (n + 1)` is a shift of `T_{W n}(A)` for a representation `W n`. This is
-the case if `D` consists of the truncations of the complex given by a resolution of `V` by the
-`W n`. If the powers of the image of `K` act trivially on the first stage and on each `T_{W n}(A)`,
-then they act trivially on `T_V(A)`. -/
+/-- **Compact homotopy colimits.** Let `R` be a noetherian `𝔞`-adic ring with `𝔞` in the Jacobson
+radical, and let `K` be a group whose pro-order is invertible in `R`. Let `T_V(A)` be compact and a
+homotopy colimit of a sequential diagram `D` of objects on which `K` acts continuously through each
+leg, with equivariant morphisms `D.obj n ⟶ T_V(A)`. Suppose that the cone of
+`D.obj n ⟶ D.obj (n + 1)` is a shift of `T_{W n}(A)` for a representation `W n`. Let `P` be the
+image of `K`. If `P^I` acts trivially on the first stage `D.obj 0` and on each `T_{W n}(A)`, then it
+acts trivially on `T_V(A)`. -/
 theorem isTrivialOn_mrange_of_filtration [DecidableEq I] (h𝔞 : IsAdic 𝔞)
     (h𝔞j : 𝔞 ≤ Ring.jacobson R) (hK : HasUnitProOrder R K) {D : ℕ ⥤ Action C (I → Γ)}
     [HasCoproduct (D ⋙ Action.forget C (I → Γ)).obj] {W : ℕ → PowerRep R H I} {a : ℕ → ℤ}
