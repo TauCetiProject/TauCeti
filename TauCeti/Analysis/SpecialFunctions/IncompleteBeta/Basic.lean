@@ -208,7 +208,7 @@ theorem mul_incompleteBeta_eq_add_mul_add_one_left_sub_one_right (ha : 0 < a) (b
     rw [incompleteBeta_def, incompleteBeta_def, add_sub_cancel_right]
     linear_combination hftc
   · rintro rfl
-    rcases le_total 0 x with h | h <;> simp [h] at ht
+    exact left_notMem_uIoo ht
 
 /-! ## The regularized incomplete beta function -/
 
