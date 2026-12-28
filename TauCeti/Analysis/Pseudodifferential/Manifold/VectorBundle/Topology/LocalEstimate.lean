@@ -196,7 +196,7 @@ private theorem exists_continuousLinearMap_forall_localization_eq
   · obtain ⟨g, g', -, -, h⟩ := C₀.exists_localization_apply v f
     simp only [hN, h, ContinuousLinearMap.extendBundleDistributionCLM_apply]
     have hc :=
-      continuous_densityTranspose_sectionPseudodifferentialCLM_apply_of_forall_tsupport_subset hT
+      continuous_densityTranspose_sectionPseudodifferentialCLM_apply_of_forall_apply_eq_zero hT
         hK hTK
     exact (Complex.continuous_ofReal.comp (u.continuous.comp (hc g))).add
       (continuous_const.mul (Complex.continuous_ofReal.comp (u.continuous.comp (hc g'))))

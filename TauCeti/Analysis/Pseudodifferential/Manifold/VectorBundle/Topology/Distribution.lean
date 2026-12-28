@@ -65,7 +65,7 @@ All are in the namespace `TauCeti.sectionClassicalPseudodifferentialOperators`. 
 holds over σ-compact manifolds, the others over compact ones.
 
 * `continuous_sectionPseudodifferentialCLM_apply_of_forall_tsupport_subset` and
-  `continuous_densityTranspose_sectionPseudodifferentialCLM_apply_of_forall_tsupport_subset`: the
+  `continuous_densityTranspose_sectionPseudodifferentialCLM_apply_of_forall_apply_eq_zero`: the
   action on a bundle test and the density transpose of a dual-density test, for families of
   operators whose outputs on the test have a common compact support, respectively which vanish on
   the sections vanishing near a fixed compact set.
@@ -159,7 +159,7 @@ manifold modelled on `ℝⁿ`, `n ≠ 0`, let `T a` be classical pseudodifferent
 `Γ(E) → Γ(F)` of order `m`, depending additively and continuously on `a` in a real F-space `A`, and
 vanishing on the sections vanishing near one compact set `K`. Then for every dual-density test `φ`
 of `F` the dual-density test `(T a)ᵗ φ` of `E` depends continuously on `a`, in the test topology. -/
-theorem continuous_densityTranspose_sectionPseudodifferentialCLM_apply_of_forall_tsupport_subset
+theorem continuous_densityTranspose_sectionPseudodifferentialCLM_apply_of_forall_apply_eq_zero
     (hT : Continuous T) {K : Set M} (hK : IsCompact K)
     (hTK : ∀ a u, (∀ᶠ x in 𝓝ˢ K, u x = 0) → (T a).val u = 0)
     (φ : DualDensityTest 𝓘(ℝ, CoordinateSpace n) M W F) :
@@ -273,7 +273,7 @@ theorem continuous_densityTranspose_sectionPseudodifferentialCLM_apply
       (sectionPseudodifferentialCLM P.val P.property).densityTranspose φ :=
   have : ContinuousSMul ℝ (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
       (W := W) (F := F) m) := IsScalarTower.continuousSMul ℂ
-  continuous_densityTranspose_sectionPseudodifferentialCLM_apply_of_forall_tsupport_subset
+  continuous_densityTranspose_sectionPseudodifferentialCLM_apply_of_forall_apply_eq_zero
     (T := AddMonoidHom.id _) continuous_id isCompact_univ
     (fun P u hu ↦ by
       rw [show u = 0 from ContMDiffSection.ext fun x ↦ hu.self_of_nhdsSet x trivial, map_zero]) φ
