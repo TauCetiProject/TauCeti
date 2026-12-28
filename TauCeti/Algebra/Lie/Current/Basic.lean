@@ -368,17 +368,16 @@ module. -/
 theorem orderSubmodule_zero :
     orderSubmodule R L 0 =
       LinearMap.range ((HahnSeries.ofPowerSeriesAlg ℤ R).toLinearMap.rTensor L) := by
-  refine le_antisymm ?_ ?_
-  · rw [orderSubmodule_def, Submodule.span_le]
-    rintro _ ⟨f, x, hf, rfl⟩
-    obtain ⟨g, rfl⟩ := TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff.2 fun n hn ↦
-      HahnSeries.le_orderTop_iff_forall.1 hf n (WithTop.coe_lt_coe.2 hn)
-    exact ⟨g ⊗ₜ x, by simp [HahnSeries.coe_ofPowerSeriesAlg]⟩
-  · rintro _ ⟨z, rfl⟩
-    refine rTensor_ofPowerSeriesAlg_mem_orderSubmodule (n := 0) ?_
-    have h : (Ideal.Quotient.mkₐ R (Ideal.span {(PowerSeries.X : R⟦X⟧) ^ 0})).toLinearMap = 0 :=
-      LinearMap.ext fun f ↦ Ideal.Quotient.eq_zero_iff_mem.2 (by simp)
-    rw [h, LinearMap.rTensor_zero, LinearMap.zero_apply]
+  have h (f : R⸨X⸩) : ((0 : ℤ) : WithTop ℤ) ≤ f.orderTop ↔
+      ∃ g, HahnSeries.ofPowerSeriesAlg ℤ R g = f := by
+    rw [WithTop.coe_zero, HahnSeries.zero_le_orderTop_iff,
+      ← TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff_zero_le_order, Set.mem_range,
+      HahnSeries.coe_ofPowerSeriesAlg]
+  rw [orderSubmodule_def, LinearMap.rTensor_def, TensorProduct.range_map_eq_span_tmul]
+  congr 1
+  ext u
+  simp only [h, Set.mem_ofPred_eq, AlgHom.toLinearMap_apply, LinearMap.id_apply]
+  aesop
 
 variable {R L} in
 /-- A current of order at least `0` with values in a submodule `W` is a power-series current with
@@ -386,17 +385,13 @@ values in `W`. -/
 theorem exists_mem_baseChange_rTensor_ofPowerSeriesAlg_eq {W : Submodule R L}
     {u : currentAlgebra R L} (hu : u ∈ orderSubmodule R L 0) (hW : u ∈ W.baseChange R⸨X⸩) :
     ∃ v ∈ W.baseChange R⟦X⟧, (HahnSeries.ofPowerSeriesAlg ℤ R).toLinearMap.rTensor L v = u := by
-  have hWr (A : Type _) [CommRing A] [Algebra R A] :
-      W.baseChange A = LinearMap.range (W.subtype.baseChange A) := by
-    rw [LinearMap.range_baseChange, W.range_subtype]
-  rw [hWr] at hW
   obtain ⟨y, rfl⟩ := hW
   have hy : y ∈ orderSubmodule R W 0 := (mem_orderSubmodule_iff R W 0 y).2 fun n hn ↦
     W.injective_subtype <| by
       rw [← coeff_baseChange, coeff_eq_zero_of_mem_orderSubmodule R L hu hn, map_zero]
   rw [orderSubmodule_zero] at hy
   obtain ⟨z, rfl⟩ := hy
-  exact ⟨W.subtype.baseChange R⟦X⟧ z, hWr R⟦X⟧ ▸ LinearMap.mem_range_self _ z,
+  exact ⟨W.subtype.baseChange R⟦X⟧ z, ⟨z, rfl⟩,
     LinearMap.rTensor_baseChange (HahnSeries.ofPowerSeriesAlg ℤ R) z W.subtype⟩
 
 /-- Polynomial currents of order below `N`, spanned by the modes `t^m ⊗ x` with `m < N`. For

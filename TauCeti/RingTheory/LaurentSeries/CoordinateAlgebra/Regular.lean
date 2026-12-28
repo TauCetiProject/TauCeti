@@ -12,9 +12,10 @@ import TauCeti.RingTheory.LaurentSeries.Basic
 # The ideal of the tuples of power series
 
 The coordinate algebra `lim_N k[q_(i,j) : j ≥ -N]` is the algebra of functions on the space of
-`ι`-tuples of Laurent series. The tuples of power series form a closed subspace, the **regular**
-tuples. This file treats the ideal `TauCeti.LaurentCoordinateAlgebra.regularIdeal` of the functions
-which vanish on it.
+`ι`-tuples of Laurent series with uniformly bounded poles, that is, with one bound for the orders of
+the poles of all members. For finite `ι` every tuple has such a bound. The tuples of power series
+form a closed subspace, the **regular** tuples. This file treats the ideal
+`TauCeti.LaurentCoordinateAlgebra.regularIdeal` of the functions which vanish on it.
 
 For the functions on the space of connections `d + A dt` on the punctured disc, the regular tuples
 are the connections on the disc. For the functions on opers on the punctured disc they are the
@@ -47,8 +48,9 @@ namespace TauCeti.LaurentCoordinateAlgebra
 
 variable (ι k : Type*) [CommRing k]
 
-/-- The **ideal of regular tuples**: the functions on `ι`-tuples of Laurent series which vanish on
-the tuples of power series. It is the kernel of the projection to the stage `0`. -/
+/-- The **ideal of regular tuples**: the functions on `ι`-tuples of Laurent series with uniformly
+bounded poles which vanish on the tuples of power series. It is the kernel of the projection to the
+stage `0`. -/
 def regularIdeal : Ideal (LaurentCoordinateAlgebra ι k) :=
   RingHom.ker (proj (ι := ι) (k := k) 0 : LaurentCoordinateAlgebra ι k →+* Stage ι k 0)
 
@@ -62,7 +64,8 @@ variable {ι k}
 
 /-- A function vanishes on regular tuples exactly when it vanishes in the stage `0`. -/
 theorem mem_regularIdeal_iff {f : LaurentCoordinateAlgebra ι k} :
-    f ∈ regularIdeal ι k ↔ proj 0 f = 0 := .rfl
+    f ∈ regularIdeal ι k ↔ proj 0 f = 0 := by
+  rw [regularIdeal_def, RingHom.mem_ker, RingHom.coe_coe]
 
 /-- The coordinates `q_(i,j)` with `j < 0` vanish on regular tuples. -/
 theorem coord_mem_regularIdeal (i : ι) {j : ℤ} (hj : j < 0) : coord i j ∈ regularIdeal ι k :=
@@ -87,8 +90,8 @@ variable (ι k) in
 /-- The ideal of regular tuples is open. -/
 theorem isOpen_regularIdeal :
     IsOpen (regularIdeal ι k : Set (LaurentCoordinateAlgebra ι k)) :=
-  (regularIdeal ι k).toAddSubgroup.isOpen_of_mem_nhds (g := 0)
-    (hasBasis_nhds_zero.mem_of_mem (i := 0) trivial)
+  (regularIdeal ι k).toAddSubgroup.isOpen_of_mem_nhds (g := 0) <|
+    hasBasis_nhds_zero.mem_iff.2 ⟨0, trivial, fun _ hf ↦ mem_regularIdeal_iff.2 hf⟩
 
 variable (ι k) in
 /-- The ideal of regular tuples is closed. -/

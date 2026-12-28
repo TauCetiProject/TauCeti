@@ -56,6 +56,8 @@ level set has a unique Drinfeld–Sokolov normal form
 * `TauCeti.CurrentAlgebra.mem_levelSet_iff_sub_mem`: the level set is `A₀ + 𝔫^⊥((t))`.
 * `TauCeti.CurrentAlgebra.levelIdeal_le_ker_evalConnection_iff`: the zeros of the ideal are the
   connections in the level set.
+* `TauCeti.CurrentAlgebra.levelIdeal_sup_regularIdeal_eq_top`: a criterion for the ideals of the
+  level set and of the connections on the disc to generate the whole algebra.
 * `TauCeti.CurrentAlgebra.isCoisotropic_levelIdeal_iff` and
   `TauCeti.CurrentAlgebra.isCoisotropic_levelIdeal_one_tmul_iff`: the criteria for coisotropy.
 * `TauCeti.CurrentAlgebra.isCoisotropic_levelIdeal_iff_add_mem_levelSet`: infinitesimal gauge
@@ -266,6 +268,23 @@ theorem levelIdeal_eq_of_mem_levelSet {A : currentAlgebra k L} (hA : A ∈ level
   have h : residueProductPairing k L κ A x = residueProductPairing k L κ A₀ x := by
     simpa [sub_eq_zero] using mem_levelSet_iff.1 hA x hx
   simp [constraint_apply, h]
+
+/-- If a coefficient of `A₀` in a negative degree pairs with an element of `𝔫` to a unit, then the
+ideal of the level set through `d + A₀ dt` and the ideal of regular connections generate the whole
+algebra. -/
+theorem levelIdeal_sup_regularIdeal_eq_top {n : ℤ} (hn : n < 0) {x : L} (hx : x ∈ 𝔫)
+    (hu : IsUnit (κ (coeff k L n A₀) x)) :
+    levelIdeal b κ 𝔫 A₀ ⊔ regularIdeal ι k = ⊤ := by
+  let y : currentAlgebra k L := HahnSeries.single (-1 - n) 1 ⊗ₜ x
+  have hy : hamiltonian b y ∈ regularIdeal ι k := mem_regularIdeal_iff.2 <|
+    proj_hamiltonian_eq_zero b (single_tmul_mem_orderSubmodule k L (by push_cast; omega) 1 x)
+  -- The constraint function of `y` is a unit constant modulo the ideal of regular connections.
+  have hΦ : constraint b κ A₀ y ∈ levelIdeal b κ 𝔫 A₀ :=
+    constraint_mem_levelIdeal b (LieSubalgebra.tmul_mem_baseChange _ hx)
+  have hc := sub_mem (Ideal.mem_sup_right hy) (Ideal.mem_sup_left hΦ)
+  rw [constraint_apply, sub_sub_cancel, residueProductPairing_single_tmul_right, one_mul,
+    sub_sub_cancel] at hc
+  exact Ideal.eq_top_of_isUnit_mem _ hc (hu.map _)
 
 /-! ### Coisotropy and the gauge action -/
 
