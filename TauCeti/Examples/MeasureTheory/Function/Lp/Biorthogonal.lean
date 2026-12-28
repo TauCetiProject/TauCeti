@@ -68,11 +68,9 @@ theorem gaussianReal_sign_representative (f : StrongDual ℝ X) :
   have hm : (∫ t, ‖id t‖ ∂γ) = √(2 / π) := by
     simp [Real.norm_eq_abs, Probability.integral_abs_gaussianReal]
   have hp : 0 < ∫ t, ‖id t‖ ∂γ := by rw [hm]; positivity
-  have he : (fun t ↦ (Measure.map id γ).endpointRepresentative (id t)) =
-      fun t ↦ Real.sign t / √(2 / π) := by
-    funext t
+  have he (t : ℝ) : (Measure.map id γ).endpointRepresentative t = Real.sign t / √(2 / π) := by
     rw [Measure.map_id, Measure.endpointRepresentative_apply]
-    simp only [id_eq, RCLike.ofReal_real_eq_id, Real.norm_eq_abs,
+    simp only [RCLike.ofReal_real_eq_id, id_eq, Real.norm_eq_abs,
       Probability.integral_abs_gaussianReal, NNReal.coe_one, mul_one]
     by_cases ht : t = 0
     · simp [ht]
@@ -81,11 +79,13 @@ theorem gaussianReal_sign_representative (f : StrongDual ℝ X) :
     rw [div_mul_eq_div_div, hs]
   dsimp only
   constructor
-  · simp_rw [smul_smul, ← mul_div_assoc, Real.self_mul_sign]
-    rw [integral_smul_const, integral_div, Probability.integral_abs_gaussianReal]
-    rw [NNReal.coe_one, mul_one, div_self (by positivity : √(2 / π) ≠ 0), one_smul]
+  · have h := (IsGaussian.integrable_id (μ := γ)).integral_mul_conj_endpointRepresentative hp
+    simp only [id_eq, conj_trivial, he] at h
+    simp_rw [smul_smul]
+    rw [integral_smul_const, h, one_smul]
   · have h := (IsGaussian.integrable_id (μ := γ)).eLpNorm_endpointRepresentative hp
-    rw [he, (IsGaussian.integrable_id (μ := γ)).eLpNorm_one_eq_ofReal_integral_norm, hm] at h
+    simp only [id_eq, he] at h
+    rw [(IsGaussian.integrable_id (μ := γ)).eLpNorm_one_eq_ofReal_integral_norm, hm] at h
     rw [eLpNorm_smul_const (fun t ↦ Real.sign t / √(2 / π)) f, h,
       jointDualNorm_gaussianReal_one, ENNReal.div_eq_inv_mul]
 
@@ -97,16 +97,7 @@ local notation "P" => volume.restrict (Ioo (0 : ℝ) 1)
 
 /-- The coordinate on the open unit interval has essential supremum one. -/
 theorem eLpNorm_id_top_unitInterval : eLpNorm id ∞ P = 1 := by
-  apply le_antisymm
-  · rw [eLpNorm_exponent_top aestronglyMeasurable_id, ← ENNReal.ofReal_one]
-    apply eLpNormEssSup_le_of_ae_bound
-    filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
-    simpa [Real.norm_eq_abs, abs_of_pos ht.1] using ht.2.le
-  · have h : (1 : ℝ) ∈ closure (interior (Ioo (0 : ℝ) 1)) := by
-      rw [isOpen_Ioo.interior_eq, closure_Ioo zero_ne_one]
-      simp
-    simpa using continuousWithinAt_id.eNorm_le_eLpNorm_top_restrict_of_mem_closure_interior
-      (μ := volume) h
+  simp
 
 /-- The single coefficient `t` gives the ordinary dual norm at exponent infinity. -/
 theorem jointDualNorm_top_unitInterval (f : StrongDual ℝ X) :
@@ -127,13 +118,11 @@ theorem jointDualNorm_lt_eLpNorm_one_unitInterval {f : StrongDual ℝ X} (hf : f
   have hF : Integrable F P := by
     rw [← memLp_one_iff_integrable, memLp_iff_eLpNorm_of_pos zero_lt_one, ← he]
     exact eNorm_lt_top
-  have hpos := (ha.exists_integral_smul_eq_eLpNorm_one_eq_iff
-    (by simp [eLpNorm_id_top_unitInterval]) hf).mp
+  have hpos := (ha.exists_integral_smul_eq_eLpNorm_one_eq_iff (by simp) hf).mp
     ⟨F, hF, h, by rw [eLpNorm_id_top_unitInterval, div_one, he]⟩
   refine hpos.ne' (measure_eq_zero_iff_ae_notMem.mpr ?_)
   filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
-  simp only [id_eq, eLpNorm_id_top_unitInterval, ← ofReal_norm,
-    Real.norm_eq_abs, abs_of_pos ht.1]
+  rw [id_eq, eLpNorm_id_top_unitInterval, Real.eNorm_of_nonneg ht.1.le]
   exact (ENNReal.ofReal_lt_one.mpr ht.2).ne
 
 /-- A density on the last `h` units of the interval, with moment `f` when `0 < h ≤ 1`. -/
@@ -143,6 +132,16 @@ def intervalDensity (h : ℝ) (f : StrongDual ℝ X) : ℝ → StrongDual ℝ X 
 /-- The density is constant on `(1 - h, 1)` and vanishes elsewhere. -/
 theorem intervalDensity_def (h : ℝ) (f : StrongDual ℝ X) :
     intervalDensity h f = (Ioo (1 - h) 1).indicator fun _ ↦ (h * (1 - h / 2))⁻¹ • f := (rfl)
+
+/-- On the last `h` units of the interval the density is its constant value. -/
+@[simp] theorem intervalDensity_of_mem {h t : ℝ} (ht : t ∈ Ioo (1 - h) 1) (f : StrongDual ℝ X) :
+    intervalDensity h f t = (h * (1 - h / 2))⁻¹ • f := by
+  rw [intervalDensity_def, indicator_of_mem ht]
+
+/-- Off the last `h` units of the interval the density vanishes. -/
+@[simp] theorem intervalDensity_of_notMem {h t : ℝ} (ht : t ∉ Ioo (1 - h) 1)
+    (f : StrongDual ℝ X) : intervalDensity h f t = 0 := by
+  rw [intervalDensity_def, indicator_of_notMem ht]
 
 /-- These densities are integrable even when the height is large. -/
 theorem integrable_intervalDensity (h : ℝ) (f : StrongDual ℝ X) :
@@ -154,9 +153,10 @@ theorem integrable_intervalDensity (h : ℝ) (f : StrongDual ℝ X) :
 theorem integral_intervalDensity {h : ℝ} (h₀ : 0 < h) (h₁ : h ≤ 1) (f : StrongDual ℝ X) :
     ∫ t, intervalDensity h f t ∂P = (1 - h / 2)⁻¹ • f := by
   have hsub : Ioo (1 - h) 1 ⊆ Ioo (0 : ℝ) 1 := Ioo_subset_Ioo (sub_nonneg.mpr h₁) le_rfl
-  rw [intervalDensity_def, integral_indicator_const _ measurableSet_Ioo,
-    measureReal_restrict_apply measurableSet_Ioo, inter_eq_left.mpr hsub, Real.volume_real_Ioo,
-    sub_sub_cancel, max_eq_left h₀.le, mul_inv, ← smul_smul, smul_inv_smul₀ h₀.ne']
+  have hP : Measure.real P (Ioo (1 - h) 1) = h := by
+    simp [measureReal_restrict_apply, inter_eq_left.mpr hsub, h₀.le]
+  rw [intervalDensity_def, integral_indicator_const _ measurableSet_Ioo, hP]
+  rw [mul_inv, mul_smul, smul_inv_smul₀ h₀.ne']
 
 /-- Each density represents the same functional for `0 < h ≤ 1`. -/
 theorem integral_smul_intervalDensity {h : ℝ} (h₀ : 0 < h) (h₁ : h ≤ 1) (f : StrongDual ℝ X) :
@@ -178,13 +178,12 @@ theorem eLpNorm_intervalDensity {h : ℝ} (h₀ : 0 < h) (h₁ : h ≤ 1) (f : S
         measurableSet_Ioo.nullMeasurableSet one_ne_zero ENNReal.one_ne_top,
         integral_indicator_const _ measurableSet_Ioo]
       conv_rhs =>
-        rw [eNorm_smul, ← ofReal_norm, Real.norm_eq_abs, abs_of_nonneg measureReal_nonneg,
-          ofReal_measureReal]
+        rw [eNorm_smul, Real.eNorm_of_nonneg measureReal_nonneg, ofReal_measureReal]
       simp [mul_comm]
     _ = _ := by
       have hd : 0 < 1 - h / 2 := by linarith
-      rw [integral_intervalDensity h₀ h₁, eNorm_smul, eNorm_inv hd.ne', ← ofReal_norm,
-        Real.norm_eq_abs, abs_of_pos hd, ENNReal.div_eq_inv_mul]
+      rw [integral_intervalDensity h₀ h₁, eNorm_smul, eNorm_inv hd.ne',
+        Real.eNorm_of_nonneg hd.le, ENNReal.div_eq_inv_mul]
 
 /-- The norms of the representatives converge to the dual norm as their supports shrink. -/
 theorem tendsto_eLpNorm_intervalDensity (f : StrongDual ℝ X) :
@@ -194,13 +193,12 @@ theorem tendsto_eLpNorm_intervalDensity (f : StrongDual ℝ X) :
     have hc : Continuous fun h : ℝ ↦ ENNReal.ofReal (1 - h / 2) :=
       ENNReal.continuous_ofReal.comp (by fun_prop : Continuous fun h : ℝ ↦ 1 - h / 2)
     simpa using (hc.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi 0))
+  have hlim := ENNReal.Tendsto.const_div (a := ‖f‖ₑ) ht (Or.inr eNorm_ne_top)
+  rw [div_one] at hlim
   rw [jointDualNorm_top_unitInterval]
-  have hlim := ENNReal.Tendsto.const_mul (a := ‖f‖ₑ) ht.inv (Or.inr eNorm_ne_top)
-  rw [inv_one, mul_one] at hlim
   refine hlim.congr' ?_
-  filter_upwards [self_mem_nhdsWithin, eventually_nhdsWithin_of_eventually_nhds
-    (gt_mem_nhds zero_lt_one)] with h h₀ h₁
-  rw [eLpNorm_intervalDensity h₀ h₁.le f, div_eq_mul_inv (‖f‖ₑ)]
+  filter_upwards [Ioc_mem_nhdsGT zero_lt_one] with h hh
+  rw [eLpNorm_intervalDensity hh.1 hh.2 f]
 
 end UnitInterval
 
