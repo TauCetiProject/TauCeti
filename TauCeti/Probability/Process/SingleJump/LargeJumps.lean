@@ -147,8 +147,8 @@ theorem StronglyAdapted.exists_jump_eq_ite_lt_norm_jump
       HasFiniteVariation B ∧ (∀ ω, B ⊥ ω = 0) ∧
       (∀ ω t, B t ω - leftLimProcess B t ω =
         if c < ‖X t ω - leftLimProcess X t ω‖ then X t ω - leftLimProcess X t ω else 0) ∧
-      ∀ ω t, B t ω =
-        ∑ s ∈ ((hXc ω).finite_setOf_lt_norm_jump hc t).toFinset, (X s ω - leftLimProcess X s ω) := by
+      ∀ ω t, B t ω = ∑ s ∈ ((hXc ω).finite_setOf_lt_norm_jump hc t).toFinset,
+        (X s ω - leftLimProcess X s ω) := by
   classical
   obtain ⟨B, hB, hBc, hBv, hB₀, hBJ, hBs⟩ := hX.exists_jump_eq_ite_mem hXc P
     ((hX.isStronglyProgressive_jump hXc).measurableSet_progressive_lt_norm c)
