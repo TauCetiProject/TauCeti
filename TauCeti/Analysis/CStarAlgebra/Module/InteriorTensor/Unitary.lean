@@ -58,14 +58,21 @@ section RTensor
 
 variable (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F)
 
+private theorem rTensor_comp_rTensor_eq_id {S : AdjointableMap Bᵐᵒᵖ E' E}
+    {T : AdjointableMap Bᵐᵒᵖ E E'} (h : S.comp T = .id Bᵐᵒᵖ E) :
+    (rTensor φ S).comp (rTensor φ T) = .id A _ := by
+  rw [← rTensor_comp, h, rTensor_id]
+
 /-- The module unitary `U ⊗ 1 : E ⊗_B F ≅ E' ⊗_B F` of a module unitary `U : E ≅ E'`. -/
 noncomputable def rTensorUnitary (U : CStarModuleUnitary Bᵐᵒᵖ E E') :
     CStarModuleUnitary A (InteriorTensorProduct E φ) (InteriorTensorProduct E' φ) :=
   .ofAdjointableMap (rTensor φ U.toAdjointableMap)
-    (by rw [adjoint_rTensor, ← rTensor_comp, U.adjoint_toAdjointableMap_comp_self,
-      ← AdjointableMap.one_def, rTensor_one, AdjointableMap.one_def])
-    (by rw [adjoint_rTensor, ← rTensor_comp, U.toAdjointableMap_comp_adjoint,
-      ← AdjointableMap.one_def, rTensor_one, AdjointableMap.one_def])
+    (by
+      rw [adjoint_rTensor]
+      exact rTensor_comp_rTensor_eq_id φ U.adjoint_toAdjointableMap_comp_self)
+    (by
+      rw [adjoint_rTensor]
+      exact rTensor_comp_rTensor_eq_id φ U.toAdjointableMap_comp_adjoint)
 
 @[simp]
 theorem toAdjointableMap_rTensorUnitary (U : CStarModuleUnitary Bᵐᵒᵖ E E') :
@@ -89,10 +96,8 @@ theorem symm_rTensorUnitary (U : CStarModuleUnitary Bᵐᵒᵖ E E') :
 @[simp]
 theorem conjStarAlgEquiv_rTensorUnitary (U : CStarModuleUnitary Bᵐᵒᵖ E E')
     (T : AdjointableMap Bᵐᵒᵖ E E) :
-    (rTensorUnitary φ U).conjStarAlgEquiv (rTensor φ T) = rTensor φ (U.conjStarAlgEquiv T) := by
-  rw [CStarModuleUnitary.conjStarAlgEquiv_apply, CStarModuleUnitary.conjStarAlgEquiv_apply,
-    symm_rTensorUnitary, toAdjointableMap_rTensorUnitary, toAdjointableMap_rTensorUnitary,
-    rTensor_comp, rTensor_comp]
+    (rTensorUnitary φ U).conjStarAlgEquiv (rTensor φ T) = rTensor φ (U.conjStarAlgEquiv T) :=
+  AdjointableMap.toContinuousLinearMap_injective <| ext fun x y ↦ by simp
 
 end RTensor
 
@@ -120,43 +125,43 @@ private theorem prodFun_apply (z : InteriorTensorProduct C⋆ᵐᵒᵈ(Bᵐᵒ�
       rTensor φ (AdjointableMap.inr Bᵐᵒᵖ E E').adjoint z) :=
   (equiv A _).injective <| Prod.ext (by simp [prodFun]) (by simp [prodFun])
 
+private theorem adjoint_prodFun_comp_prodFun :
+    (prodFun E E' φ).adjoint.comp (prodFun E E' φ) = .id A _ := by
+  have h : (rTensor φ (AdjointableMap.inl Bᵐᵒᵖ E E')).comp
+      (rTensor φ (AdjointableMap.inl Bᵐᵒᵖ E E').adjoint) +
+      (rTensor φ (AdjointableMap.inr Bᵐᵒᵖ E E')).comp
+        (rTensor φ (AdjointableMap.inr Bᵐᵒᵖ E E').adjoint) = .id A _ := by
+    rw [← rTensor_comp, ← rTensor_comp, ← rTensor_add,
+      AdjointableMap.inl_comp_adjoint_add_inr_comp_adjoint, rTensor_id]
+  refine AdjointableMap.ext fun z ↦ ?_
+  simpa [adjoint_prodFun, prodFun_apply] using DFunLike.congr_fun h z
+
+private theorem prodFun_comp_adjoint_prodFun :
+    (prodFun E E' φ).comp (prodFun E E' φ).adjoint = .id A _ := by
+  have h₁ := rTensor_comp_rTensor_eq_id φ
+    (AdjointableMap.adjoint_inl_comp_inl (A := Bᵐᵒᵖ) (E := E) (F := E'))
+  have h₂ := rTensor_comp_rTensor_eq_id φ
+    (AdjointableMap.adjoint_inr_comp_inr (A := Bᵐᵒᵖ) (E := E) (F := E'))
+  have h₃ : (rTensor φ (AdjointableMap.inr Bᵐᵒᵖ E E').adjoint).comp
+      (rTensor φ (AdjointableMap.inl Bᵐᵒᵖ E E')) = 0 := by
+    rw [← rTensor_comp, AdjointableMap.adjoint_inr_comp_inl, rTensor_zero]
+  have h₄ : (rTensor φ (AdjointableMap.inl Bᵐᵒᵖ E E').adjoint).comp
+      (rTensor φ (AdjointableMap.inr Bᵐᵒᵖ E E')) = 0 := by
+    rw [← rTensor_comp, AdjointableMap.adjoint_inl_comp_inr, rTensor_zero]
+  refine AdjointableMap.ext fun z ↦ (equiv A _).injective <| Prod.ext ?_ ?_
+  · simpa [adjoint_prodFun, prodFun_apply] using congr($(DFunLike.congr_fun h₁ z.1) +
+      $(DFunLike.congr_fun h₄ z.2))
+  · simpa [adjoint_prodFun, prodFun_apply] using congr($(DFunLike.congr_fun h₃ z.1) +
+      $(DFunLike.congr_fun h₂ z.2))
+
 variable (E E') in
 /-- The distributivity unitary `(E ⊕ E') ⊗_B F ≅ (E ⊗_B F) ⊕ (E' ⊗_B F)`,
 `(x, x') ⊗ y ↦ (x ⊗ y, x' ⊗ y)`. -/
 noncomputable def prodLeftUnitary : CStarModuleUnitary A
     (InteriorTensorProduct C⋆ᵐᵒᵈ(Bᵐᵒᵖ, E × E') φ)
     C⋆ᵐᵒᵈ(A, InteriorTensorProduct E φ × InteriorTensorProduct E' φ) :=
-  .ofAdjointableMap (prodFun E E' φ)
-    (by
-      have h : (rTensor φ (AdjointableMap.inl Bᵐᵒᵖ E E')).comp
-          (rTensor φ (AdjointableMap.inl Bᵐᵒᵖ E E').adjoint) +
-          (rTensor φ (AdjointableMap.inr Bᵐᵒᵖ E E')).comp
-            (rTensor φ (AdjointableMap.inr Bᵐᵒᵖ E E').adjoint) = 1 := by
-        rw [← rTensor_comp, ← rTensor_comp, ← rTensor_add,
-          AdjointableMap.inl_comp_adjoint_add_inr_comp_adjoint, ← AdjointableMap.one_def,
-          rTensor_one]
-      refine AdjointableMap.ext fun z ↦ ?_
-      simpa [adjoint_prodFun, prodFun_apply] using DFunLike.congr_fun h z)
-    (by
-      have h₁ : (rTensor φ (AdjointableMap.inl Bᵐᵒᵖ E E').adjoint).comp
-          (rTensor φ (AdjointableMap.inl Bᵐᵒᵖ E E')) = 1 := by
-        rw [← rTensor_comp, AdjointableMap.adjoint_inl_comp_inl, ← AdjointableMap.one_def,
-          rTensor_one]
-      have h₂ : (rTensor φ (AdjointableMap.inr Bᵐᵒᵖ E E').adjoint).comp
-          (rTensor φ (AdjointableMap.inr Bᵐᵒᵖ E E')) = 1 := by
-        rw [← rTensor_comp, AdjointableMap.adjoint_inr_comp_inr, ← AdjointableMap.one_def,
-          rTensor_one]
-      have h₃ : (rTensor φ (AdjointableMap.inr Bᵐᵒᵖ E E').adjoint).comp
-          (rTensor φ (AdjointableMap.inl Bᵐᵒᵖ E E')) = 0 := by
-        rw [← rTensor_comp, AdjointableMap.adjoint_inr_comp_inl, rTensor_zero]
-      have h₄ : (rTensor φ (AdjointableMap.inl Bᵐᵒᵖ E E').adjoint).comp
-          (rTensor φ (AdjointableMap.inr Bᵐᵒᵖ E E')) = 0 := by
-        rw [← rTensor_comp, AdjointableMap.adjoint_inl_comp_inr, rTensor_zero]
-      refine AdjointableMap.ext fun z ↦ (equiv A _).injective <| Prod.ext ?_ ?_
-      · simpa [adjoint_prodFun, prodFun_apply] using congr($(DFunLike.congr_fun h₁ z.1) +
-          $(DFunLike.congr_fun h₄ z.2))
-      · simpa [adjoint_prodFun, prodFun_apply] using congr($(DFunLike.congr_fun h₃ z.1) +
-          $(DFunLike.congr_fun h₂ z.2)))
+  .ofAdjointableMap (prodFun E E' φ) (adjoint_prodFun_comp_prodFun φ)
+    (prodFun_comp_adjoint_prodFun φ)
 
 /-- The coordinates of the distributivity unitary are `p₁ ⊗ 1` and `p₂ ⊗ 1`, for the coordinate
 projections `p₁`, `p₂`. -/

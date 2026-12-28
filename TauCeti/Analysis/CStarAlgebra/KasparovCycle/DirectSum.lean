@@ -124,7 +124,7 @@ theorem isUnitarilyEquivalent_prod_assoc :
 /-- A cycle on a zero module is neutral for the direct sum, up to unitary equivalence. -/
 theorem isUnitarilyEquivalent_prod_of_subsingleton [Subsingleton F] :
     (P.prod Q).IsUnitarilyEquivalent P :=
-  isUnitarilyEquivalent_iff.2 ⟨.prodSubsingleton B E F, KasparovCycle.ext (by simp)
+  isUnitarilyEquivalent_iff.2 ⟨.prodUnique B E F, KasparovCycle.ext (by simp)
     (NonUnitalStarAlgHom.ext fun _ ↦ by simp) (by simp)⟩
 
 end TauCeti.KasparovCycle

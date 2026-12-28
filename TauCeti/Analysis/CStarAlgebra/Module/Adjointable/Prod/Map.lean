@@ -26,8 +26,8 @@ The direct sum `E ⊕ F` is Mathlib's `C⋆ᵐᵒᵈ(A, E × F)`, whose coordina
   `prodMap_comp_prodMap`, `continuous_prodMap` and its additivity.
 * `TauCeti.AdjointableMap.prodMap_mem_compactOperator_iff`: compactness is checked blockwise.
 * `TauCeti.AdjointableMap.prodStarHom φ ψ`: the direct sum of two left actions.
-* `TauCeti.CStarModuleUnitary.prodCongr`, `prodComm`, `prodAssoc`, `prodSubsingleton`: the
-  unitaries of the direct sum.
+* `TauCeti.CStarModuleUnitary.prodCongr`, `prodComm`, `prodAssoc`, `prodUnique`: the unitaries of
+  the direct sum.
 
 ## References
 
@@ -274,27 +274,28 @@ theorem conjStarAlgEquiv_prodAssoc_prodMap (T : AdjointableMap A E E) (U : Adjoi
   AdjointableMap.ext fun _ ↦ by simp
 
 variable (A E F) in
-/-- A zero summand can be dropped: `(x, 0) ↦ x` is a module unitary `E ⊕ F → E` when `F = 0`. -/
-noncomputable def prodSubsingleton [Subsingleton F] :
+/-- A zero summand can be dropped: `(x, 0) ↦ x` is a module unitary `E ⊕ F → E` when `F = 0`. This
+is the module unitary underlying `Equiv.prodUnique`. -/
+noncomputable def prodUnique [Subsingleton F] :
     CStarModuleUnitary A C⋆ᵐᵒᵈ(A, E × F) E :=
   ofSurjective (fun z ↦ z.1) (fun x ↦ ⟨(equiv A (E × F)).symm (x, 0), by simp⟩)
     (fun x y ↦ by
       rw [prod_inner, Subsingleton.elim x.2 0, CStarModule.inner_zero_left, add_zero])
 
 @[simp]
-theorem prodSubsingleton_apply [Subsingleton F] (z : C⋆ᵐᵒᵈ(A, E × F)) :
-    prodSubsingleton A E F z = z.1 :=
+theorem prodUnique_apply [Subsingleton F] (z : C⋆ᵐᵒᵈ(A, E × F)) :
+    prodUnique A E F z = z.1 :=
   ofSurjective_apply ..
 
 @[simp]
-theorem symm_prodSubsingleton_apply [Subsingleton F] (x : E) :
-    (prodSubsingleton A E F).symm x = (equiv A (E × F)).symm (x, 0) :=
+theorem symm_prodUnique_apply [Subsingleton F] (x : E) :
+    (prodUnique A E F).symm x = (equiv A (E × F)).symm (x, 0) :=
   (symm_apply_eq _).2 <| by simp
 
 @[simp]
-theorem conjStarAlgEquiv_prodSubsingleton_prodMap [Subsingleton F] (T : AdjointableMap A E E)
+theorem conjStarAlgEquiv_prodUnique_prodMap [Subsingleton F] (T : AdjointableMap A E E)
     (U : AdjointableMap A F F) :
-    (prodSubsingleton A E F).conjStarAlgEquiv (.prodMap T U) = T :=
+    (prodUnique A E F).conjStarAlgEquiv (.prodMap T U) = T :=
   AdjointableMap.ext fun _ ↦ by simp
 
 end CStarModuleUnitary

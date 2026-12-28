@@ -20,7 +20,7 @@ operator is graded blockwise, so it is even, or odd, exactly when both blocks ar
 
 * `TauCeti.CStarModuleGrading.prod S S'`: the direct sum of two gradings, with `neg_prod` and its
   transport along the unitaries of the direct sum (`map_prodCongr`, `map_prodComm`,
-  `map_prodAssoc`, `map_prodSubsingleton`).
+  `map_prodAssoc`, `map_prodUnique`).
 * `TauCeti.CStarModuleGrading.operatorGrading_prod_prodMap`: the grading of block-diagonal
   operators, with the parity criteria `prodMap_mem_even_iff` and `prodMap_mem_odd_iff`.
 * `TauCeti.CStarModuleGrading.toAdjointableMap_prodComm_mem_odd`: the exchange of the two copies of
@@ -84,8 +84,8 @@ theorem map_prodAssoc (S'' : CStarModuleGrading γ G) :
   ext fun _ ↦ by simp
 
 @[simp]
-theorem map_prodSubsingleton [Subsingleton F] :
-    (S.prod S').map (.prodSubsingleton A E F) = S :=
+theorem map_prodUnique [Subsingleton F] :
+    (S.prod S').map (.prodUnique A E F) = S :=
   ext fun _ ↦ by simp
 
 /-! ### Block-diagonal operators -/
