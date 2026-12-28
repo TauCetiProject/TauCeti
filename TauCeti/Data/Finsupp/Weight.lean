@@ -916,12 +916,8 @@ theorem degree_smul {σ S R : Type*} [AddCommMonoid R] [DistribSMul S R] (c : S)
 /-- A positive finitely supported function has positive degree. -/
 theorem degree_pos {σ R : Type*} [AddCommMonoid R] [PartialOrder R] [IsOrderedAddMonoid R]
     {f : σ →₀ R} (hf : 0 < f) : 0 < f.degree := by
-  obtain ⟨i, hi⟩ : ∃ i, f i ≠ 0 := by
-    by_contra h
-    push Not at h
-    exact hf.ne' (ext h)
+  obtain ⟨hle, i, hi⟩ := Finsupp.lt_def.1 hf
   rw [degree_apply]
-  exact (lt_of_le_of_ne (hf.le i) (Ne.symm hi)).trans_le
-    (Finset.single_le_sum (fun j _ ↦ hf.le j) (mem_support_iff.2 hi))
+  exact (Finset.sum_pos_iff_of_nonneg fun j _ ↦ hle j).2 ⟨i, mem_support_iff.2 hi.ne', hi⟩
 
 end Finsupp

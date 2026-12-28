@@ -325,26 +325,4 @@ theorem lowerConjRootOrder_upperConjRootOrder {o : LinearOrder cs.posGeometricRo
   congrArg (@OrderDual.instLinearOrder _)
     (upperConjRootOrder_lowerConjRootOrder (o := @OrderDual.instLinearOrder _ o) hmin)
 
-/-- When a simple root is greatest, conjugation on the other roots gives a reflection order
-with that root least. -/
-theorem IsReflectionOrder.exists_conj_with_least {o : LinearOrder cs.posGeometricRoots}
-    (ho : cs.IsReflectionOrder o) {i : I} (hmax : ∀ β, o.le β (cs.simplePositiveRoot i)) :
-    ∃ o' : LinearOrder cs.posGeometricRoots, cs.IsReflectionOrder o' ∧
-      (∀ β, o'.le (cs.simplePositiveRoot i) β) ∧
-      ∀ ⦃α β⦄, α ≠ cs.simplePositiveRoot i → β ≠ cs.simplePositiveRoot i →
-        (o'.lt α β ↔ o.lt (cs.simpleConjRootEquiv i α) (cs.simpleConjRootEquiv i β)) :=
-  ⟨_, ho.lowerConjRootOrder hmax, simplePositiveRoot_le_lowerConjRootOrder o i,
-    fun _ _ hα hβ ↦ by simp [lowerConjRootOrder_lt_iff, hα, hβ]⟩
-
-/-- When a simple root is least, conjugation on the other roots gives a reflection order
-with that root greatest. -/
-theorem IsReflectionOrder.exists_conj_with_greatest {o : LinearOrder cs.posGeometricRoots}
-    (ho : cs.IsReflectionOrder o) {i : I} (hmin : ∀ β, o.le (cs.simplePositiveRoot i) β) :
-    ∃ o' : LinearOrder cs.posGeometricRoots, cs.IsReflectionOrder o' ∧
-      (∀ β, o'.le β (cs.simplePositiveRoot i)) ∧
-      ∀ ⦃α β⦄, α ≠ cs.simplePositiveRoot i → β ≠ cs.simplePositiveRoot i →
-        (o'.lt α β ↔ o.lt (cs.simpleConjRootEquiv i α) (cs.simpleConjRootEquiv i β)) := by
-  obtain ⟨o', ho', hmin', hconj⟩ := ho.dual.exists_conj_with_least hmin
-  exact ⟨_, ho'.dual, hmin', fun _ _ hα hβ ↦ hconj hβ hα⟩
-
 end CoxeterSystem
