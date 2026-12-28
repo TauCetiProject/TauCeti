@@ -10,8 +10,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Combi
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.WeilRep
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Neighbor.Index
 public import TauCeti.NumberTheory.Padics.Complex.IntegralAway
-import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVacuum.Torsion
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn.Box
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.PadicNorm
 
 /-!
@@ -138,17 +138,18 @@ theorem isBoundedCombination_dataWeilRep_ofFinite_of_mem_integralOn {κ : Type*}
         (W.finHeisenbergOp s x (a • W.dataVacuum s))) := by
   have hA : ∀ z ∈ piIntegralAdeles (𝓞 E) E n,
       ∀ i, d * (g • (x + z)) i ∈ sIntegralAdeles (𝓞 E) E {w | (q : 𝓞 E) ∈ w.asIdeal} := by
-    have hgM : ∀ i j, (((g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) i j) ∈
-        sIntegralAdeles (𝓞 E) E {w | (q : 𝓞 E) ∈ w.asIdeal} := fun i j ↦
-      mem_sIntegralAdeles.2 fun _ hw ↦
-        finiteAdelicUnitaryGroup.entry_mem_adicCompletionIntegers_of_mem_integralOn hg hw i j
-    intro z hz i
-    rw [Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec, ← smul_eq_mul, ← Pi.smul_apply,
-      ← Matrix.mulVec_smul]
-    refine Matrix.mulVec_apply_mem hgM (fun j ↦ ?_) i
-    rw [Pi.smul_apply, smul_eq_mul, Pi.add_apply, mul_add]
-    exact add_mem (hx j) (mul_mem hd
-      (integralAdeles_le_sIntegralAdeles (𝓞 E) E _ (mem_piIntegralAdeles.mp hz j)))
+    intro z hz
+    have hmem : d • (g • (x + z)) ∈ integralBox {w | (q : 𝓞 E) ∉ w.asIdeal} := by
+      rw [smul_comm d g, finiteAdelicUnitaryGroup.smul_mem_integralBox_iff_of_mem_integralOn hg,
+        mem_integralBox_iff_forall_mem]
+      intro i v hv
+      have hi : d * (x i + z i) ∈ sIntegralAdeles (𝓞 E) E {w | (q : 𝓞 E) ∈ w.asIdeal} := by
+        rw [mul_add]
+        exact add_mem (hx i) (mul_mem hd
+          (integralAdeles_le_sIntegralAdeles (𝓞 E) E _ (mem_piIntegralAdeles.mp hz i)))
+      exact mem_sIntegralAdeles.1 hi v hv
+    intro i
+    exact mem_sIntegralAdeles.2 fun v hv ↦ (mem_integralBox_iff_forall_mem _ _).1 hmem i v hv
   have hden : (1 : ℂ) * (W.finMultiplier (g : GL n 𝔸ᶠ[E]) /
       finiteAdelicUnitaryGroup.relIndexLattice g) ∈ integralAway q := by
     rw [one_mul, ← W.inv_finMultiplier_coe_inv, mem_integralAway_iff]
