@@ -38,8 +38,10 @@ exterior is a ball, the condition at infinity is void and constants are countere
 
 The proof follows Hopf rather than Green's theorem. A maximum of `u` over the closure that is
 attained inside is spread over the connected domain by the strong maximum principle
-(`TauCeti.eqOn_const_of_laplacian_nonneg_of_isMaxOn`); in the exterior problem the condition at
-infinity makes that constant `0`. A maximum attained only at a boundary point `x` is excluded by
+(`TauCeti.eqOn_const_closure_of_laplacian_nonneg_of_isMaxOn` for the interior problem and
+`TauCeti.eqOn_const_of_harmonicOnNhd_of_isMaxOn_of_isOpen` for the exterior problem).
+In the exterior problem the condition at infinity makes that constant `0`.
+A maximum attained only at a boundary point `x` is excluded by
 Hopf's boundary-point lemma: a `C²` domain has a ball inside `Ω` and a ball outside `closure Ω`
 touching the boundary at `x` (`Set.IsC2Domain.exists_ball_subset`), and on such a ball the limit of
 the derivatives along the normal is positive
@@ -89,11 +91,12 @@ theorem exists_eqOn_const_of_harmonicOnNhd_of_tendsto_fderiv (hΩ : Ω.IsC2Domai
   by_cases hint : ∃ b ∈ Ω, u b = u a
   · -- The maximum is attained inside: the strong maximum principle.
     obtain ⟨b, hbΩ, hba⟩ := hint
-    have h := eqOn_const_of_laplacian_nonneg_of_isMaxOn hΩ.isOpen hbΩ hc (fun x hx ↦ (hu x hx).1)
+    have h := eqOn_const_closure_of_laplacian_nonneg_of_isMaxOn hΩ.isOpen hbΩ hc hcont
+      (fun x hx ↦ (hu x hx).1)
       (fun x hx ↦ ((hu x hx).2.self_of_nhds).ge)
-      (isMaxOn_iff.2 fun x hx ↦ hba ▸ hmax (subset_closure hx))
+      (isMaxOn_iff.2 fun x hx ↦ hba ▸ hmax hx)
     rw [hba] at h
-    exact h.of_subset_closure hcont continuousOn_const subset_closure subset_rfl
+    exact h
   · -- The maximum is attained only on the boundary: Hopf's lemma on an interior ball.
     push Not at hint
     have haf : a ∈ frontier Ω := by
@@ -126,8 +129,8 @@ private theorem le_zero_of_harmonicOnNhd_of_tendsto_fderiv (hΩ : Ω.IsC2Domain)
   · -- The maximum is attained in the exterior, where `u` is then constant by the strong maximum
     -- principle; the exterior is unbounded, so the constant is the limit `0` at infinity.
     obtain ⟨b, hbD, hba⟩ := hint
-    have h := eqOn_const_of_laplacian_nonneg_of_isMaxOn isClosed_closure.isOpen_compl hbD hc
-      (fun x hx ↦ (hu x hx).1) (fun x hx ↦ ((hu x hx).2.self_of_nhds).ge)
+    have h := eqOn_const_of_harmonicOnNhd_of_isMaxOn_of_isOpen isClosed_closure.isOpen_compl
+      hbD hc hu
       (isMaxOn_iff.2 fun x hx ↦ hba ▸ hmax (hDΩ hx))
     have hne : (cocompact _ ⊓ 𝓟 (closure Ω)ᶜ).NeBot := by
       refine neBot_iff.2 fun h ↦ hb ?_

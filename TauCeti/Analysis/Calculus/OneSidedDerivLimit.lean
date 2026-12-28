@@ -6,6 +6,8 @@ Authors: Chris Birkbeck
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Extend
 
 /-!
@@ -23,6 +25,8 @@ which the one-sided tangents of a piecewise-`C¹` immersion arrive.
 * `TauCeti.hasDerivWithinAt_Ioi_of_tendsto_deriv_of_ne_zero` — the right-sided derivative from
   a non-zero right derivative limit and right continuity.
 * `TauCeti.hasDerivWithinAt_Iio_of_tendsto_deriv_of_ne_zero` — the left counterpart.
+* `TauCeti.hasDerivWithinAt_sub_smul_of_tendsto_fderiv` — the right derivative along a ray
+  from a limit of directional derivatives, including a zero limit.
 
 ## Provenance
 
@@ -66,5 +70,24 @@ theorem hasDerivWithinAt_Iio_of_tendsto_deriv_of_ne_zero {γ : ℝ → E} {t₀ 
       (fun _ ht => (differentiableAt_of_deriv_ne_zero ht.1).differentiableWithinAt)
       (hγ_cont.mono (inter_subset_right.trans Iio_subset_Iic_self))
       (inter_mem (hL.eventually_ne hL_ne) self_mem_nhdsWithin) hL
+
+/-- If the outward derivatives along an inward ray converge to `d`, the restriction
+to the ray has right derivative `-d` at its endpoint. Continuity and differentiability
+are needed only along the ray for small positive parameters. -/
+theorem hasDerivWithinAt_sub_smul_of_tendsto_fderiv {u : E → ℝ} {x₀ e : E} {d : ℝ}
+    {s : Set ℝ} (hs : s ∈ 𝓝[>] (0 : ℝ))
+    (hcont : ContinuousWithinAt (fun t : ℝ ↦ u (x₀ - t • e)) s 0)
+    (hu : ∀ t ∈ s, DifferentiableAt ℝ u (x₀ - t • e))
+    (hd : Tendsto (fun t : ℝ ↦ fderiv ℝ u (x₀ - t • e) e) (𝓝[>] 0) (𝓝 d)) :
+    HasDerivWithinAt (fun t : ℝ ↦ u (x₀ - t • e)) (-d) (Ici 0) 0 := by
+  let f := fun t : ℝ ↦ u (x₀ - t • e)
+  have hf (t : ℝ) (ht : t ∈ s) : HasDerivAt f (-fderiv ℝ u (x₀ - t • e) e) t := by
+    have hline : HasDerivAt (fun s : ℝ ↦ x₀ - s • e) (-e) t := by
+      simpa using ((hasDerivAt_id t).smul_const e).const_sub x₀
+    have h' := (hu t ht).hasFDerivAt.comp_hasDerivAt t hline
+    rwa [map_neg] at h'
+  exact hasDerivWithinAt_Ici_of_tendsto_deriv
+    (fun t ht ↦ (hf t ht).differentiableAt.differentiableWithinAt) hcont hs
+    (hd.neg.congr' (by filter_upwards [hs] with t ht using (hf t ht).deriv.symm))
 
 end TauCeti

@@ -95,9 +95,7 @@ on `B`, or `c ≥ 0` on `B` and `0 ≤ u x₀`, or `u x₀ = 0`, then `u` leaves
 at a positive linear rate: there are `κ > 0` and `δ > 0` with `κ t ≤ u x₀ - u (x₀ - t • e)` for
 `0 < t < δ`.
 
-Nothing is assumed about `u` on the sphere `∂B` away from `x₀`, nor differentiability at `x₀`:
-the barrier argument runs on the ball of radius `R / 2` about the midpoint of `y` and `x₀`, which
-lies in `B` except for the point `x₀`. -/
+Nothing is assumed about `u` on the sphere `∂B` away from `x₀`, nor differentiability at `x₀`. -/
 theorem exists_pos_mul_le_sub_of_mul_le_laplacian_add_fderiv_of_lt_ball {u c : E → ℝ}
     {b : E → E} {y e : E} {R β γ : ℝ} (hR : 0 < R) (he : ‖e‖ = 1)
     (hcont : ContinuousWithinAt u (ball y R) (y + R • e))
@@ -143,8 +141,10 @@ theorem exists_pos_mul_le_sub_of_mul_le_laplacian_add_fderiv_of_lt_ball {u c : E
     exact hsign.imp (fun h z hz ↦ h _ (hball hz))
       (Or.imp_left (And.imp_left fun h z hz ↦ h _ (hball hz)))
 
-/-- At a strict boundary minimum, a supersolution increases at least linearly
-along the inward ray under the mirrored sign condition. -/
+/-- Let `u` be a twice continuously differentiable supersolution of `-Δ - b·∇ + c` on
+the ball, with `‖b‖ ≤ β` and `c ≤ γ` there. Suppose `u` is continuous at the strict boundary
+minimum `x₀ = y + R • e` relative to the ball. If `c = 0` on the ball, or `c ≥ 0` there and
+`u x₀ ≤ 0`, or `u x₀ = 0`, then `u` increases at least linearly along the inward ray. -/
 theorem exists_pos_mul_le_sub_of_laplacian_add_fderiv_le_mul_of_gt_ball {u c : E → ℝ}
     {b : E → E} {y e : E} {R β γ : ℝ} (hR : 0 < R) (he : ‖e‖ = 1)
     (hcont : ContinuousWithinAt u (ball y R) (y + R • e))
@@ -231,7 +231,7 @@ theorem exists_pos_mul_le_sub_of_laplacian_nonneg_of_lt_ball {u : E → ℝ} {y 
     (fun _ _ ↦ by simp) (fun x hx ↦ by simpa using hlap x hx) (.inl fun _ _ ↦ rfl) hlt
 
 /-- A superharmonic function increases at least linearly along the inward ray
-from a strict boundary minimum. -/
+from a strict boundary minimum where it is continuous relative to the ball. -/
 theorem exists_pos_mul_le_sub_of_laplacian_nonpos_of_gt_ball {u : E → ℝ} {y : E} {R : ℝ} {e : E}
     (hR : 0 < R) (he : ‖e‖ = 1) (hcont : ContinuousWithinAt u (ball y R) (y + R • e))
     (huinterior : ∀ x ∈ ball y R, ContDiffAt ℝ 2 u x)
@@ -258,6 +258,24 @@ theorem fderiv_pos_of_laplacian_nonneg_of_lt_ball {u : E → ℝ} {y : E} {R : �
     (exists_pos_mul_le_sub_of_laplacian_nonneg_of_lt_ball hR he
       hderiv.continuousAt.continuousWithinAt huinterior hlap hlt)
 
+-- Restrict the interior regularity in Hopf's lemma to the inward radius.
+omit [FiniteDimensional ℝ E] in
+private theorem pos_of_tendsto_fderiv_of_ball {u : E → ℝ} {y e : E} {R d : ℝ}
+    (hR : 0 < R) (he : ‖e‖ = 1) (hcont : ContinuousWithinAt u (ball y R) (y + R • e))
+    (hu : ∀ x ∈ ball y R, ContDiffAt ℝ 2 u x)
+    (hd : Tendsto (fun t : ℝ ↦ fderiv ℝ u (y + R • e - t • e) e) (𝓝[>] 0) (𝓝 d))
+    (h : ∃ κ > 0, ∃ δ > 0, ∀ t ∈ Ioo (0 : ℝ) δ, κ * t ≤ u (y + R • e) - u (y + R • e - t • e)) :
+    0 < d := by
+  set x₀ := y + R • e with hx₀
+  have hball : MapsTo (fun t : ℝ ↦ x₀ - t • e) (Ioo 0 R) (ball y R) := by
+    intro t ht
+    rw [mem_ball, dist_eq_norm, show x₀ - t • e - y = (R - t) • e by
+      rw [sub_smul, hx₀]; abel]
+    simp [norm_smul, he, abs_of_pos (sub_pos.mpr ht.2), ht.1]
+  exact pos_of_tendsto_fderiv_of_exists_pos_mul_le_sub (Ioo_mem_nhdsGT hR)
+    (hcont.comp_of_eq (by fun_prop) hball (by simp))
+    (fun _ ht ↦ (hu _ (hball ht)).differentiableAt (by norm_num)) hd h
+
 /-- **Hopf's boundary-point lemma for `-Δ - b·∇ + c`, normal-derivative form.** Under the
 hypotheses of `TauCeti.exists_pos_mul_le_sub_of_mul_le_laplacian_add_fderiv_of_lt_ball`, any
 limit of the outward derivatives along the inward ray is strictly positive. -/
@@ -273,13 +291,13 @@ theorem pos_of_tendsto_fderiv_of_mul_le_laplacian_add_fderiv_of_lt_ball {u c : E
     (hlt : ∀ x ∈ ball y R, u x < u (y + R • e))
     (hd : Tendsto (fun t : ℝ ↦ fderiv ℝ u (y + R • e - t • e) e) (𝓝[>] 0) (𝓝 d)) :
     0 < d :=
-  pos_of_tendsto_fderiv_of_exists_pos_mul_le_sub hR he hcont
-    (fun x hx ↦ (huinterior x hx).differentiableAt (by norm_num)) hd
+  pos_of_tendsto_fderiv_of_ball hR he hcont huinterior hd
     (exists_pos_mul_le_sub_of_mul_le_laplacian_add_fderiv_of_lt_ball hR he hcont huinterior
       hcγ hb hsub hsign hlt)
 
-/-- For a supersolution at a strict boundary minimum, any limit of the outward
-derivatives along the inward ray is strictly negative. -/
+/-- Under the hypotheses of
+`TauCeti.exists_pos_mul_le_sub_of_laplacian_add_fderiv_le_mul_of_gt_ball`, any limit of
+the outward derivatives along the inward ray is strictly negative. -/
 theorem neg_of_tendsto_fderiv_of_laplacian_add_fderiv_le_mul_of_gt_ball {u c : E → ℝ}
     {b : E → E} {y e : E} {R d β γ : ℝ} (hR : 0 < R) (he : ‖e‖ = 1)
     (hcont : ContinuousWithinAt u (ball y R) (y + R • e))
@@ -295,8 +313,8 @@ theorem neg_of_tendsto_fderiv_of_laplacian_add_fderiv_le_mul_of_gt_ball {u c : E
   have h := exists_pos_mul_le_sub_of_laplacian_add_fderiv_le_mul_of_gt_ball hR he
     hcont huinterior hcγ hb hsuper hsign hgt
   apply neg_pos.mp
-  exact pos_of_tendsto_fderiv_of_exists_pos_mul_le_sub (u := -u) hR he hcont.neg
-    (fun x hx ↦ ((huinterior x hx).differentiableAt (by norm_num)).neg)
+  exact pos_of_tendsto_fderiv_of_ball (u := -u) hR he hcont.neg
+    (fun x hx ↦ (huinterior x hx).neg)
     (by simpa only [fderiv_neg, neg_apply] using hd.neg)
     (by simpa only [Pi.neg_apply, neg_sub_neg] using h)
 
@@ -312,12 +330,12 @@ theorem pos_of_tendsto_fderiv_of_laplacian_nonneg_of_lt_ball {u : E → ℝ} {y 
     (hlt : ∀ x ∈ ball y R, u x < u (y + R • e))
     (hd : Tendsto (fun t : ℝ ↦ fderiv ℝ u (y + R • e - t • e) e) (𝓝[>] 0) (𝓝 d)) :
     0 < d :=
-  pos_of_tendsto_fderiv_of_exists_pos_mul_le_sub hR he hcont
-    (fun x hx ↦ (huinterior x hx).differentiableAt (by norm_num)) hd
+  pos_of_tendsto_fderiv_of_ball hR he hcont huinterior hd
     (exists_pos_mul_le_sub_of_laplacian_nonneg_of_lt_ball hR he hcont huinterior hlap hlt)
 
-/-- At a strict boundary minimum of a superharmonic function, any limit of the
-outward derivatives along the inward ray is strictly negative. -/
+/-- At a strict boundary minimum of a superharmonic function continuous there
+relative to the ball, any limit of the outward derivatives along the inward ray is strictly
+negative. -/
 theorem neg_of_tendsto_fderiv_of_laplacian_nonpos_of_gt_ball {u : E → ℝ} {y : E} {R d : ℝ}
     {e : E} (hR : 0 < R) (he : ‖e‖ = 1) (hcont : ContinuousWithinAt u (ball y R) (y + R • e))
     (huinterior : ∀ x ∈ ball y R, ContDiffAt ℝ 2 u x)
@@ -338,15 +356,10 @@ theorem fderiv_neg_of_laplacian_nonpos_of_gt_ball {u : E → ℝ} {y : E} {R : �
     (hderiv : DifferentiableAt ℝ u (y + R • e))
     (hlap : ∀ x ∈ ball y R, Δ u x ≤ 0)
     (hgt : ∀ x ∈ ball y R, u (y + R • e) < u x) :
-    fderiv ℝ u (y + R • e) e < 0 := by
-  have h := fderiv_pos_of_laplacian_nonneg_of_lt_ball (u := -u) hR he
-    (fun x hx ↦ (huinterior x hx).neg) hderiv.neg
-    (fun x hx ↦ by
-      rw [congrFun laplacian_neg x, Pi.neg_apply]
-      exact neg_nonneg.mpr (hlap x hx))
-    (fun x hx ↦ neg_lt_neg (hgt x hx))
-  rw [fderiv_neg] at h
-  exact neg_pos.mp h
+    fderiv ℝ u (y + R • e) e < 0 :=
+  fderiv_neg_of_laplacian_add_fderiv_le_mul_of_gt_ball
+    (c := 0) (b := 0) (β := 0) (γ := 0) hR he huinterior hderiv (fun _ _ ↦ le_rfl)
+    (fun _ _ ↦ by simp) (fun x hx ↦ by simpa using hlap x hx) (.inl fun _ _ ↦ rfl) hgt
 
 /-- At a strict boundary maximum of a harmonic function continuous at the boundary point
 relative to the ball, any limit of the outward derivatives along the inward ray is positive. -/
@@ -370,9 +383,9 @@ theorem neg_of_tendsto_fderiv_of_harmonicOnNhd_of_gt_ball {u : E → ℝ} {y e :
   neg_of_tendsto_fderiv_of_laplacian_nonpos_of_gt_ball hR he hcont
     (fun x hx ↦ (hharm x hx).1) (fun x hx ↦ (hharm x hx).2.self_of_nhds.le) hmin hd
 
-/-- **Hopf's boundary-point lemma for harmonic functions.** A harmonic function on the ball whose
-value at the boundary point `x₀ = y + R • e` strictly exceeds all values inside the ball has
-strictly positive outgoing derivative there. -/
+/-- **Hopf's boundary-point lemma for harmonic functions.** Suppose `u` is harmonic on the ball
+and differentiable at `x₀ = y + R • e`. If `u x₀` strictly exceeds all values inside the ball,
+the outgoing derivative there is strictly positive. -/
 theorem fderiv_pos_of_harmonicOnNhd_of_lt_ball {u : E → ℝ} {y : E} {R : ℝ} {e : E}
     (hR : 0 < R) (he : ‖e‖ = 1)
     (hderiv : DifferentiableAt ℝ u (y + R • e))
@@ -383,9 +396,9 @@ theorem fderiv_pos_of_harmonicOnNhd_of_lt_ball {u : E → ℝ} {y : E} {R : ℝ}
     (fun x hx ↦ (hharm x hx).1) hderiv
     (fun x hx ↦ le_of_eq ((hharm x hx).2.eq_of_nhds).symm) hmax
 
-/-- **Hopf's boundary-point lemma for harmonic functions, minimum form.** A harmonic function on
-the ball whose value at the boundary point `x₀ = y + R • e` is strictly below all values inside
-has a strictly negative outgoing derivative there. -/
+/-- **Hopf's boundary-point lemma for harmonic functions, minimum form.** Suppose `u` is harmonic
+on the ball and differentiable at `x₀ = y + R • e`. If `u x₀` is strictly below all values inside
+the ball, the outgoing derivative there is strictly negative. -/
 theorem fderiv_neg_of_harmonicOnNhd_of_gt_ball {u : E → ℝ} {y : E} {R : ℝ} {e : E}
     (hR : 0 < R) (he : ‖e‖ = 1)
     (hderiv : DifferentiableAt ℝ u (y + R • e))
