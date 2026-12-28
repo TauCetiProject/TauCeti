@@ -133,9 +133,8 @@ private theorem isPoint_drinfeldDatum_of_span_eq_top {κ' : Type*} [Fintype κ']
     simp [← ha, Finset.sum_mul]
   simp only [hD, hO']
   rw [quotientDetPoly_sum_smul (N 0) (fun k ↦ LinearMap.mulLeft O (h.ι (b k))) a fun _ ↦ hN _, hdet,
-    LinearMap.projectiveDetPoly_sum_smul]
-  generalize (LinearMap.projectiveDetPoly fun k ↦ LinearMap.mulLeft O (b k)) = p
-  induction p using MvPolynomial.induction_on <;> simp_all
+    LinearMap.projectiveDetPoly_sum_smul, MvPolynomial.map_aeval_eq_aeval_map_map]
+  simp
 
 /-- **Independence of the family.** If the families `b` and `b'` both span `O'` over `O`, then the
 data `drinfeldDatum h b` and `drinfeldDatum h b'` have the same points: the determinant condition

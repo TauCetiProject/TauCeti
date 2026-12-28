@@ -75,6 +75,7 @@ theorem splitCoords_tmul (c : B) (d : D) (i k : Fin n) :
 
 /-- **The coefficients act by scalars** on the summands of the splitting: `c` acts on the summand
 `i` as `gⁱ(c)`. -/
+@[simp]
 theorem splitCoords_mulLeft_ι (c : B) (x : B ⊗[R] D) (i : Fin n) :
     h.splitCoords hg hn ((LinearMap.mulLeft R (h.ι c)).baseChange B x) i =
       (g ^ (i : ℕ) • c) • h.splitCoords hg hn x i := by
@@ -86,6 +87,7 @@ theorem splitCoords_mulLeft_ι (c : B) (x : B ⊗[R] D) (i : Fin n) :
 
 /-- **`Π` acts by the transitions of the complete periodic chain**: it maps the summand `i + 1` to
 the summand `i`, multiplying the `i`th coordinate by `π`. -/
+@[simp]
 theorem splitCoords_mulLeft_gen (x : B ⊗[R] D) (i k : Fin n) :
     h.splitCoords hg hn ((LinearMap.mulLeft R h.gen).baseChange B x) i k =
       (if k = i then algebraMap R B π else 1) * h.splitCoords hg hn x (i + 1) k := by

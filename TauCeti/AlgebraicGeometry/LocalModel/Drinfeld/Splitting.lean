@@ -94,7 +94,7 @@ private theorem splitCoords_mulLeft_ι (k : κ) (x : O' ⊗[O] D) :
     splitCoords hg hn h ((LinearMap.mulLeft O (h.ι (b k))).baseChange O' x) =
       splitAct b g n k • splitCoords hg hn h x := by
   ext i a l
-  simp [splitCoords_apply, h.splitCoords_mulLeft_ι hg hn, splitAct]
+  simp [splitCoords_apply, splitAct]
 
 private theorem splitCoords_mulLeft_gen (x : O' ⊗[O] D) (i : Fin n) (a : Fin 1) :
     splitCoords hg hn h ((LinearMap.mulLeft O h.gen).baseChange O' x) i a =

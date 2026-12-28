@@ -15,7 +15,6 @@ public import Mathlib.RingTheory.Finiteness.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Group.Fin.Basic
 import Mathlib.RingTheory.Finiteness.Finsupp
-import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.End.Adjoin
 import TauCeti.NumberTheory.HeckeStacks.ADLV.LeadingIndex
@@ -358,21 +357,10 @@ private def shift [NeZero n] : Module.End R (Fin n → B) where
 private theorem shift_eq_superbasicFrobenius [NeZero n] (x : Fin n → B) :
     shift σ π n x = ADLV.superbasicFrobenius 1 (σ : B →+* B) (algebraMap R B π) x := rfl
 
-/-- `1 : Fin n` is defined as `Fin.ofNat n 1`. -/
-private theorem ofNat_one [NeZero n] : Fin.ofNat n 1 = 1 := rfl
-
-/-- The factor of `superbasicFrobenius` in slope `1 / n`. -/
-private theorem pow_val_add_one_div [NeZero n] (j : Fin n) :
-    π ^ (((j : ℕ) + 1) / n) = if j + 1 = 0 then π else 1 := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne n)
-  cases j using Fin.lastCases <;> simp [Fin.succ_ne_zero, Nat.div_eq_of_lt]
-
 private theorem shift_apply [NeZero n] (x : Fin n → B) (j : Fin n) :
     shift σ π n x j = (if j = 0 then π else 1) • σ (x (j - 1)) := by
-  have h := pow_val_add_one_div π n (j - 1)
-  rw [sub_add_cancel] at h
-  rw [shift_eq_superbasicFrobenius, ADLV.superbasicFrobenius_apply, ofNat_one, ← h,
-    Algebra.smul_def, map_pow, RingHom.coe_coe]
+  rw [shift_eq_superbasicFrobenius, ADLV.superbasicFrobenius_one_apply]
+  split_ifs <;> simp [Algebra.smul_def]
 
 private theorem shift_smul [NeZero n] (b : B) (x : Fin n → B) :
     shift σ π n (b • x) = σ b • shift σ π n x :=
@@ -383,40 +371,26 @@ private theorem shift_mul_lsmul [NeZero n] (b : B) :
       Algebra.lsmul R R (Fin n → B) (σ b) * shift σ π n :=
   LinearMap.ext fun x ↦ by simp [shift_smul]
 
-private theorem shift_pow_smul [NeZero n] (k : ℕ) (b : B) (x : Fin n → B) :
-    (shift σ π n ^ k) (b • x) = (σ ^ k) b • (shift σ π n ^ k) x := by
-  simpa [AlgHom.coe_pow] using
-    (SemiconjBy.pow_left_iterate (f := Algebra.lsmul R R (Fin n → B)) (φ := σ)
-      (shift_mul_lsmul σ π n) k b).apply_apply x
-
-private theorem shift_single [NeZero n] (j : Fin n) :
-    shift σ π n (Pi.single j 1) = (if j + 1 = 0 then π else 1) • Pi.single (j + 1) 1 := by
-  rw [shift_eq_superbasicFrobenius, ADLV.superbasicFrobenius_single, ofNat_one,
-    ← pow_val_add_one_div, ← Pi.single_smul, Algebra.smul_def, map_pow, map_one]
+private theorem shift_pow_apply [NeZero n] (k : ℕ) (x : Fin n → B) :
+    (shift σ π n ^ k) x =
+      ADLV.superbasicFrobenius k ((σ : B →+* B) ^ k) (algebraMap R B π) x := by
+  have h := ADLV.superbasicFrobenius_iterate (σ := (σ : B →+* B)) (σ.commutes π) 1 k x
+  rw [mul_one] at h
+  rw [pow_apply_eq_iterate, ← h, funext (shift_eq_superbasicFrobenius σ π n)]
 
 private theorem shift_pow_single [NeZero n] (j : Fin n) :
     (shift σ π n ^ (j : ℕ)) (Pi.single 0 1) = Pi.single j 1 := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne n)
-  induction j using Fin.induction with
-  | zero => simp
-  | succ j ih =>
-    rw [Fin.val_succ, pow_succ', mul_apply_eq_comp, ← Fin.val_castSucc, ih, shift_single]
-    simp [Fin.succ_ne_zero]
+  simp [shift_pow_apply, ADLV.superbasicFrobenius_single, Nat.div_eq_of_lt]
 
 private theorem shift_pow_card [NeZero n] (hσ : σ ^ n = 1) : shift σ π n ^ n = π • 1 := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne n)
-  have h0 : (shift σ π (m + 1) ^ (m + 1)) (Pi.single 0 1) = π • Pi.single 0 1 := by
-    have h := shift_pow_single σ π (m + 1) (Fin.last m)
-    rw [Fin.val_last] at h
-    rw [pow_succ', mul_apply_eq_comp, h, shift_single, Fin.last_add_one, ite_eq_left rfl]
+  have hσ' : (σ : B →+* B) ^ n = 1 := RingHom.ext fun b ↦ by
+    simpa [RingHom.coe_pow, AlgHom.coe_pow] using DFunLike.congr_fun hσ b
   refine LinearMap.ext fun x ↦ ?_
-  have hx : x = ∑ j, x j • (Pi.single j 1 : Fin (m + 1) → B) := pi_eq_sum_univ' x
-  rw [hx, map_sum, map_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hj : (shift σ π (m + 1) ^ (m + 1)) (Pi.single j 1) = π • Pi.single j 1 := by
-    have h := LinearMap.congr_fun (pow_mul_comm (shift σ π (m + 1)) (m + 1) j) (Pi.single 0 1)
-    simpa only [mul_apply_eq_comp, h0, map_smul, shift_pow_single] using h
-  simp [shift_pow_smul, hσ, hj, smul_comm π]
+  have h := ADLV.superbasicFrobenius_add_mul 0 1 (1 : B →+* B) (algebraMap R B π) x
+  rw [one_mul, zero_add] at h
+  rw [shift_pow_apply, hσ', h]
+  ext j
+  simp [Algebra.smul_def]
 
 /-- The left multiplication by `∑ j, x j Π ^ j`. -/
 private noncomputable def lmulSum [NeZero n] : (Fin n → B) →ₗ[R] Module.End R (Fin n → B) :=
