@@ -19,6 +19,7 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Exp.Damped
 import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
@@ -36,11 +37,12 @@ under a bound on `f`:
   integral `∫₀^∞ f` converges to `A`;
 * if `E` is complete, `t ‖f(u) - f(t)‖ ≤ M` whenever `τ ≤ t ≤ u ≤ t + δ`, for some `δ > 0`, and
   `x F(x) → A`, then `f(t) → A` itself;
-* if `E` is complete, `∫_t^{t+δ} r ‖f(r)‖ dr ≤ M` for all `t ≥ τ`, for some `δ > 0`, and
-  `F(x) → A`, then the improper integral `∫₀^∞ f` converges to `A`.
+* if `∫_t^{t+δ} r ‖f(r)‖ dr ≤ M` for all `t ≥ τ`, for some `δ > 0`, and `F(x) → A`, then the
+  improper integral `∫₀^∞ f` converges to `A`.
 
-The first two theorems hold in every real normed space: in an incomplete one every Bochner integral
-is `0`, and they reduce to `A = 0`. The last two need completeness, since there `f` is not `0`.
+All but the third theorem hold in every real normed space: in an incomplete one every Bochner
+integral is `0`, and they reduce to `A = 0`. The third needs completeness, since `f` itself need
+not be `0` there.
 
 The bounds make the integrals `F(x)`, `x > 0`, absolutely convergent; in the third case because
 `f` then grows at most linearly, and in the fourth because the integrals of `‖f‖` over the
@@ -541,20 +543,31 @@ theorem integrableOn_exp_neg_mul_smul_of_forall_integral_mul_norm_le
     fun _ _ ↦ norm_nonneg _) ht1).trans (mul_intervalIntegral_norm_le hf (by linarith)
       ⟨by linarith, le_rfl⟩ (hM t ((le_max_left _ _).trans ht)))
 
-/-- **The Tauberian theorem for the primitive.** Let `f` be locally integrable on `[0, ∞)`, with
-values in a real Banach space, and let `∫_t^{t+δ} r ‖f(r)‖ dr ≤ M` for all `t ≥ τ`, for some
-`δ > 0`. If `∫₀^∞ e^{-xt} f(t) dt → A` as `x → 0+`, then the improper integral `∫₀^∞ f` converges
-to `A`.
+/-- **The Tauberian theorem for the primitive.** Let `∫_t^{t+δ} r ‖f(r)‖ dr ≤ M` for all `t ≥ τ`,
+for some `δ > 0`. If `∫₀^∞ e^{-xt} f(t) dt → A` as `x → 0+`, then the improper integral `∫₀^∞ f`
+converges to `A`.
 
-The primitive `Φ(t) = ∫₀^t f` satisfies the oscillation bound of
+For `f` locally integrable on `[0, ∞)`, with values in a real Banach space, the primitive
+`Φ(t) = ∫₀^t f` satisfies the oscillation bound of
 `TauCeti.tendsto_of_tendsto_smul_integral_exp_neg_mul_smul`, and the Laplace integral of `f` at
-`x > 0` is `x` times that of `Φ`. -/
+`x > 0` is `x` times that of `Φ`. Otherwise all the integrals vanish, eventually in `T`, and
+`A = 0`. -/
 theorem
     tendsto_intervalIntegral_of_tendsto_integral_exp_neg_mul_smul_of_forall_integral_mul_norm_le
-    [CompleteSpace E] (hf : LocallyIntegrableOn f (Ici 0)) {δ : ℝ} (hδ : 0 < δ)
-    (hM : ∀ t ≥ τ, ∫ r in t..t + δ, r * ‖f r‖ ≤ M)
+    {δ : ℝ} (hδ : 0 < δ) (hM : ∀ t ≥ τ, ∫ r in t..t + δ, r * ‖f r‖ ≤ M)
     (hA : Tendsto (fun x : ℝ ↦ ∫ t in Ioi 0, Real.exp (-(x * t)) • f t) (𝓝[>] 0) (𝓝 A)) :
     Tendsto (fun T ↦ ∫ t in (0 : ℝ)..T, f t) atTop (𝓝 A) := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simpa only [intervalIntegral, integral_of_not_completeSpace hE, sub_self,
+      tendsto_const_nhds_iff] using hA
+  by_cases hf : LocallyIntegrableOn f (Ici 0)
+  swap
+  · have h0 (x : ℝ) : ∫ t in Ioi 0, Real.exp (-(x * t)) • f t = 0 :=
+      integral_undef fun hi ↦ hf (locallyIntegrableOn_of_integrableOn_exp_neg_mul_smul hi)
+    simp only [h0, tendsto_const_nhds_iff] at hA
+    rw [← hA]
+    exact tendsto_intervalIntegral_zero_of_not_locallyIntegrableOn_Ici hf
   have hΦ : LocallyIntegrableOn (fun t ↦ ∫ r in (0 : ℝ)..t, f r) (Ici 0) :=
     (hf.continuousOn_primitive_of_ordConnected ordConnected_Ici 0).locallyIntegrableOn
       measurableSet_Ici

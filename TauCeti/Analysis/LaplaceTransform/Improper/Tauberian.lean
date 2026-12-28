@@ -73,7 +73,7 @@ theorem hasImproperLaplace_zero_of_tendsto_improperLaplace_of_forall_integral_mu
     HasImproperLaplace f 0 A := by
   have h :=
     tendsto_intervalIntegral_of_tendsto_integral_exp_neg_mul_smul_of_forall_integral_mul_norm_le
-      hf hδ hM (hA.congr' (eventually_mem_nhdsWithin.mono fun x hx ↦
+      hδ hM (hA.congr' (eventually_mem_nhdsWithin.mono fun x hx ↦
         improperLaplace_ofReal_eq_integral
           (integrableOn_exp_neg_mul_smul_of_forall_integral_mul_norm_le hf hδ hM hx)))
   exact ⟨hf, by simpa using h⟩
