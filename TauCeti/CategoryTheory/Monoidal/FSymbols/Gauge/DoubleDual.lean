@@ -8,6 +8,8 @@ module
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.DoubleDual
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Basic
 import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.SelfDual
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
+import TauCeti.LinearAlgebra.Matrix.TensorProduct
 
 /-!
 # The matrix of the double dual under a gauge
@@ -26,7 +28,7 @@ spaces `S ā ⊗ S a ⟶ S u` or if `N_{ab}^c ≤ 1`, then `D^{ab}_c` is only mu
 
 ## Main definitions
 
-* `TauCeti.FSymbols.IsDuality.gaugeScalar`: the unit `x_a`.
+* `TauCeti.FSymbols.IsDuality.gaugeScalar`: the homomorphism `g ↦ x_a`.
 
 ## Main results
 
@@ -84,15 +86,6 @@ private theorem smul_Finv_unit_row (g : N.gaugeGroup R) (P : PreFSymbols R N) (a
     Matrix.of_apply, Matrix.transpose_apply, smul_eq_mul, Finset.sum_mul, Finset.mul_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ac_rfl
 
-/-- The rotation matrix is the product of its two factors. -/
-private theorem rotation_eq_mul (P : PreFSymbols R N) (a a' b c c' : ι)
-    (i₀ : Fin (N.N a' a N.unit)) (k₀ : Fin (N.N c c' N.unit)) :
-    P.rotation a a' b c c' i₀ k₀ =
-      Matrix.of (fun i k ↦ P.Finv a' a b b ⟨c, i, k⟩ ⟨N.unit, i₀, N.unitLeft b⟩) *
-        Matrix.of fun k m ↦ P.Finv a' c c' a' ⟨N.unit, k₀, N.unitRight a'⟩ ⟨b, k, m⟩ :=
-  Matrix.ext fun i m ↦ by
-    simp only [PreFSymbols.rotation_apply, Matrix.mul_apply, Matrix.of_apply]
-
 /-- **The rotation matrix under a gauge.** A normalized gauge changes the bases of
 `S a ⊗ S b ⟶ S c` and `S b ⊗ S c' ⟶ S a'`, multiplies by its scalar on `c ⊗ c' → u` and divides by
 its scalar on `a' ⊗ a → u`. -/
@@ -107,7 +100,7 @@ theorem smul_rotation (g : N.gaugeGroup R) (P : PreFSymbols R N) (a a' b c c' : 
   -- The changes of the basis of `S a' ⊗ S c ⟶ S b` cancel.
   have hg : (g.val a' c b).val.transpose * (g.val a' c b).inv.transpose = 1 := by
     rw [← Matrix.transpose_mul, Units.inv_val, Matrix.transpose_one]
-  simp only [rotation_eq_mul, smul_Finv_unit_col, smul_Finv_unit_row, Matrix.smul_mul,
+  simp only [PreFSymbols.rotation_eq_mul, smul_Finv_unit_col, smul_Finv_unit_row, Matrix.smul_mul,
     Matrix.mul_smul, smul_smul, Matrix.mul_assoc]
   rw [← Matrix.mul_assoc (g.val a' c b).val.transpose, hg, Matrix.one_mul,
     mul_comm ((g.val c c' N.unit).val k₀ k₀)]
@@ -118,51 +111,45 @@ namespace FSymbols.IsDuality
 
 variable {P : FSymbols R N} {bar : ι → ι} (h : P.IsDuality bar) (g : N.gaugeGroup R)
 
-/-- An entry of an invertible matrix of size at most one is inverse to the entry of the inverse. -/
-private theorem val_mul_inv_apply {n : ℕ} (hn : n ≤ 1) (A : (Matrix (Fin n) (Fin n) R)ˣ)
-    (i : Fin n) : A.val i i * A.inv i i = 1 := by
-  have := Fin.subsingleton_iff_le_one.2 hn
-  have h := congrFun₂ A.val_inv i i
-  rwa [Matrix.mul_apply, Fintype.sum_subsingleton _ i, Matrix.one_apply_eq] at h
-
-/-- The unit `x_a` by which the gauge `g` rescales the basis vector of `S ā ⊗ S a ⟶ S u`. Its value
-at `ā` is the unit `y_a` for `S a ⊗ S ā ⟶ S u`. -/
-def gaugeScalar (a : ι) : Rˣ where
-  val := (g.val (bar a) a N.unit).val ⟨0, h.N_bar_self_unit_pos rfl⟩ ⟨0, h.N_bar_self_unit_pos rfl⟩
-  inv := (g.val (bar a) a N.unit).inv ⟨0, h.N_bar_self_unit_pos rfl⟩ ⟨0, h.N_bar_self_unit_pos rfl⟩
-  val_inv := val_mul_inv_apply (h.N_bar_self_unit a).le _ _
-  inv_val := (mul_comm _ _).trans (val_mul_inv_apply (h.N_bar_self_unit a).le _ _)
+/-- The unit `x_a` by which a normalized gauge rescales the basis vector of `S ā ⊗ S a ⟶ S u`, as a
+homomorphism from the group of gauges. Its value at `ā` is the unit `y_a` for `S a ⊗ S ā ⟶ S u`. -/
+def gaugeScalar (a : ι) : N.gaugeGroup R →* Rˣ where
+  -- The gauge on `S ā ⊗ S a ⟶ S u` is an invertible `1 × 1` matrix.
+  toFun g := Units.map (Matrix.finOneAlgEquiv R R).symm.toMonoidHom
+    ((finCongr (h.N_bar_self_unit a)).reindexGL R (g.val (bar a) a N.unit))
+  map_one' := by simp only [Subgroup.coe_one, Pi.one_apply, map_one]
+  map_mul' g g' := by simp only [Subgroup.coe_mul, Pi.mul_apply, map_mul]
 
 /-- The defining property of `TauCeti.FSymbols.IsDuality.gaugeScalar`. The label `a'` is `bar a`; it
 is a variable, so that the lemma also applies to `bar a` and its dual `a`. -/
 theorem gauge_val_apply {a a' : ι} (ha : bar a = a') (i j : Fin (N.N a' a N.unit)) :
-    (g.val a' a N.unit).val i j = h.gaugeScalar g a := by
+    (g.val a' a N.unit).val i j = h.gaugeScalar a g := by
   subst ha
   have := Fin.subsingleton_iff_le_one.2 (h.N_bar_self_unit a).le
-  rw [Subsingleton.elim i ⟨0, h.N_bar_self_unit_pos rfl⟩,
-    Subsingleton.elim j ⟨0, h.N_bar_self_unit_pos rfl⟩, gaugeScalar]
+  rw [Subsingleton.elim i ((finCongr (h.N_bar_self_unit a)).symm 0),
+    Subsingleton.elim j ((finCongr (h.N_bar_self_unit a)).symm 0)]
+  simp [gaugeScalar]
 
 /-- The entry of the inverse gauge on `S ā ⊗ S a ⟶ S u` is the inverse of
 `TauCeti.FSymbols.IsDuality.gaugeScalar`. -/
 theorem gauge_inv_apply {a a' : ι} (ha : bar a = a') (i j : Fin (N.N a' a N.unit)) :
-    (g.val a' a N.unit).inv i j = ↑(h.gaugeScalar g a)⁻¹ := by
-  subst ha
-  have := Fin.subsingleton_iff_le_one.2 (h.N_bar_self_unit a).le
-  rw [Subsingleton.elim i ⟨0, h.N_bar_self_unit_pos rfl⟩,
-    Subsingleton.elim j ⟨0, h.N_bar_self_unit_pos rfl⟩, gaugeScalar, Units.inv_mk]
+    (g.val a' a N.unit).inv i j = ↑(h.gaugeScalar a g)⁻¹ := by
+  rw [← map_inv, ← h.gauge_val_apply g⁻¹ ha i j, Subgroup.coe_inv, Pi.inv_apply, Pi.inv_apply,
+    Pi.inv_apply, Units.inv_eq_val_inv]
 
-/-- The matrix `Ρ^{abc}` in terms of `TauCeti.PreFSymbols.rotation`. -/
-private theorem rotation_eq_smul {a a' c c' : ι} (ha : bar a = a') (hc : bar c = c') (b : ι)
-    (i₀ : Fin (N.N a' a N.unit)) (k₀ : Fin (N.N c c' N.unit)) :
-    h.rotation ha hc b = (↑(h.scalar a')⁻¹ : R) • P.rotation a a' b c c' i₀ k₀ :=
-  Matrix.ext fun i m ↦ by
-    rw [h.rotation_apply ha hc b i₀ k₀, Matrix.smul_apply, PreFSymbols.rotation_apply, smul_eq_mul]
+/-- A normalized gauge does not rescale the basis vector of `S u ⊗ S u ⟶ S u`. -/
+@[simp]
+theorem gaugeScalar_unit : h.gaugeScalar N.unit = 1 := by
+  refine MonoidHom.ext fun g ↦ Units.ext ?_
+  rw [← h.gauge_val_apply g h.bar_unit (N.unitLeft N.unit) (N.unitLeft N.unit),
+    FusionRules.gaugeGroup.unit_left, Units.val_one, Matrix.one_apply_eq, one_apply,
+    Units.val_one]
 
 variable (h' : (g • P).IsDuality bar)
 
 /-- The zigzag scalar `s_a` is multiplied by `x_a / y_a`. -/
 private theorem scalar_eq (a : ι) :
-    h'.scalar a = h.gaugeScalar g a / h.gaugeScalar g (bar a) * h.scalar a := by
+    h'.scalar a = h.gaugeScalar a g / h.gaugeScalar (bar a) g * h.scalar a := by
   have hs := FusionRules.gaugeGroup.smul_F_unit_unit g P.toPreFSymbols (h.N_bar_self_unit a).le
     (h.N_self_bar_unit a).le ⟨0, h.N_bar_self_unit_pos rfl⟩ ⟨0, h.N_self_bar_unit_pos rfl⟩
   rw [← FusionRules.gaugeGroup.smul_fSymbols_toPreFSymbols, h'.F_unit_eq_scalar rfl,
@@ -174,7 +161,7 @@ private theorem scalar_eq (a : ι) :
 `(y_c / y_a) • g^{ab}_c * Ρ^{abc} * (g^{bc'}_{a'})⁻¹`, where `a'` and `c'` are the duals of `a` and
 `c`, and `y_a` and `y_c` are the values of `gaugeScalar` at `a'` and `c'`. -/
 theorem rotation_smul {a a' c c' : ι} (ha : bar a = a') (hc : bar c = c') (b : ι) :
-    h'.rotation ha hc b = (↑(h.gaugeScalar g c' / h.gaugeScalar g a') : R) •
+    h'.rotation ha hc b = (↑(h.gaugeScalar c' g / h.gaugeScalar a' g) : R) •
       ((g.val a b c).val * h.rotation ha hc b * (g.val b c' a').inv) := by
   subst ha hc
   let i₀ : Fin (N.N (bar a) a N.unit) := ⟨0, h.N_bar_self_unit_pos rfl⟩
@@ -195,8 +182,8 @@ theorem rotation_smul {a a' c c' : ι} (ha : bar a = a') (hc : bar c = c') (b : 
 `(x_c y_a y_b) / (x_a x_b y_c) • g^{ab}_c * D^{ab}_c * (g^{ab}_c)⁻¹`, where `x_a` is the value of
 `gaugeScalar` at `a` and `y_a` the one at `bar a`. -/
 theorem doubleDual_smul (a b c : ι) :
-    h'.doubleDual a b c = (↑(h.gaugeScalar g c * h.gaugeScalar g (bar a) * h.gaugeScalar g (bar b) /
-        (h.gaugeScalar g a * h.gaugeScalar g b * h.gaugeScalar g (bar c))) : R) •
+    h'.doubleDual a b c = (↑(h.gaugeScalar c g * h.gaugeScalar (bar a) g * h.gaugeScalar (bar b) g /
+        (h.gaugeScalar a g * h.gaugeScalar b g * h.gaugeScalar (bar c) g)) : R) •
       ((g.val a b c).val * h.doubleDual a b c * (g.val a b c).inv) := by
   -- The changes of the bases of the two intermediate fusion spaces cancel.
   have hg (a b c : ι) (m : Type) [Fintype m] (A : Matrix (Fin (N.N a b c)) m R) :
@@ -213,15 +200,15 @@ theorem doubleDual_smul (a b c : ι) :
 multiplied by `(x_c y_a y_b) / (x_a x_b y_c)`. -/
 theorem doubleDual_smul_of_commute {a b c : ι}
     (hg : Commute (g.val a b c).val (h.doubleDual a b c)) :
-    h'.doubleDual a b c = (↑(h.gaugeScalar g c * h.gaugeScalar g (bar a) * h.gaugeScalar g (bar b) /
-        (h.gaugeScalar g a * h.gaugeScalar g b * h.gaugeScalar g (bar c))) : R) •
+    h'.doubleDual a b c = (↑(h.gaugeScalar c g * h.gaugeScalar (bar a) g * h.gaugeScalar (bar b) g /
+        (h.gaugeScalar a g * h.gaugeScalar b g * h.gaugeScalar (bar c) g)) : R) •
       h.doubleDual a b c := by
-  rw [h.doubleDual_smul g h', hg.eq, Matrix.mul_assoc, Units.val_inv, Matrix.mul_one]
+  rw [h.doubleDual_smul g h', Units.inv_eq_val_inv, Units.commute_iff_mul_inv_cancel.1 hg]
 
 /-- If `N_{ab}^c ≤ 1`, then `D^{ab}_c` is multiplied by `(x_c y_a y_b) / (x_a x_b y_c)`. -/
 theorem doubleDual_smul_of_N_le_one {a b c : ι} (hN : N.N a b c ≤ 1) :
-    h'.doubleDual a b c = (↑(h.gaugeScalar g c * h.gaugeScalar g (bar a) * h.gaugeScalar g (bar b) /
-        (h.gaugeScalar g a * h.gaugeScalar g b * h.gaugeScalar g (bar c))) : R) •
+    h'.doubleDual a b c = (↑(h.gaugeScalar c g * h.gaugeScalar (bar a) g * h.gaugeScalar (bar b) g /
+        (h.gaugeScalar a g * h.gaugeScalar b g * h.gaugeScalar (bar c) g)) : R) •
       h.doubleDual a b c := by
   have := Fin.subsingleton_iff_le_one.2 hN
   refine h.doubleDual_smul_of_commute g h' (Matrix.ext fun i k ↦ ?_)

@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Group.Subgroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 public import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Kronecker.BlockDiagonal
 
 /-!
 # Normalized changes of fusion basis
@@ -189,25 +190,8 @@ theorem change_apply
           (g.val a b e).val i i' * (g.val e c d).val j j' *
             F a b c d ⟨e, i', j'⟩ ⟨f, k', l'⟩ *
               (g.val b c f).inv k' k * (g.val a f d).inv l' l := by
-  rw [change, Matrix.mul_apply]
-  simp only [Fintype.sum_sigma]
-  -- The right basis matrix is zero outside the fixed internal label f.
-  rw [Fintype.sum_eq_single f]
-  · simp only [right_inv_val, Matrix.blockDiagonal'_apply_eq,
-      Matrix.kroneckerMap_apply, Fintype.sum_prod_type]
-    refine Finset.sum_congr rfl fun k' _ => Finset.sum_congr rfl fun l' _ => ?_
-    rw [Matrix.mul_apply]
-    simp only [Fintype.sum_sigma]
-    -- The left basis matrix similarly selects the fixed internal label e.
-    rw [Fintype.sum_eq_single e]
-    · simp only [left_val, Matrix.blockDiagonal'_apply_eq, Matrix.kroneckerMap_apply,
-        Fintype.sum_prod_type, Finset.sum_mul, mul_assoc]
-    · intro e' he'
-      exact Finset.sum_eq_zero fun _ _ => by
-        rw [left_val, Matrix.blockDiagonal'_apply_ne _ _ _ he'.symm, zero_mul]
-  · intro f' hf'
-    exact Finset.sum_eq_zero fun _ _ => by
-      rw [right_inv_val, Matrix.blockDiagonal'_apply_ne _ _ _ hf', mul_zero]
+  rw [change, left_val, right_inv_val,
+    Matrix.blockDiagonal'_kronecker_mul_mul_blockDiagonal'_kronecker_apply]
 
 /-- Normalized changes of fusion basis preserve the middle-unit triangle. -/
 theorem change_triangle (P : PreFSymbols R N) (a c d : ι)
@@ -306,25 +290,8 @@ theorem smul_preFSymbols_Finv_apply (P : PreFSymbols R N) (a b c d e f : ι)
           (g.val b c f).val k k' * (g.val a f d).val l l' *
             P.Finv a b c d ⟨f, k', l'⟩ ⟨e, i', j'⟩ *
               (g.val a b e).inv i' i * (g.val e c d).inv j' j := by
-  rw [smul_preFSymbols_Finv, Matrix.mul_apply]
-  simp only [Fintype.sum_sigma]
-  -- The left basis matrix is zero outside the fixed internal label `e`.
-  rw [Fintype.sum_eq_single e]
-  · simp only [left_inv_val, Matrix.blockDiagonal'_apply_eq,
-      Matrix.kroneckerMap_apply, Fintype.sum_prod_type]
-    refine Finset.sum_congr rfl fun i' _ => Finset.sum_congr rfl fun j' _ => ?_
-    rw [Matrix.mul_apply]
-    simp only [Fintype.sum_sigma]
-    -- The right basis matrix similarly selects the fixed internal label `f`.
-    rw [Fintype.sum_eq_single f]
-    · simp only [right_val, Matrix.blockDiagonal'_apply_eq, Matrix.kroneckerMap_apply,
-        Fintype.sum_prod_type, Finset.sum_mul, mul_assoc]
-    · intro f' hf'
-      exact Finset.sum_eq_zero fun _ _ => by
-        rw [right_val, Matrix.blockDiagonal'_apply_ne _ _ _ hf'.symm, zero_mul]
-  · intro e' he'
-    exact Finset.sum_eq_zero fun _ _ => by
-      rw [left_inv_val, Matrix.blockDiagonal'_apply_ne _ _ _ he', mul_zero]
+  rw [smul_preFSymbols_Finv, right_val, left_inv_val,
+    Matrix.blockDiagonal'_kronecker_mul_mul_blockDiagonal'_kronecker_apply]
 
 private theorem change_pentagon_left
     (F : ∀ a b c d, Matrix (N.Left a b c d) (N.Right a b c d) R)
