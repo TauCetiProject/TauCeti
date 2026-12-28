@@ -37,8 +37,6 @@ No hypothesis on the characteristic of `K` is needed.
 
 ## Main results
 
-* `TauCeti.toSubmodule_lieAnnihilator_eq_ker_ad`: the annihilator of `x` for the adjoint action is
-  the centralizer `ker (ad x)`.
 * `Module.Dual.even_finrank_quotient_lieAnnihilator`: `L ⧸ L_ν` has even dimension.
 * `LieAlgebra.even_finrank_range_ad_of_lieInvariant`: for an invariant form with trivial left
   radical, `[L, x]` has even dimension.
@@ -58,20 +56,6 @@ No hypothesis on the characteristic of `K` is needed.
 public section
 
 open Module LinearMap
-
-namespace TauCeti
-
-variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
-
-/-- **The adjoint annihilator is the centralizer.** The elements `y` with `⁅y, x⁆ = 0`, the
-annihilator of `x` for the adjoint action of `L` on itself, form the kernel of `ad x`. -/
-theorem toSubmodule_lieAnnihilator_eq_ker_ad (x : L) :
-    (lieAnnihilator R L x).toSubmodule = ker (LieAlgebra.ad R L x) := by
-  ext y
-  rw [LieSubalgebra.mem_toSubmodule, mem_lieAnnihilator, mem_ker, LieAlgebra.ad_apply, ← lie_skew,
-    neg_eq_zero]
-
-end TauCeti
 
 namespace Module.Dual
 
@@ -117,15 +101,12 @@ theorem IsCentralizerRegular.finrank_ker_ad_add_two_le_of_lieInvariant [FiniteDi
     (hB : B.lieInvariant L) (hB' : B.SeparatingLeft) {x₀ x : L}
     (hx₀ : IsCentralizerRegular K x₀) (hx : ¬ IsCentralizerRegular K x) :
     finrank K (ker (ad K L x₀)) + 2 ≤ finrank K (ker (ad K L x)) := by
-  have hle := isCentralizerRegular_iff_forall_finrank_ker_le.mp hx₀
-  have hne : finrank K (ker (ad K L x₀)) ≠ finrank K (ker (ad K L x)) := fun heq ↦
-    hx (isCentralizerRegular_iff_forall_finrank_ker_le.mpr fun y ↦ heq.symm.le.trans (hle y))
+  have hlt := not_le.mp (mt hx₀.isCentralizerRegular_iff_finrank_range_le.mpr hx)
   -- Both centralizers complement an even-dimensional image in `L`.
   obtain ⟨a, ha⟩ := even_finrank_range_ad_of_lieInvariant hB hB' x₀
   obtain ⟨b, hb⟩ := even_finrank_range_ad_of_lieInvariant hB hB' x
   have hsum₀ := (ad K L x₀).finrank_range_add_finrank_ker
   have hsum := (ad K L x).finrank_range_add_finrank_ker
-  have := hle x
   omega
 
 end LieAlgebra

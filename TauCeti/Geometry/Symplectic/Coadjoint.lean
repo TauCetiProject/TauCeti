@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Coadjoint
-public import TauCeti.Algebra.Lie.Coadjoint.Parity
 public import TauCeti.Geometry.Symplectic.ExistsCompatible
 public import TauCeti.Geometry.Symplectic.Prod.Basic
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
@@ -20,8 +19,9 @@ For a real Lie algebra `L` and `ν ∈ L*`, the Kirillov–Kostant–Souriau for
 `TauCeti.SymplecticForm` (`Module.Dual.kksSymplecticForm ν`). When `L` is the Lie algebra of a Lie
 group whose coadjoint orbit through `ν` is a smooth homogeneous space, this is the pointwise value
 at `ν` of the symplectic form of the orbit. When `L ⧸ L_ν` is finite-dimensional, its dimension is
-even (`Module.Dual.even_finrank_quotient_lieAnnihilator`). On a complement `𝔮` of `L_ν` in `L`,
-the Kirillov form `ν ⁅ξ, η⁆` itself is symplectic (`Module.Dual.kirillovSymplecticForm`).
+even (`Module.Dual.even_finrank_quotient_lieAnnihilator`, in
+`TauCeti.Algebra.Lie.Coadjoint.Parity`). On a complement `𝔮` of `L_ν` in `L`, the Kirillov form
+`ν ⁅ξ, η⁆` itself is symplectic (`Module.Dual.kirillovSymplecticForm`).
 
 The algebraic naturality of the KKS form becomes a statement about symplectomorphisms: along a
 surjective Lie algebra map `f : L → L'` with `ν = ν' ∘ f`, the equivalence `[ξ] ↦ [f ξ]` is a

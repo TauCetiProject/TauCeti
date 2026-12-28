@@ -138,10 +138,8 @@ theorem even_finrank_range_ad (x : L) : Even (finrank K (range (ad K L x))) :=
 Killing form over an infinite field, `dim L - rank K L` is the dimension of `[L, x]` for a regular
 `x`, hence even. -/
 theorem even_finrank_sub_rank : Even (finrank K L - rank K L) := by
-  obtain ⟨y, hy, -⟩ := exists_isRegular_and_isCentralizerRegular K L
-  have hsum := (ad K L y).finrank_range_add_finrank_ker
-  rw [hy.finrank_ker_ad_eq_rank] at hsum
-  rw [← hsum, Nat.add_sub_cancel]
+  obtain ⟨y, hy⟩ := exists_isCentralizerRegular K L
+  rw [← isCentralizerRegular_iff_finrank_range_ad_add_rank_eq.mp hy, Nat.add_sub_cancel]
   exact even_finrank_range_ad y
 
 /-- **Nonregular centralizers have dimension at least `rank K L + 2`.** In a finite-dimensional
