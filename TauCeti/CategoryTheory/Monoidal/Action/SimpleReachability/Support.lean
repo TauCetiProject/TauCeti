@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Action.SimpleReachability
+public import TauCeti.CategoryTheory.Monoidal.Action.SimpleReachability.Basic
 public import Mathlib.CategoryTheory.Monoidal.Action.LinearFunctor
 
 /-!
