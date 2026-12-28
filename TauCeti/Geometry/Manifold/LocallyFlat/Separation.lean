@@ -62,6 +62,12 @@ single connected component of the complement of the image
 * `TauCeti.IsLocallyBicollared.exists_isBicollar` and
   `TauCeti.IsLocallyBicollared.isBicollared_of_not_isPreconnected_compl_range`: for a compact
   domain, it is bicollared.
+* `TauCeti.IsLocallyBicollared.exists_isBicollar_of_not_isPreconnected_compl_range` and
+  `TauCeti.IsLocallyFlat.exists_isBicollar_of_not_isPreconnected_compl_range`: an injective
+  locally bicollared map, or a locally flat embedding with one-dimensional complementary model, of
+  a compact, connected, locally connected space, such as a closed connected manifold, whose image
+  separates a connected Hausdorff space is bicollared, the two sides of the bicollar lying in the
+  two components of the complement (Brown, Theorem 1).
 * `TauCeti.IsBicollar.mapsTo_and_mapsTo_or_mapsTo_and_mapsTo` and
   `TauCeti.IsBicollar.exists_isOpen_compl_range_eq_union`: the two sides of a bicollar lie on
   opposite sides of a separation of the complement of the image.
@@ -642,5 +648,48 @@ theorem isClosed_range_of_not_isPreconnected_compl [PreconnectedSpace M] [Precon
   exact heq ▸ isClosed_closure.inter isClosed_closure
 
 end IsBicollar
+
+/-- **Brown's bicollaring theorem for separating hypersurfaces.** Let `f` be an injective locally
+bicollared map of a compact, connected, locally connected space `N` into a connected Hausdorff
+space `M`, and suppose that the image of `f` separates `M`. Then `f` has a global bicollar `b`, and
+the complement of the image consists of exactly two components, open and connected, containing the
+positive and the negative side of `b` respectively. The locally flat form is
+`TauCeti.IsLocallyFlat.exists_isBicollar_of_not_isPreconnected_compl_range`. -/
+theorem IsLocallyBicollared.exists_isBicollar_of_not_isPreconnected_compl_range [CompactSpace N]
+    [PreconnectedSpace N] [LocallyConnectedSpace N] [T2Space M] [PreconnectedSpace M]
+    (h : IsLocallyBicollared f) (hinj : Injective f) (hsep : ¬ IsPreconnected (range f)ᶜ) :
+    ∃ b : N × ℝ → M, IsBicollar f b ∧ ∃ U V : Set M, IsOpen U ∧ IsOpen V ∧ IsConnected U ∧
+      IsConnected V ∧ Disjoint U V ∧ U ∪ V = (range f)ᶜ ∧ MapsTo b (univ ×ˢ Ioi 0) U ∧
+      MapsTo b (univ ×ˢ Iio 0) V := by
+  obtain ⟨b, hb⟩ := isBicollared_iff.1 <|
+    h.isBicollared_of_not_isPreconnected_compl_range hinj hsep
+  -- The image of an empty domain is empty, and its complement `M` is preconnected.
+  obtain ⟨a⟩ : Nonempty N := not_isEmpty_iff.1 fun _ => hsep <| by
+    rw [range_eq_empty, compl_empty]
+    exact isPreconnected_univ
+  obtain ⟨hU, hV, hUc, hVc, hd, hu, hpos, hneg, -, -⟩ :=
+    hb.components_of_not_isPreconnected_compl a hsep
+  exact ⟨b, hb, _, _, hU, hV, hUc, hVc, hd, hu, mapsTo_iff_image_subset.2 hpos,
+    mapsTo_iff_image_subset.2 hneg⟩
+
+/-- **Brown's bicollaring theorem for locally flat separating hypersurfaces.** Let `f` be a
+locally flat embedding, with one-dimensional complementary model, of a compact, connected, locally
+connected space `N` into a connected Hausdorff space `M`, and suppose that the image of `f`
+separates `M`. Then `f` has a global bicollar `b`, and the complement of the image consists of
+exactly two components, open and connected, containing the positive and the negative side of `b`
+respectively. For `N` a closed connected manifold, local connectedness comes from its charts
+(`ChartedSpace.locallyConnectedSpace`).
+
+This is Brown's Theorem 1 for locally flat embeddings. It is
+`TauCeti.IsLocallyBicollared.exists_isBicollar_of_not_isPreconnected_compl_range` applied to the
+local bicollars of `TauCeti.IsLocallyFlat.isLocallyBicollared`. -/
+theorem IsLocallyFlat.exists_isBicollar_of_not_isPreconnected_compl_range {F : Type*}
+    [TopologicalSpace F] [CompactSpace N] [PreconnectedSpace N] [LocallyConnectedSpace N]
+    [T2Space M] [PreconnectedSpace M] (hf : IsLocallyFlat F ℝ f)
+    (hsep : ¬ IsPreconnected (range f)ᶜ) :
+    ∃ b : N × ℝ → M, IsBicollar f b ∧ ∃ U V : Set M, IsOpen U ∧ IsOpen V ∧ IsConnected U ∧
+      IsConnected V ∧ Disjoint U V ∧ U ∪ V = (range f)ᶜ ∧ MapsTo b (univ ×ˢ Ioi 0) U ∧
+      MapsTo b (univ ×ˢ Iio 0) V :=
+  hf.isLocallyBicollared.exists_isBicollar_of_not_isPreconnected_compl_range hf.injective hsep
 
 end TauCeti

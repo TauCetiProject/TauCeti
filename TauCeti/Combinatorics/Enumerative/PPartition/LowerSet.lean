@@ -8,11 +8,13 @@ module
 public import Mathlib.Order.Preorder.Chain
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Combinatorics.Enumerative.PPartition
+public import TauCeti.Order.Grade.FlagVector
 public import TauCeti.Order.UpperLower.Grade
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Fintype.Fin
 
 /-!
-# Chains of lower sets and linear extensions with prescribed descents
+# The flag h-vector of the lattice of lower sets
 
 Let `Q` be a finite poset with `n` elements and `ω : Q → L` a *natural labelling*: an injective
 map to a linear order with `ω x < ω y` whenever `x < y`. Grade the lattice of lower sets of `Q` by
@@ -20,14 +22,15 @@ cardinality (`LowerSet.instGradeMinOrderNat`). For a set `T ⊆ {0, …, n}` of 
 proves that the chains `I₁ ⊂ ⋯ ⊂ I_r` of lower sets whose set of grades is exactly `T` are
 equinumerous with the linear extensions `w : Fin n ≃ Q` of `Q` whose word `ω (w 0) ⋯ ω (w (n - 1))`
 descends only at positions in `T`: a descent `i` of the word (`TauCeti.descentSet`, counted from
-`0`, so between the letters `i` and `i + 1`) must have `i + 1 ∈ T`
+`0`, so between the letters `i` and `i + 1`) must have `i + 1 ∈ T`, that is, the descent set
+`TauCeti.descentSubset` counted from `1` is contained in `T`
 (`TauCeti.natCard_lowerSet_chain_eq_natCard_linearExtension`).
 
 The number of chains of a graded poset with a given set `T` of grades is the flag f-vector `α(T)`,
 so this is the statement that `α(T)` of the lattice of lower sets counts the linear extensions with
-descent set in `T`. Inclusion–exclusion over the subsets of `T` then expresses the flag h-vector
-`β(S)` of the lattice of lower sets as the number of linear extensions with descent set exactly
-`S` [Stanley, EC1, Thm. 3.13.1].
+descent set in `T`. Inversion over the subsets of `S` then expresses the flag h-vector `β(S)` of the
+lattice of lower sets as the number of linear extensions whose shifted descent set is exactly `S`
+(`TauCeti.flagH_lowerSet_eq_natCard_linearExtension`) [Stanley, EC1, Thm. 3.13.1].
 
 The bijection sends a linear extension `w` to its initial segments `{w 0, …, w (a - 1)}` for
 `a ∈ T`. Its inverse rests on the fundamental theorem of P-partitions
@@ -46,6 +49,9 @@ chain labelled by the word of `w` exactly when the descents of the word lie in `
   `i + 1 ∈ T`.
 * `TauCeti.natCard_lowerSet_chain_eq_natCard_linearExtension`: the chains of lower sets with set
   of grades `T` are as many as the linear extensions whose word descends only at positions in `T`.
+* `TauCeti.flagH_lowerSet_eq_natCard_linearExtension`: for a set `S` of grades `a ≤ n`, the flag
+  h-vector `β(S)` of the lattice of lower sets is the number of linear extensions whose word has
+  shifted descent set `S`.
 
 ## References
 
@@ -66,7 +72,7 @@ from `i` to `i + 1` exactly when `i + 1 ∈ T`, is a `(Fin n, u)`-partition exac
 `i + 1 ∈ T` for every descent `i` of `u`. -/
 theorem isPPartition_card_filter_le_iff {n : ℕ} {u : Fin n → L} {T : Finset ℕ} :
     IsPPartition u (fun i : Fin n => #{a ∈ T | a ≤ (i : ℕ)}) ↔
-      (descentSet u).image (· + 1) ⊆ T := by
+      descentSubset u ⊆ T := by
   have hmono : Monotone fun i : Fin n => #{a ∈ T | a ≤ (i : ℕ)} := fun i j hij =>
     card_le_card (monotone_filter_right _ fun _ _ h => h.trans hij)
   -- the count gains one exactly when `i + 1 ∈ T`
@@ -81,7 +87,7 @@ theorem isPPartition_card_filter_le_iff {n : ℕ} {u : Fin n → L} {T : Finset 
     rw [hcard]
     split_ifs <;> simp [*]
   rw [isPPartition_fin_iff_monotone_descentSet, subset_iff]
-  simp only [hmono, true_and, mem_image]
+  simp only [hmono, true_and, mem_descentSubset]
   constructor
   · rintro h _ ⟨i, hi, rfl⟩
     have hi' := lt_of_mem_descentSet hi
@@ -205,12 +211,12 @@ theorem natCard_lowerSet_chain_eq_natCard_linearExtension {ω : Q → L} (hωi :
     Nat.card {C : Finset (LowerSet Q) //
         IsChain (· ≤ ·) (C : Set (LowerSet Q)) ∧ C.image (grade ℕ) = T} =
       Nat.card {w : Fin (Fintype.card Q) ≃ Q //
-        StrictMono w.symm ∧ (descentSet (ω ∘ w)).image (· + 1) ⊆ T} := by
+        StrictMono w.symm ∧ descentSubset (ω ∘ w) ⊆ T} := by
   classical
   -- along a linear extension with descents in `T`, the map `numNotMem` of its chain of initial
   -- segments is a partition of the labelled chain
   have hpart {w : Fin (Fintype.card Q) ≃ Q} (hw : StrictMono w.symm)
-      (hwT : (descentSet (ω ∘ w)).image (· + 1) ⊆ T) :
+      (hwT : descentSubset (ω ∘ w) ⊆ T) :
       IsPPartition (ω ∘ w) (numNotMem (initialChain hw T) ∘ w) := by
     rw [← isPPartition_card_filter_le_iff] at hwT
     convert hwT using 1
@@ -240,5 +246,34 @@ theorem natCard_lowerSet_chain_eq_natCard_linearExtension {ω : Q → L} (hωi :
     convert hwC using 1
     rw [← hTC]
     exact funext fun i => (numNotMem_initialChain hw hT i).symm
+
+/-- **The flag h-vector of the lattice of lower sets** (Stanley, EC1 Theorem 3.13.1). Let `Q` be a
+finite poset with `n` elements and `ω` a natural labelling of `Q` (injective, with `ω x < ω y`
+whenever `x < y`). For a set `S` of grades `a ≤ n`, the flag h-vector `β(S)` of the lattice of lower
+sets of `Q`, graded by cardinality, is the number of linear extensions `w` of `Q` whose word
+`ω (w 0) ⋯ ω (w (n - 1))` has shifted descent set `S`: `i + 1 ∈ S` exactly when `i` is a descent.
+
+Shifted descent sets lie in `{1, …, n - 1}`, so both sides vanish when `0 ∈ S` or `n ∈ S`. The
+bound on `S` is needed: for `S = {a}` with `a > n` the flag h-vector is `-1`. -/
+theorem flagH_lowerSet_eq_natCard_linearExtension {ω : Q → L} (hωi : Injective ω)
+    (hω : StrictMono ω) {S : Finset ℕ} (hS : ∀ a ∈ S, a ≤ Fintype.card Q) :
+    flagH (LowerSet Q) S = Nat.card {w : Fin (Fintype.card Q) ≃ Q //
+      StrictMono w.symm ∧ descentSubset (ω ∘ w) = S} := by
+  classical
+  refine flagH_eq_of_forall_flagF_eq_sum (LowerSet Q)
+    (fun U => Nat.card {w : Fin (Fintype.card Q) ≃ Q //
+      StrictMono w.symm ∧ descentSubset (ω ∘ w) = U}) fun T hT => ?_
+  rw [flagF_eq_natCard (LowerSet Q), natCard_lowerSet_chain_eq_natCard_linearExtension hωi hω
+    fun a ha => hS a (hT ha)]
+  -- group the linear extensions whose shifted descent set lies in `T` by that descent set
+  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  rw [← Nat.cast_sum, Nat.cast_inj, card_eq_sum_card_fiberwise
+    (f := fun w : Fin (Fintype.card Q) ≃ Q => descentSubset (ω ∘ w))
+    (t := T.powerset) fun w hw => mem_powerset.2 (mem_filter.1 hw).2.2]
+  refine sum_congr rfl fun U hU => congrArg card ?_
+  ext w
+  simp only [mem_filter, mem_univ, true_and]
+  exact ⟨fun ⟨⟨hw, _⟩, hwU⟩ => ⟨hw, hwU⟩,
+    fun ⟨hw, hwU⟩ => ⟨⟨hw, hwU ▸ mem_powerset.1 hU⟩, hwU⟩⟩
 
 end TauCeti

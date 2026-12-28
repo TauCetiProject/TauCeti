@@ -12,6 +12,7 @@ import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Analysis.Normed.Module.UMD.Randomized.Symmetrization
 import TauCeti.Analysis.Normed.Module.RademacherSum.Contraction
 import TauCeti.Probability.Distributions.Rademacher.Moment
+import TauCeti.Probability.Martingale.Difference.Series
 
 /-!
 # Haar shifts with bounded real generators on one generation
@@ -173,13 +174,11 @@ theorem norm_haarBlockGenerator_le {r : ℕ} {a : ℕ → ℝ}
 
 section Contraction
 
-variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-  {p : ℝ≥0∞} {N : ℕ}
-
 /-- On a block contained in one dyadic partition, a bounded Haar block shift is a
 pointwise real contraction of the corresponding Haar block. The scalar is common to
 all vector coefficients because at most one parent cell contributes. -/
-private theorem sum_Ico_haarBlockGenerator_smul_eq_smul {r m n : ℕ} {a : ℕ → ℝ}
+theorem exists_sum_Ico_haarBlockGenerator_smul_eq_smul
+    {E : Type*} [AddCommMonoid E] [Module ℝ E] {r m n : ℕ} {a : ℕ → ℝ}
     (ha : ∀ j, 0 < j → |a j| ≤ 1) (hm : 0 < m) (hn : n ≤ 2 * m)
     (c : ℕ → E) (x : I) :
     ∃ t : ℝ, |t| ≤ 1 ∧
@@ -205,6 +204,9 @@ private theorem sum_Ico_haarBlockGenerator_smul_eq_smul {r m n : ℕ} {a : ℕ �
     · rw [smul_smul, div_mul_cancel_of_imp
         (fun hz ↦ norm_le_zero_iff.mp (by simpa [hz] using hb))]
   · exact ⟨0, by norm_num, by simp [h]⟩
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+  {p : ℝ≥0∞} {N : ℕ}
 
 /-- Independent signs on an arbitrary finite family of parent blocks, each contained in
 one dyadic partition, give a contraction from the original Haar blocks to their bounded
@@ -236,7 +238,7 @@ theorem rademacherELpNorm_sum_Ico_haarBlockGenerator_smul_le {ι : Type*} [Finty
   intro x
   simp only [eNorm_eq_self]
   choose t ht he using fun i ↦
-    sum_Ico_haarBlockGenerator_smul_eq_smul (r := r) ha (hm i) (hn i) (c i) x
+    exists_sum_Ico_haarBlockGenerator_smul_eq_smul (r := r) ha (hm i) (hn i) (c i) x
   have hp' : 1 ≤ p.toReal := by exact_mod_cast ENNReal.toReal_mono hp_top hp
   rw [← ENNReal.ofReal_toReal hp_top]
   simp_rw [eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment (by positivity : 0 < p.toReal)]
@@ -390,6 +392,26 @@ theorem lpDifferences_haarBlockGenerator_smul (r : ℕ) (a : ℕ → ℝ) (c : F
     lpDifferences_sum_Ico_haarBlockGenerator_smul (τ := fun n ↦ n + 1)
       (monotone_id.add_const 1)
       (by decide) r a (fun i _ ↦ c i) p
+
+/-- Ordered Haar block sums with arbitrary vector and descendant coefficients form a
+martingale for the dyadic filtration sampled at the descendant block boundaries. -/
+theorem martingale_sum_range_haarBlockGenerator_smul (r : ℕ) (a : ℕ → ℝ) (c : ℕ → E) :
+    Martingale (fun N x ↦ ∑ n ∈ Finset.range N, haarBlockGenerator r a n x • c n)
+      (dyadicFiltration.comp (τ := fun n : ℕ ↦ 2 ^ r * (n + 1))
+        ((monotone_id.add_const 1).const_mul (Nat.zero_le _))) volume := by
+  have hd (n : ℕ) := lpDifferences_haarBlockGenerator_smul r a
+    (fun i : Fin (n + 1) ↦ c i.val) 1
+  have hi (n : ℕ) : Integrable (fun x ↦ haarBlockGenerator r a n x • c n) :=
+    memLp_one_iff_integrable.mp (lpDifferences_iff.mp (hd n) (Fin.last n)).2.1
+  apply TauCeti.MeasureTheory.martingale_sum_range
+  · intro n
+    rw [Filtration.comp_apply]
+    simpa only [Nat.add_assoc] using
+      (measurable_haarBlockGenerator_dyadicFiltration r a n).stronglyMeasurable.smul_const
+        (c n)
+  · exact hi
+  · intro n
+    exact (((hd n).isRelativeCondExp (Fin.last n)).ae_eq_condExp (hi n)).symm
 
 /-- The upper real-sign randomized martingale bound controls the randomized block shift. -/
 theorem rademacherELpNorm_haarBlockGenerator_smul_le_of_randomBound {r : ℕ} {a : ℕ → ℝ}

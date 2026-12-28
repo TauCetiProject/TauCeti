@@ -156,15 +156,15 @@ instance : Category.{v} (OrbitCategory D n) where
     induction f using DirectSum.induction_on with
     | zero => simp [CategoryStruct.comp]
     | of j g => simp [CategoryStruct.id, of_comp_of (add_zero j)]
-    | add f₁ f₂ h₁ h₂ => simp_all only [CategoryStruct.comp, map_add, AddMonoidHom.add_apply]
+    | add f₁ f₂ h₁ h₂ => simp_all only [CategoryStruct.comp, map_add, add_apply]
   assoc {X Y Z T} f g h := by
     induction f using DirectSum.induction_on with
     | zero => simp [CategoryStruct.comp]
-    | add f₁ f₂ h₁ h₂ => simp_all only [CategoryStruct.comp, map_add, AddMonoidHom.add_apply]
+    | add f₁ f₂ h₁ h₂ => simp_all only [CategoryStruct.comp, map_add, add_apply]
     | of i f =>
       induction g using DirectSum.induction_on with
       | zero => simp [CategoryStruct.comp]
-      | add g₁ g₂ h₁ h₂ => simp_all only [CategoryStruct.comp, map_add, AddMonoidHom.add_apply]
+      | add g₁ g₂ h₁ h₂ => simp_all only [CategoryStruct.comp, map_add, add_apply]
       | of j g =>
         induction h using DirectSum.induction_on with
         | zero => simp [CategoryStruct.comp]
@@ -176,7 +176,7 @@ instance : Category.{v} (OrbitCategory D n) where
           exact ShiftedHom.comp_assoc _ _ _ _ _ (by ring)
 
 instance : Preadditive (OrbitCategory D n) where
-  add_comp _ _ _ f f' g := by simp only [CategoryStruct.comp, map_add, AddMonoidHom.add_apply]
+  add_comp _ _ _ f f' g := by simp only [CategoryStruct.comp, map_add, add_apply]
   comp_add _ _ _ f g g' := by simp only [CategoryStruct.comp, map_add]
 
 /-- The inclusion of the homogeneous piece of degree `i`, the morphisms `X ⟶ Y⟦n * i⟧` of `D`,

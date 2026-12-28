@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.InformationTheory.KullbackLeibler.KLFun
+import TauCeti.Analysis.Calculus.SecondOrderExpansion
 
 /-!
 # Bounds and scaled values of `klFun`
@@ -18,6 +19,8 @@ file bounds `klFun x` by `(x - 1)²` for `0 ≤ x` and expands the scaled value
 ## Main results
 
 * `TauCeti.klFun_le_sq_sub_one`: `klFun x ≤ (x - 1) ^ 2` for `0 ≤ x`.
+* `TauCeti.tendsto_klFun_quadratic_div_sq`: the quadratic coefficient of `klFun` along a
+  quadratic perturbation of one.
 * `TauCeti.mul_klFun_div`: for nonzero `q`, `q klFun (p / q) = p log p - p log q - p + q`.
 
 With `p` the mass of a cell `a ∩ b` and `q = P Q` the product of the masses `P`, `Q` of `a` and
@@ -31,7 +34,8 @@ The quadratic bound is adapted from B. Braams, `lean-CKSD`
 
 public section
 
-open Real InformationTheory
+open Real InformationTheory Filter
+open scoped Topology
 
 namespace TauCeti
 
@@ -43,6 +47,26 @@ theorem klFun_le_sq_sub_one {x : ℝ} (hx : 0 ≤ x) : klFun x ≤ (x - 1) ^ 2 :
   · simp
   have := Real.log_le_sub_one_of_pos hpos
   nlinarith [mul_le_mul_of_nonneg_left this hpos.le]
+
+/-- The quadratic coefficient of `klFun (1 + 2 t a + t² b)` at zero is `2 a²`.
+It is independent of `b` because the derivative of `klFun` vanishes at one. -/
+theorem tendsto_klFun_quadratic_div_sq (a b : ℝ) :
+    Tendsto (fun t : ℝ ↦ klFun (1 + 2 * t * a + t ^ 2 * b) / t ^ 2)
+      (𝓝[≠] 0) (𝓝 (2 * a ^ 2)) := by
+  let g (t : ℝ) := 1 + 2 * t * a + t ^ 2 * b
+  let d (t : ℝ) := 2 * a + 2 * t * b
+  have hg (t : ℝ) : HasDerivAt g (d t) t := by
+    simpa [g, d] using ((((hasDerivAt_id' t).const_mul 2).mul_const a).const_add 1).fun_add
+      ((hasDerivAt_pow 2 t).mul_const b)
+  have hd : HasDerivAt d (2 * b) 0 := by
+    simpa [d] using (((hasDerivAt_id' (0 : ℝ)).const_mul 2).mul_const b).const_add (2 * a)
+  have hD : HasDerivAt (fun t ↦ Real.log (g t) * d t) (2 * (2 * a ^ 2)) 0 := by
+    refine (((hg 0).log (by simp [g])).fun_mul hd).congr_deriv ?_
+    simp [g, d]; ring
+  refine hD.tendsto_div_sq_nhdsNE (f := fun t ↦ klFun (g t)) ?_ (by simp [g, klFun_one])
+    (by simp [g])
+  filter_upwards [(hg 0).continuousAt.eventually_ne (y := 0) (by simp [g])] with t ht
+  exact (hasDerivAt_klFun ht).comp t (hg t)
 
 /-- A scaled `klFun` value at a ratio, expanded in logarithms: for nonzero `q`,
 `q klFun (p / q) = p log p - p log q - p + q`. -/

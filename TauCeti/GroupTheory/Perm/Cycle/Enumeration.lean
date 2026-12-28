@@ -56,6 +56,8 @@ which `σ` is `finRotate`.
   pick exactly one point on every cycle.
 * `Equiv.Perm.finite_of_existsUnique_sameCycle`: a choice of one point on every cycle of a
   permutation of a finite type is indexed by a finite type.
+* `Equiv.Perm.minimalPeriod_pos` and the instance `Equiv.Perm.neZero_minimalPeriod`: the cycles of a
+  permutation of a finite type have positive length.
 * `Equiv.Perm.sigmaCycleEquiv_finRotate`: `σ` acts as the cyclic shift on every cycle.
 * `Equiv.Perm.sigmaCycleEquiv_symm_fst`: a point lies in the enumerated cycle it belongs to.
 * `Equiv.Perm.prod_range_minimalPeriod`: a product over the iterates of a point below the length
@@ -224,6 +226,12 @@ include hrep in
 theorem injective_of_existsUnique_sameCycle : Injective rep := fun j k h ↦
   (hrep (rep k)).unique (h ▸ SameCycle.refl σ (rep j)) (SameCycle.refl σ (rep k))
 
+include hrep in
+/-- The representatives of distinct cycles are not on the same cycle. -/
+theorem pairwise_not_sameCycle_of_existsUnique_sameCycle :
+    Pairwise fun j k ↦ ¬ σ.SameCycle (rep j) (rep k) := fun _ k hjk h ↦
+  hjk ((hrep (rep k)).unique h (SameCycle.refl σ (rep k)))
+
 variable [Finite α]
 
 include hrep in
@@ -235,6 +243,11 @@ theorem finite_of_existsUnique_sameCycle : Finite J :=
 /-- Every point of a finite type has positive period under a permutation. -/
 theorem minimalPeriod_pos (x : α) : 0 < minimalPeriod σ x :=
   minimalPeriod_pos_of_mem_periodicPts (σ.injective.mem_periodicPts x)
+
+/-- The cycle lengths of a permutation of a finite type are nonzero. This is the form of
+`MulAction.minimalPeriod_pos` in which the permutation is applied as a function. -/
+instance neZero_minimalPeriod (x : α) : NeZero (minimalPeriod σ x) :=
+  .of_pos (σ.minimalPeriod_pos x)
 
 /-- Every point of a finite type has positive period under a permutation, so its period is the
 successor of its predecessor. -/

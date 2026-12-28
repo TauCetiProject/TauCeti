@@ -43,6 +43,9 @@ singular homology; no ring or module structure is needed.
 * `TauCeti.skeletonBasePairInclusion`: the inclusion `(Xⁿ, X⁻¹) ⟶ (Xᵐ, X⁻¹)` for `n ≤ m`.
 * `TauCeti.complexBasePair`: the whole relative CW complex as the pair `(X, X⁻¹)`.
 * `TauCeti.skeletonBasePairToComplex`: the inclusion `(Xⁿ, X⁻¹) ⟶ (X, X⁻¹)`.
+* `TauCeti.complexSkeletonPair`, `TauCeti.complexSkeletonBaseTriple`: the pair `(X, Xⁿ)` of the
+  whole complex relative to a skeleton, and the triple `(X, Xⁿ, X⁻¹)`, whose inner-to-total map is
+  `TauCeti.skeletonBasePairToComplex` (`TauCeti.skeletonBasePairToComplex_eq_innerToTotal`).
 * `TauCeti.cellularChainGroup`: the relative homology `Hₙ(Xⁿ, Xⁿ⁻¹)`.
 * `TauCeti.cellularDifferential`: the cellular differential.
 * `TauCeti.cellularChainComplex`: the resulting chain complex.
@@ -354,6 +357,43 @@ lemma isIso_skeletonBasePairToComplex_of_eq (m : ℕ)
       by ext x; rfl, by ext x; rfl⟩
   exact TopPair.isIso_of_isIso_fst_of_surjective_snd _
     (fun x ↦ ⟨x, congrArg (fun g ↦ g x) (skeletonBasePairToComplex_snd C m)⟩)
+
+/-- The pair `(X, Xⁿ)` of a relative CW complex and its `n`-skeleton `Xⁿ = skeletonLT C (n + 1)`.
+Compare `TauCeti.complexBasePair`, the pair of the complex and its base. -/
+abbrev complexSkeletonPair (n : ℕ) : TopPair.{w} :=
+  TopPair.ofInclusion (X := TopCat.of X) (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex
+
+/-- The triple `(X, Xⁿ, X⁻¹)` of a relative CW complex, its `n`-skeleton and its base. Its inner
+pair is `TauCeti.skeletonBasePair C n`, its total pair is `TauCeti.complexBasePair C`, and its outer
+pair is `TauCeti.complexSkeletonPair C n`. -/
+abbrev complexSkeletonBaseTriple (n : ℕ) : TopTriple.{w} :=
+  TopTriple.ofInclusions (X := TopCat.of X) (skeletonLT_zero_subset_skeletonLT C (n + 1))
+    (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex
+
+/-- The inner pair of the triple `(X, Xⁿ, X⁻¹)` is the base pair `(Xⁿ, X⁻¹)`. -/
+lemma innerPair_obj_complexSkeletonBaseTriple (n : ℕ) :
+    TopTriple.innerPair.obj (complexSkeletonBaseTriple C n) = skeletonBasePair C n :=
+  (rfl)
+
+/-- The total pair of the triple `(X, Xⁿ, X⁻¹)` is the pair `(X, X⁻¹)`. -/
+lemma totalPair_obj_complexSkeletonBaseTriple (n : ℕ) :
+    TopTriple.totalPair.obj (complexSkeletonBaseTriple C n) = complexBasePair C :=
+  (rfl)
+
+/-- The outer pair of the triple `(X, Xⁿ, X⁻¹)` is the pair `(X, Xⁿ)`. -/
+lemma outerPair_obj_complexSkeletonBaseTriple (n : ℕ) :
+    TopTriple.outerPair.obj (complexSkeletonBaseTriple C n) = complexSkeletonPair C n :=
+  (rfl)
+
+/-- The map from the inner pair to the total pair of the triple `(X, Xⁿ, X⁻¹)` is the inclusion
+`TauCeti.skeletonBasePairToComplex C n` of the base pair `(Xⁿ, X⁻¹)` into `(X, X⁻¹)`. -/
+lemma skeletonBasePairToComplex_eq_innerToTotal (n : ℕ) :
+    skeletonBasePairToComplex C n = TopTriple.innerToTotal.app (complexSkeletonBaseTriple C n) := by
+  refine MorphismProperty.Arrow.Hom.ext ?_ ?_
+  · exact (skeletonBasePairToComplex_snd C n).trans
+      (TopTriple.innerToTotal_app_snd (T := complexSkeletonBaseTriple C n)).symm
+  · exact (skeletonBasePairToComplex_fst C n).trans
+      (TopTriple.innerToTotal_app_fst (T := complexSkeletonBaseTriple C n)).symm
 
 section
 

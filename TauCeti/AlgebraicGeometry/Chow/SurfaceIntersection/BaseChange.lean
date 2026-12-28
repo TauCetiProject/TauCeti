@@ -7,6 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
+public import Mathlib.AlgebraicGeometry.Fiber
+public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
+import TauCeti.AlgebraicGeometry.Fibers.BaseChange
+import TauCeti.AlgebraicGeometry.Fibers.ResidueField
 import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
 
 /-!
@@ -16,11 +20,16 @@ The surface intersection number of two line-bundle classes is unchanged by exten
 ground field. The comparison uses the actual pullback classes in a cartesian square.
 Quasi-compactness and quasi-separation suffice for flat base change of the truncated Euler
 characteristic defining the pairing. This truncated Euler characteristic uses `Module.finrank`,
-so infinite-dimensional cohomology contributes zero.
+so infinite-dimensional cohomology contributes zero. In particular, the intersection number on the
+base change of a family `f : X ⟶ S` along a field-valued point of `S` is the intersection number on
+the scheme-theoretic fibre of `f` over the image point
+(`TauCeti.AlgebraicGeometry.Chow.classIntersectionNumber_pullback_eq_fiber`).
 
 Numerical equivalence of the extended classes implies numerical equivalence of the original
 classes. The converse requires testing against classes on the extended scheme that need not
-descend, and does not follow just from preservation of the pairing on pullback classes.
+descend, and does not follow just from preservation of the pairing on pullback classes. For smooth
+proper geometrically integral surfaces it is proved in
+`TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.FieldExtension`.
 
 ## References
 
@@ -75,5 +84,34 @@ theorem NumericallyEquivalent.of_pullback {a b : LineBundleClass X}
     h.classIntersectionNumber_right (LineBundleClass.pullback g c)
 
 end
+
+section Point
+
+variable {X S : Scheme.{u}} {f : X ⟶ S} [QuasiCompact f] [QuasiSeparated f]
+
+/-- **Intersection numbers on the fibre at a field-valued point.** Let `Y` be the base change of
+`f : X ⟶ S` along a point `u : Spec K ⟶ S` with values in a field. The intersection number over `K`
+of the pullbacks to `Y` of two classes on `X` is that of their restrictions to the
+scheme-theoretic fibre of `f` over the image of `u`, over its residue field. -/
+theorem classIntersectionNumber_pullback_eq_fiber {K : Type u} [Field K] {Y : Scheme.{u}}
+    [Y.Over (Spec (.of K))] {g : Y ⟶ X} {u : Spec (.of K) ⟶ S}
+    (H : IsPullback g (Y ↘ Spec (.of K)) f u) (a b : LineBundleClass X) :
+    letI := f.fiberOverSpecResidueField (u (IsLocalRing.closedPoint K))
+    classIntersectionNumber K Y (LineBundleClass.pullback g a) (LineBundleClass.pullback g b) =
+      classIntersectionNumber (S.residueField (u (IsLocalRing.closedPoint K)))
+        (f.fiber (u (IsLocalRing.closedPoint K)))
+        (LineBundleClass.pullback (f.fiberι _) a) (LineBundleClass.pullback (f.fiberι _) b) := by
+  let s := u (IsLocalRing.closedPoint K)
+  let := f.fiberOverSpecResidueField s
+  let φ := S.descResidueField (Scheme.stalkClosedPointTo u)
+  let : Algebra (S.residueField s) K := φ.hom.toAlgebra
+  have hφ : Spec.map (CommRingCat.ofHom (algebraMap (S.residueField s) K)) = Spec.map φ := by
+    rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
+  obtain ⟨l, rfl, Hl⟩ := H.exists_isPullback_fiberToSpecResidueField
+  rw [← hφ] at Hl
+  rw [← LineBundleClass.pullback_comp, ← LineBundleClass.pullback_comp]
+  exact classIntersectionNumber_pullback Hl _ _
+
+end Point
 
 end TauCeti.AlgebraicGeometry.Chow

@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Manifold.Orientation.Cover.TangentCharacter
 public import Mathlib.LinearAlgebra.Determinant
 import TauCeti.Topology.VectorBundle.Frame.Periodic
 import TauCeti.Topology.VectorBundle.Smul
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 import TauCeti.Topology.VectorBundle.FiberCast
 import TauCeti.Analysis.InnerProductSpace.Cast
 import TauCeti.Topology.Path.Basic

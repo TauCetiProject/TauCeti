@@ -9,8 +9,10 @@ public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Analysis.Bochner.CharFun.PosDef
 public import TauCeti.Analysis.PositiveDefinite.Function.Kernel
--- The remaining imports are proof-only: the integrability of the complex Gaussian, and the
--- passage from complex to real positive-semidefinite kernels.
+-- The remaining imports are proof-only: the inner product on the separation quotient, the
+-- integrability of the complex Gaussian, and the passage from complex to real
+-- positive-semidefinite kernels.
+import Mathlib.Analysis.InnerProductSpace.Completion
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.LinearAlgebra.Matrix.OfReal
 
@@ -28,11 +30,10 @@ standard Gaussian measure on `V` to be `t ↦ exp (-‖t‖²/2)`, and
 `TauCeti.posSemidef_charFun` (the finite-measure Fourier-transform correspondence)
 already records that a characteristic function has a positive-definite kernel. Rescaling the
 argument by `√(2c)` turns `exp (-‖·‖²/2)` into `exp (-c‖·‖²)`. The standard Gaussian measure
-needs a finite-dimensional space, but the kernel form transfers to an arbitrary real
-inner-product space: positive definiteness constrains only finite families of points, and those
-span a finite-dimensional subspace on which the norm — hence the kernel — restricts. The function
-form then follows on that same generality through
-`isPositiveDefinite_iff_posSemidef_sub`.
+needs a finite-dimensional space. The kernel result holds even on seminormed real inner-product
+spaces. For each finite family of points, their images in the separation quotient span a
+finite-dimensional subspace, and the quotient map preserves all pairwise distances. The function
+form follows through `isPositiveDefinite_iff_posSemidef_sub`.
 
 ## Main declarations
 
@@ -140,29 +141,27 @@ end FiniteDimensional
 
 section General
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+variable {V : Type*} [SeminormedAddCommGroup V] [InnerProductSpace ℝ V]
 
 /-- The translation-invariant kernel attached to the Gaussian, `(a, b) ↦ exp (-c‖a - b‖²)`, is
-positive definite for every `c ≥ 0`, on any real inner-product space. This is the kernel form of
-`isPositiveDefinite_cexp_neg_mul_sq_norm`, avoiding any explicit choice of involution on the
-domain.
-
-Positive definiteness constrains only finite families of points, and any finite family spans a
-finite-dimensional subspace on which the kernel restricts to the Gaussian kernel of that
-subspace; so the statement follows from the finite-dimensional case, where the Gaussian is the
-characteristic function of the standard Gaussian measure. -/
+positive definite for every `c ≥ 0`, on any real inner-product space, seminormed ones included.
+This is the kernel form of `isPositiveDefinite_cexp_neg_mul_sq_norm`, avoiding any explicit choice
+of involution on the domain. -/
 theorem posSemidef_cexp_neg_mul_sq_norm {c : ℝ} (hc : 0 ≤ c) :
     Matrix.PosSemidef fun a b : V => Complex.exp (-(c * ‖a - b‖ ^ 2 : ℝ)) := by
   refine posSemidef_iff_finite_sum.mpr ⟨fun a b => ?_, fun {ι : Type} _ v x => ?_⟩
   · rw [RCLike.star_def, ← Complex.exp_conj, map_neg, Complex.conj_ofReal, norm_sub_rev]
-  · -- Restrict to the span of the finite family, a finite-dimensional inner-product space.
-    let W := Submodule.span ℝ (Set.range v)
-    have : FiniteDimensional ℝ W := .span_of_finite ℝ (Set.finite_range v)
+  · -- Restrict to the span of the finite family in the separation quotient of `V`, a
+    -- finite-dimensional inner-product space; the quotient map preserves pairwise distances, and
+    -- there the Gaussian is the characteristic function of the standard Gaussian measure.
+    let q : ι → SeparationQuotient V := fun i => .mk (v i)
+    let W := Submodule.span ℝ (Set.range q)
+    have : FiniteDimensional ℝ W := .span_of_finite ℝ (Set.finite_range q)
     let _mW : MeasurableSpace W := borel W
     have : BorelSpace W := ⟨rfl⟩
-    let w : ι → W := fun i => ⟨v i, Submodule.subset_span (Set.mem_range_self i)⟩
+    let w : ι → W := fun i => ⟨q i, Submodule.subset_span (Set.mem_range_self i)⟩
     have hnorm : ∀ i j, ‖w i - w j‖ = ‖v i - v j‖ := fun i j => by
-      simp [w]
+      simp [w, q, ← SeparationQuotient.mk_sub]
     have h := (posSemidef_iff_finite_sum.mp
       (posSemidef_cexp_neg_mul_sq_norm_of_finiteDimensional (V := W) hc)).2 w x
     simpa only [hnorm] using h

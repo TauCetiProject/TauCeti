@@ -21,7 +21,8 @@ For an invertible metric matrix, `invDerivOfJet` computes the first derivative o
 
 Erasing the second slot splits the Christoffel derivative and the Ricci trace into parts
 linear in the second jet and remainders depending only on the value and first jet. The Ricci
-trace of a chart metric jet agrees with the native Ricci tensor in the chart frame.
+second-jet term vanishes on rank-one derivative jets of infinitesimal diffeomorphism variations.
+The Ricci trace of a chart metric jet agrees with the native Ricci tensor in the chart frame.
 
 ## References
 
@@ -48,6 +49,44 @@ structure MetricTwoJet (ι : Type*) where
   first : ι → Matrix (ι) (ι) ℝ
   /-- The second derivatives, with the outer derivative direction indexed first. -/
   second : ι → ι → Matrix (ι) (ι) ℝ
+
+/-- The value and first derivative slots of a coordinate metric jet. With
+`Matrix.Norms.Elementwise`, the product norm is the supremum of the absolute values of all
+matrix entries in both slots. -/
+abbrev MetricLowerJet (ι : Type*) := Matrix ι ι ℝ × (ι → Matrix ι ι ℝ)
+
+/-- Keep the value and first derivative of a two-jet. -/
+def MetricTwoJet.lowerJet (q : MetricTwoJet ι) : MetricLowerJet ι := (q.value, q.first)
+
+/-- Attach a second derivative to a lower jet. -/
+def MetricTwoJet.ofLowerJet (p : MetricLowerJet ι) (Q : ι → ι → Matrix ι ι ℝ) : MetricTwoJet ι :=
+  ⟨p.1, p.2, Q⟩
+
+@[simp] theorem MetricTwoJet.lowerJet_fst (q : MetricTwoJet ι) : q.lowerJet.1 = q.value := by
+  simp only [lowerJet]
+
+@[simp] theorem MetricTwoJet.lowerJet_snd (q : MetricTwoJet ι) : q.lowerJet.2 = q.first := by
+  simp only [lowerJet]
+
+@[simp] theorem MetricTwoJet.ofLowerJet_value (p : MetricLowerJet ι)
+    (Q : ι → ι → Matrix ι ι ℝ) : (ofLowerJet p Q).value = p.1 := by
+  simp only [ofLowerJet]
+
+@[simp] theorem MetricTwoJet.ofLowerJet_first (p : MetricLowerJet ι)
+    (Q : ι → ι → Matrix ι ι ℝ) : (ofLowerJet p Q).first = p.2 := by
+  simp only [ofLowerJet]
+
+@[simp] theorem MetricTwoJet.ofLowerJet_second (p : MetricLowerJet ι)
+    (Q : ι → ι → Matrix ι ι ℝ) : (ofLowerJet p Q).second = Q := by
+  simp only [ofLowerJet]
+
+@[simp] theorem MetricTwoJet.lowerJet_ofLowerJet (p : MetricLowerJet ι)
+    (Q : ι → ι → Matrix ι ι ℝ) : (ofLowerJet p Q).lowerJet = p := by
+  simp only [lowerJet, ofLowerJet]
+
+@[simp] theorem MetricTwoJet.ofLowerJet_lowerJet (q : MetricTwoJet ι) :
+    ofLowerJet q.lowerJet q.second = q := by
+  simp only [lowerJet, ofLowerJet]
 
 /-- The actual coordinate two-jet of a matrix coefficient field. -/
 def coordinateMetricJet {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
@@ -119,6 +158,22 @@ def eraseSecondJet (q : MetricTwoJet ι) : MetricTwoJet ι :=
 @[simp] theorem eraseSecondJet_second (q : MetricTwoJet ι) :
     (eraseSecondJet q).second = 0 := by simp only [eraseSecondJet]
 
+/-- Erasing the second derivatives twice is the same as erasing them once. -/
+@[simp] theorem eraseSecondJet_eraseSecondJet (q : MetricTwoJet ι) :
+    eraseSecondJet (eraseSecondJet q) = eraseSecondJet q := (rfl)
+
+/-- Attaching zero second derivatives to the lower jet erases the original second derivatives. -/
+@[simp] theorem MetricTwoJet.ofLowerJet_lowerJet_zero (q : MetricTwoJet ι) :
+    ofLowerJet q.lowerJet 0 = eraseSecondJet q := (rfl)
+
+@[simp] theorem MetricTwoJet.eraseSecondJet_ofLowerJet (p : MetricLowerJet ι)
+    (Q : ι → ι → Matrix ι ι ℝ) : eraseSecondJet (ofLowerJet p Q) = ofLowerJet p 0 := by
+  simp only [eraseSecondJet, ofLowerJet]
+
+@[simp] theorem MetricTwoJet.lowerJet_eraseSecondJet (q : MetricTwoJet ι) :
+    (eraseSecondJet q).lowerJet = q.lowerJet := by
+  simp only [lowerJet, eraseSecondJet]
+
 /-- The erased jet depends only on the metric value and first derivatives. -/
 theorem eraseSecondJet_eq_of_value_eq_of_first_eq {q r : MetricTwoJet ι}
     (hvalue : q.value = r.value) (hfirst : q.first = r.first) :
@@ -177,11 +232,38 @@ theorem ricciOfJet_split (q : MetricTwoJet ι) (i j : ι) :
     Pi.zero_apply, Matrix.zero_apply]
   ring
 
+/-- The second-jet part of Ricci vanishes on the rank-one jet of an infinitesimal
+diffeomorphism variation `Hᵢⱼ = ξᵢ vⱼ + ξⱼ vᵢ`. No invertibility of the coefficient matrix
+is needed for this cancellation in the coordinate formula. -/
+theorem ricciOfJet_eraseSecondJet_of_second_eq (q : MetricTwoJet ι)
+    (ξ v : ι → ℝ) (hq : ∀ a b i j,
+      q.second a b i j = ξ a * ξ b * (ξ i * v j + ξ j * v i)) (i j : ι) :
+    ricciOfJet (eraseSecondJet q) i j = ricciOfJet q i j := by
+  symm
+  rw [ricciOfJet_split]
+  suffices (∑ k, (christoffelOfJet q.value (fun m u v ↦ q.second k m u v) i j k -
+      christoffelOfJet q.value (fun m u v ↦ q.second i m u v) k j k)) = 0 by rw [this, zero_add]
+  apply Finset.sum_eq_zero
+  intro k _
+  rw [sub_eq_zero, christoffelOfJet_def, christoffelOfJet_def]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro l _
+  simp only [hq]
+  ring
+
 /-- The first inverse-metric derivative depends only on the first jet. -/
-@[simp] theorem invDerivOfJet_eraseSecondJet
+@[simp, simp↓] theorem invDerivOfJet_eraseSecondJet
     (q : MetricTwoJet ι) (a i j : ι) :
     invDerivOfJet (eraseSecondJet q) a i j = invDerivOfJet q a i j := by
   simp only [invDerivOfJet, eraseSecondJet]
+
+/-- The inverse-metric derivative is independent of the reconstructed second slot. -/
+@[simp, simp↓] theorem invDerivOfJet_ofLowerJet
+    (p : MetricLowerJet ι) (Q : ι → ι → Matrix ι ι ℝ) (a i j : ι) :
+    invDerivOfJet (MetricTwoJet.ofLowerJet p Q) a i j =
+      invDerivOfJet (MetricTwoJet.ofLowerJet p 0) a i j := by
+  simp only [invDerivOfJet_def, MetricTwoJet.ofLowerJet_value, MetricTwoJet.ofLowerJet_first]
 
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]

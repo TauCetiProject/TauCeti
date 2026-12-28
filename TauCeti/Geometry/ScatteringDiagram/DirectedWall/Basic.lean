@@ -249,12 +249,9 @@ def ofAffineHyperplane (m : Λ →+ ℤ) (hm : m ≠ 0) (c : ℝ) (w : Supported
     let ℓ := (h.realCharacter m).toContinuousLinearMap
     have hℓ : Toric.IsRationalFunctional h ℓ.toLinearMap :=
       Toric.IsRationalFunctional.realCharacter h m.toIntLinearMap
-    have he : {x | h.realCharacter m x = c} = {x | ℓ x ≤ c} ∩ {x | (-ℓ) x ≤ -c} := by
-      ext x
-      simp [ℓ, le_antisymm_iff]
+    have he : {x | h.realCharacter m x = c} = {x | ℓ x = c} := by ext; simp [ℓ]
     rw [he]
-    exact (isRationalNormalPolyhedron_setOf_le ℓ hℓ c).inter
-      (isRationalNormalPolyhedron_setOf_le (-ℓ) hℓ.neg (-c))
+    exact isRationalNormalPolyhedron_setOf_eq_const ℓ hℓ c
   · have hpre : {x | h.realCharacter m x = c} = (h.realCharacter m) ⁻¹' {c} := by
       ext x
       simp

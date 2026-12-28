@@ -141,7 +141,7 @@ private noncomputable def carryFourCochain : (homogeneousCochains (trivialFp 2 G
   ⟨ContinuousMap.curry ⟨fun q : G × G ↦
       (trivialFpEquiv 2 G).symm (ZMod.carryFour (Multiplicative.toAdd (φ (q.1⁻¹ * q.2)))), by
       have hc : Continuous fun q : G × G ↦ q.1⁻¹ * q.2 := by fun_prop
-      exact (continuous_of_discreteTopology (α := Multiplicative (ZMod 4))
+      exact (continuous_of_discreteTopology (X := Multiplicative (ZMod 4))
         (f := fun z ↦ (trivialFpEquiv 2 G).symm (ZMod.carryFour (Multiplicative.toAdd z)))).comp
           (φ.continuous.comp hc)⟩, fun g ↦ by
     ext h k
@@ -293,11 +293,11 @@ theorem forall_exists_zmodFourReduction_eq_iff_of_topologicalAbelianization
   -- The projection `G → G^{ab} ≅ A`, kept opaque so that rewriting does not unfold it.
   obtain ⟨π, hπ_apply⟩ : ∃ π : G →ₜ* A, ∀ g, π g = e (g : TopologicalAbelianization G) :=
     ⟨e.toContinuousMonoidHom.comp
-      (Subgroup.quotientMkContinuousMonoidHom (commutator G).topologicalClosure), fun g ↦ by
+      (QuotientTopGroup.mk (commutator G).topologicalClosure), fun g ↦ by
         -- Evaluate the bundled composite so the public quotient-projection evaluation lemma is
         -- visible; the opaque projection is not unfolded.
-        change e (Subgroup.quotientMkContinuousMonoidHom (commutator G).topologicalClosure g) = _
-        rw [Subgroup.quotientMkContinuousMonoidHom_apply]⟩
+        change e (QuotientTopGroup.mk (commutator G).topologicalClosure g) = _
+        rw [QuotientTopGroup.mk_apply]⟩
   have hsurj : Function.Surjective π := fun a ↦ by
     obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (e.symm a)
     exact ⟨g, by rw [hπ_apply, hg, ContinuousMulEquiv.apply_symm_apply]⟩

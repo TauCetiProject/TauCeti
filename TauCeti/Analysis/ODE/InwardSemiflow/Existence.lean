@@ -144,7 +144,7 @@ private theorem exists_Icc_trajectory_of_ball_subset {C : Set E} {X : E → E} {
 local Lipschitz bound on `ball x₀ (2 * r) ∩ C`. -/
 private theorem exists_Ico_and_Icc_forwardSemiflow_of_ball_subset {C U : Set E}
     {X : E → E} (hX : LocallyLipschitzOn (U ∩ C) X) {x₀ : E} (hx₀ : x₀ ∈ U ∩ C)
-    {r ε δ : ℝ} {K : ℝ≥0} (hr : 0 < r) (hε : 0 < ε) (hδ : 0 < δ)
+    {r ε δ : ℝ} {K : ℝ≥0} (hε : 0 < ε) (hδ : 0 < δ)
     (h2rU : ball x₀ (2 * r) ⊆ U) (hKLip : LipschitzOnWith K X (ball x₀ (2 * r) ∩ C))
     (hin_ball : ∀ y ∈ ball x₀ r ∩ C, ∀ t ∈ Ioo 0 δ, ball (y + t • X y) (ε * t) ⊆ C) :
     ∃ τ > 0,
@@ -154,6 +154,8 @@ private theorem exists_Ico_and_Icc_forwardSemiflow_of_ball_subset {C U : Set E}
       ∀ y ∈ ball x₀ r ∩ C, ∀ t ∈ Icc 0 τ,
         forwardSemiflow X (U ∩ C) t y =
           y + ∫ s in (0 : ℝ)..t, X (forwardSemiflow X (U ∩ C) s y) := by
+  rcases le_or_gt r 0 with hr | hr
+  · exact ⟨1, one_pos, by simp [ball_eq_empty.2 hr]⟩
   -- Step 1: Choose a uniform step size `τ > 0` from the Lipschitz constant and inward-cone bounds.
   set M : ℝ := ‖X x₀‖ + (K : ℝ) * r + ε / 2 + 1 with hM_def
   set L : ℝ := (K : ℝ) + 1 with hL_def
@@ -201,8 +203,8 @@ private theorem exists_Ico_and_Icc_forwardSemiflow_of_ball_subset {C U : Set E}
     have hγ'_Ico : ∀ s ∈ Ico 0 (2 * τ), HasDerivWithinAt γ (X (γ s)) (Ico 0 (2 * τ)) s :=
       fun s hs ↦ (hγ' s (Ico_subset_Icc_self hs)).mono Ico_subset_Icc_self
     have heq (s : ℝ) (hs : s ∈ Ico 0 (2 * τ)) : γ s = forwardSemiflow X (U ∩ C) s y :=
-      hX.eqOn_forwardSemiflow (by positivity) hγ0 hγU hγ'_Ico hs
-    refine ⟨Ico_subset_forwardSemiflowInterval (by positivity) hγ0 hγU hγ'_Ico,
+      hX.eqOn_forwardSemiflow hγ0 hγU hγ'_Ico hs
+    refine ⟨Ico_subset_forwardSemiflowInterval hγ0 hγU hγ'_Ico,
       fun t ht ↦ heq t ⟨ht.1, by linarith [ht.2]⟩ ▸ hγmem ⟨ht.1, by linarith [ht.2]⟩,
       fun t ht ↦ ?_⟩
     rw [← heq t ⟨ht.1, by linarith [ht.2]⟩, hγint t ⟨ht.1, by linarith [ht.2]⟩]
@@ -260,7 +262,7 @@ theorem Convex.exists_local_forwardSemiflow_continuousOn {C U : Set E} (hC : Con
       h2rU (ball_subset_ball (by linarith) hy.1), hy.2⟩ hy.2
   -- Step 2: Uniform constrained Picard existence on `ball x₀ r ∩ C`.
   obtain ⟨τ, hτ, hsub, hmem, hint⟩ := exists_Ico_and_Icc_forwardSemiflow_of_ball_subset hX hx₀
-    hr hε hδ h2rU hKLip hin_ball
+    hε hδ h2rU hKLip hin_ball
   -- Step 3: Spatial Grönwall Lipschitz bound and joint continuity on `Icc 0 τ ×ˢ (ball x₀ r ∩ C)`.
   obtain ⟨hLipΦ, hcontΦ⟩ :=
     hX.lipschitzOnWith_forwardSemiflow_space_and_continuousOn_Icc_prod hKLip
@@ -283,7 +285,7 @@ on `U ∩ C`, instantiated from `LocallyLipschitzOn.forwardSemiflow_prod_inter_i
 private theorem continuousOn_forwardSemiflow_prod_inter_package {C U : Set E} (hC : Convex ℝ C)
     (hU : IsOpen U) {X : E → E} (hX : LocallyLipschitzOn (U ∩ C) X)
     (hX_in : ∀ x ∈ U ∩ C, X x ∈ strictInwardCone C x) :
-    (∀ {x₀ : E} {T : ℝ}, x₀ ∈ U ∩ C → T ∈ forwardSemiflowInterval X (U ∩ C) x₀ →
+    (∀ {x₀ : E} {T : ℝ}, T ∈ forwardSemiflowInterval X (U ∩ C) x₀ →
       ∃ r > 0, ∃ δ > 0, ball x₀ r ⊆ U ∧
         (∀ y ∈ ball x₀ r ∩ C, Ico 0 (T + 2 * δ) ⊆ forwardSemiflowInterval X (U ∩ C) y) ∧
         ContinuousOn (uncurry (forwardSemiflow X (U ∩ C)))
@@ -312,11 +314,11 @@ private theorem continuousOn_forwardSemiflow_prod_inter_package {C U : Set E} (h
 theorem Convex.exists_continuousOn_Icc_prod_of_mem_forwardSemiflowInterval {C U : Set E}
     (hC : Convex ℝ C) (hU : IsOpen U) {X : E → E} (hX : LocallyLipschitzOn (U ∩ C) X)
     (hX_in : ∀ x ∈ U ∩ C, X x ∈ strictInwardCone C x) {x₀ : E} {T : ℝ}
-    (hx₀ : x₀ ∈ U ∩ C) (hT : T ∈ forwardSemiflowInterval X (U ∩ C) x₀) :
+    (hT : T ∈ forwardSemiflowInterval X (U ∩ C) x₀) :
     ∃ r > 0, ∃ δ > 0, ball x₀ r ⊆ U ∧
       (∀ y ∈ ball x₀ r ∩ C, Ico 0 (T + 2 * δ) ⊆ forwardSemiflowInterval X (U ∩ C) y) ∧
       ContinuousOn (uncurry (forwardSemiflow X (U ∩ C))) (Icc 0 (T + δ) ×ˢ (ball x₀ r ∩ C)) :=
-  (continuousOn_forwardSemiflow_prod_inter_package hC hU hX hX_in).1 hx₀ hT
+  (continuousOn_forwardSemiflow_prod_inter_package hC hU hX hX_in).1 hT
 
 /-- **Relative openness of the maximal forward semiflow domain.** If `X` is locally Lipschitz on
 `U ∩ C` and strictly inward to the convex set `C` at every point of `U ∩ C`, then
@@ -330,8 +332,7 @@ theorem Convex.exists_isOpen_inter_eq_forwardSemiflowDomain {C U : Set E} (hC : 
     have hpJ : p.val.1 ∈ forwardSemiflowInterval X (U ∩ C) p.val.2 :=
       mem_forwardSemiflowDomain_iff.mp p.property
     obtain ⟨r, hr, δ, hδ, _, hsub, _⟩ :=
-      hC.exists_continuousOn_Icc_prod_of_mem_forwardSemiflowInterval hU hX hX_in
-        (mem_of_mem_forwardSemiflowInterval hpJ) hpJ
+      hC.exists_continuousOn_Icc_prod_of_mem_forwardSemiflowInterval hU hX hX_in hpJ
     exact ⟨Iio (p.val.1 + 2 * δ) ×ˢ ball p.val.2 r, isOpen_Iio.prod isOpen_ball,
       ⟨mem_Iio.mpr (by linarith), mem_ball_self hr⟩, fun q hq ↦
         mem_forwardSemiflowDomain_iff.mpr (hsub q.2 ⟨hq.1.2, hq.2.2.2⟩ ⟨hq.2.1, hq.1.1⟩)⟩
@@ -375,16 +376,15 @@ private theorem exists_nhds_forall_mem_forwardSemiflowInterval {C U : Set E} (hC
     fun y hy ↦ hsub y ⟨hy.1, hy.2.2⟩ ⟨hτ.le, by linarith⟩⟩
 
 /-- **Forward compact-escape lemma.** If `C` is convex, `U` is open, `X` is locally Lipschitz on
-`U ∩ C`, `0 ∈ forwardSemiflowInterval X (U ∩ C) x` with finite least upper bound `b`, and `X` is
+`U ∩ C`, `forwardSemiflowInterval X (U ∩ C) x` has finite least upper bound `b`, and `X` is
 strictly inward to `C` on a compact subset `K ⊆ U ∩ C`, then `forwardSemiflow X (U ∩ C) · x`
 eventually leaves `K` as `t → b⁻`. -/
 theorem Convex.eventually_notMem_nhdsLT_forwardSemiflow {C U : Set E} (hC : Convex ℝ C)
     (hU : IsOpen U) {X : E → E} (hX : LocallyLipschitzOn (U ∩ C) X) {x : E} {b : ℝ}
-    (h0 : (0 : ℝ) ∈ forwardSemiflowInterval X (U ∩ C) x)
     (hb : IsLUB (forwardSemiflowInterval X (U ∩ C) x) b) {K : Set E} (hK : IsCompact K)
     (hKU : K ⊆ U ∩ C) (hX_in : ∀ y ∈ K, X y ∈ strictInwardCone C y) :
     ∀ᶠ t in 𝓝[<] b, forwardSemiflow X (U ∩ C) t x ∉ K :=
-  hX.eventually_notMem_nhdsLT_forwardSemiflow h0 hb hK
+  hX.eventually_notMem_nhdsLT_forwardSemiflow hb hK
     (exists_nhds_forall_mem_forwardSemiflowInterval hC hU hX hKU hX_in)
 
 /-- **Global forward existence under compact trapping.** If `C` is convex, `U` is open, `X` is

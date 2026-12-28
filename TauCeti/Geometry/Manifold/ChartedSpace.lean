@@ -24,9 +24,9 @@ set with nonempty interior, being Hausdorff locally, first countability, and, fo
 space, second countability and smallness. A property of charts that is local in the sense that it
 holds on a chart as soon as it holds near every point of its source holds on a whole family of
 charts exactly when it holds on a covering subfamily; this is how a notion defined in the preferred
-charts is shown to be independent of the atlas. Finally, the charts of an open subspace extend to
-the whole space, so an atlas is assembled from an atlas of an open subspace and charts at the
-remaining points.
+charts is shown to be independent of the atlas. Finally, a chart at every point gives an atlas, and
+the charts of an open subspace extend to the whole space, so an atlas is assembled from an atlas of
+an open subspace and charts at the remaining points.
 
 ## Main results
 
@@ -40,6 +40,8 @@ remaining points.
   representative of `k` composed with the representative of `φ`.
 * `TauCeti.forall_mem_iff_of_iUnion_source_eq_univ`: a chart-local property holds on every chart
   of a family exactly when it holds on the charts of a subfamily whose sources cover the space.
+* `TauCeti.nonempty_chartedSpace_of_forall_exists_mem_source`: a chart at every point gives an
+  atlas.
 * `TauCeti.nonempty_chartedSpace_of_isOpen`: the charts of an open subspace, together with charts
   at the points outside it, form an atlas of the whole space;
   `TauCeti.nonempty_chartedSpace_of_isOpen_of_homeomorph` allows the charts at the points outside
@@ -139,24 +141,32 @@ theorem forall_mem_iff_of_iUnion_source_eq_univ {A : Set (OpenPartialHomeomorph 
   exact ⟨e i, he i, hi, h i⟩
 
 omit [ChartedSpace H X] in
+/-- **Charts at every point.** A space has an atlas modelled on `H` as soon as every point lies in
+the source of some open partial homeomorphism to `H`: choosing one at each point gives the atlas
+and the preferred charts. -/
+theorem nonempty_chartedSpace_of_forall_exists_mem_source
+    (h : ∀ x, ∃ e : OpenPartialHomeomorph X H, x ∈ e.source) :
+    Nonempty (ChartedSpace H X) := by
+  choose e he using h
+  exact ⟨{
+    atlas := Set.range e
+    chartAt := e
+    mem_chart_source := he
+    chart_mem_atlas := Set.mem_range_self }⟩
+
+omit [ChartedSpace H X] in
 /-- **Charts from an open subspace.** A space has an atlas modelled on `H` as soon as an open
 subspace `U` has one and every point outside `U` lies in the source of some open partial
 homeomorphism to `H`: the charts of `U` extend along the inclusion of `U`. -/
 theorem nonempty_chartedSpace_of_isOpen {U : Set X} (hU : IsOpen U) [ChartedSpace H U]
     (h : ∀ x ∉ U, ∃ e : OpenPartialHomeomorph X H, x ∈ e.source) :
     Nonempty (ChartedSpace H X) := by
-  have hchart (x : X) : ∃ e : OpenPartialHomeomorph X H, x ∈ e.source := by
-    by_cases hx : x ∈ U
-    · have : Nonempty H := ⟨chartAt H (⟨x, hx⟩ : U) ⟨x, hx⟩⟩
-      exact ⟨(chartAt H (⟨x, hx⟩ : U)).liftOpenEmbedding hU.isOpenEmbedding_subtypeVal,
-        ⟨⟨x, hx⟩, mem_chart_source _ _, rfl⟩⟩
-    · exact h x hx
-  choose e he using hchart
-  exact ⟨{
-    atlas := Set.range e
-    chartAt := e
-    mem_chart_source := he
-    chart_mem_atlas := Set.mem_range_self }⟩
+  refine nonempty_chartedSpace_of_forall_exists_mem_source fun x ↦ ?_
+  by_cases hx : x ∈ U
+  · have : Nonempty H := ⟨chartAt H (⟨x, hx⟩ : U) ⟨x, hx⟩⟩
+    exact ⟨(chartAt H (⟨x, hx⟩ : U)).liftOpenEmbedding hU.isOpenEmbedding_subtypeVal,
+      ⟨⟨x, hx⟩, mem_chart_source _ _, rfl⟩⟩
+  · exact h x hx
 
 omit [ChartedSpace H X] in
 /-- **Charts from an open subspace, through a change of model.** As

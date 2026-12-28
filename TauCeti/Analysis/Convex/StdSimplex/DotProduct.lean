@@ -14,6 +14,7 @@ import Mathlib.Data.Fintype.Lattice
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.Analysis.Convex.Combination
 import TauCeti.Data.Matrix.DotProduct
 
 /-!
@@ -43,6 +44,12 @@ most `2 (u - l)` times the deleted mass.
   exactly when it holds for all pure ones.
 * `TauCeti.dotProduct_le_dotProduct_add_of_forall_pos`: if no action beats any action played
   by `p` by more than `ε`, no mixed strategy beats `p` by more than `ε`.
+* `TauCeti.le_add_of_forall_pos_of_abs_sub_le`: if each payoff changes by at most `ε / 2`,
+  actions of positive weight that were best responses remain within `ε` of optimal.
+* `TauCeti.dotProduct_eq_of_forall_pos`: on a finite action set, two mixed strategies that
+  play only best responses earn the same payoff.
+* `TauCeti.abs_dotProduct_sub_dotProduct_le_of_mem_simplex`: on a finite action set, changing
+  payoffs by at most `δ` on a mixed strategy's support changes its expectation by at most `δ`.
 * `TauCeti.mul_sum_le_of_forall_le_dotProduct_add`: if no pure strategy beats `p` by more than
   `δ`, then `η` times the mass of the actions beaten by at least `η` is at most `δ`;
   `TauCeti.le_of_forall_le_dotProduct` is the case `δ = 0` for single actions.
@@ -120,6 +127,38 @@ theorem dotProduct_le_dotProduct_add_of_forall_pos {p q v : ι → ℝ} {ε : �
         · rw [← h0, zero_mul, zero_mul]
         · exact mul_le_mul_of_nonneg_left (by linarith [h i h0 k]) h0.le
   linarith [dotProduct_le_of_mem_simplex hq hk]
+
+omit [Fintype ι] in
+/-- If every action of positive weight under `q` maximizes `v` and each payoff changes by at
+most `ε / 2`, every such action is within `ε` of optimal for `w`. -/
+theorem le_add_of_forall_pos_of_abs_sub_le {q v w : ι → ℝ} {ε : ℝ}
+    (hbest : ∀ i, 0 < q i → ∀ j, v j ≤ v i) (hclose : ∀ i, |w i - v i| ≤ ε / 2) :
+    ∀ i, 0 < q i → ∀ j, w j ≤ w i + ε := by
+  intro i hi j
+  simp only [abs_le] at hclose
+  linarith only [hbest i hi j, (hclose i).1, (hclose j).2]
+
+/-- Two mixed strategies on a finite action set that play only best responses to `v`
+have equal expected payoffs against `v`. -/
+theorem dotProduct_eq_of_forall_pos {p q v : ι → ℝ} (hp : p ∈ simplex ι) (hq : q ∈ simplex ι)
+    (hpbest : ∀ i, 0 < p i → ∀ j, v j ≤ v i) (hqbest : ∀ i, 0 < q i → ∀ j, v j ≤ v i) :
+    p ⬝ᵥ v = q ⬝ᵥ v := by
+  apply le_antisymm
+  · simpa only [add_zero] using
+      dotProduct_le_dotProduct_add_of_forall_pos hq hp (ε := 0) (by simpa using hqbest)
+  · simpa only [add_zero] using
+      dotProduct_le_dotProduct_add_of_forall_pos hp hq (ε := 0) (by simpa using hpbest)
+
+/-- For a mixed strategy `q` on a finite action set, changing payoffs by at most `δ` on its
+support changes its expected payoff by at most `δ`. -/
+theorem abs_dotProduct_sub_dotProduct_le_of_mem_simplex {q v w : ι → ℝ} {δ : ℝ}
+    (hq : q ∈ simplex ι) (hclose : ∀ i, 0 < q i → |w i - v i| ≤ δ) :
+    |q ⬝ᵥ w - q ⬝ᵥ v| ≤ δ := by
+  obtain ⟨hq0, hq1⟩ := mem_simplex_iff.1 hq
+  rw [← dotProduct_sub, abs_le]
+  simpa only [dotProduct, Pi.sub_apply, smul_eq_mul, Set.mem_Icc] using
+    (convex_Icc (-δ) δ).sum_mem_of_ne_zero (z := fun i ↦ w i - v i) (fun i _ ↦ hq0 i) hq1
+      (fun i _ hi ↦ abs_le.mp (hclose i (lt_of_le_of_ne (hq0 i) hi.symm)))
 
 /-- If no pure strategy beats `p` by more than `δ`, then `η` times the mass of actions beaten
 by at least `η` is at most `δ`. For `η > 0` this bounds their mass by `δ / η`. -/

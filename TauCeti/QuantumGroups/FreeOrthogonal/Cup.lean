@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.InnerProductSpace.Category.Monoidal
+public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.CategoryTheory.Dagger.SignedCup
+public import TauCeti.CategoryTheory.Dagger.Standard
 import TauCeti.CategoryTheory.Linear.FullSubcategory
 import TauCeti.QuantumGroups.FreeOrthogonal.Admissible
 
@@ -36,11 +38,18 @@ exactly when `F` is a scalar multiple of a unitary matrix (`Matrix.card_le_norm_
 For example `F = [[0, 1], [-2, 0]]` has `F * F.map star = -2 • 1`, so its cup `-2 e₀ ⊗ e₁ + e₁ ⊗ e₀`
 has squared norm `5`, and the normalized cup has zigzag sign `-1` and norm product `5 / 2 > 2`.
 
+For an exact pairing whose coevaluation is a signed cup `F.cup`,
+`Matrix.isStandard_iff_of_isSignedCup` characterizes standardness by
+`(F.conjTranspose * F).transpose = F * F.conjTranspose`. The criterion quantifies over
+all endomorphisms in the finite-dimensional Hilbert category.
+
 ## Main declarations
 
 * `Matrix.cupVector`, `Matrix.cup`: the vector `E(1)` and the morphism `E`.
 * `Matrix.whiskerLeft_cup_comp_dagger_cup`: the zigzag of `E` is the operator of `F * F.map star`.
 * `Matrix.isSignedCup_smul_cup`: `E / √|c|` has zigzag sign the sign of `c`.
+* `Matrix.isStandard_iff_of_isSignedCup`: standardness is equality of the two Gram matrices
+  after transposing the first.
 * `Matrix.norm_cup_sq`: `‖E‖² = ∑ᵢⱼ ‖F_ij‖²`.
 * `Matrix.card_le_norm_smul_cup_sq`, `Matrix.norm_smul_cup_sq_eq_card_iff`: the norm product of
   the normalized cup is at least `n`, with equality exactly for scalar multiples of unitaries.
@@ -94,6 +103,54 @@ theorem norm_cupVector_sq (F : Matrix n n 𝕜) :
   simp only [inner_sum, inner_cupVector_tmul, PiLp.single_apply]
   simp [RCLike.star_def, RCLike.conj_mul]
 
+/-- The zero matrix has zero cup vector. -/
+@[simp] theorem cupVector_zero : (0 : Matrix n n 𝕜).cupVector = 0 := by
+  have hz (i : n) : EuclideanSpace.single i (0 : 𝕜) = 0 :=
+    (PiLp.single_eq_zero_iff 2 i).2 rfl
+  simp [cupVector_def, hz]
+
+/-- Acting on the first factor of a matrix cup computes the trace against `Fᴴ F`,
+with the transpose determined by the convention `F_ji eᵢ ⊗ eⱼ`. -/
+theorem inner_cupVector_map_left (F : Matrix n n 𝕜)
+    (f : EuclideanSpace 𝕜 n →ₗ[𝕜] EuclideanSpace 𝕜 n) :
+    inner 𝕜 F.cupVector (TensorProduct.map f LinearMap.id F.cupVector) =
+      (F.conjTranspose * F * (Matrix.toEuclideanLin.symm f).transpose).trace := by
+  obtain ⟨A, rfl⟩ := Matrix.toEuclideanLin.surjective f
+  rw [LinearEquiv.symm_apply_apply]
+  nth_rw 2 [cupVector_def]
+  simp only [map_sum, map_tmul, LinearMap.id_apply, inner_sum, inner_cupVector_tmul,
+    toEuclideanLin_apply_single_apply, PiLp.single_apply, mul_ite, mul_one, mul_zero,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  rw [Matrix.trace]
+  simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.transpose_apply,
+    Matrix.diag_apply, Finset.sum_mul]
+  conv_lhs => arg 2; ext i; rw [Finset.sum_comm]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦
+    Finset.sum_congr rfl fun j _ ↦ ?_
+  ring
+
+/-- Acting on the second factor of a matrix cup computes the trace against `F Fᴴ`. -/
+theorem inner_cupVector_map_right (F : Matrix n n 𝕜)
+    (f : EuclideanSpace 𝕜 n →ₗ[𝕜] EuclideanSpace 𝕜 n) :
+    inner 𝕜 F.cupVector (TensorProduct.map LinearMap.id f F.cupVector) =
+      (F * F.conjTranspose * Matrix.toEuclideanLin.symm f).trace := by
+  obtain ⟨A, rfl⟩ := Matrix.toEuclideanLin.surjective f
+  rw [LinearEquiv.symm_apply_apply]
+  nth_rw 2 [cupVector_def]
+  simp only [map_sum, map_tmul, LinearMap.id_apply, inner_sum, inner_cupVector_tmul,
+    toEuclideanLin_apply_single_apply, PiLp.single_apply, mul_ite, ite_mul, mul_one, mul_zero,
+    zero_mul,
+    Finset.sum_ite_irrel, Finset.sum_const_zero]
+  simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  rw [Matrix.trace]
+  simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.diag_apply, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  conv_lhs => arg 2; ext j; rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦
+    Finset.sum_congr rfl fun i _ ↦ ?_
+  ring
+
 variable {𝕜 : Type u} [RCLike 𝕜] {n : Type u} [Fintype n] [DecidableEq n]
 
 /-- The cup `E : 𝟙 ⟶ X ⊗ X` of a square matrix `F`, for `X = 𝕜ⁿ` in the category of
@@ -107,12 +164,52 @@ def cup (F : Matrix n n 𝕜) :
 @[simp] theorem cup_hom (F : Matrix n n 𝕜) :
     F.cup.hom = ContinuousLinearMap.toSpanSingleton 𝕜 F.cupVector := (rfl)
 
+/-- The cup of the zero matrix is the zero morphism. -/
+@[simp] theorem cup_zero : (0 : Matrix n n 𝕜).cup = 0 := by
+  ext1
+  simp
+
 /-- The adjoint of the cup of `F` is the inner product with `Matrix.cupVector F`. -/
 @[simp high] theorem dagger_cup_hom (F : Matrix n n 𝕜) :
     (dagger F.cup).hom = innerSL 𝕜 F.cupVector := by
   have := FiniteDimensional.completeSpace 𝕜 (EuclideanSpace 𝕜 n ⊗[𝕜] EuclideanSpace 𝕜 n)
   rw [ObjectProperty.dagger_hom, HilbertCat.dagger_eq_adjoint, cup_hom,
     ContinuousLinearMap.adjoint_toSpanSingleton]
+
+/-- The left closure of a matrix cup is its inner product with the action on the
+first tensor factor. -/
+theorem cup_whiskerRight_dagger_cup_apply (F : Matrix n n 𝕜)
+    (f : EuclideanSpace 𝕜 n →L[𝕜] EuclideanSpace 𝕜 n) :
+    (InducedCategory.Hom.hom (F.cup ≫ ObjectProperty.homMk f ▷
+        FDHilbertCat.of 𝕜 (EuclideanSpace 𝕜 n) ≫ dagger F.cup) : 𝕜 →L[𝕜] 𝕜) 1 =
+      inner 𝕜 F.cupVector (TensorProduct.map f.toLinearMap LinearMap.id F.cupVector) := by
+  simp only [ObjectProperty.FullSubcategory.comp_hom, FDHilbertCat.whiskerRight_hom,
+    cup_hom, dagger_cup_hom, HilbertCat.hom_eq, HilbertCat.comp_eq_comp,
+    ContinuousLinearMap.comp_apply, ObjectProperty.homMk_hom]
+  -- The Hilbert-category composition is the underlying continuous linear map;
+  -- `rTensor` uses the same linear tensor map as `TensorProduct.map`.
+  change (innerSL 𝕜 F.cupVector) ((f.rTensor (EuclideanSpace 𝕜 n))
+      ((ContinuousLinearMap.toSpanSingleton 𝕜 F.cupVector) 1)) = _
+  simp only [ContinuousLinearMap.toSpanSingleton_apply, one_smul,
+    ContinuousLinearMap.rTensor_apply]
+  rw [LinearMap.rTensor_def, innerSL_apply_apply]
+
+/-- The right closure of a matrix cup is its inner product with the action on the
+second tensor factor. -/
+theorem cup_whiskerLeft_dagger_cup_apply (F : Matrix n n 𝕜)
+    (f : EuclideanSpace 𝕜 n →L[𝕜] EuclideanSpace 𝕜 n) :
+    (InducedCategory.Hom.hom (F.cup ≫ FDHilbertCat.of 𝕜 (EuclideanSpace 𝕜 n) ◁
+        ObjectProperty.homMk f ≫ dagger F.cup) : 𝕜 →L[𝕜] 𝕜) 1 =
+      inner 𝕜 F.cupVector (TensorProduct.map LinearMap.id f.toLinearMap F.cupVector) := by
+  simp only [ObjectProperty.FullSubcategory.comp_hom, FDHilbertCat.whiskerLeft_hom,
+    cup_hom, dagger_cup_hom, HilbertCat.hom_eq, HilbertCat.comp_eq_comp,
+    ContinuousLinearMap.comp_apply, ObjectProperty.homMk_hom]
+  -- `lTensor` is the second-factor linear tensor map, and `innerSL` evaluates to `inner`.
+  change (innerSL 𝕜 F.cupVector) ((f.lTensor (EuclideanSpace 𝕜 n))
+      ((ContinuousLinearMap.toSpanSingleton 𝕜 F.cupVector) 1)) = _
+  simp only [ContinuousLinearMap.toSpanSingleton_apply, one_smul,
+    ContinuousLinearMap.lTensor_apply]
+  rw [LinearMap.lTensor_def, innerSL_apply_apply]
 
 /-- The norm of the cup of `F` is the norm of `Matrix.cupVector F`. -/
 @[simp] theorem norm_cup (F : Matrix n n 𝕜) : ‖F.cup‖ = ‖F.cupVector‖ := by
@@ -218,5 +315,53 @@ theorem norm_smul_cup_sq_eq_card_iff (F : Matrix n n 𝕜) {c : ℝ}
       ∃ r : 𝕜, ∃ U ∈ Matrix.unitaryGroup n 𝕜, F = r • U := by
   rw [norm_smul_cup_sq, div_eq_iff (abs_ne_zero.2 hc)]
   exact F.sum_norm_sq_eq_card_mul_abs_iff hF
+
+/-- A signed matrix cup is standard exactly when its two Gram operators agree,
+with the transpose forced by the convention used for `Matrix.cupVector`. -/
+theorem isStandard_iff_of_isSignedCup (F : Matrix n n 𝕜) {s : ℤˣ}
+    (hs : IsSignedCup s F.cup)
+    (P : ExactPairing (FDHilbertCat.of 𝕜 (EuclideanSpace 𝕜 n))
+      (FDHilbertCat.of 𝕜 (EuclideanSpace 𝕜 n)))
+    (hη : @ExactPairing.coevaluation (FDHilbertCat 𝕜) _ _ _ _ P = F.cup) :
+    P.IsStandard ↔ (F.conjTranspose * F).transpose = F * F.conjTranspose := by
+  let X := FDHilbertCat.of 𝕜 (EuclideanSpace 𝕜 n)
+  let : ExactPairing X X := P
+  have hε := (IsSignedCup.iff_evaluation_eq hη).mp hs
+  have hrhs (f : X ⟶ X) :
+      dagger (ε_ X X) ≫ X ◁ f ≫ ε_ X X = F.cup ≫ X ◁ f ≫ dagger F.cup := by
+    rw [hε]
+    simp only [dagger_zsmul, dagger_dagger, Preadditive.zsmul_comp,
+      Preadditive.comp_zsmul, smul_smul, Int.units_coe_mul_self, one_smul]
+  have htr (A : Matrix n n 𝕜) :
+      (F.conjTranspose * F * A.transpose).trace =
+        ((F.conjTranspose * F).transpose * A).trace := by
+    rw [← Matrix.trace_transpose, Matrix.transpose_mul, Matrix.transpose_transpose]
+    exact Matrix.trace_mul_comm _ _
+  constructor
+  · intro h
+    apply Matrix.ext_iff_trace_mul_right.mpr
+    intro A
+    let f := (Matrix.toEuclideanLin A).toContinuousLinearMap
+    have hc := (ExactPairing.isStandard_iff P).mp h (ObjectProperty.homMk f)
+    rw [hη, hrhs] at hc
+    have hv := congrArg (fun g : 𝟙_ (FDHilbertCat 𝕜) ⟶ 𝟙_ (FDHilbertCat 𝕜) =>
+      (InducedCategory.Hom.hom g : 𝕜 →L[𝕜] 𝕜) 1) hc
+    rw [cup_whiskerRight_dagger_cup_apply, cup_whiskerLeft_dagger_cup_apply,
+      inner_cupVector_map_left, inner_cupVector_map_right] at hv
+    simpa only [f, LinearMap.coe_toContinuousLinearMap, LinearEquiv.symm_apply_apply,
+      htr] using hv
+  · intro h
+    apply (ExactPairing.isStandard_iff P).mpr
+    intro f
+    rw [hη, hrhs]
+    ext
+    let g := (InducedCategory.Hom.hom f : EuclideanSpace 𝕜 n →L[𝕜] EuclideanSpace 𝕜 n)
+    have hf : (ObjectProperty.homMk g : X ⟶ X) = f := by
+      ext1
+      rfl
+    have hl := cup_whiskerRight_dagger_cup_apply F g
+    have hr := cup_whiskerLeft_dagger_cup_apply F g
+    rw [hf] at hl hr
+    rw [hl, hr, inner_cupVector_map_left, inner_cupVector_map_right, htr, h]
 
 end Matrix

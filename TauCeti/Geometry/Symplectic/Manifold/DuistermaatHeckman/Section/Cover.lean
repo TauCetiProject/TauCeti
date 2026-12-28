@@ -59,9 +59,10 @@ union of the slice images, so the densities add up.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_iUnion_eq_withDensity`:
   the Duistermaat–Heckman measure of the union of the saturations of countably many sections has
   density `(2π)ⁿ` times the volume of the union of the slice images.
-* `TauCeti.SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_iUnion_eq_withDensity_univ`:
-  when the slice images cover every `X_c`, the Duistermaat–Heckman measure of the union of the
-  saturations has density `(2π)ⁿ` times the total volume of `X_c`.
+* When the slice images cover every `X_c`,
+  `TauCeti.SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_iUnion_eq_withDensity_univ`:
+  the Duistermaat–Heckman measure of the union of the saturations has density `(2π)ⁿ` times the
+  total volume of `X_c`.
 
 ## References
 

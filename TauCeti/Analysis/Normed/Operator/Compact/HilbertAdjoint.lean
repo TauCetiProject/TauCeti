@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Adjoint
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Compact
 
@@ -30,6 +31,8 @@ approximation numbers.
 * `IsCompactOperator.star`: on a Hilbert space, `star T` is compact when `T` is.
 * `ContinuousLinearMap.isCompactOperator_star_iff`: `star T` is compact exactly when `T` is.
 * `IsCompactOperator.conjStarAlgEquiv`: conjugating by a unitary preserves compactness.
+* `IsCompactOperator.compression`: for a compact `T` and a bounded `X`, the compression `X† T X` is
+  compact.
 -/
 
 public section
@@ -59,6 +62,13 @@ theorem star {T : E →L[𝕜] E} (hT : IsCompactOperator T) : IsCompactOperator
 theorem conjStarAlgEquiv {T : E →L[𝕜] E} (hT : IsCompactOperator T) (U : E ≃ₗᵢ[𝕜] F) :
     IsCompactOperator (U.conjStarAlgEquiv T) := by
   rw [LinearIsometryEquiv.conjStarAlgEquiv_apply, ContinuousLinearMap.coe_comp,
+    ContinuousLinearMap.coe_comp]
+  exact (hT.comp_clm _).clm_comp _
+
+/-- The compression `X† T X` of a compact operator `T` along a bounded operator `X` is compact. -/
+theorem compression {T : E →L[𝕜] E} (hT : IsCompactOperator T) (X : F →L[𝕜] E) :
+    IsCompactOperator (T.compression X) := by
+  rw [ContinuousLinearMap.compression_def, ContinuousLinearMap.coe_comp,
     ContinuousLinearMap.coe_comp]
   exact (hT.comp_clm _).clm_comp _
 

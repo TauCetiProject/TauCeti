@@ -190,7 +190,7 @@ theorem natCast_finrank_levelForms_eq_orbitMass_mul_add [CharZero K]
       ρ (op ⟨z, bot_le (a := J) z.property⟩) m = (1 : (⊥ : Subgroup G) →* K) z • m := by
     obtain ⟨z, hz⟩ := z
     obtain rfl := Subgroup.mem_bot.mp hz
-    simp only [MonoidHom.one_apply, one_smul]
+    simp only [one_apply, one_smul]
     exact LinearMap.congr_fun ρ.map_one m
   rw [natCast_finrank_levelForms_eq_central ρ Γ c hc hfin bot_le bot_le bot_le 1 hω,
     Subgroup.card_bot]

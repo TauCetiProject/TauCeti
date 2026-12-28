@@ -28,7 +28,8 @@ at `exp y`, so the chain rule `(f ∘ exp)'(y) = e^y f'(e^y)` holds with no hypo
 
 ## Main results
 
-* `HasDerivAt.cexp_neg_mul_comp_const_mul`: the derivative of `x ↦ exp (-x) * g (a * x)`.
+* `Real.hasDerivAt_exp_neg_div`: the derivative of `y ↦ exp (-y / b)`.
+* `HasDerivAt.cexp_neg_mul_comp_const_mul`: the derivative of `x ↦ exp (-c * x) * g (a * x)`.
 * `TauCeti.hasDerivAt_mul_exp_neg_mul`: `t ↦ c exp (-k t)` has derivative `-k c exp (-k t)`, so
   it solves `x' = -k x`.
 * `TauCeti.deriv_mul_exp_comp_sq`: for `b(r) = r e^{φ(r²)}`, `b′(r) = e^{φ(r²)} (1 + 2r² φ′(r²))`.
@@ -74,6 +75,11 @@ theorem hasDerivAt_exp_mul (a x : ℝ) :
     deriv (fun y : ℝ => exp (a * y)) x = a * exp (a * x) :=
   (hasDerivAt_exp_mul a x).deriv
 
+/-- The derivative of the decaying exponential `y ↦ exp (-y / b)`. -/
+theorem hasDerivAt_exp_neg_div (b x : ℝ) :
+    HasDerivAt (fun y : ℝ => exp (-y / b)) (-(exp (-x / b) / b)) x :=
+  ((hasDerivAt_neg x).div_const b).exp.congr_deriv (by ring)
+
 /-- The norm of the Fréchet derivative of an exponential with linear exponent. -/
 @[simp] theorem norm_fderiv_exp_mul (a x : ℝ) :
     ‖fderiv ℝ (fun y : ℝ => exp (a * y)) x‖ = |a| * exp (a * x) := by
@@ -82,12 +88,12 @@ theorem hasDerivAt_exp_mul (a x : ℝ) :
 
 end Real
 
-/-- Differentiate `x ↦ exp (-x) * g (a * x)` using the derivative of `g` at `a * x`. -/
-theorem HasDerivAt.cexp_neg_mul_comp_const_mul {g : ℂ → ℂ} {g' a x : ℂ}
+/-- Differentiate `x ↦ exp (-c * x) * g (a * x)` using the derivative of `g` at `a * x`. -/
+theorem HasDerivAt.cexp_neg_mul_comp_const_mul {g : ℂ → ℂ} {g' a c x : ℂ}
     (hg : HasDerivAt g g' (a * x)) :
-    HasDerivAt (fun y => Complex.exp (-y) * g (a * y))
-      (Complex.exp (-x) * (a * g' - g (a * x))) x := by
-  exact ((hasDerivAt_neg x).cexp.mul (hg.comp x (hasDerivAt_const_mul a))).congr_deriv
+    HasDerivAt (fun y => Complex.exp (-c * y) * g (a * y))
+      (Complex.exp (-c * x) * (a * g' - c * g (a * x))) x := by
+  exact ((hasDerivAt_const_mul (-c)).cexp.mul (hg.comp x (hasDerivAt_const_mul a))).congr_deriv
     (by simp only [Function.comp_apply]; ring)
 
 namespace TauCeti

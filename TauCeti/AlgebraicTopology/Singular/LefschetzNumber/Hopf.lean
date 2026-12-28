@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.LefschetzNumber.Retract
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Zeta
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.RegularValue
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Compact
-import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension.Basic
 import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Orientation
 import TauCeti.Data.SignType.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic

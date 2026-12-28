@@ -344,7 +344,7 @@ theorem natCard_isometry_checkerboardPlusLattice (hn : 8 ∣ n) (hn8 : 8 < n) :
     Nat.card (Isometry (checkerboardPlusLattice n hn) (checkerboardPlusLattice n hn)) =
       2 ^ (n - 1) * n.factorial := by
   rw [← Nat.card_congr (checkerboardPlusIsometryEquiv hn hn8).toEquiv,
-    card_typeDWeylSubgroup (by omega)]
+    card_typeDWeylSubgroup]
 
 /-- **The order of the isometry group of `D₁₆⁺`** is `2¹⁵ · 16! = 685597979049984000`. -/
 theorem natCard_isometry_checkerboardPlusLattice_sixteen :

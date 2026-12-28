@@ -350,7 +350,7 @@ theorem isCompact_setOf_nonneg_hasMarginals (a : ι → ℝ) (b : κ → ℝ) :
           (Finset.mem_univ i)
       _ = A := hA.symm
   have hbox : IsCompact {P : Matrix ι κ ℝ | ∀ i j, P i j ∈ Set.Icc 0 A} :=
-    IsCompact.matrix (isCompact_Icc (α := ℝ))
+    IsCompact.matrix (isCompact_Icc (X := ℝ))
   exact IsCompact.of_isClosed_subset hbox hclosed
     fun P hP => fun i j => ⟨hP.1 i j, hbound P hP.1 hP.2 i j⟩
 
@@ -431,13 +431,6 @@ theorem exists_relEntropy_minOn_of_pos (K : Matrix ι κ ℝ) (a : ι → ℝ) (
   exists_relEntropy_minOn_of_nonneg K a b (fun i => (ha i).le) (fun j => (hb j).le) hmass
 
 /-! ### Linearity of the marginal constraints -/
-
-/-- The row and column sums of a sum of two matrices are the sums of their row and column sums. -/
-theorem HasMarginals.add {P Q : Matrix ι κ ℝ} {a a' : ι → ℝ} {b b' : κ → ℝ}
-    (hP : HasMarginals P a b) (hQ : HasMarginals Q a' b') :
-    HasMarginals (P + Q) (a + a') (b + b') :=
-  ⟨fun i => by simp [Finset.sum_add_distrib, hP.1 i, hQ.1 i],
-    fun j => by simp [Finset.sum_add_distrib, hP.2 j, hQ.2 j]⟩
 
 /-- The row and column sums of a scalar multiple of a matrix are the same multiple of its row and
 column sums. -/

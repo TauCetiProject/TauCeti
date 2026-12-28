@@ -80,13 +80,16 @@ section PSeries
 variable {F}
 
 /-- **The inductive step.** If `[p]_F = 0` and the additivity defect of `g` vanishes below degree
-`n ≥ 2`, subtracting a suitable multiple `c Xⁿ` makes it vanish below degree `n + 1`, and `c = 0`
+`n`, subtracting a suitable multiple `c Xⁿ` makes it vanish below degree `n + 1`, and `c = 0`
 when `n` is a power of `p`. -/
 private theorem exists_le_order_homDefect_𝔾ₐ_sub_smul_X_pow [F.IsComm] {p : ℕ} (hp : p.Prime)
-    (hF : F.nsmulSeries p = 0) {n : ℕ} (hn₂ : 2 ≤ n) {g : PowerSeries R}
+    (hF : F.nsmulSeries p = 0) {n : ℕ} {g : PowerSeries R}
     (hg : PowerSeries.constantCoeff g = 0) (hn : n ≤ (F.homDefect 𝔾ₐ g).order) :
     ∃ c : R, ((n + 1 : ℕ) : ℕ∞) ≤ (F.homDefect 𝔾ₐ (g - c • PowerSeries.X ^ n)).order ∧
       ∀ k, n = p ^ k → c = 0 := by
+  obtain hn₂ | hn₂ := lt_or_ge n 2
+  · exact ⟨0, by simpa using (Nat.cast_le.mpr hn₂).trans (F.two_le_order_homDefect 𝔾ₐ hg),
+      fun _ _ ↦ rfl⟩
   have hpR : (p : R) = 0 := F.natCast_eq_zero_of_nsmulSeries_eq_zero hF
   by_cases hpow : ∃ k, n = p ^ k
   · obtain ⟨k, rfl⟩ := hpow
@@ -100,7 +103,7 @@ private theorem exists_le_order_homDefect_𝔾ₐ_sub_smul_X_pow [F.IsComm] {p :
     rw [zero_smul, sub_zero]
     exact succ_le_order_of_homogeneousComponent_eq_zero hn h0
   · -- `d_n` is prime to `p`, hence a unit in `R`
-    obtain ⟨c, hc⟩ := exists_succ_le_order_homDefect_sub_smul_X_pow (G := 𝔾ₐ) hn₂
+    obtain ⟨c, hc⟩ := exists_succ_le_order_homDefect_sub_smul_X_pow (G := 𝔾ₐ)
       (TauCeti.isUnit_lazardGcd hp hpR (by omega) hpow) hg hn
     exact ⟨c, hc, fun k hk ↦ (hpow ⟨k, hk⟩).elim⟩
 
@@ -118,25 +121,20 @@ private noncomputable def approx (c : ℕ → PowerSeries R → R) : ℕ → Pow
 private theorem exists_logarithm [F.IsComm] {p : ℕ} (hp : p.Prime) (hF : F.nsmulSeries p = 0) :
     ∃ g : PowerSeries R, PowerSeries.constantCoeff g = 0 ∧ PowerSeries.coeff 1 g = 1 ∧
       (∀ k, 0 < k → PowerSeries.coeff (p ^ k) g = 0) ∧ F.homDefect 𝔾ₐ g = 0 := by
-  choose! c hc using fun (n : ℕ) (g : PowerSeries R) (hn₂ : 2 ≤ n)
+  choose! c hc using fun (n : ℕ) (g : PowerSeries R)
     (hg : PowerSeries.constantCoeff g = 0) (hn : (n : ℕ∞) ≤ (F.homDefect 𝔾ₐ g).order) ↦
-    exists_le_order_homDefect_𝔾ₐ_sub_smul_X_pow hp hF hn₂ hg hn
+    exists_le_order_homDefect_𝔾ₐ_sub_smul_X_pow hp hF hg hn
   -- `approx c n` is normalised and additive along `F` below degree `n + 2`
   have key (n : ℕ) : PowerSeries.constantCoeff (approx c n) = 0 ∧
       ((n + 2 : ℕ) : ℕ∞) ≤ (F.homDefect 𝔾ₐ (approx c n)).order ∧
       ∀ k, 0 < k → PowerSeries.coeff (p ^ k) (approx c n) = 0 := by
     induction n with
     | zero =>
-      have hF' := PowerSeries.HasSubst.of_constantCoeff_zero F.zero_constantCoeff
-      refine ⟨PowerSeries.constantCoeff_X, ?_, fun k hk ↦ ?_⟩
-      · rw [approx, F.homDefect_𝔾ₐ, PowerSeries.subst_X hF',
-          PowerSeries.subst_X (PowerSeries.HasSubst.X _),
-          PowerSeries.subst_X (PowerSeries.HasSubst.X _), sub_sub]
-        exact two_le_order_sub_X_add_X F.zero_constantCoeff F.lin_coeff_X F.lin_coeff_Y
-      · simp [approx, PowerSeries.coeff_X, hp.ne_one, hk.ne']
+      refine ⟨PowerSeries.constantCoeff_X, F.two_le_order_homDefect_X 𝔾ₐ, fun k hk ↦ ?_⟩
+      simp [approx, PowerSeries.coeff_X, hp.ne_one, hk.ne']
     | succ n ih =>
       obtain ⟨h₀, hord, hpow⟩ := ih
-      obtain ⟨hord', hc₀⟩ := hc (n + 2) (approx c n) (by omega) h₀ hord
+      obtain ⟨hord', hc₀⟩ := hc (n + 2) (approx c n) h₀ hord
       refine ⟨by simp [approx, h₀], hord', fun k hk ↦ ?_⟩
       rw [approx, map_sub, hpow k hk, PowerSeries.coeff_smul, PowerSeries.coeff_X_pow]
       split_ifs with h

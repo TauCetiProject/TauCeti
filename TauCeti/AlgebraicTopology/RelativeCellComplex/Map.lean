@@ -47,15 +47,15 @@ namespace HomotopicalAlgebra
 
 namespace RelativeCellComplex
 
-private lemma eq_eqToHom_comp {C : Type*} [Category* C] {X Y : C} (f : X ⟶ Y) (h : X = X) :
-    f = eqToHom h ≫ f := by
-  simp
-
 variable {C : Type u} [Category.{v} C] {D : Type u'} [Category.{v'} D]
   {J : Type w'} [LinearOrder J] [OrderBot J] [SuccOrder J] [WellFoundedLT J]
   {α : J → Type t} {A B : (j : J) → α j → C}
   {basicCell : (j : J) → (i : α j) → A j i ⟶ B j i}
   {X Y : C} {f : X ⟶ Y} (c : RelativeCellComplex.{w} basicCell f)
+
+/- Several proofs below close a goal `f = eqToHom h ≫ f`, where `h : X = X` once the definitions
+are unfolded, by `(Category.id_comp _).symm`: `eqToHom` of a proof of `X = X` is `𝟙 X` by
+definition. -/
 
 section Map
 
@@ -88,7 +88,7 @@ lemma map_incl_app (j : J) :
     (c.map F).incl.app j =
       eqToHom (congrArg (fun G ↦ G.obj j) (c.map_F F)) ≫ F.map (c.incl.app j) :=
   -- `(c.map F).F` reduces definitionally to `c.F ⋙ F` via `@[expose]` on `map`.
-  (c.map_incl_app_direct F j).trans (eq_eqToHom_comp _ _)
+  (c.map_incl_app_direct F j).trans (Category.id_comp _).symm
 
 /-- The initial stage isomorphism of `c.map F` is `F.mapIso c.isoBot`, aligned along
 `c.map_F F`. -/
@@ -97,7 +97,7 @@ lemma map_isoBot :
     (c.map F).isoBot =
       eqToIso (congrArg (fun G ↦ G.obj ⊥) (c.map_F F)) ≪≫ F.mapIso c.isoBot :=
   -- `(c.map F).isoBot.hom` and `(c.map F).F.obj ⊥` reduce definitionally via `@[expose]` on `map`.
-  Iso.ext (eq_eqToHom_comp _ rfl)
+  Iso.ext (Category.id_comp _).symm
 
 /-- The attachment indices at step `j` of `c.map F` identify with those of `c`. -/
 def mapAttachCellsEquiv (j : J) (hj : ¬IsMax j) :
@@ -192,7 +192,7 @@ lemma ofArrowIso_incl_app (j : J) :
     (c.ofArrowIso e).incl.app j =
       eqToHom (congrArg (fun G ↦ G.obj j) (c.ofArrowIso_F e)) ≫ c.incl.app j ≫ e.hom.right :=
   -- `(c.ofArrowIso e).F` and `.incl` reduce definitionally via `@[expose]` on `ofArrowIso`.
-  eq_eqToHom_comp _ _
+  (Category.id_comp _).symm
 
 /-- The initial stage isomorphism of `c.ofArrowIso e` is `c.isoBot ≪≫ Arrow.leftFunc.mapIso e`,
 aligned along `c.ofArrowIso_F e`. -/
@@ -202,7 +202,7 @@ lemma ofArrowIso_isoBot :
       eqToIso (congrArg (fun G ↦ G.obj ⊥) (c.ofArrowIso_F e)) ≪≫
         c.isoBot ≪≫ Arrow.leftFunc.mapIso e :=
   -- `(c.ofArrowIso e).isoBot.hom` and `.F.obj ⊥` reduce definitionally via `ofArrowIso`.
-  Iso.ext (eq_eqToHom_comp _ rfl)
+  Iso.ext (Category.id_comp _).symm
 
 /-- The attachment indices at step `j` of `c.ofArrowIso e` identify with those of `c`. -/
 def ofArrowIsoAttachCellsEquiv (j : J) (hj : ¬IsMax j) :
@@ -269,7 +269,7 @@ lemma ofArrowIso_cells_ι (γ : (c.ofArrowIso e).Cells) :
     have h : (⟨j, hj, k⟩ : (c.ofArrowIso e).Cells).ι =
         (c.ofArrowIsoCellsEquiv e ⟨j, hj, k⟩).ι ≫ e.hom.right :=
       (Category.assoc ((c.attachCells j hj).cell k) (c.incl.app (Order.succ j)) e.hom.right).symm
-    exact h.trans (eq_eqToHom_comp _ _)
+    exact h.trans (Category.id_comp _).symm
 
 end OfArrowIso
 
@@ -300,7 +300,7 @@ lemma reindexCellTypes_incl_app (j : J) :
       eqToHom (congrArg (fun G ↦ G.obj j) (c.reindexCellTypes_F basicCell' a ha)) ≫
         c.incl.app j :=
   -- `(c.reindexCellTypes basicCell' a ha).F` and `.incl` reduce definitionally to `c.F` & `c.incl`.
-  eq_eqToHom_comp _ _
+  (Category.id_comp _).symm
 
 /-- The initial stage isomorphism of `c.reindexCellTypes basicCell' a ha` is `c.isoBot`, aligned
 along `c.reindexCellTypes_F`. -/
@@ -310,7 +310,7 @@ lemma reindexCellTypes_isoBot :
       eqToIso (congrArg (fun G ↦ G.obj ⊥) (c.reindexCellTypes_F basicCell' a ha)) ≪≫
         c.isoBot :=
   -- `(c.reindexCellTypes basicCell' a ha).isoBot` and `.F.obj ⊥` reduce definitionally.
-  Iso.ext (eq_eqToHom_comp _ rfl)
+  Iso.ext (Category.id_comp _).symm
 
 /-- The attachment indices at step `j` of `c.reindexCellTypes basicCell' a ha` identify with those
 of `c`. -/
@@ -403,7 +403,7 @@ lemma reindexCellTypes_cells_ι (γ : (c.reindexCellTypes basicCell' a ha).Cells
       (congrArg (· ≫ c.incl.app (Order.succ j))
         (c.reindexCellTypes_attachCells_cell basicCell' a ha j hj k)).trans
         (Category.assoc _ _ _)
-    exact h.trans (eq_eqToHom_comp _ _)
+    exact h.trans (Category.id_comp _).symm
 
 end ReindexCellTypes
 

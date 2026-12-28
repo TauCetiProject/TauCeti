@@ -52,6 +52,13 @@ theorem orbitRelQuotientPeriodLoop_apply (b : E) (l : L) (t : I) :
       Quotient.mk (AddAction.orbitRel L E) (Path.segment b (b + (l : E)) t) :=
   (rfl)
 
+/-- At base point zero the period loop projects the scalar multiples of the period. -/
+theorem orbitRelQuotientPeriodLoop_zero_apply (l : L) (t : I) :
+    L.orbitRelQuotientPeriodLoop 0 l t =
+      Quotient.mk (AddAction.orbitRel L E) ((t : ℝ) • (l : E)) := by
+  simp only [orbitRelQuotientPeriodLoop_apply, zero_add, Path.segment_apply,
+    AffineMap.lineMap_apply_module, smul_zero]
+
 end Segment
 
 variable [IsTopologicalAddGroup E] [SimplyConnectedSpace E] [DiscreteTopology L]

@@ -127,8 +127,7 @@ theorem integralTopForm_smul_cutoffCurrent_eq_two_pi_mul_degree
     (hbW : g '' closedBall 0 b ⊆ W) (he₁ : ∀ y ∈ W, ‖e y‖ = 1)
     (d : C(Circle, Circle))
     (hd : ∀ (ζ : Circle) (y : M), y = g (Complex.orthonormalBasisOneI.repr (r * ζ)) →
-      (d ζ : ℂ) = inner ℝ (e y) (‖α y‖⁻¹ • α y) +
-        inner ℝ (J y (e y)) (‖α y‖⁻¹ • α y) * Complex.I) :
+      (d ζ : ℂ) = frameCoord (J y) (e y) (‖α y‖⁻¹ • α y)) :
     integralTopForm o (fun x ↦ ψ x • cov.cutoffCurrent J χ α x) =
       2 * π * Circle.degree d.toBasedLoop := by
   obtain ⟨θ, hθ⟩ := cov.exists_smoothForm_eq_phaseForm J e hL.contMDiff he
@@ -222,8 +221,7 @@ theorem integralTopForm_smul_cutoffCurrent_eq_zero_of_forall_ne_zero
     rintro ζ y rfl
     have hyW : g (Complex.orthonormalBasisOneI.repr (r * ζ)) ∈ W := haK _ ⟨_, by
       simp [abs_of_pos hr, hrb], rfl⟩
-    rw [← hu _ hyW, real_inner_self_eq_norm_sq, hu₁ _ hyW,
-      TauCeti.inner_apply_self_eq_zero_of_skew (hL.inner_apply_left _)]
+    rw [← hu _ hyW, frameCoord_self (hL.inner_apply_left _), hu₁ _ hyW]
     simp
 
 /-- **A disc of nonzero charge contains a zero.** Under the hypotheses of

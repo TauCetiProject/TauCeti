@@ -37,12 +37,12 @@ of compactified one-dimensional moduli spaces:
   index-two trajectories at a broken trajectory
   (see `TauCeti.Geometry.Manifold.Morse.Boundary.Gluing`), whose boundary points
   therefore come in pairs (`TauCeti.even_ncard_of_forall_exists_homeomorph_Ico`).
-* **Morse–Smale pairs.** For `Z` the stable manifold of a critical point of a second
-  pseudo-gradient, the chart is the boundary chart at a configuration breaking at the source of the
-  one-dimensional intersections of a Morse–Smale pair, the moduli spaces of continuation maps
-  (`IsMorseSmalePair.exists_homeomorph_Ico_of_source` and, by reversing both fields,
-  `IsMorseSmalePair.exists_homeomorph_Ico_of_target` in
-  `TauCeti.Geometry.Manifold.Morse.Gluing.Pair`). There `y` may be the critical point at which
+* **Morse–Smale maps.** For `Z` the graph of a map `φ` and the product field `(X₀, -X₁)`, the
+  chart is the boundary chart at a configuration broken once of the one-dimensional intersections
+  along a Morse–Smale map, the moduli spaces of continuation maps
+  (`IsMorseSmaleMap.exists_homeomorph_Ico_of_source` and
+  `IsMorseSmaleMap.exists_homeomorph_Ico_of_target` in
+  `TauCeti.Geometry.Manifold.Morse.Gluing.Map`). There `y` may be the critical point at which
   the configuration breaks, as for the identity continuation `X₀ = X₁`, where every broken
   configuration is of this kind.
 

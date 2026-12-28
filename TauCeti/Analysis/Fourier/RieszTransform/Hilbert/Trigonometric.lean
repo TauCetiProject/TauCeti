@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Truncation
 import Mathlib.MeasureTheory.Measure.Haar.Unique
-import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.AnnularLimits
+import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Annular.Limits
 import TauCeti.Basic.Real.Sign
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 

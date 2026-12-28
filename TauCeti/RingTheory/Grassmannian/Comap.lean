@@ -64,7 +64,7 @@ noncomputable def descend (N : G(k, M; R)) (f : M →ₗ[R] P) (hf : Function.Su
     (hN : LinearMap.ker f ≤ N.toSubmodule) : G(k, P; R) :=
   ofSurjective (f.liftOfSurjective hf
     ⟨N.toSubmodule.mkQ, (Submodule.ker_mkQ N.toSubmodule).symm ▸ hN⟩)
-    (f.liftOfSurjective_surjective hf _ _ N.toSubmodule.mkQ_surjective) N.rankAtStalk_eq
+    ((f.liftOfSurjective_surjective_iff hf _ _).mpr N.toSubmodule.mkQ_surjective) N.rankAtStalk_eq
 
 /-- Pulling back a descended quotient recovers the original kernel. -/
 @[simp]

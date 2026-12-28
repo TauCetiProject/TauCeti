@@ -176,6 +176,26 @@ lemma smallSingularSubcomplexMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) (r : ι → κ
   ext n σ
   rfl
 
+/-- A singular cochain vanishing on every member of a family vanishes on all chains
+subordinate to that family. No covering or openness hypothesis is needed. -/
+lemma chainComplexMap_smallSingularSubcomplex_ι_f_comp_eq_zero {C : Type u} [Category.{v} C]
+    [Preadditive C] [HasCoproducts.{w} C] {T M : C} {n : ℕ}
+    (φ : ((toSSet.obj X).chainComplex T).X n ⟶ M)
+    (hφ : ∀ i, (SSet.chainComplexMap
+      (toSSet.map (ofHom (ContinuousMap.subtypeVal (U i)))) T).f n ≫ φ = 0) :
+    (SSet.chainComplexMap (X.smallSingularSubcomplex U).ι T).f n ≫ φ = 0 := by
+  refine SSet.chainComplex_hom_ext fun σ ↦ ?_
+  obtain ⟨i, hi⟩ := (mem_smallSingularSubcomplex_iff X U σ.val).1 σ.property
+  -- `σ` is the image of a singular simplex of `U i`
+  obtain ⟨τ, hτ⟩ := (mem_range_toSSet_subtypeVal_iff (U i) _ σ.val).2 hi
+  have h : (toSSet.obj (of (U i))).ιChainComplex (R := T) τ ≫
+      (SSet.chainComplexMap (toSSet.map (ofHom (ContinuousMap.subtypeVal (U i))))
+        T).f n ≫ φ = 0 := by
+    rw [hφ, comp_zero]
+  rw [SSet.ι_chainComplexMap_f_assoc, hτ] at h
+  simp only [comp_zero, SSet.ι_chainComplexMap_f_assoc]
+  exact h
+
 /-- A chain map out of the singular chains of `X` vanishes on the chains of the singular simplices
 lying in some member of the family `U` as soon as it vanishes on the singular chains of each
 member. -/
@@ -186,18 +206,9 @@ lemma chainComplexMap_smallSingularSubcomplex_ι_comp_eq_zero {C : Type u} [Cate
       (toSSet.map (ofHom (ContinuousMap.subtypeVal (U i)))) T ≫ F = 0) :
     SSet.chainComplexMap (X.smallSingularSubcomplex U).ι T ≫ F = 0 := by
   ext n : 1
-  refine SSet.chainComplex_hom_ext fun σ ↦ ?_
-  obtain ⟨i, hi⟩ := (mem_smallSingularSubcomplex_iff X U σ.val).1 σ.property
-  -- `σ` is the image of a singular simplex of `U i`
-  obtain ⟨τ, hτ⟩ := (mem_range_toSSet_subtypeVal_iff (U i) _ σ.val).2 hi
-  have h : (toSSet.obj (of (U i))).ιChainComplex (R := T) τ ≫
-      (SSet.chainComplexMap (toSSet.map (ofHom (ContinuousMap.subtypeVal (U i))))
-        T).f n ≫ F.f n = 0 := by
-    rw [← HomologicalComplex.comp_f, hF, HomologicalComplex.zero_f, comp_zero]
-  rw [SSet.ι_chainComplexMap_f_assoc, hτ] at h
-  simp only [HomologicalComplex.comp_f, HomologicalComplex.zero_f, comp_zero,
-    SSet.ι_chainComplexMap_f_assoc]
-  exact h
+  rw [HomologicalComplex.comp_f, HomologicalComplex.zero_f]
+  exact chainComplexMap_smallSingularSubcomplex_ι_f_comp_eq_zero U (F.f n) fun i ↦ by
+    rw [← HomologicalComplex.comp_f, hF, HomologicalComplex.zero_f]
 
 end TopCat
 

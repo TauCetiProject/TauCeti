@@ -160,12 +160,12 @@ def kerCoeffWeilPairing : (ofIsogeny φ).KerCoeff →+ (ofIsogeny φ.dual).KerCo
   · refine AddMonoidHom.ext fun Q ↦ ?_
     obtain ⟨R, rfl⟩ : ∃ R, ψ R = Q := φ.torsionCoeffToDualKerCoeff_surjective Q
     simp only [lift, AddMonoidHom.liftOfSurjective, AddMonoidHom.liftOfRightInverse_comp_apply,
-      map_zero, AddMonoidHom.zero_apply]
+      map_zero, zero_apply]
   · intro P P'
     refine AddMonoidHom.ext fun Q ↦ ?_
     obtain ⟨R, rfl⟩ : ∃ R, ψ R = Q := φ.torsionCoeffToDualKerCoeff_surjective Q
     simp only [lift, AddMonoidHom.liftOfSurjective, AddMonoidHom.liftOfRightInverse_comp_apply,
-      _root_.map_add, AddMonoidHom.add_apply]
+      _root_.map_add, add_apply]
 
 /-- **The characteristic formula of the isogeny Weil pairing**: `e_φ(P, φ R) = e_n(P, R)` for
 `P ∈ E₁(Kˢ)[φ]` and `R ∈ E₁(Kˢ)[n]`, `n = deg φ`. -/
@@ -246,7 +246,7 @@ theorem kerCoeffWeilPairing_nondegenerate_left {P : (ofIsogeny φ).KerCoeff}
 /-- The isogeny Weil pairing, curried, is injective. -/
 private theorem kerCoeffWeilPairing_injective : Function.Injective (φ.kerCoeffWeilPairing hn) :=
   (injective_iff_map_eq_zero _).2 fun _ hP ↦
-    φ.kerCoeffWeilPairing_nondegenerate_left hn fun Q ↦ by rw [hP, AddMonoidHom.zero_apply]
+    φ.kerCoeffWeilPairing_nondegenerate_left hn fun Q ↦ by rw [hP, zero_apply]
 
 include hn in
 /-- `E₁(Kˢ)[φ]` is at most as large as `E₂(Kˢ)[φ̂]`: it embeds into the characters of

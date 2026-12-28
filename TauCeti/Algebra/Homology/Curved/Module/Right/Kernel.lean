@@ -8,12 +8,15 @@ module
 public import TauCeti.Algebra.Homology.Curved.Module.Right.Graded.Basic
 public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
 
+import TauCeti.Algebra.Homology.Curved.Module.Right.Submodule
+
 /-!
 # Kernels of closed maps of curved right modules
 
-The kernel of a closed map has the inherited grading and the restricted differential. The
-closedness of the map makes its kernel stable under the differential; the Leibniz and curvature
-laws restrict to this submodule. Its inclusion is a kernel in the existing closed category.
+The kernel of a closed map is a homogeneous submodule of its source, and it is stable under the
+differential because the map is closed. So it is a curved module with the inherited grading and the
+restricted differential, as a case of `TauCeti.CurvedDGRightModuleCat.ofSubmodule`. Its inclusion is
+a kernel in the existing closed category.
 
 `kernelEquiv` identifies the carrier of `kernelObj` with the kernel submodule and provides its
 inherited right action. The grading and differential equations characterize this curved
@@ -45,94 +48,42 @@ variable {R A : Type u} [CommRing R] [Ring A] [Algebra R A]
   (f : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M ⟶
     ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) N)
 
-/-- The differential restricted to the kernel of a closed map. -/
-noncomputable def kernelDifferential : LinearMap.ker (closedHom f) →ₗ[R]
-    LinearMap.ker (closedHom f) :=
-  LinearMap.codRestrict ((LinearMap.ker (closedHom f)).restrictScalars R)
-    (M.differential.comp ((LinearMap.ker (closedHom f)).subtype.restrictScalars R))
-    (fun x ↦ by
-      simp only [Submodule.restrictScalars_mem, LinearMap.mem_ker, LinearMap.comp_apply,
-        LinearMap.restrictScalars_apply, Submodule.subtype_apply]
-      rw [← differential_closedHom, x.property, map_zero])
-
-/-- The restricted differential is the source differential on underlying elements. -/
-@[simp]
-theorem coe_kernelDifferential (x : LinearMap.ker (closedHom f)) :
-    (kernelDifferential f x : M) = M.differential x :=
-  (rfl)
-
-/-- The reused graded kernel has exactly the source's homogeneous pieces on its subtype. -/
-private theorem mem_gradedKernel_piece_iff {p : ℤ} {x : LinearMap.ker (closedHom f)} :
-    x ∈ (GradedModuleCat.kernelObj ((forgetDifferential (h := h)).map f)).grading.piece p ↔
-      (x : M) ∈ M.grading p := by
-  simp only [GradedModuleCat.kernelObj, InternalGrading.mem_ker_piece]
-  -- The element is typed through the kernel subtype of the forgetful object. Rewriting
-  -- that object equality would change its dependent element type; align this foreign
-  -- carrier once in the helper, then use the public grading equation.
-  change (x : M) ∈ (toGradedModuleCat M).grading.piece p ↔ (x : M) ∈ M.grading p
-  rw [toGradedModuleCat_piece]
-
-/-- The curved module carried by the kernel of a closed map. -/
-noncomputable def kernelObj : CurvedDGRightModuleCat.{u, u, u} h := by
-  let K := GradedModuleCat.kernelObj ((forgetDifferential (h := h)).map f)
-  letI : DirectSum.Decomposition K.grading.piece := inferInstance
-  letI : SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece K.grading.piece :=
-    K.gradedSMul
-  refine
-    { carrier := LinearMap.ker (closedHom f)
-      grading := K.grading.piece
-      differential := kernelDifferential f
-      isCurvedDGRightModule := ?_ }
-  refine ⟨?_, ?_, ?_⟩
-  · apply LinearMap.isHomogeneous_def.mpr
-    intro p x hx
-    apply (mem_gradedKernel_piece_iff f).mpr
-    simpa only [coe_kernelDifferential] using
-      M.isCurvedDGRightModule.isHomogeneous.map_mem ((mem_gradedKernel_piece_iff f).mp hx)
-  · intro p x hx a
-    apply Subtype.ext
-    simpa only [coe_kernelDifferential, Units.smul_def, Submodule.coe_smul,
-      Submodule.coe_smul_of_tower, Submodule.coe_add] using
-      M.isCurvedDGRightModule.leibniz ((mem_gradedKernel_piece_iff f).mp hx) a
-  · intro x
-    apply Subtype.ext
-    simpa only [coe_kernelDifferential, Submodule.coe_smul] using
-      M.isCurvedDGRightModule.sq_eq x.val
+/-- The curved module carried by the kernel of a closed map, a homogeneous submodule of the source
+which is stable under the differential. -/
+noncomputable def kernelObj : CurvedDGRightModuleCat.{u, u, u} h :=
+  ofSubmodule (LinearMap.ker (closedHom f))
+    (fun p x hx ↦ by rw [LinearMap.mem_ker] at hx ⊢; simp [hx])
+    (fun x hx ↦ by rw [LinearMap.mem_ker] at hx ⊢; rw [← differential_closedHom, hx, map_zero])
 
 /-- The kernel carrier is the kernel submodule. Its linearity characterizes the inherited
 right action; consumers use this equivalence rather than unfolding `kernelObj`. -/
 noncomputable def kernelEquiv : kernelObj f ≃ₗ[Aᵐᵒᵖ] LinearMap.ker (closedHom f) :=
-  LinearEquiv.refl Aᵐᵒᵖ (LinearMap.ker (closedHom f))
+  ofSubmoduleEquiv _ _ _
 
-/-- The kernel's differential corresponds to the restricted source differential. -/
+/-- The kernel's differential is the source differential on underlying elements. -/
 @[simp]
-theorem kernelEquiv_differential (x : kernelObj f) :
-    kernelEquiv f ((kernelObj f).differential x) = kernelDifferential f (kernelEquiv f x) :=
-  (rfl)
+theorem coe_kernelEquiv_differential (x : kernelObj f) :
+    (kernelEquiv f ((kernelObj f).differential x) : M) = M.differential (kernelEquiv f x) :=
+  coe_ofSubmoduleEquiv_differential _ _ _ x
 
 /-- Homogeneity in the curved kernel is homogeneity in the source under its carrier comparison. -/
 @[simp]
 theorem mem_kernelObj_grading_iff {p : ℤ} {x : kernelObj f} :
     x ∈ (kernelObj f).grading p ↔ (kernelEquiv f x : M) ∈ M.grading p :=
-  mem_gradedKernel_piece_iff f
+  mem_ofSubmodule_grading_iff _ _ _
 
 /-- The inclusion of the curved kernel is a closed map. -/
 noncomputable def kernelι :
     ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (kernelObj f) ⟶
       ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M :=
-  closedHomOf ((LinearMap.ker (closedHom f)).subtype.comp (kernelEquiv f).toLinearMap)
-    (fun _ _ hx ↦ (mem_kernelObj_grading_iff f).mp hx)
-    (fun x ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply,
-        kernelEquiv_differential, coe_kernelDifferential])
+  ofSubmoduleι _ _
 
 /-- The underlying kernel inclusion is its carrier comparison followed by subtype inclusion. -/
 @[simp]
 theorem hom_kernelι :
     closedHom (kernelι f) =
-      (LinearMap.ker (closedHom f)).subtype.comp (kernelEquiv f).toLinearMap := by
-  dsimp only [kernelι]
-  exact closedHom_closedHomOf _ _ _
+      (LinearMap.ker (closedHom f)).subtype.comp (kernelEquiv f).toLinearMap :=
+  LinearMap.ext (closedHom_ofSubmoduleι_apply _ _)
 
 /-- The kernel inclusion sends an element of the kernel submodule to itself. -/
 theorem closedHom_kernelι_kernelEquiv_symm (x : LinearMap.ker (closedHom f)) :
@@ -141,9 +92,8 @@ theorem closedHom_kernelι_kernelEquiv_symm (x : LinearMap.ker (closedHom f)) :
     LinearEquiv.apply_symm_apply, Submodule.subtype_apply]
 
 /-- The underlying kernel inclusion is injective. -/
-theorem closedHom_kernelι_injective : Function.Injective (closedHom (kernelι f)) := by
-  rw [hom_kernelι, LinearMap.coe_comp]
-  exact Subtype.val_injective.comp (kernelEquiv f).injective
+theorem closedHom_kernelι_injective : Function.Injective (closedHom (kernelι f)) :=
+  closedHom_ofSubmoduleι_injective _ _
 
 /-- The kernel inclusion followed by the original map is zero. -/
 @[reassoc (attr := simp)]
@@ -188,8 +138,8 @@ noncomputable def kernelIsLimit : IsLimit (kernelCone f) :=
       (fun x ↦ by
         apply (kernelEquiv f).injective
         apply Subtype.ext
-        simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, kernelEquiv_differential,
-          LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply, coe_kernelDifferential]
+        simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_kernelEquiv_differential,
+          LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply]
           using differential_closedHom g x))
     (fun g hg ↦ by
       apply closedHom_ext
@@ -269,12 +219,13 @@ noncomputable def forgetDifferentialKernelIso :
         (ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (kernelObj f)) ≅
       GradedModuleCat.kernelObj ((forgetDifferential (h := h)).map f) :=
   GradedModuleCat.isoMk (kernelEquiv f) fun p x ↦ by
-    -- `isoMk` fixes the element's type in the forgetful object. Its object equality
-    -- cannot rewrite this dependent predicate without a transport; reduce only that
-    -- forgetful grading view, retaining the sealed kernel and its characteristic API.
-    change x ∈ (toGradedModuleCat (kernelObj f)).grading.piece p ↔ _
-    rw [toGradedModuleCat_piece]
-    exact (mem_kernelObj_grading_iff f).trans (mem_gradedKernel_piece_iff f).symm
+    refine Iff.trans ?_ (InternalGrading.mem_ker_piece _ _).symm
+    -- `isoMk` fixes the elements' types in the forgetful objects. Their object equalities
+    -- cannot rewrite these dependent predicates without a transport; reduce only the
+    -- forgetful grading views, retaining the sealed kernel and its characteristic API.
+    change x ∈ (toGradedModuleCat (kernelObj f)).grading.piece p ↔
+      (kernelEquiv f x : M) ∈ (toGradedModuleCat M).grading.piece p
+    rw [toGradedModuleCat_piece, toGradedModuleCat_piece, mem_kernelObj_grading_iff]
 
 /-- The graded comparison is the kernel's characteristic carrier equivalence. -/
 @[simp]

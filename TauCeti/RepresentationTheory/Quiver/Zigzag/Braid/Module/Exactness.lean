@@ -7,19 +7,14 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.BimoduleTensor.Module.Exactness
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Braid.RightProjective
-import Mathlib.RingTheory.TensorProduct.Finite
-import TauCeti.RepresentationTheory.Quiver.Zigzag.Dimension
 
 /-!
 # Exactness of the fixed-term zigzag bimodule tensor actions
 
-The vertex ideals are cyclic over the zigzag algebra. Its canonical finiteness instance
-and their tensor factorization make the actual vertex bimodule finite over the coefficient
-ring and hence over the algebra on the right. The regular bimodule is finite directly
-through its canonical equivalence with the regular right module. Together with the
-established right projectivity, the general finite-projective graded tensor theorem
-proves homology preservation for the actual vertex bimodule, the regular bimodule,
-and internal shifts of the vertex bimodule.
+The actual vertex bimodule, the regular bimodule and the internal shifts of the vertex
+bimodule are projective as right modules over the zigzag algebra. The general projective
+graded tensor theorem therefore gives homology preservation for each of them; exactness
+needs no finiteness of the bimodule.
 
 This is a fixed-term tensor result. Preservation of quasi-isomorphisms by the totalized
 braid complexes, localization and derived action transfer require further steps.
@@ -40,9 +35,6 @@ variable (k : Type w) [CommRing k] {V : Type u} (G : SimpleGraph V) [Finite V]
 local notation "Z" => AlgCat.carrier (zigzagAlgebra k G)
 local notation "Γ" => zigzagAlgebraInternalGrading k G
 local notation "U" => zigzagGradedBraidBimodule k G
-local notation "e" => fun i : V ↦ zigzagAlgebraBasis k G (Sum.inl i)
-local notation "L" => fun i : V ↦ (Ideal.span {e i} : Ideal Z)
-local notation "R" => fun i : V ↦ (Ideal.span {op (e i)} : Ideal Zᵐᵒᵖ)
 
 attribute [local instance] zigzagAlgebraIntegerGradedAlgebra
 
@@ -51,24 +43,11 @@ private local instance rightModule
     Module Zᵐᵒᵖ M :=
   TauCeti.Algebra.TensorProduct.moduleRight (k := k) (A := Z) (B := Zᵐᵒᵖ) M
 
-private local instance rightTower
-    (M : GradedModuleCat.{max u w} (zigzagEnvelopingGrading k G).piece) :
-    IsScalarTower k Zᵐᵒᵖ M :=
-  TauCeti.Algebra.TensorProduct.moduleRightIsScalarTower (k := k) (A := Z) (B := Zᵐᵒᵖ) M
-
-private theorem vertex_finite_k (i : V) : Module.Finite k (U i) := by
-  let : Module.Finite k (L i) := Module.Finite.trans Z (L i)
-  let : Module.Finite k (R i) := Module.Finite.trans Zᵐᵒᵖ (R i)
-  exact Module.Finite.equiv (zigzagBraidBimoduleRightFactorsEquiv k G i).symm
-
 /-- Tensoring with the actual vertex bimodule preserves homology of graded modules. -/
 theorem preservesHomology_zigzagGradedBraidBimoduleTensor (i : V) :
     ((GradedModuleCat.bimoduleModuleTensor.{max u w, v} Γ Γ).obj
       (U i)).PreservesHomology := by
-  let : Module.Finite k (U i) := vertex_finite_k k G i
   let : Module.Projective Zᵐᵒᵖ (U i) := projective_zigzagGradedBraidBimodule_right k G i
-  let : Module.Finite Zᵐᵒᵖ (U i) :=
-    Module.Finite.of_restrictScalars_finite k Zᵐᵒᵖ (U i)
   exact GradedModuleCat.bimoduleModuleTensor_preservesHomology Γ Γ (U i)
 
 /-- Tensoring with the regular graded zigzag bimodule preserves homology. -/
@@ -77,8 +56,6 @@ theorem preservesHomology_zigzagGradedBimoduleTensor :
       (zigzagGradedBimodule k G)).PreservesHomology := by
   let : Module.Projective Zᵐᵒᵖ (zigzagGradedBimodule k G) :=
     inferInstanceAs (Module.Projective Zᵐᵒᵖ (Bimodule (AlgHom.id k Z)))
-  let : Module.Finite Zᵐᵒᵖ (zigzagGradedBimodule k G) :=
-    Module.Finite.equiv (Bimodule.rightLinearEquiv (AlgHom.id k Z)).symm
   exact GradedModuleCat.bimoduleModuleTensor_preservesHomology.{max u w, v} Γ Γ
     (zigzagGradedBimodule k G)
 
@@ -86,14 +63,9 @@ theorem preservesHomology_zigzagGradedBimoduleTensor :
 theorem preservesHomology_zigzagGradedBraidBimoduleTensor_shift (i : V) (n : ℤ) :
     ((GradedModuleCat.bimoduleModuleTensor.{max u w, v} Γ Γ).obj
       ((GradedModuleCat.shiftFunctor n).obj (U i))).PreservesHomology := by
-  let : Module.Finite k ((GradedModuleCat.shiftFunctor n).obj (U i)) := by
-    simpa only [GradedModuleCat.shiftFunctor_obj] using vertex_finite_k k G i
   let : Module.Projective Zᵐᵒᵖ ((GradedModuleCat.shiftFunctor n).obj (U i)) := by
     simpa only [GradedModuleCat.shiftFunctor_obj] using
       projective_zigzagGradedBraidBimodule_right k G i
-  let : Module.Finite Zᵐᵒᵖ ((GradedModuleCat.shiftFunctor n).obj (U i)) :=
-    Module.Finite.of_restrictScalars_finite k Zᵐᵒᵖ
-      ((GradedModuleCat.shiftFunctor n).obj (U i))
   exact GradedModuleCat.bimoduleModuleTensor_preservesHomology.{max u w, v} Γ Γ
     ((GradedModuleCat.shiftFunctor n).obj (U i))
 

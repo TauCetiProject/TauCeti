@@ -91,10 +91,6 @@ open PlanarMatching
 
 /-! ### Partner functions next to a single arc -/
 
-private theorem pv_nested_one_zero : pv (nested 1) 0 = 1 := pv_nested 1 (by omega)
-
-private theorem pv_nested_one_one : pv (nested 1) 1 = 0 := pv_nested 1 (by omega)
-
 /-- A single arc inserted after the first `a` points of a matching `G` is a nested block of one
 arc inserted there. -/
 private theorem isNestedInsert_insertBlock_nested_one {a b : ℕ} (G : PlanarMatching (a + b)) :
@@ -237,7 +233,7 @@ private theorem appendFn_rotDownFn_insFn_apply {k M : ℕ} (φ ψ : ℕ → ℕ)
       ite_eq_right (by omega)]
   · rw [appendFn_of_lt _ _ (by omega), rotDownFn_of_lt _ (by omega), incN, ite_eq_left rfl]
   · rw [appendFn_of_le_of_lt _ _ le_rfl (by omega), Nat.sub_self,
-      (ins_of_lt (c := 1) (l := M) Nat.one_pos).symm, insFn_ins, pv_nested_one_zero,
+      (ins_of_lt (c := 1) (l := M) Nat.one_pos).symm, insFn_ins, pv_nested 1 (by omega),
       ins_of_le le_rfl]
     omega
   · rw [appendFn_of_le_of_lt _ _ (by omega) (by omega),
@@ -245,7 +241,7 @@ private theorem appendFn_rotDownFn_insFn_apply {k M : ℕ} (φ ψ : ℕ → ℕ)
     omega
   · rw [appendFn_of_le_of_lt _ _ (by omega) (by omega),
       show k + 1 + M + 1 - (k + 1) = ins 1 M 1 by rw [ins_of_le le_rfl]; omega, insFn_ins,
-      pv_nested_one_one, ins_of_lt (by omega)]
+      pv_nested 1 (by omega), ins_of_lt (by omega)]
 
 /-- Joining the last point of an inversely rotated matching to the first point of a single arc
 around a matching `ψ` pulls the strand straight: the result is the inverse rotation of the

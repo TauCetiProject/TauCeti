@@ -20,6 +20,8 @@ condition checked at the points of `K^σ` gives an identity in `k[X_σ]`.
 
 ## Main results
 
+* `MvPolynomial.zeroLocus_radical`: an ideal of `k[X_σ]` and its radical have the same zeros in
+  `K^σ`.
 * `MvPolynomial.zeroLocus_eq_empty_iff`: an ideal of `k[X_σ]` has no zero in `K^σ` exactly when it
   is the unit ideal.
 * `MvPolynomial.span_eq_top_iff_forall_exists_aeval_ne_zero`: a set of polynomials generates the
@@ -131,6 +133,14 @@ theorem _root_.Ideal.exists_mem_zeroLocus_comap_eq_vanishingIdeal {σ K : Type*}
   refine ⟨a, ha, Ideal.ext fun p ↦ ?_⟩
   rw [Ideal.mem_comap, mem_vanishingIdeal_singleton_iff, aeval_eq_eval,
     ← Ideal.Quotient.eq_zero_iff_mem (I := M), heval p, FaithfulSMul.algebraMap_eq_zero_iff]
+
+/-- An ideal of `k[X_σ]` and its radical have the same zeros in `K^σ`: a polynomial with a power
+in the ideal vanishes wherever the ideal does. -/
+@[simp]
+theorem zeroLocus_radical {k K σ : Type*} [Field k] [Field K] [Algebra k K]
+    (I : Ideal (MvPolynomial σ k)) : zeroLocus K I.radical = zeroLocus K I :=
+  (zeroLocus_anti_mono Ideal.le_radical).antisymm fun _ hx _ ⟨n, hn⟩ ↦
+    IsNilpotent.eq_zero ⟨n, by rw [← map_pow]; exact hx _ hn⟩
 
 variable {k K σ : Type*} [Field k] [Field K] [Algebra k K] [IsAlgClosed K] [Finite σ]
 

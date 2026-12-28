@@ -581,7 +581,7 @@ theorem dualityMap0_injective_of_injective (hf : Function.Injective f)
     (h : Function.Injective (dualityMap0 G M' N)) : Function.Injective (dualityMap0 G M N) := by
   refine (injective_iff_map_eq_zero _).2 fun x hx => Subtype.ext (hf ?_)
   have hfx : explicitCoeff0 G M f x = 0 := h <| AddMonoidHom.ext fun b => by
-    rw [dualityMap0_explicitCoeff0, hx, map_zero, AddMonoidHom.zero_apply, AddMonoidHom.zero_apply]
+    rw [dualityMap0_explicitCoeff0, hx, map_zero, zero_apply, zero_apply]
   simpa using congrArg Subtype.val hfx
 
 end DualityMapNaturality

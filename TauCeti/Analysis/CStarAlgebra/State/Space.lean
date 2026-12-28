@@ -50,7 +50,8 @@ For unital `A`:
   and `TauCeti.mem_stateSpace_iff_norm_eq_one_and_map_one`: a functional is a state exactly when
   `‖φ‖ = φ 1 = 1`, with positivity then automatic.
 * `TauCeti.isCompact_stateSpace`: the state space is weak-* compact, by Banach–Alaoglu.
-* `TauCeti.stateSpace_nonempty`: if `A` is nonzero it has a state, by Hahn–Banach. The state
+* `TauCeti.stateSpace_nonempty`: if `A` is nonzero it has a state, by Hahn–Banach;
+  `TauCeti.exists_positiveLinearMap_map_one` gives it as a positive linear map. The state
   space of `ℂ` is the single functional `z ↦ z`, `TauCeti.stateSpace_complex`.
 * `TauCeti.closure_convexHull_extremePoints_stateSpace`: the state space is the weak-* closed
   convex hull of its extreme points, the pure states, by the Krein–Milman theorem; in particular
@@ -140,7 +141,7 @@ theorem map_eq_zero_of_mem_openSegment_of_mem_stateSpace {ψ₁ ψ₂ : WeakDual
   obtain ⟨s, t, hs, ht, -, rfl⟩ := hφ
   have hsum : (s : ℂ) * ψ₁ x + (t : ℂ) * ψ₂ x = 0 := by simpa [Complex.real_smul] using hφx
   -- Both terms are nonnegative, and their sum vanishes.
-  obtain ⟨e₁, e₂⟩ := (add_eq_zero_iff_of_nonneg
+  obtain ⟨e₁, e₂⟩ := (add_eq_zero_iff_of_nonneg_left
     (mul_nonneg (Complex.zero_le_real.2 hs.le) (map_nonneg_of_mem_stateSpace hψ₁ hx))
     (mul_nonneg (Complex.zero_le_real.2 ht.le) (map_nonneg_of_mem_stateSpace hψ₂ hx))).1 hsum
   exact ⟨(mul_eq_zero.1 e₁).resolve_left (Complex.ofReal_ne_zero.2 hs.ne'),
@@ -459,6 +460,12 @@ theorem stateSpace_nonempty [Nontrivial A] : (stateSpace A).Nonempty := by
   obtain ⟨g, hg, hg1⟩ := exists_dual_vector ℂ (1 : A) (by simp)
   refine ⟨StrongDual.toWeakDual g, mem_stateSpace_iff_norm_eq_one_and_map_one.2 ⟨hg, ?_⟩⟩
   simpa using hg1
+
+/-- A nonzero unital C⋆-algebra has a state, as a positive linear map with value `1` at `1`. -/
+theorem exists_positiveLinearMap_map_one [Nontrivial A] : ∃ ω : A →ₚ[ℂ] ℂ, ω 1 = 1 := by
+  obtain ⟨f, hf⟩ := stateSpace_nonempty (A := A)
+  obtain ⟨ω, -, rfl⟩ := mem_stateSpace_iff_exists_positiveLinearMap.mp hf
+  exact ⟨ω, by simpa using map_one_of_mem_stateSpace hf⟩
 
 /-- **Krein–Milman for states.** For unital `A`, the state space is the weak-* closed convex hull
 of its extreme points, the pure states. -/

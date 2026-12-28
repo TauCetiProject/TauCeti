@@ -308,7 +308,7 @@ theorem continuousOn_sobolevL {α : Type*} [TopologicalSpace α] {s : Set α}
   -- The operator spaces carry the topology of their operator norm; the types are given so that
   -- `Metric.continuousWithinAt_iff'` is read with that metric.
   refine fun a ha ↦ (Metric.continuousWithinAt_iff'
-    (α := SobolevSection A μ p 1 →L[ℝ] zeroOneSobolevSections A μ p 0)).2 fun ε hε ↦ ?_
+    (X := SobolevSection A μ p 1 →L[ℝ] zeroOneSobolevSections A μ p 0)).2 fun ε hε ↦ ?_
   filter_upwards [h a ha (ε / (C + 1)) (by positivity)] with b hb
   refine (dist_eq_norm
     (E := SobolevSection A μ p 1 →L[ℝ] zeroOneSobolevSections A μ p 0) _ _).trans_lt

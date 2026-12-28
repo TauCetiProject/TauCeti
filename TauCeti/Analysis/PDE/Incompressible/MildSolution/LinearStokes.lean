@@ -516,7 +516,7 @@ theorem IsLinearStokesSolution.coe_eq_stokesSemigroup_add_setIntegral_oseenConvo
         (Lp.memLp (F s))).congr_ae (ae_restrict_of_ae (coeFn_oseenConvolutionL le_rfl hτ _).symm))
   have hJ : J ∈ solenoidalLp E 2 (volume : Measure E) :=
     integral_mem_of_isClosed (K := (solenoidalLp E 2 (volume : Measure E)).toSubmodule)
-      (solenoidalLp E 2 (volume : Measure E)).isClosed hO (.of_forall hmem)
+      (solenoidalLp E 2 (volume : Measure E)).isClosed (.of_forall hmem)
   set x : (solenoidalLp E 2 (volume : Measure E)).toSubmodule := w t - M - ⟨J, hJ⟩
   have key := h.inner_eq_stokesSemigroup_add_setIntegral_oseenConvolutionL hν hf hF hw hae ht x
   have hJx : ∫ s in Ioc a t, ⟪oseenConvolutionL le_rfl (ν * (t - s)) (F s),

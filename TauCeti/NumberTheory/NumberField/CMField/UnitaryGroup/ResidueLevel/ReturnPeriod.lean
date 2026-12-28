@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Units
-import TauCeti.NumberTheory.NumberField.CMField.SplitIdele
+import TauCeti.NumberTheory.NumberField.CMField.Split.Idele
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Scalar
 
 /-!

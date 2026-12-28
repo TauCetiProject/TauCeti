@@ -215,16 +215,9 @@ theorem isLocallyClosed (h : IsCAD n 𝒞) {E : Set (Fin n → ℝ)} (hE : E ∈
   | zero =>
     rw [mem_singleton_iff.1 hE]
     exact isClosed_univ.isLocallyClosed
-  | @succ n 𝒟 k θ _ hθ ih =>
+  | succ k θ _ hθ ih =>
     obtain ⟨C, hC, hE⟩ := mem_iUnion₂.1 hE
-    -- The cylinder over the locally closed cell `C` is an embedding with locally closed range.
-    have hrange : IsLocallyClosed (range (cylinder C)) := by
-      rw [range_cylinder]
-      exact (ih hC).preimage (continuous_pi fun i ↦ continuous_apply i.succ)
-    have hcyl := isEmbedding_cylinder (S := C) |>.isInducing
-    rcases mem_stackCells.1 hE with ⟨i, rfl⟩ | ⟨j, rfl⟩
-    · exact (isClosed_sectionSet ((hθ C hC).continuous i)).isLocallyClosed.image hcyl hrange
-    · exact (isOpen_sectorSet (hθ C hC).continuous j).isLocallyClosed.image hcyl hrange
+    exact (ih hC).of_mem_stackCells (hθ C hC).continuous hE
 
 /-- Every cell `E` of a cylindrical algebraic decomposition of `ℝ ^ n` is mapped homeomorphically
 onto an open subset of some `ℝ ^ d` by a coordinate projection `x ↦ x ∘ ι`, with `ι : Fin d → Fin n`
@@ -307,26 +300,7 @@ theorem isEmbedding_tail_of_injOn {𝒞 : Set (Set (Fin (n + 1) → ℝ))}
 theorem isPartition (h : IsCAD n 𝒞) : Setoid.IsPartition 𝒞 := by
   induction h with
   | zero => exact ⟨fun h ↦ empty_ne_univ (mem_singleton_iff.1 h), fun a ↦ ⟨univ, by simp, by simp⟩⟩
-  | @succ n 𝒟 k θ h𝒟 hθ ih =>
-    refine PairwiseDisjoint.isPartition_of_exists_of_ne_empty ?_ (fun y ↦ ?_) fun h₀ ↦ ?_
-    · -- Cells over distinct base cells have disjoint projections.
-      simp only [PairwiseDisjoint, Set.Pairwise, mem_iUnion₂, onFun, id]
-      rintro E ⟨C, hC, hE⟩ E' ⟨C', hC', hE'⟩ hne
-      rcases eq_or_ne C C' with rfl | hCC'
-      · exact pairwiseDisjoint_stackCells (fun x ↦ ((hθ C hC).strictMono x).injective) hE hE'
-          hne
-      · refine Disjoint.of_image (f := Fin.tail) ?_
-        rw [image_tail_of_mem_stackCells (hθ C hC).strictMono hE,
-          image_tail_of_mem_stackCells (hθ C' hC').strictMono hE']
-        exact ih.pairwiseDisjoint hC hC' hCC'
-    · -- A point lies in a cell of the stack over the base cell containing its projection.
-      obtain ⟨C, ⟨hC, hyC⟩, -⟩ := ih.2 (Fin.tail y)
-      have hy : y ∈ ⋃₀ stackCells C (θ C) := by
-        rw [sUnion_stackCells fun x ↦ ((hθ C hC).strictMono x).monotone]
-        exact hyC
-      obtain ⟨E, hE, hyE⟩ := hy
-      exact ⟨E, mem_iUnion₂.2 ⟨C, hC, hE⟩, hyE⟩
-    · exact not_nonempty_empty ((IsCAD.succ k θ h𝒟 hθ).isConnected h₀).nonempty
+  | succ k θ _ hθ ih => exact isPartition_biUnion_stackCells ih fun C hC ↦ (hθ C hC).strictMono
 
 /-- The projections of the cells of a cylindrical algebraic decomposition of `ℝ ^ (n + 1)`,
 forgetting the distinguished coordinate `0`, form a cylindrical algebraic decomposition of

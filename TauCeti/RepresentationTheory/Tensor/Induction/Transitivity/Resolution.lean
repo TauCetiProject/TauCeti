@@ -311,9 +311,8 @@ theorem coeffMap_smoothTensorInducedDiagonalClass_transitivity
             (smoothGradedResolutionResMap (Subgroup.subgroupOfEquivOfLe hVU : V.subgroupOf U →* V)
               (Subgroup.continuous_subgroupOfEquivOfLe hVU) A).hom.hom z)) :
     letI : V.FiniteIndex := Subgroup.finiteIndex_of_finiteIndex_subgroupOf V U
-    TauCeti.ContinuousCohomology.coeffMap
+    (continuousCohomologyFunctor _ _ (Fintype.card (G ⧸ V) * n)).map
         (smoothTensorInducedTransitivityIso hVU s t hU hV A).inv.hom
-        (Fintype.card (G ⧸ V) * n)
         (smoothTensorInducedDiagonalClass V hV (Subgroup.compositeLeftTransversal hVU s t) A hA z hz
           hinv hdz) =
       (TauCeti.ContinuousCohomology.degreeCast _ (by
@@ -331,7 +330,7 @@ theorem coeffMap_smoothTensorInducedDiagonalClass_transitivity
     (isCompact_iff_compactSpace.2 ‹CompactSpace V›).locallyCompactSpace_of_mem_nhds_of_group
       (hV.mem_nhds V.one_mem)
   rw [smoothTensorInducedDiagonalClass_eq, smoothTensorInducedDiagonalClass_eq,
-    TauCeti.ContinuousCohomology.coeffMap_def]
+    continuousCohomologyFunctor_map]
   refine (TopRep.ResolutionContraction.map_gradedCohomologyClass (ContinuousMonoidHom.id G)
     (smoothTensorInducedGradedResolutionContraction V hV (Subgroup.compositeLeftTransversal hVU s t)
       A hA)

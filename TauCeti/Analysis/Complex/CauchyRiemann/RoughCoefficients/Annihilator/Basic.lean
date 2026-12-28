@@ -121,15 +121,15 @@ theorem IsSobolevCRCoefficients.memWkpLoc_one_of_forall_integral_inner_eq_zero {
 
 /-- **Higher regularity of the annihilator of a real Cauchy–Riemann operator with Sobolev
 coefficients.** Let `Ω ⊆ ℂ` be open, `V` a finite-dimensional real inner product space, and
-`(J, DJ, S)` Sobolev coefficients on `Ω` with finite `p > 2` and `J² = -1` almost everywhere on
-`Ω`. If moreover `J ∈ W^{k+1,p}_loc` and `S ∈ W^{k,p}_loc`, then a locally `L^q` field `v` with
-`1/p + 1/q < 1` and `q ≤ p` satisfying `∫ ⟪∂_s φ + J ∂_t φ + S φ, v⟫ = 0` for every test function
-`φ` on `Ω` is in `W^{k+1,q}_loc(Ω)`. For `k = 0` this is the case `r = q` of
+`(J, DJ, S)` Sobolev coefficients on `Ω` with finite `p` and `J² = -1` almost everywhere on `Ω`. If
+moreover `J ∈ W^{k+1,p}_loc` and `S ∈ W^{k,p}_loc`, then a locally `L^q` field `v` with
+`1/p + 1/q < 1` and `q ≤ p`, so that `p > 2`, satisfying `∫ ⟪∂_s φ + J ∂_t φ + S φ, v⟫ = 0` for
+every test function `φ` on `Ω` is in `W^{k+1,q}_loc(Ω)`. For `k = 0` this is the case `r = q` of
 `TauCeti.IsSobolevCRCoefficients.memWkpLoc_one_of_forall_integral_inner_eq_zero`. -/
 theorem IsSobolevCRCoefficients.memWkpLoc_succ_of_forall_integral_inner_eq_zero {V : Type*}
     [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {Ω : Opens ℂ}
     {J S : ℂ → V →L[ℝ] V} {DJ : ℂ → ℂ →L[ℝ] V →L[ℝ] V} {p q : ℝ≥0} {k : ℕ}
-    (hc : IsSobolevCRCoefficients p Ω J DJ S) (hp : 2 < p)
+    (hc : IsSobolevCRCoefficients p Ω J DJ S)
     (hJ2 : ∀ᵐ z ∂volume.restrict Ω, J z * J z = -1) (hpq : (p : ℝ≥0∞)⁻¹ + (q : ℝ≥0∞)⁻¹ < 1)
     (hqp : q ≤ p) (hJ : MemWkpLoc p Ω (k + 1) J) (hS : MemWkpLoc p Ω k S) {v : ℂ → V}
     (hv : MemLpLoc q Ω v)
@@ -142,7 +142,7 @@ theorem IsSobolevCRCoefficients.memWkpLoc_succ_of_forall_integral_inner_eq_zero 
   have hweak := (hc.forall_integral_inner_eq_zero_iff hpq.le (Ω' := Ω') (fun _ ↦ Iff.rfl) hv).1 h
   -- The reflected coefficients `J'` and `S'` are in `W^{k,p}_loc`; `S'` involves `DJ`.
   have hDJ : MemWkpLoc p Ω k DJ := hJ.memWkpLoc_of_hasWeakFDerivOn hc.hasWeakFDerivOn
-  have hW := hweak.memWkpLoc_succ (hc.crReflectedAdjoint hρ) hp
+  have hW := hweak.memWkpLoc_succ (hc.crReflectedAdjoint hρ)
     (ae_crReflectedAdjointCoeff_mul_self_eq_neg_one hρ hJ2) hpq hqp
     (hJ.of_succ.crReflectedAdjointCoeff hρ) (hDJ.crReflectedAdjointZeroth hS hρ)
     memWkpLoc_zero_fun
@@ -181,7 +181,7 @@ theorem memWkpLoc_succ_of_forall_integral_inner_cauchyRiemann_eq_zero {V : Type*
   -- Smooth coefficients are Sobolev coefficients of every finite exponent and every order.
   have hW := (IsSobolevCRCoefficients.of_contDiffOn hJ1 hS.continuousOn P)
     |>.memWkpLoc_succ_of_forall_integral_inner_eq_zero
-      (by exact_mod_cast hP2) hJ2' (ENNReal.inv_add_inv_lt_one_of_two_lt hP2) le_rfl
+      hJ2' (ENNReal.inv_add_inv_lt_one_of_two_lt hP2) le_rfl
       (hJ.memWkpLoc (by exact_mod_cast le_rfl)) (hS.memWkpLoc le_rfl) hvP h
   exact hW.mono_exponent hrP
 

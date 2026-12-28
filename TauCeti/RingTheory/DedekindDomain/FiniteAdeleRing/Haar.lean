@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.BorelSpace
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.MeasureTheory.Measure.Haar.DistribChar.ValuationPair
 import TauCeti.MeasureTheory.Measure.Haar.ResidueClass
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
@@ -37,12 +38,9 @@ multiplication by `a` pushes every additive Haar measure `μ` on `𝔸ᶠ` forwa
 `(N v) ^ (-v(·))`
 (`IsDedekindDomain.HeightOneSpectrum.normalizedAbsoluteValue_adicCompletion_eq_nnnorm`).
 
-The same computation, factor by factor, handles column vectors. An invertible matrix `g` over
-`𝔸ᶠ` lies in `GL_n(𝒪_v)` at almost every place, and at each place it scales the measure of
-image sets in `K_vⁿ` by `|det g_v|_v`
-(`MeasureTheory.distribHaarChar_eq_normalizedAbsoluteValue_det`). So the measure of image sets in
-`(𝔸ᶠ)ⁿ` is multiplied by the module `∏ᶠ v, |(det g)_v|_v` of its determinant
-(`Matrix.GeneralLinearGroup.distribHaarChar_pi_restrictedProduct_eq_finprod`).
+An invertible matrix `g` over `𝔸ᶠ` multiplies the measure of image sets in `(𝔸ᶠ)ⁿ` by the module
+`∏ᶠ v, |(det g)_v|_v` of its determinant, since `Ô` is a compact open valuation pair in `𝔸ᶠ`
+(`Subring.IsValuationPair.distribHaarChar_eq_distribHaarChar_det`).
 
 Two consequences fix the normalization. For a nonzero ideal `N` of `R` with `R ⧸ N` finite, the
 completion `NÔ` of `N` in `Ô` has index `#(R ⧸ N)` in `Ô`, so it has measure `#(R ⧸ N)⁻¹`; for the
@@ -140,6 +138,12 @@ variable (n : Type*) [Fintype n]
 `Ôⁿ` mass one: the product of copies of the Haar measure on `𝔸ᶠ` giving `Ô` mass one. -/
 def finiteVectorMeasure : Measure (n → FiniteAdeleRing R K) :=
   Measure.pi fun _ : n ↦ addHaarMeasure (integralAdelesPositiveCompacts R K)
+
+omit [Countable (HeightOneSpectrum R)] in
+theorem finiteVectorMeasure_def :
+    finiteVectorMeasure R K n =
+      Measure.pi fun _ : n ↦ addHaarMeasure (integralAdelesPositiveCompacts R K) :=
+  (rfl)
 
 /-- `finiteVectorMeasure` is an additive Haar measure. -/
 instance isAddHaarMeasure_finiteVectorMeasure : (finiteVectorMeasure R K n).IsAddHaarMeasure :=
@@ -292,25 +296,9 @@ same factor as multiplication by its determinant on `𝔸ᶠ`, that is, by
 theorem _root_.Matrix.GeneralLinearGroup.distribHaarChar_pi_finiteAdeleRing_eq_distribHaarChar_det
     (g : GL ι (FiniteAdeleRing R K)) :
     distribHaarChar (ι → FiniteAdeleRing R K) g =
-      distribHaarChar (FiniteAdeleRing R K) (Matrix.GeneralLinearGroup.det g) := by
-  -- Compute both sides factorwise; at each place, use the local formula for `GL_n`.
-  rw [distribHaarChar_eq_finprod]
-  refine (g.distribHaarChar_pi_restrictedProduct_eq_finprod
-    (R := fun v : HeightOneSpectrum R ↦ v.adicCompletion K)
-    (O := fun v ↦ v.adicCompletionIntegers K)).trans (finprod_congr fun v ↦ ?_)
-  -- The determinant commutes with the evaluation at `v`, which reads off the coordinate at `v`
-  -- of a finite adele.
-  let f : FiniteAdeleRing R K →+* v.adicCompletion K :=
-    evalRingHom (fun v : HeightOneSpectrum R ↦ v.adicCompletion K)
-      (B := fun v ↦ v.adicCompletionIntegers K) (𝓕 := Filter.cofinite) v
-  have hf (x : FiniteAdeleRing R K) : f x = x v := evalRingHom_apply _ x v
-  have hdet : (Matrix.GeneralLinearGroup.map f g).val.det =
-      (Matrix.GeneralLinearGroup.det g : FiniteAdeleRing R K) v := by
-    simpa only [Units.coe_map, MonoidHom.coe_ofClass, hf,
-      Matrix.GeneralLinearGroup.val_det_apply] using
-        congrArg Units.val (Matrix.GeneralLinearGroup.map_det f g)
-  rw [distribHaarChar_eq_normalizedAbsoluteValue_det]
-  exact congrArg (fun x ↦ (normalizedAbsoluteValue (v.adicCompletion K) x : ℝ≥0)) hdet
+      distribHaarChar (FiniteAdeleRing R K) (Matrix.GeneralLinearGroup.det g) :=
+  (isValuationPair_integralAdeles R K).distribHaarChar_eq_distribHaarChar_det
+    isCompact_integralAdeles (isOpen_integralAdeles R K) g
 
 omit [Countable (HeightOneSpectrum R)] in
 /-- The determinant moduli of a finite adelic matrix have finite multiplicative support, so the

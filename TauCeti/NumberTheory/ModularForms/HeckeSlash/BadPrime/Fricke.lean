@@ -290,7 +290,7 @@ theorem heckeUCuspNat_normalizedFrickeOperatorCusp_heckeUCuspNat [NeZero N] (hp 
     simpa only [coe_frickeOperatorCusp] using (mem_cuspFormCharSpace_iff_nebentypus k χ⁻¹ _).mp
       (frickeOperatorCusp_mem_cuspFormCharSpace k χ hf)
   have hψ : χ⁻¹ u ≠ 1 := by
-    rw [MonoidHom.inv_apply]
+    rw [inv_apply]
     exact inv_ne_one.mpr hχu
   -- the identity on functions
   have hfun := heckeSlashUpperTri_slash_frickeGL_heckeSlashUpperTri hpN hG hu hψ

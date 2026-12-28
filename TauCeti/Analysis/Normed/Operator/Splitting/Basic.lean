@@ -9,6 +9,8 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Restrict
 public import Mathlib.Topology.Algebra.Module.Complement
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.Analysis.Normed.Operator.Basic
+import Mathlib.Analysis.Normed.Operator.NormedSpace
 import Mathlib.Topology.Algebra.Module.Equiv.Prod
 import TauCeti.LinearAlgebra.Dimension.Submodule
 
@@ -49,6 +51,8 @@ underlying inverse is Mathlib's total `ContinuousLinearMap.inverse`.
 * `ContinuousLinearMap.kerSection`: the section `G →L[R] M` of `q` with values in `ker A`.
 * `ContinuousLinearMap.eq_kerSection`: it is the only map with that defining property.
 * `ContinuousLinearMap.range_kerSection`: its range is exactly `ker A`.
+* `ContinuousLinearMap.exists_comp_eq_id_range_eq_ker_norm_le`: between normed spaces, a two-sided
+  inverse of `(D, ℓ)` gives a right inverse of `D` with range `ker ℓ` and no larger norm.
 * `ContinuousLinearMap.kerEquivOfProd`: the resulting isomorphism `G ≃L[R] ↥A.ker`.
 * `ContinuousLinearMap.isInvertible_prod_comm`: invertibility of a pair does not depend on the order
   of its components.
@@ -60,6 +64,8 @@ underlying inverse is Mathlib's total `ContinuousLinearMap.inverse`.
   `ContinuousLinearMap.range_fst_comp_kerSection_coprod`: for a stabilizer meeting the range
   trivially, the first component of the kernel section of the stabilized operator parametrizes the
   kernel of `T`.
+* `ContinuousLinearMap.sub_comp_inl_apply_eq_of_comp_prod_eq_id`: for a pair with only a left
+  inverse `S`, the part of `x` not accounted for by `S (A x, 0)` is `S (0, q x)`.
 * `ContinuousLinearMap.prod_comp_injective`: projections fixing the range and the kernel of an
   operator `T` give an injective pair `(p ∘ T, q)`.
 -/
@@ -183,6 +189,48 @@ codomain of the second component is. -/
 theorem finite_ker_of_isInvertible_prod [Module.Finite R G] (h : (A.prod q).IsInvertible) :
     Module.Finite R A.ker :=
   Module.Finite.equiv (kerEquivOfProd A q h).toLinearEquiv
+
+section Normed
+
+variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-- **The right inverse normalized by a constraint.** If the pair `(D, ℓ)` has a two-sided inverse
+`S` of norm at most `C`, then `D` has a right inverse of norm at most `C` whose range is the kernel
+of `ℓ`: the kernel section `ℓ.kerSection D`, which is `y ↦ S (y, 0)`. -/
+theorem exists_comp_eq_id_range_eq_ker_norm_le {D : E →L[𝕜] F} {ℓ : E →L[𝕜] G}
+    {S : F × G →L[𝕜] E} (hS : (D.prod ℓ).comp S = ContinuousLinearMap.id 𝕜 _)
+    (hS' : S.comp (D.prod ℓ) = ContinuousLinearMap.id 𝕜 _) {C : ℝ} (hC : ‖S‖ ≤ C) :
+    ∃ Q : F →L[𝕜] E, D.comp Q = ContinuousLinearMap.id 𝕜 _ ∧ Q.range = ℓ.ker ∧ ‖Q‖ ≤ C := by
+  have hinv := isInvertible_prod_comm.1 (.of_inverse hS hS')
+  have hSk := eq_kerSection hinv (g := S.comp (.inl 𝕜 F G)) fun y ↦
+    congrArg Prod.swap (DFunLike.congr_fun hS (y, 0))
+  refine ⟨ℓ.kerSection D, ContinuousLinearMap.ext (apply_kerSection_right hinv),
+    range_kerSection hinv, hSk ▸ ?_⟩
+  exact ((opNorm_comp_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _)
+    (norm_inl_le_one 𝕜 F G))).trans hC
+
+end Normed
+
+section LeftInverse
+
+variable {R M F G : Type*} [Semiring R]
+  [AddCommGroup M] [TopologicalSpace M] [Module R M]
+  [AddCommGroup F] [TopologicalSpace F] [Module R F]
+  [AddCommGroup G] [TopologicalSpace G] [Module R G]
+
+/-- A left inverse `S` of the pair `(A, q)` recovers `x` from `A x` and `q x`: the difference
+between `x` and `S (A x, 0)` is `S (0, q x)`. -/
+theorem sub_comp_inl_apply_eq_of_comp_prod_eq_id {A : M →L[R] F} {q : M →L[R] G}
+    {S : F × G →L[R] M} (hS : S.comp (A.prod q) = ContinuousLinearMap.id R M) (x : M) :
+    x - S.comp (inl R F G) (A x) = S (0, q x) := by
+  have h : S (A x, q x) = x := by
+    simpa only [comp_apply, prod_apply, id_apply] using congr($hS x)
+  calc x - S.comp (inl R F G) (A x) = S (A x, q x) - S (A x, 0) := by rw [h, comp_apply, inl_apply]
+    _ = S (0, q x) := by rw [← map_sub, Prod.mk_sub_mk, sub_self, sub_zero]
+
+end LeftInverse
 
 section Projections
 

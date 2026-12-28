@@ -744,12 +744,6 @@ private theorem isSeifertLoop_append_singleton_iff_cons {p : ℕ × ℕ} (hp : p
         levelAt_append_singleton_of_lt_cons x v (by omega)]
       exact hb (k + 1) (by omega) (by omega)
 
-/-- The level of `x` in `x :: v` has a last letter. -/
-private theorem exists_levelAt_cons_last : ∃ m, levelAt (n := n) (x :: v) m = some (x.1 : ℕ) ∧
-    ∀ k, m < k → levelAt (n := n) (x :: v) k ≠ some (x.1 : ℕ) := by
-  obtain ⟨m, -, hm⟩ := exists_last_levelAt (x :: v : BraidWord n) ⟨x, List.mem_cons_self, rfl⟩
-  exact ⟨m, hm⟩
-
 variable {x v}
 
 private theorem lt_length_of_levelAt_cons {m : ℕ}
@@ -999,7 +993,8 @@ private theorem seifertEntry_append_singleton_eq_sum {a b : ℕ × ℕ}
       ∑ d ∈ seifertLoops (n := n) (x :: v), (∑ c ∈ seifertLoops (n := n) (x :: v),
         rotateRow x v a c * seifertEntry (n := n) (x :: v) c d) * rotateRow x v b d := by
   -- the last letter of `x :: v` on the level of `x`
-  obtain ⟨m, hm, hm'⟩ := exists_levelAt_cons_last x v
+  obtain ⟨m, -, hm, hm'⟩ :=
+    exists_last_levelAt (x :: v : BraidWord n) ⟨x, List.mem_cons_self, rfl⟩
   simp_rw [mul_comm _ (rotateRow x v b _)]
   rw [sum_rotateRow_mul hb]
   have hinner := fun d ↦ sum_rotateRow_mul ha (fun c ↦ seifertEntry (n := n) (x :: v) c d)
@@ -1151,7 +1146,8 @@ theorem exists_seifertMatrix_append_singleton :
       IsUnit P.det ∧
         (v ++ [x]).seifertMatrix = (P * seifertMatrix (n := n) (x :: v) * Pᵀ).submatrix ι ι := by
   -- the last letter of `x :: v` on the level of `x`
-  obtain ⟨m, hm, hm'⟩ := exists_levelAt_cons_last x v
+  obtain ⟨m, -, hm, hm'⟩ :=
+    exists_last_levelAt (x :: v : BraidWord n) ⟨x, List.mem_cons_self, rfl⟩
   obtain ⟨κ, hκ, hκ₀⟩ := exists_rotate_map hm hm'
   have hκbij := bijective_of_rotate_map hm hm' κ hκ hκ₀
   set P : Matrix (seifertLoops (n := n) (x :: v)) (seifertLoops (n := n) (x :: v)) ℤ :=

@@ -416,7 +416,7 @@ theorem etaNeg_zero (α : ℝ) : etaNeg α 0 = 1 := by
 theorem isLeast_etaPos (h : 2 ≤ #(orbitFract α N)) :
     IsLeast ((orbitFract α N : Set ℝ) \ {0}) (etaPos α N) := by
   have ht : ((orbitFract α N).erase 0).Nonempty :=
-    card_pos.1 (lt_of_lt_of_le (by omega) pred_card_le_card_erase)
+    card_pos.1 (lt_of_lt_of_le (by omega) card_sub_one_le_card_erase)
   rw [← coe_erase, etaPos, ht.csInf_eq_min']
   exact isLeast_min' _ ht
 

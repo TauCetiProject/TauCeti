@@ -427,7 +427,7 @@ theorem laplacian_newtonianKernel (n : ℕ)
       ‖y‖ ^ (2 - (n : ℝ))) x :=
     contDiffAt_norm_rpow_of_ne _ hx
   rw [hfun, laplacian_smul _ hpow]
-  rw [laplacian_norm_rpow_of_ne (2 - (n : ℝ)) hx]
+  rw [laplacian_norm_rpow]
   simp only [finrank_euclideanSpace, Fintype.card_fin, smul_eq_mul]
   ring
 

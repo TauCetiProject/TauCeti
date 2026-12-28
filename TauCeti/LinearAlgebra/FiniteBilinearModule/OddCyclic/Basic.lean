@@ -198,7 +198,7 @@ theorem isNondegenerate_oddCyclic_iff :
     have hpair : (oddCyclic m hm θ).toFiniteBilinearModule.pairing ((m' : ℤ) : ZMod m) = 0 := by
       refine AddMonoidHom.ext fun y ↦ ?_
       obtain ⟨i, rfl⟩ := ZMod.intCast_surjective (n := m) y
-      -- The zero character evaluates to `0`; `AddMonoidHom.zero_apply` holds by `rfl`.
+      -- The zero character evaluates to `0`; `zero_apply` holds by `rfl`.
       exact hval i
     exact hx (FiniteBilinearModule.IsNondegenerate.injective h (hpair.trans (map_zero _).symm))
   · refine (FiniteBilinearModule.isNondegenerate_iff_injective _).2
@@ -206,7 +206,7 @@ theorem isNondegenerate_oddCyclic_iff :
     obtain ⟨j, rfl⟩ := ZMod.intCast_surjective (n := m) x
     have h : (oddCyclic m hm θ).toFiniteBilinearModule.pairing (j : ZMod m)
         ((1 : ℤ) : ZMod m) = 0 :=
-      -- The zero character evaluates to `0`; `AddMonoidHom.zero_apply` holds by `rfl`.
+      -- The zero character evaluates to `0`; `zero_apply` holds by `rfl`.
       DFunLike.congr_fun hx _
     rw [oddCyclic_pairing_intCast] at h
     -- The vanishing criterion takes an integer numerator and a natural denominator.

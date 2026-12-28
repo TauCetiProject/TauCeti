@@ -42,6 +42,8 @@ imaginary part in `(-π, π]`.
   only if `x` is algebraic.
 * `TauCeti.intCast_mul_two_pi_I_mem_algebraicLogs`: `2πik ∈ 𝓛` for every integer `k`.
 * `TauCeti.conj_mem_algebraicLogs`: `𝓛` is stable under complex conjugation.
+* `TauCeti.sum_ratCast_mul_mem_algebraicLogs`: a rational combination `∑ᵢ qᵢ λᵢ` of elements of
+  `𝓛`, with the coefficients cast to `ℂ`, lies in `𝓛`.
 
 ## References
 
@@ -140,6 +142,12 @@ theorem conj_mem_algebraicLogs {l : ℂ} (hl : l ∈ algebraicLogs) :
 /-- `conj λ ∈ 𝓛` if and only if `λ ∈ 𝓛`. -/
 theorem conj_mem_algebraicLogs_iff {l : ℂ} : conj l ∈ algebraicLogs ↔ l ∈ algebraicLogs :=
   ⟨fun h ↦ by simpa using conj_mem_algebraicLogs h, conj_mem_algebraicLogs⟩
+
+/-- A rational combination `∑ᵢ qᵢ λᵢ` of elements of `𝓛`, with the coefficients `qᵢ` cast to `ℂ`,
+lies in `𝓛`. -/
+theorem sum_ratCast_mul_mem_algebraicLogs {ι : Type*} {s : Finset ι} (q : ι → ℚ) {l : ι → ℂ}
+    (hl : ∀ i ∈ s, l i ∈ algebraicLogs) : ∑ i ∈ s, (q i : ℂ) * l i ∈ algebraicLogs := by
+  simpa only [Rat.smul_def] using algebraicLogs.sum_smul_mem q hl
 
 /-- `2πi ∈ 𝓛`, but `2πi` is not a value of the principal logarithm, whose imaginary part is at
 most `π`: a definition of `𝓛` through `Complex.log` alone would miss it. -/

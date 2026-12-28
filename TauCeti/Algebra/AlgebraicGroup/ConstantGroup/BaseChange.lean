@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Basic
 public import Mathlib.RingTheory.TensorProduct.Pi
+import TauCeti.Algebra.Algebra.Pi
 
 /-!
 # Base change of the coordinate ring of a finite constant group
@@ -28,12 +29,25 @@ respects the counit and comultiplication for any finite monoid `G`. It is the co
 the statement that the constant group scheme over `Spec K` is the base change of the constant
 group scheme over `Spec k`.
 
+More generally, for a finite set `Γ` and an algebra `H`, tensoring `H` with the coordinate
+ring of `Γ` in either order gives the algebra of functions `Γ → H`.
+
 ## Main declarations
+
+* `TauCeti.ConstantGroup.tensorCoordinateRingAlgEquiv`: the identification with `H` on the left.
+* `TauCeti.ConstantGroup.coordinateRingTensorAlgEquiv`: the identification with `H` on the right.
+* `TauCeti.ConstantGroup.lift_ofId_comp_eval` and `TauCeti.ConstantGroup.lift_ofId_comp_eval_left`:
+  evaluation at one component in each tensor order.
+* `TauCeti.ConstantGroup.tensorCoordinateRingAlgEquiv_map_coordinateMap` and
+  `TauCeti.ConstantGroup.coordinateRingTensorAlgEquiv_map_coordinateMap`: naturality in the group,
+  in each tensor order.
 
 * `TauCeti.ConstantGroup.baseChangeCoordinateBialgEquiv`: the bialgebra equivalence
   `K ⊗[k] (G → k) ≃ (G → K)`.
 * `TauCeti.ConstantGroup.functionAlgEquiv_baseChangeCoordinateBialgEquiv_tmul`: it sends `a ⊗ f`
   to the function `g ↦ a * f g`.
+* `TauCeti.ConstantGroup.baseChangeCoordinateBialgEquiv_one_tmul_delta`: it sends indicator
+  functions to indicator functions.
 * `TauCeti.ConstantGroup.baseChangeCoordinateHopfAlgebraIso`: the same equivalence as an
   isomorphism of commutative Hopf algebras over `K`.
 * `TauCeti.ConstantGroup.baseChangeCoordinateHopfAlgebraIso_hom_naturality`: it is natural in
@@ -48,6 +62,85 @@ namespace TauCeti.ConstantGroup
 
 universe u v w
 
+/-- Tensoring with functions on a finite set gives functions valued in the algebra. -/
+noncomputable def tensorCoordinateRingAlgEquiv (R S : Type*) [CommRing R] [CommSemiring S]
+    [Algebra R S] (H Γ : Type*) [Semiring H] [Algebra R H] [Algebra S H]
+    [IsScalarTower R S H] [Finite Γ] :
+    H ⊗[R] coordinateRing R Γ ≃ₐ[S] (Γ → H) := by
+  classical
+  letI := Fintype.ofFinite Γ
+  exact (Algebra.TensorProduct.congr AlgEquiv.refl (functionAlgEquiv R Γ)).trans
+    (Algebra.TensorProduct.piScalarRight R S H Γ)
+
+@[simp]
+theorem tensorCoordinateRingAlgEquiv_tmul {R : Type*} (S : Type*) [CommRing R] [CommSemiring S]
+    [Algebra R S] {H Γ : Type*} [Semiring H] [Algebra R H] [Algebra S H]
+    [IsScalarTower R S H] [Finite Γ] (h : H) (f : coordinateRing R Γ) (γ : Γ) :
+    tensorCoordinateRingAlgEquiv R S H Γ (h ⊗ₜ[R] f) γ = functionAlgEquiv R Γ f γ • h := by
+  classical
+  let := Fintype.ofFinite Γ
+  simp [tensorCoordinateRingAlgEquiv]
+
+/-- The identification of `H ⊗ O(Γ_R)` with the functions `Γ → H` is natural in the group: the map
+`O(Γ_R) → O(Δ_R)` given by `j : Δ → Γ` becomes composition with `j`. -/
+theorem tensorCoordinateRingAlgEquiv_map_coordinateMap {R : Type*} (S : Type*) [CommRing R]
+    [CommSemiring S] [Algebra R S] {H Γ Δ : Type*} [Semiring H] [Algebra R H] [Algebra S H]
+    [IsScalarTower R S H] [Finite Γ] [Group Γ] [Finite Δ] [Group Δ] (j : Δ →* Γ)
+    (t : H ⊗[R] coordinateRing R Γ) (δ : Δ) :
+    tensorCoordinateRingAlgEquiv R S H Δ
+        (Algebra.TensorProduct.map (AlgHom.id S H) (coordinateMap R Δ Γ j) t) δ =
+      tensorCoordinateRingAlgEquiv R S H Γ t (j δ) := by
+  induction t with
+  | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
+  | tmul x a =>
+    rw [Algebra.TensorProduct.map_tmul, tensorCoordinateRingAlgEquiv_tmul,
+      tensorCoordinateRingAlgEquiv_tmul, functionAlgEquiv_coordinateMap_apply, AlgHom.id_apply]
+
+/-- Lifting a point and evaluation at `γ` amounts to applying the point to the `γ`-component. -/
+theorem lift_ofId_comp_eval {R Γ H A : Type*} [CommRing R] [Finite Γ] [Semiring H]
+    [Algebra R H] [CommSemiring A] [Algebra R A] (n : H →ₐ[R] A) (γ : Γ) :
+    Algebra.TensorProduct.lift n ((Algebra.ofId R A).comp (eval R Γ γ)) (fun _ _ ↦ .all _ _) =
+      (n.comp (Pi.evalAlgHom R (fun _ ↦ H) γ)).comp
+        (tensorCoordinateRingAlgEquiv R R H Γ).toAlgHom := by
+  ext x <;> simp [Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one]
+
+/-- The tensor product with the coordinate ring of a finite constant group is an algebra of
+functions. -/
+noncomputable def coordinateRingTensorAlgEquiv (R Γ H : Type*) [CommRing R] [Finite Γ] [Semiring H]
+    [Algebra R H] : coordinateRing R Γ ⊗[R] H ≃ₐ[R] (Γ → H) :=
+  (Algebra.TensorProduct.comm R _ _).trans (tensorCoordinateRingAlgEquiv R R H Γ)
+
+@[simp]
+theorem coordinateRingTensorAlgEquiv_tmul {R Γ H : Type*} [CommRing R] [Finite Γ]
+    [Semiring H] [Algebra R H]
+    (f : coordinateRing R Γ) (h : H) (γ : Γ) :
+    coordinateRingTensorAlgEquiv R Γ H (f ⊗ₜ[R] h) γ = functionAlgEquiv R Γ f γ • h := by
+  simp [coordinateRingTensorAlgEquiv]
+
+/-- The identification of `O(Γ_R) ⊗ H` with the functions `Γ → H` is natural in the group: the map
+`O(Γ_R) → O(Δ_R)` given by `j : Δ → Γ` becomes composition with `j`. -/
+theorem coordinateRingTensorAlgEquiv_map_coordinateMap {R Γ Δ H : Type*} [CommRing R] [Finite Γ]
+    [Group Γ] [Finite Δ] [Group Δ] [Semiring H] [Algebra R H] (j : Δ →* Γ)
+    (t : coordinateRing R Γ ⊗[R] H) (δ : Δ) :
+    coordinateRingTensorAlgEquiv R Δ H
+        (Algebra.TensorProduct.map (coordinateMap R Δ Γ j) (AlgHom.id R H) t) δ =
+      coordinateRingTensorAlgEquiv R Γ H t (j δ) := by
+  rw [coordinateRingTensorAlgEquiv, coordinateRingTensorAlgEquiv, AlgEquiv.trans_apply,
+    AlgEquiv.trans_apply, Algebra.TensorProduct.comm_comp_map_apply,
+    tensorCoordinateRingAlgEquiv_map_coordinateMap]
+
+/-- Evaluation with the coordinate ring as the first tensor factor. -/
+theorem lift_ofId_comp_eval_left {R Γ H A : Type*} [CommRing R] [Finite Γ] [Semiring H]
+    [Algebra R H] [CommSemiring A] [Algebra R A] (n : H →ₐ[R] A) (γ : Γ) :
+    Algebra.TensorProduct.lift ((Algebra.ofId R A).comp (eval R Γ γ)) n (fun _ _ ↦ .all _ _) =
+      (n.comp (Pi.evalAlgHom R (fun _ ↦ H) γ)).comp
+        (coordinateRingTensorAlgEquiv R Γ H).toAlgHom := by
+  refine Eq.trans ?_ (congrArg
+    (fun f ↦ AlgHom.comp f (Algebra.TensorProduct.comm R (coordinateRing R Γ) H).toAlgHom)
+    (lift_ofId_comp_eval n γ))
+  ext <;> simp
+
+
 section BialgEquiv
 
 variable (k : Type u) (K : Type v) [CommRing k] [CommRing K] [Algebra k K] (G : Type w) [Finite G]
@@ -56,19 +149,15 @@ variable (k : Type u) (K : Type v) [CommRing k] [CommRing K] [Algebra k K] (G : 
 `baseChangeCoordinateBialgEquiv`: Mathlib's `Algebra.TensorProduct.piScalarRight`, read through
 the identifications `functionAlgEquiv` of the coordinate rings with function algebras. -/
 private noncomputable def baseChangeCoordinateAlgEquiv :
-    K ⊗[k] coordinateRing k G ≃ₐ[K] coordinateRing K G := by
-  classical
-  haveI := Fintype.ofFinite G
-  exact (Algebra.TensorProduct.congr AlgEquiv.refl (functionAlgEquiv k G)).trans
-    ((Algebra.TensorProduct.piScalarRight k K K G).trans (functionAlgEquiv K G).symm)
+    K ⊗[k] coordinateRing k G ≃ₐ[K] coordinateRing K G :=
+  (tensorCoordinateRingAlgEquiv k K K G).trans (functionAlgEquiv K G).symm
 
 private theorem functionAlgEquiv_baseChangeCoordinateAlgEquiv_tmul (a : K)
     (f : coordinateRing k G) (g : G) :
     functionAlgEquiv K G (baseChangeCoordinateAlgEquiv k K G (a ⊗ₜ[k] f)) g =
       a * algebraMap k K (functionAlgEquiv k G f g) := by
-  classical
-  let := Fintype.ofFinite G
-  simp [baseChangeCoordinateAlgEquiv, Algebra.smul_def, mul_comm, -functionAlgEquiv_apply]
+  simp [baseChangeCoordinateAlgEquiv, Algebra.smul_def, mul_comm,
+    -functionAlgEquiv_apply]
 
 private theorem ofConv_baseChangeCoordinateAlgEquiv_tmul_single (a : K)
     (f : coordinateRing k G) (g : G) :
@@ -134,6 +223,18 @@ theorem functionAlgEquiv_baseChangeCoordinateBialgEquiv_tmul (a : K) (f : coordi
       a * algebraMap k K (functionAlgEquiv k G f g) := by
   rw [baseChangeCoordinateBialgEquiv, BialgEquiv.ofAlgEquiv_apply]
   exact functionAlgEquiv_baseChangeCoordinateAlgEquiv_tmul k K G a f g
+
+/-- `baseChangeCoordinateBialgEquiv` sends `1 ⊗ δ_g` to `δ_g`, for `δ_g` the indicator function of
+`g`. -/
+@[simp]
+theorem baseChangeCoordinateBialgEquiv_one_tmul_delta (g : G) :
+    baseChangeCoordinateBialgEquiv k K G (1 ⊗ₜ[k] delta k G g) = delta K G g := by
+  classical
+  apply (functionAlgEquiv K G).injective
+  funext h
+  rw [functionAlgEquiv_baseChangeCoordinateBialgEquiv_tmul, functionAlgEquiv_delta,
+    functionAlgEquiv_delta, one_mul]
+  exact congrFun (Pi.single_one_eq_algebraMap_comp k (A := K) g).symm h
 
 end BialgEquiv
 

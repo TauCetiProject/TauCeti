@@ -83,7 +83,7 @@ theorem isZero_cechCohomology_obj_of_forall_exists_homologyMap_eq_zero {D : Type
     rw [← cechComplexHomologyMap_app]
     exact (NatTrans.comp_app _ _ P).symm.trans <| NatTrans.congr_app
       (cechComplexHomologyMap_comp_cechCohomologyι D E hE n hjk φ) P
-  rw [← hι, AddCommGrpCat.hom_zero, AddMonoidHom.zero_apply]
+  rw [← hι, AddCommGrpCat.hom_zero, zero_apply]
   exact (ConcreteCategory.congr_hom (G.map_comp _ _) z).trans
     ((congrArg (G.map ((cechCohomologyι E hE n k).app P)).hom hz).trans (map_zero _))
 

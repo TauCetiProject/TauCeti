@@ -94,7 +94,7 @@ theorem exists_mem_closedForms_periodHom_eq (x : M) (P : Additive (FundamentalGr
       (α : RoughForm I (UniversalCover x) ℝ 1) = mextDeriv (RoughForm.ofFunction I F) :=
     ⟨⟨_, mextDeriv_mem_smoothBundleForms hF0⟩, rfl⟩
   have hσ (g : FundamentalGroup M x) : ContMDiff I I ∞ (g • · : UniversalCover x → _) :=
-    UniversalCover.contMDiff_iff.mpr ⟨continuous_const_smul g, hproj.contMDiff⟩
+    contMDiff_const_smul g
   -- `dF` is invariant under the deck transformations, since `F ∘ (g • ·) = F - P g`.
   have hinv (g : FundamentalGroup M x) : SmoothForm.mpullback _ (hσ g) α = α := by
     apply Subtype.ext
@@ -125,7 +125,7 @@ theorem exists_mem_closedForms_periodHom_eq (x : M) (P : Additive (FundamentalGr
   rw [← Path.Homotopic.Quotient.trans_refl (Additive.toMul g).toPath,
     ← UniversalCover.inv_smul_mk, hFg, Path.Homotopic.Quotient.trans_refl] at h
   rw [periodHom_apply]
-  simp only [AddMonoidHom.neg_apply, ofMul_inv, ofMul_toMul, map_neg, neg_neg] at h
+  simp only [neg_apply, ofMul_inv, ofMul_toMul, map_neg, neg_neg] at h
   linarith
 
 namespace deRhamCohomology

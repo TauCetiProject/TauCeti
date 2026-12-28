@@ -8,7 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.Boundary.InducedOrientation
 public import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.SchottkyDouble.Basic
 public import TauCeti.Geometry.Manifold.Complex.Orientation
-import Mathlib.LinearAlgebra.Complex.Determinant
+import Mathlib.Tactic.TypeStar
+import TauCeti.Analysis.Complex.Determinant
+import TauCeti.Geometry.Manifold.Complex.Orientation.Determinant
 
 /-!
 # Orientations of the two Schottky sheets
@@ -50,12 +52,11 @@ local notation "oD" => complexManifoldOrientation ℂ (SchottkyDouble M)
 point, including the fixed seam. -/
 theorem isOrientationReversingAt_swap (z : SchottkyDouble M) :
     IsOrientationReversingAt oD oD (DoubleAlong.swap A) z := by
-  refine (isOrientationReversingAt_iff_of_coe_eq _ _ _ z Complex.conjCLE
-    (hasMFDerivAt_swap z).mfderiv.symm).2 ?_
-  rw [orientationAt_complexManifoldOrientation_eq_complexOrientation,
-    orientationAt_complexManifoldOrientation_eq_complexOrientation]
-  refine (Orientation.map_eq_neg_iff_det_neg _ _ (oD).card_eq).2 ?_
-  rw [Complex.conjCLE_toLinearEquiv, Complex.det_conjAe]
+  apply isOrientationReversingAt_complexManifoldOrientation_iff_det_neg.2
+  rw [(hasMFDerivAt_swap z).mfderiv]
+  -- Both tangent spaces in the doubled charts are definitionally the model space `ℂ`.
+  change (Complex.conjCLE : ℂ →L[ℝ] ℂ).det < 0
+  rw [Complex.det_conjCLE]
   norm_num
 
 variable (M) in

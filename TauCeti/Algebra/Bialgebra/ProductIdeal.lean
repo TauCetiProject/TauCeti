@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Bialgebra.Convolution
 public import TauCeti.Algebra.TensorProduct.Ideal
+import TauCeti.Algebra.Coalgebra.Convolution
 
 /-!
 # The product of two ideals of a bialgebra
@@ -30,12 +31,15 @@ augmentation ideal, and symmetrically.
 * `TauCeti.Bialgebra.productIdeal`: the product ideal, with its unfolding
   `TauCeti.Bialgebra.productIdeal_def` and its order universal property
   `TauCeti.Bialgebra.le_productIdeal_iff`.
+* `TauCeti.Bialgebra.productCoordinateMap`: the comultiplication followed by the tensor product of
+  the two quotient maps, which is the coordinate morphism of the multiplication `X × Y ⟶ G`. Its
+  effect on points is `TauCeti.Bialgebra.toConv_comp_productCoordinateMap`.
 * `WithConv.productIdeal_le_ker_convMul`: products of points of the two ideals are
   points of the product ideal.
 * `Ideal.productIdeal_le_left`, `Ideal.productIdeal_le_right`: the product ideal lies in a factor
   when the other factor lies in the augmentation ideal.
-* `Ideal.productIdeal_eq_ker`: the product ideal of two two-sided ideals is the kernel of the
-  composite of the comultiplication with the tensor product of the two quotient maps.
+* `Ideal.productIdeal_eq_ker`: the product ideal of two two-sided ideals is the kernel of
+  `TauCeti.Bialgebra.productCoordinateMap`.
 * `Ideal.isPrime_productIdeal`: the product ideal is prime when the tensor product of the two
   quotients is a domain.
 
@@ -90,6 +94,53 @@ theorem productIdeal_mono {I I' J J' : Ideal H} (hI : I ≤ I') (hJ : J ≤ J') 
     productIdeal R I J ≤ productIdeal R I' J' :=
   Ideal.comap_mono
     (sup_le_sup (Ideal.leftTensorIdeal_mono R H hI) (Ideal.rightTensorIdeal_mono R H hJ))
+
+section Ring
+
+variable (R : Type u) {H : Type v} [CommRing R] [Ring H] [Bialgebra R H]
+variable (I J : Ideal H) [I.IsTwoSided] [J.IsTwoSided]
+
+/-- The comultiplication followed by the tensor product of the quotient maps by two two-sided
+ideals `I` and `J`. When `H` is commutative, it is the coordinate morphism of the multiplication
+`X × Y ⟶ G` of the closed subschemes `X` and `Y` defined by `I` and `J`. -/
+def productCoordinateMap : H →ₐ[R] (H ⧸ I) ⊗[R] (H ⧸ J) :=
+  (Algebra.TensorProduct.map (Ideal.Quotient.mkₐ R I) (Ideal.Quotient.mkₐ R J)).comp
+    (Bialgebra.comulAlgHom R H)
+
+/-- The product coordinate morphism is the comultiplication followed by the two quotient maps. -/
+theorem productCoordinateMap_def :
+    productCoordinateMap R I J =
+      (Algebra.TensorProduct.map (Ideal.Quotient.mkₐ R I) (Ideal.Quotient.mkₐ R J)).comp
+        (Bialgebra.comulAlgHom R H) :=
+  (rfl)
+
+/-- The linear map underlying the product coordinate morphism. -/
+theorem productCoordinateMap_toLinearMap :
+    (productCoordinateMap R I J).toLinearMap =
+      TensorProduct.map (Ideal.Quotient.mkₐ R I).toLinearMap
+        (Ideal.Quotient.mkₐ R J).toLinearMap ∘ₗ Coalgebra.comul :=
+  (rfl)
+
+/-- The value of the product coordinate morphism at an element. -/
+theorem productCoordinateMap_apply (x : H) :
+    productCoordinateMap R I J x =
+      Algebra.TensorProduct.map (Ideal.Quotient.mkₐ R I) (Ideal.Quotient.mkₐ R J)
+        (Coalgebra.comul (R := R) x) :=
+  (rfl)
+
+variable {R I J} in
+/-- Composing a point of `X × Y` with the product coordinate morphism multiplies its two factors,
+as points of the ambient monoid. -/
+theorem toConv_comp_productCoordinateMap {A : Type w} [CommSemiring A] [Algebra R A]
+    (f : (H ⧸ I) ⊗[R] (H ⧸ J) →ₐ[R] A) :
+    toConv (f.comp (productCoordinateMap R I J)) =
+      toConv ((f.comp Algebra.TensorProduct.includeLeft).comp (Ideal.Quotient.mkₐ R I)) *
+        toConv ((f.comp Algebra.TensorProduct.includeRight).comp (Ideal.Quotient.mkₐ R J)) := by
+  rw [productCoordinateMap, ← AlgHom.comp_assoc, AlgHom.toConv_comp_comulAlgHom]
+  simp only [AlgHom.comp_assoc, Algebra.TensorProduct.map_comp_includeLeft,
+    Algebra.TensorProduct.map_comp_includeRight]
+
+end Ring
 
 end TauCeti.Bialgebra
 
@@ -173,14 +224,13 @@ section Ring
 variable {R : Type u} {H : Type v} [CommRing R] [Ring H] [Bialgebra R H]
 
 /-- The product ideal of two two-sided ideals `I` and `J` is the kernel of the comultiplication
-followed by the tensor product of the quotient maps by `I` and `J`. -/
+followed by the tensor product of the quotient maps by `I` and `J`: the functions on `G` that
+vanish on the product of the two closed subschemes. -/
 theorem productIdeal_eq_ker (I J : Ideal H) [I.IsTwoSided] [J.IsTwoSided] :
     productIdeal R I J =
-      RingHom.ker
-        ((Algebra.TensorProduct.map (Quotient.mkₐ R I) (Quotient.mkₐ R J)).comp
-          (Bialgebra.comulAlgHom R H) : H →+* (H ⧸ I) ⊗[R] (H ⧸ J)) := by
-  rw [productIdeal_def, ← ker_tensorProduct_map_quotient_quotient, AlgHom.comp_toRingHom,
-    ← RingHom.comap_ker]
+      RingHom.ker (productCoordinateMap R I J : H →+* (H ⧸ I) ⊗[R] (H ⧸ J)) := by
+  rw [productCoordinateMap_def, productIdeal_def, ← ker_tensorProduct_map_quotient_quotient,
+    AlgHom.comp_toRingHom, ← RingHom.comap_ker]
 
 /-- The product ideal of two two-sided ideals is prime when the tensor product of the two quotient
 rings is a domain. -/

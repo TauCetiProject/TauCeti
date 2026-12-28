@@ -13,6 +13,7 @@ import Mathlib.Algebra.CharP.Basic
 import Mathlib.RingTheory.Ideal.Quotient.Basic
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.MvPowerSeries.Ideal
+import Mathlib.RingTheory.MvPowerSeries.Inverse
 import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 
 /-!
@@ -37,6 +38,8 @@ so `C r` is a prime element exactly when `r` is, as in one variable (`PowerSerie
   `C π ∣ f` by showing that `f` vanishes modulo `π` in characteristic `p`.
 * `MvPowerSeries.prime_C_iff`: `C r` is prime in `MvPowerSeries σ R` if and only if `r` is prime
   in `R`.
+* `MvPowerSeries.X_dvd_C_iff`: a variable divides a constant `C r` only when `r = 0`.
+* `MvPowerSeries.isUnit_C_add_X_iff`: `C r + X i` is a unit if and only if `r` is.
 -/
 
 public section
@@ -92,5 +95,14 @@ theorem prime_C_iff {R : Type*} [CommRing R] {r : R} :
       Ideal.map_span, Set.image_singleton]
   refine (Ideal.span_singleton_prime ((map_ne_zero_iff C C_injective).2 hr.ne_zero)).1 ?_
   exact hker ▸ RingHom.ker_isPrime _
+
+/-- A variable divides a constant power series `C r` only when `r = 0`. -/
+@[simp] theorem X_dvd_C_iff {i : σ} {r : R} : (X i : MvPowerSeries σ R) ∣ C r ↔ r = 0 :=
+  ⟨fun h ↦ by simpa using X_dvd_iff.1 h 0 (by simp), fun h ↦ by simp [h]⟩
+
+/-- The power series `C r + X i` is a unit if and only if `r` is. -/
+@[simp] theorem isUnit_C_add_X_iff {R : Type*} [Ring R] {r : R} {i : σ} :
+    IsUnit (C r + X i : MvPowerSeries σ R) ↔ IsUnit r := by
+  simp [isUnit_iff_constantCoeff]
 
 end MvPowerSeries

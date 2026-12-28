@@ -9,7 +9,8 @@ public import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
 public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 public import TauCeti.AlgebraicGeometry.LineBundle.Degree
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
-import TauCeti.AlgebraicGeometry.Modules.Pullback.Fiber
+import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
+import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 
 /-!
 # Base change of line-bundle Euler characteristics and fibre degrees
@@ -118,6 +119,60 @@ theorem eulerDegree_pullback [CompactSpace X] [QuasiSeparatedSpace X]
     ((pullback g).obj L).eulerDegree K = L.eulerDegree k := by
   simpa only [LineBundleClass.pullback_mk, LineBundleClass.eulerDegree_mk] using
     LineBundleClass.eulerDegree_pullback H (LineBundleClass.mk L)
+
+/-- The Euler-characteristic degree of a line bundle is unchanged on the residue fibre of a
+quasi-compact quasi-separated scheme over a field. -/
+theorem eulerDegree_fiber_eq_of_field {K : Type u} [Field K] {Y : Scheme.{u}}
+    [Y.Over (Spec (.of K))] [QuasiCompact (Y ↘ Spec (.of K))] [QuasiSeparated (Y ↘ Spec (.of K))]
+    (L : InvertibleSheaf Y) (s : Spec (.of K)) :
+    letI := (Y ↘ Spec (.of K)).fiberOverSpecResidueField s
+    ((pullback ((Y ↘ Spec (.of K)).fiberι s)).obj L).eulerDegree
+      ((Spec (.of K)).residueField s) = L.eulerDegree K := by
+  let f := Y ↘ Spec (.of K)
+  let := f.fiberOverSpecResidueField s
+  obtain ⟨_, -, he⟩ := Spec.exists_algebra_residueField s
+  have : CompactSpace Y := QuasiCompact.compactSpace_of_compactSpace f
+  have : QuasiSeparatedSpace Y := quasiSeparatedSpace_of_quasiSeparated f
+  exact eulerDegree_pullback (Scheme.Hom.isPullback_fiberι_over_spec s he) L
+
+open _root_.AlgebraicGeometry.Scheme.Modules TauCeti.AlgebraicGeometry.Scheme.Modules in
+open MonoidalCategory _root_.Module in
+/-- The two residue-field models of a fibre give the same Euler-characteristic degree. -/
+theorem eulerDegree_fiber_eq_eulerDegree_residueFiber {R : Type u} [CommRing R]
+    {Y : Scheme.{u}} [Y.Over (Spec (.of R))] [QuasiCompact (Y ↘ Spec (.of R))]
+    [QuasiSeparated (Y ↘ Spec (.of R))] (L : InvertibleSheaf Y) (p : PrimeSpectrum R) :
+    let y : Spec (.of R) := p
+    letI := (Y ↘ Spec (.of R)).fiberOverSpecResidueField y
+    ((InvertibleSheaf.pullback ((Y ↘ Spec (.of R)).fiberι y)).obj L).eulerDegree
+      ((Spec (.of R)).residueField y) =
+      (L.residueFiber p).eulerDegree p.asIdeal.ResidueField := by
+  let y : Spec (.of R) := p
+  let π := Y ↘ Spec (.of R)
+  let K := p.asIdeal.ResidueField
+  let i := π.fiberι y
+  let i' := pullback.fst π (Spec.algebraMap R K)
+  let := π.fiberOverSpecResidueField y
+  have h (M : Y.Modules) [M.IsQuasicoherent] (n : ℕ) :
+      finrank ((Spec (.of R)).residueField y)
+        (Cohomology ((Scheme.Modules.pullback i).obj M) n) =
+      finrank K (Cohomology ((Scheme.Modules.pullback i').obj M) n) :=
+    (fiberCohomologyFinrank_def M π n y).symm.trans
+      (fiberCohomologyFinrank_eq_finrank_cohomology_pullback M p n)
+  have hu (n : ℕ) :
+      finrank ((Spec (.of R)).residueField y) (Cohomology (trivial (π.fiber y)).obj n) =
+      finrank K (Cohomology (trivial (Limits.pullback π (Spec.algebraMap R K))).obj n) :=
+    (finrank_cohomology_congr ((Spec (.of R)).residueField y)
+      (pullbackTrivialObjIso i) n).symm.trans
+      ((h (trivial Y).obj n).trans (finrank_cohomology_congr K (pullbackTrivialObjIso i') n))
+  have hL (n : ℕ) :
+      finrank ((Spec (.of R)).residueField y) (Cohomology ((pullback i).obj L).obj n) =
+      finrank K (Cohomology (L.residueFiber p).obj n) := by
+    rw [pullback_obj_obj i L, residueFiber_obj L p]
+    exact h L.obj n
+  -- Keep the scheme point `y` and the ideal residue field `K` in the displayed degree formula.
+  change ((pullback i).obj L).eulerDegree ((Spec (.of R)).residueField y) =
+    (L.residueFiber p).eulerDegree K
+  rw [eulerDegree_eq_finrank_sub, eulerDegree_eq_finrank_sub, hL 0, hL 1, hu 0, hu 1]
 
 end InvertibleSheaf
 

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.ENNReal.Real
 import Mathlib.Basic.ENNReal.Operations
+import Mathlib.Topology.Instances.ENNReal.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
@@ -36,6 +37,8 @@ every real exponent before any finiteness is imposed.
   on `p_{M,r}(μ)` is a pointwise bound on the strip; for the exponent `-k`, `k : ℕ`, it is a
   polynomial bound (`TauCeti.eVerticalStripSeminorm_neg_natCast_le_ofReal_iff`).
 * `TauCeti.eVerticalStripSeminorm_mono`: `p_{M,r}` increases with the width and the exponent.
+* `TauCeti.eVerticalStripSeminorm_le_of_tendsto`: `p_{M,r}` is lower semicontinuous for pointwise
+  convergence.
 * `TauCeti.eVerticalStripSeminorm_add_le`, `TauCeti.eVerticalStripSeminorm_const_mul`: `p_{M,r}`
   is an extended seminorm.
 * `TauCeti.eVerticalStripSeminorm_mul_le`: `p_{M,r+s}(μν) ≤ p_{M,r}(μ) p_{M,s}(ν)`.
@@ -52,6 +55,8 @@ every real exponent before any finiteness is imposed.
 -/
 
 public section
+
+open Filter Topology
 
 open scoped ENNReal
 
@@ -110,6 +115,16 @@ theorem eVerticalStripSeminorm_mono (hM : M ≤ M') (hr : r ≤ r') :
     (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le
       (le_add_of_nonneg_right (norm_nonneg z)) hr) (norm_nonneg _))).trans
     (ofReal_le_eVerticalStripSeminorm (hz.trans hM))
+
+/-- **Lower semicontinuity.** If `μ n` converges pointwise to `ν` and eventually
+`p_{M,r}(μ n) ≤ C`, then `p_{M,r}(ν) ≤ C`. -/
+theorem eVerticalStripSeminorm_le_of_tendsto {α : Type*} {l : Filter α} [l.NeBot]
+    {μ : α → (ι → ℂ) → ℂ} (h : ∀ z, Tendsto (fun n ↦ μ n z) l (𝓝 (ν z))) {C : ℝ≥0∞}
+    (hC : ∀ᶠ n in l, eVerticalStripSeminorm M r (μ n) ≤ C) :
+    eVerticalStripSeminorm M r ν ≤ C :=
+  eVerticalStripSeminorm_le_iff.2 fun z hz ↦
+    le_of_tendsto (ENNReal.tendsto_ofReal ((h z).norm.mul_const _))
+      (hC.mono fun _ hn ↦ (ofReal_le_eVerticalStripSeminorm hz).trans hn)
 
 @[simp]
 theorem eVerticalStripSeminorm_zero (M r : ℝ) :

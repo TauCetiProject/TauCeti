@@ -50,7 +50,7 @@ theorem eq_algebraicCharacter_padic_iff {δ : ℚ_[p]ˣ →* ℚ_[p]ˣ} {c : ℚ
       k (Algebra.ofId ℚ_[p] ℚ_[p]) = n ∧ c = padicPrimeUnit p ^ n := by
   have hk (x : ℚ_[p]ˣ) : algebraicCharacter ℚ_[p] ℚ_[p] ℚ_[p] k x =
       x ^ k (Algebra.ofId ℚ_[p] ℚ_[p]) := by
-    rw [algebraicCharacter_self, MonoidHom.zpow_apply]
+    rw [algebraicCharacter_self, pow_apply]
     exact congrArg (· ^ _) (Units.ext (by simp))
   constructor
   · intro hδ

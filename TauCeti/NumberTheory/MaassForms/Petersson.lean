@@ -9,8 +9,14 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.DirichletDomain
 public import TauCeti.NumberTheory.MaassForms.Automorphic
 public import TauCeti.NumberTheory.MaassForms.CuspIntegral
+public import TauCeti.NumberTheory.Modular.Orbits
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Character
 public import TauCeti.NumberTheory.ModularForms.Petersson.Basic
+import TauCeti.Analysis.Complex.Fuchsian.Cusp.Finite
+import TauCeti.Analysis.Complex.UpperHalfPlane.Measure
+import TauCeti.MeasureTheory.Group.FundamentalDomain
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Invariant
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Fuchsian
 
 /-!
 # Square-integrability and the Petersson inner product at weight `0`
@@ -34,8 +40,10 @@ domain is square-integrability on every other (`IsAutomorphic.isSquareIntegrable
 fundamental domain (`IsAutomorphic.petersson_eq_setIntegral`). To have a definite value for every
 pair of functions, `petersson N f g` integrates over one fixed fundamental domain, the Dirichlet
 domain of `PΓ₀(N)` centred at `2i`. This is a fundamental domain because `2i` lies in the
-interior of the standard fundamental domain (`pt_zero_two_mem_fdo`), so the same centre works at
-every level (`TauCeti.CongruenceSubgroup.isFundamentalDomain_dirichletDomain_gamma0PSL`).
+interior of the standard fundamental domain (`TauCeti.ModularGroup.twoI_mem_fdo`), so the same
+centre works at every level
+(`TauCeti.CongruenceSubgroup.isFundamentalDomain_dirichletDomain_gamma0PSL`), with area
+`[SL(2, ℤ) : Γ₀(N)] · π / 3`.
 
 The product is homogeneous in the first slot and conjugate-homogeneous in the second, additive in
 each slot when the integrands `f * conj g` are integrable on the domain (as they are for
@@ -54,9 +62,6 @@ every element of `PSL(2, ℝ)` normalizing `PΓ₀(N)`, such as the image of the
 
 ## Main results
 
-* `TauCeti.MaassForms.pt_zero_two_mem_fdo`: the centre `2i` lies in the open standard
-  fundamental domain, so the Dirichlet domain of `PΓ₀(N)` centred there is a measurable
-  fundamental domain of area `[SL(2, ℤ) : Γ₀(N)] · π / 3`.
 * `TauCeti.MaassForms.IsAutomorphic.isSquareIntegrable_iff`: for an automorphic function,
   square-integrability over any one fundamental domain is square-integrability.
 * `TauCeti.MaassForms.IsSquareIntegrable.of_dvd`: square-integrability of an automorphic function
@@ -65,6 +70,9 @@ every element of `PSL(2, ℝ)` normalizing `PΓ₀(N)`, such as the image of the
   `TauCeti.MaassForms.IsSquareIntegrable.integrableOn_mul_conj`: a measurable square-integrable
   automorphic function is in `L²` of every fundamental domain, so the Petersson integrand of two
   of them is integrable.
+* `TauCeti.MaassForms.IsSquareIntegrable.lintegral_smul_pt_lt_top`: a square-integrable
+  automorphic function is square-integrable over the strip `{0 ≤ x < w, y > w}` in the coordinate
+  of every cusp, where `w` is the width of the cusp.
 * `TauCeti.MaassForms.IsAutomorphic.petersson_eq_setIntegral`: the Petersson product of two
   automorphic functions with the same nebentypus may be computed on any fundamental domain.
 * `TauCeti.MaassForms.petersson_const_const`: the Petersson product of constants `c` and `d` is
@@ -89,22 +97,11 @@ public section
 open Complex MeasureTheory MulAction Set UpperHalfPlane CongruenceSubgroup
   TauCeti.CongruenceSubgroup
 open scoped MatrixGroups ComplexConjugate Pointwise ENNReal
+open TauCeti.ModularGroup (twoI_mem_fdo)
 
 namespace TauCeti.MaassForms
 
 variable {N : ℕ} {χ : DirichletCharacter ℂ N} {f g h : ℍ → ℂ}
-
-/-! ### The centre `2i` of the Dirichlet domain -/
-
-/-- The point `2i` lies in the open standard fundamental domain, so it is a valid centre for the
-Dirichlet domains of `PΓ₀(N)` at every level
-(`TauCeti.CongruenceSubgroup.isFundamentalDomain_dirichletDomain_gamma0PSL`). -/
-theorem pt_zero_two_mem_fdo : pt 0 2 ∈ ModularGroup.fdo := by
-  refine ⟨?_, ?_⟩
-  · rw [coe_pt 0 two_pos]
-    norm_num [Complex.normSq_apply]
-  · rw [re_pt 0 two_pos, abs_zero]
-    norm_num
 
 /-! ### Invariance of `|f|` and of `f * conj g` -/
 
@@ -160,14 +157,13 @@ theorem IsAutomorphic.isSquareIntegrable_iff (hf : IsAutomorphic N χ f) {F : Se
 
 @[simp]
 theorem isSquareIntegrable_zero : IsSquareIntegrable N 0 :=
-  ⟨_, isFundamentalDomain_dirichletDomain_gamma0PSL pt_zero_two_mem_fdo, by simp⟩
+  ⟨_, isFundamentalDomain_dirichletDomain_gamma0PSL twoI_mem_fdo, by simp⟩
 
 /-- At positive level every constant is square-integrable: `Γ₀(N) \ ℍ` has finite area. -/
 theorem isSquareIntegrable_const [NeZero N] (c : ℂ) : IsSquareIntegrable N fun _ ↦ c := by
-  refine ⟨_, isFundamentalDomain_dirichletDomain_gamma0PSL pt_zero_two_mem_fdo,
-    integrableOn_const ?_⟩
-  rw [volume_dirichletDomain_gamma0PSL pt_zero_two_mem_fdo]
-  exact ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) ENNReal.ofReal_ne_top
+  have hF := isFundamentalDomain_dirichletDomain_gamma0PSL twoI_mem_fdo (N := N)
+  have hΓ : (gamma0PSL N).IsCofinite := gamma0PSL_def N ▸ isCofinite_Gamma0 N
+  exact ⟨_, hF, integrableOn_const (hΓ.volume_ne_top hF)⟩
 
 theorem IsSquareIntegrable.const_smul (hf : IsSquareIntegrable N f) (c : ℂ) :
     IsSquareIntegrable N (c • f) := by
@@ -229,6 +225,45 @@ theorem IsSquareIntegrable.of_dvd [NeZero N] {M : ℕ} {χ' : DirichletCharacter
     funext fun z ↦ by simp only [Function.comp_apply, hfa.norm_apply_smul g.property]
   rwa [hinv]
 
+/-- **A square-integrable automorphic function is square-integrable near every cusp**: over the
+strip `{0 ≤ x < w, y > w}` in the coordinate `x + iy` of the cusp `σ ∞` of width `w`, the integral
+of `|f|² dx dy / y²` is finite. -/
+theorem IsSquareIntegrable.lintegral_smul_pt_lt_top [NeZero N] (hf : IsSquareIntegrable N f)
+    (hfa : IsAutomorphic N χ f) (σ : SL(2, ℤ)) :
+    ∫⁻ y in Ioi (cuspWidthGamma0 N σ : ℝ), ENNReal.ofReal (y ^ 2)⁻¹ *
+      ∫⁻ x in Ico (0 : ℝ) (cuspWidthGamma0 N σ), ‖f (σ • pt x y)‖ₑ ^ 2 < ∞ := by
+  obtain ⟨F, hF, hint⟩ := isSquareIntegrable_iff.mp hf
+  set w : ℝ := (cuspWidthGamma0 N σ : ℝ)
+  have hinv (g : gamma0PSL N) (z : ℍ) : ‖f (g • z)‖ = ‖f z‖ := by
+    rw [Subgroup.smul_def, hfa.norm_apply_smul g.property]
+  obtain ⟨D, hDσ, hDw⟩ : ∃ D : (gamma0PSL N).CuspDatum,
+      D.scaling = (sl2zToPSL2R σ)⁻¹ ∧ D.width = w := by
+    rw [gamma0PSL_def]
+    exact ⟨cuspDatumGamma0 N σ, cuspDatumGamma0_scaling N σ, cuspDatumGamma0_width N σ⟩
+  have hle := hF.setLIntegral_le_of_pairwise_aedisjoint
+    (Subgroup.CuspDatum.measurableSet_horodiscStrip D w).nullMeasurableSet
+    ((Subgroup.CuspDatum.pairwise_disjoint_smul_horodiscStrip D hDw.le).mono
+      fun _ _ h ↦ h.aedisjoint) (f := fun z ↦ ‖f z‖ₑ ^ 2)
+    fun g z ↦ by rw [← ofReal_norm, hinv, ofReal_norm]
+  have hfin : ∫⁻ z in F, ‖f z‖ₑ ^ 2 < ∞ := by
+    simpa [HasFiniteIntegral, eNorm_pow] using hint.2
+  -- in the coordinate `σ⁻¹ z` the horodisc strip is the vertical strip over one period
+  have hstrip : ∫⁻ z in Subgroup.CuspDatum.horodiscStrip D w, ‖f z‖ₑ ^ 2 =
+      ∫⁻ z in {z : ℍ | z.re ∈ Ico 0 w ∧ w < z.im}, ‖f (σ • z)‖ₑ ^ 2 := by
+    rw [Subgroup.CuspDatum.horodiscStrip_eq_inv_smul, hDσ, hDw, inv_inv, ← image_smul,
+      ← (measurePreserving_smul (sl2zToPSL2R σ) volume).setLIntegral_comp_emb
+        (measurableEmbedding_const_smul _)]
+    simp only [sl2zToPSL2R_smul]
+  -- `|f|²` is invariant and measurable on a fundamental domain, hence measurable
+  have hsq : AEStronglyMeasurable fun z ↦ ‖f z‖ ^ 2 :=
+    hF.aestronglyMeasurable_of_restrict (fun g z ↦ by rw [hinv]) hint.aestronglyMeasurable
+  have hm : AEMeasurable fun z : ℍ ↦ ‖f (σ • z)‖ₑ ^ 2 := by
+    simpa only [Function.comp_def, eNorm_pow, eNorm_norm] using
+      (hsq.comp_measurePreserving (measurePreserving_smul σ volume)).eNorm
+  have h := hstrip ▸ hle.trans_lt hfin
+  rw [setLIntegral_setOf_re_mem_and_lt_im measurableSet_Ico (Nat.cast_nonneg _) hm] at h
+  simpa only [pt_def] using h
+
 /-! ### The Petersson inner product -/
 
 variable (N) in
@@ -243,17 +278,17 @@ pairing is conjugate-homogeneous in its first argument. For automorphic `f` and 
 nebentypus the integral is the same over every measurable fundamental domain of
 `PΓ₀(N)` (`IsAutomorphic.petersson_eq_setIntegral`). -/
 noncomputable def petersson (f g : ℍ → ℂ) : ℂ :=
-  peterssonInner 0 (dirichletDomain (gamma0PSL N) (pt 0 2)) g f
+  peterssonInner 0 (dirichletDomain (gamma0PSL N) twoI) g f
 
 variable (N) in
 theorem petersson_def (f g : ℍ → ℂ) :
-    petersson N f g = peterssonInner 0 (dirichletDomain (gamma0PSL N) (pt 0 2)) g f := (rfl)
+    petersson N f g = peterssonInner 0 (dirichletDomain (gamma0PSL N) twoI) g f := (rfl)
 
 variable (N) in
 /-- **The Petersson product as an integral**: `⟨f, g⟩ = ∫_F f * conj g dμ` over the Dirichlet
 domain `F` of `PΓ₀(N)` centred at `2i`. -/
 theorem petersson_eq_integral (f g : ℍ → ℂ) :
-    petersson N f g = ∫ z in dirichletDomain (gamma0PSL N) (pt 0 2), f z * conj (g z) := by
+    petersson N f g = ∫ z in dirichletDomain (gamma0PSL N) twoI, f z * conj (g z) := by
   rw [petersson_def, peterssonInner_def, petersson_zero_weight]
 
 /-- **Independence of the fundamental domain.** For `f` and `g` automorphic with the same
@@ -263,7 +298,7 @@ theorem IsAutomorphic.petersson_eq_setIntegral (hf : IsAutomorphic N χ f)
     (hg : IsAutomorphic N χ g) {F : Set ℍ} (hF : IsFundamentalDomain (gamma0PSL N) F) :
     petersson N f g = ∫ z in F, f z * conj (g z) := by
   rw [petersson_eq_integral]
-  exact (isFundamentalDomain_dirichletDomain_gamma0PSL pt_zero_two_mem_fdo).setIntegral_eq hF
+  exact (isFundamentalDomain_dirichletDomain_gamma0PSL twoI_mem_fdo).setIntegral_eq hF
     fun σ z ↦ by
     rw [Subgroup.smul_def, hf.mul_conj_apply_smul hg σ.property]
 
@@ -294,8 +329,8 @@ theorem petersson_smul_right (c : ℂ) (f g : ℍ → ℂ) :
 Dirichlet domain, as they are for a.e.-strongly measurable square-integrable automorphic functions
 (`IsSquareIntegrable.integrableOn_mul_conj`). -/
 theorem petersson_add_left {f₁ f₂ : ℍ → ℂ}
-    (h₁ : IntegrableOn (fun z ↦ f₁ z * conj (g z)) (dirichletDomain (gamma0PSL N) (pt 0 2)))
-    (h₂ : IntegrableOn (fun z ↦ f₂ z * conj (g z)) (dirichletDomain (gamma0PSL N) (pt 0 2))) :
+    (h₁ : IntegrableOn (fun z ↦ f₁ z * conj (g z)) (dirichletDomain (gamma0PSL N) twoI))
+    (h₂ : IntegrableOn (fun z ↦ f₂ z * conj (g z)) (dirichletDomain (gamma0PSL N) twoI)) :
     petersson N (f₁ + f₂) g = petersson N f₁ g + petersson N f₂ g := by
   rw [← petersson_zero_weight] at h₁ h₂
   exact peterssonInner_add_right 0 _ g f₁ f₂ h₁ h₂
@@ -303,15 +338,15 @@ theorem petersson_add_left {f₁ f₂ : ℍ → ℂ}
 /-- **Additivity in the second slot**, when `f * conj g₁` and `f * conj g₂` are integrable on the
 Dirichlet domain. -/
 theorem petersson_add_right {g₁ g₂ : ℍ → ℂ}
-    (h₁ : IntegrableOn (fun z ↦ f z * conj (g₁ z)) (dirichletDomain (gamma0PSL N) (pt 0 2)))
-    (h₂ : IntegrableOn (fun z ↦ f z * conj (g₂ z)) (dirichletDomain (gamma0PSL N) (pt 0 2))) :
+    (h₁ : IntegrableOn (fun z ↦ f z * conj (g₁ z)) (dirichletDomain (gamma0PSL N) twoI))
+    (h₂ : IntegrableOn (fun z ↦ f z * conj (g₂ z)) (dirichletDomain (gamma0PSL N) twoI)) :
     petersson N f (g₁ + g₂) = petersson N f g₁ + petersson N f g₂ := by
   rw [← petersson_zero_weight] at h₁ h₂
   exact peterssonInner_add_left 0 _ g₁ g₂ f h₁ h₂
 
 /-- **The Petersson norm**: `⟨f, f⟩` is the real number `∫_F |f|² dμ`. -/
 theorem petersson_self (f : ℍ → ℂ) :
-    petersson N f f = ((∫ z in dirichletDomain (gamma0PSL N) (pt 0 2), ‖f z‖ ^ 2 : ℝ) : ℂ) := by
+    petersson N f f = ((∫ z in dirichletDomain (gamma0PSL N) twoI, ‖f z‖ ^ 2 : ℝ) : ℂ) := by
   simp [petersson_def, peterssonInner_self_eq_ofReal, normSq_eq_norm_sq]
 
 theorem re_petersson_self_nonneg (f : ℍ → ℂ) : 0 ≤ (petersson N f f).re :=
@@ -322,7 +357,7 @@ times the covolume `[SL(2, ℤ) : Γ₀(N)] · π / 3`. In particular the consta
 `π / 3` at level `1` (`petersson_one_one_level_one`). -/
 theorem petersson_const_const [NeZero N] (c d : ℂ) :
     petersson N (fun _ ↦ c) (fun _ ↦ d) = c * conj d * ((Gamma0 N).index * Real.pi / 3 : ℝ) := by
-  simp [petersson_eq_integral, Measure.real, volume_dirichletDomain_gamma0PSL pt_zero_two_mem_fdo,
+  simp [petersson_eq_integral, Measure.real, volume_dirichletDomain_gamma0PSL twoI_mem_fdo,
     ENNReal.toReal_ofReal (by positivity : 0 ≤ Real.pi / 3)]
   ring
 
@@ -338,7 +373,7 @@ norm `0` only if it vanishes identically. -/
 theorem IsAutomorphic.petersson_self_eq_zero_iff (hf : IsAutomorphic N χ f) (hfc : Continuous f)
     (hf2 : IsSquareIntegrable N f) : petersson N f f = 0 ↔ f = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ petersson_zero_left 0⟩
-  have hF := isFundamentalDomain_dirichletDomain_gamma0PSL pt_zero_two_mem_fdo (N := N)
+  have hF := isFundamentalDomain_dirichletDomain_gamma0PSL twoI_mem_fdo (N := N)
   have hint := (hf.isSquareIntegrable_iff hF).mp hf2
   rw [petersson_self, ofReal_eq_zero, setIntegral_eq_zero_iff_of_nonneg_ae
     (.of_forall fun _ ↦ by positivity) hint] at h
@@ -355,8 +390,8 @@ with `σ`. -/
 theorem IsAutomorphic.petersson_comp_smul (hf : IsAutomorphic N χ f) (hg : IsAutomorphic N χ g)
     {σ : PSL(2, ℝ)} (hσ : ConjAct.toConjAct σ • gamma0PSL N = gamma0PSL N) :
     petersson N (fun z ↦ f (σ • z)) (fun z ↦ g (σ • z)) = petersson N f g := by
-  have hF := isFundamentalDomain_dirichletDomain_gamma0PSL pt_zero_two_mem_fdo (N := N)
-  have hσF : IsFundamentalDomain (gamma0PSL N) (σ • dirichletDomain (gamma0PSL N) (pt 0 2)) :=
+  have hF := isFundamentalDomain_dirichletDomain_gamma0PSL twoI_mem_fdo (N := N)
+  have hσF : IsFundamentalDomain (gamma0PSL N) (σ • dirichletDomain (gamma0PSL N) twoI) :=
     hF.smul_of_eq_conjAct_pointwise_smul
       (measurePreserving_smul σ⁻¹ volume).quasiMeasurePreserving hσ.symm
   rw [hf.petersson_eq_setIntegral hg hσF, petersson_eq_integral, ← image_smul,

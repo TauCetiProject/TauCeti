@@ -49,7 +49,7 @@ theorem exists_algHom_apply_eq_of_sq_eq [Normal K L]
     have hφz : (φ z) ^ 2 = algebraMap K L r := by
       rw [← map_pow, hz, φ.commutes]
     simp [hmin, hφz]
-  obtain ⟨σ, hσ⟩ := minpoly.exists_algEquiv_of_root hyint.isAlgebraic hroot
+  obtain ⟨σ, hσ⟩ := minpoly.exists_algEquiv_of_root hroot
   exact ⟨σ.toAlgHom.comp φ, hσ⟩
 
 end TauCeti

@@ -109,7 +109,7 @@ theorem norm_coeff_ringInverse_moebiusDenom_le (hs : ∀ j, 0 ≤ s j) (hg : g �
     · rw [← Subring.coe_mul, Ring.inverse_mul_cancel _ (isUnit_moebiusDenom hg), Subring.coe_one]
     · rw [constantCoeff_moebiusDenom, IsUnit.unit_spec]
   rw [hinv]
-  refine norm_coeff_invOfUnit_le_prod_pow hs (norm_inv_lowerRight_unit hg).le (fun t ht ↦ ?_) t
+  refine norm_coeff_invOfUnit_le_prod_pow (norm_inv_lowerRight_unit hg).le (fun t ht ↦ ?_) t
   rw [coe_moebiusDenom, map_add]
   simp only [coeff_monomial t (0 : Fin k →₀ ℕ), ht, ↓reduceIte, add_zero]
   exact norm_coeff_monomial_le_prod_pow hs (by rwa [prod_pow_single, pow_one]) t
@@ -191,7 +191,7 @@ theorem norm_coeff_moebiusAutomorphyFactor_slash_le (n : Fin k → ℕ)
     (fun i ↦ (γ i).property) hc hdet (fun t ↦ ?_) f t
   rw [moebiusAutomorphyFactor_factor]
   push_cast
-  exact norm_coeff_prod_le_prod_pow hs Finset.univ (fun i _ ↦ norm_coeff_pow_le_prod_pow hs
+  exact norm_coeff_prod_le_prod_pow hs Finset.univ (fun i _ ↦ norm_coeff_pow_le_prod_pow
     (norm_coeff_moebiusDenom_le hs (hc i)
       (norm_lowerRight_eq_one_of_mem_moebiusSubmonoid (γ i).property).le) (n i)) t
 

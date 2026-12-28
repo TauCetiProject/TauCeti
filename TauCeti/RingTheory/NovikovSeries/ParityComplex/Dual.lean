@@ -281,7 +281,7 @@ theorem parityMatrix_reverseMatrix :
   ext i k : 1
   refine NovikovSeries.ext fun k' ↦ ?_
   simp only [parityMatrix_apply, map_apply, RingHom.coe_coe, coeff_kerReverse, coeff_shiftToKer,
-    coeff_reverseContinuousAlgEquiv, AddMonoidHom.neg_apply, Int.ediv_neg]
+    coeff_reverseContinuousAlgEquiv, neg_apply, Int.ediv_neg]
   congr 1
   simp only [neg_smul, neg_add_rev, neg_neg]
   abel

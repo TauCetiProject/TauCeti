@@ -173,11 +173,11 @@ theorem evalPairing_apply (f : ContinuousInternalHom G P A) (x : P) : evalPairin
 
 @[simp]
 theorem nsmul_apply (n : ℕ) (f : ContinuousInternalHom G P A) (x : P) : (n • f) x = n • f x := by
-  rw [← evalPairing_apply, map_nsmul, AddMonoidHom.nsmul_apply, evalPairing_apply]
+  rw [← evalPairing_apply, map_nsmul, smul_apply, evalPairing_apply]
 
 @[simp]
 theorem zsmul_apply (n : ℤ) (f : ContinuousInternalHom G P A) (x : P) : (n • f) x = n • f x := by
-  rw [← evalPairing_apply, map_zsmul, AddMonoidHom.zsmul_apply, evalPairing_apply]
+  rw [← evalPairing_apply, map_zsmul, smul_apply, evalPairing_apply]
 
 section Action
 

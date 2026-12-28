@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Dagger.Functor
+public import TauCeti.CategoryTheory.Dagger.Biproduct
 public import TauCeti.CategoryTheory.Linear.Mat
 
 /-!
@@ -17,7 +17,8 @@ dagger of a matrix `f : M ⟶ N` is its conjugate transpose, with entries
 `(dagger f) j i = dagger (f i j)`. The dagger of a composite reverses the order of the factors
 because the dagger of `C` commutes with finite sums. Additivity and conjugate-linearity of the
 dagger of `C` pass to matrices entrywise, and the embedding `Mat_.embedding C` of `C` as
-one-by-one matrices preserves daggers.
+one-by-one matrices preserves daggers. Finite orthogonal sums concatenate the families as in
+Mathlib’s `CategoryTheory.Mat_.hasFiniteBiproducts`, with adjoint block projections and inclusions.
 
 This is the dagger structure underlying the C*-category of finite matrices over a C*-category,
 whose endomorphism algebras are the finite linking algebras.
@@ -86,5 +87,41 @@ instance {R : Type w} [Semiring R] [Star R] [Linear R C] [DaggerLinear R C] :
 /-- The embedding of `C` into `Mat_ C` as one-by-one matrices preserves daggers. -/
 instance : (embedding C).PreservesDagger where
   map_dagger _ := (rfl)
+
+open Limits
+
+/-- Finite families of matrices have orthogonal sums, with block inclusions and projections
+given by the corresponding rows and columns of the identity matrix. -/
+instance : HasFiniteOrthogonalBiproducts (Mat_ C) where
+  out n F := by
+    classical
+    let M : Mat_ C := ⟨Σ j, (F j).ι, fun p => (F p.1).X p.2⟩
+    let b : Bicone F :=
+      { pt := M
+        π := fun j x y => (𝟙 M) x ⟨j, y⟩
+        ι := fun j x y => (𝟙 M) ⟨j, x⟩ y
+        ι_π := fun j k => by
+          ext x y
+          -- The block product is the corresponding entry of the square of the identity.
+          refine (congrArg (fun f : M ⟶ M => f ⟨j, x⟩ ⟨k, y⟩)
+            (Category.id_comp (𝟙 M))).trans ?_
+          split_ifs with h
+          · subst k
+            rw [eqToHom_refl]
+            by_cases e : x = y
+            · subst y
+              rw [id_apply_self, id_apply_self]
+            · rw [id_apply_of_ne _ _ _ (by simp [M, e]), id_apply_of_ne _ _ _ e]
+          · rw [id_apply_of_ne _ _ _ (by simp [M, h]), zero_apply] }
+    refine ⟨⟨⟨b, isBilimitOfTotal b ?_⟩, (Bicone.isOrthogonal_iff _).2 fun j => ?_⟩⟩
+    · ext x y
+      have h := comp_apply (𝟙 M) (𝟙 M) x y
+      rw [Category.id_comp, ← Finset.univ_sigma_univ, Finset.sum_sigma] at h
+      simp only [sum_apply, comp_apply]
+      simpa only [b] using h.symm
+    · ext x y
+      rw [dagger_apply]
+      simpa only [b, dagger_apply] using
+        congrArg (fun f : M ⟶ M => f ⟨j, x⟩ y) (dagger_id M)
 
 end CategoryTheory.Mat_

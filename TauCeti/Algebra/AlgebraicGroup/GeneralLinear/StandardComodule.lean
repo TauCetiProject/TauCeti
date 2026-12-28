@@ -35,11 +35,14 @@ invertible matrix, and `GL(n, k)` is transitive on nonzero vectors.
 * `TauCeti.GeneralLinear.standardComodule`: the standard comodule of `O(GLₙ)` on `Rⁿ`.
 * `TauCeti.GeneralLinear.isFaithful_standardComodule`: the standard comodule is faithful.
 * `TauCeti.GeneralLinear.piScalarRight_comp_endOfPoint`: a point acts on the standard comodule
-  by the invertible matrix it names.
+  by the invertible matrix it names; `TauCeti.GeneralLinear.piScalarRight_endOfPoint` is the
+  pointwise form.
 * `TauCeti.GeneralLinear.piScalarRight_comp_endOfPoint_corestrictStandardComodule`: a point `g`
   acts on the standard comodule corestricted along `f` by the invertible matrix of `g ∘ f`.
 * `TauCeti.GeneralLinear.charpoly_endOfPoint_standardComodule`: the characteristic polynomial of a
   point on the standard comodule is that of its matrix.
+* `TauCeti.GeneralLinear.toMatrix_baseChange_basisFun_endOfPoint_standardComodule`: in the base
+  change of the standard basis, a point acts on the standard comodule by the matrix it names.
 * `TauCeti.GeneralLinear.isSemisimple_endOfPoint_standardComodule_iff`: a point acts semisimply
   on the standard comodule exactly when its matrix is semisimple.
 * `TauCeti.GeneralLinear.exists_basePointsRepresentation_eq`: over a field, the rational points
@@ -290,6 +293,17 @@ theorem piScalarRight_comp_endOfPoint (g : WithConv (coordinateHopfAlgebra R n �
   simp [TensorProduct.piScalarRight_apply, TensorProduct.piScalarRightHom_tmul,
     Pi.single_apply, pointToGeneralLinear_apply]
 
+/-- Pointwise form of `TauCeti.GeneralLinear.piScalarRight_comp_endOfPoint`: in coordinates, a point
+of `GLₙ` acts on a vector of `A ⊗[R] Rⁿ ≃ Aⁿ` by the invertible matrix it names. -/
+theorem piScalarRight_endOfPoint (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A))
+    (x : A ⊗[R] (Fin n → R)) :
+    TensorProduct.piScalarRight R A A (Fin n) (Comodule.endOfPoint (Fin n → R) g.ofConv x) =
+      (pointToGeneralLinear n g : Matrix (Fin n) (Fin n) A) *ᵥ
+        TensorProduct.piScalarRight R A A (Fin n) x := by
+  have h := LinearMap.congr_fun (piScalarRight_comp_endOfPoint R n g) x
+  rwa [LinearMap.comp_apply, LinearMap.comp_apply, Matrix.GeneralLinearGroup.toLin_apply,
+    Matrix.mulVecLin_apply] at h
+
 /-- Under the canonical scalar-extension identification `A ⊗[R] Rⁿ ≃ Aⁿ`, a point `g` of `H` acts
 on the standard comodule corestricted along `f` by the invertible matrix named by the point
 `g ∘ f` of `GLₙ`. -/
@@ -315,6 +329,18 @@ theorem charpoly_endOfPoint_standardComodule (g : WithConv (coordinateHopfAlgebr
   rw [← Comodule.map_charpoly, Comodule.charpoly_eq_charpoly_coefficientMatrix (Pi.basisFun R _),
     coefficientMatrix_basisFun, ← Matrix.charpoly_map,
     ← map_genericMatrix_eq_coe_pointToGeneralLinear, AlgHom.coe_toRingHom]
+
+/-- A point of `GLₙ` acts on the standard representation, in the base change of the standard
+basis, by the invertible matrix it names. -/
+theorem toMatrix_baseChange_basisFun_endOfPoint_standardComodule
+    (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
+    letI := standardComodule R n
+    LinearMap.toMatrix ((Pi.basisFun R (Fin n)).baseChange A) ((Pi.basisFun R (Fin n)).baseChange A)
+        (Comodule.endOfPoint (Fin n → R) g.ofConv) =
+      (pointToGeneralLinear n g : Matrix (Fin n) (Fin n) A) := by
+  let _ := standardComodule R n
+  rw [Comodule.toMatrix_endOfPoint, coefficientMatrix_basisFun,
+    map_genericMatrix_eq_coe_pointToGeneralLinear, toConv_ofConv]
 
 /-- A point of `GLₙ` acts semisimply on the standard representation exactly when the invertible
 matrix it names is semisimple. -/

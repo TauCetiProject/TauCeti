@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Set.Operations
+public import TauCeti.Order.Filter.Extr
+public import Mathlib.Data.Fin.VecNotation
+import TauCeti.Data.Fin.VecNotation
+import Mathlib.Data.Fin.Tuple.Reflection
 
 /-!
 # Pure Nash equilibria
@@ -16,6 +19,9 @@ The lemmas `TauCeti.IsPureNashEquilibrium.strategy_mem` and
 `TauCeti.IsPureNashEquilibrium.deviation_le` give the two conditions player by player.
 Use `TauCeti.isPureNashEquilibrium_iff` to establish equilibrium from these conditions, and
 `TauCeti.isPureNashEquilibrium_univ_iff` when every strategy is feasible.
+For preordered payoffs, `TauCeti.isPureNashEquilibrium_iff_forall_mem_argmaxCorr` expresses
+equilibrium as each player choosing a best reply. For two players with the same strategy type,
+`TauCeti.isPureNashEquilibrium_fin_two_iff` writes each reply in terms of the other strategy.
 -/
 
 public section
@@ -64,5 +70,26 @@ theorem isPureNashEquilibrium_univ_iff {u : ι → (∀ i, E i) → R} {s : ∀ 
     IsPureNashEquilibrium (fun _ ↦ Set.univ) u s ↔
       ∀ i (t : E i), u i (Function.update s i t) ≤ u i s := by
   simp only [isPureNashEquilibrium_iff, Set.mem_univ, implies_true, true_and, forall_const]
+
+/-- A profile is a pure Nash equilibrium exactly when each player's strategy is feasible
+and maximizes their payoff with the other strategies held fixed. -/
+theorem isPureNashEquilibrium_iff_forall_mem_argmaxCorr {R : Type*} [Preorder R]
+    {S : ∀ i, Set (E i)} {u : ι → (∀ i, E i) → R} {s : ∀ i, E i} :
+    IsPureNashEquilibrium S u s ↔
+      ∀ i, s i ∈ argmaxCorr (fun _ ↦ S i) (fun q t ↦ u i (Function.update q i t)) s := by
+  simp only [isPureNashEquilibrium_iff, mem_argmaxCorr_iff, isMaxOn_iff,
+    Function.update_eq_self, forall_and]
+
+/-- A two-player profile is a pure Nash equilibrium exactly when each player chooses
+a best reply to the other player's strategy. -/
+theorem isPureNashEquilibrium_fin_two_iff {α R : Type*} [Preorder R] {S : Fin 2 → Set α}
+    {u : Fin 2 → (Fin 2 → α) → R} {s : Fin 2 → α} :
+    IsPureNashEquilibrium S u s ↔
+      s 0 ∈ argmaxCorr (fun _ ↦ S 0) (fun c t ↦ u 0 ![t, c]) (s 1) ∧
+      s 1 ∈ argmaxCorr (fun _ ↦ S 1) (fun c t ↦ u 1 ![c, t]) (s 0) := by
+  rw [show s = ![s 0, s 1] from (FinVec.etaExpand_eq s).symm]
+  simp only [isPureNashEquilibrium_iff_forall_mem_argmaxCorr, Fin.forall_fin_two,
+    mem_argmaxCorr_iff, Matrix.update_vec2_zero, Matrix.update_vec2_one,
+    Matrix.cons_val_zero, Matrix.cons_val_one]
 
 end TauCeti

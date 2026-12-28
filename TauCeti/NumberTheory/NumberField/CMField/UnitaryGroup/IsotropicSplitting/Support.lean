@@ -8,6 +8,9 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Idempotent
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
+import Mathlib.Tactic.Module
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix
 
 /-!
 # Cuts of adelic unipotent and Levi elements
@@ -27,16 +30,24 @@ Likewise the cut of an adelic Levi element `m(a, g₀)` is the adelic Levi eleme
 `a` with archimedean component `1` and finite component cut along `e_S`, and of `g₀` along `S`. On
 general linear groups this is `TauCeti.IsotropicSplitting.coe_levi_cutGL`.
 
+The finite component of a central element `z_D(0, N)` lies in the integral points `K₀` when the
+finite adelic frame of `D` and the matrix `N` are integral.
+
 ## Main results
 
 * `TauCeti.IsotropicSplitting.cut_adelicUnipotent`: the cut along `S` of an adelic unipotent
   element is an adelic unipotent element.
 * `TauCeti.IsotropicSplitting.cut_adelicLevi`: the cut along `S` of an adelic Levi element is an
   adelic Levi element.
+* `TauCeti.IsotropicSplitting.cut_adelicCenter`: the cut along `S` of the central element `z_D(M)`
+  is `z_D(0, e_S M_f)`.
+* `TauCeti.IsotropicSplitting.finitePart_adelicCenter_zero_mem_integralAdelicUnitaryGroup`:
+  `z_D(0, N)` lies in `K₀` when the finite frame `k` of `D` and `N` are integral.
 
 ## Attribution
 
-`cut_adelicUnipotent` is adapted from `New.Exchange.closurePart_radicalElement` in
+`cut_adelicUnipotent` and `cut_adelicCenter` are adapted from
+`New.Exchange.closurePart_radicalElement` and `New.Exchange.closurePart_radicalCentre` in
 `src/Lib/SiegelWeil/SingularForms/UnimodularCoefficients.lean` of
 leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
@@ -109,6 +120,44 @@ theorem cut_adelicLevi (D : IsotropicSplitting V.gram V₀.gram p)
     dsimp only
     rw [adelicUnitaryGroup.finitePart_cut, hg,
       D.finiteSplitting.coe_levi_cutGL (FiniteAdeleRing.isIdempotentElem_indicatorOne S) hse]
+
+/-- **The cut of a central element** `z_D(M)` along a conjugation-stable set `S` of finite places
+is `z_D(0, e_S M_f)`, for the indicator `e_S` of `S`. -/
+@[simp]
+theorem cut_adelicCenter (D : IsotropicSplitting V.gram V₀.gram p)
+    {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace ⁻¹' S = S)
+    (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
+    adelicUnitaryGroup.cut E s S hS (D.adelicCenter M) =
+      D.adelicCenter (0, FiniteAdeleRing.indicatorOne (K := E) S • M.2) := by
+  have hse : star (FiniteAdeleRing.indicatorOne (K := E) S) = FiniteAdeleRing.indicatorOne S := by
+    rw [FiniteAdeleRing.star_indicatorOne, hS]
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · simp [adelicUnitaryGroup.cut_apply]
+  · rw [adelicUnitaryGroup.cut_apply, adelicUnitaryGroup.coe_ofFinite,
+      finiteAdelicUnitaryGroup.coe_cut, adelicUnitaryGroup.coe_finitePart, adelicCenter_snd,
+      adelicCenter_snd]
+    refine Units.ext ?_
+    rw [IsIdempotentElem.val_cutGL, val_shear, val_shear]
+    simp only [conjTranspose_smul, hse, ← smul_sub, Matrix.mul_smul, Matrix.smul_mul]
+    module
+
+/-- The element `z_D(0, N)` lies in `K₀` when the finite frame `k` of `D` and the matrix `N` are
+integral. -/
+theorem finitePart_adelicCenter_zero_mem_integralAdelicUnitaryGroup
+    (D : IsotropicSplitting V.gram V₀.gram p)
+    (hk : ∀ i j, D.finiteSplitting.k i j ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E)
+    {N : Matrix p p 𝔸ᶠ[E]} (hN : ∀ i j, N i j ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) :
+    adelicUnitaryGroup.finitePart E s (D.adelicCenter (0, N)) ∈
+      integralAdelicUnitaryGroup E n := by
+  rw [mem_integralAdelicUnitaryGroup_iff, adelicUnitaryGroup.coe_finitePart, adelicCenter_snd,
+    val_shear, lCoord_def, Matrix.mul_one]
+  intro i j
+  refine add_mem ?_ (mul_apply_mem (mul_apply_mem hk (fun a b ↦ sub_mem (hN a b)
+    (conjTranspose_apply_mem_integralAdeles hN a b)))
+      (conjTranspose_apply_mem_integralAdeles hk) i j)
+  rw [Matrix.one_apply]
+  split_ifs
+  exacts [one_mem _, zero_mem _]
 
 end IsotropicSplitting
 

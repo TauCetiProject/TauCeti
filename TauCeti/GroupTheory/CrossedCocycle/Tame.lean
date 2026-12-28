@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
 public import TauCeti.GroupTheory.GraphOfGroups.Cyclic
-import TauCeti.GroupTheory.CrossedCocycle.FreeGroup
+import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Basic
 import TauCeti.GroupTheory.CrossedCocycle.Presented
 import TauCeti.GroupTheory.PresentedGroup
 

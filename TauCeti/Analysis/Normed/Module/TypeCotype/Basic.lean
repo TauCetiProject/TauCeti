@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Analysis.Normed.Lp.PiLp.ExponentComparison
+public import TauCeti.Probability.RandomSums.MomentBound.Basic
 
 /-!
 # Optimal type and cotype constants at a prescribed moment
@@ -28,6 +29,10 @@ every coefficient law; this gives the trivial lower bounds in the same generalit
 At matching sequence and random exponents, decreasing the type exponent or increasing the
 cotype exponent cannot increase the optimal constant. A uniform comparison of random moments
 transports optimal type and cotype constants with the same multiplier, in opposite directions.
+Type transport allows zero multipliers; cotype transport requires a finite nonzero multiplier.
+The coefficient laws may live on different scalar fields acting on the same space.
+For real or complex coefficients, an admissible `TauCeti.MomentBound` supplies this
+comparison directly, at arbitrary extended random moments; cotype transport requires `K ≠ 0`.
 
 The supremum-of-ratios construction parallels `ContinuousLinearMap.summingENorm` for absolutely
 summing operators. The definitions and their finite-test API adapt an earlier formalization by
@@ -42,7 +47,7 @@ Emiel Lorist in Tau Ceti pull request 61691.
 public noncomputable section
 
 open MeasureTheory MeasureTheory.Measure
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti.TypeCotype
 
@@ -254,11 +259,15 @@ theorem cot_anti_matched_exponent [IsProbabilityMeasure ν] (hq : q ≠ 0) (hqr 
     cot E ν r r ≤ cot E ν q q :=
   (cot_anti_moment hqr).trans (cot_anti_sequence_exponent hq hqr)
 
+section Comparison
+
+variable {𝕜' : Type*} [NormedField 𝕜'] [MeasurableSpace 𝕜'] [NormedSpace 𝕜' E] {μ : Measure 𝕜'}
+
 /-- A comparison of random moments transports a fixed-length optimal type constant
 with the same multiplier. No finiteness of the moments or the multiplier is required. -/
 theorem typeAt_le_mul_of_lawNorm_le
-    (h : ∀ x : Fin n → E, lawNorm ν t x ≤ C * lawNorm ν s x) :
-    typeAt E ν p t n ≤ C * typeAt E ν p s n := by
+    (h : ∀ x : Fin n → E, lawNorm μ t x ≤ C * lawNorm ν s x) :
+    typeAt E μ p t n ≤ C * typeAt E ν p s n := by
   rw [typeAt_def]
   refine iSup_le fun x ↦ ?_
   calc
@@ -271,22 +280,22 @@ theorem typeAt_le_mul_of_lawNorm_le
 in the reverse direction, with the same finite positive multiplier. The random norms
 themselves may be infinite. -/
 theorem cotypeAt_le_mul_of_lawNorm_le (hC₀ : C ≠ 0) (hC : C ≠ ∞)
-    (h : ∀ x : Fin n → E, lawNorm ν t x ≤ C * lawNorm ν s x) :
-    cotypeAt E ν q s n ≤ C * cotypeAt E ν q t n := by
+    (h : ∀ x : Fin n → E, lawNorm μ t x ≤ C * lawNorm ν s x) :
+    cotypeAt E ν q s n ≤ C * cotypeAt E μ q t n := by
   rw [cotypeAt_def]
   refine iSup_le fun x ↦ ?_
   calc
     _ = (C * ENNReal.ofReal ‖WithLp.toLp q x‖) / (C * lawNorm ν s x) :=
       (ENNReal.mul_div_mul_left _ _ hC₀ hC).symm
-    _ ≤ (C * ENNReal.ofReal ‖WithLp.toLp q x‖) / lawNorm ν t x :=
+    _ ≤ (C * ENNReal.ofReal ‖WithLp.toLp q x‖) / lawNorm μ t x :=
       ENNReal.div_le_div_left (h x) _
-    _ = C * (ENNReal.ofReal ‖WithLp.toLp q x‖ / lawNorm ν t x) := mul_div_assoc _ _ _
+    _ = C * (ENNReal.ofReal ‖WithLp.toLp q x‖ / lawNorm μ t x) := mul_div_assoc _ _ _
     _ ≤ _ := mul_le_mul' le_rfl (div_le_cotypeAt x)
 
 /-- A moment comparison uniform over finite families transports the uniform type constant. -/
 theorem tau_le_mul_of_lawNorm_le
-    (h : ∀ (n : ℕ) (x : Fin n → E), lawNorm ν t x ≤ C * lawNorm ν s x) :
-    tau E ν p t ≤ C * tau E ν p s := by
+    (h : ∀ (n : ℕ) (x : Fin n → E), lawNorm μ t x ≤ C * lawNorm ν s x) :
+    tau E μ p t ≤ C * tau E ν p s := by
   rw [tau_def]
   exact iSup_le fun n ↦ (typeAt_le_mul_of_lawNorm_le (h n)).trans
     (mul_le_mul' le_rfl (typeAt_le_tau n))
@@ -294,11 +303,52 @@ theorem tau_le_mul_of_lawNorm_le
 /-- A moment comparison uniform over finite families transports the uniform cotype constant
 in the reverse direction, with the same finite positive multiplier. -/
 theorem cot_le_mul_of_lawNorm_le (hC₀ : C ≠ 0) (hC : C ≠ ∞)
-    (h : ∀ (n : ℕ) (x : Fin n → E), lawNorm ν t x ≤ C * lawNorm ν s x) :
-    cot E ν q s ≤ C * cot E ν q t := by
+    (h : ∀ (n : ℕ) (x : Fin n → E), lawNorm μ t x ≤ C * lawNorm ν s x) :
+    cot E ν q s ≤ C * cot E μ q t := by
   rw [cot_def]
   exact iSup_le fun n ↦ (cotypeAt_le_mul_of_lawNorm_le hC₀ hC (h n)).trans
     (mul_le_mul' le_rfl (cotypeAt_le_cot n))
+
+end Comparison
+
+section MomentBound
+
+variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {ν : Measure 𝕜} {K : ℝ≥0}
+
+/-- An admissible moment multiplier transports a fixed-length type constant with the
+same multiplier, without changing the sequence exponent. -/
+theorem typeAt_le_mul_of_momentBound (hK : MomentBound ν E t s K) :
+    typeAt E ν p t n ≤ K * typeAt E ν p s n := by
+  apply typeAt_le_mul_of_lawNorm_le
+  intro x
+  simpa only [lawNorm_def] using momentBound_iff.mp hK n x
+
+/-- A positive admissible moment multiplier transports a fixed-length cotype constant
+in the reverse direction, without changing the sequence exponent. -/
+theorem cotypeAt_le_mul_of_momentBound (hK₀ : K ≠ 0) (hK : MomentBound ν E t s K) :
+    cotypeAt E ν q s n ≤ K * cotypeAt E ν q t n := by
+  apply cotypeAt_le_mul_of_lawNorm_le (by exact_mod_cast hK₀) ENNReal.coe_ne_top
+  intro x
+  simpa only [lawNorm_def] using momentBound_iff.mp hK n x
+
+/-- An admissible moment multiplier transports the uniform type constant with the
+same multiplier, at arbitrary extended random moments. -/
+theorem tau_le_mul_of_momentBound (hK : MomentBound ν E t s K) :
+    tau E ν p t ≤ K * tau E ν p s := by
+  apply tau_le_mul_of_lawNorm_le
+  intro n x
+  simpa only [lawNorm_def] using momentBound_iff.mp hK n x
+
+/-- A positive admissible moment multiplier transports the uniform cotype constant
+in the reverse direction, at arbitrary extended random moments. -/
+theorem cot_le_mul_of_momentBound (hK₀ : K ≠ 0) (hK : MomentBound ν E t s K) :
+    cot E ν q s ≤ K * cot E ν q t := by
+  apply cot_le_mul_of_lawNorm_le (by exact_mod_cast hK₀) ENNReal.coe_ne_top
+  intro n x
+  simpa only [lawNorm_def] using momentBound_iff.mp hK n x
+
+end MomentBound
 
 section Single
 

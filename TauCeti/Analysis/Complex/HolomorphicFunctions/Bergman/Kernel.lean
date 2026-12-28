@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Reproducing
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Bergman.Basic
 import Mathlib.Analysis.Complex.Liouville
+import TauCeti.Analysis.InnerProductSpace.Reproducing
 
 /-!
 # The reproducing kernel of a weighted Bergman space
@@ -85,7 +86,7 @@ theorem eval_eq_evalCLM (z : U) :
 evaluates the holomorphic representative at `w`. -/
 theorem kerFun_one_inner (w : U) (u : weightedBergmanSpace ℂ U μ) :
     ⟪RKHS.kerFun (weightedBergmanSpace ℂ U μ) w 1, u⟫_ℂ = representative u w := by
-  rw [RKHS.kerFun_inner, RCLike.inner_apply, map_one, mul_one, coe_eq_representative]
+  rw [RKHS.kerFun_one_inner, coe_eq_representative]
 
 /-- The value of the kernel vector `K_w` at `z ∈ U` is the Bergman kernel `K(z, w)`. -/
 @[simp]

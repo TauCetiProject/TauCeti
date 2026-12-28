@@ -59,41 +59,36 @@ theorem lie_mem_positiveSubalgebra_of_mem_cartanSubalgebra
   exact Submodule.smul_mem _ _ (subset_lieSpan ⟨i, rfl⟩)
 
 /-- The positive Borel subalgebra `𝔟⁺ = 𝔥 + n⁺` of the full presentation. -/
-noncomputable def borelSubalgebra : LieSubalgebra K (PresentedLieAlgebra R) where
-  __ := (cartanSubalgebra R).toSubmodule ⊔ (positiveSubalgebra R).toSubmodule
-  lie_mem' hx hy := Submodule.mem_sup_right
-    ((positiveSubalgebra R).lie_mem_of_mem_sup_of_mem_sup (cartanSubalgebra R)
-      (fun _ hx _ hy ↦ lie_mem_positiveSubalgebra_of_mem_cartanSubalgebra R hx hy) hx hy)
+noncomputable def borelSubalgebra : LieSubalgebra K (PresentedLieAlgebra R) :=
+  LieSubalgebra.supOfLieMem (cartanSubalgebra R).toSubmodule (positiveSubalgebra R)
+    (fun _ hx _ hy ↦ LieSubalgebra.lie_eq_zero_of_mem hx hy)
+    (fun _ hx _ hy ↦ lie_mem_positiveSubalgebra_of_mem_cartanSubalgebra R hx hy)
 
 /-- The Borel subalgebra is the vector-space sum of its Cartan and positive parts. -/
 @[simp]
 theorem borelSubalgebra_toSubmodule :
     (borelSubalgebra R).toSubmodule =
-      (cartanSubalgebra R).toSubmodule ⊔ (positiveSubalgebra R).toSubmodule := (rfl)
+      (cartanSubalgebra R).toSubmodule ⊔ (positiveSubalgebra R).toSubmodule :=
+  LieSubalgebra.toSubmodule_supOfLieMem _ _
 
 /-- An element of the Borel subalgebra is a sum of a Cartan element and a positive element. -/
 theorem mem_borelSubalgebra_iff {z : PresentedLieAlgebra R} :
     z ∈ borelSubalgebra R ↔ ∃ h ∈ cartanSubalgebra R,
       ∃ p ∈ positiveSubalgebra R, h + p = z :=
-  Submodule.mem_sup
+  (LieSubalgebra.mem_supOfLieMem _ _).trans Submodule.mem_sup
 
 /-- The Cartan subalgebra lies in the positive Borel subalgebra. -/
 theorem cartanSubalgebra_le_borelSubalgebra : cartanSubalgebra R ≤ borelSubalgebra R :=
-  fun _ hx => Submodule.mem_sup_left hx
+  LieSubalgebra.le_supOfLieMem_left _ _
 
 /-- The positive subalgebra lies in the positive Borel subalgebra. -/
 theorem positiveSubalgebra_le_borelSubalgebra : positiveSubalgebra R ≤ borelSubalgebra R :=
-  fun _ hx => Submodule.mem_sup_right hx
+  LieSubalgebra.le_supOfLieMem_right _ _
 
 /-- The Borel subalgebra is also the join in the lattice of Lie subalgebras. -/
 theorem borelSubalgebra_eq_sup :
-    borelSubalgebra R = cartanSubalgebra R ⊔ positiveSubalgebra R := by
-  refine le_antisymm ?_ (sup_le (cartanSubalgebra_le_borelSubalgebra R)
-    (positiveSubalgebra_le_borelSubalgebra R))
-  intro z hz
-  obtain ⟨h, hh, p, hp, rfl⟩ := (mem_borelSubalgebra_iff R).1 hz
-  exact add_mem (le_sup_left (a := cartanSubalgebra R) hh)
-    (le_sup_right (b := positiveSubalgebra R) hp)
+    borelSubalgebra R = cartanSubalgebra R ⊔ positiveSubalgebra R :=
+  LieSubalgebra.supOfLieMem_eq_sup _ _
 
 /-- The positive subalgebra is stable under the adjoint action of the Borel subalgebra. -/
 theorem lie_mem_positiveSubalgebra_of_mem_borelSubalgebra
@@ -137,10 +132,8 @@ theorem positiveGenerator_mem_borelSubalgebra (i : I) :
 /-- The bracket of two elements of the positive Borel subalgebra lies in `n⁺`. -/
 theorem lie_mem_positiveSubalgebra_of_mem_borelSubalgebra_of_mem_borelSubalgebra
     {x y : PresentedLieAlgebra R} (hx : x ∈ borelSubalgebra R) (hy : y ∈ borelSubalgebra R) :
-    ⁅x, y⁆ ∈ positiveSubalgebra R := by
-  rw [← LieSubalgebra.mem_toSubmodule, borelSubalgebra_toSubmodule] at hx hy
-  exact (positiveSubalgebra R).lie_mem_of_mem_sup_of_mem_sup (cartanSubalgebra R)
-    (fun _ hx _ hy ↦ lie_mem_positiveSubalgebra_of_mem_cartanSubalgebra R hx hy) hx hy
+    ⁅x, y⁆ ∈ positiveSubalgebra R :=
+  LieSubalgebra.lie_mem_of_mem_supOfLieMem _ _ hx hy
 
 /-! ### The Borel character of a weight -/
 

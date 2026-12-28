@@ -110,7 +110,7 @@ private theorem riemannianVolume_prod_of_subset {α : M} {β : N} {s : Set M} {t
   have hm : MeasurableSet[extChartAtMeasurableSpaceE]
       ((extChartAt I α '' s) ×ˢ (extChartAt J β '' t)) := by
     have h := hm₁.prod hm₂
-    rwa [(Prod.borelSpace (α := E) (β := F)).measurable_eq] at h
+    rwa [(Prod.borelSpace (α := E) (X := F)).measurable_eq] at h
   rw [riemannianVolume_apply_eq_setLIntegral_of_subset (α := (α, β)) (prod_mono hsα htβ)
       (hs.prod ht),
     riemannianVolume_apply_eq_setLIntegral_of_subset hsα hs,

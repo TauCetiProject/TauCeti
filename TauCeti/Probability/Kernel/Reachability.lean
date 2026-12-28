@@ -193,7 +193,7 @@ theorem Invariant.apply_singleton_pos_of_reaches {μ : Measure S} (hμ : κ.Inva
     0 < μ {y} := by
   obtain ⟨n, hn⟩ := (reaches_def x y).mp hxy
   have hle := Measure.singleton_mul_apply_le_bind_apply μ (κ ^ n).aemeasurable x (s := {y})
-  rw [(hμ.pow n).def] at hle
+  rw [hμ.pow_comp n] at hle
   exact (ENNReal.mul_pos hx.ne' hn.ne').trans_le hle
 
 /-- Infinite singleton mass of an invariant measure propagates along reachable transitions. -/
@@ -202,7 +202,7 @@ theorem Invariant.apply_singleton_eq_top_of_reaches {μ : Measure S} (hμ : κ.I
     μ {y} = ⊤ := by
   obtain ⟨n, hn⟩ := (reaches_def x y).mp hxy
   have hle := Measure.singleton_mul_apply_le_bind_apply μ (κ ^ n).aemeasurable x (s := {y})
-  rw [(hμ.pow n).def, hx, ENNReal.top_mul hn.ne'] at hle
+  rw [hμ.pow_comp n, hx, ENNReal.top_mul hn.ne'] at hle
   exact top_le_iff.mp hle
 
 /-- Under counting-measure irreducibility, every nonzero invariant measure charges every
@@ -215,7 +215,7 @@ theorem Invariant.apply_singleton_pos_of_ne_zero
   have hA : MeasurableSet A := measurableSet_toMeasurable μ {x}
   have hzero : ∀ n : ℕ, μ {z | (κ ^ n) z A ≠ 0} = 0 := fun n => by
     have hint : ∫⁻ z, (κ ^ n) z A ∂μ = 0 := by
-      rw [← Measure.bind_apply hA (κ ^ n).aemeasurable, (hμ.pow n).def, measure_toMeasurable]
+      rw [← Measure.bind_apply hA (κ ^ n).aemeasurable, hμ.pow_comp n, measure_toMeasurable]
       exact nonpos_iff_eq_zero.mp (not_lt.mp hx0)
     exact ae_iff.mp (((lintegral_eq_zero_iff
       ((κ ^ n).measurable_coe hA)).mp hint).mono fun _ hz => hz)

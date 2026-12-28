@@ -179,22 +179,22 @@ theorem shafarevichTateMap_nsmul (n : ℕ) (f : Hom W₁.toAffine W₂.toAffine)
     rw [← nsmul_one, one_def, nsmul_comp, id_comp]
   refine AddMonoidHom.ext fun c ↦ ?_
   rw [hf, shafarevichTateMap_comp, AddMonoidHom.comp_apply, shafarevichTateMap_natCast,
-    AddMonoidHom.nsmul_apply]
+    smul_apply]
 
 /-- If `n` kills `Sha(W₂)`, then `n • f` induces the zero map `Sha(W₁) → Sha(W₂)`. -/
 theorem shafarevichTateMap_nsmul_eq_zero {n : ℕ}
     (hn : ∀ c : W₂.shafarevichTateGroup τ, n • c = 0) (f : Hom W₁.toAffine W₂.toAffine) :
     (n • f).shafarevichTateMap τ = 0 := by
   refine AddMonoidHom.ext fun c ↦ ?_
-  rw [shafarevichTateMap_nsmul, AddMonoidHom.nsmul_apply, hn, AddMonoidHom.zero_apply]
+  rw [shafarevichTateMap_nsmul, smul_apply, hn, zero_apply]
 
 /-- If `n` kills `Sha(W₁)`, then `n • f` induces the zero map `Sha(W₁) → Sha(W₂)`. -/
 theorem shafarevichTateMap_nsmul_eq_zero_of_domain {n : ℕ}
     (hn : ∀ c : W₁.shafarevichTateGroup τ, n • c = 0) (f : Hom W₁.toAffine W₂.toAffine) :
     (n • f).shafarevichTateMap τ = 0 := by
   refine AddMonoidHom.ext fun c ↦ ?_
-  rw [shafarevichTateMap_nsmul, AddMonoidHom.nsmul_apply, ← AddMonoidHom.map_nsmul, hn, map_zero,
-    AddMonoidHom.zero_apply]
+  rw [shafarevichTateMap_nsmul, smul_apply, ← AddMonoidHom.map_nsmul, hn, map_zero,
+    zero_apply]
 
 /-! ### The dual isogeny -/
 
@@ -430,7 +430,7 @@ theorem shaMap_nsmul (n : ℕ) (f : Hom W₁.toAffine W₂.toAffine) :
   have hf : n • f = (n : Hom W₂.toAffine W₂.toAffine).comp f := by
     rw [← nsmul_one, one_def, nsmul_comp, id_comp]
   refine AddMonoidHom.ext fun c ↦ ?_
-  rw [hf, shaMap_comp, AddMonoidHom.comp_apply, shaMap_natCast, AddMonoidHom.nsmul_apply]
+  rw [hf, shaMap_comp, AddMonoidHom.comp_apply, shaMap_natCast, smul_apply]
 
 /-- **A morphism followed by its dual is multiplication by the degree** on `Sha(E/K)`. -/
 @[simp]

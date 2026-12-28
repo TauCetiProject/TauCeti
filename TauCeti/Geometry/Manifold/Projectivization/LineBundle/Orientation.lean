@@ -75,8 +75,6 @@ theorem isEmpty_vectorBundleOrientation_twistCore (hι : Fintype.card ι = 1) (h
   have hp1 {c : ℝ} (hc : c ≠ 0) : p c ∈ affineOpen 1 := by simp [p, hv1, hc]
   have htr (c : ℝ) : twistTransition k 0 1 (p c) = (1 / c) ^ k := by
     simp only [p, twistTransition_mk, hv0, hv1]
-  have : MemTrivializationAtlas ((twistCore (𝕜 := ℝ) (n := m + 1) k).localTriv 0) := ⟨⟨0, rfl⟩⟩
-  have : MemTrivializationAtlas ((twistCore (𝕜 := ℝ) (n := m + 1) k).localTriv 1) := ⟨⟨1, rfl⟩⟩
   -- The transition from the chart `0` to the chart `1` is `1` at `[1 : 1 : 0 : ⋯ : 0]` and `-1` at
   -- `[1 : -1 : 0 : ⋯ : 0]`.
   refine TauCeti.VectorBundleOrientation.isEmpty_of_det_coordChangeL_pos_of_neg hι'

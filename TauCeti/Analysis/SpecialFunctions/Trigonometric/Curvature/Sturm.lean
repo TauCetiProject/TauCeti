@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -42,6 +42,8 @@ range: `s_κ ≤ s_μ` on `[0, π / √κ]` when `μ ≤ κ`.
   inequality is assumed only where `f > 0`.
 * `TauCeti.mul_curvatureSine_le_of_nonneg`: the same for a nonnegative `f` and any `a`.
 * `TauCeti.curvatureSine_le_curvatureSine_of_ge`: the model sine is antitone in `κ`.
+* `TauCeti.antitoneOn_pow_div_curvatureSine_pow`: the Euclidean polar density divided by
+  the model density is antitone in radius for nonpositive curvature.
 
 ## References
 
@@ -250,5 +252,28 @@ theorem curvatureSine_le_curvatureSine_of_ge {μ : ℝ} (hμκ : μ ≤ κ) (ht 
     (by simpa using (hasDerivAt_curvatureSine μ 0).hasDerivWithinAt)
     (fun r _ _ ↦ hasDerivAt_curvatureSine μ r) (fun r _ _ ↦ hasDerivAt_curvatureCosine μ r)
     (fun r _ hr ↦ by nlinarith) ⟨ht, le_rfl⟩
+
+/-- In nonpositive model curvature the Euclidean polar density divided by the model density
+is antitone on the positive real axis. -/
+theorem antitoneOn_pow_div_curvatureSine_pow {κ : ℝ} (hκ : κ ≤ 0) (n : ℕ) :
+    AntitoneOn (fun x : ℝ ↦ x ^ n / curvatureSine κ x ^ n) (Ioi 0) := by
+  intro s hs t ht hst
+  have hm := monotoneOn_div_curvatureSine (κ := κ) (b := max s t + 1)
+    (f := fun x : ℝ ↦ -x) (f' := fun _ ↦ -1) (f'' := fun _ ↦ 0)
+    (fun hk ↦ (not_lt_of_ge hκ hk).elim)
+    (by simpa using (continuous_neg.continuousAt (x := (0 : ℝ))).continuousWithinAt.tendsto)
+    (fun x _ ↦ (hasDerivAt_id x).neg)
+    (fun x _ ↦ hasDerivAt_const x (-1 : ℝ))
+    (fun x hx ↦ by
+      simp only [zero_add]
+      exact mul_nonneg_of_nonpos_of_nonpos hκ (neg_nonpos.mpr hx.1.le))
+  have hratio : t / curvatureSine κ t ≤ s / curvatureSine κ s := by
+    simpa only [neg_div, neg_le_neg_iff] using
+      hm (⟨hs, by linarith [le_max_left s t]⟩ : s ∈ Ioo 0 (max s t + 1))
+        ⟨ht, by linarith [le_max_right s t]⟩ hst
+  dsimp only
+  rw [← div_pow, ← div_pow]
+  exact pow_le_pow_left₀ (div_nonneg ht.le
+    (curvatureSine_pos ht fun hk ↦ (not_lt_of_ge hκ hk).elim).le) hratio _
 
 end TauCeti

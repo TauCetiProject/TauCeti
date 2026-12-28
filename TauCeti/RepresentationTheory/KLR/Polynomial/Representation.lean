@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Presentation
+public import TauCeti.RepresentationTheory.KLR.Scalars
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Factors
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Relations
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 public import Mathlib.Algebra.Algebra.Tower
+import TauCeti.Algebra.Algebra.Tower
 
 import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.LinearAlgebra.Pi.Swap
@@ -349,6 +350,16 @@ theorem polynomialRepresentation_orderedProdEval_y_apply (p : MvPolynomial (Fin 
   rw [← AlgHom.map_orderedProdEval, orderedProdEval_eq_aeval, aeval_X_left_apply,
     Algebra.lsmul_apply]
 
+/-- An ambient polynomial family acts by pointwise multiplication. -/
+@[simp]
+theorem polynomialRepresentation_polynomialFamilyMap_apply
+    (p f : (Fin n → I) → MvPolynomial (Fin n) k) :
+    polynomialRepresentation P n F hF (polynomialFamilyMap P n p) f = p * f := by
+  funext i
+  simp [polynomialFamilyMap_apply, map_sum, LinearMap.sum_apply, map_mul,
+    mul_apply_eq_comp, polynomialRepresentation_orderedProdEval_y_apply,
+    polynomialRepresentation_e_apply, Pi.single_apply, Pi.smul_apply, smul_eq_mul]
+
 /-- The polynomial ring on each source sequence embeds in the presented algebra. -/
 theorem orderedProdEval_y_mul_e_injective (i : Fin n → I) :
     Function.Injective fun p : MvPolynomial (Fin n) k ↦
@@ -368,5 +379,30 @@ theorem e_ne_zero [Nontrivial k] (i : Fin n → I) : e (P := P) i ≠ 0 := by
 instance [Nontrivial k] [Nonempty (Fin n → I)] : Nontrivial (QuiverHeckeAlgebra P n) := by
   obtain ⟨i⟩ := ‹Nonempty (Fin n → I)›
   exact nontrivial_of_ne (e (P := P) i) 0 (e_ne_zero P n i)
+
+section OrderedFactors
+
+variable [LinearOrder I]
+
+/-- The polynomial action with ordered crossing factors on finite-colour polynomial families. -/
+instance instPolynomialModule :
+    Module (QuiverHeckeAlgebra P n) ((Fin n → I) → MvPolynomial (Fin n) k) :=
+  Module.compHom _ (polynomialRepresentation P n P.crossingFactor
+    (fun i j _ ↦ P.crossingFactor_mul_rename_swap i j)).toRingHom
+
+/-- Scalar multiplication is the polynomial representation with ordered crossing factors. -/
+@[simp]
+theorem smul_eq_polynomialRepresentation (a : QuiverHeckeAlgebra P n)
+    (f : (Fin n → I) → MvPolynomial (Fin n) k) :
+    a • f = polynomialRepresentation P n P.crossingFactor
+      (fun i j _ ↦ P.crossingFactor_mul_rename_swap i j) a f := (rfl)
+
+/-- The polynomial action agrees with multiplication by coefficient-ring scalars. -/
+instance instPolynomialIsScalarTower :
+    IsScalarTower k (QuiverHeckeAlgebra P n) ((Fin n → I) → MvPolynomial (Fin n) k) :=
+  (polynomialRepresentation P n P.crossingFactor
+    (fun i j _ ↦ P.crossingFactor_mul_rename_swap i j)).isScalarTower_compHom
+
+end OrderedFactors
 
 end TauCeti.KLR.QuiverHeckeAlgebra

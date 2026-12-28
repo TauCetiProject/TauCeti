@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.Probability.Process.Filtration
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.MeasureTheory.Function.Lp.SequenceValued
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.SequenceValued
@@ -117,20 +118,12 @@ private theorem aestronglyMeasurable_condDiff (u : Ω → lp (fun _ : ℕ ↦ E)
 
 variable [Fact (1 ≤ s)]
 
-omit [CompleteSpace E] in
-/-- The coordinates of a function in `Lʳ(μ; ℓˢ(E))` lie in `Lʳ(μ; E)`. -/
-private theorem memLp_apply {u : Ω → lp (fun _ : ℕ ↦ E) s} (hu : MemLp u r μ) (j : ℕ) :
-    MemLp (fun ω ↦ u ω j) r μ :=
-  hu.of_le ((lp.evalCLM ℝ (fun _ : ℕ ↦ E) s j).continuous.comp_aestronglyMeasurable
-    hu.aestronglyMeasurable)
-    (.of_forall fun ω ↦ lp.norm_apply_le_norm (zero_lt_one.trans_le Fact.out).ne' (u ω) j)
-
 variable [Fact (1 ≤ r)]
 
-omit [CompleteSpace E] in
+omit [NormedSpace ℝ E] [CompleteSpace E] in
 private theorem sigmaIntegrable_apply {u : Ω → lp (fun _ : ℕ ↦ E) s} (hu : MemLp u r μ)
     (i j : ℕ) : SigmaIntegrable (ℱ i) (fun ω ↦ u ω j) μ :=
-  (memLp_apply hu j).sigmaIntegrable (ℱ.le i) Fact.out
+  (hu.eval_lp j).sigmaIntegrable (ℱ.le i) Fact.out
 
 omit [Fact (1 ≤ r)] in
 /-- The `Lʳ` norm of the `ℓˢ` norms of the conditional differences of `u` is bounded by `C` times
@@ -167,7 +160,7 @@ private theorem eLpNorm_condDiff_le {u : Ω → lp (fun _ : ℕ ↦ E) s} (hu : 
     simpa using ENNReal.toReal_mono hs (Fact.out : 1 ≤ s)
   have hsr' : ENNReal.ofReal s.toReal ≤ r := by rwa [ENNReal.ofReal_toReal hs]
   have h := eLpNorm_rpow_add_tsum_rpow_sub_le_of_isRelativeCondExp
-    (fun j ↦ (memLp_apply hu j).aestronglyMeasurable)
+    (fun j ↦ (hu.eval_lp j).aestronglyMeasurable)
     (fun j ↦ isRelativeCondExp_relCondExp (ℱ := ℱ) (sigmaIntegrable_apply hu j j))
     (fun j ↦ isRelativeCondExp_relCondExp (ℱ := ℱ) (sigmaIntegrable_apply hu j (j + 1)))
     hs1 hsr'
@@ -187,7 +180,7 @@ private theorem eLpNorm_condDiff_le_of_le_exponent {u : Ω → lp (fun _ : ℕ �
   have : r.HolderConjugate r.conjExponent := .conjExponent hr.le
   have : s.HolderConjugate s.conjExponent := .conjExponent (hr.trans_le hrs).le
   have h := eLpNorm_rpow_add_tsum_rpow_sub_le_of_isRelativeCondExp_of_le_exponent
-    (fun j ↦ (memLp_apply hu j).aestronglyMeasurable)
+    (fun j ↦ (hu.eval_lp j).aestronglyMeasurable)
     (fun j ↦ isRelativeCondExp_relCondExp (ℱ := ℱ) (sigmaIntegrable_apply hu j j))
     (fun j ↦ isRelativeCondExp_relCondExp (ℱ := ℱ) (sigmaIntegrable_apply hu j (j + 1)))
     (ENNReal.HolderConjugate.toReal_of_ne_top hrtop hrtop')
@@ -230,15 +223,14 @@ private theorem ae_memℓp_condDiff {u : Ω → lp (fun _ : ℕ ↦ E) s} (hu : 
 variable (ℱ μ) in
 /-- The conditional difference sequence of `u` as an element of `ℓˢ(E)`, where it lies in
 `ℓˢ(E)`, and `0` elsewhere. -/
-private def condDiffLp (u : Ω → lp (fun _ : ℕ ↦ E) s) (ω : Ω) : lp (fun _ : ℕ ↦ E) s := by
-  classical
-  exact if h : Memℓp (fun j ↦ condDiff ℱ μ u j ω) s then ⟨fun j ↦ condDiff ℱ μ u j ω, h⟩ else 0
+private def condDiffLp (u : Ω → lp (fun _ : ℕ ↦ E) s) (ω : Ω) : lp (fun _ : ℕ ↦ E) s :=
+  lp.ofCoeffs s (fun j ↦ condDiff ℱ μ u j ω)
 
 private theorem ae_condDiffLp_apply {u : Ω → lp (fun _ : ℕ ↦ E) s} (hu : MemLp u r μ)
     (hB : CondDiffBound E ℱ μ s r C) :
     ∀ᵐ ω ∂μ, ∀ j, condDiffLp ℱ μ u ω j = condDiff ℱ μ u j ω := by
   filter_upwards [ae_memℓp_condDiff (ℱ := ℱ) hu hB] with ω hω j
-  simp only [condDiffLp, hω, ↓reduceDIte, lp.coe_mk]
+  exact lp.ofCoeffs_apply hω j
 
 private theorem aestronglyMeasurable_condDiffLp {u : Ω → lp (fun _ : ℕ ↦ E) s}
     (hu : MemLp u r μ) (hB : CondDiffBound E ℱ μ s r C) :
@@ -417,8 +409,8 @@ private theorem condDiff_condDiffCLM (hB : CondDiffBound E ℱ μ s r C)
     -- `h = Eⱼ₊₁ uⱼ₊₁` and `k = Eⱼ uⱼ₊₁`; then `Eⱼ₊₁ (h - k) = h - k` and `Eⱼ (h - k) = 0`.
     have hh := isRelativeCondExp_relCondExp (ℱ := ℱ) (sigmaIntegrable_apply hu (j + 1) (j + 1))
     have hk := isRelativeCondExp_relCondExp (ℱ := ℱ) (sigmaIntegrable_apply hu j (j + 1))
-    have hhσ := (hh.memLp hr1 (memLp_apply hu (j + 1))).sigmaIntegrable (ℱ.le j) hr1
-    have hkσ := (hk.memLp hr1 (memLp_apply hu (j + 1))).sigmaIntegrable (ℱ.le j) hr1
+    have hhσ := (hh.memLp hr1 (hu.eval_lp (j + 1))).sigmaIntegrable (ℱ.le j) hr1
+    have hkσ := (hk.memLp hr1 (hu.eval_lp (j + 1))).sigmaIntegrable (ℱ.le j) hr1
     have hjj : ℱ j ≤ ℱ (j + 1) := ℱ.mono (Nat.le_succ j)
     have hself : IsRelativeCondExp (ℱ.le (j + 1)) μ (condDiff ℱ μ u (j + 1))
         (condDiff ℱ μ u (j + 1)) :=

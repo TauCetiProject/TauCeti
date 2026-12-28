@@ -306,6 +306,11 @@ def handlebodyLongitudeCircle (k : Fin g) :
       (holeCenter_add_mem_planarSurface k (by simp) (by norm_num)) abs_one⟩
   continuous_toFun := (map_continuous _).subtype_mk _
 
+@[simp]
+theorem coe_handlebodyLongitudeCircle_apply (k : Fin g) (u : Circle) :
+    ((handlebodyLongitudeCircle k u : handlebody g) : ℂ × ℝ) = ((holeCenter g k : ℂ) + u, 1) :=
+  (rfl)
+
 /-- The longitude around the `k`-th hole of the handlebody of genus `g`: the loop around the
 `k`-th hole at height `1` (`TauCeti.handlebodyHoleLoop`), a loop on the boundary surface of the
 handlebody, its frontier in `ℂ × ℝ`. -/

@@ -58,7 +58,7 @@ theorem comp_mem_span_isOfFinOrder {G Q : Type*} [Monoid G]
         (ψ χ).unitsVal.toContinuousMap := by
     ext x : 1
     rw [ContinuousMap.coe_mk, Function.comp_apply]
-    simp only [smul_apply, sum_apply, coe_toContinuousMap, unitsVal_apply, hψ, MonoidHom.inv_apply]
+    simp only [smul_apply, sum_apply, coe_toContinuousMap, unitsVal_apply, hψ, inv_apply]
     simpa only [smul_eq_mul, mul_comm] using
       CommGroup.eq_inv_card_smul_sum_inv_smul_sum_smul (K := K) f (π x)
   rw [h]
@@ -82,8 +82,7 @@ theorem span_isOfFinOrder_eq_range_toContinuousMapLinearMap [T1Space K]
       ContinuousMap.ext fun x ↦ (χ.unitsVal_apply x).symm⟩
   · rintro _ ⟨f, rfl⟩
     obtain ⟨U, g, hg⟩ := f.isLocallyConstant.exists_comp_quotientMk_eq
-    let π : G →ₜ* G ⧸ U.toSubgroup :=
-      ⟨QuotientGroup.mk' U.toSubgroup, QuotientGroup.continuous_mk⟩
+    let π : G →ₜ* G ⧸ U.toSubgroup := QuotientTopGroup.mk U.toSubgroup
     have := hK (Monoid.exponent (G ⧸ U.toSubgroup))
     convert π.comp_mem_span_isOfFinOrder g using 1
     ext x

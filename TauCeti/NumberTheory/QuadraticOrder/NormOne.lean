@@ -306,14 +306,9 @@ theorem norm_eq_product_of_sq (s : ℤ) (hs : s ≠ 0)
     _root_.Algebra.norm ℤ z =
       (equivProductOfSq s hs z : ℤ × ℤ).1 * (equivProductOfSq s hs z : ℤ × ℤ).2 := by
   apply Int.cast_injective (α := ℚ)
-  rw [← norm_coe, Int.cast_mul]
-  have h := equivProductOfSq_commutes s hs z
-  rw [algEquivProdOfIntSq_apply] at h
-  have h₁ := congrArg Prod.fst h
-  have h₂ := congrArg Prod.snd h
-  dsimp only at h₁ h₂
-  rw [← h₁, ← h₂, QuadraticAlgebra.norm_def]
-  simp only [Int.cast_pow, zero_mul]
+  rw [← norm_coe, Int.cast_mul, coe_equivProductOfSq_fst, coe_equivProductOfSq_snd,
+    QuadraticAlgebra.norm_def]
+  push_cast
   ring
 
 /-- The norm-one units of a nonzero square-discriminant order are precisely one and minus one. -/

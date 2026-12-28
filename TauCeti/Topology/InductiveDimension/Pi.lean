@@ -15,12 +15,14 @@ import Mathlib.Topology.Clopen
 A product of zero-dimensional spaces, over an arbitrary index type, is zero-dimensional: the
 basic open sets of the product topology, finite products of clopen sets of the factors, are
 clopen. Mathlib provides zero-dimensionality for discrete spaces, for countable completely regular
-spaces and for locally compact Hausdorff totally disconnected spaces; the product instance covers
+spaces and for locally compact Hausdorff totally disconnected spaces; the product instances cover
 spaces such as Baire space `ℕ → ℕ`, which is neither discrete, countable nor locally compact.
 
 ## Main results
 
 * `TauCeti.zeroDimensionalSpace_pi`: a product of zero-dimensional spaces is zero-dimensional.
+* `TauCeti.zeroDimensionalSpace_prod`: a product of two zero-dimensional spaces is
+  zero-dimensional.
 -/
 
 public section
@@ -38,5 +40,14 @@ instance zeroDimensionalSpace_pi {ι : Type*} {X : ι → Type*} [∀ i, Topolog
   rintro _ ⟨U, F, hU, rfl⟩
   exact ⟨isClosed_set_pi fun i hi => IsClopen.isClosed (hU i hi),
     isOpen_set_pi F.finite_toSet fun i hi => IsClopen.isOpen (hU i hi)⟩
+
+/-- **A product of two zero-dimensional spaces is zero-dimensional.** -/
+instance zeroDimensionalSpace_prod {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [ZeroDimensionalSpace X] [ZeroDimensionalSpace Y] : ZeroDimensionalSpace (X × Y) := by
+  -- The products of clopen sets of the factors are clopen and form a basis.
+  refine ZeroDimensionalSpace.of_isTopologicalBasis ?_
+    ((isTopologicalBasis_isClopen (X := X)).prod (isTopologicalBasis_isClopen (X := Y)))
+  rintro _ ⟨U, hU, V, hV, rfl⟩
+  exact IsClopen.prod hU hV
 
 end TauCeti

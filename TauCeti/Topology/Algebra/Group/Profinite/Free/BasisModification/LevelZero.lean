@@ -308,7 +308,7 @@ theorem basisModificationDeltaZero_add [Fintype X] (v w : X → gradedPiece p (f
           (gradedBracket p (freeProP p X) 0 0 (v ij.val.1) (w ij.val.2) +
             gradedBracket p (freeProP p X) 0 0 (w ij.val.1) (v ij.val.2)) := by
   simp only [basisModificationDeltaZero_apply, Pi.add_apply, gradedPow_add_zero, map_add,
-    AddMonoidHom.add_apply, smul_add, smul_sub, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+    add_apply, smul_add, smul_sub, Finset.sum_add_distrib, Finset.sum_sub_distrib,
     Finset.smul_sum, smul_comm (p.choose 2)]
   abel
 

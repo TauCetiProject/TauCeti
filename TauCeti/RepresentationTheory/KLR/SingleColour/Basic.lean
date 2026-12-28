@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Restrict
+public import TauCeti.RepresentationTheory.KLR.Restrict.Basic
 public import TauCeti.RepresentationTheory.KLR.Parameters.Restrict
 public import TauCeti.Algebra.NilHecke.Vanishing
 

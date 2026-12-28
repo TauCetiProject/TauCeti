@@ -60,7 +60,7 @@ theorem bracketCharacter_normalOf_normalOf {β : LinearMap.BilinForm ℤ L} (hβ
       β n' n • β.normalOf (n + n') := by
   ext v
   simp only [TauCeti.bracketCharacter_apply, AddMonoidHom.id_apply, normalOf_apply,
-    AddMonoidHom.smul_apply, normalOf_add, AddMonoidHom.add_apply, smul_eq_mul,
+    AddMonoidHom.smul_apply, normalOf_add, _root_.add_apply, smul_eq_mul,
     ← hβ.neg_eq n' n]
   ring
 

@@ -62,6 +62,23 @@ theorem diracNonlinearFourierBoundary_zero_potential (x : ℝ) :
     funext diracScatteringRhoLimit_zero_potential
   rw [diracNonlinearFourierBoundary_def, h, upperHalfPlaneBoundaryFun_const]
 
+/-- If the non-linear Fourier transforms of two potentials agree on the upper half-plane, then so do
+their boundary functions on `ℝ`. -/
+theorem diracNonlinearFourierBoundary_eq_of_eqOn {p : ℝ → ℂ}
+    (h : EqOn (diracScatteringRhoLimit q) (diracScatteringRhoLimit p) upperHalfPlaneSet) :
+    diracNonlinearFourierBoundary q = diracNonlinearFourierBoundary p := by
+  ext x
+  rw [diracNonlinearFourierBoundary_def, diracNonlinearFourierBoundary_def,
+    upperHalfPlaneBoundaryFun_congr h]
+
+/-- The boundary function of the non-linear Fourier transform depends only on the
+almost-everywhere class of the potential on the positive half-line. -/
+theorem diracNonlinearFourierBoundary_congr_ae {p : ℝ → ℂ}
+    (he : q =ᵐ[volume.restrict (Ici 0)] p) (x : ℝ) :
+    diracNonlinearFourierBoundary q x = diracNonlinearFourierBoundary p x :=
+  congrFun (diracNonlinearFourierBoundary_eq_of_eqOn fun z _ ↦
+    diracScatteringRhoLimit_congr_ae he z) x
+
 section SquareIntegrable
 
 variable (hq : MemLp q 2 (volume.restrict (Ici 0)))

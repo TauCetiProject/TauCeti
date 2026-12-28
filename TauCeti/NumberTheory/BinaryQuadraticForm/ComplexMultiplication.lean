@@ -617,7 +617,7 @@ theorem toSubmodule_map_toSubalgebra_intAddMulOrder_eq_lattice_periodPair_cmPoin
         (((GlobalNumberFields.intAddMulOrder K f).toSubalgebra).map φ.toIntAlgHom) =
       (cmPointOfIndex (NumberField.discr K) hD0 f).periodPair.lattice := by
   rw [QuadraticOrder.map_toSubalgebra_intAddMulOrder_eq_complexOrder hK hD0.le f φ,
-    lattice_periodPair_cmPointOfIndex hD0 (TauCeti.NumberField.discr_emod_four_eq_zero_or_one K)]
+    lattice_periodPair_cmPointOfIndex hD0 (NumberField.discr_emod_four_eq_zero_or_one K)]
 
 /-- An element `α` of an imaginary quadratic field `K` of discriminant `D` multiplies the period
 lattice `ℤ · (f τ_D) + ℤ` into itself, under either complex embedding `φ`, exactly when `α`
@@ -629,7 +629,7 @@ theorem mul_mem_lattice_periodPair_cmPointOfIndex_iff
       φ α * z ∈ (cmPointOfIndex (NumberField.discr K) hD0 f).periodPair.lattice) ↔
       α ∈ (GlobalNumberFields.intAddMulOrder K f).toSubalgebra := by
   rw [← Submodule.mem_leftOrder_iff, leftOrder_lattice_periodPair_cmPointOfIndex hD0
-      (TauCeti.NumberField.discr_emod_four_eq_zero_or_one K),
+      (NumberField.discr_emod_four_eq_zero_or_one K),
     ← QuadraticOrder.map_toSubalgebra_intAddMulOrder_eq_complexOrder hK hD0.le f φ,
     Subalgebra.mem_map]
   exact ⟨fun ⟨x, hx, h⟩ ↦ φ.injective h ▸ hx, fun h ↦ ⟨α, h, rfl⟩⟩
@@ -759,7 +759,7 @@ private theorem cmPointPreimage_mul_self (hK : Module.finrank ℚ K = 2)
       (-cmNormCoeff (NumberField.discr K)) • 1 +
         (-cmTraceCoeff (NumberField.discr K)) • (exists_map_eq_cmPoint hK hD0 φ).choose := by
   apply map_coe_injective φ
-  have hq := cmPoint_quadratic hD0 (TauCeti.NumberField.discr_emod_four_eq_zero_or_one K)
+  have hq := cmPoint_quadratic hD0 (NumberField.discr_emod_four_eq_zero_or_one K)
   simp only [zsmul_eq_mul, mul_one]
   push_cast
   simp only [map_mul, map_add, map_neg, map_intCast, (exists_map_eq_cmPoint hK hD0 φ).choose_spec]
@@ -839,7 +839,7 @@ theorem map_coe_cmPointRingEquiv_symm_mul (hK : Module.finrank ℚ K = 2)
       (m * z.periodMulMatrix 0 0 + n * z.periodMulMatrix 1 0) *
           cmPoint (NumberField.discr K) hD0 +
         (m * z.periodMulMatrix 0 1 + n * z.periodMulMatrix 1 1) := by
-  have hq := cmPoint_quadratic hD0 (TauCeti.NumberField.discr_emod_four_eq_zero_or_one K)
+  have hq := cmPoint_quadratic hD0 (NumberField.discr_emod_four_eq_zero_or_one K)
   simp only [map_coe_cmPointRingEquiv_symm, QuadraticAlgebra.periodMulMatrix_eq, Matrix.of_apply,
     Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.empty_val',
     Matrix.cons_val_fin_one]

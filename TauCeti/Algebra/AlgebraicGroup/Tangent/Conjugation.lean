@@ -21,7 +21,9 @@ choosing a matrix representation.
 
 In particular, differentiating the inner automorphism `HopfAlgebra.pointConjugationBialgEquiv g`
 of a rational point `g` recovers the adjoint action `Derivation.adDerivation B` at `g`
-(`TauCeti.derivationComp_pointConjugationBialgEquiv`).
+(`TauCeti.derivationComp_pointConjugationBialgEquiv`). This differential is multiplicative in `g`
+(`TauCeti.derivationComp_pointConjugationBialgEquiv_mul`) and natural in the group
+(`TauCeti.derivationComp_derivationComp_pointConjugationBialgEquiv`).
 
 The calculation uses `Derivation.snd_conjugate_tangentPoint` and
 `TauCeti.HopfAlgebra.productMap_comp_conjugationAlgHom`.
@@ -51,11 +53,13 @@ theorem adDerivation_eq_lift_conjugationAlgHom
         g.ofConv.toLinearMap d.toLinearMap)
         (HopfAlgebra.conjugationAlgHom (R := R) (H := H) h) := by
   let C := Bialgebra.CounitAlgebra R H B
-  let q := AlgHom.mapValue (H := H) (inlAlgHom R C C) g
+  let q := dualNumberConstantPoint R H B g
   let p := (derivationMulEquivTangentKer R H B (Multiplicative.ofAdd d)).val
   have hc := AlgHom.congr_fun (HopfAlgebra.productMap_comp_conjugationAlgHom q p) h
   rw [AlgHom.comp_apply] at hc
-  rw [← snd_conjugate_tangentPoint d g h, ← hc]
+  have hs : snd ((q * p * q⁻¹).ofConv h) = adDerivation B g d h :=
+    snd_conjugate_tangentPoint d g h
+  rw [← hs, ← hc]
   have hm : (sndHom C C).restrictScalars R ∘ₗ
       (Algebra.TensorProduct.productMap q.ofConv p.ofConv).toLinearMap =
       TensorProduct.lift ((LinearMap.mul R C).compl₁₂
@@ -102,5 +106,34 @@ theorem derivationComp_pointConjugationBialgEquiv
       TensorProduct.lid_tmul, TensorProduct.lift.tmul, LinearMap.compl₁₂_apply,
       LinearMap.mul_apply', AlgHom.mapValue_apply, AlgHom.comp_apply, Algebra.ofId_apply,
       Algebra.smul_def]
+
+/-- **The differential of conjugation is multiplicative**: `Ad(g * h) d = Ad(g) (Ad(h) d)`. -/
+theorem derivationComp_pointConjugationBialgEquiv_mul (g h : WithConv (H →ₐ[R] R))
+    (d : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    derivationComp (B := B) (HopfAlgebra.pointConjugationBialgEquiv (g * h)).toBialgHom d =
+      derivationComp (B := B) (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom
+        (derivationComp (B := B) (HopfAlgebra.pointConjugationBialgEquiv h).toBialgHom d) := by
+  ext x
+  simp [HopfAlgebra.pointConjugationAlgHom_mul]
+
+/-- **The differential of conjugation is natural in the group**: the differential `df` of a
+homomorphism `f` satisfies `df (Ad(g) d) = Ad(f g) (df d)`. -/
+theorem derivationComp_derivationComp_pointConjugationBialgEquiv {K : Type*} [CommSemiring K]
+    [HopfAlgebra R K] (f : H →ₐc[R] K) (g : WithConv (K →ₐ[R] R))
+    (d : Derivation R K (Bialgebra.CounitAlgebra R K B)) :
+    derivationComp (B := B) f
+        (derivationComp (B := B) (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom d) =
+      derivationComp (B := B)
+        (HopfAlgebra.pointConjugationBialgEquiv (BialgHom.mapDomain f g)).toBialgHom
+        (derivationComp (B := B) f d) := by
+  have hcomp : (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom.comp f =
+      f.comp (HopfAlgebra.pointConjugationBialgEquiv (BialgHom.mapDomain f g)).toBialgHom := by
+    ext x
+    have h := AlgHom.congr_fun (BialgHom.comp_pointConjugationAlgHom_mapDomain f g) x
+    rw [← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom,
+      ← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom] at h
+    simpa [-HopfAlgebra.pointConjugationBialgEquiv_toAlgHom] using h.symm
+  simpa only [derivationComp_comp, LinearMap.comp_apply] using
+    congrArg (fun φ ↦ derivationComp (B := B) φ d) hcomp
 
 end TauCeti

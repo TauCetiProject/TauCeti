@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Dimension.RankNullity
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.FixedSubmodule
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.FixedSubmodule
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Dimensions of common fixed submodules
@@ -36,6 +38,10 @@ codimension the rank of `f - 1`.
 * `LinearMap.finrank_quotient_fixedSubmodule_dualMap`: the quotients by the fixed spaces of an
   endomorphism and of its transpose have the same `finrank`; in finite dimension, the two fixed
   spaces have the same codimension.
+* `LinearMap.finrank_quotient_fixedSubmodule_of_apply_eq_smul`: the fixed space of a diagonal
+  endomorphism has codimension the number of diagonal entries different from `1`.
+* `LinearMap.rank_fixedSubmodule_le_rank_fixedSubmodule_comp_add`: composing `f` with `g` lowers the
+  rank of the fixed submodule by at most the codimension of the fixed submodule of `g`.
 -/
 
 public section
@@ -196,3 +202,38 @@ theorem LinearMap.finrank_quotient_fixedSubmodule_dualMap {K V : Type*} [Field K
   rw [LinearMap.fixedSubmodule_eq_ker, LinearMap.fixedSubmodule_eq_ker, h,
     (LinearMap.quotKerEquivRange _).finrank_eq, (LinearMap.quotKerEquivRange _).finrank_eq,
     LinearMap.finrank_range_dualMap_eq_finrank_range]
+
+/-- **The codimension of the fixed space of a diagonal map.** If an endomorphism `f` multiplies each
+vector `b i` of a basis by a scalar `c i`, then the quotient by its fixed space has `finrank` the
+number of indices `i` with `c i ≠ 1`. If there are infinitely many such indices, both sides
+are `0`. -/
+theorem LinearMap.finrank_quotient_fixedSubmodule_of_apply_eq_smul {R M ι : Type*} [Ring R]
+    [NoZeroDivisors R] [StrongRankCondition R] [AddCommGroup M] [Module R M] (b : Basis ι R M)
+    {f : M →ₗ[R] M} {c : ι → R} (hf : ∀ i, f (b i) = c i • b i) :
+    finrank R (M ⧸ f.fixedSubmodule) = Nat.card {i // c i ≠ 1} := by
+  have hb (i : ι) : (f - LinearMap.id : M →ₗ[R] M) (b i) = (c i - 1) • b i := by simp [hf, sub_smul]
+  have hli : LinearIndependent R fun i : {i // c i ≠ 1} ↦ (f - LinearMap.id : M →ₗ[R] M) (b i) := by
+    simp only [hb]
+    exact (b.linearIndependent.comp _ Subtype.val_injective).smul_of_isRightRegular
+      (w := fun i : {i // c i ≠ 1} ↦ c i - 1) fun i ↦
+        (IsRegular.of_ne_zero' (sub_ne_zero.2 i.property)).right
+  rw [LinearMap.fixedSubmodule_eq_ker, (LinearMap.quotKerEquivRange _).finrank_eq,
+    b.range_eq_span_comp, Submodule.span_range_eq_span_range_comp_of_eq_zero
+      (Subtype.val : {i // c i ≠ 1} → ι) fun i hi ↦ by
+        rw [Function.comp_apply, hb, show c i = 1 by simpa using hi, sub_self, zero_smul]]
+  exact finrank_eq_nat_card_basis (Basis.span hli)
+
+/-- **Composing `f` with `g` lowers the rank of the fixed submodule by at most the codimension of
+the fixed submodule of `g`**, since a vector fixed by `f` and by `g` is fixed by `f g`. -/
+theorem LinearMap.rank_fixedSubmodule_le_rank_fixedSubmodule_comp_add {R : Type*} {M : Type u}
+    [Ring R] [HasRankNullity.{u} R] [AddCommGroup M] [Module R M] (f g : M →ₗ[R] M) :
+    Module.rank R f.fixedSubmodule ≤
+      Module.rank R (f ∘ₗ g).fixedSubmodule + Module.rank R (M ⧸ g.fixedSubmodule) := by
+  let q := g.fixedSubmodule.mkQ ∘ₗ f.fixedSubmodule.subtype
+  rw [← rank_range_add_rank_ker q, add_comm]
+  refine add_le_add (LinearMap.rank_le_of_injective ((f.fixedSubmodule.subtype.restrict
+    (p := ker q) (q := (f ∘ₗ g).fixedSubmodule)) fun x hx ↦ ?_) fun x y h ↦ ?_)
+      (Submodule.rank_le _)
+  · have hg : g x = x := by simpa [q] using hx
+    simp [hg, f.mem_fixedSubmodule_iff.mp x.property]
+  · exact Subtype.ext (Subtype.ext congr(($h : M)))

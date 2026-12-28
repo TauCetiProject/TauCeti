@@ -9,13 +9,13 @@ public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 -- Non-public: measurability of the sections `ν.map (Prod.mk a)`, Weierstrass approximation,
--- integrability of continuous maps on compact spaces and integration against the sampling kernel
--- are used inside proofs only.
+-- integrability of continuous maps on compact spaces and integration against a kernel are used
+-- inside proofs only.
 import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import Mathlib.Topology.ContinuousMap.Weierstrass
+import TauCeti.MeasureTheory.Measure.Count.Enumeration
 import TauCeti.MeasureTheory.Integral.ContinuousMap
-import TauCeti.Probability.Kernel.ProbabilityMeasure
 
 /-!
 # Measurability of measure-valued maps
@@ -34,6 +34,8 @@ of measures.
 * `Measurable.measure_of_isPiSystem_of_iUnion` — measurability on a generating π-system
   suffices for measures finite on each set of a fixed countable cover by π-system sets,
   without finite total mass.
+* `Measurable.measure_biUnion_of_countable` — the measure of the union of a random subfamily of a
+  countable family of measurable sets is measurable, for measures which need not be s-finite.
 * `TauCeti.MeasureTheory.measurable_sum_smul_dirac` — a countable mixture of Dirac measures at
   fixed atoms is measurable when each weight is measurable.
 * `TauCeti.MeasureTheory.measurable_sum_dirac` — the counting measure of a countable tuple is
@@ -45,8 +47,12 @@ of measures.
 * `TauCeti.MeasureTheory.measurable_map_finiteMeasure_of_measurable_uncurry` — jointly varying a
   finite measure and the map that pushes it forward is measurable, with a probability-measure
   specialization.
-* `MeasureTheory.StronglyMeasurable.integral_probabilityMeasure` — integrating a fixed strongly
-  measurable function is strongly measurable in the probability measure.
+* `MeasureTheory.StronglyMeasurable.integral_measure` — integrating a fixed strongly measurable
+  function is strongly measurable in the measure, with the probability-measure specialization
+  `MeasureTheory.StronglyMeasurable.integral_probabilityMeasure`.
+* `MeasureTheory.StronglyMeasurable.setIntegral_measure` — integrating a fixed strongly
+  measurable function over a fixed measurable set is strongly measurable along a measurable family
+  of measures.
 * `MeasureTheory.measurableSet_isLocallyFiniteMeasure` and
   `MeasureTheory.measurableSet_isFiniteMeasureOnCompacts` — local finiteness is a measurable
   condition on measures on a weakly locally compact, σ-compact space.
@@ -124,6 +130,34 @@ theorem measurable_sum_dirac {ι α : Type*} [Countable ι] [MeasurableSpace α]
   Measure.measurable_sum.comp
     (Measurable.of_eval fun i => Measure.measurable_dirac.comp (measurable_pi_apply i))
 
+section Enumeration
+
+open Set
+
+variable {Ω E : Type*} [MeasurableSpace Ω] [MeasurableSpace E] {κ : Ω → ℕ∞} {X : Ω → ℕ → E}
+
+/-- A measurable enumeration with measurable count defines a random counting measure. -/
+@[fun_prop]
+theorem measurable_sum_ite_dirac (hκ : Measurable κ) (hX : ∀ n, Measurable fun ω ↦ X ω n) :
+    Measurable fun ω ↦
+      Measure.sum fun n : ℕ ↦ if (n : ℕ∞) < κ ω then Measure.dirac (X ω n) else 0 := by
+  refine Measure.measurable_sum.comp (Measurable.of_eval fun n ↦ ?_)
+  exact Measurable.ite (hκ (MeasurableSet.of_discrete (s := Ioi (n : ℕ∞))))
+    (Measure.measurable_dirac.comp (hX n)) measurable_const
+
+/-- The count of an enumeration is measurable when the sum of the Dirac measures at the enumerated
+points is a random measure, since the count is the total mass of that sum. -/
+theorem measurable_count_of_measurable_sum_ite_dirac (h : Measurable fun ω ↦
+    Measure.sum fun n : ℕ ↦ if (n : ℕ∞) < κ ω then Measure.dirac (X ω n) else 0) :
+    Measurable κ := by
+  have hκ : Measurable fun ω ↦ (κ ω : ℝ≥0∞) := by
+    simpa only [Function.comp_def, TauCeti.sum_ite_dirac_apply_univ] using
+      (Measure.measurable_coe .univ).comp h
+  refine measurable_to_countable' fun k ↦ ?_
+  simpa [preimage, ENat.toENNReal_inj] using hκ (measurableSet_singleton (k : ℝ≥0∞))
+
+end Enumeration
+
 /-- Pushing a probability measure forward along a fixed measurable map is measurable for the Giry
 structure that `ProbabilityMeasure` inherits as a subtype of `Measure`. -/
 theorem measurable_probabilityMeasure_map {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
@@ -176,18 +210,61 @@ end MeasureTheory
 
 end TauCeti
 
+/-- Integrating a fixed strongly measurable function is strongly measurable in the measure, for
+the evaluation sigma-algebra on measures. Where the function is not integrable the integral is
+`0`, as in Mathlib. -/
+@[fun_prop]
+theorem MeasureTheory.StronglyMeasurable.integral_measure {α E : Type*}
+    [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E] {f : α → E}
+    (hf : StronglyMeasurable f) :
+    StronglyMeasurable fun μ : Measure α ↦ ∫ x, f x ∂μ :=
+  hf.integral_kernel (κ := (⟨id, measurable_id⟩ : ProbabilityTheory.Kernel (Measure α) α))
+
 /-- Integrating a fixed strongly measurable function is strongly measurable in the probability
-measure: it is the integral against the tautological kernel
-`TauCeti.Probability.samplingKernel`. -/
+measure. -/
 @[fun_prop]
 theorem MeasureTheory.StronglyMeasurable.integral_probabilityMeasure {α E : Type*}
     [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E] {f : α → E}
     (hf : StronglyMeasurable f) :
-    StronglyMeasurable fun P : ProbabilityMeasure α ↦ ∫ x, f x ∂(P : Measure α) := by
-  simpa only [TauCeti.Probability.samplingKernel_apply] using
-    hf.integral_kernel (κ := TauCeti.Probability.samplingKernel α)
+    StronglyMeasurable fun P : ProbabilityMeasure α ↦ ∫ x, f x ∂(P : Measure α) :=
+  hf.integral_measure.comp_measurable measurable_subtypeVal
+
+/-- Integrating a fixed strongly measurable function over a fixed measurable set is strongly
+measurable along a measurable family of measures, such as a random measure. -/
+@[fun_prop]
+theorem MeasureTheory.StronglyMeasurable.setIntegral_measure {Ω α E : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E] {f : α → E}
+    (hf : StronglyMeasurable f) {N : Ω → Measure α} (hN : Measurable N) {A : Set α}
+    (hA : MeasurableSet A) :
+    StronglyMeasurable fun ω ↦ ∫ x in A, f x ∂N ω :=
+  hf.integral_measure.comp_measurable ((Measure.measurable_restrict hA).comp hN)
 
 open Set
+
+/-- For a measurable family of measures `μ a` and a random subset `s a` of a countable index type,
+the `μ a`-measure of the union of the sets `B i` over `i ∈ s a` is measurable in `a`. The measures
+need not be s-finite. -/
+theorem Measurable.measure_biUnion_of_countable {α β ι : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [Countable ι] {μ : α → Measure β} (hμ : Measurable μ) {B : ι → Set β}
+    (hB : ∀ i, MeasurableSet (B i)) {s : α → Set ι} (hs : ∀ i, MeasurableSet {a | i ∈ s a}) :
+    Measurable fun a ↦ μ a (⋃ i ∈ s a, B i) := by
+  classical
+  -- The union is the directed union of its finite subunions, over finsets contained in `s a`.
+  have heq a : μ a (⋃ i ∈ s a, B i) =
+      ⨆ F : Finset ι, if ↑F ⊆ s a then μ a (⋃ i ∈ F, B i) else 0 := by
+    have hU : ⋃ i ∈ s a, B i = ⋃ F ∈ {F : Finset ι | ↑F ⊆ s a}, ⋃ i ∈ F, B i := by
+      refine subset_antisymm (iUnion₂_subset fun i hi ↦ ?_)
+        (iUnion₂_subset fun F hF ↦ biUnion_subset_biUnion_left hF)
+      exact subset_iUnion₂_of_subset {i} (by simpa using hi) (by simp)
+    rw [hU, measure_biUnion_eq_iSup (to_countable _) fun F hF G hG ↦
+      ⟨F ∪ G, by simpa using ⟨hF, hG⟩, biUnion_subset_biUnion_left (by simp),
+        biUnion_subset_biUnion_left (by simp)⟩]
+    simp only [mem_ofPred_eq, iSup_eq_if, bot_eq_zero]
+  simp_rw [heq]
+  refine .iSup fun F ↦ .ite ?_ ?_ measurable_const
+  · simp only [subset_def, Finset.mem_coe, ofPred_forall]
+    exact .iInter fun i ↦ .iInter fun _ ↦ hs i
+  · exact (Measure.measurable_coe (F.measurableSet_biUnion fun i _ ↦ hB i)).comp hμ
 
 /-- Measurability on a generating π-system suffices for a family of measures finite on each set
 of a fixed countable cover by sets of that π-system. The measures need not have finite total
@@ -330,7 +407,7 @@ theorem measurable_measure_of_measurable_integral_boundedContinuousFunction {α 
   -- The closed sets are a π-system generating the Borel σ-algebra.
   refine Measurable.measure_of_isPiSystem ?_ isPiSystem_isClosed
     (fun F hF => hclosed F hF) (hclosed _ isClosed_univ)
-  rw [BorelSpace.measurable_eq (α := X), borel_eq_generateFrom_isClosed]
+  rw [BorelSpace.measurable_eq (X := X), borel_eq_generateFrom_isClosed]
 
 end MeasureTheory
 

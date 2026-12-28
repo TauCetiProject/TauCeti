@@ -63,8 +63,10 @@ Hamiltonian `G` of `(x₁ x₂) x₃`, and the constant is `∑ i, B i + Bout + 
 
 The members `0 < τ < 1`, spheres with three moving input ends that are not plumbed, have their cap
 of the output glued from the caps of the inputs in
-`TauCeti.Floer.SphericalCapClass.associativityGlue`; the energy identity of these members at that
-cap is not stated in this file.
+`TauCeti.Floer.SphericalCapClass.associativityGlue`. Their energy identity, energy cutoff and
+action bound, read on the plumbed sphere of `(x₁ x₂) x₃` through the flow
+`TauCeti.Floer.associativityFlow` moving the input discs, are stated for every member in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Associativity.Flow`.
 
 ## Main results
 
@@ -150,7 +152,7 @@ theorem setIntegral_add_sum_sub_eq_asymptoticCappedAction_associativity_of_nonpo
       {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
         Complex.equivRealProdCLM.symm z ≠ 1) ∧
         Complex.equivRealProdCLM.symm z ≠ zero.plumbingMap L 1} := by
-    rw [associativityCenter_eq_plumbingMap_of_nonpos hτ]
+    rw [associativityCenter_eq_plumbedCenters_of_nonpos hτ]
     exact setOf_forall_ne_endCenter_plumbingMap_endCenter (by decide) (by decide) (by decide) L
   rw [hS] at hu hA ⊢
   have key := setIntegral_add_sum_add_sum_eq_asymptoticCappedAction_plumbedGluedDisc ω

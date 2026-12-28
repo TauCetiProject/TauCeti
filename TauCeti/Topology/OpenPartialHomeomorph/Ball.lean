@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.Ball.Homeomorph
 public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.Topology.Homotopy.Basic
 public import Mathlib.Topology.OpenPartialHomeomorph.Constructions
@@ -97,6 +98,41 @@ lemma chartBallHomeomorph_eq_zero_iff (hb : b ∈ e.source) (x : chartBall e b �
   exact e.injOn.eq_iff (e.chartBall_subset_source b ε x.property) hb
 
 end SeminormedAddCommGroup
+
+section RadialHomeomorph
+
+variable {M V P : Type*} [TopologicalSpace M] [SeminormedAddCommGroup V] [NormedSpace ℝ V]
+  [PseudoMetricSpace P] [NormedAddTorsor V P] (e : OpenPartialHomeomorph M P) {b : M} {r : ℝ}
+  (hr : 0 < r) (hball : ball (e b) r ⊆ e.target)
+
+/-- Radial compression onto the positive-radius coordinate ball `ball (e b) r`, followed by
+the inverse chart onto `e.chartBall b r`.
+
+Adapted from [HodgeConjecture, FlattenedSupport](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/FlattenedSupport.lean). -/
+noncomputable def chartBallRadialHomeomorph : V ≃ₜ e.chartBall b r :=
+  let radial := univBall (e b) r
+  (((Homeomorph.setCongr (univBall_source (e b) r)).trans (Homeomorph.Set.univ _)).symm.trans
+    radial.toHomeomorphSourceTarget).trans
+      ((Homeomorph.setCongr (univBall_target (e b) hr)).trans
+        (e.homeomorphOfImageSubsetSource (e.chartBall_subset_source b r)
+          (e.image_chartBall hball)).symm)
+
+/-- The radial chart-ball homeomorphism is the inverse chart applied to radial compression. -/
+@[simp] lemma coe_chartBallRadialHomeomorph_apply (v : V) :
+    (chartBallRadialHomeomorph e hr hball v : M) = e.symm (univBall (e b) r v) := by
+  unfold chartBallRadialHomeomorph
+  rfl
+
+/-- In chart coordinates the radial chart-ball homeomorphism is radial compression. -/
+@[simp↓] lemma chartBallRadialHomeomorph_coordinates (v : V) :
+    e (chartBallRadialHomeomorph e hr hball v : M) = univBall (e b) r v := by
+  rw [coe_chartBallRadialHomeomorph_apply]
+  apply e.right_inv
+  apply hball
+  rw [← univBall_target (e b) hr]
+  exact (univBall (e b) r).map_source (by simp)
+
+end RadialHomeomorph
 
 section NormedSpace
 

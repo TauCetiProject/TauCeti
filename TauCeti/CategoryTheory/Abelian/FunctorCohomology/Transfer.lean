@@ -196,7 +196,7 @@ theorem transferProj_sub_map_eq_zero_of_mem_permutedPairs {c d : C}
     rw [transferDiff_app_of]
     exact map_sub _ _ _
   exact hnat.symm.trans ((congrArg ((transferProj f p).app d) hmap).trans
-    (hcond.trans (by rw [NatTrans.app_zero]; exact AddMonoidHom.zero_apply _)))
+    (hcond.trans (by rw [NatTrans.app_zero]; exact zero_apply _)))
 
 /-- Every generator `[y]` with `y ∈ (Subfunctor.range p).obj c` lies in the image of
 `(transferDescent f p).app c`. -/

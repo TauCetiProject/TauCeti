@@ -98,7 +98,7 @@ private theorem dual_add_of_isSepClosed (f g : Hom W₁ W₂) : (f + g).dual = f
   -- and the pairing is additive in each variable
   rw [_root_.map_sub, _root_.map_add, e (f + g) (S' := i f + i g) (by simp [i]),
     e f (S' := i f) (by simp [i]), e g (S' := i g) (by simp [i]), _root_.map_add,
-    AddMonoidHom.add_apply, sub_self]
+    add_apply, sub_self]
 
 end IsSepClosed
 

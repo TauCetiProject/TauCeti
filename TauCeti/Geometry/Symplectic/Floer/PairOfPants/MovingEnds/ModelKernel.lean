@@ -32,6 +32,10 @@ each end, are nondegenerate. This file proves that if `b_i ≥ -2π` on every in
 (`TauCeti.SymplecticForm.injective_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq`).
 The input discs `‖w - c i‖ < ‖a i‖ / 2` are taken pairwise disjoint and inside the disc
 `‖w‖ ≤ 2 exp (2π)` on which the output datum vanishes, as for the Fredholm theory of these spheres.
+Under these conditions on the discs, the coefficient field on conformal jets of the operator
+along `0` is essentially bounded for any slopes
+(`TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_movingEnds_div_two_mul_norm_sq`), so that
+the realization represents the operator.
 
 The index of the operator along any member of the associativity family of the pair-of-pants
 product is the index of the operator of any data with the same ends
@@ -372,13 +376,21 @@ private theorem perturbedFDeriv_model (ha : ∀ i, a i ≠ 0) (b : ι → ℝ) (
   rw [perturbedFDeriv_fun_const, neg_eq_zero]
   ext <;> simp [hamiltonianOneForm_apply, modelPerturbation_apply ha]
 
-/-- The coefficient field of the quadratic model operator on conformal jets is essentially
-bounded. -/
-private theorem memLp_floerConformalJetCoeff_model (ha : ∀ i, a i ≠ 0)
+/-- **The coefficient field of the quadratic model operator is essentially bounded.** Let the
+input ends have nonzero scales `a i`, with pairwise disjoint discs `‖w - c i‖ < ‖a i‖ / 2` inside
+the disc `‖w‖ ≤ 2 exp (2π)`. Along the constant map `0`, the coefficient field on conformal jets of
+the linearized operator of the perturbation `TauCeti.Floer.puncturedSpherePerturbation` of the
+Hamiltonians `(b_i / 2) ‖y‖²` and `(b_∞ / 2) ‖y‖²`, with the complex structure `i`, is essentially
+bounded on `U = ℂ ∖ {c i}`, for any slopes. -/
+theorem memLp_floerConformalJetCoeff_movingEnds_div_two_mul_norm_sq (ha : ∀ i, a i ≠ 0)
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (b : ι → ℝ) (bout : ℝ) :
     MemLp ((imInnerSymplecticForm F).floerConformalJetCoeff (movingEndsWeight c)
-      modelComplexStructure (modelPerturbation c a b bout 1) (modelPerturbation c a b bout I)
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)) ∞ (volume.restrict {z | ∀ i, equivRealProdCLM.symm z ≠ c i}) := by
   have hHs (i : ι) : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ b i / 2 * ‖y‖ ^ 2) :=
     contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ b i) contDiff_const
@@ -491,7 +503,8 @@ theorem injective_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq
         (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)) := by
   refine injective_floerConformalSobolevOperator_of_eqOn_zero (isWeight_movingEndsWeight c)
-    (memLp_floerConformalJetCoeff_model ha hsep hout b bout) contDiffOn_const
+    (memLp_floerConformalJetCoeff_movingEnds_div_two_mul_norm_sq ha hsep hout b bout)
+    contDiffOn_const
     (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toContinuousLinearMap_mul_self)
     (contDiffOn_floerLinearizationCoeff_model ha b bout)
     fun ξ hξ hD hi ↦ eqOn_zero_of_modelSlope ha hsep hb hbout hξ (fun z hz ↦ ?_) hi

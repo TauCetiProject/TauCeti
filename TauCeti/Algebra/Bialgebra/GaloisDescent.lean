@@ -8,13 +8,15 @@ module
 public import TauCeti.Algebra.TensorProduct.Galois
 public import TauCeti.Algebra.Coalgebra.BaseChange
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.RingTheory.Flat.Basic
-import TauCeti.Algebra.TensorProduct.BaseChange
+import TauCeti.Algebra.Bialgebra.BaseChange
 
 /-!
 # Galois descent of bialgebra morphisms
 
-A morphism between scalar-extended bialgebras over a Galois extension descends uniquely
+Let `L/k` be an extension of fields such that `k` is the fixed field of `Gal(L/k)`, for instance a
+Galois extension. A morphism between bialgebras extended to `L` descends uniquely
 if and only if it commutes with the Galois action on the scalar factor. The descended algebra
 morphism preserves the counit and comultiplication, since these identities can be checked after
 the injective scalar extension. For Hopf algebras, antipode compatibility then follows from
@@ -28,7 +30,11 @@ Neither finite type nor commutativity of the bialgebras is required.
 
 * `BialgHom.galoisDescend`: descent of an equivariant bialgebra morphism.
 * `BialgHom.map_galoisDescend`: scalar extension recovers the original morphism.
+* `BialgHom.galoisDescend_id`, `BialgHom.galoisDescend_comp`: descent is functorial.
 * `BialgHom.existsUnique_map_eq_iff`: equivariance characterizes unique descent.
+* `BialgEquiv.galoisDescend`: descent of an equivariant bialgebra isomorphism.
+* `BialgEquiv.map_galoisDescend`: scalar extension recovers the original isomorphism.
+* `BialgEquiv.galoisDescend_symm`: descent commutes with inverses.
 
 ## References
 
@@ -43,63 +49,29 @@ namespace BialgHom
 
 variable {k L A B : Type*} [Field k] [Field L] [Algebra k L]
 variable [Semiring A] [Semiring B] [Bialgebra k A] [Bialgebra k B]
-variable [IsGalois k L]
+variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 
 variable (F : L ⊗[k] A →ₐc[L] L ⊗[k] B)
 variable (hF : ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A),
   F (TensorProduct.map σ.toLinearMap LinearMap.id x) =
     TensorProduct.map σ.toLinearMap LinearMap.id (F x))
 
-private theorem galoisDescend_counit :
-    (Bialgebra.counitAlgHom k B).comp (F.toAlgHom.galoisDescend hF) =
-      Bialgebra.counitAlgHom k A := by
-  ext a
-  apply (algebraMap k L).injective
-  have h := congrArg (Coalgebra.counit (R := L))
-    (F.toAlgHom.one_tmul_galoisDescend hF a)
-  simpa [Algebra.algebraMap_eq_smul_one] using h
-
--- Naturality of the tensor-square comparison for the particular map being descended.
-private theorem galoisDescend_tensor (x : A ⊗[k] A) :
-    TensorProduct.map (F : L ⊗[k] A →ₗ[L] L ⊗[k] B) F
-        (TensorProduct.AlgebraTensorModule.distribBaseChange k L A A (1 ⊗ₜ[k] x)) =
-      TensorProduct.AlgebraTensorModule.distribBaseChange k L B B
-        (1 ⊗ₜ[k] Algebra.TensorProduct.map
-          (F.toAlgHom.galoisDescend hF) (F.toAlgHom.galoisDescend hF) x) := by
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, TensorProduct.tmul_add, hx, hy]
-  | tmul a b =>
-      simp only [TensorProduct.AlgebraTensorModule.distribBaseChange_tmul,
-        TensorProduct.map_tmul, Algebra.TensorProduct.map_tmul, coe_toLinearMap]
-      exact congrArg₂ (fun x y : L ⊗[k] B ↦ x ⊗ₜ[L] y)
-        (F.toAlgHom.one_tmul_galoisDescend hF a).symm
-        (F.toAlgHom.one_tmul_galoisDescend hF b).symm
-
-private theorem galoisDescend_comul :
-    (Algebra.TensorProduct.map (F.toAlgHom.galoisDescend hF)
-        (F.toAlgHom.galoisDescend hF)).comp (Bialgebra.comulAlgHom k A) =
-      (Bialgebra.comulAlgHom k B).comp (F.toAlgHom.galoisDescend hF) := by
-  let := Module.addCommMonoidToAddCommGroup k (M := B)
-  ext a
-  apply Algebra.TensorProduct.includeRight_injective (A := L) (algebraMap k L).injective
-  apply (TensorProduct.AlgebraTensorModule.distribBaseChange k L B B).injective
-  simp only [Algebra.TensorProduct.includeRight_apply, AlgHom.comp_apply,
-    Bialgebra.comulAlgHom_apply]
-  rw [← galoisDescend_tensor F hF, ← TauCeti.Coalgebra.baseChange_comul_tmul,
-    CoalgHomClass.map_comp_comul_apply, ← coe_toAlgHom F,
-    ← AlgHom.one_tmul_galoisDescend F.toAlgHom hF,
-    TauCeti.Coalgebra.baseChange_comul_tmul]
-
 /-- Descent of a bialgebra morphism commuting with the scalar-factor Galois action.
 Counit and comultiplication compatibility descend along with the algebra map. -/
-noncomputable def galoisDescend : A →ₐc[k] B :=
-  BialgHom.ofAlgHom (F.toAlgHom.galoisDescend hF)
-    (galoisDescend_counit F hF) (galoisDescend_comul F hF)
+noncomputable def galoisDescend : A →ₐc[k] B := by
+  let := Module.addCommMonoidToAddCommGroup k (M := B)
+  let : Module.Free k B := Module.Free.of_divisionRing k B
+  exact BialgHom.ofBaseChange (algebraMap k L).injective (F.toAlgHom.galoisDescend hF) F
+    (fun a ↦ (F.toAlgHom.one_tmul_galoisDescend hF a).symm)
 
 /-- The algebra map underlying bialgebra descent is algebra descent. -/
 @[simp]
 theorem galoisDescend_toAlgHom :
-    (F.galoisDescend hF).toAlgHom = F.toAlgHom.galoisDescend hF := (rfl)
+    (F.galoisDescend hF).toAlgHom = F.toAlgHom.galoisDescend hF := by
+  let := Module.addCommMonoidToAddCommGroup k (M := B)
+  let : Module.Free k B := Module.Free.of_divisionRing k B
+  unfold galoisDescend
+  exact toAlgHom_ofBaseChange _ _ _ _
 
 /-- Descent recovers the given map on elements of the original bialgebra. -/
 @[simp]
@@ -116,9 +88,9 @@ theorem map_galoisDescend :
   simpa only [Bialgebra.TensorProduct.map_toAlgHom, id_toAlgHom,
     galoisDescend_toAlgHom] using F.toAlgHom.map_galoisDescend hF
 
-/-- A bialgebra morphism over a Galois extension descends uniquely exactly when it
-commutes with the scalar-factor Galois action. In particular this applies to coordinate Hopf
-algebras of affine group schemes. -/
+/-- If `k` is the fixed field of `Gal(L/k)`, for instance if `L/k` is Galois, a bialgebra morphism
+over `L` descends uniquely exactly when it commutes with the scalar-factor Galois action. In
+particular this applies to coordinate Hopf algebras of affine group schemes. -/
 theorem existsUnique_map_eq_iff :
     (∃! f : A →ₐc[k] B, Bialgebra.TensorProduct.map (BialgHom.id L L) f = F) ↔
       ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A),
@@ -128,6 +100,7 @@ theorem existsUnique_map_eq_iff :
   · rintro ⟨f, rfl, _⟩ σ x
     exact TauCeti.ScalarAut.baseChangeMap_smul f.toAlgHom σ x
   · intro hF
+    -- `includeRight_injective` needs flatness, inferred over a field from an additive group.
     let := Module.addCommMonoidToAddCommGroup k (M := B)
     refine ⟨F.galoisDescend hF, F.map_galoisDescend hF, fun f hf ↦ ?_⟩
     ext a
@@ -135,4 +108,90 @@ theorem existsUnique_map_eq_iff :
     have h := DFunLike.congr_fun hf (1 ⊗ₜ[k] a)
     simpa using h.trans (F.one_tmul_galoisDescend hF a).symm
 
+/-- The identity descends to the identity. -/
+@[simp]
+theorem galoisDescend_id :
+    (BialgHom.id L (L ⊗[k] A)).galoisDescend (fun _ _ ↦ rfl) = BialgHom.id k A :=
+  ((existsUnique_map_eq_iff _).mpr fun _ _ ↦ rfl).unique (map_galoisDescend _ _) <| by
+    apply BialgHom.coe_toAlgHom_injective
+    simp
+
+/-- Descent commutes with composition. -/
+theorem galoisDescend_comp {C : Type*} [Semiring C] [Bialgebra k C]
+    (G : L ⊗[k] B →ₐc[L] L ⊗[k] C)
+    (hG : ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] B),
+      G (TensorProduct.map σ.toLinearMap LinearMap.id x) =
+        TensorProduct.map σ.toLinearMap LinearMap.id (G x)) :
+    (G.comp F).galoisDescend
+        (fun σ x ↦ by rw [comp_apply, comp_apply, hF, hG]) =
+      (G.galoisDescend hG).comp (F.galoisDescend hF) := by
+  refine ((existsUnique_map_eq_iff _).mpr ?_).unique (map_galoisDescend _ _) ?_
+  · exact fun σ x ↦ by rw [comp_apply, comp_apply, hF, hG]
+  · apply BialgHom.coe_toAlgHom_injective
+    ext a
+    simp [-galoisDescend_toAlgHom]
+
 end BialgHom
+
+namespace BialgEquiv
+
+section Equivariant
+
+variable {k L A B : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L]
+variable [Semiring A] [Semiring B] [Bialgebra k A] [Bialgebra k B]
+
+/-- If a bialgebra isomorphism commutes with an automorphism of the scalar factor, so does its
+inverse. -/
+theorem symm_equivariant (e : L ⊗[k] A ≃ₐc[L] L ⊗[k] B) {σ : L ≃ₐ[k] L}
+    (he : ∀ x : L ⊗[k] A, e.toBialgHom (TensorProduct.map σ.toLinearMap LinearMap.id x) =
+      TensorProduct.map σ.toLinearMap LinearMap.id (e.toBialgHom x)) (x : L ⊗[k] B) :
+    e.symm.toBialgHom (TensorProduct.map σ.toLinearMap LinearMap.id x) =
+      TensorProduct.map σ.toLinearMap LinearMap.id (e.symm.toBialgHom x) := by
+  simp only [coe_toBialgHom] at he ⊢
+  exact Function.Semiconj.inverse_left he e.symm_apply_apply e.apply_symm_apply x
+
+end Equivariant
+
+variable {k L A B : Type*} [Field k] [Field L] [Algebra k L]
+variable [Semiring A] [Semiring B] [Bialgebra k A] [Bialgebra k B]
+variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
+
+variable (e : L ⊗[k] A ≃ₐc[L] L ⊗[k] B)
+variable (he : ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A),
+  e.toBialgHom (TensorProduct.map σ.toLinearMap LinearMap.id x) =
+    TensorProduct.map σ.toLinearMap LinearMap.id (e.toBialgHom x))
+
+/-- Descent of a bialgebra isomorphism commuting with the scalar-factor Galois action, where `k` is
+the fixed field of `Gal(L/k)`, for instance `L/k` is Galois. -/
+noncomputable def galoisDescend : A ≃ₐc[k] B :=
+  .ofBialgHom (e.toBialgHom.galoisDescend he)
+    (e.symm.toBialgHom.galoisDescend fun σ ↦ e.symm_equivariant (he σ))
+    (by simp only [← BialgHom.galoisDescend_comp, e.comp_symm, BialgHom.galoisDescend_id])
+    (by simp only [← BialgHom.galoisDescend_comp, e.symm_comp, BialgHom.galoisDescend_id])
+
+/-- The bialgebra morphism underlying a descended isomorphism is the descended morphism. -/
+@[simp]
+theorem galoisDescend_toBialgHom :
+    (e.galoisDescend he).toBialgHom = e.toBialgHom.galoisDescend he :=
+  (rfl)
+
+/-- Descent recovers the given isomorphism on elements of the original bialgebra. -/
+@[simp]
+theorem one_tmul_galoisDescend (a : A) :
+    1 ⊗ₜ[k] e.galoisDescend he a = e (1 ⊗ₜ[k] a) := by
+  rw [← coe_toBialgHom, galoisDescend_toBialgHom, BialgHom.one_tmul_galoisDescend, coe_toBialgHom]
+
+/-- The inverse of a descended isomorphism is the descended inverse. -/
+@[simp]
+theorem galoisDescend_symm :
+    (e.galoisDescend he).symm = e.symm.galoisDescend fun σ ↦ e.symm_equivariant (he σ) :=
+  -- Both sides are `ofBialgHom` of the same two morphisms, as `e.symm.symm` is `e` by definition.
+  ofBialgHom_symm _ _ _ _
+
+/-- Extending a descended bialgebra isomorphism recovers the original isomorphism. -/
+theorem map_galoisDescend :
+    Bialgebra.TensorProduct.map (BialgHom.id L L) (e.galoisDescend he).toBialgHom =
+      e.toBialgHom := by
+  rw [galoisDescend_toBialgHom, BialgHom.map_galoisDescend]
+
+end BialgEquiv

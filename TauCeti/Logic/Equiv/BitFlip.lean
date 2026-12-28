@@ -22,6 +22,7 @@ commute.
 ## Main results
 
 * `TauCeti.bitFlip_symm`, `TauCeti.bitFlip_mul_self`: `bitFlip i` is an involution.
+* `TauCeti.symmDiff_eq_bitFlip`: symmetric difference with a mask true exactly at `i` flips bit `i`.
 * `TauCeti.commute_bitFlip`: flips of any two bits commute.
 * `TauCeti.card_false_bitFlip_of_true`, `TauCeti.card_false_bitFlip_add_one_of_false`: flipping
   a bit changes the number of `false` bits by one.
@@ -57,6 +58,14 @@ theorem bitFlip_apply_self (i : ι) (x : ι → Bool) : bitFlip i x i = !x i := 
 @[simp]
 theorem bitFlip_apply_of_ne {i j : ι} (h : j ≠ i) (x : ι → Bool) : bitFlip i x j = x j := by
   simp [bitFlip_apply, h]
+
+open scoped symmDiff in
+/-- Symmetric difference with a mask that is true exactly at `i` flips just bit `i`. -/
+theorem symmDiff_eq_bitFlip {x m : ι → Bool} {i : ι} (hm : ∀ j, m j = true ↔ j = i) :
+    x ∆ m = bitFlip i x := by
+  funext j
+  rw [Pi.symmDiff_apply, Bool.symmDiff_eq_xor]
+  grind [bitFlip_apply_self, bitFlip_apply_of_ne]
 
 /-- Flipping bit `i` twice returns the original configuration. -/
 @[simp]

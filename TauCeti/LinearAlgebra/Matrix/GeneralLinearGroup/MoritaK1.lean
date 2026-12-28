@@ -57,6 +57,10 @@ isomorphism of `GL_∞` also gives the Morita invariance of the Steinberg group 
 
 * `TauCeti.map_compGL_elementarySubgroup`: flattening maps `E m (Matrix ι ι R)` onto
   `E (m × ι) R` when `m` has two distinct elements.
+* `TauCeti.unitsMap_mapMatrix_compGL`, `TauCeti.reindexGL_sumProdDistrib_compGL_fromBlocksGL`:
+  flattening commutes with ring homomorphisms and with block sums.
+* `TauCeti.reindexGL_sumProdDistrib_compGL_conj_fromBlocks_one_zero`: flattening commutes with
+  conjugating the projection onto the first block.
 * `TauCeti.flattenGL_stabilizeGL`: flattening commutes with stabilization.
 * `TauCeti.StableGeneralLinearGroup.matrixEquiv_of`,
   `TauCeti.StableGeneralLinearGroup.matrixEquiv_symm_of`: the Morita isomorphism of `GL_∞` and its
@@ -125,6 +129,53 @@ theorem compGL_reindexGL {m' : Type*} [Fintype m'] [DecidableEq m'] (e : m ≃ m
   ext ⟨i, a⟩ ⟨j, b⟩
   simp
 
+/-- Flattening commutes with applying a ring homomorphism to the entries. -/
+theorem unitsMap_mapMatrix_compGL {S : Type*} [Semiring S] (f : R →+* S)
+    (u : GL m (Matrix ι ι R)) :
+    Units.map (f.mapMatrix (m := m × ι)).toMonoidHom (compGL m ι R u) =
+      compGL m ι S (Units.map (f.mapMatrix.mapMatrix (m := m)).toMonoidHom u) := by
+  ext p q
+  simp
+
+/-- Flattening followed by a relabelling of the indices commutes with applying a ring homomorphism
+to the entries. -/
+theorem unitsMap_mapMatrix_reindexGL_compGL {S l : Type*} [Semiring S] [Fintype l] [DecidableEq l]
+    (f : R →+* S) (e : m × ι ≃ l) (u : GL m (Matrix ι ι R)) :
+    Units.map (f.mapMatrix (m := l)).toMonoidHom (e.reindexGL R (compGL m ι R u)) =
+      e.reindexGL S (compGL m ι S (Units.map (f.mapMatrix.mapMatrix (m := m)).toMonoidHom u)) := by
+  rw [← unitsMap_mapMatrix_compGL]
+  ext
+  simp
+
+/-- Flattening a block sum gives the block sum of the flattenings, once the indices
+`(m ⊕ k) × ι` are rewritten as `m × ι ⊕ k × ι`. -/
+theorem reindexGL_sumProdDistrib_compGL_fromBlocksGL {k : Type*} [Fintype k] [DecidableEq k]
+    (u : GL m (Matrix ι ι R)) (v : GL k (Matrix ι ι R)) :
+    (Equiv.sumProdDistrib m k ι).reindexGL R (compGL (m ⊕ k) ι R (fromBlocksGL (u, v))) =
+      fromBlocksGL (compGL m ι R u, compGL k ι R v) := by
+  ext : 1
+  rw [Equiv.coe_reindexGL, coe_compGL, coe_fromBlocksGL, comp_fromBlocks_submatrix_sumProdDistrib,
+    coe_fromBlocksGL, coe_compGL, coe_compGL]
+  -- the off-diagonal blocks are flattenings of `0`
+  rfl
+
+/-- Flattening commutes with conjugating the projection `diag(1, 0)` onto the first block, once the
+indices `(m ⊕ k) × ι` are rewritten as `m × ι ⊕ k × ι`. -/
+theorem reindexGL_sumProdDistrib_compGL_conj_fromBlocks_one_zero {k : Type*} [Fintype k]
+    [DecidableEq k] (X : GL (m ⊕ k) (Matrix ι ι R)) :
+    ((Equiv.sumProdDistrib m k ι).reindexGL R (compGL (m ⊕ k) ι R X)).val * fromBlocks 1 0 0 0 *
+        ((Equiv.sumProdDistrib m k ι).reindexGL R (compGL (m ⊕ k) ι R X))⁻¹.val =
+      (comp _ _ ι ι R (X.val * fromBlocks 1 0 0 0 * X⁻¹.val)).submatrix
+        (Equiv.sumProdDistrib m k ι).symm (Equiv.sumProdDistrib m k ι).symm := by
+  have h : (fromBlocks 1 0 0 0 : Matrix (m × ι ⊕ k × ι) (m × ι ⊕ k × ι) R) =
+      (comp _ _ ι ι R (fromBlocks 1 0 0 0)).submatrix
+        (Equiv.sumProdDistrib m k ι).symm (Equiv.sumProdDistrib m k ι).symm := by
+    rw [comp_fromBlocks_submatrix_sumProdDistrib, comp_one]
+    -- the other three blocks are flattenings of `0`
+    rfl
+  rw [← map_inv, ← map_inv, Equiv.coe_reindexGL, Equiv.coe_reindexGL, coe_compGL, coe_compGL, h,
+    submatrix_mul_equiv, submatrix_mul_equiv, comp_mul, comp_mul]
+
 variable (ι R) in
 /-- **Block flattening at a finite stage**: an invertible `k × k` matrix with entries in the
 `ι × ι` matrices over `R` is an invertible matrix of size `k * n` over `R`, where `n` is the
@@ -144,6 +195,16 @@ theorem flattenGL_apply_finProdFinEquiv {k : ℕ} (u : GL (Fin k) (Matrix ι ι 
         (finProdFinEquiv (i, Fintype.equivFin ι a)) (finProdFinEquiv (j, Fintype.equivFin ι b)) =
       (u : Matrix (Fin k) (Fin k) (Matrix ι ι R)) i j a b := by
   simp [flattenGL]
+
+/-- The entries of a flattened block matrix at arbitrary indices: the entry at `(p, q)` is an entry
+of the block `(p / n, q / n)`, at the positions with numbers `p % n` and `q % n`. -/
+theorem flattenGL_apply {k : ℕ} (u : GL (Fin k) (Matrix ι ι R)) (p q : Fin (k * Fintype.card ι)) :
+    (flattenGL ι R k u : Matrix (Fin (k * Fintype.card ι)) (Fin (k * Fintype.card ι)) R) p q =
+      (u : Matrix (Fin k) (Fin k) (Matrix ι ι R)) p.divNat q.divNat
+        ((Fintype.equivFin ι).symm p.modNat) ((Fintype.equivFin ι).symm q.modNat) := by
+  rw [← flattenGL_apply_finProdFinEquiv, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
+    ← finProdFinEquiv_symm_apply, ← finProdFinEquiv_symm_apply, Equiv.apply_symm_apply,
+    Equiv.apply_symm_apply]
 
 /-- The blocks of the inverse flattening: the entry at `(a, b)` of the block `(i, j)` is the entry
 at the indices `e a + n * i` and `e b + n * j`. -/

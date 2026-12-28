@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Constructions
+public import Mathlib.Topology.ContinuousMap.Defs
 public import Mathlib.Topology.Separation.Hausdorff
 import Mathlib.AlgebraicTopology.SimplexCategory.Basic
 
@@ -35,7 +36,8 @@ This file collects the manifold-free set-theoretic and topological API:
   `TauCeti.IteratedFiberProduct.isEmbedding_degeneracy`,
   `TauCeti.IteratedFiberProduct.isClosedEmbedding_degeneracy`);
 * when `M` is Hausdorff and `π` is continuous, the subtype inclusion into `Fin k → Y` is a closed
-  topological embedding (`TauCeti.isClosedEmbedding_coe_iteratedFiberProduct`).
+  topological embedding (`TauCeti.isClosedEmbedding_coe_iteratedFiberProduct`), so `Y^[k]` is
+  compact if `Y` is (`TauCeti.IteratedFiberProduct.instCompactSpace`).
 -/
 
 public section
@@ -609,6 +611,12 @@ theorem isClosedEmbedding_coe_iteratedFiberProduct [TopologicalSpace M] [T2Space
     (hπ : Continuous π) (k : ℕ) :
     IsClosedEmbedding (Subtype.val : IteratedFiberProduct π k → (Fin k → Y)) :=
   .subtypeVal (isClosed_setOf_map_eq hπ k)
+
+/-- The iterated fibre products of a continuous map from a compact space to a Hausdorff space are
+compact. -/
+instance IteratedFiberProduct.instCompactSpace [TopologicalSpace M] [T2Space M] [CompactSpace Y]
+    (π : C(Y, M)) (k : ℕ) : CompactSpace (IteratedFiberProduct π k) :=
+  (isClosedEmbedding_coe_iteratedFiberProduct π.continuous k).compactSpace
 
 end Topology
 

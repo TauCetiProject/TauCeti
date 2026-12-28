@@ -107,10 +107,8 @@ theorem riemannianVolume_warpedProdTangentSpace
   have h_bundle :
       (⟨(g₁.prodTangentSpace g₂).toRiemannianMetric⟩ :
         RiemannianBundle (fun p : M × N ↦ TangentSpace (I.prod J) p)) =
-      instRiemannianBundleProd := by
-    apply congrArg RiemannianBundle.mk
-    rw [riemannianBundleProd_g, prodTangentSpace_toRiemannianMetric]
-    rfl
+      instRiemannianBundleProd :=
+    g₁.prodTangentSpace_riemannianBundle_eq_instRiemannianBundleProd g₂
   convert riemannianVolume_prod (I := I) (J := J) (M := M) (N := N) using 1
   congr 1
   exact proof_irrel_heq _ _

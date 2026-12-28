@@ -42,12 +42,17 @@ quotients along a sequence `θ + rⁿ`. Conversely, the derivative `t ↦ fderiv
 point of a family of functions on a finite-dimensional space is almost everywhere strongly
 measurable in the parameter `t` whenever the values `f t y` are and almost every `f t` is
 differentiable at that point: its values on a basis are such derivatives in a parameter.
+Applied to translates, this makes the derivative `(t, x) ↦ fderiv 𝕜 (f t) x` jointly almost
+everywhere strongly measurable for every measure on the product, when `(t, x) ↦ f t x` is
+strongly measurable.
 
 ## Main results
 
 * `TauCeti.measurable_fderiv_apply`: the map `(x, y) ↦ fderiv 𝕜 f x y` is measurable.
 * `TauCeti.aestronglyMeasurable_fderiv_apply_const`: for a fixed vector `y`, the map
   `x ↦ fderiv 𝕜 f x y` is almost everywhere strongly measurable for every measure.
+* `TauCeti.measurable_fderiv_fderiv_apply_const`: for fixed vectors `v` and `w`, the second
+  derivative `x ↦ D²f(x) v w` is measurable.
 * `TauCeti.measurable_det_fderiv`: the Jacobian determinant `x ↦ det (fderiv 𝕜 f x)` is
   measurable.
 * `TauCeti.measurable_normDet_fderiv`: the geometric Jacobian `x ↦ (fderiv ℝ f x).normDet` is
@@ -61,6 +66,10 @@ differentiable at that point: its values on a basis are such derivatives in a pa
 * `TauCeti.aestronglyMeasurable_fderiv_of_ae_differentiableAt`: the derivative at a fixed point
   of a family of functions on a finite-dimensional space, measurable in the parameter, is
   measurable in the parameter when almost every member is differentiable at that point.
+* `TauCeti.aestronglyMeasurable_uncurry_fderiv_of_ae_differentiableAt`: the derivative
+  `(t, x) ↦ fderiv 𝕜 (f t) x` of a strongly measurable family of functions on a
+  finite-dimensional space is almost everywhere strongly measurable for every measure on the
+  product under which `f t` is almost everywhere differentiable at `x`.
 * `LipschitzOnWith.ae_norm_fderiv_le` and `LipschitzOnWith.ae_norm_fderiv_apply_le`: a Lipschitz
   constant bounds the derivative and its evaluation in a fixed direction almost everywhere
   on an open set.
@@ -155,6 +164,28 @@ theorem aestronglyMeasurable_fderiv_of_ae_differentiableAt {𝕜 α E F : Type*}
       (LinearMap.toContinuousLinearMap (b.coord i))).continuous.comp_aestronglyMeasurable
       (happ (b i))
 
+/-- The derivative `(t, x) ↦ fderiv 𝕜 (f t) x` of a family of functions on a finite-dimensional
+space is almost everywhere strongly measurable jointly in the parameter and the point, for every
+measure on the product, when `(t, x) ↦ f t x` is strongly measurable and `f t` is differentiable
+at `x` for almost every `(t, x)`. No regularity in the parameter is assumed. -/
+theorem aestronglyMeasurable_uncurry_fderiv_of_ae_differentiableAt {𝕜 α E F : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [FiniteDimensional 𝕜 E] [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [MeasurableSpace α] {μ : Measure (α × E)} {f : α → E → F}
+    (hf : StronglyMeasurable (Function.uncurry f))
+    (hd : ∀ᵐ p ∂μ, DifferentiableAt 𝕜 (f p.1) p.2) :
+    AEStronglyMeasurable (Function.uncurry fun t ↦ fderiv 𝕜 (f t)) μ := by
+  -- The derivative of `f t` at `x` is the derivative at `0` of its translate by `x`.
+  refine (aestronglyMeasurable_fderiv_of_ae_differentiableAt (x := (0 : E))
+    (f := fun p y ↦ f p.1 (p.2 + y))
+    (fun y ↦ (hf.comp_measurable (measurable_fst.prodMk
+      (measurable_snd.add_const y))).aestronglyMeasurable)
+    (hd.mono fun p hp ↦ DifferentiableAt.comp (g := f p.1) (0 : E) (by simpa using hp)
+      (differentiableAt_id.const_add p.2))).congr
+    (.of_forall fun p ↦ ?_)
+  simp only [Function.uncurry_def]
+  rw [fderiv_comp_add_left (f := f p.1), add_zero]
+
 /-- The derivative of an arbitrary function, applied to a fixed vector `y`, is almost everywhere
 strongly measurable for every measure. Unlike `measurable_fderiv_apply_const`, this needs no
 measurable structure on the target. No differentiability is assumed, the derivative being `0`
@@ -179,6 +210,16 @@ differentiable. -/
 theorem measurable_fderiv_apply (f : E → F) : Measurable fun p : E × E ↦ fderiv 𝕜 f p.1 p.2 := by
   borelize (E →L[𝕜] F)
   exact ContinuousLinearMap.measurable_apply₂.comp ((measurable_fderiv 𝕜 f).prodMap measurable_id)
+
+omit [SecondCountableTopologyEither (E →L[𝕜] F) E] in
+/-- The second derivative of an arbitrary function, applied to two fixed vectors, is measurable. No
+differentiability is assumed, the derivatives being `0` where they do not exist. -/
+@[fun_prop]
+theorem measurable_fderiv_fderiv_apply_const (f : E → F) (v w : E) :
+    Measurable fun x ↦ fderiv 𝕜 (fderiv 𝕜 f) x v w := by
+  borelize (E →L[𝕜] F)
+  exact (ContinuousLinearMap.measurable_apply w).comp
+    (measurable_fderiv_apply_const 𝕜 (fderiv 𝕜 f) v)
 
 /-- The Jacobian determinant of an arbitrary self-map of a finite-dimensional space is measurable.
 No differentiability is assumed, the derivative being `0` where `f` is not differentiable. -/

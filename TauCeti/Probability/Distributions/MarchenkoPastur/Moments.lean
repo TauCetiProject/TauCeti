@@ -322,16 +322,7 @@ theorem integral_pow_card_marchenkoPastur {α : Type*} [LinearOrder α] (y : ℝ
       ∑ π : NoncrossingPartition s, (y : ℝ) ^ (#s - #π.val.parts) := by
   rw [integral_pow_card_marchenkoPastur_eq_sum_prod]
   refine sum_congr rfl fun π _ ↦ ?_
-  rw [Finset.prod_pow_eq_pow_sum]
-  congr 1
-  have hadd : (∑ B ∈ π.val.parts, (#B - 1)) + #π.val.parts = #s :=
-    calc (∑ B ∈ π.val.parts, (#B - 1)) + #π.val.parts
-        = (∑ B ∈ π.val.parts, (#B - 1)) + ∑ _ ∈ π.val.parts, 1 := by
-            rw [sum_const, smul_eq_mul, mul_one]
-      _ = ∑ B ∈ π.val.parts, (#B - 1 + 1) := sum_add_distrib.symm
-      _ = #s := (sum_congr rfl fun B hB ↦
-            Nat.sub_add_cancel (π.val.nonempty_of_mem_parts hB).card_pos).trans π.val.sum_card_parts
-  omega
+  rw [Finset.prod_pow_eq_pow_sum, π.val.sum_card_sub_one]
 
 /-- **Noncrossing-partition moment formula for the Marchenko–Pastur law.** For every `k : ℕ`,
 `∫ x ^ k d(marchenkoPastur y) = ∑_{π ∈ NC(Fin k)} y ^ (k - |π|)`. -/

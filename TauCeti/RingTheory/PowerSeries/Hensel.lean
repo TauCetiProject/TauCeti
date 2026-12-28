@@ -7,15 +7,20 @@ module
 
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.FieldTheory.Separable
+public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.RingTheory.Henselian.Basic
 public import TauCeti.RingTheory.Polynomial.DegreeLT
 public import TauCeti.RingTheory.PowerSeries.Swap
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.AdicCompletion.Completeness
+import Mathlib.RingTheory.AlgebraicIndependent.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Depressed
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Algebra.Polynomial.RingDivision
+import TauCeti.RingTheory.Henselian.Factorization
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Ideal
 
@@ -69,6 +74,9 @@ recursion `αₖ * p'(a) = -[tᵏ] P(α mod tᵏ)`, which holds for every root o
   exactly one root of `P`, for any polynomial `P` over `R⟦t⟧`, monic or not.
 * `Polynomial.IsRoot.coeff_mul_eval_derivative_eq_neg_coeff_eval_trunc`: Newton's recursion for
   the coefficients of a root.
+* `Polynomial.Splits.of_splits_map_constantCoeff_of_separable_map`: a polynomial over `R⟦t⟧`
+  splits into linear factors if its reduction modulo `t` is separable and splits, and its leading
+  coefficient has unit constant term.
 * `Polynomial.Monic.exists_monic_mul_eq_of_nextCoeff_map_eq_zero`: over a field `K`, a monic
   polynomial over `K⟦t⟧` whose reduction is depressed, splits, has invertible degree and is not a
   power of `X` factors into two monic factors of positive degree. This is the degree-lowering
@@ -80,6 +88,9 @@ recursion `αₖ * p'(a) = -[tᵏ] P(α mod tᵏ)`, which holds for every root o
   a unit of `K⟦t⟧` whose constant coefficient is a nonzero `n`-th power, with `n` invertible in
   `K`, is an `n`-th power; over an algebraically closed field every unit of `K⟦t⟧` has an `n`-th
   root for every `n` invertible in `K`.
+* `PowerSeries.exists_algebraicIndependent_coeff_pow`: for `n` invertible in `K`, the `n`-th
+  power of some power series over an extension field has algebraically independent coefficients
+  over `K`.
 * `PowerSeries.exists_pow_sub_self_eq_of_constantCoeff_eq_pow_sub_self`: if `R` has
   characteristic `p` and the constant coefficient of `v ∈ R⟦t⟧` is `b ^ p - b`, then `v` is
   `w ^ p - w` for some `w` with constant coefficient `b`. Hence
@@ -87,6 +98,14 @@ recursion `αₖ * p'(a) = -[tᵏ] P(α mod tᵏ)`, which holds for every root o
   so is every power series in `R⟦t⟧`.
 * `PowerSeries.exists_smul_pow_eq`: a series `D` whose order `N` is invertible in `K` is `c ωᴺ`
   for its leading coefficient `c` and a series `ω = t + O(t²)`.
+* `TauCeti.isSquare_powerSeries_unit_iff_constantCoeff`: over a commutative ring `R` in which `2`
+  is a unit, a unit of `R⟦X⟧` is a square if and only if its constant unit is a square.
+  `Polynomial.existsUnique_isRoot_constantCoeff_eq` applies to the square-root polynomial
+  because its derivative `2c` is a unit.
+* `TauCeti.isUnit_two_of_isSquare_powerSeries_one_add_X`: over any commutative ring,
+  a square root of `1 + X` forces `2` to be a unit, by its degree-one coefficient.
+* `TauCeti.forall_isSquare_powerSeries_units_iff`: over any commutative ring `R`, every unit
+  of `R⟦X⟧` is a square if and only if every unit of `R` is square and `2` is a unit.
 
 ## References
 
@@ -409,6 +428,25 @@ theorem IsRoot.coeff_mul_eval_derivative_eq_neg_coeff_eval_trunc {P : R⟦X⟧[X
 
 end SimpleRoot
 
+section SplitSeparable
+
+variable {R : Type*} [CommRing R]
+
+/-- **Split separable reductions lift over `R⟦t⟧`.** If the reduction modulo `t` of a polynomial
+`P` over `R⟦t⟧` is separable and splits into linear factors over `R`, and the leading coefficient
+of `P` has unit constant term, then `P` splits into linear factors over `R⟦t⟧`. -/
+theorem Splits.of_splits_map_constantCoeff_of_separable_map {P : R⟦X⟧[X]}
+    (hs : (P.map PowerSeries.constantCoeff).Splits)
+    (hsep : (P.map PowerSeries.constantCoeff).Separable)
+    (hlead : IsUnit (PowerSeries.constantCoeff P.leadingCoeff)) : P.Splits := by
+  have : HenselianRing R⟦X⟧ (RingHom.ker (PowerSeries.constantCoeff (R := R))) := by
+    rw [PowerSeries.ker_constantCoeff]
+    infer_instance
+  exact hs.of_splits_map_of_separable_map PowerSeries.constantCoeff_surj hsep
+    (PowerSeries.isUnit_iff_constantCoeff.mpr hlead)
+
+end SplitSeparable
+
 section Splitting
 
 variable {K : Type*} [Field K]
@@ -484,6 +522,30 @@ theorem exists_pow_eq_of_isUnit [IsAlgClosed K] {n : ℕ} (hn : (n : K) ≠ 0) {
   obtain ⟨v, hv, -⟩ := exists_pow_eq_of_constantCoeff_eq_pow hn hc0 hc.symm
   exact ⟨v, hv⟩
 
+universe u in
+/-- **Powers of power series with independent coefficients.** If `n` is invertible in the field `K`,
+then over some extension field `F` of `K` there is a power series `f` such that the coefficients of
+`f ^ n` are algebraically independent over `K`. -/
+theorem exists_algebraicIndependent_coeff_pow (K : Type u) [Field K] {n : ℕ} (hn : (n : K) ≠ 0) :
+    ∃ (F : Type u) (_ : Field F) (_ : Algebra K F) (f : F⟦X⟧),
+      AlgebraicIndependent K fun p : ℕ ↦ coeff p (f ^ n) := by
+  -- take a root of the generic power series over an algebraically closed field
+  let F := AlgebraicClosure (FractionRing (MvPolynomial ℕ K))
+  let φ : MvPolynomial ℕ K →ₐ[K] F := IsScalarTower.toAlgHom K _ F
+  have hφ : Function.Injective φ :=
+    (FaithfulSMul.algebraMap_injective (FractionRing (MvPolynomial ℕ K)) F).comp
+      (IsFractionRing.injective (MvPolynomial ℕ K) (FractionRing (MvPolynomial ℕ K)))
+  have hu : IsUnit (mk fun p ↦ φ (MvPolynomial.X p)) := by
+    rw [isUnit_iff_constantCoeff, ← coeff_zero_eq_constantCoeff_apply, coeff_mk, isUnit_iff_ne_zero]
+    exact (map_ne_zero_iff φ hφ).2 (MvPolynomial.X_ne_zero 0)
+  have hnF : (n : F) ≠ 0 := by
+    rw [← map_natCast (algebraMap K F)]
+    exact (map_ne_zero _).2 hn
+  obtain ⟨f, hf⟩ := exists_pow_eq_of_isUnit hnF hu
+  refine ⟨F, inferInstance, inferInstance, f, ?_⟩
+  simp only [hf, coeff_mk]
+  exact (MvPolynomial.algebraicIndependent_X ℕ K).map' hφ
+
 open Polynomial in
 /-- **Artin–Schreier equations in `R⟦t⟧`.** If `R` has characteristic `p` and the constant
 coefficient of `v` is `b ^ p - b`, then `v = w ^ p - w` for some `w ∈ R⟦t⟧` with constant
@@ -526,3 +588,69 @@ theorem exists_smul_pow_eq {D : K⟦X⟧} (hN : (D.order.toNat : K) ≠ 0) :
   rw [mul_pow, hv, mul_smul_comm, smul_inv_smul₀ hc, X_pow_order_mul_divXPowOrder]
 
 end PowerSeries
+
+namespace TauCeti
+
+open _root_.PowerSeries
+
+/-! ## Squares of power-series units -/
+
+/-- A power-series unit is square exactly when its constant unit is square, if two is a unit. -/
+theorem isSquare_powerSeries_unit_iff_constantCoeff {R : Type*} [CommRing R]
+    (h2 : IsUnit (2 : R)) (u : (PowerSeries R)ˣ) :
+    IsSquare u ↔ IsSquare (Units.map constantCoeff.toMonoidHom u) := by
+  constructor
+  · exact fun hu ↦ hu.map (Units.map constantCoeff.toMonoidHom)
+  · rintro ⟨c, hc⟩
+    have hc2 : (c : R) ^ 2 = constantCoeff (u : PowerSeries R) := by
+      simpa [pow_two] using (congrArg Units.val hc).symm
+    let P : Polynomial (PowerSeries R) := Polynomial.X ^ 2 - Polynomial.C (u : PowerSeries R)
+    have hroot : (P.map constantCoeff).IsRoot (c : R) := by
+      simp [P, Polynomial.IsRoot, hc2]
+    have hunit : IsUnit ((P.map constantCoeff).derivative.eval (c : R)) := by
+      simpa [P, Polynomial.derivative_X_pow, one_add_one_eq_two] using h2.mul c.isUnit
+    obtain ⟨g, ⟨hg, hg0⟩, -⟩ :=
+      Polynomial.existsUnique_isRoot_constantCoeff_eq P hroot hunit
+    have hg : g ^ 2 = (u : PowerSeries R) := by
+      simpa [P, sub_eq_zero] using hg
+    obtain ⟨v, hv⟩ := isUnit_iff_constantCoeff.mpr (hg0 ▸ c.isUnit)
+    refine ⟨v, ?_⟩
+    apply Units.ext
+    rw [Units.val_mul]
+    simpa only [hv, pow_two] using hg.symm
+
+/-- A square root of `1+X` forces two to be a unit in any commutative ring.
+The degree-one coefficient supplies an inverse of two. -/
+theorem isUnit_two_of_isSquare_powerSeries_one_add_X {R : Type*} [CommRing R]
+    (h : IsSquare (1 + X : PowerSeries R)) : IsUnit (2 : R) := by
+  obtain ⟨s, hs⟩ := h
+  have h1 : (2 : R) * coeff 1 s * constantCoeff s = 1 := by
+    have h := congrArg (coeff 1) hs
+    simpa [← pow_two, coeff_one_pow] using h.symm
+  exact IsUnit.of_mul_eq_one (coeff 1 s * constantCoeff s)
+    (by simpa only [mul_assoc] using h1)
+
+/-- Every power-series unit is square exactly when every constant unit is square and
+when two is a unit. This includes commutative rings with zero divisors. -/
+theorem forall_isSquare_powerSeries_units_iff {R : Type*} [CommRing R] :
+    (∀ u : (PowerSeries R)ˣ, IsSquare u) ↔
+      (∀ a : Rˣ, IsSquare a) ∧ IsUnit (2 : R) := by
+  constructor
+  · intro hall
+    constructor
+    · intro a
+      have hsquare := (hall (Units.map C.toMonoidHom a)).map
+        (Units.map constantCoeff.toMonoidHom)
+      rwa [show Units.map constantCoeff.toMonoidHom (Units.map C.toMonoidHom a) = a from
+        Units.ext (by simp)] at hsquare
+    · have hunit : IsUnit (1 + X : PowerSeries R) :=
+        isUnit_iff_constantCoeff.mpr (by simp)
+      obtain ⟨u, hu⟩ := hunit
+      obtain ⟨v, hv⟩ := hall u
+      apply isUnit_two_of_isSquare_powerSeries_one_add_X
+      refine ⟨(v : PowerSeries R), ?_⟩
+      rw [← hu, hv, Units.val_mul]
+  · rintro ⟨hR, h2⟩ u
+    exact (isSquare_powerSeries_unit_iff_constantCoeff h2 u).mpr (hR _)
+
+end TauCeti

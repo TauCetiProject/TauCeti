@@ -154,7 +154,7 @@ omit [Algebra (ZMod 2) K] [HasEnoughRootsOfUnity K 3] [IsDomain L] in
 /-- The trivial module has Brauer character `1` everywhere. -/
 theorem brauerCharacter_trivial (g : C₃) :
     (ofLinearCharacter (1 : C₃ →* Kˣ)).brauerCharacter 2 τ g = 1 := by
-  rw [brauerCharacter_ofLinearCharacter 2 τ _ (coprime_two_orderOf g), MonoidHom.one_apply,
+  rw [brauerCharacter_ofLinearCharacter 2 τ _ (coprime_two_orderOf g), one_apply,
     Units.val_one, TauCeti.rootsOfUnityLift_one]
 
 /-- The values `(1, 1, 1)` and `(2, −1, −1)` on `1, r, r²` of the Brauer characters of the trivial

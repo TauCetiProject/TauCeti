@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.Haar.Fourier
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
 # Derivative bound for the reciprocal Haar cutoff
@@ -16,7 +17,9 @@ import Mathlib.Analysis.Real.Pi.Bounds
 The reciprocal of the Fourier transform of the even Haar correlation has derivative
 bounded by `2π` on the reference band `[1/2, 1]`. Together with its bound `π²/4`, this
 controls the smooth factor used to recover sharp frequency projections from Haar
-convolutions.
+convolutions. The reciprocal itself is `(π ξ / 2) ^ 2 / sin (π ξ / 2) ^ 4`
+(`TauCeti.inv_fourier_shiftCorrelation_haarStep`), and it is continuously differentiable on
+the band (`TauCeti.contDiffAt_inv_fourier_shiftCorrelation_haarStep`).
 
 ## References
 
@@ -95,7 +98,10 @@ private theorem abs_reciprocal_slope_le {t : ℝ}
     exact hb.trans hleft
   · exact hright.trans ((le_div_iff₀ Real.pi_pos).mpr (by linarith [Real.pi_lt_four]))
 
-private theorem inv_fourier_haar_eq (ξ : ℝ) :
+/-- The reciprocal of the Fourier transform of the even Haar correlation in closed form:
+`(π ξ / 2) ^ 2 / sin (π ξ / 2) ^ 4`, with the conventions `0⁻¹ = 0` and `x / 0 = 0` at its
+poles. -/
+theorem inv_fourier_shiftCorrelation_haarStep (ξ : ℝ) :
     (𝓕 (fun t ↦ ((shiftCorrelation (E := ℝ) haarStep t : ℝ) : ℂ)) ξ)⁻¹ =
       (((Real.pi * ξ / 2) ^ 2 / Real.sin (Real.pi * ξ / 2) ^ 4 : ℝ) : ℂ) := by
   rw [fourier_shiftCorrelation_haarStep, ← Complex.ofReal_inv]
@@ -127,7 +133,7 @@ private theorem reciprocal_hasDerivAt {ξ : ℝ} (hs : Real.sin (Real.pi * ξ / 
       ring
   have hcomp := hd.comp ξ (((hasDerivAt_id ξ).const_mul Real.pi).div_const 2)
   have hc := hcomp.ofReal_comp
-  simp only [inv_fourier_haar_eq]
+  simp only [inv_fourier_shiftCorrelation_haarStep]
   convert hc using 1
   · rfl
   · push_cast
@@ -142,6 +148,20 @@ theorem differentiableAt_inv_fourier_shiftCorrelation_haarStep {ξ : ℝ}
   apply (reciprocal_hasDerivAt _).differentiableAt
   exact (Real.sin_pos_of_pos_of_lt_pi (by nlinarith [Real.pi_pos, hξ.1])
     (by nlinarith [Real.pi_pos, hξ.2])).ne'
+
+/-- The reciprocal even Haar Fourier cutoff is continuously differentiable at every point of the
+closed reference band. -/
+theorem contDiffAt_inv_fourier_shiftCorrelation_haarStep {ξ : ℝ}
+    (hξ : ξ ∈ Icc (1 / 2) 1) :
+    ContDiffAt ℝ 1
+      (fun ξ ↦ (𝓕 (fun t ↦ ((shiftCorrelation (E := ℝ) haarStep t : ℝ) : ℂ)) ξ)⁻¹) ξ := by
+  have hs : Real.sin (Real.pi * ξ / 2) ^ 4 ≠ 0 := pow_ne_zero 4
+    (Real.sin_pos_of_pos_of_lt_pi (by nlinarith [Real.pi_pos, hξ.1])
+      (by nlinarith [Real.pi_pos, hξ.2])).ne'
+  simp_rw [inv_fourier_shiftCorrelation_haarStep]
+  exact Complex.ofRealCLM.contDiff.contDiffAt.comp ξ
+    (by fun_prop (disch := exact hs) : ContDiffAt ℝ 1
+      (fun ξ : ℝ ↦ (Real.pi * ξ / 2) ^ 2 / Real.sin (Real.pi * ξ / 2) ^ 4) ξ)
 
 /-- The first derivative of the reciprocal even Haar Fourier cutoff has modulus at most
 `2π` throughout `[1/2, 1]`. -/
@@ -158,7 +178,7 @@ theorem norm_deriv_inv_fourier_shiftCorrelation_haarStep_le {ξ : ℝ}
   have hnonneg : 0 ≤ t / Real.sin t ^ 2 := div_nonneg
     (by linarith [ht.1, Real.pi_pos]) (sq_nonneg _)
   have hb := norm_inv_fourier_shiftCorrelation_haarStep_le hξ
-  rw [inv_fourier_haar_eq, Complex.norm_real, Real.norm_eq_abs,
+  rw [inv_fourier_shiftCorrelation_haarStep, Complex.norm_real, Real.norm_eq_abs,
     abs_of_nonneg (by positivity)] at hb
   have hsq : (t / Real.sin t ^ 2) ^ 2 ≤ (Real.pi / 2) ^ 2 := by
     convert hb using 1 <;> simp only [t, div_pow] <;> ring

@@ -20,7 +20,8 @@ member containing `X`, obtained by pulling the quotient subspace back to the amb
 Over a commutative ring, reduction and lift give a bijection on maximal isotropics containing
 `X`. The full fibre over a field consists of the subspaces `W` for which `(W ∩ Xᗮ) + X`
 equals this lift. Each member `Z` of the fibre meets the lift in `Z ∩ Xᗮ`; when `X` is a line,
-every member other than the lift meets it in a complement of `X`.
+every member other than the lift meets it in a complement of `X`. For `X` inside a maximal
+isotropic `W`, reduction lowers the dimension of `Z ∩ W` by `dim (Z ∩ X)`.
 
 ## References
 
@@ -341,6 +342,19 @@ theorem finrank_isotropicReduction_of_le (hY : Q.IsTotallyIsotropic Y) (hXY : X 
   rw [finrank_isotropicReduction, finrank_isotropicReduction]
   have := Submodule.finrank_mono hXY
   omega
+
+/-- Reducing by a totally isotropic `X ≤ W`, with `W` maximal isotropic, lowers the dimension of
+the intersection of a maximal isotropic `Z` with `W` by `dim (Z ∩ X)`. -/
+theorem finrank_isotropicReduction_inf_add_finrank_inf
+    (hX : Q.IsTotallyIsotropic X) {W : Q.maxIsotropicSubspaces} (hXW : X ≤ (W : Submodule K M))
+    (Z : Q.maxIsotropicSubspaces) :
+    finrank K ↥((Q.isotropicReduction hX Z : Submodule K (Q.polarBilin.SymplecticNormal X)) ⊓
+        Q.isotropicReduction hX W) + finrank K ↥((Z : Submodule K M) ⊓ X) =
+      finrank K ↥((Z : Submodule K M) ⊓ W) := by
+  rw [coe_isotropicReduction, coe_isotropicReduction]
+  exact LinearMap.finrank_symplecticNormalSubmodule_inf_add_finrank_inf hXW
+    ((mem_maxIsotropicSubspaces.mp W.property).isTotallyIsotropic.le_orthogonal_polarBilin.trans
+      (Submodule.orthogonalBilin_le hXW)) Z
 
 /-- In ambient dimension `2n` with trivial quadratic radical, a reduced maximal
 isotropic subspace has dimension `n - dim X`. -/

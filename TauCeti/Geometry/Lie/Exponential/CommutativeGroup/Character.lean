@@ -66,7 +66,12 @@ a character `χ` acts by `exp(ξ) · z = e^{i α_χ(ξ)} z`.
   the period lattice is a full lattice, and `𝔤` is its real scalar extension.
 * `TauCeti.mulInvariantExp_two_pi_smul_eq_one_iff`, `TauCeti.isIntegralLattice_periodLatticeMap`:
   the same description and integrality of the period lattice in `T₁G`.
+* `TauCeti.exists_dualBasis_apply_eq_intCast_of_mulInvariantExp_two_pi_smul_eq_one`: each
+  functional of the basis dual to a basis of the period lattice takes integer values at periods.
 * `ContinuousMonoidHom.lieMap_mem_periodLattice`: continuous homomorphisms preserve period lattices.
+* `ContinuousMonoidHom.periodLatticeHom`, `ContinuousMonoidHom.periodLatticeMap_periodLatticeHom`:
+  the induced map of period lattices, which in the model vector spaces is the differential at the
+  identity.
 * `ContinuousMonoidHom.apply_lieExp_eq_circleExp_lieWeight`, `ContinuousMonoidHom.eq_lieWeight`:
   the defining identity `χ (exp X) = Circle.exp (α_χ X)`, and uniqueness of a functional
   satisfying it.
@@ -225,6 +230,16 @@ theorem isIntegralLattice_periodLatticeMap : Toric.IsIntegralLattice (periodLatt
     (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
       BoundarylessManifold.isInteriorPoint) fun _ ↦ rfl).1 isIntegralLattice_periodLattice
 
+/-- **Periods have integer coordinates.** If `exp (2π v) = 1`, each functional of the basis of `𝔤*`
+dual to a basis `b` of the period lattice takes an integer value at `v`; that is, `v` has integer
+coordinates in `b`. -/
+theorem exists_dualBasis_apply_eq_intCast_of_mulInvariantExp_two_pi_smul_eq_one {ι : Type*}
+    [Finite ι] (b : Module.Basis ι ℤ (periodLattice I G)) {v : E}
+    (hv : mulInvariantExp (I := I) (G := G) ((2 * π) • v) = 1) (j : ι) :
+    ∃ k : ℤ, (isIntegralLattice_periodLatticeMap I G).dualBasis b j v = k := by
+  obtain ⟨m, rfl⟩ := (mulInvariantExp_two_pi_smul_eq_one_iff I G v).1 hv
+  exact ⟨b.repr m j, (isIntegralLattice_periodLatticeMap I G).dualBasis_apply_apply_eq_repr b j m⟩
+
 end Compact
 
 /-- **The period lattice of the circle** corresponds to `ℤ ⊆ ℝ` under the identification of the
@@ -265,6 +280,37 @@ theorem lieMap_mem_periodLattice
     lieMap (I := I) (I' := I') f X ∈ periodLattice I' G' := by
   rw [mem_periodLattice] at hX ⊢
   rw [← map_smul, ← map_lieExp, hX, map_one]
+
+section PeriodLatticeHom
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G']
+  [FiniteDimensional ℝ E'] [LieGroup I' ∞ G'] [T2Space G'] [BoundarylessManifold I' G']
+  [T2Space G] [BoundarylessManifold I G] [IsMulCommutative G] [IsMulCommutative G']
+
+/-- The map of period lattices `Λ_ℤ(G) → Λ_ℤ(G')` induced by a continuous homomorphism
+`f : G → G'` of commutative Lie groups: the restriction of its Lie map `df`
+(`ContinuousMonoidHom.lieMap_mem_periodLattice`). -/
+noncomputable def periodLatticeHom (f : G →ₜ* G') : periodLattice I G →+ periodLattice I' G' :=
+  ((lieMap (I := I) (I' := I') f).toLinearMap.toAddMonoidHom.comp
+    (periodLattice I G).subtype).codRestrict _ fun X ↦ lieMap_mem_periodLattice f X.property
+
+@[simp]
+theorem coe_periodLatticeHom_apply (f : G →ₜ* G') (X : periodLattice I G) :
+    (periodLatticeHom (I := I) (I' := I') f X : LeftInvariantDerivation I' G') =
+      lieMap (I := I) (I' := I') f X :=
+  (rfl)
+
+/-- Read in the model vector spaces by `TauCeti.periodLatticeMap`, the map of period lattices
+induced by `f` is the differential `df` of `f` at the identity. -/
+theorem periodLatticeMap_periodLatticeHom (f : G →ₜ* G') (X : periodLattice I G) :
+    periodLatticeMap I' G' (periodLatticeHom (I := I) (I' := I') f X) =
+      (f : G →* G').groupLieAlgebraMap I I' (periodLatticeMap I G X) := by
+  rw [periodLatticeMap_apply, periodLatticeMap_apply, coe_periodLatticeHom_apply,
+    leftInvariantDerivationEquivGroupLieAlgebra_lieMap]
+
+end PeriodLatticeHom
 
 /-! ### The real weight of a circle character -/
 

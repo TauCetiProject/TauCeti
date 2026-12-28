@@ -87,12 +87,9 @@ theorem bfEquiv_iff_exists_equiv_comp_eq [Finite M] {k : ℕ} {a b : Fin n → M
 variable (M) in
 /-- A finite structure stabilizes internally at its cardinality. -/
 theorem selfStabilizesCompletely_natCard [Finite M] :
-    SelfStabilizesCompletely (L := L) M (Nat.card M : Ordinal.{o}) := by
-  rw [selfStabilizesCompletely_def]
-  intro n a b
-  refine ⟨fun h => ?_, fun h => h.mono le_self_add⟩
-  obtain ⟨σ, rfl⟩ := (bfEquiv_iff_exists_equiv_comp_eq (Nat.le_add_right _ _)).mp h
-  exact σ.bfEquiv _ a
+    SelfStabilizesCompletely (L := L) M (Nat.card M : Ordinal.{o}) :=
+  selfStabilizesCompletely_of_exists_equiv M fun _ _ _ h =>
+    (bfEquiv_iff_exists_equiv_comp_eq (Nat.le_add_right _ _)).mp h
 
 /-- The orbit rank of a tuple in a finite structure is at most the number of elements outside
 its range. -/

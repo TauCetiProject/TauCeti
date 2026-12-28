@@ -182,7 +182,7 @@ example :
   have hconj (v : alternatingGroup.kleinFour (Fin 4)) :
       MulAut.conj (v : alternatingGroup (Fin 4)) • Subgroup.zpowers threeCycle012 =
         MulAction.stabilizer (alternatingGroup (Fin 4)) (v • (3 : Fin 4)) := by
-    rw [← stabilizer_three_eq_zpowers, Subgroup.smul_def, stabilizer_smul_eq_conj_smul]
+    rw [← stabilizer_three_eq_zpowers, Subgroup.smul_def, MulAction.conj_smul_stabilizer]
   refine ⟨?_, ?_, ?_⟩
   · simpa only [(by decide : doubleSwap0312 • (3 : Fin 4) = 0)] using hconj doubleSwap0312
   · simpa only [(by decide : doubleSwap0213 • (3 : Fin 4) = 1)] using hconj doubleSwap0213

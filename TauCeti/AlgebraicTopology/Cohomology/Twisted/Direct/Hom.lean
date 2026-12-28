@@ -49,6 +49,9 @@ are not of this form.
   comparison on the summand of a simplex.
 * `TauCeti.LocalCoefficientSystem.cochainComplexHomSystemIso_hom_coefficient_naturality`: the
   comparison is natural in the local coefficient system.
+* `TauCeti.LocalCoefficientSystem.cochainComplexPullback_comp_cochainComplexHomSystemIso_hom`:
+  the comparison carries pullback of direct cochains along a continuous map to the map of twisted
+  cochains it induces.
 
 ## References
 
@@ -187,5 +190,31 @@ lemma cochainComplexHomSystemIso_hom_coefficient_naturality (η : L ⟶ K) :
     homSystemMap_app_hom_apply]
 
 end HomSystem
+
+section Pullback
+
+variable {Y : TopCat.{v}} (f : X ⟶ Y) (L : LocalCoefficientSystem.{u, v, max v w} R Y)
+  (M : ModuleCat.{max v w} R)
+
+/-- **Pullback of cochains with values in a Hom system is pullback of twisted cochains.** Under the
+identification of cochains with values in `Hom_R(L, M)` with the cochains `Hom(C_*(Y; L), M)`,
+pullback along `f` is precomposition with the map of twisted chains induced by `f`. -/
+@[reassoc]
+lemma cochainComplexPullback_comp_cochainComplexHomSystemIso_hom :
+    cochainComplexPullback f (L.homSystem M) ≫
+        cochainComplexCoefficientMap (pullbackHomSystemIso f.hom L M).hom ≫
+          (((pullback f.hom).obj L).cochainComplexHomSystemIso M).hom =
+      (L.cochainComplexHomSystemIso M).hom ≫ twistedCochainComplexMap R M f L := by
+  ext n c : 3
+  refine twistedChainComplex_hom_ext _ fun σ ↦ ?_
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+    twistedCochainComplexMap_f_apply, ιTwistedChainComplex_twistedChainComplexMap_f_assoc]
+  -- Both sides are the value of `c` at the image of `σ`.
+  refine (ιTwistedChainComplex_cochainComplexHomSystemIso_hom_f_apply _ M n _ σ).trans ?_
+  rw [cochainComplexCoefficientMap_eval, pullbackHomSystemIso_hom_app_hom_apply,
+    cochainComplexPullback_eval]
+  exact (ιTwistedChainComplex_cochainComplexHomSystemIso_hom_f_apply L M n c _).symm
+
+end Pullback
 
 end TauCeti.LocalCoefficientSystem

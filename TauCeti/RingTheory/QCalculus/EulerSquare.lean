@@ -58,7 +58,7 @@ noncomputable def eulerOddProd : R⟦X⟧ :=
 `∏' i, (1 + X ^ (2 * i + 1))`. -/
 theorem eulerOddProd_eq_tprod [TopologicalSpace R] [DiscreteTopology R] :
     eulerOddProd R = ∏' i : ℕ, (1 + (X : R⟦X⟧) ^ (2 * i + 1)) := by
-  obtain rfl := DiscreteTopology.eq_bot (α := R)
+  obtain rfl := DiscreteTopology.eq_bot (X := R)
   rfl
 
 variable (R) in

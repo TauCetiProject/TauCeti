@@ -10,6 +10,7 @@ import TauCeti.Analysis.PDE.Quasilinear.BoundaryRegularity
 import TauCeti.Analysis.PDE.Quasilinear.Regularity
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Representative
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.MetricSpace.Holder
@@ -36,7 +37,7 @@ every `0 < β < 1` with `β ≤ α` and `β ≤ 1 - (n + 1) / q`
 `g = 0` and `u ∈ H¹₀(Ω)`, this is
 `TauCeti.PDE.exists_holderOnWith_gradient_closure_of_forall_energyFormH1_quasilinear_eq`). These are
 the exponents of the linear global estimate with Hölder coefficients
-(`TauCeti.PDE.exists_holderOnWith_gradient_closure_of_forall_graph`), so the dependence of the
+(`TauCeti.PDE.exists_holderOnWith_gradient_closure_of_isBounded`), so the dependence of the
 coefficient on `u` costs nothing up to the boundary either. Weak solutions exist in every dimension
 (`TauCeti.PDE.exists_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq`), so the problem with
 `g = 0` has a weak solution whose gradient is `β`-Hölder on `closure Ω`
@@ -207,7 +208,7 @@ theorem exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_quasili
       ∃ C : ℝ≥0, HolderOnWith C β h (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) := by
   have hα : 0 < α := hβ.trans_le hβα
   have hΩΩ : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ closure Ω := subset_closure
-  have hqn := natCast_add_one_lt_of_le_one_sub_div (NNReal.coe_pos.2 hβ)
+  have hqn := ENNReal.natCast_add_one_lt_of_le_one_sub_div n (NNReal.coe_pos.2 hβ)
     (zero_lt_two.trans_le hq2).ne' hβq
   -- **De Giorgi up to the boundary**: `u` agrees with a function `v₁`, Hölder on `closure Ω`.
   have hLip : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E :=
@@ -250,7 +251,7 @@ that is `∫_Ω ⟨A(x, u) ∇u, ∇φ⟩ = ∫_Ω ⟨G, ∇φ⟩ + ∫_Ω f φ`
 agrees almost everywhere on `Ω` with a function that is `β`-Hölder on `closure Ω`, for every
 `0 < β < 1` with `β ≤ α` and `β ≤ 1 - (n + 1) / q`, where `(n + 1) / ∞ = 0`. These are the
 exponents of the linear global estimate with Hölder coefficients
-(`TauCeti.PDE.exists_holderOnWith_gradient_closure_of_forall_graph`). This is the case `g = 0` of
+(`TauCeti.PDE.exists_holderOnWith_gradient_closure_of_isBounded`). This is the case `g = 0` of
 `TauCeti.PDE.exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_quasilinear_eq`. -/
 theorem exists_holderOnWith_gradient_closure_of_forall_energyFormH1_quasilinear_eq
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))

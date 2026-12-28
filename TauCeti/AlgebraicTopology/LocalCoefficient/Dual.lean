@@ -30,7 +30,13 @@ and transports a morphism along `γ` by precomposing it with transport in `L` al
 (`TauCeti.LocalCoefficientSystem.homSystem_map_hom_apply`). It is contravariant in `L`
 (`TauCeti.LocalCoefficientSystem.homSystemMap`). When the fibres of `L` live in the universe of `R`,
 the Hom system with values in `R` is the dual system
-(`TauCeti.LocalCoefficientSystem.dualIsoHomSystem`).
+(`TauCeti.LocalCoefficientSystem.dualIsoHomSystem`). Evaluation embeds `L` into the double Hom
+system `Hom_R(Hom_R(L, M), M)` whenever `M` detects every nonzero coefficient
+(`TauCeti.LocalCoefficientSystem.mono_homSystemEval`), for instance when `M` is the product of all
+fibres of `L`, and Hom systems are compatible with pullback along continuous maps
+(`TauCeti.LocalCoefficientSystem.pullbackHomSystemIso`). Cohomology with values in a Hom system is
+the cohomology of the cochains on twisted chains, so this embedding reduces statements about
+cohomology with values in `L` to statements about twisted chains.
 
 The dual system is the coefficient system of the cochains dual to the chains with coefficients in
 `L`. In Morse theory, the twisted Morse boundary of `-f` with coefficients in `L^∨` is the signed
@@ -46,6 +52,10 @@ transpose of the twisted Morse boundary of `f` with coefficients in `L` on an or
   of local coefficient systems.
 * `TauCeti.LocalCoefficientSystem.dualIsoHomSystem`: the dual system is the Hom system with values
   in `R`.
+* `TauCeti.LocalCoefficientSystem.homSystemEval`: the evaluation morphism
+  `L ⟶ Hom_R(Hom_R(L, M), M)`, `a ↦ (φ ↦ φ a)`.
+* `TauCeti.LocalCoefficientSystem.pullbackHomSystemIso`: pulling back a Hom system gives the Hom
+  system of the pullback.
 * `TauCeti.LocalCoefficientSystem.dualDualEval`: the evaluation morphism `L ⟶ L^∨∨`,
   `a ↦ (φ ↦ φ a)`.
 
@@ -61,6 +71,8 @@ transpose of the twisted Morse boundary of `f` with coefficients in `L` on an or
   acts on a linear form by precomposition with the action of `γ⁻¹` on `L`.
 * `TauCeti.LocalCoefficientSystem.bijective_dualDualEval_app_iff`: the evaluation morphism is
   bijective at `x` exactly when the fibre `L(x)` is reflexive.
+* `TauCeti.LocalCoefficientSystem.mono_homSystemEval`: evaluation into the double Hom system is a
+  monomorphism when `M` detects every nonzero coefficient of `L`.
 
 ## References
 
@@ -71,7 +83,7 @@ public section
 
 open CategoryTheory
 
-universe u v w
+universe u v w v₂
 
 namespace TauCeti.LocalCoefficientSystem
 
@@ -274,6 +286,84 @@ theorem dualIsoHomSystem_inv_app_hom_apply (L : LocalCoefficientSystem.{u, v, u}
     (L.dualIsoHomSystem.inv.app x).hom φ = φ.hom :=
   (rfl)
 
+variable (L) in
+/-- **Evaluation into the double Hom system** `L ⟶ Hom_R(Hom_R(L, M), M)`, sending `a ∈ L(x)` to
+evaluation at `a`, the morphism `φ ↦ φ a`. -/
+noncomputable def homSystemEval : L ⟶ (L.homSystem M).homSystem M where
+  app x := ModuleCat.ofHom₂ (N := (L.homSystem M).obj x)
+    (ModuleCat.homLinearEquiv (S := R) (M := L.obj x) (N := M)).toLinearMap.flip
+  naturality x y γ := by
+    ext a : 2
+    refine ModuleCat.hom_ext (LinearMap.ext fun (φ : L.obj y ⟶ M) ↦ ?_)
+    -- Both sides evaluate `φ` at the transport of `a` along `γ`: transport in the double Hom
+    -- system precomposes with transport in `Hom_R(L, M)` along `γ⁻¹`, which precomposes `φ` with
+    -- transport in `L` along `γ`. The evaluation reads its argument in `L.obj x ⟶ M`, which is the
+    -- fibre of the Hom system only definitionally, so the composites are not type-correct for
+    -- `rw` at reducible transparency; `change` states the two evaluations.
+    change φ (L.map γ a) = (L.map (inv (inv γ)) ≫ φ) a
+    rw [IsIso.inv_inv, ModuleCat.comp_apply]
+
+variable (L) in
+/-- Evaluation into the double Hom system evaluates a morphism at the coefficient. -/
+@[simp]
+theorem homSystemEval_app_hom_apply_hom_apply (x : FundamentalGroupoid X) (a : L.obj x)
+    (φ : L.obj x ⟶ M) :
+    (((L.homSystemEval M).app x).hom a).hom φ = φ a :=
+  (rfl)
+
+variable (L) in
+/-- Evaluation into the double Hom system is a monomorphism when `M` cogenerates the fibres of
+`L`: every nonzero coefficient is detected by some morphism to `M`. -/
+theorem mono_homSystemEval (h : ∀ (x : FundamentalGroupoid X) (a : L.obj x), a ≠ 0 →
+    ∃ φ : L.obj x ⟶ M, φ a ≠ 0) :
+    Mono (L.homSystemEval M) := by
+  have (x : FundamentalGroupoid X) : Mono ((L.homSystemEval M).app x) := by
+    refine (ModuleCat.mono_iff_injective _).2 fun a b hab ↦ by_contra fun hne ↦ ?_
+    obtain ⟨φ, hφ⟩ := h x (a - b) (sub_ne_zero.2 hne)
+    have hφab := congrArg (fun ψ : (L.homSystem M).obj x ⟶ M ↦ ψ φ) hab
+    simp only [homSystemEval_app_hom_apply_hom_apply] at hφab
+    exact hφ (by rw [map_sub, hφab, sub_self])
+  exact NatTrans.mono_of_mono_app _
+
 end HomSystem
+
+section Pullback
+
+variable {Y : TopCat.{v₂}} (f : C(X, Y)) (L : LocalCoefficientSystem.{u, v₂, w} R Y)
+  (M : ModuleCat.{w} R)
+
+/-- **Pulling back a Hom system gives the Hom system of the pullback.** Both have fibre
+`L(f x) ⟶ M` at `x`. -/
+noncomputable def pullbackHomSystemIso :
+    (pullback f).obj (L.homSystem M) ≅ ((pullback f).obj L).homSystem M :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun γ ↦ by
+    ext φ : 2
+    -- Both sides precompose `φ` with transport in `L` along the image of `γ⁻¹`.
+    -- The components are identities between fibres that agree only definitionally, so the
+    -- composites with them are not in a form `simp` can rewrite; `change` reads each side as a
+    -- transport precomposed with `φ`.
+    change (L.map (inv ((FundamentalGroupoid.map f).map γ)) ≫ φ : _ ⟶ M) =
+      L.map ((FundamentalGroupoid.map f).map (inv γ)) ≫ φ
+    rw [(FundamentalGroupoid.map f).map_inv, L.map_inv]
+
+/-- The comparison of the pulled-back Hom system with the Hom system of the pullback is the
+identity on fibres. -/
+-- Not `@[simp]`: the source fibre in the left-hand side is the fibre of the pulled-back system,
+-- which `simp` rewrites by `pullback_obj_obj`, so the left-hand side is not in simp normal form;
+-- use `rw`.
+theorem pullbackHomSystemIso_hom_app_hom_apply (x : FundamentalGroupoid X)
+    (φ : ((pullback f).obj (L.homSystem M)).obj x) :
+    ((pullbackHomSystemIso f L M).hom.app x).hom φ = φ :=
+  (rfl)
+
+/-- The inverse comparison of the pulled-back Hom system with the Hom system of the pullback is the
+identity on fibres. -/
+-- Not `@[simp]`, for the same reason as `pullbackHomSystemIso_hom_app_hom_apply`.
+theorem pullbackHomSystemIso_inv_app_hom_apply (x : FundamentalGroupoid X)
+    (φ : (((pullback f).obj L).homSystem M).obj x) :
+    ((pullbackHomSystemIso f L M).inv.app x).hom φ = φ :=
+  (rfl)
+
+end Pullback
 
 end TauCeti.LocalCoefficientSystem

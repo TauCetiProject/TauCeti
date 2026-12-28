@@ -236,6 +236,21 @@ theorem mem_range_toComplexMatrix_iff {M : Matrix (Fin 2) (Fin 2) ℂ} :
     ext a b
     fin_cases a <;> fin_cases b <;> simp [h₁, h₂, Complex.ext_iff]
 
+/-- The quaternionic real form consists of matrices intertwining entrywise conjugation
+with the standard Weyl element, including the singular case. -/
+theorem mem_range_toComplexMatrix_iff_mul_map_star {M : Matrix (Fin 2) (Fin 2) ℂ} :
+    M ∈ Set.range toComplexMatrix ↔
+      !![0, 1; -1, 0] * M.map star = M * !![0, 1; -1, 0] := by
+  rw [mem_range_toComplexMatrix_iff]
+  constructor
+  · rintro ⟨h₀, h₁⟩
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, h₀, h₁]
+  · intro h
+    constructor
+    · simpa [Matrix.mul_apply, Fin.sum_univ_two, eq_comm] using congrArg (fun B => B 1 0) h
+    · simpa [Matrix.mul_apply, Fin.sum_univ_two, eq_comm] using congrArg (fun B => B 1 1) h
+
 /-! ### The unit quaternions are `SU(2)` -/
 
 /-- A unit quaternion has special unitary matrix. -/

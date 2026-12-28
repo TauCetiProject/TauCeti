@@ -79,6 +79,8 @@ with no condition on the lower parameters.
   `n`-th coefficient by `(a₀)ₙ`.
 * `Complex.regularizedHGFunCoeff_cons_cons` — adding an upper parameter `a₀` and a lower
   parameter `b₀` multiplies the `n`-th coefficient by `(a₀)ₙ / Γ(b₀ + n)`.
+* `Complex.regularizedHGFun_cons_cons_self` — an upper and a lower parameter equal to `d` cancel
+  in the series up to the factor `Γ(d)⁻¹`.
 * `Complex.regularizedHGFunCoeff_map_univ`,
   `Complex.differentiable_regularizedHGFunCoeff_map_univ_mul_pow` — for parameter vectors
   `α : Fin p → ℂ` and `β : Fin q → ℂ`, the coefficients as finite products, and each term of the
@@ -278,6 +280,17 @@ theorem regularizedHGFunCoeff_cons_cons (a₀ b₀ : ℂ) (a b : Multiset ℂ) (
     regularizedHGFunCoeff (a₀ ::ₘ a) (b₀ ::ₘ b) n =
       regularizedHGFunCoeff a b n * (ascPochhammer ℂ n).eval a₀ / Gamma (b₀ + n) := by
   simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons]
+  ring
+
+/-- **Cancelling a common parameter in the series.** An upper and a lower parameter equal to `d`
+cancel in the regularized hypergeometric series up to the factor `Γ(d)⁻¹`:
+`𝐅(d, 𝐚; d, 𝐛; z) = Γ(d)⁻¹ 𝐅(𝐚; 𝐛; z)` for all parameters and every `z`, since
+`(d)ₙ Γ(d + n)⁻¹ = Γ(d)⁻¹`. At the poles `d ∈ {0, −1, −2, …}` both sides are `0`. -/
+theorem regularizedHGFun_cons_cons_self (d : ℂ) (a b : Multiset ℂ) (z : ℂ) :
+    regularizedHGFun (d ::ₘ a) (d ::ₘ b) z = (Gamma d)⁻¹ * regularizedHGFun a b z := by
+  rw [regularizedHGFun_eq_tsum, regularizedHGFun_eq_tsum, ← tsum_mul_left]
+  refine tsum_congr fun n => ?_
+  rw [regularizedHGFunCoeff_cons_cons, inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add d n]
   ring
 
 /-- The coefficients of the regularized hypergeometric series with parameter vectors `α` and `β`,

@@ -85,7 +85,7 @@ is the image of `Hⁿ(G, V)`. In degree `0`, `H¹(G, T)` is torsion-free exactly
 invariant of `W` lifts to an invariant of `V`. -/
 theorem torsion_eq_bot_iff_surjective (n : ℕ) :
     Submodule.torsion ℤ_[p] (continuousCohomology (n + 1) S.X₁) = ⊥ ↔
-      Function.Surjective (coeffMap S.g n).hom := by
+      Function.Surjective ((continuousCohomologyFunctor _ _ n).map S.g).hom := by
   rw [← range_delta_eq_torsion hS hι n, LinearMap.range_eq_bot]
   exact (LinearMap.surjective_iff_eq_zero_of_exact (hS.longExact_exact₃ n)).symm
 
@@ -95,6 +95,7 @@ then `Hⁿ⁺¹(G, T)` is torsion-free; for instance `H¹(G, T)` is torsion-free
 theorem torsion_eq_bot_of_subsingleton (n : ℕ)
     [Subsingleton (continuousCohomology n S.X₃)] :
     Submodule.torsion ℤ_[p] (continuousCohomology (n + 1) S.X₁) = ⊥ :=
-  (torsion_eq_bot_iff_surjective hS hι n).2 fun _ ↦ ⟨0, Subsingleton.elim _ _⟩
+  (torsion_eq_bot_iff_surjective hS hι n).2 fun _ ↦
+    ⟨0, Subsingleton.elim (α := continuousCohomology n S.X₃) _ _⟩
 
 end TauCeti.ContinuousCohomology

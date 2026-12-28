@@ -38,7 +38,7 @@ theorem ofReal_mul_abs_circleDegree_fst_le_pathELength_circleRampBundle
     (γ : C(Circle, Circle × M)) (hγ : ContMDiff (𝓡 1) ((𝓡 1).prod I) 1 γ) (a : ℝ) :
     letI := circleRampBundle g hr
     ENNReal.ofReal (2 * Real.pi * r *
-      |(((ContinuousMap.fst (α := Circle) (β := M)).comp γ).circleDegree : ℝ)|) ≤
+      |(((ContinuousMap.fst (X := Circle) (Y := M)).comp γ).circleDegree : ℝ)|) ≤
       pathELength ((𝓡 1).prod I) (γ ∘ Circle.exp) a (a + 2 * Real.pi) := by
   let : RiemannianBundle (TangentSpace (𝓡 1) : Circle → Type _) :=
     ⟨(sphereRoundMetricOfRadius (E := ℂ) (n := 1) r hr).toRiemannianMetric⟩
@@ -54,7 +54,7 @@ as its length in the ramp metric. -/
 theorem ofReal_circumference_le_pathELength_circleRampBundle_of_circleDegree_fst_eq_one
     (g : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _)) (hr : 0 < r)
     (γ : C(Circle, Circle × M)) (hγ : ContMDiff (𝓡 1) ((𝓡 1).prod I) 1 γ)
-    (hd : ((ContinuousMap.fst (α := Circle) (β := M)).comp γ).circleDegree = 1) (a : ℝ) :
+    (hd : ((ContinuousMap.fst (X := Circle) (Y := M)).comp γ).circleDegree = 1) (a : ℝ) :
     letI := circleRampBundle g hr
     ENNReal.ofReal (2 * Real.pi * r) ≤
       pathELength ((𝓡 1).prod I) (γ ∘ Circle.exp) a (a + 2 * Real.pi) := by

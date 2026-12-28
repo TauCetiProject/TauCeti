@@ -133,7 +133,7 @@ theorem normCoeff_eulerProductData (n : ℕ) :
     (ArithmeticFunction.tendsTo_eulerProduct_ofPowerSeries _ _
       fun _ ↦ constantCoeff_localPowerSeries _ _) n).symm
   -- Both local factors are `ofPowerSeries (N𝔭)` of the same series, up to the cast `ℤ → ℂ`.
-  have hq := NumberField.HeightOneSpectrum.one_lt_absNorm P
+  have hq := Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top
   rw [EulerProductData.localArithmeticFactor_def, localPowerSeries_eulerProductData, hcard]
   by_cases hm : ∃ k, Ideal.absNorm P.asIdeal ^ k = m
   · obtain ⟨k, rfl⟩ := hm
@@ -219,7 +219,7 @@ converges. -/
 private theorem norm_mul_absNorm_cpow_neg_lt_one (P : HeightOneSpectrum (𝓞 K)) {s : ℂ}
     (hs : 1 / 2 < s.re) {γ : ℂ} (hγ : ‖γ‖ ≤ √(Ideal.absNorm P.asIdeal : ℝ)) :
     ‖γ * (Ideal.absNorm P.asIdeal : ℂ) ^ (-s)‖ < 1 := by
-  have hP := NumberField.HeightOneSpectrum.one_lt_absNorm P
+  have hP := Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top
   have hP' : (1 : ℝ) < Ideal.absNorm P.asIdeal := by exact_mod_cast hP
   have hlt : √(Ideal.absNorm P.asIdeal : ℝ) * ‖(Ideal.absNorm P.asIdeal : ℂ) ^ (-s)‖ < 1 := by
     rw [Complex.norm_natCast_cpow_of_pos (Nat.zero_lt_of_lt hP), Complex.neg_re,
@@ -311,7 +311,7 @@ theorem aeval_localPolynomial_pos (P : HeightOneSpectrum (𝓞 K)) {σ : ℝ} (h
   set f := (W.baseChange (P.adicCompletion K)).localPolynomial (P.adicCompletionIntegers K)
   obtain ⟨α, β, hα, hβ, hf⟩ := W.exists_map_localPolynomial_eq_mul_of_absNorm P
   have hN : (0 : ℝ) < Ideal.absNorm P.asIdeal := by
-    exact_mod_cast (NumberField.HeightOneSpectrum.one_lt_absNorm P).trans' zero_lt_one
+    exact_mod_cast (Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top).trans' zero_lt_one
   set x := (Ideal.absNorm P.asIdeal : ℝ) ^ (-σ)
   -- The real values of `f` are the complex values `(1 - α t)(1 - β t)`.
   have hreal (t : ℝ) : ((aeval t f : ℝ) : ℂ) = (1 - α * t) * (1 - β * t) := by

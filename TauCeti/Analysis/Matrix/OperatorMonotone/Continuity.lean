@@ -23,6 +23,8 @@ jump.
 
 * `TauCeti.IsMatrixMonotoneOn.continuousAt`: if `f` is matrix monotone of order `n ≥ 2` on `I`
   and `I` is a neighbourhood of `x`, then `f` is continuous at `x`.
+* `TauCeti.IsMatrixMonotoneOn.continuousOn`: if `f` is matrix monotone of order `n ≥ 2` on an open
+  set `I`, then `f` is continuous on `I`.
 
 ## The argument
 
@@ -163,5 +165,11 @@ theorem IsMatrixMonotoneOn.continuousAt (hf : IsMatrixMonotoneOn n f I) (hn : 2 
       (((hg.tendsto_rightLim x).comp hR).const_mul 16))
     (((hg.tendsto_leftLim x).comp (hL 5 (by norm_num))).const_mul 25) hle
   linarith [hg.leftLim_le_rightLim (le_refl x)]
+
+/-- A function that is matrix monotone of order `n ≥ 2` on an open set `I` is continuous
+on `I`. -/
+theorem IsMatrixMonotoneOn.continuousOn (hf : IsMatrixMonotoneOn n f I) (hn : 2 ≤ n)
+    (hI : IsOpen I) : ContinuousOn f I :=
+  fun _ hx ↦ (hf.continuousAt hn (hI.mem_nhds hx)).continuousWithinAt
 
 end TauCeti

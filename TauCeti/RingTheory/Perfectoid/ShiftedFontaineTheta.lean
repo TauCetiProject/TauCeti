@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Perfectoid.FontaineTheta
+public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 public import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 import TauCeti.RingTheory.WittVector.Complete
@@ -51,6 +52,10 @@ Breuil–Kisin charts and Kisin modules.
   `TauCeti.WittVector.fontaineThetaShifted_comp_frobeniusEquiv_pow`:
   `θ_0 = θ`, `θ_1(x) = θ(φ⁻¹ x)`, `θ_{n+1}(x) = θ_n(φ⁻¹ x)`, `θ_{n+1}(φ x) = θ_n(x)`,
   `θ_{n+m}(φᵐ x) = θ_n(x)`, and `θ_n(φⁿ x) = θ(x)`.
+* `TauCeti.WittVector.fontaineThetaShifted_iterate_frobenius`: `θ_n(φⁿ x) = θ(x)`, with `φⁿ` an
+  iterate of the Witt vector Frobenius.
+* `TauCeti.WittVector.fontaineThetaShifted_map`: naturality, `θ_n ∘ W(f♭) = f ∘ θ_n` for a ring
+  homomorphism `f : A → B`.
 * `TauCeti.WittVector.fontaineThetaShifted_teichmuller`: `θ_n([a]) = (φ⁻ⁿ(a))♯`.
 * `TauCeti.WittVector.fontaineTheta_iterate_frobeniusEquiv_teichmuller`:
   `θ(φʲ([a])) = (a♯) ^ (p ^ j)`.
@@ -73,6 +78,9 @@ Breuil–Kisin charts and Kisin modules.
   `TauCeti.WittVector.iInf_ker_fontaineThetaShifted_eq_bot`,
   `TauCeti.WittVector.eq_zero_of_forall_fontaineThetaShifted_eq_zero`:
   when `p ∈ nonZeroDivisors A`, `⋂_n ker θ_n = ⊥`.
+* `TauCeti.WittVector.map_eq_self_iff_forall_fontaineThetaShifted`: when `p ∈ nonZeroDivisors A`,
+  an element of `W(A♭)` is fixed by `W(τ♭)` for an endomorphism `τ` of `A` exactly when `τ` fixes
+  all its values under the `θ_n`.
 
 ## References
 
@@ -157,6 +165,14 @@ theorem fontaineThetaShifted_add_frobeniusEquiv_pow (n m : ℕ) (x : 𝕎 A♭) 
 theorem fontaineThetaShifted_frobeniusEquiv_pow (n : ℕ) (x : 𝕎 A♭) :
     fontaineThetaShifted A p n ((frobeniusEquiv p A♭ ^ n) x) = fontaineTheta A p x := by
   simpa using fontaineThetaShifted_add_frobeniusEquiv_pow (A := A) (p := p) 0 n x
+
+/-- Composing `θ_n` with the `n`-th iterate of the Witt vector Frobenius recovers Fontaine's map
+`θ`. -/
+@[simp]
+theorem fontaineThetaShifted_iterate_frobenius (n : ℕ) (x : 𝕎 A♭) :
+    fontaineThetaShifted A p n (_root_.WittVector.frobenius^[n] x) = fontaineTheta A p x := by
+  simpa only [RingAut.coe_pow, _root_.WittVector.frobeniusEquiv_apply] using
+    fontaineThetaShifted_frobeniusEquiv_pow n x
 
 /-- As ring homomorphisms, `θ_n ∘ φⁿ = θ`. -/
 theorem fontaineThetaShifted_comp_frobeniusEquiv_pow (n : ℕ) :
@@ -289,5 +305,25 @@ theorem eq_zero_of_forall_fontaineThetaShifted_eq_zero (hp : (p : A) ∈ nonZero
   have ha : a ∈ ⨅ n : ℕ, RingHom.ker (fontaineThetaShifted A p n) :=
     mem_iInf.mpr fun n ↦ RingHom.mem_ker.mpr (h n)
   rwa [iInf_ker_fontaineThetaShifted_eq_bot hp, mem_bot] at ha
+
+/-- **Naturality of the shifted Fontaine maps**: `θ_n ∘ W(f♭) = f ∘ θ_n` for a ring homomorphism
+`f : A →+* B` of `p`-adically complete rings. -/
+@[simp]
+theorem fontaineThetaShifted_map {B : Type*} [CommRing B] [Fact ¬IsUnit (p : B)]
+    [IsAdicComplete (span {(p : B)}) B] (f : A →+* B) (n : ℕ) (x : 𝕎 A♭) :
+    fontaineThetaShifted B p n (map (PreTilt.map p f) x) = f (fontaineThetaShifted A p n x) := by
+  obtain ⟨y, rfl⟩ := ((frobenius_bijective p A♭).surjective.iterate n) x
+  rw [Function.Semiconj.iterate_right (map_frobenius _) n y, fontaineThetaShifted_iterate_frobenius,
+    fontaineThetaShifted_iterate_frobenius, theta_natural]
+
+/-- When `p ∈ nonZeroDivisors A`, an element `s` of `W(A♭)` is fixed by `W(τ♭)` for a ring
+endomorphism `τ` of `A` exactly when `τ` fixes every value `θ_n(s)`. -/
+theorem map_eq_self_iff_forall_fontaineThetaShifted (hp : (p : A) ∈ nonZeroDivisors A)
+    (τ : A →+* A) (s : 𝕎 A♭) :
+    map (PreTilt.map p τ) s = s ↔
+      ∀ n, τ (fontaineThetaShifted A p n s) = fontaineThetaShifted A p n s := by
+  refine ⟨fun h n ↦ by rw [← fontaineThetaShifted_map, h], fun h ↦ sub_eq_zero.mp
+    (eq_zero_of_forall_fontaineThetaShifted_eq_zero hp fun n ↦ ?_)⟩
+  rw [map_sub, fontaineThetaShifted_map, h, sub_self]
 
 end TauCeti.WittVector

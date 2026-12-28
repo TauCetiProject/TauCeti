@@ -460,7 +460,7 @@ theorem deg_eq_add_one_of_parityMatrix_ne_zero_of_eq_zero (hψ : ψ = 0)
     (hD : ∀ i k, D i k ∈ gradeBy R N ψ (deg i + 1 - deg k)) (i k : ι)
     (h : parityMatrix ψ g deg D i k ≠ 0) : deg k = deg i + 1 := by
   obtain ⟨s, hs⟩ := exists_eq_of_parityMatrix_ne_zero hD h
-  rw [hψ, AddMonoidHom.zero_apply] at hs
+  rw [hψ, zero_apply] at hs
   omega
 
 end ParityMatrix

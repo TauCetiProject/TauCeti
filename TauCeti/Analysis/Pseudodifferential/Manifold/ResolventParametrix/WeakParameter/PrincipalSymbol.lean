@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix.WeakParameter.ClassicalOperator
+import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Pseudodifferential.Manifold.Positivity
 import TauCeti.Analysis.Pseudodifferential.Manifold.PrincipalSymbol.ChartQuantization
 import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.HomogeneousAbove
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart.Frequency
 
 /-!
-# The principal symbols of the powers of a positive elliptic operator with chart expansions
+# The principal symbols of the powers of a positive elliptic operator
 
 Let `P` be an elliptic classical pseudodifferential operator of order `d > 0` on a compact
 manifold `M` modelled on `ℝⁿ`, `μ` a finite measure on `M` with a smooth positive density, and
@@ -30,10 +32,6 @@ computes its principal symbol: at every
 covector `ξ ∈ T*ₓM` where the principal symbol `σ_d(P)(x, ξ)` is a positive real number `r`,
 
 `σ_{-d σ}(A^{-σ})(x, ξ) = r ^ (-σ)` and `σ_{d σ}(A^σ)(x, ξ) = r ^ σ` for every real `σ ≥ 0`.
-
-When moreover `0 ≤ ∫ ⟪P f, f⟫ dμ` for every smooth `f`, `σ_d(P)` is positive at every nonzero
-covector (`TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_pos`), so there the principal
-symbol of `A^z` is the real power `σ_d(P)(x, ξ) ^ z`.
 
 The two ingredients are these.
 
@@ -56,12 +54,20 @@ The fractional negative powers then determine the principal symbols of all real 
 (`TauCeti.classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_forall_lt_one`,
 `TauCeti.classicalPrincipalSymbol_eq_rpow_of_posPow_of_forall_lt_one`).
 
+The chart expansions exist for every such `P`. Since `A` is self-adjoint and nonnegative,
+`σ_d(P)` is positive at every nonzero covector
+(`TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_pos_of_chartSobolevRealization`), and an
+operator with positive principal symbol has Seeley's chart data
+(`TauCeti.exists_expansion_of_classicalPrincipalSymbol_pos`). So with no
+hypothesis on the chart symbols, the principal symbol of `A^z` is the power `σ_d(P)(x, ξ) ^ z` at
+every nonzero covector, for every real `z`.
+
 ## Main results
 
-* `TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_expansion`: the
-  principal symbol of `A^{-σ}` is `σ_d(P) ^ (-σ)`.
-* `TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_of_posPow_of_expansion`: the
-  principal symbol of `A^σ` is `σ_d(P) ^ σ`.
+* `TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_eq_cpow_neg_of_negPow`: the principal
+  symbol of `A^{-σ}` is `σ_d(P) ^ (-σ)`, with no hypothesis on the chart symbols of `P`.
+* `TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_eq_cpow_of_posPow`: the principal symbol
+  of `A^σ` is `σ_d(P) ^ σ`, with no hypothesis on the chart symbols of `P`.
 
 ## References
 
@@ -76,7 +82,7 @@ public section
 noncomputable section
 
 open Set Filter TopologicalSpace MeasureTheory OpenPartialHomeomorph
-open scoped ContDiff Manifold Topology Distributions SchwartzMap NNReal
+open scoped ContDiff Manifold Topology Distributions SchwartzMap NNReal ComplexOrder
 
 namespace TauCeti
 
@@ -273,7 +279,7 @@ expansions `aᵢ = pᵢ + bᵢ₀ + ⋯ + bᵢ,K-2 + qᵢ,K` for every `K ≥ 1`
 covector at which `σ_d(P)(x, ξ)` is a positive real number `r`. Then for every real `σ ≥ 0`, an
 operator `T` on smooth functions which is `A^{-σ}` there has principal symbol `r ^ (-σ)` of order
 `-d σ` at `ξ`. -/
-theorem IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_expansion
+private theorem IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_expansion
     [NeZero n] (hPe : IsClassicalElliptic d P) (hm : 0 < d)
     (hA : IsSelfAdjoint (chartSobolevRealization hμ he φ hφ P hm.le))
     (h : (chartSobolevRealization hμ he φ hφ P hm.le).HasCompactResolvent)
@@ -295,34 +301,82 @@ theorem IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_ex
     (fun _ hτ hτ1 ↦ hPe.exists_classicalPrincipalSymbol_eq_rpow_neg_of_lt_one hμ he hφ hφψ hψψ₁
       hψ₁θ ha hRneg hp hpd hbd hpa hm hA h hpos hker hr hPr hτ hτ1) hT
 
-include hφψ hψψ₁ hψ₁θ ha hRneg hp hpd hbd hpa in
-/-- **The principal symbols of the positive powers of a positive elliptic operator with chart
-expansions.** Let `P` and `A` be as in
-`TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_expansion`, and
-`ξ ∈ T*ₓM` a covector at which `σ_d(P)(x, ξ)` is a positive real number `r`. Then for every real
-`σ ≥ 0`, an operator `T` on smooth functions which is `A^σ` there, as in
-`TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow`,
-has principal symbol `r ^ σ` of order `d σ` at `ξ`. -/
-theorem IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_of_posPow_of_expansion
+/-! ### Positive elliptic operators -/
+
+/-- **The principal symbols of the negative powers of a positive elliptic operator.** Let `P` be an
+elliptic classical pseudodifferential operator of order `d > 0` on a compact manifold of positive
+dimension, whose realization `A` in `L²(M, μ)` with domain `H^d(M)` is self-adjoint, strictly
+positive and has compact resolvent. Then for every real `σ ≥ 0`, an operator `T` on smooth functions
+which is `A^{-σ}` there, as in
+`TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow`, has principal
+symbol `σ_d(P)(x, ξ) ^ (-σ)` of order `-d σ` at every nonzero covector `ξ ∈ T*ₓM`. There
+`σ_d(P)(x, ξ)` is a positive real number, so this is its real power. -/
+theorem IsClassicalElliptic.classicalPrincipalSymbol_eq_cpow_neg_of_negPow
     [NeZero n] (hPe : IsClassicalElliptic d P) (hm : 0 < d)
     (hA : IsSelfAdjoint (chartSobolevRealization hμ he φ hφ P hm.le))
     (h : (chartSobolevRealization hμ he φ hφ P hm.le).HasCompactResolvent)
     (hpos : ∀ u : (chartSobolevRealization hμ he φ hφ P hm.le).domain,
       0 ≤ RCLike.re (inner ℂ (chartSobolevRealization hμ he φ hφ P hm.le u) (u : Lp ℂ 2 μ)))
     (hker : (chartSobolevRealization hμ he φ hφ P hm.le).ker = ⊥)
-    {x : M} {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} {r : ℝ} (hr : 0 < r)
-    (hPr : classicalPrincipalSymbol d P x ξ = r) {σ : ℝ≥0}
+    {x : M} {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) {σ : ℝ≥0}
+    {T : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hT : ∀ u, (chartSobolevRealization hμ he φ hφ P hm.le).negPow hA h σ
+      (ContMDiffMap.toL2 μ u) = ContMDiffMap.toL2 μ (T u)) :
+    classicalPrincipalSymbol (-(d * σ)) T x ξ =
+      classicalPrincipalSymbol d P x ξ ^ ((-(σ : ℝ) : ℝ) : ℂ) := by
+  -- The principal symbol of `P` is positive at every nonzero covector, since `A` is.
+  have hPpos (x : M) {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :=
+    hPe.classicalPrincipalSymbol_pos_of_chartSobolevRealization hμ he hφ hm.le hA.isFormalAdjoint
+      hpos x hξ
+  obtain ⟨r, hr, hPr⟩ : ∃ r : ℝ, 0 < r ∧ classicalPrincipalSymbol d P x ξ = r :=
+    ⟨_, (Complex.pos_iff.1 (hPpos x hξ)).1,
+      Complex.eq_re_of_ofReal_le (r := 0) (by simpa using (hPpos x hξ).le)⟩
+  -- So Seeley's chart data exist, and the principal symbol is that of the theorem with chart
+  -- expansions.
+  obtain ⟨ψ, ψ₁, θ, hφψ, hψψ₁, hψ₁θ⟩ := TestFunction.exists_nested_cutoffs (n := ⊤) φ
+  obtain ⟨a, R, p, b, ha, hRneg, hp, hpd, hbd, hpa⟩ :=
+    exists_expansion_of_classicalPrincipalSymbol_pos he
+      (hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P))
+      (fun x _ hξ ↦ hPpos x hξ) hψψ₁ hψ₁θ
+  rw [hPr, ← Complex.ofReal_cpow hr.le]
+  exact hPe.classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_expansion hμ he hφ hφψ hψψ₁ hψ₁θ ha
+    (R := fun _ ↦ R) (fun _ ↦ hRneg) hp (ρ := fun _ ↦ 2) hpd hbd hpa hm hA h hpos hker hr hPr hT
+
+/-- **The principal symbols of the positive powers of a positive elliptic operator.** Let `P` and
+`A` be as in `TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_eq_cpow_neg_of_negPow`. Then for
+every real `σ ≥ 0`, an operator `T` on smooth functions which is `A^σ` there, as in
+`TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow`, has principal
+symbol `σ_d(P)(x, ξ) ^ σ` of order `d σ` at every nonzero covector `ξ ∈ T*ₓM`. There
+`σ_d(P)(x, ξ)` is a positive real number, so this is its real power. -/
+theorem IsClassicalElliptic.classicalPrincipalSymbol_eq_cpow_of_posPow
+    [NeZero n] (hPe : IsClassicalElliptic d P) (hm : 0 < d)
+    (hA : IsSelfAdjoint (chartSobolevRealization hμ he φ hφ P hm.le))
+    (h : (chartSobolevRealization hμ he φ hφ P hm.le).HasCompactResolvent)
+    (hpos : ∀ u : (chartSobolevRealization hμ he φ hφ P hm.le).domain,
+      0 ≤ RCLike.re (inner ℂ (chartSobolevRealization hμ he φ hφ P hm.le u) (u : Lp ℂ 2 μ)))
+    (hker : (chartSobolevRealization hμ he φ hφ P hm.le).ker = ⊥)
+    {x : M} {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) {σ : ℝ≥0}
     {T : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
       C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
     (hT : ∀ u, ∃ hu : ContMDiffMap.toL2 (I := 𝓘(ℝ, CoordinateSpace n)) μ u ∈
         ((chartSobolevRealization hμ he φ hφ P hm.le).posPow hA h σ).domain,
       (chartSobolevRealization hμ he φ hφ P hm.le).posPow hA h σ ⟨_, hu⟩ =
         ContMDiffMap.toL2 μ (T u)) :
-    classicalPrincipalSymbol (d * σ) T x ξ = (r ^ (σ : ℝ) : ℝ) :=
-  classicalPrincipalSymbol_eq_rpow_of_posPow_of_forall_lt_one hA h hr hPr
-    (fun _ hτ hτ1 ↦ by
-      obtain ⟨S, -, hS, hSξ⟩ := hPe.exists_classicalPrincipalSymbol_eq_rpow_neg_of_lt_one hμ he hφ
-        hφψ hψψ₁ hψ₁θ ha hRneg hp hpd hbd hpa hm hA h hpos hker hr hPr hτ hτ1
-      exact ⟨S, hS, hSξ⟩) hT
+    classicalPrincipalSymbol (d * σ) T x ξ =
+      classicalPrincipalSymbol d P x ξ ^ (((σ : ℝ) : ℝ) : ℂ) := by
+  have hPξ := hPe.classicalPrincipalSymbol_pos_of_chartSobolevRealization hμ he hφ hm.le
+    hA.isFormalAdjoint hpos x hξ
+  obtain ⟨r, hr, hPr⟩ : ∃ r : ℝ, 0 < r ∧ classicalPrincipalSymbol d P x ξ = r :=
+    ⟨_, (Complex.pos_iff.1 hPξ).1, Complex.eq_re_of_ofReal_le (r := 0) (by simpa using hPξ.le)⟩
+  rw [hPr, ← Complex.ofReal_cpow hr.le]
+  -- The positive powers are determined by the fractional negative ones, which are classical with
+  -- the principal symbols of the previous theorem.
+  refine classicalPrincipalSymbol_eq_rpow_of_posPow_of_forall_lt_one hA h hr hPr (fun τ _ _ ↦ ?_) hT
+  obtain ⟨S, -, hS⟩ := hPe.exists_mem_classicalPseudodifferentialOperators_negPow hμ he hφ hm hA h
+    hpos hker τ
+  refine ⟨S, hS, ?_⟩
+  rw [hPe.classicalPrincipalSymbol_eq_cpow_neg_of_negPow hμ he hφ hm hA h hpos hker hξ hS, hPr,
+    Complex.ofReal_cpow hr.le]
 
 end TauCeti

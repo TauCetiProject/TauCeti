@@ -16,8 +16,9 @@ neighbourhood `N` of a point `w`, with values in a set `S ⊆ Y` there, and let 
 closure contains `S`. Suppose that the points `y` of `S'` near `Ξ w` are hit, `Ξ (Λ y) = y`, by
 points `Λ y` that converge to `w` as `y` tends to `Ξ w` in `S'`. Then `Ξ` restricts to a
 homeomorphism from an open neighbourhood of `w` inside `N` onto `S ∩ B(Ξ w, δ)` for some `δ > 0`
-(`TauCeti.exists_homeomorph_inter_ball_of_injOn`). When `Ξ w = 0` and `S ∩ B(0, δ)` is a model
-set `T δ`, the chart lands in `T δ` (`TauCeti.exists_homeomorph_of_injOn_of_inter_ball_eq`).
+(`TauCeti.exists_homeomorph_inter_ball_of_injOn`). When `0` is in the closure of `S'`, the points
+`Λ y` approximate `w` as `y` tends to `0` in `S'`, and `S ∩ B(0, δ)` is a model set `T δ`, then
+`Ξ w = 0` and the chart lands in `T δ` (`TauCeti.exists_homeomorph_of_injOn_of_inter_ball_eq`).
 
 Compactness of `N` turns the continuous injection into an embedding of `N`, which keeps the points
 of `N` with values near `Ξ w` in the interior of `N`. The image of `N` is closed and contains the
@@ -88,16 +89,23 @@ theorem exists_homeomorph_inter_ball_of_injOn {S S' : Set Y} (hS : S ⊆ closure
     ⟨mem_interior_iff_mem_nhds.2 hNw, mem_ball_self hδ⟩, fun _ h ↦ interior_subset h.1, hδ,
     fun ρ ↦ congrArg Subtype.val (IsEmbedding.toHomeomorphOfSurjective_apply _ _ ρ)⟩
 
-/-- **A chart onto a model set.** The case `Ξ w = 0` of
-`TauCeti.exists_homeomorph_inter_ball_of_injOn`, with the target retyped along identities
-`S ∩ B(0, δ) = T δ` for `δ > 0`. -/
+/-- **A chart onto a model set.** The case of `TauCeti.exists_homeomorph_inter_ball_of_injOn` in
+which the points `Λ y` approximate `w` as `y` tends to a point `0` of the closure of `S'`, with the
+target retyped along identities `S ∩ B(0, δ) = T δ` for `δ > 0`. Since `S'` accumulates at `0`,
+the values `Ξ (Λ y) = y` tend both to `Ξ w` and to `0`, so `Ξ w = 0`. -/
 theorem exists_homeomorph_of_injOn_of_inter_ball_eq [Zero Y] {S S' : Set Y} (hS : S ⊆ closure S')
     {T : ℝ → Set Y} (hT : ∀ δ > 0, S ∩ ball 0 δ = T δ) {Ξ : L → Y} {w : L} {N : Set L}
     (hNw : N ∈ 𝓝 w) (hNc : IsCompact N) (hcont : ContinuousOn Ξ N) (hinj : InjOn Ξ N)
-    (hmem : ∀ ρ ∈ N, Ξ ρ ∈ S) (hw0 : Ξ w = 0) {Λ : Y → L} (hΛ : Tendsto Λ (𝓝[S'] 0) (𝓝 w))
+    (hmem : ∀ ρ ∈ N, Ξ ρ ∈ S) (h0 : (0 : Y) ∈ closure S') {Λ : Y → L}
+    (hΛ : Tendsto Λ (𝓝[S'] 0) (𝓝 w))
     (hΞΛ : ∀ᶠ y in 𝓝[S'] 0, Ξ (Λ y) = y) :
     ∃ (O : Set L) (δ : ℝ) (χ : O ≃ₜ T δ),
       IsOpen O ∧ w ∈ O ∧ O ⊆ N ∧ 0 < δ ∧ ∀ ρ, (χ ρ : Y) = Ξ ρ := by
+  -- `Ξ w = 0`: `Ξ (Λ y) = y` tends both to `Ξ w` and to `0`, since `S'` accumulates at `0`.
+  have : (𝓝[S'] (0 : Y)).NeBot := mem_closure_iff_nhdsWithin_neBot.1 h0
+  have hw0 : Ξ w = 0 :=
+    tendsto_nhds_unique (((hcont w (mem_of_mem_nhds hNw)).continuousAt hNw).tendsto.comp hΛ)
+      ((tendsto_id.mono_left nhdsWithin_le_nhds).congr' (hΞΛ.mono fun _ h ↦ h.symm))
   rw [← hw0] at hΛ hΞΛ
   obtain ⟨O, δ, χ, hO, hwO, hON, hδ, hχ⟩ :=
     exists_homeomorph_inter_ball_of_injOn hS hNw hNc hcont hinj hmem hΛ hΞΛ

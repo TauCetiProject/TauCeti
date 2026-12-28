@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Orientation.Glue
 public import TauCeti.Geometry.Manifold.Orientation.Interior
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Sum
+import TauCeti.Geometry.Manifold.Gluing.Boundary.Diffeomorph
 
 /-!
 # Orientations of manifolds glued along their boundaries
@@ -43,8 +44,8 @@ product preserves them.
 ## Main results
 
 * `TauCeti.BoundaryPushout.isOrientationPreservingAt_orientation_inl`,
-  `TauCeti.BoundaryPushout.isOrientationPreservingAt_orientation_inr`: at interior points, the
-  inclusions of `M` and `N` preserve orientations from `o₁` and `o₂`.
+  `TauCeti.BoundaryPushout.isOrientationPreservingAt_orientation_inr`: the inclusions of `M` and
+  `N` preserve orientations from `o₁` and `o₂` at every point, boundary points included.
 * `TauCeti.BoundaryPushout.isOrientationPreservingAt_orientation_seamCollar`: the seam collar
   preserves orientations from the seam orientation.
 * `TauCeti.BoundaryPushout.eq_orientation_iff`: the glued orientation is the only one for which the
@@ -423,7 +424,7 @@ theorem isOrientationPreservingAt_orientation_seamCollar
 
 /-- At the interior points of `M`, the inclusion of `M` into `M ∪_e N` preserves orientations
 from `o₁` to the glued orientation. -/
-theorem isOrientationPreservingAt_orientation_inl {x : M}
+private theorem isOrientationPreservingAt_orientation_inl_of_mem_interior {x : M}
     (hx : x ∈ (𝓡∂ (n + 1)).interior M) :
     letI := chartedSpace c d e
     haveI := (isManifold c d e).of_le hk
@@ -440,9 +441,23 @@ theorem isOrientationPreservingAt_orientation_inl {x : M}
   exact h.of_comp_right (f := Subtype.val) (isOrientationPreservingAt_interior o₁ _)
     (((contMDiff_inl c d e).of_le hk).mdifferentiable one_ne_zero x)
 
+/-- The inclusion of `M` into `M ∪_e N` preserves orientations from `o₁` to the glued
+orientation, at every point. -/
+theorem isOrientationPreservingAt_orientation_inl (x : M) :
+    letI := chartedSpace c d e
+    haveI := (isManifold c d e).of_le hk
+    IsOrientationPreservingAt o₁ (orientation c d e hk o₁ o₂ he)
+      (pushout.inl (seamInl M) (seamInr e.toHomeomorph)) x := by
+  let := chartedSpace c d e
+  have := (isManifold c d e).of_le hk
+  exact isOrientationPreservingAt_of_mem_closure
+    ((𝓡∂ (n + 1)).dense_interior_of_finiteDimensional (M := M) x)
+    ((contMDiff_inl c d e).of_le hk).contMDiffAt (isInvertible_mfderiv_inl c d e hk x)
+    fun z hz ↦ isOrientationPreservingAt_orientation_inl_of_mem_interior c d e hk he hz
+
 /-- At the interior points of `N`, the inclusion of `N` into `M ∪_e N` preserves orientations
 from `o₂` to the glued orientation. -/
-theorem isOrientationPreservingAt_orientation_inr {y : N}
+private theorem isOrientationPreservingAt_orientation_inr_of_mem_interior {y : N}
     (hy : y ∈ (𝓡∂ (n + 1)).interior N) :
     letI := chartedSpace c d e
     haveI := (isManifold c d e).of_le hk
@@ -458,6 +473,20 @@ theorem isOrientationPreservingAt_orientation_inr {y : N}
       (isOrientationPreservingAt_glue_right _ _ _ _ _ _ (⟨y, hy⟩ : (𝓡∂ (n + 1)).interior N))
   exact h.of_comp_right (f := Subtype.val) (isOrientationPreservingAt_interior o₂ _)
     (((contMDiff_inr c d e).of_le hk).mdifferentiable one_ne_zero y)
+
+/-- The inclusion of `N` into `M ∪_e N` preserves orientations from `o₂` to the glued
+orientation, at every point. -/
+theorem isOrientationPreservingAt_orientation_inr (y : N) :
+    letI := chartedSpace c d e
+    haveI := (isManifold c d e).of_le hk
+    IsOrientationPreservingAt o₂ (orientation c d e hk o₁ o₂ he)
+      (pushout.inr (seamInl M) (seamInr e.toHomeomorph)) y := by
+  let := chartedSpace c d e
+  have := (isManifold c d e).of_le hk
+  exact isOrientationPreservingAt_of_mem_closure
+    ((𝓡∂ (n + 1)).dense_interior_of_finiteDimensional (M := N) y)
+    ((contMDiff_inr c d e).of_le hk).contMDiffAt (isInvertible_mfderiv_inr c d e hk y)
+    fun z hz ↦ isOrientationPreservingAt_orientation_inr_of_mem_interior c d e hk he hz
 
 /-- **The glued orientation is determined by the interiors.** An orientation of `M ∪_e N` is the
 glued orientation exactly when the inclusions of `M` and `N` preserve orientations from `o₁` and
@@ -476,17 +505,17 @@ theorem eq_orientation_iff
   have := (isManifold c d e).of_le hk
   refine ⟨?_, fun ⟨hl, hr⟩ ↦ ?_⟩
   · rintro rfl
-    exact ⟨fun x hx ↦ isOrientationPreservingAt_orientation_inl c d e hk he hx,
-      fun y hy ↦ isOrientationPreservingAt_orientation_inr c d e hk he hy⟩
+    exact ⟨fun x _ ↦ isOrientationPreservingAt_orientation_inl c d e hk he x,
+      fun y _ ↦ isOrientationPreservingAt_orientation_inr c d e hk he y⟩
   -- The two orientations agree on the images of the interiors.
   have hl' : ∀ z ∈ pushout.inl (seamInl M) (seamInr e.toHomeomorph) '' (𝓡∂ (n + 1)).interior M,
       (orientation c d e hk o₁ o₂ he).orientationAt z = O.orientationAt z := by
     rintro _ ⟨x, hx, rfl⟩
-    exact (isOrientationPreservingAt_orientation_inl c d e hk he hx).orientationAt_eq (hl x hx)
+    exact (isOrientationPreservingAt_orientation_inl c d e hk he x).orientationAt_eq (hl x hx)
   have hr' : ∀ z ∈ pushout.inr (seamInl M) (seamInr e.toHomeomorph) '' (𝓡∂ (n + 1)).interior N,
       (orientation c d e hk o₁ o₂ he).orientationAt z = O.orientationAt z := by
     rintro _ ⟨y, hy, rfl⟩
-    exact (isOrientationPreservingAt_orientation_inr c d e hk he hy).orientationAt_eq (hr y hy)
+    exact (isOrientationPreservingAt_orientation_inr c d e hk he y).orientationAt_eq (hr y hy)
   ext z
   rcases (range_interiorsMap_union_range_seamCollar c d e).symm ▸ mem_univ z with
     ⟨x | y, rfl⟩ | ⟨p, rfl⟩

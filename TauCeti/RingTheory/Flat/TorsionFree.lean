@@ -5,8 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.DedekindDomain.Basic
 public import Mathlib.RingTheory.Flat.TorsionFree
 public import TauCeti.LinearAlgebra.TensorProduct.Kernel
+import Mathlib.RingTheory.Flat.Localization
+import Mathlib.RingTheory.Flat.Stability
+import TauCeti.Algebra.Module.Torsion.Localization
+import TauCeti.Algebra.Regular.NatCast
+import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
@@ -14,6 +20,8 @@ import TauCeti.LinearAlgebra.TensorProduct.Quotient
 # Flatness of torsion-free modules and base change of kernels
 
 Over a Bézout domain `R`, every torsion-free `R`-module is flat (`Module.Flat.of_isBezout`).
+Over a general domain `R` this fails, but the base change of a torsion-free module to a localization
+of `R` which is a Dedekind domain is flat (`Module.Flat.baseChange_of_isDedekindDomain`).
 
 Let `R` be a principal ideal domain and `f : M →ₗ[R] N` a linear map into a torsion-free
 `R`-module. Extending scalars to an `R`-algebra `A` always gives the containment
@@ -35,9 +43,15 @@ invariant of `B`.
 ## Main results
 
 * `Module.Flat.of_isBezout`: every torsion-free module over a Bézout domain is flat.
+* `Module.Flat.baseChange_of_isDedekindDomain`: the base change of a torsion-free module over a
+  domain to a localization of the domain which is a Dedekind domain is flat.
 * `Module.IsTorsionFree.of_flat_localization`: if the localization of an `R`-algebra `S` at a
   submonoid of nonzerodivisors is flat over `R`, for instance étale, then `S` is torsion free over
   `R`.
+* `Module.Flat.hasUniqueDiv`: over any commutative semiring whose additive monoid is torsion-free,
+  flat modules have torsion-free additive monoid.
+* `Module.IsTorsionFree.tensorProduct_of_flat`: over a domain, flat base change preserves
+  torsion-free modules.
 * `LinearMap.isTorsionFree_quotient_range_iff_forall_isMaximal`: the cokernel of `f` is
   torsion-free if and only if, for every maximal ideal `p`, every element of the kernel of
   `f.baseChange (R ⧸ p)` comes from `ker f`.
@@ -68,7 +82,39 @@ theorem Module.IsTorsionFree.of_flat_localization {R S : Type*} [CommRing R] [Co
   let g := IsScalarTower.toAlgHom R S (Localization M)
   Function.Injective.moduleIsTorsionFree g (IsLocalization.injective _ hM) (map_smul g)
 
+/-- A flat module over a commutative semiring with torsion-free additive monoid has torsion-free
+additive monoid. -/
+theorem Module.Flat.hasUniqueDiv (R M : Type*) [CommSemiring R] [HasUniqueDiv R] [AddCommMonoid M]
+    [Module R M] [Module.Flat R M] : HasUniqueDiv M :=
+  hasUniqueDiv_iff_isSMulRegular.2 fun _ hn ↦ TauCeti.isSMulRegular_natCast_iff.1
+    (Module.Flat.isSMulRegular_of_isRegular (R := R) (TauCeti.isRegular_natCast_of_ne_zero hn))
+
 open TensorProduct
+
+/-- If `S` is a flat algebra over a domain `R` and `M` is a torsion-free `R`-module, then `S ⊗[R] M`
+is torsion-free over `S`. -/
+theorem Module.IsTorsionFree.tensorProduct_of_flat (R S M : Type*) [CommRing R] [IsDomain R]
+    [CommRing S] [Algebra R S] [Module.Flat R S] [AddCommGroup M] [Module R M]
+    [Module.IsTorsionFree R M] : Module.IsTorsionFree S (S ⊗[R] M) :=
+  -- `M` embeds in the flat module `Frac R ⊗[R] M`, so `S ⊗[R] M` embeds in a flat `S`-module
+  have : Module.Flat R (FractionRing R) := IsLocalization.flat _ (nonZeroDivisors R)
+  have : Module.Flat R (FractionRing R ⊗[R] M) := .trans R (FractionRing R) _
+  let f : M →ₗ[R] FractionRing R ⊗[R] M := TensorProduct.mk R (FractionRing R) M 1
+  have hf : Function.Injective (f.baseChange S) := by
+    rw [LinearMap.baseChange_eq_lTensor]
+    exact Module.Flat.lTensor_preserves_injective_linearMap f
+      (Module.IsTorsionFree.mk_one_injective_of_isFractionRing _)
+  hf.moduleIsTorsionFree _ (map_smul _)
+
+/-- The base change of a torsion-free module over a domain to a localization of the domain which is
+a Dedekind domain is flat. -/
+theorem Module.Flat.baseChange_of_isDedekindDomain {R : Type*} (S M : Type*) [CommRing R]
+    [IsDomain R] [CommRing S] [Algebra R S] [AddCommGroup M] [Module R M]
+    [Module.IsTorsionFree R M] (N : Submonoid R) [IsLocalization N S] [IsDedekindDomain S] :
+    Module.Flat S (S ⊗[R] M) := by
+  have : Module.IsTorsionFree S (S ⊗[R] M) :=
+    IsLocalizedModule.isTorsionFree (TensorProduct.mk R S M 1) N
+  infer_instance
 
 namespace LinearMap
 

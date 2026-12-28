@@ -383,20 +383,21 @@ private theorem map_iSup_eigenvalues_gaussianEnsemble_compl_Icc_le
         field_simp
 
 /-- **Exponential tightness of the largest eigenvalue of the GOE and GUE at speed `N`.** If each
-array `G n` has independent coordinates, each sub-Gaussian with one variance proxy `K²` (for
-instance standard Gaussian with `K = 1`, by `TauCeti.Probability.hasLaw_pi_iff` and
-`ProbabilityTheory.HasLaw.hasSubgaussianMGF`), the laws of the largest eigenvalues of
-`gaussianEnsemble β N (G n)`, `N = n + 1`, are exponentially tight at inverse speed `N⁻¹`: for
-every level `L` there is a compact interval `C` with `limsup N⁻¹ log P(λ_max ∉ C) ≤ -L`.
-With a weak large deviation principle this gives the full principle
-(`TauCeti.Probability.HasWeakLDP.hasLDP`); it is the tightness input of the largest-eigenvalue
-large deviation principle (Anderson–Guionnet–Zeitouni, Theorem 2.6.6). -/
-theorem isExponentiallyTight_map_iSup_eigenvalues_gaussianEnsemble
-    {G : ∀ n : ℕ, Ω → Fin (n + 1) × Fin (n + 1) → ℝ} {K : ℝ≥0}
-    (hind : ∀ n, iIndepFun (fun p ω ↦ G n ω p) P)
-    (hsub : ∀ n p, HasSubgaussianMGF (fun ω ↦ G n ω p) (K ^ 2) P) :
+array `G n`, on its own probability space `(Ω n, P n)`, has independent coordinates, each
+sub-Gaussian with one variance proxy `K²` (for instance standard Gaussian with `K = 1`, by
+`TauCeti.Probability.hasLaw_pi_iff` and `ProbabilityTheory.HasLaw.hasSubgaussianMGF`), the laws of
+the largest eigenvalues of `gaussianEnsemble β N (G n)`, `N = n + 1`, are exponentially tight at
+inverse speed `N⁻¹`: for every level `L` there is a compact interval `C` with
+`limsup N⁻¹ log P(λ_max ∉ C) ≤ -L`. With a weak large deviation principle this gives the full
+principle (`TauCeti.Probability.HasWeakLDP.hasLDP`); it is the tightness input of the
+largest-eigenvalue large deviation principle (Anderson–Guionnet–Zeitouni, Theorem 2.6.6). -/
+theorem isExponentiallyTight_map_iSup_eigenvalues_gaussianEnsemble {Ω : ℕ → Type*}
+    {mΩ : ∀ n, MeasurableSpace (Ω n)} {P : ∀ n, Measure (Ω n)}
+    {G : ∀ n : ℕ, Ω n → Fin (n + 1) × Fin (n + 1) → ℝ} {K : ℝ≥0}
+    (hind : ∀ n, iIndepFun (fun p ω ↦ G n ω p) (P n))
+    (hsub : ∀ n p, HasSubgaussianMGF (fun ω ↦ G n ω p) (K ^ 2) (P n)) :
     IsExponentiallyTight atTop (fun n : ℕ ↦ (n + 1 : ℝ≥0)⁻¹)
-      (fun n ↦ P.map fun ω ↦
+      (fun n ↦ (P n).map fun ω ↦
         ⨆ i, (isHermitian_gaussianEnsemble β (n + 1) (G n ω)).eigenvalues i) := by
   rw [isExponentiallyTight_iff]
   intro L
@@ -410,7 +411,7 @@ theorem isExponentiallyTight_map_iSup_eigenvalues_gaussianEnsemble
   have hε : Tendsto (fun n : ℕ ↦ (n + 1 : ℝ≥0)⁻¹) atTop (𝓝 0) := by
     simpa only [one_div] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ≥0)
   calc limsup (fun n : ℕ ↦ ((((n + 1 : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) : EReal) * ENNReal.log
-        ((P.map fun ω ↦ ⨆ i, (isHermitian_gaussianEnsemble β (n + 1) (G n ω)).eigenvalues i)
+        (((P n).map fun ω ↦ ⨆ i, (isHermitian_gaussianEnsemble β (n + 1) (G n ω)).eigenvalues i)
           (Set.Icc (-(32 * K * (2 + s))) (32 * K * (2 + s)))ᶜ)) atTop
       ≤ limsup (fun n : ℕ ↦ ((((n + 1 : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) : EReal) * ENNReal.log
           (4 * (ENNReal.ofReal (exp (-s ^ 2 / ((n + 1 : ℝ≥0)⁻¹ : ℝ≥0))) * 1))) atTop := by

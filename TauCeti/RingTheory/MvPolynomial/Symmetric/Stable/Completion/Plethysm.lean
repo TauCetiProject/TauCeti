@@ -64,6 +64,8 @@ is a line element of `A`, it follows that `Ω[-X] = Σₙ (-1)ⁿ eₙ` in `Λ̂
   the sum over `n ≤ d` of the terms of degree `d` of `hₙ[g]`.
 * `TauCeti.CompletedSymmetricFunction.jet_plethysticExp`: the terms of `Ω[g]` of degree less than
   `N` are those of `h₀[g] + ⋯ + h_(N-1)[g]`.
+* `TauCeti.CompletedSymmetricFunction.coeff_zero_plethysticExp`: `Ω[g]` has term `1` in degree
+  `0`.
 * `TauCeti.CompletedSymmetricFunction.plethysm_stablePsum_one`,
   `TauCeti.CompletedSymmetricFunction.plethysticExp_stablePsum_one`: `f[X] = f` and `Ω[X] = Ω` in
   `Λ̂_A`, when `1` is a line element of `A`.
@@ -309,6 +311,13 @@ theorem jet_plethysticExp {g : gradedCompletion ℬ} (hg : coeff 0 (g : PowerSer
       (isDegreeLocal_of_lambda_mem ℬ hΛ).gradedCompletion g (of _ n (stableHsymm R n))) := by
   rw [plethysticExp_def, jet_plethysm hΛ hg (jet_toGradedCompletion_trunc N _), map_sum]
   simp only [trunc_apply, coeff_hsymmSum, map_sum]
+
+/-- **`Ω[g]` has term `1` in degree `0`.** -/
+@[simp]
+theorem coeff_zero_plethysticExp {g : gradedCompletion ℬ} (hg : coeff 0 (g : PowerSeries B) = 0) :
+    coeff 0 (plethysticExp hΛ g hg : PowerSeries B) = 1 := by
+  rw [coeff_plethysticExp, Finset.sum_range_one, SymmetricFunction.of_stableHsymm_zero, map_one,
+    Subalgebra.coe_one, coeff_zero_one]
 
 /-- **`Ω[0] = 1`.** -/
 @[simp]

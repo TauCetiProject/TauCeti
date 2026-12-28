@@ -56,7 +56,8 @@ variable {A : Type*} [CommRing A] [IsDomain A] [Algebra K A] [Algebra.IsAlgebrai
 `q ^ n`-Frobenius with `n ≠ 0`. -/
 theorem finite_fixedSubgroup_conj_comp_frobeniusPoints {n : ℕ} (hn : n ≠ 0)
     (x : WithConv (H →ₐ[K] A)) :
-    Finite (fixedSubgroup ((MulAut.conj x).toMonoidHom.comp (frobeniusPoints K n))) := by
+    Finite (fixedSubgroup
+      ((MulAut.conj x : WithConv (H →ₐ[K] A) →* _).comp (frobeniusPoints K n))) := by
   let F : Monoid.End (WithConv (H →ₐ[K] A)) := frobeniusPoints K n
   -- The powers of the `q ^ n`-Frobenius are the `q ^ (n * k)`-Frobenius maps.
   have hpow (k : ℕ) : F ^ k = frobeniusPoints K (n * k) :=

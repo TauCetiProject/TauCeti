@@ -121,6 +121,8 @@ oriented from `γ` to its centre, as for `TauCeti.capArea`; the capped action
 
 ## Main results
 
+* `TauCeti.Floer.IsSmoothBasedCap.homotopyClass_refl`: the raw cap of the constant cap of a
+  constant loop is the identity.
 * `TauCeti.Floer.IsSmoothBasedCap.homotopyClass_vsub_homotopyClass_toMul`: two smooth based caps
   differ by the sphere represented by their concatenation.
 * `TauCeti.Floer.IsSmoothBasedCap.exists_genLoop_homotopyClass_vsub_homotopyClass`: a
@@ -397,6 +399,14 @@ namespace IsSmoothBasedCap
 
 variable {u u' : ℝ × ℝ → M}
 
+/-- **The raw cap of the constant cap.** The homotopy class of the constant smooth based cap of the
+constant loop at `x` is the identity raw cap. -/
+@[simp]
+theorem homotopyClass_refl (x : M) : (isSmoothBasedCap_refl (I := I) x).homotopyClass = 𝟙 _ := by
+  -- The path in the loop space of the constant cap is the constant path at the constant loop.
+  rw [IsSmoothBasedHomotopy.homotopyClass_def, FundamentalGroupoid.id_eq_path_refl]
+  exact congrArg _ (Path.ext (funext fun s ↦ Path.ext (funext fun t ↦ by simp)))
+
 /-- Two smooth based caps of the same loop agree along the whole line `s = 0`, where both are the
 periodic extension of the loop. -/
 theorem apply_zero_eq_apply_zero (hu : IsSmoothBasedCap I γ u) (hu' : IsSmoothBasedCap I γ u')
@@ -655,7 +665,8 @@ theorem homotopyClass_loopwiseTrans (hw₁ : IsSmoothBasedHomotopy I γ₁ γ₁
   have hnat : HSpace.pathHmul hw₁.homotopyClass hw₂.homotopyClass ≫
       Path.collaredTransHom γ₁' γ₂' = Path.collaredTransHom γ₁ γ₂ ≫ R := by
     rw [homotopyClass_def, homotopyClass_def, HSpace.pathHmul_mk, Path.collaredTransHom_def,
-      Path.collaredTransHom_def, hR, collaredTransPath]
+      Path.collaredTransHom_def, Path.collaredTransPath_def, Path.collaredTransPath_def, hR,
+      collaredTransPath]
     have h := Path.Homotopic.map_trans_evalAt (Path.reparamHomotopy Path.collaredTransReparam
       Path.continuous_collaredTransReparam Path.collaredTransReparam_zero
       Path.collaredTransReparam_one) ((hw₁.toPath.prod hw₂.toPath).map
@@ -777,12 +788,8 @@ every form integrates to zero. -/
 theorem RawCap.area_id (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ = 0)
     (h : ∃ u, IsSmoothBasedCap I (Path.refl x) u) :
     RawCap.area φ h (𝟙 _) = 0 := by
-  have hu := isSmoothBasedCap_refl (I := I) x
-  -- The path in the loop space of the constant cap is the constant path at the constant loop.
-  have hid : hu.homotopyClass = 𝟙 _ := by
-    rw [IsSmoothBasedHomotopy.homotopyClass_def, FundamentalGroupoid.id_eq_path_refl]
-    exact congrArg _ (Path.ext (funext fun s ↦ Path.ext (funext fun t ↦ by simp)))
-  rw [← hid, RawCap.area_homotopyClass hφ hdφ hu, rectangleIntegral_const]
+  rw [← IsSmoothBasedCap.homotopyClass_refl (I := I) x,
+    RawCap.area_homotopyClass hφ hdφ (isSmoothBasedCap_refl x), rectangleIntegral_const]
 
 /-- **The recapping law.** If `γ` has a smooth based cap, gluing a sphere `a ∈ π₂(M, x)` to a raw
 cap of `γ` adds the integral of a closed `C¹` two-form over `a` to the area. -/

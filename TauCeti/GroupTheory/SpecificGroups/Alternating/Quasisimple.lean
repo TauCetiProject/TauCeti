@@ -62,7 +62,7 @@ theorem not_isQuasisimple {β : Type*} [Finite β] : ¬IsQuasisimple (Perm β) :
   obtain ⟨a, ha⟩ := not_forall.1 fun h' ↦ hσ (Equiv.ext h')
   have ha' : a ≠ σ a := fun e ↦ ha e.symm
   have hsign : sign (swap a (σ a)) = 1 := by
-    rw [Subsingleton.elim (sign : Perm β →* ℤˣ) 1, MonoidHom.one_apply]
+    rw [Subsingleton.elim (sign : Perm β →* ℤˣ) 1, _root_.one_apply]
   rw [sign_swap ha'] at hsign
   exact absurd hsign (by decide)
 

@@ -104,7 +104,8 @@ for every `s` (`TauCeti.HeegaardRegionSystem.hopfLinkLinkSurgeryHomologyEquiv`):
 on which the two variables act alike.
 These complexes, with the inclusion and vertical maps of
 `TauCeti.LowDimTopology.Heegaard.Knot.LinkSurgery`, are the vertices and the first maps of the
-surgery hypercube of the Hopf link.
+surgery hypercube of the Hopf link; their maps on homology are computed in
+`TauCeti.LowDimTopology.Heegaard.HopfLink.LinkSurgery`.
 
 As for the other differentials of `TauCeti.HeegaardRegionSystem`, the coefficients count domains
 rather than holomorphic disks. In a genus-zero diagram every counted domain here is a disk with two
@@ -503,6 +504,20 @@ theorem hopfLinkAlexanderGrading_hopfLinkGenerator (q : Fin 2) (a : Fin 4) :
     hopfLinkAlexanderGrading q (hopfLinkGenerator _ a) = ![![0, 0, 1, 1], ![1, 0, 0, 1]] q a := by
   simp [hopfLinkAlexanderGrading]
 
+/-- The Alexander multigrading of the Hopf link diagram is nonnegative. -/
+theorem hopfLinkAlexanderGrading_nonneg (q : Fin 2) (x : (hopfLink ![0, 1, 2, 3]).Generator) :
+    0 ≤ hopfLinkAlexanderGrading q x := by
+  obtain ⟨a, rfl⟩ := (hopfLinkGeneratorEquiv _).surjective x
+  rw [hopfLinkGeneratorEquiv_apply, hopfLinkAlexanderGrading_hopfLinkGenerator]
+  fin_cases q <;> fin_cases a <;> simp
+
+/-- The Alexander multigrading of the Hopf link diagram is at most `1`. -/
+theorem hopfLinkAlexanderGrading_le_one (q : Fin 2) (x : (hopfLink ![0, 1, 2, 3]).Generator) :
+    hopfLinkAlexanderGrading q x ≤ 1 := by
+  obtain ⟨a, rfl⟩ := (hopfLinkGeneratorEquiv _).surjective x
+  rw [hopfLinkGeneratorEquiv_apply, hopfLinkAlexanderGrading_hopfLinkGenerator]
+  fin_cases q <;> fin_cases a <;> simp
+
 /-- **The Alexander multigrading of the Hopf link diagram.** For every domain `D` from `x` to `y`
 and each component `q`, `A_q(x) - A_q(y) = n_{z_q}(D) - n_{w_q}(D)`. This is the hypothesis on the
 multigrading under which the generalized Floer complexes `A⁻(H, s)` are defined. -/
@@ -704,9 +719,8 @@ of the four Alexander multigradings, as `HFL̂` of the Hopf link does. -/
 theorem finrank_hatHomology_hopfLink :
     Module.finrank (ZMod 2)
       ((hopfLink ![0, 1, 2, 3]).hatHomology 1 hatDifferential_hopfLink_comp_self_eq_zero) = 4 := by
-  rw [(((hopfLink ![0, 1, 2, 3]).hatDifferential 1).homologyEquivOfEqZero _
-      hatDifferential_hopfLink).finrank_eq,
-    Module.finrank_finsupp_self, Fintype.card_congr (hopfLinkGeneratorEquiv _).symm,
+  rw [finrank_hatHomology_of_hatDifferential_eq_zero hatDifferential_hopfLink,
+    Fintype.card_congr (hopfLinkGeneratorEquiv _).symm,
     Fintype.card_fin]
 
 end Full

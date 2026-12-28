@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Adjoint
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UnitaryIrreducible
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Unitary.Irreducible
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Complex.Order
 import TauCeti.LinearAlgebra.Matrix.DotProduct
@@ -46,7 +46,7 @@ Schur's lemma (`TauCeti.DualWeylModule.exists_eq_smul_one_of_commute_kroneckerPi
 Original formalization built on
 `TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Basic`,
 `TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Adjoint`, and
-`TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UnitaryIrreducible`.
+`TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Unitary.Irreducible`.
 -/
 
 public section

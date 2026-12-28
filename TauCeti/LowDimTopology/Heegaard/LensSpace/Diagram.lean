@@ -40,7 +40,7 @@ The group `CurveHomology` in which the classes `ε(x, y)` live is identified wit
 `α ∪ β` whose `β`-part has total coefficient `s` winds `s` times around the `y`-direction, and the
 equivalence sends its class to `-q s`. Under this identification `ε(x_a, x_b) = b - a`. So the
 `p` generators lie in the `p` distinct classes, and no domain joins two distinct generators. Since
-`s_z(x) - s_z(y)` is Poincaré dual to `ε(x, y)`, this puts one generator in each of the `p` spin^c
+`s_z(y) - s_z(x)` is Poincaré dual to `ε(x, y)`, this puts one generator in each of the `p` spin^c
 structures of `L(p, q)`. The diagram has no nonzero periodic domain, so it is weakly admissible.
 These are the combinatorial inputs to the computation `HF̂(L(p, q)) ≅ 𝔽₂^p`: the hat differential
 only counts domains joining two generators, and weak admissibility excludes index-one domains from
@@ -419,7 +419,7 @@ theorem eq_zero_of_isDomainBetween_of_maslovIndex_nonpos_lensSpace (χ : ZMod p 
 
 /-- The lens space diagram is weakly admissible. -/
 theorem weaklyAdmissible_lensSpace : (lensSpace p q r).WeaklyAdmissible :=
-  weaklyAdmissible_iff.mpr fun P hP _ => by simpa using hP
+  weaklyAdmissible_of_periodicDomains_eq_bot periodicDomains_lensSpace
 
 /-- Each region `R_j` has four corners, at the points `x_j`, `x_{j+1}`, `x_{j+q}` and
 `x_{j+q+1}`. -/

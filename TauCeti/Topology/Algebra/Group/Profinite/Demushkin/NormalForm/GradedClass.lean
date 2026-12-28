@@ -114,7 +114,7 @@ theorem gradedMk_labuteComm (x y : H) (h : labuteComm x y ∈ pLowerCentralSerie
   have : (⟨labuteComm x y, h⟩ : pLowerCentralSeries p H 1) = ⟨⁅x⁻¹, y⁻¹⁆, h'⟩ :=
     Subtype.ext (labuteComm_eq_commutatorElement_inv_inv x y)
   rw [this, ← gradedBracket_gradedMkZero, gradedMkZero_inv, gradedMkZero_inv, map_neg, map_neg,
-    AddMonoidHom.neg_apply, neg_neg]
+    neg_apply, neg_neg]
 
 private theorem list_sum_map_range {M : Type*} [AddCommMonoid M] (f : ℕ → M) (N : ℕ) :
     ((List.range N).map f).sum = ∑ a ∈ Finset.range N, f a := by

@@ -9,6 +9,8 @@ public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Dimension
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Rational
 
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Positive
+
 /-!
 # Roots and the Weyl dimension product in type A₂
 
@@ -27,6 +29,7 @@ indices; it is positive and distinct from both simple roots.
 ## Main results
 
 * `DynkinType.posRootsFinset_typeA_two`: the positive roots of the pinned `A₂` datum.
+* `DynkinType.prod_posRootsFinset_typeA_two`: products over the positive roots.
 * `DynkinType.prod_shiftedCorootPairing_typeA_two`: the numerator in the Weyl dimension formula.
 * `DynkinType.prod_positiveCorootHeight_typeA_two`: the denominator in the formula.
 * `DynkinType.weylDimensionProduct_typeA_two`: the `A₂` Weyl dimension product.
@@ -129,12 +132,6 @@ theorem pairing_typeA2HighestRootIndex (x : Fin 2 → ℤ) :
   rw [toLinearMap_typeASimplyConnectedRootDatum, hc]
   simp [dotProduct]
 
-private theorem pairing_typeASimpleIndex_two (x : Fin 2 → ℤ) (i : Fin 2) :
-    (typeASimplyConnectedRootDatum 2).toLinearMap x
-        ((typeASimplyConnectedRootDatum 2).coroot (typeASimpleIndex 2 i)) = x i := by
-  rw [coroot_typeASimpleIndex, toLinearMap_typeASimplyConnectedRootDatum]
-  fin_cases i <;> simp [dotProduct, Pi.single_apply]
-
 /-- The coroot indexed by `typeA2HighestRootIndex` is the sum of the two simple coroots. -/
 theorem coroot_typeA2HighestRootIndex :
     (typeASimplyConnectedRootDatum 2).coroot typeA2HighestRootIndex =
@@ -145,24 +142,16 @@ theorem coroot_typeA2HighestRootIndex :
   rw [coroot_typeAIndexEquiv, coroot_typeASimpleIndex, coroot_typeASimpleIndex]
   fin_cases i <;> simp
 
-private theorem height_flip_typeASimpleIndex_two (i : Fin 2) :
-    (typeASimplyConnectedBase 2).flip.height (typeASimpleIndex 2 i) = 1 := by
-  apply (typeASimplyConnectedBase 2).flip.height_one_of_mem_support
-  rw [RootPairing.Base.flip_support]
-  exact Finset.mem_coe.mpr (by
-    rw [mem_typeASimplyConnectedBase_support, typeASimpleIndex_val]
-    exact i.isLt)
-
 /-- The highest coroot of type `A₂` has height two. -/
 theorem height_flip_typeA2HighestRootIndex :
     (typeASimplyConnectedBase 2).flip.height typeA2HighestRootIndex = 2 := by
   rw [(typeASimplyConnectedBase 2).flip.height_add coroot_typeA2HighestRootIndex]
-  rw [height_flip_typeASimpleIndex_two, height_flip_typeASimpleIndex_two]
-  norm_num
+  simp
 
 attribute [simp↓] pairing_typeA2HighestRootIndex height_flip_typeA2HighestRootIndex
 
-private theorem prod_posRootsFinset_typeA_two (f : Fin 6 → ℤ) :
+/-- A product over the positive roots of the pinned `A₂` datum has three factors. -/
+theorem prod_posRootsFinset_typeA_two {M : Type*} [CommMonoid M] (f : Fin 6 → M) :
     ∏ i ∈ posRootsFinset (typeASimplyConnectedRootDatum 2) (typeASimplyConnectedBase 2),
       f i =
         f (typeASimpleIndex 2 0) * f (typeASimpleIndex 2 1) * f typeA2HighestRootIndex := by
@@ -183,19 +172,15 @@ theorem prod_shiftedCorootPairing_typeA_two (a b : ℤ) :
             (typeASimplyConnectedBase 2).flip.height i) =
       (a + 1) * (b + 1) * (a + b + 2) := by
   rw [prod_posRootsFinset_typeA_two]
-  rw [pairing_typeASimpleIndex_two, pairing_typeASimpleIndex_two,
-    pairing_typeA2HighestRootIndex, height_flip_typeASimpleIndex_two,
-    height_flip_typeASimpleIndex_two, height_flip_typeA2HighestRootIndex]
-  simp
+  simp [↓toLinearMap_coroot_typeASimpleIndex]
 
 /-- The denominator in the `A₂` Weyl dimension formula is `2`: its factors are `1`, `1`, and
 `2`, the heights of the three positive coroots. -/
 theorem prod_positiveCorootHeight_typeA_two :
     ∏ i ∈ posRootsFinset (typeASimplyConnectedRootDatum 2) (typeASimplyConnectedBase 2),
       (typeASimplyConnectedBase 2).flip.height i = 2 := by
-  rw [prod_posRootsFinset_typeA_two, height_flip_typeASimpleIndex_two,
-    height_flip_typeASimpleIndex_two, height_flip_typeA2HighestRootIndex]
-  norm_num
+  rw [prod_posRootsFinset_typeA_two]
+  simp
 
 /-- **The Weyl dimension product for type `A₂`.** At the weight with fundamental-weight
 coordinates `(a, b)`, the quotient of the shifted coroot-pairing product by the positive-coroot

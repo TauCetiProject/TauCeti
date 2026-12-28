@@ -46,6 +46,9 @@ dimensions of the maximal generalized eigenspaces. No semisimplicity of `φ` is 
   `det φ = c ^ (b / 2)` for every `c`
   (`LinearMap.BilinForm.det_eq_pow_of_isAlt_of_compl₁₂_self_eq_smul`).
 
+Over any commutative semiring, the powers of a similitude are similitudes
+(`LinearMap.BilinForm.compl₁₂_pow_self_eq_smul`).
+
 The sign is not determined by the form alone: on `K` with `B x y = x * y`, the similitude `φ = -s`
 has multiplier `c = s * s`, `m₋ = 1` and `det φ = -s`. In characteristic two the parity statement
 fails for the same example, where `s = -s` and `b - m₊ - m₋ = -1`. It also fails for `c = 0`: on
@@ -78,6 +81,21 @@ open Module Module.End Polynomial
 namespace LinearMap.BilinForm
 
 open LinearMap (BilinForm)
+
+/-- **Powers of a similitude.** If `φ` is a similitude of `B` with multiplier `c`, then `φ ^ m` is a
+similitude with multiplier `c ^ m`. -/
+theorem compl₁₂_pow_self_eq_smul {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    {B : BilinForm R M} {φ : End R M} {c : R} (h : B.compl₁₂ φ φ = c • B) (m : ℕ) :
+    B.compl₁₂ (φ ^ m) (φ ^ m) = c ^ m • B := by
+  refine LinearMap.ext₂ fun x y ↦ ?_
+  have hφ (x y : M) : B (φ x) (φ y) = c * B x y := by
+    simpa only [LinearMap.compl₁₂_apply, LinearMap.smul_apply, smul_eq_mul] using
+      LinearMap.congr_fun₂ h x y
+  rw [LinearMap.compl₁₂_apply, LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul]
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [pow_succ', mul_apply_eq_comp, mul_apply_eq_comp, hφ, ih, pow_succ', mul_assoc]
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
   {φ : End K V} {c s : K}

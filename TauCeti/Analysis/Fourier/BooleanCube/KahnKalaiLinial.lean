@@ -47,8 +47,6 @@ consequence of `u ^ 3 / 3! ≤ exp u` for `0 ≤ u`, and on `9 ≤ exp 3`.
   `variance f * ρ ^ r * influence i f ≤ ρ * totalInfluence f * noiseStability ρ (cubeDeriv i f)`.
 * `TauCeti.log_div_five_mul_le_nine_div_sq_mul_rpow_neg`: for `0 < r` with `5 * r ≤ log x`,
   `log x / (5 * x) ≤ 9 / r ^ 2 * 9 ^ (-r)`.
-* `TauCeti.sum_pow_mul_sq_walshCoeff_le_influence_rpow`: for sign-valued functions and
-  `0 ≤ ρ ≤ 1`, the damped Fourier weight above `i` is at most `influence i f ^ (2 / (1 + ρ))`.
 * `TauCeti.exists_nine_div_sq_mul_rpow_neg_le_influence`: the edge-isoperimetric form of KKL
   for sign-valued functions of nonzero variance.
 * `TauCeti.exists_log_div_le_influence`: the logarithmic KKL bound for sign-valued functions
@@ -193,26 +191,6 @@ theorem log_div_five_mul_le_nine_div_sq_mul_rpow_neg {x r : ℝ} (hr : 0 < r)
     _ ≤ 9 / r ^ 2 * (9 : ℝ) ^ (-r) := by
         gcongr
         norm_num
-
-/-- The Fourier weight on sets containing `i`, damped by `ρ` for each other coordinate,
-is at most the influence of `i` raised to the power `2 / (1 + ρ)`. -/
-theorem sum_pow_mul_sq_walshCoeff_le_influence_rpow {ρ : ℝ} (hρ₀ : 0 ≤ ρ) (hρ₁ : ρ ≤ 1)
-    {f : (ι → ZMod 2) → ℝ} (hf : ∀ x, f x = 1 ∨ f x = -1) (i : ι) :
-    ∑ S with i ∈ S, ρ ^ (#S - 1) * walshCoeff f S ^ 2 ≤
-      influence i f ^ (2 / (1 + ρ)) := by
-  -- The absolute derivative is an indicator, so every positive moment is its mean.
-  have hm : (𝔼 x, |cubeDeriv i f x| ^ (1 + ρ)) = influence i f := by
-    rw [← expect_abs_cubeDeriv i hf]
-    refine expect_congr rfl fun x _ ↦ ?_
-    have hp : 1 + ρ ≠ 0 := by positivity
-    rcases cubeDeriv_eq_zero_or_eq_one_or_eq_neg_one i hf x with h | h | h <;>
-      simp [h, Real.zero_rpow hp]
-  rw [← noiseStability_cubeDeriv, noiseStability_def]
-  refine (expect_mul_noise_le_cubeNorm_mul_cubeNorm hρ₀ hρ₀ (by nlinarith)
-    (sq ρ).le _ _).trans_eq ?_
-  rw [cubeNorm_def, hm, ← sq, ← Real.rpow_mul_natCast (influence_nonneg i f)]
-  congr 1
-  ring
 
 /-- **Edge-isoperimetric Kahn–Kalai–Linial theorem.** For a sign-valued function of
 nonzero variance, some coordinate has influence at least `(9 / r²) * 9^(-r)`, where

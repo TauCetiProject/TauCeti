@@ -110,23 +110,23 @@ theorem fluxTransgression_apply
 theorem fluxTransgression_mextDeriv {ψ : RoughForm I M F 0} (hψ : IsSmoothForm I 2 ψ) :
     fluxTransgression φ (mextDeriv ψ) = 0 :=
   AddMonoidHom.ext fun A ↦ by
-    rw [fluxTransgression_apply, homologyPeriodHom_mextDeriv hψ, AddMonoidHom.zero_apply,
-      AddMonoidHom.zero_apply]
+    rw [fluxTransgression_apply, homologyPeriodHom_mextDeriv hψ, zero_apply,
+      zero_apply]
 
 /-- The flux transgression is additive in the form. -/
 theorem fluxTransgression_add {ψ : RoughForm I M F 1} (hθ : IsSmoothForm I 1 θ)
     (hθc : mextDeriv θ = 0) (hψ : IsSmoothForm I 1 ψ) (hψc : mextDeriv ψ = 0) :
     fluxTransgression φ (θ + ψ) = fluxTransgression φ θ + fluxTransgression φ ψ :=
   AddMonoidHom.ext fun A ↦ by
-    rw [fluxTransgression_apply, homologyPeriodHom_add hθ hθc hψ hψc, AddMonoidHom.add_apply,
-      AddMonoidHom.add_apply, fluxTransgression_apply, fluxTransgression_apply]
+    rw [fluxTransgression_apply, homologyPeriodHom_add hθ hθc hψ hψc, add_apply,
+      add_apply, fluxTransgression_apply, fluxTransgression_apply]
 
 /-- The flux transgression of the zero form vanishes. -/
 @[simp]
 theorem fluxTransgression_zero : fluxTransgression φ (0 : RoughForm I M F 1) = 0 :=
   AddMonoidHom.ext fun A ↦ by
-    rw [fluxTransgression_apply, homologyPeriodHom_zero, AddMonoidHom.zero_apply,
-      AddMonoidHom.zero_apply]
+    rw [fluxTransgression_apply, homologyPeriodHom_zero, zero_apply,
+      zero_apply]
 
 /-- The flux transgression is homogeneous in the form. -/
 @[simp]

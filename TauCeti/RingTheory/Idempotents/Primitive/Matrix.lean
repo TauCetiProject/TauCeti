@@ -42,7 +42,7 @@ namespace Matrix
 decomposition into two orthogonal idempotents the ranks add up to the trace `1`, so one of the
 summands is zero. -/
 theorem IsIdempotentElem.isPrimitiveIdempotent_of_trace_eq_one {ι K : Type*} [Fintype ι]
-    [DecidableEq ι] [Field K] [CharZero K] {e : Matrix ι ι K} (he : IsIdempotentElem e)
+    [Field K] [CharZero K] {e : Matrix ι ι K} (he : IsIdempotentElem e)
     (htr : e.trace = 1) :
     TauCeti.IsPrimitiveIdempotent e where
   isIdempotentElem := he
@@ -69,7 +69,7 @@ variable (K ι : Type*) [Field K] [Fintype ι]
 
 /-- **The averaging matrix `J / n` is primitive**, over a field of characteristic zero and on a
 nonempty index type: it is an idempotent of trace one. -/
-theorem isPrimitiveIdempotent_averaging [DecidableEq ι] [CharZero K] [Nonempty ι] :
+theorem isPrimitiveIdempotent_averaging [CharZero K] [Nonempty ι] :
     IsPrimitiveIdempotent (averaging K ι) :=
   Matrix.IsIdempotentElem.isPrimitiveIdempotent_of_trace_eq_one (isIdempotentElem_averaging K ι)
     (trace_averaging K ι)

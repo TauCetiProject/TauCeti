@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Chow.Pushforward
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Basic
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.CurveImage
 import TauCeti.AlgebraicGeometry.Chow.PointCycle
+import TauCeti.AlgebraicGeometry.IdealSheaf.GenericPoint
 import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
 
@@ -83,13 +84,13 @@ def cycleIntersectionNumber :
         intro x
         simp only [LinearMap.toAddMonoidHom_coe, AddMonoidHom.coe_toIntLinearMap,
           Module.Basis.constr_basis, toMul_zero, intersectionNumber_one,
-          AddMonoidHom.zero_apply]
+          zero_apply]
       map_add' a b := by
         apply AddMonoidHom.toIntLinearMap_injective
         apply (cyclesOfDimensionBasis X 1).ext
         intro x
         simp only [LinearMap.toAddMonoidHom_coe, AddMonoidHom.coe_toIntLinearMap,
-          Module.Basis.constr_basis, toMul_add, AddMonoidHom.add_apply]
+          Module.Basis.constr_basis, toMul_add, add_apply]
         exact intersectionNumber_mul_of_isClosedImmersion k _ (comp_over _ _)
           (topologicalKrullDim_subscheme_vanishingIdeal_closure_of_mem_pointsOfDimension
             (d := 1) x.property) _ _ }
@@ -144,13 +145,9 @@ theorem cycleIntersectionNumber_basis_of_isClosedImmersion [CompactSpace X] {C :
     cycleIntersectionNumber k X (Additive.ofMul a) (cyclesOfDimensionBasis X 1 x) =
       intersectionNumber k ι a := by
   let I := vanishingIdeal (⟨closure {(x : X)}, isClosed_closure⟩ : Closeds X)
-  have hrange : Set.range ι = closure {(x : X)} := by
-    rw [← hx, ← Set.image_singleton, ι.isClosedEmbedding.closure_image_eq,
-      (genericPoint_spec C).def, Set.image_univ]
-  have hI : I ≤ ι.ker := vanishingIdeal_le_ker_of_range_subset ι hrange.le
-  let e := IsClosedImmersion.lift I.subschemeι ι (by simpa using hI)
-  have he : e ≫ I.subschemeι = ι := IsClosedImmersion.lift_fac _ _ _
-  have : IsIso e := ι.isIso_lift_subschemeι_vanishingIdeal hrange
+  have h := ι.exists_isIso_subschemeι_closure_genericPoint
+  rw [hx] at h
+  obtain ⟨e, _, he⟩ := h
   have heOver : e ≫ I.subscheme ↘ Spec (.of k) = C ↘ Spec (.of k) := by
     rw [← comp_over I.subschemeι (Spec (.of k)), ← Category.assoc, he, comp_over]
   rw [cycleIntersectionNumber_basis, ← he, intersectionNumber_def,

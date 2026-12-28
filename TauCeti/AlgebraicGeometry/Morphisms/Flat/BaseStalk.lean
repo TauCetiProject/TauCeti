@@ -37,15 +37,8 @@ variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
 instance flat_stalk [Flat (X ↘ Spec (.of R))] (x : X) : Module.Flat R (X.presheaf.stalk x) := by
   let p : PrimeSpectrum R := (X ↘ Spec (.of R)) x
   -- The canonical map `R → 𝒪_{X,x}` is `R → R_p ≅ 𝒪_{Spec R, p} → 𝒪_{X,x}`.
-  have h : X.baseRingToStalk R x = (Hom.stalkMap (X ↘ Spec (.of R)) x).hom.comp
-      ((Spec.stalkIso (.of R) p).inv.hom.comp (algebraMap R (Localization.AtPrime p.asIdeal))) := by
-    ext r
-    have h₀ := ConcreteCategory.congr_hom (Spec.algebraMap_stalkIso_inv (R := .of R) p) r
-    simp only [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom] at h₀
-    rw [RingHom.comp_apply, RingHom.comp_apply, h₀, baseRingToStalk_apply,
-      Modules.baseRingToGlobalSections_apply]
-    exact ((X ↘ Spec (.of R)).germ_stalkMap_apply ⊤ x trivial _).symm
-  rw [← RingHom.flat_algebraMap_iff, algebraMap_stalk_eq_baseRingToStalk, h]
+  rw [← RingHom.flat_algebraMap_iff, algebraMap_stalk_eq_baseRingToStalk,
+    TauCeti.AlgebraicGeometry.Scheme.baseRingToStalk_eq_stalkMap_comp]
   refine RingHom.Flat.comp (RingHom.Flat.comp ?_ ?_) (Flat.stalkMap _ x)
   · rw [RingHom.flat_algebraMap_iff]
     exact IsLocalization.flat _ p.asIdeal.primeCompl

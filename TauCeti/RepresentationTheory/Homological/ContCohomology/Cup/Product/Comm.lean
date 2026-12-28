@@ -169,7 +169,7 @@ theorem cup11_add_cup11_flip_eq_d1 (G : Type uG) [Mul G] [TopologicalSpace G]
   funext q
   obtain ⟨g, h⟩ := q
   simp only [Pi.add_apply, AddMonoidHom.flip_apply, d1_apply, ha1 g h, hb1 g h, map_add,
-    AddMonoidHom.add_apply, smul_neg, hequiv]
+    add_apply, smul_neg, hequiv]
   abel
 
 /-- **The sum of the two `(1,1)` cup cochains is a coboundary**, by

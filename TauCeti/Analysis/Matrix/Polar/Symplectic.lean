@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Polar
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Basic
 public import TauCeti.LinearAlgebra.SymplecticGroup
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Cartan
@@ -43,6 +44,8 @@ symmetric matrix `S ^ s`.
 * `SymplecticGroup.sqrt_mul_star_mem`: the positive factor `√(A Aᴴ)` of a symplectic matrix is
   symplectic.
 * `SymplecticGroup.polarUnitary_mem`: the unitary factor of a symplectic matrix is symplectic.
+* `TauCeti.GLSymplectic.toUnits_polarUnitary_mem`: the same, for an element of the subgroup
+  `TauCeti.GLSymplectic` of the general linear group.
 * `Matrix.exists_mem_unitaryGroup_mem_symplecticGroup_mul_eq_mul`: unitary matrices intertwined by
   a symplectic matrix are intertwined by a unitary symplectic matrix.
 * `SymplecticGroup.rpow_neg_eq_J_conj_rpow`: for a real symplectic matrix `S`,
@@ -115,6 +118,14 @@ theorem polarUnitary_mem {A : GL (l ⊕ l) 𝕜}
     simp [coe_unitaryJ]
   exact mem_of_J_conj_eq_transpose (Unitary.star_mul_self_of_mem U.property) (by rwa [J_inv,
       ← star_J])
+
+/-- **The unitary polar factor of a symplectic matrix is symplectic**, for an element of the
+subgroup `TauCeti.GLSymplectic` of the general linear group. -/
+theorem _root_.TauCeti.GLSymplectic.toUnits_polarUnitary_mem {A : GL (l ⊕ l) 𝕜}
+    (hA : A ∈ TauCeti.GLSymplectic l 𝕜) :
+    Unitary.toUnits (Units.polarUnitary A) ∈ TauCeti.GLSymplectic l 𝕜 :=
+  TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.2
+    (polarUnitary_mem (TauCeti.GLSymplectic.mem_iff_mem_symplecticGroup.1 hA))
 
 /-- **Unitary matrices conjugate by a symplectic matrix are conjugate by a unitary symplectic
 matrix.** Over `ℝ` or `ℂ`, if a symplectic matrix `P` intertwines unitary matrices, `M P = P N`,

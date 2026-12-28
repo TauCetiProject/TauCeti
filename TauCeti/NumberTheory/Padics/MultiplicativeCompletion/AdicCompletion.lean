@@ -22,7 +22,8 @@ and carries the class of a unit to its image under `AdicCompletion.of`.
 For prime `p` it intertwines the intrinsic `ℤ_p`-action with the completed-ring action,
 using `PadicInt.adicCompletionRingEquiv` to identify the scalar rings.
 This allows adic-completion results to be used for multiplicative groups without
-introducing another completion carrier.
+introducing another completion carrier. In particular, `padicCompletionUnitsLiftInt` uses
+`AdicCompletion.map` to extend integer-valued homomorphisms on units to the completion.
 
 At finite level the construction uses `quotIdealPowSMulTopPowerClassEquiv`, which reuses
 `quotSMulTopPowerClassEquiv` after rewriting `(p)^m` as multiplication by `p^m`.
@@ -164,5 +165,59 @@ theorem padicCompletionUnitsAdicEquiv_smul [Fact p.Prime] (a : ℤ_[p])
     simp only [AdicCompletion.eval_apply, AdicCompletion.smul_eval,
       AdicCompletion.val_smul_eq_evalₐ_smul, ha, Nat.cast_smul_eq_nsmul]
   simp [padicCompletionUnits_smul_apply, hsmul]
+
+variable {L} [Fact p.Prime] (v : Additive Lˣ →+ ℤ)
+
+/-- The `ℤ_[p]`-linear extension of an integer-valued homomorphism on units to the
+multiplicative `p`-adic completion. -/
+def padicCompletionUnitsLiftInt :
+    Additive (padicCompletionUnits p L) →ₗ[ℤ_[p]] ℤ_[p] :=
+  { toFun := fun x ↦ (PadicInt.adicCompletionRingEquiv p).symm
+      (AdicCompletion.map _ v.toIntLinearMap (padicCompletionUnitsAdicEquiv p L x))
+    map_add' := by intros; simp
+    map_smul' := by
+      intros
+      apply (PadicInt.adicCompletionRingEquiv p).injective
+      simp [smul_eq_mul]
+      -- The completed scalar action on the completed ring is definitionally multiplication.
+      rfl }
+
+/-- On the class of a unit the extension agrees with the original homomorphism. -/
+@[simp]
+theorem padicCompletionUnitsLiftInt_of (u : Lˣ) :
+    padicCompletionUnitsLiftInt p v (Additive.ofMul (padicCompletionUnitsOf p L u)) =
+      (v (Additive.ofMul u) : ℤ_[p]) := by
+  simp only [padicCompletionUnitsLiftInt, LinearMap.coe_mk, AddHom.coe_mk,
+    padicCompletionUnitsAdicEquiv_of, AdicCompletion.map_of]
+  apply (PadicInt.adicCompletionRingEquiv p).injective
+  rw [RingEquiv.apply_symm_apply, map_intCast]
+  apply AdicCompletion.ext_evalₐ
+  simp [AdicCompletion.evalₐ_of]
+
+/-- Equal power classes at level `m` have the same image modulo `p ^ m`. -/
+theorem toZModPow_padicCompletionUnitsLiftInt_eq_of_eq
+    {x y : Additive (padicCompletionUnits p L)} {m : ℕ} (h : x.toMul.val m = y.toMul.val m) :
+    PadicInt.toZModPow m (padicCompletionUnitsLiftInt p v x) =
+      PadicInt.toZModPow m (padicCompletionUnitsLiftInt p v y) := by
+  have he : (padicCompletionUnitsAdicEquiv p L x).val m =
+      (padicCompletionUnitsAdicEquiv p L y).val m := by
+    simp only [← AdicCompletion.eval_apply, padicCompletionUnitsAdicEquiv_apply, h]
+  simp only [padicCompletionUnitsLiftInt, LinearMap.coe_mk, AddHom.coe_mk,
+    PadicInt.toZModPow_adicCompletionRingEquiv_symm]
+  rw [← AdicCompletion.factor_eval_eq_evalₐ _ _ (le_of_eq (Ideal.mul_top _)),
+    ← AdicCompletion.factor_eval_eq_evalₐ _ _ (le_of_eq (Ideal.mul_top _))]
+  simp only [AdicCompletion.eval_apply, AdicCompletion.map_val_apply, he]
+
+/-- Modulo `p ^ m`, the extension sends a completed product to the weighted sum of
+the images of its first `m` factors. -/
+theorem toZModPow_padicCompletionUnitsLiftInt_prodPow (u : ℕ → Lˣ) (m : ℕ) :
+    PadicInt.toZModPow m
+        (padicCompletionUnitsLiftInt p v (Additive.ofMul (padicCompletionUnitsProdPow p u))) =
+      ∑ i ∈ Finset.range m, (p : ZMod (p ^ m)) ^ i * v (Additive.ofMul (u i)) := by
+  let a := ∏ i ∈ Finset.range m, u i ^ (p ^ i)
+  rw [toZModPow_padicCompletionUnitsLiftInt_eq_of_eq p v
+    (y := Additive.ofMul (padicCompletionUnitsOf p L a)) (by simp [a])]
+  simp only [a, map_prod, map_pow, ofMul_prod, ofMul_pow, map_sum, map_nsmul,
+    padicCompletionUnitsLiftInt_of, nsmul_eq_mul, Nat.cast_pow, map_mul, map_natCast, map_intCast]
 
 end TauCeti

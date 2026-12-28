@@ -5,12 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.PNat.Defs
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.GroupTheory.ResiduallyFinite
+import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.GroupTheory.Finiteness
 
 /-!
-# Finitely generated residually finite groups are Hopfian
+# Residually finite groups
+
+In a residually finite group only the identity has roots of every positive order.
+The roots need not be compatible.
 
 Malcev's theorem: a surjective endomorphism `f` of a finitely generated residually finite group
 `G` is injective. Indeed, for a finite quotient `π : G →* Q`, precomposition with `f` is an
@@ -20,8 +25,12 @@ bijection, so `π` factors through `f` and kills its kernel. Residual finiteness
 kernel to be trivial. Free groups of finite rank are therefore Hopfian, which is how one
 recognizes that a surjection between free groups of the same finite rank is an isomorphism.
 
-## Main result
+## Main results
 
+* `Group.ResiduallyFinite.eq_one_of_forall_exists_pow_eq`: an element with roots of every
+  positive order is trivial.
+* `TauCeti.iInf_range_powMonoidHom_eq_bot`: in the abelian case the positive power images
+  have trivial intersection.
 * `Group.ResiduallyFinite.injective_of_surjective`: a surjective endomorphism of a finitely
   generated residually finite group is injective.
 
@@ -55,3 +64,25 @@ theorem injective_of_surjective {f : G →* G} (hf : Function.Surjective f) :
   exact hxN ((QuotientGroup.eq_one_iff x).mp hπ)
 
 end Group.ResiduallyFinite
+
+/-- An element of a residually finite group with roots of every positive order is trivial. -/
+@[to_additive /-- An element of a residually finite additive group divisible by every positive
+integer is zero. -/]
+theorem Group.ResiduallyFinite.eq_one_of_forall_exists_pow_eq {G : Type*} [Group G]
+    [Group.ResiduallyFinite G] {x : G}
+    (hx : ∀ n : ℕ+, ∃ y : G, y ^ (n : ℕ) = x) : x = 1 := by
+  refine Group.eq_one_of_forall_finiteIndexNormalSubgroup x fun U ↦ ?_
+  obtain ⟨y, rfl⟩ :=
+    hx ⟨U.toSubgroup.index, Nat.pos_of_ne_zero Subgroup.index_ne_zero_of_finite⟩
+  exact U.toSubgroup.pow_index_mem y
+
+/-- In a residually finite abelian group the intersection of the images of all positive power
+maps is trivial. -/
+theorem TauCeti.iInf_range_powMonoidHom_eq_bot (A : Type*) [CommGroup A]
+    [Group.ResiduallyFinite A] :
+    ⨅ n : ℕ+, (powMonoidHom (n : ℕ) : A →* A).range = ⊥ := by
+  refine (Subgroup.eq_bot_iff_forall _).mpr fun x hx ↦ ?_
+  apply Group.ResiduallyFinite.eq_one_of_forall_exists_pow_eq
+  intro n
+  simpa only [powMonoidHom_apply] using
+    MonoidHom.mem_range.mp (Subgroup.mem_iInf.mp hx n)

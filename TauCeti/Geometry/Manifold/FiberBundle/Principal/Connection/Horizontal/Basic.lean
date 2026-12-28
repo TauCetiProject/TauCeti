@@ -60,10 +60,19 @@ When `D` is invariant under the right action, `A_D` is equivariant, because `d(R
 
 ## Main results
 
+* `ContMDiff.mfderiv_mem_horizontalDistribution_of_mem_mpullback`:
+  a smooth `f` carries horizontal vectors of `f^* A'` to horizontal vectors of `A'`.
+* `ContMDiff.mfderiv_mem_horizontalDistribution_of_mpullback_eq_mapCoeff`:
+  a smooth map pulling the target form back to a continuous linear image of the source form
+  carries horizontal vectors to horizontal vectors.
 * `TauCeti.PrincipalBundle.IsConnectionForm.isEhresmannConnection`: the horizontal distribution
   of a connection form is an Ehresmann connection.
 * `TauCeti.PrincipalBundle.IsConnectionForm.eq_of_mem_horizontalDistribution_of_mfderiv_proj_eq`:
-  a horizontal vector is determined by its image under the derivative of the projection.
+  a horizontal vector is determined by its image under the derivative of the projection,
+  `TauCeti.PrincipalBundle.IsConnectionForm.eq_of_mfderiv_proj_eq_of_apply_eq`: any tangent vector
+  is determined by that image together with its connection value, and
+  `TauCeti.PrincipalBundle.IsConnectionForm.exists_mem_horizontalDistribution_mfderiv_proj_eq`:
+  every tangent vector of the base has a horizontal lift.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_op_smul_mem_horizontalDistribution` and
   `TauCeti.PrincipalBundle.IsConnectionForm.isEhresmannConnectionHom_op_smul`: it is invariant
   under the right action.
@@ -122,6 +131,52 @@ theorem mem_horizontalDistribution {A : SmoothForm (IB.prod IG) (ManifoldTotalSp
   rw [horizontalDistribution, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
     SmoothForm.degreeOneEquiv_apply_apply_vec]
 
+section
+
+variable {B' : Type*} {EB' : Type*} [NormedAddCommGroup EB'] [NormedSpace ℝ EB']
+  {HB' : Type*} [TopologicalSpace HB'] {IB' : ModelWithCorners ℝ EB' HB'}
+  [TopologicalSpace B'] [ChartedSpace HB' B'] [IsManifold IB' ∞ B']
+
+/-- If `f^* A' = D ∘ A` for a continuous linear map `D`, then `f` carries the horizontal vectors
+of `A` to horizontal vectors of `A'`. The total spaces may lie over different bases. -/
+theorem _root_.ContMDiff.mfderiv_mem_horizontalDistribution_of_mpullback_eq_mapCoeff
+    {H : Type*} {EH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH]
+    {HH : Type*} [TopologicalSpace HH] {IH : ModelWithCorners ℝ EH HH}
+    [Group H] [TopologicalSpace H] [ChartedSpace HH H] [LieGroup IH ∞ H]
+    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+    {Q : B' → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
+    [FiberBundle H Q]
+    [ContMDiffFiberBundle ∞ H Q IB' IH]
+    {A' : SmoothForm (IB'.prod IH) (ManifoldTotalSpace H Q) EH 1}
+    {f : ManifoldTotalSpace G P → ManifoldTotalSpace H Q}
+    (hf : ContMDiff (IB.prod IG) (IB'.prod IH) ∞ f) {D : EG →L[ℝ] EH}
+    (hAA' : SmoothForm.mpullback f hf A' = SmoothForm.mapCoeff D A)
+    (x : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) x)
+    (hv : v ∈ horizontalDistribution A x) :
+    mfderiv (IB.prod IG) (IB'.prod IH) f x v ∈ horizontalDistribution A' (f x) := by
+  rw [mem_horizontalDistribution, ← SmoothForm.mpullback_apply_one _ hf, hAA',
+    SmoothForm.coe_mapCoeff D A]
+  refine (RoughForm.mapCoeff_apply (F := EG) (G := EH) _ _ _ _).trans ?_
+  rw [mem_horizontalDistribution.1 hv]
+  exact map_zero _
+
+/-- A smooth map `f` of total spaces carries the horizontal vectors of the pulled back form
+`f^* A'` to horizontal vectors of `A'`. -/
+theorem _root_.ContMDiff.mfderiv_mem_horizontalDistribution_of_mem_mpullback
+    {Q : B' → Type*} [TopologicalSpace (TotalSpace G Q)] [∀ b, TopologicalSpace (Q b)]
+    [FiberBundle G Q]
+    [ContMDiffFiberBundle ∞ G Q IB' IG]
+    {A' : SmoothForm (IB'.prod IG) (ManifoldTotalSpace G Q) EG 1}
+    {f : ManifoldTotalSpace G P → ManifoldTotalSpace G Q}
+    (hf : ContMDiff (IB.prod IG) (IB'.prod IG) ∞ f) (x : ManifoldTotalSpace G P)
+    (v : TangentSpace (IB.prod IG) x)
+    (hv : v ∈ horizontalDistribution (SmoothForm.mpullback f hf A') x) :
+    mfderiv (IB.prod IG) (IB'.prod IG) f x v ∈ horizontalDistribution A' (f x) :=
+  hf.mfderiv_mem_horizontalDistribution_of_mpullback_eq_mapCoeff (A' := A')
+    (D := ContinuousLinearMap.id ℝ EG) (by rw [SmoothForm.mapCoeff_id, LinearMap.id_apply]) x v hv
+
+end
+
 variable [∀ b, MulAction Gᵐᵒᵖ (P b)]
 
 namespace IsConnectionForm
@@ -157,6 +212,49 @@ theorem eq_of_mem_horizontalDistribution_of_mfderiv_proj_eq [PrincipalBundle G P
     v = w :=
   LinearMap.injOn_of_disjoint_ker le_rfl (hA.isCompl_horizontalDistribution x).disjoint hv hw h
 
+/-- **A tangent vector is determined by its projection and its connection value**: two tangent
+vectors at `x` with the same image under the derivative of the projection, on which a connection
+form takes the same value, are equal, since their difference is both horizontal and vertical. -/
+theorem eq_of_mfderiv_proj_eq_of_apply_eq [PrincipalBundle G P] (hA : IsConnectionForm A)
+    {x : ManifoldTotalSpace G P} {v w : TangentSpace (IB.prod IG) x}
+    (hπ : mfderiv (IB.prod IG) IB (proj G P) x v = mfderiv (IB.prod IG) IB (proj G P) x w)
+    (h : A.val x ![v] = A.val x ![w]) : v = w := by
+  rw [← sub_eq_zero]
+  refine Submodule.disjoint_def.1 (hA.isCompl_horizontalDistribution x).disjoint _ ?_ ?_
+  · rw [mem_horizontalDistribution, ContinuousAlternatingMap.map_vecCons_sub, h, sub_self]
+  · rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub, hπ, sub_self]
+
+/-- **Horizontal lifts**: every tangent vector of the base at the image of `x` is the image under
+the derivative of the projection of a horizontal vector at `x`. -/
+theorem exists_mem_horizontalDistribution_mfderiv_proj_eq [PrincipalBundle G P]
+    (hA : IsConnectionForm A) (x : ManifoldTotalSpace G P) (v : TangentSpace IB (proj G P x)) :
+    ∃ w ∈ horizontalDistribution A x, mfderiv (IB.prod IG) IB (proj G P) x w = v := by
+  obtain ⟨⟨w, hw⟩, h⟩ := (LinearMap.surjective_domRestrict_iff
+    ((ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG).surjective_mfderiv (by simp) x)).2
+      (hA.isCompl_horizontalDistribution x).codisjoint v
+  exact ⟨w, hw, h⟩
+
+/-- **A one-form is determined at a point by its values on horizontal and on fundamental
+vectors**: for a connection form `A`, every tangent vector `v` at `x` is the sum of the horizontal
+vector `v - A(v)♯` and the fundamental vector `A(v)♯`, so two one-forms that agree at `x` on the
+horizontal distribution of `A` and on every fundamental vector field agree at `x`. -/
+theorem smoothForm_val_ext (hA : IsConnectionForm A) {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {φ ψ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) F 1}
+    {x : ManifoldTotalSpace G P}
+    (hhor : ∀ v ∈ horizontalDistribution A x, φ.val x ![v] = ψ.val x ![v])
+    (hver : ∀ ξ : GroupLieAlgebra IG G,
+      φ.val x ![rightFundamentalVectorField (IB.prod IG) ξ x] =
+        ψ.val x ![rightFundamentalVectorField (IB.prod IG) ξ x]) :
+    φ.val x = ψ.val x := by
+  refine ContinuousAlternatingMap.ext fun v ↦ ?_
+  have hv : v = ![v 0] := (FinVec.etaExpand_eq v).symm
+  rw [hv]
+  -- The forms agree on the horizontal part `v₀ - A(v₀)♯` of `v₀` and on its vertical part `A(v₀)♯`.
+  have h := hhor _
+    (mem_horizontalDistribution.2 (hA.apply_sub_rightFundamentalVectorField_eq_zero x (v 0)))
+  rw [ContinuousAlternatingMap.map_vecCons_sub, ContinuousAlternatingMap.map_vecCons_sub] at h
+  exact sub_left_inj.mp (h.trans (congrArg (ψ.val x ![v 0] - ·) (hver _).symm))
+
 /-- **A one-form is determined by its values on horizontal and on fundamental vectors**: for a
 connection form `A`, every tangent vector `v` is the sum of the horizontal vector `v - A(v)♯` and
 the fundamental vector `A(v)♯`, so two one-forms that agree on the horizontal distribution of `A`
@@ -168,13 +266,8 @@ theorem smoothForm_ext (hA : IsConnectionForm A) {F : Type*} [NormedAddCommGroup
     (hver : ∀ (x : ManifoldTotalSpace G P) (ξ : GroupLieAlgebra IG G),
       φ.val x ![rightFundamentalVectorField (IB.prod IG) ξ x] =
         ψ.val x ![rightFundamentalVectorField (IB.prod IG) ξ x]) :
-    φ = ψ := by
-  refine SmoothBundleForm.ext_eval₁ fun x v ↦ ?_
-  -- The forms agree on the horizontal part `v - A(v)♯` of `v` and on its vertical part `A(v)♯`.
-  have h := hhor x _
-    (mem_horizontalDistribution.2 (hA.apply_sub_rightFundamentalVectorField_eq_zero x v))
-  rw [ContinuousAlternatingMap.map_vecCons_sub, ContinuousAlternatingMap.map_vecCons_sub] at h
-  exact sub_left_inj.mp (h.trans (congrArg (ψ.val x ![v] - ·) (hver x _).symm))
+    φ = ψ :=
+  Subtype.ext (funext fun x ↦ hA.smoothForm_val_ext (hhor x) (hver x))
 
 /-- A connection form maps every tangent space onto the Lie algebra: `A(ξ♯) = ξ`. -/
 theorem degreeOneEquiv_surjective (hA : IsConnectionForm A) (x : ManifoldTotalSpace G P) :

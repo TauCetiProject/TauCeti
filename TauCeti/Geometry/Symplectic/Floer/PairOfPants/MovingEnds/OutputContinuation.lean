@@ -79,8 +79,9 @@ datum agrees with the datum with output Hamiltonian `H'` off the annulus between
 (`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_eq_of_eqOn`).
 
 The target is a symplectic vector space. The same step at the moving input ends, whose charts
-`z ↦ c i + a i φ₀(z)` have nonunit scales, and the assembly of the index formula along the
-associativity family are not treated here.
+`z ↦ c i + a i φ₀(z)` have nonunit scales, is in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.InputContinuation`; the assembly of the
+index formula along the associativity family is not treated here.
 
 ## Main results
 
@@ -729,16 +730,12 @@ private theorem memLp_and_isFredholm_and_index_eq_of_outputNeck (ha : ∀ i, a i
   have hΩ := isWeight_movingEndsWeight c
   obtain ⟨K, hK, hKU, hEq⟩ :=
     exists_isCompact_forall_outputNeckPerturbation_eq (H := H) (G := G) (H' := H') ha hout hR
-  have hMH := (imInnerSymplecticForm F).memLp_floerConformalJetCoeff_of_eqOn
-    hΩ.isOpen.measurableSet hM
+  exact (imInnerSymplecticForm F).memLp_floerConformalJetCoeff_and_isFredholm_and_index_eq_of_eqOn
+    hΩ hM
     ((imInnerSymplecticForm F).continuousOn_floerConformalJetCoeff hΩ (fun _ _ ↦ contDiffAt_const)
       (fun z hz ↦ contDiffAt_uncurry_puncturedSpherePerturbation hH hHs hH' hH's ha hz _ 1)
       (fun z hz ↦ contDiffAt_uncurry_puncturedSpherePerturbation hH hHs hH' hH's ha hz _ Complex.I)
-      hw) hK hKU (fun z hz ↦ hEq z hz 1) (fun z hz ↦ hEq z hz Complex.I)
-  exact ⟨hMH, ((imInnerSymplecticForm F).isFredholm_floerConformalSobolevOperator_iff_of_eqOn hΩ hM
-    hMH hK hKU (fun z hz ↦ hEq z hz 1) (fun z hz ↦ hEq z hz Complex.I)).2 hF,
-    (imInnerSymplecticForm F).index_floerConformalSobolevOperator_eq_of_eqOn hΩ hM hMH hK hKU
-      (fun z hz ↦ hEq z hz 1) (fun z hz ↦ hEq z hz Complex.I) hF⟩
+      hw) hK hKU (fun z hz ↦ hEq z hz 1) (fun z hz ↦ hEq z hz Complex.I) hF
 
 /-- **Changing the output Hamiltonian of a sphere with moving input ends.** Let `F` be a
 finite-dimensional complex inner product space with `ω = Im ⟪·, ·⟫`, and let a sphere with moving

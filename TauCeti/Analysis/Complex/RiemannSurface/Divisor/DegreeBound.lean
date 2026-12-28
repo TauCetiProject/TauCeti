@@ -66,7 +66,7 @@ theorem finrank_divisorSheaf_add_nsmul_ofPoint_le (D : WeilDivisor X) (x : X) (m
 adding each copy back raises `h⁰` by at most one. -/
 theorem finrank_divisorSheaf_le_toNat_degree_add_one (D : WeilDivisor X) :
     Module.finrank ℂ ((divisorSheaf D).obj.obj (op ⊤)) ≤ (WeilDivisor.degree D + 1).toNat := by
-  obtain ⟨x⟩ := ConnectedSpace.toNonempty (α := X)
+  obtain ⟨x⟩ := ConnectedSpace.toNonempty (X := X)
   have hneg : WeilDivisor.degree
       (D - (WeilDivisor.degree D + 1).toNat • WeilDivisor.ofPoint x) < 0 := by
     rw [map_sub, map_nsmul, WeilDivisor.degree_ofPoint, nsmul_eq_mul, mul_one]

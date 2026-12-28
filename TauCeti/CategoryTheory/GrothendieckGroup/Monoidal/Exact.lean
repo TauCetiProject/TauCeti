@@ -116,8 +116,8 @@ non-associative ring: the multiplication distributes over addition on both sides
 @[reducible]
 private noncomputable def nonUnitalNonAssocRing : NonUnitalNonAssocRing (ExactK0 E) where
   left_distrib a b c := map_add (mulHom E a) b c
-  right_distrib a b c := by rw [mul_def, mul_def, mul_def, map_add, AddMonoidHom.add_apply]
-  zero_mul a := by rw [mul_def, map_zero, AddMonoidHom.zero_apply]
+  right_distrib a b c := by rw [mul_def, mul_def, mul_def, map_add, add_apply]
+  zero_mul a := by rw [mul_def, map_zero, zero_apply]
   mul_zero a := map_zero (mulHom E a)
 
 section Associativity
@@ -140,8 +140,8 @@ end Associativity
 noncomputable instance instRing : Ring (ExactK0 E) where
   __ := (inferInstance : AddCommGroup (ExactK0 E))
   left_distrib a b c := map_add (mulHom E a) b c
-  right_distrib a b c := by rw [mul_def, mul_def, mul_def, map_add, AddMonoidHom.add_apply]
-  zero_mul a := by rw [mul_def, map_zero, AddMonoidHom.zero_apply]
+  right_distrib a b c := by rw [mul_def, mul_def, mul_def, map_add, add_apply]
+  zero_mul a := by rw [mul_def, map_zero, zero_apply]
   mul_zero a := map_zero (mulHom E a)
   mul_assoc a b c := by
     simpa only [AddMonoidHom.mulLeft₃_apply, AddMonoidHom.mulRight₃_apply] using

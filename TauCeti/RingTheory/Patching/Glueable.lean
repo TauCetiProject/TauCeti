@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.Patching.Data
 public import TauCeti.RingTheory.Patching.GlueingPair
+public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
+import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import Mathlib.RingTheory.Localization.BaseChange
 
 /-!
@@ -30,30 +32,35 @@ datum `Can M = (R' ⊗[R] M, R_f ⊗[R] M, can)`. Glueable modules are the sourc
 Beauville–Laszlo theorem, which identifies them with patching data over the square.
 
 Exactness in the middle also makes `M[f^∞] → (R' ⊗[R] M)[f^∞]` surjective, so for a glueing pair
-`M` is glueable exactly when this map of torsion submodules is bijective (Stacks, Lemma 15.92.10).
-Flat modules are glueable (Stacks, Remark 15.92.11), and so is every module without `f`-power
+`M` is glueable exactly when this map of torsion submodules is bijective (Stacks, Tag 0BNW).
+Flat modules are glueable (Stacks, Tag 0BNX), and so is every module without `f`-power
 torsion, for instance every module on which `f` acts injectively or every module over `R` when
-`f` is a unit.
+`f` is a unit. A submodule of a glueable module is glueable, so glueable modules form a full
+subcategory of `ModuleCat R` that is closed under subobjects, and hence under isomorphisms.
 
 ## Main definitions
 
 * `TauCeti.IsGlueable R' f M`: `M` is glueable for `(R → R', f)`.
+* `TauCeti.glueableModules R' f`: the glueable modules, as a property of objects of
+  `ModuleCat R`.
 
 ## Main results
 
 * `TauCeti.isGlueable_iff_injective_patchingDiagonal`: `M` is glueable if and only if the diagonal
   `M → (R' ⊗[R] M) × (R_f ⊗[R] M)` is injective.
 * `TauCeti.GlueingPair.isGlueable_iff_bijOn`: for a glueing pair, `M` is glueable if and only if
-  `M[f^∞] → (R' ⊗[R] M)[f^∞]` is bijective (Stacks, Lemma 15.92.10).
+  `M[f^∞] → (R' ⊗[R] M)[f^∞]` is bijective (Stacks, Tag 0BNW).
 * `TauCeti.ExactSquare.isGlueable_iff_bijective_canUnit`: over an exact square with one side
   `R_f`, `M` is glueable if and only if it is recovered from its canonical patching datum.
-* `TauCeti.GlueingPair.isGlueable_of_flat`: flat modules are glueable (Stacks, Remark 15.92.11).
+* `TauCeti.GlueingPair.isGlueable_of_flat`: flat modules are glueable (Stacks, Tag 0BNX).
 * `TauCeti.isGlueable_of_isSMulRegular`: a module on which `f` acts injectively is glueable.
+* `TauCeti.IsGlueable.of_injective`: a module with an injective linear map to a glueable module is
+  glueable.
 
 ## References
 
-* [The Stacks Project, Section 15.92](https://stacks.math.columbia.edu/tag/0BNI), glueable
-  modules: Lemma 15.92.10 (Tag 0BNW) and Remark 15.92.11 (Tag 0BNX).
+* [The Stacks Project, Tag 0BNI](https://stacks.math.columbia.edu/tag/0BNI), glueable
+  modules: Tags 0BNW and 0BNX.
 -/
 
 public section
@@ -92,7 +99,44 @@ when `f` is a unit. -/
 theorem isGlueable_of_isSMulRegular (hf : IsSMulRegular M f) : IsGlueable R' f M :=
   isGlueable_iff.mpr fun m hm _ ↦ by rwa [hf.torsion'_powers_eq_bot, Submodule.mem_bot] at hm
 
+/-- If `g : M → N` is injective and `N` is glueable for `(R → R', f)`, then so is `M`. In
+particular submodules of glueable modules, and modules isomorphic to glueable ones, are
+glueable. -/
+theorem IsGlueable.of_injective {N : Type*} [AddCommGroup N] [Module R N] (hN : IsGlueable R' f N)
+    {g : M →ₗ[R] N} (hg : Function.Injective g) : IsGlueable R' f M :=
+  isGlueable_iff.mpr fun m ⟨s, hs⟩ hm ↦ hg <| by
+    refine (isGlueable_iff.mp hN (g m) ⟨s, ?_⟩ ?_).trans (map_zero g).symm
+    · rw [Submonoid.smul_def, ← map_smul, ← Submonoid.smul_def, hs, map_zero]
+    · simpa using congr(g.baseChange R' $hm)
+
 end Definition
+
+section Category
+
+open CategoryTheory
+
+variable {R : Type u} (R' : Type*) [CommRing R] [CommRing R'] [Algebra R R'] (f : R)
+
+/-- The `R`-modules that are glueable for `(R → R', f)` (`TauCeti.IsGlueable`), as a property of
+objects of `ModuleCat R`. Its full subcategory is the source of the Beauville–Laszlo
+equivalence. -/
+def glueableModules : ObjectProperty (ModuleCat.{v} R) :=
+  fun M ↦ IsGlueable R' f M
+
+variable {R' f} in
+/-- An object of `ModuleCat R` satisfies `TauCeti.glueableModules R' f` exactly when it is
+glueable for `(R → R', f)`. -/
+@[simp]
+theorem glueableModules_iff {M : ModuleCat.{v} R} : glueableModules R' f M ↔ IsGlueable R' f M :=
+  (Iff.rfl)
+
+/-- A subobject of a glueable module is glueable. In particular the glueable modules are closed
+under isomorphisms. -/
+instance : (glueableModules R' f : ObjectProperty (ModuleCat.{v} R)).IsClosedUnderSubobjects where
+  prop_of_mono g _ hN := glueableModules_iff.mpr <|
+    (glueableModules_iff.mp hN).of_injective ((ModuleCat.mono_iff_injective g).mp ‹_›)
+
+end Category
 
 section Localization
 
@@ -117,25 +161,7 @@ section GlueingPair
 variable {R : Type u} {R' : Type v} [CommRing R] [CommRing R'] [Algebra R R'] {f : R}
   {M : Type*} [AddCommGroup M] [Module R M]
 
-/-- A glueing pair has an exact square of localizations `R → R'`, `R_f → R'_f`. This lets the
-statements below avoid choosing the two localizations. -/
-private theorem GlueingPair.exists_exactSquare (h : GlueingPair R' f) :
-    ∃ (R₂ : Type u) (L : Type v) (_ : CommRing R₂) (_ : CommRing L) (_ : Algebra R R₂)
-      (_ : Algebra R L) (_ : Algebra R' L) (_ : Algebra R₂ L) (_ : IsScalarTower R R' L)
-      (_ : IsScalarTower R R₂ L) (_ : IsLocalization.Away f R₂)
-      (_ : IsLocalization.Away (algebraMap R R' f) L), ExactSquare R R' R₂ L := by
-  let : Algebra (Localization.Away f) (Localization.Away (algebraMap R R' f)) :=
-    (IsLocalization.Away.map (Localization.Away f) (Localization.Away (algebraMap R R' f))
-      (algebraMap R R') f).toAlgebra
-  have : IsScalarTower R (Localization.Away f) (Localization.Away (algebraMap R R' f)) :=
-    IsScalarTower.of_algebraMap_eq fun r ↦ by
-      rw [RingHom.algebraMap_toAlgebra, IsLocalization.Away.map, IsLocalization.map_eq,
-        IsScalarTower.algebraMap_apply R R' (Localization.Away (algebraMap R R' f))]
-  exact ⟨Localization.Away f, Localization.Away (algebraMap R R' f), inferInstance, inferInstance,
-    inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance, h.exactSquare _ _⟩
-
-/-- **The torsion criterion for glueable modules** (Stacks, Lemma 15.92.10). For a glueing pair
+/-- **The torsion criterion for glueable modules** (Stacks, Tag 0BNW). For a glueing pair
 `(R → R', f)`, an `R`-module `M` is glueable if and only if `m ↦ 1 ⊗ m` restricts to a bijection
 from the `f`-power torsion of `M` onto the `f`-power torsion of `R' ⊗[R] M`. Surjectivity holds for
 every module (`TauCeti.ExactSquare.surjOn_torsion'`). -/
@@ -143,17 +169,18 @@ theorem GlueingPair.isGlueable_iff_bijOn (h : GlueingPair R' f) :
     IsGlueable R' f M ↔ Set.BijOn (TensorProduct.mk R R' M 1)
       (Submodule.torsion' R M (Submonoid.powers f))
       (Submodule.torsion' R (R' ⊗[R] M) (Submonoid.powers f)) := by
-  obtain ⟨R₂, L, _, _, _, _, _, _, _, _, _, _, hsq⟩ := h.exists_exactSquare
+  obtain ⟨L, _, _, _, _, _, _, _, hsq⟩ := h.exists_exactSquare (Localization.Away f)
   refine ⟨fun hM ↦ ⟨fun m ⟨s, hs⟩ ↦ ⟨s, ?_⟩, hM, hsq.surjOn_torsion' M⟩, fun hb ↦ hb.injOn⟩
   rw [Submonoid.smul_def] at hs ⊢
   rw [← LinearMap.map_smul, hs, map_zero]
 
 /-- For a glueing pair `(R → R', f)`, every flat `R`-module is glueable
-(Stacks, Remark 15.92.11). -/
+(Stacks, Tag 0BNX). -/
 theorem GlueingPair.isGlueable_of_flat (h : GlueingPair R' f) [Module.Flat R M] :
     IsGlueable R' f M := by
-  obtain ⟨R₂, L, _, _, _, _, _, _, _, _, _, _, hsq⟩ := h.exists_exactSquare
-  exact (isGlueable_iff_injective_patchingDiagonal R₂).mpr (hsq.injective_patchingDiagonal M)
+  obtain ⟨L, _, _, _, _, _, _, _, hsq⟩ := h.exists_exactSquare (Localization.Away f)
+  exact (isGlueable_iff_injective_patchingDiagonal (Localization.Away f)).mpr
+    (hsq.injective_patchingDiagonal M)
 
 end GlueingPair
 

@@ -34,12 +34,16 @@ isomorphic to `F`, `SimpleGraph.copyCount`) alike. The identity needs no hypothe
 edge-hypomorphic graphs have isomorphic edge-deleted subgraphs, matched by `θ`, so the sums agree
 and they contain equally many copies of every graph with fewer edges.
 
-Isomorphic graphs are edge-hypomorphic, so an edge-reconstructible graph is edge-hypomorphic to
-exactly the graphs isomorphic to it. Edge-hypomorphic graphs have equally many edges. Any two
-graphs on the same vertex type with one edge each are isomorphic
-(`SimpleGraph.nonempty_iso_of_ncard_edgeSet_eq_one`), so graphs with at most one edge
-are edge-reconstructible, and any two graphs with two edges each are edge-hypomorphic. In
-particular the path `0 - 1 - 2` together with the isolated vertex `3`, and the two disjoint edges
+Edge hypomorphism is invariant under isomorphisms of both graphs, even between graphs on different
+vertex types: an isomorphism relabels the edge bijection and the edge-deleted subgraphs
+(`SimpleGraph.Iso.deleteEdges`). Hence isomorphic graphs are edge-hypomorphic, so an
+edge-reconstructible graph is edge-hypomorphic to exactly the graphs isomorphic to it, and
+edge-reconstructibility is a property of the isomorphism class of a graph.
+
+Edge-hypomorphic graphs have equally many edges. Any two graphs on the same vertex type with one
+edge each are isomorphic (`SimpleGraph.nonempty_iso_of_ncard_edgeSet_eq_one`), so graphs with at
+most one edge are edge-reconstructible, and any two graphs with two edges each are edge-hypomorphic.
+In particular the path `0 - 1 - 2` together with the isolated vertex `3`, and the two disjoint edges
 `01` and `23`, are edge-hypomorphic graphs on `Fin 4` that are not isomorphic, so the first is not
 edge-reconstructible. With three edges, the star with centre `a` and leaves `b, c, d` and the
 triangle on `b, c, d` are edge-hypomorphic, since deleting any edge from either leaves two edges
@@ -55,6 +59,9 @@ edges is needed for edge reconstruction, and three edges are not enough.
 
 ## Main results
 
+* `SimpleGraph.isEdgeHypomorphic_congr`: edge hypomorphism is invariant under isomorphisms of
+  both graphs, and `SimpleGraph.Iso.isEdgeReconstructible_iff`: edge-reconstructibility is
+  invariant under isomorphism.
 * `SimpleGraph.Iso.isEdgeHypomorphic`: isomorphic graphs are edge-hypomorphic, and
   `SimpleGraph.IsEdgeReconstructible.isEdgeHypomorphic_iff`: a graph `H` is edge-hypomorphic to an
   edge-reconstructible graph `G` exactly when it is isomorphic to `G`.
@@ -159,14 +166,44 @@ theorem IsEdgeHypomorphic.trans (hGH : G.IsEdgeHypomorphic H) (hHK : H.IsEdgeHyp
   obtain ⟨j⟩ := hHK (θ e) (hθ.mapsTo he)
   exact ⟨i.trans j⟩
 
+/-- Edge hypomorphism transfers along isomorphisms `φ : G ≃g G'` and `ψ : H ≃g H'`: the edge
+bijection `θ` becomes `Sym2.map ψ ∘ θ ∘ Sym2.map φ.symm`. -/
+private theorem IsEdgeHypomorphic.of_iso {G' H' : SimpleGraph W} (h : G.IsEdgeHypomorphic H)
+    (φ : G ≃g G') (ψ : H ≃g H') : G'.IsEdgeHypomorphic H' := by
+  obtain ⟨θ, hθ, hiso⟩ := h
+  refine ⟨Sym2.map ψ ∘ θ ∘ Sym2.map φ.symm,
+    ψ.bijOn_edgeSet.comp (hθ.comp φ.symm.bijOn_edgeSet), fun e he => ?_⟩
+  obtain ⟨i⟩ := hiso _ (φ.symm.bijOn_edgeSet.mapsTo he)
+  -- Deleting `e` from `G'` is deleting its preimage from `G`, relabelled by `φ`; likewise for `ψ`.
+  have j := φ.symm.deleteEdges {e}
+  have k := ψ.deleteEdges {θ (Sym2.map φ.symm e)}
+  rw [Set.image_singleton] at j k
+  exact ⟨j.trans (i.trans k)⟩
+
+/-- Edge hypomorphism is invariant under isomorphisms of both graphs: for `G ≃g G'` and
+`H ≃g H'`, with `G` and `H` on one vertex type and `G'` and `H'` on another, `G` and `H` are
+edge-hypomorphic exactly when `G'` and `H'` are. -/
+theorem isEdgeHypomorphic_congr {G' H' : SimpleGraph W} (φ : G ≃g G') (ψ : H ≃g H') :
+    G.IsEdgeHypomorphic H ↔ G'.IsEdgeHypomorphic H' :=
+  ⟨fun h => h.of_iso φ ψ, fun h => h.of_iso φ.symm ψ.symm⟩
+
 /-- Isomorphic graphs are edge-hypomorphic: an isomorphism `i` carries each edge `e` to the edge
 `Sym2.map i e`, and restricts to an isomorphism between the graphs with these edges deleted. -/
-theorem Iso.isEdgeHypomorphic (i : G ≃g H) : G.IsEdgeHypomorphic H := by
-  refine ⟨Sym2.map i, ⟨fun e he => i.map_mem_edgeSet_iff.2 he,
-    (Sym2.map.injective i.injective).injOn, fun e he => ⟨Sym2.map i.symm e,
-      i.symm.map_mem_edgeSet_iff.2 he, by simp [Sym2.map_map]⟩⟩, fun e _ => ⟨⟨i.toEquiv, ?_⟩⟩⟩
-  intro a b
-  simp [i.map_adj_iff, ← Sym2.map_mk, (Sym2.map.injective i.injective).eq_iff]
+theorem Iso.isEdgeHypomorphic (i : G ≃g H) : G.IsEdgeHypomorphic H :=
+  (isEdgeHypomorphic_congr .refl i).1 .rfl
+
+/-- Edge-reconstructibility transfers along an isomorphism `φ : G ≃g G'`: a graph `H'`
+edge-hypomorphic to `G'` pulls back along `φ` to a graph edge-hypomorphic to `G`. -/
+private theorem IsEdgeReconstructible.of_iso {G' : SimpleGraph W} (hG : G.IsEdgeReconstructible)
+    (φ : G ≃g G') : G'.IsEdgeReconstructible := isEdgeReconstructible_iff.2 fun H' h =>
+  (hG.nonempty_iso ((isEdgeHypomorphic_congr φ (Iso.comap φ.toEquiv H')).2 h)).map fun i =>
+    φ.symm.trans (i.trans (Iso.comap φ.toEquiv H'))
+
+/-- Edge-reconstructibility is invariant under isomorphism, also between graphs on different
+vertex types: it is a property of the isomorphism class of a graph. -/
+theorem Iso.isEdgeReconstructible_iff {G' : SimpleGraph W} (φ : G ≃g G') :
+    G.IsEdgeReconstructible ↔ G'.IsEdgeReconstructible :=
+  ⟨fun hG => hG.of_iso φ, fun hG' => hG'.of_iso φ.symm⟩
 
 /-- A graph is edge-hypomorphic to an edge-reconstructible graph `G` exactly when it is isomorphic
 to `G`. -/

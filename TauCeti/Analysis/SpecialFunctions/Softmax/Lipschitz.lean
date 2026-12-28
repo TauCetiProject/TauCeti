@@ -13,7 +13,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Analysis.Normed.Algebra.Spectrum
-import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.Algebra.BigOperators.Group.Finset.Basic
 import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.Normed
@@ -221,9 +221,9 @@ private theorem softmax_single_log_self (hι : 2 ≤ Fintype.card ι) [Decidable
     rw [sub_pos, Nat.one_lt_cast]
     omega
   -- the denominator is `card ι + (exp a - 1) = 2 (card ι - 1)`
-  rw [softmax_apply, Fintype.sum_eq_card_add_sum_sub_one {i}
-      fun j hj ↦ by rw [Pi.single_eq_of_ne (Finset.notMem_singleton.1 hj), Real.exp_zero],
-    Finset.sum_singleton, Pi.single_eq_same, Real.exp_log hn,
+  rw [softmax_apply, Finset.sum_eq_card_nsmul_add_sum_sub (Finset.subset_univ {i}) 1
+      fun j _ hj ↦ by rw [Pi.single_eq_of_ne (Finset.notMem_singleton.1 hj), Real.exp_zero],
+    Finset.card_univ, nsmul_one, Finset.sum_singleton, Pi.single_eq_same, Real.exp_log hn,
     show (Fintype.card ι : ℝ) + (Fintype.card ι - 1 - 1) = 2 * (Fintype.card ι - 1) by ring]
   field_simp
 
@@ -534,10 +534,11 @@ private theorem softmax_single_add_single [DecidableEq ι] {a b : ι} (hab : a �
       (2 + ((Fintype.card ι : ℝ) - 2) * Real.exp (-T))⁻¹ := by
   have ha : (Pi.single a T + Pi.single b T : ι → ℝ) a = T := by simp [hab]
   have hb : (Pi.single a T + Pi.single b T : ι → ℝ) b = T := by simp [hab.symm]
-  rw [softmax_apply, Fintype.sum_eq_card_add_sum_sub_one {a, b} fun j hj ↦ by
-      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hj
-      simp [hj.1, hj.2],
-    Finset.sum_pair hab, ha, hb, Real.exp_neg]
+  rw [softmax_apply, Finset.sum_eq_card_nsmul_add_sum_sub (Finset.subset_univ {a, b}) 1
+      fun j _ hj ↦ by
+        simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hj
+        simp [hj.1, hj.2],
+    Finset.card_univ, nsmul_one, Finset.sum_pair hab, ha, hb, Real.exp_neg]
   have := Real.exp_pos T
   field_simp
   ring

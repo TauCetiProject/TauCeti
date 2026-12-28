@@ -26,7 +26,8 @@ of the fundamental group. It also proves that these constructions interact in th
 In particular, a morphism of local systems induces an intertwining map on monodromy representations,
 and transport along a path identifies
 the monodromy at its endpoints.  Homotopic maps have canonically isomorphic pullback functors,
-with components given by transport along the pointwise paths of the homotopy.
+with components given by transport along the pointwise paths of the homotopy; on a system pulled
+back along a map which is constant along these paths, the comparison is the identity.
 
 The functorial definition and the monodromy interpretation follow Hatcher, *Algebraic Topology*,
 Section 3.H.
@@ -142,6 +143,17 @@ theorem pullback_obj_map_mk_eq_of_forall_apply_eq {X : TopCat.{v₁}} {Y : TopCa
       ((pullback (R := R) f).obj L).map (Path.Homotopic.Quotient.mk Q) :=
   pullback_obj_map_mk_eq_of_homotopic f L <|
     (Path.ext (funext h) : P.map f.continuous = Q.map f.continuous) ▸ .refl _
+
+/-- Transport in a local system along a path whose points all lie at its start is the
+identification of the fibres at its two ends. -/
+theorem map_mk_eq_eqToHom (L : LocalCoefficientSystem.{u, v, w} R X) {a c : X} (γ : Path a c)
+    (hγ : ∀ t, γ t = γ 0) :
+    L.map (⟦γ⟧ : FundamentalGroupoid.mk a ⟶ FundamentalGroupoid.mk c) =
+      eqToHom (congrArg (fun z ↦ L.obj (FundamentalGroupoid.mk z))
+        (γ.source.symm.trans ((hγ 1).symm.trans γ.target))) := by
+  obtain rfl : a = c := γ.source.symm.trans ((hγ 1).symm.trans γ.target)
+  obtain rfl : γ = Path.refl a := Path.ext (funext fun t ↦ (hγ t).trans γ.source)
+  exact (L.map_id _).trans (eqToHom_refl _ _).symm
 
 /-- Transport along corresponding morphisms, with propositionally equal targets, gives
 corresponding coefficients. -/
@@ -513,6 +525,20 @@ theorem pullbackHomotopyIso_inv_app_app (H : f.Homotopy g)
   rw [Iso.app_hom, Iso.app_hom, pullbackHomotopyIso_hom_app_app]
   exact (L.map_comp _ _).symm.trans ((congrArg L.map h).trans (L.map_id _))
 
+/-- The pullback comparison along a homotopy `H` is the identity on a system pulled back along
+`q` when `q` is constant along each path traced by `H`: transport along the image of such a path
+is the identification of the fibres at its ends. -/
+theorem pullbackHomotopyIso_hom_app_eq_eqToHom {Z : TopCat.{v₃}} (H : f.Homotopy g)
+    {M : LocalCoefficientSystem.{u, v₂, w} R Y} (q : C(Y, Z))
+    (L : LocalCoefficientSystem.{u, v₃, w} R Z) (hM : M = (pullback q).obj L)
+    (hq : ∀ t x, q (H (t, x)) = q (f x)) (h : (pullback f).obj M = (pullback g).obj M) :
+    (pullbackHomotopyIso (R := R) H).hom.app M = eqToHom h := by
+  subst hM
+  ext x : 2
+  rw [pullbackHomotopyIso_hom_app_app, eqToHom_app]
+  -- Transport in `q*L` along the path traced by `H` is transport in `L` along its image under `q`.
+  exact map_mk_eq_eqToHom L ((H.evalAt x.as).map q.continuous) fun t ↦ by simp [hq]
+
 end Homotopy
 
 /-- Evaluation of a local coefficient system at a point of the space. -/
@@ -654,6 +680,14 @@ theorem constant_monodromyRepresentation (X : TopCat.{v}) (M : ModuleCat.{w} R) 
       Representation.trivial R (FundamentalGroup X x) M := by
   ext g a
   rfl
+
+/-- Every loop acts by the identity on the fibre of a constant local system. -/
+instance isTrivial_monodromyRepresentation_constantFunctor {X : TopCat.{v}} (x : X)
+    (M : ModuleCat.{w} R) :
+    (monodromyRepresentation ((constantFunctor X).obj M) x).IsTrivial := by
+  rw [constant_monodromyRepresentation]
+  -- Each group element acts by the identity by definition of Representation.trivial.
+  exact ⟨fun _ ↦ rfl⟩
 
 /-- The monodromy representation of a pullback is the monodromy representation at the image
 point, restricted along the induced map of fundamental groups. -/

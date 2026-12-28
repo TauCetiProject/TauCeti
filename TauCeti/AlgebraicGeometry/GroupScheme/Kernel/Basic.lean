@@ -39,10 +39,11 @@ recorded explicitly for downstream use.
   exactly when it kills every point that `f` kills.
 * `TauCeti.GroupScheme.isPullback_kernel_left`: on underlying schemes, the kernel with its
   structure morphism is the fibre over the identity section.
-* `TauCeti.GroupScheme.isFinite_kernel_hom`, `TauCeti.GroupScheme.flat_kernel_hom` and
-  `TauCeti.GroupScheme.locallyOfFinitePresentation_kernel_hom`: the kernel of a finite, flat, or
-  locally finitely presented homomorphism is finite, flat, or locally of finite presentation over
-  the base.
+* `TauCeti.GroupScheme.isFinite_kernel_hom`, `TauCeti.GroupScheme.isAffineHom_kernel_hom`,
+  `TauCeti.GroupScheme.flat_kernel_hom`, `TauCeti.GroupScheme.locallyOfFiniteType_kernel_hom` and
+  `TauCeti.GroupScheme.locallyOfFinitePresentation_kernel_hom`: the kernel of a homomorphism that
+  is finite, affine, flat, locally of finite type, or locally of finite presentation has the same
+  property over the base.
 * `TauCeti.GroupScheme.isClosedImmersion_kernel_ι_hom_hom_left`: the kernel of a homomorphism into
   a separated group scheme is a closed subscheme of the source.
 * `TauCeti.GroupScheme.isCommMonObj_kernel`: the kernel of a homomorphism out of a commutative
@@ -164,8 +165,18 @@ theorem isPullback_kernel_left :
 instance isFinite_kernel_hom [IsFinite f.hom.hom.left] : IsFinite (kernel f).X.hom :=
   MorphismProperty.of_isPullback (isPullback_kernel_left f) ‹_›
 
+/-- The kernel of an affine homomorphism of group schemes is affine over the base. -/
+instance isAffineHom_kernel_hom [IsAffineHom f.hom.hom.left] : IsAffineHom (kernel f).X.hom :=
+  MorphismProperty.of_isPullback (isPullback_kernel_left f) ‹_›
+
 /-- The kernel of a flat homomorphism of group schemes is flat over the base. -/
 instance flat_kernel_hom [Flat f.hom.hom.left] : Flat (kernel f).X.hom :=
+  MorphismProperty.of_isPullback (isPullback_kernel_left f) ‹_›
+
+/-- The kernel of a homomorphism of group schemes locally of finite type is locally of finite
+type over the base. -/
+instance locallyOfFiniteType_kernel_hom [LocallyOfFiniteType f.hom.hom.left] :
+    LocallyOfFiniteType (kernel f).X.hom :=
   MorphismProperty.of_isPullback (isPullback_kernel_left f) ‹_›
 
 /-- The kernel of a homomorphism of group schemes locally of finite presentation is locally of

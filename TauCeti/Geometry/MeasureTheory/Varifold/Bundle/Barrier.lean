@@ -5,7 +5,7 @@ Authors: Riccardo Brasca
 -/
 module
 
-public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.FirstVariation
+public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.FirstVariation.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Support
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 

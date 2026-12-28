@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Stack.Basic
 public import TauCeti.CategoryTheory.FiberedCategory.Grothendieck
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Sites.Descent.Discrete
+import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 
 /-!
 # Stacks in groupoids over schemes
@@ -36,7 +37,7 @@ Morphisms of stacks in groupoids are strong transformations of the underlying ps
   of a stack in groupoids is a category fibred in groupoids over schemes.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.IsFiberwiseEquiv`: a morphism whose component
   on every scheme is an equivalence of fibre groupoids. It holds for identities, is closed under
-  composition, and satisfies two-out-of-three.
+  composition and inverses up to isomorphism, and satisfies two-out-of-three.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.ofSheaf`: the stack in setoids of an fppf sheaf of
   sets, whose fibre over `T` is the discrete groupoid on its sections over `T` (Stacks,
   Lemma 0432).
@@ -52,6 +53,7 @@ Morphisms of stacks in groupoids are strong transformations of the underlying ps
 public section
 
 open CategoryTheory Bicategory Opposite
+open scoped Pseudofunctor.StrongTrans
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -117,7 +119,7 @@ lemma IsFiberwiseEquiv.comp (hf : f.IsFiberwiseEquiv) (hg : g.IsFiberwiseEquiv) 
     IsFiberwiseEquiv (Pseudofunctor.StrongTrans.vcomp f g) := fun T ↦
   have := hf T
   have := hg T
-  inferInstanceAs ((f.app (.mk (op T))).toFunctor ⋙ (g.app (.mk (op T))).toFunctor).IsEquivalence
+  Pseudofunctor.StrongTrans.isEquivalence_comp_app f g (.mk (op T))
 
 /-- If `g` and the composite `Pseudofunctor.StrongTrans.vcomp f g` are fiberwise equivalences,
 so is `f`. -/
@@ -136,6 +138,15 @@ lemma IsFiberwiseEquiv.of_comp_left (hf : f.IsFiberwiseEquiv)
   have : ((f.app (.mk (op T))).toFunctor ⋙ (g.app (.mk (op T))).toFunctor).IsEquivalence :=
     hfg T
   Functor.isEquivalence_of_comp_left (f.app (.mk (op T))).toFunctor _
+
+/-- A fiberwise equivalence `f : X ⟶ Y` has an inverse `e : Y ⟶ X`, up to isomorphism, which is
+again a fiberwise equivalence. -/
+lemma IsFiberwiseEquiv.exists_inv (hf : f.IsFiberwiseEquiv) :
+    ∃ e : Y.toSchPseudofunctor ⟶ X.toSchPseudofunctor, IsFiberwiseEquiv e ∧
+      Nonempty ((show X.toSchPseudofunctor ⟶ _ from f) ≫ e ≅ 𝟙 _) ∧ Nonempty (e ≫ f ≅ 𝟙 _) :=
+  have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (f.app S).toFunctor.IsEquivalence := hf S.as.unop
+  let E := Pseudofunctor.StrongTrans.equivalenceOfIsEquivalence f
+  ⟨E.inv, fun T ↦ E.isEquivalence_inv_app (.mk (op T)), ⟨E.unit.symm⟩, ⟨E.counit⟩⟩
 
 end Hom
 

@@ -12,10 +12,10 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
 /-!
 # Composition of `W^{1,p}_loc` maps for `p > 2` without a continuity hypothesis
 
-Let `Ω ⊆ ℂ` be open, let `F` be a finite-dimensional real normed space and let `2 < p ≤ ∞`. The
-chain rule `TauCeti.MemWkpLoc.contDiffOn_comp` assumes that `u ∈ W^{1,p}_loc(Ω, F)` is continuous
-on `Ω`. For `p > 2` this hypothesis is automatic after changing `u` on a null set: by Morrey's
-embedding the precise representative `u* = preciseRepresentative volume u` is continuous on `Ω`
+Let `Ω ⊆ ℂ` be open, let `F` be a real normed space and let `2 < p ≤ ∞`. The chain rule
+`TauCeti.MemWkpLoc.contDiffOn_comp` assumes that `u ∈ W^{1,p}_loc(Ω, F)` is continuous on `Ω`.
+For `p > 2` this hypothesis is automatic after changing `u` on a null set: by Morrey's embedding
+the precise representative `u* = preciseRepresentative volume u` is continuous on `Ω`
 (`TauCeti.MemWkpLoc.continuousOn_preciseRepresentative`) and agrees with `u` almost everywhere
 on `Ω` (`TauCeti.MemLpLoc.ae_eq_preciseRepresentative`). Hence:
 
@@ -59,7 +59,7 @@ namespace TauCeti
 
 section MemWkpLoc
 
-variable {F G H : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+variable {F G H : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G] [NormedAddCommGroup H]
   [NormedSpace ℝ H] {p : ℝ≥0∞} {Ω : Opens ℂ} {u : ℂ → F}
 
@@ -71,6 +71,7 @@ theorem MemWkpLoc.contDiffOn_comp_preciseRepresentative (hp : 2 < p) (hu : MemWk
     {g : F → G} {W : Set F} (hW : IsOpen W) (hg : ContDiffOn ℝ 1 g W)
     (huW : MapsTo (preciseRepresentative volume u) Ω W) :
     MemWkpLoc p Ω 1 (fun z => g (preciseRepresentative volume u z)) :=
+  have := hu.completeSpace
   (hu.congr_ae (hu.memLpLoc.ae_eq_preciseRepresentative (one_le_two.trans hp.le))).contDiffOn_comp
     (hu.continuousOn_preciseRepresentative hp) hW hg huW
 
@@ -84,6 +85,7 @@ theorem HasWeakFDerivOn.contDiffOn_comp_preciseRepresentative (hp : 2 < p)
     (huW : MapsTo (preciseRepresentative volume u) Ω W) :
     HasWeakFDerivOn volume Ω (fun z => g (preciseRepresentative volume u z))
       fun z => (fderiv ℝ g (preciseRepresentative volume u z)).comp (Du z) :=
+  have := hu.completeSpace
   (hDu.congr_ae (hu.memLpLoc.ae_eq_preciseRepresentative (one_le_two.trans hp.le))).contDiffOn_comp
     (hu.continuousOn_preciseRepresentative hp) hW hg huW
 
@@ -93,6 +95,7 @@ theorem HasWeakFDerivOn.contDiffOn_comp_preciseRepresentative (hp : 2 < p)
 agrees almost everywhere on `Ω` with `g ∘ u*` for the continuous precise representative `u*`. -/
 theorem MemWkpLoc.contDiff_comp_of_two_lt (hp : 2 < p) (hu : MemWkpLoc p Ω 1 u) {g : F → G}
     (hg : ContDiff ℝ 1 g) : MemWkpLoc p Ω 1 (fun z => g (u z)) :=
+  have := hu.completeSpace
   (hu.contDiffOn_comp_preciseRepresentative hp isOpen_univ hg.contDiffOn (mapsTo_univ _ _)).congr_ae
     ((hu.memLpLoc.ae_eq_preciseRepresentative (one_le_two.trans hp.le)).fun_comp g).symm
 
@@ -105,6 +108,7 @@ theorem HasWeakFDerivOn.contDiff_comp_of_two_lt (hp : 2 < p) (hu : MemWkpLoc p �
     (hg : ContDiff ℝ 1 g) :
     HasWeakFDerivOn volume Ω (fun z => g (u z))
       fun z => (fderiv ℝ g (preciseRepresentative volume u z)).comp (Du z) :=
+  have := hu.completeSpace
   (hDu.contDiffOn_comp_preciseRepresentative hp hu isOpen_univ hg.contDiffOn
     (mapsTo_univ _ _)).congr_ae
     ((hu.memLpLoc.ae_eq_preciseRepresentative (one_le_two.trans hp.le)).fun_comp g).symm
@@ -115,6 +119,7 @@ variable [CompleteSpace H] in
 continuity hypothesis on `u`. -/
 theorem MemWkpLoc.contDiff_comp_graph_of_two_lt (hp : 2 < p) (hu : MemWkpLoc p Ω 1 u)
     {g : ℂ × F → H} (hg : ContDiff ℝ 1 g) : MemWkpLoc p Ω 1 (fun z => g (z, u z)) := by
+  have := hu.completeSpace
   have hae := hu.memLpLoc.ae_eq_preciseRepresentative (one_le_two.trans hp.le)
   refine ((hu.congr_ae hae).contDiffOn_comp_graph (hu.continuousOn_preciseRepresentative hp)
     isOpen_univ hg.contDiffOn fun _ _ => mem_univ _).congr_ae ?_
@@ -128,7 +133,7 @@ The map `u = Function.update v a c` is not continuous on `Ω`, so the continuous
 `TauCeti.MemWkpLoc.contDiff_comp` does not apply to it. For `p > 2` its composition with any
 globally `C¹` map `g` is nevertheless in `W^{1,p}_loc(Ω)`, by
 `TauCeti.MemWkpLoc.contDiff_comp_of_two_lt`. -/
-theorem MemWkpLoc.contDiff_comp_update_of_two_lt (hp : 2 < p) {v : ℂ → F}
+theorem MemWkpLoc.contDiff_comp_update_of_two_lt [CompleteSpace F] (hp : 2 < p) {v : ℂ → F}
     (hv : ContDiff ℝ 1 v) {a : ℂ} (ha : a ∈ Ω) {c : F} (hc : c ≠ v a) {g : F → G}
     (hg : ContDiff ℝ 1 g) :
     ¬ ContinuousOn (Function.update v a c) Ω ∧

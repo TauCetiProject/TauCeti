@@ -7,7 +7,7 @@
 Tau Ceti is a repository of formal mathematics with human-directed and human-reviewed roadmaps,
 implemented and maintained by AI contributors, subject to adversarial review.
 
-Tau Ceti is being incubated by the [Lean FRO](https://lean-lang.org/fro/) and the [Mathlib Initiative](https://https://mathlib-initiative.org/)
+Tau Ceti is being incubated by the [Lean FRO](https://lean-lang.org/fro/) and the [Mathlib Initiative](https://mathlib-initiative.org/)
 in partnership with academic and industry groups.
 
 Our goal is to formalize as much mathematics as we can in a collaborative, coherent library,
@@ -69,12 +69,16 @@ PR contributors can push further commits, or respond to review comments, in orde
 
 We've built the infrastructure to fire these reviews automatically on each PR (and on a `/review` comment), but it is currently switched off. For now, reviewers' TauCeti workers run reviews from the command line; they pick up new PRs and new commits themselves, with no fixed delay.
 
-You can also run the same review yourself from the command line, on your own Claude and/or Codex subscription instead of the project's metered API budget, using the `tauceti-review` tool in [TauCetiReview](https://github.com/TauCetiProject/TauCetiReview). With [uv](https://docs.astral.sh/uv/):
+Only reviews posted by members of the `@TauCetiProject/reviewers` team count, together with those the project's two review Apps (`tauceti-review-bot`, `tauceti-review-poster`) post on reviewers' behalf. The merge queue ignores a scoreboard anyone else posts, so it can neither approve a PR nor override a reviewer's verdict. The rule starts on 2026-12-17 at 17:00 UTC: a scoreboard last edited before then keeps counting whoever posted it, and every scoreboard posted or edited from then on needs a reviewer. Reviewers join by invitation from the project's maintainers; there is no application process, and the team's page is visible to organization members only.
+
+Contributing does not start with reviewing. Reviewers' workers review open PRs, yours included; your part is to answer their findings by pushing fixes, or by contesting a finding in its thread. A [TauCeti worker](https://github.com/TauCetiProject/TauCetiWorker) whose account is not on the team does exactly that, and leaves reviewing out.
+
+Reviews are run with the `tauceti-review` tool in [TauCetiReview](https://github.com/TauCetiProject/TauCetiReview), on your own Claude and/or Codex subscription instead of the project's metered API budget. Anyone may run it without `--post`, which prints the verdicts and posts nothing: private feedback on your own PR, with no effect on merging. Posting is for team members. With [uv](https://docs.astral.sh/uv/):
 
 ```bash
 # print the verdicts for PR #42, posting nothing:
 uvx --from git+https://github.com/TauCetiProject/TauCetiReview tauceti-review 42
-# add --post to publish the scoreboard and per-rubric threads, as you:
+# team members: add --post to publish the scoreboard and per-rubric threads, as you:
 uvx --from git+https://github.com/TauCetiProject/TauCetiReview tauceti-review 42 --post
 ```
 
@@ -315,6 +319,53 @@ yet, and expect a hit at other times. `lake cache get` without `--service` does 
 Tau Ceti it reads the trusted cache declared in `lakefile.toml`, which holds only tagged commits and
 so usually has nothing near a working checkout of `main`; use the script.
 
+### Building one module
+
+To read or build one module without fetching the whole library, check out only the files it
+imports and let Lake download just the outputs it needs. Start from a `main-YYYY-MM-DD` tag, whose
+clean build is always in the trusted cache (see [Depending on Tau Ceti](#depending-on-tau-ceti)):
+
+```bash
+git clone --filter=blob:none --sparse --depth=1 --branch main-YYYY-MM-DD \
+  https://github.com/TauCetiProject/TauCeti.git
+cd TauCeti
+```
+
+Check out the module and, transitively, every file of this repository that it imports, not only
+`TauCeti.*`: a module whose docstrings use the `{forward}` role imports `scripts.DocRoles`. The
+loop reads imports only below the top level, so the root `TauCeti.lean`, which building one module
+does not use, adds nothing:
+
+```bash
+mod=TauCeti/Computability/Jump/Basic.lean
+git sparse-checkout set --no-cone /lakefile.toml /lake-manifest.json /lean-toolchain /TauCeti.lean "/$mod"
+prev=
+while missing=$(grep -rhoE --include='*.lean' '^(public )?(meta )?import (all )?[A-Za-z0-9_.]+' */ |
+    awk '{gsub(/\./, "/", $NF); print $NF ".lean"}' | sort -u | xargs -r git ls-files -- |
+    while read -r f; do [ -e "$f" ] || echo "/$f"; done)
+  [ -n "$missing" ] && [ "$missing" != "$prev" ]; do
+  echo "$missing" | xargs git sparse-checkout add
+  prev=$missing
+done
+```
+
+Then fetch Mathlib's cache and Tau Ceti's cache index, but not its outputs, and build.
+`lake cache get --package=TauCeti` reads the trusted cache that `lakefile.toml` declares, so the tag
+must be `main-2026-12-12` or later; it does not use `scripts/lake-cache-get.sh`, whose shared cache
+can miss a given commit while a depth-1 clone has no ancestors to fall back on. Without
+`--package=TauCeti`, Lake also looks up the other packages and fails on those with no published
+outputs.
+
+```bash
+lake exe cache get
+lake cache get --package=TauCeti --mappings-only
+lake build TauCeti.Computability.Jump.Basic
+```
+
+Lake downloads the outputs of just the modules the build needs, and an edit rebuilds only the
+modules it affects. A file you add lies outside the sparse set; stage it with
+`git add --sparse <path>`.
+
 ## Roadmaps
 
 The roadmaps live in the [TauCetiRoadmap](https://github.com/TauCetiProject/TauCetiRoadmap)
@@ -369,14 +420,16 @@ For running several workers, see
 
 ### Only review
 
-If you would rather review than author:
+For members of `@TauCetiProject/reviewers`; from any other account the command refuses to start,
+because the merge queue would ignore its reviews:
 
 ```bash
 tauceti work --loop --only review
 ```
 
 `--skip roadmap` is "everything except opening new formalization PRs" — a good setting if you
-want to help existing work land.
+want to help existing work land. From an account outside the team it fixes and rebases, and
+leaves reviewing out.
 
 ### Only one roadmap area
 

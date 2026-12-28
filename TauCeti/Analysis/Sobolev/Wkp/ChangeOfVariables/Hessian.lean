@@ -15,6 +15,7 @@ import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.Wkp.ClosedGraph
 import TauCeti.MeasureTheory.Function.Jacobian
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests
 import TauCeti.Topology.EMetricSpace.Lipschitz
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -217,10 +218,8 @@ theorem inner_iteratedGradient_ae_of_firstOrder_eq_w1pCompL (h : IsChangeOfVaria
         ⟪G (Φ x), fderiv ℝ (fderiv ℝ Φ) x f g⟫_ℝ := by
     simp [N, inner_add_left, ContinuousLinearMap.adjoint_inner_left,
       InnerProductSpace.continuousLinearMapOfBilin_apply]
-  filter_upwards [ae_all_iff.2 fun i => ae_all_iff.2 fun j => hentry (b j) (b i)] with x hx f g
-  have hxN : iteratedGradient 1 w x = N x :=
-    ContinuousLinearMap.coe_injective (b.toBasis.ext fun i =>
-      InnerProductSpace.ext_inner_right_basis b.toBasis fun j => by simpa [hN] using hx i j)
+  filter_upwards [ae_eq_of_forall_inner_apply_ae_eq (B := N) b.toBasis b.toBasis fun i j => by
+    simpa only [hN, OrthonormalBasis.coe_toBasis] using hentry (b j) (b i)] with x hxN f g
   rw [hxN, hN]
 
 /-- **The chain rule for the weak Hessian.** Let `Φ` be a change of variables of order two from `U`

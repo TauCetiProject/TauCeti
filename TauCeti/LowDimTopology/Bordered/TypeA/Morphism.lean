@@ -441,19 +441,6 @@ theorem typeABoxMap_add_of_lt (N : TypeDStructure d ι X) (N' : TypeDStructure d
     typeABoxMap N N' Mm (F + G) = typeABoxMap N N' Mm F + typeABoxMap N N' Mm G :=
   (bound_of_lt Mm h hh h' hh').typeABoxMap_add F G
 
-/-- **A homomorphism of bounded type `D` structures induces a chain map of box tensor products.**
-If `∂F = 0`, then `∂' ∘ T_F = T_F ∘ ∂`. -/
-theorem typeABoxDifferential_typeABoxMap_of_morphismDifferential_eq_zero_of_lt [CharP R 2]
-    (N : TypeDStructure d ι X) (N' : TypeDStructure d ι X') (Mm : UngradedAInfinityRightModule d M)
-    (h : X → ℕ) (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y) (h' : X' → ℕ)
-    (hh' : ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y) {F : Matrix X X' A}
-    (hF : morphismDifferential N N' F = 0) (φ : X → M) :
-    N'.typeABoxDifferential Mm (typeABoxMap N N' Mm F φ) =
-      typeABoxMap N N' Mm F (N.typeABoxDifferential Mm φ) :=
-  (add_eq_zero_iff_eq_of_charTwo R).mp <| by
-    rw [typeABoxDifferential_typeABoxMap_of_lt N N' Mm h hh h' hh', hF, typeABoxMap_zero,
-      LinearMap.zero_apply]
-
 /-- **Homotopic homomorphisms of bounded type `D` structures induce homotopic chain maps of box
 tensor products.** If `∂H = F + G`, then `T_F + T_G = ∂' ∘ T_H + T_H ∘ ∂`. -/
 theorem typeABoxMap_add_typeABoxMap_of_lt [CharP R 2] (N : TypeDStructure d ι X)
@@ -744,20 +731,14 @@ private theorem matrixAct_update_fromBlocks_zero_idMorphism (hMm : Mm.IsStrictly
     {n : ℕ} (hn : 2 ≤ n) (l : Fin n) :
     Mm.matrixAct (X ⊕ X) n (Function.update (fun _ => Matrix.fromBlocks N.coeff 0 0 N.coeff) l
       (Matrix.fromBlocks 0 N.idMorphism 0 0)) = 0 := by
-  refine LinearMap.ext fun ψ => funext fun z => ?_
-  rw [UngradedAInfinityRightModule.matrixAct_apply, LinearMap.zero_apply, Pi.zero_apply]
-  refine Finset.sum_eq_zero fun x _ => ?_
+  rw [← UngradedAInfinityRightModule.matrix_act]
+  refine hMm.matrix_act_eq_zero (X ⊕ X) hn (i := l) fun a b => ?_
+  rw [Function.update_self]
+  rcases a with a | a <;> rcases b with b | b <;> simp only [Matrix.fromBlocks_apply₁₁,
+    Matrix.fromBlocks_apply₁₂, Matrix.fromBlocks_apply₂₁, Matrix.fromBlocks_apply₂₂,
+    Matrix.zero_apply, TypeDStructure.idMorphism_apply, true_or]
   split_ifs
-  · rcases ha : x l.castSucc with a | a <;> rcases hb : x l.succ with b | b
-    · rw [(Mm.act n).map_coord_zero l (by simp [ha, hb]), LinearMap.zero_apply]
-    · by_cases hab : a = b
-      · subst hab
-        rw [hMm.act_eq_zero hn (i := l) (s := N.idem a) (by simp [ha, hb]),
-          LinearMap.zero_apply]
-      · rw [(Mm.act n).map_coord_zero l (by simp [ha, hb, hab]), LinearMap.zero_apply]
-    · rw [(Mm.act n).map_coord_zero l (by simp [ha, hb]), LinearMap.zero_apply]
-    · rw [(Mm.act n).map_coord_zero l (by simp [ha, hb]), LinearMap.zero_apply]
-  · rfl
+  exacts [Or.inr ⟨_, rfl⟩, Or.inl rfl]
 
 /-- The operations of arity at least three of the matrix module of `X ⊕ X` along
 `fromBlocks δ I 0 δ` vanish when those of the matrix module of `X` along `δ` do, for a strictly

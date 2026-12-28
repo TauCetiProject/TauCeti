@@ -31,7 +31,8 @@ by the later Chebyshev Hilbert-basis construction.
 Dividing by the total mass gives the arcsine law `π⁻¹ • measureT`: the probability measure
 `Polynomial.Chebyshev.isProbabilityMeasure_inv_smul_measureT`, its integrals
 `Polynomial.Chebyshev.integral_inv_smul_measureT`, and its integrals of `T ℝ k`, `1` for `k = 0`
-and `0` otherwise, `Polynomial.Chebyshev.pi_inv_mul_integral_eval_T_real_measureT`.
+and `0` otherwise, `Polynomial.Chebyshev.pi_inv_mul_integral_eval_T_real_measureT`. The
+measure `measureT` is symmetric under `x ↦ -x`, `Polynomial.Chebyshev.isNegInvariant_measureT`.
 
 For finite-coordinate arguments, use `orthonormal_normalizedChebyshevTLp`
 together with Mathlib's generic `Orthonormal` coordinate and finite linear
@@ -366,6 +367,22 @@ instance isProbabilityMeasure_inv_smul_measureT :
 theorem integral_inv_smul_measureT (f : ℝ → ℝ) :
     ∫ x, f x ∂((ENNReal.ofReal π)⁻¹ • measureT) = π⁻¹ * ∫ x, f x ∂measureT := by
   rw [integral_smul_measure, ENNReal.toReal_inv, ENNReal.toReal_ofReal pi_pos.le, smul_eq_mul]
+
+/-- The Chebyshev weight `measureT` is invariant under `x ↦ -x`, so that Mathlib's
+`MeasureTheory.Measure.IsNegInvariant` API (such as `MeasureTheory.integral_neg_eq_self`) applies
+to it. -/
+instance isNegInvariant_measureT : measureT.IsNegInvariant := by
+  -- Both sides are finite measures, so it suffices to compare integrals of bounded continuous
+  -- functions, which agree by the substitution `x ↦ -x` in `integral_measureT`.
+  constructor
+  rw [Measure.neg_def]
+  refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun f ↦ ?_
+  rw [integral_map measurable_neg.aemeasurable f.continuous.aestronglyMeasurable,
+    integral_measureT, integral_measureT]
+  have := intervalIntegral.integral_comp_neg (a := (-1 : ℝ)) (b := 1)
+    (fun x ↦ f x * √(1 - x ^ 2)⁻¹)
+  simp only [neg_neg, neg_sq] at this
+  exact this
 
 /-- The integral of `T ℝ k` against the arcsine law `π⁻¹ • measureT` is `1` for `k = 0` and `0`
 otherwise. -/

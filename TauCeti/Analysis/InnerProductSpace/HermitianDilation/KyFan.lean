@@ -8,20 +8,24 @@ module
 public import TauCeti.Analysis.InnerProductSpace.BlockSum
 public import TauCeti.Analysis.InnerProductSpace.HermitianDilation.Basic
 import TauCeti.Analysis.InnerProductSpace.HermitianDilation.Norm
+import TauCeti.Analysis.InnerProductSpace.HermitianDilation.Spectrum
 
 /-!
 # Singular values and Ky Fan sums of a Hermitian dilation
 
 The Hermitian dilation of a rectangular linear map `A` between finite-dimensional inner product
 spaces has the singular values of the doubled block `A ⊕ A`: every singular value of `A`, taken
-twice. Hence its Ky Fan `2k`-sum is twice the Ky Fan `k`-sum of `A`. These identities transfer an
-inequality between Ky Fan norms from self-adjoint operators to rectangular ones.
+twice. Hence its Ky Fan `2k`-sum is twice the Ky Fan `k`-sum of `A`, while the sum of its `k`
+largest eigenvalues is at most the Ky Fan `k`-sum of `A`. These relations transfer inequalities
+between Ky Fan norms and eigenvalue sums from self-adjoint operators to rectangular ones.
 
 ## Main results
 
 * `LinearMap.singularValues_hermitianDilation`: the dilation of `A` has the singular values of
   `A ⊕ A`.
 * `LinearMap.kyFanSum_hermitianDilation`: `K₂ₖ` of the dilation of `A` is `2 Kₖ(A)`.
+* `LinearMap.prefixSum_eigenvalues_hermitianDilation_le_kyFanSum`: the sum of the `k` largest
+  eigenvalues of the dilation of `A` is at most `Kₖ(A)`.
 
 ## References
 
@@ -60,5 +64,18 @@ theorem kyFanSum_hermitianDilation (A : E →ₗ[𝕜] F) (k : ℕ) :
     A.hermitianDilation.kyFanSum (2 * k) = 2 * A.kyFanSum k := by
   rw [kyFanSum_def, singularValues_hermitianDilation, ← kyFanSum_def,
     kyFanSum_prodMap_withLpMap_self]
+
+/-- The sum of the `k` largest eigenvalues of the Hermitian dilation of `A` is at most the Ky Fan
+`k`-sum of `A`. -/
+theorem prefixSum_eigenvalues_hermitianDilation_le_kyFanSum (A : E →ₗ[𝕜] F) {N : ℕ}
+    (hN : Module.finrank 𝕜 (WithLp 2 (E × F)) = N) (k : ℕ) :
+    TauCeti.prefixSum k (A.isSymmetric_hermitianDilation.eigenvalues hN) ≤ A.kyFanSum k := by
+  calc TauCeti.prefixSum k (A.isSymmetric_hermitianDilation.eigenvalues hN)
+      ≤ TauCeti.prefixSum k fun j : Fin N ↦ A.singularValues j :=
+        TauCeti.prefixSum_mono k fun j ↦ by
+          rw [A.eigenvalues_hermitianDilation hN j]
+          linarith [A.singularValues_nonneg (N - 1 - j)]
+    _ = A.kyFanSum (min k N) := by rw [TauCeti.prefixSum_eq_sum_range, kyFanSum_def]
+    _ ≤ A.kyFanSum k := A.kyFanSum_mono (min_le_left k N)
 
 end LinearMap

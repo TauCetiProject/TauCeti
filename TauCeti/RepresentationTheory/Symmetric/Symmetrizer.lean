@@ -25,8 +25,8 @@ For a Young tableau `t`, this file defines the row symmetrizer `a_t`, the column
 antisymmetrizer `b_t`, and the Young symmetrizer `c_t = a_t b_t` in the group algebra of the
 symmetric group on the entries of `t` over any commutative ring.
 
-The defining coefficient formulas are accompanied by the translation laws that characterize
-the two factors: the row group fixes `a_t`, while the column group acts on `b_t` through the
+The defining coefficient formulas are accompanied by the translation laws satisfied by the
+two factors: the row group fixes `a_t`, while the column group acts on `b_t` through the
 sign character.  In particular, each factor squares to its subgroup order times itself.
 Both factors are instances of a single construction: the character sum
 `∑_{h ∈ H} χ(h) h` of a multiplicative character over a finite subgroup,
@@ -402,7 +402,7 @@ theorem youngSymmetrizerOver_eq_sum_of_rowSubgroup_eq_top (t : YoungTableau μ)
     youngSymmetrizer_eq_rowSymmetrizer t (colSubgroup_eq_bot_of_rowSubgroup_eq_top t h),
     rowSymmetrizer_eq_subgroupCharSum, subgroupCharSum_eq_sum_of_eq_top _ _ h, map_sum]
   refine Finset.sum_congr rfl fun σ _ => ?_
-  rw [MonoidHom.one_apply, one_smul, MonoidAlgebra.of_apply, MonoidAlgebra.mapAlgHom_single,
+  rw [one_apply, one_smul, MonoidAlgebra.of_apply, MonoidAlgebra.mapAlgHom_single,
     map_one, MonoidAlgebra.of_apply]
 
 end Transport

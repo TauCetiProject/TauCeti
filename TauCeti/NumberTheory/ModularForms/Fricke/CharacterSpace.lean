@@ -39,7 +39,7 @@ the `χ`-invariant functions into the `χ⁻¹`-invariant ones, so `W_N` carries
 ## The inverse character
 
 The target character is mathlib's `χ⁻¹`, the inverse in the commutative group `(ZMod N)ˣ →* ℂˣ`
-(`MonoidHom.instCommGroup`), for which `MonoidHom.inv_apply` gives `χ⁻¹ d = (χ d)⁻¹`. The source
+(`MonoidHom.instCommGroup`), for which `inv_apply` gives `χ⁻¹ d = (χ d)⁻¹`. The source
 introduces a named `chiConj χ = χ.comp invMonoidHom` for this; that is the same monoid hom —
 `χ d⁻¹ = (χ d)⁻¹` is `map_inv` — so no definition is made here, matching the `χ⁻¹` spelling
 already used in the module docstring of `Fricke/Operator.lean`.
@@ -96,7 +96,7 @@ public theorem slash_frickeGL_mem_functionCharSpace {k : ℤ} {χ : (ZMod N)ˣ �
   rw [← SlashAction.slash_mul, frickeGL_mul_mapGL, SlashAction.slash_mul, ← coe_frickeConjGamma0,
     slash_mapGL_eq_smul_of_mem_functionCharSpace hf,
     ModularForm.smul_slash_of_det_pos k val_det_frickeGL_pos,
-    toHomUnits_gamma0Map_frickeConjGamma0_eq_inv, map_inv, MonoidHom.inv_apply]
+    toHomUnits_gamma0Map_frickeConjGamma0_eq_inv, map_inv, inv_apply]
 
 /-- **The Fricke operator shifts the nebentypus to its inverse**: it carries `M_k(Γ₁(N), χ)` into
 `M_k(Γ₁(N), χ⁻¹)`. This is `slash_frickeGL_mem_functionCharSpace` read on the underlying

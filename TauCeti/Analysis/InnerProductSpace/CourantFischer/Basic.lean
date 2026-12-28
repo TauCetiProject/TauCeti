@@ -85,22 +85,13 @@ open scoped InnerProductSpace
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {n : ℕ}
 
-/-- Parseval: in an orthonormal basis the squared norms of the coordinates sum
-to the squared norm.  Thin wrapper around
-`OrthonormalBasis.sum_sq_norm_inner_right`. -/
-private theorem sum_sq_norm_repr_eq_sq_norm (b : OrthonormalBasis (Fin n) 𝕜 E) (x : E) :
-    ∑ i : Fin n, ‖b.repr x i‖ ^ 2 = ‖x‖ ^ 2 := by
-  simp_rw [b.repr_apply_apply]
-  exact b.sum_sq_norm_inner_right x
-
-
 /-- The squared norm in any orthonormal eigenbasis: if `S (w i) = μ i • w i` for all `i`, then
 `‖S x‖ ^ 2 = ∑ i, ‖μ i‖ ^ 2 * ‖w.repr x i‖ ^ 2`. -/
 theorem LinearMap.sq_norm_apply_eq_sum_of_eigenbasis
     (S : E →ₗ[𝕜] E) (w : OrthonormalBasis (Fin n) 𝕜 E) {μ : Fin n → 𝕜}
     (hw : ∀ i, S (w i) = μ i • w i) (x : E) :
     ‖S x‖ ^ 2 = ∑ i : Fin n, ‖μ i‖ ^ 2 * ‖w.repr x i‖ ^ 2 := by
-  rw [← sum_sq_norm_repr_eq_sq_norm w (S x)]
+  rw [w.norm_sq_eq_sum_sq_norm_repr (S x)]
   simp_rw [w.repr_apply_of_eigenbasis S hw, norm_mul, mul_pow]
 
 /-- Diagonalization of the quadratic form in any orthonormal eigenbasis: if
@@ -154,7 +145,7 @@ theorem LinearMap.le_re_inner_of_eigenbasis
   rw [LinearMap.re_inner_apply_self_eq_sum_of_eigenbasis S w hw x,
     -- names the application so the norm bound applies to it directly.
     show c * ‖x‖ ^ 2 = ∑ i : Fin n, c * ‖w.repr x i‖ ^ 2 by
-      rw [← Finset.mul_sum, sum_sq_norm_repr_eq_sq_norm]]
+      rw [← Finset.mul_sum, ← w.norm_sq_eq_sum_sq_norm_repr]]
   refine Finset.sum_le_sum fun i _ => ?_
   by_cases hp : i ∈ s
   · exact mul_le_mul_of_nonneg_right (hc i hp) (sq_nonneg _)
@@ -169,7 +160,7 @@ theorem LinearMap.re_inner_le_of_eigenbasis
   rw [LinearMap.re_inner_apply_self_eq_sum_of_eigenbasis S w hw x,
     -- names the application so the norm bound applies to it directly.
     show c * ‖x‖ ^ 2 = ∑ i : Fin n, c * ‖w.repr x i‖ ^ 2 by
-      rw [← Finset.mul_sum, sum_sq_norm_repr_eq_sq_norm]]
+      rw [← Finset.mul_sum, ← w.norm_sq_eq_sum_sq_norm_repr]]
   refine Finset.sum_le_sum fun i _ => ?_
   by_cases hp : i ∈ s
   · exact mul_le_mul_of_nonneg_right (hc i hp) (sq_nonneg _)
@@ -189,7 +180,8 @@ theorem LinearMap.apply_eq_smul_of_re_inner_eq_of_eigenbasis
     · exact mul_nonneg (sub_nonneg.mpr (hc i hi)) (sq_nonneg _)
     · simp [w.repr_eq_zero_of_mem_spanIndices hx hi]
   have hsum : ∑ i, (c - μ i) * ‖w.repr x i‖ ^ 2 = 0 := by
-    simp only [sub_mul, Finset.sum_sub_distrib, ← Finset.mul_sum, sum_sq_norm_repr_eq_sq_norm,
+    simp only [sub_mul, Finset.sum_sub_distrib, ← Finset.mul_sum,
+      ← w.norm_sq_eq_sum_sq_norm_repr,
       ← re_inner_apply_self_eq_sum_of_eigenbasis S w hw x, hSx, sub_self]
   refine w.repr.injective (PiLp.ext fun i ↦ ?_)
   rw [w.repr_apply_of_eigenbasis S (μ := fun i ↦ (μ i : 𝕜)) hw, map_smul, PiLp.smul_apply,

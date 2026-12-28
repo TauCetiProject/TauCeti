@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.PPartition
+public import TauCeti.Combinatorics.Young.StandardTableau.Skew.Descent
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Fundamental
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.PPartition
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Skew
@@ -30,7 +31,7 @@ skew cells, over the weakly increasing `f : Fin m → Fin n` with `f i < f (i + 
 `s_(outer / inner) = Σ_T F_(Des T)` (`TauCeti.skewSchurPoly_eq_sum_sum_prod_X`), where for a set
 `D` of zero-indexed descent positions the fundamental quasisymmetric polynomial `F_D` is exactly
 the inner sum. In terms of the fundamental quasisymmetric polynomials `F_α` of compositions, this
-is the sum of `F_α` for the composition `α` whose descent positions are the descents of `T`
+is the sum of `F_α` for `α` the descent composition of `T`
 (`TauCeti.skewSchurPoly_eq_sum_fundamentalQuasisymmetric`). For an empty inner diagram the
 standard skew tableaux are the standard Young tableaux, with the same descents, which gives
 Gessel's expansion of the Schur polynomial of a Young diagram
@@ -141,12 +142,9 @@ private theorem readingLabel_lt_readingLabel_iff_mem_descents
     readingLabel (T.labeling.symm j).val < readingLabel (T.labeling.symm i).val ↔
       (i : ℕ) ∈ T.descents := by
   rw [readingLabel_lt_readingLabel_iff, T.mem_descents_iff_labeling_symm hij, or_iff_left_iff_imp]
-  -- The cell of `j` cannot lie to the left of the cell of `i` in the same row.
-  rintro ⟨hrow, hcol⟩
-  have h := T.row_strict _ _ hrow hcol
-  rw [← SkewStandardYoungTableau.labeling_apply, ← SkewStandardYoungTableau.labeling_apply,
-    Equiv.apply_symm_apply, Equiv.apply_symm_apply, Fin.lt_def, hij] at h
-  omega
+  -- If the cell of `j` lies to the left of the cell of `i`, it lies in a row strictly below.
+  exact fun ⟨_, hcol⟩ => (T.row_lt_iff_col_le (by
+    simpa only [SkewStandardYoungTableau.apply_labeling_symm] using hij)).mpr hcol.le
 
 open Classical in
 /-- **Gessel's expansion** of a skew Schur polynomial: in `n` variables, the skew Schur polynomial
@@ -185,14 +183,14 @@ theorem skewSchurPoly_eq_sum_sum_prod_X :
 
 /-- **Gessel's expansion through the fundamental quasisymmetric polynomials**: in `n` variables,
 the skew Schur polynomial of `outer / inner` is the sum, over the standard tableaux `T` of shape
-`outer / inner`, of the fundamental quasisymmetric polynomial `F_α` of the composition `α` of the
-number of skew cells whose descent positions are the descents of `T`. -/
+`outer / inner`, of the fundamental quasisymmetric polynomial `F_α` of the descent composition `α`
+of `T`. -/
 theorem skewSchurPoly_eq_sum_fundamentalQuasisymmetric :
     skewSchurPoly n R inner outer =
       ∑ T : SkewStandardYoungTableau inner outer,
-        fundamentalQuasisymmetric (Fin n) R
-          (Composition.ofDescentSet (outer.card - inner.card) T.descents) := by
-  simp only [fundamentalQuasisymmetric_ofDescentSet]
+        fundamentalQuasisymmetric (Fin n) R T.descentComposition := by
+  simp only [SkewStandardYoungTableau.descentComposition_eq_ofDescentSet,
+    fundamentalQuasisymmetric_ofDescentSet]
   exact skewSchurPoly_eq_sum_sum_prod_X
 
 /-- **Gessel's expansion of a Schur polynomial**: in `n` variables, the Schur polynomial of a
@@ -206,6 +204,7 @@ theorem diagramSchurPoly_eq_sum_fundamentalQuasisymmetric (μ : YoungDiagram) :
   have hcard : μ.card - (⊥ : YoungDiagram).card = μ.card := by simp [YoungDiagram.card]
   rw [← skewSchurPoly_bot, skewSchurPoly_eq_sum_fundamentalQuasisymmetric]
   refine Fintype.sum_equiv (SkewStandardYoungTableau.botEquiv μ) _ _ fun T => ?_
-  rw [SkewStandardYoungTableau.descents_botEquiv, hcard]
+  rw [SkewStandardYoungTableau.descentComposition_eq_ofDescentSet,
+    SkewStandardYoungTableau.descents_botEquiv, hcard]
 
 end TauCeti

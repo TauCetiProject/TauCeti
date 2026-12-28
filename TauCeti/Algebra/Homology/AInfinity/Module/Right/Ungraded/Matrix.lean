@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Multilinear.Curry
 public import Mathlib.Data.Matrix.Block
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded
 import TauCeti.Algebra.BigOperators.Fin
@@ -29,7 +30,11 @@ are the sums over paths of the terms of the relations of the family
 (`TauCeti.ungradedStasheffComp_ungradedMatrixAct`,
 `TauCeti.ungradedStasheffDiff_ungradedMatrixAct`,
 `TauCeti.ungradedStasheffMul_ungradedMatrixAct`), which also gives the matrix bimodule of an
-`A∞` bimodule.
+`A∞` bimodule. The first or the last step of the paths can be split off
+(`TauCeti.ungradedMatrixAct_succ_apply_eq_sum_curryLeft`,
+`TauCeti.ungradedMatrixAct_succ_apply_eq_sum_curryRight`), so path sums that vanish along a window
+of consecutive matrices vanish along the whole tuple
+(`TauCeti.ungradedMatrixAct_eq_zero_of_window`).
 
 If no matrix has an entry into the range of an
 embedding `Y → X` from outside it, the components of the operations on that range are those of
@@ -51,8 +56,10 @@ the matrix module over `X` of the matrix module of `Y`
 (`TauCeti.UngradedAInfinityRightModule.matrixAct_prod_apply`).
 
 The matrix module of a strictly unital module is strictly unital for the diagonal matrices of
-units (`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.matrix`). Along a matrix `β`, the
-`z`-component of the twisted differential is fixed by `m₂(·, ι s)` as soon as `ι s` is a right
+units (`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.matrix`); more generally its higher
+operations vanish when one input matrix has only units and zeros as entries
+(`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.matrix_act_eq_zero`). Along a matrix `β`,
+the `z`-component of the twisted differential is fixed by `m₂(·, ι s)` as soon as `ι s` is a right
 unit for the column `z` of `β` and fixes the `z`-component of the input; see
 `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.act_one_matrix_twistedDifferential_apply`.
 
@@ -74,6 +81,8 @@ product of bordered Heegaard Floer homology; see `TauCeti.LowDimTopology.Bordere
   `TauCeti.UngradedAInfinityRightModule.matrixAct_eq_zero_of_lt`: the matrix operations vanish
   when those of `M` do, and along matrices whose nonzero entries strictly increase a bounded
   height.
+* `TauCeti.ungradedMatrixAct_eq_zero_of_window`: path sums that vanish along a window of the
+  matrices vanish.
 * `TauCeti.UngradedAInfinityRightModule.matrixAct_apply_of_injective` and
   `TauCeti.UngradedAInfinityRightModule.matrixAct_apply_of_injective_of_forall_notMem_range`: the
   matrix operations restrict along an embedding whose range no path enters, respectively leaves.
@@ -266,6 +275,84 @@ theorem ungradedMatrixAct_eq_zero_of_lt (h : X → ℕ) {n : ℕ} (hn : univ.sup
     have hx : StrictMono (h ∘ x) := Fin.strictMono_iff_lt_succ.mpr fun l => hF l _ _ (hne l)
     exact hn.not_ge hx.le_univ_sup_nat
   rw [f.map_coord_zero l hl, LinearMap.zero_apply, ite_self]
+
+/-- **Path sums, splitting off the first step.** The path sum of `f` at `F₀, …, Fₙ` sums, over the
+first step `y → y'`, the path sums at `F₁, …, Fₙ` of `f` with first input `F₀ y y'`, starting from
+`φ y` placed at `y'`. -/
+theorem ungradedMatrixAct_succ_apply_eq_sum_curryLeft (n : ℕ)
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) => A) (M →ₗ[R] M'))
+    (F : Fin (n + 1) → Matrix X X A) (φ : X → M) (z : X) :
+    ungradedMatrixAct X (n + 1) f F φ z = ∑ y, ∑ y',
+      ungradedMatrixAct X n (f.curryLeft (F 0 y y')) (Fin.tail F) (Pi.single y' (φ y)) z := by
+  simp only [ungradedMatrixAct_apply]
+  rw [Fintype.sum_piFinSucc]
+  refine sum_congr rfl fun y _ => ?_
+  rw [sum_comm]
+  refine sum_congr rfl fun x _ => ?_
+  rw [Fintype.sum_eq_single (x 0) fun y' hy' => by simp [Pi.single_eq_of_ne hy'.symm]]
+  simp only [← Fin.succ_last, Fin.cons_succ, Fin.cons_zero, Pi.single_eq_same,
+    MultilinearMap.curryLeft_apply]
+  congr 3
+  funext l
+  refine Fin.cases ?_ (fun l => ?_) l <;> simp [Fin.tail]
+
+/-- **Path sums, splitting off the last step.** The `z`-component of the path sum of `f` at
+`F₀, …, Fₙ` sums, over the last step `y → z`, the `y`-components of the path sums at
+`F₀, …, Fₙ₋₁` of `f` with last input `Fₙ y z`. -/
+theorem ungradedMatrixAct_succ_apply_eq_sum_curryRight (n : ℕ)
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) => A) (M →ₗ[R] M'))
+    (F : Fin (n + 1) → Matrix X X A) (φ : X → M) (z : X) :
+    ungradedMatrixAct X (n + 1) f F φ z = ∑ y,
+      ungradedMatrixAct X n ((LinearMap.applyₗ (F (Fin.last n) y z)).compMultilinearMap
+        f.curryRight) (Fin.init F) φ y := by
+  simp only [ungradedMatrixAct_apply]
+  rw [Fintype.sum_piFinSuccAbove (Fin.last _), sum_comm (s := univ (α := X))]
+  refine sum_congr rfl fun x _ => ?_
+  simp only [Fin.insertNth_last']
+  rw [Fintype.sum_eq_single z fun y' hy' => by simp [hy']]
+  rw [Fintype.sum_eq_single (x (Fin.last n)) fun y' hy' => by simp [hy'.symm]]
+  have h0 : Fin.snoc (α := fun _ => X) x z 0 = x 0 := by
+    rw [← Fin.castSucc_zero, Fin.snoc_castSucc]
+  simp only [Fin.snoc_last, ite_true, h0, LinearMap.compMultilinearMap_apply,
+    LinearMap.applyₗ_apply_apply, MultilinearMap.curryRight_apply]
+  congr 2
+  funext l
+  refine Fin.lastCases ?_ (fun l => ?_) l
+  · simp
+  · simp [Fin.init, ← Fin.castSucc_succ]
+
+variable {X} in
+/-- **Path sums with a vanishing window vanish.** If the path sums of every multilinear map in `m`
+variables vanish at the window `F_{s+1}, …, F_{s+m}` of `F₁, …, Fₙ`, then those of every
+multilinear map in `n` variables vanish at `F₁, …, Fₙ`. -/
+theorem ungradedMatrixAct_eq_zero_of_window {n s m : ℕ} (h : s + m ≤ n)
+    {F : Fin n → Matrix X X A}
+    (hF : ∀ g : MultilinearMap (RingHom.id R) (fun _ : Fin m => A) (M →ₗ[R] M'),
+      ungradedMatrixAct X m g (fun l => F ⟨s + l, by omega⟩) = 0)
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M')) :
+    ungradedMatrixAct X n f F = 0 := by
+  induction n generalizing s with
+  | zero =>
+    obtain rfl : m = 0 := by omega
+    exact (congrArg _ (Subsingleton.elim _ _)).trans (hF f)
+  | succ n ih =>
+    refine LinearMap.ext fun φ => funext fun z => ?_
+    rcases Nat.eq_zero_or_pos s with rfl | hs
+    · rcases Nat.lt_or_ge m (n + 1) with hm | hm
+      · rw [ungradedMatrixAct_succ_apply_eq_sum_curryRight]
+        refine sum_eq_zero fun y _ => ?_
+        rw [ih (s := 0) (by omega) (F := Fin.init F) hF, LinearMap.zero_apply, Pi.zero_apply]
+      · obtain rfl : m = n + 1 := by omega
+        rw [show F = fun l : Fin (n + 1) => F ⟨0 + l, by omega⟩ from
+          funext fun l => congrArg F (Fin.ext (Nat.zero_add _).symm), hF f]
+    · rw [ungradedMatrixAct_succ_apply_eq_sum_curryLeft]
+      refine sum_eq_zero fun y _ => sum_eq_zero fun y' _ => ?_
+      rw [ih (s := s - 1) (by omega) (F := Fin.tail F) fun g => ?_, LinearMap.zero_apply,
+        Pi.zero_apply]
+      rw [← hF g]
+      congr 1
+      funext l
+      exact congrArg F (Fin.ext (by simp; omega))
 
 end MatrixPath
 
@@ -572,21 +659,31 @@ theorem matrixAct_one_diagonal_apply (v : X → A) (φ : X → M) (z : X) :
 
 variable {S : Type*} {ι : S → A} {Mm}
 
-/-- **The matrix module of a strictly unital module is strictly unital** for the diagonal
-matrices of units. -/
-theorem IsStrictlyUnital.matrix (hMm : Mm.IsStrictlyUnital ι) :
-    (Mm.matrix X).IsStrictlyUnital fun e : X → S => Matrix.diagonal fun x => ι (e x) := by
-  refine (isStrictlyUnital_iff _).2 fun n hn F i e hFi => ?_
+/-- **Units and zeros kill the higher operations of the matrix module.** For a strictly unital
+module `M`, the operation `m_{n+1}`, `n ≥ 2`, of its matrix module vanishes as soon as one input
+matrix has only units `ι s` and zeros as entries: along every path, that entry kills the operation
+of `M`, by strict unitality or by multilinearity. -/
+theorem IsStrictlyUnital.matrix_act_eq_zero (hMm : Mm.IsStrictlyUnital ι) {n : ℕ} (hn : 2 ≤ n)
+    {F : Fin n → Matrix X X A} {i : Fin n} (hFi : ∀ x x', F i x x' = 0 ∨ ∃ s, F i x x' = ι s) :
+    (Mm.matrix X).act n F = 0 := by
   refine LinearMap.ext fun φ => funext fun z => ?_
   rw [matrix_act, matrixAct_apply, LinearMap.zero_apply, Pi.zero_apply]
   refine Finset.sum_eq_zero fun x _ => ?_
   split_ifs
-  · by_cases hx : x i.castSucc = x i.succ
-    · rw [hMm.act_eq_zero hn (i := i) (s := e (x i.castSucc)) (by simp [hFi, ← hx]),
-        LinearMap.zero_apply]
-    · rw [(Mm.act n).map_coord_zero i (by simp [hFi, Matrix.diagonal_apply_ne _ hx]),
-        LinearMap.zero_apply]
+  · rcases hFi (x i.castSucc) (x i.succ) with h | ⟨s, h⟩
+    · rw [(Mm.act n).map_coord_zero i h, LinearMap.zero_apply]
+    · rw [hMm.act_eq_zero hn h, LinearMap.zero_apply]
   · rfl
+
+/-- **The matrix module of a strictly unital module is strictly unital** for the diagonal
+matrices of units. -/
+theorem IsStrictlyUnital.matrix (hMm : Mm.IsStrictlyUnital ι) :
+    (Mm.matrix X).IsStrictlyUnital fun e : X → S => Matrix.diagonal fun x => ι (e x) :=
+  (isStrictlyUnital_iff _).2 fun _ hn _ _ e hFi => hMm.matrix_act_eq_zero X hn fun x x' => by
+    rw [hFi]
+    by_cases hx : x = x'
+    · exact Or.inr ⟨e x, by rw [hx, Matrix.diagonal_apply_eq]⟩
+    · exact Or.inl (Matrix.diagonal_apply_ne _ hx)
 
 /-- Suppose the operations of `M` with algebra inputs agree with those of a strictly unital
 module for which `ι s` is a cycle. If `ι s` fixes the column `z` on the right and fixes the

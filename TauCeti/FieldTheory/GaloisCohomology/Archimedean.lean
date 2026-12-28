@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.GaloisCohomology.NormIndex
+public import TauCeti.FieldTheory.GaloisCohomology.Norm.Index
 public import TauCeti.FieldTheory.Galois.Complex
 public import TauCeti.RingTheory.Norm.Archimedean
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.CyclicAutomorphism
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
 /-!
@@ -28,10 +29,18 @@ The same holds over any field `F` isomorphic to `ℝ`
 field at a real place: through the isomorphism a finite extension of `F` becomes an `ℝ`-algebra
 with the same automorphisms.
 
+Hilbert 90 for `ℂ/ℝ` also gives the vanishing of `H²` for a real torus whose cocharacter lattice
+`Y` has a basis that `-σ` permutes by an involution `τ`
+(`AddEquiv.isZero_groupCohomology_cyclicRep_of_apply_eq_inv_conj_of_even`). In these coordinates
+`σ ⊗ conj` acts on `Y ⊗ ℂˣ = ι → ℂˣ` by `f ↦ (i ↦ (conj (f (τ i)))⁻¹)`. A fixed coordinate is a
+norm-one circle, and an exchanged pair of coordinates is `Res_(ℂ/ℝ) G_m`.
+
 ## References
 
 * J. S. Milne, *Class Field Theory*, Chapter VII, Proposition 2.7, the local factors
   of the `S`-idele Herbrand quotient: https://www.jmilne.org/math/CourseNotes/CFT.pdf
+* R. E. Kottwitz, *Stable trace formula: elliptic singular terms*, Math. Ann. 275 (1986),
+  Lemmas 10.2–10.4 (the vanishing of `H²` for fundamental real tori).
 -/
 
 public noncomputable section
@@ -84,3 +93,35 @@ theorem herbrandQuotient_units_eq_finrank_of_ringEquiv {F : Type} [Field F] (φ 
   rfl
 
 end TauCeti
+
+namespace AddEquiv
+
+/-- **`H² = 0` for a real torus with sign and exchanged-pair blocks.** Let `τ` be a map of `ι`,
+and let `A` be an automorphism of `ι → ℂˣ` with `A^[2] = id` and `A f i = (conj (f (τ i)))⁻¹`;
+then `τ` is an involution. The cyclic representation of `C₂` given by `A` has zero cohomology in
+every positive even degree. -/
+theorem isZero_groupCohomology_cyclicRep_of_apply_eq_inv_conj_of_even {ι : Type}
+    (A : (ι → Additive ℂˣ) ≃+ (ι → Additive ℂˣ)) (hA : (⇑A)^[2] = id) (τ : ι → ι)
+    (hAc : ∀ f j, A f j = .ofMul (Units.map (starRingEnd ℂ : ℂ →* ℂ) (f (τ j)).toMul)⁻¹)
+    (i : ℕ) [NeZero i] (hi : Even i) :
+    CategoryTheory.Limits.IsZero (groupCohomology (A.cyclicRep hA) i) := by
+  refine isZero_groupCohomology_cyclicRep_of_apply_eq_of_even A hA
+    (-MonoidHom.toAdditive (Units.map (starRingEnd ℂ : ℂ →* ℂ))) τ (fun f j ↦ by simp [hAc])
+    (fun _ _ x hx ↦ ?_) i hi
+  -- a fixed point `x` has `x · conj x = 1`, so it is `y / conj y` by Hilbert 90
+  have h1 : (x.toMul : ℂ) * starRingEnd ℂ x.toMul = 1 := by
+    have := congrArg (fun z : Additive ℂˣ ↦ ((z.toMul : ℂˣ) : ℂ)) hx
+    simp only [_root_.neg_apply, MonoidHom.toAdditive_apply_apply, toMul_neg, toMul_ofMul,
+      Units.val_inv_eq_inv_val, Units.coe_map, MonoidHom.coe_ofClass] at this
+    calc (x.toMul : ℂ) * starRingEnd ℂ x.toMul
+        = (starRingEnd ℂ x.toMul)⁻¹ * starRingEnd ℂ x.toMul := by rw [this]
+      _ = 1 := inv_mul_cancel₀ (by simp)
+  have hn : Algebra.norm ℝ (x.toMul : ℂ) = 1 := by
+    rw [Algebra.norm_complex_apply]
+    exact_mod_cast (Complex.mul_conj _).symm.trans h1
+  obtain ⟨y, hy⟩ := groupCohomology.exists_div_of_norm_eq_one
+    ((Subgroup.eq_top_iff' _).mp TauCeti.zpowers_conjAe_eq_top) hn
+  refine ⟨Additive.ofMul y, Additive.toMul.injective (Units.ext ?_)⟩
+  simpa [div_eq_mul_inv] using hy
+
+end AddEquiv

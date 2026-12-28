@@ -223,9 +223,9 @@ theorem isFormallyReal [LinearOrder R] [IsStrictOrderedRing R]
   refine IsFormallyReal.of_eq_zero_of_mul_self_add fun {s a} hs h ↦ ?_
   have h₁ : a.fst * a.fst + b a.snd a.snd + s.fst = 0 := by
     rw [← fst_mul, ← fst_add, h, fst_zero]
-  obtain ⟨h₂, -⟩ := (add_eq_zero_iff_of_nonneg
+  obtain ⟨h₂, -⟩ := (add_eq_zero_iff_of_nonneg_left
     (add_nonneg (mul_self_nonneg _) (hb'.nonneg _)) (fst_nonneg_of_isSumSq hb' hs)).mp h₁
-  obtain ⟨h₃, h₄⟩ := (add_eq_zero_iff_of_nonneg (mul_self_nonneg _) (hb'.nonneg _)).mp h₂
+  obtain ⟨h₃, h₄⟩ := (add_eq_zero_iff_of_nonneg_left (mul_self_nonneg _) (hb'.nonneg _)).mp h₂
   exact ext (mul_self_eq_zero.mp h₃) (hb.anisotropic _ h₄)
 
 /-- If `s * s + b u u = 0` and `s * s ≠ 0`, the squares of `(s, 0)` and `(0, u)` are nonzero

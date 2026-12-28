@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import Mathlib.Tactic.LinearCombination
+public import TauCeti.Algebra.BigOperators.Pi
 public import TauCeti.Algebra.Group.Action.End
 public import TauCeti.GroupTheory.CoprimeAction.FixedPoints
 
@@ -69,25 +70,14 @@ theorem mem_fixedPoints_subgroup_iff {n : ℕ} (v : Vec n) :
   · ext i
     rw [arrowAction_smul_apply, h, h i]
 
-/-- The sum of the coordinates, `(ZMod n)⁵ → ZMod n`, written multiplicatively. -/
-def sumHom (n : ℕ) : Vec n →* Multiplicative (ZMod n) where
-  toFun v := ∏ i, v i
-  map_one' := by simp
-  map_mul' v w := by simp [Finset.prod_mul_distrib]
-
-/-- `sumHom n v` is the product `∏ i, v i`, that is the sum of the coordinates of `v`. -/
-@[simp]
-theorem sumHom_apply {n : ℕ} (v : Vec n) : sumHom n v = ∏ i, v i :=
-  (rfl)
-
 /-- The `A₅`-invariant subgroup `H = {v | ∑ v_i = 0}` of `(ZMod n)⁵`. -/
 def sumZero (n : ℕ) : Subgroup (Vec n) :=
-  (sumHom n).ker
+  (Fintype.prodMonoidHom (ι := Fin 5) (M := Multiplicative (ZMod n))).ker
 
 /-- `v ∈ H` exactly when the coordinates of `v` sum to `0`. -/
 @[simp]
 theorem mem_sumZero {n : ℕ} (v : Vec n) : v ∈ sumZero n ↔ ∑ i, (v i).toAdd = 0 := by
-  rw [sumZero, MonoidHom.mem_ker, sumHom_apply, ← toAdd_eq_zero, toAdd_prod]
+  rw [sumZero, MonoidHom.mem_ker, Fintype.prodMonoidHom_apply, ← toAdd_eq_zero, toAdd_prod]
 
 /-- `H` is `A₅`-invariant. -/
 theorem smul_mem_sumZero {n : ℕ} (σ : A₅) {v : Vec n} (hv : v ∈ sumZero n) :

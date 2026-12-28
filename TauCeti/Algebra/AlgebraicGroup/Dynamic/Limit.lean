@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Codex
+Authors: Codex, The Tau Ceti contributors
 -/
 module
 
@@ -124,25 +124,12 @@ theorem parabolicLimitCoordinateMap_comp_quotientMapOfLe
           (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l) =
       CommHopfAlgCat.mkQuotient (_root_.CommHopfAlgCat.of R H)
         (leviDefiningHopfIdeal l) := by
-  let Z := CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of R H)
-    (leviDefiningHopfIdeal l)
-  let A := CommAlgCat.of R Z
-  let q : HopfAlgebra.points (R := R) (H := Z) A := toConv (AlgHom.id R Z)
-  let g := CommHopfAlgCat.quotientPointsHom (_root_.CommHopfAlgCat.of R H)
-    (leviDefiningHopfIdeal l) A q
-  have hg : g ∈ levi A l := by
-    rw [← quotientPointsSubgroup_leviDefiningHopfIdeal]
-    exact CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup _ _ A q
   apply _root_.CommHopfAlgCat.hom_ext
   ext h
   rw [_root_.CommHopfAlgCat.comp_apply, parabolicLimitCoordinateMap_apply,
     ← _root_.CommHopfAlgCat.comp_apply,
     CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe]
-  have hc := congrArg (fun p : WithConv (H →ₐ[R] A) => p.ofConv h)
-    (limit_of_mem_levi hg)
-  rw [limit_apply_eq_coeff_conjugate, coeff_conjugate] at hc
-  simpa only [g, q, A, Z, CommHopfAlgCat.quotientPointsHom_apply, ofConv_toConv,
-    AlgHom.comp_apply, AlgHom.id_apply, BialgHom.coe_toAlgHom] using hc
+  simp
 
 /-- The scheme-theoretic kernel of the dynamic limit is the dynamic unipotent subgroup.
 The ideal is written in the parabolic coordinate algebra by mapping the ambient unipotent

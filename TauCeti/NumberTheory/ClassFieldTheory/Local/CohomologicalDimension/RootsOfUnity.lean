@@ -135,9 +135,9 @@ local invariant of `V` identifies `H²(V, (Kˢ)ˣ)` with the divisible group `�
 multiplication by `n`. -/
 theorem surjective_coeffMap_unitsCoeffPow_two (hn : IsUnit (n : K))
     (V : Subgroup (AbsoluteGaloisGroup K)) (hV : IsOpen (V : Set (AbsoluteGaloisGroup K))) :
-    Function.Surjective (coeffMap
+    Function.Surjective ((continuousCohomologyFunctor _ _ 2).map
       (ofDiscreteModuleMap ((kummerShortExact K n hn).restrict V).proj.toIntLinearMap
-        ((kummerShortExact K n hn).restrict V).proj_equivariant) 2) := by
+        ((kummerShortExact K n hn).restrict V).proj_equivariant)) := by
   have : V.FiniteIndex := (⟨V, hV⟩ : OpenSubgroup (AbsoluteGaloisGroup K)).finiteIndex_toSubgroup
   have : CompactSpace V := isCompact_iff_compactSpace.1
     (Subgroup.isClosed_of_isOpen V hV).isCompact

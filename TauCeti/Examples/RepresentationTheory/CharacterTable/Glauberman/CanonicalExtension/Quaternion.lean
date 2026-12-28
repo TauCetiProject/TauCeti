@@ -121,7 +121,7 @@ theorem det_charTwist_naturalRep_inr_cycleGen_ne_one {χ : quaternionCycleGroup 
     refine fun h1 ↦ hχ (MonoidHom.ext fun s ↦ ?_)
     obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.1 s.property
     have hs : s = cycleGen ^ n := Subtype.ext (by simpa using hn.symm)
-    rw [hs, map_zpow, h1, one_zpow, MonoidHom.one_apply]
+    rw [hs, map_zpow, h1, one_zpow, one_apply]
   have h3 : χ cycleGen ^ 3 = 1 := by rw [← map_pow, cycleGen_pow_three, map_one]
   intro h2
   have h2' : χ cycleGen ^ 2 = 1 := Units.ext (by simpa using h2)

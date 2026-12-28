@@ -352,12 +352,7 @@ theorem W1p.gradient_compAffineIsometryEquivL_ae (g : F ≃ᵃⁱ[ℝ] F')
     g.lipschitzWith.locallyLipschitz.locallyLipschitzOn
     (fun x _ => g.norm_fderiv_le x) u] with x hx
   -- The derivative of `g` is its linear part, whose adjoint is its inverse.
-  have hg : ⇑g = fun y => g.linearIsometryEquiv y + g 0 := funext fun y => by
-    simpa using g.map_vadd 0 y
-  have hfderiv : fderiv ℝ g x = (g.linearIsometryEquiv : F →L[ℝ] F') := by
-    rw [hg]
-    exact ((g.linearIsometryEquiv : F →L[ℝ] F').hasFDerivAt.add_const _).fderiv
-  rw [W1p.compAffineIsometryEquivL, hx, hfderiv, LinearIsometryEquiv.adjoint_eq_symm]
+  rw [W1p.compAffineIsometryEquivL, hx, g.fderiv, LinearIsometryEquiv.adjoint_eq_symm]
   simp
 
 /-- Precomposition with an affine isometry does not increase the `W^{1,p}` norm. -/

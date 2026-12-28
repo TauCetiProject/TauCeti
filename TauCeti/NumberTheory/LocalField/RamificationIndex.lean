@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Order.Floor.Div
 public import TauCeti.NumberTheory.LocalField.NatCastValuation
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.RingTheory.Valuation.ValuativeRel.Extension
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Index
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 import TauCeti.RingTheory.Valuation.Orthogonality
@@ -52,6 +53,7 @@ filtration.
 
 ## Main results
 
+* `Units.ramificationIndex_dvd_toAdd_normalizedValuation_algebraMap`: `e ∣ v_L(x)` on `Kˣ`.
 * `TauCeti.normalizedValuation_algebraMap` and `TauCeti.toAdd_normalizedValuation_algebraMap`:
   the characteristic property `v_L(x) = e · v_K(x)` on `Kˣ`, multiplicatively and additively.
 * `TauCeti.natCastValuation_eq_ramificationIndex_mul`: the same identity for the valuation of a
@@ -95,9 +97,11 @@ filtration.
 
 ## Implementation notes
 
-The definition only uses the algebra map and the two normalized valuations, so it does not carry
+The definition only uses the algebra map and the normalized valuation of `L`, so it does not carry
 the compatibility hypothesis `ValuativeExtension K L`. Apart from the unfolding lemma
-`ramificationIndex_def` and the reformulations of tame and wild ramification, every public theorem
+`ramificationIndex_def`, `Units.ramificationIndex_dvd_toAdd_normalizedValuation_algebraMap`, the
+defining equivalence for total ramification and the reformulations of tame and wild ramification,
+every public theorem
 about it assumes compatibility, which makes the restricted valuation trivial on the units of
 `𝒪[K]` and hence a power of `v_K`. The multiplicativity theorem `ramificationIndex_tower` is the
 exception: it assumes compatibility only for the top step `M/L`, as it compares indices through
@@ -141,6 +145,14 @@ value group of `L`. -/
 theorem ramificationIndex_def :
     ramificationIndex K L =
       ((normalizedValuation L).comp (Units.map (algebraMap K L : K →* L))).range.index := (rfl)
+
+omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
+/-- The ramification index divides the normalized valuation in `L` of every unit of `K`. -/
+theorem _root_.Units.ramificationIndex_dvd_toAdd_normalizedValuation_algebraMap (x : Kˣ) :
+    (ramificationIndex K L : ℤ) ∣ (normalizedValuation L (Units.map (algebraMap K L) x)).toAdd := by
+  rw [Int.natCast_dvd, ← Subgroup.index_zpowers_ofAdd, ofAdd_toAdd, ramificationIndex_def]
+  exact Subgroup.index_dvd_of_le
+    (Subgroup.zpowers_le.mpr (MonoidHom.mem_range.mpr ⟨x, MonoidHom.comp_apply ..⟩))
 
 /-- If the normalized valuation of `L` restricted to `Kˣ` is the `m`-th power of that of `K`,
 with `m ≥ 0`, then the image has index `m`. -/

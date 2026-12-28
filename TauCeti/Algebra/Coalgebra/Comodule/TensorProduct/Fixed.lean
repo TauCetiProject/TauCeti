@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.ContravariantDual
-public import TauCeti.Algebra.Coalgebra.Comodule.LinearHom
+public import TauCeti.Algebra.Coalgebra.Comodule.LinearHom.Basic
 
 /-!
 # Invariant tensors and morphisms out of a dual comodule

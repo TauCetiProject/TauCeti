@@ -47,7 +47,9 @@ assembled from these blocks.
   partial sums of `∑ᵢ Pᵢ` converge strongly and `A` is compact, so the compressions
   `(∑_{i ∈ u} Pᵢ) A` form a Cauchy net in `‖·‖_p`
   (`TauCeti.tendsto_schattenGauge_sum_sub_sum_comp`); the finite weighted pinching bounds each
-  block of the series by such a compression.
+  block of the series by such a compression. Changing two-sided compressions
+  `(∑_{i ∈ s} Pᵢ) A (∑_{j ∈ t} Qⱼ)` is controlled by the left compression errors of `A` and of
+  `A†` (`TauCeti.schattenGauge_sum_comp_comp_sum_sub_le`).
 
 These estimates control the diagonal of a spectral Schur multiplier `A ↦ ∑ m(aᵢ - bⱼ) Pᵢ A Qⱼ`:
 transferring a Fourier multiplier uses the phase contraction, and deleting or reweighting the
@@ -66,7 +68,7 @@ public section
 noncomputable section
 
 open ContinuousLinearMap Filter
-open scoped ENNReal Function NNReal StarRing Topology
+open scoped ENNReal Function InnerProduct NNReal StarRing Topology
 
 namespace TauCeti
 
@@ -231,6 +233,48 @@ theorem schattenGauge_sum_sum_ite_ne_comp_comp_le {γ : Type*} [DecidableEq γ] 
 
 end Finite
 
+section Compression
+
+variable {P : ι → H →L[𝕜] H} {Q : κ → K →L[𝕜] K}
+
+/-- **Changing two-sided compressions.** For pairwise orthogonal projections `Pᵢ`, `i ∈ s'`,
+pairwise orthogonal projections `Qⱼ`, `j ∈ t`, and pairwise orthogonal projections `Qⱼ`, `j ∈ t'`,
+changing the compression `(∑_{i ∈ s} Pᵢ) A (∑_{j ∈ t} Qⱼ)` to `(∑_{i ∈ s'} Pᵢ) A (∑_{j ∈ t'} Qⱼ)`
+costs at most the errors `‖(∑_{i ∈ s} Pᵢ - ∑_{i ∈ s'} Pᵢ) A‖_p` and
+`‖(∑_{j ∈ t} Qⱼ - ∑_{j ∈ t'} Qⱼ) A†‖_p` of the left compressions of `A` and of `A†`. -/
+theorem schattenGauge_sum_comp_comp_sum_sub_le {s s' : Finset ι} {t t' : Finset κ}
+    (hP : ∀ i ∈ s', IsStarProjection (P i)) (hPo : (s' : Set ι).Pairwise ((· ⋆⟂ ·) on P))
+    (hQ : ∀ j ∈ t, IsStarProjection (Q j)) (hQo : (t : Set κ).Pairwise ((· ⋆⟂ ·) on Q))
+    (hQ' : ∀ j ∈ t', IsStarProjection (Q j)) (hQo' : (t' : Set κ).Pairwise ((· ⋆⟂ ·) on Q))
+    (A : K →L[𝕜] H) :
+    schattenGauge p ((∑ i ∈ s, P i) ∘L A ∘L (∑ j ∈ t, Q j) -
+        (∑ i ∈ s', P i) ∘L A ∘L (∑ j ∈ t', Q j)) ≤
+      schattenGauge p ((∑ i ∈ s, P i - ∑ i ∈ s', P i) ∘L A) +
+        schattenGauge p ((∑ j ∈ t, Q j - ∑ j ∈ t', Q j) ∘L A†) := by
+  have hnormP : ‖∑ i ∈ s', P i‖ₑ ≤ 1 := by
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_one.2 (IsStarProjection.sum hP hPo).norm_le
+  have hQt : IsStarProjection (∑ j ∈ t, Q j) := IsStarProjection.sum hQ hQo
+  have hQt' : IsStarProjection (∑ j ∈ t', Q j) := IsStarProjection.sum hQ' hQo'
+  have hnormQ : ‖∑ j ∈ t, Q j‖ₑ ≤ 1 := by
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_one.2 hQt.norm_le
+  have hW : (∑ j ∈ t, Q j - ∑ j ∈ t', Q j)† = ∑ j ∈ t, Q j - ∑ j ∈ t', Q j :=
+    isSelfAdjoint_iff'.1 (hQt.isSelfAdjoint.sub hQt'.isSelfAdjoint)
+  have hsplit : (∑ i ∈ s, P i) ∘L A ∘L (∑ j ∈ t, Q j) - (∑ i ∈ s', P i) ∘L A ∘L (∑ j ∈ t', Q j) =
+      ((∑ i ∈ s, P i - ∑ i ∈ s', P i) ∘L A) ∘L (∑ j ∈ t, Q j) +
+        (∑ i ∈ s', P i) ∘L (A ∘L (∑ j ∈ t, Q j - ∑ j ∈ t', Q j)) := by
+    simp only [sub_comp, comp_sub, comp_assoc]
+    abel
+  rw [hsplit]
+  refine (schattenGauge_add_le p _ _).trans (add_le_add ?_ ?_)
+  · exact (schattenGauge_comp_le_right p _ _).trans (mul_le_of_le_one_right' hnormQ)
+  · calc _ ≤ schattenGauge p (A ∘L (∑ j ∈ t, Q j - ∑ j ∈ t', Q j)) :=
+          (schattenGauge_comp_le_left p _ _).trans (mul_le_of_le_one_left' hnormP)
+      _ = _ := by rw [← schattenGauge_adjoint, adjoint_comp, hW]
+
+end Compression
+
 variable {P : ι → H →L[𝕜] H} {Q : ι → K →L[𝕜] K}
 
 /-- **Weighted diagonal pinching.** If the `Pᵢ` and the `Qᵢ`, `i ∈ s`, are pairwise orthogonal
@@ -329,16 +373,9 @@ theorem exists_schattenGauge_le_and_tendsto_schattenGauge_sum_smul_comp_comp_sub
       (fun i _ ↦ hQ i) (hQo.set_pairwise t) (fun i _ ↦ hc i) A).trans_lt hsmall
   obtain ⟨B, hB⟩ := hsum
   rw [HasSum, SummationFilter.unconditional_filter] at hB
-  refine ⟨B.toContinuousLinearMap, ?_, ?_⟩
-  · rw [← SchattenClass.enorm_eq_schattenGauge]
-    exact le_of_tendsto' ((continuous_eNorm.tendsto B).comp hB) fun s ↦
-      (hf s).trans_le (hdiag s)
-  · have hB0 := hB.sub_const B
-    rw [sub_self] at hB0
-    have h := (continuous_eNorm.tendsto (0 : SchattenClass 𝕜 p K H)).comp hB0
-    rw [eNorm_zero] at h
-    refine h.congr fun s ↦ ?_
-    rw [Function.comp_apply, SchattenClass.enorm_eq_schattenGauge,
-      OperatorGauge.Carrier.toContinuousLinearMap_sub, hsumf]
+  refine ⟨B.toContinuousLinearMap, SchattenClass.schattenGauge_le_of_tendsto p hB fun s ↦ ?_, ?_⟩
+  · rw [hsumf]
+    exact hdiag s
+  · simpa only [hsumf] using (SchattenClass.tendsto_iff_tendsto_schattenGauge_sub p).1 hB
 
 end TauCeti

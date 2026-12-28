@@ -41,7 +41,7 @@ theorem AddMonoidHom.exists_pos_of_ne_zero {H G : Type*} [AddGroup H] [AddCommGr
     [LinearOrder G] [IsOrderedAddMonoid G] (N : H →+ G) (hN : N ≠ 0) :
     ∃ g, 0 < N g := by
   obtain ⟨g, hg⟩ := DFunLike.ne_iff.1 hN
-  simp only [AddMonoidHom.zero_apply] at hg
+  simp only [zero_apply] at hg
   rcases hg.lt_or_gt with hg | hg
   · exact ⟨-g, by simpa using hg⟩
   · exact ⟨g, hg⟩

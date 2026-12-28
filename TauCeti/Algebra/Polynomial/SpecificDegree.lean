@@ -174,7 +174,7 @@ theorem splits_iff_isSquare_discr_of_natDegree_eq_three_of_isRoot {g : F[X]}
     exact h.C_mul g.leadingCoeff
   have hdiscr : g'.discr = g.discr * (g.leadingCoeff⁻¹ ^ 2) ^ 2 := by
     dsimp [g']
-    rw [TauCeti.discr_C_mul _ (inv_ne_zero hlc), hdeg]
+    rw [Polynomial.discr_C_mul _ (inv_ne_zero hlc), hdeg]
     norm_num
     ring
   rw [hsplits, hcriterion, hdiscr]

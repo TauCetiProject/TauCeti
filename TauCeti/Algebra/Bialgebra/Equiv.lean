@@ -29,6 +29,8 @@ whole condition. This is the common form of the statement that an affine group i
 
 ## Main results
 
+* `BialgEquiv.symm_trans_apply`: the inverse of a composite applies the two inverses in reverse
+  order.
 * `BialgEquiv.arrowCongr_apply` and `BialgEquiv.arrowCongr_symm_apply`: it and its inverse are
   conjugation by the two equivalences.
 * `Bialgebra.counitBialgEquivOfSurjective_apply` and
@@ -39,6 +41,21 @@ whole condition. This is the common form of the statement that an affine group i
 public section
 
 namespace BialgEquiv
+
+section Trans
+
+variable {R A B C : Type*} [CommSemiring R] [Semiring A] [Semiring B] [Semiring C]
+  [Algebra R A] [Algebra R B] [Algebra R C]
+  [CoalgebraStruct R A] [CoalgebraStruct R B] [CoalgebraStruct R C]
+
+/-- The inverse of a composite bialgebra equivalence applies the two inverses in reverse order. -/
+@[simp]
+theorem symm_trans_apply (e₁ : A ≃ₐc[R] B) (e₂ : B ≃ₐc[R] C) (z : C) :
+    (e₁.trans e₂).symm z = e₁.symm (e₂.symm z) := by
+  apply EquivLike.injective (e₁.trans e₂)
+  rw [apply_symm_apply, trans_apply, apply_symm_apply, apply_symm_apply]
+
+end Trans
 
 variable {R A₁ A₂ A₁' A₂' : Type*} [CommSemiring R] [Semiring A₁] [Semiring A₂] [Semiring A₁']
   [Semiring A₂'] [Algebra R A₁] [Algebra R A₂] [Algebra R A₁'] [Algebra R A₂']

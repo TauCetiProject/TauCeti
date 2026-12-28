@@ -26,7 +26,7 @@ to `ψ`, lift `ψ` to `b ∈ H²(G, B)` by surjectivity, and compare `α₂ (f_*
 injectivity gives `f_* b = y`.
 
 The statement is made both on the explicit cocycle model (`explicitCoeff2`) and on the canonical
-coefficient map `TauCeti.ContinuousCohomology.coeffMap` in degree two, which is the form consumed
+coefficient map `(continuousCohomologyFunctor R G 2).map` in degree two, which is the form consumed
 by Tate's criterion `TauCeti.IsProP.cohomologicalDimensionAt_le_of_forall_coeffMap_proj_surjective`:
 perfect duality in degree two on the finite modules killed by `p` bounds the cohomological
 dimension of a pro-`p` group by `2`.
@@ -116,8 +116,8 @@ Tate's duality map `α₂` is surjective for `M = B` and injective for `M = C`, 
 theorem DiscreteShortExact.coeffMap_proj_surjective_of_dualityMap2 (hB : ∀ b : B, p • b = 0)
     (hsurj : Function.Surjective (dualityMap2 G B N))
     (hinj : Function.Injective (dualityMap2 G C N)) :
-    Function.Surjective (TauCeti.ContinuousCohomology.coeffMap
-      (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant) 2) := by
+    Function.Surjective ((continuousCohomologyFunctor _ _ 2).map
+      (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant)) := by
   intro y
   obtain ⟨b, hb⟩ := S.explicitCoeff2_proj_surjective_of_dualityMap2 N hB hsurj hinj
     ((explicitH2AddEquivContinuousCohomology G C).symm y)

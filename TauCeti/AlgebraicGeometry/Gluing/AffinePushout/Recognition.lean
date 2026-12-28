@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Gluing.AffinePushout.Basic
 public import TauCeti.AlgebraicGeometry.Limits.GeometricPushout
 
 import TauCeti.Algebra.Category.Ring.Pullback
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
 # Recognizing geometric pushouts on affine charts
@@ -96,7 +97,7 @@ theorem isGeometricPushout_of_isPullback_affineOpens (h : CommSq i j f g)
         (j.appLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le)) :
     TauCeti.AlgebraicGeometry.IsGeometricPushout i j f g := by
   have hsec' := h.isPullback_app_of_isBasis (B := fun U : Z.affineOpens ↦ U.val)
-    (by simpa only [Subtype.range_coe] using Z.isBasis_affineOpens) hsec
+    Z.isBasis_range_affineOpens hsec
   have hlocal (U : Z.affineOpens) :
       TauCeti.AlgebraicGeometry.IsGeometricPushout (i ∣_ f ⁻¹ᵁ U.val)
         (j.resLE (g ⁻¹ᵁ U.val) (i ⁻¹ᵁ f ⁻¹ᵁ U.val) (h.preimage_preimage_eq U).le)
@@ -105,16 +106,7 @@ theorem isGeometricPushout_of_isPullback_affineOpens (h : CommSq i j f g)
     let : IsAffine (f ⁻¹ᵁ U.val) := U.property.preimage f
     let : IsAffine (g ⁻¹ᵁ U.val) := U.property.preimage g
     let : IsAffine (i ⁻¹ᵁ f ⁻¹ᵁ U.val) := (U.property.preimage f).preimage i
-    have hs := (h.isPullback_app_restrict_iff U.val (V := ⊤)
-      (by simp)).mpr (hsec U)
-    simp only [Scheme.Hom.preimage_top] at hs
-    have hsTop : IsPullback (f ∣_ U.val).appTop (g ∣_ U.val).appTop
-        (i ∣_ f ⁻¹ᵁ U.val).appTop
-        (j.resLE (g ⁻¹ᵁ U.val) (i ⁻¹ᵁ f ⁻¹ᵁ U.val)
-          (h.preimage_preimage_eq U).le).appTop := by
-      convert hs using 1
-      exact (j.resLE (g ⁻¹ᵁ U.val) (i ⁻¹ᵁ f ⁻¹ᵁ U.val)
-        (h.preimage_preimage_eq U).le).app_eq_appLE
+    have hsTop := h.isPullback_appTop_restrict U.val (hsec U)
     exact {
       toCommSq := h.restrict U.val
       isPushout_base := hsTop.isPushout_base_of_isAffine

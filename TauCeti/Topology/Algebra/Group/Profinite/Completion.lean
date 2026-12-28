@@ -166,8 +166,8 @@ private def liftToLimit (f : G →* P) :
     have hc : Continuous fun x : ProfiniteGrp.ProfiniteCompletion.completion (GrpCat.of G) ↦
         x.val H :=
       (continuous_coordinateHom G H).congr (coordinateHom_apply G H)
-    exact (continuous_of_discreteTopology (α := G ⧸ H.toSubgroup)
-      (β := (ProfiniteGrp.diagram (ProfiniteGrp.of P)).obj U)
+    exact (continuous_of_discreteTopology (X := G ⧸ H.toSubgroup)
+      (Y := (ProfiniteGrp.diagram (ProfiniteGrp.of P)).obj U)
       (f := QuotientGroup.map H.toSubgroup U.toSubgroup f fun _ h ↦ h)).comp hc
 
 variable {G P} in

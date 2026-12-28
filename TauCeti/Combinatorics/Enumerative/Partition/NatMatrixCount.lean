@@ -84,6 +84,7 @@ theorem natMatrixCount_comm (μ ν : n.Partition) : natMatrixCount μ ν = natMa
 column sums the parts of `ν` exists, since both margins sum to `n`. -/
 theorem natMatrixCount_pos (μ ν : n.Partition) : 0 < natMatrixCount μ ν := by
   rw [natMatrixCount_eq_card, Finset.card_pos, marginMatrices_nonempty_iff,
-    YoungDiagram.sum_fin_rowLen_ofPartition, YoungDiagram.sum_fin_rowLen_ofPartition]
+    YoungDiagram.sum_fin_rowLen_ofPartition le_rfl,
+    YoungDiagram.sum_fin_rowLen_ofPartition le_rfl]
 
 end Nat.Partition

@@ -446,11 +446,12 @@ private theorem ae_inner_iteratedGradient_tangent_eq {a : ℝ}
     inner_sub_left, inner_normalLinearReflection_left_eq_right]
   rw [h2, h3]
 
-/-- **The odd reflection of second-order data.** Let `f`, `G` and `D` vanish off the half-space
-`{x | a < x.fst}` and lie in `Lᵖ`, let `G` be the weak gradient of `f` on the whole space, let
-`x ↦ D x c` be the weak gradient of the component `⟪G, c⟫` on the half-space for every `c`, and
-let `D` be symmetric. Then the odd reflection `x ↦ f x - f (ρ x)` is the value of a function in
-`W^{2,p}(ℝ × E)` whose weak Hessian is `x ↦ D x - R ∘ D (ρ x) ∘ R`. -/
+/-- **The odd reflection of second-order data.** Let `f`, `G` and `x ↦ D x c`, for every `c`,
+lie in `Lᵖ`, let `G` and `D` vanish off the half-space `{x | a < x.fst}`, let `G` be the weak
+gradient of `f` on the whole space, let `x ↦ D x c` be the weak gradient of the component
+`⟪G, c⟫` on the half-space for every `c`, and let `D` be symmetric almost everywhere. Then the odd
+reflection `x ↦ f x - f (ρ x)` is the value of a function in `W^{2,p}(ℝ × E)` whose weak Hessian is
+`x ↦ D x - R ∘ D (ρ x) ∘ R`. -/
 private theorem exists_wkp_two_sub_comp_normalReflection {a : ℝ}
     {f : WithLp 2 (ℝ × E) → ℝ} {G : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E)}
     {D : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)}

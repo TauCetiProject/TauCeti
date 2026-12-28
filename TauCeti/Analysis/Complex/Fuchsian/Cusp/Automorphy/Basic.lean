@@ -693,7 +693,7 @@ theorem eqOn_automorphyDescent_differentialFrame (hs : (s : PSL(2, ℝ)) = D.sca
   have hslash (τ : ℍ) : (differentialFrame D j ∣[(2 * j : ℤ)]
       Matrix.SpecialLinearGroup.mapGL ℝ s⁻¹) (s • τ) = c ^ j * coordinate D τ ^ j := by
     rw [Matrix.SpecialLinearGroup.slash_mapGL_inv_apply_smul, hF, automorphyFrame_def]
-    simp [c, zpow_ne_zero, denom_ne_zero]
+    simp [c, denom_ne_zero]
   have hbdd : IsBoundedAtImInfty
       (differentialFrame D j ∣[(2 * j : ℤ)] Matrix.SpecialLinearGroup.mapGL ℝ s⁻¹) := by
     refine isBoundedAtImInfty_iff.mpr ⟨‖c‖ ^ j, 0, fun τ _ ↦ ?_⟩

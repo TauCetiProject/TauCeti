@@ -59,8 +59,9 @@ namespace, for the configuration at `τ`:
 
 The isomorphisms are stated for the end Hamiltonian `H'` itself, as are the kernel and the right
 inverses along the family; the moving-ends statement takes the end Hamiltonian in any form equal to
-`positiveEndHamiltonian (Pi.single ∞ Hout) ∞`. The target is a symplectic vector space, and the
-input ends are not treated here.
+`positiveEndHamiltonian (Pi.single ∞ Hout) ∞`. The target is a symplectic vector space. The input
+ends are treated in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.Pregluing.InputEnd.DetLine`.
 
 ## References
 

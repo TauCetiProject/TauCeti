@@ -58,13 +58,14 @@ moduli spaces (`TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleto
   the Morse–Smale condition this quotient is a manifold of dimension `ind x - ind y - 1`
   (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isManifold_orbitQuotient`), so the
   unbroken trajectories form a topological manifold modelled on `ℝ^(ind x - ind y - 1)`
-  (`IsMorseSmale.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary`). When
-  `ind x ≤ ind y + 1` nothing is broken and this manifold has dimension zero, so `L(x, y)` is
-  discrete (`IsMorseSmale.discreteTopology_morseBrokenTrajectorySpace`).
+  (`IsMorseSmale.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary`). For any
+  points `x` and `y` with `ind x ≤ ind y + 1` the space `L(x, y)` is finite, hence discrete
+  (`IsMorseSmale.discreteTopology_morseBrokenTrajectorySpace`).
 * **The interior is a level slice.** For a level `c i` of the family strictly between `f y` and
   `f x`, reading an unbroken trajectory on that level is a homeomorphism from the complement of the
   boundary onto the level slice `W^u(x) ∩ W^s(y) ∩ {f = c i}`
-  (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectoryLevelHomeomorph`), the space on which the
+  (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceLevelHomeomorph`, in
+  `TauCeti.Geometry.Manifold.Morse.Stable.Broken.TrajectorySpace`), the space on which the
   trajectories are oriented.
 
 ## Main results
@@ -79,6 +80,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   boundaries.
 * `disjoint_range_morseBrokenTrajectorySpaceComp_image_compl_prod_univ`: a face misses the
   concatenations at a critical point of no larger value whose first factor is unbroken.
+* `IsMorseSmale.dense_compl_morseBrokenTrajectorySpaceBoundary`: the unbroken trajectories are
+  dense in the space of broken trajectories.
 * `IsMorseSmale.morseBrokenTrajectorySpace_eq_closure`: a space of broken trajectories is the
   closure of the unbroken ones.
 * `IsMorseSmale.compactSpace_morseBrokenTrajectorySpace`: the spaces of broken trajectories are
@@ -90,8 +93,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   trajectories form a manifold of dimension `ind x - ind y - 1`.
 * `IsMorseSmale.discreteTopology_morseBrokenTrajectorySpace`: between consecutive indices the
   space of broken trajectories is discrete.
-* `morseBrokenTrajectoryLevelHomeomorph` and `coe_morseBrokenTrajectoryLevelHomeomorph_apply`: the
-  unbroken trajectories, read on a level, are the level slice.
 
 ## References
 
@@ -177,8 +178,7 @@ theorem morseBrokenTrajectorySpaceBoundary_subset_iUnion_range (x y : criticalPo
     exact fun h ↦ (hanti Fin.one_lt_last).ne' (congrArg f h)
   refine mem_iUnion.2 ⟨⟨xs 1, mem_criticalPoints_iff_mfderiv_eq_zero.2 (hxc 1)⟩,
     ⟨⟨w₁, mem_morseBrokenTrajectorySpace.2 ⟨hx1,
-      hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords
-        (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property) (hxc 1) hx1 _ h₁⟩⟩,
+      hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hx1 _ h₁⟩⟩,
       ⟨w₂, mem_morseBrokenTrajectorySpace.2 ⟨hy1, h₂⟩⟩⟩, Subtype.ext ?_⟩
   rw [coe_morseBrokenTrajectorySpaceComp_apply]
   exact hw'
@@ -289,69 +289,29 @@ theorem disjoint_range_morseBrokenTrajectorySpaceComp_image
 
 end Faces
 
-/-! ### The unbroken trajectories as a level slice -/
-
-section LevelSlice
-
-variable (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ}
-
-/-- **The unbroken trajectories are a level slice.** For critical points `x` and `y` and a level
-`c i` of the family strictly between `f y` and `f x`, reading an unbroken trajectory of
-`L(x, y)` on that level is a homeomorphism from the complement of the boundary onto the level slice
-`W^u(x) ∩ W^s(y) ∩ {f = c i}`. -/
-private theorem exists_homeomorph_compl_morseBrokenTrajectorySpaceBoundary
-    {x y : criticalPoints 𝓘(ℝ, E) f} (i : c ⁻¹' Ioo (f y) (f x)) :
-    ∃ Φ : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ ≃ₜ
-        ↥(hX.flow.unstableSet x ∩ hX.flow.stableSet y ∩ {z | f z = c i}),
-      ∀ w, (Φ w : M) = (w.val : c ⁻¹' Ioo (f y) (f x) → M) i := by
-  have hxy' : (x : M) ≠ y := fun h ↦ (i.property.1.trans i.property.2).ne' (congrArg f h)
-  have hx := mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property
-  have hy := mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property
-  obtain ⟨Φ, hΦ⟩ := hX.exists_homeomorph_morseTrajectoryRecords hxy'
-    (c := (c ⁻¹' Ioo (f y) (f x)).domRestrict c) (fun i ↦ i.property) i
-  -- Read in the space of all records, the unbroken trajectories of `L(x, y)` are the records of
-  -- the trajectories from `x` to `y`, which `Φ` reads on the level `c i`.
-  let g : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ → (c ⁻¹' Ioo (f y) (f x) → M) :=
-    fun w ↦ w.val.val
-  have hg : IsEmbedding g := IsEmbedding.subtypeVal.comp IsEmbedding.subtypeVal
-  have hrange : range g =
-      hX.morseTrajectoryRecords x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) := by
-    ext w
-    refine ⟨?_, fun hw ↦ ?_⟩
-    · rintro ⟨w, rfl⟩
-      exact notMem_morseBrokenTrajectorySpaceBoundary.1 w.property
-    · exact ⟨⟨⟨w, mem_morseBrokenTrajectorySpace.2 ⟨hxy',
-        hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hx hy hxy' _ hw⟩⟩,
-        notMem_morseBrokenTrajectorySpaceBoundary.2 hw⟩, rfl⟩
-  exact ⟨(hg.toHomeomorph.trans (Homeomorph.setCongr hrange)).trans Φ, fun w ↦ hΦ _⟩
-
-/-- **The level-slice reading of the unbroken trajectories**: for critical points `x` and `y`
-and a level `c i` of the family strictly between `f y` and `f x`, the homeomorphism from the
-unbroken trajectories of `L(x, y)` onto the level slice `W^u(x) ∩ W^s(y) ∩ {f = c i}` sending a
-trajectory to its point on that level
-(`TauCeti.IsAdaptedPseudoGradient.coe_morseBrokenTrajectoryLevelHomeomorph_apply`). -/
-noncomputable def morseBrokenTrajectoryLevelHomeomorph {x y : criticalPoints 𝓘(ℝ, E) f}
-    (i : c ⁻¹' Ioo (f y) (f x)) :
-    ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ ≃ₜ
-      ↥(hX.flow.unstableSet x ∩ hX.flow.stableSet y ∩ {z | f z = c i}) :=
-  (exists_homeomorph_compl_morseBrokenTrajectorySpaceBoundary hX i).choose
-
-/-- The level-slice reading sends an unbroken trajectory to its point on the level `c i`. -/
-@[simp]
-theorem coe_morseBrokenTrajectoryLevelHomeomorph_apply {x y : criticalPoints 𝓘(ℝ, E) f}
-    (i : c ⁻¹' Ioo (f y) (f x)) (w : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ) :
-    (hX.morseBrokenTrajectoryLevelHomeomorph i w : M) =
-      (w.val : c ⁻¹' Ioo (f y) (f x) → M) i :=
-  (exists_homeomorph_compl_morseBrokenTrajectorySpaceBoundary hX i).choose_spec w
-
-end LevelSlice
-
 /-! ### Compactness, the closed boundary and the open interior -/
 
 namespace IsMorseSmale
 
 variable {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
-  {c : ι → ℝ} (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
+  {c : ι → ℝ}
+
+include h hf in
+/-- **The unbroken trajectories are dense in `L(x, y)`.** Every broken trajectory is a limit of
+unbroken ones by gluing
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseBrokenTrajectoryRecords_subset_closure`). -/
+theorem dense_compl_morseBrokenTrajectorySpaceBoundary (x y : M) :
+    Dense (hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ := by
+  intro b
+  obtain ⟨hxy, hb⟩ := mem_morseBrokenTrajectorySpace.1 b.property
+  rw [closure_subtype]
+  refine closure_mono (fun v hv ↦ ?_)
+    (h.morseBrokenTrajectoryRecords_subset_closure hf hxy (fun i ↦ i.property) hb)
+  exact ⟨⟨v, mem_morseBrokenTrajectorySpace.2 ⟨hxy,
+    hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hxy _ hv⟩⟩,
+    notMem_morseBrokenTrajectorySpaceBoundary.2 hv, rfl⟩
+
+variable (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
 include h hf hc
 
 /-- **A space of broken trajectories is the closure of the unbroken ones.** For distinct points
@@ -434,14 +394,12 @@ theorem exists_isOpenEmbedding_orbitQuotient [Countable ι] {x y : criticalPoint
   have hlt := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hxy' hu
   obtain ⟨i, hi⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range (hlt.1.trans hlt.2) (hdense x y)
   have : Nonempty (c ⁻¹' Ioo (f y) (f x)) := ⟨⟨i, hi⟩⟩
-  obtain ⟨Φ⟩ := hX.exists_homeomorph_morseTrajectoryRecords_orbitQuotient hxy'
+  obtain ⟨Φ⟩ := hX.exists_homeomorph_morseTrajectoryRecords_orbitQuotient
     (c := (c ⁻¹' Ioo (f y) (f x)).domRestrict c) fun i ↦ i.property
-  have hx := mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property
-  have hy := mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property
   let j : Quotient (Flow.connectingOrbitSetoid hX.flow x y) →
       hX.morseBrokenTrajectorySpace c x y := fun q ↦
     ⟨Φ.symm q, mem_morseBrokenTrajectorySpace.2 ⟨hxy',
-      hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hx hy hxy' _
+      hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hxy' _
         (Φ.symm q).property⟩⟩
   have hrange : range j = (hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ := by
     ext w
@@ -498,22 +456,16 @@ theorem nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary [Countabl
         exact ⟨v, hv⟩
     exact ⟨ChartedSpace.empty _ _⟩
 
-/-- **Between consecutive indices the trajectory space is discrete.** For critical points `x` and
-`y` with `ind x ≤ ind y + 1`, no trajectory of `L(x, y)` is broken
-(`IsMorseSmale.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one`), and the unbroken
-trajectories form a manifold of dimension zero. So `L(x, y)` is discrete: in index difference one
-it is the finite set of rigid trajectories. -/
-theorem discreteTopology_morseBrokenTrajectorySpace [Countable ι]
-    {x y : criticalPoints 𝓘(ℝ, E) f}
+omit hc hdense in
+/-- **Between consecutive indices the trajectory space is discrete.** For points `x` and `y` with
+`ind x ≤ ind y + 1`, the trajectory space `L(x, y)` is finite
+(`IsMorseSmale.finite_coe_morseBrokenTrajectorySpace`), hence discrete: between critical points in
+index difference one it is the finite set of records of the rigid trajectories. -/
+theorem discreteTopology_morseBrokenTrajectorySpace {x y : M}
     (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 1) :
     DiscreteTopology (hX.morseBrokenTrajectorySpace c x y) := by
-  obtain ⟨C⟩ := h.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary hf hc hdense
-    (x := x) (y := y) (d := 0) fun _ ↦ by omega
-  have := ChartedSpace.discreteTopology (H := EuclideanSpace ℝ (Fin 0))
-    (M := ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ)
-  exact ((Homeomorph.setCongr (s := (hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ) (t := univ)
-    (by rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf hxy, compl_empty])).trans
-    (Homeomorph.Set.univ _)).discreteTopology
+  have := h.finite_coe_morseBrokenTrajectorySpace (c := c) hf hxy
+  infer_instance
 
 end IsMorseSmale
 

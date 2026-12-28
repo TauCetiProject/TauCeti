@@ -34,8 +34,12 @@ theorem from arrow families to simple graphs.
 
 * `SimpleGraph.Walk.vertices_toArrowWalk` and `TauCeti.ArrowWalk.support_toWalk`: the
   identification preserves vertex sequences.
+* `TauCeti.ArrowWalk.darts_toWalk`: it turns the arrows of a directed walk into the darts of the
+  walk.
 * `SimpleGraph.Walk.isPath_toArrowWalk_iff` and `TauCeti.ArrowWalk.isPath_toWalk_iff`: it preserves
   and reflects paths.
+* `SimpleGraph.Walk.exists_isPath_interior_notMem`: trimming a walk between two vertex sets to a
+  path whose internal vertices avoid both sets and whose support lies in that of the original walk.
 * `SimpleGraph.reachable_iff_nonempty_arrowWalk`: reachability in `G` is reachability along the
   adjacency arrow family.
 * `SimpleGraph.reachable_induce_iff`: two vertices of a vertex set `S` are reachable in the
@@ -161,6 +165,14 @@ theorem support_toWalk (q : ArrowWalk G.AdjHom u v) : q.toWalk.support = q.verti
     rw [toWalk_cons, Walk.support_concat, ih]
     simp [vertices]
 
+/-- The darts of the walk of a directed walk are the arrows of the directed walk, in order. -/
+@[simp]
+theorem darts_toWalk (q : ArrowWalk G.AdjHom u v) :
+    q.toWalk.darts = q.arrows.map fun a ↦ ⟨(a.1, a.2.1), a.2.2.down⟩ := by
+  induction q with
+  | nil => simp
+  | cons q e ih => simp [ih]
+
 @[simp]
 theorem length_toWalk (q : ArrowWalk G.AdjHom u v) : q.toWalk.length = q.length := by
   have h := congrArg List.length q.support_toWalk
@@ -224,6 +236,19 @@ theorem arrowWalkEquiv_symm_apply (q : ArrowWalk G.AdjHom u v) :
 
 theorem toArrowWalk_injective : Function.Injective (toArrowWalk : G.Walk u v → _) :=
   (arrowWalkEquiv G u v).injective
+
+/-- **Trimming a walk between two vertex sets.** A walk from a vertex of `A` to a vertex of `B`
+contains a path from a vertex `a ∈ A` to a vertex `b ∈ B` whose vertices other than `a` and `b`
+lie in neither `A` nor `B`, and whose support is contained in the support of the walk. -/
+theorem exists_isPath_interior_notMem {A B : Set V} {s t : V} (p : G.Walk s t)
+    (hs : s ∈ A) (ht : t ∈ B) :
+    ∃ a ∈ A, ∃ b ∈ B, ∃ q : G.Walk a b, q.IsPath ∧ q.support ⊆ p.support ∧
+      ∀ v ∈ q.support, v ≠ a → v ≠ b → v ∉ A ∧ v ∉ B := by
+  obtain ⟨a, ha, b, hb, q, hq, hsub, -, hint⟩ :=
+    p.toArrowWalk.exists_isPath_interior_notMem hs ht
+  refine ⟨a, ha, b, hb, q.toWalk, ArrowWalk.isPath_toWalk_iff.2 hq, ?_, ?_⟩
+  · simpa only [ArrowWalk.support_toWalk, Walk.vertices_toArrowWalk] using hsub
+  · simpa only [ArrowWalk.support_toWalk] using hint
 
 end Walk
 

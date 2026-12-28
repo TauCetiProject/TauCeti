@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
-public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Chart
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Chart.Basic
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.EulerClass
 public import TauCeti.Topology.VectorBundle.Orientation.SectionIndex.CauchyRiemann
 

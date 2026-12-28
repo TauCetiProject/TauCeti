@@ -38,6 +38,7 @@ recurrence.
 
 * `Nat.Partition.mul_card_restricted_eq_sum`: the divisor-sum recurrence for `p_S`.
 * `Nat.Partition.mul_card_eq_sum_sigma`: the case of all partitions, with `σ = σ₁`.
+* `Nat.Partition.card_two`, `Nat.Partition.card_three`: `p(2) = 2` and `p(3) = 3`, from that case.
 * `Nat.Partition.mul_card_distincts_eq_sum`: the case of partitions into distinct parts.
 * `Nat.Partition.X_mul_derivative_powerSeriesMk_card_restricted`: the formal form
   `X Π_S' = Π_S · ∑ σ_S(k) Xᵏ` over every commutative semiring.
@@ -90,6 +91,23 @@ theorem mul_card_eq_sum_sigma (n : ℕ) :
     simp [restricted]
   simp_rw [h, mul_card_restricted_eq_sum n (fun _ => True), filter_true,
     ArithmeticFunction.sigma_one_apply]
+
+/-- There are two partitions of `2`. -/
+theorem card_two : Fintype.card (Nat.Partition 2) = 2 := by
+  have h := mul_card_eq_sum_sigma 2
+  rw [sum_Icc_succ_top (by norm_num), Icc_self, sum_singleton] at h
+  simp [Fintype.card_unique, ArithmeticFunction.sigma_one_apply,
+    Nat.Prime.sum_divisors Nat.prime_two] at h
+  omega
+
+/-- There are three partitions of `3`. -/
+theorem card_three : Fintype.card (Nat.Partition 3) = 3 := by
+  have h := mul_card_eq_sum_sigma 3
+  rw [sum_Icc_succ_top (by norm_num), sum_Icc_succ_top (by norm_num), Icc_self,
+    sum_singleton] at h
+  simp [Fintype.card_unique, ArithmeticFunction.sigma_one_apply,
+    Nat.Prime.sum_divisors Nat.prime_two, Nat.Prime.sum_divisors Nat.prime_three, card_two] at h
+  omega
 
 /-- **The divisor-sum recurrence for partitions into distinct parts** (DLMF 26.10.6):
 `n Q(n) = ∑_{k=1}^{n} σ_odd(k) Q(n - k)`, where `σ_odd(k)` is the sum of the odd divisors of

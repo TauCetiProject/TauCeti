@@ -130,6 +130,11 @@ theorem continuousRep_apply (hs : finrank ℝ E < 2 * s) (F : realSubmodule E h)
     continuousRep F z = (toZeroAtInfty hs (F : H^{s}(E)) z).re := by
   simp only [continuousRep, hs, ↓reduceDIte, LinearMap.coe_mk, AddHom.coe_mk]
 
+/-- Below the Sobolev threshold, the continuous representative is the junk value `0`. -/
+theorem continuousRep_eq_zero_of_not_lt (hs : ¬finrank ℝ E < 2 * s) (F : realSubmodule E h) :
+    continuousRep F = 0 := by
+  simp [continuousRep, hs]
+
 private theorem continuousRep_spec (hs : finrank ℝ E < 2 * s) (F : realSubmodule E h) :
     Continuous (continuousRep F) ∧
       inclusionLp h (F : H^{s}(E)) =ᵐ[volume] fun z ↦ (continuousRep F z : ℂ) := by
@@ -140,9 +145,14 @@ private theorem continuousRep_spec (hs : finrank ℝ E < 2 * s) (F : realSubmodu
   rw [← hz']
   exact Complex.ext rfl (by simpa using hz)
 
-theorem continuous_continuousRep (hs : finrank ℝ E < 2 * s) (F : realSubmodule E h) :
-    Continuous (continuousRep F) :=
-  (continuousRep_spec hs F).1
+/-- The continuous representative is continuous, for every `s ≥ 0`: below the Sobolev threshold it
+is `0`. -/
+@[fun_prop]
+theorem continuous_continuousRep (F : realSubmodule E h) : Continuous (continuousRep F) := by
+  by_cases hs : finrank ℝ E < 2 * s
+  · exact (continuousRep_spec hs F).1
+  · rw [continuousRep_eq_zero_of_not_lt hs]
+    exact continuous_zero
 
 theorem coeFn_inclusionLp_ae_eq_continuousRep (hs : finrank ℝ E < 2 * s) (F : realSubmodule E h) :
     inclusionLp h (F : H^{s}(E)) =ᵐ[volume] fun z ↦ (continuousRep F z : ℂ) :=
@@ -154,7 +164,7 @@ continuous representative. -/
 theorem toZeroAtInfty_coe_apply_eq_continuousRep (hs : finrank ℝ E < 2 * s)
     (F : realSubmodule E h) (z : E) : toZeroAtInfty hs (F : H^{s}(E)) z = (continuousRep F z : ℂ) :=
   congrFun ((Continuous.ae_eq_iff_eq volume (toZeroAtInfty hs (F : H^{s}(E))).continuous
-    (Complex.continuous_ofReal.comp (continuous_continuousRep hs F))).1
+    (Complex.continuous_ofReal.comp (continuous_continuousRep F))).1
       ((coeFn_inclusionLp_ae_eq_toZeroAtInfty h (F : H^{s}(E))).symm.trans
         (coeFn_inclusionLp_ae_eq_continuousRep hs F))) z
 
@@ -163,7 +173,7 @@ theorem continuousRep_eq_of_ae_eq (hs : finrank ℝ E < 2 * s) {F : realSubmodul
     {f : E → ℝ} (hf : Continuous f)
     (hF : inclusionLp h (F : H^{s}(E)) =ᵐ[volume] fun z ↦ (f z : ℂ)) :
     continuousRep F = f := by
-  refine (Continuous.ae_eq_iff_eq volume (continuous_continuousRep hs F) hf).1 ?_
+  refine (Continuous.ae_eq_iff_eq volume (continuous_continuousRep F) hf).1 ?_
   filter_upwards [(coeFn_inclusionLp_ae_eq_continuousRep hs F).symm.trans hF] with z hz
   exact_mod_cast hz
 
@@ -173,7 +183,7 @@ continuous real function. -/
 theorem exists_continuous_ae_eq_of_mem_realSubmodule (hs : finrank ℝ E < 2 * s)
     (F : realSubmodule E h) :
     ∃ f : E → ℝ, Continuous f ∧ inclusionLp h (F : H^{s}(E)) =ᵐ[volume] fun z ↦ (f z : ℂ) :=
-  ⟨continuousRep F, continuous_continuousRep hs F, coeFn_inclusionLp_ae_eq_continuousRep hs F⟩
+  ⟨continuousRep F, continuous_continuousRep F, coeFn_inclusionLp_ae_eq_continuousRep hs F⟩
 
 /-- Above the Sobolev threshold, a real element of `H^s(E)` is determined by its continuous
 representative. -/
@@ -185,11 +195,15 @@ theorem continuousRep_injective (hs : finrank ℝ E < 2 * s) :
     coeFn_inclusionLp_ae_eq_continuousRep hs G] with z hF hG
   rw [hF, hG, hFG]
 
-/-- The continuous representative lies in the real `H^s` functions. -/
-theorem continuousRep_mem_realSobolevFunctions (hs : finrank ℝ E < 2 * s)
-    (F : realSubmodule E h) : continuousRep F ∈ realSobolevFunctions E s 2 :=
-  mem_realSobolevFunctions_of_ae_eq_ofReal (memSobolev_inclusionLp h (F : H^{s}(E)))
-    (by simpa using coeFn_inclusionLp_ae_eq_continuousRep hs F)
+/-- The continuous representative lies in the real `H^s` functions, for every `s ≥ 0`: below the
+Sobolev threshold it is `0`. -/
+theorem continuousRep_mem_realSobolevFunctions (F : realSubmodule E h) :
+    continuousRep F ∈ realSobolevFunctions E s 2 := by
+  by_cases hs : finrank ℝ E < 2 * s
+  · exact mem_realSobolevFunctions_of_ae_eq_ofReal (memSobolev_inclusionLp h (F : H^{s}(E)))
+      (by simpa using coeFn_inclusionLp_ae_eq_continuousRep hs F)
+  · rw [continuousRep_eq_zero_of_not_lt hs]
+    exact zero_mem _
 
 /-- The element of `H^s(E)` of a real Sobolev function (`ofRealSobolevFunction`) is real. -/
 theorem ofRealSobolevFunction_mem_realSubmodule {f : E → ℝ}
@@ -197,11 +211,15 @@ theorem ofRealSobolevFunction_mem_realSubmodule {f : E → ℝ}
   (mem_realSubmodule_iff h).2 ((coeFn_inclusionLp_ofRealSobolevFunction h hf).mono fun z hz ↦ by
     rw [hz, Complex.ofReal_im])
 
-/-- **Continuous representatives converge uniformly.** Above the Sobolev threshold
-`s > dim E / 2`, if real elements `F` of `H^s(E)` tend to `F₀` in `H^s`, their continuous
-representatives tend uniformly to that of `F₀`. -/
-theorem tendstoUniformly_continuousRep (hs : finrank ℝ E < 2 * s) (F₀ : realSubmodule E h) :
+/-- **Continuous representatives converge uniformly.** If real elements `F` of `H^s(E)` tend to
+`F₀` in `H^s`, their continuous representatives tend uniformly to that of `F₀`. Above the Sobolev
+threshold `s > dim E / 2` this is the Sobolev embedding; below it all of them are `0`. -/
+theorem tendstoUniformly_continuousRep (F₀ : realSubmodule E h) :
     TendstoUniformly (fun F : realSubmodule E h ↦ continuousRep F) (continuousRep F₀) (𝓝 F₀) := by
+  by_cases hs : finrank ℝ E < 2 * s
+  swap
+  · refine Metric.tendstoUniformly_iff.2 fun ε hε ↦ .of_forall fun F z ↦ ?_
+    simpa [continuousRep_eq_zero_of_not_lt hs] using hε
   have hT := ZeroAtInftyContinuousMap.tendsto_iff_tendstoUniformly.1
     (((toZeroAtInfty hs).continuous.comp continuous_subtypeVal).tendsto F₀)
   rw [Metric.tendstoUniformly_iff] at hT ⊢
@@ -213,11 +231,9 @@ theorem tendstoUniformly_continuousRep (hs : finrank ℝ E < 2 * s) (F₀ : real
 /-- Above the threshold `s > n + dim E / 2`, the continuous representative of a real element of
 `H^s(E)` is a `Cⁿ` function. -/
 theorem contDiff_continuousRep {n : ℕ} (hs : finrank ℝ E + 2 * n < 2 * s)
-    (F : realSubmodule E h) : ContDiff ℝ n (continuousRep F) := by
-  have hs' : (finrank ℝ E : ℝ) < 2 * s := by
-    linarith [show (0 : ℝ) ≤ 2 * n by positivity]
-  exact contDiff_of_mem_realSobolevFunctions hs (continuousRep_mem_realSobolevFunctions hs' F)
-    (continuous_continuousRep hs' F)
+    (F : realSubmodule E h) : ContDiff ℝ n (continuousRep F) :=
+  contDiff_of_mem_realSobolevFunctions hs (continuousRep_mem_realSobolevFunctions F)
+    (continuous_continuousRep F)
 
 /-- **The quantitative Sobolev embedding of real elements into `Cᵏ`.** Above the threshold
 `s > k + dim E / 2` there is a constant `C` such that the derivatives of order at most `k` of the
@@ -471,11 +487,14 @@ theorem inclusionLp_realSubmoduleCongr {t : ℝ} (hst : s = t) (ht : 0 ≤ t)
   inclusionLp_inclusion hst.ge ht _
 
 /-- `realSubmoduleCongr` does not change the continuous representative. -/
-theorem continuousRep_realSubmoduleCongr (hs : finrank ℝ E < 2 * s) {t : ℝ} (hst : s = t)
+@[simp]
+theorem continuousRep_realSubmoduleCongr {t : ℝ} (hst : s = t)
     (ht : 0 ≤ t) (F : realSubmodule E h) :
-    continuousRep (realSubmoduleCongr E hst h ht F) = continuousRep F :=
-  continuousRep_eq_of_ae_eq (hst ▸ hs) (continuous_continuousRep hs F) <| by
+    continuousRep (realSubmoduleCongr E hst h ht F) = continuousRep F := by
+  by_cases hs : finrank ℝ E < 2 * s
+  · refine continuousRep_eq_of_ae_eq (hst ▸ hs) (continuous_continuousRep F) ?_
     rw [inclusionLp_realSubmoduleCongr]
     exact coeFn_inclusionLp_ae_eq_continuousRep hs F
+  · rw [continuousRep_eq_zero_of_not_lt (hst ▸ hs), continuousRep_eq_zero_of_not_lt hs]
 
 end BesselPotentialSpace

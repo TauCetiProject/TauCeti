@@ -18,11 +18,13 @@ norm in `ℂ` is the absolute value of the real product.
 
 * `Complex.ofReal_qPochhammer`: the finite product commutes with the coercion from `ℝ` to `ℂ`.
 * `Complex.norm_qPochhammer_ofReal`: the norm of the finite product with real parameters.
+* `Complex.norm_qPochhammer_neg_ofReal`: for real `x, q ≥ 0`,
+  `‖(-x; q)_n‖ = ∏ i < n, (1 + x q ^ i)`.
 -/
 
 public section
 
-open TauCeti
+open Finset TauCeti
 
 namespace Complex
 
@@ -36,5 +38,13 @@ theorem ofReal_qPochhammer (a q : ℝ) (n : ℕ) :
 theorem norm_qPochhammer_ofReal (a q : ℝ) (n : ℕ) :
     ‖qPochhammer (a : ℂ) (q : ℂ) n‖ = |qPochhammer a q n| := by
   rw [← ofReal_qPochhammer, norm_real, Real.norm_eq_abs]
+
+/-- For real `x ≥ 0` and `q ≥ 0`, the norm of `(-x; q)_n` in `ℂ` is
+`∏ i < n, (1 + x * q ^ i)`. -/
+theorem norm_qPochhammer_neg_ofReal {x q : ℝ} (hx : 0 ≤ x) (hq : 0 ≤ q) (n : ℕ) :
+    ‖qPochhammer (-(x : ℂ)) (q : ℂ) n‖ = ∏ i ∈ range n, (1 + x * q ^ i) := by
+  rw [← ofReal_neg, norm_qPochhammer_ofReal, qPochhammer_def]
+  simp only [neg_mul, sub_neg_eq_add]
+  exact abs_of_nonneg (prod_nonneg fun i _ ↦ by positivity)
 
 end Complex

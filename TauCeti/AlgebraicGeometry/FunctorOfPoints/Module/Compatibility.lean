@@ -92,9 +92,8 @@ instance : (moduleCorepresentableEquiv B).IsMonoidal := by
   infer_instance
 
 /-- The inverse of the affine module equivalence preserves the braiding under the adjunction. -/
-instance : (moduleCorepresentableEquiv B).inverse.Braided where
-  toMonoidal := inferInstance
-  braided := (moduleCorepresentableEquiv B).toAdjunction.rightAdjointLaxBraided.braided
+instance : (moduleCorepresentableEquiv B).inverse.Braided :=
+  (moduleCorepresentableEquiv B).inverseBraided
 
 variable {B} {A : CommAlgCat.{u} R} (x : (yoneda.obj (op B)).obj (op (op A)))
 

@@ -24,7 +24,12 @@ restricting to a predicate and pushing forward along the inclusion keeps the par
 on the predicate (`Finsupp.mapDomain_subtypeDomain_eq_filter`); for the complement of a pair
 `{x, y}` this subtracts the components at `x` and `y`
 (`Finsupp.mapDomain_subtypeDomain_compl_pair`); a function is the push-forward of its restriction
-to a set exactly when it is supported there (`Finsupp.mapDomain_subtypeDomain_eq_self_iff`). The
+to a set exactly when it is supported there (`Finsupp.mapDomain_subtypeDomain_eq_self_iff`).
+Restricting the push-forward from a set `s` to a set disjoint from `s` gives zero
+(`Finsupp.subtypeDomain_mapDomain_of_disjoint`), and a function vanishing on a set `t` is the sum
+of the push-forwards of its restrictions to `(s ∪ t)ᶜ` and to `s`
+(`Finsupp.mapDomain_subtypeDomain_compl_union_add_mapDomain_subtypeDomain`). The
+push-forward along a constant map is a `Finsupp.single` (`Finsupp.mapDomain_const`). The
 weight of the push-forward along `f` is the weight for the pulled-back weights
 (`Finsupp.weight_mapDomain`), and pushing forward does not increase a sum with a subadditive
 summand (`Finsupp.sum_mapDomain_index_le`). For a function `α` on a finite type, a sum of an
@@ -115,6 +120,15 @@ theorem weight_mapDomain {σ τ M R : Type*} [Semiring R] [AddCommMonoid M] [Mod
     weight w (u.mapDomain f) = weight (w ∘ f) u := by
   simp [weight, linearCombination_mapDomain]
 
+/-- The push-forward of `x` along a constant map is concentrated at its value `b`, where it is the
+sum of the values of `x`. -/
+theorem mapDomain_const {α β M : Type*} [AddCommMonoid M] (b : β) (x : α →₀ M) :
+    mapDomain (fun _ ↦ b) x = single b (x.sum fun _ r ↦ r) := by
+  induction x using induction_linear with
+  | zero => simp
+  | add x y hx hy => rw [mapDomain_add, hx, hy, sum_add_index' (by simp) (by simp), single_add]
+  | single a m => simp
+
 /-- Restricting to a predicate `p` the push-forward of a function on `Subtype p` along the
 inclusion recovers the function. -/
 @[simp]
@@ -122,6 +136,15 @@ theorem subtypeDomain_mapDomain_subtype {α M : Type*} [AddCommMonoid M] {p : α
     (f : Subtype p →₀ M) : (f.mapDomain Subtype.val).subtypeDomain p = f := by
   ext a
   rw [subtypeDomain_apply, mapDomain_apply_of_injective Subtype.val_injective]
+
+/-- Pushing forward a finitely supported function on a set `s` along the inclusion and restricting
+to a set `t` disjoint from `s` gives zero. -/
+theorem subtypeDomain_mapDomain_of_disjoint {α M : Type*} [AddCommMonoid M] {s t : Set α}
+    (hst : Disjoint s t) (f : s →₀ M) : (f.mapDomain Subtype.val).subtypeDomain (· ∈ t) = 0 := by
+  ext ⟨a, ha⟩
+  rw [subtypeDomain_apply, mapDomain_of_notMem_range _ _ (by
+    rintro ⟨b, rfl⟩
+    exact Set.disjoint_left.1 hst b.property ha), zero_apply]
 
 /-- Restricting a finitely supported function to a predicate `p` and pushing it forward along the
 inclusion keeps the part of the function on `p`. -/
@@ -176,6 +199,22 @@ theorem mapDomain_subtypeDomain_compl_pair {α M : Type*} [AddCommGroup M] {x y 
       simp [single_eq_of_ne hxy]
     · obtain rfl : i = y := by simpa [hix] using hi
       simp [single_eq_of_ne hix]
+
+/-- A finitely supported function vanishing on a set `t` is the sum of the push-forwards along the
+inclusions of its restrictions to the complement of `s ∪ t` and to `s`. -/
+theorem mapDomain_subtypeDomain_compl_union_add_mapDomain_subtypeDomain {α M : Type*}
+    [AddCommMonoid M] {s t : Set α} {f : α →₀ M} (hf : f.subtypeDomain (· ∈ t) = 0) :
+    (f.subtypeDomain (· ∈ (s ∪ t)ᶜ)).mapDomain Subtype.val +
+      (f.subtypeDomain (· ∈ s)).mapDomain Subtype.val = f := by
+  classical
+  ext i
+  rw [add_apply, mapDomain_subtypeDomain_eq_filter, mapDomain_subtypeDomain_eq_filter]
+  by_cases his : i ∈ s
+  · simp [his]
+  by_cases hit : i ∈ t
+  · have hfi : f i = 0 := by simpa using congr($hf ⟨i, hit⟩)
+    simp [his, hit, hfi]
+  · simp [his, hit]
 
 /-- Restricting `single a m` to a predicate `p` which holds at `a` gives `single ⟨a, ha⟩ m`. -/
 @[simp]

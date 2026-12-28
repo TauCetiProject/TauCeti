@@ -299,6 +299,21 @@ theorem imageIdealSheaf_eq_top_iff
     rw [← IdealSheafData.sections_eq_ideal, ← SetLike.mem_coe, ← IdealSheafData.range_sheafι_app]
     exact (ConcreteCategory.bijective_of_isIso (ι.app U)).2 s
 
+/-- A nonzero map of quasi-coherent modules to the structure sheaf over a field is epi. -/
+theorem epi_to_unit_of_ne_zero_of_isField {R : CommRingCat.{u}} (hR : IsField R)
+    {M : (Spec R).Modules} [M.IsQuasicoherent]
+    (a : M ⟶ (show (Spec R).Modules from SheafOfModules.unit (Spec R).ringCatSheaf))
+    (ha : a ≠ 0) : Epi a := by
+  let e := (Scheme.ΓSpecIso R).commRingCatIsoToRingEquiv
+  let E : (Spec R).IdealSheafData ≃o Ideal R :=
+    (Scheme.IdealSheafData.equivOfIsAffine (X := Spec R)).toOrderIso.trans e.symm.idealComapOrderIso
+  apply a.imageIdealSheaf_eq_top_iff.mp
+  apply E.injective
+  rw [E.map_top]
+  have := (Ring.isField_iff_isSimpleOrder_ideal (R := R)).mp hR
+  exact (IsSimpleOrder.eq_bot_or_eq_top (E a.imageIdealSheaf)).resolve_left fun h ↦
+    ha (a.imageIdealSheaf_eq_bot_iff.mp (E.injective (h.trans E.map_bot.symm)))
+
 /-- Two monomorphisms into the structure sheaf have the same image ideal exactly when they differ
 by an isomorphism of their sources. -/
 -- The `show` ascriptions select morphisms in `X.Modules`, so the maps compose with `e.hom`

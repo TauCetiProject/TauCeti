@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Relative
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Zero
 public import Mathlib.AlgebraicTopology.SingularHomology.HomologyZero
 import Mathlib.Topology.Homotopy.Contractible
+import TauCeti.AlgebraicTopology.Singular.Reduced
 import TauCeti.CategoryTheory.Linear.Int
 
 /-!
@@ -60,7 +61,8 @@ the case where its `Ext¹`-term vanishes.
   map, and `TopPair.singularKronecker_bijective` is its bijectivity for an injective coefficient
   object. `TopPair.singularKronecker_singularCohomologyChainCoefficientMap` and
   `TopPair.singularKronecker_coefficient_naturality` are its naturality in the chain coefficients
-  and in the cochain values.
+  and in the cochain values, and `TopPair.singularKronecker_eqToHom` its independence of the
+  presentation of the `k`-linear structure.
 
 ## References
 
@@ -242,10 +244,7 @@ induces one on `H₀`, where both augmentations are isomorphisms. -/
 theorem isIso_singularCohomologyMap_zero_of_pathConnectedSpace {X Y : TopCat.{w}}
     [PathConnectedSpace X] [PathConnectedSpace Y] (f : X ⟶ Y) (k : Type*) [Ring k] [Linear k C] :
     IsIso (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) f 0) :=
-  have e : ((singularHomologyFunctor C 0).obj R).map f ≫ Y.singularHomology₀ε R =
-      X.singularHomology₀ε R :=
-    SSet.homologyMap_homology₀ε R (toSSet.map f)
-  have : IsIso (((singularHomologyFunctor C 0).obj R).map f) := IsIso.of_isIso_fac_right e
+  have := TauCeti.isIso_singularHomologyMap_zero_of_pathConnectedSpace R f
   isIso_singularCohomologyMap_zero_of_isIso_singularHomologyFunctor_map f k
 
 /-- **A map out of a path-connected space induces a surjection on `H⁰`**, for every coefficient
@@ -306,6 +305,19 @@ lemma singularKronecker_naturality {P P' : TopPair.{w}} (f : P ⟶ P') (k : Type
     P.singularKronecker k n (TopPair.singularCohomologyMap f n α) =
       P.singularHomologyMap f R n ≫ P'.singularKronecker k n α :=
   TauCeti.ChainComplex.kronecker_naturality (singularChainComplexMap f R) n α
+
+variable (R M) in
+/-- The Kronecker map of relative singular cohomology does not depend on how the `k`-linear
+structure of `C` is presented: it commutes with the identification `eqToHom` of the two cohomology
+modules along an equality `L₁ = L₂` of `k`-linear structures. This is the relative form of
+`TopCat.singularKronecker_eqToHom`. -/
+lemma singularKronecker_eqToHom {k : Type*} [Ring k] (L₁ L₂ : Linear k C) (h : L₁ = L₂)
+    (P : TopPair.{w}) (n : ℕ) (a : @TopPair.singularCohomology _ _ _ _ P R k _ L₁ M n) :
+    @TopPair.singularKronecker _ _ _ _ R M P k _ L₂ n (eqToHom (congrArg (fun L : Linear k C ↦
+        @TopPair.singularCohomology _ _ _ _ P R k _ L M n) h) a) =
+      @TopPair.singularKronecker _ _ _ _ R M P k _ L₁ n a := by
+  subst h
+  simp
 
 /-- **The universal coefficient theorem for injective coefficients, relative form**: for an
 injective object `M`, the Kronecker map `Hⁿ(X, A; R, M) →ₗ[k] (Hₙ(X, A; R) ⟶ M)` of relative

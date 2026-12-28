@@ -22,7 +22,10 @@ for every local coefficient system `L` on the ambient space of `P'`, with arbitr
 over an arbitrary ring, `f` induces a quasi-isomorphism from the relative twisted chains of `P`
 with coefficients in the pullback of `L` to those of `P'` with coefficients in `L`
 (`TopPair.quasiIso_twistedChainComplexMap_of_open_cover`), hence isomorphisms on relative twisted
-homology in every degree (`TopPair.isIso_twistedHomologyMap_of_open_cover`).
+homology in every degree (`TopPair.isIso_twistedHomologyMap_of_open_cover`). In particular this
+holds when `f` is an open embedding on ambient spaces and the subspace of `P'` is open and covers
+the complement of the image of `f` (`TopPair.quasiIso_twistedChainComplexMap_of_isOpenEmbedding`,
+`TopPair.isIso_twistedHomologyMap_of_isOpenEmbedding`).
 
 As for constant coefficients (`TauCeti.AlgebraicTopology.Singular.Excision`), this specializes to
 the inclusion of pairs `(A, A ∩ B) ⟶ (X, B)` when the interiors of `A` and `B` cover `X`
@@ -214,6 +217,38 @@ theorem isIso_twistedHomologyMap_of_open_cover (n : ℕ) : IsIso (twistedHomolog
   infer_instance
 
 end OpenCover
+
+section OpenEmbedding
+
+variable {P Q : TopPair.{v}} (f : P ⟶ Q) (L : LocalCoefficientSystem.{u, v, max v w} R Q.fst)
+
+/-- **Excision along an open embedding with local coefficients**, on chains. Let `f : P ⟶ Q` be a
+map of pairs which is an open embedding on ambient spaces, with image `A`, and whose subspace is
+the full preimage of the subspace of `Q`. If the subspace `B` of `Q` is open and `A ∪ B` is the
+ambient space of `Q`, then `f` induces a quasi-isomorphism of relative twisted chain complexes:
+`A` and `B` are an open cover as in `TopPair.quasiIso_twistedChainComplexMap_of_open_cover`. -/
+theorem quasiIso_twistedChainComplexMap_of_isOpenEmbedding (hf : IsOpenEmbedding (Hom.fst f))
+    (hsnd : ∀ x, Hom.fst f x ∈ Set.range Q.map → x ∈ Set.range P.map)
+    (hB : IsOpen (Set.range Q.map))
+    (hcov : Set.range (Hom.fst f) ∪ Set.range Q.map = Set.univ) :
+    QuasiIso (twistedChainComplexMap f L) :=
+  quasiIso_twistedChainComplexMap_of_open_cover f L hf.isEmbedding hsnd
+    (fun b ↦ cond b (Set.range (Hom.fst f)) (Set.range Q.map))
+    (Bool.forall_bool.2 ⟨hB, hf.isOpen_range⟩) (Set.union_eq_iUnion.symm.trans hcov)
+    (Bool.forall_bool.2 ⟨Or.inl subset_rfl, Or.inr subset_rfl⟩)
+
+/-- **Excision along an open embedding with local coefficients.** Under the hypotheses of
+`TopPair.quasiIso_twistedChainComplexMap_of_isOpenEmbedding`, `f` induces isomorphisms on relative
+twisted homology in every degree. -/
+theorem isIso_twistedHomologyMap_of_isOpenEmbedding (hf : IsOpenEmbedding (Hom.fst f))
+    (hsnd : ∀ x, Hom.fst f x ∈ Set.range Q.map → x ∈ Set.range P.map)
+    (hB : IsOpen (Set.range Q.map))
+    (hcov : Set.range (Hom.fst f) ∪ Set.range Q.map = Set.univ) (n : ℕ) :
+    IsIso (twistedHomologyMap f L n) := by
+  have := quasiIso_twistedChainComplexMap_of_isOpenEmbedding f L hf hsnd hB hcov
+  infer_instance
+
+end OpenEmbedding
 
 section Subsets
 

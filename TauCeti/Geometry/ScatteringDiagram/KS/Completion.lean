@@ -62,7 +62,8 @@ structure CompletedDiagram where
     ⦃x' y' : WallComplement (fun P : (complex (k + 1)).walls => (P : Set V))⦄
     (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y'),
     p.vertices.map WallComplement.val = q.vertices.map WallComplement.val →
-      ((level (k + 1)).truncate (Nat.le_succ k)).pathProduct q = (level k).pathProduct p
+      ((level (k + 1)).truncate (Nat.le_succ k)).toFiniteWallDiagram.pathProduct q =
+        (level k).toFiniteWallDiagram.pathProduct p
 
 namespace CompletedDiagram
 
@@ -125,8 +126,8 @@ open CommonWallComplement
 
 private theorem truncationMap_pathProduct_project (p : Quiver.Path x y) {k l : ℕ} (hkl : k ≤ l) :
     BCHGroup.truncationMap d ℒ hkl
-      ((D.level l).pathProduct ((projectPrefunctor l).mapPath p)) =
-        (D.level k).pathProduct ((projectPrefunctor k).mapPath p) := by
+      ((D.level l).toFiniteWallDiagram.pathProduct ((projectPrefunctor l).mapPath p)) =
+        (D.level k).toFiniteWallDiagram.pathProduct ((projectPrefunctor k).mapPath p) := by
   induction l, hkl using Nat.le_induction with
   | base => simp
   | succ l hkl ih =>
@@ -137,7 +138,7 @@ private theorem truncationMap_pathProduct_project (p : Quiver.Path x y) {k l : �
 
 /-- The complete path product in the inverse limit of the truncated BCH groups. -/
 def pathProduct (p : Quiver.Path x y) : d.completedBCHGroup ℒ :=
-  ⟨fun k => (D.level k).pathProduct ((projectPrefunctor k).mapPath p),
+  ⟨fun k => (D.level k).toFiniteWallDiagram.pathProduct ((projectPrefunctor k).mapPath p),
     (mem_completedGroup_iff _ _).mpr fun k l hkl => by
       rw [PositiveDegrees.bchTower_map]
       exact D.truncationMap_pathProduct_project p hkl⟩
@@ -146,7 +147,7 @@ def pathProduct (p : Quiver.Path x y) : d.completedBCHGroup ℒ :=
 @[simp]
 theorem projection_pathProduct (k : ℕ) (p : Quiver.Path x y) :
     CompletedGroup.projection k (D.pathProduct p) =
-      (D.level k).pathProduct ((projectPrefunctor k).mapPath p) := by
+      (D.level k).toFiniteWallDiagram.pathProduct ((projectPrefunctor k).mapPath p) := by
   rw [CompletedGroup.projection_apply]
   rfl
 
@@ -156,7 +157,8 @@ private theorem projection_pathProduct_of_mapPath_eq (k : ℕ) (p : Quiver.Path 
     CompletedGroup.projection k (D.pathProduct p) =
       FreeGroup.lift (D.level k).label (q.crossingWord fun P => s.normal ((D.level k).degree P)) :=
   (D.projection_pathProduct k p).trans <|
-    (congrArg (D.level k).pathProduct he).trans ((D.level k).pathProduct_def q)
+    (congrArg (D.level k).toFiniteWallDiagram.pathProduct he).trans
+      ((D.level k).pathProduct_toFiniteWallDiagram q)
 
 -- After projection, the tower operations reduce to those of the corresponding BCH group.
 
@@ -165,7 +167,8 @@ private theorem projection_pathProduct_of_mapPath_eq (k : ℕ) (p : Quiver.Path 
 theorem pathProduct_nil : D.pathProduct (Quiver.Path.nil : Quiver.Path x x) = 1 := by
   apply CompletedGroup.ext
   intro k
-  simp only [projection_pathProduct, Prefunctor.mapPath_nil, KSComplex.pathProduct_nil, map_one]
+  simp only [projection_pathProduct, Prefunctor.mapPath_nil,
+    FiniteWallDiagram.pathProduct_nil, map_one]
   rfl
 
 /-- Concatenation places the later path's product on the left. -/
@@ -174,7 +177,8 @@ theorem pathProduct_comp (p : Quiver.Path x y) (q : Quiver.Path y z) :
     D.pathProduct (p.comp q) = D.pathProduct q * D.pathProduct p := by
   apply CompletedGroup.ext
   intro k
-  simp only [projection_pathProduct, Prefunctor.mapPath_comp, KSComplex.pathProduct_comp, map_mul]
+  simp only [projection_pathProduct, Prefunctor.mapPath_comp,
+    FiniteWallDiagram.pathProduct_comp, map_mul]
   rfl
 
 /-- Reversal inverts the complete path product. -/
@@ -183,23 +187,27 @@ theorem pathProduct_reverse (p : Quiver.Path x y) :
     D.pathProduct p.reverse = (D.pathProduct p)⁻¹ := by
   apply CompletedGroup.ext
   intro k
-  simp only [projection_pathProduct, Prefunctor.mapPath_reverse, KSComplex.pathProduct_reverse,
+  simp only [projection_pathProduct, Prefunctor.mapPath_reverse,
+    FiniteWallDiagram.pathProduct_reverse,
     map_inv]
   rfl
 
 /-- A completed diagram is consistent if it is consistent at every cutoff. -/
-def IsConsistent : Prop := ∀ k, (D.level k).IsConsistent
+def IsConsistent : Prop := ∀ k, (D.level k).toFiniteWallDiagram.IsConsistent
 
 /-- Consistency can be checked on the finite complexes independently. -/
-theorem isConsistent_iff : D.IsConsistent ↔ ∀ k, (D.level k).IsConsistent := Iff.rfl
+theorem isConsistent_iff :
+    D.IsConsistent ↔ ∀ k, (D.level k).toFiniteWallDiagram.IsConsistent := Iff.rfl
 
 /-- Two completed diagrams are equivalent if their finite complexes are equivalent at every
 cutoff. -/
-def Equivalent (E : CompletedDiagram s d ℒ) : Prop := ∀ k, (D.level k).Equivalent (E.level k)
+def Equivalent (E : CompletedDiagram s d ℒ) : Prop :=
+  ∀ k, (D.level k).toFiniteWallDiagram.Equivalent (E.level k).toFiniteWallDiagram
 
 /-- Equivalence can be checked on the finite complexes independently. -/
 theorem equivalent_iff {E : CompletedDiagram s d ℒ} :
-    D.Equivalent E ↔ ∀ k, (D.level k).Equivalent (E.level k) := Iff.rfl
+    D.Equivalent E ↔
+      ∀ k, (D.level k).toFiniteWallDiagram.Equivalent (E.level k).toFiniteWallDiagram := Iff.rfl
 
 /-- A completed diagram is equivalent to itself. -/
 @[refl]
@@ -250,7 +258,8 @@ theorem IsConsistent.pathProduct_eq_transport (p : Quiver.Path x y) :
 admissible at order `k`. -/
 theorem IsConsistent.projection_transport (k : ℕ)
     (p : AdmissiblePLPath (x.project k) (y.project k)) :
-    CompletedGroup.projection k (hD.transport x y) = (D.level k).pathProduct p := by
+    CompletedGroup.projection k (hD.transport x y) =
+      (D.level k).toFiniteWallDiagram.pathProduct p := by
   obtain ⟨q, _⟩ := D.exists_path_length_eq_two x y
   rw [← hD.pathProduct_eq_transport q, projection_pathProduct]
   exact ((isConsistent_iff D).mp hD k).pathProduct_eq _ p
@@ -313,8 +322,10 @@ theorem exists_translate_projection_pathProduct_eq (E : CompletedDiagram s d ℒ
       ‖w‖ < ε ∧
       p'.vertices.map CommonWallComplement.val = (p.vertices.map WallComplement.val).map (· + w) ∧
       q'.vertices.map CommonWallComplement.val = p'.vertices.map CommonWallComplement.val ∧
-      CompletedGroup.projection k (D.pathProduct p') = (D.level k).pathProduct p ∧
-      CompletedGroup.projection k (E.pathProduct q') = (E.level k).pathProduct q := by
+      CompletedGroup.projection k (D.pathProduct p') =
+        (D.level k).toFiniteWallDiagram.pathProduct p ∧
+      CompletedGroup.projection k (E.pathProduct q') =
+        (E.level k).toFiniteWallDiagram.pathProduct q := by
   -- The two Boolean indices select the left and right order-k paths in the sum family.
   let a : Bool → ℕ ⊕ ℕ := fun b => cond b (.inr k) (.inl k)
   let x₀ : ∀ b,
@@ -343,11 +354,11 @@ theorem exists_translate_projection_pathProduct_eq (E : CompletedDiagram s d ℒ
     ?_, ?_⟩
   · refine (D.projection_pathProduct_of_mapPath_eq k p'
       (mapPath_projectPrefunctor_reindexPrefunctor Sum.inl k r)).trans ?_
-    rw [KSComplex.pathProduct_def]
+    rw [KSComplex.pathProduct_toFiniteWallDiagram]
     exact congrArg (FreeGroup.lift (D.level k).label) (hcw false)
   · refine (E.projection_pathProduct_of_mapPath_eq k q'
       (mapPath_projectPrefunctor_reindexPrefunctor Sum.inr k r)).trans ?_
-    rw [KSComplex.pathProduct_def]
+    rw [KSComplex.pathProduct_toFiniteWallDiagram]
     exact congrArg (FreeGroup.lift (E.level k).label) (hcw true)
 
 omit hD in
@@ -359,7 +370,7 @@ theorem Equivalent.of_pathProduct_eq {E : CompletedDiagram s d ℒ}
         D.pathProduct p = E.pathProduct q) :
     D.Equivalent E := by
   intro k
-  refine KSComplex.Equivalent.of_pathProduct_eq fun x y x' y' p q hpq => ?_
+  refine (FiniteWallDiagram.equivalent_iff _ _).mpr fun x y x' y' p q hpq => ?_
   obtain ⟨_, _, _, _, _, p', q', -, -, hq'p', hp', hq'⟩ :=
     D.exists_translate_projection_pathProduct_eq E k one_pos p q hpq
   rw [← hp', ← hq', h p' q' hq'p'.symm]

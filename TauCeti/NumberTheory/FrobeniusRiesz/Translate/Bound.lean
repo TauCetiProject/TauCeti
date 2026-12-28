@@ -192,7 +192,7 @@ private theorem exists_top_characters [Finite G] (f : (ZMod N)ˣ →* G) (hf : F
     obtain ⟨t, ht⟩ := hdetect g
     obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.mp (mem_filter.mp hχ).2
     have ht₁ := (hL _ (hKI hχ) t).symm.trans (DFunLike.congr_fun he _)
-    exact Units.ext (by simpa only [zpow_apply, ht, one_apply, Units.val_one] using ht₁)
+    exact Units.ext (by simpa only [pow_apply, ht, one_apply, Units.val_one] using ht₁)
   · intro he
     apply MonoidHom.ext
     intro y

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Between
+public import Mathlib.Analysis.Convex.Hull
 
 /-!
 # Segments in affine spaces
@@ -33,6 +34,16 @@ found for the two directions (`TauCeti.exists_strongDual_neg_pos_ne_zero`).
 -/
 
 public section
+
+namespace TauCeti
+
+/-- The convex hull of a pair of vertices written as a tuple is their segment. -/
+theorem convexHull_range_pair (R : Type*) [Semiring R] [PartialOrder R] [IsOrderedRing R]
+    {V : Type*} [AddCommMonoid V] [Module R V] (x y : V) :
+    convexHull R (Set.range ![x, y]) = segment R x y := by
+  rw [Matrix.range_cons_cons_empty, convexHull_pair]
+
+end TauCeti
 
 variable {R V P : Type*} [Ring R] [PartialOrder R] [ZeroLEOneClass R]
   [AddCommGroup V] [Module R V] [AddTorsor V P]

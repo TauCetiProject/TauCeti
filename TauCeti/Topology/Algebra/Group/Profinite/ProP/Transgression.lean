@@ -84,7 +84,7 @@ theorem explicitRes1_eq_zero_of_le_proPFrattini {N : Subgroup G}
   refine AddMonoidHom.ext fun x ↦ ?_
   induction x using QuotientAddGroup.induction_on with
   | _ c =>
-    rw [explicitRes1_mk, AddMonoidHom.zero_apply, H1pi_eq_zero_iff]
+    rw [explicitRes1_mk, zero_apply, H1pi_eq_zero_iff]
     convert zero_mem (B1 N M) using 1
     funext n
     simpa only [cocyclesMap1_apply, ContinuousMonoidHom.subgroupSubtype_apply,

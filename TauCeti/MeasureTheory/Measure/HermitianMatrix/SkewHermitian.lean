@@ -36,6 +36,8 @@ compact-dual normalisation of the Cayley measure (`Matrix.unitaryGroupOf.cayleyM
   `TauCeti.skewHermitianLebesgue p` are Lebesgue integrals over the entries `S_ab` (`a < b`) in
   `ℂ` and the numbers `Im S_aa` in `ℝ`, with
   `S = TauCeti.skewAdjointOfStrictUpper (S_ab) + diag(i Im S_aa)`.
+* `Matrix.map_reindexSkewAdjoint_refl`, `Matrix.map_reindexSkewAdjoint_map_reindexSkewAdjoint`:
+  reindexing measures on skew-Hermitian matrices along the identity, and along a composite.
 -/
 
 public section
@@ -157,3 +159,26 @@ theorem lintegral_skewHermitianLebesgue_eq_lintegral_upper
   · simp [hEq, h, h.not_gt, h.ne', Complex.ext_iff]
 
 end TauCeti
+
+namespace Matrix
+
+variable {n m p : Type*}
+
+/-- A measure on skew-Hermitian matrices is unchanged by reindexing along the identity. -/
+theorem map_reindexSkewAdjoint_refl (μ : Measure (skewAdjoint.submodule ℝ (Matrix n n ℂ))) :
+    μ.map (reindexSkewAdjoint ℝ (Equiv.refl n)) = μ := by
+  rw [reindexSkewAdjoint_refl]
+  exact Measure.map_id
+
+/-- Reindexing a measure on skew-Hermitian matrices along `e` and then along `e'` is reindexing it
+along `e.trans e'`. -/
+@[simp]
+theorem map_reindexSkewAdjoint_map_reindexSkewAdjoint [Finite n] [Finite m] [Finite p]
+    (μ : Measure (skewAdjoint.submodule ℝ (Matrix n n ℂ))) (e : n ≃ m) (e' : m ≃ p) :
+    (μ.map (reindexSkewAdjoint ℝ e)).map (reindexSkewAdjoint ℝ e') =
+      μ.map (reindexSkewAdjoint ℝ (e.trans e')) := by
+  rw [Measure.map_map (continuous_reindexSkewAdjoint (R := ℝ) (α := ℂ) e').measurable
+    (continuous_reindexSkewAdjoint (R := ℝ) (α := ℂ) e).measurable, ← reindexSkewAdjoint_trans]
+  rfl
+
+end Matrix

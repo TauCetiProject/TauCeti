@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.ImplicitAtlas.Boundary.Basic
 public import TauCeti.Topology.ImplicitAtlas.Prod
-import TauCeti.Geometry.Manifold.Boundary.Corner
+import TauCeti.Geometry.Manifold.Boundary.Corner.Basic
 
 /-!
 # Products of implicit atlases with boundary

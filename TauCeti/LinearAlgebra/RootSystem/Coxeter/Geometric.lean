@@ -84,7 +84,7 @@ theorem Matrix.IsGeneralizedCartan.posDef_symmetrization_iff_posDef_geometricGra
   -- Cast only finite principal submatrices so the index type may be infinite.
   rw [Matrix.posDef_iff_submatrix_finset, Matrix.posDef_iff_submatrix_finset]
   refine forall_congr' fun s ↦ ?_
-  rw [← TauCeti.Matrix.posDef_map_ratCast_iff (K := ℝ)]
+  rw [← Matrix.posDef_map_ratCast_iff (K := ℝ)]
   refine Matrix.posDef_iff_of_apply_eq_mul_mul_conj
     (d := fun i : s ↦ √(d i : ℝ)) (by norm_num : (0 : ℝ) < 2)
     (fun i ↦ (Real.sqrt_pos.mpr (hpos i)).ne') ?_

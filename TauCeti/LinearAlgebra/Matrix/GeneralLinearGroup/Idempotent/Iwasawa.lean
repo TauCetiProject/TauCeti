@@ -159,7 +159,7 @@ theorem exists_mem_mul_range_radicalHom_semiconjBy (hO : O.IsValuationPair)
     simp only [e₁, rank_mul_eq_left_of_isUnit_det _ _ (isUnits_det_units a₁),
       rank_mul_eq_right_of_isUnit_det _ _ (isUnits_det_units a₁⁻¹)]
   obtain ⟨σ, hσ⟩ := exists_permutationGL_inv_mul_diagonal_indicator_mul (k := F) (s := s) (T := T)
-    (by simpa [q, p, rank_diagonal, Set.indicator_apply, Nat.card_eq_fintype_card] using h_rank)
+    (by simpa [q, p, rank_diagonal_indicator_one, Nat.card_eq_fintype_card] using h_rank)
   set P : GL n F := permutationGL σ
   -- `hσ` restated with the local names `q` and `p` of the two coordinate projectors.
   have hPq : ((P⁻¹ : GL n F) : Matrix n n F) * q * P = p := hσ

@@ -160,8 +160,8 @@ theorem exists_mem_submonoid_tateFunctor_map_eq_zsmul_add_nsmul {c : C}
   refine MonoidHom.ext fun q ↦ ?_
   have hq := congrArg (fun g : Multiplicative ℚ →* (ι.obj d)ˣ ↦ g q) hτ_pow.symm
   have hεq := congrArg (fun g : Multiplicative ℚ →* (ι.obj d)ˣ ↦ g q) (hε_nat f)
-  simp only [MonoidHom.comp_apply, MonoidHom.mul_apply, MonoidHom.inv_apply,
-    MonoidHom.zpow_apply, MonoidHom.pow_apply, _root_.map_mul, _root_.map_inv, _root_.map_zpow,
+  simp only [MonoidHom.comp_apply, mul_apply, inv_apply,
+    pow_apply, pow_apply, _root_.map_mul, _root_.map_inv, _root_.map_zpow,
     toMul_ofMul] at hq hεq ⊢
   rwa [hεq, mul_inv_eq_iff_eq_mul, mul_comm] at hq
 

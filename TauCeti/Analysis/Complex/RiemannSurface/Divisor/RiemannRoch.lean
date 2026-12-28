@@ -192,7 +192,7 @@ meromorphic function which is not constant: by Riemann–Roch the divisor `(g_an
 independent global sections. -/
 theorem exists_meromorphicFunction_notMem_range_algebraMap :
     ∃ f : MeromorphicFunction X, f ∉ Set.range (algebraMap ℂ (MeromorphicFunction X)) := by
-  obtain ⟨x⟩ := ConnectedSpace.toNonempty (α := X)
+  obtain ⟨x⟩ := ConnectedSpace.toNonempty (X := X)
   have hdeg : WeilDivisor.degree ((analyticGenus X + 1) • WeilDivisor.ofPoint x) =
       analyticGenus X + 1 := by
     simp [map_nsmul, WeilDivisor.degree_ofPoint]
@@ -207,7 +207,7 @@ theorem exists_meromorphicFunction_notMem_range_algebraMap :
 holomorphic map to `ℙ¹` of degree at most `g_an + 1`. -/
 theorem exists_finiteHolomorphicMap_degree_le_analyticGenus_add_one :
     ∃ F : FiniteHolomorphicMap X (OnePoint ℂ), degree F ≤ analyticGenus X + 1 := by
-  obtain ⟨x⟩ := ConnectedSpace.toNonempty (α := X)
+  obtain ⟨x⟩ := ConnectedSpace.toNonempty (X := X)
   have hdeg : WeilDivisor.degree ((analyticGenus X + 1) • WeilDivisor.ofPoint x) =
       analyticGenus X + 1 := by
     simp [map_nsmul, WeilDivisor.degree_ofPoint]

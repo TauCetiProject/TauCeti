@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.RingTheory.Henselian.Teichmuller.Basic
 public import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -60,6 +61,9 @@ reduction has open kernel (`TauCeti.continuous_principalUnitCharacter`,
 
 * `TauCeti.unitsMap_residue_comp_teichmullerCharacter`: the lift reduces to `ψ`.
 * `TauCeti.eq_teichmullerCharacter_iff`: it is the unique lift with values in `μ_{q-1}(R)`.
+* `TauCeti.det_comp_eq_teichmullerCharacter_iff`: the determinant of a lift `Γ →* GL_n(R)` of a
+  residual representation is the Teichmüller lift of the residual determinant exactly when its
+  values are `(q - 1)`-st roots of unity.
 * `TauCeti.ker_teichmullerCharacter`, `TauCeti.orderOf_teichmullerCharacter_apply`,
   `TauCeti.orderOf_teichmullerCharacter`: same kernel and same order as `ψ`.
 * `TauCeti.continuous_teichmullerCharacter`: continuity for `ψ` with open kernel.
@@ -105,7 +109,7 @@ theorem residue_teichmullerCharacter_apply (ψ : Γ →* (ResidueField R)ˣ) (g 
   residue_teichmuller R (ψ g)
 
 /-- The Teichmüller lift of `ψ` reduces to `ψ`, as characters. -/
-@[simp]
+@[simp high]
 theorem unitsMap_residue_comp_teichmullerCharacter (ψ : Γ →* (ResidueField R)ˣ) :
     (Units.map (residue R : R →* ResidueField R)).comp (teichmullerCharacter R ψ) = ψ :=
   MonoidHom.ext fun g ↦ unitsMap_residue_teichmuller R (ψ g)
@@ -127,6 +131,22 @@ theorem eq_teichmullerCharacter_iff {ψ : Γ →* (ResidueField R)ˣ} {χ : Γ �
       unitsMap_residue_comp_teichmullerCharacter ψ⟩
   · refine ((teichmuller_eq_iff R).2 ⟨hpow g, ?_⟩).symm
     simp [← hres]
+
+open Matrix in
+/-- **The determinant of a lift is the Teichmüller lift.** Let `ρ : Γ →* GL_n(R)` be a lift of
+`ρbar : Γ →* GL_n(k)` through an identification `e` of the residue field of `R` with `k`. Then
+`det ρ` is the Teichmüller lift of the residual determinant `det ρbar`, read in the residue field of
+`R` through `e`, exactly when the determinant values of `ρ` are `(|k| - 1)`-st roots of unity. -/
+theorem det_comp_eq_teichmullerCharacter_iff {k : Type*} [Field k] {e : ResidueField R ≃+* k}
+    {n : Type*} [Fintype n] [DecidableEq n] {ρ : Γ →* GL n R} {ρbar : Γ →* GL n k}
+    (hmap : (GeneralLinearGroup.map ((e : ResidueField R →+* k).comp (residue R))).comp ρ =
+      ρbar) :
+    GeneralLinearGroup.det.comp ρ = teichmullerCharacter R
+        ((Units.map (e.symm : k →* ResidueField R)).comp (GeneralLinearGroup.det.comp ρbar)) ↔
+      ∀ g, GeneralLinearGroup.det (ρ g) ^ (Nat.card k - 1) = 1 := by
+  rw [eq_teichmullerCharacter_iff, Nat.card_congr e.toEquiv]
+  exact and_iff_left <| MonoidHom.ext fun g ↦ Units.ext <| by
+    simp [← hmap, GeneralLinearGroup.map_det]
 
 variable (R) in
 /-- The Teichmüller lift of the trivial character is trivial. -/
@@ -235,7 +255,7 @@ theorem orderOf_teichmullerCharacter_of_surjective {ψ : Γ →* (ResidueField R
   · exact MonoidHom.ext fun h ↦ by simp [pow_card_eq_one']
   · rw [← orderOf_eq_card_of_forall_mem_zpowers hx]
     refine orderOf_dvd_of_pow_eq_one ?_
-    rw [← MonoidHom.pow_apply, pow_orderOf_eq_one, MonoidHom.one_apply]
+    exact DFunLike.congr_fun (pow_orderOf_eq_one ψ) g
 
 /-! ### The principal-unit part of a character -/
 
@@ -251,7 +271,7 @@ def principalUnitCharacter (χ : Γ →* Rˣ) : Γ →* Rˣ :=
 theorem principalUnitCharacter_apply (χ : Γ →* Rˣ) (g : Γ) :
     principalUnitCharacter R χ g =
       (teichmuller R (Units.map (residue R : R →* ResidueField R) (χ g)))⁻¹ * χ g := by
-  rw [principalUnitCharacter, MonoidHom.mul_apply, MonoidHom.inv_apply, teichmullerCharacter_apply,
+  rw [principalUnitCharacter, mul_apply, inv_apply, teichmullerCharacter_apply,
     MonoidHom.comp_apply]
 
 /-- **The Teichmüller decomposition of a character**: `χ = ω(χ₀) · ⟨χ⟩`. -/
@@ -264,7 +284,7 @@ theorem teichmullerCharacter_mul_principalUnitCharacter (χ : Γ →* Rˣ) :
   simp
 
 /-- The principal-unit part of a character reduces to the trivial character. -/
-@[simp]
+@[simp high]
 theorem unitsMap_residue_comp_principalUnitCharacter (χ : Γ →* Rˣ) :
     (Units.map (residue R : R →* ResidueField R)).comp (principalUnitCharacter R χ) = 1 := by
   rw [principalUnitCharacter, MonoidHom.comp_mul, MonoidHom.comp_inv,
@@ -275,7 +295,7 @@ theorem unitsMap_residue_comp_principalUnitCharacter (χ : Γ →* Rˣ) :
 theorem residue_principalUnitCharacter_apply (χ : Γ →* Rˣ) (g : Γ) :
     residue R (principalUnitCharacter R χ g : R) = 1 := by
   have h := DFunLike.congr_fun (unitsMap_residue_comp_principalUnitCharacter χ) g
-  rw [MonoidHom.comp_apply, MonoidHom.one_apply] at h
+  rw [MonoidHom.comp_apply, one_apply] at h
   simpa only [Units.coe_map, Units.val_one, MonoidHom.coe_ofClass] using congrArg Units.val h
 
 /-- The principal-unit part of a character takes values in the principal unit group `1 + 𝔪`. -/
@@ -289,14 +309,14 @@ variable (R Γ) in
 @[simp]
 theorem principalUnitCharacter_one : principalUnitCharacter R (1 : Γ →* Rˣ) = 1 := by
   ext g
-  simp only [principalUnitCharacter_apply, MonoidHom.one_apply, map_one, inv_one, mul_one]
+  simp only [principalUnitCharacter_apply, one_apply, map_one, inv_one, mul_one]
 
 /-- The principal-unit part is multiplicative in the character. -/
 @[simp]
 theorem principalUnitCharacter_mul (χ φ : Γ →* Rˣ) :
     principalUnitCharacter R (χ * φ) = principalUnitCharacter R χ * principalUnitCharacter R φ := by
   ext g
-  simp only [principalUnitCharacter_apply, MonoidHom.mul_apply, map_mul, mul_inv,
+  simp only [principalUnitCharacter_apply, mul_apply, map_mul, mul_inv,
     mul_mul_mul_comm]
 
 /-- The principal-unit part of the inverse character is the inverse of the principal-unit part. -/
@@ -304,7 +324,7 @@ theorem principalUnitCharacter_mul (χ φ : Γ →* Rˣ) :
 theorem principalUnitCharacter_inv (χ : Γ →* Rˣ) :
     principalUnitCharacter R χ⁻¹ = (principalUnitCharacter R χ)⁻¹ := by
   ext g
-  simp only [principalUnitCharacter_apply, MonoidHom.inv_apply, map_inv, mul_inv]
+  simp only [principalUnitCharacter_apply, inv_apply, map_inv, mul_inv]
 
 variable (R Γ) in
 /-- The principal-unit part as a homomorphism of character groups. -/
@@ -361,7 +381,7 @@ theorem continuous_principalUnitCharacter {G : Type*} [Group G] [TopologicalSpac
     (hres : IsOpen (((Units.map (residue R : R →* ResidueField R)).comp χ).ker : Set G)) :
     Continuous (principalUnitCharacter R χ) := by
   refine ((continuous_teichmullerCharacter hres).inv.mul hχ).congr fun g ↦ ?_
-  rw [principalUnitCharacter, MonoidHom.mul_apply, MonoidHom.inv_apply, Pi.mul_apply,
+  rw [principalUnitCharacter, mul_apply, inv_apply, Pi.mul_apply,
     Pi.inv_apply]
 
 variable (R) in

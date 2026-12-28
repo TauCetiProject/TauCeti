@@ -99,7 +99,9 @@ notation class `Laplacian`, so that this file stays purely algebraic.
   `MvPolynomial.finrank_harmonicSubmodule_eq_choose_sub`: the dimension of `H_d`, in terms of
   multichoose numbers and binomial coefficients `C(m + d, d) - C(m + d - 2, d - 2)`.
 * `MvPolynomial.finrank_harmonicSubmodule_mul`: the factorial formula for the dimension of
-  `H_d` in at least three variables, after clearing denominators.
+  `H_d` in at least three variables, after clearing denominators;
+  `MvPolynomial.finrank_harmonicSubmodule_mul_of_ne_zero`: the same formula in at least two
+  variables, for `d ≠ 0`.
 * `MvPolynomial.finrank_harmonicSubmodule_succ`: the branching of dimensions
   `dim H_l(m + 1) = ∑_{k ≤ l} dim H_k(m)` for `m ≥ 1` variables.
 * `MvPolynomial.X_add_C_mul_X_pow_mem_harmonicSubmodule`: if `a ^ 2 = -1`, then
@@ -888,6 +890,21 @@ theorem finrank_harmonicSubmodule_of_card_eq_two (hσ : Fintype.card σ = 2) {d 
   obtain ⟨e, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hd
   rw [finrank_harmonicSubmodule_succ_eq_multichoose_add hσ, Nat.multichoose_one,
     Nat.multichoose_one]
+
+omit [Nonempty σ] in
+open scoped Nat in
+/-- In `n ≥ 2` variables over a field of characteristic zero and for `l ≠ 0`, the dimension of
+`harmonicSubmodule σ K l` is `(2 l + n - 2) (l + n - 3)! / ((n - 2)! l!)`, stated after clearing
+denominators in `ℕ`. For `n ≥ 3` the formula also holds for `l = 0`
+(`MvPolynomial.finrank_harmonicSubmodule_mul`); for `n = 2` it does not. -/
+theorem finrank_harmonicSubmodule_mul_of_ne_zero {l : ℕ} (hn : 2 ≤ Fintype.card σ) (hl : l ≠ 0) :
+    Module.finrank K (harmonicSubmodule σ K l) * ((Fintype.card σ - 2)! * l !) =
+      (2 * l + Fintype.card σ - 2) * (l + Fintype.card σ - 3)! := by
+  rcases hn.eq_or_lt with h | h
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hl
+    rw [finrank_harmonicSubmodule_of_card_eq_two h.symm hl, ← h]
+    simp [Nat.factorial_succ, mul_assoc]
+  · exact finrank_harmonicSubmodule_mul h l
 
 omit [CharZero K] [Nonempty σ] in
 /-- In at least two variables over a field, there are nonzero harmonic homogeneous polynomials

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation.Basic
 public import TauCeti.Analysis.Calculus.CoordinateDeriv
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import TauCeti.Algebra.BigOperators.Finset.ProductWeight
 
 /-!
 # Mixed derivatives of multilinear lattice interpolation
@@ -60,9 +61,7 @@ private theorem mixedWeight_empty (h : ℝ) (k : Fin n → ℤ) (s : Finset (Fin
     mixedWeight h k ∅ s = fun x ↦ interpWeight (fun i ↦ x i / h - k i) s := by
   ext x
   simp only [mixedWeight, Finset.prod_empty, Finset.compl_empty, one_mul]
-  rw [interpWeight_def, Finset.prod_ite]
-  simp only [Finset.filter_mem_eq_inter, Finset.univ_inter,
-    ← Finset.sdiff_eq_filter, ← Finset.compl_eq_univ_sdiff]
+  rw [interpWeight_def, Finset.prod_mul_prod_compl_eq_prod_ite]
 
 private theorem interpCellPolynomial_eq_sum_mixedWeight (h : ℝ)
     (v : (Fin n → ℤ) → E) (k : Fin n → ℤ) :
@@ -215,5 +214,25 @@ theorem coordinateDeriv_interp (h : ℝ) (v : (Fin n → ℤ) → E) (k : Fin n 
   intro s _
   rw [coordinateDeriv_mixedWeight_smul h k ∅ s α hα (by simp), Finset.union_empty]
   rfl
+
+/-- Every iterated coordinate derivative of the interpolant is smooth away from the
+coordinate grid hyperplanes, including derivatives with repeated coordinates. -/
+theorem contDiffAt_coordinateDeriv_interp {h : ℝ} (v : (Fin n → ℤ) → E)
+    (α : List (Fin n)) {x : EuclideanSpace ℝ (Fin n)}
+    (hx : ∀ i, x i / h ∉ range (Int.cast : ℤ → ℝ)) :
+    ContDiffAt ℝ ∞ (coordinateDeriv α (interp h v)) x := by
+  rw [coordinateDeriv_eq_iteratedFDerivAlong]
+  exact (contDiffAt_interp v hx).iteratedFDerivAlong _ (by simp)
+
+/-- On open lattice cells, mixed derivatives in distinct coordinates depend only on
+the set of coordinates, not on their ordering. -/
+theorem coordinateDeriv_interp_eq_of_toFinset_eq (h : ℝ) (v : (Fin n → ℤ) → E)
+    {α β : List (Fin n)} (hα : α.Nodup) (hβ : β.Nodup) (hαβ : α.toFinset = β.toFinset)
+    {x : EuclideanSpace ℝ (Fin n)} (hx : ∀ i, x i / h ∉ range (Int.cast : ℤ → ℝ)) :
+    coordinateDeriv α (interp h v) x = coordinateDeriv β (interp h v) x := by
+  rw [coordinateDeriv_eq_iteratedFDerivAlong, coordinateDeriv_eq_iteratedFDerivAlong]
+  have hperm := (List.perm_of_nodup_nodup_toFinset_eq hα hβ hαβ).map
+    (fun j ↦ EuclideanSpace.single j (1 : ℝ))
+  exact hperm.iteratedFDerivAlong_eq_of_contDiffAt (contDiffAt_interp v hx) (by simp)
 
 end TauCeti.SymmetricHyperbolic.LatticeGrid

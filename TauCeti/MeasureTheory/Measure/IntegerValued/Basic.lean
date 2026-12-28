@@ -260,7 +260,7 @@ theorem isIntegerValued_of_Iic {α : Type*} [TopologicalSpace α] [MeasurableSpa
       exact ⟨n, hxa⟩
     · intro n
       apply isIntegerValued_of_isPiSystem (μ := μ.restrict (Set.Iic (f n)))
-        (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Iic (α := α))) isPiSystem_Iic
+        (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Iic (X := α))) isPiSystem_Iic
       · rintro _ ⟨a, rfl⟩
         simpa [Measure.restrict_apply measurableSet_Iic, Set.Iic_inter_Iic] using hμ (min a (f n))
       · simpa [Measure.restrict_apply_univ] using hμ (f n)

@@ -512,7 +512,7 @@ theorem isDistinguished_isUnit_of_norm_coeff_lt {c : σ → ℝ} [∀ i, Fact (0
   have h0 : constantCoeff (↑(PowerSeries.coeff s G) : MvPowerSeries σ K) ≠ 0 :=
     norm_ne_zero_iff.1 (left_ne_zero_of_mul hNs.ne')
   have hGs : ‖PowerSeries.coeff s G‖ = N :=
-    norm_eq_norm_constantCoeff_of_norm_coeff_mul_prod_le fun t ht ↦ (hs t ht).le
+    norm_eq_norm_constantCoeff_of_forall_le fun t ht ↦ (hs t ht).le
   have hGm (m : ℕ) (hm' : m ≠ s) : ‖PowerSeries.coeff m G‖ * r ^ m < N * r ^ s := by
     rcases lt_or_ge 0 (r ^ m) with hrm | hrm
     · rw [← lt_div_iff₀ hrm, MvPowerSeries.norm_lt_iff]

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.AbsoluteValue.RamificationComparison
 public import TauCeti.Analysis.AbsoluteValue.ValuationSubring
 public import TauCeti.RingTheory.Invariant.Profinite.ValuationSubring
 
+import Mathlib.Analysis.Normed.Unbundled.IsPowMulTrivial
 import TauCeti.Topology.Algebra.MulAction.Discrete
 
 /-!
@@ -33,7 +34,7 @@ ring the conditions on `w` translate into conditions modulo `Q`:
 
 For a compact totally disconnected group `G` acting continuously on `L` with the discrete topology,
 with `B^G = R` and `w ≤ 1` on `R` (hence on `B`, which is integral over `R`, by
-`AbsoluteValue.apply_le_one_of_isIntegral`), this gives:
+`IsNonarchimedean.apply_le_one_of_isIntegral`), this gives:
 
 * an element of the stabilizer of `A_w` acting on `A_w` by `x ↦ x ^ #(R ⧸ Q ∩ R)` modulo `w < 1`
   exists when `R ⧸ Q ∩ R` is finite;
@@ -143,7 +144,7 @@ theorem exists_mem_stabilizer_forall_apply_smul_sub_pow_lt_one (hw : IsNonarchim
       (fun _ _ ↦ algebraMap.smul' ..)
     (Algebra.IsInvariant.isIntegral_of_profinite (A := R) (B := B) (G := G))
   have hB (b : B) : w (algebraMap B L b) ≤ 1 :=
-    w.apply_le_one_of_isIntegral hw hR ((hint.isIntegral b).algebraMap)
+    hw.apply_le_one_of_isIntegral hR ((hint.isIntegral b).algebraMap)
   simpa only [← forall_mem_valuationSubring_smul_sub_pow_mem_nonunits_iff hw] using
     (isCenteredAt_valuationSubring hw hB hQ).exists_mem_stabilizer_forall_smul_sub_pow_mem_nonunits
       (G := G) (R := R)

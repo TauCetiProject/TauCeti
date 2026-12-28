@@ -94,7 +94,7 @@ theorem weight_eq_of_schurMatrix_diagonal_mulVec_eq_smul [IsAddTorsionFree R]
     {T : BoundedSSYT N μ} (hT : ζ T ≠ 0) (a : Fin N) :
     BoundedSSYT.weight T a = w a := by
   classical
-  refine Finset.eq_of_prod_pow_mul_eq hT (fun x ↦ ?_) a
+  refine Finset.eq_of_prod_pow_mul_eq hT (fun x ↦ ?_) (Finset.mem_univ a)
   simpa only [schurMatrix_diagonal, mulVec_diagonal, Pi.smul_apply, smul_eq_mul] using
     congrFun (hζ x) T
 
@@ -130,7 +130,8 @@ theorem weight_add_eq_of_mulMatrix_mulVec_ne_zero [IsAddTorsionFree R]
     BoundedSSYT.weight T a + BoundedSSYT.weight T' a = w a := by
   classical
   refine Finset.eq_of_prod_pow_mul_eq
-    (u := fun b ↦ BoundedSSYT.weight T b + BoundedSSYT.weight T' b) hT (fun x ↦ ?_) a
+    (u := fun b ↦ BoundedSSYT.weight T b + BoundedSSYT.weight T' b) hT (fun x ↦ ?_)
+    (Finset.mem_univ a)
   have hcomm : ((schurMatrix μ (diagonal x) ⊗ₖ schurMatrix μ' (diagonal x)) *ᵥ
       (mulMatrix R N h *ᵥ ζ)) (T, T') =
       (mulMatrix R N h *ᵥ (schurMatrix ν (diagonal x) *ᵥ ζ)) (T, T') := by

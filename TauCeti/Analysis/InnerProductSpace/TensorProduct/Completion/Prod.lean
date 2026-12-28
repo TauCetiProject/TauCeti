@@ -24,7 +24,10 @@ arranges them as
 
 a linear isometric equivalence (`TensorProduct.evenOddIsometryCompletion`) sending
 `(x₀, x₁) ⊗ (y₀, y₁)` to `((x₀ ⊗ y₀, x₁ ⊗ y₁), (x₁ ⊗ y₀, x₀ ⊗ y₁))`
-(`TensorProduct.evenOddIsometryCompletion_coe_tmul`).
+(`TensorProduct.evenOddIsometryCompletion_coe_tmul`). Already on the algebraic tensor product, the
+square of the norm of a finite sum `∑ₐ (x₀ₐ, x₁ₐ) ⊗ (y₀ₐ, y₁ₐ)` is the sum of the squares of the
+norms of its four components `∑ₐ x₀ₐ ⊗ y₀ₐ`, `∑ₐ x₁ₐ ⊗ y₁ₐ`, `∑ₐ x₁ₐ ⊗ y₀ₐ` and `∑ₐ x₀ₐ ⊗ y₁ₐ`
+(`TensorProduct.norm_sum_toLp_tmul_toLp_sq`).
 
 The arrangement is the one of the grading. Grade `V₀ ⊕ V₁` and `W₀ ⊕ W₁` by `Γ = 1 ⊕ -1` and
 `Γ' = 1 ⊕ -1`. The total grading `Γ ⊗ Γ'` acts by `1` on `V₀ ⊗̂ W₀` and `V₁ ⊗̂ W₁` and by `-1` on
@@ -49,6 +52,7 @@ product operator.
 * `TensorProduct.evenOddIsometryCompletion_coe_tmul`: its values on pure tensors, and
   `TensorProduct.evenOddIsometryCompletion_symm_toLp_toLp_coe_tmul_zero` and its three siblings:
   the values of its inverse on pure tensors in each of the four summands.
+* `TensorProduct.norm_sum_toLp_tmul_toLp_sq`: the norm of a sum of tensor products of pairs.
 * `TensorProduct.evenOddIsometryCompletion_mapLCompletion_withLpProdMap`: tensor products of block
   diagonal operators become block diagonal.
 * `TensorProduct.evenOddIsometryCompletion_mapLCompletion_withLpProdMap_id_neg`: the total grading
@@ -125,6 +129,18 @@ private theorem norm_evenOddLinearEquiv (u : WithLp 2 (V₀ × V₁) ⊗[𝕜] W
     ‖evenOddLinearEquiv 𝕜 V₀ V₁ W₀ W₁ u‖ = ‖u‖ :=
   ((evenOddLinearEquiv 𝕜 V₀ V₁ W₀ W₁).isometryOfInner inner_evenOddLinearEquiv).norm_map u
 
+/-- **The norm of a sum of tensor products of pairs.** In `(V₀ ⊕ V₁) ⊗ (W₀ ⊕ W₁)`, the square of the
+norm of `∑ₐ (x₀ₐ, x₁ₐ) ⊗ (y₀ₐ, y₁ₐ)` is the sum of the squares of the norms of its four components
+`∑ₐ x₀ₐ ⊗ y₀ₐ`, `∑ₐ x₁ₐ ⊗ y₁ₐ`, `∑ₐ x₁ₐ ⊗ y₀ₐ` and `∑ₐ x₀ₐ ⊗ y₁ₐ`. -/
+theorem norm_sum_toLp_tmul_toLp_sq {α : Type*} (s : Finset α) (x₀ : α → V₀) (x₁ : α → V₁)
+    (y₀ : α → W₀) (y₁ : α → W₁) :
+    ‖∑ a ∈ s, WithLp.toLp 2 (x₀ a, x₁ a) ⊗ₜ[𝕜] WithLp.toLp 2 (y₀ a, y₁ a)‖ ^ 2 =
+      ‖∑ a ∈ s, x₀ a ⊗ₜ[𝕜] y₀ a‖ ^ 2 + ‖∑ a ∈ s, x₁ a ⊗ₜ[𝕜] y₁ a‖ ^ 2 +
+        (‖∑ a ∈ s, x₁ a ⊗ₜ[𝕜] y₀ a‖ ^ 2 + ‖∑ a ∈ s, x₀ a ⊗ₜ[𝕜] y₁ a‖ ^ 2) := by
+  rw [← norm_evenOddLinearEquiv, map_sum]
+  simp only [evenOddLinearEquiv_tmul, WithLp.toLp_fst, WithLp.toLp_snd, ← WithLp.toLp_sum,
+    WithLp.prod_norm_sq_eq_of_L2, Prod.fst_sum, Prod.snd_sum]
+
 variable (𝕜 V₀ V₁ W₀ W₁) in
 /-- The inclusion of the algebraic even and odd parts in the completed ones. -/
 private def evenOddInclusion :
@@ -138,10 +154,10 @@ private def evenOddInclusion :
 
 private theorem denseRange_evenOddInclusion : DenseRange (evenOddInclusion 𝕜 V₀ V₁ W₀ W₁) := by
   have h := DenseRange.withLpMap_prodMap (p := 2)
-    ((Completion.denseRange_coe (α := V₀ ⊗[𝕜] W₀)).withLpMap_prodMap (p := 2)
-      (Completion.denseRange_coe (α := V₁ ⊗[𝕜] W₁)))
-    ((Completion.denseRange_coe (α := V₁ ⊗[𝕜] W₀)).withLpMap_prodMap (p := 2)
-      (Completion.denseRange_coe (α := V₀ ⊗[𝕜] W₁)))
+    ((Completion.denseRange_coe (X := V₀ ⊗[𝕜] W₀)).withLpMap_prodMap (p := 2)
+      (Completion.denseRange_coe (X := V₁ ⊗[𝕜] W₁)))
+    ((Completion.denseRange_coe (X := V₁ ⊗[𝕜] W₀)).withLpMap_prodMap (p := 2)
+      (Completion.denseRange_coe (X := V₀ ⊗[𝕜] W₁)))
   convert h using 1
   funext x
   simp [evenOddInclusion, LinearIsometry.withLpProdMap_apply, WithLp.map, Prod.ext_iff]

@@ -16,7 +16,9 @@ import TauCeti.Analysis.Complex.SlitPlane
 /-!
 # Joint holomorphy of Carlson's first integral
 
-Carlson's `R_F` is jointly analytic when its three nodes lie in the complex slit plane.
+Carlson's `R_F` is jointly analytic when its three nodes lie in the complex slit plane, both as a
+function on `Fin 3 → ℂ` (`Complex.analyticAt_carlsonRF`) and as a function of
+`(x, y, z) : ℂ × ℂ × ℂ` on the product of three slit planes (`Complex.analyticOnNhd_carlsonRF`).
 Consequently, analytic node functions may be substituted simultaneously. This allows the
 identity principle to be applied to transformations whose three output nodes vary together,
 such as Carlson duplication. For differentiable nodes, `y ↦ R_F(f y, g y, h y)` has the
@@ -130,6 +132,15 @@ theorem AnalyticAt.carlsonRF {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ
     · exact hfp
     · exact hgp
     · exact hhp)).comp (f := fun q => ![f q, g q, h q]) ha
+
+/-- Carlson's first symmetric integral is jointly analytic on the product of three slit planes,
+as a function of `(x, y, z) : ℂ × ℂ × ℂ`. In particular it is jointly holomorphic there
+(`AnalyticOnNhd.differentiableOn`). -/
+theorem Complex.analyticOnNhd_carlsonRF :
+    AnalyticOnNhd ℂ (fun w : ℂ × ℂ × ℂ => Complex.carlsonRF w.1 w.2.1 w.2.2)
+      (Complex.slitPlane ×ˢ Complex.slitPlane ×ˢ Complex.slitPlane) := fun _ hw =>
+  analyticAt_fst.carlsonRF (analyticAt_fst.comp analyticAt_snd)
+    (analyticAt_snd.comp analyticAt_snd) hw.1 hw.2.1 hw.2.2
 
 /-- **Chain rule for Carlson's first integral.** If three functions have derivatives `f'`, `g'`,
 `h'` at `x` and take values in the slit plane there, then `y ↦ R_F(f y, g y, h y)` has

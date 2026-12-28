@@ -31,6 +31,8 @@ a separate compatible inverse-limit argument.
   `Sylow` subgroup of that quotient.
 * `IsProPSylow.map_continuousMulEquiv`, `IsProPSylow.map_conj`: the predicate is preserved by
   isomorphisms of topological groups, in particular by conjugation.
+* `ContinuousMulEquiv.map_sInf_isProPSylow`: continuous isomorphisms preserve the intersection
+  of all Sylow pro-`p` subgroups.
 * `isProPSylow_of_not_dvd_index`: a closed pro-`p` subgroup of index prime to `p` is Sylow.
 * `IsProP.isProPSylow_top`: a pro-`p` group is its own Sylow pro-`p` subgroup.
 * `IsProPSylow.not_dvd_index_of_le`: an open subgroup containing a Sylow pro-`p` subgroup of a
@@ -146,6 +148,22 @@ theorem map_conj [SeparatelyContinuousMul G] (hP : IsProPSylow p P) (g : G) :
         rw [inv_inv]; exact (MulAut.conj_symm_apply g x).symm }
 
 end IsProPSylow
+
+/-- A continuous group isomorphism preserves the intersection of all Sylow pro-`p`
+subgroups, including when the family is empty. -/
+@[simp]
+theorem _root_.ContinuousMulEquiv.map_sInf_isProPSylow {H : Type v} [Group H] [TopologicalSpace H]
+    (e : G ≃ₜ* H) (p : ℕ) :
+    (sInf {P : Subgroup G | IsProPSylow p P}).map (e : G ≃* H) =
+      sInf {P : Subgroup H | IsProPSylow p P} := by
+  ext x
+  rw [← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_map_equiv, Subgroup.mem_sInf, Subgroup.mem_sInf]
+  constructor
+  · intro hx P hP
+    have h := hx _ (IsProPSylow.map_continuousMulEquiv hP e.symm)
+    exact (Subgroup.mem_map_iff_mem e.symm.injective).mp h
+  · intro hx P hP
+    exact Subgroup.mem_map_equiv.mp (hx _ (IsProPSylow.map_continuousMulEquiv hP e))
 
 /-- A pro-`p` topological group is its own Sylow pro-`p` subgroup: the top subgroup is closed,
 is pro-`p`, and its image in every quotient by an open normal subgroup is everything, hence of

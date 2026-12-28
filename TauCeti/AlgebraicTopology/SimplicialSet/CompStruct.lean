@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Vertex
+import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 /-!
 # Edges and composition triangles: functoriality, vertices, extensionality and restriction
@@ -27,6 +29,9 @@ formed componentwise.
   `g` has the same `1`-simplex as its image under `h`.
 * `SSet.Edge.exists_map_edge_eq_of_isPullback`: in a pullback square, an edge of one side and an
   edge of the other with the same image in the base lift to an edge of the pullback.
+* `SSet.Edge.exists_map_eq_of_isPullback`: the version with both endpoints given.
+* `SSet.Edge.exists_map_eq_of_forall_app_eq`: a `1`-simplex is an edge between given vertices if its
+  images under maps that are jointly injective on vertices are.
 * `SSet.Edge.CompStruct.map_const_zero_simplex`: the vertex `0` of a composition triangle from
   `x₀` is `x₀`.
 * `SSet.Edge.CompStruct.map_const_one_simplex`: the vertex `1` is `x₁`.
@@ -89,6 +94,29 @@ lemma exists_map_edge_eq_of_isPullback {X X' S S' : SSet.{u}} {t : X' ⟶ X} {p'
     rw [← yonedaEquiv_comp, sq.lift_fst, Equiv.apply_symm_apply]
   · simp only [Edge.map_edge, Edge.mk_edge]
     rw [← yonedaEquiv_comp, sq.lift_snd, Equiv.apply_symm_apply]
+
+/-- If the maps `b i` are jointly injective on vertices, then a `1`-simplex whose images are given
+edges between the images of `x` and `y` is an edge from `x` to `y`. -/
+lemma exists_map_eq_of_forall_app_eq {ι : Type*} {B : SSet.{u}} {B' : ι → SSet.{u}}
+    {b : ∀ i, B ⟶ B' i}
+    (hb : ∀ v v' : B _⦋0⦌, (∀ i, (b i).app _ v = (b i).app _ v') → v = v') {x y : B _⦋0⦌}
+    (e : ∀ i, Edge ((b i).app _ x) ((b i).app _ y))
+    (h : ∃ s : B _⦋1⦌, ∀ i, (b i).app _ s = (e i).edge) :
+    ∃ e' : Edge x y, ∀ i, e'.map (b i) = e i := by
+  obtain ⟨s, hs⟩ := h
+  exact ⟨.mk s (hb _ _ fun i ↦ by rw [δ_naturality_apply, hs, (e i).src_eq])
+    (hb _ _ fun i ↦ by rw [δ_naturality_apply, hs, (e i).tgt_eq]), fun i ↦ Edge.ext (hs i)⟩
+
+/-- Edges of a pullback between given vertices are given by pairs of edges with the same image. -/
+lemma exists_map_eq_of_isPullback {B B₁ B₂ B₀ : SSet.{u}} {b₁ : B ⟶ B₁} {b₂ : B ⟶ B₂}
+    {q₁ : B₁ ⟶ B₀} {q₂ : B₂ ⟶ B₀} (sq : IsPullback b₁ b₂ q₁ q₂) {x y : B _⦋0⦌}
+    (e₁ : Edge (b₁.app _ x) (b₁.app _ y)) (e₂ : Edge (b₂.app _ x) (b₂.app _ y))
+    (h : q₁.app _ e₁.edge = q₂.app _ e₂.edge) :
+    ∃ e : Edge x y, e.map b₁ = e₁ ∧ e.map b₂ = e₂ := by
+  obtain ⟨y', e, he₁, he₂⟩ := exists_map_edge_eq_of_isPullback sq e₁ e₂ h
+  obtain rfl : y' = y := Limits.Types.ext_of_isPullback (sq.app _)
+    (by rw [← (e.map b₁).tgt_eq, he₁, e₁.tgt_eq]) (by rw [← (e.map b₂).tgt_eq, he₂, e₂.tgt_eq])
+  exact ⟨e, Edge.ext he₁, Edge.ext he₂⟩
 
 end SSet.Edge
 

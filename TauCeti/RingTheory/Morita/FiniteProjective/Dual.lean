@@ -22,9 +22,9 @@ a right `A`-module, to the regular dual `P^∨ = Hom(P, Hom(-, ∗))` of the cor
 `TauCeti.finiteProjectiveModulesEquivProjDualIso_hom_naturality`).
 
 The comparison rests on the additive equivalence `TauCeti.dualAddEquivHomYoneda` (from
-`TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj`) between linear forms `P → A` and morphisms
-from the image of `P` to the representable module `Hom(-, ∗)`, the image of the regular module
-`A`. It turns the right action of `Aᵐᵒᵖ` on linear forms into
+`TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic`) between linear forms `P → A` and
+morphisms from the image of `P` to the representable module `Hom(-, ∗)`, the image of the regular
+module `A`. It turns the right action of `Aᵐᵒᵖ` on linear forms into
 postcomposition on `Hom(-, ∗)` (`TauCeti.dualAddEquivHomYoneda_smul`) and precomposition of linear
 forms into precomposition of morphisms (`TauCeti.dualAddEquivHomYoneda_comp`).
 

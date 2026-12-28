@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 
+import Mathlib.Algebra.Module.Torsion.Basic
+import Mathlib.RingTheory.Finiteness.Nakayama
 import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 import TauCeti.RingTheory.Ideal.MinimalPrime.Finite
 import TauCeti.Topology.Homeomorph.SetCongr
@@ -29,8 +31,17 @@ open set specializes from a minimal prime in that open set
 (`PrimeSpectrum.exists_mem_minimalPrimes_le_of_isOpen`). This is how
 generic properties, such as freeness of a module at the minimal primes of a reduced ring, are
 turned into dense subsets of the spectrum. In particular the basic open set `D(a)` of a
-nonzerodivisor `a` is dense, since minimal primes consist of zero divisors. A basic open set
-`D(f)` is the whole spectrum exactly when `f` is a unit.
+nonzerodivisor `a` is dense, since minimal primes consist of zero divisors. Conversely, in a
+Noetherian ring `A` with `A / (a)` reduced, `a` is a nonzerodivisor as soon as `D(a)` is dense
+(`PrimeSpectrum.mem_nonZeroDivisors_iff_dense_basicOpen`). Over a discrete valuation ring this is
+the affine case of flatness of a scheme with reduced special fibre and dense generic fibre. A basic
+open set `D(f)` is the whole spectrum exactly when `f` is a unit. More generally, the map on prime
+spectra of a ring homomorphism `f` has its image in `D(a)` exactly when `f a` is a unit
+(`PrimeSpectrum.range_comap_subset_basicOpen_iff`).
+
+Since `D(a)` is dense for a nonzerodivisor `a`, its preimage under an open map of spectra is
+dense. If the source spectrum is reduced, the image of `a` under the corresponding ring map
+is therefore a nonzerodivisor (`IsOpenMap.algebraMap_mem_nonZeroDivisors`).
 
 An idempotent has empty basic open set exactly when it is zero
 (`PrimeSpectrum.basicOpen_eq_bot_iff_of_isIdempotentElem`), since an idempotent lying in every
@@ -41,6 +52,9 @@ When there are finitely many minimal primes, every dense open contains them all 
 nonempty after any nontrivial localization. Dually, a zero locus `V(s)` is then nowhere dense
 exactly when `s` lies in no minimal prime (`PrimeSpectrum.isNowhereDense_zeroLocus_iff`).
 
+The irreducible components of a closed subset `V(I)` correspond to the minimal primes over `I`.
+This is `PrimeSpectrum.vanishingIdeal_image_mem_minimalPrimes_iff`, the relative version of
+Mathlib's `PrimeSpectrum.vanishingIdeal_mem_minimalPrimes`.
 A bijection on minimal primes induces a bijection on irreducible components by taking closures
 of images under the spectral map.
 
@@ -172,6 +186,40 @@ theorem iSup_basicOpen_eq_compl_zeroLocus (s : Set R) :
     Set.iUnion_of_singleton_coe]
   rfl
 
+/-- The closure of `C` in `Y = V(I)` is an irreducible component of `Y` if and only if
+the vanishing ideal of its image in the ambient spectrum is minimal over `I`. -/
+theorem vanishingIdeal_image_mem_minimalPrimes_iff
+    {I : Ideal R} {Y : Set (PrimeSpectrum R)} (hY : zeroLocus (I : Set R) = Y) {C : Set Y} :
+    vanishingIdeal (Subtype.val '' C) ∈ I.minimalPrimes ↔ closure C ∈ irreducibleComponents Y := by
+  subst Y
+  have he := (isClosed_zeroLocus (I : Set R)).isClosedEmbedding_subtypeVal
+  rw [← vanishingIdeal_closure, he.closure_image_eq]
+  have hprime {D : Set (zeroLocus (I : Set R))} (hD : IsIrreducible D) :
+      (vanishingIdeal (Subtype.val '' D)).IsPrime ∧ I ≤ vanishingIdeal (Subtype.val '' D) :=
+    ⟨isIrreducible_iff_vanishingIdeal_isPrime.mp (hD.image _ continuous_subtypeVal.continuousOn),
+      (subset_zeroLocus_iff_le_vanishingIdeal _ _).mp (Subtype.coe_image_subset _ _)⟩
+  constructor
+  · intro h
+    have hirr := isIrreducible_iff_vanishingIdeal_isPrime.mpr h.isPrime
+    rw [isIrreducible_iff_irreducibleSpace,
+      ← (he.isEmbedding.homeomorphImage _).irreducibleSpace_iff,
+      ← isIrreducible_iff_irreducibleSpace] at hirr
+    refine ⟨hirr, fun D hD hCD ↦ ?_⟩
+    rw [← Set.image_subset_image_iff he.injective, vanishingIdeal_anti_mono_iff
+      (he.isClosedMap _ isClosed_closure)]
+    exact h.2 (hprime hD) (vanishingIdeal_anti_mono (Set.image_mono hCD))
+  · intro h
+    refine ⟨hprime h.1, ?_⟩
+    rintro P ⟨hP, hIP⟩ hle
+    -- The closure of this point of V(I) contains the component, so they coincide.
+    let p : zeroLocus (I : Set R) := ⟨⟨P, hP⟩, hIP⟩
+    have hsub : closure C ⊆ closure {p} := by
+      intro q hq
+      rw [← specializes_iff_mem_closure, subtype_specializes_iff, ← le_iff_specializes]
+      exact hle.trans (iInf₂_le q.val (Set.mem_image_of_mem _ hq))
+    have hp := h.2 isIrreducible_singleton.closure hsub (subset_closure (Set.mem_singleton p))
+    exact iInf₂_le p.val (Set.mem_image_of_mem _ hp)
+
 /-- Every point of an open subset of the prime spectrum is a specialization of the generic point
 of an irreducible component, that is, of a minimal prime, lying in the same open subset. -/
 theorem exists_mem_minimalPrimes_le_of_isOpen {z : PrimeSpectrum R} {U : Set (PrimeSpectrum R)}
@@ -226,6 +274,76 @@ theorem dense_basicOpen_of_mem_nonZeroDivisors {a : R} (ha : a ∈ nonZeroDiviso
   dense_of_forall_mem_minimalPrimes fun _ hp ↦
     Set.disjoint_right.mp (Ideal.disjoint_nonZeroDivisors_of_mem_minimalPrimes hp) ha
 
+/-- An open map on spectra with reduced source preserves nonzerodivisors on rings. -/
+theorem _root_.IsOpenMap.algebraMap_mem_nonZeroDivisors
+    {A : Type*} [CommSemiring A] [IsReduced A] [Algebra R A]
+    (h : IsOpenMap (comap (algebraMap R A))) {r : R} (hr : r ∈ nonZeroDivisors R) :
+    algebraMap R A r ∈ nonZeroDivisors A := by
+  rw [mem_nonZeroDivisors_iff_right]
+  intro z hz
+  by_contra hn
+  have hZ : (basicOpen z : Set (PrimeSpectrum A)).Nonempty :=
+    (basicOpen z).ne_bot_iff_nonempty.mp fun he ↦ hn (((basicOpen_eq_bot_iff z).mp he).eq_zero)
+  have hd := (dense_basicOpen_of_mem_nonZeroDivisors hr).preimage h
+  obtain ⟨p, hpr, hpz⟩ := hd.exists_mem_open (basicOpen z).isOpen hZ
+  simp only [Set.mem_preimage, SetLike.mem_coe, mem_basicOpen, comap_asIdeal,
+    Ideal.mem_comap] at hpr hpz
+  exact (p.isPrime.mul_mem_iff_mem_or_mem.mp
+    (show z * algebraMap R A r ∈ p.asIdeal by
+      simpa only [hz] using p.asIdeal.zero_mem)).elim hpz hpr
+
+section ReducedQuotient
+
+variable {A : Type*} [CommRing A] {a : A}
+
+/-- **Nonzerodivisors and reduced quotients.** In a Noetherian ring `A` with `A / (a)` reduced,
+`a` is a nonzerodivisor exactly when `D(a)` is dense in `Spec A`.
+
+When `A` is an algebra over a discrete valuation ring and `a` is the image of a uniformizer, `V(a)`
+is the special fibre and `D(a)` the generic fibre of `Spec A`: if the special fibre is reduced and
+the generic fibre is dense, then `A` has no `a`-torsion. Both hypotheses are needed for this
+implication. In `A = ℤ_p[x] / (p x)` the quotient by `p` is reduced, but `D(p)` lies in the proper
+closed subset `V(x)`; in `A = ℤ_p[x] / (x², p x)` the set `D(p)` is dense, but the quotient by `p`
+is not reduced. So is the Noetherian hypothesis: it makes the ideal of elements killed by a power
+of `a` finitely generated. The converse, `PrimeSpectrum.dense_basicOpen_of_mem_nonZeroDivisors`,
+holds in every commutative ring. -/
+theorem mem_nonZeroDivisors_iff_dense_basicOpen [IsNoetherianRing A]
+    [IsReduced (A ⧸ Ideal.span {a})] :
+    a ∈ nonZeroDivisors A ↔ Dense (basicOpen a : Set (PrimeSpectrum A)) := by
+  refine ⟨dense_basicOpen_of_mem_nonZeroDivisors, fun h ↦ ?_⟩
+  -- `I` is the ideal of elements killed by a power of `a`.
+  let I : Ideal A := Submodule.torsion' A A (Submonoid.powers a)
+  have hI {x : A} : x ∈ I ↔ ∃ n : ℕ, a ^ n * x = 0 := by
+    simp [I, Submodule.mem_torsion'_iff, Submonoid.mem_powers_iff]
+  -- An element `x` of `I` lies in every prime of `D(a)`, hence in every prime of its closure,
+  -- which is all of `Spec A`. So `x` is nilpotent; as `A / (a)` is reduced, `x ∈ (a)`.
+  have hIa {x : A} (hx : x ∈ I) : x ∈ Ideal.span {a} := by
+    obtain ⟨n, hn⟩ := hI.1 hx
+    have hnil : IsNilpotent x := by
+      rw [← mem_nilradical, ← vanishingIdeal_univ, ← h.closure_eq, vanishingIdeal_closure,
+        mem_vanishingIdeal]
+      exact fun q hq ↦ (q.isPrime.mem_or_mem (hn ▸ q.asIdeal.zero_mem)).resolve_left
+        fun h ↦ hq (q.isPrime.mem_of_pow_mem n h)
+    rw [← Ideal.Quotient.eq_zero_iff_mem]
+    exact IsReduced.eq_zero _ (hnil.map (Ideal.Quotient.mk _))
+  -- Hence `I = a • I`: if `a ^ n * (a * y) = 0` then `y ∈ I`.
+  have hle : (I : Submodule A A) ≤ Ideal.span {a} • I := fun x hx ↦ by
+    obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton'.1 (hIa hx)
+    obtain ⟨n, hn⟩ := hI.1 hx
+    rw [mul_comm]
+    exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self a)
+      (hI.2 ⟨n + 1, by rw [← hn]; ring⟩)
+  -- By Nakayama, some `r ≡ 1 mod a` kills `I`, and so kills every `x` with `x * a = 0`.
+  obtain ⟨r, hr, hrI⟩ := Submodule.exists_sub_one_mem_and_smul_eq_zero_of_fg_of_le_smul _ _
+    (IsNoetherian.noetherian I) hle
+  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.1 hr
+  refine mem_nonZeroDivisors_iff_right.2 fun x hx ↦ ?_
+  have hxr : r * x = 0 := hrI x (hI.2 ⟨1, by rw [pow_one, mul_comm, hx]⟩)
+  calc x = r * x - c * (x * a) := by linear_combination x * hc
+    _ = 0 := by rw [hxr, hx, mul_zero, sub_zero]
+
+end ReducedQuotient
+
 /-- An idempotent has empty basic open set exactly when it is zero: an idempotent lying in every
 prime ideal is nilpotent, hence zero. -/
 theorem basicOpen_eq_bot_iff_of_isIdempotentElem {e : R} (he : IsIdempotentElem e) :
@@ -237,6 +355,13 @@ theorem basicOpen_eq_bot_iff_of_isIdempotentElem {e : R} (he : IsIdempotentElem 
 theorem basicOpen_eq_top_iff (f : R) : basicOpen f = ⊤ ↔ IsUnit f := by
   simpa only [ciSup_const, Set.range_const, Ideal.span_singleton_eq_top] using
     iSup_basicOpen_eq_top_iff (f := fun _ : Unit ↦ f)
+
+/-- The map on prime spectra of a ring homomorphism `f` has its image in the basic open set `D(a)`
+if and only if `f a` is a unit. -/
+theorem range_comap_subset_basicOpen_iff {S : Type*} [CommSemiring S] (f : R →+* S) (a : R) :
+    Set.range (comap f) ⊆ basicOpen a ↔ IsUnit (f a) := by
+  rw [← basicOpen_eq_top_iff, ← comap_basicOpen, ← top_le_iff, Set.range_subset_iff]
+  exact ⟨fun h x _ ↦ h x, fun h x ↦ h trivial⟩
 
 /-- **Specialization into the locus over the Jacobson radical.** Let `f : X → Spec S` be a closed
 map and `J` an ideal of `S` contained in the Jacobson radical. Every point of `X` specializes to a

@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.PointProcess.Finite.Gibbs
+public import TauCeti.Probability.PointProcess.Gibbs.InfLocalEnergy
+import TauCeti.Analysis.Normed.Module.Ball.Cut
+import TauCeti.MeasureTheory.Measure.ClosedBallUnion
+import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
 # The Widom–Rowlinson energy
@@ -36,6 +40,8 @@ ball about `ξ` adds. It depends only on the points `η` with `dist ξ η ≤ 2R
 * `TauCeti.Probability.localEnergy_widomRowlinsonEnergy`: the local energy is the added volume;
   by `TauCeti.Probability.localEnergy_widomRowlinsonEnergy_nonneg` it is nonnegative.
 * `TauCeti.Probability.isFiniteRange_widomRowlinsonEnergy`: the energy has finite range `2R`.
+* `TauCeti.Probability.localEnergy_widomRowlinsonEnergy_lt_infLocalEnergy`: with the cutoff `R`
+  below the range, `TauCeti.Probability.infLocalEnergy` misses a neighbour.
 * `TauCeti.Probability.gibbsWeight_widomRowlinsonEnergy`: the Gibbs weight at inverse temperature
   `β` is `γ^{-|⋃_{ξ ∈ x} B(ξ, R)|}` with `γ = e^β`, the weight of the area-interaction process.
 
@@ -129,14 +135,9 @@ theorem localEnergy_widomRowlinsonEnergy [OpensMeasurableSpace S]
     (hR : ∀ ξ : S, volume (closedBall ξ R) ≠ ∞) (x : Finset S) (ξ : S) :
     localEnergy (widomRowlinsonEnergy R) x ξ =
       ((volume (closedBall ξ R \ ⋃ η ∈ x, closedBall η R)).toReal : WithTop ℝ) := by
-  have hx : MeasurableSet (⋃ η ∈ x, closedBall η R) :=
-    x.measurableSet_biUnion fun _ _ ↦ measurableSet_closedBall
-  have hxt : volume (⋃ η ∈ x, closedBall η R) ≠ ∞ :=
-    measure_biUnion_ne_top x.finite_toSet fun η _ ↦ hR η
   refine localEnergy_eq_of_add_eq (widomRowlinsonEnergy_ne_top R x) ?_
   rw [widomRowlinsonEnergy_def, widomRowlinsonEnergy_def, ← WithTop.coe_add,
-    ← ENNReal.toReal_add hxt (measure_ne_top_of_subset Set.sdiff_subset (hR ξ)),
-    measure_add_sdiff hx.nullMeasurableSet, Finset.set_biUnion_insert, Set.union_comm]
+    toReal_measure_biUnion_insert_closedBall hR]
 
 /-- If balls of radius `R` have finite volume, then the Widom–Rowlinson local energy is
 nonnegative. -/
@@ -144,7 +145,7 @@ theorem localEnergy_widomRowlinsonEnergy_nonneg (hR : ∀ ξ : S, volume (closed
     (x : Finset S) (ξ : S) : 0 ≤ localEnergy (widomRowlinsonEnergy R) x ξ := by
   unfold widomRowlinsonEnergy
   rw [localEnergy_coe, WithTop.coe_nonneg, sub_nonneg]
-  exact ENNReal.toReal_mono (measure_biUnion_ne_top (insert ξ x).finite_toSet fun η _ ↦ hR η)
+  exact ENNReal.toReal_mono (measure_biUnion_closedBall_ne_top hR (insert ξ x))
     (measure_mono (Set.biUnion_subset_biUnion_left fun _ ↦ Finset.mem_insert_of_mem))
 
 /-- If balls of radius `R` have finite volume, then the Widom–Rowlinson energy has finite
@@ -155,11 +156,32 @@ theorem isFiniteRange_widomRowlinsonEnergy [OpensMeasurableSpace S]
   refine isFiniteRange_def.2 fun x ξ _ _ ↦ ?_
   rw [localEnergy_widomRowlinsonEnergy hR, localEnergy_widomRowlinsonEnergy hR]
   congr 3
-  ext y
-  simp only [Set.mem_sdiff, mem_closedBall, Set.mem_iUnion, Finset.mem_filter, exists_prop,
-    not_exists, not_and, and_imp]
-  refine and_congr_right fun hξ ↦ ⟨fun h η hη _ ↦ h η hη, fun h η hη hy ↦ h η hη ?_ hy⟩
-  linarith [dist_triangle_left ξ η y]
+  simpa [two_mul] using closedBall_sdiff_biUnion_closedBall_sep ξ R R (x : Set S)
+
+open Set in
+/-- The cutoff in `infLocalEnergy` must be at least the range of the energy. The Widom–Rowlinson
+energy with balls of radius `R` has range `2R`. With the cutoff `R`, a neighbour `η` at a distance
+between `R` and `2R` is missed, although the balls about `ξ` and `η` overlap: the result is larger
+than the local energy. -/
+theorem localEnergy_widomRowlinsonEnergy_lt_infLocalEnergy {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasureSpace E] [OpensMeasurableSpace E] [DecidableEq E]
+    [(volume : Measure E).IsOpenPosMeasure] (hR : ∀ ξ : E, volume (closedBall ξ R) ≠ ∞)
+    {ξ η : E} (h₁ : R < dist ξ η) (h₂ : dist ξ η < 2 * R) :
+    localEnergy (widomRowlinsonEnergy R) {η} ξ <
+      infLocalEnergy (widomRowlinsonEnergy R) R (PointMeasure.ofFinset {η} : Measure E) ξ := by
+  rw [infLocalEnergy_ofFinset, Finset.filter_singleton, ite_eq_right h₁.not_ge,
+    localEnergy_widomRowlinsonEnergy hR, localEnergy_widomRowlinsonEnergy hR, WithTop.coe_lt_coe]
+  simp only [Finset.mem_singleton, iUnion_iUnion_eq_left, Finset.notMem_empty, iUnion_of_empty,
+    iUnion_empty, sdiff_empty]
+  refine ENNReal.toReal_strict_mono (hR ξ) ?_
+  have hRpos : 0 < R := by linarith
+  have hm : (ball ξ R ∩ ball η R).Nonempty :=
+    nonempty_ball_inter_ball hRpos hRpos (by rwa [← two_mul])
+  have hpos : 0 < volume (closedBall ξ R ∩ closedBall η R) :=
+    ((isOpen_ball.inter isOpen_ball).measure_pos volume hm).trans_le
+      (measure_mono (inter_subset_inter ball_subset_closedBall ball_subset_closedBall))
+  rw [← measure_sdiff_add_inter (closedBall ξ R) measurableSet_closedBall (t := closedBall η R)]
+  exact ENNReal.lt_add_right (measure_ne_top_of_subset sdiff_subset (hR ξ)) hpos.ne'
 
 end LocalEnergy
 

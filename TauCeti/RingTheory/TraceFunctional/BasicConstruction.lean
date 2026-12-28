@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 public import TauCeti.Algebra.Algebra.Subalgebra.LmulCentralizer
 public import TauCeti.RingTheory.SimpleModule.DualBasis
 public import TauCeti.RingTheory.TraceFunctional.Expectation
@@ -60,6 +61,8 @@ finite-dimensional form of `⟨M, e_N⟩ = J N′ J`.
   `uᵢ, vᵢ` of `E_A`, every `z ∈ ⟨B, e_A⟩` is `∑ᵢ L (z uᵢ) e_A (L vᵢ)`.
 * `Subalgebra.apply_mul_of_mem_basicConstruction`: elements of `⟨B, e_A⟩` are right `A`-linear.
 * `Subalgebra.exists_sum_mul_traceExpectation_mul_eq`: existence of a finite quasi-basis.
+* `Subalgebra.exists_sum_mul_traceExpectation_mul_eq_of_le`: for `A ≤ C`, a quasi-basis of `E_A` on
+  `C` inside `C`.
 * `Subalgebra.mem_basicConstruction_iff`: for semisimple `A`, `⟨B, e_A⟩` is the algebra of right
   `A`-linear endomorphisms of `B`.
 
@@ -406,5 +409,23 @@ theorem mem_basicConstruction_iff {z : Module.End K B} :
     traceExpectation_mem_basicConstruction) (lmul_mem_basicConstruction _)
 
 end Semisimple
+
+/-- A relative quasi-basis: for a semisimple subalgebra `A` contained in a finite-dimensional
+subalgebra `C`, with the trace pairing of `τ` nondegenerate on `A` and on `C`, there are finitely
+many `uᵢ, vᵢ ∈ C` with `c = ∑ᵢ uᵢ E_A (vᵢ c)` for every `c ∈ C`. -/
+theorem exists_sum_mul_traceExpectation_mul_eq_of_le [IsSemisimpleRing A]
+    (hA : ∀ x ∈ A, (∀ y ∈ A, τ (x * y) = 0) → x = 0) {C : Subalgebra K B} [FiniteDimensional K C]
+    (hC : ∀ x ∈ C, (∀ y ∈ C, τ (x * y) = 0) → x = 0) (hAC : A ≤ C) :
+    ∃ (n : ℕ) (u v : Fin n → B), (∀ i, u i ∈ C) ∧ (∀ i, v i ∈ C) ∧
+      ∀ c ∈ C, ∑ i, u i * A.traceExpectation τ (v i * c) = c := by
+  -- Take a quasi-basis of `A` inside `C`, for the restriction of `τ` to `C`.
+  have : IsSemisimpleRing (A.comap C.val) :=
+    (comapValEquivOfLe A hAC).symm.toRingEquiv.isSemisimpleRing
+  obtain ⟨n, u, v, huv⟩ := exists_sum_mul_traceExpectation_mul_eq
+    ((nondegenerate_comap_val_iff hAC).mpr hA) (nondegenerate_comp_val_iff.mpr hC)
+  refine ⟨n, fun i ↦ u i, fun i ↦ v i, fun i ↦ (u i).property, fun i ↦ (v i).property,
+    fun c hc ↦ ?_⟩
+  simpa only [huv, Subtype.coe_mk] using
+    (coe_sum_mul_traceExpectation_comap_val (τ := τ) hAC u v ⟨c, hc⟩).symm
 
 end Subalgebra

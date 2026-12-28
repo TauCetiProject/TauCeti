@@ -105,18 +105,10 @@ theorem ContinuousOn.exists_isProperMap_eqOn_closedBall_and_le_norm_sub {f : E �
       linarith
     · have hRδ : 0 ≤ R / δ := div_nonneg ((norm_nonneg _).trans hRx) hδ.le
       linarith
-  · -- On the closed ball the scaling factor is `1`, and the retraction fixes the points at
-    -- positive distance from `x₀` and sends the others to `x₀`.
+  · -- On the closed ball the scaling factor is `1`, and `f` does not see the retraction.
     have hsx : s x = 1 := max_eq_left (by linarith [mem_closedBall.1 hx])
     rw [hg, hsx, one_smul, add_sub_cancel]
-    rcases (dist_nonneg (x := x) (y := x₀)).eq_or_lt with h0 | hpos
-    · -- At distance zero `x₀` and `x` are inseparable points of the closed ball, so `f`, being
-      -- continuous there, takes the same value at both.
-      rw [centeredRadialRetraction_of_dist_eq_zero h0.symm]
-      have hins : Inseparable (⟨x₀, mem_closedBall_self hr⟩ : closedBall x₀ r) ⟨x, hx⟩ :=
-        Metric.inseparable_iff.2 (by rw [Subtype.dist_eq, dist_comm, ← h0])
-      exact (hins.map hf.domRestrict).eq
-    · rw [centeredRadialRetraction_of_dist_pos_of_dist_le hpos (mem_closedBall.1 hx)]
+    exact hf.eqOn_comp_centeredRadialRetraction hx
 
 omit [NormedSpace ℝ E] [ProperSpace E] [NormedSpace ℝ F] in
 /-- **Fibres of an extension from a closed ball.** If `g` agrees with `f` on the closed ball of

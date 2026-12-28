@@ -94,7 +94,7 @@ theorem det_smul_add_diagonal_mul [Nonempty m] (a b : Matrix m m R) {z : R} {e :
     rw [← mul_add]
     congr 1
     simp only [Matrix.add_apply]
-    refine prod_add_eq_of_mul_eq_zero univ_nonempty fun i _ j _ ↦ ?_
+    refine prod_add_eq_of_mul_eq_zero univ_nonempty fun i _ j _ _ ↦ ?_
     simp only [Matrix.smul_apply, smul_eq_mul, diagonal_mul]
     rw [mul_mul_mul_comm, h, zero_mul]
   rw [hdet, det_smul, det_mul, det_diagonal]

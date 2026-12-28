@@ -83,7 +83,7 @@ theorem homFinrank_biprod (σ τ : C) [∀ X : C, Module.Free k (σ ⟶ X)]
     [∀ X : C, Module.Finite k (τ ⟶ X)] :
     homFinrank.{w} k (σ ⊞ τ) = homFinrank k σ + homFinrank k τ :=
   hom_ext fun X ↦ by
-    rw [AddMonoidHom.add_apply, homFinrank_of, homFinrank_of, homFinrank_of,
+    rw [add_apply, homFinrank_of, homFinrank_of, homFinrank_of,
       finrank_hom_biprod k X σ τ, Nat.cast_add]
 
 /-- The Hom rank of a zero object vanishes. -/
@@ -92,7 +92,7 @@ theorem homFinrank_eq_zero_of_isZero {σ : C} [∀ X : C, Module.Free k (σ ⟶ 
   hom_ext fun X ↦ by
     have : Subsingleton (σ ⟶ X) := ⟨hσ.eq_of_src⟩
     rw [homFinrank_of, Module.finrank_zero_of_subsingleton, Nat.cast_zero,
-      AddMonoidHom.zero_apply]
+      zero_apply]
 
 end SplitK0
 

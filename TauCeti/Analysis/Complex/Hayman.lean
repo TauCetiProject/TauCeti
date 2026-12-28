@@ -194,7 +194,7 @@ theorem haymanA_strictMonoOn {a : ℕ → ℝ} (ha : ∀ n, 0 ≤ a n)
   have hrad := hsρ.trans_le
     (hasFPowerSeriesOnBall_of_hasSum_mul_pow (zero_le.trans_lt hsρ) hG).r_le
   exact tsum_natCast_mul_mul_pow_mul_tsum_lt ha hr.1 hrs
-    (by simpa only [pow_one, Complex.norm_real, Real.norm_of_nonneg hs.1.le,
+    (by simpa only [pow_one, coe_nnNorm, Complex.norm_real, Real.norm_of_nonneg hs.1.le,
       Real.norm_of_nonneg (ha _)] using
       FormalMultilinearSeries.summable_pow_mul_norm_mul_pow_of_lt_radius _ 1 hrad) hmn hm hn
 

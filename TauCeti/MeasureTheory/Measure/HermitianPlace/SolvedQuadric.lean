@@ -13,7 +13,6 @@ import TauCeti.Logic.Equiv.Set
 import TauCeti.Logic.Equiv.Sum
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Prod
-import TauCeti.Probability.Kernel.Randomization
 
 /-!
 # Solving quadric measures in an identity-row block
@@ -123,12 +122,7 @@ private theorem map_compProd_eq_quadricMeasure [ContinuousStar A] [PolishSpace A
     fun p ↦ Sum.elim p.1 p.2 ∘ (splitBlockEquiv e).symm
   have hjoin : Measurable join :=
     (volume_measurePreserving_sumElim_comp_symm (A := A) (splitBlockEquiv e)).measurable
-  let q : Kernel (skewAdjoint A) (SplitIndex 1 κ₂ → A) :=
-    (Kernel.id ×ₖ Kernel.const _ ((volume : Measure A).prod
-      ((volume : Measure (κ₂ → A)).prod P.ν))).map (fun r ↦ P.quadricChart T₂ r.1 r.2)
-  have hq (b : skewAdjoint A) : q b = P.quadricMeasure T₂ b := by
-    rw [Kernel.map_id_prod_const_apply _ _ (P.measurable_quadricChart_uncurry T₂),
-      quadricMeasure_def]
+  obtain ⟨q, _, hq⟩ := P.exists_kernel_eq_quadricMeasure T₂
   refine Measure.ext_of_lintegral _ fun f hf ↦ ?_
   have hcoords := P.measurePreserving_join_quadricCoords e
   have hmeas : Measurable fun p : A × (κ → A) × skewAdjoint A ↦ f (P.quadricChart T β p) :=

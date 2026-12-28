@@ -18,9 +18,9 @@ Defines the entropy `Ent_μ(g) = ∫ g log g dμ - (∫ g dμ) log (∫ g dμ)`.
 Entropy is nonnegative for an a.e. nonnegative function under a probability measure, assuming
 integrability of the function and its `x log x` transform. By strict convexity of `x log x`, it
 vanishes exactly when the function equals its mean almost everywhere. The file also gives formulas
-for constants, Dirac measures, and scaling the measure, and proves entropy invariance under
-measure-preserving maps. Entropy is continuous under dominated pointwise convergence of
-nonnegative functions when the bound and its `x log x` transform are integrable.
+for constants, Dirac measures, indicators of measurable sets, and scaling the measure, and proves
+entropy invariance under measure-preserving maps. Entropy is continuous under dominated pointwise
+convergence of nonnegative functions when the bound and its `x log x` transform are integrable.
 
 ## Main results
 
@@ -129,6 +129,17 @@ theorem entropy_dirac {α : Type*} [MeasurableSpace α] [MeasurableSingletonClas
     (a : α) (g : α → ℝ) : entropy (dirac a) g = 0 := by
   simp [entropy_def]
 
+/-- The indicator of a measurable set `s` has entropy `-μ(s) log μ(s)`. For `μ s = ∞`, the real
+projection and the entropy are zero. -/
+@[simp]
+theorem entropy_indicator_one {α : Type*} [MeasurableSpace α] (μ : Measure α) {s : Set α}
+    (hs : MeasurableSet s) :
+    entropy μ (s.indicator 1) = -(μ.real s * Real.log (μ.real s)) := by
+  have hlog : (fun x ↦ s.indicator (1 : α → ℝ) x * Real.log (s.indicator 1 x)) = fun _ ↦ 0 := by
+    funext x
+    by_cases hx : x ∈ s <;> simp [hx]
+  rw [entropy_def, hlog, integral_zero, integral_indicator_one hs, zero_sub]
+
 /-- Scaling a measure by `c` scales entropy by `c.toReal` and subtracts the scaled integral of
 `g` times `Real.log c.toReal`. For `c = ∞`, the real projection and the entropy are zero. -/
 theorem entropy_smul_measure {α : Type*} [MeasurableSpace α] (μ : Measure α)
@@ -174,6 +185,18 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_of_integrable_mul_l
   rw [abs_mul]
   linarith only [hbound,
     mul_le_mul_of_nonneg_left (le_abs_self (Real.log (f x))) (abs_nonneg (f x))]
+
+/-- A fourth moment suffices for integrability of the entropy integrand of a square on a
+finite measure space. -/
+theorem _root_.MeasureTheory.MemLp.integrable_sq_mul_log_sq {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsFiniteMeasure μ] {f : Ω → ℝ} (hf : MemLp f 4 μ) :
+    Integrable (fun x ↦ f x ^ 2 * Real.log (f x ^ 2)) μ := by
+  refine ((integrable_const (1 : ℝ)).add (hf.integrable_norm_pow' (p := 4))).mono'
+    (Real.continuous_mul_log.comp_aestronglyMeasurable (hf.aestronglyMeasurable.pow 2))
+    (.of_forall fun x ↦ ?_)
+  rw [Pi.add_apply, Real.norm_eq_abs, Real.norm_eq_abs, (by decide : Even 4).pow_abs,
+    show (4 : ℕ) = 2 * 2 by norm_num, pow_mul]
+  exact Real.abs_mul_log_le_one_add_sq _
 
 /-- Functional entropy is nonnegative under a probability measure for an a.e. nonnegative
 function, when the function and its `x log x` transform are integrable. -/

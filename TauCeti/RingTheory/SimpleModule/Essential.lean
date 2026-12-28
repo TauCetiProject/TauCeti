@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.SimpleModule.Socle
 
 An essential semisimple submodule is the entire socle. If it is simple, the ambient module
 is indecomposable since any two nonzero submodules contain this same simple submodule.
+Maps from semisimple modules factor uniquely through an essential embedding.
 -/
 
 public section
@@ -31,12 +32,64 @@ theorem IsEssential.isIndecomposableModule_of_isAtom {R M : Type*} [Semiring R]
   by_contra! h'
   exact ha.ne_bot (le_bot_iff.mp ((le_inf (h h'.1) (h h'.2)).trans hNP.inf_eq_bot.le))
 
+/-- Every essential submodule contains the socle. -/
+theorem IsEssential.socle_le {R M : Type*} [Ring R] [AddCommGroup M]
+    [Module R M] {S : Submodule R M} (hS : IsEssential S) : socle R M ≤ S :=
+  TauCeti.socle_le fun _ hm ↦ hS.atom_le (isSimpleModule_iff_isAtom.mp hm)
+
 /-- An essential semisimple submodule is the socle, without any chain condition. -/
 theorem IsEssential.eq_socle_of_isSemisimpleModule {R M : Type*} [Ring R] [AddCommGroup M]
     [Module R M] {S : Submodule R M} (hS : IsEssential S) (hs : IsSemisimpleModule R S) :
     S = socle R M :=
-  le_antisymm (le_socle_iff_isSemisimpleModule.mpr hs)
-    (socle_le fun _ hm ↦ hS.atom_le (isSimpleModule_iff_isAtom.mp hm))
+  le_antisymm (le_socle_iff_isSemisimpleModule.mpr hs) hS.socle_le
+
+section Semisimple
+
+variable {A S I : Type*} [Ring A] [AddCommGroup S] [Module A S]
+  [AddCommGroup I] [Module A I] {e : S →ₗ[A] I}
+  {T : Type*} [AddCommGroup T] [Module A T] [IsSemisimpleModule A T]
+
+/-- Every map from a semisimple module factors through any essential embedding. -/
+theorem IsEssential.exists_comp_eq_of_isSemisimpleModule
+    (h : IsEssential (LinearMap.range e)) (he : Function.Injective e) (f : T →ₗ[A] I) :
+    ∃ g : T →ₗ[A] S, e ∘ₗ g = f := by
+  have hr : LinearMap.range f ≤ LinearMap.range e :=
+    (le_socle_iff_isSemisimpleModule.mpr (IsSemisimpleModule.range f)).trans h.socle_le
+  have hf : ∀ x, f x ∈ LinearMap.range e := fun x ↦ hr (LinearMap.mem_range_self f x)
+  exact ⟨f.codLift e he hf, f.comp_codLift e he hf⟩
+
+variable (R : Type*) [Semiring R] [Module R S] [Module R I]
+  [SMulCommClass A R S] [SMulCommClass A R I] [LinearMap.CompatibleSMul S I R A]
+
+/-- Postcomposition with an essential embedding induces a linear equivalence
+on maps from any semisimple source. -/
+noncomputable def IsEssential.homEquivOfIsSemisimpleModule
+    (h : IsEssential (LinearMap.range e)) (he : Function.Injective e) :
+    (T →ₗ[A] S) ≃ₗ[R] (T →ₗ[A] I) :=
+  LinearEquiv.ofBijective (LinearMap.compRight R e)
+    ⟨he.injective_linearMapComp_left, h.exists_comp_eq_of_isSemisimpleModule he⟩
+
+variable {R}
+
+@[simp]
+theorem IsEssential.homEquivOfIsSemisimpleModule_apply
+    (h : IsEssential (LinearMap.range e)) (he : Function.Injective e) (g : T →ₗ[A] S) :
+    h.homEquivOfIsSemisimpleModule R he g = e ∘ₗ g := (rfl)
+
+@[simp]
+theorem IsEssential.comp_homEquivOfIsSemisimpleModule_symm
+    (h : IsEssential (LinearMap.range e)) (he : Function.Injective e) (g : T →ₗ[A] I) :
+    e ∘ₗ (h.homEquivOfIsSemisimpleModule R he).symm g = g :=
+  (h.homEquivOfIsSemisimpleModule R he).apply_symm_apply g
+
+@[simp]
+theorem IsEssential.homEquivOfIsSemisimpleModule_symm_comp
+    (h : IsEssential (LinearMap.range e)) (he : Function.Injective e) (g : T →ₗ[A] S) :
+    (h.homEquivOfIsSemisimpleModule R he).symm (e ∘ₗ g) = g := by
+  simpa only [IsEssential.homEquivOfIsSemisimpleModule_apply] using
+    (h.homEquivOfIsSemisimpleModule R he).symm_apply_apply g
+
+end Semisimple
 
 universe w
 

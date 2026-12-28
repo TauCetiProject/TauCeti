@@ -137,13 +137,11 @@ theorem exists_ball_isTransverse_and_sum_boundaryFacets_eq_sum_succAbove_of_face
     refine Set.disjoint_left.mpr fun y hy hyτ => ?_
     have hfacets := (hball y (hs hy)).2
     have hpτ : p ∈ τ.carrier := hfacets (a := ⟨τ, hτ⟩) hyτ
-    obtain ⟨G, hG, _, hdG, rfl⟩ := (σ.mem_boundaryFacets τ).mp hτ
-    rw [boundaryFacet_carrier] at hpτ hne
-    have he := (hG.inter_of_subset hF.subset).eq_of_mem_intrinsicInterior
-      ⟨hpτ, intrinsicInterior_subset hp⟩ hp
-    have hFG : F ⊆ G := he ▸ Set.inter_subset_left
-    have hFG' : IsExposed ℝ G F := Set.inter_eq_left.mpr hFG ▸ hF.inter_of_subset hG.subset
-    exact hne (hFG'.eq_of_finrank_vectorSpan_eq ⟨p, intrinsicInterior_subset hp⟩ (by omega)).symm
+    let hneF : F.Nonempty := ⟨p, intrinsicInterior_subset hp⟩
+    have he := σ.eq_of_mem_intrinsicInterior_boundaryFacets
+      ⟨_, σ.boundaryFacet_mem_boundaryFacets hF hneF hdim⟩ ⟨τ, hτ⟩
+      (by simpa only [boundaryFacet_carrier] using hp) hpτ
+    exact hne (by simpa only [boundaryFacet_carrier] using congrArg (·.val.carrier) he.symm)
   have hpA := s.closedInterior_subset_affineSpan (s.interior_subset_closedInterior hps)
   obtain ⟨q, hq, hqne, haway, hray⟩ := g.toAffineMap.exists_lineMap_iff_halfSpace
     hg hface hker (fun he => by rw [he] at hdim; omega) (intrinsicInterior_subset hp) hpA

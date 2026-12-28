@@ -34,7 +34,7 @@ identify the explicit cohomology of `G ⧸ N` with Mathlib's
 `TauCeti.ContCohomology.explicitH2QuotientIsoGroupCohomology`), and the comparisons carry explicit
 inflation `explicitInfl1`, `explicitInfl2` to Mathlib's `(HInfRes A N n).f`. Restriction is
 compared, for any subgroups matched along a compatible pair, by
-`TauCeti.ContCohomology.explicitH1AddEquivGroupCohomology_explicitRes1` and
+`TauCeti.ContCohomology.explicitH1ToGroupCohomology_explicitRes1` and
 `TauCeti.ContCohomology.explicitH2AddEquivGroupCohomology_explicitRes2`.
 
 ## Main definitions
@@ -100,8 +100,12 @@ theorem explicitH1QuotientIsoGroupCohomology_mk (z : Z1 (G ⧸ N) (FixedPoints.a
     (c : cocycles₁ ((Rep.ofDistribMulAction ℤ G M).quotientToInvariants N))
     (hc : ∀ q, c q = fixedPointsAddEquivQuotientToInvariants M N ((z : G ⧸ N → _) q)) :
     explicitH1QuotientIsoGroupCohomology G M N (z : H1 (G ⧸ N) (FixedPoints.addSubgroup N M)) =
-      H1π _ c :=
-  explicitH1AddEquivGroupCohomology_mk (.refl (G ⧸ N))
+      H1π _ c := by
+  rw [explicitH1QuotientIsoGroupCohomology_def]
+  refine (explicitH1AddEquivGroupCohomology_apply (.refl (G ⧸ N))
+    (fixedPointsAddEquivQuotientToInvariants M N)
+    (fixedPointsAddEquivQuotientToInvariants_smul M N) _).trans ?_
+  exact explicitH1ToGroupCohomology_mk (.refl (G ⧸ N))
     (fixedPointsAddEquivQuotientToInvariants M N)
     (fixedPointsAddEquivQuotientToInvariants_smul M N) z c hc
 
@@ -135,7 +139,7 @@ theorem explicitH1IsoGroupCohomology_explicitInfl1
       H1π_comp_map_apply, explicitInfl1_mk, explicitH1IsoGroupCohomology_mk]
     refine congrArg _ (cocycles₁_ext fun g ↦ ?_)
     rw [TauCeti.groupCohomology.mapCocycles₁_apply, Z1AddEquivCocycles₁_coe, cocyclesMap1_apply]
-    simp only [Subgroup.quotientMkContinuousMonoidHom_apply, AddSubgroup.subtype_apply,
+    simp only [QuotientTopGroup.mk_apply, AddSubgroup.subtype_apply,
       Rep.res_obj_ρ, ConcreteCategory.hom_ofHom, QuotientGroup.mk'_apply]
     -- `quotientToInvariants_lift` is the abbreviation `Submodule.subtype`.
     exact (fixedPointsAddEquivQuotientToInvariants_apply_coe M N _).symm
@@ -157,7 +161,7 @@ theorem explicitH2IsoGroupCohomology_explicitInfl2
       H2π_comp_map_apply, explicitInfl2_mk, explicitH2IsoGroupCohomology_mk]
     refine congrArg _ (cocycles₂_ext fun g h ↦ ?_)
     rw [TauCeti.groupCohomology.mapCocycles₂_apply, Z2AddEquivCocycles₂_coe, cocyclesMap2_apply]
-    simp only [Subgroup.quotientMkContinuousMonoidHom_apply, AddSubgroup.subtype_apply,
+    simp only [QuotientTopGroup.mk_apply, AddSubgroup.subtype_apply,
       Rep.res_obj_ρ, ConcreteCategory.hom_ofHom, QuotientGroup.mk'_apply]
     -- `quotientToInvariants_lift` is the abbreviation `Submodule.subtype`.
     exact (fixedPointsAddEquivQuotientToInvariants_apply_coe M N _).symm

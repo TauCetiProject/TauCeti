@@ -29,11 +29,11 @@ public section
 
 open IsLocalRing
 
-universe u
+universe u v
 
 namespace TauCeti.StrictHenselization
 
-variable (R Ω : Type u) [CommRing R] [IsLocalRing R] [Field Ω] [Algebra R Ω]
+variable (R : Type u) (Ω : Type v) [CommRing R] [IsLocalRing R] [Field Ω] [Algebra R Ω]
   [IsLocalHom (algebraMap R Ω)]
 
 /-- The completed pointed étale colimit is Noetherian if the base maximal ideal is finitely

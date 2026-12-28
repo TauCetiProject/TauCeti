@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 
 /-!
@@ -64,13 +65,8 @@ for `m ≤ n`, if and only if the map is a `C^m` local diffeomorphism at `h x`. 
 @[simp]
 theorem isLocalDiffeomorphAt_comp_diffeomorph_iff (h : M ≃ₘ^n⟮I, J⟯ N) {f : N → P} {x : M}
     (hm : m ≤ n) :
-    IsLocalDiffeomorphAt I K m (f ∘ h) x ↔ IsLocalDiffeomorphAt J K m f (h x) := by
-  refine ⟨fun hfh ↦ ?_, fun hf ↦ (h.isLocalDiffeomorph_of_le hm x).comp (hg := hf)⟩
-  have hfh' : IsLocalDiffeomorphAt I K m (f ∘ h) (h.symm (h x)) := by
-    rwa [h.symm_apply_apply]
-  have hcomp := (h.symm.isLocalDiffeomorph_of_le hm (h x)).comp (hg := hfh')
-  have heq : (f ∘ ⇑h) ∘ ⇑h.symm = f := funext fun y ↦ congrArg f (h.apply_symm_apply y)
-  rwa [heq] at hcomp
+    IsLocalDiffeomorphAt I K m (f ∘ h) x ↔ IsLocalDiffeomorphAt J K m f (h x) :=
+  (h.isLocalDiffeomorph_of_le hm x).comp_iff_right
 
 /-- Precomposing a map with a `C^n` diffeomorphism `h` is a `C^m` local diffeomorphism on `s`,
 for `m ≤ n`, if and only if the map is a `C^m` local diffeomorphism on `h.symm ⁻¹' s`. -/
@@ -100,10 +96,9 @@ for `m ≤ n`, if and only if the map is a `C^m` local diffeomorphism at `x`. -/
 theorem isLocalDiffeomorphAt_diffeomorph_comp_iff (h : M ≃ₘ^n⟮I, J⟯ N) {f : P → M} (hm : m ≤ n)
     {x : P} :
     IsLocalDiffeomorphAt K J m (h ∘ f) x ↔ IsLocalDiffeomorphAt K I m f x := by
-  refine ⟨fun hhf ↦ ?_, fun hf ↦ hf.comp (hg := h.isLocalDiffeomorph_of_le hm (f x))⟩
-  have hcomp := hhf.comp (hg := h.symm.isLocalDiffeomorph_of_le hm (h (f x)))
-  have heq : ⇑h.symm ∘ (⇑h ∘ f) = f := funext fun y ↦ h.symm_apply_apply (f y)
-  rwa [heq] at hcomp
+  refine ⟨fun hhf ↦ hhf.of_comp_left (h.isLocalDiffeomorph_of_le hm (f x)) ?_,
+    fun hf ↦ hf.comp (hg := h.isLocalDiffeomorph_of_le hm (f x))⟩
+  exact (h.toHomeomorph.comp_continuousAt_iff f x).1 hhf.contMDiffAt.continuousAt
 
 /-- Postcomposing a map with a `C^n` diffeomorphism `h` is a `C^m` local diffeomorphism on `s`,
 for `m ≤ n`, if and only if the map is a `C^m` local diffeomorphism on `s`. -/

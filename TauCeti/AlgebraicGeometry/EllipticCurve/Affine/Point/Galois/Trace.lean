@@ -74,7 +74,7 @@ change to `L` is the sum `∑_{σ ∈ Gal(L/K)} σ P` of the conjugates of `P`. 
 noncomputable def trace : (W⁄L).toAffine.Point →+ (W⁄K).toAffine.Point :=
   (AddMonoidHom.ofInjective (map_injective (W' := W) (Algebra.ofId K L))).symm.toAddMonoidHom.comp
     ((∑ σ : Gal(L/K), map (W' := W) σ.toAlgHom).codRestrict _ fun P ↦ by
-      simpa only [AddMonoidHom.finsetSum_apply] using sum_map_mem_range_baseChange K L P)
+      simpa only [sum_apply] using sum_map_mem_range_baseChange K L P)
 
 /-- **The base change of the trace is the sum of the conjugates.** -/
 @[simp]

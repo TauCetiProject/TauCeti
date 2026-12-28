@@ -213,6 +213,15 @@ theorem baseChange_layer_eq_top (F : LieFiltration I R L) {i : I} (hi : F.layer 
     (F.baseChange A).layer i = ⊤ := by
   rw [baseChange_layer, hi, Submodule.baseChange_top]
 
+/-- In a filtration indexed by `ℤ` that has a full and a vanishing layer, every element of the base
+change of a layer of positive index is `ad`-nilpotent. -/
+theorem isNilpotent_ad_of_mem_baseChange_layer {A : Type*} [CommRing A] [Algebra R A]
+    (F : LieFiltration ℤ R L) {i j k : ℤ} (hi : 0 < i) {x : A ⊗[R] L}
+    (hx : x ∈ (F.layer i).baseChange A) (hj : F.layer j = ⊤) (hk : F.layer k = ⊥) :
+    IsNilpotent (LieAlgebra.ad R (A ⊗[R] L) x) :=
+  (F.baseChange A).isNilpotent_ad_of_mem_layer R hi (by rwa [baseChange_layer])
+    (F.baseChange_layer_eq_top A hj) (F.baseChange_layer_eq_bot A hk)
+
 end BaseChange
 
 section Rescale

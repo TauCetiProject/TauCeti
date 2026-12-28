@@ -54,7 +54,7 @@ attribute [local instance] compactsMeasurableSpace fellMeasurableSpace
 
 /-- A nonempty compact set, viewed as a closed set, is measurable from the Vietoris Borel
 σ-algebra to the Fell σ-algebra. -/
-theorem measurable_fell_toCloseds : Measurable (toCloseds (α := X)) := by
+theorem measurable_fell_toCloseds : Measurable (toCloseds (X := X)) := by
   have : BorelSpace (NonemptyCompacts X) := borelSpace_nonemptyCompacts X
   refine measurable_fell_iff.2 fun C hC ↦ ?_
   simpa only [coe_toCloseds, disjoint_iff_inter_eq_empty, ← not_nonempty_iff_eq_empty,
@@ -65,7 +65,7 @@ theorem measurable_fell_toCloseds : Measurable (toCloseds (α := X)) := by
 for the Vietoris Borel and Fell σ-algebras in a locally compact, second-countable Hausdorff
 space. In particular these σ-algebras agree on the nonempty compact sets. -/
 theorem measurableEmbedding_fell_toCloseds [LocallyCompactSpace X] [SecondCountableTopology X] :
-    MeasurableEmbedding (toCloseds (α := X)) := by
+    MeasurableEmbedding (toCloseds (X := X)) := by
   let : TopologicalSpace (Closeds X) := fellTopology X
   have : BorelSpace (Closeds X) := ⟨(fellMeasurableSpace_eq (X := X)).1⟩
   have : T2Space (Closeds X) := t2Space_fell

@@ -75,7 +75,7 @@ theorem isCharacterMap_geckFrobenius (p k : ℕ) (A : Type v) [CommRing A] [ExpC
     IsCharacterMap (t.geckWeightTorusPoints ht A) (t.geckFrobenius ht p k A) ((p ^ k : ℕ) • 1) :=
   isCharacterMap_iff.mpr fun s => by
     rw [geckFrobenius_geckWeightTorusPoints, torusPointMap_nsmul, torusPointMap_one,
-      MonoidHom.pow_apply, MonoidHom.id_apply]
+      pow_apply, MonoidHom.id_apply]
 
 /-- **Lang's equation on the weight torus of the Geck carrier.** Over a ring of characteristic `p`
 whose units are divisible, for instance an algebraically closed field, if `φ` is a character map

@@ -205,7 +205,7 @@ theorem exists_mem_Ioc_forall_norm_eq_exp_neg_le_norm_tprod_weierstrassFactor_di
         (∑' i, (m i : ℝ) * ‖a i‖⁻¹ ^ τ) * r ^ τ)) ≤
         ‖∏' i, weierstrassFactor p (z / a i) ^ m i‖ := by
   have hτ : 0 ≤ τ := (Nat.cast_nonneg p).trans hpτ
-  have hσ := (TauCeti.summable_sigma_fin_iff (fun i ↦ by positivity) m).mpr ha
+  have hσ := (TauCeti.summable_sigma_fin_iff m).mpr ha
   have htsum : ∑' q : Σ i, Fin (m i), ‖a q.1‖⁻¹ ^ τ = ∑' i, (m i : ℝ) * ‖a i‖⁻¹ ^ τ := by
     rw [hσ.tsum_sigma]
     simp

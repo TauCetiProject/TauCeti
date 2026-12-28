@@ -164,9 +164,10 @@ theorem map_cohomologyClass {Y : TopRep.{max v w} k H}
           hz) := by
   -- The map of `(φ, f)` is restriction along `φ` followed by the coefficient map of `f`.
   have hmap : _root_.ContinuousCohomology.resMap φ f n =
-      _root_.ContinuousCohomology.resMap φ (𝟙 (TopRep.res (φ : H →* G) X)) n ≫ coeffMap f n := by
-    rw [map_comp_coeffMap φ (𝟙 _) f (𝟙 X) f
-      (by rw [CategoryTheory.Functor.map_id, Category.id_comp]), coeffMap_id, Category.id_comp]
+      _root_.ContinuousCohomology.resMap φ (𝟙 (TopRep.res (φ : H →* G) X)) n ≫
+        (continuousCohomologyFunctor _ _ n).map f := by
+    rw [_root_.ContinuousCohomology.resMap_eq_comp,
+      _root_.ContinuousCohomology.resNatTrans_app_eq_resMap]
   rw [hmap, ConcreteCategory.comp_apply, map_cohomologyClass_res]
   -- `mapInvariants` applied to the inclusion of `z` and `mapInvariantsOfRes` applied to `z` are
   -- both `F z`, with the invariance proof that `ContIntertwiningMap` supplies.

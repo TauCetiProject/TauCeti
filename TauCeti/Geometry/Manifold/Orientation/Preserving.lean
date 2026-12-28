@@ -21,7 +21,9 @@ import TauCeti.Topology.Algebra.Module.Determinant
 This file records the pointwise interface for a map to preserve or reverse manifold orientations.
 The differential is required to be represented by a continuous linear equivalence, and its induced
 orientation must agree with the target orientation (or its opposite). These predicates are the local
-input for pullback orientations and orientation-sensitive integration. A local diffeomorphism at a
+input for pullback orientations and orientation-sensitive integration. When the derivative is
+injective between tangent spaces of the same dimension, the equivalence is the one it induces
+(`isOrientationPreservingAt_iff_of_injective`). A local diffeomorphism at a
 point either preserves or reverses orientations there
 (`IsLocalDiffeomorphAt.isOrientationPreservingAt_or_isOrientationReversingAt`), so it fails to
 preserve them exactly when it reverses them
@@ -103,6 +105,30 @@ theorem isOrientationPreservingAt_iff [IsManifold I 1 M] [IsManifold I' 1 M']
           _root_.Orientation.map ι e.toLinearEquiv (o.orientationAt x) = o'.orientationAt (f x) :=
   Iff.rfl
 
+/-- A chart `extChartAt I x₀` that preserves orientations at `x`, for the constant orientation `oE`
+of the model, carries the tangent orientation at `x` to `oE` also through the linear equivalence of
+the tangent trivialization at `x₀`. -/
+theorem IsOrientationPreservingAt.map_linearEquivAt_trivializationAt_eq [IsManifold I 1 M]
+    {o : Manifold.Orientation I M ι} {oE : _root_.Orientation ℝ E ι}
+    {hι : Fintype.card ι = Module.finrank ℝ E} {x₀ x : M}
+    (hx : x ∈ (trivializationAt E (TangentSpace I) x₀).baseSet)
+    (h : IsOrientationPreservingAt o (model (I := 𝓘(ℝ, E)) oE hι) (extChartAt I x₀) x) :
+    _root_.Orientation.map ι
+      ((trivializationAt E (TangentSpace I) x₀).linearEquivAt (R := ℝ) x hx)
+      (o.orientationAt x) = oE := by
+  obtain ⟨e, he, hmap⟩ := (isOrientationPreservingAt_iff _ _ _ _).1 h
+  rw [orientationAt_model] at hmap
+  have heq : (trivializationAt E (TangentSpace I) x₀).linearEquivAt (R := ℝ) x hx =
+      e.toLinearEquiv := by
+    ext v
+    have h' := TangentBundle.continuousLinearMapAt_trivializationAt (I := I) (by simpa using hx)
+    rw [← he] at h'
+    replace h' := DFunLike.congr_fun h' v
+    rwa [Bundle.Trivialization.continuousLinearMapAt_apply, Bundle.Trivialization.linearMapAt_apply,
+      ite_eq_left hx] at h'
+  rw [heq]
+  exact hmap
+
 /-- An orientation-preserving map preserves the actual empty-basis sign of a rank-zero tangent
 orientation, even when its source and target use different normed models. -/
 theorem IsOrientationPreservingAt.orientationAt_eq_positiveOrientation_iff
@@ -170,6 +196,23 @@ theorem isOrientationReversingAt_iff_of_coe_eq [IsManifold I 1 M] [IsManifold I'
   · intro h
     exact ⟨e, he, h⟩
 
+/-- A map whose differential at `x` is injective, between tangent spaces of the same dimension,
+preserves orientations at `x` exactly when the linear equivalence given by its differential
+carries the one tangent orientation to the other. -/
+theorem isOrientationPreservingAt_iff_of_injective [IsManifold I 1 M] [IsManifold I' 1 M']
+    (o : Manifold.Orientation I M ι) (o' : Manifold.Orientation I' M' ι) {f : M → M'} {x : M}
+    (hinj : Function.Injective (mfderiv I I' f x))
+    (hdim : Module.finrank ℝ E = Module.finrank ℝ E') :
+    IsOrientationPreservingAt o o' f x ↔
+      _root_.Orientation.map ι
+        (LinearEquiv.ofInjectiveOfFinrankEq (mfderiv I I' f x).toLinearMap hinj hdim)
+        (o.orientationAt x) = o'.orientationAt (f x) :=
+  isOrientationPreservingAt_iff_of_coe_eq o o' f x
+    (LinearEquiv.ofInjectiveOfFinrankEq _ hinj hdim).toContinuousLinearEquiv <|
+      ContinuousLinearMap.ext fun v ↦ by
+        rw [ContinuousLinearEquiv.coe_coe, LinearEquiv.coe_toContinuousLinearEquiv']
+        exact LinearMap.congr_fun (LinearEquiv.coe_ofInjectiveOfFinrankEq _ hinj hdim) v
+
 /-- Orientation preservation of a map with invertible derivative at `x`, read in the tangent
 trivializations at `x` and `b`: the continuous equivalence `T` induced by the derivative `D`
 carries the orientation of `x` to that of `g x` exactly when `g` preserves orientation at `x`. -/
@@ -187,24 +230,9 @@ theorem isOrientationPreservingAt_iff_map_eq [IsManifold I 1 M] [IsManifold I' 1
           ((trivializationAt E (TangentSpace I) x).mapOrientation ι hx (o.orientationAt x)) =
         (trivializationAt E' (TangentSpace I') b).mapOrientation ι hp (o'.orientationAt (g x)) := by
   rw [isOrientationPreservingAt_iff_of_coe_eq o o' _ x D hDc]
-  have hmap : _root_.Orientation.map ι
-      (((((trivializationAt E (TangentSpace I) x).continuousLinearEquivAt ℝ x hx).symm.trans
-        D).trans ((trivializationAt E' (TangentSpace I') b).continuousLinearEquivAt ℝ (g x)
-          hp)).toLinearEquiv)
-      ((trivializationAt E (TangentSpace I) x).mapOrientation ι hx (o.orientationAt x)) =
-      (trivializationAt E' (TangentSpace I') b).mapOrientation ι hp
-        (_root_.Orientation.map ι D.toLinearEquiv (o.orientationAt x)) := by
-    -- A trivialization's continuous equivalence is the continuous wrapper of its
-    -- linear equivalence; identify the wrappers before cancelling orientation transport.
-    have he : ((trivializationAt E (TangentSpace I) x).continuousLinearEquivAt ℝ x hx
-        ).toLinearEquiv = (trivializationAt E (TangentSpace I) x).linearEquivAt ℝ x hx := rfl
-    have he' : ((trivializationAt E' (TangentSpace I') b).continuousLinearEquivAt ℝ (g x) hp
-        ).toLinearEquiv = (trivializationAt E' (TangentSpace I') b).linearEquivAt ℝ (g x) hp := rfl
-    simp only [ContinuousLinearEquiv.trans_toLinearEquiv,
-      _root_.Orientation.map_trans, Bundle.Trivialization.mapOrientation_apply,
-      ContinuousLinearEquiv.toLinearEquiv_symm, he, he',
-      ← _root_.Orientation.map_symm, Equiv.symm_apply_apply]
-  rw [hmap]
+  have hmap := (trivializationAt E (TangentSpace I) x).mapOrientation_map_continuousLinearEquiv
+    (trivializationAt E' (TangentSpace I') b) hx hp D (o.orientationAt x)
+  refine Iff.trans ?_ (Eq.congr_left hmap)
   exact ((trivializationAt E' (TangentSpace I') b).mapOrientation ι hp).injective.eq_iff.symm
 
 /-- Read through a map `g` preserving the orientations `o` and `o'` at `x`, a linear isomorphism

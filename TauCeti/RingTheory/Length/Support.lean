@@ -18,6 +18,8 @@ import TauCeti.RingTheory.Artinian.FiniteLength
 A finite module over a Noetherian ring has finite length precisely when its support has
 dimension at most zero. Localizing at a minimal prime of its support therefore gives a
 finite length, the multiplicity of that irreducible component in the module cycle.
+Conversely, positive finite local length occurs only at these minimal primes, so the
+local lengths read in `ℕ` have finite support.
 See [Stacks Project, Section 42.10](https://stacks.math.columbia.edu/tag/02QV).
 -/
 
@@ -49,6 +51,21 @@ theorem isFiniteLength_localizedModule_of_mem_minimalPrimes {p : Ideal R}
   intro hpPrime
   exact isFiniteLength_iff_supportDim_le_zero.2
     ((supportDim_localizedModule_nonpos_iff hp.1.2).2 hp)
+
+/-- For a finite module over a Noetherian ring, the local lengths read in `ℕ` have finite
+support on the prime spectrum. Infinite lengths contribute zero. -/
+theorem finite_support_toNat_length_localizedModule :
+    (Function.support fun p : PrimeSpectrum R ↦
+      (length (Localization.AtPrime p.asIdeal)
+        (LocalizedModule.AtPrime p.asIdeal M)).toNat).Finite := by
+  refine (((annihilator R M).finite_minimalPrimes_of_isNoetherianRing R).preimage
+    (f := PrimeSpectrum.asIdeal) (fun _ _ _ _ ↦ PrimeSpectrum.ext)).subset ?_
+  intro p hp
+  simp only [Function.mem_support, ne_eq, ENat.toNat_eq_zero, not_or] at hp
+  have hs : p ∈ support R M := mem_support_iff.mpr (length_pos_iff.mp (pos_of_ne_zero hp.1))
+  exact Set.mem_preimage.mpr <|
+    (supportDim_localizedModule_nonpos_iff (mem_support_iff_of_finite.mp hs)).mp
+      (isFiniteLength_iff_supportDim_le_zero.mp (length_ne_top_iff.mp hp.2))
 
 /-- Under a finite bound on the support dimension, all local lengths in that dimension are
 finite, including the zero lengths off the support. -/

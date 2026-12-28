@@ -55,7 +55,7 @@ theorem forall_weight_halfIntegral_iff_highestWeight [LieModule.IsIrreducible K 
   let ψ : Dual K H →+ ℝ := 2 • ν
   let S : AddSubgroup ℝ := (Int.castAddHom ℝ).range
   have hmem (μ : Dual K H) : ψ μ ∈ S ↔ ∃ n : ℤ, 2 * ν μ = n := by
-    simp only [S, ψ, AddMonoidHom.mem_range, Int.coe_castAddHom, AddMonoidHom.add_apply,
+    simp only [S, ψ, AddMonoidHom.mem_range, Int.coe_castAddHom, add_apply,
       two_nsmul, two_mul, eq_comm]
   have hroot : ∀ i ∈ b.support, ψ ((IsKilling.rootSystem H).root i) ∈ S :=
     fun i hi ↦ (hmem _).2 (hν i hi)

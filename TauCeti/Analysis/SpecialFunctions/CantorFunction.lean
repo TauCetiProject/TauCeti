@@ -9,9 +9,11 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import TauCeti.Analysis.Real.OfDigits
 public import TauCeti.MeasureTheory.Measure.Lebesgue.CantorSet
-public import TauCeti.MeasureTheory.Measure.Stieltjes
+public import TauCeti.MeasureTheory.Measure.Stieltjes.Basic
 
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+import TauCeti.Analysis.Calculus.Monotone.Series
 
 /-!
 # The Cantor–Lebesgue function
@@ -30,18 +32,25 @@ the Cantor set onto `[0, 1]`, is locally constant off the Cantor set and hence h
 Its Lebesgue–Stieltjes measure `dC` is an atomless probability measure concentrated on the
 Lebesgue-null Cantor set, hence mutually singular with Lebesgue measure.
 
+Since `C` is positive on `(0, ∞)`, the series `∑ₙ 2⁻ⁿ C (x - qₙ)` over a dense sequence `qₙ` is
+strictly increasing. It is continuous, and its derivative is `0` almost everywhere by Fubini's
+theorem on termwise differentiation: a continuous strictly increasing singular function.
+
 ## Main definitions
 
 * `TauCeti.cantorFunction`: the Cantor–Lebesgue function.
 * `TauCeti.cantorStieltjesFunction`: `cantorFunction` as a Stieltjes function, whose measure
   is the Cantor measure `dC`.
 * `TauCeti.cantorReparam`: the increasing homeomorphism `t ↦ (t + C t) / 2` of `ℝ`.
+* `TauCeti.cantorTranslateSum`: the series `∑ₙ 2⁻ⁿ C (x - qₙ)` of translates of the Cantor
+  function.
 
 ## Main results
 
 * `TauCeti.cantorFunction_cantorSetEquivNatToBool_symm`: the dyadic-value description of
   `cantorFunction` on the Cantor set.
 * `TauCeti.continuous_cantorFunction`, `TauCeti.monotone_cantorFunction`.
+* `TauCeti.cantorFunction_pos_iff`: `cantorFunction x` is positive exactly for `x > 0`.
 * `TauCeti.image_cantorFunction_cantorSet`: `cantorFunction` maps the Cantor set onto `[0, 1]`.
 * `TauCeti.ae_hasDerivAt_cantorFunction`: the derivative of `cantorFunction` is `0` almost
   everywhere.
@@ -52,11 +61,19 @@ Lebesgue-null Cantor set, hence mutually singular with Lebesgue measure.
   `TauCeti.not_absolutelyContinuousOnInterval_cantorReparam`: an increasing homeomorphism of
   `[0, 1]` need not be absolutely continuous.
 * `TauCeti.mutuallySingular_cantorStieltjesFunction_measure_volume`: `dC ⟂ volume`.
+* `TauCeti.strictMono_cantorTranslateSum`, `TauCeti.continuous_cantorTranslateSum`,
+  `TauCeti.ae_hasDerivAt_cantorTranslateSum`: `cantorTranslateSum` is strictly increasing and
+  continuous, with derivative `0` almost everywhere.
+* `TauCeti.exists_strictMono_ae_hasDerivAt_zero`: a continuous strictly increasing function whose
+  derivative is `0` almost everywhere exists.
 
 ## References
 
 * O. Dovgoshey, O. Martio, V. Ryazanov, M. Vuorinen, *The Cantor function*,
   Expo. Math. 24 (2006), 1–37.
+* G. Leoni, *A First Course in Sobolev Spaces*, Theorem 1.37, p. 25, and E. Hewitt,
+  K. Stromberg, *Real and Abstract Analysis*, (18.8), p. 278, for strictly increasing singular
+  functions.
 -/
 
 public section
@@ -173,6 +190,24 @@ theorem cantorFunction_of_nonpos {x : ℝ} (hx : x ≤ 0) : cantorFunction x = 0
 @[simp]
 theorem cantorFunction_of_one_le {x : ℝ} (hx : 1 ≤ x) : cantorFunction x = 1 :=
   le_antisymm (cantorFunction_le_one x) (cantorFunction_one ▸ monotone_cantorFunction hx)
+
+/-- The Cantor function is positive exactly on `(0, ∞)`. -/
+@[simp]
+theorem cantorFunction_pos_iff {x : ℝ} : 0 < cantorFunction x ↔ 0 < x := by
+  refine ⟨fun h ↦ not_le.1 fun hx ↦ h.ne' (cantorFunction_of_nonpos hx), fun hx ↦ ?_⟩
+  -- Compare with the Cantor point `2 / 3 ^ (n + 1) ≤ x`, whose only nonzero digit is the `n`-th.
+  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hx (by norm_num : ((3 : ℕ) : ℝ)⁻¹ < 1)
+  let s : ℕ → Bool := fun i ↦ decide (i = n)
+  have hs : ternary s ≤ x := by
+    have h := abs_ofDigits_sub_ofDigits_le (n := n) (x := fun i ↦ cond (s i) (2 : Fin 3) 0)
+      (y := fun _ ↦ 0) fun i hi ↦ by simp [s, hi.ne]
+    rw [ofDigits_const_zero, sub_zero, ← inv_pow] at h
+    rw [ternary_eq]
+    exact (le_abs_self _).trans (h.trans hn.le)
+  have hpos : 0 < dyadic s :=
+    (Finset.sum_pos' (fun _ _ ↦ ofDigitsTerm_nonneg) ⟨n, Finset.self_mem_range_succ n, by
+      simp [ofDigitsTerm, s]⟩).trans_le (sum_ofDigitsTerm_le_ofDigits _ (n + 1))
+  exact hpos.trans_le ((cantorFunction_ternary s).symm.trans_le (monotone_cantorFunction hs))
 
 private lemma range_cantorFunction_subset : range cantorFunction ⊆ Icc 0 1 :=
   range_subset_iff.2 fun x ↦ mem_Icc.2 ⟨cantorFunction_nonneg x, cantorFunction_le_one x⟩
@@ -364,5 +399,66 @@ theorem mutuallySingular_cantorStieltjesFunction_measure_volume :
     cantorStieltjesFunction.measure ⟂ₘ volume :=
   ⟨cantorSetᶜ, isClosed_cantorSet.isOpen_compl.measurableSet,
     cantorStieltjesFunction_measure_compl_cantorSet, by rw [compl_compl, volume_cantorSet]⟩
+
+/-! ### A strictly increasing singular function -/
+
+/-- The series `∑ₙ 2⁻ⁿ C (x - qₙ)` of translates of the Cantor function `C`, where `qₙ` is the dense
+sequence `TopologicalSpace.denseSeq ℝ`. It is a continuous strictly increasing function with
+derivative `0` almost everywhere. -/
+noncomputable def cantorTranslateSum (x : ℝ) : ℝ :=
+  ∑' n : ℕ, (1 / 2) ^ n * cantorFunction (x - TopologicalSpace.denseSeq ℝ n)
+
+/-- The defining series of `cantorTranslateSum`. -/
+theorem cantorTranslateSum_def (x : ℝ) : cantorTranslateSum x =
+    ∑' n : ℕ, (1 / 2) ^ n * cantorFunction (x - TopologicalSpace.denseSeq ℝ n) := (rfl)
+
+/-- The terms of `cantorTranslateSum` are dominated by the geometric series. -/
+private lemma norm_cantorTranslateSum_term_le (n : ℕ) (x : ℝ) :
+    ‖(1 / 2 : ℝ) ^ n * cantorFunction (x - TopologicalSpace.denseSeq ℝ n)‖ ≤ (1 / 2) ^ n := by
+  rw [Real.norm_of_nonneg (mul_nonneg (by positivity) (cantorFunction_nonneg _))]
+  exact mul_le_of_le_one_right (by positivity) (cantorFunction_le_one _)
+
+/-- The series defining `cantorTranslateSum` converges at every point. -/
+theorem summable_cantorTranslateSum (x : ℝ) :
+    Summable fun n : ℕ ↦ (1 / 2 : ℝ) ^ n * cantorFunction (x - TopologicalSpace.denseSeq ℝ n) :=
+  .of_norm_bounded summable_geometric_two fun n ↦ norm_cantorTranslateSum_term_le n x
+
+private lemma monotone_cantorTranslateSum_term (n : ℕ) : Monotone fun x ↦
+    (1 / 2 : ℝ) ^ n * cantorFunction (x - TopologicalSpace.denseSeq ℝ n) := fun _ _ hxy ↦
+  mul_le_mul_of_nonneg_left (monotone_cantorFunction (sub_le_sub_right hxy _)) (by positivity)
+
+/-- `cantorTranslateSum` is continuous. -/
+@[fun_prop]
+theorem continuous_cantorTranslateSum : Continuous cantorTranslateSum :=
+  continuous_tsum (fun _ ↦ by fun_prop) summable_geometric_two norm_cantorTranslateSum_term_le
+
+/-- `cantorTranslateSum` is strictly increasing. -/
+theorem strictMono_cantorTranslateSum : StrictMono cantorTranslateSum := fun x y hxy ↦ by
+  -- For `x < qₙ < y` the `n`-th term is `0` at `x` and positive at `y`.
+  obtain ⟨n, hxn, hny⟩ := (TopologicalSpace.denseRange_denseSeq ℝ).exists_mem_open isOpen_Ioo
+    (nonempty_Ioo.2 hxy)
+  refine (summable_cantorTranslateSum x).tsum_lt_tsum (i := n)
+    (fun m ↦ monotone_cantorTranslateSum_term m hxy.le) ?_ (summable_cantorTranslateSum y)
+  rw [cantorFunction_of_nonpos (sub_nonpos.2 hxn.le), mul_zero]
+  exact mul_pos (by positivity) (cantorFunction_pos_iff.2 (sub_pos.2 hny))
+
+/-- `cantorTranslateSum` has derivative `0` at almost every point. -/
+theorem ae_hasDerivAt_cantorTranslateSum : ∀ᵐ x, HasDerivAt cantorTranslateSum 0 x := by
+  have h (n : ℕ) : ∀ᵐ x, HasDerivAt
+      (fun x ↦ (1 / 2 : ℝ) ^ n * cantorFunction (x - TopologicalSpace.denseSeq ℝ n)) 0 x := by
+    filter_upwards [(measurePreserving_sub_right volume
+      (TopologicalSpace.denseSeq ℝ n)).quasiMeasurePreserving.ae ae_hasDerivAt_cantorFunction]
+      with x hx
+    simpa using (hx.comp_sub_const x _).const_mul ((1 / 2 : ℝ) ^ n)
+  filter_upwards [ae_hasDerivAt_tsum_of_monotone monotone_cantorTranslateSum_term
+    summable_cantorTranslateSum, ae_all_iff.2 h] with x hx h0
+  simpa only [(h0 _).deriv, tsum_zero, ← cantorTranslateSum_def] using hx.2
+
+/-- **A strictly increasing singular function.** There is a continuous strictly increasing function
+`ℝ → ℝ` with derivative `0` almost everywhere, for instance `cantorTranslateSum`. -/
+theorem exists_strictMono_ae_hasDerivAt_zero :
+    ∃ f : ℝ → ℝ, StrictMono f ∧ Continuous f ∧ ∀ᵐ x, HasDerivAt f 0 x :=
+  ⟨cantorTranslateSum, strictMono_cantorTranslateSum, continuous_cantorTranslateSum,
+    ae_hasDerivAt_cantorTranslateSum⟩
 
 end TauCeti

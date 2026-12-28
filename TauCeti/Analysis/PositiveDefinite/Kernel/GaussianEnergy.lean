@@ -45,9 +45,10 @@ namespace TauCeti
 
 /-- The Gaussian kernel `exp (-c ‖x - y‖²)`, `c ≥ 0`, is bounded by `1`, hence integrable against
 a finite measure. -/
-theorem integrable_exp_neg_mul_sq_norm_sub {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E]
-    [BorelSpace E] [SecondCountableTopology E] (ρ : Measure (E × E)) [IsFiniteMeasure ρ] {c : ℝ}
-    (hc : 0 ≤ c) : Integrable (fun z : E × E ↦ Real.exp (-(c * ‖z.1 - z.2‖ ^ 2))) ρ := by
+theorem integrable_exp_neg_mul_sq_norm_sub {E : Type*} [SeminormedAddCommGroup E]
+    [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] (ρ : Measure (E × E))
+    [IsFiniteMeasure ρ] {c : ℝ} (hc : 0 ≤ c) :
+    Integrable (fun z : E × E ↦ Real.exp (-(c * ‖z.1 - z.2‖ ^ 2))) ρ := by
   refine (integrable_const (1 : ℝ)).mono' (Continuous.aestronglyMeasurable (by fun_prop))
     (Eventually.of_forall fun z ↦ ?_)
   rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), Real.exp_le_one_iff, neg_nonpos]

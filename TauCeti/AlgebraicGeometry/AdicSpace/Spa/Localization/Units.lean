@@ -209,7 +209,8 @@ private theorem exists_isUnit_ringHomOfRationalSubsetSubset_of_notMem_supp
   have _ := isHuberRing_completion_locTopology P T' s' _ hden'
   set e' := spaCompletedLocalizationHomeomorph P Aplus hP T' s' _ hden'
   refine (isUnit_iff_forall_mem_spa_notMem_supp _ (isRingOfIntegralElements_completedPlusSubring
-    P Aplus (fun j _ ↦ hP j.property) hAplus T' s' _ hden') _).mpr fun w hw ↦ ?_
+    P Aplus (fun j _ ↦ hP j.property) hAplus T' s' _ hden').le_powerBoundedSubring _).mpr
+    fun w hw ↦ ?_
   have hmem : (e' ⟨w, hw⟩).val ∈ Subtype.val '' (e '' W) := hV.symm ▸ (e' ⟨w, hw⟩).property
   obtain ⟨_, ⟨u, huW, rfl⟩, hu⟩ := hmem
   have hincl : e.symm (Set.inclusion (Set.preimage_mono (f := Subtype.val) hsub) (e' ⟨w, hw⟩)) =
@@ -280,7 +281,7 @@ theorem isUnit_toCompletionLoc_iff_forall_notMem_supp
   have _ := isHuberRing_completion_locTopology P T s S hden
   rw [isUnit_iff_forall_mem_spa_notMem_supp _
     (isRingOfIntegralElements_completedPlusSubring P Aplus
-      (fun j _ ↦ hP j.property) hAplus T s S hden)]
+      (fun j _ ↦ hP j.property) hAplus T s S hden).le_powerBoundedSubring]
   constructor
   · intro h v hv
     let w := (spaCompletedLocalizationHomeomorph P Aplus hP T s S hden).symm

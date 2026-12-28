@@ -94,7 +94,7 @@ theorem certifiedRadius_affine :
     rw [certifiedOn_ball_affine_iff (by exact_mod_cast hr)]
     refine forall₂_congr fun j _ => ?_
     rcases lt_or_ge 0 (φ i x + b i - (φ j x + b j)) with hg | hg
-    · rw [and_iff_right hg, coe_le_ofReal_div_enorm_iff hg]
+    · rw [and_iff_right hg, coe_le_ofReal_div_eNorm_iff hg]
     · simp [hg.not_gt, ENNReal.ofReal_of_nonpos hg, hr.ne']
   exact le_antisymm (ENNReal.le_of_forall_nnreal_lt fun r hr => (key r).1 hr.le)
     (ENNReal.le_of_forall_nnreal_lt fun r hr => (key r).2 hr.le)

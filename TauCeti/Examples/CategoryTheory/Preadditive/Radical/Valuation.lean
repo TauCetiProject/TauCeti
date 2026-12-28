@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Category.FGModuleCat.Residue.AlmostSplit
 -- endomorphism ring of `R` over itself, the irreducibility of the maps of an almost-split sequence,
 -- the Noetherian criterion, the maximal ideal of `ℤ/p²ℤ` and the nonvanishing of `p` in `ℤ/p²ℤ`
 -- are used only inside proofs and examples.
+import Mathlib.Algebra.Category.ModuleCat.Algebra
 import TauCeti.Algebra.Category.FGModuleCat.Basic
 import TauCeti.Algebra.Category.FGModuleCat.End
 import TauCeti.CategoryTheory.AlmostSplit.Components

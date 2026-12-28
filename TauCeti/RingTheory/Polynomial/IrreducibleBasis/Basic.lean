@@ -182,7 +182,7 @@ theorem exists_associated_discr (hB : F.IsIrreducibleBasis B) (hB' : F.IsIrreduc
   have : IsDomain D := TauCeti.isDomain_of_isGCDMonoid
   obtain ⟨c, hc, r, hr, rfl⟩ := hB.exists_eq_C_mul hB' hb
   refine ⟨c, hc, ?_⟩
-  rw [TauCeti.discr_C_mul _ hr.ne_zero]
+  rw [Polynomial.discr_C_mul _ hr.ne_zero]
   exact associated_unit_mul_left _ _ (hr.pow _)
 
 /-- The resultant of two distinct members of an irreducible basis is associated to the resultant

@@ -305,6 +305,13 @@ private theorem homogeneousComponent_defectPoint_nsmul (hf : PowerSeries.constan
       val_tautologicalPoint, MvPolynomial.coe_X]
     exact homogeneousComponent_one_X (R := R) ()
 
+/-- The homomorphism defect of a series without constant term has no terms of degree `0` or `1`. -/
+private theorem homogeneousComponent_homDefect_eq_zero_of_lt_two
+    (hf : PowerSeries.constantCoeff f = 0) {n : ℕ} (hn : n < 2) :
+    homogeneousComponent n (F.homDefect G f) = 0 :=
+  homogeneousComponent_of_lt_order_eq_zero
+    ((Nat.cast_lt.mpr hn).trans_le (F.two_le_order_homDefect G hf))
+
 variable [G.IsComm]
 
 private theorem defectPoint_coord_eq_sub (hf : PowerSeries.constantCoeff f = 0) :
@@ -376,13 +383,16 @@ private theorem exists_homogeneousComponent_defectPoint (hf : PowerSeries.consta
 
 /-- **The leading defect of an approximate homomorphism is a multiple of the Lazard cocycle.**
 Let `F` and `G` be commutative formal group laws and let `f` be a power series without constant
-term which is a homomorphism from `F` to `G` up to degree `n ≠ 0`: the homomorphism defect
+term which is a homomorphism from `F` to `G` up to degree `n`: the homomorphism defect
 `f(F(X, Y)) - G(f(X), f(Y))` vanishes below degree `n`. Then its degree-`n` part is `c C_n` for
 some `c`, where `C_n` is the Lazard cocycle. -/
 theorem exists_homogeneousComponent_homDefect_eq_smul_lazardCocycle
-    (hf : PowerSeries.constantCoeff f = 0) {n : ℕ} (hn : n ≠ 0)
+    (hf : PowerSeries.constantCoeff f = 0) {n : ℕ}
     (h : (n : ℕ∞) ≤ (F.homDefect G f).order) :
     ∃ c : R, homogeneousComponent n (F.homDefect G f) = ↑(c • TauCeti.lazardCocycle n R) := by
+  obtain rfl | hn := eq_or_ne n 0
+  · exact ⟨0, by rw [homogeneousComponent_homDefect_eq_zero_of_lt_two hf two_pos, zero_smul,
+      MvPolynomial.coe_zero]⟩
   obtain ⟨hΨ, he⟩ := le_order_defectPoint_coord hf hn h
   obtain ⟨c, hc⟩ := exists_homogeneousComponent_defectPoint hf hn hΨ
   exact ⟨c, he ▸ hc⟩
@@ -402,10 +412,8 @@ theorem homogeneousComponent_homDefect_eq_smul_lazardCocycle
   by_cases hk : k = 0
   · -- in degree `1` both sides vanish, since `C₁ = 0`
     subst hk
-    rw [pow_zero] at h ⊢
-    obtain ⟨c, hc⟩ := exists_homogeneousComponent_homDefect_eq_smul_lazardCocycle (F := F)
-      hf one_ne_zero h
-    rw [hc, TauCeti.lazardCocycle_eq_zero_of_lt_two one_lt_two, smul_zero, smul_zero]
+    rw [pow_zero, homogeneousComponent_homDefect_eq_zero_of_lt_two hf one_lt_two,
+      TauCeti.lazardCocycle_eq_zero_of_lt_two one_lt_two, smul_zero, MvPolynomial.coe_zero]
   have hn : p ^ k ≠ 0 := pow_ne_zero k hp.ne_zero
   obtain ⟨hΨ, he⟩ := le_order_defectPoint_coord hf hn h
   obtain ⟨c, hc⟩ := exists_homogeneousComponent_defectPoint hf hn hΨ

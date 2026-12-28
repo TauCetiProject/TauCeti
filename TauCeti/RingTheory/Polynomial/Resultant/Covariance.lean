@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Polynomial.Homogenize.Substitution
 public import TauCeti.RingTheory.Polynomial.Resultant.FormDiscriminant
 
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 
 /-!
 # Covariance of the binary-form discriminant
@@ -62,10 +62,10 @@ private theorem formDiscr_homogSubst_of_factorization (M : Matrix (Fin 2) (Fin 2
       Matrix.det_mul !![a i, b i; a j, b j] M
   have hweight : (∏ i : Fin n, ∏ _j ∈ Ioi i, M.det ^ 2) = M.det ^ (n * (n - 1)) := by
     simp only [pow_two]
-    rw [Fin.prod_prod_Ioi_mul]
+    rw [Finset.prod_prod_Ioi_mul]
     simp [← pow_mul]
-  rw [hsub, formDiscr_C_mul, formDiscr_prod_linear]
-  conv_rhs => rw [hbase, formDiscr_C_mul, formDiscr_prod_linear]
+  rw [hsub, formDiscr_C_mul, formDiscr_prod_linear a' b']
+  conv_rhs => rw [hbase, formDiscr_C_mul, formDiscr_prod_linear a b]
   simp only [hpair, mul_pow, prod_mul_distrib, hweight]
   ring
 

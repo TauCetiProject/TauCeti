@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Functoriality
+public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Family.Basic
+public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Equivalence
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.MayerVietoris
 public import TauCeti.AlgebraicTopology.Singular.Excision
 import TauCeti.Algebra.Homology.HomologySequenceLemmas
@@ -56,6 +57,14 @@ The subspace `A ∩ B` of the pair `(A, A ∩ B)` is the preimage of `B` in `A`,
 subordinate to the cover restrict to the subset `B ∩ A` of `X`; the two have the same singular
 simplices of `A`, so a cochain of `A` vanishes on one exactly when it vanishes on the other.
 
+**Excision along an open embedding.** The inclusion `(A, A ∩ B) ⟶ (X, B)` may be replaced by any
+map of pairs `f : P ⟶ Q` which is an open embedding on ambient spaces, with image `A`, whose
+subspace is the full preimage of the open subspace `B` of `Q`, and with `A ∪ B` the ambient space of
+`Q`: such an `f` is the excision map up to homeomorphisms of the ambient spaces and of the
+subspaces, so it induces a quasi-isomorphism of relative cochains with values in a local system
+(`TopPair.quasiIso_directCochainComplexMap_of_isOpenEmbedding`). This is the form in which the
+characteristic maps of the cells of a CW complex are compared with the open cells.
+
 **Cochains vanishing on two subsets.** For subsets `U` and `V` of `X`, the cochains of `X`
 vanishing on the simplices of `U` and on those of `V`
 (`TauCeti.LocalCoefficientSystem.smallRelativeCochainComplex`) are the kernel of the restriction
@@ -86,6 +95,9 @@ is the excision step behind the relative cup product of an excisive couple
 * `TopPair.quasiIso_directCochainComplexMap_excisionMap_of_isClosed_subset`,
   `TopPair.isIso_directCohomologyMap_excisionMap_of_isClosed_subset`: excision onto an open
   neighbourhood of a closed set.
+* `TopPair.quasiIso_directCochainComplexMap_of_isOpenEmbedding`,
+  `TopPair.isIso_directCohomologyMap_of_isOpenEmbedding`: excision along a map of pairs which is an
+  open embedding on ambient spaces, with an open subspace.
 * `TauCeti.LocalCoefficientSystem.quasiIso_directCochainComplexToSmallRelative`: the small-cochain
   comparison for subsets open in their union.
 
@@ -356,6 +368,92 @@ theorem isIso_directCohomologyMap_excisionMap_of_isClosed_subset {U K : Set X} (
 
 end Excision
 
+section OpenEmbedding
+
+open Topology
+
+variable {P Q : TopPair.{v}} (f : P ⟶ Q) (L : LocalCoefficientSystem.{u, v, max u v w} R Q.fst)
+
+/-- A map of pairs `f : P ⟶ Q`, read as a map to the pair `(A, A ∩ B)` of the image `A` of its
+ambient component and of the image `B` of the subspace of `Q`. -/
+private def toInterPair : P ⟶ interPair (Set.range (Hom.fst f)) (Set.range Q.map) :=
+  ofHom (TopCat.ofHom ⟨Set.rangeFactorization (Hom.fst f),
+      (Hom.fst f).hom.continuous.subtype_mk _⟩)
+    (TopCat.ofHom ⟨fun p ↦ ⟨⟨Hom.fst f (P.map p), _, rfl⟩, Hom.snd f p, Hom.w_apply f p⟩,
+      (((Hom.fst f).hom.continuous.comp P.map.hom.continuous).subtype_mk _).subtype_mk _⟩)
+    (by ext; rfl)
+
+private lemma toInterPair_fst_apply (x : P.fst) :
+    (Hom.fst (toInterPair f) x).val = Hom.fst f x :=
+  rfl
+
+private lemma toInterPair_comp_excisionMap_comp_isoOfSubsetRange_inv :
+    toInterPair f ≫ excisionMap _ _ ≫ (isoOfSubsetRange Q).inv = f := by
+  refine hom_ext_of_fst _ (ConcreteCategory.hom_ext _ _ fun x ↦ ?_)
+  rw [Hom.fst_comp, Hom.fst_comp, TopCat.comp_app, TopCat.comp_app, isoOfSubsetRange_inv_fst_apply,
+    excisionMap_fst_apply, toInterPair_fst_apply]
+
+variable {f}
+
+/-- When the subspace of `P` is the full preimage of that of `Q`, the map from `P` to `(A, A ∩ B)`
+is surjective on subspaces. -/
+private lemma surjective_snd_toInterPair
+    (hsnd : ∀ x, Hom.fst f x ∈ Set.range Q.map → x ∈ Set.range P.map) :
+    Function.Surjective (Hom.snd (toInterPair f)) := by
+  rintro ⟨⟨_, x, rfl⟩, hx⟩
+  obtain ⟨p, rfl⟩ := hsnd x hx
+  exact ⟨p, rfl⟩
+
+/-- **Excision along an open embedding with values in a local system**, on cochains. Let
+`f : P ⟶ Q` be a map of pairs which is an open embedding on ambient spaces, with image `A`, and
+whose subspace is the full preimage of the subspace of `Q`. If the subspace `B` of `Q` is open and
+`A ∪ B` is the ambient space of `Q`, then `f` induces a quasi-isomorphism of relative cochains with
+values in `L`. This is `TopPair.quasiIso_directCochainComplexMap_excisionMap` for maps of pairs
+which are the inclusion `(A, A ∩ B) ⟶ (X, B)` only up to homeomorphisms. -/
+theorem quasiIso_directCochainComplexMap_of_isOpenEmbedding (hf : IsOpenEmbedding (Hom.fst f))
+    (hsnd : ∀ x, Hom.fst f x ∈ Set.range Q.map → x ∈ Set.range P.map)
+    (hB : IsOpen (Set.range Q.map))
+    (hcov : Set.range (Hom.fst f) ∪ Set.range Q.map = Set.univ) :
+    QuasiIso (directCochainComplexMap.{u, v, max u w} f L) := by
+  have h₁ := quasiIso_directCochainComplexMap_excisionMap.{u, v, w} _ _
+    ((LocalCoefficientSystem.pullback (Hom.fst (isoOfSubsetRange Q).inv).hom).obj L)
+    hf.isOpen_range hB hcov
+  have h₂ : QuasiIso (directCochainComplexMap.{u, v, max u w} (isoOfSubsetRange Q).inv L) :=
+    ⟨fun k ↦ (quasiIsoAt_iff_isIso_homologyMap _ k).2
+      (isIso_directCohomologyMap.{u, v, max u w} (isoOfSubsetRange Q).inv L k)⟩
+  have h₃ : QuasiIso (directCochainComplexMap.{u, v, max u w}
+      (excisionMap (Set.range (Hom.fst f)) (Set.range Q.map) ≫ (isoOfSubsetRange Q).inv) L) := by
+    rw [directCochainComplexMap_comp]
+    infer_instance
+  -- The ambient component of `toInterPair f` is the corestriction of `Hom.fst f` to its range,
+  -- which is the homeomorphism onto the range of the embedding `Hom.fst f` by definition.
+  have : IsIso (Hom.fst (toInterPair f)) :=
+    (TopCat.isoOfHomeo (X := P.fst) (Y := TopCat.of (Set.range (Hom.fst f)))
+      hf.isEmbedding.toHomeomorph).isIso_hom
+  have : IsIso (toInterPair f) :=
+    isIso_of_isIso_fst_of_surjective_snd _ (surjective_snd_toInterPair hsnd)
+  have h₄ : QuasiIso (directCochainComplexMap.{u, v, max u w} (toInterPair f)
+      ((LocalCoefficientSystem.pullback
+        (Hom.fst (excisionMap (Set.range (Hom.fst f)) (Set.range Q.map) ≫
+          (isoOfSubsetRange Q).inv)).hom).obj L)) :=
+    ⟨fun k ↦ (quasiIsoAt_iff_isIso_homologyMap _ k).2
+      (isIso_directCohomologyMap.{u, v, max u w} _ _ k)⟩
+  rw [← toInterPair_comp_excisionMap_comp_isoOfSubsetRange_inv f, directCochainComplexMap_comp]
+  infer_instance
+
+/-- **Excision along an open embedding with values in a local system.** Under the hypotheses of
+`TopPair.quasiIso_directCochainComplexMap_of_isOpenEmbedding`, `f` induces isomorphisms on relative
+cohomology with values in `L` in every degree. -/
+theorem isIso_directCohomologyMap_of_isOpenEmbedding (hf : IsOpenEmbedding (Hom.fst f))
+    (hsnd : ∀ x, Hom.fst f x ∈ Set.range Q.map → x ∈ Set.range P.map)
+    (hB : IsOpen (Set.range Q.map))
+    (hcov : Set.range (Hom.fst f) ∪ Set.range Q.map = Set.univ) (n : ℕ) :
+    IsIso (directCohomologyMap.{u, v, max u w} f L n) := by
+  have := quasiIso_directCochainComplexMap_of_isOpenEmbedding L hf hsnd hB hcov
+  infer_instance
+
+end OpenEmbedding
+
 end TopPair
 
 namespace TauCeti.LocalCoefficientSystem
@@ -397,49 +495,6 @@ instance epi_unionCochainComplexToSmall : Epi (unionCochainComplexToSmall L U V)
       (ModuleCat.epi_iff_surjective _).2 (cochainComplexToSmall_f_surjective _ _ _ n)
   exact epi_comp _ _
 
-/-- **The cochains of `X` vanishing on the simplices of `U` and of `V`**, with values in `L`: the
-kernel of the restriction to `U ∪ V` followed by the restriction to the cochains subordinate to
-the cover of `U ∪ V` by the traces of `U` and `V`. Its elements are the cochains restricting to
-zero on `U` and on `V`
-(`TauCeti.LocalCoefficientSystem.exists_smallRelativeCochainComplexι_f_apply_eq_iff`). -/
-def smallRelativeCochainComplex : CochainComplex (ModuleCat.{max v w} R) ℕ :=
-  kernel (unionCochainComplexToSmall L U V)
-
-/-- The inclusion of the cochains vanishing on the simplices of `U` and of `V` into the cochains of
-`X`. -/
-def smallRelativeCochainComplexι : smallRelativeCochainComplex L U V ⟶ L.cochainComplex :=
-  kernel.ι _
-
-instance mono_smallRelativeCochainComplexι : Mono (smallRelativeCochainComplexι L U V) :=
-  inferInstanceAs (Mono (kernel.ι _))
-
-/-- The cochains vanishing on the simplices of `U` and of `V` restrict to zero on the cochains of
-`U ∪ V` subordinate to the cover. -/
-@[reassoc (attr := simp)]
-lemma smallRelativeCochainComplexι_unionCochainComplexToSmall :
-    smallRelativeCochainComplexι L U V ≫ unionCochainComplexToSmall L U V = 0 :=
-  kernel.condition _
-
-/-- The cochain sequence of the cochains vanishing on the simplices of `U` and of `V`, the cochains
-of `X`, and the cochains of `U ∪ V` subordinate to the cover. -/
-abbrev smallRelativeCochainShortComplex :
-    ShortComplex (CochainComplex (ModuleCat.{max v w} R) ℕ) :=
-  ShortComplex.mk _ _ (smallRelativeCochainComplexι_unionCochainComplexToSmall L U V)
-
-/-- The cochain sequence of the cochains vanishing on the simplices of `U` and of `V`, the cochains
-of `X`, and the cochains of `U ∪ V` subordinate to the cover is short exact. -/
-lemma shortExact_smallRelativeCochainShortComplex :
-    (smallRelativeCochainShortComplex L U V).ShortExact where
-  exact := ShortComplex.exact_of_f_is_kernel _ (kernelIsKernel _)
-
-/-- The inclusion of the cochains vanishing on the simplices of `U` and of `V` into the cochains of
-`X` is injective in every degree. -/
-theorem smallRelativeCochainComplexι_f_injective (n : ℕ) :
-    Function.Injective ((smallRelativeCochainComplexι L U V).f n).hom :=
-  (ModuleCat.mono_iff_injective _).1
-    ((HomologicalComplex.shortExact_iff_degreewise_shortExact _).1
-      (shortExact_smallRelativeCochainShortComplex L U V) n).mono_f
-
 /-- A cochain of `X` restricts to zero on the cochains of `U ∪ V` subordinate to the cover exactly
 when it restricts to zero on `U` and on `V`. -/
 private lemma unionCochainComplexToSmall_f_eq_zero_iff (n : ℕ) (c : L.cochainComplex.X n) :
@@ -475,6 +530,34 @@ private lemma unionCochainComplexToSmall_f_eq_zero_iff (n : ℕ) (c : L.cochainC
     ((HomologicalComplex.biprod_inl_fst_add_inr_snd_f_apply _).symm.trans ?_)
   rw [h₁, h₂, map_zero, map_zero, add_zero, map_zero]
 
+/-- Cochains of `X` with values in `L` vanishing on the simplices of both `U` and `V`, i.e.
+the cochains relative to the family `Bool.rec U V`. -/
+def smallRelativeCochainComplex : CochainComplex (ModuleCat.{max v w} R) ℕ :=
+  familyRelativeCochainComplex L (Bool.rec (motive := fun _ ↦ Set X) U V)
+
+/-- The inclusion of cochains vanishing on `U` and `V` into the cochains of `X`. -/
+def smallRelativeCochainComplexι : smallRelativeCochainComplex L U V ⟶ L.cochainComplex :=
+  familyRelativeCochainComplexι L (Bool.rec (motive := fun _ ↦ Set X) U V)
+
+/-- Binary relative cochains restrict to zero on `V`. -/
+@[reassoc (attr := simp)]
+lemma smallRelativeCochainComplexι_comp_cochainComplexPullback_right :
+    smallRelativeCochainComplexι L U V ≫
+      cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal V)) L = 0 :=
+  familyRelativeCochainComplexι_comp_cochainComplexPullback L
+    (Bool.rec (motive := fun _ ↦ Set X) U V) true
+
+/-- Binary relative cochains restrict to zero on `U`. -/
+@[reassoc (attr := simp)]
+lemma smallRelativeCochainComplexι_comp_cochainComplexPullback_left :
+    smallRelativeCochainComplexι L U V ≫
+      cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal U)) L = 0 :=
+  familyRelativeCochainComplexι_comp_cochainComplexPullback L
+    (Bool.rec (motive := fun _ ↦ Set X) U V) false
+
+instance mono_smallRelativeCochainComplexι : Mono (smallRelativeCochainComplexι L U V) :=
+  mono_familyRelativeCochainComplexι L (Bool.rec (motive := fun _ ↦ Set X) U V)
+
 /-- **The cochains vanishing on the simplices of `U` and of `V`**: a cochain of `X` with values in
 `L` comes from `TauCeti.LocalCoefficientSystem.smallRelativeCochainComplex` exactly when it
 restricts to zero on `U` and on `V`. -/
@@ -482,17 +565,40 @@ theorem exists_smallRelativeCochainComplexι_f_apply_eq_iff (n : ℕ) (c : L.coc
     (∃ c', (smallRelativeCochainComplexι L U V).f n c' = c) ↔
       (cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal U)) L).f n c = 0 ∧
         (cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal V)) L).f n c = 0 := by
-  rw [← unionCochainComplexToSmall_f_eq_zero_iff]
-  refine ⟨?_, fun hc ↦ ?_⟩
-  · rintro ⟨c', rfl⟩
-    rw [← ConcreteCategory.comp_apply, ← HomologicalComplex.comp_f,
-      smallRelativeCochainComplexι_unionCochainComplexToSmall]
-    simp
-  · have h := (ShortComplex.moduleCat_exact_iff _).1
-      (((HomologicalComplex.exact_iff_degreewise_exact _).1
-        (shortExact_smallRelativeCochainShortComplex L U V).exact) n)
-    simp only [ShortComplex.map_f, ShortComplex.map_g, HomologicalComplex.eval_map] at h
-    exact h c hc
+  refine (exists_familyRelativeCochainComplexι_f_apply_eq_iff L
+    (Bool.rec (motive := fun _ ↦ Set X) U V) n c).trans ?_
+  exact ⟨fun h ↦ ⟨h false, h true⟩, fun h i ↦ by cases i; exacts [h.1, h.2]⟩
+
+/-- The cochains vanishing on the simplices of `U` and of `V` restrict to zero on the cochains of
+`U ∪ V` subordinate to the cover. -/
+@[reassoc (attr := simp)]
+lemma smallRelativeCochainComplexι_unionCochainComplexToSmall :
+    smallRelativeCochainComplexι L U V ≫ unionCochainComplexToSmall L U V = 0 :=
+  by
+    ext n c : 3
+    exact (unionCochainComplexToSmall_f_eq_zero_iff L U V n _).2
+      ((exists_smallRelativeCochainComplexι_f_apply_eq_iff L U V n _).1 ⟨c, rfl⟩)
+
+/-- The cochain sequence of the cochains vanishing on the simplices of `U` and of `V`, the cochains
+of `X`, and the cochains of `U ∪ V` subordinate to the cover. -/
+abbrev smallRelativeCochainShortComplex :
+    ShortComplex (CochainComplex (ModuleCat.{max v w} R) ℕ) :=
+  ShortComplex.mk _ _ (smallRelativeCochainComplexι_unionCochainComplexToSmall L U V)
+
+/-- The cochain sequence of the cochains vanishing on the simplices of `U` and of `V`, the cochains
+of `X`, and the cochains of `U ∪ V` subordinate to the cover is short exact. -/
+lemma shortExact_smallRelativeCochainShortComplex :
+    (smallRelativeCochainShortComplex L U V).ShortExact where
+  exact := (HomologicalComplex.exact_iff_degreewise_exact _).2 fun n ↦
+    (ShortComplex.moduleCat_exact_iff _).2 fun c hc ↦
+      (exists_smallRelativeCochainComplexι_f_apply_eq_iff L U V n c).2
+        ((unionCochainComplexToSmall_f_eq_zero_iff L U V n c).1 hc)
+
+/-- The inclusion of the cochains vanishing on the simplices of `U` and of `V` into the cochains of
+`X` is injective in every degree. -/
+theorem smallRelativeCochainComplexι_f_injective (n : ℕ) :
+    Function.Injective ((smallRelativeCochainComplexι L U V).f n).hom :=
+  familyRelativeCochainComplexι_f_injective L (Bool.rec (motive := fun _ ↦ Set X) U V) n
 
 /-- The relative cochains of `(X, U ∪ V)` vanish on the simplices of `U` and of `V`. -/
 @[reassoc (attr := simp)]
@@ -503,27 +609,42 @@ lemma directCochainComplexι_unionCochainComplexToSmall :
     (TopPair.ofSubset (U ∪ V)) L _).trans zero_comp
 
 variable {L U V} in
-/-- A morphism into the cochains of `X` whose restriction to the cochains of `U ∪ V` subordinate to
-the cover is zero lifts to the cochains vanishing on the simplices of `U` and of `V`. -/
+/-- A morphism into the cochains of `X` that restricts to zero on both `U` and `V` lifts to
+the binary relative complex. -/
 def smallRelativeCochainComplexLift {C : CochainComplex (ModuleCat.{max v w} R) ℕ}
-    (f : C ⟶ L.cochainComplex) (hf : f ≫ unionCochainComplexToSmall L U V = 0) :
+    (f : C ⟶ L.cochainComplex)
+    (hU : f ≫ cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal U)) L = 0)
+    (hV : f ≫ cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal V)) L = 0) :
     C ⟶ smallRelativeCochainComplex L U V :=
-  kernel.lift _ f hf
+  familyRelativeCochainComplexLift (U := Bool.rec (motive := fun _ ↦ Set X) U V) f fun i ↦ by
+    cases i
+    exacts [hU, hV]
 
 variable {L U V} in
 /-- The lift to the cochains vanishing on the simplices of `U` and of `V`, read in the cochains of
 `X`, is the original morphism. -/
 @[reassoc (attr := simp)]
 lemma smallRelativeCochainComplexLift_ι {C : CochainComplex (ModuleCat.{max v w} R) ℕ}
-    (f : C ⟶ L.cochainComplex) (hf : f ≫ unionCochainComplexToSmall L U V = 0) :
-    smallRelativeCochainComplexLift f hf ≫ smallRelativeCochainComplexι L U V = f :=
-  kernel.lift_ι _ _ _
+    (f : C ⟶ L.cochainComplex)
+    (hU : f ≫ cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal U)) L = 0)
+    (hV : f ≫ cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal V)) L = 0) :
+    smallRelativeCochainComplexLift f hU hV ≫ smallRelativeCochainComplexι L U V = f := by
+  unfold smallRelativeCochainComplexLift smallRelativeCochainComplexι
+  exact familyRelativeCochainComplexLift_ι _ _
 
 /-- **The inclusion of the relative cochains of `(X, U ∪ V)`** into the cochains vanishing on the
 simplices of `U` and of `V`. -/
 def directCochainComplexToSmallRelative :
     (TopPair.ofSubset (U ∪ V)).directCochainComplex L ⟶ smallRelativeCochainComplex L U V :=
-  kernel.lift _ _ (directCochainComplexι_unionCochainComplexToSmall L U V)
+  smallRelativeCochainComplexLift ((TopPair.ofSubset (U ∪ V)).directCochainComplexι L)
+    (by rw [← cochainComplexPullback_comp_subsetCochainComplexPullback L
+          (Set.subset_union_left (s := U) (t := V))]
+        exact (TopPair.directCochainComplexι_comp_cochainComplexPullback_assoc
+          (TopPair.ofSubset (U ∪ V)) L _).trans zero_comp)
+    (by rw [← cochainComplexPullback_comp_subsetCochainComplexPullback L
+          (Set.subset_union_right (s := U) (t := V))]
+        exact (TopPair.directCochainComplexι_comp_cochainComplexPullback_assoc
+          (TopPair.ofSubset (U ∪ V)) L _).trans zero_comp)
 
 /-- In the cochains of `X`, the inclusion of the relative cochains of `(X, U ∪ V)` into the
 cochains vanishing on the simplices of `U` and of `V` is the identity. -/
@@ -531,7 +652,7 @@ cochains vanishing on the simplices of `U` and of `V` is the identity. -/
 lemma directCochainComplexToSmallRelative_smallRelativeCochainComplexι :
     directCochainComplexToSmallRelative L U V ≫ smallRelativeCochainComplexι L U V =
       (TopPair.ofSubset (U ∪ V)).directCochainComplexι L :=
-  kernel.lift_ι _ _ _
+  smallRelativeCochainComplexLift_ι _ _ _
 
 /-- The map from the cochain sequence of the pair `(X, U ∪ V)` to that of the cochains vanishing on
 the simplices of `U` and of `V`: the inclusion of kernels, the identity of the cochains of `X`, and

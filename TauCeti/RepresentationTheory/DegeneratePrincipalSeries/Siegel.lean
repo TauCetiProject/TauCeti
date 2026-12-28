@@ -156,7 +156,7 @@ theorem coe_siegelInducingCharacter_apply (v : F →*₀ ℝ≥0) (χ : Eˣ →*
           ℂ) ^ s *
         ((v ((p : ((V × V) ≃ₗ[E] V × V) × Fˣ).2 : F) : ℝ) : ℂ) ^ (-(s * finrank E V / 2)) := by
   simp [siegelInducingCharacter, MonoidHom.coe_cpowCharacter_apply, coe_siegelDetAbs_apply,
-    coe_siegelMultiplierAbs_apply]
+    coe_siegelMultiplierAbs_apply, Complex.cpow_neg]
 
 /-- **The inducing character in the row-vector convention.** At `p⁻¹`, the inducing character is
 `χ(det Δ(p)) · |det Δ(p)|_E ^ (-s) · |ν(p)| ^ (s n / 2)`. With matrices acting on row vectors, as
@@ -285,7 +285,7 @@ theorem coe_siegelNormalizedCharacter_eq
   have hy : ((v (Algebra.norm F (LinearMap.det (H.form.siegelDiagHom F p : Module.End E V))) :
       ℝ) : ℂ) ≠ 0 := by
     simpa [coe_siegelDetAbs_apply] using (H.siegelDetAbs F v p).ne_zero
-  simp only [siegelNormalizedCharacter, MonoidHom.mul_apply, MonoidHom.comp_apply, hδ, map_mul,
+  simp only [siegelNormalizedCharacter, mul_apply, MonoidHom.comp_apply, hδ, map_mul,
     map_pow, map_inv, Units.val_mul, Units.val_pow_eq_pow_val, Units.val_inv_eq_inv_val,
     coe_siegelInducingCharacter_apply]
   simp only [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, MonoidHom.id_apply,

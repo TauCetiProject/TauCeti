@@ -9,8 +9,10 @@ public import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.ConjSqrt
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import Mathlib.Topology.Instances.Matrix
+import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
+import TauCeti.Topology.EMetricSpace.Lipschitz
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 public import TauCeti.Analysis.Matrix.EuclideanLin
 
@@ -57,6 +59,8 @@ commutative ring in `TauCeti/LinearAlgebra/Matrix/InvSub.lean`.
   `CFC.sqrt S x` is the quadratic form of the sandwich at `x`;
 * `Matrix.norm_sq_toEuclideanCLM_sqrt_single` — the squared length of the `i`th column of
   `CFC.sqrt S` is the diagonal entry `(CFC.sqrt S * CFC.sqrt S) i i`;
+* `Matrix.lipschitzWith_add_toEuclideanCLM_sqrt` — `z ↦ m + CFC.sqrt S z` is `√a`-Lipschitz from
+  the Euclidean norm to the sup norm, when the diagonal entries of `S` are at most `a`;
 * `Matrix.PosSemidef.inv_sqrt_mul_inv_sqrt` — the inverse square root squares to the inverse;
 * `Matrix.PosSemidef.norm_sq_toEuclideanLin_inv_sqrt` — the squared length of `(CFC.sqrt S)⁻¹ x`
   is the quadratic form of `S⁻¹` at `x` (in these two results `⁻¹` is Lean's totalized matrix
@@ -68,6 +72,14 @@ commutative ring in `TauCeti/LinearAlgebra/Matrix/InvSub.lean`.
   positive-semidefinite `S` it has the characteristic polynomial of `S⁻¹ * Θ`;
 * `Matrix.PosSemidef.det_one_sub_smul_sqrt_mul_mul_sqrt_eq_det_one_sub_smul_mul` — for
   positive-semidefinite `S`, the pencil determinants of the sandwich and of `Θ * S` agree;
+* `Matrix.PosSemidef.charpoly_sqrt_mul_mul_sqrt` — for positive-semidefinite `S`, the sandwich
+  has the characteristic polynomial of `S * Θ`;
+* `Matrix.PosSemidef.charpoly_sqrt_mul_mul_sqrt_comm` and
+  `Matrix.PosSemidef.det_one_sub_smul_sqrt_mul_mul_sqrt_comm` — for positive-semidefinite `X`
+  and `Y`, the sandwiches `X^(1/2) Y X^(1/2)` and `Y^(1/2) X Y^(1/2)` have the same characteristic
+  polynomial and the same pencil determinants, so spectral functions of a product of two
+  positive-semidefinite matrices, such as the factors `det (1 - X^(1/2) Y X^(1/2))` of matrix
+  beta and hypergeometric integrands, do not depend on the order of the factors;
 * `Matrix.PosSemidef.trace_sqrt_mul_mul_sqrt`,
   `Matrix.PosSemidef.trace_sqrt_mul_mul_sqrt_mul_self` and
   `Matrix.PosSemidef.det_sqrt_mul_mul_sqrt` — for positive-semidefinite `S`, the traces of the
@@ -93,6 +105,12 @@ commutative ring in `TauCeti/LinearAlgebra/Matrix/InvSub.lean`.
   `S⁻¹ - X` of the pencil and its positive-definiteness;
 * `Matrix.PosDef.inv_sub_smul_eq_conjugate` and `Matrix.PosDef.posDef_inv_sub_smul_iff` — the same
   two statements for a scaled perturbation `c • Θ`;
+* `Matrix.IsHermitian.l2_opNorm_sqrt_mul_mul_sqrt_le` — the spectral norm of the sandwich of a
+  Hermitian `Θ` is at most that of `S * Θ`;
+* `Matrix.l2_opNorm_sqrt_mul_sqrt_mul_sq_le` — `‖√Q √S T‖² ≤ ‖Q‖ ‖S (T Tᴴ)‖` in the spectral norm,
+  for all matrices `Q`, `S` and `T`;
+* `Matrix.PosDef.posSemidef_one_sub_sqrt_mul_inv_mul_sqrt` — for positive-definite `W` with
+  `A ≤ W`, the sandwich `A^{1/2} W⁻¹ A^{1/2}` is at most `1`;
 * `Matrix.PosDef.exists_generalLinearGroup_mul_transpose_eq` — every positive-definite real
   matrix is `C * Cᵀ` for an invertible `C`.
 -/
@@ -101,7 +119,7 @@ public section
 
 noncomputable section
 
-open scoped ComplexOrder InnerProductSpace MatrixOrder Matrix.Norms.L2Operator
+open scoped ComplexOrder InnerProductSpace MatrixOrder Matrix.Norms.L2Operator NNReal
 
 namespace Matrix
 
@@ -218,6 +236,36 @@ theorem norm_sq_toEuclideanCLM_sqrt_single [DecidableEq ι] (S : Matrix ι ι �
     EuclideanSpace.inner_single_left]
   simp [mulVec, dotProduct, Matrix.mul_apply]
 
+/-- If the diagonal entries of `S` have real parts at most `a`, then `z ↦ m + √S z` is
+`√a`-Lipschitz from the Euclidean norm to the sup norm. It is not assumed that `S` is positive
+semidefinite; if it is not, `CFC.sqrt S = 0`. -/
+theorem lipschitzWith_add_toEuclideanCLM_sqrt [DecidableEq ι] {S : Matrix ι ι 𝕜} {a : ℝ≥0}
+    (m : EuclideanSpace 𝕜 ι) (hS : ∀ i, RCLike.re (S i i) ≤ a) :
+    LipschitzWith (NNReal.sqrt a) fun (z : EuclideanSpace 𝕜 ι) (i : ι) ↦
+      (m + toEuclideanCLM (𝕜 := 𝕜) (CFC.sqrt S) z) i := by
+  set A := toEuclideanCLM (n := ι) (𝕜 := 𝕜) (CFC.sqrt S)
+  have hA : IsSelfAdjoint A := (CFC.sqrt_nonneg S).isSelfAdjoint.map _
+  -- The `i`th coordinate of `m + A z` is `m i + ⟪A eᵢ, z⟫`.
+  have hcoord (i : ι) (z : EuclideanSpace 𝕜 ι) :
+      (m + A z) i = m i + inner 𝕜 (A (EuclideanSpace.single i 1)) z := by
+    rw [← ContinuousLinearMap.adjoint_inner_right, hA.adjoint_eq,
+      EuclideanSpace.inner_single_left]
+    simp
+  have hlip (i : ι) : LipschitzWith ‖A (EuclideanSpace.single i 1)‖₊ fun z ↦ (m + A z) i := by
+    simpa only [hcoord, zero_add, innerSL_apply_apply] using (LipschitzWith.const (m i)).add
+      ((innerSL 𝕜 (A (EuclideanSpace.single i 1))).lipschitzWith.weaken
+        (innerSL_apply_norm _ _).le)
+  refine LipschitzWith.pi fun i ↦ (hlip i).weaken (NNReal.le_sqrt_iff_sq_le.2 ?_)
+  rw [← NNReal.coe_le_coe, NNReal.coe_pow, coe_nnNorm]
+  -- `‖√S eᵢ‖² = (√S √S)ᵢᵢ`, which is `S i i` when `0 ≤ S` and `0` otherwise, since then `√S = 0`.
+  have hnorm := congrArg RCLike.re (norm_sq_toEuclideanCLM_sqrt_single S i)
+  rw [← RCLike.ofReal_pow, RCLike.ofReal_re] at hnorm
+  rw [hnorm]
+  by_cases h : 0 ≤ S
+  · rw [CFC.sqrt_mul_sqrt_self S h]
+    exact hS i
+  · simp [CFC.sqrt_of_not_nonneg h]
+
 /-- For positive-semidefinite `S`, the inverse of the square root squares to the inverse of
 `S`. Here `⁻¹` is Lean's totalized matrix inverse, which is `0` on a singular matrix; for singular
 `S` both sides are `0`. -/
@@ -284,6 +332,32 @@ theorem PosSemidef.det_one_sub_smul_sqrt_mul_mul_sqrt_eq_det_one_sub_smul_mul [D
   rw [← Matrix.smul_mul, det_one_sub_mul_comm, Matrix.mul_smul, ← Matrix.mul_assoc, hsq,
     ← Matrix.smul_mul, det_one_sub_mul_comm, Matrix.mul_smul]
 
+/-- For positive-semidefinite `S`, the sandwich `CFC.sqrt S * Θ * CFC.sqrt S` has the
+characteristic polynomial of `S * Θ`. -/
+theorem PosSemidef.charpoly_sqrt_mul_mul_sqrt [DecidableEq ι] {S : Matrix ι ι 𝕜}
+    (hS : S.PosSemidef) (Θ : Matrix ι ι 𝕜) :
+    (CFC.sqrt S * Θ * CFC.sqrt S).charpoly = (S * Θ).charpoly := by
+  rw [charpoly_mul_comm, ← Matrix.mul_assoc, CFC.sqrt_mul_sqrt_self S hS.nonneg]
+
+/-- **Spectra of symmetrized products.** For positive-semidefinite `X` and `Y`, the sandwiches
+`X^(1/2) Y X^(1/2)` and `Y^(1/2) X Y^(1/2)` have the same characteristic polynomial, that of
+`X * Y`. The two sandwiches are different matrices in general, but since their characteristic
+polynomials agree, any function of the spectrum takes the same value on both. -/
+theorem PosSemidef.charpoly_sqrt_mul_mul_sqrt_comm [DecidableEq ι] {X Y : Matrix ι ι 𝕜}
+    (hX : X.PosSemidef) (hY : Y.PosSemidef) :
+    (CFC.sqrt X * Y * CFC.sqrt X).charpoly = (CFC.sqrt Y * X * CFC.sqrt Y).charpoly := by
+  rw [hX.charpoly_sqrt_mul_mul_sqrt, hY.charpoly_sqrt_mul_mul_sqrt, charpoly_mul_comm]
+
+/-- For positive-semidefinite `X` and `Y`, the pencils of the sandwiches `X^(1/2) Y X^(1/2)` and
+`Y^(1/2) X Y^(1/2)` have the same determinant; at `c = 1` this is
+`det (1 - X^(1/2) Y X^(1/2)) = det (1 - Y^(1/2) X Y^(1/2))`. -/
+theorem PosSemidef.det_one_sub_smul_sqrt_mul_mul_sqrt_comm [DecidableEq ι] {X Y : Matrix ι ι 𝕜}
+    (hX : X.PosSemidef) (hY : Y.PosSemidef) (c : 𝕜) :
+    (1 - c • (CFC.sqrt X * Y * CFC.sqrt X)).det = (1 - c • (CFC.sqrt Y * X * CFC.sqrt Y)).det := by
+  rw [hX.det_one_sub_smul_sqrt_mul_mul_sqrt_eq_det_one_sub_smul_mul,
+    hY.det_one_sub_smul_sqrt_mul_mul_sqrt_eq_det_one_sub_smul_mul, ← Matrix.smul_mul,
+    det_one_sub_mul_comm, Matrix.mul_smul]
+
 open scoped Classical in
 /-- For positive-semidefinite `S`, the trace of the sandwich `CFC.sqrt S * M * CFC.sqrt S` is the
 trace of `M * S`. -/
@@ -320,6 +394,12 @@ variable [DecidableEq ι] {S : Matrix ι ι 𝕜}
 /-- The square root of a positive-definite matrix has a unit determinant, so it is invertible. -/
 theorem PosDef.isUnit_det_sqrt (hS : S.PosDef) : IsUnit (CFC.sqrt S).det :=
   (isUnit_iff_isUnit_det _).1 (hS.isStrictlyPositive.isUnit_cfcSqrt S)
+
+/-- Off the positive definite matrices, the inverse square root is the junk value `0`: the
+square root of `S` is invertible only when `S` is positive definite. -/
+theorem inv_sqrt_eq_zero_of_not_posDef (hS : ¬S.PosDef) : (CFC.sqrt S)⁻¹ = 0 :=
+  nonsing_inv_apply_not_isUnit _ fun h ↦ hS (isStrictlyPositive_iff_posDef.1
+    (CFC.isUnit_sqrt_iff_isStrictlyPositive.1 ((isUnit_iff_isUnit_det _).2 h)))
 
 /-- For positive-definite `S` and `Θ`, the sandwich `(CFC.sqrt S)⁻¹ * Θ * (CFC.sqrt S)⁻¹` is
 positive definite. -/
@@ -448,6 +528,79 @@ theorem PosDef.rank_mul_mul_conjTranspose {m : Type*} [Finite m] {S : Matrix ι 
         simp only [Matrix.mul_assoc]
     _ = (M * CFC.sqrt S).rank := rank_self_mul_conjTranspose _
     _ = M.rank := rank_mul_eq_left_of_isUnit_det _ _ hS.isUnit_det_sqrt
+
+/-! ### Spectral norms -/
+
+/-- The sandwich `CFC.sqrt S * Θ * CFC.sqrt S` of a Hermitian matrix `Θ` has spectral norm at most
+`‖S * Θ‖`: its nonzero eigenvalues are eigenvalues of `S * Θ`. The left side is `0` unless `S` is
+positive semidefinite. -/
+theorem IsHermitian.l2_opNorm_sqrt_mul_mul_sqrt_le [DecidableEq ι] {Θ : Matrix ι ι 𝕜}
+    (hΘ : Θ.IsHermitian) (S : Matrix ι ι 𝕜) :
+    ‖CFC.sqrt S * Θ * CFC.sqrt S‖ ≤ ‖S * Θ‖ := by
+  by_cases hS : 0 ≤ S
+  swap
+  · simp [CFC.sqrt_of_not_nonneg hS]
+  have hH := isHermitian_sqrt_mul_mul_sqrt S hΘ
+  rw [hH.l2_opNorm_eq_norm_eigenvalues]
+  refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦ ?_
+  rcases eq_or_ne (hH.eigenvalues i) 0 with h0 | h0
+  · rw [h0, norm_zero]
+    exact norm_nonneg _
+  -- `(√S Θ) √S` and `√S (√S Θ) = S Θ` have the same nonzero spectrum.
+  have hmem : hH.eigenvalues i ∈ spectrum ℝ (S * Θ) := by
+    have h : hH.eigenvalues i ∈ spectrum ℝ (CFC.sqrt S * Θ * CFC.sqrt S) \ {0} :=
+      ⟨hH.eigenvalues_mem_spectrum_real i, h0⟩
+    rw [spectrum.nonzero_mul_comm, ← Matrix.mul_assoc, CFC.sqrt_mul_sqrt_self S hS] at h
+    exact h.1
+  let : NormedAlgebra ℝ (Matrix ι ι 𝕜) := Matrix.l2OpNormedAlgebraReal
+  exact spectrum.norm_le_norm_of_mem hmem
+
+/-- For all matrices, `‖Q^{1/2} S^{1/2} T‖² ≤ ‖Q‖ ‖S (T Tᴴ)‖` in the spectral norm. The left side
+is `0` unless `Q` and `S` are positive semidefinite. -/
+theorem l2_opNorm_sqrt_mul_sqrt_mul_sq_le [DecidableEq ι] {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (Q S : Matrix ι ι 𝕜) (T : Matrix ι κ 𝕜) :
+    ‖CFC.sqrt Q * CFC.sqrt S * T‖ ^ 2 ≤ ‖Q‖ * ‖S * (T * Tᴴ)‖ := by
+  by_cases hQ : 0 ≤ Q
+  swap
+  · rw [CFC.sqrt_of_not_nonneg hQ, Matrix.zero_mul, Matrix.zero_mul, norm_zero,
+      zero_pow two_ne_zero]
+    positivity
+  have hh (M : Matrix ι ι 𝕜) : (CFC.sqrt M)ᴴ = CFC.sqrt M :=
+    (Matrix.nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg M)).isHermitian.eq
+  have hroot : ‖CFC.sqrt Q‖ * ‖CFC.sqrt Q‖ = ‖Q‖ := by
+    let : NormedAlgebra ℝ (Matrix ι ι 𝕜) := Matrix.l2OpNormedAlgebraReal
+    rw [CFC.norm_sqrt Q hQ]
+    exact Real.mul_self_sqrt (norm_nonneg Q)
+  -- `X Xᴴ = √Q (√S (T Tᴴ) √S) √Q` for `X = √Q √S T`.
+  have hXX : (CFC.sqrt Q * CFC.sqrt S * T) * (CFC.sqrt Q * CFC.sqrt S * T)ᴴ =
+      CFC.sqrt Q * (CFC.sqrt S * (T * Tᴴ) * CFC.sqrt S) * CFC.sqrt Q := by
+    simp only [conjTranspose_mul, hh, Matrix.mul_assoc]
+  rw [sq, ← l2_opNorm_mul_conjTranspose_self, hXX]
+  calc _ ≤ ‖CFC.sqrt Q‖ * ‖CFC.sqrt S * (T * Tᴴ) * CFC.sqrt S‖ * ‖CFC.sqrt Q‖ := norm_mul₃_le
+    _ = ‖Q‖ * ‖CFC.sqrt S * (T * Tᴴ) * CFC.sqrt S‖ := by rw [mul_right_comm, hroot]
+    _ ≤ ‖Q‖ * ‖S * (T * Tᴴ)‖ := by
+      gcongr
+      exact (isHermitian_mul_conjTranspose_self T).l2_opNorm_sqrt_mul_mul_sqrt_le S
+
+/-- **The Loewner bound in the energy scale.** If `W` is positive definite and `W - A` is positive
+semidefinite, then `1 - A^{1/2} W⁻¹ A^{1/2}` is positive semidefinite: `A ≤ W` gives
+`A^{1/2} W⁻¹ A^{1/2} ≤ 1`. When `A` is not positive semidefinite its square root is `0` and the
+statement is `0 ≤ 1`. -/
+theorem PosDef.posSemidef_one_sub_sqrt_mul_inv_mul_sqrt [DecidableEq ι] {A W : Matrix ι ι 𝕜}
+    (hW : W.PosDef) (hWA : (W - A).PosSemidef) :
+    (1 - CFC.sqrt A * W⁻¹ * CFC.sqrt A).PosSemidef := by
+  by_cases hA : 0 ≤ A
+  swap
+  · simpa [CFC.sqrt_of_not_nonneg hA] using PosSemidef.one
+  have hL : (CFC.sqrt A)ᴴ = CFC.sqrt A :=
+    (Matrix.nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg A)).isHermitian.eq
+  -- Take the Schur complements of the identity and of W in the same block matrix.
+  let := invertibleOne (α := Matrix ι ι 𝕜)
+  let := hW.isUnit.invertible
+  have h := (PosDef.fromBlocks₂₂ 1 (CFC.sqrt A) hW).1
+    ((PosDef.fromBlocks₁₁ (CFC.sqrt A) W .one).2 (by
+      simpa [hL, CFC.sqrt_mul_sqrt_self A hA] using hWA))
+  rwa [hL] at h
 
 /-! ### The square-root factorization over the reals -/
 

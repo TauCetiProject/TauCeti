@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Sites.Equivalence
 public import Mathlib.CategoryTheory.Sites.LocalProperties
 import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
 import TauCeti.AlgebraicGeometry.Sites.Etale.Over.Basic
+import TauCeti.CategoryTheory.Sites.Over.Basic
 
 /-!
 # Localization of the small étale site
@@ -104,11 +105,9 @@ theorem generate_singleton_mem_smallEtaleTopology_of_surjective {U V : S.Etale} 
 sieve in the localized small étale topology `(smallEtaleTopology S).over U`. -/
 theorem generate_singleton_mem_over_smallEtaleTopology_of_surjective {U : S.Etale} {A B : Over U}
     (g : A ⟶ B) [Surjective g.left.left] :
-    Sieve.generate (.singleton g) ∈ (smallEtaleTopology S).over U B := by
-  rw [GrothendieckTopology.mem_over_iff, Sieve.overEquiv_generate,
-    ← Sieve.arrows_generate_map_eq_functorPushforward, Sieve.generate_sieve,
-    Presieve.map_singleton]
-  exact generate_singleton_mem_smallEtaleTopology_of_surjective g.left
+    Sieve.generate (.singleton g) ∈ (smallEtaleTopology S).over U B :=
+  ((smallEtaleTopology S).generate_singleton_mem_over_iff g).2
+    (generate_singleton_mem_smallEtaleTopology_of_surjective g.left)
 
 /-- An étale sheaf of sets on `S` satisfies the sheaf condition for any singleton family in
 `Over U` whose underlying morphism of schemes is surjective. -/

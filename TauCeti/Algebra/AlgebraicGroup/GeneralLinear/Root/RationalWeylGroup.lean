@@ -47,7 +47,13 @@ coordinates, acting by `(w x)_a = x_(w⁻¹ a)`.
   the decreasing ones.
 * `TauCeti.GeneralLinear.integralWeight_fin_two_mem_dominantChamber_iff`: for `GL₂`, `(a, b)` is
   dominant exactly when `b ≤ a`.
-* `TauCeti.GeneralLinear.weylVector_rationalRootBase`: `ρ = ½ (n, n - 2, …, -n)`.
+* `TauCeti.GeneralLinear.toLinearMap_integralWeight_tmul`: the pairing of an integral weight `x`
+  with a rational coweight `q ⊗ y` is `q ∑ₐ xₐ yₐ`, and
+  `TauCeti.GeneralLinear.exists_eq_sum_smul_integralWeight_single`: every rational weight is a
+  rational combination of the coordinate characters.
+* `TauCeti.GeneralLinear.weylVector_rationalRootBase`: `ρ = ½ (n, n - 2, …, -n)`, and
+  `TauCeti.GeneralLinear.coroot'_integralWeight_add_weylVector`: the coroot of `e_a - e_b` takes
+  `x + ρ` to `x_a - x_b + (b - a)`.
 * `TauCeti.GeneralLinear.smul_weylVector_add_weylVector`: `w ρ + ρ` is integral, with
   coordinates `n - w⁻¹ a - a`.
 * `TauCeti.GeneralLinear.length_rationalWeylGroup`: the length of `w` is the number of inversions
@@ -84,6 +90,11 @@ noncomputable abbrev rationalRootPairing : RootPairing (DiagonalRootIndex.{u} (n
 root pairing. -/
 noncomputable abbrev rationalRootBase : (rationalRootPairing.{u} n).Base :=
   (diagonalRootBase.{u} n).baseChange ℚ
+
+/-- The positive roots of `GL_(n+1)` for the rational base are the `e_a - e_b` with `a < b`. -/
+theorem isPos_rationalRootBase_iff (p : DiagonalRootIndex.{u} (n + 1)) :
+    (rationalRootBase.{u} n).IsPos p ↔ p.val.1.down < p.val.2.down :=
+  ((diagonalRootBase.{u} n).isPos_baseChange_iff ℚ p).trans (diagonalRootBase_isPos_iff n p)
 
 /-- The labelling of the simple roots `e_k - e_(k+1)` of the rational base by the nodes `k` of the
 Dynkin diagram `A_n`. -/
@@ -147,6 +158,39 @@ theorem coroot'_rationalSupportEquiv_symm_integralWeight (k : Fin n) (x : Fin (n
   rw [coe_rationalSupportEquiv_symm, coroot'_integralWeight, diagonalSimpleRootIndex_fst,
     diagonalSimpleRootIndex_snd]
 
+/-- The root `e_a - e_b` takes the rational coweight `q ⊗ y` to `q (y_a - y_b)`. -/
+theorem root'_tmul (p : DiagonalRootIndex.{u} (n + 1)) (q : ℚ) (y : ULift.{u} (Fin (n + 1)) → ℤ) :
+    (rationalRootPairing.{u} n).root' p (q ⊗ₜ y) = q * (y p.val.1 - y p.val.2) := by
+  rw [baseChange_root'_tmul, diagonalRootDatum_root'_apply]
+  simp
+
+/-- **The pairing of an integral weight with a rational coweight**: the pairing of `x` with
+`q ⊗ y` is `q ∑ₐ xₐ yₐ`. -/
+theorem toLinearMap_integralWeight_tmul (x : Fin (n + 1) → ℤ) (q : ℚ)
+    (y : ULift.{u} (Fin (n + 1)) → ℤ) :
+    (rationalRootPairing.{u} n).toLinearMap (integralWeight x) (q ⊗ₜ y) =
+      q * ∑ a, (x a : ℚ) * y (ULift.up a) := by
+  -- The pairing of the datum is the dot product, a sum over the coordinates `ULift.up a`.
+  rw [integralWeight_apply, baseChange_toLinearMap, LinearMap.baseChangePairing_tmul_tmul,
+    diagonalRootDatum_toLinearMap, SplitTorus.dotPairing_apply,
+    Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _, ← Equiv.ulift.symm.sum_comp]
+  simp
+
+/-- **The rational weights are spanned by the coordinate characters**: every rational weight is
+`∑ₐ cₐ eₐ` for rational coefficients `cₐ`, where `eₐ` is the integral weight `Pi.single a 1`. -/
+theorem exists_eq_sum_smul_integralWeight_single (s : ℚ ⊗[ℤ] (ULift.{u} (Fin (n + 1)) →₀ ℤ)) :
+    ∃ c : Fin (n + 1) → ℚ, s = ∑ a, c a • integralWeight (Pi.single a 1) := by
+  -- Expand `s` in the basis `1 ⊗ eₐ`, the base change of the standard basis of the characters.
+  let B := Algebra.TensorProduct.basis ℚ
+    (Finsupp.basisSingleOne (R := ℤ) (ι := ULift.{u} (Fin (n + 1))))
+  refine ⟨fun a ↦ B.repr s (ULift.up a), ?_⟩
+  conv_lhs => rw [← B.sum_repr s, ← Equiv.ulift.symm.sum_comp]
+  refine Finset.sum_congr rfl fun a _ ↦ congrArg _ ?_
+  rw [Algebra.TensorProduct.basis_apply, Finsupp.coe_basisSingleOne, integralWeight_apply]
+  congr 1
+  ext ⟨b⟩
+  simp [Pi.single_apply, Finsupp.single_apply, eq_comm]
+
 /-- **The dominant integral weights of `GL_(n+1)` are the decreasing ones.** -/
 theorem integralWeight_mem_dominantChamber_iff (x : Fin (n + 1) → ℤ) :
     integralWeight.{u} x ∈ dominantChamber (rationalRootPairing.{u} n) (rationalRootBase n) ↔
@@ -156,12 +200,39 @@ theorem integralWeight_mem_dominantChamber_iff (x : Fin (n + 1) → ℤ) :
   refine forall_congr' fun k ↦ ?_
   rw [coroot'_rationalSupportEquiv_symm_integralWeight, sub_nonneg, Int.cast_le]
 
+/-- An integral weight of `GL_(n+1)` takes natural number values on the simple coroots exactly when
+it is decreasing. -/
+theorem forall_exists_coroot'_integralWeight_eq_natCast_iff (x : Fin (n + 1) → ℤ) :
+    (∀ i ∈ (rationalRootBase.{u} n).support, ∃ m : ℕ,
+      (rationalRootPairing.{u} n).coroot' i (integralWeight x) = m) ↔ Antitone x := by
+  rw [← integralWeight_mem_dominantChamber_iff.{u}]
+  refine ⟨mem_dominantChamber_of_forall_exists_natCast, fun hx p hp ↦ ?_⟩
+  have h := (mem_dominantChamber _ _ _).mp hx p hp
+  rw [coroot'_integralWeight, ← Int.cast_sub] at h ⊢
+  obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le (Int.cast_nonneg_iff.mp h)
+  exact ⟨m, by exact_mod_cast hm⟩
+
 /-- **The dominant integral weights of `GL₂`** are the `(a, b)` with `b ≤ a`. -/
 theorem integralWeight_fin_two_mem_dominantChamber_iff {a b : ℤ} :
     integralWeight.{u} ![a, b] ∈
         dominantChamber (rationalRootPairing.{u} 1) (rationalRootBase 1) ↔ b ≤ a := by
   rw [integralWeight_mem_dominantChamber_iff, Fin.antitone_iff_succ_le, Fin.forall_fin_one]
   simp only [Fin.succ_zero_eq_one, Fin.castSucc_zero, Matrix.cons_val_one, Matrix.cons_val_zero]
+
+/-- The rational base of `GL₂` has the single simple root `e₀ - e₁`. -/
+theorem support_rationalRootBase_one :
+    (rationalRootBase.{u} 1).support = {diagonalSimpleRootIndex 1 0} := by
+  ext i
+  simp [eq_comm]
+
+/-- The simple root of `GL₂` is the integral weight `(1, -1)`. -/
+theorem root_diagonalSimpleRootIndex_one :
+    (rationalRootPairing.{u} 1).root (diagonalSimpleRootIndex 1 0) = integralWeight ![1, -1] := by
+  rw [baseChange_root, diagonalRootDatum_root_diagonalSimpleRootIndex, integralWeight_apply,
+    Fin.castSucc_zero, Fin.succ_zero_eq_one]
+  congr 1
+  ext ⟨a⟩
+  fin_cases a <;> simp
 
 variable (n) in
 /-- The sum `2ρ` of the positive roots of `GL_(n+1)` is `(n, n - 2, …, -n)`. -/
@@ -179,6 +250,18 @@ theorem weylVector_rationalRootBase :
     weylVector (rationalRootPairing.{u} n) (rationalRootBase n) =
       (2⁻¹ : ℚ) • integralWeight fun a ↦ (n : ℤ) - 2 * (a : ℕ) := by
   rw [weylVector_def, twoWeylVector_rationalRootBase, invOf_eq_inv]
+
+/-- The coroot of `e_a - e_b` takes `x + ρ` to `x_a - x_b + (b - a)`. -/
+theorem coroot'_integralWeight_add_weylVector (p : DiagonalRootIndex.{u} (n + 1))
+    (x : Fin (n + 1) → ℤ) :
+    (rationalRootPairing.{u} n).coroot' p
+        (integralWeight x + weylVector (rationalRootPairing n) (rationalRootBase n)) =
+      ((x p.val.1.down - x p.val.2.down +
+        (((p.val.2.down : ℕ) : ℤ) - ((p.val.1.down : ℕ) : ℤ)) : ℤ) : ℚ) := by
+  rw [weylVector_rationalRootBase, map_add, map_smul, coroot'_integralWeight,
+    coroot'_integralWeight, smul_eq_mul]
+  push_cast
+  ring
 
 /-! ### The Weyl group as the symmetric group -/
 

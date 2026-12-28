@@ -183,12 +183,8 @@ private theorem eq_smul_one_of_map_eq_self
   obtain ⟨y, hy, hxy⟩ := exists_polar_ne_zero_of_mem_eigenspace hg hu1 hu
   rw [inv_one, mem_eigenspace_iff_apply, one_smul] at hy
   apply hxy
-  -- The pairing with `y` is the pairing with its imaginary part, since `polar u 1 = trace u = 0`.
-  have h1 : QuadraticMap.polar (normQuadraticForm K) (x - (⅟2 * trace x) • 1) 1 = 0 := by
-    rw [← trace_mul_conj, conj_one, mul_one]
-    exact mem_imaginary.1 (sub_smul_one_mem_imaginary x)
-  rw [← sub_add_cancel y ((⅟2 * trace y) • 1), QuadraticMap.polar_add_right,
-    QuadraticMap.polar_smul_right, h1, smul_zero, add_zero]
+  -- The pairing with `y` is the pairing with its imaginary part.
+  rw [← polar_sub_smul_one_of_mem_imaginary (sub_smul_one_mem_imaginary x) y (⅟2 * trace y)]
   -- Both imaginary parts and their sum are fixed, hence isotropic.
   have hsum := hiso _ (add_mem (sub_smul_one_mem_imaginary x) (sub_smul_one_mem_imaginary y))
     (by rw [_root_.map_add, map_sub_smul_one_eq_self hx, map_sub_smul_one_eq_self hy])

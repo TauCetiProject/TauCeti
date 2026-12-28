@@ -130,7 +130,7 @@ private def restrictAux : pLowerCentralSeries p G 1 →* Multiplicative P where
   toFun n := Multiplicative.ofAdd (h n)
   map_one' := by rw [OneMemClass.coe_one, hh.apply_one, ofAdd_zero]
   map_mul' n n' := by
-    rw [coe_mul, hh.apply_mul, htrivP, haN n, map_zero, AddMonoidHom.zero_apply, add_zero,
+    rw [coe_mul, hh.apply_mul, htrivP, haN n, map_zero, zero_apply, add_zero,
       ofAdd_add]
 
 omit [T1Space P] in

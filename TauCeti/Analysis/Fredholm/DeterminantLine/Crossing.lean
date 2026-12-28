@@ -41,8 +41,10 @@ is `(-1) ^ k` times that of `v a`
 (`TauCeti.IsDetLineCoherentOn.sign_detLineEquivOfBijective_eq_neg_one_pow_mul`). Equivalently,
 orientation transport (`TauCeti.detLineOrientationTransport`) from `a` to `b` carries the
 orientation given by bijectivity at `a` to `(-1) ^ k` times the orientation given by bijectivity
-at `b` (`TauCeti.detLineOrientationTransport_rayOfNeZero_eq_neg_one_pow_smul`), and such intervals
-exist around every regular crossing
+at `b` (`TauCeti.detLineOrientationTransport_rayOfNeZero_eq_neg_one_pow_smul`), so it multiplies
+the determinant sign of every orientation by `(-1) ^ k`
+(`TauCeti.detLineSign_detLineOrientationTransport_eq_neg_one_pow_mul`), and such
+intervals exist around every regular crossing
 (`TauCeti.exists_detLineOrientationTransport_rayOfNeZero_eq_neg_one_pow_smul`).
 
 So along a path of Fredholm operators the determinant sign of the bijective members, read through
@@ -82,6 +84,9 @@ to a fixed sign (`TauCeti.IsDetLineCoherentOn.exists_eventually_sign_detLineEqui
 * `TauCeti.detLineOrientationTransport_rayOfNeZero_eq_neg_one_pow_smul`: orientation transport
   across a regular crossing carries the bijectivity orientation to `(-1) ^ dim ker T(t₀)` times
   the bijectivity orientation.
+* `TauCeti.detLineSign_detLineOrientationTransport_eq_neg_one_pow_mul`: so orientation
+  transport across a regular crossing multiplies the determinant sign of every orientation by
+  `(-1) ^ dim ker T(t₀)`.
 * `TauCeti.exists_detLineOrientationTransport_rayOfNeZero_eq_neg_one_pow_smul`: the local form,
   for all `a < t₀ < b` close to `t₀`.
 
@@ -302,6 +307,39 @@ theorem detLineOrientationTransport_rayOfNeZero_eq_neg_one_pow_smul {a b : ℝ} 
     simp only [Units.smul_def, Units.val_neg, Units.val_one]
     refine detLineOrientationTransport_rayOfNeZero_of_mul_neg hTab hFab hv' hva' hvb hga hgb ?_
     rwa [one_mul, ← sign_eq_neg_one_iff]
+
+/-- **Determinant signs across a regular crossing.** Let `T(t₀)` be Fredholm, let `T` have
+derivative `T'` at `t₀`, and let the crossing map `ker T(t₀) → F ⧸ range T(t₀)`, `v ↦ [T' v]`, be
+bijective. Let `a < t₀ < b`, and let `T` be continuous and Fredholm on `[a, b]` and bijective on
+`[a, b]` except at `t₀`. Then orientation transport from `a` to `b` multiplies the determinant sign
+(`Module.Ray.detLineSign`) of every orientation of the determinant line of `T(a)` by `(-1) ^ k`,
+where `k = dim ker T(t₀)`. -/
+theorem detLineSign_detLineOrientationTransport_eq_neg_one_pow_mul {a b : ℝ}
+    (hat : a < t₀) (htb : t₀ < b) (hTab : ContinuousOn T (uIcc a b))
+    (hFab : ∀ t ∈ uIcc a b, IsFredholm (T t))
+    (hbij : ∀ t ∈ uIcc a b, t ≠ t₀ → Function.Bijective (T t)) (hT : HasDerivAt T T' t₀)
+    (hΓ : Function.Bijective
+      (parameterToCoker (T t₀) (T' ∘L (LinearMap.ker (T t₀ : E →ₗ[ℝ] F)).subtypeL)))
+    (o : Module.Ray ℝ (T a : E →ₗ[ℝ] F).detLine) :
+    (detLineOrientationTransport a b hTab hFab o).detLineSign =
+      (-1) ^ finrank ℝ (LinearMap.ker (T t₀ : E →ₗ[ℝ] F)) * o.detLineSign := by
+  have ha := hbij a left_mem_uIcc hat.ne
+  have hb := hbij b right_mem_uIcc htb.ne'
+  have htr := detLineOrientationTransport_rayOfNeZero_eq_neg_one_pow_smul hat htb hTab hFab hbij hT
+    hΓ
+  -- The orientation given by bijectivity at `b`, scaled by `(-1) ^ k`, has sign `(-1) ^ k`.
+  have hsb : (((-1 : ℝˣ) ^ finrank ℝ (LinearMap.ker (T t₀ : E →ₗ[ℝ] F))) •
+      rayOfNeZero ℝ (((T b : E →ₗ[ℝ] F).detLineEquivOfBijective hb).symm 1)
+        (by simp)).detLineSign = (-1) ^ finrank ℝ (LinearMap.ker (T t₀ : E →ₗ[ℝ] F)) := by
+    rw [smul_rayOfNeZero, Module.Ray.detLineSign_rayOfNeZero hb, Units.smul_def,
+      LinearEquiv.map_smul, LinearEquiv.apply_symm_apply, smul_eq_mul, mul_one]
+    simp [sign_pow]
+  -- At the bijective `T(a)` the orientation `o` is that of bijectivity or its opposite.
+  rcases hs : o.detLineSign with _ | _ | _
+  · exact absurd ha ((Module.Ray.detLineSign_eq_zero_iff o).1 hs)
+  · rw [(Module.Ray.detLineSign_eq_neg_one_iff ha o).1 hs, detLineOrientationTransport_neg, htr,
+      Module.Ray.detLineSign_neg, hsb, SignType.neg_eq_neg_one, mul_neg_one]
+  · rw [(Module.Ray.detLineSign_eq_one_iff ha o).1 hs, htr, hsb, SignType.pos_eq_one, mul_one]
 
 /-- **Orientation transport across a regular crossing, locally.** Let `T(t₀)` be Fredholm, let `T`
 have derivative `T'` at `t₀` and be continuous near `t₀`, and let the crossing map

@@ -270,9 +270,9 @@ noncomputable instance : Mul (MultiplicativeIdealWeight K) where
       finite_setOf_apply_eq_zero := by
         refine (χ.finite_badPrimes.union ψ.finite_badPrimes).subset fun 𝔭 h𝔭 ↦ ?_
         -- the product of two `→*₀` is built from the product of the underlying `→*`, so the
-        -- value of the product is computed by `MonoidHom.mul_apply`
+        -- value of the product is computed by `mul_apply`
         have hzero : χ 𝔭.asIdeal * ψ 𝔭.asIdeal = 0 :=
-          (MonoidHom.mul_apply χ.toMonoidWithZeroHom.toMonoidHom
+          (mul_apply χ.toMonoidWithZeroHom.toMonoidHom
             ψ.toMonoidWithZeroHom.toMonoidHom 𝔭.asIdeal).symm.trans h𝔭
         exact mul_eq_zero.mp hzero }
 

@@ -18,9 +18,10 @@ module is determined by its values on the pure tensors `m ⊗ₜ ModuleCat.freeM
 extensionality lemmas `ModuleCat.MonoidalCategory.tensor_ext` for tensor products and
 `ModuleCat.free_hom_ext` for free modules.
 
-Free modules are flat: `ModuleCat.preservesFiniteLimits_tensorLeft_forget_comp_free_obj` states this
-for values of `forget ⋙ ModuleCat.free R`, so that instance search finds it for the free-forgetful
-cover of a module.
+The modules `(ModuleCat.free R).obj X` are free (`ModuleCat.free_free_obj`), hence flat:
+`ModuleCat.preservesFiniteLimits_tensorLeft_forget_comp_free_obj` states this for values of
+`forget ⋙ ModuleCat.free R`, so that instance search finds it for the free-forgetful cover of a
+module.
 -/
 
 public section
@@ -49,6 +50,13 @@ end TauCeti.ModuleCat
 
 namespace ModuleCat
 
+/-- The free module `(ModuleCat.free R).obj X` on a type `X` is a free module, hence flat. The ring
+`R` need not be commutative. -/
+instance free_free_obj {R : Type u} [Ring R] (X : Type u) :
+    Module.Free R ((ModuleCat.free R).obj X) :=
+  -- The carrier of `(ModuleCat.free R).obj X` is `X →₀ R` by definition.
+  inferInstanceAs (Module.Free R (X →₀ R))
+
 variable {R : Type u} [CommRing R]
 
 /-- Tensoring with the free module on the elements of a module preserves finite limits.
@@ -57,8 +65,6 @@ instance preservesFiniteLimits_tensorLeft_forget_comp_free_obj (X : ModuleCat.{u
     PreservesFiniteLimits (MonoidalCategory.tensorLeft
       ((CategoryTheory.forget (ModuleCat.{u} R) ⋙ ModuleCat.free R).obj X)) := by
   dsimp only [Functor.comp_obj]
-  apply (Module.Flat.iff_preservesFiniteLimits_tensorLeft _).mp
-  -- The carrier of `(ModuleCat.free R).obj X` is `X →₀ R` by definition.
-  exact inferInstanceAs (Module.Flat R (X →₀ R))
+  exact (Module.Flat.iff_preservesFiniteLimits_tensorLeft _).mp inferInstance
 
 end ModuleCat

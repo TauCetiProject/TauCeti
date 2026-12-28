@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.EnergyEstimate.Index
 import TauCeti.Analysis.InnerProductSpace.Adjoint
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.ODE.Caratheodory
 import TauCeti.Analysis.ODE.Gronwall
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
@@ -211,7 +211,7 @@ theorem exists_forall_norm_le_mul_exp_neg (hA : Continuous A)
     hB.neg.eq_of_hasDerivAt_clm_apply (fun s ↦ by simpa using hu s) (fun s ↦ by simpa using hvw s)
       (t₀ := 0) (by simp [hu0])
   -- The weighted solution is bounded, since `B` is.
-  obtain ⟨K, hK⟩ := exists_forall_norm_le_of_tendsto hB (hbot.sub (hw'bot.smul_const I))
+  obtain ⟨K, hK⟩ := hB.exists_forall_norm_le_of_tendsto (hbot.sub (hw'bot.smul_const I))
     (htop.sub (hw'top.smul_const I))
   have hbound := norm_sq_le_exp_mul_integral_norm_sq hu
     (fun s ↦ by

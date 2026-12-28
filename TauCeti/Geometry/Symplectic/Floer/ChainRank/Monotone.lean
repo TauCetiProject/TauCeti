@@ -173,7 +173,7 @@ theorem isLaurentKernel_mapKernelOfMatrix_coefficientComparison [Finite ι₀]
     linarith
   -- The degree `2 c₁` is injective, so a row has finitely many generators of the right degree.
   exact ⟨mapKernelOfMatrix_vadd r₁ r₀ _, finite_support_kernel_of_eq_add (δ := -degree ω c)
-    (fun k γ D ↦ by rw [hd₀, AddMonoidHom.neg_apply, neg_add_eq_sub])
+    (fun k γ D ↦ by rw [hd₀, neg_apply, neg_add_eq_sub])
     (neg_injective.comp (degree_injective_iff.2 (chern_injective_iff.2 hker))) hdeg, hdeg⟩
 
 end LaurentKernel
@@ -208,7 +208,7 @@ theorem isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast {ι₁ �
     (fun k γ D ↦ by dsimp only; rw [vadd_eq_add, map_add]; ring)
     fun i k A hA ↦ by dsimp only; rw [map_zero, sub_zero, sub_zero]; exact hX i k A hA
   -- Read the integer degrees modulo `n`, where every degree `2 c₁(γ)` vanishes.
-  simpa only [sub_eq_add_neg, ← AddMonoidHom.neg_apply,
+  simpa only [sub_eq_add_neg, ← neg_apply,
     intCast_add_eq_of_dvd (c := -degree ω c) fun g ↦ (hn g).neg_right] using h.intCast hε
 
 /-- A homotopy identity `X Y - 1 = Z W + W Z` of matrices over the Floer Novikov ring gives the

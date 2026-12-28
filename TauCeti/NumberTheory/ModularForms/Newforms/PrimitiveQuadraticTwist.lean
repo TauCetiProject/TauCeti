@@ -201,8 +201,8 @@ theorem IsPrimitiveQuadraticTwist.χ_comp_unitsMap_eq {f : Newform N k} {g : New
   -- `ψ² = 1` on the units modulo `|D|`
   have hψ : (ψ.toUnitHom.comp (ZMod.unitsMap hDQ)) ^ 2 = 1 := by
     ext u
-    simp only [MonoidHom.pow_apply, MonoidHom.comp_apply, Units.val_pow_eq_pow_val,
-      MulChar.coe_toUnitHom, MonoidHom.one_apply, Units.val_one]
+    simp only [pow_apply, MonoidHom.comp_apply, Units.val_pow_eq_pow_val,
+      MulChar.coe_toUnitHom, one_apply, Units.val_one]
     rw [← MulChar.pow_apply_coe, (fundamentalDiscriminantCharCast_isQuadratic hD).sq_eq_one,
       MulChar.one_apply_coe]
   refine (MonoidHom.cancel_right (ZMod.unitsMap_surjective hLQ)).mp ?_

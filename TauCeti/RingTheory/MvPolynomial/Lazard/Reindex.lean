@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Lazard.Valuation
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Lazard valuations in a specified coordinate order
@@ -158,8 +159,6 @@ theorem lazardValuationReindex_finRotate_symm {n : ℕ} [CommSemiring R]
     p.lazardValuationReindex (finRotate (n + 1)).symm a =
       (rename (finRotate (n + 1)).symm p).lazardValuation
         (Fin.snoc (Fin.tail a) (a 0)) := by
-  rw [lazardValuationReindex_def, Fin.snoc_eq_cons_rotate]
-  rw [Fin.cons_self_tail]
-  rfl
+  rw [lazardValuationReindex_def, Equiv.symm_symm, Fin.comp_finRotate_eq_snoc]
 
 end MvPolynomial

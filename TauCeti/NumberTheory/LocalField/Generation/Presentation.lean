@@ -80,7 +80,7 @@ theorem exists_surjective_presentation_of_card_le (p : ℕ) [Fact p.Prime]
   -- Gaschütz's lemma replaces that family by one lifting the prescribed generators.
   let r : AbsoluteGaloisGroup K →ₜ* (L ≃ₐ[K] L) :=
     (quotientGaloisSubgroupEquiv K L j).toContinuousMonoidHom.comp
-      (Subgroup.quotientMkContinuousMonoidHom (galoisSubgroup K L j).toSubgroup)
+      (QuotientTopGroup.mk (galoisSubgroup K L j).toSubgroup)
   have hr (σ) : r σ = j.restrictNormalHom σ := by simp [r]
   have hrsurj : Function.Surjective r := fun σ ↦ by
     obtain ⟨τ, hτ⟩ := j.restrictNormalHom_surjective σ

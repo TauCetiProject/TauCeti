@@ -34,7 +34,7 @@ and the data enter only through `βR/λ`, `γR²/λ` and the data norms divided 
 With data, the Hölder exponent is limited only by De Giorgi's exponent `α₀` of the homogeneous
 equation and by the Morrey gains of the data, as in the interior. For
 `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = f + ∂ᵢFⁱ` with bounded measurable `‖b‖ ≤ β`, `|c| ≤ γ`, `c ≥ 0`,
-`f ∈ L² ∩ Lʳ(U ∩ H)`, `r > 1`, `r > n/2`, and `F ∈ L² ∩ L^q(U ∩ H; ℝⁿ)`, `q > 2`, `q > n`, every
+`f ∈ L² ∩ Lʳ(U ∩ H)`, `r ≥ 1`, `r > n/2`, and `F ∈ L² ∩ L^q(U ∩ H; ℝⁿ)`, `q > 2`, `q > n`, every
 `0 < α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q` is a Hölder exponent of `u` up to the flat
 part, on scales `R` with `βR/λ` bounded, by
 `exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_lowerOrder_add_divergence`.
@@ -246,7 +246,7 @@ private theorem mul_mul_mul_add_div_le_two_mul_mul_mul_mul_add_div {K L M A s s'
 /-- **De Giorgi's theorem with lower-order terms and a right-hand side `f + ∂ᵢFⁱ` up to a flat
 boundary.** Let `n ≥ 1` be the dimension and fix a bound `ratio` for the ellipticity ratio. There is
 an exponent `α₀ ∈ (0, 1]`, depending only on `ratio`, `n` and the normalization of the additive Haar
-measure `mu`, with the following property. Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, fix
+measure `mu`, with the following property. Let `r ≥ 1` with `r > n/2`, let `q > 2` with `q > n`, fix
 a bound `σ` for `βR/λ`, and let `0 < α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q`. There is `C > 0`,
 depending only on these quantities, such that the following holds. Let `H = {x | c₀ < ⟪x, ν⟫}` with
 `ν ≠ 0`, let `ρ` be the reflection in the hyperplane `∂H` and let `U` be open with `ρ U ⊆ U`. Let
@@ -274,7 +274,7 @@ constants are uniform over all `λ > 0` with `Λ ≤ ratio · λ`. -/
 theorem
   exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_lowerOrder_add_divergence
     [Nonempty ι] (ratio : ℝ) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r →
     2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ (σ : ℝ) {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
     (α : ℝ) ≤ 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) ≤ 1 - (Fintype.card ι : ℝ) / q →
     ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ} {U H : Opens (EuclideanSpace ℝ ι)}
@@ -331,7 +331,7 @@ theorem
     (H : Set (EuclideanSpace ℝ ι)).indicator F x -
       (H : Set (EuclideanSpace ℝ ι)).indicator (fun y => (ℝ ∙ ν)ᗮ.reflection (F y))
         (hyperplaneReflection ν c₀ x)
-  have hgf := toReal_eLpNorm_indicator_sub_indicator_comp_le hU (by exact_mod_cast hr.le) hfr
+  have hgf := toReal_eLpNorm_indicator_sub_indicator_comp_le hU (by exact_mod_cast hr) hfr
     (g := f) rfl
   obtain ⟨hGm, hGF'⟩ := memLp_indicator_sub_indicator_linearIsometry_comp_hyperplaneReflection
     (μ := mu) (by exact_mod_cast (one_lt_two.trans hq).le) H.isOpen.measurableSet
@@ -365,7 +365,7 @@ theorem
 /-- **De Giorgi's theorem with a right-hand side `f + ∂ᵢFⁱ` up to a flat boundary.** Let `n ≥ 1` be
 the dimension and fix a bound `ratio` for the ellipticity ratio. There is an exponent `α₀ ∈ (0, 1]`,
 depending only on `ratio`, `n` and the normalization of the additive Haar measure `mu`, with the
-following property. Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and let `0 < α < α₀` with
+following property. Let `r ≥ 1` with `r > n/2`, let `q > 2` with `q > n`, and let `0 < α < α₀` with
 `α ≤ 2 - n/r` and `α ≤ 1 - n/q`. There is `C > 0`, depending only on these quantities, such that the
 following holds. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, let `ρ` be the reflection in the
 hyperplane `∂H` and let `U` be open with `ρ U ⊆ U`. Let `a` be measurable on `U ∩ H` and uniformly
@@ -390,7 +390,7 @@ exponent. This is the case `b = 0`, `c = 0` of
 theorem
     exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_of_memLp_add_divergence
     [Nonempty ι] (ratio : ℝ) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r →
     2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
     (α : ℝ) ≤ 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) ≤ 1 - (Fintype.card ι : ℝ) / q →
     ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ} {U H : Opens (EuclideanSpace ℝ ι)}
@@ -430,7 +430,7 @@ theorem
 /-- **De Giorgi's theorem with a right-hand side up to a flat boundary.** Let `n ≥ 1` be the
 dimension and fix a bound `ratio` for the ellipticity ratio. There is an exponent `α₀ ∈ (0, 1]`,
 depending only on `ratio`, `n` and the normalization of the additive Haar measure `mu`, with the
-following property. Let `r > 1` with `r > n/2`, and let `0 < α < α₀` with `α ≤ 2 - n/r`. There is
+following property. Let `r ≥ 1` with `r > n/2`, and let `0 < α < α₀` with `α ≤ 2 - n/r`. There is
 `C > 0`, depending only on these quantities, such that the following holds. Let
 `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, let `ρ` be the reflection in the hyperplane `∂H` and let `U`
 be open with `ρ U ⊆ U`. Let `a` be measurable on `U ∩ H` and uniformly elliptic with constants
@@ -450,7 +450,7 @@ of `U ∩ H`, on which `u` vanishes. The Hölder exponent is limited only by De 
 -/
 theorem exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_of_memLp
     [Nonempty ι] (ratio : ℝ) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r →
     ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ → (α : ℝ) ≤ 2 - (Fintype.card ι : ℝ) / r →
     ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ} {U H : Opens (EuclideanSpace ℝ ι)}
       {ν : EuclideanSpace ℝ ι} {c₀ : ℝ} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
@@ -536,7 +536,7 @@ theorem exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_
       (mu := mu) ratio
   refine ⟨α₀, hα₀, hα₀1, fun {q} hq hqn {α} hα hαα₀ hαq => ?_⟩
   -- The case `f = 0`, `r = q` of the theorem with both data.
-  obtain ⟨C, hC, hhol⟩ := hhol (r := q) (by exact_mod_cast one_lt_two.trans hq) (by linarith) hq
+  obtain ⟨C, hC, hhol⟩ := hhol (r := q) (by exact_mod_cast one_le_two.trans hq.le) (by linarith) hq
     hqn hα hαα₀ (by linarith) hαq
   refine ⟨C, hC, fun hν hH hU ha hratio ham hF2 hFq hu0 hu hR hRK => ?_⟩
   simpa only [eLpNorm_zero, ENNReal.toReal_zero, mul_zero, zero_add] using

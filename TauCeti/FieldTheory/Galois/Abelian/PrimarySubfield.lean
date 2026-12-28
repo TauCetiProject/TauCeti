@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Galois.Abelian
 public import Mathlib.GroupTheory.PGroup
 public import TauCeti.FieldTheory.IntermediateField.Lift
+import TauCeti.FieldTheory.IntermediateField.Inclusion
 
 /-!
 # Primary subfields of abelian Galois extensions
@@ -57,7 +58,7 @@ theorem le_primarySubfield_iff [FiniteDimensional K L] {p : ℕ} (hp : p.Prime)
   have : Fact p.Prime := ⟨hp⟩
   rw [primarySubfield_def, le_fixedField_iff_le_fixingSubgroup, ← E.restrictNormalHom_ker,
     MonoidHom.range_le_ker_iff, MonoidHom.ext_iff]
-  simp only [MonoidHom.comp_apply, MonoidHom.one_apply, powMonoidHom_apply, map_pow]
+  simp only [MonoidHom.comp_apply, one_apply, powMonoidHom_apply, map_pow]
   rw [← (AlgEquiv.restrictNormalHom_surjective L).forall
     (p := fun τ : Gal(E/K) ↦ τ ^ ordProj[p] (Module.finrank K L) = 1),
     ← IsGalois.card_aut_eq_finrank K E, ← IsPGroup.iff_card]
@@ -195,13 +196,10 @@ theorem IntermediateField.lift_primarySubfield_eq_inf (F : IntermediateField K L
     [IsAbelianGalois K G] [FiniteDimensional K G] (h : F ≤ G) (p : ℕ) :
     lift (@primarySubfield K F _ _ _ (IsAbelianGalois.of_algHom (inclusion h)) p) =
       F ⊓ lift (primarySubfield K G p) := by
-  have hcomp : G.val.comp (inclusion h) = F.val := by
-    ext x
-    exact coe_inclusion h x
   have hmap := congrArg (fun E : IntermediateField K G ↦ E.map G.val)
     ((inclusion h).map_primarySubfield_eq_inf p)
   -- These maps along the subtype embeddings are the lifts to the ambient field.
-  simp only [map_map, map_inf, AlgHom.map_fieldRange, hcomp, fieldRange_val] at hmap
+  simp only [map_map, map_inf, AlgHom.map_fieldRange, val_comp_inclusion, fieldRange_val] at hmap
   exact hmap
 
 /-- Inclusion into a finite abelian intermediate field preserves inclusion of primary layers. -/

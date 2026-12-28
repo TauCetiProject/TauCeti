@@ -9,6 +9,8 @@ public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Genus.Basic
 import TauCeti.FieldTheory.FunctionField.Different.Radical
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 import TauCeti.AlgebraicGeometry.WeilDivisor.FiniteSum
+-- Proof-only: the place at infinity of `y ^ n = f(x)` for `n` prime to `deg f`.
+import TauCeti.FieldTheory.FunctionField.Radical.Infinity
 
 /-!
 # The different of an odd-degree squarefree polynomial model
@@ -56,7 +58,7 @@ theorem different_ratFunc_eq_zeros_add_of_sq_eq_of_odd (h2 : (2 : k) ≠ 0)
         WeilDivisor.ofPoint P := by
   obtain ⟨_, _⟩ := finiteDimensional_and_isSeparable_of_sq_eq h2 hf hodd.pos hgen hy
   intro hP
-  have htot := P.isTotallyRamified_of_sq_eq_of_odd hodd hgen hy hP
+  have htot := P.isTotallyRamified_of_pow_eq_of_coprime hodd.coprime_two_left hgen hy hP
   refine WeilDivisor.ext fun Q ↦ ?_
   have hord := congrArg Q.ord hy
   rw [Q.ord_pow, Place.ord_algebraMap_restrict k (RatFunc k)] at hord

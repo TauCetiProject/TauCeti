@@ -49,7 +49,8 @@ Point evaluation on sections and global sections is bundled as `sectionEvalAlgHo
 (`extend`) agrees with a section on its domain and remains analytic there (`analyticOnNhd_extend`).
 Holomorphic maps induce morphisms to the pushed-forward structure sheaf by precomposition,
 and pull back holomorphic germs (`stalkPrecomp`), functorially and preserving their values;
-`precompTop` is the precomposition on global holomorphic functions.
+`precompTop` is the precomposition on global holomorphic functions. Both ring homomorphisms are
+bundled as `ℂ`-algebra homomorphisms, `precompAlgHom` and `precompTopAlgHom`.
 The same precomposition is a morphism of presheaves of complex vector spaces
 (`holomorphicStructureSheafModules.homOfContMDiff`), an isomorphism when the map has a holomorphic
 inverse (`holomorphicStructureSheafModules.isIso_homOfContMDiff`); this is how the Čech cohomology
@@ -247,6 +248,25 @@ theorem restrictAlgHom_comp {U V W : Opens X} (h₂ : W ≤ V) (h₁ : V ≤ U) 
     ((restrictAlgHom_apply h₁ s (Opens.inclusion h₂ x)).trans
       (congrArg s (Set.inclusion_inclusion h₂ h₁ x)))
 
+open Filter Set Topology in
+variable (I) in
+/-- On a `C^ω` manifold modelled without boundary, restricting holomorphic sections from a
+preconnected open set `U` to a nonempty open subset `V ≤ U` is injective by the analytic identity
+theorem. -/
+theorem restrictAlgHom_injective_of_isPreconnected [I.Boundaryless] [IsManifold I ω X]
+    {U V : Opens X} (h : V ≤ U) (hU : IsPreconnected (U : Set X)) (hV : (V : Set X).Nonempty) :
+    Function.Injective (restrictAlgHom I h) := by
+  obtain ⟨x₀, hx₀⟩ := hV
+  intro s₁ s₂ hs
+  have : PreconnectedSpace U := isPreconnected_iff_preconnectedSpace.mp hU
+  have hev : toFun I X (op U) s₁ =ᶠ[𝓝 (⟨x₀, h hx₀⟩ : U)] toFun I X (op U) s₂ := by
+    filter_upwards [(V.isOpen.preimage continuous_subtypeVal).mem_nhds hx₀] with y hy
+    have hyV := congrArg (fun t : (holomorphicStructureSheaf I X).obj.obj (op V) ↦
+      t ⟨y.val, hy⟩) hs
+    rw [restrictAlgHom_apply, restrictAlgHom_apply] at hyV
+    exact hyV
+  exact ext fun x ↦ congrFun ((contMDiff s₁).eq_of_eventuallyEq (contMDiff s₂) hev) x
+
 /-- A section of the structure sheaf is holomorphic on its domain. -/
 theorem mdifferentiable {U : (Opens (TopCat.of X))ᵒᵖ}
     (f : (holomorphicStructureSheaf I X).obj.obj U) : MDifferentiable I 𝓘(ℂ) f :=
@@ -368,6 +388,34 @@ theorem precomp_apply (f : X → Y) (hf : ContMDiff I J ω f) (U : (Opens Y)ᵒ�
       ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj (unop U))))
       (no_index (precomp I X f hf U g)) x = toFun J Y U g ⟨f x.val, x.property⟩ := (rfl)
 
+/-- Precomposition by a complex analytic map preserves constant functions. -/
+@[simp]
+theorem precomp_algebraMap (f : X → Y) (hf : ContMDiff I J ω f) (U : (Opens Y)ᵒᵖ) (c : ℂ) :
+    precomp I X f hf U (algebraMap ℂ _ c) = algebraMap ℂ _ c :=
+  ext fun x ↦ (precomp_apply I X f hf U _ x).trans
+    ((algebraMap_apply U c _).trans (algebraMap_apply _ c x).symm)
+
+/-- Precomposition by a complex analytic map on holomorphic sections, bundled as a `ℂ`-algebra
+homomorphism. -/
+def precompAlgHom (f : X → Y) (hf : ContMDiff I J ω f) (U : (Opens Y)ᵒᵖ) :
+    (holomorphicStructureSheaf J Y).obj.obj U →ₐ[ℂ]
+      (holomorphicStructureSheaf I X).obj.obj (op (α := Opens X)
+        ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj (unop U))) :=
+  { precomp I X f hf U with commutes' := precomp_algebraMap I X f hf U }
+
+/-- As a function, `precompAlgHom` is `precomp`. -/
+@[simp]
+theorem precompAlgHom_apply (f : X → Y) (hf : ContMDiff I J ω f) (U : (Opens Y)ᵒᵖ)
+    (g : (holomorphicStructureSheaf J Y).obj.obj U) :
+    DFunLike.coe (F := no_index _) (α := no_index _) (β := no_index _)
+      (precompAlgHom I X f hf U) g = precomp I X f hf U g := (rfl)
+
+/-- The ring homomorphism underlying `precompAlgHom` is `precomp`. -/
+@[simp]
+theorem coe_precompAlgHom_ringHom (f : X → Y) (hf : ContMDiff I J ω f) (U : (Opens Y)ᵒᵖ) :
+    RingHomClass.toRingHom (F := no_index _) (α := no_index _) (β := no_index _)
+      (precompAlgHom I X f hf U) = precomp I X f hf U := (rfl)
+
 /-- Precomposition by a complex analytic map, on the rings of global holomorphic functions. Unlike
 `precomp I X f hf (op ⊤)`, whose codomain is the ring of sections over the preimage of `⊤`, its
 codomain is the ring of global sections, so that it maps ideals of global sections to ideals of
@@ -382,6 +430,32 @@ def precompTop (f : X → Y) (hf : ContMDiff I J ω f) :
 theorem precompTop_apply (f : X → Y) (hf : ContMDiff I J ω f)
     (g : (holomorphicStructureSheaf J Y).presheaf.obj (op ⊤)) (x : ↥(⊤ : Opens X)) :
     toFun I X (op ⊤) (precompTop I X f hf g) x = toFun J Y (op ⊤) g ⟨f x.val, trivial⟩ := (rfl)
+
+/-- Precomposition of global holomorphic functions preserves constants. -/
+@[simp]
+theorem precompTop_algebraMap (f : X → Y) (hf : ContMDiff I J ω f) (c : ℂ) :
+    precompTop I X f hf (algebraMap ℂ _ c) = algebraMap ℂ _ c :=
+  precomp_algebraMap I X f hf (op ⊤) c
+
+/-- Precomposition by a complex analytic map on global holomorphic functions, bundled as a
+`ℂ`-algebra homomorphism. -/
+def precompTopAlgHom (f : X → Y) (hf : ContMDiff I J ω f) :
+    (holomorphicStructureSheaf J Y).presheaf.obj (op ⊤) →ₐ[ℂ]
+      (holomorphicStructureSheaf I X).presheaf.obj (op ⊤) :=
+  precompAlgHom I X f hf (op ⊤)
+
+/-- As a function, `precompTopAlgHom` is `precompTop`. -/
+@[simp]
+theorem precompTopAlgHom_apply (f : X → Y) (hf : ContMDiff I J ω f)
+    (g : (holomorphicStructureSheaf J Y).presheaf.obj (op ⊤)) :
+    DFunLike.coe (F := no_index _) (α := no_index _) (β := no_index _)
+      (precompTopAlgHom I X f hf) g = precompTop I X f hf g := (rfl)
+
+/-- The ring homomorphism underlying `precompTopAlgHom` is `precompTop`. -/
+@[simp]
+theorem coe_precompTopAlgHom_ringHom (f : X → Y) (hf : ContMDiff I J ω f) :
+    RingHomClass.toRingHom (F := no_index _) (α := no_index _) (β := no_index _)
+      (precompTopAlgHom I X f hf) = precompTop I X f hf := (rfl)
 
 /-- A complex analytic map induces a morphism `𝒪_Y ⟶ f_*𝒪_X` by precomposition. -/
 def homOfContMDiff (f : X → Y) (hf : ContMDiff I J ω f) :
@@ -906,6 +980,39 @@ theorem globalSectionsEquiv_symm_apply
     (globalSectionsEquiv I X).symm f = f x := by
   obtain ⟨c, rfl⟩ := (globalSectionsEquiv I X).surjective f
   rw [AlgEquiv.symm_apply_apply, globalSectionsEquiv_apply, algebraMap_apply]
+
+section CompactAlgHom
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
+  {H' : Type*} [TopologicalSpace H'] (J : ModelWithCorners ℂ E' H')
+  (Y : Type) [TopologicalSpace Y] [ChartedSpace H' Y]
+
+/-- On a compact connected boundaryless complex manifold `Y`, every unital `ℂ`-algebra homomorphism
+out of `𝒪_Y(⊤)` evaluates a global section `s` at any point `y : Y` and maps that constant into
+`A`. -/
+theorem algHom_apply_of_compactSpace [J.Boundaryless] [IsManifold J 1 Y] [CompactSpace Y]
+    [PreconnectedSpace Y] {A : Type*} [Semiring A] [Algebra ℂ A]
+    (φ : (holomorphicStructureSheaf J Y).obj.obj (op ⊤) →ₐ[ℂ] A)
+    (s : (holomorphicStructureSheaf J Y).obj.obj (op ⊤)) (y : Y) :
+    φ s = algebraMap ℂ A (s ⟨y, trivial⟩) := by
+  have : Nonempty Y := ⟨y⟩
+  obtain ⟨c, rfl⟩ := (globalSectionsEquiv J Y).surjective s
+  rw [globalSectionsEquiv_apply, φ.commutes, algebraMap_apply]
+
+/-- When `Y` is a nonempty compact connected boundaryless complex manifold, there is a unique
+unital `ℂ`-algebra homomorphism from `𝒪_Y(⊤)` to any `ℂ`-algebra `A`, sending each constant section
+to the corresponding scalar in `A`. -/
+@[instance_reducible]
+def uniqueAlgHomOfCompactSpace [J.Boundaryless] [IsManifold J 1 Y] [CompactSpace Y]
+    [PreconnectedSpace Y] [Nonempty Y] (A : Type*) [Semiring A] [Algebra ℂ A] :
+    Unique ((holomorphicStructureSheaf J Y).obj.obj (op ⊤) →ₐ[ℂ] A) where
+  default := (Algebra.ofId ℂ A).comp (globalSectionsEquiv J Y).symm.toAlgHom
+  uniq φ := AlgHom.ext fun s ↦ by
+    let y : Y := Classical.arbitrary Y
+    exact (algHom_apply_of_compactSpace J Y φ s y).trans
+      (algHom_apply_of_compactSpace J Y _ s y).symm
+
+end CompactAlgHom
 
 instance : FiniteDimensional ℂ ((holomorphicStructureSheaf I X).obj.obj (op ⊤)) :=
   (globalSectionsEquiv I X).toLinearEquiv.finiteDimensional

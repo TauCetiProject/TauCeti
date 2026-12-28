@@ -58,6 +58,9 @@ topology whose ideal of definition contains `p`.
   injective.
 * `TauCeti.associated_root_sub_cyclotomicTransition_root_pow_totient`: `c ^ φ(p ^ (k + 1))` is
   associated to `p`.
+* `TauCeti.root_sub_cyclotomicTransition_root_mem_radical`: `c` lies in the radical of `(p)`.
+* `TauCeti.root_sub_cyclotomicTransition_root_mem_radical_of_eq_pow_mul`: so does `ζ_n - ζ_m` for
+  `n = p ^ k * m`.
 * `TauCeti.isTopologicallyNilpotent_root_sub_cyclotomicTransition_root`: `c` is topologically
   nilpotent in every adic topology whose ideal of definition contains `p`.
 
@@ -251,9 +254,7 @@ private theorem associated_root_sub_cyclotomicTransition_root_pow_totient_int (h
       exact subsingleton_adjoinRoot_cyclotomic_zero ℤ
     exact ⟨1, Subsingleton.elim _ _⟩
   have : Fact p.Prime := ⟨hp⟩
-  have hpm : p * m ≠ 0 := mul_ne_zero hp.ne_zero hm
-  have : IsDomain (AdjoinRoot (cyclotomic (p * m) ℤ)) :=
-    isDomain_of_prime (cyclotomic.irreducible (Nat.pos_of_ne_zero hpm)).prime
+  have : NeZero (p * m) := ⟨mul_ne_zero hp.ne_zero hm⟩
   obtain ⟨α, β, hα, hroot, htrans⟩ := exists_root_eq_mul_and_cyclotomicTransition_root_eq hp hm
   -- The difference is the unit `ζ_{p m}` times `1 - α ^ (p - 1)`, and `α ^ (p - 1)` is again a
   -- primitive `p ^ (k + 1)`-th root of unity in the domain `ℤ[X]/Φ_{p m}`.
@@ -263,13 +264,11 @@ private theorem associated_root_sub_cyclotomicTransition_root_pow_totient_int (h
     have hαp : α ^ p = α * α ^ (p - 1) := by rw [← pow_succ', Nat.sub_add_cancel hp.one_le]
     rw [htrans, hroot, hαp]
     ring
-  have hunit : IsUnit (root (cyclotomic (p * m) ℤ)) :=
-    IsUnit.of_pow_eq_one (root_adjoinRoot_cyclotomic_pow_eq_one ℤ (p * m)) hpm
   have hprim : IsPrimitiveRoot (α ^ (p - 1)) (p ^ (m.factorization p + 1)) :=
     hα.pow_of_coprime _
       (((Nat.coprime_self_sub_left hp.one_le).mpr (Nat.coprime_one_left p)).pow_right _)
   rw [hc, mul_pow, ← neg_sub]
-  exact (associated_unit_mul_left _ _ (hunit.pow _)).trans
+  exact (associated_unit_mul_left _ _ ((isUnit_root_adjoinRoot_cyclotomic ℤ (p * m)).pow _)).trans
     ((Associated.refl _).neg_left.pow_pow.trans hprim.associated_sub_one_pow_totient_prime_pow)
 
 variable (B)
@@ -284,6 +283,39 @@ theorem associated_root_sub_cyclotomicTransition_root_pow_totient (hp : p.Prime)
   simpa using (associated_root_sub_cyclotomicTransition_root_pow_totient_int hp m).map
     (map (Int.castRingHom B) (cyclotomic (p * m) ℤ) (cyclotomic (p * m) B)
       (map_cyclotomic _ _).symm.dvd)
+
+/-- The root difference `ζ_n - ζ_m` of a prime edge `n = p * m` lies in the radical of `(p)`. -/
+theorem root_sub_cyclotomicTransition_root_mem_radical (hp : p.Prime) (h : n = p * m) :
+    root (cyclotomic n B) -
+        cyclotomicTransition B (Dvd.intro_left p h.symm) (root (cyclotomic m B)) ∈
+      (Ideal.span {(p : AdjoinRoot (cyclotomic n B))}).radical := by
+  subst h
+  exact ⟨_, Ideal.mem_span_singleton.mpr
+    (associated_root_sub_cyclotomicTransition_root_pow_totient B hp m).symm.dvd⟩
+
+/-- The root difference `ζ_n - ζ_m` for `n = p ^ k * m` lies in the radical of `(p)`: it is the sum
+of the root differences of the `k` prime edges between `m` and `n`. -/
+theorem root_sub_cyclotomicTransition_root_mem_radical_of_eq_pow_mul (hp : p.Prime) {k : ℕ}
+    (h : n = p ^ k * m) :
+    root (cyclotomic n B) -
+        cyclotomicTransition B (Dvd.intro_left (p ^ k) h.symm) (root (cyclotomic m B)) ∈
+      (Ideal.span {(p : AdjoinRoot (cyclotomic n B))}).radical := by
+  induction k generalizing n with
+  | zero =>
+    obtain rfl : n = m := by simpa using h
+    simp only [cyclotomicTransition_refl, AlgHom.id_apply, sub_self, zero_mem]
+  | succ k ih =>
+    have h' : n = p * (p ^ k * m) := by rw [h, pow_succ', mul_assoc]
+    -- Split the difference at the order `p ^ k * m`, and transport the first part to order `n`.
+    obtain ⟨j, hj⟩ := ih rfl
+    have h₂ : cyclotomicTransition B (Dvd.intro_left p h'.symm) (root (cyclotomic (p ^ k * m) B) -
+        cyclotomicTransition B (dvd_mul_left m _) (root (cyclotomic m B))) ∈
+          (Ideal.span {(p : AdjoinRoot (cyclotomic n B))}).radical := by
+      refine ⟨j, Ideal.mem_span_singleton.mpr ?_⟩
+      simpa using map_dvd (cyclotomicTransition B (Dvd.intro_left p h'.symm))
+        (Ideal.mem_span_singleton.mp hj)
+    rw [map_sub, cyclotomicTransition_cyclotomicTransition] at h₂
+    simpa using add_mem (root_sub_cyclotomicTransition_root_mem_radical B hp h') h₂
 
 /-- The root difference `ζ_{p m} - ζ_m` of a prime edge is topologically nilpotent for every adic
 topology on `B[X]/Φ_{p m}` whose ideal of definition contains `p`. -/

@@ -423,6 +423,65 @@ private theorem ofReal_mul_volume_ball_le_of_volume_ball_le {Γ S : Set (Euclide
   rw [e3]
   linarith
 
+/-- If `v` is continuous on `closedBall c R` and nonpositive on the sphere, then
+`B(c, R) ∩ {0 < v}` is open, `v` is continuous on its closure and nonpositive on its frontier. -/
+private theorem isOpen_ball_inter_preimage_Ioi_and_le_on_frontier {X : Type*} [PseudoMetricSpace X]
+    {v : X → ℝ} {c : X} {R : ℝ} (hv : ContinuousOn v (closedBall c R))
+    (hs : ∀ z ∈ sphere c R, v z ≤ 0) :
+    IsOpen (ball c R ∩ v ⁻¹' Ioi 0) ∧ ContinuousOn v (closure (ball c R ∩ v ⁻¹' Ioi 0)) ∧
+      ∀ z ∈ frontier (ball c R ∩ v ⁻¹' Ioi 0), v z ≤ 0 :=
+  ⟨(hv.mono ball_subset_closedBall).isOpen_inter_preimage isOpen_ball isOpen_Ioi,
+    hv.mono ((closure_mono inter_subset_left).trans closure_ball_subset_closedBall),
+    fun _ hz ↦ ((hv.mono ball_subset_closedBall).mono interior_subset).lowerSemicontinuousOn
+      |>.le_of_mem_frontier_inter_preimage_Ioi
+        (fun y hy ↦ hs y (frontier_ball_subset_sphere hy)) hz⟩
+
+omit [DecidableEq ι] [Nonempty ι] in
+/-- **The comparison function of the barrier.** Let `R, θ > 0`, `A, β ≥ 0`, let `u` be continuous
+on `closedBall c R` and nonnegative on the sphere, and let
+`v = A (R⁻² ‖· - c‖² + θ²)^(-β) - u - A (1 + θ²)^(-β)`, where `A` is normalized so that the barrier
+`A (t² + θ²)^(-β)` drops by `2` between `t = τ` and `t = 1`. Then `v` is continuous on the closed
+ball and nonpositive on the sphere, `v ≥ 1` at every point of `B(c, τ R)` where `u ≤ 1`, and
+`u < A θ^(-2β)` wherever `v > 0`. -/
+private theorem continuousOn_and_bounds_of_eq_barrier_sub {u v : EuclideanSpace ℝ ι → ℝ}
+    {c : EuclideanSpace ℝ ι} {A β θ τ R : ℝ} (hA : 0 ≤ A) (hβ : 0 ≤ β) (hθ : 0 < θ)
+    (hR : 0 < R) (hAG : A * ((τ ^ 2 + θ ^ 2) ^ (-β) - (1 ^ 2 + θ ^ 2) ^ (-β)) = 2)
+    (hcont : ContinuousOn u (closedBall c R)) (hbdry : ∀ x ∈ sphere c R, 0 ≤ u x)
+    (hv : v = fun y ↦ A * ((R ^ 2)⁻¹ * ‖y - c‖ ^ 2 + θ ^ 2) ^ (-β) - u y -
+      A * (1 ^ 2 + θ ^ 2) ^ (-β)) :
+    ContinuousOn v (closedBall c R) ∧ (∀ z ∈ sphere c R, v z ≤ 0) ∧
+      (∀ x ∈ ball c (τ * R), u x ≤ 1 → 1 ≤ v x) ∧
+      ∀ y, 0 < v y → u y < A * (θ ^ 2) ^ (-β) := by
+  have hvy (y : EuclideanSpace ℝ ι) : v y = A * ((R ^ 2)⁻¹ * ‖y - c‖ ^ 2 + θ ^ 2) ^ (-β) - u y -
+      A * (1 ^ 2 + θ ^ 2) ^ (-β) := congrFun hv y
+  have hgG (y : EuclideanSpace ℝ ι) :
+      (R ^ 2)⁻¹ * ‖y - c‖ ^ 2 + θ ^ 2 = (‖y - c‖ / R) ^ 2 + θ ^ 2 := by
+    rw [div_pow, inv_mul_eq_div]
+  refine ⟨?_, fun z hz ↦ ?_, fun x hx hux ↦ ?_, fun y hy ↦ ?_⟩
+  · exact (((continuous_const.mul (contDiff_barrier (k := 0) hθ c).continuous).continuousOn.sub
+      hcont).sub continuousOn_const).congr fun y _ ↦ hvy y
+  -- On the sphere `g` is constant, so `v = -u ≤ 0` there.
+  · rw [hvy, hgG, mem_sphere_iff_norm.1 hz, div_self hR.ne']
+    linarith [hbdry z hz]
+  -- The barrier has risen by `2 / A` at `x`, so `v x ≥ 1`.
+  · have : ‖x - c‖ / R ≤ τ := (div_le_iff₀ hR).2 (mem_ball_iff_norm.1 hx).le
+    have hgx : (τ ^ 2 + θ ^ 2) ^ (-β) ≤ ((‖x - c‖ / R) ^ 2 + θ ^ 2) ^ (-β) :=
+      Real.rpow_le_rpow_of_nonpos (by positivity) (by gcongr) (neg_nonpos.2 hβ)
+    rw [hvy, hgG]
+    rw [mul_sub, sub_eq_iff_eq_add] at hAG
+    have h2 := hAG.symm.trans_le (mul_le_mul_of_nonneg_left hgx hA)
+    rw [le_sub_iff_add_le, le_sub_iff_add_le]
+    refine le_trans ?_ h2
+    calc 1 + A * (1 ^ 2 + θ ^ 2) ^ (-β) + u x
+        ≤ 1 + A * (1 ^ 2 + θ ^ 2) ^ (-β) + 1 := by gcongr
+      _ = 2 + A * (1 ^ 2 + θ ^ 2) ^ (-β) := by ring
+  · rw [hvy] at hy
+    have hgle : A * ((R ^ 2)⁻¹ * ‖y - c‖ ^ 2 + θ ^ 2) ^ (-β) ≤ A * (θ ^ 2) ^ (-β) :=
+      mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_nonpos (by positivity)
+        (le_add_of_nonneg_left (by positivity)) (neg_nonpos.2 hβ)) hA
+    have hg1 : 0 ≤ A * (1 ^ 2 + θ ^ 2) ^ (-β) := by positivity
+    exact (lt_sub_comm.1 (sub_pos.1 hy)).trans_le ((sub_le_self _ hg1).trans hgle)
+
 /-- **The measure estimate from the Aleksandrov–Bakelman–Pucci estimate.** Let `θ > 0`,
 `0 < τ < 1` and `κ > 0`. There are constants `M, μ, ε₀ > 0` and a normalization `A > 0` of the
 barrier `g = (R⁻² ‖· - c‖² + θ²)^(-n κ)`, depending only on the dimension, `κ`, `θ` and `τ`, with
@@ -476,35 +535,13 @@ private theorem exists_mul_volume_ball_le_volume_setOf_lt_inter_ball_of_volume_b
     θ ^ N), n * (ω / 2) ^ n⁻¹ / 4, A, by positivity, by positivity, by positivity, hA, ?_⟩
   intro lam Lam R c a u f v hR ha hLam hsymm hcont hbdry hf hv hABP ⟨x₀, hx₀, hux₀⟩
   have hlam := ha.pos
-  set g : EuclideanSpace ℝ ι → ℝ := fun y ↦ ((R ^ 2)⁻¹ * ‖y - c‖ ^ 2 + θ ^ 2) ^ (-β)
-  have hvy (y : EuclideanSpace ℝ ι) : v y = A * g y - u y - A * (1 ^ 2 + θ ^ 2) ^ (-β) :=
-    congrFun hv y
-  have hgG (y : EuclideanSpace ℝ ι) : g y = ((‖y - c‖ / R) ^ 2 + θ ^ 2) ^ (-β) := by
-    simp only [g, div_pow, inv_mul_eq_div]
-  -- `v` is continuous on the closed ball and equals `-u ≤ 0` on the sphere, where `g` is constant.
-  have hvc : ContinuousOn v (closedBall c R) :=
-    (((continuous_const.mul (contDiff_barrier (k := 0) hθ c).continuous).continuousOn.sub
-      hcont).sub continuousOn_const).congr fun y _ ↦ hvy y
-  have hvs (z : EuclideanSpace ℝ ι) (hz : z ∈ sphere c R) : v z ≤ 0 := by
-    rw [hvy, hgG, mem_sphere_iff_norm.1 hz, div_self hR.ne']
-    linarith [hbdry z hz]
-  -- `Ω' = B(c, R) ∩ {v > 0}` is open, `v` is continuous on its closure and `v ≤ 0` on its frontier.
-  have hΩ' : IsOpen (ball c R ∩ v ⁻¹' Ioi 0) :=
-    (hvc.mono ball_subset_closedBall).isOpen_inter_preimage isOpen_ball isOpen_Ioi
-  have hvcl : ContinuousOn v (closure (ball c R ∩ v ⁻¹' Ioi 0)) :=
-    hvc.mono ((closure_mono inter_subset_left).trans closure_ball_subset_closedBall)
-  have hfront (z : EuclideanSpace ℝ ι) (hz : z ∈ frontier (ball c R ∩ v ⁻¹' Ioi 0)) : v z ≤ 0 :=
-    le_of_mem_frontier_inter_preimage_Ioi isOpen_ball (hvc.mono ball_subset_closedBall)
-      (fun y hy ↦ hvs y (frontier_ball_subset_sphere hy)) hz
-  -- The barrier has risen by `2 / A` at `x₀`, so `v x₀ ≥ 1`.
-  have hgx₀ : (τ ^ 2 + θ ^ 2) ^ (-β) ≤ g x₀ := by
-    have : ‖x₀ - c‖ / R ≤ τ := (div_le_iff₀ hR).2 (mem_ball_iff_norm.1 hx₀).le
-    exact hgG x₀ ▸ Real.rpow_le_rpow_of_nonpos (by positivity) (by gcongr) (by nlinarith)
-  have hvx₀ : 1 ≤ v x₀ := by
-    rw [hvy]
-    nlinarith [mul_le_mul_of_nonneg_left hgx₀ hA.le]
+  obtain ⟨hvc, hvs, hv1, hvpos⟩ :=
+    continuousOn_and_bounds_of_eq_barrier_sub hA.le hβ.le hθ hR hAG hcont hbdry hv
+  have hvx₀ : 1 ≤ v x₀ := hv1 x₀ hx₀ hux₀
+  obtain ⟨hΩ', hvcl, hfront⟩ := isOpen_ball_inter_preimage_Ioi_and_le_on_frontier hvc hvs
   have hx₀Ω' : x₀ ∈ ball c R ∩ v ⁻¹' Ioi 0 :=
-    ⟨ball_subset_ball (by nlinarith) hx₀, mem_preimage.2 (mem_Ioi.2 (zero_lt_one.trans_le hvx₀))⟩
+    ⟨ball_subset_ball (mul_le_of_le_one_left hR.le hτ.le) hx₀,
+      mem_preimage.2 (mem_Ioi.2 (zero_lt_one.trans_le hvx₀))⟩
   have hΓ : upperContactSet v (ball c R ∩ v ⁻¹' Ioi 0) ⊆ ball c R :=
     upperContactSet_subset.trans inter_subset_left
   set K := A * (2 * (R ^ 2)⁻¹ * β * (θ ^ 2) ^ (-β - 1) * (n * κ * lam))
@@ -512,21 +549,16 @@ private theorem exists_mul_volume_ball_le_volume_setOf_lt_inter_ball_of_volume_b
   -- By the barrier inequality, `A ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼg - f ≥ -f - K 1_{B(c, θ R)}`.
   have h := volume_ball_le_of_upperContactSet (p := fun y ↦ (f y)⁺)
     inter_subset_left hΩ' hlam (fun y hy ↦ ha.pow_card_le_det hy.1 (hsymm _ hy.1))
-    (fun y hy ↦ sup_le (by linarith [le_posPart (f y),
-      neg_indicator_le_mul_sum_mul_fderiv_fderiv_barrier ha hLam hκ hR hθ hA.le hy.1])
+    (fun y hy ↦ sup_le ((neg_sub _ _).trans_le ((sub_le_sub (le_posPart (f y))
+      (neg_indicator_le_mul_sum_mul_fderiv_fderiv_barrier ha hLam hκ hR hθ hA.le hy.1)).trans_eq
+        (sub_neg_eq_add _ _)))
       (add_nonneg (posPart_nonneg _) (indicator_nonneg (fun _ _ ↦ hK) _)))
     (fun y ↦ posPart_nonneg _) hK measurableSet_ball hx₀Ω' hvx₀
     (hABP _ inter_subset_left hΩ' hvcl hfront x₀ hx₀Ω')
   -- On the contact set `v > 0`, so `u < A g ≤ M`.
   have hS : ball c (θ * R) ∩ upperContactSet v (ball c R ∩ v ⁻¹' Ioi 0) ⊆
-      {x | u x < A * (θ ^ 2) ^ (-β)} ∩ ball c (θ * R) := by
-    rintro y ⟨hyθ, hy⟩
-    have hv : 0 < v y := (upperContactSet_subset hy).2
-    rw [hvy] at hv
-    have hgle : A * g y ≤ A * (θ ^ 2) ^ (-β) := mul_le_mul_of_nonneg_left
-      (Real.rpow_le_rpow_of_nonpos (by positivity) (le_add_of_nonneg_left (by positivity))
-        (by linarith)) hA.le
-    exact ⟨(by nlinarith [(by positivity : 0 < A * (1 ^ 2 + θ ^ 2) ^ (-β))] : u y < _), hyθ⟩
+      {x | u x < A * (θ ^ 2) ^ (-β)} ∩ ball c (θ * R) :=
+    fun y hy ↦ ⟨hvpos y (upperContactSet_subset hy.2).2, hy.1⟩
   refine ofReal_mul_volume_ball_le_of_volume_ball_le hlam hR hθ (by positivity) hΓ
     ((measure_mono inter_subset_right).trans_lt measure_ball_lt_top).ne hK ?_ hf
     (h.trans (by gcongr))

@@ -11,6 +11,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.Polynomial.RingDivision
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.Algebra.Algebra.Spectrum.Basic
+public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.Analysis.Convex.TriangleEquality
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
@@ -28,17 +29,30 @@ import TauCeti.Analysis.Matrix.MulVecNorm
 # Bipartite graphs and symmetric spectra
 
 Negating a bipartite graph's adjacency matrix preserves its characteristic polynomial over
-any commutative ring. In characteristic zero the polynomial equality also detects
-bipartiteness, since traces of odd powers count closed walks of odd length. Over the reals
-this is equivalent to equality of the root multiplicities at opposite eigenvalues.
+any commutative ring, and so does negating any matrix supported on the edges
+(`SimpleGraph.IsBipartite.charpoly_neg_of_forall_not_adj`), such as a signed adjacency matrix.
+So the roots of the characteristic polynomial of such a matrix, and its spectrum, are symmetric
+about `0` (`SimpleGraph.IsBipartite.isRoot_charpoly_neg_iff_of_forall_not_adj`,
+`SimpleGraph.IsBipartite.neg_mem_spectrum_of_forall_not_adj`).
+In characteristic zero the equality for the adjacency matrix also detects bipartiteness, since
+traces of odd powers count closed walks of odd length. Over the reals this is equivalent to
+equality of the root multiplicities at opposite eigenvalues.
 
 For a connected graph, bipartiteness is also detected by the Perron root: if `r` is the Perron
 root of the adjacency matrix, with a strictly positive eigenvector, then the graph is bipartite
 if and only if `-r` is an eigenvalue (`SimpleGraph.isBipartite_iff_neg_mem_spectrum`).
+Equivalently, a connected graph is bipartite exactly when its smallest adjacency eigenvalue
+`θₙ` is `-θ₁`
+(`SimpleGraph.Connected.isBipartite_iff_smallestEigenvalue_eq_neg_largestEigenvalue`); for a
+connected `k`-regular graph, exactly when `θₙ = -k`
+(`SimpleGraph.Connected.isBipartite_iff_smallestEigenvalue_eq`).
 
 ## References
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Proposition 3.4.1.
+* D. Cvetković, P. Rowlinson and S. Simić, *An Introduction to the Theory of Graph Spectra*,
+  London Mathematical Society Student Texts 75, Cambridge University Press, 2010, Theorem 3.2.4,
+  p. 56.
 * Axiom Math, [`CFSG-applications`, `nonempty_coloring`](https://github.com/AxiomMath/CFSG-applications/blob/3e9c51c6670343c4a740818fa1027f5fe3252b7b/conditional/CFSGOutside/VanDamHaemers/Facts.lean#L85-L111).
   The converse uses the odd closed-walk argument from this special case, with traces deduced
   from equality of characteristic polynomials.
@@ -52,25 +66,60 @@ namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
-/-- The sign diagonal of a bipartition squares to the identity and conjugates the
-adjacency matrix to its negative. -/
-private lemma IsBipartite.exists_mul_adjMatrix_mul_eq_neg (h : G.IsBipartite)
-    (R : Type*) [CommRing R] :
-    ∃ D : Matrix V V R, D * D = 1 ∧ D * G.adjMatrix R * D = -G.adjMatrix R := by
+omit [DecidableRel G.Adj] in
+/-- The sign diagonal of a bipartition squares to the identity and conjugates every matrix
+supported on the edges to its negative. -/
+private lemma IsBipartite.exists_mul_mul_eq_neg (h : G.IsBipartite) {R : Type*} [CommRing R]
+    {M : Matrix V V R} (hM : ∀ v w, ¬G.Adj v w → M v w = 0) :
+    ∃ D : Matrix V V R, D * D = 1 ∧ D * M * D = -M := by
   obtain ⟨ε, hε, -⟩ := h.exists_sign (R := ℤˣ)
   let D : Matrix V V R := diagonal fun v ↦ (ε v : R)
   have hD : D * D = 1 := TauCeti.diagonal_intCast_units_mul_self ε
-  refine ⟨D, hD, ?_⟩
-  rw [G.diagonal_mul_adjMatrix_eq_neg_adjMatrix_mul_diagonal fun v w hvw ↦ by
-      rw [hε hvw, Units.val_neg, Int.cast_neg],
-    Matrix.neg_mul, mul_assoc, hD, mul_one]
+  have hanti : D * M = -(M * D) := diagonal_mul_eq_neg_mul_diagonal_of_forall_not_adj
+    (fun v w hvw ↦ by simp [hε hvw]) hM fun _ _ ↦ Commute.all _ _
+  exact ⟨D, hD, by rw [hanti, Matrix.neg_mul, mul_assoc, hD, mul_one]⟩
+
+omit [DecidableRel G.Adj] in
+/-- For a bipartite graph, a square matrix supported on the edges, for instance a weighted or
+signed adjacency matrix, and its negative have the same characteristic polynomial over any
+commutative ring. -/
+theorem IsBipartite.charpoly_neg_of_forall_not_adj (h : G.IsBipartite) {R : Type*} [CommRing R]
+    {M : Matrix V V R} (hM : ∀ v w, ¬G.Adj v w → M v w = 0) : (-M).charpoly = M.charpoly := by
+  obtain ⟨D, hD, hconj⟩ := h.exists_mul_mul_eq_neg hM
+  rw [← hconj, charpoly_mul_comm, ← mul_assoc, hD, one_mul]
+
+omit [DecidableRel G.Adj] in
+/-- For a bipartite graph, the roots of the characteristic polynomial of a square matrix supported
+on the edges, over any commutative ring, are symmetric about `0`. -/
+theorem IsBipartite.isRoot_charpoly_neg_iff_of_forall_not_adj (h : G.IsBipartite) {R : Type*}
+    [CommRing R] {M : Matrix V V R} (hM : ∀ v w, ¬G.Adj v w → M v w = 0) {x : R} :
+    M.charpoly.IsRoot (-x) ↔ M.charpoly.IsRoot x := by
+  rw [IsRoot.def, IsRoot.def]
+  nth_rw 2 [← h.charpoly_neg_of_forall_not_adj hM]
+  rw [charpoly_neg, eval_mul, eval_comp]
+  simp [((isUnit_neg_one (α := R)).pow _).mul_right_eq_zero]
+
+omit [DecidableRel G.Adj] in
+/-- For a bipartite graph, the spectrum of a square matrix supported on the edges, over any
+commutative ring, is symmetric: if `μ` is in the spectrum then so is `-μ`. Conjugation by the sign
+diagonal of a bipartition sends the matrix to its negative, and conjugation preserves the
+spectrum. -/
+theorem IsBipartite.neg_mem_spectrum_of_forall_not_adj (h : G.IsBipartite) {R : Type*} [CommRing R]
+    {M : Matrix V V R} (hM : ∀ v w, ¬G.Adj v w → M v w = 0) {μ : R} (hμ : μ ∈ spectrum R M) :
+    -μ ∈ spectrum R M := by
+  obtain ⟨D, hD, hconj⟩ := h.exists_mul_mul_eq_neg hM
+  let u : (Matrix V V R)ˣ := ⟨D, D, hD, hD⟩
+  have hu : u * M * (u⁻¹ : (Matrix V V R)ˣ) = -M := by
+    rw [Units.inv_mk, Units.val_mk]
+    exact hconj
+  rw [← spectrum.units_conjugate (u := u), hu, ← spectrum.neg_eq]
+  exact Set.neg_mem_neg.2 hμ
 
 /-- For a bipartite graph the adjacency matrix and its negative have the same characteristic
 polynomial over any commutative ring. -/
 theorem IsBipartite.charpoly_neg_adjMatrix (h : G.IsBipartite) (R : Type*) [CommRing R] :
-    (-(G.adjMatrix R)).charpoly = (G.adjMatrix R).charpoly := by
-  obtain ⟨D, hD, hconj⟩ := h.exists_mul_adjMatrix_mul_eq_neg R
-  rw [← hconj, charpoly_mul_comm, ← mul_assoc, hD, one_mul]
+    (-(G.adjMatrix R)).charpoly = (G.adjMatrix R).charpoly :=
+  h.charpoly_neg_of_forall_not_adj fun v w hvw ↦ by simp [adjMatrix_apply, hvw]
 
 /-- Over a characteristic-zero commutative ring, the adjacency matrix has the same
 characteristic polynomial as its negative exactly for bipartite graphs. -/
@@ -107,21 +156,10 @@ theorem isBipartite_iff_rootMultiplicity_neg :
     (isHermitian_iff_isSymm.mpr (G.isSymm_adjMatrix (α := ℝ))).splits_charpoly
 
 /-- For a bipartite graph the adjacency spectrum over any commutative ring is symmetric: if
-`μ` is an eigenvalue then so is `-μ`. Conjugation by the sign diagonal of a bipartition sends
-the adjacency matrix to its negative, and conjugation preserves the spectrum. -/
+`μ` is an eigenvalue then so is `-μ`. -/
 theorem IsBipartite.neg_mem_spectrum_adjMatrix (h : G.IsBipartite) {K : Type*} [CommRing K] {μ : K}
-    (hμ : μ ∈ spectrum K (G.adjMatrix K)) : -μ ∈ spectrum K (G.adjMatrix K) := by
-  obtain ⟨D, hD, hconj⟩ := h.exists_mul_adjMatrix_mul_eq_neg K
-  have h1 : spectrum K (-(G.adjMatrix K)) = spectrum K (G.adjMatrix K) := by
-    have hu : (⟨D, D, hD, hD⟩ : (Matrix V V K)ˣ) * G.adjMatrix K *
-        (⟨D, D, hD, hD⟩ : (Matrix V V K)ˣ)⁻¹ = -G.adjMatrix K := by
-      rw [Units.inv_mk, Units.val_mk]
-      exact hconj
-    rw [← hu, spectrum.units_conjugate]
-  have h2 : -μ ∈ spectrum K (-(G.adjMatrix K)) := by
-    rw [← spectrum.neg_eq]
-    exact Set.neg_mem_neg.2 hμ
-  rwa [h1] at h2
+    (hμ : μ ∈ spectrum K (G.adjMatrix K)) : -μ ∈ spectrum K (G.adjMatrix K) :=
+  h.neg_mem_spectrum_of_forall_not_adj (fun v w hvw ↦ by simp [adjMatrix_apply, hvw]) hμ
 
 omit [DecidableEq V] in
 /-- Row form of an eigenvector equation: `A *ᵥ z = μ • z` says each row sum over the
@@ -263,4 +301,23 @@ theorem isBipartite_iff_neg_mem_spectrum (hG : G.Connected) {r : ℝ} {x : V →
       · have hw : z w < 0 := (sign_opposite_of_adj hz hAy hvw).1 hv
         rw [ite_eq_left hv, ite_eq_right (not_lt.2 hw.le)]
         decide
+
+/-- **Connected bipartite graphs and the smallest eigenvalue.** A connected graph is bipartite
+exactly when its smallest adjacency eigenvalue `θₙ` is the negative of its largest one `θ₁`. -/
+theorem Connected.isBipartite_iff_smallestEigenvalue_eq_neg_largestEigenvalue [Nonempty V]
+    (hG : G.Connected) :
+    G.IsBipartite ↔ G.smallestEigenvalue = -G.largestEigenvalue := by
+  obtain ⟨-, v, hv, hAv⟩ := hG.perronFrobenius
+  rw [isBipartite_iff_neg_mem_spectrum hG hv hAv, ← mem_adjSpectrum_iff, adjSpectrum_def,
+    Multiset.mem_map]
+  exact ⟨fun ⟨i, _, hi⟩ ↦ le_antisymm (hi ▸ G.smallestEigenvalue_le_adjEigenvalues i)
+      G.neg_largestEigenvalue_le_smallestEigenvalue,
+    fun h ↦ ⟨_, mem_univ_val _, G.smallestEigenvalue_def.symm.trans h⟩⟩
+
+/-- **Connected regular bipartite graphs.** A connected `k`-regular graph is bipartite exactly
+when its smallest adjacency eigenvalue `θₙ` is `-k`. -/
+theorem Connected.isBipartite_iff_smallestEigenvalue_eq [Nonempty V] (hG : G.Connected) {k : ℕ}
+    (hk : G.IsRegularOfDegree k) : G.IsBipartite ↔ G.smallestEigenvalue = -k := by
+  rw [hG.isBipartite_iff_smallestEigenvalue_eq_neg_largestEigenvalue, hk.largestEigenvalue_eq]
+
 end SimpleGraph

@@ -53,6 +53,8 @@ does `h`.
   `radicalHom` of the image idempotent.
 * `IsIdempotentElem.mem_range_radicalHom_iff`:
   `u ∈ he.radicalHom.range ↔ (u : A) - 1 ∈ upperBlocks k e`.
+* `TauCeti.upperBlocks_eq_of_mul_eq` and `IsIdempotentElem.range_radicalHom_eq_of_mul_eq`:
+  idempotents with the same image have the same upper-right blocks and the same unipotent radical.
 * `IsIdempotentElem.continuous_radicalHom`: over a topological ring `A`, `he.radicalHom` is
   continuous.
 * `TauCeti.aeval_sub_aeval_mem_upperBlocks`: if `e * (g * e) = g * e` and `x - g ∈ upperBlocks k e`,
@@ -68,6 +70,8 @@ does `h`.
   `IsIdempotentElem.semiconjBy_radicalHom_sub`: if the idempotents `e` and `f` have the same image
   (`e f = f`, `f e = e`), then the unit `1 + e - f` of `TauCeti.idempotentConjUnit` lies in the
   range of `radicalHom` and conjugates `e` to `f`.
+* `IsIdempotentElem.radicalHom_sub_eq_of_semiconjBy`: an element `u` of the range of `radicalHom`
+  is recovered from the conjugate `u e u⁻¹`.
 * `IsIdempotentElem.isConj_mul_self_of_mem_range_radicalHom`: if `2` is invertible, every element
   of the range of `radicalHom` is conjugate to its square.
 
@@ -77,7 +81,8 @@ does `h`.
   `src/Lib/General/LinearAlgebra/IdempotentRadical.lean`,
   <https://github.com/leanprover-community/riemann-hypothesis/tree/dba5aded4bf7>.
 * The centralizer results follow `New.blockDiagonalGroup`, `New.conj_mem_range_radicalHom`,
-  `New.semiconjBy_radicalHom_sub` and `New.isConj_mul_self_of_mem_range_radicalHom` in
+  `New.semiconjBy_radicalHom_sub`, `New.radicalHom_sub_eq` and
+  `New.isConj_mul_self_of_mem_range_radicalHom` in
   `src/Lib/Adelic/TraceFormula/CoprimeFactors.lean` of the community Riemann hypothesis repository
   (https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, Apache 2.0,
   descended from grh-lean, https://github.com/lsernau/grh-lean). Here the unipotent conjugator is
@@ -131,6 +136,17 @@ theorem mul_mem_upperBlocks_right {g z : A} (hg : e * (g * e) = g * e) (hz : z �
   obtain ⟨hez, -⟩ := mem_upperBlocks_iff.mp hz
   exact mem_upperBlocks_iff.mpr
     ⟨by rw [← mul_assoc, hez], by rw [mul_assoc, mul_eq_zero_of_mem_upperBlocks hz hg]⟩
+
+/-- If `e * f = f` and `f * e = e`, for instance if `e` and `f` are idempotents with the same image,
+then `e` and `f` have the same upper-right blocks. -/
+theorem upperBlocks_eq_of_mul_eq {f : A} (hef : e * f = f) (hfe : f * e = e) :
+    upperBlocks k e = upperBlocks k f := by
+  have h_le {e f : A} (hef : e * f = f) (hfe : f * e = e) : upperBlocks k e ≤ upperBlocks k f := by
+    intro z hz
+    obtain ⟨hez, -⟩ := mem_upperBlocks_iff.mp hz
+    exact mem_upperBlocks_iff.mpr
+      ⟨by rw [← hez, ← mul_assoc, hfe], mul_eq_zero_of_mem_upperBlocks hz hef⟩
+  exact le_antisymm (h_le hef hfe) (h_le hfe hef)
 
 end UpperBlocks
 
@@ -206,6 +222,14 @@ theorem mem_range_radicalHom_iff {k : Type*} [Semiring k] [Module k A] [SMulComm
   · intro hu
     refine ⟨ofAdd ((u : A) - 1), Units.ext ?_⟩
     rw [he.coe_radicalHom_of_mem hu, add_sub_cancel]
+
+/-- Idempotents `e` and `f` with the same image (`e * f = f` and `f * e = e`) have the same
+unipotent radical. -/
+theorem range_radicalHom_eq_of_mul_eq (he : IsIdempotentElem e) {f : A} (hf : IsIdempotentElem f)
+    (hef : e * f = f) (hfe : f * e = e) : he.radicalHom.range = hf.radicalHom.range := by
+  ext u
+  rw [he.mem_range_radicalHom_iff (k := ℕ), hf.mem_range_radicalHom_iff (k := ℕ),
+    upperBlocks_eq_of_mul_eq hef hfe]
 
 /-- Over a topological ring `A`, `IsIdempotentElem.radicalHom he` is continuous. -/
 theorem continuous_radicalHom [TopologicalSpace A] [IsTopologicalRing A] (he : IsIdempotentElem e) :
@@ -380,6 +404,24 @@ theorem semiconjBy_radicalHom_sub (he : IsIdempotentElem e) {f : A} (hef : e * f
     (hfe : f * e = e) : SemiconjBy (he.radicalHom (ofAdd (e - f)) : A) e f := by
   rw [SemiconjBy, he.radicalHom_sub_eq_idempotentConjUnit hef hfe, ← Units.mul_inv_eq_iff_eq_mul]
   exact idempotentConjUnit_mul_mul_inv e f hef hfe
+
+/-- An element `u` of the unipotent radical of an idempotent `e` is determined by the conjugate
+`f = u e u⁻¹`: it is `1 + e (e - f) (1 - e)`. -/
+theorem radicalHom_sub_eq_of_semiconjBy (he : IsIdempotentElem e) {f : A} {u : Aˣ}
+    (hu : u ∈ he.radicalHom.range) (h : SemiconjBy (u : A) e f) :
+    he.radicalHom (ofAdd (e - f)) = u := by
+  obtain ⟨y, rfl⟩ := hu
+  -- `f u = u e = e`, so `f = e u⁻¹`, and `u⁻¹ = 1 - e y (1 - e)`.
+  have hf : f = e * (he.radicalHom y⁻¹ : A) := by
+    rw [map_inv, Units.eq_mul_inv_iff_mul_eq, ← h.eq, he.coe_radicalHom_mul_self]
+  ext
+  have h₁ : e * (e * y.toAdd * (1 - e)) = e * y.toAdd * (1 - e) := by
+    rw [← mul_assoc, ← mul_assoc, he.eq]
+  rw [coe_radicalHom, coe_radicalHom, toAdd_ofAdd, hf, coe_radicalHom, toAdd_inv]
+  have h₂ : e - e * (1 + e * -y.toAdd * (1 - e)) = e * y.toAdd * (1 - e) := by
+    rw [mul_neg, neg_mul, mul_add, mul_neg, h₁, mul_one]
+    abel
+  rw [h₂, h₁, mul_assoc (e * y.toAdd), he.one_sub.eq]
 
 /-- If `2` is invertible, every element `m` of the range of `he.radicalHom` is conjugate to `m * m`,
 by the unit `1 + e`. -/

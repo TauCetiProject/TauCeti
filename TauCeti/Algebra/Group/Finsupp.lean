@@ -30,7 +30,7 @@ namespace TauCeti
 /-- Finitely supported functions have trivial additive units when their values do. -/
 instance instSubsingletonAddUnitsFinsupp {ι M : Type*} [AddMonoid M]
     [Subsingleton (AddUnits M)] : Subsingleton (AddUnits (ι →₀ M)) :=
-  (AddUnits.map_injective (f := FunLike.coeAddMonoidHom (ι →₀ M) ι fun _ ↦ M)
+  (AddUnits.map_injective (f := FunLike.coeAddMonoidHom (ι →₀ M))
       DFunLike.coe_injective).subsingleton
 
 /-- If the scalar type has zero and the action preserves zero in the values, finitely supported

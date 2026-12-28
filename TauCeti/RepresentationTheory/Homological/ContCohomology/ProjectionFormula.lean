@@ -396,7 +396,7 @@ theorem cup11ProjectionHomotopy_spec
     cup11ProjectionHomotopy_mul G M N P U μ t ht α hβ,
     cochainsCor2_cup11_res_eq_sum G M N P U μ t ht hequiv hα]
   simp only [cochainsCor1_apply, Finset.smul_sum, map_sum, mul_smul, map_sub, map_add,
-    AddMonoidHom.sub_apply, AddMonoidHom.add_apply, Finset.sum_add_distrib, Finset.sum_sub_distrib]
+    sub_apply, add_apply, Finset.sum_add_distrib, Finset.sum_sub_distrib]
   abel
 
 end CupOneOneHomotopy
@@ -651,7 +651,7 @@ theorem cup10ProjectionHomotopy_spec
     simp only [smul_smul]
     exact sum_smul_mul_transversal_smul G M N P U μ t ht hn (fun _ => α γ) γ
   rw [hcor, hk, hcup, cup10ProjectionHomotopy_apply]
-  simp only [map_sub, map_add, AddMonoidHom.sub_apply, AddMonoidHom.add_apply,
+  simp only [map_sub, map_add, sub_apply, add_apply,
     Finset.sum_sub_distrib, Finset.sum_add_distrib]
   abel
 
@@ -701,7 +701,7 @@ theorem cup20ProjectionHomotopy_spec
   refine Finset.sum_congr rfl fun u _ => ?_
   have h := congrArg (fun m : M => μ m (t u • n))
     (transversal_smul_apply_lWord_sub_of_isCocycle₂ G M U t hα u γ η)
-  simpa only [map_sub, map_add, AddMonoidHom.sub_apply, AddMonoidHom.add_apply] using h.symm
+  simpa only [map_sub, map_add, sub_apply, add_apply] using h.symm
 
 end ResLeftHomotopy
 

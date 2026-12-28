@@ -8,6 +8,8 @@ module
 import Mathlib.Algebra.CharP.Frobenius
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Polynomial.Degree.Domain
+import Mathlib.FieldTheory.Finite.GaloisField
+import TauCeti.Algebra.Category.FrobeniusModuleCat.RestrictScalars
 import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
 
@@ -31,6 +33,10 @@ Frobenius module over `(S, σ)` is an `S`-module `M` with an isomorphism
 * The zero semilinear map on a nonzero module does not have an invertible linearization, because
   the image of a Frobenius spans the module. On the zero module it does, and a linearized
   Frobenius module on the zero module is finite projective of rank zero.
+* For the extension of degree `p` of `𝔽_p`, with the `p`-power map on the extension, the trace of
+  `1` is `0`. The adjunction `restrictScalars ⊣ extendScalars` along the trace exists although the
+  composite `M → L ⊗ M → M` with the unit of the opposite adjunction is zero, as it is for every
+  separable extension whose degree is divisible by the characteristic.
 
 ## References
 
@@ -155,3 +161,38 @@ example [Nontrivial S] (M : FrobeniusModuleCat σ) [Subsingleton M.carrier] :
     Module.finrank_zero_of_subsingleton⟩
 
 end Zero
+
+section TraceZero
+
+variable (p : ℕ) [Fact p.Prime]
+
+-- The identity of `𝔽_p` is compatible with the `p`-power map of its extension of degree `p`.
+example : (algebraMap (ZMod p) (GaloisField p p)).comp (RingEquiv.refl (ZMod p)) =
+    (frobeniusEquiv (GaloisField p p) p : GaloisField p p →+* GaloisField p p).comp
+      (algebraMap (ZMod p) (GaloisField p p)) :=
+  Subsingleton.elim _ _
+
+-- The trace of `1` is the degree `p`, which is `0` in `𝔽_p` ...
+example : Algebra.trace (ZMod p) (GaloisField p p) 1 = 0 := by
+  rw [← map_one (algebraMap (ZMod p) _), Algebra.trace_algebraMap,
+    GaloisField.finrank p (Fact.out : p.Prime).ne_zero, nsmul_one, CharP.cast_eq_zero]
+
+-- ... and the adjunction along the trace exists nevertheless.
+noncomputable example (h : (algebraMap (ZMod p) (GaloisField p p)).comp (RingEquiv.refl (ZMod p)) =
+    (frobeniusEquiv (GaloisField p p) p : GaloisField p p →+* GaloisField p p).comp
+      (algebraMap (ZMod p) (GaloisField p p))) : restrictScalars _ h ⊣ extendScalars _ h :=
+  restrictExtendScalarsTraceAdj h
+
+-- When the characteristic divides the degree, `M → L ⊗ M → M` is zero.
+example {K L : Type u} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L]
+    [Algebra.IsSeparable K L] {σ : K ≃+* K} {τ : L ≃+* L}
+    (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
+    [CharP K p] (hp : p ∣ Module.finrank K L) (M : FrobeniusModuleCat (σ : K →+* K)) :
+    (extendRestrictScalarsAdj _ h).unit.app M ≫ (restrictExtendScalarsTraceAdj h).counit.app M =
+      0 := by
+  rw [extendRestrictScalarsAdj_unit_app_comp_restrictExtendScalarsTraceAdj_counit_app]
+  have hd : (Module.finrank K L : K) = 0 := (CharP.cast_eq_zero_iff K p _).mpr hp
+  ext m
+  simp [← Nat.cast_smul_eq_nsmul K, hd]
+
+end TraceZero

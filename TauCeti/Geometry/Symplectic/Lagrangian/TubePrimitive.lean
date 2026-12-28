@@ -147,17 +147,15 @@ theorem contDiffOn_tubePrimitive {n : WithTop ℕ∞} {U : Set V} (hU : IsOpen U
 
 /-- At a fixed point `y` of `p` the derivative of the covector field of the tube primitive is
 `(v, w) ↦ ⟪J y (v - dp_y v), dp_y w⟫`: every other term carries the displacement `y - p y = 0`. -/
-private theorem differentiableAt_tubeCovector_and_fderiv_apply {y : V} (hy : IsFixedPt p y)
-    (hp : ContDiffAt ℝ 2 p y) (hJ : DifferentiableAt ℝ (fun q ↦ J (p q)) y) :
-    DifferentiableAt ℝ (tubeCovector J p) y ∧ ∀ v w,
-      fderiv ℝ (tubeCovector J p) y v w = ⟪J y (v - fderiv ℝ p y v), fderiv ℝ p y w⟫_ℝ := by
+private theorem fderiv_tubeCovector_apply {y : V} (hy : IsFixedPt p y)
+    (hp : ContDiffAt ℝ 2 p y) (hJ : DifferentiableAt ℝ (fun q ↦ J (p q)) y) (v w : V) :
+    fderiv ℝ (tubeCovector J p) y v w = ⟪J y (v - fderiv ℝ p y v), fderiv ℝ p y w⟫_ℝ := by
   have hp₁ : DifferentiableAt ℝ p y := hp.differentiableAt (by norm_num)
   have hdp : DifferentiableAt ℝ (fderiv ℝ p) y :=
     (hp.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
   have hg := hJ.hasFDerivAt.clm_apply ((hasFDerivAt_id y).sub hp₁.hasFDerivAt)
   have hL : HasFDerivAt (tubeCovector J p) _ y :=
     ((innerSL ℝ).hasFDerivAt.comp y hg).clm_comp hdp.hasFDerivAt
-  refine ⟨hL.differentiableAt, fun v w ↦ ?_⟩
   -- `innerSL` enters the derivative as a map `V →L[ℝ] V →L[ℝ] ℝ`, so `innerSL_apply_apply` is
   -- restated at that type for `simp` to match it.
   have hinner (a b : V) : (innerSL ℝ : V →L[ℝ] V →L[ℝ] ℝ) a b = ⟪a, b⟫_ℝ :=
@@ -174,8 +172,8 @@ theorem extDeriv_tubePrimitive_apply_pair_of_isFixedPt {y : V} (hy : IsFixedPt p
     extDeriv (tubePrimitive J p) y ![v, w] =
       ⟪J y (v - fderiv ℝ p y v), fderiv ℝ p y w⟫_ℝ -
         ⟪J y (w - fderiv ℝ p y w), fderiv ℝ p y v⟫_ℝ := by
-  obtain ⟨hd, hL⟩ := differentiableAt_tubeCovector_and_fderiv_apply hy hp hJ
-  rw [tubePrimitive_eq_ofSubsingletonLIE, extDeriv_ofSubsingletonLIE_apply_pair hd, hL, hL]
+  rw [tubePrimitive_eq_ofSubsingletonLIE, extDeriv_ofSubsingletonLIE_apply_pair,
+    fderiv_tubeCovector_apply hy hp hJ, fderiv_tubeCovector_apply hy hp hJ]
 
 variable {N : Submodule ℝ V} [N.HasOrthogonalProjection]
 
@@ -244,10 +242,9 @@ private theorem exists_pos_forall_mul_norm_sq_le_extDeriv_tubePrimitive {K U : S
   set D := fderiv ℝ (tubeCovector J p)
   set b : V → V →L[ℝ] V →L[ℝ] ℝ := fun q ↦
     ((ContinuousLinearMap.compL ℝ V V ℝ).flip (J q)).comp (D q - (D q).flip)
-  have hb (q : V) (hq : q ∈ U) (v : V) :
+  have hb (q v : V) :
       b q v v = extDeriv (tubePrimitive J p) q ![v, J q v] := by
-    rw [tubePrimitive_eq_ofSubsingletonLIE, extDeriv_ofSubsingletonLIE_apply_pair
-      ((hL.differentiableOn one_ne_zero).differentiableAt (hU.mem_nhds hq))]
+    rw [tubePrimitive_eq_ofSubsingletonLIE, extDeriv_ofSubsingletonLIE_apply_pair]
     simp [b, D]
   have hbc : ContinuousOn b U := by
     -- Supply the existing topological instance for the nested operator space explicitly.
@@ -257,8 +254,8 @@ private theorem exists_pos_forall_mul_norm_sq_le_extDeriv_tubePrimitive {K U : S
     exact ((ContinuousLinearMap.compL ℝ V V ℝ).flip.continuous.comp_continuousOn hJ).clm_comp
       (hD.sub ((ContinuousLinearMap.flipₗᵢ ℝ V V ℝ).continuous.comp_continuousOn hD))
   obtain ⟨δ, hδ, hsub, c, hc, hle⟩ := hK.exists_pos_cthickening_subset_forall_mul_norm_sq_le hU
-    hKU hbc fun y hy v hv ↦ by simpa [hb y (hKU hy)] using hpos y hy v hv
-  exact ⟨δ, hδ, hsub, c, hc, fun q hq v ↦ by simpa [hb q (hsub hq)] using hle q hq v⟩
+    hKU hbc fun y hy v hv ↦ by simpa [hb y] using hpos y hy v hv
+  exact ⟨δ, hδ, hsub, c, hc, fun q hq v ↦ by simpa [hb q] using hle q hq v⟩
 
 end Retraction
 

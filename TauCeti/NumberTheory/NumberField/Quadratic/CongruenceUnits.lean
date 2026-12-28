@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
-import TauCeti.NumberTheory.NumberField.Discriminant.Stickelberger
+import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.NumberTheory.NumberField.Quadratic.PeriodAlgebra
 import TauCeti.NumberTheory.QuadraticOrder.Reduction
 
@@ -78,7 +78,7 @@ theorem ker_unitsMap_ringOfIntegers_quotient_span_natCast [NumberField K] [IsTot
   obtain ⟨e⟩ := exists_ringOfIntegers_periodAlgEquiv hK
   exact ker_unitsMap_ringOfIntegers_quotient_span_natCast_of_algEquiv e
     (by
-      rw [QuadraticAlgebra.discr_ediv_emod (discr_emod_four_eq_zero_or_one K)]
+      rw [QuadraticAlgebra.discr_ediv_emod (NumberField.discr_emod_four_eq_zero_or_one K)]
       exact IsTotallyComplex.discr_lt_zero hK) hN
 
 end TauCeti.NumberField

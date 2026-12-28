@@ -63,6 +63,6 @@ namespace UniformSpace.Completion
 and Hausdorff, so the canonical map into its completion is a homeomorphism. -/
 instance discreteTopology_of_discreteUniformity {α : Type*} [UniformSpace α]
     [DiscreteUniformity α] : DiscreteTopology (Completion α) :=
-  (UniformCompletion.completeEquivSelf (α := α)).toHomeomorph.symm.discreteTopology
+  (UniformCompletion.completeEquivSelf (X := α)).toHomeomorph.symm.discreteTopology
 
 end UniformSpace.Completion

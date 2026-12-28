@@ -26,6 +26,8 @@ Let `A` be an algebra over a commutative ring `K`, and let `R` be a linearly ord
 of `h` at those points (`Ideal.weightedQuery_mk`). When there are finitely many points, this is the
 number of points at which the representative is positive minus the number at which it is negative;
 when its signs are nonzero at infinitely many points, the sum is `0` by the convention of `finsum`.
+The query of a class does not change when an element of the ideal is added to the representative
+(`Ideal.weightedQuery_mk_add_of_mem`).
 
 When `R` is a real closed field and `A` has a finite basis `b` over `K`, the query is the
 signature of the quadratic form, over `R`, of the weighted Hermite matrix of `h` in `b` with its
@@ -49,6 +51,7 @@ counts are `Nat.card`s, so both sides are `0` when there are infinitely many suc
 
 * `TauCeti.weightedQuery_eq_card_sub_card`: for finitely many maps, the query is the number of
   maps with `φ h > 0` minus the number with `φ h < 0`.
+* `TauCeti.weightedQuery_algEquiv`: the query is invariant under isomorphisms of `K`-algebras.
 * `TauCeti.weightedQuery_one_tmul`: the query is unchanged by extending scalars to `R`.
 * `TauCeti.weightedQuery_eq_sigPos_sub_sigNeg_traceForm`: over a real closed field, the query of
   a finite-dimensional algebra is the signature of its trace form twisted by `h`.
@@ -121,6 +124,13 @@ theorem weightedQuery_one [ZeroLEOneClass R] [NeZero (1 : R)] :
     weightedQuery K R (1 : A) = Nat.card (A →ₐ[K] R) := by
   simp [weightedQuery_def, finsum_const]
 
+/-- Transporting the element along an isomorphism of `K`-algebras does not change the query. -/
+@[simp]
+theorem weightedQuery_algEquiv {B : Type*} [Semiring B] [Algebra K B] (e : A ≃ₐ[K] B) (h : A) :
+    weightedQuery K R (e h) = weightedQuery K R h := by
+  rw [weightedQuery_def, weightedQuery_def, ← finsum_comp_equiv (e.arrowCongr AlgEquiv.refl)]
+  simp
+
 end Defs
 
 /-- Negating the element negates the query. -/
@@ -163,6 +173,15 @@ theorem _root_.Ideal.weightedQuery_mk {σ k R : Type*} [Field k] [Field R] [Alge
       ∑ᶠ a : MvPolynomial.zeroLocus R I, (SignType.sign (MvPolynomial.aeval a.val g) : ℤ) := by
   rw [weightedQuery_def, ← finsum_comp_equiv (Ideal.zeroLocusEquivAlgHom I)]
   simp only [Ideal.zeroLocusEquivAlgHom_apply_mk]
+
+/-- The query of the class of `g` modulo an ideal does not change when an element of the ideal is
+added to the representative. -/
+theorem _root_.Ideal.weightedQuery_mk_add_of_mem {K S R : Type*} [CommSemiring K] [CommRing S]
+    [Algebra K S] [Semiring R] [Algebra K R] [LinearOrder R] {I : Ideal S} (g : S) {f : S}
+    (hf : f ∈ I) :
+    weightedQuery K R (Ideal.Quotient.mk I (g + f)) =
+      weightedQuery K R (Ideal.Quotient.mk I g) := by
+  rw [map_add, Ideal.Quotient.eq_zero_iff_mem.mpr hf, add_zero]
 
 section RealClosed
 
