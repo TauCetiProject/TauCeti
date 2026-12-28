@@ -254,6 +254,10 @@ theorem eq_sum_fin_monomial {B : OreExtension σ δ} {n : ℕ} (hB : ∀ i, n �
   · rfl
   · exact hB j (by simpa using hj)
 
+/-- The variable of an Ore extension can be cancelled on the right. -/
+theorem isRightRegular_X : IsRightRegular (X : OreExtension σ δ) := fun p q h ↦
+  OreExtension.ext fun n ↦ by simpa using congr(coeff $h (n + 1))
+
 section NoZeroDivisors
 
 variable [NoZeroDivisors R]
@@ -321,6 +325,14 @@ theorem isDomain {S : Type*} [Ring S] [Algebra k S] {τ : S →ₐ[k] S}
 section Ring
 
 variable {S : Type*} [Ring S] [Algebra k S] {τ : S →ₐ[k] S} {ε : SigmaDerivation τ}
+
+/-- The variable of an Ore extension of a ring by an injective endomorphism is not a zero divisor on
+either side. -/
+theorem isRegular_X (hτ : Function.Injective τ) : IsRegular (X : OreExtension τ ε) := by
+  refine ⟨isLeftRegular_iff_right_eq_zero_of_mul.2 fun p hp ↦ ?_, isRightRegular_X⟩
+  have h := coeff_X_pow_mul_add p 1 p.natDegree le_rfl
+  rw [pow_one, hp, coeff_zero, Function.iterate_one] at h
+  exact leadingCoeff_eq_zero.1 ((map_eq_zero_iff τ hτ).1 h.symm)
 
 /-- Two Ore polynomials of the same natural degree and leading coefficient differ by zero or by a
 polynomial of smaller natural degree. -/

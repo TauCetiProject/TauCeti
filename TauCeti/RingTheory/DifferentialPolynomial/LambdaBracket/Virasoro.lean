@@ -41,8 +41,9 @@ The substitution `q ↦ u² - u'` is a homomorphism from the Virasoro λ-bracket
   constants of `k`.
 * `TauCeti.DifferentialPolynomial.coeff_lambdaBracket_virasoroMatrix_jacobi`: the Jacobi identity
   for the coefficients.
-* `TauCeti.DifferentialPolynomial.lambdaBracket_screeningKerGen_self`: the brackets of the
-  generators `(yᵢ / 2)² - (yᵢ / 2)'` of the kernels of the screening derivations.
+* `TauCeti.DifferentialPolynomial.lambdaBracket_screeningKerGen_self`: the bracket of
+  `(yᵢ / 2)² - (yᵢ / 2)'`, which for `A i i = 2` is one of the generators of the kernel of the
+  `i`-th screening derivation.
 
 ## References
 
@@ -68,6 +69,7 @@ def virasoroMatrix (c : k) : Matrix Unit Unit (deriv k Unit).OperatorRing := fun
   c • (4 • (OreExtension.C (X ((), 0)) * OreExtension.X) + 2 • OreExtension.C (X ((), 1)) -
     OreExtension.X ^ 3)
 
+@[simp]
 theorem virasoroMatrix_apply (c : k) (i j : Unit) : virasoroMatrix c i j =
     c • (4 • (OreExtension.C (X ((), 0)) * OreExtension.X) + 2 • OreExtension.C (X ((), 1)) -
       OreExtension.X ^ 3) :=
@@ -145,7 +147,7 @@ theorem lie_lambdaBracketAt_virasoroMatrix (c l m : k) (a b : DifferentialPolyno
       lambdaBracketAt (virasoroMatrix c) (l + m) (lambdaBracketAt (virasoroMatrix c) l a b) := by
   let A : Matrix Unit Unit k := fun _ _ ↦ c
   have hu : lambdaBracket (heisenbergMatrix A) (X ((), 0)) (X ((), 0)) = c • OreExtension.X := by
-    rw [lambdaBracket_X_X, heisenbergMatrix_apply, pow_zero, pow_zero, one_mul, mul_one]
+    rw [lambdaBracket_X_zero_X_zero, heisenbergMatrix_apply]
   let φ : DifferentialPolynomial k Unit →ₐ[k] DifferentialPolynomial k Unit :=
     lift (deriv k Unit) fun _ ↦ X ((), 0) ^ 2 - deriv k Unit (X ((), 0))
   have hφ : Function.Injective φ := by
@@ -156,7 +158,7 @@ theorem lie_lambdaBracketAt_virasoroMatrix (c l m : k) (a b : DifferentialPolyno
     map_lambdaBracketAt (ψ := .id k) (φ := φ.toRingHom) (MvPolynomial.algHom_C _)
       (lift_deriv _ _) (fun i j ↦ by
         have h := map_lambdaBracket_virasoroMatrix hu (X (i, 0)) (X (j, 0))
-        rwa [lambdaBracket_X_X, pow_zero, pow_zero, one_mul, mul_one] at h) l a b
+        rwa [lambdaBracket_X_zero_X_zero] at h) l a b
   refine Derivation.ext fun p ↦ hφ ?_
   have hJ := congr($(lie_lambdaBracketAt_heisenbergMatrix (c := A) rfl l m (φ a) (φ b)) (φ p))
   simpa only [Derivation.commutator_apply, map_sub, h] using hJ
@@ -173,9 +175,9 @@ theorem coeff_lambdaBracket_virasoroMatrix_jacobi (c : k) (m n : ℕ)
   coeff_lambdaBracket_jacobi_of_lie (virasoroMatrix_map _ c).symm
     (lie_lambdaBracketAt_virasoroMatrix _ _ _ _ _) m n f
 
-/-- For the Heisenberg λ-bracket of a matrix `A`, the generator `q = (yᵢ / 2)² - (yᵢ / 2)'` of the
-kernel of the `i`-th screening derivation satisfies `{q_λ q} = (A i i / 4) (4 q λ + 2 q' - λ³)`. If
-`A i i = 2`, this is `2 q λ + q' - λ³ / 2`. -/
+/-- For the Heisenberg λ-bracket of a matrix `A`, the element `q = (yᵢ / 2)² - (yᵢ / 2)'` satisfies
+`{q_λ q} = (A i i / 4) (4 q λ + 2 q' - λ³)`. If `A i i = 2`, then `q` is one of the generators of
+the kernel of the `i`-th screening derivation, and the bracket is `2 q λ + q' - λ³ / 2`. -/
 theorem lambdaBracket_screeningKerGen_self [Invertible (2 : k)] (A : Matrix ι ι k) (i : ι) :
     lambdaBracket (heisenbergMatrix A) (screeningKerGen A i i) (screeningKerGen A i i) =
       (⅟2 ^ 2 * A i i) • (4 • (OreExtension.C (screeningKerGen A i i) * OreExtension.X) +
@@ -185,7 +187,7 @@ theorem lambdaBracket_screeningKerGen_self [Invertible (2 : k)] (A : Matrix ι �
   rw [h]
   refine lambdaBracket_sq_sub_deriv ?_
   simp only [← MvPolynomial.smul_eq_C_mul, map_smul, Derivation.map_smul, smul_apply,
-    lambdaBracket_X_X, pow_zero, one_mul, mul_one, heisenbergMatrix_apply, smul_smul]
+    lambdaBracket_X_zero_X_zero, heisenbergMatrix_apply, smul_smul]
   congr 1
   ring
 

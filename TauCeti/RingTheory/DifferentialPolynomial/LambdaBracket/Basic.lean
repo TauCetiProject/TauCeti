@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.OreExtension.FormalAdjoint
 public import TauCeti.RingTheory.DifferentialPolynomial.Basic
 public import Mathlib.LinearAlgebra.Matrix.Defs
+import TauCeti.Algebra.OreExtension.Degree
 
 /-!
 # λ-brackets of differential polynomials
@@ -173,6 +174,11 @@ theorem lambdaBracket_X_X (p q : ι × ℕ) :
       OreExtension.X ^ q.2 * H p.1 q.1 * (-OreExtension.X) ^ p.2 := by
   rw [lambdaBracket_X_left, linearization_X]
 
+/-- The bracket of the indeterminates themselves. -/
+theorem lambdaBracket_X_zero_X_zero (i j : ι) :
+    lambdaBracket H (X (i, 0)) (X (j, 0)) = H i j := by
+  simp
+
 /-- The bracket with a constant on the left vanishes. -/
 @[simp]
 theorem lambdaBracket_C_left (r : k) : lambdaBracket H (C r) = 0 := by
@@ -200,13 +206,13 @@ theorem lambdaBracket_deriv_left (a b : DifferentialPolynomial k ι) :
 /-- If `∂a = 0`, then the brackets with `a` on the left vanish. -/
 theorem lambdaBracket_eq_zero_left {a : DifferentialPolynomial k ι} (ha : deriv k ι a = 0) :
     lambdaBracket H a = 0 := by
-  refine Derivation.ext fun b ↦ isRegular_X.right.mul_right_eq_zero_iff.1 ?_
+  refine Derivation.ext fun b ↦ OreExtension.isRightRegular_X.mul_right_eq_zero_iff.1 ?_
   rw [← neg_eq_zero, ← lambdaBracket_deriv_left, ha, map_zero, zero_apply]
 
 /-- If `∂b = 0`, then the brackets with `b` on the right vanish. -/
 theorem lambdaBracket_eq_zero_right (a : DifferentialPolynomial k ι)
     {b : DifferentialPolynomial k ι} (hb : deriv k ι b = 0) : lambdaBracket H a b = 0 := by
-  refine isRegular_X.left.mul_left_eq_zero_iff.1 ?_
+  refine (OreExtension.isRegular_X Function.injective_id).left.mul_left_eq_zero_iff.1 ?_
   rw [← lambdaBracket_deriv_right, hb, map_zero]
 
 /-- **The left Leibniz rule**: `{a_λ bc} = b {a_λ c} + c {a_λ b}`. -/

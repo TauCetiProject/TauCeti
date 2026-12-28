@@ -22,12 +22,15 @@ takes values in the operators for `-D`, whereas the formal adjoint stays in the 
 ## Main definitions
 
 * `Derivation.OperatorRing.formalAdjoint`: the formal adjoint, as an `R`-linear equivalence.
+* `Derivation.OperatorRing.formalAdjointAlgEquiv`: the same map, as an isomorphism of algebras onto
+  the opposite algebra.
 
 ## Main results
 
 * `Derivation.OperatorRing.formalAdjoint_mul`: the formal adjoint reverses products.
 * `Derivation.OperatorRing.formalAdjoint_formalAdjoint`: it is an involution.
-* `Derivation.OperatorRing.isRegular_X`: `X` is not a zero divisor on either side.
+* `Derivation.OperatorRing.eq_formalAdjointAlgEquiv`: it is determined by its values on the
+  coefficients and on `X`.
 * `Derivation.OperatorRing.map_formalAdjoint`: it is natural in the differential algebra.
 -/
 
@@ -96,6 +99,7 @@ theorem formalAdjoint_pow (P : D.OperatorRing) (n : ℕ) :
   simp [formalAdjoint_eq]
 
 /-- The formal adjoint of `a Xⁿ` is `(-X)ⁿ a`. -/
+@[simp]
 theorem formalAdjoint_monomial (n : ℕ) (a : A) :
     formalAdjoint (monomial n a : D.OperatorRing) = (-X) ^ n * C a := by
   rw [← C_mul_X_pow_eq_monomial, formalAdjoint_mul, formalAdjoint_pow, formalAdjoint_X,
@@ -117,13 +121,27 @@ theorem formalAdjoint_formalAdjoint (P : D.OperatorRing) :
 theorem formalAdjoint_symm : (formalAdjoint (D := D)).symm = formalAdjoint :=
   (rfl)
 
-/-- In the ring of differential operators `X` is not a zero divisor on either side, for an arbitrary
-commutative ring `A`. -/
-theorem isRegular_X : IsRegular (X : D.OperatorRing) := by
-  have hr : IsRightRegular (X : D.OperatorRing) := fun P Q h ↦ OreExtension.ext fun n ↦ by
-    simpa using congr(coeff $h (n + 1))
-  refine ⟨fun P Q h ↦ formalAdjoint.injective (hr ?_), hr⟩
-  simpa using congr(formalAdjoint $h)
+variable (D) in
+/-- The formal adjoint as an isomorphism of the algebra of differential operators with its opposite
+algebra. -/
+def formalAdjointAlgEquiv : D.OperatorRing ≃ₐ[R] D.OperatorRingᵐᵒᵖ :=
+  .ofLinearEquiv (formalAdjoint.trans (opLinearEquiv R)) fun P Q ↦ by simp
+
+@[simp]
+theorem formalAdjointAlgEquiv_apply (P : D.OperatorRing) :
+    formalAdjointAlgEquiv D P = op (formalAdjoint P) :=
+  (rfl)
+
+@[simp]
+theorem formalAdjointAlgEquiv_symm_apply (P : D.OperatorRingᵐᵒᵖ) :
+    (formalAdjointAlgEquiv D).symm P = formalAdjoint (unop P) :=
+  (rfl)
+
+/-- **Uniqueness of the formal adjoint.** It is the only homomorphism to the opposite algebra which
+fixes the coefficients and sends `X` to `-X`. -/
+theorem eq_formalAdjointAlgEquiv {f : D.OperatorRing →ₐ[R] D.OperatorRingᵐᵒᵖ}
+    (hC : ∀ a, f (C a) = op (C a)) (hX : f X = op (-X)) : f = formalAdjointAlgEquiv D :=
+  algHom_ext (fun a ↦ by simp [hC]) (by simp [hX])
 
 /-- The formal adjoint commutes with the maps of rings of differential operators induced by
 homomorphisms of differential algebras. -/
