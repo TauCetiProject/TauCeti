@@ -425,7 +425,7 @@ theorem transport_trans (d : K ≃ₐ[k] L) :
 @[simp] theorem transport_transport_symm : (q.transport e).transport e.symm = q :=
   ((q.transport e).transport_eq_iff _).mpr (q.isHom_transport e).symm
 
-@[simp] theorem transport_symm_transport (r : QuasiData k K) :
+@[simp] theorem transport_symm_transport (r : QuasiData k K) (e : H ≃ₐ[k] K) :
     (r.transport e.symm).transport e = r := by
   simpa only [AlgEquiv.symm_symm] using r.transport_transport_symm e.symm
 
