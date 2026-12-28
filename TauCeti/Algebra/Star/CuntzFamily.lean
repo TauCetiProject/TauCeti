@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Star.BigOperators
-public import Mathlib.Algebra.Star.UnitaryStarAlgAut
+public import Mathlib.Algebra.Star.StarAlgHom
+public import Mathlib.Algebra.Star.Unitary
 
 /-!
 # Cuntz families and sums of star homomorphisms
@@ -25,10 +26,11 @@ their Busby invariants.
 
 ## Main declarations
 
-* `TauCeti.IsIsometryFamily`, `TauCeti.IsCuntzFamily`: the two conditions on a family.
+* `TauCeti.IsOrthogonalIsometryFamily`, `TauCeti.IsCuntzFamily`: the two conditions on a family.
 * `TauCeti.isCuntzFamily_fin_two_iff`: for two isometries, orthogonality of the ranges follows from
   completeness.
-* `TauCeti.IsIsometryFamily.sumHom`: the star homomorphism `a ↦ ∑ i, s i * τ i a * (s i)⋆`.
+* `TauCeti.IsOrthogonalIsometryFamily.sumHom`: the star homomorphism
+  `a ↦ ∑ i, s i * τ i a * (s i)⋆`.
 * `TauCeti.IsCuntzFamily.comparisonUnitary`: the unitary `∑ i, t i * u i * (s i)⋆` for Cuntz
   families `s` and `t` and unitaries `u i`.
 * `TauCeti.IsCuntzFamily.comparisonUnitary_mul_sumHom_mul_star`: this unitary conjugates the sum of
@@ -49,7 +51,7 @@ variable {ι κ D : Type*} [Semiring D] [StarRing D]
 
 /-- A family `s` of isometries with orthogonal ranges: `(s i)⋆ * s i = 1`, and `(s i)⋆ * s j = 0`
 for `i ≠ j`. -/
-structure IsIsometryFamily (s : ι → D) : Prop where
+structure IsOrthogonalIsometryFamily (s : ι → D) : Prop where
   /-- Every member is an isometry. -/
   star_mul_self (i : ι) : star (s i) * s i = 1
   /-- Different members have orthogonal ranges. -/
@@ -57,16 +59,16 @@ structure IsIsometryFamily (s : ι → D) : Prop where
 
 /-- A **Cuntz family**: isometries with orthogonal ranges whose range projections add up to `1`. For
 two isometries this is a complete pair. -/
-structure IsCuntzFamily [Fintype ι] (s : ι → D) : Prop extends IsIsometryFamily s where
+structure IsCuntzFamily [Fintype ι] (s : ι → D) : Prop extends IsOrthogonalIsometryFamily s where
   /-- The range projections add up to the unit. -/
   sum_mul_star : ∑ i, s i * star (s i) = 1
 
-namespace IsIsometryFamily
+namespace IsOrthogonalIsometryFamily
 
 variable {s : ι → D}
 
 /-- The relations of a family of isometries with orthogonal ranges, as one formula. -/
-theorem star_mul [DecidableEq ι] (hs : IsIsometryFamily s) (i j : ι) :
+theorem star_mul [DecidableEq ι] (hs : IsOrthogonalIsometryFamily s) (i j : ι) :
     star (s i) * s j = if i = j then 1 else 0 := by
   split_ifs with h
   · exact h ▸ hs.star_mul_self i
@@ -74,20 +76,21 @@ theorem star_mul [DecidableEq ι] (hs : IsIsometryFamily s) (i j : ι) :
 
 /-- Restricting along an injective map of index sets gives a family of isometries with orthogonal
 ranges. -/
-theorem comp_injective (hs : IsIsometryFamily s) {f : κ → ι} (hf : Function.Injective f) :
-    IsIsometryFamily (s ∘ f) :=
+theorem comp_injective (hs : IsOrthogonalIsometryFamily s) {f : κ → ι} (hf : Function.Injective f) :
+    IsOrthogonalIsometryFamily (s ∘ f) :=
   ⟨fun k ↦ hs.star_mul_self (f k), fun h ↦ hs.star_mul_of_ne (hf.ne h)⟩
 
 /-- Unital star homomorphisms preserve families of isometries with orthogonal ranges. -/
 theorem map {D' F : Type*} [Semiring D'] [StarRing D'] [FunLike F D D'] [RingHomClass F D D']
-    [StarHomClass F D D'] (hs : IsIsometryFamily s) (f : F) : IsIsometryFamily (f ∘ s) where
+    [StarHomClass F D D'] (hs : IsOrthogonalIsometryFamily s) (f : F) :
+    IsOrthogonalIsometryFamily (f ∘ s) where
   star_mul_self i := by simp [← map_star, ← map_mul, hs.star_mul_self]
   star_mul_of_ne h := by simp [← map_star, ← map_mul, hs.star_mul_of_ne h]
 
 variable [Fintype ι]
 
 /-- Products of sums along the family: the cross terms vanish. -/
-theorem sum_mul_star_mul_sum (hs : IsIsometryFamily s) (x y : ι → D) :
+theorem sum_mul_star_mul_sum (hs : IsOrthogonalIsometryFamily s) (x y : ι → D) :
     (∑ i, x i * star (s i)) * ∑ i, s i * y i = ∑ i, x i * y i := by
   classical
   simp only [Finset.sum_mul_sum]
@@ -97,7 +100,7 @@ theorem sum_mul_star_mul_sum (hs : IsIsometryFamily s) (x y : ι → D) :
   · rw [mul_assoc, ← mul_assoc (star _), hs.star_mul_of_ne hj.symm, zero_mul, mul_zero]
 
 /-- A sum along the family times a member of the family: only one term remains. -/
-theorem sum_mul_star_mul_apply (hs : IsIsometryFamily s) (x : ι → D) (j : ι) :
+theorem sum_mul_star_mul_apply (hs : IsOrthogonalIsometryFamily s) (x : ι → D) (j : ι) :
     (∑ i, x i * star (s i)) * s j = x j := by
   classical
   simp [Finset.sum_mul, mul_assoc, hs.star_mul]
@@ -107,7 +110,7 @@ variable {R A : Type*} [Monoid R] [DistribMulAction R D] [IsScalarTower R D D]
 
 /-- The **sum of star homomorphisms** `τ i : A → D` along a family of isometries with orthogonal
 ranges: the star homomorphism `a ↦ ∑ i, s i * τ i a * (s i)⋆`. -/
-def sumHom (hs : IsIsometryFamily s) (τ : ι → A →⋆ₙₐ[R] D) : A →⋆ₙₐ[R] D where
+def sumHom (hs : IsOrthogonalIsometryFamily s) (τ : ι → A →⋆ₙₐ[R] D) : A →⋆ₙₐ[R] D where
   toFun a := ∑ i, s i * τ i a * star (s i)
   map_smul' c a := by
     simp only [map_smul, mul_smul_comm, smul_mul_assoc, Finset.smul_sum, MonoidHom.id_apply]
@@ -118,63 +121,65 @@ def sumHom (hs : IsIsometryFamily s) (τ : ι → A →⋆ₙₐ[R] D) : A →�
       (hs.sum_mul_star_mul_sum (fun i ↦ s i * τ i a) fun i ↦ τ i b * star (s i)).symm
   map_star' a := by simp [mul_assoc, map_star]
 
-theorem sumHom_apply (hs : IsIsometryFamily s) (τ : ι → A →⋆ₙₐ[R] D) (a : A) :
+theorem sumHom_apply (hs : IsOrthogonalIsometryFamily s) (τ : ι → A →⋆ₙₐ[R] D) (a : A) :
     hs.sumHom τ a = ∑ i, s i * τ i a * star (s i) :=
   (rfl)
 
 /-- The sum of `τ₀` and `τ₁` along a pair of isometries with orthogonal ranges. -/
-theorem sumHom_fin_two_apply {s : Fin 2 → D} (hs : IsIsometryFamily s) (τ : Fin 2 → A →⋆ₙₐ[R] D)
-    (a : A) :
+theorem sumHom_fin_two_apply {s : Fin 2 → D} (hs : IsOrthogonalIsometryFamily s)
+    (τ : Fin 2 → A →⋆ₙₐ[R] D) (a : A) :
     hs.sumHom τ a = s 0 * τ 0 a * star (s 0) + s 1 * τ 1 a * star (s 1) := by
   rw [sumHom_apply, Fin.sum_univ_two]
 
 /-- The sum of the `τ i` acts as `τ j` on the range of `s j`. -/
-theorem sumHom_apply_mul (hs : IsIsometryFamily s) (τ : ι → A →⋆ₙₐ[R] D) (a : A) (j : ι) :
+theorem sumHom_apply_mul (hs : IsOrthogonalIsometryFamily s) (τ : ι → A →⋆ₙₐ[R] D) (a : A)
+    (j : ι) :
     hs.sumHom τ a * s j = s j * τ j a :=
   hs.sum_mul_star_mul_apply _ j
 
 /-- Compression by `s j` recovers `τ j` from the sum. -/
 @[simp]
-theorem star_mul_sumHom_apply_mul (hs : IsIsometryFamily s) (τ : ι → A →⋆ₙₐ[R] D) (a : A)
+theorem star_mul_sumHom_apply_mul (hs : IsOrthogonalIsometryFamily s) (τ : ι → A →⋆ₙₐ[R] D) (a : A)
     (j : ι) : star (s j) * hs.sumHom τ a * s j = τ j a := by
   rw [mul_assoc, sumHom_apply_mul, ← mul_assoc, hs.star_mul_self, one_mul]
 
 /-- The sum of the `τ i` takes values in the corner of the sum of the range projections. -/
-theorem sum_mul_star_mul_sumHom_apply (hs : IsIsometryFamily s) (τ : ι → A →⋆ₙₐ[R] D) (a : A) :
+theorem sum_mul_star_mul_sumHom_apply (hs : IsOrthogonalIsometryFamily s)
+    (τ : ι → A →⋆ₙₐ[R] D) (a : A) :
     (∑ i, s i * star (s i)) * hs.sumHom τ a = hs.sumHom τ a := by
   simpa [sumHom_apply, mul_assoc] using hs.sum_mul_star_mul_sum s fun i ↦ τ i a * star (s i)
 
 /-- The sum of the constant family `0` is `0`. -/
 @[simp]
 theorem sumHom_zero {A : Type*} [NonUnitalNonAssocSemiring A] [DistribMulAction R A]
-    [StarAddMonoid A] (hs : IsIsometryFamily s) :
+    [StarAddMonoid A] (hs : IsOrthogonalIsometryFamily s) :
     hs.sumHom (fun _ ↦ (0 : A →⋆ₙₐ[R] D)) = 0 :=
   NonUnitalStarAlgHom.ext fun a ↦ by simp [sumHom_apply]
 
 /-- Restriction along a star homomorphism commutes with sums. -/
 theorem sumHom_comp {A' : Type*} [NonUnitalNonAssocSemiring A'] [DistribMulAction R A'] [Star A']
-    (hs : IsIsometryFamily s) (τ : ι → A →⋆ₙₐ[R] D) (f : A' →⋆ₙₐ[R] A) :
+    (hs : IsOrthogonalIsometryFamily s) (τ : ι → A →⋆ₙₐ[R] D) (f : A' →⋆ₙₐ[R] A) :
     (hs.sumHom τ).comp f = hs.sumHom fun i ↦ (τ i).comp f :=
   (rfl)
 
 /-- Relabelling the isometries and the summands simultaneously does not change the sum. -/
-theorem sumHom_comp_equiv [Fintype κ] (hs : IsIsometryFamily s) (τ : ι → A →⋆ₙₐ[R] D)
+theorem sumHom_comp_equiv [Fintype κ] (hs : IsOrthogonalIsometryFamily s) (τ : ι → A →⋆ₙₐ[R] D)
     (e : κ ≃ ι) : (hs.comp_injective e.injective).sumHom (τ ∘ e) = hs.sumHom τ :=
   NonUnitalStarAlgHom.ext fun a ↦ e.sum_comp fun i ↦ s i * τ i a * star (s i)
 
 /-- The sum of unital maps sends `1` to the sum of the range projections. -/
 theorem sumHom_one {A : Type*} [NonAssocSemiring A] [DistribMulAction R A] [Star A]
-    (hs : IsIsometryFamily s) {τ : ι → A →⋆ₙₐ[R] D} (hτ : ∀ i, τ i 1 = 1) :
+    (hs : IsOrthogonalIsometryFamily s) {τ : ι → A →⋆ₙₐ[R] D} (hτ : ∀ i, τ i 1 = 1) :
     hs.sumHom τ 1 = ∑ i, s i * star (s i) := by
   simp [sumHom_apply, hτ]
 
-end IsIsometryFamily
+end IsOrthogonalIsometryFamily
 
 /-- A unital star homomorphism `f` commutes with sums along families of isometries. -/
-theorem IsIsometryFamily.comp_sumHom [Fintype ι] {R A D' : Type*} [CommSemiring R] [Algebra R D]
-    [NonUnitalNonAssocSemiring A] [DistribMulAction R A] [Star A] [Semiring D'] [StarRing D']
-    [Algebra R D'] {s : ι → D} (hs : IsIsometryFamily s) (τ : ι → A →⋆ₙₐ[R] D)
-    (f : D →⋆ₐ[R] D') :
+theorem IsOrthogonalIsometryFamily.comp_sumHom [Fintype ι] {R A D' : Type*} [CommSemiring R]
+    [Algebra R D] [NonUnitalNonAssocSemiring A] [DistribMulAction R A] [Star A] [Semiring D']
+    [StarRing D'] [Algebra R D'] {s : ι → D} (hs : IsOrthogonalIsometryFamily s)
+    (τ : ι → A →⋆ₙₐ[R] D) (f : D →⋆ₐ[R] D') :
     f.toNonUnitalStarAlgHom.comp (hs.sumHom τ) =
       (hs.map f).sumHom fun i ↦ f.toNonUnitalStarAlgHom.comp (τ i) :=
   NonUnitalStarAlgHom.ext fun a ↦ by simp [sumHom_apply, map_star]
@@ -208,13 +213,14 @@ theorem comp_equiv [Fintype κ] (hs : IsCuntzFamily s) (e : κ ≃ ι) : IsCuntz
 /-- Unital star homomorphisms preserve Cuntz families. -/
 theorem map {D' F : Type*} [Semiring D'] [StarRing D'] [FunLike F D D'] [RingHomClass F D D']
     [StarHomClass F D D'] (hs : IsCuntzFamily s) (f : F) : IsCuntzFamily (f ∘ s) :=
-  ⟨hs.toIsIsometryFamily.map f, by simp [← map_star, ← map_mul, ← map_sum, hs.sum_mul_star]⟩
+  ⟨hs.toIsOrthogonalIsometryFamily.map f,
+    by simp [← map_star, ← map_mul, ← map_sum, hs.sum_mul_star]⟩
 
 /-- The **sum of unital star homomorphisms along a Cuntz family is unital**. -/
 theorem sumHom_one {R A : Type*} [Monoid R] [DistribMulAction R D] [IsScalarTower R D D]
     [SMulCommClass R D D] [NonAssocSemiring A] [DistribMulAction R A] [Star A]
     (hs : IsCuntzFamily s) {τ : ι → A →⋆ₙₐ[R] D} (hτ : ∀ i, τ i 1 = 1) : hs.sumHom τ 1 = 1 :=
-  (hs.toIsIsometryFamily.sumHom_one hτ).trans hs.sum_mul_star
+  (hs.toIsOrthogonalIsometryFamily.sumHom_one hτ).trans hs.sum_mul_star
 
 private theorem star_sum_mul_star (u : ι → unitary D) :
     star (∑ i, t i * u i * star (s i)) = ∑ i, s i * ↑(star (u i)) * star (t i) := by
@@ -264,8 +270,8 @@ theorem comparisonUnitary_mul_sumHom_mul_star {R A : Type*} [Monoid R] [DistribM
     (h : ∀ i, u i * τ i a * star (u i : D) = σ i a) :
     (hs.comparisonUnitary ht u : D) * hs.sumHom τ a * star (hs.comparisonUnitary ht u : D) =
       ht.sumHom σ a := by
-  rw [coe_comparisonUnitary, star_sum_mul_star, IsIsometryFamily.sumHom_apply,
-    IsIsometryFamily.sumHom_apply]
+  rw [coe_comparisonUnitary, star_sum_mul_star, IsOrthogonalIsometryFamily.sumHom_apply,
+    IsOrthogonalIsometryFamily.sumHom_apply]
   simp_rw [mul_assoc (s _)]
   rw [hs.sum_mul_star_mul_sum]
   simp_rw [← mul_assoc]
