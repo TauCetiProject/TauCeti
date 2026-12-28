@@ -45,8 +45,10 @@ The oddness of `φ₂` uses `Complex.digamma_conj`
 
 The real-argument declarations live in the root `Real` namespace.
 
-The phase identity is adapted from the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>),
-file `DLMF/ParabolicCylinder/Weber/Solutions.lean`.
+The phase identity and the polar form of the duplication formula follow B. Braams,
+`lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>),
+`DLMF/ParabolicCylinder/Weber/Solutions.lean` (`parabolicCylinderGammaPhase_spec` and the
+duplication step in `value_sq_mul_sin`, respectively).
 -/
 
 public section

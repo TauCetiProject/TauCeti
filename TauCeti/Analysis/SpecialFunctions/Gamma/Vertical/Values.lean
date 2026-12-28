@@ -40,7 +40,8 @@ real, and division by zero is `0`.
 The statements and proofs are adapted from B. Braams, `lean-DLMF`
 (<https://github.com/bjbraams/lean-DLMF>), `DLMF/Gamma/SpecialValues.lean`
 (`Gamma_quarter_mul_I`, `digamma_mul_I_im`, `digamma_half_add_mul_I_im`,
-`digamma_one_add_mul_I_im`).
+`digamma_one_add_mul_I_im`). The Gamma quotient reformulates the reflection step in
+`value_sq_mul_sin` in the same project's `DLMF/ParabolicCylinder/Weber/Solutions.lean`.
 
 ## References
 

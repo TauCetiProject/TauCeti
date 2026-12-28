@@ -54,6 +54,11 @@ in `a` and never `0`, and they agree at `a = 0`, where both have positive real p
 for every `a`. The derivatives follow from the Wronskians DLMF 12.2.11 and 12.14.3 at `0`
 which give the products of value and derivative.
 
+The initial-value calculation follows B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>), `DLMF/ParabolicCylinder/Weber/Solutions.lean`
+(`connection_scalar_identities`) and `DLMF/ParabolicCylinder/Weber/Representations.lean`
+(`parabolicCylinderW_connection`).
+
 ## References
 
 * M. Abramowitz and I. A. Stegun, *Handbook of Mathematical Functions*, §19.17, where the left side

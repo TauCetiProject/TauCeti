@@ -19,6 +19,10 @@ valid at every height, including zero.
 Adapted from [PNTCriticalLine], the critical-line norm and decay proofs in the
 PrimeNumberTheoremAnd project by Robby Sneiderman.
 
+The normalized reciprocal form is derived here from the squared norm for the scalar calculation
+inspired by B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>),
+`DLMF/ParabolicCylinder/Weber/Solutions.lean` (`connection_scalar_identities`).
+
 ## References
 
 * [PNTCriticalLine](https://github.com/TauCetiProject/PrimeNumberTheoremAnd/blob/8111fab50b1fd6ea52c5e885e9c36571b4374a79/PrimeNumberTheoremAnd/Mathlib/Analysis/SpecialFunctions/Gamma/CriticalLineDecay.lean)
