@@ -750,22 +750,11 @@ private lemma isEVISolution_of_tendsto_ceil
 /-- A time step `τ'` below two given ones, with `|lam| τ' ≤ 1 / 4`. -/
 private lemma exists_timeStep (lam : ℝ) {τ₀ τ₁ : ℝ≥0} (hτ₀ : 0 < τ₀) (hτ₁ : 0 < τ₁) :
     ∃ τ' : ℝ≥0, 0 < τ' ∧ τ' < τ₀ ∧ τ' < τ₁ ∧ |lam| * (τ' : ℝ) ≤ 1 / 4 := by
-  set r₀ : ℝ := (4 * (|lam| + 1))⁻¹
-  have hr₀ : 0 < r₀ := by positivity
-  set τ' : ℝ≥0 := min (τ₀ / 2) (min (τ₁ / 2) r₀.toNNReal)
-  have hτ' : 0 < τ' :=
-    lt_min (half_pos hτ₀) (lt_min (half_pos hτ₁) (Real.toNNReal_pos.2 hr₀))
-  have hτ'τ₀ : τ' < τ₀ := (min_le_left _ _).trans_lt (half_lt_self hτ₀)
-  have hτ'τ₁ : τ' < τ₁ :=
-    (min_le_right _ _).trans_lt ((min_le_left _ _).trans_lt (half_lt_self hτ₁))
-  have hlamτ' : |lam| * (τ' : ℝ) ≤ 1 / 4 := by
-    have hτ'le : (τ' : ℝ) ≤ r₀ :=
-      (NNReal.coe_le_coe.2 ((min_le_right _ _).trans (min_le_right _ _))).trans_eq
-        (Real.coe_toNNReal r₀ hr₀.le)
-    calc |lam| * (τ' : ℝ) ≤ (|lam| + 1) * r₀ :=
-          mul_le_mul (by linarith) hτ'le (NNReal.coe_nonneg _) (by positivity)
-      _ = 1 / 4 := by dsimp [r₀]; field_simp
-  exact ⟨τ', hτ', hτ'τ₀, hτ'τ₁, hlamτ'⟩
+  obtain ⟨c, hc, hlc⟩ := exists_pos_mul_lt (by norm_num : (0 : ℝ) < 1 / 4) |lam|
+  obtain ⟨τ', hτ', h⟩ := exists_between (lt_min hτ₀ (lt_min hτ₁ (Real.toNNReal_pos.2 hc)))
+  obtain ⟨h₀, h₁, h₂⟩ := by simpa only [lt_min_iff] using h
+  exact ⟨τ', hτ', h₀, h₁, (mul_le_mul_of_nonneg_left (Real.lt_toNNReal_iff_coe_lt.1 h₂).le
+    (abs_nonneg lam)).trans hlc.le⟩
 
 /-- `√(K √(f i)) → 0` when `f i → 0`. -/
 private lemma tendsto_sqrt_mul_sqrt {ι : Type*} {l : Filter ι} {f : ι → ℝ}

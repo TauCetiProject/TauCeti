@@ -80,8 +80,7 @@ theorem exists_isEVISolution_tendstoUniformlyOn_of_generalizedGeodesicallyConvex
         (∀ᶠ j in atTop, ∀ k, J j (k + 1) ∈ moreauYosidaResolvent φ (τ j) (J j k)) →
         ∀ T : ℝ, TendstoUniformlyOn
           (fun j (t : ℝ) ↦ J j ⌈t / (τ j : ℝ)⌉₊) u atTop (Icc 0 T) := by
-  set r₀ : ℝ := (2 * (|lam| + 1))⁻¹
-  have hr₀ : 0 < r₀ := by positivity
+  obtain ⟨r₀, hr₀, hlr₀⟩ := exists_pos_mul_lt (by norm_num : (0 : ℝ) < 1 / 2) |lam|
   set τ₀ : ℝ≥0 := r₀.toNNReal
   have hτ₀ : 0 < τ₀ := Real.toNNReal_pos.2 hr₀
   have hpos : ∀ {δ : ℝ≥0}, δ ≤ τ₀ → 0 < 1 + lam * (δ : ℝ) := fun {δ} hδ ↦ by
@@ -89,9 +88,7 @@ theorem exists_isEVISolution_tendstoUniformlyOn_of_generalizedGeodesicallyConvex
       (NNReal.coe_le_coe.2 hδ).trans_eq (Real.coe_toNNReal r₀ hr₀.le)
     have habs : |lam * (δ : ℝ)| ≤ 1 / 2 := by
       rw [abs_mul, abs_of_nonneg (NNReal.coe_nonneg δ)]
-      calc |lam| * (δ : ℝ) ≤ (|lam| + 1) * r₀ :=
-            mul_le_mul (by linarith) hδr (NNReal.coe_nonneg _) (by positivity)
-        _ = 1 / 2 := by dsimp [r₀]; field_simp
+      exact (mul_le_mul_of_nonneg_left hδr (abs_nonneg lam)).trans hlr₀.le
     linarith [(abs_le.1 habs).1]
   exact exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvex hφ hτ₀ hτ₀
     (fun τ hτ hττ₀ ν hν ↦ (hconv ν hν).penalizedConvexAt hτ (hpos hττ₀.le).le)
