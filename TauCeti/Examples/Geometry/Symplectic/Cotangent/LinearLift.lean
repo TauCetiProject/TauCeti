@@ -8,6 +8,8 @@ module
 public import Mathlib.Geometry.Euclidean.Angle.Oriented.Rotation
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LinearLift
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Lift
+public import TauCeti.Geometry.Symplectic.Cotangent.Rotation.SpecialOrthogonal
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Integrable.EnergyMomentumMap
 
 /-!
 # Examples: cotangent lifts of a dilation of the line and of a rotation of the plane
@@ -29,6 +31,9 @@ the global coordinates of the cotangent bundle of a normed space
   `ℝ²`, read covectors `p = ⟪y, ·⟫` as vectors `y`. The cotangent lift of the rotation by an
   angle `θ` is then the rotation by `θ` of both the position and the momentum
   (`cotangentInnerEquiv_symm_modelSpaceDiffeomorph_cotangent_rotation`).
+* **Rotations of space.** The group `SO(3)` is not commutative. For a rotation-invariant Hamiltonian
+  `H` on `T*ℝ³` and the momentum map `μ` of the lifted rotations, every component `c H + μ_ξ` of the
+  energy–momentum map `(H, μ)` (`TauCeti.energyMomentumMap`) is a first integral of `H`.
 
 ## References
 
@@ -100,5 +105,34 @@ theorem cotangentInnerEquiv_symm_modelSpaceDiffeomorph_cotangent_rotation {V : T
         (cotangentInnerEquiv.symm (modelSpaceDiffeomorph V z)) :=
   haveI : FiniteDimensional ℝ V := .of_fact_finrank_eq_two
   (o.rotation θ).cotangentInnerEquiv_symm_modelSpaceDiffeomorph_cotangent z
+
+/-! ### Rotations of space -/
+
+section SpecialOrthogonal
+
+open scoped Matrix.Norms.L2Operator
+
+attribute [local instance] Matrix.l2OpNormedAlgebraReal
+  LieGroup.minSmoothness_of_isRCLikeNormedField
+
+/- For the cotangent lift of the rotations of `ℝ³`, the components of the energy–momentum map of an
+invariant Hamiltonian are first integrals, by Noether's theorem. -/
+example {H : CotangentBundle 𝓘(ℝ, Fin 3 → ℝ) (Fin 3 → ℝ) → ℝ}
+    (hH : ∀ (g : Matrix.specialOrthogonalGroup (Fin 3) ℝ) z, H (g • z) = H z) (c : ℝ)
+    (ξ : GroupLieAlgebra (Matrix.specialUnitaryGroup.model (Fin 3) ℝ)
+      (Matrix.specialOrthogonalGroup (Fin 3) ℝ)) :
+    (symplecticForm 𝓘(ℝ, Fin 3 → ℝ) (Fin 3 → ℝ)).IsFirstIntegral H fun z ↦
+      c * (energyMomentumMap H (momentMap (Matrix.specialUnitaryGroup.model (Fin 3) ℝ)
+        (Matrix.specialOrthogonalGroup (Fin 3) ℝ)) z).1 +
+      (energyMomentumMap H (momentMap (Matrix.specialUnitaryGroup.model (Fin 3) ℝ)
+        (Matrix.specialOrthogonalGroup (Fin 3) ℝ)) z).2 ξ :=
+  have h := isEquivariantMomentMap_momentMap (I := 𝓘(ℝ, Fin 3 → ℝ)) (M := Fin 3 → ℝ)
+    (IG := Matrix.specialUnitaryGroup.model (Fin 3) ℝ)
+    (G := Matrix.specialOrthogonalGroup (Fin 3) ℝ) |>.toIsMomentMap
+  SmoothTwoForm.isFirstIntegral_energyMomentumMap
+    (SmoothTwoForm.isFirstIntegral_iff.2 <| congrFun <|
+      h.poissonBracket_eq_zero_of_smul_invariant isSymplectic_symplecticForm.isNondegenerate hH ξ) c
+
+end SpecialOrthogonal
 
 end TauCeti.Examples.CotangentLinearLift
