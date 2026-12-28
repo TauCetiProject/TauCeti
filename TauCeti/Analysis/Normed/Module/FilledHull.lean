@@ -274,11 +274,10 @@ theorem eq_compl_filledHull_of_frontier_subset (h : 1 < Module.rank ℝ E) (hK :
     (hfr : frontier U ⊆ K) : U = (filledHull K)ᶜ := by
   have hsub : U ⊆ (filledHull K)ᶜ := fun x hx hxK => hUb <|
     (isBounded_filledHull.mpr hK).subset (hU.subset_filledHull hUK ⟨x, hx, hxK⟩)
-  refine hsub.antisymm fun y hy => by_contra fun hyU => ?_
   obtain ⟨x, hx⟩ := nonempty_of_not_isBounded hUb
-  obtain ⟨z, hz, hzf⟩ := (isConnected_compl_filledHull h hK).isPreconnected.inter_frontier_nonempty
-    ⟨x, hsub hx, hx⟩ ⟨y, hy, hyU⟩
-  exact hz (subset_filledHull (hfr hzf))
+  refine hsub.antisymm ?_
+  rw [compl_filledHull_eq_connectedComponentIn h hK (hsub hx)]
+  exact connectedComponentIn_subset_of_frontier_subset hx hfr
 
 /-- A bounded set in a real normed space of dimension at least two equals its filled hull if and
 only if its complement is connected. -/

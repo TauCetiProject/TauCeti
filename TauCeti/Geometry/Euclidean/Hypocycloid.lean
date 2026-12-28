@@ -9,21 +9,23 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.Complex.Conformal.Jordan.Domain
 import Mathlib.Analysis.Calculus.Deriv.ZPow
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
-import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.PlaneSeparation.Inside
-import TauCeti.Analysis.Normed.Module.Ball.Exterior
-import TauCeti.Analysis.Normed.Module.FilledHull
 import TauCeti.Analysis.SpecialFunctions.Pow.CubeRoot
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.Complex.Finrank
+import TauCeti.Topology.MetricSpace.CoboundedImage
 import TauCeti.Topology.MetricSpace.ProperSpace
 
 /-!
 # Hypocycloids
 
-The map `Φ_n(z) = z + z^(1-n) / (n - 1)` sends the unit circle to the standard hypocycloid `H_n`
-with `n` cusps, the curve traced by a point of a circle of radius `r` rolling inside a circle of
-radius `n r`, up to scaling. For `n = 3` it is the deltoid and for `n = 4` the astroid.
+For `n ≥ 3`, the map `Φ_n(z) = z + z^(1-n) / (n - 1)` sends the unit circle to the standard
+hypocycloid `H_n` with `n` cusps. Up to scaling, this is the curve traced by a point of a circle of
+radius `r > 0` rolling inside a circle of radius `n r`. For `n = 3` it is the deltoid and for
+`n = 4` the astroid. The definitions below make sense for every natural number `n`, but have this
+geometric meaning only for `n ≥ 3`.
 
 For `n ≥ 3` the map `Φ_n` is injective on the closed exterior `|z| ≥ 1` of the unit disc. Hence
 `H_n` is a Jordan curve, and `Φ_n` maps the open exterior `|z| > 1` onto the outside of `H_n`: it is
@@ -48,7 +50,8 @@ an explicit exterior conformal map. The closed region `P_n` bounded by `H_n`, th
 * `TauCeti.ball_subset_interior_hypocycloidRegion`: `P_n` contains a disc of radius
   `(n - 2) / (n - 1)` about `0`.
 * `TauCeti.rollingCircle_eq_mul_hypocycloidMap`: the description of `H_n` by a rolling circle.
-* `TauCeti.image_hypocycloid_four_eq`: the astroid is the curve `|x|^(2/3) + |y|^(2/3) = 1`.
+* `TauCeti.image_hypocycloid_four_eq`: the scaled astroid `(3/4) H_4` is the curve
+  `|x|^(2/3) + |y|^(2/3) = 1`.
 
 ## References
 
@@ -66,8 +69,8 @@ variable {n : ℕ} {z w : ℂ}
 
 /-! ## The map and its derivative -/
 
-/-- The map `Φ_n(z) = z + z^(1-n) / (n - 1)`, whose image of the unit circle is the standard
-hypocycloid with `n` cusps. Its value at `z = 0` is a junk value. -/
+/-- The map `Φ_n(z) = z + z^(1-n) / (n - 1)`. For `n ≥ 3`, its image of the unit circle is the
+standard hypocycloid with `n` cusps. Its value at `z = 0` is a junk value. -/
 noncomputable def hypocycloidMap (n : ℕ) (z : ℂ) : ℂ :=
   z + z ^ ((1 : ℤ) - n) / ((n : ℂ) - 1)
 
@@ -186,7 +189,8 @@ example : ¬ InjOn (hypocycloidMap 2) {z | 1 ≤ ‖z‖} := by
 
 /-! ## The curve -/
 
-/-- The standard **hypocycloid** `H_n = Φ_n({|z| = 1})` with `n` cusps. -/
+/-- The standard **hypocycloid** `H_n = Φ_n({|z| = 1})`. For `n ≥ 3` it is a Jordan curve with `n`
+cusps. -/
 noncomputable def hypocycloid (n : ℕ) : Set ℂ := hypocycloidMap n '' sphere 0 1
 
 theorem hypocycloid_def (n : ℕ) : hypocycloid n = hypocycloidMap n '' sphere 0 1 := (rfl)
@@ -217,10 +221,11 @@ theorem hypocycloid_eq_range (n : ℕ) :
   rw [hypocycloid_def, ← h, ← range_comp]
   rfl
 
-/-- **The rolling circle.** A point of a circle of radius `r` that rolls without slipping inside the
-circle of radius `n r` about `0`, starting at `n r`, traces the hypocycloid scaled by `(n - 1) r`:
-the centre of the rolling circle is `(n - 1) r exp(it)`, and the circle has turned by
-`-(n - 1) t` about it. -/
+/-- **The rolling circle.** For `n ≥ 3` and `r > 0`, a point of a circle of radius `r` that rolls
+without slipping inside the circle of radius `n r` about `0`, starting at `n r`, traces the
+hypocycloid scaled by `(n - 1) r`: the centre of the rolling circle is `(n - 1) r exp(it)`, and the
+circle has turned by `-(n - 1) t` about it. The identity itself holds for all `n ≠ 1` and all
+real `r`. -/
 theorem rollingCircle_eq_mul_hypocycloidMap (hn : n ≠ 1) (r t : ℝ) :
     (n - 1) * r * exp (t * I) + r * exp (-((n - 1) * t * I)) =
       (n - 1) * r * hypocycloidMap n (exp (t * I)) := by
@@ -236,7 +241,8 @@ theorem isJordanCurve_hypocycloid (hn : 3 ≤ n) : IsJordanCurve (hypocycloid n)
 
 /-! ## The region -/
 
-/-- The closed region `P_n = ℂ ∖ Φ_n({|z| > 1})` bounded by the standard hypocycloid. -/
+/-- The set `P_n = ℂ ∖ Φ_n({|z| > 1})`. For `n ≥ 3` it is the closed region bounded by the standard
+hypocycloid. -/
 noncomputable def hypocycloidRegion (n : ℕ) : Set ℂ := (hypocycloidMap n '' {z | 1 < ‖z‖})ᶜ
 
 theorem hypocycloidRegion_def (n : ℕ) :
@@ -284,16 +290,15 @@ private theorem exterior_subset_compl_zero : {z : ℂ | 1 ≤ ‖z‖} ⊆ {0}�
 /-- `Φ_n` maps closed subsets of `|z| ≥ 1` to closed sets: it is proper there. -/
 theorem isClosed_image_hypocycloidMap (hn : n ≠ 0) {S : Set ℂ} (hS : IsClosed S)
     (hS1 : S ⊆ {z | 1 ≤ ‖z‖}) : IsClosed (hypocycloidMap n '' S) := by
-  have hcont : Continuous (S.domRestrict (hypocycloidMap n)) :=
-    ((continuousOn_hypocycloidMap n).mono
-      (hS1.trans exterior_subset_compl_zero)).domRestrict
-  have hprop : IsProperMap (S.domRestrict (hypocycloidMap n)) := by
-    refine isProperMap_iff_tendsto_cocompact.mpr ⟨hcont, ?_⟩
-    rw [← cobounded_eq_cocompact (α := ℂ), ← tendsto_norm_atTop_iff_cobounded]
-    exact tendsto_atTop_mono (fun z ↦ sub_le_norm_hypocycloidMap hn (hS1 z.prop))
-      (tendsto_atTop_add_const_right _ _
-        (tendsto_norm_cocompact_atTop.comp hS.isClosedEmbedding_subtypeVal.tendsto_cocompact))
-  simpa [range_domRestrict] using hprop.isClosed_range
+  refine isClosed_image_of_tendsto_cobounded hS
+    ((continuousOn_hypocycloidMap n).mono (hS1.trans exterior_subset_compl_zero)) ?_
+  rw [← tendsto_norm_atTop_iff_cobounded]
+  refine tendsto_atTop_mono' _ (f₁ := fun z ↦ ‖z‖ - 1 / ((n : ℝ) - 1)) ?_ ?_
+  · filter_upwards [mem_inf_of_right (mem_principal_self S)] with z hz
+    exact sub_le_norm_hypocycloidMap hn (hS1 hz)
+  · simp only [sub_eq_add_neg]
+    exact tendsto_atTop_add_const_right _ _
+      ((tendsto_norm_cocompact_atTop (E := ℂ)).mono_left inf_le_left)
 
 private theorem isOpen_image_exterior (hn : 2 ≤ n) :
     IsOpen (hypocycloidMap n '' {z | 1 < ‖z‖}) := by
@@ -417,13 +422,9 @@ example (hz : z ^ 3 = 1) : hypocycloidMap 3 z = 3 * z / 2 := by
 /-- On the unit circle, `(3/4) Φ_4` cubes the two coordinates. -/
 theorem hypocycloidMap_four_of_norm_eq_one (hz : ‖z‖ = 1) :
     3 / 4 * hypocycloidMap 4 z = (z.re ^ 3 : ℝ) + (z.im ^ 3 : ℝ) * I := by
-  have hsq : z.re ^ 2 + z.im ^ 2 = 1 := by
-    have := Complex.sq_norm z
-    rw [hz, normSq_apply] at this
-    linarith
-  have hinv : z⁻¹ = z.re - z.im * I := by
-    rw [Complex.inv_eq_conj hz]
-    apply Complex.ext <;> simp
+  have hsq := re_sq_add_im_sq_of_mem_sphere (mem_sphere_zero_iff_norm.mpr hz)
+  have hinv : z⁻¹ = z.re - z.im * I :=
+    (Complex.inv_eq_conj hz).trans (RCLike.conj_eq_re_sub_im z)
   have hpow : z ^ ((1 : ℤ) - (4 : ℕ)) = z⁻¹ ^ 3 := by
     rw [show (1 : ℤ) - (4 : ℕ) = -(3 : ℕ) by norm_num, zpow_neg, zpow_natCast, inv_pow]
   have hsq' : (z.re : ℂ) ^ 2 + (z.im : ℂ) ^ 2 = 1 := mod_cast hsq
@@ -439,29 +440,25 @@ theorem hypocycloidMap_four_exp_mul_I (t : ℝ) :
   rw [hypocycloidMap_four_of_norm_eq_one (norm_exp_ofReal_mul_I t), exp_ofReal_mul_I_re,
     exp_ofReal_mul_I_im]
 
-private theorem abs_pow_three_rpow (x : ℝ) : |x ^ 3| ^ (2 / 3 : ℝ) = x ^ 2 := by
-  rw [abs_pow, ← Real.rpow_natCast, ← Real.rpow_mul (abs_nonneg x), ← sq_abs x,
-    ← Real.rpow_natCast]
-  norm_num
-
 /-- **The equation of the astroid**: the hypocycloid with four cusps, scaled by `3/4`, is the curve
 `|x|^(2/3) + |y|^(2/3) = 1`. -/
 theorem image_hypocycloid_four_eq :
     (fun z ↦ 3 / 4 * z) '' hypocycloid 4 =
       {z | |z.re| ^ (2 / 3 : ℝ) + |z.im| ^ (2 / 3 : ℝ) = 1} := by
   have hnorm (z : ℂ) : ‖z‖ = 1 ↔ z.re ^ 2 + z.im ^ 2 = 1 := by
-    rw [← pow_eq_one_iff_of_nonneg (norm_nonneg z) two_ne_zero, Complex.sq_norm, normSq_apply,
-      sq, sq]
+    rw [Complex.norm_eq_sqrt_sq_add_sq, Real.sqrt_eq_one]
+  have hcube (x : ℝ) : |x ^ 3| ^ (2 / 3 : ℝ) = x ^ 2 := by
+    simpa using Real.abs_pow_rpow_div_natCast x three_ne_zero 2
   ext z
   simp only [mem_image, mem_hypocycloid_iff, mem_ofPred_eq]
   constructor
   · rintro ⟨_, ⟨u, hu, rfl⟩, rfl⟩
     have h := hypocycloidMap_four_of_norm_eq_one hu
     rw [← mk_eq_add_mul_I] at h
-    rw [h, abs_pow_three_rpow, abs_pow_three_rpow, (hnorm u).mp hu]
+    rw [h, hcube, hcube, (hnorm u).mp hu]
   · intro hz
-    rw [← pow_three_cubeRoot z.re, ← pow_three_cubeRoot z.im, abs_pow_three_rpow,
-      abs_pow_three_rpow] at hz
+    rw [← pow_three_cubeRoot z.re, ← pow_three_cubeRoot z.im, hcube,
+      hcube] at hz
     have hu : ‖(⟨cubeRoot z.re, cubeRoot z.im⟩ : ℂ)‖ = 1 := (hnorm _).mpr hz
     refine ⟨_, ⟨_, hu, rfl⟩, ?_⟩
     rw [hypocycloidMap_four_of_norm_eq_one hu, pow_three_cubeRoot, pow_three_cubeRoot, re_add_im]
