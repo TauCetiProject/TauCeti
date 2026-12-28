@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Triangle.Lift
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Grid.Step
 import TauCeti.NumberTheory.ModularForms.ThetaLift.PointDatum.Action
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
@@ -29,21 +28,22 @@ theta integral against `triangleDatum` (`transposedTriangleLift_apply`). When it
 ways, `triangleLift` and `transposedTriangleLift` are transposes of each other under integration
 against the quotient measures (`integral_mul_triangleLift`).
 
-When the splitting character `υ` has weight one and trivial tame part, the finite points of the
-principal level `K(𝔪)` of the triangle modulus `𝔪 = D.triangleModulus z ξ` fix `triangleDatum`
-under the pair Weil representation (`pairWeilRep_triangleDatum_of_mem_principalUnitaryLevel`): their
-reductions modulo `𝔪Ô` are `1`, so they fix the point datum, and their determinants lie in the
-kernel of the edge character. Consequently, `transposedTriangleLift` lands in the forms of level
-`K(𝔪)` (`toRepresentation_transposedTriangleLift_of_mem_principalUnitaryLevel`,
-`transposedTriangleLift_mem_formsOfTypeOfLevel`). For `z = false` and `i = 0`, these are the
-unnormalized descents along the lower chain `Y_0 → Y_1 → ⋯ → Y_m`; the normalized lower-chain
-descent carries in addition the source level-index factor recorded in the attribution below, as in
-`triangleLift` of `Chain/Triangle/Lift.lean`.
+When the splitting character `υ` has a weight and a tame part at the auxiliary places, the finite
+points of the principal level `K(𝔪)` of the triangle modulus `𝔪 = D.triangleModulus z ξ` fix
+`triangleDatum` under the pair Weil representation
+(`pairWeilRep_triangleDatum_of_mem_principalUnitaryLevel`): their reductions modulo `𝔪Ô` are `1`,
+so they fix the point datum, and their determinants lie in the kernel of the edge character.
+Consequently, `transposedTriangleLift` lands in the forms of level `K(𝔪)`
+(`toRepresentation_transposedTriangleLift_of_mem_principalUnitaryLevel`,
+`transposedTriangleLift_mem_formsOfTypeOfLevel`).
 
-## Main definitions
+For `z = false` and `i = 0`, these are the descents along the lower chain `Y_0 → Y_1 → ⋯ → Y_m`,
+without its normalization: both `triangleLift` and `transposedTriangleLift` omit the level-index
+factor `[K₀ : J_ξ(Y_j)]` of the source `Y_j` of the lift, and the normalized lower-chain versions
+multiply both maps by it. For the lift, this is `lowerChainLift` of `Chain/Lower/Lift.lean`.
 
-* `TauCeti.OneSidedBound.AdmissibleData.ConjTriangleForm`: forms of the conjugate type at a node of
-  a triangle.
+## Main definition
+
 * `TauCeti.OneSidedBound.AdmissibleData.transposedTriangleLift`: the transposed lift from
   `(i, n + 1)` to `(i, n)`.
 
@@ -63,13 +63,14 @@ descent carries in addition the source level-index factor recorded in the attrib
 
 ## Attribution
 
-Adapted from `New.Data.ConjFormY`, `New.Data.transposedLiftY`, `New.Data.transposedLiftY_apply`,
+Adapted from `New.Data.transposedLiftY`, `New.Data.transposedLiftY_apply`,
 `New.Data.integral_mul_liftY`, `New.Data.twistedPairWeil_datumY_of_mem_levelY` and
 `New.Data.hasLevel_transposedLiftY` in `grh/src/New/UpperBound/Seesaw/SeesawIdentity.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC). There the
-lifts are on the lower chain `Y_j` and carry the level-index factor `[K° : J_ϑ(Y_j)]`; here they
-are the unnormalized triangle lifts of `Chain/Triangle/Lift.lean` for any triangle `z` and row `i`.
+lifts are on the lower chain `Y_j` and carry the level-index factor `[K° : J_ϑ(Y_j)]` (written
+`[K₀ : J_ξ(Y_j)]` above); here they are the unnormalized triangle lifts of
+`Chain/Triangle/Lift.lean` for any triangle `z` and row `i`.
 -/
 
 public section
@@ -91,21 +92,17 @@ local notation "U" => MonoidHom.ker (ContinuousMonoidHom.toMonoidHom
 
 variable [IsCMField (P.hostField (22 * D.e))]
 
-/-- The forms of the conjugate type `star (T.e z i n)` at the node `(i, n)` of the triangle `z`,
-paired against `TriangleForm W T z i n`. -/
-abbrev ConjTriangleForm (W : WeilData (P.hostCMType (22 * D.e))) (T : D.TriangleTypes)
-    (z : Bool) (i n : ℕ) : Type :=
-  ((D.gridSpace W i z 0 n).formsOfType (T.μ z i n) (star (T.e z i n))).toSubmodule
-
 variable {ζ₄ ζ₇ : P.hostField (22 * D.e)} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
   (W : WeilData (P.hostCMType (22 * D.e))) [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))]
 
-/-- **Principal-level invariance of `triangleDatum`.** If `υ` has weight one and trivial tame part,
-then every `u` in the principal level of `D.triangleModulus z ξ` fixes `triangleDatum` under the
-pair Weil action of `(ofFinite u, 1)`. -/
+/-- **Principal-level invariance of `triangleDatum`.** If `υ` has a weight and a tame part at the
+auxiliary places, then every `u` in the principal level of `D.triangleModulus z ξ` fixes
+`triangleDatum` under the pair Weil action of `(ofFinite u, 1)`. -/
 theorem pairWeilRep_triangleDatum_of_mem_principalUnitaryLevel {m : ℕ} {z : Bool} {i n : ℕ}
-    {υ : U →ₜ* Circle}
-    (hυ : (P.hostCMType (22 * D.e)).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) 1 1 υ)
+    {υ : U →ₜ* Circle} {e : InfinitePlace E → ℤ}
+    {ψ : (w : D.auxiliaryPrimePlaces) →
+      (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ →* Circle}
+    (hυ : (P.hostCMType (22 * D.e)).HasWeightTamePart e ψ υ)
     {ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m}
     {hχ : ∀ r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
       x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ (!z) (n + i) r x = 1}
@@ -119,47 +116,30 @@ theorem pairWeilRep_triangleDatum_of_mem_principalUnitaryLevel {m : ℕ} {z : Bo
   classical
   have hu₀ : u ∈ integralAdelicUnitaryGroup E (D.GridIndex z 0 n) :=
     principalUnitaryLevel_le_integralAdelicUnitaryGroup E _ _ hu
-  have h1 : (1 : finiteAdelicUnitaryGroup E (D.GridIndex z 0 (n + 1))) ∈
-      integralAdelicUnitaryGroup E (D.GridIndex z 0 (n + 1)) :=
-    one_mem _
   have hred_u : integralAdelicUnitaryReduction E _ (D.triangleRayModulus z ξ).finitePart
       ⟨u, hu₀⟩ = 1 :=
     integralAdelicUnitaryReduction_eq_one_iff.2 (by rw [D.triangleRayModulus_finitePart]; exact hu)
-  have hred_1 : integralAdelicUnitaryReduction E _ (D.triangleRayModulus z ξ).finitePart
-      ⟨1, h1⟩ = 1 :=
-    map_one _
-  have hact := W.pairWeilRep_ofFinite_modDatum_pointDatum
-    (s := D.gridSign z i 0 n) (s' := D.gridSign z i 0 (n + 1))
-    (D.gridAutChar υ ξ (!z) (n + i) (Fintype.card (D.GridIndex z 0 n)) (hχ _))
-    (D.gridAutChar υ ξ (!z) (n + i) (Fintype.card (D.GridIndex z 0 (n + 1))) (hχ _))
-    h₄ h₇ (D.isConjFree_triangleRayModulus z ξ) hu₀ h1
-    (ThetaLift.GridIndex.castSucc z _ _ 0 n) (by rw [hred_u, hred_1]; simp)
-    (Fock.polyVector _ (D.gridHarmonic i false (!z) (n + i) z 0 n 0 (n + 1)))
-  rw [map_one] at hact
-  refine hact.trans ?_
-  -- The pair character at `(ofFinite u, 1)` evaluates the second edge character on
-  -- `det (ofFinite u)`, which is `1` because `u` lies in the principal level of `triangleModulus`.
+  -- The second edge character is `1` on `det (ofFinite u)`: it is a product of the edge character
+  -- for `υ = 1` and a power of `υ`, both with tame parts at places dividing `triangleModulus`.
   set S : Finset (HeightOneSpectrum (𝓞 E)) := D.auxiliaryPrimePlaces ∪ (bif z then 1 else ξ).modulus
-  have hwt := D.hasWeightTamePart_gridChar ξ hυ (!z) (n + i)
-    (Fintype.card (D.GridIndex z 0 (n + 1))) (S := S) Finset.subset_union_left (by
-      cases z <;> simp [S])
-  have hS : ∀ v : S, D.gridTamePart ξ (!z) (n + i) S v ≠ 1 →
-      D.triangleModulus z ξ ≤ v.val.asIdeal := fun v _ ↦ by
-    have hv : v.val ∈ (D.triangleRayModulus z ξ).support :=
-      (D.mem_support_triangleRayModulus_iff z ξ v.val).2 (Finset.mem_union.1 v.property)
+  have hS : ∀ v ∈ S, D.triangleModulus z ξ ≤ v.asIdeal := fun v hv ↦ by
+    have hv := (D.mem_support_triangleRayModulus_iff z ξ v).2 (Finset.mem_union.1 hv)
     exact Ideal.le_of_dvd (by simpa [D.triangleRayModulus_finitePart] using
       (Modulus.mem_support_iff _ _).1 hv)
+  have hυ_det := hυ.apply_det_ofFinite_eq_one_of_mem_principalUnitaryLevel (D.gridSign z i 0 n)
+    (fun v _ ↦ hS v.val (Finset.mem_union_left _ v.property)) hu
+  have hone := (D.hasWeightTamePart_gridChar_of_weight ξ CMType.hasWeightTamePart_one (!z) (n + i)
+      (Fintype.card (D.GridIndex z 0 (n + 1))) (S := S) Finset.subset_union_left (by
+        cases z <;> simp [S])).apply_det_ofFinite_eq_one_of_mem_principalUnitaryLevel
+    (D.gridSign z i 0 n) (fun v _ ↦ hS v.val v.property) hu
   have hchar : D.gridChar υ ξ (!z) (n + i) (Fintype.card (D.GridIndex z 0 (n + 1)))
-      (adelicUnitaryGroup.det E (D.gridSign z i 0 n) (adelicUnitaryGroup.ofFinite E _ u)) = 1 :=
-    hwt.apply_det_ofFinite_eq_one_of_mem_principalUnitaryLevel (D.gridSign z i 0 n) hS hu
-  have hpair : WeilData.pairCharacter (D.gridSign z i 0 n) (D.gridSign z i 0 (n + 1))
-      (D.gridAutChar υ ξ (!z) (n + i) (Fintype.card (D.GridIndex z 0 n)) (hχ _))
-      (D.gridAutChar υ ξ (!z) (n + i) (Fintype.card (D.GridIndex z 0 (n + 1))) (hχ _))
-      (adelicUnitaryGroup.ofFinite E _ u, 1) = 1 := by
-    apply Units.ext
-    simp only [WeilData.pairCharacter_apply, Units.val_inv_eq_inv_val, Units.val_one, map_one,
-      one_mul, inv_eq_one, gridAutChar_def, circleNormOneAutomorphicCharacter_apply, hchar]
-  rw [hpair, Units.val_one, one_smul]
+      (adelicUnitaryGroup.det E (D.gridSign z i 0 n) (adelicUnitaryGroup.ofFinite E _ u)) = 1 := by
+    generalize adelicUnitaryGroup.det E (D.gridSign z i 0 n) _ = d at hυ_det hone ⊢
+    rw [gridChar_def, mul_apply, mul_apply] at hone ⊢
+    simpa [pow_apply, hυ_det] using hone
+  rw [triangleDatum, W.pairWeilRep_ofFinite_left_modDatum _ _ h₄ h₇ _ hu₀, hred_u]
+  simp only [gridAutChar_def, circleNormOneAutomorphicCharacter_apply, hchar]
+  simp
 
 variable (T : D.TriangleTypes)
 
@@ -262,12 +242,14 @@ theorem integral_mul_triangleLift {m : ℕ} {z : Bool} {i n : ℕ} {υ : U →�
     h_up.integral_mul_formLift_swap h_down f F]
   exact integral_congr_ae (.of_forall fun g ↦ mul_comm _ _)
 
-/-- **Right invariance of the descent under the principal level.** If `υ` has weight one and trivial
-tame part, then every `u` in the principal level of `D.triangleModulus z ξ` fixes
+/-- **Right invariance of the descent under the principal level.** If `υ` has a weight and a tame
+part at the auxiliary places, then every `u` in the principal level of `D.triangleModulus z ξ` fixes
 `transposedTriangleLift F`. -/
 theorem toRepresentation_transposedTriangleLift_of_mem_principalUnitaryLevel {m : ℕ} {z : Bool}
-    {i n : ℕ} {υ : U →ₜ* Circle}
-    (hυ : (P.hostCMType (22 * D.e)).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) 1 1 υ)
+    {i n : ℕ} {υ : U →ₜ* Circle} {e : InfinitePlace E → ℤ}
+    {ψ : (w : D.auxiliaryPrimePlaces) →
+      (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ →* Circle}
+    (hυ : (P.hostCMType (22 * D.e)).HasWeightTamePart e ψ υ)
     {ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m}
     {hχ : ∀ r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
       x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ (!z) (n + i) r x = 1}
@@ -293,11 +275,14 @@ theorem toRepresentation_transposedTriangleLift_of_mem_principalUnitaryLevel {m 
       hυ hu) F
   simpa using h
 
-/-- The transposed lift lands in the forms of conjugate type and level
+/-- If `υ` has a weight and a tame part at the auxiliary places, the transposed lift
+lands in the forms of conjugate type and level
 `principalUnitaryLevel E (D.GridIndex z 0 n) (D.triangleModulus z ξ)`. -/
 theorem transposedTriangleLift_mem_formsOfTypeOfLevel {m : ℕ} {z : Bool} {i n : ℕ}
-    {υ : U →ₜ* Circle}
-    (hυ : (P.hostCMType (22 * D.e)).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) 1 1 υ)
+    {υ : U →ₜ* Circle} {e : InfinitePlace E → ℤ}
+    {ψ : (w : D.auxiliaryPrimePlaces) →
+      (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ →* Circle}
+    (hυ : (P.hostCMType (22 * D.e)).HasWeightTamePart e ψ υ)
     {ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m}
     {hχ : ∀ r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
       x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ (!z) (n + i) r x = 1}
