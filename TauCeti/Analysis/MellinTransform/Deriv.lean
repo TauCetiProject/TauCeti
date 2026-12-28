@@ -9,10 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.MellinTransform
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
-import Mathlib.Analysis.Calculus.Deriv.Shift
-import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
-import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
-import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
+import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
@@ -35,11 +32,9 @@ limit at `0` and at `∞`, and both limits vanish because `g(x) / x` is integrab
 Iteration gives the transform of the derivative of order `n`, and Fubini's theorem gives the
 transform of the primitive `∫₀ˣ f` for `Re s < 0`.
 
-For a `C¹` function `f` with compact support not containing `0`, integration by parts on the
-half-line gives `𝓜(f')(s) = -(s - 1) 𝓜f(s - 1)` (`mellin_deriv`), and so the Euler derivative
-`x f'(x)` is diagonal: `𝓜(x f')(s) = -s 𝓜f(s)` (`mellin_mul_deriv`). The boundary terms vanish
-because `f` vanishes near `0` and near `∞`; in logarithmic coordinates `x = e^{-u}` the function
-`u ↦ f(e^{-u})` has compact support.
+For a `C¹` function `f` with compact support avoiding `0`, both `f` and `f'` have compact support
+in the positive half-line after restriction. Their Mellin transforms therefore converge absolutely
+at every exponent, so the derivative rules apply for every `s`.
 
 ## Main results
 
@@ -83,45 +78,6 @@ open scoped Topology
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-
-/-! ### Derivatives of compactly supported functions -/
-
-/-- **Mellin transform of a derivative.** For a `C¹` function `f` with compact support not
-containing `0`, `𝓜(f')(s) = -(s - 1) 𝓜f(s - 1)` for every `s`. -/
-theorem mellin_deriv {f : ℝ → E} (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f)
-    (hf0 : (0 : ℝ) ∉ tsupport f) (s : ℂ) :
-    mellin (deriv f) s = -(s - 1) • mellin f (s - 1) := by
-  let g : ℝ → E := fun u ↦ f (Real.exp (-u))
-  have hg : ContDiff ℝ 1 g := hf.comp (Real.contDiff_exp.comp contDiff_neg)
-  have hgc : HasCompactSupport g := by
-    simpa only [g, Function.comp_def, Homeomorph.coe_neg] using
-      (hfc.comp_exp hf0).comp_homeomorph (Homeomorph.neg ℝ)
-  have hexp : ContDiff ℝ 1 fun u : ℝ ↦ cexp (-(s - 1) * u) :=
-    (contDiff_const.mul ofRealCLM.contDiff).cexp
-  have h := integral_bilinear_fderiv_right_eq_neg_left_of_hasCompactSupport (μ := volume)
-    (ContinuousLinearMap.lsmul ℝ ℂ) (fun _ _ ↦ hexp.contDiffAt) hg hgc 1
-  have hd (u : ℝ) : cexp (-(s - 1) * u) • deriv g u =
-      -(cexp (-s * u) • deriv f (Real.exp (-u))) := by
-    have he : cexp (-(s - 1) * u) * (Real.exp (-u) : ℂ) = cexp (-s * u) := by
-      rw [Complex.ofReal_exp, ofReal_neg, ← Complex.exp_add]
-      ring_nf
-    simp only [g]
-    rw [deriv_comp_neg (fun y ↦ f (Real.exp y)) u, deriv_comp_exp, smul_neg, ← Complex.coe_smul,
-      smul_smul, he]
-  simp only [ContinuousLinearMap.lsmul_apply, fderiv_apply_one_eq_deriv, hd,
-    (Complex.hasDerivAt_exp_mul_ofReal (-(s - 1)) _).deriv, mul_smul, integral_neg,
-    integral_smul, neg_inj] at h
-  rw [mellin_eq_integral_exp_smul, mellin_eq_integral_exp_smul]
-  exact h
-
-/-- **Mellin transform of the Euler derivative.** For a `C¹` function `f` with compact support
-not containing `0`, `𝓜(x f'(x))(s) = -s 𝓜f(s)` for every `s`. -/
-theorem mellin_mul_deriv {f : ℝ → E} (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f)
-    (hf0 : (0 : ℝ) ∉ tsupport f) (s : ℂ) :
-    mellin (fun x ↦ (x : ℂ) • deriv f x) s = -s • mellin f s := by
-  have h := mellin_cpow_smul (deriv f) s 1
-  simp only [cpow_one] at h
-  rw [h, mellin_deriv hf hfc hf0, add_sub_cancel_right]
 
 /-! ### Derivatives under absolute convergence -/
 
@@ -284,6 +240,37 @@ theorem mellin_iteratedDeriv {f : ℝ → ℂ} {n : ℕ} {s : ℂ}
     mellin (iteratedDeriv n f) s =
       (-1) ^ n * (∏ j ∈ Finset.range n, (s - (j + 1))) * mellin f (s - n) := by
   simpa only [smul_eq_mul] using mellin_iteratedDeriv_smul hf hac hconv
+
+/-! ### Derivatives of compactly supported functions -/
+
+/-- **Mellin transform of a derivative.** For a `C¹` function `f` with compact support not
+containing `0`, `𝓜(f')(s) = -(s - 1) 𝓜f(s - 1)` for every `s`. -/
+theorem mellin_deriv {f : ℝ → E} (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f)
+    (hf0 : (0 : ℝ) ∉ tsupport f) (s : ℂ) :
+    mellin (deriv f) s = -(s - 1) • mellin f (s - 1) := by
+  have hc {g : ℝ → E} (hg : HasCompactSupport g) (h₀ : (0 : ℝ) ∉ tsupport g) :
+      IsCompact (tsupport g ∩ Ioi 0) := by
+    have he : tsupport g ∩ Ioi 0 = tsupport g ∩ Ici 0 := by
+      refine inter_subset_inter_right _ Ioi_subset_Ici_self |>.antisymm ?_
+      exact fun x hx ↦ ⟨hx.1, lt_of_le_of_ne hx.2 fun h ↦ h₀ (h.symm ▸ hx.1)⟩
+    rw [he]
+    exact hg.isCompact.inter_right isClosed_Ici
+  refine mellin_of_ae_hasDerivAt ?_ ?_ (fun _ _ _ _ ↦ hf.contDiffOn.absolutelyContinuousOnInterval)
+    (.of_forall fun x _ ↦ (hf.differentiable one_ne_zero x).hasDerivAt)
+  · exact (hf.continuous.continuousOn.locallyIntegrableOn measurableSet_Ioi)
+      |>.mellinConvergent_of_isCompact_tsupport_inter_Ioi (hc hfc hf0) _
+  · exact ((hf.continuous_deriv le_rfl).continuousOn.locallyIntegrableOn measurableSet_Ioi)
+      |>.mellinConvergent_of_isCompact_tsupport_inter_Ioi
+        (hc hfc.deriv fun h ↦ hf0 (tsupport_deriv_subset h)) _
+
+/-- **Mellin transform of the Euler derivative.** For a `C¹` function `f` with compact support
+not containing `0`, `𝓜(x f'(x))(s) = -s 𝓜f(s)` for every `s`. -/
+theorem mellin_mul_deriv {f : ℝ → E} (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f)
+    (hf0 : (0 : ℝ) ∉ tsupport f) (s : ℂ) :
+    mellin (fun x ↦ (x : ℂ) • deriv f x) s = -s • mellin f s := by
+  have h := mellin_cpow_smul (deriv f) s 1
+  simp only [cpow_one] at h
+  rw [h, mellin_deriv hf hfc hf0, add_sub_cancel_right]
 
 /-! ### Primitives -/
 
