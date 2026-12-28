@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Level.Trivializa
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.RegularLevel
 import TauCeti.GroupTheory.GroupAction.Free
+import TauCeti.LinearAlgebra.Dual.Basis
 import TauCeti.Topology.Algebra.ProperAction.Basic
 
 /-!
@@ -141,7 +142,7 @@ theorem exists_isLevelTrivialization_of_contractibleSpace [IL.Boundaryless] [IsM
     ∃ Θ : L × U → M, IsLevelTrivialization J IL μ b U Θ ∧ ∀ z, Θ (z, u₀) = i z := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have hrange' : range i = (fun x j ↦ μ x (b j)) ⁻¹' {(u₀ : ι → ℝ)} := by
-    rw [hrange, preimage_singleton_eq_preimage_apply_basis b, funext hu₀]
+    rw [hrange, b.preimage_singleton_eq_preimage_apply, funext hu₀]
   have hinv (g : G) (x : M) : (fun j ↦ μ (g • x) (b j)) = fun j ↦ μ x (b j) := by rw [hμG]
   obtain ⟨Ψ, hΨμ, hΨ₀, hΨ⟩ := Manifold.exists_equivariant_diffeomorph_prod_of_contractibleSpace I G
     (h.contMDiff_components b) hinv U hμp

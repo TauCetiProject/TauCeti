@@ -18,9 +18,7 @@ nondegenerate, the regular points of this family are exactly the points where th
 free (`TauCeti.SmoothTwoForm.IsMomentMap.isRegularPoint_iff_isotropy_eq_bot`). For a nondegenerate
 form they pairwise Poisson-commute wherever the cocycle of `μ` vanishes and `μ(x)` is
 coadjoint-fixed (`TauCeti.SmoothTwoForm.IsMomentMap.poissonBracket_eq_zero`, in
-`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap`). The level of `μ` at `c ∈ 𝔤*` is the common
-level of the components at the coordinates of `c`
-(`TauCeti.preimage_singleton_eq_preimage_apply_basis`).
+`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap`).
 
 So the results on common levels of Poisson-commuting functions apply: for a nondegenerate form, a
 parametrization of a level `μ = c` of the dimension `dim M - dim 𝔤`, at whose points the action is
@@ -42,16 +40,6 @@ open Module
 open scoped ContDiff Manifold
 
 namespace TauCeti
-
-/-- A level `μ⁻¹(c)` of a map `μ` to the dual of a module `V`, such as a moment map, is the level
-of `μ` read in a basis `b` of `V`. -/
-theorem preimage_singleton_eq_preimage_apply_basis {R V M ι : Type*} [CommSemiring R]
-    [AddCommMonoid V] [Module R V] (b : Basis ι R V) (μ : M → Module.Dual R V)
-    (c : Module.Dual R V) :
-    μ ⁻¹' {c} = (fun x i ↦ μ x (b i)) ⁻¹' {fun i ↦ c (b i)} := by
-  ext x
-  simpa only [Set.mem_preimage, Set.mem_singleton_iff] using
-    ⟨fun hx ↦ hx ▸ rfl, fun hx ↦ b.ext fun i ↦ congrFun hx i⟩
 
 namespace SmoothTwoForm
 

@@ -16,9 +16,9 @@ The independent product of actions by homeomorphisms has orbit space homeomorphi
 of the orbit spaces. The inverse is continuous because the product of the two open orbit
 projections is a quotient map. Proper discontinuity is also preserved by independent products.
 
-A map `f : X × Y → Z` which is equivariant in the first variable, where the factor `Y` carries no
-action, induces a map `(X / G) × Y → Z / G` (`TauCeti.MulAction.orbitRelQuotientMapOfProd`). If `f`
-is an open embedding and `G` acts on `Z` by homeomorphisms, the induced map is an open embedding
+If `f : X × Y → Z` is an open embedding which is equivariant in the first variable, where the factor
+`Y` carries no action, and `G` acts on `Z` by homeomorphisms, then the induced map
+`(X / G) × Y → Z / G` (`TauCeti.MulAction.orbitRelQuotientMapOfProd`) is an open embedding
 (`TauCeti.MulAction.isOpenEmbedding_orbitRelQuotientMapOfProd`).
 
 Use `open scoped TauCeti.IndependentProd` for the coordinatewise action and its topological
@@ -108,36 +108,6 @@ theorem MulAction.orbitRelQuotientProdHomeomorph_symm_mk (x : X) (y : Y) :
 section MapOfProd
 
 variable {G X Y Z : Type*} [Group G] [MulAction G X] [MulAction G Z] {f : X × Y → Z}
-
-/-- **The map of orbit spaces induced by a map equivariant in one variable.** If `f : X × Y → Z`
-satisfies `f (g • x, y) = g • f (x, y)`, this is the map `(X / G) × Y → Z / G`,
-`([x], y) ↦ [f (x, y)]`. The factor `Y` carries no action. -/
-@[to_additive AddAction.orbitRelQuotientMapOfProd /-- **The map of orbit spaces induced by a map
-equivariant in one variable.** If `f : X × Y → Z` satisfies `f (g +ᵥ x, y) = g +ᵥ f (x, y)`, this is
-the map `(X / G) × Y → Z / G`, `([x], y) ↦ [f (x, y)]`. The factor `Y` carries no action. -/]
-def MulAction.orbitRelQuotientMapOfProd (f : X × Y → Z)
-    (hfG : ∀ (g : G) x y, f (g • x, y) = g • f (x, y)) (z : MulAction.orbitRel.Quotient G X × Y) :
-    MulAction.orbitRel.Quotient G Z :=
-  MulActionHom.orbitRelQuotientMap (σ := @id G) ⟨fun x ↦ f (x, z.2), fun g x ↦ hfG g x z.2⟩ z.1
-
-/-- The induced map sends `([x], y)` to `[f (x, y)]`. -/
-@[to_additive (attr := simp) AddAction.orbitRelQuotientMapOfProd_mk /-- The induced map sends
-`([x], y)` to `[f (x, y)]`. -/]
-theorem MulAction.orbitRelQuotientMapOfProd_mk (hfG : ∀ (g : G) x y, f (g • x, y) = g • f (x, y))
-    (x : X) (y : Y) :
-    MulAction.orbitRelQuotientMapOfProd f hfG (Quotient.mk (MulAction.orbitRel G X) x, y) =
-      Quotient.mk (MulAction.orbitRel G Z) (f (x, y)) :=
-  MulActionHom.orbitRelQuotientMap_mk _ x
-
-/-- The image of the induced map consists of the orbits meeting the image of `f`. -/
-@[to_additive AddAction.range_orbitRelQuotientMapOfProd /-- The image of the induced map consists of
-the orbits meeting the image of `f`. -/]
-theorem MulAction.range_orbitRelQuotientMapOfProd
-    (hfG : ∀ (g : G) x y, f (g • x, y) = g • f (x, y)) :
-    Set.range (MulAction.orbitRelQuotientMapOfProd f hfG) =
-      Quotient.mk (MulAction.orbitRel G Z) '' Set.range f := by
-  rw [← Set.range_comp, ← (Quotient.mk_surjective.prodMap Function.surjective_id).range_comp]
-  exact congrArg Set.range (funext fun z ↦ MulAction.orbitRelQuotientMapOfProd_mk hfG z.1 z.2)
 
 /-- **An open embedding equivariant in one variable descends to an open embedding.** If
 `f : X × Y → Z` is an open embedding with `f (g • x, y) = g • f (x, y)`, and `G` acts on `Z` by
