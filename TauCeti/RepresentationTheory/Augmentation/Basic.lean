@@ -398,6 +398,19 @@ theorem constCochain_hom_apply (M : Rep.{u} k G) (m : M) (x : MonoidAlgebra k X)
     (Rep.unitNatIso_hom_app_hom_apply M m _).trans <|
       congrArg (· • m) (permutationAugmentation_apply k G X x)
 
+/-- Precomposition with a map of permutation representations that preserves the augmentation
+sends constant cochains to constant cochains. -/
+theorem constCochain_comp_pre_app {Y : Type u} [MulAction G Y]
+    (φ : Rep.ofMulAction k G X ⟶ Rep.ofMulAction k G Y)
+    (hφ : φ ≫ permutationAugmentation k G Y = permutationAugmentation k G X) (M : Rep.{u} k G) :
+    constCochain k Y M ≫ (MonoidalClosed.pre φ).app M = constCochain k X M := by
+  rw [constCochain_def, constCochain_def]
+  -- The composites below are type-correct only after unfolding `Rep.ihom` to `ihom`, so
+  -- `Category.assoc` and `NatTrans.comp_app` are applied as terms rather than rewritten.
+  refine (Category.assoc _ _ _).trans (congrArg (MonoidalClosed.unitNatIso.hom.app M ≫ ·) ?_)
+  refine (NatTrans.comp_app _ _ M).symm.trans ?_
+  rw [← MonoidalClosed.pre_map, hφ]
+
 end ConstCochain
 
 /-! ### The invariant line -/

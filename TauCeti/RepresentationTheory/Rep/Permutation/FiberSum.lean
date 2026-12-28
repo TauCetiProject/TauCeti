@@ -121,6 +121,7 @@ theorem toRepFiberSum_id :
   rfl
 
 /-- The fibre sum of `g ∘ f` is the fibre sum of `g` followed by the fibre sum of `f`. -/
+@[simp]
 theorem toRepFiberSum_comp (g : Y →[G] Z) (f : X →[G] Y) [Filter.TendstoCofinite g]
     [Filter.TendstoCofinite f] :
     (g.comp f).toRepFiberSum k = g.toRepFiberSum k ≫ f.toRepFiberSum k := by

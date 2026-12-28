@@ -300,17 +300,6 @@ section Coefficients
 variable (k : Type u) [CommRing k] {G : Type u} [Group G] {V E : Type u} [MulAction G V]
   [MulAction G E] (s t : E →[G] V) [Filter.TendstoCofinite s] [Filter.TendstoCofinite t]
 
-/-- Precomposition with the vertex map fixes the constant cochains. -/
-private theorem constCochain_comp_pre_graphTwoStepVertex (M : Rep.{u} k G) :
-    constCochain k V M ≫ (MonoidalClosed.pre (graphTwoStepVertex k s t)).app M =
-      constCochain k V M := by
-  rw [constCochain_def]
-  -- The composites below are type-correct only after unfolding `Rep.ihom` to `ihom`, so
-  -- `Category.assoc` and `NatTrans.comp_app` are applied as terms rather than rewritten.
-  refine (Category.assoc _ _ _).trans (congrArg (MonoidalClosed.unitNatIso.hom.app M ≫ ·) ?_)
-  refine (NatTrans.comp_app _ _ M).symm.trans ?_
-  rw [← MonoidalClosed.pre_map, graphTwoStepVertex_comp_permutationAugmentation]
-
 /-- Precomposition turns the chain map property around. -/
 private theorem pre_graphTwoStepVertex_comp_pre_graphBoundary (hst : ∀ e e', s e ≠ t e')
     (M : Rep.{u} k G) :
@@ -330,7 +319,8 @@ def graphTwoStepCoefficientMap (hst : ∀ e e', s e ≠ t e') (M : Rep.{u} k G) 
   τ₁ := 𝟙 M
   τ₂ := (MonoidalClosed.pre (graphTwoStepVertex k s t)).app M
   τ₃ := (MonoidalClosed.pre (graphTwoStepEdge k s t)).app M
-  comm₁₂ := (Category.id_comp _).trans (constCochain_comp_pre_graphTwoStepVertex k s t M).symm
+  comm₁₂ := (Category.id_comp _).trans
+    (constCochain_comp_pre_app k V _ (graphTwoStepVertex_comp_permutationAugmentation k s t) M).symm
   comm₂₃ := pre_graphTwoStepVertex_comp_pre_graphBoundary k s t hst M
 
 @[simp]
