@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import TauCeti.Algebra.Module.ZLattice.Basic
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
+import TauCeti.Algebra.Module.ZLattice.Coordinates
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
@@ -26,10 +27,17 @@ These are the fixed coordinate changes by which trivializations of a family of t
 two integral bases of its period lattice differ. The torus maps are induced by real-linear maps of
 the covering vector spaces, not complex-linear ones.
 
+The same construction applies to full lattices `L ⊆ E` and `L' ⊆ E'` in two finite-dimensional real
+spaces: bases of `L` and `L'` indexed by equivalent types determine the real linear equivalence
+`E ≃ E'` matching them, which carries `L` onto `L'` and so descends to a diffeomorphism of the tori
+`E / L ≃ E' / L'` (`Submodule.orbitRelQuotientDiffeomorphOfBasis`).
+
 ## Main definitions
 
 * `Module.Basis.realCoordChange`: the real coordinate change `ℝ^ι ≃ₗ[ℝ] ℝ^κ` from `b` to `c`.
 * `Module.Basis.torusCoordChange`: the induced `C^n` diffeomorphism of standard tori.
+* `Submodule.orbitRelQuotientDiffeomorphOfBasis`: the `C^n` diffeomorphism `E / L ≃ E' / L'` of
+  tori induced by bases of two full lattices.
 
 ## Main results
 
@@ -43,6 +51,8 @@ the covering vector spaces, not complex-linear ones.
 * `Module.Basis.map_realCoordChange_span_basisFun`: the coordinate change carries `ℤ^ι` onto `ℤ^κ`.
 * `Module.Basis.torusCoordChange_mk`, `Module.Basis.coe_torusCoordChange`: the diffeomorphism of
   standard tori on representatives, and as an additive equivalence.
+* `Submodule.orbitRelQuotientDiffeomorphOfBasis_mk`: the diffeomorphism of tori induced by lattice
+  bases on representatives.
 
 ## References
 
@@ -215,3 +225,46 @@ theorem torusCoordChange_symm (b : Basis ι ℤ Λ) (c : Basis κ ℤ Λ) :
   simp
 
 end Module.Basis
+
+/-! ### Diffeomorphisms of tori from bases of full lattices -/
+
+namespace Submodule
+
+open Module
+
+variable {E E' ι ι' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L]
+  (L' : Submodule ℤ E') [DiscreteTopology L'] [IsZLattice ℝ L'] {n : ℕ∞ω}
+
+/-- **Diffeomorphisms of tori from lattice bases.** Let `b` and `b'` be bases of full lattices
+`L ⊆ E` and `L' ⊆ E'`, indexed by types related by `e : ι ≃ ι'`. The real linear equivalence
+`E ≃ E'` sending `b i` to `b' (e i)` carries `L` onto `L'`
+(`Submodule.map_equiv_ofZLatticeBasis`), and induces this `C^n` diffeomorphism of the tori
+`E / L ≃ E' / L'` (`Submodule.orbitRelQuotientDiffeomorphOfBasis_mk`). -/
+noncomputable def orbitRelQuotientDiffeomorphOfBasis (b : Basis ι ℤ L) (b' : Basis ι' ℤ L')
+    (e : ι ≃ ι') :
+    Diffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E') (AddAction.orbitRel.Quotient L E)
+      (AddAction.orbitRel.Quotient L' E') n :=
+  let A := (b.ofZLatticeBasis ℝ L).equiv (b'.ofZLatticeBasis ℝ L') e
+  L.orbitRelQuotientDiffeomorph L' (A.restrictScalars ℤ) (L.map_equiv_ofZLatticeBasis L' b b' e)
+    -- Restricting scalars to `ℤ` does not change the underlying maps.
+    A.toContinuousLinearEquiv.contDiff A.symm.toContinuousLinearEquiv.contDiff
+
+/-- The diffeomorphism of tori induced by lattice bases sends the class of `z` to the class of the
+image of `z` under the linear equivalence matching the bases. -/
+@[simp]
+theorem orbitRelQuotientDiffeomorphOfBasis_mk (b : Basis ι ℤ L) (b' : Basis ι' ℤ L') (e : ι ≃ ι')
+    (z : E) :
+    L.orbitRelQuotientDiffeomorphOfBasis L' b b' e (n := n)
+        (_root_.Quotient.mk (AddAction.orbitRel L E) z) =
+      _root_.Quotient.mk (AddAction.orbitRel L' E')
+        ((b.ofZLatticeBasis ℝ L).equiv (b'.ofZLatticeBasis ℝ L') e z) := by
+  -- By definition, the diffeomorphism is the one induced by the linear equivalence `A`.
+  let A := (b.ofZLatticeBasis ℝ L).equiv (b'.ofZLatticeBasis ℝ L') e
+  have h := L.coe_orbitRelQuotientDiffeomorph (n := n) L' (A.restrictScalars ℤ)
+    (L.map_equiv_ofZLatticeBasis L' b b' e) A.toContinuousLinearEquiv.contDiff
+    A.symm.toContinuousLinearEquiv.contDiff
+  exact (congrFun h _).trans (L.orbitRelQuotientCongr_mk L' _ _ z)
+
+end Submodule

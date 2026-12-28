@@ -185,7 +185,8 @@ theorem exists_smulInvariantMeasure_ae_mem_orbit_of_le_normalizer
     Subgroup.normal_subgroupOf_of_le_normalizer (hKH.trans hn)
   have hc' : IsClosed (N.subgroupOf K : Set K) := Subgroup.isClosed_subgroupOf N K
   have : SMulInvariantMeasure (N.subgroupOf K) X μ := by
-    exact .of_measurePreserving fun n ↦
+    refine .of_measurePreserving fun n ↦ ?_
+    simpa only [Subgroup.smul_def, Subgroup.subgroupOfEquivOfLe_apply_coe] using
       measurePreserving_smul (Subgroup.subgroupOfEquivOfLe hNK n) μ
   have : LocallyCompactSpace (N.subgroupOf K) := hc'.locallyCompactSpace
   exact smulInvariantMeasure_of_dense_sup_stabilizer hfull
