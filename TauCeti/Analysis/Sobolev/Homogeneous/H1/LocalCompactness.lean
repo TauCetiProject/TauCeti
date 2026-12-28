@@ -118,7 +118,7 @@ theorem exists_subseq_tendsto_toWeakSpace_and_eLpNorm_restrict_and_ae
     (fun _ ↦ Lp.aestronglyMeasurable _) (Lp.aestronglyMeasurable _) (fun K hK ↦ by
       let _ : IsFiniteMeasure (volume.restrict K) :=
         isFiniteMeasure_restrict.mpr hK.measure_lt_top.ne
-      refine (MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm one_le_two
+      refine (MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le one_le_two
         (hlocal hK.isBounded)).congr fun n ↦ ?_
       exact eLpNorm_one_eq_lintegral_eNorm
         (((Lp.aestronglyMeasurable _).sub (Lp.aestronglyMeasurable _)).restrict))
