@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Basic
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Reductive
@@ -33,6 +34,8 @@ of `k[T, T⁻¹]`. A nonzero weight would give a function that restricts to a no
   a central cocharacter of a semisimple group has no nonzero weights.
 * the same conclusion when the dynamic parabolic is the whole group:
   `semisimpleCommHopfAlgProperty.cocharacterWeightSpace_eq_bot_of_parabolicDefiningHopfIdeal_eq_bot`.
+* `semisimpleCommHopfAlgProperty.eq_trivialCocharacter_of_parabolicDefiningHopfIdeal_eq_bot`: such a
+  cocharacter is trivial.
 
 ## References
 
@@ -94,5 +97,13 @@ theorem cocharacterWeightSpace_eq_bot_of_parabolicDefiningHopfIdeal_eq_bot
     [Comodule k H M] {n : ℤ} (hn : n ≠ 0) : l.cocharacterWeightSpace M n = ⊥ :=
   hH.cocharacterWeightSpace_eq_bot_of_leviDefiningHopfIdeal_eq_bot
     ((hH.reductive.leviDefiningHopfIdeal_eq_bot_iff l).mpr hl) M hn
+
+/-- **A cocharacter of a semisimple group whose dynamic parabolic is the whole group is
+trivial.** -/
+theorem eq_trivialCocharacter_of_parabolicDefiningHopfIdeal_eq_bot
+    (hH : semisimpleCommHopfAlgProperty k H) {l : H →ₐc[k] LaurentPolynomial k}
+    (hl : parabolicDefiningHopfIdeal l = ⊥) : l = trivialCocharacter k H :=
+  eq_trivialCocharacter_of_forall_cocharacterWeightSpace_eq_bot fun M _ hn ↦
+    hH.cocharacterWeightSpace_eq_bot_of_parabolicDefiningHopfIdeal_eq_bot hl M hn
 
 end TauCeti.semisimpleCommHopfAlgProperty
