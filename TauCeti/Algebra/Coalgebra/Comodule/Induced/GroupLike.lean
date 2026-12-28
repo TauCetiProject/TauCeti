@@ -387,9 +387,16 @@ noncomputable def inducedFunctorObjGroupLikeIso :
   letI := groupLike (R := R) (C := D) (M := R) χ
   { hom := inducedGroupLikeHom f χ
     inv := inducedGroupLikeInv f χ
-    hom_inv_id := Hom.comp_inverse (inducedGroupLikeInv f χ) (inducedGroupLikeInv_bijective f χ)
-    inv_hom_id :=
-      Hom.inverse_comp_self (inducedGroupLikeInv f χ) (inducedGroupLikeInv_bijective f χ) }
+    hom_inv_id := by
+      apply ComoduleCat.hom_ext
+      intro t
+      rw [ComoduleCat.comp_apply, ComoduleCat.id_apply]
+      exact inducedGroupLikeInv_inducedGroupLikeHom f χ t
+    inv_hom_id := by
+      apply ComoduleCat.hom_ext
+      intro c
+      rw [ComoduleCat.comp_apply, ComoduleCat.id_apply]
+      exact inducedGroupLikeHom_inducedGroupLikeInv f χ c }
 
 /-- The isomorphism `inducedFunctorObjGroupLikeIso` is the morphism `inducedGroupLikeHom`. -/
 @[simp]
