@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Divisibility
 import TauCeti.LinearAlgebra.Matrix.Polynomial.MonicDivisor
+import TauCeti.LinearAlgebra.Matrix.Polynomial.RightDivision
 
 /-!
 # Commuting squares of right-factor gauge shifts
@@ -105,12 +106,10 @@ private theorem exists_eq_charmatrix_mul_and_charmatrix_mul_charmatrix_eq
     rw [map_mul, matPolyEquiv_charmatrix, matPolyEquiv_charmatrix]
     exact (monic_X_sub_C S).mul (monic_X_sub_C T)
   have hdeg : (matPolyEquiv (charmatrix Bⱼ' * charmatrix Bᵢ)).natDegree =
-      (matPolyEquiv (charmatrix Bᵢ' * charmatrix Bⱼ)).natDegree := by
-    rcases subsingleton_or_nontrivial (Matrix n n R) with _ | _
-    · rw [Subsingleton.elim (matPolyEquiv (charmatrix Bⱼ' * charmatrix Bᵢ))
-        (matPolyEquiv (charmatrix Bᵢ' * charmatrix Bⱼ))]
-    · simp only [map_mul, matPolyEquiv_charmatrix, (monic_X_sub_C _).natDegree_mul
-        (monic_X_sub_C _), natDegree_X_sub_C]
+      (matPolyEquiv (charmatrix Bᵢ' * charmatrix Bⱼ)).natDegree :=
+    (natDegree_matPolyEquiv_charmatrix_mul_eq _ Bⱼ' Bⱼ).trans
+      ((natDegree_matPolyEquiv_charmatrix_mul_eq _ Bᵢ Bⱼ).trans
+        (natDegree_matPolyEquiv_charmatrix_mul_eq _ Bᵢ' Bⱼ).symm)
   obtain ⟨hsq, rfl⟩ := eq_and_eq_of_mul_eq_mul_of_isCoprime hA (hmonic _ _) (hmonic _ _) hdeg hcop
   exact ⟨Wᵢ, hNⱼ, hNᵢ, hsq⟩
 
