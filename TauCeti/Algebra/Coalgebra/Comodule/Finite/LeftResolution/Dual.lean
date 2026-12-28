@@ -80,7 +80,7 @@ projective comodule `V` over `C` has a left resolution whose terms are finite di
 of the dual of the regular comodule. If `C` is the ring of functions on `Q`, this is the regular
 representation `R[Q]`. The order of `Q` need not be invertible in `R`, and the resolution may be
 infinite. -/
-theorem exists_isLeftResolution_biproduct_dual_self {C : Type w} [CommRing C] [HopfAlgebra R C]
+theorem exists_isLeftResolution_biproduct_dual_self {C : Type w} [CommSemiring C] [HopfAlgebra R C]
     [Module.Finite R C] [Module.Projective R C] (V : FGComoduleCat.{u, w, max u w} R C)
     (hV : isProjective R C V) :
     ∃ (K : ChainComplex (FGComoduleCat.{u, w, max u w} R C) ℕ) (ε : K.X 0 ⟶ V),
