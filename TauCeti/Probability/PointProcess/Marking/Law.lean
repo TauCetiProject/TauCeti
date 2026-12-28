@@ -161,14 +161,6 @@ theorem IsMarking.setLIntegral_expNeg_eq (hM : IsMarking P N M K) {C : Set (Meas
       ∫⁻ ω in N ⁻¹' C, (ENNReal.expNeg (∫⁻ x, markExponent K g x ∂N ω) : ℝ≥0∞) ∂P :=
   hM.2.2 C hC g hg
 
-/-- A set integral over `{N ∈ C}` is the integral of a function of the pair `(N, M)`. -/
-private theorem setLIntegral_preimage_eq_lintegral_indicator (hN : Measurable N)
-    {C : Set (Measure X)} (hC : MeasurableSet C) (F : Measure X × Measure (X × Y) → ℝ≥0∞) :
-    ∫⁻ ω in N ⁻¹' C, F (N ω, M ω) ∂P = ∫⁻ ω, (C ×ˢ univ).indicator F (N ω, M ω) ∂P := by
-  rw [← lintegral_indicator (hN hC)]
-  refine lintegral_congr fun ω ↦ ?_
-  by_cases hω : N ω ∈ C <;> simp [hω]
-
 /-- **Being a marking is a property of the joint law** of `N` and `M`: it passes to random
 measures `N'`, `M'` on another probability space with the same joint law. -/
 theorem IsMarking.of_identDistrib [IsSFiniteKernel K] {Ω' : Type*} [MeasurableSpace Ω']
@@ -179,9 +171,11 @@ theorem IsMarking.of_identDistrib [IsSFiniteKernel K] {Ω' : Type*} [MeasurableS
   refine ⟨hN', hM', fun C hC g hg ↦ ?_⟩
   have key (F : Measure X × Measure (X × Y) → ℝ≥0∞) (hF : Measurable F) :
       ∫⁻ ω in N' ⁻¹' C, F (N' ω, M' ω) ∂P' = ∫⁻ ω in N ⁻¹' C, F (N ω, M ω) ∂P := by
-    rw [setLIntegral_preimage_eq_lintegral_indicator hN' hC,
-      setLIntegral_preimage_eq_lintegral_indicator hM.measurable_left hC]
-    exact (h.comp (hF.indicator (hC.prod .univ))).lintegral_eq.symm
+    have h₁ := setLIntegral_map (μ := P') (hC.prod .univ) hF (hN'.prodMk hM')
+    have h₂ := setLIntegral_map (μ := P) (hC.prod .univ) hF
+      (hM.measurable_left.prodMk hM.measurable_right)
+    simp only [mk_preimage_prod, preimage_univ, inter_univ] at h₁ h₂
+    rw [← h₁, ← h₂, h.map_eq]
   calc _ = ∫⁻ ω in N ⁻¹' C, (ENNReal.expNeg (∫⁻ z, g z ∂M ω) : ℝ≥0∞) ∂P :=
         key (fun p ↦ ENNReal.expNeg (∫⁻ z, g z ∂p.2)) (by fun_prop)
     _ = _ := hM.setLIntegral_expNeg_eq hC hg
@@ -314,33 +308,42 @@ theorem IsMarking.laplaceFunctional_eq (hM : IsMarking P N M K) {g : X × Y → 
 points of `N` almost surely. If, given `e`, the random measure `M` has the law of the points of `e`
 with independent marks from `K`, then `M` is a `K`-marking of `N`. -/
 theorem isMarking_of_map_eq_compProd {ι : Type*} [Countable ι] [IsMarkovKernel K]
-    (hN : Measurable N) (hM : Measurable M) {e : Ω → ι → Option X} (he : Measurable e)
+    (hN : Measurable N) (hM : Measurable M) {e : Ω → ι → Option X} (he : AEMeasurable e P)
     (hae : ∀ᵐ ω ∂P, N ω = Measure.sum fun i ↦ (e ω i).elim 0 Measure.dirac)
     (hlaw : P.map (fun ω ↦ (e ω, M ω)) = P.map e ⊗ₘ K.optionalTupleMarking ι) :
     IsMarking P N M K := by
+  let e' := he.mk e
+  have he' : Measurable e' := he.measurable_mk
+  have hpair : (fun ω ↦ (e ω, M ω)) =ᵐ[P] fun ω ↦ (e' ω, M ω) :=
+    he.ae_eq_mk.prodMk (EventuallyEq.refl _ _)
+  rw [Measure.map_congr hpair, Measure.map_congr he.ae_eq_mk] at hlaw
+  replace hae : ∀ᵐ ω ∂P, N ω = Measure.sum fun i ↦ (e' ω i).elim 0 Measure.dirac := by
+    filter_upwards [hae, he.ae_eq_mk] with ω hω h
+    rw [h] at hω
+    exact hω
   refine ⟨hN, hM, fun C hC g hg ↦ ?_⟩
-  by_cases hs : SFinite (P.map e)
+  by_cases hs : SFinite (P.map e')
   swap
   · rw [Measure.compProd_of_not_sfinite _ _ hs,
-      Measure.map_eq_zero_iff (he.prodMk hM).aemeasurable] at hlaw
+      Measure.map_eq_zero_iff (he'.prodMk hM).aemeasurable] at hlaw
     simp [hlaw]
   set S : (ι → Option X) → Measure X := fun x ↦ Measure.sum fun i ↦ (x i).elim 0 Measure.dirac
   have hS : Measurable S := TauCeti.MeasureTheory.measurable_sum_elim_dirac
-  have hC' : N ⁻¹' C =ᵐ[P] e ⁻¹' (S ⁻¹' C) := by
+  have hC' : N ⁻¹' C =ᵐ[P] e' ⁻¹' (S ⁻¹' C) := by
     filter_upwards [hae] with ω hω
     exact iff_of_eq (congrArg (· ∈ C) hω)
-  have hR : ∀ᵐ ω ∂P.restrict (e ⁻¹' (S ⁻¹' C)),
+  have hR : ∀ᵐ ω ∂P.restrict (e' ⁻¹' (S ⁻¹' C)),
       (ENNReal.expNeg (∫⁻ x, markExponent K g x ∂N ω) : ℝ≥0∞) =
-        ENNReal.expNeg (∫⁻ x, markExponent K g x ∂S (e ω)) :=
+        ENNReal.expNeg (∫⁻ x, markExponent K g x ∂S (e' ω)) :=
     ae_restrict_of_ae (hae.mono fun ω hω ↦ by rw [hω])
   have hg' : Measurable fun μ : Measure (X × Y) ↦ (ENNReal.expNeg (∫⁻ z, g z ∂μ) : ℝ≥0∞) := by
     fun_prop
   rw [setLIntegral_congr hC', setLIntegral_congr hC', lintegral_congr_ae hR,
-    ← setLIntegral_map (g := e) (f := fun x ↦
-      (ENNReal.expNeg (∫⁻ y, markExponent K g y ∂S x) : ℝ≥0∞)) (hS hC) (by fun_prop) he]
-  have h := setLIntegral_map (μ := P) (g := fun ω ↦ (e ω, M ω))
+    ← setLIntegral_map (g := e') (f := fun x ↦
+      (ENNReal.expNeg (∫⁻ y, markExponent K g y ∂S x) : ℝ≥0∞)) (hS hC) (by fun_prop) he']
+  have h := setLIntegral_map (μ := P) (g := fun ω ↦ (e' ω, M ω))
     (f := fun z ↦ (ENNReal.expNeg (∫⁻ y, g y ∂z.2) : ℝ≥0∞)) ((hS hC).prod .univ)
-    (hg'.comp (f := Prod.snd) measurable_snd) (he.prodMk hM)
+    (hg'.comp (f := Prod.snd) measurable_snd) (he'.prodMk hM)
   rw [hlaw, Measure.setLIntegral_compProd (f := fun z ↦ (ENNReal.expNeg (∫⁻ y, g y ∂z.2) : ℝ≥0∞))
     (hg'.comp (f := Prod.snd) measurable_snd) (hS hC) .univ] at h
   simp only [mk_preimage_prod, preimage_univ, inter_univ, Measure.restrict_univ,
@@ -359,7 +362,7 @@ theorem isMarking_compProd_optionalTupleMarking {ι : Type*} [Countable ι]
   · rw [Measure.compProd_of_not_sfinite _ _ hs]
     exact ⟨hN.comp measurable_fst, measurable_snd, by simp⟩
   refine isMarking_of_map_eq_compProd (e := fun z ↦ e z.1) (hN.comp measurable_fst)
-    measurable_snd (he.comp measurable_fst)
+    measurable_snd (he.comp measurable_fst).aemeasurable
     ((Measure.quasiMeasurePreserving_fst_compProd P _).ae hae) ?_
   have h := Measure.map_prodMap_compProd_comap P (K.optionalTupleMarking ι) he
   rw [← Function.comp_def e Prod.fst, ← Measure.map_map he measurable_fst, ← Measure.fst,
@@ -409,7 +412,7 @@ theorem isMarking_sum_ite_dirac_of_map_eq_compProd [SFinite P]
   have hG : Measurable G := MeasureTheory.measurable_sum_ite_dirac
     (X := fun p : (ℕ∞ × (ℕ → X)) × (ℕ → Y) ↦ fun n ↦ (p.1.2 n, p.2 n))
     measurable_fst.fst (fun n ↦ by fun_prop)
-  refine isMarking_of_map_eq_compProd ?_ (hG.comp (hm.prodMk hY)) (he.comp hm) ?_ ?_
+  refine isMarking_of_map_eq_compProd ?_ (hG.comp (hm.prodMk hY)) (he.comp hm).aemeasurable ?_ ?_
   · exact MeasureTheory.measurable_sum_ite_dirac hm.fst
       (fun n ↦ (measurable_pi_apply n).comp hm.snd)
   · refine ae_of_all _ fun ω ↦ congrArg Measure.sum (funext fun n ↦ ?_)
@@ -524,14 +527,16 @@ theorem IsMarking.intensity_eq [IsFiniteMeasure P] [SFinite (P.intensity N)]
     rw [← Measure.laplaceFunctional_indicator_const P M hD,
       hM.laplaceFunctional_eq (measurable_const.indicator hD), Measure.laplaceFunctional_def]
   apply le_antisymm
-  · refine lintegral_le_of_lintegral_expNeg_le (T := fun n ↦ r n * s n) ha hb
+  · refine lintegral_le_of_lintegral_expNeg_le (T := fun n ↦ r n * s n)
+      ha.aemeasurable hb.aemeasurable
       (.of_forall ht₀) ht hr (.of_forall fun n ↦ by gcongr; exact ENNReal.one_sub_expNeg_le (t n))
       (.of_forall fun n ↦ ?_)
     rw [hL]
     refine lintegral_mono fun ω ↦ ENNReal.coe_le_coe.2 (ENNReal.antitone_expNeg ?_)
     rw [← lintegral_const_mul _ hk]
     exact lintegral_mono fun x ↦ (markExponent_indicator_bounds hD (ht₁ n) x).2
-  · refine lintegral_le_of_lintegral_expNeg_le (T := t) hb ha (.of_forall hs₀) hs hr
+  · refine lintegral_le_of_lintegral_expNeg_le (T := t) hb.aemeasurable ha.aemeasurable
+      (.of_forall hs₀) hs hr
       (.of_forall fun n ↦ ?_) (.of_forall fun n ↦ ?_)
     · rw [← ENNReal.mul_le_iff_le_inv (by simpa using ht₁ n) ENNReal.coe_ne_top, mul_comm]
       exact ENNReal.mul_expNeg_le_one_sub_expNeg (t n)

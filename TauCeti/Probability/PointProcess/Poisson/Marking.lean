@@ -9,7 +9,6 @@ public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import TauCeti.Probability.PointProcess.Marking.Law
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
-import Mathlib.MeasureTheory.Integral.Lebesgue.Sub
 import Mathlib.Probability.Kernel.Composition.MeasureComp
 import Mathlib.Probability.Kernel.MeasurableLIntegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.ExpNeg
@@ -78,10 +77,7 @@ theorem IsPoissonRandomMeasure.isPoissonRandomMeasure_of_isMarking [SFinite Λ]
     Measure.lintegral_compProd (by fun_prop)]
   congr 2
   refine lintegral_congr fun a ↦ ?_
-  have hle := lintegral_coe_expNeg_le_one (μ := κ a) fun b ↦ f (a, b)
-  rw [coe_expNeg_markExponent, lintegral_sub (by fun_prop) (hle.trans_lt ENNReal.one_lt_top).ne
-      (ae_of_all _ fun _ ↦ ENNReal.coe_le_one_iff.mpr (ENNReal.expNeg_le_one _)),
-    lintegral_const, measure_univ, one_mul]
+  rw [coe_expNeg_markExponent, lintegral_one_sub_coe_expNeg (by fun_prop), measure_univ]
 
 end Law
 
