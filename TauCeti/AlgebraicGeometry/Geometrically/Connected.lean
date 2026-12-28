@@ -14,6 +14,7 @@ import Mathlib.AlgebraicGeometry.ResidueField
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.Topology.Connected.CardComponents
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Basic
 import TauCeti.Topology.ConnectedComponents
 
@@ -217,10 +218,8 @@ theorem connectedSpace_of_isPullback_of_section {X S T P : Scheme.{u}} {f : X �
   have he' (y : P) (hy : q y = t₀) : y = e' t₀ := by
     have hpy : p y = e s := hs _ (by
       rw [← Scheme.Hom.comp_apply, h.w, Scheme.Hom.comp_apply, hy, ht₀])
-    have h' : IsPullback e' g p e :=
-      .of_right (by simpa [e', he] using IsPullback.of_horiz_isIso (fst := 𝟙 T) (f := g) ⟨by simp⟩)
-        (by simp [e']) h.flip
-    obtain ⟨t, rfl, -⟩ := Scheme.exists_preimage_of_isPullback h' y s hpy
+    obtain ⟨t, rfl⟩ := (Scheme.Pullback.range_section_of_isPullback h he (s' := e')
+      (h.lift_snd _ _ _) (h.lift_fst _ _ _)).ge ⟨s, hpy.symm⟩
     rw [← hy, ← Scheme.Hom.comp_apply e' q, h.lift_snd]
     simp
   have : UniversallyClosed q := MorphismProperty.of_isPullback h ‹_›

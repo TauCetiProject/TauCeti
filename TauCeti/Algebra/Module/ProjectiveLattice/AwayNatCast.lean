@@ -52,6 +52,8 @@ the transition maps of the functor of lattices of the Witt vector affine Grassma
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_mono`: inclusions are preserved.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_id`,
   `TauCeti.ProjectiveLattice.awayNatCastBaseChange_comp`: functoriality.
+* `TauCeti.ProjectiveLattice.awayNatCastBaseChange_bijective`: base change along a bijective ring
+  map is bijective.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_standard`: the standard lattice is preserved.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_GL_smul`: compatibility with `GL ι (B[1/n])`,
   in particular with the multiples `n^k Λ`
@@ -326,6 +328,23 @@ theorem awayNatCastBaseChange_comp (g : B' →+* B'')
   rw [← toSubmodule_inj]
   simp only [toSubmodule_awayNatCastBaseChange, ← coe_toSubmodule]
   exact Localization.span_compLeft_awayNatCastMap_comp_image n f g ι _
+
+/-- Base change of lattices along a bijective ring map is bijective. -/
+theorem awayNatCastBaseChange_bijective (hf : Function.Bijective f) :
+    Function.Bijective (awayNatCastBaseChange f :
+      ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B)) → _) := by
+  have : FaithfulSMul B (Localization.Away (n : B)) := by
+    refine (faithfulSMul_iff_algebraMap_injective _ _).mpr
+      (Function.Injective.of_comp (f := Localization.awayNatCastMap n f) ?_)
+    simpa only [Function.comp_def, Localization.awayNatCastMap_algebraMap] using
+      (FaithfulSMul.algebraMap_injective B' (Localization.Away (n : B'))).comp hf.1
+  let e := RingEquiv.ofBijective f hf
+  refine Function.bijective_iff_has_inverse.mpr
+    ⟨awayNatCastBaseChange (e.symm : B' →+* B), fun Λ ↦ ?_, fun Λ ↦ ?_⟩
+  · have h : (e.symm : B' →+* B).comp f = RingHom.id B := e.symm_toRingHom_comp_toRingHom
+    rw [← awayNatCastBaseChange_comp, h, awayNatCastBaseChange_id]
+  · have h : f.comp (e.symm : B' →+* B) = RingHom.id B' := e.toRingHom_comp_symm_toRingHom
+    rw [← awayNatCastBaseChange_comp, h, awayNatCastBaseChange_id]
 
 /-- The base change of the standard lattice is the standard lattice. -/
 @[simp]

@@ -66,6 +66,7 @@ generators is a module over `U_A` (`integralFormSubmodule`).
   anti-involution `reverse`; `reverse_mem_integralFormPositive_iff`,
   `reverse_mem_integralFormNegative_iff`: so are `U_A^+` and `U_A^-` under `reverse`.
 * `rescale_mem_integralForm`: `U_A` is stable under rescaling the `Eᵢ` and `Fᵢ` by units of `A`.
+* `antipodeLinearEquiv_symm_mem_integralForm`: `U_A` is stable under the inverse of the antipode.
 * `map_chevalleyInvolution_integralFormPositive`: the Chevalley involution maps `U_A^+` onto
   `U_A^-`; and `map_chevalleyInvolution_integralFormNegative`: it maps `U_A^-` onto `U_A^+`.
 * `integralFormPositiveEquivNegative`: the isomorphism `U_A^+ ≃ U_A^-` given by the Chevalley
@@ -539,6 +540,14 @@ theorem chevalleyInvolution_mem_integralForm
     exact Subalgebra.algebraMap_mem _ a
   · rw [map_add]; exact add_mem hx hy
   · rw [map_mul]; exact mul_mem hx hy
+
+/-- The inverse of the antipode maps `U_A` into itself. -/
+theorem antipodeLinearEquiv_symm_mem_integralForm
+    {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hx : x ∈ integralForm D K) :
+    (antipodeLinearEquiv D (laurentParameter K)).symm x ∈ integralForm D K := by
+  rw [antipodeLinearEquiv_symm_apply]
+  exact chevalleyInvolution_mem_integralForm
+    (antipodeLinearEquiv_mem_integralForm (chevalleyInvolution_mem_integralForm hx))
 
 variable (D K) in
 /-- The Chevalley involution of `U_A`, the restriction of the Chevalley involution of `U_v`. -/

@@ -18,6 +18,8 @@ public import Mathlib.CategoryTheory.Abelian.Images
 
 import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
 import Mathlib.Algebra.Homology.Opposite
+import Mathlib.CategoryTheory.Linear.Basic
+import Mathlib.Tactic.Module
 import TauCeti.Algebra.Homology.Opposite
 import TauCeti.CategoryTheory.Abelian.Images
 
@@ -33,7 +35,11 @@ recursion for
 powers of a complex endomorphism, that the components of an isomorphism of complexes are
 mutually inverse in each degree (`HomologicalComplex.hom_inv_id_f`,
 `HomologicalComplex.inv_hom_id_f`), more generally that a one-sided inverse of a morphism of
-complexes is one in each degree (`HomologicalComplex.f_comp_f_of_comp_eq_id`), that families of
+complexes is one in each degree (`HomologicalComplex.f_comp_f_of_comp_eq_id`), that for an
+endomorphism `T` of a complex the maps `1 + a T` commute with the differential
+(`HomologicalComplex.id_add_zsmul_f_comp_d`) and that, when `T` is an involution, `1 + (-1)^k T` and
+`1 + (-1)^l T` compose to zero for `k` and `l` of different parity
+(`HomologicalComplex.id_add_neg_one_pow_smul_f_comp_eq_zero`), that families of
 morphisms out of or into the terms of a complex absorb the transports between equal degrees
 (`HomologicalComplex.XIsoOfEq_hom_comp_family`, `HomologicalComplex.family_comp_XIsoOfEq_hom`),
 vanishing of the abelian image of a differential between
@@ -126,6 +132,11 @@ degree `c.prev i`, an isomorphism in degree `i` and a monomorphism in degree `c.
 quasi-isomorphism in degree `i` (`HomologicalComplex.quasiIsoAt_of_epi_of_isIso_of_mono`); for
 `ℤ`-indexed cochain complexes, it suffices that the morphism be an isomorphism in degrees `i - 1`,
 `i` and `i + 1` (`CochainComplex.quasiIsoAt_of_isIso_f`).
+
+Morphisms out of the homology in a degree are determined by their values on the classes
+`K.liftCycles z j _ _ ≫ K.homologyπ i` of cycles
+(`HomologicalComplex.homology_hom_ext_liftCycles`), and two cycles which differ by a boundary have
+the same class (`HomologicalComplex.liftCycles_homologyπ_eq_of_eq_add`).
 
 The native functorial cycles comparisons commute with cycle inclusions and homology projections.
 -/
@@ -225,6 +236,23 @@ lemma liftCycles_iCycles (i j : ι) [K.HasHomology i] (hj : c.next i = j) :
     K.liftCycles (K.iCycles i) j hj (by simp) = 𝟙 _ := by
   rw [← cancel_mono (K.iCycles i)]
   simp
+
+variable {K} in
+/-- The lift of a morphism to the cycles does not depend on how the next degree is written. -/
+lemma liftCycles_eq_liftCycles {i j j' : ι} [K.HasHomology i] {A : C} {z z' : A ⟶ K.X i}
+    (hz : z = z') (hj : c.next i = j) (hj' : c.next i = j') (h : z ≫ K.d i j = 0) :
+    K.liftCycles z j hj h = K.liftCycles z' j' hj' (by rwa [← hz, ← hj', hj]) := by
+  simp [← cancel_mono (K.iCycles i), hz]
+
+variable {K} in
+/-- Morphisms out of the homology in degree `i` agree if they agree on the class of every cycle. -/
+lemma homology_hom_ext_liftCycles {i j : ι} [K.HasHomology i] (hj : c.next i = j) {A : C}
+    {f g : K.homology i ⟶ A}
+    (h : ∀ (z : K.cycles i ⟶ K.X i) (hz : z ≫ K.d i j = 0),
+      K.liftCycles z j hj hz ≫ K.homologyπ i ≫ f = K.liftCycles z j hj hz ≫ K.homologyπ i ≫ g) :
+    f = g := by
+  rw [← cancel_epi (K.homologyπ i)]
+  simpa using h (K.iCycles i) (by simp)
 
 /-- The kernel of the corestricted differential `Kᵢ ⟶ Zⱼ` is the cycles in degree `i`,
 when `j` is the next degree. -/
@@ -432,6 +460,37 @@ namespace HomologicalComplex
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] {ι : Type*}
   {c : ComplexShape ι} {K : HomologicalComplex C c}
+
+/-- Cycles that differ by a boundary have the same class, whichever way the next degree is
+written. -/
+@[reassoc]
+lemma liftCycles_homologyπ_eq_of_eq_add {i j j' l : ι} [K.HasHomology i] {A : C}
+    {z z' : A ⟶ K.X i} (x : A ⟶ K.X l) (hx : z = z' + x ≫ K.d l i) (hj : c.next i = j)
+    (hj' : c.next i = j') (h : z ≫ K.d i j = 0) (h' : z' ≫ K.d i j' = 0) :
+    K.liftCycles z j hj h ≫ K.homologyπ i = K.liftCycles z' j' hj' h' ≫ K.homologyπ i := by
+  have hz : K.liftCycles z j hj h =
+      K.liftCycles z' j' hj' h' + K.liftCycles (x ≫ K.d l i) j hj (by simp) := by
+    simp [← cancel_mono (K.iCycles i), hx]
+  rw [hz, Preadditive.add_comp, K.liftCycles_homologyπ_eq_zero_of_boundary _ j hj x rfl, add_zero]
+
+/-- For an endomorphism `T` of a complex and an integer `a`, the endomorphisms `1 + a T` of its
+terms commute with the differential. -/
+@[reassoc]
+lemma id_add_zsmul_f_comp_d (T : K ⟶ K) (a : ℤ) (i j : ι) :
+    (𝟙 _ + a • T.f i) ≫ K.d i j = K.d i j ≫ (𝟙 _ + a • T.f j) := by
+  simp [Preadditive.add_comp, Preadditive.comp_add]
+
+/-- For an involution `T` of a complex and exponents `k` and `l` of different parity, `1 + (-1)^k T`
+and `1 + (-1)^l T` compose to `1 - T² = 0`. For `k` and `l` consecutive, these are consecutive
+differentials of the standard free resolution of `ℤ` over `ℤ[C₂]`, acting on the complex. -/
+@[reassoc]
+lemma id_add_neg_one_pow_smul_f_comp_eq_zero {T : K ⟶ K} (hT : T ≫ T = 𝟙 K) {k l : ℕ}
+    (h : Odd (k + l)) (i : ι) :
+    (𝟙 _ + (-1 : ℤ) ^ k • T.f i) ≫ (𝟙 _ + (-1 : ℤ) ^ l • T.f i) = 0 := by
+  have hkl : (-1 : ℤ) ^ k * (-1) ^ l = -1 := by rw [← pow_add, h.neg_one_pow]
+  simp only [Preadditive.add_comp, Preadditive.comp_add, Category.comp_id, Category.id_comp,
+    Linear.smul_comp, Linear.comp_smul, f_comp_f_of_comp_eq_id hT i]
+  match_scalars <;> rcases neg_one_pow_eq_or ℤ k with h | h <;> simp_all
 
 /-- In a complex exact in degree `j`, the map onto the cycles in degree `j` from the preceding
 degree is an epimorphism. -/
