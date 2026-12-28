@@ -13,15 +13,15 @@ public import TauCeti.RingTheory.WittVector.IntervalRing.Basic
 /-!
 # Reciprocal radii on integral Witt vectors
 
-Write R for the ramified interval norm with exponents `0 < r ≤ s` and P for the p-typical
+Write R for the ramified interval norm with positive exponents `r` and `s` and P for the p-typical
 interval norm at radii `c ^ r⁻¹` and `c ^ s⁻¹`, where `0 < c < 1` is the assigned value of p.
 For uniformizer p and residue cardinality p, assume that the power-multiplicative seminorm
 agrees with the valuation on its perfect ring of integers.
 
-On integral Witt vectors, `P(x) ^ s ≤ R(x) ≤ P(x) ^ r`. Thus the two norms detect the same
-families converging to zero along any filter. Applied to differences, this identifies the
-induced topologies on integral vectors before localization. The bounds use `P(x) ≤ 1`,
-which can fail after inverting p.
+For `r ≤ s` and integral Witt vectors, `P(x) ^ s ≤ R(x) ≤ P(x) ^ r`. In either endpoint
+order the two norms detect the same families converging to zero along any filter. Applied to
+differences, this identifies the induced topologies on integral vectors before localization.
+The bounds use `P(x) ≤ 1`, which can fail after inverting p.
 
 ## References
 
@@ -90,7 +90,7 @@ theorem norm_algebraMap_intervalRing_mapBounded_bounds
 
 open Filter Topology
 
-include hf hrs in
+include hf in
 /-- For integral Witt vectors, the ramified and p-typical interval norms tend to zero
 along the same filters at reciprocal radii. -/
 theorem tendsto_norm_algebraMap_intervalRing_mapBounded_zero_iff
@@ -98,15 +98,27 @@ theorem tendsto_norm_algebraMap_intervalRing_mapBounded_zero_iff
     Tendsto (fun a ↦ ‖algebraMap Wᵇ R (i (x a))‖) l (𝓝 0) ↔
       Tendsto (fun a ↦ ‖algebraMap (_root_.WittVector p B) P (ringEquivWittVector hq (x a))‖)
         l (𝓝 0) := by
-  have bounds (a : α) := norm_algebraMap_intervalRing_mapBounded_bounds
-    hq hv hpow hπ hB hf hc hr hs hrs hϖ hϖ' h₁ h₂ (x a)
-  constructor
-  · intro h
-    refine squeeze_zero (fun _ ↦ norm_nonneg _) ?_ (h.rpow_const_nhds_zero (inv_pos.mpr hs))
-    exact fun a ↦ (Real.le_rpow_inv_iff_of_pos (norm_nonneg _) (norm_nonneg _) hs).2
-      (bounds a).1
-  · intro h
-    exact squeeze_zero (fun _ ↦ norm_nonneg _) (fun a ↦ (bounds a).2)
-      (h.rpow_const_nhds_zero hr)
+  have transfer {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
+      (bounds : ∀ t, ‖algebraMap (_root_.WittVector p B) P (ringEquivWittVector hq (x t))‖ ^ b ≤
+        ‖algebraMap Wᵇ R (i (x t))‖ ∧ ‖algebraMap Wᵇ R (i (x t))‖ ≤
+          ‖algebraMap (_root_.WittVector p B) P (ringEquivWittVector hq (x t))‖ ^ a) :
+      Tendsto (fun t ↦ ‖algebraMap Wᵇ R (i (x t))‖) l (𝓝 0) ↔
+        Tendsto (fun t ↦ ‖algebraMap (_root_.WittVector p B) P (ringEquivWittVector hq (x t))‖)
+          l (𝓝 0) := by
+    constructor
+    · intro h
+      refine squeeze_zero (fun _ ↦ norm_nonneg _) ?_ (h.rpow_const_nhds_zero (inv_pos.mpr hb))
+      exact fun t ↦ (Real.le_rpow_inv_iff_of_pos (norm_nonneg _) (norm_nonneg _) hb).2
+        (bounds t).1
+    · intro h
+      exact squeeze_zero (fun _ ↦ norm_nonneg _) (fun t ↦ (bounds t).2)
+        (h.rpow_const_nhds_zero ha)
+  rcases le_total r s with hrs | hsr
+  · exact transfer hr hs fun t ↦ norm_algebraMap_intervalRing_mapBounded_bounds
+      hq hv hpow hπ hB hf hc hr hs hrs hϖ hϖ' h₁ h₂ (x t)
+  · refine transfer hs hr fun t ↦ ?_
+    simpa only [norm_algebraMap_intervalRing, WittVector.norm_algebraMap_intervalRing, max_comm]
+      using norm_algebraMap_intervalRing_mapBounded_bounds
+        hq hv hpow hπ hB hf hc hs hr hsr hϖ hϖ' h₂ h₁ (x t)
 
 end TauCeti.RamifiedWittVector

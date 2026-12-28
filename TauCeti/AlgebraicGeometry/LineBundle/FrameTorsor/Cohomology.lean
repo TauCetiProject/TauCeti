@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import TauCeti.AlgebraicGeometry.LineBundle.FrameTorsor.Tensor
 public import TauCeti.AlgebraicGeometry.Sites.Big.GmGrp
+public import TauCeti.AlgebraicGeometry.Sites.Fppf.Cohomology
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.SheafLift
 public import TauCeti.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
@@ -24,6 +25,10 @@ the Picard group with `H¹(𝔾_m)`. The inverse action on frames uses `φ ↦ �
 usual Picard comparison uses multiplication of local generators by `g`. Negation compensates
 for this convention. The tensor pairing of frames defines the contracted product in the lifted
 universe, which contains the objects of the site. This applies to both the fppf and fpqc sites.
+For a scheme `T` over any base, the Picard group of `T` is `H¹_fppf(T, 𝔾_m)`
+(`AlgebraicGeometry.Scheme.lineBundleClassMulEquivFppfCohomology`), so this group vanishes exactly
+when every invertible sheaf on `T` is trivial
+(`AlgebraicGeometry.Scheme.subsingleton_fppfCohomology_Gm_one_iff`).
 
 ## References
 
@@ -132,5 +137,31 @@ lemma lineBundleClassMulEquivFppfH1_mk {S : Scheme.{u}} (L : InvertibleSheaf S) 
   rw [lineBundleClassMulEquivFppfH1, MulEquiv.trans_apply, lineBundleClassMulEquivBigH1_mk, map_inv]
   -- The additive equivalence induced by `functorH` applies `H.map` to the forward sheaf map.
   rfl
+
+/-- For a scheme `T` over any base, the Picard group of `T` is `H¹_fppf(T, 𝔾_m)`. For `T` the base
+itself this is `lineBundleClassMulEquivFppfH1`. -/
+def lineBundleClassMulEquivFppfCohomology {S : Scheme.{u}} (T : Over S) :
+    LineBundleClass T.left ≃*
+      Multiplicative (fppfCohomology ((fppfSheafLift S).obj (Gm S)) T 1) :=
+  (lineBundleClassMulEquivFppfH1 T.left).trans
+    (AddEquiv.toMultiplicative (fppfCohomologyGmAddEquivH T 1).symm)
+
+/-- On the big fppf site of `T`, the class of a line bundle in `H¹_fppf(T, 𝔾_m)` is its class under
+`lineBundleClassMulEquivFppfH1`. -/
+@[simp↓]
+lemma fppfCohomologyGmAddEquivH_lineBundleClassMulEquivFppfCohomology {S : Scheme.{u}}
+    (T : Over S) (L : LineBundleClass T.left) :
+    fppfCohomologyGmAddEquivH T 1 (lineBundleClassMulEquivFppfCohomology T L).toAdd =
+      (lineBundleClassMulEquivFppfH1 T.left L).toAdd := by
+  rw [lineBundleClassMulEquivFppfCohomology, MulEquiv.trans_apply,
+    AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd, AddEquiv.apply_symm_apply]
+
+/-- For an `S`-scheme `T`, the group `H¹_fppf(T, 𝔾_m)` vanishes exactly when every invertible sheaf
+on `T` is trivial. -/
+theorem subsingleton_fppfCohomology_Gm_one_iff {S : Scheme.{u}} (T : Over S) :
+    Subsingleton (fppfCohomology ((fppfSheafLift S).obj (Gm S)) T 1) ↔
+      Subsingleton (LineBundleClass T.left) :=
+  ((lineBundleClassMulEquivFppfCohomology T).toEquiv.trans
+    Multiplicative.toAdd).subsingleton_congr.symm
 
 end AlgebraicGeometry.Scheme

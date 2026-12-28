@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Ring
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
 # Normal form and trace identity for two intertwining 2 × 2 matrices
@@ -15,7 +16,8 @@ import Mathlib.Tactic.Ring
 Let `N` and `Φ` be matrices over a commutative ring with `N ^ 2 = 0` and
 `Φ * N = q • (N * Φ)`. If the upper right entry of `N` is a unit, the basis
 `(N e₂, e₂)` puts `Φ` in upper triangular form with diagonal `(qδ, δ)`. This gives
-`q * (tr Φ)² = (1 + q)² * det Φ` without dividing by `q` or `1 + q`.
+`q * (tr Φ)² = (1 + q)² * det Φ` without dividing by `q` or `1 + q`. The same identity holds when
+any entry of `N` is a unit, since an off-diagonal entry is then a unit too.
 
 Conversely the entries of the normal form are free: the pairs `(N, Φ)` correspond, naturally in the
 ring, to the quadruples `(a, b, δ, z)` with `b` a unit, where `(a, b)` is the top row of `N` and
@@ -87,14 +89,35 @@ theorem exists_conj_eq_of_mul_eq_smul_mul_fin_two {R : Type*} [CommRing R]
   refine ⟨hP, hNP, F 1 1, F 0 1, ?_⟩
   simpa only [h10, h00] using Matrix.eta_fin_two F
 
-/-- If `N ^ 2 = 0`, `N 0 1` is a unit and `Φ * N = q • (N * Φ)`, then
+/-- If `N ^ 2 = 0`, some entry of `N` is a unit and `Φ * N = q • (N * Φ)`, then
 `q * (tr Φ)² = (1 + q)² * det Φ`. Neither `q` nor `Φ` needs to be invertible. -/
 theorem mul_trace_sq_eq_of_mul_eq_smul_mul_fin_two {R : Type*} [CommRing R]
-    {Φ N : Matrix (Fin 2) (Fin 2) R} {q : R} (hN : N ^ 2 = 0) (hu : IsUnit (N 0 1))
+    {Φ N : Matrix (Fin 2) (Fin 2) R} {q : R} {i j : Fin 2} (hN : N ^ 2 = 0) (hu : IsUnit (N i j))
     (hΦ : Φ * N = q • (N * Φ)) :
     q * Φ.trace ^ 2 = (1 + q) ^ 2 * Φ.det := by
-  obtain ⟨hP, _, δ, z, hF⟩ := exists_conj_eq_of_mul_eq_smul_mul_fin_two hN hu hΦ
-  rw [← trace_conj' hP Φ, ← det_conj' hP Φ, hF, trace_fin_two_of, det_fin_two_of]
+  -- If a diagonal entry of `N` is a unit, then so are the off-diagonal ones.
+  have h0 : N 0 1 * N 1 0 = -(N 0 0 * N 0 0) :=
+    eq_neg_of_add_eq_zero_right (by simpa [sq, Matrix.mul_apply] using congrFun₂ hN 0 0)
+  have h1 : N 0 1 * N 1 0 = -(N 1 1 * N 1 1) :=
+    eq_neg_of_add_eq_zero_left (by simpa [sq, Matrix.mul_apply, mul_comm] using congrFun₂ hN 1 1)
+  obtain ⟨l, hl⟩ : ∃ l, IsUnit (N l (l + 1)) := by
+    fin_cases i <;> fin_cases j
+    · exact ⟨0, isUnit_of_mul_isUnit_left (h0 ▸ (hu.mul hu).neg)⟩
+    · exact ⟨0, hu⟩
+    · exact ⟨1, hu⟩
+    · exact ⟨0, isUnit_of_mul_isUnit_left (h1 ▸ (hu.mul hu).neg)⟩
+  -- After a cyclic shift of the basis, the unit entry is the upper right one.
+  let e : Fin 2 ≃ Fin 2 := Equiv.addLeft l
+  obtain ⟨hP, _, δ, z, hF⟩ := exists_conj_eq_of_mul_eq_smul_mul_fin_two
+    (Φ := Φ.submatrix e e) (N := N.submatrix e e) (q := q)
+    (by rw [sq, submatrix_mul_equiv, ← sq, hN, submatrix_zero, Pi.zero_apply, Pi.zero_apply])
+    (by simpa [e] using hl)
+    (by rw [submatrix_mul_equiv, submatrix_mul_equiv, hΦ, submatrix_smul, Pi.smul_apply,
+      Pi.smul_apply])
+  have htr : Φ.trace = (Φ.submatrix e e).trace := by
+    simpa only [reindex_apply, Equiv.symm_symm] using (trace_reindex_self e.symm Φ).symm
+  rw [htr, ← det_submatrix_equiv_self e Φ, ← trace_conj' hP, ← det_conj' hP (Φ.submatrix e e), hF,
+    trace_fin_two_of, det_fin_two_of]
   ring
 
 section Coordinates

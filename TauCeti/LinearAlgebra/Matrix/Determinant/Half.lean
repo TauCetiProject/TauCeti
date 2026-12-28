@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
+public import TauCeti.LinearAlgebra.Matrix.Alternating.ModIdeal
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Data.ZMod.Basic
 import Mathlib.GroupTheory.Perm.Cycle.Type
@@ -49,6 +50,8 @@ reindexing, and for a block-diagonal matrix with an even block `A` and any block
 * `Matrix.map_halfDet`: `halfDet` commutes with ring homomorphisms.
 * `Matrix.halfDet_transpose_mul_mul`: `halfDet (Pᵀ * A * P) = det P ^ 2 * halfDet A`.
 * `Matrix.halfDet_add_sub_transpose`: `halfDet (A + (Z - Zᵀ)) = halfDet A`.
+* `Matrix.halfDet_eq_of_isAltMod_bot`: `halfDet A` depends only on the quadratic form `xᵀ A x`.
+* `Matrix.halfDet_smul`: `halfDet (c • A) = c ^ n * halfDet A` in size `n`.
 * `Matrix.halfDet_submatrix_equiv_self`: `halfDet` is invariant under reindexing.
 * `Matrix.halfDet_fromBlocks_zero₁₂_zero₂₁`:
   `halfDet (fromBlocks A 0 0 D) = det (A + Aᵀ) * halfDet D` for `A` of even size.
@@ -219,6 +222,34 @@ theorem halfDet_add_sub_transpose (A Z : Matrix ι ι R) :
     simpa [map_halfDet, Matrix.map_add, Matrix.map_sub, transpose_map] using
       congrArg (evalPair A Z) key
   · rw [halfDet_of_not_odd hι, halfDet_of_not_odd hι]
+
+/-- **`halfDet` depends only on the quadratic form** `x ↦ xᵀ N x`: two matrices whose difference is
+alternating have the same `halfDet`. -/
+theorem halfDet_eq_of_isAltMod_bot {N N' : Matrix ι ι R} (h : IsAltMod ⊥ (N - N')) :
+    N.halfDet = N'.halfDet := by
+  obtain ⟨C, Z, hC, hZ⟩ := h.exists_eq_add_sub_transpose
+  have hC' : C = 0 := ext fun i j ↦ Ideal.mem_bot.mp (hC i j)
+  rw [hC', zero_add, sub_eq_iff_eq_add'] at hZ
+  rw [hZ, halfDet_add_sub_transpose]
+
+/-- `halfDet (c • A) = c ^ n * halfDet A`, for `n` the size of `A`. -/
+theorem halfDet_smul (c : R) (A : Matrix ι ι R) :
+    (c • A).halfDet = c ^ Fintype.card ι * A.halfDet := by
+  by_cases hι : Odd (Fintype.card ι)
+  · have key : ((X (Sum.inr ((), ())) : MvPolynomial ((ι × ι) ⊕ (Unit × Unit)) ℤ) •
+        genericLeft ι Unit).halfDet =
+          X (Sum.inr ((), ())) ^ Fintype.card ι * (genericLeft ι Unit).halfDet := by
+      refine eq_of_two_mul_eq ?_
+      rw [two_mul_halfDet hι, mul_left_comm, two_mul_halfDet hι, transpose_smul, ← smul_add,
+        det_smul]
+    have hc : evalPair A (of fun _ _ : Unit ↦ c) (X (Sum.inr ((), ()))) = c := by
+      simp [evalPair]
+    have hmap : ((X (Sum.inr ((), ())) : MvPolynomial ((ι × ι) ⊕ (Unit × Unit)) ℤ) •
+        genericLeft ι Unit).map (evalPair A (of fun _ _ : Unit ↦ c)) = c • A := by
+      ext i j
+      simp [genericLeft, hc]
+    simpa [map_halfDet, hmap, hc] using congrArg (evalPair A (of fun _ _ : Unit ↦ c)) key
+  · rw [halfDet_of_not_odd hι, halfDet_of_not_odd hι, mul_zero]
 
 /-- `halfDet` is invariant under reindexing. -/
 @[simp]

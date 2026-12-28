@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 public import TauCeti.Analysis.Distribution.SchwartzSpace.WeightedPlancherel
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
@@ -57,6 +60,10 @@ of a Mihlin symbol have kernels satisfying Hörmander's condition uniformly in t
   condition for one band-limited piece, the better of the smoothness and tail bounds.
 * `SchwartzMap.exists_setIntegral_norm_fourierInv_sum_sub_sub_le`: Hörmander's condition for
   dyadic sums.
+* `SchwartzMap.exists_norm_toLp_fourier_smulLeftCLM_lowPassSchwartz_le`: if `f` is flat to a high
+  enough order at the origin, the Fourier transform of its truncation `φ (ε⁻¹ ·) • f`, `ε ≤ 1`, by
+  the low-pass symbol `ContDiffBump.lowPassSchwartz` has `L¹` norm `O(ε ^ m)`, with a constant that
+  is a multiple of one Schwartz seminorm of `f`; this is the `L¹` bound applied to the truncation.
 
 ## References
 
@@ -396,5 +403,66 @@ theorem exists_setIntegral_norm_fourierInv_sum_sub_sub_le {ι : Type*} [Fintype 
     _ = D * (2 + (1 - (2 : ℝ) ^ (-δ))⁻¹) * A := by ring
 
 end Hilbert
+
+section FourierTruncation
+
+open FourierTransform MeasureTheory Module LineDeriv
+
+variable {E G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup G] [InnerProductSpace ℂ G]
+
+/-- **Fourier transforms of truncations of flat functions.** Let `φ` be a bump function supported in
+the closed unit ball. For every `m` there are `N` and `C` such that, if `h` is flat to order `N` at
+the origin, its truncation `φ (ε⁻¹ ·) h` to the ball of radius `ε ≤ 1` has a Fourier transform of
+`L¹` norm at most `C ε ^ m` times a seminorm of `h`. -/
+theorem exists_norm_toLp_fourier_smulLeftCLM_lowPassSchwartz_le (φ : ContDiffBump (0 : E))
+    (hφ : φ.rOut ≤ 1) (m : ℕ) :
+    ∃ N : ℕ, ∃ C : ℝ, 0 ≤ C ∧ ∀ h : 𝓢(E, G), (∀ i ≤ N, iteratedFDeriv ℝ i h 0 = 0) →
+      ∀ (ε : ℝ) (hε : 0 < ε), ε ≤ 1 →
+        ‖(𝓕 (smulLeftCLM G (φ.lowPassSchwartz hε.ne') h)).toLp 1 volume‖ ≤
+          C * SchwartzMap.seminorm ℝ 0 (N + 1) h * ε ^ m := by
+  set N := finrank ℝ E + m + 1
+  set b := stdOrthonormalBasis ℝ E
+  obtain ⟨C₁, hC₁, hker⟩ := exists_integral_norm_fourierInv_le_of_support_subset
+    (H := G) b (N := N) (by omega)
+  have hsupp : tsupport φ ⊆ closedBall 0 1 :=
+    φ.tsupport_eq.subset.trans (closedBall_subset_closedBall hφ)
+  obtain ⟨C₂, hC₂, hcut⟩ := TauCeti.exists_norm_iteratedFDeriv_smul_le_mul (F := G) (r := N)
+    φ.contDiff hsupp
+  refine ⟨N, C₁ * C₂, by positivity, fun h hh ε hε hε1 ↦ ?_⟩
+  set M := SchwartzMap.seminorm ℝ 0 (N + 1) h
+  have hM : 0 ≤ M := apply_nonneg _ _
+  set σ := smulLeftCLM G (φ.lowPassSchwartz hε.ne') h
+  have hσ : ⇑σ = fun ξ ↦ φ (ε⁻¹ • (ξ - 0)) • h ξ := by
+    ext ξ
+    simp [σ, smulLeftCLM_apply_apply
+      (φ.lowPassSchwartz hε.ne').hasTemperateGrowth]
+  have hσs : Function.support σ ⊆ closedBall 0 ε := by
+    rw [hσ]
+    refine (Function.support_smul_subset_left (fun ξ ↦ φ (ε⁻¹ • (ξ - 0))) h).trans
+      ((subset_tsupport _).trans ?_)
+    simpa only [mul_one] using TauCeti.tsupport_comp_inv_smul_sub_subset_closedBall hsupp hε 0
+  -- The rescaled derivatives of the truncation are `O(ε ^ (N + 1))`.
+  have hder (i : ℕ) (hi : i ≤ N) (ξ : E) :
+      ‖iteratedFDeriv ℝ i σ ξ‖ ≤ C₂ * M * ε ^ (N + 1) / ε ^ i := by
+    rw [hσ, mul_div_assoc, div_eq_mul_inv, ← pow_sub₀ _ hε.ne' (by omega)]
+    exact hcut (h.smooth _) hh (fun z _ ↦ h.norm_iteratedFDeriv_le_seminorm ℝ (N + 1) z) ε hε hε1
+      i hi ξ
+  have hint : ∫ x, ‖𝓕 σ x‖ = ∫ x, ‖𝓕⁻ σ x‖ := by
+    simp_rw [fourierInv_apply_eq_fourier_neg]
+    exact (integral_neg_eq_self (fun x ↦ ‖𝓕 σ x‖) volume).symm
+  rw [norm_toLp_one, hint]
+  calc ∫ x, ‖𝓕⁻ σ x‖ ≤ C₁ * (C₂ * M * ε ^ (N + 1)) := by
+        refine hker σ hε hσs (fun ξ ↦ by simpa using hder 0 (Nat.zero_le _) ξ) fun j ξ ↦ ?_
+        rw [← iteratedLineDerivOp_const_eq_iter_lineDerivOp,
+          iteratedLineDerivOp_eq_iteratedFDeriv]
+        refine ((iteratedFDeriv ℝ N σ ξ).le_opNorm _).trans ?_
+        simpa using hder N le_rfl ξ
+    _ ≤ C₁ * (C₂ * M * ε ^ m) :=
+        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
+          (pow_le_pow_of_le_one hε.le hε1 (by omega)) (mul_nonneg hC₂ hM)) hC₁
+    _ = C₁ * C₂ * M * ε ^ m := by ring
+
+end FourierTruncation
 
 end SchwartzMap

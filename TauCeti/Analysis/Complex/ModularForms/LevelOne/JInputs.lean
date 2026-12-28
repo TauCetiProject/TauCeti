@@ -70,6 +70,8 @@ of which vanishes because `Δ = (E₄³ - E₆²) / 1728` has no zeros.
   `TauCeti.ModularForm.exists_laurentQExpansion_j_coeff_eq_intCast`,
   `TauCeti.ModularForm.laurentQExpansion_j_mem_map_rangeS`: these coefficients are
   integers, so the Laurent `q`-expansion of `j` lifts along any ring homomorphism to `ℂ`.
+* `TauCeti.ModularForm.mapRingHom_laurentQExpansion_j`: every complex ring endomorphism fixes the
+  Laurent `q`-expansion of `j`, at every positive integer period.
 * `TauCeti.ModularForm.j_J_smul`: `j (-conj τ) = conj (j τ)`, from the integrality of these
   coefficients; hence `j τ` is real whenever `2 * τ.re` is an integer
   (`TauCeti.ModularForm.im_j_eq_zero_of_two_mul_re_eq_intCast`).
@@ -108,6 +110,11 @@ theorem j_apply (z : ℍ) : j z = E₄ z ^ 3 / discriminant z := by rfl
 /-- The modular invariant is holomorphic on the upper half-plane. -/
 theorem j_mdifferentiable : MDiff j := by
   exact (ModularForm.holo' E₄).pow 3 |>.div (CuspForm.discriminant.holo') discriminant_ne_zero
+
+/-- The modular invariant, read in the coordinate of `ℂ`, is analytic at every point of the upper
+half-plane. -/
+theorem analyticAt_j_comp_ofComplex (z : ℍ) : AnalyticAt ℂ (j ∘ ofComplex) z :=
+  UpperHalfPlane.analyticAt_comp_ofComplex j_mdifferentiable z.im_pos
 
 -- Not `@[simp]`: `ModularGroup.sl_moeb` simplifies its left side, so it fails `simpNF`.
 /-- The weight factors cancel, so `j` is invariant under the action of `SL₂(ℤ)` on the upper
@@ -569,6 +576,21 @@ theorem laurentQExpansion_j_mem_map_rangeS {R : Type*} [NonAssocRing R] (f : R �
   HahnSeries.mem_map_rangeS.mpr fun n ↦ by
     obtain ⟨m, hm⟩ := exists_laurentQExpansion_j_coeff_eq_intCast n
     exact ⟨m, (map_intCast f m).trans hm.symm⟩
+
+/-- The Laurent expansion of `j` at `∞`, at every positive integer period `N`, is fixed by every
+ring endomorphism of `ℂ`: its coefficients are integers. -/
+@[simp]
+theorem mapRingHom_laurentQExpansion_j (φ : ℂ →+* ℂ) (N : ℕ+) :
+    HahnSeries.mapRingHom φ (UpperHalfPlane.laurentQExpansion (N : ℕ) j) =
+      UpperHalfPlane.laurentQExpansion (N : ℕ) j := by
+  have h := UpperHalfPlane.laurentQExpansion_pnat_mul (mod_cast periodic_j_comp_ofComplex)
+    meromorphicAt_cuspFunction_j N
+  rw [mul_one] at h
+  rw [h, LaurentSeries.mapRingHom_expand]
+  congr 1
+  ext n
+  obtain ⟨m, hm⟩ := exists_laurentQExpansion_j_coeff_eq_intCast n
+  simp [hm]
 
 /-- **`j` commutes with complex conjugation**: `j (-conj τ) = conj (j τ)`, where
 `J • τ = -conj τ` is the reflection in the imaginary axis. The `q`-parameter of `-conj τ` is the

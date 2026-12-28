@@ -41,6 +41,8 @@ be `1` and `0`: they are both `1/2` for some `g`.
 
 * `TauCeti.IsDecentPoint`: decent points, with their period and cocharacter.
 * `TauCeti.isDecentPoint_iff_pow_eq`: the semilinear power equation.
+* `TauCeti.isDecentPoint_of_twistedNorm_eq_pointsHom`: the criterion for a cocharacter `l` of `G`
+  over `E`.
 * `TauCeti.isDecentPoint_pointsHom`: for a cocharacter `l` of `G` over `E`, the point `l(π)` is
   decent of period `1`. In particular `π ^ m` is a decent point of the multiplicative group
   (`TauCeti.isDecentPoint_pointsMulEquiv_symm_zpow`).
@@ -113,13 +115,19 @@ structure IsDecentPoint (σ : L ≃ₐ[E] L) (π : Lˣ) (b : WithConv (H →ₐ[
 variable {σ : L ≃ₐ[E] L} {π : Lˣ} {b : WithConv (H →ₐ[E] L)} {r : ℕ}
 variable {l : L ⊗[E] H →ₐc[L] LaurentPolynomial L}
 
+/-- Let `l` be a cocharacter defined over `E`. If the product `b σ(b) ⋯ σ^(r-1)(b)` is `l(π)`, then
+`b` is decent of period `r`, with cocharacter `l`. -/
+theorem isDecentPoint_of_twistedNorm_eq_pointsHom {l : H →ₐc[E] LaurentPolynomial E} (hr : 0 < r)
+    (h : (AlgHom.mapValue (σ : L →ₐ[E] L)).twistedNorm r b = pointsHom L l π) :
+    IsDecentPoint σ π b r (l.baseChangeCocharacter L) where
+  pos := hr
+  scalarConjCocharacter_pow_eq := l.scalarConjCocharacter_baseChangeCocharacter _
+  twistedNorm_eq := by rw [h, baseChangePointsMulEquiv_pointsHom]
+
 /-- For a cocharacter `l` defined over `E`, the point `l(π)` is decent of period `1`. -/
 theorem isDecentPoint_pointsHom (σ : L ≃ₐ[E] L) (π : Lˣ) (l : H →ₐc[E] LaurentPolynomial E) :
-    IsDecentPoint σ π (pointsHom L l π) 1 (l.baseChangeCocharacter L) where
-  pos := one_pos
-  scalarConjCocharacter_pow_eq := l.scalarConjCocharacter_baseChangeCocharacter _
-  twistedNorm_eq := by
-    simp [baseChangePointsMulEquiv_pointsHom, -AlgHom.mapValue_apply]
+    IsDecentPoint σ π (pointsHom L l π) 1 (l.baseChangeCocharacter L) :=
+  isDecentPoint_of_twistedNorm_eq_pointsHom one_pos (by simp [-AlgHom.mapValue_apply])
 
 /-- The point `π ^ m` of the multiplicative group is decent of period `1`, with cocharacter
 `T ↦ T ^ m`. -/
