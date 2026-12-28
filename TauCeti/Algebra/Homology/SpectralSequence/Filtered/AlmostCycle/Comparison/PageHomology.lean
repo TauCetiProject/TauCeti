@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.AlmostCycle.Comparison
-public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.PageHomology
+public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Page.Homology
 
 /-!
 # The next page of the spectral sequence of a filtration by submodules, on almost cycles
@@ -27,6 +27,8 @@ cycle to the class of `x` on page `r + 1`.
 * `CochainComplex.SubmoduleFiltration.liftCycles_homologyπ_spectralSequence_iso_hom`: the
   identification of the cohomology of page `r` with page `r + 1` sends the cohomology class of this
   cycle to the class of the almost cycle on page `r + 1`.
+* `CochainComplex.SubmoduleFiltration.liftCycles_homologyπ_spectralSequence_iso_hom_apply`: the
+  same statement, elementwise.
 
 ## References
 
@@ -116,9 +118,10 @@ private lemma cokernelMapOfLE_comp_cokernelExtendIso_hom :
           ComplexShape.embeddingUpNat := by
   convert 𝓕.cokernel_map_comp_cokernelExtendIso_hom (show -(s + (r + 1)) ≤ -(s + r) by omega)
     (show -(s + (r + 1)) ≤ -s by omega) (show -(s + r) ≤ -s by omega) le_rfl
-    (by rw [← Functor.map_comp, ← Functor.map_comp]; rfl) using 3
+    (by rw [Functor.map_eIntHomOfLE_comp, Functor.map_eIntHomOfLE_comp]) using 3
   rw [show TauCeti.eIntHomOfLE (le_refl (-s)) = 𝟙 _ from Subsingleton.elim _ _,
     CategoryTheory.Functor.map_id]
+
 /-- On page `r`, the image of `toCokernelHomology` in `Hⁿ(F^s/F^{s+r})` represents the class of the
 almost cycle. -/
 private lemma toCokernelHomology_comp_homologyMap_cokernelMapOfLE_comp_cokernelHomologyToPage :
@@ -214,6 +217,25 @@ theorem liftCycles_homologyπ_spectralSequence_iso_hom (t : ℤ) (hn : s + t = n
   rw [← toSpectralSequencePageX_comp_spectralSequencePageXIso_hom 𝓕 (by omega : 1 ≤ r + 1) s n t hn,
     ← key]
   simp only [Category.assoc, Iso.hom_inv_id_assoc]
+
+/-- Elementwise form of
+`CochainComplex.SubmoduleFiltration.liftCycles_homologyπ_spectralSequence_iso_hom`: the
+identification of the cohomology of page `r` with page `r + 1` sends the cohomology class of the
+class on page `r` of an almost cycle `x ∈ Z_{r+1}^{s,n}` to the class of `x` on page `r + 1`. -/
+theorem liftCycles_homologyπ_spectralSequence_iso_hom_apply (t : ℤ) (hn : s + t = n)
+    (x : 𝓕.almostCycles (r + 1) s n) :
+    (𝓕.spectralSequencePageXIso (r := r + 1) (by omega) s n t hn).hom.hom
+        (((𝓕.spectralSequence.page r).liftCycles
+            (ModuleCat.ofHom (Submodule.mkQ _ ∘ₗ
+                Submodule.inclusion (𝓕.almostCycles_succ_le r s n)) ≫
+              (𝓕.spectralSequencePageXIso hr s n t hn).inv) _ rfl
+            (𝓕.ofHom_mkQ_comp_inclusion_spectralSequencePageXIso_inv_d hr s n t hn _) ≫
+          (𝓕.spectralSequence.page r).homologyπ (s, t) ≫
+          (𝓕.spectralSequence.iso r (r + 1) (s, t) rfl hr).hom).hom x) =
+      Submodule.Quotient.mk x := by
+  simpa only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
+    Submodule.mkQ_apply] using
+    congr(($(𝓕.liftCycles_homologyπ_spectralSequence_iso_hom hr s n t hn _ rfl)).hom x)
 
 end SubmoduleFiltration
 

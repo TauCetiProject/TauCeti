@@ -488,7 +488,7 @@ theorem toQuotientHomology_inclusion {r' : ℤ} {n : ℕ}
     quotientHomologyClass_apply, quotientHomologyClass_apply]
   congr 2
   rw [toQuotientX_apply, toQuotientX_apply]
-  rfl
+  exact congrArg _ (Subtype.ext (Submodule.coe_inclusion h x))
 
 /-- **The connecting map on almost cycles.** For `a ≤ b ≤ c`, the connecting map
 `Hⁿ(F^a/F^b) → Hⁿ⁺¹(F^b/F^c)` of the short exact sequence `F^b/F^c ⟶ F^a/F^c ⟶ F^a/F^b` sends the
