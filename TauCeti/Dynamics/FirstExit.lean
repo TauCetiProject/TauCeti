@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Logic.Function.Iterate
+import Mathlib.Dynamics.FixedPoints.Basic
 import Mathlib.Order.Lattice.Nat
 import TauCeti.Dynamics.ForwardOrbit
 
@@ -36,6 +37,8 @@ The trace `Equiv.trace` of an equivalence `A ⊕ U ≃ B ⊕ U` is the analogue 
 * `Function.firstExit_eq_iterate`: `firstExit φ p a` is `φ^[n] a` for the least `n` with
   `p (φ^[n] a)`.
 * `Function.Semiconj.firstExit`: first exits are compatible with semiconjugacies.
+* `Function.firstExit_mem_iff`: the first exit of `a` lies in an invariant set if and only if `a`
+  does.
 * `Set.MapsTo.exists_iterate_mem`: a point of `A` reaches `E`.
 * `Set.LeftInvOn.firstExit`: first exit into `A` along a left inverse of `φ` undoes first exit
   from `A` into `E`.
@@ -108,6 +111,12 @@ theorem firstExit_apply (ha : ¬p a) (h : ∃ n, p (φ^[n] a)) :
     refine firstExit_eq_iterate (by rwa [← iterate_succ_apply]) fun k hk ↦ ?_
     rw [← iterate_succ_apply]
     exact hlt (k + 1) (by lia)
+
+/-- If membership in `S` is invariant under `φ`, the first exit of `a` lies in `S` if and only if
+`a` does. -/
+theorem firstExit_mem_iff {S : Set α} (h : ∀ x, φ x ∈ S ↔ x ∈ S) :
+    firstExit φ p a ∈ S ↔ a ∈ S := by
+  rw [firstExit, ← mem_preimage, (IsFixedPt.preimage_iterate (Set.ext h) _).eq]
 
 /-- A map `f` that semiconjugates `φ` to `φ'` sends first exits under `φ`, for the predicate
 `p ∘ f`, to first exits under `φ'`, for the predicate `p`. -/

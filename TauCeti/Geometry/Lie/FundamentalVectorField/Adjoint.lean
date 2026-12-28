@@ -14,7 +14,8 @@ import TauCeti.Geometry.Lie.Adjoint.Infinitesimal
 
 The infinitesimal action of the Lie algebra `𝔤` of a Lie group `G` on `𝔤` itself, induced by the
 adjoint action of `G`, is the Lie bracket: `ξ_𝔤 X = ⁅ξ, X⁆`
-(`TauCeti.Lie.AdjointModule.fundamentalLinearMap_eq_lie`).
+(`TauCeti.Lie.AdjointModule.fundamentalLinearMap_eq_lie`; `fundamentalLinearMap_of` for a bracket
+given as a bilinear map on the model space).
 
 ## References
 
@@ -59,5 +60,12 @@ theorem fundamentalLinearMap_eq_lie (ξ : GroupLieAlgebra I G) (X : AdjointModul
   rw [fundamentalLinearMap_apply, horbit, ← of_lie]
   exact (mvfderiv_of_apply (I := I) (G := G) _ 1 ξ).trans
     (congrArg of (mvfderiv_tangentAd_apply_one ξ X))
+
+/-- The infinitesimal adjoint action in the model space `E` of `G`: if `β` is the Lie bracket, read
+as a bilinear map on `E`, then `a` acts on the element `z` of the adjoint module by `β a z`. -/
+theorem fundamentalLinearMap_of {β : E →L[ℝ] E →L[ℝ] E}
+    (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆) (a z : GroupLieAlgebra I G) :
+    fundamentalLinearMap I G (AdjointModule I G) a (of z) = of (I := I) (G := G) (β a z) := by
+  rw [fundamentalLinearMap_eq_lie, hβ, of_lie]
 
 end TauCeti.Lie.AdjointModule

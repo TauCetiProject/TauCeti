@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Algebra.Group.TypeTags.Basic
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
 import Mathlib.Algebra.Group.Action.Hom
+import Mathlib.Algebra.Group.Action.Prod
 import Mathlib.Algebra.Group.Equiv.Opposite
 import Mathlib.Algebra.Group.Int.TypeTags
 import Mathlib.Data.Nat.Find
@@ -72,6 +73,8 @@ its second argument into `l'⁻¹` turns `l ^ m` on its first argument into `l' 
   `λ • A`, `μ • B` of power relations `Aⁿ = a • 1` and `(A B)ᵐ = b • Aⁿ` in a monoid.
 * `TauCeti.apply_zpow_smul`: if `f (a • x) = b • f x` for all `x`, then `f (aᶻ • x) = bᶻ • f x` for
   every integer `z`.
+* `TauCeti.zpow_smul_smul`: if `b • r • x = (a • r) • b • x` for all `r` and `x`, then
+  `bᶻ • r • x = (aᶻ • r) • bᶻ • x` for every integer `z`.
 * `TauCeti.prod_ofFn_smul_eq_pow_smul`: if `g i • a (i + 1) = l • a i` along a path of length `n`,
   then `(g 0 * ⋯ * g (n - 1)) • a n = lⁿ • a 0`.
 * `TauCeti.apply_zpow_smul_left`: a balanced map turning `l` into `l'⁻¹` on its second argument
@@ -221,6 +224,24 @@ theorem apply_smul_of_apply_ofAdd_one_smul {α β : Type*}
     (h : ∀ x, f (Multiplicative.ofAdd (1 : ℤ) • x) = Multiplicative.ofAdd (1 : ℤ) • f x)
     (j : Multiplicative ℤ) (x : α) : f (j • x) = j • f x := by
   simpa only [← Int.ofAdd_mul, one_mul, ofAdd_toAdd] using apply_zpow_smul h j.toAdd x
+
+/-- If `b` acts semilinearly for the action of `a` on the scalars, `b • r • x = (a • r) • b • x`,
+then `b ^ z` acts semilinearly for `a ^ z`, for every integer `z`. -/
+theorem zpow_smul_smul {G H R M : Type*} [Group G] [Group H] [MulAction G R] [MulAction H M]
+    [SMul R M] {a : G} {b : H} (h : ∀ (r : R) (x : M), b • r • x = (a • r) • b • x) (z : ℤ) (r : R)
+    (x : M) : b ^ z • r • x = (a ^ z • r) • b ^ z • x := by
+  -- The integers act on the scalars through `a` and on `M` through `b`, so diagonally on pairs.
+  let : MulAction (Multiplicative ℤ) R := MulAction.compHom R (zpowersHom G a)
+  let : MulAction (Multiplicative ℤ) M := MulAction.compHom M (zpowersHom H b)
+  have hR (n : ℤ) (r : R) : Multiplicative.ofAdd n • r = a ^ n • r := by
+    rw [MulAction.compHom_smul_def, zpowersHom_apply, toAdd_ofAdd]
+  have hM (n : ℤ) (x : M) : Multiplicative.ofAdd n • x = b ^ n • x := by
+    rw [MulAction.compHom_smul_def, zpowersHom_apply, toAdd_ofAdd]
+  have key := apply_smul_of_apply_ofAdd_one_smul (f := fun p : R × M ↦ p.1 • p.2)
+    (fun p ↦ by
+      rw [Prod.smul_fst, Prod.smul_snd, hR, hM, hM, zpow_one, zpow_one, h])
+    (Multiplicative.ofAdd z) (r, x)
+  simpa only [Prod.smul_fst, Prod.smul_snd, hR, hM] using key.symm
 
 /-- **Products along a path of translates.** Along a path `a 0, …, a n` in which the step `i` is
 carried back by `g i` to the translate of the previous point by `l`, `g i • a (i + 1) = l • a i`,

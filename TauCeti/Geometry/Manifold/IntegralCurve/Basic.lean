@@ -14,7 +14,9 @@ import Mathlib.Geometry.Manifold.IntegralCurve.Transform
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.OfCompLeft
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Integral curves in coordinates
@@ -30,6 +32,8 @@ the field.
 
 * `IsMIntegralCurveOn.map_of_mfderiv_eq`: a map differentiable along an integral curve whose
   derivative intertwines the vector fields there sends it to an integral curve of the second field.
+* `IsMIntegralCurveOn.of_comp`: a continuous lift is an integral curve if the fields are related
+  along the lift and the differential there is a topological embedding.
 * `IsMIntegralCurveAt.map_of_mfderiv_eq`: the corresponding result for local integral curves.
 * `IsMIntegralCurveAt.of_comp_of_injective_mfderiv`: a differentiable curve whose image under a
   map with injective differential is a local integral curve of a related field is itself a local
@@ -106,18 +110,24 @@ theorem map_of_mfderiv_eq {f : M → M'} {V : (x : M) → TangentSpace I x}
     (hVW : ∀ t ∈ s, mfderiv I I' f (γ t) (V (γ t)) = W (f (γ t)))
     (hγ : IsMIntegralCurveOn γ V s) : IsMIntegralCurveOn (f ∘ γ) W s := by
   intro t ht
-  have hder :
-      (mfderiv I I' f (γ t)).comp ((1 : ℝ →L[ℝ] ℝ).smulRight (V (γ t))) =
-        (1 : ℝ →L[ℝ] ℝ).smulRight (W (f (γ t))) := by
-    rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-      ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-      ContinuousLinearMap.comp_toSpanSingleton, hVW t ht]
-  -- Unfold composition at the base point so the dependent target tangent spaces are definitionally
-  -- identical; no rewrite lemma expresses this type-level conversion.
-  change HasMFDerivAt[s] (f ∘ γ) t
-    ((1 : ℝ →L[ℝ] ℝ).smulRight (W (f (γ t))))
-  rw [← hder]
-  exact (hf t ht).hasMFDerivAt.comp_hasMFDerivWithinAt t (hγ t ht)
+  refine ((hf t ht).hasMFDerivAt.comp_hasMFDerivWithinAt t (hγ t ht)).congr_mfderiv ?_
+  simpa only [hVW t ht] using!
+    ((mfderiv I I' f (γ t)).comp_smulRight (1 : ℝ →L[ℝ] ℝ) (V (γ t)))
+
+/-- A continuous lift of an integral curve is an integral curve of the related field if the
+differential of the projection is a topological embedding along the lift. -/
+theorem of_comp {f : M → M'} {V : (x : M) → TangentSpace I x} {W : (x : M') → TangentSpace I' x}
+    {γ : ℝ → M} {s : Set ℝ} (hγ : IsMIntegralCurveOn (f ∘ γ) W s)
+    (hf : ∀ t ∈ s, Topology.IsEmbedding (mfderiv I I' f (γ t)))
+    (hVW : ∀ t ∈ s, mfderiv I I' f (γ t) (V (γ t)) = W (f (γ t)))
+    (hc : ContinuousOn γ s) : IsMIntegralCurveOn γ V s := by
+  intro t ht
+  have hd := mdifferentiableAt_of_mfderiv_injective (hf t ht).injective
+  refine HasMFDerivWithinAt.of_comp_of_isEmbedding hd.hasMFDerivAt.hasMFDerivWithinAt
+    (hc t ht) (hf t ht) ?_
+  refine (hγ t ht).congr_mfderiv ?_
+  simpa only [hVW t ht] using!
+    ((mfderiv I I' f (γ t)).comp_smulRight (1 : ℝ →L[ℝ] ℝ) (V (γ t))).symm
 
 /-- **Being an integral curve on a set is a property of the values on that set.** The values of a
 curve outside its parameter set are junk, so a curve agreeing with an integral curve on the set is
@@ -232,11 +242,8 @@ theorem of_comp_of_injective_mfderiv {f : M → M'} {V : (x : M) → TangentSpac
     (h : IsMIntegralCurveAt (f ∘ γ) W t₀) : IsMIntegralCurveAt γ V t₀ := by
   filter_upwards [hγ, hf, hVW, h] with t hγd hft hVWt ht
   have hγt := hγd.hasMFDerivAt
-  have hder : (mfderiv I I' f (γ t)).comp ((1 : ℝ →L[ℝ] ℝ).smulRight (V (γ t))) =
-      (1 : ℝ →L[ℝ] ℝ).smulRight (W (f (γ t))) := by
-    rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-      ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-      ContinuousLinearMap.comp_toSpanSingleton, hVWt]
+  have hder := (mfderiv I I' f (γ t)).comp_smulRight (1 : ℝ →L[ℝ] ℝ) (V (γ t))
+  rw [hVWt] at hder
   -- The chain rule and the integral curve equation give two derivatives of `f ∘ γ` at `t`, so
   -- the differential of `f` identifies the velocity of `γ` with `V`.
   have heq := ((mdifferentiableAt_of_mfderiv_injective hft).hasMFDerivAt.comp t

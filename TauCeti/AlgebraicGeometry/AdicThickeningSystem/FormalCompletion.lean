@@ -14,9 +14,10 @@ public import TauCeti.CategoryTheory.Comma.Over
 
 For a scheme `X` and an ideal sheaf `I` on `X`, the infinitesimal neighbourhoods
 `V(I ^ (n + 1))` of the closed subscheme `V(I)` form an adic thickening system
-`X.formalCompletion I`, the formal completion `X/V(I)` of `X` along `V(I)`, retained as its
-explicit tower of levels (Stacks, Lemma 87.14.2 (0AIZ), Definition 87.14.3 (0AMC)). Its transition
-maps are the inclusions `V(I ^ (n + 1)) ⟶ V(I ^ (n + 2))`, and the ideal sheaf of `V(I ^ (m + 1))`
+`X.formalCompletion I`, the formal completion `X/V(I)` of `X` along `V(I)`. Stacks, Lemma 87.14.2
+(0AIZ) and Definition 87.14.3 (0AMC), define completion using only the underlying closed
+subset. Here the tower depends on the chosen ideal sheaf `I`. Its transition maps are the
+inclusions `V(I ^ (n + 1)) ⟶ V(I ^ (n + 2))`, and the ideal sheaf of `V(I ^ (m + 1))`
 in `V(I ^ (n + 1))` is the inverse image of `I ^ (m + 1)`, which is the `(m + 1)`-st power of the
 ideal sheaf of `V(I)` in `V(I ^ (n + 1))`.
 
@@ -112,7 +113,9 @@ private lemma levelMap_inclusion_eq (n : ℕ) :
 /-- The **formal completion** `X/V(I)` of a scheme `X` along the closed subscheme `V(I)` cut out by
 an ideal sheaf `I`: the adic thickening system of the infinitesimal neighbourhoods `V(I ^ (n + 1))`
 with the inclusions `V(I ^ (n + 1)) ⟶ V(I ^ (n + 2))` as transitions.
-Stacks, Lemma 87.14.2 (0AIZ) and Definition 87.14.3 (0AMC). -/
+Stacks, Lemma 87.14.2 (0AIZ) and Definition 87.14.3 (0AMC), use the underlying closed subset.
+This tower remembers `I` already at level zero, so set-theoretic containment alone need not
+induce a level-preserving map. -/
 -- `@[expose]` is forced by dependent typing of component morphisms: without
 -- `(X.formalCompletion I).X n` reducing definitionally to `(I ^ (n + 1)).subscheme`,
 -- `formalCompletion_ι`, `formalCompletion_transition`, `formalCompletion_levelMap` and

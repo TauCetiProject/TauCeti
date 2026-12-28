@@ -244,7 +244,7 @@ theorem indep_pi_cylindricalWiener_sub (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
   have := hW.isProbabilityMeasure
   -- The increments over `(r, r']` form a linear random field on `L²(ν)`.
   have hind := ((hW.isLinearRandomField_cylindricalWiener t₀ r').sub
-    (hW.isLinearRandomField_cylindricalWiener t₀ r)).indep_blockSigma (ℱ.le r) ⊤
+    (hW.isLinearRandomField_cylindricalWiener t₀ r)).indep_blockSigma ⊤
       fun φ _ ↦ (hW.indep_cylindricalWiener_sub φ h).symm
   simp only [Probability.blockSigma_eq_comap_restrict, Pi.sub_apply] at hind
   have hv : Measurable fun (x : ↥((⊤ : Submodule ℝ (Lp ℝ 2 ν)) : Set (Lp ℝ 2 ν)) → ℝ) (i : ι) ↦

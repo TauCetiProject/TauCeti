@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Geometry.Manifold.ContMDiff.Prod
 
 /-!
 # Variations with a prescribed moving endpoint
@@ -52,6 +53,8 @@ along `l`. These are the competitors of a curve constrained to `D`.
   when the velocity of `σ` at `0` is the variation field of `F` at `a`.
 * `TauCeti.Manifold.exists_contMDiffAt_endpointVariation`: a `C^n` variation of a `C^n` curve
   whose endpoint at `a` follows a prescribed `C^n` curve and whose endpoint at `b ≠ a` is fixed.
+* `TauCeti.Manifold.exists_contMDiffAt_movingEndpointVariation`: a `C^n` variation with fixed
+  point at `a` and prescribed endpoint at a moving parameter `c u` with `c 0 = b ≠ a`.
 * `TauCeti.Manifold.exists_contMDiffAt_endpointCorrection`: a `C^n` family can be corrected to
   have a prescribed moving endpoint at `a`, with the same central curve, the same endpoints at
   `b ≠ a`, preserving the variation field when `1 ≤ n` and endpoint velocities match.
@@ -285,6 +288,56 @@ theorem exists_contMDiffAt_endpointVariation {n : ℕ∞} [IsManifold I n M] {γ
   obtain ⟨F, hF₀, hF, hFa, hFb, -⟩ :=
     exists_contMDiffAt_endpointCorrection (F := fun _ ↦ γ) hab hγ contMDiffAt_const hσ hbase
   exact ⟨F, hF₀, fun t ht ↦ hF t (ht.comp (0, t) contDiff_snd.contMDiff.contMDiffAt), hFa, hFb⟩
+
+/-- A variation fixing `γ a` at `a` can follow `σ u` at the moving parameter `c u`.
+For each finite `m ≤ n`, the nearby slices are `Cᵐ` on `uIcc a (c u)`, for either ordering
+of `a` and `b = c 0`. -/
+theorem exists_contMDiffAt_movingEndpointVariation {n : ℕ∞} [IsManifold I n M]
+    {γ : ℝ → M} {b : ℝ} {c : ℝ → ℝ}
+    (hab : a ≠ b) (hc : ContDiffAt ℝ n c 0) (hc₀ : c 0 = b)
+    (hσ : ContMDiffAt 𝓘(ℝ) I n σ 0) (hσ₀ : γ b = σ 0)
+    (hγ : ∀ t ∈ uIcc a b, ContMDiffAt 𝓘(ℝ) I n γ t) :
+    ∃ F : ℝ → ℝ → M, F 0 = γ ∧ (∀ u, F u a = γ a) ∧
+      (∀ᶠ u in 𝓝 (0 : ℝ), F u (c u) = σ u) ∧
+      (∀ t ∈ uIcc a b, ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I n (fun z : ℝ × ℝ ↦ F z.1 z.2) (0, t)) ∧
+      (∀ m : ℕ, (m : ℕ∞) ≤ n →
+         ∀ᶠ u in 𝓝 (0 : ℝ), ∀ t ∈ uIcc a (c u), ContMDiffAt 𝓘(ℝ) I m (F u) t) := by
+  obtain ⟨G, hG₀, hG, hGright, hGleft⟩ := exists_contMDiffAt_endpointVariation (I := I)
+    hab.symm (hγ b right_mem_uIcc).continuousAt hσ hσ₀
+  let r (u t : ℝ) := a + (b - a) / (c u - a) * (t - a)
+  let F (u t : ℝ) := G u (r u t)
+  have hr₀ (t : ℝ) : r 0 t = t := by simp [r, hc₀, sub_ne_zero.mpr hab.symm]
+  have hF₀ : F 0 = γ := by
+    funext t
+    simpa only [F, hr₀] using congrFun hG₀ t
+  have hcne : ∀ᶠ u in 𝓝 (0 : ℝ), c u ≠ a :=
+    hc.continuousAt.eventually (isOpen_ne.mem_nhds (hc₀.symm ▸ hab.symm))
+  refine ⟨F, hF₀, fun u ↦ by simpa [F, r] using hGleft u, ?_, ?_, ?_⟩
+  · filter_upwards [hGright, hcne] with u hu hcu
+    simpa [F, r, div_mul_cancel₀ _ (sub_ne_zero.mpr hcu)] using hu
+  · intro t ht
+    have hcnz : c 0 - a ≠ 0 := sub_ne_zero.mpr (hc₀.symm ▸ hab.symm)
+    have hscale : ContDiffAt ℝ n (fun z : ℝ × ℝ ↦ (z.1, r z.1 z.2)) (0, t) :=
+      contDiffAt_fst.prodMk (contDiffAt_const.add ((contDiffAt_const.div
+        ((hc.comp (0, t) contDiffAt_fst).sub contDiffAt_const) hcnz).mul
+        (contDiffAt_snd.sub contDiffAt_const)))
+    have hG' : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I n (fun z : ℝ × ℝ ↦ G z.1 z.2)
+        (0, r 0 t) := by rw [hr₀]; exact hG t (hγ t ht)
+    exact hG'.comp (0, t) hscale.contMDiffAt
+  · intro m hm
+    have hm' : (m : ℕ∞ω) ≤ n := by exact_mod_cast hm
+    let : IsManifold I m M := .of_le hm'
+    have hnear := TauCeti.eventually_contMDiffAt_slice (n := (m : ℕ∞ω)) isCompact_uIcc (by simp)
+      (fun t ht ↦ (hG t (hγ t ht)).of_le hm')
+    filter_upwards [hnear, hcne] with u hu hcu t ht
+    have hmap : r u '' uIcc a (c u) = uIcc a b := by
+      have hr : r u = (a + ·) ∘ ((b - a) / (c u - a) * ·) ∘ (· - a) := rfl
+      rw [hr, image_comp, image_comp, image_sub_const_uIcc, image_const_mul_uIcc,
+        image_const_add_uIcc]
+      simp [div_mul_cancel₀ _ (sub_ne_zero.mpr hcu)]
+    have ht' : r u t ∈ uIcc a b := hmap ▸ mem_image_of_mem (r u) ht
+    exact (hu _ ht').comp t (contDiffAt_const.add
+      (contDiffAt_const.mul (contDiffAt_id.sub contDiffAt_const))).contMDiffAt
 
 section Domain
 

@@ -33,7 +33,9 @@ quotients with universal object the universal quotient (compare EGA I, 9.7.4):
 * the same holds for the kernels of these quotients
   (`AlgebraicGeometry.Scheme.Hom.grassmannianClassifiedKernelPullbackIso`,
   `AlgebraicGeometry.Scheme.Hom.grassmannianUniversalKernelPullbackIso`), because a short exact
-  sequence with finite locally free last term stays exact under pullback.
+  sequence with finite locally free last term stays exact under pullback;
+* a quotient `q` is the pullback of the universal quotient along any morphism that classifies `q`
+  (`AlgebraicGeometry.Scheme.Modules.Hom.pullbackGrassmannianUniversalQuotientIsoOfEq`).
 
 Both sides of the first statement are morphisms `T' ⟶ G(k, E)`, compared on the affine opens `V'`
 of `T'` mapping into an affine open `V` of `T` which maps into an affine open `W` of `X`. There the
@@ -330,6 +332,39 @@ theorem grassmannianClassifiedQuotientπ_grassmannianUniversalQuotientPullbackIs
     (f := 𝟙 _) (hf := Category.id_comp _) (hf' := hf) (hff := Category.comp_id f)
 
 end Hom
+
+namespace Modules.Hom
+
+variable {Q : FiniteLocallyFreeSheaf T} (q : (Modules.pullback g).obj E ⟶ Q.obj) [Epi q]
+  (hk : ∀ x, Q.rank x = k) {f : T ⟶ grassmannian E k} (h : f = q.grassmannianClassifyingHom hk)
+
+/-- **A quotient is the pullback of the universal quotient along a morphism classifying it.** For
+`f = q.grassmannianClassifyingHom hk : T ⟶ G(k, E)`, which lies over `g : T ⟶ X`, the pullback along
+`f` of the universal quotient is the target of `q`, compatibly with the projections from `g^* E`
+(`pullback_map_grassmannianUniversalQuotientπ_pullbackGrassmannianUniversalQuotientIsoOfEq_hom`). -/
+def pullbackGrassmannianUniversalQuotientIsoOfEq :
+    (Modules.pullback f).obj (grassmannianUniversalQuotient E k).obj ≅ Q.obj :=
+  have hf : f ≫ grassmannianToBase E k = g := by rw [h, grassmannianClassifyingHom_toBase]
+  (Scheme.Hom.grassmannianUniversalQuotientPullbackIso f hf).symm ≪≫
+    q.grassmannianClassifiedQuotientIsoOfEq hk f hf h
+
+/-- The pullback of the universal projection along a morphism `f` classifying `q`, followed by the
+isomorphism onto the target of `q`, is `q`. -/
+@[reassoc (attr := simp)]
+theorem
+    pullback_map_grassmannianUniversalQuotientπ_pullbackGrassmannianUniversalQuotientIsoOfEq_hom :
+    (Modules.pullbackCongr (show g = f ≫ grassmannianToBase E k by
+        rw [h, grassmannianClassifyingHom_toBase])).hom.app E ≫
+      (Modules.pullbackComp f (grassmannianToBase E k)).inv.app E ≫
+        (Modules.pullback f).map (grassmannianUniversalQuotientπ E k) ≫
+          (q.pullbackGrassmannianUniversalQuotientIsoOfEq hk h).hom = q := by
+  have hf : f ≫ grassmannianToBase E k = g := by rw [h, grassmannianClassifyingHom_toBase]
+  rw [pullbackGrassmannianUniversalQuotientIsoOfEq, Iso.trans_hom, Iso.symm_hom,
+    ← Scheme.Hom.grassmannianClassifiedQuotientπ_grassmannianUniversalQuotientPullbackIso_hom_assoc
+      f hf,
+    Iso.hom_inv_id_assoc, grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom]
+
+end Modules.Hom
 
 namespace Hom
 

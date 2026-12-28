@@ -72,7 +72,7 @@ def tracePairing (f : R →+ M) (hf : ∀ a b, f (a * b) = f (b * a)) : Projecti
 theorem tracePairing_of_mk (f : R →+ M) (hf : ∀ a b, f (a * b) = f (b * a)) {p : Matrix m m R}
     (hp : IsStarProjection p) :
     tracePairing f hf (GrothendieckAddGroup.of (ProjectionMonoid.mk p hp)) = ∑ i, f (p i i) :=
-  (GrothendieckAddGroup.lift_apply_of _ _).trans (traceFun_mk f hf hp)
+  (GrothendieckAddGroup.lift_of _ _).trans (traceFun_mk f hf hp)
 
 /-- **Naturality.** For a star ring homomorphism `φ : R → S` and a tracial `f : S →+ M`, the
 pairing of `f ∘ φ` is the pairing of `f` composed with `φ_* : K₀(R) → K₀(S)`. -/

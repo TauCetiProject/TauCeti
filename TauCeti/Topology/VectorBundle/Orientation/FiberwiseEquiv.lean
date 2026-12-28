@@ -241,12 +241,12 @@ theorem singularCohomologyMap_thomPairMapOfFiberwise_thomClassOfModel
     o.exists_singularCohomologyMap_fiberThomPairMap_thomClassOfModel hι ω c e hb
   have hr : e.mapOrientation ι hb (o (g b')) =
       Orientation.map ι A.toLinearEquiv (e'.mapOrientation ι hb' (o' b')) := by
-    have hL : (e'.linearEquivAt ℝ b' hb').trans A.toLinearEquiv =
-        (φ b').toLinearEquiv.trans (e.linearEquivAt ℝ (g b') hb) := by
+    have hA : A = ((e'.continuousLinearEquivAt ℝ b' hb').symm.trans (φ b')).trans
+        (e.continuousLinearEquivAt ℝ (g b') hb) := by
       ext v
-      simp [A, L, e'.symm_apply_apply_mk hb']
-    rw [Trivialization.mapOrientation_apply, Trivialization.mapOrientation_apply, ← ho,
-      ← Orientation.map_trans, ← Orientation.map_trans, hL]
+      simp only [A, L, ContinuousLinearEquiv.trans_apply]
+    rw [← ho, hA]
+    exact e'.mapOrientation_map_continuousLinearEquiv e hb' hb (φ b') (o' b')
   refine ⟨e', inferInstance, hb', (SignType.sign (A : F →L[ℝ] F).det : ℤ) • c₁, ?_, ?_⟩
   · have hdet : (A : F →L[ℝ] F).det ≠ 0 := (LinearEquiv.isUnit_det' A.toLinearEquiv).ne_zero
     rcases hdet.lt_or_gt with hneg | hpos

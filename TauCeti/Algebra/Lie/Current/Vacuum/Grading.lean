@@ -88,12 +88,12 @@ theorem vacuumDegreePiece_zero_eq_span :
     vacuumDegreePiece Φ hΦ hΦs a 0 = K ∙ vacuum Φ hΦ hΦs a := by
   rw [vacuumDegreePiece_def,
     TauCeti.UniversalEnvelopingAlgebra.homogeneousSubmodule_def,
-    TauCeti.GradedAlgebra.wordSpan_zero_eq_span_one _ _ _ (by
+    TauCeti.GradedAlgebra.wordSpan_zero_eq_span_one _ (fun _ ↦ Nat.zero_le _) (by
       rintro ⟨n, x, hx⟩ hn
       dsimp only at hn
       subst n
       have hx0 : x = 0 := by simpa only [negativeDegreePiece_zero, Submodule.mem_bot] using hx
-      simp only [hx0, map_zero]),
+      simp only [hx0, map_zero, Submodule.zero_mem]),
     Submodule.map_span, Set.image_singleton]
   simp only [LinearEquiv.coe_toLinearMap, vacuumPBWEquiv_one]
 

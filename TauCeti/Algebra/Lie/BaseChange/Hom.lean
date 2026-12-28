@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Flat.Equalizer
 public import TauCeti.LinearAlgebra.TensorProduct.Kernel
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.Algebra.Lie.BaseChange.Basic
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
@@ -56,6 +57,9 @@ complex Lie algebra.
 * `TauCeti.LieAlgebra.span_range_includeRight`: the elements `1 ⊗ x` span `A ⊗[R] L` over `A`.
 * `LieAlgebra.ExtendScalars.map_mem_baseChange`: the extension of a homomorphism along a map of
   coefficient algebras is compatible with the extensions of submodules.
+* `LieAlgebra.ExtendScalars.map_map`: these extensions compose.
+* `LieAlgebra.ExtendScalars.isNilpotent_ad_smul_map`: a change of coefficients preserves
+  `ad`-nilpotent elements, and so do scalar multiples.
 * `LieHom.baseChange_id` and `LieHom.baseChange_comp`: extension of scalars is functorial, and so
   is its version `LieEquiv.baseChange_refl`, `LieEquiv.baseChange_trans` for isomorphisms.
 * `LieHom.baseChange_surjective`: extension of scalars preserves surjectivity.
@@ -64,6 +68,8 @@ complex Lie algebra.
   a surjective homomorphism over an arbitrary one.
 * `LieHom.baseChange_ext` and `LieHom.eq_liftBaseChange_iff`: a homomorphism out of `A ⊗[R] L` is
   determined by its values on `1 ⊗ x`, so `LieHom.liftBaseChange` is the unique extension.
+* `LinearMap.lie_liftBaseChange_eq_zero`: the `A`-linear extension of a linear map with commuting
+  values has commuting values.
 * `IsBaseChange.liftBaseChange_injective_of_codRestrict` and
   `IsBaseChange.range_liftBaseChange_of_codRestrict`: if the corestriction of `f` to a Lie
   subalgebra `P` over `A` is a base change, then `LieHom.liftBaseChange A f` is injective with
@@ -112,6 +118,34 @@ theorem LieAlgebra.ExtendScalars.map_mem_baseChange {R A B L L' : Type*} [CommRi
   rw [LieAlgebra.ExtendScalars.map_apply]
   exact Submodule.baseChange_mono B (Submodule.map_le_iff_le_comap.2 h)
     (Submodule.map_mem_baseChange p g.toLinearMap (f : L →ₗ[R] L') hx)
+
+/-- The extensions of homomorphisms along maps of coefficient algebras compose. -/
+@[simp]
+theorem LieAlgebra.ExtendScalars.map_map {R A B C L L' L'' : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [CommRing B] [Algebra R B] [CommRing C] [Algebra R C] [LieRing L] [LieAlgebra R L]
+    [LieRing L'] [LieAlgebra R L'] [LieRing L''] [LieAlgebra R L''] (g' : B →ₐ[R] C)
+    (f' : L' →ₗ⁅R⁆ L'') (g : A →ₐ[R] B) (f : L →ₗ⁅R⁆ L') (x : A ⊗[R] L) :
+    map g' f' (map g f x) = map (g'.comp g) (f'.comp f) x := by
+  simp only [map_apply, TensorProduct.map_map, ← AlgHom.comp_toLinearMap, ← LieHom.toLinearMap_comp]
+
+/-- If `x ∈ A ⊗ L` is `ad`-nilpotent, then so is every multiple of its image in `B ⊗ L` under a
+homomorphism `g : A → B` of coefficient algebras. -/
+theorem LieAlgebra.ExtendScalars.isNilpotent_ad_smul_map {R A B L : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] (g : A →ₐ[R] B)
+    {x : A ⊗[R] L} (hx : IsNilpotent (ad R (A ⊗[R] L) x)) (c : B) :
+    IsNilpotent (ad R (B ⊗[R] L) (c • map g LieHom.id x)) := by
+  obtain ⟨N, hN⟩ := hx
+  refine ⟨N, LinearMap.ext fun z ↦ ?_⟩
+  -- The multiples of the elements of the image span `B ⊗ L`.
+  induction z with
+  | add z w hz hw => simpa using congr($hz + $hw)
+  | tmul b y =>
+    have hb : b ⊗ₜ[R] y = b • map g LieHom.id (1 ⊗ₜ[R] y) := by
+      simp [TensorProduct.smul_tmul']
+    -- Pull out the scalars of `B`, and use that the image of `x` acts through `ad x`.
+    rw [hb, TauCeti.ad_pow_apply_eq_ad_pow_apply R B, map_smul, map_smul, smul_pow,
+      LinearMap.smul_apply, TauCeti.ad_pow_apply_eq_ad_pow_apply B R, ← LieHom.map_ad_pow, hN,
+      LinearMap.zero_apply, map_zero, smul_zero, smul_zero, LinearMap.zero_apply]
 
 namespace LieHom
 
@@ -247,6 +281,20 @@ theorem baseChange_trans (e : L ≃ₗ⁅R⁆ L') (e' : L' ≃ₗ⁅R⁆ L'') :
 end LieEquiv
 
 section LiftBaseChange
+
+/-- If the values of an `R`-linear map `θ` into a Lie algebra over the `R`-algebra `A` commute, then
+so do the values of its `A`-linear extension `a ⊗ m ↦ a • θ m`. -/
+theorem LinearMap.lie_liftBaseChange_eq_zero {R A M L' : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [AddCommGroup M] [Module R M] [LieRing L'] [LieAlgebra A L'] [Module R L']
+    [IsScalarTower R A L'] {θ : M →ₗ[R] L'} (hθ : ∀ y z, ⁅θ y, θ z⁆ = 0) (s t : A ⊗[R] M) :
+    ⁅θ.liftBaseChange A s, θ.liftBaseChange A t⁆ = 0 := by
+  induction s with
+  | add s s' h h' => rw [map_add, add_lie, h, h', add_zero]
+  | tmul a y =>
+    induction t with
+    | add t t' h h' => rw [map_add, lie_add, h, h', add_zero]
+    | tmul b z =>
+      rw [liftBaseChange_tmul, liftBaseChange_tmul, smul_lie, lie_smul, hθ, smul_zero, smul_zero]
 
 variable {R A L L' : Type*} [CommRing R] [CommRing A] [Algebra R A]
   [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra A L'] [LieAlgebra R L']

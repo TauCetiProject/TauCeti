@@ -49,15 +49,15 @@ private theorem bracket_coefficient_of_weight_add (a b c : Fin 26)
     (hc : f4ShortRootWeight c ≠ 0)
     (hadd : f4ShortRootWeight c = f4ShortRootWeight a + f4ShortRootWeight b) :
     f4ShortRootBracketMatrix a c b = 1 := by
-  obtain ⟨α, hα, hwα⟩ := (f4ShortRootWeight_ne_zero_iff_exists_shortRoot a).mp ha
+  obtain ⟨α, -, hwα⟩ := (f4ShortRootWeight_ne_zero_iff_exists_shortRoot a).mp ha
   obtain ⟨β, hβ, hwβ⟩ := (f4ShortRootWeight_ne_zero_iff_exists_shortRoot b).mp hb
   obtain ⟨γ, hγ, hwγ⟩ := (f4ShortRootWeight_ne_zero_iff_exists_shortRoot c).mp hc
   have heq : ⁅(f4ShortRootLieIdealBasis a : f4ModularChevalleyLieAlgebra),
       (f4ShortRootLieIdealBasis b : f4ModularChevalleyLieAlgebra)⁆ =
       (f4ShortRootLieIdealBasis c : f4ModularChevalleyLieAlgebra) := by
-    simp only [coe_f4ShortRootLieIdealBasis_of_weight_eq_root a α hα hwα.symm,
-      coe_f4ShortRootLieIdealBasis_of_weight_eq_root b β hβ hwβ.symm,
-      coe_f4ShortRootLieIdealBasis_of_weight_eq_root c γ hγ hwγ.symm]
+    simp only [coe_f4ShortRootLieIdealBasis_of_weight_eq_root a α hwα.symm,
+      coe_f4ShortRootLieIdealBasis_of_weight_eq_root b β hwβ.symm,
+      coe_f4ShortRootLieIdealBasis_of_weight_eq_root c γ hwγ.symm]
     apply f4Modular_lie_rootVector_of_add_of_length_eq α β γ (hβ.trans hγ.symm)
     simpa only [f4SimplyConnectedRootDatum_root, ← hwα, ← hwβ, ← hwγ, add_comm] using hadd
   simp only [f4ShortRootBracketMatrix_apply, heq, ← f4ShortRootLieIdealBasis_repr_apply,
@@ -67,14 +67,14 @@ private theorem bracket_toral_coefficient (k : Fin 2) (a : Fin 26)
     (ha : f4ShortRootWeight a ≠ 0) :
     f4ShortRootBracketMatrix (f4ShortRootWeightIndexEquiv.symm (.inr k)) a a =
       (f4ShortRootWeight a (Fin.cast rank_F4 (f4ShortSimpleIndex k)) : ZMod 2) := by
-  obtain ⟨α, hα, hwα⟩ := (f4ShortRootWeight_ne_zero_iff_exists_shortRoot a).mp ha
+  obtain ⟨α, -, hwα⟩ := (f4ShortRootWeight_ne_zero_iff_exists_shortRoot a).mp ha
   have heq : ⁅(f4ShortRootLieIdealBasis (f4ShortRootWeightIndexEquiv.symm (.inr k)) :
         f4ModularChevalleyLieAlgebra),
       (f4ShortRootLieIdealBasis a : f4ModularChevalleyLieAlgebra)⁆ =
       (f4ShortRootWeight a (Fin.cast rank_F4 (f4ShortSimpleIndex k)) : ZMod 2) •
         (f4ShortRootLieIdealBasis a : f4ModularChevalleyLieAlgebra) := by
     simp only [coe_f4ShortRootLieIdealBasis_symm_inr,
-      coe_f4ShortRootLieIdealBasis_of_weight_eq_root a α hα hwα.symm,
+      coe_f4ShortRootLieIdealBasis_of_weight_eq_root a α hwα.symm,
       f4Modular_lie_simpleCoroot_rootVector, f4SimplyConnectedRootDatum_pairing,
       f4Coroot_castAdd, dotProduct_single_one, hwα]
   simp only [f4ShortRootBracketMatrix_apply, heq, map_smul,
