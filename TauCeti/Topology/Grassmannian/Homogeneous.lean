@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.GroupAction.Transitive
 import TauCeti.Topology.Grassmannian.Plucker
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Finite Grassmannians as homogeneous spaces
@@ -55,6 +56,13 @@ instance : MulAction (GL (Fin N) 𝕜) (finiteGrassmannian 𝕜 r N) where
 theorem coe_generalLinear_smul (g : GL (Fin N) 𝕜) (V : finiteGrassmannian 𝕜 r N) :
     (g • V).val = g • V.val :=
   (rfl)
+
+/-- The general linear group acts pretransitively on planes of any fixed rank. -/
+instance instIsPretransitiveGeneralLinear :
+    MulAction.IsPretransitive (GL (Fin N) 𝕜) (finiteGrassmannian 𝕜 r N) where
+  exists_smul_eq V W :=
+    (GeneralLinearGroup.exists_smul_eq_of_finrank_eq (V.property.trans W.property.symm)).imp
+      fun g hg ↦ Subtype.ext ((coe_generalLinear_smul g V).trans hg)
 
 /-- The image of a frame span under an invertible matrix is the span of the mapped frame. -/
 theorem generalLinear_smul_frameSpan (g : GL (Fin N) 𝕜)
@@ -196,18 +204,13 @@ theorem isQuotientMap_generalLinear_smul_standardPlane (h : r ≤ N) :
   IsQuotientMap.of_comp Unitary.continuous_toUnits (continuous_id.smul continuous_const)
     (isQuotientMap_unitary_smul_standardPlane h)
 
-private theorem sigmaCompactSpace_generalLinear : SigmaCompactSpace (GL (Fin N) 𝕜) :=
-  have : SigmaCompactSpace (Matrix (Fin N) (Fin N) 𝕜) :=
-    inferInstanceAs (SigmaCompactSpace (Fin N → Fin N → 𝕜))
-  inferInstanceAs (SigmaCompactSpace (Matrix (Fin N) (Fin N) 𝕜)ˣ)
-
-private theorem isPretransitive_generalLinear (h : r ≤ N) :
-    MulAction.IsPretransitive (GL (Fin N) 𝕜) (finiteGrassmannian 𝕜 r N) :=
-  .of_orbit (isQuotientMap_generalLinear_smul_standardPlane h).surjective
-
-private theorem isPretransitive_unitary (h : r ≤ N) :
-    MulAction.IsPretransitive (unitaryGroup (Fin N) 𝕜) (finiteGrassmannian 𝕜 r N) :=
-  .of_orbit (isQuotientMap_unitary_smul_standardPlane h).surjective
+/-- Over an `RCLike` field, the unitary group acts pretransitively on planes of any fixed rank. -/
+instance instIsPretransitiveUnitary :
+    MulAction.IsPretransitive (unitaryGroup (Fin N) 𝕜) (finiteGrassmannian 𝕜 r N) where
+  exists_smul_eq V W :=
+    let h := nonempty_iff_le.1 ⟨V⟩
+    (MulAction.IsPretransitive.of_orbit
+      (isQuotientMap_unitary_smul_standardPlane h).surjective).exists_smul_eq V W
 
 /-- The orbit map identifies the quotient by the stabilizer of the standard plane with the
 Grassmannian. The stabilizer is the standard parabolic, including the full group in extreme
@@ -215,8 +218,6 @@ ranks. -/
 noncomputable def generalLinearQuotientHomeomorph (h : r ≤ N) :
     GL (Fin N) 𝕜 ⧸ MulAction.stabilizer (GL (Fin N) 𝕜) (standardPlane 𝕜 h) ≃ₜ
       finiteGrassmannian 𝕜 r N :=
-  have := isPretransitive_generalLinear (𝕜 := 𝕜) h
-  have := sigmaCompactSpace_generalLinear (𝕜 := 𝕜) (N := N)
   quotientStabilizerHomeomorphOfSigmaCompact _ _
 
 /-- The general linear quotient homeomorphism sends the coset of `g` to the image of the
@@ -224,16 +225,12 @@ standard plane under `g`. -/
 @[simp]
 theorem generalLinearQuotientHomeomorph_mk (h : r ≤ N) (g : GL (Fin N) 𝕜) :
     generalLinearQuotientHomeomorph h (QuotientGroup.mk g) = g • standardPlane 𝕜 h :=
-  have := isPretransitive_generalLinear (𝕜 := 𝕜) h
-  have := sigmaCompactSpace_generalLinear (𝕜 := 𝕜) (N := N)
   quotientStabilizerHomeomorphOfSigmaCompact_mk _ _ g
 
 /-- The general linear quotient model intertwines left multiplication and the action on planes. -/
 theorem generalLinearQuotientHomeomorph_smul (h : r ≤ N) (g : GL (Fin N) 𝕜)
     (x : GL (Fin N) 𝕜 ⧸ MulAction.stabilizer (GL (Fin N) 𝕜) (standardPlane 𝕜 h)) :
     generalLinearQuotientHomeomorph h (g • x) = g • generalLinearQuotientHomeomorph h x :=
-  have := isPretransitive_generalLinear (𝕜 := 𝕜) h
-  have := sigmaCompactSpace_generalLinear (𝕜 := 𝕜) (N := N)
   quotientStabilizerHomeomorphOfSigmaCompact_smul _ _ g x
 
 /-- The orbit map from the unitary quotient sends the coset of a matrix to the image of the
@@ -241,7 +238,6 @@ standard plane. -/
 noncomputable def unitaryQuotientHomeomorph (h : r ≤ N) :
     unitaryGroup (Fin N) 𝕜 ⧸ MulAction.stabilizer (unitaryGroup (Fin N) 𝕜) (standardPlane 𝕜 h) ≃ₜ
       finiteGrassmannian 𝕜 r N :=
-  have := isPretransitive_unitary (𝕜 := 𝕜) h
   quotientStabilizerHomeomorph _ _ (continuous_id.smul continuous_const)
 
 /-- The unitary quotient homeomorphism sends the coset of `g` to the image of the standard
@@ -249,7 +245,6 @@ plane under `g`. -/
 @[simp]
 theorem unitaryQuotientHomeomorph_mk (h : r ≤ N) (g : unitaryGroup (Fin N) 𝕜) :
     unitaryQuotientHomeomorph h (QuotientGroup.mk g) = g • standardPlane 𝕜 h :=
-  have := isPretransitive_unitary (𝕜 := 𝕜) h
   quotientStabilizerHomeomorph_mk _ _ _ g
 
 /-- The unitary quotient model intertwines left multiplication and the action on planes. -/
@@ -257,7 +252,6 @@ theorem unitaryQuotientHomeomorph_smul (h : r ≤ N) (g : unitaryGroup (Fin N) �
     (x : unitaryGroup (Fin N) 𝕜 ⧸
       MulAction.stabilizer (unitaryGroup (Fin N) 𝕜) (standardPlane 𝕜 h)) :
     unitaryQuotientHomeomorph h (g • x) = g • unitaryQuotientHomeomorph h x :=
-  have := isPretransitive_unitary (𝕜 := 𝕜) h
   quotientStabilizerHomeomorph_smul _ _ _ g x
 
 end RCLike
