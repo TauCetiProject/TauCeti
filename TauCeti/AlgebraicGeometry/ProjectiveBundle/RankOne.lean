@@ -45,7 +45,7 @@ The convention is that of quotients: `P(L) = Proj_S (Sym L)` parametrizes invert
   morphisms of sheaves this is `tensorPowToGradedSymmetricAlgebra_comp_relativeProjToTwistingSheaf`,
   and for the inverse it is
   `pullbackTensorZPowIsoTwistingSheaf_natCast_inv_app_relativeProjToTwistingSheaf`.
-* `relativeProjBasicOpen_of_tensorPowToGradedSymmetricAlgebra_app`: the standard open of `P(L)`
+* `relativeProjBasicOpen_tensorPowToGradedSymmetricAlgebra_app`: the standard open of `P(L)`
   attached to the image `s` in `Symⁿ L` of a section `t` of `L^{⊗ n}` is the preimage of the
   nonvanishing locus of `t`.
 
@@ -460,7 +460,7 @@ theorem pullbackTensorZPowIsoTwistingSheaf_natCast_inv_app_relativeProjToTwistin
 `D₊(s)` of `P(L) = Proj_S(Sym L)` is the preimage under `π : P(L) ≅ S` of the nonvanishing locus of
 `t`: by `CommMon.nonvanishingLocus_relativeProjToTwistingSheaf_app` it is the nonvanishing locus of
 `s / 1`, which `π^* (L^{⊗ n}) ≅ 𝒪(n)` identifies with the pullback of `t`. -/
-theorem relativeProjBasicOpen_of_tensorPowToGradedSymmetricAlgebra_app (n : ℕ) (U : S.Opens)
+theorem relativeProjBasicOpen_tensorPowToGradedSymmetricAlgebra_app (n : ℕ) (U : S.Opens)
     (t : Γ(TauCeti.tensorPow L.obj n, U)) :
     (symAlg S L.obj).relativeProjBasicOpen (DirectSum.of (fun k ↦ Γ((symAlg S L.obj).X k, U)) n
         ((tensorPowToGradedSymmetricAlgebra ⟨L.obj, inferInstance⟩ n).app U t)) =

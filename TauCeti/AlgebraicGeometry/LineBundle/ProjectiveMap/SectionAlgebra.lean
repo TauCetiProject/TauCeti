@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.RelativeProj.Map
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Map
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Evaluation
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Factorization
+import TauCeti.AlgebraicGeometry.RelativeProj.BaseChange.BasicOpen
 import TauCeti.AlgebraicGeometry.RelativeProj.BaseChange.TwistingSheaf.Iso
 import TauCeti.AlgebraicGeometry.RelativeProj.ClosedImmersion
 import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Pullback
@@ -555,8 +556,8 @@ theorem toRelativeProjSectionAlgebra_preimage_relativeProjBasicOpen
       pushforwardTensorPowIsoSectionAlgebraObjX_hom_eq_map_tensorPowToGradedSymmetricAlgebra]
     congr 1
     refine (sectionAlgebraCounit_app_pullbackSectionsLE_map L f n _ U _ le_rfl t).trans ?_
-    rw [Subsingleton.elim (homOfLE _) (𝟙 _), op_id, CategoryTheory.Functor.map_id]
-    rfl
+    rw [Subsingleton.elim (homOfLE _) (𝟙 _), op_id, CategoryTheory.Functor.map_id,
+      ConcreteCategory.id_apply]
   -- Split `φ` into its three factors and pull `D₊(s)` back along each. The source
   -- `projectiveBundle X L.obj` of the middle factor is `Proj_X(Sym L)` only after unfolding, so
   -- the steps are chained with `Eq.trans` rather than rewritten.
@@ -566,7 +567,7 @@ theorem toRelativeProjSectionAlgebra_preimage_relativeProjBasicOpen
       (relativeProjPullbackHom_preimage_relativeProjBasicOpen _ f _)).trans
     (((CommMon.relativeProjMap_preimage_relativeProjBasicOpen _ _ _).trans (congrArg _ hs)).trans
       -- on `P(L)`, the standard open of the image of `t` is the preimage of `X_t`
-      (projectiveBundle.relativeProjBasicOpen_of_tensorPowToGradedSymmetricAlgebra_app
+      (projectiveBundle.relativeProjBasicOpen_tensorPowToGradedSymmetricAlgebra_app
         L n _ t))))).trans ?_
   rw [← Scheme.Hom.comp_preimage, projectiveBundle.rankOne_inv_projection, Scheme.Hom.id_preimage]
 

@@ -117,17 +117,20 @@ theorem nonvanishingLocus_relativeProjToTwistingSheaf_app {j : ℕ} {U : X.Opens
           A.relativeProjBasicOpen (DirectSum.of (fun n ↦ Γ(A.X n, U)) j a) := by
     have hnat := Scheme.Modules.Hom.naturality_apply (A.relativeProjToTwistingSheaf (j := j) rfl)
       (homOfLE hVU) a
+    rw [Scheme.Modules.pushforward_obj_presheaf_map] at hnat
     rw [← Scheme.Modules.nonvanishingLocus_map
-      (homOfLE (A.relativeProjToBase.preimage_mono hVU)) s]
+      ((TopologicalSpace.Opens.map A.relativeProjToBase.base).map (homOfLE hVU)) s]
+    -- `hnat` is typed in the sections `Γ(π_* 𝒪(j), U)` of the pushforward, and `s` in the
+    -- sections `Γ(𝒪(j), π⁻¹ U)`, which agree only up to unfolding `Scheme.Modules.pushforward`
     erw [← hnat]
     rw [nonvanishingLocus_relativeProjToTwistingSheaf_app_of_isAffineOpen A h V, inf_comm,
       ← relativeProjBasicOpen_restrictGradedSections (homOfLE hVU), restrictGradedSections_of]
   refine le_antisymm (fun x hx ↦ ?_) fun x hx ↦ ?_
-  · obtain ⟨_, hV', hxV, hVU⟩ := TopologicalSpace.Opens.isBasis_iff_nbhd.mp X.isBasis_affineOpens
+  · obtain ⟨V, hVU, z, rfl⟩ := A.exists_relativeProjCover_f_eq_of_mem
       (Scheme.Modules.nonvanishingLocus_le (M := A.relativeProjTwistingSheaf j) s hx)
-    exact ((hV ⟨_, hV'⟩ hVU).le ⟨hxV, hx⟩).2
-  · obtain ⟨_, hV', hxV, hVU⟩ := TopologicalSpace.Opens.isBasis_iff_nbhd.mp X.isBasis_affineOpens
-      (relativeProjBasicOpen_le _ hx)
-    exact ((hV ⟨_, hV'⟩ hVU).ge ⟨hxV, hx⟩).2
+    exact ((hV V hVU).le ⟨A.relativeProjCover_f_mem_relativeProjToBase_preimage V z, hx⟩).2
+  · obtain ⟨V, hVU, z, rfl⟩ :=
+      A.exists_relativeProjCover_f_eq_of_mem (relativeProjBasicOpen_le _ hx)
+    exact ((hV V hVU).ge ⟨A.relativeProjCover_f_mem_relativeProjToBase_preimage V z, hx⟩).2
 
 end CategoryTheory.CommMon

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.RelativeProj.BaseChange.Basic
 public import TauCeti.AlgebraicGeometry.RelativeProj.Map
 
 /-!
@@ -27,10 +26,9 @@ opens (`CategoryTheory.CommMon.relativeProjBasicOpen_restrictGradedSections`).
 
 Standard opens are functorial. The morphism of relative `Proj`s induced by a morphism `φ : B ⟶ A`
 of graded algebras pulls `D₊(b)` back to `D₊(φ b)`
-(`CategoryTheory.CommMon.relativeProjMap_preimage_relativeProjBasicOpen`), and the projection
-`Proj_Y(g^* A) ⟶ Proj_X(A)` of the base change along `g : Y ⟶ X` pulls `D₊(b)` back to the
-standard open of the pullback of `b` to `g⁻¹ U` (`GradedQuasicoherentAlgebra.`
-`relativeProjPullbackHom_preimage_relativeProjBasicOpen`, in `TauCeti.AlgebraicGeometry`).
+(`CategoryTheory.CommMon.relativeProjMap_preimage_relativeProjBasicOpen`), and so does the
+projection from the relative `Proj` of a base change of `A`
+(`TauCeti.AlgebraicGeometry.RelativeProj.BaseChange.BasicOpen`).
 These are the opens on which a morphism to a relative `Proj` is computed chart by chart, for
 instance the morphism from a scheme with a relatively ample invertible sheaf to the relative `Proj`
 of its section algebra.
@@ -50,8 +48,6 @@ of its section algebra.
   open of the restriction of `b` to `U'` is the part of `D₊(b)` over `U'`.
 * `CategoryTheory.CommMon.relativeProjMap_preimage_relativeProjBasicOpen`: morphisms of relative
   `Proj`s pull standard opens back to standard opens.
-* `GradedQuasicoherentAlgebra.relativeProjPullbackHom_preimage_relativeProjBasicOpen`, in
-  `TauCeti.AlgebraicGeometry`: so does the base change projection of relative `Proj`s.
 
 ## References
 
@@ -93,24 +89,8 @@ theorem mem_relativeProjBasicOpen_iff {U : X.Opens} (b : ⨁ n, Γ(A.X n, U))
         z ∈ Proj.basicOpen _ (A.restrictGradedSections (homOfLE h) b) ∧
           A.relativeProjCover.f V z = x := by
   simp only [relativeProjBasicOpen, TopologicalSpace.Opens.mem_iSup]
-  rfl
-
-/-- A point of the chart over an affine open `V` lies over `V`. -/
-private theorem relativeProjCover_f_mem_relativeProjToBase_preimage (V : X.AffineZariskiSite)
-    (z : Proj (A.gradedSectionsGrading V.toOpens)) :
-    A.relativeProjToBase (A.relativeProjCover.f V z) ∈ V.toOpens := by
-  have h : A.relativeProjCover.f V z ∈ A.relativeProjToBase ⁻¹ᵁ V.toOpens := by
-    rw [relativeProjToBase_preimage]
-    exact ⟨z, rfl⟩
-  exact h
-
-/-- A point of `Proj_X(A)` over an affine open `V` lies in the chart over `V`. -/
-private theorem exists_relativeProjCover_f_eq (V : X.AffineZariskiSite) {x : A.relativeProj}
-    (hx : A.relativeProjToBase x ∈ V.toOpens) :
-    ∃ z : Proj (A.gradedSectionsGrading V.toOpens), A.relativeProjCover.f V z = x := by
-  have hx : x ∈ A.relativeProjToBase ⁻¹ᵁ V.toOpens := hx
-  rw [relativeProjToBase_preimage] at hx
-  exact hx
+  -- the image `f ''ᵁ O` of an open is the set image `f '' O` (`Scheme.Hom.coe_image`)
+  exact exists_congr fun V ↦ exists_congr fun h ↦ Set.mem_image _ _ _
 
 omit [∀ n, (A.X n).IsQuasicoherent] in
 /-- The morphism of projective spectra induced by restriction of sections along `K ≤ V` pulls the
@@ -121,8 +101,7 @@ private theorem proj_map_restrictGradedSectionsGradedHom_preimage_basicOpen {U V
         Proj.basicOpen _ (A.restrictGradedSections (homOfLE h) b) =
       Proj.basicOpen _ (A.restrictGradedSections (homOfLE (i.le.trans h)) b) := by
   rw [Proj.map_preimage_basicOpen, restrictGradedSectionsGradedHom_apply,
-    restrictGradedSections_restrictGradedSections]
-  rfl
+    restrictGradedSections_restrictGradedSections, Subsingleton.elim (i ≫ homOfLE h) (homOfLE _)]
 
 /-- The transition map of the charts along an arrow `K ⟶ V` of the small affine Zariski site pulls
 the standard open of `b|_V` back to the standard open of `b|_K`. -/
@@ -148,29 +127,28 @@ theorem relativeProjCover_f_preimage_relativeProjBasicOpen {U : X.Opens} (b : �
   -- The point lies over a basic open `K` of both `V` and `W`, and comes from the chart over `K`.
   obtain ⟨f, g, e, hy⟩ := exists_basicOpen_le_affine_inter V.property W.property
     (A.relativeProjToBase (A.relativeProjCover.f V z))
-    ⟨relativeProjCover_f_mem_relativeProjToBase_preimage V z,
-      hwz ▸ relativeProjCover_f_mem_relativeProjToBase_preimage W w⟩
+    ⟨(Scheme.Hom.mem_preimage _).mp (A.relativeProjCover_f_mem_relativeProjToBase_preimage V z),
+      hwz ▸ (Scheme.Hom.mem_preimage _).mp
+        (A.relativeProjCover_f_mem_relativeProjToBase_preimage W w)⟩
   let K := V.basicOpen f
   let iV : K ⟶ V := homOfLE (V.basicOpen_le f)
   let iW : K ⟶ W := homOfLE ⟨g, e.symm⟩
-  obtain ⟨k, hk⟩ := exists_relativeProjCover_f_eq K hy
+  obtain ⟨k, hk⟩ := A.exists_relativeProjCover_f_eq K ((Scheme.Hom.mem_preimage _).mpr hy)
   have hkV : A.relativeProjGluingData.functor.map iV k = z :=
     (A.relativeProjCover.f V).isOpenEmbedding.injective (by
       rw [← hk, ← relativeProjGluingData_functor_map_comp_relativeProjCover_f A iV]
-      rfl)
+      exact (Scheme.Hom.comp_apply _ _ _).symm)
   have hkW : A.relativeProjGluingData.functor.map iW k = w :=
     (A.relativeProjCover.f W).isOpenEmbedding.injective (by
       rw [hwz, ← hk, ← relativeProjGluingData_functor_map_comp_relativeProjCover_f A iW]
-      rfl)
+      exact (Scheme.Hom.comp_apply _ _ _).symm)
   have hk' : k ∈ A.relativeProjGluingData.functor.map iW ⁻¹ᵁ
-      Proj.basicOpen _ (A.restrictGradedSections (homOfLE hW) b) := by
-    have hw' := hkW.symm ▸ hw
-    exact hw'
+      Proj.basicOpen _ (A.restrictGradedSections (homOfLE hW) b) :=
+    (Scheme.Hom.mem_preimage _).mpr (hkW ▸ hw)
   rw [relativeProjGluingData_functor_map_preimage_basicOpen,
     ← relativeProjGluingData_functor_map_preimage_basicOpen iV h] at hk'
-  have hk'' : A.relativeProjGluingData.functor.map iV k ∈
-      Proj.basicOpen _ (A.restrictGradedSections (homOfLE h) b) := hk'
-  rwa [hkV] at hk''
+  rw [← hkV]
+  exact (Scheme.Hom.mem_preimage _).mp hk'
 
 /-- Over an affine open `U`, the standard open `D₊(b)` is the image of the standard open of the
 chart over `U`. -/
@@ -181,13 +159,13 @@ theorem relativeProjBasicOpen_eq_image (U : X.AffineZariskiSite) (b : ⨁ n, Γ(
     rw [Subsingleton.elim (homOfLE _) (𝟙 _), restrictGradedSections_id, RingHom.id_apply]
   refine le_antisymm (fun x hx ↦ ?_) ?_
   · obtain ⟨W, hW, w, -, rfl⟩ := (mem_relativeProjBasicOpen_iff b x).mp hx
-    obtain ⟨z, hz⟩ := exists_relativeProjCover_f_eq U
-      (hW (relativeProjCover_f_mem_relativeProjToBase_preimage W w))
-    refine ⟨z, ?_, hz⟩
-    have hz' : z ∈ A.relativeProjCover.f U ⁻¹ᵁ A.relativeProjBasicOpen b := by
-      have hx' := hz ▸ hx
-      exact hx'
-    rwa [relativeProjCover_f_preimage_relativeProjBasicOpen b U le_rfl, hb] at hz'
+    obtain ⟨z, hz⟩ := A.exists_relativeProjCover_f_eq U (A.relativeProjToBase.preimage_mono hW
+      (A.relativeProjCover_f_mem_relativeProjToBase_preimage W w))
+    have hz' : z ∈ A.relativeProjCover.f U ⁻¹ᵁ A.relativeProjBasicOpen b :=
+      (Scheme.Hom.mem_preimage _).mpr (hz ▸ hx)
+    rw [relativeProjCover_f_preimage_relativeProjBasicOpen b U le_rfl, hb] at hz'
+    rw [← hz]
+    exact (Scheme.Hom.apply_mem_image_iff _).mpr hz'
   · rintro _ ⟨z, hz, rfl⟩
     refine (mem_relativeProjBasicOpen_iff b _).mpr ⟨U, le_rfl, z, ?_, rfl⟩
     rwa [hb]
@@ -197,16 +175,8 @@ theorem relativeProjBasicOpen_le {U : X.Opens} (b : ⨁ n, Γ(A.X n, U)) :
     A.relativeProjBasicOpen b ≤ A.relativeProjToBase ⁻¹ᵁ U := by
   intro x hx
   obtain ⟨V, h, z, -, rfl⟩ := (mem_relativeProjBasicOpen_iff b x).mp hx
-  exact h (relativeProjCover_f_mem_relativeProjToBase_preimage V z)
-
-/-- A point of `Proj_X(A)` over an open `U` lies in the chart over some affine open `V ≤ U`. -/
-private theorem exists_relativeProjCover_f_eq_of_mem {U : X.Opens} {x : A.relativeProj}
-    (hx : A.relativeProjToBase x ∈ U) :
-    ∃ (V : X.AffineZariskiSite) (_ : V.toOpens ≤ U) (z : Proj (A.gradedSectionsGrading V.toOpens)),
-      A.relativeProjCover.f V z = x := by
-  obtain ⟨_, hV, hxV, hVU⟩ := TopologicalSpace.Opens.isBasis_iff_nbhd.mp X.isBasis_affineOpens hx
-  obtain ⟨z, hz⟩ := exists_relativeProjCover_f_eq ⟨_, hV⟩ hxV
-  exact ⟨⟨_, hV⟩, hVU, z, hz⟩
+  exact A.relativeProjToBase.preimage_mono h
+    (A.relativeProjCover_f_mem_relativeProjToBase_preimage V z)
 
 /-- **Standard opens commute with restriction.** For an open `U' ≤ U`, the standard open of the
 restriction of `b` to `U'` is the part of `D₊(b)` over `U'`. -/
@@ -219,8 +189,9 @@ theorem relativeProjBasicOpen_restrictGradedSections {U U' : X.Opens} (j : U' �
     obtain ⟨V, h, z, hz, rfl⟩ := (mem_relativeProjBasicOpen_iff _ x).mp hx
     refine (mem_relativeProjBasicOpen_iff b _).mpr ⟨V, h.trans (leOfHom j), z, ?_, rfl⟩
     rwa [restrictGradedSections_restrictGradedSections] at hz
-  · obtain ⟨V, hV, z, rfl⟩ := exists_relativeProjCover_f_eq_of_mem hx.2
-    have hz : z ∈ A.relativeProjCover.f V ⁻¹ᵁ A.relativeProjBasicOpen b := hx.1
+  · obtain ⟨V, hV, z, rfl⟩ := A.exists_relativeProjCover_f_eq_of_mem hx.2
+    have hz : z ∈ A.relativeProjCover.f V ⁻¹ᵁ A.relativeProjBasicOpen b :=
+      (Scheme.Hom.mem_preimage _).mpr hx.1
     rw [relativeProjCover_f_preimage_relativeProjBasicOpen b V (hV.trans (leOfHom j))] at hz
     refine (mem_relativeProjBasicOpen_iff _ _).mpr ⟨V, hV, z, ?_, rfl⟩
     rwa [restrictGradedSections_restrictGradedSections]
@@ -235,6 +206,7 @@ variable {B : CommMon (GradedObject ℕ X.Modules)} [∀ n, (B.X n).IsQuasicoher
 
 /-- **Standard opens are functorial.** The morphism `Proj_X(A) ⟶ Proj_X(B)` induced by a morphism
 `φ : B ⟶ A` of graded algebras pulls the standard open `D₊(b)` back to `D₊(φ b)`. -/
+@[simp]
 theorem relativeProjMap_preimage_relativeProjBasicOpen {U : X.Opens} (b : ⨁ n, Γ(B.X n, U)) :
     relativeProjMap φ hφ ⁻¹ᵁ B.relativeProjBasicOpen b =
       A.relativeProjBasicOpen (gradedSectionsMap φ U b) := by
@@ -250,14 +222,17 @@ theorem relativeProjMap_preimage_relativeProjBasicOpen {U : X.Opens} (b : ⨁ n,
       relativeProjMap φ hφ (A.relativeProjCover.f V z) =
         B.relativeProjCover.f V
           (Proj.map (gradedSectionsGradedHom φ V.toOpens) (hφ V.toOpens V.property) z) := by
-    have h := congr($(ι_relativeProjMap φ hφ V) z)
-    exact h
+    -- `ι_relativeProjMap` is stated for `colimit.ι`, which is the chart `relativeProjCover.f`
+    exact (Scheme.Hom.comp_apply _ _ _).symm.trans
+      (congr($(ι_relativeProjMap φ hφ V) z).trans (Scheme.Hom.comp_apply _ _ _))
   refine le_antisymm (fun x hx ↦ ?_) fun x hx ↦ ?_
   · obtain ⟨V, h, z, hz, hzx⟩ := (mem_relativeProjBasicOpen_iff b _).mp hx
-    have hxV : A.relativeProjToBase x ∈ V.toOpens := by
-      rw [← relativeProjMap_relativeProjToBase φ hφ, Scheme.Hom.comp_apply, ← hzx]
-      exact relativeProjCover_f_mem_relativeProjToBase_preimage V z
-    obtain ⟨w, rfl⟩ := exists_relativeProjCover_f_eq V hxV
+    have hxV : x ∈ A.relativeProjToBase ⁻¹ᵁ V.toOpens := by
+      rw [Scheme.Hom.mem_preimage, ← relativeProjMap_relativeProjToBase φ hφ,
+        Scheme.Hom.comp_apply, ← hzx]
+      exact (Scheme.Hom.mem_preimage _).mp
+        (B.relativeProjCover_f_mem_relativeProjToBase_preimage V z)
+    obtain ⟨w, rfl⟩ := A.exists_relativeProjCover_f_eq V hxV
     rw [hmap] at hzx
     rw [(B.relativeProjCover.f V).isOpenEmbedding.injective hzx] at hz
     exact (mem_relativeProjBasicOpen_iff _ _).mpr ⟨V, h, w, (hchart V h w).mp hz, rfl⟩
@@ -269,76 +244,3 @@ end Map
 end
 
 end CategoryTheory.CommMon
-
-namespace TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra
-
-open _root_.AlgebraicGeometry CategoryTheory.CommMon Scheme.AffineZariskiSite
-
-universe u
-
-variable {X Y : Scheme.{u}} (A : GradedQuasicoherentAlgebra Y) (g : X ⟶ Y)
-
-/-- A point of `Proj_X(g^* A)` lying over `g⁻¹ U` lies in the chart over an affine open `V` of `X`
-with `V ≤ g⁻¹ U'` for an affine open `U' ≤ U` of `Y`. -/
-private theorem exists_relativeProjCover_f_eq_of_mem_preimage {U : Y.Opens}
-    {x : ((pullback g).obj A).obj.relativeProj}
-    (hx : g (((pullback g).obj A).obj.relativeProjToBase x) ∈ U) :
-    ∃ (U' : Y.AffineZariskiSite) (_ : U'.toOpens ≤ U) (V : X.AffineZariskiSite)
-      (_ : V.toOpens ≤ g ⁻¹ᵁ U'.toOpens)
-      (z : Proj (((pullback g).obj A).obj.gradedSectionsGrading V.toOpens)),
-        ((pullback g).obj A).obj.relativeProjCover.f V z = x := by
-  obtain ⟨_, hU', hxU', hU'U⟩ := TopologicalSpace.Opens.isBasis_iff_nbhd.mp Y.isBasis_affineOpens hx
-  obtain ⟨_, hV, hxV, hVU'⟩ := TopologicalSpace.Opens.isBasis_iff_nbhd.mp X.isBasis_affineOpens
-    (show ((pullback g).obj A).obj.relativeProjToBase x ∈ g ⁻¹ᵁ _ from hxU')
-  let V : X.AffineZariskiSite := ⟨_, hV⟩
-  have hxV : x ∈ ((pullback g).obj A).obj.relativeProjToBase ⁻¹ᵁ V.toOpens := hxV
-  rw [relativeProjToBase_preimage] at hxV
-  obtain ⟨z, hz⟩ := hxV
-  exact ⟨⟨_, hU'⟩, hU'U, V, hVU', z, hz⟩
-
-/-- **Standard opens under base change.** For `g : X ⟶ Y`, the projection
-`Proj_X(g^* A) ⟶ Proj_Y(A)` pulls the standard open `D₊(b)` of a section `b` of `A` over `U` back
-to the standard open of the pullback of `b` to a section of `g^* A` over `g⁻¹ U`. -/
-theorem relativeProjPullbackHom_preimage_relativeProjBasicOpen {U : Y.Opens}
-    (b : ⨁ n, Γ(A.obj.X n, U)) :
-    relativeProjPullbackHom A g ⁻¹ᵁ A.obj.relativeProjBasicOpen b =
-      ((pullback g).obj A).obj.relativeProjBasicOpen (pullbackGradedSections g A le_rfl b) := by
-  -- On the chart over an affine `V ≤ g⁻¹ U'`, with `U' ≤ U` affine, both are the standard open of
-  -- the pullback of `b|_{U'}` to `V`.
-  have hchart (U' : Y.AffineZariskiSite) (hU' : U'.toOpens ≤ U) (V : X.AffineZariskiSite)
-      (hV : V.toOpens ≤ g ⁻¹ᵁ U'.toOpens)
-      (z : Proj (((pullback g).obj A).obj.gradedSectionsGrading V.toOpens)) :
-      relativeProjPullbackHom A g (((pullback g).obj A).obj.relativeProjCover.f V z) ∈
-          A.obj.relativeProjBasicOpen b ↔
-        z ∈ Proj.basicOpen _ (((pullback g).obj A).obj.restrictGradedSections
-          (homOfLE (hV.trans (g.preimage_mono hU'))) (pullbackGradedSections g A le_rfl b)) := by
-    have e : relativeProjPullbackHom A g (((pullback g).obj A).obj.relativeProjCover.f V z) =
-        A.obj.relativeProjCover.f U' (Proj.map (pullbackGradedSectionsGradedHom g A hV)
-          (A.irrelevant_le_map_pullbackGradedSectionsGradedHom g hV U'.property V.property) z) := by
-      have h := congr($(relativeProjCover_f_relativeProjPullbackHom A g V U' hV) z)
-      exact h
-    have hU'b := relativeProjCover_f_preimage_relativeProjBasicOpen b U' hU'
-    rw [e]
-    -- membership in a preimage is membership of the image
-    refine (SetLike.ext_iff.mp hU'b _).trans ?_
-    refine (SetLike.ext_iff.mp (Proj.map_preimage_basicOpen _ _ _) z).trans ?_
-    rw [pullbackGradedSectionsGradedHom_apply, pullbackGradedSections_restrictGradedSections,
-      restrictGradedSections_pullbackGradedSections]
-  refine le_antisymm (fun x hx ↦ ?_) fun x hx ↦ ?_
-  · have hxU : g (((pullback g).obj A).obj.relativeProjToBase x) ∈ U := by
-      rw [← Scheme.Hom.comp_apply, ← relativeProjPullbackHom_relativeProjToBase,
-        Scheme.Hom.comp_apply]
-      exact relativeProjBasicOpen_le b hx
-    obtain ⟨U', hU', V, hV, z, rfl⟩ := exists_relativeProjCover_f_eq_of_mem_preimage A g hxU
-    exact (mem_relativeProjBasicOpen_iff _ _).mpr
-      ⟨V, hV.trans (g.preimage_mono hU'), z, (hchart U' hU' V hV z).mp hx, rfl⟩
-  · have hxU : g (((pullback g).obj A).obj.relativeProjToBase x) ∈ U :=
-      relativeProjBasicOpen_le _ hx
-    obtain ⟨U', hU', V, hV, z, rfl⟩ := exists_relativeProjCover_f_eq_of_mem_preimage A g hxU
-    have hz : z ∈ ((pullback g).obj A).obj.relativeProjCover.f V ⁻¹ᵁ
-        ((pullback g).obj A).obj.relativeProjBasicOpen (pullbackGradedSections g A le_rfl b) := hx
-    rw [relativeProjCover_f_preimage_relativeProjBasicOpen _ V (hV.trans (g.preimage_mono hU'))]
-      at hz
-    exact (hchart U' hU' V hV z).mpr hz
-
-end TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra
