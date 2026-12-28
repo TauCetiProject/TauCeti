@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Basic
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # The moment formula for the pointwise Hilbert transform
@@ -23,10 +23,8 @@ truncation sets to `∫ f`; the general case follows by induction.
 
 ## Main results
 
-* `TauCeti.tendsto_setIntegral_lt_abs_sub`: for integrable `f`, the integrals of `f` over
-  `{y | ε < |x - y|}` tend to `∫ f` as `ε → 0⁺`.
-* `TauCeti.hilbertTruncated_id_smul`: the truncations of `t ↦ t • f t`, for `f` integrable on
-  the truncation set.
+* `MeasureTheory.IntegrableOn.hilbertTruncated_id_smul`: the truncations of `t ↦ t • f t`,
+  for `f` integrable on the truncation set.
 * `TauCeti.HasHilbertTransformAt.pow_smul`: the moment formula for `f : ℝ → E`.
 * `TauCeti.HasHilbertTransformAt.pow_mul`: the moment formula for `f : ℝ → ℂ`, with complex
   powers of `t`.
@@ -36,8 +34,8 @@ truncation sets to `∫ f`; the general case follows by induction.
 * F. W. King, *Hilbert Transforms*, Volume 1, Cambridge University Press, 2009, (4.111), p. 160,
   and (4.113), p. 161.
 * B. Braams, `lean-SFIT` (<https://github.com/bjbraams/lean-SFIT>), file
-  `SFIT/Hilbert/Basic/PrincipalValue.lean` (`tendsto_setIntegral_lt_abs_sub`,
-  `hilbertTruncated_smul_id`, `HasHilbertTransformAt.smul_id`,
+  `SFIT/Hilbert/Basic/PrincipalValue.lean` (`hilbertTruncated_smul_id`,
+  `HasHilbertTransformAt.smul_id`,
   `HasHilbertTransformAt.pow_smul`), from which the proofs here are adapted.
 -/
 
@@ -51,27 +49,10 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {L : E} {x : ℝ}
 
-/-- For integrable `f`, the integrals of `f` over the truncation sets `{y | ε < |x - y|}` tend to
-`∫ f` as `ε → 0⁺`. -/
-theorem tendsto_setIntegral_lt_abs_sub (hf : Integrable f) (x : ℝ) :
-    Tendsto (fun ε ↦ ∫ y in {y : ℝ | ε < |x - y|}, f y) (𝓝[>] 0) (𝓝 (∫ y, f y)) := by
-  have hS (ε : ℝ) : MeasurableSet {y : ℝ | ε < |x - y|} :=
-    measurableSet_lt measurable_const (by fun_prop)
-  simp only [← integral_indicator (hS _)]
-  refine tendsto_integral_filter_of_dominated_convergence (fun y ↦ ‖f y‖)
-    (.of_forall fun ε ↦ hf.aestronglyMeasurable.indicator (hS ε))
-    (.of_forall fun ε ↦ .of_forall fun y ↦ norm_indicator_le_norm_self _ _) hf.norm ?_
-  -- Off the null set `{x}`, the indicator is eventually `1` as `ε → 0⁺`.
-  filter_upwards [Measure.ae_ne volume x] with y hy
-  have hpos : 0 < |x - y| := abs_pos.2 (sub_ne_zero.2 (Ne.symm hy))
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [nhdsWithin_le_nhds (eventually_lt_nhds hpos)] with ε hε
-  exact (indicator_of_mem (show y ∈ {y : ℝ | ε < |x - y|} from hε) f).symm
-
 /-- The truncations of `t ↦ t • f t`: for `ε > 0` and `f` integrable on `{y | ε < |x - y|}`,
 `H^{(ε)}(t f)(x) = x H^{(ε)} f (x) - π⁻¹ ∫_{|x - t| > ε} f`. -/
-theorem hilbertTruncated_id_smul {ε : ℝ} (hf : IntegrableOn f {y : ℝ | ε < |x - y|})
-    (hε : 0 < ε) :
+theorem _root_.MeasureTheory.IntegrableOn.hilbertTruncated_id_smul {ε : ℝ}
+    (hf : IntegrableOn f {y : ℝ | ε < |x - y|}) (hε : 0 < ε) :
     hilbertTruncated (fun t ↦ t • f t) ε x =
       x • hilbertTruncated f ε x - Real.pi⁻¹ • ∫ y in {y : ℝ | ε < |x - y|}, f y := by
   have hS : MeasurableSet {y : ℝ | ε < |x - y|} := measurableSet_lt measurable_const (by fun_prop)
@@ -110,10 +91,16 @@ theorem HasHilbertTransformAt.pow_smul {n : ℕ} (hmom : ∀ m < n, Integrable f
         (x • (x ^ n • L - Real.pi⁻¹ • ∑ k ∈ Finset.range n, x ^ k • ∫ t, t ^ (n - 1 - k) • f t) -
           Real.pi⁻¹ • ∫ t, t ^ n • f t) x := by
       rw [hasHilbertTransformAt_iff_tendsto] at ih ⊢
+      have hset (ε : ℝ) : univ \ Metric.closedBall x ε = {y : ℝ | ε < |x - y|} := by
+        ext y
+        simp [Real.dist_eq, abs_sub_comm y x]
+      have hlim := (integrableOn_univ.mpr hn).tendsto_integral_sdiff_closedBall_nhdsGT
+        (measure_singleton x)
+      simp only [hset, setIntegral_univ] at hlim
       refine (((ih fun m hm ↦ hmom m (hm.trans n.lt_succ_self)).const_smul x).sub
-        ((tendsto_setIntegral_lt_abs_sub hn x).const_smul Real.pi⁻¹)).congr' ?_
+        (hlim.const_smul Real.pi⁻¹)).congr' ?_
       filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
-      exact (hilbertTruncated_id_smul hn.integrableOn hε).symm
+      exact (hn.integrableOn.hilbertTruncated_id_smul hε).symm
     have hfun : (fun t : ℝ ↦ t • t ^ n • f t) = fun t ↦ t ^ (n + 1) • f t := by
       funext t
       rw [smul_smul, pow_succ']
