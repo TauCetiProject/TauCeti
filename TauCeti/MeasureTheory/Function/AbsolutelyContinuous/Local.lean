@@ -87,16 +87,24 @@ theorem absolutelyContinuousOnInterval (h : LocallyAbsolutelyContinuousOn f s)
     (hs : s.OrdConnected) (ha : a ∈ s) (hb : b ∈ s) : AbsolutelyContinuousOnInterval f a b :=
   h (hs.uIcc_subset ha hb)
 
-/-- On a right half-line it suffices to check compact intervals in increasing order. -/
+/-- On an order-connected set it suffices to check pairs of endpoints in increasing order. -/
+theorem _root_.TauCeti.locallyAbsolutelyContinuousOn_iff_of_ordConnected (hs : s.OrdConnected) :
+    LocallyAbsolutelyContinuousOn f s ↔
+      ∀ a ∈ s, ∀ b ∈ s, a ≤ b → AbsolutelyContinuousOnInterval f a b := by
+  refine ⟨fun h _ ha _ hb _ ↦ h.absolutelyContinuousOnInterval hs ha hb, ?_⟩
+  intro h a b hab
+  have ha := hab left_mem_uIcc
+  have hb := hab right_mem_uIcc
+  rcases le_total a b with hle | hle
+  · exact h a ha b hb hle
+  · exact (h b hb a ha hle).symm
+
+/-- On a right half-line it suffices to check that the smaller endpoint belongs to it. -/
 theorem _root_.TauCeti.locallyAbsolutelyContinuousOn_Ioi_iff {c : ℝ} :
     LocallyAbsolutelyContinuousOn f (Ioi c) ↔
       ∀ a b : ℝ, c < a → a ≤ b → AbsolutelyContinuousOnInterval f a b := by
-  refine ⟨fun h a b ha hab => h.absolutelyContinuousOnInterval ordConnected_Ioi ha
-    (lt_of_lt_of_le ha hab), ?_⟩
-  intro h a b hab
-  rcases le_total a b with hle | hle
-  · exact h a b (hab left_mem_uIcc) hle
-  · exact (h b a (hab right_mem_uIcc) hle).symm
+  rw [locallyAbsolutelyContinuousOn_iff_of_ordConnected ordConnected_Ioi]
+  exact ⟨fun h a b ha hab ↦ h a ha b (ha.trans_le hab) hab, fun h a ha b _ ↦ h a b ha⟩
 
 /-- **Localization.** A function that is locally absolutely continuous on a neighbourhood within `s`
 of every point of `s` is locally absolutely continuous on `s`. -/
