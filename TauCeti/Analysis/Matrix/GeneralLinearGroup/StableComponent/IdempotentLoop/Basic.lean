@@ -326,7 +326,7 @@ theorem idempotentLoopHom_of_mk {k : ℕ} {e : Matrix (Fin k) (Fin k) B} (he : I
     {u : GL (Fin k) C(AddCircle T, B)} (hu : u.val = linearLoop T e) :
     idempotentLoopHom B T (GrothendieckAddGroup.of (IdempotentMonoid.mk e he)) =
       Additive.ofMul (mk _ k u) := by
-  rw [idempotentLoopHom, GrothendieckAddGroup.lift_apply_of, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
+  rw [idempotentLoopHom, GrothendieckAddGroup.lift_of, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
     loopFun_mk, mk_eq_loopClass T he hu]
 
 /-- **Naturality of the loop homomorphism** in the topological algebra. -/
@@ -352,7 +352,7 @@ theorem map_idempotentLoopHom {C : Type*} [Ring C] [TopologicalSpace C] [IsTopol
         linearLoop T (e.map (φ : B →+* C).toNonUnitalRingHom) := by
     simpa only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
       RingHom.mapMatrix_apply, IsUnit.unit_spec, hcoe] using linearLoop_map φ hφ e
-  simp only [AddMonoidHom.comp_apply, GrothendieckAddGroup.lift_apply_of, IdempotentMonoid.map_mk]
+  simp only [AddMonoidHom.comp_apply, GrothendieckAddGroup.lift_of, IdempotentMonoid.map_mk]
   rw [idempotentLoopHom_of_mk he (he.isUnit_linearLoop T).unit_spec,
     idempotentLoopHom_of_mk _ hu]
   simp only [MonoidHom.toAdditive_apply_apply, toMul_ofMul, map_mk]

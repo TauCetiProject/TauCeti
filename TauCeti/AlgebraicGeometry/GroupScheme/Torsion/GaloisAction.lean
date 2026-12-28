@@ -13,7 +13,8 @@ public import TauCeti.AlgebraicGeometry.RationalPoint.Galois
 
 The action on points of a torsion group scheme by relative-spectrum precomposition gives an
 action on the kernel of the power map on ambient points. This is the Galois action on torsion
-points when the value algebra is a separable closure of the ground field.
+points when the value algebra is a separable closure of the ground field. An isomorphism of torsion
+group schemes identifies their torsion points equivariantly.
 -/
 
 public section
@@ -45,6 +46,18 @@ theorem coe_algebraTorsionPointsMulAut_apply (σ : B ≃ₐ[R] B)
     (p : (zpowGroupHom n : (Over.mk (Spec.algebraMap R B) ⟶ A.X) →*
       (Over.mk (Spec.algebraMap R B) ⟶ A.X)).ker) :
     (algebraTorsionPointsMulAut R B A n σ p).val = σ • p.val := by
+  simp [algebraTorsionPointsMulAut]
+
+variable {A n} in
+/-- An isomorphism between torsion group schemes over `R` is compatible with the actions of algebra
+automorphisms on their points: it identifies the torsion points equivariantly. -/
+theorem torsionPointsCongr_algebraTorsionPointsMulAut {A' : CommGrp (Over (Spec (.of R)))} {m : ℤ}
+    (φ : torsion A n ≅ torsion A' m) (σ : B ≃ₐ[R] B)
+    (p : (zpowGroupHom n : (Over.mk (Spec.algebraMap R B) ⟶ A.X) →*
+      (Over.mk (Spec.algebraMap R B) ⟶ A.X)).ker) :
+    torsionPointsCongr _ φ (algebraTorsionPointsMulAut R B A n σ p) =
+      algebraTorsionPointsMulAut R B A' m σ (torsionPointsCongr _ φ p) := by
+  obtain ⟨y, rfl⟩ := (torsionPointsMulEquiv A n (Over.mk (Spec.algebraMap R B))).surjective p
   simp [algebraTorsionPointsMulAut]
 
 end TauCeti.GroupScheme

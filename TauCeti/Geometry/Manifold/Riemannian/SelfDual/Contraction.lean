@@ -53,6 +53,9 @@ rules out solutions on `Spinᶜ` structures whose determinant class is not pulle
 
 * `TauCeti.RoughForm.two_smul_inner_wedge_interior_selfDualPart_smul_riemannianVolumeForm`: the
   pointwise identity of top forms on an oriented Riemannian four-manifold.
+* `TauCeti.RoughForm.`
+  `two_smul_inner_wedge_interior_selfDualPart_smul_riemannianVolumeForm_eq_wedge`: if `ι_T α = 0`,
+  then `2 ⟨σ ∧ ι_T F, α⁺⟩ vol = F ∧ α`.
 * `TauCeti.SmoothForm.two_mul_integralTopForm_inner_wedge_interior_selfDualPart`: the integrated
   identity for a compactly supported two-form.
 * `SmoothForm.two_mul_integralTopForm_inner_wedge_interior_selfDualPart_eq_add_poincarePairing`:
@@ -129,6 +132,32 @@ theorem two_smul_inner_wedge_interior_selfDualPart_smul_riemannianVolumeForm
     map_smul, map_add, hodgeStar_apply] at key ⊢
   linear_combination riemannianVolumeForm o x v * key
 
+/-- **The wedge product with a two-form without component along a unit vector field.** On an
+oriented Riemannian four-manifold, let `T` be a unit vector field with dual one-form `σ = ⟪T, ·⟫`,
+and let `F` and `α` be two-forms with `ι_T α = 0`. Then `2 ⟨σ ∧ ι_T F, α⁺⟩ vol = F ∧ α`. So the
+wedge product of `F` with `α` only depends on the component `ι_T F` of `F` along `T`. -/
+theorem two_smul_inner_wedge_interior_selfDualPart_smul_riemannianVolumeForm_eq_wedge
+    (hT : ∀ x, ‖T x‖ = 1)
+    (hσ : ∀ x, σ x =
+      ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ 0 (innerSL ℝ (T x)))
+    (F : RoughForm I M ℝ 2) {α : RoughForm I M ℝ 2} (hα : α.interior T = 0) :
+    ((2 : ℝ) • fun x ↦ alternatingFormInner (TangentSpace I x) 2 ((σ.wedge (F.interior T)) x)
+        (selfDualPart o α x) • riemannianVolumeForm o x) = F.wedge α := by
+  -- Polarize the energy identity: compare it for `F + α`, `F` and `α`.
+  have h (G : RoughForm I M ℝ 2) :=
+    two_smul_inner_wedge_interior_selfDualPart_smul_riemannianVolumeForm o hT hσ G
+  funext x
+  ext v
+  have h₁ := congr($(h (F + α)) x v)
+  have h₂ := congr($(h F) x v)
+  have h₃ := congr($(h α) x v)
+  have hc : α.wedge F x v = F.wedge α x v :=
+    (wedge_comm α F x v).trans (by simp [Even.neg_one_pow (by decide : Even (2 * 2))])
+  simp only [interior_add, hα, add_zero, map_add, wedge_add_left, wedge_add_right, Pi.add_apply,
+    Pi.smul_apply, _root_.smul_apply, _root_.add_apply, smul_eq_mul, Pi.zero_apply, map_zero,
+    zero_mul, wedge_zero_right, LinearMap.zero_apply, hc] at h₁ h₂ h₃ ⊢
+  linarith
+
 end RoughForm
 
 namespace SmoothForm
@@ -156,13 +185,12 @@ theorem two_mul_integralTopForm_inner_wedge_interior_selfDualPart
       integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) 1
         (RoughForm.interior T F.val x) (RoughForm.interior T F.val x) • riemannianVolumeForm o x) +
       integralTopForm o (RoughForm.wedge F.val F.val) / 2 := by
-  -- The interior product `ι_T F` is a smooth one-form.
-  let ιF : SmoothForm I M ℝ 1 :=
-    ⟨RoughForm.interior T F.val, (F.isSmoothForm.interior hTs).mem_smoothBundleForms⟩
+  -- The interior product `ι_T F` is a smooth compactly supported one-form.
+  obtain ⟨ιF, hιc, hιF⟩ := exists_mem_compactlySupportedForms_coe_eq_interior hTs hF
   have hB : IsSmoothForm I 0 (fun x ↦ alternatingFormInner (TangentSpace I x) 1
       (RoughForm.interior T F.val x) (RoughForm.interior T F.val x) • riemannianVolumeForm o x) :=
-    (isSmoothForm_inner_smul_riemannianVolumeForm o (show 1 + 3 = 2 + 2 from rfl) ιF ιF).of_le
-      bot_le
+    hιF ▸ (isSmoothForm_inner_smul_riemannianVolumeForm o (show 1 + 3 = 2 + 2 from rfl) ιF
+      ιF).of_le bot_le
   have hW : IsSmoothForm I 0 ((2⁻¹ : ℝ) • RoughForm.wedge F.val F.val) := by
     rw [← coe_wedge]
     exact ((wedge F F).isSmoothForm.of_le bot_le).smul _
@@ -172,7 +200,7 @@ theorem two_mul_integralTopForm_inner_wedge_interior_selfDualPart
     RoughForm.two_smul_inner_wedge_interior_selfDualPart_smul_riemannianVolumeForm o hT hσ,
     integralTopForm_add o hB hW
       (RoughForm.isCompact_tsupport_inner_smul_riemannianVolumeForm o _ _
-        (RoughForm.isCompact_tsupport_interior T ((mem_compactlySupportedForms I).mp hF)))
+        (hιF ▸ (mem_compactlySupportedForms I).mp hιc))
       (by rw [RoughForm.tsupport_smul _ _ (by norm_num)]; exact hww),
     integralTopForm_smul]
   ring
@@ -193,10 +221,8 @@ theorem interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_integralTopForm_ad
     (RoughForm.interior T F.val)
   refine ⟨?_, by linarith⟩
   -- The energy `∫_M |ι_T F|² vol` vanishes, and it is the `L²` norm of a smooth form.
-  let ιF : SmoothForm I M ℝ 1 :=
-    ⟨RoughForm.interior T F.val, (F.isSmoothForm.interior hTs).mem_smoothBundleForms⟩
-  have hιc : ιF ∈ compactlySupportedForms I M 1 := (mem_compactlySupportedForms I).mpr
-    (RoughForm.isCompact_tsupport_interior T ((mem_compactlySupportedForms I).mp hF))
+  obtain ⟨ιF, hιc, hιF⟩ := exists_mem_compactlySupportedForms_coe_eq_interior hTs hF
+  rw [← hιF] at hB hneg ⊢
   have h0 := (integralTopForm_inner_self_smul_riemannianVolumeForm_eq_zero_iff o
     (show 1 + 3 = 2 + 2 from rfl) hιc).mp (by linarith)
   exact congrArg Subtype.val h0

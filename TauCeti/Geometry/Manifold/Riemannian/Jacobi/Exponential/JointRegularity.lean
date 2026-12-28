@@ -6,7 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Coframe
-public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.ParameterJets
+public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.RadialFrame
 public import TauCeti.Analysis.Normed.Operator.NormedSpace
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
@@ -20,8 +20,7 @@ import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 The position of the exponential Jacobi equation is jointly smooth on any set of valid time and
 ray parameters. The covariant velocity and curvature coefficient are jointly smooth on open
-sets of such parameters. These results supply the regularity needed for jet estimates of the
-exponential pullback metric.
+sets of such parameters.
 
 ## References
 

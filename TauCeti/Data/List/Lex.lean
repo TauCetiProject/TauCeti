@@ -18,7 +18,8 @@ public import Mathlib.Order.Max
 If every partial sum of a list of positive natural numbers is at most the corresponding partial
 sum of a different list, then the first list is lexicographically smaller than the second. For
 lists of the same length, the lexicographic order for any relation is preserved by appending
-arbitrary lists (`List.Lex.append_of_length_eq`), and replacing a prefix by a lexicographically
+arbitrary lists (`List.Lex.append_of_length_eq`), truncating two lists at the same length preserves
+their comparison (`List.take_le_take_of_le`), and replacing a prefix by a lexicographically
 smaller list of the same length makes long prefixes smaller in the shortlex order
 (`List.Lex.shortlex_take_append`). Inserting two lists of the same length after prefixes of the same
 length, the smaller one in the smaller list, keeps the lexicographic order
@@ -199,6 +200,26 @@ theorem take_append_lt_of_lt_of_length_le {u v : List α} (h : u < v) {i : ℕ}
         · exact Lex.rel hab
         · subst b
           exact Lex.cons (ih huv (by simpa using hvi) (by simpa using hvu))
+
+/-- Truncating two lists at the same length preserves their lexicographic comparison. -/
+theorem take_le_take_of_le {u v : List α} (h : u ≤ v) (i : ℕ) : u.take i ≤ v.take i := by
+  induction i generalizing u v with
+  | zero => simp
+  | succ i ih =>
+    cases u with
+    | nil =>
+      cases v with
+      | nil => exact le_rfl
+      | cons b v => exact le_of_lt (nil_lt_cons _ _)
+    | cons a u =>
+      cases v with
+      | nil => exact absurd h (not_le.mpr (nil_lt_cons a u))
+      | cons b v =>
+        rcases h.lt_or_eq with h | h
+        · rcases cons_lt_cons_iff.mp h with hab | ⟨rfl, huv⟩
+          · exact le_of_lt (Lex.rel hab)
+          · exact cons_le_cons a (ih huv.le)
+        · rw [h]
 
 /-- A prefix is at most the containing list in Mathlib's lexicographic linear order. -/
 theorem IsPrefix.le' {l₁ l₂ : List α} (h : l₁ <+: l₂) : l₁ ≤ l₂ := by

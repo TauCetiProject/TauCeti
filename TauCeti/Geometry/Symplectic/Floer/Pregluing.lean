@@ -279,11 +279,6 @@ theorem preglue_mem {F : Submodule ℝ V} (hx : x z.2 ∈ F) (hu : u (z + (R, 0)
     (hv : v (z - (R, 0)) ∈ F) : preglue x u v R z ∈ F :=
   F.add_mem (F.add_mem hx (F.smul_mem _ (F.sub_mem hu hx))) (F.smul_mem _ (F.sub_mem hv hx))
 
-/-- The pre-glued map at `z` reads `u` only at the translate `z + (R, 0)`. -/
-theorem preglue_apply_eq_of_apply_eq {u' : ℝ × ℝ → V} (h : u (z + (R, 0)) = u' (z + (R, 0))) :
-    preglue x u v R z = preglue x u' v R z := by
-  rw [preglue, preglue, h]
-
 /-- For `s ≤ -1` the pre-glued map is the translate `u(s + R, t)`. -/
 theorem preglue_of_le_neg_one (hz : z.1 ≤ -1) : preglue x u v R z = u (z + (R, 0)) := by
   rw [preglue, pregluingCutoff_of_le_neg_one hz, pregluingCutoff_of_one_le (by linarith)]

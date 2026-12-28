@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Huber.Completion.Basic
 public import TauCeti.RingTheory.Huber.FiniteEtaleTorsorTower.Colimit
+public import TauCeti.RingTheory.Huber.TateGauge.Spectral.Uniformization
 public import TauCeti.Topology.Algebra.UniformMulAction
 
 import TauCeti.Topology.Algebra.GroupAction.InvariantBasis
@@ -25,6 +26,10 @@ uniform pair `(B, B⁺)` correspond
 to compatible families of morphisms `(A_i, A_i⁺) → (B, B⁺)`. The group `G` acts continuously on
 `Â_∞` by ring automorphisms, preserves `Â_∞⁺` and fixes the image of `A`.
 
+The pair `(Â_∞, Â_∞⁺)` is also the uniformization of `(A_∞, A_∞⁺)`: since `A_∞` is uniform, its
+spectral topology is its own topology, and the two completions agree. It is the uniform completion
+of `A_∞` in Scholze's Lemma 15.3.
+
 ## Main definitions
 
 * `TauCeti.FiniteEtaleTorsorTower.completion`: the completed pair `(Â_∞, Â_∞⁺)`.
@@ -32,6 +37,9 @@ to compatible families of morphisms `(A_i, A_i⁺) → (B, B⁺)`. The group `G`
 * `TauCeti.FiniteEtaleTorsorTower.completionStructureHom`: the morphism `(A, A⁺) → (Â_∞, Â_∞⁺)`.
 * `TauCeti.FiniteEtaleTorsorTower.completion.lift`: the morphism out of `(Â_∞, Â_∞⁺)` induced by a
   compatible family.
+* `TauCeti.FiniteEtaleTorsorTower.uniformizationToCompletion` and
+  `TauCeti.FiniteEtaleTorsorTower.completionToUniformization`: the mutually inverse morphisms
+  between the uniformization of `(A_∞, A_∞⁺)` and `(Â_∞, Â_∞⁺)`.
 
 ## Main results
 
@@ -41,11 +49,20 @@ to compatible families of morphisms `(A_i, A_i⁺) → (B, B⁺)`. The group `G`
   continuous.
 * `TauCeti.FiniteEtaleTorsorTower.smul_toCompletion`: on the image of a level, `G` acts through its
   quotient `G i`.
+* `TauCeti.FiniteEtaleTorsorTower.smul_coe_algebraMap`: `G` fixes the image of `A`.
+* `TauCeti.FiniteEtaleTorsorTower.uniformizationToCompletion_comp_uniformizationHom` and
+  `TauCeti.FiniteEtaleTorsorTower.completionToUniformization_comp_completionHom`: the comparison
+  morphisms are the identity on `A_∞`.
+* `TauCeti.FiniteEtaleTorsorTower.uniformizationToCompletion_comp_completionToUniformization` and
+  `TauCeti.FiniteEtaleTorsorTower.completionToUniformization_comp_uniformizationToCompletion`:
+  `(Â_∞, Â_∞⁺)` is the uniformization of `(A_∞, A_∞⁺)`.
 
 ## References
 
-* P. Scholze, *Étale cohomology of diamonds*, the completion `Â_∞` of a tower of finite étale
-  Galois covers of an affinoid.
+* P. Scholze, *Étale cohomology of diamonds*, §15, Lemma 15.3 and Proposition 15.4.
+* P. Scholze and J. Weinstein, *Berkeley lectures on p-adic geometry*, Lecture 10, Lemma 10.1.6.
+* K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
+  Definition 2.8.13.
 -/
 
 public section
@@ -88,7 +105,7 @@ variable (P : Pair A)
 
 /-- **The completed Huber pair `(Â_∞, Â_∞⁺)` of a finite étale torsor tower**: the completion of
 `(A_∞, A_∞⁺)`. -/
-noncomputable def completion : Pair (Completion T.colim) :=
+noncomputable abbrev completion : Pair (Completion T.colim) :=
   (T.colimPair P).completion
 
 /-- `(Â_∞, Â_∞⁺)` is the completion of the Huber pair `(A_∞, A_∞⁺)`. -/
@@ -159,11 +176,17 @@ theorem smul_toCompletion (g : T.group) (i : T.ι) (a : T.level i) :
       (T.toCompletion P i).toRingHom (T.toLevelGroup i g • a) := by
   simp only [toCompletion_toRingHom_apply, smul_coe_toColim]
 
+/-- The limit group fixes the image of `A` in `Â_∞`. -/
+@[simp]
+theorem smul_coe_algebraMap (g : T.group) (a : A) :
+    g • (algebraMap A T.colim a : Completion T.colim) = algebraMap A T.colim a := by
+  rw [← Completion.coe_smul, smul_algebraMap]
+
 /-- The limit group fixes the image of the base ring. -/
 @[simp]
 theorem smul_completionStructureHom (g : T.group) (a : A) :
     g • (T.completionStructureHom P).toRingHom a = (T.completionStructureHom P).toRingHom a := by
-  rw [completionStructureHom_toRingHom_apply, ← Completion.coe_smul, smul_algebraMap]
+  rw [completionStructureHom_toRingHom_apply, smul_coe_algebraMap]
 
 /-! ### The universal property -/
 
@@ -205,5 +228,77 @@ theorem lift_comp_toCompletion (i : T.ι) : (lift T f hf).comp (T.toCompletion P
   Pair.Hom.ext <| RingHom.ext fun a ↦ by simp
 
 end completion
+
+/-! ### Comparison with the uniformization -/
+
+/-- The morphism from the uniformization of `(A_∞, A_∞⁺)` to the completed tower pair: the
+factorisation of the completion map through the uniformization. -/
+noncomputable def uniformizationToCompletion :
+    Pair.Hom (T.colimPair P).uniformization (T.completion P) :=
+  (T.colimPair P).completionHom.uniformizationLift
+
+/-- The morphism from the completed tower pair to the uniformization of `(A_∞, A_∞⁺)`: the
+extension of the uniformization map to the completion. -/
+noncomputable def completionToUniformization :
+    Pair.Hom (T.completion P) (T.colimPair P).uniformization :=
+  (T.colimPair P).uniformizationHom.extension
+
+/-- The morphism from the uniformization to the completed tower pair restricts along the
+uniformization map to the completion map. -/
+@[simp]
+theorem uniformizationToCompletion_comp_uniformizationHom :
+    (T.uniformizationToCompletion P).comp (T.colimPair P).uniformizationHom =
+      (T.colimPair P).completionHom :=
+  Pair.Hom.uniformizationLift_comp_uniformizationHom _
+
+/-- The morphism from the uniformization to the completed tower pair sends the image `ι(x)` of
+`x ∈ A_∞` to its image in `Â_∞`. -/
+@[simp]
+theorem uniformizationToCompletion_toRingHom_toUniformization (x : T.colim) :
+    (T.uniformizationToCompletion P).toRingHom (toUniformization T.colim x) =
+      (x : Completion T.colim) := by
+  have h := congr($(T.uniformizationToCompletion_comp_uniformizationHom P).toRingHom x)
+  rw [Pair.Hom.toRingHom_comp, RingHom.comp_apply, Pair.Hom.toRingHom_completionHom,
+    Pair.Hom.toRingHom_uniformizationHom] at h
+  exact h
+
+/-- The morphism from the completed tower pair to the uniformization restricts along the
+completion map to the uniformization map. -/
+@[simp]
+theorem completionToUniformization_comp_completionHom :
+    (T.completionToUniformization P).comp (T.colimPair P).completionHom =
+      (T.colimPair P).uniformizationHom :=
+  Pair.Hom.extension_comp_completionHom _
+
+/-- The morphism from the completed tower pair to the uniformization sends the image of
+`x ∈ A_∞` in `Â_∞` to its image `ι(x)`. -/
+@[simp]
+theorem completionToUniformization_toRingHom_coe (x : T.colim) :
+    (T.completionToUniformization P).toRingHom (x : Completion T.colim) =
+      toUniformization T.colim x := by
+  have h := congr($(T.completionToUniformization_comp_completionHom P).toRingHom x)
+  rw [Pair.Hom.toRingHom_comp, RingHom.comp_apply, Pair.Hom.toRingHom_completionHom,
+    Pair.Hom.toRingHom_uniformizationHom] at h
+  exact h
+
+/-- **The completed tower pair is the uniformization of `(A_∞, A_∞⁺)`**: the comparison morphisms
+are mutually inverse; this is one of the two composites. -/
+@[simp]
+theorem uniformizationToCompletion_comp_completionToUniformization :
+    (T.uniformizationToCompletion P).comp (T.completionToUniformization P) =
+      Pair.Hom.id (T.completion P) :=
+  Pair.Hom.ext_completion <| by
+    rw [Pair.Hom.comp_assoc, completionToUniformization_comp_completionHom,
+      uniformizationToCompletion_comp_uniformizationHom, Pair.Hom.id_comp]
+
+/-- **The completed tower pair is the uniformization of `(A_∞, A_∞⁺)`**: the comparison morphisms
+are mutually inverse; this is the other composite. -/
+@[simp]
+theorem completionToUniformization_comp_uniformizationToCompletion :
+    (T.completionToUniformization P).comp (T.uniformizationToCompletion P) =
+      Pair.Hom.id (T.colimPair P).uniformization :=
+  Pair.Hom.ext_uniformization <| by
+    rw [Pair.Hom.comp_assoc, uniformizationToCompletion_comp_uniformizationHom,
+      completionToUniformization_comp_completionHom, Pair.Hom.id_comp]
 
 end TauCeti.FiniteEtaleTorsorTower
