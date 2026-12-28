@@ -13,7 +13,9 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 
 For a weight `w : 𝕜 → 𝕜`, this file treats the iterates of the first-order operator
 `g ↦ (x ↦ w x • (d/dx)(w x • g(x)))`. Classical derivative formulas for hypergeometric functions
-are stated with the weights `w x = x` and `w x = 1 - x`.
+are stated with the weights `w x = x` and `w x = 1 - x`. The iterates of the simpler operator
+`g ↦ (x ↦ w x * g′(x))` also commute with multiplication by constants; with `w x = x⁻¹` this is the
+operator `x⁻¹ d/dx` of the ladder relations of the Bessel functions.
 
 ## Main results
 
@@ -26,6 +28,8 @@ are stated with the weights `w x = x` and `w x = 1 - x`.
 * `TauCeti.iterate_weight_smul_deriv_smul_const_smul`: the iterates commute with multiplication by
   a constant.
 * `TauCeti.iterate_weight_mul_deriv_mul_const_mul` gives the pointwise field-valued formula.
+* `TauCeti.iterate_weight_mul_deriv_const_mul`: the iterates of `g ↦ (x ↦ w x * g′(x))` commute with
+  multiplication by a constant.
 -/
 
 -- The agreement and tower proofs generalize the identity-weight proofs from
@@ -100,5 +104,16 @@ theorem iterate_weight_mul_deriv_mul_const_mul (w : 𝕜 → 𝕜) (C : 𝕜) (g
       C * (fun g : 𝕜 → 𝕜 ↦ fun z ↦ w z * deriv (fun t ↦ w t * g t) z)^[n] g z := by
   simpa only [Pi.smul_def, smul_eq_mul] using
     congrFun (iterate_weight_smul_deriv_smul_const_smul w C g n) z
+
+/-- The iterates of the operator `g ↦ (z ↦ w(z) g′(z))` commute with multiplication by a constant;
+no differentiability is needed. -/
+theorem iterate_weight_mul_deriv_const_mul (w : 𝕜 → 𝕜) (C : 𝕜) (g : 𝕜 → 𝕜) (n : ℕ) :
+    (fun (g : 𝕜 → 𝕜) (z : 𝕜) ↦ w z * deriv g z)^[n] (fun z ↦ C * g z) =
+      fun z ↦ C * (fun (g : 𝕜 → 𝕜) (z : 𝕜) ↦ w z * deriv g z)^[n] g z := by
+  have h : Function.Commute (fun (g : 𝕜 → 𝕜) (z : 𝕜) ↦ w z * deriv g z) (fun g z ↦ C * g z) :=
+    fun g ↦ by
+      funext z
+      simp only [deriv_const_mul_field, mul_left_comm]
+  exact (h.iterate_left n) g
 
 end TauCeti

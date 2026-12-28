@@ -7,14 +7,14 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Spherical.Hankel
 import TauCeti.Algebra.Ring.Parity
+import TauCeti.Analysis.Calculus.IteratedDeriv.Weighted
 
 /-!
 # Recurrences of the spherical Bessel functions
 
 This file proves the recurrence relations of DLMF 10.51 for the seven spherical Bessel functions,
-for `z ≠ 0`, and also at `z = 0` wherever both sides are still equal there. With `n ∈ ℕ` shifted
-so that no index is negative, let `f_n` be any of `j_n`, `y_n`, `h⁽¹⁾_n`, `h⁽²⁾_n`. Then
-(DLMF 10.51.1–10.51.3)
+for `z ≠ 0`, and also at `z = 0` in the cases listed below. With `n ∈ ℕ` shifted so that no index
+is negative, let `f_n` be any of `j_n`, `y_n`, `h⁽¹⁾_n`, `h⁽²⁾_n`. Then (DLMF 10.51.1–10.51.3)
 
 `f_n(z) + f_{n+2}(z) = ((2n + 3)/z) f_{n+1}(z)`,
 `(n + 1) f_n(z) − (n + 2) f_{n+2}(z) = (2n + 3) f′_{n+1}(z)`,
@@ -34,10 +34,10 @@ three-term recurrences carry the explicit finite sums of DLMF 10.49 from `n` to 
 `J_ν` (`Complex.iterate_inv_mul_deriv_cpow_mul_besselJ`), the operator `z⁻¹ d/dz` is written
 `fun f w => w⁻¹ * deriv f w`, and its `k`-th power is a `Nat.iterate`.
 
-Where both sides extend to `z = 0`, the hypothesis `z ≠ 0` is dropped: the ladder relations hold
-at `0` through the junk values of `0⁻¹` and of negative powers of `0`, the three-term recurrences
-of `y_n` and `i⁽²⁾_n` hold there because all their values at `0` are `0`, and the second forms
-for the entire functions `j_n` and `i⁽¹⁾_n` hold there by continuity.
+The hypothesis `z ≠ 0` is dropped in the following cases: the ladder relations hold at `0` through
+the junk values of `0⁻¹` and of negative powers of `0`, the three-term recurrences of `y_n` and
+`i⁽²⁾_n` hold there because all their values at `0` are `0`, and the second forms for the entire
+functions `j_n` and `i⁽¹⁾_n` hold there by continuity.
 
 ## Implementation notes
 
@@ -89,24 +89,10 @@ private noncomputable def sphericalSeries (s : ℂ) (m : ℤ) (z : ℂ) : ℂ :=
 private theorem hasDerivAt_sphericalSeries (s : ℂ) (m : ℤ) {z : ℂ} (hz : z ≠ 0) :
     HasDerivAt (sphericalSeries s m)
       (m / z * sphericalSeries s m z + s * sphericalSeries s (m + 1) z) z := by
-  have hz2 : z / 2 ≠ 0 := div_ne_zero hz two_ne_zero
-  have hP : HasDerivAt (fun w : ℂ => (w / 2) ^ m) (m * (z / 2) ^ m / z) z := by
-    refine ((hasDerivAt_zpow m (z / 2) (Or.inl hz2)).comp z
-      ((hasDerivAt_id z).div_const 2)).congr_deriv ?_
-    rw [zpow_sub_one₀ hz2]
-    field_simp
-  have hF := hasDerivAt_regularizedHGFun_zero_singleton_mul_sq ((m : ℂ) + 3 / 2) (s / 4) z
-  have heq : sphericalSeries s m =
-      fun w => (w / 2) ^ m * regularizedHGFun 0 {(m : ℂ) + 3 / 2} (s / 4 * w ^ 2) := by
-    funext w
-    rw [sphericalSeries, show s * (w / 2) ^ 2 = s / 4 * w ^ 2 by ring]
-  rw [heq]
-  refine (hP.mul hF).congr_deriv ?_
-  simp only [sphericalSeries]
-  rw [zpow_add_one₀ hz2, show s * (z / 2) ^ 2 = s / 4 * z ^ 2 by
-    ring, show ((m + 1 : ℤ) : ℂ) + 3 / 2 = (m : ℂ) + 3 / 2 + 1 by push_cast; ring]
-  field_simp
-  ring
+  have h := hasDerivAt_mul_zpow_mul_regularizedHGFun 1 ((m : ℂ) + 3 / 2) s m hz
+  rw [show (m : ℂ) + 3 / 2 + 1 = ((m + 1 : ℤ) : ℂ) + 3 / 2 by push_cast; ring] at h
+  unfold sphericalSeries
+  simpa only [one_mul] using h
 
 /-- `G_{m−1}(z) = ((2m + 1)/z) G_m(z) + s G_{m+1}(z)` for `z ≠ 0`, the contiguous relation of
 `₀F₁`. -/
@@ -162,6 +148,19 @@ private theorem mul_sub_mul (hf : IsSphericalFamily f σ) (n : ℕ) {z : ℂ} (h
     (n + 1) * f n z - σ * (n + 2) * f (n + 2) z = (2 * n + 3) * deriv (f (n + 1)) z := by
   rw [(hf.hasDerivAt_succ n hz).deriv]
   linear_combination -(n + 2 : ℂ) * hf.recurrence n z hz
+
+/-- If every `f_n` is entire, then `(n + 1) f_n − σ (n + 2) f_{n+2} = (2n + 3) f′_{n+1}` also holds
+at `0`, by continuity. -/
+private theorem mul_sub_mul_of_analyticAt (hf : IsSphericalFamily f σ)
+    (ha : ∀ m w, AnalyticAt ℂ (f m) w) (n : ℕ) (z : ℂ) :
+    (n + 1) * f n z - σ * (n + 2) * f (n + 2) z = (2 * n + 3) * deriv (f (n + 1)) z := by
+  have hc : ∀ m, Continuous (f m) := fun m =>
+    continuous_iff_continuousAt.2 fun w => (ha m w).continuousAt
+  have hc' : Continuous (deriv (f (n + 1))) :=
+    continuous_iff_continuousAt.2 fun w => (ha (n + 1) w).deriv.continuousAt
+  exact congrFun (Continuous.ext_on (dense_compl_singleton 0)
+    ((continuous_const.mul (hc n)).sub (continuous_const.mul (hc (n + 2))))
+    (continuous_const.mul hc') fun w hw => hf.mul_sub_mul n hw) z
 
 /-- `(z⁻¹ d/dz)ᵏ (z^{n+k+1} f_{n+k}) = z^{n+1} f_n`, at every `z`. -/
 private theorem iterate_pow_mul (hf : IsSphericalFamily f σ) (n k : ℕ) (z : ℂ) :
@@ -297,18 +296,6 @@ private theorem isSphericalFamily_neg_one_pow_mul_modifiedSphericalBesselK :
       linear_combination (-((π : ℂ) / 2) * (modifiedSphericalBesselI1 n w -
         modifiedSphericalBesselI2 n w)) * TauCeti.neg_one_pow_mul_neg_one_pow (α := ℂ) n
 
-/-- The operator `z⁻¹ d/dz` and its powers commute with multiplication by constants. -/
-private theorem iterate_inv_mul_deriv_const_mul (c : ℂ) (g : ℂ → ℂ) (k : ℕ) :
-    (fun (f : ℂ → ℂ) (w : ℂ) => w⁻¹ * deriv f w)^[k] (fun w => c * g w) =
-      fun w => c * (fun (f : ℂ → ℂ) (w : ℂ) => w⁻¹ * deriv f w)^[k] g w := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih]
-    funext w
-    simp only [deriv_const_mul_field']
-    ring
-
 /-! ### Recurrences of `j_n` -/
 
 /-- `j_n(z) + j_{n+2}(z) = ((2n + 3)/z) j_{n+1}(z)` for `z ≠ 0` (DLMF 10.51.1). -/
@@ -322,17 +309,8 @@ every `z`, including `0`. -/
 theorem mul_sphericalBesselJ_sub_mul_sphericalBesselJ_add_two (n : ℕ) (z : ℂ) :
     (n + 1) * sphericalBesselJ n z - (n + 2) * sphericalBesselJ (n + 2) z =
       (2 * n + 3) * deriv (sphericalBesselJ (n + 1)) z := by
-  have hc : ∀ m, Continuous (sphericalBesselJ m) := fun m =>
-    continuous_iff_continuousAt.2 fun w => (analyticAt_sphericalBesselJ m w).continuousAt
-  refine congrFun (Continuous.ext_on (dense_compl_singleton 0)
-    (f := fun w => (n + 1) * sphericalBesselJ n w -
-      (n + 2) * sphericalBesselJ (n + 2) w)
-    (g := fun w => (2 * n + 3) * deriv (sphericalBesselJ (n + 1)) w)
-    ((continuous_const.mul (hc n)).sub (continuous_const.mul (hc (n + 2))))
-    (continuous_const.mul (continuous_iff_continuousAt.2 fun w =>
-      (analyticAt_sphericalBesselJ (n + 1) w).deriv.continuousAt)) fun w hw => ?_) z
   linear_combination
-    isSphericalFamily_sphericalBesselJ.mul_sub_mul n (Set.mem_compl_singleton_iff.1 hw)
+    isSphericalFamily_sphericalBesselJ.mul_sub_mul_of_analyticAt analyticAt_sphericalBesselJ n z
 
 /-- `j′_n(z) = (n/z) j_n(z) − j_{n+1}(z)` for `z ≠ 0` (DLMF 10.51.2). -/
 theorem hasDerivAt_sphericalBesselJ (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
@@ -510,17 +488,9 @@ theorem modifiedSphericalBesselI1_sub_modifiedSphericalBesselI1_add_two
 theorem mul_modifiedSphericalBesselI1_add_mul_modifiedSphericalBesselI1_add_two (n : ℕ) (z : ℂ) :
     (n + 1) * modifiedSphericalBesselI1 n z + (n + 2) * modifiedSphericalBesselI1 (n + 2) z =
       (2 * n + 3) * deriv (modifiedSphericalBesselI1 (n + 1)) z := by
-  have hc : ∀ m, Continuous (modifiedSphericalBesselI1 m) := fun m =>
-    continuous_iff_continuousAt.2 fun w => (analyticAt_modifiedSphericalBesselI1 m w).continuousAt
-  refine congrFun (Continuous.ext_on (dense_compl_singleton 0)
-    (f := fun w => (n + 1) * modifiedSphericalBesselI1 n w +
-      (n + 2) * modifiedSphericalBesselI1 (n + 2) w)
-    (g := fun w => (2 * n + 3) * deriv (modifiedSphericalBesselI1 (n + 1)) w)
-    ((continuous_const.mul (hc n)).add (continuous_const.mul (hc (n + 2))))
-    (continuous_const.mul (continuous_iff_continuousAt.2 fun w =>
-      (analyticAt_modifiedSphericalBesselI1 (n + 1) w).deriv.continuousAt)) fun w hw => ?_) z
   linear_combination
-    isSphericalFamily_modifiedSphericalBesselI1.mul_sub_mul n (Set.mem_compl_singleton_iff.1 hw)
+    isSphericalFamily_modifiedSphericalBesselI1.mul_sub_mul_of_analyticAt
+      analyticAt_modifiedSphericalBesselI1 n z
 
 /-- `i⁽¹⁾′_n(z) = (n/z) i⁽¹⁾_n(z) + i⁽¹⁾_{n+1}(z)` for `z ≠ 0` (DLMF 10.51.5). -/
 theorem hasDerivAt_modifiedSphericalBesselI1 (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
@@ -606,35 +576,49 @@ theorem iterate_inv_mul_deriv_zpow_neg_mul_modifiedSphericalBesselI2 (n k : ℕ)
 
 DLMF 10.51.4–10.51.6 are stated for `(−1)ⁿ k_n`; here the sign is absorbed into `k_n`. -/
 
+/-- A derivative of `(−1)ᵐ k_m` gives one of `k_m`. -/
+private theorem hasDerivAt_modifiedSphericalBesselK_of_neg_one_pow_mul {m : ℕ} {d z : ℂ}
+    (h : HasDerivAt (fun w => (-1) ^ m * modifiedSphericalBesselK m w) d z) :
+    HasDerivAt (modifiedSphericalBesselK m) ((-1) ^ m * d) z :=
+  (h.const_mul ((-1) ^ m)).congr_of_eventuallyEq
+    (.of_forall fun _ => (TauCeti.neg_one_pow_mul_neg_one_pow_mul m _).symm)
+
+/-- The factor `(−1)ᵐ` can be moved out of the powers of `z⁻¹ d/dz` applied to `p k_m`. -/
+private theorem iterate_inv_mul_deriv_mul_modifiedSphericalBesselK (p : ℂ → ℂ) (m k : ℕ) (z : ℂ) :
+    (fun (f : ℂ → ℂ) (w : ℂ) => w⁻¹ * deriv f w)^[k]
+      (fun w => p w * modifiedSphericalBesselK m w) z =
+        (-1) ^ m * (fun (f : ℂ → ℂ) (w : ℂ) => w⁻¹ * deriv f w)^[k]
+          (fun w => p w * ((-1) ^ m * modifiedSphericalBesselK m w)) z := by
+  simp only [mul_left_comm (p _), TauCeti.iterate_weight_mul_deriv_const_mul,
+    TauCeti.neg_one_pow_mul_neg_one_pow_mul]
+
 /-- `k_{n+2}(z) − k_n(z) = ((2n + 3)/z) k_{n+1}(z)` for `z ≠ 0` (DLMF 10.51.4). -/
 theorem modifiedSphericalBesselK_add_two_sub_modifiedSphericalBesselK
     (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
     modifiedSphericalBesselK (n + 2) z - modifiedSphericalBesselK n z =
-      (2 * n + 3) / z * modifiedSphericalBesselK (n + 1) z := by
-  simp only [modifiedSphericalBesselK_def]
-  linear_combination (-((-1 : ℂ) ^ (n + 1) * ((π : ℂ) / 2))) *
-    (modifiedSphericalBesselI1_sub_modifiedSphericalBesselI1_add_two n hz -
-      modifiedSphericalBesselI2_sub_modifiedSphericalBesselI2_add_two n z)
+      (2 * n + 3) / z * modifiedSphericalBesselK (n + 1) z :=
+  mul_left_cancel₀ (pow_ne_zero n (neg_ne_zero.2 one_ne_zero)) (by
+    linear_combination
+      -isSphericalFamily_neg_one_pow_mul_modifiedSphericalBesselK.recurrence n z hz)
 
 /-- `k′_n(z) = (n/z) k_n(z) − k_{n+1}(z)` for `z ≠ 0` (DLMF 10.51.5). -/
 theorem hasDerivAt_modifiedSphericalBesselK (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
     HasDerivAt (modifiedSphericalBesselK n)
       (n / z * modifiedSphericalBesselK n z - modifiedSphericalBesselK (n + 1) z) z :=
-  ((((hasDerivAt_modifiedSphericalBesselI1 n hz).sub
-    (hasDerivAt_modifiedSphericalBesselI2 n hz)).const_mul
-      ((-1 : ℂ) ^ (n + 1) * ((π : ℂ) / 2))).congr_of_eventuallyEq
-        (.of_forall fun w => modifiedSphericalBesselK_def n w)).congr_deriv
-    (by simp only [modifiedSphericalBesselK_def]; ring)
+  (hasDerivAt_modifiedSphericalBesselK_of_neg_one_pow_mul
+    (isSphericalFamily_neg_one_pow_mul_modifiedSphericalBesselK.hasDerivAt n z hz)).congr_deriv (by
+      linear_combination (n / z * modifiedSphericalBesselK n z -
+        modifiedSphericalBesselK (n + 1) z) * TauCeti.neg_one_pow_mul_neg_one_pow (α := ℂ) n)
 
 /-- `k′_{n+1}(z) = −k_n(z) − ((n + 2)/z) k_{n+1}(z)` for `z ≠ 0` (DLMF 10.51.5). -/
 theorem hasDerivAt_modifiedSphericalBesselK' (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
     HasDerivAt (modifiedSphericalBesselK (n + 1))
       (-modifiedSphericalBesselK n z - (n + 2) / z * modifiedSphericalBesselK (n + 1) z) z :=
-  ((((hasDerivAt_modifiedSphericalBesselI1' n hz).sub
-    (hasDerivAt_modifiedSphericalBesselI2' n hz)).const_mul
-      ((-1 : ℂ) ^ (n + 1 + 1) * ((π : ℂ) / 2))).congr_of_eventuallyEq
-        (.of_forall fun w => modifiedSphericalBesselK_def (n + 1) w)).congr_deriv
-    (by simp only [modifiedSphericalBesselK_def]; ring)
+  (hasDerivAt_modifiedSphericalBesselK_of_neg_one_pow_mul
+    (isSphericalFamily_neg_one_pow_mul_modifiedSphericalBesselK.hasDerivAt_succ n hz)).congr_deriv
+      (by linear_combination (-modifiedSphericalBesselK n z -
+        (n + 2) / z * modifiedSphericalBesselK (n + 1) z) *
+          TauCeti.neg_one_pow_mul_neg_one_pow (α := ℂ) n)
 
 /-- `(n + 1) k_n(z) + (n + 2) k_{n+2}(z) = −(2n + 3) k′_{n+1}(z)` for `z ≠ 0`
 (DLMF 10.51.4). -/
@@ -642,9 +626,9 @@ theorem mul_modifiedSphericalBesselK_add_mul_modifiedSphericalBesselK_add_two
     (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
     (n + 1) * modifiedSphericalBesselK n z + (n + 2) * modifiedSphericalBesselK (n + 2) z =
       -((2 * n + 3) * deriv (modifiedSphericalBesselK (n + 1)) z) := by
-  rw [(hasDerivAt_modifiedSphericalBesselK' n hz).deriv]
-  linear_combination
-    (n + 2 : ℂ) * modifiedSphericalBesselK_add_two_sub_modifiedSphericalBesselK n hz
+  have h := isSphericalFamily_neg_one_pow_mul_modifiedSphericalBesselK.mul_sub_mul n hz
+  rw [deriv_const_mul_field] at h
+  exact mul_left_cancel₀ (pow_ne_zero n (neg_ne_zero.2 one_ne_zero)) (by linear_combination h)
 
 /-- The ladder relation `(z⁻¹ d/dz)ᵏ (z^{n+k+1} k_{n+k}(z)) = (−1)ᵏ z^{n+1} k_n(z)`
 (DLMF 10.51.6), at every `z`. -/
@@ -652,15 +636,8 @@ theorem iterate_inv_mul_deriv_pow_mul_modifiedSphericalBesselK (n k : ℕ) (z : 
     (fun (f : ℂ → ℂ) (w : ℂ) => w⁻¹ * deriv f w)^[k]
       (fun w => w ^ (n + k + 1) * modifiedSphericalBesselK (n + k) w) z =
         (-1) ^ k * z ^ (n + 1) * modifiedSphericalBesselK n z := by
-  have hfun : (fun w => w ^ (n + k + 1) * modifiedSphericalBesselK (n + k) w) = fun w =>
-      (-1) ^ (n + k) * (w ^ (n + k + 1) * ((-1) ^ (n + k) * modifiedSphericalBesselK (n + k) w)) :=
-    funext fun w => by
-      linear_combination (-(w ^ (n + k + 1) * modifiedSphericalBesselK (n + k) w)) *
-        TauCeti.neg_one_pow_mul_neg_one_pow (α := ℂ) (n + k)
-  have h := isSphericalFamily_neg_one_pow_mul_modifiedSphericalBesselK.iterate_pow_mul n k z
-  rw [hfun, iterate_inv_mul_deriv_const_mul]
-  dsimp only
-  rw [h, pow_add]
+  rw [iterate_inv_mul_deriv_mul_modifiedSphericalBesselK (fun w => w ^ (n + k + 1)),
+    isSphericalFamily_neg_one_pow_mul_modifiedSphericalBesselK.iterate_pow_mul n k z]
   linear_combination ((-1) ^ k * z ^ (n + 1) * modifiedSphericalBesselK n z) *
     TauCeti.neg_one_pow_mul_neg_one_pow (α := ℂ) n
 
@@ -670,15 +647,9 @@ theorem iterate_inv_mul_deriv_zpow_neg_mul_modifiedSphericalBesselK (n k : ℕ) 
     (fun (f : ℂ → ℂ) (w : ℂ) => w⁻¹ * deriv f w)^[k]
       (fun w => w ^ (-(n : ℤ)) * modifiedSphericalBesselK n w) z =
         (-1) ^ k * z ^ (-(n : ℤ) - k) * modifiedSphericalBesselK (n + k) z := by
-  have hfun : (fun w => w ^ (-(n : ℤ)) * modifiedSphericalBesselK n w) = fun w =>
-      (-1) ^ n * (w ^ (-(n : ℤ)) * ((-1) ^ n * modifiedSphericalBesselK n w)) :=
-    funext fun w => by
-      linear_combination (-(w ^ (-(n : ℤ)) * modifiedSphericalBesselK n w)) *
-        TauCeti.neg_one_pow_mul_neg_one_pow (α := ℂ) n
-  have h := isSphericalFamily_neg_one_pow_mul_modifiedSphericalBesselK.iterate_zpow_neg_mul n k z
-  rw [hfun, iterate_inv_mul_deriv_const_mul]
-  dsimp only
-  rw [h, neg_neg, one_pow, one_mul, pow_add]
+  rw [iterate_inv_mul_deriv_mul_modifiedSphericalBesselK (fun w => w ^ (-(n : ℤ))),
+    isSphericalFamily_neg_one_pow_mul_modifiedSphericalBesselK.iterate_zpow_neg_mul n k z, neg_neg,
+    one_pow, one_mul]
   linear_combination ((-1) ^ k * z ^ (-(n : ℤ) - k) * modifiedSphericalBesselK (n + k) z) *
     TauCeti.neg_one_pow_mul_neg_one_pow (α := ℂ) n
 
