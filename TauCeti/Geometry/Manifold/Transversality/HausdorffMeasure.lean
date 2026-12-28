@@ -80,12 +80,12 @@ variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimension
 preimage of `Z` is bounded by the `(dim M - dim X)`-dimensional measure of `Z` in a chart. -/
 private theorem exists_mem_nhds_hausdorffMeasure_preimage_inter_le [MeasurableSpace X]
     [BorelSpace X] {p : P × X} (hF : ContMDiffAt 𝓘(ℝ, P × X) I 1 F p)
-    (hreg : IsRegularPoint 𝓘(ℝ, P × X) I F p) (hdim : finrank ℝ X ≤ finrank ℝ E) {U : Set M}
-    (hU : U ∈ 𝓝 (F p)) :
+    (hreg : IsRegularPoint 𝓘(ℝ, P × X) I F p) {U : Set M} (hU : U ∈ 𝓝 (F p)) :
     ∃ W ∈ 𝓝 p, ∃ C : NNReal, μH[finrank ℝ P] (F ⁻¹' Z ∩ W) ≤
       C * μH[(finrank ℝ E : ℝ) - finrank ℝ X] (extChartAt I (F p) '' (Z ∩ U)) := by
   obtain ⟨W, hW, C, hC⟩ := hreg.exists_mem_nhds_hausdorffMeasure_preimage_inter_le hF hU
-    (s := (finrank ℝ E : ℝ) - finrank ℝ X) (sub_nonneg.2 (by exact_mod_cast hdim))
+    (s := (finrank ℝ E : ℝ) - finrank ℝ X)
+    (by rw [finrank_prod, Nat.cast_add]; linarith [(finrank ℝ P).cast_nonneg (α := ℝ)])
   refine ⟨W, hW, C, ?_⟩
   have h := hC Z
   rwa [finrank_prod, Nat.cast_add, show (finrank ℝ E : ℝ) - finrank ℝ X +
@@ -97,7 +97,7 @@ Hausdorff measure in the charts at its points. Then for almost every `w` the poi
 `(w, x) ∈ Ω` which `F (w, ·)` sends into `Z` form a discrete set. -/
 theorem ae_isDiscrete_setOf_mem_of_isRegularPoint
     (hF : ∀ p ∈ Ω, ContMDiffAt 𝓘(ℝ, P × X) I 1 F p)
-    (hreg : ∀ p ∈ Ω, IsRegularPoint 𝓘(ℝ, P × X) I F p) (hdim : finrank ℝ X ≤ finrank ℝ E)
+    (hreg : ∀ p ∈ Ω, IsRegularPoint 𝓘(ℝ, P × X) I F p)
     (hZ : ∀ y ∈ Z, ∃ U ∈ 𝓝 y,
       μH[(finrank ℝ E : ℝ) - finrank ℝ X] (extChartAt I y '' (Z ∩ U)) ≠ ⊤) :
     ∀ᵐ w ∂ν, IsDiscrete {x | (w, x) ∈ Ω ∧ F (w, x) ∈ Z} := by
@@ -105,7 +105,7 @@ theorem ae_isDiscrete_setOf_mem_of_isRegularPoint
   refine ae_isDiscrete_preimage_prodMk ν (S := Ω ∩ F ⁻¹' Z) fun p hp ↦ ?_
   obtain ⟨U, hU, hUZ⟩ := hZ _ hp.2
   obtain ⟨W, hW, C, hC⟩ :=
-    exists_mem_nhds_hausdorffMeasure_preimage_inter_le (hF p hp.1) (hreg p hp.1) hdim hU
+    exists_mem_nhds_hausdorffMeasure_preimage_inter_le (hF p hp.1) (hreg p hp.1) hU
   exact ⟨W, hW, ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top hUZ)
     ((measure_mono (inter_subset_inter_left _ inter_subset_right)).trans hC)⟩
 
@@ -115,7 +115,7 @@ Hausdorff measure in the charts at its points. Then for almost every `w` the map
 point `x` with `(w, x) ∈ Ω` into `Z`. -/
 theorem ae_forall_notMem_of_isRegularPoint
     (hF : ∀ p ∈ Ω, ContMDiffAt 𝓘(ℝ, P × X) I 1 F p)
-    (hreg : ∀ p ∈ Ω, IsRegularPoint 𝓘(ℝ, P × X) I F p) (hdim : finrank ℝ X ≤ finrank ℝ E)
+    (hreg : ∀ p ∈ Ω, IsRegularPoint 𝓘(ℝ, P × X) I F p)
     (hZ : ∀ y ∈ Z, ∃ U ∈ 𝓝 y,
       μH[(finrank ℝ E : ℝ) - finrank ℝ X] (extChartAt I y '' (Z ∩ U)) = 0) :
     ∀ᵐ w ∂ν, ∀ x, (w, x) ∈ Ω → F (w, x) ∉ Z := by
@@ -125,7 +125,7 @@ theorem ae_forall_notMem_of_isRegularPoint
     refine measure_null_of_locally_null _ fun p hp ↦ ?_
     obtain ⟨U, hU, hUZ⟩ := hZ _ hp.2
     obtain ⟨W, hW, C, hC⟩ :=
-      exists_mem_nhds_hausdorffMeasure_preimage_inter_le (hF p hp.1) (hreg p hp.1) hdim hU
+      exists_mem_nhds_hausdorffMeasure_preimage_inter_le (hF p hp.1) (hreg p hp.1) hU
     rw [hUZ, mul_zero, nonpos_iff_eq_zero] at hC
     exact ⟨Ω ∩ F ⁻¹' Z ∩ W, inter_mem self_mem_nhdsWithin (mem_nhdsWithin_of_mem_nhds hW),
       measure_mono_null (inter_subset_inter_left _ inter_subset_right) hC⟩
@@ -150,7 +150,7 @@ the flows of finitely many vector fields, to a map meeting `Z` in finitely many 
 in the set `S` of locally zero measure. The homotopy keeps the boundary sphere off `Z`. -/
 private theorem ContMDiff.exists_homotopy_finite_inter_preimage {g : C(X, M)}
     (hg : ContMDiff 𝓘(ℝ, X) I ∞ g) {r : ℝ} {Z S : Set M} (hZc : IsClosed Z)
-    (hgZ : ∀ z ∈ sphere (0 : X) r, g z ∉ Z) (hdim : finrank ℝ X ≤ finrank ℝ E)
+    (hgZ : ∀ z ∈ sphere (0 : X) r, g z ∉ Z)
     (hZ : ∀ y ∈ Z, ∃ U ∈ 𝓝 y,
       μH[(finrank ℝ E : ℝ) - finrank ℝ X] (extChartAt I y '' (Z ∩ U)) ≠ ⊤)
     (hS : ∀ y ∈ S, ∃ U ∈ 𝓝 y,
@@ -192,9 +192,9 @@ private theorem ContMDiff.exists_homotopy_finite_inter_preimage {g : C(X, M)}
   have hreg (p) (hp : p ∈ Ω) : IsRegularPoint 𝓘(ℝ, (Fin k → ℝ) × X) I F p :=
     (hball p.1 hp.1).1 p.2 hp.2
   obtain ⟨w, hwε, hwZ, hwS⟩ := (dense_of_ae
-    ((ae_isDiscrete_setOf_mem_of_isRegularPoint volume (fun p _ ↦ hFs p) hreg hdim hZ).and
-      (ae_forall_notMem_of_isRegularPoint volume (fun p _ ↦ hFs p) hreg hdim
-        hS))).inter_open_nonempty (ball 0 ε) isOpen_ball ⟨0, mem_ball_self hε⟩
+    ((ae_isDiscrete_setOf_mem_of_isRegularPoint volume (fun p _ ↦ hFs p) hreg hZ).and
+      (ae_forall_notMem_of_isRegularPoint volume (fun p _ ↦ hFs p) hreg hS))).inter_open_nonempty
+      (ball 0 ε) isOpen_ball ⟨0, mem_ball_self hε⟩
   let g' : C(X, M) := ⟨fun z ↦ F (w, z), hF.continuous.comp (Continuous.prodMk_right w)⟩
   have hg' : ContMDiff 𝓘(ℝ, X) I ∞ g' := hF.comp (contMDiff_const.prodMk contMDiff_id)
   refine ⟨g', hg', ?_, fun z hz ↦ hwS z ⟨hwε, hz⟩, ⟨⟨fun p ↦ F ((p.1 : ℝ) • w, p.2), ?_⟩,
@@ -216,7 +216,7 @@ radius `r ≥ 0` of `X`, with values in `M` and boundary sphere off `Z`. There a
 `Ψ : [0, 1] × B → M` from `σ` to `g` keeping the boundary sphere off `Z`. -/
 theorem ContinuousOn.exists_contMDiff_homotopy_finite_inter_preimage {σ : X → M} {r : ℝ}
     (hr : 0 ≤ r) (hσ : ContinuousOn σ (closedBall 0 r)) {Z S : Set M} (hZc : IsClosed Z)
-    (hσZ : ∀ z ∈ sphere (0 : X) r, σ z ∉ Z) (hdim : finrank ℝ X ≤ finrank ℝ E)
+    (hσZ : ∀ z ∈ sphere (0 : X) r, σ z ∉ Z)
     (hZ : ∀ y ∈ Z, ∃ U ∈ 𝓝 y,
       μH[(finrank ℝ E : ℝ) - finrank ℝ X] (extChartAt I y '' (Z ∩ U)) ≠ ⊤)
     (hS : ∀ y ∈ S, ∃ U ∈ 𝓝 y,
@@ -228,7 +228,7 @@ theorem ContinuousOn.exists_contMDiff_homotopy_finite_inter_preimage {σ : X →
   obtain ⟨g, hg, hgO, Ψ, hΨ0, hΨ1, hΨO⟩ :=
     hσ.exists_contMDiff_homotopy_of_mapsTo_sphere (J := I) ⊤ hr hZc.isOpen_compl hσZ
   obtain ⟨g', hg', hfin, hS', Φ, hΦ⟩ := hg.exists_homotopy_finite_inter_preimage hZc
-    (fun z hz ↦ hgO z (mem_sphere_zero_iff_norm.1 hz).ge) hdim hZ hS
+    (fun z hz ↦ hgO z (mem_sphere_zero_iff_norm.1 hz).ge) hZ hS
   -- Concatenate the two homotopies on the closed ball.
   let ι : C(closedBall (0 : X) r, X) := ⟨Subtype.val, continuous_subtypeVal⟩
   let σ' : C(closedBall (0 : X) r, M) := ⟨fun z ↦ σ z, hσ.domRestrict⟩
@@ -236,8 +236,7 @@ theorem ContinuousOn.exists_contMDiff_homotopy_finite_inter_preimage {σ : X →
   let G' : (g.comp ι).Homotopy (g'.comp ι) := Φ.compContinuousMap ι
   refine ⟨g', hg', hfin, hS', (G.trans G').toContinuousMap, (G.trans G').apply_zero,
     (G.trans G').apply_one, fun t z hz ↦ ?_⟩
-  have h := G.trans_apply G' (t, z)
-  refine (congrArg (· ∉ Z) h).mpr ?_
+  rw [ContinuousMap.Homotopy.coe_toContinuousMap, ContinuousMap.Homotopy.trans_apply]
   split_ifs
   · exact hΨO _ z hz
   · exact hΦ _ z (mem_sphere_zero_iff_norm.2 hz)

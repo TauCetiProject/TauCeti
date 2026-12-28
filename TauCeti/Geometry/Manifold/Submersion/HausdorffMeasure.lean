@@ -16,9 +16,9 @@ import TauCeti.MeasureTheory.Measure.Hausdorff.Prod
 Let `F : V → M` be a map from a finite-dimensional real normed space to a manifold modelled on `E`,
 of class `C¹` at a regular point `x`. Near `x` the map is, in suitable coordinates, a linear
 projection with fibres of dimension `dim V - dim E`, so taking the preimage of a set raises its
-Hausdorff dimension by at most that number. This file proves the measure form of this statement: for
-`s ≥ 0` and a neighbourhood `U` of `F x` there are a neighbourhood `W` of `x` and a constant `C`
-such that
+Hausdorff dimension by at most that number. This file proves the measure form of this statement:
+for `s + (dim V - dim E) ≥ 0` and a neighbourhood `U` of `F x` there are a neighbourhood `W` of `x`
+and a constant `C` such that
 
 `μH[s + (dim V - dim E)] (F⁻¹(S) ∩ W) ≤ C * μH[s] (S ∩ U)`
 
@@ -87,13 +87,13 @@ private theorem IsRegularPoint.exists_openPartialHomeomorph_snd_eq {F : V → M}
   exact hesymm.contMDiffAt (e.open_target.mem_nhds (e.map_source hxe))
 
 /-- **Hausdorff measure of preimages near a regular point.** Let `F : V → M` be `C¹` at a regular
-point `x`, let `U` be a neighbourhood of `F x`, and let `s ≥ 0`. There are a neighbourhood `W` of
-`x` and a constant `C` such that for every `S ⊆ M` the `(s + (dim V - dim E))`-dimensional Hausdorff
-measure of `F⁻¹(S) ∩ W` is at most `C` times the `s`-dimensional measure of `S ∩ U`, read in the
-extended chart at `F x`. -/
+point `x`, let `U` be a neighbourhood of `F x`, and let `s + (dim V - dim E) ≥ 0`. There are a
+neighbourhood `W` of `x` and a constant `C` such that for every `S ⊆ M` the
+`(s + (dim V - dim E))`-dimensional Hausdorff measure of `F⁻¹(S) ∩ W` is at most `C` times the
+`s`-dimensional measure of `S ∩ U`, read in the extended chart at `F x`. -/
 theorem IsRegularPoint.exists_mem_nhds_hausdorffMeasure_preimage_inter_le {F : V → M} {x : V}
     (hreg : IsRegularPoint 𝓘(ℝ, V) I F x) (hF : ContMDiffAt 𝓘(ℝ, V) I 1 F x) {U : Set M}
-    (hU : U ∈ 𝓝 (F x)) {s : ℝ} (hs : 0 ≤ s) :
+    (hU : U ∈ 𝓝 (F x)) {s : ℝ} (hd : 0 ≤ s + (finrank ℝ V - finrank ℝ E)) :
     ∃ W ∈ 𝓝 x, ∃ C : ℝ≥0, ∀ S : Set M,
       μH[s + (finrank ℝ V - finrank ℝ E)] (F ⁻¹' S ∩ W) ≤
         C * μH[s] (extChartAt I (F x) '' (S ∩ U)) := by
@@ -105,9 +105,6 @@ theorem IsRegularPoint.exists_mem_nhds_hausdorffMeasure_preimage_inter_le {F : V
       finrank ℝ V - finrank ℝ E := by
     rw [finrank_fin_fun, Nat.cast_sub hdim]
   set d : ℝ := s + (finrank ℝ V - finrank ℝ E)
-  have hd : 0 ≤ d := by
-    have : (finrank ℝ E : ℝ) ≤ finrank ℝ V := by exact_mod_cast hdim
-    linarith
   have hC (A : Set E) : μH[d] (A ×ˢ closedBall (e x).1 1) ≤
       (3 ^ (finrank ℝ V - finrank ℝ E) : ℝ≥0) * 2 ^ d * μH[s] A := by
     have h := hausdorffMeasure_prod_closedBall_le A (e x).1 one_ne_zero s
@@ -131,10 +128,12 @@ theorem IsRegularPoint.exists_mem_nhds_hausdorffMeasure_preimage_inter_le {F : V
         (hKT.mono inter_subset_left).hausdorffMeasure_image_le hd
     _ ≤ K ^ d * μH[d] (A ×ˢ B) := by
         gcongr
-        refine (measure_mono inter_subset_right).trans ?_
-        have h := (LipschitzWith.prod_snd.prodMk
-          LipschitzWith.prod_fst).hausdorffMeasure_image_le hd (A ×ˢ B)
-        rwa [max_self, ENNReal.coe_one, ENNReal.one_rpow, one_mul] at h
+        have h := (LinearIsometryEquiv.prodComm ℝ E _).toIsometryEquiv.hausdorffMeasure_image d
+          (A ×ˢ B)
+        rw [LinearIsometryEquiv.coe_toIsometryEquiv,
+          show ⇑(LinearIsometryEquiv.prodComm ℝ E _) = Prod.swap from
+            funext (LinearIsometryEquiv.prodComm_apply ℝ E _)] at h
+        exact (measure_mono inter_subset_right).trans_eq h
     _ ≤ K ^ d * ((3 ^ (finrank ℝ V - finrank ℝ E) : ℝ≥0) * 2 ^ d * μH[s] A) := by
         gcongr
         exact hC A

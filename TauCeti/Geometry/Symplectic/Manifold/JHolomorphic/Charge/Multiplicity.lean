@@ -496,31 +496,6 @@ theorem charge_disc (A : PositiveCohomologyAssignment J Z) {p : P} (hp : p ∈ b
     (h.isCompact_preimage_disc hp hη hηε) (b := b) fun w ↦ by simp [b, e.left_inv (hmem w)], hb,
     one_mul]
 
-/-- **Small normal discs.** Near every point `y` of `Z` in the target of a sheet chart there is a
-disc with the same charge as the normal disc, for every positive cohomology assignment to `Z`. -/
-theorem exists_range_subset_forall_charge_eq {y : Y} (hy : y ∈ e.target) (hyZ : y ∈ Z) {O : Set Y}
-    (hO : O ∈ 𝓝 y) :
-    ∃ (σ : C(𝔻, Y)) (hσ : IsCompact (σ ⁻¹' Z)), range σ ⊆ O ∧
-      ∀ A : PositiveCohomologyAssignment J Z,
-        A.charge σ hσ = A.charge h.normalDisc h.isCompact_preimage_normalDisc := by
-  -- The normal disc `w ↦ e (p, η w)`, for `y = e (p, 0)` and `η` small.
-  set p := (e.symm y).1
-  have hey : e.symm y = (p, 0) := Prod.ext rfl ((h.mem_iff y hy).1 hyZ)
-  have hp0 : (p, (0 : ℂ)) ∈ ball p₀ δ ×ˢ ball 0 ε := h.source_eq ▸ hey ▸ e.map_target hy
-  have hep : e (p, 0) = y := hey ▸ e.right_inv hy
-  have hcont : Tendsto (fun z : ℂ ↦ e (p, z)) (𝓝 0) (𝓝 y) := by
-    have h0 : ContinuousAt e (p, 0) := e.continuousAt (h.source_eq ▸ hp0)
-    rw [ContinuousAt, hep] at h0
-    exact h0.comp (Continuous.prodMk_right p).continuousAt
-  obtain ⟨η', hη', hball⟩ := Metric.mem_nhds_iff.1 (hcont hO)
-  have hη : 0 < min η' ε / 2 := half_pos (lt_min hη' h.fiber_pos)
-  have hηε : min η' ε / 2 ≤ ε := (half_le_self (lt_min hη' h.fiber_pos).le).trans (min_le_right _ _)
-  have hηη' : ‖((min η' ε / 2 : ℝ) : ℂ)‖ < η' := by
-    rw [Complex.norm_real, Real.norm_of_nonneg hη.le]
-    exact (half_lt_self (lt_min hη' h.fiber_pos)).trans_le (min_le_left _ _)
-  exact ⟨h.disc hp0.1 hη hηε, h.isCompact_preimage_disc hp0.1 hη hηε,
-    range_subset_iff.2 fun w ↦ hball (mul_coe_mem_ball hηη' w), fun A ↦ h.charge_disc A _ _ _⟩
-
 /-- **Shrinking a sheet chart.** About a point `y` of `Z` in the target of a sheet chart of `Z`
 there is a sheet chart of `Z` whose target contains `y` and lies in a given neighbourhood `O` of
 `y`, and whose normal disc has the charge of the original normal disc, for every positive

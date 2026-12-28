@@ -66,7 +66,9 @@ the assignments `B i` are hypotheses.
 ## Main definitions
 
 * `TauCeti.PositiveCohomologyAssignment.CountsOnceAt P B y`: `B` has charge `1` on the normal disc
-  of a sheet chart of `Z` about `y`.
+  of a sheet chart of `Z` about `y`; it is characterized by
+  `TauCeti.PositiveCohomologyAssignment.countsOnceAt_iff` and introduced by
+  `TauCeti.IsSheetChart.countsOnceAt`.
 
 ## Main results
 
@@ -138,12 +140,12 @@ private theorem isCompact_preimage_comp_subdisc (hZc : IsClosed Z) {ρ : ℝ}
   exact ⟨(t, z), Prod.ext rfl (Subtype.ext ((hκ z).trans (congrArg _ hz)))⟩
 
 /-- **Charges are computed on discs in general position.** Let `Y` be a Hausdorff manifold without
-boundary points of dimension at least `2`, let `Z ⊆ Y` be closed of locally finite measure in
+boundary points, let `Z ⊆ Y` be closed of locally finite measure in
 codimension two, and let `S ⊆ Y` be a set of locally zero measure in codimension two, both read in
 the charts at their points. For every disc `σ` with compact preimage of `Z` there is a disc `τ`
 which meets `Z` in a finite set `s` and misses `S`, such that every positive cohomology assignment
 to `Z` gives `σ` the sum of its local charges of `τ` over `s`. -/
-theorem exists_forall_charge_eq_sum_localCharge (hE : 2 ≤ finrank ℝ E) (hZc : IsClosed Z)
+theorem exists_forall_charge_eq_sum_localCharge (hZc : IsClosed Z)
     (hZ : ∀ y ∈ Z, ∃ U ∈ 𝓝 y, μH[(finrank ℝ E : ℝ) - 2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤)
     (hS : ∀ y ∈ S, ∃ U ∈ 𝓝 y, μH[(finrank ℝ E : ℝ) - 2] (extChartAt I y '' (S ∩ U)) = 0)
     (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' Z)) :
@@ -168,7 +170,7 @@ theorem exists_forall_charge_eq_sum_localCharge (hE : 2 ≤ finrank ℝ E) (hZc 
     exact this.not_gt hρ₀ρ
   obtain ⟨g, -, hfin, hgS, Ψ, hΨ0, hΨ1, hΨZ⟩ :=
     hucont.exists_contMDiff_homotopy_finite_inter_preimage (I := I) (S := S) hρ.le hZc huZ
-      (by simpa using hE) (by simpa using hZ) (by simpa using hS)
+      (by simpa using hZ) (by simpa using hS)
   -- Rescale the closed disc of radius `ρ` to the unit disc.
   set e := subdisc 0 ρ hc hρ
   have he (z : 𝔻) : (e z : ℂ) ∈ closedBall (0 : ℂ) ρ :=
@@ -208,18 +210,19 @@ almost complex manifold without boundary points, let `Z ⊆ Y` be closed of loca
 codimension two, and let `S ⊆ Y` have locally zero measure in codimension two. If `A` and `B` have
 the same local charge at the centre of every disc which meets `Z` only at its centre, in a point off
 `S`, then `A = B`. -/
-theorem ext_of_localCharge_eq (hE : 2 ≤ finrank ℝ E) (hZc : IsClosed Z)
+theorem ext_of_localCharge_eq (hZc : IsClosed Z)
     (hZ : ∀ y ∈ Z, ∃ U ∈ 𝓝 y, μH[(finrank ℝ E : ℝ) - 2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤)
     (hS : ∀ y ∈ S, ∃ U ∈ 𝓝 y, μH[(finrank ℝ E : ℝ) - 2] (extChartAt I y '' (S ∩ U)) = 0)
     (h : ∀ (σ : C(𝔻, Y)), σ ⁻¹' Z = {0} → σ 0 ∉ S → A.localCharge σ 0 = B.localCharge σ 0) :
     A = B := by
   refine ext fun σ hσ ↦ ?_
-  obtain ⟨τ, s, hs, hτS, hτ⟩ := exists_forall_charge_eq_sum_localCharge hE hZc hZ hS σ hσ
+  obtain ⟨τ, s, hs, hτS, hτ⟩ := exists_forall_charge_eq_sum_localCharge hZc hZ hS σ hσ
   rw [hτ J A, hτ J B]
   refine Finset.sum_congr rfl fun z hz ↦ ?_
   -- Replace `τ` by a small disc about `z`, which meets `Z` only at its centre.
-  obtain ⟨τ', hτ', hτ'0, -, hiso, hloc⟩ :=
-    exists_forall_localCharge_eq_charge (I := I) s hs z univ_mem
+  obtain ⟨R, hR, hisoR⟩ := z.exists_pos_forall_mem_ball_eq s
+  obtain ⟨τ', hτ', hτ'0, -, hiso, hloc⟩ := exists_forall_localCharge_eq_charge (I := I) hR
+    (fun w hw ↦ hisoR w ((hs w).1 hw)) univ_mem
   have hs' (w : 𝔻) : τ' w ∈ Z ↔ w ∈ ({0} : Finset 𝔻) := by
     rw [Finset.mem_singleton]
     exact ⟨hiso w, fun hw ↦ hw ▸ hτ'0 ▸ (hs z).2 hz⟩
@@ -232,28 +235,29 @@ Hausdorff almost complex manifold without boundary points, let `Z ⊆ Y` be clos
 measure in codimension two, and let `S ⊆ Y` have locally zero measure in codimension two. If every
 point of `Z` off `S` has a neighbourhood `O` such that `A` and `B` give the same charge to every
 disc in `O` with compact preimage of `Z`, then `A = B`. -/
-theorem ext_of_forall_exists_mem_nhds (hE : 2 ≤ finrank ℝ E) (hZc : IsClosed Z)
+theorem ext_of_forall_exists_mem_nhds (hZc : IsClosed Z)
     (hZ : ∀ y ∈ Z, ∃ U ∈ 𝓝 y, μH[(finrank ℝ E : ℝ) - 2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤)
     (hS : ∀ y ∈ S, ∃ U ∈ 𝓝 y, μH[(finrank ℝ E : ℝ) - 2] (extChartAt I y '' (S ∩ U)) = 0)
     (h : ∀ y ∈ Z \ S, ∃ O ∈ 𝓝 y, ∀ (σ : C(𝔻, Y)) (hσ : IsCompact (σ ⁻¹' Z)), range σ ⊆ O →
       A.charge σ hσ = B.charge σ hσ) :
     A = B := by
-  refine ext_of_localCharge_eq hE hZc hZ hS fun σ hσ hσS ↦ ?_
+  refine ext_of_localCharge_eq hZc hZ hS fun σ hσ hσS ↦ ?_
   have hs (z : 𝔻) : σ z ∈ Z ↔ z ∈ ({0} : Finset 𝔻) := by simpa using Set.ext_iff.1 hσ z
   obtain ⟨O, hO, hAB⟩ := h (σ 0) ⟨(hs 0).2 (by simp), hσS⟩
-  obtain ⟨τ, hτ, -, hτO, -, hloc⟩ := exists_forall_localCharge_eq_charge (I := I) {0} hs 0 hO
+  obtain ⟨τ, hτ, -, hτO, -, hloc⟩ := exists_forall_localCharge_eq_charge (I := I) one_pos
+    (fun w hw _ ↦ by simpa using (hs w).1 hw) hO
   rw [hloc J A, hloc J B, hAB τ hτ hτO]
 
 /-- **Positive cohomology assignments are determined locally.** Let `Y` be a Hausdorff almost
 complex manifold without boundary points, let `Z ⊆ Y` be closed of locally finite measure in
 codimension two, and let `S ⊆ Y` have locally zero measure in codimension two. If `A` and `B` have
 the same restrictions to the members of a family of open sets covering `Z` off `S`, then `A = B`. -/
-theorem ext_of_restrictOpen_eq (hE : 2 ≤ finrank ℝ E) (hZc : IsClosed Z)
+theorem ext_of_restrictOpen_eq (hZc : IsClosed Z)
     (hZ : ∀ y ∈ Z, ∃ U ∈ 𝓝 y, μH[(finrank ℝ E : ℝ) - 2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤)
     (hS : ∀ y ∈ S, ∃ U ∈ 𝓝 y, μH[(finrank ℝ E : ℝ) - 2] (extChartAt I y '' (S ∩ U)) = 0)
     {ι : Type*} (U : ι → TopologicalSpace.Opens Y) (hU : Z \ S ⊆ ⋃ i, (U i : Set Y))
     (h : ∀ i, A.restrictOpen (U i) = B.restrictOpen (U i)) : A = B := by
-  refine ext_of_forall_exists_mem_nhds hE hZc hZ hS fun y hy ↦ ?_
+  refine ext_of_forall_exists_mem_nhds hZc hZ hS fun y hy ↦ ?_
   obtain ⟨i, hi⟩ := mem_iUnion.1 (hU hy)
   refine ⟨U i, (U i).isOpen.mem_nhds hi, fun σ hσ hσU ↦ ?_⟩
   let σ' : C(𝔻, U i) := ⟨fun z ↦ ⟨σ z, hσU ⟨z, rfl⟩⟩, σ.continuous.subtype_mk _⟩
@@ -277,6 +281,24 @@ def CountsOnceAt (P : Type*) [NormedAddCommGroup P] (B : PositiveCohomologyAssig
     (y : Y) : Prop :=
   ∃ (e : OpenPartialHomeomorph (P × ℂ) Y) (p₀ : P) (δ ε : ℝ) (h : IsSheetChart e Z p₀ δ ε),
     y ∈ e.target ∧ B.charge h.normalDisc h.isCompact_preimage_normalDisc = 1
+
+omit [NormedSpace ℝ P] in
+/-- `B` counts `Z` once at `y` exactly when `y` lies in the target of a sheet chart of `Z`, with
+base in `P`, on whose normal disc `B` has charge `1`. -/
+theorem countsOnceAt_iff {B : PositiveCohomologyAssignment J Z} {y : Y} :
+    B.CountsOnceAt P y ↔
+      ∃ (e : OpenPartialHomeomorph (P × ℂ) Y) (p₀ : P) (δ ε : ℝ) (h : IsSheetChart e Z p₀ δ ε),
+        y ∈ e.target ∧ B.charge h.normalDisc h.isCompact_preimage_normalDisc = 1 :=
+  Iff.rfl
+
+omit [NormedSpace ℝ P] in
+/-- A point in the target of a sheet chart of `Z` on whose normal disc `B` has charge `1` is a point
+where `B` counts `Z` once. -/
+theorem _root_.TauCeti.IsSheetChart.countsOnceAt {e : OpenPartialHomeomorph (P × ℂ) Y} {p₀ : P}
+    {δ ε : ℝ} (h : IsSheetChart e Z p₀ δ ε) {B : PositiveCohomologyAssignment J Z} {y : Y}
+    (hy : y ∈ e.target) (hB : B.charge h.normalDisc h.isCompact_preimage_normalDisc = 1) :
+    B.CountsOnceAt P y :=
+  ⟨e, p₀, δ, ε, h, hy, hB⟩
 
 /-- **Counting a union once.** If `B i` counts `Zs i` once at a point `y` of `Zs i` that lies in
 no other `Zs j`, then the sum of the `B j` counts the union of the `Zs j` once at `y`. -/
@@ -327,11 +349,13 @@ private theorem MultAt.unique {A B : PositiveCohomologyAssignment J Z} {y : Y} {
   obtain ⟨O, hO, hAO⟩ := hm
   obtain ⟨O', hO', hAO'⟩ := hm'
   obtain ⟨e, p₀, δ, ε, h, hye, hB1⟩ := hB
-  obtain ⟨σ, hσ, hσO, hσe⟩ :=
-    h.exists_range_subset_forall_charge_eq (J := J) hye hy (inter_mem hO hO')
-  have h₁ := hAO σ hσ (hσO.trans inter_subset_left)
-  have h₂ := hAO' σ hσ (hσO.trans inter_subset_right)
-  rw [hσe B, hB1, mul_one] at h₁ h₂
+  obtain ⟨e', p, δ', ε', h', -, hO'', hch⟩ :=
+    h.exists_target_subset (J := J) hye hy (inter_mem hO hO')
+  have hσO : range h'.normalDisc ⊆ O ∩ O' :=
+    range_subset_iff.2 fun w ↦ hO'' (h'.normalDisc_mem_target w)
+  have h₁ := hAO _ h'.isCompact_preimage_normalDisc (hσO.trans inter_subset_left)
+  have h₂ := hAO' _ h'.isCompact_preimage_normalDisc (hσO.trans inter_subset_right)
+  rw [hch B, hB1, mul_one] at h₁ h₂
   exact h₁.symm.trans h₂
 
 /-- Along a preconnected subset of `Z` on which `B` counts `Z` once, `A` has one multiplicity. -/
@@ -403,7 +427,7 @@ theorem exists_eq_smul_of_isPreconnected (A : PositiveCohomologyAssignment J Z)
     (hconn : IsPreconnected (Z \ S)) (hB : ∀ y ∈ Z \ S, B.CountsOnceAt P y) :
     ∃ m : ℕ+, A = m • B := by
   obtain ⟨m, hm⟩ := A.exists_pnat_forall_multAt hE hZc hZ hconn sdiff_subset hB
-  exact ⟨m, ext_of_forall_exists_mem_nhds (by omega) hZc (fun y hy ↦
+  exact ⟨m, ext_of_forall_exists_mem_nhds hZc (fun y hy ↦
     let ⟨U, hU, hUZ⟩ := hZ y hy
     ⟨U, hU, hausdorffMeasure_finrank_sub_two_ne_top hE hUZ⟩) hS hm⟩
 
@@ -427,7 +451,7 @@ theorem exists_eq_sum_smul {ι : Type*} [Fintype ι] {Zs : ι → Set Y}
   choose m hm using fun i ↦ A.exists_pnat_forall_multAt hE hc hZ (hconn i)
     (sdiff_subset.trans (subset_iUnion Zs i)) fun y hy ↦
       (hB i y hy).sum hZc hy.1 fun j hj hyj ↦ hy.2 (hinter hj ⟨hyj, hy.1⟩)
-  refine ⟨m, ext_of_forall_exists_mem_nhds (by omega) hc (fun y hy ↦
+  refine ⟨m, ext_of_forall_exists_mem_nhds hc (fun y hy ↦
     let ⟨U, hU, hUZ⟩ := hZ y hy
     ⟨U, hU, hausdorffMeasure_finrank_sub_two_ne_top hE hUZ⟩) hS fun y hy ↦ ?_⟩
   -- Near a point of `Zs i` off `S` only the `i`-th component is present.
