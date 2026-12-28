@@ -26,7 +26,7 @@ one-jet space `T^* Λ × ℝ` with the contact form `dz - λ`. The slice `z = 0`
 on which `dz - λ` restricts to `-λ`, the primitive of the canonical symplectic form `ω = -dλ` for
 which the codisc bundles are Liouville domains. Hence a codisc bundle of `Λ` of small radius embeds
 in `M` as a Liouville hypersurface containing `Λ` as its zero section, and its skeleton is `Λ`
-(`TauCeti.SmoothEmbedding.exists_isLiouvilleHypersurface_codiscBundle`).
+(`TauCeti.SmoothEmbedding.exists_isLiouvilleHypersurface_setOf_norm_snd_le`).
 
 The embedding is defined on an open neighbourhood `U` of the zero section of `T^* Λ`, and it pulls
 `α` back to `-λ` on `U`. The skeleton is that of the Liouville field on `U`: the points of `U` whose
@@ -37,8 +37,8 @@ forward trajectory stays in a compact subset of `U`.
 * `TauCeti.SmoothEmbedding.exists_mpullback_eq_neg_liouvilleForm`: a neighbourhood of the zero
   section of `T^* Λ` embeds in `M`, taking `Λ` to a Legendrian and `-λ` to the restriction of `α`,
   and Liouville domains to Liouville hypersurfaces.
-* `TauCeti.SmoothEmbedding.exists_isLiouvilleHypersurface_codiscBundle`: small codisc bundles of a
-  compact Legendrian are Liouville hypersurfaces with skeleton the Legendrian.
+* `TauCeti.SmoothEmbedding.exists_isLiouvilleHypersurface_setOf_norm_snd_le`: small codisc
+  bundles of a compact Legendrian are Liouville hypersurfaces with skeleton the Legendrian.
 
 ## References
 
@@ -126,7 +126,7 @@ for `ker α`. There are an open subset `U` of `T^* Λ` containing the codisc bun
 `0 < c ≤ ε`, the image of the codisc bundle of radius `c` is a Liouville hypersurface of `ker α`,
 with contact form `α`. The skeleton of the Liouville field `Z` of `j^* α` is mapped by `j` onto
 `ι(Λ)`. -/
-theorem exists_isLiouvilleHypersurface_codiscBundle [Nonempty Λ] [CompactSpace Λ]
+theorem exists_isLiouvilleHypersurface_setOf_norm_snd_le [Nonempty Λ] [CompactSpace Λ]
     [RiemannianBundle (fun x : Λ ↦ TangentSpace I x)]
     [IsContMDiffRiemannianBundle I ∞ E (fun x : Λ ↦ TangentSpace I x)]
     (ι : SmoothEmbedding I J ∞ Λ M) (hι : IsLegendrianImmersion I α.kerDistribution ι) :
