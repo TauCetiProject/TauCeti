@@ -22,6 +22,10 @@ added elements gives the sphere sizes for this distance. A maximal separated fam
 the ground family by balls and yields the constant-weight Gilbert bound. We also bound
 ball sizes by counting subsets that contain a common part of the centre.
 
+For three-element sets the ball of radius one consists of the sets sharing at least two
+elements with the centre, and `Finset.card_filter_powersetCard_three_two_le_card_inter` gives
+its size.
+
 The sphere count and maximal-packing argument follow Giraud, *Introduction to
 High-Dimensional Statistics*, 2nd ed., Lemma 3.7 and §3.6.2.
 -/
@@ -74,6 +78,21 @@ theorem card_filter_powersetCard_card_sdiff_le_eq_sum
   have heq (a : Finset α) : ((a \ s).card ≤ r ∧ (a \ s).card = j) ↔ (a \ s).card = j :=
     and_iff_right_of_imp fun h ↦ h ▸ hj'
   simpa only [heq] using card_filter_powersetCard_card_sdiff_eq_choose_mul_choose hst hs j
+
+/-- A three-element subset `s` of `t` has at least two elements in common with exactly
+`3 * t.card - 8` three-element subsets of `t`, itself included: the ball of radius one. -/
+theorem card_filter_powersetCard_three_two_le_card_inter (hst : s ⊆ t) (hs : s.card = 3) :
+    ((t.powersetCard 3).filter fun a ↦ 2 ≤ (a ∩ s).card).card = 3 * t.card - 8 := by
+  have hfilter : (t.powersetCard 3).filter (fun a ↦ 2 ≤ (a ∩ s).card) =
+      (t.powersetCard 3).filter (fun a ↦ (a \ s).card ≤ 1) := by
+    refine filter_congr fun a ha ↦ ?_
+    have := card_sdiff_add_card_inter a s
+    have := (mem_powersetCard.mp ha).2
+    omega
+  have := card_le_card hst
+  rw [hfilter, card_filter_powersetCard_card_sdiff_le_eq_sum hst hs]
+  simp only [sum_range_succ, range_zero, sum_empty, Nat.choose_zero_right, Nat.choose_one_right]
+  omega
 
 /-- At most `(s ∩ t).card.choose m * (t.card - m).choose (k - m)` of the k-subsets of t
 have at least m elements of s. -/

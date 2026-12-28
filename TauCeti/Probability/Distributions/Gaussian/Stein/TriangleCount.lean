@@ -9,8 +9,8 @@ public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.TriangleCoun
 public import TauCeti.Probability.Distributions.Gaussian.Stein.DependencyGraph
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Combinatorics.SetFamily.ConstantWeight
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
-import TauCeti.Data.Finset.Powerset
 import TauCeti.Data.Finset.Sym
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Clique
@@ -135,11 +135,9 @@ private theorem card_neighbourhood_le [DecidableEq V] (α : Triple V) :
     #(insert α (univ.filter fun β : Triple V ↦ ¬ Disjoint (pairs α.val) (pairs β.val))) ≤
       3 * Fintype.card V - 8 := by
   have hα := (mem_powersetCard.1 α.property).2
-  have hn : 3 ≤ Fintype.card V := hα ▸ card_le_univ α.val
-  set S := (univ : Finset V).powersetCard 3
   have hmaps : ∀ β ∈ insert α
       (univ.filter fun β : Triple V ↦ ¬ Disjoint (pairs α.val) (pairs β.val)),
-      β.val ∈ S.filter fun u ↦ 2 ≤ #(u ∩ α.val) := fun β hβ ↦ by
+      β.val ∈ ((univ : Finset V).powersetCard 3).filter fun u ↦ 2 ≤ #(u ∩ α.val) := fun β hβ ↦ by
     refine mem_filter.2 ⟨β.property, ?_⟩
     rcases mem_insert.1 hβ with rfl | hβ
     · rw [inter_self, hα]
@@ -147,21 +145,7 @@ private theorem card_neighbourhood_le [DecidableEq V] (α : Triple V) :
     · rw [inter_comm]
       exact not_le.1 (mt disjoint_filter_sym2_not_isDiag_iff.2 (mem_filter.1 hβ).2)
   refine (card_le_card_of_injOn Subtype.val hmaps Subtype.val_injective.injOn).trans ?_
-  -- a three-element set meets `α` in at least two points exactly when it meets it in two or three
-  have hsplit : (S.filter fun u ↦ 2 ≤ #(u ∩ α.val)) ⊆
-      (S.filter fun u ↦ #(u ∩ α.val) = 2) ∪ (S.filter fun u ↦ #(u ∩ α.val) = 3) := fun u hu ↦ by
-    obtain ⟨hu, h2⟩ := mem_filter.1 hu
-    have h3 : #(u ∩ α.val) ≤ 3 :=
-      (card_le_card inter_subset_left).trans (mem_powersetCard.1 hu).2.le
-    rw [mem_union, mem_filter, mem_filter]
-    exact (by omega : #(u ∩ α.val) = 2 ∨ #(u ∩ α.val) = 3).imp (⟨hu, ·⟩) (⟨hu, ·⟩)
-  refine (card_le_card hsplit).trans ((card_union_le _ _).trans ?_)
-  rw [card_filter_powersetCard_card_inter _ _ (by norm_num),
-    card_filter_powersetCard_card_inter _ _ le_rfl, univ_inter, hα, ← compl_eq_univ_sdiff,
-    card_compl, hα]
-  simp only [Nat.choose_self, Nat.sub_self, Nat.choose_zero_right]
-  norm_num
-  omega
+  exact (card_filter_powersetCard_three_two_le_card_inter (subset_univ _) hα).le
 
 /-- The sum of the centred triangle indicators is the centred triangle count. -/
 private theorem sum_centredTriangle (G : SimpleGraph V) :

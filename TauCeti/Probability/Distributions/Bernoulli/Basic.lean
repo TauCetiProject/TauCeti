@@ -42,6 +42,8 @@ This file computes the elementary moments and transforms of the real-valued Bern
 * `lintegral_bernoulliMeasure`: on a space with measurable singletons, the lower integral of any
   function `f` against `Ber(x, y, p)` is `p f x + (1 - p) f y`;
 * `integral_id_bernoulliMeasure` and `variance_id_bernoulliMeasure` give the mean and variance;
+* `integral_abs_sub_pow_three_bernoulliMeasure` and `integral_sub_pow_four_bernoulliMeasure` give
+  the third absolute and the fourth central moments;
 * `lintegral_coe_bernoulliMeasure` gives the mean of a two-point law on `ℝ≥0` as an extended
   nonnegative integral;
 * `integral_of_hasLaw_bernoulliMeasure` and `variance_of_hasLaw_bernoulliMeasure` give the
@@ -457,6 +459,23 @@ theorem variance_bernoulliMeasure {α : Type*} [MeasurableSpace α] [MeasurableS
 theorem variance_id_bernoulliMeasure (p : I) :
     Var[id; Ber((1 : ℝ), 0, p)] = (p : ℝ) * (1 - p) := by
   simp [variance_bernoulliMeasure]
+
+/-- The third absolute central moment of the real-valued Bernoulli law with success probability `p`
+is `p (1 - p) ((1 - p)² + p²)`. -/
+theorem integral_abs_sub_pow_three_bernoulliMeasure (p : I) :
+    ∫ x, |x - (p : ℝ)| ^ 3 ∂Ber((1 : ℝ), 0, p) =
+      p * (1 - p) * ((1 - p : ℝ) ^ 2 + (p : ℝ) ^ 2) := by
+  rw [integral_bernoulliMeasure, zero_sub, abs_neg, abs_of_nonneg (unitInterval.nonneg p),
+    abs_of_nonneg (unitInterval.one_sub_nonneg p), smul_eq_mul, smul_eq_mul]
+  ring
+
+/-- The fourth central moment of the real-valued Bernoulli law with success probability `p` is
+`p (1 - p) ((1 - p)³ + p³)`. -/
+theorem integral_sub_pow_four_bernoulliMeasure (p : I) :
+    ∫ x, (x - (p : ℝ)) ^ 4 ∂Ber((1 : ℝ), 0, p) =
+      p * (1 - p) * ((1 - p : ℝ) ^ 3 + (p : ℝ) ^ 3) := by
+  rw [integral_bernoulliMeasure, smul_eq_mul, smul_eq_mul]
+  ring
 
 /-- A real-valued Bernoulli random variable with success probability `p` has mean `p`. -/
 -- This cannot be a simp lemma because `p` does not occur on the left-hand side.

@@ -11,8 +11,10 @@ public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Moments.Variance
 import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Algebra.Order.Field.Power
 import TauCeti.Analysis.SpecialFunctions.Exp.BinomialApproximation
+import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Gaussian.Real
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.IsolatedCount
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.LeafCount
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.NeighborSet
@@ -47,6 +49,9 @@ constant for some `1 ≤ α < 2`, the variance is of order `n ^ (2 - α)`, and t
 constant times `n ^ (α / 2 - 1)`. More generally, the count is asymptotically normal when `n p` is
 bounded and `n² p → ∞`.
 
+There is no normal limit for fixed `0 < p < 1`: the distance then tends to `√(2/π)`, the distance of
+the unit mass at `0` from the standard normal law, since `X = 0` with probability tending to one.
+
 The proof applies the size-bias bound `TauCeti.Probability.wassersteinEDist_le_of_sizeBias`. On
 `G(V, p)` with an independent uniform vertex `I`, the count `Xˢ` of the graph with the edges at `I`
 erased is a size-bias coupling of `X`. The increment `Xˢ - X` is the number of neighbours of `I` of
@@ -75,6 +80,10 @@ independent trials, they are at most `1`, and this gives `e₂ + 2 e₁ + 1 - r 
   `n ^ α p → c > 0` with `1 ≤ α < 2`.
 * `TauCeti.Probability.exists_eventually_wassersteinEDist_isolatedCount_le_rpow`: the rate
   `n ^ (α / 2 - 1)` when `n ^ α p` tends to a positive constant for some `α ≥ 1`.
+* `TauCeti.Probability.wassersteinEDist_isolatedCount_mem_Icc`: the distance differs from `√(2/π)`
+  by at most `2 μ / s`.
+* `TauCeti.Probability.tendsto_wassersteinEDist_isolatedCount_of_fixed`: for fixed `0 < p < 1` the
+  distance tends to `√(2/π)`.
 
 ## References
 
@@ -542,5 +551,85 @@ theorem exists_eventually_wassersteinEDist_isolatedCount_le_rpow {α c : ℝ} (h
       ring
 
 end Order
+
+/-! ### Fixed edge probability -/
+
+/-- For every `s > 0`, the distance from the standard normal law of the number of isolated vertices,
+centred at its mean `μ` and divided by `s`, differs from `√(2/π)`, the distance of the unit mass at
+`0`, by at most `2 μ / s`. The standardized count is the case where `s` is the standard
+deviation. -/
+theorem wassersteinEDist_isolatedCount_mem_Icc {s : ℝ} (hs : 0 < s) :
+    wassersteinEDist 1 (G(V, p).map fun G ↦ ((G.isolatedCount : ℝ) -
+        Fintype.card V * (1 - p : ℝ) ^ (Fintype.card V - 1)) / s) (gaussianReal 0 1) ∈
+      Set.Icc
+        (ENNReal.ofReal
+          (√(2 / π) - 2 * (Fintype.card V * (1 - p : ℝ) ^ (Fintype.card V - 1)) / s))
+        (ENNReal.ofReal
+          (√(2 / π) + 2 * (Fintype.card V * (1 - p : ℝ) ^ (Fintype.card V - 1)) / s)) := by
+  set μ : ℝ := Fintype.card V * (1 - p : ℝ) ^ (Fintype.card V - 1)
+  have hμ₀ : 0 ≤ μ := mul_nonneg (Nat.cast_nonneg _) (pow_nonneg (one_sub_nonneg p) _)
+  set f : SimpleGraph V → ℝ := fun G ↦ ((G.isolatedCount : ℝ) - μ) / s
+  have hf : Measurable f := .of_discrete
+  have hint : Integrable (fun x ↦ x) (G(V, p).map f) :=
+    (integrable_map_measure aestronglyMeasurable_id hf.aemeasurable).2 .of_finite
+  have habs : ∫ x, |x| ∂(G(V, p).map f) ≤ 2 * μ / s := by
+    rw [integral_map hf.aemeasurable (by fun_prop)]
+    calc ∫ G, |f G| ∂G(V, p) ≤ ∫ G, ((G.isolatedCount : ℝ) + μ) / s ∂G(V, p) := by
+          refine integral_mono .of_finite .of_finite fun G ↦ ?_
+          simp only [f, abs_div, abs_of_pos hs]
+          gcongr
+          exact (abs_sub _ _).trans_eq (by rw [Nat.abs_cast, abs_of_nonneg hμ₀])
+      _ = 2 * μ / s := by
+          rw [integral_div, integral_add .of_finite .of_finite, integral_isolatedCount,
+            integral_const, probReal_univ, one_smul, two_mul]
+  have hlow := ofReal_sqrt_sub_integral_abs_le_wassersteinEDist_gaussianReal (G(V, p).map f) 1
+  have hup := wassersteinEDist_gaussianReal_le_ofReal_sqrt_add_integral_abs hint 1
+  rw [NNReal.coe_one, mul_one] at hlow hup
+  exact ⟨(ENNReal.ofReal_le_ofReal (by linarith)).trans hlow,
+    hup.trans (ENNReal.ofReal_le_ofReal (by linarith))⟩
+
+/-- **No normal limit for fixed `p`.** For fixed `0 < p < 1`, the distance of the standardized
+number of isolated vertices of `G(n, p)` from the standard normal law tends to `√(2/π)`, the
+distance of the unit mass at `0`. -/
+theorem tendsto_wassersteinEDist_isolatedCount_of_fixed (hp₀ : 0 < (p : ℝ)) (hp₁ : (p : ℝ) < 1) :
+    Tendsto (fun n : ℕ ↦ wassersteinEDist 1 (G(Fin n, p).map fun G ↦ ((G.isolatedCount : ℝ) -
+        n * (1 - p : ℝ) ^ (n - 1)) / √Var[fun G ↦ (G.isolatedCount : ℝ); G(Fin n, p)])
+        (gaussianReal 0 1)) atTop (𝓝 (ENNReal.ofReal √(2 / π))) := by
+  have hr₀ : 0 < 1 - (p : ℝ) := sub_pos.2 hp₁
+  -- the mean tends to `0`
+  have hμ : Tendsto (fun n : ℕ ↦ (n : ℝ) * (1 - p : ℝ) ^ (n - 1)) atTop (𝓝 0) := by
+    have h := (tendsto_self_mul_const_pow_of_lt_one hr₀.le (by linarith)).div_const (1 - (p : ℝ))
+    rw [zero_div] at h
+    refine h.congr' ((eventually_ge_atTop 1).mono fun n hn ↦ ?_)
+    rw [div_eq_iff hr₀.ne', mul_assoc, ← pow_succ, Nat.sub_add_cancel hn]
+  have hsqrt : Tendsto (fun n : ℕ ↦ 2 * √((n : ℝ) * (1 - p : ℝ) ^ (n - 1))) atTop (𝓝 0) := by
+    simpa using (hμ.sqrt).const_mul 2
+  have hlow := ENNReal.tendsto_ofReal (hsqrt.const_sub √(2 / π))
+  have hup := ENNReal.tendsto_ofReal (hsqrt.const_add √(2 / π))
+  rw [sub_zero] at hlow
+  rw [add_zero] at hup
+  -- once `n p ≥ 1` the variance is at least the mean, so `2 μ / s ≤ 2 √μ`
+  have key : ∀ᶠ n : ℕ in atTop, 0 < √Var[fun G ↦ (G.isolatedCount : ℝ); G(Fin n, p)] ∧
+      2 * ((n : ℝ) * (1 - p : ℝ) ^ (n - 1)) / √Var[fun G ↦ (G.isolatedCount : ℝ); G(Fin n, p)] ≤
+        2 * √((n : ℝ) * (1 - p : ℝ) ^ (n - 1)) := by
+    filter_upwards [eventually_ge_atTop 2,
+      (tendsto_natCast_atTop_atTop.atTop_mul_const hp₀).eventually_ge_atTop 1] with n hn hnp
+    have : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.2 hn
+    have hs := sqrt_pos.2 (variance_isolatedCount_pos (V := Fin n) p hp₀ hp₁)
+    have hm : 0 ≤ (n : ℝ) * (1 - p : ℝ) ^ (n - 1) := by positivity
+    refine ⟨hs, ?_⟩
+    rw [div_le_iff₀ hs, mul_assoc]
+    nth_rw 1 [← mul_self_sqrt hm]
+    gcongr
+    rw [variance_isolatedCount, Fintype.card_fin]
+    exact le_mul_of_one_le_right hm (le_add_of_nonneg_right
+      (mul_nonneg (sub_nonneg.2 hnp) (pow_nonneg hr₀.le _)))
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlow hup ?_ ?_
+  all_goals
+    filter_upwards [key] with n hn
+    have h := wassersteinEDist_isolatedCount_mem_Icc (V := Fin n) p hn.1
+    rw [Fintype.card_fin] at h
+  · exact (ENNReal.ofReal_le_ofReal (by linarith [hn.2])).trans h.1
+  · exact h.2.trans (ENNReal.ofReal_le_ofReal (by linarith [hn.2]))
 
 end TauCeti.Probability

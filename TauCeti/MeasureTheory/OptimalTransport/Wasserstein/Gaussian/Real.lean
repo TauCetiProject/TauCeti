@@ -59,15 +59,11 @@ theorem hasFiniteMoment_gaussianReal {p : ℝ≥0∞} (hp : p ≠ ∞) (m : ℝ)
 absolute deviation: `W₁(δ_m, N(m, v)) = E|X - m| = √(2v/π)`. -/
 theorem wassersteinEDist_dirac_gaussianReal (m : ℝ) (v : ℝ≥0) :
     wassersteinEDist 1 (Measure.dirac m) (gaussianReal m v) = ENNReal.ofReal √(2 * v / π) := by
-  have hint : Integrable (fun x : ℝ => |x - m|) (gaussianReal m v) :=
+  have hint : Integrable (fun x : ℝ => dist x m) (gaussianReal m v) :=
     ((memLp_one_iff_integrable.mp (memLp_id_gaussianReal 1)).sub (integrable_const m)).abs
-  have habs : ∫ x, |x - m| ∂gaussianReal m v = √(2 * v / π) :=
-    HasLaw.id.integral_abs_sub_gaussianReal
-  rw [wassersteinEDist_dirac_left measurable_edist,
-    eLpNorm_one_eq_lintegral_eNorm (measurable_edist_right (x := m)).aestronglyMeasurable, ← habs,
-    ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun x => abs_nonneg _)]
-  refine lintegral_congr fun x => ?_
-  rw [eNorm_eq_self, edist_dist, Real.dist_eq, abs_sub_comm]
+  rw [wassersteinEDist_comm measurable_edist,
+    wassersteinEDist_one_dirac_right measurable_edist hint]
+  exact congrArg _ HasLaw.id.integral_abs_sub_gaussianReal
 
 /-- The Rademacher law, with masses `1/2` at `±1`, is at `1`-Wasserstein distance
 `E | |X| - 1 |` from a centred Gaussian law `X ∼ N(0, v)`, for every `v`. -/
@@ -105,11 +101,8 @@ theorem wassersteinEDist_gaussianReal_le_ofReal_sqrt_add_integral_abs {μ : Meas
     [IsProbabilityMeasure μ] (hμ : Integrable (fun x => x) μ) (v : ℝ≥0) :
     wassersteinEDist 1 μ (gaussianReal 0 v) ≤ ENNReal.ofReal (√(2 * v / π) + ∫ x, |x| ∂μ) := by
   have h0 : wassersteinEDist 1 μ (Measure.dirac 0) = ENNReal.ofReal (∫ x, |x| ∂μ) := by
-    rw [wassersteinEDist_dirac_right measurable_edist,
-      eLpNorm_one_eq_lintegral_eNorm measurable_edist_left.aestronglyMeasurable,
-      ofReal_integral_eq_lintegral_ofReal hμ.abs (.of_forall fun x => abs_nonneg _)]
-    refine lintegral_congr fun x => ?_
-    rw [eNorm_eq_self, edist_dist, Real.dist_eq, sub_zero]
+    simpa using wassersteinEDist_one_dirac_right measurable_edist (y := (0 : ℝ))
+      (by simpa using hμ.abs)
   refine (wassersteinEDist_triangle measurable_edist le_rfl μ (Measure.dirac 0) _).trans_eq ?_
   rw [h0, wassersteinEDist_dirac_gaussianReal, add_comm,
     ENNReal.ofReal_add (Real.sqrt_nonneg _) (integral_nonneg fun x => abs_nonneg _)]
