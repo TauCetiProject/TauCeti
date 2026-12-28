@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Holder.Atlas
 
 /-!
 # `Cⁿ` sections are Hölder sections
@@ -32,6 +33,8 @@ derivatives in its charts.
 
 * `TauCeti.FiniteBundleAtlas.memHolderSection_of_contMDiff`: for `k + 1 ≤ n` and `α ≤ 1`, a
   `Cⁿ` section has `C^{k,α}` readings.
+* `TauCeti.FiniteBundleAtlas.memHolderSection_exponent_zero_iff_contMDiff`: over a manifold
+  modelled on a proper space, the sections of class `C^{k,0}` are the `Cᵏ` sections.
 * `TauCeti.HolderSection.ofContMDiffSection`: the linear map from `Cⁿ` sections of `V` to
   `C^{k,α}(V)`, with `TauCeti.HolderSection.toSection_ofContMDiffSection` and
   `TauCeti.HolderSection.ofContMDiffSection_injective`.
@@ -74,6 +77,23 @@ theorem FiniteBundleAtlas.memHolderSection_of_contMDiff (hkn : k + 1 ≤ n) (hα
       (A.isCompact_chart_image_closure_dom i) (A.chart_image_closure_dom_subset i)
       (A.image_subset_chart_image_closure_dom i) hα
   exact_mod_cast A.contDiffOn_coord (hs.of_le hkn') i
+
+variable {A}
+
+/-- **The exponent zero.** For `k + 1 ≤ n`, a section of a `Cⁿ` vector bundle over a manifold
+modelled on a proper space is of class `C^{k,0}` exactly when it is `Cᵏ`. -/
+theorem FiniteBundleAtlas.memHolderSection_exponent_zero_iff_contMDiff [ProperSpace E]
+    (hkn : (k : WithTop ℕ∞) + 1 ≤ n) {s : ∀ x, V x} :
+    A.MemHolderSection k 0 s ↔
+      ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) k fun x ↦ TotalSpace.mk' F x (s x) := by
+  have := IsManifold.of_le (I := 𝓘(ℝ, E)) (M := M) (le_self_add.trans hkn)
+  have := ContMDiffVectorBundle.of_le (F := F) (E := V) (IB := 𝓘(ℝ, E)) (le_self_add.trans hkn)
+  exact ⟨fun hs ↦ FiniteBundleAtlas.contMDiff_of_forall_contDiffOn_coord (A := A) fun i ↦
+    let ⟨f, hf⟩ := FiniteBundleAtlas.memHolderSection_iff.1 hs i
+    f.contDiffOn fun y ↦ (hf y).symm, fun hs ↦
+    A.memHolderSection_of_forall_contDiffOn (A := A) hkn (A.contDiffOn_coord_image hs)⟩
+
+variable (A)
 
 namespace HolderSection
 

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Holder.OpenSet.Basic
+import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -37,6 +39,10 @@ controls the `C^{k+1,α}` norm once its lower order part is controlled.
   `TauCeti.CkHolderSpaceOn.norm_secondFDerivL_le_one`.
 * `TauCeti.CkHolderSpaceOn.norm_eq_norm_toBoundedContinuousFunction_add_norm_fderivL`: the norm of
   `f` is the supremum norm of `f` plus the norm of its derivative.
+* `TauCeti.CkHolderSpaceOn.exists_apply_eq_of_forall_fderiv_eq`: a bounded differentiable function
+  whose derivative is in `C^{k,α}(Ω)` is in `C^{k+1,α}(Ω)`.
+* `TauCeti.CkHolderSpaceOn.exists_apply_eq_of_norm_fderiv_le`: on a convex open set, a bounded
+  function with bounded derivative is in `C^{0,α}(Ω)`, with a bound on its norm.
 -/
 
 public section
@@ -200,6 +206,57 @@ theorem norm_eq_norm_toBoundedContinuousFunction_add_norm_fderivL
     ‖f‖ = ‖f.toBoundedContinuousFunction‖ + ‖fderivL k α Ω F f‖ := by
   rw [norm_toBoundedContinuousFunction]
   exact norm_eq_norm_iteratedFDeriv_zero_add_norm_fderivAux f
+
+/-- **Regularity from the derivative.** A bounded differentiable function on `Ω` whose derivative
+agrees with an element of `C^{k,α}(Ω, E →L[ℝ] F)` agrees with an element of `C^{k+1,α}(Ω, F)`. -/
+theorem exists_apply_eq_of_forall_fderiv_eq {g : E → F} (hg : DifferentiableOn ℝ g Ω) {C : ℝ}
+    (hC : ∀ x ∈ Ω, ‖g x‖ ≤ C) (f' : CkHolderSpaceOn k α Ω (E →L[ℝ] F))
+    (hf' : ∀ x : Ω, fderiv ℝ g x = f' x) :
+    ∃ f : CkHolderSpaceOn (k + 1) α Ω F, ∀ x : Ω, f x = g x := by
+  have hcd : ContDiffOn ℝ (k + 1 : ℕ) g Ω := by
+    rw [Nat.cast_succ, contDiffOn_succ_iff_fderiv_of_isOpen Ω.isOpen]
+    exact ⟨hg, by simp, f'.contDiffOn hf'⟩
+  refine ⟨ofContDiffOn g hcd (fun i hi ↦ ?_) ?_, ofContDiffOn_apply g hcd _ _⟩
+  · cases i with
+    | zero => exact ⟨C, fun x ↦ by simpa using hC x x.property⟩
+    | succ i =>
+      exact ⟨‖f'‖, fun x ↦ by
+        rw [← norm_iteratedFDeriv_fderiv]
+        exact f'.norm_iteratedFDeriv_apply_le hf' (by omega) x⟩
+  · refine ⟨nnHolderNorm α (f'.iteratedFDeriv (Fin.last k) : Ω → E [×k]→L[ℝ] (E →L[ℝ] F)),
+      fun x y ↦ ?_⟩
+    have h (z : Ω) : continuousMultilinearCurryRightEquiv' ℝ k E F
+        (_root_.iteratedFDeriv ℝ (k + 1) g z) = _root_.iteratedFDeriv ℝ k (fderiv ℝ g) z :=
+      ((continuousMultilinearCurryRightEquiv' ℝ k E F).apply_symm_apply _).symm.trans
+        (congrArg _ iteratedFDeriv_succ_eq_comp_right.symm) |>.symm
+    rw [← (continuousMultilinearCurryRightEquiv' ℝ k E F).isometry.edist_eq, h, h]
+    exact f'.holderOnWith_iteratedFDeriv hf' x x.property y y.property
+
+/-- **Hölder regularity from bounds on the function and its derivative.** On a convex open set and
+for `α ≤ 1`, a differentiable function bounded by `N₀`, with derivative bounded by `N₁`, agrees with
+an element of `C^{0,α}(Ω)` of norm at most `3 N₀ + N₁`. -/
+theorem exists_apply_eq_of_norm_fderiv_le (hconv : Convex ℝ (Ω : Set E)) (hα : α ≤ 1)
+    {g : E → F} (hg : DifferentiableOn ℝ g Ω) {N₀ N₁ : ℝ≥0} (h₀ : ∀ x ∈ Ω, ‖g x‖ ≤ N₀)
+    (h₁ : ∀ x ∈ Ω, ‖fderiv ℝ g x‖ ≤ N₁) :
+    ∃ f : CkHolderSpaceOn 0 α Ω F, (∀ x : Ω, f x = g x) ∧ ‖f‖ ≤ 3 * N₀ + N₁ := by
+  have hL : LipschitzOnWith N₁ g Ω := hconv.lipschitzOnWith_of_nnNorm_fderiv_le
+    (fun x hx ↦ hg.differentiableAt (Ω.isOpen.mem_nhds hx)) h₁
+  have hH := holderOnWith_iteratedFDeriv_zero_iff.2 (hL.holderOnWith_of_norm_le h₀ hα)
+  have hH' : HolderWith (N₁ + 2 * N₀) α fun x : Ω ↦ _root_.iteratedFDeriv ℝ 0 g x :=
+    fun x y ↦ hH x x.property y y.property
+  have hb (i) (hi : i ≤ 0) (x : Ω) : ‖_root_.iteratedFDeriv ℝ i g x‖ ≤ N₀ := by
+    obtain rfl := Nat.le_zero.1 hi
+    simpa using h₀ x x.property
+  refine ⟨ofContDiffOn g (by exact_mod_cast contDiffOn_zero.2 hg.continuousOn)
+    (fun i hi ↦ ⟨N₀, hb i hi⟩) hH'.memHolder, ofContDiffOn_apply _ _ _ _, ?_⟩
+  refine (norm_le_sum_add_of_norm_iteratedFDeriv_le_of_holderWith (M := fun _ ↦ N₀)
+    (fun _ ↦ N₀.coe_nonneg) (fun i x ↦ ?_) (K := N₁ + 2 * N₀) fun x y ↦ ?_).trans_eq ?_
+  · rw [iteratedFDeriv_ofContDiffOn]
+    exact hb i (Nat.lt_succ_iff.1 i.isLt) x
+  · rw [iteratedFDeriv_ofContDiffOn, iteratedFDeriv_ofContDiffOn]
+    exact hH' x y
+  · push_cast [Finset.sum_const, Finset.card_univ, Fintype.card_fin]
+    ring
 
 end CkHolderSpaceOn
 
