@@ -322,8 +322,9 @@ theorem gelfandDual_toLpL_apply
 variable {α : Type*} [MeasurableSpace α] {ν : Measure α} {q : ℝ≥0∞}
   {w : α → SolenoidalW1p E p μ}
 
-/-- For `p < ∞`, a family in `W^{1,p}_σ(E)` is almost everywhere strongly measurable if and only if
-its family of fields in `Lᵖ` is. -/
+/-- Let `E` be finite-dimensional with its Borel σ-algebra and `1 ≤ p < ∞`. A family in
+`W^{1,p}_σ(E)` is almost everywhere strongly measurable if and only if its family of fields in `Lᵖ`
+is. -/
 theorem aestronglyMeasurable_toLpL_comp_iff [FiniteDimensional ℝ E] [BorelSpace E] (hp : p ≠ ∞) :
     AEStronglyMeasurable (fun t ↦ (toLpL E p μ (w t) : Lp E p μ)) ν ↔
       AEStronglyMeasurable w ν := by

@@ -11,7 +11,6 @@ public import TauCeti.Analysis.Sobolev.Ladyzhenskaya.Embedding
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
 # The convective form on `H¹`
@@ -73,6 +72,13 @@ Navier–Stokes equations in the Gelfand triple `H¹_σ(E) ↪ L²_σ(E) ↪ (H�
   `‖B(u, u)‖ ≤ C² ‖u‖₂ ^ (2 - d / 2) ‖∇u‖₂ ^ (d / 2)`
   (`TauCeti.SolenoidalW1p.norm_convectiveFormL_apply_self_le`), and integrability in time
   (`TauCeti.SolenoidalW1p.memLp_convectiveFormL_comp`).
+* `TauCeti.SolenoidalW1p.norm_convectiveFormL_apply_apply_le`: the bound `‖B(u, v)‖ ≤ ‖u‖₄ ‖v‖₄`
+  in `(H¹_σ)*`.
+* `TauCeti.SolenoidalW1p.norm_convectiveFormL_apply_self_le_of_finrank_eq_two`,
+  `TauCeti.SolenoidalW1p.norm_convectiveFormL_apply_self_le_of_finrank_eq_three`: the bounds on
+  `B(u, u)` in dimensions two and three.
+* `TauCeti.SolenoidalW1p.eLpNorm_convectiveFormL_comp_le`: the bound on `B(u, v)` in `L^{4/d}` in
+  time, for families `u(t)` and `v(t)`.
 
 ## References
 
@@ -392,8 +398,62 @@ theorem norm_convectiveFormL_apply_self_le :
     WeakDerivStep.norm_topWeakFDerivL]
   exact (norm_convectiveFormL_apply_apply_le_norm hd u u).trans h
 
+/-- **The convective term in the dual of `H¹_σ`**: `‖B(u, v)‖ ≤ ‖u‖₄ ‖v‖₄`. -/
+theorem norm_convectiveFormL_apply_apply_le :
+    ‖convectiveFormL hd u v‖ ≤
+      ‖WeakDerivStep.toLpFourL hd (subtypeₗᵢ E 2 volume u)‖ *
+        ‖WeakDerivStep.toLpFourL hd (subtypeₗᵢ E 2 volume v)‖ :=
+  (norm_convectiveFormL_apply_apply_le_norm hd u v).trans
+    (norm_convectiveForm_le_of_isSolenoidalOn hd _ (u.isSolenoidalOn))
+
+/-- **The quadratic convective term in dimension two**: `‖B(u, u)‖ ≤ ‖u‖₂ ‖∇u‖₂`. -/
+theorem norm_convectiveFormL_apply_self_le_of_finrank_eq_two (hE : finrank ℝ E = 2) :
+    ‖convectiveFormL (by rw [hE]; norm_num) u u‖ ≤
+      ‖toLpL E 2 volume u‖ * ‖weakFDerivL E 2 volume u‖ := by
+  have h := norm_convectiveFormL_apply_self_le (by rw [hE]; norm_num) u
+  simp only [hE, ladyzhenskayaConst_two] at h
+  norm_num [-norm_prev_subtypeₗᵢ, -norm_weakFDeriv_subtypeₗᵢ] at h ⊢
+  exact h
+
+/-- **The quadratic convective term in dimension three**:
+`‖B(u, u)‖ ≤ C² ‖u‖₂ ^ (1 / 2) ‖∇u‖₂ ^ (3 / 2)` with the absolute constant
+`C = TauCeti.ladyzhenskayaConst 3`. -/
+theorem norm_convectiveFormL_apply_self_le_of_finrank_eq_three (hE : finrank ℝ E = 3) :
+    ‖convectiveFormL (by rw [hE]; norm_num) u u‖ ≤
+      ladyzhenskayaConst 3 ^ 2 * ‖toLpL E 2 volume u‖ ^ (1 / 2 : ℝ) *
+        ‖weakFDerivL E 2 volume u‖ ^ (3 / 2 : ℝ) := by
+  have h := norm_convectiveFormL_apply_self_le (by rw [hE]; norm_num) u
+  simp only [hE] at h
+  norm_num [-norm_prev_subtypeₗᵢ, -norm_weakFDeriv_subtypeₗᵢ] at h ⊢
+  exact h
+
 variable {α : Type*} [MeasurableSpace α] {ν : Measure α}
   {u v : α → SolenoidalW1p E 2 (volume : Measure E)}
+
+/-- **The convective term in time**: for families `u(t)` and `v(t)` in `H¹_σ(E)`,
+`‖B(u, v)‖_{L^{4/d}((H¹_σ)*)} ≤ ‖u‖_{L^{8/d}(L⁴)} ‖v‖_{L^{8/d}(L⁴)}`. The theorem
+`TauCeti.WeakDerivStep.eLpNorm_toLpFourL_comp_le` bounds the two factors by the energy norms. -/
+theorem eLpNorm_convectiveFormL_comp_le (hu : AEStronglyMeasurable u ν)
+    (hv : AEStronglyMeasurable v ν) :
+    eLpNorm (fun t ↦ convectiveFormL hd (u t) (v t)) (4 / finrank ℝ E) ν ≤
+      eLpNorm (fun t ↦ WeakDerivStep.toLpFourL hd (subtypeₗᵢ E 2 volume (u t)))
+          (8 / finrank ℝ E) ν *
+        eLpNorm (fun t ↦ WeakDerivStep.toLpFourL hd (subtypeₗᵢ E 2 volume (v t)))
+          (8 / finrank ℝ E) ν := by
+  -- Instance search for the normed structure of these dual spaces times out, so it is given here.
+  let _ : NormedAddCommGroup (StrongDual ℝ (SolenoidalW1p E 2 volume)) :=
+    ContinuousLinearMap.toNormedAddCommGroup
+  let _ : NormedAddCommGroup (StrongDual ℝ (WeakDerivStep volume ⊤ 2
+      (ContinuousLinearMap.id ℝ (Lp E 2 ((volume : Measure E).restrict (⊤ : Opens E)))))) :=
+    ContinuousLinearMap.toNormedAddCommGroup
+  let _ : NormedSpace ℝ (StrongDual ℝ (SolenoidalW1p E 2 volume)) :=
+    ContinuousLinearMap.toNormedSpace
+  have hm : AEStronglyMeasurable (fun t ↦ convectiveFormL hd (u t) (v t)) ν :=
+    ContinuousLinearMap.aestronglyMeasurable_comp₂ (𝕜 := ℝ) (convectiveFormL hd) hu hv
+  have hι := (subtypeₗᵢ E 2 volume).continuous
+  exact (eLpNorm_mono hm fun t ↦ norm_convectiveFormL_apply_apply_le_norm hd (u t) (v t)).trans
+    (TauCeti.eLpNorm_convectiveForm_comp_le hd (hι.comp_aestronglyMeasurable hu)
+      (hι.comp_aestronglyMeasurable hv) (.of_forall fun t ↦ (u t).isSolenoidalOn))
 
 /-- **The convective term of a field in the energy class** in dimension `d ∈ {2, 3, 4}`: if `u(t)`
 and `v(t)` are families in `H¹_σ(E)` that lie in `L^∞(L²)`, with gradients in `L²(L²)`, then
