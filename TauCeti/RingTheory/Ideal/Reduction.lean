@@ -225,7 +225,7 @@ theorem isReductionOf_sup_span_singleton {r : R} (hr : J.IsIntegralElem r) :
 
 /-- If `r ^ (n + 1) ∈ J * (J ⊔ span {r}) ^ n`, then `r` is integral over `J`: expanding the power
 writes `r ^ (n + 1)` as `∑_{m ≤ n} cₘ rᵐ` with `cₘ ∈ J ^ (n + 1 - m)`. -/
-private theorem isIntegralElem_of_pow_succ_mem_mul_sup_pow {r : R} {n : ℕ}
+theorem isIntegralElem_of_pow_succ_mem_mul_sup_pow {r : R} {n : ℕ}
     (h : r ^ (n + 1) ∈ J * (J ⊔ span {r}) ^ n) : J.IsIntegralElem r := by
   cases subsingleton_or_nontrivial R
   · exact isIntegralElem_of_subsingleton J r
