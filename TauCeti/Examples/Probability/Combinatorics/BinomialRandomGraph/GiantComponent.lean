@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Exponential
 import TauCeti.Analysis.SpecialFunctions.Exp.Chord
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.GiantComponent
 import TauCeti.Probability.GaltonWatson.PoissonExtinction
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -75,9 +76,11 @@ example {p : ℕ → I} (hp : ∀ᶠ n : ℕ in atTop, n * (p n : ℝ) = 2 + (n 
       {G | (n : ℝ) ^ (3 / 4 : ℝ) ≤ |(G.maxComponentSize : ℝ) - ζ * n|}) =O[atTop]
     fun n : ℕ ↦ (n : ℝ) ^ (-(1 / 4) : ℝ) := by
   obtain ⟨ζ, h₁, h₂, hζ⟩ := exists_root_two
-  refine ⟨ζ, h₁, h₂, isBigO_binomialRandom_real_rpow_le_abs_maxComponentSize_sub (b := 1)
-    (by linarith) hζ (by norm_num) (by norm_num) (EventuallyEq.isBigO ?_) (by norm_num)⟩
+  refine ⟨ζ, h₁, h₂, isBigO_binomialRandom_real_rpow_le_abs_maxComponentSize_sub
+    (by linarith) hζ (by norm_num) (EventuallyEq.trans_isLittleO ?_
+      ((TauCeti.isLittleO_rpow_rpow_atTop (by norm_num : (-1 : ℝ) < 3 / 4 - 1)).comp_tendsto
+        tendsto_natCast_atTop_atTop)) (by norm_num)⟩
   filter_upwards [hp] with n hn
-  rw [hn, add_sub_cancel_left]
+  rw [hn, add_sub_cancel_left, Function.comp_apply]
 
 end TauCeti.BinomialRandomGraphGiantComponent

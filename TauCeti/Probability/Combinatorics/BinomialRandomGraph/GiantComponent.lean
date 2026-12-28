@@ -41,9 +41,9 @@ vertices.
 * No component has between `K log n` and `α n` vertices, where `ζ / 2 < α < ζ`. So the vertices
   counted all lie in one component.
 
-The error in `n p_n` that is allowed is `|n p_n - c| = O(n ^ (-b))` with `b > 1 - a`. Some rate is
-needed, because the size of the giant component of `G(n, p_n)` follows the root `ζ` belonging to
-`n p_n`, and not the one belonging to the limit `c`.
+The error in `n p_n` that is allowed is `n p_n - c = o(n ^ (a - 1))`. Some rate is needed, because
+the size of the giant component of `G(n, p_n)` follows the root `ζ` belonging to `n p_n`, and not
+the one belonging to the limit `c`.
 
 ## Main results
 
@@ -71,24 +71,33 @@ open scoped NNReal Topology
 
 namespace SimpleGraph
 
-/-- For `a > 0`, the mean number of vertices of `G(n, p n)` in components with at least `K log n`
-vertices is `(1 - q) n + o(n ^ a)`, where `1 - q` is the survival probability for Poisson offspring
-of mean `c`. -/
+/-- If `n p n = c + o(n ^ (a - 1))` with `a ≤ 1`, then `n p n` converges to `c`. -/
+private theorem tendsto_natCast_mul_of_isLittleO {c : ℝ} {p : ℕ → I} {a : ℝ} (ha : a ≤ 1)
+    (hp : (fun n : ℕ ↦ n * (p n : ℝ) - c) =o[atTop] fun n : ℕ ↦ (n : ℝ) ^ (a - 1)) :
+    Tendsto (fun n : ℕ ↦ n * (p n : ℝ)) atTop (𝓝 c) := by
+  refine tendsto_sub_nhds_zero_iff.1 ((isLittleO_one_iff ℝ).1 (hp.trans_isBigO ?_))
+  refine .of_norm_eventuallyLE ?_
+  filter_upwards [eventually_ge_atTop 1] with n hn
+  rw [norm_of_nonneg (by positivity)]
+  exact rpow_le_one_of_one_le_of_nonpos (by exact_mod_cast hn) (by linarith)
+
+/-- For `a > 0` and `n p n = c + o(n ^ (a - 1))`, the mean number of vertices of
+`G(n, p n)` in components with at least `K log n` vertices is `(1 - q) n + o(n ^ a)`, where `1 - q`
+is the survival probability for Poisson offspring of mean `c`. -/
 private theorem isLittleO_integral_card_le_componentSize_sub {c : ℝ≥0} (hc : 0 < c) {p : ℕ → I}
-    {K a b : ℝ} (hK : 1 < K * (c - 1 - log c)) (ha : 0 < a) (hb : 1 - a < b)
+    {K a : ℝ} (hK : 1 < K * (c - 1 - log c)) (ha : 0 < a)
     (hk : (fun n : ℕ ↦ (⌈K * log n⌉₊ : ℝ)) =O[atTop] fun n : ℕ ↦ log n)
     (hpc : Tendsto (fun n : ℕ ↦ n * (p n : ℝ)) atTop (𝓝 c))
-    (hp : (fun n : ℕ ↦ n * (p n : ℝ) - c) =O[atTop] fun n : ℕ ↦ (n : ℝ) ^ (-b)) :
+    (hp : (fun n : ℕ ↦ n * (p n : ℝ) - c) =o[atTop] fun n : ℕ ↦ (n : ℝ) ^ (a - 1)) :
     (fun n : ℕ ↦ ∫ G, (#{w | ⌈K * log n⌉₊ ≤ G.componentSize w} : ℝ) ∂G(Fin n, p n) -
       (1 - (poissonMeasure c).extinctionProb) * n) =o[atTop] fun n : ℕ ↦ (n : ℝ) ^ a := by
   have hcast := tendsto_natCast_atTop_atTop (R := ℝ)
   -- The two parts of the error, each of smaller order than `n ^ a`.
   have h₁ : (fun n : ℕ ↦ n * |n * (p n : ℝ) - c|) =o[atTop] fun n : ℕ ↦ (n : ℝ) ^ a := by
-    refine ((isBigO_refl (fun n : ℕ ↦ (n : ℝ)) atTop).mul hp.abs_left).trans_isLittleO ?_
-    refine ((TauCeti.isLittleO_rpow_rpow_atTop (by linarith : 1 - b < a)).comp_tendsto
-      hcast).congr' ?_ .rfl
+    refine ((isBigO_refl (fun n : ℕ ↦ (n : ℝ)) atTop).mul_isLittleO hp.abs_left).congr' .rfl ?_
     filter_upwards [eventually_gt_atTop 0] with n hn
-    simp [sub_eq_add_neg, rpow_add (Nat.cast_pos.2 hn : (0 : ℝ) < n)]
+    have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
+    rw [rpow_sub_one hn0, mul_div_cancel₀ _ hn0]
   have h₂ := hk.trans_isLittleO ((isLittleO_log_rpow_atTop ha).comp_tendsto hcast)
   obtain ⟨C, hC⟩ := exists_abs_binomialRandom_real_le_componentSize_sub_le hc hK hpc
   refine IsBigO.trans_isLittleO (.of_bound C ?_) (h₁.add h₂)
@@ -104,13 +113,12 @@ private theorem isLittleO_integral_card_le_componentSize_sub {c : ℝ≥0} (hc :
 
 /-- **The number of vertices in large components.** Let `ζ > 0` solve `1 - ζ = e^(-c ζ)`, let
 `a ≤ 1` and `δ < 2 a - 1`, let `K (c - 1 - log c) > 1`, and let the edge probabilities satisfy
-`n p_n = c + O(n ^ (-b))` with `b > 1 - a`. The number of vertices of `G(n, p_n)` in components with
-at least `K log n` vertices differs from `ζ n` by at least `n ^ a` with probability
-`O(n ^ (-δ))`. -/
+`n p_n = c + o(n ^ (a - 1))`. The number of vertices of `G(n, p_n)` in components with at least
+`K log n` vertices differs from `ζ n` by at least `n ^ a` with probability `O(n ^ (-δ))`. -/
 theorem isBigO_binomialRandom_real_rpow_le_abs_card_mul_log_le_componentSize_sub {c ζ : ℝ}
-    (hζ0 : 0 < ζ) (hζ : 1 - ζ = exp (-(c * ζ))) {p : ℕ → I} {K a b δ : ℝ}
-    (hK : 1 < K * (c - 1 - log c)) (ha : a ≤ 1) (hb : 1 - a < b)
-    (hp : (fun n : ℕ ↦ n * (p n : ℝ) - c) =O[atTop] fun n : ℕ ↦ (n : ℝ) ^ (-b))
+    (hζ0 : 0 < ζ) (hζ : 1 - ζ = exp (-(c * ζ))) {p : ℕ → I} {K a δ : ℝ}
+    (hK : 1 < K * (c - 1 - log c)) (ha : a ≤ 1)
+    (hp : (fun n : ℕ ↦ n * (p n : ℝ) - c) =o[atTop] fun n : ℕ ↦ (n : ℝ) ^ (a - 1))
     (hδ : δ < 2 * a - 1) :
     (fun n : ℕ ↦ G(Fin n, p n).real
       {G | (n : ℝ) ^ a ≤ |(#{w | K * log n ≤ (G.componentSize w : ℝ)} : ℝ) - ζ * n|}) =O[atTop]
@@ -132,9 +140,8 @@ theorem isBigO_binomialRandom_real_rpow_le_abs_card_mul_log_le_componentSize_sub
   have hk : (fun n : ℕ ↦ (⌈K * log n⌉₊ : ℝ)) =O[atTop] fun n : ℕ ↦ log n :=
     (isEquivalent_nat_ceil.comp_tendsto ((tendsto_log_atTop.comp hcast).const_mul_atTop
       hK0)).isBigO.trans (isBigO_const_mul_self K _ _)
-  have hpc := tendsto_sub_nhds_zero_iff.1 (hp.trans_tendsto
-    ((tendsto_rpow_neg_atTop (by linarith : 0 < b)).comp hcast))
-  have hmean := isLittleO_integral_card_le_componentSize_sub (one_pos.trans hc) hK (by linarith) hb
+  have hpc := tendsto_natCast_mul_of_isLittleO ha hp
+  have hmean := isLittleO_integral_card_le_componentSize_sub (one_pos.trans hc) hK (by linarith)
     hk hpc hp
   rw [← hζq] at hmean
   -- The count is concentrated on a scale `n ^ a'` with `a' < a`.
@@ -154,21 +161,19 @@ theorem isBigO_binomialRandom_real_rpow_le_abs_card_mul_log_le_componentSize_sub
     (∫ H, (#{w | ⌈K * log n⌉₊ ≤ H.componentSize w} : ℝ) ∂G(Fin n, p n)) (ζ * n)]
 
 /-- **The giant component.** Let `ζ > 0` solve `1 - ζ = e^(-c ζ)`, let `a < 1` and `δ < 2 a - 1`,
-and let the edge probabilities satisfy `n p_n = c + O(n ^ (-b))` with `b > 1 - a`. Then there is
-`K > 0` such that, except with probability `O(n ^ (-δ))`, the graph `G(n, p_n)` has exactly one
-component with at least `K log n` vertices, which is a largest component and has size within `n ^ a`
-of `ζ n`. -/
+and let the edge probabilities satisfy `n p_n = c + o(n ^ (a - 1))`. Then there is `K > 0` such
+that, except with probability `O(n ^ (-δ))`, the graph `G(n, p_n)` has exactly one component with at
+least `K log n` vertices, which is a largest component and has size within `n ^ a` of `ζ n`. -/
 theorem exists_isBigO_binomialRandom_real_not_exists_giant_component {c ζ : ℝ} (hζ0 : 0 < ζ)
-    (hζ : 1 - ζ = exp (-(c * ζ))) {p : ℕ → I} {a b δ : ℝ} (ha : a < 1) (hb : 1 - a < b)
-    (hp : (fun n : ℕ ↦ n * (p n : ℝ) - c) =O[atTop] fun n : ℕ ↦ (n : ℝ) ^ (-b))
+    (hζ : 1 - ζ = exp (-(c * ζ))) {p : ℕ → I} {a δ : ℝ} (ha : a < 1)
+    (hp : (fun n : ℕ ↦ n * (p n : ℝ) - c) =o[atTop] fun n : ℕ ↦ (n : ℝ) ^ (a - 1))
     (hδ : δ < 2 * a - 1) :
     ∃ K : ℝ, 0 < K ∧ (fun n : ℕ ↦ G(Fin n, p n).real
       {G | ¬ ∃ v, (∀ w, K * log n ≤ (G.componentSize w : ℝ) ↔ G.Reachable v w) ∧
         (∀ w, G.componentSize w ≤ G.componentSize v) ∧
           |(G.componentSize v : ℝ) - ζ * n| < (n : ℝ) ^ a}) =O[atTop]
       fun n : ℕ ↦ (n : ℝ) ^ (-δ) := by
-  have hpc : Tendsto (fun n : ℕ ↦ n * (p n : ℝ)) atTop (𝓝 c) := tendsto_sub_nhds_zero_iff.1
-    (hp.trans_tendsto ((tendsto_rpow_neg_atTop (by linarith)).comp tendsto_natCast_atTop_atTop))
+  have hpc := tendsto_natCast_mul_of_isLittleO ha.le hp
   have hc := one_lt_of_one_sub_eq_exp_neg_mul hζ0 hζ
   have hI : 0 < c - 1 - log c := sub_pos.2 (log_lt_sub_one_of_pos (one_pos.trans hc) hc.ne')
   -- Choose `K` so large that there is a gap and that the count is close to `ζ n`.
@@ -177,7 +182,7 @@ theorem exists_isBigO_binomialRandom_real_not_exists_giant_component {c ζ : ℝ
     exists_isBigO_binomialRandom_real_exists_componentSize_mem_Icc_of_tendsto hζ0 hζ hαζ hpc δ
   set K := max K₀ (2 / (c - 1 - log c))
   have hcount := isBigO_binomialRandom_real_rpow_le_abs_card_mul_log_le_componentSize_sub hζ0 hζ
-    (one_lt_two.trans_le ((div_le_iff₀ hI).1 (le_max_right K₀ _))) ha.le hb hp hδ
+    (one_lt_two.trans_le ((div_le_iff₀ hI).1 (le_max_right K₀ _))) ha.le hp hδ
   refine ⟨K, lt_max_of_lt_left hK₀, (IsBigO.of_norm_eventuallyLE ?_).trans (hgap.add hcount)⟩
   filter_upwards [TauCeti.RandomGraph.eventually_measureReal_not_exists_giant_component_le
     (fun n ↦ G(Fin n, p n)) (fun n ↦ K * log n) hζ0 hα ha, eventually_ge_atTop 1] with n hn hn1
@@ -190,17 +195,17 @@ theorem exists_isBigO_binomialRandom_real_not_exists_giant_component {c ζ : ℝ
 
 /-- **The size of the largest component of a supercritical random graph.** Let `ζ > 0` solve
 `1 - ζ = e^(-c ζ)`, let `a < 1` and `δ < 2 a - 1`, and let the edge probabilities satisfy
-`n p_n = c + O(n ^ (-b))` with `b > 1 - a`. The size of the largest component of `G(n, p_n)` differs
-from `ζ n` by at least `n ^ a` with probability `O(n ^ (-δ))`. -/
+`n p_n = c + o(n ^ (a - 1))`. The size of the largest component of `G(n, p_n)` differs from
+`ζ n` by at least `n ^ a` with probability `O(n ^ (-δ))`. -/
 theorem isBigO_binomialRandom_real_rpow_le_abs_maxComponentSize_sub {c ζ : ℝ} (hζ0 : 0 < ζ)
-    (hζ : 1 - ζ = exp (-(c * ζ))) {p : ℕ → I} {a b δ : ℝ} (ha : a < 1) (hb : 1 - a < b)
-    (hp : (fun n : ℕ ↦ n * (p n : ℝ) - c) =O[atTop] fun n : ℕ ↦ (n : ℝ) ^ (-b))
+    (hζ : 1 - ζ = exp (-(c * ζ))) {p : ℕ → I} {a δ : ℝ} (ha : a < 1)
+    (hp : (fun n : ℕ ↦ n * (p n : ℝ) - c) =o[atTop] fun n : ℕ ↦ (n : ℝ) ^ (a - 1))
     (hδ : δ < 2 * a - 1) :
     (fun n : ℕ ↦ G(Fin n, p n).real
       {G | (n : ℝ) ^ a ≤ |(G.maxComponentSize : ℝ) - ζ * n|}) =O[atTop]
       fun n : ℕ ↦ (n : ℝ) ^ (-δ) := by
   obtain ⟨K, -, h⟩ :=
-    exists_isBigO_binomialRandom_real_not_exists_giant_component hζ0 hζ ha hb hp hδ
+    exists_isBigO_binomialRandom_real_not_exists_giant_component hζ0 hζ ha hp hδ
   refine (IsBigO.of_norm_le fun n ↦ ?_).trans h
   rw [norm_of_nonneg measureReal_nonneg]
   refine measureReal_mono fun G hG ⟨v, _, hmax, hv⟩ ↦ hv.not_ge ?_
@@ -217,7 +222,7 @@ theorem exists_isBigO_abs_maxComponentSize_sub {c ζ : ℝ} (hζ0 : 0 < ζ)
       fun n : ℕ ↦ (n : ℝ) ^ (-δ) := by
   obtain ⟨δ, hδ0, hδ⟩ := exists_between (by linarith : 0 < 2 * a - 1)
   refine ⟨δ, hδ0, isBigO_binomialRandom_real_rpow_le_abs_maxComponentSize_sub hζ0 hζ ha1
-    (by linarith : 1 - a < 1) (EventuallyEq.trans_isBigO ?_ (isBigO_zero _ _)) hδ⟩
+    (EventuallyEq.trans_isLittleO ?_ (isLittleO_zero _ _)) hδ⟩
   have hc := one_pos.trans (one_lt_of_one_sub_eq_exp_neg_mul hζ0 hζ)
   filter_upwards [eventually_natCast_mul_edgeProb_eq hc.le] with n hn
   rw [hn, sub_self]
