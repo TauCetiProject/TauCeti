@@ -22,8 +22,8 @@ Both bounds are stated for every group: an infinite group has `Nat.card G = 0`.
 
 ## Main statements
 
-* `TauCeti.sum_map_one_div_centralizerOrders`: the reciprocals of the sorted centralizer orders
-  sum to one.
+* `TauCeti.sum_map_one_div_centralizerOrders_eq_one`: the reciprocals of the sorted
+  centralizer orders sum to one.
 * `TauCeti.natCard_le_natCard_conjClasses_pow_two_pow_sub_one`: Landau's bound
   `|G| ≤ k ^ 2 ^ (k - 1)`, where `k` is the number of conjugacy classes of `G`.
 * `TauCeti.natCard_le_pow_two_pow_sub_one_of_natCard_conjClasses_le`: the same bound for any
@@ -41,7 +41,7 @@ namespace TauCeti
 
 /-- **The class equation in reciprocal form, for the sorted centralizer orders.** The reciprocals
 of the centralizer orders of the conjugacy classes of a finite group sum to one. -/
-theorem sum_map_one_div_centralizerOrders (G : Type*) [Group G] [Finite G] :
+theorem sum_map_one_div_centralizerOrders_eq_one (G : Type*) [Group G] [Finite G] :
     ((centralizerOrders G).map fun d : ℕ ↦ (1 : ℚ) / d).sum = 1 := by
   let _ := Fintype.ofFinite (ConjClasses G)
   rw [sum_map_centralizerOrders]
@@ -58,7 +58,7 @@ theorem natCard_le_natCard_conjClasses_pow_two_pow_sub_one (G : Type*) [Group G]
   · simp [Nat.card_eq_zero_of_infinite]
   have h := Multiset.le_card_pow_two_pow_sub_one_of_sum_one_div_eq_one
     (centralizerOrders G : Multiset ℕ)
-    (by rw [Multiset.map_coe, Multiset.sum_coe]; exact sum_map_one_div_centralizerOrders G)
+    (by rw [Multiset.map_coe, Multiset.sum_coe]; exact sum_map_one_div_centralizerOrders_eq_one G)
     (Multiset.mem_coe.mpr (natCard_mem_centralizerOrders G))
   rwa [Multiset.coe_card, length_centralizerOrders] at h
 
