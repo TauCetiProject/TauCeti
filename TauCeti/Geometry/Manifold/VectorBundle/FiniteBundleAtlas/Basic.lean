@@ -127,7 +127,9 @@ closed upper half-plane are read in `ℂ` in
 * `TauCeti.FiniteBundleAtlas.contMDiff_of_forall_contDiffOn_coord`: conversely, a section whose
   chart expressions are `Cⁿ` on the chart images is `Cⁿ`.
 * `TauCeti.FiniteBundleAtlas.differentiableAt_coord`: the chart coordinates of a section
-  differentiable at a point of a chart domain are differentiable at its chart point.
+  differentiable at a point of a chart domain are differentiable at its chart point, and
+  `TauCeti.FiniteBundleAtlas.differentiableOn_coord_image`: those of a differentiable section are
+  differentiable on the chart images.
 * `TauCeti.FiniteBundleAtlas.differentiableAt_coordChangeL_apply`: for a `C¹` vector bundle, a
   coordinate change between two trivializations of the atlas, read in a chart and applied to a
   fixed vector, is differentiable where both trivializations are defined.
@@ -1290,6 +1292,15 @@ theorem differentiableAt_coord [IsManifold 𝓘(ℝ, E) 1 M] [ContMDiffVectorBun
   have hc := mdifferentiableAt_atlas_symm (I := 𝓘(ℝ, E)) (chart_mem_atlas E (A.center i))
     ((A.chart i).map_source hsrc)
   exact mdifferentiableAt_iff_differentiableAt.1 (hs.comp _ hc)
+
+omit [IsManifold 𝓘(ℝ, E) k M] [ContMDiffVectorBundle k F V 𝓘(ℝ, E)] in
+/-- **The chart coordinates of a differentiable section are differentiable on the chart images.** -/
+theorem differentiableOn_coord_image [IsManifold 𝓘(ℝ, E) 1 M]
+    [ContMDiffVectorBundle 1 F V 𝓘(ℝ, E)] {s : ∀ x, V x}
+    (hs : MDifferentiable 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) fun x ↦ TotalSpace.mk' F x (s x))
+    (i : Fin A.n) : DifferentiableOn ℝ (A.coord i s) (A.image i) := fun y hy ↦ by
+  obtain ⟨x, hx, rfl⟩ := A.mem_image.1 hy
+  exact (A.differentiableAt_coord (hs x) hx).differentiableWithinAt
 
 omit [IsManifold 𝓘(ℝ, E) k M] [ContMDiffVectorBundle k F V 𝓘(ℝ, E)] in
 /-- **Coordinate changes read in a chart are differentiable.** Read in chart `j`, the coordinate
