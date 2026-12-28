@@ -374,8 +374,8 @@ theorem ord_det_toBlock_iwahoriWeylLift (v : Valuation k ℤᵐ⁰) (u : kˣ)
     simp [Subtype.ext_iff]
   have hsign (τ : Perm {i // P i}) :
       v.ord (Matrix.GeneralLinearGroup.det (permutationGL (k := k) τ) : k) = 0 := by
-    rw [Matrix.GeneralLinearGroup.val_det_apply, permutationGL_coe, Matrix.det_permutation]
-    obtain h | h := Int.units_eq_one_or (Perm.sign τ⁻¹) <;> simp [h]
+    rw [det_permutationGL]
+    obtain h | h := Int.units_eq_one_or (Perm.sign τ) <;> simp [h]
   have hdiag : v.ord (Matrix.GeneralLinearGroup.det (Matrix.GeneralLinearGroup.diagonal
       (fun i : {i // P i} ↦ u ^ (-(g.left i).toAdd))) : k) =
       (∑ i with P i, -(g.left i).toAdd) * v.ord (u : k) := by

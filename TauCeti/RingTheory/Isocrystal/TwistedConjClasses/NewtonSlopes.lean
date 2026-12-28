@@ -9,7 +9,10 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.KottwitzInvariant
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.Algebra.BigOperators.Expect
 import TauCeti.Data.Fintype.Fiber.Basic
+import TauCeti.Data.Matrix.ExtendByZero
+import TauCeti.LinearAlgebra.ExtendByZero
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
+import TauCeti.Logic.Function.Extend
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Classification
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Realization
 import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
@@ -212,41 +215,30 @@ theorem HasNewtonSlopes.ord_det_toBlock_le_prefixSum (hv : ∀ x, v (σ x) = v x
     [DecidablePred P] (hP : ∀ i j, P j → ¬ P i → b.val i j = 0) :
     (v.ord (b.val.toBlock P P).det : ℚ) ≤
       TauCeti.prefixSum (Fintype.card {i // P i}) s := by
-  let f : ({i // P i} → L) →ₗ[L] ι → L := ExtendByZero.linearMap L L Subtype.val
-  have hf_apply (x : {i // P i} → L) (i : {i // P i}) : f x i = x i :=
-    Subtype.val_injective.extend_apply x (0 : ι → L) i
-  have hf_apply' (x : {i // P i} → L) {i : ι} (hi : ¬ P i) : f x i = 0 :=
-    extend_apply' x (0 : ι → L) i fun ⟨j, hj⟩ ↦ hi (hj ▸ j.property)
-  have hf : Injective f := fun x y h ↦ funext fun i ↦ by rw [← hf_apply x, h, hf_apply]
+  let f := ExtendByZero.linearMap L L (Subtype.val : {i // P i} → ι)
+  let e : ({i // P i} → L) ≃ₗ[L] LinearMap.range f :=
+    ExtendByZero.linearEquivRange L Subtype.val_injective
+  have hf (x : {i // P i} → L) : f x = extend Subtype.val x 0 :=
+    funext (ExtendByZero.linearMap_apply L L _ x)
   -- the inclusion of the coordinate subspace commutes with the semilinear maps
   have hcomm (x : {i // P i} → L) : f ((b.val.toBlock P P).mulVecSemilinear σ x) =
       b.val.mulVecSemilinear σ (f x) := by
-    have hsum (i : ι) : (b.val.mulVecSemilinear σ (f x)) i =
-        ∑ j : {j // P j}, b.val i j * σ (x j) := by
-      rw [mulVecSemilinear_apply, mulVec, dotProduct, ← Fintype.sum_subtype_add_sum_subtype P,
-        Fintype.sum_eq_zero (fun j : {j // ¬ P j} ↦ _) fun j ↦ by simp [hf_apply' x j.property],
-        add_zero]
-      exact Finset.sum_congr rfl fun j _ ↦ by rw [Function.comp_apply, hf_apply]
-    ext i
-    by_cases hi : P i
-    · rw [hf_apply _ ⟨i, hi⟩, hsum, mulVecSemilinear_apply]
-      simp [mulVec, dotProduct]
-    · rw [hf_apply' _ hi, hsum]
-      exact (Finset.sum_eq_zero fun j _ ↦ by rw [hP i j j.property hi, zero_mul]).symm
+    rw [mulVecSemilinear_apply, mulVecSemilinear_apply, hf, hf, comp_extend_zero σ (map_zero σ),
+      mulVec_extend_val_zero_of_apply_eq_zero fun i j hi hj ↦ hP i j hj hi]
   have hW : ∀ y ∈ LinearMap.range f, b.val.mulVecSemilinear σ y ∈ LinearMap.range f := by
     rintro _ ⟨x, rfl⟩
     exact ⟨_, hcomm x⟩
   have hle := (hasNewtonSlopes_mk.1 h).newtonNumber_restrict_le_prefixSum hv hvπ hs hW
-  have heq := LinearMap.newtonNumber_congr hv (LinearEquiv.ofInjective f hf)
+  have heq := LinearMap.newtonNumber_congr hv e
     (Φ := (b.val.toBlock P P).mulVecSemilinear σ) (Ψ := (b.val.mulVecSemilinear σ).restrict hW)
-    fun x ↦ Subtype.ext (by simpa using hcomm x)
+    fun x ↦ Subtype.ext <| by
+      rw [ExtendByZero.linearEquivRange_apply, hcomm, LinearMap.coe_restrict_apply,
+        ExtendByZero.linearEquivRange_apply]
   have hord : ((b.val.toBlock P P).mulVecSemilinear σ).newtonNumber v =
       v.ord (b.val.toBlock P P).det := by
     rw [LinearMap.newtonNumber_eq_neg_log hv _ (Pi.basisFun L _),
       toMatrix_basisFun_mulVecSemilinear, Valuation.ord_def]
-  have hrank : finrank L (LinearMap.range f) = Fintype.card {i // P i} := by
-    rw [LinearMap.finrank_range_of_inj hf, finrank_fintype_fun_eq_card]
-  rwa [← heq, hord, hrank] at hle
+  rwa [← heq, hord, ← e.finrank_eq, finrank_fintype_fun_eq_card] at hle
 
 /-- A decreasing tuple of Newton slopes of a class is a Newton vector. -/
 theorem HasNewtonSlopes.isNewtonVector {v : Valuation L ℤᵐ⁰} (hv : ∀ x, v (σ x) = v x)
