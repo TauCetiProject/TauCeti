@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.Eigenvalue.QRIteration
 public import TauCeti.LinearAlgebra.Matrix.LU
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Topology.Algebra.Star.Unitary
+import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.Analysis.Matrix.QR
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.RCLike.Basic
@@ -50,8 +51,8 @@ the QR factorization is continuous up to phases (`TauCeti.exists_phase_tendsto_o
   vanishing entry except possibly the last, `D ^ k * L = M k * D ^ k`; if moreover the moduli of
   the entries of `d` decrease strictly, `M k` tends to the diagonal part of `L`.
 * `Matrix.IsLowerTriangular.norm_diagonalPowConj_sub_diagonal_diag_le`: if `‖d i‖ ≤ c * ‖d j‖`
-  for `j < i`, then `M k` is within `card n * ‖L‖ * c ^ k` of the diagonal part of `L` in the
-  spectral norm.
+  for `j < i` and `c ≥ 0`, then `M k` is within `card n * ‖L‖ * c ^ k` of the diagonal part of `L`
+  in the spectral norm.
 * `TauCeti.IsQRIteration.isUpperTriangular_conjTranspose_accumulatedQ_mul`: `(P k)ᴴ * (X * M k)` is
   upper triangular, so `P k` is a unitary factor in a QR factorization of `X * M k`. This step is
   algebraic and holds over any commutative star domain, with no ordering of the entries of `d`.
@@ -187,10 +188,7 @@ theorem IsLowerTriangular.norm_diagonalPowConj_sub_diagonal_diag_le [Fintype n] 
       rw [ite_eq_right hij.ne', ite_eq_right hij.ne', sub_zero, norm_mul, norm_pow, mul_comm]
       gcongr
       exact norm_apply_le_l2_opNorm L i j
-  calc _ ≤ √(Fintype.card n * Fintype.card n) * (‖L‖ * c ^ k) :=
-        (l2_opNorm_le_sqrt_card_mul_norm _).trans
-          (by gcongr; exact (norm_le_iff (by positivity)).2 hentry)
-    _ = Fintype.card n * (‖L‖ * c ^ k) := by rw [Real.sqrt_mul_self (Nat.cast_nonneg _)]
+  exact Matrix.l2_opNorm_le_card_mul_of_norm_apply_le hentry
 
 end Matrix
 

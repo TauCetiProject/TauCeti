@@ -35,8 +35,9 @@ diagonal matrix `diagonal λ`.
 ## Main results
 
 * `TauCeti.IsQRIteration.exists_norm_accumulatedQ_mul_diagonal_sub_le`: for a real symmetric `A`
-  with every eigenvalue but the last nonzero and `Q₀ᵀ = L * Y` an LU factorization, after sign
-  changes `‖P k * S k - Q₀‖ ≤ C * ‖Matrix.diagonalPowConj λ L k - 1‖`, and
+  with every eigenvalue but the last nonzero and `Q₀ᵀ = L * Y` a product of lower and upper
+  triangular matrices, after sign changes
+  `‖P k * S k - Q₀‖ ≤ C * ‖Matrix.diagonalPowConj λ L k - 1‖`, and
   `‖B k - diagonal λ‖ ≤ 2 * ‖A‖ * ‖P k * S k - Q₀‖`.
 * `TauCeti.IsQRIteration.norm_sub_diagonal_le_of_isSymm`: `‖B k - diagonal λ‖ ≤ C * c ^ k` and,
   after sign changes, `‖P k * S k - Q₀‖ ≤ C * c ^ k`.
@@ -57,24 +58,20 @@ namespace IsQRIteration
 
 /-- **The accumulated orthogonal factors of the QR algorithm for a symmetric matrix.** Let
 `A = Q₀ * diagonal d * Q₀ᵀ` be real symmetric with `Q₀` orthogonal and every entry of `d` but
-the last nonzero, and let `Q₀ᵀ = L * Y` be an LU factorization. Then for every QR iteration
-started at `A` there are a constant `C ≥ 0` and signs `σ k` with
+the last nonzero, and let `Q₀ᵀ = L * Y` with `L` lower triangular and `Y` upper triangular.
+Then for every QR iteration started at `A` there are a constant `C ≥ 0` and signs `σ k` with
 `‖P k * diagonal (σ k) - Q₀‖ ≤ C * ‖diagonalPowConj d L k - 1‖` and
 `‖B k - diagonal d‖ ≤ 2 * ‖A‖ * ‖P k * diagonal (σ k) - Q₀‖` for every `k` in the spectral norm,
 where `P k = Q 0 * ⋯ * Q (k - 1)`. -/
 theorem exists_norm_accumulatedQ_mul_diagonal_sub_le {n : Type*} [Fintype n] [LinearOrder n]
     {A : Matrix n n ℝ} {B Q R : ℕ → Matrix n n ℝ} (h : IsQRIteration A B Q R) {d : n → ℝ}
     (hd : ∀ j, ¬ IsMax j → d j ≠ 0) {Q₀ : Matrix n n ℝ} (hQ₀ : Q₀ ∈ orthogonalGroup n ℝ)
-    (hA : A = Q₀ * diagonal d * Q₀ᵀ) {L Y : Matrix n n ℝ} (hLU : IsLU Q₀ᵀ L Y) :
+    (hA : A = Q₀ * diagonal d * Q₀ᵀ) {L Y : Matrix n n ℝ}
+    (hL : L.IsLowerTriangular) (hY : Y.IsUpperTriangular) (hLY : Q₀ᵀ = L * Y) :
     ∃ C, 0 ≤ C ∧ ∃ σ : ℕ → n → ℝ, (∀ k i, ‖σ k i‖ = 1) ∧ ∀ k,
       ‖accumulatedQ Q k * diagonal (σ k) - Q₀‖ ≤ C * ‖diagonalPowConj d L k - 1‖ ∧
         ‖B k - diagonal d‖ ≤ 2 * ‖A‖ * ‖accumulatedQ Q k * diagonal (σ k) - Q₀‖ := by
-  have hinv : Q₀⁻¹ = Q₀ᵀ := by
-    refine inv_eq_left_inv ?_
-    rw [← conjTranspose_eq_transpose_of_trivial]
-    exact Unitary.star_mul_self_of_mem hQ₀
-  have hX : Q₀.det ≠ 0 :=
-    ((isUnit_iff_isUnit_det Q₀).mp (Unitary.toUnits ⟨Q₀, hQ₀⟩).isUnit).ne_zero
+  have hinv : Q₀⁻¹ = Q₀ᵀ := inv_eq_left_inv ((mem_orthogonalGroup_iff' n ℝ).mp hQ₀)
   -- conjugation by signs `S = diagonal u` fixes `diagonal d = Q₀ᴴ * A * Q₀`
   have hB (k : ℕ) {u : n → ℝ} (hu : ∀ i, ‖u i‖ = 1) :
       ‖B k - diagonal d‖ ≤ 2 * ‖A‖ * ‖accumulatedQ Q k * diagonal u - Q₀‖ := by
@@ -86,28 +83,21 @@ theorem exists_norm_accumulatedQ_mul_diagonal_sub_le {n : Type*} [Fintype n] [Li
     have h1 : diagonal u * (star (accumulatedQ Q k * diagonal u) * A *
         (accumulatedQ Q k * diagonal u)) * star (diagonal u) = B k := by
       rw [h.eq_conjTranspose_mul_mul k, star_mul, ← star_eq_conjTranspose]
-      simp only [← Matrix.mul_assoc, hSS, Matrix.one_mul]
-      simp only [Matrix.mul_assoc, hSS, Matrix.mul_one]
+      simpa only [Matrix.mul_assoc] using
+        Matrix.mul_mul_mul_mul_of_mul_eq_one hSS (star (accumulatedQ Q k) * A * accumulatedQ Q k)
     have h2 : diagonal u * (star Q₀ * A * Q₀) * star (diagonal u) = diagonal d := by
       rw [hA, ← conjTranspose_eq_transpose_of_trivial, ← star_eq_conjTranspose]
-      simp only [← Matrix.mul_assoc, hQQ, Matrix.one_mul]
-      simp only [Matrix.mul_assoc, hQQ, Matrix.mul_one]
-      rw [star_eq_conjTranspose, diagonal_conjTranspose, diagonal_mul_diagonal,
-        diagonal_mul_diagonal]
-      congr 1
-      funext i
-      have hui : u i * u i = 1 := by rw [← abs_mul_abs_self, ← Real.norm_eq_abs, hu i, one_mul]
-      rw [Pi.star_apply, star_trivial]
-      linear_combination d i * hui
+      rw [Matrix.mul_mul_mul_mul_of_mul_eq_one hQQ, (Matrix.commute_diagonal u d).eq,
+        Matrix.mul_assoc, hSS, Matrix.mul_one]
     rw [← h1, ← h2, CStarRing.norm_unitary_conj_sub ⟨_, hS⟩]
     exact CStarRing.norm_star_mul_mul_sub_star_mul_mul_le
       (mul_mem (h.accumulatedQ_mem_unitary k) hS) hQ₀ A
-  rw [← hinv] at hA hLU
+  rw [← hinv] at hA hLY
   obtain ⟨C, hC, hCb⟩ := exists_forall_exists_norm_mul_diagonal_sub_le (n := n)
   choose σ hσ hP using fun k ↦ hCb hQ₀ (h.accumulatedQ_mem_unitary k)
-    (h.isUpperTriangular_conjTranspose_accumulatedQ_mul hd (isUnit_iff_ne_zero.mpr hX) hA
-      hLU.isUpperTriangular hLU.mul_eq.symm
-      (hLU.isLowerTriangular.diagonal_pow_mul_eq_diagonalPowConj_mul hd k)) (by
+    (h.isUpperTriangular_conjTranspose_accumulatedQ_mul hd
+      (Matrix.UnitaryGroup.det_isUnit ⟨Q₀, hQ₀⟩)
+      hA hY hLY (hL.diagonal_pow_mul_eq_diagonalPowConj_mul hd k)) (by
         rw [← star_eq_conjTranspose, Matrix.mul_mul_of_mul_eq
           (Unitary.mul_star_self_of_mem (h.accumulatedQ_mem_unitary k)), Matrix.one_mul])
   exact ⟨C, hC, σ, hσ, fun k ↦ ⟨hP k, hB k (hσ k)⟩⟩
@@ -134,7 +124,8 @@ theorem norm_sub_diagonal_le_of_isSymm {n : ℕ} {A : Matrix (Fin (n + 1)) (Fin 
     exact isUnit_iff_ne_zero.mpr (hminor k hk)
   have hd : StrictAnti fun i ↦ ‖eigs i‖ := by simpa only [Real.norm_eq_abs] using hord
   obtain ⟨C, hC, σ, hσ, hPB⟩ := h.exists_norm_accumulatedQ_mul_diagonal_sub_le
-    (fun j hj ↦ ne_zero_of_strictAnti_norm_of_not_isMax hd hj) hQ₀ hA hLU
+    (fun j hj ↦ ne_zero_of_strictAnti_norm_of_not_isMax hd hj) hQ₀ hA
+    hLU.isLowerTriangular hLU.isUpperTriangular hLU.mul_eq.symm
   have hc0 : 0 ≤ c := hc ▸ Real.iSup_nonneg fun i ↦ by positivity
   -- `|λ i| ≤ c * |λ j|` for `j < i`, from the ratio of `λ i` to its predecessor
   have hdc (i j : Fin (n + 1)) (hji : j < i) : ‖eigs i‖ ≤ c * ‖eigs j‖ := by
@@ -148,7 +139,9 @@ theorem norm_sub_diagonal_le_of_isSymm {n : ℕ} {A : Matrix (Fin (n + 1)) (Fin 
     simp only [Real.norm_eq_abs]
     exact hle.trans (mul_le_mul_of_nonneg_left (hord.antitone (Fin.le_castSucc_iff.mpr hji)) hc0)
   have hL1 : diagonal L.diag = 1 := by
-    rw [show L.diag = 1 from funext hLU.left_apply_self, diagonal_one']
+    apply Matrix.diagonal_eq_one.mpr
+    funext i
+    simp [hLU.left_apply_self]
   set K := C * (Fintype.card (Fin (n + 1)) * ‖L‖)
   have hPk (k : ℕ) : ‖accumulatedQ Q k * diagonal (σ k) - Q₀‖ ≤ K * c ^ k := by
     refine (hPB k).1.trans ?_

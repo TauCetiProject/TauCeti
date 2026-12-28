@@ -10,6 +10,8 @@ public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.Cholesky.Basic
+import TauCeti.Analysis.CStarAlgebra.Basic
+import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.Analysis.Matrix.LDL
 import TauCeti.Analysis.Matrix.Triangular
 import TauCeti.Analysis.RCLike.Basic
@@ -459,16 +461,14 @@ theorem norm_sub_le_card_mul_of_mul_eq_mul {Q₀ W M V : Matrix n n ℝ}
   have hOO : (Wᴴ * Q₀)ᴴ * (Wᴴ * Q₀) = 1 := Unitary.star_mul_self_of_mem hO
   obtain ⟨G, hG⟩ : ∃ G, G = Wᴴ * Q₀ - 1 := ⟨_, rfl⟩
   have hGn : ‖G‖ = ‖W - Q₀‖ := by
-    rw [← CStarRing.norm_mem_unitary_mul G hW, hG, Matrix.mul_sub, ← star_eq_conjTranspose,
-      Matrix.mul_mul_of_mul_eq (Unitary.mul_star_self_of_mem hW), Matrix.one_mul,
-      Matrix.mul_one, norm_sub_rev]
+    rw [hG, ← star_eq_conjTranspose, CStarRing.norm_star_mul_sub_one_of_mem_unitary hW,
+      norm_sub_rev]
   have hGG (i j : n) : G i j + G j i = -(Gᴴ * G) i j := by
     have hsum : Gᴴ * G = -(Gᴴ + G) := by
       simp only [hG, conjTranspose_sub, conjTranspose_one, sub_mul, mul_sub, hOO,
         Matrix.mul_one, Matrix.one_mul]
       abel
-    rw [hsum, Matrix.neg_apply, neg_neg, Matrix.add_apply, conjTranspose_apply, star_trivial,
-      add_comm]
+    simp [hsum, add_comm, -conjTranspose_eq_transpose_of_trivial]
   have hsq (i j : n) : |(Gᴴ * G) i j| ≤ ‖G‖ ^ 2 := by
     rw [← Real.norm_eq_abs, sq, ← l2_opNorm_conjTranspose_mul_self]
     exact norm_apply_le_l2_opNorm _ i j
@@ -478,8 +478,8 @@ theorem norm_sub_le_card_mul_of_mul_eq_mul {Q₀ W M V : Matrix n n ℝ}
       rw [Matrix.mul_assoc, h, Matrix.mul_mul_of_mul_eq hWW, Matrix.one_mul]
       exact hV hji
     have hGij : G i j = -((Wᴴ * Q₀) * (M - 1)) i j := by
-      rw [hG, Matrix.sub_apply, Matrix.one_apply_ne hji.ne', sub_zero, Matrix.mul_sub,
-        Matrix.mul_one, Matrix.sub_apply, h0, zero_sub, neg_neg]
+      simp [hG, Matrix.mul_sub, Matrix.one_apply_ne hji.ne', h0,
+        -conjTranspose_eq_transpose_of_trivial]
     rw [hGij, abs_neg, ← Real.norm_eq_abs, ← CStarRing.norm_mem_unitary_mul (M - 1) hO]
     exact norm_apply_le_l2_opNorm _ i j
   have hentry (i j : n) : ‖G i j‖ ≤ ‖M - 1‖ + ‖G‖ ^ 2 := by
@@ -493,10 +493,7 @@ theorem norm_sub_le_card_mul_of_mul_eq_mul {Q₀ W M V : Matrix n n ℝ}
       linarith [hsq i i, norm_nonneg (M - 1), sq_nonneg ‖G‖]
     · linarith [hlow hij, sq_nonneg ‖G‖]
   rw [← hGn]
-  calc ‖G‖ ≤ √(Fintype.card n * Fintype.card n) * (‖M - 1‖ + ‖G‖ ^ 2) :=
-        (l2_opNorm_le_sqrt_card_mul_norm G).trans
-          (by gcongr; exact (norm_le_iff (by positivity)).2 hentry)
-    _ = Fintype.card n * (‖M - 1‖ + ‖G‖ ^ 2) := by rw [Real.sqrt_mul_self (Nat.cast_nonneg _)]
+  exact Matrix.l2_opNorm_le_card_mul_of_norm_apply_le hentry
 
 /-- **Orthogonal QR factors are Lipschitz at the identity up to signs.** There is a constant
 `C ≥ 0`, depending only on `n`, such that whenever `Q₀ * M = P * V` with `Q₀` and `P` real
@@ -518,9 +515,8 @@ theorem exists_forall_exists_norm_mul_diagonal_sub_le :
       Matrix.mul_mul_of_mul_eq (Unitary.star_mul_self_of_mem (hQ₀ k)), Matrix.one_mul]
   have hnorm (k : ℕ) (σ : n → ℝ) :
       ‖(Q₀ k)ᴴ * P k * diagonal σ - 1‖ = ‖P k * diagonal σ - Q₀ k‖ := by
-    rw [← CStarRing.norm_mem_unitary_mul _ (hQ₀ k), Matrix.mul_sub, Matrix.mul_one,
-      ← star_eq_conjTranspose, Matrix.mul_assoc, Matrix.mul_mul_of_mul_eq
-        (Unitary.mul_star_self_of_mem (hQ₀ k)), Matrix.one_mul]
+    rw [Matrix.mul_assoc, ← star_eq_conjTranspose,
+      CStarRing.norm_star_mul_sub_one_of_mem_unitary (hQ₀ k)]
   -- `(k + 1) * ‖M k - 1‖ < ‖P k - Q₀ k‖ ≤ 2`, so `M k → 1`
   have hM : Tendsto M atTop (𝓝 1) := by
     refine tendsto_iff_norm_sub_tendsto_zero.mpr (squeeze_zero (fun _ ↦ norm_nonneg _)

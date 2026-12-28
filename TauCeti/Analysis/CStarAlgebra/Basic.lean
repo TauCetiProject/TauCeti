@@ -27,6 +27,8 @@ is compact, are Mathlib's `CStarRing.norm_le_one_of_mem_unitary` and `isCompact_
 * `IsStarProjection.norm_eq_one`: a nonzero star projection of a C⋆-ring has norm `1`.
 * `CStarRing.norm_one_le`: `‖1‖ ≤ 1` in any unital C⋆-ring, including the trivial one, where
   Mathlib's `CStarRing.norm_one` (which needs `Nontrivial`) does not apply.
+* `CStarRing.norm_star_mul_sub_one_of_mem_unitary`: for unitary `u`, the distance from
+  `star u * x` to `1` equals the distance from `x` to `u`.
 * `CStarRing.norm_unitary_conj`: unitary conjugation preserves the norm in a C⋆-ring.
 * `CStarRing.norm_unitary_conj_sub`: unitary conjugation preserves the norm of a difference in a
   C⋆-ring.
@@ -72,6 +74,13 @@ theorem norm_one_le : ‖(1 : E)‖ ≤ 1 := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · simp [Subsingleton.elim (1 : E) 0]
   · exact norm_one.le
+
+/-- For unitary `u`, left multiplication by `star u` takes the distance from `x` to `u` to
+the distance from `star u * x` to `1`. -/
+theorem norm_star_mul_sub_one_of_mem_unitary {u : E} (hu : u ∈ unitary E) (x : E) :
+    ‖star u * x - 1‖ = ‖x - u‖ := by
+  rw [← Unitary.star_mul_self_of_mem hu, ← mul_sub]
+  exact norm_mem_unitary_mul _ (Unitary.star_mem hu)
 
 /-- Conjugation by a unitary element in a C⋆-ring preserves the norm. -/
 @[simp]
