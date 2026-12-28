@@ -276,10 +276,6 @@ private theorem rightUnitor_hom_f_unmop (X : Center Cᴹᵒᵖ) :
   rw [rightUnitor_hom_f]
   exact unmop_hom_rightUnitor X.1
 
--- The monoidal unit of the centre projects to the ambient monoidal unit. Naming this
--- boundary lets the unit comparison use `tensorUnit_β` without unfolding its half-braiding.
-private theorem tensorUnit_fst : (𝟙_ (Center C)).1 = 𝟙_ C := rfl
-
 noncomputable section
 
 /-- The tensorator of `toMop`: `toMop Z ⊗ toMop Z'` is `toMop (Z' ⊗ Z)`, followed by the image of
@@ -305,17 +301,23 @@ private def toMopεIso : 𝟙_ (Center Cᴹᵒᵖ) ≅ (toMop C).obj (𝟙_ (Cen
   mkIso (Iso.refl _) fun U ↦ by
     rw [toMop_obj_β_hom, tensorUnit_β, tensorUnit_β]
     apply Quiver.Hom.unmop_inj
-    simp [tensorUnit_fst]
+    -- The identity and whiskering endpoints still contain the centre's tensor-unit projection.
+    -- Its underlying object is the ambient unit; the half-braidings were rewritten above.
+    change U.unmop ◁ 𝟙 (𝟙_ C) ≫ ((ρ_ U.unmop).hom ≫ (λ_ U.unmop).inv) =
+      ((ρ_ U.unmop).hom ≫ (λ_ U.unmop).inv) ≫ 𝟙 (𝟙_ C) ▷ U.unmop
+    simp
 
 /-- The underlying hom of the unit comparison of `toMop`, read in `C`. -/
 @[simp] private theorem toMopεIso_hom_f_unmop :
     Quiver.Hom.unmop ((toMopεIso (C := C)).hom.f) = 𝟙 (𝟙_ C) := by
-  simp [toMopεIso, mkIso, tensorUnit_fst]
+  -- `mkIso (Iso.refl _)` has the identity on the centre unit as its underlying component.
+  rfl
 
 /-- The underlying inverse of the unit comparison of `toMop`, read in `C`. -/
 @[simp] private theorem toMopεIso_inv_f_unmop :
     Quiver.Hom.unmop ((toMopεIso (C := C)).inv.f) = 𝟙 (𝟙_ C) := by
-  simp [toMopεIso, mkIso, tensorUnit_fst]
+  -- `mkIso (Iso.refl _)` has the identity on the centre unit as its underlying component.
+  rfl
 
 private theorem toMop_braiding_hom_f_unmop (X Y : Center C) :
     Quiver.Hom.unmop ((β_ ((toMop C).obj X) ((toMop C).obj Y)).hom.f) = (X.2.β Y.1).inv := by
@@ -334,7 +336,7 @@ private theorem toMopμIso_hom_natural_left {X Y : Center C} (f : X ⟶ Y) (Z : 
     toMop_map_f, toMopμIso_hom_f_unmop, toMopμIso_hom_f_unmop]
   dsimp only [tensor_fst, toMop_obj_fst, unmop_tensorObj, unmop_mop,
     Quiver.Hom.unmop_mop]
-  simpa only [whiskerRight_f] using f.comm_inv Z.1
+  simpa only [whiskerRight_f, Quiver.Hom.unmop_mop] using f.comm_inv Z.1
 
 private theorem toMopμIso_hom_natural_right {X Y : Center C} (Z : Center C) (f : X ⟶ Y) :
     (toMop C).obj Z ◁ (toMop C).map f ≫ (toMopμIso Z Y).hom =
@@ -345,7 +347,7 @@ private theorem toMopμIso_hom_natural_right {X Y : Center C} (Z : Center C) (f 
     toMop_map_f, toMopμIso_hom_f_unmop, toMopμIso_hom_f_unmop]
   dsimp only [tensor_fst, toMop_obj_fst, unmop_tensorObj, unmop_mop,
     Quiver.Hom.unmop_mop]
-  simpa only [whiskerLeft_f] using Z.2.naturality_inv f.f
+  simpa only [whiskerLeft_f, Quiver.Hom.unmop_mop] using Z.2.naturality_inv f.f
 
 private theorem toMop_associativity (X Y Z : Center C) :
     (toMopμIso X Y).hom ▷ (toMop C).obj Z ≫ (toMopμIso (X ⊗ Y) Z).hom ≫
@@ -375,7 +377,7 @@ private theorem toMop_left_unitality (X : Center C) :
   rw [leftUnitor_hom_f_unmop, comp_f_unmop, comp_f_unmop, whiskerRight_f_unmop,
     toMop_map_f, toMopμIso_hom_f_unmop, toMopεIso_hom_f_unmop]
   rw [tensorUnit_β, Iso.trans_inv, Iso.symm_inv]
-  simp [tensorUnit_fst]
+  simp [Quiver.Hom.unmop_mop]
 
 private theorem toMop_right_unitality (X : Center C) :
     (ρ_ ((toMop C).obj X)).hom =
@@ -385,8 +387,11 @@ private theorem toMop_right_unitality (X : Center C) :
   apply Quiver.Hom.unmop_inj
   rw [rightUnitor_hom_f_unmop, comp_f_unmop, comp_f_unmop, whiskerLeft_f_unmop,
     toMop_map_f, toMopμIso_hom_f_unmop, toMopεIso_hom_f_unmop]
+  -- The half-braiding's unit argument is still the centre unit's underlying object.
+  -- Reduce that object projection before applying the ambient half-braiding identity.
+  dsimp only [tensorUnit_fst]
   rw [X.2.β_tensorUnit_inv]
-  simp [tensorUnit_fst]
+  simp [Quiver.Hom.unmop_mop]
 
 /-- The monoidal structure of `toMop`, with tensorator the inverse braiding of the centre. -/
 private def toMopCoreMonoidal : (toMop C).CoreMonoidal where
