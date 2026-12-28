@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Polynomial.Laurent.RatFunc
-public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
+public import TauCeti.QuantumGroups.QuantumInteger.Binomial
+
+import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 
 /-!
 # Quantum binomial coefficients at powers of the variable
@@ -18,8 +20,6 @@ rational functions in `T` and `u = T^m` it is a Laurent polynomial in `T`.
 
 ## Main results
 
-* `RingHom.map_laurentEval_laurentQuantumBinomial`: a ring homomorphism `f` to a field maps the
-  value of the Laurent quantum binomial coefficient at a unit `u` to `[n choose r]_(f u)`.
 * `TauCeti.quantumBinomial_ratFunc_X_zpow_mem_range_laurentToRatFunc`: `[n choose r]_(T^m)` is a
   Laurent polynomial in `T`, for every integer `m`.
 -/
@@ -30,23 +30,19 @@ open scoped LaurentPolynomial
 
 namespace TauCeti
 
-/-- A ring homomorphism `f` to a field maps the value of the Laurent quantum binomial coefficient at
-a unit `u` to the quantum binomial coefficient at `f u`. -/
-theorem _root_.RingHom.map_laurentEval_laurentQuantumBinomial {R K : Type*} [Ring R] [Field K]
-    (f : R →+* K) (u : Rˣ) (n r : ℕ) :
-    f (laurentEval u (laurentQuantumBinomial n r)) = quantumBinomial (f u) n r := by
-  rw [RingHom.map_laurentEval, laurentEval_laurentQuantumBinomial]
-  simp
-
 /-- The quantum binomial coefficients at an integer power of `T` are Laurent polynomials in `T`. -/
 theorem quantumBinomial_ratFunc_X_zpow_mem_range_laurentToRatFunc (k : Type*) [CommRing k]
     [IsDomain k] (m : ℤ) (n r : ℕ) :
     quantumBinomial ((RatFunc.X : RatFunc k) ^ m) n r ∈ (laurentToRatFunc k).range := by
-  have h := (laurentToRatFunc k).toRingHom.map_laurentEval_laurentQuantumBinomial
-    (LaurentPolynomial.isUnit_T m).unit n r
-  have hu : (laurentToRatFunc k).toRingHom (LaurentPolynomial.isUnit_T (R := k) m).unit =
-      RatFunc.X ^ m := laurentToRatFunc_T k m
-  rw [hu] at h
+  -- Instance search finds another `ℤ`-algebra structure on the rational functions than the one of a
+  -- ring, which is used in `laurentEval_laurentQuantumBinomial`.
+  let _ : Algebra ℤ (RatFunc k) := Ring.toIntAlgebra _
+  let f := (laurentToRatFunc k).toRingHom
+  let u := (LaurentPolynomial.isUnit_T (R := k) m).unit
+  have hu : (Units.map (f : k[T;T⁻¹] →* RatFunc k) u : RatFunc k) = RatFunc.X ^ m :=
+    laurentToRatFunc_T k m
+  have h := f.map_laurentEval u (laurentQuantumBinomial n r)
+  rw [laurentEval_laurentQuantumBinomial, hu] at h
   exact ⟨_, h⟩
 
 end TauCeti

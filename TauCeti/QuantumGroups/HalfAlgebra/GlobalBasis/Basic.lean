@@ -29,7 +29,8 @@ hypothesis here. For one index it is proved in `HalfAlgebra/GlobalBasis/RankOne.
 ## Main results
 
 * `TauCeti.quantumFactorial_ratFunc_X_inv_pow_symmetrizer_ne_zero`: the quantum factorials at the
-  parameters of `f` are not zero, so Kashiwara's operators and `L(∞)` are defined.
+  parameters of `f` are not zero, so Kashiwara's operators and `L(∞)` are defined. Here `k` can be
+  any integral domain.
 * `TauCeti.globalBasis_quantumDividedPower`: the global basis map on the classes of the `θᵢ^(n)`.
 
 ## References
@@ -43,14 +44,16 @@ namespace TauCeti
 
 open Equiv RationalSpecialization _root_.Submodule
 
-variable {k I X Y : Type*} [Field k] [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum I X Y)
+variable {I X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum I X Y)
 
-/-- No quantum factorial at the parameter `(T⁻¹)^(dᵢ)` of the half algebra is zero. -/
-theorem quantumFactorial_ratFunc_X_inv_pow_symmetrizer_ne_zero (i : I) (n : ℕ) :
+/-- Let `k` be an integral domain. No quantum factorial at the parameter `(T⁻¹)^(dᵢ)` of the half
+algebra over `k(T)` is zero. -/
+theorem quantumFactorial_ratFunc_X_inv_pow_symmetrizer_ne_zero {k : Type*} [CommRing k] [IsDomain k]
+    (i : I) (n : ℕ) :
     quantumFactorial ((RatFunc.X : RatFunc k)⁻¹ ^ D.symmetrizer i) n ≠ 0 :=
   quantumFactorial_ne_zero ((isGenericQuantumParameter_ratFunc_X k).inv.pow (D.symmetrizer_pos i)) n
 
-variable [DecidableEq I]
+variable {k : Type*} [Field k] [DecidableEq I]
 
 local notation "χ" => cartanBraiding D (RatFunc.X : RatFunc k)⁻¹
 local notation "hχ" => cartanBraiding_symm D (RatFunc.X : RatFunc k)⁻¹

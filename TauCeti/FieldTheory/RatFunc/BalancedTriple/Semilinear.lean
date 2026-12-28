@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.RatFunc.BalancedTriple.Basic
 
+import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.FieldTheory.RatFunc.BalancedTriple.Basis
 import TauCeti.LinearAlgebra.Span.ScalarTower
 
@@ -49,14 +50,11 @@ theorem span_integers_infty_image_span_range {τ : RatFunc K →+* RatFunc K}
     {v : ι → V} (hv : ∀ i, ψ (v i) = v i) :
     span (Place.infty K).integers (ψ '' (span (regularSubring (0 : K)) (Set.range v) : Set V)) =
       span (Place.infty K).integers (Set.range v) := by
-  let σ : regularSubring (0 : K) →+* (Place.infty K).integers :=
-    (τ.comp (regularSubring (0 : K)).subtype).codRestrict _ fun f => hτ f f.property
-  let ψ' : V →ₛₗ[σ] V :=
-    { toFun := ψ
-      map_add' := map_add ψ
-      map_smul' := fun f x => ψ.map_smulₛₗ (f : RatFunc K) x }
+  let σ := τ.restrict (regularSubring (0 : K)) (Place.infty K).integers hτ
+  let ψ' : V →ₛₗ[σ] V := ψ.restrictScalarsₛₗ fun _ => rfl
+  have hψ' : ⇑ψ' = ψ := ψ.coe_restrictScalarsₛₗ _
   have h := span_image_span (S := (Place.infty K).integers) ψ' (Set.range v)
-  rw [← Set.range_comp] at h
+  rw [hψ', ← Set.range_comp] at h
   exact h.trans (congrArg (fun w => span _ (Set.range w)) (funext hv))
 
 variable [Module K V] [IsScalarTower K (RatFunc K) V]
