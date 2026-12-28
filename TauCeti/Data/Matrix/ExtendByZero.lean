@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.Data.Matrix.Mul
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.Logic.Function.Extend
 
@@ -181,20 +182,8 @@ theorem extendByZero_sum {A S : Type*} [AddCommMonoid S] (s : Finset A)
 /-- Extension by zero commutes with scalar multiplication. -/
 @[simp]
 theorem extendByZero_smul {α : Type*} [SMulZeroClass α R] (c : α) :
-    (c • M).extendByZero er ec = c • M.extendByZero er ec := by
-  ext i j
-  rw [Matrix.smul_apply]
-  by_cases hi : i ∈ Set.range er
-  swap
-  · rw [extendByZero_apply_of_notMem_range_left _ _ _ hi,
-      extendByZero_apply_of_notMem_range_left _ _ _ hi, smul_zero]
-  by_cases hj : j ∈ Set.range ec
-  swap
-  · rw [extendByZero_apply_of_notMem_range_right _ _ _ _ hj,
-      extendByZero_apply_of_notMem_range_right _ _ _ _ hj, smul_zero]
-  obtain ⟨a, rfl⟩ := hi
-  obtain ⟨b, rfl⟩ := hj
-  rw [extendByZero_apply, extendByZero_apply, Matrix.smul_apply]
+    (c • M).extendByZero er ec = c • M.extendByZero er ec :=
+  (extendByZero_map M er ec (f := fun x ↦ c • x) (smul_zero c)).symm
 
 /-- Extension by zero is multiplicative: extending the factors along embeddings that agree on the
 inner index extends the product. -/
@@ -203,33 +192,31 @@ theorem extendByZero_mul {l o l' o' S : Type*} [Fintype n] [Fintype n']
     (en : n ↪ n') (eo : o ↪ o') :
     (M * N).extendByZero el eo = M.extendByZero el en * N.extendByZero en eo := by
   ext i j
-  rw [Matrix.mul_apply]
   by_cases hi : i ∈ Set.range el
   swap
-  · simp [extendByZero_apply_of_notMem_range_left _ _ _ hi]
+  · simp [Matrix.mul_apply, extendByZero_apply_of_notMem_range_left _ _ _ hi]
   by_cases hj : j ∈ Set.range eo
   swap
-  · simp [extendByZero_apply_of_notMem_range_right _ _ _ _ hj]
+  · simp [Matrix.mul_apply, extendByZero_apply_of_notMem_range_right _ _ _ _ hj]
   obtain ⟨a, rfl⟩ := hi
   obtain ⟨b, rfl⟩ := hj
-  rw [extendByZero_apply, Matrix.mul_apply]
-  refine Fintype.sum_of_injective en en.injective _ _ (fun k hk => ?_) fun c => ?_
-  · rw [extendByZero_apply_of_notMem_range_right _ _ _ _ hk, zero_mul]
-  · rw [extendByZero_apply, extendByZero_apply]
+  have h := submatrix_mul_of_injective (M.extendByZero el en) (N.extendByZero en eo) el en eo
+    en.injective fun _ k hk ↦ by_contra fun hk' ↦
+      hk (extendByZero_apply_of_notMem_range_right _ _ _ _ hk')
+  rw [submatrix_extendByZero, submatrix_extendByZero] at h
+  rw [extendByZero_apply, ← h, submatrix_apply]
 
 /-- Multiplying a zero extension on both sides only sees the rows and columns of the outer factors
 along the embeddings: `L * N.extendByZero er ec * K = L.submatrix id er * N * K.submatrix ec id`. -/
 theorem mul_extendByZero_mul {l p S : Type*} [Fintype m] [Fintype n] [Fintype m'] [Fintype n']
     [NonUnitalNonAssocSemiring S] (L : Matrix l m' S) (N : Matrix m n S) (K : Matrix n' p S) :
     L * N.extendByZero er ec * K = L.submatrix id er * N * K.submatrix ec id := by
-  ext i j
-  simp only [Matrix.mul_apply, submatrix_apply, id_eq, Finset.sum_mul]
-  refine (Fintype.sum_of_injective ec ec.injective _ _ (fun s hs => ?_) fun q => ?_).symm
-  · exact Finset.sum_eq_zero fun r _ => by
-      rw [extendByZero_apply_of_notMem_range_right _ _ _ _ hs, mul_zero, zero_mul]
-  refine Fintype.sum_of_injective er er.injective _ _ (fun r hr => ?_) fun a => ?_
-  · rw [extendByZero_apply_of_notMem_range_left _ _ _ hr, mul_zero, zero_mul]
-  · rw [extendByZero_apply]
+  have hr := submatrix_mul_of_injective_right L (N.extendByZero er ec) id er ec er.injective
+    fun _ _ h ↦ by_contra fun h' ↦ h (extendByZero_apply_of_notMem_range_left _ _ _ h' _)
+  have hc := submatrix_mul_of_injective (L * N.extendByZero er ec) K id ec id ec.injective
+    fun _ k h ↦ by_contra fun h' ↦ h <| by
+      simp [Matrix.mul_apply, extendByZero_apply_of_notMem_range_right _ _ _ _ h']
+  rwa [hr, submatrix_extendByZero, submatrix_id_id] at hc
 
 /-- The conjugate transpose of a zero extension extends the conjugate transpose along the swapped
 embeddings. -/

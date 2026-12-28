@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Cuntz.Subequivalence
 public import TauCeti.Analysis.CStarAlgebra.CStarMatrix.ExtendByZero
 public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit.Basic
 public import TauCeti.Analysis.CStarAlgebra.Matrix.Pinching
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Orthogonal
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 
@@ -59,43 +60,32 @@ variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing
 /-- **Cuntz comparison does not depend on the matrix size.** For an embedding `e : m ↪ n`,
 positive matrices `a, b ∈ M_m(A)` satisfy `a ⊕ 0 ≼ b ⊕ 0` in `M_n(A)`, for the corner embedding
 along `e`, exactly when `a ≼ b` in `M_m(A)`. -/
+@[simp]
 theorem cuntzLE_extendByZero_iff (e : m ↪ n) {a b : {a : CStarMatrix m m A // 0 ≤ a}} :
     CuntzLE ⟨extendByZeroNonUnitalStarAlgHom ℂ A e a, map_nonneg _ a.property⟩
       ⟨extendByZeroNonUnitalStarAlgHom ℂ A e b, map_nonneg _ b.property⟩ ↔ CuntzLE a b := by
-  refine ⟨fun h => ?_, fun h => h.map _⟩
-  obtain ⟨x, hx⟩ := cuntzLE_iff_exists_tendsto.mp h
-  -- Restricting `xₖ⋆ (b ⊕ 0) xₖ → a ⊕ 0` to the corner gives `yₖ⋆ b yₖ → a`, `yₖ = xₖ|_e`.
-  let r : CStarMatrix n n A → CStarMatrix m m A := fun y =>
-    ofMatrix ((ofMatrix.symm y).submatrix e e)
-  -- `CStarMatrix` carries the topology of `Matrix`, so the entrywise continuity lemmas apply.
-  have hr : Continuous r := continuous_id.matrix_submatrix e e
-  refine cuntzLE_iff_exists_tendsto.mpr ⟨fun k => r (x k), ?_⟩
-  have hlim := (hr.tendsto _).comp hx
-  simp only [r, submatrix_extendByZeroNonUnitalStarAlgHom] at hlim
-  refine hlim.congr fun k => ?_
-  have hk : ofMatrix.symm (star (x k) * extendByZeroNonUnitalStarAlgHom ℂ A e b * x k) =
-      (ofMatrix.symm (star (x k))).submatrix id e * ofMatrix.symm (b : CStarMatrix m m A) *
-        (ofMatrix.symm (x k)).submatrix e id := by
-    rw [ofMatrix_symm_mul, ofMatrix_symm_mul, extendByZeroNonUnitalStarAlgHom_apply,
-      Equiv.symm_apply_apply, mul_extendByZero_mul]
-  simp only [Function.comp_apply, r, hk]
+  -- Restricting `x⋆ (b ⊕ 0) x` to the corner gives `y⋆ b y`, `y = x|_e`.
+  refine cuntzLE_map_iff_of_leftInverse (extendByZeroNonUnitalStarAlgHom ℂ A e)
+    (r := fun y => ofMatrix ((ofMatrix.symm y).submatrix e e))
+    -- `CStarMatrix` carries the topology of `Matrix`, so the entrywise continuity lemmas apply.
+    (continuous_id.matrix_submatrix e e) (submatrix_extendByZeroNonUnitalStarAlgHom e) fun x => ?_
+  apply ofMatrix.symm.injective
+  simp only [ofMatrix_symm_mul, ofMatrix_symm_star, extendByZeroNonUnitalStarAlgHom_apply,
+    Equiv.symm_apply_apply, mul_extendByZero_mul, conjTranspose_submatrix]
   ext i j
-  simp [Matrix.mul_apply, CStarMatrix.mul_apply, CStarMatrix.star_apply]
+  simp [Matrix.mul_apply]
 
 /-- **Cuntz comparison in a corner.** For `i : n`, positive `a, b ∈ A` satisfy `a eᵢᵢ ≼ b eᵢᵢ`
 in `M_n(A)` exactly when `a ≼ b` in `A`. -/
+@[simp↓]
 theorem cuntzLE_single_iff [DecidableEq n] (i : n) {a b : {a : A // 0 ≤ a}} :
     CuntzLE ⟨singleNonUnitalStarAlgHom A i a, map_nonneg _ a.property⟩
-      ⟨singleNonUnitalStarAlgHom A i b, map_nonneg _ b.property⟩ ↔ CuntzLE a b := by
-  refine ⟨fun h => ?_, fun h => h.map _⟩
-  obtain ⟨x, hx⟩ := cuntzLE_iff_exists_tendsto.mp h
-  -- The `(i, i)` entry of `xₖ⋆ (b eᵢᵢ) xₖ` is `(xₖ)ᵢᵢ⋆ b (xₖ)ᵢᵢ`.
-  refine cuntzLE_iff_exists_tendsto.mpr ⟨fun k => x k i i, ?_⟩
-  have hlim : Tendsto (fun k => (star (x k) * singleNonUnitalStarAlgHom A i b * x k) i i) atTop
-      (𝓝 (singleNonUnitalStarAlgHom A i a i i)) :=
-    ((continuous_id.matrix_elem i i).tendsto _).comp hx
-  simpa only [star_mul_singleNonUnitalStarAlgHom_mul_apply, singleNonUnitalStarAlgHom_apply_apply,
-    and_self, ite_true] using hlim
+      ⟨singleNonUnitalStarAlgHom A i b, map_nonneg _ b.property⟩ ↔ CuntzLE a b :=
+  -- The `(i, i)` entry of `x⋆ (b eᵢᵢ) x` is `xᵢᵢ⋆ b xᵢᵢ`.
+  cuntzLE_map_iff_of_leftInverse (singleNonUnitalStarAlgHom A i) (r := fun y => y i i)
+    (continuous_id.matrix_elem i i)
+    (fun c => by simp only [singleNonUnitalStarAlgHom_apply_apply, and_self, ite_true])
+    fun x => star_mul_singleNonUnitalStarAlgHom_mul_apply x i b i i
 
 variable [DecidableEq n]
 
@@ -124,6 +114,36 @@ theorem cuntzLE_diagonal_diag (M : {M : CStarMatrix n n A // 0 ≤ M}) :
   refine (CuntzLE.of_le ?_).trans (cuntzLE_smul _ (Nat.cast_nonneg (Fintype.card n)))
   exact le_card_smul_ofMatrix_diagonal M.property
 
+/-- The matrix whose row `i₀` is `v`, and whose other rows vanish. -/
+private def rowMatrix (i₀ : n) (v : n → A) : CStarMatrix n n A :=
+  ofMatrix (.of fun i j => if i = i₀ then v j else 0)
+
+omit [PartialOrder A] [StarOrderedRing A] in
+/-- For the matrix `R` with single nonzero row `v`, `R⋆ R = [vᵢ⋆ vⱼ]`. -/
+private theorem star_rowMatrix_mul_rowMatrix_apply (i₀ : n) (v : n → A) (p q : n) :
+    (star (rowMatrix i₀ v) * rowMatrix i₀ v) p q = star (v p) * v q := by
+  simp [rowMatrix, CStarMatrix.mul_apply, CStarMatrix.star_apply]
+
+omit [PartialOrder A] [StarOrderedRing A] in
+/-- For the matrix `R` with single nonzero row `v` at `i₀`, `R R⋆ = (∑ⱼ vⱼ vⱼ⋆) eᵢ₀ᵢ₀`. -/
+private theorem rowMatrix_mul_star_rowMatrix (i₀ : n) (v : n → A) :
+    rowMatrix i₀ v * star (rowMatrix i₀ v) =
+      singleNonUnitalStarAlgHom A i₀ (∑ j, v j * star (v j)) := by
+  ext p q
+  by_cases hp : p = i₀ <;> by_cases hq : q = i₀ <;>
+    simp [rowMatrix, hp, hq, CStarMatrix.mul_apply, CStarMatrix.star_apply,
+      singleNonUnitalStarAlgHom_apply_apply, eq_comm (a := i₀)]
+
+/-- The square root of a positive element is self-adjoint. -/
+private theorem star_sqrt (a : A) : star (CFC.sqrt a) = CFC.sqrt a :=
+  (CFC.sqrt_nonneg a).isSelfAdjoint.star_eq
+
+/-- For positive `aⱼ`, the row matrix `R` of the `aⱼ^{1/2}` has `R R⋆ = (∑ⱼ aⱼ) eᵢ₀ᵢ₀`. -/
+private theorem rowMatrix_sqrt_mul_star (i₀ : n) (a : n → {a : A // 0 ≤ a}) :
+    rowMatrix i₀ (fun i => CFC.sqrt (a i : A)) * star (rowMatrix i₀ fun i => CFC.sqrt (a i : A)) =
+      singleNonUnitalStarAlgHom A i₀ (∑ i, (a i : A)) := by
+  simp only [rowMatrix_mul_star_rowMatrix, star_sqrt, CFC.sqrt_mul_sqrt_self _ (a _).property]
+
 /-- **A sum lies below the direct sum of its terms**: for positive `a₁, …, aₙ ∈ A` and `i₀ : n`,
 `(a₁ + ⋯ + aₙ) eᵢ₀ᵢ₀ ≼ diag(a₁, …, aₙ)` in `M_n(A)`. For `n = 2` this is `a + b ≼ a ⊕ b`. -/
 theorem cuntzLE_single_sum_diagonal (i₀ : n) (a : n → {a : A // 0 ≤ a}) :
@@ -132,19 +152,13 @@ theorem cuntzLE_single_sum_diagonal (i₀ : n) (a : n → {a : A // 0 ≤ a}) :
       ⟨ofMatrix (Matrix.diagonal fun i => (a i : A)),
         ofMatrix_diagonal_nonneg_iff.mpr fun i => (a i).property⟩ := by
   -- `R` has row `i₀` equal to `(√a₁, …, √aₙ)`; the sum is `R R⋆ ≼ R⋆ R ≼ diag(R⋆ R)`.
-  set s : n → A := fun i => CFC.sqrt (a i : A)
-  have hs (i : n) : star (s i) = s i := (CFC.sqrt_nonneg _).isSelfAdjoint.star_eq
-  have hss (i : n) : s i * s i = a i := CFC.sqrt_mul_sqrt_self _ (a i).property
-  set R : CStarMatrix n n A := ofMatrix (.of fun i j => if i = i₀ then s j else 0)
-  have h := (cuntzLE_star_mul_self_mul_star_self (star R)).trans
-    (cuntzLE_diagonal_diag ⟨star R * star (star R), mul_star_self_nonneg _⟩)
+  set R := rowMatrix i₀ fun i => CFC.sqrt (a i : A) with hR
+  have h := (antisymmRel_cuntzLE_star_mul_self_mul_star_self R).2.trans
+    (cuntzLE_diagonal_diag ⟨star R * R, star_mul_self_nonneg _⟩)
   convert h using 2
-  · ext p q
-    by_cases hp : p = i₀ <;> by_cases hq : q = i₀ <;>
-      simp [R, hp, hq, hs, hss, CStarMatrix.mul_apply, CStarMatrix.star_apply,
-        singleNonUnitalStarAlgHom_apply_apply, eq_comm (a := i₀)]
-  · ext p q
-    simp [R, hs, hss, CStarMatrix.mul_apply, CStarMatrix.star_apply]
+  · exact (rowMatrix_sqrt_mul_star i₀ a).symm
+  · simp only [hR, star_rowMatrix_mul_rowMatrix_apply, star_sqrt,
+      CFC.sqrt_mul_sqrt_self _ (a _).property]
 
 /-- **Orthogonal sums are direct sums**: if positive `a₁, …, aₙ ∈ A` are pairwise orthogonal,
 `aᵢ aⱼ = 0` for `i ≠ j`, then `(a₁ + ⋯ + aₙ) eᵢ₀ᵢ₀` and `diag(a₁, …, aₙ)` are mutually Cuntz
@@ -157,33 +171,22 @@ theorem antisymmRel_cuntzLE_single_sum_diagonal (i₀ : n) {a : n → {a : A // 
           {x : CStarMatrix n n A // 0 ≤ x})
       ⟨ofMatrix (Matrix.diagonal fun i => (a i : A)),
         ofMatrix_diagonal_nonneg_iff.mpr fun i => (a i).property⟩ := by
-  refine ⟨cuntzLE_single_sum_diagonal i₀ a, ?_⟩
-  -- With `R` having row `i₀` equal to `(a₁, …, aₙ)`, orthogonality gives
-  -- `diag(a) ∼ diag(a²) = R⋆ R ≼ R R⋆ = (∑ aᵢ)² eᵢ₀ᵢ₀ ∼ (∑ aᵢ) eᵢ₀ᵢ₀`.
-  have ha (i : n) : star (a i : A) = a i := (a i).property.isSelfAdjoint.star_eq
-  set R : CStarMatrix n n A := ofMatrix (.of fun i j => if i = i₀ then (a j : A) else 0)
-  set b : {x : A // 0 ≤ x} := ⟨∑ i, (a i : A), Finset.sum_nonneg fun i _ => (a i).property⟩
-  have hb : (b : A) * b = ∑ i, (a i : A) * a i := by
-    simp only [b, Finset.sum_mul_sum]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_eq_single i (fun j _ hji => h hji.symm)
-      (by simp)
-  have h1 := CuntzLE.diagonal (a := a)
-    (b := fun i => ⟨(a i : A) * a i, (a i).property.isSelfAdjoint.mul_self_nonneg⟩)
-    fun i => (antisymmRel_cuntzLE_mul_self (a i)).2
-  have h2 := cuntzLE_star_mul_self_mul_star_self R
-  have h3 := (antisymmRel_cuntzLE_mul_self b).1.map (singleNonUnitalStarAlgHom A i₀)
-  refine h1.trans ((CuntzLE.trans ?_ h2).trans (CuntzLE.trans ?_ h3))
-  · refine (CuntzLE.of_le (le_of_eq ?_))
-    ext p q
-    by_cases hpq : p = q
-    · subst hpq
-      simp [R, ha, CStarMatrix.mul_apply, CStarMatrix.star_apply]
-    · simp [R, ha, hpq, h hpq, CStarMatrix.mul_apply, CStarMatrix.star_apply]
-  · refine (CuntzLE.of_le (le_of_eq ?_))
-    ext p q
-    by_cases hp : p = i₀ <;> by_cases hq : q = i₀ <;>
-      simp [R, ha, hp, hq, hb, CStarMatrix.mul_apply, CStarMatrix.star_apply,
-        singleNonUnitalStarAlgHom_apply_apply, eq_comm (a := i₀)]
+  -- With `R` having row `i₀` equal to `(√a₁, …, √aₙ)`, the sum is `R R⋆ ∼ R⋆ R`, and `R⋆ R` is
+  -- diagonal because the `√aᵢ` are pairwise orthogonal.
+  have hs {i j : n} (hij : i ≠ j) : CFC.sqrt (a i : A) * CFC.sqrt (a j : A) = 0 := by
+    rw [← (CFC.sqrt_nonneg _).isSelfAdjoint.isStarOrtho_iff_mul_eq_zero
+        (CFC.sqrt_nonneg _).isSelfAdjoint,
+      isStarOrtho_sqrt_left_iff (a i).property, isStarOrtho_sqrt_right_iff (a j).property,
+      (a i).property.isSelfAdjoint.isStarOrtho_iff_mul_eq_zero (a j).property.isSelfAdjoint]
+    exact h hij
+  convert (antisymmRel_cuntzLE_star_mul_self_mul_star_self
+    (rowMatrix i₀ fun i => CFC.sqrt (a i : A))).symm using 2
+  · exact (rowMatrix_sqrt_mul_star i₀ a).symm
+  · ext p q
+    rw [star_rowMatrix_mul_rowMatrix_apply, star_sqrt, ofMatrix_apply]
+    obtain rfl | hpq := eq_or_ne p q
+    · rw [Matrix.diagonal_apply_eq, CFC.sqrt_mul_sqrt_self _ (a p).property]
+    · rw [Matrix.diagonal_apply_ne _ hpq, hs hpq]
 
 /-- **Direct sums do not depend on the order of the summands**: for positive `a₁, …, aₙ ∈ A`
 and a permutation `σ` of the indices, `diag(a_{σ 1}, …, a_{σ n})` and `diag(a₁, …, aₙ)` are
@@ -195,24 +198,21 @@ theorem antisymmRel_cuntzLE_diagonal_comp_perm (σ : Equiv.Perm n) (a : n → {a
           {x : CStarMatrix n n A // 0 ≤ x})
       ⟨ofMatrix (Matrix.diagonal fun i => (a i : A)),
         ofMatrix_diagonal_nonneg_iff.mpr fun i => (a i).property⟩ := by
-  -- With `R` the matrix with entries `√a_{σ i}` at `(σ i, i)`, the two diagonals are `R⋆ R` and
-  -- `R R⋆`.
-  set s : n → A := fun i => CFC.sqrt (a i : A)
-  have hs (i : n) : star (s i) = s i := (CFC.sqrt_nonneg _).isSelfAdjoint.star_eq
-  have hss (i : n) : s i * s i = a i := CFC.sqrt_mul_sqrt_self _ (a i).property
-  set R : CStarMatrix n n A := ofMatrix (.of fun l i => if l = σ i then s (σ i) else 0)
-  have h := antisymmRel_cuntzLE_star_mul_self_mul_star_self R
-  convert h using 2
-  · ext i j
-    by_cases hij : i = j
-    · subst hij
-      simp [R, hs, hss, CStarMatrix.mul_apply, CStarMatrix.star_apply]
-    · simp [R, hs, hij, Ne.symm hij, CStarMatrix.mul_apply, CStarMatrix.star_apply]
-  · ext l l'
-    rw [CStarMatrix.mul_apply, ← Equiv.sum_comp σ.symm]
-    by_cases hll : l = l'
-    · subst hll
-      simp [R, hs, hss, CStarMatrix.star_apply]
-    · simp [R, hs, hll, CStarMatrix.star_apply]
+  -- With `R` the matrix `diag(√a₁, …, √aₙ)` with columns permuted by `σ`, the two diagonals are
+  -- `R⋆ R` and `R R⋆`.
+  set D : Matrix n n A := Matrix.diagonal fun i => CFC.sqrt (a i : A) with hD
+  have hDs : Dᴴ = D := by
+    rw [hD, diagonal_conjTranspose]
+    exact congrArg _ (funext fun i => star_sqrt _)
+  have hDD : D * D = Matrix.diagonal fun i => (a i : A) := by
+    simp only [hD, diagonal_mul_diagonal, CFC.sqrt_mul_sqrt_self _ (a _).property]
+  convert antisymmRel_cuntzLE_star_mul_self_mul_star_self (ofMatrix (D.submatrix id σ)) using 2
+  · apply ofMatrix.symm.injective
+    rw [ofMatrix_symm_mul, ofMatrix_symm_star, Equiv.symm_apply_apply, Equiv.symm_apply_apply,
+      conjTranspose_submatrix, hDs, ← Equiv.coe_refl, submatrix_mul_equiv, hDD,
+      submatrix_diagonal_equiv, Function.comp_def]
+  · apply ofMatrix.symm.injective
+    rw [ofMatrix_symm_mul, ofMatrix_symm_star, Equiv.symm_apply_apply, Equiv.symm_apply_apply,
+      conjTranspose_submatrix, hDs, submatrix_mul_equiv, hDD, submatrix_id_id]
 
 end TauCeti

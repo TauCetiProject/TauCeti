@@ -8,13 +8,11 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
-# Diagonal C⋆-matrices and the pinching inequality
+# The pinching inequality for C⋆-matrices
 
 For a C⋆-algebra `A` and a finite index type `n`, this file compares a positive matrix
 `M ∈ M_n(A)` with its diagonal part `diag(M₁₁, …, Mₙₙ)`.
 
-* `CStarMatrix.ofMatrix_diagonal_nonneg_iff`: a diagonal matrix `diag(d₁, …, dₙ)` is positive
-  exactly when every `dᵢ` is positive. No unit is needed in `A`.
 * `CStarMatrix.le_card_smul_ofMatrix_diagonal`: the **pinching inequality**
   `M ≤ n • diag(M₁₁, …, Mₙₙ)` for positive `M`. It holds because the quadratic form
   `q(y) = ∑ᵢⱼ yᵢ⋆ Mᵢⱼ yⱼ` of `M` is positive, and summing `q(xₖ eₖ - xₗ eₗ)` over all pairs
@@ -32,34 +30,6 @@ namespace CStarMatrix
 
 variable {n A : Type*} [Fintype n] [DecidableEq n] [NonUnitalCStarAlgebra A] [PartialOrder A]
   [StarOrderedRing A]
-
-omit [PartialOrder A] [StarOrderedRing A] in
-/-- The quadratic form of a diagonal matrix only sees the diagonal entries. -/
-private theorem sum_star_mul_diagonal_mul (d x : n → A) :
-    ∑ i, ∑ j, star (x i) * ofMatrix (diagonal d) i j * x j = ∑ i, star (x i) * d i * x i := by
-  refine Finset.sum_congr rfl fun i _ => ?_
-  simp [ofMatrix_apply, diagonal_apply, mul_ite, ite_mul]
-
-/-- A diagonal matrix over a C⋆-algebra is positive exactly when its diagonal entries are. -/
-theorem ofMatrix_diagonal_nonneg_iff {d : n → A} :
-    0 ≤ ofMatrix (diagonal d) ↔ ∀ i, 0 ≤ d i := by
-  refine ⟨fun h i => by simpa [ofMatrix_apply] using diag_nonneg_of_nonneg h i, fun hd => ?_⟩
-  refine nonneg_iff_forall_sum_nonneg.mpr fun x => ?_
-  rw [sum_star_mul_diagonal_mul]
-  exact Finset.sum_nonneg fun i _ => star_left_conjugate_nonneg (hd i) _
-
-omit [PartialOrder A] [StarOrderedRing A] in
-/-- The quadratic form of `M` at `xₖ eₖ - xₗ eₗ`. -/
-private theorem sum_star_mul_mul_single_sub_single (M : CStarMatrix n n A) (x : n → A)
-    (k l : n) :
-    ∑ i, ∑ j, star ((Pi.single k (x k) - Pi.single l (x l) : n → A) i) * M i j *
-        (Pi.single k (x k) - Pi.single l (x l) : n → A) j =
-      star (x k) * M k k * x k - star (x k) * M k l * x l - star (x l) * M l k * x k +
-        star (x l) * M l l * x l := by
-  simp only [Pi.sub_apply, star_sub, sub_mul, mul_sub, Finset.sum_sub_distrib, Pi.single_apply,
-    star_ite, star_zero, ite_mul, mul_ite, zero_mul, mul_zero, Finset.sum_ite_eq',
-    Finset.mem_univ, ite_true]
-  abel
 
 /-- **The pinching inequality.** A positive matrix `M` over a C⋆-algebra is bounded by `n` times
 its diagonal part: `M ≤ n • diag(M₁₁, …, Mₙₙ)`. -/
@@ -88,9 +58,8 @@ theorem le_card_smul_ofMatrix_diagonal {M : CStarMatrix n n A} (hM : 0 ≤ M) :
   have h0 := Finset.sum_nonneg fun k (_ : k ∈ Finset.univ) => Finset.sum_nonneg
     fun l (_ : l ∈ Finset.univ) => nonneg_iff_forall_sum_nonneg.mp hM
       (Pi.single k (x k) - Pi.single l (x l))
-  rw [hsum] at h0
+  rw [hsum, ← two_smul ℝ] at h0
   rw [hN]
-  have h2 := smul_nonneg (show (0 : ℝ) ≤ 1 / 2 by norm_num) h0
-  rwa [← two_smul ℝ, smul_smul, one_div, inv_mul_cancel₀ two_ne_zero, one_smul] at h2
+  exact nonneg_of_smul_nonneg_of_pos_left h0 two_pos
 
 end CStarMatrix

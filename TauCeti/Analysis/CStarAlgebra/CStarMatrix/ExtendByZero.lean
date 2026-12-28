@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
 public import TauCeti.Data.Matrix.ExtendByZero
+import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 
 /-!
 # Corner embeddings of C⋆-matrices along an embedding of indices
@@ -39,11 +40,16 @@ rows and columns, as a non-unital star algebra homomorphism `M_m(B) → M_n(B)`.
 noncomputable def extendByZeroNonUnitalStarAlgHom (e : m ↪ n) :
     CStarMatrix m m B →⋆ₙₐ[R] CStarMatrix n n B where
   toFun x := ofMatrix ((ofMatrix.symm x).extendByZero e e)
-  map_smul' c _ := ofMatrix.symm.injective (extendByZero_smul _ e e c)
-  map_zero' := ofMatrix.symm.injective (extendByZero_zero e e)
-  map_add' _ _ := ofMatrix.symm.injective (extendByZero_add e e _ _)
-  map_mul' _ _ := ofMatrix.symm.injective (extendByZero_mul _ _ e e e)
-  map_star' _ := ofMatrix.symm.injective (conjTranspose_extendByZero e e _).symm
+  map_smul' c x := ofMatrix.symm.injective <| by
+    simp only [ofMatrix_symm_smul, Equiv.symm_apply_apply, extendByZero_smul, MonoidHom.id_apply]
+  map_zero' := ofMatrix.symm.injective <| by
+    simp only [ofMatrix_symm_zero, Equiv.symm_apply_apply, extendByZero_zero]
+  map_add' x y := ofMatrix.symm.injective <| by
+    simp only [ofMatrix_symm_add, Equiv.symm_apply_apply, extendByZero_add]
+  map_mul' x y := ofMatrix.symm.injective <| by
+    simp only [ofMatrix_symm_mul, Equiv.symm_apply_apply, extendByZero_mul _ _ e e e]
+  map_star' x := ofMatrix.symm.injective <| by
+    simp only [ofMatrix_symm_star, Equiv.symm_apply_apply, conjTranspose_extendByZero]
 
 variable {R B}
 
@@ -78,7 +84,9 @@ recovers the matrix. -/
 @[simp]
 theorem submatrix_extendByZeroNonUnitalStarAlgHom (e : m ↪ n) (x : CStarMatrix m m B) :
     ofMatrix ((ofMatrix.symm (extendByZeroNonUnitalStarAlgHom R B e x)).submatrix e e) = x :=
-  submatrix_extendByZero _ e e
+  ofMatrix.symm.injective <| by
+    simp only [extendByZeroNonUnitalStarAlgHom_apply, Equiv.symm_apply_apply,
+      submatrix_extendByZero]
 
 /-- The corner embedding along an embedding of indices is injective. -/
 theorem extendByZeroNonUnitalStarAlgHom_injective (e : m ↪ n) :
