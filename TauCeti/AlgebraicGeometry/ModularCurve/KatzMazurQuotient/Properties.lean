@@ -91,6 +91,19 @@ private theorem exists_representableBy_surjective_inf_flat_inf_quasiCompact :
     have := D.hasProperty_iff.mp he X
     ⟨⟨D.hasProperty_iff.mp hs X, inferInstance⟩, D.hasProperty_iff.mp hq X⟩⟩
 
+/-- If `𝒫_U ⟶ (𝒫/H)_U` is a categorical quotient by `H`, it is the projection to the quotient
+`𝒫_U/H` followed by an isomorphism. -/
+private theorem exists_projection_comp_iso_hom_eq {U : EllObj B}
+    (hU : CategoryTheory.IsCategoricalQuotient (K.relRep.schemeAction K.act U)
+      (K.relRep.mapRep K.relRep' K.q U).left) :
+    ∃ e : InvariantQuotient.quotient (K.relRep.schemeAction K.act U) ≅ (K.relRep'.rep U).left,
+      InvariantQuotient.projection _ (hP.hasInvariantAffineCover_of_isAffineHom K.act U) ≫ e.hom =
+        (K.relRep.mapRep K.relRep' K.q U).left :=
+  have hc := (InvariantQuotient.isCategoricalQuotient_projection
+    (hP.hasInvariantAffineCover_of_isAffineHom K.act U)).nonempty_isColimit.some
+  ⟨hc.coconePointUniqueUpToIso hU.nonempty_isColimit.some,
+    hc.comp_coconePointUniqueUpToIso_hom hU.nonempty_isColimit.some (SingleObj.star H)⟩
+
 include hP
 
 /-- **The quotient of an affine moduli problem is affine** (Katz–Mazur 7.1.3): if `𝒫` is affine over
@@ -100,14 +113,11 @@ theorem hasProperty_isAffineHom_relRep' : K.relRep'.HasProperty @IsAffineHom := 
     exists_representableBy_surjective_inf_flat_inf_quasiCompact B
   refine (K.relRep'.hasProperty_iff_of_representableBy R D hc).mpr ?_
   -- over `U`, the representing scheme of `𝒫/H` is the quotient of the one of `𝒫`
-  have hU := K.isCategoricalQuotient_of_representableBy R D he hs
-  have hσ := hP.hasInvariantAffineCover_of_isAffineHom K.act U
-  let e := (InvariantQuotient.isCategoricalQuotient_projection hσ).iso hU
-  have hπ : InvariantQuotient.projection _ hσ ≫ e.hom = _ :=
-    (InvariantQuotient.isCategoricalQuotient_projection hσ).comp_iso_hom hU
+  obtain ⟨e, hπ⟩ := K.exists_projection_comp_iso_hom_eq hP
+    (K.isCategoricalQuotient_of_representableBy R D he hs)
   have hhom : (K.relRep'.rep U).hom = e.inv ≫ K.relRep.quotientToBase K.act U := by
     rw [Iso.eq_inv_comp]
-    refine InvariantQuotient.hom_ext hσ ?_
+    refine InvariantQuotient.hom_ext (hP.hasInvariantAffineCover_of_isAffineHom K.act U) ?_
     rw [reassoc_of% hπ, Over.w, projection_quotientToBase]
   have := isAffineHom_quotientToBase K.act hP U
   rw [hhom]
@@ -127,9 +137,9 @@ theorem mapRep_q_left_mem {W : MorphismProperty Scheme.{u}} [W.IsStableUnderBase
   have : MorphismProperty.IsStableUnderBaseChange (@Surjective.{u} ⊓ @Flat) := .inf
   have : MorphismProperty.IsStableUnderBaseChange (@Surjective.{u} ⊓ @Flat ⊓ @QuasiCompact) := .inf
   refine (forall_mapRep_left_iff_of_representableBy D K.q R hc).mpr ?_ X
-  rw [← (InvariantQuotient.isCategoricalQuotient_projection
-    (hP.hasInvariantAffineCover_of_isAffineHom K.act U)).comp_iso_hom
-      (K.isCategoricalQuotient_of_representableBy R D he hs), W.cancel_right_of_respectsIso]
+  obtain ⟨e, hπ⟩ := K.exists_projection_comp_iso_hom_eq hP
+    (K.isCategoricalQuotient_of_representableBy R D he hs)
+  rw [← hπ, W.cancel_right_of_respectsIso]
   exact hW U
 
 /-- The morphism `𝒫_{E/S} ⟶ (𝒫/H)_{E/S}` is integral. -/
@@ -193,10 +203,11 @@ private theorem exists_act_app_eq_of_isAlgClosed [IsAlgClosed k]
     ← classify_comp_baseChangeFunctor_map_mapRep (D := K.relRep), EllObj.comp_base,
     EllObj.comp_base] at hq
   have hσ := hP.hasInvariantAffineCover_of_isAffineHom K.act U
-  have hU := K.isCategoricalQuotient_of_representableBy R D he hs
+  obtain ⟨e, hπ⟩ := K.exists_projection_comp_iso_hom_eq hP
+    (K.isCategoricalQuotient_of_representableBy R D he hs)
   obtain ⟨h, hh⟩ := InvariantQuotient.exists_comp_eq_of_comp_projection_eq hσ
     (x₁ := (K.relRep.classify g α).base) (x₂ := (K.relRep.classify g β).base) <| by
-      rw [← hU.comp_iso_hom (InvariantQuotient.isCategoricalQuotient_projection hσ)]
+      rw [e.eq_comp_inv.mpr hπ]
       exact congr($hq ≫ _)
   refine ⟨h, ?_⟩
   have : K.relRep.classify g ((K.act h).asIso.hom.app _ α) = K.relRep.classify g β := by

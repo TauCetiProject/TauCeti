@@ -18,9 +18,8 @@ cocone over this functor (`TauCeti.CategoryTheory.invariantCocone`). The morphis
 *categorical quotient* of `X` by `G` when this cocone is a colimit
 (`TauCeti.CategoryTheory.IsCategoricalQuotient`), that is, when every `G`-invariant morphism out of
 `X` factors uniquely through `q`
-(`TauCeti.CategoryTheory.IsCategoricalQuotient.of_existsUnique_comp_eq`). It is unique up to a
-unique isomorphism compatible with the quotient morphisms
-(`TauCeti.CategoryTheory.IsCategoricalQuotient.iso`).
+(`TauCeti.CategoryTheory.IsCategoricalQuotient.of_existsUnique_comp_eq`). Further properties of
+categorical quotients, such as their uniqueness up to isomorphism, are those of colimit cocones.
 
 ## Main definitions
 
@@ -29,8 +28,6 @@ unique isomorphism compatible with the quotient morphisms
 * `TauCeti.CategoryTheory.IsCategoricalQuotient ρ q`: `q` is a categorical quotient of the action
   `ρ`.
 * `TauCeti.CategoryTheory.IsCategoricalQuotient.desc`: the factorisation of an invariant morphism.
-* `TauCeti.CategoryTheory.IsCategoricalQuotient.iso`: the isomorphism between two categorical
-  quotients of the same action.
 
 ## Main results
 
@@ -106,8 +103,6 @@ theorem of_map {D : Type*} [Category* D] (F : C ⥤ D) [ReflectsColimitsOfShape 
 
 variable (h : IsCategoricalQuotient ρ q)
 
-section
-
 include h
 
 /-- Morphisms out of a categorical quotient are equal when their composites with the quotient
@@ -136,33 +131,6 @@ theorem comp_isIso {Z : C} (e : Y ⟶ Z) [IsIso e] : IsCategoricalQuotient ρ (q
   nonempty_isColimit :=
     let i : Y ≅ Z := asIso e
     ⟨h.nonempty_isColimit.some.ofIsoColimit (Cocone.ext i)⟩
-
-end
-
-section Uniqueness
-
-variable {Y' : C} {q' : X ⟶ Y'} (h' : IsCategoricalQuotient ρ q')
-
-/-- **Uniqueness of categorical quotients**: the targets of two categorical quotients of the same
-action are isomorphic, by the unique isomorphism compatible with the quotient morphisms
-(`comp_iso_hom`). -/
-noncomputable def iso : Y ≅ Y' :=
-  h.nonempty_isColimit.some.coconePointUniqueUpToIso h'.nonempty_isColimit.some
-
-/-- The first quotient morphism followed by the comparison isomorphism is the second. -/
-@[reassoc (attr := simp)]
-theorem comp_iso_hom : q ≫ (h.iso h').hom = q' :=
-  h.nonempty_isColimit.some.comp_coconePointUniqueUpToIso_hom h'.nonempty_isColimit.some
-    (SingleObj.star G)
-
-/-- The second quotient morphism followed by the inverse of the comparison isomorphism is the
-first. -/
-@[reassoc (attr := simp)]
-theorem comp_iso_inv : q' ≫ (h.iso h').inv = q :=
-  h.nonempty_isColimit.some.comp_coconePointUniqueUpToIso_inv h'.nonempty_isColimit.some
-    (SingleObj.star G)
-
-end Uniqueness
 
 end IsCategoricalQuotient
 
