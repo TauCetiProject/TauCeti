@@ -69,36 +69,34 @@ namespace Finset
 variable {Γ : Finset (Set (EuclideanSpace ℝ (Fin 2)))} {P : Finset (EuclideanSpace ℝ (Fin 2))}
   {k s J M D : ℕ} {f : Fin J → MvPolynomial (Fin 2) ℝ}
 
-/-- The incidences at points off the zero sets of a family `f` of polynomials with sum of degrees
-`D`, each of whose sign classes contains at most `M` points of `P`. -/
-private theorem incidences_filter_forall_ne_zero_le
-    [DecidablePred fun p : EuclideanSpace ℝ (Fin 2) => ∀ j, eval p.ofLp (f j) ≠ 0]
+/-- The incidences at points off the zero set of the product of a family `f` of polynomials with sum
+of degrees `D`, each of whose sign classes contains at most `M` points of `P`. -/
+private theorem incidences_filter_notMem_zeroSet_le
+    [DecidablePred fun p : EuclideanSpace ℝ (Fin 2) => p.ofLp ∉ zeroSet (∏ j, f j)]
     (hΓ : ∀ γ ∈ Γ, γ.IsLineOrCircle) (h : HasDegreesOfFreedom Γ k s)
     (hD : ∑ j, (f j).totalDegree = D)
     (hM : ∀ ε, ((P : Set (EuclideanSpace ℝ (Fin 2))) ∩ WithLp.ofLp ⁻¹' signClass f ε).ncard ≤ M) :
-    incidences {p ∈ P | ∀ j, eval p.ofLp (f j) ≠ 0} Γ ≤
+    incidences {p ∈ P | p.ofLp ∉ zeroSet (∏ j, f j)} Γ ≤
       (k - 1) * ((2 * D + 1) * #Γ) + s * M ^ (k - 1) * #P := by
   classical
-  -- The cell of a point is its vector of signs.
-  let c (p : EuclideanSpace ℝ (Fin 2)) (j : Fin J) : Bool := decide (0 < eval p.ofLp (f j))
-  have hc {p : EuclideanSpace ℝ (Fin 2)} (hp : ∀ j, eval p.ofLp (f j) ≠ 0) :
-      p.ofLp ∈ signClass f (c p) := mem_signClass.2 fun j => by
-    by_cases h0 : 0 < eval p.ofLp (f j)
-    · simp [c, h0]
-    · simpa [c, h0] using lt_of_le_of_ne (not_lt.1 h0) (hp j)
+  -- The cell of a point is the sign class that contains it.
+  have hex (p : EuclideanSpace ℝ (Fin 2)) (hp : p.ofLp ∉ zeroSet (∏ j, f j)) :
+      ∃ ε, p.ofLp ∈ signClass f ε :=
+    Set.mem_iUnion.1 ((iUnion_signClass_eq_compl_zeroSet_prod f).ge hp)
+  choose! c hc using hex
   refine (h.incidences_le_mul_card_add_mul_pow_mul_card_of_cells c (M := M) (B := 2 * D + 1)
     (fun ε => ?_) fun γ hγ => ?_).trans (by gcongr; exact filter_subset _ _)
   · refine le_trans ?_ (hM ε)
     rw [← Set.ncard_coe_finset]
     refine Set.ncard_le_ncard (fun p hp => ?_) (P.finite_toSet.inter_of_left _)
     simp only [coe_filter, mem_filter, Set.mem_ofPred_eq] at hp
-    exact ⟨hp.1.1, hp.2 ▸ hc hp.1.2⟩
+    exact ⟨hp.1.1, hp.2 ▸ hc p hp.1.2⟩
   · rw [← hD]
     refine Nat.cast_le.1 ((card_le_encard fun ε hε => ?_).trans
       ((hΓ γ hγ).encard_setOf_inter_signClass_nonempty_le f))
     obtain ⟨p, hp, rfl⟩ := mem_image.1 hε
     simp only [mem_filter] at hp
-    exact ⟨p, hp.2, hc hp.1.2⟩
+    exact ⟨p, hp.2, hc p hp.1.2⟩
 
 /-- The incidences at points on the zero set of a nonzero polynomial of degree at most `D`: a
 member that is not contained in the zero set contributes at most `2 * D`, and there are at most
@@ -136,14 +134,12 @@ private theorem incidences_le_of_ncard_inter_signClass_le
     incidences P Γ ≤ (k - 1) * ((2 * D + 1) * #Γ) + s * M ^ (k - 1) * #P +
       (2 * D * #Γ + (#P + s * (3 * D / 2) ^ 2)) := by
   classical
-  rw [← filter_union_filter_not_eq (fun p => ∀ j, eval p.ofLp (f j) ≠ 0) P,
+  rw [← filter_union_filter_not_eq (fun p => p.ofLp ∉ zeroSet (∏ j, f j)) P,
     incidences_union_left (disjoint_filter_filter_not _ _ _), filter_union_filter_not_eq]
-  refine Nat.add_le_add (incidences_filter_forall_ne_zero_le hΓ h hD hM) ?_
-  refine (incidences_le_of_subset_zeroSet hΓ h (g := ∏ j, f j)
+  refine Nat.add_le_add (incidences_filter_notMem_zeroSet_le hΓ h hD hM) ?_
+  exact (incidences_le_of_subset_zeroSet hΓ h (g := ∏ j, f j)
     (prod_ne_zero_iff.2 fun j _ => hf j) ((totalDegree_finsetProd _ _).trans_eq hD)
-    fun p hp => ?_).trans (by gcongr; exact filter_subset _ _)
-  obtain ⟨j, hj⟩ := not_forall.1 (mem_filter.1 hp).2
-  exact mem_zeroSet.2 (by rw [map_prod]; exact prod_eq_zero (mem_univ j) (not_not.1 hj))
+    fun p hp => not_not.1 (mem_filter.1 hp).2).trans (by gcongr; exact filter_subset _ _)
 
 /-- The polynomial partitioning theorem for points of the Euclidean plane, with the degrees in the
 form used below. -/
