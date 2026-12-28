@@ -34,6 +34,8 @@ of `M.ρ` are `K`-stable but not `𝔤`-stable in general, since `𝔤` moves `K
 
 ## Main statements
 
+* `Representation.asModuleEquiv_mem_isotypicComponent`: over a commutative ring, the sum of
+  copies of `σ.asModule` lies in the sum of the images of all intertwiners from `σ`.
 * `Representation.mem_isotypicComponent_iff`: for irreducible `σ`, the isotypic component is
   Mathlib's `isotypicComponent` of the simple `k[G]`-module `σ.asModule`.
 * `Representation.exists_ne_zero_of_isotypicComponent_eq_top`: a nontrivial representation that is
@@ -163,6 +165,28 @@ theorem evalIntertwiningMap_apply_coe (w : W) (f : IntertwiningMap σ ρ) :
 
 end CommSemiring
 
+open scoped MonoidAlgebra in
+/-- The sum of the `k[G]`-submodules isomorphic to `σ.asModule` lies in the `σ`-isotypic
+component of `ρ`: each copy is the image of an intertwiner. This direction does not require
+`σ` to be irreducible. -/
+theorem asModuleEquiv_mem_isotypicComponent [CommRing k] [AddCommGroup V] [Module k V]
+    [AddCommGroup W] [Module k W] {ρ : Representation k G V} {σ : Representation k G W}
+    {x : ρ.asModule} (hx : x ∈ _root_.isotypicComponent k[G] ρ.asModule σ.asModule) :
+    ρ.asModuleEquiv x ∈ ρ.isotypicComponent σ := by
+  rw [_root_.isotypicComponent, sSup_eq_iSup'] at hx
+  refine Submodule.iSup_induction _
+    (motive := fun y ↦ ρ.asModuleEquiv y ∈ ρ.isotypicComponent σ) hx ?_ ?_ ?_
+  · rintro ⟨m, ⟨e⟩⟩ y hy
+    let f := (IntertwiningMap.equivLinearMapAsModule σ ρ).symm (m.subtype ∘ₗ e.symm.toLinearMap)
+    simpa only [f, IntertwiningMap.equivLinearMapAsModule_symm_apply, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, Submodule.subtype_apply] using
+      apply_mem_isotypicComponent f (σ.asModuleEquiv (e ⟨y, hy⟩))
+  · rw [map_zero]
+    exact zero_mem _
+  · intro y z hy hz
+    rw [map_add]
+    exact add_mem hy hz
+
 section Field
 
 variable [Field k] [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
@@ -187,26 +211,7 @@ theorem mem_isotypicComponent_iff [σ.IsIrreducible] {v : V} :
       rw [map_add]
       exact add_mem hv hv'
   · intro hv
-    rw [_root_.isotypicComponent, sSup_eq_iSup'] at hv
-    rw [← ρ.asModuleEquiv.apply_symm_apply v]
-    refine Submodule.iSup_induction _
-      (motive := fun x ↦ ρ.asModuleEquiv x ∈ ρ.isotypicComponent σ) hv ?_ ?_ ?_
-    · rintro ⟨m, ⟨e⟩⟩ x hx
-      let f := (IntertwiningMap.equivLinearMapAsModule σ ρ).symm (m.subtype ∘ₗ e.symm.toLinearMap)
-      have : ρ.asModuleEquiv x = f (σ.asModuleEquiv (e ⟨x, hx⟩)) := by
-        -- Mathlib has no apply lemmas for `IntertwiningMap.equivLinearMapAsModule`, whose maps
-        -- have the same underlying functions on the type synonyms `asModule`, nor for
-        -- `Representation.asModuleEquiv`, which is the identity; so `f` is unfolded by `change`.
-        change _ = ρ.asModuleEquiv (m.subtype (e.symm (e ⟨x, hx⟩)))
-        rw [LinearEquiv.symm_apply_apply]
-        rfl
-      rw [this]
-      exact apply_mem_isotypicComponent f _
-    · rw [map_zero]
-      exact zero_mem _
-    · intro x y hx hy
-      rw [map_add]
-      exact add_mem hx hy
+    simpa only [LinearEquiv.apply_symm_apply] using asModuleEquiv_mem_isotypicComponent hv
 
 open scoped MonoidAlgebra in
 /-- **A representation is its own `σ`-isotypic component exactly when it is semisimple and isotypic
