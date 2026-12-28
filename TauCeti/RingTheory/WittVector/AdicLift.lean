@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.WittVector.TeichmullerSeries
 
 import Mathlib.LinearAlgebra.SModEq.Pow
 import TauCeti.Algebra.CharP.Quotient
+import TauCeti.Algebra.CharP.RingHom
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.Ideal.Quotient.Frobenius
 import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
@@ -66,7 +67,7 @@ homomorphisms `𝕎 k →+* A` which agree modulo `I` agree on `[x] = [x ^ (1 / 
   A ⧸ I ^ (n + 1)`, for `p ∈ I`.
 * `TauCeti.WittVector.adicLift I φ`: the lift `𝕎 k →+* A` of `φ : k →+* A ⧸ I`.
 * `TauCeti.WittVector.adicLiftEquiv I hpI`: the bijection `(k →+* A ⧸ I) ≃ (𝕎 k →+* A)`.
-* `TauCeti.WittVector.residueLift π hπ`: the unique ring homomorphism `𝕎 k →+* A` over `k`, for
+* `RingHom.residueLift π hπ`: the unique ring homomorphism `𝕎 k →+* A` over `k`, for
   `A` complete along the kernel of a surjection `π : A →+* k`.
 
 ## Main results
@@ -81,8 +82,8 @@ homomorphisms `𝕎 k →+* A` which agree modulo `I` agree on `[x] = [x ^ (1 / 
   lift `𝕎 k →+* A` of a ring homomorphism `k →+* A ⧸ J`, for `J ⊇ I` with `x ^ p ∈ I` for `x ∈ J`.
 * `TauCeti.WittVector.existsUnique_comp_eq_constantCoeff`: existence and uniqueness of a ring
   homomorphism `𝕎 k →+* A` over `k`, for `A` complete along the kernel of `π : A →+* k`; it is
-  `residueLift π hπ` (`comp_residueLift`, `eq_residueLift`), and it is natural in `A`
-  (`comp_residueLift_of_comp_eq`).
+  `RingHom.residueLift π hπ` (`RingHom.comp_residueLift`, `RingHom.eq_residueLift`), and it is
+  natural in `A` and `k` (`RingHom.comp_residueLift_of_comp_eq`).
 
 ## References
 
@@ -402,55 +403,77 @@ theorem mk_residueHomEquiv_symm_teichmuller {J : Ideal A} (hpJ : (p : A) ∈ J) 
     Ideal.Quotient.mk J ((residueHomEquiv hpJ hIJ hJ).symm φ (teichmuller p x)) = φ x := by
   rw [← residueHom_apply hpJ, ← residueHomEquiv_apply hpJ hIJ hJ, Equiv.apply_symm_apply]
 
-section ResidueLift
+end TauCeti.WittVector
 
-variable (π : A →+* k) (hπ : Function.Surjective π) [IsAdicComplete (RingHom.ker π) A]
+namespace RingHom
+
+open WittVector TauCeti.WittVector
+
+variable {p : ℕ} [Fact p.Prime] {A k : Type*} [CommRing A] [CommRing k] [CharP k p]
+  [PerfectRing k p] (π : A →+* k) (hπ : Function.Surjective π) [IsAdicComplete (ker π) A]
+
+local notation "𝕎" => WittVector p
 
 /-- **The `𝕎 k`-algebra structure over `k`.** For a surjection `π : A →+* k` onto a perfect ring of
 characteristic `p` such that `A` is complete along `ker π` (for instance a complete local ring with
 residue field `k` and residue map `π`), this is the unique ring homomorphism `𝕎 k →+* A` lifting
 the zeroth Witt coordinate through `π` (`comp_residueLift` and `eq_residueLift`). -/
 def residueLift : 𝕎 k →+* A :=
-  adicLift (RingHom.ker π) (RingHom.quotientKerEquivOfSurjective hπ).symm.toRingHom
+  adicLift (ker π) (quotientKerEquivOfSurjective hπ).symm.toRingHom
+
+/-- `residueLift π hπ` is the lift `adicLift` along `ker π` of the inverse of the isomorphism
+`A ⧸ ker π ≃+* k` induced by `π`. -/
+theorem residueLift_def : residueLift π hπ =
+    (adicLift (ker π) (quotientKerEquivOfSurjective hπ).symm.toRingHom : 𝕎 k →+* A) :=
+  (rfl)
 
 /-- `residueLift π hπ` lifts the zeroth Witt coordinate through `π`. -/
 @[simp]
 theorem apply_residueLift (x : 𝕎 k) : π (residueLift π hπ x) = x.coeff 0 := by
-  rw [← RingHom.quotientKerEquivOfSurjective_apply_mk hπ, residueLift, mk_adicLift]
+  rw [← quotientKerEquivOfSurjective_apply_mk hπ, residueLift_def, mk_adicLift]
   simp
 
 /-- `residueLift π hπ` lifts `WittVector.constantCoeff` through `π`; this is the bundled form of
 `apply_residueLift`. -/
-theorem comp_residueLift : π.comp (residueLift π hπ) = constantCoeff :=
-  RingHom.ext (apply_residueLift π hπ)
+theorem comp_residueLift : π.comp (residueLift π hπ) = (constantCoeff : 𝕎 k →+* k) :=
+  ext (apply_residueLift π hπ)
 
-variable {π} in
+variable {π}
+
 /-- `residueLift π hπ` is the only ring homomorphism `𝕎 k →+* A` lifting
 `WittVector.constantCoeff` through `π`. -/
 theorem eq_residueLift {f : 𝕎 k →+* A} (hf : π.comp f = constantCoeff) : f = residueLift π hπ := by
-  refine eq_adicLift _ (RingHom.ext fun x ↦ ?_)
-  apply (RingHom.quotientKerEquivOfSurjective hπ).injective
-  rw [RingHom.comp_apply, RingHom.quotientKerEquivOfSurjective_apply_mk, ← RingHom.comp_apply π,
-    hf]
+  refine eq_adicLift _ (ext fun x ↦ ?_)
+  apply (quotientKerEquivOfSurjective hπ).injective
+  rw [comp_apply, quotientKerEquivOfSurjective_apply_mk, ← comp_apply π, hf]
   simp
 
-variable {π} in
-include hπ in
+/-- `residueLift` is natural in `A` and `k`: for a commutative square `π' ∘ f = g ∘ π` with
+`f : A →+* B` and `g : k →+* k'`, the lifts satisfy
+`f ∘ residueLift π hπ = residueLift π' hπ' ∘ W(g)`. For `g` the identity, `f` carries
+`residueLift π hπ` to `residueLift π' hπ'`. -/
+theorem comp_residueLift_of_comp_eq {B k' : Type*} [CommRing B] [CommRing k'] [CharP k' p]
+    [PerfectRing k' p] {π' : B →+* k'} (hπ' : Function.Surjective π') [IsAdicComplete (ker π') B]
+    {f : A →+* B} {g : k →+* k'} (hf : π'.comp f = g.comp π) :
+    f.comp (residueLift π hπ) = (residueLift π' hπ').comp (WittVector.map g : 𝕎 k →+* 𝕎 k') := by
+  refine eq_of_mk_comp_eq (π'.natCast_mem_ker p) (ext fun x ↦ Ideal.Quotient.eq.2 ?_)
+  have h : π' (f (residueLift π hπ x)) = g (π (residueLift π hπ x)) := congr($hf _)
+  simp [mem_ker, h, map_coeff]
+
+end RingHom
+
+namespace TauCeti.WittVector
+
+open _root_.WittVector
+
 /-- **The `𝕎 k`-algebra structure over `k`**: if `π : A →+* k` is surjective and `A` is complete
 for the ideal `ker π` (for instance, a complete local ring with residue field `k` and residue map
 `π`), there is exactly one ring homomorphism `𝕎 k →+* A` lifting the reduction `𝕎 k →+* k`
 through `π`. -/
-theorem existsUnique_comp_eq_constantCoeff : ∃! f : 𝕎 k →+* A, π.comp f = constantCoeff :=
-  ⟨residueLift π hπ, comp_residueLift π hπ, fun _ hf ↦ eq_residueLift hπ hf⟩
-
-variable {π} in
-/-- `residueLift` is natural: a ring homomorphism `f : A →+* B` over `k` carries
-`residueLift π hπ` to `residueLift π' hπ'`. -/
-theorem comp_residueLift_of_comp_eq {B : Type*} [CommRing B] {π' : B →+* k}
-    (hπ' : Function.Surjective π') [IsAdicComplete (RingHom.ker π') B] {f : A →+* B}
-    (hf : π'.comp f = π) : f.comp (residueLift π hπ) = residueLift π' hπ' :=
-  eq_residueLift hπ' (by rw [← RingHom.comp_assoc, hf, comp_residueLift])
-
-end ResidueLift
+theorem existsUnique_comp_eq_constantCoeff {p : ℕ} [Fact p.Prime] {A k : Type*} [CommRing A]
+    [CommRing k] [CharP k p] [PerfectRing k p] {π : A →+* k} (hπ : Function.Surjective π)
+    [IsAdicComplete (RingHom.ker π) A] :
+    ∃! f : _root_.WittVector p k →+* A, π.comp f = constantCoeff :=
+  ⟨π.residueLift hπ, π.comp_residueLift hπ, fun _ hf ↦ RingHom.eq_residueLift hπ hf⟩
 
 end TauCeti.WittVector
