@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Divergence
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.PDE.Caccioppoli.Divergence
 import TauCeti.Analysis.PDE.EnergyForm.Measurability
+import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.Absorption
 import TauCeti.MeasureTheory.Function.LpSeminorm.Ball
@@ -343,7 +344,7 @@ theorem exists_wholeSpace_cutoff
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (ha : AEStronglyMeasurable a volume) {Lam : ℝ}
     (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-    (hp2 : 2 ≤ p) (hqp : q ≤ p) {x₀ : EuclideanSpace ℝ (Fin (n + 1))} {t : ℝ} {K : ℝ≥0∞}
+    (hqp : q ≤ p) {x₀ : EuclideanSpace ℝ (Fin (n + 1))} {t : ℝ} {K : ℝ≥0∞}
     (hD : ∀ {h : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}, MemLp h q volume →
       (∀ᵐ x, x ∉ ball x₀ t → h x = 0) → ∫ x, h x = 0 →
       ∃ H : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)), MemLp H p volume ∧
@@ -373,17 +374,16 @@ theorem exists_wholeSpace_cutoff
             eLpNorm (fun x => W1p.value u x - c) p (volume.restrict (ball x₀ t)) +
         K * (ENNReal.ofReal L * eLpNorm G q (volume.restrict (ball x₀ t)) +
           ENNReal.ofReal (Lam * L) * eLpNorm (W1p.gradient u) q (volume.restrict (ball x₀ t))) := by
-  set U : Opens (EuclideanSpace ℝ (Fin (n + 1))) := ⟨ball x₀ t, isOpen_ball⟩
-  have hUΩ : U ≤ Ω := hball
-  have hU : MeasurableSet (U : Set (EuclideanSpace ℝ (Fin (n + 1)))) := measurableSet_ball
-  have : IsFiniteMeasure (volume.restrict (U : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
+  have hU : MeasurableSet (ball x₀ t) := measurableSet_ball
+  have : IsFiniteMeasure (volume.restrict (ball x₀ t)) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
   have hgζ := ContDiff.continuous_gradient hζ (by simp)
-  obtain ⟨w, hw⟩ := exists_extendByZero_cutoff hUΩ u hζ hζc hts c
-  have heq := energyFormH1_extendByZero_cutoff_eq ha hbd hUΩ (hG.mono_exponent hp2) hu hζ hζc
+  have hG1 : Integrable G (volume.restrict (ball x₀ t)) := hG.integrable Fact.out
+  obtain ⟨w, -, hw⟩ := W1p.exists_top_value_gradient_ae_eq_indicator_mul_sub_const
+    (by simp) u hball hζ hζc hts c
+  have heq := energyFormH1_extendByZero_cutoff_eq ha hbd hU hball hG1 (fun φ _ => hu φ) hζ hζc
     hts c hw
-  have hmean := setIntegral_cutoff_forcing_eq_zero ha hbd hUΩ (hG.mono_exponent hp2) hu hζ hζc
-    hts
+  have hmean := setIntegral_cutoff_forcing_eq_zero ha hbd hball hG1 (fun φ _ => hu φ) hζ hζc hts
   set G₁ := (ball x₀ t).indicator fun y =>
     ζ y • G y + (W1p.value u y - c) • toEuclideanCLM (𝕜 := ℝ) (a y) (∇ ζ y)
   set h := (ball x₀ t).indicator fun y =>
@@ -404,7 +404,7 @@ theorem exists_wholeSpace_cutoff
   · exact (heq φ).trans (setIntegral_inner_add_mul_eq measurableSet_ball hG₁ hh hH φ (hHφ φ))
   · calc eLpNorm (G₁ + H) p volume ≤ eLpNorm G₁ p volume + eLpNorm H p volume :=
           eLpNorm_add_le Fact.out
-      _ ≤ _ := add_le_add hG₁le (hHle.trans (by gcongr; exact hhle))
+      _ ≤ _ := add_le_add hG₁le (hHle.trans (by gcongr))
 
 /-- The cutoff factors of the divergence term in the step between concentric balls: with
 `L = c / (t - s)` the gradient bound of a cutoff, `τ = t / (t - s)` and `ε ε' = 1`, a bound
@@ -596,7 +596,7 @@ private theorem exists_eLpNorm_gradient_ball_le_step {p q : ℝ≥0∞} [Fact (1
   have hv' := hv.mono_measure hle
   have hg' := hg.mono_measure hle
   have hG' := hG.mono_measure hle
-  obtain ⟨w, F, hw, hF, hweq, hFle⟩ := exists_wholeSpace_cutoff ha hbd hp.le hqp
+  obtain ⟨w, F, hw, hF, hweq, hFle⟩ := exists_wholeSpace_cutoff ha hbd hqp
     (hD (x₀ := x₀) ht) hballt u hu
     hv' hg' hG' hζ hζc htsb hζabs hgrad (⨍ y in ball x₀ t, W1p.value u y)
   -- The whole-space estimate applies to `w`, and `∇w = ∇u` on `B_s`.
