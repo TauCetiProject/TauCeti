@@ -406,15 +406,11 @@ theorem exists_weightModelChart (hμ : σ.IsMomentMap (InfinitesimalAction.funda
   have hgen (y : M) (hy : y ∈ chart.source) (ξ : GroupLieAlgebra I G) :=
     mfderiv_fundamentalVectorField_eq_weightGenerator (chart.mdifferentiableAt (by simp) hy) hα
       (fun g ↦ (hequiv g y hy).2) ξ
-  refine ⟨n, χ, α, chart, r, hα, fun k ξ hξ ↦ ?_, hpchart, hchartp, hr, htarget, hequiv, hform,
+  refine ⟨n, χ, α, chart, r, hα,
+    fun k ξ ↦ (χ k).exists_apply_eq_intCast_of_mulInvariantExp_two_pi_smul_eq_one (hα k),
+    hpchart, hchartp, hr, htarget, hequiv, hform,
     fun y hy ξ ↦ (hgen y hy ξ).trans (weightInfinitesimalAction_apply α (chart y) ξ).symm,
     fun x hx ξ ↦ ?_⟩
-  · -- Integrality: `e^{2π i αₖ(ξ)} = χₖ (exp (2π ξ)) = 1`, so `2π αₖ(ξ) ∈ 2π ℤ`.
-    obtain ⟨m, hm⟩ := Circle.exp_eq_one.1 (by rw [← hα k, hξ, map_one])
-    -- `α k` is linear on the model space `E`, to which `GroupLieAlgebra I G` unfolds.
-    have h2π : α k ((2 * π) • ξ) = 2 * π * α k ξ := (α k).map_smul (2 * π) ξ
-    rw [h2π, mul_comm] at hm
-    exact ⟨m, mul_right_cancel₀ (by positivity) hm⟩
   -- As the chart sends `ξ_M` to the model generator, `μ^ξ` minus the model component
   -- `-½ Σₖ αₖ(ξ) (qₖ² + pₖ²)` has zero differential on the source.
   set F : M → ℝ := (fun y ↦ μ y ξ) - fun y ↦ weightMomentMap α (chart y) ξ
