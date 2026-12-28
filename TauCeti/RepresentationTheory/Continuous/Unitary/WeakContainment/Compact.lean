@@ -14,24 +14,28 @@ import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.Basic
 # Weak containment for compact groups
 
 For a compact group weak containment detects containment. If a strongly continuous representation
-`σ` on a nonzero space is weakly contained in a strongly continuous unitary representation `τ` on a
-Hilbert space, then there is a nonzero bounded intertwining map from `σ` to `τ`. Hence a
-topologically irreducible unitary representation is weakly contained in `τ` exactly when it has a
-nonzero intertwining map to `τ`, and over `ℂ` exactly when it is unitarily equivalent to a closed
-subrepresentation of `τ`.
+`σ` on a nonzero space is weakly contained in a family of strongly continuous unitary
+representations on Hilbert spaces, then there is a nonzero bounded intertwining map from `σ` to a
+member of the family. Hence a topologically irreducible unitary representation is weakly contained
+in the family exactly when it has a nonzero intertwining map to a member, and over `ℂ` exactly when
+it is unitarily equivalent to a closed subrepresentation of a member. Weak containment in a single
+representation `τ` is the case of a family with one member.
 
 Compactness is needed: the trivial representation of `ℤ` is weakly contained in the regular
 representation, which has no nonzero invariant vector.
 
 ## Main declarations
 
-* `ContRepresentation.WeaklyContainedIn.exists_ne_zero`: weak containment of a nonzero
+* `ContRepresentation.WeaklyContainedInFamily.exists_ne_zero` and
+  `ContRepresentation.WeaklyContainedIn.exists_ne_zero`: weak containment of a nonzero
   representation gives a nonzero intertwining map.
-* `ContRepresentation.IsTopologicallyIrreducible.weaklyContainedIn_iff_exists_ne_zero`: for a
+* `ContRepresentation.IsTopologicallyIrreducible.weaklyContainedInFamily_iff_exists_ne_zero` and
+  `ContRepresentation.IsTopologicallyIrreducible.weaklyContainedIn_iff_exists_ne_zero`: for a
   topologically irreducible unitary representation the converse holds as well.
 * `ContRepresentation.IsTopologicallyIrreducible.weaklyContainedIn_iff_exists_subrepresentation`:
   over `ℂ`, a topologically irreducible unitary representation is weakly contained in `τ` exactly
-  when it is unitarily equivalent to a closed subrepresentation of `τ`.
+  when it is unitarily equivalent to a closed subrepresentation of `τ`. The version for families is
+  `IsTopologicallyIrreducible.weaklyContainedInFamily_iff_exists_subrepresentation`.
 
 ## References
 
@@ -45,42 +49,48 @@ open scoped InnerProductSpace ComplexConjugate
 
 namespace ContRepresentation
 
-variable {𝕜 G V W : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {𝕜 G ι V W : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [CompactSpace G] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [NormedAddCommGroup W]
   [InnerProductSpace 𝕜 W] [CompleteSpace W]
+  {H : ι → Type*} [∀ i, NormedAddCommGroup (H i)] [∀ i, InnerProductSpace 𝕜 (H i)]
+  [∀ i, CompleteSpace (H i)]
   {σ : ContRepresentation 𝕜 G V} {τ : ContRepresentation 𝕜 G W}
+  {π : ∀ i, ContRepresentation 𝕜 G (H i)}
 
-/-- If there are no nonzero intertwining maps from `σ` to the unitary representation `τ`, then the
-coefficients of `σ` are orthogonal to the finite sums of coefficients of `τ`. -/
+/-- If there are no nonzero intertwining maps from `σ` to the members of a family of unitary
+representations, then the coefficients of `σ` are orthogonal to the finite sums of coefficients of
+the family. -/
 private theorem integral_inner_mul_conj_eq_zero [MeasurableSpace G] [BorelSpace G]
-    (hσ : ∀ v, Continuous fun g ↦ σ g v) (hτu : τ.IsUnitary) (hτ : ∀ w, Continuous fun g ↦ τ g w)
-    (h : ∀ T : ContIntertwiningMap σ τ, T = 0) (v : V) {ψ : G → 𝕜}
-    (hψ : ψ ∈ diagonalCoeffSums fun _ : Unit ↦ τ) :
+    (hσ : ∀ v, Continuous fun g ↦ σ g v) (hπu : ∀ i, (π i).IsUnitary)
+    (hπ : ∀ i (w : H i), Continuous fun g ↦ π i g w)
+    (h : ∀ i, ∀ T : ContIntertwiningMap σ (π i), T = 0) (v : V) {ψ : G → 𝕜}
+    (hψ : ψ ∈ diagonalCoeffSums π) :
     ∫ g, ⟪v, σ g v⟫_𝕜 * conj (ψ g) ∂haarProb G = 0 := by
   obtain ⟨n, w, hw⟩ := mem_diagonalCoeffSums_iff.1 hψ
-  obtain rfl : ψ = fun g ↦ ∑ j, ⟪(w j).2, τ g (w j).2⟫_𝕜 := funext hw
-  have hc (u : W) : Continuous fun g ↦ ⟪u, τ g u⟫_𝕜 := continuous_const.inner (hτ u)
-  have hterm (u : W) : ∫ g, ⟪v, σ g v⟫_𝕜 * conj ⟪u, τ g u⟫_𝕜 ∂haarProb G = 0 := by
-    simpa [hτu.inner_map_right] using integral_mul_eq_zero_of_forall_intertwiner_eq_zero σ hσ τ hτ
-      (fun T ↦ by rw [h T, ContIntertwiningMap.toContinuousLinearMap_zero])
-      (innerSL 𝕜 v) (innerSL 𝕜 u) u v
-  have hint (j : Fin n) : Integrable (fun g ↦ ⟪v, σ g v⟫_𝕜 * conj ⟪(w j).2, τ g (w j).2⟫_𝕜)
-      (haarProb G) :=
-    ((continuous_const.inner (hσ v)).mul
-      (RCLike.continuous_conj.comp (hc _))).integrable_of_compactSpace
+  obtain rfl : ψ = fun g ↦ ∑ j, ⟪(w j).2, π (w j).1 g (w j).2⟫_𝕜 := funext hw
+  have hterm (i : ι) (u : H i) : ∫ g, ⟪v, σ g v⟫_𝕜 * conj ⟪u, π i g u⟫_𝕜 ∂haarProb G = 0 := by
+    simpa [(hπu i).inner_map_right] using
+      integral_mul_eq_zero_of_forall_intertwiner_eq_zero σ hσ (π i) (hπ i)
+        (fun T ↦ by rw [h i T, ContIntertwiningMap.toContinuousLinearMap_zero])
+        (innerSL 𝕜 v) (innerSL 𝕜 u) u v
+  have hint (j : Fin n) :
+      Integrable (fun g ↦ ⟪v, σ g v⟫_𝕜 * conj ⟪(w j).2, π (w j).1 g (w j).2⟫_𝕜) (haarProb G) :=
+    ((continuous_const.inner (hσ v)).mul (RCLike.continuous_conj.comp
+      (continuous_const.inner (hπ _ _)))).integrable_of_compactSpace
   simp only [map_sum, Finset.mul_sum]
   rw [integral_finsetSum _ fun j _ ↦ hint j]
-  exact Finset.sum_eq_zero fun j _ ↦ hterm _
+  exact Finset.sum_eq_zero fun j _ ↦ hterm _ _
 
 /-- **Weak containment over a compact group gives intertwining maps.** If a strongly continuous
-representation `σ` of a compact group on a nonzero space is weakly contained in a strongly
-continuous unitary representation `τ` on a Hilbert space, then there is a nonzero bounded
-intertwining map from `σ` to `τ`. -/
-theorem WeaklyContainedIn.exists_ne_zero [Nontrivial V] (h : σ.WeaklyContainedIn τ)
-    (hσ : ∀ v, Continuous fun g ↦ σ g v) (hτu : τ.IsUnitary)
-    (hτ : ∀ w, Continuous fun g ↦ τ g w) : ∃ T : ContIntertwiningMap σ τ, T ≠ 0 := by
+representation `σ` of a compact group on a nonzero space is weakly contained in a family of strongly
+continuous unitary representations on Hilbert spaces, then there is a nonzero bounded intertwining
+map from `σ` to a member of the family. -/
+theorem WeaklyContainedInFamily.exists_ne_zero [Nontrivial V] (h : σ.WeaklyContainedInFamily π)
+    (hσ : ∀ v, Continuous fun g ↦ σ g v) (hπu : ∀ i, (π i).IsUnitary)
+    (hπ : ∀ i (w : H i), Continuous fun g ↦ π i g w) :
+    ∃ i, ∃ T : ContIntertwiningMap σ (π i), T ≠ 0 := by
   -- if every intertwining map vanishes, a nonzero coefficient of `σ` is orthogonal in `L²` to the
-  -- sums of coefficients of `τ` that approximate it uniformly
+  -- sums of coefficients of the family that approximate it uniformly
   by_contra! hT
   let : MeasurableSpace G := borel G
   have : BorelSpace G := ⟨rfl⟩
@@ -94,12 +104,12 @@ theorem WeaklyContainedIn.exists_ne_zero [Nontrivial V] (h : σ.WeaklyContainedI
       (x := 1) (by simp [hφ_def, hv])
   obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hφ.continuousOn
   have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 1 (Set.mem_univ 1))
-  -- approximate `φ` uniformly by a sum `ψ` of coefficients of `τ`, which is orthogonal to `φ`
+  -- approximate `φ` uniformly by a sum `ψ` of coefficients of the family; it is orthogonal to `φ`
   set I := ∫ g, ‖φ g‖ ^ 2 ∂haarProb G
-  obtain ⟨ψ, hψ, hφψ⟩ := weaklyContainedInFamily_def.1 (weaklyContainedIn_iff_family.1 h) v
-    Set.univ isCompact_univ (I / (C + 1)) (by positivity)
-  have hψc : Continuous ψ := continuous_of_mem_diagonalCoeffSums (fun _ ↦ hτ) hψ
-  have hψ0 := integral_inner_mul_conj_eq_zero hσ hτu hτ hT v hψ
+  obtain ⟨ψ, hψ, hφψ⟩ := weaklyContainedInFamily_def.1 h v Set.univ isCompact_univ (I / (C + 1))
+    (by positivity)
+  have hψc : Continuous ψ := continuous_of_mem_diagonalCoeffSums hπ hψ
+  have hψ0 := integral_inner_mul_conj_eq_zero hσ hπu hπ hT v hψ
   have hφφ : Integrable (fun g ↦ φ g * conj (φ g)) (haarProb G) :=
     (hφ.mul (RCLike.continuous_conj.comp hφ)).integrable_of_compactSpace
   have hφψ' : Integrable (fun g ↦ φ g * conj (ψ g)) (haarProb G) :=
@@ -119,6 +129,28 @@ theorem WeaklyContainedIn.exists_ne_zero [Nontrivial V] (h : σ.WeaklyContainedI
   rw [mul_div_assoc', le_div_iff₀ (by positivity)] at hle
   linarith
 
+/-- **Weak containment over a compact group gives intertwining maps**, for a single representation:
+if a strongly continuous representation `σ` of a compact group on a nonzero space is weakly
+contained in a strongly continuous unitary representation `τ` on a Hilbert space, then there is a
+nonzero bounded intertwining map from `σ` to `τ`. -/
+theorem WeaklyContainedIn.exists_ne_zero [Nontrivial V] (h : σ.WeaklyContainedIn τ)
+    (hσ : ∀ v, Continuous fun g ↦ σ g v) (hτu : τ.IsUnitary)
+    (hτ : ∀ w, Continuous fun g ↦ τ g w) : ∃ T : ContIntertwiningMap σ τ, T ≠ 0 :=
+  let ⟨_, hT⟩ := (weaklyContainedIn_iff_family.1 h).exists_ne_zero hσ (fun _ ↦ hτu) fun _ ↦ hτ
+  hT
+
+/-- **Weak containment of an irreducible representation of a compact group in a family.** A
+topologically irreducible unitary representation of a compact group is weakly contained in a family
+of strongly continuous unitary representations, all on Hilbert spaces, exactly when it has a nonzero
+bounded intertwining map to a member of the family. -/
+theorem IsTopologicallyIrreducible.weaklyContainedInFamily_iff_exists_ne_zero [CompleteSpace V]
+    (hirr : σ.IsTopologicallyIrreducible) (hσu : σ.IsUnitary) (hπu : ∀ i, (π i).IsUnitary)
+    (hπ : ∀ i (w : H i), Continuous fun g ↦ π i g w) :
+    σ.WeaklyContainedInFamily π ↔ ∃ i, ∃ T : ContIntertwiningMap σ (π i), T ≠ 0 :=
+  have := hirr.nontrivial
+  ⟨fun h ↦ h.exists_ne_zero (h.continuous_apply hσu hπ) hπu hπ,
+    fun ⟨i, _, hT⟩ ↦ (hirr.weaklyContainedIn_of_ne_zero hσu (hπu i) hT).weaklyContainedInFamily⟩
+
 /-- **Weak containment of an irreducible representation of a compact group.** A topologically
 irreducible unitary representation of a compact group is weakly contained in a strongly continuous
 unitary representation `τ`, both on Hilbert spaces, exactly when it has a nonzero bounded
@@ -126,11 +158,29 @@ intertwining map to `τ`. -/
 theorem IsTopologicallyIrreducible.weaklyContainedIn_iff_exists_ne_zero [CompleteSpace V]
     (hirr : σ.IsTopologicallyIrreducible) (hσu : σ.IsUnitary) (hτu : τ.IsUnitary)
     (hτ : ∀ w, Continuous fun g ↦ τ g w) :
-    σ.WeaklyContainedIn τ ↔ ∃ T : ContIntertwiningMap σ τ, T ≠ 0 :=
-  have := hirr.nontrivial
-  ⟨fun h ↦ h.exists_ne_zero
-      (h.continuous_apply hσu hτ) hτu hτ,
-    fun ⟨_, hT⟩ ↦ hirr.weaklyContainedIn_of_ne_zero hσu hτu hT⟩
+    σ.WeaklyContainedIn τ ↔ ∃ T : ContIntertwiningMap σ τ, T ≠ 0 := by
+  rw [weaklyContainedIn_iff_family,
+    hirr.weaklyContainedInFamily_iff_exists_ne_zero hσu (fun _ ↦ hτu) fun _ ↦ hτ, exists_const]
+
+/-- **Weak containment in a family is containment in a member for irreducible representations of a
+compact group.** A topologically irreducible unitary representation of a compact group on a complex
+Hilbert space is weakly contained in a family of strongly continuous unitary representations on
+Hilbert spaces exactly when it is unitarily equivalent to the restriction of a member of the family
+to a closed invariant subspace. -/
+theorem IsTopologicallyIrreducible.weaklyContainedInFamily_iff_exists_subrepresentation
+    {V : Type*} {H : ι → Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
+    [∀ i, NormedAddCommGroup (H i)] [∀ i, InnerProductSpace ℂ (H i)] [∀ i, CompleteSpace (H i)]
+    {σ : ContRepresentation ℂ G V} {π : ∀ i, ContRepresentation ℂ G (H i)}
+    (hirr : σ.IsTopologicallyIrreducible) (hσu : σ.IsUnitary) (hπu : ∀ i, (π i).IsUnitary)
+    (hπ : ∀ i (w : H i), Continuous fun g ↦ π i g w) :
+    σ.WeaklyContainedInFamily π ↔
+      ∃ i, ∃ (S : Submodule ℂ (H i)) (hS : ∀ g, ∀ w ∈ S, π i g w ∈ S),
+        IsClosed (S : Set (H i)) ∧ σ.UnitarilyEquivalent (subrepresentation (π i) S hS) := by
+  refine ⟨fun h ↦ ?_, fun ⟨i, S, hS, _, h⟩ ↦
+    h.weaklyContainedIn.trans_family
+      (subrepresentation_weaklyContainedIn (π i) S hS).weaklyContainedInFamily⟩
+  obtain ⟨i, T, hT⟩ := (hirr.weaklyContainedInFamily_iff_exists_ne_zero hσu hπu hπ).1 h
+  exact ⟨i, hirr.exists_unitarilyEquivalent_subrepresentation hσu (hπu i) hT⟩
 
 /-- **Weak containment is containment for irreducible representations of a compact group.** A
 topologically irreducible unitary representation of a compact group on a complex Hilbert space is
@@ -143,9 +193,8 @@ theorem IsTopologicallyIrreducible.weaklyContainedIn_iff_exists_subrepresentatio
     (hτu : τ.IsUnitary) (hτ : ∀ w, Continuous fun g ↦ τ g w) :
     σ.WeaklyContainedIn τ ↔ ∃ (S : Submodule ℂ W) (hS : ∀ g, ∀ w ∈ S, τ g w ∈ S),
       IsClosed (S : Set W) ∧ σ.UnitarilyEquivalent (subrepresentation τ S hS) := by
-  refine ⟨fun h ↦ ?_, fun ⟨S, hS, _, h⟩ ↦
-    h.weaklyContainedIn.trans (subrepresentation_weaklyContainedIn τ S hS)⟩
-  obtain ⟨T, hT⟩ := (hirr.weaklyContainedIn_iff_exists_ne_zero hσu hτu hτ).1 h
-  exact hirr.exists_unitarilyEquivalent_subrepresentation hσu hτu hT
+  rw [weaklyContainedIn_iff_family,
+    hirr.weaklyContainedInFamily_iff_exists_subrepresentation hσu (fun _ ↦ hτu) fun _ ↦ hτ,
+    exists_const]
 
 end ContRepresentation
