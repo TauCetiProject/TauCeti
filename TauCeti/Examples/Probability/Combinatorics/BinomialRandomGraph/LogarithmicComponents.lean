@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.LogarithmicComponents
+import TauCeti.Probability.Combinatorics.BinomialRandomGraph.EdgeProb
 
 /-!
 # Regression example: logarithmic components of `G(n, c / n)` are expected
@@ -24,14 +25,8 @@ namespace TauCeti.Examples.BinomialRandomGraph
 
 example {a c : ℝ} (hc : 0 < c) (ha : a * (c - 1 - log c) < 1) :
     Tendsto (fun n : ℕ ↦ ∫ G, (#{v | a * log n ≤ G.componentSize v} : ℝ)
-      ∂G(Fin n, Set.projIcc 0 1 zero_le_one (c / n))) atTop atTop := by
-  have hmean : Tendsto (fun n : ℕ ↦ n * (Set.projIcc (0 : ℝ) 1 zero_le_one (c / n) : ℝ)) atTop
-      (𝓝 c) := by
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ge_atTop ⌈c⌉₊, eventually_gt_atTop 0] with n hn hn0
-    have hn0' : (0 : ℝ) < n := by exact_mod_cast hn0
-    rw [Set.projIcc_of_mem _ ⟨by positivity, (div_le_one hn0').2 (Nat.ceil_le.1 hn)⟩]
-    field_simp
+      ∂G(Fin n, TauCeti.RandomGraph.edgeProb c n)) atTop atTop := by
+  have hmean := TauCeti.RandomGraph.tendsto_natCast_mul_edgeProb hc.le
   -- Choose `a' > max a 0` and `b < 1` with `a' (c - 1 - log c) < b`.
   have : 0 ≤ c - 1 - log c := sub_nonneg.2 (log_le_sub_one_of_pos hc)
   obtain ⟨a', ha', haa'⟩ : ∃ a', a' * (c - 1 - log c) < 1 ∧ max a 0 < a' :=
