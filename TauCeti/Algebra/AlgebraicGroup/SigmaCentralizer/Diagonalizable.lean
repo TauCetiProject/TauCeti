@@ -14,8 +14,8 @@ public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Commute
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Faithful
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Semilinear
 import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 import TauCeti.Algebra.Group.FreeAbelianCharacter
 
 /-!
@@ -36,13 +36,13 @@ a block diagonal matrix `b` and to the torus of block scalar matrices.
 
 ## Main declarations
 
-* `TauCeti.CommHopfAlgCat.surjective_monoidAlgebraBaseChange_comp_toBaseChangeTwistedCentralizer`:
+* `TauCeti.CommHopfAlgCat.monoidAlgebraBaseChange_comp_toBaseChangeTwistedCentralizer_surjective`:
   the composite `D(X)_L → (J_b)_L → G_L` is a closed immersion.
 * `TauCeti.CommHopfAlgCat.semilinearEndOfPoint_mem_weightSpace_monoidAlgebraBaseChange`: its weight
   spaces are stable under `b σ`.
 * `TauCeti.CommHopfAlgCat.finrank_additive_le_ncard_weightSpace_monoidAlgebraBaseChange`: the rank
   of `D(X)` is at most the number of these weight spaces that are nonzero, if `V` is faithful.
-* `TauCeti.GeneralLinear.surjective_twistedCentralizerHomOfCommute_of_blockDiagonal`: for a block
+* `TauCeti.GeneralLinear.twistedCentralizerHomOfCommute_surjective_of_blockDiagonal`: for a block
   diagonal matrix `b`, the torus of block scalar matrices is a closed subgroup of `J_b`.
 
 ## References
@@ -61,33 +61,6 @@ universe u
 
 attribute [local instance] TauCeti.Comodule.baseChange
 
-namespace TauCeti.DiagonalizableGroup
-
-/-- Let `ν : D(X) → G` be a morphism over `L`, given by a point `g` of `G` over `L[X]`, and let
-`b ∈ G(L)` with `g b = b σ(g)`. Then the weight spaces of `D(X)` in `L ⊗[E] V` are stable under the
-`σ`-semilinear map `b σ`. -/
-theorem semilinearEndOfPoint_mem_weightSpace {E L H X V : Type*} [CommSemiring E] [CommSemiring L]
-    [Algebra E L] [Semiring H] [Bialgebra E H] [CommMonoid X] [AddCommMonoid V] [Module E V]
-    [Comodule E H V] {σ : L →ₐ[E] L} {b : WithConv (H →ₐ[E] L)}
-    {ν : L ⊗[E] H →ₐc[L] MonoidAlgebra L X} {g : WithConv (H →ₐ[E] MonoidAlgebra L X)}
-    (hg : AlgHom.liftEquiv E L H _ g.ofConv = ν.toAlgHom)
-    (hgb : g * AlgHom.mapValue (IsScalarTower.toAlgHom E L (MonoidAlgebra L X)) b =
-      AlgHom.mapValue (IsScalarTower.toAlgHom E L (MonoidAlgebra L X)) b *
-        AlgHom.mapValue (MonoidAlgebra.mapAlgHom X σ) g) {x : X} {v : L ⊗[E] V}
-    (hv : v ∈ weightSpace (L ⊗[E] V) ν.toCoalgHom x) :
-    Comodule.semilinearEndOfPoint V σ b v ∈ weightSpace (L ⊗[E] V) ν.toCoalgHom x := by
-  have hσ : (MonoidAlgebra.mapAlgHom X σ).comp (IsScalarTower.toAlgHom E L (MonoidAlgebra L X)) =
-      (IsScalarTower.toAlgHom E L (MonoidAlgebra L X)).comp σ := by
-    ext a
-    simp
-  rw [mem_weightSpace_iff_endOfPoint, ← hg,
-    Comodule.endOfPoint_liftEquiv_one_tmul_eq_tmul_iff] at hv ⊢
-  rw [Comodule.rTensor_semilinearEndOfPoint _ hσ, ← Comodule.semilinearEndOfPoint_convMul, hgb,
-    Comodule.semilinearEndOfPoint_convMul_mapValue, hv, map_smulₛₗ]
-  simp
-
-end TauCeti.DiagonalizableGroup
-
 namespace TauCeti.CommHopfAlgCat
 
 variable {K H L : Type u} [Field K] [CommRing H] [HopfAlgebra K H] [Field L] [Algebra K L]
@@ -95,7 +68,7 @@ variable {K H L : Type u} [Field K] [CommRing H] [HopfAlgebra K H] [Field L] [Al
 
 /-- Over `L`, a closed diagonalizable subgroup `D(X)` of `J_b` is a closed subgroup of `G`: the
 composite `D(X)_L → (J_b)_L → G_L` is a closed immersion. -/
-theorem surjective_monoidAlgebraBaseChange_comp_toBaseChangeTwistedCentralizer {X : Type*}
+theorem monoidAlgebraBaseChange_comp_toBaseChangeTwistedCentralizer_surjective {X : Type*}
     [CommGroup X] {φ : twistedCentralizer hσ b →ₐc[K] MonoidAlgebra K X}
     (hφ : Function.Surjective φ) :
     Function.Surjective
@@ -118,7 +91,7 @@ theorem semilinearEndOfPoint_mem_weightSpace_monoidAlgebraBaseChange {X : Type*}
   obtain ⟨θ, hθ⟩ : ∃ θ : MonoidAlgebra K X ⊗[K] L →ₐ[K] MonoidAlgebra L X,
       ∀ z, θ z = MonoidAlgebra.scalarTensorEquiv K L (Algebra.TensorProduct.comm K _ L z) :=
     ⟨((MonoidAlgebra.scalarTensorEquiv K L (M := X)).toAlgHom.restrictScalars K).comp
-      (Algebra.TensorProduct.comm K _ L).toAlgHom, fun _ ↦ rfl⟩
+      (Algebra.TensorProduct.comm K _ L).toAlgHom, fun _ ↦ by simp⟩
   have hg := AlgHom.mapValue_map_mem_twistedCentralizerBaseChange σ (ψ := .id K L) (σ' := σ)
     ((AlgHom.id_comp σ).trans (AlgHom.comp_id σ).symm)
     (φ : twistedCentralizer hσ b →ₐ[K] MonoidAlgebra K X) (twistedCentralizerPoint_mem hσ b)
@@ -162,7 +135,7 @@ theorem finrank_additive_le_ncard_weightSpace_monoidAlgebraBaseChange {V : Type 
       ((φ.monoidAlgebraBaseChange L).comp (toBaseChangeTwistedCentralizer hσ b).hom).toCoalgHom
         x ≠ ⊥}.ncard :=
   (Comodule.IsFaithful.baseChange (K := L) hV).finrank_additive_le_ncard
-    (surjective_monoidAlgebraBaseChange_comp_toBaseChangeTwistedCentralizer hσ hφ)
+    (monoidAlgebraBaseChange_comp_toBaseChangeTwistedCentralizer_surjective hσ hφ)
 
 end TauCeti.CommHopfAlgCat
 
@@ -176,7 +149,7 @@ variable {K L : Type u} [Field K] [Field L] [Algebra K L] {n : ℕ}
 `κ`. The block scalar matrices form a split torus `𝔾ₘ^κ → GL_n`: this is the diagonal representation
 in which the `i`-th basis vector has as its weight the `p i`-th standard character. The induced
 homomorphism `𝔾ₘ^κ → J_b` is a closed immersion. -/
-theorem surjective_twistedCentralizerHomOfCommute_of_blockDiagonal {σ : L →ₐ[K] L}
+theorem twistedCentralizerHomOfCommute_surjective_of_blockDiagonal {σ : L →ₐ[K] L}
     (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap K L)) {κ : Type} {p : Fin n → κ}
     (hp : Function.Surjective p)
     (hb : ∀ i j, p i ≠ p j → (pointToGeneralLinear n b : Matrix (Fin n) (Fin n) L) i j = 0) :

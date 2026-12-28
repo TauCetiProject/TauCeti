@@ -277,7 +277,7 @@ theorem HasBlockSlopes.of_isInternal {J : Type*} [Fintype J] [DecidableEq J] {W 
     exact Finset.sum_congr rfl fun j _ ↦ h1 j (x j)
   refine hΨ.of_linearEquiv e fun x ↦ ?_
   rw [he, he, map_sum]
-  rfl
+  exact Finset.sum_congr rfl fun j _ ↦ (LinearMap.coe_restrict_apply (hΦ j) (x j)).symm
 
 /-- **The block diagonal form.** If `Φ` has the multiset `S` of block slopes, then in a suitable
 basis indexed by `Fin n` the matrix of `Φ` is block diagonal, for a partition of `Fin n` into

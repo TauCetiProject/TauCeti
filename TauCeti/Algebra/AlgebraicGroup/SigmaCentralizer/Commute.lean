@@ -23,7 +23,8 @@ closed immersion `(J_b)_L → G_L`. If `T → G` is a closed immersion, then so 
 In the namespace `TauCeti.CommHopfAlgCat`:
 
 * `twistedCentralizerHomOfCommute`: the homomorphism `T → J_b`, on coordinate rings.
-* `coe_twistedCentralizerPointsMulEquiv_mapDomain_homOfCommute`: its description on points.
+* `coe_twistedCentralizerPointsMulEquiv_mapDomain_twistedCentralizerHomOfCommute`: its description
+  on points.
 * `baseChange_twistedCentralizerHomOfCommute`: the factorization of `T_L → G_L` through `(J_b)_L`.
 * `twistedCentralizerHomOfCommute_surjective`: closed subgroups of `G` that commute with `b` are
   closed subgroups of `J_b`.
@@ -76,7 +77,8 @@ private noncomputable def pointsHomOfCommute (A : Type u) [CommRing A] [Algebra 
 private theorem coe_pointsHomOfCommute {A : Type u} [CommRing A] [Algebra K A]
     (x : WithConv (T →ₐ[K] A)) :
     (pointsHomOfCommute σ f hf A x : WithConv (H →ₐ[K] A ⊗[K] L)) =
-      AlgHom.mapValue Algebra.TensorProduct.includeLeft (BialgHom.mapDomain f x) := rfl
+      AlgHom.mapValue Algebra.TensorProduct.includeLeft (BialgHom.mapDomain f x) := by
+  simp only [pointsHomOfCommute, MonoidHom.codRestrict_apply, MonoidHom.comp_apply]
 
 private theorem coe_pointsHomOfCommute_mapValue {A B : Type u} [CommRing A] [Algebra K A]
     [CommRing B] [Algebra K B] (φ : A →ₐ[K] B) (x : WithConv (T →ₐ[K] A)) :
@@ -94,15 +96,15 @@ private noncomputable def pointsMapOfCommute :
 
 /-- **Homomorphisms to the `σ`-centralizer.** Let `f` be the coordinate map of a homomorphism
 `T → G` of affine groups over `K` whose image commutes with `b ∈ G(L)`. This is the coordinate map
-of the induced homomorphism `T → J_b` over `K`. There is no homomorphism `J_b → G` over `K` in
-general: `T → G` factors through `J_b` after base change to `L`
+of the induced homomorphism `T → J_b` over `K`. The canonical closed immersion `(J_b)_L → G_L` need
+not descend to `K`, so the factorization of `T → G` through `J_b` is stated after base change to `L`
 (`baseChange_twistedCentralizerHomOfCommute`). -/
 noncomputable def twistedCentralizerHomOfCommute : twistedCentralizer hσ b →ₐc[K] T :=
   (homOfPointsMap (H := _root_.CommHopfAlgCat.of K T)
     (pointsMapOfCommute f hf ≫ (twistedCentralizerPointsIso hσ b).inv)).hom
 
-private theorem twistedCentralizerPointsMulEquiv_mapDomain_homOfCommute {A : Type u} [CommRing A]
-    [Algebra K A] (x : WithConv (T →ₐ[K] A)) :
+private theorem twistedCentralizerPointsMulEquiv_mapDomain_twistedCentralizerHomOfCommute
+    {A : Type u} [CommRing A] [Algebra K A] (x : WithConv (T →ₐ[K] A)) :
     twistedCentralizerPointsMulEquiv hσ b A (BialgHom.mapDomain
       (twistedCentralizerHomOfCommute hσ f hf) x) = pointsHomOfCommute σ f hf A x :=
   (twistedCentralizerPointsIso_hom_app_apply hσ b (.of K A) _).symm.trans
@@ -111,19 +113,21 @@ private theorem twistedCentralizerPointsMulEquiv_mapDomain_homOfCommute {A : Typ
 
 /-- On points, `twistedCentralizerHomOfCommute` sends `x ∈ T(A)` to the image of `f(x) ∈ G(A)` in
 `G(A ⊗[K] L)`. -/
-theorem coe_twistedCentralizerPointsMulEquiv_mapDomain_homOfCommute {A : Type u} [CommRing A]
-    [Algebra K A] (x : WithConv (T →ₐ[K] A)) :
+theorem coe_twistedCentralizerPointsMulEquiv_mapDomain_twistedCentralizerHomOfCommute
+    {A : Type u} [CommRing A] [Algebra K A] (x : WithConv (T →ₐ[K] A)) :
     (twistedCentralizerPointsMulEquiv hσ b A (BialgHom.mapDomain
       (twistedCentralizerHomOfCommute hσ f hf) x) : WithConv (H →ₐ[K] A ⊗[K] L)) =
     AlgHom.mapValue (Algebra.TensorProduct.includeLeft : A →ₐ[K] A ⊗[K] L)
       (BialgHom.mapDomain f x) := by
-  rw [twistedCentralizerPointsMulEquiv_mapDomain_homOfCommute, coe_pointsHomOfCommute]
+  rw [twistedCentralizerPointsMulEquiv_mapDomain_twistedCentralizerHomOfCommute,
+    coe_pointsHomOfCommute]
 
 private theorem map_twistedCentralizerHomOfCommute_point (h : H) :
     Algebra.TensorProduct.map
         (twistedCentralizerHomOfCommute hσ f hf : twistedCentralizer hσ b →ₐ[K] T) (.id K L)
       ((twistedCentralizerPoint hσ b).ofConv h) = f h ⊗ₜ 1 := by
-  have h1 := coe_twistedCentralizerPointsMulEquiv_mapDomain_homOfCommute hσ f hf (toConv (.id K T))
+  have h1 := coe_twistedCentralizerPointsMulEquiv_mapDomain_twistedCentralizerHomOfCommute hσ f hf
+    (toConv (.id K T))
   rw [coe_twistedCentralizerPointsMulEquiv] at h1
   simpa using DFunLike.congr_fun (congrArg ofConv h1) h
 

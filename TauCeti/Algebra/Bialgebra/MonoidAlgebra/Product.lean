@@ -30,9 +30,9 @@ This is generic monoid-algebra API used by the diagonalizable-group product calc
 
 ## Main results
 
-* `MonoidAlgebra.mapDomainBialgHom_coprod_prodTensorBialgEquiv_symm`: under this isomorphism, the
-  morphism induced by `φ.coprod ψ : G × H → P` is the product of the morphisms induced by `φ` and
-  `ψ`.
+* `TauCeti.MonoidAlgebra.mapDomainBialgHom_coprod_prodTensorBialgEquiv_symm_tmul`: under this
+  isomorphism, the morphism induced by `φ.coprod ψ : G × H → P` is the product of the morphisms
+  induced by `φ` and `ψ`.
 
 ## References
 
@@ -79,23 +79,18 @@ theorem prodTensorBialgEquiv_symm_single_tmul_single (g : G) (h : H) (r s : R) :
     (prodTensorBialgEquiv R).symm (single g r ⊗ₜ[R] single h s) = single (g, h) (r * s) :=
   tensorEquiv_single_tmul_single g r h s
 
+/-- Under `R[G × H] ≃ R[G] ⊗ R[H]`, the morphism `R[G × H] → R[P]` induced by `φ : G → P` and
+`ψ : H → P` is the product of the morphisms induced by `φ` and `ψ`. -/
+theorem mapDomainBialgHom_coprod_prodTensorBialgEquiv_symm_tmul {P : Type*} [CommMonoid P]
+    (φ : G →* P) (ψ : H →* P) (u : MonoidAlgebra R G) (v : MonoidAlgebra R H) :
+    mapDomainBialgHom R (φ.coprod ψ) ((prodTensorBialgEquiv R).symm (u ⊗ₜ v)) =
+      mapDomainBialgHom R φ u * mapDomainBialgHom R ψ v := by
+  -- By definition, `prodTensorBialgEquiv` is the inverse of `tensorEquiv`.
+  have h : (prodTensorBialgEquiv R).symm (u ⊗ₜ[R] v) = tensorEquiv R (u ⊗ₜ v) := rfl
+  rw [h, tensorEquiv_tmul, map_mul]
+  simp only [mapDomainRingHom_apply, ← coe_mapDomainBialgHom, mapDomainBialgHom_mapDomainBialgHom,
+    MonoidHom.coprod_comp_inl, MonoidHom.coprod_comp_inr]
+
 end MonoidAlgebra
 
 end TauCeti
-
-/-- Under `R[G × H] ≃ R[G] ⊗ R[H]`, the morphism `R[G × H] → R[P]` induced by `φ : G → P` and
-`ψ : H → P` is the product of the morphisms induced by `φ` and `ψ`. -/
-theorem MonoidAlgebra.mapDomainBialgHom_coprod_prodTensorBialgEquiv_symm (R : Type*)
-    [CommSemiring R] {G H P : Type*} [Monoid G] [Monoid H] [CommMonoid P] (φ : G →* P)
-    (ψ : H →* P) (u : MonoidAlgebra R G) (v : MonoidAlgebra R H) :
-    mapDomainBialgHom R (φ.coprod ψ)
-        ((TauCeti.MonoidAlgebra.prodTensorBialgEquiv R).symm (u ⊗ₜ v)) =
-      mapDomainBialgHom R φ u * mapDomainBialgHom R ψ v := by
-  -- By definition, `prodTensorBialgEquiv` is the inverse of `tensorEquiv`.
-  have h : (TauCeti.MonoidAlgebra.prodTensorBialgEquiv R).symm (u ⊗ₜ[R] v) =
-      tensorEquiv R (u ⊗ₜ v) := rfl
-  rw [h, tensorEquiv_tmul, map_mul, ← TauCeti.MonoidAlgebra.mapDomainBialgHom_toRingHom,
-    ← TauCeti.MonoidAlgebra.mapDomainBialgHom_toRingHom, RingHom.coe_coe, RingHom.coe_coe,
-    BialgHom.coe_toAlgHom, BialgHom.coe_toAlgHom, ← BialgHom.comp_apply, ← BialgHom.comp_apply,
-    ← mapDomainBialgHom_comp, ← mapDomainBialgHom_comp, MonoidHom.coprod_comp_inl,
-    MonoidHom.coprod_comp_inr]

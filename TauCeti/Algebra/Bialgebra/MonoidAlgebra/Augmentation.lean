@@ -42,34 +42,38 @@ theorem mapDomainBialgHom_toRingHom (R : Type*) {M N : Type*} [CommSemiring R] [
       MonoidAlgebra.mapDomainRingHom R f :=
   rfl
 
+/-- The bialgebra map of monoid algebras induced by a monoid homomorphism `f` is, as a function,
+`MonoidAlgebra.mapDomain f`. This is not a `simp` lemma, because Mathlib states its `simp` lemmas
+for `MonoidAlgebra.mapDomainBialgHom`. -/
+theorem coe_mapDomainBialgHom (R : Type*) {M N : Type*} [CommSemiring R] [Monoid M] [Monoid N]
+    (f : M →* N) :
+    ⇑(MonoidAlgebra.mapDomainBialgHom R f) = MonoidAlgebra.mapDomain (R := R) f :=
+  funext fun x ↦ MonoidAlgebra.ext <| by
+    rw [MonoidAlgebra.coeff_mapDomainBialgHom_apply, MonoidAlgebra.coeff_mapDomain]
+
 /-- A surjective monoid homomorphism induces a surjective bialgebra map of monoid algebras. -/
 theorem mapDomainBialgHom_surjective_of_surjective (R : Type*) {M N : Type*} [CommSemiring R]
     [Monoid M] [Monoid N] {f : M →* N} (hf : Function.Surjective f) :
     Function.Surjective (MonoidAlgebra.mapDomainBialgHom R f) := by
-  rw [← BialgHom.coe_toAlgHom, ← RingHom.coe_coe, mapDomainBialgHom_toRingHom]
-  exact fun y ↦ (MonoidAlgebra.mapDomain_surjective hf y).imp fun x hx ↦
-    (MonoidAlgebra.mapDomainRingHom_apply R f x).trans hx
+  rw [coe_mapDomainBialgHom]
+  exact MonoidAlgebra.mapDomain_surjective hf
 
-/-- A monoid homomorphism that induces a surjective bialgebra map of monoid algebras is surjective.
+/-- Over a nontrivial semiring, a monoid homomorphism that induces a surjective bialgebra map of
+monoid algebras is surjective.
 This is the converse of `mapDomainBialgHom_surjective_of_surjective`. -/
 theorem surjective_of_mapDomainBialgHom_surjective {R M N : Type*} [CommSemiring R] [Nontrivial R]
     [Monoid M] [Monoid N] {f : M →* N}
     (hf : Function.Surjective (MonoidAlgebra.mapDomainBialgHom R f)) : Function.Surjective f := by
-  rw [← BialgHom.coe_toAlgHom, ← RingHom.coe_coe, mapDomainBialgHom_toRingHom] at hf
-  intro x
-  obtain ⟨p, hp⟩ := hf (MonoidAlgebra.single x 1)
-  rw [MonoidAlgebra.mapDomainRingHom_apply] at hp
-  exact (MonoidAlgebra.mem_range_mapDomain_iff (MonoidAlgebra.single x (1 : R))).1
-    ⟨p, hp⟩ x (by simp)
+  rw [coe_mapDomainBialgHom] at hf
+  exact fun x ↦ (MonoidAlgebra.mem_range_mapDomain_iff (MonoidAlgebra.single x (1 : R))).1
+    (hf _) x (by simp)
 
 /-- An injective monoid homomorphism induces an injective bialgebra map of monoid algebras. -/
 theorem mapDomainBialgHom_injective_of_injective (R : Type*) {M N : Type*} [CommSemiring R]
     [Monoid M] [Monoid N] {f : M →* N} (hf : Function.Injective f) :
     Function.Injective (MonoidAlgebra.mapDomainBialgHom R f) := by
-  rw [← BialgHom.coe_toAlgHom, ← RingHom.coe_coe, mapDomainBialgHom_toRingHom]
-  intro x y h
-  rw [MonoidAlgebra.mapDomainRingHom_apply, MonoidAlgebra.mapDomainRingHom_apply] at h
-  exact MonoidAlgebra.mapDomain_injective hf h
+  rw [coe_mapDomainBialgHom]
+  exact MonoidAlgebra.mapDomain_injective hf
 
 /-- For an injective monoid homomorphism `f`, the restriction of coefficients along `f` is a linear
 left inverse of the bialgebra map induced by `f`. -/
@@ -79,10 +83,7 @@ theorem comapDomainLinearMap_comp_mapDomainBialgHom {R M N : Type*} [CommSemirin
       (MonoidAlgebra.mapDomainBialgHom R f :
         MonoidAlgebra R M →ₐ[R] MonoidAlgebra R N).toLinearMap = .id := by
   refine LinearMap.ext fun x ↦ ?_
-  have h : MonoidAlgebra.mapDomainBialgHom R f x = MonoidAlgebra.mapDomain f x :=
-    MonoidAlgebra.ext <| by
-      rw [MonoidAlgebra.coeff_mapDomainBialgHom_apply, MonoidAlgebra.coeff_mapDomain]
-  rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply, BialgHom.coe_toAlgHom, h,
+  rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply, BialgHom.coe_toAlgHom, coe_mapDomainBialgHom,
     MonoidAlgebra.comapDomainLinearMap_mapDomain, LinearMap.id_apply]
 
 end TauCeti.MonoidAlgebra

@@ -144,7 +144,7 @@ theorem ncard_ne_bot_le_card_of_hasBlockSlopes {π : 𝒪[E]} (hπ : Irreducible
   have hΦ := hS.injective hπ.algebraMap_breve_ne_zero
   have := hW.submodule_iSupIndep.fintypeNeBotOfFiniteDimensional
   have hinj (j) : Function.Injective (Φ.restrict (hstable j)) := fun x y hxy ↦
-    Subtype.ext (hΦ (congrArg Subtype.val hxy))
+    Subtype.ext (hΦ (by simpa only [LinearMap.coe_restrict_apply] using congrArg Subtype.val hxy))
   choose T hT using fun j ↦ (existsUnique_hasBlockSlopes hπ (hinj j)).exists
   rw [(existsUnique_hasBlockSlopes hπ hΦ).unique hS (.of_isInternal
     (DirectSum.isInternal_ne_bot_iff.2 hW) (fun j ↦ hstable j) fun j ↦ hT j), Multiset.card_sum,

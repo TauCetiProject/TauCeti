@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedConj.Product
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Rank
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Rank.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
 public import TauCeti.NumberTheory.LocalField.Unramified.SigmaCentralizer
 import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Central
@@ -45,7 +45,7 @@ In the namespace `TauCeti.MaxUnramifiedCompletion`:
 * `KottwitzSet.defect_mk_of_isCentralPoint`, `KottwitzSet.defect_mk_one`,
   `KottwitzSet.defect_eq_zero_of_isCocomm`: the defect of the class of a central element is `0`, in
   particular that of the class of `1` and that of every class of a commutative group.
-* `KottwitzSet.defect_tensorProduct`: the defect is additive for products of groups.
+* `KottwitzSet.defect_tensorProduct`: the defect is additive for products of groups of finite type.
 
 ## References
 
@@ -118,8 +118,8 @@ theorem defect_eq_zero_of_isCocomm [Coalgebra.IsCocomm E H] (c : KottwitzSet E H
 variable [Algebra.FiniteType E H] {H' : Type u} [CommRing H'] [HopfAlgebra E H']
   [Algebra.FiniteType E H']
 
-/-- **The defect is additive for products.** The defect of a class in `B(G × G')` is the sum of the
-defects of its two components. -/
+/-- **The defect is additive for products.** If `G` and `G'` are of finite type, then the defect of
+a class in `B(G × G')` is the sum of the defects of its two components. -/
 theorem defect_tensorProduct (c : KottwitzSet E (H ⊗[E] H')) :
     defect c = defect (AlgHom.TwistedConjClasses.tensorProductEquiv _ H H' c).1 +
       defect (AlgHom.TwistedConjClasses.tensorProductEquiv _ H H' c).2 := by
@@ -134,8 +134,8 @@ theorem defect_tensorProduct (c : KottwitzSet E (H ⊗[E] H')) :
   push_cast
   ring
 
-/-- The defect of the class in `B(G × G')` with components `c` and `c'` is the sum of the defects of
-`c` and `c'`. -/
+/-- If `G` and `G'` are of finite type, then the defect of the class in `B(G × G')` with components
+`c` and `c'` is the sum of the defects of `c` and `c'`. -/
 @[simp]
 theorem defect_tensorProductEquiv_symm (c : KottwitzSet E H) (c' : KottwitzSet E H') :
     defect ((AlgHom.TwistedConjClasses.tensorProductEquiv _ H H').symm (c, c')) =

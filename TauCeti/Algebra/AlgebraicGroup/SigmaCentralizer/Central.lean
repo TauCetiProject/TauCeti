@@ -22,9 +22,10 @@ that `g` is fixed by `σ`, and this means that `g` comes from `G(A)`. So the aff
 
 * `TauCeti.HopfAlgebra.IsCentralPoint.range_mapValue_includeLeft`: the `σ`-centralizer of a central
   point in `G(A ⊗[K] L)` is the image of `G(A)`.
-* `TauCeti.CommHopfAlgCat.twistedCentralizerIsoOfIsCentralPoint`: the isomorphism `J_b ≅ G`. It is
-  described on points by `coe_twistedCentralizerPointsMulEquiv_mapDomain_isoOfIsCentralPoint_hom`
-  and `mapValue_mapDomain_twistedCentralizerIsoOfIsCentralPoint_inv` in the same namespace.
+* `TauCeti.CommHopfAlgCat.twistedCentralizerIsoOfIsCentralPoint`: the isomorphism `J_b ≅ G`.
+* `coe_twistedCentralizerPointsMulEquiv_mapDomain_twistedCentralizerIsoOfIsCentralPoint_hom` and
+  `mapValue_mapDomain_twistedCentralizerIsoOfIsCentralPoint_inv`, in the same namespace: the
+  description of this isomorphism and of its inverse on points.
 
 ## References
 
@@ -42,15 +43,16 @@ namespace TauCeti
 
 namespace HopfAlgebra.IsCentralPoint
 
-variable {K H L : Type*} [Field K] [Ring H] [HopfAlgebra K H] [Field L] [Algebra K L]
+variable {K H L : Type*} [CommRing K] [Ring H] [HopfAlgebra K H] [CommRing L] [Algebra K L]
   {σ : L →ₐ[K] L}
 
-/-- **The `σ`-centralizer of a central point.** If the field fixed by `σ` is `K` and `b ∈ G(L)` is
-central, then the elements `g` of `G(A ⊗[K] L)` with `g b = b σ(g)` are the images of the elements
-of `G(A)`. -/
+/-- **The `σ`-centralizer of a central point.** Let `K` be a subring of `L` such that every element
+of `L` fixed by `σ` lies in `K`, and let `b ∈ G(L)` be central. Then for every flat `K`-algebra `A`
+the elements `g` of `G(A ⊗[K] L)` with `g b = b σ(g)` are the images of the elements of `G(A)`. -/
 theorem range_mapValue_includeLeft {b : WithConv (H →ₐ[K] L)}
-    (hb : IsCentralPoint b) (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap K L))
-    (A : Type*) [CommRing A] [Algebra K A] :
+    (hb : IsCentralPoint b) (hinj : Function.Injective (algebraMap K L))
+    (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap K L))
+    (A : Type*) [CommRing A] [Algebra K A] [Module.Flat K A] :
     (AlgHom.mapValue (H := H) (Algebra.TensorProduct.includeLeft : A →ₐ[K] A ⊗[K] L)).range =
       AlgHom.twistedCentralizerBaseChange σ A b := by
   have hfix : {x : A ⊗[K] L | Algebra.TensorProduct.map (.id K A) σ x = x} =
@@ -60,7 +62,7 @@ theorem range_mapValue_includeLeft {b : WithConv (H →ₐ[K] L)}
   rw [AlgHom.mem_twistedCentralizerBaseChange_iff, ← hb.commute_mapValue _ g, mul_right_inj,
     eq_comm]
   exact AlgHom.mem_mrange_mapValue_iff_mapValue_eq
-    (Algebra.TensorProduct.includeLeft_injective (S := K) (A := A) (algebraMap K L).injective) hfix
+    (Algebra.TensorProduct.includeLeft_injective (S := K) (A := A) hinj) hfix
 
 end HopfAlgebra.IsCentralPoint
 
@@ -76,7 +78,7 @@ private noncomputable def pointsMulEquivOfIsCentralPoint (A : Type u) [CommRing 
     (f := AlgHom.mapValue (H := H) (Algebra.TensorProduct.includeLeft : A →ₐ[K] A ⊗[K] L))
     (AlgHom.mapValue_injective
       (Algebra.TensorProduct.includeLeft_injective (algebraMap K L).injective))).trans
-    (MulEquiv.subgroupCongr (hb.range_mapValue_includeLeft hσ A))
+    (MulEquiv.subgroupCongr (hb.range_mapValue_includeLeft (algebraMap K L).injective hσ A))
 
 private theorem coe_pointsMulEquivOfIsCentralPoint {A : Type u} [CommRing A] [Algebra K A]
     (x : WithConv (H →ₐ[K] A)) :
@@ -102,8 +104,8 @@ noncomputable def twistedCentralizerIsoOfIsCentralPoint :
 
 /-- On points, `twistedCentralizerIsoOfIsCentralPoint` identifies `x ∈ G(A)` with its image in
 `G(A ⊗[K] L)`. -/
-theorem coe_twistedCentralizerPointsMulEquiv_mapDomain_isoOfIsCentralPoint_hom {A : Type u}
-    [CommRing A] [Algebra K A] (x : WithConv (H →ₐ[K] A)) :
+theorem coe_twistedCentralizerPointsMulEquiv_mapDomain_twistedCentralizerIsoOfIsCentralPoint_hom
+    {A : Type u} [CommRing A] [Algebra K A] (x : WithConv (H →ₐ[K] A)) :
     (twistedCentralizerPointsMulEquiv hσ b A (BialgHom.mapDomain
       (twistedCentralizerIsoOfIsCentralPoint hσ hb).hom.hom x) : WithConv (H →ₐ[K] A ⊗[K] L)) =
         AlgHom.mapValue Algebra.TensorProduct.includeLeft x := by

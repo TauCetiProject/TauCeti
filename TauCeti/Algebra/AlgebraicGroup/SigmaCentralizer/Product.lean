@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Product
 public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Representable
+import TauCeti.Algebra.Group.Prod
+import TauCeti.Algebra.Group.Subgroup.Prod
 
 /-!
 # The `σ`-centralizer of a point of a product
@@ -66,30 +68,13 @@ variable {K H H' L : Type u} [Field K] [CommRing H] [HopfAlgebra K H] [CommRing 
   {σ : L →ₐ[K] L} (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap K L))
   (b : WithConv (H ⊗[K] H' →ₐ[K] L))
 
-/-- If an isomorphism `e : G ≃* N × M` carries a subgroup `S` to `T × U`, then `S` is isomorphic to
-`T × U`. -/
-private def subgroupProdMulEquiv {G N M : Type*} [Group G] [Group N] [Group M] (e : G ≃* N × M)
-    {S : Subgroup G} {T : Subgroup N} {U : Subgroup M} (h : S.map (e : G →* N × M) = T.prod U) :
-    S ≃* T × U :=
-  (e.subgroupMap S).trans ((MulEquiv.subgroupCongr h).trans (T.prodEquiv U))
-
-private theorem coe_subgroupProdMulEquiv_symm {G N M : Type*} [Group G] [Group N] [Group M]
-    (e : G ≃* N × M) {S : Subgroup G} {T : Subgroup N} {U : Subgroup M}
-    (h : S.map (e : G →* N × M) = T.prod U) (y : T × U) :
-    ((subgroupProdMulEquiv e h).symm y : G) = e.symm (↑y.1, ↑y.2) := by
-  -- Mathlib has no lemma for the components of `Subgroup.prodEquiv`, which are the projections.
-  have hprod : ((T.prodEquiv U).symm y : N × M) = (↑y.1, ↑y.2) := rfl
-  rw [subgroupProdMulEquiv, MulEquiv.eq_symm_apply, ← MulEquiv.coe_subgroupMap_apply,
-    MulEquiv.symm_trans_apply, MulEquiv.apply_symm_apply, MulEquiv.symm_trans_apply,
-    MulEquiv.subgroupCongr_symm_apply, hprod]
-
 private noncomputable def tensorProductPointsMulEquiv (A : Type u) [CommRing A] [Algebra K A] :
     WithConv (twistedCentralizer hσ (BialgHom.mapDomain includeLeft b) ⊗[K]
         twistedCentralizer hσ (BialgHom.mapDomain includeRight b) →ₐ[K] A) ≃*
       AlgHom.twistedCentralizerBaseChange σ A b :=
   (pointsMulEquiv (A := A)).trans (((twistedCentralizerPointsMulEquiv hσ _ A).prodCongr
     (twistedCentralizerPointsMulEquiv hσ _ A)).trans
-      (subgroupProdMulEquiv pointsMulEquiv
+      (pointsMulEquiv.subgroupEquivProd
         (AlgHom.map_pointsMulEquiv_twistedCentralizerBaseChange σ b)).symm)
 
 variable {A : Type u} [CommRing A] [Algebra K A]
@@ -104,11 +89,8 @@ private theorem coe_tensorProductPointsMulEquiv :
             WithConv (H →ₐ[K] A ⊗[K] L)),
           (twistedCentralizerPointsMulEquiv hσ _ A (BialgHom.mapDomain includeRight x) :
             WithConv (H' →ₐ[K] A ⊗[K] L))) := by
-  -- Mathlib has no lemma for the components of `MulEquiv.prodCongr`, which are the two maps.
-  have hcongr {G G' N N' : Type _} [Group G] [Group G'] [Group N] [Group N'] (e : G ≃* G')
-      (f : N ≃* N') (p : G × N) : e.prodCongr f p = (e p.1, f p.2) := rfl
-  rw [tensorProductPointsMulEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply, hcongr,
-    coe_subgroupProdMulEquiv_symm, pointsMulEquiv_apply]
+  rw [tensorProductPointsMulEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply,
+    MulEquiv.prodCongr_apply, MulEquiv.coe_subgroupEquivProd_symm_apply, pointsMulEquiv_apply]
 
 private theorem mapDomain_tensorProductPointsMulEquiv :
     BialgHom.mapDomain includeLeft

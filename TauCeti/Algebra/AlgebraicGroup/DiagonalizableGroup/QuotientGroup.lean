@@ -12,6 +12,8 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
 import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Coalgebra.Comodule.Weight.Regular
+import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Quotient groups of diagonalizable affine groups
@@ -126,12 +128,8 @@ theorem _root_.BialgHom.exists_surjective_mapDomainBialgHom_comp_eq {k H X : Typ
             HopfAlgebra.antipode_one]⟩ }
   have hf (h : H) : f h ∈ (MonoidAlgebra.mapDomainBialgHom k M.subtype :
       MonoidAlgebra k M →ₐ[k] MonoidAlgebra k X).range := by
-    refine Submodule.iSup_induction _
-      (motive := fun h ↦ f h ∈ (MonoidAlgebra.mapDomainBialgHom k M.subtype :
-        MonoidAlgebra k M →ₐ[k] MonoidAlgebra k X).range)
-      ((isInternal_weightSpace (V := H) f.toCoalgHom).submodule_iSup_eq_top.ge
-        (Submodule.mem_top (x := h))) (fun x c hc ↦ ?_) (by rw [map_zero]; exact zero_mem _)
-      fun a b ha hb ↦ by rw [map_add]; exact add_mem ha hb
+    refine (isInternal_weightSpace H f.toCoalgHom).induction (fun x c hc ↦ ?_)
+      (by rw [map_zero]; exact zero_mem _) (fun a b ha hb ↦ by rw [map_add]; exact add_mem ha hb) h
     have hc' : f c = Coalgebra.counit (R := k) c • MonoidAlgebra.single x (1 : k) :=
       map_eq_counit_smul_single_of_mem_weightSpace f.toCoalgHom hc
     rw [hc']
@@ -144,17 +142,15 @@ theorem _root_.BialgHom.exists_surjective_mapDomainBialgHom_comp_eq {k H X : Typ
         ((AlgHom.mem_range _).2 ⟨MonoidAlgebra.single ⟨x, hx⟩ 1, by simp⟩) _
   have hinj := MonoidAlgebra.mapDomainBialgHom_injective_of_injective k M.subtype_injective
   have hcomp := f.codRestrictOfInjective_comp _ hinj hf
-  refine ⟨M, f.codRestrictOfInjective _ hinj hf, fun p ↦ ?_, hcomp⟩
-  induction p using MonoidAlgebra.induction_linear with
-  | zero => exact ⟨0, map_zero _⟩
-  | add p q hp hq =>
-    obtain ⟨⟨a, rfl⟩, b, rfl⟩ := And.intro hp hq
-    exact ⟨a + b, map_add _ a b⟩
-  | single x r =>
-    obtain ⟨a, ha⟩ := x.property
-    refine ⟨r • a, hinj ?_⟩
-    rw [BialgHom.codRestrictOfInjective_comp_apply, map_smul, ha]
-    simp
+  refine ⟨M, f.codRestrictOfInjective _ hinj hf, ?_, hcomp⟩
+  refine LinearMap.surjective_of_span_range_eq_top
+    (f.codRestrictOfInjective _ hinj hf : H →ₐ[k] MonoidAlgebra k M).toLinearMap
+    (MonoidAlgebra.basis M k).span_eq fun x ↦ ?_
+  obtain ⟨a, ha⟩ := x.property
+  refine ⟨a, hinj ?_⟩
+  rw [AlgHom.toLinearMap_apply, BialgHom.coe_toAlgHom, BialgHom.codRestrictOfInjective_comp_apply,
+    ha]
+  simp
 
 end DiagonalizableGroup
 

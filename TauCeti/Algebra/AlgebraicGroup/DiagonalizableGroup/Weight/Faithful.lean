@@ -5,18 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Basis
+import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.BaseChange
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 import TauCeti.Algebra.HopfAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.Adjoin
 
 /-!
 # The weights of a faithful representation generate the characters
 
-Let `G = Spec H` be an affine group over a commutative ring `k` and `D(X) → G` a closed
+Let `G = Spec H` be an affine group over a nontrivial commutative ring `k` and `D(X) → G` a closed
 diagonalizable subgroup, given by a surjective morphism `π : H → k[X]`. The weights of `D(X)` in a
 faithful representation `V` of `G` generate the group `X`
 (`TauCeti.Comodule.IsFaithful.closure_setOf_weightSpace_ne_bot_eq_top`). Indeed the matrix
@@ -26,9 +27,10 @@ weight vectors (`TauCeti.Comodule.IsFaithful.closure_range_eq_top`).
 
 Since `V` is finite over `k`, it follows that `X` is finitely generated
 (`TauCeti.Comodule.IsFaithful.finite_additive`), of rank at most the number of weights
-(`TauCeti.Comodule.IsFaithful.finrank_additive_le_ncard`), and hence at most `dim V` if `k` is a
-field. That `X` is finitely generated also follows if `H` is of finite type, without a faithful
-representation (`TauCeti.finite_additive_of_surjective`).
+(`TauCeti.Comodule.IsFaithful.finrank_additive_le_ncard`), and also at most the rank of `V`
+(`TauCeti.Comodule.IsFaithful.finrank_additive_le_finrank`). That `X` is finitely generated also
+follows if `H` is of finite type, without a faithful representation
+(`TauCeti.MonoidAlgebra.finite_additive_of_surjective`).
 
 ## References
 
@@ -38,16 +40,6 @@ representation (`TauCeti.finite_additive_of_surjective`).
 public section
 
 open Module
-
-/-- If the group algebra `k[X]` of a commutative group `X` is a quotient of an algebra of finite
-type, then `X` is finitely generated. So the character group of a closed diagonalizable subgroup of
-an affine group of finite type is finitely generated. -/
-theorem TauCeti.finite_additive_of_surjective {k A X : Type*} [CommRing k] [Nontrivial k] [Ring A]
-    [Algebra k A] [Algebra.FiniteType k A] [CommGroup X] {f : A →ₐ[k] MonoidAlgebra k X}
-    (hf : Function.Surjective f) : Module.Finite ℤ (Additive X) :=
-  have : Algebra.FiniteType k (MonoidAlgebra k X) := .of_surjective f hf
-  Module.Finite.iff_addGroup_fg.2
-    (isAddFG_additive_iff.2 (MonoidAlgebra.finiteType_iff_fg.1 this))
 
 namespace TauCeti.Comodule.IsFaithful
 
@@ -100,7 +92,7 @@ theorem closure_range_eq_top (hV : IsFaithful (k := k) (H := H) (V := V))
   exact congrArg _ (Set.ext fun x ↦ (b.diagonalizableGroupWeightSpace_ne_bot_iff _ hb x).symm)
 
 /-- The character group of a closed diagonalizable subgroup of an affine group with a faithful
-representation is finitely generated. -/
+representation, over a nontrivial base, is finitely generated. -/
 theorem finite_additive (hV : IsFaithful (k := k) (H := H) (V := V))
     {π : H →ₐc[k] MonoidAlgebra k X} (hπ : Function.Surjective π) :
     Module.Finite ℤ (Additive X) := by
@@ -110,7 +102,7 @@ theorem finite_additive (hV : IsFaithful (k := k) (H := H) (V := V))
   exact Module.Finite.iff_addGroup_fg.2 inferInstance
 
 /-- **The rank of a closed diagonalizable subgroup is at most the number of its weights** in a
-faithful representation. -/
+faithful representation, over a nontrivial base. -/
 theorem finrank_additive_le_ncard (hV : IsFaithful (k := k) (H := H) (V := V))
     {π : H →ₐc[k] MonoidAlgebra k X} (hπ : Function.Surjective π) :
     finrank ℤ (Additive X) ≤ {x | DiagonalizableGroup.weightSpace V π.toCoalgHom x ≠ ⊥}.ncard := by
@@ -124,16 +116,12 @@ theorem finrank_additive_le_ncard (hV : IsFaithful (k := k) (H := H) (V := V))
   rw [← finrank_top, ← hs, ← Set.ncard_image_of_injective s Additive.ofMul.injective]
   exact finrank_span_le_ncard _ (hfin.image _)
 
-section Field
-
-variable {k H V : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [AddCommGroup V] [Module k V]
-  [Comodule k H V] {X : Type w} [CommGroup X]
-
-/-- The rank of a closed diagonalizable subgroup is at most the dimension of a faithful
-representation. -/
-theorem finrank_additive_le_finrank (hV : IsFaithful (k := k) (H := H) (V := V))
-    {π : H →ₐc[k] MonoidAlgebra k X} (hπ : Function.Surjective π) :
-    finrank ℤ (Additive X) ≤ finrank k V := by
+/-- Over a field, the number of weights is at most the dimension, since the weight spaces are
+independent. -/
+private theorem finrank_additive_le_finrank_of_field {k H V : Type u} [Field k] [CommRing H]
+    [HopfAlgebra k H] [AddCommGroup V] [Module k V] [Comodule k H V]
+    (hV : IsFaithful (k := k) (H := H) (V := V)) {π : H →ₐc[k] MonoidAlgebra k X}
+    (hπ : Function.Surjective π) : finrank ℤ (Additive X) ≤ finrank k V := by
   classical
   have := hV.finite
   have := (DiagonalizableGroup.finite_setOf_weightSpace_ne_bot V π.toCoalgHom).fintype
@@ -142,6 +130,21 @@ theorem finrank_additive_le_finrank (hV : IsFaithful (k := k) (H := H) (V := V))
   exact (DiagonalizableGroup.isInternal_weightSpace V π.toCoalgHom).submodule_iSupIndep
     |>.subtype_ne_bot_le_finrank
 
-end Field
+/-- **The rank of a closed diagonalizable subgroup is at most the rank of a faithful
+representation**, over every nontrivial commutative ring `k`. Over a ring with zero divisors there
+can be more weights than the rank of `V`, so the bound is proved after base change to a residue
+field of `k`. -/
+theorem finrank_additive_le_finrank (hV : IsFaithful (k := k) (H := H) (V := V))
+    {π : H →ₐc[k] MonoidAlgebra k X} (hπ : Function.Surjective π) :
+    finrank ℤ (Additive X) ≤ finrank k V := by
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal k
+  let _ : Field (k ⧸ m) := Ideal.Quotient.field m
+  let _ : AddCommGroup V := Module.addCommMonoidToAddCommGroup k
+  let _ := Comodule.baseChange (R := k) (H := H) (M := V) (k ⧸ m)
+  obtain ⟨_, b, -⟩ := isFaithful_def.1 hV
+  have := Module.Free.of_basis b
+  rw [← finrank_baseChange (R := k ⧸ m) (S := k) (M' := V)]
+  exact finrank_additive_le_finrank_of_field (hV.baseChange (K := k ⧸ m))
+    (BialgHom.monoidAlgebraBaseChange_surjective (k ⧸ m) hπ)
 
 end TauCeti.Comodule.IsFaithful

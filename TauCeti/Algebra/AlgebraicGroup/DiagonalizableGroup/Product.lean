@@ -17,9 +17,10 @@ algebras of `D(G)` and `D(H)`. This bundles the group-algebra product equivalenc
 `TauCeti.MonoidAlgebra.prodTensorBialgEquiv` in the finite-type category. Over a field, it
 follows that a product of diagonalizable groups is diagonalizable.
 
-For a closed diagonalizable subgroup `D(X)` of a product `G × G'`, the characters of the images of
-`D(X)` in the two factors generate `X`
-(`TauCeti.DiagonalizableGroup.surjective_mapDomainBialgHom_coprod`).
+Let `D(X)` be a closed diagonalizable subgroup of a product `G × G'`, and let `D(M)` and `D(N)` be
+its images in the two factors. Then `D(X) → D(M × N)` is a closed immersion
+(`TauCeti.DiagonalizableGroup.mapDomainBialgHom_coprod_surjective`). If the base is nontrivial, this
+says that `M` and `N` generate `X`.
 -/
 
 public section
@@ -93,9 +94,10 @@ theorem coordinateMap_inr_comp_productCoordinateRingIso_hom (R : Type u) [CommRi
 
 /-- **Closed diagonalizable subgroups of a product.** Let `D(X)` be a closed diagonalizable subgroup
 of `G × G'`, and suppose that its projections to `G` and `G'` factor through `D(X) → D(M)` and
-`D(X) → D(N)`, for subgroups `M` and `N` of `X`. Then `D(X) → D(M × N)` is a closed immersion, that
-is, `M` and `N` generate `X`. -/
-theorem surjective_mapDomainBialgHom_coprod {R A B X : Type*} [CommSemiring R] [Semiring A]
+`D(X) → D(N)`, for subgroups `M` and `N` of `X`. Then `D(X) → D(M × N)` is a closed immersion. If
+`R` is nontrivial, it follows that `M` and `N` generate `X`
+(`TauCeti.MonoidAlgebra.surjective_of_mapDomainBialgHom_surjective`). -/
+theorem mapDomainBialgHom_coprod_surjective {R A B X : Type*} [CommSemiring R] [Semiring A]
     [Bialgebra R A] [Semiring B] [Bialgebra R B] [CommGroup X]
     {f : A ⊗[R] B →ₐc[R] _root_.MonoidAlgebra R X} (hf : Function.Surjective f) {M N : Subgroup X}
     {g : A →ₐc[R] _root_.MonoidAlgebra R M} {g' : B →ₐc[R] _root_.MonoidAlgebra R N}
@@ -119,7 +121,7 @@ theorem surjective_mapDomainBialgHom_coprod {R A B X : Type*} [CommSemiring R] [
       simp
     rw [BialgHom.comp_apply, BialgHom.comp_apply] at ha hb
     rw [hab, ← ha, ← hb, _root_.Bialgebra.TensorProduct.map_tmul,
-      _root_.MonoidAlgebra.mapDomainBialgHom_coprod_prodTensorBialgEquiv_symm]
+      MonoidAlgebra.mapDomainBialgHom_coprod_prodTensorBialgEquiv_symm_tmul]
 
 /-- Products of finite-type diagonalizable groups over a field are diagonalizable: the tensor
 product of two finite-type commutative Hopf algebras spanned by their group-like elements is
