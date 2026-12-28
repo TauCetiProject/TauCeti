@@ -64,6 +64,17 @@ theorem hopfConnectionForm_def :
           ((2 : ℝ) • (imInnerSymplecticForm Eₙ).sphereContactForm (2 * n + 1))) :=
   (rfl)
 
+/-- Evaluate the pullback and coefficient map in the Hopf connection form. -/
+private theorem hopfConnectionForm_val_apply (p : Hopf)
+    (v : TangentSpace ((ℙI).prod (𝓡 1)) p) :
+    (hopfConnectionForm n).val p ![v] =
+      ι₁ (2 * ((imInnerSymplecticForm Eₙ).sphereContactForm (2 * n + 1)).val
+        (hopfTotalSpaceDiffeomorph n ∞ p)
+        ![mfderiv ((ℙI).prod (𝓡 1)) SI (hopfTotalSpaceDiffeomorph n ∞) p v]) := by
+  rw [hopfConnectionForm_def, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
+    SmoothForm.mpullback_apply_one, Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply,
+    smul_eq_mul]
+
 /-- The Hopf connection form is `A(v) = Im ⟪z, v⟫`, read on the sphere. -/
 @[simp]
 theorem hopfConnectionForm_apply (p : Hopf) (v : TangentSpace ((ℙI).prod (𝓡 1)) p) :
@@ -71,10 +82,9 @@ theorem hopfConnectionForm_apply (p : Hopf) (v : TangentSpace ((ℙI).prod (𝓡
       ι₁ (⟪(hopfTotalSpaceDiffeomorph n ∞ p : Eₙ),
         mvfderiv SI ((↑) : Sph → Eₙ) (hopfTotalSpaceDiffeomorph n ∞ p)
           (mfderiv ((ℙI).prod (𝓡 1)) SI (hopfTotalSpaceDiffeomorph n ∞) p v)⟫_ℂ).im := by
-  rw [hopfConnectionForm_def, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply]
+  rw [hopfConnectionForm_val_apply]
   refine congrArg ι₁ ?_
-  rw [SmoothForm.mpullback_apply_one, Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply,
-    smul_eq_mul, SymplecticForm.sphereContactForm_apply, imInnerSymplecticForm_apply]
+  rw [SymplecticForm.sphereContactForm_apply, imInnerSymplecticForm_apply]
   ring
 
 /-- A tangent vector is horizontal for the Hopf connection exactly when its image in the
@@ -102,9 +112,8 @@ theorem hopfConnectionForm_apply_eq_zero_iff (p : Hopf)
 theorem isConnectionForm_hopfConnectionForm :
     PrincipalBundle.IsConnectionForm (hopfConnectionForm n) := by
   refine ⟨fun p ξ ↦ ?_, fun u p v ↦ ?_⟩
-  · rw [hopfConnectionForm_def, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
-      SmoothForm.mpullback_apply_one, Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply,
-      smul_eq_mul, mfderiv_hopfTotalSpaceDiffeomorph_rightFundamentalVectorField (r := ∞) (by simp),
+  · rw [hopfConnectionForm_val_apply,
+      mfderiv_hopfTotalSpaceDiffeomorph_rightFundamentalVectorField (r := ∞),
       SymplecticForm.sphereContactForm_apply_of_mvfderiv_eq_smul
         imInnerSymplecticForm_apply (mvfderiv_coe_fundamentalVectorField_sphere ξ _)]
     have hx : (2 : ℝ) *
