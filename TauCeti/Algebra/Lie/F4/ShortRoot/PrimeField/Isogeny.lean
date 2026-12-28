@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.Finite
 public import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.Smooth
-public import TauCeti.Algebra.AlgebraicGroup.Isogeny.GeometricallyReduced
+public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Dominant
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 import Mathlib.Algebra.CharP.Reduced
 
@@ -16,7 +16,7 @@ import Mathlib.Algebra.CharP.Reduced
 
 The exceptional endomorphism of the short-root F₄ carrier over `𝔽₂` is finite and faithfully
 flat. Its Frobenius-square identity already gives finiteness and an involution on the prime
-spectrum. Smoothness of the carrier makes its coordinate ring geometrically reduced, so the
+spectrum. Smoothness of the carrier makes its coordinate ring reduced, so the
 finite dominant homomorphism criterion supplies faithful flatness.
 
 The result is stated both on coordinate Hopf algebras and on the actual carrier group scheme.
@@ -54,6 +54,7 @@ theorem isIsogeny_quotientIsogeny : CommHopfAlgCat.IsIsogeny quotientIsogeny := 
   have : Algebra.Smooth 𝔽₂ Q := by
     rw [← definingIdeal_def]
     infer_instance
+  have : IsReduced Q := isReduced_of_smooth 𝔽₂ Q
   exact (CommHopfAlgCat.isIsogeny_iff_finite_and_dominant quotientIsogeny).2
     ⟨finite_quotientIsogeny, comap_quotientIsogeny_involutive.surjective.denseRange⟩
 

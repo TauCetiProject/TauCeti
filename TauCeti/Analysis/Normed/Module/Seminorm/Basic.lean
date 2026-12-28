@@ -31,6 +31,11 @@ This file collects basic lemmas for `Seminorm` complementing Mathlib:
   the norm is `L`-Lipschitz.
 * `Seminorm.apply_eq_norm_mul_apply_inv_norm_smul`: a seminorm over `ℝ` or `ℂ` is homogeneous
   along rays, `p x = ‖x‖ * p ((‖x‖⁻¹ : 𝕜) • x)` when `‖x‖ ≠ 0`.
+* `Seminorm.exists_finite_cover_ball_of_precompact`: if a positive-radius `q`-ball is covered by
+  finitely many translates of `c • p.ball 0 s` for every nonzero scalar `c`, then every `q`-ball
+  admits a finite `ε`-net for `p` for every `ε > 0`.
+* `TauCeti.exists_finite_cover_finset_sup_ball`: componentwise finite `ε`-nets for seminorms
+  `p i` (`i ∈ s`) yield a finite `2 * ε`-net for the finite supremum `s.sup p`.
 * `Module.Basis.exists_seminorm_forall_mul_abs_repr_le`: seminorms bounding the coordinates of a
   basis of a real vector space with prescribed weights.
 -/
@@ -110,3 +115,64 @@ theorem Module.Basis.exists_seminorm_forall_mul_abs_repr_le {ι H : Type*} [AddC
     exact mul_le_mul_of_nonneg_left (abs_add_le _ _) (hw i)
   · rw [Real.norm_eq_abs, ← tsum_mul_left]
     simp only [map_smul, smul_apply, smul_eq_mul, abs_mul, mul_left_comm]
+
+open scoped Pointwise in
+/-- If a ball `q.ball 0 r` (`r > 0`) is covered by finitely many translates of `c • p.ball 0 s`
+for every nonzero scalar `c`, then every ball `q.ball 0 R` admits a finite `ε`-net for `p`
+for every `ε > 0`. -/
+theorem Seminorm.exists_finite_cover_ball_of_precompact {𝕜 E : Type*}
+    [NontriviallyNormedField 𝕜] [AddCommGroup E] [Module 𝕜 E] (q : Seminorm 𝕜 E)
+    {p : Seminorm 𝕜 E} {r s R : ℝ} (hr : 0 < r)
+    (hpre : ∀ c : 𝕜, c ≠ 0 → ∃ F : Set E, F.Finite ∧
+      q.ball 0 r ⊆ ⋃ y ∈ F, y +ᵥ (c • p.ball 0 s))
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ F : Set E, F.Finite ∧ q.ball 0 R ⊆ ⋃ y ∈ F, p.ball y ε := by
+  obtain ⟨a, haR, ha⟩ := ((q.ball_zero_absorbs_ball_zero (r₂ := R) hr).and
+    (Bornology.eventually_ne_cobounded 0)).exists
+  obtain ⟨b, hbs, hb⟩ := ((p.ball_zero_absorbs_ball_zero (r₂ := s) hε).and
+    (Bornology.eventually_ne_cobounded 0)).exists
+  obtain ⟨F₀, hF₀, hcov⟩ := hpre (a⁻¹ * b⁻¹) (mul_ne_zero (inv_ne_zero ha) (inv_ne_zero hb))
+  simp only [Set.iUnion_vadd_set, vadd_eq_add] at hcov
+  refine ⟨a • F₀, hF₀.smul_set, ?_⟩
+  calc q.ball 0 R
+      ⊆ a • q.ball 0 r := haR
+    _ ⊆ a • (F₀ + (a⁻¹ * b⁻¹) • p.ball 0 s) := Set.smul_set_mono hcov
+    _ = a • F₀ + a • ((a⁻¹ * b⁻¹) • p.ball 0 s) := smul_add a F₀ _
+    _ = a • F₀ + b⁻¹ • p.ball 0 s := by rw [smul_smul, mul_inv_cancel_left₀ ha]
+    _ ⊆ a • F₀ + b⁻¹ • (b • p.ball 0 ε) := Set.add_subset_add_left (Set.smul_set_mono hbs)
+    _ = a • F₀ + p.ball 0 ε := by rw [inv_smul_smul₀ hb]
+    _ = ⋃ z ∈ a • F₀, p.ball z ε := by
+      rw [← vadd_eq_add, ← Set.iUnion_vadd_set]
+      simp only [p.vadd_ball, vadd_eq_add, add_zero]
+
+namespace TauCeti
+
+/-- If a set `A` admits a finite `ε`-net for each seminorm `p i` with `i ∈ s`, then `A` admits
+a finite `2 * ε`-net for the finite supremum `s.sup p`. -/
+theorem exists_finite_cover_finset_sup_ball {𝕜 E ι : Type*} [SeminormedRing 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] {p : ι → Seminorm 𝕜 E} {s : Finset ι} {A : Set E} {ε : ℝ}
+    (hε : 0 < ε)
+    (hnet : ∀ i ∈ s, ∃ F : Set E, F.Finite ∧ A ⊆ ⋃ y ∈ F, (p i).ball y ε) :
+    ∃ F : Set E, F.Finite ∧ A ⊆ ⋃ y ∈ F, (s.sup p).ball y (2 * ε) := by
+  classical
+  choose Fᵢ hFᵢ hcovᵢ using fun i : s ↦ hnet i.val i.property
+  have hxi (x : E) (hx : x ∈ A) (i : s) : ∃ y ∈ Fᵢ i, p i.val (x - y) < ε := by
+    obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.1 (hcovᵢ i hx)
+    exact ⟨y, hy, (Seminorm.mem_ball _).1 hxy⟩
+  choose! g hg hgx using hxi
+  have himg : g '' A ⊆ Set.univ.pi Fᵢ := by
+    rintro _ ⟨x, hx, rfl⟩ i _
+    exact hg x hx i
+  obtain ⟨F, hFA, hF, hFimg⟩ :=
+    ((Set.Finite.pi hFᵢ).subset himg).exists_subset_finite_image_eq Set.Subset.rfl
+  refine ⟨F, hF, fun x hx ↦ ?_⟩
+  obtain ⟨z, hzF, hgz⟩ := hFimg.symm ▸ Set.mem_image_of_mem g hx
+  refine Set.mem_iUnion₂.2 ⟨z, hzF, (Seminorm.mem_ball _).2 ?_⟩
+  refine Seminorm.finset_sup_apply_lt (by positivity) fun i hi ↦ ?_
+  have hz := hgx z (hFA hzF) ⟨i, hi⟩
+  rw [congr_fun hgz ⟨i, hi⟩] at hz
+  simpa only [sub_sub_sub_cancel_right, ← two_mul] using
+    (map_sub_le_add (p i) (x - g x ⟨i, hi⟩) (z - g x ⟨i, hi⟩)).trans_lt
+      (add_lt_add (hgx x hx ⟨i, hi⟩) hz)
+
+end TauCeti

@@ -34,6 +34,8 @@ ring `R`, whose algebraic structure Mathlib provides in
 
 * `Set.Icc.convexComb_injective`: convex interpolation between distinct points of a real
   closed interval is injective in its unit-interval parameter.
+* `Set.OrdConnected.convexComb_mem`: an order-connected subset of a real closed interval contains
+  the convex combinations of its points.
 * `unitInterval.coe_mul_mem_Icc`: for `t` in the unit interval and `0 ≤ d`, `t d ∈ [0, d]`.
 * `unitInterval.mul_coe_pow_mem_Icc` bounds `a * t ^ n` in `[0, a]` for `0 ≤ a`, `t ∈ I` and
   `n : ℕ`.
@@ -80,6 +82,15 @@ theorem Set.Icc.convexComb_injective {a b : ℝ} {x y : Icc a b} (h : x ≠ y) :
   apply AffineMap.lineMap_injective ℝ hxy
   simpa only [AffineMap.lineMap_apply_ring, Icc.coe_convexComb] using
     congrArg (fun z : Icc a b => (z : ℝ)) huv
+
+/-- An order-connected subset of a real closed interval contains the convex combinations of its
+points. -/
+theorem Set.OrdConnected.convexComb_mem {a b : ℝ} {J : Set (Icc a b)} (hJ : J.OrdConnected)
+    {x y : Icc a b} (hx : x ∈ J) (hy : y ∈ J) (t : I) : Icc.convexComb x y t ∈ J := by
+  rcases le_total x y with h | h
+  · exact hJ.out hx hy ⟨Icc.le_convexComb h t, Icc.convexComb_le h t⟩
+  · rw [← Icc.convexComb_symm]
+    exact hJ.out hy hx ⟨Icc.le_convexComb h _, Icc.convexComb_le h _⟩
 
 /-- Scaling a nonnegative length `d` by a point `t` of the unit interval stays in `[0, d]`. -/
 theorem unitInterval.coe_mul_mem_Icc (t : I) {d : ℝ} (hd : 0 ≤ d) : (t : ℝ) * d ∈ Icc 0 d :=

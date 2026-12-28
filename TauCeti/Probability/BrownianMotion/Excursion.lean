@@ -19,6 +19,7 @@ import TauCeti.MeasureTheory.Measure.ContinuousMap
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.Distributions.Gaussian.PDF
 import TauCeti.Topology.UnitInterval.Basic
 
 /-!
@@ -59,6 +60,7 @@ obtains it from the Brownian bridge.
 * `TauCeti.excursionDensity_pos`: the marginal density is positive on `(0, ∞)^(p+1)`, at times
   `0 < t₀ < ⋯ < t_p < 1`; at all other times it vanishes
   (`TauCeti.strictMono_and_pos_and_lt_one_of_excursionDensity_ne_zero`).
+* `TauCeti.excursionDensity_eq_init_mul`: the recurrence which adds one time to a marginal density.
 * `TauCeti.excursionDensity_fin_one`: the one-time marginal density; at time `1 / 2` it is
   `(8 √2 / √π) x² exp (-2x²)` (`TauCeti.excursionDensity_half`).
 * `Real.excursionDensity_fin_one_eq_chiPDFReal`: on `[0, ∞)` the one-time marginal density at
@@ -68,6 +70,9 @@ obtains it from the Brownian bridge.
 * `TauCeti.killedHeatKernel_comm`: the killed transition density is symmetric.
 * `TauCeti.excursionDensity_one_sub_rev`: the marginal densities are invariant under the time
   reversal `t ↦ 1 - t`.
+* `TauCeti.killedHeatKernel_mul_hittingDensity`: the product `p*_s(x, y) q_t(y)` is `q_{s+t}(x)`
+  times a function of `y` that, for `s, t, x, y > 0`, is a transition density of the
+  three-dimensional Bessel process.
 * `TauCeti.integral_hittingDensity_mul_hittingDensity`:
   `∫_0^∞ q_s(x) q_u(x) dx = (2 √(2π (s + u)³))⁻¹`.
 * `TauCeti.lintegral_excursionDensity_fin_one`: the one-time marginal density has mass `1`.
@@ -273,6 +278,52 @@ theorem measurable_excursionDensity {p : ℕ} (t : Fin (p + 1) → ℝ) :
   unfold excursionDensity
   fun_prop
 
+/-- For `s, t > 0`, the product of the transition density `p*_s(x, y)` of Brownian motion killed at
+`0` and of the exit density `q_t(y)` is `q_{s+t}(x)` times `(y / m) p*_v(m, y)`, where
+`m = t / (s + t) * x` and `v = s t / (s + t)` are the mean and the variance at time `s` of a
+Brownian bridge from `x` to `0` on `[0, s + t]`. For `m, y > 0` the factor `(y / m) p*_v(m, y)` is
+the transition density of the three-dimensional Bessel process. Both sides are `0` if `s ≤ 0`,
+`t ≤ 0` or `x = 0`. -/
+theorem killedHeatKernel_mul_hittingDensity (s t x y : ℝ) :
+    killedHeatKernel s x y * hittingDensity t y = hittingDensity (s + t) x *
+      (y / (t / (s + t) * x) * killedHeatKernel (s * t / (s + t)) (t / (s + t) * x) y) := by
+  rcases le_or_gt t 0 with ht | ht
+  · rcases le_or_gt (s + t) 0 with hst | hst
+    · simp [ht, hst]
+    have hv : s * t / (s + t) ≤ 0 :=
+      div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos (by linarith) ht) hst.le
+    simp [ht, hv]
+  rcases le_or_gt s 0 with hs | hs
+  · rcases le_or_gt (s + t) 0 with hst | hst
+    · simp [hs, hst]
+    have hv : s * t / (s + t) ≤ 0 :=
+      div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonpos_of_nonneg hs ht.le) hst.le
+    simp [hs, hv]
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp [killedHeatKernel_def, hittingDensity_def, gaussianPDFReal_zero_neg]
+  -- The mean and the variance of a Gaussian product density, in terms of real times.
+  have hmean : (t.toNNReal * x + s.toNNReal * 0) / (s.toNNReal + t.toNNReal) = t / (s + t) * x := by
+    rw [Real.coe_toNNReal t ht.le, Real.coe_toNNReal s hs.le]
+    ring
+  have hvar : s.toNNReal * t.toNNReal / (s.toNNReal + t.toNNReal) =
+      (s * t / (s + t)).toNNReal := by
+    rw [← Real.toNNReal_add hs.le ht.le, ← Real.toNNReal_mul hs.le,
+      ← Real.toNNReal_div (by positivity)]
+  have hG (z : ℝ) : gaussianPDFReal x s.toNNReal z * gaussianPDFReal 0 t.toNNReal z =
+      gaussianPDFReal 0 (s + t).toNNReal x *
+        gaussianPDFReal (t / (s + t) * x) (s * t / (s + t)).toNNReal z := by
+    rw [gaussianPDFReal_comm 0, gaussianPDFReal_mul_gaussianPDFReal, hmean, hvar,
+      gaussianPDFReal_comm x, Real.toNNReal_add hs.le ht.le]
+  have hG' := hG (-y)
+  rw [gaussianPDFReal_zero_neg] at hG'
+  simp only [hittingDensity_eq_div_mul_gaussianPDFReal, killedHeatKernel_def]
+  calc
+    _ = y / t * (gaussianPDFReal x s.toNNReal y * gaussianPDFReal 0 t.toNNReal y -
+        gaussianPDFReal x s.toNNReal (-y) * gaussianPDFReal 0 t.toNNReal y) := by ring
+    _ = _ := by
+      rw [hG, hG']
+      field_simp
+
 /-- The product of two hitting densities as a Gaussian moment integrand:
 `q_s(x) q_u(x) = (2π s³)^(-1/2) (2π u³)^(-1/2) x² exp(-(s + u)/(2su) x²)`. -/
 private theorem hittingDensity_mul_hittingDensity {s u : ℝ} (hs : 0 < s) (hu : 0 < u) (x : ℝ) :
@@ -284,6 +335,26 @@ private theorem hittingDensity_mul_hittingDensity {s u : ℝ} (hs : 0 < s) (hu :
     ring
   rw [hittingDensity, hittingDensity, ← this, exp_add]
   field_simp
+
+/-- **The recurrence for the marginal densities.** The density at the times `t₀, …, t_{p+1}` is the
+density at `t₀, …, t_p` times `p*_{t_{p+1} - t_p}(x_p, x_{p+1}) q_{1 - t_{p+1}}(x_{p+1})`, divided
+by the exit density `q_{1 - t_p}(x_p)`. If this divisor is `0`, both sides are `0`. -/
+theorem excursionDensity_eq_init_mul {p : ℕ} (t x : Fin (p + 2) → ℝ) :
+    excursionDensity t x = excursionDensity (Fin.init t) (Fin.init x) *
+      (killedHeatKernel (t (Fin.last (p + 1)) - t (Fin.last p).castSucc)
+          (x (Fin.last p).castSucc) (x (Fin.last (p + 1))) *
+        hittingDensity (1 - t (Fin.last (p + 1))) (x (Fin.last (p + 1))) /
+          hittingDensity (1 - t (Fin.last p).castSucc) (x (Fin.last p).castSucc)) := by
+  -- By the product formula, the last transition vanishes with the divisor.
+  have h0 (h : hittingDensity (1 - t (Fin.last p).castSucc) (x (Fin.last p).castSucc) = 0) :
+      killedHeatKernel (t (Fin.last (p + 1)) - t (Fin.last p).castSucc)
+          (x (Fin.last p).castSucc) (x (Fin.last (p + 1))) *
+        hittingDensity (1 - t (Fin.last (p + 1))) (x (Fin.last (p + 1))) = 0 := by
+    rw [killedHeatKernel_mul_hittingDensity, sub_add_sub_cancel', h, zero_mul]
+  simp only [excursionDensity_def, Fin.prod_univ_castSucc, Fin.succ_last, Fin.succ_castSucc,
+    Fin.init, ← Fin.castSucc_zero]
+  rw [mul_assoc _ (hittingDensity (1 - _) _), mul_div_cancel_of_imp' h0]
+  ring
 
 /-- The density of the one-time marginal of the normalized excursion at time `s`:
 `2 x² (2π s³ (1 - s)³)^(-1/2) exp (-x² / (2 s (1 - s)))`. Both sides vanish unless

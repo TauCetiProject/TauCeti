@@ -86,7 +86,7 @@ theorem invariant_ext_of_isReduced (t t' : ∀ X : EllObj B, X.base ⟶ T)
   have hb : CommRingCat.ofHom (algebraMap k R) = b := by
     rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
   rw [← hb]
-  obtain ⟨D, _, _, _, V, _, f, hV, hf⟩ := W.exists_isReduced_map_eq (algebraMap k R)
+  obtain ⟨D, _, _, _, _, V, _, f, hV, hf⟩ := W.exists_isReduced_map_eq (algebraMap k R)
   let m : W.toEllObjOver k ⟶ V.toEllObjOver k :=
     toEllObjOverMap { f with commutes' := RingHom.congr_fun hf } hV.symm
   exact (ht m).symm.trans ((congrArg (m.base ≫ ·) (hr (V.toEllObjOver k) (inferInstanceAs
