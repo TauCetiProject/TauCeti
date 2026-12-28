@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 public import Mathlib.Algebra.Field.ZMod
-public import Mathlib.Data.Fintype.Card
 public import TauCeti.GroupTheory.Perm.ActsWithin
 import Mathlib.Tactic.Ring
 

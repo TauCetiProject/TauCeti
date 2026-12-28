@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Fintype.Card
 public import TauCeti.GroupTheory.Perm.ControlledToggle.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Group.Finset.Basic
