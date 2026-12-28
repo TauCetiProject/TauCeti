@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Aut
 public import TauCeti.AlgebraicGeometry.EllipticCurve.CurveX3SubX
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Supersingular
 import TauCeti.Algebra.Group.Units.Basic
-import TauCeti.FieldTheory.Finite.GaloisField
+import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import Mathlib.AlgebraicGeometry.EllipticCurve.IsomOfJ
 import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 

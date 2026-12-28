@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Finite.GaloisField
-import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
 # Embeddings between Galois fields
@@ -29,7 +28,6 @@ polynomial `X ^ 1 - X`, that is `ZMod p`, so it has degree one over `ZMod p`, no
   structure of `𝔽_{p^{m'}}` over `𝔽_{p^m}`, the degree is `m' / m`.
 * `TauCeti.FiniteField.nonempty_algHom_galoisField_iff_dvd`: for `m, m' ≠ 0`, there is a
   `ZMod p`-algebra embedding `𝔽_{p^m} → 𝔽_{p^{m'}}` exactly when `m ∣ m'`.
-* `TauCeti.FiniteField.isSquare_neg_one_galoisField_three_two`: `-1` is a square in `𝔽₉`.
 -/
 
 public section
@@ -55,10 +53,5 @@ theorem nonempty_algHom_galoisField_iff_dvd (hm : m ≠ 0) (hm' : m' ≠ 0) :
     Nonempty (GaloisField p m →ₐ[ZMod p] GaloisField p m') ↔ m ∣ m' := by
   rw [_root_.FiniteField.nonempty_algHom_iff_finrank_dvd, GaloisField.finrank p hm,
     GaloisField.finrank p hm']
-
-/-- `𝔽₉` contains a square root of `-1`, since `9 ≡ 1 mod 4`. -/
-theorem isSquare_neg_one_galoisField_three_two : IsSquare (-1 : GaloisField 3 2) := by
-  rw [isSquare_neg_one_iff_natCard, GaloisField.card 3 2 two_ne_zero]
-  norm_num
 
 end TauCeti.FiniteField

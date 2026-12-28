@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.CurveX3SubX.CharThree
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Twist.Cocycle
-import TauCeti.FieldTheory.Finite.GaloisField
+import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
 # The group `G₂₄` of `y² = x³ - x` over `𝔽₉`
