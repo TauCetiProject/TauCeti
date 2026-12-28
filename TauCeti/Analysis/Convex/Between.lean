@@ -22,6 +22,11 @@ found for the two directions (`TauCeti.exists_strongDual_neg_pos_ne_zero`).
 
 ## Main results
 
+* `TauCeti.affineSegment_subset_of_mem`: the segment between two points of an affine segment lies
+  in that segment.
+* `TauCeti.pos_iff_pos_of_disjoint_affineSegment`: when two affine segments are disjoint, two
+  parallel height vectors `h₀ • d = x -ᵥ x'` and `h₁ • d = y -ᵥ y'` between their endpoints have
+  `0 < h₀ ↔ 0 < h₁`.
 * `TauCeti.affineSegment_eq_union_of_mem_affineSegment` and
   `TauCeti.segment_eq_union_of_mem_segment`: a point of a segment splits it into two subsegments.
 
@@ -70,6 +75,58 @@ theorem AffineIndependent.affineSegment_inter_eq_endpoint {a b c : P}
   rw [Set.mem_singleton_iff, ← ht, neg_eq_zero.1 h0, AffineMap.lineMap_apply_zero]
 
 namespace TauCeti
+
+section OrderedRing
+
+variable {k : Type*} [Ring k] [PartialOrder k] [IsOrderedRing k] [Module k V]
+
+/-- The affine segment between two points of an affine segment lies in that segment. -/
+theorem affineSegment_subset_of_mem {x y p₁ p₂ : P}
+    (hx : x ∈ affineSegment k p₁ p₂) (hy : y ∈ affineSegment k p₁ p₂) :
+    affineSegment k x y ⊆ affineSegment k p₁ p₂ := by
+  obtain ⟨a, ha, rfl⟩ := hx
+  obtain ⟨b, hb, rfl⟩ := hy
+  rintro _ ⟨μ, hμ, rfl⟩
+  exact ⟨AffineMap.lineMap a b μ, (convex_Icc (0 : k) 1).lineMap_mem ha hb hμ,
+    (AffineMap.lineMap p₁ p₂ : k →ᵃ[k] P).apply_lineMap a b μ⟩
+
+end OrderedRing
+
+section DivisionRing
+
+variable {k : Type*} [DivisionRing k] [LinearOrder k] [IsOrderedRing k] [Module k V]
+
+/-- **Heights between disjoint affine segments keep their sign.** Let `affineSegment k x y` and
+`affineSegment k x' y'` be disjoint affine segments, with `h₀ • d = x -ᵥ x'` and
+`h₁ • d = y -ᵥ y'`. Then `0 < h₀ ↔ 0 < h₁`: if `h₀` and `h₁` did not have the same sign, the
+linearly interpolated points at parameter `h₀ / (h₀ - h₁) ∈ [0, 1]` would coincide. -/
+theorem pos_iff_pos_of_disjoint_affineSegment {x y x' y' : P} {d : V}
+    (hdisj : Disjoint (affineSegment k x y) (affineSegment k x' y'))
+    {h₀ h₁ : k} (h₀d : h₀ • d = x -ᵥ x') (h₁d : h₁ • d = y -ᵥ y') :
+    0 < h₀ ↔ 0 < h₁ := by
+  have aux {a b a' b' : P} {r₀ r₁ : k}
+      (hd : Disjoint (affineSegment k a b) (affineSegment k a' b'))
+      (hr₀ : r₀ • d = a -ᵥ a') (hr₁ : r₁ • d = b -ᵥ b') (hpos : 0 < r₀) : 0 < r₁ := by
+    by_contra! hle
+    have hsub : 0 < r₀ - r₁ := sub_pos.2 (hle.trans_lt hpos)
+    set μ : k := r₀ / (r₀ - r₁)
+    have hμ : μ ∈ Set.Icc (0 : k) 1 :=
+      ⟨div_nonneg hpos.le hsub.le, by
+        dsimp only [μ]
+        rw [div_eq_mul_inv, ← mul_inv_cancel₀ hsub.ne']
+        exact mul_le_mul_of_nonneg_right (by simpa using sub_le_sub_left hle r₀)
+          (inv_nonneg.2 hsub.le)⟩
+    have heq : AffineMap.lineMap a b μ = AffineMap.lineMap a' b' μ := by
+      rw [← vsub_eq_zero_iff_eq, AffineMap.lineMap_vsub_lineMap, ← hr₀, ← hr₁,
+        AffineMap.lineMap_apply_module, smul_smul, smul_smul, ← add_smul]
+      have h0 : (1 - μ) * r₀ + μ * r₁ = 0 := by
+        rw [sub_mul, one_mul, sub_add, ← mul_sub, div_mul_cancel₀ _ hsub.ne', sub_self]
+      rw [h0, zero_smul]
+    exact Set.disjoint_left.1 hd ⟨μ, hμ, rfl⟩ ⟨μ, hμ, heq.symm⟩
+  exact ⟨aux hdisj h₀d h₁d,
+    aux (by rwa [affineSegment_comm k y x, affineSegment_comm k y' x']) h₁d h₀d⟩
+
+end DivisionRing
 
 section IsTorsionFree
 

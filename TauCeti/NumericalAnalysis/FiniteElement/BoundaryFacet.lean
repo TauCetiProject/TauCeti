@@ -297,9 +297,9 @@ private theorem mem_interior_domain_of_shared {i i' : Fin M.numCells} {j : Fin (
       · rwa [hl]
       · exact (hy l hl).1.le
     · refine M.closedInterior_subset_domain i' ?_
-      exact (M.bc i).mem_of_coord_nonpos (M.cell i').convex_closedInterior
-        ((M.cell i').point_mem_closedInterior m) (fun l hl => M.bc_apply i l ▸ hFi' l hl) hfv
-        (not_le.mp hfy).le fun l hl => (hy l hl).2.le
+      exact (M.bc i).mem_of_coord_div_nonneg (M.cell i').convex_closedInterior
+        ((M.cell i').point_mem_closedInterior m) (fun l hl => M.bc_apply i l ▸ hFi' l hl) hfv.ne
+        (div_nonneg_of_nonpos (not_le.mp hfy).le hfv.le) fun l hl => (hy l hl).2.le
   exact mem_interior.mpr ⟨O, hOsub, hO, hwO⟩
 
 /-- **Interior facets lie in the open mesh domain up to a null set.** If the facet of the cell `i`
