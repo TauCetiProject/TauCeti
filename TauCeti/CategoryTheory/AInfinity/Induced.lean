@@ -454,32 +454,22 @@ theorem StrictUnit.induced {D : Type*} {𝒞 : AInfinityCategory R C}
       have he : x = fun j ↦ ∑ p ∈ (x j).support,
           homInclusion p.1 p.2 (homProjection p.1 p.2 (x j)) :=
         funext fun j ↦ eq_sum_support_homInclusion (x j)
-      rw [he, MultilinearMap.map_sum_finset]
+      rw [induced_m, he, MultilinearMap.map_sum_finset]
       refine Finset.sum_eq_zero fun p _ ↦ ?_
-      let y := fun j ↦ homInclusion (p j).1 (p j).2 (homProjection (p j).1 (p j).2 (x j))
-      have hc := (𝒞.induced F).isPathCompatible_m (n + 1)
-      by_cases hp : ∀ j : Fin n, (p j.succ).2 = (p j.castSucc).1
-      · have hm := hc.mem_range_homInclusion_of_chain (fun j ↦ (p j).1) (fun j ↦ (p j).2)
-          (fun j ↦ homProjection (p j).1 (p j).2 (x j)) hp rfl rfl
-        have hy : totalHomMap R F ((𝒞.induced F).m (n + 1) y) = 0 := by
-          rw [totalHomMap_induced_m_of_chain 𝒞 F (fun j ↦ (p j).1) (fun j ↦ (p j).2)
-            (fun j ↦ LinearMap.mem_range_self _ _) (fun j k hjk ↦ by
-              obtain ⟨l, rfl⟩ := Fin.eq_castSucc_of_ne_last (show j ≠ Fin.last n by
-                intro hj; subst j; simp at hjk; omega)
-              rw [show k = l.succ from Fin.ext hjk]
-              exact hp l)]
+      let y := fun j ↦ homProjection (p j).1 (p j).2 (x j)
+      by_cases hp : IsChainFin F p
+      · rw [𝒞.inducedOperation_succ_of_isChainFin F (fun j ↦ (p j).1) (fun j ↦ (p j).2) y hp]
+        have hz : (𝒞.m (n + 1) fun j ↦
+            homInclusion (R := R) (F (p j).1.obj) (F (p j).2.obj) (y j)) = 0 := by
           by_cases hpi : (X, X) = p i
           · refine h.m_eq_zero_of_eq_unit hn _ (i := i) (X := F X.obj) ?_
-            rw [← hpi, hi, homProjection_homInclusion, totalHomMap_homInclusion]
+            dsimp only [y]
+            rw [← hpi, hi, homProjection_homInclusion]
           · apply MultilinearMap.map_coord_zero _ i
-            simp [hi, homProjection_homInclusion_of_ne hpi]
-        obtain ⟨g, hg⟩ := hm
-        unfold y at hy
-        rw [← hg, totalHomMap_homInclusion] at hy
-        rw [← hg, (homInclusion_injective _ _).eq_iff.1 (hy.trans (map_zero _).symm), map_zero]
-      · obtain ⟨j, hj⟩ := not_forall.1 hp
-        exact hc.eq_zero_of_ne (fun j ↦ (p j).1) (fun j ↦ (p j).2)
-          (fun j ↦ homProjection (p j).1 (p j).2 (x j)) j.castSucc j.succ rfl hj
+            simp [y, hi, homProjection_homInclusion_of_ne hpi]
+        rw [hz, map_zero, map_zero]
+      · exact 𝒞.inducedOperation_succ_of_not_isChainFin F
+          (fun j ↦ (p j).1) (fun j ↦ (p j).2) y hp
 
 /-- Inducing along any map of objects preserves strict unitality. -/
 theorem StrictlyUnital.induced {𝒞 : AInfinityCategory R C} (h : 𝒞.StrictlyUnital) (F : D → C) :

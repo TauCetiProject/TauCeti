@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Ring.NegOnePow
 public import TauCeti.CategoryTheory.Graded.InducedQuiver
 public import TauCeti.CategoryTheory.Graded.RegradedQuiver
 
@@ -86,6 +85,12 @@ def grHomEquiv (X Y : ShiftClosure C) (p : ℤ) :
   -- The induced grading is the grading on the first coordinates by definition.
   RegradedQuiver.grHomEquiv (fun Z : InducedQuiver C (Prod.fst : C × ℤ → C) ↦ Z.obj.2)
     R X Y p
+
+/-- The degree translation for formal shifts is regrading by the second coordinate. -/
+theorem grHomEquiv_def (X Y : ShiftClosure C) (p : ℤ) :
+    grHomEquiv R X Y p =
+      RegradedQuiver.grHomEquiv (fun Z : InducedQuiver C (Prod.fst : C × ℤ → C) ↦ Z.obj.2)
+        R X Y p := (rfl)
 
 -- Reduce the value before `obj_mk` and `shift_mk` simplify the dependent degree.
 @[simp↓]

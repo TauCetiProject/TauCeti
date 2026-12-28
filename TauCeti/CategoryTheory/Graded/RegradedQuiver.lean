@@ -12,7 +12,9 @@ public import TauCeti.CategoryTheory.Graded.TotalHom
 # Objectwise regrading of a graded linear quiver
 
 An integer shift at each object translates the grading by the target shift minus the
-source shift. The raw hom modules and their direct sum stay the same.
+source shift. The raw hom modules and their direct sum stay the same. The endomorphism
+`RegradedQuiver.targetSign` records the sign of moving the target shift past an operation
+of a given parity.
 -/
 
 public section
@@ -128,6 +130,36 @@ theorem mem_totalGrading_piece_iff {X Y : RegradedQuiver σ}
   let g : homModule (R := R) (C := C) X Y := f
   have hg := homInclusion_mem_totalGrading_piece_iff (p + (σ Y - σ X)) g
   exact (SetLike.ext_iff.mp (grading_piece (R := R) σ X Y p) f).trans hg.symm
+
+variable (R) in
+/-- Multiply each hom summand with target `Y` by `(-1)^(n * σ Y)`. Integer signs act
+linearly even when the coefficient ring is noncommutative. -/
+noncomputable def targetSign (n : ℕ) : Module.End R (TotalHom R C) :=
+  DirectSum.lmap fun p ↦ (n * σ p.2).negOnePow • LinearMap.id
+
+/-- The sign on an included morphism depends only on the target shift. -/
+@[simp]
+theorem targetSign_homInclusion (n : ℕ) (X Y : C) (f : homModule (R := R) X Y) :
+    targetSign σ R n (homInclusion X Y f) =
+      negOnePowCast R (n * σ Y) • homInclusion X Y f := by
+  classical
+  rw [targetSign, homInclusion_eq_lof, DirectSum.lmap_lof, LinearMap.smul_apply,
+    LinearMap.id_apply, negOnePow_smul_eq_negOnePowCast_smul (R := R), map_smul]
+
+/-- On any element supported in one hom summand the target sign acts by a scalar. -/
+theorem targetSign_apply (n : ℕ) {X Y : C} {x : TotalHom R C}
+    (hx : x ∈ LinearMap.range (homInclusion (R := R) X Y)) :
+    targetSign σ R n x = negOnePowCast R (n * σ Y) • x := by
+  obtain ⟨f, rfl⟩ := hx
+  exact targetSign_homInclusion σ n X Y f
+
+/-- Projection onto a hom summand extracts its target sign. -/
+@[simp]
+theorem homProjection_targetSign (n : ℕ) (X Y : C) (x : TotalHom R C) :
+    homProjection X Y (targetSign σ R n x) =
+      negOnePowCast R (n * σ Y) • homProjection X Y x := by
+  rw [homProjection_apply, targetSign, DirectSum.lmap_apply, LinearMap.smul_apply,
+    LinearMap.id_apply, negOnePow_smul_eq_negOnePowCast_smul (R := R), homProjection_apply]
 
 end RegradedQuiver
 

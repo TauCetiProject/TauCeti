@@ -18,13 +18,19 @@ the change of Koszul sign on the prefix. This leaves the same sign on every term
 
 Applying this construction to the category induced along `C × ℤ → C` gives Keller's
 shift closure. Distinct formal shifts remain distinct objects even when they have the same
-underlying object. On normalized representatives, the differential is multiplied by
-`(-1)^(s - r)` and Keller-ordered composition by `(-1)^((s - r) * q)`, where `q`
-is the shifted degree of the second morphism.
+underlying object. Let `f : X[r] ⟶ Y[s]` have shifted degree `p` and `g : Y[s] ⟶ Z[t]`
+have shifted degree `q`. On normalized representatives, the differential of `f` carries
+`(-1)^(s - r)` and the composite `g ∘ f` in Keller's order carries `(-1)^((s - r) * q)`.
+In Mathlib's order, braiding the inputs changes the composition sign to
+`(-1)^((t - s) * (p + s - r))`.
 
 ## References
 
 * B. Keller, *Introduction to A-infinity algebras and modules*, §7.6.
+* The normalization and its transport laws follow the DG formulas
+  `TauCeti.DGShiftClosure.shiftCochainEquiv_v`, `TauCeti.DGShiftClosure.dgHomEquiv_dgDifferential`,
+  `TauCeti.DGShiftClosure.dgHomEquiv_negOnePow_smul_dgComp` and
+  `TauCeti.DGShiftClosure.dgHomEquiv_dgComp`.
 -/
 
 public section
@@ -41,33 +47,6 @@ variable {C : Type u}
 namespace GradedLinearQuiver.RegradedQuiver
 
 variable (σ : C → ℤ) {R : Type w} [CommRing R] [GradedLinearQuiver.{u, v, w} R C]
-
-variable (R) in
-private noncomputable def targetSign (n : ℕ) : Module.End R (TotalHom R C) := by
-  classical
-  exact DirectSum.toModule R _ _ fun p ↦
-    negOnePowCast R (n * σ p.2) • homInclusion (R := R) p.1 p.2
-
-private theorem targetSign_apply (n : ℕ) {X Y : C} {x : TotalHom R C}
-    (hx : x ∈ LinearMap.range (homInclusion (R := R) X Y)) :
-    targetSign σ R n x = negOnePowCast R (n * σ Y) • x := by
-  classical
-  obtain ⟨f, rfl⟩ := hx
-  rw [targetSign, homInclusion_eq_lof]
-  rw [DirectSum.toModule_lof, LinearMap.smul_apply, homInclusion_eq_lof]
-
-private theorem homProjection_targetSign (n : ℕ) (X Y : C) (x : TotalHom R C) :
-    homProjection X Y (targetSign σ R n x) =
-      negOnePowCast R (n * σ Y) • homProjection X Y x := by
-  induction x using totalHom_induction with
-  | zero => simp
-  | add x y hx hy => simp only [map_add, hx, hy, smul_add]
-  | homInclusion U V f =>
-    rw [targetSign_apply σ n (LinearMap.mem_range_self (homInclusion U V) f), map_smul]
-    by_cases h : (U, V) = (X, Y)
-    · obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
-      rfl
-    · simp only [homProjection_homInclusion_of_ne h, smul_zero]
 
 variable (𝒞 : AInfinityCategory R C)
 
@@ -351,6 +330,11 @@ theorem StrictlyUnital.regrade {𝒞 : AInfinityCategory R C} (h : 𝒞.Strictly
 noncomputable def shiftClosure : AInfinityCategory R (ShiftClosure C) :=
   (𝒞.induced (Prod.fst : C × ℤ → C)).regrade (fun X ↦ X.obj.2)
 
+/-- The shift closure regrades the category induced along the projection to the objects. -/
+theorem shiftClosure_def :
+    𝒞.shiftClosure =
+      (𝒞.induced (Prod.fst : C × ℤ → C)).regrade (fun X ↦ X.obj.2) := (rfl)
+
 open ShiftClosure (obj shift normalizedGrHomEquiv)
 
 /-- On a path of formal shifts the higher operation is the original operation between
@@ -368,7 +352,8 @@ theorem shiftClosure_m_homInclusion {n : ℕ} (X : Fin (n + 1) → ShiftClosure 
   let Y : Fin (n + 1) → InducedQuiver C F := X
   have h := (𝒞.induced F).regrade_m_homInclusion (fun Z ↦ Z.obj.2) Y x
   rw [𝒞.induced_m_homInclusion F Y x, homProjection_homInclusion] at h
-  unfold shiftClosure obj shift
+  rw [shiftClosure_def]
+  unfold obj shift
   exact h
 
 /-- The homogeneous higher operations between arbitrary formal shifts. -/
@@ -381,14 +366,12 @@ theorem coe_pathOperation_shiftClosure_apply {n : ℕ} (X : Fin (n + 1) → Shif
           (fun i ↦ d i + (shift (X i.rev.succ) - shift (X i.rev.castSucc)))
           (fun i ↦ ShiftClosure.grHomEquiv R _ _ _ (x i)) :
           homModule (R := R) (obj (X 0)) (obj (X (Fin.last n)))) := by
-  rw [coe_pathOperation_apply, shiftClosure_m_homInclusion, map_smul]
-  have h := 𝒞.coe_pathOperation_apply (fun i ↦ obj (X i))
-    (fun i ↦ d i + (shift (X i.rev.succ) - shift (X i.rev.castSucc)))
-    (fun i ↦ ShiftClosure.grHomEquiv R _ _ _ (x i))
-  simp only [ShiftClosure.val_grHomEquiv_apply] at h
-  rw [h]
-  exact congrArg (negOnePowCast R (n * shift (X (Fin.last n))) • ·)
-    (homProjection_homInclusion (R := R) (X 0) (X (Fin.last n)) _)
+  let F : C × ℤ → C := Prod.fst
+  let Y : Fin (n + 1) → InducedQuiver C F := X
+  have h := (𝒞.induced F).coe_pathOperation_regrade_apply (fun Z ↦ Z.obj.2) Y d x
+  rw [𝒞.coe_pathOperation_induced_apply F Y] at h
+  simp only [shiftClosure_def, ShiftClosure.grHomEquiv_def]
+  exact h
 
 /-- On raw maps the differential carries the sign of the target's formal shift. -/
 @[simp]
@@ -396,7 +379,8 @@ theorem homDifferential_shiftClosure (X Y : ShiftClosure C) (f : homModule (R :=
     𝒞.shiftClosure.homDifferential X Y f =
       negOnePowCast R (shift Y) • 𝒞.homDifferential (obj X) (obj Y) f := by
   let F : C × ℤ → C := Prod.fst
-  unfold shiftClosure obj shift
+  rw [shiftClosure_def]
+  unfold obj shift
   exact ((𝒞.induced F).homDifferential_regrade (fun Z ↦ Z.obj.2) X Y f).trans
     (congrArg (negOnePowCast R (shift Y) • ·) (𝒞.homDifferential_induced F X Y f))
 
@@ -406,7 +390,8 @@ theorem comp_shiftClosure (X Y Z : ShiftClosure C) (g : homModule (R := R) Y Z)
     (f : homModule (R := R) X Y) :
     𝒞.shiftClosure.comp X Y Z g f = 𝒞.comp (obj X) (obj Y) (obj Z) g f := by
   let F : C × ℤ → C := Prod.fst
-  unfold shiftClosure obj
+  rw [shiftClosure_def]
+  unfold obj
   exact ((𝒞.induced F).comp_regrade (fun Z ↦ Z.obj.2) X Y Z g f).trans
     (𝒞.comp_induced F X Y Z g f)
 
@@ -440,17 +425,36 @@ theorem val_normalizedGrHomEquiv_comp_shiftClosure (X Y Z : ShiftClosure C) {p q
   apply negOnePowCast_eq_of_even_sub
   exact ⟨-((shift Y - shift X) * q), by ring⟩
 
+/-- Mathlib's composition order braids the two inputs. The shifted degrees `p` and `q`
+therefore contribute `(-1)^(p * q)`, and the corresponding unshifted degrees give the
+braiding sign on the right. The remaining shift factor is `(-1)^((t - s) * (p + s - r))`. -/
+theorem val_normalizedGrHomEquiv_negOnePowCast_smul_comp_shiftClosure
+    (X Y Z : ShiftClosure C) {p q : ℤ} (f : grHom R X Y p) (g : grHom R Y Z q) :
+    (normalizedGrHomEquiv R X Z (q + p)
+      (negOnePowCast R (p * q) • (⟨𝒞.shiftClosure.comp X Y Z g f,
+        𝒞.shiftClosure.comp_mem_piece g.property f.property⟩ : grHom R X Z (q + p)))).val =
+      negOnePowCast R ((shift Z - shift Y) * (p + (shift Y - shift X))) •
+        negOnePowCast R ((p + (shift Y - shift X)) * (q + (shift Z - shift Y))) •
+          𝒞.comp (obj X) (obj Y) (obj Z)
+            (normalizedGrHomEquiv R Y Z q g) (normalizedGrHomEquiv R X Y p f) := by
+  rw [map_smul, Submodule.coe_smul, val_normalizedGrHomEquiv_comp_shiftClosure,
+    smul_smul, smul_smul, ← negOnePowCast_add, ← negOnePowCast_add]
+  congr 1
+  apply negOnePowCast_eq_of_even_sub
+  exact ⟨-((shift Z - shift Y) * (p + (shift Y - shift X))), by ring⟩
+
 /-- The identity on a formal shift is the given identity on its underlying object. -/
 theorem StrictUnit.shiftClosure {𝒞 : AInfinityCategory R C}
     {e : ∀ X : C, homModule (R := R) X X} (h : 𝒞.StrictUnit e) :
     𝒞.shiftClosure.StrictUnit (fun Z ↦ e (obj Z)) := by
-  unfold AInfinityCategory.shiftClosure obj
+  rw [shiftClosure_def]
+  unfold obj
   exact (h.induced (Prod.fst : C × ℤ → C)).regrade (fun X ↦ X.obj.2)
 
 /-- The shift closure of a strictly unital category is strictly unital. -/
 theorem StrictlyUnital.shiftClosure {𝒞 : AInfinityCategory R C} (h : 𝒞.StrictlyUnital) :
     𝒞.shiftClosure.StrictlyUnital := by
-  rw [AInfinityCategory.shiftClosure]
+  rw [shiftClosure_def]
   exact (h.induced (Prod.fst : C × ℤ → C)).regrade (fun X ↦ X.obj.2)
 
 end AInfinityCategory
