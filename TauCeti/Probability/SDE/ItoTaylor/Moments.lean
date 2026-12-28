@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.SDE.ItoTaylor.MultipleIntegral
+import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Holder
 import TauCeti.Probability.BrownianMotion.Integral.Ito.L2
 import TauCeti.Probability.Process.Version
@@ -21,13 +23,16 @@ No adaptedness or measurability of `g` is assumed. Write `l(α)` for the length 
 `α` and `n(α)` for the number of its time components `0`.
 
 * If every component of `α` is `0`, then `|J t ω| ≤ C t ^ l(α)` for all times, almost surely.
-* `E[J t ^ 2] ≤ C ^ 2 t ^ (l(α) + n(α))` at every time `t`.
+* If `P Set.univ ≤ 1`, the lower Lebesgue integral of `‖J t‖ₑ ^ 2` is at most
+  `C ^ 2 t ^ (l(α) + n(α))`. If the square is almost everywhere strongly measurable, it is
+  integrable and its Bochner integral satisfies the same bound.
 * If some component of `α` is a noise component `j.succ`, then `J t` is square integrable and has
   mean zero at every time `t`. Without a noise component this fails: `I_(0,0)[1] t = t ^ 2 / 2`.
 
 The proof is an induction on the last integration. An Itô integral of a predictable integrand with
 finite expected square energy has mean zero, and its second moment is the expected square energy
-of the integrand (the Itô isometry). A time integral `∫_(0,t] K s ds` has second moment at most
+of the integrand (the Itô isometry). After a noise integration, a subsequent
+time integral `∫_(0,t] K s ds` has second moment at most
 `t ∫_(0,t] E[K s ^ 2] ds` by the Cauchy–Schwarz inequality, and mean `∫_(0,t] E[K s] ds` by Fubini's
 theorem. Up to the first noise integration the integral is bounded pointwise, which is what makes
 measurability of `g` unnecessary.
@@ -37,7 +42,8 @@ measurability of `g` unnecessary.
 * `TauCeti.Probability.IsMultipleItoIntegral.ae_abs_le_of_forall_eq_zero`: the pointwise bound
   for a multi-index without noise components.
 * `TauCeti.Probability.IsMultipleItoIntegral.lintegral_sq_le`,
-  `TauCeti.Probability.IsMultipleItoIntegral.integral_sq_le`: the second-moment bound.
+  `TauCeti.Probability.IsMultipleItoIntegral.integrable_sq_and_integral_sq_le`:
+  the lower-integral and Bochner bounds, respectively.
 * `TauCeti.Probability.IsMultipleItoIntegral.memLp`: square integrability when `α` has a noise
   component.
 * `TauCeti.Probability.integral_isMultipleItoIntegral_eq_zero`: a multiple Itô integral with a
@@ -59,19 +65,6 @@ namespace TauCeti.Probability
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω} {m : ℕ}
   {W : Fin m → ℝ≥0 → Ω → ℝ} {g J : ℝ≥0 → Ω → ℝ} {α : List (Fin (m + 1))} {C : ℝ}
 
-/-- The expected square energy on `(0, t] × Ω` of a process `K` with `E[K s ^ 2] ≤ c * s ^ k` is
-at most `c * t ^ (k + 1)`. Both moments are lower Lebesgue integrals. -/
-private theorem lintegral_prod_sq_le {K : ℝ≥0 → Ω → ℝ} {c : ℝ≥0∞} {k : ℕ} {t : ℝ≥0}
-    (hK : ∀ s, ∫⁻ ω, ‖K s ω‖ₑ ^ 2 ∂P ≤ c * (s : ℝ≥0∞) ^ k) :
-    ∫⁻ p, ‖K p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P ≤ c * (t : ℝ≥0∞) ^ (k + 1) := by
-  calc ∫⁻ p, ‖K p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P
-      ≤ ∫⁻ s, ∫⁻ ω, ‖K s ω‖ₑ ^ 2 ∂P ∂timeMeasure t := lintegral_prod_le _
-    _ ≤ ∫⁻ _, c * (t : ℝ≥0∞) ^ k ∂timeMeasure t := by
-        refine lintegral_mono_ae ?_
-        filter_upwards [ae_mem_Ioc_timeMeasure t] with s hs
-        exact (hK s).trans (by gcongr; exact_mod_cast hs.2)
-    _ = c * (t : ℝ≥0∞) ^ (k + 1) := by rw [lintegral_const, timeMeasure_univ, pow_succ, mul_assoc]
-
 /-- An Itô integral `J` against a pre-Brownian motion relative to the filtration of a predictable
 process `H` that agrees almost everywhere on each `(0, T] × Ω` with a process `K` satisfying
 `E[K s ^ 2] ≤ c * s ^ k`, `c < ∞`, is almost everywhere strongly measurable, satisfies
@@ -89,7 +82,7 @@ private theorem moments_of_isItoIntegral {B K H J : ℝ≥0 → Ω → ℝ} {c :
       ℱ.predictable_le_prod).aestronglyMeasurable
   have hHL (t : ℝ≥0) : ∫⁻ p, ‖H p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P ≤ c * t ^ (k + 1) :=
     (lintegral_congr_ae ((hKH t).mono fun p h ↦ congrArg (‖·‖ₑ ^ 2) h.symm)).trans_le
-      (lintegral_prod_sq_le hK)
+      (lintegral_timeMeasure_prod_sq_le hK)
   have hHB : BrownianIntegrable ℱ P H := by
     refine ⟨hJ.isStronglyPredictable, fun T ↦ ?_⟩
     have h : MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P) :=
@@ -126,7 +119,7 @@ theorem ae_abs_le_of_forall_eq_zero (hJ : IsMultipleItoIntegral ℱ P W g α J)
 
 /-- The second-moment bound for a multi-index without noise components, from the pointwise bound
 `TauCeti.Probability.IsMultipleItoIntegral.ae_abs_le_of_forall_eq_zero`. -/
-private theorem lintegral_sq_le_of_forall_eq_zero [IsZeroOrProbabilityMeasure P]
+private theorem lintegral_sq_le_of_forall_eq_zero (hP : P Set.univ ≤ 1)
     (hJ : IsMultipleItoIntegral ℱ P W g α J) (hα : ∀ i ∈ α, i = 0)
     (hgC : ∀ᵐ ω ∂P, ∀ t, |g t ω| ≤ C) (t : ℝ≥0) :
     ∫⁻ ω, ‖J t ω‖ₑ ^ 2 ∂P ≤ ‖C‖ₑ ^ 2 * (t : ℝ≥0∞) ^ (α.length + α.count 0) := by
@@ -142,7 +135,7 @@ private theorem lintegral_sq_le_of_forall_eq_zero [IsZeroOrProbabilityMeasure P]
               rw [eNorm_mul, eNorm_pow, Real.eNorm_of_nonneg t.coe_nonneg]; simp
     _ ≤ ‖C‖ₑ ^ 2 * (t : ℝ≥0∞) ^ (α.length + α.count 0) := by
         rw [lintegral_const, hcount, mul_pow, ← pow_mul, mul_two]
-        exact mul_le_of_le_one_right' prob_le_one
+        exact mul_le_of_le_one_right' hP
 
 /-- Against processes `W j` that are pre-Brownian motions relative to the filtration, a multi-index
 with a noise component forces the measure to be a probability measure. -/
@@ -172,7 +165,7 @@ private theorem moments_of_exists_ne_zero
     have hKu (T : ℝ≥0) : AEStronglyMeasurable (Function.uncurry K) ((timeMeasure T).prod P) :=
       aestronglyMeasurable_uncurry_of_ae_continuous hKm
         (hK.ae_continuous_of_ne_nil (List.ne_nil_of_mem hα'.choose_spec.1)) _
-    have hKL (t : ℝ≥0) := lintegral_prod_sq_le (t := t) hKmom
+    have hKL (t : ℝ≥0) := lintegral_timeMeasure_prod_sq_le (t := t) hKmom
     have hJt (t : ℝ≥0) : J t =ᵐ[P] fun ω ↦ ∫ s, K s ω ∂timeMeasure t := hJ.mono fun ω h ↦ h t
     refine ⟨fun t ↦ ((hKu t).prod_swap.integral_prod_right').congr (hJt t).symm, fun t ↦ ?_,
       fun t ↦ ?_⟩
@@ -204,7 +197,7 @@ private theorem moments_of_exists_ne_zero
       by_cases hα' : ∃ i ∈ α, i ≠ 0
       · exact (ih (fun i hi ↦ hW i (List.mem_append_left _ hi)) hα').2.1 s
       · push Not at hα'
-        exact hK.lintegral_sq_le_of_forall_eq_zero hα' hgC s
+        exact hK.lintegral_sq_le_of_forall_eq_zero prob_le_one hα' hgC s
     obtain ⟨hm, hmom, hmean⟩ :=
       moments_of_isItoIntegral (hW j (by simp)) hKmom hH hJ (by finiteness)
     exact ⟨hm, fun t ↦ (hmom t).trans_eq (by simp [Fin.succ_ne_zero, add_right_comm]), hmean⟩
@@ -213,34 +206,35 @@ private theorem moments_of_exists_ne_zero
 the filtration for every `j` whose component `j.succ` occurs in `α`, and let `|g t ω| ≤ C` for all
 times, almost surely. Then a multiple Itô integral `J` of `g` for `α` satisfies
 `E[J t ^ 2] ≤ C ^ 2 t ^ (l(α) + n(α))`, where `n(α)` is the number of time components `0` of `α`.
-The square moment is a lower Lebesgue integral. -/
-theorem lintegral_sq_le [IsZeroOrProbabilityMeasure P] (hJ : IsMultipleItoIntegral ℱ P W g α J)
+Here `P` has total mass at most one and the square moment is a lower Lebesgue integral. -/
+theorem lintegral_sq_le (hP : P Set.univ ≤ 1) (hJ : IsMultipleItoIntegral ℱ P W g α J)
     (hW : ∀ j, j.succ ∈ α → IsFilteredPreBrownianReal ℱ (W j) P)
     (hgC : ∀ᵐ ω ∂P, ∀ t, |g t ω| ≤ C) (t : ℝ≥0) :
     ∫⁻ ω, ‖J t ω‖ₑ ^ 2 ∂P ≤ ‖C‖ₑ ^ 2 * (t : ℝ≥0∞) ^ (α.length + α.count 0) := by
   by_cases hα : ∃ i ∈ α, i ≠ 0
   · exact (moments_of_exists_ne_zero hW hgC hJ hα).2.1 t
   · push Not at hα
-    exact hJ.lintegral_sq_le_of_forall_eq_zero hα hgC t
+    exact hJ.lintegral_sq_le_of_forall_eq_zero hP hα hgC t
 
-/-- **Second moments of multiple Itô integrals**, as a Bochner integral: under the hypotheses of
-`TauCeti.Probability.IsMultipleItoIntegral.lintegral_sq_le`,
-`E[J t ^ 2] ≤ C ^ 2 t ^ (l(α) + n(α))`. -/
-theorem integral_sq_le [IsZeroOrProbabilityMeasure P] (hJ : IsMultipleItoIntegral ℱ P W g α J)
+/-- Under the hypotheses of `TauCeti.Probability.IsMultipleItoIntegral.lintegral_sq_le`,
+including `P Set.univ ≤ 1`, an almost everywhere strongly measurable square is integrable
+and its Bochner integral satisfies the same bound. Without measurability the Bochner integral
+can default to zero, even for an empty multi-index. -/
+theorem integrable_sq_and_integral_sq_le (hP : P Set.univ ≤ 1)
+    (hJ : IsMultipleItoIntegral ℱ P W g α J)
     (hW : ∀ j, j.succ ∈ α → IsFilteredPreBrownianReal ℱ (W j) P)
-    (hgC : ∀ᵐ ω ∂P, ∀ t, |g t ω| ≤ C) (t : ℝ≥0) :
-    ∫ ω, J t ω ^ 2 ∂P ≤ C ^ 2 * (t : ℝ) ^ (α.length + α.count 0) := by
-  by_cases hi : Integrable (fun ω ↦ J t ω ^ 2) P
-  · rw [integral_eq_lintegral_of_nonneg_ae (.of_forall fun _ ↦ sq_nonneg _) hi.1]
-    refine ENNReal.toReal_le_of_le_ofReal (by positivity) ?_
-    convert hJ.lintegral_sq_le hW hgC t using 1
-    · refine lintegral_congr fun ω ↦ ?_
-      rw [Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
-    · rw [Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs,
-        ENNReal.ofReal_mul (sq_nonneg _), ENNReal.ofReal_pow t.coe_nonneg,
-        ENNReal.ofReal_coe_nnreal]
-  · rw [integral_undef hi]
-    positivity
+    (hgC : ∀ᵐ ω ∂P, ∀ t, |g t ω| ≤ C) (t : ℝ≥0)
+    (hm : AEStronglyMeasurable (fun ω ↦ J t ω ^ 2) P) :
+    Integrable (fun ω ↦ J t ω ^ 2) P ∧
+      ∫ ω, J t ω ^ 2 ∂P ≤ C ^ 2 * (t : ℝ) ^ (α.length + α.count 0) := by
+  have h := hJ.lintegral_sq_le hP hW hgC t
+  simp only [Real.enorm_sq_eq_ofReal_sq] at h
+  refine ⟨⟨hm, (hasFiniteIntegral_iff_ofReal (.of_forall fun _ ↦ sq_nonneg _)).2
+    (h.trans_lt (by finiteness))⟩, ?_⟩
+  apply (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp
+  refine TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal.trans ?_
+  simpa only [ENNReal.ofReal_mul (sq_nonneg _), ENNReal.ofReal_pow t.coe_nonneg,
+    ENNReal.ofReal_coe_nnreal] using h
 
 /-- A multiple Itô integral for a multi-index with a noise component, against pre-Brownian motions
 relative to the filtration, of an integrand with `|g t ω| ≤ C` for all times outside one null set,

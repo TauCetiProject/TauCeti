@@ -255,6 +255,20 @@ theorem ae_mem_Ioc_timeMeasure_prod {Ω : Type*} [MeasurableSpace Ω] (P : Measu
   (Measure.quasiMeasurePreserving_fst (μ := timeMeasure T) (ν := P)).ae
     (ae_mem_Ioc_timeMeasure T)
 
+/-- The expected square energy on `(0, t] × Ω` of a process `K` with `E[K s ^ 2] ≤ c * s ^ k` is
+at most `c * t ^ (k + 1)`. Both moments are lower Lebesgue integrals. -/
+theorem lintegral_timeMeasure_prod_sq_le {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {K : ℝ≥0 → Ω → ℝ} {c : ℝ≥0∞} {k : ℕ} {t : ℝ≥0}
+    (hK : ∀ s, ∫⁻ ω, ‖K s ω‖ₑ ^ 2 ∂P ≤ c * (s : ℝ≥0∞) ^ k) :
+    ∫⁻ p, ‖K p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P ≤ c * (t : ℝ≥0∞) ^ (k + 1) := by
+  calc ∫⁻ p, ‖K p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P
+      ≤ ∫⁻ s, ∫⁻ ω, ‖K s ω‖ₑ ^ 2 ∂P ∂timeMeasure t := lintegral_prod_le _
+    _ ≤ ∫⁻ _, c * (t : ℝ≥0∞) ^ k ∂timeMeasure t := by
+        refine lintegral_mono_ae ?_
+        filter_upwards [ae_mem_Ioc_timeMeasure t] with s hs
+        exact (hK s).trans (by gcongr; exact_mod_cast hs.2)
+    _ = c * (t : ℝ≥0∞) ^ (k + 1) := by rw [lintegral_const, timeMeasure_univ, pow_succ, mul_assoc]
+
 /-- A continuous function on time lies in every `Lᵖ` space of a finite horizon. -/
 theorem _root_.Continuous.memLp_timeMeasure {E : Type*} [NormedAddCommGroup E] {f : ℝ≥0 → E}
     (hf : Continuous f) (p : ℝ≥0∞) (T : ℝ≥0) : MemLp f p (timeMeasure T) := by
