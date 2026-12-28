@@ -39,6 +39,8 @@ The half-space and quadrant versions follow the stratum-by-stratum reduction of
 
 ## Main results
 
+* `TauCeti.surjective_mfderiv_retractFamily_slice`: where `c ≠ 0` and `r` is a submersion at
+  `v + c • s`, the slice `t ↦ r (v + c • t)` of the family is a submersion at `s`.
 * `TauCeti.sup_range_mfderiv_retractFamily_eq_top`: the family is transverse at a point `(q, s)`
   where `r` is a submersion, provided that, if `β q = 0`, also `dβ_q = 0` and `h` is transverse
   at `q`.
@@ -121,6 +123,18 @@ private theorem range_mfderiv_le_range_mfderiv_retractFamily (hre : ∀ y, r (e 
   rw [hGq] at hr ⊢
   exact mfderiv_apply_mfderiv_of_eventuallyEq_comp hreh hr (he.comp q hh) v
 
+/-- Where `c ≠ 0` and `r` has surjective derivative at `v + c • s`, the map `t ↦ r (v + c • t)` on
+an open set `U` of parameters has surjective derivative at `s`. For `v = e (h q)` and `c = β q` this
+is the slice of the family `(q, t) ↦ r (e (h q) + β q • t)` through `q`. -/
+theorem surjective_mfderiv_retractFamily_slice {v : V} {c : ℝ}
+    (hrs : Surjective (mfderiv 𝓘(ℝ, V) IP r (v + c • (s : V)))) (hc : c ≠ 0) :
+    Surjective (mfderiv 𝓘(ℝ, V) IP (fun t : U ↦ r (v + c • (t : V))) s) := by
+  refine LinearMap.range_eq_top.1 ((Manifold.range_mfderiv_comp_subtype_val
+    (f := fun t : V ↦ r (v + c • t)) s).trans (LinearMap.range_eq_top.2 fun w ↦ ?_))
+  obtain ⟨u, hu⟩ := hrs (c⁻¹ • w)
+  exact ⟨u, (mfderiv_comp_const_add_smul_apply r v (s : V) c u).trans
+    ((congrArg (c • ·) hu).trans (smul_inv_smul₀ hc w))⟩
+
 /-- Where `β q ≠ 0` and `r` has surjective derivative, the slice of the family through `q`, the
 map `t ↦ r (e (h q) + β q • t)`, has surjective derivative, hence so does the family. -/
 private theorem range_mfderiv_retractFamily_eq_top
@@ -136,17 +150,8 @@ private theorem range_mfderiv_retractFamily_eq_top
       mdifferentiableAt_const.prodMk mdifferentiableAt_id
     rw [mfderiv_comp s hF hslice]
     exact LinearMap.range_comp_le_range _ _
-  refine top_unique (le_trans (le_of_eq ?_) hle)
-  -- `F ∘ (q, ·)` is the restriction to `U` of `t ↦ r (e (h q) + β q • t)`.
-  have hcomp : F ∘ (fun t : U ↦ (q, t)) =
-      (fun t : V ↦ r (e (h q) + β q • t)) ∘ (Subtype.val : U → V) := rfl
-  rw [hcomp, Manifold.range_mfderiv_comp_subtype_val, eq_comm, LinearMap.range_eq_top]
-  intro w
-  obtain ⟨u, hu⟩ := hrs ((β q)⁻¹ • w)
-  refine ⟨(u : V), ?_⟩
-  rw [ContinuousLinearMap.coe_coe]
-  exact (mfderiv_comp_const_add_smul_apply r (e (h q)) (s : V) (β q) u).trans
-    ((congrArg (β q • ·) hu).trans (smul_inv_smul₀ hβq w))
+  exact top_unique ((LinearMap.range_eq_top.2
+    (surjective_mfderiv_retractFamily_slice hrs hβq)).ge.trans hle)
 
 /-- **The retracted relative family is transverse.** Let `r : V → P` be a retraction of a map
 `e : P → V` (`r ∘ e = id`), let `h : Q → P` and `β : Q → ℝ`, and consider the family

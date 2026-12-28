@@ -34,8 +34,9 @@ functors of `D₀` and `D₁`: the change of evaluation map along the homotopy
 existence, because two such homotopies can differ by an action of loops in `Y` on the coefficients.
 
 With coefficients in a ring whose only unit is `1`, such as `ZMod 2`, a direct-map datum exists
-along every Morse–Smale map `ψ` homotopic to `j`, provided the evaluation map of `D₁` also sends the
-images under `ψ` of the critical points in `W₀` to the base point
+along every Morse–Smale map `ψ` of class `C¹` which sends `W₀` into `W₁` and whose restriction
+`W₀ → W₁` is homotopic to `j`, provided the evaluation map of `D₁` also sends the images under `ψ`
+of the critical points in `W₀` to the base point
 (`TauCeti.DGMorseRegionDatum.DirectDatum.exists_toMap_eq`).
 
 ## Main definitions
@@ -213,16 +214,8 @@ theorem DirectDatum.quasiIso_hom_app_iff {Y : Type} [TopologicalSpace Y] {φ₀ 
   have := D₀.isAdapted.quasiIso_dgMorseRegionComplexCollapseHom D₀.isMorse
     D₀.subset_closure_range_level D₀.isSublevelSaturated D₀.level_ne D₀.eval_eq T.eval_map_eq
     (T.evalHomotopy K) T.markedHomotopy D₀.isMorseSmale 𝓕
-  have h := quasiIso_iff_comp_left
-    (D₀.isAdapted.dgMorseRegionComplexCollapseHom D₀.isMorse D₀.subset_closure_range_level
-      D₀.isSublevelSaturated D₀.level_ne D₀.eval_eq T.eval_map_eq (T.evalHomotopy K)
-      T.markedHomotopy 𝓕)
-    ((D₀.isAdapted.regionContinuationCocycle T.toMap D₁.isAdapted D₁.isMorse
-      D₀.isSublevelSaturated D₁.isSublevelSaturated T.mapsTo D₀.isMorseSmale D₁.isMorseSmale
-      D₀.isMorse D₀.level_ne D₁.level_ne D₀.subset_closure_range_level
-      D₁.subset_closure_range_level T.eval_map_eq D₁.eval_eq
-      T.chainSystem).continuationHom 𝓕.isDGRightModule)
-  exact h
+  rw [hom_app]
+  exact quasiIso_iff_comp_left (hφ := this) _ _
 
 end DGMorseRegionDatum
 

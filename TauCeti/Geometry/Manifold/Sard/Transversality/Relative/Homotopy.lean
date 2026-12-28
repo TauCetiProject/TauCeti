@@ -32,8 +32,9 @@ meets `g` without being transverse to it.
 
 ## Main results
 
-* `ContinuousMap.exists_contMDiff_homotopyRel_of_dense`: the same method for any property `T` of
-  maps which holds for a dense set of the perturbations, in place of transversality to `g`.
+* `ContinuousMap.exists_contMDiff_homotopyRel_of_dense`: `f` is homotopic relative to `C` to a
+  smooth map with a property `T`, whenever `T` holds for a dense set of the perturbations
+  `q ↦ r (e (h q) + β q • s)` of every smooth map `h` agreeing with `f` near `C`.
 * `ContinuousMap.exists_contMDiff_homotopyRel_transverse`: the relative transversality homotopy
   theorem for a source without boundary.
 * `ContinuousMap.exists_contMDiff_homotopyRel_transverse_halfSpace`: the same for a source
@@ -132,10 +133,16 @@ private theorem exists_homotopyRel_retractFamily {V : Type*} [NormedAddCommGroup
             map_one_left := fun q ↦ by simp
             prop' := fun t q hq ↦ by simp [hq.out, hre] }, fun t q ↦ (hεW _ _ (hball t q)).2⟩
 
-/-- **Relative transversality up to homotopy, abstractly.** Smoothing `f` relative to a closed
-neighbourhood of `C` and then perturbing through a submersive tubular retraction gives a smooth map
-with any property `T` that holds for a dense set of retracted perturbations, homotopic to `f`
-relative to `C` within `D`. -/
+/-- **Relative homotopy to a smooth map with a generic property.** Let `f : Q → P` be a continuous
+map from a Hausdorff σ-compact manifold into a compact Hausdorff manifold without boundary, smooth
+on a neighbourhood of a closed set `C ⊆ Q`, and let `T` be a property of maps `Q → P`. Suppose that
+for every smooth `h : Q → P` agreeing with `f` near `C`, every smooth `e : P → ℝⁿ` with a retraction
+`r` (`r ∘ e = id`) which is a smooth submersion on an open set `W`, and every smooth `β : Q → ℝ`
+with `β ≥ 0` whose zeros lie in `C`, the property `T` holds for the perturbations
+`q ↦ r (e (h q) + β q • s)` with `s` in a dense subset of any open set `O` of parameters for which
+`e (h q) + β q • s` stays in `W`. Then `f` is homotopic relative to `C` to a smooth map `f'` with
+`T f'`, by a homotopy whose tracks stay in a given neighbourhood `D` of the diagonal of `P`. If `Q`
+is empty, `T f` is assumed as well. -/
 theorem exists_contMDiff_homotopyRel_of_dense {T : (Q → P) → Prop} (f : C(Q, P))
     {C U : Set Q} (hC : IsClosed C) (hU : U ∈ 𝓝ˢ C) (hfU : ContMDiffOn IQ IP ∞ f U)
     {D : Set (P × P)} (hD : D ∈ 𝓝ˢ (diagonal P)) (hT₀ : IsEmpty Q → T f)

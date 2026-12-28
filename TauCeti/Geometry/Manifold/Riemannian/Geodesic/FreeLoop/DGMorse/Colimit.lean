@@ -189,7 +189,9 @@ theorem transitionHom_def (n : ℕ) :
 
 open scoped Classical in
 /-- **The sequence of the DG Morse complexes of the stages** and of the direct maps between them, as
-functors of the DG local system. -/
+functors of the DG local system. It is exposed so that the direct maps
+`TauCeti.Manifold.FreeLoopDGMorseDatum.transitionHom` typecheck as maps between its objects, as in
+the statement of `TauCeti.Manifold.FreeLoopDGMorseDatum.complexSequence_map_succ`. -/
 @[expose] def complexSequence :
     ℕ ⥤ DGLocalSystem.{uM} (MooreFreeLoopSpace M) γ₀ k ⥤ CochainComplex (ModuleCat k) ℤ :=
   Functor.ofSequence (X := fun n ↦ (D.stage n).complexFunctor) D.transitionHom
@@ -258,9 +260,9 @@ variable (γ₀ : MooreFreeLoopSpace M) (k : Type) [CommRing k] [Subsingleton k�
 
 /-- **DG Morse data of the free loop space exist.** Let `M` be a closed Riemannian manifold whose
 tangent balls of radius `r` are normal domains, and take coefficients in a ring whose only unit is
-`1`, such as `ZMod 2`. Every interval `(a, b)` with `0 ≤ a` and `2 b ≤ r²` contains a cut-off `t`
-with a DG Morse datum of the free loop space at every base loop `γ₀`, whose Morse functions on the
-manifolds `Mⁿ⁺¹` have the energy carriers as strict sublevels at `t`. -/
+`1`, such as `ZMod 2`. For each base loop `γ₀`, every interval `(a, b)` with `0 ≤ a` and `2 b ≤ r²`
+contains a cut-off `t` with a DG Morse datum of the free loop space at `γ₀`, whose Morse functions
+on the manifolds `Mⁿ⁺¹` have the energy carriers as strict sublevels at `t`. -/
 theorem exists_freeLoopDGMorseDatum (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r)) {a b : ℝ}
     (ha : 0 ≤ a) (hab : a < b) (hb : 2 * b ≤ r ^ 2) :
     ∃ t ∈ Ioo a b, ∃ ht : √(2 * t) < r, ∃ D : FreeLoopDGMorseDatum hr ht γ₀ k,
