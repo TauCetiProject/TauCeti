@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Grid.DiagonalLine
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Grid.Diagonal.Line
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Edge.Seesaw
 import TauCeti.Algebra.MvPolynomial.Supported
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum.OrthogonalSum
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Level.Multiplier
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # Seesaws and line-flip integration on diagonal turns
@@ -30,7 +29,7 @@ A diagonal turn at `(j, j)` moves periods across the common subdiagonal space
 * **Line-flip integration** (`exists_integral_columnLineKernel_eq`): integrating the pointwise
   line-flip identity `exists_columnLineKernel_eq` turns a `columnLineKernel`-weighted integral into
   a Fourier sum of `rowLineKernel`-weighted integrals.
-* **Second seesaw** (`exists_forall_sum_integral_mul_rowLineKernel_lift_eq`): using
+* **Second seesaw** (`exists_forall_sum_integral_rowLineKernel_mul_swap_lift_eq`): using
   `exists_norm_eq_one_modKernel_eq_rowLineKernel_mul` and the proportionality of periods again,
   proportionality of diagonal periods along `diagEmbed : G(Y^(j+1)_(j+1)) → G(Y'^(j+1)_(j+1))`
   implies proportionality of `rowLineKernel`-weighted integrals on `S`.
@@ -53,7 +52,7 @@ A diagonal turn at `(j, j)` moves periods across the common subdiagonal space
   growth of the two diagonal line kernels on `G(Y'^(j+1)_j)`.
 * `TauCeti.OneSidedBound.AdmissibleData.exists_forall_sum_integral_mul_swap_lift_diagEmbed_eq`:
   the first seesaw of a diagonal turn.
-* `TauCeti.OneSidedBound.AdmissibleData.exists_forall_sum_integral_mul_rowLineKernel_lift_eq`:
+* `TauCeti.OneSidedBound.AdmissibleData.exists_forall_sum_integral_rowLineKernel_mul_swap_lift_eq`:
   the second seesaw of a diagonal turn.
 * `TauCeti.OneSidedBound.AdmissibleData.exists_integral_columnLineKernel_eq`: the integral form
   of the line-flip identity.
@@ -121,23 +120,23 @@ theorem continuous_diagEmbed (W : WeilData (P.hostCMType (22 * D.e))) {m j : ℕ
   unfold diagEmbed
   fun_prop
 
-/-- `subdiagGroupEquiv j` is continuous. -/
+omit [IsCMField (P.hostField (22 * D.e))] in
+/-- `subdiagGroupEquiv j` is continuous, as an instance of `continuous_reindexEquivOfEq`. -/
 @[fun_prop]
 theorem continuous_subdiagGroupEquiv (j : ℕ) :
-    Continuous (D.subdiagGroupEquiv j) := by
-  have h : Continuous fun g : adelicUnitaryGroup E (D.gridSign true 0 j (j + 1)) ↦
-      (g : GL (D.GridIndex true j (j + 1)) (InfiniteAdeleRing E) ×
-        GL (D.GridIndex true j (j + 1)) 𝔸ᶠ[E]) := continuous_subtypeVal
-  exact continuous_induced_rng.2 <|
-    ((Equiv.continuous_reindexGL.comp h.fst).prodMk (Equiv.continuous_reindexGL.comp h.snd)).congr
-      fun g ↦ (D.coe_subdiagGroupEquiv j g).symm
+    Continuous (D.subdiagGroupEquiv j) :=
+  (adelicUnitaryGroup.continuous_reindexEquivOfEq (D.subdiagEquiv j)
+      (((D.subdiagEquiv j).comp_symm_eq _ _).2 (D.gridSign_comp_subdiagEquiv j).symm)).congr
+    fun g ↦ Subtype.ext ((adelicUnitaryGroup.coe_reindexEquivOfEq _ _ g).trans
+      (D.coe_subdiagGroupEquiv j g).symm)
 
 /-- `subdiagGroupEquiv j` preserves heights between `Y'^(j+1)_j` and `Y^(j+1)_j`. -/
+@[simp]
 theorem height_subdiagGroupEquiv (W : WeilData (P.hostCMType (22 * D.e))) (j : ℕ)
     (g : adelicUnitaryGroup E (D.gridSign true 0 j (j + 1))) :
     (D.gridSpace W 0 false (j + 1) j).height (D.subdiagGroupEquiv j g) =
       (D.gridSpace W 0 true j (j + 1)).height g := by
-  rw [FramedHermitianSpace.height_of_frame_eq (D.frame_gridSpace_subdiag W j) (g' :=
+  rw [FramedHermitianSpace.height_eq_of_frame_eq (D.frame_gridSpace_subdiag W j) (g' :=
       adelicUnitaryGroup.reindexEquiv E (D.subdiagEquiv j).symm _ (D.subdiagGroupEquiv j g)),
     FramedHermitianSpace.height_reindex]
   simp [coe_subdiagGroupEquiv]
@@ -158,7 +157,7 @@ theorem height_diagEmbed_le (W : WeilData (P.hostCMType (22 * D.e))) {m j : ℕ}
             (adelicUnitaryGroup.sumHom E _ _
               (h, adelicUnitaryGroup.ofFinite E _
                 (W.lineFlipScalar (D.gridRayModulus ξ) ^ j)))) :=
-        FramedHermitianSpace.height_of_frame_eq (D.frame_gridSpace_diag W hj)
+        FramedHermitianSpace.height_eq_of_frame_eq (D.frame_gridSpace_diag W hj)
           (D.coe_diagEmbed W hj ξ h)
     _ = ((D.gridSpace W 0 false j j).sum (D.lineSpace j)).height
           (adelicUnitaryGroup.sumHom E _ _
@@ -173,6 +172,18 @@ theorem height_diagEmbed_le (W : WeilData (P.hostCMType (22 * D.e))) {m j : ℕ}
 
 variable {ζ₄ ζ₇ : P.hostField (22 * D.e)} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
   (W : WeilData (P.hostCMType (22 * D.e))) [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))]
+
+omit [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))] in
+/-- Moderate growth on `Y^(j+1)_j` transfers along `subdiagGroupEquiv j` to `Y'^(j+1)_j`, since
+the latter preserves heights (`height_subdiagGroupEquiv`). -/
+private theorem hasModerateGrowth_comp_subdiagGroupEquiv (j : ℕ)
+    {F : adelicUnitaryGroup E (D.gridSign false 0 (j + 1) j) → ℂ}
+    (hF : (D.gridSpace W 0 false (j + 1) j).HasModerateGrowth F) :
+    (D.gridSpace W 0 true j (j + 1)).HasModerateGrowth fun g ↦ F (D.subdiagGroupEquiv j g) := by
+  obtain ⟨C, B, hC⟩ := (D.gridSpace W 0 false (j + 1) j).hasModerateGrowth_iff.1 hF
+  refine (D.gridSpace W 0 true j (j + 1)).hasModerateGrowth_iff.2 ⟨C, B, fun g ↦ ?_⟩
+  rw [← D.height_subdiagGroupEquiv W j g]
+  exact hC (D.subdiagGroupEquiv j g)
 
 /-- `columnLineKernel` is continuous on `G(Y'^(j+1)_j)`. -/
 @[fun_prop]
@@ -232,12 +243,11 @@ theorem hasModerateGrowth_columnLineKernel {m : ℕ} (j : ℕ) (υ : U →ₜ* C
     |>.hasModerateGrowth_theta_omega
       (W.modDatum (D.isConjFree_gridRayModulus ξ) Ψ (Fock.polyVector _ P))
       (adelicUnitaryGroup.ofFinite E _ (W.lineFlipScalar (D.gridRayModulus ξ) ^ j))
-  obtain ⟨C, B, hC⟩ := (D.gridSpace W 0 false (j + 1) j).hasModerateGrowth_iff.1 hmod
-  refine (D.gridSpace W 0 true j (j + 1)).hasModerateGrowth_iff.2 ⟨C, B, fun g ↦ ?_⟩
-  rw [D.columnLineKernel_def, ← D.height_subdiagGroupEquiv W j g]
-  simpa only [WeilData.modKernel_apply, WeilData.pairTheta_apply, WeilData.pairThetaKernel_theta,
+  refine (D.hasModerateGrowth_comp_subdiagGroupEquiv W j hmod).of_norm_le fun g ↦ le_of_eq ?_
+  rw [D.columnLineKernel_def]
+  simp only [WeilData.modKernel_apply, WeilData.pairTheta_apply, WeilData.pairThetaKernel_theta,
     WeilData.pairThetaKernel_omega, FramedHermitianSpace.ThetaKernel.swap_theta,
-    FramedHermitianSpace.ThetaKernel.swap_omega_apply] using hC (D.subdiagGroupEquiv j g)
+    FramedHermitianSpace.ThetaKernel.swap_omega_apply]
 
 /-- `rowLineKernel` has moderate growth on `Y'^(j+1)_j`. -/
 theorem hasModerateGrowth_rowLineKernel {m : ℕ} (j : ℕ) (υ : U →ₜ* Circle)
@@ -257,10 +267,8 @@ theorem hasModerateGrowth_rowLineKernel {m : ℕ} (j : ℕ) (υ : U →ₜ* Circ
   have hmod := W.hasModerateGrowth_modKernel (D.gridAutChar υ ξ true j _ hχ)
     (normOneAutomorphicRestriction W.υ) h₄ h₇ hθ (D.isConjFree_gridRayModulus ξ) Ψ P
     (adelicUnitaryGroup.ofFinite E _ (W.lineFlipScalar (D.gridRayModulus ξ) ^ (j + 1)))
-  obtain ⟨C, B, hC⟩ := (D.gridSpace W 0 false (j + 1) j).hasModerateGrowth_iff.1 hmod
-  refine (D.gridSpace W 0 true j (j + 1)).hasModerateGrowth_iff.2 ⟨C, B, fun g ↦ ?_⟩
-  rw [D.rowLineKernel_def, ← D.height_subdiagGroupEquiv W j g]
-  exact hC (D.subdiagGroupEquiv j g)
+  refine (D.hasModerateGrowth_comp_subdiagGroupEquiv W j hmod).of_norm_le fun g ↦ le_of_eq ?_
+  rw [D.rowLineKernel_def]
 
 /-! ### First seesaw: from `columnLineKernel`-weighted integrals to diagonal periods -/
 
@@ -421,7 +429,7 @@ of `Y'^(k+1)_(k+1)`, then for every line polynomial `P₂`, every Fock vector `v
 point `z` of `Y^(k+1)_k`, the `rowLineKernel`-weighted periods on `S = Y'^(k+1)_k = Y^(k+1)_k` of
 `f j i` against the real translates of the transposed lifts of `y j i` along
 `Y^(k+1)_k → Y^(k+1)_(k+1)` are proportional to `c`. -/
-theorem exists_forall_sum_integral_mul_rowLineKernel_lift_eq {m k : ℕ} (hk : k < 2 ^ D.e)
+theorem exists_forall_sum_integral_rowLineKernel_mul_swap_lift_eq {m k : ℕ} (hk : k < 2 ^ D.e)
     {J : Type*} {I : J → Type*} [∀ j, Fintype (I j)]
     {υ : U →ₜ* Circle}
     (hυ : ∀ x : normOneIdeles (maximalRealSubfield E) E,

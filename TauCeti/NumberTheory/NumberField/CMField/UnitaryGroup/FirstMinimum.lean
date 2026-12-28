@@ -161,21 +161,6 @@ theorem vectorLength_lt_firstMinimum_iff {y : ι → E} (hy : y ∈ V.lattice) :
     rw [vectorLength_zero]
     exact V.firstMinimum_pos
 
-/-- The first minimum depends only on the adelic frame, even across different sign vectors. -/
-theorem firstMinimum_of_frame_eq {t : ι → ℤˣ} {V : FramedHermitianSpace E s}
-    {W : FramedHermitianSpace E t} (h : V.frame = W.frame) :
-    V.firstMinimum = W.firstMinimum := by
-  have hlat : V.lattice = W.lattice := by
-    ext y
-    simp only [mem_lattice_iff, h]
-  have hlen : V.vectorLength = W.vectorLength := by
-    funext y
-    rw [vectorLength_def, vectorLength_def]
-    congr 1
-    ext ⟨i, w⟩
-    simp only [archCoords_apply, h]
-  simp only [firstMinimum_def, hlat, hlen]
-
 /-- The height of an adelic unitary point is the reciprocal first minimum of the moved space. -/
 def height (g : adelicUnitaryGroup E s) : ℝ :=
   (MulOpposite.op g • V).firstMinimum⁻¹
@@ -185,15 +170,18 @@ theorem height_def (g : adelicUnitaryGroup E s) :
     V.height g = (MulOpposite.op g • V).firstMinimum⁻¹ :=
   (rfl)
 
-/-- The height depends only on the adelic frame and the underlying adelic matrix pair. -/
-theorem height_of_frame_eq {t : ι → ℤˣ} {V : FramedHermitianSpace E s}
+/-- The height depends only on the adelic frame and the underlying adelic matrix pair: equal
+frames force equal signs (`signs_eq_of_frame_eq`) and equal Gram matrices
+(`gram_eq_of_frame_snd_eq`), hence equal spaces. -/
+theorem height_eq_of_frame_eq {t : ι → ℤˣ} {V : FramedHermitianSpace E s}
     {W : FramedHermitianSpace E t} (h : V.frame = W.frame)
     {g : adelicUnitaryGroup E s} {g' : adelicUnitaryGroup E t}
     (hg : (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]) = g') :
     V.height g = W.height g' := by
-  rw [height_def, height_def, firstMinimum_of_frame_eq (V := MulOpposite.op g • V)
-    (W := MulOpposite.op g' • W)]
-  simp only [frame_smul, MulOpposite.unop_op, h, hg]
+  obtain rfl := signs_eq_of_frame_eq h
+  obtain rfl := FramedHermitianSpace.ext (gram_eq_of_frame_snd_eq (congrArg Prod.snd h)) h
+  obtain rfl := Subtype.ext hg
+  rfl
 
 /-- The height at the identity is the reciprocal first minimum of the base space. -/
 @[simp]
