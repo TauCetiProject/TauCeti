@@ -15,8 +15,9 @@ import TauCeti.LinearAlgebra.Charpoly.Aeval.Resultant
 /-!
 # Geometric Frobenius weights under restriction
 
-For a finite extension of nonarchimedean local fields of residue degree `f`, geometric Frobenius
-acts on the restricted unramified representation as the `f`-th power of the original action.
+Let `L/K` be a finite separable extension of nonarchimedean local fields of residue degree `f`,
+with a chosen `K`-embedding of `L` into the separable closure of `K`. Geometric Frobenius acts
+on the restricted unramified representation as the `f`-th power of the original action.
 Its characteristic polynomial is the Weil power of the original polynomial, with all root
 multiplicities.
 This preserves descent of the polynomial to a coefficient ring, in particular to the integers.
