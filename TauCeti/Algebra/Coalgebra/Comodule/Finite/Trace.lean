@@ -5,15 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Trace
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Rigid
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Rigid
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Symmetric
 public import TauCeti.LinearAlgebra.Trace.Projective
 import TauCeti.Algebra.Category.FGModuleCat.Pivotal
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.FiberFunctor
+import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Trace
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.FiberFunctor
 import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.Basic
-import TauCeti.LinearAlgebra.Trace.Coevaluation
 
 /-!
 # The categorical trace of finite-dimensional and finite projective comodules
@@ -29,7 +28,8 @@ forgetful functor is braided and so preserves traces (`CategoryTheory.Functor.tr
 Over a commutative ring `R` the same holds for the comodules whose underlying module is finite
 projective, with the trace `LinearMap.projectiveTrace` of finite projective modules. For a free
 module this is the usual trace. The categorical trace is `TauCeti.braidedTrace`, formed with any
-exact pairing.
+exact pairing, so no antipode is needed: `H` can be a commutative bialgebra. The proof is the same,
+with the fibre functor to modules and `LinearMap.projectiveTrace_eq_categoricalTrace`.
 
 ## Main results
 
@@ -78,41 +78,29 @@ end Field
 
 section Projective
 
-open scoped TensorProduct
-
-variable {R : Type u} [CommRing R] {H : Type v} [CommSemiring H] [HopfAlgebra R H]
+variable {R : Type u} [CommRing R] {H : Type v} [CommSemiring H] [Bialgebra R H]
   {M : (isProjective.{u, v, u} R H).FullSubcategory}
-
-/-- The braiding of a finite projective comodule with its dual is the swap of the two factors. -/
-private theorem braiding_projectiveDual_apply (t : M.obj ⊗[R] Dual R M.obj) :
-    (β_ M (projectiveDual M)).hom.hom.hom.toLinearMap t =
-      TensorProduct.comm R M.obj (Dual R M.obj) t :=
-  -- The braiding of the full subcategory is that of the ambient category, by definition.
-  LinearMap.congr_fun (TensorProduct.ext' (R := R)
-    (g := (β_ M (projectiveDual M)).hom.hom.hom.toLinearMap)
-    (h := (TensorProduct.comm R M.obj (Dual R M.obj)).toLinearMap)
-    fun m φ ↦ braiding_hom_apply (M := M.obj) (N := dual R H M.obj) m φ) t
 
 /-- **The categorical trace of an endomorphism of a finite projective comodule is its trace as an
 endomorphism of a finite projective module**, as a scalar endomorphism of the unit object. -/
 theorem braidedTrace_eq_projectiveTrace_smul (Y : (isProjective.{u, v, u} R H).FullSubcategory)
     [ExactPairing M Y] (f : M ⟶ M) :
     braidedTrace Y f = LinearMap.projectiveTrace R M.obj f.hom.hom.toLinearMap • 𝟙 (𝟙_ _) := by
-  rw [braidedTrace_eq_of_exactPairing Y (projectiveDual M), braidedTrace_def]
-  refine isProjective_hom_ext (LinearMap.ext_ring ?_)
-  -- Both sides are now the closed loop of the canonical tensor of `M ⊗ M*`.
-  have h1 : (dualCoevaluation R H M.obj).hom.toLinearMap 1 = coevaluationTensor R M.obj :=
-    (dualCoevaluation_apply R H M.obj 1).trans (one_smul R _)
-  have h2 : (f.hom ▷ dual R H M.obj).hom.toLinearMap (coevaluationTensor R M.obj) =
-      f.hom.hom.toLinearMap.rTensor (Dual R M.obj) (coevaluationTensor R M.obj) :=
-    LinearMap.congr_fun (whiskerRight_toLinearMap f.hom) _
-  simp only [ObjectProperty.FullSubcategory.comp_hom, evaluation_projectiveDual_hom,
-    coevaluation_projectiveDual_hom, ObjectProperty.whiskerRight_def, ObjectProperty.homMk_hom,
-    ComoduleCat.toLinearMap_comp, LinearMap.comp_apply]
-  rw [h1, h2, braiding_projectiveDual_apply, dualEvaluation_toLinearMap,
-    LinearMap.projectiveTrace_eq_contractLeft_comm_rTensor_coevaluationTensor]
-  -- The module of the unit object is `R`, on which the scalar acts by multiplication.
-  exact (mul_one (M := R) _).symm
+  let F := projectiveFiberFunctor.{u, v, u} R H
+  let := F.mapExactPairing M Y
+  -- The module `F.obj M` is that of `M`, by definition of the fibre functor.
+  have : Module.Finite R (F.obj M) := inferInstanceAs (Module.Finite R M.obj)
+  have : Module.Projective R (F.obj M) := (isProjective_iff _).mp M.property
+  have h : braidedTrace (F.obj Y) (F.map f) =
+      LinearMap.projectiveTrace R M.obj f.hom.hom.toLinearMap • 𝟙 _ := by
+    ext
+    rw [braidedTrace_def]
+    refine (LinearMap.projectiveTrace_eq_categoricalTrace (Y := F.obj Y) (F.map f)).trans ?_
+    -- The unit object of `ModuleCat R` is `R`, on which the scalar acts by multiplication.
+    exact (mul_one (M := R) _).symm
+  apply F.map_injective
+  rw [F.map_braidedTrace Y (F.obj Y) f, h, F.map_smul, F.map_id, Linear.smul_comp,
+    Linear.comp_smul, Category.id_comp, Functor.Monoidal.η_ε]
 
 /-- The dimension of a finite projective comodule is the trace of the identity of its module, as a
 scalar endomorphism of the unit object. -/

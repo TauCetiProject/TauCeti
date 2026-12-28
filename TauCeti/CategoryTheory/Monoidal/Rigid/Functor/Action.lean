@@ -40,10 +40,9 @@ annihilation of a pair of legs, and `γ₁` and `γ₂` are the monodromies of t
 * `CategoryTheory.Functor.exactPairingAdjunction_unit_comp_ρ` and
   `CategoryTheory.Functor.ρ_comp_exactPairingAdjunction_counit`: equivariance of the adjunction of
   an exact pairing.
-* `CategoryTheory.Functor.twoLegCoefficient_exactPairing_eq_unit_comp_counit`:
-  `twoLegCoefficient` as the composite of the unit of one adjunction with the counit of the other.
-* `CategoryTheory.Functor.twoLegCoefficient_app_eq_smul`: the value on an object on which the two
-  elements act by maps that differ by a scalar.
+* `CategoryTheory.Functor.twoLegCoefficient_exactPairing_eq_unit_comp_ρ_comp_counit`:
+  `twoLegCoefficient` as the composite of the unit of one adjunction, the horizontal composite of
+  the actions of `γ₁` and `γ₂`, and the counit of the other adjunction.
 
 ## References
 
@@ -136,22 +135,11 @@ theorem ρ_comp_exactPairingAdjunction_counit (γ : Γ) :
   -- In endofunctors `⊗ₘ` is horizontal composition, so this is the action on `T.obj Y ⊗ T.obj X`.
   exact Action.ρ_comp_tensorUnit_hom (μ T Y X ≫ T.map (ε_ X Y) ≫ η T) γ
 
-omit [ExactPairing X Y] in
-/-- Suppose that on an object `A` the elements `γ₁` and `γ₂` act on the functor `T.obj X` by maps
-that differ by a scalar `r`. Then `twoLegCoefficient` at `(γ₁, γ₂)` is on `A` the multiple by `r` of
-its value at `(γ₂, γ₂)`, the image of `a ≫ b`. -/
-theorem twoLegCoefficient_app_eq_smul {R : Type*} [Semiring R] [Preadditive D]
-    [CategoryTheory.Linear R D] [(T.obj Y).V.Linear R] (a : 𝟙_ C ⟶ X ⊗ Y)
-    (b : X ⊗ Y ⟶ 𝟙_ C) {γ₁ γ₂ : Γ} {A : D} {r : R}
-    (h : ((T.obj X).ρ γ₁).asHom.app A = r • ((T.obj X).ρ γ₂).asHom.app A) :
-    (T.twoLegCoefficient a b γ₁ γ₂).app A = r • (T.twoLegCoefficient a b γ₂ γ₂).app A := by
-  simp only [twoLegCoefficient_def, NatTrans.comp_app, endofunctorMonoidalCategory_tensorMap_app, h,
-    Functor.map_smul, Linear.smul_comp, Linear.comp_smul]
-
 /-- For braided `C`, an exact pairing `(X, Y)` gives adjunctions between `T.obj X` and `T.obj Y` in
 both directions. The unit of the first, the action of `γ₁` on `T.obj X` and of `γ₂` on `T.obj Y`,
 and the counit of the second compose to `twoLegCoefficient`. -/
-theorem twoLegCoefficient_exactPairing_eq_unit_comp_counit [BraidedCategory C] (γ₁ γ₂ : Γ) :
+theorem twoLegCoefficient_exactPairing_eq_unit_comp_ρ_comp_counit [BraidedCategory C]
+    (γ₁ γ₂ : Γ) :
     T.twoLegCoefficient (η_ X Y) ((β_ X Y).hom ≫ ε_ X Y) γ₁ γ₂ =
       ((T ⋙ Action.forget _ _).exactPairingAdjunction X Y).unit ≫
         (((T.obj X).ρ γ₁).asHom ◫ ((T.obj Y).ρ γ₂).asHom) ≫

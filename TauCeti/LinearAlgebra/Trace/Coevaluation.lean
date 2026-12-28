@@ -28,15 +28,13 @@ finite-dimensional vector spaces the categorical trace of `f` is its linear trac
 * `LinearMap.projectiveTrace_eq_apply_comm_rTensor_of_zigzag`: the same closed-loop formula
   for the projective trace, for any tensor `t : M ⊗ N` and pairing `e : N ⊗ M → R` satisfying the
   zigzag equation.
-* `LinearMap.projectiveTrace_eq_contractLeft_comm_rTensor_coevaluationTensor`: the case of the
-  canonical tensor `TauCeti.coevaluationTensor` of a finite projective module.
 * `LinearMap.trace_eq_apply_comm_rTensor_of_zigzag`: its free-module form for Mathlib's trace,
   and `LinearMap.finrank_eq_apply_comm_of_zigzag`, its value `finrank R M` on the identity.
 -/
 
 public section
 
-open Module TensorProduct TauCeti
+open Module TensorProduct
 
 namespace LinearMap
 
@@ -77,20 +75,6 @@ theorem finrank_eq_apply_comm_of_zigzag [Module.Free R M] (e : N ⊗[R] M →ₗ
 
 end Zigzag
 
-/-- The projective trace of an endomorphism `f` of a finite projective module `M` is the contraction
-of the canonical tensor of `M ⊗ M*` after applying `f` to its `M` factor and swapping the two
-factors. -/
-theorem projectiveTrace_eq_contractLeft_comm_rTensor_coevaluationTensor (R M : Type*)
-    [CommSemiring R] [AddCommMonoid M] [Module R M] [Module.Finite R M] [Module.Projective R M]
-    (f : M →ₗ[R] M) :
-    projectiveTrace R M f = contractLeft R M
-      (TensorProduct.comm R M (Dual R M) (f.rTensor (Dual R M) (coevaluationTensor R M))) := by
-  refine projectiveTrace_eq_apply_comm_rTensor_of_zigzag f fun x ↦ ?_
-  have h := LinearMap.congr_fun (contractLeft_assoc_coevaluationTensor' R M) (1 ⊗ₜ x)
-  simp only [comp_apply, rTensor_tmul, toSpanSingleton_apply, LinearEquiv.coe_toLinearMap,
-    lid_tmul, one_smul] at h
-  rw [h, LinearEquiv.apply_symm_apply]
-
 variable (K : Type*) [Field K] {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
 
 /-- The trace of an endomorphism `f` of a finite-dimensional vector space is the contraction of
@@ -99,7 +83,9 @@ two factors. -/
 theorem trace_eq_contractLeft_comm_rTensor_coevaluation (f : V →ₗ[K] V) :
     trace K V f = contractLeft K V
       (TensorProduct.comm K V (Dual K V) (f.rTensor (Dual K V) (coevaluation K V 1))) := by
-  rw [← projectiveTrace_eq_trace, projectiveTrace_eq_contractLeft_comm_rTensor_coevaluationTensor,
-    coevaluation_apply_one_eq_coevaluationTensor]
+  refine trace_eq_apply_comm_rTensor_of_zigzag f fun x ↦ ?_
+  have h := LinearMap.congr_fun (contractLeft_assoc_coevaluation' K V) (1 ⊗ₜ x)
+  simp only [comp_apply, rTensor_tmul, LinearEquiv.coe_toLinearMap, lid_tmul, one_smul] at h
+  rw [h, LinearEquiv.apply_symm_apply]
 
 end LinearMap
