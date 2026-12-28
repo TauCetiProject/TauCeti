@@ -24,7 +24,7 @@ The complexity of `u` is the word count `TauCeti.languageCount` of the set of sh
 
 * `Function.complexity_zero`: there is one factor of length `0`.
 * `Function.complexity_comp`: an injective change of letters does not change the complexity.
-* `Function.monotone_complexity`: over finitely many letters the complexity is monotone.
+* `Function.complexity_mono`: over finitely many letters the complexity is monotone.
 
 ## References
 
@@ -74,7 +74,7 @@ theorem complexity_comp {f : β → γ} (hf : Injective f) (u : ℕ → β) :
   rw [complexity_def, complexity_def, h, ncard_image_of_injective _ hf.list_map]
 
 /-- Over finitely many letters, a longer length has at least as many factors. -/
-theorem monotone_complexity {u : ℕ → β} (hu : (range u).Finite) : Monotone (complexity u) := by
+theorem complexity_mono {u : ℕ → β} (hu : (range u).Finite) : Monotone (complexity u) := by
   have := hu.to_subtype
   rw [← subtypeVal_comp_rangeFactorization u, complexity_comp Subtype.val_injective,
     funext (complexity_eq_languageCount _)]
