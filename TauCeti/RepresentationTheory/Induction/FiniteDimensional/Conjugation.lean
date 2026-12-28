@@ -40,9 +40,10 @@ theorem nonempty_iso_indFDRep_conjFDRep (s : G) (A : FDRep k H) :
   let X := (forget₂ (FDRep k H) (Rep k H)).obj A
   let Y := (forget₂ (FDRep k K) (Rep k K)).obj (conjFDRep s A)
   -- Both actions are on the carrier of `A` by `conjFDRep_V` and `conjRep_V`.
-  have hρ : Y.ρ = (conjRep s X).ρ := by
-    refine MonoidHom.ext fun x ↦ ?_
-    rw [FDRep.forget₂_ρ, conjFDRep_ρ, conjRep_ρ, FDRep.forget₂_ρ]
+  have hρ : Y.ρ = (conjRep s X).ρ :=
+    (FDRep.forget₂_ρ (conjFDRep s A)).trans <| MonoidHom.ext fun x ↦
+      (conjFDRep_ρ s A x).trans <|
+        (DFunLike.congr_fun (FDRep.forget₂_ρ A).symm _).trans (conjRep_ρ s X x).symm
   let e : Representation.Equiv (Rep.ind K.subtype Y).ρ
       (Rep.ind K.subtype (conjRep s X)).ρ := by
     unfold Rep.ind
