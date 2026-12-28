@@ -26,8 +26,8 @@ finite free module over `k[X₁, …, Xₙ][1/r]`
 (`Algebra.FiniteType.exists_injective_finite_free_localization_away`). The ring
 `k[X₁, …, Xₙ][1/r]` is regular, hence Cohen–Macaulay, and a finite flat algebra over a
 Cohen–Macaulay ring is Cohen–Macaulay (`TauCeti.Ring.IsCohenMacaulay.of_finite_of_flat`), since
-its fibres are finite algebras over fields. The element `g r` is not nilpotent because
-`A[1/g r]` is nonzero.
+its fibres are finite algebras over fields. The element `g r` is not nilpotent because `g` is
+injective and `r` is a nonzero element of the reduced ring `k[X₁, …, Xₙ]`.
 
 Applied to `A[1/b]` for any non-nilpotent `b`, this shows that every nonempty open subset of
 `Spec A` contains a nonempty principal open on which `A` is Cohen–Macaulay: the density part of
@@ -60,15 +60,14 @@ theorem Algebra.FiniteType.exists_isCohenMacaulay_localization_away
     (k : Type u) {A : Type u} [Field k] [CommRing A] [Nontrivial A] [Algebra k A]
     [Algebra.FiniteType k A] :
     ∃ a : A, ¬IsNilpotent a ∧ TauCeti.Ring.IsCohenMacaulay (Localization.Away a) := by
-  obtain ⟨n, g, -, r, -, hB⟩ :=
+  obtain ⟨n, g, hg, r, hr, hB⟩ :=
     Algebra.FiniteType.exists_injective_finite_free_localization_away k A
   let := g.toRingHom.toAlgebra
   -- `B = A[1/g r]` is finite and free over `k[X₁, …, Xₙ][1/r]`, which is regular.
   let B := Localization (Algebra.algebraMapSubmonoid A (.powers r))
   obtain ⟨_, _, _, _⟩ := hB
   have : TauCeti.Ring.IsCohenMacaulay B := .of_finite_of_flat (R := Localization.Away r)
-  -- `g r` is not nilpotent since its image in the nonzero ring `B` is a unit.
-  refine ⟨g r, fun ⟨m, hm⟩ ↦ not_isUnit_zero (M₀ := B) ?_, ?_⟩
-  · simpa [← map_pow, hm] using (IsLocalization.Away.algebraMap_isUnit (S := B) (g r)).pow m
-  · exact (IsLocalization.algEquiv (.powers (g r)) B
-      (Localization.Away (g r))).toRingEquiv.isCohenMacaulay
+  -- `g r` is not nilpotent since `g` is injective and `r ≠ 0` in the reduced ring `k[X₁, …, Xₙ]`.
+  refine ⟨g r, fun h ↦ hr ((IsNilpotent.map_iff hg).mp h).eq_zero, ?_⟩
+  exact (IsLocalization.algEquiv (.powers (g r)) B
+    (Localization.Away (g r))).toRingEquiv.isCohenMacaulay

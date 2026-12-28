@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import TauCeti.AlgebraicGeometry.Scheme.CohenMacaulay
 
 import TauCeti.AlgebraicGeometry.Fibers.Composition
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.RingTheory.CohenMacaulay.FiniteType
 
 /-!
@@ -60,32 +61,31 @@ variable {k : Type u} [Field k] {X : Scheme.{u}}
 
 /-- **Schemes locally of finite type over a field are generically Cohen–Macaulay.** Let
 `f : X ⟶ Spec k` be locally of finite type over a field `k`. Every nonempty open `V` of `X`
-contains a nonempty open `U` that is a Cohen–Macaulay scheme: inside an affine open
-`Spec A ⊆ V`, the basic open `D(a)` on which `A` is Cohen–Macaulay
+contains a nonempty open `U` that is a Cohen–Macaulay scheme: inside an affine chart
+`Spec A ⊆ V` (`AlgebraicGeometry.Scheme.Hom.exists_isOpenImmersion_finiteType`), the basic open
+`D(a)` on which `A` is Cohen–Macaulay
 (`Algebra.FiniteType.exists_isCohenMacaulay_localization_away`). Stacks, Lemma 10.130.5 (00RI),
 over a field. -/
 theorem exists_opens_le_isCohenMacaulay (f : X ⟶ Spec (.of k)) [LocallyOfFiniteType f]
     {V : X.Opens} (hV : (V : Set X).Nonempty) :
     ∃ U : X.Opens, U ≤ V ∧ (U : Set X).Nonempty ∧ (U : Scheme).IsCohenMacaulay := by
   obtain ⟨x, hx⟩ := hV
-  obtain ⟨R, g, _, ⟨y, -⟩, hgV⟩ := X.exists_affine_mem_range_and_range_subset hx
+  obtain ⟨R, g, _, y, φ, -, -, hφ⟩ := (V.ι ≫ f).exists_isOpenImmersion_finiteType ⟨x, hx⟩
   have : Nontrivial R := PrimeSpectrum.nontrivial y
-  obtain ⟨φ, hφ⟩ : ∃ φ, Spec.map φ = g ≫ f := ⟨_, Spec.map_preimage _⟩
   let := φ.hom.toAlgebra
-  have : Algebra.FiniteType k R :=
-    (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType) (φ := φ)).mp (hφ ▸ inferInstance)
+  have : Algebra.FiniteType k R := hφ
   obtain ⟨a, ha, hCM⟩ := Algebra.FiniteType.exists_isCohenMacaulay_localization_away k (A := R)
   -- `D(a) = Spec A[1/a]` is nonempty, as `a` is not nilpotent, and Cohen–Macaulay.
   have : Nontrivial (Localization.Away a) :=
     (IsLocalization.toLocalizationMap (.powers a) _).nontrivial fun h ↦
       ha ((Submonoid.mem_powers_iff _ _).mp h)
   have := IsOpenImmersion.of_isLocalization a (S := Localization.Away a)
-  let i := Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away a))) ≫ g
+  let i := (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away a))) ≫ g) ≫ V.ι
   have : (Spec (.of (Localization.Away a))).IsCohenMacaulay := (isCohenMacaulay_Spec_iff _).mpr hCM
   obtain ⟨w⟩ : Nonempty (Spec (.of (Localization.Away a))) := inferInstance
   refine ⟨i.opensRange, ?_, ⟨i w, w, rfl⟩, .of_isOpenImmersion i.isoOpensRange.inv⟩
-  rw [← SetLike.coe_subset_coe, Scheme.Hom.coe_opensRange, Scheme.Hom.comp_base, TopCat.coe_comp]
-  exact (Set.range_comp_subset_range _ _).trans hgV
+  rw [Scheme.Hom.opensRange_comp]
+  exact V.ι_image_le _
 
 /-- **Cohen–Macaulay closed points are dense.** In a scheme `X` locally of finite type over a
 field, the closed points at which the local ring `𝒪_{X,x}` is Cohen–Macaulay are dense: every

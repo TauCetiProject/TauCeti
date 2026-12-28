@@ -415,7 +415,9 @@ generated algebra `A` over a field `k` has an injective `k`-algebra map `g : k[X
 and a nonzero polynomial `r` such that the localization `B` of `A` away from `g r` is nonzero,
 finite and free over `k[X₁, …, Xₙ][1/r]`.
 This repackages `Algebra.FiniteType.exists_injective_finite_free_localizedModule_powers` with `B`
-a ring rather than a localized module. -/
+a ring rather than a localized module; the argument is extracted from the proof of
+`AlgebraicGeometry.Scheme.Hom.exists_isOpenImmersion_isFinite_flat_surjective_localizationAway_mvPolynomial`.
+-/
 theorem Algebra.FiniteType.exists_injective_finite_free_localization_away
     (k A : Type*) [Field k] [CommRing A] [Nontrivial A] [Algebra k A]
     [Algebra.FiniteType k A] :
