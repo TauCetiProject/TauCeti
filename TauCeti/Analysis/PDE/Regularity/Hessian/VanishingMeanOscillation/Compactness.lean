@@ -12,10 +12,10 @@ public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Compactness
 
 Let `E` be a finite-dimensional real inner product space with an additive Haar measure `μ`. The
 `W^{2,p}` estimates for non-divergence-form operators `tr (A ∘ D²u)` with coefficients of vanishing
-mean oscillation take a coefficient field `A : E → (E →L[ℝ] E)` that is bounded, `‖A y‖ ≤ Λ`, and
-uniformly elliptic on a set `W`, `λ ‖ξ‖² ≤ ⟪A y ξ, ξ⟫` for `y ∈ W`, at every point (for instance
-the global estimate
-`TauCeti.PDE.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulus_le`).
+mean oscillation are first proved for a coefficient field `A : E → (E →L[ℝ] E)` that is bounded,
+`‖A y‖ ≤ Λ`, and uniformly elliptic on a set `W`, `λ ‖ξ‖² ≤ ⟪A y ξ, ξ⟫` for `y ∈ W`, at every point.
+A field with these properties only almost everywhere on an open set agrees there with one that has
+them everywhere (`TauCeti.PDE.exists_forall_elliptic_ae_eq_and_vmoModulus_le`).
 
 This file proves that this class of fields is sequentially compact once the VMO moduli share a
 bound `η` with `η(r) → 0` as `r → 0⁺`

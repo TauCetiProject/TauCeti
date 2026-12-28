@@ -7,87 +7,83 @@ module
 
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 public import Mathlib.Analysis.InnerProductSpace.Basic
-import Mathlib.Topology.UrysohnsLemma
-import TauCeti.Analysis.InnerProductSpace.Positive.Definite
-import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Bilinear
+import TauCeti.Analysis.PDE.Ellipticity.Retraction
 
 /-!
 # Extending an elliptic coefficient of vanishing mean oscillation to the whole space
 
-The interior `W^{2,p}` regularity for coefficients `A` of vanishing mean oscillation asks for `A`
-to be elliptic everywhere, while the coefficients of a boundary value problem are often elliptic
-only on a neighbourhood `W` of the closure of the domain. This file replaces such a coefficient by
-one elliptic everywhere that agrees with it on a compact set `K ⊆ W`: the blend `(1 - ψ) I + ψ A`
-for a continuous cutoff `0 ≤ ψ ≤ 1` equal to `1` on `K` with compact support in `W`
-(`TauCeti.MemVMO.exists_memVMO_forall_inner_and_eqOn`). It keeps vanishing mean oscillation, since
-`(1 - ψ) I + ψ A = I + ψ (A - I)` and `ψ (A - I)` is the product of a bounded function of vanishing
-mean oscillation with a uniformly continuous one (`TauCeti.MemVMO.bilinear`).
+The `W^{2,p}` estimates for coefficients `A` of small or vanishing mean oscillation are proved for
+`A` elliptic and bounded everywhere, while the coefficients of a boundary value problem on `Ω` are
+only elliptic and bounded almost everywhere on `Ω`. This file replaces such a coefficient by one
+that is elliptic and bounded everywhere and agrees with it almost everywhere on `Ω`, so that the
+equation on `Ω` does not change. The new coefficient is `P ∘ A`, for a Lipschitz retraction `P` onto
+the endomorphisms elliptic with constant `λ` and bounded by `max Λ λ`
+(`TauCeti.PDE.exists_forall_lipschitzWith_retraction_elliptic`), and composition with a Lipschitz
+map multiplies the VMO modulus by at most a constant (`LipschitzWith.vmoModulus_comp_le`).
+
+No regularity of `Ω` is needed, and nothing is assumed about the size or the ellipticity of `A`
+outside `Ω`. Redefining `A` as a constant outside `Ω` would also give an elliptic coefficient, but
+it would in general destroy vanishing mean oscillation, by creating a jump across `∂Ω`.
 
 ## Main declarations
 
-* `TauCeti.MemVMO.exists_memVMO_forall_inner_and_eqOn`: a bounded coefficient of vanishing mean
-  oscillation, elliptic on an open set `W ⊇ K` with `K` compact, agrees on `K` with a bounded
-  coefficient of vanishing mean oscillation that is elliptic everywhere.
+* `TauCeti.PDE.exists_forall_elliptic_ae_eq_and_vmoModulus_le`: a coefficient bounded by `Λ` and
+  elliptic with constant `λ` almost everywhere on a set agrees almost everywhere there with one
+  that is elliptic with constant `λ` and bounded by `max Λ λ` everywhere, with VMO modulus at most a
+  constant, depending only on the space of values, times the original one.
+* `TauCeti.PDE.exists_memVMO_forall_elliptic_and_ae_eq`: the corresponding statement for
+  coefficients of vanishing mean oscillation.
 -/
 
 public section
 
-noncomputable section
-
-open InnerProductSpace MeasureTheory Set
-open scoped NNReal
+open MeasureTheory
+open scoped ENNReal InnerProductSpace NNReal
 
 namespace TauCeti
 
-variable {X V : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
-  [SecondCountableTopology X] [LocallyCompactSpace X] {μ : Measure X} [IsLocallyFiniteMeasure μ]
-  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
+namespace PDE
 
-/-- A coefficient `A` of vanishing mean oscillation, bounded by `Λ` and elliptic with constant `λ`
-on an open set `W` containing a compact set `K`, agrees on `K` with a coefficient of vanishing mean
-oscillation that is elliptic with constant `min 1 λ` and bounded by `max 1 Λ` everywhere: the
-blend `(1 - ψ) I + ψ A` for a continuous cutoff `0 ≤ ψ ≤ 1` equal to `1` on `K` with compact
-support in `W`. -/
-theorem MemVMO.exists_memVMO_forall_inner_and_eqOn {A : X → V →L[ℝ] V} (hA : MemVMO A μ)
-    {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {K W : Set X} (hK : IsCompact K) (hW : IsOpen W)
-    (hKW : K ⊆ W) {lam : ℝ} (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) :
-    ∃ A' : X → V →L[ℝ] V, MemVMO A' μ ∧ (∀ y ξ, min 1 lam * ‖ξ‖ ^ 2 ≤ ⟪A' y ξ, ξ⟫_ℝ) ∧
-      (∀ y, ‖A' y‖ ≤ max 1 (Λ : ℝ)) ∧ EqOn A' A K := by
-  obtain ⟨ψ, hψK, hψW, hψc, hψ01⟩ := exists_continuous_one_zero_of_isCompact hK hW.isClosed_compl
-    (disjoint_compl_right_iff_subset.2 hKW)
-  refine ⟨fun y => (1 - ψ y) • ContinuousLinearMap.id ℝ V + ψ y • A y, ?_, fun y ξ => ?_,
-    fun y => ?_, fun y hy => ?_⟩
-  · -- `(1 - ψ) I + ψ A = I + ψ (A - I)`, and `ψ (A - I)` is a product of a bounded function of
-    -- vanishing mean oscillation with a uniformly continuous one.
-    have hI : MemVMO (fun _ : X => ContinuousLinearMap.id ℝ V) μ := memVMO_const _
-    have hB := (hA.sub hI).bilinear
-      (ContinuousLinearMap.lsmul ℝ ℝ).flip (M := Λ + 1)
-      (ae_of_all _ fun y => (norm_sub_le _ _).trans (by
-        push_cast
-        exact add_le_add (hAΛ y) ContinuousLinearMap.norm_id_le))
-      (hψc.uniformContinuous_of_continuous ψ.continuous) (N := 1)
-      (fun y => by simpa [abs_of_nonneg (hψ01 y).1] using (hψ01 y).2)
-    convert hI.add hB using 1
-    funext y
-    simp only [Pi.add_apply, Pi.sub_apply, ContinuousLinearMap.flip_apply,
-      ContinuousLinearMap.lsmul_apply]
-    module
-  · by_cases hy : y ∈ W
-    · exact ContinuousLinearMap.min_one_mul_norm_sq_le_inner_one_sub_smul_id_add_smul_apply
-        (hell y hy) (hψ01 y) ξ
-    · -- Off `W` the blend is the identity.
-      have h0 :
-          (1 - ψ y) • ContinuousLinearMap.id ℝ V + ψ y • A y = ContinuousLinearMap.id ℝ V := by
-        rw [show ψ y = 0 from hψW hy]
-        module
-      beta_reduce
-      rw [h0, ContinuousLinearMap.id_apply, real_inner_self_eq_norm_sq]
-      exact mul_le_of_le_one_left (sq_nonneg _) (min_le_left _ _)
-  · exact ContinuousLinearMap.norm_one_sub_smul_id_add_smul_le (hAΛ y) (hψ01 y)
-  · beta_reduce
-    rw [show ψ y = 1 from hψK hy]
-    module
+/-- **Elliptic extension with control of the VMO modulus.** There is a constant `L > 0`, depending
+only on the finite-dimensional real inner product space `V`, with the following property. Let `A` be
+a measurable field of endomorphisms of `V` with `‖A x‖ ≤ Λ` and `λ ‖ξ‖² ≤ ⟪A x ξ, ξ⟫` for all `ξ`,
+`0 ≤ λ`, at almost every point `x` of a set `s`. Then `A` agrees almost everywhere on `s` with a
+measurable field `A'` which is elliptic with constant `λ` and bounded by `max Λ λ` at every point,
+and whose VMO modulus is at most `L` times that of `A` at every radius. -/
+theorem exists_forall_elliptic_ae_eq_and_vmoModulus_le (X V : Type*) [PseudoMetricSpace X]
+    [MeasurableSpace X] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] :
+    ∃ L : ℝ≥0, 0 < L ∧ ∀ {μ : Measure X} {A : X → V →L[ℝ] V}, AEStronglyMeasurable A μ →
+      ∀ {s : Set X} {Λ lam : ℝ}, 0 ≤ lam → (∀ᵐ x ∂μ.restrict s, ‖A x‖ ≤ Λ) →
+      (∀ᵐ x ∂μ.restrict s, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ) →
+      ∃ A' : X → V →L[ℝ] V, AEStronglyMeasurable A' μ ∧ (∀ x, ‖A' x‖ ≤ max Λ lam) ∧
+        (∀ x ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A' x ξ, ξ⟫_ℝ) ∧ A' =ᵐ[μ.restrict s] A ∧
+        ∀ r, vmoModulus A' μ r ≤ L * vmoModulus A μ r := by
+  obtain ⟨L, hL⟩ := exists_forall_lipschitzWith_retraction_elliptic V
+  refine ⟨2 * L + 1, by positivity, fun {μ A} hA {s Λ lam} hlam hAΛ hell => ?_⟩
+  obtain ⟨P, hP, hPΛ, hPell, hPeq⟩ := hL hlam (le_max_right Λ lam)
+  refine ⟨P ∘ A, hP.continuous.comp_aestronglyMeasurable hA, fun x => hPΛ _, fun x => hPell _, ?_,
+    fun r => (hP.vmoModulus_comp_le hA r).trans (mul_le_mul_left ?_ _)⟩
+  · filter_upwards [hAΛ, hell] with x hx hxell using hPeq _ (hx.trans (le_max_left _ _)) hxell
+  · exact_mod_cast le_self_add
+
+/-- **Elliptic extension of a coefficient of vanishing mean oscillation.** Let `A` be a field of
+endomorphisms of a finite-dimensional real inner product space, of vanishing mean oscillation, with
+`‖A x‖ ≤ Λ` and `λ ‖ξ‖² ≤ ⟪A x ξ, ξ⟫` for all `ξ`, `0 ≤ λ`, at almost every point `x` of a set `s`.
+Then `A` agrees almost everywhere on `s` with a field of vanishing mean oscillation which is
+elliptic with constant `λ` and bounded by `max Λ λ` at every point. -/
+theorem exists_memVMO_forall_elliptic_and_ae_eq {X V : Type*} [PseudoMetricSpace X]
+    [SecondCountableTopology X] [MeasurableSpace X] [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    [FiniteDimensional ℝ V] {μ : Measure X} [IsLocallyFiniteMeasure μ] {A : X → V →L[ℝ] V}
+    (hA : MemVMO A μ) {s : Set X} {Λ lam : ℝ} (hlam : 0 ≤ lam)
+    (hAΛ : ∀ᵐ x ∂μ.restrict s, ‖A x‖ ≤ Λ)
+    (hell : ∀ᵐ x ∂μ.restrict s, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ) :
+    ∃ A' : X → V →L[ℝ] V, MemVMO A' μ ∧ (∀ x, ‖A' x‖ ≤ max Λ lam) ∧
+      (∀ x ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A' x ξ, ξ⟫_ℝ) ∧ A' =ᵐ[μ.restrict s] A := by
+  obtain ⟨L, hL⟩ := exists_forall_lipschitzWith_retraction_elliptic V
+  obtain ⟨P, hP, hPΛ, hPell, hPeq⟩ := hL hlam (le_max_right Λ lam)
+  refine ⟨P ∘ A, hA.comp_lipschitz hP, fun x => hPΛ _, fun x => hPell _, ?_⟩
+  filter_upwards [hAΛ, hell] with x hx hxell using hPeq _ (hx.trans (le_max_left _ _)) hxell
+
+end PDE
 
 end TauCeti
-
-end
