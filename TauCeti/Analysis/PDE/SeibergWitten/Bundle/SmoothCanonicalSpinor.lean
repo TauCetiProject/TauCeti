@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
+public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Spinor
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
 
@@ -42,6 +43,11 @@ model spinor, when the model Kähler form is self-dual and the positive half-spi
 rank two, these are Taubes's `α` and `β = P_β ψ`
 (`TauCeti.OrthonormalFrameBundle.cliffordProjection_neg_kahlerForm_apply`), the components in which
 the large-parameter Seiberg–Witten equations are projected.
+
+## Main definitions
+
+* `TauCeti.OrthonormalFrameBundle.canonicalSpinorSection`: the canonical spinor as a bundled `C^n`
+  section of `W⁺`.
 
 ## Main results
 
@@ -125,6 +131,28 @@ theorem contMDiff_canonicalSpinor :
   filter_upwards [FiberBundle.eventually_mem_baseSet_trivializationAt SpinC
     (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P x₀] with y hy
   exact trivializationAt_canonicalSpinor_snd hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hy
+
+variable (IB n) in
+/-- **The canonical spinor as a bundled section**: `u₀` as a `C^n` section of the positive
+half-spinor bundle, when `u` lies on the canonical line of the model. -/
+def canonicalSpinorSection :
+    Cₛ^n⟮IB; o.HalfSpinModel hQ b ρ hρ 1,
+      (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).halfSpinorBundle o hQ b ρ hρ 1⟯ :=
+  ⟨canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u,
+    contMDiff_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu⟩
+
+/-- The section underlying the bundled canonical spinor is the canonical spinor. -/
+@[simp]
+theorem coe_canonicalSpinorSection :
+    ⇑(canonicalSpinorSection hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu IB n) =
+      canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u :=
+  (rfl)
+
+/-- The bundled canonical spinor of a nonzero model spinor vanishes nowhere. -/
+theorem canonicalSpinorSection_apply_ne_zero (hu₀ : u ≠ 0) (x : X) :
+    canonicalSpinorSection hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu IB n x ≠ 0 := by
+  rw [coe_canonicalSpinorSection]
+  exact canonicalSpinor_ne_zero hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hu₀ x
 
 end TauCeti.OrthonormalFrameBundle
 

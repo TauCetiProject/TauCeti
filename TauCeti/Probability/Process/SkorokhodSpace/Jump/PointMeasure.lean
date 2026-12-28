@@ -12,7 +12,6 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.MeasureTheory.Measure.Count.Enumeration
 import TauCeti.MeasureTheory.Measure.Measurability
-import TauCeti.Probability.Process.OscillationExit
 import TauCeti.Probability.Process.SkorokhodSpace.Filtration
 import TauCeti.Probability.Process.SkorokhodSpace.Measurable
 import TauCeti.Topology.Order.Cadlag.Jumps
@@ -356,9 +355,7 @@ function of the path, for the Giry σ-algebra on measures. -/
 theorem measurable_jumpPointMeasure :
     Measurable (jumpPointMeasure : Cadlag E → Measure (ℝ≥0 × E)) := by
   have hterm (m n : ℕ) : Measurable (bandJumpMeasure (E := E) m n) := by
-    have hτ : Measurable (bandExit (E := E) m n) :=
-      ((adapted_canonicalFiltration E).isStoppingTime_oscillationExit (fun x ↦ x.isCadlag)
-        (by positivity) n).measurable'
+    have hτ : Measurable (bandExit (E := E) m n) := measurable_oscillationExit (by positivity) n
     have hj : Measurable fun y : Cadlag E ↦
         y (bandExit m n y).untopA - Function.leftLim y (bandExit m n y).untopA :=
       (measurable_eval₂.sub measurable_leftLim₂).comp (measurable_id.prodMk hτ.untopA)
