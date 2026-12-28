@@ -124,7 +124,8 @@ variable (G)
 /-- The functor from descent data to smooth sets, the identity on underlying functions. -/
 @[expose] def toSmooth : PointDescentData G ⥤ SmoothSet G where
   obj := toSmoothSet
-  map f := ⟨⟨TypeCat.ofHom f.toFun, fun g ↦ ConcreteCategory.hom_ext _ _ (f.map_smul' g)⟩⟩
+  map {X Y} f := ObjectProperty.homMk
+    (Action.Hom.ofMulActionHom (X := X.toSmoothSet.obj) (Y := Y.toSmoothSet.obj) f)
   map_id X := by
     ext s
     exact rfl
@@ -281,21 +282,21 @@ theorem equivalenceCompForgetIso_inv_app_apply (X : PointDescentData G) (s : X.S
     ((fromSmooth G).map f).toFun s = f.hom.toMulActionHom s := (rfl)
 
 /-- The unit of the equivalence acts by the identity on the underlying set. -/
-@[simp] theorem equivalence_unitIso_hom_apply (X : PointDescentData G) (s : X.S) :
+@[simp] theorem equivalence_unitIso_hom_app_apply (X : PointDescentData G) (s : X.S) :
     ((equivalence G).unitIso.hom.app X).toFun s = s := (rfl)
 
 /-- The inverse unit acts by the identity on the underlying set. -/
-@[simp] theorem equivalence_unitIso_inv_apply (X : PointDescentData G) (s : X.S) :
+@[simp] theorem equivalence_unitIso_inv_app_apply (X : PointDescentData G) (s : X.S) :
     ((equivalence G).unitIso.inv.app X).toFun s = s := (rfl)
 
 -- The counit formulas are explicit rewrites because `simp` first normalizes the source
 -- and target of the component via `Functor.comp_obj` and `Functor.id_obj`.
 /-- The counit acts by the identity on the underlying set. -/
-theorem equivalence_counitIso_hom_apply (X : SmoothSet G) (s : X.obj.V) :
+theorem equivalence_counitIso_hom_app_apply (X : SmoothSet G) (s : X.obj.V) :
     ((equivalence G).counitIso.hom.app X).hom.hom s = s := (rfl)
 
 /-- The inverse counit acts by the identity on the underlying set. -/
-theorem equivalence_counitIso_inv_apply (X : SmoothSet G) (s : X.obj.V) :
+theorem equivalence_counitIso_inv_app_apply (X : SmoothSet G) (s : X.obj.V) :
     ((equivalence G).counitIso.inv.app X).hom.hom s = s := (rfl)
 
 end PointDescentData
