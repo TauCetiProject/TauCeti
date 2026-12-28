@@ -174,18 +174,21 @@ private theorem sum_antideriv_le {N : ℕ}
       1 - rexp (-erfInv (t / (√π / 2)) ^ 2) := by
   have hmem {t : ℝ} (ht : t ∈ Ico 0 (√π / 2)) : t ∈ Ioo (-(√π / 2)) (√π / 2) :=
     ⟨by linarith [ht.1, ht.2], ht.2⟩
+  have hcont : ContinuousOn (fun t => erfInv (t / (√π / 2))) (Ico 0 (√π / 2)) :=
+    fun s hs => (hasDerivAt_erfInv_div (hmem hs)).continuousAt.continuousWithinAt
   have hle (t : ℝ) (ht : t ∈ Ico 0 (√π / 2)) :
       ∑ m ∈ range N, erfInvCoeff m * t ^ (2 * m + 1) ≤ erfInv (t / (√π / 2)) :=
-    TauCeti.le_of_hasDerivAt_le (convex_Ico _ _)
+    TauCeti.le_of_hasDerivAt_le (convex_Ico _ _) (by fun_prop) hcont
       (fun s _ => .fun_sum fun m _ => hasDerivAt_term m s)
-      (fun s hs => hasDerivAt_erfInv_div (hmem hs)) (fun s hs => h s (interior_subset hs))
-      ⟨le_rfl, ht.1.trans_lt ht.2⟩ ht ht.1 (by simp)
+      (fun s hs => hasDerivAt_erfInv_div (hmem (interior_subset hs)))
+      (fun s hs => h s (interior_subset hs)) ⟨le_rfl, ht.1.trans_lt ht.2⟩ ht ht.1 (by simp)
   refine TauCeti.le_of_hasDerivAt_le (convex_Ico _ _)
     (g := fun t => 1 - rexp (-erfInv (t / (√π / 2)) ^ 2))
-    (g' := fun t => 2 * erfInv (t / (√π / 2)))
+    (g' := fun t => 2 * erfInv (t / (√π / 2))) (by fun_prop) (by fun_prop)
     (fun s _ => .fun_sum fun m _ => hasDerivAt_term_antideriv m s) (fun s hs => ?_)
     (fun s hs => ?_) ⟨le_rfl, ht.1.trans_lt ht.2⟩ ht ht.1 (by simp)
-  · refine (((hasDerivAt_erfInv_div (hmem hs)).pow 2).neg.exp.const_sub 1).congr_deriv ?_
+  · have hd := hasDerivAt_erfInv_div (hmem (interior_subset hs))
+    refine ((hd.pow 2).neg.exp.const_sub 1).congr_deriv ?_
     have hexp := Real.exp_add (-erfInv (s / (√π / 2)) ^ 2) (erfInv (s / (√π / 2)) ^ 2)
     rw [neg_add_cancel, Real.exp_zero] at hexp
     simp only [Pi.neg_apply, Pi.pow_apply]

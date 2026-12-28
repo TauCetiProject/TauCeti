@@ -41,8 +41,8 @@ equating it with a derivative value, and covers `u = v`.
 
 * `TauCeti.monotoneOn_of_hasDerivAt_nonneg`: monotonicity from a nonnegative derivative.
 * `TauCeti.antitoneOn_of_hasDerivAt_nonpos`: antitonicity from a nonpositive derivative.
-* `TauCeti.le_of_hasDerivAt_le`: if `f a ≤ g a` and `f' ≤ g'` on a convex set, then `f ≤ g` on the
-  part of the set to the right of `a`.
+* `TauCeti.le_of_hasDerivAt_le`: if `f` and `g` are continuous on a convex set, `f' ≤ g'` on its
+  interior and `f a ≤ g a`, then `f ≤ g` on the part of the set to the right of `a`.
 * `TauCeti.strictMonoOn_of_hasDerivAt_pos`: strict monotonicity from a positive derivative.
 * `TauCeti.strictMonoOn_Icc_of_hasDerivAt_pos`: strict monotonicity on `[a, b]` from a positive
   derivative on `(a, b)`.
@@ -123,14 +123,17 @@ theorem antitoneOn_of_hasDerivAt_nonpos {D : Set ℝ} (hD : Convex ℝ D) {f f' 
     (fun x hx => (hf x hx).continuousAt.continuousWithinAt)
     (fun x hx => (hf x (interior_subset hx)).hasDerivWithinAt) hf'
 
-/-- **Comparison of derivatives.** If `f` and `g` have derivatives at every point of a convex set
-`D ⊆ ℝ`, with `f' ≤ g'` on the interior of `D`, then `f a ≤ g a` at a point `a ∈ D` implies
-`f t ≤ g t` at every `t ∈ D` with `a ≤ t`. -/
+/-- **Comparison of derivatives.** If `f` and `g` are continuous on a convex set `D ⊆ ℝ` and have
+derivatives `f' ≤ g'` at every point of the interior of `D`, then `f a ≤ g a` at a point `a ∈ D`
+implies `f t ≤ g t` at every `t ∈ D` with `a ≤ t`. -/
 theorem le_of_hasDerivAt_le {D : Set ℝ} (hD : Convex ℝ D) {f g f' g' : ℝ → ℝ}
-    (hf : ∀ x ∈ D, HasDerivAt f (f' x) x) (hg : ∀ x ∈ D, HasDerivAt g (g' x) x)
+    (hf : ContinuousOn f D) (hg : ContinuousOn g D)
+    (hf' : ∀ x ∈ interior D, HasDerivAt f (f' x) x)
+    (hg' : ∀ x ∈ interior D, HasDerivAt g (g' x) x)
     (h : ∀ x ∈ interior D, f' x ≤ g' x) {a t : ℝ} (ha : a ∈ D) (ht : t ∈ D) (hat : a ≤ t)
     (h0 : f a ≤ g a) : f t ≤ g t := by
-  have hmono := monotoneOn_of_hasDerivAt_nonneg hD (fun x hx => (hg x hx).sub (hf x hx))
+  have hmono := monotoneOn_of_hasDerivWithinAt_nonneg hD (hg.sub hf)
+    (fun x hx => ((hg' x hx).sub (hf' x hx)).hasDerivWithinAt)
     (fun x hx => sub_nonneg.2 (h x hx)) ha ht hat
   simp only [Pi.sub_apply] at hmono
   linarith
