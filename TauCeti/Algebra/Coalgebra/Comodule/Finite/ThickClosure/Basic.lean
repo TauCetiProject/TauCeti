@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.BaseChange
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.RetractHull
+import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Kernel
 import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 
@@ -181,26 +182,16 @@ namespace IsLinearlySplitThick
 
 variable {P : ObjectProperty (FGComoduleCat.{u, v, w} R C)} [P.IsLinearlySplitThick]
 
-/-- A nonempty thick class contains the zero comodules. -/
-theorem prop_of_subsingleton {X Y : FGComoduleCat.{u, v, w} R C} [Subsingleton X] (hY : P Y) :
-    P X :=
-  P.prop_of_retract ⟨0, 0, ConcreteCategory.hom_ext _ _ fun _ ↦ Subsingleton.elim _ _⟩ hY
-
 /-- A thick class is closed under binary direct sums. -/
 theorem prop_biprod {X Y : FGComoduleCat.{u, v, w} R C} (hX : P X) (hY : P Y) : P (X ⊞ Y) := by
-  let r : X ⊞ Y ⟶ X := biprod.fst
-  let s : Y ⟶ X ⊞ Y := biprod.inr
-  have hr : biprod.inl ≫ r = 𝟙 X := biprod.inl_fst
-  have hs : s ≫ biprod.snd = 𝟙 Y := biprod.inr_snd
-  refine prop_of_extension (f := biprod.inl) (g := biprod.snd) ⟨fun z ↦ ⟨fun hz ↦ ?_, ?_⟩,
-    ⟨r.hom.toLinearMap, by rw [← toLinearMap_comp, hr, toLinearMap_id]⟩,
-    ⟨s.hom.toLinearMap, by rw [← toLinearMap_comp, hs, toLinearMap_id]⟩⟩ hX hY
-  · have h := ConcreteCategory.congr_hom (biprod.total (X := X) (Y := Y)) z
-    rw [FGComoduleCat.add_apply, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, hz,
-      map_zero, add_zero, ConcreteCategory.id_apply] at h
-    exact ⟨_, h⟩
-  · rintro ⟨x, rfl⟩
-    rw [← ConcreteCategory.comp_apply, biprod.inl_snd, FGComoduleCat.zero_apply]
+  let S := (ShortComplex.Splitting.ofHasBinaryBiproduct X Y).map
+    (forget₂ (FGComoduleCat.{u, v, w} R C) (ModuleCat.{w} R))
+  -- The linear maps underlying the images of `biprod.inl` and `biprod.snd` are those of the
+  -- morphisms themselves, by definition of `forget₂`.
+  exact prop_of_extension (f := biprod.inl) (g := biprod.snd)
+    ⟨(ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp S.exact,
+      ⟨S.r.hom, congrArg ModuleCat.Hom.hom S.f_r⟩, ⟨S.s.hom, congrArg ModuleCat.Hom.hom S.s_g⟩⟩
+    hX hY
 
 /-- A nonempty thick class is closed under finite products, that is, under finite direct sums. -/
 instance (priority := 100) isClosedUnderFiniteProducts [P.Nonempty] :
@@ -274,7 +265,7 @@ theorem IsLinearlySplitThick.prop_of_exact_diagonals [P.IsLinearlySplitThick]
     refine ⟨hP₀, fun k ↦ ?_⟩
     have : Subsingleton (N k 0) := ⟨fun x y ↦ hi k 0 <| injective k <|
       ((hex k 0).apply_apply_eq_zero x).trans ((hex k 0).apply_apply_eq_zero y).symm⟩
-    exact prop_of_subsingleton hP₀
+    exact P.prop_of_retract ((isZero_of_subsingleton _).retract _) hP₀
   | succ m ih =>
     have hKm := hPK m ih.1
     refine ⟨prop_of_cokernel (.of_isProjective (hK _ _) (hi 0 m) (hex 0 m) (surjective m))
@@ -463,14 +454,6 @@ theorem tensorPowRetractHull_le_tensorThickHull (U : FGComoduleCat.{u, v, u} R C
     tensorPowRetractHull U ≤ tensorThickHull U := by
   have := ObjectProperty.nonempty_of_prop (tensorThickHull_self U)
   exact tensorPowRetractHull_le_of_tensorPow (tensorThickHull_tensorPow U)
-
-/-- The thick tensor hull of a finite projective comodule consists of finite projective
-comodules. -/
-theorem tensorThickHull_le_isProjective (hU : isProjective R C U) :
-    tensorThickHull U ≤ isProjective R C := by
-  have := (isProjective_iff U).mp hU
-  exact tensorThickHull_le_iff_forall_tensorPow.mpr fun n ↦
-    (isProjective_iff _).mpr (projective_tensorPow U n)
 
 /-- **Change of coefficients.** If `X` lies in the thick tensor hull of `U`, then `A ⊗ X` lies in
 the thick tensor hull of `A ⊗ U`. -/

@@ -25,7 +25,7 @@ flat over `R`, these are exact. They express the symmetric powers by exterior po
 
 ## Main results
 
-* `TauCeti.SymmetricAlgebra.symmetricPowerKoszulDifferential_surjective`:
+* `TauCeti.SymmetricAlgebra.symmetricPowerKoszulDifferential_zero_surjective`:
   `Symᵐ V ⊗ ⋀¹ V → Symᵐ⁺¹ V ⊗ ⋀⁰ V` is surjective.
 * `TauCeti.SymmetricAlgebra.exact_symmetricPowerKoszulDifferential`,
   `TauCeti.SymmetricAlgebra.symmetricPowerKoszulDifferential_zero_injective`: for `V` flat, the
@@ -159,7 +159,7 @@ theorem symmetricPowerKoszulDifferential_zero_injective (k : ℕ) :
 end Exact
 
 /-- The map `Symᵐ V ⊗ ⋀¹ V → Symᵐ⁺¹ V ⊗ ⋀⁰ V` is surjective. -/
-theorem symmetricPowerKoszulDifferential_surjective (m : ℕ) :
+theorem symmetricPowerKoszulDifferential_zero_surjective (m : ℕ) :
     Function.Surjective (symmetricPowerKoszulDifferential R V m 0) := by
   rw [← LinearMap.range_eq_top, eq_top_iff, ← TensorProduct.span_tmul_eq_top, Submodule.span_le]
   rintro _ ⟨⟨s, hs⟩, x, rfl⟩

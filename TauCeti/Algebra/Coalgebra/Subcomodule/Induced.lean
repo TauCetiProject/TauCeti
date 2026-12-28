@@ -35,7 +35,7 @@ coaction has a unique lift to `N ⊗ C`.
 
 This is the standard inherited comodule structure on a subcomodule; see Sweedler,
 *Hopf Algebras*, Chapter 2.  The construction is
-`TauCeti.Comodule.ofSubmodule`; flatness preserves the injectivity of the inclusion under tensor
+`Submodule.toComodule`; flatness preserves the injectivity of the inclusion under tensor
 products.
 -/
 
@@ -63,7 +63,7 @@ noncomputable def inducedCoact : N →ₗ[R] N ⊗[R] C :=
   -- Here and below, `N` and `N.toSubmodule` have by definition the same elements, the same module
   -- structure and the same inclusion into `M`. Also by definition, `N.coact_mem` is stated with
   -- `TensorProduct.map _ id`, which is `LinearMap.rTensor` (`LinearMap.rTensor_def`).
-  Comodule.ofSubmoduleCoact N.toSubmodule
+  N.toSubmodule.inducedCoact
     (Module.Flat.rTensor_preserves_injective_linearMap _ Subtype.val_injective)
     fun _ ↦ N.coact_mem
 
@@ -72,7 +72,7 @@ noncomputable def inducedCoact : N →ₗ[R] N ⊗[R] C :=
 theorem subtype_rTensor_inducedCoact (n : N) :
     (SMulMemClass.subtype N).rTensor C (N.inducedCoact n) =
       Comodule.coact (R := R) (C := C) (M := M) n :=
-  Comodule.subtype_rTensor_ofSubmoduleCoact N.toSubmodule _ _ n
+  N.toSubmodule.subtype_rTensor_inducedCoact _ _ n
 
 /-- The induced coaction included into the ambient tensor product, as an equality of linear maps. -/
 @[simp]
@@ -83,7 +83,7 @@ theorem subtype_rTensor_comp_inducedCoact : (SMulMemClass.subtype N).rTensor C �
 
 /-- The subtype of a subcomodule carries the inherited right-comodule structure. -/
 noncomputable instance instComodule : Comodule R C N :=
-  Comodule.ofSubmodule N.toSubmodule
+  N.toSubmodule.toComodule
     (Module.Flat.rTensor_preserves_injective_linearMap _ Subtype.val_injective)
     fun _ ↦ N.coact_mem
 
@@ -91,7 +91,7 @@ noncomputable instance instComodule : Comodule R C N :=
 @[simp]
 theorem induced_coact :
     Comodule.coact (R := R) (C := C) (M := N) = N.inducedCoact :=
-  Comodule.ofSubmodule_coact N.toSubmodule _ _ _
+  N.toSubmodule.toComodule_coact _ _ _
 
 /-- The inherited coaction, included back into `M ⊗ C`, is the ambient coaction. -/
 theorem subtype_rTensor_coact (n : N) :

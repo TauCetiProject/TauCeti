@@ -88,13 +88,13 @@ theorem exists_isProjective_exact_of_surjective {W V : FGComoduleCat.{u, v, w} R
     (rTensor_exact C hex hp _).mp <| by
       rw [LinearMap.rTensor_def, p.hom.map_coact_apply, ← Comodule.Hom.coe_toLinearMap,
         LinearMap.mem_ker.mp hx, map_zero]
-  let _ : Comodule R C (LinearMap.ker f) := .ofSubmodule _ (hj _) hmem
+  let _ : Comodule R C (LinearMap.ker f) := (LinearMap.ker f).toComodule (hj _) hmem
   have : Module.Projective R (LinearMap.ker f) := .of_split _ r hr
   have : Module.Finite R (LinearMap.ker f) :=
     .of_surjective r (LinearMap.surjective_of_comp_eq_id _ r hr)
-  let i : Comodule.Hom R C (LinearMap.ker f) W := .ofSubmoduleSubtype _ (hj _) hmem
+  let i : Comodule.Hom R C (LinearMap.ker f) W := (LinearMap.ker f).comoduleSubtype (hj _) hmem
   have hi : i.toLinearMap = (LinearMap.ker f).subtype :=
-    Comodule.Hom.ofSubmoduleSubtype_toLinearMap ..
+    Submodule.comoduleSubtype_toLinearMap ..
   exact ⟨of (LinearMap.ker f), ofHom i,
     (isProjective_iff _).mpr ‹Module.Projective R (LinearMap.ker f)›,
     i.injective_of_injective_rTensor (hi ▸ hj C), exact_toLinearMap_iff.mp (hi ▸ hex)⟩

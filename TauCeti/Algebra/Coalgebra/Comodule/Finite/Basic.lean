@@ -41,6 +41,7 @@ this identification as a linear equivalence over a commutative semiring.
 
 ## Main results
 
+* `TauCeti.FGComoduleCat.isZero_of_subsingleton`: comodules with one element are zero objects.
 * `TauCeti.FGComoduleCat.exact_toLinearMap_iff`: exactness in terms of the underlying linear maps.
 * `TauCeti.FGComoduleCat.exact_comp_iff_of_injective`: exactness after an injective morphism.
 * `TauCeti.FGComoduleCat.isSplitMono_forget₂_map_iff`: the forgetful functor to semimodules sends a
@@ -289,6 +290,11 @@ equal. -/
 theorem hom_ext_toLinearMap {M N : FGComoduleCat.{u, v, w} R C} {f g : M ⟶ N}
     (h : f.hom.toLinearMap = g.hom.toLinearMap) : f = g :=
   ObjectProperty.hom_ext _ (Comodule.Hom.toLinearMap_injective h)
+
+/-- A finitely generated comodule whose underlying type is subsingleton is a zero object. -/
+theorem isZero_of_subsingleton (M : FGComoduleCat.{u, v, w} R C) [Subsingleton M] :
+    Limits.IsZero M :=
+  .of_full_of_faithful_of_isZero incl M (ComoduleCat.isZero_of_subsingleton R C M.obj)
 
 /-- Exactness of a sequence of finitely generated comodules, in terms of the underlying linear
 maps. -/

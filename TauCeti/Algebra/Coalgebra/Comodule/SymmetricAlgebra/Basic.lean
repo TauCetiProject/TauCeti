@@ -290,7 +290,7 @@ variable (R H M) in
 on the symmetric algebra to its homogeneous degree `n`. -/
 noncomputable def symmetricPowerCoact (n : ℕ) : SymmetricAlgebra.homogeneousSubmodule R M n →ₗ[R]
     SymmetricAlgebra.homogeneousSubmodule R M n ⊗[R] H :=
-  ofSubmoduleCoact (SymmetricAlgebra.homogeneousSubmodule R M n)
+  (SymmetricAlgebra.homogeneousSubmodule R M n).inducedCoact
     (DirectSum.subtype_rTensor_injective (SymmetricAlgebra.homogeneousSubmodule R M) H n)
     fun _ hx ↦ DirectSum.decomposeTensor_apply (ℳ := SymmetricAlgebra.homogeneousSubmodule R M)
       (N := H) ▸ symmetricAlgebraCoact_mem_decomposeTensor hx
@@ -301,13 +301,13 @@ theorem subtype_rTensor_symmetricPowerCoact (n : ℕ)
     (x : SymmetricAlgebra.homogeneousSubmodule R M n) :
     (SymmetricAlgebra.homogeneousSubmodule R M n).subtype.rTensor H
       (symmetricPowerCoact R H M n x) = symmetricAlgebraCoact R H M x :=
-  subtype_rTensor_ofSubmoduleCoact ..
+  Submodule.subtype_rTensor_inducedCoact ..
 
 /-- The coaction on the zeroth symmetric power is trivial. -/
 @[simp]
 theorem symmetricPowerCoact_zero (x : SymmetricAlgebra.homogeneousSubmodule R M 0) :
     symmetricPowerCoact R H M 0 x = x ⊗ₜ 1 :=
-  ofSubmoduleCoact_of_le_one (pow_zero (LinearMap.range (SymmetricAlgebra.ι R M))).le _ _
+  Submodule.inducedCoact_of_le_one (pow_zero (LinearMap.range (SymmetricAlgebra.ι R M))).le _ _
     (by simp [Algebra.TensorProduct.one_def]) x
 
 variable (R H M) in
@@ -316,7 +316,7 @@ as with `Comodule.exteriorPower`. No flatness hypothesis on `H` is needed. -/
 @[implicit_reducible]
 noncomputable def symmetricPower (n : ℕ) :
     Comodule R H (SymmetricAlgebra.homogeneousSubmodule R M n) :=
-  ofSubmodule (SymmetricAlgebra.homogeneousSubmodule R M n)
+  (SymmetricAlgebra.homogeneousSubmodule R M n).toComodule
     (DirectSum.subtype_rTensor_injective (SymmetricAlgebra.homogeneousSubmodule R M) (H ⊗[R] H) n)
     fun _ hx ↦ DirectSum.decomposeTensor_apply (ℳ := SymmetricAlgebra.homogeneousSubmodule R M)
       (N := H) ▸ symmetricAlgebraCoact_mem_decomposeTensor hx
@@ -328,26 +328,26 @@ attribute [local instance] symmetricPower
 theorem symmetricPower_coact (n : ℕ) :
     coact (R := R) (C := H) (M := SymmetricAlgebra.homogeneousSubmodule R M n) =
       symmetricPowerCoact R H M n :=
-  ofSubmodule_coact ..
+  Submodule.toComodule_coact ..
 
 variable (R H M) in
 /-- The inclusion of a homogeneous symmetric power into the symmetric algebra, as a comodule
 morphism. -/
 noncomputable def Hom.symmetricPowerSubtype (n : ℕ) :
     Hom R H (SymmetricAlgebra.homogeneousSubmodule R M n) (SymmetricAlgebra R M) :=
-  ofSubmoduleSubtype (SymmetricAlgebra.homogeneousSubmodule R M n) _ _
+  (SymmetricAlgebra.homogeneousSubmodule R M n).comoduleSubtype _ _
 
 @[simp]
 theorem Hom.symmetricPowerSubtype_toLinearMap (n : ℕ) :
     (symmetricPowerSubtype R H M n).toLinearMap =
       (SymmetricAlgebra.homogeneousSubmodule R M n).subtype :=
-  ofSubmoduleSubtype_toLinearMap ..
+  Submodule.comoduleSubtype_toLinearMap ..
 
 @[simp]
 theorem Hom.symmetricPowerSubtype_apply (n : ℕ)
     (x : SymmetricAlgebra.homogeneousSubmodule R M n) :
     symmetricPowerSubtype R H M n x = (x : SymmetricAlgebra R M) :=
-  ofSubmoduleSubtype_apply ..
+  Submodule.comoduleSubtype_apply ..
 
 namespace Hom
 
