@@ -6,11 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import Mathlib.LinearAlgebra.Matrix.Rank
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.Ramification
 public import TauCeti.NumberTheory.Height.Arakelov.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
 
 import Mathlib.Algebra.FiniteSupport.Basic
+import TauCeti.Analysis.InnerProductSpace.NormDet.Frobenius
+import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
+import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.NumberTheory.Height.Arakelov.Extension
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 
 /-!
 # The archimedean part of the Euclidean height
@@ -40,6 +49,17 @@ algebraic integers (`TauCeti.arch_nonneg`). These are the forms in which the arc
 an integral tensor enters bounds proved with the product formula, whose logarithmic form is
 `TauCeti.GlobalNumberFields.finsum_log_normAbs`.
 
+For a matrix `B` over `K`, `‖B‖_w` is the Frobenius norm of the image of `B` under `w.embedding`
+(`NumberField.InfinitePlace.archNorm_eq_frobenius_norm_map`). So the determinant bounds for complex
+matrices hold at every infinite place: Hadamard's inequality `w (det B) ≤ (‖B‖_w / √N) ^ N` for
+`B` of size `N`, and `w (det B) ≤ ‖B‖_w ^ k ‖B - Z‖_w ^ (N - k)` when `Z` has rank at most `k ≤ N`.
+
+Neither part depends on the number field in which `f` is read. For a finite extension `L / K`, the
+infinite places of `L` above an infinite place `v` of `K` restrict `‖·‖_w` to `‖·‖_v`, and their
+multiplicities add up to `mult v · [L : K]`, so `arch` is unchanged under `K → L`
+(`TauCeti.arch_algebraMap`). As `height2` is unchanged too (`TauCeti.height2_algebraMap`), so is
+the sum of the finite terms (`TauCeti.finsum_logb_iSup_normAbs_algebraMap`).
+
 ## Main definitions
 
 * `NumberField.InfinitePlace.archNorm`: the Euclidean norm `‖f‖_w` of a finite family at an
@@ -48,13 +68,21 @@ an integral tensor enters bounds proved with the product formula, whose logarith
 
 ## Main results
 
+* `NumberField.InfinitePlace.apply_det_le_archNorm_div_sqrt_pow`: Hadamard's inequality at an
+  infinite place.
+* `NumberField.InfinitePlace.apply_det_le_archNorm_pow_mul_archNorm_sub_pow`: the determinant
+  near a matrix of low rank, at an infinite place.
 * `TauCeti.height2_eq_prod_archNorm_rpow_mul_finprod`: `height2` as a product over the places,
   in terms of `archNorm` and `normAbs`.
 * `TauCeti.logb_height2`: `log₂ height2 f = arch f + ∑_{v finite} log₂ max_i |f i|_v`.
 * `TauCeti.arch_smul`: `arch (c • f) = ∑_w log₂ |c|_w + arch f`.
+* `TauCeti.sum_logb_normAbs_inr_le_mul_arch_add`: bounds `log₂ w (x) ≤ C log₂ ‖f‖_w + D` at all
+  infinite places `w` give `∑_w log₂ |x|_w ≤ C arch f + D`.
 * `TauCeti.logb_height2_le_arch_add_sum`: for a family that is integral at every finite place
   outside a finite set `S`, `log₂ height2 f ≤ arch f + ∑_{v ∈ S} log₂ max_i |f i|_v`.
 * `TauCeti.arch_nonneg`: `arch f ≥ 0` for a family of algebraic integers.
+* `TauCeti.arch_algebraMap` and `TauCeti.finsum_logb_iSup_normAbs_algebraMap`: the archimedean
+  size and the sum of the finite terms do not change under a finite extension of number fields.
 
 ## References
 
@@ -136,6 +164,63 @@ theorem archNorm_comp_le {ι : Type*} [Fintype ι] (w : InfinitePlace K) {e : ι
   refine sqrt_le_sqrt ?_
   simpa using sum_le_univ_sum_of_nonneg (s := univ.map ⟨e, he⟩) fun x ↦ sq_nonneg (w (f x))
 
+/-- The Euclidean norm at the restriction `w.comap φ` of an infinite place `w` of `L` along
+`φ : K →+* L` is the Euclidean norm at `w` of the image of the family under `φ`. -/
+@[simp]
+theorem archNorm_comap {L : Type*} [Field L] (w : InfinitePlace L) (φ : K →+* L) (f : κ → K) :
+    (w.comap φ).archNorm f = w.archNorm (φ ∘ f) := by
+  simp [archNorm_def]
+
+section Matrix
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The Euclidean norm at `w` of the entries of a matrix `B` over `K` is the Frobenius norm of the
+image of `B` under `w.embedding`. -/
+theorem archNorm_eq_frobenius_norm_map (w : InfinitePlace K) (B : Matrix ι κ K) :
+    w.archNorm (fun p : ι × κ ↦ B p.1 p.2) =
+      (open scoped Matrix.Norms.Frobenius in ‖B.map w.embedding‖) := by
+  open scoped Matrix.Norms.Frobenius in
+  rw [archNorm_def, ← sqrt_sq (norm_nonneg (B.map w.embedding)),
+    Matrix.frobenius_norm_sq_eq_sum_norm_sq, Fintype.sum_prod_type]
+  simp [norm_embedding_eq]
+
+variable [DecidableEq ι]
+
+/-- **Hadamard's inequality at an infinite place.** For a square matrix `B` of size `N` over `K`,
+`w (det B) ≤ (‖B‖_w / √N) ^ N`, where `‖B‖_w` is the Euclidean norm at `w` of the entries of
+`B`. -/
+theorem apply_det_le_archNorm_div_sqrt_pow (w : InfinitePlace K) (B : Matrix ι ι K) :
+    w B.det ≤ (w.archNorm (fun p : ι × ι ↦ B p.1 p.2) / √(Fintype.card ι : ℝ)) ^
+      Fintype.card ι := by
+  rw [archNorm_eq_frobenius_norm_map, ← norm_embedding_eq, RingHom.map_det,
+    RingHom.mapMatrix_apply]
+  exact Matrix.norm_det_le_frobenius_norm_div_sqrt_pow (B.map w.embedding)
+
+/-- **The determinant near a matrix of low rank, at an infinite place.** For square matrices `B`
+and `Z` of size `N` over `K` with `Z` of rank at most `k ≤ N`,
+`w (det B) ≤ ‖B‖_w ^ k * ‖B - Z‖_w ^ (N - k)`, where `‖·‖_w` is the Euclidean norm at `w` of the
+entries. -/
+theorem apply_det_le_archNorm_pow_mul_archNorm_sub_pow (w : InfinitePlace K)
+    (B Z : Matrix ι ι K) {k : ℕ} (hZ : Z.rank ≤ k) (hk : k ≤ Fintype.card ι) :
+    w B.det ≤ w.archNorm (fun p : ι × ι ↦ B p.1 p.2) ^ k *
+      w.archNorm (fun p : ι × ι ↦ (B - Z) p.1 p.2) ^ (Fintype.card ι - k) := by
+  open scoped Matrix.Norms.L2Operator in
+  rw [archNorm_eq_frobenius_norm_map, archNorm_eq_frobenius_norm_map, ← norm_embedding_eq,
+    RingHom.map_det]
+  refine (Matrix.norm_det_le_l2_opNorm_pow_mul_l2_opNorm_sub_pow _ (Z.map w.embedding)
+    ((Z.rank_map _).trans_le hZ) hk).trans ?_
+  -- The `ℓ²` operator norm is at most the Frobenius norm.
+  rw [RingHom.mapMatrix_apply, ← Matrix.map_sub _ (map_sub w.embedding)]
+  exact mul_le_mul
+    (pow_le_pow_left₀ (norm_nonneg _) (Matrix.l2_opNorm_le_frobenius_norm (B.map w.embedding)) _)
+    (pow_le_pow_left₀ (norm_nonneg _)
+      (Matrix.l2_opNorm_le_frobenius_norm ((B - Z).map w.embedding)) _)
+    (pow_nonneg (norm_nonneg _) _)
+    (pow_nonneg ((norm_nonneg _).trans (Matrix.l2_opNorm_le_frobenius_norm (B.map w.embedding))) _)
+
+end Matrix
+
 end NumberField.InfinitePlace
 
 namespace TauCeti
@@ -170,6 +255,26 @@ theorem arch_smul {c : K} (hc : c ≠ 0) {f : κ → K} (hf : f ≠ 0) :
   simp_rw [arch_def, ← sum_add_distrib, InfinitePlace.archNorm_smul,
     logb_mul (InfinitePlace.pos_iff.mpr hc).ne' (InfinitePlace.archNorm_pos_iff.mpr hf).ne',
     normAbs_inr, logb_rpow_eq_mul_logb_of_pos (InfinitePlace.pos_iff.mpr hc), mul_add]
+
+/-- A bound `log₂ w (x) ≤ C log₂ ‖f‖_w + D` at every infinite place `w`, with constants `C` and `D`
+not depending on `w`, gives the bound `C * arch f + D` on the sum of the logarithms `log₂ |x|_w` of
+the degree-normalized absolute values: the weights `n_w = mult w / [K : ℚ]` sum to `1`. -/
+theorem sum_logb_normAbs_inr_le_mul_arch_add {x : K} (f : κ → K) (C D : ℝ)
+    (h : ∀ w : InfinitePlace K, logb 2 (w x) ≤ C * logb 2 (w.archNorm f) + D) :
+    ∑ w : InfinitePlace K, logb 2 (normAbs (.inr w) x) ≤ C * arch f + D := by
+  have hd : (0 : ℝ) < finrank ℚ K := Nat.cast_pos.2 finrank_pos
+  have hn : ∑ w : InfinitePlace K, (w.mult : ℝ) / finrank ℚ K = 1 := by
+    rw [← sum_div, ← Nat.cast_sum, InfinitePlace.sum_mult_eq, div_self hd.ne']
+  calc ∑ w : InfinitePlace K, logb 2 (normAbs (.inr w) x)
+      = ∑ w : InfinitePlace K, (w.mult : ℝ) / finrank ℚ K * logb 2 (w x) := by
+        refine sum_congr rfl fun w _ ↦ ?_
+        rw [logb, GlobalNumberFields.log_normAbs_inr, mul_div_assoc, ← logb]
+    _ ≤ ∑ w : InfinitePlace K, (w.mult : ℝ) / finrank ℚ K * (C * logb 2 (w.archNorm f) + D) :=
+        sum_le_sum fun w _ ↦ mul_le_mul_of_nonneg_left (h w) (by positivity)
+    _ = C * arch f + D := by
+        simp_rw [mul_add, sum_add_distrib, ← sum_mul, hn, one_mul, arch_def, mul_sum]
+        congr 1
+        exact sum_congr rfl fun w _ ↦ by ring
 
 /-- The Euclidean height as a product over the places: the infinite factors are
 `‖f‖_w ^ (mult w / [K : ℚ])`, and the finite factors are the largest degree-normalized absolute
@@ -247,5 +352,43 @@ theorem arch_nonneg {f : κ → K} (hf : ∀ i, IsIntegral ℤ (f i)) : 0 ≤ ar
   · simpa using (logb_nonneg one_lt_two (one_le_height2_of_ne_zero hne)).trans
       (logb_height2_le_arch_add_sum (S := ∅) fun v _ i ↦
         GlobalNumberFields.normAbs_inl_le_one_of_isIntegral v (hf i))
+
+section Extension
+
+variable {L : Type*} [Field L] [NumberField L] [Algebra K L]
+
+/-- **The archimedean size does not depend on the field.** For a finite extension `L / K` of
+number fields, the family `f` over `K` and its image over `L` have the same archimedean size. -/
+@[simp]
+theorem arch_algebraMap (f : κ → K) : arch (algebraMap K L ∘ f) = arch f := by
+  -- Group the infinite places of `L` by their restrictions to `K`: the multiplicities of the
+  -- places above `v` add up to `mult v · [L : K]`.
+  calc arch (algebraMap K L ∘ f)
+      = ∑ w : InfinitePlace L, w.mult •
+          (logb 2 ((w.comap (algebraMap K L)).archNorm f) / finrank ℚ L) := by
+        simp [arch_def, div_mul_eq_mul_div, mul_div_assoc]
+    _ = ∑ v : InfinitePlace K, (v.mult * finrank K L) • (logb 2 (v.archNorm f) / finrank ℚ L) :=
+        InfinitePlace.sum_comap_nsmul_mult fun v ↦ logb 2 (v.archNorm f) / finrank ℚ L
+    _ = arch f := by
+        have hd : (finrank K L : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr finrank_pos.ne'
+        rw [arch_def, ← finrank_mul_finrank ℚ K L]
+        refine sum_congr rfl fun v _ ↦ ?_
+        rw [nsmul_eq_mul]
+        push_cast
+        field_simp
+
+omit [Fintype κ] in
+/-- **The finite part of the Euclidean height does not depend on the field.** For a finite
+extension `L / K` of number fields, the sums over the finite places of the logarithms of the
+largest degree-normalized absolute values of `f` and of its image over `L` agree. -/
+theorem finsum_logb_iSup_normAbs_algebraMap [Finite κ] (f : κ → K) :
+    ∑ᶠ w : HeightOneSpectrum (𝓞 L), logb 2 (⨆ i, normAbs (.inl w) (algebraMap K L (f i))) =
+      ∑ᶠ v : HeightOneSpectrum (𝓞 K), logb 2 (⨆ i, normAbs (.inl v) (f i)) := by
+  have := Fintype.ofFinite κ
+  have h := logb_height2 (algebraMap K L ∘ f)
+  rw [height2_algebraMap, logb_height2, arch_algebraMap] at h
+  simpa using h.symm
+
+end Extension
 
 end TauCeti

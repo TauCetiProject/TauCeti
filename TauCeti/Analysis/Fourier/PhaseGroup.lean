@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 public import TauCeti.Analysis.Semigroups.Group.Unitary
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.Analysis.Fourier.Postcomposition
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Slope
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
@@ -59,6 +60,7 @@ the half-wave phases are with `k = 1`, the propagator intertwines the normalized
 * `TauCeti.fourier_phasePropagator`, `TauCeti.coeFn_fourier_phasePropagator`: its action on the
   Fourier side.
 * `TauCeti.phasePropagator_zero`, `TauCeti.phasePropagator_add`: the group law.
+* `TauCeti.star_phasePropagator`: conjugation reverses time for even phases.
 * `TauCeti.norm_phasePropagator_apply`, `TauCeti.enorm_phasePropagator_apply`,
   `TauCeti.inner_phasePropagator_apply`, `TauCeti.adjoint_phasePropagator`: unitarity.
 * `TauCeti.inner_phasePropagator_sub_apply`: the Duhamel pairing `⟪exp(i(t - s)ω(D)) f, g⟫` as a
@@ -270,6 +272,19 @@ theorem phasePropagator_smul (c t : ℝ) :
 /-- Reversing time reverses the phase: `exp(i(-t)ω(D)) = exp(it(-ω)(D))`. -/
 theorem phasePropagator_neg (t : ℝ) : phasePropagator F ω (-t) = phasePropagator F (-ω) t := by
   rw [← neg_one_smul ℝ ω, phasePropagator_smul, neg_one_mul]
+
+variable {ω} in
+/-- For an even phase, a conjugate-linear isometric involution of the values reverses time
+in the phase group on `L²`. -/
+theorem star_phasePropagator [StarAddMonoid F] [NormedStarGroup F] [StarModule ℂ F]
+    (hω : Function.Even ω) (t : ℝ) (f : Lp F 2 (volume : Measure E)) :
+    star (phasePropagator F ω t f) = phasePropagator F ω (-t) (star f) := by
+  rw [phasePropagator_def, phasePropagator_def]
+  refine Lp.star_fourierMultiplierCLM_apply ?_ f
+  filter_upwards [(memLp_phaseSymbol ω (-t)).coeFn_toLp,
+    (Measure.measurePreserving_neg volume).quasiMeasurePreserving.ae
+      (memLp_phaseSymbol ω t).coeFn_toLp] with ξ h₁ h₂
+  rw [h₁, h₂, starRingEnd_apply, star_phaseSymbol, phaseSymbol_apply, phaseSymbol_apply, hω ξ]
 
 /-- `exp(itω(D))` has operator norm at most one. -/
 theorem norm_phasePropagator_le (t : ℝ) : ‖phasePropagator (E := E) F ω t‖ ≤ 1 :=

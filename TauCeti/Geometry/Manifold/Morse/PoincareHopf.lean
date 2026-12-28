@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Inequalities
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChartDerivative
-public import TauCeti.Geometry.Manifold.VectorField.ZeroIndex
+public import TauCeti.Geometry.Manifold.VectorField.Zero.Index
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!

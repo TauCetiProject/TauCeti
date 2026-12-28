@@ -52,13 +52,6 @@ namespace TauCeti.Place
 
 variable {k : Type*} [Field k]
 
-/-- An irreducible polynomial has order one at its own place. -/
-private theorem ord_adicOfIrreducible_polyUnit_self {s : k[X]} (hs : Irreducible s) :
-    (adicOfIrreducible hs).ord ((RatFunc.polyUnit s hs.ne_zero : (RatFunc k)ˣ) : RatFunc k) =
-      1 := by
-  rw [RatFunc.coe_polyUnit, ord_adicOfIrreducible_algebraMap_irreducible hs hs]
-  simp
-
 /-- An irreducible polynomial has order zero at the place of a non-associated one. -/
 private theorem ord_adicOfIrreducible_polyUnit {s t : k[X]} (hs : Irreducible s)
     (ht : Irreducible t) (hst : ¬Associated s t) :
@@ -74,7 +67,8 @@ private theorem coe_normUnits_tameValue_adicOfIrreducible {q r : k[X]} (hq : q.M
     (Algebra.normUnits k ((adicOfIrreducible hqi).tameValue (RatFunc.polyUnit q hqi.ne_zero)
       (RatFunc.polyUnit r hri.ne_zero)) : k) = (q.resultant r)⁻¹ := by
   have hr := ord_adicOfIrreducible_polyUnit hqi hri hqr
-  rw [tameValue_of_ord_eq_one_of_ord_eq_zero _ (ord_adicOfIrreducible_polyUnit_self hqi) hr,
+  rw [tameValue_of_ord_eq_one_of_ord_eq_zero _
+      ((ord_valuation _ _).symm.trans (ord_valuation_adicOfIrreducible_polyUnit_self hqi)) hr,
     map_inv, normUnits_residueUnit_eq_normResidueOrOne, Units.val_inv_eq_inv_val,
     coe_normResidueOrOne_adicOfIrreducible_polyUnit hqi hq
       (fun h ↦ hqr (hqi.associated_of_dvd hri h))]

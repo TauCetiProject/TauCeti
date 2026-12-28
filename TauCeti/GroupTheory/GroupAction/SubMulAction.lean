@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.GroupAction.Blocks
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.GroupTheory.GroupAction.SubMulAction.Closure
 public import Mathlib.GroupTheory.GroupAction.SubMulAction.OfStabilizer
@@ -67,6 +68,9 @@ with trivial action, as for the fixed locus of a torus action in equivariant coh
 Mathlib's `fixedPointsSubMulOfNormal` does the same for the fixed points of a normal subgroup `H` of
 a group `G`, as a sub-`G`-action; for `H = ⊤` its carrier is `fixedPoints (⊤ : Subgroup G) α`
 rather than `fixedPoints G α`, and it needs a group.
+
+The carriers of the sub-actions are exactly the sets that Mathlib calls invariant blocks,
+`MulAction.IsInvariantBlock` (`TauCeti.isInvariantBlock_iff_exists_subMulAction`).
 -/
 
 public section
@@ -368,6 +372,17 @@ theorem ofStabilizer.smul_snoc {n : ℕ} (h : MulAction.stabilizer G a)
 end OfStabilizer
 
 end SubMulAction
+
+namespace TauCeti
+
+/-- The sets invariant under all scalars are the carriers of the sub-`MulAction`s. -/
+theorem isInvariantBlock_iff_exists_subMulAction {R M : Type*} [SMul R M] {s : Set M} :
+    MulAction.IsInvariantBlock R s ↔ ∃ p : SubMulAction R M, (p : Set M) = s := by
+  refine ⟨fun h ↦ ⟨⟨s, fun c _ hx ↦ h c (Set.smul_mem_smul_set hx)⟩, rfl⟩, ?_⟩
+  rintro ⟨p, rfl⟩ c _ ⟨x, hx, rfl⟩
+  exact p.smul_mem c hx
+
+end TauCeti
 
 namespace Units
 
