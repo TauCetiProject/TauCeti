@@ -12,10 +12,12 @@ public import TauCeti.FieldTheory.FunctionField.Zeta.Basic
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.FieldTheory.FunctionField.Place.BoundedDegree
 import TauCeti.FieldTheory.FunctionField.Place.Degree
+import TauCeti.RingTheory.PowerSeries.EulerTransform
 import TauCeti.RingTheory.PowerSeries.InvOneSubPow
 import TauCeti.RingTheory.PowerSeries.PiTopology
 import TauCeti.RingTheory.PowerSeries.PiTopology.Rescale
 import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.RingTheory.QCalculus.EulerProduct
 
 /-!
 # The mass of torsion sheaves on a curve over a finite field
@@ -229,18 +231,13 @@ theorem torsionMassSeries_eq_mul (hF : IsFunctionField k F) :
   refine hM.unique ((hZ.mul (hM.map (rescale r)
     (WithPiTopology.continuous_coe_rescale r))).congr_fun fun P ↦ ?_)
   have hd : P.degree ≠ 0 := Nat.one_le_iff_ne_zero.mp (P.one_le_degree_of_isFunctionField hF)
-  -- At `P` this is the shift identity `(1 - X) U(X) = U(r ^ deg P X)`.
-  have h := one_sub_X_mul_qPochhammerInvSeries (q := r ^ P.degree) fun n ↦
-    (sub_ne_zero.mpr (pow_lt_one₀ (by positivity) (pow_lt_one₀ (by positivity) hr1 hd)
-      n.succ_ne_zero).ne').isUnit
-  have hinv : (↑(invOneSubPow ℚ 1) : ℚ⟦X⟧) * (1 - X) = 1 := by
-    have h := (invOneSubPow ℚ 1).val_inv
-    rwa [invOneSubPow_inv_eq_one_sub_pow, pow_one] at h
-  have h' : qPochhammerInvSeries (r ^ P.degree) = ↑(invOneSubPow ℚ 1) *
-      rescale (r ^ P.degree) (qPochhammerInvSeries (r ^ P.degree)) := by
-    rw [← h, ← mul_assoc, hinv, one_mul]
+  have hinv : expand P.degree hd (↑(invOneSubPow ℚ 1) : ℚ⟦X⟧) * (1 - X ^ P.degree) = 1 := by
+    simpa using expand_invOneSubPow_zpow_natCast_mul_one_sub_X_pow_pow (R := ℚ) P.degree hd 1
+  -- At `P` this is the dilation equation of the local factor of `M`.
   simp only [Function.comp_apply]
-  rw [map_expand, map_invOneSubPow, rescale_expand, rescale_expand, ← map_mul, ← map_mul, ← h']
+  rw [map_expand, map_invOneSubPow, rescale_expand_rescale_qPochhammerInvSeries (fun n ↦
+    (sub_ne_zero.mpr (pow_lt_one₀ (by positivity) hr1 n.succ_ne_zero).ne').isUnit) hd,
+    ← mul_assoc, ← map_mul, hinv, map_one, one_mul]
 
 /-- **The mass of torsion sheaves as a product of zeta values**:
 `∑_{l ≥ 0} vol(Coh_{0,l}) Xˡ = ∏_{i ≥ 1} Z_F(q⁻ⁱ X)`, converging for the coefficientwise topology of

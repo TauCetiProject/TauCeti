@@ -36,6 +36,8 @@ therefore also stated in the variable `ε`.
   the sum over a window, for `0 < h ≤ 1`.
 * `Matrix.PosDef.exists_tsum_indicator_compl_norm_eval_mul_cexp_le`: the bound `C h ^ K` for the
   absolute sum outside a window, for `0 < h`.
+* `Matrix.PosDef.exists_mul_tsum_norm_eval_mul_cexp_le`: the absolute sum over the whole translated
+  lattice, multiplied by the covolume `h ^ N`, is bounded for `0 < h ≤ 1`.
 * `Matrix.PosDef.isBigO_tsum_indicator_eval_mul_cexp_sub_integral`: the error `O(ε ^ K)` as
   `ε → 0⁺` for the mesh `m √ε` and the weight `exp (-vᵀHv / (2m))`, with a window that contains the
   cube `|v i| ≤ ε ^ (-a)`.
@@ -142,6 +144,62 @@ theorem exists_tsum_indicator_compl_norm_eval_mul_cexp_le (hM : M.PosDef)
   simp only [indicator_apply, mem_compl_iff, mem_preimage, mem_ofPred_eq, Function.comp_def,
     LinearEquiv.coe_toEquiv, hf, toLp_add_smul_latticeEquiv ho] at key hsum ⊢
   exact ⟨hsum, key⟩
+
+/-- The samples of a polynomial Gaussian on a translate of a scaled lattice are absolutely
+summable. -/
+theorem summable_norm_eval_mul_cexp (hM : M.PosDef) (P : MvPolynomial ι ℂ) {h : ℝ} (hh : h ≠ 0)
+    (b : ι → ℝ) :
+    Summable fun n : ι → ℤ ↦ ‖eval (fun i ↦ ((b i + h * n i : ℝ) : ℂ)) P *
+      cexp (-(((fun i ↦ b i + h * n i) ⬝ᵥ (M *ᵥ fun i ↦ b i + h * n i) : ℝ) : ℂ) / 2)‖ := by
+  classical
+  obtain ⟨f, hf⟩ := hM.exists_schwartzMap_eq_eval_mul_cexp P
+  obtain ⟨o, ho⟩ := exists_orthonormalBasis_repr_eq ι
+  have hsum := f.summable_norm_apply_add_smul (Submodule.span ℤ (range o.toBasis)) hh
+    (WithLp.toLp 2 b)
+  rw [← o.latticeEquiv.toEquiv.summable_iff] at hsum
+  simpa only [Function.comp_def, LinearEquiv.coe_toEquiv, hf, toLp_add_smul_latticeEquiv ho]
+    using hsum
+
+/-- **Absolute lattice sums of a polynomial Gaussian are bounded.** The sum of the norms of
+`P(v) exp (-vᵀMv/2)` over the points `v = b + h n`, `n ∈ ℤ^ι`, multiplied by the covolume `h ^ N`,
+is bounded for `0 < h ≤ 1`, uniformly in the translate `b`. -/
+theorem exists_mul_tsum_norm_eval_mul_cexp_le (hM : M.PosDef) (P : MvPolynomial ι ℂ) :
+    ∃ C, ∀ h ∈ Ioc (0 : ℝ) 1, ∀ b : ι → ℝ,
+      h ^ Fintype.card ι * ∑' n : ι → ℤ, ‖eval (fun i ↦ ((b i + h * n i : ℝ) : ℂ)) P *
+        cexp (-(((fun i ↦ b i + h * n i) ⬝ᵥ (M *ᵥ fun i ↦ b i + h * n i) : ℝ) : ℂ) / 2)‖ ≤ C := by
+  -- On real points `Q = 1 + P * conj P` has the value `1 + ‖P‖ ^ 2 ≥ ‖P‖`.
+  set Q : MvPolynomial ι ℂ := 1 + P * MvPolynomial.map (starRingEnd ℂ) P
+  have hQ (v : ι → ℝ) : eval (fun i ↦ (v i : ℂ)) Q =
+      ((1 + ‖eval (fun i ↦ (v i : ℂ)) P‖ ^ 2 : ℝ) : ℂ) := by
+    have h : eval (fun i ↦ (v i : ℂ)) (MvPolynomial.map (starRingEnd ℂ) P) =
+        starRingEnd ℂ (eval (fun i ↦ (v i : ℂ)) P) := by
+      rw [eval_map, ← eval₂_id, eval₂_comp_left (starRingEnd ℂ)]
+      simp [Function.comp_def]
+    simp [Q, h, Complex.mul_conj']
+  obtain ⟨C, hC⟩ := hM.exists_norm_tsum_indicator_eval_mul_cexp_sub_integral_le Q one_pos one_pos 0
+  refine ⟨C + ‖∫ v : ι → ℝ, eval (fun i ↦ (v i : ℂ)) Q *
+    cexp (-((v ⬝ᵥ (M *ᵥ v) : ℝ) : ℂ) / 2)‖, fun h hh b ↦ ?_⟩
+  have hnorm (v : ι → ℝ) : ‖eval (fun i ↦ (v i : ℂ)) P * cexp (-((v ⬝ᵥ (M *ᵥ v) : ℝ) : ℂ) / 2)‖ ≤
+      ‖eval (fun i ↦ (v i : ℂ)) Q * cexp (-((v ⬝ᵥ (M *ᵥ v) : ℝ) : ℂ) / 2)‖ := by
+    rw [norm_mul, norm_mul, hQ, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+    gcongr
+    nlinarith [sq_nonneg (‖eval (fun i ↦ (v i : ℂ)) P‖ - 1)]
+  have hreal (v : ι → ℝ) : eval (fun i ↦ (v i : ℂ)) Q * cexp (-((v ⬝ᵥ (M *ᵥ v) : ℝ) : ℂ) / 2) =
+      (‖eval (fun i ↦ (v i : ℂ)) Q * cexp (-((v ⬝ᵥ (M *ᵥ v) : ℝ) : ℂ) / 2)‖ : ℂ) := by
+    rw [norm_mul, hQ, Complex.norm_real, Real.norm_of_nonneg (by positivity),
+      show -((v ⬝ᵥ (M *ᵥ v) : ℝ) : ℂ) / 2 = ((-(v ⬝ᵥ (M *ᵥ v)) / 2 : ℝ) : ℂ) by simp,
+      norm_exp_ofReal, ofReal_mul, ofReal_exp]
+  have key := (norm_le_norm_sub_add _ _).trans
+    (add_le_add_left (hC h hh b univ (subset_univ _)) _)
+  simp only [indicator_univ, pow_zero, mul_one] at key
+  rw [tsum_congr fun n : ι → ℤ ↦ hreal fun i ↦ b i + h * n i, ← ofReal_tsum, ← ofReal_mul,
+    Complex.norm_real] at key
+  refine le_trans ?_ ((le_abs_self _).trans key)
+  gcongr
+  · exact (pow_pos hh.1 _).le
+  · exact hM.summable_norm_eval_mul_cexp P hh.1.ne' b
+  · exact hM.summable_norm_eval_mul_cexp Q hh.1.ne' b
+  · exact hnorm fun i ↦ b i + h * _
 
 /-- **Lattice sums of a polynomial Gaussian over a growing window.** Let `m, a > 0`, and let `W ε`
 contain the cube `|v i| ≤ ε ^ (-a)` for small `ε > 0`. Then `(m √ε) ^ N` times the sum of
