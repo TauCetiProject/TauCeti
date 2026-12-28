@@ -52,7 +52,7 @@ homomorphisms `D → 𝔾ₘ`, which are the slopes.
 * `TauCeti.SlopeProtorus.toConv_scale_natCast_comp`: for a natural number `n`, the homomorphism
   `n ν` is the `n`-th power of `ν`; `TauCeti.SlopeProtorus.mapDomain_scale_natCast` is the version
   for a point of `D`. If `G` is commutative, then `n ν` is also the composite of `ν` with the `n`-th
-  power map of `G` (`TauCeti.SlopeProtorus.comp_tensorProduct_map_id_pow`).
+  power map of `G` (`BialgHom.comp_tensorProduct_map_id_pow`).
 * `TauCeti.SlopeProtorus.scale_apply_bijective`: `D` is uniquely divisible, that is, multiplication
   by `r ≠ 0` is an automorphism. So `ν` is determined by `r ν`
   (`TauCeti.SlopeProtorus.scale_comp_injective`).
@@ -219,8 +219,9 @@ open scoped TensorProduct in
 /-- **Multiples of a homomorphism to a commutative group.** Let `H` be a cocommutative bialgebra
 over `R`, and let `ν : D → G_S` be a homomorphism to the base change of `G = Spec H`. The composite
 of `ν` with the `n`-th power map of `G` is `n ν`. -/
-theorem comp_tensorProduct_map_id_pow {S H : Type*} [CommSemiring S] [Algebra R S] [CommSemiring H]
-    [Bialgebra R H] [Coalgebra.IsCocomm R H] (ν : S ⊗[R] H →ₐc[S] CoordinateRing S) (n : ℕ) :
+theorem _root_.BialgHom.comp_tensorProduct_map_id_pow {S H : Type*} [CommSemiring S] [Algebra R S]
+    [CommSemiring H] [Bialgebra R H] [Coalgebra.IsCocomm R H]
+    (ν : S ⊗[R] H →ₐc[S] CoordinateRing S) (n : ℕ) :
     ν.comp (Bialgebra.TensorProduct.map (.id S S) (toConv (BialgHom.id R H) ^ n).ofConv) =
       (scale S n).comp ν := by
   -- Scalar extension is compatible with powers.

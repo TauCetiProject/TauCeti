@@ -317,7 +317,7 @@ theorem newtonHom_pow {H : Type*} [CommSemiring H] [Bialgebra E H] [Coalgebra.Is
     newtonHom hπ hσπ h' = (scale L n).comp (newtonHom hπ hσπ h) := by
   have hb := BialgHom.mapDomain_id_pow n b
   rw [← newtonHom_congr hπ hσπ h' hb (hb ▸ h'), ← newtonHom_comp_map hπ hσπ h,
-    comp_tensorProduct_map_id_pow]
+    BialgHom.comp_tensorProduct_map_id_pow]
 
 /-- **Functoriality of the Newton morphism**, on elements. -/
 theorem newtonHom_mapDomain_apply {H' : Type*} [Semiring H'] [Bialgebra E H'] (f : H' →ₐc[E] H)

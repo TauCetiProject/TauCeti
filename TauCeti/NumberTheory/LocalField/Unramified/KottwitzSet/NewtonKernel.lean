@@ -59,6 +59,9 @@ The names are in the namespace `TauCeti.MaxUnramifiedCompletion`.
 
 * R. E. Kottwitz, *Isocrystals with additional structure*, Compositio Math. 56 (1985), §§1–5.
 * R. E. Kottwitz, *Isocrystals with additional structure. II*, Compositio Math. 109 (1997), §§3–4.
+* R. E. Kottwitz, *B(G) for all local and global fields*, arXiv:1401.5728 (2014), §1.3.3, p. 3: the
+  classes with trivial Newton morphism are the image of `H¹`. This is the source of
+  `range_nonabelianH1ToKottwitzSet`.
 * M. Rapoport, M. Richartz, *On the classification and specialization of F-isocrystals with
   additional structure*, Compositio Math. 103 (1996), Theorem 1.15.
 -/
@@ -74,16 +77,14 @@ open KottwitzSet
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E]
 
-/-- **Classes from Galois cohomology have trivial Newton morphism.** The group need not be smooth,
-and the action of `Gal(E^{ur}/E)` on `G(E^{ur})` is continuous if `G` is of finite type. -/
-theorem nonabelianH1ToKottwitzSet_mem_newtonKernel {H : Type*} [CommSemiring H] [HopfAlgebra E H]
-    [ContinuousSMul Gal(Unramified E/E) (GaloisPoints E H (Unramified E))]
+/-- **Classes from Galois cohomology have trivial Newton morphism.** The group need not be smooth or
+of finite type. -/
+theorem nonabelianH1ToKottwitzSet_mem_newtonKernel {H : Type*} [Semiring H] [HopfAlgebra E H]
     (x : NonabelianH1 Gal(Unramified E/E) (GaloisPoints E H (Unramified E))) :
     nonabelianH1ToKottwitzSet E H x ∈ newtonKernel E H := by
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
   have hπ₀ : algebraMap E (Breve E) π ≠ 0 := by simpa using hπ.ne_zero
-  obtain ⟨r, hr, b, hb, h⟩ :=
-    (mem_range_nonabelianH1ToKottwitzSet_iff (E := E) (H := H)).1 ⟨x, rfl⟩
+  obtain ⟨r, hr, b, hb, h⟩ := exists_twistedNorm_eq_one_and_mk_eq_nonabelianH1ToKottwitzSet x
   -- The norm of `b` is `1`, so `b` is decent with the trivial cocharacter.
   have hdec := (isDecentPoint_trivialCocharacter_iff (σ := frobenius E) (π := .mk0 _ hπ₀)).2
     ⟨Nat.pos_of_ne_zero hr, hb⟩
@@ -96,7 +97,8 @@ variable (E) (H : Type*) [CommRing H] [HopfAlgebra E H] [Algebra.Smooth E H]
 
 /-- **Unramified Galois cohomology is the Newton kernel.** For a smooth affine group `G` over a
 nonarchimedean local field `E`, the image of `H¹(Gal(E^{ur}/E), G(E^{ur}))` in Kottwitz's set `B(G)`
-is the set of classes with trivial Newton morphism. -/
+is the set of classes with trivial Newton morphism. See Kottwitz, *B(G) for all local and global
+fields*, §1.3.3. -/
 theorem range_nonabelianH1ToKottwitzSet :
     Set.range (nonabelianH1ToKottwitzSet E H) = newtonKernel E H := by
   have : Algebra.FiniteType E H := inferInstance

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Rational
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.SlopeSpace.Basic
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!
@@ -38,18 +39,19 @@ the image of `H¹(Gal(E^{ur}/E), G(E^{ur}))`, see
 
 ## Main results
 
-All names except `IsOfFinOrder.mem_newtonKernel`, which is in the root namespace for dot notation,
-are in the namespace `TauCeti.MaxUnramifiedCompletion.KottwitzSet`.
+All names except `BialgHom.mapDomain_mem_newtonKernel` and `IsOfFinOrder.mem_newtonKernel`, which
+are in the root namespace for dot notation, are in the namespace
+`TauCeti.MaxUnramifiedCompletion.KottwitzSet`.
 
 * `mk_mem_newtonKernel_iff`: the class of `b` is in the Newton kernel exactly when `ν_b` is trivial.
-* `mapDomain_mem_newtonKernel`, `mapDomain_mem_newtonKernel_iff`: functoriality in `G`, with an
-  equivalence for a closed immersion.
-* `mk_mem_newtonKernel_iff_slopeSpace_eq_top`: the criterion in terms of the slopes of the regular
-  representation, and `slopeSpace_eq_top_of_mk_mem_newtonKernel`: the consequence for every
-  representation.
+* `BialgHom.mapDomain_mem_newtonKernel`, `mapDomain_mem_newtonKernel_iff`: functoriality in `G`,
+  with an equivalence for a closed immersion.
+* `mk_mem_newtonKernel_iff_slopeSpace_eq_top`: the criterion in terms of the slope space of slope
+  `0` of the regular representation, and `slopeSpace_eq_top_of_mk_mem_newtonKernel`: the consequence
+  for every representation.
 * `isBasic_of_mem_newtonKernel`, `isBasic_iff_mem_newtonKernel`: the comparison with basic classes.
-* `pow_mem_newtonKernel_iff`, `IsOfFinOrder.mem_newtonKernel`: powers and classes of finite order,
-  for commutative `G`.
+* `one_mem_newtonKernel`, `pow_mem_newtonKernel_iff`, `IsOfFinOrder.mem_newtonKernel`: the identity,
+  powers and classes of finite order, for commutative `G`.
 
 ## References
 
@@ -67,7 +69,7 @@ namespace TauCeti.MaxUnramifiedCompletion.KottwitzSet
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E]
 
-section Definition
+section Semiring
 
 variable (E) (H : Type*) [Semiring H] [HopfAlgebra E H]
 
@@ -97,17 +99,11 @@ theorem mk_one_mem_newtonKernel : .mk _ 1 ∈ newtonKernel E H :=
 
 /-- **Functoriality of the Newton kernel.** For a homomorphism `G → G'`, the map `B(G) → B(G')`
 sends the Newton kernel of `G` to that of `G'`. -/
-theorem mapDomain_mem_newtonKernel {H' : Type*} [Semiring H'] [HopfAlgebra E H'] (f : H' →ₐc[E] H)
-    {x : KottwitzSet E H} (hx : x ∈ newtonKernel E H) :
+theorem _root_.BialgHom.mapDomain_mem_newtonKernel {H' : Type*} [Semiring H'] [HopfAlgebra E H']
+    (f : H' →ₐc[E] H) {x : KottwitzSet E H} (hx : x ∈ newtonKernel E H) :
     AlgHom.TwistedConjClasses.mapDomain _ f x ∈ newtonKernel E H' := by
   have h := IsNewtonRepresentative.mapDomain hx f
   rwa [BialgHom.unitBialgHom_comp_counitBialgHom_comp] at h
-
-end Definition
-
-section CommSemiring
-
-variable {H : Type*} [CommSemiring H] [HopfAlgebra E H]
 
 /-- **The class of `b` is in the Newton kernel exactly when `ν_b` is trivial.** -/
 @[simp]
@@ -120,59 +116,73 @@ theorem mk_mem_newtonKernel_iff {b : WithConv (H →ₐ[E] Breve E)} :
   refine ⟨?_, fun h ↦ ⟨b, rfl, by
     rw [h, BialgHom.monoidAlgebraBaseChange_unitBialgHom_comp_counitBialgHom]⟩⟩
   rintro ⟨c, hc, h⟩
-  -- The Newton morphism of `b` is conjugate to that of `c`, which is trivial.
+  -- For some `g`, the action of `g` maps the slope space of slope `0` for `c`, which is everything,
+  -- onto the one for `b`.
   obtain ⟨g, rfl⟩ := MonoidHom.TwistedConjClasses.mk_eq_mk_iff.1 hc.symm
-  rw [newtonHom_mul_mul_mapValue_inv, h,
-    BialgHom.monoidAlgebraBaseChange_unitBialgHom_comp_counitBialgHom]
-  exact BialgHom.unitBialgHom_comp_counitBialgHom_comp _
+  rw [BialgHom.monoidAlgebraBaseChange_unitBialgHom_comp_counitBialgHom,
+    newtonHom_eq_unitBialgHom_comp_counitBialgHom_iff_slopeSpace_eq_top 0] at h
+  rw [newtonHom_eq_unitBialgHom_comp_counitBialgHom_iff_slopeSpace_eq_top 0,
+    ← Comodule.map_pointsAction_slopeSpace_semilinearEndOfPoint, h, Submodule.map_top,
+    LinearEquiv.range]
 
 /-- **The Newton kernel under a closed immersion.** Let `f` be the coordinate map of a closed
 immersion `G → G'`. A class in `B(G)` is in the Newton kernel of `G` exactly when its image is in
 the Newton kernel of `G'`. -/
-theorem mapDomain_mem_newtonKernel_iff {H' : Type*} [CommSemiring H'] [HopfAlgebra E H']
+theorem mapDomain_mem_newtonKernel_iff {H' : Type*} [Semiring H'] [HopfAlgebra E H']
     {f : H' →ₐc[E] H} (hf : Function.Surjective f) {x : KottwitzSet E H} :
     AlgHom.TwistedConjClasses.mapDomain _ f x ∈ newtonKernel E H' ↔ x ∈ newtonKernel E H := by
-  refine ⟨fun hx ↦ ?_, mapDomain_mem_newtonKernel f⟩
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
-  rwa [AlgHom.TwistedConjClasses.mapDomain_mk, mk_mem_newtonKernel_iff,
-    ← BialgHom.monoidAlgebraBaseChange_unitBialgHom_comp_counitBialgHom,
-    ← BialgHom.unitBialgHom_comp_counitBialgHom_comp f, newtonHom_mapDomain_eq_iff hf,
-    BialgHom.monoidAlgebraBaseChange_unitBialgHom_comp_counitBialgHom,
-    ← mk_mem_newtonKernel_iff] at hx
+  simpa only [AlgHom.TwistedConjClasses.mapDomain_mk, mk_mem_newtonKernel_iff,
+    BialgHom.unitBialgHom_comp_counitBialgHom_comp,
+    BialgHom.monoidAlgebraBaseChange_unitBialgHom_comp_counitBialgHom] using
+    newtonHom_mapDomain_eq_iff hf (c := b) (ν' :=
+      (Bialgebra.unitBialgHom E (SlopeProtorus.CoordinateRing E)).comp
+        (Bialgebra.counitBialgHom E H))
 
 /-! ### The slope criterion -/
 
-/-- **All slopes are `0` for a class in the Newton kernel.** If the class of `b` is in the Newton
-kernel, then for every representation `V` of `G` the isocrystal attached to `b` and `V` has only the
-slope `0`. The slope space of slope `0` does not depend on the parameter `π`
-(`LinearMap.slopeSpace_zero`), which is therefore arbitrary. -/
+/-- **Slope `0` for a class in the Newton kernel.** If the class of `b` is in the Newton kernel,
+then for every representation `V` of `G` the slope space of slope `0` of the isocrystal attached to
+`b` and `V` is everything. This space does not depend on the parameter `π`
+(`LinearMap.slopeSpace_zero`), which is therefore arbitrary. If `π` is a uniformizer of `E`, then
+the slope spaces are independent, and the conclusion says that `0` is the only slope. -/
 theorem slopeSpace_eq_top_of_mk_mem_newtonKernel {b : WithConv (H →ₐ[E] Breve E)}
     (hb : (.mk _ b : KottwitzSet E H) ∈ newtonKernel E H) (V : Type*) [AddCommMonoid V] [Module E V]
     [Comodule E H V] (π : Breve E) :
     (Comodule.semilinearEndOfPoint V (frobenius E : Breve E →ₐ[E] Breve E) b).slopeSpace π 0 =
       ⊤ := by
   let _ := Comodule.baseChange (R := E) (H := H) (M := V) (Breve E)
-  rw [← weightSpace_newtonHom_one, mk_mem_newtonKernel_iff.1 hb]
+  rw [← b.weightSpace_newtonHom_one, mk_mem_newtonKernel_iff.1 hb]
   exact (DiagonalizableGroup.weightSpace_unitBialgHom_comp_counitBialgHom (R := Breve E)
     (C := Breve E ⊗[E] H) _ 1).trans (ite_eq_left rfl)
 
 /-- **The slope criterion for the Newton kernel.** The class of `b` is in the Newton kernel exactly
-when the isocrystal attached to `b` and the regular representation of `G` has only the slope `0`.
-The parameter `π` is arbitrary, as in `slopeSpace_eq_top_of_mk_mem_newtonKernel`. -/
+when the slope space of slope `0` of the isocrystal attached to `b` and the regular representation
+of `G` is everything. The parameter `π` is arbitrary. If it is a uniformizer of `E`, then this says
+that `0` is the only slope, as in `slopeSpace_eq_top_of_mk_mem_newtonKernel`. -/
 theorem mk_mem_newtonKernel_iff_slopeSpace_eq_top {b : WithConv (H →ₐ[E] Breve E)}
     (π : Breve E) :
     (.mk _ b : KottwitzSet E H) ∈ newtonKernel E H ↔
       (Comodule.semilinearEndOfPoint H (frobenius E : Breve E →ₐ[E] Breve E) b).slopeSpace π 0 =
-        ⊤ := by
-  rw [mk_mem_newtonKernel_iff, ← weightSpace_newtonHom_one, Comodule.baseChange_self]
-  exact (DiagonalizableGroup.weightSpace_self_one_eq_top_iff (R := Breve E)
-    (C := Breve E ⊗[E] H)).symm
+        ⊤ :=
+  mk_mem_newtonKernel_iff.trans
+    (newtonHom_eq_unitBialgHom_comp_counitBialgHom_iff_slopeSpace_eq_top π)
 
 /-! ### Commutative groups -/
 
+variable (E H) in
+/-- For a commutative group, the identity of `B(G)` is in the Newton kernel. -/
+@[simp]
+theorem one_mem_newtonKernel [Coalgebra.IsCocomm E H] : 1 ∈ newtonKernel E H := by
+  rw [← map_one (AlgHom.TwistedConjClasses.mkHom _), AlgHom.TwistedConjClasses.mkHom_apply]
+  exact mk_one_mem_newtonKernel E H
+
+end Semiring
+
 section Commutative
 
-variable [Coalgebra.IsCocomm E H] {x : KottwitzSet E H}
+variable {H : Type*} [CommSemiring H] [HopfAlgebra E H] [Coalgebra.IsCocomm E H]
+  {x : KottwitzSet E H}
 
 /-- **The Newton kernel of a commutative group is saturated**: for `n ≠ 0`, a class is in the Newton
 kernel exactly when its `n`-th power is. -/
@@ -181,20 +191,17 @@ theorem pow_mem_newtonKernel_iff {n : ℕ} (hn : n ≠ 0) :
     x ^ n ∈ newtonKernel E H ↔ x ∈ newtonKernel E H := by
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
   rw [← AlgHom.TwistedConjClasses.mkHom_apply, ← map_pow]
-  simp only [AlgHom.TwistedConjClasses.mkHom_apply, mk_mem_newtonKernel_iff, newtonHom_pow]
+  simp only [AlgHom.TwistedConjClasses.mkHom_apply, mk_mem_newtonKernel_iff,
+    WithConv.newtonHom_pow]
   exact SlopeProtorus.scale_comp_eq_unitBialgHom_comp_counitBialgHom_iff (Breve E)
     (H := Breve E ⊗[E] H) (Nat.cast_ne_zero.2 hn)
 
 /-- For a commutative group, every class of finite order is in the Newton kernel. -/
 theorem _root_.IsOfFinOrder.mem_newtonKernel (hx : IsOfFinOrder x) : x ∈ newtonKernel E H := by
   obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.1 hx
-  rw [← pow_mem_newtonKernel_iff hn.ne', h, ← map_one (AlgHom.TwistedConjClasses.mkHom _),
-    AlgHom.TwistedConjClasses.mkHom_apply]
-  exact mk_one_mem_newtonKernel E H
+  exact (pow_mem_newtonKernel_iff hn.ne').1 (h ▸ one_mem_newtonKernel E H)
 
 end Commutative
-
-end CommSemiring
 
 /-! ### Comparison with basic classes -/
 
