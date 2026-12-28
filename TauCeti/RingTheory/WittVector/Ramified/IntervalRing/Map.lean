@@ -59,10 +59,9 @@ identification is not proved here.
   `TauCeti.RamifiedWittVector.intervalRingMap_intervalRingFrobenius`,
   `TauCeti.RamifiedWittVector.intervalRingMap_intervalRingRestrict`: the three kinds of maps
   commute.
-* `TauCeti.RamifiedWittVector.intervalRingRestrict_intervalRingUniformizer_zpow`,
-  `TauCeti.RamifiedWittVector.intervalRingFrobenius_intervalRingUniformizer_zpow`,
-  `TauCeti.RamifiedWittVector.intervalRingMap_intervalRingUniformizer_zpow`: these maps preserve the
-  integer powers of `π`.
+* `TauCeti.RamifiedWittVector.map_intervalRingUniformizer_zpow`,
+  `TauCeti.RamifiedWittVector.intervalRingRestrict_intervalRingUniformizer_zpow`: these maps
+  preserve the integer powers of `π`.
 
 ## References
 
@@ -109,6 +108,42 @@ private theorem apply_apply_eq_of_forall_algebraMap {T T' S G₁ G₂ H₁ H₂ 
   have := intervalRing_ringHom_ext hpow hπ hc hr hs (g := (g₂ : T →+* S).comp (g₁ : B →+* T))
     (h := (h₂ : T' →+* S).comp (h₁ : B →+* T')) (hg₂.comp hg₁) (hh₂.comp hh₁) H
   exact congr($this x)
+
+section Uniformizer
+
+variable {A' : Type*} [CommRing A'] [Algebra O A'] {F' : Type*} [FunLike F' A' ℝ]
+  [RingSeminormClass F' A' ℝ] {f' : F'} {c' r' s' : ℝ} {hpow' : IsPowMul f'}
+  {hπ' : algebraMap O A' π = 0} {hc' : c' ∈ Set.Ioo 0 1} {hr' : 0 < r'} {hs' : 0 < s'}
+
+local notation "B'" => IntervalRing hpow' hπ' hc' hr' hs'
+
+/-- `O`-algebra maps between interval rings preserve the integer powers of the uniformizer. -/
+@[simp]
+theorem map_intervalRingUniformizer_zpow {G : Type*} [FunLike G B B']
+    [AlgHomClass G O B B'] (g : G) (n : ℤ) :
+    g ((intervalRingUniformizer hpow hπ hc hr hs ^ n : Bˣ) : B) =
+      ((intervalRingUniformizer hpow' hπ' hc' hr' hs' ^ n : B'ˣ) : B') :=
+  Units.map_val_zpow (by simpa using AlgHomClass.commutes g π) n
+
+/-- `O`-algebra maps between interval rings preserve the inverses of the integer powers of the
+uniformizer. This is the simp-normal form of `map_intervalRingUniformizer_zpow` for negated
+exponents. -/
+@[simp]
+theorem map_intervalRingUniformizer_zpow_inv {G : Type*} [FunLike G B B']
+    [AlgHomClass G O B B'] (g : G) (n : ℤ) :
+    g (((intervalRingUniformizer hpow hπ hc hr hs ^ n)⁻¹ : Bˣ) : B) =
+      (((intervalRingUniformizer hpow' hπ' hc' hr' hs' ^ n)⁻¹ : B'ˣ) : B') := by
+  simpa only [zpow_neg] using map_intervalRingUniformizer_zpow hpow hπ hc hr hs g (-n)
+
+/-- `O`-algebra maps between interval rings preserve the inverse of the uniformizer. -/
+@[simp]
+theorem map_intervalRingUniformizer_inv {G : Type*} [FunLike G B B']
+    [AlgHomClass G O B B'] (g : G) :
+    g (((intervalRingUniformizer hpow hπ hc hr hs)⁻¹ : Bˣ) : B) =
+      (((intervalRingUniformizer hpow' hπ' hc' hr' hs')⁻¹ : B'ˣ) : B') := by
+  simpa only [zpow_one] using map_intervalRingUniformizer_zpow_inv hpow hπ hc hr hs g 1
+
+end Uniformizer
 
 /-! ### Extension of contractive maps -/
 
@@ -326,7 +361,8 @@ theorem intervalRingRestrict_intervalRingUniformizer_zpow (n : ℤ) :
         ((intervalRingUniformizer hpow hπ hc hr hs ^ n : Bˣ) : B) =
       ((intervalRingUniformizer hpow hπ hc _ _ ^ n : (IntervalRing hpow hπ hc (hr.trans_le h₁)
         ((hr.trans_le h₁).trans_le h₁₂))ˣ) : IntervalRing hpow hπ hc _ _) :=
-  Units.map_val_zpow (g := intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂) (by simp) n
+  map_intervalRingUniformizer_zpow hpow hπ hc hr hs
+    ((intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂).restrictScalars O) n
 
 /-- Restriction of an interval to itself is the identity. -/
 @[simp]
@@ -376,16 +412,6 @@ theorem intervalRingFrobenius_algebraMap (x : Wᵇ) :
     intervalRingFrobenius hpow hπ hc hr hs (algebraMap Wᵇ _ x) =
       algebraMap Wᵇ B (boundedFrobenius _ _ hπ x) :=
   intervalRingExtend_algebraMap _ x
-
-/-- The Frobenius fixes the integer powers of `π`. -/
-@[simp]
-theorem intervalRingFrobenius_intervalRingUniformizer_zpow (n : ℤ) :
-    intervalRingFrobenius hpow hπ hc hr hs
-        ((intervalRingUniformizer hpow hπ hc _ _ ^ n : (IntervalRing hpow hπ hc
-          (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr : 0 < q * r)
-          (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs : 0 < q * s))ˣ) : IntervalRing hpow hπ hc _ _) =
-      ((intervalRingUniformizer hpow hπ hc hr hs ^ n : Bˣ) : B) :=
-  Units.map_val_zpow (g := intervalRingFrobenius hpow hπ hc hr hs) (by simp) n
 
 @[fun_prop]
 theorem continuous_intervalRingFrobenius :
@@ -493,15 +519,6 @@ theorem intervalRingMap_algebraMap (x : Wᵇ) :
     intervalRingMap hpow hπ hc hr hs hpow' hπ' g hg (algebraMap Wᵇ B x) =
       algebraMap _ (IntervalRing hpow' hπ' hc hr hs) (boundedMap _ _ hπ _ _ hπ' g hg x) :=
   intervalRingExtend_algebraMap _ x
-
-/-- The map induced by a map of coefficient algebras preserves the integer powers of `π`. -/
-@[simp]
-theorem intervalRingMap_intervalRingUniformizer_zpow (n : ℤ) :
-    intervalRingMap hpow hπ hc hr hs hpow' hπ' g hg
-        ((intervalRingUniformizer hpow hπ hc hr hs ^ n : Bˣ) : B) =
-      ((intervalRingUniformizer hpow' hπ' hc hr hs ^ n : (IntervalRing hpow' hπ' hc hr hs)ˣ) :
-        IntervalRing hpow' hπ' hc hr hs) :=
-  Units.map_val_zpow (g := intervalRingMap hpow hπ hc hr hs hpow' hπ' g hg) (by simp) n
 
 @[fun_prop]
 theorem continuous_intervalRingMap :

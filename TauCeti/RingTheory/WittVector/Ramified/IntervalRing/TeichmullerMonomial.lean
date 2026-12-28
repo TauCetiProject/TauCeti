@@ -184,7 +184,7 @@ theorem intervalRingFrobenius_teichmullerMonomial (i : ℤ) (a : A) :
     intervalRingFrobenius hpow hπ hc hr hs (teichmullerMonomial hpow hπ hc _ _ i a) =
       t i (a ^ q) := by
   rw [teichmullerMonomial_def, map_mul, intervalRingFrobenius_algebraMap,
-    boundedFrobenius_boundedTeichmuller, intervalRingFrobenius_intervalRingUniformizer_zpow,
+    boundedFrobenius_boundedTeichmuller, map_intervalRingUniformizer_zpow,
     teichmullerMonomial_def]
 
 /-- The map induced by a map `g` of coefficient algebras sends `πⁱ [a]` to `πⁱ [g a]`. -/
@@ -195,7 +195,7 @@ theorem intervalRingMap_teichmullerMonomial {A' : Type*} [CommRing A'] [Algebra 
     intervalRingMap hpow hπ hc hr hs hpow' hπ' g hg (t i a) =
       teichmullerMonomial hpow' hπ' hc hr hs i (g a) := by
   rw [teichmullerMonomial_def, map_mul, intervalRingMap_algebraMap, boundedMap_boundedTeichmuller,
-    intervalRingMap_intervalRingUniformizer_zpow, teichmullerMonomial_def]
+    map_intervalRingUniformizer_zpow, teichmullerMonomial_def]
 
 /-! ### Finite sums of monomials -/
 

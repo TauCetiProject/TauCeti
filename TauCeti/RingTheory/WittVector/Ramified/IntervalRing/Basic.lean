@@ -295,7 +295,6 @@ theorem isPseudoUniformizer_algebraMap_self_intervalRing :
 noncomputable def intervalRingUniformizer : Bˣ :=
   (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit.unit
 
-variable {hpow hπ hc hr hs} in
 /-- The underlying element of the unit `intervalRingUniformizer` is `π`. -/
 @[simp]
 theorem coe_intervalRingUniformizer :
@@ -319,7 +318,6 @@ theorem algebraMap_intervalRing_eq_zero_or_isUnit (a : O) :
     rw [map_mul, map_pow, norm_algebraMap_self_pow_mul_intervalRing]
     exact mul_le_of_le_one_right (pow_nonneg hc.1.le n) (norm_algebraMap_intervalRing_le_one x)
 
-variable {hpow hπ hc hr hs} in
 /-- Multiplication by an integer power `π ^ n` multiplies the norm of `B_[r,s]` by `c ^ n`. -/
 @[simp]
 theorem norm_intervalRingUniformizer_zpow_mul (n : ℤ) (x : B) :
@@ -327,6 +325,28 @@ theorem norm_intervalRingUniformizer_zpow_mul (n : ℤ) (x : B) :
   simpa [Units.smul_def] using apply_zpow_smul (f := (‖·‖ : B → ℝ))
     (a := intervalRingUniformizer hpow hπ hc hr hs) (b := Units.mk0 c hc.1.ne')
     (fun x ↦ by simp [Units.smul_def]) n x
+
+/-- Multiplication by the inverse of `π ^ n` divides the norm of `B_[r,s]` by `c ^ n`. This is the
+simp-normal form of `norm_intervalRingUniformizer_zpow_mul` for the exponent `-n`. -/
+@[simp]
+theorem norm_intervalRingUniformizer_zpow_inv_mul (n : ℤ) (x : B) :
+    ‖(((intervalRingUniformizer hpow hπ hc hr hs ^ n)⁻¹ : Bˣ) : B) * x‖ = (c ^ n)⁻¹ * ‖x‖ := by
+  simpa only [zpow_neg] using norm_intervalRingUniformizer_zpow_mul hpow hπ hc hr hs (-n) x
+
+/-- Multiplication by the inverse of `π` divides the norm of `B_[r,s]` by `c`. -/
+@[simp]
+theorem norm_intervalRingUniformizer_inv_mul (x : B) :
+    ‖(((intervalRingUniformizer hpow hπ hc hr hs)⁻¹ : Bˣ) : B) * x‖ = c⁻¹ * ‖x‖ := by
+  simpa only [zpow_one] using norm_intervalRingUniformizer_zpow_inv_mul hpow hπ hc hr hs 1 x
+
+/-- Multiplication by a natural power of the inverse of `π`. For natural `n`, this is the
+simp-normal form of `norm_intervalRingUniformizer_zpow_mul` for the exponent `-n`, because
+`Units.inv_pow_eq_pow_inv` moves the power out of the coercion. -/
+@[simp]
+theorem norm_intervalRingUniformizer_inv_pow_mul (n : ℕ) (x : B) :
+    ‖(((intervalRingUniformizer hpow hπ hc hr hs)⁻¹ : Bˣ) : B) ^ n * x‖ = (c ^ n)⁻¹ * ‖x‖ := by
+  simpa only [zpow_natCast, ← inv_pow, Units.val_pow_eq_pow_val] using
+    norm_intervalRingUniformizer_zpow_inv_mul hpow hπ hc hr hs n x
 
 /-- The norm of a Teichmüller representative in `B_[r,s]`. -/
 theorem norm_teichmuller_intervalRing (a : A) :

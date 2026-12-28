@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Group.Ends.Basic
 import TauCeti.Combinatorics.SimpleGraph.Cayley.FreeGroup
+import TauCeti.GroupTheory.FreeGroup.Basis
 import TauCeti.GroupTheory.FreeGroup.Reduce
 
 /-!
@@ -66,8 +67,9 @@ theorem FreeGroup.card_end_mulCayley_range_eq_top (ι : Type*) [Nontrivial ι] :
 infinite. -/
 theorem Group.Generators.numberOfEnds_eq_top_of_lift_injective {G ι : Type*} [Group G]
     [Nontrivial ι] (P : Generators G ι) (hP : Function.Injective P.lift) : P.numberOfEnds = ⊤ := by
-  let e : FreeGroup ι ≃* G := .ofBijective P.lift ⟨hP, P.lift_surjective⟩
-  have he : P.val = e ∘ FreeGroup.of := funext fun _ ↦
-    ((MulEquiv.ofBijective_apply _ _ _).trans FreeGroup.lift_apply_of).symm
-  rw [numberOfEnds_eq_card_end, he, range_comp, ← (e.mulCayleyIso _).card_end_eq,
+  have he : P.val = P.mulEquivOfLiftInjective hP ∘ FreeGroup.of := by
+    ext
+    simp
+  rw [numberOfEnds_eq_card_end, he, range_comp,
+    ← ((P.mulEquivOfLiftInjective hP).mulCayleyIso _).card_end_eq,
     FreeGroup.card_end_mulCayley_range_eq_top]

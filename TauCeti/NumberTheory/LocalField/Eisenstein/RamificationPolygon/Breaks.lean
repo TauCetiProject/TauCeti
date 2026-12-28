@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Eisenstein.RamificationPolygon.Rams
 public import TauCeti.NumberTheory.LocalField.Herbrand.Embeddings
-public import TauCeti.NumberTheory.LocalField.Herbrand.Subextension
+public import TauCeti.NumberTheory.LocalField.Herbrand.TransitionFunction
 import TauCeti.Data.Multiset.Count.LE
 import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.NumberTheory.LocalField.Eisenstein.TotallyRamified
@@ -37,6 +37,8 @@ multiplicities, so the ram `r_k` and the Swan slope `s_k` correspond under the H
   the values `φ_{M/L}(i)` at the lower indices `i` of `M/K` with `G_i H ≠ G_{i + 1} H`, with
   multiplicity `log_p [G_i H : G_{i + 1} H]`.
 * `TauCeti.artinSlopeList_eq_map_rams`: the Artin slopes of `L/K` are `φ_{M/K}(ψ_{M/L}(r_k)) + 1`.
+* `Polynomial.IsEisensteinAt.rams_eq_map_slopeRam`: conversely, the rams are computed from the
+  Swan slopes and the tame ramification index by `r_k - r_{k-1} = ε p ^ (k - 1) (s_k - s_{k-1})`.
 
 ## References
 
@@ -233,5 +235,40 @@ theorem artinSlopeList_eq_map_rams {φ : 𝒪[K][X]} (hφ : φ.IsEisensteinAt �
   refine Eq.trans (congrArg (List.flatMap · _) (_root_.funext fun j ↦ ?_)) h.symm
   rw [List.map_replicate, ← coe_inverseHerbrand_eq_inverseHerbrandFun, inverseHerbrand_herbrand,
     ← coe_herbrand_eq_herbrandFun]
+
+omit [ValuativeExtension L M] in
+/-- **Rams from Swan slopes.** For an Eisenstein polynomial `φ` with a root `α` generating `L/K`,
+the rams of `(φ, α)`, read off the ramification polygon, are the rams `TauCeti.slopeRam` of the
+Swan slopes of `L/K`: `r_k = r_{k-1} + ε p ^ (k - 1) (s_k - s_{k-1})` for `1 ≤ k ≤ w(L/K)`, with
+`r_0 = s_0 = 0` and `ε` the tame ramification index. -/
+theorem _root_.Polynomial.IsEisensteinAt.rams_eq_map_slopeRam [Module.Finite K M] {φ : 𝒪[K][X]}
+    (hφ : φ.IsEisensteinAt 𝓂[K]) {α : L}
+    (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤) :
+    rams (φ.map (algebraMap 𝒪[K] K)) α =
+      (List.range (wildRamificationExponent K L)).map fun k ↦
+        slopeRam (ringChar 𝓀[K]) (tameRamificationIndex K L) (swanSlope K L M) (k + 1) := by
+  have : Module.Finite K L := finite_of_valuativeExtension K L
+  have : ValuativeExtension L M := .of_isScalarTower (K := K)
+  let _ : Module.Finite L M := finite_of_valuativeExtension L M
+  let _ : IsGalois L M := IsGalois.tower_top_of_isGalois K L M
+  have : Algebra.IsSeparable K L := Algebra.isSeparable_tower_bot_of_isSeparable K L M
+  have hslopes := artinSlopeList_eq_map_rams (M := M) hφ hroot hgen
+  have hlen : (rams (φ.map (algebraMap 𝒪[K] K)) α).length = wildRamificationExponent K L := by
+    rw [← length_artinSlopeList K L M, hslopes, List.length_map]
+  refine List.ext_getElem (by simp [hlen]) fun k hk _ ↦ ?_
+  -- `s_{k+1} = φ_{L/K}(r)` for the ram `r` of index `k`, so `r = ψ_{L/K}(s_{k+1})`.
+  set r := (rams (φ.map (algebraMap 𝒪[K] K)) α)[k]
+  have hr : 0 < r := pos_of_mem_rams hφ hroot hgen (List.getElem_mem hk)
+  let v : RamificationIndexDomain :=
+    ⟨r, Set.mem_Ici.2 (by linarith [Rat.cast_pos (K := ℝ).2 hr])⟩
+  have hv : (herbrand K M (inverseHerbrand L M v) : ℝ) = swanSlope K L M (k + 1) := by
+    have h := getElem_artinSlopeList K L M (k := k) (by simpa [hlen] using hk)
+    simp only [hslopes, List.getElem_map] at h
+    rw [coe_herbrand_eq_herbrandFun, coe_inverseHerbrand_eq_inverseHerbrandFun]
+    exact add_right_cancel h
+  have h := coe_herbrand_inverseHerbrand_swanSlope K L M (k := k + 1) (hlen ▸ hk) hv
+  rw [inverseHerbrand_herbrand, herbrand_inverseHerbrand] at h
+  rw [List.getElem_map, List.getElem_range]
+  exact Rat.cast_injective (α := ℝ) h
 
 end TauCeti
