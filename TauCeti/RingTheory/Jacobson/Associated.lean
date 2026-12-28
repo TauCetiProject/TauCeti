@@ -127,8 +127,9 @@ theorem TauCeti.exists_forall_associated_map_of_pairwise_isCoprime
   have h : f i (∑ j, (w j : R) * a j) - f i (a i) ∈ Ideal.span {f i (a i)} * J i := by
     have hsum : ∑ j, f i (w j) = 1 := by rw [← map_sum, hw, map_one]
     simp only [map_sum, map_mul]
-    rw [show ∑ j, f i (w j) * f i (a j) - f i (a i) = _ from
-      TauCeti.sum_smul_sub_eq_sum_erase hsum (fun j ↦ f i (a j)) i]
+    have hdiff := TauCeti.sum_smul_sub_eq_sum_erase hsum (fun j ↦ f i (a j)) i
+    simp only [smul_eq_mul] at hdiff
+    rw [hdiff]
     refine Ideal.sum_mem _ fun j hj ↦ ?_
     have hwj := (w j).property
     simp only [Submodule.mem_iInf] at hwj
