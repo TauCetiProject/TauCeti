@@ -35,7 +35,9 @@ field, where the sum is the mass of the modules of length `n` (`ModuleCat.groupo
 * `Ideal.mk_sum_inv_natCard_linearEquiv`: the generating series of these sums over `n` is
   `U(Q⁻¹ X)`, where `U = ∑ₙ Xⁿ / (Q⁻¹; Q⁻¹)ₙ`.
 * `Irreducible.sum_inv_natCard_linearEquiv`, `Irreducible.mk_sum_inv_natCard_linearEquiv`: the same
-  for an irreducible element of a principal ideal domain.
+  for an irreducible element of a principal ideal domain. The case of a polynomial over a finite
+  field, in terms of its degree, is `Irreducible.sum_inv_natCard_linearEquiv_polynomial` in
+  `TauCeti.RingTheory.Polynomial.HallIdentity`.
 
 ## References
 
@@ -91,16 +93,8 @@ theorem sum_inv_natCard_linearEquiv (hP : P ≠ ⊥) (n : ℕ) :
         ∏ i ∈ range n, ((Nat.card (R ⧸ P) : ℚ) ^ (i + 1) - 1) := by
   rw [P.sum_inv_natCard_linearEquiv_eq_qPochhammer hP]
   have hQ : (Nat.card (R ⧸ P) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-  generalize (Nat.card (R ⧸ P) : ℚ) = Q at hQ
-  have h := prod_div_pow_sub_one_eq hQ n
-  rw [prod_div_distrib, prod_const, card_range] at h
-  have hc (m : ℕ) : Q ^ m * Q⁻¹ ^ m = 1 := by rw [← mul_pow, mul_inv_cancel₀ hQ, one_pow]
-  calc Q⁻¹ ^ n / qPochhammer Q⁻¹ Q⁻¹ n
-      = Q ^ n.choose 2 * Q⁻¹ ^ n.choose 2 * (Q⁻¹ ^ n / qPochhammer Q⁻¹ Q⁻¹ n) := by
-        rw [hc, one_mul]
-    _ = Q ^ n * Q⁻¹ ^ n * (Q ^ n.choose 2 / ∏ i ∈ range n, (Q ^ (i + 1) - 1)) := by
-        linear_combination -(Q ^ n.choose 2 * Q⁻¹ ^ n) * h
-    _ = Q ^ n.choose 2 / ∏ i ∈ range n, (Q ^ (i + 1) - 1) := by rw [hc, one_mul]
+  rw [prod_pow_succ_sub_one_eq hQ, pow_add, mul_assoc, div_mul_cancel_left₀ (pow_ne_zero _ hQ),
+    mul_inv, inv_pow, div_eq_mul_inv]
 
 /-- **The generating series of Hall's identity.** At a nonzero prime ideal `P` of a Dedekind domain
 `R` whose residue field has `Q` elements, the sums `∑_{μ ⊢ n} 1 / |Aut (∏ i, R ⧸ P ^ μ i)|` have the
