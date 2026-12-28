@@ -36,6 +36,9 @@ in cut-off frames (`Bundle.Trivialization.cutoffFrameSection`,
   `TauCeti.apply_symm_eq_sum_movedCutoffFrameCoord_mul_smul_cutoffFrame` is the resulting expansion
   of the moved section. Both are pointwise, so the cutoffs only need `∑ᵢ χᵢ² = 1` where they are
   used.
+* `TauCeti.apply_eq_sum_compRightComplexAlgEquiv_smul_of_forall_apply_symm_eq_sum`: a pointwise
+  expansion of a section at the points `f⁻¹ z` with coefficients `u_q(z)`, for `z` in a set mapped
+  to itself by `f`, is an expansion on that set with the smooth coefficients `u_q ∘ f`.
 
 Averaging an operator `P : Γ(E) → Γ(F)` over `G` reads the moved operators in cut-off frames with
 these coefficients, for the classicality of the average
@@ -263,5 +266,20 @@ theorem apply_symm_eq_sum_movedCutoffFrameCoord_mul_smul_cutoffFrame (g : G) (s 
     rw [cutoffFrameCoord_apply_symm_eq_sum hρ hΨ t hχ b hσ q g s hy]
 
 end Moved
+
+/-- **Expansions at moved points as expansions of sections.** Let `f` be a diffeomorphism of `M`
+mapping a set `K` to itself. If a section `s` is at the points `f⁻¹ z` with `z ∈ K` the combination
+of sections `e_q` with the coefficients `u_q(z)`, then on `K` it agrees with the section
+`∑ (u_q ∘ f) e_q`. -/
+theorem apply_eq_sum_compRightComplexAlgEquiv_smul_of_forall_apply_symm_eq_sum
+    {ι : Type*} [Fintype ι] {f : M ≃ₘ^∞⟮I, I⟯ M} {K : Set M} (hK : MapsTo f K K)
+    {s : Cₛ^∞⟮I; V, E⟯} {u : ι → C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯}
+    {e : ι → Cₛ^∞⟮I; V, E⟯} (h : ∀ z ∈ K, s (f.symm z) = ∑ q, u q z • e q (f.symm z))
+    {y : M} (hy : y ∈ K) : s y = (∑ q, f.compRightComplexAlgEquiv (u q) • e q) y := by
+  obtain ⟨z, rfl⟩ : ∃ z, f.symm z = y := ⟨f y, f.symm_apply_apply y⟩
+  rw [h z (by simpa using hK hy)]
+  simp only [ContMDiffSection.coe_sum, Finset.sum_apply,
+    ContMDiffSection.smul_apply_of_normedAlgebra, Diffeomorph.compRightComplexAlgEquiv_apply,
+    f.apply_symm_apply]
 
 end TauCeti

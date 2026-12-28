@@ -7,12 +7,10 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Classical
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothing
 import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame.Action
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame.Square
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
-import TauCeti.Topology.VectorBundle.Dual
 
 /-!
 # The principal symbol of an average of operators between bundles
@@ -33,9 +31,10 @@ of `P` when `φ (Q s x) = ∫ φ ((g • P) s x) dν(g)` for every smooth sectio
 linear functional `φ` on `F_x`. When `Φ` and `Ψ` come from an action of `G` on the bundles and `ν`
 is a Haar measure, this is the Haar average of `P`; its equivariance is not proved here.
 
-This file shows that the average of a classical pseudodifferential operator `P` of order `m` is
-classical of order `m`, and that its principal symbol is the average of the principal symbol of
-`P` moved by the action of `G` on the cotangent bundle and on the fibres:
+The average of a classical pseudodifferential operator `P` of order `m` is classical of order `m`
+(`TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_apply_eq_integral`). This file
+shows that its principal symbol is the average of the principal symbol of `P` moved by the action
+of `G` on the cotangent bundle and on the fibres:
 
 `σ_m(Q)(x, ξ) = ∫ Φ_g(x) ∘ σ_m(P)((ρ g)⁻¹ x, ξ ∘ dρ_g) ∘ Ψ_g(x) dν(g)`,
 
@@ -49,19 +48,15 @@ statements, in the namespace `TauCeti`,
 finite groups, where the average is a finite sum, the corresponding statements are in
 `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Averaging`. Over a compact group, an
 average `Q` of a classical operator between bundles, to which these results apply, exists by
-`TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_integral`; the
-average of an operator of order `-∞` on a compact `M` with an invariant measure is constructed
-through its smooth kernel in
-`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage`.
+`TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_integral`.
+Averages of operators of order `-∞` are treated in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Smoothing`.
 
 ## Main results
 
-* `TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_apply_eq_integral`: the
-  average of a classical pseudodifferential operator of order `m` is one.
-* `mem_sectionSmoothingPseudodifferentialOperators_of_forall_apply_eq_integral_apply_symm`, in the
-  namespace `TauCeti`: the average of an operator of order `-∞` is one, without a measure on `M`.
 * `integrable_and_apply_sectionClassicalPrincipalSymbol_eq_integral_of_forall_apply_eq_integral`,
-  in the namespace `TauCeti`: its principal symbol is the average of the moved principal symbols.
+  in the namespace `TauCeti`: the principal symbol of the average of a classical pseudodifferential
+  operator is the average of the moved principal symbols.
 * `TauCeti.sectionClassicalPrincipalSymbol_eq_measureReal_univ_smul_of_forall_eq`: averaging fixes
   invariant principal symbols, up to the factor `ν(G)`.
 * `TauCeti.sub_smul_mem_sectionClassicalPseudodifferentialOperators_of_forall_apply_eq_integral`:
@@ -88,9 +83,7 @@ scalar operator `f ↦ χ ℓ(t' (Q (f s)))` is therefore a finite sum of weight
 `B_{pq}`, which are classical of order `m` with the averaged principal symbols, by
 `TauCeti.exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_mul_pushforwardOperator`
 and `TauCeti.integrable_and_classicalPrincipalSymbol_eq_integral_mul_of_forall_apply_eq_integral`.
-The first fact makes `Q` classical by its scalar readings
-(`TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_cutoffFrameCoeff_eq_sum`). For
-the second, the principal symbol of `B_{pq}` at `(z, η)` is the frame coefficient `c'_p` of
+The principal symbol of `B_{pq}` at `(z, η)` is the frame coefficient `c'_p` of
 `σ_m(P)(z, η) e_q(z)`, by `TauCeti.classicalPrincipalSymbol_sectionEntry`, and summing the
 frame expansions back at `z = (ρ g)⁻¹ x`, where `∑ D_q(g)(x) e_q(z) = Ψ_g(x) (s x)`, gives the
 reading of `Φ_g(x) (σ_m(P)(z, ξ ∘ dρ_g) (Ψ_g(x) (s x)))`.
@@ -213,12 +206,11 @@ private theorem apply_apply_smul_eq_sum
           (χF p.1) (hχF p.1) (bF.coord p.2).toContinuousLinearMap P)
           (inputWeight hχE bE hρ hΨ s q g * f) y := by
   rw [hP (σ g (f • s)) (∑ q, (ρ g).compRightComplexAlgEquiv (inputWeight hχE bE hρ hΨ s q g * f) •
-      cutoffFrame tE hχE bE q) fun x hx ↦ by
-    obtain ⟨z, rfl⟩ : ∃ z, (ρ g).symm z = x := ⟨ρ g x, (ρ g).symm_apply_apply x⟩
-    rw [moved_smul_apply_eq_sum hχE bE hρ hΨ hK hχE1 hσ g f s (by simpa using (hK g _).2 hx)]
-    simp only [ContMDiffSection.coe_sum, Finset.sum_apply,
-      ContMDiffSection.smul_apply_of_normedAlgebra, Diffeomorph.compRightComplexAlgEquiv_apply,
-      (ρ g).apply_symm_apply, ContMDiffMap.coe_mul, Pi.mul_apply],
+      cutoffFrame tE hχE bE q) fun _ ↦
+        apply_eq_sum_compRightComplexAlgEquiv_smul_of_forall_apply_symm_eq_sum
+          (fun x hx ↦ (hK g x).2 hx) fun _ hz ↦ by
+            simpa only [ContMDiffMap.coe_mul, Pi.mul_apply] using
+              moved_smul_apply_eq_sum hχE bE hρ hΨ hK hχE1 hσ g f s hz,
     apply_eq_sum_cutoffFrameCoord_smul_cutoffFrame hχF bF _
       (hχF1 _ ((hK g _).1 (by simpa using hy)))]
   simp only [map_sum, map_smul, smul_eq_mul, ContMDiffMap.coe_sum, Finset.sum_apply, Finset.sum_mul]
@@ -428,42 +420,6 @@ private theorem classicalPrincipalSymbol_cutoffFrameCoeff_comp_comp_toSpanSingle
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   rw [classicalPrincipalSymbol_sum _ fun q _ ↦ hA p q, integral_finsetSum _ fun q _ ↦ (hσA p q).1]
   exact Finset.sum_congr rfl fun q _ ↦ (hσA p q).2
-
-/-- **The average of a classical pseudodifferential operator between bundles is classical.** Let `M`
-be a manifold of positive dimension, not necessarily compact, and `G` a compact boundaryless
-manifold with a group structure acting on `M` by diffeomorphisms `ρ g`, with `(g, x) ↦ (ρ g)⁻¹ x`
-smooth. Let `Φ_g(x) : F_{(ρ g)⁻¹ x} → F_x` and `Ψ_g(y) : E_y → E_{(ρ g)⁻¹ y}` be fibre maps that are
-smooth in trivializations jointly in `g` and the base point, and let `σ_g` move sections of `E` by
-`(σ_g s) ((ρ g)⁻¹ y) = Ψ_g(y) (s y)`. If `P` is a classical pseudodifferential operator of order `m`
-and `Q` is its average for a finite measure `ν` on `G`, read through every continuous linear
-functional `φ` on `F_x`,
-
-`φ (Q s x) = ∫ φ (Φ_g(x) (P (σ_g s) ((ρ g)⁻¹ x))) dν(g)`,
-
-then `Q` is a classical pseudodifferential operator of order `m`. -/
-theorem mem_sectionClassicalPseudodifferentialOperators_of_forall_apply_eq_integral :
-    Q ∈ sectionClassicalPseudodifferentialOperators m := by
-  -- `Q` is the average constructed before, since linear functionals separate the points of `F_x`.
-  obtain ⟨Q₀, hQ₀, hQ₀eq⟩ :=
-    exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_integral ν hρ hΦ hΨ σ hσ
-      hP
-  convert hQ₀
-  ext s x
-  have := separatingDual_fiber (𝕜 := ℂ) (F := W) F x
-  exact (SeparatingDual.eq_iff_forall_dual_eq (R := ℂ)).2 fun φ ↦ by rw [hQ, (hQ₀eq s x φ).2]
-
-omit hP in
-/-- **The average of an operator of order `-∞` between bundles has order `-∞`.** In the setting of
-`TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_apply_eq_integral`, if `P` has
-order `-∞`, then so does its average `Q`. In contrast to
-`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_forall_apply_eq_integral`, `M` need
-not be compact and need not carry an invariant measure. -/
-theorem mem_sectionSmoothingPseudodifferentialOperators_of_forall_apply_eq_integral_apply_symm
-    (hP : P ∈ sectionSmoothingPseudodifferentialOperators) :
-    Q ∈ sectionSmoothingPseudodifferentialOperators :=
-  mem_sectionSmoothingPseudodifferentialOperators_iff.2 fun m ↦
-    mem_sectionClassicalPseudodifferentialOperators_of_forall_apply_eq_integral ν hρ hΦ hΨ hσ
-      (mem_sectionSmoothingPseudodifferentialOperators_iff.1 hP m) hQ
 
 /-- **The principal symbol of an average of operators between bundles.** In the setting of
 `TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_apply_eq_integral`, the

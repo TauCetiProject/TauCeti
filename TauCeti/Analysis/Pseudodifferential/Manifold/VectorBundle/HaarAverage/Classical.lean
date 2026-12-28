@@ -35,6 +35,8 @@ the average `∫ g • P dν(g)` is the Haar average of `P`.
   `φ (Q s x) = ∫ φ ((g • P) s x) dν(g)` for every smooth section `s` and every continuous linear
   functional `φ` on `F_x`, the integrand being integrable. The fibres of `F` carry no norm, so the
   average is read weakly; it determines `Q`, since such functionals separate the points of a fibre.
+* `TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_apply_eq_integral`: every
+  operator `Q` that is an average of `P` in this sense is classical of order `m`.
 * `TauCeti.IsSectionProperlySupported.exists_isCompact_superset_forall_apply_symm_eq`: for a
   properly supported `P`, the values of `P u` along the orbits of a compact set only depend on `u`
   on an invariant compact set. This is what makes the average computable on a noncompact `M`.
@@ -45,7 +47,8 @@ for operators on functions, and the classical counterpart of
 `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_forall_apply_eq_integral` for
 operators of order `-∞`. It is the statement about orders behind making an operator between
 bundles equivariant by averaging it over a compact group; the principal symbol of the average is
-not computed here.
+computed in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.PrincipalSymbol`.
 
 ## The argument
 
@@ -191,14 +194,12 @@ private theorem apply_apply_eq_sum (g : G) (s : Cₛ^∞⟮𝓘(ℝ, CoordinateS
   -- coefficients are the frame coefficients of `s` multiplied by the input weights.
   have hin := hP (σ g s) (∑ q, (ρ g).compRightComplexAlgEquiv (∑ q₃,
       movedCutoffFrameCoord hρ hΨ tE hχE bE q q₃ g * cutoffFrameCoord tE hχE bE q₃ s) •
-        cutoffFrame tE hχE bE q) fun y hy ↦ by
-    obtain ⟨z, rfl⟩ : ∃ z, (ρ g).symm z = y := ⟨ρ g y, (ρ g).symm_apply_apply y⟩
-    have hz : z ∈ K := by simpa using (hK g _).2 hy
-    rw [apply_symm_eq_sum_movedCutoffFrameCoord_mul_smul_cutoffFrame hρ hΨ tE hχE bE hσ g s
-      (hχE1 z hz) (hχE1 _ hy)]
-    simp only [ContMDiffSection.coe_sum, Finset.sum_apply,
-      ContMDiffSection.smul_apply_of_normedAlgebra, Diffeomorph.compRightComplexAlgEquiv_apply,
-      (ρ g).apply_symm_apply, ContMDiffMap.coe_sum, ContMDiffMap.coe_mul, Pi.mul_apply]
+        cutoffFrame tE hχE bE q) fun _ ↦
+    apply_eq_sum_compRightComplexAlgEquiv_smul_of_forall_apply_symm_eq_sum
+      (fun y hy ↦ (hK g y).2 hy) fun z hz ↦ by
+        simpa only [ContMDiffMap.coe_sum, Finset.sum_apply, ContMDiffMap.coe_mul, Pi.mul_apply]
+          using apply_symm_eq_sum_movedCutoffFrameCoord_mul_smul_cutoffFrame hρ hΨ tE hχE bE hσ g s
+            (hχE1 z hz) (hχE1 _ (hsymm g z hz))
   rw [hin, apply_apply_eq_sum_movedCutoffFrameCoeff (hχF := hχF) (bF := bF) g (hχF1 x hx)
     (hχF1 _ (hsymm g x hx))]
   refine Finset.sum_congr rfl fun q₂ _ ↦ ?_
@@ -460,6 +461,56 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_i
       exact (SeparatingDual.eq_iff_forall_dual_eq (R := ℂ)).2 fun φ ↦ by
         rw [(hQeq s x hx φ).2, (hT x s x rfl φ).2]
   exact ⟨Q, hQ, fun s x φ ↦ by simpa only [hQT] using hT x s x rfl φ⟩
+
+/-- **The average of a classical pseudodifferential operator between bundles is classical.** Let `M`
+be a manifold of positive dimension, not necessarily compact, and `G` a compact boundaryless
+manifold with a group structure acting on `M` by diffeomorphisms `ρ g`, with `(g, x) ↦ (ρ g)⁻¹ x`
+smooth. Let `Φ_g(x) : F_{(ρ g)⁻¹ x} → F_x` and `Ψ_g(y) : E_y → E_{(ρ g)⁻¹ y}` be fibre maps that are
+smooth in trivializations jointly in `g` and the base point, and let `σ_g` move sections of `E` by
+`(σ_g s) ((ρ g)⁻¹ y) = Ψ_g(y) (s y)`. If `P` is a classical pseudodifferential operator of order `m`
+and `Q` is its average for a finite measure `ν` on `G`, read through every continuous linear
+functional `φ` on `F_x`,
+
+`φ (Q s x) = ∫ φ (Φ_g(x) (P (σ_g s) ((ρ g)⁻¹ x))) dν(g)`,
+
+then `Q` is a classical pseudodifferential operator of order `m`. -/
+theorem mem_sectionClassicalPseudodifferentialOperators_of_forall_apply_eq_integral
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [NeZero n]
+    [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
+    [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+    [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℝ EG]
+    [IG.Boundaryless] [IsManifold IG ∞ G] [T2Space G] [CompactSpace G] [MeasurableSpace G]
+    [OpensMeasurableSpace G] (ν : Measure G) [IsFiniteMeasure ν]
+    {Φ : ∀ (g : G) (x : M), F ((ρ g).symm x) →L[ℂ] F x}
+    {Ψ : ∀ (g : G) (y : M), E y →L[ℂ] E ((ρ g).symm y)}
+    {σ : G → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hρ : ContMDiff (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, CoordinateSpace n) ∞
+      fun p : G × M ↦ (ρ p.1).symm p.2)
+    (hΦ : ∀ (t : Trivialization W (π W F)) [MemTrivializationAtlas t]
+      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (w : W),
+        ContMDiffOn (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
+          (fun p : G × M ↦ t'.continuousLinearMapAt ℂ p.2
+            (Φ p.1 p.2 (t.symmL ℂ ((ρ p.1).symm p.2) w)))
+          {p | p.2 ∈ t'.baseSet ∧ (ρ p.1).symm p.2 ∈ t.baseSet})
+    (hΨ : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+      (t' : Trivialization V (π V E)) [MemTrivializationAtlas t'] (v : V),
+        ContMDiffOn (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, V) ∞
+          (fun p : G × M ↦ t'.continuousLinearMapAt ℂ ((ρ p.1).symm p.2)
+            (Ψ p.1 p.2 (t.symmL ℂ p.2 v)))
+          {p | p.2 ∈ t.baseSet ∧ (ρ p.1).symm p.2 ∈ t'.baseSet})
+    (hσ : ∀ g s y, σ g s ((ρ g).symm y) = Ψ g y (s y)) {m : ℝ}
+    {P Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : ∀ s x (φ : F x →L[ℂ] ℂ), φ (Q s x) = ∫ g, φ (Φ g x (P (σ g s) ((ρ g).symm x))) ∂ν) :
+    Q ∈ sectionClassicalPseudodifferentialOperators m := by
+  -- `Q` is the average constructed before, since linear functionals separate the points of `F_x`.
+  obtain ⟨Q₀, hQ₀, hQ₀eq⟩ :=
+    exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_integral ν hρ hΦ hΨ σ hσ
+      hP
+  convert hQ₀
+  ext s x
+  have := separatingDual_fiber (𝕜 := ℂ) (F := W) F x
+  exact (SeparatingDual.eq_iff_forall_dual_eq (R := ℂ)).2 fun φ ↦ by rw [hQ, (hQ₀eq s x φ).2]
 
 end Average
 
