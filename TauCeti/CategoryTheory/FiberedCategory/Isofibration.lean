@@ -35,6 +35,10 @@ base equivalence (see `TauCeti.CategoryTheory.FiberedCategory.Fibered.Equivalenc
   an isofibration is replete, and the converse for full functors reflecting isomorphisms.
 * `CategoryTheory.Functor.IsIsofibration.of_obj_surjective`: full functors that reflect
   isomorphisms and are surjective on objects are isofibrations.
+* `CategoryTheory.Functor.IsIsofibration.obj_surjective` and
+  `CategoryTheory.Functor.isIsofibration_and_isEquivalence_iff`: an equivalence that is an
+  isofibration is strictly surjective, and these two properties are equivalent to being surjective,
+  full and faithful.
 * `CategoryTheory.ObjectProperty.isIsofibration_ι_iff` and
   `CategoryTheory.ObjectProperty.isIsofibration_ι`: the inclusion of a full subcategory is an
   isofibration iff the subcategory is replete.
@@ -51,6 +55,7 @@ base equivalence (see `TauCeti.CategoryTheory.FiberedCategory.Fibered.Equivalenc
   Géométrie Différentielle Catégoriques **34** (1993), no. 2, 153–156.
 * M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of Categories
   **20** (2008), no. 18, 650–738 ([arXiv:0706.1286](https://arxiv.org/abs/0706.1286)), §7.
+* Charles Rezk, *A model category for categories*, Proposition 2.1.
 -/
 
 public section
@@ -241,7 +246,32 @@ instance prod_snd (𝒮 𝒯 : Type*) [Category* 𝒮] [Category* 𝒯] :
     ⟨(a.1, R), (Iso.refl a.1).prod e, by
       simpa using IsHomLift.map (p := Prod.snd 𝒮 𝒯) ((Iso.refl a.1).prod e).hom⟩
 
+/-- An essentially surjective isofibration is strictly surjective on objects. -/
+theorem obj_surjective (p : 𝒳 ⥤ 𝒮) [p.EssSurj] [p.IsIsofibration] :
+    Function.Surjective p.obj := by
+  intro d
+  obtain ⟨c, ⟨e⟩⟩ := Functor.EssSurj.mem_essImage p d
+  obtain ⟨b, φ, hφ⟩ := Functor.IsIsofibration.exists_iso_lift_dom p rfl e
+  let _ : p.IsHomLift e.hom φ.hom := hφ
+  exact ⟨b, IsHomLift.codomain_eq p e.hom φ.hom⟩
+
 end IsIsofibration
+
+/-- A functor is both an isofibration and an equivalence exactly when it is strictly surjective
+on objects, full, and faithful. -/
+theorem isIsofibration_and_isEquivalence_iff (p : 𝒳 ⥤ 𝒮) :
+    p.IsIsofibration ∧ p.IsEquivalence ↔ Function.Surjective p.obj ∧ p.Full ∧ p.Faithful := by
+  constructor
+  · intro h
+    let _ : p.IsIsofibration := h.1
+    let _ : p.IsEquivalence := h.2
+    exact ⟨IsIsofibration.obj_surjective p, inferInstance, inferInstance⟩
+  · rintro ⟨hs, hf, hff⟩
+    let _ : p.Full := hf
+    let _ : p.Faithful := hff
+    let _ : p.EssSurj := Functor.essSurj_of_surj hs
+    have he : p.IsEquivalence := {}
+    exact ⟨Functor.IsIsofibration.of_obj_surjective p hs, he⟩
 
 end CategoryTheory.Functor
 
