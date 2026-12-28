@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
-public import TauCeti.LinearAlgebra.Matrix.SylvesterMap.Basic
+public import TauCeti.LinearAlgebra.Matrix.SylvesterMap.Resolvent
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import TauCeti.Analysis.Matrix.MatrixFunction.CircleIntegral
@@ -53,30 +53,6 @@ open scoped Real
 namespace Matrix
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
-
-/-- The Sylvester map sends `(z I - A)⁻¹ C (z I - B)⁻¹` to `(z I - A)⁻¹ C - C (z I - B)⁻¹`, for
-`z` outside both spectra. -/
-private theorem sylvesterMap_inv_mul_mul_inv (A : Matrix m m ℂ) (B : Matrix n n ℂ)
-    (C : Matrix m n ℂ) {z : ℂ} (hA : z ∉ spectrum ℂ A) (hB : z ∉ spectrum ℂ B) :
-    sylvesterMap A B ((z • (1 : Matrix m m ℂ) - A)⁻¹ * C * (z • (1 : Matrix n n ℂ) - B)⁻¹) =
-      (z • (1 : Matrix m m ℂ) - A)⁻¹ * C - C * (z • (1 : Matrix n n ℂ) - B)⁻¹ := by
-  rw [spectrum.notMem_iff, Algebra.algebraMap_eq_smul_one, isUnit_iff_isUnit_det] at hA hB
-  -- `A (z I - A)⁻¹ = z (z I - A)⁻¹ - I` and `(z I - B)⁻¹ B = z (z I - B)⁻¹ - I`.
-  have hA' : A * (z • (1 : Matrix m m ℂ) - A)⁻¹ = z • (z • (1 : Matrix m m ℂ) - A)⁻¹ - 1 :=
-    calc A * (z • (1 : Matrix m m ℂ) - A)⁻¹
-        = z • (z • (1 : Matrix m m ℂ) - A)⁻¹ - (z • 1 - A) * (z • 1 - A)⁻¹ := by
-          rw [Matrix.sub_mul, Matrix.smul_mul, Matrix.one_mul, sub_sub_cancel]
-      _ = z • (z • (1 : Matrix m m ℂ) - A)⁻¹ - 1 := by rw [mul_nonsing_inv _ hA]
-  have hB' : (z • (1 : Matrix n n ℂ) - B)⁻¹ * B = z • (z • (1 : Matrix n n ℂ) - B)⁻¹ - 1 :=
-    calc (z • (1 : Matrix n n ℂ) - B)⁻¹ * B
-        = z • (z • (1 : Matrix n n ℂ) - B)⁻¹ - (z • 1 - B)⁻¹ * (z • 1 - B) := by
-          rw [Matrix.mul_sub, Matrix.mul_smul, Matrix.mul_one, sub_sub_cancel]
-      _ = z • (z • (1 : Matrix n n ℂ) - B)⁻¹ - 1 := by rw [nonsing_inv_mul _ hB]
-  rw [sylvesterMap_apply, Matrix.mul_assoc (_ * C), hB', ← Matrix.mul_assoc, ← Matrix.mul_assoc,
-    hA']
-  simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,
-    Matrix.mul_one]
-  abel
 
 omit [DecidableEq m] [DecidableEq n] in
 /-- The Sylvester map commutes with entrywise circle integrals. -/
@@ -130,7 +106,10 @@ theorem sylvesterMap_circleIntegral (A : Matrix m m ℂ) (B : Matrix n n ℂ) (C
     simp only [of_apply]
     refine circleIntegral.integral_congr hR.le fun z hz ↦ ?_
     rw [← abs_of_pos hR] at hz
-    exact congrFun₂ (sylvesterMap_inv_mul_mul_inv A B C (hA' z hz) (hB' z hz)) i j
+    have h := sylvesterMap_resolvent_mul_mul_resolvent A B C
+      (spectrum.notMem_iff.mp (hA' z hz)) (spectrum.notMem_iff.mp (hB' z hz))
+    simpa only [P, Q, resolvent, ← Matrix.nonsing_inv_eq_ringInverse,
+      Algebra.algebraMap_eq_smul_one] using congrFun₂ h i j
   -- The two integrals that remain are those of the resolvents of `A` and `B`.
   have hintA : (of fun i j ↦ ∮ z in C(c, R), (P z * C) i j) = (2 * π * I) • C := by
     have h := TauCeti.of_circleIntegral_mul_mul (1 : Matrix m m ℂ) C

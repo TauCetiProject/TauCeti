@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Cycle
-public import TauCeti.LinearAlgebra.Matrix.SylvesterMap.Basic
+public import TauCeti.LinearAlgebra.Matrix.SylvesterMap.Resolvent
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Topology.Instances.Matrix
 
@@ -33,8 +33,6 @@ since `Γ` is null-homologous in the complement of the spectrum of `B`.
 
 ## Main results
 
-* `Matrix.sylvesterMap_resolvent_mul_mul_resolvent`: the Sylvester map of the integrand, off
-  both spectra.
 * `Matrix.sylvesterMap_cycleIntegral`: the cycle integral solves the Sylvester equation.
 * `Matrix.sylvesterMap_eq_iff_eq_cycleIntegral`: it is the only solution.
 
@@ -52,24 +50,6 @@ open scoped Matrix.Norms.L2Operator Real
 namespace Matrix
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
-
-/-- Off both spectra, the Sylvester map sends `(z I - A)⁻¹ C (z I - B)⁻¹` to
-`(z I - A)⁻¹ C - C (z I - B)⁻¹`. -/
-theorem sylvesterMap_resolvent_mul_mul_resolvent (A : Matrix m m ℂ) (B : Matrix n n ℂ)
-    (C : Matrix m n ℂ) {z : ℂ} (hA : z ∈ resolventSet ℂ A) (hB : z ∈ resolventSet ℂ B) :
-    sylvesterMap A B (resolvent A z * C * resolvent B z) =
-      resolvent A z * C - C * resolvent B z := by
-  -- `A (z I - A)⁻¹ = z (z I - A)⁻¹ - I` and `(z I - B)⁻¹ B = z (z I - B)⁻¹ - I`.
-  have hA' : A * resolvent A z = z • resolvent A z - 1 := by
-    rw [spectrum.smul_resolvent_eq_one_add_mul_resolvent hA, add_sub_cancel_left]
-  have hB' : resolvent B z * B = z • resolvent B z - 1 := by
-    rw [← (Commute.resolvent_right (Commute.refl B) z).eq,
-      spectrum.smul_resolvent_eq_one_add_mul_resolvent hB, add_sub_cancel_left]
-  rw [sylvesterMap_apply, Matrix.mul_assoc (_ * C), hB', ← Matrix.mul_assoc, ← Matrix.mul_assoc,
-    hA']
-  simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,
-    Matrix.mul_one]
-  abel
 
 /-- **The contour solution of the Sylvester equation over a cycle.** Let `Γ` be a cycle that
 avoids the spectra of `A` and `B`, winds once around each eigenvalue of `A` and zero times around
