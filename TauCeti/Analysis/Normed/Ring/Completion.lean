@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Completion
 public import TauCeti.Topology.Algebra.UniformRing
 public import TauCeti.Analysis.Normed.Ring.IsBounded
+import TauCeti.Analysis.Normed.Operator.Completion
 
 /-!
 # Norms on completions of seminormed rings
@@ -95,10 +96,9 @@ theorem UniformSpace.Completion.norm_extensionHom_le_mul {R S : Type*} [Seminorm
     [NormedRing S] [CompleteSpace S] {f : R →+* S}
     {C : ℝ} (hC : ∀ a, ‖f a‖ ≤ C * ‖a‖) (x : Completion R) :
     ‖Completion.extensionHom f (AddMonoidHomClass.continuous_of_bound f C hC) x‖ ≤ C * ‖x‖ := by
-  induction x using Completion.induction_on with
-  | hp =>
-    exact isClosed_le Completion.continuous_extension.norm (continuous_const.mul continuous_norm)
-  | ih a => simpa only [Completion.extensionHom_coe, Completion.norm_coe] using hC a
+  -- Both extensions reduce to Completion.extension of the underlying function of f.
+  exact (f.toAddMonoidHom.toIntLinearMap.mkContinuous C hC).norm_fromCompletion_apply_le
+    (C := C) hC x
 
 /-- The extension of a contractive ring homomorphism to a complete normed ring is contractive. -/
 theorem UniformSpace.Completion.norm_extensionHom_le {R S : Type*} [SeminormedRing R]
