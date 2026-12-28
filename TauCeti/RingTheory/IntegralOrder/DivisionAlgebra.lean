@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Henselian
+public import TauCeti.Algebra.Group.Units.Conjugation
 public import TauCeti.RingTheory.IntegralOrder.Maximal
 import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.LinearAlgebra.Matrix.Charpoly.IsIntegral
@@ -49,6 +50,8 @@ Completeness is used only for the finiteness.
 * `TauCeti.IntegralOrder.IsOrder.le_integralElements`: it contains every order.
 * `TauCeti.IntegralOrder.units_conj_mem_integralElements_iff`: `integralElements R K D` is stable
   under conjugation.
+* `TauCeti.IntegralOrder.units_mem_conjStabilizer_integralElements`: every unit of `D` lies in the
+  normalizer `Submodule.conjStabilizer` of `integralElements R K D`.
 * `TauCeti.IntegralOrder.isMaximalOrder_iff_eq_integralElements`: over a complete discrete valuation
   ring, `integralElements R K D` is the unique maximal order.
 
@@ -204,6 +207,13 @@ theorem units_conj_mem_integralElements_iff (u : Dˣ) {x : D} :
   simpa only [mem_integralElements, MulSemiringAction.toAlgEquiv_apply, ConjAct.units_smul_def,
     ConjAct.ofConjAct_toConjAct] using
     isIntegral_algEquiv (MulSemiringAction.toAlgEquiv R D (ConjAct.toConjAct u)) (x := x)
+
+/-- Every unit of a division algebra normalizes its valuation ring. -/
+theorem units_mem_conjStabilizer_integralElements (u : Dˣ) :
+    u ∈ (Subalgebra.toSubmodule (integralElements R K D)).conjStabilizer :=
+  Submodule.mem_conjStabilizer_iff.2
+    ⟨fun y hy ↦ by simpa using (units_conj_mem_integralElements_iff K u).2 hy,
+      fun y hy ↦ by simpa using (units_conj_mem_integralElements_iff K u⁻¹).2 hy⟩
 
 /-- The integral elements of `D` span `D` over `K`. -/
 theorem span_integralElements_eq_top :

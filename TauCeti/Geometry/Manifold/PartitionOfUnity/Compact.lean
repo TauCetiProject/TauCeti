@@ -23,7 +23,9 @@ neighbourhood of `K`, whose support is a compact subset of `W`
 (`IsCompact.exists_contMDiff_one_nhds_tsupport_subset`), also as a bundled smooth map
 (`IsCompact.exists_contMDiffMap_one_nhds_hasCompactSupport`). Applied twice around a compact subset
 `K` of an open set `O`, it gives nested cutoffs: `f = 1` near `K` and `f₁ = 1` on the support of
-`f`, with `f₁` supported in `O` (`IsCompact.exists_nested_contMDiffMap_cutoffs`).
+`f`, with `f₁` supported in `O` (`IsCompact.exists_nested_contMDiffMap_cutoffs`). Applied to
+disjoint neighbourhoods of disjoint compact sets `A` and `B`, it gives cutoffs equal to `1` near
+`A` and near `B` with disjoint supports (`IsCompact.exists_contMDiffMap_cutoffs_of_disjoint`).
 
 Mathlib's smooth Urysohn lemma `exists_contMDiffMap_one_nhds_of_subset_interior` gives such a
 function for a closed set, but assumes the manifold σ-compact and does not make the support
@@ -126,6 +128,19 @@ theorem IsCompact.exists_nested_contMDiffMap_cutoffs {K O : Set M} (hK : IsCompa
   obtain ⟨f₁, hf₁, hf₁1, -, hf₁O, -⟩ :=
     hfc.isCompact.exists_contMDiff_one_nhds_tsupport_subset I hO hfO
   exact ⟨⟨f, hf⟩, ⟨f₁, hf₁⟩, hf1, fun z hz ↦ hf₁1.self_of_nhdsSet z hz, hf₁O⟩
+
+variable (I) in
+/-- **Smooth cutoffs with disjoint supports.** Disjoint compact subsets `A` and `B` of a Hausdorff
+manifold modelled on a finite-dimensional space have smooth compactly supported functions `f` and
+`g`, equal to `1` on neighbourhoods of `A` and of `B`, whose topological supports are disjoint. -/
+theorem IsCompact.exists_contMDiffMap_cutoffs_of_disjoint {A B : Set M} (hA : IsCompact A)
+    (hB : IsCompact B) (hAB : Disjoint A B) :
+    ∃ f g : C^∞⟮I, M; ℝ⟯, HasCompactSupport f ∧ HasCompactSupport g ∧
+      Disjoint (tsupport f) (tsupport g) ∧ (∀ᶠ x in 𝓝ˢ A, f x = 1) ∧ ∀ᶠ x in 𝓝ˢ B, g x = 1 := by
+  obtain ⟨U, U', hU, hU', hAU, hBU', hUU'⟩ := SeparatedNhds.of_isCompact_isCompact hA hB hAB
+  obtain ⟨f, hf, hf1, hfc, hfU, -⟩ := hA.exists_contMDiff_one_nhds_tsupport_subset I hU hAU
+  obtain ⟨g, hg, hg1, hgc, hgU', -⟩ := hB.exists_contMDiff_one_nhds_tsupport_subset I hU' hBU'
+  exact ⟨⟨f, hf⟩, ⟨g, hg⟩, hfc, hgc, hUU'.mono hfU hgU', hf1, hg1⟩
 
 end
 

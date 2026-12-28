@@ -65,7 +65,7 @@ public section
 
 open CategoryTheory CategoryTheory.Abelian CategoryTheory.Limits Representation
 
-universe w w' u v
+universe w w' u v t
 
 namespace TauCeti.SmoothRep
 
@@ -76,34 +76,36 @@ variable {A : Type u} [CommRing A] [TopologicalSpace A] [DiscreteTopology A]
 
 /-- `V` with the discrete topology. An abbreviation, so that the instances and lemmas of the
 equivalence apply to it. -/
-private abbrev disc (V : SmoothRep.{max u v} A G) : SmoothDiscreteTopRep.{u, v, max u v} A G :=
+private abbrev disc (V : SmoothRep.{max u v t} A G) : SmoothDiscreteTopRep.{u, v, max u v t} A G :=
   (equivSmoothDiscreteTopRep A G).functor.obj V
 
-variable [HasExt.{w} (SmoothRep.{max u v} A G)] (V : SmoothRep.{max u v} A G) (n : ℕ)
+variable [HasExt.{w} (SmoothRep.{max u v t} A G)] (V : SmoothRep.{max u v t} A G) (n : ℕ)
 
 /-- For a compact group, the terms of the homogeneous resolution of `V` are acyclic for the trivial
 representation on `A`. This is the acyclicity hypothesis of `CochainComplex.extMk_surjective` and
 `CochainComplex.extMk_succ_eq_zero_iff` for this resolution. -/
 theorem subsingleton_ext_trivial_homogeneousResolution (j k : ℕ) :
-    Subsingleton (Ext.{w} (of (trivial A G (ULift.{v} A)))
-      (((homogeneousResolutionFunctor.{u, v, u} A G).obj V).X j) (k + 1)) :=
+    Subsingleton (Ext.{w} (of (trivial A G (ULift.{max v t} A)))
+      (((homogeneousResolutionFunctor.{u, v, max u t} A G).obj V).X j) (k + 1)) :=
   -- by `homogeneousResolutionFunctor_obj_X`, the term in degree `j` is `C(G, -)` of
   -- `resolutionX V j`
-  subsingleton_ext_trivial_coind₁.{w}
-    ⟨TopRep.resolutionX (disc V).obj j, (disc V).property.resolutionX j⟩ k
+  subsingleton_ext_trivial_coind₁.{w, u, v, t}
+    ⟨TopRep.resolutionX (disc.{u, v, t} V).obj j, (disc.{u, v, t} V).property.resolutionX j⟩ k
 
 /-- **Continuous cohomology is `Ext` from the trivial representation.** For a compact
 topological group `G` and a smooth representation `V` of `G` over `A`, the group `Extⁿ(A, V)` in
 smooth representations is the continuous cohomology `Hⁿ(G, V)` of the discrete module `V`. The copy
 `ULift A` of `A` places the trivial representation in the universe of `V`. -/
 noncomputable def extTrivialEquivContinuousCohomology :
-    Ext.{w} (of (trivial A G (ULift.{v} A))) V n ≃ₗ[A]
+    Ext.{w} (of (trivial A G (ULift.{max v t} A))) V n ≃ₗ[A]
       continuousCohomology n ((equivSmoothDiscreteTopRep A G).functor.obj V).obj :=
-  CochainComplex.extLinearEquivHomologyOfResolution (homogeneousResolutionι.{u, v, u} V)
-    (homogeneousResolutionι_d V) (homogeneousResolution_exact_zero V)
-    (homogeneousResolution_exactAt_succ V) (subsingleton_ext_trivial_homogeneousResolution V)
-    (TopRep.homogeneousCochains (disc V).obj)
-    (homogeneousCochainsEquivHom V) (homogeneousCochainsEquivHom_comp_d V) n
+  CochainComplex.extLinearEquivHomologyOfResolution (homogeneousResolutionι.{u, v, max u t} V)
+    (homogeneousResolutionι_d.{u, v, max u t} V)
+    (homogeneousResolution_exact_zero.{u, v, max u t} V)
+    (homogeneousResolution_exactAt_succ.{u, v, max u t} V)
+    (subsingleton_ext_trivial_homogeneousResolution.{w, u, v, t} V)
+    (TopRep.homogeneousCochains (disc.{u, v, t} V).obj)
+    (homogeneousCochainsEquivHom.{u, v, t} V) (homogeneousCochainsEquivHom_comp_d.{u, v, t} V) n
 
 /-- **The isomorphism `Extⁿ(A, V) ≃ Hⁿ(G, V)` on cocycles**: a homogeneous `n`-cocycle `x` of the
 discrete module `V` gives a morphism from `A` to the term of degree `n` of the homogeneous
@@ -113,72 +115,78 @@ theorem extTrivialEquivContinuousCohomology_extMk
     (x : (TopRep.homogeneousCochains ((equivSmoothDiscreteTopRep A G).functor.obj V).obj).X n)
     (hx : ((TopRep.homogeneousCochains
       ((equivSmoothDiscreteTopRep A G).functor.obj V).obj).d n (n + 1)).hom x = 0) :
-    extTrivialEquivContinuousCohomology.{w} V n
-      (((homogeneousResolutionFunctor.{u, v, u} A G).obj V).extMk
-        (homogeneousResolutionι.{u, v, u} V) (homogeneousResolutionι_d.{u, v, u} V)
-        (homogeneousResolution_exact_zero.{u, v, u} V)
-        (homogeneousResolution_exactAt_succ.{u, v, u} V) (homogeneousCochainsEquivHom V n x)
-        (homogeneousCochainsEquivHom_comp_d_eq_zero V n x hx)) =
+    extTrivialEquivContinuousCohomology.{w, u, v, t} V n
+      (((homogeneousResolutionFunctor.{u, v, max u t} A G).obj V).extMk
+        (homogeneousResolutionι.{u, v, max u t} V) (homogeneousResolutionι_d.{u, v, max u t} V)
+        (homogeneousResolution_exact_zero.{u, v, max u t} V)
+        (homogeneousResolution_exactAt_succ.{u, v, max u t} V)
+        (homogeneousCochainsEquivHom.{u, v, t} V n x)
+        (homogeneousCochainsEquivHom_comp_d_eq_zero.{u, v, t} V n x hx)) =
     TopRep.cochainClass _ n x hx := by
   rw [TopRep.cochainClass_def]
   exact CochainComplex.extLinearEquivHomologyOfResolution_extMk _ _ _ _ _ _ _ _ _ _ _
-    (congrArg (homogeneousCochainsEquivHom V n)
+    (congrArg (homogeneousCochainsEquivHom.{u, v, t} V n)
       (HomologicalComplex.iCycles_cyclesMkOfEq _ x (n + 1) _ hx))
 
-variable {V} {W : SmoothRep.{max u v} A G}
+variable {V} {W : SmoothRep.{max u v t} A G}
 
 /-- The isomorphism `Extⁿ(A, V) ≃ Hⁿ(G, V)` is natural in `V`. -/
 theorem extTrivialEquivContinuousCohomology_comp_mk₀ (f : V ⟶ W)
-    (x : Ext.{w} (of (trivial A G (ULift.{v} A))) V n) :
-    extTrivialEquivContinuousCohomology W n (x.comp (Ext.mk₀ f) (add_zero n)) =
+    (x : Ext.{w} (of (trivial A G (ULift.{max v t} A))) V n) :
+    extTrivialEquivContinuousCohomology.{w, u, v, t} W n (x.comp (Ext.mk₀ f) (add_zero n)) =
       ((continuousCohomologyFunctor A G n).map
         ((equivSmoothDiscreteTopRep A G).functor.map f).hom).hom
-          (extTrivialEquivContinuousCohomology V n x) :=
+          (extTrivialEquivContinuousCohomology.{w, u, v, t} V n x) :=
   -- `continuousCohomologyFunctor` is by definition the homology of `homogeneousCochainsFunctor`
-  CochainComplex.extLinearEquivHomologyOfResolution_comp_mk₀ (homogeneousResolutionι.{u, v, u} V)
-    (homogeneousResolutionι_d V)
-    (homogeneousResolution_exact_zero V) (homogeneousResolution_exactAt_succ V)
-    (subsingleton_ext_trivial_homogeneousResolution V)
-    (TopRep.homogeneousCochains (disc V).obj) (homogeneousCochainsEquivHom V)
-    (homogeneousCochainsEquivHom_comp_d V)
-    (homogeneousResolutionι.{u, v, u} W) (homogeneousResolutionι_d W)
-    (homogeneousResolution_exact_zero W) (homogeneousResolution_exactAt_succ W)
-    (homogeneousResolutionι_comp_map f)
-    (subsingleton_ext_trivial_homogeneousResolution W) (TopRep.homogeneousCochains (disc W).obj)
-    (homogeneousCochainsEquivHom W)
-    (homogeneousCochainsEquivHom_comp_d W)
+  CochainComplex.extLinearEquivHomologyOfResolution_comp_mk₀
+    (homogeneousResolutionι.{u, v, max u t} V)
+    (homogeneousResolutionι_d.{u, v, max u t} V)
+    (homogeneousResolution_exact_zero.{u, v, max u t} V)
+    (homogeneousResolution_exactAt_succ.{u, v, max u t} V)
+    (subsingleton_ext_trivial_homogeneousResolution.{w, u, v, t} V)
+    (TopRep.homogeneousCochains (disc.{u, v, t} V).obj) (homogeneousCochainsEquivHom.{u, v, t} V)
+    (homogeneousCochainsEquivHom_comp_d.{u, v, t} V)
+    (homogeneousResolutionι.{u, v, max u t} W) (homogeneousResolutionι_d.{u, v, max u t} W)
+    (homogeneousResolution_exact_zero.{u, v, max u t} W)
+    (homogeneousResolution_exactAt_succ.{u, v, max u t} W)
+    (homogeneousResolutionι_comp_map.{u, v, max u t} f)
+    (subsingleton_ext_trivial_homogeneousResolution.{w, u, v, t} W)
+    (TopRep.homogeneousCochains (disc.{u, v, t} W).obj)
+    (homogeneousCochainsEquivHom.{u, v, t} W)
+    (homogeneousCochainsEquivHom_comp_d.{u, v, t} W)
     ((ContinuousCohomology.homogeneousCochainsFunctor A G).map
       ((equivSmoothDiscreteTopRep A G).functor.map f).hom)
-    (homogeneousCochainsEquivHom_comp_map f) n x
+    (homogeneousCochainsEquivHom_comp_map.{u, v, t} f) n x
 
 /-- **The isomorphism `Extⁿ(A, V) ≃ Hⁿ(G, V)` in degree zero**: under `H⁰(G, V) ≅ V^G`, the class of
 a morphism `f : A ⟶ V` goes to the invariant vector `f 1`. -/
 @[simp]
 theorem coe_zeroIso_hom_extTrivialEquivContinuousCohomology_mk₀
-    (f : of (trivial A G (ULift.{v} A)) ⟶ V) :
+    (f : of (trivial A G (ULift.{max v t} A)) ⟶ V) :
     ((ContinuousCohomology.zeroIso ((equivSmoothDiscreteTopRep A G).functor.obj V).obj).hom
-      (extTrivialEquivContinuousCohomology.{w} V 0 (Ext.mk₀ f))).val =
-        f.hom.hom (⟨1⟩ : ULift.{v} A) := by
-  let v := (invariantsEquivTrivialHom V).symm f
+      (extTrivialEquivContinuousCohomology.{w, u, v, t} V 0 (Ext.mk₀ f))).val =
+        f.hom.hom (⟨1⟩ : ULift.{max v t} A) := by
+  let v := (invariantsEquivTrivialHom.{u, v, max v t} V).symm f
   -- the constant cocycle of the invariant vector `v = f 1`
-  let z := TauCeti.ContinuousCohomology.degreeZeroCocycle (disc V).obj v.val v.property
-  have hz : homogeneousCochainsEquivHom V 0
-      ((TopRep.homogeneousCochains (disc V).obj).iCycles 0 z) =
-        f ≫ homogeneousResolutionι.{u, v, u} V := by
-    rw [homogeneousCochainsEquivHom_iCycles_degreeZeroCocycle V v, LinearEquiv.apply_symm_apply]
-  have hf : (f ≫ homogeneousResolutionι.{u, v, u} V) ≫
-      ((homogeneousResolutionFunctor.{u, v, u} A G).obj V).d 0 (0 + 1) = 0 := by
+  let z := TauCeti.ContinuousCohomology.degreeZeroCocycle (disc.{u, v, t} V).obj v.val v.property
+  have hz : homogeneousCochainsEquivHom.{u, v, t} V 0
+      ((TopRep.homogeneousCochains (disc.{u, v, t} V).obj).iCycles 0 z) =
+        f ≫ homogeneousResolutionι.{u, v, max u t} V := by
+    rw [homogeneousCochainsEquivHom_iCycles_degreeZeroCocycle.{u, v, t} V v,
+      LinearEquiv.apply_symm_apply]
+  have hf : (f ≫ homogeneousResolutionι.{u, v, max u t} V) ≫
+      ((homogeneousResolutionFunctor.{u, v, max u t} A G).obj V).d 0 (0 + 1) = 0 := by
     rw [Category.assoc, homogeneousResolutionι_d, comp_zero]
-  have hE : extTrivialEquivContinuousCohomology.{w} V 0 (Ext.mk₀ f) = _ :=
+  have hE : extTrivialEquivContinuousCohomology.{w, u, v, t} V 0 (Ext.mk₀ f) = _ :=
     (congrArg _ (CochainComplex.extMk_comp_ι ..).symm).trans
       (CochainComplex.extLinearEquivHomologyOfResolution_extMk _ _ _ _ _ _ _ _ _ hf z hz)
   rw [hE]
-  refine (congrArg (fun y ↦ ((ContinuousCohomology.zeroIso (disc V).obj).hom y).val)
-    (TauCeti.ContinuousCohomology.π_degreeZeroCocycle (X := (disc V).obj)
+  refine (congrArg (fun y ↦ ((ContinuousCohomology.zeroIso (disc.{u, v, t} V).obj).hom y).val)
+    (TauCeti.ContinuousCohomology.π_degreeZeroCocycle (X := (disc.{u, v, t} V).obj)
       v.val v.property)).trans ?_
-  exact (TauCeti.ContinuousCohomology.coe_zeroIso_hom_degreeZeroClass (X := (disc V).obj)
+  exact (TauCeti.ContinuousCohomology.coe_zeroIso_hom_degreeZeroClass (X := (disc.{u, v, t} V).obj)
     v.val v.property).trans
-    (coe_invariantsEquivTrivialHom_symm_apply V f)
+    (coe_invariantsEquivTrivialHom_symm_apply.{u, v, max v t} V f)
 
 end Resolution
 
@@ -200,7 +208,7 @@ noncomputable def extOfMulActionQuotientEquivContinuousCohomology :
           (U : Subgroup G) →ₜ* G)).obj V)).obj :=
   letI := HasExt.standard (SmoothRep.{max u v} A (U : Subgroup G))
   haveI : CompactSpace (U : Subgroup G) := ‹CompactSpace U›
-  (extOfMulActionQuotientEquiv U V n).trans (extTrivialEquivContinuousCohomology _ n)
+  (extOfMulActionQuotientEquiv U V n).trans (extTrivialEquivContinuousCohomology.{_, u, v, 0} _ n)
 
 /-- The isomorphism `Extⁿ(A[G ⧸ U], V) ≃ Hⁿ(U, V)` is Frobenius reciprocity on `Ext`, followed by
 the isomorphism `Extⁿ(A, V) ≃ Hⁿ(U, V)` for the compact group `U`. -/
@@ -210,7 +218,7 @@ theorem extOfMulActionQuotientEquivContinuousCohomology_apply
     letI := HasExt.standard (SmoothRep.{max u v} A (U : Subgroup G))
     haveI : CompactSpace (U : Subgroup G) := ‹CompactSpace U›
     extOfMulActionQuotientEquivContinuousCohomology U V n x =
-      extTrivialEquivContinuousCohomology _ n (extOfMulActionQuotientEquiv U V n x) :=
+      extTrivialEquivContinuousCohomology.{_, u, v, 0} _ n (extOfMulActionQuotientEquiv U V n x) :=
   (rfl)
 
 /-- The isomorphism `Extⁿ(A[G ⧸ U], V) ≃ Hⁿ(U, V)` is natural in `V`. -/
@@ -225,9 +233,9 @@ theorem extOfMulActionQuotientEquivContinuousCohomology_comp_mk₀ {V W : Smooth
   let := HasExt.standard (SmoothRep.{max u v} A (U : Subgroup G))
   have : CompactSpace (U : Subgroup G) := ‹CompactSpace U›
   rw [extOfMulActionQuotientEquivContinuousCohomology_apply]
-  exact (congrArg (extTrivialEquivContinuousCohomology _ n)
+  exact (congrArg (extTrivialEquivContinuousCohomology.{_, u, v, 0} _ n)
     (extOfMulActionQuotientEquiv_comp_mk₀ U V n f x)).trans
-      (extTrivialEquivContinuousCohomology_comp_mk₀ n _ _)
+      (extTrivialEquivContinuousCohomology_comp_mk₀.{_, u, v, 0} n _ _)
 
 variable {V} in
 /-- **The isomorphism `Extⁿ(A[G ⧸ U], V) ≃ Hⁿ(U, V)` in degree zero**: under `H⁰(U, V) ≅ V^U`, the
@@ -244,9 +252,9 @@ theorem coe_zeroIso_hom_extOfMulActionQuotientEquivContinuousCohomology_mk₀
   have : CompactSpace (U : Subgroup G) := ‹CompactSpace U›
   rw [extOfMulActionQuotientEquivContinuousCohomology_apply]
   refine (congrArg (fun y ↦ ((ContinuousCohomology.zeroIso _).hom
-    (extTrivialEquivContinuousCohomology _ 0 y)).val)
+    (extTrivialEquivContinuousCohomology.{_, u, v, 0} _ 0 y)).val)
       (extOfMulActionQuotientEquiv_mk₀ U V f)).trans ?_
-  refine (coe_zeroIso_hom_extTrivialEquivContinuousCohomology_mk₀ _).trans ?_
+  refine (coe_zeroIso_hom_extTrivialEquivContinuousCohomology_mk₀.{_, u, v, 0} _).trans ?_
   -- the composite sends `1` to `f` of the image of the identity-coset vector of `c-Ind_U^G A`
   exact congrArg f.hom.hom ((congrArg (cIndTrivialIso A U).hom.hom.hom
     (cIndUnit_hom_hom_apply U.isOpen (of (trivial A (U : Subgroup G) (ULift.{v} A))) ⟨1⟩)).trans

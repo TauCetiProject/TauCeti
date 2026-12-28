@@ -99,7 +99,7 @@ def adjoinMapC₄C₆ΔEquiv : MvPolynomial (Fin 2) R ≃ₐ[R]
       rw [Matrix.range_cons_cons_empty]
       symm
       simpa only [map_c₄, map_c₆, map_Δ] using
-        (curve.map (MvPolynomial.map (Int.castRingHom R))).adjoin_c₄_c₆_Δ_eq
+        (curveOver R).adjoin_c₄_c₆_Δ_eq
           (R := R) (isUnit_of_invertible (1728 : R))))
 
 /-- The polynomial presentation evaluates its variables at the native `c`-invariants. -/
@@ -144,7 +144,7 @@ theorem adjoinMapC₄C₆ΔEquiv_symm_Δ :
   have h1728 := TauCeti.invOf_eq_invOf_two_pow_mul_invOf_three_pow
     (by norm_num : (1728 : R) = 2 ^ 6 * 3 ^ 3)
   simpa only [map_c₄, map_c₆, map_Δ, h1728, algebraMap_eq, map_mul, map_pow] using
-    (curve.map (MvPolynomial.map (Int.castRingHom R))).Δ_eq_invOf_mul (R := R)
+    (curveOver R).Δ_eq_invOf_mul (R := R)
 
 end Universal
 

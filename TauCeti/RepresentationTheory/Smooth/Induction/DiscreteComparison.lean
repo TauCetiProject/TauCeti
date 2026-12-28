@@ -67,7 +67,8 @@ private noncomputable def indBotToCoind₁ (X : SmoothDiscreteTopRep.{u, v, max 
   -- the same function, with values in `X.obj.V`, where the topology is found
   let f' : G → X.obj.V := f.val.val
   have hf : IsLocallyConstant f' := hf₀
-  let e := ContRepresentation.coindEquivCoind₁ X.obj.ρ X.property.continuous_ρ
+  let e := ContRepresentation.coindEquivCoind₁ X.obj.ρ
+    X.property.continuousSMul.continuous_smul
   e ⟨⟨f', hf.continuous⟩, fun _ x ↦ congrArg f' (one_mul x)⟩
 
 variable [CompactSpace G]
@@ -79,7 +80,8 @@ smooth. -/
 private noncomputable def coind₁ToIndBot (X : SmoothDiscreteTopRep.{u, v, max v w} A G) :
     (equivSmoothDiscreteTopRep A G).inverse.obj ⟨X.obj.coind₁, X.property.coind₁⟩ ⟶
       indBot.{u, v, w} X :=
-  let e := (ContRepresentation.coindEquivCoind₁ X.obj.ρ X.property.continuous_ρ).symm
+  let e := (ContRepresentation.coindEquivCoind₁ X.obj.ρ
+    X.property.continuousSMul.continuous_smul).symm
   ObjectProperty.homMk <| Rep.ofHom <| IntertwiningMap.liftSmoothVectors
     ⟨(FunLike.coeLinearMap A C(G, X.obj.V) ∘ₗ Submodule.subtype _ ∘ₗ
         e.toContinuousLinearEquiv.toLinearEquiv.toLinearMap).codRestrict _ fun F h g ↦ by
@@ -94,7 +96,8 @@ private noncomputable def coind₁ToIndBot (X : SmoothDiscreteTopRep.{u, v, max 
 private theorem coind₁ToIndBot_apply (X : SmoothDiscreteTopRep.{u, v, max v w} A G)
     (F : C(G, X.obj.V)) (g : G) :
     ((coind₁ToIndBot.{u, v, w} X).hom.hom F).val.val g =
-      ((ContRepresentation.coindEquivCoind₁ X.obj.ρ X.property.continuous_ρ).symm F).val g :=
+      ((ContRepresentation.coindEquivCoind₁ X.obj.ρ
+    X.property.continuousSMul.continuous_smul).symm F).val g :=
   -- `coind₁ToIndBot X` is by definition the lift of this inverse to the smooth vectors
   (congrFun (congrArg Subtype.val (IntertwiningMap.coe_liftSmoothVectors_apply
     (ρ := ((equivSmoothDiscreteTopRep A G).inverse.obj ⟨X.obj.coind₁, X.property.coind₁⟩).obj.ρ)
@@ -103,7 +106,8 @@ private theorem coind₁ToIndBot_apply (X : SmoothDiscreteTopRep.{u, v, max v w}
 private theorem indBotToCoind₁_coind₁ToIndBot (X : SmoothDiscreteTopRep.{u, v, max v w} A G)
     (F : C(G, X.obj.V)) :
     indBotToCoind₁.{u, v, w} X ((coind₁ToIndBot.{u, v, w} X).hom.hom F) = F :=
-  (congrArg (ContRepresentation.coindEquivCoind₁ X.obj.ρ X.property.continuous_ρ)
+  (congrArg (ContRepresentation.coindEquivCoind₁ X.obj.ρ
+    X.property.continuousSMul.continuous_smul)
     (Subtype.ext (ContinuousMap.ext (coind₁ToIndBot_apply X F)))).trans
       (ContRepresentation.Equiv.apply_symm_apply _ F)
 
@@ -140,7 +144,8 @@ theorem coind₁IsoIndFunctorBot_hom_apply_val_val (X : SmoothDiscreteTopRep.{u,
     ((coind₁IsoIndFunctorBot.{u, v, w} X).hom.hom.hom F).val.val g = X.obj.ρ g (F g⁻¹) :=
   -- `ContRepresentation.coindEquivCoind₁` is the twist `f ↦ (g ↦ g • f g⁻¹)` in both directions
   (coind₁ToIndBot_apply X F g).trans
-    (ContRepresentation.coindLEquivCoind₁_symm_apply_coe_apply X.obj.ρ X.property.continuous_ρ F g)
+    (ContRepresentation.coindLEquivCoind₁_symm_apply_coe_apply X.obj.ρ
+      X.property.continuousSMul.continuous_smul F g)
 
 /-- The inverse of `coind₁IsoIndFunctorBot` sends a smoothly induced function `f` to the continuous
 map `x ↦ x • f x⁻¹`. -/
@@ -152,7 +157,8 @@ theorem coind₁IsoIndFunctorBot_inv_apply (X : SmoothDiscreteTopRep.{u, v, max 
       X.obj.ρ x (f.val.val x⁻¹) :=
   -- The inverse of mkIso uses indBotToCoind₁, which applies coindEquivCoind₁ to the
   -- function of f. Its underlying linear equivalence is coindLEquivCoind₁.
-  ContRepresentation.coindLEquivCoind₁_apply_apply X.obj.ρ X.property.continuous_ρ _ x
+  ContRepresentation.coindLEquivCoind₁_apply_apply X.obj.ρ
+    X.property.continuousSMul.continuous_smul _ x
 
 /-- The isomorphism `coind₁IsoIndFunctorBot` is natural in the smooth discrete representation. -/
 @[reassoc]

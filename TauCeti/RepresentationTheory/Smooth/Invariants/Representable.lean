@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Linear.Yoneda
+public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 public import TauCeti.RepresentationTheory.Induction.Permutation
 public import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 public import TauCeti.RepresentationTheory.Smooth.Invariants
 import TauCeti.CategoryTheory.Adjunction.Linear
+import TauCeti.RepresentationTheory.Smooth.Invariants.Coproducts
 
 /-!
 # Representability of invariants
@@ -17,8 +19,10 @@ import TauCeti.CategoryTheory.Adjunction.Linear
 Let `U` be an open subgroup of a topological group `G` and `A` a commutative ring. The
 permutation representation `A[G ⧸ U]` is smooth, and it represents the functor `V ↦ V^U` on
 smooth representations of `G`: a morphism `A[G ⧸ U] ⟶ V` is determined by the image of the
-coset `U`, which can be any vector of `V^U`. In the same way, for every topological group `G` the
-trivial representation on `A` represents the functor `V ↦ V^G`.
+coset `U`, which can be any vector of `V^U`. Since `U`-invariants commute with coproducts,
+`A[G ⧸ U]` is a compact object of the category of smooth representations.
+For every topological group `G` the trivial representation on `A` represents the functor
+`V ↦ V^G`.
 
 ## Main definitions
 
@@ -28,6 +32,11 @@ trivial representation on `A` represents the functor `V ↦ V^G`.
   `W^G ≃ₗ[A] Hom_G(A, W)`, natural in `W` by
   `TauCeti.SmoothRep.invariantsEquivTrivialHom_comp`.
 
+## Main results
+
+* `TauCeti.SmoothRep.isCompactForCoproducts_ofMulAction_quotient`: the representation `A[G ⧸ U]` is
+  compact for coproducts.
+
 ## References
 
 * C. Bushnell and G. Henniart, *The local Langlands conjecture for GL(2)*, §2.5, Proposition
@@ -36,7 +45,7 @@ trivial representation on `A` represents the functor `V ↦ V^G`.
 
 public section
 
-open CategoryTheory Opposite Representation
+open CategoryTheory Limits Opposite Representation
 
 universe u v w
 
@@ -164,5 +173,18 @@ theorem linearCoyonedaObjIsoInvariantsFunctor_inv_app_apply (V : SmoothRep.{max 
   refine ObjectProperty.hom_ext _ (Rep.hom_ext (IntertwiningMap.ofMulAction_quotient_ext ?_))
   exact (quotientHomEquivInvariants_symm_apply_single A (U : Subgroup G) V.obj v 1 1).trans
     (cosetLift_single ..).symm
+
+variable (A) in
+/-- For an open subgroup `U`, the permutation representation `A[G ⧸ U]` is compact for coproducts in
+the category of smooth representations, because `U`-invariants commute with coproducts. -/
+theorem isCompactForCoproducts_ofMulAction_quotient :
+    IsCompactForCoproducts
+      (SmoothRep.of.{max u v} (ofMulAction A G (G ⧸ (U : Subgroup G)))) :=
+  (isCompactForCoproducts_iff_preservesColimitsOfShape _).2 fun _ ↦
+    -- `preadditiveCoyoneda` is by definition `linearCoyoneda A _` followed by `forget₂` to additive
+    -- groups (`whiskering_linearCoyoneda₂`), so this isomorphism has the target that is needed.
+    preservesColimitsOfShape_of_natIso
+      (Functor.isoWhiskerRight (linearCoyonedaObjIsoInvariantsFunctor A U)
+        (forget₂ (ModuleCat.{max u v} A) AddCommGrpCat.{max u v})).symm
 
 end TauCeti.SmoothRep

@@ -118,7 +118,8 @@ to compare with the source, rather than checking it against a recorded number.
 
 * R. A. Wilson, R. A. Parker, J. N. Bray et al., *ATLAS of Finite Group Representations*,
   version 3, presentation `F22G1-P1`,
-  <https://brauer.maths.qmul.ac.uk/Atlas/v3/pres/F22G1-P1>; the comparison uses its 3510-point
+  <https://brauer.maths.qmul.ac.uk/Atlas/v3/pres/F22G1-P1>, on the standard generators defined in
+  <https://brauer.maths.qmul.ac.uk/Atlas/v3/spor/F22/>; the comparison uses its 3510-point
   standard-generator files
   <https://brauer.maths.qmul.ac.uk/Atlas/spor/F22/gap/F22G1-p3510B0.g1> and
   <https://brauer.maths.qmul.ac.uk/Atlas/spor/F22/gap/F22G1-p3510B0.g2>.
@@ -160,9 +161,10 @@ and the proof through the double-cover presentation are in
 https://brauer.maths.qmul.ac.uk/Atlas/spor/F22/mag/F22G1-P1.M and
 https://brauer.maths.qmul.ac.uk/Atlas/spor/F22/mag/2F22G1-P1.M
 
-Generator convention: The ATLAS standard generators a and b of Fi22, with a in class 2A, b of
-order 13, and ab of order 11, in that order, so index 0 is a and index 1 is b. Products are read
-left to right, negative exponents denote inverses, and [r,s] denotes r^-1 s^-1 r s.
+Generator convention: The ATLAS standard generators a and b of Fi22, that is, a in class 2A and b
+of order 13 with ab of order 11 and ababababbababbabb of order 12, in that order, so index 0 is a
+and index 1 is b. Products are read left to right, negative exponents denote inverses, and [r,s]
+denotes r^-1 s^-1 r s.
 
 Transcription notes: Transcribe the thirteen words displayed on the version 3 presentation page,
 using `(a*b^2)^21` as the fourth relator. The Magma data also gives `(a*b*a*b*a*b^-3)^5` as an

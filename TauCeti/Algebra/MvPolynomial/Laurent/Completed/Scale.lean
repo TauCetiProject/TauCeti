@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.MvPolynomial.Laurent.Scale
 public import TauCeti.RingTheory.PowerSeries.Basic
-import Mathlib.RingTheory.AdicCompletion.Completeness
 import TauCeti.RingTheory.PowerSeries.Evaluation
 import TauCeti.RingTheory.PowerSeries.Operator
 
@@ -22,11 +21,11 @@ automorphism of `S⟦h⟧` with `x_i ↦ u_i x_i`. It extends the scaling
 `TauCeti.LaurentRing.scale u` of the Laurent ring over `A⟦h⟧`, and scalings compose like the
 families of units.
 
-A power series over `S` can involve infinitely many monomials `x^m`, each scaled by its own unit
-`∏ᵢ u_i ^ (m_i)` of `A⟦h⟧`, so the automorphism is not computed coefficient by coefficient; it is
-constructed by evaluating power series over `S` in the `h`-adically complete ring `S⟦h⟧`. The units
-`u_i` may depend on `h`. For `u_i = 1 + h`, scaling one coordinate is the `q`-shift
-`x_i ↦ q x_i` at `q = 1 + h`, on which `q`-connections over the completed torus are based.
+An `A⟦h⟧`-algebra endomorphism of `S⟦h⟧` is the same as an `A`-algebra homomorphism `S → S⟦h⟧`
+(`PowerSeries.algHomEquiv`), and the scaling is the extension of the evaluation `x_i ↦ u_i x_i` of
+the Laurent ring `S`. The units `u_i` may depend on `h`. For `u_i = 1 + h`, scaling one coordinate
+is the `q`-shift `x_i ↦ q x_i` at `q = 1 + h`, on which `q`-connections over the completed torus are
+based.
 
 ## Main definitions
 
@@ -115,36 +114,22 @@ theorem toCompleted_mapRingHom_C (f : LaurentRing A K) :
 values on the coordinates. No continuity is assumed. -/
 @[ext high]
 theorem completed_algHom_ext ⦃f g : (LaurentRing A K)⟦X⟧ →ₐ[A⟦X⟧] (LaurentRing A K)⟦X⟧⦄
-    (h : ∀ i, f (PowerSeries.C (X i)) = g (PowerSeries.C (X i))) : f = g := by
-  have hL : f.comp (toCompleted A K) = g.comp (toCompleted A K) :=
-    algHom_ext fun i ↦ by simpa using h i
-  refine AlgHom.toRingHom_injective <| PowerSeries.ringHom_ext_of_mem
-    (I := .span {PowerSeries.X}) (RingHom.ext fun s ↦ ?_) ?_ ?_
-  · simpa using DFunLike.congr_fun hL (mapRingHom (K →₀ ℤ) (PowerSeries.C (R := A)) s)
-  · simp
-  · simp
+    (h : ∀ i, f (PowerSeries.C (X i)) = g (PowerSeries.C (X i))) : f = g :=
+  PowerSeries.algHomEquiv.symm.injective <| algHom_ext fun i ↦ by simpa using h i
 
 /-! ### Scaling the coordinates -/
 
-/-- The `A⟦h⟧`-algebra endomorphism underlying `TauCeti.LaurentRing.completedScale`: on the constant
-series it is the scaling of the Laurent ring over `A⟦h⟧`, and it fixes `h`. -/
+/-- The `A⟦h⟧`-algebra endomorphism underlying `TauCeti.LaurentRing.completedScale`: it sends the
+constant series `x_i` to `u_i x_i`. -/
 private def completedScaleHom (u : K → A⟦X⟧ˣ) :
     (LaurentRing A K)⟦X⟧ →ₐ[A⟦X⟧] (LaurentRing A K)⟦X⟧ :=
-  let φ := PowerSeries.adicEval₂Hom
-    ((toCompleted A K : LaurentRing A⟦X⟧ K →+* _).comp <|
-      (scale u : LaurentRing A⟦X⟧ K →+* _).comp <|
-        mapRingHom (K →₀ ℤ) (PowerSeries.C (R := A)))
-    (.span {PowerSeries.X}) (Ideal.mem_span_singleton_self _)
-  { φ with
-    commutes' := RingHom.congr_fun <| show φ.comp (algebraMap A⟦X⟧ _) = algebraMap A⟦X⟧ _ from
-      PowerSeries.ringHom_ext_of_mem (I := .span {PowerSeries.X})
-        (RingHom.ext fun a ↦ by simp [φ])
-        (by simp [φ]) (by simp [φ]) }
+  PowerSeries.algHomEquiv <| aeval fun i ↦
+    Units.map (algebraMap A⟦X⟧ (LaurentRing A K)⟦X⟧ : A⟦X⟧ →* _) (u i) * completedUnitX i
 
 private theorem completedScaleHom_C_X (u : K → A⟦X⟧ˣ) (i : K) :
     completedScaleHom u (PowerSeries.C (X i)) =
       (u i : A⟦X⟧) • PowerSeries.C (X i : LaurentRing A K) := by
-  simp [completedScaleHom]
+  simp [completedScaleHom, Algebra.smul_def]
 
 /-- The **scaling** `x_i ↦ u_i x_i` of the coordinates of the power series over a Laurent ring by a
 family of units of `A⟦h⟧`, as a homomorphism from families of units to `A⟦h⟧`-algebra

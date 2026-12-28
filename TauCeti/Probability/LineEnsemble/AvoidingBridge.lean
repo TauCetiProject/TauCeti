@@ -43,6 +43,8 @@ integers.
   consists of all configurations with the prescribed end values.
 * `TauCeti.brownianBridgeEnsembleMeasure_avoidingEvent_pos`, `TauCeti.avoidingAcceptance_pos`:
   positivity of the acceptance probability.
+* `TauCeti.brownianBridgeEnsembleMeasure_avoidingEvent_pos_iff`: exact clearance criterion
+  for a nonempty family of bridges.
 * `TauCeti.isProbabilityMeasure_avoidingBridgeMeasure`: the avoiding law is a probability measure.
 * `TauCeti.measurable_avoidingBridgeMeasure`: the avoiding law depends measurably on the end values
   and the barriers.
@@ -215,6 +217,36 @@ theorem brownianBridgeEnsembleMeasure_avoidingEvent_pos {a b θ : ℝ} (hab : a 
     exact (Measure.mem_support_iff_forall L).1
       ((support_brownianBridgeEnsembleMeasure hab' hθ x y).superset hLab) _
       ((isOpen_avoidingEvent hf hg).mem_nhds hL)
+
+/-- For a nonempty family of bridges of positive rate between continuous barriers, acceptance
+has positive probability exactly when the barriers are strictly separated everywhere and the
+end values are strictly ordered and strictly between the barriers. In particular, even a single
+contact with a barrier at an endpoint forces acceptance probability zero. When the interval
+collapses, the entrance and exit data must agree for this criterion. -/
+theorem brownianBridgeEnsembleMeasure_avoidingEvent_pos_iff [Nonempty ι] {a b θ : ℝ}
+    (hab : a ≤ b) (hθ : 0 < θ) {x y : ι → ℝ} (hxy : a = b → x = y)
+    {f g : Icc a b → EReal} (hf : Continuous f) (hg : Continuous g) :
+    0 < brownianBridgeEnsembleMeasure a b θ x y (avoidingEvent f g) ↔
+      StrictAnti x ∧ StrictAnti y ∧ (∀ t, g t < f t) ∧
+      (∀ i, g ⟨a, left_mem_Icc.2 hab⟩ < x i ∧ (x i : EReal) < f ⟨a, left_mem_Icc.2 hab⟩) ∧
+      (∀ i, g ⟨b, right_mem_Icc.2 hab⟩ < y i ∧ (y i : EReal) < f ⟨b, right_mem_Icc.2 hab⟩) := by
+  constructor
+  · intro h
+    obtain ⟨L, hL, he⟩ := ((frequently_ae_mem_iff.2 h.ne').and_eventually
+      (ae_eval_eq_brownianBridgeEnsembleMeasure hab θ hxy)).exists
+    obtain ⟨ho, hc⟩ := mem_avoidingEvent.1 hL
+    obtain ⟨i⟩ := ‹Nonempty ι›
+    refine ⟨?_, ?_, fun t ↦ (hc i t).1.trans (hc i t).2, ?_, ?_⟩
+    · simpa only [fun j ↦ (he j).1] using ho.strictAnti ⟨a, left_mem_Icc.2 hab⟩
+    · simpa only [fun j ↦ (he j).2] using ho.strictAnti ⟨b, right_mem_Icc.2 hab⟩
+    · intro j
+      rw [← (he j).1]
+      exact hc j _
+    · intro j
+      rw [← (he j).2]
+      exact hc j _
+  · rintro ⟨hx, hy, hgf, ha, hb⟩
+    exact brownianBridgeEnsembleMeasure_avoidingEvent_pos hab hθ hx hy hf hg hgf ha hb
 
 /-- **Positivity of the acceptance probability**, for the paths themselves. Let the end values
 `x, y` be strictly ordered and lie strictly between two barriers `g < f` that are continuous on

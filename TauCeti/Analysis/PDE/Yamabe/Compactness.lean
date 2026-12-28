@@ -112,11 +112,11 @@ private theorem tendsto_integral_abs_toLp_sub_rpow (hn : 2 < finrank ℝ E)
   -- Unit moments are unit `L^{pₙ}` norms.
   have hbdd (k : ℕ) : eLpNorm (SobolevH1.toLp (w k))
       (ENNReal.ofReal (criticalExponent (finrank ℝ E))) (riemannianVolume I M) ≤ 1 := by
-    have h := SobolevH1.integral_abs_toLp_rpow_eq_norm_toLpOfLE_rpow hn hq (w k)
+    have h := SobolevH1.integral_abs_toLp_rpow_eq_norm_toLpOfLE_rpow hq (w k)
     rw [ENNReal.toReal_ofReal hP.le, hw1 k] at h
-    have hnorm : ‖SobolevH1.toLpOfLE hn hq (w k)‖ = 1 := by
+    have hnorm : ‖SobolevH1.toLpOfLE hq (w k)‖ = 1 := by
       rw [← Real.rpow_rpow_inv (norm_nonneg _) hP.ne', ← h, Real.one_rpow]
-    rw [← SobolevH1.coeFn_toLpOfLE hn hq, ← Lp.eNorm_def, ← ofReal_norm, hnorm,
+    rw [← SobolevH1.coeFn_toLpOfLE hq, ← Lp.eNorm_def, ← ofReal_norm, hnorm,
       ENNReal.ofReal_one]
   have hBL := TauCeti.tendsto_integral_norm_rpow_sub_integral_norm_sub_rpow hP ENNReal.one_ne_top
     (f := fun k ↦ ⇑(SobolevH1.toLp (w k))) hbdd hae
@@ -220,7 +220,7 @@ theorem tendsto_subseq_of_tendsto_weakYamabeQuotient (hn : 2 < finrank ℝ E)
   have hL2w := hL2.comp hφ₂.tendsto_atTop
   have hEw := hE.comp (hφ₁.comp hφ₂).tendsto_atTop
   have hzN := integral_abs_toLp_rpow_eq_one_of_lt hn hY (fun k ↦ hu1 _) hEw hw hL2w hae
-  have hz0 : z ≠ 0 := (SobolevH1.integral_abs_toLp_rpow_pos_iff hn (criticalExponent_pos hn)
+  have hz0 : z ≠ 0 := (SobolevH1.integral_abs_toLp_rpow_pos_iff (criticalExponent_pos hn)
     (criticalExponent_def _).le).1 (hzN ▸ one_pos)
   -- The limit has energy at most `Y` by weak lower semicontinuity, so it minimizes.
   have hEz := le_antisymm (energyForm_self_le_of_tendsto hw hEw)
@@ -275,7 +275,7 @@ theorem exists_weakYamabeQuotient_eq_sInf_and_energyForm_eq_of_lt [Nonempty M]
   have hfun : subcriticalYamabeQuotient I (criticalExponent (finrank ℝ E)) =
       weakYamabeQuotient I (M := M) := funext subcriticalYamabeQuotient_criticalExponent
   obtain ⟨w, hw0, hwN, hmin⟩ := exists_isMinOn_weakYamabeQuotient_of_lt (I := I) (M := M) hn hY
-  have hw : w ≠ 0 := (SobolevH1.integral_abs_toLp_rpow_pos_iff hn (criticalExponent_pos hn)
+  have hw : w ≠ 0 := (SobolevH1.integral_abs_toLp_rpow_pos_iff (criticalExponent_pos hn)
     (criticalExponent_def _).le).1 (hwN ▸ one_pos)
   have hY' := (isMinOn_iff_eq_csInf hw (bddBelow_image_weakYamabeQuotient hn)).1 hmin
   refine ⟨w, hw0, ?_, hY', fun v ↦ ?_⟩

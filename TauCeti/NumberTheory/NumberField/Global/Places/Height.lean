@@ -66,6 +66,8 @@ minus their sum over the infinite places.
 * `TauCeti.GlobalNumberFields.neg_sum_log_normAbs_inr_le_sum_log_normAbs_inl`: if `|x|_v ≤ 1`
   at every finite place outside a finite set `S`, then
   `-∑_{w | ∞} log |x|_w ≤ ∑_{v ∈ S} log |x|_v`.
+* `TauCeti.GlobalNumberFields.eq_zero_of_forall_normAbs_le_of_finprod_lt_one`: an element with
+  `|x|_v ≤ c v` at every place, where `∏ᶠ v, c v < 1`, is zero.
 * `TauCeti.GlobalNumberFields.sum_log_adicAbv_add_sum_mult_mul_log_eq_zero` and
   `TauCeti.GlobalNumberFields.two_mul_logHeight₁_eq_sum_abs_log_adicAbv_add_sum_mult_mul_abs_log`:
   the same identities as finite sums over the infinite places and a finite set `S` of finite
@@ -267,6 +269,20 @@ theorem neg_sum_log_normAbs_inr_le_sum_log_normAbs_inl {x : K}
   have hlog := log_nonneg h
   rwa [log_prod fun v _ ↦ (normAbs_pos v h0).ne', Finset.sum_disjSum, ← neg_le_iff_add_nonneg]
     at hlog
+
+/-- **The product formula as a vanishing criterion.** An element of a number field whose
+degree-normalized absolute values are bounded by `c v` at every place `v`, with `∏ᶠ v, c v < 1`,
+is zero. For `c v = 2 ^ b v` the condition is `∑ᶠ v, b v < 0`. Such bounds `c v` are `1` at
+almost every place, as `∏ᶠ` is `1` otherwise. -/
+theorem eq_zero_of_forall_normAbs_le_of_finprod_lt_one {x : K} {c : Place K → ℝ}
+    (hx : ∀ v, normAbs v x ≤ c v) (hlt : ∏ᶠ v, c v < 1) : x = 0 := by
+  by_contra h0
+  have hc : HasFiniteMulSupport c := by
+    by_contra hc
+    exact hlt.ne (finprod_of_infinite_mulSupport hc)
+  have h := finprod_le_finprod₀ (hasFiniteMulSupport_normAbs h0) (fun v ↦ normAbs_nonneg v x) hc hx
+  rw [finprod_normAbs_eq_one h0] at h
+  exact (h.trans_lt hlt).false
 
 end TauCeti.GlobalNumberFields
 

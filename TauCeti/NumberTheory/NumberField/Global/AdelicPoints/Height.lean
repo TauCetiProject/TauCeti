@@ -206,7 +206,7 @@ theorem exists_localHeight_le (hφ : Surjective φ) (ψ : coordinateHopfAlgebra 
           supLocalHeight (pointsMulEquiv m (BialgHom.mapDomain ψ x)).entriesAndInv ≤
             c v * supLocalHeight (pointsMulEquiv n (BialgHom.mapDomain φ x)).entriesAndInv ^ N) ∧
       ∃ c : InfinitePlace K → ℝ, (∀ w, 1 ≤ c w) ∧
-        ∀ w (x : WithConv (H →ₐ[K] w.Completion)),
+        ∀ w (x : InfiniteLocalPoints K H w),
           euclideanLocalHeight (pointsMulEquiv m (BialgHom.mapDomain ψ x)).entriesAndInv ^ w.mult ≤
             c w * (euclideanLocalHeight
               (pointsMulEquiv n (BialgHom.mapDomain φ x)).entriesAndInv ^ w.mult) ^ N := by

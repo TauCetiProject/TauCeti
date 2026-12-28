@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Density
 public import TauCeti.Analysis.Normed.Interpolation.PiLp
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.PiLp
+import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
@@ -29,7 +30,7 @@ classes of σ-finite support (`TauCeti.bochnerUpperEndpoint`), with
 
 `‖f‖_{[L^{p₀}(X₀), L^{p₁}(X₁)]_θ} ≤ ‖f‖_{Lᵖ([X₀, X₁]_θ)}`.
 
-This is one of the two inclusions of the isometry
+For `0 < θ < 1` the two norms are equal and the inclusion is onto, which gives the isometry
 `[L^{p₀}(μ; X₀), L^{p₁}(μ; X₁)]_θ = Lᵖ(μ; [X₀, X₁]_θ)` (Bergh–Löfström, Theorem 5.1.2). For a
 single fibre `X₀ = X₁ = E` the corresponding inclusion is
 `TauCeti.CompatibleCouple.lpToLebesgueComplexMethod`. The measure is arbitrary.
@@ -47,8 +48,9 @@ with the convention that the coordinate on a cell of measure zero is `0`, is a c
 `μ(A i) ^ (1 / p) ‖x i‖_θ ≤ ‖f‖_{[L^{p₀}(X₀), L^{p₁}(X₁)]_θ}`. For `0 < θ < 1` the reverse norm
 inequality for finite `ℓᵖ` sums, `‖(‖u i‖_θ)ᵢ‖_{ℓᵖ} ≤ ‖u‖_{[ℓ^{p₀}(X₀), ℓ^{p₁}(X₁)]_θ}`, is
 `TauCeti.CompatibleCouple.ComplexMethodSpace.norm_toLp_piLpProj_le`. Combined with the
-contraction, it bounds `‖f‖_{Lᵖ([X₀, X₁]_θ)}` by the interpolation norm of a simple function `f`;
-this combination, the reverse inclusion for the Bochner couple, is not carried out here.
+contraction, it bounds `‖f‖_{Lᵖ([X₀, X₁]_θ)}` by the interpolation norm of a simple function `f`.
+By density of simple functions the inclusion then preserves norms, and since its range is dense
+it is onto.
 
 ## Main declarations
 
@@ -77,6 +79,13 @@ this combination, the reverse inclusion for the Bochner couple, is not carried o
 * `TauCeti.CompatibleCouple.exists_toSum_eq_and_rpow_mul_norm_le`: the values on cells of positive
   measure of a simple function in `[L^{p₀}(μ; X₀), L^{p₁}(μ; X₁)]_θ` lie in `[X₀, X₁]_θ`, with the
   bound above.
+* `TauCeti.CompatibleCouple.norm_lpToBochnerComplexMethod` and
+  `TauCeti.CompatibleCouple.lpToBochnerComplexMethod_surjective`: for `0 < θ < 1` the inclusion
+  preserves norms and is onto.
+* `TauCeti.CompatibleCouple.bochnerComplexMethodEquiv`: for `0 < θ < 1`, the linear isometry
+  equivalence `[L^{p₀}(μ; X₀), L^{p₁}(μ; X₁)]_θ ≃ₗᵢ[ℂ] Lᵖ(μ; [X₀, X₁]_θ)`, inverse to the
+  inclusion and keeping the underlying function
+  (`ofLp_toSum_compLp_bochnerComplexMethodEquiv`).
 
 ## The argument
 
@@ -107,6 +116,12 @@ inequality on the cell gives `mᵢ ^ (1 / p_k - 1) ‖∫_{Aᵢ} g‖ ≤ ‖g�
 `mᵢ = 0` the set integral vanishes, so whatever the weight, the coordinate is zero. Since the
 cells are disjoint, these bounds add up in `ℓ^{p_k}` (`TauCeti.norm_toLp_smul_setIntegral_le`).
 Stein's interpolation theorem then shows that `S θ` is a contraction.
+
+For `0 < θ < 1` this gives the reverse inequality. If `v ∈ [L^{p₀}(X₀), L^{p₁}(X₁)]_θ` is the simple
+function `f` above, then `S θ v = (mⱼ ^ (1 / p) xⱼ)ⱼ`, and the reverse inequality for finite `ℓᵖ`
+sums gives `‖f‖_p = ‖(mⱼ ^ (1 / p) ‖xⱼ‖_θ)ⱼ‖_{ℓᵖ} ≤ ‖S θ v‖ ≤ ‖v‖`. By density of simple functions
+the inclusion preserves norms. Its range is then complete, hence closed, and it is dense, so the
+inclusion is onto.
 
 ## References
 
@@ -593,10 +608,12 @@ theorem norm_bochnerToPiLpComplexMethod_le (hA : ∀ i, MeasurableSet (A i))
     simpa [norm_weight] using rpow_mul_exp_neg_mul_log_le measureReal_nonneg _
   refine (ComplexMethodSpace.norm_analyticFamilyMap_le _ hθ zero_le_one zero_le_one
     (fun t x => ?_) (fun t x => ?_) v).trans (by simp)
-  · have h := TauCeti.norm_toLp_smul_setIntegral_le hA hμA hd (fun i => hc₀ i t) x
+  · have h := TauCeti.norm_toLp_smul_setIntegral_le (fun i => (hA i).nullMeasurableSet) hμA
+      hd.aedisjoint (fun i => hc₀ i t) x
     rw [← PiLp.univ_sum_single (WithLp.toLp p₀ _)] at h
     simpa using h
-  · have h := TauCeti.norm_toLp_smul_setIntegral_le hA hμA hd (fun i => hc₁ i t) (x : Lp X₁ p₁ μ)
+  · have h := TauCeti.norm_toLp_smul_setIntegral_le (fun i => (hA i).nullMeasurableSet) hμA
+      hd.aedisjoint (fun i => hc₁ i t) (x : Lp X₁ p₁ μ)
     rw [← PiLp.univ_sum_single (WithLp.toLp p₁ _)] at h
     simpa using h
 
@@ -702,5 +719,129 @@ theorem exists_toSum_eq_and_rpow_mul_norm_le
       (C.norm_bochnerToPiLpComplexMethod_le hA hd v)
 
 end CellValues
+
+/-! ### The reverse inclusion `[L^{p₀}(X₀), L^{p₁}(X₁)]_θ ⊆ Lᵖ([X₀, X₁]_θ)` -/
+
+section Reverse
+
+variable {X₀ X₁ V : Type*} [NormedAddCommGroup X₀] [NormedSpace ℂ X₀] [NormedAddCommGroup X₁]
+  [NormedSpace ℂ X₁] [AddCommGroup V] [Module ℂ V] [TopologicalSpace V] [ContinuousAdd V]
+  [T1Space V] (C : CompatibleCouple ℂ X₀ X₁ V) {α : Type*} {mα : MeasurableSpace α}
+  {μ : Measure α} {p₀ p₁ p : ℝ≥0∞} [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)] [Fact (1 ≤ p)] {θ : ℝ}
+  [CompleteSpace X₀] [CompleteSpace X₁]
+
+variable {C} in
+/-- **The reverse bound for simple functions.** For `0 < θ < 1` and `p < ∞`, an element `v` of
+`[L^{p₀}(μ; X₀), L^{p₁}(μ; X₁)]_θ` whose underlying function is a simple function
+`g ∈ Lᵖ(μ; [X₀, X₁]_θ)` has `‖g‖_p ≤ ‖v‖`. -/
+private theorem norm_le_of_sumSpaceEmbed_toSum_eq (hθ : θ ∈ Ioo (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞)
+    (f : SimpleFunc α (C.ComplexMethodSpace θ)) {g : Lp (C.ComplexMethodSpace θ) p μ}
+    (hfg : ⇑g =ᵐ[μ] f) {v : (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ}
+    (hv : (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed (ComplexMethodSpace.toSum v) =
+      L1AddLinfty.ofLp (ComplexMethodSpace.toSum.compLp g)) :
+    ‖g‖ ≤ ‖v‖ := by
+  classical
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  -- `g` is the sum of the indicators of the cells `A y = f ⁻¹' {y}` of the nonzero values `y`
+  obtain ⟨hμA, hd, hg⟩ := exists_eq_sum_indicatorConstLp_fiber hp_top hfg
+  set S : Finset (C.ComplexMethodSpace θ) := f.range.erase 0
+  set A : S → Set α := fun y => f ⁻¹' {y.val}
+  have hA (y : S) : MeasurableSet (A y) := f.measurableSet_fiber _
+  set c : S → ℂ := fun y => ((μ.real (A y) ^ p.toReal⁻¹ : ℝ) : ℂ)
+  have hv' : (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed (ComplexMethodSpace.toSum v) =
+      L1AddLinfty.ofLp
+        (∑ y, indicatorConstLp p (hA y) (hμA y) (ComplexMethodSpace.toSum y.val)) := by
+    rw [hv, hg, ← ContinuousLinearMap.compLpL_apply, map_sum]
+    simp only [ContinuousLinearMap.compLpL_apply, ContinuousLinearMap.compLp_indicatorConstLp]
+    -- the two sides differ only in their measurability proofs
+    rfl
+  -- the image `w` of `v` in `[ℓ^{p₀}(X₀), ℓ^{p₁}(X₁)]_θ` has coordinates `μ(A y) ^ (1 / p) y`
+  set w := C.bochnerToPiLpComplexMethod p₀ p₁ hμA v
+  have hw (y : S) : ComplexMethodSpace.piLpProj p₀ p₁ y w = c y • y.val := by
+    refine ComplexMethodSpace.toSum_injective ?_
+    rw [map_smul, ComplexMethodSpace.toSum_piLpProj,
+      C.toSum_bochnerToPiLpComplexMethod_of_eq_sum_indicatorConstLp hp hp_top hA hd _ hv',
+      map_sum, Finset.sum_eq_single y (fun j _ hj => by simp [hj]) (by simp), sumProj_sumSingle,
+      Pi.single_eq_same]
+  have hnorm : ‖g‖ = ‖WithLp.toLp p fun y => ComplexMethodSpace.piLpProj p₀ p₁ y w‖ := by
+    rw [funext hw, norm_toLp_smul_eq_norm_sum_indicatorConstLp hp0 hp_top hA hμA hd
+      (fun y => by simp [c, Real.rpow_nonneg measureReal_nonneg]), ← hg]
+  rw [hnorm]
+  exact (ComplexMethodSpace.norm_toLp_piLpProj_le hθ hp w).trans
+    (C.norm_bochnerToPiLpComplexMethod_le hA hd v)
+
+variable (hθ : θ ∈ Ioo (0 : ℝ) 1)
+  (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞)
+
+/-- **The inclusion `Lᵖ([X₀, X₁]_θ) → [L^{p₀}(X₀), L^{p₁}(X₁)]_θ` preserves norms** for
+`0 < θ < 1`, `1 / p = (1 - θ) / p₀ + θ / p₁` and `p < ∞`. -/
+@[simp]
+theorem norm_lpToBochnerComplexMethod (f : Lp (C.ComplexMethodSpace θ) p μ) :
+    ‖C.lpToBochnerComplexMethod (p₀ := p₀) (p₁ := p₁) (Ioo_subset_Icc_self hθ) hp hp_top f‖ =
+      ‖f‖ := by
+  refine ContinuousLinearMap.norm_liftOfSimpleFunc _ hp_top (fun g => ?_) f
+  have hg := C.sumSpaceEmbed_toSum_lpToBochnerComplexMethod (p₀ := p₀) (p₁ := p₁)
+    (Ioo_subset_Icc_self hθ) hp hp_top (g : Lp (C.ComplexMethodSpace θ) p μ)
+  exact ⟨_, hg, norm_le_of_sumSpaceEmbed_toSum_eq hθ hp hp_top (Lp.simpleFunc.toSimpleFunc g)
+    (Lp.simpleFunc.toSimpleFunc_eq_toFun g).symm hg⟩
+
+/-- **The reverse inclusion `[L^{p₀}(X₀), L^{p₁}(X₁)]_θ ⊆ Lᵖ([X₀, X₁]_θ)`.** For `0 < θ < 1`,
+`1 / p = (1 - θ) / p₀ + θ / p₁` and `p < ∞`, the inclusion
+`Lᵖ([X₀, X₁]_θ) → [L^{p₀}(X₀), L^{p₁}(X₁)]_θ` is onto. -/
+theorem lpToBochnerComplexMethod_surjective [T2Space V] :
+    Function.Surjective (C.lpToBochnerComplexMethod (μ := μ) (p₀ := p₀) (p₁ := p₁)
+      (Ioo_subset_Icc_self hθ) hp hp_top) :=
+  LinearIsometry.surjective_of_denseRange
+    ⟨(C.lpToBochnerComplexMethod (Ioo_subset_Icc_self hθ) hp hp_top).toLinearMap,
+      C.norm_lpToBochnerComplexMethod hθ hp hp_top⟩
+    (C.denseRange_lpToBochnerComplexMethod _ hp hp_top)
+
+/-- **Complex interpolation of Bochner spaces (Bergh–Löfström, Theorem 5.1.2).** For `0 < θ < 1`,
+`1 / p = (1 - θ) / p₀ + θ / p₁` and `p < ∞`, the complex interpolation space of the Bochner couple
+`(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))` is `Lᵖ(μ; [X₀, X₁]_θ)`, with equal norms:
+`[L^{p₀}(μ; X₀), L^{p₁}(μ; X₁)]_θ = Lᵖ(μ; [X₀, X₁]_θ)`. The inverse is the inclusion
+`lpToBochnerComplexMethod` (`bochnerComplexMethodEquiv_symm_apply`), and the equivalence keeps
+the underlying function (`ofLp_toSum_compLp_bochnerComplexMethodEquiv`). -/
+def bochnerComplexMethodEquiv [T2Space V] :
+    (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ ≃ₗᵢ[ℂ] Lp (C.ComplexMethodSpace θ) p μ :=
+  (LinearIsometry.equivOfDenseRange
+    ⟨(C.lpToBochnerComplexMethod (Ioo_subset_Icc_self hθ) hp hp_top).toLinearMap,
+      C.norm_lpToBochnerComplexMethod hθ hp hp_top⟩
+    (C.denseRange_lpToBochnerComplexMethod _ hp hp_top)).symm
+
+@[simp]
+theorem bochnerComplexMethodEquiv_symm_apply [T2Space V] (f : Lp (C.ComplexMethodSpace θ) p μ) :
+    (C.bochnerComplexMethodEquiv (p₀ := p₀) (p₁ := p₁) hθ hp hp_top).symm f =
+      C.lpToBochnerComplexMethod (Ioo_subset_Icc_self hθ) hp hp_top f := by
+  rw [bochnerComplexMethodEquiv, LinearIsometryEquiv.symm_symm]
+  exact congrFun (LinearIsometry.coe_equivOfDenseRange _ _) f
+
+@[simp]
+theorem lpToBochnerComplexMethod_bochnerComplexMethodEquiv [T2Space V]
+    (v : (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ) :
+    C.lpToBochnerComplexMethod (Ioo_subset_Icc_self hθ) hp hp_top
+      (C.bochnerComplexMethodEquiv hθ hp hp_top v) = v := by
+  rw [← C.bochnerComplexMethodEquiv_symm_apply hθ hp hp_top, LinearIsometryEquiv.symm_apply_apply]
+
+@[simp]
+theorem bochnerComplexMethodEquiv_lpToBochnerComplexMethod [T2Space V]
+    (f : Lp (C.ComplexMethodSpace θ) p μ) :
+    C.bochnerComplexMethodEquiv (p₀ := p₀) (p₁ := p₁) hθ hp hp_top
+      (C.lpToBochnerComplexMethod (Ioo_subset_Icc_self hθ) hp hp_top f) = f := by
+  rw [← C.bochnerComplexMethodEquiv_symm_apply hθ hp hp_top f, LinearIsometryEquiv.apply_symm_apply]
+
+/-- `bochnerComplexMethodEquiv` keeps the underlying function: the image of `v`, with values taken
+in `X₀ + X₁`, is the element of `L¹ + L^∞` that `v` represents. -/
+@[simp]
+theorem ofLp_toSum_compLp_bochnerComplexMethodEquiv [T2Space V]
+    (v : (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ) :
+    L1AddLinfty.ofLp
+        (ComplexMethodSpace.toSum.compLp (C.bochnerComplexMethodEquiv hθ hp hp_top v)) =
+      (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed (ComplexMethodSpace.toSum v) := by
+  conv_rhs => rw [← C.lpToBochnerComplexMethod_bochnerComplexMethodEquiv hθ hp hp_top v]
+  exact (C.sumSpaceEmbed_toSum_lpToBochnerComplexMethod _ hp hp_top _).symm
+
+end Reverse
 
 end TauCeti.CompatibleCouple
