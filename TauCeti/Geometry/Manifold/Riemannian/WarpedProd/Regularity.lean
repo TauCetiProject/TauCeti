@@ -106,8 +106,8 @@ theorem IsWarpedProduct.contMDiffAt_warping [IsManifold I 1 M] [IsManifold J 1 N
   have hsq : ContMDiffAt I 𝓘(ℝ) n (fun z ↦ inner ℝ (V (z, y)) (V (z, y)) / inner ℝ v v) x :=
     ((hV.inner_bundle hV).comp x (f := fun z : M ↦ (z, y))
       (contMDiffAt_id.prodMk contMDiffAt_const)).div_const _
-  have hVz (z : M) : tangentSpaceProdEquiv (z, y) (V (z, y)) = (0, v) :=
-    (tangentSpaceProdEquiv_prodVectorField _ _ _).trans (Prod.ext rfl (extend_apply_self F v))
+  have hVz (z : M) : tangentSpaceProdEquiv (z, y) (V (z, y)) = (0, v) := by
+    rw [tangentSpaceProdEquiv_prodVectorField, Pi.zero_apply, extend_apply_self]
   have hsq' : (fun z ↦ inner ℝ (V (z, y)) (V (z, y)) / inner ℝ v v) = fun z ↦ f z ^ 2 :=
     funext fun z ↦ by
       rw [h.inner_eq, hVz, inner_zero_left, zero_add, mul_div_cancel_right₀ _ hv'.ne']

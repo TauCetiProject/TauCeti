@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Einstein
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Symmetry
 
 /-!
@@ -18,15 +17,13 @@ A nondegenerate metric `g` of any signature has constant curvature `κ` at `x` w
 `R(u, v) w = κ (g(v, w) u - g(u, w) v)`
 
 on `T_x M`, where `R` is the curvature tensor of a smooth connection. This file proves this
-equation from less, in low dimensions, and gives its consequence for the vacuum Einstein equation.
+equation from less, in low dimensions. Its consequences for the Ricci tensor, the scalar curvature
+and the vacuum Einstein equations are in `Einstein.lean`, in the same directory.
 
 In dimension at most one both sides vanish, for every `κ`. In dimension two, for a smooth connection
 compatible with `g`, the equation holds for all `w` as soon as it holds for one nonzero vector
 `w = e₁`: skew-symmetry of `R(u, v)` determines its values on a second vector `e₂` which spans the
 plane together with `e₁`.
-
-If the equation holds at every point of a manifold of dimension `d`, then `Ric = (d - 1) κ g`, and
-`g` solves the vacuum Einstein equation `G + Λ g = 0` with `Λ = κ (d - 1) (d - 2) / 2`.
 
 ## Main results
 
@@ -35,7 +32,6 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `curvatureTensor_eq_smul_apply_sub_of_finrank_le_one`: the equation in dimension at most one.
 * `IsMetricCompatible.curvatureTensor_eq_smul_apply_sub_of_span_pair`: the reduction to
   one vector in dimension two.
-* `isVacuumEinstein_of_curvatureTensor_eq_smul_apply_sub`: the vacuum Einstein equation.
 
 ## References
 
@@ -96,19 +92,6 @@ theorem IsMetricCompatible.curvatureTensor_eq_smul_apply_sub_of_span_pair
     ring
   obtain ⟨a, b, rfl⟩ := hspan w
   simp only [map_add, map_smul, h₁, h₂, smul_eq_mul]
-  module
-
-/-- A nondegenerate metric of constant curvature `κ` in dimension `d` solves the vacuum Einstein
-equation with cosmological constant `κ (d - 1) (d - 2) / 2`. -/
-theorem isVacuumEinstein_of_curvatureTensor_eq_smul_apply_sub {κ : ℝ}
-    (h : ∀ x (u v w : TangentSpace I x),
-      cov.curvatureTensor x u v w = κ • (g x v w • u - g x u w • v)) :
-    g.IsVacuumEinstein cov
-      (κ * ((Module.finrank ℝ E - 1) * (Module.finrank ℝ E - 2)) / 2) := by
-  rw [isVacuumEinstein_def]
-  intro x
-  rw [einsteinTensor_def, g.ricciTensor_eq_of_curvatureTensor_eq_smul_apply_sub (h x),
-    g.scalarCurvature_eq_of_curvatureTensor_eq_smul_apply_sub (h x)]
   module
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric

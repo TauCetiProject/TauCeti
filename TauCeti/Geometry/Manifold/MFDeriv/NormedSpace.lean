@@ -664,14 +664,13 @@ theorem mvfderiv_fun_div_apply {u f : M → 𝕜} {x : M} (hu : MDiffAt u x) (hf
     (hx : f x ≠ 0) (v : TangentSpace I x) :
     mvfderiv I (fun y ↦ u y / f y) x v =
       mvfderiv I u x v / f x - u x * mvfderiv I f x v / f x ^ 2 := by
-  have h := congrArg (fun L ↦ L v) (hu.hasMFDerivAt.div hf.hasMFDerivAt hx).mfderiv
-  simp only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
-  refine Eq.trans h ?_
-  -- The derivative in `HasMFDerivAt.div` is a combination of maps `E →L[𝕜] 𝕜`, to which the
-  -- tangent spaces unfold.
-  change 1 / f x * _ - u x / f x ^ 2 * _ = _
-  rw [one_div_mul_eq_div, div_mul_eq_mul_div]
-  rfl
+  have hinv := mvfderiv_apply_eq_neg_mul_mul_of_mul_eq_one hf (hf.inv hx)
+    ((hf.continuousAt.eventually_ne hx).mono fun _ hy ↦ mul_inv_cancel₀ hy)
+    (inv_mul_cancel₀ hx) v
+  simp only [div_eq_mul_inv]
+  rw [mvfderiv_fun_mul hu (hf.inv hx)]
+  simp only [add_apply, smul_apply, smul_eq_mul, hinv]
+  ring
 
 /-- For a group acting on a normed space by continuous linear maps, the derivative of `k • ·`, read
 in the space, is `k • ·` at every point. -/

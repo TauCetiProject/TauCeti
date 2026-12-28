@@ -38,6 +38,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `ricciTensor_eq_of_curvatureTensor_eq_smul_apply_sub` and
   `scalarCurvature_eq_of_curvatureTensor_eq_smul_apply_sub`: the Ricci tensor and the scalar
   curvature of constant curvature.
+* `isVacuumEinstein_of_curvatureTensor_eq_smul_apply_sub`: a metric of constant curvature `κ` in
+  dimension `d` solves the vacuum Einstein equations with `Λ = κ (d - 1) (d - 2) / 2`.
 * `einsteinTensor_isSymm`, `IsMetricCompatible.einsteinTensor_isSymm`: the Einstein tensor is
   symmetric where the Ricci tensor is, so for a torsion-free connection compatible with `g`.
 
@@ -231,6 +233,18 @@ theorem scalarCurvature_eq_of_curvatureTensor_eq_smul_apply_sub {x : M} {κ : �
     g.scalarCurvature cov x = finrank ℝ E * (finrank ℝ E - 1) * κ := by
   rw [g.scalarCurvature_eq_of_ricciTensor_eq_smul cov
     (g.ricciTensor_eq_of_curvatureTensor_eq_smul_apply_sub h), mul_assoc]
+
+/-- A nondegenerate metric of constant curvature `κ` in dimension `d` solves the vacuum Einstein
+equations with cosmological constant `κ (d - 1) (d - 2) / 2`. -/
+theorem isVacuumEinstein_of_curvatureTensor_eq_smul_apply_sub {κ : ℝ}
+    (h : ∀ x (u v w : TangentSpace I x),
+      cov.curvatureTensor x u v w = κ • (g x v w • u - g x u w • v)) :
+    g.IsVacuumEinstein cov (κ * ((finrank ℝ E - 1) * (finrank ℝ E - 2)) / 2) := by
+  rw [isVacuumEinstein_def]
+  intro x
+  rw [einsteinTensor_def, g.ricciTensor_eq_of_curvatureTensor_eq_smul_apply_sub (h x),
+    g.scalarCurvature_eq_of_curvatureTensor_eq_smul_apply_sub (h x)]
+  module
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric
 
