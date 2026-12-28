@@ -328,13 +328,15 @@ private theorem pow_mul_mem_adjoin_of_forall_mul_mem {σ : 𝓞 K}
     rw [pow_succ, mul_assoc]
     exact ih _ h2
 
-/-- **Dedekind's criterion, the sufficient direction.** If for every `i` either `e i = 1` or
-`φ i` does not divide the reduction of `H`, then `p` does not divide the index `[𝓞 K : ℤ[θ]]`. -/
+/-- **Dedekind's criterion, the sufficient direction.** If for every `i` with `e i > 0` either
+`e i = 1` or `φ i` does not divide the reduction of `H`, then `p` does not divide the index
+`[𝓞 K : ℤ[θ]]`. Factors with exponent `0` are allowed, and no condition on `H` is asked of them. -/
 theorem not_dvd_index_of_forall_eq_one_or_not_dvd_map (hφ : ∀ i, Irreducible (φ i))
-    (hφm : ∀ i, (φ i).Monic) (hinj : Function.Injective φ) (he : ∀ i, 0 < e i)
+    (hφm : ∀ i, (φ i).Monic) (hinj : Function.Injective φ)
     (hΦ : ∀ i, (Φ i).map (Int.castRingHom (ZMod p)) = φ i)
     (hH : C (p : ℤ) * H = minpoly ℤ θ.val - ∏ i, Φ i ^ e i)
-    (hcrit : ∀ i, e i = 1 ∨ ¬ φ i ∣ H.map (Int.castRingHom (ZMod p))) : ¬ p ∣ θ.index := by
+    (hcrit : ∀ i, 0 < e i → e i = 1 ∨ ¬ φ i ∣ H.map (Int.castRingHom (ZMod p))) :
+    ¬ p ∣ θ.index := by
   classical
   have hprod := θ.natCast_mul_aeval_eq_neg_prod hH
   intro hdvd
@@ -348,9 +350,11 @@ theorem not_dvd_index_of_forall_eq_one_or_not_dvd_map (hφ : ∀ i, Irreducible 
     rw [← neg_mem_iff, ← hprod]
     exact P.mul_mem_right _ hp
   obtain ⟨i, -, hi⟩ := Ideal.IsPrime.prod_mem_iff.mp hprodmem
+  have hei : 0 < e i := Nat.pos_of_ne_zero fun h ↦
+    hPmax.ne_top (P.eq_top_iff_one.mpr (by simpa [h] using hi))
   have hi : aeval θ.val (Φ i) ∈ P := Ideal.IsPrime.mem_of_pow_mem inferInstance _ hi
   obtain ⟨σ, _, hσP, hσ⟩ :=
-    θ.exists_notMem_mul_mem_adjoin hφ hφm hinj hΦ hH hp (he i) hi (hcrit i)
+    θ.exists_notMem_mul_mem_adjoin hφ hφm hinj hΦ hH hp hei hi (hcrit i hei)
   have hiter := pow_mul_mem_adjoin_of_forall_mul_mem θ hσ
   obtain ⟨k, N, hN, hkN⟩ :=
     Nat.exists_eq_pow_mul_and_not_dvd θ.index_pos.ne' p (Fact.out : p.Prime).ne_one
@@ -445,7 +449,8 @@ theorem not_dvd_index_iff (hφ : ∀ i, Irreducible (φ i)) (hφm : ∀ i, (φ i
     (hΦ : ∀ i, (Φ i).map (Int.castRingHom (ZMod p)) = φ i)
     (hH : C (p : ℤ) * H = minpoly ℤ θ.val - ∏ i, Φ i ^ e i) :
     ¬ p ∣ θ.index ↔ ∀ i, e i = 1 ∨ ¬ φ i ∣ H.map (Int.castRingHom (ZMod p)) := by
-  refine ⟨fun h i => ?_, θ.not_dvd_index_of_forall_eq_one_or_not_dvd_map hφ hφm hinj he hΦ hH⟩
+  refine ⟨fun h i => ?_, fun h =>
+    θ.not_dvd_index_of_forall_eq_one_or_not_dvd_map hφ hφm hinj hΦ hH fun i _ => h i⟩
   by_contra hcon
   rw [not_or, not_not] at hcon
   exact h (θ.dvd_index_of_ne_one_of_dvd_map i (hφ i) hΦ hH hcon.1 (he i) hcon.2)

@@ -26,6 +26,8 @@ measurability of the maps `X i` is assumed: all sets are measured by the outer m
 ## Main results
 
 * `TauCeti.TendstoInProbability.of_dist_le`: domination by a family that converges in probability.
+* `TauCeti.tendstoInProbability_of_ae_dist_le`: almost sure bounds on the distances by constants
+  that tend to `0`.
 * `TauCeti.TendstoInProbability.continuousAt_comp`: continuous mapping at a constant.
 * `TauCeti.TendstoInProbability.prodMk`, `TauCeti.TendstoInProbability.add`,
   `TauCeti.TendstoInProbability.const_smul`: pairs, sums and constant multiples.
@@ -84,6 +86,15 @@ theorem TendstoInProbability.of_dist_le {E F : Type*} [Dist E] [Dist F] {X : ∀
     tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
       (tendstoInProbability_iff_dist.1 hY ε hε) (.of_forall fun _ ↦ bot_le)
       (h.mono fun _ hi ↦ measure_mono_ae (hi.mono fun _ hω hε ↦ hε.trans hω))
+
+/-- **Deterministic bounds.** If, eventually along `l`, almost surely `X i` is at distance at most
+`r i` from `c`, where the constants `r i` tend to `0`, then `X i → c` in probability. -/
+theorem tendstoInProbability_of_ae_dist_le {E : Type*} [Dist E] {X : ∀ i, Ω i → E}
+    {c : E} {r : ι → ℝ} (hr : Tendsto r l (𝓝 0))
+    (h : ∀ᶠ i in l, ∀ᵐ ω ∂μ i, dist (X i ω) c ≤ r i) : TendstoInProbability μ X l c := by
+  refine tendstoInProbability_iff_dist.2 fun ε hε ↦ tendsto_const_nhds.congr' ?_
+  filter_upwards [hr.eventually_lt_const hε, h] with i hi hX
+  exact (measure_eq_zero_iff_ae_notMem.2 (hX.mono fun ω hω ↦ (hω.trans_lt hi).not_ge)).symm
 
 section TendstoInProbability
 

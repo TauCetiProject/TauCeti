@@ -9,7 +9,7 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.FilteredTwoColimit
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 import Mathlib.Algebra.Group.MinimalAxioms
 import Mathlib.Algebra.Module.MinimalAxioms
-import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.PushHomAdd
+import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.PushHom.Add
 
 /-!
 # Additive and linear structures on filtered 2-colimits
