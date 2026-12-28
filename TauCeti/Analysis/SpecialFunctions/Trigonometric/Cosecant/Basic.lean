@@ -18,6 +18,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Convex.HermiteHadamard
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 
@@ -91,39 +92,6 @@ private theorem intervalIntegrable_inv_sin_of_mem_Ioo {a b : ℝ}
     (ha : a ∈ Ioo 0 π) (hb : b ∈ Ioo 0 π) :
     IntervalIntegrable (fun x ↦ (sin x)⁻¹) volume a b :=
   (continuousOn_inv_sin_Ioo.mono (ordConnected_Ioo.uIcc_subset ha hb)).intervalIntegrable
-
-/-- The bound `x² cos x ≤ sin² x` for `|x| ≤ 3π/2`. It says that `1 / sin x - 1 / x` has nonnegative
-derivative between `0` and `π`; see `Real.monotoneOn_inv_sin_sub_inv`. -/
-theorem sq_mul_cos_le_sin_sq {x : ℝ} (hx : |x| ≤ 3 * π / 2) : x ^ 2 * cos x ≤ sin x ^ 2 := by
-  wlog hx₀ : 0 ≤ x generalizing x
-  · simpa using this (x := -x) (by rwa [abs_neg]) (by linarith)
-  rw [abs_of_nonneg hx₀] at hx
-  rcases le_or_gt (π / 2) x with h | h
-  · exact (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg x)
-      (cos_nonpos_of_pi_div_two_le_of_le h (by linarith))).trans (sq_nonneg _)
-  -- With `s = x / 2`, combine `s cos s ≤ sin s` with `cos 2s = cos² s - sin² s ≤ cos⁴ s`.
-  have hcos : 0 < cos (x / 2) := cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩
-  have hcosx : 0 ≤ cos x := cos_nonneg_of_mem_Icc ⟨by linarith, h.le⟩
-  have htan : x / 2 * cos (x / 2) ≤ sin (x / 2) := by
-    rw [← le_div_iff₀ hcos, ← tan_eq_sin_div_cos]
-    exact le_tan (by linarith) (by linarith)
-  have hsq : (x / 2) ^ 2 * cos (x / 2) ^ 2 ≤ sin (x / 2) ^ 2 := by
-    rw [← mul_pow]
-    gcongr
-  have hc : cos x = cos (x / 2) ^ 2 - sin (x / 2) ^ 2 := by
-    rw [← cos_two_mul', mul_div_cancel₀ x two_ne_zero]
-  have hs : sin x = 2 * sin (x / 2) * cos (x / 2) := by
-    rw [← sin_two_mul, mul_div_cancel₀ x two_ne_zero]
-  have h₁ := sin_sq_add_cos_sq (x / 2)
-  refine le_of_mul_le_mul_right ?_ (pow_pos hcos 2)
-  calc x ^ 2 * cos x * cos (x / 2) ^ 2
-      = 4 * ((x / 2) ^ 2 * cos (x / 2) ^ 2) * cos x := by ring
-    _ ≤ 4 * sin (x / 2) ^ 2 * cos x := by gcongr
-    _ ≤ 4 * sin (x / 2) ^ 2 * (cos (x / 2) ^ 2 * cos (x / 2) ^ 2) := by
-        gcongr
-        rw [hc]
-        nlinarith [sq_nonneg (sin (x / 2) ^ 2)]
-    _ = sin x ^ 2 * cos (x / 2) ^ 2 := by rw [hs]; ring
 
 /-- The difference `1 / sin x - 1 / x` is nondecreasing on `[0, π)`. At `x = 0`, where both terms
 have a pole, it takes its limit `0`, by the convention `0⁻¹ = 0`. -/
