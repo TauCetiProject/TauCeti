@@ -100,6 +100,18 @@ noncomputable def externalProductFst : (externalProduct h ha U V).cover.obj.left
 noncomputable def externalProductSnd : (externalProduct h ha U V).cover.obj.left ⟶ V.obj.left :=
   (prod.snd : externalProduct h ha U V ⟶ _).hom.hom.left ≫ pullbackFst snd V
 
+/-- The projection of the external product to `U` is the projection to the base change of `U`,
+followed by the projection of that base change to `U`. -/
+theorem externalProductFst_def : externalProductFst h ha U V =
+    (prod.fst : externalProduct h ha U V ⟶ _).hom.hom.left ≫ pullbackFst fst U :=
+  (rfl)
+
+/-- The projection of the external product to `V` is the projection to the base change of `V`,
+followed by the projection of that base change to `V`. -/
+theorem externalProductSnd_def : externalProductSnd h ha U V =
+    (prod.snd : externalProduct h ha U V ⟶ _).hom.hom.left ≫ pullbackFst snd V :=
+  (rfl)
+
 /-- The scheme underlying the external product of `U` and `V` is `U ×_k V`. -/
 theorem isPullback_externalProduct :
     IsPullback (externalProductFst h ha U V) (externalProductSnd h ha U V) (U.obj.hom ≫ f)
@@ -270,6 +282,35 @@ theorem equivariantEquivContAction_functor_comp_forget :
       Equivariant.forget _ ⋙ fiber z :=
   (rfl)
 
+/-- Under Drinfeld's lemma, the set underlying the image of an equivariant cover `T` is the
+geometric fibre of `T`. -/
+@[simp]
+theorem equivariantEquivContAction_functor_obj_obj_V
+    (T : Equivariant (Scheme.partialFrobenius h ha)) :
+    ((equivariantEquivContAction h ha z).functor.obj T).obj.V = (fiber z).obj T.cover :=
+  (rfl)
+
+/-- Under Drinfeld's lemma, an element `τ` of `π₁(X) × π₁(Y)` acts on the geometric fibre of an
+equivariant cover as the automorphism of the fibre functor corresponding to it under
+`autEquivariantFiberEquivProd`. -/
+@[simp]
+theorem equivariantEquivContAction_functor_obj_obj_ρ_apply
+    (T : Equivariant (Scheme.partialFrobenius h ha))
+    (τ : Aut (fiber (z ≫ fst)) × Aut (fiber (z ≫ snd)))
+    (t : (Equivariant.forget (Scheme.partialFrobenius h ha) ⋙ fiber z).obj T) :
+    (((equivariantEquivContAction h ha z).functor.obj T).obj.ρ τ).asHom t =
+      (autEquivariantFiberEquivProd h ha z).symm τ • t :=
+  have := fiberFunctor_equivariant_partialFrobenius h ha z
+  equivContActionProd_functor_obj_obj_ρ_apply _ _ _ _ T τ t
+
+/-- Under Drinfeld's lemma, a morphism of equivariant covers goes to the induced map of geometric
+fibres. -/
+@[simp]
+theorem equivariantEquivContAction_functor_map_hom_hom
+    {T T' : Equivariant (Scheme.partialFrobenius h ha)} (α : T ⟶ T') :
+    ((equivariantEquivContAction h ha z).functor.map α).hom.hom = (fiber z).map α.hom :=
+  (rfl)
+
 /-- Under Drinfeld's lemma, the base change of a finite étale `X`-scheme corresponds to its fibre,
 with `π₁(X) × π₁(Y)` acting through `π₁(X)`. -/
 noncomputable def pullbackEquivariantCompEquivContActionIso :
@@ -304,6 +345,24 @@ theorem pullbackEquivariantSndCompEquivContActionIso_hom_app_hom_hom (V : Finite
       (pullbackEquivariantSndCompFiberIso h ha z).hom.app V :=
   have := fiberFunctor_equivariant_partialFrobenius h ha z
   compEquivContActionProdSndIso_hom_app_hom_hom _ _ _ _ V
+
+/-- The components of the inverse of `pullbackEquivariantCompEquivContActionIso` are those of the
+inverse of `pullbackEquivariantCompFiberIso`. -/
+@[simp]
+theorem pullbackEquivariantCompEquivContActionIso_inv_app_hom_hom (U : FiniteEtaleScheme X) :
+    ((pullbackEquivariantCompEquivContActionIso h ha z).inv.app U).hom.hom =
+      (pullbackEquivariantCompFiberIso fst (Scheme.partialFrobenius_fst h ha) z).inv.app U :=
+  have := fiberFunctor_equivariant_partialFrobenius h ha z
+  compEquivContActionProdFstIso_inv_app_hom_hom _ _ _ _ U
+
+/-- The components of the inverse of `pullbackEquivariantSndCompEquivContActionIso` are those of the
+inverse of `pullbackEquivariantSndCompFiberIso`. -/
+@[simp]
+theorem pullbackEquivariantSndCompEquivContActionIso_inv_app_hom_hom (V : FiniteEtaleScheme Y) :
+    ((pullbackEquivariantSndCompEquivContActionIso h ha z).inv.app V).hom.hom =
+      (pullbackEquivariantSndCompFiberIso h ha z).inv.app V :=
+  have := fiberFunctor_equivariant_partialFrobenius h ha z
+  compEquivContActionProdSndIso_inv_app_hom_hom _ _ _ _ V
 
 end FundamentalGroup
 

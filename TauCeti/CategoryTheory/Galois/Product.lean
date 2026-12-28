@@ -204,11 +204,20 @@ theorem mapAutProd_surjective_iff [FiberFunctor (P₁ ⋙ F)] [FiberFunctor (P�
 
 section Equiv
 
-variable {P₁ P₂ F} {F₁ : D₁ ⥤ FintypeCat.{w}} {F₂ : D₂ ⥤ FintypeCat.{w}}
-  [FiberFunctor F₁] [FiberFunctor F₂]
+variable {P₁ P₂ F}
   (hs : ∀ (A : D₁) (B : D₂) [IsConnected A] [IsConnected B], IsConnected (P₁.obj A ⨯ P₂.obj B))
   (hi : ∀ (A : C) [IsConnected A], ∃ (Y₁ : D₁) (Y₂ : D₂) (Z : C)
     (i : Z ⟶ P₁.obj Y₁ ⨯ P₂.obj Y₂) (p : Z ⟶ A), Mono i ∧ Epi p)
+
+include hs hi in
+/-- The two criteria together make `mapAutProd P₁ P₂ F` bijective. -/
+-- A separate statement, since `coe_ofBijectiveOfCompact` does not rewrite in `autProdEquiv_apply`
+-- if the pair of the two proofs is written in the definition of `autProdEquiv`.
+private theorem mapAutProd_bijective [FiberFunctor (P₁ ⋙ F)] [FiberFunctor (P₂ ⋙ F)] :
+    Function.Bijective (mapAutProd P₁ P₂ F) :=
+  ⟨mapAutProd_injective_of_forall_exists P₁ P₂ F hi, (mapAutProd_surjective_iff P₁ P₂ F).mpr hs⟩
+
+variable {F₁ : D₁ ⥤ FintypeCat.{w}} {F₂ : D₂ ⥤ FintypeCat.{w}} [FiberFunctor F₁] [FiberFunctor F₂]
   (e₁ : P₁ ⋙ F ≅ F₁) (e₂ : P₂ ⋙ F ≅ F₂)
 
 /-- **A fundamental group that is a product.** Suppose that `P₁.obj A ⨯ P₂.obj B` is connected for
@@ -218,12 +227,8 @@ gives an isomorphism of topological groups from `Aut F` to `Aut F₁ × Aut F₂
 noncomputable def autProdEquiv : Aut F ≃ₜ* Aut F₁ × Aut F₂ :=
   have : FiberFunctor (P₁ ⋙ F) := .of_iso e₁.symm
   have : FiberFunctor (P₂ ⋙ F) := .of_iso e₂.symm
-  let e := MulEquiv.ofBijective (mapAutProd P₁ P₂ F)
-    ⟨mapAutProd_injective_of_forall_exists P₁ P₂ F hi, (mapAutProd_surjective_iff P₁ P₂ F).mpr hs⟩
-  { e with
-    continuous_toFun := (mapAutProd P₁ P₂ F).continuous_toFun
-    continuous_invFun := Continuous.continuous_symm_of_equiv_compact_to_t2 (f := e.toEquiv)
-      (mapAutProd P₁ P₂ F).continuous_toFun : Aut F ≃ₜ* _ }.trans
+  (ContinuousMulEquiv.ofBijectiveOfCompact (mapAutProd P₁ P₂ F)
+    (mapAutProd P₁ P₂ F).continuous_toFun (mapAutProd_bijective hs hi)).trans
     (e₁.continuousConjAut.prodCongr e₂.continuousConjAut)
 
 /-- `autProdEquiv` is `mapAutProd` followed by conjugation along the isomorphisms of fibre
@@ -233,9 +238,8 @@ theorem autProdEquiv_apply (σ : Aut F) :
       (e₁.conjAut (((Functor.whiskeringLeft _ _ _).obj P₁).mapAut F σ),
         e₂.conjAut (((Functor.whiskeringLeft _ _ _).obj P₂).mapAut F σ)) := by
   rw [autProdEquiv, ContinuousMulEquiv.trans_apply, ContinuousMulEquiv.prodCongr_apply,
-    Iso.continuousConjAut_apply, Iso.continuousConjAut_apply]
-  -- the first isomorphism is `mapAutProd` by definition
-  rfl
+    ContinuousMulEquiv.coe_ofBijectiveOfCompact, Iso.continuousConjAut_apply,
+    Iso.continuousConjAut_apply, mapAutProd_apply_fst, mapAutProd_apply_snd]
 
 /-- The first component of `autProdEquiv` acts on the fibres of `F₁` as `Aut F` does. -/
 theorem autProdEquiv_apply_fst_smul (σ : Aut F) {Y : D₁} (y : F.obj (P₁.obj Y)) :
@@ -267,6 +271,26 @@ theorem equivContActionProd_functor_comp_forget :
     (equivContActionProd hs hi e₁ e₂).functor ⋙ ObjectProperty.ι _ ⋙ Action.forget _ _ = F :=
   (rfl)
 
+/-- The set underlying the image of `X` under `equivContActionProd` is the fibre of `X`. -/
+@[simp]
+theorem equivContActionProd_functor_obj_obj_V (X : C) :
+    ((equivContActionProd hs hi e₁ e₂).functor.obj X).obj.V = F.obj X :=
+  (rfl)
+
+/-- Under `equivContActionProd`, an element `τ` of `Aut F₁ × Aut F₂` acts on the fibre of `X` as the
+automorphism of `F` corresponding to it under `autProdEquiv`. -/
+@[simp]
+theorem equivContActionProd_functor_obj_obj_ρ_apply (X : C) (τ : Aut F₁ × Aut F₂) (x : F.obj X) :
+    (((equivContActionProd hs hi e₁ e₂).functor.obj X).obj.ρ τ).asHom x =
+      (autProdEquiv hs hi e₁ e₂).symm τ • x :=
+  (rfl)
+
+/-- On a morphism of `C`, the functor of `equivContActionProd` is the induced map of fibres. -/
+@[simp]
+theorem equivContActionProd_functor_map_hom_hom {X Y : C} (α : X ⟶ Y) :
+    ((equivContActionProd hs hi e₁ e₂).functor.map α).hom.hom = F.map α :=
+  (rfl)
+
 /-- Under `equivContActionProd`, the functor `P₁` corresponds to letting `Aut F₁ × Aut F₂` act
 through its first factor. -/
 noncomputable def compEquivContActionProdFstIso :
@@ -274,12 +298,15 @@ noncomputable def compEquivContActionProdFstIso :
       functorToContAction F₁ ⋙ ContAction.res _ (.fst _ _) :=
   NatIso.ofComponents
     (fun Y ↦ ObjectProperty.isoMk _ (Action.mkIso (e₁.app Y) fun τ ↦ by
+      have h (y : F.obj (P₁.obj Y)) : e₁.hom.app Y
+          ((((equivContActionProd hs hi e₁ e₂).functor.obj (P₁.obj Y)).obj.ρ τ).asHom y) =
+            τ.1 • e₁.hom.app Y y := by
+        rw [equivContActionProd_functor_obj_obj_ρ_apply, ← autProdEquiv_apply_fst_smul hs hi e₁ e₂,
+          ContinuousMulEquiv.apply_symm_apply]
       ext y
-      -- `τ` acts on `F.obj (P₁.obj Y)` through the inverse of `autProdEquiv`, by definition
-      refine (autProdEquiv_apply_fst_smul hs hi e₁ e₂
-        ((autProdEquiv hs hi e₁ e₂).symm τ) y).symm.trans ?_
-      rw [ContinuousMulEquiv.apply_symm_apply]
-      rfl))
+      -- On the right `τ` acts through `functorToContAction F₁`, that is by `τ.1 • ·`; see
+      -- `Action.FintypeCat.ofMulAction_apply`.
+      exact h y))
     fun α ↦ by
       ext : 2
       exact e₁.hom.naturality α
@@ -291,12 +318,15 @@ noncomputable def compEquivContActionProdSndIso :
       functorToContAction F₂ ⋙ ContAction.res _ (.snd _ _) :=
   NatIso.ofComponents
     (fun Y ↦ ObjectProperty.isoMk _ (Action.mkIso (e₂.app Y) fun τ ↦ by
+      have h (y : F.obj (P₂.obj Y)) : e₂.hom.app Y
+          ((((equivContActionProd hs hi e₁ e₂).functor.obj (P₂.obj Y)).obj.ρ τ).asHom y) =
+            τ.2 • e₂.hom.app Y y := by
+        rw [equivContActionProd_functor_obj_obj_ρ_apply, ← autProdEquiv_apply_snd_smul hs hi e₁ e₂,
+          ContinuousMulEquiv.apply_symm_apply]
       ext y
-      -- `τ` acts on `F.obj (P₂.obj Y)` through the inverse of `autProdEquiv`, by definition
-      refine (autProdEquiv_apply_snd_smul hs hi e₁ e₂
-        ((autProdEquiv hs hi e₁ e₂).symm τ) y).symm.trans ?_
-      rw [ContinuousMulEquiv.apply_symm_apply]
-      rfl))
+      -- On the right `τ` acts through `functorToContAction F₂`, that is by `τ.2 • ·`; see
+      -- `Action.FintypeCat.ofMulAction_apply`.
+      exact h y))
     fun α ↦ by
       ext : 2
       exact e₂.hom.naturality α
@@ -311,6 +341,20 @@ theorem compEquivContActionProdFstIso_hom_app_hom_hom (Y : D₁) :
 @[simp]
 theorem compEquivContActionProdSndIso_hom_app_hom_hom (Y : D₂) :
     ((compEquivContActionProdSndIso hs hi e₁ e₂).hom.app Y).hom.hom = e₂.hom.app Y :=
+  (rfl)
+
+/-- The components of the inverse of `compEquivContActionProdFstIso` are those of the inverse of
+`e₁`. -/
+@[simp]
+theorem compEquivContActionProdFstIso_inv_app_hom_hom (Y : D₁) :
+    ((compEquivContActionProdFstIso hs hi e₁ e₂).inv.app Y).hom.hom = e₁.inv.app Y :=
+  (rfl)
+
+/-- The components of the inverse of `compEquivContActionProdSndIso` are those of the inverse of
+`e₂`. -/
+@[simp]
+theorem compEquivContActionProdSndIso_inv_app_hom_hom (Y : D₂) :
+    ((compEquivContActionProdSndIso hs hi e₁ e₂).inv.app Y).hom.hom = e₂.inv.app Y :=
   (rfl)
 
 end Equiv
