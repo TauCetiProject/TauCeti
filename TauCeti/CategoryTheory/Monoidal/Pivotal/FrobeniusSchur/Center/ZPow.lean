@@ -44,6 +44,9 @@ The laws for `m ≥ 0` extend to all integers: `E^{(m,k+l)} = E^{(m,k)} E^{(m,l)
   the twist and its powers, and the period;
 * `CategoryTheory.Center.frobeniusSchurZEnd` and `CategoryTheory.Center.frobeniusSchurZIndicator`:
   the linear operator and its trace, the generalized indicator `ν_{m,l}^X(V)`;
+* `CategoryTheory.Center.frobeniusSchurZEnd_pow` and
+  `CategoryTheory.Center.frobeniusSchurZEnd_pow_natAbs_mul_eq_one_of_pow_eq_one`: the powers
+  `(E^{(m,l)})^j = E^{(m,j l)}`, and `(E^{(m,l)})^(|m| N) = 1` if `θ_X^N = id`;
 * `CategoryTheory.Center.frobeniusSchurZIndicator_rightDual`: `ν_{m,l}^X(Vᘁ) = ν_{-m,-l}^X(V)`.
 
 ## References
@@ -449,16 +452,10 @@ theorem frobeniusSchurZEnd_pow (m l : ℤ) (j : ℕ) :
     have h : 0 ≤ (j * l) * l := by
       rw [mul_assoc]
       exact mul_nonneg j.cast_nonneg (mul_self_nonneg l)
+    rw [pow_succ, ih, Nat.cast_succ, add_one_mul]
     refine LinearMap.ext fun f ↦ ?_
-    rw [pow_succ, ih, Nat.cast_succ, add_one_mul, mul_apply_eq_comp, frobeniusSchurZEnd_apply,
-      frobeniusSchurZEnd_apply, frobeniusSchurZEnd_apply,
+    simp only [mul_apply_eq_comp, frobeniusSchurZEnd_apply,
       frobeniusSchurZRotate_index_add_of_mul_nonneg X V m h]
-
-/-- `E^{(m,l)}` is the `l`-th power of `E^{(m,1)}`, for a natural number `l`. This includes the
-case `m = 0`. -/
-theorem frobeniusSchurZEnd_index_natCast (m : ℤ) (l : ℕ) :
-    frobeniusSchurZEnd X V k m l = frobeniusSchurZEnd X V k m 1 ^ l := by
-  rw [frobeniusSchurZEnd_pow, mul_one]
 
 /-- If `θ_X^N = id`, then `(E^{(m,l)})^(|m| N) = 1` for all integers `m` and `l`. -/
 theorem frobeniusSchurZEnd_pow_natAbs_mul_eq_one_of_pow_eq_one (m l : ℤ) {N : ℕ}
@@ -476,25 +473,12 @@ theorem frobeniusSchurZEnd_pow_natAbs_mul_eq_one_of_pow_eq_one (m l : ℤ) {N : 
         (-(m * (N * l.natAbs : ℕ))) f).symm
   have hind : ((m.natAbs * N : ℕ) : ℤ) * l = m * (N * l.natAbs : ℕ) ∨
       ((m.natAbs * N : ℕ) : ℤ) * l = -(m * (N * l.natAbs : ℕ)) := by
-    have h' : ((m.natAbs * N : ℕ) : ℤ) * l = N * (m.natAbs * l) := by push_cast; ring
-    have h'' : m * (N * l.natAbs : ℕ) = N * (m * l.natAbs) := by push_cast; ring
-    rw [h', h'', ← mul_neg]
-    rcases Int.natAbs_eq m with hm | hm <;> rcases Int.natAbs_eq l with hl | hl
-    · left; rw [← hm, ← hl]
-    · right; rw [← hm, ← mul_neg, ← hl]
-    · right; rw [← hl, ← neg_mul, show (m.natAbs : ℤ) = -m by omega]
-    · left; rw [show (m.natAbs : ℤ) = -m by omega, neg_mul, ← mul_neg,
-        show (l.natAbs : ℤ) = -l by omega]
+    rw [← Int.natAbs_eq_natAbs_iff]
+    simp only [Int.natAbs_mul, Int.natAbs_natCast, mul_assoc]
   rw [frobeniusSchurZEnd_pow]
   rcases hind with hi | hi
   · rw [hi, hpos]
   · rw [hi, hneg]
-
-/-- If `θ_X^N = id`, then `(E^{(m,1)})^(|m| N) = 1`. -/
-theorem frobeniusSchurZEnd_one_pow_natAbs_mul_eq_one_of_pow_eq_one (m : ℤ) {N : ℕ}
-    (h : (Aut.of ((balancedOfBraidedPivotal (Center C)).twist.app X) : Aut X) ^ N = 1) :
-    frobeniusSchurZEnd X V k m 1 ^ (m.natAbs * N) = 1 :=
-  frobeniusSchurZEnd_pow_natAbs_mul_eq_one_of_pow_eq_one X V k m 1 h
 
 end Semiring
 

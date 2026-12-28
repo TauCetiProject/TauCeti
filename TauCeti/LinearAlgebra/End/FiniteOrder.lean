@@ -25,6 +25,7 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Trace.IsIntegral
 import TauCeti.LinearAlgebra.Trace.Basic
+import TauCeti.RingTheory.IntegralClosure.Quotient
 import TauCeti.RingTheory.RootsOfUnity.Complex
 
 /-!
@@ -38,7 +39,9 @@ finite and free; and if `n` is invertible in the coefficient field then `f` is s
 
 If `f ^ a = f ^ b` with `a ≠ b`, then `f` is integral over any ring `R` below `k`, and so is its
 trace. Finite order is the case `b = 0`: the trace of an endomorphism of finite order is an
-algebraic integer over **any** field.
+algebraic integer over **any** field. Over a commutative ring the trace of an endomorphism of finite
+order is still integral over `ℤ`; this reduces to the case of a field by passing to the quotients by
+the minimal primes.
 
 Over an algebraically closed field semisimplicity is diagonalizability, so the eigenspaces of such
 an `f` decompose the space. Every power of `f` acts on the `μ`-eigenspace as the scalar `μ ^ m`,
@@ -82,6 +85,8 @@ on endomorphisms.
   eigenvalues.
 * `Module.End.isIntegral_trace_of_pow_eq_one`: over any field, the trace of an endomorphism of
   finite order is integral over `ℤ`.
+* `Module.End.isIntegral_trace_of_isOfFinOrder`: over any commutative ring, the trace of an
+  endomorphism of finite order is integral over `ℤ`.
 * `Module.End.isIntegral_trace_of_pow_eq_pow`: an endomorphism with two equal distinct powers
   has trace integral over every ring below the field.
 * `Module.End.trace_pow_eq_sum_eigenvalue_pow`: over an algebraically closed field, the trace of
@@ -175,6 +180,35 @@ field: if `f ^ n = 1` with `n ≠ 0`, then the trace of `f` is integral over `�
 theorem isIntegral_trace_of_pow_eq_one {f : End k V} {n : ℕ} (hn : n ≠ 0) (hf : f ^ n = 1) :
     IsIntegral ℤ (LinearMap.trace k V f) :=
   isIntegral_trace_of_pow_eq_pow hn (by rwa [pow_zero])
+
+/-- The trace of an endomorphism of finite order of a module over a commutative ring `R` is integral
+over `ℤ`. If the module is not finite and free, the trace is `0` by the convention of
+`LinearMap.trace`. If `R` is a field see also `Module.End.isIntegral_trace_of_pow_eq_one`. -/
+theorem isIntegral_trace_of_isOfFinOrder {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    {f : Module.End R M} (hf : IsOfFinOrder f) : IsIntegral ℤ (LinearMap.trace R M f) := by
+  obtain ⟨n, hn, hfn⟩ := hf.exists_pow_eq_one
+  by_cases hV : ∃ s : Finset M, Nonempty (Module.Basis s R M)
+  swap
+  · rw [TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis hV, LinearMap.zero_apply]
+    exact isIntegral_zero
+  obtain ⟨t, ⟨b⟩⟩ := hV
+  have : Module.Free R M := .of_basis b
+  have : Module.Finite R M := .of_basis b
+  refine TauCeti.isIntegral_of_forall_isMinimalPrime fun P hP ↦ ?_
+  have : P.IsPrime := hP.isPrime
+  -- Extend scalars to a fraction field `K` of `R ⧸ P`. It is kept abstract, because the instances
+  -- of `FractionRing` give it a second structure of a `ℤ`-algebra.
+  obtain ⟨K, _, _, _⟩ : ∃ (K : Type _) (_ : Field K) (_ : Algebra (R ⧸ P) K),
+      IsFractionRing (R ⧸ P) K :=
+    ⟨FractionRing (R ⧸ P), inferInstance, inferInstance, inferInstance⟩
+  let : Algebra R K := Algebra.compHom K (Ideal.Quotient.mk P)
+  have hinj : Function.Injective (algebraMap (R ⧸ P) K) := IsFractionRing.injective _ K
+  have hfK : f.baseChange K ^ n = 1 := by
+    rw [← LinearMap.baseChange_pow, hfn, Module.End.one_eq_id, LinearMap.baseChange_id,
+      Module.End.one_eq_id]
+  have h := isIntegral_trace_of_pow_eq_one hn.ne' hfK
+  rw [LinearMap.trace_baseChange] at h
+  exact (isIntegral_algHom_iff (algebraMap (R ⧸ P) K).toIntAlgHom hinj).1 h
 
 omit [FiniteDimensional k V] in
 /-- An endomorphism `f` with `f ^ n = 1` for some `n` invertible in `k` is semisimple, because it
