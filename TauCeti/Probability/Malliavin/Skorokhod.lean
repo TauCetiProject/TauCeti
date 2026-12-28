@@ -374,7 +374,7 @@ theorem isSkorokhodIntegral_mul (hW : IsIsonormal W P) (e : HilbertBasis ℕ ℝ
     IsSkorokhodIntegral P W e (fun n ω ↦ F ω * ⟪e n, h⟫) (fun ω ↦ F ω * W h ω) := by
   have := hW.isProbabilityMeasure
   have hKσ : isonormalSigma (fun k : K ↦ W k) ≤ isonormalSigma W :=
-    (isonormalSigma_restrict W (K : Set H)).trans_le (blockSigma_le_isonormalSigma W K)
+    isonormalSigma_restrict_le W (K : Set H)
   have hFW : Measurable[isonormalSigma W] F := hF.mono hKσ le_rfl
   have hFh := hW.integrable_mul_of_mem_orthogonal K hF hFint hh
   refine ⟨fun n ↦ hFint.mul_const _, fun n ↦ hFW.mul_const _, hFh,

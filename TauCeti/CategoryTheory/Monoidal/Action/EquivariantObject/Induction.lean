@@ -88,11 +88,6 @@ section Induction
 
 variable [Group G] [MonoidalLeftAction (Discrete G) C] [HasCoproductsOfShape G C]
 
-/-- The action equivalence preserves the coproduct of all twists of `X`. -/
-local instance (c : Discrete G) (X : C) :
-    PreservesColimit (Discrete.functor (fun g : G ↦ Discrete.mk g ⊙ₗ X)) (actionLeft C c) := by
-  rw [← actionLeftEquivalence_functor C c.as]
-  infer_instance
 
 /-- The coproduct of all twists of `X` is isomorphic to its twist by `c`: the summand of `c'` goes
 to the summand of `c ⊗ c'`. -/

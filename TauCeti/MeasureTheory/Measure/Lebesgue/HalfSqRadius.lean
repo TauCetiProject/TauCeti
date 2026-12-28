@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosSinCombination
 
 /-!
 # Pushing Lebesgue measure forward by half the squared radius
@@ -78,8 +79,7 @@ theorem map_volume_half_sq_add_sq :
   have hpolar : ∀ p ∈ polarCoord.target, ENNReal.ofReal p.1 •
       ((fun x : ℝ × ℝ ↦ (x.1 ^ 2 + x.2 ^ 2) / 2) ⁻¹' A).indicator 1 (polarCoord.symm p) =
         ENNReal.ofReal p.1 * A.indicator 1 (p.1 ^ 2 / 2) := fun p _ ↦ by
-    have h : (p.1 * Real.cos p.2) ^ 2 + (p.1 * Real.sin p.2) ^ 2 = p.1 ^ 2 := by
-      linear_combination p.1 ^ 2 * Real.cos_sq_add_sin_sq p.2
+    have h := Real.mul_cos_sq_add_mul_sin_sq p.1 p.2
     rw [polarCoord_symm_apply, smul_eq_mul]
     congr 1
     by_cases hA' : p.1 ^ 2 / 2 ∈ A

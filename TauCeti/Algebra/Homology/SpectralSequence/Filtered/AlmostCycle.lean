@@ -82,6 +82,9 @@ In the namespace `CochainComplex.SubmoduleFiltration`:
 
 ## Main results
 
+* `subsingleton_page_of_F_le`: every page vanishes where the associated graded piece is zero.
+  In particular this holds if the current stage is zero (`subsingleton_page_of_F_eq_bot`) or
+  the next stage is the whole module (`subsingleton_page_of_F_succ_eq_top`).
 * `CochainComplex.SubmoduleFiltration.homologyMap_mapQuotient_toQuotientHomology`: the map
   `Hⁿ(F^a/F^b) → Hⁿ(G^a/G^b)` sends the class of an almost cycle to the class of its image.
 
@@ -241,6 +244,25 @@ theorem page_mk_eq_mk_iff {r s : ℤ} {n : ℕ} (x y : 𝓕.almostCycles r s n) 
       (x : K.X n) - y ∈ 𝓕.almostCycles (r - 1) (s + 1) n ⊔ 𝓕.almostBoundaries (r - 1) s n := by
   rw [Submodule.Quotient.eq, Submodule.mem_comap, Submodule.coe_subtype,
     AddSubgroupClass.coe_sub]
+
+/-- Every page vanishes where the associated graded piece is zero. -/
+theorem subsingleton_page_of_F_le {s : ℤ} {n : ℕ} (h : 𝓕.F s n ≤ 𝓕.F (s + 1) n) (r : ℤ) :
+    Subsingleton (𝓕.page r s n) :=
+  Submodule.Quotient.subsingleton_iff.2 <| top_unique fun x _ ↦
+    Submodule.mem_sup_left <| 𝓕.mem_almostCycles_iff.2
+      ⟨h (𝓕.mem_F_of_mem_almostCycles x.property), by
+        rw [show s + 1 + (r - 1) = s + r by omega]
+        exact 𝓕.d_mem_F_of_mem_almostCycles x.property⟩
+
+/-- Every page vanishes at `(s, n)` when `F^s Kⁿ = 0`. -/
+theorem subsingleton_page_of_F_eq_bot {s : ℤ} {n : ℕ} (h : 𝓕.F s n = ⊥) (r : ℤ) :
+    Subsingleton (𝓕.page r s n) :=
+  𝓕.subsingleton_page_of_F_le (by rw [h]; exact bot_le) r
+
+/-- Every page vanishes at `(s, n)` when `F^{s+1} Kⁿ = Kⁿ`. -/
+theorem subsingleton_page_of_F_succ_eq_top {s : ℤ} {n : ℕ} (h : 𝓕.F (s + 1) n = ⊤) (r : ℤ) :
+    Subsingleton (𝓕.page r s n) :=
+  𝓕.subsingleton_page_of_F_le (by rw [h]; exact le_top) r
 
 /-- The differential of `K` from the almost cycles of filtration `s` and depth `r` to those of
 filtration `s' = s + r`. -/
@@ -476,6 +498,19 @@ theorem homologyMap_quotientMap_toQuotientHomology {a b c d : ℤ} (hca : c ≤ 
   rw [toQuotientHomology_eq_quotientHomologyClass, toQuotientHomology_eq_quotientHomologyClass,
     homologyMap_quotientMap_quotientHomologyClass _ _ _ _ _ _ _ le_rfl]
   exact congrArg _ (Subtype.ext (Submodule.coe_inclusion le_rfl x))
+
+/-- The class in `Hⁿ(F^a/F^b)` of an almost cycle does not depend on the depth at which it is
+considered. -/
+theorem toQuotientHomology_inclusion {r' : ℤ} {n : ℕ}
+    (h : 𝓕.almostCycles r' s n ≤ 𝓕.almostCycles r s n) (a b : ℤ) (ha : a ≤ s) (hb : b ≤ s + r)
+    (hb' : b ≤ s + r') (x : 𝓕.almostCycles r' s n) :
+    𝓕.toQuotientHomology a b ha hb n (Submodule.inclusion h x) =
+      𝓕.toQuotientHomology a b ha hb' n x := by
+  rw [toQuotientHomology_eq_quotientHomologyClass, toQuotientHomology_eq_quotientHomologyClass,
+    quotientHomologyClass_apply, quotientHomologyClass_apply]
+  congr 2
+  rw [toQuotientX_apply, toQuotientX_apply]
+  exact congrArg _ (Subtype.ext (Submodule.coe_inclusion h x))
 
 /-- **The connecting map on almost cycles.** For `a ≤ b ≤ c`, the connecting map
 `Hⁿ(F^a/F^b) → Hⁿ⁺¹(F^b/F^c)` of the short exact sequence `F^b/F^c ⟶ F^a/F^c ⟶ F^a/F^b` sends the

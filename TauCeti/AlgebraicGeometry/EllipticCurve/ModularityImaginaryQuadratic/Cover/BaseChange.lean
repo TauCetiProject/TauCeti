@@ -35,8 +35,8 @@ genus over `K` as over `F`.
 * `WeierstrassCurve.Affine.constantExtension_coverReflection`: if `m` is invertible in `F`, the
   reflection is compatible with algebraic extensions of the base field.
 * `WeierstrassCurve.Affine.genus_fixedField_zpowers_coverReflection_baseChange`: if `m` is
-  invertible in `F`, the genus of the field of invariants of the reflection is unchanged by separable
-  extensions of the base field.
+  invertible in `F`, the genus of the field of invariants of the reflection is unchanged by
+  separable extensions of the base field.
 
 ## References
 
