@@ -39,6 +39,12 @@ noncomputable def MultiIndex.monomial (j : MultiIndex m d) (t : EuclideanSpace �
 theorem MultiIndex.monomial_apply (j : MultiIndex m d) (t : EuclideanSpace ℝ (Fin m)) :
     j.monomial t = ∏ k, t k ^ (j.val k : ℕ) := (rfl)
 
+/-- The monomial of the zero multi-index is the constant `1`. -/
+@[simp]
+theorem MultiIndex.monomial_zero : (0 : MultiIndex m d).monomial = 1 := by
+  ext t
+  simp [monomial_apply]
+
 /-- Monomials are smooth. -/
 @[fun_prop]
 theorem MultiIndex.contDiff_monomial (j : MultiIndex m d) {n : WithTop ℕ∞} :

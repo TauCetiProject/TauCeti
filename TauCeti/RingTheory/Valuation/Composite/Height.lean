@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Valuation.Abhyankar
 public import TauCeti.RingTheory.Valuation.Composite.Basic
+import Mathlib.RingTheory.KrullDimension.Field
 import TauCeti.RingTheory.Valuation.Height
 
 /-!
@@ -18,7 +19,7 @@ that subfield in the residue field.
 
 ## Main result
 
-* `ValuationSubring.length_le_toENat_trdeg_of_mapResidue_eq_top` gives this bound
+* `ValuationSubring.length_le_toENat_trdeg_of_comap_mapResidue_eq_top` gives this bound
   when the residue valuation of the smallest subring in the chain is trivial on
   the base field.
 
@@ -42,25 +43,20 @@ namespace ValuationSubring
 to its residue field. If the residue valuation of the smallest member of a strict
 chain of refinements of `A` is trivial on `k`, the chain has length at most
 the transcendence degree of the residue field over `k`. -/
-theorem length_le_toENat_trdeg_of_mapResidue_eq_top
+theorem length_le_toENat_trdeg_of_comap_mapResidue_eq_top
     {K k : Type*} [Field K] [Field k] {A : ValuationSubring K}
     [Algebra k (ResidueField A)] (p : LTSeries (Set.Iic A))
     (h : (A.mapResidue p.head.property).comap (algebraMap k (ResidueField A)) = ⊤) :
     (p.length : ℕ∞) ≤ (Algebra.trdeg k (ResidueField A)).toENat := by
   let e := (comapResidueOrderIso A).symm
-  let q := LTSeries.mk p.length
-    (fun i ↦ (⟨e (p i), e.monotone (p.head_le i)⟩ : Set.Ici (e p.head)))
-    (fun _ _ hij ↦ e.strictMono (p.strictMono hij))
-  have hlen := q.length_le_krullDim
-  have hq : q.length = p.length := (rfl)
-  rw [hq] at hlen
-  rw [← ringKrullDim_eq_krullDim_overring, comapResidueOrderIso_symm_apply] at hlen
+  have hlen : (p.length : ℕ∞) ≤ coheight (e p.head) :=
+    length_le_coheight_head.trans_eq (coheight_orderIso e p.head).symm
+  have hdim : (p.length : WithBot ℕ∞) ≤ (coheight (e p.head) : WithBot ℕ∞) := by
+    exact_mod_cast hlen
+  rw [coheight_eq_krullDim_Ici, ← ringKrullDim_eq_krullDim_overring,
+    comapResidueOrderIso_symm_apply] at hdim
   have hd := (A.mapResidue p.head.property).ringKrullDim_le_ringKrullDim_comap_add (K := k)
-  have : Subsingleton (Set.Ici (⊤ : ValuationSubring k)) :=
-    ⟨fun x y ↦ Subtype.ext ((top_le_iff.mp x.property).trans (top_le_iff.mp y.property).symm)⟩
-  rw [h, ringKrullDim_eq_krullDim_overring (⊤ : ValuationSubring k),
-    krullDim_eq_zero, zero_add] at hd
-  exact_mod_cast hlen.trans hd
+  rw [h, ringKrullDim_eq_zero_of_field (⊤ : ValuationSubring k), zero_add] at hd
+  exact_mod_cast hdim.trans hd
 
 end ValuationSubring
-
