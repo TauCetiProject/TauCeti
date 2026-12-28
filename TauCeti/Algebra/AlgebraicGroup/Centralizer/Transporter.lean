@@ -8,9 +8,11 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.LeftTranslation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
 public import Mathlib.FieldTheory.Galois.Basic
-import Mathlib.FieldTheory.Galois.Infinite
+import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.RingTheory.Etale.Descent
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Translation
+import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
+import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.RingTheory.Smooth.SeparablePoint
 
 /-!
@@ -255,16 +257,13 @@ theorem isConj_of_forall_exists_eq_inv_mul_mapValue {L : Type*} [Field L] [Algeb
   have hκ : Function.Injective κ := HopfIdeal.mapDomain_mkPointCentralizer_injective {g} L
   have hκγ (γ : Gal(L/K)) (t) :
       κ (AlgHom.mapValue (γ : L →ₐ[K] L) t) = AlgHom.mapValue (γ : L →ₐ[K] L) (κ t) :=
-    DFunLike.congr_fun (BialgHom.mapValue_mapDomain _ (γ : L →ₐ[K] L)) t
+    BialgHom.mapDomain_mapValue_apply _ _ t
+  have hκg := HopfIdeal.range_mapDomain_mkPointCentralizer_singleton g L
   -- The cocycle `γ ↦ x⁻¹ * γ x` has values in the centralizer of `g`.
   have hc (γ : Gal(L/K)) : ∃ t, κ t = x⁻¹ * AlgHom.mapValue (γ : L →ₐ[K] L) x := by
-    have h : x⁻¹ * AlgHom.mapValue (γ : L →ₐ[K] L) x ∈
-        Subgroup.centralizer {AlgHom.mapValue (H := H) (Algebra.ofId K L) g} := by
-      have hγ := congrArg (AlgHom.mapValue (γ : L →ₐ[K] L)) hx
-      rw [map_mul, map_mul, map_inv, hfix, hfix, ← hx, mul_inv_eq_iff_eq_mul] at hγ
-      rw [Subgroup.mem_centralizer_singleton_iff, commute_iff_eq, mul_assoc, hγ]
-      group
-    rwa [← Set.image_singleton, ← HopfIdeal.range_mapDomain_mkPointCentralizer] at h
+    have hγ := congrArg (AlgHom.mapValue (γ : L →ₐ[K] L)) hx
+    rw [map_mul, map_mul, map_inv, hfix, hfix] at hγ
+    rw [← MonoidHom.mem_range, hκg, Subgroup.mul_mem_centralizer_singleton_iff, inv_inv, hx, hγ]
   choose c hc using hc
   obtain ⟨b, hb⟩ := hH c fun γ δ ↦ hκ <| by
     rw [map_mul, hκγ, hc, hc, hc, map_mul, map_inv, mul_assoc, mul_inv_cancel_left,
@@ -272,19 +271,18 @@ theorem isConj_of_forall_exists_eq_inv_mul_mapValue {L : Type*} [Field L] [Algeb
     -- The product of `Gal(L/K)` is composition by definition.
     rfl
   -- Hence `x * b⁻¹` is fixed by the Galois group, and it still conjugates `g` to `g'`.
-  obtain ⟨y, hy⟩ :
-      x * (κ b)⁻¹ ∈ MonoidHom.mrange (AlgHom.mapValue (H := H) (Algebra.ofId K L)) := by
-    refine (AlgHom.mem_mrange_mapValue_iff (Algebra.ofId K L).injective).2 fun a ↦ ?_
-    refine (InfiniteGalois.mem_range_algebraMap_iff_fixed _).2 fun γ ↦ ?_
-    have h : AlgHom.mapValue (γ : L →ₐ[K] L) (x * (κ b)⁻¹) = x * (κ b)⁻¹ := by
-      have := (hc γ).symm.trans (congrArg κ (hb γ))
-      rw [map_mul, map_inv, hκγ] at this
-      rw [map_mul, map_inv, mul_inv_eq_iff_eq_mul, mul_assoc, ← this, mul_inv_cancel_left]
-    simpa [AlgHom.mapValue_apply] using DFunLike.congr_fun (congrArg ofConv h) a
+  obtain ⟨y, hy⟩ : GaloisPoints.equiv K H L (x * (κ b)⁻¹) ∈
+      (GaloisPoints.ofRational K H L).range := by
+    have := (IsGaloisGroup.of_isGalois K L).isInvariant
+    refine GaloisPoints.mem_range_ofRational_iff.2 fun γ ↦ ?_
+    have h := (hc γ).symm.trans (congrArg κ (hb γ))
+    rw [map_mul, map_inv, hκγ] at h
+    refine (GaloisPoints.smul_equiv γ _).trans (congrArg _ ?_)
+    rw [map_mul, map_inv, mul_inv_eq_iff_eq_mul, mul_assoc, ← h, mul_inv_cancel_left]
+  rw [GaloisPoints.ofRational_apply, (GaloisPoints.equiv K H L).apply_eq_iff_eq] at hy
   refine isConj_iff.2 ⟨y, AlgHom.mapValue_injective (Algebra.ofId K L).injective ?_⟩
-  have hbg : κ b ∈ Subgroup.centralizer {AlgHom.mapValue (H := H) (Algebra.ofId K L) g} := by
-    rw [← Set.image_singleton, ← HopfIdeal.range_mapDomain_mkPointCentralizer]
-    exact ⟨b, rfl⟩
+  have hbg : κ b ∈ Subgroup.centralizer {AlgHom.mapValue (H := H) (Algebra.ofId K L) g} :=
+    hκg ▸ ⟨b, rfl⟩
   rw [map_mul, map_mul, map_inv, hy, ← hx, mul_assoc x,
     (Subgroup.mem_centralizer_singleton_iff.1 hbg).inv_left.eq]
   group

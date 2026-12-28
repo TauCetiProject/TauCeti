@@ -116,11 +116,17 @@ theorem range_mapDomain_mkPointCentralizer (S : Set (WithConv (H →ₐ[R] R)))
     (BialgHom.mapDomain (A := A) (mkPointCentralizer S)).range =
       Subgroup.centralizer (AlgHom.mapValue (H := H) (Algebra.ofId R A) '' S) := by
   ext x
-  rw [Subgroup.mem_centralizer_iff, Set.forall_mem_image]
-  refine Iff.trans ?_ (mem_quotientPointsSubgroup_pointCentralizer_iff S (.of R A) x)
-  -- The subgroup of points is by definition the range of `quotientPointsHom`.
-  exact iff_of_eq (congrArg (x ∈ Set.range ·) (CommHopfAlgCat.coe_quotientPointsHom (.of R H)
-    (pointCentralizer S) (.of R A)).symm)
+  rw [← SetLike.mem_coe, MonoidHom.coe_range, CommHopfAlgCat.range_mapDomain_mkQuotient,
+    SetLike.mem_coe, Subgroup.mem_centralizer_iff, Set.forall_mem_image]
+  exact mem_quotientPointsSubgroup_pointCentralizer_iff S (.of R A) x
+
+/-- The inclusion of the centralizer of `g` into the ambient group identifies its `A`-points with
+the centralizer of `g` in the group of `A`-points. -/
+theorem range_mapDomain_mkPointCentralizer_singleton (g : WithConv (H →ₐ[R] R))
+    (A : Type w) [CommRing A] [Algebra R A] :
+    (BialgHom.mapDomain (A := A) (mkPointCentralizer {g})).range =
+      Subgroup.centralizer {AlgHom.mapValue (H := H) (Algebra.ofId R A) g} := by
+  rw [range_mapDomain_mkPointCentralizer, Set.image_singleton]
 
 /-- The inclusion of the centralizer of `S` into the ambient group is injective on points. -/
 theorem mapDomain_mkPointCentralizer_injective (S : Set (WithConv (H →ₐ[R] R)))
@@ -153,10 +159,10 @@ theorem pointCentralizer_le_of_isCocomm {J : HopfIdeal R H}
 @[simp]
 theorem pointCentralizer_eq_bot [Coalgebra.IsCocomm R H] (S : Set (WithConv (H →ₐ[R] R))) :
     pointCentralizer S = ⊥ :=
-  eq_of_forall_quotientPointsSubgroup_eq (H := .of R H) fun A ↦ Subgroup.ext fun x ↦
-    iff_of_true ((mem_quotientPointsSubgroup_pointCentralizer_iff S A x).mpr fun _ _ ↦ mul_comm _ _)
-      ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr fun h hh ↦ by
-        rw [mem_bot.mp hh, map_zero])
+  eq_of_forall_quotientPointsSubgroup_eq (H := .of R H) fun A ↦ by
+    rw [CommHopfAlgCat.quotientPointsSubgroup_bot, eq_top_iff]
+    exact fun x _ ↦ (mem_quotientPointsSubgroup_pointCentralizer_iff S A x).mpr fun _ _ ↦
+      .all _ _
 
 /-- **Points of the centralizer over an extension of the base.** Let `K` be a commutative
 `R`-algebra, `γ ∈ G(K)`, and let `A` be a `K`-algebra. An `A`-point of `G`, regarded as a point of

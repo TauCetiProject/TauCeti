@@ -60,16 +60,6 @@ namespace AlgHom
 variable {R H A : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing A] [Algebra R A]
   (σ : A →ₐ[R] A) (g : WithConv (H →ₐ[R] R)) (b : WithConv (H →ₐ[R] A))
 
-private theorem range_mapDomain_mkPointCentralizer_singleton :
-    (BialgHom.mapDomain (A := A) (mkPointCentralizer {g})).range =
-      Subgroup.centralizer {mapValue (H := H) (Algebra.ofId R A) g} := by
-  rw [range_mapDomain_mkPointCentralizer, Set.image_singleton]
-
-private theorem twistedCentralizer_eq :
-    twistedCentralizer σ b = fixedSubgroup
-      ((MulAut.conj b).toMonoidHom.comp (mapValue σ) : WithConv (H →ₐ[R] A) →* _) :=
-  twistedCentralizer_eq_fixedSubgroup σ b
-
 /-- **Relative invariants as a bijection.** The conjugacy classes of the twisted centralizer of `b`
 that lie in the conjugacy class of `g` in `G(A)` correspond to the `σ`-conjugacy classes of the
 points of the centralizer of `g` that map to the class of `b`. The class of `y * g * y⁻¹`
@@ -80,8 +70,9 @@ noncomputable def relativeInvariantEquiv :
         ConjClasses.mk (mapValue (Algebra.ofId R A) g)} ≃
     {c : σ.TwistedConjClasses (CommHopfAlgCat.quotient (.of R H) (pointCentralizer {g})) //
       TwistedConjClasses.mapDomain σ (mkPointCentralizer {g}) c = .mk (mapValue σ) b} :=
-  ((MulEquiv.subgroupCongr (twistedCentralizer_eq σ b)).conjClassesEquiv.subtypeEquiv
-    fun q ↦ by
+  ((MulEquiv.subgroupCongr (K := fixedSubgroup ((MulAut.conj b).toMonoidHom.comp (mapValue σ)))
+    (by rw [twistedCentralizer_eq_fixedSubgroup, MulEquiv.toMonoidHom_eq_coe])).conjClassesEquiv
+      |>.subtypeEquiv fun q ↦ by
       obtain ⟨x, rfl⟩ := ConjClasses.exists_rep q
       rw [MulEquiv.conjClassesEquiv_mk, ConjClasses.map_mk, ConjClasses.map_mk,
         Subgroup.subtype_apply, Subgroup.subtype_apply, MulEquiv.subgroupCongr_apply]).trans <|
@@ -89,7 +80,7 @@ noncomputable def relativeInvariantEquiv :
     (σ := mapValue σ) (mapValue_mapValue_ofId σ g)
     (BialgHom.mapValue_mapDomain (mkPointCentralizer {g}) σ)
     (mapDomain_mkPointCentralizer_injective {g} A)
-    (range_mapDomain_mkPointCentralizer_singleton g) b).trans <|
+    (range_mapDomain_mkPointCentralizer_singleton g A) b).trans <|
   Equiv.subtypeEquivRight fun c ↦ by rw [TwistedConjClasses.mapDomain_eq_map]
 
 variable {σ g b} {x x' : twistedCentralizer σ b}
@@ -114,29 +105,24 @@ theorem coe_relativeInvariantEquiv_mk {y : WithConv (H →ₐ[R] A)}
       .mk (mapValue (Algebra.ofId R A) g)) :
     (relativeInvariantEquiv σ g b ⟨.mk x, h⟩ : σ.TwistedConjClasses _) =
       .mk (mapValue σ) t := by
-  let x' := MulEquiv.subgroupCongr (twistedCentralizer_eq σ b) x
+  let x' := MulEquiv.subgroupCongr
+    (K := fixedSubgroup ((MulAut.conj b).toMonoidHom.comp (mapValue σ)))
+    (by rw [twistedCentralizer_eq_fixedSubgroup, MulEquiv.toMonoidHom_eq_coe]) x
   have hx' : (x' : WithConv (H →ₐ[R] A)) = y * mapValue (Algebra.ofId R A) g * y⁻¹ := by
     rw [MulEquiv.subgroupCongr_apply, hy]
   have h' : ConjClasses.map (Subgroup.subtype _) (.mk x') =
       .mk (mapValue (Algebra.ofId R A) g) := by
-    rw [ConjClasses.map_mk, Subgroup.subtype_apply, hx']
-    exact ConjClasses.mk_eq_mk_iff_isConj.2 (isConj_iff.2 ⟨y, rfl⟩).symm
-  have he : (MulEquiv.subgroupCongr (twistedCentralizer_eq σ b)).conjClassesEquiv
-      (.mk x) = .mk x' := MulEquiv.conjClassesEquiv_mk _ x
+    simpa only [ConjClasses.map_mk, Subgroup.subtype_apply, x', MulEquiv.subgroupCongr_apply]
+      using h
   refine Eq.trans ?_ (MonoidHom.TwistedConjClasses.coe_conjClassesFiberEquiv_mk
     (G := WithConv (H →ₐ[R] A)) (σ := mapValue σ) (mapValue_mapValue_ofId σ g)
     (BialgHom.mapValue_mapDomain (mkPointCentralizer {g}) σ)
     (mapDomain_mkPointCentralizer_injective {g} A)
-    (range_mapDomain_mkPointCentralizer_singleton g) hx' ht h')
+    (range_mapDomain_mkPointCentralizer_singleton g A) hx' ht h')
   rw [relativeInvariantEquiv, Equiv.trans_apply, Equiv.trans_apply,
     Equiv.subtypeEquivRight_apply_coe]
   exact congrArg (fun q ↦ (MonoidHom.TwistedConjClasses.conjClassesFiberEquiv _ _ _ _ b q).val)
-    (Subtype.ext he)
-
-private theorem map_subtype_mk_eq (hx : IsConj (mapValue (Algebra.ofId R A) g) x) :
-    ConjClasses.map (twistedCentralizer σ b).subtype (.mk x) =
-      .mk (mapValue (Algebra.ofId R A) g) :=
-  ConjClasses.mk_eq_mk_iff_isConj.2 hx.symm
+    (Subtype.ext (MulEquiv.conjClassesEquiv_mk _ x))
 
 /-- **The relative invariant** of an element `x` of the twisted centralizer of `b` that is conjugate
 to `g` in `G(A)`: the `σ`-conjugacy class of `y⁻¹ * b * σ(y)` in the points of the centralizer of
@@ -144,7 +130,8 @@ to `g` in `G(A)`: the `σ`-conjugacy class of `y⁻¹ * b * σ(y)` in the points
 noncomputable def relativeInvariant (x : twistedCentralizer σ b)
     (hx : IsConj (mapValue (Algebra.ofId R A) g) x) :
     σ.TwistedConjClasses (CommHopfAlgCat.quotient (.of R H) (pointCentralizer {g})) :=
-  (relativeInvariantEquiv σ g b ⟨.mk x, map_subtype_mk_eq hx⟩).val
+  (relativeInvariantEquiv σ g b ⟨.mk x, by
+    rwa [ConjClasses.map_mk, ConjClasses.mk_eq_mk_iff_isConj, isConj_comm]⟩).val
 
 /-- The relative invariant is the value of the bijection `relativeInvariantEquiv`. -/
 theorem relativeInvariant_def (hx : IsConj (mapValue (Algebra.ofId R A) g) x)
@@ -166,7 +153,7 @@ theorem relativeInvariant_eq_mk (hx : IsConj (mapValue (Algebra.ofId R A) g) x)
 theorem mapDomain_relativeInvariant (hx : IsConj (mapValue (Algebra.ofId R A) g) x) :
     TwistedConjClasses.mapDomain σ (mkPointCentralizer {g}) (relativeInvariant x hx) =
       .mk (mapValue σ) b :=
-  (relativeInvariantEquiv σ g b ⟨.mk x, map_subtype_mk_eq hx⟩).property
+  (relativeInvariantEquiv σ g b _).property
 
 /-- **Relative invariants separate conjugacy classes.** Two elements have the same relative
 invariant exactly when they are conjugate in the twisted centralizer of `b`. -/

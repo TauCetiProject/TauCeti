@@ -48,8 +48,9 @@ theorem pointCentralizer_diagonal {R : Type u} [CommRing R] {t : Fin n → Rˣ}
     Iff.trans ?_ (mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_iff R n A x).symm
   have hd : ((GeneralLinearGroup.map (Algebra.ofId R A : R →+* A) (GeneralLinearGroup.diagonal t) :
       GL (Fin n) A) : Matrix (Fin n) (Fin n) A) = diagonal fun i ↦ algebraMap R A (t i) := by
-    ext i j
-    by_cases h : i = j <;> simp [h]
+    rw [GeneralLinearGroup.val_map_apply, GeneralLinearGroup.coe_diagonal_apply,
+      diagonal_map (map_zero _)]
+    simp
   rw [Set.forall_mem_singleton, ← commute_map_iff (pointsMulEquiv (R := R) (A := A) n).injective,
     pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply, ← Commute.units_val_iff, hd]
   refine ⟨fun h i j hij ↦ ?_, fun h ↦ ?_⟩
