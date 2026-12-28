@@ -40,10 +40,12 @@ surjectivity.
 * `TauCeti.QuantizedEnvelopingAlgebra.exists_sub_specializedFormMap_mem_integralFormWeightIdeal`:
   every element of `U_R(D')` is congruent to the image of an element of `U_R(D)` modulo the left
   ideal of a weight.
-* `TauCeti.QuantizedEnvelopingAlgebra.map_mem_toralWeightSpace_weightMap`: a map that carries the
-  action of `φ(u)` to the action of `u` sends weight `μ` to weight `φ^* μ`.
-* `TauCeti.QuantizedEnvelopingAlgebra.map_smul_eq_zero_of_injOn_weightMap`: if moreover `φ^*` is
-  injective on the weights of the source, then the kernel of the map is stable under `U_R(D')`.
+* `TauCeti.QuantizedEnvelopingAlgebra.map_mem_toralWeightSpace_weightMap`: an `R`-linear map
+  `π : P → M` that carries the action of `φ(u)` to the action of `u` sends weight `μ` to weight
+  `φ^* μ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.map_smul_eq_zero_of_injOn_weightMap`: if moreover `P` has a
+  weight grading and `φ^*` is injective on its support, the set of `μ` with `P_μ ≠ 0`, then the
+  kernel of `π` is stable under `U_R(D')`.
 
 ## References
 
@@ -254,8 +256,8 @@ variable {M : Type*} [AddCommGroup M] [Module R M] [Module (IntegralFormBaseChan
   {P : Type*} [AddCommGroup P] [Module R P] [Module (IntegralFormBaseChange D' R) P]
   [IsScalarTower R (IntegralFormBaseChange D' R) P] {φ : CartanDatum.Hom D D'} {π : P →ₗ[R] M}
 
-/-- A map `π : P → M` that carries the action of `φ(u)` to the action of `u` sends vectors of weight
-`μ` for `D'` to vectors of weight `φ^* μ` for `D`. -/
+/-- An `R`-linear map `π : P → M` that carries the action of `φ(u)` to the action of `u` sends
+vectors of weight `μ` for `D'` to vectors of weight `φ^* μ` for `D`. -/
 theorem map_mem_toralWeightSpace_weightMap
     (hπ : ∀ u p, π (specializedFormMap R φ u • p) = u • π p) {μ : X'} {p : P}
     (hp : p ∈ toralWeightSpace D' R P μ) : π p ∈ toralWeightSpace D R M (φ.weightMap μ) := by
@@ -265,8 +267,10 @@ theorem map_mem_toralWeightSpace_weightMap
   rw [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply] at h ⊢
   rw [← hπ, h, map_zero]
 
-/-- If `π : P → M` carries the action of `φ(u)` to the action of `u`, and the transpose `φ^*` is
-injective on the weights of `P`, then the kernel of `π` is stable under `U_R(D')`. -/
+/-- Let `P` be a `U_R(D')`-module with a weight grading, and let `π : P → M` be an `R`-linear map
+that carries the action of `φ(u)` to the action of `u`. If the transpose `φ^*` is injective on the
+support of the grading, the set of `μ` with `P_μ ≠ 0`, then the kernel of `π` is stable under
+`U_R(D')`. -/
 theorem map_smul_eq_zero_of_injOn_weightMap [DecidableEq X'] {G : InternalGrading R P X'}
     (hG : IsWeightGrading D' G) (hφ : Set.InjOn φ.weightMap {μ | G.piece μ ≠ ⊥})
     (hπ : ∀ u p, π (specializedFormMap R φ u • p) = u • π p) (u' : IntegralFormBaseChange D' R)

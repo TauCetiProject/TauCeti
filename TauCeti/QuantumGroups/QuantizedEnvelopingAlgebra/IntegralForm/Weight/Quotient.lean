@@ -185,7 +185,8 @@ theorem mem_weightQuotientGrading_piece {μ ν : X} {x : WeightQuotient D R μ} 
       ∃ u ∈ (specializedGrading D R).piece (ν - μ), u • weightGenerator D R μ = x := by
   rw [← mem_weightQuotientGrading_piece_add, add_sub_cancel]
 
-/-- The degrees of `U_R 1_μ` differ from `μ` by integral combinations of simple roots. -/
+/-- If the part of `U_R 1_μ` of degree `ν` is nonzero, then `ν` differs from `μ` by an integral
+combination of simple roots. -/
 theorem exists_add_linearCombination_eq_of_weightQuotientGrading_piece_ne_bot {μ ν : X}
     (h : (weightQuotientGrading D R μ).piece ν ≠ ⊥) :
     ∃ c, μ + Finsupp.linearCombination ℤ D.root c = ν := by

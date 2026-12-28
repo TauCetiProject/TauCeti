@@ -62,10 +62,11 @@ section Kernel
 variable {P : Type*} [AddCommGroup P] [Module R P] [Module (IntegralFormBaseChange D' R) P]
   [IsScalarTower R (IntegralFormBaseChange D' R) P] {φ : CartanDatum.Hom D D'} {π : P →ₗ[R] M}
 
-/-- Let `π : P → M` be a map that carries the action of `φ(u)` to the action of `u`, where `P` has a
-weight grading for `D'` with weights `μ` that satisfy `s (φ^* μ) = μ`. If every element of `M` of
-degree `x` is the image of a vector of weight `s x`, then the action of `U_R(D')` on `P` descends
-to `M`, and the elements of `M` of degree `x` have weight `s x` for it. -/
+/-- Let `π : P → M` be an `R`-linear map that carries the action of `φ(u)` to the action of `u`,
+where `P` has a weight grading for `D'` with `s (φ^* μ) = μ` whenever `P_μ ≠ 0`, and `M` has a
+grading `G` by `X` as an `R`-module. If every element of `M` of degree `x` is the image of a vector
+of weight `s x`, then the action of `U_R(D)` on `M` is the restriction along `φ` of an action `ρ` of
+`U_R(D')`, and `M` has a grading by `X'` whose elements of degree `μ` have weight `μ` for `ρ`. -/
 private theorem exists_algHom_of_lift [DecidableEq X] [DecidableEq X'] {GP : InternalGrading R P X'}
     (hGP : IsWeightGrading D' GP) (G : InternalGrading R M X) {s : X → X'}
     (hs : ∀ μ, GP.piece μ ≠ ⊥ → s (φ.weightMap μ) = μ)
@@ -112,7 +113,9 @@ private theorem exists_algHom_of_lift [DecidableEq X] [DecidableEq X'] {GP : Int
 
 end Kernel
 
-/-- The version of `exists_algHom_of_lift` for the direct sum of a family of maps `N i → M`. -/
+/-- The version of `exists_algHom_of_lift` for a family of `R`-linear maps `f i : N i → M` in place
+of `π`. Each `f i` and each `N i` satisfy the conditions there on `π` and `P`, and every nonzero
+element of `M` of degree `x` is the image under some `f i` of a vector of weight `s x`. -/
 private theorem exists_algHom_of_lift_directSum [DecidableEq X] [DecidableEq X'] {I : Type*}
     {N : I → Type*} [∀ i, AddCommGroup (N i)] [∀ i, Module R (N i)]
     [∀ i, Module (IntegralFormBaseChange D' R) (N i)]
