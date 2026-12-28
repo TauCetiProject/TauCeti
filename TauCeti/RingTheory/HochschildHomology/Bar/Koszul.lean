@@ -71,12 +71,6 @@ namespace TauCeti
 
 variable {k A : Type u} [CommRing k] [CommRing A] [Algebra k A]
 
-/-- In a commutative algebra, the inner actions on `InnerBimodule k A` are outer actions:
-`m aⱼ - aⱼ m = (aⱼ ⊗ 1 - 1 ⊗ op aⱼ) • m`. -/
-private theorem op_smul_sub_smul_innerBimodule (x : A) (m : InnerBimodule k A) :
-    op x • m - x • m = (x ⊗ₜ[k] 1 - 1 ⊗ₜ[k] op x) • m :=
-  InnerBimodule.ext <| by simp [sub_mul, mul_comm m.toEnveloping]
-
 /-- **The boundary of an antisymmetrized bar chain** of a commutative algebra:
 
 `b'(∑_σ sgn(σ) m ⊗ a_σ(0) ⊗ ⋯ ⊗ a_σ(n)) = ∑ⱼ (-1)ʲ (aⱼ ⊗ 1 - 1 ⊗ op aⱼ) • Alt(m; a₀, …, âⱼ, …, aₙ)`,
@@ -90,7 +84,7 @@ theorem hochschildBarBoundary_antisymmetrizedHochschildChain (n : ℕ) (m : Inne
         antisymmetrizedHochschildChain k A _ n m (j.removeNth a) := by
   rw [hochschildBarBoundary_apply, hochschildBoundary_antisymmetrizedHochschildChain_eq_sum]
   refine Finset.sum_congr rfl fun j _ ↦ congrArg _ ?_
-  rw [op_smul_sub_smul_innerBimodule, antisymmetrizedHochschildChain_apply,
+  rw [InnerBimodule.op_smul_sub_smul, antisymmetrizedHochschildChain_apply,
     antisymmetrizedHochschildChain_apply, Finset.smul_sum]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   rw [smul_comm, TensorProduct.smul_tmul']

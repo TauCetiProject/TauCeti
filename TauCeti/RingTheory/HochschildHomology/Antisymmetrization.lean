@@ -111,23 +111,27 @@ theorem smul_antisymmetrizedHochschildChain [Module A M] [IsScalarTower k A M] {
   simp [antisymmetrizedHochschildChain, TensorProduct.smul_tmul']
 
 /-- The antisymmetrized chain with coefficient zero vanishes. -/
+@[simp]
 theorem antisymmetrizedHochschildChain_zero {n : ℕ} (a : Fin n → A) :
     antisymmetrizedHochschildChain k A M n 0 a = 0 := by
   simp [antisymmetrizedHochschildChain]
 
 /-- Antisymmetrized chains are additive in the coefficient. -/
+@[simp]
 theorem antisymmetrizedHochschildChain_add {n : ℕ} (m m' : M) (a : Fin n → A) :
     antisymmetrizedHochschildChain k A M n (m + m') a =
       antisymmetrizedHochschildChain k A M n m a + antisymmetrizedHochschildChain k A M n m' a := by
   simp [antisymmetrizedHochschildChain]
 
 /-- Antisymmetrized chains commute with negating the coefficient. -/
+@[simp]
 theorem antisymmetrizedHochschildChain_neg {n : ℕ} (m : M) (a : Fin n → A) :
     antisymmetrizedHochschildChain k A M n (-m) a =
       -antisymmetrizedHochschildChain k A M n m a := by
   simp [antisymmetrizedHochschildChain]
 
 /-- Antisymmetrized chains are additive in the coefficient: the difference of coefficients. -/
+@[simp]
 theorem antisymmetrizedHochschildChain_sub {n : ℕ} (m m' : M) (a : Fin n → A) :
     antisymmetrizedHochschildChain k A M n (m - m') a =
       antisymmetrizedHochschildChain k A M n m a - antisymmetrizedHochschildChain k A M n m' a := by
