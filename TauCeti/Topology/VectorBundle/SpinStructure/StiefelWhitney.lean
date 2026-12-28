@@ -162,9 +162,6 @@ private theorem modTwo_firstChernClass_eq_of_pullback_sphereBundleProj {X : Type
         (SpinCStructure.firstChernClass (s.pullback (sphereBundleProj F E))) =
       stiefelWhitneyClass F ((sphereBundleProj F E : sphereBundle F E → X) *ᵖ E) V 2) :
     modTwo (TopCat.of X) s.firstChernClass = stiefelWhitneyClass F E V 2 := by
-  -- The unit coefficients are `ZMod 2` as a module over itself.
-  have : Module.Projective (ZMod 2) (𝟙_ (ModuleCat.{0} (ZMod 2))) :=
-    inferInstanceAs (Module.Projective (ZMod 2) (ZMod 2))
   refine injective_singularCohomologyMap_sphereBundleProj F E ContinuousFiberNorm.continuous_norm
     (𝟙_ (ModuleCat.{0} (ZMod 2))) (𝟙_ (ModuleCat.{0} (ZMod 2))) hF ?_
   rw [← modTwo_map, ← firstChernClass_pullback, h]

@@ -101,9 +101,8 @@ theorem totalStiefelWhitneyClass_eq_of_notMem_range
       (φ := fun x ↦ LinearMap.toContinuousLinearMap (φ x))
       ((continuous_hom_bundle_iff fun x ↦ LinearMap.toContinuousLinearMap (φ x)).2 hφ) hinj
   have hcompl (x : B) : IsCompl (Submodule.span ℝ {T x}) (φ x).range := by
-    have hdisj : Disjoint (Submodule.span ℝ {T x}) (φ x).range :=
+    refine (Submodule.isCompl_iff_disjoint _ _ ?_).2
       (Submodule.disjoint_span_singleton_of_notMem (hTφ x)).symm
-    refine ⟨hdisj, codisjoint_iff.2 (Submodule.eq_top_of_disjoint _ _ ?_ hdisj)⟩
     rw [finrank_span_singleton (hT₀ x), hW.finrank_eq x, Fintype.card_fin,
       VectorBundle.finrank_eq ℝ F' E' x, hF, add_comm]
   rw [hL.totalStiefelWhitneyClass_eq_mul_of_isCompl hW hcompl,
