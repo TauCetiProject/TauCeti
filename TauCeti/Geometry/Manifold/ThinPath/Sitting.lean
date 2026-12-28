@@ -32,8 +32,8 @@ Every smooth path becomes a path with sitting instants after reparametrization b
 
 ## References
 
-* U. Schreiber and K. Waldorf, *Parallel transport and functors*, J. Homotopy Relat. Struct. 4
-  (2009), Definition 2.1.
+* U. Schreiber and K. Waldorf, [*Parallel transport and functors*](https://arxiv.org/abs/0705.0452),
+  J. Homotopy Relat. Struct. 4 (2009), Definition 2.1.
 -/
 
 public section

@@ -31,8 +31,8 @@ with curvature.
 
 ## References
 
-* U. Schreiber and K. Waldorf, *Parallel transport and functors*, J. Homotopy Relat. Struct. 4
-  (2009), Section 2.1.
+* U. Schreiber and K. Waldorf, [*Parallel transport and functors*](https://arxiv.org/abs/0705.0452),
+  J. Homotopy Relat. Struct. 4 (2009), Definition 2.4.
 -/
 
 public section
