@@ -148,12 +148,13 @@ exponent dominates every constant multiple of a larger one.
 At positive infinity, `(1 + r) log (2 + r)` is `o(r ^ p)` for every `p > 1`, and any negative real
 power `x ^ r` (`r < 0`) is `o((log x)⁻¹)`.
 
-Any fixed multiple of a power of `log x` is eventually at most any positive power of `x`
-(`TauCeti.eventually_mul_log_pow_le_rpow`), the inequality form of Mathlib's
-`isLittleO_log_rpow_rpow_atTop`. Consequently, for `0 < δ` and `β < δ`, an exponential
-`exp (x ^ δ)` eventually dominates `x ^ κ * (A * log x + B * exp (D * x ^ β))` for all real
-coefficients (`TauCeti.eventually_rpow_mul_log_add_exp_le_exp_rpow`); in particular every real
-power `x ^ a` is eventually at most `exp (x ^ δ)` (`TauCeti.eventually_rpow_le_exp_rpow`).
+Any fixed multiple of a real power of `log x` is eventually less than any positive power of `x`
+(`TauCeti.eventually_mul_log_rpow_lt_rpow`, and `TauCeti.eventually_mul_log_pow_le_rpow` for natural
+powers), the inequality form of Mathlib's `isLittleO_log_rpow_rpow_atTop`. Consequently, for `0 < δ`
+and `β < δ`, an exponential `exp (x ^ δ)` eventually dominates
+`x ^ κ * (A * log x + B * exp (D * x ^ β))` for all real coefficients
+(`TauCeti.eventually_rpow_mul_log_add_exp_le_exp_rpow`); in particular every real power `x ^ a` is
+eventually at most `exp (x ^ δ)` (`TauCeti.eventually_rpow_le_exp_rpow`).
 Similarly a factor `1 + (log x) ^ 2` costs an arbitrarily small power
 (`TauCeti.eventually_rpow_mul_one_add_log_sq_le_rpow`), and a natural number whose logarithm is
 at least `x ^ a`, `a > 0`, eventually exceeds every `K * x ^ r + C`, uniformly in the number
@@ -697,14 +698,20 @@ theorem le_of_forall_mem_Ioc_rpow_le_mul_rpow {a b C T : ℝ} (hT : 0 < T)
   rw [hsplit] at hle
   nlinarith [Real.rpow_pos_of_pos ht.1 a]
 
+/-- A fixed multiple of a real power of `log x` is eventually less than any positive power of
+`x`. -/
+theorem eventually_mul_log_rpow_lt_rpow (c r : ℝ) {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᶠ x : ℝ in atTop, c * log x ^ r < x ^ δ := by
+  filter_upwards [eventually_gt_atTop (0 : ℝ),
+    ((isLittleO_log_rpow_rpow_atTop r hδ).const_mul_left c).bound one_half_pos] with x hx₀ hx
+  have hpos := rpow_pos_of_pos hx₀ δ
+  rw [norm_of_nonneg hpos.le] at hx
+  linarith [le_norm_self (c * log x ^ r)]
+
 /-- A fixed multiple of `(log x) ^ k` is eventually at most any positive power of `x`. -/
 theorem eventually_mul_log_pow_le_rpow (c : ℝ) (k : ℕ) {δ : ℝ} (hδ : 0 < δ) :
-    ∀ᶠ x : ℝ in atTop, c * log x ^ k ≤ x ^ δ := by
-  filter_upwards [eventually_ge_atTop (0 : ℝ),
-    ((isLittleO_log_rpow_rpow_atTop (k : ℝ) hδ).const_mul_left c).bound zero_lt_one]
-    with x hx₀ hx
-  rw [one_mul, norm_of_nonneg (rpow_nonneg hx₀ δ), rpow_natCast] at hx
-  exact (le_norm_self _).trans hx
+    ∀ᶠ x : ℝ in atTop, c * log x ^ k ≤ x ^ δ :=
+  (eventually_mul_log_rpow_lt_rpow c k hδ).mono fun x hx ↦ by simpa only [rpow_natCast] using hx.le
 
 /-- A power prefactor and a logarithmic summand are absorbed by an exponential of a larger
 positive power: for `0 < δ` and `β < δ`, eventually
