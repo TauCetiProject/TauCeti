@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Measure.NNReal
 public import TauCeti.Probability.LevyProcesses.Jump.Measure
 public import TauCeti.Probability.LevyProcesses.Triplet
 public import TauCeti.Probability.Process.SkorokhodSpace.StopBefore
+import TauCeti.MeasureTheory.Integral.Cadlag
 import TauCeti.Probability.Independence.Completion
 import TauCeti.Probability.Independence.Filtration
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
@@ -83,7 +84,8 @@ private theorem setLIntegral_levyJumpMeasure_window {X : ℝ≥0 → Ω → ℝ}
   have hF : (fun ω ↦ levyJumpMeasure X ω (Ioc s (s + r) ×ˢ B)) =ᵐ[P] F := by
     filter_upwards [hXY] with ω hω
     simp only [levyJumpMeasure_def, hω, Cadlag.ofFun_coe, F, Z, Cadlag.jumpPointMeasure_restart,
-      Cadlag.jumpPointMeasure_shift_Ioc_prod]
+      Cadlag.jumpPointMeasure_shift, Measure.map_prodMap_sub_Ioc_prod]
+    exact (Measure.restrict_eq_self _ (prod_mono Ioc_subset_Ioi_self (subset_univ B))).symm
   -- The mean number of jumps in the window is its mass for the intensity of the jump measure.
   have hmean : ∫⁻ ω, F ω ∂P = r * T.levyMeasure B := by
     obtain ⟨N, hN, hXN⟩ := hX.exists_isPoissonRandomMeasure_ae_eq_levyJumpMeasure hT

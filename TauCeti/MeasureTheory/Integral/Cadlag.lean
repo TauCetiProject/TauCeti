@@ -112,57 +112,43 @@ theorem setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod (hB : MeasurableSet B) {s 
     (measurableSet_Ioc.prod hB) (hg.mono_set subset_union_left) (hg.mono_set subset_union_right),
     add_sub_cancel_left]
 
-/-- Translating the time by `s` is a measurable embedding of `ℝ≥0 × E` into itself. -/
-private theorem measurableEmbedding_prodMap_const_add (s : ℝ≥0) :
-    MeasurableEmbedding (Prod.map (s + ·) id : ℝ≥0 × E → ℝ≥0 × E) :=
-  ((measurable_const_add s).measurableEmbedding (add_right_injective s)).prodMap .id
-
-/-- Moving the measure `μ` to the left by `s`, then removing its mass at time `0` and moving it back
-to the right by `s`, gives `μ` after time `s`. -/
-private theorem map_add_restrict_map_sub (μ : Measure (ℝ≥0 × E)) (s : ℝ≥0) :
-    ((μ.map (Prod.map (· - s) id)).restrict (Ioi 0 ×ˢ univ)).map (Prod.map (s + ·) id) =
-      μ.restrict (Ioi s ×ˢ univ) := by
-  have he := measurableEmbedding_prodMap_const_add (E := E) s
+/-- The integral over `(0, t] × B` against the measure `μ` moved to the left by `s` in time is an
+integral over `(s, s + t] × B` against `μ`. -/
+theorem setIntegral_Ioc_prod_map_sub (hB : MeasurableSet B) (s t : ℝ≥0)
+    (hg : AEStronglyMeasurable g (μ.map (Prod.map (· - s) id))) :
+    ∫ p in Ioc 0 t ×ˢ B, g p ∂μ.map (Prod.map (· - s) id) =
+      ∫ p in Ioc s (s + t) ×ˢ B, g (p.1 - s, p.2) ∂μ := by
   have hσ : Measurable (Prod.map (· - s) id : ℝ≥0 × E → ℝ≥0 × E) :=
     (by fun_prop : Measurable fun u : ℝ≥0 ↦ u - s).prodMap measurable_id
-  ext A hA
-  rw [he.map_apply, Measure.restrict_apply (he.measurable hA), Measure.restrict_apply hA,
-    Measure.map_apply hσ ((he.measurable hA).inter (measurableSet_Ioi.prod .univ))]
-  congr 1
-  ext ⟨u, y⟩
-  simp only [mem_preimage, mem_inter_iff, Prod.map_apply, id_eq, mem_prod, mem_Ioi, mem_univ,
-    and_true, tsub_pos_iff_lt]
-  exact and_congr_left fun hu ↦ by rw [add_tsub_cancel_of_le hu.le]
-
-omit [MeasurableSpace E] in
-/-- Translating the time by `s` carries the window `(0, t] × B`, and nothing else, into
-`(s, s + t] × B`. -/
-private theorem preimage_prodMap_add_Ioc_prod (s t : ℝ≥0) (B : Set E) :
-    Prod.map (s + ·) id ⁻¹' (Ioc s (s + t) ×ˢ B) = Ioc 0 t ×ˢ B := by
-  ext ⟨u, y⟩
-  simp
+  have hpre : Prod.map (· - s) id ⁻¹' (Ioc 0 t ×ˢ B) = Ioc s (s + t) ×ˢ B := by
+    ext ⟨u, r⟩
+    simp [add_comm s t]
+  rw [setIntegral_map (measurableSet_Ioc.prod hB) hg hσ.aemeasurable, hpre]
+  simp only [Prod.map_apply', id_eq]
 
 /-- The measure `μ` moved to the left by `s` in time gives the window `(0, t] × B` the mass which
 `μ` gives to `(s, s + t] × B`, also if `B` is not measurable. -/
 theorem Measure.map_prodMap_sub_Ioc_prod (μ : Measure (ℝ≥0 × E)) (s t : ℝ≥0) (B : Set E) :
     μ.map (Prod.map (· - s) id) (Ioc 0 t ×ˢ B) = μ (Ioc s (s + t) ×ˢ B) := by
-  have h := congr($(map_add_restrict_map_sub μ s) (Ioc s (s + t) ×ˢ B))
-  rwa [(measurableEmbedding_prodMap_const_add s).map_apply, preimage_prodMap_add_Ioc_prod,
-    Measure.restrict_eq_self _ (Set.prod_mono Ioc_subset_Ioi_self (subset_univ B)),
-    Measure.restrict_eq_self _ (Set.prod_mono Ioc_subset_Ioi_self (subset_univ B))] at h
-
-/-- The integral over `(0, t] × B` against the measure `μ` moved to the left by `s` in time is an
-integral over `(s, s + t] × B` against `μ`, also if `B` or `g` is not measurable. -/
-theorem setIntegral_Ioc_prod_map_sub (g : ℝ≥0 × E → F) (B : Set E) (s t : ℝ≥0) :
-    ∫ p in Ioc 0 t ×ˢ B, g p ∂μ.map (Prod.map (· - s) id) =
-      ∫ p in Ioc s (s + t) ×ˢ B, g (p.1 - s, p.2) ∂μ := by
-  have h := (measurableEmbedding_prodMap_const_add s).setIntegral_map
-    (fun p ↦ g (p.1 - s, p.2)) (Ioc s (s + t) ×ˢ B)
-    (μ := (μ.map (Prod.map (· - s) id)).restrict (Ioi 0 ×ˢ univ))
-  rw [map_add_restrict_map_sub, preimage_prodMap_add_Ioc_prod,
-    Measure.restrict_restrict_of_subset (Set.prod_mono Ioc_subset_Ioi_self (subset_univ B)),
-    Measure.restrict_restrict_of_subset (Set.prod_mono Ioc_subset_Ioi_self (subset_univ B))] at h
-  simpa only [Prod.map_apply', id_eq, add_tsub_cancel_left] using h.symm
+  have hσ : Measurable (Prod.map (· - s) id : ℝ≥0 × E → ℝ≥0 × E) :=
+    (by fun_prop : Measurable fun u : ℝ≥0 ↦ u - s).prodMap measurable_id
+  refine le_antisymm ?_ ((measure_mono ?_).trans (Measure.le_map_apply hσ.aemeasurable _))
+  · -- Move a measurable hull `W` of `(s, s + t] × B` to the left, after removing the times `≤ s`.
+    let W := toMeasurable μ (Ioc s (s + t) ×ˢ B)
+    have hM : MeasurableSet (Prod.map (s + ·) id ⁻¹' W ∩ Ioi 0 ×ˢ univ) :=
+      (((measurable_const_add s).prodMap measurable_id)
+        (measurableSet_toMeasurable _ _)).inter (measurableSet_Ioi.prod .univ)
+    calc μ.map (Prod.map (· - s) id) (Ioc 0 t ×ˢ B)
+        ≤ μ.map (Prod.map (· - s) id) (Prod.map (s + ·) id ⁻¹' W ∩ Ioi 0 ×ˢ univ) :=
+          measure_mono fun p ⟨hp, hpB⟩ ↦ ⟨subset_toMeasurable _ _
+            ⟨⟨lt_add_of_pos_right s hp.1, add_le_add_right hp.2 s⟩, hpB⟩, hp.1, mem_univ _⟩
+      _ ≤ μ W := by
+          rw [Measure.map_apply hσ hM]
+          refine measure_mono fun p ⟨hpW, hp, _⟩ ↦ ?_
+          have hs : s + (p.1 - s) = p.1 := add_tsub_cancel_of_le (tsub_pos_iff_lt.1 hp).le
+          simpa only [mem_preimage, Prod.map_apply', id_eq, hs] using hpW
+      _ = μ (Ioc s (s + t) ×ˢ B) := measure_toMeasurable _
+  · exact fun p ⟨hp, hpB⟩ ↦ ⟨⟨tsub_pos_of_lt hp.1, tsub_le_iff_left.2 hp.2⟩, hpB⟩
 
 /-- When `(0, t] × B` has finite measure, the increment of `u ↦ μ ((0, u] × B)` over `(s, t]` is the
 measure of `(s, t] × B`. -/
@@ -192,10 +178,9 @@ theorem sigmaFinite_of_measure_Ioc_prod_lt_top {ν : Measure E} [SigmaFinite ν]
   refine ⟨⟨⟨fun n : ℕ ↦ Iic (n : ℝ≥0) ×ˢ spanningSets ν n, fun _ ↦ mem_univ _, fun n ↦ ?_, ?_⟩⟩⟩
   · rw [measure_Iic_prod_eq_measure_Ioc_prod_sdiff (N := ∅) h0 (by simp), sdiff_empty]
     exact h n _ (measurableSet_spanningSets ν n) (measure_spanningSets_lt_top ν n)
-  · refine eq_univ_of_forall fun p ↦ mem_iUnion.2 ?_
-    obtain ⟨m, hm⟩ := exists_nat_ge p.1
-    obtain ⟨k, hk⟩ := mem_iUnion.1 (iUnion_spanningSets ν ▸ mem_univ p.2)
-    exact ⟨max m k, hm.trans (by exact_mod_cast le_max_left m k),
-      monotone_spanningSets ν (le_max_right m k) hk⟩
+  · rw [iUnion_prod_of_monotone (fun _ _ h ↦ Iic_subset_Iic.2 (Nat.cast_le.2 h))
+        (monotone_spanningSets ν),
+      iUnion_Iic_of_not_bddAbove_range (not_bddAbove_of_tendsto_atTop tendsto_natCast_atTop_atTop),
+      iUnion_spanningSets, univ_prod_univ]
 
 end MeasureTheory

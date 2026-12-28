@@ -36,8 +36,6 @@ exactly the jumps of `x` in `U`. Subtracting it from `x` leaves the jumps off `U
 * `TauCeti.Cadlag.jumpPointMeasure_eq_restrict`: paths carrying a part of the jumps.
 * `TauCeti.Cadlag.jumpPointMeasure_stop`, `TauCeti.Cadlag.jumpPointMeasure_shift`: the jumps of
   the stopped and of the shifted path.
-* `TauCeti.Cadlag.jumpPointMeasure_shift_Ioc_prod`: counting the jumps of the shifted path in a
-  window.
 * `TauCeti.Cadlag.jumpPointMeasure_restart`: the jumps of the path restarted at a time.
 * `TauCeti.Cadlag.integrableOn_jumpPointMeasure`: up to a fixed time, every function is integrable
   over the jumps in a set at positive distance from `0`.
@@ -117,7 +115,7 @@ theorem jumpPointMeasure_of_forall_eq_sub_const [T2Space E] [ContinuousSub E] {x
 end AddGroup
 
 /-- The jumps of the path shifted by `t` are the jumps after time `t`, moved to the left by `t`. -/
-@[simp] theorem jumpPointMeasure_shift [Sub E] (t : ℝ≥0) (x : Cadlag E) :
+@[simp] theorem jumpPointMeasure_shift [T2Space E] [Sub E] (t : ℝ≥0) (x : Cadlag E) :
     (shift t x).jumpPointMeasure =
       (x.jumpPointMeasure.restrict (Ioi t ×ˢ univ)).map (Prod.map (· - t) id) := by
   have hσ : Measurable (Prod.map (· - t) id : ℝ≥0 × E → ℝ≥0 × E) :=
@@ -141,14 +139,6 @@ end AddGroup
     rw [leftLim_shift t x (tsub_pos_of_lt hts), shift_apply, add_tsub_cancel_of_le hts.le]
     exact ⟨hs, hsA⟩
 
-/-- The jumps of the shifted path `shift a x` in the window `(0, t] × B` are as many as those of `x`
-in the window `(a, a + t] × B`, also if `B` is not measurable. -/
-theorem jumpPointMeasure_shift_Ioc_prod [Sub E] (x : Cadlag E) (a t : ℝ≥0) (B : Set E) :
-    (shift a x).jumpPointMeasure (Ioc 0 t ×ˢ B) = x.jumpPointMeasure (Ioc a (a + t) ×ˢ B) := by
-  rw [jumpPointMeasure_shift, Measure.map_prodMap_sub_Ioc_prod,
-    Measure.restrict_apply' (measurableSet_Ioi.prod .univ),
-    inter_eq_left.2 (Set.prod_mono Ioc_subset_Ioi_self (subset_univ B))]
-
 /-- The path restarted at time `a` has the jumps of the shifted path: they differ by a constant. -/
 @[simp] theorem jumpPointMeasure_restart [T2Space E] [AddGroup E] [ContinuousSub E] (a : ℝ≥0)
     (x : Cadlag E) : (restart a x).jumpPointMeasure = (shift a x).jumpPointMeasure :=
@@ -156,43 +146,28 @@ theorem jumpPointMeasure_shift_Ioc_prod [Sub E] (x : Cadlag E) (a t : ℝ≥0) (
 
 section Integral
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+variable [T2Space E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {U : Set E} {f : E → F}
 
 /-- The integral of a function `f` of the jump against the jump point measure of the shifted path
 `shift a x` over `(0, t] × U` is the integral against that of `x` over `(a, a + t] × U`. -/
-theorem setIntegral_jumpPointMeasure_shift [Sub E] (x : Cadlag E) (U : Set E) (f : E → F)
-    (a t : ℝ≥0) :
+theorem setIntegral_jumpPointMeasure_shift [Sub E] (x : Cadlag E) (hU : MeasurableSet U)
+    (hf : StronglyMeasurable f) (a t : ℝ≥0) :
     ∫ p in Ioc 0 t ×ˢ U, f p.2 ∂(shift a x).jumpPointMeasure =
       ∫ p in Ioc a (a + t) ×ˢ U, f p.2 ∂x.jumpPointMeasure := by
-  rw [jumpPointMeasure_shift, setIntegral_Ioc_prod_map_sub (fun p ↦ f p.2),
-    Measure.restrict_restrict_of_subset (Set.prod_mono Ioc_subset_Ioi_self (subset_univ U))]
-
-/-- Up to time `c`, the path stopped at time `c` has the jumps of the path. -/
-private theorem jumpPointMeasure_stop_restrict_Iic [Sub E] (c : ℝ≥0) (x : Cadlag E) :
-    (stop c x).jumpPointMeasure.restrict (Iic c ×ˢ univ) =
-      x.jumpPointMeasure.restrict (Iic c ×ˢ univ) := by
-  have hI : MeasurableSet (Iic c ×ˢ univ : Set (ℝ≥0 × E)) := measurableSet_Iic.prod .univ
-  ext A hA
-  rw [Measure.restrict_apply hA, Measure.restrict_apply hA, jumpPointMeasure_apply _ (hA.inter hI),
-    jumpPointMeasure_apply _ (hA.inter hI)]
-  congr 2
-  ext s
-  by_cases hs : s ≤ c
-  · have h : leftLim (stop c x) s = leftLim x s :=
-      leftLim_congr fun u (hu : u ≤ s) ↦ by simp [hu.trans hs]
-    simp [h, hs]
-  · simp [hs]
+  rw [jumpPointMeasure_shift, setIntegral_Ioc_prod_map_sub hU a t (g := fun p ↦ f p.2)
+      (hf.comp_measurable measurable_snd).aestronglyMeasurable,
+    Measure.restrict_restrict (measurableSet_Ioc.prod hU),
+    inter_eq_left.2 (Set.prod_mono Ioc_subset_Ioi_self (subset_univ U))]
 
 /-- Integrals over `(a, b] × U` against the jump point measures of a path and of the path stopped at
 a time `c ≥ b` agree. -/
-theorem setIntegral_jumpPointMeasure_stop [Sub E] (x : Cadlag E) (U : Set E) (g : ℝ≥0 × E → F)
-    (a : ℝ≥0) {b c : ℝ≥0} (hbc : b ≤ c) :
+theorem setIntegral_jumpPointMeasure_stop [AddGroup E] (x : Cadlag E) (hU : MeasurableSet U)
+    (g : ℝ≥0 × E → F) (a : ℝ≥0) {b c : ℝ≥0} (hbc : b ≤ c) :
     ∫ p in Ioc a b ×ˢ U, g p ∂(stop c x).jumpPointMeasure =
       ∫ p in Ioc a b ×ˢ U, g p ∂x.jumpPointMeasure := by
-  have h : Ioc a b ×ˢ U ⊆ Iic c ×ˢ univ :=
-    Set.prod_mono (Ioc_subset_Iic_self.trans (Iic_subset_Iic.2 hbc)) (subset_univ U)
-  rw [← Measure.restrict_restrict_of_subset h, jumpPointMeasure_stop_restrict_Iic,
-    Measure.restrict_restrict_of_subset h]
+  rw [jumpPointMeasure_stop, Measure.restrict_restrict (measurableSet_Ioc.prod hU),
+    inter_eq_left.2 (prod_mono (Ioc_subset_Iic_self.trans (Iic_subset_Iic.2 hbc))
+      (subset_univ U))]
 
 end Integral
 

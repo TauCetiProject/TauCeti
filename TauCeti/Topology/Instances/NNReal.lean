@@ -22,9 +22,6 @@ Two points of the interval between `p` and `q` are at most `dist p q` apart
 For `0 < c`, the maps `t ↦ (c + t)⁻¹` and `t ↦ t * (c + t)⁻¹` are continuous on `ℝ≥0`
 (`NNReal.continuous_inv_add`, `NNReal.continuous_mul_inv_add`).
 
-Translation by `t` carries the left neighbourhoods of `s > 0` to those of `t + s`
-(`NNReal.map_const_add_nhdsLT`).
-
 The truncation `Real.toNNReal` maps `𝓝[>] 0` into `𝓝[≠] 0`
 (`Real.tendsto_toNNReal_nhdsGT_zero_nhdsNE`), so a limit as a nonnegative scale `γ → 0` with
 `γ ≠ 0` can be read off along a real parameter `y → 0⁺`.
@@ -92,15 +89,6 @@ theorem continuous_inv_add {c : ℝ≥0} (hc : 0 < c) :
 theorem continuous_mul_inv_add {c : ℝ≥0} (hc : 0 < c) :
     Continuous (fun t : ℝ≥0 ↦ t * (c + t)⁻¹) :=
   continuous_id.mul (continuous_inv_add hc)
-
-/-- Translation by `t` carries the left neighbourhoods of a time `s > 0` to those of `t + s`. For
-`s = 0` there is no left neighbourhood, and this fails for `t > 0`. -/
-theorem map_const_add_nhdsLT (t : ℝ≥0) {s : ℝ≥0} (hs : 0 < s) :
-    map (t + ·) (𝓝[<] s) = 𝓝[<] (t + s) := by
-  have h : Set.LeftInvOn (· - t) (t + ·) (Set.Ioo 0 s) := fun u _ ↦ add_tsub_cancel_left t u
-  have hmap := h.map_nhdsWithin_eq (add_tsub_cancel_left t s) (by fun_prop) (by fun_prop)
-  rwa [Set.image_const_add_Ioo, add_zero, nhdsWithin_Ioo_eq_nhdsLT hs,
-    nhdsWithin_Ioo_eq_nhdsLT (lt_add_of_pos_right t hs)] at hmap
 
 end NNReal
 

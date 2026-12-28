@@ -56,30 +56,28 @@ section Path
 
 variable [TopologicalSpace E] {τ : ℝ≥0∞} {s t : ℝ≥0}
 
-/-- The path `x` on `[0, τ)`, frozen at `x (τ-)` from `τ` on, is càdlàg. -/
-private theorem isCadlag_stopBefore (τ : ℝ≥0∞) (x : Cadlag E) :
-    IsCadlag fun s : ℝ≥0 ↦ if (s : ℝ≥0∞) < τ then x s else leftLim x τ.toNNReal := by
-  cases τ with
-  | top => simpa using x.isCadlag
-  | coe t =>
-    convert (concat t x (const (leftLim x t))).isCadlag using 2 with s
-    simp [concat_apply]
-
 /-- The path `x` **stopped strictly before** `τ`: it is `x` on `[0, τ)`, and frozen at the left
-limit `x (τ-)` from `τ` on. For `τ = ∞` it is `x`, and for `τ = 0` it is constant at `x 0`. -/
+limit `x (τ-)` from `τ` on. For a finite time `t` it is `freeze t x`, and for `τ = ∞` it is `x`. For
+`τ = 0` it is constant at `x 0`. -/
 noncomputable def stopBefore (τ : ℝ≥0∞) (x : Cadlag E) : Cadlag E :=
-  ⟨fun s ↦ if (s : ℝ≥0∞) < τ then x s else leftLim x τ.toNNReal, isCadlag_stopBefore τ x⟩
+  ENNReal.recTopCoe (C := fun _ ↦ Cadlag E) x (fun t ↦ (freeze t x).val) τ
+
+/-- For a finite time `t`, the path stopped strictly before `t` is the path `freeze t x`. -/
+theorem stopBefore_coe (t : ℝ≥0) (x : Cadlag E) : stopBefore t x = freeze t x :=
+  (rfl)
+
+/-- Stopping strictly before the time `∞` does nothing. -/
+@[simp]
+theorem stopBefore_top (x : Cadlag E) : stopBefore ∞ x = x :=
+  (rfl)
 
 /-- The values of the path stopped strictly before `τ`: `x s` for `s < τ`, and `x (τ-)` from `τ`
 on. -/
 theorem stopBefore_apply (τ : ℝ≥0∞) (x : Cadlag E) (s : ℝ≥0) :
-    stopBefore τ x s = if (s : ℝ≥0∞) < τ then x s else leftLim x τ.toNNReal :=
-  (rfl)
-
-/-- For a finite time `t`, the path stopped strictly before `t` is the path `freeze t x`. -/
-theorem stopBefore_coe (t : ℝ≥0) (x : Cadlag E) : stopBefore t x = freeze t x := by
-  ext s
-  simp [stopBefore_apply, concat_apply]
+    stopBefore τ x s = if (s : ℝ≥0∞) < τ then x s else leftLim x τ.toNNReal := by
+  cases τ with
+  | top => simp
+  | coe t => simp [stopBefore_coe, concat_apply]
 
 /-- Stopping strictly before `τ` does not change the initial value, also for `τ = 0`. -/
 @[simp]
@@ -98,12 +96,6 @@ theorem stopBefore_apply_of_lt (x : Cadlag E) (h : (s : ℝ≥0∞) < τ) : stop
 theorem stopBefore_apply_of_le (x : Cadlag E) (h : τ ≤ s) :
     stopBefore τ x s = leftLim x τ.toNNReal := by
   rw [stopBefore_apply, ite_eq_right h.not_gt]
-
-/-- Stopping strictly before the time `∞` does nothing. -/
-@[simp]
-theorem stopBefore_top (x : Cadlag E) : stopBefore ∞ x = x := by
-  ext s
-  simp
 
 /-- Stopped strictly before the time `0`, a path is constant at its initial value. -/
 @[simp]
@@ -175,10 +167,7 @@ does not jump at `t`. -/
 theorem stopBefore_coe_eq_stop_iff {x : Cadlag E} :
     stopBefore t x = stop t x ↔ leftLim x t = x t := by
   refine ⟨fun h ↦ by simpa using congr($h t), fun h ↦ ?_⟩
-  ext s
-  rcases lt_or_ge s t with hs | hs
-  · simp [hs, hs.le]
-  · simp [hs, h]
+  rw [stopBefore_coe, coe_freeze, h, concat_const_eq_stop]
 
 end Path
 

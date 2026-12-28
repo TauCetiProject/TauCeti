@@ -192,7 +192,7 @@ private theorem setIntegral_levyJumpMeasure_sub_eq_shift {ω : Ω} (hc : IsCadla
       ∫ p in Ioc 0 t ×ˢ U, p.2 ∂(Cadlag.shift s ⟨_, hc⟩).jumpPointMeasure := by
   rw [setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod hU le_self_add
     (integrableOn_levyJumpMeasure hU hU0 _ _), hc.levyJumpMeasure_eq_jumpPointMeasure]
-  exact (Cadlag.setIntegral_jumpPointMeasure_shift _ U id s t).symm
+  exact (Cadlag.setIntegral_jumpPointMeasure_shift _ hU stronglyMeasurable_id s t).symm
 
 /-- The process `X` and the sum of its jumps in `U` have jointly independent increments: over an
 interval, both increments are functions of the window of `X` over this interval. -/
@@ -226,8 +226,8 @@ private theorem hasIndepIncrements_prodMk (hX : IsLevyProcess X P)
       (x := Cadlag.shift a (Cadlag.stop b (x ω))) (y := w ω) (c := X a ω) fun u ↦ by simp [w]]
     -- Stopping at time `b` does not change the jumps in the window.
     have hsh (y : Cadlag ℝ) :=
-      y.setIntegral_jumpPointMeasure_shift U id a (b - a)
-    exact (hsh _).trans (((x ω).setIntegral_jumpPointMeasure_stop U (fun p ↦ p.2) a
+      y.setIntegral_jumpPointMeasure_shift hU stronglyMeasurable_id a (b - a)
+    exact (hsh _).trans (((x ω).setIntegral_jumpPointMeasure_stop hU (fun p ↦ p.2) a
       (add_tsub_cancel_of_le hab).le).symm.trans (hsh _).symm)
   simp only [Prod.mk_sub_mk, hwJ]
   exact (hcoord b ⟨hab, le_rfl⟩).prodMk
