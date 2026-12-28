@@ -175,7 +175,7 @@ noncomputable def _root_.CategoryTheory.Filtration.toFiltrationBy
 
 /-- Membership in a stage of the image filtration means having a preimage at that stage. -/
 @[simp]
-theorem _root_.CategoryTheory.Filtration.mem_toFiltrationBy
+theorem _root_.CategoryTheory.Filtration.mem_stage_toFiltrationBy
     (F : Filtration M ℕ) (h₀ he hq) (n : ℕ) (m : M) :
     m ∈ (CategoryTheory.Filtration.toFiltrationBy (X := X) F h₀ he hq).stage n ↔
       ∃ z, F.ι.app n z = m :=
@@ -230,7 +230,7 @@ theorem IsDirectSumOf.hasOneStepFiltrationBy (h : IsDirectSumOf M X) :
   have h₀ : IsZero (F.obj 0) := isZero_zero k C
   refine ⟨F.toFiltrationBy h₀ he hq, top_unique ?_⟩
   intro m _
-  exact (F.mem_toFiltrationBy h₀ he hq 1 m).mpr (hs m)
+  exact (F.mem_stage_toFiltrationBy h₀ he hq 1 m).mpr (hs m)
 
 /-- A sum of members of `X` admits a filtration by `X`. -/
 theorem IsDirectSumOf.nonempty_filtrationBy (h : IsDirectSumOf M X) :
@@ -309,7 +309,7 @@ theorem _root_.OrderHom.stage_toFiltrationBy
   -- In this diagram F.ι.app i is the bundled subtype map by construction.
   unfold OrderHom.toFiltrationBy
   dsimp only
-  exact (CategoryTheory.Filtration.mem_toFiltrationBy _ _ _ _ i m).trans
+  exact (CategoryTheory.Filtration.mem_stage_toFiltrationBy _ _ _ _ i m).trans
     (Set.ext_iff.mp (stage i).range_subtype m)
 
 end Flat
