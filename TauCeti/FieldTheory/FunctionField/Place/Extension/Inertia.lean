@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Invariant.Galois
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Decomposition
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Eisenstein
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
@@ -140,10 +141,6 @@ variable [Field k] [Field F] [Field F'] [Algebra k F'] [Algebra F F']
 section ResidueAction
 
 variable (F) (P : Place k F')
-
-/-- The inertia group is normal in the decomposition group, being a kernel. -/
-instance normal_inertiaSubgroup : (P.integers.inertiaSubgroup F).Normal :=
-  MonoidHom.normal_ker _
 
 variable {F} in
 /-- **An automorphism in the inertia group of a place acts trivially on residues**: it moves every

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
 public import Mathlib.FieldTheory.KrullTopology
 public import TauCeti.Topology.Algebra.MulAction.Discrete
 
@@ -19,12 +20,19 @@ the decomposition group open. The decomposition group of `A`, the set of Frobeni
 any `q` at `A`, and the inertia group of `A` are closed in `Γ`. Closedness of these subgroups is
 what makes the corresponding quotients of `Γ` Hausdorff.
 
+## Main definitions
+
+* `ValuationSubring.inertiaSubgroupEquiv`: Mathlib's inertia subgroup, a subgroup of the
+  decomposition subgroup, is topologically isomorphic to the inertia group in `Gal(L/K)`.
+
 ## Main results
 
 * `ValuationSubring.isClosed_decompositionGroup`: the decomposition group is closed; it is the
   stabiliser of the set `A` (`MulAction.isClosed_stabilizer_set`).
 * `ValuationSubring.isClosed_setOfPred_isFrob`: the Frobenius elements for `q` form a closed set.
 * `ValuationSubring.isClosed_inertiaGroup`: the inertia group is closed.
+* `ValuationSubring.isClosed_decompositionSubgroup`: Mathlib's decomposition subgroup is closed in
+  `Gal(L/K)` for the Krull topology, for an algebraic extension `L / K`.
 * `ValuationSubring.isClosed_inertiaGroup_algEquiv`: the inertia group is closed in `Gal(L/K)` for
   the Krull topology, for an algebraic extension `L / K`.
 
@@ -69,6 +77,19 @@ instance isClosed_inertiaGroup : IsClosed (A.inertiaGroup Γ : Set Γ) := by
   rw [h]
   exact isClosed_setOfPred_isFrob Γ A 1
 
+/-- **The decomposition subgroup is closed in the Krull topology**, for a valuation subring `B` of
+an algebraic extension `L / K`. -/
+theorem isClosed_decompositionSubgroup {K L : Type*} [Field K] [Field L] [Algebra K L]
+    [Algebra.IsAlgebraic K L] (B : ValuationSubring L) :
+    IsClosed (B.decompositionSubgroup K : Set (L ≃ₐ[K] L)) := by
+  let : TopologicalSpace L := ⊥
+  have : DiscreteTopology L := ⟨rfl⟩
+  have : ContinuousSMul (L ≃ₐ[K] L) L :=
+    continuousSMul_iff_stabilizer_isOpen.2 stabilizer_isOpen_of_isIntegral
+  convert isClosed_decompositionGroup (L ≃ₐ[K] L) B using 2
+  ext σ
+  rw [mem_decompositionGroup_iff, MulAction.mem_stabilizer_iff]
+
 /-- **The inertia group is closed in the Krull topology**, for a valuation subring `B` of an
 algebraic extension `L / K`. -/
 theorem isClosed_inertiaGroup_algEquiv {K L : Type*} [Field K] [Field L] [Algebra K L]
@@ -79,5 +100,34 @@ theorem isClosed_inertiaGroup_algEquiv {K L : Type*} [Field K] [Field L] [Algebr
   have : ContinuousSMul (L ≃ₐ[K] L) L :=
     continuousSMul_iff_stabilizer_isOpen.2 stabilizer_isOpen_of_isIntegral
   exact isClosed_inertiaGroup _ B
+
+/-- **The two forms of the inertia group are topologically isomorphic**: the inertia subgroup of the
+decomposition subgroup of `B` and the inertia group of `B` in `Gal(L/K)`, both with the topology
+induced by the Krull topology. -/
+noncomputable def inertiaSubgroupEquiv (K : Type*) {L : Type*} [Field K] [Field L] [Algebra K L]
+    (B : ValuationSubring L) : B.inertiaSubgroup K ≃ₜ* B.inertiaGroup (L ≃ₐ[K] L) where
+  toFun σ := ⟨(σ : B.decompositionSubgroup K), by
+    rw [inertiaGroup_algEquiv_eq_map_inertiaSubgroup]
+    exact Subgroup.mem_map_of_mem _ σ.property⟩
+  invFun σ :=
+    have h : ∃ hσ : (σ : L ≃ₐ[K] L) ∈ B.decompositionSubgroup K,
+        (⟨σ, hσ⟩ : B.decompositionSubgroup K) ∈ B.inertiaSubgroup K := by
+      obtain ⟨τ, hτ, h⟩ := B.inertiaGroup_algEquiv_eq_map_inertiaSubgroup.le σ.property
+      have hτσ : (τ : L ≃ₐ[K] L) = σ := h
+      exact ⟨hτσ ▸ τ.property, by rwa [show (⟨σ, hτσ ▸ τ.property⟩ : B.decompositionSubgroup K) =
+        τ from Subtype.ext hτσ.symm]⟩
+    ⟨⟨σ, h.1⟩, h.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+  continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _
+
+/-- `inertiaSubgroupEquiv` does not change the underlying automorphism. -/
+@[simp]
+theorem coe_inertiaSubgroupEquiv (K : Type*) {L : Type*} [Field K] [Field L] [Algebra K L]
+    (B : ValuationSubring L) (σ : B.inertiaSubgroup K) :
+    (B.inertiaSubgroupEquiv K σ : L ≃ₐ[K] L) = (σ : B.decompositionSubgroup K) :=
+  (rfl)
 
 end ValuationSubring
