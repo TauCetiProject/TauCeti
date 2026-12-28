@@ -14,7 +14,6 @@ public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.NewtonSlopes
 public import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.Dynamics.PeriodicPts.Preperiodic
 import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Classes
-import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Lang
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Levi.Fundamental
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
@@ -190,7 +189,8 @@ theorem mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_of_isStraight {L : Type*} [
       TwistedConjClasses.mk (.id _) (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w) =
         .mk _ (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w') := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · -- the dominant Newton points agree, so the Kottwitz classes agree up to torsion
+  · -- the dominant Newton points agree, so the Kottwitz classes agree up to torsion, and the
+    -- fundamental group of `GL_n` is torsion-free
     have hν := dominantNewtonPoint_eq_of_mk_iwahoriWeylLift_eq hu hv hvu (diagonalRootBase.{v} n) h
     let P := diagonalRootDatum.{v} (n + 1)
     let μ : Unit →* P.Aut := 1
@@ -203,14 +203,8 @@ theorem mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_of_isStraight {L : Type*} [
       (σ := .id _) (w := g) (by simp)
     have hκ := congrArg ((P.hodgeSharp μ).baseChange ℚ) hν
     rw [RootPairing.Base.baseChange_hodgeSharp_dominantNewtonPoint (fun _ ↦ rfl) _ (hex _),
-      RootPairing.Base.baseChange_hodgeSharp_dominantNewtonPoint (fun _ ↦ rfl) _ (hex _),
-      ← sub_eq_zero, ← TensorProduct.tmul_sub, one_tmul_eq_zero_iff_isOfFinAddOrder, ← map_sub,
-      isOfFinAddOrder_iff_nsmul_eq_zero] at hκ
-    obtain ⟨k, hk, hκ⟩ := hκ
-    -- the fundamental group of `GL_n` is torsion-free
-    rw [← map_nsmul, hodgeSharp_diagonalRootDatum_one_eq_zero_iff] at hκ
-    rw [← sub_eq_zero, ← map_sub, hodgeSharp_diagonalRootDatum_one_eq_zero_iff]
-    simpa [← Finset.mul_sum, hk.ne'] using hκ
+      RootPairing.Base.baseChange_hodgeSharp_dominantNewtonPoint (fun _ ↦ rfl) _ (hex _)] at hκ
+    exact one_tmul_hodgeSharp_diagonalRootDatum_one_eq_iff.1 hκ
   · simpa using congrArg (TwistedConjClasses.map ((iwahoriWeylLift u).comp
       (diagonalExtendedAffineWeylGroupMulEquiv.{v} (n + 1)).symm.toMonoidHom) (by
         ext1 g; simp [-map_iwahoriWeylLift, map_iwahoriWeylLift_of_apply_eq hu])) h
@@ -336,13 +330,10 @@ theorem exists_twistedConjugate_eq_iwahoriWeylLift_breve_of_isStraight
     {x : GL (Fin (n + 1)) (Breve E)}
     (hx : x ∈ DoubleCoset.doubleCoset (iwahoriWeylLift u w) I I) :
     ∃ g ∈ I, (Φ).twistedConjugate x g = iwahoriWeylLift u w := by
-  obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
-  rw [← Valuation.HasExtension.val_algebraMap (vA := valuation (Breve E)) π,
-    ← Algebra.algebraMap_ofSubsemiring_apply] at hu
-  exact exists_twistedConjugate_eq_iwahoriWeylLift_of_isStraight hw (O := 𝒪[Breve E])
-    (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
-    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hf hφ hπ.algebraMap_integer_breve (by simp)
-    hu hx
+  refine of_integer_breve (E := E) fun hσ hf hφ h ↦ ?_
+  obtain ⟨ϖ, hϖ, hφϖ, hϖπ⟩ := h hπ
+  exact exists_twistedConjugate_eq_iwahoriWeylLift_of_isStraight hw hσ hf hφ hϖ hφϖ
+    (hu.trans hϖπ.symm) hx
 
 /-- **Nonemptiness for straight elements over `Breve E`**: the affine Deligne–Lusztig set of `b` and
 a straight element `w` at Iwahori level is nonempty if and only if `b` is `σ`-conjugate to `m`. -/

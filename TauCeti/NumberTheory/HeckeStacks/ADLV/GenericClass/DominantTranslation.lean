@@ -138,10 +138,19 @@ theorem mk_map_mul_iwahoriWeylLift_inl {l : GL (Fin n) O}
       rw [add_sub_assoc]
       exact le_add_of_nonneg_right (sub_nonneg.2 this))
     (DoubleCoset.mem_doubleCoset.2 ⟨_, hlr, 1, one_mem _, rfl⟩)
-  rw [← hr, ← hr (iwahoriWeylLift u (.inl a)), ha, ← hg, twistedConjugate_apply,
-    TwistedConjClasses.mk_inv_mul_mul, ← ha]
-  congr 1
-  group
+  rw [mul_one, twistedConjugate_apply] at hg
+  let l' := GeneralLinearGroup.map (algebraMap O L) l
+  calc TwistedConjClasses.mk (GeneralLinearGroup.map σ) (l' * iwahoriWeylLift u (.inl a))
+      = .mk _ (iwahoriWeylLift u r * (l' * iwahoriWeylLift u (.inl a)) *
+          (iwahoriWeylLift u r)⁻¹) := (hr _).symm
+    _ = .mk _ (iwahoriWeylLift u r * l' * (iwahoriWeylLift u r)⁻¹ *
+          iwahoriWeylLift u (.inl (a ∘ Fin.revPerm))) := by
+        rw [← ha]
+        congr 1
+        group
+    _ = .mk _ (iwahoriWeylLift u (.inl (a ∘ Fin.revPerm))) :=
+        (TwistedConjClasses.mk_inv_mul_mul g _).symm.trans (congrArg _ hg)
+    _ = .mk _ (iwahoriWeylLift u (.inl a)) := by rw [← ha, hr]
 
 /-- **The class of `t_λ` occurs for `x t_λ y`**, if `λ` is decreasing, no inversion of `y⁻¹` is
 orthogonal to `λ`, and there are upper triangular matrices `b₁, b₂ ∈ GL_n(O)` such that `y b₁ x b₂`
@@ -166,12 +175,13 @@ theorem mk_iwahoriWeylLift_inl_mem_occurringClasses (ha : Antitone a) {x y : Per
       have h1 : (a j).toAdd ≤ (a i).toAdd := Multiplicative.toAdd_le.2 (ha hle)
       have h2 (h : y.symm j < y.symm i) : (a i).toAdd ≠ (a j).toAdd := fun h' ↦
         hy i j (hle.lt_of_ne (by rintro rfl; exact h.false)) h (Multiplicative.toAdd.injective h')
-      simp only [SemidirectProduct.inv_right, SemidirectProduct.mul_right]
-      simp only [SemidirectProduct.right_inl, SemidirectProduct.right_inr, one_mul, Perm.coe_inv,
-        _root_.mul_inv_rev, PermutationWreathProduct.mul_left, PermutationWreathProduct.inv_left,
-        Perm.smul_def, apply_symm_apply, SemidirectProduct.left_inr, Pi.one_apply, inv_one,
-        SemidirectProduct.inv_right, inv_inv, one_smul, SemidirectProduct.left_inl, toAdd_inv,
-        sub_neg_eq_add, le_neg_add_iff_add_le]
+      -- `(t_λ y)⁻¹` has the permutation part `y⁻¹`, and the coordinate `-λ i` at `y⁻¹ i`
+      have hright : ((.inl a * .inr y)⁻¹ :
+          PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)).right = y⁻¹ := by simp
+      have hleft (i : Fin n) : ((.inl a * .inr y)⁻¹ :
+          PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)).left (y⁻¹ i) =
+            (a i)⁻¹ := by simp
+      rw [hright, hleft, hleft, toAdd_inv, toAdd_inv]
       split_ifs with h
       · have := h2 h
         omega
@@ -308,13 +318,9 @@ local field `E`, and the classes are those for the arithmetic Frobenius of `Brev
 theorem isGenericClass_breve_inr_mul_inl (x : Perm (Fin n)) :
     IsGenericClass (frobenius E : Breve E →+* Breve E) (u : Breve E) I
       (iwahoriWeylLift u (.inr x * .inl a)) (.mk _ (iwahoriWeylLift u (.inl a))) := by
-  obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
-  rw [← Valuation.HasExtension.val_algebraMap (vA := valuation (Breve E)) π,
-    ← Algebra.algebraMap_ofSubsemiring_apply] at hu
-  exact isGenericClass_inr_mul_inl (O := 𝒪[Breve E])
-    (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
-    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hf hφ hπ.algebraMap_integer_breve (by simp)
-    hu ha x
+  refine of_integer_breve (E := E) fun hσ hf hφ h ↦ ?_
+  obtain ⟨ϖ, hϖ, hφϖ, hϖπ⟩ := h hπ
+  exact isGenericClass_inr_mul_inl hσ hf hφ hϖ hφϖ (hu.trans hϖπ.symm) ha x
 
 /-- **The generic class of `w₀ t_λ y` over `Breve E`** is the class of `t_λ`, where `w₀` is the
 longest permutation, `λ` is a decreasing vector and `y` is a permutation such that no inversion of
@@ -325,13 +331,9 @@ theorem isGenericClass_breve_revPerm_mul_inl_mul_inr {y : Perm (Fin n)}
     IsGenericClass (frobenius E : Breve E →+* Breve E) (u : Breve E) I
       (iwahoriWeylLift u (.inr Fin.revPerm * .inl a * .inr y))
       (.mk _ (iwahoriWeylLift u (.inl a))) := by
-  obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
-  rw [← Valuation.HasExtension.val_algebraMap (vA := valuation (Breve E)) π,
-    ← Algebra.algebraMap_ofSubsemiring_apply] at hu
-  exact isGenericClass_revPerm_mul_inl_mul_inr (O := 𝒪[Breve E])
-    (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
-    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hf hφ hπ.algebraMap_integer_breve (by simp)
-    hu ha hy
+  refine of_integer_breve (E := E) fun hσ hf hφ h ↦ ?_
+  obtain ⟨ϖ, hϖ, hφϖ, hϖπ⟩ := h hπ
+  exact isGenericClass_revPerm_mul_inl_mul_inr hσ hf hφ hϖ hφϖ (hu.trans hϖπ.symm) ha hy
 
 end LocalField
 

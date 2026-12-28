@@ -49,7 +49,8 @@ The coordinates also give:
   (`TauCeti.GeneralLinear.iwahoriWeylLength_inr_mul_inl`,
   `TauCeti.GeneralLinear.iwahoriWeylLength_revPerm_mul_inl_mul_inr`);
 * the kernel of the map to the fundamental group
-  (`TauCeti.GeneralLinear.hodgeSharp_diagonalRootDatum_one_eq_zero_iff`);
+  (`TauCeti.GeneralLinear.hodgeSharp_diagonalRootDatum_one_eq_zero_iff`), and that this group is
+  torsion-free (`TauCeti.GeneralLinear.one_tmul_hodgeSharp_diagonalRootDatum_one_eq_iff`);
 * the lift of the group to monomial matrices (`TauCeti.GeneralLinear.iwahoriWeylLift`), and when
   conjugation by a lift maps an integral matrix into the Iwahori subgroup
   (`TauCeti.GeneralLinear.iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori`).
@@ -431,6 +432,33 @@ theorem hodgeSharp_diagonalRootDatum_one_eq_zero_iff {Γ : Type*} [Monoid Γ]
       ∑ i, x i = 0 := by
   rw [← LinearMap.mem_ker, RootPairing.ker_hodgeSharp, Representation.coinvariantsKer_eq_bot,
     sup_bot_eq, mem_corootSpan_diagonalRootDatum_iff]
+
+open TensorProduct in
+/-- **The fundamental group of split `GL_n` is torsion-free**: the invariants `x^♯` and `y^♯` of two
+cocharacters (`RootPairing.hodgeSharp`) for the trivial action are equal if and only if the tensors
+`1 ⊗ x^♯` and `1 ⊗ y^♯` are equal in the scalar extension to `A`, for instance for a ring `A` of
+characteristic zero. -/
+theorem one_tmul_hodgeSharp_diagonalRootDatum_one_eq_iff {A Γ : Type*} [AddCommGroupWithOne A]
+    [CharZero A] [Monoid Γ] {x y : ULift.{u} (Fin n) → ℤ} :
+    (1 : A) ⊗ₜ[ℤ] (diagonalRootDatum.{u} n).hodgeSharp (1 : Γ →* (diagonalRootDatum.{u} n).Aut) x =
+        1 ⊗ₜ[ℤ] (diagonalRootDatum.{u} n).hodgeSharp (1 : Γ →* (diagonalRootDatum.{u} n).Aut) y ↔
+      (diagonalRootDatum.{u} n).hodgeSharp (1 : Γ →* (diagonalRootDatum.{u} n).Aut) x =
+        (diagonalRootDatum.{u} n).hodgeSharp (1 : Γ →* (diagonalRootDatum.{u} n).Aut) y := by
+  refine ⟨fun h ↦ ?_, congrArg _⟩
+  let q := (diagonalRootDatum.{u} n).hodgeSharp (1 : Γ →* (diagonalRootDatum.{u} n).Aut)
+  let s : (ULift.{u} (Fin n) → ℤ) →ₗ[ℤ] ℤ := ∑ i, LinearMap.proj i
+  have hs (z) : s z = ∑ i, z i := by simp [s]
+  -- the coordinate sum factors through `z ↦ z^♯`
+  obtain ⟨t, ht⟩ : ∃ t, t ∘ₗ q = s :=
+    ⟨(LinearMap.ker q).liftQ s (fun z hz ↦ by
+        rwa [LinearMap.mem_ker, hs, ← hodgeSharp_diagonalRootDatum_one_eq_zero_iff (Γ := Γ)]) ∘ₗ
+      (q.quotKerEquivOfSurjective (RootPairing.hodgeSharp_surjective _ _)).symm.toLinearMap, by
+        ext z; simp⟩
+  replace ht (z) : t (q z) = ∑ i, z i := (LinearMap.congr_fun ht z).trans (hs z)
+  have hxy : ∑ i, x i = ∑ i, y i := by
+    simpa [q, ← ht] using congrArg (TensorProduct.rid ℤ A ∘ t.lTensor A) h
+  rw [← sub_eq_zero, ← map_sub, hodgeSharp_diagonalRootDatum_one_eq_zero_iff]
+  simp [hxy]
 
 /-! ### Monomial matrices -/
 
