@@ -417,10 +417,8 @@ private theorem exists_mem_firstOrderW1p0Submodule_lineMap_apply_eq_of_mem_simpl
   refine ⟨v, mem_firstOrderW1p0Submodule.2 (firstOrder_ofExponentLEL_mem_w1p0Submodule hpq hu0),
     Lp.ext ?_⟩
   filter_upwards [ae_traceCLM_comp_add_inner_add_mul_eq_lineMap_apply hT₀ hT₁ t v,
-    iteratedGradient_ofExponentLEL_ae hpq 1 u, iteratedGradient_lowerOrder_ofExponentLEL_ae hpq 0 u,
-    value_ofExponentLEL_ae hpq 2 u, hu,
-    hgq.coeFn_toLp] with x h₁ h₂ h₃ h₄ h₅ h₆
-  rw [← h₁, h₂, h₃, h₄, h₅, h₆]
+    ae_traceCLM_comp_ofExponentLEL_add_inner_add_mul_eq hpq hu, hgq.coeFn_toLp] with x h₁ h₂ h₃
+  rw [← h₁, h₂, h₃]
 
 /-- **The Dirichlet problem in `W^{2,p}` for VMO coefficients** (Chiarenza–Frasca–Longo,
 Theorem 4.4). Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph boundary

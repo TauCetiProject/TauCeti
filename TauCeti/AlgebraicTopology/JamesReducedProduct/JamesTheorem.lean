@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.CWComplex.Classical.Basic
 public import TauCeti.AlgebraicTopology.JamesReducedProduct.JamesMap
 public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
-import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.BottSamelson
+import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.BottSamelson.Basic
 import TauCeti.AlgebraicTopology.JamesReducedProduct.AbelianSpace
 import TauCeti.AlgebraicTopology.JamesReducedProduct.LetterMultiplication
 import TauCeti.RingTheory.PrincipalIdealDomain.Basic

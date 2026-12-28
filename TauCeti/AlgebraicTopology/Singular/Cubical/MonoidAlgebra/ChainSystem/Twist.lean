@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.Map
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ContinuationChainSystem
-public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Twist
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Twist.Pairing
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.TwistingChainSystem
 
 /-!
@@ -23,7 +23,7 @@ chain system, the **twist** of `S` by `w` (`TauCeti.TwistingChainSystem.twist`):
 
 * twisting commutes with the boundary, since the weights are constant along paths;
 * it is multiplicative for the pairings `ι_* (a × b)`, since the origin of a product cube is the
-  pair of the origins.
+  pair of the origins (`TauCeti.cubicalChainSumTwist_cubicalChainSumPairing`).
 
 A local system of rank one on a manifold gives such weights on the spaces of trajectories of a
 pseudo-gradient, by its holonomy along the trajectories. For the orientation local system the
@@ -49,8 +49,6 @@ of `S` by `w` to that of `S'` by `w'` (`TauCeti.ContinuationChainSystem.twist`).
 
 ## Main results
 
-* `TauCeti.cubicalChainSumTwist_cubicalChainSumPairing`: the twist by multiplicative weights is
-  compatible with pairings.
 * `TauCeti.TwistingChainSystem.twist_one`, `TauCeti.TwistingChainSystem.twist_twist`: the twists
   by the constant weights `1` and by a product of weights.
 * `TauCeti.TwistingChainSystem.twistingCocycle_twist`: the twisting cocycle of a twist.
@@ -74,36 +72,6 @@ noncomputable section
 namespace TauCeti
 
 open NormalizedCubicalChain
-
-/-! ### The twist of pairings -/
-
-section PairingTwist
-
-variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
-  {R : Type*} [CommRing R]
-
-/-- **The twist by multiplicative weights is compatible with pairings**: if
-`w (f (x, y)) = u x * v y`, the twist by `w` of the pairing `f_* (a × b)` is the pairing of the
-twists of `a` by `u` and of `b` by `v`. -/
-theorem cubicalChainSumTwist_cubicalChainSumPairing (f : C(X × Y, Z)) {w : Z → R} {u : X → R}
-    {v : Y → R} (h : ∀ x y, w (f (x, y)) = u x * v y) (a : normalizedCubicalChainAlgebra X R)
-    (b : normalizedCubicalChainAlgebra Y R) :
-    cubicalChainSumTwist w (cubicalChainSumPairing R f a b) =
-      cubicalChainSumPairing R f (cubicalChainSumTwist u a) (cubicalChainSumTwist v b) := by
-  induction a using DirectSum.induction_on with
-  | zero => simp
-  | add a a' ha ha' => simp only [map_add, LinearMap.add_apply, ha, ha']
-  | of p c =>
-    induction b using DirectSum.induction_on with
-    | zero => simp
-    | add b b' hb hb' => simp only [map_add, hb, hb']
-    | of q d =>
-      rw [← DirectSum.lof_eq_of R, ← DirectSum.lof_eq_of R, cubicalChainSumPairing_lof_lof,
-        cubicalChainSumTwist_lof, cubicalChainSumTwist_lof, cubicalChainSumTwist_lof,
-        cubicalChainSumPairing_lof_lof]
-      exact congrArg _ (twist_map_crossProduct f h c d)
-
-end PairingTwist
 
 /-! ### The twist of a twisting chain system -/
 

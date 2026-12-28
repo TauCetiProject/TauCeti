@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.GroupAction.Blocks
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
@@ -57,6 +58,10 @@ This file records elementary consequences of the quadratic-map axioms.
 * `QuadraticMap.comp_mem_span_range_comp`, `QuadraticMap.comp_mem_span_range_comp_iff`:
   precomposition with a linear map carries spans of quadratic maps into spans, and with a linear
   equivalence identifies them.
+* `QuadraticMap.isInvariantBlock_setOf_eq_zero`: the zero set of a quadratic map is invariant
+  under all scalars (`MulAction.IsInvariantBlock`), and over a linearly ordered ring so are the
+  sublevel set `{x | Q x ≤ 0}` and the superlevel set `{x | 0 ≤ Q x}` of a quadratic form
+  (`QuadraticForm.isInvariantBlock_setOf_nonpos`, `QuadraticForm.isInvariantBlock_setOf_nonneg`).
 * `RingEquiv.congrPiQuadraticForm`: additive equivalence of coordinate quadratic forms induced by
   a ring isomorphism of scalars, preserving scalar multiplication and anisotropy.
 
@@ -356,7 +361,42 @@ theorem comp_mem_span_range_comp_iff (e : M ≃ₗ[R] N) :
 
 end Span
 
+/-- The zero set of a quadratic map is invariant under all scalars. -/
+theorem isInvariantBlock_setOf_eq_zero {R M N : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] (Q : QuadraticMap R M N) :
+    MulAction.IsInvariantBlock R {x | Q x = 0} := by
+  rintro c _ ⟨x, hx, rfl⟩
+  rw [Set.mem_ofPred_eq] at hx ⊢
+  rw [Q.map_smul, hx, smul_zero]
+
 end QuadraticMap
+
+namespace QuadraticForm
+
+section Order
+
+variable {R M : Type*} [CommRing R] [LinearOrder R] [IsOrderedRing R] [AddCommMonoid M]
+  [Module R M] (Q : QuadraticForm R M)
+
+/-- The sublevel set `{x | Q x ≤ 0}` of a quadratic form over a linearly ordered ring is
+invariant under all scalars. -/
+theorem isInvariantBlock_setOf_nonpos : MulAction.IsInvariantBlock R {x | Q x ≤ 0} := by
+  rintro c _ ⟨x, hx, rfl⟩
+  rw [Set.mem_ofPred_eq] at hx ⊢
+  rw [Q.map_smul, smul_eq_mul]
+  exact mul_nonpos_of_nonneg_of_nonpos (mul_self_nonneg c) hx
+
+/-- The superlevel set `{x | 0 ≤ Q x}` of a quadratic form over a linearly ordered ring is
+invariant under all scalars. -/
+theorem isInvariantBlock_setOf_nonneg : MulAction.IsInvariantBlock R {x | 0 ≤ Q x} := by
+  rintro c _ ⟨x, hx, rfl⟩
+  rw [Set.mem_ofPred_eq] at hx ⊢
+  rw [Q.map_smul, smul_eq_mul]
+  exact mul_nonneg (mul_self_nonneg c) hx
+
+end Order
+
+end QuadraticForm
 
 namespace RingEquiv
 

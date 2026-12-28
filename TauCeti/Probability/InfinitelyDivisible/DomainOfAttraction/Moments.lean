@@ -14,6 +14,7 @@ import Mathlib.Topology.MetricSpace.Sequences
 import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
@@ -328,17 +329,11 @@ theorem tendstoInDistribution_sum_range_sub_mul_integral_div (hindep : iIndepFun
       (fun _ ↦ P) ν) (hα : 1 < α) :
     TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - n * P[X 0]) / a n) atTop id
       (fun _ ↦ P) (ν.map fun x ↦ x - ∫ y, y ∂ν) := by
-  have hX (i : ℕ) := (hident i).aemeasurable_fst
-  have h := hconv.add_of_tendstoInMeasure_const
-    (Y := fun n _ ↦ -((n * P[X 0] - b n) / a n)) (tendstoInMeasure_of_tendsto_ae
-      (fun _ ↦ aestronglyMeasurable_const) (.of_forall fun _ ↦
-        (hindep.tendsto_mul_integral_sub_div_of_tendstoInDistribution hident hν hconv hα).neg))
-    fun _ ↦ aemeasurable_const
-  refine h.congr_map (fun n ↦ by fun_prop) aemeasurable_id (.of_forall fun n ↦ ?_) ?_
-  · congr 1 with ω
-    simp only [Pi.add_apply]
-    ring
-  · simp [sub_eq_add_neg]
+  have h := hconv.sub_div_of_tendsto_sub_div (b' := fun n : ℕ ↦ (n : ℝ) * P[X 0]) <| by
+    simpa only [← neg_div, neg_sub] using
+      (hindep.tendsto_mul_integral_sub_div_of_tendstoInDistribution hident hν hconv hα).neg
+  exact h.congr_map h.forall_aemeasurable aemeasurable_id (.of_forall fun _ ↦ rfl)
+    (by simp [sub_eq_add_neg])
 
 /-! ### Integrable summands -/
 

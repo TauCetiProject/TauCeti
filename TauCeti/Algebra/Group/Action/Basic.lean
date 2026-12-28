@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.Defs
+public import Mathlib.Algebra.Notation.Pi.Defs
+public import Mathlib.Logic.Function.Iterate
+import Mathlib.Algebra.Group.Action.Basic
+import TauCeti.Logic.Function.Iterate
 
 /-!
 # Basic identities for group actions
@@ -20,6 +24,8 @@ public import Mathlib.Algebra.Group.Action.Defs
   action of the conjugate `g * n * g⁻¹`.
 * `TauCeti.smul_smul_eq_of_smul_eq`: the translate by `g` of a point that `e x` fixes is fixed by
   `e (g • x)`, for a family of scalars with `g • e x = e (g • x)`.
+* `Function.Bijective.of_smul_iterate`: a self-map is bijective if a translate `g • f^[n]` of a
+  positive iterate by a group action is.
 -/
 
 public section
@@ -55,3 +61,12 @@ theorem smul_smul_eq_of_smul_eq {G S M X : Type*} [SMul G X] [SMul G S] [SMul G 
   rw [← hG, ← smul_distrib_smul, hm]
 
 end TauCeti
+
+/-- A self-map `f` of a set with a group action is bijective if a translate `g • f^[n]` of a
+positive iterate is. -/
+theorem Function.Bijective.of_smul_iterate {G α : Type*} [Group G] [MulAction G α] {g : G}
+    {f : α → α} {n : ℕ} (hn : n ≠ 0) (h : Bijective (g • f^[n])) : Bijective f := by
+  have hcomp : g • f^[n] = (g • · : α → α) ∘ f^[n] := funext fun x ↦ by
+    rw [Pi.smul_apply, comp_apply]
+  rw [hcomp, (MulAction.bijective g).of_comp_iff'] at h
+  exact h.of_iterate hn
