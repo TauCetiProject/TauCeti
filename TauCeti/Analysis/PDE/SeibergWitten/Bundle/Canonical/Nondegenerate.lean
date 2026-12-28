@@ -29,9 +29,9 @@ to the image of the smooth variations (`TauCeti.OrthonormalFrameBundle.`
 The canonical spinor has constant norm, so these are the corresponding statements for
 nowhere-vanishing spinors in `TauCeti.SpinCStructure`. The arguments use neither the closedness of
 the Kähler form nor the choice of `A₀`, and the statements hold for every connection on the
-determinant circle bundle. The surjectivity of the linearization on Sobolev completions, which
-would make the solution nondegenerate, also needs the ellipticity of the gauge-fixed operator and is
-not proved here.
+determinant circle bundle. Together with the ellipticity of the gauge-fixed operator they give its
+bijectivity on smooth sections and on Sobolev spaces, which is proved in
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Invertible`.
 
 ## References
 
