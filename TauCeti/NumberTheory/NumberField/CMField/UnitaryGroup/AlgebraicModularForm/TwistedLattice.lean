@@ -39,9 +39,9 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
 
 section Coordinates
 
-variable {W : Type*} [AddCommMonoid W] [Module ℂ W]
-  (ρ : Representation ℂ (infiniteAdelicUnitaryGroup E s) W)
-  (K : Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : K →* ℂ) {J : Type*}
+variable {R W : Type*} [CommRing R] [AddCommMonoid W] [Module R W]
+  (ρ : Representation R (infiniteAdelicUnitaryGroup E s) W)
+  (K : Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : K →* R) {J : Type*}
 
 local notation "Classes" => DoubleCoset.Quotient
   (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι))
@@ -49,17 +49,17 @@ local notation "Classes" => DoubleCoset.Quotient
 local notation "Forms" => V.algebraicModularFormsOfLevel ρ K χ
 
 /-- Coefficient coordinates of the values at the chosen finite adelic class representatives. -/
-def levelClassCoord (e : W →ₗ[ℂ] (J → ℂ)) : Forms →ₗ[ℂ] (Classes × J → ℂ) :=
-  letI : AddCommGroup W := Module.addCommMonoidToAddCommGroup ℂ
+def levelClassCoord (e : W →ₗ[R] (J → R)) : Forms →ₗ[R] (Classes × J → R) :=
+  letI : AddCommGroup W := Module.addCommMonoidToAddCommGroup R
   LinearMap.pi fun i ↦ ((LinearMap.proj i.2).comp e).comp
     ((LinearMap.proj i.1).comp
-      ((WithLp.linearEquiv 2 ℂ (Classes → W)).toLinearMap.comp (V.levelClassEval ρ K χ)))
+      ((WithLp.linearEquiv 2 R (Classes → W)).toLinearMap.comp (V.levelClassEval ρ K χ)))
 
 /-- The `(q, j)` coordinate is the `j`th coefficient of the value at `q.out`. -/
-@[simp] theorem levelClassCoord_apply (e : W →ₗ[ℂ] (J → ℂ))
+@[simp] theorem levelClassCoord_apply (e : W →ₗ[R] (J → R))
     (f : Forms) (q : Classes) (j : J) :
     V.levelClassCoord ρ K χ e f (q, j) = e (f.val.val q.out) j := by
-  let : AddCommGroup W := Module.addCommMonoidToAddCommGroup ℂ
+  let : AddCommGroup W := Module.addCommMonoidToAddCommGroup R
   exact congrArg (fun w ↦ e w j) (V.levelClassEval_apply ρ K χ f q)
 
 end Coordinates

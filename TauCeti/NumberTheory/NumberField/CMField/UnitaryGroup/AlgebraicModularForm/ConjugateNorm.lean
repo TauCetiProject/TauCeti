@@ -31,8 +31,9 @@ finitely many classes, it satisfies the conjugate Cauchy–Schwarz inequality fo
 positive definite `Q`, it is positive on nonzero forms
 (`TauCeti.FramedHermitianSpace.levelFormNormSqAt_pos`).
 
-At a level whose class stabilisers are trivial, the conjugate pairing equals the value-coordinate
-pairing for the block-diagonal Gram matrix `1 ⊗ₖ Q`
+At a level with finitely many classes and trivial class stabilisers, the class sum of Gram pairings
+of the `σ`-conjugated coefficient coordinates equals the value-coordinate Gram pairing of the
+`σ`-conjugated coordinates for the block-diagonal Gram matrix `1 ⊗ₖ Q`
 (`TauCeti.FramedHermitianSpace.doubleCosetClassSum_gramPairing_eq_levelClassCoord`), and
 `levelFormNormSqAt` agrees with the unweighted sum over classes, with the value-coordinate Gram
 norm (`TauCeti.FramedHermitianSpace.levelFormNormSqAt_eq_re_levelClassCoord`), and with
@@ -51,23 +52,27 @@ values in a Weyl module is in
   `Q`.
 * `TauCeti.FramedHermitianSpace.levelFormNormSqAt_pos`: positivity on nonzero forms, for finitely
   many classes with finite stabilisers, injective coordinates and positive definite `Q`.
-* `TauCeti.FramedHermitianSpace.norm_map_doubleCosetClassSum_gramPairing_le`: conjugate
-  Cauchy–Schwarz for weighted class-sum pairings, for positive semidefinite `Q` and finitely many
-  classes.
+* `TauCeti.norm_map_doubleCosetClassSum_gramPairing_le` and
+  `TauCeti.FramedHermitianSpace.norm_map_doubleCosetClassSum_gramPairing_le`: conjugate
+  Cauchy–Schwarz for weighted double-coset class-sum pairings, for positive semidefinite `Q` and
+  finitely many classes.
 * `TauCeti.FramedHermitianSpace.doubleCosetClassSum_gramPairing_eq_levelClassCoord` and
-  `TauCeti.FramedHermitianSpace.levelFormNormSqAt_eq_re_levelClassCoord`: at a free level, the
-  class-sum conjugate pairing and conjugate squared norm are computed in `levelClassCoord` with
-  Gram matrix `1 ⊗ₖ Q`.
+  `TauCeti.FramedHermitianSpace.levelFormNormSqAt_eq_re_levelClassCoord`: at a free level with
+  finitely many classes, the class sum of Gram pairings of the `σ`-conjugated coefficient
+  coordinates and the conjugate squared norm are computed in `levelClassCoord` with Gram matrix
+  `1 ⊗ₖ Q`.
 * `TauCeti.FramedHermitianSpace.twistedLatticeOfLevelForms_normSqAt_eq`: at a free distinguished
-  level, the twisted lattice's `normSqAt` equals the form's conjugate squared norm.
+  level with finitely many classes, the twisted lattice's `normSqAt` equals the form's conjugate
+  squared norm.
 
 ## Provenance
 
-Adapted from `New.LevelPlaces.LevelForm.normSqAt`, `New.LevelPlaces.LevelForm.normSqAt_pos`,
-`New.LevelPlaces.LevelForm.norm_map_inner_le`, `New.norm_map_stdClassSum_gramForm_le`,
-`New.LevelPlaces.LevelForm.stdClassSum_gramForm_eq`, and
+Adapted from `New.LevelPlaces.LevelForm.normSqAt`, `New.LevelPlaces.LevelForm.norm_map_inner_le`,
+`New.norm_map_stdClassSum_gramForm_le`, `New.LevelPlaces.LevelForm.stdClassSum_gramForm_eq`, and
 `New.LevelPlaces.LevelForm.normSqAt_eq_re_valueCoord` in
-`src/Lib/Adelic/AutomorphicForms/PAdicGauge.lean` of
+`src/Lib/Adelic/AutomorphicForms/PAdicGauge.lean`, and from
+`New.LevelPlaces.LevelForm.normSqAt_smul`, `New.LevelPlaces.LevelForm.normSqAt_nonneg`, and
+`New.LevelPlaces.LevelForm.normSqAt_pos` in `src/New/OneLift/LiftVolumeHeight.lean`, of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 Anthropic,
 PBC) at revision `72fead102f663d5c7a407964a13dc0cf9d977207`, generalized to arbitrary framed
 hermitian spaces, levels, characters, and rational Gram matrices.
@@ -79,7 +84,81 @@ noncomputable section
 open Matrix NumberField
 open scoped ComplexOrder InnerProductSpace Kronecker
 
-namespace TauCeti.FramedHermitianSpace
+namespace TauCeti
+
+/-- Pointwise conjugate Cauchy–Schwarz for a nonnegative rational weight `c` and a positive
+semidefinite rational Gram matrix `Q`. -/
+private theorem norm_map_rat_smul_star_dotProduct_mulVec_le {J : Type*} [Fintype J]
+    {Q : Matrix J J ℚ} (hQ : (Q.map (algebraMap ℚ ℂ)).PosSemidef) (σ : ℂ ≃+* ℂ)
+    {c : ℚ} (hc : 0 ≤ c) (u v : J → ℂ) :
+    ‖σ (c • (star v ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ u)))‖ ≤
+      √((c : ℝ) * (star (σ ∘ u) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ u))).re) *
+        √((c : ℝ) *
+          (star ((((starRingAut : ℂ ≃+* ℂ).trans σ).trans starRingAut) ∘ v) ⬝ᵥ
+            (Q.map (algebraMap ℚ ℂ) *ᵥ
+              ((((starRingAut : ℂ ≃+* ℂ).trans σ).trans starRingAut) ∘ v))).re) := by
+  set σ' : ℂ ≃+* ℂ := ((starRingAut : ℂ ≃+* ℂ).trans σ).trans starRingAut
+  have ha : 0 ≤ (c : ℝ) * (star (σ ∘ u) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ u))).re :=
+    mul_nonneg (Rat.cast_nonneg.mpr hc) (hQ.re_dotProduct_nonneg _)
+  have hmap : σ (star v ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ u)) =
+      star (σ' ∘ v) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ u)) := by
+    refine ((σ : ℂ →+* ℂ).map_dotProduct_mulVec (Q.map (algebraMap ℚ ℂ)) (star v) u).trans ?_
+    congr 1
+    · ext j
+      simp [σ', starRingAut_apply]
+    · congr 1
+      exact Matrix.map_map_algebraMap (σ : ℂ →+* ℂ).toRatAlgHom Q
+  have hcs := hQ.normSq_star_dotProduct_mulVec_le (σ' ∘ v) (σ ∘ u)
+  simp only [RCLike.re_to_complex, RCLike.normSq_eq_def'] at hcs
+  rw [← Real.sqrt_mul ha]
+  refine Real.le_sqrt_of_sq_le ?_
+  have hcnorm : ‖(c : ℂ)‖ = (c : ℝ) := by
+    rw [Complex.norm_ratCast, abs_of_nonneg (Rat.cast_nonneg.mpr hc)]
+  rw [map_rat_smul, hmap, Rat.smul_def, norm_mul, mul_pow, hcnorm]
+  calc
+    (c : ℝ) ^ 2 * ‖star (σ' ∘ v) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ u))‖ ^ 2
+      ≤ (c : ℝ) ^ 2 *
+        ((star (σ' ∘ v) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ (σ' ∘ v))).re *
+          (star (σ ∘ u) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ u))).re) := by gcongr
+    _ = (c : ℝ) * (star (σ ∘ u) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ u))).re *
+        ((c : ℝ) * (star (σ' ∘ v) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ (σ' ∘ v))).re) := by ring
+
+/-- **Conjugate Cauchy–Schwarz inequality for weighted double-coset class-sum pairings.** For a
+group `G`, subgroups `Γ, K ≤ G` with finitely many double cosets, a positive semidefinite rational
+Gram matrix `Q`, and vector-valued functions `f, f' : G → J → ℂ`, applying `σ : ℂ ≃+* ℂ` to the
+weighted class sum of the Gram pairings `star (f' g) ⬝ᵥ Q *ᵥ f g` has norm at most the product of
+the square roots of the weighted class sums of the Gram squared norms of `σ ∘ f` and of
+`(conj ∘ σ ∘ conj) ∘ f'`. -/
+theorem norm_map_doubleCosetClassSum_gramPairing_le {G J : Type*} [Group G] [Fintype J]
+    (Γ K : Subgroup G) [Finite (DoubleCoset.Quotient (Γ : Set G) K)]
+    {Q : Matrix J J ℚ} (hQ : (Q.map (algebraMap ℚ ℂ)).PosSemidef)
+    (σ : ℂ ≃+* ℂ) (f f' : G → J → ℂ) :
+    ‖σ (doubleCosetClassSum Γ K fun g ↦
+      star (f' g) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ f g))‖ ≤
+      √(doubleCosetClassSum Γ K fun g ↦
+        (star (σ ∘ f g) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ f g))).re) *
+      √(doubleCosetClassSum Γ K fun g ↦
+        (star ((((starRingAut : ℂ ≃+* ℂ).trans σ).trans starRingAut) ∘ f' g) ⬝ᵥ
+          (Q.map (algebraMap ℚ ℂ) *ᵥ
+            ((((starRingAut : ℂ ≃+* ℂ).trans σ).trans starRingAut) ∘ f' g))).re) := by
+  classical
+  let := Fintype.ofFinite (DoubleCoset.Quotient (Γ : Set G) K)
+  set σ' : ℂ ≃+* ℂ := ((starRingAut : ℂ ≃+* ℂ).trans σ).trans starRingAut
+  let w (q : DoubleCoset.Quotient (Γ : Set G) K) : ℚ :=
+    (Nat.card (mackeySubgroup q.out K Γ) : ℚ)⁻¹
+  have hw (q : DoubleCoset.Quotient (Γ : Set G) K) : 0 ≤ w q := by positivity
+  have ha (q : DoubleCoset.Quotient (Γ : Set G) K) :
+      0 ≤ (w q : ℝ) * (star (σ ∘ f q.out) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ f q.out))).re :=
+    mul_nonneg (Rat.cast_nonneg.mpr (hw q)) (hQ.re_dotProduct_nonneg _)
+  have hb (q : DoubleCoset.Quotient (Γ : Set G) K) :
+      0 ≤ (w q : ℝ) * (star (σ' ∘ f' q.out) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ (σ' ∘ f' q.out))).re :=
+    mul_nonneg (Rat.cast_nonneg.mpr (hw q)) (hQ.re_dotProduct_nonneg _)
+  simp only [doubleCosetClassSum_def, finsum_eq_sum_of_fintype, map_sum]
+  refine (norm_sum_le _ _).trans <| (Finset.sum_le_sum fun q _ ↦
+    norm_map_rat_smul_star_dotProduct_mulVec_le hQ σ (hw q) (f q.out) (f' q.out)).trans ?_
+  simpa only [w, Rat.smul_def] using Real.sum_sqrt_mul_sqrt_le Finset.univ ha hb
+
+namespace FramedHermitianSpace
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
@@ -170,57 +249,12 @@ theorem norm_map_doubleCosetClassSum_gramPairing_le [Finite Classes]
       star (e (φ'.val.val g)) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ e (φ.val.val g)))‖ ≤
       √(V.levelFormNormSqAt ρ K χ e Q σ φ) *
         √(V.levelFormNormSqAt ρ K χ e Q
-          (((starRingAut : ℂ ≃+* ℂ).trans σ).trans starRingAut) φ') := by
-  classical
-  let := Fintype.ofFinite Classes
-  set σ' : ℂ ≃+* ℂ := ((starRingAut : ℂ ≃+* ℂ).trans σ).trans starRingAut
-  let w (q : Classes) : ℝ := (Nat.card (mackeySubgroup q.out K V.finiteRationalPoints) : ℝ)⁻¹
-  let a (q : Classes) : ℝ :=
-    (star (σ ∘ e (φ.val.val q.out)) ⬝ᵥ
-      (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ e (φ.val.val q.out)))).re
-  let b (q : Classes) : ℝ :=
-    (star (σ' ∘ e (φ'.val.val q.out)) ⬝ᵥ
-      (Q.map (algebraMap ℚ ℂ) *ᵥ (σ' ∘ e (φ'.val.val q.out)))).re
-  have ha (q : Classes) : 0 ≤ w q * a q :=
-    mul_nonneg (by positivity) (hQ.re_dotProduct_nonneg _)
-  have hb (q : Classes) : 0 ≤ w q * b q :=
-    mul_nonneg (by positivity) (hQ.re_dotProduct_nonneg _)
-  have hterm (q : Classes) :
-      ‖σ ((Nat.card (mackeySubgroup q.out K V.finiteRationalPoints) : ℚ)⁻¹ •
-        (star (e (φ'.val.val q.out)) ⬝ᵥ
-          (Q.map (algebraMap ℚ ℂ) *ᵥ e (φ.val.val q.out))))‖ ≤
-        √(w q * a q) * √(w q * b q) := by
-    have hmap : σ (star (e (φ'.val.val q.out)) ⬝ᵥ
-        (Q.map (algebraMap ℚ ℂ) *ᵥ e (φ.val.val q.out))) =
-        star (σ' ∘ e (φ'.val.val q.out)) ⬝ᵥ
-          (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ e (φ.val.val q.out))) := by
-      refine ((σ : ℂ →+* ℂ).map_dotProduct_mulVec (Q.map (algebraMap ℚ ℂ))
-        (star (e (φ'.val.val q.out))) (e (φ.val.val q.out))).trans ?_
-      congr 1
-      · ext j
-        simp [σ', starRingAut_apply]
-      · congr 1
-        exact Matrix.map_map_algebraMap (σ : ℂ →+* ℂ).toRatAlgHom Q
-    have hcs := hQ.normSq_star_dotProduct_mulVec_le
-      (σ' ∘ e (φ'.val.val q.out)) (σ ∘ e (φ.val.val q.out))
-    simp only [RCLike.re_to_complex, RCLike.normSq_eq_def'] at hcs
-    rw [← Real.sqrt_mul (ha q)]
-    refine Real.le_sqrt_of_sq_le ?_
-    have hw : ‖(((Nat.card (mackeySubgroup q.out K V.finiteRationalPoints) : ℚ)⁻¹ : ℚ) : ℂ)‖ =
-        w q := by simp [w]
-    rw [map_rat_smul, hmap, Rat.smul_def, norm_mul, mul_pow, hw]
-    calc
-      w q ^ 2 * ‖star (σ' ∘ e (φ'.val.val q.out)) ⬝ᵥ
-          (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ e (φ.val.val q.out)))‖ ^ 2
-        ≤ w q ^ 2 * (b q * a q) := by gcongr
-      _ = w q * a q * (w q * b q) := by ring
-  simp only [levelFormNormSqAt_def, doubleCosetClassSum_def, finsum_eq_sum_of_fintype, map_sum]
-  exact (norm_sum_le _ _).trans <| (Finset.sum_le_sum fun q _ ↦ hterm q).trans <| by
-    simpa only [w, a, b, Rat.smul_def, Rat.cast_inv, Rat.cast_natCast] using
-      Real.sum_sqrt_mul_sqrt_le Finset.univ ha hb
+          (((starRingAut : ℂ ≃+* ℂ).trans σ).trans starRingAut) φ') :=
+  TauCeti.norm_map_doubleCosetClassSum_gramPairing_le V.finiteRationalPoints K hQ σ
+    (fun g ↦ e (φ.val.val g)) (fun g ↦ e (φ'.val.val g))
 
-/-- At a free level, `levelFormNormSqAt` is the unweighted sum over classes of the Gram squared
-norms of the conjugated values at the class representatives. -/
+/-- At a free level with finitely many classes, `levelFormNormSqAt` is the unweighted sum over
+classes of the Gram squared norms of the `σ`-conjugated values at the class representatives. -/
 theorem levelFormNormSqAt_eq_sum [Fintype Classes]
     (hfree : ∀ q : Classes, Nat.card (mackeySubgroup q.out K V.finiteRationalPoints) = 1)
     (σ : ℂ ≃+* ℂ) (φ : Forms) :
@@ -230,8 +264,9 @@ theorem levelFormNormSqAt_eq_sum [Fintype Classes]
   rw [levelFormNormSqAt_def, doubleCosetClassSum_def, finsum_eq_sum_of_fintype]
   simp only [hfree, Nat.cast_one, inv_one, one_smul]
 
-/-- At a free level, the class sum of the conjugated Gram pairings of two forms equals the Gram
-pairing of their conjugated value coordinates for `1 ⊗ₖ Q`. -/
+/-- At a free level with finitely many classes, the class sum of Gram pairings of the
+`σ`-conjugated coefficient coordinates of two forms equals the Gram pairing of their
+`σ`-conjugated value coordinates for `1 ⊗ₖ Q`. -/
 theorem doubleCosetClassSum_gramPairing_eq_levelClassCoord [Fintype Classes] [DecidableEq Classes]
     (hfree : ∀ q : Classes, Nat.card (mackeySubgroup q.out K V.finiteRationalPoints) = 1)
     (σ : ℂ ≃+* ℂ) (φ φ' : Forms) :
@@ -247,8 +282,8 @@ theorem doubleCosetClassSum_gramPairing_eq_levelClassCoord [Fintype Classes] [De
     levelClassCoord_apply]
   rfl
 
-/-- At a free level, the conjugate squared norm of a form equals the squared Gram norm of its
-conjugated value coordinates for `1 ⊗ₖ Q`. -/
+/-- At a free level with finitely many classes, the conjugate squared norm of a form equals the
+squared Gram norm of its `σ`-conjugated value coordinates for `1 ⊗ₖ Q`. -/
 theorem levelFormNormSqAt_eq_re_levelClassCoord [Fintype Classes] [DecidableEq Classes]
     (hfree : ∀ q : Classes, Nat.card (mackeySubgroup q.out K V.finiteRationalPoints) = 1)
     (σ : ℂ ≃+* ℂ) (φ : Forms) :
@@ -298,8 +333,8 @@ local notation "Classes" => DoubleCoset.Quotient
 local notation "Forms" => V.algebraicModularFormsOfLevel ρ K χ
 
 /-- If the coordinates `e` and the Gram matrix `Q` realize the inner product of `W`, then at a free
-level and the identity automorphism `levelFormNormSqAt` equals the squared class norm of the
-form. -/
+level with finitely many classes and the identity automorphism, `levelFormNormSqAt` equals the
+squared class norm of the form. -/
 theorem levelFormNormSqAt_refl_eq_norm_sq [Fintype Classes]
     (hfree : ∀ q : Classes, Nat.card (mackeySubgroup q.out K V.finiteRationalPoints) = 1)
     (hinner : ∀ x y : W, ⟪x, y⟫_ℂ = star (e x) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ e y))
@@ -312,8 +347,9 @@ theorem levelFormNormSqAt_refl_eq_norm_sq [Fintype Classes]
     Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
   simp only [hfree, Nat.cast_one, inv_one, one_smul]
 
-/-- **Conjugate Cauchy–Schwarz for the class inner product at a free level.** Here the coordinates
-`e` and the positive semidefinite Gram matrix `Q` realize the inner product of `W`. -/
+/-- **Conjugate Cauchy–Schwarz for the class inner product at a free level with finitely many
+classes.** Here the coordinates `e` and the positive semidefinite Gram matrix `Q` realize the inner
+product of `W`. -/
 theorem norm_map_levelClassInnerProductSpace_inner_le [Fintype Classes]
     (hfree : ∀ q : Classes, Nat.card (mackeySubgroup q.out K V.finiteRationalPoints) = 1)
     (hQ : (Q.map (algebraMap ℚ ℂ)).PosSemidef)
@@ -338,8 +374,9 @@ variable {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W]
   (ρ : Representation ℂ (infiniteAdelicUnitaryGroup E s) W)
   {J : Type*} [Fintype J] (e : W →ₗ[ℂ] (J → ℂ)) (Q : Matrix J J ℚ)
 
-/-- When the distinguished level `K 1` has trivial class stabilisers, the conjugate squared norm
-of `twistedLatticeOfLevelForms` equals the form's conjugate squared norm `levelFormNormSqAt`. -/
+/-- When the distinguished level `K 1` has finitely many classes and trivial class stabilisers, the
+conjugate squared norm of `twistedLatticeOfLevelForms` equals the form's conjugate squared norm
+`levelFormNormSqAt`. -/
 theorem twistedLatticeOfLevelForms_normSqAt_eq
     {T U : Type*} [One T] [AddCommMonoid U] [Module ℂ U]
     (K : T → Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : ∀ t, K t →* ℂ)
@@ -368,4 +405,6 @@ theorem twistedLatticeOfLevelForms_normSqAt_eq
 
 end TwistedLattice
 
-end TauCeti.FramedHermitianSpace
+end FramedHermitianSpace
+
+end TauCeti
