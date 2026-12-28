@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.CombinatorialMap.DeleteEdge
+public import TauCeti.Combinatorics.CombinatorialMap.DeleteEdge.Component
 public import TauCeti.Examples.Combinatorics.CombinatorialMap.SmallMaps
 import TauCeti.Combinatorics.PermutationTriple.Decidable
 
