@@ -6,7 +6,6 @@ Authors: Codex
 module
 
 public import TauCeti.RingTheory.AdicCompletion.Algebra
-public import Mathlib.Topology.Algebra.Module.Basic
 
 /-!
 # Kernels of maps out of an adic completion

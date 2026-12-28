@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Completion
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Quotient
 import TauCeti.RingTheory.AdicCompletion.KernelClosure
-import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # The augmentation of the completed principal Fontaine envelope

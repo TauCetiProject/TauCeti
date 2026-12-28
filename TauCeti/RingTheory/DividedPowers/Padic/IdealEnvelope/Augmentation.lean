@@ -9,8 +9,8 @@ public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope.Functoriality
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.CompletedAugmentation
 import TauCeti.RingTheory.AdicCompletion.KernelClosure
 import TauCeti.RingTheory.AdicCompletion.Localization.Subalgebra
-import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.EquivOfEqKer
+import TauCeti.RingTheory.Ideal.Quotient.Representative
 
 /-!
 # Augmentation of a completed divided-power envelope
@@ -83,13 +83,12 @@ theorem ker_augment_comp_algebraMap (hker : RingHom.ker f = I) :
       RingHom.ker ((augment p f hker.ge hp).comp (algebraMap D Dhat)) := by
     rw [← RingHom.comap_ker, ← Ideal.map_le_iff_le_comap]
     exact map_augmentationIdeal_le_ker_augment p f hker.ge hp
-  refine le_antisymm (fun d hd ↦ ?_) hle
-  obtain ⟨a, ha⟩ := exists_sub_algebraMap_mem_augmentationIdeal p I d
-  have hz := (Submodule.sub_mem_iff_right _ hd).mp (hle ha)
-  rw [RingHom.mem_ker, RingHom.comp_apply, ← IsScalarTower.algebraMap_apply A D Dhat,
-    augment_algebraMap] at hz
-  have hm := algebraMap_mem_augmentationIdeal p I (hker ▸ RingHom.mem_ker.mpr hz)
-  simpa using add_mem ha hm
+  refine Ideal.eq_of_comap_le_of_exists_sub_mem (algebraMap A D) hle ?_
+    (exists_sub_algebraMap_mem_augmentationIdeal p I)
+  intro a ha
+  rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.comp_apply,
+    ← IsScalarTower.algebraMap_apply A D Dhat, augment_algebraMap] at ha
+  exact algebraMap_mem_augmentationIdeal p I (hker ▸ RingHom.mem_ker.mpr ha)
 
 private theorem augment_comp_algebraMap_surjective (hs : Function.Surjective f) :
     Function.Surjective ((augment p f hf hp).comp (algebraMap D Dhat)) := by
@@ -148,15 +147,24 @@ theorem augment_presentation {ξ : A} (h : I = span {ξ}) (x : Dhat) :
   simp [IsScalarTower.algebraMap_apply A (periodPDEnvelope p A ξ)
     (periodPDEnvelopeCompletion p A ξ)]
 
+/-- Augmentation is natural in a commuting square of maps into the target PD ideal. -/
+theorem augment_mapOfMem {U : Type*} [CommRing U] [IsAdicComplete (span {(p : U)}) U]
+    (g : B →+* U) (hg : J ≤ RingHom.ker g) (hq : IsRegular (p : U))
+    (u : A →+* B) (hu : ∀ x ∈ I, algebraMap B (periodPDEnvelopeOfIdeal p J) (u x) ∈
+      periodPDEnvelopeOfIdeal.pdIdeal p J)
+    (v : T →+* U) (h : g.comp u = v.comp f) (x : Dhat) :
+    augment p g hg hq (mapOfMem p u hu x) = v (augment p f hf hp x) := by
+  have he : (augment p g hg hq).comp (mapOfMem p u hu) = v.comp (augment p f hf hp) := by
+    apply Subalgebra.ringHom_ext_adicCompletion_of_isLocalizationAway D p hq.left
+    simpa only [RingHom.comp_apply, mapOfMem_algebraMap, augment_algebraMap] using
+      fun a ↦ RingHom.congr_fun h a
+  exact RingHom.congr_fun he x
+
 /-- Augmentation is natural in a commuting square of maps of pairs. -/
 theorem augment_map {U : Type*} [CommRing U] [IsAdicComplete (span {(p : U)}) U]
     (g : B →+* U) (hg : J ≤ RingHom.ker g) (hq : IsRegular (p : U))
     (u : A →+* B) (hu : I ≤ J.comap u) (v : T →+* U) (h : g.comp u = v.comp f) (x : Dhat) :
     augment p g hg hq (map p u hu x) = v (augment p f hf hp x) := by
-  have he : (augment p g hg hq).comp (map p u hu) = v.comp (augment p f hf hp) := by
-    apply Subalgebra.ringHom_ext_adicCompletion_of_isLocalizationAway D p hq.left
-    simpa only [RingHom.comp_apply, map_algebraMap, augment_algebraMap] using
-      fun a ↦ RingHom.congr_fun h a
-  exact RingHom.congr_fun he x
+  rw [map_eq_mapOfMem, augment_mapOfMem p f hf hp g hg hq u _ v h]
 
 end TauCeti.periodPDEnvelopeOfIdeal.Completion

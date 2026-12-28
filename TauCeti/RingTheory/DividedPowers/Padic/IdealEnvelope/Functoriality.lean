@@ -114,6 +114,12 @@ theorem isDPMorphism_mapOfMem (f : A →+* B)
 def map (f : A →+* B) (hf : I ≤ J.comap f) : Dhat →+* Ehat :=
   mapOfMem p f fun _ hx ↦ periodPDEnvelopeOfIdeal.algebraMap_mem_pdIdeal p J (hf hx)
 
+/-- A map of pairs induces the same map as its underlying map into the target PD ideal. -/
+theorem map_eq_mapOfMem (f : A →+* B) (hf : I ≤ J.comap f) :
+    map p f hf = mapOfMem p f (I := I)
+      (fun _ hx ↦ periodPDEnvelopeOfIdeal.algebraMap_mem_pdIdeal p J (hf hx)) := by
+  rw [map]
+
 /-- Completing a map into the target divided-power ideal gives a continuous map. -/
 @[fun_prop]
 theorem continuous_mapOfMem (f : A →+* B)
