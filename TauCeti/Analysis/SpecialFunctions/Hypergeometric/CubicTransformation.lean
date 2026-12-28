@@ -104,8 +104,12 @@ theorem ordinaryHypergeometric_cubic_15_8_31_eventuallyEq {a : ℂ}
       (1 - 9 / 8 * z) ^ (-(2 * a)) *
         ₂F₁ a (a + 1 / 2) (2 * a + 5 / 6) (27 * z ^ 2 * (z - 1) / (9 * z - 8) ^ 2) := by
   -- The third parameter `2a + 5/6` of the right side is not a nonpositive integer either.
-  have hc' : ∀ k : ℕ, (k : ℂ) ≠ -(2 * a + 5 / 6) := fun k hk =>
-    ha (2 * k + 1) (by push_cast; linear_combination 2 * hk)
+  have hc' : ∀ k : ℕ, (k : ℂ) ≠ -(2 * a + 5 / 6) := by
+    have hab : ∀ k : ℕ, (k : ℂ) ≠ -(2 * (2 * a) + 2 * (1 / 3)) := by
+      convert ha using 1
+      ring_nf
+    convert natCast_ne_neg_add_add_half hab using 1
+    ring_nf
   refine (mul_comp_eventuallyEq_ordinaryHypergeometric (a := a) (b := a + 1 / 2)
     (c := 2 * a + 5 / 6) (A := 3 * a) (B := 3 * a + 1 / 2)
     (p := fun z => (1 - 9 / 8 * z) ^ (-(2 * a)))
