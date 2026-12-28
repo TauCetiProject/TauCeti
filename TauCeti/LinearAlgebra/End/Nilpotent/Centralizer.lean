@@ -10,10 +10,10 @@ public import TauCeti.LinearAlgebra.End.Nilpotent.Basic
 public import TauCeti.RingTheory.Polynomial.Truncated.Centralizer
 public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
+import TauCeti.Algebra.Algebra.Subalgebra.MulOpposite
 import TauCeti.Algebra.BigOperators.Finset.LayerCake
 import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 import TauCeti.RingTheory.Polynomial.Truncated.Module
-import Mathlib.Algebra.Algebra.Subalgebra.MulOpposite
 
 /-!
 # Centralizer dimensions of nilpotent endomorphisms
@@ -123,11 +123,7 @@ theorem finrank_centralizer_eq_sum_sq_ker (f : Module.End K V) {n : ℕ}
     let eK := e.restrictScalars K
     -- Transport the scalar-linear endomorphism algebra to the finite block product.
     have hgen : Algebra.adjoin K {op (AdjoinRoot.root (X ^ n : K[X]))} = ⊤ := by
-      have hset : unop ⁻¹' {AdjoinRoot.root (X ^ n : K[X])} =
-          {op (AdjoinRoot.root (X ^ n : K[X]))} := by
-        ext a
-        exact unop_injective.eq_iff' rfl
-      simpa only [Subalgebra.op_adjoin, Subalgebra.op_top, hset] using
+      simpa only [Subalgebra.op_adjoin_singleton, Subalgebra.op_top] using
         congrArg Subalgebra.op (AdjoinRoot.adjoinRoot_eq_top (f := (X ^ n : K[X])))
     have hscalar : Algebra.lsmul K K V (op (AdjoinRoot.root (X ^ n : K[X]))) = f := by
       ext v

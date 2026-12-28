@@ -33,8 +33,9 @@ every `v`. For a symmetric `M` such a vector is an eigenvector for the largest e
 * `LinearMap.IsLeadingUnitEigenvector.le_of_apply_eq_smul`: if the quadratic form is at most
   `c ‖v‖²` on the orthogonal complement of some vector, every eigenvalue carried by an
   eigenvector orthogonal to a leading unit eigenvector is at most `c`.
-* `LinearMap.IsLeadingUnitEigenvector.eq_or_eq_neg`: if no nonzero eigenvector for the largest
-  eigenvalue is orthogonal to `u`, the leading unit eigenvector is unique up to sign.
+* `LinearMap.IsLeadingUnitEigenvector.eq_or_eq_neg`: for symmetric `M`, if no nonzero eigenvector
+  for the largest eigenvalue is orthogonal to `u`, the leading unit eigenvector is unique up to
+  sign.
 * `LinearMap.IsLeadingUnitEigenvector.inner_self_apply_lt_of_forall_eq_or_eq_neg`: conversely, if
   the leading unit eigenvector is unique up to sign, the quadratic form is strictly below
   `⟪u, M u⟫ ‖y‖²` on the nonzero vectors orthogonal to `u`.
@@ -57,7 +58,9 @@ namespace LinearMap
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {M : E →ₗ[ℝ] E} {u v : E}
 
 /-- A leading unit eigenvector of `M`: a unit vector `u` maximizing the Rayleigh quotient,
-`⟪v, M v⟫ ≤ ⟪u, M u⟫ ‖v‖²` for every `v`. -/
+`⟪v, M v⟫ ≤ ⟪u, M u⟫ ‖v‖²` for every `v`. For a symmetric `M` it is an eigenvector
+(`LinearMap.IsLeadingUnitEigenvector.apply_eq_smul`). For a general `M` it need not be one: for a
+quarter turn of the plane every unit vector qualifies. -/
 def IsLeadingUnitEigenvector (M : E →ₗ[ℝ] E) (u : E) : Prop :=
   ‖u‖ = 1 ∧ ∀ v, ⟪v, M v⟫ ≤ ⟪u, M u⟫ * ‖v‖ ^ 2
 

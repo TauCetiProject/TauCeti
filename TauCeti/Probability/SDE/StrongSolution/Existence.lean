@@ -9,10 +9,10 @@ public import TauCeti.Probability.SDE.StrongSolution.Basic
 import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.EquivalentMeasure
+import TauCeti.MeasureTheory.Integral.Prod.Norm
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
-import TauCeti.Probability.BrownianMotion.Predictable
 import TauCeti.Probability.Process.Predictable.L2
 import TauCeti.Probability.Process.TimeIntegral
 import TauCeti.Probability.Process.TimeMeasure.Weight
@@ -43,9 +43,6 @@ reductions are avoided.
   under which `ξ` is square integrable. The process `W` is still a filtered pre-Brownian motion for
   this measure (`TauCeti.Probability.IsFilteredPreBrownianReal.withDensity`), and strong solutions
   are the same for both measures (`TauCeti.Probability.IsStrongSolution.mono_ac`).
-* The process `W` is replaced by a predictable modification with almost surely continuous paths,
-  which has the same Itô integrals. It is given by
-  `TauCeti.Probability.IsFilteredPreBrownianReal.exists_isStronglyPredictable_isBrownianReal_ae_eq`.
 * Time is weighted by a density `w` on `[0, ∞)` adapted to the constants of the coefficients
   (`TauCeti.Probability.exists_weight_lintegral_Ioi_le`). By the Itô isometry the Picard map
   contracts the `L²` space of predictable processes for the weighted time measure
@@ -98,26 +95,19 @@ private theorem exists_isPicardWeight (hM : Monotone M) : ∃ w, IsPicardWeight 
 private theorem four_mul_lintegral_weight_le (hJ : IsItoIntegral ℱ P W K J)
     (hW : IsFilteredPreBrownianReal ℱ W P) (hβ : Measurable (Function.uncurry β))
     (hM : Monotone M) (hw : IsPicardWeight M w)
-    {h : ℝ≥0 × Ω → ℝ} (hh : Measurable h)
-    (hβh : ∀ t, ∀ s ≤ t, ∀ ω, |β s ω| ≤ M t * h (s, ω))
+    {h : ℝ≥0 × Ω → ℝ} (hβh : ∀ t, ∀ s ≤ t, ∀ ω, |β s ω| ≤ M t * h (s, ω))
     (hKh : ∀ t, ∀ s ≤ t, ∀ ω, |K s ω| ≤ M t * h (s, ω)) :
     4 * ∫⁻ t, w t * ∫⁻ ω, ‖(∫ s, β s ω ∂timeMeasure t) + J t ω‖ₑ ^ 2 ∂P ∂nnvolume ≤
       ∫⁻ t, w t * ∫⁻ ω, ‖h (t, ω)‖ₑ ^ 2 ∂P ∂nnvolume := by
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  have hh2 : Measurable fun p ↦ ‖h p‖ₑ ^ 2 := hh.eNorm.pow_const 2
   have key (t : ℝ≥0) : 4 * ∫⁻ ω, ‖(∫ s, β s ω ∂timeMeasure t) + J t ω‖ₑ ^ 2 ∂P ≤
       (8 * (t + 1) * M t ^ 2 : ℝ≥0) * ∫⁻ s, ∫⁻ ω, ‖h (s, ω)‖ₑ ^ 2 ∂P ∂timeMeasure t := by
     have hb {f : ℝ≥0 → Ω → ℝ} (hf : ∀ t, ∀ s ≤ t, ∀ ω, |f s ω| ≤ M t * h (s, ω)) :
         ∫⁻ p, ‖f p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P ≤
           M t ^ 2 * ∫⁻ s, ∫⁻ ω, ‖h (s, ω)‖ₑ ^ 2 ∂P ∂timeMeasure t := by
-      rw [← lintegral_prod _ hh2.aemeasurable, ← lintegral_const_mul _ hh2]
-      refine lintegral_mono_ae ?_
+      refine lintegral_prod_eNorm_sq_le_of_norm_le_mul (g := fun s ω ↦ h (s, ω)) ?_
       filter_upwards [ae_mem_Ioc_timeMeasure_prod P t] with p hp
-      rw [← mul_pow]
-      refine pow_le_pow_left ?_ 2
-      have h1 : ‖f p.1 p.2‖ₑ ≤ ‖(M t : ℝ) * h p‖ₑ :=
-        eNorm_le_iff_norm_le.2 ((hf t p.1 hp.2 p.2).trans (le_abs_self _))
-      simpa [eNorm_mul] using h1
+      exact (hf t p.1 hp.2 p.2).trans (by gcongr; exact le_abs_self _)
     calc _ ≤ 4 * (2 * (t * (M t ^ 2 * ∫⁻ s, ∫⁻ ω, ‖h (s, ω)‖ₑ ^ 2 ∂P ∂timeMeasure t) +
           M t ^ 2 * ∫⁻ s, ∫⁻ ω, ‖h (s, ω)‖ₑ ^ 2 ∂P ∂timeMeasure t)) := by
           refine mul_le_mul_right ((hJ.lintegral_eNorm_integral_add_sq_le hW t
@@ -175,7 +165,7 @@ private theorem IsPicardCoeff.memLp [IsFiniteMeasure P] (hf : IsPicardCoeff M f)
 
 /-- The Picard map is defined on predictable processes of finite weighted energy. -/
 private theorem exists_isPicardStep (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hWc : ∀ᵐ ω ∂P, Continuous fun t ↦ W t ω) (hb : IsPicardCoeff M b) (hσ : IsPicardCoeff M σ)
+    (hb : IsPicardCoeff M b) (hσ : IsPicardCoeff M σ)
     (hξ : StronglyMeasurable[ℱ 0] ξ) (hw : IsPicardWeight M w) (hH : IsStronglyPredictable ℱ H)
     (hH2 : MemLp (Function.uncurry H) 2 ((nnvolume.withDensity w).prod P)) :
     ∃ X, IsPicardStep ℱ P W b σ ξ H X := by
@@ -189,7 +179,7 @@ private theorem exists_isPicardStep (hW : IsFilteredPreBrownianReal ℱ W P)
     · simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, timeMeasure_def,
         Function.uncurry_def] using hf.memLp hw hH hH2 T
   have hB := hBf hσ
-  obtain ⟨J, hJ, hJp, -⟩ := hB.locallyBrownianIntegrable.exists_isItoIntegral hW hWc
+  obtain ⟨J, hJ, hJp, -⟩ := hB.locallyBrownianIntegrable.exists_isItoIntegral hW
   have hi : ∀ᵐ ω ∂P, ∀ T, Integrable (fun s ↦ b s (H s ω)) (timeMeasure T) :=
     (hBf hb).locallyBrownianIntegrable.ae_memLp_timeMeasure.mono fun ω hω T ↦
       (hω T).integrable one_le_two
@@ -223,8 +213,9 @@ private theorem IsPicardStep.memLp (hX : IsPicardStep ℱ P W b σ ξ H X)
   have hZ2 : MemLp (fun p : ℝ≥0 × Ω ↦ Function.uncurry X p - ξ p.2) 2
       ((nnvolume.withDensity w).prod P) := by
     have hh : Measurable fun p : ℝ≥0 × Ω ↦ 1 + |Function.uncurry H p| := hHm.norm.const_add 1
-    have h := four_mul_lintegral_weight_le (β := fun s ω ↦ b s (H s ω)) hJ hW
-      (hb.measurable.comp (measurable_fst.prodMk hHm)) hM hw hh
+    have h := four_mul_lintegral_weight_le (β := fun s ω ↦ b s (H s ω))
+      (h := fun p ↦ 1 + |Function.uncurry H p|) hJ hW
+      (hb.measurable.comp (measurable_fst.prodMk hHm)) hM hw
       (fun t s hs ω ↦ hb.abs_le t s hs _) (fun t s hs ω ↦ hσ.abs_le t s hs _)
     have h1 : MemLp (fun p ↦ 1 + |Function.uncurry H p|) 2 ((nnvolume.withDensity w).prod P) :=
       (memLp_const 1).add hH2.abs
@@ -263,7 +254,7 @@ private theorem IsPicardStep.four_mul_lintegral_sub_le (hX : IsPicardStep ℱ P 
     (h := fun p ↦ |(Function.uncurry H - Function.uncurry H') p|) (hJ.sub hJ') hW
     ((hb.measurable.comp (measurable_fst.prodMk hHm)).sub
       (hb.measurable.comp (measurable_fst.prodMk hHm')))
-    hM hw (hHm.sub hHm').norm
+    hM hw
     (fun t s hs ω ↦ hb.abs_sub_le t s hs _ _) (fun t s hs ω ↦ hσ.abs_sub_le t s hs _ _)
   rw [lintegral_prod_withDensity_left hw.measurable.aemeasurable
       (hXm.eNorm.pow_const 2).aemeasurable,
@@ -281,14 +272,14 @@ private theorem IsPicardStep.four_mul_lintegral_sub_le (hX : IsPicardStep ℱ P 
 /-- For a square integrable initial value the Picard map has a fixed point, up to equality almost
 everywhere for the weighted time measure. -/
 private theorem exists_isPicardStep_ae_eq (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hWc : ∀ᵐ ω ∂P, Continuous fun t ↦ W t ω) (hM : Monotone M) (hb : IsPicardCoeff M b)
+    (hM : Monotone M) (hb : IsPicardCoeff M b)
     (hσ : IsPicardCoeff M σ) (hξ : StronglyMeasurable[ℱ 0] ξ) (hξ2 : MemLp ξ 2 P)
     (hw : IsPicardWeight M w) :
     ∃ H X, IsPicardStep ℱ P W b σ ξ H X ∧
       Function.uncurry X =ᵐ[(nnvolume.withDensity w).prod P] Function.uncurry H := by
   set ν := (nnvolume.withDensity w).prod P
   choose H hHp hH2 hHf using L2Predictable.exists_toL2Predictable_eq (E := ℝ) (𝓕 := ℱ) (ν := ν)
-  choose X hX using fun f ↦ exists_isPicardStep hW hWc hb hσ hξ hw (hHp f) (hH2 f)
+  choose X hX using fun f ↦ exists_isPicardStep hW hb hσ hξ hw (hHp f) (hH2 f)
   have hX2 (f : L2Predictable ℝ ℱ ν) : MemLp (Function.uncurry (X f)) 2 ν :=
     (hX f).memLp hW hM hb hσ (hξ.mono (ℱ.le 0)) hξ2 hw (hHp f) (hH2 f)
   let Φ (f : L2Predictable ℝ ℱ ν) : L2Predictable ℝ ℱ ν :=
@@ -384,18 +375,16 @@ theorem exists_isStrongSolution (hW : IsFilteredPreBrownianReal ℱ W P)
     (hBound : ∀ T : ℝ≥0, ∃ K : ℝ≥0, ∀ t ≤ T, |b t 0| + |σ t 0| ≤ K)
     (hξ : StronglyMeasurable[ℱ 0] ξ) : ∃ X, IsStrongSolution ℱ P W b σ ξ X := by
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  obtain ⟨V, -, hVB, hV, hVW⟩ := hW.exists_isStronglyPredictable_isBrownianReal_ae_eq
   obtain ⟨M, hM, hb', hσ'⟩ := exists_monotone_isPicardCoeff hb hσ hLip hBound
   obtain ⟨w, hw⟩ := exists_isPicardWeight hM
   obtain ⟨g, hg, hQ, hPQ, hξ2⟩ := hξ.exists_withDensity_memLp (P := P) (ℱ.le 0) (p := 2)
     ENNReal.ofNat_ne_top
-  obtain ⟨H, X, hX, hXH⟩ := exists_isPicardStep_ae_eq (hV.withDensity hg)
-    ((withDensity_absolutelyContinuous P g).ae_le hVB.cont) hM hb' hσ' hξ hξ2 hw
+  obtain ⟨H, X, hX, hXH⟩ := exists_isPicardStep_ae_eq (hW.withDensity hg) hM hb' hσ' hξ
+    hξ2 hw
   have hac : nnvolume ≪ nnvolume.withDensity w := by
     refine withDensity_absolutelyContinuous' hw.measurable.aemeasurable (.of_forall fun t ↦ ?_)
     obtain ⟨c, hc, h⟩ := hw.exists_le t
     exact ne_bot_of_le_ne_bot hc (h t le_rfl)
-  exact ⟨X,
-    ((hX.isStrongSolution hb hσ ((hac.prod .rfl).ae_le hXH)).mono_ac hPQ).congr_driver hVW⟩
+  exact ⟨X, (hX.isStrongSolution hb hσ ((hac.prod .rfl).ae_le hXH)).mono_ac hPQ⟩
 
 end TauCeti.Probability
