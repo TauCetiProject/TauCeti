@@ -386,7 +386,7 @@ theorem exists_forall_mem_moreauYosidaResolvent_of_generalizedGeodesicallyConvex
       u 0 = μ ∧ ∀ n, u (n + 1) ∈ moreauYosidaResolvent φ τ (u n) :=
   exists_forall_mem_moreauYosidaResolvent_of_nonempty
     (hμ.moreauYosidaResolvent_nonempty hφ hmτ hbot)
-    fun ν hν ↦ (hconv ν hν).moreauYosidaResolvent_nonempty hφ hmτ hbot
+    fun ν _ hν ↦ (hconv ν hν).moreauYosidaResolvent_nonempty hφ hmτ hbot
 
 end Hilbert
 

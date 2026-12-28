@@ -514,7 +514,7 @@ theorem exists_forall_mem_moreauYosidaResolvent_of_penalizedConvexAt [CompleteSp
   exists_forall_mem_moreauYosidaResolvent_of_nonempty
     (hx.moreauYosidaResolvent_nonempty hφ hmτ
       (moreauYosida_ne_bot_of_lt hττ₀ (edist_ne_top x x₀) h₀))
-    fun w hw ↦ (h w hw).moreauYosidaResolvent_nonempty hφ hmτ
+    fun w _ hw ↦ (h w hw).moreauYosidaResolvent_nonempty hφ hmτ
       (moreauYosida_ne_bot_of_lt hττ₀ (edist_ne_top w x₀) h₀)
 
 /-- **Coercivity of `φ_τ` from local lower semicontinuity and penalized `(m + 1 / σ)`-convex
@@ -630,7 +630,7 @@ theorem GeodesicallyConvex.exists_forall_mem_moreauYosidaResolvent [CompleteSpac
     (hbot : ∀ z, φ z ≠ ⊥) (hmτ : 0 < 1 + m * τ) (x : X) :
     ∃ u : ℕ → X, u 0 = x ∧ ∀ n, u (n + 1) ∈ moreauYosidaResolvent φ τ (u n) :=
   have hne := h.moreauYosidaResolvent_nonempty hφ hbot hmτ
-  exists_forall_mem_moreauYosidaResolvent_of_nonempty (hne x) fun w _ ↦ hne w
+  exists_forall_mem_moreauYosidaResolvent_of_nonempty (hne x) fun w _ _ ↦ hne w
 
 end Existence
 

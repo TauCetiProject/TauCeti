@@ -190,12 +190,12 @@ private theorem apply_le_of_forall_mem_moreauYosidaResolvent (hφ : LowerSemicon
 
 /-- **Limits of minimizing movements are `EVI_m` solutions.** Let `φ` be lower semicontinuous, and
 let `τ k → 0`. For all but finitely many `k`, let `τ k > 0`, let `U k` be a minimizing movement
-sequence with time step `τ k`, and let `φ` be penalized convex with parameter `m` and time step `τ k` at every base point
-`U k n` with `φ (U k n) ≠ ⊤`. Suppose that the piecewise constant interpolants `t ↦ U k ⌈t / τ k⌉₊`
-converge in the metric at every time `t > 0` to a curve `u` that is continuous on `[0, ∞)`. If `φ`
-is not identically `⊤` and never takes the value `⊥` along `u` at positive times, then `u` is an
-`EVI_m` solution for `φ`. This identifies the limit in Ambrosio–Gigli–Savaré, Theorem 4.0.4, which
-also proves that the interpolants converge. -/
+sequence with time step `τ k`, and let `φ` be penalized convex with parameter `m` and time step
+`τ k` at every base point `U k n` with `φ (U k n) ≠ ⊤`. Suppose that the piecewise constant
+interpolants `t ↦ U k ⌈t / τ k⌉₊` converge in the metric at every time `t > 0` to a curve `u` that
+is continuous on `[0, ∞)`. If `φ` is not identically `⊤` and never takes the value `⊥` along `u` at
+positive times, then `u` is an `EVI_m` solution for `φ`. This identifies the limit in
+Ambrosio–Gigli–Savaré, Theorem 4.0.4, which also proves that the interpolants converge. -/
 theorem isEVISolution_of_forall_mem_moreauYosidaResolvent (hφ : LowerSemicontinuous φ)
     (hτ : ∀ᶠ k in atTop, 0 < τ k) (hτ0 : Tendsto τ atTop (𝓝 0))
     (hconv : ∀ᶠ k in atTop, ∀ n, φ (U k n) ≠ ⊤ → PenalizedConvexAt m (τ k) φ (U k n))
