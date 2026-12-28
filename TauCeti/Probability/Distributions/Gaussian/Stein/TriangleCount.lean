@@ -14,6 +14,7 @@ import TauCeti.Data.Finset.Powerset
 import TauCeti.Data.Finset.Sym
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Clique
+import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
 # Normal approximation of the triangle count of `G(n, p)`
@@ -89,9 +90,8 @@ private theorem integral_comp_centredTriangle (α : Triple V) (g : ℝ → ℝ) 
   -- the indicator of `A` has the Bernoulli law with parameter `P(A) = q`
   have hlaw := hasLaw_indicator_one_bernoulliMeasure (M := ℝ) (P := G(V, p))
     (MeasurableSet.of_discrete (s := A)).nullMeasurableSet
-  have h := hlaw.integral_comp (f := fun x ↦ g (x - (p : ℝ) ^ 3))
-    (integrable_bernoulliMeasure _ _ _ _).aestronglyMeasurable
-  simp only [Function.comp_def, integral_bernoulliMeasure, hA, smul_eq_mul, zero_sub] at h
+  have h := hlaw.integral_comp_bernoulliMeasure fun x ↦ g (x - (p : ℝ) ^ 3)
+  simp only [hA, smul_eq_mul, zero_sub] at h
   exact h
 
 /-- The triangle indicators are centred. -/

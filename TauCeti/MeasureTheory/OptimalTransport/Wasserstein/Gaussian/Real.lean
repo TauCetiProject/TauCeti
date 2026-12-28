@@ -32,9 +32,6 @@ those of Stein's method, are tested. Conversely, weak duality with the `1`-Lipsc
 bounds the distance from `N(0, v)` to any measure `μ` from below by
 `E|X| - ∫ |x| dμ = √(2v/π) - ∫ |x| dμ`.
 
-In the other direction, the triangle inequality through the unit mass at the common mean bounds the
-distance between two laws with the same mean by the sum of their mean absolute deviations.
-
 ## Main results
 
 * `TauCeti.hasFiniteMoment_gaussianReal`: a real Gaussian law has a finite `p`-th moment for every
@@ -44,6 +41,9 @@ distance between two laws with the same mean by the sum of their mean absolute d
   Rademacher law to `N(0, v)` is `E | |X| - 1 |`.
 * `TauCeti.ofReal_sqrt_sub_integral_abs_le_wassersteinEDist_gaussianReal`:
   `√(2v/π) - ∫ |x| dμ ≤ W₁(μ, N(0, v))`.
+* `TauCeti.wassersteinEDist_gaussianReal_le_ofReal_sqrt_add_integral_abs`:
+  `W₁(μ, N(m, v)) ≤ √(2v/π) + ∫ |x - m| dμ` for a probability measure `μ` with a finite first
+  moment.
 * `TauCeti.wassersteinEDist_map_gaussianReal_integral_le`: the law of a square-integrable variable
   `X` is within `√Var(X) + √(2v/π)` of the Gaussian law `N(E X, v)` with the same mean.
 -/
@@ -64,15 +64,13 @@ theorem hasFiniteMoment_gaussianReal {p : ℝ≥0∞} (hp : p ≠ ∞) (m : ℝ)
 absolute deviation: `W₁(δ_m, N(m, v)) = E|X - m| = √(2v/π)`. -/
 theorem wassersteinEDist_dirac_gaussianReal (m : ℝ) (v : ℝ≥0) :
     wassersteinEDist 1 (Measure.dirac m) (gaussianReal m v) = ENNReal.ofReal √(2 * v / π) := by
-  have hint : Integrable (fun x : ℝ => |x - m|) (gaussianReal m v) :=
-    ((memLp_one_iff_integrable.mp (memLp_id_gaussianReal 1)).sub (integrable_const m)).abs
-  have habs : ∫ x, |x - m| ∂gaussianReal m v = √(2 * v / π) :=
-    HasLaw.id.integral_abs_sub_gaussianReal
-  rw [wassersteinEDist_dirac_left measurable_edist,
-    eLpNorm_one_eq_lintegral_eNorm (measurable_edist_right (x := m)).aestronglyMeasurable, ← habs,
-    ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun x => abs_nonneg _)]
-  refine lintegral_congr fun x => ?_
-  rw [eNorm_eq_self, edist_dist, Real.dist_eq, abs_sub_comm]
+  have hdist (x : ℝ) : dist m x = |x - m| := by rw [dist_comm, Real.dist_eq]
+  have hint : Integrable (fun x : ℝ => dist m x) (gaussianReal m v) := by
+    simp_rw [hdist]
+    exact ((memLp_one_iff_integrable.mp (memLp_id_gaussianReal 1)).sub (integrable_const m)).abs
+  rw [wassersteinEDist_one_dirac_left measurable_edist hint]
+  simp_rw [hdist]
+  exact congrArg _ HasLaw.id.integral_abs_sub_gaussianReal
 
 /-- The Rademacher law, with masses `1/2` at `±1`, is at `1`-Wasserstein distance
 `E | |X| - 1 |` from a centred Gaussian law `X ∼ N(0, v)`, for every `v`. -/
@@ -103,10 +101,25 @@ theorem ofReal_sqrt_sub_integral_abs_le_wassersteinEDist_gaussianReal (μ : Meas
     (Probability.integrable_abs_gaussianReal 0 v).neg
   rwa [integral_neg, integral_neg, Probability.integral_abs_gaussianReal, neg_sub_neg] at hd
 
+/-- A probability measure `μ` on `ℝ` with a finite first moment is at `1`-Wasserstein distance at
+most `E|X - m| + ∫ |x - m| dμ = √(2v/π) + ∫ |x - m| dμ` from a Gaussian law `X ∼ N(m, v)`, by the
+triangle inequality through the unit mass at `m`. -/
+theorem wassersteinEDist_gaussianReal_le_ofReal_sqrt_add_integral_abs {μ : Measure ℝ}
+    [IsProbabilityMeasure μ] (hμ : Integrable (fun x => x) μ) (m : ℝ) (v : ℝ≥0) :
+    wassersteinEDist 1 μ (gaussianReal m v) ≤
+      ENNReal.ofReal (√(2 * v / π) + ∫ x, |x - m| ∂μ) := by
+  have hm : wassersteinEDist 1 μ (Measure.dirac m) = ENNReal.ofReal (∫ x, |x - m| ∂μ) := by
+    simp_rw [← Real.dist_eq]
+    refine wassersteinEDist_one_dirac_right measurable_edist ?_
+    simp_rw [Real.dist_eq]
+    exact (hμ.sub (integrable_const m)).abs
+  refine (wassersteinEDist_triangle measurable_edist le_rfl μ (Measure.dirac m) _).trans_eq ?_
+  rw [hm, wassersteinEDist_dirac_gaussianReal, add_comm,
+    ENNReal.ofReal_add (Real.sqrt_nonneg _) (integral_nonneg fun x => abs_nonneg _)]
+
 /-- The law of a square-integrable random variable `X` is within `√Var(X) + √(2v/π)` of the Gaussian
-law `N(E X, v)` with the same mean, in the `1`-Wasserstein distance: by the triangle inequality
-through the unit mass at `E X`, the distance is at most the sum of the two mean absolute
-deviations. In particular every standardised law is within `1 + √(2/π)` of `N(0, 1)`. -/
+law `N(E X, v)` with the same mean, in the `1`-Wasserstein distance, since `E|X - E X| ≤ √Var(X)`.
+In particular every standardised law is within `1 + √(2/π)` of `N(0, 1)`. -/
 theorem wassersteinEDist_map_gaussianReal_integral_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsProbabilityMeasure P] {X : Ω → ℝ} (hX : MemLp X 2 P) (v : ℝ≥0) :
     wassersteinEDist 1 (P.map X) (gaussianReal P[X] v) ≤
@@ -114,20 +127,12 @@ theorem wassersteinEDist_map_gaussianReal_integral_le {Ω : Type*} {mΩ : Measur
   have hXm : AEMeasurable X P := hX.aestronglyMeasurable.aemeasurable
   have : IsProbabilityMeasure (P.map X) :=
     (Measure.isProbabilityMeasure_map_iff hXm).2 inferInstance
-  have hint : Integrable (fun ω => |X ω - P[X]|) P :=
-    ((hX.integrable one_le_two).sub (integrable_const _)).abs
-  have h0 : wassersteinEDist 1 (P.map X) (Measure.dirac P[X]) ≤ ENNReal.ofReal √Var[X; P] := by
-    have hd : AEStronglyMeasurable (fun x => edist x P[X]) (P.map X) :=
-      measurable_edist_left.aestronglyMeasurable
-    rw [wassersteinEDist_dirac_right measurable_edist, eLpNorm_one_eq_lintegral_eNorm hd,
-      lintegral_map' (by fun_prop) hXm]
-    refine le_trans (le_of_eq ?_)
-      (ENNReal.ofReal_le_ofReal (integral_abs_sub_integral_le_sqrt_variance hX))
-    rw [ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun ω => abs_nonneg _)]
-    exact lintegral_congr fun ω => by rw [eNorm_eq_self, edist_dist, Real.dist_eq]
-  refine (wassersteinEDist_triangle measurable_edist le_rfl _ (Measure.dirac P[X]) _).trans ?_
-  rw [ENNReal.ofReal_add (Real.sqrt_nonneg _) (Real.sqrt_nonneg _),
-    wassersteinEDist_dirac_gaussianReal]
+  have hint : Integrable (fun x => x) (P.map X) :=
+    (integrable_map_measure aestronglyMeasurable_id hXm).2 (hX.integrable one_le_two)
+  refine (wassersteinEDist_gaussianReal_le_ofReal_sqrt_add_integral_abs hint P[X] v).trans
+    (ENNReal.ofReal_le_ofReal ?_)
+  rw [integral_map hXm (by fun_prop), add_comm]
   gcongr
+  exact integral_abs_sub_integral_le_sqrt_variance hX
 
 end TauCeti

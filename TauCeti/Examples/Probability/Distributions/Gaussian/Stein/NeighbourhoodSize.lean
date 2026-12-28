@@ -13,7 +13,6 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Gaussian.Real
 import TauCeti.Probability.Distributions.Bernoulli.Basic
-import TauCeti.Probability.Distributions.Gaussian.Stein.IndependentSum
 import TauCeti.Probability.Distributions.Rademacher.FourthMoment
 import TauCeti.Probability.Distributions.Rademacher.SecondMoment
 import TauCeti.Probability.Moments.Covariance.Sum
@@ -126,21 +125,6 @@ section Bernoulli
 
 variable {p : unitInterval} {B : Ω → ℝ}
 
-/-- **Four copies of one variable.** For four copies of a centred Bernoulli variable with
-success probability `1/3` and the complete graph, `D = 4`, `Var T = 512/81` and the estimate
-`4 D³ ∑ E Xᵢ⁴` is `2048/27`. -/
-example (hB : HasLaw B Ber(1, 0, p) P) (hp : (p : ℝ) = 1 / 3) :
-    variance (fun ω ↦ ∑ _i : Fin 4, (B ω - p) * ∑ _j : Fin 4, (B ω - p)) P = 512 / 81 ∧
-      4 * (4 : ℝ) ^ 3 * ∑ _i : Fin 4, ∫ ω, (B ω - p) ^ 4 ∂P = 2048 / 27 := by
-  have hT : (fun ω ↦ ∑ _i : Fin 4, (B ω - p) * ∑ _j : Fin 4, (B ω - p)) =
-      fun ω ↦ 16 * (B ω - p) ^ 2 := by
-    ext ω
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    ring
-  rw [hT, variance_const_mul, hB.variance_comp_bernoulliMeasure fun x ↦ (x - p) ^ 2,
-    hB.integral_comp_bernoulliMeasure fun x ↦ (x - p) ^ 4, hp]
-  norm_num
-
 /-- **Three pairs `(Y a, 2 Y a)`.** For three independent centred Bernoulli variables `Y a` with
 success probability `1/10` and the family of the `Y a` and `2 Y a`, `D = 2`, `Var T = 8748/625` and
 the estimate `4 D³ ∑ E Xᵢ⁴` is `67014/625`. -/
@@ -181,6 +165,21 @@ theorem variance_sum_copies_mul_sum {κ : Type*} [Fintype κ] {A : κ → Ω →
   rw [hp]
   push_cast
   ring
+
+/-- **Four copies of one variable.** For four copies of a centred Bernoulli variable with
+success probability `1/3` and the complete graph, `D = 4`, `Var T = 512/81` and the estimate
+`4 D³ ∑ E Xᵢ⁴` is `2048/27`. -/
+example (hB : HasLaw B Ber(1, 0, p) P) (hp : (p : ℝ) = 1 / 3) :
+    letI X := scaledCopy (fun _ : Fin 4 ↦ 1) fun (_ : Unit) ω ↦ B ω - p
+    variance (fun ω ↦ ∑ i, X i ω * ∑ j ∈ ({i.1} : Finset Unit) ×ˢ Finset.univ, X j ω) P =
+        512 / 81 ∧
+      4 * (4 : ℝ) ^ 3 * ∑ i, ∫ ω, X i ω ^ 4 ∂P = 2048 / 27 := by
+  have h4 : ∑ i, ∫ ω, scaledCopy (fun _ : Fin 4 ↦ 1) (fun (_ : Unit) ω ↦ B ω - p) i ω ^ 4 ∂P =
+      8 / 27 := by
+    simp only [scaledCopy_apply, one_mul, hB.integral_comp_bernoulliMeasure fun x ↦ (x - p) ^ 4]
+    norm_num [hp]
+  rw [variance_sum_copies_mul_sum (A := fun _ ↦ B) Subsingleton.pairwise (fun _ ↦ hB) hp 4, h4]
+  norm_num
 
 end Bernoulli
 
@@ -330,29 +329,30 @@ example [IsProbabilityMeasure P] {X : Ω → ℝ} {s : ℝ} (hX : MemLp X 2 P) (
     field_simp
   simpa [hv, integral_div, hc] using h
 
-/-- **One summand: the bound.** For a centred variable `X` with a finite fourth moment and variance
+/-- **One summand: the bound.** For a variable `X` with a finite fourth moment and variance
 `s² > 0`, the dependency-graph bound for the single summand `X` is at least `1 + 4/√π`, since
 `E|X|³ ≥ s³` and `E X⁴ ≥ s⁴`. -/
 theorem one_add_four_div_sqrt_pi_le [IsProbabilityMeasure P] {X : Ω → ℝ} {s : ℝ}
-    (hX : MemLp X 4 P) (hc : P[X] = 0) (hs : 0 < s) (hvar : variance X P = s ^ 2) :
+    (hX : MemLp X 4 P) (hs : 0 < s) (hvar : variance X P = s ^ 2) :
     1 + 4 / √π ≤ (∫ ω, |X ω| ^ 3 ∂P) / s ^ 3 + 4 / (√π * s ^ 2) * √(∫ ω, X ω ^ 4 ∂P) := by
-  have h2 : ∫ ω, X ω ^ 2 ∂P = s ^ 2 := by
-    rw [← hvar, variance_of_integral_eq_zero hX.aestronglyMeasurable.aemeasurable hc]
-  -- the `L²` norm of `X` is `s`, and it is at most the `L³` and the `L⁴` norm
-  have hs2 : lpNorm X 2 P = s := by
+  -- `s` is at most the `L²` norm of `X`, which is at most the `L³` and the `L⁴` norm
+  have hs2 : s ≤ lpNorm X 2 P := by
     rw [lpNorm_two_eq_sqrt_integral_norm_sq hX.aestronglyMeasurable]
-    simp only [norm_eq_abs, sq_abs, h2, sqrt_sq hs.le]
+    refine le_sqrt_of_sq_le ?_
+    simpa only [hvar, norm_eq_abs, sq_abs, Pi.pow_apply] using
+      variance_le_expectation_sq hX.aestronglyMeasurable
   have h3 : s ^ 3 ≤ ∫ ω, |X ω| ^ 3 ∂P := by
     have h := lpNorm_natCast_pow_eq_integral_norm_pow hX.aestronglyMeasurable three_ne_zero
     simp only [norm_eq_abs, Nat.cast_ofNat] at h
-    rw [← h, ← hs2]
-    exact pow_le_pow_left₀ lpNorm_nonneg (lpNorm_le_lpNorm_of_exponent_le (by norm_num)
-      (hX.mono_exponent (by norm_num))) 3
+    rw [← h]
+    exact pow_le_pow_left₀ hs.le (hs2.trans (lpNorm_le_lpNorm_of_exponent_le (by norm_num)
+      (hX.mono_exponent (by norm_num)))) 3
   have h4 : (s ^ 2) ^ 2 ≤ ∫ ω, X ω ^ 4 ∂P := by
     have h := lpNorm_natCast_pow_eq_integral_norm_pow hX.aestronglyMeasurable four_ne_zero
     simp only [norm_eq_abs, (by decide : Even 4).pow_abs, Nat.cast_ofNat] at h
-    rw [← h, ← hs2, ← pow_mul]
-    exact pow_le_pow_left₀ lpNorm_nonneg (lpNorm_le_lpNorm_of_exponent_le (by norm_num) hX) 4
+    rw [← h, ← pow_mul]
+    exact pow_le_pow_left₀ hs.le
+      (hs2.trans (lpNorm_le_lpNorm_of_exponent_le (by norm_num) hX)) 4
   refine add_le_add ((one_le_div (by positivity)).2 h3) ?_
   calc 4 / √π = 4 / (√π * s ^ 2) * s ^ 2 := by field_simp
     _ ≤ _ := by gcongr; exact le_sqrt_of_sq_le h4
