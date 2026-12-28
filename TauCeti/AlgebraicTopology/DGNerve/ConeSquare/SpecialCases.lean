@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Algebra.Homology.HomotopyCofiber
 public import TauCeti.AlgebraicTopology.DGNerve.ConeSquare.Basic
 public import TauCeti.AlgebraicTopology.DGNerve.Equivalence
 public import TauCeti.AlgebraicTopology.Quasicategory.Stable.Fiber
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.EquivalenceSquare
 public import TauCeti.AlgebraicTopology.DGNerve.Zero
-public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCocone.Basic
-import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 
 /-!
 # Special cases of mapping cones and cocones in the dg nerve
@@ -30,7 +27,6 @@ and `isZeroVertex_vertex_mappingCoconeSquare`). An identity gives a cofibre squa
 
 With binary biproducts the identity results extend to homotopy equivalences
 (`isCofiberSquare_mappingConeSquare_of_isIso`, `isFiberSquare_mappingCoconeSquare_of_isIso`).
-The side and vertex lemmas compute both squares for arbitrary maps.
 -/
 
 public section
@@ -100,148 +96,12 @@ variable (R)
 variable [HasZeroObject C] {X Y : CochainComplex C ℤ}
   (f : X ⟶ Y) [HasHomotopyCofiber f]
 
-/-- The edge from (0,0) to (1,0) of the cone square as a simplex of the dg nerve. -/
-@[simp]
-lemma edgeFst_mappingConeSquare_zero_edge :
-    (square.edgeFst (mappingConeSquare R f) 0).edge =
-      DGNerve.Simplex.edge (cochainHomLinearEquivDGCycles R _ _ f) := by
-  rw [square.edgeFst_zero_edge_eq_δ, ι_one_mappingConeSquare,
-    Equiv.apply_symm_apply, δ_two_mappingConeTriangle]
-
-/-- The (0,0) vertex of the cone square. -/
-@[simp]
-lemma vertex_mappingConeSquare_zero_zero :
-    square.vertex (mappingConeSquare R f) 0 0 =
-      (dgNerveEquiv R (CochainComplex C ℤ)).symm X := by
-  rw [← (square.edgeFst (mappingConeSquare R f) 0).src_eq,
-    edgeFst_mappingConeSquare_zero_edge, ← edgeMk_edge R (CochainComplex C ℤ)]
-  exact Edge.src_eq _
-
-/-- The (1,0) vertex of the cone square. -/
-@[simp]
-lemma vertex_mappingConeSquare_one_zero :
-    square.vertex (mappingConeSquare R f) 1 0 =
-      (dgNerveEquiv R (CochainComplex C ℤ)).symm Y := by
-  rw [← (square.edgeFst (mappingConeSquare R f) 0).tgt_eq,
-    edgeFst_mappingConeSquare_zero_edge, ← edgeMk_edge R (CochainComplex C ℤ)]
-  exact Edge.tgt_eq _
-
-/-- The right edge of the cone square as a simplex of the dg nerve. -/
-@[simp]
-lemma edgeSnd_mappingConeSquare_one_edge :
-    (square.edgeSnd (mappingConeSquare R f) 1).edge =
-      DGNerve.Simplex.edge (cochainHomLinearEquivDGCycles R _ _ (mappingCone.inr f)) := by
-  rw [square.edgeSnd_one_edge_eq_δ, ι_one_mappingConeSquare,
-    Equiv.apply_symm_apply, δ_zero_mappingConeTriangle]
-
-/-- The (1,1) vertex of the cone square. -/
-@[simp]
-lemma vertex_mappingConeSquare_one_one :
-    square.vertex (mappingConeSquare R f) 1 1 =
-      (dgNerveEquiv R (CochainComplex C ℤ)).symm (mappingCone f) := by
-  rw [← (square.edgeSnd (mappingConeSquare R f) 1).tgt_eq,
-    edgeSnd_mappingConeSquare_one_edge, ← edgeMk_edge R (CochainComplex C ℤ)]
-  exact Edge.tgt_eq _
-
-/-- The left edge of the cone square as a simplex of the dg nerve. -/
-@[simp]
-lemma edgeSnd_mappingConeSquare_zero_edge :
-    (square.edgeSnd (mappingConeSquare R f) 0).edge =
-      DGNerve.Simplex.edge (0 : dgCycles R X (0 : CochainComplex C ℤ)) := by
-  rw [square.edgeSnd_zero_edge_eq_δ, ι_zero_mappingConeSquare,
-    Equiv.apply_symm_apply, δ_two_zeroTriangle]
-
-/-- The (0,1) vertex of the cone square. -/
-@[simp]
-lemma vertex_mappingConeSquare_zero_one :
-    square.vertex (mappingConeSquare R f) 0 1 =
-      (dgNerveEquiv R (CochainComplex C ℤ)).symm (0 : CochainComplex C ℤ) := by
-  rw [← (square.edgeSnd (mappingConeSquare R f) 0).tgt_eq,
-    edgeSnd_mappingConeSquare_zero_edge, ← edgeMk_edge R (CochainComplex C ℤ)]
-  exact Edge.tgt_eq _
-
-/-- The edge from (0,1) to (1,1) of the cone square as a simplex of the dg nerve. -/
-@[simp]
-lemma edgeFst_mappingConeSquare_one_edge :
-    (square.edgeFst (mappingConeSquare R f) 1).edge =
-      DGNerve.Simplex.edge (0 : dgCycles R (0 : CochainComplex C ℤ) (mappingCone f)) := by
-  rw [square.edgeFst_one_edge_eq_δ, ι_zero_mappingConeSquare,
-    Equiv.apply_symm_apply, δ_zero_zeroTriangle]
-
 /-- The zero corner of the cone square is a zero vertex. -/
 lemma isZeroVertex_vertex_mappingConeSquare :
     (dgNerve R (CochainComplex C ℤ)).IsZeroVertex
       (square.vertex (mappingConeSquare R f) 0 1) := by
   rw [vertex_mappingConeSquare_zero_one]
   exact isZeroVertex_cochainComplex_of_isZero R (isZero_zero _)
-
-/-- The edge from (0,0) to (1,0) of the cocone square as a simplex of the dg nerve. -/
-@[simp]
-lemma edgeFst_mappingCoconeSquare_zero_edge :
-    (square.edgeFst (mappingCoconeSquare R f) 0).edge =
-      DGNerve.Simplex.edge (cochainHomLinearEquivDGCycles R _ _ (mappingCocone.fst f)) := by
-  rw [square.edgeFst_zero_edge_eq_δ, ι_one_mappingCoconeSquare,
-    Equiv.apply_symm_apply, δ_two_mappingCoconeTriangle]
-
-/-- The (0,0) vertex of the cocone square. -/
-@[simp]
-lemma vertex_mappingCoconeSquare_zero_zero :
-    square.vertex (mappingCoconeSquare R f) 0 0 =
-      (dgNerveEquiv R (CochainComplex C ℤ)).symm (mappingCocone f) := by
-  rw [← (square.edgeFst (mappingCoconeSquare R f) 0).src_eq,
-    edgeFst_mappingCoconeSquare_zero_edge, ← edgeMk_edge R (CochainComplex C ℤ)]
-  exact Edge.src_eq _
-
-/-- The (1,0) vertex of the cocone square. -/
-@[simp]
-lemma vertex_mappingCoconeSquare_one_zero :
-    square.vertex (mappingCoconeSquare R f) 1 0 =
-      (dgNerveEquiv R (CochainComplex C ℤ)).symm X := by
-  rw [← (square.edgeFst (mappingCoconeSquare R f) 0).tgt_eq,
-    edgeFst_mappingCoconeSquare_zero_edge, ← edgeMk_edge R (CochainComplex C ℤ)]
-  exact Edge.tgt_eq _
-
-/-- The right edge of the cocone square as a simplex of the dg nerve. -/
-@[simp]
-lemma edgeSnd_mappingCoconeSquare_one_edge :
-    (square.edgeSnd (mappingCoconeSquare R f) 1).edge =
-      DGNerve.Simplex.edge (cochainHomLinearEquivDGCycles R _ _ f) := by
-  rw [square.edgeSnd_one_edge_eq_δ, ι_one_mappingCoconeSquare,
-    Equiv.apply_symm_apply, δ_zero_mappingCoconeTriangle]
-
-/-- The (1,1) vertex of the cocone square. -/
-@[simp]
-lemma vertex_mappingCoconeSquare_one_one :
-    square.vertex (mappingCoconeSquare R f) 1 1 =
-      (dgNerveEquiv R (CochainComplex C ℤ)).symm Y := by
-  rw [← (square.edgeSnd (mappingCoconeSquare R f) 1).tgt_eq,
-    edgeSnd_mappingCoconeSquare_one_edge, ← edgeMk_edge R (CochainComplex C ℤ)]
-  exact Edge.tgt_eq _
-
-/-- The left edge of the cocone square as a simplex of the dg nerve. -/
-@[simp]
-lemma edgeSnd_mappingCoconeSquare_zero_edge :
-    (square.edgeSnd (mappingCoconeSquare R f) 0).edge =
-      DGNerve.Simplex.edge (0 : dgCycles R (mappingCocone f) (0 : CochainComplex C ℤ)) := by
-  rw [square.edgeSnd_zero_edge_eq_δ, ι_zero_mappingCoconeSquare,
-    Equiv.apply_symm_apply, δ_two_zeroTriangle]
-
-/-- The (0,1) vertex of the cocone square. -/
-@[simp]
-lemma vertex_mappingCoconeSquare_zero_one :
-    square.vertex (mappingCoconeSquare R f) 0 1 =
-      (dgNerveEquiv R (CochainComplex C ℤ)).symm (0 : CochainComplex C ℤ) := by
-  rw [← (square.edgeSnd (mappingCoconeSquare R f) 0).tgt_eq,
-    edgeSnd_mappingCoconeSquare_zero_edge, ← edgeMk_edge R (CochainComplex C ℤ)]
-  exact Edge.tgt_eq _
-
-/-- The edge from (0,1) to (1,1) of the cocone square as a simplex of the dg nerve. -/
-@[simp]
-lemma edgeFst_mappingCoconeSquare_one_edge :
-    (square.edgeFst (mappingCoconeSquare R f) 1).edge =
-      DGNerve.Simplex.edge (0 : dgCycles R (0 : CochainComplex C ℤ) Y) := by
-  rw [square.edgeFst_one_edge_eq_δ, ι_zero_mappingCoconeSquare,
-    Equiv.apply_symm_apply, δ_zero_zeroTriangle]
 
 /-- The zero corner of the cocone square is a zero vertex. -/
 lemma isZeroVertex_vertex_mappingCoconeSquare :

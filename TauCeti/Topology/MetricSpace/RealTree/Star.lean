@@ -272,6 +272,6 @@ end StarTree
 
 /-- **Star trees are real trees**, whatever the number and the lengths of the arms. -/
 theorem isRealTree_starTree (ℓ : ι → ℝ≥0) : IsRealTree (StarTree ℓ) :=
-  (StarTree.fourPointCondition ℓ).isRealTree
+  isRealTree_iff_fourPointCondition.2 (StarTree.fourPointCondition ℓ)
 
 end TauCeti
