@@ -79,7 +79,8 @@ theorem _root_.NNReal.tendsto_sum_mul_grid_indicator_Ici (c d s t : ℝ≥0) :
 
 /-- The square of an increment of a unit step is the increment, so along any nondecreasing times
 `u 0 ≤ u 1 ≤ ⋯` the sum of the squared increments is the total increment. -/
-theorem _root_.NNReal.sum_mul_self_indicator_Ici (c : ℝ≥0) {u : ℕ → ℝ≥0} (hu : Monotone u) (n : ℕ) :
+theorem _root_.NNReal.sum_sub_mul_sub_indicator_Ici (c : ℝ≥0) {u : ℕ → ℝ≥0} (hu : Monotone u)
+    (n : ℕ) :
     ∑ k ∈ Finset.range n,
         ((Ici c).indicator (1 : ℝ≥0 → ℝ) (u (k + 1)) - (Ici c).indicator 1 (u k)) *
           ((Ici c).indicator 1 (u (k + 1)) - (Ici c).indicator 1 (u k)) =
@@ -102,7 +103,7 @@ example (n : ℕ) :
     dsimp only
     gcongr
   have hn : (n + 1 : ℝ≥0) ≠ 0 := by positivity
-  simpa [hn] using NNReal.sum_mul_self_indicator_Ici 1 hu (n + 1)
+  simpa [hn] using NNReal.sum_sub_mul_sub_indicator_Ici 1 hu (n + 1)
 
 /-- The limit of these grid sums, the sum of the products of the jumps in `(0, 2]`, is
 `Δf_1 Δg_1 = 1` as well. -/
