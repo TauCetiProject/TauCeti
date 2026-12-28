@@ -25,10 +25,6 @@ finitely many coefficient coordinates when the component type is finite.
 `finiteDimensional_and_finrank_le_of_positiveCoefficientKey_injective` gives the dimension bound
 at a specified injective cutoff when the principal target is finite-dimensional and the component
 type is finite.
-
-The cutoff is the specialization of the finite-subfamily theorem
-`Module.Dual.exists_finset_forall_eq_of_separating_ker` to a family indexed by a component and a
-positive natural number.
 -/
 
 public section
@@ -97,6 +93,8 @@ theorem exists_positive_coefficient_cutoff
       (∀ (j : ι) (n : ℕ), 0 < n → n ≤ L → C j n F = C j n G) →
       F = G := by
   classical
+  -- Specialize the finite-subfamily theorem to the family indexed by a component and a positive
+  -- natural number, then take the cutoff to be the largest index in the finite set it returns.
   obtain ⟨s, hs⟩ := Module.Dual.exists_finset_forall_eq_of_separating_ker P
     (fun i : ι × {n : ℕ // 0 < n} ↦ C i.fst i.snd.val)
     (fun F hP hC ↦ hsep F hP fun j n hn ↦ hC (j, ⟨n, hn⟩))
