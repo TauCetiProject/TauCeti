@@ -27,8 +27,6 @@ onto its terminal copy is from
 
 ## Main results
 
-* `PreAbstractSimplicialComplex.CollapsesTo.orderedProd_interval_one`: if a complex collapses to a
-  vertex, its ordered product with the interval collapses to the terminal copy of that vertex.
 * `AbstractSimplicialComplex.collapsesTo_point_orderedCylinder_of_isCone`: a finite cone's
   ordered cylinder collapses to its terminal apex.
 * `AbstractSimplicialComplex.collapsesTo_point_orderedCylinder_top`: the cylinder of a finite full
@@ -38,23 +36,6 @@ onto its terminal copy is from
 -/
 
 public section
-
-namespace PreAbstractSimplicialComplex
-
-variable {ι : Type*} [LinearOrder ι]
-
-/-- If a complex collapses to a vertex, then its ordered product with the interval collapses to
-the terminal copy of that vertex. -/
-theorem CollapsesTo.orderedProd_interval_one {v : ι} {K : PreAbstractSimplicialComplex ι}
-    (h : CollapsesTo K (point v)) :
-    CollapsesTo (orderedProd K (⊤ : PreAbstractSimplicialComplex (Fin 2)))
-      (point (v, (1 : Fin 2))) := by
-  have hfin : K.faces.Finite := Collapsible.finite_faces (collapsible_iff.mpr ⟨v, h⟩)
-  rw [← map_point (fun a ↦ (a, (1 : Fin 2)))]
-  exact (collapsesTo_orderedProd_interval_one K hfin).trans
-    (h.map _ (Prod.mk_left_injective 1))
-
-end PreAbstractSimplicialComplex
 
 namespace AbstractSimplicialComplex
 
@@ -68,7 +49,7 @@ theorem collapsesTo_point_orderedCylinder_of_isCone {v : ι}
     PreAbstractSimplicialComplex.CollapsesTo K.orderedCylinder.toPreAbstractSimplicialComplex
       (PreAbstractSimplicialComplex.point (v, (1 : Fin 2))) := by
   rw [orderedCylinder_toPreAbstractSimplicialComplex]
-  exact (hK.collapsesTo_point hfin).orderedProd_interval_one
+  exact (hK.collapsesTo_point hfin).point_orderedProd_interval
 
 /-- The ordered cylinder of a full simplex on a finite vertex type collapses to any vertex at the
 terminal endpoint. -/
