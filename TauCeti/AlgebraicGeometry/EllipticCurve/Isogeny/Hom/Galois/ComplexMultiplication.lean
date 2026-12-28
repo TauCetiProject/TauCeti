@@ -47,7 +47,6 @@ these identifications are not formalised here.
 
 ## Main results
 
-* `TauCeti.Isogeny.Hom.differentialScalar_galoisConj`: `[f^σ] = σ([f])`.
 * `TauCeti.Isogeny.Hom.galoisConj_eq_or_eq_dual`: every conjugate of `f` is `f` or `f̂`.
 * `TauCeti.Isogeny.Hom.forall_galoisConj_eq_or_forall_galoisConj_eq_dual`: an automorphism fixes
   every endomorphism or sends every endomorphism to its dual.
@@ -75,37 +74,6 @@ public section
 open WeierstrassCurve WeierstrassCurve.Affine
 
 namespace TauCeti.Isogeny.Hom
-
-section General
-
-variable {F K : Type*} [Field F] [Field K] [Algebra F K]
-variable {W₁ W₂ : WeierstrassCurve F} [W₁.IsElliptic] [W₂.IsElliptic]
-
-/-- **Conjugation acts on the differential scalar through the automorphism**: `[f^σ] = σ([f])`
-(compare Silverman, *Advanced Topics*, II.2.2(a)). -/
-@[simp]
-theorem differentialScalar_galoisConj (f : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine)
-    (σ : K ≃ₐ[F] K) :
-    (f.galoisConj W₁ W₂ σ).differentialScalar = σ f.differentialScalar := by
-  apply smul_left_injective K (invariantDifferential_ne_zero (W₁⁄K).toAffine)
-  dsimp only
-  rw [← pullbackDifferential_invariantDifferential_eq_differentialScalar_smul]
-  rcases eq_zero_or_exists_ofIsogeny f with rfl | ⟨φ, rfl⟩
-  · simp
-  rw [galoisConj_ofIsogeny, pullbackDifferential_ofIsogeny]
-  refine Isogeny.pullbackDifferential_galoisConj_invariantDifferential_eq_smul W₁ W₂ φ σ ?_
-  rw [← pullbackDifferential_ofIsogeny,
-    pullbackDifferential_invariantDifferential_eq_differentialScalar_smul]
-
-/-- In characteristic zero a morphism is fixed by `σ` exactly when its differential scalar is. -/
-theorem galoisConj_eq_self_iff [CharZero F]
-    {f : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine} {σ : K ≃ₐ[F] K} :
-    f.galoisConj W₁ W₂ σ = f ↔ σ f.differentialScalar = f.differentialScalar := by
-  have : CharZero K := charZero_of_injective_algebraMap (algebraMap F K).injective
-  rw [← (differentialScalar_injective (W₁ := (W₁⁄K).toAffine)
-      (W₂ := (W₂⁄K).toAffine)).eq_iff, differentialScalar_galoisConj]
-
-end General
 
 variable {F K : Type*} [Field F] [Field K] [Algebra F K] (W : WeierstrassCurve F) [W.IsElliptic]
 
