@@ -152,8 +152,10 @@ agree. -/
 @[reassoc]
 lemma toLaurent_comp_toLaurentSeries :
     toLaurent.{u, w} k ≫ toLaurentSeries k = coeToPowerSeries k ≫ ofPowerSeries k :=
-  NatTrans.ext (funext fun R ↦ hom_ext (AlgHom.ext fun p ↦ by
-    simp [Polynomial.coeToPowerSeries.algHom_apply]))
+  NatTrans.ext (funext fun R ↦ hom_ext (by
+    simpa only [NatTrans.comp_app, hom_comp, toLaurent_app_hom, toLaurentSeries_app_hom,
+      coeToPowerSeries_app_hom, ofPowerSeries_app_hom] using
+      LaurentPolynomial.toLaurentSeriesAlgHom_comp_toLaurentAlg k R))
 
 /-- The inclusion `R → R[X]` of constant polynomials, natural in `R`. -/
 noncomputable def polynomialC : 𝟭 (CommAlgCat.{w} k) ⟶ polynomial k where

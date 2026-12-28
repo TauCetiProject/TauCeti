@@ -808,14 +808,9 @@ theorem mem_lattice_iff_of_frame_snd_eq_mul {B : Matrix ι ι 𝔸ᶠ[E]} {k : G
     (hk : k ∈ (FiniteAdeleRing.integralGL E ι).range)
     (h : (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) = B * k) {y : ι → E} :
     y ∈ V.lattice ↔ ∀ i, (B⁻¹ *ᵥ (algebraMap E 𝔸ᶠ[E] ∘ y)) i ∈
-      FiniteAdeleRing.integralAdeles (𝓞 E) E := by
-  -- `B = x_f k⁻¹`, so `B⁻¹ y = k (x_f⁻¹ y)`, and `k ∈ GL_n(Ô)` preserves integrality.
-  obtain rfl : B = ((V.frame.2 * k⁻¹ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) := by
-    rw [Units.val_mul, h, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one,
-      Matrix.mul_one]
-  rw [mem_lattice_iff, ← Matrix.coe_units_inv, _root_.mul_inv_rev, inv_inv, Units.val_mul,
-    ← mulVec_mulVec]
-  exact (FiniteAdeleRing.forall_mulVec_mem_integralAdeles_iff hk).symm
+      FiniteAdeleRing.integralAdeles (𝓞 E) E :=
+  V.mem_lattice_iff.trans
+    (FiniteAdeleRing.forall_inv_mulVec_mem_integralAdeles_iff_of_eq_mul hk h)
 
 /-- The columns of a matrix `Y` over `E` belong to the point lattice precisely when applying the
 inverse finite frame to `Y` yields a matrix of integral finite adeles. -/
