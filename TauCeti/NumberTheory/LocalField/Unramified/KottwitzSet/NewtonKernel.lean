@@ -33,7 +33,8 @@ if `G` is smooth, then every class has a decent representative `b`. If its Newto
 trivial, then so is its cocharacter `l`, and `b σ(b) ⋯ σ^(r-1)(b) = l(π) = 1`.
 
 If `G` is commutative, then `B(G)` is a group, and the Newton kernel is its torsion subgroup. If the
-center of `G` is trivial, then the Newton kernel is the set of basic classes.
+center of `G` is finite, for instance if `G` is semisimple, then the Newton kernel is the set of
+basic classes.
 
 ## Main definitions
 
@@ -49,7 +50,7 @@ The names are in the namespace `TauCeti.MaxUnramifiedCompletion`.
 * `nonabelianH1ToKottwitzSet_mem_newtonKernel`: the classes from Galois cohomology have trivial
   Newton morphism.
 * `range_nonabelianH1ToKottwitzSet`: the image of Galois cohomology is the Newton kernel.
-* `range_nonabelianH1ToKottwitzSet_eq_setOf_isBasic`: if the center of `G` is trivial, the image is
+* `range_nonabelianH1ToKottwitzSet_eq_setOf_isBasic`: if the center of `G` is finite, the image is
   the set of basic classes.
 * `KottwitzSet.mem_newtonKernel_iff_isOfFinOrder`: for commutative `G`, the Newton kernel consists
   of the classes of finite order.
@@ -136,14 +137,13 @@ theorem nonabelianH1ToKottwitzSet_nonabelianH1EquivNewtonKernel_symm (x : newton
     nonabelianH1ToKottwitzSet E H ((nonabelianH1EquivNewtonKernel E H).symm x) = x := by
   rw [← coe_nonabelianH1EquivNewtonKernel_apply, Equiv.apply_symm_apply]
 
-/-- **If the center of the smooth group `G` is trivial**, for instance if `G` is semisimple of
-adjoint type, then the image of `H¹(Gal(E^{ur}/E), G(E^{ur}))` in `B(G)` is the set of basic
-classes. -/
+/-- **If the center of the smooth group `G` is finite**, for instance if `G` is semisimple, then the
+image of `H¹(Gal(E^{ur}/E), G(E^{ur}))` in `B(G)` is the set of basic classes. -/
 theorem range_nonabelianH1ToKottwitzSet_eq_setOf_isBasic
-    (hH : CommHopfAlgCat.centerDefiningIdeal (.of E H) = HopfIdeal.augmentation E H) :
+    [Module.Finite E (CommHopfAlgCat.centerCoordinateHopfAlgebra (.of E H))] :
     Set.range (nonabelianH1ToKottwitzSet E H) = {x | x.IsBasic} := by
   rw [range_nonabelianH1ToKottwitzSet]
-  exact Set.ext fun _ ↦ (isBasic_iff_mem_newtonKernel hH).symm
+  exact Set.ext fun _ ↦ isBasic_iff_mem_newtonKernel.symm
 
 section Commutative
 

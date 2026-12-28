@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Rational
-import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.SlopeSpace.Basic
 import TauCeti.Algebra.Bialgebra.Hom.Basic
@@ -24,9 +24,9 @@ homomorphism.
 
 The class of `b` is in the Newton kernel exactly when the isocrystals attached to `b` and the
 representations of `G` have only the slope `0`. Such a class is basic, and the converse holds if
-the center of `G` is trivial. If `G` is commutative, then `B(G)` is a group, and `x` is in the
-Newton kernel if `x ^ n` is for some `n ≠ 0`. So all classes of finite order are in the Newton
-kernel.
+the center of `G` is finite, for instance if `G` is semisimple. If `G` is commutative, then `B(G)`
+is a group, and `x` is in the Newton kernel if `x ^ n` is for some `n ≠ 0`. So all classes of finite
+order are in the Newton kernel.
 
 No finiteness or smoothness of `G` is assumed here. If `G` is smooth, then the Newton kernel is
 the image of `H¹(Gal(E^{ur}/E), G(E^{ur}))`, see
@@ -49,9 +49,11 @@ are in the root namespace for dot notation, are in the namespace
 * `mk_mem_newtonKernel_iff_slopeSpace_eq_top`: the criterion in terms of the slope space of slope
   `0` of the regular representation, and `slopeSpace_eq_top_of_mk_mem_newtonKernel`: the consequence
   for every representation.
-* `isBasic_of_mem_newtonKernel`, `isBasic_iff_mem_newtonKernel`: the comparison with basic classes.
-* `one_mem_newtonKernel`, `pow_mem_newtonKernel_iff`, `IsOfFinOrder.mem_newtonKernel`: the identity,
-  powers and classes of finite order, for commutative `G`.
+* `isBasic_of_mem_newtonKernel`, `isBasic_iff_mem_newtonKernel`: classes in the Newton kernel are
+  basic, and conversely if the center of `G` is finite.
+* `one_mem_newtonKernel`, `inv_mem_newtonKernel_iff`, `pow_mem_newtonKernel_iff`,
+  `IsOfFinOrder.mem_newtonKernel`: the identity, inverses, powers and classes of finite order, for
+  commutative `G`.
 
 ## References
 
@@ -184,6 +186,17 @@ section Commutative
 variable {H : Type*} [CommSemiring H] [HopfAlgebra E H] [Coalgebra.IsCocomm E H]
   {x : KottwitzSet E H}
 
+/-- For a commutative group, a class is in the Newton kernel exactly when its inverse is. -/
+@[simp]
+theorem inv_mem_newtonKernel_iff : x⁻¹ ∈ newtonKernel E H ↔ x ∈ newtonKernel E H := by
+  -- Inversion on `B(G)` is induced by the homomorphism `g ↦ g⁻¹` of `G`.
+  have key {z : KottwitzSet E H} (hz : z ∈ newtonKernel E H) : z⁻¹ ∈ newtonKernel E H := by
+    obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ z
+    rw [← AlgHom.TwistedConjClasses.mkHom_apply, ← map_inv, AlgHom.TwistedConjClasses.mkHom_apply,
+      ← BialgHom.mapDomain_antipodeBialgHom_apply, ← AlgHom.TwistedConjClasses.mapDomain_mk]
+    exact BialgHom.mapDomain_mem_newtonKernel _ hz
+  exact ⟨fun h ↦ inv_inv x ▸ key h, key⟩
+
 /-- **The Newton kernel of a commutative group is saturated**: for `n ≠ 0`, a class is in the Newton
 kernel exactly when its `n`-th power is. -/
 @[simp]
@@ -215,17 +228,23 @@ theorem isBasic_of_mem_newtonKernel (hx : x ∈ newtonKernel E H) : x.IsBasic :=
     ← ofConv_toConv (BialgHom.comp _ _), ← BialgHom.convOne_def, BialgHom.toAlgHom_convOne]
   exact HopfAlgebra.isCentralPoint_one
 
-/-- **If the center of `G` is trivial, for instance if `G` is semisimple of adjoint type, then the
-basic classes are the classes in the Newton kernel.** -/
+/-- **If the center of `G` is finite, for instance if `G` is semisimple, then the basic classes are
+the classes in the Newton kernel.** A basic class has a central rational Newton representative, and
+a homomorphism from the slope protorus to the finite center is trivial. -/
 theorem isBasic_iff_mem_newtonKernel
-    (hH : CommHopfAlgCat.centerDefiningIdeal (.of E H) = HopfIdeal.augmentation E H) :
+    [Module.Finite E (CommHopfAlgCat.centerCoordinateHopfAlgebra (.of E H))] :
     x.IsBasic ↔ x ∈ newtonKernel E H := by
   refine ⟨fun hx ↦ ?_, isBasic_of_mem_newtonKernel⟩
-  obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
-  rw [isBasic_mk_iff,
-    CommHopfAlgCat.isCentralPoint_iff_eq_one_of_centerDefiningIdeal_eq_augmentation hH,
-    ← BialgHom.toAlgHom_convOne, BialgHom.convOne_def, ofConv_toConv] at hx
-  exact mk_mem_newtonKernel_iff.2 (BialgHom.coe_toAlgHom_injective (toConv_injective hx))
+  obtain ⟨ν, hν, hc⟩ := isBasic_iff_exists_isNewtonRepresentative_isCentralPoint.1 hx
+  have hker := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker (.of E H) _
+    (.of E (SlopeProtorus.CoordinateRing E)) _).1
+      ((CommHopfAlgCat.mem_centerPointsSubgroup_iff _ _ _).2 hc)
+  rwa [← Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom
+      (CommHopfAlgCat.centerDefiningIdeal (.of E H)).toIdeal ν hker,
+    DiagonalizableGroup.eq_unitBialgHom_comp_counitBialgHom_of_finite
+      (Bialgebra.Quotient.liftBialgHom _ ν hker),
+    BialgHom.unitBialgHom_comp_counitBialgHom_comp,
+    ← mem_newtonKernel_iff_isNewtonRepresentative] at hν
 
 end CommRing
 

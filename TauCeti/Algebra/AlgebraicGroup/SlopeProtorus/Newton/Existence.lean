@@ -246,6 +246,7 @@ theorem newtonHom_mapValue_frobenius_eq_comp_pointConjugationBialgEquiv_inv :
 end Conjugation
 
 /-- **The Newton morphism of a power**, for a commutative group: `ν_{b ^ n} = n ν_b`. -/
+@[simp]
 theorem _root_.WithConv.newtonHom_pow [CommSemiring H] [HopfAlgebra E H] [Coalgebra.IsCocomm E H]
     (b : WithConv (H →ₐ[E] Breve E)) (n : ℕ) :
     newtonHom (b ^ n) = (SlopeProtorus.scale (Breve E) n).comp (newtonHom b) := by
