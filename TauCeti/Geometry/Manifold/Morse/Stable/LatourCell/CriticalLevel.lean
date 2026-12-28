@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.NormalizedChart
 public import TauCeti.Geometry.Manifold.Morse.Stable.CharacteristicDisc
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Representing
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 
 /-!
 # The Latour cells of a critical level generate the relative homology across it
@@ -64,6 +65,8 @@ The statements are in the namespace `TauCeti.IsAdaptedPseudoGradient`.
 * `eventually_isZero_homology_and_bijective_toSpanSingleton_morseLatourCell`: for small `ε > 0` the
   homology of a Latour cell relative to its part ending in `{f ≤ c₀ - ε}` is free of rank one, on
   the image of a fundamental class, in the degree of the index, and zero in the others.
+* `eventually_isZero_and_bijective_toSpanSingleton_homologyMap`: if moreover the levels cutting the
+  Latour cell are not critical values, for small `ε > 0` its boundary does end in `{f ≤ c₀ - ε}`.
 * `exists_basis_homology_sublevelPair_eq_morseLatourCellEndMap`: the images of fundamental classes
   of the Latour cells of a critical level form a basis of the relative homology across the level.
 * `IsMorseSmale.exists_basis_homology_sublevelPair_eq_morseLatourCellEndMap`: for a Morse–Smale
@@ -373,6 +376,38 @@ theorem eventually_isZero_homology_and_bijective_toSpanSingleton_morseLatourCell
   refine LinearEquiv.bijective_toSpanSingleton_of_span_eq_top ((e _).toLinearEquiv.symm ≪≫ₗ
     (singularHomologyDiskBoundaryPairIso (ModuleCat.of k k) _).toLinearEquiv)
       ((e _).toLinearEquiv.span_singleton_apply_eq_top_iff.2 hδ)
+
+/-- **The homology of a Latour cell modulo its lower part.** Let `f` be a Morse function on a
+compact manifold with adapted pseudo-gradient `X`, and `x` a critical point of index `m`. Let the
+Latour cell `Ū(x)` be cut along levels `c` which are not critical values. For all small `ε > 0`,
+the half-trajectories of the boundary `∂Ū(x)` end in `{f ≤ f x - ε}`, and the relative homology of
+`Ū(x)` modulo the half-trajectories ending in `{f ≤ f x - ε}` vanishes in degrees other than `m`,
+while in degree `m` it is free of rank one over every commutative ring `k`, on the image of any
+fundamental class of `Ū(x)` relative to its boundary. -/
+theorem eventually_isZero_and_bijective_toSpanSingleton_homologyMap (hf : IsMorse 𝓘(ℝ, E) f)
+    (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x) (x : criticalPoints 𝓘(ℝ, E) f) {m : ℕ}
+    (hm : manifoldMorseIndex 𝓘(ℝ, E) f x = m) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ hB : MapsTo (𝟙 (TopCat.of (hX.morseLatourCell c x)))
+        (hX.morseLatourCellBoundary c x) {w | f w.val.1 ≤ f x - ε},
+      ∀ (k : Type u) [CommRing k],
+        (∀ i ≠ m, IsZero (((TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c x))
+          {w | f w.val.1 ≤ f x - ε}).cubicalChainComplex k).homology i)) ∧
+        ∀ ν : ((TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c x))
+            (hX.morseLatourCellBoundary c x)).cubicalChainComplex k).homology m,
+          IsFundamentalClassRel ν → Bijective (LinearMap.toSpanSingleton k _
+            ((HomologicalComplex.homologyMap (TopPair.cubicalChainComplexMap k
+              (TopPair.ofSubsetMap (𝟙 (TopCat.of (hX.morseLatourCell c x))) hB)) m).hom ν)) := by
+  -- No other critical value lies within `ε` of `f x`.
+  have hcont := hf.contMDiff.continuous
+  filter_upwards [eventually_isZero_homology_and_bijective_toSpanSingleton_morseLatourCell
+    (hX := hX) (c := c) hf x.property rfl hm,
+    hcont.continuousOn.eventually_criticalPoints_inter_preimage_Icc_subset
+      (c := f x) one_pos (isClosed_Icc.preimage hcont).isCompact
+      ((hf.finite_criticalPoints.inter_of_left _).image f)] with ε hcell ⟨hε, _, _, hgap⟩
+  have hB : MapsTo (𝟙 (TopCat.of (hX.morseLatourCell c x))) (hX.morseLatourCellBoundary c x)
+      {w | f w.val.1 ≤ f x - ε} := forall_mem_morseLatourCellBoundary_apply_fst_le hc
+    (lt_add_of_pos_right _ hε) (fun y hy hyI ↦ hgap ⟨hy, hyI⟩) ⟨x, x.property, rfl⟩
+  exact ⟨hB, fun k _ ↦ hcell hB k⟩
 
 /-! ### The homology across a critical level -/
 

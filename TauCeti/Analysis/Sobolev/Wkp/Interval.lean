@@ -96,11 +96,13 @@ theorem integrableOn_iteratedGradient_one_Ioo (u : Wkp volume ⟨Ioo a b, isOpen
 /-- The weak derivative of `u ∈ W^{2,p}(a, b)` with first-order part in `W^{1,p}_0(a, b)` is
 bounded almost everywhere by twice the `L¹` norm of the weak Hessian: it is a constant plus the
 primitive of `u''`, and its integral vanishes. -/
-theorem ae_norm_gradient_lowerOrder_le_of_mem_w1p0Submodule (hab : a < b)
+theorem ae_norm_gradient_lowerOrder_le_of_mem_w1p0Submodule
     (u : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p 2)
     (hu0 : lowerOrder 1 u ∈ w1p0Submodule volume ⟨Ioo a b, isOpen_Ioo⟩ p) :
     ∀ᵐ t ∂volume.restrict (Ioo a b), ‖W1p.gradient (lowerOrder 1 u) t‖ ≤
       2 * ∫ x in a..b, ‖iteratedGradient 1 u x‖ := by
+  rcases le_or_gt b a with hba | hab
+  · simp [Ioo_eq_empty_of_le hba]
   set D := iteratedGradient 1 u
   set N := ∫ x in a..b, ‖D x‖
   have hL : 0 < b - a := sub_pos.2 hab
@@ -145,10 +147,14 @@ theorem ae_norm_gradient_lowerOrder_le_of_mem_w1p0Submodule (hab : a < b)
 
 /-- On `W^{2,p}(a, b)` with first-order part in `W^{1,p}_0(a, b)`, the weak Hessian controls the
 first-order part: `‖u‖_{W^{1,p}} ≤ (2 (b - a) + 2 (b - a)²) ‖u''‖_{Lᵖ}`. -/
-theorem norm_lowerOrder_le_of_mem_w1p0Submodule (hab : a < b)
+theorem norm_lowerOrder_le_of_mem_w1p0Submodule
     (u : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p 2)
     (hu0 : lowerOrder 1 u ∈ w1p0Submodule volume ⟨Ioo a b, isOpen_Ioo⟩ p) :
     ‖lowerOrder 1 u‖ ≤ (2 * (b - a) + 2 * (b - a) ^ 2) * ‖iteratedGradient 1 u‖ := by
+  rcases le_or_gt b a with hba | hab
+  · have := subsingleton_of_eq_empty (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩)
+      (p := p) 2 (Ioo_eq_empty_of_le hba)
+    simp [Subsingleton.elim u 0, ← lowerOrderL_apply, ← iteratedGradientL_apply]
   set w := lowerOrder 1 u
   set D := iteratedGradient 1 u
   set N := ∫ x in a..b, ‖D x‖
@@ -161,7 +167,7 @@ theorem norm_lowerOrder_le_of_mem_w1p0Submodule (hab : a < b)
     rw [measureUnivNNReal, ENNReal.coe_toNNReal_eq_toReal, Measure.restrict_apply_univ,
       Opens.coe_mk, Real.volume_Ioo, ENNReal.toReal_ofReal hL.le]
   -- Pointwise, `|u'| ≤ 2 N` and, since `u` is the primitive of `u'` from `a`, `|u| ≤ 2 N (b - a)`.
-  have hw' := ae_norm_gradient_lowerOrder_le_of_mem_w1p0Submodule hab u hu0
+  have hw' := ae_norm_gradient_lowerOrder_le_of_mem_w1p0Submodule u hu0
   have hv : ∀ᵐ t ∂volume.restrict (Ioo a b), ‖W1p.value w t‖ ≤ 2 * N * (b - a) := by
     have hw'' := (ae_restrict_iff' measurableSet_Ioo).1 hw'
     filter_upwards [W1p.value_ae_eq_intervalIntegral_gradient_of_mem_w1p0Submodule hu0,
@@ -194,9 +200,7 @@ theorem norm_lowerOrder_le_of_mem_w1p0Submodule (hab : a < b)
     refine (Lp.norm_le_of_ae_bound (by positivity) hv).trans ?_
     rw [hmeas]
     nlinarith
-  have hlow : ‖w‖ ≤ ‖W1p.value w‖ + ‖W1p.gradient w‖ :=
-    W1p.norm_le_norm_value_add_norm_gradient w
-  linarith
+  exact (W1p.norm_le_norm_value_add_norm_gradient w).trans (by linarith)
 
 /-- Uniqueness of weak derivatives: if `u ∈ W^{2,p}(a, b)` has value `v`, where
 `v' = w` and `w' = g` weakly, then the weak Hessian of `u` equals `g` almost everywhere. -/
@@ -217,10 +221,13 @@ private theorem iteratedGradient_one_ae_eq_of_value_firstOrder
 first-order part in `W^{1,p}_0(a, b)`: integrate twice, adjusting the first primitive by a
 constant so that the second vanishes at both endpoints. -/
 theorem exists_firstOrder_mem_w1p0Submodule_and_iteratedGradient_ae_eq
-    (hp : p ≠ ⊤) (hab : a < b) {g : ℝ → ℝ} (hgm : MemLp g p (volume.restrict (Ioo a b))) :
+    (hp : p ≠ ⊤) {g : ℝ → ℝ} (hgm : MemLp g p (volume.restrict (Ioo a b))) :
     ∃ u : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p 2,
       firstOrder 1 u ∈ w1p0Submodule volume ⟨Ioo a b, isOpen_Ioo⟩ p ∧
         (fun x => iteratedGradient 1 u x 1) =ᵐ[volume.restrict (Ioo a b)] g := by
+  rcases le_or_gt b a with hba | hab
+  · exact ⟨0, by rw [← firstOrderL_apply, map_zero]; exact zero_mem _, by
+      simp [EventuallyEq, Ioo_eq_empty_of_le hba]⟩
   have hL : 0 < b - a := sub_pos.2 hab
   have hgi : IntegrableOn g (Ioo a b) := hgm.integrable Fact.out
   -- `w = G - k` has weak derivative `g` and integral zero, where `G` is the primitive of `g`.
@@ -250,8 +257,7 @@ theorem exists_firstOrder_mem_w1p0Submodule_and_iteratedGradient_ae_eq
     (hwc.memLp_restrict_of_subset_isCompact isCompact_Icc measurableSet_Ioo Ioo_subset_Icc_self p)
     (fun c x => c * g x) (fun c => hgm.const_mul c) fun c => by
       have h := hdw.smul_direction c
-      rw [smul_eq_mul, mul_one] at h
-      exact h
+      rwa [smul_eq_mul, mul_one] at h
   obtain ⟨u, hu⟩ := exists_value_ae_eq_of_forall_hasWeakLineDerivOn (mu := volume)
     (Omega := ⟨Ioo a b, isOpen_Ioo⟩) 1
     (TauCeti.intervalIntegral.memLp_primitive hwi (left_mem_Icc.2 hab.le))
