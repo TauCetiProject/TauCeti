@@ -28,8 +28,8 @@ vectors of `E`.
 * `MeasureTheory.Measure.lawNorm_le_liminf_of_tendsto_apply`: the random norm is lower
   semicontinuous under pointwise convergence of the operators, for every coefficient law and
   exponent. For functionals this is weak-star lower semicontinuity.
-* `MeasureTheory.Measure.lawNorm_inclusionInDoubleDual`: the canonical embedding into the bidual
-  preserves random norms.
+* `MeasureTheory.Measure.lawNorm_inclusionInDoubleDual`: the canonical evaluation map into the
+  bidual preserves random norms.
 * `MeasureTheory.Measure.lawNorm_le_liminf_of_tendsto_dual`: the random norm of a tuple of vectors
   is weakly lower semicontinuous, for every coefficient law and exponent.
 * `MeasureTheory.Measure.lawNorm_le_of_forall_norm_sum_apply_le_one`: for `1 ≤ q`, the ball of any
@@ -112,8 +112,8 @@ theorem lawNorm_le_liminf_of_tendsto_apply {α : Type*} {l : Filter α} (ν : Me
     _ ≤ l.liminf fun a ↦ lawNorm ν s (f a) :=
         liminf_le_liminf (.of_forall fun a ↦ lawNorm_apply_finset_le ν s (f a) ht)
 
-/-- The canonical embedding into the bidual preserves random norms, for every coefficient law and
-every exponent. -/
+/-- The canonical evaluation map into the bidual preserves random norms, for every coefficient law
+and every exponent. -/
 @[simp]
 theorem lawNorm_inclusionInDoubleDual {V : Type*} [SeminormedAddCommGroup V] [NormedSpace 𝕜 V]
     {ν : Measure 𝕜} {s : ℝ≥0∞} (x : ι → V) :

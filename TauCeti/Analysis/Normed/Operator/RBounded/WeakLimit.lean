@@ -126,12 +126,15 @@ theorem familyBound_range_le_of_tendsto {ι J : Type*} {l : Filter ι} [l.NeBot]
 
 /-- Closing a family of operators in the weak operator topology does not change its bound. The
 coefficient law and both moments are arbitrary. -/
+@[simp↓]
 theorem familyBound_weakOperatorClosure (S : Set (X →L[𝕜] Y)) :
     familyBound ν p q
         (ContinuousLinearMapWOT.ofCLM ⁻¹' closure (ContinuousLinearMapWOT.ofCLM '' S)) =
-      familyBound ν p q S :=
-  familyBound_preimage_closure _ (fun _ _ x _ h ↦ lawNorm_le_liminf_of_tendsto_dual ν p fun m y ↦
-    ((ContinuousLinearMapWOT.continuous_dual_apply (x m) y).tendsto _).comp (h m)) S
+      familyBound ν p q S := by
+  refine familyBound_preimage_closure _ (fun _ _ x _ h ↦ ?_) S
+  refine lawNorm_le_liminf_of_tendsto_dual ν p fun m y ↦ ?_
+  simpa only [ContinuousLinearMapWOT.ofCLM_apply] using
+    ContinuousLinearMapWOT.tendsto_iff_forall_dual_apply_tendsto.1 (h m) (x m) y
 
 /-- Adjoining a weak operator limit of a net eventually in a family does not change the bound of
 the family. The coefficient law and both moments are arbitrary. -/
@@ -142,9 +145,11 @@ theorem familyBound_insert_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
   refine le_antisymm ?_ (familyBound_mono (subset_insert G S))
   rw [← familyBound_weakOperatorClosure S]
   refine familyBound_mono (insert_subset ?_ fun T hT ↦ subset_closure (mem_image_of_mem _ hT))
-  refine mem_closure_of_tendsto (f := fun i ↦ ContinuousLinearMapWOT.ofCLM (F i))
-    (ContinuousLinearMapWOT.tendsto_iff_forall_dual_apply_tendsto.2 hw) ?_
-  exact hF.mono fun i hi ↦ mem_image_of_mem _ hi
+  have hG : Tendsto (fun i ↦ ContinuousLinearMapWOT.ofCLM (F i)) l
+      (𝓝 (ContinuousLinearMapWOT.ofCLM G)) := by
+    rw [ContinuousLinearMapWOT.tendsto_iff_forall_dual_apply_tendsto]
+    simpa only [ContinuousLinearMapWOT.ofCLM_apply] using hw
+  exact mem_closure_of_tendsto hG (hF.mono fun i hi ↦ mem_image_of_mem _ hi)
 
 /-! ### Weak-star operator limits -/
 
@@ -168,6 +173,7 @@ theorem familyBound_range_le_of_tendsto_apply {ι J : Type*} {l : Filter ι} [l.
 /-- Closing a family of operators into `Y →L[𝕜] Z` in the topology of pointwise convergence of
 `(x, y) ↦ T x y` does not change its bound. For scalar `Z` this is the weak-star operator topology
 on the operators into the dual of `Y`. The coefficient law and both moments are arbitrary. -/
+@[simp↓]
 theorem familyBound_weakStarOperatorClosure (S : Set (X →L[𝕜] Y →L[𝕜] Z)) :
     familyBound ν p q ((fun (T : X →L[𝕜] Y →L[𝕜] Z) x y ↦ T x y) ⁻¹'
         closure ((fun (T : X →L[𝕜] Y →L[𝕜] Z) x y ↦ T x y) '' S)) = familyBound ν p q S :=

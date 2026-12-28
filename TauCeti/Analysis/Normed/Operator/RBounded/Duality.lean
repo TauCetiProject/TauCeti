@@ -122,8 +122,9 @@ private theorem exists_lawNorm_biadjoint_le {k : ℕ} (T : Fin k → X →L[𝕜
     exact (hx c).2
   gcongr
   have hval (i : Fin k) (e : t) :
-      w i e = NormedSpace.inclusionInDoubleDual 𝕜 Y (T i (x i)) (e : StrongDual 𝕜 Y) :=
-    (hw i e).trans (hxG i _ (Submodule.subset_span ⟨(i, e), rfl⟩)).symm
+      w i e = NormedSpace.inclusionInDoubleDual 𝕜 Y (T i (x i)) (e : StrongDual 𝕜 Y) := by
+    have hxe := hxG i ((e : StrongDual 𝕜 Y).comp (T i)) (Submodule.subset_span ⟨(i, e), rfl⟩)
+    rw [hw, ← hxe, NormedSpace.dual_def, ContinuousLinearMap.comp_apply]
   simp only [hval]
   exact (lawNorm_apply_finset_le ν p _ ht).trans_eq (lawNorm_inclusionInDoubleDual _)
 
@@ -136,8 +137,8 @@ theorem familyBound_adjoints_adjoints (p q : ℝ≥0∞) (S : Set (X →L[𝕜] 
   · rcases eq_or_ne (familyBound ν p q S) ∞ with hS | hS
     · exact hS ▸ le_top
     refine familyBound_le_of_forall_of_ne_top fun k U hU z hz ↦ ?_
-    choose _ hV hVU using hU
-    choose T hT hTV using hV
+    choose _ hV hVU using fun i ↦ mem_adjoints_iff.1 (hU i)
+    choose T hT hTV using fun i ↦ mem_adjoints_iff.1 (hV i)
     obtain rfl := funext hTV
     obtain rfl := funext hVU
     refine ENNReal.le_of_forall_one_lt_le_ofReal_pow_mul 2 fun A hA ↦ ?_
