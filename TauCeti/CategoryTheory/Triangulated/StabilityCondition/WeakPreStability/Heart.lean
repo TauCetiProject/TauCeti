@@ -9,9 +9,6 @@ public import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.HNFiltration
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.WeakPreStability
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart.WeakStabilityFunction
 public import TauCeti.CategoryTheory.Triangulated.TStructure.SemistableSlicing
-import TauCeti.Algebra.Order.Field.Basic
-import TauCeti.Analysis.SpecialFunctions.Complex.Arg
-import TauCeti.CategoryTheory.Triangulated.Slicing.GrothendieckGroup
 import TauCeti.CategoryTheory.Triangulated.Slicing.SubobjectPhases
 import TauCeti.Data.Int.Interval
 
@@ -77,20 +74,17 @@ semistable objects of `A` and their phases. This slicing has t-structure `t` at 
 * Tom Bridgeland, *Stability conditions on triangulated categories*, Ann. of Math. 166 (2007),
   Proposition 5.3.
 * `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
-  `0f72cbc2` (MIT licence), three files, of which two are in the folder
+  `0f72cbc2` (MIT licence), two files in the folder
   `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Weak/`. In `Heart/Equivalence.lean`,
   `weakStabilityFunctionOnHeart` is followed by
   `TauCeti.WeakPreStabilityCondition.heartWeakStabilityFunction`,
-  `charge_mem_upperHalfPlane_and_arg_le_phiPlus` by
-  `TauCeti.WeakPreStabilityCondition.arg_Z_mem_Ioc_of_interval`,
   `weakStabilityFunctionOnHeart_isSemistable_iff` by
   `TauCeti.WeakPreStabilityCondition.isSemistable_and_phase_eq_iff`, and
   `weakStabilityFunctionOnHeart_zeroCharge_iff` by
   `TauCeti.WeakPreStabilityCondition.zeroCharge_heartWeakStabilityFunction_iff`. In
   `Basic/ChargeRay.lean`, `WeakStabilityFunction.ambientPhasePredicate_charge_ray` is the ray
-  condition for the slicing of a pair. In `DerivedAlgGeo/Analysis/Complex/PhaseGeometry.lean`,
-  `arg_add_le_max` is followed by `Complex.arg_add_le_max`. The statements and proofs here are
-  redone on Tau Ceti's slicings and filtrations.
+  condition for the slicing of a pair. The statements and proofs here are redone on Tau Ceti's
+  slicings and filtrations.
 -/
 
 public section
@@ -109,50 +103,6 @@ variable {Λ : Type*} [AddZero Λ] {v : TriangulatedK0.{w} C →+ Λ}
 namespace WeakPreStabilityCondition
 
 variable (σ : WeakPreStabilityCondition v) {E : C}
-
-/-! ### Central charges of objects with phases in `(0, 1]` -/
-
-/-- For `φ ∈ (-1, 1]`, the central charge of an object of the slice `P(φ)` is zero or has argument
-`πφ`. -/
-theorem arg_Z_of_mem {φ : ℝ} (hφ : φ ∈ Ioc (-1) 1) (hE : σ.slicing.P φ E)
-    (hZ : σ.Z (v (TriangulatedK0.of E)) ≠ 0) :
-    (σ.Z (v (TriangulatedK0.of E))).arg = Real.pi * φ := by
-  rw [σ.Z_eq_norm_mul_exp_of_mem hE, Complex.arg_ofReal_mul_exp_mul_I (norm_pos_iff.2 hZ)]
-  constructor <;> nlinarith [hφ.1, hφ.2, Real.pi_pos]
-
-/-- The central charge of an object with phases in `(0, 1]` is zero or has positive argument. -/
-theorem arg_Z_pos_of_interval (hE : σ.slicing.interval (Ioc 0 1) E)
-    (hZ : σ.Z (v (TriangulatedK0.of E)) ≠ 0) : 0 < (σ.Z (v (TriangulatedK0.of E))).arg := by
-  obtain ⟨F, hF⟩ := σ.slicing.interval_iff.1 hE
-  revert hZ
-  rw [F.map_map_of_eq_sum_factor σ.Z v]
-  refine Finset.sum_induction _ (fun z : ℂ ↦ z ≠ 0 → 0 < z.arg) (fun z w hz hw h ↦ ?_)
-    (fun h ↦ absurd rfl h) fun i _ hi ↦ ?_
-  · rcases eq_or_ne z 0 with rfl | hz₀
-    · simpa using hw (by simpa using h)
-    rcases eq_or_ne w 0 with rfl | hw₀
-    · simpa using hz hz₀
-    exact Complex.arg_add_pos (hz hz₀) (hw hw₀)
-  · rw [σ.arg_Z_of_mem ⟨by linarith [(hF i).1], (hF i).2⟩ (F.mem_factor i) hi]
-    exact mul_pos Real.pi_pos (hF i).1
-
-/-- For `φ < 1`, the central charge of a nonzero object with phases in `(0, φ]` has argument in
-`(0, πφ]`; in particular it is not zero. -/
-theorem arg_Z_mem_Ioc_of_interval {φ : ℝ} (hφ : φ < 1) (hE : σ.slicing.interval (Ioc 0 φ) E)
-    (hE' : ¬ IsZero E) : (σ.Z (v (TriangulatedK0.of E))).arg ∈ Ioc 0 (Real.pi * φ) := by
-  obtain ⟨F, hF⟩ := σ.slicing.interval_iff.1 hE
-  have := NeZero.of_pos (F.n_pos hE')
-  rw [F.map_map_of_eq_sum_factor σ.Z v]
-  refine Finset.sum_induction_nonempty _ (fun z : ℂ ↦ z.arg ∈ Ioc 0 (Real.pi * φ))
-    (fun z w hz hw ↦ ⟨Complex.arg_add_pos hz.1 hw.1,
-      (Complex.arg_add_le_max hz.1.le hw.1.le).trans (max_le hz.2 hw.2)⟩) Finset.univ_nonempty
-    fun i _ ↦ ?_
-  obtain ⟨hi₀, hi⟩ := hF i
-  -- the phase of a factor lies in `(0, 1)`, so it is not an integer
-  rw [σ.arg_Z_of_mem ⟨by linarith, hi.trans hφ.le⟩ (F.mem_factor i)
-    (σ.Z_ne_zero_of_mem (F.mem_factor i) (F.not_isZero_factor i)
-      (ne_intCast_of_mem_Ioo_zero_one ⟨hi₀, hi.trans_lt hφ⟩))]
-  exact ⟨mul_pos Real.pi_pos hi₀, mul_le_mul_of_nonneg_left hi Real.pi_nonneg⟩
 
 variable [IsTriangulated C]
 
