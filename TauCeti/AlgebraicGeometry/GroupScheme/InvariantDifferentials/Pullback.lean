@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.GroupScheme.InvariantDifferentials.BaseChange
+public import TauCeti.AlgebraicGeometry.GroupScheme.InvariantDifferentials.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Pullback
 public import TauCeti.AlgebraicGeometry.Sites.Big.BaseChangeHom
 
 /-!
@@ -37,11 +38,6 @@ noncomputable section
 
 variable {S : Scheme.{u}}
 
-/-- The commutative square expressing that a morphism of monoid schemes is over the base. -/
-theorem pullbackMapCommSq (G H : Over S) (f : G ⟶ H) :
-    CommSq f.left G.hom H.hom (𝟙 S) :=
-  CommSq.mk (by rw [Over.w f, Category.comp_id])
-
 /-- The map on invariant differentials induced by a morphism of monoid schemes compatible with
 the unit sections. -/
 noncomputable def pullbackMap (G H : Over S) [MonObj G] [MonObj H]
@@ -49,7 +45,7 @@ noncomputable def pullbackMap (G H : Over S) [MonObj G] [MonObj H]
     invariantDifferentials H ⟶ invariantDifferentials G :=
   (invariantDifferentialsIso H).inv ≫
     (Scheme.Modules.pullbackCongr hleft).inv.app H.hom.relativeDifferentials ≫
-    Scheme.Modules.baseChangeHom (pullbackMapCommSq G H f).relativeDifferentialsPullbackHom
+    Scheme.Modules.baseChangeHom (Over.hom_commSq G H f).relativeDifferentialsPullbackHom
       η[G].left ≫
     (invariantDifferentialsIso G).hom
 
@@ -59,7 +55,7 @@ theorem pullbackMap_def (G H : Over S) [MonObj G] [MonObj H]
     pullbackMap G H f hleft =
       (invariantDifferentialsIso H).inv ≫
         (Scheme.Modules.pullbackCongr hleft).inv.app H.hom.relativeDifferentials ≫
-        Scheme.Modules.baseChangeHom (pullbackMapCommSq G H f).relativeDifferentialsPullbackHom
+        Scheme.Modules.baseChangeHom (Over.hom_commSq G H f).relativeDifferentialsPullbackHom
           η[G].left ≫
         (invariantDifferentialsIso G).hom :=
   (rfl)
@@ -74,17 +70,14 @@ theorem pullbackMap_congr (G H : Over S) [MonObj G] [MonObj H] {f g : G ⟶ H}
 
 /-- Pullback of invariant differentials along the identity of a monoid scheme is the identity. -/
 @[simp]
-theorem pullbackMap_id (G : Over S) [MonObj G]
-    (hleft : η[G].left ≫ Over.Hom.left (𝟙 G) = η[G].left) :
-    pullbackMap G G (𝟙 G) hleft = 𝟙 (invariantDifferentials G) := by
-  simp only [Over.id_left] at hleft
+theorem pullbackMap_id (G : Over S) [MonObj G] :
+    pullbackMap G G (𝟙 G) (by rw [Over.id_left, Category.comp_id]) =
+      𝟙 (invariantDifferentials G) := by
   rw [pullbackMap_def]
-  have hθ : (pullbackMapCommSq G G (𝟙 G)).relativeDifferentialsPullbackHom =
+  have hθ : (Over.hom_commSq G G (𝟙 G)).relativeDifferentialsPullbackHom =
       (Scheme.Modules.pullbackId G.left).hom.app G.hom.relativeDifferentials := by
     simp [CommSq.relativeDifferentialsPullbackHom_id]
   rw [hθ, Scheme.Modules.baseChangeHom_pullbackId_hom_app]
-  have hc : hleft = Category.comp_id η[G].left := Subsingleton.elim _ _
-  rw [hc]
   simp only [Iso.inv_hom_id_app_assoc, Iso.inv_hom_id]
 
 /-- Pullback of invariant differentials is contravariantly functorial. -/
@@ -97,14 +90,14 @@ theorem pullbackMap_comp {G H K : Over S} [MonObj G] [MonObj H] [MonObj K]
         (by rw [Over.comp_left, ← Category.assoc, hf, hg] :
           η[G].left ≫ (f ≫ g).left = η[K].left) =
       pullbackMap H K g hg ≫ pullbackMap G H f hf := by
-  have hgrel : (pullbackMapCommSq G K (f ≫ g)).relativeDifferentialsPullbackHom =
+  have hgrel : (Over.hom_commSq G K (f ≫ g)).relativeDifferentialsPullbackHom =
       (Scheme.Modules.pullbackComp f.left g.left).inv.app K.hom.relativeDifferentials ≫
         (Scheme.Modules.pullback f.left).map
-          (pullbackMapCommSq H K g).relativeDifferentialsPullbackHom ≫
-        (pullbackMapCommSq G H f).relativeDifferentialsPullbackHom := by
+          (Over.hom_commSq H K g).relativeDifferentialsPullbackHom ≫
+        (Over.hom_commSq G H f).relativeDifferentialsPullbackHom := by
     have h := CategoryTheory.CommSq.relativeDifferentialsPullbackHom_comp
-      (pullbackMapCommSq G H f) (pullbackMapCommSq H K g)
-    simpa [pullbackMapCommSq] using h
+      (Over.hom_commSq G H f) (Over.hom_commSq H K g)
+    simpa [CategoryTheory.Over.hom_commSq] using h
   unfold pullbackMap
   simp only [Category.assoc]
   rw [Iso.hom_inv_id_assoc]
@@ -114,8 +107,8 @@ theorem pullbackMap_comp {G H K : Over S} [MonObj G] [MonObj H] [MonObj K]
   simp only [Category.assoc]
   rw [hgrel]
   exact Scheme.Modules.baseChangeHom_pullbackComp_inv_app_comp_eq
-    (α := (pullbackMapCommSq G H f).relativeDifferentialsPullbackHom)
-    (β := (pullbackMapCommSq H K g).relativeDifferentialsPullbackHom)
+    (α := (Over.hom_commSq G H f).relativeDifferentialsPullbackHom)
+    (β := (Over.hom_commSq H K g).relativeDifferentialsPullbackHom)
     hf hg
 
 end

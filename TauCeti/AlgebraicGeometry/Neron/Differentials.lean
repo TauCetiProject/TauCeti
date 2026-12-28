@@ -9,9 +9,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.InvariantDifferentials.Affine
 public import TauCeti.AlgebraicGeometry.GroupScheme.InvariantDifferentials.BaseChange
 public import TauCeti.AlgebraicGeometry.GroupScheme.InvariantDifferentials.Pullback
-public import TauCeti.AlgebraicGeometry.GroupScheme.InvariantDifferentials.Rank
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
-public import TauCeti.AlgebraicGeometry.Neron.GroupLaw
 public import TauCeti.AlgebraicGeometry.Neron.Localization
 
 /-!
@@ -62,17 +60,6 @@ theorem genericIso_hom (M : NeronModel j A) :
           M.isPullback_genericι.relativeDifferentialsBaseChangeIso.hom ≫
         (TauCeti.GroupScheme.invariantDifferentialsIso A).hom := by
   rw [genericIso, TauCeti.GroupScheme.invariantDifferentialsBaseChangeIso_hom]
-
-/-- The unit section of the base change of a Néron model projects to the base change of its unit
-section. -/
-theorem baseChange_one_left_fst {T S T' S' : Scheme.{u}} {j : T ⟶ S}
-    {j' : T' ⟶ S'} {g' : T' ⟶ T} {g : S' ⟶ S} {A : Over T} [GrpObj A]
-    (sq : IsPullback j' g' g j) [Smooth g] (M : NeronModel j A) :
-    η[(NeronModel.baseChange sq M).model].left ≫ pullback.fst M.model.hom g =
-      g ≫ η[M.model].left := by
-  rw [show η[(NeronModel.baseChange sq M).model] =
-    η[(Over.pullback g).obj M.model] from one_baseChange_model sq M]
-  exact Over.baseChange_section_left_fst g (η[M.model])
 
 /-- Base change of the invariant differentials of a Néron model along a smooth morphism of
 bases. -/
@@ -138,17 +125,6 @@ theorem localize_hom {T S : Scheme.{u}} {j : T ⟶ S} {A : Over T} [GrpObj A]
         (TauCeti.GroupScheme.invariantDifferentialsIso
           ((Over.pullback (S.fromSpecStalk s)).obj M.model)).hom := by
   rw [localize, TauCeti.GroupScheme.invariantDifferentialsBaseChangeIso_hom]
-
-/-- The unit section of the localization of a Néron model projects to the base change of its unit
-section. -/
-theorem localize_one_left_fst {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedSpace S]
-    {A : Over (Spec S.functionField)} [GrpObj A]
-    (M : NeronModel (S.fromSpecStalk (genericPoint S)) A) (s : S) :
-    η[(M.localize s).model].left ≫ pullback.fst M.model.hom (S.fromSpecStalk s) =
-      S.fromSpecStalk s ≫ η[M.model].left := by
-  rw [show η[(M.localize s).model] =
-    η[(Over.pullback (S.fromSpecStalk s)).obj M.model] from one_localize_model M s]
-  exact Over.baseChange_section_left_fst (S.fromSpecStalk s) (η[M.model])
 
 /-- Localization of the invariant differentials at a point of an integral quasi-separated base,
 targeting the localized Néron model. -/
@@ -232,32 +208,21 @@ theorem detLocalize_hom {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedSpace S]
   rw [detLocalize_eq, FiniteLocallyFreeSheaf.pullbackDetIsoOfIso_def]
   rfl
 
-/-- The map on invariant differentials induced by a morphism of models extending the identity on
-the base, compatible with the identity sections. -/
-noncomputable def pullbackMap {B : Over T} [GrpObj B] (M : NeronModel j A)
-    (N : NeronModel j B) (f : M.model ⟶ N.model)
-    (hleft : η[M.model].left ≫ f.left = η[N.model].left) :
-    TauCeti.GroupScheme.invariantDifferentials N.model ⟶
-      TauCeti.GroupScheme.invariantDifferentials M.model :=
-  TauCeti.GroupScheme.pullbackMap M.model N.model f hleft
-
 /-- The map induced on invariant differentials by an extended homomorphism of Néron models. -/
 noncomputable def pullback {B : Over T} [GrpObj B] {M : NeronModel j A}
     {N : NeronModel j B} (φ : A ⟶ B) [IsMonHom φ] :
     TauCeti.GroupScheme.invariantDifferentials N.model ⟶
       TauCeti.GroupScheme.invariantDifferentials M.model :=
   let f : M.model ⟶ N.model := NeronModel.extendHom M N φ
-  TauCeti.GroupScheme.pullbackMap M.model N.model f
-    (congrArg Over.Hom.left (IsMonHom.one_hom f))
+  TauCeti.GroupScheme.pullbackMap M.model N.model f (Over.one_hom_left f)
 
-/-- The extension of an extended homomorphism agrees with the general pullback map on invariant
-differentials. -/
+/-- The pullback along an extended homomorphism agrees with the general pullback map applied to
+the extension of `φ`. -/
 theorem pullback_eq_pullbackMap {B : Over T} [GrpObj B] {M : NeronModel j A}
-    {N : NeronModel j B} (φ : A ⟶ B) [IsMonHom φ]
-    (hleft : η[M.model].left ≫ (NeronModel.extendHom M N φ).left =
-      η[N.model].left) :
+    {N : NeronModel j B} (φ : A ⟶ B) [IsMonHom φ] :
     pullback (M := M) (N := N) φ =
-      TauCeti.GroupScheme.pullbackMap M.model N.model (NeronModel.extendHom M N φ) hleft := by
+      TauCeti.GroupScheme.pullbackMap M.model N.model (NeronModel.extendHom M N φ)
+        (Over.one_hom_left (NeronModel.extendHom M N φ)) := by
   unfold pullback
   dsimp only
 
@@ -267,15 +232,11 @@ theorem map_id (M : NeronModel j A) :
     pullback (M := M) (N := M) (A := A) (B := A) (𝟙 A) =
       𝟙 (TauCeti.GroupScheme.invariantDifferentials M.model) := by
   let f : M.model ⟶ M.model := M.extendHom M (𝟙 A)
-  have hf : η[M.model].left ≫ f.left = η[M.model].left := by
-    rw [show f = 𝟙 M.model from NeronModel.extendHom_id M]
-    simp only [Over.id_left, Category.comp_id]
-  have hg : η[M.model].left ≫ Over.Hom.left (𝟙 M.model) = η[M.model].left := by
-    rw [Over.id_left, Category.comp_id]
-  rw [pullback_eq_pullbackMap (M := M) (N := M) (𝟙 A) hf]
+  have hf : f = 𝟙 M.model := NeronModel.extendHom_id M
+  rw [pullback_eq_pullbackMap (M := M) (N := M) (𝟙 A)]
   rw [TauCeti.GroupScheme.pullbackMap_congr M.model M.model (f := f)
-    (g := 𝟙 M.model) (NeronModel.extendHom_id M) hf hg]
-  exact TauCeti.GroupScheme.pullbackMap_id M.model hg
+    (g := 𝟙 M.model) hf (Over.one_hom_left f) (Over.one_hom_left (𝟙 M.model))]
+  exact TauCeti.GroupScheme.pullbackMap_id M.model
 
 /-- Pullback of invariant differentials is contravariantly functorial in the morphism of models. -/
 theorem map_comp {B C : Over T} [GrpObj B] [GrpObj C]
@@ -288,24 +249,16 @@ theorem map_comp {B C : Over T} [GrpObj B] [GrpObj C]
   let fψ := NeronModel.extendHom N P ψ
   let fcomp := NeronModel.extendHom M P (φ ≫ ψ)
   have hfcomp : fcomp = fφ ≫ fψ := (NeronModel.extendHom_comp M N P φ ψ).symm
-  have hφ : η[M.model].left ≫ fφ.left = η[N.model].left :=
-    congrArg Over.Hom.left (IsMonHom.one_hom fφ)
-  have hψ : η[N.model].left ≫ fψ.left = η[P.model].left :=
-    congrArg Over.Hom.left (IsMonHom.one_hom fψ)
-  have hcomp : η[M.model].left ≫ fcomp.left = η[P.model].left :=
-    congrArg Over.Hom.left (IsMonHom.one_hom fcomp)
-  have hcomp' : η[M.model].left ≫ (fφ ≫ fψ).left = η[P.model].left := by
-    rw [← hfcomp]
-    exact hcomp
-  rw [pullback_eq_pullbackMap (M := M) (N := P) (φ ≫ ψ) hcomp]
+  rw [pullback_eq_pullbackMap (M := M) (N := P) (φ ≫ ψ)]
   rw [TauCeti.GroupScheme.pullbackMap_congr M.model P.model (f := fcomp)
-    (g := fφ ≫ fψ) hfcomp hcomp hcomp']
+    (g := fφ ≫ fψ) hfcomp (Over.one_hom_left fcomp) (Over.one_hom_left (fφ ≫ fψ))]
   rw [show pullback (M := N) (N := P) ψ ≫ pullback (M := M) (N := N) φ =
-      TauCeti.GroupScheme.pullbackMap N.model P.model fψ hψ ≫
-        TauCeti.GroupScheme.pullbackMap M.model N.model fφ hφ from by
-    rw [pullback_eq_pullbackMap (M := N) (N := P) ψ hψ,
-      pullback_eq_pullbackMap (M := M) (N := N) φ hφ]]
-  exact TauCeti.GroupScheme.pullbackMap_comp fφ fψ hφ hψ
+      TauCeti.GroupScheme.pullbackMap N.model P.model fψ (Over.one_hom_left fψ) ≫
+        TauCeti.GroupScheme.pullbackMap M.model N.model fφ (Over.one_hom_left fφ) from by
+    rw [pullback_eq_pullbackMap (M := N) (N := P) ψ,
+      pullback_eq_pullbackMap (M := M) (N := N) φ]]
+  exact TauCeti.GroupScheme.pullbackMap_comp fφ fψ
+    (Over.one_hom_left fφ) (Over.one_hom_left fψ)
 
 /-- The invariant differentials of a Néron model of an abelian variety have rank its dimension at
 every point of a connected base. -/
@@ -326,13 +279,14 @@ theorem rank {K : Type u} [Field K] {S : Scheme.{u}} {j : Spec (.of K) ⟶ S}
     |>.apply_eq_of_preconnectedSpace s (j x)).trans h0
 
 /-- **The conormal module at the identity is the invariant-differential lattice.** On an affine
-base `S = Spec R`, let `chart : Spec B ⟶ M` be an affine open chart of a Néron model `M` through the
-identity section, with augmentation `ε : B →ₐ[R] R` given by the identity section. Then the
-conormal module `ker ε / (ker ε)²` is the module of global sections of `ω_M`. The chart is an
-arbitrary affine open, not necessarily a group scheme. -/
+base `S = Spec R`, let `chart : Spec B ⟶ M` be a formally étale affine chart of a Néron model `M`
+through the identity section, with augmentation `ε : B →ₐ[R] R` given by the identity section.
+Then the conormal module `ker ε / (ker ε)²` is the module of global sections of `ω_M`. The chart is
+an arbitrary affine chart, not necessarily a group scheme. -/
 noncomputable def affineColie {R B : Type u} [CommRing R] [CommRing B] [Algebra R B]
     {T : Scheme.{u}} {j : T ⟶ Spec (.of R)} {A : Over T} [GrpObj A]
-    (M : NeronModel j A) (chart : Spec (.of B) ⟶ M.model.left) [IsOpenImmersion chart]
+    (M : NeronModel j A) (chart : Spec (.of B) ⟶ M.model.left)
+    [TauCeti.AlgebraicGeometry.FormallyEtale chart]
     (hchart : chart ≫ M.model.hom = Spec.map (CommRingCat.ofHom (algebraMap R B)))
     (ε : B →ₐ[R] R)
     (hu : Spec.map (CommRingCat.ofHom (ε : B →+* R)) ≫ chart = η[M.model].left) :
@@ -342,6 +296,22 @@ noncomputable def affineColie {R B : Type u} [CommRing R] [CommRing B] [Algebra 
   exact (TauCeti.GroupScheme.affineColie (G := M.model) chart hchart ε hu) ≪≫ₗ
     ((AlgebraicGeometry.moduleSpecΓFunctor (R := CommRingCat.of R)).mapIso
       (eqToIso (TauCeti.GroupScheme.invariantDifferentialsBundle_obj M.model).symm)).toLinearEquiv
+
+/-- `NeronDifferentials.affineColie` is the general conormal comparison followed by the
+identification of the invariant-differential bundle with `ω_M`. -/
+theorem affineColie_eq {R B : Type u} [CommRing R] [CommRing B] [Algebra R B]
+    {T : Scheme.{u}} {j : T ⟶ Spec (.of R)} {A : Over T} [GrpObj A]
+    (M : NeronModel j A) (chart : Spec (.of B) ⟶ M.model.left)
+    [TauCeti.AlgebraicGeometry.FormallyEtale chart]
+    (hchart : chart ≫ M.model.hom = Spec.map (CommRingCat.ofHom (algebraMap R B)))
+    (ε : B →ₐ[R] R)
+    (hu : Spec.map (CommRingCat.ofHom (ε : B →+* R)) ≫ chart = η[M.model].left) :
+    affineColie (M := M) chart hchart ε hu =
+      (TauCeti.GroupScheme.affineColie (G := M.model) chart hchart ε hu) ≪≫ₗ
+        ((AlgebraicGeometry.moduleSpecΓFunctor (R := CommRingCat.of R)).mapIso
+          (eqToIso
+            (TauCeti.GroupScheme.invariantDifferentialsBundle_obj M.model).symm)).toLinearEquiv :=
+  (rfl)
 
 end NeronDifferentials
 

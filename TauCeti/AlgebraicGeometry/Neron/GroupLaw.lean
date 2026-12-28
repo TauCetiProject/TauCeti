@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
-public import Mathlib.CategoryTheory.Monoidal.CommMon_
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Over
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 public import TauCeti.AlgebraicGeometry.Neron.BaseChange
-public import TauCeti.AlgebraicGeometry.Neron.Model
 
 /-!
 # The group law of a Néron model
@@ -131,6 +129,26 @@ theorem eq_toMonObj_of_isMonHom (h : MonObj M.model)
   rw [map_mul_comp_genericIso_hom, ← cancel_epi (LaxMonoidal.μ (Over.pullback j) _ _)]
   simpa using hh.mul_hom
 
+/-- A monoid structure `h` on `M.model` for which the marking factors as a composite of monoid
+homomorphisms has the unit section of the group law. -/
+theorem one_eq_of_isMonHom_comp {B : Over T} [GrpObj B] (N : NeronModel j B)
+    (h : MonObj N.model) {U : Over T} (hU : MonObj U)
+    (f : (Over.pullback j).obj N.model ⟶ U)
+    (hf : @IsMonHom (Over T) _ _ ((Over.pullback j).obj N.model) U
+      (Functor.monObjObj (F := Over.pullback j) N.model) hU f)
+    (g : U ⟶ B) (hg : @IsMonHom (Over T) _ _ U B hU inferInstance g)
+    (hmark : N.genericIso.hom = f ≫ g) :
+    @MonObj.one (Over S) _ _ N.model h =
+      @MonObj.one (Over S) _ _ N.model N.grpObj.toMonObj := by
+  let hsrc : MonObj ((Over.pullback j).obj N.model) :=
+    Functor.monObjObj (F := Over.pullback j) N.model
+  have hcomp : @IsMonHom (Over T) _ _ ((Over.pullback j).obj N.model) B hsrc inferInstance
+      N.genericIso.hom := by
+    rw [hmark]
+    exact @instIsMonHomComp (Over T) _ _ _ _ _ hsrc hU inferInstance f g hf hg
+  have heq : h = N.grpObj.toMonObj := N.eq_toMonObj_of_isMonHom h hcomp
+  exact congrArg (fun o : MonObj N.model => o.one) heq
+
 /-- Existence and uniqueness of the group law: the model carries exactly one group object
 structure for which the marking is a homomorphism (Bosch–Lütkebohmert–Raynaud, *Néron Models*,
 §1.2, Proposition 6). -/
@@ -188,31 +206,27 @@ theorem one_baseChange_model {T S T' S' : Scheme.{u}} {j : T ⟶ S}
     {j' : T' ⟶ S'} {g : S' ⟶ S} {g' : T' ⟶ T} {A : Over T} [GrpObj A]
     (sq : IsPullback j' g' g j) [Smooth g] (M : NeronModel j A) :
     η[(NeronModel.baseChange sq M).model] = η[(Over.pullback g).obj M.model] := by
-  let h : MonObj (NeronModel.baseChange sq M).model :=
+  let N := NeronModel.baseChange sq M
+  let h : MonObj N.model :=
     Functor.monObjObj (F := Over.pullback g) M.model
-  let hsrc : MonObj ((Over.pullback j').obj (NeronModel.baseChange sq M).model) :=
-    Functor.monObjObj (F := Over.pullback j') (NeronModel.baseChange sq M).model
-  let hmid : MonObj ((Over.pullback g').obj ((Over.pullback j).obj M.model)) :=
+  let hU : MonObj ((Over.pullback g').obj ((Over.pullback j).obj M.model)) :=
     Functor.monObjObj (F := Over.pullback g') ((Over.pullback j).obj M.model)
-  let htgt : MonObj ((Over.pullback g').obj A) :=
-    Functor.monObjObj (F := Over.pullback g') A
-  have h1 : @IsMonHom (Over T') _ _ ((Over.pullback j').obj (NeronModel.baseChange sq M).model)
-      ((Over.pullback g').obj ((Over.pullback j).obj M.model)) hsrc hmid
-      ((Over.pullbackPullbackIsoOfComm sq.w).hom.app M.model) :=
-    Over.isMonHom_pullbackPullbackIsoOfComm_app_hom sq.w M.model
-  have h2 : @IsMonHom (Over T') _ _ ((Over.pullback g').obj ((Over.pullback j).obj M.model))
-      ((Over.pullback g').obj A) hmid htgt ((Over.pullback g').map M.genericIso.hom) :=
-    inferInstance
-  have hh : @IsMonHom (Over T') _ _ ((Over.pullback j').obj (NeronModel.baseChange sq M).model)
-      ((Over.pullback g').obj A) hsrc htgt (NeronModel.baseChange sq M).genericIso.hom := by
-    rw [NeronModel.baseChange_genericIso_hom]
-    exact @instIsMonHomComp (Over T') _ _ _ _ _
-      hsrc hmid htgt
-      ((Over.pullbackPullbackIsoOfComm sq.w).hom.app M.model)
-      ((Over.pullback g').map M.genericIso.hom) h1 h2
-  have heq : h = (NeronModel.baseChange sq M).grpObj.toMonObj :=
-    (NeronModel.baseChange sq M).eq_toMonObj_of_isMonHom h hh
-  exact (congrArg (fun o : MonObj (NeronModel.baseChange sq M).model => o.one) heq).symm
+  exact (N.one_eq_of_isMonHom_comp h hU
+    ((Over.pullbackPullbackIsoOfComm sq.w).hom.app M.model)
+    (Over.isMonHom_pullbackPullbackIsoOfComm_app_hom sq.w M.model)
+    ((Over.pullback g').map M.genericIso.hom) (inferInstance)
+    (NeronModel.baseChange_genericIso_hom sq M)).symm
+
+/-- The unit section of the base change of a Néron model projects to the base change of its unit
+section. -/
+theorem baseChange_one_left_fst {T S T' S' : Scheme.{u}} {j : T ⟶ S}
+    {j' : T' ⟶ S'} {g' : T' ⟶ T} {g : S' ⟶ S} {A : Over T} [GrpObj A]
+    (sq : IsPullback j' g' g j) [Smooth g] (M : NeronModel j A) :
+    η[(NeronModel.baseChange sq M).model].left ≫ pullback.fst M.model.hom g =
+      g ≫ η[M.model].left := by
+  rw [show η[(NeronModel.baseChange sq M).model] =
+    η[(Over.pullback g).obj M.model] from one_baseChange_model sq M]
+  exact Over.baseChange_section_left_fst g (η[M.model])
 
 /-- The unit section of a Néron model restricts to the unit section of the generic fibre. -/
 theorem one_left_comp_genericι (M : NeronModel j A) :
@@ -220,7 +234,7 @@ theorem one_left_comp_genericι (M : NeronModel j A) :
   rw [← Model.genericIso_inv_left_fst, ← Category.assoc]
   have h : η[A].left ≫ M.genericIso.inv.left =
       η[(Over.pullback j).obj M.model].left :=
-    congrArg Over.Hom.left (IsMonHom.one_hom M.genericIso.inv)
+    Over.one_hom_left M.genericIso.inv
   rw [h]
   exact Over.baseChange_section_left_fst j (η[M.model])
 

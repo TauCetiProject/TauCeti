@@ -6,14 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Neron.GroupLaw
-public import TauCeti.AlgebraicGeometry.Neron.Model
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
 import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
 import TauCeti.AlgebraicGeometry.Fibers.GenericExtension
 import TauCeti.AlgebraicGeometry.Limits.SpreadingOut
-import TauCeti.AlgebraicGeometry.Neron.BaseChange
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
-import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 
 /-!
@@ -314,44 +311,29 @@ theorem one_localize_model {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedSpace 
     (M : NeronModel (S.fromSpecStalk (genericPoint S)) A) (s : S) :
     η[(M.localize s).model] = η[(Over.pullback (S.fromSpecStalk s)).obj M.model] := by
   let g := S.fromSpecStalk s
-  let j' := S.specFunctionFieldToSpecStalk s
   let j := S.fromSpecStalk (genericPoint S)
-  let h : MonObj (M.localize s).model :=
+  let N := M.localize s
+  let h : MonObj N.model :=
     Functor.monObjObj (F := Over.pullback g) M.model
-  let hsrc : MonObj ((Over.pullback j').obj (M.localize s).model) :=
-    Functor.monObjObj (F := Over.pullback j') (M.localize s).model
-  let hA : MonObj A := inferInstance
-  have h1 : @IsMonHom (Over (Spec S.functionField)) _ _
-      ((Over.pullback j').obj ((Over.pullback g).obj M.model))
-      ((Over.pullback j).obj M.model)
-      (Functor.monObjObj (F := Over.pullback j') ((Over.pullback g).obj M.model))
-      (Functor.monObjObj (F := Over.pullback j) M.model)
-      ((Over.pullbackCompIsoOfEq
-        (S.specFunctionFieldToSpecStalk_fromSpecStalk s)).app M.model).hom :=
-    inferInstance
-  have h2 : @IsMonHom (Over (Spec S.functionField)) _ _
-      ((Over.pullback j).obj M.model) A
-      (Functor.monObjObj (F := Over.pullback j) M.model)
-      hA M.genericIso.hom :=
-    M.isMonHom_genericIso_hom
-  have hh : @IsMonHom (Over (Spec S.functionField)) _ _
-      ((Over.pullback j').obj (M.localize s).model) A hsrc hA
-      (M.localize s).genericIso.hom := by
-    have : (M.localize s).genericIso.hom =
-        ((Over.pullbackCompIsoOfEq
-          (S.specFunctionFieldToSpecStalk_fromSpecStalk s)).app M.model).hom ≫
-          M.genericIso.hom :=
-      (rfl)
-    rw [this]
-    exact @instIsMonHomComp (Over (Spec S.functionField)) _ _ _ _ _
-      (Functor.monObjObj (F := Over.pullback j') ((Over.pullback g).obj M.model))
-      (Functor.monObjObj (F := Over.pullback j) M.model) hA
-      ((Over.pullbackCompIsoOfEq
-        (S.specFunctionFieldToSpecStalk_fromSpecStalk s)).app M.model).hom
-      M.genericIso.hom h1 h2
-  have heq : h = (M.localize s).grpObj.toMonObj :=
-    (M.localize s).eq_toMonObj_of_isMonHom h hh
-  exact (congrArg (fun o : MonObj (M.localize s).model => o.one) heq).symm
+  let hU : MonObj ((Over.pullback j).obj M.model) :=
+    Functor.monObjObj (F := Over.pullback j) M.model
+  exact (N.one_eq_of_isMonHom_comp h hU
+    ((Over.pullbackCompIsoOfEq
+      (S.specFunctionFieldToSpecStalk_fromSpecStalk s)).app M.model).hom
+    (Over.isMonHom_pullbackCompIsoOfEq_app_hom
+      (S.specFunctionFieldToSpecStalk_fromSpecStalk s) M.model)
+    M.genericIso.hom M.isMonHom_genericIso_hom (rfl)).symm
+
+/-- The unit section of the localization of a Néron model projects to the base change of its unit
+section. -/
+theorem localize_one_left_fst {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedSpace S]
+    {A : Over (Spec S.functionField)} [GrpObj A]
+    (M : NeronModel (S.fromSpecStalk (genericPoint S)) A) (s : S) :
+    η[(M.localize s).model].left ≫ pullback.fst M.model.hom (S.fromSpecStalk s) =
+      S.fromSpecStalk s ≫ η[M.model].left := by
+  rw [show η[(M.localize s).model] =
+    η[(Over.pullback (S.fromSpecStalk s)).obj M.model] from one_localize_model M s]
+  exact Over.baseChange_section_left_fst (S.fromSpecStalk s) (η[M.model])
 
 end Neron
 
