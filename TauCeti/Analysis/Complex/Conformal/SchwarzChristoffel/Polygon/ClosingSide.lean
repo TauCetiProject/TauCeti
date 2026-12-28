@@ -375,7 +375,8 @@ is `-2`, so their sum, rotated by `-θ` with `θ ∈ (-π, 0)`, has strictly pos
 lemma im_exp_neg_mul_schwarzChristoffelVertex_zero_sub_last_pos
     (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : Monotone a)
     (h0 : -1 < ∑ i with a i = a 0, e i)
-    (hlast : -1 < ∑ i with a i = a (Fin.last n), e i) (hsum : ∑ k, e k = -2) (θ : ℝ) (hθ₀ : θ < 0) (hθπ : -Real.pi < θ) :
+    (hlast : -1 < ∑ i with a i = a (Fin.last n), e i) (hsum : ∑ k, e k = -2)
+    (θ : ℝ) (hθ₀ : θ < 0) (hθπ : -Real.pi < θ) :
     0 < (Complex.exp (-θ * Complex.I) *
       (schwarzChristoffelVertex a e z₀ 0 - schwarzChristoffelVertex a e z₀ (Fin.last n))).im := by
   have hlt := schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha h0 hlast

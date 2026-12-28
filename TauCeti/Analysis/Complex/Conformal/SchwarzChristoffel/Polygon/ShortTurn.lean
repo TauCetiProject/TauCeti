@@ -17,12 +17,12 @@ import TauCeti.LinearAlgebra.AffineSpace.Independent
 /-!
 # Short-turn separation of Schwarz--Christoffel sides
 
-For nondecreasing prevertices and integrable endpoints, each bounded side of a
-Schwarz--Christoffel polygon is a nonnegative multiple of the unit vector whose argument is the
-Schwarz--Christoffel edge angle, and a positive multiple when its two prevertices are distinct.  If `i + 1 < j` and the edge angles from `i`
-through `j` are strictly increasing by less than `π`, then the intermediate chord from vertex
-`i + 1` to vertex `j` lies strictly on one side of the supporting line of side `i`.  Consequently
-the first and last sides cannot meet when at least one complete side lies between them.
+For nondecreasing prevertices and integrable endpoints, each bounded side of a Schwarz--Christoffel
+polygon is a nonnegative multiple of the unit vector whose argument is the Schwarz--Christoffel edge
+angle, and a positive multiple when its two prevertices are distinct. If `i + 1 < j` and the edge
+angles from `i` through `j` are strictly increasing by less than `π`, then the intermediate chord
+from vertex `i + 1` to vertex `j` lies strictly on one side of the supporting line of side `i`.
+Consequently the first and last sides cannot meet when at least one complete side lies between them.
 
 This file records that geometric part of the global boundary-simplicity argument.  It is stated in
 terms of strict monotonicity of the edge angles along the chain and a short-turn bound, so that

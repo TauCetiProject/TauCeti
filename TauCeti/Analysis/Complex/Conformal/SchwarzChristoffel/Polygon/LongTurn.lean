@@ -235,7 +235,8 @@ theorem disjoint_schwarzChristoffelPolygon_edgeSet_of_long_turn
       a e z₀ ha he hsum i j hij hlong
   have hjzero : (u * (Vj' - Vj)).im = 0 := by
     have him := im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_eq
-      a e z₀ ha.monotone θj j (lt_sum_filter_eq_apply_of_injective ha.injective (fun k ↦ (he k).1) _)
+      a e z₀ ha.monotone θj j
+      (lt_sum_filter_eq_apply_of_injective ha.injective (fun k ↦ (he k).1) _)
       (lt_sum_filter_eq_apply_of_injective ha.injective (fun k ↦ (he k).1) _)
     simpa only [u, θj, sub_self, Real.sin_zero, mul_zero, Vi, Vi', Vj, Vj'] using him
   have hi_nonneg : 0 ≤ (u * (Vi' - Vi)).im :=
