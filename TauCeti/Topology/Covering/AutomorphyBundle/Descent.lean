@@ -47,7 +47,7 @@ theorem AutomorphicBundles.AutomorphyFactor.existsUnique_comap_eq_iff_injective
   rw [J.existsUnique_comap_eq_iff q hq]
   simp only [injective_automorphyOrbitRel_mk_iff, MulAction.mem_stabilizer_iff,
     ← hact, MonoidHom.mem_ker]
-  exact ⟨fun h y g hg ↦ h g (IsCancelSMul.right_cancel _ _ y (hg.trans (one_smul Q y).symm)) y,
+  exact ⟨fun h y g hg ↦ h g (IsCancelSMul.eq_one_of_smul hg) y,
     fun h g hg y ↦ h y g (by rw [hg, one_smul])⟩
 
 /-- Continuity of the underlying values of a unit-valued factor passes to the quotient. -/
