@@ -61,9 +61,7 @@ abbrev binaryFormsHom : SL(2, k) →* LGroup σ k :=
 theorem pointsMulEquiv_left_binaryFormsHom_diag2nUnit (u : kˣ) :
     GeneralLinear.pointsMulEquiv (d + 1) (binaryFormsHom σ (diag2nUnit zero_ne_one u)).left =
       Matrix.GeneralLinearGroup.diagonal fun i : Fin (d + 1) ↦ u ^ (d - 2 * i : ℤ) := by
-  rw [LGroup.algebraicHom_apply, left_inl, CommHopfAlgCat.hom_ofHom,
-    ← SpecialLinear.pointsMulEquiv_pointsHom_simpleCorootCocharacter_zero (R := k),
-    MulEquiv.symm_apply_apply]
+  rw [LGroup.algebraicHom_diag2nUnit, left_inl, CommHopfAlgCat.hom_ofHom]
   exact Comodule.pointsMulEquiv_mapDomain_coordinateBialgHom_pointsHom _ _
     (SpecialLinear.binaryFormsMonomialBasis_mem_cocharacterWeightSpace k d) u
 
@@ -99,12 +97,13 @@ theorem principalArthurParameter_apply (x : (W × SL(2, k)) × SL(2, k)) :
 
 /-- The associated Langlands parameter of the principal Arthur parameter is trivial on `SL₂(k)`, and
 its value at `w` is the diagonal matrix with entries `χ w ^ (d - 2 * i)`. -/
-theorem pointsMulEquiv_left_lParameter_principalArthurParameter (χ : W →ₜ* kˣ)
+theorem pointsMulEquiv_left_admissibleParameter_principalArthurParameter (χ : W →ₜ* kˣ)
     (hχ : ∀ w ∈ I, χ w = 1) (x : W × SL(2, k)) :
-    GeneralLinear.pointsMulEquiv (d + 1) ((principalArthurParameter hσ I).lParameter χ hχ x).left =
+    GeneralLinear.pointsMulEquiv (d + 1)
+      ((principalArthurParameter hσ I).admissibleParameter χ hχ x).left =
       Matrix.GeneralLinearGroup.diagonal fun i : Fin (d + 1) ↦ χ x.1 ^ (d - 2 * i : ℤ) := by
-  rw [← pointsMulEquiv_left_binaryFormsHom_diag2nUnit (σ := σ), ArthurParameter.lParameter_apply,
-    principalArthurParameter_apply]
+  rw [← pointsMulEquiv_left_binaryFormsHom_diag2nUnit (σ := σ),
+    ArthurParameter.admissibleParameter_apply, principalArthurParameter_apply]
   simp [hσ]
 
 /-- The principal Arthur parameter is trivial on `W × SL₂(k)`, and its restriction to the Arthur
@@ -130,17 +129,17 @@ variable {W : Type v} [Group W] [TopologicalSpace W] [IsTopologicalGroup W] {d :
 `GLₙ`, for `n = d + 1`, is the diagonal matrix with entries `‖w‖ ^ ((n - 1) / 2 - j)`. -/
 example (x : W × SL(2, ℂ)) :
     (GeneralLinear.pointsMulEquiv (d + 1)
-      ((principalArthurParameter hσ I).lParameter (normSqrt.comp norm)
+      ((principalArthurParameter hσ I).admissibleParameter (Complex.ofRealSqrtHom.comp norm)
         (fun w hw ↦ by simp [hI w hw]) x).left : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) =
         Matrix.diagonal fun j : Fin (d + 1) ↦
           ((((norm x.1).val : ℝ) ^ (((d + 1 : ℕ) - 1 : ℝ) / 2 - j) : ℝ) : ℂ) := by
   have hpos : (0 : ℝ) < (norm x.1).val := (Units.mem_posSubgroup _).mp (norm x.1).property
-  rw [pointsMulEquiv_left_lParameter_principalArthurParameter]
+  rw [pointsMulEquiv_left_admissibleParameter_principalArthurParameter]
   ext i j
   rw [Matrix.GeneralLinearGroup.coe_diagonal_apply]
   congr 1
   ext j
-  rw [Units.val_zpow_eq_zpow_val, ContinuousMonoidHom.comp_toFun, val_normSqrt,
+  rw [Units.val_zpow_eq_zpow_val, ContinuousMonoidHom.comp_toFun, Complex.val_ofRealSqrtHom,
     ← Complex.ofReal_zpow, Real.sqrt_eq_rpow, ← Real.rpow_intCast, ← Real.rpow_mul hpos.le]
   congr 2
   push_cast
@@ -149,13 +148,15 @@ example (x : W × SL(2, ℂ)) :
 /-- The opposite diagonal `diag(‖w‖ ^ (-1/2), ‖w‖ ^ (1/2))` gives a conjugate parameter. -/
 example :
     have := isTopologicalGroup_lGroup hσ
-    (Quotient.mk _ ((principalArthurParameter hσ I).lParameter (normSqrt.comp norm)⁻¹ fun w hw ↦ by
-        simp [hI w hw]) : MulAction.orbitRel.Quotient (rightHom : LGroup σ ℂ →* W).ker _) =
-      Quotient.mk _ ((principalArthurParameter hσ I).lParameter (normSqrt.comp norm) fun w hw ↦ by
-        simp [hI w hw]) := by
+    (Quotient.mk _ ((principalArthurParameter hσ I).admissibleParameter
+        (Complex.ofRealSqrtHom.comp norm)⁻¹ fun w hw ↦ by simp [hI w hw]) :
+          MulAction.orbitRel.Quotient (rightHom : LGroup σ ℂ →* W).ker _) =
+      Quotient.mk _ ((principalArthurParameter hσ I).admissibleParameter
+        (Complex.ofRealSqrtHom.comp norm) fun w hw ↦ by simp [hI w hw]) := by
   have := isTopologicalGroup_lGroup hσ
-  simpa using congrFun (ArthurParameterClass.lParameter_inv (σ := σ) (I := I) (normSqrt.comp norm)
-    fun w hw ↦ by simp [hI w hw]) (Quotient.mk _ (principalArthurParameter hσ I))
+  simpa using congrFun (ArthurParameterClass.admissibleClass_inv (σ := σ) (I := I)
+    (Complex.ofRealSqrtHom.comp norm) fun w hw ↦ by simp [hI w hw])
+      (Quotient.mk _ (principalArthurParameter hσ I))
 
 /-- The principal Arthur parameter is bounded. -/
 example : (principalArthurParameter hσ I).IsBounded := by
@@ -166,7 +167,7 @@ example : (principalArthurParameter hσ I).IsBounded := by
 /-- If `n ≥ 2` and `‖w‖ > 1` for some `w`, then the associated Langlands parameter of the principal
 Arthur parameter of `GLₙ` defines an Arthur parameter which is not bounded. -/
 example (hd : d ≠ 0) {w : W} (hw : 1 < ((norm w).val : ℝ)) :
-    ¬((principalArthurParameter hσ I).lParameter (normSqrt.comp norm)
+    ¬((principalArthurParameter hσ I).admissibleParameter (Complex.ofRealSqrtHom.comp norm)
       (fun w hw ↦ by simp [hI w hw])).toArthurParameter.IsBounded := by
   rw [AdmissibleParameter.isBounded_toArthurParameter_iff, AdmissibleParameter.isTempered_iff]
   intro hc
@@ -179,7 +180,7 @@ example (hd : d ≠ 0) {w : W} (hw : 1 < ((norm w).val : ℝ)) :
     one_lt_pow₀ (Real.lt_sqrt_of_sq_lt (by simpa using hw)) hd
   obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt C h1
   refine hm.not_ge (hC ⟨_, subset_closure ⟨w ^ m, rfl⟩, ?_⟩)
-  simp only [pointsMulEquiv_left_lParameter_principalArthurParameter,
+  simp only [pointsMulEquiv_left_admissibleParameter_principalArthurParameter,
     Matrix.GeneralLinearGroup.coe_diagonal_apply]
   simp [← pow_mul, abs_of_nonneg, mul_comm m]
 
@@ -197,7 +198,7 @@ root of the norm defines the associated Langlands parameter `φ_ψ (x) = ψ (x, 
 example (ψ : ArthurParameter σ (weilAbsNorm K).ker) :
     ∃ φ : AdmissibleParameter σ (weilAbsNorm K).ker,
       ∀ x, φ x = ψ (x, normDiagonal (weilAbsNorm K x.1)) :=
-  ⟨_, ψ.lParameter_normSqrt_apply (weilAbsNorm K) fun _ hw ↦ hw⟩
+  ⟨_, ψ.admissibleParameter_ofRealSqrtHom_apply (weilAbsNorm K) fun _ hw ↦ hw⟩
 
 end WeilGroup
 

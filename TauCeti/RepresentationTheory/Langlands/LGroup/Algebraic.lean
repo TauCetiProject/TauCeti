@@ -8,10 +8,9 @@ module
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
+public import TauCeti.RepresentationTheory.Langlands.ArthurHom.Basic
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Semisimple
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Semisimple
-import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Topology
 
 /-!
@@ -30,6 +29,8 @@ factors.
 
 ## Main results
 
+* `TauCeti.Langlands.LGroup.algebraicHom_diag2nUnit`: the value at `diag(u, u⁻¹)`, in terms of the
+  simple coroot of `SL₂`.
 * `TauCeti.Langlands.LGroup.IsAlgebraic.continuous`: algebraic homomorphisms are continuous.
 * `TauCeti.Langlands.LGroup.IsAlgebraic.conj`: algebraic homomorphisms are stable under conjugation
   by points of `G`.
@@ -55,14 +56,31 @@ variable (σ) in
 /-- The homomorphism from `SL₂(k)` to the L-group `G(k) ⋊ W` given on points by a homomorphism
 `SL₂ → G` of affine groups, which in turn is given by its map `f` on coordinates. -/
 def algebraicHom (f : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2) : SL(2, k) →* LGroup σ k :=
-  inl.comp ((BialgHom.mapDomain f.hom).comp
-    (SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm.toMonoidHom)
+  inl.comp (ArthurHom.ofSl2 W f).sl2Points
 
 @[simp]
 theorem algebraicHom_apply (f : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2) (s : SL(2, k)) :
     algebraicHom σ f s = inl (BialgHom.mapDomain f.hom
       ((SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm s)) :=
-  (rfl)
+  congrArg inl (ArthurHom.sl2Points_ofSl2_apply f s)
+
+/-- The conjugate of the homomorphism given by `f : SL₂ → G` by a point `g` of `G` is given by the
+conjugate `g • f`. -/
+theorem algebraicHom_smul (g : WithConv (H →ₐ[k] k))
+    (f : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2) :
+    algebraicHom σ (g • f) = (MulAut.conj (inl g)).toMonoidHom.comp (algebraicHom σ f) := by
+  refine MonoidHom.ext fun s ↦ ?_
+  have h := ArthurHom.sl2Points_smul_apply g (ArthurHom.ofSl2 W f) s
+  rw [ArthurHom.smul_ofSl2, ArthurHom.sl2Points_ofSl2_apply, ArthurHom.sl2Points_ofSl2_apply] at h
+  simp [algebraicHom_apply, h, -BialgHom.mapDomain_apply]
+
+/-- The value at `diag(u, u⁻¹)` of the homomorphism given by `f : SL₂ → G` is the image under `f` of
+the value at `u` of the simple coroot of `SL₂`. -/
+theorem algebraicHom_diag2nUnit (f : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2) (u : kˣ) :
+    algebraicHom σ f (diag2nUnit zero_ne_one u) = inl (BialgHom.mapDomain f.hom
+      (Cocharacter.pointsHom k (SpecialLinear.simpleCorootCocharacter 1 k 0) u)) := by
+  rw [algebraicHom_apply, ← SpecialLinear.pointsMulEquiv_pointsHom_simpleCorootCocharacter_zero
+    (R := k), MulEquiv.symm_apply_apply]
 
 /-- A homomorphism from `SL₂(k)` to the L-group `G(k) ⋊ W` is **algebraic** if it is given by a
 homomorphism `SL₂ → G` of affine groups. -/
@@ -100,9 +118,12 @@ theorem right_apply (hθ : IsAlgebraic θ) (s : SL(2, k)) : (θ s).right = 1 := 
 theorem continuous [TopologicalSpace k] [IsTopologicalRing k] [TopologicalSpace W]
     (hθ : IsAlgebraic θ) : Continuous θ := by
   obtain ⟨f, rfl⟩ := hθ
-  exact (SemidirectProduct.continuous_inl.comp ((BialgHom.continuous_mapDomain f.hom).comp
-    (SpecialLinear.pointsContinuousMulEquiv k k 2).symm.continuous)).congr fun s ↦
-      congrArg _ (congrArg _ (SpecialLinear.pointsContinuousMulEquiv_symm_apply 2 s))
+  have h : ⇑(algebraicHom σ f) = fun s ↦ inl (BialgHom.mapDomain f.hom
+      ((SpecialLinear.pointsContinuousMulEquiv k k 2).symm s)) := funext fun s ↦ by
+    rw [algebraicHom_apply, SpecialLinear.pointsContinuousMulEquiv_symm_apply]
+  rw [h]
+  exact SemidirectProduct.continuous_inl.comp ((BialgHom.continuous_mapDomain f.hom).comp
+    (SpecialLinear.pointsContinuousMulEquiv k k 2).symm.continuous)
 
 /-- The conjugate of an algebraic homomorphism by a point of `G` is algebraic. -/
 theorem conj (hθ : IsAlgebraic θ) {x : LGroup σ k}
@@ -110,12 +131,7 @@ theorem conj (hθ : IsAlgebraic θ) {x : LGroup σ k}
     IsAlgebraic ((MulAut.conj x).toMonoidHom.comp θ) := by
   obtain ⟨g, rfl⟩ := (range_inl_eq_ker_rightHom (φ := pointsAction σ k)).ge hx
   obtain ⟨f, rfl⟩ := hθ
-  refine ⟨g • f, MonoidHom.ext fun s ↦ ?_⟩
-  have h := CommHopfAlgCat.Hom.mapDomain_smul_apply f g (CommAlgCat.of k k)
-    ((SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm s)
-  rw [HopfAlgebra.extendPoint_self] at h
-  rw [algebraicHom_apply, h, map_mul, map_mul, map_inv, ← algebraicHom_apply]
-  exact MulAut.conj_apply _ _
+  exact ⟨g • f, algebraicHom_smul g f⟩
 
 /-- Let `θ` be an algebraic homomorphism from `SL₂(k)` to the L-group, and let `x` commute with its
 value at `diag(u, u⁻¹)`. The product of `x` with this value is semisimple exactly when `x` is. -/
@@ -128,9 +144,7 @@ theorem isSemisimple_mul_diag2nUnit_iff [Finite σ.range] (hθ : IsAlgebraic θ)
       (algebraicHom σ f (diag2nUnit zero_ne_one u)) =
       Cocharacter.pointsHom k (((SpecialLinear.simpleCorootCocharacter 1 k 0).comp f.hom).comp
         (ConstantGroup.action σ.range.subtype).coordinateInl.hom) u := by
-    rw [algebraicHom_apply, toFiniteForm_inl,
-      ← SpecialLinear.pointsMulEquiv_pointsHom_simpleCorootCocharacter_zero
-      (R := k), MulEquiv.symm_apply_apply]
+    rw [algebraicHom_diag2nUnit, toFiniteForm_inl]
     simp [Cocharacter.pointsHom_apply, AlgHom.comp_assoc]
   have h := hx.map (toFiniteForm σ.subtype_comp_rangeRestrict)
   rw [hu] at h

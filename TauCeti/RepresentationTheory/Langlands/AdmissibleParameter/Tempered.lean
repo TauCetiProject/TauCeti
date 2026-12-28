@@ -66,6 +66,7 @@ theorem weilCocycle_apply (φ : AdmissibleParameter σ I) (w : W) :
 def IsTempered (φ : AdmissibleParameter σ I) : Prop :=
   φ.weilCocycle.IsTempered
 
+@[simp]
 theorem isTempered_weilCocycle_iff {φ : AdmissibleParameter σ I} :
     φ.weilCocycle.IsTempered ↔ φ.IsTempered :=
   .rfl

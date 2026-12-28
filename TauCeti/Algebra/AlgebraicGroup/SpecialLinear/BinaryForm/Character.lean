@@ -141,13 +141,11 @@ degree `d` has weight `d - 2i` for the cocharacter `t ↦ diag(t, t⁻¹)` of `S
 theorem binaryFormsMonomialBasis_mem_cocharacterWeightSpace (d : ℕ) (i : Fin (d + 1)) :
     binaryFormsMonomialBasis R d i ∈
       (simpleCorootCocharacter 1 R 0).cocharacterWeightSpace (binaryForms R d) (d - 2 * i) := by
-  -- The generic point of the coroot is the matrix `diag(T, T⁻¹)`.
   have hT : (pointsMulEquiv (R := R) (A := LaurentPolynomial R) 2
       (WithConv.toConv (simpleCorootCocharacter 1 R 0).toAlgHom) : Matrix (Fin 2) (Fin 2) _) =
         !![(LaurentPolynomial.genericUnit R : LaurentPolynomial R), 0;
           0, ((LaurentPolynomial.genericUnit R)⁻¹ : (LaurentPolynomial R)ˣ)] := by
-    rw [← BialgHom.genericPoint_self, Cocharacter.genericPoint_eq_pointsHom,
-      pointsMulEquiv_pointsHom_simpleCorootCocharacter_zero]
+    rw [pointsMulEquiv_toConv_simpleCorootCocharacter_zero]
     ext a b
     fin_cases a <;> fin_cases b <;> simp
   rw [BialgHom.cocharacterWeightSpace_eq_comap_of_injective _ (Subcomodule.subtype _)

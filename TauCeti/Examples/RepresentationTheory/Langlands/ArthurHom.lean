@@ -70,12 +70,6 @@ example : (Pi.single 0 1 : Fin 2 → k) ∈
   have hl : (ArthurHom.ofSl2 W (𝟙 (SpecialLinear.coordinateHopfAlgebra k 2))).cocharacter =
       SpecialLinear.simpleCorootCocharacter 1 k 0 := by
     rw [ArthurHom.cocharacter_ofSl2, CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.comp_id]
-  -- The generic point of the coroot is the matrix `diag(T, T⁻¹)`.
-  have hT : SpecialLinear.pointsMulEquiv (R := k) (A := LaurentPolynomial k) 2
-      (toConv (SpecialLinear.simpleCorootCocharacter 1 k 0).toAlgHom) =
-        Matrix.SpecialLinearGroup.diag2nUnit zero_ne_one (LaurentPolynomial.genericUnit k) := by
-    rw [← BialgHom.genericPoint_self, genericPoint_eq_pointsHom]
-    exact SpecialLinear.pointsMulEquiv_pointsHom_simpleCorootCocharacter_zero _
   have key (v : Fin 2 → k) := LinearMap.congr_fun (SpecialLinear.piScalarRight_comp_endOfPoint k 2
     (toConv (SpecialLinear.simpleCorootCocharacter 1 k 0).toAlgHom)) (1 ⊗ₜ[k] v)
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at key
@@ -84,7 +78,7 @@ example : (Pi.single 0 1 : Fin 2 → k) ∈
   · rw [BialgHom.mem_cocharacterWeightSpace_iff_endOfPoint]
     apply (TensorProduct.piScalarRight k (LaurentPolynomial k) (LaurentPolynomial k)
       (Fin 2)).injective
-    rw [key, hT]
+    rw [key, SpecialLinear.pointsMulEquiv_toConv_simpleCorootCocharacter_zero]
     ext i : 1
     fin_cases i <;> simp [Matrix.mulVec_diagonal]
 

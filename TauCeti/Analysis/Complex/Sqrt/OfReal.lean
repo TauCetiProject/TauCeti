@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Subring.Units
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Analysis.Complex.Sqrt
 public import TauCeti.Analysis.Real.Sqrt
 
@@ -14,7 +16,8 @@ public import TauCeti.Analysis.Real.Sqrt
 
 For a real number `d > 0`, `Complex.ofRealSqrtUnit` is the invertible complex number `√d`, the image
 of `Real.sqrtUnit` in `ℂˣ`. It is self-adjoint and squares to `d`, and it agrees with the principal
-square root `Complex.sqrtUnit` of `d`.
+square root `Complex.sqrtUnit` of `d`. The map `d ↦ √d` is a continuous character
+`Complex.ofRealSqrtHom` of the group of positive real units.
 
 ## Main declarations
 
@@ -22,6 +25,7 @@ square root `Complex.sqrtUnit` of `d`.
 * `Complex.ofRealSqrtUnit_mul_self`, `Complex.star_ofRealSqrtUnit`,
   `Complex.star_ofRealSqrtUnit_mul_self`: for `s = √d`, `s s = d`, `s* = s` and `s* s = d`.
 * `Complex.sqrtUnit_ofReal`: comparison with the principal square root.
+* `Complex.ofRealSqrtHom`: the continuous character `d ↦ √d` of the positive real units.
 -/
 
 public section
@@ -57,5 +61,35 @@ theorem star_ofRealSqrtUnit_mul_self :
 /-- The principal square root of a positive real number is its positive square root. -/
 theorem sqrtUnit_ofReal (h : (d : ℂ) ≠ 0) : sqrtUnit h = ofRealSqrtUnit hd := by
   ext; simp [sqrt_ofReal_of_nonneg hd.le]
+
+/-- The positive square root, as a continuous character of the positive real units with values in
+`ℂˣ`. -/
+noncomputable def ofRealSqrtHom : Units.posSubgroup ℝ →ₜ* ℂˣ where
+  toFun r := ofRealSqrtUnit ((Units.mem_posSubgroup _).mp r.property)
+  map_one' := by
+    ext
+    simp
+  map_mul' r s := by
+    ext
+    simp [Real.sqrt_mul ((Units.mem_posSubgroup _).mp r.property).le]
+  continuous_toFun := by
+    simp only [Units.isEmbedding_val₀.continuous_iff, Function.comp_def, val_ofRealSqrtUnit]
+    fun_prop
+
+/-- The value of `Complex.ofRealSqrtHom` at `r` is the unit `√r`. -/
+theorem ofRealSqrtHom_apply (r : Units.posSubgroup ℝ) :
+    ofRealSqrtHom r = ofRealSqrtUnit ((Units.mem_posSubgroup _).mp r.property) :=
+  (rfl)
+
+/-- The complex number underlying `Complex.ofRealSqrtHom r` is the real square root of `r`. -/
+@[simp]
+theorem val_ofRealSqrtHom (r : Units.posSubgroup ℝ) :
+    (ofRealSqrtHom r : ℂ) = (√(r.val : ℝ) : ℝ) := by
+  rw [ofRealSqrtHom_apply, val_ofRealSqrtUnit]
+
+/-- The square of `Complex.ofRealSqrtHom r` is `r`. -/
+theorem ofRealSqrtHom_mul_self (r : Units.posSubgroup ℝ) :
+    (ofRealSqrtHom r : ℂ) * ofRealSqrtHom r = (r.val : ℝ) := by
+  rw [ofRealSqrtHom_apply, ofRealSqrtUnit_mul_self]
 
 end Complex

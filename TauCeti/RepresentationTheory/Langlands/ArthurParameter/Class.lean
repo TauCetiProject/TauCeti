@@ -19,11 +19,12 @@ compact. This is a property of the conjugacy class.
 Let `k = ℂ` and let `W` be the Weil group of a local field `F`. The sets of all classes and of
 bounded classes of Arthur parameters over `F` are usually called `Ψ⁺(G)` and `Ψ(G)`.
 
-* If `F` is nonarchimedean and `I` is its inertia group, these are the set `ArthurParameterClass σ I`
-  and its subset of bounded classes.
+* If `F` is nonarchimedean and `I` is its inertia group, these are `ArthurParameterClass σ I` and
+  its subset of bounded classes.
 * If `F` is archimedean, the Langlands group of `F` is `W`, without a factor `SL₂(ℂ)`. In this case
-  `Ψ⁺(G)` and `Ψ(G)` consist of those classes, respectively bounded classes, in
-  `ArthurParameterClass σ ⊥` whose members are trivial on the first factor `SL₂(ℂ)`.
+  `Ψ⁺(G)` and `Ψ(G)` consist of the classes, respectively bounded classes, in
+  `ArthurParameterClass σ ⊥` which satisfy `ArthurParameterClass.IsTrivialOnLanglandsSL2`, that is,
+  are trivial on the first factor `SL₂(ℂ)`. The map `ψ ↦ φ_ψ` preserves this condition.
 
 The set `Ψ⁺(G)` is needed because the localizations of a global parameter are not known to be
 bounded.
@@ -37,9 +38,10 @@ corresponds to `φ`.
 * `TauCeti.Langlands.ArthurParameter.IsBounded`: bounded Arthur parameters.
 * `TauCeti.Langlands.ArthurParameterClass σ I`: conjugacy classes of Arthur parameters.
 * `TauCeti.Langlands.ArthurParameterClass.IsBounded`,
-  `TauCeti.Langlands.ArthurParameterClass.IsTrivialOnArthurSL2`: bounded classes, and classes
-  trivial on the Arthur `SL₂`.
-* `TauCeti.Langlands.ArthurParameterClass.lParameter`: the map `ψ ↦ φ_ψ` on conjugacy classes.
+  `TauCeti.Langlands.ArthurParameterClass.IsTrivialOnArthurSL2`,
+  `TauCeti.Langlands.ArthurParameterClass.IsTrivialOnLanglandsSL2`: bounded classes, and classes
+  trivial on the second factor `SL₂`, the Arthur `SL₂`, or on the first one.
+* `TauCeti.Langlands.ArthurParameterClass.admissibleClass`: the map `ψ ↦ φ_ψ` on conjugacy classes.
 * `TauCeti.Langlands.AdmissibleParameter.arthurClass`: the map from classes of admissible
   parameters to classes of Arthur parameters.
 * `TauCeti.Langlands.AdmissibleParameter.temperedClassEquiv`: the bijection from tempered classes
@@ -47,10 +49,10 @@ corresponds to `φ`.
 
 ## Main results
 
-* `TauCeti.Langlands.ArthurParameterClass.lParameter_inv`: the characters `χ` and `χ⁻¹` define the
-  same map on conjugacy classes.
-* `TauCeti.Langlands.AdmissibleParameter.lParameter_arthurClass`: the class of `φ_ψ` is that of `φ`
-  if `ψ` is the extension of `φ`.
+* `TauCeti.Langlands.ArthurParameterClass.admissibleClass_inv`: the characters `χ` and `χ⁻¹` define
+  the same map on conjugacy classes.
+* `TauCeti.Langlands.AdmissibleParameter.admissibleClass_arthurClass`: the class of `φ_ψ` is that of
+  `φ` if `ψ` is the extension of `φ`.
 
 ## References
 
@@ -122,9 +124,9 @@ variable [SeparatelyContinuousMul (LGroup σ k)]
 
 variable (σ I) in
 /-- The **conjugacy classes of Arthur parameters** under `G(k)`, the kernel of the projection of the
-L-group to `W`. For `k = ℂ` and the Weil group and inertia group of a nonarchimedean local field this
-is the set usually called `Ψ⁺(G)`. For an archimedean local field, `Ψ⁺(G)` is the subset for `I = ⊥`
-of the classes which are trivial on the first factor `SL₂(ℂ)`. -/
+L-group to `W`. For `k = ℂ` and the Weil group and inertia group of a nonarchimedean local field
+this is the set usually called `Ψ⁺(G)`. For an archimedean local field `Ψ⁺(G)` is the subset, for
+`I = ⊥`, of the classes which are trivial on the first factor `SL₂(ℂ)`. -/
 abbrev ArthurParameterClass : Type _ :=
   MulAction.orbitRel.Quotient (rightHom : LGroup σ k →* W).ker (ArthurParameter σ I)
 
@@ -132,8 +134,8 @@ namespace ArthurParameterClass
 
 /-- A conjugacy class of Arthur parameters is **bounded** if its members are. For `k = ℂ` and the
 Weil group and inertia group of a nonarchimedean local field the set of bounded classes is usually
-called `Ψ(G)`. For an archimedean local field, `Ψ(G)` is the subset for `I = ⊥` of the bounded
-classes which are trivial on the first factor `SL₂(ℂ)`. -/
+called `Ψ(G)`. For an archimedean local field `Ψ(G)` is the set, for `I = ⊥`, of the bounded classes
+which are trivial on the first factor `SL₂(ℂ)`. -/
 def IsBounded [IsTopologicalRing k] : ArthurParameterClass σ I → Prop :=
   MulAction.orbitRelQuotientLift ArthurParameter.IsBounded fun x ψ ↦
     propext (ψ.isBounded_smul_iff x)
@@ -154,23 +156,35 @@ theorem isTrivialOnArthurSL2_mk (ψ : ArthurParameter σ I) :
     IsTrivialOnArthurSL2 (Quotient.mk _ ψ) ↔ ψ.arthurSL2 = 1 :=
   (MulAction.orbitRelQuotientLift_mk (f := fun ψ : ArthurParameter σ I ↦ ψ.arthurSL2 = 1) ψ).to_iff
 
-/-- **The associated Langlands parameter on conjugacy classes**: the map induced by `ψ ↦ φ_ψ`, where
-`φ_ψ (w, s) = ψ ((w, s), diag(χ w, (χ w)⁻¹))`. -/
-def lParameter (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1) : ArthurParameterClass σ I →
-    MulAction.orbitRel.Quotient (rightHom : LGroup σ k →* W).ker (AdmissibleParameter σ I) :=
-  MulActionHom.orbitRelQuotientMap (σ := id)
-    ⟨fun ψ ↦ ψ.lParameter χ hχ, fun x ψ ↦ ψ.lParameter_smul χ hχ x⟩
+/-- A conjugacy class of Arthur parameters is **trivial on the Langlands `SL₂`**, the factor
+`SL₂(k)` of `W × SL₂(k)`, if its members are. For an archimedean local field these are the classes
+which come from its Langlands group, the Weil group `W`. -/
+def IsTrivialOnLanglandsSL2 : ArthurParameterClass σ I → Prop :=
+  MulAction.orbitRelQuotientLift (fun ψ ↦ ∀ s, ψ ((1, s), 1) = 1) fun x ψ ↦ propext <| by simp
 
 @[simp]
-theorem lParameter_mk (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1) (ψ : ArthurParameter σ I) :
-    lParameter χ hχ (Quotient.mk _ ψ) = Quotient.mk _ (ψ.lParameter χ hχ) :=
+theorem isTrivialOnLanglandsSL2_mk (ψ : ArthurParameter σ I) :
+    IsTrivialOnLanglandsSL2 (Quotient.mk _ ψ) ↔ ∀ s, ψ ((1, s), 1) = 1 :=
+  (MulAction.orbitRelQuotientLift_mk
+    (f := fun ψ : ArthurParameter σ I ↦ ∀ s, ψ ((1, s), 1) = 1) ψ).to_iff
+
+/-- **The associated Langlands parameter on conjugacy classes**: the map induced by `ψ ↦ φ_ψ`, where
+`φ_ψ (w, s) = ψ ((w, s), diag(χ w, (χ w)⁻¹))`. -/
+def admissibleClass (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1) : ArthurParameterClass σ I →
+    MulAction.orbitRel.Quotient (rightHom : LGroup σ k →* W).ker (AdmissibleParameter σ I) :=
+  MulActionHom.orbitRelQuotientMap (σ := id)
+    ⟨fun ψ ↦ ψ.admissibleParameter χ hχ, fun x ψ ↦ ψ.admissibleParameter_smul χ hχ x⟩
+
+@[simp]
+theorem admissibleClass_mk (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1) (ψ : ArthurParameter σ I) :
+    admissibleClass χ hχ (Quotient.mk _ ψ) = Quotient.mk _ (ψ.admissibleParameter χ hχ) :=
   MulActionHom.orbitRelQuotientMap_mk _ ψ
 
 /-- **The character and its inverse define the same map on conjugacy classes.** -/
-theorem lParameter_inv [ContinuousMul k] (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1) :
-    lParameter (σ := σ) χ⁻¹ (fun w hw ↦ by simp [hχ w hw]) = lParameter χ hχ :=
+theorem admissibleClass_inv [ContinuousMul k] (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1) :
+    admissibleClass (σ := σ) χ⁻¹ (fun w hw ↦ by simp [hχ w hw]) = admissibleClass χ hχ :=
   funext <| Quotient.ind fun ψ ↦ by
-    rw [lParameter_mk, lParameter_mk, ψ.lParameter_inv χ hχ]
+    rw [admissibleClass_mk, admissibleClass_mk, ψ.admissibleParameter_inv χ hχ]
     exact MulAction.orbitRel.Quotient.quotient_smul_eq
 
 end ArthurParameterClass
@@ -192,14 +206,16 @@ theorem arthurClass_mk (φ : AdmissibleParameter σ I) :
 /-- **The Langlands parameter associated with the extension of `φ` is `φ`**, on conjugacy
 classes. -/
 @[simp]
-theorem lParameter_arthurClass (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1)
+theorem admissibleClass_arthurClass (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1)
     (c : MulAction.orbitRel.Quotient (rightHom : LGroup σ k →* W).ker (AdmissibleParameter σ I)) :
-    (arthurClass c).lParameter χ hχ = c := by
+    (arthurClass c).admissibleClass χ hχ = c := by
   induction c using Quotient.inductionOn with
-  | h φ => rw [arthurClass_mk, ArthurParameterClass.lParameter_mk, lParameter_toArthurParameter]
+  | h φ =>
+    rw [arthurClass_mk, ArthurParameterClass.admissibleClass_mk,
+      admissibleParameter_toArthurParameter]
 
 theorem arthurClass_injective : Function.Injective (arthurClass (σ := σ) (I := I)) :=
-  Function.LeftInverse.injective (lParameter_arthurClass 1 fun _ _ ↦ rfl)
+  Function.LeftInverse.injective (admissibleClass_arthurClass 1 fun _ _ ↦ rfl)
 
 @[simp]
 theorem isTrivialOnArthurSL2_arthurClass
@@ -220,6 +236,15 @@ theorem mem_range_arthurClass {c : ArthurParameterClass σ I} :
       obtain ⟨φ, rfl⟩ := mem_range_toArthurParameter.mpr
         ((ArthurParameterClass.isTrivialOnArthurSL2_mk ψ).mp hc)
       exact ⟨Quotient.mk _ φ, arthurClass_mk φ⟩
+
+/-- The class of `φ_ψ` is trivial on `SL₂` exactly when that of `ψ` is trivial on the Langlands
+`SL₂`. -/
+@[simp]
+theorem isTrivialOnLanglandsSL2_arthurClass_admissibleClass (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1)
+    (c : ArthurParameterClass σ I) :
+    (arthurClass (c.admissibleClass χ hχ)).IsTrivialOnLanglandsSL2 ↔ c.IsTrivialOnLanglandsSL2 := by
+  induction c using Quotient.inductionOn with
+  | h ψ => simp
 
 variable [IsTopologicalRing k]
 
@@ -256,9 +281,9 @@ theorem coe_temperedClassEquiv_apply
 its associated Langlands parameter, for any character `χ`. -/
 theorem coe_temperedClassEquiv_symm_apply (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1)
     (c : {c : ArthurParameterClass σ I // c.IsBounded ∧ c.IsTrivialOnArthurSL2}) :
-    ((temperedClassEquiv σ I).symm c).val = c.val.lParameter χ hχ := by
+    ((temperedClassEquiv σ I).symm c).val = c.val.admissibleClass χ hχ := by
   obtain ⟨c, rfl⟩ := (temperedClassEquiv σ I).surjective c
-  rw [Equiv.symm_apply_apply, coe_temperedClassEquiv_apply, lParameter_arthurClass]
+  rw [Equiv.symm_apply_apply, coe_temperedClassEquiv_apply, admissibleClass_arthurClass]
 
 end AdmissibleParameter
 

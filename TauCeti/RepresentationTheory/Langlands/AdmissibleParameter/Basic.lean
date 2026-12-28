@@ -87,7 +87,7 @@ structure AdmissibleParameter (σ : W →* Aut H) [Finite σ.range] (I : Subgrou
   /-- The values on `W` are semisimple. -/
   isSemisimple_toMonoidHom (w : W) : LGroup.IsSemisimple (toMonoidHom (w, 1))
   /-- The restriction to `SL₂(k)` is given by a homomorphism of affine groups. -/
-  isAlgebraic_toMonoidHom : LGroup.IsAlgebraic (toMonoidHom.comp (MonoidHom.inr W SL(2, k)))
+  isAlgebraic_comp_inr : LGroup.IsAlgebraic (toMonoidHom.comp (MonoidHom.inr W SL(2, k)))
 
 namespace AdmissibleParameter
 
@@ -191,7 +191,7 @@ instance : SMul (rightHom : LGroup σ k →* W).ker (AdmissibleParameter σ I) w
         rwa [Set.image_image, Set.image_image] at h
       isSemisimple_toMonoidHom w :=
         (LGroup.isSemisimple_conj_iff _ _).mpr (φ.isSemisimple_toMonoidHom w)
-      isAlgebraic_toMonoidHom := φ.isAlgebraic_toMonoidHom.conj x.property }
+      isAlgebraic_comp_inr := φ.isAlgebraic_comp_inr.conj x.property }
 
 @[simp]
 theorem smul_apply (x : (rightHom : LGroup σ k →* W).ker) (φ : AdmissibleParameter σ I)
@@ -233,7 +233,7 @@ def ofWeil (f : W →* LGroup σ k) (hf : rightHom.comp f = MonoidHom.id W) (hc 
   continuous_toMonoidHom := hc.comp continuous_fst
   finite_image_left := hI
   isSemisimple_toMonoidHom := hs
-  isAlgebraic_toMonoidHom := by
+  isAlgebraic_comp_inr := by
     rw [MonoidHom.comp_assoc, MonoidHom.fst_comp_inr, MonoidHom.comp_one]
     exact LGroup.isAlgebraic_one
 

@@ -42,7 +42,7 @@ values lie in the points of an affine group, and which involve one factor `SL₂
 
 * `TauCeti.Langlands.ArthurParameter σ I`: Arthur parameters, with the conjugation action.
 * `TauCeti.Langlands.ArthurParameter.restrict`: the restriction to `W × SL₂(k)`.
-* `TauCeti.Langlands.ArthurParameter.lParameter`: the associated Langlands parameter `φ_ψ`.
+* `TauCeti.Langlands.ArthurParameter.admissibleParameter`: the associated Langlands parameter `φ_ψ`.
 * `TauCeti.Langlands.AdmissibleParameter.prodSL2`: the Arthur parameter `(x, s) ↦ φ x * θ s` of an
   admissible parameter `φ` and an algebraic homomorphism `θ` with commuting values.
 * `TauCeti.Langlands.AdmissibleParameter.toArthurParameter`: an admissible parameter as an Arthur
@@ -50,11 +50,11 @@ values lie in the points of an affine group, and which involve one factor `SL₂
 
 ## Main results
 
-* `TauCeti.Langlands.ArthurParameter.lParameter_smul`: `ψ ↦ φ_ψ` respects conjugation.
-* `TauCeti.Langlands.ArthurParameter.lParameter_inv`: the character `χ⁻¹` gives the conjugate of
-  `φ_ψ` by the value of `ψ` at the Weyl element of the Arthur `SL₂`.
-* `TauCeti.Langlands.AdmissibleParameter.lParameter_toArthurParameter`: if `ψ` is the extension of
-  `φ` then `φ_ψ = φ`.
+* `TauCeti.Langlands.ArthurParameter.admissibleParameter_smul`: `ψ ↦ φ_ψ` respects conjugation.
+* `TauCeti.Langlands.ArthurParameter.admissibleParameter_inv`: the character `χ⁻¹` gives the
+  conjugate of `φ_ψ` by the value of `ψ` at the Weyl element of the Arthur `SL₂`.
+* `TauCeti.Langlands.AdmissibleParameter.admissibleParameter_toArthurParameter`: if `ψ` is the
+  extension of `φ` then `φ_ψ = φ`.
 * `TauCeti.Langlands.AdmissibleParameter.mem_range_toArthurParameter`: the Arthur parameters that
   come from admissible parameters are those which are trivial on the Arthur `SL₂`.
 
@@ -97,7 +97,7 @@ structure ArthurParameter (σ : W →* Aut H) [Finite σ.range] (I : Subgroup W)
   /-- The values on `W` are semisimple. -/
   isSemisimple_toMonoidHom (w : W) : LGroup.IsSemisimple (toMonoidHom ((w, 1), 1))
   /-- The restriction to the first factor `SL₂(k)` is given by a homomorphism of affine groups. -/
-  isAlgebraic_comp_inl : LGroup.IsAlgebraic
+  isAlgebraic_comp_inl_comp_inr : LGroup.IsAlgebraic
     (toMonoidHom.comp ((MonoidHom.inl _ _).comp (MonoidHom.inr W SL(2, k))))
   /-- The restriction to the second factor `SL₂(k)` is given by a homomorphism of affine groups. -/
   isAlgebraic_comp_inr : LGroup.IsAlgebraic (toMonoidHom.comp (MonoidHom.inr (W × SL(2, k)) _))
@@ -156,7 +156,7 @@ def restrict (ψ : ArthurParameter σ I) : AdmissibleParameter σ I where
   continuous_toMonoidHom := ψ.continuous_toMonoidHom.comp (Continuous.prodMk_left 1)
   finite_image_left := ψ.finite_image_left
   isSemisimple_toMonoidHom := ψ.isSemisimple_toMonoidHom
-  isAlgebraic_toMonoidHom := ψ.isAlgebraic_comp_inl
+  isAlgebraic_comp_inr := ψ.isAlgebraic_comp_inl_comp_inr
 
 @[simp]
 theorem restrict_apply (ψ : ArthurParameter σ I) (x : W × SL(2, k)) : ψ.restrict x = ψ (x, 1) :=
@@ -205,7 +205,7 @@ instance : SMul (rightHom : LGroup σ k →* W).ker (ArthurParameter σ I) where
         simpa using (x • ψ.restrict).finite_image_left
       isSemisimple_toMonoidHom w :=
         (LGroup.isSemisimple_conj_iff _ _).mpr (ψ.isSemisimple_toMonoidHom w)
-      isAlgebraic_comp_inl := ψ.isAlgebraic_comp_inl.conj x.property
+      isAlgebraic_comp_inl_comp_inr := ψ.isAlgebraic_comp_inl_comp_inr.conj x.property
       isAlgebraic_comp_inr := ψ.isAlgebraic_comp_inr.conj x.property }
 
 @[simp]
@@ -245,7 +245,7 @@ section LParameter
 `χ` of `W` which is trivial on `I`: the admissible parameter
 `(w, s) ↦ ψ ((w, s), diag(χ w, (χ w)⁻¹))`. For the Weil group of a local field and `k = ℂ`, the
 character is the positive square root of the norm. -/
-def lParameter (ψ : ArthurParameter σ I) (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1) :
+def admissibleParameter (ψ : ArthurParameter σ I) (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1) :
     AdmissibleParameter σ I where
   toMonoidHom := MonoidHom.mk' (fun x ↦ ψ (x, diag2nUnit zero_ne_one (χ x.1))) fun x y ↦ by
     rw [← map_mul ψ, Prod.fst_mul, map_mul χ, diag2nUnit_mul, ← Prod.mk_mul_mk]
@@ -259,50 +259,53 @@ def lParameter (ψ : ArthurParameter σ I) (χ : W →ₜ* kˣ) (hχ : ∀ w ∈
     rw [MonoidHom.mk'_apply, apply_eq_mul]
     exact (ψ.isAlgebraic_arthurSL2.isSemisimple_mul_diag2nUnit_iff
       (ψ.commute_apply (w, 1) _)).mpr (ψ.isSemisimple_toMonoidHom w)
-  isAlgebraic_toMonoidHom := by
-    convert ψ.isAlgebraic_comp_inl using 1
+  isAlgebraic_comp_inr := by
+    convert ψ.isAlgebraic_comp_inl_comp_inr using 1
     exact MonoidHom.ext fun s ↦ by simp
 
 variable (ψ : ArthurParameter σ I) (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1)
 
 @[simp]
-theorem lParameter_apply (x : W × SL(2, k)) :
-    ψ.lParameter χ hχ x = ψ (x, diag2nUnit zero_ne_one (χ x.1)) :=
+theorem admissibleParameter_apply (x : W × SL(2, k)) :
+    ψ.admissibleParameter χ hχ x = ψ (x, diag2nUnit zero_ne_one (χ x.1)) :=
   (rfl)
 
 /-- The associated Langlands parameter agrees with `ψ` on the factor `SL₂(k)` of the Langlands
 group. -/
-theorem lParameter_one_apply (s : SL(2, k)) : ψ.lParameter χ hχ (1, s) = ψ ((1, s), 1) := by
+theorem admissibleParameter_apply_one_mk (s : SL(2, k)) :
+    ψ.admissibleParameter χ hχ (1, s) = ψ ((1, s), 1) := by
   simp
 
 /-- For the trivial character the associated Langlands parameter is the restriction of `ψ`. -/
 @[simp]
-theorem lParameter_one : ψ.lParameter 1 (fun _ _ ↦ rfl) = ψ.restrict :=
+theorem admissibleParameter_one : ψ.admissibleParameter 1 (fun _ _ ↦ rfl) = ψ.restrict :=
   AdmissibleParameter.ext fun x ↦ by simp
 
 /-- If `ψ` is trivial on the Arthur `SL₂`, the associated Langlands parameter is the restriction of
 `ψ`, whatever `χ` is. -/
-theorem lParameter_eq_restrict (h : ψ.arthurSL2 = 1) : ψ.lParameter χ hχ = ψ.restrict :=
+theorem admissibleParameter_eq_restrict (h : ψ.arthurSL2 = 1) :
+    ψ.admissibleParameter χ hχ = ψ.restrict :=
   AdmissibleParameter.ext fun x ↦ by
-    rw [lParameter_apply, apply_eq_mul, ← arthurSL2_apply, h, one_apply, mul_one, restrict_apply]
+    rw [admissibleParameter_apply, apply_eq_mul, ← arthurSL2_apply, h, one_apply, mul_one,
+      restrict_apply]
 
 variable [SeparatelyContinuousMul (LGroup σ k)]
 
 /-- **Conjugate Arthur parameters have conjugate Langlands parameters.** -/
 @[simp]
-theorem lParameter_smul (x : (rightHom : LGroup σ k →* W).ker) :
-    (x • ψ).lParameter χ hχ = x • ψ.lParameter χ hχ :=
+theorem admissibleParameter_smul (x : (rightHom : LGroup σ k →* W).ker) :
+    (x • ψ).admissibleParameter χ hχ = x • ψ.admissibleParameter χ hχ :=
   AdmissibleParameter.ext fun y ↦ by simp
 
 /-- **The opposite diagonal gives a conjugate parameter.** Replacing `χ` by `χ⁻¹`, that is,
 `diag(χ w, (χ w)⁻¹)` by `diag((χ w)⁻¹, χ w)`, conjugates the associated Langlands parameter by the
 value of `ψ` at the Weyl element of the Arthur `SL₂`. -/
-theorem lParameter_inv [ContinuousMul k] :
-    ψ.lParameter χ⁻¹ (fun w hw ↦ by simp [hχ w hw]) =
+theorem admissibleParameter_inv [ContinuousMul k] :
+    ψ.admissibleParameter χ⁻¹ (fun w hw ↦ by simp [hχ w hw]) =
       (⟨ψ (1, transvectionWeylUnit zero_ne_one 1), by simp [MonoidHom.mem_ker]⟩ :
-        (rightHom : LGroup σ k →* W).ker) • ψ.lParameter χ hχ :=
+        (rightHom : LGroup σ k →* W).ker) • ψ.admissibleParameter χ hχ :=
   AdmissibleParameter.ext fun x ↦ by
-    simp only [lParameter_apply, AdmissibleParameter.smul_apply, ← map_mul, ← map_inv,
+    simp only [admissibleParameter_apply, AdmissibleParameter.smul_apply, ← map_mul, ← map_inv,
       Prod.mk_mul_mk, Prod.inv_mk, transvectionWeylUnit_mul_diag2nUnit_mul_inv]
     simp
 
@@ -316,15 +319,15 @@ variable {H : _root_.CommHopfAlgCat.{0} ℂ} {σ : W →* Aut H} [Finite σ.rang
 /-- For `k = ℂ` and the positive square root of a norm on `W`, the associated Langlands parameter is
 `x ↦ ψ (x, d(w))`, where `x` lies over `w` and `d(w)` is the norm diagonal
 `diag(‖w‖ ^ (1/2), ‖w‖ ^ (-1/2))`. -/
-theorem lParameter_normSqrt_apply (x : W × SL(2, ℂ)) :
-    ψ.lParameter (normSqrt.comp norm) (fun w hw ↦ by simp [hI w hw]) x =
+theorem admissibleParameter_ofRealSqrtHom_apply (x : W × SL(2, ℂ)) :
+    ψ.admissibleParameter (Complex.ofRealSqrtHom.comp norm) (fun w hw ↦ by simp [hI w hw]) x =
       ψ (x, normDiagonal (norm x.1)) := by
-  rw [lParameter_apply, normDiagonal_apply, ContinuousMonoidHom.comp_toFun]
+  rw [admissibleParameter_apply, normDiagonal_apply, ContinuousMonoidHom.comp_toFun]
 
 /-- For `k = ℂ` the associated Langlands parameter is the restriction of `ψ` along the Arthur
 diagonal `x ↦ (x, d(x))`. -/
-theorem coe_lParameter_normSqrt :
-    ⇑(ψ.lParameter (normSqrt.comp norm) fun w hw ↦ by simp [hI w hw]) =
+theorem coe_admissibleParameter_ofRealSqrtHom :
+    ⇑(ψ.admissibleParameter (Complex.ofRealSqrtHom.comp norm) fun w hw ↦ by simp [hI w hw]) =
       (norm.comp (ContinuousMonoidHom.fst W SL(2, ℂ))).arthurRestriction (.ofClass ψ) :=
   funext fun x ↦ by simp [normDiagonal_apply]
 
@@ -352,9 +355,9 @@ def prodSL2 (φ : AdmissibleParameter σ I) (θ : SL(2, k) →* LGroup σ k) (h�
     (φ.continuous_toMonoidHom.comp continuous_fst).mul (hθ.continuous.comp continuous_snd)
   finite_image_left := by simpa using φ.finite_image_left
   isSemisimple_toMonoidHom w := by simpa using φ.isSemisimple_toMonoidHom w
-  isAlgebraic_comp_inl := by
+  isAlgebraic_comp_inl_comp_inr := by
     rw [← MonoidHom.comp_assoc, MonoidHom.noncommCoprod_comp_inl]
-    exact φ.isAlgebraic_toMonoidHom
+    exact φ.isAlgebraic_comp_inr
   isAlgebraic_comp_inr := by rwa [MonoidHom.noncommCoprod_comp_inr]
 
 variable (φ : AdmissibleParameter σ I) (θ : SL(2, k) →* LGroup σ k) (hθ : LGroup.IsAlgebraic θ)
@@ -382,7 +385,7 @@ def toArthurParameter (φ : AdmissibleParameter σ I) : ArthurParameter σ I whe
   continuous_toMonoidHom := φ.continuous_toMonoidHom.comp continuous_fst
   finite_image_left := φ.finite_image_left
   isSemisimple_toMonoidHom := φ.isSemisimple_toMonoidHom
-  isAlgebraic_comp_inl := φ.isAlgebraic_toMonoidHom
+  isAlgebraic_comp_inl_comp_inr := φ.isAlgebraic_comp_inr
   isAlgebraic_comp_inr := by
     rw [MonoidHom.comp_assoc, MonoidHom.fst_comp_inr, MonoidHom.comp_one]
     exact LGroup.isAlgebraic_one
@@ -409,8 +412,8 @@ theorem toArthurParameter_injective :
 /-- **The associated Langlands parameter of `φ` is `φ`**, for an admissible parameter `φ` regarded
 as an Arthur parameter trivial on the Arthur `SL₂`. -/
 @[simp]
-theorem lParameter_toArthurParameter (φ : AdmissibleParameter σ I) (χ : W →ₜ* kˣ)
-    (hχ : ∀ w ∈ I, χ w = 1) : φ.toArthurParameter.lParameter χ hχ = φ :=
+theorem admissibleParameter_toArthurParameter (φ : AdmissibleParameter σ I) (χ : W →ₜ* kˣ)
+    (hχ : ∀ w ∈ I, χ w = 1) : φ.toArthurParameter.admissibleParameter χ hχ = φ :=
   ext fun x ↦ by simp
 
 /-- An Arthur parameter comes from an admissible parameter exactly when it is trivial on the Arthur
