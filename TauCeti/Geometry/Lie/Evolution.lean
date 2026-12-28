@@ -9,17 +9,13 @@ public import TauCeti.Geometry.Lie.Exponential.Basic
 public import TauCeti.Geometry.Lie.RightInvariantVectorField
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Parametric
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Geometry.Lie.FundamentalVectorField
-import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Related
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 import TauCeti.Topology.Algebra.Group.Separation
-import Mathlib.Analysis.Calculus.FDeriv.Measurable
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # The right evolution of a curve in the Lie algebra
@@ -68,14 +64,6 @@ Banach manifold, the evolution also depends jointly `C^n` on this parameter and 
 (`TauCeti.contMDiff_rightEvolution_param`). The parameter manifold need only be locally Hausdorff
 since we can work on a Hausdorff neighborhood of each parameter.
 
-For a finite-dimensional group with `C¹` multiplication, a coefficient small in `L¹`
-gives a right evolution near `1`. Every neighbourhood `U` of `1` contains `rightEvolution I G a s t`
-if `‖a‖` is integrable between `s` and `t` and `|∫_s^t ‖a‖| < δ`, for a `δ > 0` independent of
-`a`, `s` and `t` (`TauCeti.exists_pos_forall_rightEvolution_mem`). Follow a bump function `f` at
-`1` with support in `U` along a solution realizing the flow value. Its rate of change is at most
-`C ‖a‖` in absolute value, so it varies by less than `1`. This needs neither existence for all
-times nor uniqueness. Outside the flow domain the right evolution equals `1` by definition.
-
 For a constant coefficient `v` the right evolution is the exponential, `exp ((t - s) v)`
 (`TauCeti.rightEvolution_const`), because the one-parameter subgroup `t ↦ exp (t v)` is an integral
 curve of the right-invariant field `v^R` as well as of the left-invariant field `v^L`
@@ -84,8 +72,8 @@ curve of the right-invariant field `v^R` as well as of the left-invariant field 
 The motivation is parallel transport. In a local section of a principal bundle, the horizontal lifts
 of a path `γ` of the base for a principal connection with local potential `A` solve the group
 equation with coefficient `a t = -A (γ' t)`. Global existence and uniqueness apply when the
-coefficient is `C¹`, for instance for a `C²` path and a `C¹` potential. The estimate
-applies even to piecewise continuous coefficients.
+coefficient is `C¹`, for instance for a `C²` path and a `C¹` potential.
+For estimates on small coefficients see `TauCeti.Geometry.Lie.Evolution.Continuity`.
 
 ## Main definitions
 
@@ -104,8 +92,6 @@ applies even to piecewise continuous coefficients.
 * `ContDiff.rightEvolution_mul_rightEvolution`: the cocycle law.
 * `TauCeti.contMDiff_rightEvolution`: smooth dependence on both times.
 * `TauCeti.contMDiff_rightEvolution_param`: smooth dependence on a parameter and both times.
-* `TauCeti.exists_pos_forall_rightEvolution_mem`: the right evolution of a coefficient which is
-  small in `L¹` stays near `1`.
 * `TauCeti.rightEvolution_const`: the right evolution of a constant curve is the exponential.
 
 ## References
@@ -369,55 +355,6 @@ theorem contMDiff_rightEvolution [CompleteSpace E]
   exact (contMDiff_rightEvolution_param (I := I) (G := G) (J := 𝓘(ℝ))
     (a := fun _ : ℝ ↦ a) hn (ha.contMDiff.comp contMDiff_snd)).comp
       ((contMDiff_const (c := (0 : ℝ))).prodMk contMDiff_id)
-
-open MeasureTheory in
-/-- **The right evolution of a small coefficient stays near `1`.** On a finite-dimensional
-group with `C¹` multiplication, every neighbourhood `U` of `1` contains the right
-evolution from `s` to `t` whenever the norm of the coefficient is integrable between these times
-with sufficiently small integral. This bound is uniform in both times and the coefficient. -/
-theorem exists_pos_forall_rightEvolution_mem [FiniteDimensional ℝ E] [ContMDiffMul I 1 G]
-    {U : Set G} (hU : U ∈ 𝓝 1) :
-    ∃ δ > 0, ∀ (a : ℝ → E) (s t : ℝ), IntervalIntegrable (fun u ↦ ‖a u‖) volume s t →
-      |∫ u in s..t, ‖a u‖| < δ → rightEvolution I G a s t ∈ U := by
-  have : T2Space G := t2Space_of_contMDiffMul I 1
-  obtain ⟨f, -, hfU⟩ := (SmoothBumpFunction.nhds_basis_support (I := I) hU).mem_iff.1 hU
-  have hf := f.contMDiff_of_isManifold (n := 1)
-  obtain ⟨C, hC₀, hC⟩ :=
-    exists_forall_norm_mvfderiv_mulRightInvariantVectorField_le hf f.hasCompactSupport
-  refine ⟨(C + 1)⁻¹, by positivity, fun a s t ha hδ ↦ ?_⟩
-  set X : ℝ → (x : G) → TangentSpace I x := fun u x ↦ mulRightInvariantVectorField (a u) x
-  rw [rightEvolution_def]
-  by_cases h : ((s, t), (1 : G)) ∈ timeDependentFlowDomain X
-  case neg =>
-    rw [timeDependentFlowOf_of_notMem h]
-    exact mem_of_mem_nhds hU
-  -- The flow selects an endpoint. Follow a single solution realizing that value.
-  obtain ⟨γ, b, c, hs, ht, hγs, heq, hγ⟩ := exists_hasMFDerivAt_timeDependentFlowOf_eq h
-  rw [heq]
-  apply hfU
-  have hd (u : ℝ) (hu : u ∈ uIcc s t) : HasDerivAt (f ∘ γ)
-      (mvfderiv I f (γ u) (X u (γ u))) u :=
-    Manifold.hasDerivAt_comp_curve (hf.mdifferentiable one_ne_zero (γ u))
-      (hγ u (ordConnected_Ioo.uIcc_subset hs ht hu))
-  have hle : ‖f (γ t) - f 1‖ ≤ C * |∫ u in s..t, ‖a u‖| := by
-    have hbound : ∀ᵐ u ∂volume.restrict (uIoc s t), ‖deriv (f ∘ γ) u‖ ≤ C * ‖a u‖ := by
-      filter_upwards [ae_restrict_mem measurableSet_uIoc] with u hu
-      rw [(hd u (uIoc_subset_uIcc hu)).deriv]
-      exact hC (γ u) (a u)
-    have hi := (ha.const_mul C).mono_fun' (aestronglyMeasurable_deriv _ _) hbound
-    have hdist := intervalIntegral.norm_integral_le_abs_of_norm_le hbound (ha.const_mul C)
-    rwa [intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (fun u hu ↦ (hd u hu).differentiableAt.hasDerivAt) hi, Function.comp_apply,
-      Function.comp_apply, hγs, intervalIntegral.integral_const_mul, abs_mul, abs_of_nonneg hC₀]
-      at hdist
-  have hlt : C * |∫ u in s..t, ‖a u‖| < 1 := by
-    have h := (lt_inv_mul_iff₀ (by positivity : 0 < C + 1)).1 (hδ.trans_eq (mul_one _).symm)
-    linarith [abs_nonneg (∫ u in s..t, ‖a u‖)]
-  rw [mem_support]
-  intro h0
-  rw [h0, f.eq_one] at hle
-  norm_num at hle
-  linarith
 
 section Constant
 
