@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Connection
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.Exponential
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.AlmostEverywhere
 
 /-!
@@ -31,8 +32,6 @@ represented by the pointwise limit.
 
 ## Main results
 
-* `TauCeti.fiberwiseChartVertical_riemannianExpGraphTube_zero`: the vertical part of the inverse
-  differential of the exponential map along `u` is the identity on the zero section.
 * `TauCeti.tendsto_inv_smul_cauchyRiemannSection_riemannianExp`: the pointwise derivative along
   `t ↦ exp_u (t s)`.
 * `TauCeti.SobolevSection.represents_fderiv_cauchyRiemannExpChart_zero`: the derivative at the zero
@@ -75,47 +74,6 @@ variable {E H M E' H' N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Fin
   {U : Set N} {r : ℝ} (hU : IsOpen U)
   (hr : ∀ q ∈ U, Manifold.IsNormalDomain I' N q (Metric.ball 0 r))
 
-omit [FiniteDimensional ℝ E] [T2Space M] [cov.ContMDiffCovariantDerivative ∞] in
-/-- The vertical part `P_w` of the inverse differential of the exponential map along `u` is the
-identity at the points `w = (x, 0)` of the zero section. -/
-theorem fiberwiseChartVertical_riemannianExpGraphTube_zero (hr0 : 0 < r) {x : M} (hxU : u x ∈ U)
-    (b : TangentSpace I' (u x)) :
-    haveI : ContMDiffVectorBundle ∞ E' ((u : M → N) *ᵖ (TangentSpace I' : N → Type _)) I :=
-      Bundle.Pullback.contMDiffVectorBundle hu
-    cov.fiberwiseChartVertical I' (Manifold.riemannianExpGraphTube hu hU hr) ⟨x, 0⟩ b = b := by
-  have : ContMDiffVectorBundle ∞ E' ((u : M → N) *ᵖ (TangentSpace I' : N → Type _)) I :=
-    Bundle.Pullback.contMDiffVectorBundle hu
-  have h := cov.fiberwiseChartVertical_fiberwiseDeriv (I' := I')
-    (Φ := Manifold.riemannianExpGraphTube hu hU hr) (by simp)
-    (fun _ _ ↦ by rw [Manifold.riemannianExpGraphTube_apply]) (w := ⟨x, 0⟩)
-    ((Manifold.mem_riemannianExpGraphTube_source hr hu hU).2 ⟨hxU, by simpa using hr0⟩) b
-  exact (congrArg (fun c : E' ↦ (cov.fiberwiseChartVertical I'
-    (Manifold.riemannianExpGraphTube hu hU hr) ⟨x, 0⟩ c : E'))
-    (Manifold.fiberwiseDeriv_riemannianExpGraphTube_zero hr hu hU hr0 hxU b).symm).trans h
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] in
-/-- For a section `s` of `u^* TN` the map `(t, y) ↦ exp_{u y} (t s y)` is as smooth as `s` at the
-points `(t, x)` for which `t s x` lies in the tube on which the exponential map is a chart. -/
-private theorem contMDiffAt_uncurry_riemannianExp_smul {n : ℕ∞ω} (hn : n ≤ (∞ : ℕ∞ω))
-    {s : ∀ x, ((u : M → N) *ᵖ (TangentSpace I' : N → Type _)) x} {t : ℝ} {x : M}
-    (hs : ContMDiffAt I (I.prod 𝓘(ℝ, E')) n (fun y ↦ TotalSpace.mk' E' y (s y)) x)
-    (hw : TotalSpace.mk' E' (E := (u : M → N) *ᵖ (TangentSpace I' : N → Type _)) x (t • s x) ∈
-      (Manifold.riemannianExpGraphTube hu hU hr).source) :
-    ContMDiffAt (𝓘(ℝ).prod I) I' n
-      (Function.uncurry fun (t : ℝ) y ↦ Manifold.riemannianExp I' N (u y) (t • s y)) (t, x) := by
-  have : ContMDiffVectorBundle ∞ E' ((u : M → N) *ᵖ (TangentSpace I' : N → Type _)) I :=
-    Bundle.Pullback.contMDiffVectorBundle hu
-  have : ContMDiffVectorBundle n E' ((u : M → N) *ᵖ (TangentSpace I' : N → Type _)) I := .of_le hn
-  have h₁ : ContMDiffAt (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E')) n
-      (fun q : ℝ × M ↦ TotalSpace.mk' E' q.2 (q.1 • s q.2)) (t, x) :=
-    contMDiffAt_fst.smul_totalSpace (hs.comp (t, x) contMDiffAt_snd)
-  have h₂ := (Manifold.riemannianExpGraphTube hu hU hr).contMDiffOn.contMDiffAt
-    ((Manifold.riemannianExpGraphTube hu hU hr).open_source.mem_nhds hw)
-  refine (contMDiffAt_snd.comp (t, x) ((h₂.of_le hn).comp (t, x) h₁)).congr_of_eventuallyEq
-    (.of_forall fun q ↦ ?_)
-  simp only [Function.comp_apply, Manifold.riemannianExpGraphTube_apply]
-  rfl
-
 /-- **The derivative of the Cauchy–Riemann section along the exponential map.** Let `u` be
 pseudoholomorphic at `x` and let `s` be a section of `u^* TN` of class `C²` at `x`. Then the curve
 `t ↦ P_{(x, t s x)} (∂bar_J (exp_u (t s)) x v)` in the fibre of `u^* TN` at `x`, which vanishes at
@@ -144,7 +102,7 @@ theorem tendsto_inv_smul_cauchyRiemannSection_riemannianExp (ht : cov'.IsTorsion
     simp only [f, zero_smul]
     exact Manifold.riemannianExp_zero (I := I') (u y)
   have hf : ContMDiffAt (𝓘(ℝ).prod I) I' 2 (Function.uncurry f) (0, x) :=
-    contMDiffAt_uncurry_riemannianExp_smul hu hU hr (by simp) hs hΦs
+    Manifold.contMDiffAt_uncurry_riemannianExp_smul hr hu hU (by simp) hs hΦs
   have hvar : ∀ y, familyVariationField I' f 0 y = s y := fun y ↦ by
     rw [familyVariationField_apply]
     exact Manifold.curveVelocity_riemannianExp_smul_zero (u y) (s y)
@@ -173,7 +131,7 @@ theorem tendsto_inv_smul_cauchyRiemannSection_riemannianExp (ht : cov'.IsTorsion
   exact (congrArg₂ (fun (w : TotalSpace E' ((u : M → N) *ᵖ (TangentSpace I' : N → Type _)))
     (c : E') ↦ (cov.fiberwiseChartVertical I' (Manifold.riemannianExpGraphTube hu hU hr) w c : E'))
       hz hD).trans
-    (fiberwiseChartVertical_riemannianExpGraphTube_zero hu cov hU hr hr0 hxU _)
+    (Manifold.fiberwiseChartVertical_riemannianExpGraphTube_zero hr hu hU cov hr0 hxU _)
 
 end Pointwise
 
@@ -196,17 +154,6 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
   {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : (finrank ℝ E : ℝ≥0∞) < p)
   {U : Set N} {r : ℝ} (hU : IsOpen U)
   (hr : ∀ q ∈ U, Manifold.IsNormalDomain I' N q (Metric.ball 0 r))
-
-/-- Pointwise convergence of continuous linear maps on a finite-dimensional space is convergence,
-for a family indexed by a punctured neighbourhood of `0`. -/
-private theorem tendsto_clm_of_forall_tendsto {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    [FiniteDimensional ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y] {f : ℝ → X →L[ℝ] Y}
-    {g : X →L[ℝ] Y} (h : ∀ v, Tendsto (fun t ↦ f t v) (𝓝[≠] 0) (𝓝 (g v))) :
-    Tendsto f (𝓝[≠] 0) (𝓝 g) := by
-  rw [← continuousAt_update_same, continuousAt_clm_apply]
-  intro v
-  refine (continuousAt_update_same.2 (h v)).congr (.of_forall fun t ↦ ?_)
-  obtain rfl | ht := eq_or_ne t 0 <;> simp [*]
 
 /-- **The derivative of the Cauchy–Riemann section at a pseudoholomorphic map.** Let `u` be a smooth
 pseudoholomorphic map from a closed manifold, with `u(M) ⊆ U`. If `w` in `W^{1,p}(u^* TN)`,
@@ -248,7 +195,7 @@ theorem represents_fderiv_cauchyRiemannExpChart_zero (ht' : cov'.IsTorsionFree)
   have hsm (t : ℝ) (ht : t • w ∈ (expChart (A := A) hu hc hU hr).source) :
       ContMDiff 𝓘(ℝ, E) I' 1 fun y ↦ Manifold.riemannianExp I' N (u y) (t • s y) := fun y ↦ by
     rw [expChart_source, mem_ofPred_eq, hts] at ht
-    exact (contMDiffAt_uncurry_riemannianExp_smul hu hU hr (by simp)
+    exact (Manifold.contMDiffAt_uncurry_riemannianExp_smul hr hu hU (by simp)
       ((hs y).of_le (by norm_num))
         ((Manifold.mem_riemannianExpGraphTube_source hr hu hU).2 (ht y))).comp y
           (contMDiffAt_const.prodMk contMDiffAt_id)
@@ -269,7 +216,8 @@ theorem represents_fderiv_cauchyRiemannExpChart_zero (ht' : cov'.IsTorsionFree)
       (s := s) (huU x) (Metric.pos_of_mem_ball (hr (u x) (huU x)).zero_mem) (hs x)
       (BoundarylessManifold.isInteriorPoint) (hJ.isPseudoholomorphicAt x) v
     -- The fibres of `TM` and `u^* TN` are the model spaces `E` and `E'` by definition.
-    exact tendsto_clm_of_forall_tendsto (X := E) (Y := E') hx
+    exact (ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional (E := E)
+      (F := E')).1 hx
 
 end SobolevSection
 

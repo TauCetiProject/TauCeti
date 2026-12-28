@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.SobolevFiber
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.MapChart.Exponential
-import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 import TauCeti.Analysis.Fredholm.LevelSet.Parametrization
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Existence
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.SmoothCokernel
@@ -56,39 +55,6 @@ open Bundle Filter MeasureTheory Module Set TopologicalSpace
 open scoped Manifold ContDiff ENNReal Topology TauCeti.ComplexManifold
 
 namespace TauCeti
-
-/-- The zero set of a smooth map `g` near a zero `0`, when `dg_0 = D ∘ P` for a surjective operator
-`D` with finite-dimensional kernel and an isomorphism `P`: it is parametrized by `ker D`, with
-derivative `P⁻¹` at `0`, and the pieces can be taken inside a given neighbourhood `s` of `0`. -/
-private theorem exists_parametrization_zeros {X Y Z : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [CompleteSpace X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
-    [NormedAddCommGroup Z] [NormedSpace ℝ Z] [CompleteSpace Z] {g : X → Z} {D : Y →L[ℝ] Z}
-    (P : X ≃L[ℝ] Y) (hg : ContDiffAt ℝ ∞ g 0) (hg0 : g 0 = 0)
-    (hD : fderiv ℝ g 0 = D.comp (P : X →L[ℝ] Y)) (hsurj : Function.Surjective D)
-    [FiniteDimensional ℝ D.ker] {s : Set X} (hs : s ∈ 𝓝 0) :
-    ∃ (φ : D.ker → X) (ψ : X → D.ker) (W : Set X), IsOpen W ∧ W ⊆ s ∧ φ 0 = 0 ∧
-      ContDiffAt ℝ ∞ φ 0 ∧ (∀ k, fderiv ℝ φ 0 k = P.symm k) ∧ ContinuousOn ψ W ∧
-      (∀ ξ ∈ W, g ξ = 0 → φ (ψ ξ) = ξ) ∧
-      ∀ᶠ k in 𝓝 0, φ k ∈ W ∧ ψ (φ k) = k ∧ g (φ k) = 0 := by
-  have hker : D.ker.map (P.symm : Y →ₗ[ℝ] X) = (fderiv ℝ g 0).ker := by
-    ext x
-    rw [hD]
-    constructor
-    · rintro ⟨y, hy, rfl⟩
-      simpa using hy
-    · intro hx
-      exact ⟨P x, by simpa using hx, P.symm_apply_apply x⟩
-  let ι : D.ker ≃L[ℝ] (fderiv ℝ g 0).ker :=
-    (P.symm.submoduleMap D.ker).trans (ContinuousLinearEquiv.ofEq _ _ hker)
-  have : FiniteDimensional ℝ (fderiv ℝ g 0).ker := Module.Finite.equiv ι.toLinearEquiv
-  obtain ⟨φ, ψ, V, hV, hφ0, hφ, hφ', hψ, hφψ, hev⟩ := exists_parametrization_levelSet (by simp) hg
-    hg0 (by rw [hD]; exact LinearMap.range_eq_top.2 (hsurj.comp P.surjective))
-    (.of_finiteDimensional _) ι
-  refine ⟨φ, ψ, V ∩ interior s, hV.inter isOpen_interior, inter_subset_right.trans interior_subset,
-    hφ0, hφ, fun k ↦ by rw [hφ']; rfl, hψ.mono inter_subset_left, fun ξ hξ ↦ hφψ ξ hξ.1, ?_⟩
-  have hφt : Tendsto φ (𝓝 0) (𝓝 0) := by simpa [hφ0] using hφ.continuousAt.tendsto
-  filter_upwards [hev, hφt.eventually (interior_mem_nhds.2 hs)] with k hk hks
-  exact ⟨⟨hk.1, hks⟩, hk.2.2.1, hk.2.1⟩
 
 namespace SobolevSection
 
@@ -159,16 +125,15 @@ theorem exists_parametrization_expChart_isPseudoholomorphic (hp_top : p ≠ ⊤)
   have := IsRealCauchyRiemannOperator.finiteDimensional_ker_sobolevL B
     (isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator u J G hJ)
     (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator u J G hJ) hp1 hp_top
-  have h0 : zeroOneCauchyRiemannExpChart u J A B cov hp hU hr 0 = 0 :=
-    hz.self_of_nhds.2 ((cauchyRiemannExpChart_zero_eq_zero_iff_isPseudoholomorphic
-      (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff _ J cov hp hU hr huU).2 hJ)
+  have h0 := (zeroOneCauchyRiemannExpChart_zero_eq_zero_iff_isPseudoholomorphic (A := A) (B := B)
+    u J cov hp hU hr huU).2 hJ
   have hg := (contDiffOn_zeroOneCauchyRiemannExpChart (A := A) (B := B) u J cov hp hU
     hr).contDiffAt hsrc
   have hd := fderiv_zeroOneCauchyRiemannExpChart_zero (A := A) (B := B) cov hp hU hr hJ huU hp_top
   have hs := (IsRealCauchyRiemannOperator.smoothL_surjective_iff_sobolevL_surjective B _ _ hp1
     hp_top).1 (by rwa [linearizedCauchyRiemannSmoothL_def] at hsurj)
   obtain ⟨φ, ψ, W, hW, hWs, hφ0, hφ, hφ', hψ, hφψ, hev⟩ := exists_parametrization_zeros
-    (Z := zeroOneSobolevSections B volume p 0) (pullbackFiberEquivL u J A B p) hg h0 hd hs
+    (by simp) (pullbackFiberEquivL u J A B p) hg h0 hd hs (.of_finiteDimensional _)
       (inter_mem hsrc hz)
   have hiff {ξ : SobolevSection A volume p 1} (hξ : ξ ∈ W) :=
     (hWs hξ).2.trans (cauchyRiemannExpChart_eq_zero_iff_contMDiff_and_isPseudoholomorphic

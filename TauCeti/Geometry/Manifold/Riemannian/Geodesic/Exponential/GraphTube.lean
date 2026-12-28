@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.FiberwiseChart
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.FiberwiseDeriv
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.VariableBase
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Segment.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Topology.VectorBundle.Riemannian.Pullback
 
 /-!
@@ -40,6 +42,10 @@ logarithm `TauCeti.Manifold.riemannianLog`. When `M` is compact such radii exist
 * `TauCeti.Manifold.prodMk_mem_riemannianExpGraphTube_target`: the graph of `u` lies in its target.
 * `TauCeti.Manifold.fiberwiseDeriv_riemannianExpGraphTube_zero`: its derivative along the fibres is
   the identity at the zero section.
+* `TauCeti.Manifold.fiberwiseChartVertical_riemannianExpGraphTube_zero`: so is the vertical part of
+  the inverse of its differential, for any connection on `u^* TN`.
+* `TauCeti.Manifold.contMDiffAt_uncurry_riemannianExp_smul`: for a section `s` of `u^* TN`, the map
+  `(t, y) ↦ exp_{u y} (t s y)` is as smooth as `s`.
 
 ## References
 
@@ -177,5 +183,48 @@ theorem fiberwiseDeriv_riemannianExpGraphTube_zero (hr₀ : 0 < r) {x : M} (hxU 
     exact curveVelocity_riemannianExp_smul_zero (I := J) (u x) b
   exact (eq_of_heq (TotalSpace.mk.inj h).2).trans (hγ _ (funext fun t ↦ by
     rw [riemannianExpGraphTube_apply, zero_add]))
+
+/-- For a section `s` of `u^* TN` the map `(t, y) ↦ exp_{u y} (t s y)` is as smooth as `s` at the
+points `(t, x)` for which `t s x` lies in the tube on which the exponential map is a chart. -/
+theorem contMDiffAt_uncurry_riemannianExp_smul {n : ℕ∞ω} (hn : n ≤ (∞ : ℕ∞ω))
+    {s : ∀ x, ((u : M → N) *ᵖ (TangentSpace J : N → Type _)) x} {t : ℝ} {x : M}
+    (hs : ContMDiffAt I (I.prod 𝓘(ℝ, E')) n (fun y ↦ TotalSpace.mk' E' y (s y)) x)
+    (hw : TotalSpace.mk' E' (E := (u : M → N) *ᵖ (TangentSpace J : N → Type _)) x (t • s x) ∈
+      (riemannianExpGraphTube hu hU hr).source) :
+    ContMDiffAt (𝓘(ℝ).prod I) J n
+      (Function.uncurry fun (t : ℝ) y ↦ riemannianExp J N (u y) (t • s y)) (t, x) := by
+  have : ContMDiffVectorBundle ∞ E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)) I :=
+    Bundle.Pullback.contMDiffVectorBundle hu
+  have : ContMDiffVectorBundle n E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)) I := .of_le hn
+  have h₁ : ContMDiffAt (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E')) n
+      (fun q : ℝ × M ↦ TotalSpace.mk' E' q.2 (q.1 • s q.2)) (t, x) :=
+    contMDiffAt_fst.smul_totalSpace (hs.comp (t, x) contMDiffAt_snd)
+  have h₂ := (riemannianExpGraphTube hu hU hr).contMDiffOn.contMDiffAt
+    ((riemannianExpGraphTube hu hU hr).open_source.mem_nhds hw)
+  refine (contMDiffAt_snd.comp (t, x) ((h₂.of_le hn).comp (t, x) h₁)).congr_of_eventuallyEq
+    (.of_forall fun q ↦ ?_)
+  simp only [Function.comp_apply, riemannianExpGraphTube_apply]
+  rfl
+
+variable [IsManifold I ∞ M]
+  (cov : CovariantDerivative I E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)))
+
+/-- The vertical part `P_w` of the inverse differential of the exponential map along `u` is the
+identity at the points `w = (x, 0)` of the zero section, for any connection on `u^* TN`. -/
+@[simp]
+theorem fiberwiseChartVertical_riemannianExpGraphTube_zero (hr₀ : 0 < r) {x : M} (hxU : u x ∈ U)
+    (b : TangentSpace J (u x)) :
+    haveI : ContMDiffVectorBundle ∞ E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)) I :=
+      Bundle.Pullback.contMDiffVectorBundle hu
+    cov.fiberwiseChartVertical J (riemannianExpGraphTube hu hU hr) ⟨x, 0⟩ b = b := by
+  have : ContMDiffVectorBundle ∞ E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)) I :=
+    Bundle.Pullback.contMDiffVectorBundle hu
+  have h := cov.fiberwiseChartVertical_fiberwiseDeriv (I' := J)
+    (Φ := riemannianExpGraphTube hu hU hr) (by simp)
+    (fun _ _ ↦ by rw [riemannianExpGraphTube_apply]) (w := ⟨x, 0⟩)
+    ((mem_riemannianExpGraphTube_source hr hu hU).2 ⟨hxU, by simpa using hr₀⟩) b
+  exact (congrArg (fun c : E' ↦ (cov.fiberwiseChartVertical J
+    (riemannianExpGraphTube hu hU hr) ⟨x, 0⟩ c : E'))
+    (fiberwiseDeriv_riemannianExpGraphTube_zero hr hu hU hr₀ hxU b).symm).trans h
 
 end TauCeti.Manifold

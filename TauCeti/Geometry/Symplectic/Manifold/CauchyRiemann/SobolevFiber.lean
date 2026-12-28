@@ -31,7 +31,9 @@ the `L^p` one-forms with values in them, by isomorphisms of Banach spaces.
 
 * `TauCeti.SobolevSection.Represents.pullbackFiberEquivL`,
   `TauCeti.SobolevSection.Represents.pullbackFiberOneFormEquivL`: both isomorphisms act on
-  representatives by the identity of the fibres.
+  representatives by the identity of the fibres, and so do their inverses
+  (`TauCeti.SobolevSection.Represents.pullbackFiberEquivL_symm`,
+  `TauCeti.SobolevSection.Represents.pullbackFiberOneFormEquivL_symm`).
 * `TauCeti.SobolevSection.represents_sobolevL_pullbackFiberEquivL`: the action of `D_u` on elements
   represented by smooth sections.
 
@@ -138,6 +140,35 @@ theorem Represents.pullbackFiberOneFormEquivL {w : SobolevSection A.tangentHom v
   have : ContMDiffVectorBundle ∞ E' V 𝓘(ℝ, ℂ) := Bundle.Pullback.contMDiffVectorBundle u.contMDiff
   rw [SobolevSection.pullbackFiberOneFormEquivL, sectionMapEquivL_apply]
   exact Represents.sectionMapL (hT := isSmoothSectionMap_fiberOneFormEquiv u J) hθ
+
+/-- If `s` represents `w`, then `s`, read in the fibres of `u^* TN`, represents the image of `w`
+under the inverse isomorphism. -/
+theorem Represents.pullbackFiberEquivL_symm {w : SobolevSection B volume p 1}
+    {s : ∀ x, (Ju).Fiber x} (hs : w.Represents s) :
+    ((SobolevSection.pullbackFiberEquivL u J A B p).symm w).Represents
+      fun x ↦ (Ju).fiberEquiv x (s x) := by
+  have : ContMDiffVectorBundle ∞ E' V 𝓘(ℝ, ℂ) := Bundle.Pullback.contMDiffVectorBundle u.contMDiff
+  have h := Represents.sectionMapEquivL_symm (B := A)
+    (hT := isSmoothSectionMap_fiberSectionEquiv u J) hs
+  rw [← SobolevSection.pullbackFiberEquivL] at h
+  convert h using 1
+  funext x
+  simp [fiberSectionEquiv]
+
+/-- If `θ` represents `w`, then `θ`, with values read in the fibres of `u^* TN`, represents the
+image of `w` under the inverse isomorphism. -/
+theorem Represents.pullbackFiberOneFormEquivL_symm {w : SobolevSection B.tangentHom volume p 0}
+    {θ : ∀ x, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] (Ju).Fiber x} (hθ : w.Represents θ) :
+    ((SobolevSection.pullbackFiberOneFormEquivL u J A B p).symm w).Represents
+      fun x ↦ ((Ju).fiberEquiv x : (Ju).Fiber x →L[ℝ] V x).comp (θ x) := by
+  have : ContMDiffVectorBundle ∞ E' V 𝓘(ℝ, ℂ) := Bundle.Pullback.contMDiffVectorBundle u.contMDiff
+  have h := Represents.sectionMapEquivL_symm (B := A.tangentHom)
+    (hT := isSmoothSectionMap_fiberOneFormEquiv u J) hθ
+  rw [← SobolevSection.pullbackFiberOneFormEquivL] at h
+  convert h using 1
+  funext x
+  ext v
+  simp [fiberOneFormEquiv, ContinuousLinearEquiv.arrowCongr_apply]
 
 variable [I'.Boundaryless]
   (hJ : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J u)

@@ -156,6 +156,7 @@ private theorem fderiv_zeroOneCauchyRiemannExpChart_zero_aux (huU : ∀ x, u x �
       (.of_finrank_lt hp) hU hr).mem_nhds (zero_mem_expChart_source
         (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff (.of_finrank_lt hp) hU hr
           huU))).differentiableAt (by simp)
+  -- The codomain is named: without it, elaboration of `fderiv_comp_left` gets stuck on instances.
   exact ContinuousLinearMap.fderiv_comp_left (G := zeroOneSobolevSections B volume p 0)
     ((zeroOnePartSobolevL B volume p 0).comp (pullbackFiberOneFormEquivL u J A B p :
         SobolevSection A.tangentHom volume p 0 →L[ℝ] _)) hd
@@ -227,9 +228,7 @@ for `2 < p < ∞`. -/
 theorem isFredholm_fderiv_zeroOneCauchyRiemannExpChart_zero (huU : ∀ x, u x ∈ U) (hp_top : p ≠ ⊤) :
     (fderiv ℝ (zeroOneCauchyRiemannExpChart u J A B cov hp hU hr) 0).IsFredholm := by
   rw [fderiv_zeroOneCauchyRiemannExpChart_zero cov hp hU hr hJ huU hp_top]
-  exact (ContinuousLinearMap.isFredholm_comp_equiv (𝕜 := ℝ) (E := SobolevSection A volume p 1)
-    (F := SobolevSection B volume p 1) (G := zeroOneSobolevSections B volume p 0)
-    (f := pullbackFiberEquivL u J A B p)).2
+  exact (ContinuousLinearMap.isFredholm_comp_equiv (f := pullbackFiberEquivL u J A B p)).2
     (IsRealCauchyRiemannOperator.isFredholm_sobolevL B _ _ (one_lt_of_finrank_lt hp) hp_top)
 
 /-- For a pseudoholomorphic curve `u` on a closed Riemann surface and `2 < p < ∞`, the derivative at

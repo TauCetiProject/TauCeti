@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.Fredholm
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.AlmostEverywhere
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
+import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.Linearization
 import TauCeti.Topology.VectorBundle.Hom
 
@@ -33,6 +34,8 @@ small, and elements of `W^{1,p}` close to `0` are uniformly small since `p > 2`.
 
 * `TauCeti.SobolevSection.eventually_zeroOneCauchyRiemannExpChart_eq_zero_iff`: near `0`, the
   Cauchy–Riemann section in the exponential chart and its `(0,1)`-part have the same zeros.
+* `TauCeti.SobolevSection.zeroOneCauchyRiemannExpChart_zero_eq_zero_iff_isPseudoholomorphic`: the
+  `(0,1)`-part vanishes at the zero section exactly when `u` is pseudoholomorphic.
 
 ## References
 
@@ -48,16 +51,6 @@ open Bundle Filter MeasureTheory Module Set TopologicalSpace
 open scoped Manifold ContDiff ENNReal Topology TauCeti.ComplexManifold
 
 namespace TauCeti
-
-/-- Twice a complex structure is invertible. -/
-private theorem isInvertible_of_forall_apply_eq_two_smul {Y : Type*} [TopologicalSpace Y]
-    [AddCommGroup Y] [Module ℝ Y] [ContinuousConstSMul ℝ Y] {T J : Y →L[ℝ] Y}
-    (hJ : ∀ b, J (J b) = -b) (hT : ∀ b, T b = (2 : ℝ) • J b) : T.IsInvertible := by
-  refine .of_inverse (g := (-(2⁻¹ : ℝ)) • J) ?_ ?_ <;>
-  · ext b
-    simp only [ContinuousLinearMap.comp_apply, _root_.smul_apply, map_smul, hT, hJ,
-      ContinuousLinearMap.id_apply]
-    module
 
 section Pointwise
 
@@ -132,11 +125,19 @@ private theorem eventually_isInvertible_addConj (hr0 : 0 < r) {x : M} (hxU : u x
         (Manifold.fiberwiseDeriv_riemannianExpGraphTube_zero hr hu hU hr0 hxU b)
     have hP := (congrArg (fun c : E' ↦ (cov.fiberwiseChartVertical I'
       (Manifold.riemannianExpGraphTube hu hU hr) ⟨x, 0⟩ c : E')) hb).trans
-        (fiberwiseChartVertical_riemannianExpGraphTube_zero hu cov hU hr hr0 hxU _)
+        (Manifold.fiberwiseChartVertical_riemannianExpGraphTube_zero hr hu hU cov hr0 hxU _)
     rw [two_smul]
-    exact congrArg₂ (· + ·) rfl
-      (hP.trans (J.pullbackComplexStructure_apply_apply u x b).symm)
-  exact isInvertible_of_forall_apply_eq_two_smul ((J.pullbackComplexStructure u).apply_apply x) hT
+    refine (addConj_apply hu J cov hU hr _ b).trans (congrArg₂ (· + ·) rfl ?_)
+    exact hP.trans (J.pullbackComplexStructure_apply_apply u x b).symm
+  -- So it is `2 J(u x)`, invertible since `J(u x)` is an almost complex structure on the fibre,
+  -- which is the finite-dimensional model space `E'` by definition.
+  have : FiniteDimensional ℝ (((u : M → N) *ᵖ (TangentSpace I' : N → Type _)) x) :=
+    inferInstanceAs (FiniteDimensional ℝ E')
+  rw [show addConj hu J cov hU hr ⟨x, 0⟩ = (2 : ℝ) •
+      ((J.pullbackComplexStructure u).almostComplexStructureAt x).toLinearMap.toContinuousLinearMap
+    from ContinuousLinearMap.ext fun b ↦ by simp [hT],
+    ContinuousLinearMap.isInvertible_smul_iff two_ne_zero]
+  exact AlmostComplexStructure.isInvertible_toContinuousLinearMap _
 
 end Pointwise
 
@@ -183,9 +184,14 @@ private theorem apply_apply_eq_of_zeroOnePart_eq_zero {x : S}
     Complex.toLinearMap_I_comp_toLinearMap_I _).2
       ((SmoothAlmostComplexStructure.toLinearMap_zeroOnePart _).symm.trans
         (congrArg ContinuousLinearMap.toLinearMap hα))).apply v
-  -- Transport `α (i v) = i • α v` from the complex fibre of `u^*(TN, J)` to that of `u^* TN`.
+  -- Transport `α (i v) = i • α v` from the complex fibre of `u^*(TN, J)` to that of `u^* TN`; the
+  -- simp set only cancels `fiberEquiv` against its inverse and unfolds the coercions.
   have h' := (congrArg ((Ju).fiberEquiv x) h).trans ((Ju).fiberEquiv_I_smul _ _)
-  simpa using h'
+  simpa only [ContinuousMap.coe_mk, SmoothAlmostComplexStructure.pullbackComplexStructure_apply,
+    ContinuousLinearMap.toLinearMap_comp, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap,
+    ContinuousLinearEquiv.toLinearEquiv_symm, ContinuousLinearMap.coe_coe, LinearMap.coe_comp,
+    LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_symm_toLinearEquiv, Function.comp_apply,
+    ContinuousLinearEquiv.apply_symm_apply] using h'
 
 variable
   {A : FiniteBundleAtlas ℂ S E' ((ContinuousMap.mk u u.contMDiff.continuous : S → N) *ᵖ
@@ -314,6 +320,16 @@ theorem eventually_zeroOneCauchyRiemannExpChart_eq_zero_iff (huU : ∀ x, u x �
   exact comp_eq_zero_of_zeroOnePart_eq_zero u J cov hU hr hws (interior_subset (hξO x))
     ((congrArg Prod.snd (Manifold.riemannianExpGraphTube_apply hr u.contMDiff hU _)).trans
       (expChart_apply (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff hc hU hr ξ x).symm) hx
+
+/-- The `(0,1)`-part of the Cauchy–Riemann section in the exponential chart at a smooth map `u` from
+a closed Riemann surface, with `u(S) ⊆ U` and `p > 2`, vanishes at the zero section exactly when
+`u` is pseudoholomorphic. -/
+theorem zeroOneCauchyRiemannExpChart_zero_eq_zero_iff_isPseudoholomorphic (huU : ∀ x, u x ∈ U) :
+    zeroOneCauchyRiemannExpChart u J A B cov hp hU hr 0 = 0 ↔
+      IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J u :=
+  (eventually_zeroOneCauchyRiemannExpChart_eq_zero_iff u J cov hp hU hr huU).self_of_nhds.trans
+    (cauchyRiemannExpChart_zero_eq_zero_iff_isPseudoholomorphic (u := ⟨u, u.contMDiff.continuous⟩)
+      u.contMDiff _ J cov hp hU hr huU)
 
 end SobolevSection
 

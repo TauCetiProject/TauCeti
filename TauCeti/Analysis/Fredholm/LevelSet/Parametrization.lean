@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Fredholm.LevelSet.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import Mathlib.Topology.Algebra.Module.Equiv.Submodule
+import TauCeti.Topology.Algebra.Module.Complement
 import TauCeti.Analysis.Fredholm.LevelSet.Smooth
 import TauCeti.Analysis.Fredholm.LevelSet.Tangent
 
@@ -32,6 +34,9 @@ recognize a regular zero set with `J`-invariant tangent planes as a `J`-holomorp
 * `TauCeti.exists_parametrization_levelSet`: a regular level set is, near each of its points, the
   image of a `C^n` parametrization by a model space of the kernel, with a continuous left inverse,
   with prescribed derivative at the point and with tangent planes the kernels of the derivative.
+* `TauCeti.exists_parametrization_zeros`: the zeros of a map whose derivative is `D ∘ P`, for a
+  surjection `D` with complemented kernel and an isomorphism `P`, are parametrized near a zero by
+  `ker D`, with derivative `P⁻¹` there.
 -/
 
 public section
@@ -103,6 +108,42 @@ theorem exists_parametrization_levelSet {n : ℕ∞ω} (hn : n ≠ 0) {g : E →
       rw [comp_apply, ← hz.2.2.2, ι.comp_right_fderiv]
       exact LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2 ι.surjective)⟩⟩
   rw [ι.comp_right_fderiv, map_zero, hφ']
+
+/-- **The zeros near a regular zero, parametrized by a kernel.** Let `g` be `C^n`, `n ≠ 0`, at a
+zero `p`, with `dg_p = D ∘ P` for an isomorphism `P : E ≃ Y` and a surjective operator `D : Y → F`
+with complemented kernel, for instance a finite-dimensional one. Then the zeros of `g` near `p`
+are parametrized by `ker D`: there are a map `φ : ker D → E`, `C^n` at `0` with `φ 0 = p` and
+derivative `P⁻¹` there, an open set `W` inside a given neighbourhood `s` of `p`, and a map
+`ψ : E → ker D`, continuous on `W`, with `φ (ψ x) = x` for every zero `x ∈ W` of `g`, such that
+for `k` near `0` the point `φ k` is a zero of `g` in `W` and `ψ (φ k) = k`.
+
+This is `TauCeti.exists_parametrization_levelSet` with the kernel of `dg_p` identified with `ker D`
+through `P⁻¹`. -/
+theorem exists_parametrization_zeros {n : ℕ∞ω} (hn : n ≠ 0) {Y : Type*} [NormedAddCommGroup Y]
+    [NormedSpace 𝕜 Y] {g : E → F} {p : E} {D : Y →L[𝕜] F} (P : E ≃L[𝕜] Y)
+    (hg : ContDiffAt 𝕜 n g p) (hgp : g p = 0) (hD : fderiv 𝕜 g p = D.comp (P : E →L[𝕜] Y))
+    (hsurj : Surjective D) (hK : D.ker.ClosedComplemented) {s : Set E} (hs : s ∈ 𝓝 p) :
+    ∃ (φ : D.ker → E) (ψ : E → D.ker) (W : Set E), IsOpen W ∧ W ⊆ s ∧ φ 0 = p ∧
+      ContDiffAt 𝕜 n φ 0 ∧ (∀ k, fderiv 𝕜 φ 0 k = P.symm k) ∧ ContinuousOn ψ W ∧
+      (∀ x ∈ W, g x = 0 → φ (ψ x) = x) ∧
+      ∀ᶠ k in 𝓝 0, φ k ∈ W ∧ ψ (φ k) = k ∧ g (φ k) = 0 := by
+  have hker : D.ker.map (P.symm : Y →ₗ[𝕜] E) = (fderiv 𝕜 g p).ker := by
+    ext x
+    rw [hD]
+    constructor
+    · rintro ⟨y, hy, rfl⟩
+      simpa using hy
+    · intro hx
+      exact ⟨P x, by simpa using hx, P.symm_apply_apply x⟩
+  let ι : D.ker ≃L[𝕜] (fderiv 𝕜 g p).ker := P.symm.ofSubmodules D.ker _ hker
+  obtain ⟨φ, ψ, V, hV, hφ0, hφ, hφ', hψ, hφψ, hev⟩ := exists_parametrization_levelSet hn hg
+    hgp (by rw [hD]; exact LinearMap.range_eq_top.2 (hsurj.comp P.surjective))
+    (hker ▸ hK.map P.symm) ι
+  refine ⟨φ, ψ, V ∩ interior s, hV.inter isOpen_interior, inter_subset_right.trans interior_subset,
+    hφ0, hφ, fun k ↦ by simp [hφ', ι], hψ.mono inter_subset_left, fun x hx ↦ hφψ x hx.1, ?_⟩
+  have hφt : Tendsto φ (𝓝 0) (𝓝 p) := by simpa [hφ0] using hφ.continuousAt.tendsto
+  filter_upwards [hev, hφt.eventually (interior_mem_nhds.2 hs)] with k hk hks
+  exact ⟨⟨hk.1, hks⟩, hk.2.2.1, hk.2.1⟩
 
 end TauCeti
 
