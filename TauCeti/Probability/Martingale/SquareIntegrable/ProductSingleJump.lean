@@ -10,7 +10,6 @@ public import TauCeti.Probability.Process.SingleJump.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Probability.Martingale.Product.SingleJump
-import TauCeti.Probability.Martingale.SingleJump
 import TauCeti.Probability.Martingale.SquareIntegrable.StronglyOrthogonal
 import TauCeti.Probability.Process.Progressive
 import TauCeti.Probability.Process.StoppedValue
@@ -87,6 +86,16 @@ variable [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
   {L : ι → Ω → E} {ξ : Ω → F}
 
+omit [CompleteSpace F] [CompleteSpace G] in
+/-- The product of the left value `L_{S−}` with a jump in `L²` at time `S` is integrable at every
+time. -/
+private theorem integrable_singleJump_bilin_leftLimProcess (hL : IsSquareIntegrable L 𝓕 P)
+    (B : E →L[ℝ] F →L[ℝ] G) (hS : IsStoppingTime 𝓕 S)
+    (hξ2 : MemLp ({ω | S ω < ⊤}.indicator ξ) 2 P) (t : ι) :
+    Integrable (singleJump S (fun ω ↦ B (stoppedValue (leftLimProcess L) S ω) (ξ ω)) t) P := by
+  have h := (hL.memLp_two_indicator_stoppedValue_leftLimProcess hS).integrable_indicator_bilin B hξ2
+  simpa only [singleJump_indicator_lt_top] using hS.integrable_singleJump h t
+
 /-- **Product of a square-integrable martingale with a centered jump.** Let `L` be a
 square-integrable martingale, `S` a stopping time, and `ξ` known at time `S` with `ξ 1_{S < ∞}` in
 `L²` and centered given the strict past of `S`. Then
@@ -104,7 +113,7 @@ theorem martingale_bilin_singleJump_sub (hL : IsSquareIntegrable L 𝓕 P) (B : 
     (.of_forall hrc) hL.memLp_two hS hξ hξ2 hcond
     (hL.martingale.stronglyAdapted.stronglyMeasurable_indicator_stoppedValue_leftLimProcess
       (fun ω ↦ (hL.isCadlag ω).tendsto_nhdsLT) S)
-    ((hL.memLp_two_indicator_stoppedValue_leftLimProcess hS).integrable_indicator_bilin B hξ2)
+    (hL.integrable_singleJump_bilin_leftLimProcess B hS hξ2)
 
 /-- **Expected product with a centered jump**, at a fixed time: if `L` is a square-integrable
 martingale, `S` is a stopping time, and `ξ` is known at time `S` with `ξ 1_{S < ∞}` in `L²` and
@@ -123,7 +132,7 @@ theorem integral_bilin_singleJump (hL : IsSquareIntegrable L 𝓕 P) (B : E →L
     (.of_forall hrc) hL.memLp_two hS hξ hξ2 hcond
     (hL.martingale.stronglyAdapted.stronglyMeasurable_indicator_stoppedValue_leftLimProcess
       (fun ω ↦ (hL.isCadlag ω).tendsto_nhdsLT) S)
-    ((hL.memLp_two_indicator_stoppedValue_leftLimProcess hS).integrable_indicator_bilin B hξ2) t
+    (hL.integrable_singleJump_bilin_leftLimProcess B hS hξ2) t
 
 /-- **Expected product with a centered jump**, at infinity: under the assumptions of
 `TauCeti.IsSquareIntegrable.integral_bilin_singleJump`, where in particular `ξ` is known at the
@@ -168,7 +177,6 @@ theorem martingale_bilin_singleJump (hL : IsSquareIntegrable L 𝓕 P) (B : E �
   refine hL.martingale.bilin_singleJump B
     (hL.martingale.stronglyAdapted.isStronglyProgressive_of_isRightContinuous hrc)
     (.of_forall hrc) hL.memLp_two hS hξ hξ2 hcond ?_
-    ((hL.memLp_two_indicator_stoppedValue hS).integrable_indicator_bilin B hξ2)
   refine (hL.martingale.stronglyAdapted.stronglyMeasurable_indicator_stoppedValue_leftLimProcess
     (fun ω ↦ (hL.isCadlag ω).tendsto_nhdsLT) S).aestronglyMeasurable.congr ?_
   filter_upwards [hjump] with ω hω
