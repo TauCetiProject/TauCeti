@@ -19,7 +19,7 @@ decaying bound `c e^{-κ s}`, `κ > 0`, tends to zero as `s → ∞`. Consequent
 `C (e^{-c v / u} + e^{-c √v})` with `c > 0` is below any `ε > 0` once `v ≥ L u` for a large
 enough `L`, uniformly in `u` bounded below. With `u = log q` and `v = log x` this is the
 relative error in Linnik's range, small once `x ≥ q ^ L`. For the complex exponential, a
-function `z t = O(t²)` has `1 - Re (exp (z t)) = -Re (z t) + O(t⁴)`, so the two have the same
+function `z t = O(t²)` has `1 - Re (exp (z t)) = -Re (z t) + o(t²)`, so the two have the same
 limit after division by `t²`.
 
 ## Main declarations
@@ -134,37 +134,20 @@ end Real
 namespace Complex
 
 /-- If `z t = O(t²)` and `-2 Re (z t) / t² → L` as `t → 0` with `t ≠ 0`, then also
-`2 (1 - Re (exp (z t))) / t² → L`: the two differ by at most `2 C² t²` for small `t`,
-where `‖z t‖ ≤ C t² ≤ 1`, since
-`|Re (exp w - 1 - w)| ≤ ‖w‖²` for `‖w‖ ≤ 1`. -/
+`2 (1 - Re (exp (z t))) / t² → L`, since the first-order remainder is `o(t²)`. -/
 theorem tendsto_two_mul_one_sub_re_exp_div_sq {z : ℝ → ℂ} {L : ℝ}
     (hz : z =O[𝓝[≠] 0] fun t ↦ t ^ 2)
     (hL : Tendsto (fun t ↦ 2 * -(z t).re / t ^ 2) (𝓝[≠] 0) (𝓝 L)) :
     Tendsto (fun t ↦ 2 * (1 - (cexp (z t)).re) / t ^ 2) (𝓝[≠] 0) (𝓝 L) := by
-  obtain ⟨C, hC⟩ := hz.bound
-  have hAB : Tendsto (fun t ↦ 2 * (1 - (cexp (z t)).re) / t ^ 2 - 2 * -(z t).re / t ^ 2)
-      (𝓝[≠] 0) (𝓝 0) := by
-    have hsmall : ∀ᶠ t in 𝓝 (0 : ℝ), C * t ^ 2 ≤ 1 := by
-      have : Tendsto (fun t : ℝ ↦ C * t ^ 2) (𝓝 0) (𝓝 0) := by
-        simpa using ((continuous_pow 2).const_mul C).tendsto (0 : ℝ)
-      exact this.eventually (ge_mem_nhds one_pos)
-    refine squeeze_zero_norm' ?_ (by simpa using
-      (((continuous_pow 2).const_mul (2 * C ^ 2)).tendsto (0 : ℝ)).mono_left nhdsWithin_le_nhds)
-    filter_upwards [eventually_nhdsWithin_of_eventually_nhds hsmall, hC, self_mem_nhdsWithin]
-      with t ht hzt (ht0 : t ≠ 0)
-    rw [Real.norm_of_nonneg (sq_nonneg t)] at hzt
-    have he := norm_exp_sub_one_sub_id_le (hzt.trans ht)
-    have hre := abs_re_le_norm (cexp (z t) - 1 - z t)
-    simp only [sub_re, one_re] at hre
-    rw [Real.norm_eq_abs, ← sub_div, abs_div, abs_of_pos (by positivity : 0 < t ^ 2),
-      div_le_iff₀ (by positivity)]
-    calc |2 * (1 - (cexp (z t)).re) - 2 * -(z t).re| = 2 * |(cexp (z t)).re - 1 - (z t).re| := by
-          rw [show 2 * (1 - (cexp (z t)).re) - 2 * -(z t).re =
-              -(2 * ((cexp (z t)).re - 1 - (z t).re)) by ring, abs_neg, abs_mul, abs_two]
-      _ ≤ 2 * (C * t ^ 2) ^ 2 := by
-          gcongr
-          exact hre.trans (he.trans (pow_le_pow_left₀ (norm_nonneg _) hzt 2))
-      _ = 2 * C ^ 2 * t ^ 2 * t ^ 2 := by ring
-  simpa using hL.add hAB
+  have hz0 := hz.trans_tendsto (by
+    simpa using ((continuous_pow 2).tendsto (0 : ℝ)).mono_left nhdsWithin_le_nhds)
+  have hrem : (fun t ↦ cexp (z t) - 1 - z t) =o[𝓝[≠] 0] z := by
+    simpa [Function.comp_def] using (hasDerivAt_exp 0).isLittleO.comp_tendsto hz0
+  have hre := (reCLM.isBigO_comp _ _).trans_isLittleO (hrem.trans_isBigO hz)
+  have herr := (hre.const_mul_left (-2 : ℝ)).tendsto_div_nhds_zero
+  rw [← add_zero L]
+  refine (hL.add herr).congr' (Eventually.of_forall fun t ↦ ?_)
+  simp only [reCLM_apply, sub_re, one_re]
+  ring
 
 end Complex

@@ -338,11 +338,6 @@ theorem re_exponent_nonpos (T : LevyTriplet) (t : ℝ) : (T.exponent t).re ≤ 0
   rw [T.re_exponent, neg_nonpos]
   exact add_nonneg (by positivity) (T.levyMeasure.integral_one_sub_cos_mul_nonneg t)
 
-/-- The exponential of the real part of the Lévy–Khintchine exponent is at most one. -/
-theorem exp_re_exponent_le_one (T : LevyTriplet) (t : ℝ) :
-    Real.exp (T.exponent t).re ≤ 1 :=
-  Real.exp_le_one_iff.2 (T.re_exponent_nonpos t)
-
 /-- The Lévy–Khintchine exponent vanishes at frequency `0`. -/
 @[simp]
 theorem exponent_zero (T : LevyTriplet) : T.exponent 0 = 0 := by
@@ -450,13 +445,6 @@ theorem hasLevyTriplet_iff {μ : Measure ℝ} {T : LevyTriplet} :
 theorem HasLevyTriplet.charFun_eq {μ : Measure ℝ} {T : LevyTriplet} (h : HasLevyTriplet μ T)
     (t : ℝ) : charFun μ t = cexp (T.exponent t) :=
   h t
-
-/-- The modulus of the characteristic function depends only on the Gaussian variance and
-the Lévy measure. -/
-theorem HasLevyTriplet.norm_charFun {μ : Measure ℝ} {T : LevyTriplet} (h : HasLevyTriplet μ T)
-    (t : ℝ) : ‖charFun μ t‖ =
-      Real.exp (-(T.gaussVar * t ^ 2 / 2 + ∫ x, (1 - Real.cos (t * x)) ∂T.levyMeasure)) := by
-  rw [h.charFun_eq, Complex.norm_exp, T.re_exponent]
 
 /-- A measure with a Lévy–Khintchine triplet is a probability measure, since its total mass is
 `charFun μ 0 = exp (ψ(0)) = 1`. -/

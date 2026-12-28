@@ -135,9 +135,9 @@ private theorem HasLevyTriplet.lintegral_lt_top_of_memLp (h : HasLevyTriplet μ 
     filter_upwards [hlim.eventually (ge_mem_nhds one_pos)] with t ht
     have hgap := min_one_div_two_le_one_sub_exp_neg (neg_nonneg.2 (T.re_exponent_nonpos t))
     rw [min_eq_right ht, neg_neg] at hgap
-    rw [probReal_univ, h.norm_charFun, ← T.re_exponent,
+    rw [probReal_univ, h.charFun_eq, Complex.norm_exp,
       Real.norm_of_nonneg (neg_nonneg.2 (T.re_exponent_nonpos t)),
-      Real.norm_of_nonneg (sub_nonneg.2 (T.exp_re_exponent_le_one t))]
+      Real.norm_of_nonneg (sub_nonneg.2 (Real.exp_le_one_iff.2 (T.re_exponent_nonpos t)))]
     linarith
   -- The finite measure `ν|_{|x| > 1}` then has a second moment.
   set S : Set ℝ := (Icc (-1) 1)ᶜ
@@ -165,9 +165,9 @@ private theorem HasLevyTriplet.memLp_of_lintegral_lt_top (h : HasLevyTriplet μ 
   refine memLp_two_iff_isBigO_sub_norm_charFun.2 (IsBigO.of_bound
     ((T.gaussVar + ∫ x, x ^ 2 ∂T.levyMeasure) / 2) (Eventually.of_forall fun t ↦ ?_))
   have h1 := Real.one_sub_le_exp_neg (-(T.exponent t).re)
-  have h4 := T.exp_re_exponent_le_one t
+  have h4 := Real.exp_le_one_iff.2 (T.re_exponent_nonpos t)
   have hJle := hν.integral_one_sub_cos_mul_le t
-  rw [probReal_univ, h.norm_charFun, ← T.re_exponent, Real.norm_of_nonneg (by linarith),
+  rw [probReal_univ, h.charFun_eq, Complex.norm_exp, Real.norm_of_nonneg (by linarith),
     Real.norm_of_nonneg (sq_nonneg t)]
   rw [neg_neg] at h1
   have := T.re_exponent t
