@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.FourierType.Mellin.Basic
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.MellinTransform.Fourier
 import TauCeti.MeasureTheory.Function.Lp.Dilation
+import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Measure.Haar.MultHaar.Truncation
 
 /-!
@@ -63,8 +64,9 @@ theorem FourierBound.exists_tendsto_eLpNorm_mellin_indicator_Icc
   let W : ℝ → ℝ → X := fun ρ u ↦ (Icc ρ⁻¹ ρ).indicator (fun t ↦ t ^ σ • f t) (Real.exp (-u))
   have hw : MemLp w p volume := hf.comp_measurePreserving measurePreserving_exp_neg
   have hWi : ∀ᶠ ρ in atTop, Integrable (W ρ) := (eventually_gt_atTop 0).mono fun ρ hρ ↦
-    measurePreserving_exp_neg.integrable_comp_of_integrable
-      (integrable_indicator_Icc_multHaar Fact.out hf (inv_pos.2 hρ) ρ)
+    measurePreserving_exp_neg.integrable_comp_of_integrable <|
+      ((hf.restrict (Icc ρ⁻¹ ρ)).integrableOn_of_subset Fact.out subset_rfl
+        (multHaar_Icc_lt_top (inv_pos.2 hρ) ρ).ne).integrable_indicator measurableSet_Icc
   have hWlim : Tendsto (fun ρ ↦ eLpNorm (W ρ - w) p volume) atTop (𝓝 0) :=
     (tendsto_eLpNorm_indicator_Icc_inv_sub_multHaar hp hf).congr fun ρ ↦
       (eLpNorm_comp_measurePreserving
@@ -92,8 +94,7 @@ theorem FourierBound.exists_tendsto_eLpNorm_mellin_indicator_Icc
     convert hlim' using 1
     ext ρ
     rw [← hscale]
-    congr 1
-    ext s
+    congr 1; ext s
     simp only [Pi.sub_apply, g]
     congr 1
     rw [mellin_eq_fourier_exp_neg]

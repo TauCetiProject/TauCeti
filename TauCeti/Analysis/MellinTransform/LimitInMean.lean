@@ -11,6 +11,7 @@ import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.MellinTransform.TruncatedInversion
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -104,11 +105,10 @@ theorem exists_tendsto_eLpNorm_mellinInv_truncate {G : ℝ → E} (hG : MemLp G 
   filter_upwards [eventually_ge_atTop 0] with T hT
   have hHT : MemLp ((S T).indicator H) 2 volume := hH.indicator (hS T).nullMeasurableSet
   have hHTi : Integrable ((S T).indicator H) := by
-    have : IsFiniteMeasure (volume.restrict (S T)) := isFiniteMeasure_restrict.2 <| by
-      simp only [S, preimage_const_mul_Ioc₀ _ _ Real.two_pi_pos]
-      exact measure_Ioc_lt_top.ne
-    have hi : IntegrableOn H (S T) := (hH.restrict (S T)).integrable one_le_two
-    exact hi.integrable_indicator (hS T)
+    refine ((hH.restrict (S T)).integrableOn_of_subset one_le_two
+      subset_rfl ?_).integrable_indicator (hS T)
+    simp only [S, preimage_const_mul_Ioc₀ _ _ Real.two_pi_pos]
+    exact measure_Ioc_lt_top.ne
   symm
   calc eLpNorm (fun x : ℝ ↦ (2 * π)⁻¹ • (∫ τ in -T..T, (x : ℂ) ^ (-(c + τ * I)) • G τ) -
           x ^ (-c) • V (Real.log x)) 2 (mellinL2Measure c)

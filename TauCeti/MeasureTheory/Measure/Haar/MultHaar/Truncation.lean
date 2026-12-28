@@ -13,11 +13,9 @@ import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 A function in `Lᵖ(dt / t)`, `p < ∞`, on the positive reals is the limit in `Lᵖ(dt / t)` of its
 truncations to the intervals `[1 / ρ, ρ]` as `ρ → ∞`. The measure `dt / t` is `TauCeti.multHaar`.
-Each truncation to an interval `[a, b]` with `0 < a` is integrable for `dt / t`.
 
-## Main results
+## Main result
 
-* `TauCeti.integrable_indicator_Icc_multHaar`: truncations to `[a, b]`, `0 < a`, are integrable.
 * `TauCeti.tendsto_eLpNorm_indicator_Icc_inv_sub_multHaar`: `‖1_{[1/ρ, ρ]} w - w‖_p → 0`.
 -/
 
@@ -27,16 +25,6 @@ open Filter MeasureTheory Set Topology
 open scoped ENNReal
 
 namespace TauCeti
-
-/-- For `0 < a`, the truncation to `[a, b]` of a function in `Lᵖ(dt / t)`, `1 ≤ p`, is integrable
-for `dt / t`, because `[a, b]` has finite measure. -/
-theorem integrable_indicator_Icc_multHaar {X : Type*} [NormedAddCommGroup X] {p : ℝ≥0∞}
-    (hp : 1 ≤ p) {w : ℝ → X} (hw : MemLp w p multHaar) {a : ℝ} (ha : 0 < a) (b : ℝ) :
-    Integrable ((Icc a b).indicator w) multHaar := by
-  have : IsFiniteMeasure (multHaar.restrict (Icc a b)) :=
-    isFiniteMeasure_restrict.2 (multHaar_Icc_lt_top ha b).ne
-  have hi : IntegrableOn w (Icc a b) multHaar := (hw.restrict _).integrable hp
-  exact hi.integrable_indicator measurableSet_Icc
 
 /-- **Truncations to `[1 / ρ, ρ]` converge in `Lᵖ(dt / t)`** as `ρ → ∞`, for `p < ∞`. -/
 theorem tendsto_eLpNorm_indicator_Icc_inv_sub_multHaar {X : Type*} [NormedAddCommGroup X]
