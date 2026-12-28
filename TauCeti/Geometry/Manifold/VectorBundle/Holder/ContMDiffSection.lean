@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Holder.Atlas
 
 /-!
 # `Cⁿ` sections are Hölder sections
@@ -35,6 +36,8 @@ derivatives in its charts.
 * `TauCeti.FiniteBundleAtlas.MemHolderSection.contMDiff`: conversely, a section with `C^{k,α}`
   readings is `C^k`. So a section is smooth exactly when it has `C^{k,α}` readings for every `k`
   (`TauCeti.FiniteBundleAtlas.contMDiff_infty_iff_forall_memHolderSection`).
+* `TauCeti.FiniteBundleAtlas.memHolderSection_exponent_zero_iff_contMDiff`: over a manifold
+  modelled on a proper space, the sections of class `C^{k,0}` are the `Cᵏ` sections.
 * `TauCeti.HolderSection.ofContMDiffSection`: the linear map from `Cⁿ` sections of `V` to
   `C^{k,α}(V)`, with `TauCeti.HolderSection.toSection_ofContMDiffSection` and
   `TauCeti.HolderSection.ofContMDiffSection_injective`.
@@ -101,6 +104,18 @@ theorem FiniteBundleAtlas.contMDiff_infty_iff_forall_memHolderSection [IsManifol
   have := IsManifold.of_le (I := 𝓘(ℝ, E)) (M := M) (m := k) (n := ∞) (by simp)
   have := ContMDiffVectorBundle.of_le (F := F) (E := V) (IB := 𝓘(ℝ, E)) (m := k) (n := ∞) (by simp)
   exact (hs k).contMDiff
+
+variable {A} in
+/-- **The exponent zero.** For `k + 1 ≤ n`, a section of a `Cⁿ` vector bundle over a manifold
+modelled on a proper space is of class `C^{k,0}` exactly when it is `Cᵏ`. -/
+theorem FiniteBundleAtlas.memHolderSection_exponent_zero_iff_contMDiff [ProperSpace E]
+    (hkn : (k : WithTop ℕ∞) + 1 ≤ n) {s : ∀ x, V x} :
+    A.MemHolderSection k 0 s ↔
+      ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) k fun x ↦ TotalSpace.mk' F x (s x) := by
+  have := IsManifold.of_le (I := 𝓘(ℝ, E)) (M := M) (le_self_add.trans hkn)
+  have := ContMDiffVectorBundle.of_le (F := F) (E := V) (IB := 𝓘(ℝ, E)) (le_self_add.trans hkn)
+  exact ⟨fun hs ↦ hs.contMDiff, fun hs ↦
+    A.memHolderSection_of_forall_contDiffOn (A := A) hkn (A.contDiffOn_coord_image hs)⟩
 
 namespace HolderSection
 
