@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.Abacus.Basic
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Data.Finset.Lattice.Fold
 
 /-!
 # The ordered core and quotient of a Young diagram
@@ -15,10 +13,11 @@ import Mathlib.Data.Finset.Lattice.Fold
 The levels on each runner are themselves beta-numbers. They encode a quotient diagram,
 whose rows record how far the beads lie above the packed levels. Adding a multiple of the
 number of runners to the bead count pads each runner without permuting the runner labels.
-This gives an ordered quotient independent of the display. The core recovers the bead
-counts for any sufficiently large display, so the core and ordered quotient together recover
-the original diagram via `YoungDiagram.coreQuotientEquiv`. The sum of the sizes of the
-quotient diagrams is the weight of the original diagram.
+The ordered quotient is independent of the choice of display covering all rows with bead
+count divisible by the number of runners. The core recovers the bead counts for any
+sufficiently large display, so the core and ordered quotient together recover the original
+diagram via `YoungDiagram.coreQuotientEquiv`. The sum of the sizes of the quotient diagrams
+is the weight of the original diagram.
 
 This is the abacus construction of James and Kerber, *The Representation Theory of the
 Symmetric Group*, §2.7. We use `YoungDiagram.runnerLevels` for the displayed levels and
@@ -36,6 +35,10 @@ variable {μ ν κ : YoungDiagram} {p r : ℕ}
 /-- The quotient on runner `i` of the display with `r` beads. -/
 noncomputable def runnerQuotientAt (μ : YoungDiagram) (r : ℕ) (i : Fin p) : YoungDiagram :=
   ofBetaSet (μ.runnerLevels r i)
+
+/-- The displayed runner quotient is the diagram encoded by the levels on that runner. -/
+theorem runnerQuotientAt_def (μ : YoungDiagram) (r : ℕ) (i : Fin p) :
+    μ.runnerQuotientAt r i = ofBetaSet (μ.runnerLevels r i) := (rfl)
 
 /-- The displayed runner has enough beads for the rows of its quotient. -/
 theorem colLen_zero_runnerQuotientAt_le (μ : YoungDiagram) (r : ℕ) (i : Fin p) :
@@ -84,7 +87,9 @@ private theorem runnerQuotients_inj (hcore : core p μ = core p ν)
   rw [← betaSet_runnerQuotientAt μ r i, ← betaSet_runnerQuotientAt ν r i, hc,
     ← runnerQuotient_eq_runnerQuotientAt hμ hr, ← runnerQuotient_eq_runnerQuotientAt hν hr, hq]
 
-private theorem exists_sufficient_runnerLevels (hp : 0 < p) (κ : YoungDiagram)
+/-- With a positive number of runners, some display with bead count divisible by `p`
+covers all rows of `κ` and has enough beads on each runner for the rows of its quotient. -/
+theorem exists_sufficient_runnerLevels (hp : 0 < p) (κ : YoungDiagram)
     (q : Fin p → YoungDiagram) :
     ∃ r, κ.colLen 0 ≤ r ∧ p ∣ r ∧ ∀ i, (q i).colLen 0 ≤ (κ.runnerLevels r i).card := by
   let r := p * κ.colLen 0
@@ -95,11 +100,13 @@ private theorem exists_sufficient_runnerLevels (hp : 0 < p) (κ : YoungDiagram)
   rw [card_runnerLevels_add_mul hκ]
   exact (le_sup (f := fun i ↦ (q i).colLen 0) (mem_univ i)).trans (Nat.le_add_left _ _)
 
-private theorem exists_core_runnerQuotient_at (hp : 0 < p) (hκ : core p κ = κ)
+private theorem exists_core_runnerQuotient_at (hκ : core p κ = κ)
     (hrows : κ.colLen 0 ≤ r) (hr : p ∣ r) (q : Fin p → YoungDiagram)
     (hq : ∀ i, (q i).colLen 0 ≤ (κ.runnerLevels r i).card) :
     ∃ μ, μ.colLen 0 ≤ r ∧ core p μ = κ ∧ (∀ i, μ.runnerQuotient i = q i) ∧
       ∀ i, μ.runnerLevels r i = (q i).betaSet (κ.runnerLevels r i).card := by
+  rcases Nat.eq_zero_or_pos p with rfl | hp
+  · exact ⟨κ, hrows, hκ, fun i ↦ i.elim0, fun i ↦ i.elim0⟩
   let levels := fun i ↦ (q i).betaSet (κ.runnerLevels r i).card
   have hcard : ∑ i, (levels i).card = r := by
     simp only [levels, card_betaSet]
@@ -117,7 +124,7 @@ private theorem exists_core_runnerQuotient (hκ : core p κ = κ) (q : Fin p →
   rcases Nat.eq_zero_or_pos p with rfl | hp
   · exact ⟨κ, hκ, fun i ↦ i.elim0⟩
   obtain ⟨r, hrows, hr, hq⟩ := exists_sufficient_runnerLevels hp κ q
-  obtain ⟨μ, _, hc, hquot, _⟩ := exists_core_runnerQuotient_at hp hκ hrows hr q hq
+  obtain ⟨μ, _, hc, hquot, _⟩ := exists_core_runnerQuotient_at hκ hrows hr q hq
   exact ⟨μ, hc, hquot⟩
 
 /-- The bijection between Young diagrams and pairs of a `p`-core diagram and an ordered
@@ -133,8 +140,16 @@ noncomputable def coreQuotientEquiv (p : ℕ) :
         exact ⟨μ, Prod.ext (Subtype.ext hc) (funext hq)⟩⟩
 
 /-- The forward core–quotient map reads the core and the ordered runner quotients. -/
-@[simp] theorem coreQuotientEquiv_apply (p : ℕ) (μ : YoungDiagram) :
+theorem coreQuotientEquiv_apply (p : ℕ) (μ : YoungDiagram) :
     coreQuotientEquiv p μ = (⟨core p μ, core_core p μ⟩, μ.runnerQuotient) := (rfl)
+
+/-- The first component of the core–quotient map is the core. -/
+@[simp] theorem coreQuotientEquiv_apply_fst (p : ℕ) (μ : YoungDiagram) :
+    (coreQuotientEquiv p μ).1 = ⟨core p μ, core_core p μ⟩ := (rfl)
+
+/-- The second component of the core–quotient map is the ordered runner quotient. -/
+@[simp] theorem coreQuotientEquiv_apply_snd (p : ℕ) (μ : YoungDiagram) :
+    (coreQuotientEquiv p μ).2 = μ.runnerQuotient := (rfl)
 
 /-- Reconstruction from a core and quotient diagrams has the prescribed core. -/
 @[simp] theorem core_coreQuotientEquiv_symm
@@ -153,7 +168,7 @@ noncomputable def coreQuotientEquiv (p : ℕ) :
 /-- For a display of the core with a multiple of `p` beads, if every runner has enough beads
 for its quotient, replacing the core's runner levels by the beta-sets of the quotients gives
 the display of the reconstructed diagram. -/
-theorem runnerLevels_coreQuotientEquiv_symm (hp : 0 < p) (hr : p ∣ r)
+theorem runnerLevels_coreQuotientEquiv_symm (hr : p ∣ r)
     (data : {κ : YoungDiagram // core p κ = κ} × (Fin p → YoungDiagram))
     (hκ : data.1.val.colLen 0 ≤ r)
     (hq : ∀ i, (data.2 i).colLen 0 ≤ (data.1.val.runnerLevels r i).card) :
@@ -161,7 +176,7 @@ theorem runnerLevels_coreQuotientEquiv_symm (hp : 0 < p) (hr : p ∣ r)
       ∀ i, ((coreQuotientEquiv p).symm data).runnerLevels r i =
         (data.2 i).betaSet (data.1.val.runnerLevels r i).card := by
   obtain ⟨μ, hμ, hc, hquot, hlevels⟩ :=
-    exists_core_runnerQuotient_at hp data.1.property hκ hr data.2 hq
+    exists_core_runnerQuotient_at data.1.property hκ hr data.2 hq
   have h : (coreQuotientEquiv p).symm data = μ := by
     apply runnerQuotients_inj
     · rw [core_coreQuotientEquiv_symm, hc]

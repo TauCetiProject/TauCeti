@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.RimHook
-import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Group.Nat.Range
 import Mathlib.Data.Int.CardIntervalMod
 import TauCeti.Data.Finset.Card
 import TauCeti.Data.Finset.Range
+import TauCeti.Data.Nat.ModEq
 
 /-!
 # The abacus and cores of Young diagrams
@@ -99,16 +100,8 @@ theorem runnerLevels_add_mul (hμ : μ.colLen 0 ≤ r) (k : ℕ) (i : Fin p) :
     μ.runnerLevels (r + p * k) i = range k ∪ (μ.runnerLevels r i).image (· + k) := by
   ext x
   have hlt : i.val + p * x < p * k ↔ x < k := by
-    constructor
-    · intro h
-      by_contra! h'
-      have := Nat.mul_le_mul_left p h'
-      omega
-    · intro h
-      have := Nat.mul_le_mul_left p h
-      rw [Nat.mul_succ] at this
-      have := i.isLt
-      omega
+    rw [Nat.mul_comm p k, ← Nat.div_lt_iff_lt_mul i.pos, Nat.add_mul_div_left _ _ i.pos,
+      Nat.div_eq_of_lt i.isLt, zero_add]
   by_cases hx : x < k
   · have hb := hlt.mpr hx
     simp [mem_runnerLevels, betaSet_add hμ, hx, hb]
@@ -123,11 +116,11 @@ theorem runnerLevels_add_mul (hμ : μ.colLen 0 ≤ r) (k : ℕ) (i : Fin p) :
 /-- Padding an abacus by `p * k` beads adds `k` beads to each runner. -/
 theorem card_runnerLevels_add_mul (hμ : μ.colLen 0 ≤ r) (k : ℕ) (i : Fin p) :
     (μ.runnerLevels (r + p * k) i).card = (μ.runnerLevels r i).card + k := by
-  rw [runnerLevels_add_mul hμ, card_union_of_disjoint, card_range,
-    card_image_of_injective _ (fun _ _ h ↦ Nat.add_right_cancel h), Nat.add_comm]
-  exact disjoint_left.mpr fun x hx hy ↦ by
-    obtain ⟨y, _, rfl⟩ := mem_image.mp hy
-    exact (Nat.not_lt_of_ge (Nat.le_add_left k y)) (mem_range.mp hx)
+  have hmap : (μ.runnerLevels r i).map (addRightEmbedding k) =
+      (μ.runnerLevels r i).image (· + k) := map_eq_image (addRightEmbedding k) _
+  rw [runnerLevels_add_mul hμ, ← hmap,
+    card_union_of_disjoint (disjoint_range_addRightEmbedding _ _), card_range, card_map,
+    Nat.add_comm]
 
 private def runnerPosition (i : Fin p) : ℕ ↪ ℕ where
   toFun x := i.val + p * x
@@ -138,18 +131,8 @@ private theorem runnerPosition_apply (i : Fin p) (x : ℕ) :
 
 private theorem runnerPosition_eq_iff {i j : Fin p} {x y : ℕ} :
     runnerPosition i x = runnerPosition j y ↔ i = j ∧ x = y := by
-  constructor
-  · intro h
-    have compute (i : Fin p) (x : ℕ) :
-        (i.val + p * x) / p = x ∧ (i.val + p * x) % p = i.val :=
-      (Nat.div_mod_unique (Nat.zero_lt_of_lt i.isLt)).mpr ⟨rfl, i.isLt⟩
-    obtain ⟨hxi, hii⟩ := compute i x
-    obtain ⟨hyj, hjj⟩ := compute j y
-    have h' : i.val + p * x = j.val + p * y := h
-    rw [h'] at hxi hii
-    exact ⟨Fin.ext (hii.symm.trans hjj), hxi.symm.trans hyj⟩
-  · rintro ⟨rfl, rfl⟩
-    rfl
+  rw [runnerPosition_apply, runnerPosition_apply, Nat.add_comm i.val, Nat.add_comm j.val,
+    Nat.mul_add_eq_mul_add_iff_of_lt i.isLt j.isLt, Fin.ext_iff, and_comm]
 
 private def betaSetOfRunnerLevels (levels : Fin p → Finset ℕ) : Finset ℕ :=
   univ.biUnion fun i ↦ (levels i).map (runnerPosition i)
