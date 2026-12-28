@@ -605,25 +605,12 @@ theorem _root_.MeasureTheory.Measure.integrable_mul_comp_snd_of_integrable_margi
     (hsections : ∀ᵐ y ∂ν, Integrable (fun x ↦ g (x, y)) μ)
     (hmarg : Integrable (fun y ↦ (∫ x, g (x, y) ∂μ) * w y) ν) :
     Integrable (fun p ↦ g p * w p.2) (μ.prod ν) := by
-  -- Swap the factors so that the marginal integrates the second variable.
-  let K := Function.curry (hg.prod_swap.mk _)
-  have hK : Measurable (Function.uncurry K) := hg.prod_swap.stronglyMeasurable_mk.measurable
-  have he : ∀ᵐ y ∂ν, (fun x ↦ g (x, y)) =ᵐ[μ] K y :=
-    Measure.ae_ae_eq_curry_of_prod hg.prod_swap.ae_eq_mk
-  have hi : Integrable (Function.uncurry fun y x ↦ K y x • w y) (ν.prod μ) := by
-    refine integrable_uncurry_smul_of_integrable_integral_smul hK ?_ ?_ (hmarg.congr ?_)
-    · filter_upwards [he, hsections] with y hy hi _ using hi.congr hy
-    · filter_upwards [he, Measure.ae_ae_snd_of_ae_prod μ ν hnonneg] with y hy hp _
-      have hk : 0 ≤ᵐ[μ] K y := Filter.EventuallyLE.trans_eq hp hy
-      rw [abs_of_nonneg (integral_nonneg_of_ae hk)]
-      exact integral_congr_ae (hk.mono fun _ hx ↦ (abs_of_nonneg hx).symm)
-    · filter_upwards [he] with y hy
-      rw [smul_eq_mul, integral_congr_ae hy]
   apply integrable_swap_iff.mp
-  refine hi.congr ?_
-  filter_upwards [hg.prod_swap.ae_eq_mk] with p hp
-  simp only [smul_eq_mul, Function.comp_apply, Prod.snd_swap]
-  exact congrArg (· * w p.1) hp.symm
+  refine hg.prod_swap.integrable_uncurry_smul_of_integrable_integral_smul
+    (K := fun y x ↦ g (x, y)) (f := w) (hsections.mono fun _ h _ ↦ h) ?_ hmarg
+  filter_upwards [Measure.ae_ae_snd_of_ae_prod μ ν hnonneg] with y hy _
+  rw [abs_of_nonneg (integral_nonneg_of_ae hy)]
+  exact integral_congr_ae (hy.mono fun _ hx ↦ (abs_of_nonneg hx).symm)
 
 /-- If two integrals over the second factor differ by at most `C` almost everywhere under the
 finite first-factor measure, then the product integrals differ by at most `C` times its mass. -/

@@ -195,8 +195,8 @@ theorem integrable_rpow_mul_exp_neg_mul_smul_prod (hα : -1 < α)
     (hint : IntegrableOn (fun x ↦ x ^ (-(α + 1)) • g x) (Ioi 0)) :
     Integrable (Function.uncurry fun x s : ℝ ↦ (s ^ α * exp (-(x * s))) • g x)
       ((volume.restrict (Ioi 0)).prod (volume.restrict (Ioi 0))) := by
-  refine integrable_uncurry_smul_of_integrable_integral_smul
-    (K := fun x s : ℝ ↦ s ^ α * exp (-(x * s))) (by fun_prop) ?_ ?_ ?_
+  have hK : Measurable (Function.uncurry fun x s : ℝ ↦ s ^ α * exp (-(x * s))) := by fun_prop
+  refine hK.aestronglyMeasurable.integrable_uncurry_smul_of_integrable_integral_smul ?_ ?_ ?_
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : 0 < x) _
     simpa only [IntegrableOn, add_sub_cancel_right] using
       integrableOn_rpow_mul_exp_neg_mul_Ioi (a := α + 1) (by linarith) hx
@@ -262,7 +262,7 @@ theorem integral_smul_eq_setIntegral_Ioi_integral_smul {X : Type*} [MeasurableSp
   · simp [integral_of_not_completeSpace hE]
   have hint : Integrable (Function.uncurry fun x t ↦ K x t • f x)
       (μ.prod (volume.restrict (Ioi (0 : ℝ)))) := by
-    refine integrable_uncurry_smul_of_integrable_integral_smul hK
+    refine hK.aestronglyMeasurable.integrable_uncurry_smul_of_integrable_integral_smul
       (hKint.mono fun _ hx _ ↦ hx) (.of_forall fun x _ ↦ ?_) (hkf.congr ?_)
     · rw [abs_of_nonneg (setIntegral_nonneg measurableSet_Ioi (hK₀ x))]
       exact setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ (abs_of_nonneg (hK₀ x t ht)).symm

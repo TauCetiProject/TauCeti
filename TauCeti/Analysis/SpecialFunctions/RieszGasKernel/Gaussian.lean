@@ -178,7 +178,7 @@ theorem integrable_density_smul (hs : -2 < s) (hμ : 0 ≤ s → ∀ᵐ x ∂μ,
     unfold density offset
     split_ifs <;> fun_prop
   have hx := eventually_imp_distrib_left.mpr hμ
-  refine integrable_uncurry_smul_of_integrable_integral_smul hd ?_ ?_ ?_
+  refine hd.aestronglyMeasurable.integrable_uncurry_smul_of_integrable_integral_smul ?_ ?_ ?_
   · filter_upwards [hx] with x h hz
     exact integrableOn_density hs (fun h' ↦ norm_ne_zero_iff.mpr (h h' hz))
   · filter_upwards [hx] with x h hz
