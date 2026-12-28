@@ -32,9 +32,8 @@ of the regular representation are then finite in number.
   determined by its weight submodules in the regular comodule.
 * `TauCeti.DiagonalizableGroup.weightSpace_self_one_eq_top_iff`: a homomorphism for which every
   vector of the regular representation has weight `1` is trivial.
-* `TauCeti.DiagonalizableGroup.eq_unitBialgHom_comp_counitBialgHom_of_finite`: for cancellative
-  torsion-free `X` and a reduced base ring, every homomorphism from `D(X)` to a finite group scheme
-  is trivial.
+* `BialgHom.eq_unitBialgHom_comp_counitBialgHom_of_finite`: for cancellative torsion-free `X` and
+  a reduced base ring, every homomorphism from `D(X)` to a finite group scheme is trivial.
 -/
 
 public section
@@ -99,8 +98,8 @@ theorem weightSpace_self_one_eq_top_iff [Monoid X] {π : C →ₐc[R] MonoidAlge
 
 /-- **Homomorphisms to finite group schemes.** If `X` is cancellative and has no torsion, and `C` is
 a finite module over the reduced ring `R`, then every homomorphism `D(X) → Spec C` is trivial. -/
-theorem eq_unitBialgHom_comp_counitBialgHom_of_finite [IsReduced R] [Module.Finite R C]
-    [LeftCancelMonoid X] [IsMulTorsionFree X] (π : C →ₐc[R] MonoidAlgebra R X) :
+theorem _root_.BialgHom.eq_unitBialgHom_comp_counitBialgHom_of_finite [IsReduced R]
+    [Module.Finite R C] [LeftCancelMonoid X] [IsMulTorsionFree X] (π : C →ₐc[R] MonoidAlgebra R X) :
     π = (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp (Bialgebra.counitBialgHom R C) := by
   classical
   refine BialgHom.ext fun c ↦ ?_

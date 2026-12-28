@@ -242,8 +242,7 @@ theorem isBasic_iff_mem_newtonKernel
       ((CommHopfAlgCat.mem_centerPointsSubgroup_iff _ _ _).2 hc)
   rwa [← Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom
       (CommHopfAlgCat.centerDefiningIdeal (.of E H)).toIdeal ν hker,
-    DiagonalizableGroup.eq_unitBialgHom_comp_counitBialgHom_of_finite
-      (Bialgebra.Quotient.liftBialgHom _ ν hker),
+    (Bialgebra.Quotient.liftBialgHom _ ν hker).eq_unitBialgHom_comp_counitBialgHom_of_finite,
     BialgHom.unitBialgHom_comp_counitBialgHom_comp,
     ← mem_newtonKernel_iff_isNewtonRepresentative] at hν
 
