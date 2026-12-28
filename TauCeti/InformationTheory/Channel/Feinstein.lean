@@ -15,22 +15,29 @@ import TauCeti.Algebra.Order.BigOperators.Sum.Union
 For a channel `V` from a finite alphabet `X` to a finite alphabet `Y`, an input law `p`, a number
 `M ≥ 1` of messages and `γ > 0`, there is a code with `M` messages each of whose error
 probabilities is at most `P[i(X; Y) < log γ] + M / γ`, where `i` is the information density and
-the probability is taken under the joint law of input and output.
+`P[i(X; Y) < log γ]` is the sum of the masses `p x * V x y` over the pairs with
+`i(x; y) < log γ`. The bound also holds with the outer probability of this set of pairs under
+the joint law, for all measurable structures on `X` and `Y`. If singletons are measurable, the
+outer probability is the probability of the set and is equal to the sum.
 
 ## Main statements
 
 * `TauCeti.exists_errorProb_le_sum`: the bound with `P[i(X; Y) < log γ]` written as the sum of
   the masses `p x * V x y` over the pairs with `i(x; y) < log γ`.
-* `TauCeti.exists_errorProb_le`: Feinstein's lemma, with the probability under
+* `TauCeti.exists_errorProb_le`: Feinstein's lemma, with the outer probability under
   `TauCeti.jointMeasure p V`.
 
 ## Implementation notes
 
-The codewords are chosen greedily. Let `E x` be the set of outputs `y` with `V x y > 0` and
-`i(x; y) ≥ log γ`; its output mass is at most `1 / γ`. Write `P` for the mass of the pairs with
-`i(x; y) < log γ`. A maximal family of codewords `x` with disjoint decoding sets inside `E x`,
-each of mass at least `1 - (P + M / γ)` under `V x`, has at least `M` members, by an average of
-the stopping condition over `p`.
+If `P + M / γ ≥ 1`, where `P` is the sum of the masses `p x * V x y` over the pairs with
+`i(x; y) < log γ`, a constant code satisfies the bound, since each error probability is at most
+`1`.
+
+If `P + M / γ < 1`, the codewords are chosen greedily. Let `E x` be the set of outputs `y` with
+`V x y > 0` and `i(x; y) ≥ log γ`; its output mass is at most `1 / γ`. A maximal family of
+codewords `x` with disjoint decoding sets inside `E x`, each of mass at least
+`1 - (P + M / γ) > 0` under `V x`, has at least `M` members, by an average of the stopping
+condition over `p`.
 
 ## References
 
@@ -235,7 +242,9 @@ theorem exists_errorProb_le_sum {p : X → ℝ} (hp : ∀ x, 0 ≤ p x) (hp1 : �
 
 /-- **Feinstein's lemma.** For an input law `p`, a channel `V`, `M ≥ 1` and `γ > 0` there is a
 code with `M` messages each of whose error probabilities is at most
-`P[i(X; Y) < log γ] + M / γ`, the probability taken under the joint law `jointMeasure p V`. -/
+`P[i(X; Y) < log γ] + M / γ`, where `P` is the outer probability under the joint law
+`jointMeasure p V`. If singletons are measurable in `X` and `Y`, this is the probability of the
+event and is equal to the sum in `exists_errorProb_le_sum`. -/
 theorem exists_errorProb_le [MeasurableSpace X] [MeasurableSpace Y] {p : X → ℝ}
     (hp : ∀ x, 0 ≤ p x) (hp1 : ∑ x, p x = 1) {V : X → Y → ℝ} (hV : IsChannel V) {M : ℕ}
     (hM : 0 < M) {γ : ℝ} (hγ : 0 < γ) :

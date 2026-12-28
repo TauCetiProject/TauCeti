@@ -22,11 +22,14 @@ file defines the joint law of input and output, the output law and the informati
 
 ## Main definitions
 
-* `TauCeti.jointMeasure p W`: the measure on `A × B` with mass `p a * W a b` at `(a, b)`.
+* `TauCeti.jointMeasure p W`: the measure on `A × B` that is the sum of the Dirac measures at
+  the points `(a, b)` with the weights `p a * W a b` (weight `0` if the product is
+  negative). If singletons are measurable, these weights are the masses of the singletons.
 * `TauCeti.outputLaw p W b = ∑ a, p a * W a b`, the law `q` of the output.
-* `TauCeti.informationDensity p W a b = log (W a b / q b)`. For nonnegative `p` and `W`, where
-  `p a * W a b > 0` also `q b > 0`; elsewhere Mathlib's conventions `x / 0 = 0` and
-  `log 0 = 0` give a junk value.
+* `TauCeti.informationDensity p W a b = log (W a b / q b)`. If `W a b = 0` or `q b = 0`,
+  Mathlib's conventions `x / 0 = 0` and `log 0 = 0` give the value `0`. For nonnegative `p` and
+  `W`, neither case occurs where `p a * W a b > 0`. If `p a = 0`, the pair `(a, b)` has weight
+  `0` in the joint law, so the value there does not affect the joint law.
 
 ## Main statements
 
