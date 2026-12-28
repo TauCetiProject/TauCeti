@@ -9,6 +9,8 @@ public import TauCeti.Probability.BrownianMotion.Bridge.Radial
 public import TauCeti.Probability.BrownianMotion.Excursion
 import Mathlib.Probability.Kernel.Composition.WithDensity
 import TauCeti.MeasureTheory.Constructions.BorelSpace.ContinuousMap
+import TauCeti.MeasureTheory.Constructions.Pi.Append
+import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.Kernel.Composition.WithDensity
@@ -105,75 +107,56 @@ private instance (t : Fin (p + 1) → I) (u : I) : IsMarkovKernel (lastKernel t 
   unfold lastKernel
   infer_instance
 
-/-- The excursion densities at the times `t` factor into the density at all times but the last and
-the transition density of the three-dimensional Bessel bridge to the last time. -/
-private theorem excursionDensity_eq_init_mul {t x : Fin (p + 2) → ℝ}
-    (h : hittingDensity (1 - t (Fin.last p).castSucc) (x (Fin.last p).castSucc) ≠ 0) :
-    excursionDensity t x = excursionDensity (Fin.init t) (Fin.init x) *
-      (killedHeatKernel (t (Fin.last (p + 1)) - t (Fin.last p).castSucc)
-          (x (Fin.last p).castSucc) (x (Fin.last (p + 1))) *
-        hittingDensity (1 - t (Fin.last (p + 1))) (x (Fin.last (p + 1))) /
-          hittingDensity (1 - t (Fin.last p).castSucc) (x (Fin.last p).castSucc)) := by
-  simp only [excursionDensity_def, Fin.prod_univ_castSucc, Fin.succ_last, Fin.succ_castSucc,
-    Fin.init, ← Fin.castSucc_zero]
-  field_simp
-
 /-- The measures with the excursion densities are the laws of a Markov chain: the measure at the
-times `t`, split at the last time, is the composition-product of the measure at the other times and
-of the transition kernel of the three-dimensional Bessel bridge. The last entry comes first in
-`MeasurableEquiv.piFinSuccAbove`, whence the swap. -/
-private theorem map_withDensity_excursionDensity {t : Fin (p + 2) → I} (ht : StrictMono t)
+times `t` is the image, under appending the last entry, of the composition-product of the measure at
+the other times and of the transition kernel of the three-dimensional Bessel bridge. -/
+private theorem withDensity_excursionDensity_eq_map_snoc {t : Fin (p + 2) → I} (ht : StrictMono t)
     (h1 : t (Fin.last (p + 1)) < 1) :
-    ((volume.restrict (univ.pi fun _ ↦ Ioi (0 : ℝ))).withDensity
-        fun x ↦ ENNReal.ofReal (excursionDensity (fun i ↦ (t i : ℝ)) x)).map
-          (MeasurableEquiv.piFinSuccAbove (fun _ ↦ ℝ) (Fin.last (p + 1))) =
+    (volume.restrict (univ.pi fun _ ↦ Ioi (0 : ℝ))).withDensity
+        (fun x ↦ ENNReal.ofReal (excursionDensity (fun i ↦ (t i : ℝ)) x)) =
       ((volume.restrict (univ.pi fun _ ↦ Ioi (0 : ℝ))).withDensity
         (fun x ↦ ENNReal.ofReal (excursionDensity (fun i ↦ (Fin.init t i : ℝ)) x)) ⊗ₘ
-          lastKernel (Fin.init t) (t (Fin.last (p + 1)))).map Prod.swap := by
+          lastKernel (Fin.init t) (t (Fin.last (p + 1)))).map
+            fun z ↦ (Fin.snoc z.1 z.2 : Fin (p + 2) → ℝ) := by
   set s := t (Fin.last p).castSucc
   set u := t (Fin.last (p + 1))
   have hsu : s < u := ht (Fin.castSucc_lt_last _)
   let ν : Measure ℝ := volume.restrict (Ioi 0)
   have hν (n : ℕ) : volume.restrict (univ.pi fun _ : Fin n ↦ Ioi (0 : ℝ)) = .pi fun _ ↦ ν := by
     rw [volume_pi, Measure.restrict_pi_pi]
+  have hpos (n : ℕ) : ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ ν), ∀ i, 0 < x i := by
+    rw [← hν]
+    filter_upwards [ae_restrict_mem (.univ_pi fun _ ↦ measurableSet_Ioi)] with x hx i
+    exact hx i (mem_univ i)
   let g : (Fin (p + 1) → ℝ) → ℝ → ℝ≥0∞ := fun x y ↦ ENNReal.ofReal
     (killedHeatKernel (u - s) (x (Fin.last p)) y * hittingDensity (1 - u) y /
       hittingDensity (1 - s) (x (Fin.last p)))
   have hg : Measurable (Function.uncurry g) := by fun_prop
   have hκ : ∀ᵐ x ∂(Measure.pi fun _ : Fin (p + 1) ↦ ν),
       lastKernel (Fin.init t) u x = ν.withDensity (g x) := by
-    rw [← hν]
-    filter_upwards [ae_restrict_mem (.univ_pi fun _ ↦ measurableSet_Ioi)] with x hx
-    have hx0 : 0 < x (Fin.last p) := hx _ (mem_univ _)
-    have h := map_coe_besselBridgeKernel_three_eq_withDensity hsu h1 (Real.toNNReal_pos.2 hx0).ne'
-    rw [Real.coe_toNNReal _ hx0.le] at h
+    filter_upwards [hpos _] with x hx
+    have h := map_coe_besselBridgeKernel_three_eq_withDensity hsu h1
+      (Real.toNNReal_pos.2 (hx (Fin.last p))).ne'
+    rw [Real.coe_toNNReal _ (hx _).le] at h
     rw [lastKernel_apply]
     simpa only [Fin.init_def] using h
-  -- The density of the right-hand side, on the pairs of the last entry and of the other entries.
-  let G : ℝ × (Fin (p + 1) → ℝ) → ℝ≥0∞ := fun z ↦
-    g z.2 z.1 * ENNReal.ofReal (excursionDensity (fun i ↦ (Fin.init t i : ℝ)) z.2)
-  have hG : Measurable G := (hg.comp measurable_swap).mul (by fun_prop)
-  have hswap : (((Measure.pi fun _ ↦ ν).withDensity
-      (fun x ↦ ENNReal.ofReal (excursionDensity (fun i ↦ (Fin.init t i : ℝ)) x))) ⊗ₘ
-        lastKernel (Fin.init t) u).map Prod.swap = (ν.prod (.pi fun _ ↦ ν)).withDensity G := by
-    rw [Measure.withDensity_compProd (by fun_prop),
-      Measure.compProd_eq_withDensity_prod hg.aemeasurable hκ, ← withDensity_mul _ hg (by fun_prop)]
-    exact (Measure.measurePreserving_swap.withDensity_comp hG.aemeasurable).map_eq
-  have he := measurePreserving_piFinSuccAbove (fun _ : Fin (p + 2) ↦ ν) (Fin.last (p + 1))
-  rw [hν, hν, hswap, ← (he.withDensity_comp hG.aemeasurable).map_eq]
+  have hS := measurePreserving_finSnoc fun _ : Fin (p + 2) ↦ ν
+  rw [hν, hν, Measure.withDensity_compProd (by fun_prop),
+    Measure.compProd_eq_withDensity_prod hg.aemeasurable hκ, ← withDensity_mul _ hg (by fun_prop),
+    ← (hS.withDensity_comp (by fun_prop)).map_eq]
   refine congrArg (Measure.map _) (withDensity_congr_ae ?_)
-  rw [← hν]
-  filter_upwards [ae_restrict_mem (.univ_pi fun _ ↦ measurableSet_Ioi)] with x hx
-  have hx0 (i : Fin (p + 2)) : 0 < x i := hx i (mem_univ _)
-  have hq : 0 < hittingDensity (1 - s) (x (Fin.last p).castSucc) :=
-    hittingDensity_pos (sub_pos.2 (coe_lt_one.2 (hsu.trans h1))) (hx0 _)
-  have hg0 : 0 ≤ killedHeatKernel (u - s) (x (Fin.last p).castSucc) (x (Fin.last (p + 1))) *
-      hittingDensity (1 - u) (x (Fin.last (p + 1))) /
-        hittingDensity (1 - s) (x (Fin.last p).castSucc) :=
-    div_nonneg (mul_nonneg (killedHeatKernel_pos (sub_pos.2 hsu) (hx0 _) (hx0 _)).le
-      (hittingDensity_pos (sub_pos.2 (coe_lt_one.2 h1)) (hx0 _)).le) hq.le
-  rw [excursionDensity_eq_init_mul hq.ne', mul_comm, ENNReal.ofReal_mul hg0]
-  simp [G, g, Fin.init_def]
+  filter_upwards [hS.quasiMeasurePreserving.ae (hpos _)] with ⟨x, y⟩ hxy
+  have hx : 0 < x (Fin.last p) := by simpa using hxy (Fin.last p).castSucc
+  have hy : 0 < y := by simpa using hxy (Fin.last (p + 1))
+  have hg0 : 0 ≤ killedHeatKernel (u - s) (x (Fin.last p)) y * hittingDensity (1 - u) y /
+      hittingDensity (1 - s) (x (Fin.last p)) :=
+    div_nonneg (mul_nonneg (killedHeatKernel_pos (sub_pos.2 hsu) hx hy).le
+      (hittingDensity_pos (sub_pos.2 (coe_lt_one.2 h1)) hy).le)
+        (hittingDensity_pos (sub_pos.2 (coe_lt_one.2 (hsu.trans h1))) hx).le
+  simp only [Function.comp_apply, excursionDensity_eq_init_mul, Fin.init_snoc, Fin.snoc_castSucc,
+    Fin.snoc_last]
+  rw [mul_comm, ENNReal.ofReal_mul hg0]
+  rfl
 
 variable {Ω : Type*} [MeasurableSpace Ω] {b : Fin 3 → Ω → C(I, ℝ)} {P : Measure Ω}
 
@@ -262,14 +245,12 @@ theorem _root_.ProbabilityTheory.iIndepFun.isNormalizedExcursion_norm_brownianBr
     have hinit : StrictMono (Fin.init t) := ht.comp Fin.strictMono_castSucc
     have hlt : t (Fin.last p).castSucc < t (Fin.last (p + 1)) := ht (Fin.castSucc_lt_last _)
     have h := ih (Fin.init t) hinit h0 (lt_trans hlt h1)
-    refine (MeasurableEquiv.piFinSuccAbove _ (Fin.last (p + 1))).map_measurableEquiv_injective ?_
     have hm (s : I) := aemeasurable_norm hb s
-    rw [map_withDensity_excursionDensity ht h1, ← h,
+    have hsnoc := (measurePreserving_finSnoc fun _ : Fin (p + 2) ↦ (volume : Measure ℝ)).measurable
+    rw [withDensity_excursionDensity_eq_map_snoc ht h1, ← h,
       ← map_norm_prodMk_eq_compProd hindep hb hinit.monotone hlt.le,
-      AEMeasurable.map_map_of_aemeasurable (MeasurableEquiv.measurable _).aemeasurable
-        (.of_eval fun i ↦ hm (t i)),
-      AEMeasurable.map_map_of_aemeasurable measurable_swap.aemeasurable (by fun_prop)]
-    simp [Function.comp_def, Fin.init_def]
+      AEMeasurable.map_map_of_aemeasurable hsnoc.aemeasurable (by fun_prop)]
+    exact congrArg (P.map ·) (funext fun ω ↦ (Fin.snoc_init_self _).symm)
 
 /-- **A normalized Brownian excursion exists**: the coordinate process of a probability measure on
 the space `C(I, ℝ)` of continuous paths. -/

@@ -40,9 +40,9 @@ finite measure on `[0, ∞)`, because it is the Laplace transform of the law of 
 * `TauCeti.Probability.map_coe_besselTransitionKernel_eq_withDensity`: for `k`, `t` and `r`
   positive, the density of `besselTransitionKernel k t r` in terms of the modified Bessel function
   of order `k / 2 - 1`.
-* `TauCeti.Probability.map_coe_besselTransitionKernel_three_eq_withDensity`: in dimension three the
-  density at `y > 0` is `(y / r) * (p_t(r, y) - p_t(r, -y))`, where `p_t(r, ·)` is the Gaussian
-  density of mean `r` and variance `t`.
+* `TauCeti.Probability.map_coe_besselTransitionKernel_three_eq_withDensity`: in dimension three,
+  for `t` and `r` positive, the density at `y > 0` is `(y / r) * (p_t(r, y) - p_t(r, -y))`, where
+  `p_t(r, ·)` is the Gaussian density of mean `r` and variance `t`.
 * `TauCeti.Probability.besselTransitionKernel_singleton_zero`: in positive dimension the origin has
   probability zero, except at time zero for the starting point zero.
 * `TauCeti.Probability.integral_exp_neg_mul_sq_besselTransitionKernel`: the integral of
@@ -224,7 +224,8 @@ theorem map_coe_besselTransitionKernel_three_eq_withDensity (ht : t ≠ 0) (hr :
     field_simp
   have hdiff : gaussianPDFReal r t y - gaussianPDFReal r t (-y) = (√(2 * π * t))⁻¹ *
       exp (-(r ^ 2 + y ^ 2) / (2 * t)) * (2 * sinh (r * y / t)) := by
-    rw [gaussianPDFReal, gaussianPDFReal, hexp, hexp, neg_sq, mul_neg, neg_div (t : ℝ), sinh_eq]
+    simp only [gaussianPDFReal, hexp]
+    simp only [neg_sq, mul_neg, neg_div, sinh_eq]
     ring
   have hI : (y / r) ^ ((3 : ℝ≥0) / 2 - 1 : ℝ) * besselI ((3 : ℝ≥0) / 2 - 1) (r * y / t) =
       2 * t / r * (√(2 * π * t))⁻¹ * sinh (r * y / t) := by

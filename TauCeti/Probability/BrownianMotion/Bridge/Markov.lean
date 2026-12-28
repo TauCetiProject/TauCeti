@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Bridge.Standard
-import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
+import TauCeti.Probability.Distributions.Gaussian.Affine
+import TauCeti.Probability.Independence.Pi
 import TauCeti.Topology.UnitInterval.NNReal
+import TauCeti.Topology.UnitInterval.Ratio
 
 /-!
 # The Markov property of the Brownian bridge
@@ -27,6 +29,9 @@ For `s = 1` the quotients are zero in Lean, and the statements hold: `u = 1`, an
 
 * `TauCeti.IsBrownianBridge.indepFun_sub_mul_past`: the residual is independent of the past.
 * `TauCeti.IsBrownianBridge.hasLaw_sub_mul`: the law of the residual.
+* `ProbabilityTheory.iIndepFun.indepFun_toLp_brownianBridge_sub_past`,
+  `ProbabilityTheory.iIndepFun.hasLaw_toLp_brownianBridge_sub`: the same two statements for a vector
+  of independent Brownian bridges, the second one for finitely many.
 
 ## References
 
@@ -42,14 +47,6 @@ open scoped NNReal
 namespace TauCeti.IsBrownianBridge
 
 variable {Ω : Type*} [MeasurableSpace Ω] {b : Ω → C(I, ℝ)} {P : Measure Ω} {s u : I}
-
-/-- The factor `(1 - u) / (1 - s)` is the ratio of the remaining times also for `s = 1`, since then
-`u = 1`. -/
-private theorem one_sub_div_mul_one_sub (hsu : s ≤ u) :
-    (1 - u) / (1 - s) * (1 - s) = (1 - u : ℝ) :=
-  div_mul_cancel_of_imp fun hs ↦ by
-    have : (s : ℝ) ≤ u := hsu
-    linarith [unitInterval.le_one u]
 
 /-- **The Markov property of the Brownian bridge**: for `s ≤ u`, the residual
 `b u - (1 - u) / (1 - s) * b s` is independent of the path of the bridge `b` up to time `s`. -/
@@ -68,9 +65,9 @@ theorem indepFun_sub_mul_past (hb : IsBrownianBridge b P) (hsu : s ≤ u) :
       (measurable_pi_apply ()) measurable_id
   · exact (hb.1.aemeasurable u).sub ((hb.1.aemeasurable s).const_mul c)
   · have hrs : (r : ℝ) ≤ s := r.property
-    rw [covariance_fun_sub_left (hL u) ((hL s).const_mul c) (hL r), covariance_const_mul_left,
-      hb.2.2, hb.2.2, min_eq_right hrs, min_eq_right (hrs.trans hsu)]
-    linear_combination (-r : ℝ) * one_sub_div_mul_one_sub hsu
+    rw [covariance_fun_sub_left (hL u) ((hL s).const_mul c) (hL r)]
+    simp only [covariance_const_mul_left, hb.2.2, min_eq_right hrs, min_eq_right (hrs.trans hsu)]
+    linear_combination (-r : ℝ) * unitInterval.one_sub_div_mul_one_sub hsu
 
 /-- For `s ≤ u`, the residual `b u - (1 - u) / (1 - s) * b s` of a Brownian bridge `b` has the
 centred Gaussian law of variance `(u - s) (1 - u) / (1 - s)`. For `s = 1` this variance is `0`. -/
@@ -86,16 +83,54 @@ theorem hasLaw_sub_mul (hb : IsBrownianBridge b P) (hsu : s ≤ u) :
   have hL (r : I) : MemLp (fun ω ↦ b ω r) 2 P := (hb.1.hasGaussianLaw_eval r).memLp_two
   have hs := (hL s).const_mul c
   have hmean : ∫ ω, b ω u - c * b ω s ∂P = 0 := by
-    rw [integral_sub ((hL u).integrable one_le_two) (hs.integrable one_le_two), integral_const_mul,
-      hb.2.1, hb.2.1, mul_zero, sub_zero]
+    rw [integral_sub ((hL u).integrable one_le_two) (hs.integrable one_le_two)]
+    simp only [integral_const_mul, hb.2.1, mul_zero, sub_zero]
   have hvar : Var[fun ω ↦ b ω u - c * b ω s; P] =
       ((toNNReal u - toNNReal s) * toNNReal (σ u) / toNNReal (σ s) : ℝ≥0) := by
     have hsu' : (s : ℝ) ≤ u := hsu
-    rw [variance_fun_sub (hL u) hs, variance_const_mul, covariance_const_mul_right,
-      hb.variance_eval, hb.variance_eval, hb.2.2, min_eq_right hsu', NNReal.coe_div,
-      NNReal.coe_mul, NNReal.coe_sub (toNNReal_le_toNNReal.2 hsu)]
-    simp only [coe_toNNReal, coe_symm_eq, mul_div_assoc]
-    linear_combination (c * s - u) * one_sub_div_mul_one_sub hsu
+    rw [variance_fun_sub (hL u) hs]
+    simp only [variance_const_mul, covariance_const_mul_right, hb.variance_eval, hb.2.2,
+      min_eq_right hsu', NNReal.coe_div, NNReal.coe_mul,
+      NNReal.coe_sub (toNNReal_le_toNNReal.2 hsu), coe_toNNReal, coe_symm_eq, mul_div_assoc]
+    linear_combination (c * s - u) * unitInterval.one_sub_div_mul_one_sub hsu
   exact ⟨hG.aemeasurable, by rw [hG.map_eq_gaussianReal, hmean, hvar, Real.toNNReal_coe]⟩
 
 end TauCeti.IsBrownianBridge
+
+namespace TauCeti
+
+variable {Ω ι : Type*} [MeasurableSpace Ω] {b : ι → Ω → C(I, ℝ)} {P : Measure Ω} {s u : I}
+
+/-- **The Markov property of a vector of independent Brownian bridges**: for `s ≤ u`, the residual
+`b u - (1 - u) / (1 - s) • b s` is independent of the path up to time `s`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.indepFun_toLp_brownianBridge_sub_past
+    (hindep : iIndepFun b P) (hb : ∀ i, IsBrownianBridge (b i) P) (hsu : s ≤ u) :
+    IndepFun (fun ω ↦ (WithLp.toLp 2 fun i ↦ b i ω u - (1 - u) / (1 - s) * b i ω s :
+        EuclideanSpace ℝ ι))
+      (fun ω (r : Iic s) ↦ (WithLp.toLp 2 fun i ↦ b i ω r : EuclideanSpace ℝ ι)) P := by
+  have hpath (t : I) : Measurable fun x : C(I, ℝ) ↦ x t := ContinuousMap.measurable_eval t
+  have h := iIndepFun.indepFun_pi_of_indepFun
+    (X := fun i ω ↦ b i ω u - (1 - u) / (1 - s) * b i ω s) (Y := fun i ω (r : Iic s) ↦ b i ω r)
+    (fun i ↦ ((hb i).hasLaw_sub_mul hsu).aemeasurable)
+    (fun i ↦ (Measurable.of_eval fun r : Iic s ↦ hpath r).comp_aemeasurable (hb i).aemeasurable)
+    (hindep.comp (fun _ x ↦ (x u - (1 - u) / (1 - s) * x s, fun r : Iic s ↦ x r)) fun _ ↦
+      ((hpath u).sub ((hpath s).const_mul _)).prodMk (.of_eval fun r ↦ hpath r))
+    fun i ↦ (hb i).indepFun_sub_mul_past hsu
+  exact h.comp (φ := WithLp.toLp 2) (ψ := fun (y : ι → Iic s → ℝ) r ↦
+    (WithLp.toLp 2 fun i ↦ y i r : EuclideanSpace ℝ ι)) (by fun_prop) (by fun_prop)
+
+/-- For independent Brownian bridges and `s ≤ u`, the vector `b u - (1 - u) / (1 - s) • b s`
+has the law of `√v` times a standard Gaussian vector, where `v = (u - s) (1 - u) / (1 - s)`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.hasLaw_toLp_brownianBridge_sub [Fintype ι]
+    (hindep : iIndepFun b P) (hb : ∀ i, IsBrownianBridge (b i) P) (hsu : s ≤ u) :
+    HasLaw (fun ω ↦ (WithLp.toLp 2 fun i ↦ b i ω u - (1 - u) / (1 - s) * b i ω s :
+        EuclideanSpace ℝ ι))
+      ((stdGaussian (EuclideanSpace ℝ ι)).map fun z ↦
+        √(((toNNReal u - toNNReal s) * toNNReal (σ u) / toNNReal (σ s) : ℝ≥0) : ℝ) • z) P := by
+  have hpath (t : I) : Measurable fun x : C(I, ℝ) ↦ x t := ContinuousMap.measurable_eval t
+  have h := (hindep.comp (fun _ x ↦ x u - (1 - u) / (1 - s) * x s) fun _ ↦
+    (hpath u).sub ((hpath s).const_mul _)).hasLaw_pi fun i ↦ (hb i).hasLaw_sub_mul hsu
+  rw [← Probability.map_toLp_pi_gaussianReal_zero]
+  exact (hasLaw_map (by fun_prop)).fun_comp h
+
+end TauCeti

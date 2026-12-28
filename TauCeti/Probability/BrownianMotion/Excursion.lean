@@ -60,6 +60,7 @@ obtains it from the Brownian bridge.
 * `TauCeti.excursionDensity_pos`: the marginal density is positive on `(0, ∞)^(p+1)`, at times
   `0 < t₀ < ⋯ < t_p < 1`; at all other times it vanishes
   (`TauCeti.strictMono_and_pos_and_lt_one_of_excursionDensity_ne_zero`).
+* `TauCeti.excursionDensity_eq_init_mul`: the recurrence which adds one time to a marginal density.
 * `TauCeti.excursionDensity_fin_one`: the one-time marginal density; at time `1 / 2` it is
   `(8 √2 / √π) x² exp (-2x²)` (`TauCeti.excursionDensity_half`).
 * `Real.excursionDensity_fin_one_eq_chiPDFReal`: on `[0, ∞)` the one-time marginal density at
@@ -291,15 +292,13 @@ theorem killedHeatKernel_mul_hittingDensity (s t x y : ℝ) :
     · simp [ht, hst]
     have hv : s * t / (s + t) ≤ 0 :=
       div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos (by linarith) ht) hst.le
-    simp [ht, killedHeatKernel_def, Real.toNNReal_of_nonpos hv]
+    simp [ht, hv]
   rcases le_or_gt s 0 with hs | hs
-  · have hs0 : killedHeatKernel s x y = 0 := by
-      simp [killedHeatKernel_def, Real.toNNReal_of_nonpos hs]
-    rcases le_or_gt (s + t) 0 with hst | hst
-    · simp [hs0, hst]
+  · rcases le_or_gt (s + t) 0 with hst | hst
+    · simp [hs, hst]
     have hv : s * t / (s + t) ≤ 0 :=
       div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonpos_of_nonneg hs ht.le) hst.le
-    simp [hs0, killedHeatKernel_def, Real.toNNReal_of_nonpos hv]
+    simp [hs, hv]
   rcases eq_or_ne x 0 with rfl | hx
   · simp [killedHeatKernel_def, hittingDensity_def, gaussianPDFReal_zero_neg]
   -- The mean and the variance of a Gaussian product density, in terms of real times.
@@ -336,6 +335,26 @@ private theorem hittingDensity_mul_hittingDensity {s u : ℝ} (hs : 0 < s) (hu :
     ring
   rw [hittingDensity, hittingDensity, ← this, exp_add]
   field_simp
+
+/-- **The recurrence for the marginal densities.** The density at the times `t₀, …, t_{p+1}` is the
+density at `t₀, …, t_p` times `p*_{t_{p+1} - t_p}(x_p, x_{p+1}) q_{1 - t_{p+1}}(x_{p+1})`, divided
+by the exit density `q_{1 - t_p}(x_p)`. If this divisor is `0`, both sides are `0`. -/
+theorem excursionDensity_eq_init_mul {p : ℕ} (t x : Fin (p + 2) → ℝ) :
+    excursionDensity t x = excursionDensity (Fin.init t) (Fin.init x) *
+      (killedHeatKernel (t (Fin.last (p + 1)) - t (Fin.last p).castSucc)
+          (x (Fin.last p).castSucc) (x (Fin.last (p + 1))) *
+        hittingDensity (1 - t (Fin.last (p + 1))) (x (Fin.last (p + 1))) /
+          hittingDensity (1 - t (Fin.last p).castSucc) (x (Fin.last p).castSucc)) := by
+  -- By the product formula, the last transition vanishes with the divisor.
+  have h0 (h : hittingDensity (1 - t (Fin.last p).castSucc) (x (Fin.last p).castSucc) = 0) :
+      killedHeatKernel (t (Fin.last (p + 1)) - t (Fin.last p).castSucc)
+          (x (Fin.last p).castSucc) (x (Fin.last (p + 1))) *
+        hittingDensity (1 - t (Fin.last (p + 1))) (x (Fin.last (p + 1))) = 0 := by
+    rw [killedHeatKernel_mul_hittingDensity, sub_add_sub_cancel', h, zero_mul]
+  simp only [excursionDensity_def, Fin.prod_univ_castSucc, Fin.succ_last, Fin.succ_castSucc,
+    Fin.init, ← Fin.castSucc_zero]
+  rw [mul_assoc _ (hittingDensity (1 - _) _), mul_div_cancel_of_imp' h0]
+  ring
 
 /-- The density of the one-time marginal of the normalized excursion at time `s`:
 `2 x² (2π s³ (1 - s)³)^(-1/2) exp (-x² / (2 s (1 - s)))`. Both sides vanish unless
