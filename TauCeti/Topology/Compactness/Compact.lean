@@ -574,6 +574,21 @@ theorem _root_.IsCompact.inter_of_subset_iUnion {ι : Type*} {K : Set X} {U : ι
     · exact hj
     · exact absurd (mem_iUnion₂.2 ⟨j, hji, hj⟩) hzV
 
+/-- A compact set meets only finitely many members of an open cover whose traces on
+the compact set are pairwise disjoint. -/
+theorem _root_.IsCompact.finite_setOf_inter_nonempty_of_subset_iUnion
+    {ι : Type*} {K : Set X} {U : ι → Set X} (hK : IsCompact K) (hU : ∀ i, IsOpen (U i))
+    (hd : Pairwise fun i j ↦ Disjoint (K ∩ U i) (K ∩ U j)) (hKU : K ⊆ ⋃ i, U i) :
+    {i | (K ∩ U i).Nonempty}.Finite := by
+  obtain ⟨t, ht⟩ := hK.elim_finite_subcover U hU hKU
+  refine t.finite_toSet.subset ?_
+  rintro i ⟨z, hz, hi⟩
+  obtain ⟨j, hj, hzj⟩ := mem_iUnion₂.mp (ht hz)
+  have hij : i = j := by
+    by_contra hne
+    exact Set.disjoint_left.1 (hd hne) ⟨hz, hi⟩ ⟨hz, hzj⟩
+  rwa [hij]
+
 /-- If open embeddings `e i` have ranges that cover a compact set `K` and meet it in pairwise
 disjoint sets, then each preimage `e i ⁻¹' K` is compact: it is the preimage of the compact set
 `K ∩ range (e i)` (`IsCompact.inter_of_subset_iUnion`). -/

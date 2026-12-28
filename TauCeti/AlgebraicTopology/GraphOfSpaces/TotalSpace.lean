@@ -80,11 +80,26 @@ def vertexIncl (a : Γ.V) : C(X.vertexSpace a, X.TotalSpace) :=
     (TotalSpace.isQuotientMap_quotientMap X).continuous.comp
       (continuous_inl.comp continuous_sigmaMk)⟩
 
+/-- Transporting a vertex point along an equality of vertices does not change its image in the
+total space. -/
+theorem vertexIncl_cast_congrArg {a b : Γ.V} (h : a = b) (p : X.vertexSpace a) :
+    X.vertexIncl b (cast (congrArg X.vertexSpace h) p) = X.vertexIncl a p := by
+  subst h
+  rfl
+
 /-- The canonical map of a dart cylinder into the total space. -/
 def cylinder (e : Γ.E) : C(X.edgeSpace (Γ.toGeomEdge e) × I, X.TotalSpace) :=
   ⟨fun p => TotalSpace.quotientMap X (.inr ⟨e, p⟩),
     (TotalSpace.isQuotientMap_quotientMap X).continuous.comp
       (continuous_inr.comp continuous_sigmaMk)⟩
+
+/-- Transporting a cylinder point along an equality of darts does not change its image in the
+total space. -/
+theorem cylinder_cast {e f : Γ.E} (h : e = f) (p : X.edgeSpace (Γ.toGeomEdge e)) (t : I) :
+    X.cylinder f (cast (congrArg (fun d => X.edgeSpace (Γ.toGeomEdge d)) h) p, t) =
+      X.cylinder e (p, t) := by
+  subst h
+  rfl
 
 namespace TotalSpace
 

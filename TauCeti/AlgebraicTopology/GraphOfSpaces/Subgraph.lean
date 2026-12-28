@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.GraphOfSpaces.PointSet
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # The total space over a subgraph and compact subsets
@@ -56,21 +57,6 @@ variable {Γ : SerreGraph.{u, v}} {Δ : SerreGraph.{u', v'}}
   (X : GraphOfSpaces.{u, v, w, x} Γ) (φ : Δ.Hom Γ)
 
 /-! ### The map of total spaces -/
-
-/-- Transporting a vertex point along an equality of vertices does not change its image in the
-total space. -/
-private theorem vertexIncl_cast_congrArg {a b : Γ.V} (h : a = b) (p : X.vertexSpace a) :
-    X.vertexIncl b (cast (congrArg X.vertexSpace h) p) = X.vertexIncl a p := by
-  subst h
-  rfl
-
-/-- Transporting a cylinder point along an equality of darts does not change its image in the
-total space. -/
-private theorem cylinder_cast {e f : Γ.E} (h : e = f) (p : X.edgeSpace (Γ.toGeomEdge e)) (t : I) :
-    X.cylinder f (cast (congrArg (fun d => X.edgeSpace (Γ.toGeomEdge d)) h) p, t) =
-      X.cylinder e (p, t) := by
-  subst h
-  rfl
 
 /-- The map from the total space of the pullback along a morphism of graphs to the original total
 space. It sends the space at a vertex and the cylinder of a dart identically to those of the image
@@ -145,15 +131,11 @@ private theorem openCylinder_eq_of_comapMap_eq (hE : Function.Injective φ.mapE)
       exact (X.disjoint_range_openCylinder hne).ne_of_mem ⟨_, rfl⟩ ⟨_, rfl⟩ h
     rw [SerreGraph.toGeomEdge_eq_toGeomEdge_iff, ← φ.map_rev] at hΓ
     exact Δ.toGeomEdge_eq_toGeomEdge_iff.mpr (hΓ.imp (fun h => hE h) (fun h => hE h))
-  rcases Δ.toGeomEdge_eq_toGeomEdge_iff.mp hef with rfl | rfl
-  · rw [hdart f q r h]
-  · -- rewrite the point of the reversed dart as a point of the open cylinder of `e`
-    obtain ⟨r', hr'⟩ : (X.comap φ).openCylinder (Δ.rev e) r ∈
-        range ((X.comap φ).openCylinder e) := by
-      rw [← range_openCylinder_rev]
-      exact mem_range_self r
-    rw [← hr'] at h ⊢
-    rw [hdart e q r' h]
+  obtain ⟨r', hr'⟩ : (X.comap φ).openCylinder f r ∈ range ((X.comap φ).openCylinder e) := by
+    rw [(X.comap φ).range_openCylinder_eq_of_toGeomEdge_eq hef]
+    exact mem_range_self _
+  rw [← hr'] at h ⊢
+  rw [hdart e q r' h]
 
 /-- The map from the total space of the pullback along a morphism injective on vertices and darts
 is injective. -/
@@ -184,18 +166,33 @@ theorem comapMap_injective (hV : Function.Injective φ.mapV) (hE : Function.Inje
     exact absurd h.symm (hdisj a p e q)
   · exact X.openCylinder_eq_of_comapMap_eq hE h
 
-/-- The trace on a vertex space of the image of a closed set of the total space over a subgraph is
-closed. -/
+/-- For a morphism injective on vertices, the image of a closed set has closed trace on
+each vertex space. No injectivity on darts is needed. -/
 private theorem isClosed_preimage_vertexIncl_image_comapMap (hV : Function.Injective φ.mapV)
-    (hE : Function.Injective φ.mapE) {C : Set (X.comap φ).TotalSpace} (hC : IsClosed C) (b : Γ.V) :
+    {C : Set (X.comap φ).TotalSpace} (hC : IsClosed C) (b : Γ.V) :
     IsClosed (X.vertexIncl b ⁻¹' (X.comapMap φ '' C)) := by
   by_cases hb : ∃ a, φ.mapV a = b
   · obtain ⟨a, rfl⟩ := hb
     have h : X.vertexIncl (φ.mapV a) ⁻¹' (X.comapMap φ '' C) =
-        (X.comap φ).vertexIncl a ⁻¹' (X.comapMap φ ⁻¹' (X.comapMap φ '' C)) := by
+        (X.comap φ).vertexIncl a ⁻¹' C := by
       ext p
-      simp only [mem_preimage, comapMap_vertexIncl]
-    rw [h, (X.comapMap_injective hV hE).preimage_image]
+      constructor
+      · rintro ⟨z, hz, heq⟩
+        rcases (X.comap φ).mem_iUnion_range_vertexIncl_or_exists_mem_range_openCylinder z with
+          hv | ⟨e, q, rfl⟩
+        · obtain ⟨a', q, rfl⟩ := mem_iUnion.mp hv
+          rw [comapMap_vertexIncl] at heq
+          have ha : a' = a := hV (by
+            by_contra hne
+            exact (X.disjoint_range_vertexIncl hne).ne_of_mem ⟨q, rfl⟩ ⟨p, rfl⟩ heq)
+          subst a'
+          obtain rfl := X.vertexIncl_injective _ heq
+          exact hz
+        · rw [comapMap_openCylinder] at heq
+          exact ((X.disjoint_range_vertexIncl_range_openCylinder (φ.mapV a) (φ.mapE e)).ne_of_mem
+            ⟨p, rfl⟩ ⟨_, rfl⟩ heq.symm).elim
+      · exact fun hp => ⟨(X.comap φ).vertexIncl a p, hp, X.comapMap_vertexIncl φ a p⟩
+    rw [h]
     exact hC.preimage ((X.comap φ).vertexIncl a).continuous
   · convert isClosed_empty
     refine eq_empty_iff_forall_notMem.mpr ?_
@@ -213,7 +210,7 @@ private theorem isClosed_preimage_vertexIncl_image_comapMap (hV : Function.Injec
 theorem isClosedMap_comapMap (hV : Function.Injective φ.mapV) (hE : Function.Injective φ.mapE) :
     IsClosedMap (X.comapMap φ) := by
   intro C hC
-  have hCV := X.isClosed_preimage_vertexIncl_image_comapMap hV hE hC
+  have hCV := X.isClosed_preimage_vertexIncl_image_comapMap hV hC
   refine TotalSpace.isClosed_iff.mpr ⟨hCV, fun d => ?_⟩
   by_cases hd : ∃ e, φ.mapE e = d
   · obtain ⟨e, rfl⟩ := hd
@@ -256,35 +253,22 @@ theorem isClosedEmbedding_comapMap (hV : Function.Injective φ.mapV)
 
 /-! ### Compact subsets -/
 
-/-- If a closed set is covered by disjoint open sets, then its trace on a compact set meets only
-finitely many of them. -/
-private theorem finite_setOf_inter_nonempty {ι Y : Type*} [TopologicalSpace Y] {K Z : Set Y}
-    (hK : IsCompact K) (hZ : IsClosed Z) {U : ι → Set Y} (hU : ∀ i, IsOpen (U i))
-    (hd : Pairwise (Function.onFun Disjoint U)) (hZU : Z ⊆ ⋃ i, U i) :
-    {i | (K ∩ Z ∩ U i).Nonempty}.Finite := by
-  obtain ⟨t, ht⟩ := (hK.inter_right hZ).elim_finite_subcover U hU (inter_subset_right.trans hZU)
-  refine t.finite_toSet.subset ?_
-  rintro i ⟨z, hz, hi⟩
-  obtain ⟨j, hj, hzj⟩ := mem_iUnion₂.mp (ht hz)
-  rwa [hd.eq (not_disjoint_iff.mpr ⟨z, hi, hzj⟩)]
-
 /-- A compact subset of the total space meets only finitely many vertex spaces. -/
 theorem finite_setOf_inter_range_vertexIncl_nonempty {K : Set X.TotalSpace} (hK : IsCompact K) :
     {a | (K ∩ range (X.vertexIncl a)).Nonempty}.Finite := by
   have hsub (a : Γ.V) : range (X.vertexIncl a) ⊆ ⋃ b, range (X.vertexIncl b) :=
     subset_iUnion_of_subset a subset_rfl
   have hthick (a : Γ.V) := X.self_subset_thickening (1 / 2) (range (X.vertexIncl a))
-  refine (finite_setOf_inter_nonempty hK X.isClosed_iUnion_range_vertexIncl
+  have htrace := hK.inter_right X.isClosed_iUnion_range_vertexIncl
+  refine (htrace.finite_setOf_inter_nonempty_of_subset_iUnion
     (U := fun a => X.thickening (1 / 2) (range (X.vertexIncl a))) (fun a => ?_)
-    (fun a b hab => X.disjoint_thickening le_rfl (hsub a) (hsub b)
-      (X.disjoint_range_vertexIncl hab)) (iUnion_mono hthick)).subset
+    (fun a b hab => (X.disjoint_thickening le_rfl (hsub a) (hsub b)
+      (X.disjoint_range_vertexIncl hab)).mono inter_subset_right inter_subset_right)
+    (inter_subset_right.trans (iUnion_mono hthick))).subset
     fun a ⟨z, hz, ha⟩ => ⟨z, ⟨hz, hsub a ha⟩, hthick a ha⟩
   refine X.isOpen_thickening (by norm_num) (by norm_num) (hsub a) fun b => ?_
-  rcases eq_or_ne a b with rfl | hab
-  · rw [preimage_range]
-    exact isOpen_univ
-  · rw [← image_univ, X.preimage_vertexIncl_image_vertexIncl_of_ne hab]
-    exact isOpen_empty
+  rw [← image_univ]
+  exact X.isOpen_preimage_vertexIncl_image isOpen_univ b
 
 /-- The function on the total space vanishing on the vertex spaces and equal to
 `c y * min t (1 - t)` at parameter `t` of the cylinders of the geometric edge `y`. -/
@@ -305,14 +289,6 @@ private theorem height_openCylinder (c : Γ.GeomEdge → ℝ) (e : Γ.E)
     X.height c (X.openCylinder e q) = c (Γ.toGeomEdge e) * min (q.2 : ℝ) (1 - q.2) :=
   (congrArg _ (X.openCylinder_apply e q)).trans (TotalSpace.lift_cylinder ..)
 
-/-- The open cylinder of the chosen dart of the geometric edge of `e` is that of `e`. -/
-private theorem range_openCylinder_out (e : Γ.E) :
-    range (X.openCylinder (SerreGraph.GeomEdge.out Γ (Γ.toGeomEdge e))) =
-      range (X.openCylinder e) := by
-  rcases SerreGraph.GeomEdge.out_toGeomEdge_eq_or_eq_rev Γ e with h | h
-  · rw [h]
-  · rw [h, range_openCylinder_rev]
-
 /-- A compact subset of the total space meets the open cylinders of only finitely many geometric
 edges. -/
 private theorem finite_setOf_inter_range_openCylinder_out_nonempty {K : Set X.TotalSpace}
@@ -331,15 +307,18 @@ private theorem finite_setOf_inter_range_openCylinder_out_nonempty {K : Set X.To
       exact ⟨(min (q.2 : ℝ) (1 - q.2))⁻¹, fun _ => ⟨q, hK, inv_mul_cancel₀ hq.ne'⟩⟩
     · exact ⟨0, fun h' => absurd h' h⟩
   choose c hc using hc
-  refine (finite_setOf_inter_nonempty hK
-    (isClosed_le continuous_const (X.height c).continuous : IsClosed {z | 1 ≤ X.height c z})
+  have hlevel : IsClosed {z | 1 ≤ X.height c z} :=
+    isClosed_le continuous_const (X.height c).continuous
+  refine ((hK.inter_right hlevel).finite_setOf_inter_nonempty_of_subset_iUnion
     (U := fun y => range (X.openCylinder (SerreGraph.GeomEdge.out Γ y)))
     (fun y => (X.isOpenEmbedding_openCylinder _).isOpen_range)
-    (fun y y' h => X.disjoint_range_openCylinder (by simpa using h)) fun z hz => ?_).subset
+    (fun y y' h => (X.disjoint_range_openCylinder (by simpa using h)).mono
+      inter_subset_right inter_subset_right) fun z hz => ?_).subset
     fun y hy => ?_
   · rcases X.mem_iUnion_range_vertexIncl_or_exists_mem_range_openCylinder z with h | ⟨e, he⟩
     · obtain ⟨a, p, rfl⟩ := mem_iUnion.mp h
-      rw [mem_ofPred_eq, height_vertexIncl] at hz
+      have hz : 1 ≤ X.height c (X.vertexIncl a p) := hz.2
+      rw [height_vertexIncl] at hz
       exact absurd hz (by simp)
     · exact mem_iUnion_of_mem (Γ.toGeomEdge e) (by rwa [range_openCylinder_out])
   · obtain ⟨q, hqK, hq⟩ := hc y hy
