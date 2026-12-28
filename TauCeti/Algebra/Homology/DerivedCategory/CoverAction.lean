@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DerivedCategory.DerivedPullback
+public import TauCeti.Algebra.Homology.DerivedCategory.MapShiftedHomSingle
 
 /-!
 # Endomorphisms of a cover acting on derived hypercohomology
@@ -18,7 +18,7 @@ For a complex `M` in the derived category of `C`, the group
 is the hypercohomology `Hⁿ(Y, p⁻¹ M)`. An endomorphism `a : Y → Y` with `p ∘ a = p` gives an
 exact inverse image `A = a⁻¹ : D ⥤ D` and an isomorphism `c : P ⋙ A ≅ P`.
 
-The construction rests on the pullback `CategoryTheory.Functor.derivedPullback` of shifted
+The construction rests on the pullback `CategoryTheory.Functor.mapShiftedHomSingle` of shifted
 morphisms along an exact functor. From a pair `(A, c)` this file builds the induced map
 `P.derivedCoverAction ε A c M n : Hⁿ(Y, P' M) →+ Hⁿ(Y, P' M)`, written `a^♮` in de Jong–van der
 Put, §3.6. It is the pullback along `A` with the comparison `V ⟶ A V` transported from `c`
@@ -78,7 +78,7 @@ noncomputable def derivedCoverAction (A : D ⥤ D) [A.Additive] [PreservesFinite
     ShiftedHom ((singleFunctor D 0).obj V) (P.mapDerivedCategory.obj M) n →+
       ShiftedHom ((singleFunctor D 0).obj V) (P.mapDerivedCategory.obj M) n where
   toFun x :=
-    A.derivedPullback (ε.hom ≫ c.inv.app U ≫ A.map ε.inv) (P.mapDerivedCategory.obj M) n x ≫
+    A.mapShiftedHomSingle (ε.hom ≫ c.inv.app U ≫ A.map ε.inv) (P.mapDerivedCategory.obj M) n x ≫
       ((mapDerivedCategoryCompIso P A).hom.app M ≫ (NatTrans.mapDerivedCategory c.hom).app M)⟦n⟧'
   map_zero' := by simp
   map_add' x y := by simp
@@ -90,7 +90,7 @@ variable (A : D ⥤ D) [A.Additive] [PreservesFiniteLimits A] [PreservesFiniteCo
 lemma derivedCoverAction_apply (M : DerivedCategory C) {n : ℤ}
     (x : ShiftedHom ((singleFunctor D 0).obj V) (P.mapDerivedCategory.obj M) n) :
     P.derivedCoverAction ε A c M n x =
-      A.derivedPullback (ε.hom ≫ c.inv.app U ≫ A.map ε.inv) (P.mapDerivedCategory.obj M) n x ≫
+      A.mapShiftedHomSingle (ε.hom ≫ c.inv.app U ≫ A.map ε.inv) (P.mapDerivedCategory.obj M) n x ≫
         ((mapDerivedCategoryCompIso P A).hom.app M ≫
           (NatTrans.mapDerivedCategory c.hom).app M)⟦n⟧' :=
   (rfl)
@@ -111,8 +111,8 @@ lemma derivedCoverAction_comp_apply (B : D ⥤ D) [B.Additive] [PreservesFiniteL
   simp only [NatTrans.mapDerivedCategory_id, Category.comp_id, NatTrans.comp_app,
     whiskerRight_app, whiskerLeft_app, associator_hom_app, Category.id_comp] at h
   rw [derivedCoverAction_apply, derivedCoverAction_apply, derivedCoverAction_apply, hκ,
-    derivedPullback_comp_apply, ← ShiftedHom.comp_mk₀ (A.derivedPullback _ _ n x) 0 rfl,
-    derivedPullback_naturality,
+    mapShiftedHomSingle_comp_apply, ← ShiftedHom.comp_mk₀ (A.mapShiftedHomSingle _ _ n x) 0 rfl,
+    mapShiftedHomSingle_naturality,
     ShiftedHom.map_mk₀, ShiftedHom.comp_mk₀]
   simp only [Category.assoc, ← Functor.map_comp, h]
 
@@ -127,7 +127,7 @@ lemma derivedCoverAction_congr {A' : D ⥤ D} [A'.Additive] [PreservesFiniteLimi
     simp
   have h := congr_app (mapDerivedCategoryCompIso_hom_comp_mapDerivedCategory_whiskerLeft P φ.hom) M
   simp only [NatTrans.comp_app, whiskerLeft_app] at h
-  rw [derivedCoverAction_apply, derivedCoverAction_apply, ← hκ, derivedPullback_congr]
+  rw [derivedCoverAction_apply, derivedCoverAction_apply, ← hκ, mapShiftedHomSingle_congr]
   simp only [Iso.trans_hom, isoWhiskerLeft_hom, NatTrans.mapDerivedCategory_comp,
     NatTrans.comp_app, NatIso.mapDerivedCategory_hom, reassoc_of% h, Functor.map_comp,
     Category.assoc]
@@ -143,7 +143,7 @@ lemma derivedCoverAction_id (M : DerivedCategory C) (n : ℤ) :
     rightUnitor_hom_app] at h
   have hκ : ε.hom ≫ (rightUnitor P).inv.app U ≫ (𝟭 D).map ε.inv = 𝟙 V := by
     simp
-  rw [derivedCoverAction_apply, hκ, derivedPullback_id, h]
+  rw [derivedCoverAction_apply, hκ, mapShiftedHomSingle_id, h]
   simp
 
 /-- The action as a composite of shifted morphisms: the pullback along `A`, followed by the
@@ -151,7 +151,7 @@ derived comparison `P' ⋙ A' ≅ P'`. -/
 lemma derivedCoverAction_apply_eq_comp (M : DerivedCategory C) {n : ℤ}
     (x : ShiftedHom ((singleFunctor D 0).obj V) (P.mapDerivedCategory.obj M) n) :
     P.derivedCoverAction ε A c M n x =
-      (A.derivedPullback (ε.hom ≫ c.inv.app U ≫ A.map ε.inv) (P.mapDerivedCategory.obj M) n
+      (A.mapShiftedHomSingle (ε.hom ≫ c.inv.app U ≫ A.map ε.inv) (P.mapDerivedCategory.obj M) n
         x).comp (ShiftedHom.mk₀ (0 : ℤ) rfl
           (((mapDerivedCategoryCompIso P A).hom ≫ NatTrans.mapDerivedCategory c.hom).app M))
           (zero_add n) := by
@@ -166,7 +166,7 @@ lemma derivedCoverAction_naturality {M M' : DerivedCategory C} {n m n' : ℤ}
     P.derivedCoverAction ε A c M' n' (x.comp (f.map P.mapDerivedCategory) h) =
       (P.derivedCoverAction ε A c M n x).comp (f.map P.mapDerivedCategory) h := by
   rw [derivedCoverAction_apply_eq_comp, derivedCoverAction_apply_eq_comp,
-    derivedPullback_naturality, ← ShiftedHom.comp_map,
+    mapShiftedHomSingle_naturality, ← ShiftedHom.comp_map,
     ShiftedHom.comp_assoc _ _ _ h (zero_add m) (by omega), f.map_naturality,
     ← ShiftedHom.comp_assoc _ _ _ (zero_add n) (add_zero m) (by omega)]
 
@@ -182,7 +182,7 @@ lemma derivedCoverAction_singleFunctor_map_comp (g : U ⟶ U) (M : DerivedCatego
   have hc := c.inv.naturality g
   dsimp at hc
   rw [derivedCoverAction_apply, derivedCoverAction_apply,
-    derivedPullback_singleFunctor_map_comp A (ε.hom ≫ c.inv.app U ≫ A.map ε.inv)
+    mapShiftedHomSingle_singleFunctor_map_comp A (ε.hom ≫ c.inv.app U ≫ A.map ε.inv)
       (ε.hom ≫ c.inv.app U ≫ A.map ε.inv) (ε.hom ≫ P.map g ≫ ε.inv) (ε.hom ≫ P.map g ≫ ε.inv)
       (by simp [reassoc_of% hc]), Category.assoc]
 
