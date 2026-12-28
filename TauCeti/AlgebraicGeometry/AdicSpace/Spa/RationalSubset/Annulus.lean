@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
+import TauCeti.AlgebraicGeometry.AdicSpace.Cont.DominatingUnit
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 
 /-!
@@ -54,14 +55,11 @@ theorem iUnion_spa_pow_annuli_eq_univ {A : Type*} [CommRing A] [TopologicalSpace
     exact val_preimage_rationalSubset_mem_spaRationalFamily_of_isUnit Aplus _ (hϖ.mul ht)
   · have exists_mem {a b : A} (ha : IsTopologicallyNilpotent a) (hb : IsUnit b) :
         ∃ n, v ∈ B a b n := by
-      have hc := (isContinuous_def v.val).mp ((mem_spa_iff _ _).mp v.property).1
-      have hopen := Valuation.isContinuous_def.mp hc b
-      have h0 : v.val.valuation 0 < v.val.valuation b := by
-        rw [map_zero]
-        exact pos_iff_ne_zero.mpr (hb.map v.val.valuation).ne_zero
-      obtain ⟨n, hn⟩ := Valuation.exists_pow_lt_of_isTopologicallyNilpotent
-        (hopen.mem_nhds h0) ha
-      exact ⟨n, by simpa only [B, Set.mem_ofPred_eq, map_pow] using hn.le⟩
+      obtain ⟨n, hn⟩ :=
+        ((mem_spa_iff _ _).mp v.property).1.exists_pow_vlt_of_isTopologicallyNilpotent
+          ha (f := b) (fun h ↦ (hb.map v.val.valuation).ne_zero
+            ((mem_supp_iff_valuation_eq_zero _ _).mp h))
+      exact ⟨n, ((valuation_lt_iff v.val _ _).mpr hn).le⟩
     have mem_mono {a : A} (ha : IsTopologicallyNilpotent a) (b : A) :
         Monotone fun n ↦ v ∈ B a b n := fun _ _ h hv ↦ mono ha b h hv
     simp only [Set.mem_iUnion, exists_prop]
