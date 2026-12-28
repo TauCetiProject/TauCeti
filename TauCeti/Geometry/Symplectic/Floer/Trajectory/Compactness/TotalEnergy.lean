@@ -166,34 +166,6 @@ section BrokenLimit
 
 variable [T2Space M]
 
-/-- Contractibility passes back along a chain of finite-energy solutions of the Floer equation
-ending at a contractible orbit, so the chain consists of Floer trajectories. -/
-private theorem forall_isFloerTrajectory_of_chain (hω : ω.IsNondegenerate)
-    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
-    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
-      (univ ×ˢ (extChartAt I α).target))
-    (hJper : Periodic J 1) (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) {m : ℕ}
-    {γ : Fin (m + 1) → ℝ → M} {w : Fin m → ℝ × ℝ → M}
-    (hw : ∀ i, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (w i)) (hper : ∀ i s t, w i (s, t + 1) = w i (s, t))
-    (hfl : ∀ i z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (w i z))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (w i) z).toLinearMap)
-    (hint : ∀ i, IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (w i))
-      (univ ×ˢ Ico 0 1))
-    (hbot : ∀ i t, Tendsto (w i) (atBot ×ˢ 𝓝 t) (𝓝 (γ i.castSucc t)))
-    (htop : ∀ i t, Tendsto (w i) (atTop ×ˢ 𝓝 t) (𝓝 (γ i.succ t)))
-    (hγ : γ (Fin.last m) ∈ contractiblePeriodicSolutions
-      (fun t ↦ ω.hamiltonianVectorField (H t)) 1) :
-    (∀ j, γ j ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) ∧
-      ∀ i, IsFloerTrajectory ω H J (γ i.castSucc) (γ i.succ) (w i) := by
-  have hw' (i : Fin m) := IsFloerTrajectory.of_right_mem_contractiblePeriodicSolutions hω hH hJ
-    (hw i) (hper i) (hfl i) (hint i) (hbot i) (htop i)
-  have h (j : Fin (m + 1)) :
-      γ j ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 := by
-    induction j using Fin.reverseInduction with
-    | last => exact hγ
-    | cast i hi => exact (hw' i hi).left_mem_contractiblePeriodicSolutions hω hH hHper hJ hJper hJt
-  exact ⟨h, fun i ↦ hw' i (h _)⟩
-
 /-- Masses of at least `ε > 0` at the points of finitely many finite sets have a nonnegative sum,
 and if it is less than `ε` there are no points. -/
 private theorem sum_masses_nonneg_and_eq_empty {ε : ℝ} (hε : 0 < ε) {α : Type*} {m : ℕ}
@@ -340,7 +312,7 @@ theorem exists_pos_forall_exists_strictMono_levels_isFloerTrajectory (hω : ω.I
   have hend {l i} (j) (h : TendstoUniformly (fun s t ↦ e (w i (s, t))) (e ∘ γ j) l) (t : ℝ) :=
     hemb.isInducing.tendsto_prod_nhds_of_tendstoLocallyUniformly h.tendstoLocallyUniformly
       (continuous_of_mem_periodicSolutions (hγ j)).continuousAt (x := t)
-  obtain ⟨hγc, hwF⟩ := forall_isFloerTrajectory_of_chain hω hH hHper hJ hJper hJt
+  obtain ⟨hγc, hwF⟩ := IsFloerTrajectory.forall_of_chain hω hH hHper hJ hJper hJt
     (fun i ↦ (hw₃ i).of_le (by norm_num)) hwper hwfl hwint (fun i ↦ hend _ (hbot i))
     (fun i ↦ hend _ (htop i)) (hγ₁ ▸ x₁.property)
   obtain ⟨hnn, hempty⟩ := sum_masses_nonneg_and_eq_empty hε hμ

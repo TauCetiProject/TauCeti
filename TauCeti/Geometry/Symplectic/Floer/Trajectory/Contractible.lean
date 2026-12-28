@@ -27,6 +27,8 @@ contractible loops by definition.
   Floer trajectory are contractible orbits.
 * `TauCeti.SmoothTwoForm.IsFloerTrajectory.of_right_mem_contractiblePeriodicSolutions`: a
   finite-energy solution whose right end is a contractible orbit is a Floer trajectory.
+* `TauCeti.SmoothTwoForm.IsFloerTrajectory.forall_of_chain`: a chain of finite-energy solutions
+  whose last end is a contractible orbit consists of Floer trajectories between contractible orbits.
 -/
 
 public section
@@ -84,5 +86,29 @@ theorem of_right_mem_contractiblePeriodicSolutions (hu : ContMDiff 𝓘(ℝ, ℝ
     (contMDiff_of_contMDiff_of_forall_hasMFDerivAt_timeDependent hX (mem_periodicSolutions.1 hx).1)
     (periodic_of_mem_periodicSolutions hx) htop 0).1
       ((mem_contractiblePeriodicSolutions_iff_exists_isCap hX hx).1 hx₁)⟩, hbot, htop⟩
+
+/-- **A chain of finite-energy solutions ending at a contractible orbit consists of Floer
+trajectories.** Contractibility passes back along the chain, so all the loops `γ j` between which
+the solutions `w i` run are contractible orbits, and every `w i` is a Floer trajectory. -/
+theorem forall_of_chain {m : ℕ} {γ : Fin (m + 1) → ℝ → M} {w : Fin m → ℝ × ℝ → M}
+    (hw : ∀ i, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (w i)) (hper : ∀ i s t, w i (s, t + 1) = w i (s, t))
+    (hfl : ∀ i z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (w i z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (w i) z).toLinearMap)
+    (hint : ∀ i, IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (w i))
+      (univ ×ˢ Ico 0 1))
+    (hbot : ∀ i t, Tendsto (w i) (atBot ×ˢ 𝓝 t) (𝓝 (γ i.castSucc t)))
+    (htop : ∀ i t, Tendsto (w i) (atTop ×ˢ 𝓝 t) (𝓝 (γ i.succ t)))
+    (hγ : γ (Fin.last m) ∈ contractiblePeriodicSolutions
+      (fun t ↦ ω.hamiltonianVectorField (H t)) 1) :
+    (∀ j, γ j ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) ∧
+      ∀ i, IsFloerTrajectory ω H J (γ i.castSucc) (γ i.succ) (w i) := by
+  have hw' (i : Fin m) := of_right_mem_contractiblePeriodicSolutions hω hH hJ
+    (hw i) (hper i) (hfl i) (hint i) (hbot i) (htop i)
+  have h (j : Fin (m + 1)) :
+      γ j ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 := by
+    induction j using Fin.reverseInduction with
+    | last => exact hγ
+    | cast i hi => exact (hw' i hi).left_mem_contractiblePeriodicSolutions hω hH hHper hJ hJper hJt
+  exact ⟨h, fun i ↦ hw' i (h _)⟩
 
 end TauCeti.SmoothTwoForm.IsFloerTrajectory

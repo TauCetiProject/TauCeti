@@ -39,10 +39,11 @@ regular, nor anything about multiply covered or constant components of the trees
 `TauCeti.SmoothTwoForm.IsFloerTrajectory`), and the same identity holds for a chain of trajectories
 from `x₀` to `x₁`, with the sum of its indices. The limit of trajectories of index `d` has at most
 their energy, so the indices of its levels add up to at most `d`. They add up to a number of the
-parity of `d`, which is determined by `x₀` and `x₁`. So the sum is `d - 2j` with `j ≥ 0`, and as it
-is nonnegative, `j = 0` if `d ≤ 1`. If `d = 2` the sum could be `0`, but then every level has index
-`0` and `x₀ = x₁`. So no energy is lost in the limit, whereas a sphere would carry away at least a
-fixed amount of it
+parity of `d`, which is determined by `x₀` and `x₁`
+(`TauCeti.SmoothTwoForm.exists_subseq_isFloerTrajectory_sum_index_le`). So the sum is `d - 2j` with
+`j ≥ 0`, and as it is nonnegative, `j = 0` if `d ≤ 1`. If `d = 2` the sum could be `0`, but then
+every level has index `0` and `x₀ = x₁`. So no energy is lost in the limit, whereas a sphere would
+carry away at least a fixed amount of it
 (`TauCeti.SmoothTwoForm.exists_pos_forall_exists_strictMono_levels_isFloerTrajectory`).
 
 The exception is real: a sphere of Chern number `1` attached to a stationary trajectory has index
@@ -55,6 +56,10 @@ also discrete, so it is finite: its elements are the trajectories counted by the
 
 ## Main results
 
+* `TauCeti.SmoothTwoForm.exists_subseq_isFloerTrajectory_sum_index_le`: trajectories of any index
+  `d` have a subsequence with a limit chain of trajectories of total index at most `d` and of the
+  parity of `d`, and the convergence is without bubbles if the total index is `d`. This does not use
+  the assumption on `J`.
 * `exists_subseq_tendsto_isFloerTrajectory_of_index_le_one_or_eq_two_of_ne` in the namespace
   `TauCeti.SmoothTwoForm`: trajectories of index at most `1`, or of index `2` between distinct
   orbits, have a subsequence which converges without bubbles to a chain of trajectories of the same
@@ -108,13 +113,64 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
     IsNondegenerateFixedPt I
       (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 1) (x 0))
   (hτ : 0 < τ) (hmon : ∀ s ∈ sphericalClasses M 1, a s = τ * c s)
-  (hind : ∀ ⦃y₀ y₁ : contractiblePeriodicSolutions
+
+include hσ ha hH hHper hJ hJper hJt hnd hτ hmon
+
+/-- **The index can only drop in the limit of Floer trajectories in a monotone manifold, by an even
+number, and spheres can only bubble off if it does.** Let `σ` be positively spherically monotone,
+`σ = τ c₁` on spherical classes with `τ > 0`, and let the one-periodic orbits of `H` be
+nondegenerate. Let `u_k` be Floer trajectories from `x₀` to `x₁` of any index `d`. Then there are a
+subsequence `φ`, heights `s i n` which drift apart, and Floer trajectories `w i` forming a chain
+from `x₀` to `x₁`, whose indices add up to at most `d` and to a number of the parity of `d`, for
+every choice of cap classes of the orbits. If they add up to `d`, then the translates of `u_(φ n)`
+by `s i n` converge to `w i`, locally uniformly on the whole plane, for every `i`.
+
+If the indices add up to less than `d`, nothing is asserted here about convergence. No sign of the
+indices is assumed; if Floer trajectories have nonnegative index, then so does the chain. -/
+theorem exists_subseq_isFloerTrajectory_sum_index_le {d : ℤ} {u : ℕ → ℝ × ℝ → M}
+    (hu : ∀ k, IsFloerTrajectory σ H J x₀.val x₁.val (u k)) (κ₀ : OrbitCapClass a c x₀)
+    (κ₁ : OrbitCapClass a c x₁) (hud : ∀ k, (hu k).index hσ hc hH κ₀ κ₁ = d) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧
+      ∃ (m : ℕ) (s : Fin m → ℕ → ℝ) (γ : Fin (m + 1) → contractiblePeriodicSolutions
+        (fun t ↦ σ.hamiltonianVectorField (H t)) 1) (w : Fin m → ℝ × ℝ → M)
+        (hw : ∀ i, IsFloerTrajectory σ H J (γ i.castSucc).val (γ i.succ).val (w i)),
+        γ 0 = x₀ ∧ γ (Fin.last m) = x₁ ∧
+        (∀ i j, i < j → Tendsto (fun n ↦ s j n - s i n) atTop atTop) ∧
+        ∀ κ : ∀ j, OrbitCapClass a c (γ j),
+          ∑ i, (hw i).index hσ hc hH (κ i.castSucc) (κ i.succ) ≤ d ∧
+          Even (∑ i, (hw i).index hσ hc hH (κ i.castSucc) (κ i.succ) - d) ∧
+          (∑ i, (hw i).index hσ hc hH (κ i.castSucc) (κ i.succ) = d →
+            ∀ i z, Tendsto (fun p : ℕ × (ℝ × ℝ) ↦ u (φ p.1) (p.2 + (s i p.1, 0)))
+              (atTop ×ˢ 𝓝 z) (𝓝 (w i z))) := by
+  obtain ⟨ε, hε, key⟩ := exists_pos_forall_exists_strictMono_levels_isFloerTrajectory
+    hσ.isNondegenerate hH hHper hJ hJper hJt hnd
+  have hE (k : ℕ) := (hu k).setIntegral_floerEnergyDensity_eq_mul_index_add_augmentedAction_sub
+    hσ ha hc hH hHper hJ hJper hJt hmon κ₀ κ₁
+  simp only [hud] at hE
+  obtain ⟨φ, hφ, m, s, γ, w, rfl, rfl, hw, hs, hle, hconv⟩ := key hu fun k ↦ (hE k).le
+  refine ⟨φ, hφ, m, s, γ, w, hw, rfl, rfl, hs, fun κ ↦ ?_⟩
+  -- The chain has at most the energy of the sequence, and energies are determined by indices.
+  rw [IsFloerTrajectory.sum_setIntegral_floerEnergyDensity_eq_mul_sum_index_add_augmentedAction_sub
+    hσ ha hc hH hHper hJ hJper hJt hmon hw κ] at hle hconv
+  refine ⟨Int.cast_le.1 (le_of_mul_le_mul_left (by linarith) (half_pos hτ) :
+    ((∑ i, (hw i).index hσ hc hH (κ i.castSucc) (κ i.succ) : ℤ) : ℝ) ≤ d), ?_,
+    fun h ↦ hconv (by rw [h]; linarith)⟩
+  have h₁ := IsFloerTrajectory.even_sum_index_sub hσ hc hH hw κ
+  have h₂ := (hu 0).even_index_sub hσ hc hH (κ 0) (κ (Fin.last m))
+  have h₃ := (hu 0).even_index_sub hσ hc hH κ₀ κ₁
+  have h₄ := CappedOrbit.even_hamiltonianGrading_sub hσ hc hH κ₀ (κ 0)
+  have h₅ := CappedOrbit.even_hamiltonianGrading_sub hσ hc hH κ₁ (κ (Fin.last m))
+  rw [hud] at h₃
+  rw [Int.even_iff] at *
+  lia
+
+variable (hind : ∀ ⦃y₀ y₁ : contractiblePeriodicSolutions
       (fun t ↦ σ.hamiltonianVectorField (H t)) 1⦄ ⦃w : ℝ × ℝ → M⦄
     (hw : IsFloerTrajectory σ H J y₀.val y₁.val w) (κ₀ : OrbitCapClass a c y₀)
     (κ₁ : OrbitCapClass a c y₁),
     0 ≤ hw.index hσ hc hH κ₀ κ₁ ∧ (hw.index hσ hc hH κ₀ κ₁ = 0 → y₀ = y₁))
 
-include hσ ha hH hHper hJ hJper hJt hnd hτ hmon hind
+include hind
 
 /-- **Floer trajectories of small index do not bubble in a monotone manifold.** Let `σ` be
 positively spherically monotone, `σ = τ c₁` on spherical classes with `τ > 0`, let the one-periodic
@@ -138,34 +194,15 @@ theorem exists_subseq_tendsto_isFloerTrajectory_of_index_le_one_or_eq_two_of_ne 
           (atTop ×ˢ 𝓝 z) (𝓝 (w i z))) ∧
         ∀ κ : ∀ j, OrbitCapClass a c (γ j),
           ∑ i, (hw i).index hσ hc hH (κ i.castSucc) (κ i.succ) = d := by
-  obtain ⟨ε, hε, key⟩ := exists_pos_forall_exists_strictMono_levels_isFloerTrajectory
-    hσ.isNondegenerate hH hHper hJ hJper hJt hnd
-  have hE (k : ℕ) := (hu k).setIntegral_floerEnergyDensity_eq_mul_index_add_augmentedAction_sub
-    hσ ha hc hH hHper hJ hJper hJt hmon κ₀ κ₁
-  simp only [hud] at hE
-  obtain ⟨φ, hφ, m, s, γ, w, rfl, rfl, hw, hs, hle, hconv⟩ := key hu fun k ↦ (hE k).le
-  have hsum (κ : ∀ j, OrbitCapClass a c (γ j)) :=
-    IsFloerTrajectory.sum_setIntegral_floerEnergyDensity_eq_mul_sum_index_add_augmentedAction_sub
-      hσ ha hc hH hHper hJ hJper hJt hmon hw κ
-  -- The total index is at most `d`, nonnegative and of the parity of `d`.
+  obtain ⟨φ, hφ, m, s, γ, w, hw, rfl, rfl, hs, key⟩ :=
+    exists_subseq_isFloerTrajectory_sum_index_le hσ ha hc hH hHper hJ hJper hJt hnd hτ hmon hu
+      κ₀ κ₁ hud
   have hd' (κ : ∀ j, OrbitCapClass a c (γ j)) :
       ∑ i, (hw i).index hσ hc hH (κ i.castSucc) (κ i.succ) = d := by
+    obtain ⟨hled, hpar, -⟩ := key κ
     have hnn (i : Fin m) := (hind (hw i) (κ i.castSucc) (κ i.succ)).1
     have h₀ := Finset.sum_nonneg fun i (_ : i ∈ Finset.univ) ↦ hnn i
-    have hpar : Even (∑ i, (hw i).index hσ hc hH (κ i.castSucc) (κ i.succ) - d) := by
-      have h₁ := IsFloerTrajectory.even_sum_index_sub hσ hc hH hw κ
-      have h₂ := (hu 0).even_index_sub hσ hc hH (κ 0) (κ (Fin.last m))
-      have h₃ := (hu 0).even_index_sub hσ hc hH κ₀ κ₁
-      have h₄ := CappedOrbit.even_hamiltonianGrading_sub hσ hc hH κ₀ (κ 0)
-      have h₅ := CappedOrbit.even_hamiltonianGrading_sub hσ hc hH κ₁ (κ (Fin.last m))
-      rw [hud] at h₃
-      rw [Int.even_iff] at *
-      lia
-    have hled : ∑ i, (hw i).index hσ hc hH (κ i.castSucc) (κ i.succ) ≤ d := by
-      rw [hsum κ] at hle
-      exact Int.cast_le.1 (le_of_mul_le_mul_left (by linarith) (half_pos hτ) :
-        ((∑ i, (hw i).index hσ hc hH (κ i.castSucc) (κ i.succ) : ℤ) : ℝ) ≤ d)
-    -- If it is `0`, all orbits of the chain are equal.
+    -- If the total index is `0`, all orbits of the chain are equal.
     have hzero (h : ∑ i, (hw i).index hσ hc hH (κ i.castSucc) (κ i.succ) = 0) (j : Fin (m + 1)) :
         γ 0 = γ j := Fin.induction rfl (fun i hi ↦ hi.trans <| (hind (hw i) _ _).2 <|
       (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hnn i).1 h i (Finset.mem_univ i)) j
@@ -174,10 +211,8 @@ theorem exists_subseq_tendsto_isFloerTrajectory_of_index_le_one_or_eq_two_of_ne 
     · lia
     · have := mt (fun h ↦ hzero h (Fin.last m)) hne
       lia
-  refine ⟨φ, hφ, m, s, γ, w, hw, rfl, rfl, hs, hconv ?_, hd'⟩
   have κ (j : Fin (m + 1)) : OrbitCapClass a c (γ j) := Classical.arbitrary _
-  rw [hsum κ, hd' κ]
-  linarith
+  exact ⟨φ, hφ, m, s, γ, w, hw, rfl, rfl, hs, (key κ).2.2 (hd' κ), hd'⟩
 
 /-- **Floer trajectories of index one converge up to translation in a monotone manifold.** Under the
 assumptions of `exists_subseq_tendsto_isFloerTrajectory_of_index_le_one_or_eq_two_of_ne`, a
