@@ -20,9 +20,7 @@ Over a linearly ordered field, a polynomial eventually has the sign of its leadi
 to the right, and the sign of `leadingCoeff * (-1) ^ natDegree` to the left. The bounds are
 elements of the field itself, so no Archimedean or topological assumption is needed. In
 particular a polynomial that is nonnegative everywhere has nonnegative leading coefficient, and a
-polynomial of odd degree takes values of opposite signs at two points. Adding a polynomial that is
-nonnegative everywhere to `g ^ 2` gives degree at least `2 * natDegree g`
-(`Polynomial.natDegree_le_of_natDegree_sq_add_le`). The `List` versions
+polynomial of odd degree takes values of opposite signs at two points. The `List` versions
 give a single bound working for every polynomial in a list, as needed for sign variations of Sturm
 chains at infinity.
 -/
@@ -73,22 +71,6 @@ theorem leadingCoeff_nonneg_of_forall_eval_nonneg {p : R[X]} (hp : ∀ x, 0 ≤ 
   obtain ⟨B, hB⟩ := p.exists_sign_atTop
   rw [← sign_nonneg_iff, ← hB (B + 1) (lt_add_one B), sign_nonneg_iff]
   exact hp _
-
-/-- If `g ^ 2 + r` has degree at most `2 * n`, where `r` is nonnegative on an ordered field, then
-`g` has degree at most `n`. -/
-theorem natDegree_le_of_natDegree_sq_add_le {g r : R[X]} (hr : ∀ x, 0 ≤ r.eval x) {n : ℕ}
-    (h : (g ^ 2 + r).natDegree ≤ 2 * n) : g.natDegree ≤ n := by
-  by_contra! hlt
-  have hg : g.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 (by rintro rfl; simp at hlt)
-  -- Otherwise the leading term of `g ^ 2` cancels against that of `r`, whose leading coefficient
-  -- is nonnegative.
-  have hlt' : (g ^ 2 + r).natDegree < (-g ^ 2).natDegree := by
-    rw [natDegree_neg, natDegree_pow]
-    omega
-  have hlc := leadingCoeff_nonneg_of_forall_eval_nonneg hr
-  rw [show r = g ^ 2 + r + -g ^ 2 by ring, leadingCoeff_add_of_degree_lt (degree_lt_degree hlt'),
-    leadingCoeff_neg, leadingCoeff_pow] at hlc
-  exact hg (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm (neg_nonneg.1 hlc) (sq_nonneg _)))
 
 /-- Below some bound in the field, a polynomial has the sign of
 `leadingCoeff * (-1) ^ natDegree`. -/
