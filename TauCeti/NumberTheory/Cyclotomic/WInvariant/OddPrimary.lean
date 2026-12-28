@@ -18,9 +18,9 @@ import TauCeti.NumberTheory.NumberField.Units.Torsion.Basic
 /-!
 # The odd primary parts of `w_i(F)`
 
-Let `F` be a field, `ℓ` an odd prime and `i ≠ 0` an integer. Put `r = [F(μ_ℓ) : F]`, and let
-`ℓ ^ a` be the largest order of a root of unity of `ℓ`-power order in `F(μ_ℓ)`, assuming there is
-one. Then the `ℓ`-primary part of `W_i(F) = H⁰(F, ℚ/ℤ(i))` has order `ℓ ^ (a + v_ℓ(i))` if `r`
+Let `F` be a field, `ℓ` an odd prime different from the characteristic of `F`, and `i ≠ 0` an
+integer. Put `r = [F(μ_ℓ) : F]`, and let `ℓ ^ a` be the largest order of a root of unity of
+`ℓ`-power order in `F(μ_ℓ)`, assuming there is one. Then the `ℓ`-primary part of `W_i(F) = H⁰(F, ℚ/ℤ(i))` has order `ℓ ^ (a + v_ℓ(i))` if `r`
 divides `i`, and is trivial otherwise.
 
 The extension `F(μ_{ℓ^ν}) / F` is cyclic, as `ℓ` is odd, and has degree `r ℓ ^ (ν - a)` for
@@ -39,8 +39,8 @@ then `r = ℓ - 1` and `a = 1`.
 * `TauCeti.WInvariant.torsionBy_prime_pow_le_iff`: for `ν ≥ 1`, `W_i(F)` contains the `ℓ ^ ν`-th
   roots of unity exactly when `r ℓ ^ (ν - a)` divides `i`.
 * `TauCeti.WInvariant.natCard_primary_of_odd`: the order of the `ℓ`-primary part of `W_i(F)`.
-* `TauCeti.WInvariant.natCard_primary_of_ne_two`: the same order, in terms of the number
-  of roots of unity of `ℓ`-power order of `F(μ_ℓ)`.
+* `TauCeti.WInvariant.natCard_primary_eq_natCard_pPowerRootsOfUnity`: the same order, in terms of
+  the number of roots of unity of `ℓ`-power order of `F(μ_ℓ)`.
 * `TauCeti.WInvariant.natCard_primary_of_irreducible_cyclotomic`: the case where `Φ_{ℓ ^ 2}` is
   irreducible over `F`.
 * `TauCeti.WInvariant.natCard_primary_of_numberField`, `TauCeti.WInvariant.natCard_primary_rat`: the
@@ -126,8 +126,8 @@ odd prime different from the characteristic of `F` such that `K` contains all ro
 `ℓ`-power order. Let `E = F(μ_ℓ)` and `i ≠ 0`. The `ℓ`-primary part of `W_i(F)` has order
 `#μ_{ℓ^∞}(E) * ℓ ^ v_ℓ(i)` if `[E : F]` divides `i`, and is trivial otherwise. If `μ_{ℓ^∞}(E)` is
 infinite and `[E : F]` divides `i`, both sides are `0`. -/
-theorem natCard_primary_of_ne_two [∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)] (hℓ : ℓ ≠ 2) (E : Type*)
-    [Field E] [Algebra F E] [IsCyclotomicExtension {ℓ} F E] (hi : i ≠ 0) :
+theorem natCard_primary_eq_natCard_pPowerRootsOfUnity [∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)]
+    (hℓ : ℓ ≠ 2) (E : Type*) [Field E] [Algebra F E] [IsCyclotomicExtension {ℓ} F E] (hi : i ≠ 0) :
     Nat.card (primary F K i ℓ) = if (Module.finrank F E : ℤ) ∣ i then
       Nat.card (pPowerRootsOfUnity ℓ E) * ℓ ^ padicValInt ℓ i else 1 := by
   have hp : ℓ.Prime := Fact.out

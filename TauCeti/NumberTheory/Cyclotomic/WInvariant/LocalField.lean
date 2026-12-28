@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.RingTheory.RootsOfUnity.PPower
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.Algebra.Group.Primary.Coprime
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.Finite
@@ -38,10 +39,10 @@ when `ζ ^ (q ^ |i| - 1) = 1`, as for the finite field with `q` elements.
 *The `p`-primary part.* It is trivial if `F` has characteristic `p`. In characteristic zero it is
 finite because a finite extension of `F` has only finitely many roots of unity. For `p` odd, let
 `E = F(μ_p)`. Then `w_i^{(p)}(F)` is `#μ_{p^∞}(E) * p ^ v_p(i)` if `[E : F]` divides `i`, and `1`
-otherwise. This is `TauCeti.WInvariant.natCard_primary_of_ne_two`, which holds over every field of
-characteristic different from `p`. If `p` is a uniformizer of `F`, for instance if `F = ℚ_p`, the
-order is `p ^ (1 + v_p(i))` if `p - 1` divides `i`, and `1` otherwise. For `p = 2` the group
-`Gal(F(μ_{2^n}) / F)` need not be cyclic, and these formulas fail.
+otherwise. This is `TauCeti.WInvariant.natCard_primary_eq_natCard_pPowerRootsOfUnity`, which holds
+over every field of characteristic different from `p`. If `p` is a uniformizer of `F`, for instance
+if `F = ℚ_p`, the order is `p ^ (1 + v_p(i))` if `p - 1` divides `i`, and `1` otherwise. For `p = 2`
+the group `Gal(F(μ_{2^n}) / F)` need not be cyclic, and these formulas fail.
 
 ## Main results
 
@@ -186,13 +187,7 @@ private theorem nsmul_eq_zero_of_mem [Normal F K]
     have h := congrArg Subtype.val <| congrArg Subtype.val <|
       card_nsmul_eq_zero' (x := (⟨_, hy⟩ : primary F K i p))
     simpa only [AddSubmonoidClass.coe_nsmul, Submodule.coe_zero] using h
-  -- As `p ^ k` and `m` are coprime, it is enough that both kill the multiple of `x` in question.
-  set a := Nat.card 𝓀[F] ^ i.natAbs - 1
-  set c := Nat.card (primary F K i p)
-  have h := gcd_nsmul_eq_zero.2
-    ⟨(by rw [smul_comm, mul_comm, mul_smul, h1, smul_zero] : p ^ k • (a * c) • x = 0),
-      (by rw [smul_comm, mul_smul, h2, smul_zero] : m • (a * c) • x = 0)⟩
-  rwa [((hp.coprime_iff_not_dvd.2 hm).pow_left k).gcd_eq_one, one_nsmul] at h
+  exact mul_nsmul_eq_zero_of_coprime ((hp.coprime_iff_not_dvd.2 hm).pow_left k) h1 h2
 
 /-- **`W_i(F)` is finite for a nonarchimedean local field `F` and `i ≠ 0`.** Here `K` can be any
 normal extension of `F`, for instance a separable closure. -/
@@ -260,30 +255,33 @@ theorem wInvariant_of_natCast_ringChar_eq_zero [IsSepClosure F K]
   rw [wInvariant_eq_mul_natCard_primary_ringChar, WInvariant.primary_eq_bot,
     Nat.card_unique (α := (⊥ : Submodule ℤ (WInvariant F K i))), mul_one]
 
-variable {K i} in
+variable {K} in
 /-- **The number `w_i(F)` when `p` is a uniformizer.** Let `p` be an odd prime that is a uniformizer
 of `F`, that is, `F` is an unramified extension of `ℚ_p`, and let `q` be the cardinality of the
-residue field. For `i ≠ 0`, the number `w_i(F)` is `(q ^ |i| - 1) * p ^ (1 + v_p(i))` if `p - 1`
-divides `i`, and `q ^ |i| - 1` otherwise. -/
+residue field. Then `w_i(F)` is `(q ^ |i| - 1) * p ^ (1 + v_p(i))` if `p - 1` divides `i`, and
+`q ^ |i| - 1` otherwise. For `i = 0` both sides are `0`. -/
 theorem wInvariant_of_irreducible_natCast [IsSepClosure F K] {p : ℕ} [hp : Fact p.Prime]
-    (hp2 : p ≠ 2) (h : Irreducible (p : 𝒪[F])) (hi : i ≠ 0) :
+    (hp2 : p ≠ 2) (h : Irreducible (p : 𝒪[F])) :
     wInvariant F K i = (Nat.card 𝓀[F] ^ i.natAbs - 1) *
       if ((p - 1 : ℕ) : ℤ) ∣ i then p ^ (1 + padicValInt p i) else 1 := by
-  have hchar : ringChar 𝓀[F] = p := (Nat.prime_dvd_prime_iff_eq (CharP.prime_ringChar 𝓀[F])
-    hp.out).1 (not_not.1 fun hdvd ↦ h.not_isUnit (IsLocalRing.isUnit_natCast_iff_not_dvd.2 hdvd))
+  obtain rfl | hi := eq_or_ne i 0
+  · simp [wInvariant_eq_mul_natCard_primary_ringChar]
+  have : CharP 𝓀[F] p := (IsLocalRing.charP_residueField_iff hp.out).2
+    ((IsLocalRing.mem_maximalIdeal _).2 h.not_isUnit)
   have : IsSepClosed K := IsSepClosure.sep_closed F
   have : NeZero (p : K) := ⟨fun h0 ↦ h.ne_zero <| Subtype.ext <| (algebraMap F K).injective <| by
     simpa using h0⟩
-  rw [wInvariant_eq_mul_natCard_primary_ringChar, hchar,
+  rw [wInvariant_eq_mul_natCard_primary_ringChar, ringChar.eq 𝓀[F] p,
     WInvariant.natCard_primary_of_irreducible_natCast hp2 h hi]
 
-/-- **The numbers `w_i(ℚ_p)`.** For an odd prime `p` and `i ≠ 0`, the number `w_i(ℚ_p)` is
-`(p ^ |i| - 1) * p ^ (1 + v_p(i))` if `p - 1` divides `i`, and `p ^ |i| - 1` otherwise. -/
+/-- **The numbers `w_i(ℚ_p)`.** For an odd prime `p`, the number `w_i(ℚ_p)` is
+`(p ^ |i| - 1) * p ^ (1 + v_p(i))` if `p - 1` divides `i`, and `p ^ |i| - 1` otherwise. For `i = 0`
+both sides are `0`. -/
 theorem wInvariant_ratPadic {p : ℕ} [Fact p.Prime] (K : Type*) [Field K] [Algebra ℚ_[p] K]
-    [IsSepClosure ℚ_[p] K] (hp : p ≠ 2) {i : ℤ} (hi : i ≠ 0) :
+    [IsSepClosure ℚ_[p] K] (hp : p ≠ 2) (i : ℤ) :
     wInvariant ℚ_[p] K i = (p ^ i.natAbs - 1) *
       if ((p - 1 : ℕ) : ℤ) ∣ i then p ^ (1 + padicValInt p i) else 1 := by
-  rw [wInvariant_of_irreducible_natCast ℚ_[p] hp (Padic.irreducible_natCast_self p) hi,
+  rw [wInvariant_of_irreducible_natCast ℚ_[p] i hp (Padic.irreducible_natCast_self p),
     Padic.natCard_residueField]
 
 end TauCeti

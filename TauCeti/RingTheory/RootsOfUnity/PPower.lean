@@ -85,10 +85,22 @@ theorem pPowerRootsOfUnity_eq_rootsOfUnity_of_forall_not_isPrimitiveRoot {M : Ty
     {p k : ℕ} (hp : p.Prime) (h : ∀ ζ : M, ¬IsPrimitiveRoot ζ (p ^ (k + 1))) :
     pPowerRootsOfUnity p M = rootsOfUnity (p ^ k) M := by
   ext x
-  refine ⟨fun hx ↦ ?_, fun hx ↦ (mem_pPowerRootsOfUnity_iff p M x).2 ⟨k, hx⟩⟩
+  refine ⟨fun hx ↦ ?_, fun hx ↦
+    (mem_pPowerRootsOfUnity_iff p M x).2 ⟨k, (mem_rootsOfUnity _ _).1 hx⟩⟩
   obtain ⟨n, hn⟩ := (mem_pPowerRootsOfUnity_iff p M x).1 hx
   exact (mem_rootsOfUnity _ _).2 <| pow_prime_pow_eq_one_of_forall_not_isPrimitiveRoot hp
     (fun ζ hζ ↦ h _ (IsPrimitiveRoot.coe_units_iff.2 hζ)) hn
+
+/-- If a commutative monoid contains a primitive `p ^ n`-th root of unity, where `p ≠ 0`, then
+`p ^ n` divides the order of its group of roots of unity of `p`-power order. Here the order of an
+infinite group is `0`. -/
+theorem _root_.IsPrimitiveRoot.pow_dvd_natCard_pPowerRootsOfUnity {M : Type*} [CommMonoid M]
+    {ζ : M} {p n : ℕ} [NeZero p] (hζ : IsPrimitiveRoot ζ (p ^ n)) :
+    p ^ n ∣ Nat.card (pPowerRootsOfUnity p M) := by
+  have hu := hζ.isUnit_unit (NeZero.ne _)
+  have hdvd := (pPowerRootsOfUnity p M).orderOf_dvd_natCard
+    ((mem_pPowerRootsOfUnity_iff p M _).2 ⟨n, hu.pow_eq_one⟩)
+  rwa [← hu.eq_orderOf] at hdvd
 
 /-- A domain has finitely many roots of unity of `p`-power order, for a prime `p`, exactly when it
 has no primitive `p ^ n`-th root of unity for some `n`. -/
@@ -99,11 +111,8 @@ theorem finite_pPowerRootsOfUnity_iff {p : ℕ} (hp : p.Prime) {R : Type*} [Comm
   refine ⟨fun hfin ↦ ?_, fun ⟨n, hn⟩ ↦ ?_⟩
   · -- The order of a primitive `p ^ c`-th root of unity cannot divide the order `c` of the group.
     refine ⟨Nat.card (pPowerRootsOfUnity p R), fun ζ hζ ↦ ?_⟩
-    have hu := hζ.isUnit_unit (NeZero.ne _)
-    have hdvd := (pPowerRootsOfUnity p R).orderOf_dvd_natCard
-      ((mem_pPowerRootsOfUnity_iff p R _).2 ⟨_, hu.pow_eq_one⟩)
-    rw [← hu.eq_orderOf] at hdvd
-    exact (Nat.le_of_dvd Nat.card_pos hdvd).not_gt (Nat.lt_pow_self hp.one_lt)
+    exact (Nat.le_of_dvd Nat.card_pos hζ.pow_dvd_natCard_pPowerRootsOfUnity).not_gt
+      (Nat.lt_pow_self hp.one_lt)
   · have h (ζ : R) : ¬IsPrimitiveRoot ζ (p ^ (n + 1)) := fun hζ ↦
       hn _ (hζ.pow_pow_sub hp.ne_zero n.le_succ)
     rw [pPowerRootsOfUnity_eq_rootsOfUnity_of_forall_not_isPrimitiveRoot hp h]

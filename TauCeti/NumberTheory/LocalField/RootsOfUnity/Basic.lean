@@ -109,18 +109,8 @@ theorem primitiveRoot_pow_iff_dvd_localRootOfUnityOrder_of_finite
       p ^ n ∣ localRootOfUnityOrder p K hfinite := by
   constructor
   · rintro ⟨ζ, hζ⟩
-    have hpn : p ^ n ≠ 0 := pow_ne_zero n (NeZero.ne p)
-    let u := (hζ.isUnit hpn).unit
-    have hu : IsPrimitiveRoot u (p ^ n) := hζ.isUnit_unit hpn
-    have hmem : u ∈ pPowerRootsOfUnity p K :=
-      (mem_pPowerRootsOfUnity_iff p K u).mpr ⟨n, hu.pow_eq_one⟩
-    have hord : orderOf (⟨u, hmem⟩ : pPowerRootsOfUnity p K) = p ^ n := by
-      calc
-        orderOf (⟨u, hmem⟩ : pPowerRootsOfUnity p K) = orderOf u :=
-          (Subgroup.orderOf_coe _).symm
-        _ = p ^ n := hu.eq_orderOf.symm
-    simpa only [localRootOfUnityOrder_def, hord] using
-      (orderOf_dvd_natCard (⟨u, hmem⟩ : pPowerRootsOfUnity p K))
+    rw [localRootOfUnityOrder_def]
+    exact hζ.pow_dvd_natCard_pPowerRootsOfUnity
   · intro hdvd
     obtain ⟨g, hg⟩ := IsCyclic.exists_ofOrder_eq_natCard
       (α := pPowerRootsOfUnity p K)

@@ -27,9 +27,22 @@ finite abelian group into its Sylow `p`-subgroup and its `p'`-part.
   `n`-primary component is bijective on the elements of order prime to `n`.
 * `Subgroup.mem_closure_setOf_orderOf_coprime_iff`: in a commutative group, the subgroup generated
   by the elements of order prime to `n` consists of these elements.
+* `TauCeti.pow_mul_eq_one_of_coprime`: if `a` kills `x ^ m` and `b` kills `x ^ n`, with `m` and `n`
+  coprime, then `a * b` kills `x`.
 -/
 
 public section
+
+/-- If `(x ^ m) ^ a = 1` and `(x ^ n) ^ b = 1` in a monoid, with `m` and `n` coprime, then
+`x ^ (a * b) = 1`. -/
+@[to_additive mul_nsmul_eq_zero_of_coprime
+/-- If `a • m • x = 0` and `b • n • x = 0` in an additive monoid, with `m` and `n` coprime, then
+`(a * b) • x = 0`. -/]
+theorem TauCeti.pow_mul_eq_one_of_coprime {M : Type*} [Monoid M] {x : M} {a b m n : ℕ}
+    (h : m.Coprime n) (ha : (x ^ m) ^ a = 1) (hb : (x ^ n) ^ b = 1) : x ^ (a * b) = 1 := by
+  refine (pow_eq_one_iff_of_coprime h).1 ⟨?_, ?_⟩
+  · rw [← pow_mul, mul_right_comm, mul_comm a, pow_mul, pow_mul, ha, one_pow]
+  · rw [← pow_mul, mul_assoc, mul_comm, mul_comm b, pow_mul, pow_mul, hb, one_pow]
 
 /-- The quotient map modulo the `n`-primary component of a torsion abelian group is bijective
 on the elements with order prime to `n`. -/

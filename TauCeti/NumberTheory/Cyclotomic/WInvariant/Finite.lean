@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Cyclotomic.WInvariant.Exponent
 public import TauCeti.RingTheory.RootsOfUnity.PPower
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Algebra.Group.Primary.Coprime
 import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 import TauCeti.FieldTheory.Normal.FixedField
 import TauCeti.FieldTheory.Separable.SimpleRoot
@@ -121,12 +122,7 @@ private theorem nsmul_eq_zero_of_mem_rat {K : Type*} [Field K] [Algebra ℚ K] [
     rw [sub_nsmul _ (Nat.one_le_pow _ _ (by norm_num)), one_nsmul, add_neg_eq_zero]
     exact pow_nsmul_eq_self_of_mem_rat (Nat.Coprime.pow_left k (by norm_num : Nat.Coprime 2 3))
       (by rw [smul_smul, hzero]) (nsmul_mem hx _)
-  -- As `2 ^ k` and `m` are coprime, it is enough that both kill `((2 ^ i - 1) * (3 ^ i - 1)) • x`.
-  have h := gcd_nsmul_eq_zero.2
-    ⟨(by rw [smul_comm, mul_comm, mul_smul, h2, smul_zero] :
-      2 ^ k • ((2 ^ i - 1) * (3 ^ i - 1)) • x = 0),
-      (by rw [smul_comm, mul_smul, h3, smul_zero] : m • ((2 ^ i - 1) * (3 ^ i - 1)) • x = 0)⟩
-  rwa [(hm.coprime_two_left.pow_left k).gcd_eq_one, one_nsmul] at h
+  exact mul_nsmul_eq_zero_of_coprime (hm.coprime_two_left.pow_left k) h2 h3
 
 private theorem finite_of_numberField_of_normal_rat (F K : Type*) [Field F] [NumberField F]
     [Field K] [CharZero K] [Algebra F K] [Normal ℚ K] {i : ℤ} (hi : i ≠ 0) :
@@ -229,7 +225,7 @@ private theorem apply_eq_self_of_forall_torsionBy_le [∀ n, HasEnoughRootsOfUni
     rintro rfl
     by_contra! hlt
     interval_cases m <;> norm_num at hm
-  exact (cyclotomicCharacter_eq_one_iff ℓ).1 hχ1 n ξ hξ
+  simpa using (cyclotomicCharacter_eq_one_iff ℓ).1 hχ1 n ξ hξ
 
 omit [Fact ℓ.Prime] in
 /-- The `ℓ`-primary part of `W_i(F)` is finite when `K` has only finitely many roots of unity of

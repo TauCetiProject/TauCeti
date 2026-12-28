@@ -77,7 +77,7 @@ section LocalField
 
 /-- The number `w_2(ℚ_3)` is `(3 ^ 2 - 1) * 3 = 24`. -/
 theorem wInvariant_two_ratPadic_three : wInvariant ℚ_[3] (AlgebraicClosure ℚ_[3]) 2 = 24 := by
-  rw [wInvariant_ratPadic _ (by norm_num) two_ne_zero, ite_eq_left (by norm_num),
+  rw [wInvariant_ratPadic _ (by norm_num), ite_eq_left (by norm_num),
     padicValInt.eq_zero_of_not_dvd (by norm_num)]
   norm_num
 
@@ -87,7 +87,7 @@ theorem wInvariant_two_ratPadic {p : ℕ} [Fact p.Prime] (hp : 5 ≤ p) :
   have h : ¬ ((p - 1 : ℕ) : ℤ) ∣ 2 := fun h ↦ by
     have := Int.le_of_dvd two_pos h
     omega
-  rw [wInvariant_ratPadic _ (by omega) two_ne_zero, ite_eq_right h]
+  rw [wInvariant_ratPadic _ (by omega), ite_eq_right h]
   simp
 
 /-- The `3`-primary part of `W_6(ℚ_3)` has order `9`, as for `ℚ`. -/
