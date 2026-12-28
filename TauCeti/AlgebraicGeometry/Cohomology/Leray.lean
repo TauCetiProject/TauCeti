@@ -166,6 +166,13 @@ theorem lerayEdge_one_injective : Function.Injective (g.lerayEdge N 1) :=
 /-- **Exactness of `H¹(X, g_* N) ⟶ H¹(Y, N) ⟶ H⁰(X, R¹ g_* N)` at `H¹(Y, N)`.** -/
 theorem exact_lerayEdge_one_lerayFiveTermMap :
     Function.Exact (g.lerayEdge N 1) (g.lerayFiveTermMap N) :=
+  -- The site-level sequence, with its second map followed by the injection `H⁰(i.inv)`, where
+  -- `i` is the comparison iso `g.toSheafHigherDirectImageObjIsoSheafHigherDirectImage N 1`. The
+  -- result is about the function composite of `H⁰(i.inv)` and the site-level map, which is the
+  -- coercion of `g.lerayFiveTermMap N` once that definition is unfolded. It is matched by
+  -- unfolding and not by `rw [lerayFiveTermMap_eq]`: the cohomology groups are stated through
+  -- `SheafOfModules.toSheaf`, while `i` uses `Scheme.Modules.toSheaf`. The two agree only after
+  -- unfolding `Scheme.Modules.toSheaf`, so rewriting cannot match the composite.
   (CategoryTheory.Sheaf.H.exact_lerayEdge_one_lerayFiveTermMap
     ((Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u}
       (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
@@ -187,32 +194,54 @@ theorem exact_lerayFiveTermMap_lerayTransgression :
       ((Opens.map g.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv
       (TauCeti.cokernelSequence_shortExact
         (Injective.ι ((SheafOfModules.toSheaf Y.ringCatSheaf).obj N))))
-  · -- By `lerayFiveTermMap_eq`, `g.lerayFiveTermMap N` is the site-level map followed by
-    -- `H⁰(i.inv)`; the ladder map applies `H⁰(i.hom)`, and `i.inv ≫ i.hom = 𝟙`.
+  -- Both squares hold by unfolding definitions. They are not proved with `rw`/`simp` because
+  -- the cohomology groups are stated through `SheafOfModules.toSheaf`, while `i` uses
+  -- `Scheme.Modules.toSheaf`. These agree only after unfolding the latter, so rewriting cannot
+  -- match the composites `H⁰(i.inv) ∘ _` and `_ ∘ H⁰(i.hom)` in `g.lerayFiveTermMap N` and
+  -- `g.lerayTransgression N`.
+  · -- At `x`, the left side is the site-level map at `x`, since `AddEquiv.refl` is the identity.
+    -- The right side applies `AddEquiv.ofBijective (H⁰(i.hom)) _`, which is `H⁰(i.hom)`, to
+    -- `g.lerayFiveTermMap N x`. That unfolds to `H⁰(i.inv)` of the site-level map at `x`
+    -- (the definition recorded by `lerayFiveTermMap_eq`), so `hi` closes the square.
     ext x
     have hi (y : Sheaf.H _ 0) : Sheaf.H.map i.hom 0 (Sheaf.H.map i.inv 0 y) = y := by
       rw [← Sheaf.H.map_comp_apply, i.inv_hom_id, Sheaf.H.map_id_apply]
     exact (hi _).symm
-  · -- The ladder map is `H⁰(i.hom)`, so this square is `lerayTransgression_eq`.
-    exact (lerayTransgression_eq g N).symm
+  · -- At `x`, the left side is the site-level transgression of `H⁰(i.hom) x`, since
+    -- `AddEquiv.ofBijective (H⁰(i.hom)) _` applies `H⁰(i.hom)`. The right side is
+    -- `g.lerayTransgression N x`, which is that same element once the definition is unfolded
+    -- (the definition recorded by `lerayTransgression_eq`).
+    ext x
+    rfl
 
 /-- **Exactness of `H⁰(X, R¹ g_* N) ⟶ H²(X, g_* N) ⟶ H²(Y, N)` at `H²(X, g_* N)`.** -/
 theorem exact_lerayTransgression_lerayEdge_two :
-    Function.Exact (g.lerayTransgression N) (g.lerayEdge N 2) :=
-  -- The ladder map, `H⁰` of the comparison iso, turns `g.lerayTransgression N` into the
-  -- site-level transgression (`lerayTransgression_eq`); `g.lerayEdge N 2` is the site-level edge
-  -- map (`lerayEdge_eq`).
-  Function.Exact.of_ladder_addEquiv_of_exact'
-    (AddEquiv.ofBijective
-      (Sheaf.H.map (g.toSheafHigherDirectImageObjIsoSheafHigherDirectImage N 1).hom 0)
-      (Sheaf.H.map_bijective_of_isIso _ 0))
-    (AddEquiv.refl _) (AddEquiv.refl _) (lerayTransgression_eq g N) (lerayEdge_eq g N 2)
+    Function.Exact (g.lerayTransgression N) (g.lerayEdge N 2) := by
+  let i := g.toSheafHigherDirectImageObjIsoSheafHigherDirectImage N 1
+  refine Function.Exact.of_ladder_addEquiv_of_exact'
+    (AddEquiv.ofBijective (Sheaf.H.map i.hom 0) (Sheaf.H.map_bijective_of_isIso _ 0))
+    (AddEquiv.refl _) (AddEquiv.refl _) ?_ ?_
     (Sheaf.H.exact_lerayTransgression_lerayEdge_two
       ((Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u}
         (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
       ((Opens.map g.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv
       (TauCeti.cokernelSequence_shortExact
         (Injective.ι ((SheafOfModules.toSheaf Y.ringCatSheaf).obj N))))
+  -- As in `exact_lerayFiveTermMap_lerayTransgression`, both squares hold by unfolding
+  -- definitions. The scheme-level cohomology groups and the site-level ones agree only after
+  -- unfolding `Scheme.Modules.toSheaf` and the module pushforward, so `rw`/`simp` with
+  -- `lerayTransgression_eq` or `lerayEdge_eq` cannot match them.
+  · -- At `x`, the left side is the site-level transgression of `H⁰(i.hom) x`, since
+    -- `AddEquiv.ofBijective (H⁰(i.hom)) _` applies `H⁰(i.hom)`. The right side is
+    -- `g.lerayTransgression N x`, since `AddEquiv.refl` is the identity, and that is the same
+    -- element once the definition is unfolded (the definition recorded by
+    -- `lerayTransgression_eq`).
+    ext x
+    rfl
+  · -- At `x`, both sides are the site-level edge map at `x`: `AddEquiv.refl` is the identity, and
+    -- `g.lerayEdge N 2` is the site-level edge map by definition (`lerayEdge_eq`).
+    ext x
+    rfl
 
 variable {g N}
 
