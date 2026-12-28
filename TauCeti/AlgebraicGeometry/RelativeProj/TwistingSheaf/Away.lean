@@ -87,17 +87,12 @@ theorem relativeProjAwayToSection_mk_smul (U : X.AffineZariskiSite) {n : ℕ}
         (homOfLE (A.relativeProjBasicOpen_le (DirectSum.of (fun i ↦ Γ(A.X i, U.toOpens)) n s))).op
         ((A.relativeProjToTwistingSheaf (j := k • n) rfl).app U.toOpens a) := by
   set b := DirectSum.of (fun i ↦ Γ(A.X i, U.toOpens)) n s
-  let ι : Proj (A.gradedSectionsGrading U.toOpens) ⟶ A.relativeProj := A.relativeProjCover.f U
-  have : IsOpenImmersion ι := A.isOpenImmersion_relativeProjCover_f U
-  let V := Proj.basicOpen (A.gradedSectionsGrading U.toOpens) b
-  have hD : A.relativeProjBasicOpen b = ι ''ᵁ V := A.relativeProjBasicOpen_eq_image U b
-  have hpre : ι ⁻¹ᵁ A.relativeProjBasicOpen b = V := by
-    rw [hD]
-    exact ι.preimage_image_eq V
-  -- Both sides are compared after pulling back along the chart `ι` over `U` and identifying the
+  have : IsOpenImmersion (A.relativeProjCover.f U) := A.isOpenImmersion_relativeProjCover_f U
+  -- Both sides are compared after pulling back along the chart over `U` and identifying the
   -- pulled-back twisting sheaf with the twisting sheaf of the chart.
-  apply (ι.bijective_pullbackSections_of_le_opensRange _ (U := A.relativeProjBasicOpen b)
-    (hD ▸ ι.image_le_opensRange V)).injective
+  apply ((A.relativeProjCover.f U).bijective_pullbackSections_of_le_opensRange _
+    (U := A.relativeProjBasicOpen b) (A.relativeProjBasicOpen_eq_image U b ▸
+      (A.relativeProjCover.f U).image_le_opensRange _)).injective
   apply Function.LeftInverse.injective (g := (A.pullbackRelativeProjTwistingSheafIso _ U).inv.app _)
     (Iso.modules_hom_inv_id_app_apply _ _)
   refine (congrArg _ (map_smulₛₗ _ _ _)).trans ?_
@@ -117,10 +112,10 @@ theorem relativeProjAwayToSection_mk_smul (U : X.AffineZariskiSite) {n : ℕ}
         A.of_mem_gradedSectionsGrading _ _⟩ :=
     Subtype.ext (DirectSum.ofPow (A := fun i ↦ Γ(A.X i, U.toOpens)) s k)
   rw [hpow] at hchart
-  have := congrArg ((Proj.twistingSheaf _ ((k • n : ℕ) : ℤ)).presheaf.map (eqToHom hpre).op) hchart
+  have := congrArg ((Proj.twistingSheaf _ ((k • n : ℕ) : ℤ)).presheaf.map
+    (eqToHom (A.relativeProjCover_f_preimage_relativeProjBasicOpen_self U b)).op) hchart
   rw [Scheme.Modules.map_smul, Proj.res_toTwistingSheaf, Proj.res_toTwistingSheaf] at this
-  rw [show CommRingCat.Hom.hom (ι.app (A.relativeProjBasicOpen b)) _ = _ from
-    relativeProjCover_f_app_relativeProjAwayToSection A U b _]
+  rw [relativeProjCover_f_app_relativeProjAwayToSection]
   exact this
 
 end CategoryTheory.CommMon
