@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.Witten.Regularity
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
-import TauCeti.Geometry.Manifold.DeRham.Harmonic.HodgeTheorem
 import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Duality
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact

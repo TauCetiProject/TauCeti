@@ -78,23 +78,9 @@ theorem integralTopForm_wedge_mpullback_snd_eq_singularCupPairing
       ((TopCat.of (AddCircle p × Y)).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
         ((((AddCircle.orientation p).prod o).toHomologicalOrientation hE).intFundamentalClass hE) u
         (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p))
-          (TopCat.of Y)) 2 v) : ℤ) := by
-  have hθ (z : ((singularChains ℤ).obj (TopCat.of (AddCircle p × Y))).homology 2) :
-      closedFormHomologyPeriod
-          (closedForms.mpullback Prod.snd (contMDiff_snd (I := 𝓘(ℝ))) 2 ζ) z =
-        (((TopCat.of (AddCircle p × Y)).singularKronecker ℤ 2
-          (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p))
-            (TopCat.of Y)) 2 v)).hom z : ℤ) := by
-    rw [closedFormHomologyPeriod_mpullback, hζ,
-      ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map]
-    exact congrArg (fun g ↦ ((g.hom z : ℤ) : ℝ))
-      (TopCat.singularKronecker_naturality (k := ℤ) (CartesianMonoidalCategory.snd
-        (TopCat.of (AddCircle p)) (TopCat.of Y)) 2 v).symm
-  rw [← SmoothForm.coe_wedge]
-  exact (closedFormHomologyPeriod_intFundamentalClass_eq_integralTopForm hE
-    ((AddCircle.orientation p).prod o) ⟨_, SmoothForm.wedge_mem_closedForms φ.property
-      (closedForms.mpullback Prod.snd (contMDiff_snd (I := 𝓘(ℝ))) 2 ζ).property⟩).symm.trans
-    (closedFormHomologyPeriod_wedge_eq_singularCupPairing _ _ _ _ hφ hθ _)
+          (TopCat.of Y)) 2 v) : ℤ) :=
+  integralTopForm_wedge_eq_singularCupPairing hE ((AddCircle.orientation p).prod o) hφ
+    (closedFormHomologyPeriod_mpullback_eq_singularKronecker (contMDiff_snd (I := 𝓘(ℝ))) hζ)
 
 /-- **A class of `(ℝ / pℤ) × Y` which is not pulled back from `Y` is detected by a closed two-form
 of `Y`.** Let `Y` be a closed connected three-manifold oriented by `o`, orient `X = (ℝ / pℤ) × Y` by
