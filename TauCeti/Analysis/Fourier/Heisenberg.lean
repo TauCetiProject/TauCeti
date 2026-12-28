@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
+import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 
 /-!
@@ -99,7 +100,7 @@ private theorem lineDerivOp_position (v y : V) (f : 𝓢(V, F)) :
 
 /-- A modulated Gaussian `f(x) = e^{2πi⟪x, z⟫} e^{-B‖x - y‖²} A` satisfies `D f = -2B X f` in
 every direction. -/
-private theorem momentum_eq_of_apply_eq (f : 𝓢(V, H)) {y z : V} {A : H} {B : ℝ}
+private theorem momentum_eq_of_apply_eq (f : 𝓢(V, F)) {y z : V} {A : F} {B : ℝ}
     (hf : ∀ x, f x = (Complex.exp (2 * π * Complex.I * ⟪x, z⟫_ℝ) *
       Complex.exp ((-(B * ‖x - y‖ ^ 2) : ℝ) : ℂ)) • A) (v : V) :
     momentum v z f = -((2 * B : ℝ) : ℂ) • position v y f := by
@@ -129,13 +130,13 @@ private theorem momentum_eq_of_apply_eq (f : 𝓢(V, H)) {y z : V} {A : H} {B : 
 `f(x) = e^{2πi⟪x, z⟫} e^{-(t/2)‖x - y‖²} A`: the product `e^{-2πi⟪x, z⟫} e^{(t/2)‖x - y‖²} f(x)`
 has zero derivative, so it is a constant `A`. -/
 private theorem exists_apply_eq_of_momentum_eq {ι : Type*} (b : Module.Basis ι ℝ V)
-    (f : 𝓢(V, H)) {y z : V} {t : ℝ}
+    (f : 𝓢(V, F)) {y z : V} {t : ℝ}
     (h : ∀ i, momentum (b i) z f = -(t : ℂ) • position (b i) y f) :
-    ∃ A : H, ∀ x, f x = (Complex.exp (2 * π * Complex.I * ⟪x, z⟫_ℝ) *
+    ∃ A : F, ∀ x, f x = (Complex.exp (2 * π * Complex.I * ⟪x, z⟫_ℝ) *
       Complex.exp ((-(t / 2 * ‖x - y‖ ^ 2) : ℝ) : ℂ)) • A := by
   set e : V → ℂ := fun x ↦
     Complex.exp (-(2 * π * Complex.I) * ⟪x, z⟫_ℝ + (t : ℂ) / 2 * ‖x - y‖ ^ 2) with he
-  have hg (x : V) : HasFDerivAt (fun x ↦ e x • f x) (0 : V →L[ℝ] H) x := by
+  have hg (x : V) : HasFDerivAt (fun x ↦ e x • f x) (0 : V →L[ℝ] F) x := by
     have hL : HasFDerivAt e _ x :=
       Complex.hasFDerivAt_cexp_mul_inner_add_mul_norm_sub_sq (-(2 * π * Complex.I)) (t / 2) y z x
     convert hL.smul (f.differentiableAt (x := x)).hasFDerivAt using 1
@@ -197,7 +198,7 @@ private theorem norm_sq_mul_integral_norm_sq_eq (f : 𝓢(V, H)) (v y z : V) :
   linarith
 
 /-- The squared `L²` norm of `X f` is the second moment of `‖f‖²` in the direction `v`. -/
-private theorem norm_toLp_position_sq (f : 𝓢(V, H)) (v y : V) :
+private theorem norm_toLp_position_sq (f : 𝓢(V, F)) (v y : V) :
     ‖(position v y f).toLp 2‖ ^ 2 = ∫ x, ⟪x - y, v⟫_ℝ ^ 2 * ‖f x‖ ^ 2 := by
   simp [norm_toLp_sq, norm_position_apply_sq]
 
@@ -259,7 +260,7 @@ theorem sq_integral_norm_sq_le [Nontrivial V] [CompleteSpace H] (f : 𝓢(V, H))
 /-- Summed over an orthonormal basis, the squared `L²` norms of `X f` give the second moment of
 `‖f‖²` about `y`. -/
 private theorem sum_norm_toLp_position_sq {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ V)
-    (f : 𝓢(V, H)) (y : V) :
+    (f : 𝓢(V, F)) (y : V) :
     ∑ i, ‖(position (b i) y f).toLp 2‖ ^ 2 = ∫ x, ‖x - y‖ ^ 2 * ‖f x‖ ^ 2 := by
   simp only [norm_toLp_position_sq]
   exact sum_integral_inner_sq_mul_norm_sq (ν := volume) f b y
@@ -273,12 +274,6 @@ private theorem sum_norm_toLp_momentum_sq [CompleteSpace H] {ι : Type*} [Fintyp
   simp only [norm_toLp_momentum_sq, ← Finset.mul_sum]
   rw [sum_integral_inner_sq_mul_norm_sq (ν := volume) (𝓕 f) b z]
 
-/-- The relation `D f = -t X f` between Schwartz functions passes to their classes in `L²`. -/
-private theorem toLp_momentum_eq_neg_smul (f : 𝓢(V, H)) {v y z : V} {t : ℝ}
-    (h : momentum v z f = -(t : ℂ) • position v y f) :
-    (momentum v z f).toLp 2 = -(t : ℂ) • (position v y f).toLp 2 := by
-  rw [h, ← toLpCLM_apply (𝕜 := ℂ), map_smul, toLpCLM_apply]
-
 /-- If `D f = -t X f` in the directions of an orthonormal basis, then equality holds in
 Heisenberg's inequality, in the form `(n ∫ ‖f‖²)² = (4π)² (∫ ‖x - y‖² ‖f‖²) (∫ ‖ξ - z‖² ‖𝓕 f‖²)`.
 Indeed `‖v‖² ∫ ‖f‖² = -2 Re ⟪X, D⟫ = 2t ‖X‖²` and `‖D‖² = t² ‖X‖²` in each direction. -/
@@ -291,14 +286,14 @@ private theorem sq_card_mul_integral_norm_sq_eq_of_momentum_eq [CompleteSpace H]
   set X := fun i ↦ (position (b i) y f).toLp 2
   have hN (i : ι) : N = 2 * t * ‖X i‖ ^ 2 := by
     have := norm_sq_mul_integral_norm_sq_eq f (b i) y z
-    simp only [toLp_momentum_eq_neg_smul f (h i), inner_smul_right, inner_self_eq_norm_sq_to_K,
+    simp only [h i, toLp_smul, inner_smul_right, inner_self_eq_norm_sq_to_K,
       b.orthonormal.1 i] at this
     simp [← Complex.ofReal_pow] at this
     linarith
   have hB : t ^ 2 * ∑ i, ‖X i‖ ^ 2 = (2 * π) ^ 2 * ∫ ξ, ‖ξ - z‖ ^ 2 * ‖𝓕 f ξ‖ ^ 2 := by
     rw [← sum_norm_toLp_momentum_sq b f z, Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [toLp_momentum_eq_neg_smul f (h i), norm_smul, mul_pow]
+    rw [h i, toLp_smul, norm_smul, mul_pow]
     simp [X]
   have hnN : (Fintype.card ι : ℝ) * N = 2 * t * ∑ i, ‖X i‖ ^ 2 := by
     rw [Finset.mul_sum, ← Finset.card_univ, ← nsmul_eq_mul, ← Finset.sum_const]
@@ -355,13 +350,12 @@ private theorem exists_momentum_eq_of_sq_card_mul_integral_norm_sq_eq [CompleteS
     field_simp
     linear_combination -h
   refine ⟨t, by positivity, fun i ↦ ?_⟩
-  have hi := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ by positivity).1 hsum i
-    (Finset.mem_univ i)
+  have hi := (Finset.sum_sq_eq_zero_iff _ _).1 hsum i (Finset.mem_univ i)
   have h0 : ((t : ℂ) • position (b i) y f + momentum (b i) z f).toLp 2 =
       (0 : 𝓢(V, H)).toLp 2 := by
     rw [← toLpCLM_apply (𝕜 := ℂ), ← toLpCLM_apply (𝕜 := ℂ), map_zero, map_add, map_smul]
     simp only [toLpCLM_apply]
-    exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hi)
+    exact norm_eq_zero.1 hi
   rw [← sub_eq_zero, neg_smul, sub_neg_eq_add, add_comm]
   exact injective_toLp two_ne_zero volume h0
 
@@ -378,18 +372,13 @@ theorem sq_integral_norm_sq_eq_iff [Nontrivial V] [CompleteSpace H] (f : 𝓢(V,
           Complex.exp ((-(B * ‖x - y‖ ^ 2) : ℝ) : ℂ)) • A := by
   let b := stdOrthonormalBasis ℝ V
   have hn : (finrank ℝ V : ℝ) ≠ 0 := mod_cast finrank_pos.ne'
-  have hcard : ((Fintype.card (Fin (finrank ℝ V)) : ℕ) : ℝ) = finrank ℝ V := by simp
   -- Clear the factor `n` from the equation.
   have key : (∫ x, ‖f x‖ ^ 2) ^ 2 = (4 * π / finrank ℝ V) ^ 2 *
       (∫ x, ‖x - y‖ ^ 2 * ‖f x‖ ^ 2) * (∫ ξ, ‖ξ - z‖ ^ 2 * ‖𝓕 f ξ‖ ^ 2) ↔
       (Fintype.card (Fin (finrank ℝ V)) * ∫ x, ‖f x‖ ^ 2) ^ 2 = (4 * π) ^ 2 *
         (∫ x, ‖x - y‖ ^ 2 * ‖f x‖ ^ 2) * (∫ ξ, ‖ξ - z‖ ^ 2 * ‖𝓕 f ξ‖ ^ 2) := by
-    rw [hcard, div_pow, mul_pow]
-    constructor <;> intro h
-    · rw [mul_pow, h]
-      field_simp
-    · field_simp
-      linear_combination h
+    rw [Fintype.card_fin, div_pow, div_mul_eq_mul_div, div_mul_eq_mul_div,
+      eq_div_iff (pow_ne_zero 2 hn), mul_comm _ ((finrank ℝ V : ℝ) ^ 2), ← mul_pow]
   rw [key]
   constructor
   · intro h
