@@ -87,16 +87,24 @@ lemma map_truncGEπ_app_truncGETransitionIso_hom (e : F.obj X ≅ Y) :
   rw [truncGETransitionIso_hom, ← Category.assoc, map_truncGEπ_app_truncGECompIso_hom_app]
   exact ((t₂.truncGEπ n).naturality e.hom).symm
 
+/-- A natural isomorphism to the identity induces its component at the lower truncation. -/
+lemma truncLETransitionIso_of_iso_id (t : TStructure C) (J : C ⥤ C)
+    [J.CommShift ℤ] [J.IsTriangulated] [J.TExact t t] (α : J ≅ 𝟭 C) (X : C) :
+    J.truncLETransitionIso t t n (α.app X) = α.app ((t.truncLE n).obj X) := by
+  apply Iso.ext
+  have : t.IsLE (J.obj ((t.truncLE n).obj X)) n := J.isLE_obj t t _ n
+  apply t.to_truncLE_obj_ext
+  rw [truncLETransitionIso_hom_truncLEι_app]
+  exact α.hom.naturality ((t.truncLEι n).app X)
+
 /-- The identity transition stays the identity on the lower truncation. -/
 @[simp]
 lemma truncLETransitionIso_id (t : TStructure C) (X : C) :
     (𝟭 C).truncLETransitionIso t t n (Iso.refl X) = Iso.refl _ := by
-  apply Iso.ext
-  have : t.IsLE ((𝟭 C).obj ((t.truncLE n).obj X)) n :=
-    inferInstanceAs (t.IsLE ((t.truncLE n).obj X) n)
-  apply t.to_truncLE_obj_ext
-  rw [truncLETransitionIso_hom_truncLEι_app]
-  simp
+  have h (Y : C) : (Iso.refl (𝟭 C)).app Y = Iso.refl Y := Iso.ext (NatTrans.id_app _ _)
+  rw [← h X]
+  refine (truncLETransitionIso_of_iso_id n t (𝟭 C) (Iso.refl _) X).trans ?_
+  exact Iso.ext (NatTrans.id_app (𝟭 C) ((t.truncLE n).obj X))
 
 /-- A commuting square of transitions induces a commuting square on lower truncations. -/
 @[reassoc]
@@ -109,13 +117,32 @@ lemma truncLETransitionIso_naturality {X' : C} {Y' : D} (e : F.obj X ≅ Y) (e' 
   rw [truncLETransitionIso_hom, truncLETransitionIso_hom, reassoc_of% nat]
   simp only [Category.assoc, ← map_comp, h]
 
+/-- A natural isomorphism to the identity induces its component at the upper truncation. -/
+lemma truncGETransitionIso_of_iso_id (t : TStructure C) (J : C ⥤ C)
+    [J.CommShift ℤ] [J.IsTriangulated] [J.TExact t t] (α : J ≅ 𝟭 C) (X : C) :
+    J.truncGETransitionIso t t n (α.app X) = α.app ((t.truncGE n).obj X) := by
+  apply Iso.ext
+  rw [← cancel_epi ((J.truncGECompIso t t n).inv.app X)]
+  apply t.from_truncGE_obj_ext (X := J.obj X) (n := n)
+  calc
+    _ = J.map ((t.truncGEπ n).app X) ≫ (J.truncGETransitionIso t t n (α.app X)).hom :=
+      truncGEπ_app_truncGECompIso_inv_app_assoc J t t n X _
+    _ = (α.app X).hom ≫ (t.truncGEπ n).app X :=
+      map_truncGEπ_app_truncGETransitionIso_hom J t t n (α.app X)
+    _ = J.map ((t.truncGEπ n).app X) ≫ (α.app ((t.truncGE n).obj X)).hom := by
+      have h := (α.hom.naturality ((t.truncGEπ n).app X)).symm
+      rw [Functor.id_map] at h
+      exact h
+    _ = _ := (truncGEπ_app_truncGECompIso_inv_app_assoc J t t n X _).symm
+
 /-- The identity transition stays the identity on the upper truncation. -/
 @[simp]
 lemma truncGETransitionIso_id (t : TStructure C) (X : C) :
     (𝟭 C).truncGETransitionIso t t n (Iso.refl X) = Iso.refl _ := by
-  apply Iso.ext
-  apply t.from_truncGE_obj_ext
-  simpa using map_truncGEπ_app_truncGETransitionIso_hom (𝟭 C) t t n (Iso.refl X)
+  have h (Y : C) : (Iso.refl (𝟭 C)).app Y = Iso.refl Y := Iso.ext (NatTrans.id_app _ _)
+  rw [← h X]
+  refine (truncGETransitionIso_of_iso_id n t (𝟭 C) (Iso.refl _) X).trans ?_
+  exact Iso.ext (NatTrans.id_app (𝟭 C) ((t.truncGE n).obj X))
 
 /-- A commuting square of transitions induces a commuting square on upper truncations. -/
 @[reassoc]

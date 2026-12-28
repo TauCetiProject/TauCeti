@@ -141,6 +141,16 @@ lemma truncLECompIso_hom_app_truncLEι_app (X : C) :
       F.map ((t₁.truncLEι n).app X) := by
   simp [truncLECompIso]
 
+/-- The inverse comparison sends the image of the truncation inclusion to the inclusion
+at the image object. -/
+@[reassoc (attr := simp)]
+lemma truncLECompIso_inv_app_map_truncLEι_app (X : C) :
+    (F.truncLECompIso t₁ t₂ n).inv.app X ≫ F.map ((t₁.truncLEι n).app X) =
+      (t₂.truncLEι n).app (F.obj X) := by
+  rw [← truncLECompIso_hom_app_truncLEι_app F t₁ t₂ n X,
+    ← Category.assoc, Iso.inv_hom_id_app]
+  exact Category.id_comp _
+
 /-- **t-exact functors commute with `τ^{≥ n}`.** The isomorphism is characterised by
 `map_truncGEπ_app_truncGECompIso_hom_app`. -/
 noncomputable def truncGECompIso : t₁.truncGE n ⋙ F ≅ F ⋙ t₂.truncGE n :=
