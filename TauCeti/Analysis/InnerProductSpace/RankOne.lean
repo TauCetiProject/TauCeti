@@ -54,6 +54,9 @@ is the symmetric operator used to build metric variations pairing positively wit
 A finite sum `∑ⱼ rankOne 𝕜 (f j) (g j)`, the operator `u ↦ ∑ⱼ ⟪gⱼ, u⟫ fⱼ`, has norm at most
 `∑ⱼ ‖fⱼ‖ ‖gⱼ‖` (`TauCeti.norm_sum_rankOne_le`), takes values in the span of the `fⱼ`
 (`TauCeti.range_sum_rankOne_le`) and so has finite rank (`TauCeti.hasFiniteRange_sum_rankOne`).
+In pointwise form over any `Finset`, `‖∑ i ∈ s, ⟪uᵢ, x⟫ wᵢ‖ ≤ (∑ i ∈ s, ‖uᵢ‖ ‖wᵢ‖) ‖x‖`
+(`TauCeti.norm_sum_inner_smul_le`), and if `‖uᵢ‖ ‖wᵢ‖ ≤ B` on `s` then
+`‖∑ i ∈ s, ⟪uᵢ, x⟫ wᵢ‖ ≤ (card s) B ‖x‖` (`TauCeti.norm_sum_inner_smul_le_of_forall_norm_mul_le`).
 
 ## References
 
@@ -405,6 +408,30 @@ variable {𝕜 E F ι : Type*} [RCLike 𝕜] [Fintype ι]
 theorem norm_sum_rankOne_le (f : ι → E) (g : ι → F) :
     ‖∑ j, rankOne 𝕜 (f j) (g j)‖ ≤ ∑ j, ‖f j‖ * ‖g j‖ :=
   (norm_sum_le _ _).trans_eq (by simp)
+
+open scoped InnerProductSpace in
+omit [Fintype ι] in
+/-- A finite sum of rank-one operators `x ↦ ∑ i ∈ s, ⟪u i, x⟫ w i` is bounded by
+`∑ i ∈ s, ‖u i‖ ‖w i‖`: `‖∑ i ∈ s, ⟪u i, x⟫ w i‖ ≤ (∑ i ∈ s, ‖u i‖ ‖w i‖) ‖x‖`. -/
+theorem norm_sum_inner_smul_le (s : Finset ι) (u : ι → F) (w : ι → E) (x : F) :
+    ‖∑ i ∈ s, ⟪u i, x⟫_𝕜 • w i‖ ≤ (∑ i ∈ s, ‖u i‖ * ‖w i‖) * ‖x‖ := by
+  rw [Finset.sum_mul]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+  rw [norm_smul]
+  calc ‖⟪u i, x⟫_𝕜‖ * ‖w i‖
+      ≤ ‖u i‖ * ‖x‖ * ‖w i‖ := by gcongr; exact norm_inner_le_norm (u i) x
+    _ = ‖u i‖ * ‖w i‖ * ‖x‖ := by ring
+
+open scoped InnerProductSpace in
+omit [Fintype ι] in
+/-- If `‖uᵢ‖ ‖wᵢ‖ ≤ B` for every `i ∈ s`, then
+`‖∑ i ∈ s, ⟪u i, x⟫ w i‖ ≤ s.card * B * ‖x‖`. -/
+theorem norm_sum_inner_smul_le_of_forall_norm_mul_le {s : Finset ι} {u : ι → F} {w : ι → E} {B : ℝ}
+    (h : ∀ i ∈ s, ‖u i‖ * ‖w i‖ ≤ B) (x : F) :
+    ‖∑ i ∈ s, ⟪u i, x⟫_𝕜 • w i‖ ≤ (s.card : ℝ) * B * ‖x‖ := by
+  refine (norm_sum_inner_smul_le s u w x).trans ?_
+  gcongr
+  simpa using Finset.sum_le_card_nsmul s (fun i ↦ ‖u i‖ * ‖w i‖) B h
 
 /-- The operator `u ↦ ∑ⱼ ⟪gⱼ, u⟫ fⱼ` takes values in the span of the `fⱼ`. -/
 theorem range_sum_rankOne_le (f : ι → E) (g : ι → F) :
