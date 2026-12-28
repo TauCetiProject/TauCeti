@@ -41,6 +41,8 @@ sheaf.
   the pulled-back algebra agree once they agree on the charts over affine pairs.
 * `GradedQuasicoherentAlgebra.exists_mem_opensRange_relativeProjCover_f`: the charts over affine
   pairs cover the relative Proj of the pulled-back algebra.
+* `GradedQuasicoherentAlgebra.exists_relativeProjCover_f_eq_of_mem_preimage`: a point over `g⁻¹ U`
+  comes from the chart over an affine pair lying over `U`.
 * `GradedQuasicoherentAlgebra.isPullback_relativeProjPullbackHom`: relative Proj commutes with
   arbitrary base change.
 * `GradedQuasicoherentAlgebra.relativeProjToBase_preimage_le_relativeProjPullbackHom_preimage`:
@@ -301,6 +303,23 @@ theorem exists_mem_opensRange_relativeProjCover_f (x : ((pullback g).obj A).obj.
   refine ⟨V, ⟨U, hV⟩, ?_⟩
   rw [← CommMon.relativeProjToBase_preimage _ V]
   exact hx
+
+/-- A point of the relative `Proj` of `g^* A` lying over `g⁻¹ U` lies in the chart over an affine
+open `V` of `X` with `V ≤ g⁻¹ U'` for an affine open `U' ≤ U` of `Y`. -/
+theorem exists_relativeProjCover_f_eq_of_mem_preimage {U : Y.Opens}
+    {x : ((pullback g).obj A).obj.relativeProj}
+    (hx : x ∈ ((pullback g).obj A).obj.relativeProjToBase ⁻¹ᵁ g ⁻¹ᵁ U) :
+    ∃ (U' : Y.AffineZariskiSite) (_ : U'.toOpens ≤ U) (V : X.AffineZariskiSite)
+      (_ : V.toOpens ≤ g ⁻¹ᵁ U'.toOpens)
+      (z : Proj (((pullback g).obj A).obj.gradedSectionsGrading V.toOpens)),
+        ((pullback g).obj A).obj.relativeProjCover.f V z = x := by
+  rw [Scheme.Hom.mem_preimage, Scheme.Hom.mem_preimage] at hx
+  obtain ⟨_, hU', hxU', hU'U⟩ := TopologicalSpace.Opens.isBasis_iff_nbhd.mp Y.isBasis_affineOpens hx
+  obtain ⟨_, hV, hxV, hVU'⟩ := TopologicalSpace.Opens.isBasis_iff_nbhd.mp X.isBasis_affineOpens
+    ((Scheme.Hom.mem_preimage _).mpr hxU')
+  obtain ⟨z, hz⟩ := ((pullback g).obj A).obj.exists_relativeProjCover_f_eq ⟨_, hV⟩
+    ((Scheme.Hom.mem_preimage _).mpr hxV)
+  exact ⟨⟨_, hU'⟩, hU'U, ⟨_, hV⟩, hVU', z, hz⟩
 
 /-- **The relative `Proj` of `g^* A` is the base change of the relative `Proj` of `A`**: the
 square formed by the projection `relativeProjPullbackHom`, the structure morphisms and `g` is
