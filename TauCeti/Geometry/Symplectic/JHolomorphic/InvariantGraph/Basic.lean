@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Linearization
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.VanishingOnAxes
@@ -208,14 +207,15 @@ private theorem eventually_contDiffAt_zero {J : V → V →L[ℝ] V} {Ψ : U × 
   exact (hc.eventually (hΨ.eventually (by simp))).and
     ((hΨ.continuousAt.tendsto.comp hc).eventually (hJ.eventually (by simp)))
 
-/-- **Graphs with invariant tangent planes almost solve the linearized equation.** Let `Ψ (z, v)` be
-a `C²` function of a point `z` and a vertical variable `v` such that `z ↦ Ψ (z, 0)` is an immersion
-at `z₀` and solves the Cauchy–Riemann equation `df ∘ j = J ∘ df` near `z₀`, and let `Q z` be linear
-maps which vanish on the tangent planes of `z ↦ Ψ (z, 0)`. For every `ε > 0`, if the one-jet of a
-function `σ` at `z` is close enough to `(z₀, 0, 0)`, and the tangent plane at `z` of the graph
-`y ↦ Ψ (y, σ y)` is `J`-invariant, then the linearized Cauchy–Riemann operator of `z ↦ Ψ (z, 0)`
-on the vector field `y ↦ ∂_v Ψ (y, 0) (σ y)`, followed by `Q z`, is bounded at `z` by `ε` times the
-one-jet of `σ`. -/
+/-- **Graphs with invariant tangent planes almost solve the linearized equation.** Let `U` be
+finite-dimensional, let `Ψ (z, v)` be a function of a point `z ∈ U` and a vertical variable `v`,
+`C²` at `(z₀, 0)`, such that `z ↦ Ψ (z, 0)` is an immersion at `z₀` and solves the Cauchy–Riemann
+equation `df ∘ j = J ∘ df` near `z₀`, let `J` be `C¹` at `Ψ (z₀, 0)`, and let `Q z` be linear maps,
+continuous in `z` at `z₀`, which vanish on the tangent planes of `z ↦ Ψ (z, 0)` near `z₀`. For
+every `ε > 0`, if the one-jet of a function `σ` at `z` is close enough to `(z₀, 0, 0)`, and the
+tangent plane at `z` of the graph `y ↦ Ψ (y, σ y)` is `J`-invariant, then the linearized
+Cauchy–Riemann operator of `z ↦ Ψ (z, 0)` on the vector field `y ↦ ∂_v Ψ (y, 0) (σ y)`, followed by
+`Q z`, is bounded at `z` by `ε` times the one-jet of `σ`. -/
 theorem eventually_norm_comp_cauchyRiemannLinearization_le [FiniteDimensional ℝ U]
     (j : U →L[ℝ] U) {J : V → V →L[ℝ] V} {Ψ : U × G → V} {Q : U → V →L[ℝ] W} {z₀ : U}
     (hΨ : ContDiffAt ℝ 2 Ψ (z₀, 0)) (hJ : ContDiffAt ℝ 1 J (Ψ (z₀, 0)))

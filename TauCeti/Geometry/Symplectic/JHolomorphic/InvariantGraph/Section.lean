@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.PreferredChartReading
-public import TauCeti.Geometry.Manifold.VectorBundle.VerticalDeriv
+public import TauCeti.Geometry.Manifold.VectorBundle.Vertical.Deriv
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Linearization
 import TauCeti.Analysis.Calculus.ContDiff.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
@@ -621,8 +621,9 @@ theorem eventually_norm_inCoordinates_comp_linearization_le [I.Boundaryless]
     have h2 : ContDiffAt ℝ 1 (fun z ↦ fderiv ℝ (totalChartReading I f Θ b) (z, 0)) z₀ :=
       ContDiffAt.comp (f := fun z : ℂ ↦ (z, (0 : F))) z₀ h1 (contDiffAt_id.prodMk contDiffAt_const)
     exact (hR'.of_le (by simp)).clm_comp (h2.clm_comp contDiffAt_const)
-  obtain ⟨C, hC, hCA⟩ := hA.exists_pos_eventually_norm_add_norm_fderiv_le
-    (injective_homReading_comp_fderiv hΘ h0 hy₀ hRinj)
+  obtain ⟨K₀, -, hK₀⟩ :=
+    (A z₀).injective_iff_antilipschitz.1 (injective_homReading_comp_fderiv hΘ h0 hy₀ hRinj)
+  obtain ⟨C, hC, hCA⟩ := hA.exists_pos_eventually_norm_add_norm_fderiv_le hK₀
   have hfst := continuous_fst.tendsto (z₀, (0 : F), (0 : ℂ →L[ℝ] F))
   filter_upwards [eventually_norm_homReading_comp_le hf hΘ h0 hRf hy₀ hR' hfinj (div_pos hε hC),
     hfst.eventually hCA, hfst.eventually (eventually_symm_mem_patch hy₀)]

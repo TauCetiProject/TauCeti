@@ -71,7 +71,8 @@ theorem ContDiffAt.eventually_differentiableAt (hf : ContDiffAt 𝕜 n f x) (hn 
     ∀ᶠ y in 𝓝 x, DifferentiableAt 𝕜 f y :=
   ((hf.of_le hn).eventually (by simp)).mono fun _ hy ↦ hy.differentiableAt_one
 
-/-- The derivative of a `C¹` function is close to its value at a point. -/
+/-- If `f` is `C¹` at `x`, then for every `η > 0` the derivative of `f` at `y` is within `η` of its
+derivative at `x`, for all `y` near `x`. -/
 theorem ContDiffAt.eventually_norm_fderiv_sub_lt (hf : ContDiffAt 𝕜 1 f x)
     {η : ℝ} (hη : 0 < η) : ∀ᶠ y in 𝓝 x, ‖fderiv 𝕜 f y - fderiv 𝕜 f x‖ < η :=
   (tendsto_iff_norm_sub_tendsto_zero.1

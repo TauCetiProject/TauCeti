@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Topology.MetricSpace.Antilipschitz
-import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Analysis.Normed.Group.Lemmas
+import Mathlib.Analysis.Normed.Operator.NNNorm
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -107,8 +108,8 @@ theorem AntilipschitzWith.eventually_nhds_continuousLinearMap {T₀ : E →L[�
 
 namespace ContinuousLinearMap
 
-/-- If `T` is bounded below, the range of `S` lies in that of `T`, and `Q` vanishes on the range of
-`T'`, then `Q ∘ S` is bounded by the distance from `T` to `T'` times `S`. -/
+/-- If `T` is antilipschitz with constant `K`, the range of `S` lies in that of `T`, and `Q`
+vanishes on the range of `T'`, then `‖Q ∘ S‖ ≤ ‖Q‖ ‖T - T'‖ K ‖S‖`. -/
 theorem norm_comp_le_of_range_subset {T T' : E →L[𝕜] F} {S : D →L[𝕜] F} {Q : F →L[𝕜] G} {K : ℝ≥0}
     (hT : AntilipschitzWith K T) (hS : range S ⊆ range T) (hQ : Q.comp T' = 0) :
     ‖Q.comp S‖ ≤ ‖Q‖ * (‖T - T'‖ * (K * ‖S‖)) := by

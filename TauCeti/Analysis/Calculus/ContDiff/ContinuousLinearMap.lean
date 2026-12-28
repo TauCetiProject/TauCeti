@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import Mathlib.Topology.MetricSpace.Antilipschitz
 import TauCeti.Analysis.Calculus.ContDiff.Compact
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Normed.Operator.LowerBound
@@ -30,8 +29,8 @@ If a family `K` of left inverses of a family `L` is differentiable, differentiat
 `K y (L y v) = v` gives the derivative of `K` on the range of `L x`:
 `K' a (L x v) = -K x (L' a v)` (`HasFDerivAt.apply_apply_eq_neg_of_eventually_comp_eq_id`).
 
-A `C¹` family `A` whose member `A x` is injective on a finite-dimensional space controls one-jets:
-near `x`, the one-jet of `σ` is bounded by a constant times that of `y ↦ A y (σ y)`
+A `C¹` family `A` whose member `A x` is bounded below (antilipschitz) controls one-jets: near `x`,
+the one-jet of `σ` is bounded by a constant times that of `y ↦ A y (σ y)`
 (`ContDiffAt.exists_pos_eventually_norm_add_norm_fderiv_le`). This uses that a bound below for a
 linear map persists, with any larger constant, for the nearby linear maps
 (`AntilipschitzWith.eventually_nhds_continuousLinearMap`).
@@ -40,7 +39,7 @@ linear map persists, with any larger constant, for the nearby linear maps
 public section
 
 open Filter
-open scoped ContDiff Topology
+open scoped ContDiff NNReal Topology
 
 variable {𝕜 E F G X : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -123,15 +122,14 @@ theorem HasFDerivAt.apply_apply_eq_neg_of_eventually_comp_eq_id {K : X → F →
     ContinuousLinearMap.flip_apply, zero_apply, map_zero, zero_add] at h0
   rw [eq_neg_iff_add_eq_zero, add_comm, h0]
 
-/-- **A `C¹` family of injective linear maps controls one-jets.** If `A x` is injective and `A` is
-`C¹` at `x`, then near `x` the one-jet of a function `σ` is bounded by a constant times the one-jet
-of `z ↦ A z (σ z)`. -/
-theorem ContDiffAt.exists_pos_eventually_norm_add_norm_fderiv_le [CompleteSpace 𝕜]
-    [FiniteDimensional 𝕜 E] {A : X → E →L[𝕜] F} {x : X} (hA : ContDiffAt 𝕜 1 A x)
-    (hinj : Function.Injective (A x)) :
+/-- **A `C¹` family of linear maps bounded below controls one-jets.** If `A x` is antilipschitz and
+`A` is `C¹` at `x`, then there is a constant `C > 0` such that for all `z` near `x` the one-jet
+`‖σ z‖ + ‖σ' z‖` of every function `σ` differentiable at `z` is at most `C` times the one-jet of
+`y ↦ A y (σ y)` at `z`. -/
+theorem ContDiffAt.exists_pos_eventually_norm_add_norm_fderiv_le {A : X → E →L[𝕜] F} {x : X}
+    (hA : ContDiffAt 𝕜 1 A x) {K₀ : ℝ≥0} (hK₀ : AntilipschitzWith K₀ (A x)) :
     ∃ C > 0, ∀ᶠ z in 𝓝 x, ∀ σ : X → E, DifferentiableAt 𝕜 σ z →
       ‖σ z‖ + ‖fderiv 𝕜 σ z‖ ≤ C * (‖A z (σ z)‖ + ‖fderiv 𝕜 (fun y ↦ A y (σ y)) z‖) := by
-  obtain ⟨K₀, -, hK₀⟩ := (A x).injective_iff_antilipschitz.1 hinj
   set K := K₀ + 1
   set B : ℝ := ‖fderiv 𝕜 A x‖ + 1
   have _ : 0 < B := by positivity

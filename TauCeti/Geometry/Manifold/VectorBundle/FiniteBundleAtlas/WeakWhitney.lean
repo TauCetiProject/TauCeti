@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Differential
 import TauCeti.Geometry.Diffeomorphism.NearSection
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Opens
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.TotalSpace
-import TauCeti.Geometry.Manifold.VectorBundle.Submersion
 
 /-!
 # Sections near the zero section in the weak Whitney topology

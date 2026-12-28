@@ -127,7 +127,7 @@ the weak Whitney topology, whose tangent planes are invariant under `J` and whos
 points `f (x i)`, is a reparametrization of `f`. In particular it has the same image. The tangent
 planes of a map are invariant when it is pseudoholomorphic for some almost complex structure
 on `S`. -/
-theorem eventually_exists_diffeomorph_of_mapsTo_range_mfderiv [T2Space S] [CompactSpace S]
+theorem eventually_exists_diffeomorph_of_mapsTo_range_mfderiv [CompactSpace S]
     (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f) {ι : Type*} [Finite ι] {x : ι → S}
     (hreg : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim
@@ -139,6 +139,7 @@ theorem eventually_exists_diffeomorph_of_mapsTo_range_mfderiv [T2Space S] [Compa
     ∀ᶠ w : C^∞⟮𝓘(ℝ, ℂ), S; I', X⟯ in 𝓝 f.toContMDiffMap,
       (∀ y, MapsTo (J (w y)) (range (mfderiv 𝓘(ℝ, ℂ) I' w y)) (range (mfderiv 𝓘(ℝ, ℂ) I' w y))) →
       (∀ i, f (x i) ∈ range w) → ∃ φ : S ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ S, ∀ y, w y = f (φ y) := by
+  have : T2Space S := f.isEmbedding.t2Space
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
   let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
@@ -59,6 +60,8 @@ public section
 
 open Filter Metric Set
 open scoped Topology
+
+section Real
 
 variable {E₁ E₂ F : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [NormedAddCommGroup E₂]
   [NormedSpace ℝ E₂] [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -125,14 +128,21 @@ theorem ContDiffAt.exists_norm_comp_add_sub_sub_le_mul_norm_mul_norm {G : Type*}
   hm.exists_norm_sub_sub_le_mul_norm_mul_norm (hφψ.mono fun p hp ↦ by simp [hψ0, hp])
     (hφψ.mono fun q hq ↦ by simp [hψ0, hq])
 
+end Real
+
+section RCLike
+
+variable {𝕜 E₁ E₂ F : Type*} [RCLike 𝕜] [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁]
+  [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
 /-- A `C¹` map `g` of `(p, q)` is, near `(p₀, 0)` and wherever `g (p, 0) = 0`, bounded by a constant
 times `‖q‖` and approximated by its partial derivative at `(p, 0)` up to `2 η ‖q‖`. -/
 theorem ContDiffAt.eventually_norm_fderiv_sub_le_of_apply_zero {g : E₁ × E₂ → F} {p₀ : E₁}
-    (hg : ContDiffAt ℝ 1 g (p₀, 0)) {η : ℝ} (hη : 0 < η) :
+    (hg : ContDiffAt 𝕜 1 g (p₀, 0)) {η : ℝ} (hη : 0 < η) :
     ∀ᶠ x : E₁ × E₂ in 𝓝 (p₀, 0), g (x.1, 0) = 0 →
-      ‖fderiv ℝ g (x.1, 0) (0, x.2) - g x‖ ≤ 2 * η * ‖x.2‖ ∧
-        ‖g x‖ ≤ (‖fderiv ℝ g (p₀, 0)‖ + η) * ‖x.2‖ := by
-  set D := fderiv ℝ g (p₀, 0)
+      ‖fderiv 𝕜 g (x.1, 0) (0, x.2) - g x‖ ≤ 2 * η * ‖x.2‖ ∧
+        ‖g x‖ ≤ (‖fderiv 𝕜 g (p₀, 0)‖ + η) * ‖x.2‖ := by
+  set D := fderiv 𝕜 g (p₀, 0)
   have hbase : Tendsto (fun x : E₁ × E₂ ↦ ((x.1, 0) : E₁ × E₂)) (𝓝 (p₀, 0)) (𝓝 (p₀, 0)) :=
     (by fun_prop : Continuous fun x : E₁ × E₂ ↦ ((x.1, 0) : E₁ × E₂)).tendsto (p₀, 0)
   have hstrict := (hg.hasStrictFDerivAt_fderiv one_ne_zero).isLittleO.def hη
@@ -143,13 +153,15 @@ theorem ContDiffAt.eventually_norm_fderiv_sub_le_of_apply_zero {g : E₁ × E₂
   have hgr : ‖g (p, q) - D (0, q)‖ ≤ η * ‖q‖ := by
     rw [h0, sub_zero, Prod.mk_sub_mk, sub_self, sub_zero, hq] at hs
     exact hs
-  have hgp : ‖fderiv ℝ g (p, 0) (0, q) - D (0, q)‖ ≤ η * ‖q‖ := by
+  have hgp : ‖fderiv 𝕜 g (p, 0) (0, q) - D (0, q)‖ ≤ η * ‖q‖ := by
     rw [← sub_apply, ← hq]
     exact (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr)
   constructor
-  · have := norm_sub_le_norm_sub_add_norm_sub (fderiv ℝ g (p, 0) (0, q)) (D (0, q)) (g (p, q))
+  · have := norm_sub_le_norm_sub_add_norm_sub (fderiv 𝕜 g (p, 0) (0, q)) (D (0, q)) (g (p, q))
     rw [norm_sub_rev (D (0, q))] at this
     linarith
   · have h2 : ‖D (0, q)‖ ≤ ‖D‖ * ‖q‖ := hq ▸ ContinuousLinearMap.le_opNorm D (0, q)
     have h3 := norm_le_norm_add_norm_sub' (g (p, q)) (D (0, q))
     linarith
+
+end RCLike
