@@ -1,0 +1,115 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+public import TauCeti.Topology.Algebra.Module.CompletedExteriorPower.Basic
+import Mathlib.Topology.Separation.Connected
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
+import TauCeti.Topology.Algebra.LinearTopology
+
+/-!
+# The profinite exterior square of a profinite abelian group
+
+Let `A` be a profinite abelian group. A **profinite exterior square** of `A` is a profinite abelian
+group `W` with a continuous alternating map `b : A × A → W` through which every continuous
+alternating map from `A` to a profinite abelian group factors by a unique continuous homomorphism.
+The inverse limit `lim_U ∧² (A ⧸ U)` over the open subgroups `U` of `A`, which is
+`CompletedExteriorPower ℤ 2 A`, is one, and any two are canonically isomorphic. So a profinite
+exterior square may be recognized by its universal property, without reference to the inverse limit.
+
+An alternating map of two variables is written as an element of `A [⋀^Fin 2]→L[ℤ] W`. The group `A`
+only needs to be compact, since every continuous alternating map to a profinite group factors
+through its largest profinite quotient.
+
+## Main definitions
+
+* `TauCeti.IsProfiniteExteriorSquare`: the universal property.
+
+## Main results
+
+* `TauCeti.isProfiniteExteriorSquare_ιMulti`: the inverse limit `lim_U ∧² (A ⧸ U)` has the universal
+  property.
+* `TauCeti.exists_isProfiniteExteriorSquare`: a profinite exterior square exists.
+* `TauCeti.IsProfiniteExteriorSquare.existsUnique_continuousLinearEquiv`: it is unique up to a
+  unique isomorphism.
+
+## References
+
+* P. Koymans and C. Pagano, *Two-step nilpotent extensions are not anabelian*, Math. Z. 306 (2024),
+  art. 31, arXiv:2301.10342, Proposition 4.3.
+-/
+
+public section
+
+universe u
+
+namespace TauCeti
+
+variable {A W W' : Type u} [AddCommGroup A] [TopologicalSpace A]
+  [AddCommGroup W] [TopologicalSpace W]
+  [AddCommGroup W'] [TopologicalSpace W']
+
+/-- A continuous alternating map `b : A × A → W` is a **profinite exterior square** of `A` if every
+continuous alternating map from `A` to a profinite abelian group `B` factors through `b` by a unique
+continuous homomorphism `W → B`. Only this mapping property is asserted. That `W` is itself a
+profinite group is a separate hypothesis, which is made where it is needed, as in
+`TauCeti.IsProfiniteExteriorSquare.existsUnique_continuousLinearEquiv`. -/
+def IsProfiniteExteriorSquare (b : A [⋀^Fin 2]→L[ℤ] W) : Prop :=
+  ∀ (B : Type u) [AddCommGroup B] [TopologicalSpace B] [IsTopologicalAddGroup B] [CompactSpace B]
+    [TotallyDisconnectedSpace B] (c : A [⋀^Fin 2]→L[ℤ] B),
+    ∃! φ : W →ₜ+ B, ∀ a a', φ (b ![a, a']) = c ![a, a']
+
+/-- The universal property of a profinite exterior square, stated with `ℤ`-linear maps. -/
+theorem isProfiniteExteriorSquare_iff {b : A [⋀^Fin 2]→L[ℤ] W} :
+    IsProfiniteExteriorSquare b ↔ ∀ (B : Type u) [AddCommGroup B] [TopologicalSpace B]
+      [IsTopologicalAddGroup B] [CompactSpace B] [TotallyDisconnectedSpace B]
+      (c : A [⋀^Fin 2]→L[ℤ] B), ∃! φ : W →L[ℤ] B, ∀ v, φ (b v) = c v := by
+  have hv (v : Fin 2 → A) : ![v 0, v 1] = v := (List.ofFn_inj.1 rfl)
+  refine forall_congr' fun B ↦ forall₅_congr fun _ _ _ _ _ ↦ forall_congr' fun c ↦ ?_
+  let toCLM (φ : W →ₜ+ B) : W →L[ℤ] B := ⟨φ.toAddMonoidHom.toIntLinearMap, φ.continuous_toFun⟩
+  constructor
+  · rintro ⟨φ, hφ, huniq⟩
+    refine ⟨toCLM φ, fun v ↦ hv v ▸ hφ (v 0) (v 1), fun ψ hψ ↦ ContinuousLinearMap.ext fun x ↦ ?_⟩
+    exact DFunLike.congr_fun (huniq ψ.toContinuousAddMonoidHom fun a a' ↦ hψ _) x
+  · rintro ⟨φ, hφ, huniq⟩
+    refine ⟨φ.toContinuousAddMonoidHom, fun a a' ↦ hφ _, fun ψ hψ ↦ ?_⟩
+    ext x
+    exact DFunLike.congr_fun (huniq (toCLM ψ) fun v ↦ hv v ▸ hψ (v 0) (v 1)) x
+
+/-- **The universal property of the profinite exterior square.** For a compact abelian group `A`, in
+particular a profinite one, the inverse limit `lim_U ∧² (A ⧸ U)` over the open subgroups of `A`,
+with the map `(a, a') ↦ a ∧ a'`, is a profinite exterior square of `A`. -/
+theorem isProfiniteExteriorSquare_ιMulti [IsTopologicalAddGroup A] [CompactSpace A] :
+    IsProfiniteExteriorSquare (CompletedExteriorPower.ιMulti ℤ 2 A) :=
+  isProfiniteExteriorSquare_iff.2 fun _ ↦ CompletedExteriorPower.existsUnique_forall_apply_ιMulti
+
+/-- Every profinite abelian group has a profinite exterior square. -/
+theorem exists_isProfiniteExteriorSquare (A : Type u) [AddCommGroup A] [TopologicalSpace A]
+    [IsTopologicalAddGroup A] [CompactSpace A] :
+    ∃ (W : Type u) (_ : AddCommGroup W) (_ : TopologicalSpace W) (_ : IsTopologicalAddGroup W)
+      (_ : CompactSpace W) (_ : TotallyDisconnectedSpace W) (b : A [⋀^Fin 2]→L[ℤ] W),
+      IsProfiniteExteriorSquare b :=
+  ⟨_, _, _, inferInstance, inferInstance, inferInstance, _, isProfiniteExteriorSquare_ιMulti⟩
+
+/-- Two profinite exterior squares of `A` are isomorphic by a unique isomorphism compatible with the
+alternating maps. -/
+theorem IsProfiniteExteriorSquare.existsUnique_continuousLinearEquiv [IsTopologicalAddGroup W]
+    [CompactSpace W] [TotallyDisconnectedSpace W] [IsTopologicalAddGroup W'] [CompactSpace W']
+    [TotallyDisconnectedSpace W'] {b : A [⋀^Fin 2]→L[ℤ] W} {b' : A [⋀^Fin 2]→L[ℤ] W'}
+    (hb : IsProfiniteExteriorSquare b) (hb' : IsProfiniteExteriorSquare b') :
+    ∃! e : W ≃L[ℤ] W', ∀ v, e (b v) = b' v := by
+  rw [isProfiniteExteriorSquare_iff] at hb hb'
+  obtain ⟨φ, hφ, hφu⟩ := hb W' b'
+  obtain ⟨ψ, hψ, -⟩ := hb' W b
+  have h₁ : φ ∘L ψ = .id ℤ W' :=
+    (hb' W' b').unique (fun v ↦ by simp [hφ, hψ]) fun v ↦ rfl
+  have h₂ : ψ ∘L φ = .id ℤ W :=
+    (hb W b).unique (fun v ↦ by simp [hφ, hψ]) fun v ↦ rfl
+  exact ⟨.ofContinuousLinearMap φ ψ h₁ h₂, hφ, fun e he ↦ ContinuousLinearEquiv.ext <|
+    congrArg (DFunLike.coe : (W →L[ℤ] W') → W → W') (hφu e.toContinuousLinearMap he)⟩
+
+end TauCeti
