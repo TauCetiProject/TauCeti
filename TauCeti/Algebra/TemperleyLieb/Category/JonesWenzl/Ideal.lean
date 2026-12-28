@@ -82,6 +82,20 @@ theorem id_sub_jonesWenzlHom_mem_factorIdeal (n : ℕ) :
   rw [← neg_sub]
   exact neg_mem h
 
+/-- `f_m` with `k` straight strands added on the right is the identity up to morphisms through fewer
+than `m + k` points. -/
+theorem id_sub_jonesWenzlHom_whiskerRight_mem_factorIdeal (m k : ℕ) :
+    𝟙 (of m ⊗ of k) - jonesWenzlHom δ m ▷ of k ∈
+      (ObjectProperty.factorIdeal fun Z : TLCat R δ ↦ Z.as < m + k).hom
+        (of m ⊗ of k) (of m ⊗ of k) := by
+  -- `Z ⊗ of k` is `of (Z.as + k)` by definition (`TLCat.tensorObj_of`).
+  have hle := ObjectProperty.factorIdeal_le_comap (P := fun Z : TLCat R δ ↦ Z.as < m)
+    (Q := fun Z : TLCat R δ ↦ Z.as < m + k) (tensorRight (of k))
+    fun _ hZ ↦ Nat.add_lt_add_right hZ k
+  have h := (MorphismIdeal.mem_comap_hom _ _).1
+    (MorphismIdeal.le_def.1 hle _ (id_sub_jonesWenzlHom_mem_factorIdeal m))
+  rwa [Functor.map_sub, CategoryTheory.Functor.map_id] at h
+
 /-- **A morphism ideal containing enough Jones–Wenzl projections is everything**: it is enough
 that for every `n` it contains some `f_m` with straight strands added on the right, on `n` strands
 in total. -/
@@ -92,20 +106,14 @@ theorem eq_top_of_jonesWenzlHom_whiskerRight_mem {I : MorphismIdeal (TLCat R δ)
     induction n using Nat.strong_induction_on with
     | _ n ih =>
     obtain ⟨m, k, rfl, hm⟩ := h n
-    -- Modulo `I`, the identity is `(𝟙 - f_m) ▷ of k`, a sum of morphisms through fewer points.
-    have hle : (ObjectProperty.factorIdeal fun Z : TLCat R δ ↦ Z.as < m) ≤
-        I.comap (tensorRight (of k)) := by
+    -- Modulo `I`, the identity is `𝟙 - f_m ▷ of k`, a sum of morphisms through fewer points.
+    have hle : (ObjectProperty.factorIdeal fun Z : TLCat R δ ↦ Z.as < m + k) ≤ I := by
       refine ObjectProperty.factorIdeal_le_iff.2 fun {_ _ Z} hZ i p ↦ ?_
-      -- `Z ⊗ of k` is `of (Z.as + k)` by definition (`TLCat.tensorObj_of`).
-      have hid : 𝟙 (Z ⊗ of k) ∈ I.hom (Z ⊗ of k) (Z ⊗ of k) :=
-        ih (Z.as + k) (Nat.add_lt_add_right hZ k)
-      rw [MorphismIdeal.mem_comap_hom, Functor.map_comp, ← Category.id_comp ((tensorRight _).map p)]
-      exact I.comp_mem_left _ (I.comp_mem_right _ hid)
-    have hsub : (𝟙 (of m) - jonesWenzlHom δ m) ▷ of k ∈ I.hom (of m ⊗ of k) (of m ⊗ of k) :=
-      (MorphismIdeal.mem_comap_hom _ _).1
-        (MorphismIdeal.le_def.1 hle _ (id_sub_jonesWenzlHom_mem_factorIdeal m))
-    have h1 := add_mem hsub hm
-    rw [← MonoidalPreadditive.add_whiskerRight, sub_add_cancel, id_whiskerRight] at h1
+      rw [← Category.id_comp p]
+      exact I.comp_mem_left _ (I.comp_mem_right _ (ih Z.as hZ))
+    have h1 := add_mem
+      (MorphismIdeal.le_def.1 hle _ (id_sub_jonesWenzlHom_whiskerRight_mem_factorIdeal m k)) hm
+    rw [sub_add_cancel] at h1
     rwa [← tensorObj_of]
   refine top_le_iff.1 (MorphismIdeal.le_def.2 fun X Y f _ ↦ ?_)
   rw [← Category.id_comp f]
