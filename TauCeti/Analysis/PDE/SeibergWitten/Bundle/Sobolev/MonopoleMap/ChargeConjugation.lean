@@ -137,6 +137,16 @@ theorem sobolevMonopoleChargeConjEquiv_apply
         -s.sobolevSelfDualChargeConjEquiv P₃ P₃' t x.2) :=
   (rfl)
 
+/-- The inverse of charge conjugation of Sobolev configurations and perturbations:
+`((θ, ψ), η) ↦ ((-θ, Θ⁻¹ ψ), -κ⁻¹ η)`. -/
+@[simp]
+theorem sobolevMonopoleChargeConjEquiv_symm_apply
+    (y : (P₁.sobolevSpace r × P₂'.sobolevSpace r) × P₃'.sobolevSpace t) :
+    (s.sobolevMonopoleChargeConjEquiv j hj P₁ P₂ P₂' P₃ P₃' r t).symm y =
+      ((-y.1.1, (s.sobolevSpinorChargeConjEquiv j hj (map_one _) P₂ P₂' r).symm y.1.2),
+        -(s.sobolevSelfDualChargeConjEquiv P₃ P₃' t).symm y.2) :=
+  (ContinuousLinearEquiv.symm_apply_eq _).2 (by simp)
+
 variable (t) in
 /-- **Charge conjugation of the values of the Seiberg–Witten map**: `(ω, φ) ↦ (-κ ω, Θ φ)` for a
 self-dual two-form `ω` and a negative spinor `φ`. -/
@@ -152,6 +162,16 @@ theorem sobolevMonopoleValueChargeConjEquiv_apply (y : P₃.sobolevSpace t × P�
       (-s.sobolevSelfDualChargeConjEquiv P₃ P₃' t y.1,
         s.sobolevSpinorChargeConjEquiv j hj (by simp [hε, hε']) P₄ P₄' t y.2) :=
   (rfl)
+
+/-- The inverse of charge conjugation of the values of the Seiberg–Witten map:
+`(ω, φ) ↦ (-κ⁻¹ ω, Θ⁻¹ φ)`. -/
+@[simp]
+theorem sobolevMonopoleValueChargeConjEquiv_symm_apply
+    (z : P₃'.sobolevSpace t × P₄'.sobolevSpace t) :
+    (s.sobolevMonopoleValueChargeConjEquiv j hj hε hε' P₃ P₃' P₄ P₄' t).symm z =
+      (-(s.sobolevSelfDualChargeConjEquiv P₃ P₃' t).symm z.1,
+        (s.sobolevSpinorChargeConjEquiv j hj (by simp [hε, hε']) P₄ P₄' t).symm z.2) :=
+  (ContinuousLinearEquiv.symm_apply_eq _).2 (by simp)
 
 /-! ### The Seiberg–Witten map -/
 
@@ -230,6 +250,8 @@ theorem sobolevMonopoleMapDeriv_chargeConj (θ : P₁.sobolevSpace r) (ψ : P₂
       C.hasFDerivAt
   have h₂ := C₀.hasFDerivAt.comp _ (hasStrictFDerivAt_sobolevMonopoleMap hs P₁ P₃ hr ht cov hcov hA
     hε P₂ P₄ ((θ, ψ), 0)).hasFDerivAt
+  -- The base point `C ((θ, ψ), 0)` has first component `(-θ, Θ ψ)`.
+  rw [s.sobolevMonopoleChargeConjEquiv_apply j hj P₁ P₂ P₂' P₃ P₃' ((θ, ψ), 0)] at h₁
   exact DFunLike.congr_fun (h₁.unique (h₂.congr_of_eventuallyEq (.of_forall
     (s.sobolevMonopoleMap_chargeConj j hj hε hε' P₁ P₂ P₂' P₃ P₃' P₄ P₄' hs cov hcov
     hA hr ht)))) h
@@ -267,6 +289,9 @@ theorem surjective_sobolevMonopoleMapDeriv_chargeConj_iff (θ : P₁.sobolevSpac
   rw [← Function.Surjective.of_comp_iff _ e.surjective,
     ← Function.Surjective.of_comp_iff' C₀.bijective]
   refine iff_of_eq (congrArg _ (funext fun a ↦ ?_))
+  have he : e a = (-a.1, s.sobolevSpinorChargeConjEquiv j hj (map_one _) P₂ P₂' r a.2) := by
+    simp [e, ContinuousLinearEquiv.prodCongr_apply]
+  rw [Function.comp_apply, Function.comp_apply, he]
   have h := s.sobolevMonopoleMapDeriv_chargeConj j hj hε hε' P₁ P₂ P₂' P₃ P₃' P₄ P₄' hs cov hcov
     hA hr ht θ ψ (a, 0)
   rw [sobolevMonopoleChargeConjEquiv_apply] at h

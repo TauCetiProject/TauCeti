@@ -274,6 +274,7 @@ theorem selfDualChargeConjSection_symm_apply
     ContinuousLinearEquiv.symm_apply_apply]
 
 /-- The identification of smooth self-dual two-forms is linear over the smooth functions. -/
+@[simp]
 theorem selfDualChargeConjSection_smul_function (f : C^∞⟮IB, X; ℝ⟯)
     (η : Cₛ^∞⟮IB; Λ⁺, s.selfDualTwoFormBundle o hQ b⟯) :
     s.selfDualChargeConjSection o hQ b (f • η) = f • s.selfDualChargeConjSection o hQ b η := by

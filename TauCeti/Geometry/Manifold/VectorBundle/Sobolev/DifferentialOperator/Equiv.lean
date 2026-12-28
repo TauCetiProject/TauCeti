@@ -32,9 +32,10 @@ ranges and Fredholm indices of `D` and `D'` on Sobolev spaces correspond in this
 
 ## Main results
 
-* `TauCeti.SquareChartPartition.sobolevSpaceMapEquiv_ofContMDiffSection` and
-  `TauCeti.SquareChartPartition.sobolevSpaceMapEquiv_symm`: the values on smooth sections, and the
-  inverse.
+* `TauCeti.SquareChartPartition.sobolevSpaceMapEquiv_ofContMDiffSection`,
+  `TauCeti.SquareChartPartition.sobolevSpaceMapEquiv_symm` and
+  `TauCeti.SquareChartPartition.sobolevSpaceMapEquiv_refl`: the values on smooth sections, the
+  inverse, and the identity.
 * `TauCeti.SquareChartPartition.inclusion_sobolevSpaceMapEquiv`: compatibility with the inclusions
   `H^s ⊆ H^r`.
 * `TauCeti.SquareChartPartition.sobolevDifferentialOperatorCLM_sobolevSpaceMapEquiv`: intertwining
@@ -110,6 +111,15 @@ theorem sobolevSpaceMapEquiv_symm :
 theorem sobolevSpaceMapEquiv_ofContMDiffSection (u : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) :
     A.sobolevSpaceMapEquiv B e s (A.ofContMDiffSection s u) = B.ofContMDiffSection s (e u) :=
   A.sobolevDifferentialOperatorCLM_ofContMDiffSection B _ _ u
+
+/-- The identity of smooth sections induces the identity of Sobolev spaces. -/
+@[simp]
+theorem sobolevSpaceMapEquiv_refl :
+    A.sobolevSpaceMapEquiv A (.refl C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) s =
+      .refl ℝ (A.sobolevSpace s) :=
+  DFunLike.coe_injective <| (A.denseRange_ofContMDiffSection s).equalizer
+    (ContinuousLinearEquiv.continuous _) (ContinuousLinearEquiv.continuous _) <|
+      funext fun u ↦ by simp
 
 /-- The isomorphisms of Sobolev spaces of different orders are compatible with the inclusions
 `H^s ⊆ H^r`. -/

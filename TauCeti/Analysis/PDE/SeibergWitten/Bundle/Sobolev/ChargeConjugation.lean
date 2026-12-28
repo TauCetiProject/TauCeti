@@ -120,6 +120,16 @@ def sobolevSpinorChargeConjEquiv : P₂.sobolevSpace r ≃L[ℝ] P₂'.sobolevSp
     ((s.halfSpinorSectionChargeConjEquiv 𝓘(ℝ, EX) hρ hρ' j hj hε).toAddEquiv.toLinearEquiv
       (s.halfSpinorSectionChargeConjEquiv_smul_function hε)) r
 
+/-- Charge conjugation of Sobolev spinors is the isomorphism of Sobolev spaces
+(`TauCeti.SquareChartPartition.sobolevSpaceMapEquiv`) induced by charge conjugation of smooth
+spinors, which is linear over the smooth functions. -/
+theorem sobolevSpinorChargeConjEquiv_def :
+    s.sobolevSpinorChargeConjEquiv j hj hε P₂ P₂' r =
+      P₂.sobolevSpaceMapEquiv P₂'
+        ((s.halfSpinorSectionChargeConjEquiv 𝓘(ℝ, EX) hρ hρ' j hj hε).toAddEquiv.toLinearEquiv
+          (s.halfSpinorSectionChargeConjEquiv_smul_function hε)) r :=
+  (rfl)
+
 /-- On smooth spinors, charge conjugation on Sobolev spaces is taken pointwise. -/
 @[simp]
 theorem sobolevSpinorChargeConjEquiv_ofContMDiffSection
@@ -184,6 +194,16 @@ def sobolevSelfDualChargeConjEquiv : P₃.sobolevSpace r ≃L[ℝ] P₃'.sobolev
   P₃.sobolevSpaceMapEquiv P₃'
     ((s.selfDualChargeConjSection o hQ b).toAddEquiv.toLinearEquiv
       s.selfDualChargeConjSection_smul_function) r
+
+/-- The identification of Sobolev self-dual two-forms is the isomorphism of Sobolev spaces
+(`TauCeti.SquareChartPartition.sobolevSpaceMapEquiv`) induced by the identification of smooth
+self-dual two-forms, which is linear over the smooth functions. -/
+theorem sobolevSelfDualChargeConjEquiv_def :
+    s.sobolevSelfDualChargeConjEquiv P₃ P₃' r =
+      P₃.sobolevSpaceMapEquiv P₃'
+        ((s.selfDualChargeConjSection o hQ b).toAddEquiv.toLinearEquiv
+          s.selfDualChargeConjSection_smul_function) r :=
+  (rfl)
 
 /-- On smooth self-dual two-forms, the identification on Sobolev spaces is taken pointwise. -/
 @[simp]
@@ -271,17 +291,20 @@ variable (P₁ : SquareChartPartition κ₁ 𝓘(ℝ, EX) ((EX [⋀^Fin 1]→L[�
 theorem sobolevSelfDualDerivL_chargeConj (ht : t + 1 ≤ r) (α : P₁.sobolevSpace r) :
     sobolevSelfDualDerivL (s.contMDiff_fiberwiseMap_frameFiber_chargeConj hs) P₁ P₃' ht α =
       s.sobolevSelfDualChargeConjEquiv P₃ P₃' t (sobolevSelfDualDerivL hs P₁ P₃ ht α) := by
-  refine congrFun ((P₁.denseRange_ofContMDiffSection r).equalizer
-    (ContinuousLinearMap.continuous _)
-    ((s.sobolevSelfDualChargeConjEquiv P₃ P₃' t).continuous.comp
-      (sobolevSelfDualDerivL hs P₁ P₃ ht).continuous) (funext fun θ ↦ ?_)) α
-  rw [Function.comp_apply, Function.comp_apply, Function.comp_apply,
-    sobolevSelfDualDerivL_ofContMDiffSection, sobolevSelfDualDerivL_ofContMDiffSection,
-    sobolevSelfDualChargeConjEquiv_ofContMDiffSection]
-  congr 1
-  ext x : 1
-  simp only [selfDualDerivSection_apply, selfDualPartSection_apply, selfDualChargeConjSection_apply,
-    selfDualPartForm_chargeConj]
+  have h : t + ((1 : ℕ) : ℝ) ≤ r := by exact_mod_cast ht
+  -- The general intertwining relation, with the identity on one-forms.
+  have key := P₁.sobolevDifferentialOperatorCLM_sobolevSpaceMapEquiv P₁
+    (.refl C^∞⟮𝓘(ℝ, EX), X; ℝ⟯ _) P₃ P₃'
+    ((s.selfDualChargeConjSection o hQ b).toAddEquiv.toLinearEquiv
+      s.selfDualChargeConjSection_smul_function)
+    (s.selfDualDerivSection_mem_differentialOperators_one hs)
+    (s.chargeConj.selfDualDerivSection_mem_differentialOperators_one
+      (s.contMDiff_fiberwiseMap_frameFiber_chargeConj hs)) h h (fun θ ↦ by
+        ext x : 1
+        simp [selfDualDerivSection_apply, selfDualPartForm_chargeConj]) α
+  rwa [sobolevSpaceMapEquiv_refl, ContinuousLinearEquiv.refl_apply,
+    ← sobolevSelfDualChargeConjEquiv_def, ← sobolevSelfDualDerivL_def hs P₁ P₃ ht h,
+    ← sobolevSelfDualDerivL_def _ P₁ P₃' ht h] at key
 
 end SelfDualDeriv
 
@@ -317,15 +340,12 @@ theorem sobolevDiracL_sobolevSpinorChargeConjEquiv
         (s.sobolevSpinorChargeConjEquiv j hj hε P₂ P₂' r ψ) =
       s.sobolevSpinorChargeConjEquiv j hj (by rw [hδ, hδ', map_neg, hε]) P₄ P₄' t
         (sobolevDiracL hs ht cov hcov hA hδ P₂ P₄ ψ) := by
-  refine congrFun ((P₂.denseRange_ofContMDiffSection r).equalizer
-    ((sobolevDiracL _ ht cov hcov _ hδ' P₂' P₄').continuous.comp
-      (s.sobolevSpinorChargeConjEquiv j hj hε P₂ P₂' r).continuous)
-    ((s.sobolevSpinorChargeConjEquiv j hj _ P₄ P₄' t).continuous.comp
-      (sobolevDiracL hs ht cov hcov hA hδ P₂ P₄).continuous) (funext fun φ ↦ ?_)) ψ
-  simp only [Function.comp_apply, sobolevSpinorChargeConjEquiv_ofContMDiffSection,
-    sobolevDiracL_ofContMDiffSection]
-  exact congrArg _ (s.halfSpinorDiracSection_chargeConj_conjDetConnection hs cov hε hδ hδ' hcov
-    hA φ)
+  have h : t + ((1 : ℕ) : ℝ) ≤ r := by exact_mod_cast ht
+  rw [sobolevDiracL_def _ ht cov hcov _ hδ' P₂' P₄' h,
+    sobolevDiracL_def hs ht cov hcov hA hδ P₂ P₄ h, sobolevSpinorChargeConjEquiv_def,
+    sobolevSpinorChargeConjEquiv_def]
+  exact P₂.sobolevDifferentialOperatorCLM_sobolevSpaceMapEquiv P₂' _ P₄ P₄' _ _ _ h h
+    (s.halfSpinorDiracSection_chargeConj_conjDetConnection hs cov hε hδ hδ' hcov hA) ψ
 
 /-- **Half Clifford multiplication anticommutes with charge conjugation** on Sobolev spaces with
 `dim X < 2 r`: `(i / 2) c(α♯) (Θ ψ) = -Θ ((i / 2) c(α♯) ψ)`. Clifford multiplication by the real
