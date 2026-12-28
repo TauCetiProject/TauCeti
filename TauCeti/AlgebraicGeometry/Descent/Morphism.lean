@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.EffectiveEpi.Basic
 
 import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 import Mathlib.AlgebraicGeometry.Sites.Fpqc
+import TauCeti.CategoryTheory.CommSq
 
 /-!
 # Factorization of scheme morphisms after flat base change
@@ -24,13 +25,11 @@ The base change of a surjective, flat, quasi-compact morphism is an effective ep
 (`AlgebraicGeometry.Scheme.effectiveEpi_of_isPullback_of_flat`), by Mathlib's fpqc
 effective-epimorphism instance in `Mathlib.AlgebraicGeometry.Sites.Fpqc`.
 
-Let `P` and `Q` be schemes over `U`, lying over schemes `X` and `Y` over `M`, compatibly with a
-morphism `U ⟶ M`, and let `P ⟶ X` be an epimorphism. A morphism `P ⟶ Q` over `U` whose composite to
-`Y` factors through `X` comes from a unique morphism `X ⟶ Y` over `M`
-(`AlgebraicGeometry.Scheme.existsUnique_comp_eq_and_comp_eq_comp`). If `P` and `Q` are the base
-changes of `X` and `Y` along a surjective, flat, quasi-compact morphism, an isomorphism `P ≅ Q`
-comes in this way from a unique isomorphism `X ≅ Y`
-(`AlgebraicGeometry.Scheme.existsUnique_iso_comp_eq_and_comp_eq_comp`).
+Let `P` and `Q` be the base changes of schemes `X` and `Y` over `M` along a surjective, flat,
+quasi-compact morphism `U ⟶ M`. An isomorphism `P ≅ Q` over `U` whose composite to `Y` factors
+through `X` comes from a unique isomorphism `X ≅ Y` over `M`
+(`AlgebraicGeometry.Scheme.existsUnique_iso_comp_eq_and_comp_eq_comp`). For morphisms, the same
+step holds in any category (`CategoryTheory.CommSq.existsUnique_comp_eq_and_comp_eq_comp`).
 
 Whether every morphism of a given kind out of the source of `q : X ⟶ Y` factors uniquely through `q`
 can also be tested on a basis of opens of `Y`
@@ -55,19 +54,6 @@ theorem effectiveEpi_of_isPullback_of_flat {U M X P : Scheme.{u}} {q : U ⟶ M} 
   have : QuasiCompact π := MorphismProperty.of_isPullback hP.flip ‹_›
   infer_instance
 
-/-- Let `P` and `Q` be schemes over `U`, lying over schemes `X` and `Y` over `M`, compatibly with
-`q : U ⟶ M`, and let `π : P ⟶ X` be an epimorphism. Let `φ : P ⟶ Q` be a morphism over `U` whose
-composite with `πY : Q ⟶ Y` factors through `π`. Then it factors through a unique morphism `X ⟶ Y`
-over `M`. -/
-theorem existsUnique_comp_eq_and_comp_eq_comp {U M X Y P Q : Scheme.{u}} {q : U ⟶ M} {f : X ⟶ M}
-    {π : P ⟶ X} {s : P ⟶ U} {fY : Y ⟶ M} {πY : Q ⟶ Y} {sY : Q ⟶ U} [Epi π] (hP : π ≫ f = s ≫ q)
-    (hQ : πY ≫ fY = sY ≫ q) {φ : P ⟶ Q} (hφs : φ ≫ sY = s)
-    (h : ∃ φ₀ : X ⟶ Y, π ≫ φ₀ = φ ≫ πY) :
-    ∃! φ₀ : X ⟶ Y, φ₀ ≫ fY = f ∧ π ≫ φ₀ = φ ≫ πY := by
-  obtain ⟨φ₀, hφ₀⟩ := h
-  refine ⟨φ₀, ⟨?_, hφ₀⟩, fun φ₁ hφ₁ ↦ (cancel_epi π).mp (hφ₁.2.trans hφ₀.symm)⟩
-  rw [← cancel_epi π, reassoc_of% hφ₀, hQ, reassoc_of% hφs, hP]
-
 /-- Let `P` and `Q` be the base changes of schemes `X` and `Y` over `M` along a surjective, flat,
 quasi-compact morphism `q : U ⟶ M`, and let `e : P ≅ Q` be an isomorphism over `U` whose composite
 with `Q ⟶ Y` factors through `P ⟶ X`. Then `e` is the base change of a unique isomorphism `X ≅ Y`
@@ -78,7 +64,8 @@ theorem existsUnique_iso_comp_eq_and_comp_eq_comp {U M X Y P Q : Scheme.{u}} {q 
     (hes : e.hom ≫ sY = s) (h : ∃ φ₀ : X ⟶ Y, π ≫ φ₀ = e.hom ≫ πY) :
     ∃! e₀ : X ≅ Y, e₀.hom ≫ fY = f ∧ π ≫ e₀.hom = e.hom ≫ πY := by
   have := effectiveEpi_of_isPullback_of_flat hP
-  obtain ⟨φ, ⟨rfl, hφ⟩, huniq⟩ := existsUnique_comp_eq_and_comp_eq_comp hP.w hQ.w hes h
+  obtain ⟨φ, ⟨rfl, hφ⟩, huniq⟩ :=
+    CommSq.existsUnique_comp_eq_and_comp_eq_comp hP.w hQ.w hes h
   subst hes
   -- `e` is the base change of `φ` along `πY`, and isomorphisms descend along `πY`.
   have hπY : (@Surjective ⊓ @Flat ⊓ @QuasiCompact : MorphismProperty Scheme.{u}) πY :=

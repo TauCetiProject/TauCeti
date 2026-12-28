@@ -15,9 +15,11 @@ import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.GroupAction.Equiv
 public import TauCeti.Algebra.TensorProduct.BaseChange
+import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.Algebra.TensorProduct.Ideal
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
+import TauCeti.RingTheory.IsTensorProduct.Pushout
 
 /-!
 # Invariants of a scalar extension under the automorphisms of the extension field
@@ -32,7 +34,7 @@ For such an extension, the elements of `L ⊗[k] A` fixed by the scalar-factor a
 the tensors `1 ⊗ a`. This identifies the original vector space inside its scalar extension, in
 arbitrary characteristic.
 
-For an extension of commutative rings and any group acting on the coefficient ring by algebra
+For an extension of commutative semirings and any group acting on the coefficients by algebra
 automorphisms, the same fixed-tensor criterion holds for free modules when the invariant
 scalars are exactly the image of the base ring.
 
@@ -131,8 +133,8 @@ namespace TauCeti.GaloisDescent
 
 section Invariants
 
-variable {k L A : Type*} [CommRing k] [CommRing L] [Algebra k L] [AddCommGroup A] [Module k A]
-  {G : Type*} [Monoid G] [MulSemiringAction G L] [SMulCommClass G k L]
+variable {k L A : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L] [AddCommMonoid A]
+  [Module k A] {G : Type*} [Monoid G] [MulSemiringAction G L] [SMulCommClass G k L]
 
 local instance : SMulCommClass k G L := SMulCommClass.symm _ _ _
 
@@ -168,43 +170,15 @@ end TauCeti.GaloisDescent
 
 namespace Algebra.IsPushout
 
-section Semiring
-
-variable (k L A B : Type*) [CommSemiring k] [CommSemiring L] [CommSemiring A] [CommSemiring B]
-  [Algebra k L] [Algebra k A] [Algebra k B] [Algebra L B] [Algebra A B]
-  [IsScalarTower k L B] [IsScalarTower k A B] {G : Type*} [Monoid G] [MulSemiringAction G L]
-
-/-- Let `B` be an algebra over `L` and over `A`, compatibly with algebra structures over `k`, with
-`L` acting faithfully on `B`. If the action of every `g ∈ G` on `L` extends to an endomorphism of
-`B` which is the identity on `A`, then `G` acts on `L` over `k`. -/
-theorem smulCommClass_of_forall_apply_eq [FaithfulSMul L B] {φ : G → B →+* B}
-    (hA : ∀ g a, φ g (algebraMap A B a) = algebraMap A B a)
-    (hL : ∀ g l, φ g (algebraMap L B l) = algebraMap L B (g • l)) : SMulCommClass G k L where
-  smul_comm g c l := by
-    have h : g • algebraMap k L c = algebraMap k L c := FaithfulSMul.algebraMap_injective L B <| by
-      rw [← hL, ← IsScalarTower.algebraMap_apply k L B, IsScalarTower.algebraMap_apply k A B, hA]
-    rw [Algebra.smul_def, Algebra.smul_def, smul_mul', h]
-
-/-- Let `B` be the pushout of `L` and `A` over `k`, and let `g` act on `L` over `k`. Under the
-identification of `B` with `L ⊗[k] A`, the action of `g` on the scalar factor is the endomorphism
-of `B` which is the identity on `A` and `g` on `L`. -/
-theorem equiv_smul [Algebra.IsPushout k L A B] [SMulCommClass k G L] {g : G} {φ : B →+* B}
-    (hA : ∀ a, φ (algebraMap A B a) = algebraMap A B a)
-    (hL : ∀ l, φ (algebraMap L B l) = algebraMap L B (g • l)) (x : L ⊗[k] A) :
-    equiv k L A B (g • x) = φ (equiv k L A B x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul l a => simp [TensorProduct.smul_tmul', equiv_tmul, hA, hL]
-  | add x y hx hy => simp only [smul_add, map_add, hx, hy]
-
-end Semiring
-
-/-- Let a group `G` act on `L` with ring of invariants `k`, and let `B` be the pushout of `L` and a
-free `k`-algebra `A` over `k`. An element of `B` comes from `A` exactly when it is fixed by the
-endomorphisms `φ g` of `B` which are the identity on `A` and the action of `g` on `L`. -/
-theorem mem_range_algebraMap_iff_forall_apply_eq (k L : Type*) {A B : Type*} [CommRing k]
-    [CommRing L] [CommRing A] [CommRing B] [Algebra k L] [Algebra k A] [Algebra k B] [Algebra L B]
-    [Algebra A B] [IsScalarTower k L B] [IsScalarTower k A B] [Algebra.IsPushout k L A B]
-    {G : Type*} [Group G] [MulSemiringAction G L] [Algebra.IsInvariant k L G] [Module.Free k A]
+/-- Let a group `G` act on `L` such that every fixed element comes from `k`, and let `B` be the
+pushout over `k` of `L` and a `k`-algebra `A` which is free as a `k`-module. An element of `B` comes
+from `A` exactly when it is fixed by the endomorphisms `φ g` of `B` which are the identity on `A`
+and the action of `g` on `L`. -/
+theorem mem_range_algebraMap_iff_forall_apply_eq (k L : Type*) {A B : Type*} [CommSemiring k]
+    [CommSemiring L] [CommSemiring A] [CommSemiring B] [Algebra k L] [Algebra k A] [Algebra k B]
+    [Algebra L B] [Algebra A B] [IsScalarTower k L B] [IsScalarTower k A B]
+    [Algebra.IsPushout k L A B] {G : Type*} [Group G] [MulSemiringAction G L]
+    [Algebra.IsInvariant k L G] [Module.Free k A]
     {φ : G → B →+* B} (hA : ∀ g a, φ g (algebraMap A B a) = algebraMap A B a)
     (hL : ∀ g l, φ g (algebraMap L B l) = algebraMap L B (g • l)) {b : B} :
     b ∈ Set.range (algebraMap A B) ↔ ∀ g, φ g b = b := by
@@ -212,7 +186,7 @@ theorem mem_range_algebraMap_iff_forall_apply_eq (k L : Type*) {A B : Type*} [Co
   cases subsingleton_or_nontrivial B
   · exact ⟨0, Subsingleton.elim _ _⟩
   have : Module.Free L B := .of_equiv (equiv k L A B).toLinearEquiv
-  have := smulCommClass_of_forall_apply_eq k L A B hA hL
+  have := TauCeti.MulSemiringAction.smulCommClass_of_forall_apply_eq k L A B hA hL
   have : SMulCommClass k G L := .symm _ _ _
   obtain ⟨x, rfl⟩ := (equiv k L A B).surjective b
   obtain ⟨a, rfl⟩ := (TauCeti.GaloisDescent.tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq
@@ -417,7 +391,7 @@ theorem map_comap_algebraMap_eq_of_forall_apply_mem (k L : Type*) {A B : Type*} 
     (I.comap (algebraMap A B)).map (algebraMap A B) = I := by
   cases subsingleton_or_nontrivial B
   · exact Subsingleton.elim _ _
-  have := Algebra.IsPushout.smulCommClass_of_forall_apply_eq k L A B hA hL
+  have := TauCeti.MulSemiringAction.smulCommClass_of_forall_apply_eq k L A B hA hL
   have : SMulCommClass k G L := .symm _ _ _
   let e : L ⊗[k] A →+* B := (Algebra.IsPushout.equiv k L A B : L ⊗[k] A →+* B)
   have he (x) : e x = Algebra.IsPushout.equiv k L A B x := rfl
