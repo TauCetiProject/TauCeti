@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Partition
-import TauCeti.Probability.Approximation.Poisson.ChenStein
+import TauCeti.MeasureTheory.Integral.Bool
 
 /-!
 # The dependence of an indicator on those outside its neighbourhood
@@ -63,8 +63,8 @@ theorem integral_abs_condExp_sub_eq_sum (ξ : Measure (ι → Bool)) [IsFiniteMe
       {x | ∀ j : {j // j ∉ N}, x j = y j} := by
     ext x
     simp [funext_iff]
-  rw [hset, integral_toNat_apply, measureReal_restrict_apply .of_discrete,
-    mul_comm (ξ.real {x | x i = true}), ← Set.ofPred_and]
+  rw [hset, (measurable_pi_apply i).aemeasurable.integral_toNat,
+    measureReal_restrict_apply .of_discrete, mul_comm (ξ.real {x | x i = true}), ← Set.ofPred_and]
 
 /-- If `j` is the only index outside `N`, the mean distance between the conditional probability of
 the `i`-th indicator given the `j`-th and its probability is

@@ -20,11 +20,12 @@ and stays at `true` with probability `1/5`. The success probabilities of its fir
 With the windows `{i - 1, i, i + 1}` the first and the last state are only separated by the middle
 one. The terms of the theorem of Arratia, Goldstein and Gordon are `b₁ = 0.080841`, `b₂ = 0.084`
 and `b₃ ≤ 9/2500`, and the law of the number of successes is within `0.29` of `Po(λ)`, in the total
-variation distance with values in `[0, 2]`.
+variation distance with values in `[0, 2]`. The file
+`TauCeti.Examples.Probability.Approximation.Poisson.ThreeStates` proves that `b₃` is equal to
+`9/2500`.
 
 ## Main statements
 
-* `TauCeti.Probability.sum_integral_abs_condExp_sub_threeStates_le`: `b₃ ≤ 9/2500`.
 * `TauCeti.Probability.tvDist_occurrences_threeStates_le`: the distance to the Poisson law is at
   most `0.29`.
 
@@ -74,22 +75,6 @@ private theorem measureReal_threeStates_and (hν : ν.real {true} = 1 / 10) (ha 
   rw [h0, hb] at h01
   rw [h1, hb] at h12
   exact ⟨h01.trans (by norm_num), h12.trans (by norm_num)⟩
-
-/-- For three states of the chain that starts at `true` with probability `1/10`, enters `true` with
-probability `1/10` and leaves it with probability `4/5`, and for the windows `{i - 1, i, i + 1}`,
-the term `b₃` of Arratia, Goldstein and Gordon is at most `9/2500`. -/
-theorem sum_integral_abs_condExp_sub_threeStates_le (hν : ν.real {true} = 1 / 10)
-    (ha : (a : ℝ) = 1 / 10) (hb : (b : ℝ) = 4 / 5)
-    (hξ : ξ = (markovChainLaw ν (twoStateChain a b)).map fun ω (i : Fin 3) ↦ ω i) :
-    ∑ i : Fin 3, ∫ x, |ξ[fun x ↦ ((x i).toNat : ℝ) | MeasurableSpace.comap (fun (x : Fin 3 → Bool)
-        (j : {j // j ∉ Finset.univ.filter fun j : Fin 3 ↦
-          (j : ℕ) ≤ (i : ℕ) + 1 ∧ (i : ℕ) ≤ (j : ℕ) + 1}) ↦ x j) inferInstance] x -
-        ξ.real {x | x i = true}| ∂ξ ≤ 9 / 2500 := by
-  refine (Measure.sum_integral_abs_condExp_sub_le_of_twoStateChain ν a b hξ 1).trans_eq ?_
-  obtain ⟨h0, -, -⟩ := measureReal_threeStates hν ha hb hξ
-  have hs : (Finset.univ.filter fun i : Fin 3 ↦ (i : ℕ) + 1 + 1 < 3) = {0} := by decide
-  rw [hs, Finset.sum_singleton, h0, ha, hb]
-  norm_num [abs_of_pos]
 
 /-- For the chain that starts at `true` with probability `1/10`, enters `true` with probability
 `1/10` and leaves it with probability `4/5`, the law of the number of visits to `true` in the first

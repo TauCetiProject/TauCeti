@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Approximation.Poisson.ChenStein
 public import TauCeti.Probability.MarkovChain.Examples.TwoState
 import TauCeti.Probability.Approximation.Poisson.NeighbourhoodDependence
-import TauCeti.Probability.MarkovChain.Examples.TwoState.ThreeTimes
+import TauCeti.Probability.MarkovChain.Examples.TwoState.PathLaw
 
 /-!
 # The terms `b₁`, `b₂` and `b₃` for three states of a Markov chain
@@ -77,6 +77,11 @@ private theorem window_two : window 2 = {1, 2} := by decide
 variable {ν : Measure Bool} [IsProbabilityMeasure ν] {a b : unitInterval}
   {ξ : Measure (Fin 3 → Bool)}
 
+/-- The mass `a / (a + b)` of the invariant law at `true`, times `a + b`, is `a`, also for
+`a = b = 0`. -/
+private theorem div_add_mul_add (a b : unitInterval) : (a : ℝ) / (a + b) * (a + b) = a :=
+  div_mul_cancel_of_imp fun h ↦ by linarith [unitInterval.nonneg a, unitInterval.nonneg b]
+
 /-- The success probabilities of the three states, in terms of that of the first. -/
 private theorem measureReal_apply
     (hξ : ξ = (markovChainLaw ν (twoStateChain a b)).map fun ω (i : Fin 3) ↦ ω i) :
@@ -84,10 +89,34 @@ private theorem measureReal_apply
       ξ.real {x | x 1 = true} = a + (1 - a - b) * ν.real {true} ∧
       ξ.real {x | x 2 = true} =
         a + (1 - a - b) * (a + (1 - a - b) * ν.real {true}) := by
-  rw [hξ, Measure.markovChainLaw_twoStateChain_map_three_real_zero,
-    Measure.markovChainLaw_twoStateChain_map_three_real_one,
-    Measure.markovChainLaw_twoStateChain_map_three_real_two, probReal_singleton_false_eq_one_sub]
-  exact ⟨rfl, by ring, by ring⟩
+  have hlaw : HasLaw (fun ω (i : Fin 3) ↦ ω i) ξ (markovChainLaw ν (twoStateChain a b)) :=
+    ⟨Measurable.aemeasurable (by fun_prop), hξ.symm⟩
+  have h (i : Fin 3) := hlaw.measureReal_eq (p := fun x ↦ x i = true) .of_discrete
+  rw [← h, ← h, ← h, Measure.markovChainLaw_twoStateChain_real_eval_true,
+    Measure.markovChainLaw_twoStateChain_real_eval_true,
+    Measure.markovChainLaw_twoStateChain_real_eval_true]
+  simp only [Fin.val_zero, Fin.val_one, Fin.val_two]
+  exact ⟨by ring, by linear_combination div_add_mul_add a b,
+    by linear_combination (2 - (a : ℝ) - b) * div_add_mul_add a b⟩
+
+omit [IsProbabilityMeasure ν] in
+/-- The joint success probabilities of two of the three states, in terms of the success
+probabilities. -/
+private theorem measureReal_apply_and
+    (hξ : ξ = (markovChainLaw ν (twoStateChain a b)).map fun ω (i : Fin 3) ↦ ω i) :
+    ξ.real {x | x 0 = true ∧ x 1 = true} = ξ.real {x | x 0 = true} * (1 - b) ∧
+      ξ.real {x | x 1 = true ∧ x 2 = true} = ξ.real {x | x 1 = true} * (1 - b) ∧
+      ξ.real {x | x 0 = true ∧ x 2 = true} = ξ.real {x | x 0 = true} *
+        (a / (a + b) + (1 - a - b) ^ 2 * (1 - a / (a + b))) := by
+  have hlaw : HasLaw (fun ω (i : Fin 3) ↦ ω i) ξ (markovChainLaw ν (twoStateChain a b)) :=
+    ⟨Measurable.aemeasurable (by fun_prop), hξ.symm⟩
+  have h (i : Fin 3) := hlaw.measureReal_eq (p := fun x ↦ x i = true) .of_discrete
+  have h' (i j : Fin 3) :=
+    hlaw.measureReal_eq (p := fun x ↦ x i = true ∧ x j = true) .of_discrete
+  rw [← h, ← h, ← h', ← h', ← h']
+  exact ⟨Measure.markovChainLaw_twoStateChain_real_eval_and_eval_succ ν a b 0,
+    Measure.markovChainLaw_twoStateChain_real_eval_and_eval_succ ν a b 1,
+    Measure.markovChainLaw_twoStateChain_real_eval_and_eval_add ν a b 0 2⟩
 
 /-- **The term `b₃` for three states of a chain.** If the chain starts at `true` with probability
 `p`, enters `true` with probability `a` and leaves it with probability `b`, then `b₃` for the
@@ -105,8 +134,8 @@ theorem sum_integral_abs_condExp_sub_eq
   have hcov : ξ.real {x | x 0 = true ∧ x 2 = true} -
       ξ.real {x | x 0 = true} * ξ.real {x | x 2 = true} =
         ν.real {true} * (1 - ν.real {true}) * (1 - a - b) ^ 2 := by
-    rw [h0, h2, hξ, Measure.markovChainLaw_twoStateChain_map_three_real_zero_and_two]
-    ring
+    rw [(measureReal_apply_and hξ).2.2, h0, h2]
+    linear_combination ν.real {true} * (2 - (a : ℝ) - b) * div_add_mul_add a b
   have hnonneg : 0 ≤ ν.real {true} * (1 - ν.real {true}) * (1 - (a : ℝ) - b) ^ 2 :=
     mul_nonneg (mul_nonneg measureReal_nonneg (sub_nonneg.2 measureReal_le_one)) (sq_nonneg _)
   -- The middle state has no state outside its window.
@@ -161,23 +190,18 @@ theorem sum_measureReal_and_eq (hν : ν.real {true} = 1 / 10)
     (ha : (a : ℝ) = 1 / 10) (hb : (b : ℝ) = 4 / 5)
     (hξ : ξ = (markovChainLaw ν (twoStateChain a b)).map fun ω (i : Fin 3) ↦ ω i) :
     ∑ i, ∑ j ∈ (window i).erase i, ξ.real {x | x i = true ∧ x j = true} = 0.084 := by
-  have h01 : ξ.real {x | x 0 = true ∧ x 1 = true} = ν.real {true} * (1 - b) := by
-    rw [hξ, Measure.markovChainLaw_twoStateChain_map_three_real_zero_and_one]
-  have h12 : ξ.real {x | x 1 = true ∧ x 2 = true} =
-      (a + (1 - a - b) * ν.real {true}) * (1 - b) := by
-    rw [hξ, Measure.markovChainLaw_twoStateChain_map_three_real_one_and_two,
-      probReal_singleton_false_eq_one_sub]
-    ring
-  have h10 : ξ.real {x | x 1 = true ∧ x 0 = true} = ν.real {true} * (1 - b) := by
+  obtain ⟨h0, h1, -⟩ := measureReal_apply hξ
+  obtain ⟨h01, h12, -⟩ := measureReal_apply_and hξ
+  have h10 : ξ.real {x | x 1 = true ∧ x 0 = true} = ξ.real {x | x 0 = true} * (1 - b) := by
     simpa only [and_comm] using h01
-  have h21 : ξ.real {x | x 2 = true ∧ x 1 = true} =
-      (a + (1 - a - b) * ν.real {true}) * (1 - b) := by simpa only [and_comm] using h12
+  have h21 : ξ.real {x | x 2 = true ∧ x 1 = true} = ξ.real {x | x 1 = true} * (1 - b) := by
+    simpa only [and_comm] using h12
   have hE0 : (window 0).erase 0 = {1} := by decide
   have hE1 : (window 1).erase 1 = {0, 2} := by decide
   have hE2 : (window 2).erase 2 = {1} := by decide
   rw [Fin.sum_univ_three, hE0, hE1, hE2]
   simp only [Finset.sum_insert, Finset.sum_singleton, Finset.mem_singleton,
-    Fin.reduceEq, not_false_eq_true, h01, h10, h12, h21, hν, ha, hb]
+    Fin.reduceEq, not_false_eq_true, h01, h10, h12, h21, h0, h1, hν, ha, hb]
   norm_num
 
 /-- For the same chain, the bound of Arratia, Goldstein and Gordon with the factor of `b₃` sharpened
