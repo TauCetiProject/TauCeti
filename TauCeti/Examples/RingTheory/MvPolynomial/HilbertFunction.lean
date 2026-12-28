@@ -49,18 +49,25 @@ variable {k : Type*} [Field k]
 variables has it as its Hilbert function. -/
 example : ∃ I : Ideal (MvPolynomial (Fin 3) k), I.IsHomogeneous (homogeneousSubmodule (Fin 3) k) ∧
     I ≠ ⊤ ∧ ∀ d, I.hilbertFunction d = [1, 3, 3, 2].getD d 0 := by
-  refine Ideal.exists_isHomogeneous_hilbertFunction_eq_iff.2 ⟨⟨rfl, fun d _ ↦ ?_⟩, le_rfl⟩
+  refine Ideal.exists_isHomogeneous_hilbertFunction_eq_iff.2 ⟨⟨by simp, fun d _ ↦ ?_⟩, by simp⟩
   match d with
-  | 1 => exact (show 3 ≤ choose 4 2 by decide).trans_eq (macaulayUpper_choose (m := 3) one_pos).symm
-  | 2 => exact (show 2 ≤ choose 4 3 by decide).trans_eq (macaulayUpper_choose (m := 3) two_pos).symm
+  | 1 =>
+    rw [show [1, 3, 3, 2].getD 1 0 = choose 3 1 by decide, macaulayUpper_choose one_pos]
+    decide
+  | 2 =>
+    rw [show [1, 3, 3, 2].getD 2 0 = choose 3 2 by decide, macaulayUpper_choose two_pos]
+    decide
   | d + 3 => simp
 
 /-- `5^⟨2⟩ = 7`, because `5 = C(3, 2) + C(2, 1)`. So a sequence `h` with `h 2 = 5` and `h 3 = 8`,
 such as `1, 3, 5, 8, …`, is not an O-sequence. -/
 example {h : ℕ → ℕ} (h2 : h 2 = 5) (h3 : h 3 = 8) : ¬ IsOSequence h := fun hh ↦ by
-  have h7 : macaulayUpper 2 5 = 7 :=
-    (macaulayUpper_choose_add (d := 1) (m := 3) (a := 2) (by decide)).trans
-      (congrArg (4 + ·) (macaulayUpper_choose (m := 2) one_pos))
+  have h7 : macaulayUpper 2 5 = 7 := calc
+    macaulayUpper 2 5 = macaulayUpper 2 (choose 3 2 + choose 2 1) := by
+      rw [show choose 3 2 + choose 2 1 = 5 by decide]
+    _ = choose 4 3 + choose 3 2 := by
+      rw [macaulayUpper_choose_add (by decide), macaulayUpper_choose one_pos]
+    _ = 7 := by decide
   simpa [h2, h3, h7] using hh.succ_le_macaulayUpper 2 two_pos
 
 /-- In no variables the only Hilbert function of a proper homogeneous ideal is `1, 0, 0, …`. -/
