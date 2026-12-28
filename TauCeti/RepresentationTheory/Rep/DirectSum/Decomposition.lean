@@ -42,7 +42,7 @@ theorem nonempty_equiv_directSum_iff_character_eq_sum [CharZero k] [Fintype ι]
 
 /-- In a finite irreducible decomposition over an arbitrary field, each copy of `τ`
 contributes the dimension of its endomorphism algebra to the intertwining space. -/
-theorem Equiv.finrank_intertwiningMap_eq_natCard_mul_finrank_end [Finite ι]
+theorem Equiv.finrank_intertwiningMap_eq_natCard_mul_finrank_intertwiningMap_self [Finite ι]
     [∀ i, (π i).IsIrreducible] (e : ρ.Equiv (directSum π))
     {W : Type*} [AddCommGroup W] [Module k W] [FiniteDimensional k W]
     (τ : Representation k G W) [τ.IsIrreducible] :
@@ -64,7 +64,7 @@ theorem Equiv.finrank_intertwiningMap_eq_natCard [IsAlgClosed k] [Finite ι]
     {W : Type*} [AddCommGroup W] [Module k W] [FiniteDimensional k W]
     (τ : Representation k G W) [τ.IsIrreducible] :
     Module.finrank k (τ.IntertwiningMap ρ) = Nat.card {i // Nonempty (τ.Equiv (π i))} := by
-  rw [e.finrank_intertwiningMap_eq_natCard_mul_finrank_end τ,
+  rw [e.finrank_intertwiningMap_eq_natCard_mul_finrank_intertwiningMap_self τ,
     IsIrreducible.finrank_intertwiningMap_self, mul_one]
 
 /-- **Krull–Schmidt uniqueness for irreducible representations.** An equivalence between
