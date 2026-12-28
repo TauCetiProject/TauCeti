@@ -8,6 +8,7 @@ module
 public import TauCeti.Examples.Topology.MetricSpace.RealTree.CodedTree
 public import TauCeti.Topology.MetricSpace.GromovHausdorff.CodedTree
 import TauCeti.Analysis.SpecialFunctions.Integrals.Hat
+import TauCeti.MeasureTheory.Constructions.UnitInterval
 import TauCeti.Topology.MetricSpace.GromovHausdorff.Diameter
 import TauCeti.Topology.MetricSpace.RealTree.Unimodal
 import TauCeti.Topology.UnitInterval.Distance
@@ -21,9 +22,9 @@ import TauCeti.Topology.UnitInterval.Distance
 * Multiplying a nonnegative function by `1 + ε` moves its tree by at most `|ε| ‖g‖`.
 * The constant `2` in Le Gall's bound `d_GH(T_g, T_h) ≤ 2 ‖g - h‖` cannot be lowered: there is
   equality for `h = 0` and the zigzag function `g` that goes from `1` down to `-1` and back to `1`.
-* Closeness of coding functions has to be measured in the uniform norm: the spikes of height `1` and
-  base `[0, 1/n]`, for `n ≥ 1`, have integral `1/(2n)`, but they all code a segment of length `1`,
-  at distance `1/2` from the point coded by `0`.
+* `L¹` convergence of the coding functions does not suffice for Gromov–Hausdorff convergence of the
+  trees: the spikes of height `1` and base `[0, 1/n]`, for `n ≥ 1`, have integral `1/(2n)`, but they
+  all code a segment of length `1`, at distance `1/2` from the point coded by `0`.
 -/
 
 public section
@@ -100,7 +101,7 @@ example : ghDist (CodedTree zigzag) (CodedTree 0) = 2 * ‖zigzag - 0‖ := by
   norm_num [zigzag_apply] at hmin
   linarith [norm_zigzag_le]
 
-/-! ### The uniform norm is needed -/
+/-! ### `L¹` convergence of the coding functions does not suffice -/
 
 /-- For `n ≥ 1`, the spike of height `1` and base `[0, 1/n]`: it is linear on `[0, 1/(2n)]` and on
 `[1/(2n), 1/n]`, and vanishes on `[1/n, 1]`. For `n = 0` it is `0`. -/
@@ -117,8 +118,7 @@ theorem integral_spike (n : ℕ) : ∫ s, spike n s = 1 / (2 * n) := by
   · simp [spike_apply, hatFunction_def]
   have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn
   have hI : ∫ s, spike n s = ∫ x in (0 : ℝ)..1, hatFunction (2 * n * x - 1) := by
-    rw [intervalIntegral.integral_of_le zero_le_one, ← integral_Icc_eq_integral_Ioc]
-    exact integral_subtype_comap measurableSet_Icc fun x : ℝ ↦ hatFunction (2 * n * x - 1)
+    simp only [intervalIntegral_eq_integral_unitInterval, spike_apply]
   rw [hI, intervalIntegral.integral_comp_mul_sub _ (by positivity),
     integral_hatFunction (by simp) (by linarith), smul_eq_mul, mul_one, one_div]
 
@@ -154,7 +154,8 @@ from the point coded by `0`. -/
 example : Filter.Tendsto (fun n ↦ ∫ s, |spike n s|) Filter.atTop (nhds 0) ∧
     ∀ n ≠ 0, ghDist (CodedTree (spike n)) (CodedTree 0) = 1 / 2 := by
   constructor
-  · have habs (n : ℕ) (s : I) : |spike n s| = spike n s := abs_of_nonneg (hatFunction_nonneg _)
+  · have habs (n : ℕ) (s : I) : |spike n s| = spike n s := by
+      rw [spike_apply, abs_of_nonneg (hatFunction_nonneg _)]
     simp only [habs, integral_spike, ← one_div_mul_one_div]
     simpa using tendsto_one_div_atTop_nhds_zero_nat.const_mul (1 / 2 : ℝ)
   · intro n hn

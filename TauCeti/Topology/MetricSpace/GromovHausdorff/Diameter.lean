@@ -102,8 +102,8 @@ theorem _root_.DenseRange.ghDist_eq_abs_sub_mul_diam_div_two {X Y Z : Type*} [Ps
     -- one of the two factors is not `0`, so `X` is bounded
     have : BoundedSpace X := by
       obtain ha | hb := hab.ne_or_ne 0
-      · exact boundedSpace_of_dist_eq_mul hfa ha
-      · exact boundedSpace_of_dist_eq_mul hgb hb
+      · exact (Bornology.IsBounded.all _).boundedSpace_of_dist_eq_mul hfa ha
+      · exact (Bornology.IsBounded.all _).boundedSpace_of_dist_eq_mul hgb hb
     rw [hfa, hgb, ← sub_mul, abs_mul, abs_of_nonneg dist_nonneg]
     gcongr
     exact dist_le_diam_of_mem (.all _) (mem_univ x) (mem_univ x')

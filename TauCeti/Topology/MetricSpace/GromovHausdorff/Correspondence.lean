@@ -49,10 +49,11 @@ it gives `TauCeti.exists_isometryEquiv_of_forall_marked_distortion_lt`.
 * `TauCeti.ghDist_le_toReal_distortion_div_two`: a correspondence of distortion `D`
   bounds the Gromov–Hausdorff distance by `D / 2`.
 * `DenseRange.ghDist_le_div_two`: two maps from one type, with dense ranges in `X` and `Y`, bound
-  the Gromov–Hausdorff distance by half the largest difference between the distances they induce.
+  the Gromov–Hausdorff distance by half the supremum of the absolute differences between the
+  distances they induce.
   The closure of the relation they trace is a correspondence
   (`DenseRange.isCorrespondence_closure_range_prodMk`), with the same distortion
-  (`TauCeti.distortion_closure`).
+  (`Set.distortion_closure`).
 * `TauCeti.isCorrespondence_and_distortion_le_ofReal_two_mul_hausdorffDist`: for isometric
   images at Hausdorff distance `r`, the pairs at distance at most `r` form a correspondence of
   distortion at most `2 r`.
@@ -208,7 +209,8 @@ theorem distortion_mono {C D : Set (X × Y)} (hCD : C ⊆ D) : distortion C ≤ 
 
 /-- The closure of a relation has the same distortion. -/
 @[simp]
-theorem distortion_closure (C : Set (X × Y)) : distortion (closure C) = distortion C := by
+theorem _root_.Set.distortion_closure (C : Set (X × Y)) :
+    distortion (closure C) = distortion C := by
   refine le_antisymm (distortion_le_iff.2 fun u hu v hv ↦ ?_) (distortion_mono subset_closure)
   have hcont : Continuous (Function.uncurry fun u v : X × Y ↦
       ENNReal.ofReal |dist u.1 v.1 - dist u.2 v.2|) :=
@@ -402,7 +404,7 @@ theorem _root_.DenseRange.ghDist_le_div_two {S : Type*} {p : S → X} {q : S →
     (h : ∀ s t, |dist (p s) (p t) - dist (q s) (q t)| ≤ r) : ghDist X Y ≤ r / 2 := by
   obtain ⟨s⟩ := hp.nonempty_iff.2 ‹_›
   have hD : distortion (closure (range fun s ↦ (p s, q s))) ≤ ENNReal.ofReal r := by
-    rw [distortion_closure, distortion_range_prodMk_le_iff]
+    rw [Set.distortion_closure, distortion_range_prodMk_le_iff]
     exact fun s t ↦ ENNReal.ofReal_le_ofReal (h s t)
   linarith [ghDist_le_toReal_distortion_div_two (hp.isCorrespondence_closure_range_prodMk hq),
     ENNReal.toReal_le_of_le_ofReal ((abs_nonneg _).trans (h s s)) hD]

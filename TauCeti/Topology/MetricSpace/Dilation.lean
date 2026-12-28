@@ -18,7 +18,8 @@ when `a` is positive. Here `a = 0` is allowed, so `f` may collapse `X` to points
 and the statements apply to the family of all rescalings of one space. The factor `a` can be
 negative only if all distances of `X` are `0`.
 
-* `TauCeti.boundedSpace_of_dist_eq_mul`: if `a ≠ 0` and `Y` is bounded, then `X` is bounded.
+* `Bornology.IsBounded.boundedSpace_of_dist_eq_mul`: if `a ≠ 0` and the range of `f` is bounded,
+  then `X` is bounded.
 * `DenseRange.diam_univ_eq_mul_of_dist_eq_mul`: if `f` has dense range, the diameter of `Y` is `a`
   times that of `X`.
 -/
@@ -29,15 +30,15 @@ open Metric Set
 
 variable {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y] {f : X → Y} {a : ℝ}
 
-/-- If a map to a bounded space multiplies all distances by `a ≠ 0`, its source is bounded. -/
-theorem TauCeti.boundedSpace_of_dist_eq_mul [BoundedSpace Y]
+/-- If a map with bounded range multiplies all distances by `a ≠ 0`, its source is bounded. -/
+theorem Bornology.IsBounded.boundedSpace_of_dist_eq_mul (hb : Bornology.IsBounded (range f))
     (h : ∀ x x', dist (f x) (f x') = a * dist x x') (ha : a ≠ 0) : BoundedSpace X := by
   have hf : AntilipschitzWith (Real.nnabs a⁻¹) f := .of_le_mul_dist fun x x' ↦ calc
     dist x x' = a⁻¹ * dist (f x) (f x') := by rw [h, inv_mul_cancel_left₀ ha]
     _ ≤ Real.nnabs a⁻¹ * dist (f x) (f x') := by
       gcongr
       exact le_abs_self _
-  exact ⟨by simpa using hf.isBounded_preimage (Bornology.IsBounded.all (univ : Set Y))⟩
+  exact ⟨by simpa using hf.isBounded_preimage hb⟩
 
 /-- If a map with dense range multiplies all distances by `a`, it multiplies the diameter by `a`.
 Unbounded spaces have diameter `0` in Lean, and the formula holds for them too. -/
