@@ -46,10 +46,10 @@ divided commutator with the same `w` (`AlgHom.completedDifferentialToDerivation_
 * `TauCeti.CurrentAlgebra.MaurerCartanAction.completedCorrection_d`: the value at `dz`.
 * `TauCeti.CurrentAlgebra.MaurerCartanAction.isInnerCorrection_completedCorrection`: the elements
   `b (g, ξ)` are an inner correction of `D_ξ`.
-* `TauCeti.CurrentAlgebra.MaurerCartanAction.exists_isInnerCorrection_of_mkQ_eq_completed`: every
-  continuous derivation in the class `θ ξ` has an inner correction.
-* `TauCeti.CurrentAlgebra.MaurerCartanAction.existsUnique_isInnerCorrection_of_mkQ_eq_completed`: it
-  is unique for perfect groups.
+* `MaurerCartanAction.exists_isInnerCorrection_of_mkQ_eq_completedCotangentToOuterDerivation`:
+  every continuous derivation in the class `θ ξ` has an inner correction.
+* `MaurerCartanAction.existsUnique_isInnerCorrection_of_mkQ_eq_completedCotangentToOuterDerivation`:
+  it is unique for perfect groups.
 
 ## References
 
@@ -154,7 +154,8 @@ variable {P : PoissonBracket K (LaurentCoordinateAlgebra ι K)}
 fix the image of the chart `χ` of the center pointwise, and let `D` be a continuous derivation of
 `Û` in the class `θ ξ` of a continuous differential `ξ`. Then there are elements `b g` of `Û` with
 `g ∘ D ∘ g⁻¹ = D + ad (b g)` and `b (g h) = b g + g (b h)`. -/
-theorem exists_isInnerCorrection_of_mkQ_eq_completed {M : Type*} [Monoid M] (f : M →* Γ)
+theorem exists_isInnerCorrection_of_mkQ_eq_completedCotangentToOuterDerivation {M : Type*}
+    [Monoid M] (f : M →* Γ)
     (hfix : ∀ g y, ρ.completedEnvelopingAut hΦ hΦs a (f g) (χ y) = χ y)
     (ξ : P.CompletedCotangent hP) {D : continuousDerivationLieAlgebra K Û}
     (hD : LieIdeal.mkQ _ D = completedCotangentToOuterDerivation hχ hP hχP ξ) :
@@ -170,8 +171,8 @@ theorem exists_isInnerCorrection_of_mkQ_eq_completed {M : Type*} [Monoid M] (f :
 /-- **For a perfect group the inner correction is unique.** Let the perfect group `M` fix the center
 of `Û` pointwise. Then every continuous derivation of `Û` in the class `θ ξ` of a continuous
 differential `ξ` has exactly one inner correction. -/
-theorem existsUnique_isInnerCorrection_of_mkQ_eq_completed {M : Type*} [Group M]
-    [Group.IsPerfect M] (f : M →* Γ)
+theorem existsUnique_isInnerCorrection_of_mkQ_eq_completedCotangentToOuterDerivation {M : Type*}
+    [Group M] [Group.IsPerfect M] (f : M →* Γ)
     (hfix : ∀ g, ∀ z ∈ Subalgebra.center K Û, ρ.completedEnvelopingAut hΦ hΦs a (f g) z = z)
     (ξ : P.CompletedCotangent hP) {D : continuousDerivationLieAlgebra K Û}
     (hD : LieIdeal.mkQ _ D = completedCotangentToOuterDerivation hχ hP hχP ξ) :
@@ -179,7 +180,7 @@ theorem existsUnique_isInnerCorrection_of_mkQ_eq_completed {M : Type*} [Group M]
       ((MulSemiringAction.toRingAut (Û ≃ₐ[K] Û) _).comp
         ((ρ.completedEnvelopingAut hΦ hΦs a).comp f)) (D : derivationLieAlgebra K Û) b :=
   existsUnique_of_exists_of_unique
-    (ρ.exists_isInnerCorrection_of_mkQ_eq_completed hχ hP hχP f
+    (ρ.exists_isInnerCorrection_of_mkQ_eq_completedCotangentToOuterDerivation hχ hP hχP f
       (fun g y ↦ hfix g _ (χ y).property) ξ hD)
     fun _ _ hb hb' ↦ funext fun _ ↦ hb.apply_eq_of_mem_commutator hb' (by simpa using hfix)
       Group.IsPerfect.mem_commutator
