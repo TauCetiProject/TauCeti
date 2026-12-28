@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Cone.Basic
 public import Mathlib.Analysis.InnerProductSpace.Positive
+public import TauCeti.Analysis.Calculus.TangentCone.HalfSpace
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.ExteriorSquare
 import Mathlib.Analysis.InnerProductSpace.Spectrum
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
@@ -270,6 +271,41 @@ theorem mem_twoNonnegCurvatureOperatorCone {r : algebraicCurvatureSubmodule V} :
     r ∈ twoNonnegCurvatureOperatorCone V ↔ ∀ ω₁ ω₂, Orthonormal ℝ ![ω₁, ω₂] →
       0 ≤ ⟪curvatureEndomorphism r.val ω₁, ω₁⟫ + ⟪curvatureEndomorphism r.val ω₂, ω₂⟫ := by
   simp [twoNonnegCurvatureOperatorCone, curvatureOperatorEvalL_apply]
+
+/-- The functional `r ↦ ⟪R ω₀, ω₀⟫ + ⟪R ω₁, ω₁⟫` of the algebraic curvature tensor `r`, for a pair
+of bivectors `ω`. -/
+private def twoPlaneEvalL (ω : Fin 2 → ⋀[ℝ]^2 V) : algebraicCurvatureSubmodule V →L[ℝ] ℝ :=
+  curvatureOperatorEvalL (ω 0) + curvatureOperatorEvalL (ω 1)
+
+private theorem twoPlaneEvalL_apply (ω : Fin 2 → ⋀[ℝ]^2 V) (r : algebraicCurvatureSubmodule V) :
+    twoPlaneEvalL ω r = ⟪curvatureEndomorphism r.val (ω 0), ω 0⟫ +
+      ⟪curvatureEndomorphism r.val (ω 1), ω 1⟫ := by
+  simp [twoPlaneEvalL, curvatureOperatorEvalL_apply]
+
+/-- The 2-nonnegative cone is cut out by the functionals `twoPlaneEvalL ω` over the compact set of
+orthonormal pairs `ω`. -/
+private theorem coe_twoNonnegCurvatureOperatorCone :
+    (twoNonnegCurvatureOperatorCone V : Set (algebraicCurvatureSubmodule V)) =
+      {q | ∀ ω ∈ {ω : Fin 2 → ⋀[ℝ]^2 V | Orthonormal ℝ ω}, 0 ≤ twoPlaneEvalL ω q} := by
+  ext q
+  simp only [SetLike.mem_coe, mem_twoNonnegCurvatureOperatorCone, Set.mem_ofPred_eq,
+    twoPlaneEvalL_apply]
+  exact ⟨fun h ω hω ↦ h _ _ (hω.pair zero_ne_one), fun h ω₁ ω₂ hω ↦ by simpa using h _ hω⟩
+
+private theorem continuous_twoPlaneEvalL_apply (q : algebraicCurvatureSubmodule V) :
+    Continuous fun ω : Fin 2 → ⋀[ℝ]^2 V ↦ twoPlaneEvalL ω q := by
+  have hR : Continuous fun ω : ⋀[ℝ]^2 V ↦ ⟪curvatureEndomorphism q.val ω, ω⟫ :=
+    (LinearMap.continuous_of_finiteDimensional _).inner continuous_id
+  simp only [twoPlaneEvalL_apply]
+  exact (hR.comp (continuous_apply 0)).add (hR.comp (continuous_apply 1))
+
+/-- On an orthonormal pair, the round tensor, whose curvature operator is the identity, has
+`⟪ω₀, ω₀⟫ + ⟪ω₁, ω₁⟫ = 2 > 0`. -/
+private theorem twoPlaneEvalL_roundTensor_pos {ω : Fin 2 → ⋀[ℝ]^2 V} (hω : Orthonormal ℝ ω) :
+    0 < twoPlaneEvalL ω (roundTensor V) := by
+  simp only [twoPlaneEvalL_apply, coe_roundTensor, curvatureEndomorphism_constantCurvature,
+    LinearMap.id_apply, real_inner_self_eq_norm_sq, hω.1]
+  norm_num
 
 /-- The diagonal evaluation `r ↦ Φ r u u` on algebraic curvature tensors, as a continuous linear
 functional. -/
@@ -660,29 +696,36 @@ theorem mem_interior_twoNonnegCurvatureOperatorCone {r : algebraicCurvatureSubmo
     r ∈ interior (twoNonnegCurvatureOperatorCone V : Set (algebraicCurvatureSubmodule V)) ↔
       ∀ ω₁ ω₂, Orthonormal ℝ ![ω₁, ω₂] →
         0 < ⟪curvatureEndomorphism r.val ω₁, ω₁⟫ + ⟪curvatureEndomorphism r.val ω₂, ω₂⟫ := by
-  set φ : (Fin 2 → ⋀[ℝ]^2 V) → algebraicCurvatureSubmodule V →L[ℝ] ℝ :=
-    fun ω ↦ curvatureOperatorEvalL (ω 0) + curvatureOperatorEvalL (ω 1)
-  have hset : (twoNonnegCurvatureOperatorCone V : Set (algebraicCurvatureSubmodule V)) =
-      {q | ∀ ω ∈ {ω : Fin 2 → ⋀[ℝ]^2 V | Orthonormal ℝ ω}, 0 ≤ φ ω q} := by
-    ext q
-    simp only [SetLike.mem_coe, mem_twoNonnegCurvatureOperatorCone, Set.mem_ofPred_eq, φ,
-      add_apply, curvatureOperatorEvalL_apply]
-    exact ⟨fun h ω hω ↦ h _ _ (hω.pair zero_ne_one), fun h ω₁ ω₂ hω ↦ by simpa using h _ hω⟩
-  rw [hset, interior_setOf_forall_mem_nonneg_apply (E := algebraicCurvatureSubmodule V)
-    isCompact_setOfPred_orthonormal
-    (continuousOn_clm_apply.mpr fun q ↦ by
-      have hR : Continuous fun ω : ⋀[ℝ]^2 V ↦ ⟪curvatureEndomorphism q.val ω, ω⟫ :=
-        (LinearMap.continuous_of_finiteDimensional _).inner continuous_id
-      simp only [φ, add_apply, curvatureOperatorEvalL_apply]
-      exact ((hR.comp (continuous_apply 0)).add (hR.comp (continuous_apply 1))).continuousOn)
-    fun ω hω h ↦ by
-      have := congr($h (roundTensor V))
-      simp only [φ, add_apply, curvatureOperatorEvalL_apply, coe_roundTensor,
-        curvatureEndomorphism_constantCurvature, LinearMap.id_apply, real_inner_self_eq_norm_sq,
-        hω.1, zero_apply] at this
-      norm_num at this]
-  simp only [Set.mem_ofPred_eq, φ, add_apply, curvatureOperatorEvalL_apply]
+  rw [coe_twoNonnegCurvatureOperatorCone,
+    interior_setOf_forall_mem_nonneg_apply (E := algebraicCurvatureSubmodule V)
+      isCompact_setOfPred_orthonormal
+      (continuousOn_clm_apply.mpr fun q ↦ (continuous_twoPlaneEvalL_apply q).continuousOn)
+      fun ω hω h ↦ by
+        have := twoPlaneEvalL_roundTensor_pos (V := V) hω
+        simp [h] at this]
+  simp only [Set.mem_ofPred_eq, twoPlaneEvalL_apply]
   exact ⟨fun h ω₁ ω₂ hω ↦ by simpa using h _ hω, fun h ω hω ↦ h _ _ (hω.pair zero_ne_one)⟩
+
+/-- **Tangent vectors of the 2-nonnegative cone.** Let `r` have 2-nonnegative curvature operator
+`R`. An algebraic curvature tensor `q` with curvature operator `S` is a positive tangent vector of
+the 2-nonnegative cone at `r` as soon as `⟪S ω₁, ω₁⟫ + ⟪S ω₂, ω₂⟫ ≥ 0` for the orthonormal pairs
+of bivectors at which `R` is extremal, `⟪R ω₁, ω₁⟫ + ⟪R ω₂, ω₂⟫ = 0`. -/
+theorem mem_posTangentConeAt_twoNonnegCurvatureOperatorCone {r q : algebraicCurvatureSubmodule V}
+    (hr : r ∈ twoNonnegCurvatureOperatorCone V)
+    (hq : ∀ ω₁ ω₂, Orthonormal ℝ ![ω₁, ω₂] →
+      ⟪curvatureEndomorphism r.val ω₁, ω₁⟫ + ⟪curvatureEndomorphism r.val ω₂, ω₂⟫ = 0 →
+        0 ≤ ⟪curvatureEndomorphism q.val ω₁, ω₁⟫ + ⟪curvatureEndomorphism q.val ω₂, ω₂⟫) :
+    q ∈ posTangentConeAt
+      (twoNonnegCurvatureOperatorCone V : Set (algebraicCurvatureSubmodule V)) r := by
+  rw [coe_twoNonnegCurvatureOperatorCone]
+  refine mem_posTangentConeAt_setOf_forall_mem_nonneg_apply isCompact_setOfPred_orthonormal
+    (continuousOn_clm_apply.mpr fun q ↦ (continuous_twoPlaneEvalL_apply q).continuousOn)
+    (e := roundTensor V) (fun ω hω ↦ ?_)
+    (fun ω hω ↦ twoPlaneEvalL_roundTensor_pos hω) fun ω hω h ↦ ?_
+  · rw [twoPlaneEvalL_apply]
+    exact mem_twoNonnegCurvatureOperatorCone.mp hr _ _ (hω.pair zero_ne_one)
+  · rw [twoPlaneEvalL_apply] at h ⊢
+    exact hq _ _ (hω.pair zero_ne_one) h
 
 /-- An algebraic curvature tensor lies in the interior of the nonnegative-sectional-curvature cone
 exactly when its sectional curvature is positive: `r(u, v, u, v) > 0` for every linearly

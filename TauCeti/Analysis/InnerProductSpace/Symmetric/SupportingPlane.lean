@@ -192,8 +192,8 @@ theorem IsSymmetric.exists_orthonormalBasis_sigma_of_invariant {T : E →ₗ[ℝ
   have hV := Submodule.orthogonalFamily_self (𝕜 := ℝ) (K := P)
   have hint : DirectSum.IsInternal fun c : Bool ↦ cond c P Pᗮ :=
     hV.isInternal_iff.mpr (by
-      rw [iSup_bool_eq, Bool.cond_true, Bool.cond_false, Submodule.sup_orthogonal_of_hasOrthogonalProjection,
-        Submodule.top_orthogonal_eq_bot])
+      rw [iSup_bool_eq, Bool.cond_true, Bool.cond_false,
+        Submodule.sup_orthogonal_of_hasOrthogonalProjection, Submodule.top_orthogonal_eq_bot])
   let v (c : Bool) := (hT.restrict_invariant (hinv c)).eigenvectorBasis rfl
   refine ⟨hint.collectedOrthonormalBasis hV v,
     fun a ↦ (hT.restrict_invariant (hinv a.1)).eigenvalues rfl a.2, fun a ↦ ?_,
