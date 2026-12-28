@@ -133,8 +133,7 @@ private theorem exists_value_ae_eq_repr_coord_and_ae_le {F : Type*} [NormedAddCo
       ‖a‖ ≤ ‖σ‖ := by
   have ha : (Wkp.value k (Wkp.restrictL hU k ((σ : B.sectionChartData.SobolevData μ p k) i j)) :
       E → ℝ) =ᵐ[μ.restrict (U : Set E)] fun y ↦ (finBasis ℝ F).repr (B.coord i φ y) j :=
-    (Wkp.value_restrictL_ae hU k _).trans (ae_restrict_of_ae_restrict_of_subset
-      (SetLike.coe_subset_coe.2 hU) (SectionChartData.value_ae_eq_repr_coord (hφ i) j))
+    value_restrictL_ae_eq_repr_coord (hφ i) hU j
   refine ⟨_, ha, ?_,
     (Wkp.norm_restrictL_le hU k _).trans (SectionChartData.norm_component_le σ i j)⟩
   filter_upwards [ha, hR] with z hz hzR
