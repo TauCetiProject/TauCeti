@@ -68,7 +68,7 @@ theorem Polynomial.exists_unit_sub_isIntegral_inv_of_isUnit_eval
     simpa using isUnit_aeval_of_isCoprime hx (p.isCoprime_X_sub_C_iff_isUnit_eval.mpr hc).symm
   refine ⟨hu.unit, hu.unit_spec, q.reverse, ?_, ?_⟩
   · apply monic_of_natDegree_le_of_coeff_eq_one q.natDegree q.reverse_natDegree_le
-    exact (coeff_reflect_self q q.natDegree).trans hq
+    rw [Polynomial.reverse, coeff_reflect_self, hq]
   · let : Invertible (↑hu.unit : A) := hu.unit.invertible
     rw [← invOf_units hu.unit, eval₂_reverse_eq_zero_iff']
     simpa only [aeval_def, hu.unit_spec] using hy
