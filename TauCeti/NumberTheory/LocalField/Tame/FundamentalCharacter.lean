@@ -20,7 +20,7 @@ fundamental character with values in `Fˣ`. Its value at inertia is the reductio
 identifies this reduction with a unit of `F`. The construction uses the finite projections of the
 tame character, so it applies in mixed and equal characteristic. The residue field of the
 maximal unramified extension is algebraically closed, so there is a residue embedding at each
-positive niveau.
+positive niveau. The character is trivial at `σ` precisely when `σ` fixes `α`.
 
 The norm law relates fundamental characters at different niveaux, and the Frobenius laws
 describe coefficient conjugation and conjugation by an arithmetic Frobenius lift.
@@ -102,6 +102,43 @@ theorem fundamentalCharacter_mk_eq_residue (ι : F →+* 𝓀[Unramified K])
   rw [coe_fundamentalCharacter, quotientWildInertiaSubgroupEquiv_mk]
   exact coe_rootsOfUnityReduction_apply_of_algebraMap_eq m.property.2 ζ
     (hz.trans (coe_proj_inertiaTameCharacter_apply hσ hπ m hα).symm)
+
+/-- The Kummer ratio has an integral representative in the maximal unramified extension whose
+residue is the embedded fundamental character value. -/
+theorem exists_fundamentalCharacter_mk_eq_residue (ι : F →+* 𝓀[Unramified K])
+    {σ : Gal(AlgebraicClosure K/K)} (hσ : σ ∈ inertiaSubgroup K)
+    {π : Kˣ} (hπ : IsUniformizer K π) {α : AlgebraicClosure K}
+    (hα : α ^ (Nat.card F - 1) = algebraMap K (AlgebraicClosure K) π) :
+    ∃ z : 𝒪[Unramified K],
+      algebraMap (Unramified K) (AlgebraicClosure K)
+        (algebraMap 𝒪[Unramified K] (Unramified K) z) = σ α / α ∧
+      ι (fundamentalCharacter ι (⟨σ, hσ⟩ : inertiaSubgroup K) : Fˣ) =
+        residue 𝒪[Unramified K] z := by
+  let m := fundamentalCharacterLevel ι
+  let ζ := PrimeToPTateModule.proj m (inertiaTameCharacter K ⟨σ, hσ⟩)
+  have : NeZero (m : ℕ) := ⟨m.property.1⟩
+  let z : 𝒪[Unramified K] :=
+    ((rootsOfUnityMulEquiv 𝒪[Unramified K] (Unramified K) m).symm
+      ((rootsOfUnityEquivAlgebraicClosure m.property.2).symm ζ) : 𝒪[Unramified K]ˣ)
+  have hz : algebraMap (Unramified K) (AlgebraicClosure K)
+      (algebraMap 𝒪[Unramified K] (Unramified K) z) = σ α / α := by
+    dsimp only [z]
+    rw [algebraMap_rootsOfUnityMulEquiv_symm_apply, IntermediateField.algebraMap_apply,
+      coe_rootsOfUnityEquivAlgebraicClosure_symm_apply,
+      coe_proj_inertiaTameCharacter_apply hσ hπ m hα]
+  exact ⟨z, hz, ι.fundamentalCharacter_mk_eq_residue hσ hπ hα hz⟩
+
+/-- The fundamental character is trivial at `σ` precisely when `σ` fixes the chosen
+`(#F - 1)`-st root of a uniformizer. -/
+theorem fundamentalCharacter_mk_eq_one_iff (ι : F →+* 𝓀[Unramified K])
+    {σ : Gal(AlgebraicClosure K/K)} (hσ : σ ∈ inertiaSubgroup K)
+    {π : Kˣ} (hπ : IsUniformizer K π) {α : AlgebraicClosure K}
+    (hα : α ^ (Nat.card F - 1) = algebraMap K (AlgebraicClosure K) π) :
+    fundamentalCharacter ι (⟨σ, hσ⟩ : inertiaSubgroup K) = 1 ↔ σ α = α := by
+  rw [fundamentalCharacter_apply, quotientWildInertiaSubgroupEquiv_mk,
+    MulEquiv.map_eq_one_iff, MulEquiv.map_eq_one_iff,
+    inertiaTameCharacter_eq_tameKummerCharacter hπ, proj_tameKummerCharacter_apply]
+  exact inertiaKummerCharacter_apply_eq_one_iff hσ hα
 
 /-- Fundamental characters are surjective on tame inertia. -/
 theorem fundamentalCharacter_surjective (ι : F →+* 𝓀[Unramified K]) :
@@ -193,12 +230,34 @@ theorem fundamentalCharacterTeichmuller_apply (ι : F →+* 𝓀[Unramified K])
 
 /-- The Teichmüller lift reduces to the fundamental character in the chosen coefficient
 residue embedding. -/
-@[simp] theorem unitsMap_residue_fundamentalCharacterTeichmuller
+@[simp high] theorem unitsMap_residue_fundamentalCharacterTeichmuller
     (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R)
     (x : inertiaSubgroup K ⧸ (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K)) :
     Units.map (residue R : R →* ResidueField R) (fundamentalCharacterTeichmuller ι j x) =
       Units.map j (fundamentalCharacter ι x) := by
-  simp [fundamentalCharacterTeichmuller]
+  exact j.unitsMap_residue_teichmullerUnits _
+
+/-- A local homomorphism of coefficient rings carries the Teichmüller character to the one
+for the induced coefficient residue embedding. -/
+@[simp] theorem unitsMap_fundamentalCharacterTeichmuller
+    {S : Type*} [CommRing S] [HenselianLocalRing S]
+    (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R) (f : R →+* S) [IsLocalHom f]
+    (x : inertiaSubgroup K ⧸ (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K)) :
+    Units.map f (fundamentalCharacterTeichmuller ι j x) =
+      fundamentalCharacterTeichmuller ι ((ResidueField.map f).comp j) x := by
+  simp only [fundamentalCharacterTeichmuller_apply, unitsMap_teichmullerUnits]
+
+/-- The Teichmüller fundamental character is trivial at `σ` precisely when `σ` fixes the
+chosen `(#F - 1)`-st root of a uniformizer. -/
+theorem fundamentalCharacterTeichmuller_mk_eq_one_iff
+    (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R)
+    {σ : Gal(AlgebraicClosure K/K)} (hσ : σ ∈ inertiaSubgroup K)
+    {π : Kˣ} (hπ : IsUniformizer K π) {α : AlgebraicClosure K}
+    (hα : α ^ (Nat.card F - 1) = algebraMap K (AlgebraicClosure K) π) :
+    fundamentalCharacterTeichmuller ι j (⟨σ, hσ⟩ : inertiaSubgroup K) = 1 ↔
+      σ α = α := by
+  rw [fundamentalCharacterTeichmuller_apply, map_eq_one_iff _ j.teichmullerUnits_injective,
+    fundamentalCharacter_mk_eq_one_iff ι hσ hπ hα]
 
 /-- Raising the Teichmüller character to the finite-field norm exponent gives the
 Teichmüller character for the restricted residue embeddings. -/
