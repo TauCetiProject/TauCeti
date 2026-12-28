@@ -215,20 +215,11 @@ theorem sum_indexClassicalEntry_comp (k q : ℤ) (x : {x : P // ind x = q + 1})
   rw [← map_sum, ← map_sum, HomologicalComplex.sum_moduleCatCyclesMk,
     HomologicalComplex.sum_moduleCatCyclesMk]
   -- The difference of the two representatives is `dM (op (ν x y) • α₀)`.
-  have hb : op (ν.ν x y) • α₀ ∈ ℳ (k - q - 1 + q) := by
-    have hdeg : k - q - 1 + q = k + (indQ y - ind x) := by rw [x.property, y.property]; ring
-    rw [hdeg]
-    exact op_smul_mem_of_mem_graded (ν.mem_graded x y) hα₀
-  refine HomologicalComplex.moduleCat_homologyπ_eq_of_iCycles_sub_eq_d _
-    ((shiftedModuleComplexXEquiv hM q _).symm ⟨_, hb⟩) ?_
-  simp only [HomologicalComplex.iCycles_moduleCatCyclesMk]
-  refine (shiftedModuleComplexXEquiv hM q _).injective (Subtype.ext ?_)
-  have hd := shiftedModuleComplexXEquiv_d hM q (k - q - 1)
-    ((shiftedModuleComplexXEquiv hM q _).symm ⟨_, hb⟩)
-  rw [sub_add_cancel] at hd
-  rw [hd, LinearEquiv.apply_symm_apply, map_sub, Submodule.coe_sub, map_sum, map_sum,
-    Submodule.coe_sum, Submodule.coe_sum]
-  simp only [shiftedModuleComplexXEquiv_shiftedModuleComplexMul_f, hβ, hγ]
+  refine (HomologicalComplex.moduleCat_homologyπ_eq_iff _ (m := k - q - 1) (by simp) _ _).2 ?_
+  apply (shiftedModuleComplexXEquiv_mem_range_iff hM q _ _).2
+  refine ⟨op (ν.ν x y) • α₀, Eq.symm ?_⟩
+  simp only [HomologicalComplex.iCycles_moduleCatCyclesMk, map_sub, Submodule.coe_sub, map_sum,
+    Submodule.coe_sum, shiftedModuleComplexXEquiv_shiftedModuleComplexMul_f, hβ, hγ]
   exact sum_op_smul_sub_sum_op_smul_eq hM hν q x y hα₀ hdα₀
 
 /-- The classical continuation map commutes with the classical differentials. -/

@@ -29,6 +29,9 @@ cohomology of the module, naturally in morphisms of DG right modules.
 
 ## Main results
 
+* `TauCeti.shiftedModuleComplexXEquiv_d_eq_zero_iff` and
+  `TauCeti.shiftedModuleComplexXEquiv_mem_range_iff` characterize cycles and boundaries
+  using the differential of the DG module.
 * `TauCeti.shiftedModuleComplexHomologyEquiv_homologyπ`: the identification sends the class of a
   cycle to its class in `H(ℳ)`, and `TauCeti.shiftedModuleComplexHomologyEquiv_symm_mk`: its
   inverse sends the class of a homogeneous cycle of `ℳ` to the class of the corresponding cycle.
@@ -69,6 +72,7 @@ noncomputable def shiftedModuleComplexXEquiv (p n : ℤ) :
 
 omit [SMulCommClass R Aᵐᵒᵖ M] in
 /-- The differential of `shiftedModuleComplex hM p` is `dM`. -/
+@[simp]
 theorem shiftedModuleComplexXEquiv_d (p n : ℤ)
     (x : (shiftedModuleComplex.{uR, uA, uM, uP} hM p).X n) :
     (shiftedModuleComplexXEquiv hM p (n + 1)
@@ -115,7 +119,9 @@ theorem shiftedModuleComplexXEquiv_d_eq_zero_iff (p n : ℤ)
     (shiftedModuleComplexXEquiv hM p (n + 1)).injective.eq_iff]
 
 omit [SMulCommClass R Aᵐᵒᵖ M] in
-private theorem shiftedModuleComplex_boundary_iff (p n : ℤ)
+/-- A degree-`n` element of the shifted complex is a boundary exactly when its underlying
+element belongs to the range of the differential `dM` on the ambient module. -/
+theorem shiftedModuleComplexXEquiv_mem_range_iff (p n : ℤ)
     (α : (shiftedModuleComplex.{uR, uA, uM, uP} hM p).X n) :
     (∃ y, ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).d (n - 1) n).hom y = α) ↔
       (shiftedModuleComplexXEquiv hM p n α : M) ∈ LinearMap.range dM := by
@@ -147,7 +153,7 @@ theorem shiftedModuleComplex_homologyπ_eq_zero (p n : ℤ)
       0 := by
   rw [(shiftedModuleComplex.{uR, uA, uM, uP} hM p).moduleCat_homologyπ_eq_zero_iff_exists_d_eq
     (m := n - 1) (by simp), HomologicalComplex.iCycles_moduleCatCyclesMk,
-    shiftedModuleComplex_boundary_iff]
+    shiftedModuleComplexXEquiv_mem_range_iff]
   exact ⟨b, hb.symm⟩
 
 end Complex
@@ -215,7 +221,7 @@ private theorem ker_homologyπ_shiftedModuleComplex (p n : ℤ) :
       (m := n - 1) (by simp),
     ← Subtype.coe_inj, cyclesToCohomologyGrading_apply, Submodule.coe_zero,
     hM.quotientMk_eq_zero_iff, hM.mem_boundaries]
-  exact shiftedModuleComplex_boundary_iff hM p n _
+  exact shiftedModuleComplexXEquiv_mem_range_iff hM p n _
 
 /-- **The cohomology of the shifted complex of a DG module is its intrinsic cohomology**: the
 cohomology of `shiftedModuleComplex hM p` in degree `n` is the piece `H^{n + p}(ℳ)` of the

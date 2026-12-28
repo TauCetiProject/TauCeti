@@ -53,7 +53,10 @@ supplies: it serves the underlying complex of a DG algebra and of a DG module on
   with `f = dN ∘ k + k ∘ dM + g` on homogeneous elements.
 * `TauCeti.gradedCochainComplexLift`: the same complex with its terms lifted to a larger
   module universe.
-* `TauCeti.gradedCochainComplexMap`: the induced map in a common module universe.
+* `TauCeti.gradedCochainComplexLiftHom`: the lift of `TauCeti.gradedCochainComplexHom` for carriers
+  in the same universe.
+* `TauCeti.gradedCochainComplexMap`: the induced map in a common module universe for carriers
+  that may lie in different universes.
 
 ## Implementation notes
 
@@ -639,8 +642,9 @@ variable {N : Type uM} [AddCommGroup N] [Module R N]
   {hdegN : LinearMap.IsHomogeneous dN 𝒩 𝒩 1}
   {hsqN : ∀ p (x : 𝒩 p), dN (dN x) = 0}
 
-/-- Lift the induced cochain map by the same universe as both complexes, without enlarging
-the lift by the universe of the carriers. -/
+/-- The cochain map `gradedCochainComplexLift ℳ dM ⟶ gradedCochainComplexLift 𝒩 dN` induced by
+a degree-preserving linear map `f` commuting with the differentials. For carriers in the same
+universe, this is the image of `gradedCochainComplexHom f` under the `ULift` functor. -/
 noncomputable def gradedCochainComplexLiftHom (f : M →ₗ[R] N)
     (hf : LinearMap.IsHomogeneous f ℳ 𝒩 0) (hcomm : ∀ p (x : ℳ p), dN (f x) = f (dM x)) :
     gradedCochainComplexLift.{uR, uM, uExtra} ℳ dM hdeg hsq ⟶
