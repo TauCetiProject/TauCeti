@@ -21,6 +21,9 @@ products with a vector are read off with `Fin.append`, `Fin.castAdd` and `Fin.na
 
 ## Main results
 
+* `Matrix.mulVec_fromCols_mulVec_of_mul_eq_zero`: after a map killing the first block of
+  columns, only the second block contributes to the matrix-vector product.
+
 * `Matrix.reindex_fromRows_mulVec`: stacking the rows of `A₁` above those of `A₂` stacks the
   products `A₁ v` and `A₂ v`.
 * `Matrix.reindex_fromCols_mulVec`: placing the columns of `B₁` before those of `B₂` sends `v` to
@@ -53,6 +56,13 @@ public section
 namespace Matrix
 
 variable {R : Type*}
+
+/-- When `B` kills the first block of columns, only the second block contributes. -/
+theorem mulVec_fromCols_mulVec_of_mul_eq_zero [Semiring R] {m n p q : Type*}
+    [Fintype m] [Fintype n] [Fintype q] {A : Matrix n m R} {B : Matrix p n R} {C : Matrix n q R}
+    (h : B * A = 0) (v : m ⊕ q → R) :
+    B *ᵥ (fromCols A C *ᵥ v) = (B * C) *ᵥ (v ∘ Sum.inr) := by
+  rw [fromCols_mulVec, mulVec_add, mulVec_mulVec, h, zero_mulVec, zero_add, mulVec_mulVec]
 
 /-- Stacking the rows of `A₁` above those of `A₂`, indexed by `Fin (m₁ + m₂)`, stacks the products
 of `A₁` and `A₂` with a vector. -/

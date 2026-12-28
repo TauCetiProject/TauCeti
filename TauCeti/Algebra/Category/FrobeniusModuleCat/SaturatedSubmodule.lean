@@ -43,6 +43,7 @@ on `N`.
 * Under that invertibility hypothesis, if the quotient is flat,
   `TauCeti.FrobeniusModuleCat.isIso_linearization_submodule` gives invertibility on `N`.
 * Given invertibility on `N`, `stableSub` and `stableSubι` give the submodule and its inclusion.
+  `stableSubLift` factors morphisms with image in `N` through this inclusion.
   Even surjectivity on `N` suffices for `isIso_linearization_quotient_of_epi`, which gives
   invertibility on the quotient without flatness.
 * With both linearizations invertible, `stableShortComplex` is short exact in the Frobenius category
@@ -247,6 +248,30 @@ instance : Mono (M.stableSubι hN) := by
   apply (forget σ).mono_of_mono_map
   rw [forget_map, stableSubι_hom_f]
   exact (ModuleCat.mono_iff_injective _).2 N.subtype_injective
+
+section
+
+variable {P : FrobeniusModuleCat σ} (f : P ⟶ M) (hf : ∀ x, f.hom.f x ∈ N)
+
+/-- A morphism with image in `N` lifts to the stable submodule. -/
+noncomputable def stableSubLift : P ⟶ M.stableSub hN :=
+  homMkOfFrobenius (ModuleCat.ofHom (LinearMap.codRestrict N f.hom.f.hom hf)) fun x ↦
+    Subtype.ext ((map_frobenius f x).trans
+      (M.coe_frobenius_stableSub hN ⟨f.hom.f x, hf x⟩).symm)
+
+@[simp]
+theorem stableSubLift_hom_f :
+    (M.stableSubLift hN f hf).hom.f = ModuleCat.ofHom (LinearMap.codRestrict N f.hom.f.hom hf) :=
+  homMkOfFrobenius_hom_f _ _
+
+@[reassoc (attr := simp)]
+theorem stableSubLift_stableSubι :
+    M.stableSubLift hN f hf ≫ M.stableSubι hN = f := by
+  apply hom_ext
+  rw [comp_hom_f, stableSubLift_hom_f, stableSubι_hom_f]
+  exact ModuleCat.hom_ext (LinearMap.subtype_comp_codRestrict (f := f.hom.f.hom) N hf)
+
+end
 
 variable [IsIso ((ModuleCat.extendScalarsHomEquivSemilinearMap σ (.of S (M.carrier ⧸ N))
   (.of S (M.carrier ⧸ N))).symm (N.mapQ N M.frobenius hN))]

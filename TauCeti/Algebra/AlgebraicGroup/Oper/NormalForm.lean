@@ -107,13 +107,13 @@ theorem operOfCoords_def (q : κ → B) :
     operOfCoords e p q = negSimpleTangent e 1 + tangentScalarExtensionEquiv (∑ j, q j ⊗ₜ[R] p j) :=
   (rfl)
 
-/-- The connection with coordinates `q`, as an element of `B ⊗ 𝔤`. -/
+/-- The connection with coordinates `q`, as an element of `B ⊗ 𝔤`, is the element
+`∑ᵢ fᵢ + ∑ⱼ qⱼ pⱼ` of the affine slice. -/
 theorem tangentScalarExtensionEquiv_symm_operOfCoords (q : κ → B) :
     tangentScalarExtensionEquiv.symm (operOfCoords e p q) =
-      1 ⊗ₜ (∑ i, (e i 1 : Module.Dual R (Bialgebra.CotangentSpace R H))) +
-        ∑ j, q j ⊗ₜ[R] p j := by
+      sliceConnection (∑ i, (e i 1 : Module.Dual R (Bialgebra.CotangentSpace R H))) p q := by
   rw [operOfCoords_def, negSimpleTangent_apply, map_add, LinearEquiv.symm_apply_apply,
-    LinearEquiv.symm_apply_apply, tmul_sum]
+    LinearEquiv.symm_apply_apply, sliceConnection_def, tmul_sum]
   simp only [Pi.one_apply]
 
 /-- An algebra map applied to the connection with coordinates `q` acts on the coordinates. -/
@@ -184,9 +184,8 @@ include t
 theorem _root_.IsSl2Triple.hasOperSymbol_one_operOfCoords {κ : Type*} [Fintype κ]
     {p : κ → 𝔤} (hp : ∀ j, p j ∈ (ad k 𝔤 e₀).ker) (q : κ → B) :
     HasOperSymbol e (operOfCoords e p q) 1 := by
-  rw [hasOperSymbol_one_iff_sub_mem_layer_zero, tangentScalarExtensionEquiv_symm_operOfCoords,
-    add_sub_cancel_left]
-  exact sum_mem fun j _ ↦ Submodule.tmul_mem_baseChange_of_mem _ (t.ker_ad_e_le_layer_zero (hp j))
+  rw [hasOperSymbol_one_iff_sub_mem_layer_zero, tangentScalarExtensionEquiv_symm_operOfCoords]
+  exact sliceConnection_sub_mem_baseChange _ (fun j ↦ t.ker_ad_e_le_layer_zero (hp j)) q
 
 /-- The connection with coordinates `q` is an oper, when the vectors `pⱼ` commute with `e₀`. -/
 theorem _root_.IsSl2Triple.isOper_operOfCoords {κ : Type*} [Fintype κ]
@@ -234,7 +233,7 @@ theorem _root_.IsSl2Triple.existsUnique_mem_operGaugeGroup_pointGauge_eq_operOfC
         tangentScalarExtensionEquiv.symm (D.pointGauge g A) - 1 ⊗ₜ (∑ i, (e i 1 : 𝔤)) =
           ∑ j, q j ⊗ₜ[k] (p j : 𝔤) := by
     rw [← tangentScalarExtensionEquiv.symm.injective.eq_iff,
-      tangentScalarExtensionEquiv_symm_operOfCoords, sub_eq_iff_eq_add']
+      tangentScalarExtensionEquiv_symm_operOfCoords, sliceConnection_def, sub_eq_iff_eq_add']
   -- First normalize the symbol by a point of the torus, then use the normal form for `N(B)`.
   obtain ⟨s, hs, -⟩ := hA.existsUnique_hasOperSymbol_one D hspan
   obtain ⟨u, ⟨hu, hus⟩, huniq⟩ :=

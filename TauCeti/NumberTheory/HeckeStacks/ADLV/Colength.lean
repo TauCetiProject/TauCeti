@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.Card
 public import Mathlib.RingTheory.Length
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.LeadingIndex
+public import TauCeti.NumberTheory.HeckeStacks.ADLV.SuperbasicPhi
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Cartan
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Valuation.AddValuation
@@ -74,17 +75,8 @@ private theorem smul_mem_or_map_eq_zero (hMN : M ≤ N)
   rw [Subring.smul_def]
   have hd0 : 0 < v (d : K) :=
     ((AddValuation.mem_integer_toValuation_iff v).mp d.property).lt_of_ne' hd
-  induction hk : v (d : K) using WithTop.recTopCoe with
-  | top => simp [v.top_iff.mp hk]
-  | coe k =>
-    rw [hk, WithTop.coe_pos] at hd0
-    have hh : (0 : ℤ) < h := by
-      rcases Nat.eq_zero_or_pos h with rfl | hh
-      · rw [Subsingleton.elim x 0, leadingIndex_zero] at hx
-        exact absurd hx WithTop.top_ne_coe
-      · exact_mod_cast hh
-    rw [leadingIndex_smul hk, hx, ← WithTop.coe_add, WithTop.coe_le_coe]
-    linarith [mul_pos hh hd0]
+  exact mem_leadingIndexSubmodule.mp
+    (smul_mem_leadingIndexSubmodule_add_one hd0 (mem_leadingIndexSubmodule.mpr hx.ge))
 
 /-- Adjoining `x` to `M` adds exactly its leading index. -/
 private theorem leadingIndices_sup_span_singleton
@@ -170,13 +162,8 @@ theorem length_quotient_comap_subtype_eq_encard
     leadingIndices v (M : Set (Fin h → K))).ncard generalizing M with
   | zero =>
     have hempty := (Set.ncard_eq_zero hfin).mp hn
-    have hNM : N ≤ M := fun x hx => by
-      by_cases hx0 : x = 0
-      · rw [hx0]
-        exact M.zero_mem
-      obtain ⟨c, hc⟩ := WithTop.ne_top_iff_exists.mp (leadingIndex_ne_top_iff.mpr hx0)
-      exact mem_of_forall_mem_leadingIndices hMN (a := c)
-        (fun c' hc' _ => Set.sdiff_eq_empty.mp hempty hc') hx hc.le
+    have hNM : N ≤ M :=
+      (eq_of_le_of_leadingIndices_subset hMN (Set.sdiff_eq_empty.mp hempty)).ge
     have : Subsingleton (N ⧸ M.comap N.subtype) :=
       Submodule.Quotient.subsingleton_iff.mpr (Submodule.comap_subtype_eq_top.mpr hNM)
     rw [hempty, Set.encard_empty, Module.length_eq_zero]

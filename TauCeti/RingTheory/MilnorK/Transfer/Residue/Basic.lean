@@ -39,8 +39,9 @@ and the projection formula for the tame symbol, `Valuation.tameSymbol_normUnits`
 
 If symbols of this shape generate `K_{n+1}ᴹ(E)`, the square commutes on the whole group. This is the
 case for quadratic extensions, and for extensions of degree `p` when every irreducible polynomial
-over `F` has degree a power of `p`. The case of a normal extension of prime degree of an arbitrary
-complete field is `Valuation.degreeMilnorResidue_towerTransfer_of_finrank_prime`, in
+over `F` has degree a power of `p`. The case of a normal extension of prime degree such that
+the valuation ring of `w` is a finite module over that of `v` is
+`Valuation.degreeMilnorResidue_towerTransfer_of_finrank_prime`, in
 `TauCeti.RingTheory.MilnorK.Transfer.Residue.PrimeDegree`.
 
 ## Main results

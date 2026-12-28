@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.Coalgebra.Convolution
+import Mathlib.GroupTheory.NoncommCoprod
 import Mathlib.RingTheory.Congruence.Hom
 import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.Bialgebra.BaseChange
@@ -40,6 +41,8 @@ commutative group functor exactly when `H` is cocommutative
 * `TauCeti.HopfAlgebra.IsCentralPoint`: centrality of a point of the functor of points.
 * `TauCeti.HopfAlgebra.center`: the central points as a subgroup of the group of points.
 * `TauCeti.HopfAlgebra.instIsMulCommutativeCenter`: the central points form a commutative group.
+* `TauCeti.HopfAlgebra.centralTwist`: the product of a homomorphism to the group of points with a
+  homomorphism to its center.
 
 ## Main results
 
@@ -254,6 +257,41 @@ theorem center_le_center : center R H A ≤ Subgroup.center (WithConv (H →ₐ[
 /-- The universally central points form a commutative group. -/
 noncomputable instance instIsMulCommutativeCenter : IsMulCommutative (center R H A) :=
   IsMulCommutative.of_setLike_mul_comm fun _ ha b _ ↦ ((mem_center.mp ha).commute b).eq
+
+/-- The **central twist** of a homomorphism `f` to the group of `A`-points by a homomorphism `z`
+to its center: the homomorphism `m ↦ z(m) f(m)`. -/
+noncomputable def centralTwist {M : Type*} [Monoid M] (z : M →* center R H A)
+    (f : M →* WithConv (H →ₐ[R] A)) : M →* WithConv (H →ₐ[R] A) :=
+  ((center R H A).subtype.comp z).noncommCoprod f
+      (fun m m' ↦ (mem_center.1 (z m).property).commute (f m')) |>.comp
+    ((MonoidHom.id M).prod (MonoidHom.id M))
+
+/-- The value of a central twist. -/
+@[simp]
+theorem centralTwist_apply {M : Type*} [Monoid M] (z : M →* center R H A)
+    (f : M →* WithConv (H →ₐ[R] A)) (m : M) : centralTwist z f m = z m * f m :=
+  (rfl)
+
+/-- The twist by the trivial homomorphism is the identity. -/
+@[simp]
+theorem centralTwist_one {M : Type*} [Monoid M] (f : M →* WithConv (H →ₐ[R] A)) :
+    centralTwist 1 f = f :=
+  MonoidHom.ext fun m ↦ by simp
+
+open scoped IsMulCommutative in
+/-- Twisting by `z` and then by `z'` is twisting by `z' * z`. -/
+@[simp]
+theorem centralTwist_centralTwist {M : Type*} [Monoid M] (z z' : M →* center R H A)
+    (f : M →* WithConv (H →ₐ[R] A)) :
+    centralTwist z' (centralTwist z f) = centralTwist (z' * z) f :=
+  MonoidHom.ext fun m ↦ by simp [mul_assoc]
+
+/-- Precomposition commutes with central twists. -/
+@[simp]
+theorem centralTwist_comp {M N : Type*} [Monoid M] [Monoid N] (z : M →* center R H A)
+    (f : M →* WithConv (H →ₐ[R] A)) (g : N →* M) :
+    (centralTwist z f).comp g = centralTwist (z.comp g) (f.comp g) :=
+  MonoidHom.ext fun n ↦ by simp
 
 /-- The center is natural in the value algebra. -/
 theorem mapValue_mem_center {B : Type x} [CommRing B] [Algebra R B]

@@ -209,9 +209,9 @@ theorem eq_geometricBrownianMotion (hW : IsFilteredPreBrownianReal ℱ W P)
   have hY := (hV.isStrongSolution_geometricBrownianMotion hVB.cont hVp.isStronglyProgressive
     (hX.stronglyAdapted 0) μ σ).congr_driver hVW.ae_eq_eval
   have hX' := hX.congr_initial hX.eval_zero_ae_eq.symm
-  have hLip (T : ℝ≥0) : ∃ L : ℝ≥0, ∀ t ≤ T, ∀ x y : ℝ,
+  have hLip (T : ℝ≥0) : ∃ L : ℝ≥0, ∀ᵐ _ ∂timeMeasure T, ∀ x y : ℝ,
       |μ * x - μ * y| + |σ * x - σ * y| ≤ L * |x - y| :=
-    ⟨‖μ‖₊ + ‖σ‖₊, fun t _ x y ↦ by
+    ⟨‖μ‖₊ + ‖σ‖₊, .of_forall fun _ x y ↦ by
       simp only [← mul_sub, abs_mul, NNReal.coe_add, coe_nnNorm, norm_eq_abs, add_mul, le_refl]⟩
   filter_upwards [hX'.indist_of_lipschitz hW hLip hY, hVW, hX.eval_zero_ae_eq] with ω h h1 h2 t
   rw [h, geometricBrownianMotion_def, geometricBrownianMotion_def, h1, h2]
