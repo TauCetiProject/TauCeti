@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.FlatChart
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.UpperDensity
 import TauCeti.Analysis.InnerProductSpace.Comass
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Mass
+import TauCeti.Analysis.PDE.SeibergWitten.GradientBound
 import TauCeti.MeasureTheory.Covering.ChartDensity
 
 /-!
@@ -158,7 +159,7 @@ omit [MeasurableSpace E] [BorelSpace E] in
 component of `G` from below, and it bounds its Hermitian part and its norm from above, up to the
 error `K' = (1 + C) K + √2 H / 2 + C + ((2 + C) (K + 1) + H)`. -/
 private lemma frame_curvature_bounds {G : E [⋀^Fin 2]→L[ℝ] ℝ} {φ β : positiveHalfSpinors o ρ}
-    {η : ⋀[ℝ]^2 E} {r K C H : ℝ} (hr : 1 ≤ r) (hK : 0 ≤ K) (hC : 0 ≤ C) (hηH : ‖η‖ ≤ H)
+    {η : ⋀[ℝ]^2 E} {r K C H : ℝ} (hr : 1 ≤ r) (hC : 0 ≤ C) (hηH : ‖η‖ ≤ H)
     (hφ : cliffordProjection o ρ J.kahlerForm φ = φ)
     (hβ : cliffordProjection o ρ J.kahlerForm β = 0) (hφβ : ‖φ‖ ^ 2 + ‖β‖ ^ 2 ≤ 1 + K / r)
     (hβK : ‖β‖ ^ 2 ≤ K / r * max (1 - ‖φ‖ ^ 2) 0 + K / r ^ 2)
@@ -174,6 +175,7 @@ private lemma frame_curvature_bounds {G : E [⋀^Fin 2]→L[ℝ] ℝ} {φ β : p
       (∀ u, G ![u, J u] ≤ ((1 + C / √r) * δ + K') * ‖u‖ ^ 2) ∧ ‖G‖ ≤ (2 + C) * δ + K' := by
   dsimp only
   have hr0 : 0 < r := by linarith
+  have hK : 0 ≤ K := nonneg_of_sq_le_div_mul_max_add_div hr0 hβK
   have hH : 0 ≤ H := (norm_nonneg _).trans hηH
   have hηx : √2 * ‖η‖ / 2 ≤ √2 * H / 2 := by gcongr
   have hK₁ : 0 ≤ (1 + C) * K + √2 * H / 2 + C := by positivity
@@ -255,7 +257,7 @@ theorem exists_measure_closedBall_le_mul_one_add_mul_deriv_add_of_frame {K C H L
     fun r hr F G S φ β η c hF hdF hFG hSω hS hφc hβc hφ hβ hφβ hβK hη hGeq hGm σ hσ ↦ ?_⟩
   set δ : E → ℝ := fun x ↦ r / 4 * |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2|
   have hσR : sphere c σ ⊆ ball c R := sphere_subset_closedBall.trans (closedBall_subset_ball hσ.2)
-  have hb (x : E) (hx : x ∈ ball c R) := frame_curvature_bounds h₀ h₂₃ hQ hkl he hρ h₂ hr hK hC
+  have hb (x : E) (hx : x ∈ ball c R) := frame_curvature_bounds h₀ h₂₃ hQ hkl he hρ h₂ hr hC
     (hη x hx) (hφ x hx) (hβ x hx) (hφβ x hx) (hβK x hx) (hGeq x hx) (hGm x hx)
   -- The defect density is bounded by the Kähler component, which is the same for `F` and `G`.
   have hω : ∀ x ∈ ball c R, δ x ≤ F x ![e 0, e 1] + F x ![e 2, e 3] + K₀ := by
