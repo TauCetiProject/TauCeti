@@ -278,8 +278,9 @@ theorem isLinearTopology (hI : IsAdic I) : IsLinearTopology R R :=
   hI ▸ I.isLinearTopology
 
 /-- The topological nilradical contains the open ideal of definition and is therefore closed. -/
-theorem isClosed_topologicalNilradical [IsTopologicalRing R] [IsLinearTopology R R]
+theorem isClosed_topologicalNilradical [IsLinearTopology R R]
     (hI : IsAdic I) : IsClosed (topologicalNilradical R : Set R) := by
+  have : IsTopologicalRing R := hI ▸ I.nonarchimedean.toIsTopologicalRing
   refine (topologicalNilradical R).toAddSubgroup.isClosed_of_isOpen <|
     AddSubgroup.isOpen_mono (H₁ := I.toAddSubgroup) ?_ ?_
   · exact fun z hz ↦ IsTopologicallyNilpotent.mem_topologicalNilradical_iff.2
