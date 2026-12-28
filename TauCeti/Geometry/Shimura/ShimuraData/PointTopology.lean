@@ -25,7 +25,8 @@ For a pure Shimura datum `(G, X)` the rational points `G(ℚ)` act on `X` by hom
 
 * `TauCeti.ShimuraData.ConjugacyClass.isOpenQuotientMap_smul`: every orbit map `G(ℝ) → X`,
   `g ↦ g • h`, is an open quotient map.
-* `G(ℝ)` acts continuously on `X`, and `X` is Hausdorff (instances).
+* `G(ℝ)` acts continuously on `X`, and `X` is Hausdorff (instances). If `G` is of finite type, `X`
+  is locally compact (instance).
 * `TauCeti.ShimuraData.ConjugacyClass.continuous_mapPoint`: homomorphisms of groups induce
   continuous maps of conjugacy classes.
 * `TauCeti.Shimura.PureDatum.isOpenQuotientMap_smul`: the orbit maps for the conjugacy class of a
@@ -75,6 +76,12 @@ instance instT2SpaceOrbit : T2Space X.orbit := by
   ext g
   exact Subtype.ext_iff
 
+/-- A conjugacy class in a group of finite type is locally compact, as an open quotient of the
+locally compact group of real points. -/
+instance instLocallyCompactSpaceOrbit [Algebra.FiniteType ℝ H] : LocallyCompactSpace X.orbit := by
+  obtain ⟨h⟩ := X.nonempty_orbit.to_subtype
+  exact (X.isOpenQuotientMap_smul h).locallyCompactSpace
+
 /-- A homomorphism of groups induces a continuous map of conjugacy classes. -/
 theorem continuous_mapPoint (f : K ⟶ H) : Continuous (mapPoint f X) :=
   continuous_orbitTopology_iff.2 fun h ↦
@@ -95,6 +102,10 @@ instance : TopologicalSpace D.Point :=
 
 instance : T2Space D.Point :=
   D.X.instT2SpaceOrbit
+
+/-- The conjugacy class of a datum is locally compact, because its group is of finite type. -/
+instance : LocallyCompactSpace D.Point :=
+  D.X.instLocallyCompactSpaceOrbit
 
 /-- The real points act continuously on the conjugacy class of a datum. -/
 instance : ContinuousSMul
