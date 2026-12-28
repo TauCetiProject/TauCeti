@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Probability.Percolation.BallUnion.Cluster
 public import TauCeti.Probability.Percolation.BallUnion.BooleanLaw
-public import TauCeti.Analysis.SpecialFunctions.Exp.Negative
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+import TauCeti.Analysis.SpecialFunctions.Exp.Negative
 import TauCeti.Probability.Percolation.BallUnion.Subcritical
 import TauCeti.Probability.PointProcess.Poisson.Laplace
 
@@ -32,9 +32,8 @@ negative control for the superposition of Boolean models.
 * `TauCeti.booleanCriticalIntensity_twoPowRadiusLaw`: on the line, when the radius is `2 ^ n` with
   probability `2 ^ (-n - 1)`, its mean is infinite and there is no subcritical phase; balls of
   constant radius `1` have one.
-* `TauCeti.booleanLaw_zero_setOf_ballUnion_eq_univ`: a negative control for the covering dichotomy
-  in dimension `0`: the one-point space is covered with probability `1 - exp (-1)`, neither `0` nor
-  `1`, at intensity `1` with radius `1`.
+* A negative control for the covering dichotomy in dimension `0`: the one-point space is covered
+  with probability `1 - exp (-1)`, neither `0` nor `1`, at intensity `1` with radius `1`.
 -/
 
 public section
@@ -151,7 +150,7 @@ theorem booleanCriticalIntensity_twoPowRadiusLaw :
 
 /-- Negative control for the covering dichotomy: in dimension `0`, with radius `1` and intensity
 `1`, the balls cover the one-point space with probability `1 - exp (-1)`. -/
-theorem booleanLaw_zero_setOf_ballUnion_eq_univ :
+example :
     booleanLaw 0 1 (dirac 1) {μ | μ.ballUnion = univ} = 1 - ENNReal.expNeg 1 := by
   have hA : MeasurableSet {p : EuclideanSpace ℝ (Fin 0) × ℝ | dist 0 p.1 < p.2} :=
     measurableSet_lt (measurable_const.dist measurable_fst) measurable_snd

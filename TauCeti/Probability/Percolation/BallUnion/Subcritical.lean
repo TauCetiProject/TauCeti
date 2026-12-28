@@ -13,11 +13,13 @@ import TauCeti.Probability.Percolation.BallUnion.Covering
 /-!
 # The subcritical phase of the Poisson Boolean model with random radii
 
-Consider the Poisson Boolean model of intensity `γ` and radius law `ν` on a space of finite
-dimension `d`. **Gouéré's theorem** says that it has a subcritical phase exactly when the radius has
-a finite moment of order `d`: the critical intensity `γ_c(ν)` is positive if and only if
+Consider the Poisson Boolean model on `ℝ^d` with intensity `γ` and a finite radius law `ν`.
+**Gouéré's theorem** says that it has a subcritical phase exactly when the radius has a finite
+moment of order `d`: the critical intensity `γ_c(ν)` is positive if and only if
 `∫ ρ ^ d ν(dρ) < ∞`. This file proves the theorem, with an explicit bound: if
-`4 * 3381 ^ (2 * d) * γ * ∫ ρ ^ d ν(dρ) < 1` then percolation has probability `0`.
+`4 * 3381 ^ (2 * d) * γ * ∫ ρ ^ d ν(dρ) < 1` then percolation has probability `0`. For a general
+norm on a space of dimension `d` with an additive Haar measure `m`, the condition is
+`4 * 3381 ^ d * γ * m (ball 0 100) * ∫ ρ ^ d ν(dρ) < 1`.
 
 For the bound, write `π(α)` for the renormalisation probability at the scale `α` and `ε(α)` for the
 tail moment of the radius. The renormalisation inequality says that `f = 3381 ^ d π` satisfies
@@ -239,13 +241,14 @@ namespace TauCeti
 /-! ### The critical intensity -/
 
 /-- The explicit **subcritical constant** `1 / (4 * 3381 ^ (2 * d))`: the Boolean model on `ℝ^d`
-does not percolate when `γ * ∫ ρ ^ d ν(dρ)` is smaller. -/
+with a finite radius law `ν` does not percolate when `γ * ∫ ρ ^ d ν(dρ)` is smaller. -/
 noncomputable def booleanSubcriticalConstant (d : ℕ) : ℝ≥0∞ :=
   (4 * 3381 ^ (2 * d))⁻¹
 
 theorem booleanSubcriticalConstant_def (d : ℕ) :
     booleanSubcriticalConstant d = (4 * 3381 ^ (2 * d))⁻¹ := (rfl)
 
+@[simp]
 theorem booleanSubcriticalConstant_ne_zero (d : ℕ) : booleanSubcriticalConstant d ≠ 0 := by
   rw [booleanSubcriticalConstant_def, ENNReal.inv_ne_zero]
   finiteness
@@ -274,9 +277,12 @@ theorem booleanSubcriticalConstant_div_le_booleanCriticalIntensity :
 
 /-- When the moment of order `d` of the radius is infinite, the Boolean model on `ℝ^d` percolates
 almost surely at every positive intensity. -/
-theorem booleanLaw_setOf_percolates_eq_one (hd : d ≠ 0) (hγ : γ ≠ 0)
+theorem booleanLaw_setOf_percolates_eq_one (hγ : γ ≠ 0)
     (hν : ∫⁻ ρ, ENNReal.ofReal ρ ^ d ∂ν = ∞) :
     booleanLaw d γ ν {μ | μ.Percolates} = 1 := by
+  have hd : d ≠ 0 := by
+    rintro rfl
+    simp at hν
   have := NeZero.mk hd
   refine le_antisymm prob_le_one ?_
   calc 1 = booleanLaw d γ ν {μ | μ.ballUnion = univ} := by
@@ -289,14 +295,11 @@ only if the radius has a finite moment of order `d`. -/
 theorem booleanCriticalIntensity_pos_iff :
     0 < booleanCriticalIntensity d ν ↔ ∫⁻ ρ, ENNReal.ofReal ρ ^ d ∂ν < ∞ := by
   refine ⟨fun h ↦ lt_top_iff_ne_top.2 fun hν ↦ h.not_ge ?_, fun h ↦ ?_⟩
-  · have hd : d ≠ 0 := by
-      rintro rfl
-      simp at hν
-    refine booleanCriticalIntensity_le fun γ hγ ↦ ?_
+  · refine booleanCriticalIntensity_le fun γ hγ ↦ ?_
     by_contra! h0
-    rw [booleanLaw_setOf_percolates_eq_one hd (ENNReal.coe_pos.1 h0).ne' hν] at hγ
+    rw [booleanLaw_setOf_percolates_eq_one (ENNReal.coe_pos.1 h0).ne' hν] at hγ
     exact one_ne_zero hγ
-  · exact (ENNReal.div_pos (booleanSubcriticalConstant_ne_zero d) h.ne).trans_le
+  · exact (ENNReal.div_pos (by simp) h.ne).trans_le
       (booleanSubcriticalConstant_div_le_booleanCriticalIntensity d ν)
 
 end TauCeti

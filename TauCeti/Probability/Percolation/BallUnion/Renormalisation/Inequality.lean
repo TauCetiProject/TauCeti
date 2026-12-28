@@ -46,7 +46,8 @@ the sphere of radius `10` and one of the sphere of radius `80`, each at scale `1
 ## Main results
 
 * `MeasureTheory.Measure.tendsto_radiusTail_atTop`: the tail moment tends to `0` when the moment is
-  finite.
+  finite; `MeasureTheory.Measure.radiusTail_eq_top`: it is infinite at every threshold when the
+  moment of a finite radius law is infinite.
 * `TauCeti.Probability.IsPoissonRandomMeasure.measure_renormEvent`: the renormalisation event has
   probability `π(α)` at every point, for every Poisson random measure with the given intensity.
 * `MeasureTheory.Measure.renormProb_ten_mul_le`: the renormalisation inequality.
@@ -98,6 +99,18 @@ theorem tendsto_radiusTail_atTop {ν : Measure ℝ} {d : ℕ}
     (fun _ ↦ measurableSet_Ici.nullMeasurableSet) antitone_Ici ⟨0, measure_ne_top _ _⟩
   rwa [eq_empty_of_forall_notMem fun x hx ↦ (lt_add_one x).not_ge (mem_iInter.1 hx (x + 1)),
     measure_empty] at hI
+
+/-- When a finite radius law has infinite moment, its tail moment is infinite at every threshold:
+the radii below the threshold contribute a finite amount. -/
+theorem radiusTail_eq_top {ν : Measure ℝ} [IsFiniteMeasure ν] {d : ℕ}
+    (h : ∫⁻ ρ, ENNReal.ofReal ρ ^ d ∂ν = ∞) (α : ℝ) : ν.radiusTail d α = ∞ := by
+  have hlt : ∫⁻ ρ in Iio α, ENNReal.ofReal ρ ^ d ∂ν < ∞ :=
+    setLIntegral_lt_top_of_le_nnreal (measure_ne_top _ _) ⟨α.toNNReal ^ d, fun ρ hρ ↦ by
+      rw [ENNReal.coe_pow]
+      exact pow_le_pow_left (ENNReal.ofReal_le_ofReal (le_of_lt hρ)) _⟩
+  rw [← lintegral_add_compl _ (measurableSet_Iio (a := α)), compl_Iio, ← radiusTail_def,
+    ENNReal.add_eq_top] at h
+  exact h.resolve_left hlt.ne
 
 /-! ### The probability of the renormalisation event -/
 
