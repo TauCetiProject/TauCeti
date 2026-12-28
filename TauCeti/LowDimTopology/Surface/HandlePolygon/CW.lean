@@ -12,6 +12,7 @@ public import TauCeti.LowDimTopology.Surface.HandlePolygon.Basic
 public import TauCeti.Topology.CWComplex.Classical.FiniteCWType
 import TauCeti.Data.Fin.Basic
 import TauCeti.Topology.CWComplex.Classical.ClosedBall
+import TauCeti.Topology.CWComplex.Classical.OneFacePolygon
 import TauCeti.Topology.MetricSpace.PartialEquiv
 
 /-!
@@ -230,27 +231,15 @@ private theorem faceMap_mem_closedEdge_of_mem_sphere {g : ℕ} (hg : 0 < g) {v :
     rw [hs', hd, ← hm]
     exact edgePath_mem_image_closedBall d (unitInterval.symm t)
 
-private def vertexCell (g : ℕ) : PartialEquiv (Fin 0 → ℝ) (HandlePolygon g) :=
-  PartialEquiv.single 0 (vertex g)
-
-private theorem coe_vertexCell (g : ℕ) : ⇑(vertexCell g) = fun _ ↦ vertex g := rfl
-
-private theorem coe_vertexCell_symm (g : ℕ) : ⇑(vertexCell g).symm = fun _ ↦ 0 := rfl
-
-private theorem disjoint_vertex_edge {g : ℕ} (d : Edge g) :
-    Disjoint (vertexCell g '' ball 0 1) (edgeCell d '' ball 0 1) := by
-  rw [coe_vertexCell, coe_edgeCell]
-  refine Set.disjoint_image_image ?_
-  intro _ _ w hw h
+private theorem vertex_notMem_image_edgeMap {g : ℕ} (d : Edge g) :
+    vertex g ∉ edgeMap d '' ball 0 1 := by
+  rintro ⟨w, hw, h⟩
   rw [edgeMap_apply] at h
-  exact edgePath_ne_vertex d (finOneIntervalCellMap_mem_Ioo_of_mem_ball hw) h.symm
+  exact edgePath_ne_vertex d (finOneIntervalCellMap_mem_Ioo_of_mem_ball hw) h
 
-private theorem disjoint_face_vertex (g : ℕ) :
-    Disjoint (faceCell g '' ball 0 1) (vertexCell g '' ball 0 1) := by
-  rw [coe_faceCell, coe_vertexCell]
-  refine Set.disjoint_image_image ?_
-  intro v hv _ _ h
-  rw [vertex_eq_mk_one] at h
+private theorem vertex_notMem_image_faceMap (g : ℕ) : vertex g ∉ faceMap g '' ball 0 1 := by
+  rw [vertex_eq_mk_one]
+  rintro ⟨v, hv, h⟩
   exact faceMap_ne_mk_of_norm_eq_one g hv (by simp) h
 
 private theorem disjoint_face_edge {g : ℕ} (d : Edge g) :
@@ -270,130 +259,87 @@ private theorem disjoint_edge_edge {g : ℕ} {d e : Edge g} (hde : d ≠ e) :
   exact hde
     (edgePath_coordinates_eq_of_mem_Ioo_of_eq (finOneIntervalCellMap_mem_Ioo_of_mem_ball hv) h).1
 
-private abbrev Cell (g : ℕ) : ℕ → Type
-  | 0 => PUnit
-  | 1 => Edge g
-  | 2 => PUnit
-  | _ + 3 => PEmpty
+private abbrev Cell (g : ℕ) := OneFacePolygon.Cell PUnit (Edge g)
 
-private theorem cell_finite (g : ℕ) (n : ℕ) : Finite (Cell g n) :=
-  match n with
-  | 0 => inferInstanceAs (Finite PUnit)
-  | 1 => inferInstanceAs (Finite (Edge g))
-  | 2 => inferInstanceAs (Finite PUnit)
-  | _ + 3 => inferInstanceAs (Finite PEmpty)
+private abbrev cellMap (g : ℕ) :
+    (n : ℕ) → Cell g n → PartialEquiv (Fin n → ℝ) (HandlePolygon g) :=
+  OneFacePolygon.cellMap (fun _ : PUnit ↦ vertex g) edgeCell (faceCell g)
 
-private theorem cell_isEmpty {g n : ℕ} (hn : 3 ≤ n) : IsEmpty (Cell g n) := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  exact inferInstanceAs (IsEmpty PEmpty)
-
-private theorem cell_dim {g n : ℕ} (i : Cell g n) : n = 0 ∨ n = 1 ∨ n = 2 := by
-  by_contra! h
-  exact (cell_isEmpty (by omega : 3 ≤ n)).false i
-
-private def cellMap (g : ℕ) :
-    (n : ℕ) → Cell g n → PartialEquiv (Fin n → ℝ) (HandlePolygon g)
-  | 0, _ => vertexCell g
-  | 1, d => edgeCell d
-  | 2, _ => faceCell g
-  | _ + 3, i => nomatch i
-
-private theorem cellMap_zero (g : ℕ) (i : Cell g 0) : cellMap g 0 i = vertexCell g := rfl
-
-private theorem cellMap_one (g : ℕ) (d : Cell g 1) : cellMap g 1 d = edgeCell d := rfl
-
-private theorem cellMap_two (g : ℕ) (i : Cell g 2) : cellMap g 2 i = faceCell g := rfl
-
-private theorem cellMap_source (g n : ℕ) (i : Cell g n) : (cellMap g n i).source = ball 0 1 := by
-  rcases cell_dim i with rfl | rfl | rfl
-  · rw [cellMap_zero, vertexCell, PartialEquiv.single_source,
-      ball_eq_singleton_of_subsingleton zero_lt_one]
-  · rw [cellMap_one, edgeCell, InjOn.toPartialEquiv, BijOn.toPartialEquiv_source]
-  · rw [cellMap_two, faceCell, InjOn.toPartialEquiv, BijOn.toPartialEquiv_source]
-
-private theorem cellMap_continuousOn (g n : ℕ) (i : Cell g n) :
-    ContinuousOn (cellMap g n i) (closedBall 0 1) := by
-  rcases cell_dim i with rfl | rfl | rfl
-  · rw [cellMap_zero, coe_vertexCell]
-    exact continuous_const.continuousOn
-  · rw [cellMap_one, coe_edgeCell]
+private theorem cellMap_continuousOn (g : ℕ) :
+    ∀ (n : ℕ) (i : Cell g n), ContinuousOn (cellMap g n i) (closedBall 0 1)
+  | 0, _ => by
+    rw [cellMap, OneFacePolygon.cellMap_zero]
+    exact continuousOn_const
+  | 1, i => by
+    rw [cellMap, OneFacePolygon.cellMap_one, coe_edgeCell]
     exact (continuous_edgeMap i).continuousOn
-  · rw [cellMap_two, coe_faceCell]
+  | 2, _ => by
+    rw [cellMap, OneFacePolygon.cellMap_two, coe_faceCell]
     exact (continuous_faceMap g).continuousOn
+  | _ + 3, i => i.elim
 
-private theorem cellMap_symm_continuousOn (g n : ℕ) (i : Cell g n) :
-    ContinuousOn (cellMap g n i).symm (cellMap g n i).target := by
-  rcases cell_dim i with rfl | rfl | rfl
-  · rw [cellMap_zero, coe_vertexCell_symm]
-    exact continuous_const.continuousOn
-  · rw [cellMap_one]
+private theorem cellMap_symm_continuousOn (g : ℕ) :
+    ∀ (n : ℕ) (i : Cell g n), ContinuousOn (cellMap g n i).symm (cellMap g n i).target
+  | 0, _ => by
+    rw [cellMap, OneFacePolygon.cellMap_zero]
+    exact continuousOn_const
+  | 1, i => by
+    rw [cellMap, OneFacePolygon.cellMap_one]
     exact continuousOn_edgeCell_symm i
-  · rw [cellMap_two]
+  | 2, _ => by
+    rw [cellMap, OneFacePolygon.cellMap_two]
     exact continuousOn_faceCell_symm g
+  | _ + 3, i => i.elim
 
 private theorem cellMap_pairwiseDisjoint (g : ℕ) :
     (univ : Set (Σ n, Cell g n)).PairwiseDisjoint
-      (fun ni ↦ cellMap g ni.1 ni.2 '' ball 0 1) := by
-  simp only [Set.PairwiseDisjoint, Set.Pairwise, Function.onFun]
-  rintro ⟨n, i⟩ _ ⟨m, j⟩ _ hne
-  rcases cell_dim i with rfl | rfl | rfl <;> rcases cell_dim j with rfl | rfl | rfl <;>
-    simp only [cellMap_zero, cellMap_one, cellMap_two]
-  · have hij : i = j := Subsingleton.elim (α := PUnit) i j
-    subst j
-    exact (hne rfl).elim
-  · exact disjoint_vertex_edge j
-  · exact (disjoint_face_vertex g).symm
-  · exact (disjoint_vertex_edge i).symm
-  · exact disjoint_edge_edge (fun hij ↦ hne (congrArg (Sigma.mk 1) hij))
-  · exact (disjoint_face_edge i).symm
-  · exact disjoint_face_vertex g
-  · exact disjoint_face_edge j
-  · have hij : i = j := Subsingleton.elim (α := PUnit) i j
-    subst j
-    exact (hne rfl).elim
+      (fun ni ↦ cellMap g ni.1 ni.2 '' ball 0 1) :=
+  OneFacePolygon.pairwiseDisjoint_cellMap _ _ _ (Function.injective_of_subsingleton _)
+    (fun _ d ↦ vertex_notMem_image_edgeMap d) (fun _ ↦ vertex_notMem_image_faceMap g)
+    (fun _ _ h ↦ disjoint_edge_edge h) (fun d ↦ (disjoint_face_edge d).symm)
 
-private theorem cellMap_mapsTo (g : ℕ) (hg : 0 < g) (n : ℕ) (i : Cell g n) :
-    MapsTo (cellMap g n i) (sphere 0 1) (⋃ (m < n) (j : Cell g m),
-      cellMap g m j '' closedBall 0 1) := by
-  rcases cell_dim i with rfl | rfl | rfl
-  · exact fun _ hv ↦ ((sphere_eq_empty_of_subsingleton one_ne_zero).subset hv).elim
-  · rw [cellMap_one, coe_edgeCell]
+private theorem cellMap_mapsTo (g : ℕ) (hg : 0 < g) :
+    ∀ (n : ℕ) (i : Cell g n), MapsTo (cellMap g n i) (sphere 0 1)
+      (⋃ (m < n) (j : Cell g m), cellMap g m j '' closedBall 0 1)
+  | 0, _ => fun _ hv ↦ ((sphere_eq_empty_of_subsingleton one_ne_zero).subset hv).elim
+  | 1, i => by
+    rw [cellMap, OneFacePolygon.cellMap_one, coe_edgeCell]
     intro v hv
     rw [edgeMap_eq_vertex_of_mem_sphere i hv]
-    refine mem_iUnion.mpr
-      ⟨0, mem_iUnion.mpr ⟨Nat.zero_lt_one, mem_iUnion.mpr ⟨PUnit.unit, ?_⟩⟩⟩
-    rw [cellMap_zero, coe_vertexCell]
-    exact ⟨0, by simp, rfl⟩
-  · rw [cellMap_two, coe_faceCell]
+    refine mem_iUnion₂.2 ⟨0, zero_lt_one, mem_iUnion.2 ⟨PUnit.unit, ?_⟩⟩
+    rw [OneFacePolygon.image_cellMap_zero _ _ _ _ (nonempty_closedBall.2 zero_le_one)]
+    exact mem_singleton _
+  | 2, _ => by
+    rw [cellMap, OneFacePolygon.cellMap_two, coe_faceCell]
     intro v hv
     obtain ⟨d, hd⟩ := faceMap_mem_closedEdge_of_mem_sphere hg hv
-    refine mem_iUnion.mpr ⟨1, mem_iUnion.mpr ⟨by decide, mem_iUnion.mpr ⟨d, ?_⟩⟩⟩
-    simpa only [cellMap_one, coe_edgeCell] using hd
+    refine mem_iUnion₂.2 ⟨1, one_lt_two, mem_iUnion.2 ⟨d, ?_⟩⟩
+    simpa only [OneFacePolygon.cellMap_one, coe_edgeCell] using hd
+  | _ + 3, i => i.elim
 
 private theorem cellMap_closedBall_union (g : ℕ) :
     (⋃ (n : ℕ) (j : Cell g n), cellMap g n j '' closedBall 0 1) = univ := by
   apply eq_univ_of_forall
   intro q
-  refine mem_iUnion.mpr ⟨2, mem_iUnion.mpr ⟨PUnit.unit, ?_⟩⟩
-  rw [cellMap_two, coe_faceCell, faceMap_image_closedBall]
+  refine mem_iUnion₂.2 ⟨2, PUnit.unit, ?_⟩
+  rw [cellMap, OneFacePolygon.cellMap_two, coe_faceCell, faceMap_image_closedBall]
   exact mem_univ _
 
 /-- The CW structure on the positive-genus handle polygon quotient. -/
 @[instance_reducible]
 def cwComplex (g : ℕ) (hg : 0 < g) : CWComplex (univ : Set (HandlePolygon g)) :=
   CWComplex.mkFinite univ (Cell g) (cellMap g)
-    ((eventually_ge_atTop 3).mono fun _ hn ↦ cell_isEmpty hn) (cell_finite g)
-    (cellMap_source g) (cellMap_continuousOn g) (cellMap_symm_continuousOn g)
+    ((eventually_ge_atTop 3).mono fun _ hn ↦ OneFacePolygon.isEmpty_cell_of_three_le hn)
+    (OneFacePolygon.finite_cell PUnit (Edge g))
+    (OneFacePolygon.cellMap_source _ _ _ (fun _ ↦ rfl) rfl)
+    (cellMap_continuousOn g) (cellMap_symm_continuousOn g)
     (cellMap_pairwiseDisjoint g) (cellMap_mapsTo g hg) (cellMap_closedBall_union g)
 
 /-- The handle polygon CW structure has finitely many cells. -/
 theorem finite_cwComplex (g : ℕ) (hg : 0 < g) :
     let _ := cwComplex g hg
     RelCWComplex.Finite (univ : Set (HandlePolygon g)) :=
-  CWComplex.finite_mkFinite univ (Cell g) (cellMap g)
-    ((eventually_ge_atTop 3).mono fun _ hn ↦ cell_isEmpty hn) (cell_finite g)
-    (cellMap_source g) (cellMap_continuousOn g) (cellMap_symm_continuousOn g)
-    (cellMap_pairwiseDisjoint g) (cellMap_mapsTo g hg) (cellMap_closedBall_union g)
+  CWComplex.finite_mkFinite _ _ _ _ _ _ _ _ _ _ _
 
 private theorem cwComplex_cell_eq (g : ℕ) (hg : 0 < g) (n : ℕ) :
     let _ := cwComplex g hg
@@ -425,7 +371,8 @@ theorem map_one_apply (g : ℕ) (hg : 0 < g)
       mk g (sidePoint ((cellOneEquiv g hg i).1, Fin.castAdd 2 (cellOneEquiv g hg i).2)
         (finOneIntervalCellMap v)) := by
   let := cwComplex g hg
-  rw [cellOneEquiv, cwComplex_map_eq, cellMap_one, coe_edgeCell, edgeMap_apply, edgePath, edgeSide]
+  rw [cellOneEquiv, cwComplex_map_eq, cellMap, OneFacePolygon.cellMap_one, coe_edgeCell,
+    edgeMap_apply, edgePath, edgeSide]
 
 /-- The face characteristic map is the disk projection in the square-to-disk coordinate.
 On the closed unit ball the coordinate is given by `faceParam_val`. -/
@@ -435,7 +382,7 @@ theorem map_two_apply (g : ℕ) (hg : 0 < g)
     letI := cwComplex g hg
     RelCWComplex.map (C := univ) 2 i v = mk g (faceParam v) := by
   let := cwComplex g hg
-  rw [cwComplex_map_eq, cellMap_two, coe_faceCell, faceMap_apply]
+  rw [cwComplex_map_eq, cellMap, OneFacePolygon.cellMap_two, coe_faceCell, faceMap_apply]
 
 /-- The open `0`-cell is the singleton containing the common vertex. -/
 theorem openCell_zero (g : ℕ) (hg : 0 < g)
@@ -443,7 +390,9 @@ theorem openCell_zero (g : ℕ) (hg : 0 < g)
     letI := cwComplex g hg
     RelCWComplex.openCell (C := univ) 0 i = {vertex g} := by
   let := cwComplex g hg
-  rw [RelCWComplex.openCell_zero_eq_singleton, cwComplex_map_eq, cellMap_zero, coe_vertexCell]
+  rw [RelCWComplex.openCell_zero_eq_singleton, cwComplex_map_eq, cellMap,
+    OneFacePolygon.cellMap_zero]
+  rfl
 
 /-- The open `1`-cell is the image of the interior of its representative side. -/
 theorem openCell_one (g : ℕ) (hg : 0 < g)
@@ -452,8 +401,8 @@ theorem openCell_one (g : ℕ) (hg : 0 < g)
     RelCWComplex.openCell (C := univ) 1 i = (mk g ∘
       sidePoint ((cellOneEquiv g hg i).1, Fin.castAdd 2 (cellOneEquiv g hg i).2)) '' Ioo 0 1 := by
   let := cwComplex g hg
-  rw [RelCWComplex.openCell, cwComplex_map_eq, cellMap_one, coe_edgeCell, edgeMap, image_comp,
-    image_ball_finOneIntervalCellMap]
+  rw [RelCWComplex.openCell, cwComplex_map_eq, cellMap, OneFacePolygon.cellMap_one, coe_edgeCell,
+    edgeMap, image_comp, image_ball_finOneIntervalCellMap]
   rfl
 
 /-- The open `2`-cell is the image of the interior of the disk. -/
@@ -462,14 +411,14 @@ theorem openCell_two (g : ℕ) (hg : 0 < g)
     letI := cwComplex g hg
     RelCWComplex.openCell (C := univ) 2 i = mk g '' {z : Disk | ‖(z : ℂ)‖ < 1} := by
   let := cwComplex g hg
-  rw [RelCWComplex.openCell, cwComplex_map_eq, cellMap_two, coe_faceCell, faceMap, image_comp,
-    faceParam, squareLinearEquiv.image_closedUnitBallParam_ball]
+  rw [RelCWComplex.openCell, cwComplex_map_eq, cellMap, OneFacePolygon.cellMap_two, coe_faceCell,
+    faceMap, image_comp, faceParam, squareLinearEquiv.image_closedUnitBallParam_ball]
 
 /-- The positive-genus handle polygon has one vertex cell. -/
 theorem card_cell_zero (g : ℕ) (hg : 0 < g) :
     let _ := cwComplex g hg
     Nat.card (RelCWComplex.cell (univ : Set (HandlePolygon g)) 0) = 1 := by
-  simp [cwComplex_cell_eq g hg, Cell]
+  simp [cwComplex_cell_eq g hg, Cell, OneFacePolygon.Cell]
 
 /-- The positive-genus handle polygon has two edge cells per handle. -/
 theorem card_cell_one (g : ℕ) (hg : 0 < g) :
@@ -481,13 +430,14 @@ theorem card_cell_one (g : ℕ) (hg : 0 < g) :
 theorem card_cell_two (g : ℕ) (hg : 0 < g) :
     let _ := cwComplex g hg
     Nat.card (RelCWComplex.cell (univ : Set (HandlePolygon g)) 2) = 1 := by
-  simp [cwComplex_cell_eq g hg, Cell]
+  simp [cwComplex_cell_eq g hg, Cell, OneFacePolygon.Cell]
 
 /-- The positive-genus handle polygon has no cells of dimension at least three. -/
 theorem isEmpty_cell_of_three_le (g : ℕ) (hg : 0 < g) (n : ℕ) (hn : 3 ≤ n) :
     let _ := cwComplex g hg
     IsEmpty (RelCWComplex.cell (univ : Set (HandlePolygon g)) n) := by
-  simpa only [cwComplex_cell_eq g hg] using (cell_isEmpty (g := g) hn)
+  simpa only [cwComplex_cell_eq g hg] using
+    (OneFacePolygon.isEmpty_cell_of_three_le (V := PUnit) (E := Edge g) hn)
 
 instance (g : ℕ) : FiniteCWType (HandlePolygon g) := by
   rcases Nat.eq_zero_or_pos g with rfl | hg
