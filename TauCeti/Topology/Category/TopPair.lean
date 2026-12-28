@@ -58,7 +58,10 @@ is a map of pairs `(X, X ∖ T) ⟶ (X, X ∖ S)`.
 
 The product `TopPair.prodRight P Y = (X × Y, A × Y)` of a pair `P = (X, A)` with a space `Y` has
 the embedding `P.map ▷ Y`. For the pair of a subset `A ⊆ X` it is the pair of the preimage of `A`
-under the first projection (`TopPair.ofSubsetProdRightIso`).
+under the first projection (`TopPair.ofSubsetProdRightIso`). Symmetrically, the product
+`TopPair.prodLeft P X = (X × Y, X × B)` of a space `X` with a pair `P = (Y, B)` is, for the pair of
+a subset `B ⊆ Y`, the pair of the preimage of `B` under the second projection
+(`TopPair.ofSubsetProdLeftIso`).
 
 For pairs `P = (X, A)` and `Q = (Y, B)`, `TopPair.prodSubspace P Q` is the subspace
 `A × Y ∪ X × B` of `X × Y`, with the inclusions `TopPair.prodSubspaceInl` of `A × Y` and
@@ -657,6 +660,26 @@ lemma prodLeftMap_comp {P P' P'' : TopPair.{u}} {X X' X'' : TopCat.{u}} (f : P �
     (f' : P' ⟶ P'') (g : X ⟶ X') (g' : X' ⟶ X'') :
     prodLeftMap (f ≫ f') (g ≫ g') = prodLeftMap f g ≫ prodLeftMap f' g' :=
   hom_ext_of_fst _ (by ext; rfl)
+
+/-- For the pair of a subset `B ⊆ Y`, the product pair `(X × Y, X × B)` is the pair of the
+preimage of `B` under the second projection of `X × Y`. The projection is the continuous map
+`ContinuousMap.snd`, as in the pairs `TauCeti.FiberHomotopyEquiv.preimagePairMap` of fibre homotopy
+equivalences over `Y` out of `X × Y`. -/
+def ofSubsetProdLeftIso {Y : TopCat.{u}} (B : Set Y) (X : TopCat.{u}) :
+    (ofSubset B).prodLeft X ≅
+      ofSubset (X := TopCat.of (X × Y)) ((ContinuousMap.snd : C(X × Y, Y)) ⁻¹' B) where
+  hom := TopPair.ofHom (𝟙 _) (TopCat.ofHom ⟨fun x ↦ ⟨(x.1, x.2.val), x.2.property⟩, by fun_prop⟩)
+  inv := TopPair.ofHom (𝟙 _) (TopCat.ofHom ⟨fun x ↦ (x.val.1, ⟨x.val.2, x.property⟩), by fun_prop⟩)
+  hom_inv_id := by ext : 2 <;> rfl
+  inv_hom_id := by ext : 2 <;> rfl
+
+@[simp]
+lemma ofSubsetProdLeftIso_hom_fst_apply {Y : TopCat.{u}} (B : Set Y) (X : TopCat.{u})
+    (x : X × Y) : Hom.fst (ofSubsetProdLeftIso B X).hom x = x := (rfl)
+
+@[simp]
+lemma ofSubsetProdLeftIso_inv_fst_apply {Y : TopCat.{u}} (B : Set Y) (X : TopCat.{u})
+    (x : X × Y) : Hom.fst (ofSubsetProdLeftIso B X).inv x = x := (rfl)
 
 variable {X Y : TopCat.{u}} (A : Set X) (B : Set Y)
 

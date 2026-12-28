@@ -62,6 +62,14 @@ theorem card_gridIndex_true_diag {r t m : ℕ} (ht : 0 < t) :
   rw [h]
   ring
 
+/-- On the diagonal, the enlarged node has rank one more than the ordinary node when `t` is
+positive. -/
+theorem card_gridIndex_true_diag_eq_false_add_one {r t j : ℕ} (ht : 0 < t) :
+    Nat.card (GridIndex true r t j j) = Nat.card (GridIndex false r t j j) + 1 := by
+  rw [card_gridIndex_true_diag ht, card_gridIndex]
+  simp only [Bool.toNat_false, Nat.add_zero, Nat.sub_zero]
+  ring
+
 /-- Every node in either grid has rank at most `2 * (k + m * (t + 1))` when the enlarged stem
 has rank at most `2 * k + m`. In particular this applies when `r + 1 = k + m`, so the bound is
 twice the terminal rank of the source chain. -/
