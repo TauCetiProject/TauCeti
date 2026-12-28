@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Weighted.Basic
+import TauCeti.LinearAlgebra.Basis.QuotientSpan
+import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
 # Coordinates on weighted PBW quotients
@@ -15,8 +17,8 @@ truncation quotient. Its coordinates are exactly the surviving PBW coefficients.
 This makes dimensions and explicit quotient calculations accessible without choosing
 an arbitrary basis of the finite target.
 
-The construction uses `Module.Basis.pbwBasis` and Mathlib's
-`LinearIndependent.disjoint_span_image` and `Module.Basis.mk`.
+The basis is `Module.Basis.quotientSpanImage` for `Module.Basis.pbwBasis` and the monomials of
+weight at least the cutoff.
 
 ## References
 
@@ -36,38 +38,21 @@ local notation "Q" => U ⧸ b.weightedPBWIdeal w hbracket N
 
 /-- The PBW monomials below the cutoff form a basis of the weighted quotient. -/
 noncomputable def weightedPBWQuotientBasis :
-    Basis {n : ι →₀ ℕ // Finsupp.weight w n < N} R Q := by
-  classical
-  let q := (Ideal.Quotient.mkₐ R (b.weightedPBWIdeal w hbracket N)).toLinearMap
-  apply Basis.mk ((b.pbwBasis.linearIndependent.comp Subtype.val Subtype.val_injective).map
-    (f := q) ?_) ?_
-  · have hker : LinearMap.ker q = b.weightedPBWFiltration w N := by
-      ext a
-      simp [q, Ideal.Quotient.eq_zero_iff_mem]
-    rw [hker, weightedPBWFiltration_def]
-    have hrange : Set.range (b.pbwBasis ∘
-        (Subtype.val : {n : ι →₀ ℕ // Finsupp.weight w n < N} → _)) =
-        b.pbwBasis '' {n | Finsupp.weight w n < N} := by
-      simp only [Set.range_comp, Subtype.range_val_subtype]
-    rw [hrange]
-    exact b.pbwBasis.linearIndependent.disjoint_span_image
-      (Set.disjoint_left.mpr fun _ hlt hle ↦ Nat.not_lt_of_ge hle hlt)
-  · have hrange : Set.range (q ∘ b.pbwBasis ∘
-        (Subtype.val : {n : ι →₀ ℕ // Finsupp.weight w n < N} → _)) =
-        (fun n ↦ Ideal.Quotient.mk (b.weightedPBWIdeal w hbracket N) (b.pbwBasis n)) ''
-          {n | Finsupp.weight w n < N} := by
-      simp only [Set.range_comp, Subtype.range_val_subtype, ← Set.image_comp]
-      rfl
-    rw [hrange, b.span_image_pbwBasis_quotient_weightedPBWIdeal w hbracket N]
+    Basis {n : ι →₀ ℕ // Finsupp.weight w n < N} R Q :=
+  ((b.pbwBasis.quotientSpanImage {n | N ≤ Finsupp.weight w n}).map
+    (Submodule.quotEquivOfEqRestrictScalars _ (b.weightedPBWIdeal w hbracket N)
+      (Submodule.ext fun a ↦ by
+        rw [Submodule.restrictScalars_mem, mem_weightedPBWIdeal_iff, weightedPBWFiltration_def]))
+    ).reindex (Equiv.subtypeEquivRight fun _ ↦ Nat.not_le)
 
 /-- Each quotient basis vector is the class of the corresponding ordered PBW monomial. -/
 @[simp]
 theorem weightedPBWQuotientBasis_apply (n : {n : ι →₀ ℕ // Finsupp.weight w n < N}) :
     b.weightedPBWQuotientBasis w hbracket N n =
       Ideal.Quotient.mk (b.weightedPBWIdeal w hbracket N) (b.pbwBasis n) := by
-  classical
-  unfold weightedPBWQuotientBasis
-  exact Basis.mk_apply _ _ n
+  rw [weightedPBWQuotientBasis, reindex_apply, map_apply, quotientSpanImage_apply,
+    Submodule.quotEquivOfEqRestrictScalars_mk, Ideal.Quotient.mk_eq_mk,
+    Equiv.subtypeEquivRight_symm_apply_coe]
 
 /-- Passing to the weighted quotient keeps precisely the PBW coefficients below the cutoff. -/
 @[simp]
@@ -75,23 +60,8 @@ theorem weightedPBWQuotientBasis_repr_mk (a : U)
     (n : {n : ι →₀ ℕ // Finsupp.weight w n < N}) :
     (b.weightedPBWQuotientBasis w hbracket N).repr
       (Ideal.Quotient.mk (b.weightedPBWIdeal w hbracket N) a) n = b.pbwBasis.repr a n := by
-  classical
-  let q := (Ideal.Quotient.mkₐ R (b.weightedPBWIdeal w hbracket N)).toLinearMap
-  have h : (b.weightedPBWQuotientBasis w hbracket N).coord n ∘ₗ q =
-      b.pbwBasis.coord n := by
-    apply b.pbwBasis.ext
-    intro m
-    by_cases hm : Finsupp.weight w m < N
-    · have heq := b.weightedPBWQuotientBasis_apply w hbracket N ⟨m, hm⟩
-      simp only [LinearMap.comp_apply, q, AlgHom.toLinearMap_apply,
-        Ideal.Quotient.mkₐ_eq_mk, ← heq, Basis.coord_apply, Basis.repr_self]
-      simp [Finsupp.single_apply, Subtype.ext_iff]
-    · have hz : Ideal.Quotient.mk (b.weightedPBWIdeal w hbracket N) (b.pbwBasis m) = 0 :=
-        Ideal.Quotient.eq_zero_iff_mem.mpr
-          ((b.mem_weightedPBWIdeal_iff w hbracket N _).mpr
-            (b.pbwBasis_mem_weightedPBWFiltration w (by omega)))
-      have hmn : m ≠ n.val := by rintro rfl; exact hm n.property
-      simp [q, hz, Basis.coord_apply, hmn]
-  exact LinearMap.congr_fun h a
+  rw [← Ideal.Quotient.mk_eq_mk, weightedPBWQuotientBasis, repr_reindex_apply, map_repr,
+    LinearEquiv.trans_apply, Submodule.quotEquivOfEqRestrictScalars_symm_mk,
+    quotientSpanImage_repr_mk, Equiv.subtypeEquivRight_symm_apply_coe]
 
 end Module.Basis

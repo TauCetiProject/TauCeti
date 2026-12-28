@@ -18,8 +18,9 @@ import TauCeti.Geometry.Manifold.MFDeriv.Sum
 /-!
 # The connected sum of two manifolds
 
-Let `M` and `N` be `C^n` manifolds modelled on `I : ModelWithCorners ℝ E H`, with `E` a real inner
-product space, and let `e₁ : E → M` and `e₂ : E → N` be open embeddings which are `C^n` local
+Let `M` and `N` be `C^n` manifolds modelled on `I : ModelWithCorners ℝ F H` for a real normed space
+`F`. Let `E` be a real inner product space, possibly different from `F`, and let `e₁ : E → M` and
+`e₂ : E → N` be open embeddings which are `C^n` local
 diffeomorphisms, the coordinate balls of the connected sum `TauCeti.ConnectedSum e₁ e₂`. The
 punctured summands are open subsets of `M` and `N`, so their disjoint union is a `C^n` manifold, and
 the quotient map onto the connected sum is a local homeomorphism
@@ -75,7 +76,8 @@ namespace TauCeti.ConnectedSum
 /-- A ball avoiding the centre of the ball `e` which is a `C^n` local diffeomorphism is one as a
 ball of the punctured summand `M ∖ {e 0}`. -/
 theorem isLocalDiffeomorph_punctureBall {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {n : ℕ∞}
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ F H} {n : ℕ∞}
     {M : Type*} [TopologicalSpace M] [T1Space M] [ChartedSpace H M] {e f : E → M}
     (h : e 0 ∉ range f) (df : IsLocalDiffeomorph 𝓘(ℝ, E) I n f) :
     IsLocalDiffeomorph 𝓘(ℝ, E) I n (punctureBall e f h) := fun w ↦
@@ -86,20 +88,24 @@ theorem isLocalDiffeomorph_punctureBall {E : Type*} [NormedAddCommGroup E] [Norm
 
 /-- The restriction of a `C^n` local diffeomorphism to the punctured summands is a `C^n` local
 diffeomorphism. -/
-theorem isLocalDiffeomorph_punctureMap {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem isLocalDiffeomorph_punctureMap {B : Type*} [NormedAddCommGroup B]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {n : ℕ∞}
     {M : Type*} [TopologicalSpace M] [T1Space M] [ChartedSpace H M]
-    {M' : Type*} [TopologicalSpace M'] [T1Space M'] [ChartedSpace H M']
-    {e : E → M} {e' : E → M'} {φ : M → M'} (hφ : Injective φ) (h0 : φ (e 0) = e' 0)
-    (dφ : IsLocalDiffeomorph I I n φ) :
-    IsLocalDiffeomorph I I n (punctureMap φ hφ h0) :=
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
+    {M' : Type*} [TopologicalSpace M'] [T1Space M'] [ChartedSpace G M']
+    {e : B → M} {e' : B → M'} {φ : M → M'} (hφ : Injective φ) (h0 : φ (e 0) = e' 0)
+    (dφ : IsLocalDiffeomorph I J n φ) :
+    IsLocalDiffeomorph I J n (punctureMap φ hφ h0) :=
   fun x ↦ IsLocalDiffeomorphAt.of_comp_left
     (subtypeVal_comp_punctureMap hφ h0 ▸ (isLocalDiffeomorph_subtype_val x).comp (hg := dφ x))
     (isLocalDiffeomorph_subtype_val _)
     (continuous_punctureMap hφ h0 dφ.contMDiff.continuous).continuousAt
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ F H}
   {M : Type*} [TopologicalSpace M] [T1Space M] [ChartedSpace H M]
   {N : Type*} [TopologicalSpace N] [T1Space N] [ChartedSpace H N]
   {e₁ : E → M} {e₂ : E → N}

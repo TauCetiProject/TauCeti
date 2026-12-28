@@ -73,10 +73,16 @@ under `G` and its left lifting class. Inverse images of classes that are stable 
 stable under retracts, so each is a weak factorization system as soon as it has factorizations, by
 `isWeakFactorizationSystem_rlp` and `isWeakFactorizationSystem_llp`.
 
+For an adjunction `F ⊣ G` and weak factorization systems `(L, R)` and `(L', R')` on the source and
+the target of `F`, the functor `F` maps `L` into `L'` exactly when `G` maps `R'` into `R`
+(`CategoryTheory.Adjunction.le_inverseImage_iff_of_wfs`).
+
 ## References
 
 * R. Garner, M. Kędziorek, E. Riehl, *Lifting accessible model structures*, J. Topol. 13 (2020),
   59-76, Definition 2.1 and (2.2).
+* M. Hovey, *Model categories*, Mathematical Surveys and Monographs 63, American Mathematical
+  Society, 1999, Lemma 1.3.4.
 * P. S. Hirschhorn, *Model categories and their localizations*, Mathematical Surveys and
   Monographs 99, American Mathematical Society, 2003, Theorem 11.3.2.
 -/
@@ -273,6 +279,20 @@ morphisms with the right lifting property against its left lifting class. -/
 lemma rlp_llp_inverseImage_rlp (T : MorphismProperty C) :
     (T.rlp.inverseImage G).llp.rlp = T.rlp.inverseImage G := by
   rw [← adj.rlp_strictMap, rlp_llp_rlp]
+
+/-- Let `adj : F ⊣ G` be an adjunction and let `(L, R)` on `C` and `(L', R')` on `D` be
+weak factorization systems. Then `F` maps `L` into `L'` exactly when `G` maps `R'` into `R`.
+This is the lifting-property form of Hovey, Lemma 1.3.4. -/
+lemma le_inverseImage_iff_of_wfs {L R : MorphismProperty C} {L' R' : MorphismProperty D}
+    [IsWeakFactorizationSystem L R] [IsWeakFactorizationSystem L' R'] :
+    L ≤ L'.inverseImage F ↔ R' ≤ R.inverseImage G := by
+  constructor
+  · intro hF
+    rw [← rlp_eq_of_wfs L' R', ← rlp_eq_of_wfs L R, ← adj.rlp_strictMap]
+    exact antitone_rlp ((strictMap_le_iff_le_inverseImage _ _ _).2 hF)
+  · intro hG
+    rw [← llp_eq_of_wfs L R, ← llp_eq_of_wfs L' R', ← strictMap_le_iff_le_inverseImage]
+    exact adj.strictMap_llp_le_llp hG
 
 end Adjunction
 

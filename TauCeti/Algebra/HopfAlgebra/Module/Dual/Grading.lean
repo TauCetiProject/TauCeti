@@ -22,6 +22,8 @@ need not be compatible with the grading.
 
 * `TauCeti.BialgebraModule.mem_map_dual_piece_iff`: the piece of degree `n` consists of the
   functionals vanishing on `M_p` for every `p ≠ -n`.
+* `TauCeti.BialgebraModule.finrank_map_dual_piece`: over a field, the piece of degree `n` has the
+  dimension of `M_(-n)`.
 * `TauCeti.BialgebraModule.smul_eq_smul_of_mem_map_dual_piece`: if `S(a)` acts on `M_(-n)` by the
   scalar `c` and maps every other `M_p` into itself, then `a` acts by `c` on the piece of degree
   `n`.
@@ -45,6 +47,15 @@ theorem mem_map_dual_piece_iff {n : ι} {φ : Dual R H M} :
       ∀ p, ∀ m ∈ G.piece p, p ≠ -n → dualEquiv R H M φ m = 0 := by
   rw [InternalGrading.mem_map_piece_iff, LinearEquiv.symm_symm, InternalGrading.dual_piece,
     InternalGrading.mem_dualPiece_iff]
+
+/-- Over a field, the piece of degree `n` of the dual grading has the dimension of `M_(-n)`. -/
+theorem finrank_map_dual_piece {K V : Type*} [Field K] [HopfAlgebra K H] [AddCommGroup V]
+    [Module K V] [Module H V] [IsScalarTower K H V] (G : InternalGrading K V ι)
+    (hG : {p | G.dualPiece p ≠ ⊥}.Finite) (n : ι) :
+    Module.finrank K (((G.dual hG).map (dualEquiv K H V).symm).piece n) =
+      Module.finrank K (G.piece (-n)) := by
+  rw [InternalGrading.map_piece, InternalGrading.dual_piece, ← G.finrank_dualPiece]
+  exact LinearEquiv.finrank_map_eq (dualEquiv K H V).symm _
 
 /-- If the antipode of `a` acts by the scalar `c` on `M_(-n)` and maps every other piece `M_p` into
 itself, then `a` acts by `c` on the piece of degree `n` of the dual grading. -/

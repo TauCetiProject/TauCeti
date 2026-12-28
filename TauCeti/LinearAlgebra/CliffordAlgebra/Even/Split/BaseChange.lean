@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Even.BaseChange
+public import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Similitude
 public import TauCeti.RepresentationTheory.Spin.Polarization.Split.Even
 
 /-!
@@ -27,6 +28,8 @@ space carries `q` to its image in `S`, so `TauCeti.evenBaseChange` gives an `R`-
 
 * `TauCeti.splitEvenEvenBaseChange_ι`: the base change map sends `ι m₁ ι m₂` to
   `ι m₁_S ι m₂_S`.
+* `TauCeti.splitEvenEvenBaseChange_evenEquivOfSimilitude`: the automorphism attached to a similitude
+  which becomes a scalar multiple of an isometry over `S` becomes the one attached to that isometry.
 -/
 
 public section
@@ -51,5 +54,24 @@ theorem splitEvenEvenBaseChange_ι (m₁ m₂ : SplitEvenSpace R n) :
       (even.ι _).bilin (splitEvenSpaceBaseChange R S n m₁)
         (splitEvenSpaceBaseChange R S n m₂) :=
   evenBaseChange_ι _ _ m₁ m₂
+
+variable {R S n}
+
+/-- If the similitude `G` of the split form over `R`, with multiplier `c`, becomes `s` times the
+isometry `e` over `S`, then the automorphism of the even Clifford algebra attached to `G` becomes
+the one attached to `e`. -/
+theorem splitEvenEvenBaseChange_evenEquivOfSimilitude
+    (G : SplitEvenSpace R n ≃ₗ[R] SplitEvenSpace R n) (c : Rˣ)
+    (hG : ∀ v, splitEvenForm R n (G v) = c * splitEvenForm R n v)
+    (e : (splitEvenForm S n).IsometryEquiv (splitEvenForm S n)) {s : Sˣ}
+    (hs : Units.map (algebraMap R S : R →* S) c = s ^ 2)
+    (he : ∀ v, splitEvenSpaceBaseChange R S n (G v) =
+      (s : S) • e (splitEvenSpaceBaseChange R S n v))
+    (x : even (splitEvenForm R n)) :
+    splitEvenEvenBaseChange R S n (evenEquivOfSimilitude G c hG x) =
+      evenEquivOfIsometry e (splitEvenEvenBaseChange R S n x) := by
+  rw [← evenEquivOfSimilitude_one, splitEvenEvenBaseChange]
+  exact evenBaseChange_evenEquivOfSimilitude _ _ G c hG e.toLinearEquiv 1 _
+    (by rw [hs, mul_one]) (fun v ↦ by rw [he, QuadraticMap.IsometryEquiv.coe_toLinearEquiv]) x
 
 end TauCeti

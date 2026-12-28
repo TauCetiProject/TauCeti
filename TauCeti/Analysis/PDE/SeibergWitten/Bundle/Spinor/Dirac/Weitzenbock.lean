@@ -367,14 +367,7 @@ theorem norm_sq_le_max_of_halfSpinorDiracOperator_eq_zero [CompactSpace B]
     have h := s.re_inner_halfSpinorDiracOperator_halfSpinorDiracOperator_eq_add hs h₂ hA' hψ (hF y)
     rw [funext hD, hzero, inner_zero_left, Complex.zero_re] at h
     rw [inner_real_eq_re_inner ℂ, RCLike.re_to_complex]
-    have hη : |(⟪s.cliffordRestriction o hQ b ρ hρ y (η y) (ψ y), ψ y⟫_ℂ).re| ≤
-        √2 * ‖η y‖ * ‖ψ y‖ ^ 2 :=
-      calc _ ≤ ‖s.cliffordRestriction o hQ b ρ hρ y (η y) (ψ y)‖ * ‖ψ y‖ :=
-            (Complex.abs_re_le_norm _).trans (norm_inner_le_norm _ _)
-        _ ≤ √2 * ‖η y‖ * ‖ψ y‖ * ‖ψ y‖ := by
-            gcongr
-            exact s.norm_cliffordRestriction_apply_le _ _
-        _ = _ := by ring
+    have hη := s.abs_re_inner_cliffordRestriction_apply_self_le (η y) (ψ y)
     have hCy := mul_le_mul_of_nonneg_right (hC y) (sq_nonneg ‖ψ y‖)
     linarith [neg_le_of_abs_le hη]
   simpa only [div_div_div_cancel_right₀ (four_ne_zero (α := ℝ)), div_one] using

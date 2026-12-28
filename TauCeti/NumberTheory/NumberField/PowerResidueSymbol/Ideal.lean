@@ -42,6 +42,8 @@ zero ideal, which has no prime factors, is the trivial character.
 * `Ideal.powerResidueSymbolIdeal_pow_right`: `(α / 𝔞 ^ k)_n = ((α / 𝔞)_n) ^ k`.
 * `Ideal.powerResidueSymbolIdeal_prod_right`: `(α / ∏ᵢ 𝔞ᵢ)_n = ∏ᵢ (α / 𝔞ᵢ)_n` for nonzero ideals
   `𝔞ᵢ`.
+* `Ideal.powerResidueSymbolIdeal_mk_eq_finprod`: `(α / 𝔞)_n = ∏ᶠ 𝔭, (α / 𝔭)_n ^ v_𝔭(𝔞)` for
+  nonzero `𝔞`, the product running over all maximal ideals.
 * `Ideal.powerResidueSymbolIdeal_top`: `(α / 𝓞 K)_n = 1`.
 * `Ideal.powerResidueSymbolIdeal_bot`: the symbol at the zero ideal is the trivial character.
 * `Ideal.powerResidueSymbolIdeal_mk_eq_zero_iff`: `(α / 𝔞)_n = 0` exactly when `α` and `𝔞` are
@@ -207,6 +209,31 @@ theorem powerResidueSymbolIdeal_pow_right (𝔞 : Ideal (𝓞 K)) (α : 𝓞 K) 
       · rw [MulChar.one_apply hα, one_pow]
       · rw [MulChar.map_nonunit _ hα, zero_pow k.succ_ne_zero]
     rw [pow_succ, powerResidueSymbolIdeal_mul_right (pow_ne_zero k h𝔞) h𝔞, ih, pow_succ]
+
+open _root_.IsDedekindDomain in
+/-- **The symbol at an ideal as a product over all primes.** For a nonzero ideal `𝔞`,
+`(α / 𝔞)_n = ∏ᶠ 𝔭, (α / 𝔭)_n ^ v_𝔭(𝔞)`, where `v_𝔭(𝔞)` is the multiplicity of `𝔭` in `𝔞`. -/
+theorem powerResidueSymbolIdeal_mk_eq_finprod (h𝔞 : 𝔞 ≠ ⊥) (α : 𝓞 K) :
+    powerResidueSymbolIdeal 𝔞 n (Quotient.mk 𝔞 α) =
+      ∏ᶠ v : HeightOneSpectrum (𝓞 K),
+        powerResidueSymbol v.asIdeal n (Quotient.mk v.asIdeal α) ^ multiplicity v.asIdeal 𝔞 := by
+  have key (s : Finset (HeightOneSpectrum (𝓞 K))) (m : HeightOneSpectrum (𝓞 K) → ℕ)
+      (h : ∏ v ∈ s, v.asIdeal ^ m v = 𝔞) :
+      powerResidueSymbolIdeal 𝔞 n (Quotient.mk 𝔞 α) =
+        ∏ v ∈ s, powerResidueSymbol v.asIdeal n (Quotient.mk v.asIdeal α) ^ m v := by
+    subst h
+    rw [powerResidueSymbolIdeal_prod_right s _ fun v _ ↦ pow_ne_zero _ v.ne_bot]
+    exact Finset.prod_congr rfl fun v _ ↦ by
+      rw [powerResidueSymbolIdeal_pow_right, powerResidueSymbolIdeal_of_isMaximal]
+  -- Both products are supported on the finitely many primes of nonzero multiplicity.
+  have hfin := hasFiniteSupport_multiplicity 𝔞
+  have hsub {M : Type _} [Monoid M] (f : HeightOneSpectrum (𝓞 K) → M) :
+      Function.mulSupport (fun v ↦ f v ^ multiplicity v.asIdeal 𝔞) ⊆ hfin.toFinset :=
+    fun v hv ↦ hfin.mem_toFinset.mpr fun h ↦ hv (by simp only [h, pow_zero])
+  have hprod := finprod_heightOneSpectrum_pow_multiplicity h𝔞
+  rw [finprod_eq_prod_of_mulSupport_subset _ (hsub _)] at hprod
+  rw [finprod_eq_prod_of_mulSupport_subset _ (hsub _)]
+  exact key _ _ hprod
 
 /-- On the units of `𝓞 K ⧸ 𝔞`, the symbol at `𝔞` is an `n`-th root of unity. -/
 theorem powerResidueSymbolIdeal_pow_eq_one {x : 𝓞 K ⧸ 𝔞} (hx : IsUnit x) :

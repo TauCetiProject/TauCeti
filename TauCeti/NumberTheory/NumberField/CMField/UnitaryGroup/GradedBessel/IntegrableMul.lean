@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel.Equivariant
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel.Unimodular
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Determinant
 
 /-!
 # Equivariant functions times automorphic forms are integrable over the Bessel quotient
@@ -33,6 +34,8 @@ and in turn lets that period be represented by the Poincaré map.
 
 * `TauCeti.FramedHermitianSpace.IsBesselEquivariant.integrable_mul`: `r ↦ W(r) · y(r x)` is
   integrable over `[R]`.
+* `TauCeti.FramedHermitianSpace.integrable_besselSourceFn_adelicFunction_mul`: the case `W = 𝒲_φ`,
+  for an algebraic modular form `φ` on the definite unitary group `U(X)`.
 
 ## Attribution
 
@@ -76,5 +79,24 @@ theorem IsBesselEquivariant.integrable_mul {ψ : AddChar 𝔸[E] ℂ} {W : V.bes
   have hγ' : (γ : adelicUnitaryGroup E s) ∈ V.besselRationalPoints Y := Subgroup.mem_subgroupOf.1 hγ
   simp only [hW.rational_mul γ r hγ', Subgroup.coe_mul, mul_assoc,
     hy.rationalPoint_mul (V.besselRationalPoints_le_rationalPoints Y hγ')]
+
+/-- The integrand `r ↦ 𝒲_φ(r) y(r x)` of the Bessel period, for an algebraic modular form `φ` on
+`U(X)`, an automorphic function `y` on `G(s)` and `x ∈ G(s)`, is integrable over `[R]`. Here `𝒲_φ`
+is formed with the additive character `ψ` and the linear form `t` on the values of `φ`. -/
+theorem integrable_besselSourceFn_adelicFunction_mul (hm : Odd m) {ψ : AddChar 𝔸[E] ℂ}
+    (hψc : Continuous ψ) (hψ : ∀ x : E, ψ (algebraMap E 𝔸[E] x) = 1) {M : Type*} [AddCommMonoid M]
+    [Module ℂ M] {ρ : Representation ℂ (infiniteAdelicUnitaryGroup E (1 : X → ℤˣ)) M}
+    {t : M →ₗ[ℂ] ℂ} (ht : ∀ v, Continuous fun z ↦ t (ρ z v))
+    (φ : ((standard E X).algebraicModularForms ρ).toSubmodule) {y : adelicUnitaryGroup E s → ℂ}
+    (hy : V.IsAutomorphicFunction y) (x : adelicUnitaryGroup E s) :
+    Integrable (fun r : V.besselGroup Y ↦
+        V.besselSourceFn Y ψ (Representation.adelicFunction ρ t φ.val.val) r * y (r * x))
+      (((V.besselRationalPoints Y).subgroupOf (V.besselGroup Y)).cutoffMeasure μ) := by
+  -- as `J` is invertible, the middle vector of a string of odd length has norm `-N ≠ 0`
+  have hN : N ≠ 0 :=
+    ((Y.isUnit_gram_iff.1 V.isUnit_gram).resolve_left (Nat.not_even_iff_odd.2 hm)).ne_zero
+  exact (V.isBesselEquivariant_besselSourceFn_adelicFunction Y ρ t ht φ.val.property
+    ((standard E X).isLocallyConstant_val_of_mem_algebraicModularForms ρ φ.property)
+    hm hN ψ hψc hψ).integrable_mul hy x
 
 end TauCeti.FramedHermitianSpace

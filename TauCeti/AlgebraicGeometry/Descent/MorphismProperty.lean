@@ -16,6 +16,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.TargetLocal
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.TargetLocal
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
+import TauCeti.AlgebraicGeometry.Morphisms.LocalIso
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum.KernelPair
 
 /-!
@@ -107,12 +108,8 @@ attribute [local instance] isStableUnderBaseChange_surjective_inf_flat
 `IsZariskiLocalAtTarget.descendsAlong_inf_quasiCompact` reduces fpqc descent to affine bases. -/
 private theorem isLocalIso_inf_surjective_le :
     (@IsLocalIso.{u} ⊓ @Surjective.{u} : MorphismProperty Scheme.{u}) ≤
-      (@Surjective ⊓ @Flat : MorphismProperty Scheme.{u}) := by
-  have : IsZariskiLocalAtSource @Flat.{u} :=
-    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Flat)
-  have : ContainsIdentities @Flat.{u} :=
-    (inferInstance : IsMultiplicative @Flat.{u}).toContainsIdentities
-  exact fun _ _ f ⟨hf, hs⟩ ↦ ⟨hs, IsLocalIso.le_of_isZariskiLocalAtSource @Flat _ _ f hf⟩
+      (@Surjective ⊓ @Flat : MorphismProperty Scheme.{u}) :=
+  fun _ _ _ ⟨_, hs⟩ ↦ ⟨hs, inferInstance⟩
 
 /-- The affine case of the descent of affineness: if `p : S' ⟶ S` is a flat surjective morphism of
 affine schemes and the base change `S' ×_S Y` of `g : Y ⟶ S` is affine, then `Y` is affine. -/

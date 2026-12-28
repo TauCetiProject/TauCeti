@@ -73,7 +73,7 @@ Write `K` for the fraction field of `A`, `L` for a field factor of the generic f
 
 * [Stacks Project, Lemma 58.31.5](https://stacks.math.columbia.edu/tag/0EYG).
 * [Stacks Project, Lemma 58.31.3](https://stacks.math.columbia.edu/tag/0EYE).
-* [Stacks Project, Lemma 15.116.4](https://stacks.math.columbia.edu/tag/0BRM).
+* [Stacks Project, Lemma 15.117.4](https://stacks.math.columbia.edu/tag/0BRM).
 * A. Grothendieck, *Revêtements étales et groupe fondamental* (SGA 1), Exposé XIII, §5.
 -/
 

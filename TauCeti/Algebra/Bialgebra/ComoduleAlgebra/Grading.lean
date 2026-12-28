@@ -9,7 +9,7 @@ public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule
-public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Additive
+public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Homogeneous
 
 /-!
 # Comodule algebras over an additive monoid algebra are graded algebras
@@ -52,6 +52,10 @@ spectrum is in `TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Grading.Connected`.
   multiplicative and unital iff its weight submodules form a graded monoid.
 * `TauCeti.Comodule.isRelativeHopfModule_iff_gradedSMul`: an `A`-module with a coaction of
   `R[ι]` is a relative Hopf module iff its weight submodules are compatible with those of `A`.
+* `TauCeti.GradedAlgebra.coactComponent_comoduleAlgebra`: the coefficients of the coaction of a
+  graded algebra are the homogeneous components.
+* `TauCeti.GradedAlgebra.mem_coinvariants_comoduleAlgebra`: the coinvariants of a graded algebra are
+  the elements of degree zero.
 
 ## References
 
@@ -246,6 +250,13 @@ theorem coact_comoduleAlgebra_of_mem {i : ι} {a : A} (ha : a ∈ 𝒜 i) :
   rw [toComodule_comoduleAlgebra]
   exact (DirectSum.Decomposition.isInternal 𝒜).coact_addMonoidAlgebraComodule_of_mem ha
 
+/-- The coefficient at `i` of the coaction of an element is its component of degree `i`. -/
+theorem coactComponent_comoduleAlgebra (i : ι) (a : A) :
+    letI := comoduleAlgebra 𝒜
+    Comodule.coactComponent (Comodule.addMonoidCoeff R ι i) a = DirectSum.decompose 𝒜 a i := by
+  rw [toComodule_comoduleAlgebra]
+  exact Comodule.coactComponent_addMonoidCoeff 𝒜 i a
+
 /-- The weight submodules of the comodule algebra of a graded algebra are its homogeneous
 components. -/
 theorem addWeightSpace_comoduleAlgebra (i : ι) :
@@ -253,6 +264,14 @@ theorem addWeightSpace_comoduleAlgebra (i : ι) :
     Comodule.addWeightSpace R ι A i = 𝒜 i := by
   rw [toComodule_comoduleAlgebra]
   exact (DirectSum.Decomposition.isInternal 𝒜).addWeightSpace_addMonoidAlgebraComodule i
+
+/-- **The coinvariants of a graded algebra are its elements of degree zero.** -/
+theorem mem_coinvariants_comoduleAlgebra {a : A} :
+    letI := comoduleAlgebra 𝒜
+    a ∈ ComoduleAlgebra.coinvariants R (AddMonoidAlgebra R ι) A ↔ a ∈ 𝒜 0 := by
+  let := comoduleAlgebra 𝒜
+  rw [ComoduleAlgebra.mem_coinvariants, ← addWeightSpace_comoduleAlgebra 𝒜 0,
+    Comodule.mem_addWeightSpace, AddMonoidAlgebra.one_def]
 
 variable (M : Type*) [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
 

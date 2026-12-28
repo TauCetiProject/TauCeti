@@ -355,3 +355,29 @@ theorem inner_tangentSpaceProdInl_tangentSpaceProdInr (p : M × N) (v : TangentS
   simp [inner_tangentSpace_prod, -tangentSpaceProdEquiv_symm_apply]
 
 end TauCeti.Manifold
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace K N] [IsManifold J 1 N] {n : ℕ∞ω}
+
+/-- The bundle induced by the product metric of `g₁` and `g₂` is the product of the bundles
+induced by the two factors. -/
+theorem prodTangentSpace_riemannianBundle_eq_instRiemannianBundleProd
+    (g₁ : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
+    (g₂ : ContMDiffRiemannianMetric J n F (fun y : N ↦ TangentSpace J y)) :
+    letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₁.toRiemannianMetric⟩
+    letI : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g₂.toRiemannianMetric⟩
+    (⟨(g₁.prodTangentSpace g₂).toRiemannianMetric⟩ :
+      RiemannianBundle (fun p : M × N ↦ TangentSpace (I.prod J) p)) =
+      TauCeti.Manifold.instRiemannianBundleProd := by
+  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₁.toRiemannianMetric⟩
+  let : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g₂.toRiemannianMetric⟩
+  rw [prodTangentSpace_toRiemannianMetric]
+  exact congrArg RiemannianBundle.mk TauCeti.Manifold.riemannianBundleProd_g.symm
+
+end Bundle.ContMDiffRiemannianMetric

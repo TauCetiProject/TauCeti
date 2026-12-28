@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.Algebra.Category.ModuleCat.Topology.Homology
 public import TauCeti.Algebra.Category.ModuleCat.Topology.Iso
 public import TauCeti.Algebra.Category.ModuleCat.Topology.Zero
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Additive
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CompactDiscrete
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TopHomologySequence
 
@@ -150,7 +151,7 @@ theorem delta_apply (n : ℕ) (z₃ : cocycles (ofDiscreteModule ℤ G C) n)
 omit [CompactSpace G] in
 /-- The data `TauCeti.ContCohomology.DiscreteShortExact.delta_apply` computes the connecting map
 from: a lift `x₂` of the cocycle `z` to `B`, and a cocycle `z₁` on `A` whose image is `d x₂`. -/
-theorem exists_delta_witness [LocallyCompactSpace G] (m : ℕ)
+theorem exists_delta_witness (m : ℕ)
     (z : cocycles (ofDiscreteModule ℤ G C) m) :
     ∃ (x₂ : (TopRep.homogeneousCochains (ofDiscreteModule ℤ G B)).X m)
       (z₁ : cocycles (ofDiscreteModule ℤ G A) (m + 1)),
@@ -203,9 +204,9 @@ theorem longExact_exact₁ (n : ℕ) :
 
 omit [CompactSpace G] in
 /-- **Exactness at `Hⁿ(G, B)`**: the image of the coefficient map induced by `A → B` is the
-kernel of the coefficient map induced by `B → C`. No connecting map is involved, so local
-compactness of `G` suffices. -/
-theorem longExact_exact₂ [LocallyCompactSpace G] (n : ℕ) :
+kernel of the coefficient map induced by `B → C`. No connecting map is involved, so `G`
+need not be compact. -/
+theorem longExact_exact₂ (n : ℕ) :
     Function.Exact (M := continuousCohomology n (ofDiscreteModule ℤ G A))
       (N := continuousCohomology n (ofDiscreteModule ℤ G B))
       (P := continuousCohomology n (ofDiscreteModule ℤ G C))
@@ -251,39 +252,88 @@ theorem delta_comp_coeffMap_incl (n : ℕ) :
 omit [CompactSpace G] in
 /-- If `Hⁿ(G, A)` vanishes, the coefficient map `Hⁿ(G, B) → Hⁿ(G, C)` is injective, by exactness
 at `Hⁿ(G, B)`. -/
-theorem coeffMap_proj_injective [LocallyCompactSpace G] {n : ℕ}
+theorem coeffMap_proj_injective {n : ℕ}
     [Subsingleton (continuousCohomology n (ofDiscreteModule ℤ G A))] :
     Function.Injective (α := continuousCohomology n (ofDiscreteModule ℤ G B))
       (β := continuousCohomology n (ofDiscreteModule ℤ G C))
       ((continuousCohomologyFunctor ℤ G n).map
         (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant)) :=
-  (injective_iff_map_eq_zero _).2 fun x hx ↦ by
-    obtain ⟨a, rfl⟩ := (S.longExact_exact₂ n x).1 hx
-    rw [Subsingleton.elim (α := continuousCohomology n (ofDiscreteModule ℤ G A)) a 0,
-      _root_.map_zero]
+  (LinearMap.injective_iff_eq_zero_of_exact (S.longExact_exact₂ n)).2
+    (Subsingleton.elim _ _)
 
+omit [CompactSpace G] in
 /-- If `Hⁿ(G, C)` vanishes, the coefficient map `Hⁿ⁺¹(G, A) → Hⁿ⁺¹(G, B)` is injective, by
-exactness at `Hⁿ⁺¹(G, A)`. -/
+exactness at `Hⁿ⁺¹(G, A)`. The group need not be compact. -/
 theorem coeffMap_incl_injective {n : ℕ}
     [Subsingleton (continuousCohomology n (ofDiscreteModule ℤ G C))] :
     Function.Injective (α := continuousCohomology (n + 1) (ofDiscreteModule ℤ G A))
       (β := continuousCohomology (n + 1) (ofDiscreteModule ℤ G B))
       ((continuousCohomologyFunctor ℤ G (n + 1)).map
         (ofDiscreteModuleMap S.incl.toIntLinearMap S.incl_equivariant)) :=
-  (injective_iff_map_eq_zero _).2 fun x hx ↦ by
-    obtain ⟨c, rfl⟩ := (S.longExact_exact₁ n x).1 hx
-    rw [Subsingleton.elim c 0, _root_.map_zero]
+  (LinearMap.injective_iff_eq_zero_of_exact (S.topShortExact.longExact_exact₁ n)).2
+    (LinearMap.ext fun c ↦ (congrArg _
+      (Subsingleton.elim (α := continuousCohomology n (ofDiscreteModule ℤ G C)) c 0)).trans
+        (_root_.map_zero (S.topShortExact.delta n).hom))
 
+omit [CompactSpace G] in
 /-- If `Hⁿ⁺¹(G, A)` vanishes, the coefficient map `Hⁿ(G, B) → Hⁿ(G, C)` is surjective, by
 exactness at `Hⁿ(G, C)`: the connecting map `δ : Hⁿ(G, C) ⟶ Hⁿ⁺¹(G, A)` is zero, so every class
-of `Hⁿ(G, C)` lies in its kernel, which is the image of `Hⁿ(G, B)`. -/
+of `Hⁿ(G, C)` lies in its kernel, which is the image of `Hⁿ(G, B)`. The group need not be
+compact. -/
 theorem coeffMap_proj_surjective {n : ℕ}
     [Subsingleton (continuousCohomology (n + 1) (ofDiscreteModule ℤ G A))] :
     Function.Surjective (α := continuousCohomology n (ofDiscreteModule ℤ G B))
       (β := continuousCohomology n (ofDiscreteModule ℤ G C))
       ((continuousCohomologyFunctor ℤ G n).map
         (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant)) :=
-  fun y ↦ (S.longExact_exact₃ n y).1 (Subsingleton.elim _ 0)
+  (LinearMap.surjective_iff_eq_zero_of_exact (S.topShortExact.longExact_exact₃ n)).2
+    (LinearMap.ext fun _ ↦
+      Subsingleton.elim (α := continuousCohomology (n + 1) (ofDiscreteModule ℤ G A)) _ _)
+
+omit [CompactSpace G] in
+/-- Let `0 → K → M → I → 0` and `0 → I → M → Q → 0` be short exact sequences of discrete
+`G`-modules such that the composite `M → I → M` is multiplication by `p`. If `Hʲ⁺¹(G, K)` and
+`Hʲ(G, Q)` vanish, then multiplication by `p` is injective on `Hʲ⁺¹(G, M)`. -/
+theorem nsmul_right_injective_of_shortExact {p : ℕ} {K M I Q : Type u}
+    [AddCommGroup K] [TopologicalSpace K] [DiscreteTopology K] [DistribMulAction G K]
+    [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M]
+    [ContinuousSMul G M]
+    [AddCommGroup I] [TopologicalSpace I] [DiscreteTopology I] [DistribMulAction G I]
+    [AddCommGroup Q] [TopologicalSpace Q] [DiscreteTopology Q] [DistribMulAction G Q]
+    (S₁ : DiscreteShortExact G K M I) (S₂ : DiscreteShortExact G I M Q)
+    (hS : ∀ m, S₂.incl (S₁.proj m) = p • m) (j : ℕ)
+    [Subsingleton (continuousCohomology (j + 1) (ofDiscreteModule ℤ G K))]
+    [Subsingleton (continuousCohomology j (ofDiscreteModule ℤ G Q))] :
+    Function.Injective
+      fun x : continuousCohomology (j + 1) (ofDiscreteModule ℤ G M) ↦ p • x := by
+  -- `Hʲ⁺¹(G, M) → Hʲ⁺¹(G, I)` and `Hʲ⁺¹(G, I) → Hʲ⁺¹(G, M)` are injective
+  have hinj₁ := S₁.coeffMap_proj_injective (n := j + 1)
+  have hinj₂ := S₂.coeffMap_incl_injective (n := j)
+  -- multiplication by `p` on `M`, as the composite `M → I → M`
+  have hfac : ofDiscreteModuleMap (nsmulAddMonoidHom p : M →+ M).toIntLinearMap
+        (fun g m ↦ smul_comm p g m) =
+      ofDiscreteModuleMap S₁.proj.toIntLinearMap S₁.proj_equivariant ≫
+        ofDiscreteModuleMap S₂.incl.toIntLinearMap S₂.incl_equivariant := by
+    ext (m : M)
+    have h := TopRep.comp_apply (ofDiscreteModuleMap S₁.proj.toIntLinearMap S₁.proj_equivariant)
+      (ofDiscreteModuleMap S₂.incl.toIntLinearMap S₂.incl_equivariant) m
+    refine (ofDiscreteModuleMap_hom_apply _ _ m).trans (.symm (h.trans ?_))
+    refine (ofDiscreteModuleMap_hom_apply _ _ _).trans
+      ((congrArg S₂.incl.toIntLinearMap (ofDiscreteModuleMap_hom_apply _ _ m)).trans ?_)
+    exact (hS m).trans (nsmulAddMonoidHom_apply p m).symm
+  have hmap : (continuousCohomologyFunctor ℤ G (j + 1)).map
+      (ofDiscreteModuleMap (nsmulAddMonoidHom p : M →+ M).toIntLinearMap
+        (fun g m ↦ smul_comm p g m)) =
+      p • 𝟙 (continuousCohomology (j + 1) (ofDiscreteModule ℤ G M)) :=
+    ContinuousCohomology.coeffMap_nsmulAddMonoidHom (G := G) p (j + 1)
+  rw [hfac, CategoryTheory.Functor.map_comp] at hmap
+  have hinj : Function.Injective
+      (p • 𝟙 (continuousCohomology (j + 1) (ofDiscreteModule ℤ G M))).hom := by
+    rw [← hmap]
+    exact hinj₂.comp hinj₁
+  refine fun x y hxy ↦ hinj ?_
+  simpa only [TopModuleCat.hom_nsmul, smul_apply, TopModuleCat.hom_id,
+    ContinuousLinearMap.id_apply] using hxy
 
 section Map
 

@@ -384,6 +384,13 @@ theorem baseChangeIso_hom_snd : (Q.baseChangeIso hg h₀ Q').hom ≫ pullback.sn
   apply (cancel_epi Q'.π).mp
   rw [π_baseChangeIso_hom_assoc, pullback.lift_snd, π_structureMap]
 
+/-- The quotient of the base change is the pullback of the original quotient along `f`, through the
+comparison followed by the first projection. -/
+theorem isPullback_baseChangeIso_hom_fst :
+    IsPullback ((Q.baseChangeIso hg h₀ Q').hom ≫ pullback.fst _ _) Q'.structureMap
+      Q.structureMap f :=
+  .of_iso_pullback ⟨by simp [pullback.condition]⟩ (Q.baseChangeIso hg h₀ Q') rfl (by simp)
+
 /-- The comparison carries the map through which multiplication by `n` factors on the quotient of
 the base change to the base change of that map on the original quotient. -/
 @[reassoc]

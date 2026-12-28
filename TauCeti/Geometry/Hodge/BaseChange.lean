@@ -50,6 +50,8 @@ imposed later as structure data.
   complexification `ℂ ⊗[ℚ] W` of a rational subspace with that complexified subspace.
 * `TauCeti.Hodge.rationalMapToComplex`: scalar extension of a rational linear map between two
   abstract base-change models.
+* `TauCeti.Hodge.rationalMapToComplex_lift`: the complexification of the rational extension of an
+  integral map is its complexification.
 * `TauCeti.Hodge.range_rationalMapToComplex` and `TauCeti.Hodge.ker_rationalMapToComplex`: that
   scalar extension has the complexified range and the complexified kernel as its range and
   kernel.
@@ -505,6 +507,16 @@ theorem rationalMapToComplex_rationalToComplexMap
   rw [← rationalToComplexLinearEquiv_one_tmul hℚ hℂ,
     ← rationalToComplexLinearEquiv_one_tmul h'ℚ h'ℂ,
     rationalMapToComplex_rationalToComplexLinearEquiv_tmul]
+
+/-- The complexification of the rational extension of an integral map is its complexification. -/
+@[simp]
+theorem rationalMapToComplex_lift (hℚ : IsBaseChange ℚ ιℚ) (hℂ : IsBaseChange ℂ ιℂ)
+    (h'ℚ : IsBaseChange ℚ ι'ℚ) (h'ℂ : IsBaseChange ℂ ι'ℂ) (f : Vℤ →ₗ[ℤ] V'ℤ) :
+    rationalMapToComplex hℚ hℂ h'ℚ h'ℂ (hℚ.lift (ι'ℚ ∘ₗ f)) = integralMapToComplex hℂ ι'ℂ f := by
+  refine hℂ.algHom_ext _ _ fun x ↦ ?_
+  rw [← rationalToComplexMap_apply_ι hℚ ιℂ x, rationalMapToComplex_rationalToComplexMap,
+    hℚ.lift_eq, LinearMap.comp_apply, rationalToComplexMap_apply_ι, rationalToComplexMap_apply_ι,
+    integralMapToComplex_apply_ι]
 
 /-- The matrix of the complexification of a rational linear map, in the bases induced by rational
 bases, is the image of its rational matrix. -/

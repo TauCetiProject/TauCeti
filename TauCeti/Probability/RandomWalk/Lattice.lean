@@ -292,6 +292,19 @@ theorem measure_partialSum_two_mul_eq_zero_eq_centralBinom_mul_sum_div (h : IsLa
   rw [h.measure_partialSum_eq_card, card_filter_sum_single_eq_zero_two_mul_add_one,
     Nat.cast_zero, ENNReal.zero_div]
 
+/-- There is no lattice walk in dimension zero, where the step law is the zero measure. -/
+theorem dim_ne_zero (h : IsLatticeWalk d P ξ) : d ≠ 0 := by
+  rintro rfl
+  have := h.indep.isProbabilityMeasure
+  have := (h.hasLaw 0).isProbabilityMeasure_iff.1 this
+  exact IsProbabilityMeasure.ne_zero (latticeStepLaw 0) latticeStepLaw_zero
+
+/-- The Green sum of a lattice walk is the sum of its return probabilities at even times. -/
+theorem tsum_measure_partialSum_eq_zero_eq_tsum_two_mul (h : IsLatticeWalk d P ξ) :
+    ∑' n, P {ω | partialSum ξ n ω = 0} = ∑' n, P {ω | partialSum ξ (2 * n) ω = 0} := by
+  rw [← tsum_even_add_odd CompleteLattice.summable CompleteLattice.summable]
+  simp [h.measure_partialSum_two_mul_add_one_eq_zero]
+
 /-- In dimension one the coordinate of a lattice walk is a simple random walk on `ℤ`. -/
 theorem isSimpleRandomWalk_eval_zero {ξ : ℕ → Ω → Fin 1 → ℤ} (h : IsLatticeWalk 1 P ξ) :
     IsSimpleRandomWalk P fun i ω ↦ ξ i ω 0 where

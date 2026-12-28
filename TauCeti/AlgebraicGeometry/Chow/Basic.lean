@@ -21,9 +21,11 @@ import TauCeti.RingTheory.KrullDimension.Quotient
 # Cycles of dimension `k`, rational equivalence and Chow groups
 
 This file defines the Chow groups `CH_k(X)` of a locally Noetherian scheme `X` as quotients of
-Mathlib's algebraic cycles by rational equivalence, following
-[Stacks, Section 42.19](https://stacks.math.columbia.edu/tag/02RV) and Fulton, *Intersection
-Theory*, §1.3.
+Mathlib's algebraic cycles by rational equivalence. Compare Fulton, *Intersection Theory*, §1.3,
+and [Stacks, Section 42.19](https://stacks.math.columbia.edu/tag/02RV). Stacks takes `X` locally of
+finite type over a base with a dimension function
+([Stacks, Situation 42.7.1](https://stacks.math.columbia.edu/tag/02QL)). Here we use the
+dimension of each point's closure, which can give a different grading.
 
 * `Chow.pointsOfDimension X k`: the points `x` of `X` whose closure has dimension `k`, that is,
   whose height for the specialization order (`x ≤ y ↔ y ⤳ x`) is the natural number `k`.
