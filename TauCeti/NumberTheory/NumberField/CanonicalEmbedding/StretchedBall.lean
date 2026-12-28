@@ -61,14 +61,16 @@ covolume of `𝓞 K` are both multiplied by `2 ^ r₂`, and `d_K` is the same.
 
 In the namespace `TauCeti.NumberField.mixedEmbedding`:
 
+* `convexBodySumSq_mono_right`, `convexBodySumSq_mono_left`: the bodies grow with `t` and with
+  `|ξ|`.
 * `mul_mem_convexBodySumSq_iff` and `convexBodySumSq_eq_image_mul`: multiplication by a point of
   nonzero norm stretches these bodies, and `ξ B_t` is the image of `B_t` under multiplication by
   `ξ`.
 * `convex_convexBodySumSq`, `isCompact_convexBodySumSq`, `neg_mem_convexBodySumSq`: they are
   convex, compact and symmetric.
 * `norm_le_of_mem_convexBodySumSq`: the bound for the norm on `ξ B_t`.
-* `volume_real_convexBodySumSq` and `volume_real_convexBodySumSq_eq_covolume`: the volume of
-  `ξ B_t`.
+* `volume_real_convexBodySumSq` and
+  `volume_real_convexBodySumSq_eq_two_pow_mul_covolume_mul`: the volume of `ξ B_t`.
 * `exists_ne_zero_mem_ideal_mem_convexBodySumSq`: Minkowski's theorem for a fractional ideal and
   `ξ B_t`.
 * `one_le_convexBodySumSqConst`: `1 ≤ d_K`.
@@ -132,6 +134,30 @@ theorem convexBodySumSq_abs (ξ : InfinitePlace K → ℝ) (t : ℝ) :
     convexBodySumSq (fun w ↦ |ξ w|) t = convexBodySumSq ξ t := by
   ext x
   simp [mem_convexBodySumSq, div_pow]
+
+/-- For `0 ≤ t` the stretched ball contains the origin. -/
+theorem zero_mem_convexBodySumSq (ht : 0 ≤ t) : (0 : mixedSpace K) ∈ convexBodySumSq ξ t := by
+  have hn : (finrank ℚ K : ℝ) / 2 ≠ 0 :=
+    div_ne_zero (Nat.cast_ne_zero.2 finrank_pos.ne') two_ne_zero
+  simpa [mem_convexBodySumSq, Real.zero_rpow hn] using ht
+
+/-- The stretched balls grow with `t`. -/
+theorem convexBodySumSq_mono_right {t' : ℝ} (h : t ≤ t') :
+    convexBodySumSq ξ t ⊆ convexBodySumSq ξ t' :=
+  fun _ hx ↦ mem_convexBodySumSq.2 ((mem_convexBodySumSq.1 hx).trans h)
+
+/-- The stretched balls grow with the absolute values of the nonzero stretching factors. -/
+theorem convexBodySumSq_mono_left {ξ' : InfinitePlace K → ℝ} (hξ : ∀ w, ξ w ≠ 0)
+    (h : ∀ w, |ξ w| ≤ |ξ' w|) : convexBodySumSq ξ t ⊆ convexBodySumSq ξ' t := by
+  rw [← convexBodySumSq_abs ξ, ← convexBodySumSq_abs ξ']
+  intro x hx
+  rw [mem_convexBodySumSq] at hx ⊢
+  refine le_trans ?_ hx
+  gcongr ((∑ w, _ * (_ / ?_) ^ 2) / _) ^ _ with w
+  · exact div_nonneg (normAtPlace_nonneg w x) (abs_nonneg _)
+  · exact normAtPlace_nonneg w x
+  · exact abs_pos.2 (hξ w)
+  · exact h w
 
 /-- **The stretched ball is a stretch of the ball**: `ξ B_t` is the image of `B_t` under
 multiplication by the point of the mixed space with real coordinates `ξ`. -/
@@ -326,7 +352,8 @@ theorem convexBodySumSqConst_pos : 0 < convexBodySumSqConst K := by
 open scoped Classical in
 /-- **The volume of a stretched ball in units of the lattice `𝓞 K`**: it is `2 ^ n` times the
 covolume of `𝓞 K` times `t * |∏ w, ξ w ^ mult w| / d_K`, where `n = [K : ℚ]`. -/
-theorem volume_real_convexBodySumSq_eq_covolume (ξ : InfinitePlace K → ℝ) (ht : 0 ≤ t) :
+theorem volume_real_convexBodySumSq_eq_two_pow_mul_covolume_mul (ξ : InfinitePlace K → ℝ)
+    (ht : 0 ≤ t) :
     volume.real (convexBodySumSq ξ t) =
       2 ^ finrank ℚ K * ZLattice.covolume (mixedEmbedding.integerLattice K) *
         (t * |∏ w, ξ w ^ mult w| / convexBodySumSqConst K) := by
@@ -354,7 +381,7 @@ theorem exists_ne_zero_mem_ideal_mem_convexBodySumSq (I : (FractionalIdeal (𝓞
   obtain ⟨x, hx, hx0, hxB⟩ := ZLattice.exists_ne_zero_mem_of_two_pow_mul_covolume_le
     (mixedEmbedding.idealLattice K I) (μ := volume) (fun _ ↦ neg_mem_convexBodySumSq)
     (convex_convexBodySumSq ξ t) (isCompact_convexBodySumSq hξ t) (by
-      rw [volume_real_convexBodySumSq_eq_covolume ξ ht, covolume_idealLattice,
+      rw [volume_real_convexBodySumSq_eq_two_pow_mul_covolume_mul ξ ht, covolume_idealLattice,
         covolume_integerLattice, mixedEmbedding.finrank]
       have hle := (le_div_iff₀ hd).2 h
       calc _ = 2 ^ finrank ℚ K * (2⁻¹ ^ nrComplexPlaces K * √|(discr K : ℝ)|) *

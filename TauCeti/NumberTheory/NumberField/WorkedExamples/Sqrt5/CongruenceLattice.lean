@@ -21,10 +21,10 @@ ideal of norm `q` has covolume `5 ^ (s / 2) * q ^ (s - 1)` for `s = #ι + 1`: it
 single residue and `5 * √5 * q ^ 2` for a pair of residues.
 
 With these values `Ideal.exists_ne_zero_mem_congruenceLattice_forall_mem_convexBodySumSq`,
-`Ideal.isUnit_algebraMap_of_mem_congruenceLattice` and `Ideal.exists_isUnit_algebraMap_mk_eq_mul_mk`
-produce small `S`-units `x` and `y` in `K` with `x ≡ c * y` for a prescribed unit residue `c`; for a
-prime ideal, `x / y` has residue `c`. The last one applies to every ideal of norm at least `3`,
-since `d_K ^ 2 < 9 / 4`.
+`Ideal.exists_mem_congruenceLattice_forall_mem_convexBodySumSq_and_isUnit` and
+`Ideal.exists_isUnit_algebraMap_mk_eq_mul_mk` produce small `S`-units `x` and `y` in `K` with
+`x ≡ c * y` for a prescribed unit residue `c`; for a prime ideal, `x / y` has residue `c`. The last
+one applies to every ideal of norm at least `3`, since `d_K ^ 2 < 9 / 4`.
 
 ## Main results
 
