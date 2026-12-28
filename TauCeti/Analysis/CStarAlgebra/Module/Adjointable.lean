@@ -595,6 +595,25 @@ theorem toCoeffLinearMap_add (S T : AdjointableMap A E F) :
   LinearMap.ext fun _ ↦ by simp
 
 @[simp]
+theorem toCoeffLinearMap_neg (T : AdjointableMap A E F) :
+    (-T).toCoeffLinearMap = -T.toCoeffLinearMap :=
+  LinearMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toCoeffLinearMap_sub (S T : AdjointableMap A E F) :
+    (S - T).toCoeffLinearMap = S.toCoeffLinearMap - T.toCoeffLinearMap :=
+  LinearMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toCoeffLinearMap_one : (1 : AdjointableMap A E E).toCoeffLinearMap = 1 :=
+  LinearMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toCoeffLinearMap_mul (S T : AdjointableMap A E E) :
+    (S * T).toCoeffLinearMap = S.toCoeffLinearMap * T.toCoeffLinearMap :=
+  LinearMap.ext fun _ ↦ by simp
+
+@[simp]
 theorem toCoeffLinearMap_id : (AdjointableMap.id A E).toCoeffLinearMap = LinearMap.id :=
   LinearMap.ext fun _ ↦ by simp
 

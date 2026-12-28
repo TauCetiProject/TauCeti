@@ -478,11 +478,11 @@ theorem coe_toCoeffLinearEquiv {A E F : Type*} [Ring A] [StarRing A] [Module ℂ
   (rfl)
 
 @[simp]
-theorem symm_toCoeffLinearEquiv {A E F : Type*} [Ring A] [StarRing A] [Module ℂ A]
+theorem toCoeffLinearEquiv_symm {A E F : Type*} [Ring A] [StarRing A] [Module ℂ A]
     [StarModule ℂ A] [PartialOrder A] [Norm A] [NormedAddCommGroup E] [NormedSpace ℂ E]
     [Module A E] [CStarModule A E] [NormedAddCommGroup F] [NormedSpace ℂ F] [Module A F]
     [CStarModule A F] (U : CStarModuleUnitary A E F) :
-    U.toCoeffLinearEquiv.symm = U.symm.toCoeffLinearEquiv :=
+    U.symm.toCoeffLinearEquiv = U.toCoeffLinearEquiv.symm :=
   (rfl)
 
 @[simp]

@@ -63,9 +63,8 @@ theorem abs_zero [CompleteSpace E] : (0 : AdjointableMap A E F).abs = 0 := by
 /-- The modulus of an adjointable operator is the identity if and only if the operator is an
 adjointable isometry. -/
 theorem abs_eq_id_iff [CompleteSpace E] {T : AdjointableMap A E F} :
-    T.abs = .id A E ↔ T.adjoint.comp T = .id A E :=
-  ⟨fun h ↦ by rw [← abs_mul_abs, h, ← one_def, mul_one],
-    fun h ↦ by rw [abs, h, ← one_def, CFC.sqrt_one]⟩
+    T.abs = .id A E ↔ T.adjoint.comp T = .id A E := by
+  rw [abs, ← one_def, CFC.sqrt_eq_one_iff _ (adjoint_comp_self_nonneg T)]
 
 @[simp]
 theorem abs_id [CompleteSpace E] : (AdjointableMap.id A E).abs = AdjointableMap.id A E :=

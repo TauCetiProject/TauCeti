@@ -23,18 +23,19 @@ Hermitian theory of these modules have the same isomorphism classes.
   is the finite sum `∑ i, θ_{T (x i), x i}` of rank-one operators. So `T` is bounded, adjointable
   and module-compact.
 * *Uniqueness.* An `A`-linear isomorphism `T : E ≃ F` of complete Hilbert C⋆-modules is therefore
-  adjointable, and its polar decomposition `T = U |T|` has a unitary `U : E ≃ F`. Thus two Hilbert
-  C⋆-module structures on one finitely generated module are unitarily isomorphic: the choice of
-  `A`-valued inner product does not matter up to isomorphism.
+  adjointable, and its polar decomposition `T = U |T|` has a unitary `U : E ≃ F`. Thus two complete
+  Hilbert C⋆-module structures on one finitely generated module are unitarily isomorphic: among the
+  `A`-valued inner products that make the module complete, the choice does not matter up to
+  isomorphism.
 * *Existence.* A finitely generated projective module is the range of an idempotent `A`-linear
   endomorphism of some `A^n`. That idempotent is adjointable by the first point, so in the
   C⋆-algebra of adjointable operators there is a projection `p` with the same range. The range of
   `p` is a complete Hilbert C⋆-module.
 
 For `A = C(X)` with `X` compact Hausdorff, the finitely generated projective modules are the modules
-of sections of complex vector bundles, by Swan's theorem. A Hilbert C⋆-module structure is then a
-continuous Hermitian metric on the bundle, and the uniqueness statement is the independence of the
-metric.
+of sections of complex vector bundles, by Swan's theorem. A complete Hilbert C⋆-module
+structure is then a continuous Hermitian metric on the bundle, and the uniqueness statement is the
+independence of the metric.
 
 Modules are left `A`-modules. For right Hilbert `B`-modules take `A = Bᵐᵒᵖ`.
 
@@ -44,7 +45,8 @@ Modules are left `A`-modules. For right Hilbert `B`-modules take `A = Bᵐᵒᵖ
   C⋆-module, as an adjointable map. `LinearMap.toAdjointableMap_eq_sum_rankOne` and
   `LinearMap.adjoint_toAdjointableMap_apply` compute it and its adjoint in a Parseval frame, and
   `LinearMap.toAdjointableMapEquiv` is the resulting additive equivalence.
-* `LinearEquiv.toCStarModuleUnitary`: the unitary part of an `A`-linear isomorphism.
+* `LinearEquiv.toCStarModuleUnitary`: the unitary part of an `A`-linear isomorphism, characterized
+  by positivity in `LinearEquiv.toCStarModuleUnitary_eq_iff`.
 * `TauCeti.CStarModuleUnitary.nonempty_iff_nonempty_linearEquiv`: two complete Hilbert C⋆-modules,
   one of them finitely generated, are unitarily isomorphic if and only if they are isomorphic as
   `A`-modules.
@@ -127,12 +129,38 @@ theorem toAdjointableMap_add (S T : E →ₗ[A] F) :
   AdjointableMap.ext fun _ ↦ by simp
 
 @[simp]
+theorem toAdjointableMap_neg (T : E →ₗ[A] F) : (-T).toAdjointableMap = -T.toAdjointableMap :=
+  AdjointableMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toAdjointableMap_sub (S T : E →ₗ[A] F) :
+    (S - T).toAdjointableMap = S.toAdjointableMap - T.toAdjointableMap :=
+  AdjointableMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toAdjointableMap_one : (1 : E →ₗ[A] E).toAdjointableMap = 1 :=
+  AdjointableMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toAdjointableMap_mul (S T : E →ₗ[A] E) :
+    (S * T).toAdjointableMap = S.toAdjointableMap * T.toAdjointableMap :=
+  AdjointableMap.ext fun _ ↦ by simp
+
+@[simp]
 theorem toAdjointableMap_id : (LinearMap.id : E →ₗ[A] E).toAdjointableMap = .id A E :=
   AdjointableMap.ext fun _ ↦ by simp
 
+@[simp]
 theorem toAdjointableMap_comp [CompleteSpace F] [Module.Finite A F] (S : F →ₗ[A] G)
     (T : E →ₗ[A] F) :
     (S.comp T).toAdjointableMap = S.toAdjointableMap.comp T.toAdjointableMap :=
+  AdjointableMap.ext fun _ ↦ by simp
+
+/-- Unlike in `LinearMap.toAdjointableMap_comp`, the middle module is an arbitrary Hilbert
+C⋆-module. -/
+@[simp]
+theorem toAdjointableMap_toCoeffLinearMap_comp (S : AdjointableMap A F G) (T : E →ₗ[A] F) :
+    (S.toCoeffLinearMap.comp T).toAdjointableMap = S.comp T.toAdjointableMap :=
   AdjointableMap.ext fun _ ↦ by simp
 
 @[simp]
@@ -178,8 +206,8 @@ private theorem surjective_adjoint_toAdjointableMap [CompleteSpace F] (e : E ≃
     Function.Surjective (e : E →ₗ[A] F).toAdjointableMap.adjoint := by
   have : Module.Finite A F := .equiv e
   refine fun x ↦ ⟨(e.symm : F →ₗ[A] E).toAdjointableMap.adjoint x, ?_⟩
-  rw [← comp_apply, ← adjoint_comp, ← LinearMap.toAdjointableMap_comp]
-  simp
+  rw [← comp_apply, ← adjoint_comp, ← LinearMap.toAdjointableMap_comp, e.symm_comp,
+    LinearMap.toAdjointableMap_id, adjoint_id, id_apply]
 
 /-- The unitary part `U` of the polar decomposition `e = U |e|` of an `A`-linear isomorphism `e`
 between complete Hilbert C⋆-modules over a unital C⋆-algebra `A`, one of them finitely generated as
@@ -197,6 +225,12 @@ theorem toCStarModuleUnitary_apply_abs (e : E ≃ₗ[A] F) (x : E) :
     e.toCStarModuleUnitary ((e : E →ₗ[A] F).toAdjointableMap.abs x) = e x := by
   simp [toCStarModuleUnitary]
 
+/-- The inverse of the unitary part of `e` sends `e x` to `|e| x`. -/
+@[simp]
+theorem toCStarModuleUnitary_symm_apply_apply (e : E ≃ₗ[A] F) (x : E) :
+    e.toCStarModuleUnitary.symm (e x) = (e : E →ₗ[A] F).toAdjointableMap.abs x := by
+  rw [CStarModuleUnitary.symm_apply_eq, toCStarModuleUnitary_apply_abs]
+
 /-- The polar decomposition `e = U |e|` of an `A`-linear isomorphism, with `U` unitary. -/
 theorem toAdjointableMap_toCStarModuleUnitary_comp_abs (e : E ≃ₗ[A] F) :
     e.toCStarModuleUnitary.toAdjointableMap.comp (e : E →ₗ[A] F).toAdjointableMap.abs =
@@ -212,12 +246,59 @@ theorem coe_toCStarModuleUnitary_eq_iff {e : E ≃ₗ[A] F} :
     abs_eq_id_iff.mpr <| (adjoint_comp_self_eq_id_iff_inner_map_map _).mpr (by simpa using h)
   simpa [habs] using e.toCStarModuleUnitary_apply_abs x
 
+/-- The unitary part of an `A`-linear isomorphism `e` is the only module unitary `U` for which
+`U⁻¹ ∘ e` is positive. -/
+theorem toCStarModuleUnitary_eq_iff {e : E ≃ₗ[A] F} {U : CStarModuleUnitary A E F} :
+    e.toCStarModuleUnitary = U ↔ ∀ x, 0 ≤ inner A x (U.symm (e x)) := by
+  refine ⟨?_, fun h ↦ CStarModuleUnitary.ext fun z ↦ ?_⟩
+  · rintro rfl x
+    simpa using nonneg_iff_forall_inner_nonneg.mp (abs_nonneg (e : E →ₗ[A] F).toAdjointableMap) x
+  · let T := (e : E →ₗ[A] F).toAdjointableMap
+    let P := U.symm.toAdjointableMap.comp T
+    have hP : 0 ≤ P := nonneg_iff_forall_inner_nonneg.mpr (by simpa [P, T] using h)
+    -- Both sides are positive and have the square `T* T`.
+    have habs : T.abs = P := by
+      rw [← CFC.sqrt_mul_self T.abs (abs_nonneg T), abs_mul_abs, ← CFC.sqrt_mul_self P hP]
+      congr 1
+      nth_rw 1 [← hP.isSelfAdjoint.star_eq]
+      exact AdjointableMap.ext fun x ↦ by simp [P, star_eq_adjoint, mul_def]
+    obtain ⟨x, hx⟩ := e.surjective (e.toCStarModuleUnitary z)
+    have hz : T.abs x = z := by
+      rw [← toCStarModuleUnitary_symm_apply_apply, hx, CStarModuleUnitary.symm_apply_apply]
+    rw [← hx, ← hz, habs]
+    simp [P, T]
+
 /-- A module unitary is its own unitary part. -/
 @[simp]
-theorem toCStarModuleUnitary_toCoeffLinearEquiv (U : CStarModuleUnitary A E F) :
-    U.toCoeffLinearEquiv.toCStarModuleUnitary = U :=
-  DFunLike.coe_injective <|
-    (coe_toCStarModuleUnitary_eq_iff.mpr (by simp)).trans U.coe_toCoeffLinearEquiv
+theorem _root_.TauCeti.CStarModuleUnitary.toCStarModuleUnitary_toCoeffLinearEquiv
+    (U : CStarModuleUnitary A E F) : U.toCoeffLinearEquiv.toCStarModuleUnitary = U :=
+  toCStarModuleUnitary_eq_iff.mpr fun x ↦ by simp [CStarModule.inner_self_nonneg]
+
+@[simp]
+theorem toCStarModuleUnitary_refl :
+    (LinearEquiv.refl A E).toCStarModuleUnitary = .refl A E :=
+  toCStarModuleUnitary_eq_iff.mpr fun x ↦ by simp [CStarModule.inner_self_nonneg]
+
+/-- The unitary part of the inverse is the inverse of the unitary part. -/
+@[simp]
+theorem toCStarModuleUnitary_symm [Module.Finite A F] (e : E ≃ₗ[A] F) :
+    e.symm.toCStarModuleUnitary = e.toCStarModuleUnitary.symm := by
+  refine toCStarModuleUnitary_eq_iff.mpr fun y ↦ ?_
+  obtain ⟨x, rfl⟩ := e.surjective y
+  rw [CStarModuleUnitary.symm_symm, e.symm_apply_apply, ← CStarModuleUnitary.inner_symm_left,
+    toCStarModuleUnitary_symm_apply_apply, ← adjoint_inner_right,
+    isSelfAdjoint_iff_adjoint_eq.mp (isSelfAdjoint_abs _)]
+  exact nonneg_iff_forall_inner_nonneg.mp (abs_nonneg _) x
+
+/-- Composing with a module unitary composes the unitary parts. This fails for a general second
+isomorphism, since a product of positive operators need not be positive. -/
+@[simp]
+theorem toCStarModuleUnitary_trans_toCoeffLinearEquiv [CompleteSpace G] (e : E ≃ₗ[A] F)
+    (V : CStarModuleUnitary A F G) :
+    (e.trans V.toCoeffLinearEquiv).toCStarModuleUnitary = e.toCStarModuleUnitary.trans V :=
+  toCStarModuleUnitary_eq_iff.mpr fun x ↦ by
+    simpa using nonneg_iff_forall_inner_nonneg.mp
+      (abs_nonneg (e : E →ₗ[A] F).toAdjointableMap) x
 
 end LinearEquiv
 
@@ -225,8 +306,8 @@ namespace TauCeti.CStarModuleUnitary
 
 /-- Two complete Hilbert C⋆-modules over a unital C⋆-algebra `A`, one of them finitely generated as
 an algebraic module, are unitarily isomorphic if and only if they are isomorphic as `A`-modules. In
-particular, the Hilbert C⋆-module structure of a finitely generated `A`-module is unique up to
-unitary isomorphism. -/
+particular, a complete Hilbert C⋆-module structure on a finitely generated `A`-module is unique up
+to unitary isomorphism. -/
 theorem nonempty_iff_nonempty_linearEquiv [CompleteSpace E] [CompleteSpace F]
     [Module.Finite A E] :
     Nonempty (CStarModuleUnitary A E F) ↔ Nonempty (E ≃ₗ[A] F) :=
@@ -261,8 +342,8 @@ theorem
 
 /-- Every finitely generated projective module over a unital C⋆-algebra `A` is isomorphic to the
 range of a projection on some `A^n`, and so carries a Hilbert C⋆-module structure. That range is
-complete (`TauCeti.AdjointableMap.completeSpace_rangeSubmodule_of_isIdempotentElem`), and the
-structure is unique up to unitary isomorphism
+complete (`TauCeti.AdjointableMap.completeSpace_rangeSubmodule_of_isIdempotentElem`), and a
+complete structure is unique up to unitary isomorphism
 (`TauCeti.CStarModuleUnitary.nonempty_iff_nonempty_linearEquiv`). -/
 theorem Module.Projective.exists_isStarProjection_nonempty_linearEquiv (A P : Type*)
     [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A] [AddCommGroup P] [Module A P]
