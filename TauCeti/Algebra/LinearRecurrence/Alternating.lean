@@ -21,11 +21,12 @@ sequence with initial values `x₀`, `x₁` satisfying
 
 `d (n + 2) = (if Even n then b else c) * d (n + 1) - d n`,
 
-which alternates the multipliers `b` and `c`. For positive integers `b` and `c` with `4 ≤ b * c`,
-along alternating mutations in two directions of a cluster seed whose exchange matrix has entries
-`b` and `-c` (up to sign), the two coordinates of the denominator vectors of the new variables
-follow this recurrence, starting from `(1, c)` and from `(0, 1)`. For `b * c ≤ 3` they do not: the
-cluster variables obtained by these alternating mutations then repeat periodically. Stepping by four
+which alternates the multipliers `b` and `c`. Let `b` and `c` be positive integers, and mutate a
+cluster seed alternately in two directions `i, j, i, …`, where its exchange matrix `B` has
+`|B j i| = b` and `|B i j| = c`. If `4 ≤ b * c`, the two coordinates of the denominator vectors of
+the new variables, the `i`-coordinate first and the `j`-coordinate second, follow this recurrence,
+starting from `(1, c)` and from `(0, 1)`. For `b * c ≤ 3` they do not: the cluster variables
+obtained by these alternating mutations then repeat periodically. Stepping by four
 gives the constant-coefficient recurrence `d (n + 4) = (b * c - 2) * d (n + 2) - d n`, so for
 integers with `4 ≤ b * c` the results of `TauCeti.Algebra.LinearRecurrence.Monotone` apply to the
 even and odd subsequences.
@@ -55,8 +56,10 @@ section CommRing
 variable {R : Type*} [CommRing R]
 
 /-- The recurrence `d_{n+2} = (if Even n then b else c) * d_{n+1} - d_n` with initial values `x₀`
-and `x₁`. For positive integers `b` and `c` with `4 ≤ b * c` it governs the denominator vectors of
-the new variables along alternating mutations in two directions. -/
+and `x₁`. Let `b` and `c` be positive integers with `4 ≤ b * c`, and mutate a cluster seed
+alternately in two directions `i, j, i, …`, where its exchange matrix `B` has `|B j i| = b` and
+`|B i j| = c`. Then the `i`- and `j`-coordinates of the denominator vectors of the new variables are
+the solutions of this recurrence starting from `(1, c)` and from `(0, 1)`. -/
 def rankTwoDenom (b c x₀ x₁ : R) : ℕ → R
   | 0 => x₀
   | 1 => x₁
