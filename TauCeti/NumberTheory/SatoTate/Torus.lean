@@ -69,6 +69,7 @@ of the conjugating matrix is a conjugating element of `USp(g + g)`
   element is `∏ᵢ (1 − uᵢ T)(1 − uᵢ⁻¹ T)`.
 * `TauCeti.SatoTate.exists_conj_mem_uSpTorus`: every element of `USp(g + g)` is conjugate into the
   torus by an element of `USp(g + g)`.
+* `TauCeti.SatoTate.isConnected_USp`: consequently `USp(g + g)` is connected.
 * `TauCeti.SatoTate.exists_mem_USp_conj_uSpTorusHom_eq`: torus elements with the same
   characteristic polynomial are conjugate in `USp(g + g)`.
 * `TauCeti.SatoTate.isConj_USp_iff_charpolyRev_eq`: two elements of `USp(g + g)` are conjugate in
@@ -269,6 +270,21 @@ theorem exists_conj_mem_uSpTorus {x : U (g + g)} (hx : x ∈ USp (g + g)) :
   -- Both sides are `W⋆ x W`, read in Mathlib's coordinates.
   rw [toSum_apply, reindex_coe_uSpTorusHom, ← hW, inv_inv, ← Unitary.star_eq_inv]
   simp only [Submonoid.coe_mul, Unitary.coe_star, map_mul, map_star]
+
+variable (g) in
+/-- **`USp(g + g)` is connected.** Each of its elements is a conjugate `h⁻¹ t h` of a torus element
+`t` by some `h ∈ USp(g + g)`, and the conjugates by `h` of the connected torus form a connected
+subset of `USp(g + g)` containing `1` and that element. -/
+theorem isConnected_USp : IsConnected (USp (g + g) : Set (U (g + g))) := by
+  refine ⟨⟨1, one_mem _⟩, isPreconnected_of_forall 1 fun x hx ↦ ?_⟩
+  obtain ⟨h, hh, ht⟩ := exists_conj_mem_uSpTorus hx
+  obtain ⟨u, hu⟩ := mem_uSpTorus_iff_exists_uSpTorusHom.1 ht
+  refine ⟨Set.range fun v ↦ h⁻¹ * uSpTorusHom g v * h, ?_, ⟨1, by simp⟩,
+    ⟨u, by simp [hu, mul_assoc]⟩,
+    isPreconnected_range ((continuous_const.mul (continuous_uSpTorusHom (g := g))).mul
+      continuous_const)⟩
+  rintro _ ⟨v, rfl⟩
+  exact mul_mem (mul_mem (inv_mem hh) (uSpTorus_le_USp g (uSpTorusHom_mem_uSpTorus v))) hh
 
 /-! ### Conjugacy classes -/
 

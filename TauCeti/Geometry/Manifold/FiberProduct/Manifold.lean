@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.LinearAlgebra.Dimension.LinearMap
 
 /-!
 # Transverse fibre products of manifolds
@@ -102,17 +103,8 @@ theorem finrank_le_add_finrank_of_transverse [FiniteDimensional ℝ EX] [FiniteD
     (h : (mfderiv IX IN f p.1).range ⊔
       (((tangentSpaceCast IN (g p.2) (f p.1)).toContinuousLinearMap).comp
         (mfderiv IY IN g p.2)).range = ⊤) :
-    finrank ℝ EN ≤ finrank ℝ EX + finrank ℝ EY := by
-  have hsum := Submodule.finrank_add_le_finrank_add_finrank (mfderiv IX IN f p.1).range
-    (((tangentSpaceCast IN (g p.2) (f p.1)).toContinuousLinearMap).comp
-      (mfderiv IY IN g p.2)).range
-  rw [h, finrank_top, finrank_tangentSpace] at hsum
-  have hX := LinearMap.finrank_range_le (mfderiv IX IN f p.1).toLinearMap
-  have hY := LinearMap.finrank_range_le
-    ((((tangentSpaceCast IN (g p.2) (f p.1)).toContinuousLinearMap).comp
-      (mfderiv IY IN g p.2)).toLinearMap)
-  rw [finrank_tangentSpace] at hX hY
-  omega
+    finrank ℝ EN ≤ finrank ℝ EX + finrank ℝ EY :=
+  LinearMap.finrank_le_add_of_range_sup_range_eq_top (M₀ := EX) (M₁ := EY) (N := EN) h
 
 variable [IsManifold IX n X] [IsManifold IY n Y]
   [IX.Boundaryless] [IY.Boundaryless] [IN.Boundaryless]

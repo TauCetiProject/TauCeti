@@ -11,8 +11,10 @@ public import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.LinearDisjoint
 import Mathlib.NumberTheory.Padics.PadicIntegers
+import TauCeti.FieldTheory.Kummer.Capelli
 import TauCeti.FieldTheory.Minpoly.Lifts
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
+import TauCeti.RingTheory.RootsOfUnity.CompatibleRoots
 
 /-!
 # Irreducibility of the cyclotomic polynomial from the degree of a cyclotomic extension
@@ -32,6 +34,11 @@ irreducible over `K`. That converse and Mathlib's forward direction give the equ
   `Φ_n` is irreducible over `K`.
 * `IsCyclotomicExtension.irreducible_cyclotomic_iff_finrank_eq_totient`: `Φ_n` is irreducible over
   `K` if and only if `[L : K] = φ n`.
+* `IsCyclotomicExtension.ne_zero_of_forall_not_isPrimitiveRoot`: if a `p`-th cyclotomic extension
+  has no primitive `p ^ (a + 1)`-th root of unity, then `a ≠ 0`.
+* `IsCyclotomicExtension.finrank_prime_pow_eq_pow_sub`: a `p ^ ν`-th cyclotomic extension of a
+  field whose `p`-power roots of unity have maximal order `p ^ a` has degree `p ^ (ν - a)`, where
+  `a ≥ 1`, and `a ≥ 2` if `p = 2`.
 * `irreducible_cyclotomic_of_coprime_finrank`: irreducibility is preserved by a base change
   whose `finrank` is coprime to `φ n`.
 * `irreducible_cyclotomic_of_fieldRange_inf_adjoin_eq_bot`: irreducibility over `F` is preserved
@@ -117,6 +124,51 @@ Source: as for the two lemmas it combines. -/
 theorem irreducible_cyclotomic_iff_finrank_eq_totient :
     Irreducible (cyclotomic n K) ↔ Module.finrank K L = n.totient :=
   ⟨IsCyclotomicExtension.finrank L, fun h ↦ irreducible_cyclotomic_of_totient_le_finrank K L h.ge⟩
+
+/-- A `p`-th cyclotomic extension `B` of `A` contains a primitive `p`-th root of unity, so if it has
+no primitive `p ^ (a + 1)`-th root of unity, then `a ≠ 0`. This is the hypothesis `a ≠ 0` of
+`finrank_prime_pow_eq_pow_sub` for the base field `B`. -/
+theorem ne_zero_of_forall_not_isPrimitiveRoot {p : ℕ} (A : Type*) {B : Type*} [CommRing A]
+    [CommRing B] [Nontrivial B] [Algebra A B] [IsCyclotomicExtension {p} A B] {a : ℕ}
+    (hmax : ∀ ξ : B, ¬ IsPrimitiveRoot ξ (p ^ (a + 1))) : a ≠ 0 := by
+  rintro rfl
+  rw [zero_add, pow_one] at hmax
+  rcases eq_or_ne p 0 with rfl | hp
+  · exact hmax 0 .zero
+  · obtain ⟨ξ, hξ⟩ := exists_isPrimitiveRoot A B (Set.mem_singleton p) hp
+    exact hmax ξ hξ
+
+/-- **Degrees in the `p`-power cyclotomic tower.** Let `p` be a prime and `K` a field with a
+primitive `p ^ a`-th but no primitive `p ^ (a + 1)`-th root of unity, where `a ≥ 1`, and `a ≥ 2` if
+`p = 2`. Then a `p ^ ν`-th cyclotomic extension of `K` has degree `p ^ (ν - a)`, which is `1` for
+`ν ≤ a`. For `p = 2` and `a = 1` this fails when `-2` is a square in `K`: the eighth roots of unity
+then have degree `2` over `K`. -/
+theorem finrank_prime_pow_eq_pow_sub {p : ℕ} (hp : p.Prime) {a ν : ℕ} {K : Type*} [Field K]
+    {ζ : K} (hζ : IsPrimitiveRoot ζ (p ^ a)) (ha : a ≠ 0) (ha2 : p = 2 → a ≠ 1)
+    (hmax : ∀ ξ : K, ¬ IsPrimitiveRoot ξ (p ^ (a + 1)))
+    (L : Type*) [Field L] [Algebra K L] [IsCyclotomicExtension {p ^ ν} K L] :
+    Module.finrank K L = p ^ (ν - a) := by
+  have : NeZero p := ⟨hp.ne_zero⟩
+  have hinj := (algebraMap K L).injective
+  -- A `p`-th root of `ζ` would be a primitive `p ^ (a + 1)`-th root of unity.
+  have hroot (b : K) : b ^ p ≠ ζ := fun hb ↦ hmax b (.of_pow ha (hb ▸ hζ))
+  obtain h | ⟨m, rfl⟩ := (le_total ν a).imp_right Nat.exists_eq_add_of_le
+  · have hξ := (hζ.pow (pow_pos hp.pos a) (pow_sub_mul_pow p h).symm).map_of_injective hinj
+    rw [hξ.finrank_eq_natDegree_minpoly, minpoly.eq_X_sub_C, natDegree_X_sub_C,
+      Nat.sub_eq_zero_of_le h, pow_zero]
+  · -- Some primitive `p ^ (a + m)`-th root of unity `η` of `L` is a `p ^ m`-th root of `ζ`.
+    have hζL := hζ.map_of_injective hinj
+    have hz := zeta_spec (p ^ (a + m)) K L
+    have hzm := hz.pow (NeZero.pos _) (by rw [pow_add, mul_comm] : _ = p ^ m * p ^ a)
+    obtain ⟨k, -, hk⟩ := hzm.eq_pow_of_pow_eq_one hζL.pow_eq_one
+    have hcop : k.Coprime p := (Nat.coprime_pow_right_iff (Nat.pos_of_ne_zero ha) _ _).1 <|
+      (hzm.pow_iff_coprime (pow_pos hp.pos a) k).1 (hk ▸ hζL)
+    rw [(hz.pow_of_coprime k (hcop.pow_right _)).finrank_eq_natDegree_minpoly,
+      ← minpoly.eq_of_irreducible_of_monic
+        (hζ.irreducible_X_pow_prime_pow_sub_C hp ha2 hroot m) ?_
+        (monic_X_pow_sub_C _ (pow_ne_zero _ hp.ne_zero)), natDegree_X_pow_sub_C,
+      Nat.add_sub_cancel_left]
+    rw [map_sub, map_pow, aeval_X, aeval_C, ← hk, sub_eq_zero, ← pow_mul, ← pow_mul, mul_comm]
 
 end IsCyclotomicExtension
 

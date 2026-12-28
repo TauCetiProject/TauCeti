@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsRealClosed.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Algebraic.Defs
 import TauCeti.Algebra.Order.Ring.Ordering.Semireal
+import TauCeti.Algebra.QuadraticAlgebra.Basic
 import TauCeti.FieldTheory.RealClosure.AlgebraicClosed
 import TauCeti.FieldTheory.RealClosure.OddExtension
 
@@ -59,7 +60,7 @@ public section
 
 namespace TauCeti.RealClosure
 
-open Polynomial QuadraticAlgebra
+open Polynomial _root_.QuadraticAlgebra
 
 universe u
 
@@ -106,8 +107,8 @@ theorem isRealClosed_of_forall_algebraMap_surjective [IsSemireal R]
     by_contra hsq
     have : Fact (¬IsSquare c) := ⟨hsq⟩
     obtain ⟨o', ho', -⟩ := QuadraticAlgebra.exists_linearOrder (K := R) hc
-    obtain ⟨r, hr⟩ := h (QuadraticAlgebra R c 0) ω
-    simpa using congrArg QuadraticAlgebra.im hr
+    exact QuadraticAlgebra.omega_notMem_range_algebraMap c 0
+      (h (QuadraticAlgebra R c 0) ω)
   · -- An odd-degree irreducible factor `q` of `f` has a root in the ordered extension
     -- `AdjoinRoot q`, which maximality brings back to `R`.
     obtain ⟨q, hq, hqodd, hqf⟩ := exists_irreducible_factor_of_odd_natDegree hf

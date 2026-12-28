@@ -64,22 +64,27 @@ theorem isAlgebraic_of_mem_coeffSubfield_of_isAlgebraic_j
       Subgroup.compactifiedQuotientMap_ofQuotient]
   exact isAlgebraic_of_isPrimitive_aevalAeval_eq_zero hP hrelM hvalue hj hτ
 
-/-- Every finite value of `F ∈ F_N` is algebraic over `ℚ` wherever `j` is algebraic over `ℚ`. -/
+/-- Every finite value of `F ∈ F_N` is algebraic over a field `K` wherever `j` is algebraic
+over `K`. -/
 theorem isAlgebraic_of_mem_modularFunctionField_of_isAlgebraic_j
+    {K : Type*} [Field K] [Algebra K ℂ]
     {F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient}
-    (hF : F ∈ modularFunctionField N) (τ : ℍ) (hτ : IsAlgebraic ℚ (ModularForm.j τ))
-    {z : ℂ} (hvalue : F (ofQuotient (Quotient.mk _ τ)) = z) : IsAlgebraic ℚ z := by
-  let k := (algebraicClosure ℚ ℂ).toSubfield
+    (hF : F ∈ modularFunctionField N) (τ : ℍ) (hτ : IsAlgebraic K (ModularForm.j τ))
+    {z : ℂ} (hvalue : F (ofQuotient (Quotient.mk _ τ)) = z) : IsAlgebraic K z := by
+  let k := (algebraicClosure K ℂ).toSubfield
+  -- Passing to the underlying subfield forgets the base-field algebra instances.
+  let : Algebra K k := inferInstanceAs (Algebra K (algebraicClosure K ℂ))
+  let : IsScalarTower K k ℂ := inferInstanceAs (IsScalarTower K (algebraicClosure K ℂ) ℂ)
   have hk : Subfield.closure {z : ℂ | z ^ N = 1} ≤ k := by
     refine Subfield.closure_le.mpr fun z hz ↦ ?_
     exact mem_algebraicClosure_iff.mpr (IsAlgebraic.of_pow (NeZero.pos N)
       (hz.symm ▸ isAlgebraic_one))
   have hcoeff : F ∈ coeffSubfield (cuspDatumInftyGamma N) k :=
     coeffSubfield_mono _ hk (modularFunctionField_def (N := N) ▸ hF)
-  have : Algebra.IsAlgebraic ℚ k := algebraicClosure.isAlgebraic ℚ ℂ
+  have : Algebra.IsAlgebraic K k := algebraicClosure.isAlgebraic K ℂ
   have h := isAlgebraic_of_mem_coeffSubfield_of_isAlgebraic_j hcoeff τ
-    (hτ.extendScalars (algebraMap ℚ k).injective) hvalue
-  exact h.restrictScalars ℚ
+    (hτ.extendScalars (algebraMap K k).injective) hvalue
+  exact h.restrictScalars K
 
 /-- Finite values of arithmetic modular functions at imaginary quadratic points are algebraic
 numbers. The quadratic equation need not be monic or define a maximal order. -/

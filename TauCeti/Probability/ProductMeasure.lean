@@ -7,11 +7,15 @@ module
 
 public import Mathlib.Probability.ProductMeasure
 public import Mathlib.Probability.UniformOn
+public import TauCeti.Analysis.CompletelyMonotone.Laplace.Kernel
 public import TauCeti.Data.Nat.RevPrefix
 public import TauCeti.Topology.Instances.CantorSpace
--- Non-public: independence of disjoint coordinate blocks, absolute continuity of finite products
--- and dependent extension along an injection are used only inside the proofs.
+-- Non-public: independence of disjoint coordinate blocks, absolute continuity of finite products,
+-- dependent extension along an injection and Markov's inequality are used only inside the proofs.
+import Mathlib.Analysis.SpecialFunctions.Exp
+import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import Mathlib.Probability.Independence.InfinitePi
+import Mathlib.Probability.Independence.Integration
 import TauCeti.Logic.Function.Extend
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
@@ -62,6 +66,8 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
 * `TauCeti.MeasureTheory.Measure.infinitePi_map_zero_succ`: splitting off `0` in `ℕ`.
 * `MeasureTheory.Measure.infinitePi_setOf_forall_lt_add_sum_succ`: the first-step
   decomposition of the survival of a walk with i.i.d. `ℕ`-valued steps.
+* `MeasureTheory.Measure.monotone_infinitePi_setOf_forall_lt_add_sum`: the survival probability of
+  such a walk is monotone in its starting point.
 * `TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure`: the product is `0`
   unless every factor is a probability measure. So it is always zero or a probability measure
   (`TauCeti.MeasureTheory.Measure.instIsZeroOrProbabilityMeasureInfinitePi`).
@@ -103,6 +109,8 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
 * `TauCeti.infinitePi_setOf_apply_ne_apply_ne_zero`: under the product of copies of `μ`, two
   distinct coordinates have different values under `f` with positive probability, unless `f` is
   `μ`-almost everywhere constant.
+* `TauCeti.infinitePi_setOf_sum_le_le_exp_mul_laplaceTransformENN_pow`: Chernoff's bound from
+  below for a finite sum of independent coordinates of law `ν` on `ℝ≥0`.
 * `TauCeti.infinitePi_uniformOn_univ_pi_singleton`: independent uniform coordinates on a finite
   type `α` take prescribed values on a finite set `s` with probability `(card α)⁻¹ ^ #s`.
 * `TauCeti.infinitePi_uniformOn_univ_setOf_forall_eq_le`: independent uniform coordinates are
@@ -564,6 +572,62 @@ theorem infinitePi_setOf_apply_ne_apply_ne_zero {ι α δ : Type*} [MeasurableSp
     (IsProbabilityMeasure.ne_zero μ) hprod
   exact hc c hfc
 
+open scoped NNReal in
+/-- **Chernoff's bound from below.** Under the product of copies of a measure `ν` on `ℝ≥0`, for
+`λ ≥ 0` the sum of the coordinates in a finite set `s` is at most `a` with mass at most
+`exp(λ a) L(λ) ^ #s`, where `L = TauCeti.laplaceTransformENN ν` is the Laplace transform of `ν`.
+Unless `ν` is a probability measure or `ι` is empty, the product is `0` and the bound is
+trivial. -/
+theorem infinitePi_setOf_sum_le_le_exp_mul_laplaceTransformENN_pow {ι : Type*} (ν : Measure ℝ≥0)
+    (lam : ℝ≥0) (s : Finset ι) (a : ℝ≥0) :
+    Measure.infinitePi (fun _ : ι ↦ ν) {τ | ∑ e ∈ s, τ e ≤ a} ≤
+      ENNReal.ofReal (Real.exp (lam * a)) * laplaceTransformENN ν lam ^ s.card := by
+  by_cases hν : ∀ _ : ι, IsProbabilityMeasure ν
+  swap
+  · rw [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure hν]
+    exact zero_le
+  set μ := Measure.infinitePi fun _ : ι ↦ ν
+  set g : ℝ≥0 → ℝ≥0∞ := fun t ↦ ENNReal.ofReal (Real.exp (-(lam : ℝ) * t))
+  have hg : Measurable g := by fun_prop
+  set F : (ι → ℝ≥0) → ℝ≥0∞ := fun τ ↦ ∏ e ∈ s, g (τ e)
+  have hF (τ) : F τ = ENNReal.ofReal (Real.exp (-(lam * ∑ e ∈ s, τ e))) := by
+    simp only [F, g]
+    rw [← ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ (Real.exp_pos _).le, ← Real.exp_sum]
+    push_cast
+    rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
+    simp only [neg_mul]
+  -- The coordinates are independent with law `ν`, so `E F = L(λ) ^ #s`.
+  have hint : ∫⁻ τ, F τ ∂μ = laplaceTransformENN ν lam ^ s.card := by
+    have hind : iIndepFun (fun e (τ : ι → ℝ≥0) ↦ g (τ e)) μ :=
+      -- Instance search cannot use `hν : ι → IsProbabilityMeasure ν`, so abstract the factors
+      -- and pass `hν` as the instance hypothesis.
+      (fun P (_ : ∀ e, IsProbabilityMeasure (P e)) ↦
+        iIndepFun_infinitePi (P := P) (X := fun _ ↦ g) fun _ ↦ hg) (fun _ ↦ ν) hν
+    rw [lintegral_prod_eq_prod_lintegral_of_indepFun s _ hind
+      fun e ↦ hg.comp (measurable_pi_apply e)]
+    rw [Finset.prod_congr rfl fun e _ ↦
+      (measurePreserving_eval_infinitePi (hμ := hν) (fun _ ↦ ν) e).lintegral_comp hg,
+      Finset.prod_const, laplaceTransformENN_apply]
+  have hFm : Measurable F := Finset.measurable_prod _ fun e _ ↦ hg.comp (measurable_pi_apply e)
+  have hsub : {τ | ∑ e ∈ s, τ e ≤ a} ⊆ {τ | ENNReal.ofReal (Real.exp (-(lam * a))) ≤ F τ} := by
+    intro τ hτ
+    rw [Set.mem_ofPred_eq, hF]
+    refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (neg_le_neg ?_))
+    exact mul_le_mul_of_nonneg_left (by exact_mod_cast hτ) lam.coe_nonneg
+  have hε : ENNReal.ofReal (Real.exp (lam * a)) * ENNReal.ofReal (Real.exp (-(lam * a))) = 1 := by
+    rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add, add_neg_cancel, Real.exp_zero,
+      ENNReal.ofReal_one]
+  -- Markov's inequality for `F`.
+  have hmarkov := mul_meas_ge_le_lintegral₀ (μ := μ) hFm.aemeasurable
+    (ENNReal.ofReal (Real.exp (-(lam * a))))
+  rw [hint] at hmarkov
+  calc μ {τ | ∑ e ∈ s, τ e ≤ a} ≤ μ {τ | ENNReal.ofReal (Real.exp (-(lam * a))) ≤ F τ} :=
+        measure_mono hsub
+    _ = ENNReal.ofReal (Real.exp (lam * a)) * (ENNReal.ofReal (Real.exp (-(lam * a))) *
+          μ {τ | ENNReal.ofReal (Real.exp (-(lam * a))) ≤ F τ}) := by
+        rw [← mul_assoc, hε, one_mul]
+    _ ≤ _ := by gcongr
+
 section UniformCoordinates
 
 variable {ι α : Type*} [Fintype α] [Nonempty α] [MeasurableSpace α] [MeasurableSingletonClass α]
@@ -682,5 +746,13 @@ theorem infinitePi_setOf_forall_lt_add_sum_succ (ν : Measure ℕ) [IsProbabilit
   rw [hpre, ← map_apply (by fun_prop) hF, TauCeti.MeasureTheory.Measure.infinitePi_map_zero_succ,
     prod_apply hF]
   simp only [F, Set.preimage_ofPred_eq]
+
+open Finset in
+/-- The probability that the walk `a + x₀ + ⋯ + x_{t-1} - t` with independent `ℕ`-valued steps of
+law `ν` stays positive for `j` steps is monotone in its starting point `a`. -/
+theorem monotone_infinitePi_setOf_forall_lt_add_sum (ν : Measure ℕ) (j : ℕ) :
+    Monotone fun a : ℕ ↦
+      infinitePi (fun _ : ℕ ↦ ν) {x | ∀ t < j, t < a + ∑ i ∈ range t, x i} :=
+  fun _ _ h ↦ measure_mono fun _ hx t ht ↦ (hx t ht).trans_le (by gcongr)
 
 end MeasureTheory.Measure

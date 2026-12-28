@@ -11,10 +11,15 @@ public import Mathlib.LinearAlgebra.Matrix.HadamardMatrix
 import Mathlib.Algebra.Order.Chebyshev
 
 /-!
-# Lindsey's lemma for Hadamard matrices
+# Hadamard matrices: Sylvester's construction and Lindsey's lemma
 
 A Hadamard matrix `H` of order `N` has orthogonal columns of squared length `N`
-(`Hᴴ * H = N • 1`). Lindsey's lemma says that such a matrix cannot be heavily biased on any
+(`Hᴴ * H = N • 1`). Such matrices exist at every order that is a power of two
+(`Matrix.exists_isHadamard_two_pow`). The proof is Sylvester's construction, by Kronecker powers of
+the matrix with rows `(1, 1)` and `(1, -1)`; the theorem records only the existence, not this form
+of the matrix or that its entries are `±1`.
+
+Lindsey's lemma says that such a matrix cannot be heavily biased on any
 submatrix: for all sets `A` of rows and `B` of columns, the sum of the entries of `H` over
 `A × B` has absolute value at most `√(|A| · |B| · N)`. For the whole matrix this is the bound
 `N^(3/2)`, far below the trivial bound `N²` from the entries being of absolute value `1`.
@@ -24,11 +29,15 @@ communication complexity, whose sign matrix is a Hadamard matrix.
 
 ## Main results
 
+* `Matrix.exists_isHadamard_two_pow`: there is a Hadamard matrix of every order `2 ^ k`, over any
+  star ring.
 * `Matrix.IsHadamard.norm_sum_sum_le_sqrt`: Lindsey's lemma, over any `RCLike` field, so for real
   and complex Hadamard matrices.
 
 ## References
 
+* J. J. Sylvester, *Thoughts on inverse orthogonal matrices, simultaneous sign successions, and
+  tessellated pavements in two or more colours*, Philosophical Magazine **34** (1867), 461–475.
 * Paul Erdős and Joel Spencer, *Probabilistic Methods in Combinatorics*, Academic Press, 1974,
   where the lemma is attributed to J. H. Lindsey.
 * Sanjeev Arora and Boaz Barak, *Computational Complexity: A Modern Approach*, draft of January
@@ -42,6 +51,27 @@ public section
 open Finset
 
 namespace Matrix
+
+/-- **Existence of Hadamard matrices** (Sylvester). Over any star ring there is a Hadamard matrix of
+order `2 ^ k`. -/
+theorem exists_isHadamard_two_pow (R : Type*) [Ring R] [StarRing R] (k : ℕ) :
+    ∃ A : Matrix (Fin (2 ^ k)) (Fin (2 ^ k)) R, A.IsHadamard := by
+  induction k with
+  | zero =>
+    rw [pow_zero]
+    exact ⟨1, fun i j ↦ by rw [Subsingleton.elim i j, one_apply_eq]; exact one_mem _,
+      by simp, by simp⟩
+  | succ k ih =>
+    obtain ⟨A, hA⟩ := ih
+    have hB : (!![1, 1; 1, -1] : Matrix (Fin 2) (Fin 2) R).IsHadamard := by
+      refine ⟨fun i j ↦ ?_, ?_, ?_⟩
+      · fin_cases i <;> fin_cases j <;> simp [Unitary.mem_iff]
+      · ext i j
+        fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, one_add_one_eq_two]
+      · ext i j
+        fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, one_add_one_eq_two]
+    rw [pow_succ]
+    exact ⟨_, (hA.kronecker hB).reindex finProdFinEquiv finProdFinEquiv⟩
 
 variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
 

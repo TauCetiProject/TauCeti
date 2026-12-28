@@ -94,13 +94,13 @@ theorem moduleFinite_sUnitsRep : Module.Finite ℤ (sUnitsRep L S) := by
 theorem finite_tateCohomology_zero_sUnitsRep :
     Finite (tateCohomology (sUnitsRep L S) 0) := by
   have := moduleFinite_sUnitsRep (L := L) S
-  exact TateCohomology.finite_tateCohomology_zero_of_moduleFinite (sUnitsRep L S)
+  exact TateCohomology.finite_tateCohomology_of_moduleFinite (sUnitsRep L S) 0
 
 /-- The degree-minus-one Tate cohomology of the `S`-units is finite. -/
 theorem finite_tateCohomology_negOne_sUnitsRep :
     Finite (tateCohomology (sUnitsRep L S) (-1)) := by
   have := moduleFinite_sUnitsRep (L := L) S
-  exact TateCohomology.finite_tateCohomology_negOne_of_moduleFinite (sUnitsRep L S)
+  exact TateCohomology.finite_tateCohomology_of_moduleFinite (sUnitsRep L S) (-1)
 
 end Finiteness
 
@@ -248,7 +248,7 @@ theorem herbrandQuotient_sUnitsRep_eq_mul :
   have : Module.Finite ℤ (sUnitsValuationShortComplex L S).X₃ :=
     inferInstanceAs (Module.Finite ℤ (MonoidAlgebra ℤ ↥(primesAbove (𝓞 K) (𝓞 L) S)))
   have : Finite (tateCohomology (sUnitsValuationShortComplex L S).X₃ (-1)) :=
-    TateCohomology.finite_tateCohomology_negOne_of_moduleFinite _
+    TateCohomology.finite_tateCohomology_of_moduleFinite _ _
   exact TateCohomology.herbrandQuotient_eq_mul_of_exact_of_finite_cokernel
     (S := sUnitsValuationShortComplex L S) (sUnitsValuationShortComplex_exact S)
 

@@ -13,6 +13,7 @@ import TauCeti.LinearAlgebra.Span.IntegralDescent
 import TauCeti.NumberTheory.ModularForms.Degeneracy
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 import TauCeti.NumberTheory.ModularForms.Newforms.NumberField
+import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.PowerSeries.SubringCoeff
 import Mathlib.RingTheory.Algebraic.Denominator
 
@@ -161,10 +162,10 @@ coefficients of a power series algebraic. -/
 private lemma isAlgebraic_coeff_mul_qExpansion_discriminant {F : PowerSeries ℂ}
     (hF : ∀ n, IsAlgebraic ℚ (F.coeff n)) (n : ℕ) :
     IsAlgebraic ℚ ((F * qExpansion 1 ModularForm.discriminant).coeff n) := by
-  rw [← mem_algebraicClosure_iff, PowerSeries.coeff_mul]
-  refine sum_mem fun i _ ↦ mul_mem (mem_algebraicClosure_iff.mpr (hF i.1)) ?_
+  rw [PowerSeries.coeff_mul]
+  refine IsAlgebraic.sum fun i _ ↦ (hF i.1).mul ?_
   obtain ⟨z, hz⟩ := TauCeti.ModularForm.exists_discriminant_qExpansion_coeff_eq_intCast i.2
-  exact hz ▸ intCast_mem _ z
+  exact hz ▸ isAlgebraic_intCast z
 
 /-- Dividing by `Δ = q + ⋯`, whose `q`-expansion has integer coefficients, keeps the coefficients
 of `D • F` algebraic integers. -/

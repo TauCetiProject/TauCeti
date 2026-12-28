@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Algebra.Nonarchimedean.Completion.Basic
 public import TauCeti.RingTheory.Huber.Basic
 public import TauCeti.RingTheory.Huber.Pair
+public import TauCeti.Topology.Algebra.UniformMulAction
 
 import TauCeti.RingTheory.Adjoin.Tower
 
@@ -43,7 +44,8 @@ converge because `Â` is complete, and their sums exhibit the element as a combi
   `A₀` and corestricted to `Â₀`.
 * `TauCeti.Huber.PairOfDefinition.completion`: the pair of definition of `Â` they assemble into.
 * `TauCeti.Huber.completionPlus`: the plus ring `Â⁺` of the completion, the closure of the image
-  of `A⁺`. It is opaque; `completionPlus_def` is its characterisation.
+  of `A⁺`. It is opaque; `completionPlus_def` is its characterisation. An action on `A` that
+  preserves `A⁺` preserves `Â⁺` (`TauCeti.Huber.isInvariantSubring_completionPlus`).
 
 ## Main results
 
@@ -624,6 +626,22 @@ along `A → Â`. -/
 theorem map_mem_completionPlus {Aplus : Subring A} {a : A} (ha : a ∈ Aplus) :
     Completion.coeRingHom a ∈ completionPlus Aplus :=
   Subring.le_topologicalClosure _ ⟨a, ha, rfl⟩
+
+/-- An action by uniformly continuous ring automorphisms that preserves `A⁺` preserves `Â⁺`. -/
+instance isInvariantSubring_completionPlus {G : Type*} [Monoid G] [MulSemiringAction G A]
+    [UniformContinuousConstSMul G A] (Aplus : Subring A) [IsInvariantSubring G Aplus] :
+    IsInvariantSubring G (completionPlus Aplus) where
+  smul_mem g x hx := by
+    rw [completionPlus_def] at hx
+    refine Subring.topologicalClosure_minimal _ (t := (completionPlus Aplus).comap
+      (MulSemiringAction.toRingHom G (Completion A) g)) ?_ ?_ hx
+    · rintro _ ⟨a, ha, rfl⟩
+      rw [Subring.mem_comap, MulSemiringAction.toRingHom_apply, Completion.coe_coeRingHom,
+        ← Completion.coe_smul]
+      simpa only [Completion.coe_coeRingHom] using
+        map_mem_completionPlus (IsInvariantSubring.smul_mem g ha)
+    · rw [completionPlus_def]
+      exact (Subring.isClosed_topologicalClosure _).preimage (continuous_const_smul g)
 
 /-! ### The completion of a Huber pair -/
 

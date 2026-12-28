@@ -40,6 +40,8 @@ when `S` generates the group. Every statement has its additive counterpart for `
 * `TauCeti.neighborSet_mulCayley`, `TauCeti.encard_neighborSet_mulCayley`: for every `S`,
   the neighbours of `x` are the `x * s` with `1 ≠ s ∈ S ∪ S⁻¹`, so every vertex has degree
   `|(S ∪ S⁻¹) \ {1}|` in `ℕ∞`.
+* `TauCeti.finite_neighborSet_mulCayley`: for a finite set `S`, every vertex has finitely many
+  neighbours.
 * `TauCeti.fintypeNeighborSetMulCayley`: the Cayley graph of a finset is locally finite, in
   every group.
 * `TauCeti.isRegularOfDegree_mulCayley`: for a finite `S` with `S⁻¹ = S` and `1 ∉ S`, the
@@ -49,6 +51,8 @@ when `S` generates the group. Every statement has its additive counterpart for `
   `x⁻¹ * y ∈ Subgroup.closure S`.
 * `TauCeti.connected_mulCayley_iff`: the Cayley graph is connected exactly when
   `Subgroup.closure S = ⊤`.
+* `MulEquiv.mulCayleyIso`: a multiplicative equivalence `e` is an isomorphism from the Cayley graph
+  of `S` to that of `e '' S`.
 
 ## References
 
@@ -58,8 +62,8 @@ when `S` generates the group. Every statement has its additive counterpart for `
 The statements of `mulCayley_adj_iff_of_inv_eq` (there `mulCayley_adj_iff`),
 `isRegularOfDegree_mulCayley` and `connected_mulCayley_iff` and their proofs are adapted from
 lean-ASGT, `ASGT/GraphSymmetryAndCayleyGraphs/Cayley.lean`; the reachability criterion
-`mulCayley_reachable_iff`, the neighbour count for arbitrary `S`, the local finiteness instance and
-the additive forms are new.
+`mulCayley_reachable_iff`, the neighbour count for arbitrary `S`, the local finiteness instance,
+the isomorphism `MulEquiv.mulCayleyIso` and the additive forms are new.
 -/
 
 public section
@@ -117,6 +121,14 @@ set `S`, every vertex has `|(S ∪ -S) \ {0}|` neighbours, counted in `ℕ∞`. 
 theorem encard_neighborSet_mulCayley (S : Set Γ) (x : Γ) :
     ((mulCayley S).neighborSet x).encard = ((S ∪ S⁻¹) \ {1}).encard := by
   rw [neighborSet_mulCayley, Set.encard_smul_set]
+
+/-- In the Cayley graph of a finite set, every vertex has finitely many neighbours. -/
+@[to_additive /-- In the additive Cayley graph of a finite set, every vertex has finitely many
+neighbours. -/]
+theorem finite_neighborSet_mulCayley {S : Set Γ} (hS : S.Finite) (x : Γ) :
+    ((mulCayley S).neighborSet x).Finite := by
+  rw [neighborSet_mulCayley]
+  exact ((hS.union hS.inv).sdiff).smul_set
 
 /-- Every vertex of the Cayley graph of a finite set `S` has at most `|S ∪ S⁻¹|` neighbours. -/
 @[to_additive /-- Every vertex of the additive Cayley graph of a finite set `S` has at most
@@ -204,3 +216,24 @@ theorem connected_mulCayley_iff (S : Set Γ) :
     fun h ↦ (connected_iff _).2 ⟨fun x y ↦ (mulCayley_reachable_iff S x y).2 (h _), ⟨1⟩⟩⟩
 
 end TauCeti
+
+namespace MulEquiv
+
+variable {M N : Type*} [Mul M] [Mul N]
+
+/-- A multiplicative equivalence `e` as an isomorphism from the Cayley graph of `S` to the Cayley
+graph of the image of `S`. -/
+@[to_additive /-- An additive equivalence `e` as an isomorphism from the additive Cayley graph of
+`S` to the additive Cayley graph of the image of `S`. -/]
+def mulCayleyIso (e : M ≃* N) (S : Set M) : mulCayley S ≃g mulCayley (e '' S) where
+  toEquiv := e.toEquiv
+  map_rel_iff' := by simp [mulCayley_adj', ← map_mul]
+
+@[to_additive (attr := simp)]
+theorem mulCayleyIso_apply (e : M ≃* N) (S : Set M) (x : M) : e.mulCayleyIso S x = e x := (rfl)
+
+@[to_additive (attr := simp)]
+theorem mulCayleyIso_symm_apply (e : M ≃* N) (S : Set M) (y : N) :
+    (e.mulCayleyIso S).symm y = e.symm y := (rfl)
+
+end MulEquiv

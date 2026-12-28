@@ -13,7 +13,8 @@ public import TauCeti.AlgebraicGeometry.Modules.Pushforward.BaseChange
 # Degree-zero base change for higher direct images
 
 Under the canonical degree-zero isomorphisms, higher direct image base change agrees
-with the ordinary pushforward base change morphism.
+with the ordinary pushforward base change morphism. So one is an isomorphism if and only if the
+other is (`CategoryTheory.CommSq.isIso_higherDirectImageBaseChange_zero_app_iff`).
 -/
 
 public section
@@ -117,5 +118,13 @@ theorem higherDirectImageBaseChange_zero_app_comp_higherDirectImageZeroIso_hom
     homEquiv_higherDirectImageBaseChange_app w.w 0 M
   rw [adj.homEquiv_naturality_right, hmate, adj.homEquiv_naturality_left]
   exact higherDirectImageBaseChangeTranspose_zero w M
+
+/-- For a commutative square, the base change map `g^* R⁰ f_* M ⟶ R⁰ f'_* g'^* M` is an isomorphism
+if and only if the base change map `g^* f_* M ⟶ f'_* g'^* M` of the pushforward is. -/
+theorem isIso_higherDirectImageBaseChange_zero_app_iff (w : CommSq g' f' f g) (M : X.Modules) :
+    IsIso ((higherDirectImageBaseChange w.w 0).app M) ↔
+      IsIso ((pushforwardBaseChange w).app M) := by
+  rw [← isIso_comp_right_iff _ (f'.higherDirectImageZeroIso.hom.app _),
+    w.higherDirectImageBaseChange_zero_app_comp_higherDirectImageZeroIso_hom, isIso_comp_left_iff]
 
 end CategoryTheory.CommSq

@@ -47,6 +47,8 @@ their ideals, on which a derivation acts with infinite-dimensional generalized e
   it.
 * `Module.End.biSup_inf_genEigenspace_eq_of_mem`: a summand whose scalar is attained only by
   itself is cut out of the sum by the corresponding generalized eigenspace.
+* `Module.End.eq_of_mem_genEigenspace_of_apply_eq_smul`: an eigenvector of `f` in the generalized
+  eigenspace for `μ` has eigenvalue `μ`.
 * `Module.End.inf_eigenspace_eq_bot_of_forall_apply_eq_zero`: a subspace killed by `f` meets the
   eigenspaces of `f` for nonzero scalars trivially.
 * `Module.End.inf_eigenspace_eq_span_singleton`: if `f` maps `p` into the span of two eigenvectors
@@ -199,6 +201,14 @@ theorem mem_of_hasEigenvalue_of_iSup_maxGenEigenspace_eq_top (f : Module.End K V
   refine hz.2 (Submodule.disjoint_def.mp (f.independent_maxGenEigenspace ν) z
     (f.eigenspace_le_maxGenEigenspace hz.1) ?_)
   exact hle ▸ Submodule.mem_top
+
+/-- If a nonzero vector of a generalized eigenspace of `f` for `μ` is an eigenvector of `f`, then
+its eigenvalue is `μ`. -/
+theorem eq_of_mem_genEigenspace_of_apply_eq_smul {f : Module.End K V} {μ ν : K} {k : ℕ∞} {x : V}
+    (hx : x ∈ f.genEigenspace μ k) (hx₀ : x ≠ 0) (h : f x = ν • x) : μ = ν := by
+  by_contra hne
+  exact hx₀ <| Submodule.disjoint_def.mp (f.disjoint_genEigenspace hne k 1) x hx
+    (mem_eigenspace_iff.mpr h)
 
 /-- A subspace killed by `f` meets every eigenspace of `f` for a nonzero scalar trivially. -/
 theorem inf_eigenspace_eq_bot_of_forall_apply_eq_zero {f : Module.End K V} {p : Submodule K V}

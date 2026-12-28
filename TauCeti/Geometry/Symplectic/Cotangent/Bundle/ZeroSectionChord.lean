@@ -24,7 +24,7 @@ Hamiltonian model of the Floer complex of `0_M` and the graph of `-dg`. With the
 `ι_{X_H} ω = dH` the Hamiltonian flow of `g ∘ π` translates each fibre,
 `φ_t(x, p) = (x, p - t dg_x)` (`TauCeti.CotangentBundle.flowOf_hamiltonianVectorField_comp_proj`),
 so the time-one map carries the zero section onto the graph of `d(-g)`
-(`TauCeti.CotangentBundle.flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection`). For
+(`ContMDiff.flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection`). For
 `g = ε f` with `f` a Morse function this is the exact-graph model in which the Floer complex of the
 zero section is compared with the Morse complex of `f`. This file determines the generators of
 that complex, their actions, and the energy of the strips between them.
@@ -371,7 +371,7 @@ theorem isCompl_range_mfderiv_flowOf_one_comp_zeroSection_iff (hg : ContMDiff I 
           (flowOf ((symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj)) 1 ∘
             zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ)) x).toLinearMap) ↔
       IsManifoldNondegenerateCriticalPoint I g x := by
-  rw [flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection hg,
+  rw [hg.flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection,
     isCompl_range_mfderiv_zeroSection_iff_isManifoldNondegenerateCriticalPoint (g := -g) (hg x).neg
       (by rwa [criticalPoints_neg]),
     isManifoldNondegenerateCriticalPoint_neg_iff]
@@ -391,7 +391,7 @@ theorem isMorse_iff_forall_mem_criticalPoints_isCompl_range_mfderiv_flowOf
           (flowOf ((symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj)) 1 ∘
             zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ)) x).toLinearMap) := by
   have hg2 : ContMDiff I 𝓘(ℝ) 2 g := hg.of_le (by norm_num)
-  rw [flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection hg2, ← isMorse_neg_iff,
+  rw [hg2.flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection, ← isMorse_neg_iff,
     isMorse_iff_forall_mem_criticalPoints_isCompl_range_mfderiv_zeroSection (g := -g) hg.neg,
     criticalPoints_neg]
 

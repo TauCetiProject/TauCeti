@@ -23,6 +23,8 @@ elementary metric properties, and the graph map `v ↦ (v, A v)` of a continuous
 * `TauCeti.preimage_withLpMap_prodMap_id_normalHalfSpace`: maps keeping the normal coordinate
   preserve each half-space.
 * `TauCeti.normalEpigraph`: the region above the graph of a continuous function.
+* `TauCeti.toLp_two_mul_sub_mem_normalEpigraph_iff`: reflection across the graph swaps the regions
+  below and above it.
 * `TauCeti.normalGraphEmbedding`: the normal graph parametrization `y ↦ (φ y, y)`.
 * `TauCeti.frontier_setOf_lt_fst`: the frontier of a continuous epigraph is its graph.
 * `TauCeti.closure_setOfPred_apply_fst_lt_snd`, `TauCeti.closure_setOfPred_snd_lt_apply_fst`: the
@@ -95,6 +97,14 @@ theorem mem_normalEpigraph (φ : C(E, ℝ)) (x : WithLp 2 (ℝ × E)) :
 theorem coe_normalEpigraph (φ : C(E, ℝ)) :
     (normalEpigraph φ : Set (WithLp 2 (ℝ × E))) = {x | φ x.snd < x.fst} :=
   Set.ext (mem_normalEpigraph φ)
+
+/-- Reflection `(t, y) ↦ (2 φ y - t, y)` across the graph of `φ` maps the points below the graph
+onto the points above it. -/
+theorem toLp_two_mul_sub_mem_normalEpigraph_iff (φ : C(E, ℝ)) (z : WithLp 2 (ℝ × E)) :
+    WithLp.toLp 2 (2 * φ z.snd - z.fst, z.snd) ∈ normalEpigraph φ ↔ z.fst < φ z.snd := by
+  rw [mem_normalEpigraph]
+  simp only [WithLp.toLp_fst, WithLp.toLp_snd]
+  constructor <;> intro h <;> linarith
 
 /-- The region above the graph of a constant function `a` is the half-space `{a < t}`. -/
 @[simp]

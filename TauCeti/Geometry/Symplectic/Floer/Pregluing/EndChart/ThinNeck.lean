@@ -38,6 +38,11 @@ in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.ThinNeck`,
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.ThinNeck` and
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.ThinNeck`.
 
+An end that does not break is exponentially thin even when only all large `k` are regular and solve
+the equation there
+(`exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_end_of_tendsto`), as for
+the ends of solutions on plumbed spheres, read in a fixed part of a pair of pants.
+
 ## References
 
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
@@ -182,5 +187,89 @@ theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_
         (hφper e he) (hH e (h₀E he)) (hHper e (h₀E he)) hW (hJ e (h₀E he)) (hJper e (h₀E he)) hK
         hKW (hJt e (h₀E he)) (hL e (h₀E he)) (hnd e (h₀E he)) (hyper e he) (hy e he) (hyK e he)
         hu (huy e he) (hAuy e he) hw (hwKE e he) (hwFE e he) (hAwy e he) hwu hdwu
+
+/-- **Exponential bounds on an end that does not break, for maps which are only eventually
+regular.** Let the end data `(J, H)` and the compact set `K` be as in
+`exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`, with the
+suspension of `X_H` globally Lipschitz and every one-periodic orbit of `H` in `K` nondegenerate, and
+let `y` be a one-periodic orbit of `H` in `K`. Let `φ` be a `C³` chart of period one in `t` which
+maps the half-plane `s > a₀` into an open set `U`, and let `u` be a `C¹` map on `U` whose readings
+`u ∘ φ` converge to `y` at `t = 0` and in action. Let `w_k → u` in `C¹`, locally uniformly on `U`,
+where for all large `k` the map `w_k` is `C³` on `U`, and its readings `w_k ∘ φ` beyond the height
+`R₁` lie in `K` and solve the Floer equation of `(J, H)`, with actions tending to `A_H(y)`.
+
+Then one choice of `C`, `κ > 0` and `ρ ≥ 0` gives, for all large `k` and `t ∈ [0, 1]`, the bound
+`C e^{-κ s}` on the distance of `w_k ∘ φ`, in values and derivatives, to the stationary cylinder
+over `y` for `s ≥ ρ`. Unlike in
+`exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`, the finitely many
+maps that are not regular, or do not solve the equation, are allowed. -/
+theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_end_of_tendsto
+    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {H : ℝ → V → ℝ}
+    {J : ℝ → V → AlmostComplexStructure V}
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1) (hW : IsOpen W)
+    (hJ : ContDiffOn ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) W)
+    (hJper : Periodic J 1) (hK : IsCompact K) (hKW : univ ×ˢ K ⊆ W)
+    (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y)) {L : ℝ≥0}
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hnd : ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ K) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
+    {y : ℝ → V} (hyper : Periodic y 1)
+    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t)
+    (hyK : ∀ t, y t ∈ K) {U : Set (ℝ × ℝ)} (hU : IsOpen U) {a₀ : ℝ} {φ : ℝ × ℝ → ℝ × ℝ}
+    (hφ : ContDiff ℝ 3 φ) (hφU : ∀ z : ℝ × ℝ, a₀ < z.1 → φ z ∈ U)
+    (hφper : ∀ s t, φ (s, t + 1) = φ (s, t)) {u : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u U)
+    (huy : Tendsto (fun s ↦ (u ∘ φ) (s, 0)) atTop (𝓝 (y 0)))
+    (hAuy : Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ (u ∘ φ) (s, t))) atTop
+      (𝓝 (ω.hamiltonianAction H y)))
+    {w : ι → ℝ × ℝ → V} (hw : ∀ᶠ k in l, ContDiffOn ℝ 3 (w k) U) {R₁ : ℝ}
+    (hwK : ∀ᶠ k in l, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → (w k ∘ φ) ζ ∈ K)
+    (hwF : ∀ᶠ k in l, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J ζ.2 ((w k ∘ φ) ζ))
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k ∘ φ) ζ : ℝ × ℝ →ₗ[ℝ] V))
+    (hAwy : ∀ᶠ k in l, Tendsto
+      (fun s ↦ ω.hamiltonianAction H (fun t ↦ (w k ∘ φ) (s, t))) atTop
+      (𝓝 (ω.hamiltonianAction H y)))
+    (hwu : TendstoLocallyUniformlyOn w u l U)
+    (hdwu : TendstoLocallyUniformlyOn (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ u) l U) :
+    ∃ C, ∃ κ > 0, ∃ ρ ≥ 0, ∀ᶠ k in l, ∀ s, ρ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(w k ∘ φ) (s, t) - y t‖ +
+        ‖fderiv ℝ (w k ∘ φ) (s, t) -
+          (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (y t))‖ ≤
+            C * Real.exp (-(κ * s)) := by
+  classical
+  rcases l.eq_or_neBot with rfl | _
+  · exact ⟨0, 1, one_pos, 0, le_rfl, eventually_bot⟩
+  -- Replace the finitely many irregular maps by a regular one.
+  have hgood := hw.and (hwK.and hwF)
+  obtain ⟨k₀, hk₀⟩ := hgood.exists
+  set G : (ℝ × ℝ → V) → Prop := fun f ↦ ContDiffOn ℝ 3 f U ∧
+    (∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → (f ∘ φ) ζ ∈ K) ∧
+    ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J ζ.2 ((f ∘ φ) ζ))
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (f ∘ φ) ζ : ℝ × ℝ →ₗ[ℝ] V)
+  set w' : ι → ℝ × ℝ → V := fun k ↦ if G (w k) then w k else w k₀ with hw'def
+  have hG (k : ι) : G (w' k) := by
+    by_cases hk : G (w k)
+    · simpa only [hw'def, ite_eq_left hk] using hk
+    · simpa only [hw'def, ite_eq_right hk] using hk₀
+  have hev : ∀ᶠ k in l, w' k = w k := hgood.mono fun k hk ↦ ite_eq_left hk
+  have hthin := eventually_eventually_forall_norm_comp_sub_le_and_integral_le hU hφ hφU hφper hH
+    hHper hW hJ hJper hK hKW hJt hL hnd hyper hy hyK hu huy hAuy (fun k ↦ (hG k).1)
+    (fun k ↦ (hG k).2.1) (fun k ↦ (hG k).2.2) (by
+      filter_upwards [hAwy, hev] with k hk hkw
+      rwa [hkw])
+    (hwu.congr_inseparable (hev.mono fun k hk z _ ↦ .of_eq (by rw [hk])))
+    (hdwu.congr_inseparable (hev.mono fun k hk z _ ↦ .of_eq (by rw [hk])))
+  obtain ⟨C, κ, hκ, ρ, hρ, hb⟩ :=
+    exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_end hH hHper hW hJ hJper
+      hK hKW hJt hy (by simpa using hyper 0)
+      (fun v ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self hL (hH.of_le (by norm_num)) hy
+        (hnd y hyper hy hyK)) hφ hφU hφper (c := fun _ ↦ 0) (.of_forall fun _ ↦ le_rfl)
+      (fun k ↦ (hG k).1) (fun k ↦ (hG k).2.1) (fun k ↦ (hG k).2.2)
+      (by simpa only [zero_add] using hthin)
+  refine ⟨C, κ, hκ, ρ, hρ, ?_⟩
+  filter_upwards [hb, hev] with k hk hkw s hs t ht
+  simpa only [hkw, sub_zero] using hk s (by simpa using hs) t ht
 
 end TauCeti.SymplecticForm

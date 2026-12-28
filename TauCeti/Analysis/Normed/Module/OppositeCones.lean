@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.MetricSpace.ProperSpace
 import Mathlib.Topology.Order.Compact
+import TauCeti.Algebra.Module.Conic
 import TauCeti.Analysis.Normed.Module.Cone
 
 /-!
@@ -152,7 +153,7 @@ theorem exists_isOpen_forall_exists_norm_sub_lt {Γ' : Set E}
   refine ⟨⋃ ξ ∈ Γ', {η | ‖η - ξ‖ < ε * ‖η‖},
     isOpen_biUnion fun ξ _ ↦ isOpen_lt (by fun_prop) (by fun_prop),
     fun ξ hξ ↦ mem_biUnion hξ.1 (by simpa using mul_pos hε (norm_pos_iff.2 hξ.2)),
-    forall_smul_mem_compl fun t ht η hη ↦ ?_, fun η hη ↦ by simpa using hη⟩
+    isConic_iff.1 (isConic_iff.2 fun t ht η hη ↦ ?_).compl, fun η hη ↦ by simpa using hη⟩
   -- The thickening itself is closed under multiplication by positive reals.
   obtain ⟨ξ, hξ, hηξ⟩ := mem_iUnion₂.1 hη
   refine mem_biUnion (hc t ht ξ hξ) ?_
@@ -231,7 +232,7 @@ theorem exists_cones_of_notMem_add [ProperSpace E] (h₁ : IsClosed Γ₁) (h₂
   -- the norm.
   have hcl := isClosed_add_of_forall_neg_mem_imp_eq_zero h₁ h₂ hc₁ hc₂ hopp
   obtain ⟨Γ, hΓo, hζΓ, hΓc, α, hα, hball⟩ := hcl.isOpen_compl.exists_cone_closedBall_subset
-    (forall_smul_mem_compl (forall_smul_mem_add hc₁ hc₂)) hζ₀
+    (isConic_iff.1 ((isConic_iff.2 hc₁).add (isConic_iff.2 hc₂)).compl) hζ₀
   have hαΓ : ∀ ζ ∈ Γ, ∀ a ∈ Γ₁, ∀ b ∈ Γ₂, α * ‖ζ‖ ≤ ‖ζ - (a + b)‖ := fun ζ hζ a ha b hb ↦ by
     by_contra hlt
     refine hball ζ hζ (mem_closedBall.2 ?_) (add_mem_add ha hb)

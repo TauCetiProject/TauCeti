@@ -51,16 +51,16 @@ points.
   `sobolevLIncidence_normalCauchyRiemannOperator_bijective_of_eulerChar_eq_two`), since the index
   `2 (d + 1)` is the real dimension of the `d + 1` fibres. For `d = 0`, a sphere of square zero,
   evaluation at one point identifies the two-dimensional kernel with the normal fibre there.
-* **The incidence sign.** So the incidence sign of `f` through `d + 1` distinct points
-  (`TauCeti.SmoothEmbedding.normalIncidenceSign`) is nonzero
-  (`TauCeti.SmoothEmbedding.normalIncidenceSign_ne_zero_of_eulerChar_eq_two`), and it is `1`
-  when the Nijenhuis tensor of `J` vanishes along the curve
-  (`TauCeti.SmoothEmbedding.normalIncidenceSign_eq_one_of_ne_zero`). With `d = -1` and no points
-  this says that an exceptional sphere is rigid. By the adjunction identity
+* **The incidence sign.** The incidence sign of `f` through `d + 1` distinct points
+  (`TauCeti.SmoothEmbedding.normalIncidenceSign`) is `1`, whatever `J`
+  (`TauCeti.SmoothEmbedding.normalIncidenceSign_eq_one_of_eulerChar_eq_two`): the incidence
+  operators stay bijective along the segment to `D_N` from its complex-linear part. With `d = -1`
+  and no points this says that an exceptional sphere is rigid and counted with sign `1`. By the
+  adjunction identity
   `⟨c₁(TX, J), f_*[S]⟩ = χ(S) + d = d + 2`
   (`TauCeti.SmoothEmbedding.evalFundamentalClass_firstChernClass_eq_eulerChar_add_normal`), the
   number of points is `⟨c₁(TX, J), f_*[S]⟩ - 1`
-  (`TauCeti.SmoothEmbedding.normalIncidenceSign_ne_zero_of_evalFundamentalClass_firstChernClass`):
+  (`TauCeti.SmoothEmbedding.normalIncidenceSign_eq_one_of_evalFundamentalClass_firstChernClass`):
   one point for a sphere with `c₁ = 2`, such as a fibre `S² × {pt}` of `S² × S²`, and two points
   for a line of the complex projective plane, with `c₁ = 3`.
 
@@ -81,7 +81,7 @@ open scoped Manifold ContDiff ENNReal TauCeti.ComplexManifold
 
 namespace TauCeti.SmoothEmbedding
 
-variable {V P H' S X : Type}
+variable {V H' S X : Type} {P : Type*}
   [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   [TopologicalSpace H'] {I' : ModelWithCorners ℝ V H'} [I'.Boundaryless]
@@ -225,12 +225,12 @@ theorem sobolevLIncidence_normalCauchyRiemannOperator_bijective_of_eulerChar_eq_
     ((index_sobolevL_normalCauchyRiemannOperator_eq f J hn hdim hJ hf A hp
       hp_top).trans (by rw [hχ]; ring)).ge
 
-/-- **Embedded spheres through `c₁(N)[S] + 1` points are regular.** For a pseudoholomorphic
+/-- **Embedded spheres through `c₁(N)[S] + 1` points have sign `1`.** For a pseudoholomorphic
 embedding `f` of a closed connected Riemann surface `S` with `χ(S) = 2` and complex normal bundle
-`N`, the incidence sign of `f` through `c₁(N)[S] + 1` distinct points is nonzero. With
-`c₁(N)[S] = -1` and no points, as for an exceptional sphere, this says that the normal operator is
-an isomorphism. -/
-theorem normalIncidenceSign_ne_zero_of_eulerChar_eq_two
+`N`, the incidence sign of `f` through `c₁(N)[S] + 1` distinct points is `1`, for every almost
+complex structure `J`, integrable or not. With `c₁(N)[S] = -1` and no points, as for an exceptional
+sphere, this says that the normal operator is an isomorphism with determinant sign `1`. -/
+theorem normalIncidenceSign_eq_one_of_eulerChar_eq_two
     (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f) (hχ : eulerChar S = 2)
     {ι : Type*} [Finite ι] {x : ι → S} (hx : Injective x)
     (hcard : letI := f.normalSpaceFiberBundle hn hdim
@@ -239,7 +239,7 @@ theorem normalIncidenceSign_ne_zero_of_eulerChar_eq_two
         ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
           (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S)
           (firstChernClass ℂ (JN).Fiber)).down + 1) :
-    f.normalIncidenceSign P ℂ J hn hdim hJ hf x ≠ 0 := by
+    f.normalIncidenceSign P ℂ J hn hdim hJ hf x = 1 := by
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
   let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
@@ -248,19 +248,20 @@ theorem normalIncidenceSign_ne_zero_of_eulerChar_eq_two
   let A : FiniteBundleAtlas ℂ S ℂ (JN).Fiber := Classical.choice FiniteBundleAtlas.nonempty
   have hc4 : SobolevSection.HasContinuousRepresentatives A volume 4 1 :=
     SobolevSection.HasContinuousRepresentatives.of_two_lt_mul (by norm_num)
-  rw [normalIncidenceSign_eq f J hn hdim hJ hf x A (by norm_num) (by norm_num) hc4, Ne,
-    IsRealCauchyRiemannOperator.incidenceSign_eq_zero_iff, not_not]
-  exact sobolevLIncidence_normalCauchyRiemannOperator_bijective_of_eulerChar_eq_two f J hn hdim hJ
-    hf hχ A (by norm_num) (by norm_num) hc4 hx hcard
+  rw [normalIncidenceSign_eq f J hn hdim hJ hf x A (by norm_num) (by norm_num) hc4]
+  exact IsRealCauchyRiemannOperator.incidenceSign_eq_one_of_le_index A _ _
+    (evalFundamentalClass_complexEulerClass_normal f J hn hdim hJ) (by norm_num) (by norm_num) hc4
+    hx hcard ((index_sobolevL_normalCauchyRiemannOperator_eq f J hn hdim hJ hf A (p := 4)
+      (by norm_num) (by norm_num)).trans (by rw [hχ]; ring)).ge
 
-/-- **Embedded spheres through `⟨c₁(TX, J), f_*[S]⟩ - 1` points are regular.** For a
+/-- **Embedded spheres through `⟨c₁(TX, J), f_*[S]⟩ - 1` points have sign `1`.** For a
 pseudoholomorphic embedding `f` of a closed connected Riemann surface `S` with `χ(S) = 2` into a
 Hausdorff σ-compact almost complex four-manifold `X`, the incidence sign of `f` through
-`⟨c₁(TX, J), f_*[S]⟩ - 1` distinct points is nonzero: one point for a sphere with `c₁ = 2`, two for
+`⟨c₁(TX, J), f_*[S]⟩ - 1` distinct points is `1`: one point for a sphere with `c₁ = 2`, two for
 a line of the complex projective plane. By the adjunction identity
 `⟨c₁(TX, J), f_*[S]⟩ = χ(S) + c₁(N)[S]` this is the number of points of
-`TauCeti.SmoothEmbedding.normalIncidenceSign_ne_zero_of_eulerChar_eq_two`. -/
-theorem normalIncidenceSign_ne_zero_of_evalFundamentalClass_firstChernClass [T2Space X]
+`TauCeti.SmoothEmbedding.normalIncidenceSign_eq_one_of_eulerChar_eq_two`. -/
+theorem normalIncidenceSign_eq_one_of_evalFundamentalClass_firstChernClass [T2Space X]
     [SigmaCompactSpace X] (G' : Type) [NormedAddCommGroup G'] [NormedSpace ℂ G']
     [FiniteDimensional ℂ G'] [Fact (finrank ℝ V = 2 * finrank ℂ G')]
     (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f) (hχ : eulerChar S = 2)
@@ -269,11 +270,11 @@ theorem normalIncidenceSign_ne_zero_of_evalFundamentalClass_firstChernClass [T2S
       ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
         (ModuleCat.of ℤ (ULift.{0} ℤ)) ⟨f, f.contMDiff.continuous⟩
         (firstChernClass G' (J.toContMDiff ⊤).toContinuousComplexStructure.Fiber)).down) :
-    f.normalIncidenceSign P ℂ J hn hdim hJ hf x ≠ 0 := by
+    f.normalIncidenceSign P ℂ J hn hdim hJ hf x = 1 := by
   have h := f.evalFundamentalClass_firstChernClass_eq_eulerChar_add_normal hn hdim hf
     Complex.finrank_real_complex ℂ G' (k' := ⊤)
   rw [toHomologicalOrientation_orientation_ofComplexManifold, hχ] at h
-  exact normalIncidenceSign_ne_zero_of_eulerChar_eq_two f J hn hdim hJ hf hχ hx (by omega)
+  exact normalIncidenceSign_eq_one_of_eulerChar_eq_two f J hn hdim hJ hf hχ hx (by omega)
 
 /-- **Prescribing a normal vector at a point.** For a pseudoholomorphic embedding `f` of a closed
 connected Riemann surface `S` with `χ(S) = 2` whose complex normal bundle `N` has degree

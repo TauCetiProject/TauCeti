@@ -260,12 +260,10 @@ theorem pairing_le_pairing_of_forall_weightFiltration_le {V : Type*} [AddCommMon
     {χ : X} (hχ : DiagonalizableGroup.weightSpace V π.toCoalgHom χ ≠ ⊥) :
     DiagonalizableGroup.pairing χ ψ ≤ DiagonalizableGroup.pairing χ ψ' := by
   obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hχ
-  have hmem := h _ ((π.cocharacter ψ).cocharacterWeightSpace_le_weightFiltration V le_rfl
-    (π.weightSpace_le_cocharacterWeightSpace_cocharacter V ψ χ hv))
-  by_contra! hlt
-  rw [mem_weightFiltration_iff] at hmem
-  exact hv0 (((π.cocharacter ψ').cocharacterWeightProj_of_mem
-    (π.weightSpace_le_cocharacterWeightSpace_cocharacter V ψ' χ hv)).symm.trans (hmem _ hlt))
+  exact (π.cocharacter ψ').le_of_mem_cocharacterWeightSpace_of_mem_weightFiltration_of_ne_zero
+    (π.weightSpace_le_cocharacterWeightSpace_cocharacter V ψ' χ hv)
+    (h _ ((π.cocharacter ψ).cocharacterWeightSpace_le_weightFiltration V le_rfl
+      (π.weightSpace_le_cocharacterWeightSpace_cocharacter V ψ χ hv))) hv0
 
 /-- The sum of the weight spaces of a representation for the cocharacter of `ψ`, over the weights
 satisfying `p`, is the sum of the `D(X)`-weight spaces of the characters `χ` for which `⟨χ, ψ⟩`
