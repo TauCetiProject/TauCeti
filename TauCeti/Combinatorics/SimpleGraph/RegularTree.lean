@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import TauCeti.Algebra.Cluster.ExchangeGraph
 public import TauCeti.Combinatorics.SimpleGraph.Covering
 import Mathlib.Data.Set.Card
+import Mathlib.Data.Set.Finite.List
 
 /-!
 # The regular tree
@@ -35,6 +37,7 @@ is the model against which the spectra of large regular graphs are compared.
 * `TauCeti.regularTreeRoot k`: its root, the empty word.
 * `TauCeti.regularTreeIsoMutationTree k`: reversing words, an isomorphism onto the mutation tree
   `TauCeti.Mutation.mutationTree (Fin k)`.
+* `TauCeti.regularTreeSphere k n`: the finset of the vertices at height `n`.
 
 ## Main results
 
@@ -44,6 +47,15 @@ is the model against which the spectra of large regular graphs are compared.
 * `TauCeti.isTree_regularTree`: the regular tree is a tree.
 * `TauCeti.encard_neighborSet_regularTree`, `TauCeti.isRegularOfDegree_regularTree`: every vertex
   has exactly `k` neighbours.
+* `TauCeti.sum_neighborFinset_regularTree`: a sum over the neighbours of `x` is the sum over the
+  letters `a` of the value at `prepend a x`.
+* `TauCeti.sum_comp_length_prepend_of_length_eq_zero`,
+  `TauCeti.sum_comp_length_prepend_of_length_eq_succ`: all neighbours of the root have height `1`;
+  of the neighbours of a vertex at height `n + 1`, one has height `n` and `k - 1` have height
+  `n + 2`.
+* `TauCeti.card_regularTreeSphere_succ`, `TauCeti.card_regularTreeVertex_length_eq_succ`: there are
+  `k (k - 1) ^ n` vertices at height `n + 1`.
+* `TauCeti.sum_biUnion_regularTreeSphere`: sums of radial functions.
 * `SimpleGraph.Connected.exists_isCovering_regularTree`: `regularTree k` covers every connected
   graph in which every vertex has exactly `k` neighbours.
 * `SimpleGraph.IsTree.nonempty_iso_regularTree`: every tree in which every vertex has exactly `k`
@@ -157,6 +169,130 @@ theorem isRegularOfDegree_regularTree (k : ℕ) : (regularTree k).IsRegularOfDeg
 /-- The regular tree is a tree. -/
 theorem isTree_regularTree (k : ℕ) : (regularTree k).IsTree :=
   (regularTreeIsoMutationTree k).isTree_iff.2 Mutation.mutationTree_isTree
+
+/-! ### Sums over neighbours -/
+
+open Finset
+
+open LinearAlgebra.FreeProduct.ReducedWord
+  (prepend_prepend toList_prepend_of_head?_eq toList_prepend_of_head?_ne)
+
+/-- A sum over the neighbours of a reduced word is a sum over the letters. -/
+theorem sum_neighborFinset_regularTree {k : ℕ} {M : Type*} [AddCommMonoid M]
+    (x : RegularTreeVertex k) (f : RegularTreeVertex k → M) :
+    ∑ y ∈ (regularTree k).neighborFinset x, f y = ∑ a, f (prepend a x) := by
+  have h : (regularTree k).neighborFinset x = univ.image fun a ↦ prepend a x := by
+    ext y
+    simp
+  rw [h, sum_image (prepend_left_injective x).injOn]
+
+/-- All `k` neighbours of the root have length `1`: a function of the length sums over them to
+`k • F 1`. -/
+theorem sum_comp_length_prepend_of_length_eq_zero {k : ℕ} {M : Type*} [AddCommMonoid M]
+    {x : RegularTreeVertex k} (hx : x.toList.length = 0) (F : ℕ → M) :
+    ∑ a, F (prepend a x).toList.length = k • F 1 := by
+  have h (a : Fin k) : (prepend a x).toList.length = 1 := by
+    rw [toList_prepend_of_head?_ne (by simp [List.length_eq_zero_iff.1 hx]), List.length_cons, hx]
+  simp [h]
+
+/-- Of the `k` neighbours of a word of length `n + 1`, one has length `n` and `k - 1` have length
+`n + 2`: a function of the length sums over them to `F n + (k - 1) • F (n + 2)`. -/
+theorem sum_comp_length_prepend_of_length_eq_succ {k : ℕ} {M : Type*} [AddCommMonoid M]
+    {x : RegularTreeVertex k} {n : ℕ} (hx : x.toList.length = n + 1) (F : ℕ → M) :
+    ∑ a, F (prepend a x).toList.length = F n + (k - 1) • F (n + 2) := by
+  obtain ⟨b, t, hbt⟩ := List.exists_cons_of_length_eq_add_one hx
+  have hb : x.toList.head? = some b := by simp [hbt]
+  have ht : t.length = n := by simpa [hbt] using hx
+  have hne : ∀ a ∈ univ.erase b, F (prepend a x).toList.length = F (n + 2) := fun a ha ↦ by
+    rw [toList_prepend_of_head?_ne (by simpa [hb] using (ne_of_mem_erase ha).symm),
+      List.length_cons, hx]
+  rw [← add_sum_erase _ _ (mem_univ b), sum_congr rfl hne, toList_prepend_of_head?_eq hb]
+  simp [hbt, ht]
+
+/-! ### The vertices at a given height -/
+
+/-- The vertices of the `k`-regular tree at height `n`, that is, the reduced words of length
+`n`. -/
+noncomputable def regularTreeSphere (k n : ℕ) : Finset (RegularTreeVertex k) :=
+  ((List.finite_length_eq (Fin k) n).preimage fun _ _ _ _ h ↦ ReducedWord.ext h).toFinset
+
+@[simp]
+theorem mem_regularTreeSphere {k n : ℕ} {x : RegularTreeVertex k} :
+    x ∈ regularTreeSphere k n ↔ x.toList.length = n := by
+  simp [regularTreeSphere]
+
+/-- Double counting of the edges between two consecutive spheres. -/
+private theorem card_regularTreeSphere_succ_eq_sum (k n : ℕ) :
+    #(regularTreeSphere k (n + 1)) =
+      ∑ x ∈ regularTreeSphere k n, ∑ a, if (prepend a x).toList.length = n + 1 then 1 else 0 := by
+  have h : #(regularTreeSphere k (n + 1)) =
+      ∑ y ∈ regularTreeSphere k (n + 1), ∑ a,
+        if (prepend a y).toList.length = n then 1 else 0 := by
+    rw [card_eq_sum_ones]
+    refine sum_congr rfl fun y hy ↦ ?_
+    simp [sum_comp_length_prepend_of_length_eq_succ (mem_regularTreeSphere.1 hy)
+      fun m ↦ if m = n then 1 else 0]
+  rw [h, sum_comm, sum_comm (s := regularTreeSphere k n)]
+  refine sum_congr rfl fun a _ ↦ ?_
+  rw [← card_filter, ← card_filter]
+  refine card_nbij' (prepend a) (prepend a) ?_ ?_ ?_ ?_ <;>
+    simp +contextual [Set.MapsTo, Set.LeftInvOn]
+
+/-- The root is the only vertex at height `0`. -/
+@[simp]
+theorem card_regularTreeSphere_zero (k : ℕ) : #(regularTreeSphere k 0) = 1 :=
+  card_eq_one.2 ⟨regularTreeRoot k, by ext x; simp⟩
+
+/-- There are `k (k - 1) ^ n` vertices of the `k`-regular tree at height `n + 1`. -/
+@[simp]
+theorem card_regularTreeSphere_succ (k n : ℕ) :
+    #(regularTreeSphere k (n + 1)) = k * (k - 1) ^ n := by
+  induction n with
+  | zero =>
+    rw [card_regularTreeSphere_succ_eq_sum, sum_congr rfl fun x hx ↦
+      sum_comp_length_prepend_of_length_eq_zero (mem_regularTreeSphere.1 hx)
+        fun m ↦ if m = 0 + 1 then 1 else 0]
+    simp
+  | succ n ih =>
+    rw [card_regularTreeSphere_succ_eq_sum, sum_congr rfl fun x hx ↦
+      sum_comp_length_prepend_of_length_eq_succ (mem_regularTreeSphere.1 hx)
+        fun m ↦ if m = n + 1 + 1 then 1 else 0]
+    simp [ih, pow_succ, mul_assoc, show n ≠ n + 1 + 1 by omega]
+
+/-- There are `k (k - 1) ^ n` reduced words of length `n + 1`, counted with `Nat.card`. -/
+theorem card_regularTreeVertex_length_eq_succ (k n : ℕ) :
+    Nat.card {x : RegularTreeVertex k // x.toList.length = n + 1} = k * (k - 1) ^ n := by
+  rw [← card_regularTreeSphere_succ]
+  exact Nat.subtype_card _ fun x ↦ mem_regularTreeSphere
+
+/-- At least `(k - 1) ^ n` vertices of the `k`-regular tree have height `n`. -/
+theorem pow_le_card_regularTreeSphere (k n : ℕ) : (k - 1) ^ n ≤ #(regularTreeSphere k n) := by
+  cases n with
+  | zero => simp
+  | succ n =>
+    rw [card_regularTreeSphere_succ, pow_succ']
+    gcongr
+    omega
+
+/-- At most `2 (k - 1) ^ n` vertices of the `k`-regular tree have height `n`, for `k ≥ 2`. -/
+theorem card_regularTreeSphere_le {k : ℕ} (hk : 2 ≤ k) (n : ℕ) :
+    #(regularTreeSphere k n) ≤ 2 * (k - 1) ^ n := by
+  cases n with
+  | zero => simp
+  | succ n =>
+    rw [card_regularTreeSphere_succ, pow_succ', ← mul_assoc]
+    gcongr
+    omega
+
+/-- The sum of a radial function over the vertices whose heights lie in `T`. -/
+theorem sum_biUnion_regularTreeSphere {k : ℕ} {M : Type*} [AddCommMonoid M] (T : Finset ℕ)
+    (φ : ℕ → M) :
+    ∑ x ∈ T.biUnion (regularTreeSphere k), φ x.toList.length =
+      ∑ n ∈ T, #(regularTreeSphere k n) • φ n := by
+  rw [sum_biUnion fun m _ n _ hmn ↦ disjoint_left.2 fun x hm hn ↦
+    hmn ((mem_regularTreeSphere.1 hm).symm.trans (mem_regularTreeSphere.1 hn))]
+  refine sum_congr rfl fun n _ ↦ ?_
+  rw [sum_congr rfl fun x hx ↦ by rw [mem_regularTreeSphere.1 hx], sum_const]
 
 end TauCeti
 

@@ -169,16 +169,9 @@ theorem eventually_exists_diffeotopy_final_eq_of_mem_diffeomorphStabilizer_of_is
           (∀ t, EqOn (fun x ↦ G (t, x)) id Kᶜ) ∧
           G.final = g ∧ ∀ t, G.timeSlice t ∈ SmoothForm.diffeomorphStabilizer σ := by
   -- The stage at `K` maps into the `C^∞` self-maps of `M` equal to the identity outside `K`.
-  have hstage : Tendsto (fun g : fixingSubgroup (I := I) (n := ∞) Kᶜ ↦
-      (g : M ≃ₘ⟮I, I⟯ M).toContMDiffMap) (𝓝 1)
-      (𝓝[{k : C^∞⟮I, M; I, M⟯ | ∀ x ∉ K, k x = x}] ContMDiffMap.id) :=
-    tendsto_nhdsWithin_iff.2
-      ⟨(isEmbedding_fixingSubgroup_toContMDiffMap Kᶜ).continuous.tendsto' _ _ toContMDiffMap_refl,
-        .of_forall fun g x hx ↦ apply_eq_of_mem_fixingSubgroup g.property hx⟩
+  have hstage := tendsto_fixingSubgroup_compl_toContMDiffMap_one (I := I) (n := ∞) (K := K)
   -- There, near the identity, the chart takes values in every neighbourhood of the zero section.
-  have hchart := ((φ.eventually_continuousWithinAt_diagonalChart_of_isCompact hφ₀
-    hK).self_of_nhdsWithin fun _ _ ↦ rfl).tendsto
-  rw [φ.diagonalChart_id hφ₀] at hchart
+  have hchart := (φ.tendsto_diagonalChart_of_isCompact hφ₀ hK).mono_right nhdsWithin_le_nhds
   filter_upwards [hstage.eventually
       (φ.eventually_exists_smoothForm_symm_section_eq_graph_and_eq_diagonalChart_of_isCompact hφ₀
         hK),

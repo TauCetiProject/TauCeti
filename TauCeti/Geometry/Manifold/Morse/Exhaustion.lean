@@ -28,6 +28,8 @@ preimage, rather than by Sard's theorem. The exhaustion retains its actual suble
 
 * `TauCeti.IsMorse.exists_isRegularValue_mem_Ioo`: if the band `f ⁻¹' Icc a b` is compact and
   `a < b`, there is a regular value in `Ioo a b`.
+* `TauCeti.IsMorse.exists_closedBall_subset_forall_mfderiv_ne_zero`: on a compact manifold, the
+  regular values have neighbourhoods without critical values.
 * `TauCeti.IsMorse.exists_finite_isRegularValue_inter_Ioo_nonempty`: on a compact manifold,
   finitely many regular values separate the critical values.
 * `TauCeti.IsMorse.exists_regular_sublevel_exhaustion`: the regular-level compact exhaustion of
@@ -59,6 +61,19 @@ theorem IsMorse.exists_isRegularValue_mem_Ioo (hf : IsMorse I f) {a b : ℝ} (ha
   refine ⟨c, hc, isRegularValue_iff_notMem_image_criticalPoints.2 ?_⟩
   rintro ⟨x, hx, rfl⟩
   exact hnot ⟨x, ⟨hx, hc.1.le, hc.2.le⟩, rfl⟩
+
+/-- **A regular value has a neighbourhood without critical values**: for a Morse function `f` on a
+compact manifold, every neighbourhood of a regular value `c` contains a closed ball around `c` such
+that `f` has no critical point whose value lies in the ball. -/
+theorem IsMorse.exists_closedBall_subset_forall_mfderiv_ne_zero [CompactSpace M]
+    (hf : IsMorse I f) {c : ℝ} (hc : IsRegularValue I 𝓘(ℝ) f c) {U : Set ℝ} (hU : U ∈ 𝓝 c) :
+    ∃ δ > 0, Metric.closedBall c δ ⊆ U ∧
+      ∀ x, f x ∈ Metric.closedBall c δ → mfderiv I 𝓘(ℝ) f x ≠ 0 := by
+  have hvals : (f '' {x | mfderiv I 𝓘(ℝ) f x = 0})ᶜ ∈ 𝓝 c :=
+    (hf.finite_setOf_mfderiv_eq_zero.image f).isClosed.isOpen_compl.mem_nhds
+      fun ⟨x, hx, hxc⟩ ↦ hc.mfderiv_ne_zero hxc hx
+  obtain ⟨δ, hδ, hδU⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (inter_mem hU hvals)
+  exact ⟨δ, hδ, fun u hu ↦ (hδU hu).1, fun x hx h ↦ (hδU hx).2 ⟨x, h, rfl⟩⟩
 
 /-- **Regular values separating the critical values.** A Morse function on a compact manifold has a
 finite set of regular values containing one between any two different critical values. -/

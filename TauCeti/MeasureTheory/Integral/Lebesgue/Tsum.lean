@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
+Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen, Rémy Degenne, The Tau Ceti contributors
 -/
 module
 
@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasur
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
+import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
+import TauCeti.Data.ENNReal.Mul
 
 /-!
 # Lebesgue integrals of countable sums
@@ -20,6 +22,10 @@ If a countable series of almost everywhere strongly measurable functions `G i` c
 unconditionally to `g x` for almost every `x`, then the lower integral of `‖g‖ₑ` is at most the
 sum of the lower integrals of the `‖G i‖ₑ`.
 
+The sum of countably many a.e. measurable nonnegative functions is finite almost everywhere as soon
+as their integrals have finite sum, or as soon as their second moments have finite sum against
+weights whose reciprocals are summable.
+
 ## Main statements
 
 * `Set.Countable.aemeasurable_tsum_of_ae_support`: a.e. measurability of a sum with countable
@@ -27,6 +33,20 @@ sum of the lower integrals of the `‖G i‖ₑ`.
 * `Set.Countable.lintegral_tsum_of_ae_support`: Tonelli's theorem for such a sum.
 * `TauCeti.lintegral_eNorm_le_tsum_lintegral_eNorm_of_ae_hasSum`: the bound
   `∫⁻ ‖g‖ₑ ≤ ∑' i, ∫⁻ ‖G i‖ₑ` for an a.e. sum of a series.
+* `TauCeti.ae_tsum_ne_top_of_tsum_lintegral_ne_top`: a.e. measurable functions whose integrals have
+  finite sum have a pointwise sum which is finite almost everywhere.
+* `TauCeti.ae_tsum_ne_top_of_tsum_mul_lintegral_sq_ne_top`: the same conclusion from a finite sum
+  of second moments with weights `w i` such that `∑ᵢ (w i)⁻¹ < ∞`.
+* `TauCeti.ae_tsum_ne_top_of_tsum_two_pow_mul_lintegral_sq_ne_top`: the case of the weights
+  `2 ^ j`.
+
+## Provenance
+
+The three almost everywhere finiteness statements are adapted from
+`BrownianMotion/SemimartingaleIntegral/Closedness.lean` in
+<https://github.com/RemyDegenne/brownian-motion> at commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5` (Copyright (c) 2026 Rémy Degenne, Apache 2.0).
+The version with general weights is a generalization of the one with weights `2 ^ j` proved there.
 
 ## References
 
@@ -74,8 +94,11 @@ end Set.Countable
 
 namespace TauCeti
 
-variable {α ι ε : Type*} [MeasurableSpace α] {μ : Measure α} [Countable ι] [TopologicalSpace ε]
-  [ESeminormedAddCommMonoid ε]
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
+
+section HasSum
+
+variable {ι ε : Type*} [Countable ι] [TopologicalSpace ε] [ESeminormedAddCommMonoid ε]
 
 /-- If the series `∑ i, G i x` of countably many almost everywhere strongly measurable functions
 converges unconditionally (`HasSum`) to `g x` for almost every `x`, then the lower integral of
@@ -86,5 +109,38 @@ theorem lintegral_eNorm_le_tsum_lintegral_eNorm_of_ae_hasSum {G : ι → α → 
   calc ∫⁻ x, ‖g x‖ₑ ∂μ ≤ ∫⁻ x, ∑' i, ‖G i x‖ₑ ∂μ := lintegral_mono_ae <|
         hg.mono fun x hx ↦ hx.eNorm_le_of_bounded CompleteLattice.summable.hasSum fun _ ↦ le_rfl
     _ = ∑' i, ∫⁻ x, ‖G i x‖ₑ ∂μ := lintegral_tsum fun i ↦ (hG i).eNorm
+
+end HasSum
+
+/-- If the integrals of countably many almost everywhere measurable nonnegative functions have
+finite sum, then the pointwise sum of the functions is finite almost everywhere. -/
+theorem ae_tsum_ne_top_of_tsum_lintegral_ne_top {ι : Type*} [Countable ι] {F : ι → α → ℝ≥0∞}
+    (hF : ∀ i, AEMeasurable (F i) μ) (hsum : ∑' i, ∫⁻ a, F i a ∂μ ≠ ∞) :
+    ∀ᵐ a ∂μ, ∑' i, F i a ≠ ∞ := by
+  rw [← lintegral_tsum hF] at hsum
+  exact (ae_lt_top' (AEMeasurable.tsum hF) hsum).mono fun _ ha ↦ ha.ne
+
+/-- **Almost everywhere summability from weighted second moments.** If countably many almost
+everywhere measurable nonnegative functions `F i` have `∑ᵢ w i * ∫⁻ (F i)² < ∞` for weights `w i`
+with `∑ᵢ (w i)⁻¹ < ∞`, then the pointwise sum of the `F i` is finite almost everywhere, since
+`F i ≤ (w i)⁻¹ + w i * (F i)²`. -/
+theorem ae_tsum_ne_top_of_tsum_mul_lintegral_sq_ne_top {ι : Type*} [Countable ι]
+    {F : ι → α → ℝ≥0∞} (hF : ∀ i, AEMeasurable (F i) μ) {w : ι → ℝ≥0∞} (hw : ∑' i, (w i)⁻¹ ≠ ∞)
+    (hsum : ∑' i, w i * ∫⁻ a, F i a ^ 2 ∂μ ≠ ∞) :
+    ∀ᵐ a ∂μ, ∑' i, F i a ≠ ∞ := by
+  simp_rw [← lintegral_const_mul'' _ ((hF _).pow_const 2)] at hsum
+  filter_upwards [ae_tsum_ne_top_of_tsum_lintegral_ne_top
+    (fun i ↦ ((hF i).pow_const 2).const_mul _) hsum] with a ha
+  refine ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hw, ha⟩) ?_
+  rw [← tsum_add]
+  exact _root_.tsum_le_tsum fun i ↦ by
+    simpa [add_comm] using ENNReal.mul_le_mul_sq_add_inv_mul_sq (w i) (F i a) 1
+
+/-- If the nonnegative functions `F j` are almost everywhere measurable and
+`∑ⱼ 2 ^ j * ∫⁻ (F j)² < ∞`, then the pointwise sum of the `F j` is finite almost everywhere. -/
+theorem ae_tsum_ne_top_of_tsum_two_pow_mul_lintegral_sq_ne_top {F : ℕ → α → ℝ≥0∞}
+    (hF : ∀ j, AEMeasurable (F j) μ) (hsum : ∑' j, 2 ^ j * ∫⁻ a, F j a ^ 2 ∂μ ≠ ∞) :
+    ∀ᵐ a ∂μ, ∑' j, F j a ≠ ∞ :=
+  ae_tsum_ne_top_of_tsum_mul_lintegral_sq_ne_top hF (by simp [ENNReal.inv_pow]) hsum
 
 end TauCeti

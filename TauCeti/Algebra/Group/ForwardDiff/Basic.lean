@@ -73,6 +73,8 @@ an integer.
   differences at the input point only.
 * `TauCeti.sum_range_smul_fwdDiff`: summation by parts for the forward difference on
   `{0, …, n - 1}`.
+* `TauCeti.sum_range_succ_smul_sub`: Abel's identity, the form of the same formula in which only the
+  coefficients of the sum occur.
 * `TauCeti.fwdDiff_iter_mul_eq_zero`: `Δᵐ⁺ⁿ (f g) = 0` when `Δᵐ f = 0` and `Δⁿ g = 0`.
 * `TauCeti.fwdDiffNilpotentSubring`: the subring of functions annihilated by some iterated
   forward difference.
@@ -88,6 +90,9 @@ an integer.
   values of a polynomial of degree at most `d` is `d!` times the coefficient of `X ^ d`;
   `Polynomial.fwdDiff_iter_eval_natCast_of_natDegree_le` is its restriction to the sequence of
   values at natural numbers.
+* `Polynomial.fwdDiff_iter_eval_natCast_eq_zero_of_natDegree_lt` and
+  `Polynomial.fwdDiff_iter_eval_intCast_eq_zero_of_natDegree_lt`: the differences of the values at
+  natural numbers and at integers vanish above the degree.
 * `Polynomial.exists_eq_eval_natCast_of_fwdDiff_iter_eq_zero`: when `d!` is a unit,
   a sequence with vanishing forward difference of order `d + 1` is polynomial of degree at most `d`.
 * `Polynomial.eq_zero_of_eval_natCast_eq_zero`: over a commutative ring without additive
@@ -275,6 +280,19 @@ theorem sum_range_smul_fwdDiff [Module R G] (f : ℕ → R) (g : ℕ → G) (n :
   rw [eq_sub_iff_add_eq, ← Finset.sum_add_distrib, ← Finset.sum_range_sub (fun k ↦ f k • g k)]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   simp only [fwdDiff, smul_sub, sub_smul]
+  abel
+
+/-- **Abel's identity**, for a sum of coefficients times increments: the sum
+`∑_{i ≤ n} f i • (z (i + 1) - z i)` is `f n • z (n + 1) - f 0 • z 0` minus the sum
+`∑_{i < n} (f (i + 1) - f i) • z (i + 1)`. Unlike in `TauCeti.sum_range_smul_fwdDiff`, on both sides
+only the coefficients `f 0, …, f n` occur, one for each increment. -/
+theorem sum_range_succ_smul_sub [Module R G] (f : ℕ → R) (z : ℕ → G) (n : ℕ) :
+    ∑ i ∈ Finset.range (n + 1), f i • (z (i + 1) - z i) =
+      f n • z (n + 1) - f 0 • z 0 -
+        ∑ i ∈ Finset.range n, (f (i + 1) - f i) • z (i + 1) := by
+  have h := sum_range_smul_fwdDiff f z n
+  simp only [fwdDiff] at h
+  rw [Finset.sum_range_succ, h, smul_sub]
   abel
 
 end Ring
@@ -502,6 +520,16 @@ theorem fwdDiff_iter_eval_natCast_eq_zero_of_natDegree_lt {R : Type*} [Ring R]
   funext n
   rw [fwdDiff_iter_eval_natCast_of_natDegree_le hp.le, coeff_eq_zero_of_natDegree_lt hp, mul_zero,
     Pi.zero_apply]
+
+/-- Forward differences of the values of a polynomial at the integers vanish above the natural
+degree. -/
+theorem fwdDiff_iter_eval_intCast_eq_zero_of_natDegree_lt {R : Type*} [Ring R]
+    {p : R[X]} {k : ℕ} (hp : p.natDegree < k) :
+    Δ_[1]^[k] (fun n : ℤ ↦ p.eval (n : R)) = 0 := by
+  funext n
+  have h := TauCeti.fwdDiff_iter_comp_addMonoidHom (Int.castAddHom R) p.eval 1 k n
+  simp only [Int.coe_castAddHom, Int.cast_one] at h
+  rw [h, fwdDiff_iter_eval_eq_zero_of_natDegree_lt hp, Pi.zero_apply, Pi.zero_apply]
 
 open Finset in
 /-- If `d!` is a unit and the forward difference of order `d + 1` of `f` vanishes, then `f`

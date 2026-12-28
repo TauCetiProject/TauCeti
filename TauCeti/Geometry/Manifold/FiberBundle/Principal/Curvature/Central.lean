@@ -336,12 +336,10 @@ private theorem exists_descendedPairing_eq {ξ : EG}
       ContinuousLinearMap.toSpanSingleton_apply]
     exact ((Lie.adjointContinuousLinearMap (I := IG) g).map_smul _ ξ).trans
       (congrArg _ (hξ g))
-  refine ⟨_, isAdTensorialForm_mpullback_proj_of_forall_adjoint c hc, ?_⟩
-  -- `L ∘ (t ↦ t ξ)` is the identity of `ℝ`, so `⟨L, π^* c⟩ = π^* b`.
-  have hL1 : L.comp (ContinuousLinearMap.toSpanSingleton ℝ ξ) = ContinuousLinearMap.id ℝ ℝ :=
-    ContinuousLinearMap.ext fun t ↦ by simp [hLξ]
-  rw [eq_comm, eq_descendedPairing_iff, ← SmoothForm.mpullback_mapCoeff,
-    SmoothForm.mapCoeff_mapCoeff, hL1, SmoothForm.mapCoeff_id, LinearMap.id_apply]
+  have ha := isAdTensorialForm_mpullback_proj_of_forall_adjoint (P := P) c hc
+  -- `L ∘ (t ↦ t ξ)` is the identity of `ℝ`, so `⟨L, π^* c⟩ = b`.
+  exact ⟨_, ha, descendedPairing_mpullback_proj_mapCoeff (hL := hL)
+    (ContinuousLinearMap.ext fun t ↦ by simp [hLξ]) ha⟩
 
 /-- **The central curvatures form an affine space modelled on the exact two-forms.** Let `ξ` be
 an element of the Lie algebra fixed by the adjoint action with `L ξ = 1`. A two-form `η` on the

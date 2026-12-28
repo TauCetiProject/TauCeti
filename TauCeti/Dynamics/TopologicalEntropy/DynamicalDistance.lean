@@ -7,13 +7,16 @@ module
 
 public import Mathlib.Dynamics.TopologicalEntropy.DynamicalEntourage
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
+import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
 # Discrete dynamical distance
 
 The distance `TauCeti.dynamicalDistance` takes the maximum of the distances along the first `n`
 iterates of a map. Its open balls of positive radius and closed balls of nonnegative radius
-are the corresponding Bowen balls defined using Mathlib’s `Dynamics.dynEntourage`.
+are the corresponding Bowen balls defined using Mathlib’s `Dynamics.dynEntourage`. The Bowen balls
+of a continuous map defined by strict inequalities are open
+(`TauCeti.isOpen_dynEntourage_dist_lt_ball`).
 -/
 
 public section
@@ -179,5 +182,11 @@ theorem ball_dynEntourage_eq_setOf_forall_dist_lt (T : X → X) (x : X) (ε : �
   ext y
   rw [Dynamics.mem_ball_dynEntourage]
   simp [dist_comm]
+
+/-- The Bowen balls of a continuous map, for the strict distance inequality, are open. -/
+theorem isOpen_dynEntourage_dist_lt_ball {T : X → X} (hT : Continuous T) (ε : ℝ) (n : ℕ) (x : X) :
+    IsOpen ((Dynamics.dynEntourage T {p | dist p.1 p.2 < ε} n).ball x) :=
+  UniformSpace.isOpen_ball x
+    (isOpen.dynEntourage hT (isOpen_lt continuous_dist continuous_const) n)
 
 end TauCeti

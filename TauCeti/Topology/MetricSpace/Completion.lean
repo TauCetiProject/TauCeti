@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.MetricSpace.Completion
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
-public import TauCeti.Topology.UniformSpace.Completion
+public import TauCeti.Topology.UniformSpace.Completion.Basic
 
 /-!
 # Complete balls below the distance to the ideal boundary

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.Multiplier.Basic
 public import TauCeti.Analysis.Fourier.Multiplier.Extension
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Basic
+import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
 
 /-!
 # Squaring the Hilbert transform on Bochner Lp
@@ -99,9 +100,7 @@ theorem exists_hilbertTransform_equiv (hp : p ≠ ∞)
       ∀ (a : ℝ → X) (_ha : Integrable a) (hap : MemLp (𝓕⁻ a) p),
         (H (hap.toLp (𝓕⁻ a)) : ℝ → X) =ᵐ[volume]
           𝓕⁻ (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • a ξ) := by
-  obtain ⟨T, hnorm, hT, _⟩ := exists_fourierMultiplier_extension hp
-    (fun _ ha _ ↦ h.isFourierSymbol.integrable_apply ha)
-    (fun _ ha hap ↦ (h.memLp_and_eLpNorm_le ha hap).2)
+  obtain ⟨T, hnorm, hT, _⟩ := h.exists_continuousLinearMap hp
   have hsquare := T.comp_self_eq_neg_id_of_hilbert hp hT
   have hright : T.comp (-T) = ContinuousLinearMap.id ℂ (Lp X p (volume : Measure ℝ)) := by
     simp [hsquare]

@@ -8,9 +8,10 @@ module
 public import TauCeti.LowDimTopology.Heegaard.HandleSlide.Domain
 public import TauCeti.LowDimTopology.Heegaard.HandleSlide.Opposite
 public import TauCeti.LowDimTopology.Heegaard.HatDifferential
+public import TauCeti.LowDimTopology.Heegaard.Reverse.Differential
 
 /-!
-# The hat differential between old generators after a handle slide
+# The hat differential after a handle slide
 
 Slide the `α`-curve `α₁` through `a` over the `α`-curve `α₂` through `c` along an arc through the
 region `R = H.alphaLeft a` (`TauCeti.HeegaardRegionSystem.handleSlide`). Every domain of the new
@@ -40,7 +41,11 @@ The same holds for the handle slide over a curve oriented oppositely along the r
 
 These coefficients are the part of the hat complex of the new diagram among old generators; the
 generators using the copies of the points of `α₂` are treated in
-`TauCeti.LowDimTopology.Heegaard.HandleSlide.NewGenerator`.
+`TauCeti.LowDimTopology.Heegaard.HandleSlide.NewGenerator`. Between any two generators, old or new,
+the counted domains and the coefficients after a handle slide over an oppositely oriented curve are
+those of the handle slide of the diagram with that curve reversed, under the identification of
+generators `TauCeti.HeegaardRegionSystem.oppositeHandleSlideGeneratorEquiv`, since reversing an
+`α`-curve does not change them (`TauCeti.HeegaardRegionSystem.hatDomains_reverseAlpha`).
 
 ## Main results
 
@@ -53,6 +58,10 @@ generators using the copies of the points of `α₂` are treated in
   `TauCeti.HeegaardRegionSystem.hatCoefficient_handleSlide_of_mem_range_basepoint`: the
   coefficients are unchanged when every counted domain satisfies these inequalities, in particular
   when `R` contains a basepoint.
+* `TauCeti.HeegaardRegionSystem.hatDomains_oppositeHandleSlide_oppositeHandleSlideGeneratorEquiv`
+  and `hatCoefficient_oppositeHandleSlide_oppositeHandleSlideGeneratorEquiv` in the same namespace:
+  the counted domains and the coefficients after a handle slide over an oppositely oriented curve
+  are those of the handle slide of the diagram with that curve reversed, between any two generators.
 * `TauCeti.HeegaardRegionSystem.handleSlideDomain_reverseAlpha_nonneg_iff`,
   `TauCeti.HeegaardRegionSystem.hatDomains_oppositeHandleSlide`,
   `TauCeti.HeegaardRegionSystem.hatCoefficient_oppositeHandleSlide`,
@@ -190,6 +199,36 @@ theorem handleSlideDomain_reverseAlpha_nonneg_iff (ha : H.alpha a ≠ H.alpha c)
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region]
   (h : (H.reverseAlpha {H.alpha c}).IsHandleSlideArc a c)
+
+/-- The domains counted in the new diagram between two generators are those counted in the handle
+slide of the diagram with `α₂` reversed. -/
+@[simp]
+theorem hatDomains_oppositeHandleSlide_oppositeHandleSlideGeneratorEquiv
+    (χ' : Region ⊕
+      {q // (H.reverseAlpha {H.alpha c}).alpha q = (H.reverseAlpha {H.alpha c}).alpha c} → ℤ)
+    (g g' : ((H.reverseAlpha {H.alpha c}).handleSlide h).Generator) :
+    (H.oppositeHandleSlide h).hatDomains χ' (H.oppositeHandleSlideGeneratorEquiv h g)
+        (H.oppositeHandleSlideGeneratorEquiv h g') =
+      ((H.reverseAlpha {H.alpha c}).handleSlide h).hatDomains χ' g g' := by
+  rw [← ((H.reverseAlpha {H.alpha c}).handleSlide h).hatDomains_reverseAlpha {H.alpha c}]
+  congr 1
+  exacts [H.oppositeHandleSlide_def h, H.oppositeHandleSlideGeneratorEquiv_heq h g,
+    H.oppositeHandleSlideGeneratorEquiv_heq h g']
+
+/-- The coefficients of the hat differential of the new diagram are those of the handle slide of the
+diagram with `α₂` reversed. -/
+@[simp]
+theorem hatCoefficient_oppositeHandleSlide_oppositeHandleSlideGeneratorEquiv
+    (χ' : Region ⊕
+      {q // (H.reverseAlpha {H.alpha c}).alpha q = (H.reverseAlpha {H.alpha c}).alpha c} → ℤ)
+    (g g' : ((H.reverseAlpha {H.alpha c}).handleSlide h).Generator) :
+    (H.oppositeHandleSlide h).hatCoefficient χ' (H.oppositeHandleSlideGeneratorEquiv h g)
+        (H.oppositeHandleSlideGeneratorEquiv h g') =
+      ((H.reverseAlpha {H.alpha c}).handleSlide h).hatCoefficient χ' g g' := by
+  rw [← ((H.reverseAlpha {H.alpha c}).handleSlide h).hatCoefficient_reverseAlpha {H.alpha c}]
+  congr 1
+  exacts [H.oppositeHandleSlide_def h, H.oppositeHandleSlideGeneratorEquiv_heq h g,
+    H.oppositeHandleSlideGeneratorEquiv_heq h g']
 
 /-- **The counted domains after a handle slide over an oppositely oriented curve.** The domains
 counted by the hat differential of the new diagram between two old generators are the transports

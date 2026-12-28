@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.MilnorK.Transfer.Splits
 public import TauCeti.RingTheory.Norm.Units
 import Mathlib.FieldTheory.PurelyInseparable.Tower
 import Mathlib.RingTheory.Norm.Transitivity
+import TauCeti.Algebra.Group.Coprime
 import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
@@ -64,7 +65,11 @@ The tower transfer is defined by recursion on the list, the base field changing 
   `TauCeti.MilnorK.degreeMap_algebraMap_towerTransfer_nil`, `TauCeti.MilnorK.towerTransfer_cons`,
   `TauCeti.MilnorK.towerTransfer_singleton_degreeMap_algebraMap`: `N_l` for `l` empty, `l = a :: l'`
   and `l = [a]`.
-* `TauCeti.MilnorK.towerTransfer_degreeMap_algebraMap`: `N_l(res x) = [E : F] x`.
+* `TauCeti.MilnorK.towerTransfer_degreeMap_algebraMap`: `N_l(res x) = [E : F] x`, and
+  `TauCeti.MilnorK.degreeMap_algebraMap_towerTransfer_of_surjective`: `res(N_l(x)) = x` if `F → E`
+  is bijective.
+* `TauCeti.MilnorK.exists_nsmul_eq_of_nsmul_eq_degreeMap_algebraMap`: if `m` is prime to `[E : F]`,
+  a class of `K_nᴹ(F)` that becomes divisible by `m` in `K_nᴹ(E)` is divisible by `m`.
 * `TauCeti.MilnorK.towerTransfer_degreeZeroEquiv`, `TauCeti.MilnorK.towerTransfer_degreeOneEquiv`:
   `N_l` is multiplication by `[E : F]` in degree zero and the field norm in degree one.
 * `TauCeti.MilnorK.coe_towerTransfer_map_algebraMap_mul`: the projection formula
@@ -146,16 +151,6 @@ theorem towerTransfer_nil_degreeMap_algebraMap (h : adjoin F {b | b ∈ ([] : Li
     simp
   rw [towerTransfer, towerTransferAux, degreeMap_degreeMap, he, degreeMap_id, LinearMap.id_apply]
 
-/-- For the empty list `E = F`, and `N_[]` is a right inverse of the restriction
-`K_nᴹ(F) → K_nᴹ(E)`: every `x ∈ K_nᴹ(E)` is the restriction of `N_[](x)`. -/
-@[simp]
-theorem degreeMap_algebraMap_towerTransfer_nil (h : adjoin F {b | b ∈ ([] : List E)} = ⊤) {n : ℕ}
-    (x : degree E n) : degreeMap (algebraMap F E) n (towerTransfer h n x) = x := by
-  have he : (algebraMap F E).comp ((algEquivOfNil h).symm : E →+* F) = RingHom.id E := by
-    ext
-    simp [algebraMap_algEquivOfNil_symm_apply]
-  rw [towerTransfer, towerTransferAux, degreeMap_degreeMap, he, degreeMap_id, LinearMap.id_apply]
-
 /-- **The recursion for the tower transfer**: `N_{a :: l} = N_{a/F} ∘ N_l`, where on the right `l`
 generates `E` over `F⟮a⟯` (`IntermediateField.adjoin_list_cons_eq_top_iff`). -/
 theorem towerTransfer_cons (h : adjoin F {b | b ∈ a :: l} = ⊤) (h' : adjoin F⟮a⟯ {b | b ∈ l} = ⊤)
@@ -187,6 +182,47 @@ theorem towerTransfer_degreeMap_algebraMap (h : adjoin F {b | b ∈ l} = ⊤) {n
     have h' := adjoin_list_cons_eq_top_iff.1 h
     rw [towerTransfer_cons h h', ← degreeMap_algebraMap_degreeMap_algebraMap F⟮a⟯, ih h', map_nsmul,
       simpleTransfer_degreeMap_algebraMap, smul_smul, mul_comm, finrank_mul_finrank]
+
+/-- If the structure map `F → E` is bijective, then `N_l` is a right inverse of the restriction
+`K_nᴹ(F) → K_nᴹ(E)` for every list `l`: every `x ∈ K_nᴹ(E)` is the restriction of `N_l(x)`. -/
+theorem degreeMap_algebraMap_towerTransfer_of_surjective (h : adjoin F {b | b ∈ l} = ⊤)
+    (hs : Function.Surjective (algebraMap F E)) {n : ℕ} (x : degree E n) :
+    degreeMap (algebraMap F E) n (towerTransfer h n x) = x := by
+  have hb : Function.Bijective (algebraMap F E) := ⟨(algebraMap F E).injective, hs⟩
+  let e := RingEquiv.ofBijective (algebraMap F E) hb
+  have he : (algebraMap F E).comp (e.symm : E →+* F) = RingHom.id E :=
+    RingHom.ext fun y ↦ e.apply_symm_apply y
+  have hx : degreeMap (algebraMap F E) n (degreeMap (e.symm : E →+* F) n x) = x := by
+    rw [degreeMap_degreeMap, he, degreeMap_id, LinearMap.id_apply]
+  rw [← hx, towerTransfer_degreeMap_algebraMap,
+    Algebra.finrank_eq_one_iff_bijective_algebraMap.2 hb, one_smul]
+
+/-- For the empty list `E = F`, and `N_[]` is a right inverse of the restriction
+`K_nᴹ(F) → K_nᴹ(E)`: every `x ∈ K_nᴹ(E)` is the restriction of `N_[](x)`. -/
+@[simp]
+theorem degreeMap_algebraMap_towerTransfer_nil (h : adjoin F {b | b ∈ ([] : List E)} = ⊤) {n : ℕ}
+    (x : degree E n) : degreeMap (algebraMap F E) n (towerTransfer h n x) = x :=
+  degreeMap_algebraMap_towerTransfer_of_surjective h
+    (fun y ↦ by simpa [mem_bot] using h.ge (mem_top (x := y))) x
+
+omit [FiniteDimensional F E] in
+/-- **Descent of divisibility through a coprime degree.** If `m` is prime to `[E : F]` and the image
+of `x ∈ K_nᴹ(F)` in `K_nᴹ(E)` is divisible by `m`, then `x` is divisible by `m`. If `E / F` is
+infinite then `finrank F E = 0`, so the hypothesis forces `m = 1`. -/
+theorem exists_nsmul_eq_of_nsmul_eq_degreeMap_algebraMap {m n : ℕ} (hm : m.Coprime (finrank F E))
+    {x : degree F n} {y : degree E n} (h : m • y = degreeMap (algebraMap F E) n x) :
+    ∃ z : degree F n, m • z = x := by
+  by_cases hfin : FiniteDimensional F E
+  swap
+  · rw [finrank_of_not_finite hfin, Nat.coprime_zero_right] at hm
+    exact ⟨x, by rw [hm, one_smul]⟩
+  obtain ⟨s, hs⟩ := fg_top F E
+  have hl : adjoin F {b | b ∈ s.toList} = ⊤ := by simpa using hs
+  -- The transfer of `y` satisfies `m N(y) = [E : F] x`.
+  have key := congrArg (towerTransfer hl n) h
+  rw [map_nsmul, towerTransfer_degreeMap_algebraMap] at key
+  obtain ⟨z, -, hz⟩ := (nsmul_eq_nsmul_iff_of_coprime' hm).1 key
+  exact ⟨z, hz.symm⟩
 
 /-- **The tower transfer in degree zero** is multiplication by `[E : F]` on `K_0ᴹ = ℤ`. -/
 @[simp]

@@ -24,8 +24,10 @@ Sampling processes along the same map preserves adaptedness and strong adaptedne
 This restricts filtrations and processes to deterministic grids or shifted indices, allowing
 discrete-time martingale results to be applied to the sampled processes. Conversely, a stopping
 time of the sampled filtration, read through the time map, is a stopping time of the original
-filtration (`MeasureTheory.IsStoppingTime.map`), and stopping the sampled process at it gives the
-original process stopped at the mapped time (`MeasureTheory.stoppedValue_comp_of_ne_top`).
+filtration (`MeasureTheory.IsStoppingTime.map` for countable time sets,
+`MeasureTheory.IsStoppingTime.map_of_secondCountableTopology` for linear orders with a
+second-countable order topology), and stopping the sampled process at it gives the original process
+stopped at the mapped time (`MeasureTheory.stoppedValue_comp_of_ne_top`).
 In the other direction, the number of times of a finite grid which are strictly before a stopping
 time is a stopping time of the sampled filtration (`MeasureTheory.IsStoppingTime.count_comp`).
 Sampling at later times preserves stopping times (`MeasureTheory.IsStoppingTime.comp_of_le`).
@@ -250,6 +252,28 @@ theorem IsStoppingTime.map (hτ : Monotone τ) {σ : Ω → WithTop κ}
   rw [hset]
   exact MeasurableSet.biUnion (Set.to_countable _) fun k hk ↦
     ℱ.mono hk _ (hσ.measurableSet_eq_of_countable k)
+
+/-- A stopping time of a filtration sampled along a monotone map `τ` defined on a linear order with
+a second-countable order topology, such as a real time axis, read through `τ`, is a stopping
+time of the original filtration. For a countable domain see `IsStoppingTime.map`. -/
+theorem IsStoppingTime.map_of_secondCountableTopology {κ : Type*} [LinearOrder κ]
+    [TopologicalSpace κ] [OrderTopology κ] [SecondCountableTopology κ] {τ : κ → ι}
+    (hτ : Monotone τ) {σ : Ω → WithTop κ}
+    (hσ : IsStoppingTime (ℱ.comp hτ) σ) : IsStoppingTime ℱ (fun ω ↦ (σ ω).map τ) := by
+  intro t
+  -- The set of times `k` with `τ k ≤ t` has a countable cofinal subset `s`.
+  obtain ⟨s, hst, hs, hcl⟩ := exists_countable_subset_mem_closure_inter_Ici {k | τ k ≤ t}
+  have hset : {ω | (σ ω).map τ ≤ t} = ⋃ k ∈ s, {ω | σ ω ≤ k} := by
+    ext ω
+    cases h : σ ω with
+    | top => simp [h]
+    | coe k =>
+      simp only [Set.mem_ofPred_eq, h, WithTop.map_coe, WithTop.coe_le_coe, Set.mem_iUnion,
+        exists_prop]
+      exact ⟨fun hk ↦ closure_nonempty_iff.1 ⟨_, hcl k hk⟩,
+        fun ⟨k', hk', hle⟩ ↦ (hτ hle).trans (hst hk')⟩
+  rw [hset]
+  exact .biUnion hs fun k hk ↦ ℱ.mono (hst hk) _ (hσ k)
 
 /-- For a monotone grid `g`, the number of indices `k < N` such that `g k` is strictly before a
 stopping time `σ` is a stopping time of the filtration sampled along `g`. When `σ ≤ g N`, it is the

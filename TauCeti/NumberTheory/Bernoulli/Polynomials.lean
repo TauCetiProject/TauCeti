@@ -10,7 +10,9 @@ public import Mathlib.NumberTheory.BernoulliPolynomials
 public import Mathlib.NumberTheory.Primorial
 public import TauCeti.NumberTheory.Bernoulli.Basic
 public import TauCeti.RingTheory.PowerSeries.CharacteristicSeries
+import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.NumberTheory.Chebyshev
+import TauCeti.Algebra.Polynomial.Degree.Operations
 
 /-!
 # Identities and integrality for Bernoulli polynomials
@@ -51,6 +53,10 @@ polylogarithms.
 * `Polynomial.coeff_taylor_bernoulli`, `Polynomial.bernoulli_eval_add_eq_sum`: Taylor
   coefficients and the addition formula for Bernoulli polynomials.
 * `Polynomial.bernoulli_comp_one_add`: `Bₙ(1 + p) = Bₙ(p) + n p^(n - 1)` for `p ∈ ℚ[X]`.
+* `Polynomial.aeval_bernoulli_one_add`, `Polynomial.aeval_bernoulli_one_sub`:
+  `Bₙ(1 + x) = Bₙ(x) + n x^(n - 1)` and `Bₙ(1 - x) = (-1)ⁿ Bₙ(x)` in any `ℚ`-algebra.
+* `Polynomial.exists_comp_X_add_C_sub_eq_X_pow`: arbitrary nonzero-step polynomial
+  antidifferences over characteristic-zero fields.
 * `Polynomial.exists_eval_add_one_sub_eval_eq_pow`: `xᵐ` has a polynomial antidifference of
   degree at most `m + 1`.
 * `TauCeti.succ_mul_sum_range_add_pow_eq_bernoulli_sub`: Faulhaber's identity for a shifted range.
@@ -129,6 +135,18 @@ theorem bernoulli_comp_one_add (n : ℕ) (p : ℚ[X]) :
   simpa only [comp_assoc, add_comp, one_comp, X_comp, smul_comp, pow_comp] using
     congrArg (·.comp p) (bernoulli_comp_one_add_X n)
 
+/-- The difference equation of the Bernoulli polynomials in a `ℚ`-algebra:
+`Bₙ(1 + x) = Bₙ(x) + n x^(n - 1)`. At `n = 0` the last term is `0`. -/
+theorem aeval_bernoulli_one_add {A : Type*} [Semiring A] [Algebra ℚ A] (n : ℕ) (x : A) :
+    aeval (1 + x) (bernoulli n) = aeval x (bernoulli n) + n * x ^ (n - 1) := by
+  simpa [aeval_comp] using congrArg (aeval x) (bernoulli_comp_one_add_X n)
+
+/-- The reflection formula of the Bernoulli polynomials in a `ℚ`-algebra:
+`Bₙ(1 - x) = (-1)ⁿ Bₙ(x)`. -/
+theorem aeval_bernoulli_one_sub {A : Type*} [Ring A] [Algebra ℚ A] (n : ℕ) (x : A) :
+    aeval (1 - x) (bernoulli n) = (-1) ^ n * aeval x (bernoulli n) := by
+  simpa [aeval_comp] using congrArg (aeval x) (bernoulli_comp_one_sub_X n)
+
 /-- **An antidifference of a power.** For each `m` there is a rational polynomial `B` of degree at
 most `m + 1` with `B(x + 1) - B(x) = xᵐ` for all rational `x`. -/
 theorem exists_eval_add_one_sub_eval_eq_pow (m : ℕ) :
@@ -142,6 +160,32 @@ theorem exists_eval_add_one_sub_eval_eq_pow (m : ℕ) :
     field_simp
     push_cast
     simp
+
+/-- For a nonzero step `w` in a field of characteristic zero, there is a polynomial `P`
+of degree at most `m + 1` with `P.comp (X + C w) - P = X ^ m`. -/
+theorem exists_comp_X_add_C_sub_eq_X_pow {K : Type*} [Field K] [CharZero K] {w : K}
+    (hw : w ≠ 0) (m : ℕ) : ∃ P : K[X], P.natDegree ≤ m + 1 ∧
+      P.comp (X + C w) - P = X ^ m := by
+  obtain ⟨Q, hQ, hQt⟩ := exists_eval_add_one_sub_eval_eq_pow m
+  have hQid : Q.comp (X + 1) - Q = X ^ m := by
+    apply Polynomial.funext
+    intro t
+    simpa only [eval_sub, eval_comp, eval_add, eval_X, eval_one, eval_pow] using hQt t
+  let B : K[X] := Q.map (algebraMap ℚ K)
+  let P : K[X] := C (w ^ m) * B.comp (C w⁻¹ * X)
+  have hB : B.natDegree ≤ m + 1 := natDegree_map_le.trans hQ
+  have hBt (t : K) : B.eval (1 + t) = B.eval t + t ^ m := by
+    have h := congrArg (fun p : ℚ[X] ↦ (p.map (algebraMap ℚ K)).eval t) hQid
+    have ht : B.eval (t + 1) - B.eval t = t ^ m := by
+      simpa [B, map_comp, eval_comp] using h
+    simpa only [add_comm] using eq_add_of_sub_eq ht
+  refine ⟨P, ?_, Polynomial.funext fun z ↦ ?_⟩
+  · exact (natDegree_C_mul_le _ _).trans ((natDegree_comp_C_mul_X_le _ _).trans hB)
+  · have hz : w⁻¹ * (z + w) = 1 + w⁻¹ * z := by field_simp; ring
+    simp only [eval_sub, eval_comp, eval_add, eval_C, eval_X, eval_pow,
+      P, eval_mul, hz, hBt, mul_pow, inv_pow]
+    field_simp
+    ring
 
 end Polynomial
 

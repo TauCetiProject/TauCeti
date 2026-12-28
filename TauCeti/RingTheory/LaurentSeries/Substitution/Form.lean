@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.LaurentSeries.Lattice
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Coordinate
 public import TauCeti.RingTheory.PowerSeries.Coordinate.Infinitesimal
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.SquareZero
+import TauCeti.RingTheory.LaurentSeries.Substitution.Lattice
 
 /-!
 # Coordinate changes acting on `n`-forms on the punctured formal disc
@@ -62,6 +64,9 @@ coordinate, its pullback on `n`-forms is `f ↦ f + e L_a f`
   followed by the pullback along `ψ`.
 * `TauCeti.LaurentSeries.substFormEquiv_add_apply_mul`: compatibility with products of forms,
   and its case `TauCeti.LaurentSeries.substFormEquiv_apply_mul`, semilinearity over `f ↦ f (φ)`.
+* `TauCeti.LaurentSeries.substFormEquiv_mem_lattice_iff`: pullbacks preserve the order of a pole.
+* `TauCeti.LaurentSeries.coeff_neg_one_substFormEquiv_mul_substFormEquiv`: invariance of the
+  residue of the product of an `m`-form and a `(1 - m)`-form.
 * `TauCeti.LaurentSeries.mapRingHom_substFormEquiv`: naturality in the coefficient ring.
 * `TauCeti.LaurentSeries.lieDerivForm_commutator`: `[L_a, L_b] = L_(a b' - b a')`.
 * `TauCeti.LaurentSeries.substAlgEquiv_infinitesimal_apply`: the substitution `X ↦ X + e a` acts on
@@ -264,6 +269,31 @@ the product of a function `g` and an `n`-form `f` is `g (φ)` times the pullback
 theorem substFormEquiv_apply_mul (n : ℤ) (φ : FormalCoordinate R) (g f : R⸨X⸩) :
     substFormEquiv n φ (g * f) = substAlgEquiv φ g * substFormEquiv n φ f := by
   simpa using substFormEquiv_add_apply_mul 0 n φ g f
+
+/-- The pullback of `n`-forms along a formal coordinate preserves and reflects every lattice
+`Xᵃ R⟦X⟧`: it does not change the order of a zero or of a pole. -/
+@[simp]
+theorem substFormEquiv_mem_lattice_iff (n : ℤ) (φ : FormalCoordinate R) {a : ℤ} {f : R⸨X⸩} :
+    substFormEquiv n φ f ∈ lattice R R a ↔ f ∈ lattice R R a := by
+  have key (φ : FormalCoordinate R) {f : R⸨X⸩} (hf : f ∈ lattice R R a) :
+      substFormEquiv n φ f ∈ lattice R R a := by
+    obtain ⟨u, hu⟩ := φ.isUnit_derivative_toPowerSeries
+    have h : φ.derivativeUnit = Units.map (ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩) u :=
+      Units.ext <| by simp [hu, PowerSeries.coe_derivative]
+    rw [substFormEquiv_apply, h, ← map_zpow, ← add_zero a]
+    exact mul_mem_lattice ((substAlgEquiv_mem_lattice_iff φ).2 hf)
+      (mem_lattice_zero_iff.2 ⟨_, rfl⟩)
+  refine ⟨fun h ↦ ?_, key φ⟩
+  simpa [← substFormEquiv_symm] using key φ⁻¹ h
+
+/-- **Invariance of the residue of a product of forms.** If `m + n = 1`, the product of an `m`-form
+and an `n`-form is a differential, and its residue does not change when both forms are pulled back
+along a formal coordinate. -/
+theorem coeff_neg_one_substFormEquiv_mul_substFormEquiv {m n : ℤ} (h : m + n = 1)
+    (φ : FormalCoordinate R) (f g : R⸨X⸩) :
+    (substFormEquiv m φ f * substFormEquiv n φ g).coeff (-1) = (f * g).coeff (-1) := by
+  rw [← substFormEquiv_add_apply_mul, h, substFormEquiv_one_apply,
+    coeff_neg_one_substAlgEquiv_mul_derivative]
 
 /-- Pullbacks of `n`-forms are natural in the coefficient ring: applying a ring homomorphism
 `σ : R →+* S` to the coefficients intertwines the pullbacks along `φ` and along its base change. -/

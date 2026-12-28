@@ -8,10 +8,12 @@ module
 public import Mathlib.RingTheory.Coalgebra.GroupLike
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
+public import TauCeti.Algebra.Bialgebra.BiInvariant
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Basic
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.LinearAlgebra.TensorProduct.Intersection
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Coinvariants of a Hopf ideal
@@ -49,6 +51,8 @@ This file sets up that candidate and proves its Hopf-algebraic closure propertie
 ## Main declarations
 
 * `TauCeti.HopfIdeal.coinvariants`: the subalgebra of right `N`-invariant functions.
+* `TauCeti.HopfIdeal.coinvariants_eq_rightInvariants`: the coinvariants as the right invariant
+  elements along the quotient map, in the sense of `AlgHom.rightInvariants`.
 * `TauCeti.HopfIdeal.mem_coinvariants_iff` and
   `TauCeti.HopfIdeal.mem_coinvariants_iff_comul_sub_mem_rightTensorIdeal`: membership criteria.
 * `TauCeti.HopfIdeal.ofConv_mul_apply_of_mem_coinvariants` and
@@ -61,6 +65,8 @@ This file sets up that candidate and proves its Hopf-algebraic closure propertie
   `TauCeti.HopfIdeal.coinvariants_augmentation`: dependence on the Hopf ideal.
 * `TauCeti.HopfIdeal.comul_mem_range_lTensor_of_mem_coinvariants`: the left coideal property.
 * `TauCeti.HopfIdeal.mem_coinvariants_ker_iff`: the coinvariants of the kernel of a morphism.
+* `TauCeti.HopfIdeal.mem_coinvariants_kerOfSurjective_iff`: the coinvariants of a closed subgroup,
+  given by a surjective morphism of Hopf algebras.
 * `TauCeti.HopfIdeal.inv_mul_mem_quotientPointsSubgroup_iff_comp_val_eq`: when `I` is generated
   by the coinvariants vanishing at the identity, the coinvariants detect left cosets.
 * `TauCeti.HopfIdeal.IsNormal.antipode_mem_coinvariants`: stability under the antipode.
@@ -96,18 +102,23 @@ variable {R : Type u} {H : Type v} [CommSemiring R] [CommRing H] [HopfAlgebra R 
 where `π : H → H ⧸ I` is the quotient map. Geometrically these are the functions on the affine
 group that are invariant under right translation by the closed subgroup cut out by `I`. -/
 noncomputable def coinvariants (I : HopfIdeal R H) : Subalgebra R H :=
-  AlgHom.equalizer
-    ((Algebra.TensorProduct.map (AlgHom.id R H) (Ideal.Quotient.mkₐ R I.toIdeal)).comp
-      (Bialgebra.comulAlgHom R H))
-    Algebra.TensorProduct.includeLeft
+  (Ideal.Quotient.mkₐ R I.toIdeal).rightInvariants
+
+/-- Coinvariants are the right invariant elements along the quotient map `H → H ⧸ I`. -/
+theorem coinvariants_eq_rightInvariants (I : HopfIdeal R H) :
+    I.coinvariants = (Ideal.Quotient.mkₐ R I.toIdeal).rightInvariants :=
+  (rfl)
 
 /-- Coinvariants are the equalizer of the subgroup coaction and the trivial coaction. -/
 theorem coinvariants_eq_equalizer (I : HopfIdeal R H) :
     I.coinvariants = AlgHom.equalizer
       ((Algebra.TensorProduct.map (AlgHom.id R H) (Ideal.Quotient.mkₐ R I.toIdeal)).comp
         (Bialgebra.comulAlgHom R H))
-      Algebra.TensorProduct.includeLeft :=
-  (rfl)
+      Algebra.TensorProduct.includeLeft := by
+  ext h
+  rw [coinvariants_eq_rightInvariants, AlgHom.mem_rightInvariants, AlgHom.lTensor_toLinearMap_apply,
+    AlgHom.mem_equalizer, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply,
+    Algebra.TensorProduct.includeLeft_apply]
 
 variable {I : HopfIdeal R H} {h : H}
 
@@ -116,8 +127,8 @@ variable {I : HopfIdeal R H} {h : H}
 theorem mem_coinvariants_iff :
     h ∈ I.coinvariants ↔
       Algebra.TensorProduct.map (AlgHom.id R H) (Ideal.Quotient.mkₐ R I.toIdeal)
-          (Coalgebra.comul (R := R) h) = h ⊗ₜ[R] (1 : H ⧸ I.toIdeal) :=
-  AlgHom.mem_equalizer _ _ h
+          (Coalgebra.comul (R := R) h) = h ⊗ₜ[R] (1 : H ⧸ I.toIdeal) := by
+  rw [coinvariants_eq_rightInvariants, AlgHom.mem_rightInvariants, AlgHom.lTensor_toLinearMap_apply]
 
 /-- A coinvariant is congruent modulo `I` to the scalar given by its counit: the functions
 invariant under the subgroup cut out by `I` are constant on that subgroup. -/
@@ -151,25 +162,11 @@ function invariant under right translation by `N` is invariant under right trans
 theorem map_mem_coinvariants {K : Type w} [CommRing K] [HopfAlgebra R K] {J : HopfIdeal R K}
     (f : H →ₐc[R] K) (hIJ : I.toIdeal ≤ J.toIdeal.comap f) (hh : h ∈ I.coinvariants) :
     f h ∈ J.coinvariants := by
-  let φ : H ⧸ I.toIdeal →ₐ[R] K ⧸ J.toIdeal := Ideal.quotientMapₐ J.toIdeal (f : H →ₐ[R] K) hIJ
-  have hφ : φ.comp (Ideal.Quotient.mkₐ R I.toIdeal) =
-      (Ideal.Quotient.mkₐ R J.toIdeal).comp (f : H →ₐ[R] K) :=
-    Ideal.quotient_map_comp_mkₐ J.toIdeal _ hIJ
-  -- The coaction of `K ⧸ J` on `f h` is the image under `f ⊗ φ` of the coaction of `H ⧸ I` on `h`.
-  have hcomp : (Algebra.TensorProduct.map (AlgHom.id R K) (Ideal.Quotient.mkₐ R J.toIdeal)).comp
-        ((Bialgebra.comulAlgHom R K).comp (f : H →ₐ[R] K)) =
-      (Algebra.TensorProduct.map (f : H →ₐ[R] K) φ).comp
-        ((Algebra.TensorProduct.map (AlgHom.id R H) (Ideal.Quotient.mkₐ R I.toIdeal)).comp
-          (Bialgebra.comulAlgHom R H)) := by
-    -- Naturality of comultiplication is a simp lemma in the other direction, so it is rewritten
-    -- by hand; what remains is functoriality of the tensor product of algebra maps.
-    rw [← BialgHom.map_comp_comulAlgHom]
-    simp only [← AlgHom.comp_assoc, ← Algebra.TensorProduct.map_comp, AlgHom.id_comp,
-      AlgHom.comp_id, hφ]
-  have happly := AlgHom.congr_fun hcomp h
-  simp only [AlgHom.comp_apply, Bialgebra.comulAlgHom_apply] at happly
-  rw [mem_coinvariants_iff.mp hh, Algebra.TensorProduct.map_tmul, map_one] at happly
-  exact mem_coinvariants_iff.mpr happly
+  rw [coinvariants_eq_rightInvariants] at hh ⊢
+  refine f.map_mem_rightInvariants ?_
+  -- The quotient map of `J` after `f` factors through the quotient map of `I`.
+  rw [← Ideal.quotient_map_comp_mkₐ J.toIdeal (f : H →ₐ[R] K) hIJ]
+  exact AlgHom.rightInvariants_le_comp _ _ hh
 
 /-- Enlarging the Hopf ideal shrinks the subgroup it cuts out, so enlarges the coinvariants. -/
 theorem coinvariants_mono {I J : HopfIdeal R H} (hIJ : I ≤ J) :
@@ -303,30 +300,34 @@ theorem mem_coinvariants_ker_iff [Module.Flat R H] {K : Type w} [Ring K] [HopfAl
   rw [mem_coinvariants_iff, ← hinj.eq_iff, ← AlgHom.comp_apply, hcomp,
     Algebra.TensorProduct.map_tmul, AlgHom.id_apply, map_one]
 
+/-- **Coinvariants of a closed subgroup.** If `i : H → K` is surjective, an element `h` is a
+coinvariant of its kernel exactly when `(id ⊗ i) (Δ h) = h ⊗ 1`. -/
+theorem mem_coinvariants_kerOfSurjective_iff {K : Type w} [CommRing K] [HopfAlgebra R K]
+    (i : H →ₐc[R] K) (hi : Function.Surjective i)
+    {h : H} : h ∈ (kerOfSurjective i hi).coinvariants ↔
+      (i.toCoalgHom : H →ₗ[R] K).lTensor H (Coalgebra.comul h) = h ⊗ₜ[R] (1 : K) := by
+  let e : (H ⧸ (kerOfSurjective i hi).toIdeal) ≃ₐ[R] K := (kerLiftBialgEquiv i hi).toAlgEquiv
+  have he (t : H ⊗[R] H) : Algebra.TensorProduct.congr (AlgEquiv.refl : H ≃ₐ[R] H) e
+      (Algebra.TensorProduct.map (AlgHom.id R H)
+        (Ideal.Quotient.mkₐ R (kerOfSurjective i hi).toIdeal) t) =
+      (i.toCoalgHom : H →ₗ[R] K).lTensor H t := by
+    induction t with
+    | add s t hs ht => simp only [map_add, hs, ht]
+    | tmul a b =>
+      have hb : e (Ideal.Quotient.mk (kerOfSurjective i hi).toIdeal b) = i b :=
+        (kerLiftBialgEquiv_apply i hi _).trans (kerLiftBialgHom_mk i hi b)
+      rw [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.congr_apply,
+        Algebra.TensorProduct.map_tmul, LinearMap.lTensor_tmul, Ideal.Quotient.mkₐ_eq_mk]
+      exact congrArg (a ⊗ₜ[R] ·) hb
+  rw [mem_coinvariants_iff, ← he,
+    ← (Algebra.TensorProduct.congr (AlgEquiv.refl : H ≃ₐ[R] H) e).injective.eq_iff]
+  simp
+
 end Ring
 
 section Points
 
 variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{v} R} {I : HopfIdeal R H} {h : H}
-
-/-- Evaluating the product of two points `g` and `n` of the affine group factors through the
-quotient map when `n` belongs to the subgroup cut out by `I`: it is the product map of `g` and the
-factored point applied to `(id ⊗ π) (Δ h)`. -/
-private theorem ofConv_mul_apply_eq_lift {A : CommAlgCat.{w} R}
-    (g : HopfAlgebra.points (R := R) (H := H) A) (n : HopfAlgebra.points (R := R) (H := H) A)
-    (n' : H ⧸ I.toIdeal →ₐ[R] A) (hn : n.ofConv = n'.comp (Ideal.Quotient.mkₐ R I.toIdeal))
-    (x : H) :
-    (g * n).ofConv x = Algebra.TensorProduct.lift g.ofConv n' (fun _ _ ↦ .all _ _)
-      (Algebra.TensorProduct.map (AlgHom.id R H) (Ideal.Quotient.mkₐ R I.toIdeal)
-        (Coalgebra.comul (R := R) x)) := by
-  rw [← AlgHom.comp_apply]
-  have hcomp : (Algebra.TensorProduct.lift g.ofConv n' fun _ _ ↦ .all _ _).comp
-      (Algebra.TensorProduct.map (AlgHom.id R H) (Ideal.Quotient.mkₐ R I.toIdeal)) =
-      Algebra.TensorProduct.lift g.ofConv n.ofConv fun _ _ ↦ .all _ _ := by
-    rw [hn]
-    ext <;> simp
-  rw [hcomp]
-  exact AlgHom.convMul_apply g n x
 
 /-- A coinvariant is invariant under right translation by the points of the subgroup cut out by
 `I`: `(g * n)(h) = g(h)`. -/
@@ -335,9 +336,9 @@ theorem ofConv_mul_apply_of_mem_coinvariants (hh : h ∈ I.coinvariants) {A : Co
     (hn : n ∈ CommHopfAlgCat.quotientPointsSubgroup H I A) :
     (g * n).ofConv h = g.ofConv h := by
   obtain ⟨n', rfl⟩ := hn
-  rw [ofConv_mul_apply_eq_lift g _ n'.ofConv
-      (AlgHom.ext fun x ↦ CommHopfAlgCat.quotientPointsHom_apply_apply H I A n' x),
-    mem_coinvariants_iff.mp hh, Algebra.TensorProduct.lift_tmul, map_one, mul_one]
+  rw [coinvariants_eq_rightInvariants] at hh
+  rw [CommHopfAlgCat.quotientPointsHom_apply]
+  exact AlgHom.convMul_apply_of_mem_rightInvariants hh g.ofConv n'.ofConv
 
 /-- **Functor-of-points characterization of the coinvariants.** An element is a coinvariant
 exactly when it is invariant under right translation by the points of the subgroup cut out by
@@ -356,10 +357,10 @@ theorem mem_coinvariants_iff_forall_mul :
   have key := hmul A (toConv Algebra.TensorProduct.includeLeft)
     (CommHopfAlgCat.quotientPointsHom H I A (toConv n'))
     (CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup H I A _)
-  rw [ofConv_mul_apply_eq_lift _ _ n'
-      (AlgHom.ext fun x ↦ CommHopfAlgCat.quotientPointsHom_apply_apply H I A _ x),
-    ofConv_toConv, hlift, AlgHom.id_apply] at key
-  exact mem_coinvariants_iff.mpr key
+  rw [CommHopfAlgCat.quotientPointsHom_apply, ofConv_toConv, AlgHom.convMul_toConv_comp_apply,
+    hlift, AlgHom.id_apply] at key
+  rw [coinvariants_eq_rightInvariants]
+  exact AlgHom.mem_rightInvariants.mpr key
 
 /-- Points agreeing on the coinvariants still agree there after left multiplication by any point:
 the coinvariants form a left coideal, so `(f * g)(h)` only involves the values of `g` on

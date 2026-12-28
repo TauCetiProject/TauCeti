@@ -103,18 +103,9 @@ theorem coefficientLattice_mul (M : GL n K) (γ : GL n R) :
     coefficientLattice (R := R)
       (M * Units.map (MonoidHom.ofClass ((algebraMap R K).mapMatrix (m := n))) γ) =
       coefficientLattice M := by
-  have hsurj : Function.Surjective (γ : Matrix n n R).mulVecLin := by
-    exact ((Module.End.isUnit_iff _).mp
-      (γ.isUnit.map (Matrix.mulVecModuleEnd (R := R)))).surjective
-  have commute (x : n → R) :
-      ((algebraMap R K).mapMatrix (γ : Matrix n n R)) *ᵥ (algebraMap R K ∘ x) =
-        algebraMap R K ∘ ((γ : Matrix n n R) *ᵥ x) :=
-    funext fun i ↦ ((algebraMap R K).map_mulVec (γ : Matrix n n R) x i).symm
-  ext v
-  simp only [mem_coefficientLattice_iff, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass,
-    ← Matrix.mulVec_mulVec, commute]
-  simpa only [Matrix.mulVecLin_apply] using
-    (hsurj.exists (p := fun y ↦ (M : Matrix n n K) *ᵥ (algebraMap R K ∘ y) = v)).symm
+  rw [← span_range_col_eq_coefficientLattice, ← span_range_col_eq_coefficientLattice]
+  simpa only [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, RingHom.mapMatrix_apply]
+    using Matrix.span_col_mul_map_algebraMap M.val γ
 
 /-- Left multiplication by `A` carries the coefficient lattice of `M` to that of `A * M`. -/
 theorem coefficientLattice_mul_left (A M : GL n K) :

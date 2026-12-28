@@ -1,0 +1,183 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Localization.Monoidal.Basic
+public import TauCeti.CategoryTheory.Localization.Monoidal.Functor
+public import TauCeti.CategoryTheory.Localization.Monoidal.Preadditive
+public import TauCeti.CategoryTheory.Localization.Triangulated
+public import TauCeti.CategoryTheory.Shift.CommShift.Two
+
+/-!
+# Monoidal localizations of triangulated categories
+
+Let `L : C ⥤ D` be a monoidal functor that is a localization functor and commutes with shifts by
+`ℤ`. If the tensor product of `C` commutes with shifts in both variables, then so does the tensor
+product of `D`, in such a way that the tensorator `L.obj X ⊗ L.obj Y ⟶ L.obj (X ⊗ Y)` is compatible
+with the shifts of `X` and of `Y`. If `L` is a triangulated localization functor and the tensor
+product of `C` is exact in one of its variables, then so is the tensor product of `D`.
+
+This applies to the localized monoidal category `CategoryTheory.LocalizedMonoidal L W ε` of a
+triangulated localization functor `L`, which carries the triangulated structure of the target of
+`L`.
+
+## Main declarations
+
+* `CategoryTheory.Localization.Monoidal.commShift₂IntCurriedTensor`: the commutation with shifts of
+  the tensor product of `D`;
+* `CategoryTheory.Localization.Monoidal.commShiftIso_tensorLeft_hom_app_μ` and
+  `CategoryTheory.Localization.Monoidal.commShiftIso_tensorRight_hom_app_μ`: the tensorator of `L`
+  commutes with shifts in each variable;
+* `CategoryTheory.Localization.Monoidal.isTriangulated_tensorLeft` and
+  `CategoryTheory.Localization.Monoidal.isTriangulated_tensorRight`: exactness of the tensor product
+  of `D`.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory CategoryTheory.Functor Limits MonoidalCategory
+
+namespace CategoryTheory.Localization.Monoidal
+
+variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [MonoidalCategory D]
+  (L : C ⥤ D) (W : MorphismProperty C) [L.Monoidal]
+  [L.IsLocalization W] [Preadditive C] [Preadditive D]
+
+section Additive
+
+variable [L.Additive]
+
+variable [HasShift C ℤ] [HasShift D ℤ] [∀ n : ℤ, (shiftFunctor C n).Additive]
+  [∀ n : ℤ, (shiftFunctor D n).Additive] [L.CommShift ℤ] [(curriedTensor C).CommShift₂Int]
+
+/-- The commutation with shifts of the tensor product of a monoidal localization `D` of `C`, induced
+by that of the tensor product of `C`. -/
+@[instance_reducible]
+def commShift₂IntCurriedTensor : (curriedTensor D).CommShift₂Int :=
+  commShift₂OfLocalization L L W W (curriedTensor C ⋙ (whiskeringRight C C D).obj L) _ .int
+
+/-- The tensorator of a monoidal localization functor commutes with shifts in the second
+variable. -/
+@[reassoc]
+lemma commShiftIso_tensorLeft_hom_app_μ (X Y : C) (n : ℤ) :
+    letI := commShift₂IntCurriedTensor L W
+    L.obj X ◁ (L.commShiftIso n).hom.app Y ≫
+        ((tensorLeft (L.obj X)).commShiftIso n).hom.app (L.obj Y) ≫ (LaxMonoidal.μ L X Y)⟦n⟧' =
+      LaxMonoidal.μ L X (Y⟦n⟧) ≫ L.map (((tensorLeft X).commShiftIso n).hom.app Y) ≫
+        (L.commShiftIso n).hom.app (X ⊗ Y) := by
+  have h := commShift₂OfLocalization_obj_hom_app L L W W
+    (curriedTensor C ⋙ (whiskeringRight C C D).obj L) (curriedTensor D) .int X Y n
+  rw [commShiftIso_comp_whiskeringRight_obj_hom_app] at h
+  replace h := h =≫ (LaxMonoidal.μ L X Y)⟦n⟧'
+  simp only [Category.assoc] at h
+  exact h.trans (by simp [← Functor.map_comp])
+
+/-- The tensorator of a monoidal localization functor commutes with shifts in the first
+variable. -/
+@[reassoc]
+lemma commShiftIso_tensorRight_hom_app_μ (X Y : C) (n : ℤ) :
+    letI := commShift₂IntCurriedTensor L W
+    (L.commShiftIso n).hom.app X ▷ L.obj Y ≫
+        ((tensorRight (L.obj Y)).commShiftIso n).hom.app (L.obj X) ≫ (LaxMonoidal.μ L X Y)⟦n⟧' =
+      LaxMonoidal.μ L (X⟦n⟧) Y ≫ L.map (((tensorRight Y).commShiftIso n).hom.app X) ≫
+        (L.commShiftIso n).hom.app (X ⊗ Y) := by
+  have h := commShift₂OfLocalization_flip_obj_hom_app L L W W
+    (curriedTensor C ⋙ (whiskeringRight C C D).obj L) (curriedTensor D) .int X Y n
+  rw [commShiftIso_comp_whiskeringRight_flip_obj_hom_app] at h
+  replace h := h =≫ (LaxMonoidal.μ L X Y)⟦n⟧'
+  simp only [Category.assoc] at h
+  exact h.trans (by simp [← Functor.map_comp])
+
+end Additive
+
+variable [HasShift C ℤ] [HasShift D ℤ] [∀ n : ℤ, (shiftFunctor C n).Additive]
+  [∀ n : ℤ, (shiftFunctor D n).Additive] [L.CommShift ℤ] [(curriedTensor C).CommShift₂Int]
+  [HasZeroObject C] [HasZeroObject D] [Pretriangulated C] [Pretriangulated D]
+  [L.IsTriangulated] [W.HasLeftCalculusOfFractions]
+
+/-- Exactness of the tensor product in the second variable passes to a monoidal triangulated
+localization. -/
+theorem isTriangulated_tensorLeft [∀ X : C, (tensorLeft X).IsTriangulated] (X : D) :
+    letI := commShift₂IntCurriedTensor L W
+    (tensorLeft X).IsTriangulated :=
+  have (X : C) : ((curriedTensor C ⋙ (whiskeringRight C C D).obj L).obj X).IsTriangulated :=
+    inferInstanceAs (tensorLeft X ⋙ L).IsTriangulated
+  isTriangulated_obj_of_localization L L W W (curriedTensor C ⋙ (whiskeringRight C C D).obj L) _ X
+
+/-- Exactness of the tensor product in the first variable passes to a monoidal triangulated
+localization. -/
+theorem isTriangulated_tensorRight [∀ X : C, (tensorRight X).IsTriangulated] (X : D) :
+    letI := commShift₂IntCurriedTensor L W
+    (tensorRight X).IsTriangulated :=
+  have (X : C) : ((curriedTensor C ⋙ (whiskeringRight C C D).obj L).flip.obj X).IsTriangulated :=
+    inferInstanceAs (tensorRight X ⋙ L).IsTriangulated
+  isTriangulated_flip_obj_of_localization L L W W
+    (curriedTensor C ⋙ (whiskeringRight C C D).obj L) _ X
+
+end CategoryTheory.Localization.Monoidal
+
+namespace CategoryTheory
+
+open Localization.Monoidal
+
+/-! ### The triangulated structure of a localized monoidal category -/
+
+namespace LocalizedMonoidal
+
+variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C]
+  (L : C ⥤ D) (W : MorphismProperty C) [L.IsLocalization W] [W.IsMonoidal] {unit : D}
+  (ε : L.obj (𝟙_ C) ≅ unit)
+
+instance instHasZeroObject [HasZeroObject D] : HasZeroObject (LocalizedMonoidal L W ε) :=
+  inferInstanceAs (HasZeroObject D)
+
+variable [HasShift D ℤ]
+
+instance instHasShift : HasShift (LocalizedMonoidal L W ε) ℤ := inferInstanceAs (HasShift D ℤ)
+
+instance instCommShiftToMonoidalCategory [HasShift C ℤ] [L.CommShift ℤ] :
+    (toMonoidalCategory L W ε).CommShift ℤ :=
+  inferInstanceAs (L.CommShift ℤ)
+
+variable [Preadditive D] [∀ n : ℤ, (shiftFunctor D n).Additive]
+
+instance (n : ℤ) : (shiftFunctor (LocalizedMonoidal L W ε) n).Additive :=
+  inferInstanceAs (shiftFunctor D n).Additive
+
+instance instCommShift₂IntCurriedTensor [HasShift C ℤ] [Preadditive C]
+    [∀ n : ℤ, (shiftFunctor C n).Additive] [L.CommShift ℤ] [L.Additive]
+    [(curriedTensor C).CommShift₂Int] :
+    (curriedTensor (LocalizedMonoidal L W ε)).CommShift₂Int :=
+  commShift₂IntCurriedTensor (toMonoidalCategory L W ε) W
+
+variable [HasZeroObject D] [Pretriangulated D]
+
+instance instPretriangulated : Pretriangulated (LocalizedMonoidal L W ε) :=
+  inferInstanceAs (Pretriangulated D)
+
+instance [IsTriangulated D] : IsTriangulated (LocalizedMonoidal L W ε) :=
+  inferInstanceAs (IsTriangulated D)
+
+variable [HasZeroObject C] [HasShift C ℤ] [Preadditive C] [∀ n : ℤ, (shiftFunctor C n).Additive]
+  [Pretriangulated C] [L.CommShift ℤ] [L.IsTriangulated]
+
+instance : (toMonoidalCategory L W ε).IsTriangulated := inferInstanceAs L.IsTriangulated
+
+variable [(curriedTensor C).CommShift₂Int] [W.HasLeftCalculusOfFractions]
+
+instance [∀ X : C, (tensorLeft X).IsTriangulated] (X : LocalizedMonoidal L W ε) :
+    (tensorLeft X).IsTriangulated :=
+  isTriangulated_tensorLeft (toMonoidalCategory L W ε) W X
+
+instance [∀ X : C, (tensorRight X).IsTriangulated] (X : LocalizedMonoidal L W ε) :
+    (tensorRight X).IsTriangulated :=
+  isTriangulated_tensorRight (toMonoidalCategory L W ε) W X
+
+end LocalizedMonoidal
+
+end CategoryTheory

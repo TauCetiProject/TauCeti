@@ -24,7 +24,7 @@ and in every decomposition `X ≅ Y ⊞ Z` one of `Y`, `Z` is zero", and proves 
 for it: a simple object is indecomposable (`CategoryTheory.indecomposable_of_simple`). That
 criterion is too strong for the objects that carry the theory of a finite-dimensional algebra: an
 indecomposable projective module is almost never simple. The criterion that does apply is the one
-this file supplies — an object all of whose idempotent endomorphisms are trivial is
+this file supplies — a nonzero object all of whose idempotent endomorphisms are trivial is
 indecomposable — together with the two forms in which it is used in practice. An object whose
 endomorphisms are recorded faithfully in a *local* ring, by a map preserving zero, the identity and
 squares, is indecomposable; this is the criterion behind the Krull–Schmidt theorem, and the one
@@ -54,8 +54,9 @@ decomposition of the whole object.
 * `TauCeti.idempotent_eq_zero_or_id_of_indecomposable`: the converse of the first criterion, over
   an idempotent-complete category, packaged with it as
   `TauCeti.indecomposable_iff_idempotent_eq_zero_or_id`.
-* `TauCeti.indecomposable_iff_of_bijective_of_map_comp`: indecomposability transfers along an
-  anti-isomorphism of endomorphisms, as given by a contravariant fully faithful functor.
+* `TauCeti.indecomposable_iff_of_bijective_of_map_comp`: between idempotent-complete categories,
+  indecomposability transfers along an anti-isomorphism of endomorphisms, as given by a
+  contravariant fully faithful functor.
 * `TauCeti.isLocalRing_end_of_idempotent_eq_zero_or_id`: in a linear category over a commutative
   Artinian ring, a nonzero object whose endomorphisms are finitely generated over the base and whose
   only idempotent endomorphisms are `0` and the identity has a local endomorphism ring.
@@ -64,8 +65,8 @@ decomposition of the whole object.
   category over a field.
 * `TauCeti.indecomposable_of_isLocalRing_end`: conversely, an object with a local endomorphism ring
   is indecomposable.
-* `TauCeti.isIso_of_isIso_comp`: an invertible composite `f ≫ g` through an object with only
-  trivial idempotent endomorphisms has `f` invertible.
+* `TauCeti.isIso_of_isIso_comp`: an invertible composite `f ≫ g` from a nonzero object, through an
+  object with only trivial idempotent endomorphisms, has `f` invertible.
 * `CategoryTheory.Functor.indecomposable_obj_of_map_bijective`: a functor bijective on the
   endomorphisms of an indecomposable object carries it to an indecomposable object when
   idempotents split in the source; in particular a fully faithful one does.
@@ -133,7 +134,7 @@ theorem indecomposable_op_iff [HasBinaryBiproducts C] {X : C} :
     exact (h.2 _ _ ((e ≪≫ (biprod.opIso Y.unop Z.unop).symm).symm.unop)).imp
       IsZero.op IsZero.op
 
-/-- **An object with no nontrivial idempotent endomorphism is indecomposable.** -/
+/-- **A nonzero object with no nontrivial idempotent endomorphism is indecomposable.** -/
 theorem indecomposable_of_idempotent_eq_zero_or_id [HasBinaryBiproducts C] {X : C} (hX : ¬ IsZero X)
     (h : ∀ e : X ⟶ X, e ≫ e = e → e = 0 ∨ e = 𝟙 X) : Indecomposable X := by
   refine ⟨hX, fun Y Z i ↦ ?_⟩
@@ -234,8 +235,8 @@ theorem idempotent_eq_zero_or_id_of_indecomposable [HasBinaryBiproducts C] [IsId
   · refine Or.inr (sub_eq_zero.mp ?_).symm
     rw [← hr₂, hZ.eq_of_tgt r₂ 0, Limits.zero_comp]
 
-/-- **Indecomposability is the triviality of the idempotent endomorphisms**, over a category in
-which idempotents split. -/
+/-- **Indecomposability of a nonzero object is the triviality of its idempotent endomorphisms**,
+over a category in which idempotents split. -/
 theorem indecomposable_iff_idempotent_eq_zero_or_id [HasBinaryBiproducts C]
     [IsIdempotentComplete C] {X : C} :
     Indecomposable X ↔ ¬ IsZero X ∧ ∀ e : X ⟶ X, e ≫ e = e → e = 0 ∨ e = 𝟙 X :=

@@ -32,7 +32,13 @@ on an arithmetic progression.
 
 For a real interval `(x, x + y]` of length `y ≥ 0`, any two natural numbers of it in one residue
 class modulo `r > 0` differ by a multiple of `r` less than `y`, so there are fewer than
-`y / r + 1` of them (`Nat.card_Ioc_floor_filter_modEq_lt`).
+`y / r + 1` of them (`Nat.card_Ioc_floor_filter_modEq_lt`). For `x ≥ 0`, the natural numbers of
+`(0, x]` in one residue class modulo `r > 0` number `x / r` up to an error of absolute value less
+than one (`Nat.abs_card_Ioc_floor_filter_modEq_sub_div_lt`).
+
+Modulo `0` a residue class has at most one member (`Nat.card_filter_modEq_zero_le_one`). For
+coprime `d` and `k`, the multiples of `d` congruent to `a` modulo `k` form one residue class
+modulo `d k`, by the Chinese remainder theorem (`Nat.filter_dvd_and_modEq_eq_filter_modEq_mul`).
 
 ## Provenance
 
@@ -202,5 +208,48 @@ theorem card_Ioc_floor_filter_modEq_lt {K : Type*} [Field K] [LinearOrder K]
     exact_mod_cast hS'.trans hins
   calc _ ≤ ((⌊x + y⌋₊ : K) - m) / r + 1 := by linarith
     _ < y / r + 1 := by gcongr
+
+/-- For real `x ≥ 0` and `r > 0`, the natural numbers `n` with `0 < n ≤ x` in one residue class
+modulo `r` number `x / r`, up to an error of absolute value less than one. -/
+theorem abs_card_Ioc_floor_filter_modEq_sub_div_lt {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [FloorSemiring K] {x : K} (hx : 0 ≤ x) {r : ℕ} (hr : 0 < r)
+    (v : ℕ) : |(#{n ∈ Ioc 0 ⌊x⌋₊ | n ≡ v [MOD r]} : K) - x / r| < 1 := by
+  set c := #{n ∈ Ioc 0 ⌊x⌋₊ | n ≡ v [MOD r]}
+  have hrK : (0 : K) < r := by exact_mod_cast hr
+  rw [abs_sub_lt_iff]
+  constructor
+  · have h := card_Ioc_floor_filter_modEq_lt (0 : K) hx hr v
+    rw [Nat.floor_zero, zero_add] at h
+    linarith
+  · -- The exact count gives `⌊x⌋₊ < r (c + 1)`, hence `⌊x⌋₊ + 1 ≤ r (c + 1)`, which exceeds `x`.
+    have hrQ : (0 : ℚ) < r := by exact_mod_cast hr
+    have h := (abs_sub_lt_iff.mp (abs_card_Ioc_filter_modEq_sub_div_lt hr (zero_le ⌊x⌋₊) v)).2
+    rw [Nat.cast_zero, sub_zero, sub_lt_iff_lt_add, div_lt_iff₀ hrQ] at h
+    have hN : ⌊x⌋₊ < r * (c + 1) := by
+      have h' : (⌊x⌋₊ : ℚ) < r * (c + 1) := by linarith
+      exact_mod_cast h'
+    have hxc : x < r * (c + 1) := by
+      have h' : ((⌊x⌋₊ + 1 : ℕ) : K) ≤ r * (c + 1) := by exact_mod_cast hN
+      push_cast at h'
+      linarith [Nat.lt_floor_add_one x]
+    rw [sub_lt_iff_lt_add, div_lt_iff₀ hrK]
+    linarith
+
+/-- Modulo `0` a residue class has at most one member: `n ≡ a [MOD 0]` means `n = a`. -/
+theorem card_filter_modEq_zero_le_one (s : Finset ℕ) (a : ℕ) : #{n ∈ s | n ≡ a [MOD 0]} ≤ 1 :=
+  card_le_one.2 fun m hm n hn ↦ by
+    simp only [mem_filter, Nat.modEq_zero_iff] at hm hn
+    rw [hm.2, hn.2]
+
+/-- **The Chinese remainder theorem for a filter.** For coprime `d` and `k`, the `n` with `d ∣ n`
+and `n ≡ a [MOD k]` are those congruent modulo `d * k` to the solution `chineseRemainder h 0 a`
+of the two congruences. -/
+theorem filter_dvd_and_modEq_eq_filter_modEq_mul {d k : ℕ} (h : d.Coprime k) (s : Finset ℕ)
+    (a : ℕ) : {n ∈ s | d ∣ n ∧ n ≡ a [MOD k]} =
+      {n ∈ s | n ≡ (chineseRemainder h 0 a : ℕ) [MOD d * k]} := by
+  refine filter_congr fun n _ ↦ ⟨fun ⟨h1, h2⟩ ↦ ?_, fun hn ↦ ⟨?_, ?_⟩⟩
+  · exact chineseRemainder_modEq_unique h (modEq_zero_iff_dvd.2 h1) h2
+  · exact modEq_zero_iff_dvd.1 ((ModEq.of_mul_right k hn).trans (chineseRemainder h 0 a).prop.1)
+  · exact (ModEq.of_mul_left d hn).trans (chineseRemainder h 0 a).prop.2
 
 end Nat

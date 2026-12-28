@@ -9,6 +9,7 @@ public import TauCeti.Probability.LawOfTheIteratedLogarithm.UpperHalf
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.SpecialFunctions.Log.LogLog
 import TauCeti.Analysis.SpecificLimits.FloorPow
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Probability.Independence.BorelCantelli
 import TauCeti.Probability.LawOfTheIteratedLogarithm.BoundedParts
 import TauCeti.Probability.Moments.KolmogorovExponential
@@ -54,7 +55,10 @@ Upper and lower limits are taken in `EReal`, where an unbounded sequence has upp
 * `TauCeti.Probability.ae_liminf_sum_div_sqrt_two_mul_log_log_le_neg_of_identDistrib`: almost
   surely `liminf S n / a n ≤ -σ`;
 * `TauCeti.Probability.hartman_wintner`: **the Hartman–Wintner law of the iterated logarithm**,
-  almost surely `limsup S n / a n = σ` and `liminf S n / a n = -σ`.
+  almost surely `limsup S n / a n = σ` and `liminf S n / a n = -σ`;
+* `TauCeti.Probability.ae_limsup_sum_div_sqrt_eq_top_and_liminf_eq_bot_of_identDistrib`: if
+  `σ > 0`, then almost surely `limsup S n / √n = ⊤` and `liminf S n / √n = ⊥`, so the scale `√n` of
+  the central limit theorem does not bound the paths.
 
 ## References
 
@@ -333,12 +337,15 @@ private theorem block_parameters {v q θ : ℝ} (hv : 0 < v) (hq : 0 < q) (hq3 :
 for infinitely many `n`. The proof applies Kolmogorov's block bound with blocks of ratio `q⁻²`
 to the truncations of the `X k`. -/
 private theorem ae_frequently_le_sum_div_of_identDistrib
-    (hident : ∀ k, IdentDistrib (X k) (X 0) P P) (hX : MemLp (X 0) 2 P)
-    (hmean : ∫ ω, X 0 ω ∂P = 0) (hindep : iIndepFun X P) (hσ : 0 < ∫ ω, X 0 ω ^ 2 ∂P)
+    (hident : ∀ k, IdentDistrib (X k) (X 0) P P) (hmean : ∫ ω, X 0 ω ∂P = 0)
+    (hindep : iIndepFun X P) (hσ : 0 < ∫ ω, X 0 ω ^ 2 ∂P)
     {q : ℝ} (hq : 0 < q) (hq3 : q ≤ 1 / 3) :
     ∀ᵐ ω ∂P, ∃ᶠ n : ℕ in atTop,
       √(∫ ω, X 0 ω ^ 2 ∂P) * (1 - 7 * q) ≤ (∑ k ∈ range n, X k ω) / √(2 * n * log (log n)) := by
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
+  have hX : MemLp (X 0) 2 P :=
+    (hident 0).aemeasurable_fst.aestronglyMeasurable.memLp_two_of_integral_norm_sq_ne_zero
+      (by simpa only [Real.norm_eq_abs, sq_abs] using hσ.ne')
   set v := ∫ ω, X 0 ω ^ 2 ∂P
   have hσ0 : 0 < √v := sqrt_pos.2 hσ
   -- Blocks of ratio `θ = q⁻²`, error `ε = q`, level `c = σ * (1 - 2 * q)` and truncation
@@ -377,9 +384,8 @@ private theorem ae_frequently_le_sum_div_of_identDistrib
     (EReal.coe_lt_coe_iff.2 h2).trans_le (by rwa [EReal.coe_neg])
   refine frequently_mul_le_div_of_frequently_lt_sub hσ0 hq hq3 hAω ?_ hRω
   filter_upwards [eventually_lt_of_lt_liminf hSlow,
-    TauCeti.tendsto_sqrt_mul_log_log.eventually_gt_atTop 0] with n hn hpos
-  have ha : 0 < √(2 * n * log (log n)) :=
-    hpos.trans_le (sqrt_le_sqrt (by nlinarith [sqrt_pos.1 hpos]))
+    tendsto_natCast_atTop_atTop.eventually
+      (TauCeti.tendsto_sqrt_two_mul_log_log_atTop.eventually_gt_atTop 0)] with n hn ha
   rwa [EReal.coe_lt_coe_iff, lt_div_iff₀ ha] at hn
 
 /-- **The lower half of the Hartman–Wintner law of the iterated logarithm.** Let `X 0, X 1, …`
@@ -400,7 +406,7 @@ theorem ae_le_limsup_sum_div_sqrt_two_mul_log_log_of_identDistrib
     exact hω.trans liminf_le_limsup
   set σ := √(∫ ω, X 0 ω ^ 2 ∂P)
   -- If `σ > 0`, the bounds `σ * (1 - 7 * q)` for `q = 1 / (m + 3)` tend to `σ`.
-  have h := ae_all_iff.2 fun m : ℕ ↦ ae_frequently_le_sum_div_of_identDistrib hident hX hmean
+  have h := ae_all_iff.2 fun m : ℕ ↦ ae_frequently_le_sum_div_of_identDistrib hident hmean
     hindep hpos (q := ((m : ℝ) + 3)⁻¹) (by positivity)
     (by rw [one_div]; exact inv_anti₀ (by norm_num) (by linarith [m.cast_nonneg (α := ℝ)]))
   filter_upwards [h] with ω hω
@@ -451,5 +457,25 @@ theorem hartman_wintner (hident : ∀ k, IdentDistrib (X k) (X 0) P P) (hX : Mem
     ae_liminf_sum_div_sqrt_two_mul_log_log_le_neg_of_identDistrib hident hX hmean hindep]
     with ω h₁ h₂ h₃ h₄
   exact ⟨le_antisymm h₁ h₂, le_antisymm h₄ h₃⟩
+
+/-- **Partial sums are unbounded on the scale of the central limit theorem.** Let `X 0, X 1, …` be
+independent and identically distributed with `E[X 0] = 0` and `0 < E[X 0 ^ 2] < ∞`. Then almost
+surely the upper limit of `(∑ k < n, X k) / √n` is `⊤` and its lower limit is `⊥`, both taken in
+`EReal`, although these quotients converge in distribution. The hypothesis `hσ` contains
+`E[X 0 ^ 2] < ∞`, because the integral of a function that is not integrable is `0`. -/
+theorem ae_limsup_sum_div_sqrt_eq_top_and_liminf_eq_bot_of_identDistrib
+    (hident : ∀ k, IdentDistrib (X k) (X 0) P P) (hmean : ∫ ω, X 0 ω ∂P = 0)
+    (hindep : iIndepFun X P) (hσ : 0 < ∫ ω, X 0 ω ^ 2 ∂P) :
+    ∀ᵐ ω ∂P,
+      limsup (fun n : ℕ ↦ (((∑ k ∈ range n, X k ω) / √n : ℝ) : EReal)) atTop = ⊤ ∧
+        liminf (fun n : ℕ ↦ (((∑ k ∈ range n, X k ω) / √n : ℝ) : EReal)) atTop = ⊥ := by
+  have hX : MemLp (X 0) 2 P :=
+    (hident 0).aemeasurable_fst.aestronglyMeasurable.memLp_two_of_integral_norm_sq_ne_zero
+      (by simpa only [Real.norm_eq_abs, sq_abs] using hσ.ne')
+  filter_upwards [hartman_wintner hident hX hmean hindep] with ω ⟨hsup, hinf⟩
+  have hσ' : (0 : EReal) < √(∫ ω, X 0 ω ^ 2 ∂P) := EReal.coe_pos.2 (sqrt_pos.2 hσ)
+  exact ⟨TauCeti.limsup_div_sqrt_eq_top_of_limsup_div_sqrt_two_mul_log_log_pos (hsup ▸ hσ'),
+    TauCeti.liminf_div_sqrt_eq_bot_of_liminf_div_sqrt_two_mul_log_log_neg
+      (hinf ▸ EReal.neg_lt_zero.2 hσ')⟩
 
 end TauCeti.Probability

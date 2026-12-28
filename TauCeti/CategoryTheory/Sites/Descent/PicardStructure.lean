@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Bicategory.Functor.Cat.Monoidal
 public import TauCeti.CategoryTheory.Bicategory.Functor.Pi
 public import TauCeti.CategoryTheory.Monoidal.Functor
 public import TauCeti.CategoryTheory.Monoidal.PicardGroupoid
@@ -71,28 +72,16 @@ class StrictlyCommPicard (F : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', u
   braiding_self_hom {X : LocallyDiscrete Cᵒᵖ} (x : F.obj X) : (β_ x x).hom = 𝟙 (x ⊗ x)
   /-- Restriction preserves addition. -/
   braidedMap {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y) : (F.map f).toFunctor.Braided
-  /-- The unit comparison of `F` preserves zero. -/
-  ε_comp_mapId_hom_app (X : LocallyDiscrete Cᵒᵖ) :
-    ε (F.map (𝟙 X)).toFunctor ≫ (F.mapId X).hom.toNatTrans.app (𝟙_ (F.obj X)) = 𝟙 _
-  /-- The unit comparison of `F` preserves addition. -/
-  μ_comp_mapId_hom_app {X : LocallyDiscrete Cᵒᵖ} (x y : F.obj X) :
-    μ (F.map (𝟙 X)).toFunctor x y ≫ (F.mapId X).hom.toNatTrans.app (x ⊗ y) =
-      (F.mapId X).hom.toNatTrans.app x ⊗ₘ (F.mapId X).hom.toNatTrans.app y
-  /-- The composition comparison of `F` preserves zero. -/
-  ε_comp_mapComp_hom_app {X Y Z : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    ε (F.map (f ≫ g)).toFunctor ≫ (F.mapComp f g).hom.toNatTrans.app (𝟙_ (F.obj X)) =
-      ε (F.map g).toFunctor ≫ (F.map g).toFunctor.map (ε (F.map f).toFunctor)
-  /-- The composition comparison of `F` preserves addition. -/
-  μ_comp_mapComp_hom_app {X Y Z : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y) (g : Y ⟶ Z) (x y : F.obj X) :
-    μ (F.map (f ≫ g)).toFunctor x y ≫ (F.mapComp f g).hom.toNatTrans.app (x ⊗ y) =
-      ((F.mapComp f g).hom.toNatTrans.app x ⊗ₘ (F.mapComp f g).hom.toNatTrans.app y) ≫
-        μ (F.map g).toFunctor _ _ ≫ (F.map g).toFunctor.map (μ (F.map f).toFunctor x y)
+  /-- The unit and composition comparisons of `F` preserve zero and addition. -/
+  isMonoidal : F.IsMonoidal
 
 attribute [instance_reducible, instance] StrictlyCommPicard.monoidalObj
   StrictlyCommPicard.symmetricObj StrictlyCommPicard.braidedMap
-attribute [instance] StrictlyCommPicard.picardObj
+attribute [instance] StrictlyCommPicard.picardObj StrictlyCommPicard.isMonoidal
 
 namespace StrictlyCommPicard
+
+open Pseudofunctor.IsMonoidal
 
 variable (F G : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', u'}) [StrictlyCommPicard F]
   [StrictlyCommPicard G]
@@ -118,18 +107,9 @@ def add : (pi fun _ : Fin 2 ↦ F) ⟶ F where
         (pi.mapComp_hom_app_apply _ f g x 0).symm (pi.mapComp_hom_app_apply _ f g x 1).symm))
 
 /-- The zero section `terminal ⟶ F` of a strictly commutative Picard structure. -/
-def zero : terminal ⟶ F where
-  app X := ((Functor.const _).obj (𝟙_ (F.obj X))).toCatHom
-  naturality f := Cat.Hom.isoMk (εConstNatIso (F.map f).toFunctor _)
-  naturality_naturality η := Pseudofunctor.naturality_naturality_of_locallyDiscrete
-    (terminal (C := C)) F (fun X ↦ ((Functor.const _).obj (𝟙_ (F.obj X))).toCatHom)
-    (fun f ↦ Cat.Hom.isoMk (εConstNatIso (F.map f).toFunctor _)) η
-  naturality_id X :=
-    Cat.comp_whiskerLeft_eq_whiskerRight_comp_leftUnitor_hom_comp_rightUnitor_inv _ _ _ fun _ ↦
-      ε_comp_mapId_hom_app X
-  naturality_comp f g :=
-    Cat.comp_whiskerLeft_eq_whiskerRight_comp_associators _ _ _ _ _ fun _ ↦
-      (ε_comp_mapComp_hom_app f g).trans (Category.id_comp _).symm
+def zero : terminal ⟶ F :=
+  terminal.point (fun X ↦ 𝟙_ (F.obj X)) (fun f ↦ Functor.Monoidal.εIso (F.map f).toFunctor)
+    (fun X ↦ ε_comp_mapId_hom_app X) (fun f g ↦ ε_comp_mapComp_hom_app f g)
 
 /-- The component of `add F` over `X` is the addition of the fibre. -/
 @[simp]

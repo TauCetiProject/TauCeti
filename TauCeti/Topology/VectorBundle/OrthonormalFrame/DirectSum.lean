@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.VectorBundle.FiniteDimensional
 public import TauCeti.Analysis.InnerProductSpace.LinearIsometry.Coprod
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.FiberProd
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
 # Direct sums of lifts of orthonormal frame bundles

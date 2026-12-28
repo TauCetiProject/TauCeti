@@ -233,7 +233,7 @@ theorem localization_apply_of_forall (v : F) (T : BundleTest I F V →L_c[ℝ] �
         ℂ) := by
   rw [localization_apply, cutoffTempered_apply _ _ (χ := TestFunction.postcompCLM (𝕜 := ℝ)
     ofRealCLM τ) fun y ↦ by simpa using hτ y, complexPairing_postcompCLM_ofRealCLM,
-    Bundle.Trivialization.chartComponent_apply]
+    Bundle.Trivialization.chartComponent_apply, coe_algebraMap]
 
 end Localization
 

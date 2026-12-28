@@ -49,7 +49,7 @@ theorem eNorm_sum_Ioc_le_two_mul_iSup {ι E : Type*} [LinearOrder ι] [LocallyFi
     [SeminormedAddCommGroup E] (x : ι → E) {A B a b : ι} (hA : A ≤ a) (hB : b ≤ B) :
     ‖∑ k ∈ Finset.Ioc a b, x k‖ₑ ≤ 2 * ⨆ j ≤ B, ‖∑ k ∈ Finset.Ioc A j, x k‖ₑ := by
   rcases le_total a b with hab | hba
-  · rw [eq_sub_of_add_eq' (Finset.sum_Ioc_consecutive' x hA hab), two_mul]
+  · rw [eq_sub_of_add_eq' (Finset.sum_Ioc_add_sum_Ioc x hA hab), two_mul]
     exact eNorm_sub_le.trans (add_le_add (le_iSup₂_of_le b hB le_rfl)
       (le_iSup₂_of_le a (hab.trans hB) le_rfl))
   · simp [Finset.Ioc_eq_empty_of_le hba]

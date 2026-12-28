@@ -20,6 +20,7 @@ public import TauCeti.LinearAlgebra.Matrix.Module
 public import TauCeti.LinearAlgebra.Matrix.Triangular.Coordinates
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import Mathlib.Topology.Algebra.Ring.Real
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.Topology.Discrete
 
@@ -63,6 +64,8 @@ equivalence with the product of the two coordinate spaces.
 * `Matrix.mulVecCLM`: `Matrix.mulVec` as a continuous linear map `(ι → R) →L[R] (κ → R)`, with
   continuity in families over a normed field (`Matrix.continuous_mulVecCLM`,
   `Matrix.continuousOn_mulVecCLM`).
+* `Matrix.rangeConjEquiv`: the first block of columns of an invertible matrix `A` identifies `Rⁿ`
+  with the image of the projection `A diag(1, 0) A⁻¹`.
 * `Matrix.mulLeftCLM` and `Matrix.mulRightCLM`: left and right matrix multiplication on function
   matrices as continuous linear maps, with unit preservation (`Matrix.isUnit_mulLeftCLM`,
   `Matrix.isUnit_mulRightCLM`).
@@ -328,6 +331,50 @@ theorem continuousOn_mulVecCLM {X : Type*} [TopologicalSpace X] {s : Set X}
 end NormedField
 
 end MulVecCLM
+
+section RangeConj
+
+variable [CommSemiring R] [TopologicalSpace R] [ContinuousAdd R] [ContinuousMul R] {n m : Type*}
+  [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
+
+/-- For an invertible matrix `A` of size `n ⊕ m`, the first `n` columns of `A` are a basis of the
+image of the projection `A diag(1, 0) A⁻¹`: the map `v ↦ A (v, 0)` is an isomorphism of `Rⁿ` onto
+this image, with inverse `w ↦ (A⁻¹ w)|ₙ`. -/
+def rangeConjEquiv (A : (Matrix (n ⊕ m) (n ⊕ m) R)ˣ) :
+    (n → R) ≃L[R] (mulVecCLM (A.val * fromBlocks 1 0 0 0 * A⁻¹.val)).range where
+  toFun v := ⟨A.val *ᵥ Sum.elim v 0, A.val *ᵥ Sum.elim v 0,
+    (mul_fromBlocks_one_zero_mul_mulVec A.val _ _).trans (by simp [mulVec_mulVec])⟩
+  invFun w := (A⁻¹.val *ᵥ w.val) ∘ Sum.inl
+  map_add' v w := Subtype.ext <| by
+    simp [← mulVec_add, ← Sum.elim_add_add]
+  map_smul' c v := Subtype.ext <| by
+    have h : Sum.elim (c • v) (0 : m → R) = c • Sum.elim v 0 := by ext (_ | _) <;> simp
+    simp [h, mulVec_smul]
+  left_inv v := by simp [mulVec_mulVec]
+  right_inv w := by
+    obtain ⟨_, w, rfl⟩ := w
+    have hw := mul_fromBlocks_one_zero_mul_mulVec A.val A⁻¹.val w
+    refine Subtype.ext (.trans ?_ hw.symm)
+    simp only [ContinuousLinearMap.coe_coe, mulVecCLM_apply, hw]
+    simp [mulVec_mulVec]
+  continuous_toFun := (continuous_const.matrix_mulVec
+    (continuous_pi (Sum.rec continuous_apply fun _ ↦ continuous_const))).subtype_mk _
+  continuous_invFun := by fun_prop
+
+/-- `Matrix.rangeConjEquiv A` sends `v` to `A (v, 0)`. -/
+@[simp]
+theorem coe_rangeConjEquiv_apply (A : (Matrix (n ⊕ m) (n ⊕ m) R)ˣ) (v : n → R) :
+    (rangeConjEquiv A v : n ⊕ m → R) = A.val *ᵥ Sum.elim v 0 :=
+  (rfl)
+
+/-- The inverse of `Matrix.rangeConjEquiv A` reads off the first block of `A⁻¹ w`. -/
+@[simp]
+theorem rangeConjEquiv_symm_apply (A : (Matrix (n ⊕ m) (n ⊕ m) R)ˣ)
+    (w : (mulVecCLM (A.val * fromBlocks 1 0 0 0 * A⁻¹.val)).range) :
+    (rangeConjEquiv A).symm w = (A⁻¹.val *ᵥ w.val) ∘ Sum.inl :=
+  (rfl)
+
+end RangeConj
 
 section MulLeftCLM
 

@@ -401,7 +401,7 @@ theorem reducedMomentMap_labeledIntervalHomeomorph_symm_apply_one_eq_zero_iff
   obtain ⟨q, rfl⟩ := (labeledIntervalHomeomorph hm h₀ h₁ ha).surjective p
   induction q using DelzantQuotient.inductionOn with | h x =>
   rw [Homeomorph.symm_apply_apply, labeledIntervalHomeomorph_mk,
-    weightedHopf_eq_mk_iff_fst_eq_zero h₀, reducedMomentMap_labeledInterval_mk_apply_one h₀.ne']
+    weightedHopf_eq_mk_iff_fst_eq_zero, reducedMomentMap_labeledInterval_mk_apply_one h₀.ne']
   simp [← Complex.normSq_eq_zero, Complex.normSq_add_mul_I, h₀.ne']
 
 /-- **The endpoint `a` is the pole `[1 : 0]`.** For `a > 0` and coprime positive labels, the
@@ -417,7 +417,7 @@ theorem reducedMomentMap_labeledIntervalHomeomorph_symm_apply_one_eq_iff
   have hx := mem_weightedEllipsoid.1
     (labeledIntervalLevelHomeomorph (a := a) hm.ne_zero x).property
   rw [Homeomorph.symm_apply_apply, labeledIntervalHomeomorph_mk,
-    weightedHopf_eq_mk_iff_snd_eq_zero h₁, reducedMomentMap_labeledInterval_mk_apply_one h₀.ne',
+    weightedHopf_eq_mk_iff_snd_eq_zero, reducedMomentMap_labeledInterval_mk_apply_one h₀.ne',
     ← Complex.normSq_eq_zero]
   simp only [coe_labeledIntervalLevelHomeomorph_apply, Complex.normSq_add_mul_I, Complex.sq_norm]
     at hx ⊢

@@ -57,6 +57,8 @@ in `K(N)` for the product `N` of the distinct places `w i`. In particular the ma
   `TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL`, with entrywise membership
   criteria `mem_principalLevel_iff`, `mem_level1_iff` and `mem_level0_iff`, all instances of
   `mem_map_integralGL_iff`.
+* `IsDedekindDomain.FiniteAdeleRing.level0Equiv K N`: the isomorphism of `K₀(NÔ) ≤ GL₂(Ô)`, the
+  integral matrices with lower-left entry in `NÔ`, with `K₀(N)`.
 * `IsDedekindDomain.FiniteAdeleRing.exists_apply_sub_one_eq_mul_of_mem_principalLevel`: for
   `N ⊆ c R`, the entries of `g - 1`, `g ∈ K(N)`, are multiples of `c` in `𝒪_v` at every place `v`.
 * `IsDedekindDomain.FiniteAdeleRing.mem_principalLevel_iff_forall_places` and
@@ -174,6 +176,17 @@ theorem level1_def (N : Ideal R) :
 /-- `K₀(N)` is the image of `K₀(NÔ) ≤ GL₂(Ô)`. -/
 theorem level0_def (N : Ideal R) :
     level0 K N = (GL2K0 (completedIdeal K N)).map (integralGL K (Fin 2)) :=
+  (rfl)
+
+/-- `K₀(N)` as the group of integral matrices with lower-left entry in `NÔ`. -/
+def level0Equiv (N : Ideal R) : GL2K0 (completedIdeal K N) ≃* level0 K N :=
+  ((GL2K0 _).equivMapOfInjective _ (integralGL_injective K (Fin 2))).trans
+    (MulEquiv.subgroupCongr (level0_def K N).symm)
+
+/-- The matrix underlying `level0Equiv K N g` is the image of `g` in `GL₂(𝔸_f)`. -/
+@[simp]
+theorem coe_level0Equiv (N : Ideal R) (g : GL2K0 (completedIdeal K N)) :
+    (level0Equiv K N g : GL (Fin 2) 𝔸ᶠ[R, K]) = integralGL K (Fin 2) g :=
   (rfl)
 
 variable {K ι}

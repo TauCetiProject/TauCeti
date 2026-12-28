@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 
 /-!
 # Nontangential cones
@@ -16,7 +16,8 @@ aperture `α` with vertex `x` is `Γ_α(x) = {(y, t) | dist y x < α * t}`
 (`TauCeti.Carleson.coneAt`); the cone `Γ(x) = {(y, t) | dist y x < t}` of aperture one is
 `coneAt 1 x`. For `0 ≤ α` all points of `Γ_α(x)` have height `t > 0`. For every `α`,
 `(y, t) ∈ Γ_α(x)` exactly when `x ∈ B(y, α * t)`. Nontangential maximal functions are suprema, and
-Lusin area functionals are integrals, over these cones.
+Lusin area functionals are integrals, over these cones. For every aperture, the supremum of a
+function with values in a complete linear order over the cone is lower semicontinuous in the vertex.
 
 This is the cone of aperture `α` over a point of a pseudometric space, distinct from the cone
 `TauCeti.nontangentialCone` in the complex upper half-plane.
@@ -32,6 +33,10 @@ This is the cone of aperture `α` over a point of a pseudometric space, distinct
 * `TauCeti.Carleson.coneAt_mono`: for `0 ≤ α ≤ β`, `Γ_α(x) ⊆ Γ_β(x)`.
 * `TauCeti.Carleson.isOpen_coneAt`, `TauCeti.Carleson.measurableSet_coneAt`: nontangential cones
   are open and measurable.
+* `TauCeti.Carleson.measurableSet_setOf_snd_mem_coneAt`: if the distance is measurable on `X × X`,
+  the cone relation `{(x, p) | p ∈ Γ_α(x)}` is measurable in `X × (X × ℝ)`.
+* `TauCeti.Carleson.lowerSemicontinuous_biSup_coneAt`: for every aperture `α` and every `f` with
+  values in a complete linear order, `x ↦ ⨆ p ∈ Γ_α(x), f p` is lower semicontinuous.
 
 ## References
 
@@ -106,5 +111,31 @@ theorem isOpen_coneAt (α : ℝ) (x : X) : IsOpen (coneAt α x) := by
 theorem measurableSet_coneAt [MeasurableSpace X] [OpensMeasurableSpace X] (α : ℝ)
     (x : X) : MeasurableSet (coneAt α x) :=
   (isOpen_coneAt α x).measurableSet
+
+/-- If the distance is a measurable function on `X × X`, then the cone relation
+`{(x, p) | p ∈ Γ_α(x)}` is a measurable subset of `X × (X × ℝ)`. -/
+theorem measurableSet_setOf_snd_mem_coneAt [MeasurableSpace X]
+   (hd : Measurable fun q : X × X => dist q.1 q.2) (α : ℝ) :
+    MeasurableSet {q : X × (X × ℝ) | q.2 ∈ coneAt α q.1} := by
+  simp only [mem_coneAt]
+  exact measurableSet_lt (hd.comp (measurable_snd.fst.prodMk measurable_fst))
+    (measurable_snd.snd.const_mul α)
+
+variable {β : Type*} [CompleteLinearOrder β] in
+/-- For every aperture `α` and every `f : X × ℝ → β` with values in a complete linear order,
+`x ↦ ⨆ p ∈ Γ_α(x), f p` is lower semicontinuous: the set where it exceeds `s` is the union of
+the balls `B(p.1, α * p.2)` over the points `p` with `s < f p`. For `f p = ‖F p‖ₑ` this is the
+nontangential maximal function of `F`. -/
+theorem lowerSemicontinuous_biSup_coneAt (α : ℝ) (f : X × ℝ → β) :
+    LowerSemicontinuous fun x => ⨆ p ∈ coneAt α x, f p := by
+  rw [lowerSemicontinuous_iff_isOpen_preimage]
+  intro s
+  have hEq : (fun x => ⨆ p ∈ coneAt α x, f p) ⁻¹' Set.Ioi s =
+      ⋃ (p : X × ℝ) (_ : s < f p), ball p.1 (α * p.2) := by
+    ext x
+    simp only [Set.mem_preimage, Set.mem_Ioi, lt_iSup_iff, Set.mem_iUnion, exists_prop,
+      mem_coneAt_iff_mem_ball, and_comm]
+  rw [hEq]
+  exact isOpen_iUnion fun p => isOpen_iUnion fun _ => isOpen_ball
 
 end TauCeti.Carleson

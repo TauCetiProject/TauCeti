@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TwoTorsion
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Cyclic
 import Mathlib.RingTheory.Polynomial.RationalRoot
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
@@ -23,7 +24,10 @@ Three curves over `ℚ` separate the predicates `WeierstrassCurve.FullRationalTw
 * `y² = x³ + x + 1` has none, since `x³ + x + 1` has no rational root (a rational root would be an
   integer, and `n³ + n + 1` is odd): neither predicate holds.
 
-In each case the two-division cubic is `4` times the right-hand side of the equation.
+In each case the two-division cubic is `4` times the right-hand side of the equation. The first two
+curves therefore have a rational cyclic isogeny of degree two
+(`WeierstrassCurve.RationalTwo.hasCyclicIsogeny_two`): the quotient by a rational point of order
+two, whether or not the other points of order two are rational.
 -/
 
 public section
@@ -55,6 +59,8 @@ theorem fullRationalTwo_E₁ : E₁.FullRationalTwo := by
 
 example : E₁.RationalTwo := fullRationalTwo_E₁.rationalTwo
 
+example : E₁.HasCyclicIsogeny 2 := fullRationalTwo_E₁.rationalTwo.hasCyclicIsogeny_two
+
 /-! ### `y² = x³ - 2x`: a rational point of order two, but not full rational two-torsion -/
 
 /-- The curve `y² = x³ - 2x`, of discriminant `512`. -/
@@ -63,9 +69,12 @@ def E₂ : WeierstrassCurve ℚ := ⟨0, 0, 0, -2, 0⟩
 instance : E₂.IsElliptic :=
   ⟨isUnit_iff_ne_zero.mpr (by norm_num [E₂, Δ, b₂, b₄, b₆, b₈])⟩
 
-example : E₂.RationalTwo := by
+/-- `y² = x³ - 2x` has the rational point `(0, 0)` of order two. -/
+theorem rationalTwo_E₂ : E₂.RationalTwo := by
   rw [rationalTwo_iff_exists_isRoot]
   exact ⟨0, by simp [IsRoot.def, eval_toPoly_twoTorsionPolynomial, E₂, b₂, b₄, b₆]⟩
+
+example : E₂.HasCyclicIsogeny 2 := rationalTwo_E₂.hasCyclicIsogeny_two
 
 example : ¬ E₂.FullRationalTwo := by
   rw [fullRationalTwo_iff_card_roots_toFinset]

@@ -9,7 +9,7 @@ public import TauCeti.MeasureTheory.Measure.Tight.Dual
 public import TauCeti.MeasureTheory.Measure.Tight.Reflection
 public import TauCeti.Probability.IndependentSeries.Reflection
 import Mathlib.Analysis.Normed.Module.Completion
-import Mathlib.MeasureTheory.Function.AlmostCompactRange
+import TauCeti.MeasureTheory.Measure.Tight.Law
 
 /-!
 # Scalar convergence of symmetric series
@@ -75,14 +75,7 @@ theorem tendstoInMeasure_partialSum_of_dual
   borelize (UniformSpace.Completion E)
   have hJS : AEStronglyMeasurable (J ∘ S) μ :=
     J.continuous.comp_aestronglyMeasurable hS
-  have ht : IsTightMeasureSet {μ.map (J ∘ S)} := by
-    rw [isTightMeasureSet_iff_exists_isCompact_measure_compl_le]
-    intro ε hε
-    obtain ⟨K, hK, hεK⟩ := hJS.exists_isCompact_measure_preimage_compl_le μ hε
-    refine ⟨K, hK, ?_⟩
-    simp only [Set.mem_singleton_iff, forall_eq]
-    rw [Measure.map_apply_of_aemeasurable hJS.aemeasurable hK.isClosed.measurableSet.compl]
-    exact hεK.le
+  have ht : IsTightMeasureSet {μ.map (J ∘ S)} := hJS.isTightMeasureSet_map
   have hiJ : iIndepFun (fun i ↦ J ∘ Z i) μ :=
     hi.comp (fun _ ↦ J) (fun _ ↦ J.continuous.measurable)
   have hcJ (L : StrongDual ℝ (UniformSpace.Completion E)) :

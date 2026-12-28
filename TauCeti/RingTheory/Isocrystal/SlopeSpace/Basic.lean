@@ -10,9 +10,11 @@ public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.Basis.SpanExtend
 import TauCeti.LinearAlgebra.Finsupp.SupportMinimal
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 import TauCeti.Order.Monotone.FiberCard
+import TauCeti.Order.SupIndep
 import TauCeti.RingTheory.Valuation.ZPow
 
 /-!
@@ -51,6 +53,8 @@ of an affine group.
   semilinear endomorphism of an algebra multiply like the pieces of a grading by `ℚ`.
 * `LinearMap.iSup_slopeSpace_eq_top_of_injective`: if `σ` fixes `π` and the slope spaces of `Φ`
   span, then so do those of every subobject.
+* `LinearMap.exists_hasNewtonSlopes_of_iSup_slopeSpace_eq_top`: if `σ` fixes `π` and the slope
+  spaces of `Φ` span a finite-dimensional space, then `Φ` has Newton slopes.
 
 The following assume that `σ` preserves a valuation `v` with `v π` neither `0` nor `1`.
 
@@ -63,6 +67,8 @@ The following assume that `σ` preserves a valuation `v` with `v π` neither `0`
   Newton slopes are equal to that slope.
 * `LinearMap.HasNewtonSlopes.card_filter_eq`: two tuples of Newton slopes of `Φ` have the same
   multiplicities.
+* `LinearMap.HasNewtonSlopes.of_forall_mem_slopeSpace`: if `Φ` has Newton slopes, then the slopes of
+  any basis of vectors with a slope are Newton slopes.
 * `LinearMap.HasNewtonSlopes.eq_of_antitone`: two decreasing tuples of Newton slopes are equal.
 
 ## References
@@ -413,6 +419,38 @@ theorem HasNewtonSlopes.card_filter_eq [Fintype ι] {κ : Type*} [Fintype κ]
     Finset.card {i | s i = q} = Finset.card {j | t j = q} :=
   (hs.finrank_slopeSpace hv hπ hvπ q).symm.trans (ht.finrank_slopeSpace hv hπ hvπ q)
 
+/-- **The slopes of a homogeneous basis are the Newton slopes.** Suppose that `σ` preserves a
+valuation `v`, that `v π` is neither `0` nor `1`, and that `Φ` has Newton slopes. If `e` is a basis
+such that every `e i` lies in the slope space of slope `s i`, then `s` is a tuple of Newton slopes.
+No iterate of `Φ` need be diagonal on `e`. -/
+theorem HasNewtonSlopes.of_forall_mem_slopeSpace {κ : Type*} (hv : ∀ x, v (σ x) = v x)
+    (hπ : π ≠ 0) (hvπ : v π ≠ 1) {t : κ → ℚ} (h : Φ.HasNewtonSlopes π t) (e : Basis ι L V)
+    {s : ι → ℚ} (he : ∀ i, e i ∈ Φ.slopeSpace π (s i)) : Φ.HasNewtonSlopes π s := by
+  -- The slope spaces are independent, and the `e i` span, so they span each slope space.
+  have hs (q : ℚ) : Submodule.span L (Set.range fun i : {i // s i = q} ↦ e i) =
+      Φ.slopeSpace π q := by
+    have hle (q : ℚ) : Submodule.span L (Set.range fun i : {i // s i = q} ↦ e i) ≤
+        Φ.slopeSpace π q :=
+      Submodule.span_le.2 (by rintro _ ⟨⟨i, rfl⟩, rfl⟩; exact he i)
+    have htop : ⨆ q, Submodule.span L (Set.range fun i : {i // s i = q} ↦ e i) = ⊤ := by
+      rw [← Submodule.span_iUnion, eq_top_iff, ← e.span_eq]
+      exact Submodule.span_mono (by rintro _ ⟨i, rfl⟩; exact Set.mem_iUnion.2 ⟨s i, ⟨i, rfl⟩, rfl⟩)
+    simpa [htop] using ((iSupIndep_slopeSpace hv hπ hvπ Φ).iSup_inf_eq_of_le hle q).symm
+  obtain ⟨e', r, a, hr, ha, he'⟩ := hasNewtonSlopes_iff.1 h
+  have ht (q : ℚ) : Submodule.span L (Set.range fun j : {j // t j = q} ↦ e' j) =
+      Φ.slopeSpace π q := by
+    rw [slopeSpace_eq_span_image hv hπ hvπ e' fun i ↦ ⟨r, a i, hr, ha i, he' i⟩,
+      Set.image_eq_range]
+    -- The index types `{j // t j = q}` and `↥{j | t j = q}` agree by definition.
+    rfl
+  -- So each slope has the same multiplicity in `s` and in `t`.
+  let ε : ι ≃ κ := Equiv.ofFiberEquiv fun q ↦
+    ((Basis.span (e.linearIndependent.comp _ Subtype.val_injective)).map
+      (LinearEquiv.ofEq _ _ ((hs q).trans (ht q).symm))).indexEquiv
+        (Basis.span (e'.linearIndependent.comp _ Subtype.val_injective))
+  have hε : t ∘ ε = s := funext fun i ↦ Equiv.ofFiberEquiv_map _ i
+  exact hε ▸ h.comp_equiv ε
+
 /-- **Uniqueness of decreasing Newton slopes.** If `σ` preserves a valuation `v`, and `v π` is
 neither `0` nor `1`, then `Φ` has at most one decreasing tuple of Newton slopes. -/
 theorem HasNewtonSlopes.eq_of_antitone [Finite ι] [LinearOrder ι] (hv : ∀ x, v (σ x) = v x)
@@ -430,6 +468,17 @@ theorem HasNewtonSlopes.iSup_slopeSpace_eq_top {ι : Type*} {s : ι → ℚ}
   rw [eq_top_iff, ← e.span_eq, Submodule.span_le]
   rintro _ ⟨i, rfl⟩
   exact Submodule.mem_iSup_of_mem (s i) (mem_slopeSpace_of_iterate_eq hr (ha i) (he i))
+
+/-- **Newton slopes from slope spaces.** If `σ` fixes `π` and the slope spaces of `Φ` span a
+finite-dimensional `V`, then `Φ` has Newton slopes. -/
+theorem exists_hasNewtonSlopes_of_iSup_slopeSpace_eq_top [FiniteDimensional L V] (hσπ : σ π = π)
+    (h : ⨆ q, Φ.slopeSpace π q = ⊤) :
+    ∃ s : Fin (finrank L V) → ℚ, Φ.HasNewtonSlopes π s := by
+  -- Choose a basis of `V` consisting of eigenvectors of iterates of `Φ`.
+  rw [iSup_slopeSpace] at h
+  obtain ⟨e, he⟩ := (finBasis L V).exists_forall_mem_of_span_eq_top h
+  choose r c hr he using he
+  exact ⟨_, hasNewtonSlopes_of_forall_iterate_eq hσπ e hr he⟩
 
 end AddCommGroup
 

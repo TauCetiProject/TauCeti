@@ -24,7 +24,8 @@ and scaled componentwise (`CategoryTheory.GradedObject.add_apply`,
 `CategoryTheory.GradedObject.smul_apply`).
 It also records that the canonical reindexing and shift functors are additive and linear, that
 evaluation in a single degree preserves finite limits and colimits, so that a short exact sequence
-of graded objects is short exact in every degree, and that totalizing a graded object,
+of graded objects is short exact in every degree, that graded objects have the colimits that `C`
+has (`TauCeti.gradedObjectHasColimitsOfShape`), and that totalizing a graded object,
 `X ↦ ∐ᵢ Xᵢ`, is left adjoint to the constant graded object
 (`TauCeti.gradedObjectTotalAdjunction`), and is the colimit functor of the corresponding discrete
 diagram (`TauCeti.gradedObjectTotalIso`). Totalizing is therefore additive and preserves all
@@ -154,6 +155,15 @@ instance gradedObjectShiftEquivFunctorLinear {β : Type*} [AddCommGroup β] [Pre
 instance gradedObjectHasFiniteLimits (β : Type w) [HasFiniteLimits C] :
     HasFiniteLimits (GradedObject β C) :=
   ⟨fun _ => Adjunction.hasLimitsOfShape_of_equivalence (piEquivalenceFunctorDiscrete β C).functor⟩
+
+/-- Graded objects have the colimits of a given shape that exist in the underlying category. -/
+instance gradedObjectHasColimitsOfShape (β : Type w) (J : Type*) [Category* J]
+    [HasColimitsOfShape J C] : HasColimitsOfShape J (GradedObject β C) :=
+  Adjunction.hasColimitsOfShape_of_equivalence (piEquivalenceFunctorDiscrete β C).functor
+
+/-- Graded objects in a category with coproducts have coproducts. -/
+instance gradedObjectHasCoproducts (β : Type w) [HasCoproducts.{w₁} C] :
+    HasCoproducts.{w₁} (GradedObject β C) where
 
 /-- Finite limits of graded objects are computed pointwise. -/
 instance gradedObjectEvalPreservesFiniteLimits [HasFiniteLimits C] (β : Type w) (b : β) :

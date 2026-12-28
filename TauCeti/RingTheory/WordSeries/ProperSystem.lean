@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.WordSeries.Basic
+public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import Mathlib.LinearAlgebra.FreeAlgebra
+import TauCeti.Algebra.FreeAlgebra
 import TauCeti.LinearAlgebra.FreeAlgebra
 import TauCeti.RingTheory.WordSeries.Filtration
 
@@ -25,14 +27,22 @@ at words shorter than `w`, so the solution is the limit of the successive approx
 at `0`. The coefficients lie in an arbitrary commutative semiring, such as `ℕ`, and there may be
 infinitely many letters and unknowns.
 
+The constant term of a polynomial and its terms `c zⱼ` are together the value of an algebra
+homomorphism, the affine part, with values in the trivial square-zero extension of `R` by the free
+module on the unknowns. A system is proper when the affine parts of its right sides vanish, so
+properness of an explicit system can be checked on the letters and unknowns.
+
 ## Main definitions
 
 * `TauCeti.WordSeries.IsProperSystem`: proper algebraic systems.
 * `TauCeti.WordSeries.substSystem`: the substitution of word series for the unknowns.
+* `TauCeti.WordSeries.affinePart`: the constant term and the terms `c zⱼ` of a polynomial.
 * `TauCeti.WordSeries.IsSolution`: the solutions of an algebraic system.
 
 ## Main results
 
+* `TauCeti.WordSeries.isProperSystem_iff_affinePart_eq_zero`: a system is proper if and only if the
+  affine parts of its right sides vanish.
 * `TauCeti.WordSeries.coeff_substSystem_congr`: the dependence of the coefficients of a
   substitution on those of the substituted series.
 * `TauCeti.WordSeries.existsUnique_isSolution`: a proper system has exactly one solution.
@@ -50,7 +60,9 @@ infinitely many letters and unknowns.
   `EnumerativeCombinatorics/Definitions.lean`, and `constantCoeff_substNC_eq_zero`,
   `coeff_substNC_eq_of_forall_length_lt`, `eq_of_isAlgSystemSolution` and
   `existsUnique_isAlgSystemSolution` in
-  `EnumerativeCombinatorics/NoncommutativeSeries/ProperSystem.lean`.
+  `EnumerativeCombinatorics/NoncommutativeSeries/ProperSystem.lean`. The behavior of a
+  substitution under a renaming of the unknowns is `substNC_renameUnknowns` in
+  `EnumerativeCombinatorics/NoncommutativeSeries/Hadamard.lean` of the same formalization.
 -/
 
 public section
@@ -61,7 +73,7 @@ namespace TauCeti.WordSeries
 
 open FreeAlgebra (basisFreeMonoid)
 
-variable {ι κ R : Type*} [CommSemiring R]
+variable {ι κ κ' R : Type*} [CommSemiring R]
 
 /-- The algebraic system `zₖ = pₖ(x, z)`, with letters `xᵢ = Sum.inl i` and unknowns
 `zⱼ = Sum.inr j`, is proper when no `pₖ` has a constant term or a term `c zⱼ`. -/
@@ -71,6 +83,73 @@ structure IsProperSystem (p : κ → FreeAlgebra R (ι ⊕ κ)) : Prop where
   repr_one (k : κ) : (basisFreeMonoid R (ι ⊕ κ)).repr (p k) 1 = 0
   /-- No right side has a term that is a multiple of one unknown. -/
   repr_of_inr (k j : κ) : (basisFreeMonoid R (ι ⊕ κ)).repr (p k) (.of (.inr j)) = 0
+
+/-- The affine part, in the unknowns, of a noncommutative polynomial in the letters `xᵢ = Sum.inl i`
+and the unknowns `zⱼ = Sum.inr j`: its constant term, together with the finitely supported family of
+the coefficients of the unknowns `zⱼ`. The terms that are multiples of one letter are not recorded.
+It is the `R`-algebra homomorphism to the trivial square-zero extension that sends each letter to
+`0` and `zⱼ` to the `j`-th basis vector. -/
+def affinePart : FreeAlgebra R (ι ⊕ κ) →ₐ[R] TrivSqZeroExt R (κ →₀ R) :=
+  FreeAlgebra.lift R (Sum.elim 0 fun j => .inr (.single j 1))
+
+theorem affinePart_def : affinePart (R := R) (ι := ι) (κ := κ) =
+    FreeAlgebra.lift R (Sum.elim 0 fun j => .inr (.single j 1)) := (rfl)
+
+@[simp] theorem affinePart_ι_inl (i : ι) :
+    affinePart (κ := κ) (FreeAlgebra.ι R (.inl i)) = 0 := by simp [affinePart]
+
+@[simp] theorem affinePart_ι_inr (j : κ) :
+    affinePart (ι := ι) (FreeAlgebra.ι R (.inr j)) = .inr (.single j 1) := by simp [affinePart]
+
+/-- The affine part of a word is the product of those of its letters and unknowns. -/
+private theorem affinePart_basisFreeMonoid (u : FreeMonoid (ι ⊕ κ)) :
+    affinePart (basisFreeMonoid R (ι ⊕ κ) u) =
+      (u.toList.map (Sum.elim 0 fun j => .inr (.single j 1))).prod := by
+  simp [affinePart, map_list_prod, Function.comp_def]
+
+/-- The first component of the affine part is the constant term. -/
+@[simp] theorem fst_affinePart (q : FreeAlgebra R (ι ⊕ κ)) :
+    (affinePart q).fst = (basisFreeMonoid R (ι ⊕ κ)).repr q 1 := by
+  classical
+  suffices h : (TrivSqZeroExt.fstHom R R _).toLinearMap ∘ₗ affinePart.toLinearMap =
+      FunLike.evalLinearMap R _ 1 ∘ₗ (basisFreeMonoid R (ι ⊕ κ)).repr.toLinearMap from
+    LinearMap.congr_fun h q
+  refine (basisFreeMonoid R (ι ⊕ κ)).ext fun u => ?_
+  rcases hu : u.toList with _ | ⟨i | j, l⟩ <;>
+    simp [-basisFreeMonoid_apply, affinePart_basisFreeMonoid, Finsupp.single_apply,
+      FreeMonoid.ext_iff, hu]
+
+/-- The second component of the affine part consists of the coefficients of the unknowns. -/
+@[simp] theorem snd_affinePart_apply (q : FreeAlgebra R (ι ⊕ κ)) (j : κ) :
+    (affinePart q).snd j = (basisFreeMonoid R (ι ⊕ κ)).repr q (.of (.inr j)) := by
+  classical
+  suffices h : FunLike.evalLinearMap R _ j ∘ₗ TrivSqZeroExt.sndHom R _ ∘ₗ affinePart.toLinearMap =
+      FunLike.evalLinearMap R _ (.of (.inr j)) ∘ₗ
+        (basisFreeMonoid R (ι ⊕ κ)).repr.toLinearMap from LinearMap.congr_fun h q
+  refine (basisFreeMonoid R (ι ⊕ κ)).ext fun u => ?_
+  rcases hu : u.toList with _ | ⟨i | k, _ | ⟨i' | k', l⟩⟩ <;>
+    simp [-basisFreeMonoid_apply, affinePart_basisFreeMonoid, Finsupp.single_apply,
+      FreeMonoid.ext_iff, hu, ← mul_assoc]
+
+/-- The affine part of a polynomial vanishes if and only if the polynomial has no constant term and
+no term `c zⱼ`. -/
+theorem affinePart_eq_zero_iff {q : FreeAlgebra R (ι ⊕ κ)} :
+    affinePart q = 0 ↔ (basisFreeMonoid R (ι ⊕ κ)).repr q 1 = 0 ∧
+      ∀ j, (basisFreeMonoid R (ι ⊕ κ)).repr q (.of (.inr j)) = 0 := by
+  simp [TrivSqZeroExt.ext_iff, Finsupp.ext_iff]
+
+/-- A system is proper if and only if the affine parts of its right sides vanish. -/
+theorem isProperSystem_iff_affinePart_eq_zero {p : κ → FreeAlgebra R (ι ⊕ κ)} :
+    IsProperSystem p ↔ ∀ k, affinePart (p k) = 0 := by
+  simp only [isProperSystem_iff, affinePart_eq_zero_iff, forall_and]
+
+/-- Renaming the unknowns of a polynomial along a map `e` renames those of its affine part. -/
+@[simp] theorem affinePart_lift_ι_comp (e : κ → κ') (q : FreeAlgebra R (ι ⊕ κ)) :
+    affinePart (FreeAlgebra.lift R (FreeAlgebra.ι R ∘ Sum.map id e) q) =
+      TrivSqZeroExt.map (Finsupp.lmapDomain R R e) (affinePart q) := by
+  rw [FreeAlgebra.hom_map_lift, affinePart_def (κ := κ), FreeAlgebra.hom_map_lift]
+  congr 2
+  ext1 (i | j) <;> simp
 
 /-- The substitution of the series `r j` for the unknowns `zⱼ = Sum.inr j` in noncommutative
 polynomials: the `R`-algebra homomorphism that sends each letter to itself and `zⱼ` to `r j`. -/
@@ -85,6 +164,16 @@ theorem substSystem_def (r : κ → WordSeries ι R) :
 
 @[simp] theorem substSystem_ι_inr (r : κ → WordSeries ι R) (j : κ) :
     substSystem r (FreeAlgebra.ι R (.inr j)) = r j := by simp [substSystem]
+
+/-- Substituting the series `r j` after a renaming `e` of the unknowns is substituting the series
+`r (e j)`. -/
+@[simp] theorem substSystem_lift_ι_comp (e : κ → κ') (r : κ' → WordSeries ι R)
+    (q : FreeAlgebra R (ι ⊕ κ)) :
+    substSystem r (FreeAlgebra.lift R (FreeAlgebra.ι R ∘ Sum.map id e) q) =
+      substSystem (r ∘ e) q := by
+  rw [FreeAlgebra.hom_map_lift, substSystem_def (r ∘ e)]
+  congr 2
+  ext1 (i | j) <;> simp
 
 /-- The substitution in a word multiplies the series substituted for its letters. -/
 theorem substSystem_basisFreeMonoid (r : κ → WordSeries ι R) (u : FreeMonoid (ι ⊕ κ)) :

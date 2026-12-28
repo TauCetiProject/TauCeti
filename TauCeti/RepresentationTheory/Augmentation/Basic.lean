@@ -47,6 +47,7 @@ These constructions underlie the standard representation of the symmetric group.
 
 * `TauCeti.augmentationSubrepresentation`: the kernel of the coefficient sum.
 * `TauCeti.permutationAugmentation`: the coefficient sum as a representation morphism.
+* `TauCeti.permutationAugmentationTensor`: the projection `k[X] ⊗ A ⟶ A` for a representation `A`.
 * `TauCeti.permutationAugmentationSequence_shortExact`: the augmentation sequence is short exact
   when the permutation set is nonempty.
 * `TauCeti.constCochain`: the constant cochains `M ⟶ Homₖ(k[X], M)`, `m ↦ (x ↦ ε(x) • m)`.
@@ -168,6 +169,58 @@ instance permutationAugmentation_epi [Nonempty X] : Epi (permutationAugmentation
   (Rep.epi_iff_surjective _).2 (MonoidAlgebra.basis X k).sumCoords_surjective
 
 end AugmentationMap
+
+section AugmentationTensor
+
+open MonoidalCategory TensorProduct
+
+universe u
+
+variable {k : Type u} {G : Type*} [CommRing k] [Monoid G]
+
+/-- The projection `k[X] ⊗ A ⟶ A`, `[x] ⊗ a ↦ a`: the permutation augmentation tensored with a
+representation `A`. -/
+noncomputable def permutationAugmentationTensor (X : Type u) [MulAction G X] (A : Rep.{u} k G) :
+    Rep.ofMulAction k G X ⊗ A ⟶ A :=
+  permutationAugmentation k G X ▷ A ≫ (λ_ A).hom
+
+/-- The projection `k[X] ⊗ A ⟶ A` multiplies `a` by the sum of the coefficients of `v`. The coercion
+is stated at `simp`'s normal form of the action on `k[X] ⊗ A`, so that `simp` can use this lemma. -/
+@[simp]
+theorem permutationAugmentationTensor_hom_tmul {X : Type u} [MulAction G X] (A : Rep.{u} k G)
+    (v : MonoidAlgebra k X) (a : A) :
+    @DFunLike.coe
+        (Representation.IntertwiningMap ((Representation.ofMulAction k G X).tprod A.ρ) A.ρ) _ _ _
+        (permutationAugmentationTensor X A).hom (v ⊗ₜ[k] a) =
+      (MonoidAlgebra.basis X k).sumCoords v • a := by
+  rw [← permutationAugmentation_apply k G X v]
+  simp [permutationAugmentationTensor]
+
+/-- The linear map underlying the projection `k[X] ⊗ A ⟶ A` is `v ⊗ a ↦ (∑ₓ vₓ) • a`. -/
+@[simp]
+theorem permutationAugmentationTensor_hom_toLinearMap {X : Type u} [MulAction G X]
+    (A : Rep.{u} k G) :
+    (permutationAugmentationTensor X A).hom.toLinearMap =
+      TensorProduct.lift (LinearMap.lsmul k A ∘ₗ (MonoidAlgebra.basis X k).sumCoords) :=
+  TensorProduct.ext' fun v a ↦ by simp
+
+/-- The projection `k[X] ⊗ A ⟶ A` is natural in `A`. -/
+@[reassoc]
+theorem whiskerLeft_comp_permutationAugmentationTensor {X : Type u} [MulAction G X]
+    {A B : Rep.{u} k G} (f : A ⟶ B) :
+    Rep.ofMulAction k G X ◁ f ≫ permutationAugmentationTensor X B =
+      permutationAugmentationTensor X A ≫ f := by
+  rw [permutationAugmentationTensor, permutationAugmentationTensor, whisker_exchange_assoc,
+    Category.assoc]
+  exact congrArg (_ ≫ ·) (leftUnitor_naturality f)
+
+/-- For a nonempty permutation set, the projection `k[X] ⊗ A ⟶ A` is surjective. -/
+instance epi_permutationAugmentationTensor {X : Type u} [MulAction G X] [Nonempty X]
+    (A : Rep.{u} k G) : Epi (permutationAugmentationTensor X A) :=
+  (Rep.epi_iff_surjective _).2 fun a ↦
+    ⟨MonoidAlgebra.basis X k (Classical.arbitrary X) ⊗ₜ[k] a, by simp⟩
+
+end AugmentationTensor
 
 section SubrepRing
 

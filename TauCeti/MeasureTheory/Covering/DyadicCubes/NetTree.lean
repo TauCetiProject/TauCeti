@@ -85,6 +85,11 @@ theorem parentPt_of_notMem (T : NetTree X δ) (k : ℤ) {w : X} (hw : w ∉ T.ce
     T.parentPt k w = w :=
   Function.extend_val_apply' hw
 
+/-- Level `k + (m + 1)` is the level `m` steps finer than `k + 1`. -/
+theorem mem_centers_add_succ (T : NetTree X δ) {k : ℤ} {m : ℕ} {u : X} :
+    u ∈ T.centers (k + (m + 1 : ℕ)) ↔ u ∈ T.centers (k + 1 + m) := by
+  rw [show k + ((m + 1 : ℕ) : ℤ) = k + 1 + (m : ℤ) by omega]
+
 /-- Parents of level-`(k + 1)` points lie in `centers k`. -/
 theorem parentPt_mem (T : NetTree X δ) (k : ℤ) {w : X} (hw : w ∈ T.centers (k + 1)) :
     T.parentPt k w ∈ T.centers k := by
@@ -97,6 +102,12 @@ theorem dist_parentPt_lt (T : NetTree X δ) (k : ℤ) (w : X) :
   · rw [parentPt_of_mem T k hw]; exact T.dist_parent_lt k ⟨w, hw⟩
   · rw [parentPt_of_notMem T k hw, dist_self]
     exact dist_nonneg.trans_lt (T.exists_mem_dist_lt k w).choose_spec.2
+
+/-- The scale `δ` of a net tree on a nonempty space is positive. -/
+theorem delta_pos (T : NetTree X δ) (x : X) : 0 < δ := by
+  obtain ⟨z, -, hz⟩ := T.exists_mem_dist_lt 1 x
+  rw [zpow_one] at hz
+  exact dist_nonneg.trans_lt hz
 
 /-- A level-`k` point within `(1 / 2) * δ ^ k` of a level-`(k + 1)` point is necessarily its
 parent. -/
