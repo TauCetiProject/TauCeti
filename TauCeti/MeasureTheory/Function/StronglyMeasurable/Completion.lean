@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 public import Mathlib.MeasureTheory.MeasurableSpace.EventuallyMeasurable
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
+import TauCeti.MeasureTheory.MeasurableSpace.EventuallyMeasurable
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
@@ -17,6 +18,10 @@ Adjoining ambient null sets to a σ-algebra preserves almost everywhere strong m
 for completely metrizable targets. The original σ-algebra need not be related to the measure's
 ambient σ-algebra. Representatives are selected through piecewise combinations and limits;
 complete metrizability ensures that the limit representative is measurable.
+
+For the indicator of a set, with a nonzero constant value in a metrizable space, almost everywhere
+strong measurability says that the set is almost everywhere equal to a set of the σ-algebra
+(`aestronglyMeasurable_indicator_const_iff`).
 
 For the σ-algebra of `μ`-null measurable sets, on which the completion `μ.completion` lives,
 pointwise strong measurability is the same as almost everywhere strong measurability for `μ`,
@@ -82,6 +87,23 @@ theorem aestronglyMeasurable_eventuallyMeasurableSpace_iff {Ω β : Type*}
       simp only [hω] at hlim'
       exact hlim'.limUnder_eq.symm
   exact (hgm g hg).congr hfg.symm
+
+/-- The function with a constant value `b ≠ 0` on a set `A` and `0` elsewhere is almost everywhere
+strongly measurable for a σ-algebra `m` if and only if `A` is almost everywhere equal to a set of
+`m`. No inclusion between `m` and the measure's ambient σ-algebra is required. -/
+theorem aestronglyMeasurable_indicator_const_iff {Ω β : Type*} {m m₀ : MeasurableSpace Ω}
+    {μ : Measure Ω} [TopologicalSpace β] [MetrizableSpace β] [Zero β] (b : β) [NeZero b]
+    {A : Set Ω} :
+    AEStronglyMeasurable[m] (A.indicator fun _ ↦ b) μ ↔ EventuallyMeasurableSet m (ae μ) A := by
+  constructor
+  · rintro ⟨g, hg, hAg⟩
+    borelize β
+    exact (measurable_indicator_const_iff b).1
+      (hg.measurable.eventuallyMeasurable_of_eventuallyEq hAg)
+  · intro hA
+    obtain ⟨t, ht, hAt⟩ := eventuallyMeasurableSet_iff.1 hA
+    exact ⟨t.indicator fun _ ↦ b, stronglyMeasurable_const.indicator ht,
+      indicator_ae_eq_of_ae_eq_set hAt⟩
 
 section NullMeasurableSpace
 
