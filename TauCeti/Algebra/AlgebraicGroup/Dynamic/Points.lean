@@ -482,10 +482,10 @@ theorem _root_.BialgHom.finite_range_pointsHom_iff {A : Type*} [CommRing A] [IsD
       Finite.exists_infinite_fiber (Set.rangeFactorization (pointsHom A l))
     refine ((Set.infinite_coe_iff.mp hu).image (div_left_injective (b := u)).injOn).mono ?_
     rintro _ ⟨v, hv, rfl⟩
-    have hv' : pointsHom A l v = pointsHom A l u := congrArg Subtype.val hv
-    beta_reduce
-    rw [Set.mem_ofPred_eq, pointsHom_trivialCocharacter, one_apply, div_eq_mul_inv,
-      map_mul, hv', ← map_mul, mul_inv_cancel, map_one]
+    have hv' : pointsHom A l v = pointsHom A l u := by
+      simpa only [Set.subtypeVal_rangeFactorization] using congrArg Subtype.val hv
+    -- The points of `H` form only a monoid, so `map_div` is not available.
+    simpa [div_eq_mul_inv, hv'] using map_mul_eq_one (pointsHom A l) (mul_inv_cancel u)
   · rintro rfl
     exact (Set.finite_singleton 1).subset (by simp)
 

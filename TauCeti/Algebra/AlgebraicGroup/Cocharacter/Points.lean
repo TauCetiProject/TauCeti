@@ -108,6 +108,13 @@ theorem cocharacterWeightSpace_trivialCocharacter_zero {R H : Type*} [CommSemiri
   rw [mem_cocharacterWeightSpace, ← LinearMap.lTensor_def, h, LinearMap.lTensor_comp_apply]
   simp
 
+/-- The trivial cocharacter has no nonzero weights. -/
+@[simp]
+theorem cocharacterWeightSpace_trivialCocharacter_of_ne_zero {R H : Type*} [CommSemiring R]
+    [Semiring H] [Bialgebra R H] (V : Type*) [AddCommMonoid V] [Module R V] [Comodule R H V] {n : ℤ}
+    (hn : n ≠ 0) : (trivialCocharacter R H).cocharacterWeightSpace V n = ⊥ :=
+  cocharacterWeightSpace_eq_bot_of_eq_top _ (cocharacterWeightSpace_trivialCocharacter_zero V) hn
+
 section GenericPoint
 
 variable {R H V : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]

@@ -82,7 +82,7 @@ theorem isPure_of_isPure_gradedPiece {H : Type u} [CommRing H] [HopfAlgebra E H]
   exact ((D.algebraicComp V).gradedPieceIsoOfEqBotOfEqTop hr hN (hbot _ (by omega))
     (htop _ le_rfl)).isPure_iff.mpr (hD (-w))
 
-/-- **The Weil–Deligne parameters of an elliptic parameter are pure.** Let `N` be a semisimple
+/-- **Purity from an elliptic subgroup.** Let `N` be a semisimple
 normal closed subgroup of finite index in the affine group `J`, and let the subgroup `Γ` of `J(E)`
 be elliptic in `N`, with semisimple action on `Lie N`. Let `F` be a finite increasing filtration of
 a faithful representation `V` of `J` that `Γ` preserves, and let some point `γ` of `J` be pure of

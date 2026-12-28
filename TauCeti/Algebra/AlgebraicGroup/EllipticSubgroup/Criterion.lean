@@ -6,19 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Parabolic
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Adjoint
+public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Basic
 public import TauCeti.GroupTheory.Subgroup.Elliptic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Stabilizer
 import TauCeti.Algebra.AlgebraicGroup.EllipticSubgroup.Levi
 import TauCeti.Algebra.AlgebraicGroup.EllipticSubgroup.Lie
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Reductive.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
+import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.Finite
+import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Fixed
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.GroupWithZero.Units.Basic
+import TauCeti.FieldTheory.IsAlgClosed.Units
+import TauCeti.GroupTheory.Divisible.Basic
 import TauCeti.RepresentationTheory.Invariants.Semisimple
 import TauCeti.RepresentationTheory.Subrepresentation
 
@@ -65,8 +72,14 @@ cocharacters and so `Γ` lies in no proper Levi or parabolic subgroup.
 
 * `Subgroup.IsEllipticIn.levi_eq_top_of_le_parabolic`: if an elliptic subgroup acting semisimply on
   `Lie N` lies in `P(λ)`, then `λ` is central.
-* `Subgroup.eq_trivialCocharacter_of_le_parabolic`: if moreover the centralizer in `N(k)` is
-  finite, and not only finite modulo the centre, then `λ` is trivial.
+* `Subgroup.eq_trivialCocharacter_of_finite_centralizer_of_le_parabolic`: if moreover the
+  centralizer in `N(k)` is finite, and not only finite modulo the centre, then `λ` is trivial.
+* `Subgroup.isEllipticIn_quotientPointsSubgroup_iff_finite_centralizer`: in a semisimple group `N`,
+  ellipticity means that the centralizer in `N(k)` is finite.
+* `Subgroup.IsEllipticIn.parabolicDefiningHopfIdeal_eq_bot_of_le_parabolic` and
+  `Subgroup.IsEllipticIn.eq_trivialCocharacter_of_le_parabolic`: if `N` has finite index in `J`,
+  then `Γ ≤ P(λ)` implies `P(λ) = J` for every cocharacter `λ` of `J`, and `λ` is trivial if `N` is
+  semisimple.
 * `Subgroup.isEllipticIn_quotientPointsSubgroup_iff_forall_levi_eq_top`: the criterion by Levi
   subgroups.
 * `Subgroup.isEllipticIn_quotientPointsSubgroup_iff_forall_parabolic_eq_top`: the criterion by
@@ -178,7 +191,7 @@ theorem IsEllipticIn.levi_eq_top_of_le_parabolic (hI : I.IsNormal)
 algebraically closed field of characteristic zero, let `Γ` act semisimply on `Lie N`, for a normal
 closed subgroup `N`, and let only finitely many points of `N` commute with `Γ`. If the parabolic
 subgroup `P(λ)` of a cocharacter `λ` with values in `N` contains `Γ`, then `λ` is trivial. -/
-theorem eq_trivialCocharacter_of_le_parabolic (hI : I.IsNormal)
+theorem eq_trivialCocharacter_of_finite_centralizer_of_le_parabolic (hI : I.IsNormal)
     (hΓ : Representation.IsSemisimpleRepresentation ((hI.adjointRepresentation k).comp Γ.subtype))
     (hfin : Finite ↥(centralizer (Γ : Set (WithConv (H →ₐ[k] k))) ⊓
       CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k)))
@@ -193,6 +206,61 @@ theorem eq_trivialCocharacter_of_le_parabolic (hI : I.IsNormal)
   rintro _ ⟨t, rfl⟩
   exact ⟨mem_centralizer_iff.mpr fun γ _ ↦
     (l.commute_pointsHom_of_mem_levi (hL ▸ mem_top γ) t).eq, hl ⟨t, rfl⟩⟩
+
+omit [CharZero k] in
+/-- **Ellipticity in a semisimple group.** Over an algebraically closed field, a subgroup `Γ` of
+`J(k)` is elliptic in a semisimple closed subgroup `N` exactly when only finitely many points of `N`
+commute with `Γ`. -/
+theorem isEllipticIn_quotientPointsSubgroup_iff_finite_centralizer
+    (hN : semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I)) :
+    IsEllipticIn Γ (CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k)) ↔
+      Finite ↥(centralizer (Γ : Set (WithConv (H →ₐ[k] k))) ⊓
+        CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k)) := by
+  rw [finite_centralizer_inf_iff, iff_self_and]
+  intro _
+  -- The points of `N` that are central in `J(k)` are central in the group of points of `N`.
+  have := hN.finite_center_points
+  let f := (CommHopfAlgCat.quotientPointsHom H.obj I (CommAlgCat.of k k)).hom
+  refine Set.finite_coe_iff.mpr ((Set.toFinite (center (WithConv
+    (FiniteTypeCommHopfAlgCat.quotient H I →ₐ[k] k)) : Set _)).image f |>.subset ?_)
+  rintro _ ⟨hz, y, rfl⟩
+  refine ⟨y, mem_center_iff.mpr fun g ↦
+    CommHopfAlgCat.quotientPointsHom_injective H.obj I (CommAlgCat.of k k) ?_, rfl⟩
+  exact (map_mul f g y).trans ((mem_center_iff.mp hz (f g)).trans (map_mul f y g).symm)
+
+namespace IsEllipticIn
+
+variable [(CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k)).FiniteIndex]
+
+/-- **An elliptic subgroup lies in no proper parabolic subgroup.** Let `N` be a normal closed
+subgroup of finite index in `J`, and let `Γ` be elliptic in `N` with semisimple action on `Lie N`.
+If the parabolic subgroup `P(λ)` of a cocharacter `λ` of `J` contains `Γ`, then it is all of `J`, as
+a closed subgroup scheme. -/
+theorem parabolicDefiningHopfIdeal_eq_bot_of_le_parabolic (hI : I.IsNormal)
+    (hΓ : Representation.IsSemisimpleRepresentation ((hI.adjointRepresentation k).comp Γ.subtype))
+    (h : IsEllipticIn Γ (CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k)))
+    {l : H →ₐc[k] LaurentPolynomial k} (hP : Γ ≤ parabolic k l) :
+    parabolicDefiningHopfIdeal l = ⊥ := by
+  have : IsReduced H.obj := HopfAlgebra.isReduced_of_charZero k H.obj
+  refine HopfIdeal.eq_bot_of_quotientPointsSubgroup_eq_top (H := H.obj) (K := k) ?_
+  rw [quotientPointsSubgroup_parabolicDefiningHopfIdeal, eq_top_iff,
+    ← h.levi_eq_top_of_le_parabolic hI hΓ ((pointsHom k l).range_le_of_isRootableBy _) hP]
+  exact levi_le_parabolic
+
+/-- **An elliptic subgroup lies in no parabolic subgroup of a nontrivial cocharacter.** Let `N` be a
+semisimple normal closed subgroup of finite index in `J`, and let `Γ` be elliptic in `N` with
+semisimple action on `Lie N`. If the parabolic subgroup `P(λ)` of a cocharacter `λ` of `J` contains
+`Γ`, then `λ` is trivial. -/
+theorem eq_trivialCocharacter_of_le_parabolic (hI : I.IsNormal)
+    (hN : semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I))
+    (hΓ : Representation.IsSemisimpleRepresentation ((hI.adjointRepresentation k).comp Γ.subtype))
+    (h : IsEllipticIn Γ (CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k)))
+    {l : H →ₐc[k] LaurentPolynomial k} (hP : Γ ≤ parabolic k l) : l = trivialCocharacter k H :=
+  eq_trivialCocharacter_of_finite_centralizer_of_le_parabolic hI hΓ
+    ((isEllipticIn_quotientPointsSubgroup_iff_finite_centralizer hN).mp h)
+    ((pointsHom k l).range_le_of_isRootableBy _) hP
+
+end IsEllipticIn
 
 /-- **Ellipticity and Levi subgroups.** Over an algebraically closed field of characteristic zero,
 let `N` be a linearly reductive normal closed subgroup of the affine group `J`, and let `Γ` be a

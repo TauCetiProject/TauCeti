@@ -272,8 +272,8 @@ theorem weight_eq_zero_of_forall_le_parabolic_imp_eq_trivialCocharacter
   obtain rfl := hΓ₀ l hl
   have hz : DiagonalizableGroup.pairing z ψ = 0 := by
     by_contra h
-    exact hμ (eq_bot_iff.mpr ((hle M z).trans (cocharacterWeightSpace_eq_bot_of_eq_top _
-      (cocharacterWeightSpace_trivialCocharacter_zero M) h).le))
+    exact hμ (eq_bot_iff.mpr
+      ((hle M z).trans (cocharacterWeightSpace_trivialCocharacter_of_ne_zero M h).le))
   have h := hsign z (Set.mem_singleton z)
   rwa [hz, sign_zero, eq_comm, sign_eq_zero_iff, neg_eq_zero] at h
 
