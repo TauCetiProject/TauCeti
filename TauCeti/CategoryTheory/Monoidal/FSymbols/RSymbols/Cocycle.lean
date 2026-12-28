@@ -55,7 +55,7 @@ variable {M : Type u} [CommMonoid M] [Fintype M] [DecidableEq M] {R : Type v} [C
 F-symbols of `ω`: the only entry of `R^{gh}_{gh}` is `c(g, h)⁻¹`. -/
 def ofAbelianCocycle (σ : AbelianCocycle (Additive M) R) :
     RSymbols (FSymbols.ofTwistingCocycle σ.toTwistingCocycle) :=
-  ofMulOfCocycle (fun g h l ↦ (σ.ω (.ofMul g) (.ofMul h) (.ofMul l))⁻¹)
+  ofMulOfCocycle mul_comm (fun g h l ↦ (σ.ω (.ofMul g) (.ofMul h) (.ofMul l))⁻¹)
     (fun g h ↦ (σ.c (.ofMul g) (.ofMul h))⁻¹)
     (fun _ _ _ _ ↦ FSymbols.ofTwistingCocycle_F σ.toTwistingCocycle)
     (fun g h l ↦ by
@@ -72,14 +72,14 @@ variable (σ : AbelianCocycle (Additive M) R)
 theorem ofAbelianCocycle_R {g h l : M} (i : Fin ((FusionRules.ofMul M).N g h l))
     (j : Fin ((FusionRules.ofMul M).N h g l)) :
     (ofAbelianCocycle σ).R g h l i j = ((σ.c (.ofMul g) (.ofMul h))⁻¹ : Rˣ) :=
-  ofMulOfCocycle_R _ _ _ _ _ i j
+  ofMulOfCocycle_R _ _ _ _ _ _ i j
 
 /-- The entry of the inverse R-matrix of an abelian `3`-cocycle is `c(g, h)`. -/
 @[simp]
 theorem ofAbelianCocycle_Rinv {g h l : M} (j : Fin ((FusionRules.ofMul M).N h g l))
     (i : Fin ((FusionRules.ofMul M).N g h l)) :
     (ofAbelianCocycle σ).Rinv g h l j i = σ.c (.ofMul g) (.ofMul h) :=
-  (ofMulOfCocycle_Rinv _ _ _ _ _ j i).trans (by rw [inv_inv])
+  (ofMulOfCocycle_Rinv _ _ _ _ _ _ j i).trans (by rw [inv_inv])
 
 end AbelianCocycle
 
