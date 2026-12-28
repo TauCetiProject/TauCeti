@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.NoetherNormalization
 public import Mathlib.RingTheory.Polynomial.RationalRoot
 public import TauCeti.RingTheory.KrullDimension.Integral
 public import TauCeti.RingTheory.KrullDimension.Quotient
+import Mathlib.FieldTheory.FinTrdeg
 import Mathlib.RingTheory.Ideal.UFD
 import Mathlib.RingTheory.KrullDimension.Regular
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
@@ -112,6 +113,8 @@ irreducible components `V(q)` through `p`, and each of these satisfies the dimen
 * `TauCeti.height_eq_ringKrullDim_of_isMaximal`: every maximal ideal of a finitely generated
   algebra `A` with irreducible spectrum over `k` has height `dim A`.
 * `Ideal.ringKrullDim_quotient_eq_toNat_trdeg_residueField`: `dim (A ⧸ p) = trdeg_k κ(p)`.
+* `TauCeti.ringKrullDim_eq_iSup_toENat_trdeg_residueField`: `dim A` is the supremum of the
+  transcendence degrees `trdeg_k κ(p)`.
 * `PrimeSpectrum.topologicalKrullDimAt_eq_height_add_ringKrullDim_quotient`,
   `PrimeSpectrum.topologicalKrullDimAt_eq_ringKrullDim_localization_add_toNat_trdeg_residueField`:
   the local Krull dimension of `Spec A` at `p` is `ht p + dim (A ⧸ p) = dim A_p + trdeg_k κ(p)`.
@@ -558,6 +561,25 @@ theorem _root_.Ideal.ringKrullDim_quotient_eq_toNat_trdeg_residueField {A : Type
     [Algebra k A] [Algebra.FiniteType k A] (p : Ideal A) [p.IsPrime] :
     ringKrullDim (A ⧸ p) = (Algebra.trdeg k p.ResidueField).toNat :=
   ringKrullDim_eq_toNat_trdeg_of_isFractionRing k (A ⧸ p) p.ResidueField
+
+variable (k) in
+/-- **Dimension and residue fields.** The Krull dimension of a finitely generated algebra `A` over a
+field `k` is the supremum over the primes `P` of `A` of the transcendence degrees over `k` of the
+residue fields `κ(P)`. In particular it is `⊥` for the zero ring. -/
+theorem ringKrullDim_eq_iSup_toENat_trdeg_residueField (A : Type*) [CommRing A] [Algebra k A]
+    [Algebra.FiniteType k A] :
+    ringKrullDim A =
+      ⨆ P : PrimeSpectrum A, ((Algebra.trdeg k P.asIdeal.ResidueField).toENat : WithBot ℕ∞) := by
+  have h (P : PrimeSpectrum A) : ringKrullDim (A ⧸ P.asIdeal) =
+      ((Algebra.trdeg k P.asIdeal.ResidueField).toENat : WithBot ℕ∞) := by
+    have : Algebra.EssFiniteType k P.asIdeal.ResidueField := .comp k A _
+    rw [Ideal.ringKrullDim_quotient_eq_toNat_trdeg_residueField k]
+    exact congrArg _ (ENat.natCast_toNat_eq_self.2
+      (Cardinal.toENat_ne_top.2 (trdeg_lt_aleph0 k P.asIdeal.ResidueField)))
+  simp only [← h]
+  exact le_antisymm (ringKrullDim_le_of_forall_ringKrullDim_quotient_le fun P hP ↦
+    le_iSup_of_le (⟨P, hP⟩ : PrimeSpectrum A) le_rfl)
+      (iSup_le fun P ↦ ringKrullDim_quotient_le P.asIdeal)
 
 variable (k) in
 /-- **Local dimension of an affine scheme of finite type over a field.** For a finitely generated
