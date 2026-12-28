@@ -256,6 +256,21 @@ theorem smul_mem_orderSubmodule {M N : ℤ} {f : R⸨X⸩} {u : currentAlgebra R
   | smul r u _ hu => simpa only [smul_comm f r] using Submodule.smul_mem _ r hu
 
 variable {R L} in
+/-- The extension of scalars of a linear map of coefficient modules preserves the orders of
+currents. -/
+theorem baseChange_mem_orderSubmodule {V : Type*} [AddCommGroup V] [Module R V] (f : L →ₗ[R] V)
+    {N : ℤ} {u : currentAlgebra R L} (hu : u ∈ orderSubmodule R L N) :
+    f.baseChange R⸨X⸩ u ∈ orderSubmodule R V N := by
+  induction hu using Submodule.span_induction with
+  | mem u hu =>
+    obtain ⟨g, x, hg, rfl⟩ := hu
+    rw [LinearMap.baseChange_tmul]
+    exact tmul_mem_orderSubmodule R V N hg _
+  | zero => simp
+  | add u v _ _ hu hv => simpa only [map_add] using add_mem hu hv
+  | smul r u _ hu => simpa only [LinearMap.map_smul_of_tower] using Submodule.smul_mem _ r hu
+
+variable {R L} in
 /-- **Laurent-linear maps of currents shift orders by a bounded amount.** If the coefficient module
 is finitely generated, an `R⸨X⸩`-linear map between formal currents carries the currents of order at
 least `N` to currents of order at least `M + N`, for one `M` and every `N`. -/

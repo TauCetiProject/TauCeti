@@ -107,6 +107,8 @@ The orbits and fixed points of the model, its infinitesimal action, and the acti
   particular `μ` takes values in the span of the weights (`TauCeti.weightMomentMap_mem_span`).
 * `Module.Basis.range_weightMomentMap_neg`: when the negated weights form a basis `b` of `𝔱*`,
   the image of `μ` is the cone of covectors with nonnegative coordinates in `b`.
+* `Module.Basis.range_weightMomentMap_of_repr`: when the weights are the coordinates in a basis `b`
+  of `𝔱`, the image of `μ` is the cone of covectors which are nonpositive on `b`.
 * `TauCeti.exists_nonneg_forall_apply_eq_sum_of_add_range_weightMomentMap_eq`: if two families of
   weights give the same image modulo the annihilator of a set `S`, then on `S` every weight of
   either family is a nonnegative combination of the weights of the other.
@@ -658,6 +660,22 @@ theorem _root_.Module.Basis.range_weightMomentMap_neg (b : Module.Basis ι ℝ (
   rw [range_weightMomentMap, neg_neg]
   ext ν
   exact b.mem_pointedCone_hull_range_iff ν
+
+/-- **The image of the weight model with a basis of weights is a simplicial cone.** If the weights
+`α k` are the coordinates in a basis `b` of `𝔱`, the image of the moment map is the cone
+`{ν | ν (b k) ≤ 0 for all k}`. -/
+theorem _root_.Module.Basis.range_weightMomentMap_of_repr {α : ι → StrongDual ℝ 𝔱}
+    (b : Module.Basis ι ℝ 𝔱) (hα : ∀ ξ k, b.repr ξ k = α k ξ) :
+    Set.range (weightMomentMap α) = {ν | ∀ k, ν (b k) ≤ 0} := by
+  classical
+  have := Module.Finite.of_basis b
+  -- The negated weights are the dual basis of `b`, read in `𝔱*`.
+  let b' := (b.dualBasis.map LinearMap.toContinuousLinearMap).map (LinearEquiv.neg ℝ)
+  have hb' : -⇑b' = α := funext fun k ↦ ContinuousLinearMap.ext fun ξ ↦ by
+    simp [b', hα]
+  rw [← hb', b'.range_weightMomentMap_neg]
+  ext ν
+  simp [b', Module.Basis.dualBasis_repr]
 
 open scoped Pointwise in
 /-- **Weights with the same cone modulo an annihilator.** If the annihilator of a set `S` plus the

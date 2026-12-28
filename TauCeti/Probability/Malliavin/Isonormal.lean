@@ -48,6 +48,8 @@ of measurable random variables on a probability space `(Ω, P)` that is jointly 
 * `TauCeti.measurable_isonormalSigma`, `TauCeti.isClosed_gaussianL2`: each `W t` is measurable for
   `isonormalSigma W`, and `gaussianL2 W P` is closed when `isonormalSigma W` lies below the
   ambient σ-algebra.
+* `TauCeti.blockSigma_le_isonormalSigma`: the σ-algebra of a block of indices lies below
+  `isonormalSigma W`.
 * `TauCeti.IsIsonormal.hasLaw`: `W h` has law `N(0, ‖h‖²)`.
 * `TauCeti.IsIsonormal.covariance_eq`: the covariance of `W h` and `W g` is `⟪h, g⟫`.
 * `TauCeti.IsIsonormal.isLinearRandomField`: `W` is a linear random field indexed by `H`
@@ -151,6 +153,12 @@ theorem isonormalSigma_eq_comap (W : T → Ω → ℝ) :
 theorem isonormalSigma_restrict (W : T → Ω → ℝ) (S : Set T) :
     isonormalSigma (fun s : S ↦ W s) = Probability.blockSigma W S := by
   rw [isonormalSigma_eq_comap, Probability.blockSigma_eq_comap_restrict]
+
+/-- The members of `W` with indices in `S` generate a smaller σ-algebra than all of `W`. -/
+theorem blockSigma_le_isonormalSigma (W : T → Ω → ℝ) (S : Set T) :
+    Probability.blockSigma W S ≤ isonormalSigma W := by
+  rw [isonormalSigma_def]
+  exact Probability.blockSigma_mono (Set.subset_univ S)
 
 end Sigma
 
