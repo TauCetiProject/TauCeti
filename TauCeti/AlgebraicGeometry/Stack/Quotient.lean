@@ -114,6 +114,18 @@ lemma isSheaf_R : Presheaf.IsSheaf Scheme.fppfTopology 𝒢.R :=
   (isSheaf_iff_isSheaf_of_type _ _).2
     (GroupoidObject.isSheaf_R.{u + 1} ((isSheaf_iff_isSheaf_of_type _ _).1 hX))
 
+variable (𝒢) in
+/-- The comparison `R ⟶ X ×_[X/R] X` of the general construction, from the stack in setoids of `R`.
+By definition, `π 𝒢 hX` is the projection `Stack.quotient.π` (`π_def`) and the pseudofunctor of
+`ofSheaf F` is `ofPresheaf F.obj` (`ofSheaf_toSchPseudofunctor`), which identifies the types. -/
+private noncomputable def toTwoFiberProduct : (ofSheaf ⟨𝒢.R, isSheaf_R hX⟩).toSchPseudofunctor ⟶
+    Stack.twoFiberProduct.{u + 1, u} (π 𝒢 hX) (π 𝒢 hX) :=
+  Stack.quotient.toTwoFiberProduct Scheme.fppfTopology 𝒢
+
+private instance isEquivalence_toTwoFiberProduct_app (S : LocallyDiscrete Scheme.{u}ᵒᵖ) :
+    ((toTwoFiberProduct 𝒢 hX).app S).toFunctor.IsEquivalence :=
+  Stack.quotient.isEquivalence_toTwoFiberProduct_app Scheme.fppfTopology 𝒢 S
+
 /-- **The base change of `X ⟶ [X/R]` along itself is `s : R ⟶ X`.** So the first projection
 `X ×_[X/R] X ⟶ X` has the representable property `P` exactly when `s` induces a morphism of stacks
 with this property. -/
@@ -121,16 +133,7 @@ theorem representableProperty_fst_π_iff (P : MorphismProperty SchemePresheaf.{u
     RepresentableProperty P (Stack.twoFiberProduct.fst.{u + 1, u} (π 𝒢 hX) (π 𝒢 hX)) ↔
       RepresentableProperty P
         (ofSheafMap (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.s⟩) := by
-  -- By definition, `π 𝒢 hX` is the projection `Stack.quotient.π` of the general construction
-  -- (`π_def`) and the pseudofunctor of `ofSheaf F` is `ofPresheaf F.obj`
-  -- (`ofSheaf_toSchPseudofunctor`). The types below, and the statements about `Stack.quotient`
-  -- applied to `κ`, are identified in this way.
-  let κ : (ofSheaf ⟨𝒢.R, isSheaf_R hX⟩).toSchPseudofunctor ⟶
-      Stack.twoFiberProduct.{u + 1, u} (π 𝒢 hX) (π 𝒢 hX) :=
-    Stack.quotient.toTwoFiberProduct Scheme.fppfTopology 𝒢
-  have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (κ.app S).toFunctor.IsEquivalence :=
-    Stack.quotient.isEquivalence_toTwoFiberProduct_app Scheme.fppfTopology 𝒢 S
-  refine (representableProperty_iff_of_sourceEquiv κ (Iso.symm ?_)).symm
+  refine (representableProperty_iff_of_sourceEquiv (toTwoFiberProduct 𝒢 hX) (Iso.symm ?_)).symm
   refine whiskerRightIso (eqToIso (Stack.quotient.toTwoFiberProduct_def Scheme.fppfTopology 𝒢)) _ ≪≫
     Stack.twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _ ≪≫ eqToIso ?_
   exact (ofSheafMap_def (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.s⟩).symm
@@ -141,13 +144,7 @@ theorem representableProperty_snd_π_iff (P : MorphismProperty SchemePresheaf.{u
     RepresentableProperty P (Stack.twoFiberProduct.snd.{u + 1, u} (π 𝒢 hX) (π 𝒢 hX)) ↔
       RepresentableProperty P
         (ofSheafMap (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.t⟩) := by
-  -- The types are identified as in `representableProperty_fst_π_iff`.
-  let κ : (ofSheaf ⟨𝒢.R, isSheaf_R hX⟩).toSchPseudofunctor ⟶
-      Stack.twoFiberProduct.{u + 1, u} (π 𝒢 hX) (π 𝒢 hX) :=
-    Stack.quotient.toTwoFiberProduct Scheme.fppfTopology 𝒢
-  have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (κ.app S).toFunctor.IsEquivalence :=
-    Stack.quotient.isEquivalence_toTwoFiberProduct_app Scheme.fppfTopology 𝒢 S
-  refine (representableProperty_iff_of_sourceEquiv κ (Iso.symm ?_)).symm
+  refine (representableProperty_iff_of_sourceEquiv (toTwoFiberProduct 𝒢 hX) (Iso.symm ?_)).symm
   refine whiskerRightIso (eqToIso (Stack.quotient.toTwoFiberProduct_def Scheme.fppfTopology 𝒢)) _ ≪≫
     Stack.twoFiberProduct.liftCompSnd.{u + 1, u} _ _ _ _ _ ≪≫ eqToIso ?_
   exact (ofSheafMap_def (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.t⟩).symm
