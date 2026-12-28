@@ -44,9 +44,6 @@ seminormal crystals inducing a bijection `B₁ ⊔ {0} → B₂ ⊔ {0}` is a st
   `TauCeti.KashiwaraCrystal.not_isSeminormal_elementary`: `T_λ` and `Bᵢ` are not seminormal.
 * `TauCeti.KashiwaraCrystal.not_isSeminormal_of_f_ne_none`: neither is a nonempty crystal in which
   some lowering operator never vanishes.
-* `TauCeti.KashiwaraCrystal.tensor_e_eq_none_iff`, `TauCeti.KashiwaraCrystal.tensor_f_eq_none_iff`:
-  the vanishing of the root operators on a tensor product. They assume only the two consequences of
-  seminormality that are needed at `b₁` and `b₂`.
 * `TauCeti.KashiwaraCrystal.IsSeminormal.tensor`: the tensor product of seminormal crystals is
   seminormal.
 * `TauCeti.KashiwaraCrystal.IsSeminormal.transport`: the transport of a seminormal crystal along a
@@ -174,26 +171,7 @@ theorem not_isSeminormal_of_f_ne_none [Nonempty B] {c : KashiwaraCrystal D B} {i
 
 section Tensor
 
-variable {c : KashiwaraCrystal D B₁} {d : KashiwaraCrystal D B₂} {i : ι} {x₁ : B₁} {x₂ : B₂}
-
-/-- **Kashiwara's Lemma 4.1**: suppose that `0 ≤ φᵢ b₁`, and that `εᵢ b₂ = 0` if `eᵢ b₂ = 0`. Then
-`eᵢ (b₁ ⊗ b₂) = 0` exactly when `eᵢ b₁ = 0` and `εᵢ b₂ ≤ φᵢ b₁`. Both conditions hold for seminormal
-crystals. -/
-theorem tensor_e_eq_none_iff (hφ : 0 ≤ c.φ i x₁) (he : d.e i x₂ = none → d.ε i x₂ = 0) :
-    (c.tensor d).e i (x₁, x₂) = none ↔ c.e i x₁ = none ∧ d.ε i x₂ ≤ c.φ i x₁ := by
-  by_cases h : d.ε i x₂ ≤ c.φ i x₁
-  · simp [tensor_e_of_le h, h]
-  · have hpos : 0 < d.ε i x₂ := hφ.trans_lt (not_le.1 h)
-    simp [tensor_e_of_lt (not_le.1 h), h, mt he hpos.ne']
-
-/-- Suppose that `φᵢ b₁ = 0` if `fᵢ b₁ = 0`, and that `0 ≤ εᵢ b₂`. Then `fᵢ (b₁ ⊗ b₂) = 0` exactly
-when `fᵢ b₂ = 0` and `φᵢ b₁ ≤ εᵢ b₂`. Both conditions hold for seminormal crystals. -/
-theorem tensor_f_eq_none_iff (hf : c.f i x₁ = none → c.φ i x₁ = 0) (hε : 0 ≤ d.ε i x₂) :
-    (c.tensor d).f i (x₁, x₂) = none ↔ d.f i x₂ = none ∧ c.φ i x₁ ≤ d.ε i x₂ := by
-  by_cases h : c.φ i x₁ ≤ d.ε i x₂
-  · simp [tensor_f_of_le h, h]
-  · have hpos : 0 < c.φ i x₁ := hε.trans_lt (not_le.1 h)
-    simp [tensor_f_of_lt (not_le.1 h), h, mt hf hpos.ne']
+variable {c : KashiwaraCrystal D B₁} {d : KashiwaraCrystal D B₂}
 
 /-- The arithmetic behind `εᵢ (b₁ ⊗ b₂) = 0`; here `a = εᵢ b₁`, `b = εᵢ b₂` and
 `m = ⟨wt b₁, hᵢ⟩`. -/
