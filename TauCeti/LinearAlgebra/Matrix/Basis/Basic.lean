@@ -12,9 +12,14 @@ import TauCeti.LinearAlgebra.Basis.Basic
 # Matrices of families under linear maps
 
 Multiplying a coordinate matrix on the left applies a linear map to each vector.
-A spanning family determines the map. For submodules over a base semiring, the
-corresponding matrix equation tests whether the map restricts to the submodules
-and determines the coefficients of the restriction uniquely.
+A spanning family determines the map.
+
+In the period equation `κ P = P' ρ`, `κ` is the matrix of the linear map `f`, and `P` and
+`P'` are the coordinate matrices of the source and target families. The entries of the
+coefficient matrix `ρ` are mapped from the base semiring `R` to `K` for the product.
+For bases of submodules over `R`, the equation tests whether `f` restricts to a map
+between the submodules and determines `ρ` uniquely when it does. In particular, it
+describes maps between lattices in complex vector spaces via their period matrices.
 -/
 
 public section

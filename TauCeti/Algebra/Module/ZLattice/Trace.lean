@@ -38,7 +38,8 @@ namespace Submodule
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-/-- On a full lattice the integral trace is twice the real part of the complex trace. -/
+/-- If a complex-linear endomorphism `f` restricts to an endomorphism `u` of a full lattice,
+the trace of `u` is twice the real part of the trace of `f`. -/
 theorem intCast_trace_eq_two_mul_re_of_forall_apply_eq (L : Submodule ℤ E)
     [DiscreteTopology L] [IsZLattice ℝ L] (f : E →ₗ[ℂ] E) (u : L →ₗ[ℤ] L)
     (h : ∀ x : L, f x = (u x : E)) :
@@ -48,8 +49,9 @@ theorem intCast_trace_eq_two_mul_re_of_forall_apply_eq (L : Submodule ℤ E)
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
 
-/-- For a full lattice in a complex vector space, the trace of the integral matrix is
-twice the real part of the trace of the analytic matrix. -/
+/-- If the analytic matrix `κ` of `f` and the integral matrix `ρ` of `u` satisfy `κ P = P ρ`
+for the period matrix `P` of a full lattice, the trace of `ρ` is twice the real part of
+the trace of `κ`. -/
 theorem intCast_trace_linearMap_toMatrix_eq_two_mul_re_of_linearMap_toMatrix_mul_basis_toMatrix_eq
     (L : Submodule ℤ E)
     [DiscreteTopology L] [IsZLattice ℝ L] (b : Basis ι ℤ L) (e : Basis κ ℂ E)
