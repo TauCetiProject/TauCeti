@@ -89,14 +89,6 @@ private theorem sharp_eq (ψ : MvPolynomial (n × n) O) :
       (blockSchurMap τ d (monomialDiagonalPairing w ψ ∘ₗ
         (homogeneousSubmodule (n × n) O d).subtype))ᵀ := (rfl)
 
-/-- The entry `(a, b)` of `ψ♯` is `⟨ψ, ∏ k, X (b k, a k)⟩_w` when each pair lies in a block. -/
-private theorem sharp_apply (ψ : MvPolynomial (n × n) O) (a b : Fin d → n) :
-    sharp τ w d ψ a b = if ∀ k, τ (b k) = τ (a k) then
-      w (∑ k, Finsupp.single (b k, a k) 1) * ψ.coeff (∑ k, Finsupp.single (b k, a k) 1)
-      else 0 := by
-  rw [sharp_eq, transpose_apply, blockSchurMap_comp_subtype_apply,
-    monomialDiagonalPairing_monomial_right, one_mul]
-
 variable [Fintype n] [DecidableEq n]
 
 /-- The column of `(c X^γ)♯` at the basis tensor `b` vanishes unless the row weight of the
@@ -105,13 +97,12 @@ private theorem sharp_monomial_mulVec_single_eq_zero {M : Type*} [AddCommMonoid 
     {γ : n × n →₀ ℕ} (c : O) {b : Fin d → n}
     (hγ : Finsupp.weight (fun ij : n × n ↦ ρ ij.1) γ ≠ ∑ k, ρ (b k)) :
     sharp τ w d (monomial γ c) *ᵥ Pi.single b 1 = 0 := by
-  ext a
-  rw [mulVec_single_one, col_apply, sharp_apply, Pi.zero_apply, coeff_monomial]
-  split_ifs with _ h
-  · subst h
-    exact (hγ (by simp [map_sum, Finsupp.weight_single])).elim
-  · rw [mul_zero]
-  · rfl
+  rw [sharp_eq, mulVec_transpose]
+  refine single_vecMul_blockSchurMap_comp_subtype_eq_zero τ ρ _ fun γ' h ↦ ?_
+  have hne : γ' ≠ γ := by
+    rintro rfl
+    exact hγ h
+  rw [monomialDiagonalPairing_monomial_right, coeff_monomial, ite_eq_right hne, mul_zero, mul_zero]
 
 omit [DecidableEq n] in
 /-- The trace of `ψ♯` is `⟨ψ, (∑ i, X (i, i)) ^ d⟩_w`. -/
@@ -262,13 +253,6 @@ private theorem largeWeightSubmodule_le [IsLocalRing W] (ι : W →+* O)
     transpose_kroneckerPower]
   simpa [transpose_map] using hN _ (transpose_mem_leviSubgroup g.property) b b.property
 
-/-- The Kronecker powers of `ι(g⁻¹)` and `ι(g)` are inverse. -/
-private theorem kroneckerPower_inv_mul_kroneckerPower (ι : W →+* O) (g : GL n W) :
-    (↑(GeneralLinearGroup.map ι g⁻¹) : Matrix n n O).kroneckerPower (Fin d) *
-      (↑(GeneralLinearGroup.map ι g) : Matrix n n O).kroneckerPower (Fin d) = 1 := by
-  rw [← kroneckerPower_mul, ← Units.val_mul, ← map_mul, inv_mul_cancel, map_one, Units.val_one,
-    kroneckerPower_one]
-
 variable (τ d) in
 /-- The Levi subgroup of `τ` acts on the `d`-th tensor power of `O ^ n` through the Kronecker
 powers of the images of its elements under `ι`. -/
@@ -308,13 +292,9 @@ private theorem span_leviRep_eq_largeWeightSubmodule [IsLocalRing W] (ι : W →
       leviRep τ d ι x.1 x.2) = largeWeightSubmodule O τ ρ t d := by
   refine le_antisymm (Submodule.span_le.2 ?_) (largeWeightSubmodule_le ι hcard fun g hg b hb ↦ ?_)
   · rintro _ ⟨⟨g, _, b, hb, rfl⟩, rfl⟩
-    have h1 : (1 : Matrix (Fin d → n) (Fin d → n) O) ∈ LinearMap.range (blockSchurMap τ d) := by
-      rw [← kroneckerPower_one]
-      exact kroneckerPower_mem_range_blockSchurMap fun i j hij ↦
-        one_apply_ne (ne_of_apply_ne τ hij)
     refine (largeWeightSubrep τ ρ t d ι).apply_mem_toSubmodule g ?_
     simpa only [largeWeightSubrep_toSubmodule, transpose_one, one_mulVec] using
-      transpose_mulVec_single_mem_largeWeightSubmodule h1 hb
+      transpose_mulVec_single_mem_largeWeightSubmodule one_mem_range_blockSchurMap hb
   · exact Submodule.subset_span ⟨(⟨g, hg⟩, ⟨_, b, hb, rfl⟩), leviRep_apply ..⟩
 
 end LargeWeight
@@ -326,21 +306,6 @@ section Average
 variable [Fintype n] [DecidableEq n] {M : Type*} [AddCommMonoid M] [LT M] (ρ : n → M) (t : M)
   (w : (n × n →₀ ℕ) → O) (d : ℕ)
 
-variable {d} in
-/-- The endomorphism of `U₊` given by a matrix that keeps it. -/
-private def restrictMulVec (A : Matrix (Fin d → n) (Fin d → n) O)
-    (hA : ∀ v ∈ largeWeightSubmodule O τ ρ t d, A *ᵥ v ∈ largeWeightSubmodule O τ ρ t d) :
-    Module.End O (largeWeightSubmodule O τ ρ t d) :=
-  A.mulVecLin.restrict fun v hv ↦ by
-    rw [mulVecLin_apply]
-    exact hA v hv
-
-variable {d} in
-private theorem coe_restrictMulVec_apply (A : Matrix (Fin d → n) (Fin d → n) O)
-    (hA : ∀ v ∈ largeWeightSubmodule O τ ρ t d, A *ᵥ v ∈ largeWeightSubmodule O τ ρ t d)
-    (v : largeWeightSubmodule O τ ρ t d) :
-    (restrictMulVec τ ρ t A hA v : (Fin d → n) → O) = A *ᵥ v := (rfl)
-
 /-- `ψ♯` keeps `U₊`, as the transpose of an element of the Schur algebra. -/
 private theorem sharp_mulVec_mem_largeWeightSubmodule (ψ : MvPolynomial (n × n) O)
     {v : (Fin d → n) → O} (hv : v ∈ largeWeightSubmodule O τ ρ t d) :
@@ -351,14 +316,15 @@ private theorem sharp_mulVec_mem_largeWeightSubmodule (ψ : MvPolynomial (n × n
 /-- The restriction of `ψ♯` to `U₊`. -/
 private def sharpRestrict :
     MvPolynomial (n × n) O →ₗ[O] Module.End O (largeWeightSubmodule O τ ρ t d) where
-  toFun ψ := restrictMulVec τ ρ t (sharp τ w d ψ) fun _ hv ↦
-    sharp_mulVec_mem_largeWeightSubmodule τ ρ t w d ψ hv
+  toFun ψ := (sharp τ w d ψ).mulVecLin.restrict fun v hv ↦ by
+    rw [mulVecLin_apply]
+    exact sharp_mulVec_mem_largeWeightSubmodule τ ρ t w d ψ hv
   map_add' ψ ψ' := by
     ext v
-    simp [coe_restrictMulVec_apply, add_mulVec]
+    simp
   map_smul' c ψ := by
     ext v
-    simp [coe_restrictMulVec_apply, smul_mulVec]
+    simp
 
 private theorem coe_sharpRestrict_apply (ψ : MvPolynomial (n × n) O)
     (v : largeWeightSubmodule O τ ρ t d) :
@@ -387,24 +353,26 @@ private theorem averagePart_mvPolynomialMatrixRep
         averagePart τ ρ t w d ψ := by
   set K := (↑(GeneralLinearGroup.map ι g) : Matrix n n O).kroneckerPower (Fin d)
   set K' := (↑(GeneralLinearGroup.map ι g⁻¹) : Matrix n n O).kroneckerPower (Fin d)
-  have hK : K' * K = 1 := kroneckerPower_inv_mul_kroneckerPower ι g
+  have hK : K' * K = 1 := kroneckerPower_mul_kroneckerPower_eq_one <| by
+    rw [← Units.val_mul, ← map_mul, inv_mul_cancel, map_one, Units.val_one]
   have hsharp : sharp τ w d (mvPolynomialMatrixRep O n
       (GeneralLinearGroup.map ι g, GeneralLinearGroup.map ι g) ψ) = K * sharp τ w d ψ * K' := by
     rw [sharp_mvPolynomialMatrixRep τ w d hw (map_mem_leviSubgroup ι hg), ← map_inv]
   -- `K` and `K'` act on `U₊` by mutually inverse endomorphisms, which conjugate `ψ♯`.
-  let u := restrictMulVec τ ρ t K fun _ hv ↦
-    kroneckerPower_mulVec_mem_largeWeightSubmodule (map_mem_leviSubgroup ι hg) hv
-  let u' := restrictMulVec τ ρ t K' fun _ hv ↦
-    kroneckerPower_mulVec_mem_largeWeightSubmodule (map_mem_leviSubgroup ι (inv_mem hg)) hv
+  let u : Module.End O (largeWeightSubmodule O τ ρ t d) := K.mulVecLin.restrict fun v hv ↦ by
+    rw [mulVecLin_apply]
+    exact kroneckerPower_mulVec_mem_largeWeightSubmodule (map_mem_leviSubgroup ι hg) hv
+  let u' : Module.End O (largeWeightSubmodule O τ ρ t d) := K'.mulVecLin.restrict fun v hv ↦ by
+    rw [mulVecLin_apply]
+    exact kroneckerPower_mulVec_mem_largeWeightSubmodule (map_mem_leviSubgroup ι (inv_mem hg)) hv
   have hu : u' * u = 1 := by
     ext v
-    simp [u, u', coe_restrictMulVec_apply, mulVec_mulVec, hK]
+    simp [u, u', mulVec_mulVec, hK]
   have hrestrict : sharpRestrict τ ρ t w d (mvPolynomialMatrixRep O n
       (GeneralLinearGroup.map ι g, GeneralLinearGroup.map ι g) ψ) =
         u * sharpRestrict τ ρ t w d ψ * u' := by
     ext v
-    simp [u, u', coe_restrictMulVec_apply, coe_sharpRestrict_apply, hsharp, mulVec_mulVec,
-      Matrix.mul_assoc]
+    simp [u, u', coe_sharpRestrict_apply, hsharp, mulVec_mulVec, Matrix.mul_assoc]
   rw [averagePart_apply, averagePart_apply, hrestrict, LinearMap.trace_mul_cycle, hu, one_mul,
     hsharp, Matrix.trace_mul_cycle, hK, Matrix.one_mul]
 

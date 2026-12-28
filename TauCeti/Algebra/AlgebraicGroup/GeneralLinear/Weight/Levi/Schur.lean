@@ -24,9 +24,19 @@ mapping the matrices to another coefficient ring.
 
 Over any commutative semiring, the image of the Schur map consists of the matrices that vanish
 outside the blocks and are invariant under simultaneous permutations of the tensor places
-(`TauCeti.GeneralLinear.mem_range_blockSchurMap_iff`). It contains the Kronecker powers of the
-block-diagonal matrices and is closed under multiplication
-(`TauCeti.GeneralLinear.mul_mem_range_blockSchurMap`).
+(`TauCeti.GeneralLinear.mem_range_blockSchurMap_iff`). It contains the identity and the Kronecker
+powers of the block-diagonal matrices, and it is closed under multiplication
+(`TauCeti.GeneralLinear.one_mem_range_blockSchurMap`,
+`TauCeti.GeneralLinear.mul_mem_range_blockSchurMap`).
+
+For a constant labelling there is no block condition, and over a commutative ring and a finite
+index type this image is the matrix form of the Schur algebra `TauCeti.SchurAlgebra`:
+`TauCeti.SchurAlgebra.equivWordHecke` identifies that algebra with the permutation Hecke algebra
+of the invariant matrices on pairs of words, and
+`TauCeti.SchurAlgebra.mul_apply_homogeneousWordMonomial` is the matrix product there. The lemmas
+here add the block condition of an arbitrary labelling and need neither subtraction nor, except for
+products, a finite index type; both accounts rest on
+`TauCeti.MatrixMonoid.wordPairCount_eq_wordPairCount_iff`.
 
 This is the block-diagonal version of the spanning argument in Benson and Doty,
 *Schur–Weyl duality over finite fields*, and corresponds to
@@ -186,16 +196,15 @@ theorem mem_range_blockSchurMap_iff :
       exact Equiv.prod_comp σ fun k ↦ weightLeviPolynomialGenericMatrix R w (a k) (b k)
   · rintro ⟨hblock, hperm⟩
     -- Take the form whose value at the monomial `∏ k, X (a k, b k)` is `A a b`.
-    let c (γ : n × n →₀ ℕ) : R :=
-      if h : ∃ ab : (Fin d → n) × (Fin d → n), MatrixMonoid.wordPairCount ab.1 ab.2 = γ then
-        A h.choose.1 h.choose.2 else 0
-    have hc (a b : Fin d → n) : c (MatrixMonoid.wordPairCount a b) = A a b := by
-      have h : ∃ ab : (Fin d → n) × (Fin d → n),
-          MatrixMonoid.wordPairCount ab.1 ab.2 = MatrixMonoid.wordPairCount a b := ⟨(a, b), rfl⟩
-      obtain ⟨σ, ha, hb⟩ := MatrixMonoid.wordPairCount_eq_wordPairCount_iff.1 h.choose_spec
-      calc c (MatrixMonoid.wordPairCount a b) = A h.choose.1 h.choose.2 := dite_eq_left h
-        _ = A (h.choose.1 ∘ σ) (h.choose.2 ∘ σ) := (hperm σ _ _).symm
-        _ = A a b := congrArg₂ A ha hb
+    let c : (n × n →₀ ℕ) → R := Function.extend
+      (fun ab : (Fin d → n) × (Fin d → n) ↦ MatrixMonoid.wordPairCount ab.1 ab.2)
+      (fun ab ↦ A ab.1 ab.2) 0
+    have hfac : (fun ab : (Fin d → n) × (Fin d → n) ↦ A ab.1 ab.2).FactorsThrough
+        fun ab ↦ MatrixMonoid.wordPairCount ab.1 ab.2 := fun x y h ↦ by
+      obtain ⟨σ, ha, hb⟩ := MatrixMonoid.wordPairCount_eq_wordPairCount_iff.1 h
+      exact (hperm σ x.1 x.2).symm.trans (congrArg₂ A ha hb)
+    have hc (a b : Fin d → n) : c (MatrixMonoid.wordPairCount a b) = A a b :=
+      hfac.extend_apply 0 (a, b)
     refine ⟨(basisMonomials (n × n) R).constr R c ∘ₗ
       (homogeneousSubmodule (n × n) R d).subtype, ?_⟩
     ext a b
@@ -222,6 +231,12 @@ theorem kroneckerPower_mem_range_blockSchurMap {M : Matrix n n R}
     exact h (by rw [kroneckerPower_apply, Finset.prod_eq_zero (Finset.mem_univ k) (hM _ _ hk)])
   · simp only [kroneckerPower_apply]
     exact Equiv.prod_comp σ fun k ↦ M (a k) (b k)
+
+/-- The identity matrix lies in the image of the block Schur map. -/
+theorem one_mem_range_blockSchurMap [DecidableEq n] :
+    (1 : Matrix (Fin d → n) (Fin d → n) R) ∈ LinearMap.range (blockSchurMap w d) := by
+  rw [← kroneckerPower_one]
+  exact kroneckerPower_mem_range_blockSchurMap fun i j hij ↦ one_apply_ne (ne_of_apply_ne w hij)
 
 /-- The image of the block Schur map is closed under multiplication. -/
 theorem mul_mem_range_blockSchurMap [Fintype n] (hA : A ∈ LinearMap.range (blockSchurMap w d))
