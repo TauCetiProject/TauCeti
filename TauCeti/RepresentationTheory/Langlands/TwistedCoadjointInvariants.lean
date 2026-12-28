@@ -194,8 +194,7 @@ theorem _root_.AlgHom.liftBaseChange_comp_mem_twistedCoadjointInvariants {B : Ty
   have hw : (⟨AlgHom.mapValue f (c.toSemidirectHom w).left, (c.toSemidirectHom w).right⟩ :
       WithConv (H →ₐ[R] B) ⋊[pointsAction ρ B] Q) = (c.map (AlgHom.mapValue f)
         fun w ↦ mapValue_pointsAction ρ f (η w)).toSemidirectHom w :=
-    DFunLike.congr_fun (toSemidirectHom_map (β' := pointsAction ρ B) (AlgHom.mapValue f)
-      (MonoidHom.id Q) (mapValue_pointsAction ρ f) c).symm w
+    SemidirectProduct.ext (by simp) (by simp)
   rw [hw] at hx
   have hx' : f ((hq.unit ^ (weilDegree K w).toAdd : Aˣ) : A) =
       ((hq'.unit ^ (weilDegree K w).toAdd : Bˣ) : B) := by
@@ -228,7 +227,7 @@ theorem mem_twistedCoadjointInvariants_one_iff (hρ : ρ.comp η = 1) {ψ : Modu
       ((Nat.card 𝓀[K] : A) - 1) • ψ = 0 := by
   refine mem_twistedCoadjointInvariants_iff_of_forall_eq_one fun w ↦ ?_
   rw [toSemidirectHom_one, MonoidHom.comp_apply, semidirectAdjoint_inr,
-    tangentAction_eq_one (ρ := ρ) (DFunLike.congr_fun hρ w), Module.End.one_eq_id,
+    tangentAction_eq_one (ρ := ρ) (by simpa using DFunLike.congr_fun hρ w), Module.End.one_eq_id,
     LinearMap.baseChange_id, Module.End.one_eq_id]
 
 /-- **The twisted invariants for a commutative group** on which `W_K` acts trivially: the linear

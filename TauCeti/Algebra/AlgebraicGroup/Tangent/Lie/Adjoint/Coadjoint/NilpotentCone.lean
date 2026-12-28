@@ -316,10 +316,8 @@ invariant, and the ideal of the cone is the augmentation ideal. -/
 theorem coadjointNilpotentConeIdeal_eq_ker_algebraMapInv_of_isCocomm :
     coadjointNilpotentConeIdeal R H =
       RingHom.ker ((SymmetricAlgebra.algebraMapInv : SymmetricAlgebra R 𝔤 →ₐ[R] R) : _ →+* R) :=
-  ComoduleAlgebra.symmetricAlgebraHilbertIdeal_coinvariants_eq_ker_algebraMapInv fun x ↦ by
-    -- The coaction is the action of the universal point of the group, which is trivial.
-    simpa using (Comodule.endOfPoint_one_tmul_eq_iff (AlgHom.id R H) x).mp
-      ((AlgHom.id R H).adjointComodule_endOfPoint_eq_self_of_isCocomm _)
+  ComoduleAlgebra.symmetricAlgebraHilbertIdeal_coinvariants_eq_ker_algebraMapInv
+    Derivation.coact_adjointComodule_eq_tmul_one_of_isCocomm
 
 /-- **The points of the coadjoint nilpotent cone of a commutative group.** If the coordinate Hopf
 algebra is cocommutative, a point of `𝔤*` with values in any `R`-algebra `A`, that is a linear

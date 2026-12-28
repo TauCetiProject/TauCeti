@@ -75,8 +75,9 @@ theorem _root_.MonoidHom.exists_apply_eq_one_and_toAdd_weilDegree_eq_iff (f : We
 
 /-- The kernel of `f` has an element whose degree is the residue degree of `f`. -/
 theorem _root_.MonoidHom.exists_apply_eq_one_and_weilDegree_eq (f : WeilGroup K →* G) :
-    ∃ w, f w = 1 ∧ weilDegree K w = .ofAdd (f.weilInertiaDegree : ℤ) :=
-  f.exists_apply_eq_one_and_toAdd_weilDegree_eq_iff.mpr dvd_rfl
+    ∃ w, f w = 1 ∧ weilDegree K w = .ofAdd (f.weilInertiaDegree : ℤ) := by
+  simpa only [← Equiv.eq_symm_apply, Multiplicative.toAdd_symm_eq] using
+    f.exists_apply_eq_one_and_toAdd_weilDegree_eq_iff.mpr dvd_rfl
 
 /-- The degree of an element of the kernel of `f` is a multiple of the residue degree of `f`. -/
 theorem _root_.MonoidHom.weilInertiaDegree_dvd_toAdd_weilDegree {f : WeilGroup K →* G}
