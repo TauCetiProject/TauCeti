@@ -367,10 +367,9 @@ theorem linearIndependent_modifiedCoroot {L : ℕ} (hL : 0 < L) :
 
 /-! ### Reflexivity and the modified `CartanDatum` -/
 
-/-- Whenever the weight lattice `X` is finitely generated over `ℤ` (for instance for
-`CartanDatum.simplyConnected` and `CartanDatum.rankOne`; the simple roots and the simple coroots of
-a `CartanDatum` are always linearly independent), the modified weight lattice `X*` is reflexive over
-`ℤ`. -/
+/-- Whenever the weight lattice `X` is finitely generated over `ℤ` (covering every finite-rank root
+datum, including `CartanDatum.simplyConnected` and `CartanDatum.rankOne`), the modified weight
+lattice `X*` is reflexive over `ℤ`. -/
 instance isReflexive_modifiedWeightLattice [Module.Finite ℤ X] (L : ℕ) :
     IsReflexive ℤ (D.modifiedWeightLattice L) := by
   have : IsReflexive ℤ X := .of_isPerfPair D.pairing
