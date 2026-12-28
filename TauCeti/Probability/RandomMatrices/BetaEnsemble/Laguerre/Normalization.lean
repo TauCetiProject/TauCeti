@@ -98,9 +98,7 @@ theorem laguerreBetaPartition_beta_two_eq_prod_factorial {p ν : ℕ} (hp : p �
   rw [laguerreBetaPartition_eq_prod_Gamma two_pos (by linarith), div_self two_ne_zero,
     Real.one_rpow, one_mul]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
-  have h1 : (ν : ℝ) - p + 1 + j * 1 = ((ν - p + j : ℕ) : ℝ) + 1 := by
-    rw [Nat.cast_add, Nat.cast_sub hp]
-    ring
+  have h1 : (ν : ℝ) - p + 1 + j * 1 = ((ν - p + j : ℕ) : ℝ) + 1 := by push_cast [hp]; ring
   have h2 : (1 : ℝ) + (j + 1) * 1 = ((j + 1 : ℕ) : ℝ) + 1 := by push_cast; ring
   rw [h1, h2, Real.Gamma_nat_eq_factorial, Real.Gamma_nat_eq_factorial, one_add_one_eq_two,
     Real.Gamma_two, div_one]

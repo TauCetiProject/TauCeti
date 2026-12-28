@@ -16,6 +16,7 @@ public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.Congruence
 import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.Gram.RCLike
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -176,8 +177,7 @@ theorem posDef_rowGram {X : Matrix m l 𝕜} (hX : X.rank = Fintype.card m) :
 /-- The determinant of the row Gram matrix of a square matrix `X` is `‖det X‖ ^ 2`. -/
 theorem re_det_coe_rowGram [DecidableEq l] (X : Matrix l l 𝕜) :
     RCLike.re (rowGram X : Matrix l l 𝕜).det = ‖X.det‖ ^ 2 := by
-  rw [coe_rowGram, det_mul, det_conjTranspose, RCLike.star_def, RCLike.mul_conj,
-    ← RCLike.ofReal_pow, RCLike.ofReal_re]
+  rw [coe_rowGram, det_mul_comm, det_conjTranspose_mul_self, RCLike.ofReal_re]
 
 open scoped Classical ComplexOrder MatrixOrder in
 /-- A positive semidefinite matrix is the row Gram matrix of its square root. -/

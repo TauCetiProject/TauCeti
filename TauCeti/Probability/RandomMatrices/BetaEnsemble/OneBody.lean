@@ -36,9 +36,6 @@ The Laguerre ensemble has `w(t) = 1_{t > 0} t ^ α e^{-β t / 2}`
 `w(t) = 1_{0 < t < 1} t ^ a (1 - t) ^ b` (`TauCeti.Probability.jacobiBetaEnsemble`). This file
 proves the results that do not depend on the choice of the weight.
 
-For a nonnegative `w` the measure is a probability measure as soon as the partition function is
-positive (`TauCeti.Probability.isProbabilityMeasure_oneBodyBetaEnsemble`).
-
 ## Main definitions
 
 * `TauCeti.Probability.oneBodyBetaWeight`: the unnormalized weight.
@@ -47,8 +44,11 @@ positive (`TauCeti.Probability.isProbabilityMeasure_oneBodyBetaEnsemble`).
 
 ## Main results
 
+* `TauCeti.Probability.isProbabilityMeasure_oneBodyBetaEnsemble`: the ensemble is a probability
+  measure when `w` is nonnegative and the partition function is positive.
 * `TauCeti.Probability.measurePreserving_comp_perm_oneBodyBetaEnsemble`: permutation invariance.
-* `TauCeti.Probability.oneBodyBetaEnsemble_setOf_strictAnti`: the chamber has mass `1 / n!`.
+* `TauCeti.Probability.oneBodyBetaEnsemble_setOf_strictAnti`: the strictly decreasing chamber has
+  mass `1 / n!` when the ensemble is a probability measure.
 * `TauCeti.Probability.map_smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble`: the law of a
   symmetric statistic.
 * `TauCeti.Probability.smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble_eq_withDensity` and
@@ -226,13 +226,8 @@ theorem smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble_indicator_eq_withDens
   rw [smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble_eq_withDensity]
   refine congrArg _ (funext fun x ↦ ?_)
   classical
-  by_cases hx : ∀ i, x i ∈ s
-  · simp only [indicator_apply, mem_ofPred_eq, hx, implies_true, and_true, ite_true]
-  · obtain ⟨i, hi⟩ := not_forall.1 hx
-    rw [indicator_of_notMem (s := {x : Fin n → ℝ | StrictAnti x ∧ _}) (by exact fun h ↦ hx h.2)]
-    refine indicator_apply_eq_zero.2 fun _ ↦ ?_
-    rw [Finset.prod_eq_zero (Finset.mem_univ i) (indicator_of_notMem hi _), mul_zero, zero_mul,
-      ENNReal.ofReal_zero]
+  simp only [indicator_apply, Fintype.prod_ite_zero, mem_ofPred_eq, ite_and, mul_ite, ite_mul,
+    mul_zero, zero_mul, apply_ite ENNReal.ofReal, ENNReal.ofReal_zero]
 
 /-- The one-point beta weight is the one-particle weight. -/
 @[simp]

@@ -15,9 +15,10 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
 import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
 
 /-!
-# Congruence of hermitian matrices over `ℝ` and `ℂ`
+# Congruence of hermitian matrices
 
-The congruence `C * X * Cᴴ` is jointly continuous in `C` and in the self-adjoint matrix `X`.
+Over a commutative topological star algebra the congruence `C * X * Cᴴ` is jointly continuous in `C`
+and in the self-adjoint matrix `X`.
 
 An invertible hermitian matrix `B` over `ℝ` or `ℂ` is congruent to a unitary matrix: for the
 positive definite matrix `a = √|B⁻¹|`, built by the continuous functional calculus, `aᴴ B a` is the
@@ -43,17 +44,17 @@ open Matrix
 
 namespace Matrix
 
-variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n]
-
 /-- The congruence `C * X * Cᴴ` is jointly continuous in `C` and in the self-adjoint matrix `X`. -/
-theorem continuous_selfAdjointConjugate_apply :
-    Continuous fun q : Matrix n n 𝕜 × selfAdjoint.submodule ℝ (Matrix n n 𝕜) ↦
-      selfAdjointConjugate ℝ q.1 q.2 := by
+theorem continuous_selfAdjointConjugate_apply {F E n : Type*} [Field F] [StarMul F] [TrivialStar F]
+    [CommRing E] [StarRing E] [Algebra F E] [StarModule F E] [TopologicalSpace E] [ContinuousAdd E]
+    [ContinuousMul E] [ContinuousStar E] [Fintype n] :
+    Continuous fun q : Matrix n n E × selfAdjoint.submodule F (Matrix n n E) ↦
+      selfAdjointConjugate F q.1 q.2 := by
   refine continuous_induced_rng.2 ?_
   simp only [Function.comp_def, coe_selfAdjointConjugate_apply]
   fun_prop
 
-variable [DecidableEq n]
+variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
 /-- **An invertible hermitian matrix is congruent to a unitary one**: if `B ∈ GL_n(𝕜)` is hermitian,
 then `a* B a` is unitary for some `a ∈ GL_n(𝕜)`. -/

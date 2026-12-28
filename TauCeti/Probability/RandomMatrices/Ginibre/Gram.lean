@@ -80,10 +80,10 @@ theorem exists_hasLaw_rowGram_ginibreReal {Z : Ω → Matrix (Fin m) (Fin n) ℝ
   obtain ⟨c, hc, h⟩ := exists_map_rowGram_ginibreReal_eq_smul_detExpMeasure hmn
   exact ⟨c, hc, HasLaw.fun_comp ⟨measurable_rowGram.aemeasurable, h⟩ hZ⟩
 
-/-- **The ratio of real Gaussian Gram matrices is independent of their sum.** Let `p ≤ m₁` and
-`p ≤ m₂`, let `X` and `Y` be independent `p × m₁` and `p × m₂` matrices with independent standard
-Gaussian entries, and put `A = X * Xᵀ` and `B = Y * Yᵀ`. Then
-`(A + B) ^ (-1/2) * A * (A + B) ^ (-1/2)` is independent of `A + B`. -/
+/-- **The ratio of real Gaussian Gram matrices is independent of their sum.** Let `A = X * Xᵀ` and
+`B = Y * Yᵀ`, where `X` and `Y` are independent `p × m₁` and `p × m₂` matrices with independent
+standard Gaussian entries, `p ≤ m₁` and `p ≤ m₂`. Then `(A + B) ^ (-1/2) * A * (A + B) ^ (-1/2)` is
+independent of `A + B`. -/
 theorem indepFun_betaRatio_rowGram_add_ginibreReal {X : Ω → Matrix (Fin p) (Fin m₁) ℝ}
     {Y : Ω → Matrix (Fin p) (Fin m₂) ℝ} (h₁ : p ≤ m₁) (h₂ : p ≤ m₂)
     (hX : HasLaw X (ginibreReal p m₁) P) (hY : HasLaw Y (ginibreReal p m₂) P)
@@ -117,9 +117,9 @@ theorem exists_hasLaw_rowGram_ginibreComplex {Z : Ω → Matrix (Fin m) (Fin n) 
   obtain ⟨c, hc, h⟩ := exists_map_rowGram_ginibreComplex_eq_smul_detExpMeasure hmn
   exact ⟨c, hc, HasLaw.fun_comp ⟨measurable_rowGram.aemeasurable, h⟩ hZ⟩
 
-/-- **The ratio of complex Gaussian Gram matrices is independent of their sum.** Let `p ≤ m₁` and
-`p ≤ m₂`, let `X` and `Y` be independent `p × m₁` and `p × m₂` matrices with independent standard
-complex Gaussian entries, and put `A = X * Xᴴ` and `B = Y * Yᴴ`. Then
+/-- **The ratio of complex Gaussian Gram matrices is independent of their sum.** Let `A = X * Xᴴ`
+and `B = Y * Yᴴ`, where `X` and `Y` are independent `p × m₁` and `p × m₂` matrices with independent
+standard complex Gaussian entries, `p ≤ m₁` and `p ≤ m₂`. Then
 `(A + B) ^ (-1/2) * A * (A + B) ^ (-1/2)` is independent of `A + B`. -/
 theorem indepFun_betaRatio_rowGram_add_ginibreComplex {X : Ω → Matrix (Fin p) (Fin m₁) ℂ}
     {Y : Ω → Matrix (Fin p) (Fin m₂) ℂ} (h₁ : p ≤ m₁) (h₂ : p ≤ m₂)

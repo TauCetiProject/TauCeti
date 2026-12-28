@@ -62,11 +62,6 @@ private theorem coe_oneCoe :
     ((oneCoe : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) : Matrix (Fin m) (Fin m) 𝕜) =
       1 := rfl
 
-private theorem coe_oneCoe_sub (U : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
-    ((oneCoe - U : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
-      Matrix (Fin m) (Fin m) 𝕜) = 1 - U := by
-  rw [Submodule.coe_sub, coe_oneCoe]
-
 open scoped Classical in
 /-- The density of the power `(det A) ^ a d_* A` with respect to the coordinate measure. -/
 private def coneDensity (a : ℝ) (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) : ℝ≥0∞ :=

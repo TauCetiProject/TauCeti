@@ -28,8 +28,7 @@ real or complex Gaussian matrices, as proved in
 `TauCeti.Probability.RandomMatrices.BetaEnsemble.Jacobi.Gram`. For `n = 1` the ensemble is the Beta
 law `ProbabilityTheory.betaMeasure (a + 1) (b + 1)`.
 
-The permutation invariance, the mass `1 / n!` of the strictly decreasing chamber and the laws of
-symmetric statistics are those of the ensembles with a general one-particle weight, in
+The results that hold for every one-particle weight, such as permutation invariance, are proved in
 `TauCeti.Probability.RandomMatrices.BetaEnsemble.OneBody`.
 
 ## Main definitions
@@ -119,16 +118,10 @@ theorem jacobiBetaPartition_eq_prod_Gamma (hβ : 0 ≤ β) (ha : -1 < a) (hb : -
     (div_nonneg hβ zero_le_two) n
   rw [show a + 1 + (b + 1) = a + b + 2 by ring] at h
   rw [← h, jacobiBetaPartition_def, oneBodyBetaPartition_def,
-    ← setIntegral_eq_integral_of_forall_compl_eq_zero
-      (s := Set.univ.pi fun _ : Fin n ↦ Ioo (0 : ℝ) 1) fun x hx ↦ ?_]
-  · refine setIntegral_congr_fun (.univ_pi fun _ ↦ measurableSet_Ioo) fun x hx ↦ ?_
-    simp only [oneBodyBetaWeight_def, add_sub_cancel_right,
-      jacobiOneBodyWeight_of_mem (hx _ trivial)]
-    rw [mul_div_cancel₀ _ two_ne_zero]
-  · obtain ⟨i, hi⟩ : ∃ i, x i ∉ Ioo (0 : ℝ) 1 := by simpa only [mem_univ_pi, not_forall] using hx
-    rw [oneBodyBetaWeight_def,
-      Finset.prod_eq_zero (Finset.mem_univ i) (jacobiOneBodyWeight_of_notMem hi),
-      zero_mul]
+    ← integral_indicator (.univ_pi fun _ ↦ measurableSet_Ioo)]
+  classical
+  simp only [oneBodyBetaWeight_def, jacobiOneBodyWeight_def, indicator_apply, mem_univ_pi,
+    Fintype.prod_ite_zero, ite_mul, zero_mul, add_sub_cancel_right, mul_div_cancel₀ β two_ne_zero]
 
 /-- For `β ≥ 0` and `a, b > -1` the partition function of the Jacobi beta ensemble is positive. -/
 theorem jacobiBetaPartition_pos (hβ : 0 ≤ β) (ha : -1 < a) (hb : -1 < b) (n : ℕ) :

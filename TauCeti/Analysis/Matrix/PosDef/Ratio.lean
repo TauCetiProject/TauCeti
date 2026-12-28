@@ -10,8 +10,8 @@ public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.Congruence
 import TauCeti.Analysis.Matrix.Hermitian.Congruence
+import TauCeti.Analysis.Matrix.PosDef.Measurable
 import TauCeti.Analysis.Matrix.Sqrt
-import TauCeti.Analysis.Matrix.Sqrt.Measurable
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.Topology.Instances.Matrix
 
@@ -89,12 +89,8 @@ theorem _root_.Matrix.PosDef.betaRatio_selfAdjointConjugate_sqrt
     (U : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
     betaRatio (Matrix.selfAdjointConjugate ℝ (CFC.sqrt (S : Matrix ι ι 𝕜)) U)
       (S - Matrix.selfAdjointConjugate ℝ (CFC.sqrt (S : Matrix ι ι 𝕜)) U) = U := by
-  refine Subtype.ext ?_
-  rw [betaRatio_def, add_sub_cancel, Matrix.coe_selfAdjointConjugate_apply,
-    Matrix.coe_selfAdjointConjugate_apply, Matrix.conjTranspose_nonsing_inv,
-    (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg _)).isHermitian.eq, Matrix.mul_assoc (CFC.sqrt _),
-    Matrix.nonsing_inv_mul_cancel_left _ _ hS.isUnit_det_sqrt,
-    Matrix.mul_nonsing_inv_cancel_right _ _ hS.isUnit_det_sqrt]
+  rw [betaRatio_def, add_sub_cancel,
+    Matrix.selfAdjointConjugate_inv_selfAdjointConjugate hS.isUnit_det_sqrt]
 
 /-- The ratio is jointly measurable. -/
 @[fun_prop]

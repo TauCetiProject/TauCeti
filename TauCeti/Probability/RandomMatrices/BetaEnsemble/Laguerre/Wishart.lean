@@ -14,7 +14,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Gram.Eigenvalues
 import TauCeti.Probability.Distributions.Wishart.Congruence
 import TauCeti.Probability.Distributions.Wishart.MatrixGamma
-import TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Gram
+import TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Eigenvalues
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Normalization
 import TauCeti.Probability.RandomMatrices.Ginibre.Invariant
 import TauCeti.Topology.Order.FiniteFamily

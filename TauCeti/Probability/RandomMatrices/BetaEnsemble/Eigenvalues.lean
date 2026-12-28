@@ -20,8 +20,8 @@ decreasing rearrangement of this ensemble, and the matrix has the law of `U diag
 distributed frame `U` independent of `λ`. The exponent `d` comes from the Jacobian of the spectral
 decomposition (`TauCeti.eq_map_prod_haarProb_of_withDensity_ofReal_mul`).
 
-The partition function must be positive, but its value is not needed. The normalizing constant of
-the matrix density need not be known either: both sides are probability measures.
+The normalizing constant of the matrix density need not be known, since both sides are probability
+measures.
 
 ## Main result
 

@@ -6,15 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Exponential
-public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Gram.Basic
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SpectralIntegration
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Basic
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
-import TauCeti.Analysis.Matrix.PosDef.Measurable
-import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Gram.Eigenvalues
-import TauCeti.Probability.RandomMatrices.BetaEnsemble.Eigenvalues
+import TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Eigenvalues
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Normalization
 import TauCeti.Probability.RandomMatrices.Ginibre.Gram
 import TauCeti.Probability.RandomMatrices.Ginibre.Invariant
@@ -32,15 +29,11 @@ the diagonal matrix of its decreasing eigenvalues conjugated by an independent u
 Haar law. For `ν ≤ p` the nonzero eigenvalues are those of the companion matrix `Xᴴ * X`.
 
 The input is the law of the Gram matrix, a multiple of `(det A) ^ ν * exp (-tr A) d_* A` on the cone
-of positive definite matrices. The passage from such a law to the eigenvalues is the same over `ℝ`
-and `ℂ` and is proved for both, with `β = finrank ℝ 𝕜`. The eigenvalues of real Gaussian Gram
-matrices are treated in `TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Wishart`.
+of positive definite matrices. The eigenvalues of real Gaussian Gram matrices are treated in
+`TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Wishart`.
 
 ## Main results
 
-* `TauCeti.Probability.eq_map_prod_haarProb_laguerreBetaEnsemble`: a probability law proportional to
-  `(det A) ^ a * exp (-(d / 2) tr A) d_* A` is the law of a diagonal matrix of ordered Laguerre
-  eigenvalues conjugated by an independent Haar frame.
 * `TauCeti.Probability.map_rowGram_ginibreComplex_eq_map_prod_haarProb`: the law of `X * Xᴴ`.
 * `TauCeti.Probability.map_orderedEigenvalues_rowGram_ginibreComplex` and
   `TauCeti.Probability.map_orderedEigenvalues_rowGram_ginibreComplex_eq_withDensity`: the law of the
@@ -61,73 +54,11 @@ public section
 noncomputable section
 
 open Matrix Matrix.UnitaryGroup MeasureTheory Module ProbabilityTheory Real Set selfAdjoint
-open scoped ComplexOrder ENNReal Nat TauCeti.SelfAdjointMatrix
+open scoped ENNReal Nat TauCeti.SelfAdjointMatrix
 
 namespace TauCeti.Probability
 
 open TauCeti.SelfAdjointMatrix
-
-section RCLike
-
-variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
-
-/-- On the positive definite cone `(det A) ^ α * exp (-(θ tr A))` is the product of the weights
-`t ^ α * exp (-θ t)` at the eigenvalues, and `A` is positive definite exactly when all eigenvalues
-are positive. -/
-private theorem indicator_posDef_det_rpow_mul_exp_trace_eq_prod (α θ : ℝ)
-    (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)) :
-    {A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜) |
-      (A : Matrix (Fin n) (Fin n) 𝕜).PosDef}.indicator (fun A ↦
-        ENNReal.ofReal (RCLike.re (A : Matrix (Fin n) (Fin n) 𝕜).det ^ α *
-          rexp (-(θ * RCLike.re (A : Matrix (Fin n) (Fin n) 𝕜).trace)))) A =
-      ENNReal.ofReal (∏ i, (Ioi (0 : ℝ)).indicator (fun t ↦ t ^ α * rexp (-θ * t))
-        (orderedEigenvalues A i)) := by
-  set g := (Ioi (0 : ℝ)).indicator fun t ↦ t ^ α * rexp (-θ * t) with hg
-  have hA := isHermitian_coe A
-  rw [← hA.apply_eigenvalues_eq (F := fun d : Fin n → ℝ ↦ ∏ i, g (d i))
-    fun σ x ↦ Equiv.prod_comp σ fun i ↦ g (x i)]
-  by_cases hpd : (A : Matrix (Fin n) (Fin n) 𝕜).PosDef
-  · have hpos := hA.posDef_iff_eigenvalues_pos.1 hpd
-    rw [indicator_of_mem (by exact hpd), hA.re_det_eq_prod_eigenvalues,
-      hA.re_trace_eq_sum_eigenvalues]
-    simp only [hg, indicator_of_mem (mem_Ioi.2 (hpos _)), Finset.prod_mul_distrib]
-    rw [Real.finsetProd_rpow _ _ fun i _ ↦ (hpos i).le, ← Real.exp_sum, ← Finset.mul_sum, neg_mul]
-  · obtain ⟨i, hi⟩ : ∃ i, hA.eigenvalues i ≤ 0 := by
-      by_contra h
-      simp only [not_exists, not_le] at h
-      exact hpd (hA.posDef_iff_eigenvalues_pos.2 h)
-    rw [indicator_of_notMem (by exact hpd), Finset.prod_eq_zero (Finset.mem_univ i) (by
-      simp only [hg, indicator_of_notMem (notMem_Ioi.2 hi)]), ENNReal.ofReal_zero]
-
-variable [MeasurableSpace 𝕜] [BorelSpace 𝕜]
-  {μ : Measure (selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜))} [IsProbabilityMeasure μ]
-
-/-- **The Laguerre ensemble of the cone of positive definite matrices.** Let `d = finrank ℝ 𝕜` and
-`h = 1 + d (n - 1) / 2`. If a probability measure on the self-adjoint `n × n` matrices over `ℝ` or
-`ℂ` is a multiple of `(det A) ^ a * exp (-(d / 2) tr A) d_* A` on the positive definite cone,
-with `h - 1 < a`, then it is the law of `U diag(λ) U⋆`, where the decreasing vector `λ` has as its
-law `n!` times the Laguerre ensemble at `β = d` with parameter `a - h` on the strictly decreasing
-chamber, and the frame `U` is independent of `λ` with Haar probability law. -/
-theorem eq_map_prod_haarProb_laguerreBetaEnsemble {a : ℝ} (ha : dimDivRank 𝕜 n - 1 < a) {c : ℝ≥0∞}
-    (hμ : μ = c • detExpMeasure 𝕜 n a (finrank ℝ 𝕜 / 2)) :
-    μ = (((n ! : ℝ≥0∞) • (laguerreBetaEnsemble (finrank ℝ 𝕜) (a - dimDivRank 𝕜 n) n).restrict
-      {x | StrictAnti x}).prod (haarProb (unitaryGroup (Fin n) 𝕜))).map
-        fun q ↦ selfAdjointConj q.2 (selfAdjointDiagonal q.1) := by
-  have hd : (0 : ℝ) < finrank ℝ 𝕜 := by exact_mod_cast finrank_pos
-  have hZ := laguerreBetaPartition_pos hd (by linarith : -1 < a - dimDivRank 𝕜 n) n
-  rw [laguerreBetaPartition_eq_oneBodyBetaPartition] at hZ
-  rw [laguerreBetaEnsemble_eq_oneBodyBetaEnsemble]
-  refine eq_map_prod_haarProb_oneBodyBetaEnsemble (c := c) ?_ ?_ hZ ?_
-  · exact (by fun_prop : Measurable fun t : ℝ ↦
-      t ^ (a - dimDivRank 𝕜 n) * rexp (-((finrank ℝ 𝕜 : ℝ) / 2) * t)).indicator measurableSet_Ioi
-  · exact fun t ↦ indicator_nonneg (fun s (hs : 0 < s) ↦ by positivity) t
-  · rw [hμ, detExpMeasure_eq_withDensity_coordVolume, ← withDensity_indicator
-      measurableSet_setOf_posDef_selfAdjoint,
-      funext (indicator_posDef_det_rpow_mul_exp_trace_eq_prod (𝕜 := 𝕜) (n := n) _ _)]
-
-end RCLike
-
-section Complex
 
 variable {p ν : ℕ}
 
@@ -221,7 +152,5 @@ theorem map_orderedEigenvalues_rowGram_ginibreComplex_of_le (hν : ν ≤ p) :
         fun (d : Fin ν → ℝ) (k : Fin p) ↦ if hk : (k : ℕ) < ν then d ⟨k, hk⟩ else 0 := by
   rw [Measure.map_orderedEigenvalues_rowGram_eq_map_dite, map_conjTranspose_ginibreComplex,
     map_orderedEigenvalues_rowGram_ginibreComplex hν]
-
-end Complex
 
 end TauCeti.Probability

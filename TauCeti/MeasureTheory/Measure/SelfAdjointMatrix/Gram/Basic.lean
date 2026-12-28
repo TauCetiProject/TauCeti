@@ -28,12 +28,11 @@ positive definite `m × m` matrices by the congruences `A ↦ C * A * Cᴴ`, and
 invariant under this action. This file proves that every congruence-invariant s-finite measure
 carried by the cone is a constant multiple of it.
 
-As an application we compute the image of Lebesgue measure on the `m × n` matrices, `m ≤ n`, under
-the Gram map `X ↦ X * Xᴴ` (`Matrix.rowGram`): the image of `(det (X * Xᴴ)) ^ (-(d n) / 2) dX` is
-invariant under congruences, so the image of `dX` is a multiple of `(det A) ^ (d n / 2) d_* A`, and
-the image of `exp (-θ tr (X * Xᴴ)) dX` is a multiple of the unnormalized matrix Gamma law
-`(det A) ^ (d n / 2) * exp (-θ tr A) d_* A`. The constants are proved to be finite and are not
-computed.
+As an application we compute, up to a finite constant, the image of Lebesgue measure on the `m × n`
+matrices, `m ≤ n`, under the Gram map `X ↦ X * Xᴴ` (`Matrix.rowGram`). The image of
+`(det (X * Xᴴ)) ^ (-(d n) / 2) dX` is invariant under congruences, so the image of `dX` is a
+multiple of `(det A) ^ (d n / 2) d_* A`, and that of `exp (-θ tr (X * Xᴴ)) dX` is a multiple of the
+matrix Gamma law `(det A) ^ (d n / 2) * exp (-θ tr A) d_* A`.
 
 ## Main definition
 
@@ -165,12 +164,8 @@ private theorem lintegral_rowGram_mul_lintegral_eq
         have hF : Measurable fun A ↦ w g * φ (Matrix.selfAdjointConjugate ℝ g⁻¹ A) * f A := by
           fun_prop
         conv_rhs => rw [← hinv g hg, lintegral_map hF hg']
-        have hcancel (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
-            Matrix.selfAdjointConjugate ℝ g⁻¹ (Matrix.selfAdjointConjugate ℝ g A) = A := by
-          refine Subtype.ext ?_
-          simp [Matrix.mul_assoc, ← Matrix.conjTranspose_mul, Matrix.nonsing_inv_mul _ hg.isUnit,
-            Matrix.nonsing_inv_mul_cancel_left _ _ hg.isUnit]
-        exact lintegral_congr fun A ↦ by rw [hcancel, mul_right_comm]
+        exact lintegral_congr fun A ↦ by
+          rw [Matrix.selfAdjointConjugate_inv_selfAdjointConjugate hg.isUnit, mul_right_comm]
     _ = ∫⁻ A, (∫⁻ g, w g * φ (Matrix.selfAdjointConjugate ℝ g⁻¹ A) * f A) ∂μ :=
         lintegral_lintegral_swap (by fun_prop)
     _ = _ := by
@@ -204,15 +199,12 @@ private theorem exists_measurable_lintegral_rowGram_mem_Ioo
     ∃ f : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞, Measurable f ∧
       ∫⁻ g : Matrix (Fin m) (Fin m) 𝕜, (‖g.det‖ₑ ^ (finrank ℝ 𝕜 * m))⁻¹ * f (rowGram g) ∈
         Ioo 0 ∞ := by
-  have hU : IsOpen {A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) |
-      RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).trace < 1} :=
-    isOpen_lt (by fun_prop) continuous_const
   -- The test function is chosen so that its integral is the volume of a bounded open set.
   refine ⟨{A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) |
       RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).trace < 1}.indicator fun A ↦
       ENNReal.ofReal (RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).det ^
         (((finrank ℝ 𝕜 * m : ℕ) : ℝ) / 2)),
-    Measurable.indicator (by fun_prop) hU.measurableSet, ?_⟩
+    .indicator (by fun_prop) (isOpen_lt (by fun_prop) continuous_const).measurableSet, ?_⟩
   refine (congrArg (· ∈ Ioo 0 ∞) ?_).mpr
     (volume_setOf_re_trace_rowGram_lt_one_mem_Ioo (𝕜 := 𝕜) (κ := Fin m) (m := m))
   rw [← lintegral_indicator_one (isOpen_lt (by fun_prop) continuous_const).measurableSet]
@@ -286,8 +278,9 @@ variable [MeasurableSpace 𝕜] [BorelSpace 𝕜]
 variable (𝕜 m) in
 /-- The measure `(det A) ^ a * exp (-θ tr A) d_* A` on the cone of positive definite matrices, where
 `d_* A` is the invariant measure `invMeasure 𝕜 m`. For `θ > 0` and `a` large enough it is an
-unnormalized matrix Gamma law; the Gram matrix `X * Xᴴ` of a Gaussian matrix with `n` columns has
-such a law, with `a = d n / 2`. -/
+unnormalized matrix Gamma law. For `θ > 0` and `m ≤ n` the law of the Gram matrix `X * Xᴴ` of a
+random `m × n` matrix `X` with density proportional to `exp (-θ tr (X * Xᴴ))` is a multiple of this
+measure, with `a = d n / 2` and `d = finrank ℝ 𝕜`. -/
 def detExpMeasure (a θ : ℝ) : Measure (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :=
   (invMeasure 𝕜 m).withDensity fun A ↦
     ENNReal.ofReal (RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).det ^ a *

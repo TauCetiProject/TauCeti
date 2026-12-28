@@ -49,8 +49,6 @@ theorem eq_prod_map_fst_map_snd_of_eq_smul_prod {α β : Type*} [MeasurableSpace
     measurable_snd.aemeasurable, map_fst_prod, map_snd_prod, smul_smul, smul_smul, prod_smul_left,
     prod_smul_right, smul_smul]
   congr 1
-  calc
-    c = c * (c * (μ Set.univ * ν Set.univ)) := by rw [h1, mul_one]
-    _ = _ := by ring
+  exact (mul_one c).symm.trans (by rw [← h1]; ring)
 
 end MeasureTheory.Measure
