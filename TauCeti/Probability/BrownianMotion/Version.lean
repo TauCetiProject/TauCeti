@@ -52,11 +52,9 @@ theorem exists_stronglyMeasurable_continuous_indist (hB : IsBrownianReal B P) :
 
 /-- The random path of a real Brownian motion is almost everywhere measurable for the product
 σ-algebra. -/
-theorem aemeasurable_pi (hB : IsBrownianReal B P) : AEMeasurable (fun ω t ↦ B t ω) P := by
-  obtain ⟨W, hWm, -, -, -, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
-  refine ⟨fun ω t ↦ W t ω, measurable_pi_iff.2 fun t ↦ (hWm t).measurable, ?_⟩
-  filter_upwards [hWB] with ω hω
-  exact funext fun t ↦ (hω t).symm
+theorem aemeasurable_pi (hB : IsBrownianReal B P) : AEMeasurable (fun ω t ↦ B t ω) P :=
+  TauCeti.Probability.aemeasurable_pi_of_ae_continuous
+    (fun t ↦ (hB.integrable_eval t).aestronglyMeasurable) hB.cont
 
 /-- The paths of a real Brownian motion, read along `Real.toNNReal`, are jointly almost
 everywhere strongly measurable in time and sample, for every measure on time. -/

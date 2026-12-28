@@ -706,11 +706,8 @@ private theorem continuousOn_floerConformalZerothOrder_and_fderiv_cappedExchange
     (contDiffAt_uncurry_cappedExchangePerturbation (n := 2) hHper
       (fun r ↦ (hH r).of_le (by norm_num)) hL c (mem_cappedDomain.1 hq.1) q.2 w).contDiffWithinAt
   have hρ := hasBoundedGeometry_cappedCylindricalWeight.isWeight
-  exact ⟨ω.continuousOn_floerConformalZerothOrder hρ.continuousOn hρ.pos
-    (ω.contDiffOn_uncurry_floerZerothOrder isOpen_cappedDomain hJ₁ (hK₂ 1)
-      (hK₂ Complex.I)).continuousOn,
-    ω.continuousOn_fderiv_structure_and_floerConformalZerothOrder isOpen_cappedDomain
-      hρ.continuousOn hρ.pos hJ₁ (hK₂ 1) (hK₂ Complex.I) (fun z _ ↦ hJ z) (fun z _ ↦ hG z)⟩
+  exact ω.continuousOn_fderiv_structure_and_floerConformalZerothOrder isOpen_cappedDomain
+    hρ.continuousOn hρ.pos hJ₁ (hK₂ 1) (hK₂ Complex.I) (fun z _ ↦ hJ z) (fun z _ ↦ hG z)
 
 /-- **Capped surfaces converging to a configuration broken at the recentred output end are glued
 solutions, for regular pieces.** Under the hypotheses of

@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.CochainComplexOpposite
 public import Mathlib.Algebra.Homology.DerivedCategory.KProjective
 public import TauCeti.Algebra.Homology.LinearYoneda
 
+import Mathlib.Algebra.Homology.Embedding.ExtendHomotopy
 import TauCeti.Algebra.Homology.Embedding.CochainComplex
 import TauCeti.Algebra.Homology.Homotopy
 
@@ -21,6 +23,11 @@ morphisms using specified projective models.
 
 A complex of projective objects indexed by `ℕ` that is zero in large degrees, extended by zero to a
 complex indexed by `ℤ`, is K-projective (`CochainComplex.isKProjective_extend_embeddingUpNat`).
+
+Bounded below chain complexes of projective objects, graded by `ℤ`, are K-projective after regrading
+to cochain complexes (`ChainComplex.isKProjective_restriction_of_projective`). So a morphism between
+two such complexes is a quasi-isomorphism if and only if it is a chain homotopy equivalence
+(`ChainComplex.quasiIso_iff_homotopyEquivalences_of_projective`).
 
 A quasi-isomorphism between `ℕ`-graded chain complexes of projective objects is a chain homotopy
 equivalence (Mathlib's `ChainComplex.quasiIso_iff_of_projective`), with forward map the given
@@ -66,6 +73,44 @@ theorem CochainComplex.isKProjective_extend_embeddingUpNat {C : Type*} [Category
 namespace ChainComplex
 
 open HomologicalComplex
+
+/-- A bounded below chain complex of projective objects, regraded to a cochain complex by
+`Kⁱ = K_(-i)`, is K-projective. -/
+theorem isKProjective_restriction_of_projective {C : Type*} [Category* C] [Abelian C]
+    (K : ChainComplex C ℤ) (a : ℤ) (hK : ∀ i < a, Limits.IsZero (K.X i))
+    [∀ i, Projective (K.X i)] :
+    CochainComplex.IsKProjective (K.restriction ComplexShape.embeddingUpIntDownInt) := by
+  -- `embeddingUpIntDownInt.f i` is `-i` by definition.
+  have hX (i : ℤ) : (K.restriction ComplexShape.embeddingUpIntDownInt).X i = K.X (-i) := rfl
+  have : CochainComplex.IsStrictlyLE (K.restriction ComplexShape.embeddingUpIntDownInt) (-a) := by
+    rw [CochainComplex.isStrictlyLE_iff]
+    intro i hi
+    rw [hX]
+    exact hK (-i) (by lia)
+  have (i : ℤ) : Projective ((K.restriction ComplexShape.embeddingUpIntDownInt).X i) := by
+    rw [hX]
+    infer_instance
+  exact CochainComplex.isKProjective_of_projective _ (-a)
+
+/-- A morphism between bounded below chain complexes of projective objects, graded by `ℤ`, is a
+quasi-isomorphism if and only if it is a chain homotopy equivalence. For complexes graded by `ℕ`
+this is Mathlib's `ChainComplex.quasiIso_iff_of_projective`. -/
+theorem quasiIso_iff_homotopyEquivalences_of_projective {C : Type*} [Category* C] [Abelian C]
+    {K L : ChainComplex C ℤ} {a b : ℤ} (hK : ∀ i < a, Limits.IsZero (K.X i))
+    (hL : ∀ i < b, Limits.IsZero (L.X i)) [∀ i, Projective (K.X i)] [∀ i, Projective (L.X i)]
+    (φ : K ⟶ L) : QuasiIso φ ↔ homotopyEquivalences C (.down ℤ) φ := by
+  -- Regrade to cochain complexes along `i ↦ -i`, as Mathlib does for complexes graded by `ℕ`.
+  have key (M : ChainComplex C ℤ) (c : ℤ) (hM : ∀ i < c, Limits.IsZero (M.X i))
+      [∀ i, Projective (M.X i)] :
+      CochainComplex.IsKProjective (M.extend ComplexShape.embeddingDownIntUpInt) := by
+    have : CochainComplex.IsStrictlyLE (M.extend ComplexShape.embeddingDownIntUpInt) (-c) :=
+      (CochainComplex.isStrictlyLE_iff _ _).2 fun i hi ↦ (hM (-i) (by lia)).of_iso
+        (M.extendXIso ComplexShape.embeddingDownIntUpInt (by simp))
+    exact CochainComplex.isKProjective_of_projective _ (-c)
+  have := key K a hK
+  have := key L b hL
+  rw [← quasiIso_extendMap_iff _ ComplexShape.embeddingDownIntUpInt,
+    CochainComplex.IsKProjective.quasiIso_iff, homotopyEquivalences_extendMap_iff]
 
 variable {C : Type*} [Category* C] [Abelian C] {K L : ChainComplex C ℕ}
   [∀ n, Projective (K.X n)] [∀ n, Projective (L.X n)]

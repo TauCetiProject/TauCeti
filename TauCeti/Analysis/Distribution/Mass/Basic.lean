@@ -34,6 +34,8 @@ an order-zero bound on the tests supported in each compact subset of `Ω`.
   monotonicity, subadditivity, homogeneity and weak lower semicontinuity.
 * `Distribution.mass`, `Distribution.localMass`: the extended mass and local mass for the
   reference norm, recovered from `localMassWithComass` by `localMassWithComass_normSeminorm`.
+* `Distribution.localMass_iUnion_of_directed`: the local mass on the union of a directed family of
+  open sets is the supremum of the local masses.
 * `Distribution.enorm_apply_le_localMass_mul`: for linear `T`,
   `‖T φ‖ₑ ≤ localMass T U * ‖φ‖_∞` when `φ` is supported in `U`.
 * `Distribution.localMass_comp_le_of_enorm_apply_le`,
@@ -43,19 +45,25 @@ an order-zero bound on the tests supported in each compact subset of `Ω`.
 * `Distribution.mass_eq_zero_of_not_finiteDimensional`: on an infinite-dimensional space every
   linear map has mass zero.
 * `Distribution.localMass_add_localMass_le`: for a real-valued linear map, the local masses on
-  disjoint sets add up to at most the local mass on their union, and
+  disjoint sets add up to at most the local mass on their union (for countably or uncountably
+  many sets, `Distribution.tsum_localMass_le_localMass_iUnion`), and
   `Distribution.localMass_eq_iSup_ofReal_apply` drops the absolute value from its local mass.
 * `Distribution.mass_add_le`, `Distribution.mass_smul`: the triangle inequality and homogeneity.
 * `Distribution.lowerSemicontinuous_mass`: mass is lower semicontinuous for pointwise
   (weak) convergence; `Distribution.mass_le_liminf` is the corresponding `liminf` bound.
+* `Distribution.tendsto_apply_of_tendsto_mass_sub`: convergence in mass implies weak convergence.
 * `Distribution.mass_comp_monoCLM`: the mass of the restriction to an open `Ω' ⊆ Ω` is the local
   mass on `Ω'`; `Distribution.localMass_comp_monoCLM` gives the local version.
 * `Distribution.HasLocallyFiniteMass.comp_monoCLM`: open restriction preserves local finiteness.
 * `Distribution.HasLocallyFiniteMass` and
   `Distribution.hasLocallyFiniteMass_iff_localMass_ne_top`: local finiteness of mass by order-zero
   bounds and its variational characterization.
+* `Distribution.exists_eq_of_tendsto_of_mass_le`: a pointwise limit, along any nontrivial filter, of
+  continuous linear maps with a common finite mass bound is a continuous linear map with the same
+  bound.
 * `Distribution.exists_tendsto_of_mass_le`: a sequence of continuous linear maps with a common
-  finite mass bound which is Cauchy on each test has a continuous linear limit with the same bound.
+  finite mass bound which is Cauchy on each test has a continuous linear limit with the same bound,
+  and `Distribution.exists_hasSum_of_tsum_mass_ne_top` sums a series of summable mass.
 * `Distribution.HasLocallyFiniteMass.exists_nonneg_bound`: on a compact subset, an order-zero bound
   with a nonnegative constant, tested against any pointwise bound on the test function.
 * `Distribution.mass_apply_apply`: the point evaluation `φ ↦ ℓ (φ x)` has mass `‖ℓ‖`; in particular
@@ -236,6 +244,17 @@ theorem localMass_mono (h : U ⊆ U') : localMass f U ≤ localMass f U' := by
 theorem localMass_le_mass : localMass f U ≤ mass f :=
   localMass_univ (f := f) ▸ localMass_mono (subset_univ U)
 
+/-- **Continuity of the local mass along open sets.** The local mass on the union of a directed
+family of open sets is the supremum of the local masses, since a test supported in the union has
+compact support, so it is supported in one of the sets. -/
+theorem localMass_iUnion_of_directed {ι : Type*} [Nonempty ι] {W : ι → Set E}
+    (hW : ∀ i, IsOpen (W i)) (hd : Directed (· ⊆ ·) W) :
+    localMass f (⋃ i, W i) = ⨆ i, localMass f (W i) := by
+  refine le_antisymm (localMass_le_iff.2 fun φ hφW hφ => ?_)
+    (iSup_le fun i => localMass_mono (subset_iUnion W i))
+  obtain ⟨i, hi⟩ := φ.hasCompactSupport.isCompact.elim_directed_cover W hW hφW hd
+  exact le_iSup_of_le i (enorm_le_localMass hi hφ)
+
 @[simp]
 theorem localMass_zero : localMass (0 : 𝓓^{n}(Ω, F) → V) U = 0 := by
   simpa only [localMassWithComass_normSeminorm] using
@@ -359,6 +378,20 @@ theorem enorm_apply_le_mass_mul (T : 𝓕) (φ : 𝓓^{n}(Ω, F)) :
     ‖T φ‖ₑ ≤ mass T * ‖φ.toBoundedContinuousFunction‖ₑ := by
   simpa using enorm_apply_le_localMass_mul T (subset_univ (tsupport φ))
 
+/-- Convergence in mass implies weak convergence. -/
+theorem tendsto_apply_of_tendsto_mass_sub {ι : Type*} {l : Filter ι}
+    {S : ι → 𝓓^{n}(Ω, F) →L[ℝ] V} {S' : 𝓓^{n}(Ω, F) →L[ℝ] V}
+    (h : Tendsto (fun i ↦ mass (S' - S i)) l (𝓝 0)) (φ : 𝓓^{n}(Ω, F)) :
+    Tendsto (fun i ↦ S i φ) l (𝓝 (S' φ)) := by
+  rw [tendsto_iff_eNorm_sub_tendsto_zero]
+  have hlim := ENNReal.Tendsto.mul_const h
+    (Or.inr (eNorm_ne_top (x := φ.toBoundedContinuousFunction)))
+  rw [zero_mul] at hlim
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
+    fun i ↦ ?_
+  rw [eNorm_sub_rev, ← _root_.sub_apply]
+  exact enorm_apply_le_mass_mul (S' - S i) φ
+
 /-- **Mass of a precomposition with a sup-bounded map.** If `P` sends every test of sup norm at most
 one to a test of sup norm at most `c`, then `M(T ∘ P) ≤ c M(T)`. The map `P` need not be linear
 and may enlarge supports. -/
@@ -441,6 +474,26 @@ theorem localMass_add_localMass_le (T : 𝓕) (h : Disjoint U U') :
           (localMass_le_iff.2 fun φ h₁ h₂ => le_iSup₂_of_le φ ⟨h₁, h₂⟩ le_rfl)
     _ ≤ localMass T (U ∪ U') := ENNReal.biSup_add_biSup_le' ⟨0, by simp, by simp⟩
         ⟨0, by simp, by simp⟩ key
+
+open Function in
+/-- On a family of pairwise disjoint sets, the local masses of a real-valued linear map sum to at
+most the local mass on the union. -/
+theorem tsum_localMass_le_localMass_iUnion (T : 𝓕) {ι : Type*} {A : ι → Set E}
+    (h : Pairwise (Disjoint on A)) : ∑' i, localMass T (A i) ≤ localMass T (⋃ i, A i) := by
+  classical
+  -- The bound for finite subfamilies, by induction on their index set.
+  have hfin (s : Finset ι) : ∑ i ∈ s, localMass T (A i) ≤ localMass T (⋃ i ∈ s, A i) := by
+    induction s using Finset.induction_on with
+    | empty => simp
+    | insert a s ha ih =>
+      rw [Finset.sum_insert ha, Finset.set_biUnion_insert]
+      calc localMass T (A a) + ∑ i ∈ s, localMass T (A i)
+          ≤ localMass T (A a) + localMass T (⋃ i ∈ s, A i) := by gcongr
+        _ ≤ localMass T (A a ∪ ⋃ i ∈ s, A i) := localMass_add_localMass_le T
+            (disjoint_iUnion₂_right.2 fun i hi => h fun hai => ha (hai ▸ hi))
+  rw [tsum_eq_iSup_sum]
+  exact iSup_le fun s => (hfin s).trans (localMass_mono (iUnion₂_subset fun i _ =>
+    subset_iUnion A i))
 
 /-- For a real-valued linear map the absolute value in the local mass can be dropped: `-φ` is a
 test with the same support and bound as `φ`, so the local mass on `U` is the supremum of `T φ`
@@ -695,6 +748,20 @@ theorem HasLocallyFiniteMass.continuous {L : 𝓓^{n}(Ω, F) →ₗ[ℝ] V}
   exact (ContDiffMapSupportedIn.withSeminorms ℝ E F n K).continuous_normedSpace_rng V LK
     ⟨{0}, ⟨C, hC0⟩, hLK⟩
 
+/-- A pointwise limit `f`, along a nontrivial filter, of continuous linear maps on test functions
+whose masses are at most a finite constant `C` is again a continuous linear map of mass at most
+`C`. -/
+theorem exists_eq_of_tendsto_of_mass_le {α : Type*} {l : Filter α} [l.NeBot]
+    (S : α → 𝓓^{n}(Ω, F) →L[ℝ] V) {C : ℝ≥0∞} (hC : C ≠ ⊤) (hS : ∀ a, mass (S a) ≤ C)
+    {f : 𝓓^{n}(Ω, F) → V} (h : ∀ φ, Tendsto (fun a => S a φ) l (𝓝 (f φ))) :
+    ∃ S' : 𝓓^{n}(Ω, F) →L[ℝ] V, mass S' ≤ C ∧ ∀ φ, S' φ = f φ := by
+  let L : 𝓓^{n}(Ω, F) →ₗ[ℝ] V :=
+    linearMapOfTendsto f (fun a => (S a).toLinearMap) (tendsto_pi_nhds.2 h)
+  have hL : mass L ≤ C :=
+    (mass_le_liminf (f := L) h).trans (liminf_le_of_frequently_le' (Frequently.of_forall hS))
+  exact ⟨⟨L, (hasLocallyFiniteMass_of_mass_ne_top L (ne_top_of_le_ne_top hC hL)).continuous⟩,
+    hL, fun _ => rfl⟩
+
 /-- **Limits under a mass bound.** If continuous linear maps `Sⱼ` on test functions have masses
 bounded by a finite constant `C` and `Sⱼ φ` is a Cauchy sequence for every test `φ`, then the
 pointwise limit is again a continuous linear map, and its mass is at most `C`. -/
@@ -702,12 +769,31 @@ theorem exists_tendsto_of_mass_le [CompleteSpace V] (S : ℕ → 𝓓^{n}(Ω, F)
     {C : ℝ≥0∞} (hC : C ≠ ⊤) (hS : ∀ j, mass (S j) ≤ C) (h : ∀ φ, CauchySeq fun j => S j φ) :
     ∃ S' : 𝓓^{n}(Ω, F) →L[ℝ] V, mass S' ≤ C ∧ ∀ φ, Tendsto (fun j => S j φ) atTop (𝓝 (S' φ)) := by
   have hs (φ : 𝓓^{n}(Ω, F)) := (h φ).tendsto_limUnder
-  let L : 𝓓^{n}(Ω, F) →ₗ[ℝ] V := linearMapOfTendsto (fun φ => limUnder atTop fun j => S j φ)
-    (fun j => (S j).toLinearMap) (tendsto_pi_nhds.2 hs)
-  have hL : mass L ≤ C :=
-    (mass_le_liminf (f := L) hs).trans (liminf_le_of_frequently_le' (Frequently.of_forall hS))
-  exact ⟨⟨L, (hasLocallyFiniteMass_of_mass_ne_top L (ne_top_of_le_ne_top hC hL)).continuous⟩,
-    hL, hs⟩
+  obtain ⟨S', hS', hf⟩ := exists_eq_of_tendsto_of_mass_le S hC hS hs
+  exact ⟨S', hS', fun φ => hf φ ▸ hs φ⟩
+
+/-- **Series of summable mass.** If continuous linear maps `Sᵢ` on test functions have summable
+masses, then `∑ᵢ Sᵢ φ` converges for every test `φ`, and the sum is a continuous linear map of mass
+at most `∑ᵢ M(Sᵢ)`. -/
+theorem exists_hasSum_of_tsum_mass_ne_top [CompleteSpace V] {ι : Type*}
+    (S : ι → 𝓓^{n}(Ω, F) →L[ℝ] V) (h : ∑' i, mass (S i) ≠ ⊤) :
+    ∃ S' : 𝓓^{n}(Ω, F) →L[ℝ] V, mass S' ≤ ∑' i, mass (S i) ∧
+      ∀ φ, HasSum (fun i => S i φ) (S' φ) := by
+  -- Each series `∑ᵢ Sᵢ φ` converges absolutely, by the mass bound.
+  have hs (φ : 𝓓^{n}(Ω, F)) : HasSum (fun i => S i φ) (∑' i, S i φ) :=
+    (Summable.of_norm_bounded ((ENNReal.summable_toReal h).mul_right _) fun i => by
+      simpa using norm_apply_le_mul_toReal_mul_of_mass_le (S i) (c := 1)
+        (ne_top_of_tsum_ne_top h i) (by simp) φ).hasSum
+  -- The finite partial sums converge pointwise and have masses at most `∑ᵢ M(Sᵢ)`.
+  have hlim (φ : 𝓓^{n}(Ω, F)) :
+      Tendsto (fun s : Finset ι => (∑ i ∈ s, S i) φ) atTop (𝓝 (∑' i, S i φ)) := by
+    simp only [sum_apply]
+    exact hs φ
+  obtain ⟨S', hS', hf⟩ := exists_eq_of_tendsto_of_mass_le (fun s : Finset ι => ∑ i ∈ s, S i) h
+    (fun s => by
+      rw [FunLike.coe_sum]
+      exact (mass_sum_le _ _).trans (sum_le_tsum _)) hlim
+  exact ⟨S', hS', fun φ => hf φ ▸ hs φ⟩
 
 end LocallyFinite
 

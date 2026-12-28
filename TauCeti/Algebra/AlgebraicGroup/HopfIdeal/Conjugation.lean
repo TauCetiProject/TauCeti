@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Bialgebra.Quotient
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Comap
 
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 
 /-!
 # Conjugation of closed subgroup schemes
@@ -57,6 +58,8 @@ ambient group.
   its form on rational points.
 * `TauCeti.CommHopfAlgCat.extendPoint_inv_mul_mul_mem_quotientPointsSubgroup_iff_mem_conjugate`:
   the same interpretation, read in the opposite direction for a bundled algebra.
+* `TauCeti.CommHopfAlgCat.quotientPointsSubgroup_conjugate`: the points of a conjugate subgroup are
+  the conjugate of its points.
 * `TauCeti.HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup`: a subgroup's own
   rational points fix its defining ideal, without reducedness assumptions.
 * `TauCeti.HopfIdeal.mem_normalizer_quotientPointsSubgroup_of_conjugate_eq_self`: fixing
@@ -544,6 +547,18 @@ theorem extendPoint_inv_mul_mul_mem_quotientPointsSubgroup_iff_mem_conjugate
   cases K
   rw [← pointConjugation_mem_conjugate_iff I g A]
   simp only [mul_assoc, mul_inv_cancel_left, mul_inv_cancel, mul_one]
+
+open scoped Pointwise in
+/-- The `A`-points of the conjugate `gNg⁻¹` of a closed subgroup `N` by a rational point `g` are the
+conjugate, by the image of `g` in the `A`-points, of the `A`-points of `N`. -/
+@[simp]
+theorem quotientPointsSubgroup_conjugate {K : _root_.CommHopfAlgCat.{v} R} (I : HopfIdeal R K)
+    (g : WithConv (K →ₐ[R] R)) (A : CommAlgCat.{w} R) :
+    quotientPointsSubgroup K (I.conjugate g) A =
+      MulAut.conj (AlgHom.mapValue (Algebra.ofId R A) g) • quotientPointsSubgroup K I A := by
+  ext x
+  rw [← extendPoint_inv_mul_mul_mem_quotientPointsSubgroup_iff_mem_conjugate, mem_conj_smul,
+    HopfAlgebra.extendPoint_apply, AlgHom.mapValue_apply]
 
 /-- A Hopf ideal whose points are the `g`-conjugates of the points of `I` is the conjugate of
 `I` by `g`. -/

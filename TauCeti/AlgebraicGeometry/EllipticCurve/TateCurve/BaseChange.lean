@@ -16,9 +16,10 @@ import Mathlib.Topology.Algebra.InfiniteSum.Basic
 # Base change of Tate curves and their parameters
 
 The analytic Tate equation commutes with isometric homomorphisms of complete non-archimedean
-normed rings, and its two coordinate series commute with continuous homomorphisms of normed
-fields. Consequently the multiplicative parameter map descends from units to the quotients by
-`q^ℤ`, and the descended coordinate pair is compatible with that map.
+normed rings, and with continuous ones which preserve the condition `‖q‖ < 1`. Its two coordinate
+series commute with continuous homomorphisms of normed fields. Consequently the multiplicative
+parameter map descends from units to the quotients by `q^ℤ`, and the descended coordinate pair is
+compatible with that map.
 
 These comparisons are the extension-compatibility input for the point-level Tate uniformisation.
 They apply in particular to finite extensions equipped with their norm-preserving field embedding.
@@ -36,10 +37,12 @@ target is the quotient by `f q`, it lands in the quotient by the image of `q ∈
 
 ## Main results
 
-* `TauCeti.map_tateCurveAt`: specialization of the formal Tate equation commutes with the
-  embedding.
+* `TauCeti.map_tateCurveAt`, `TauCeti.map_tateCurveAt_of_continuous`: specialization of the formal
+  Tate equation commutes with isometric embeddings and with continuous homomorphisms.
 * `TauCeti.map_tateUniformizationX` and `TauCeti.map_tateUniformizationY`: the analytic Tate
   coordinates commute with the embedding.
+* `TauCeti.orderOf_mk_tateParameter_map`: injective homomorphisms preserve the order of a parameter
+  modulo `q^ℤ`.
 * `TauCeti.tateQuotientCoordinates_tateParameterBaseChange`: the descended coordinate pair is
   compatible with base change.
 * `TauCeti.tateQuotientCoordinates_tateParameterMap`: the descended coordinate pair commutes with
@@ -65,41 +68,36 @@ section Coefficients
 
 variable [NormedCommRing K] [CompleteSpace K] [IsUltrametricDist K]
   [NormedCommRing L] [CompleteSpace L] [IsUltrametricDist L]
-  (f : K →+* L) [RingHomIsometric f]
+  (f : K →+* L)
 
-/-- The fourth analytic Tate coefficient commutes with an isometric ring homomorphism. -/
-theorem map_tateCurveA₄ (q : K) (hq : ‖q‖ < 1) :
-    f (tateCurveA₄ q hq) =
-      tateCurveA₄ (f q) (by rwa [RingHomIsometric.norm_map]) := by
-  rw [tateCurveA₄_eq, tateCurveA₄_eq, map_mul, map_neg,
-    map_divisorSumAt f (RingHom.isometry f).continuous 3 q hq]
-  simp only [map_ofNat]
+/-- The fourth analytic Tate coefficient commutes with a continuous ring homomorphism which
+preserves the condition on the parameter. -/
+theorem map_tateCurveA₄ (hf : Continuous f) (q : K) (hq : ‖q‖ < 1) (hq' : ‖f q‖ < 1) :
+    f (tateCurveA₄ q hq) = tateCurveA₄ (f q) hq' := by
+  simpa only [tateCurve_a₄, map_mul, map_neg, map_ofNat, evalIntSeries_divisorSumSeries,
+    tateCurveA₄_eq] using map_evalIntSeries f hf q hq hq' tateCurve.a₄
 
-/-- The sixth analytic Tate coefficient commutes with an isometric ring homomorphism. -/
-theorem map_tateCurveA₆ (q : K) (hq : ‖q‖ < 1) :
-    f (tateCurveA₆ q hq) =
-      tateCurveA₆ (f q) (by rwa [RingHomIsometric.norm_map]) := by
-  rw [tateCurveA₆_def, tateCurveA₆_def,
-    Summable.map_tsum (summable_intCast_mul_pow (fun n ↦ coeff n tateCurve.a₆) hq) f
-      (RingHom.isometry f).continuous]
-  apply tsum_congr
-  intro n
-  simp
+/-- The sixth analytic Tate coefficient commutes with a continuous ring homomorphism which
+preserves the condition on the parameter. -/
+theorem map_tateCurveA₆ (hf : Continuous f) (q : K) (hq : ‖q‖ < 1) (hq' : ‖f q‖ < 1) :
+    f (tateCurveA₆ q hq) = tateCurveA₆ (f q) hq' := by
+  simpa only [tateCurveA₆_def, evalIntSeries_apply] using
+    map_evalIntSeries f hf q hq hq' tateCurve.a₆
+
+/-- The specialized Tate equation commutes with a continuous ring homomorphism which preserves the
+condition on the parameter. -/
+theorem map_tateCurveAt_of_continuous (hf : Continuous f) (q : Kˣ) (hq : ‖(q : K)‖ < 1)
+    (hq' : ‖((Units.map f q : Lˣ) : L)‖ < 1) :
+    (tateCurveAt q hq).map f = tateCurveAt (Units.map f q) hq' := by
+  rw [tateCurveAt_def, tateCurveAt_def, WeierstrassCurve.map_map]
+  congr 1
+  exact RingHom.ext (map_evalIntSeries f hf q hq hq')
 
 /-- The specialized Tate equation commutes with an isometric ring homomorphism. -/
-theorem map_tateCurveAt (q : Kˣ) (hq : ‖(q : K)‖ < 1) :
+theorem map_tateCurveAt [RingHomIsometric f] (q : Kˣ) (hq : ‖(q : K)‖ < 1) :
     (tateCurveAt q hq).map f =
-      tateCurveAt (Units.map f q) (by simpa using hq) := by
-  apply WeierstrassCurve.ext
-  · rw [WeierstrassCurve.map_a₁, tateCurveAt_a₁, map_one, tateCurveAt_a₁]
-  · rw [WeierstrassCurve.map_a₂, tateCurveAt_a₂, map_zero, tateCurveAt_a₂]
-  · rw [WeierstrassCurve.map_a₃, tateCurveAt_a₃, map_zero, tateCurveAt_a₃]
-  · simp only [WeierstrassCurve.map_a₄, tateCurveAt_a₄]
-    convert map_tateCurveA₄ f (q : K) hq using 1
-    simp
-  · simp only [WeierstrassCurve.map_a₆, tateCurveAt_a₆]
-    convert map_tateCurveA₆ f (q : K) hq using 1
-    simp
+      tateCurveAt (Units.map f q) (by simpa using hq) :=
+  map_tateCurveAt_of_continuous f (RingHom.isometry f).continuous q hq _
 
 end Coefficients
 
@@ -167,6 +165,16 @@ theorem tateParameterBaseChange_injective (hf : Function.Injective f) (q : Kˣ) 
     refine Subgroup.mem_zpowers_iff.mpr
       ⟨n, Units.map_injective (f := (f : K →* L)) hf ?_⟩
     simpa only [map_zpow] using hn
+
+/-- An injective coefficient map which carries `q` to `q'` carries units whose class modulo `q^ℤ`
+has order `n` to units whose class modulo `q'^ℤ` has order `n`. -/
+theorem orderOf_mk_tateParameter_map (hf : Function.Injective f) {q : Kˣ} {q' : Lˣ}
+    (hq : Units.map (f : K →* L) q = q') (u : Kˣ) :
+    orderOf (Units.map (f : K →* L) u : Lˣ ⧸ Subgroup.zpowers q') =
+      orderOf (u : Kˣ ⧸ Subgroup.zpowers q) := by
+  subst hq
+  rw [← tateParameterBaseChange_mk]
+  exact orderOf_injective _ (tateParameterBaseChange_injective f hf q) _
 
 end Parameters
 

@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.SmoothEmbedding.Euclidean
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling
 import TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet
 import TauCeti.Geometry.Symplectic.Floer.Compactness.EnergyDensity
+import TauCeti.Geometry.Symplectic.Floer.Compactness.Puncture
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Rescaling.Manifold
@@ -132,11 +133,11 @@ private theorem IsNondegenerate.exists_strictMono_tendsto_of_floerEnergyDensity_
         atTop (𝓝 (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) v y)) := by
   have hz (x : M) := ω.norm_mvfderiv_hamiltonianVectorField_zero_le_zero e x
   obtain ⟨φ, hφ, v, hv, -, hconv, hpt⟩ := hω.exists_strictMono_tendstoLocallyUniformlyOn_comp
-    (K := univ) (u := w) (Ks := fun _ _ _ ↦ 0) (Kt := fun _ _ _ ↦ 0) (B := 0) isCompact_univ
-    (fun x _ ↦ he x) he_inj.injOn hΩ (fun n z ↦ (J (p n)).almostComplexStructureAt (w n z)) hc
+    (K := univ) (u := w) (Ks := fun _ _ _ ↦ 0) (Kt := fun _ _ _ ↦ 0) isCompact_univ
+    (fun x _ ↦ he x) he_inj.injOn hΩ (fun n z ↦ (J (p n)).almostComplexStructureAt (w n z))
     (fun n z _ ↦ (hw n z).mdifferentiableAt (by simp)) (fun _ ↦ mapsTo_univ _ _)
-    (fun n z _ ↦ hJc _ (hpC n) _) (fun _ _ _ ↦ hz _) (fun _ _ _ ↦ hz _)
-    (fun n z _ ↦ hhol n z) fun L _ hL ↦ ⟨A, fun n z hz ↦ hA n z (hL hz)⟩
+    (fun n z _ ↦ hhol n z) fun L _ hL ↦
+      ⟨c, hc, 0, A, fun n z hzL ↦ ⟨hJc _ (hpC n) _, hz _, hz _, hA n z (hL hzL)⟩⟩
   have hpφ := hp.comp hφ.tendsto_atTop
   have hec : Continuous e := continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt
   obtain ⟨hvC1, hdconv, hvh⟩ :=
@@ -279,10 +280,7 @@ class `C¹`. If every nonconstant `J₀`-sphere has area at least `a`, then `w` 
 `J₀`-holomorphic sphere of area `a`. So no energy is lost: outside a large disc the `uₙ` eventually
 have as little energy as desired. -/
 private theorem exists_sphere_of_tendsto_planeDensity [T2Space M] (hω : ω.IsClosed)
-    (hJ₀ : ω.Tames J₀) {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x)
-    (he_inj : Injective e) {c : ℝ} (hc : 0 < c)
-    (hJc : ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
-      hJ₀.isNondegenerate.symplecticFormAt x v (J₀.almostComplexStructureAt x v)) {a m : ℝ}
+    (hJ₀ : ω.Tames J₀) {a m : ℝ}
     (hmin : ∀ (v : OnePoint ℂ → M) (hv : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) v),
       IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J₀ v →
         (¬ ∀ z z', v z = v z') → a ≤ sphereIntegral ω.val (v ∞)
@@ -325,7 +323,7 @@ private theorem exists_sphere_of_tendsto_planeDensity [T2Space M] (hω : ω.IsCl
   -- The limit is the plane of a sphere, whose area is that of the plane.
   obtain ⟨v, hvw, -, hv, hvh⟩ :=
     hJ₀.isNondegenerate.exists_contMDiff_isPseudoholomorphic_onePoint J₀
-      (hJ₀.isNondegenerate.tames_iff.1 hJ₀) he he_inj hc hJc hw (fun y ↦ by
+      (hJ₀.isNondegenerate.tames_iff.1 hJ₀) hw (fun y ↦ by
         have h := (isComplexLinearMap_stdComplexLine_iff _).1 (hwh y)
         rw [perturbedMFDeriv_zero] at h
         simp only [SmoothAlmostComplexStructure.almostComplexStructureAt_apply] at h
@@ -536,7 +534,7 @@ private theorem exists_strictMono_tendstoLocallyUniformly_of_normalized [T2Space
       (fun n ↦ contMDiff_onPlane (hu n)) (fun n ↦ isComplexLinearMap_onPlane (hhol n))
       isOpen_univ fun n y _ ↦ hu1 n y
   obtain ⟨v, rfl, ⟨hv, hvh, hva⟩, htail⟩ := exists_sphere_of_tendsto_planeDensity hω (hJt _ hp₀)
-    he he_inj hc (hJc _ hp₀) hmin hm (fun n ↦ hu (φ₁ n)) (fun n ↦ hu0 (φ₁ n))
+    hmin hm (fun n ↦ hu (φ₁ n)) (fun n ↦ hu0 (φ₁ n))
     (fun n ↦ hu1 (φ₁ n)) (fun n ↦ hum (φ₁ n)) (hua.comp hφ₁.tendsto_atTop)
     (contMDiffOn_univ.1 hw) (fun y ↦ hwh y (mem_univ y)) fun y ↦ hdens y (mem_univ y)
   -- No energy escapes to infinity, so a further subsequence converges there too.

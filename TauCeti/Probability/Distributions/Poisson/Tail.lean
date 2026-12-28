@@ -8,9 +8,13 @@ module
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Basic
 public import TauCeti.Probability.Cdf
 public import Mathlib.Probability.Distributions.Poisson.Basic
+import Mathlib.Algebra.Order.Interval.Set.SuccPred
+import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+import TauCeti.MeasureTheory.Measure.Interval
+import TauCeti.Probability.Distributions.Poisson.Basic
 
 /-!
-# The cumulative masses of a Poisson law in closed form
+# The cumulative masses of a Poisson law: closed forms and large rates
 
 For a rate `r : ℝ≥0` the Poisson law `Po(r)` on `ℕ` assigns to the upper tail `{k | n < k}` the
 value `P(n + 1, r)` of the regularized lower incomplete gamma function `TauCeti.regularizedGamma`,
@@ -28,6 +32,10 @@ rate `r` and a gamma law of integer shape: a Poisson variable of rate `r` exceed
 often as the `(n + 1)`-st arrival of a unit-rate Poisson process occurs before time `r`, which is
 the event `TauCeti.Probability.measureReal_Iic_gammaMeasure` measures.
 
+Chebyshev's inequality bounds the probability that a Poisson variable of rate `r` is at distance
+at least `c > 0` from `r` by `r / c ^ 2`. For fixed `n`, the lower cumulative mass
+`Po(r) {k | k ≤ n}` is asymptotic to its last term `Po(r) {n}` as `r → ∞`.
+
 ## Main results
 
 * `TauCeti.Probability.poissonMeasure_tail_eq_regularizedGamma` — the upper tail
@@ -39,7 +47,10 @@ the event `TauCeti.Probability.measureReal_Iic_gammaMeasure` measures.
 * `TauCeti.Probability.cdf_map_cast_poissonMeasure` — the cumulative distribution function of the
   real-valued law `Po(ℝ, r)`, a step function with its jumps at the natural numbers;
 * `TauCeti.Probability.measureReal_lt_of_hasLaw_poissonMeasure` and
-  `TauCeti.Probability.measureReal_le_of_hasLaw_poissonMeasure` — the random-variable corollaries.
+  `TauCeti.Probability.measureReal_le_of_hasLaw_poissonMeasure` — the random-variable corollaries;
+* `TauCeti.Probability.poissonMeasure_real_le_abs_sub_le` — Chebyshev's inequality for `Po(r)`;
+* `TauCeti.Probability.isEquivalent_poissonMeasure_real_Iic` — for fixed `n`, the masses
+  `Po(r) {k | k ≤ n}` and `Po(r) {n}` are asymptotically equivalent as `r → ∞`.
 
 ## References
 
@@ -63,20 +74,9 @@ smaller by the Poisson mass `exp (-r) * r ^ (n + 1) / (n + 1)!` of that atom. -/
 theorem poissonMeasure_real_tail_succ (r : ℝ≥0) (n : ℕ) :
     Po(r).real {k | n + 1 < k} =
       Po(r).real {k | n < k} - exp (-(r : ℝ)) * (r : ℝ) ^ (n + 1) / (n + 1)! := by
-  have hsplit : ({n + 1} : Set ℕ) ∪ {k | n + 1 < k} = {k | n < k} := by
-    ext k
-    simp only [mem_union, mem_singleton_iff, mem_ofPred_eq]
-    omega
-  have hdisj : Disjoint ({n + 1} : Set ℕ) {k | n + 1 < k} := by
-    rw [Set.disjoint_left]
-    intro k hk hk'
-    rw [mem_singleton_iff] at hk
-    rw [mem_ofPred_eq] at hk'
-    omega
-  have hunion := measureReal_union (μ := Po(r)) hdisj .of_discrete
-  rw [hsplit, poissonMeasure_real_singleton] at hunion
-  rw [hunion]
-  ring
+  have h := Measure.measureReal_Ici_eq_singleton_add_Ioi Po(r) (n + 1)
+  rw [Ici_add_one_eq_Ioi, poissonMeasure_real_singleton] at h
+  exact eq_sub_of_add_eq' h.symm
 
 /-- A Poisson law of rate `r` puts mass `1 - exp (-r)` on the positive integers: only the atom at
 `0` is left out. -/
@@ -176,5 +176,33 @@ theorem measureReal_le_of_hasLaw_poissonMeasure {Ω : Type*} [MeasurableSpace Ω
     P.real {ω | X ω ≤ n} = 1 - regularizedGamma (n + 1) (r : ℝ) := by
   rw [hX.measureReal_eq (p := fun k : ℕ => k ≤ n) .of_discrete, Iic_def]
   exact poissonMeasure_real_Iic r n
+
+/-! ### Large rates -/
+
+/-- **Chebyshev's inequality for a Poisson law.** For `c > 0`, a Poisson law of rate `r` gives the
+natural numbers at distance at least `c` from `r` mass at most `r / c ^ 2`. -/
+theorem poissonMeasure_real_le_abs_sub_le (r : ℝ≥0) {c : ℝ} (hc : 0 < c) :
+    Po(r).real {k : ℕ | c ≤ |(k : ℝ) - r|} ≤ r / c ^ 2 := by
+  have hL : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 Po(r) := by
+    simpa only [Function.id_comp, ENNReal.coe_ofNat] using
+      (memLp_map_measure_iff (by fun_prop) (by fun_prop)).1 (memLp_id_map_cast_poissonMeasure r 2)
+  have h := meas_ge_le_variance_div_sq hL hc
+  rw [integral_natCast_poissonMeasure, variance_natCast_poissonMeasure] at h
+  rw [measureReal_def]
+  exact ENNReal.toReal_le_of_le_ofReal (by positivity) h
+
+open Asymptotics Filter in
+/-- For fixed `n`, the mass `Po(r) {k | k ≤ n}` is asymptotic to the mass `Po(r) {n}` of its last
+atom as the rate `r` tends to infinity, since the atoms below `n` have smaller powers of `r`. -/
+theorem isEquivalent_poissonMeasure_real_Iic (n : ℕ) :
+    (fun r : ℝ≥0 ↦ Po(r).real (Iic n)) ~[atTop] fun r ↦ Po(r).real {n} := by
+  simp only [poissonMeasure_real_Iic, ← sum_range_poissonMeasure_real_singleton,
+    Finset.sum_range_succ]
+  refine IsLittleO.add_isEquivalent (IsLittleO.fun_sum fun j hj ↦ ?_) .refl
+  have hpow : (fun r : ℝ≥0 ↦ (r : ℝ) ^ j) =o[atTop] fun r ↦ (r : ℝ) ^ n :=
+    (isLittleO_pow_pow_atTop_of_lt (Finset.mem_range.1 hj)).comp_tendsto
+      (NNReal.tendsto_coe_atTop.2 tendsto_id)
+  simp only [poissonMeasure_real_singleton, div_eq_inv_mul]
+  exact (((isBigO_refl _ _).mul_isLittleO hpow).const_mul_left _).const_mul_right (by positivity)
 
 end TauCeti.Probability

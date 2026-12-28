@@ -32,6 +32,8 @@ nonzero coefficient.
   span of `s`.
 * `TauCeti.not_linearIndependent_iff_exists_last_ne_zero`: a sequence is linearly dependent iff it
   satisfies a relation with nonzero last coefficient.
+* `TauCeti.exists_sum_smul_eq_zero_and_linearIndependent`: a dependent sequence satisfies a relation
+  with nonzero last coefficient whose other members are linearly independent.
 * `TauCeti.not_linearIndependent_of_forall_exists_smul_mem_span`: an infinite family whose members
   have nonzero multiples in the span of a finite set is not linearly independent.
 -/
@@ -84,6 +86,29 @@ theorem not_linearIndependent_iff_exists_last_ne_zero {R M : Type*} [Ring R] [Ad
         simp [hj]
   · rintro ⟨n, p, hp, h⟩ hli
     exact hp (Fintype.linearIndependent_iff.mp (hli.comp _ Fin.val_injective) p h (Fin.last n))
+
+/-- A linearly dependent sequence satisfies a relation `∑ i ≤ n, pᵢ • vᵢ = 0` with nonzero last
+coefficient `pₙ`, in which the vectors before the last are linearly independent. -/
+theorem exists_sum_smul_eq_zero_and_linearIndependent {R M : Type*} [Ring R] [AddCommGroup M]
+    [Module R M] {v : ℕ → M} (hv : ¬LinearIndependent R v) :
+    ∃ (n : ℕ) (p : Fin (n + 1) → R), p (Fin.last n) ≠ 0 ∧ ∑ i, p i • v i = 0 ∧
+      LinearIndependent R fun i : Fin n ↦ v i := by
+  classical
+  -- Take the shortest relation: a relation among the vectors before the last would be shorter.
+  have hex := not_linearIndependent_iff_exists_last_ne_zero.1 hv
+  obtain ⟨p, hp, hsum⟩ := Nat.find_spec hex
+  refine ⟨Nat.find hex, p, hp, hsum, ?_⟩
+  have hmin (m : ℕ) (hm : m < Nat.find hex) := Nat.find_min hex hm
+  generalize Nat.find hex = n at hmin
+  obtain _ | n := n
+  · exact linearIndependent_empty_type
+  · by_contra hli
+    obtain ⟨g, hg, i, hi⟩ := Fintype.not_linearIndependent_iff.1 hli
+    obtain ⟨m, q, hq, hm, hqsum⟩ := exists_last_ne_zero_of_ne_zero
+      (P := fun N (c : Fin (N + 1) → R) ↦ N ≤ n ∧ ∑ i, c i • v i = 0)
+      (fun N c hlast ⟨_, h⟩ ↦ ⟨by omega, by simpa [Fin.sum_univ_castSucc, hlast] using h⟩)
+      (fun h0 ↦ hi (congrFun h0 i)) ⟨le_rfl, hg⟩
+    exact hmin m (by omega) ⟨q, hq, hqsum⟩
 
 /-- Over an integral domain, if a nonzero scalar carries the first `#s + 1` vectors of a sequence
 into the span of a finite set `s`, then the sequence satisfies a relation

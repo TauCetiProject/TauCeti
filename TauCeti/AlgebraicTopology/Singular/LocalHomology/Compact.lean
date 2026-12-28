@@ -401,8 +401,7 @@ theorem isZero_singularHomology_of_compactSpace [CompactSpace M] (hn : finrank �
   rw [localHomology, compl_univ] at h
   have : IsEmpty (TopPair.ofSubset (∅ : Set (TopCat.of M))).snd :=
     inferInstanceAs (IsEmpty (∅ : Set M))
-  have hπ := asIso ((TopPair.ofSubset (∅ : Set (TopCat.of M))).singularHomologyπ N k)
-  exact h.of_iso hπ
+  exact h.of_iso ((TopPair.ofSubset (∅ : Set (TopCat.of M))).singularHomologyIsoOfIsEmpty N k)
 
 end Module
 

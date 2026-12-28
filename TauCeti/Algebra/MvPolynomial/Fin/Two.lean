@@ -15,7 +15,6 @@ public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.SetTheory.Cardinal.ENat
 public import TauCeti.RingTheory.MvPolynomial.Dehomogenization
-import Mathlib.Data.Fin.Tuple.Reflection
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.Algebra.MvPolynomial.Degrees

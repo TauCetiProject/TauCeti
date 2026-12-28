@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.Eulerian
-public import TauCeti.Data.Tree.Basic
+public import TauCeti.Data.Tree.Parent
 import TauCeti.Combinatorics.Enumerative.ListStatistics
 import TauCeti.Data.List.InductionOnMin
 import TauCeti.GroupTheory.Perm.List
@@ -38,10 +38,14 @@ number.
 
 ## Main results
 
+* `BinaryTree.isIncreasing_iff_forall_isParent`: a tree is increasing exactly when every parent is
+  smaller than its children.
 * `List.increasingTree_append_cons`: the recursion for `T(l)`.
 * `List.inorder_increasingTree`, `BinaryTree.IsIncreasing.increasingTree_inorder`: the symmetric
   order of `T(l)` is `l`, and an increasing tree is the tree of its symmetric order.
 * `TauCeti.ncard_increasingBinaryTrees`: there are `n!` increasing binary trees on `Fin n`.
+* `TauCeti.ncard_sep_increasingBinaryTrees`: the trees with a given property are counted by the
+  permutations whose tree has it.
 * `List.numLeftChildren_increasingTree`, `List.numLeftChildren_increasingTree_ofFn`: `T(l)` has as
   many vertices with a left child as `l` has descents, for words given as lists or as functions.
 * `TauCeti.ncard_increasingBinaryTrees_numLeftChildren_eq`: the increasing binary trees on `Fin n`
@@ -52,14 +56,17 @@ number.
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §1.5, pp. 51–52, and
   Proposition 1.5.3 (a), (b).
 * The statements and most proofs follow `minTree`, `minTree_append_cons`, `symmOrder_minTree`,
-  `isIncreasing_minTree`, `minTree_symmOrder`, `bijOn_minTree`, `ncard_increasingBinaryTree`,
-  `numWithLeft_minTree_permWord` and `ncard_increasingBinaryTree_numWithLeft` in
+  `isIncreasing_minTree`, `minTree_symmOrder`, `bijOn_minTree`, `ncard_increasingBinaryTree_and`,
+  `ncard_increasingBinaryTree`, `numWithLeft_minTree_permWord` and
+  `ncard_increasingBinaryTree_numWithLeft` in
   `EnumerativeCombinatorics/Permutation/IncreasingTree.lean`, and `IsIncreasing` and
   `IsIncreasingBinaryTree` in `EnumerativeCombinatorics/Definitions.lean`, of
   AxiomMath/EnumerativeCombinatorics by Colin Defant (Apache-2.0), commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa. There the letters are natural numbers, and the
   vertices with a left child are counted by describing the children of each vertex; here the count
-  is an induction on the word, which also allows repeated letters.
+  is an induction on the word, which also allows repeated letters. `IsIncreasing.lt_of_isParent`
+  follows `lt_of_mem_treeEdges` in
+  `EnumerativeCombinatorics/Permutation/UnorderedBinaryTree.lean` there.
 -/
 
 public section
@@ -91,6 +98,13 @@ theorem isIncreasing_node {a : α} {l r : BinaryTree α} :
     (node a l r).IsIncreasing ↔ (∀ x ∈ l.inorder, a < x) ∧ (∀ x ∈ r.inorder, a < x) ∧
       l.IsIncreasing ∧ r.IsIncreasing := Iff.rfl
 
+/-- In an increasing tree, the label of a parent is smaller than the label of its child. -/
+theorem IsIncreasing.lt_of_isParent {t : BinaryTree α} (ht : t.IsIncreasing) {a b : α}
+    (h : t.IsParent a b) : a < b := by
+  induction t with
+  | nil => exact absurd h (not_isParent_nil a b)
+  | node c l r hl hr => grind [isParent_node, isIncreasing_node]
+
 end LT
 
 /-- Over a preorder, `node a l r` is increasing exactly when `a` is smaller than the labels of the
@@ -106,6 +120,15 @@ theorem isIncreasing_node_iff_forall_child [Preorder α] {a : α} {l r : BinaryT
       grind [inorder_node]
   rw [isIncreasing_node]
   grind
+
+/-- Over a preorder, a tree is increasing exactly when the label of every parent is smaller than the
+labels of its children. -/
+theorem isIncreasing_iff_forall_isParent [Preorder α] {t : BinaryTree α} :
+    t.IsIncreasing ↔ ∀ a b, t.IsParent a b → a < b := by
+  refine ⟨fun ht _ _ ↦ ht.lt_of_isParent, fun h ↦ ?_⟩
+  induction t with
+  | nil => exact isIncreasing_nil
+  | node c l r hl hr => grind [isParent_node, isIncreasing_node_iff_forall_child, root?_node]
 
 /-- Relabeling an increasing tree along a strictly monotone map gives an increasing tree. -/
 theorem IsIncreasing.map [Preorder α] [Preorder β] {f : α → β} (hf : StrictMono f)
@@ -247,10 +270,7 @@ theorem numLeftChildren_increasingTree (l : List α) :
 number of descents of `u`. -/
 theorem numLeftChildren_increasingTree_ofFn {n : ℕ} (u : Fin n → α) :
     (ofFn u).increasingTree.numLeftChildren = #(descentSet u) := by
-  have h : descentSet (ofFn u).get = descentSet u := by
-    ext i
-    simp
-  rw [numLeftChildren_increasingTree, h]
+  rw [numLeftChildren_increasingTree, descentSet_get_ofFn]
 
 end List
 
@@ -299,16 +319,23 @@ theorem ncard_increasingBinaryTrees (n : ℕ) : (increasingBinaryTrees n).ncard 
   rw [← Nat.card_coe_set_eq, ← Nat.card_congr (permEquivIncreasingBinaryTrees n), Nat.card_perm,
     Nat.card_fin]
 
+/-- The number of increasing binary trees labeled by `Fin n` with a property `p` is the number of
+permutations of `Fin n` whose tree has the property `p`. -/
+theorem ncard_sep_increasingBinaryTrees {n : ℕ} (p : BinaryTree (Fin n) → Prop)
+    [DecidablePred fun σ : Equiv.Perm (Fin n) ↦ p (List.ofFn σ).increasingTree] :
+    {t ∈ increasingBinaryTrees n | p t}.ncard =
+      #{σ : Equiv.Perm (Fin n) | p (List.ofFn σ).increasingTree} := by
+  rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card, ← Nat.card_coe_set_eq]
+  exact Nat.card_congr <| (Equiv.Set.sep (increasingBinaryTrees n) p).trans <|
+    ((permEquivIncreasingBinaryTrees n).subtypeEquiv fun σ ↦ by
+      rw [Set.mem_ofPred_eq, coe_permEquivIncreasingBinaryTrees_apply]).symm
+
 /-- The increasing binary trees labeled by `Fin n` in which exactly `k` vertices have a left child
 are counted by the Eulerian number `A(n, k)`, the number of permutations of `Fin n` with `k`
 descents. In Stanley's indexing, for `n ≥ 1`, this is `A(n, k + 1)`. -/
 theorem ncard_increasingBinaryTrees_numLeftChildren_eq (n k : ℕ) :
     {t ∈ increasingBinaryTrees n | t.numLeftChildren = k}.ncard = eulerianNumber n k := by
-  rw [eulerianNumber_def, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
-    ← Nat.card_coe_set_eq]
-  exact Nat.card_congr <| (Equiv.Set.sep (increasingBinaryTrees n) (·.numLeftChildren = k)).trans <|
-    ((permEquivIncreasingBinaryTrees n).subtypeEquiv fun σ ↦ by
-      rw [Set.mem_ofPred_eq, coe_permEquivIncreasingBinaryTrees_apply,
-        List.numLeftChildren_increasingTree_ofFn, σ.card_descentSet]).symm
+  simp only [ncard_sep_increasingBinaryTrees, List.numLeftChildren_increasingTree_ofFn,
+    Equiv.Perm.card_descentSet, eulerianNumber_def]
 
 end TauCeti

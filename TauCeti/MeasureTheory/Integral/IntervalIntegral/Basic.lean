@@ -37,6 +37,8 @@ not belong to any particular application.
   adjacent panels `[a + i h, a + (i + 1) h]` of width `h`.
 * `MonotoneOn.mul_sub_le_intervalIntegral`: the integral of a nondecreasing function from
   `a` to `b` is at least `f a * (b - a)` in either order of the endpoints.
+* `IntervalIntegrable.exists_mul_le_intervalIntegral`: a function integrable on `[a, b]`, `a < b`,
+  has a point `x ∈ (a, b)` with `(b - a) * f x ≤ ∫ t in a..b, f t`.
 * `TauCeti.intervalIntegral.monotoneOn_primitive_of_nonneg`: the primitive `t ↦ ∫ x in a..t, f x`
   of a function that is nonnegative and interval integrable on `[a, b]` is nondecreasing on
   `[a, b]`.
@@ -72,6 +74,8 @@ not belong to any particular application.
   as the sum of integrals over the `N + 1` uniform affine subintervals.
 * `TauCeti.intervalIntegral.norm_riemannSum_sub_integral_le`: quantitative error bound for
   uniform `(N + 1)`-subinterval left-endpoint Riemann sums in terms of subinterval oscillation.
+* `LipschitzWith.norm_riemannSum_sub_integral_le`: the uniform left-endpoint Riemann sum of a
+  `K`-Lipschitz function has error at most `K * (b - a)² / n`, for `n ≠ 0`.
 * `TauCeti.intervalIntegral.tendsto_integral_nhds_zero_of_ae_norm_le`: if `‖F i x‖ ≤ B i` almost
   everywhere on `Ι a b` eventually along `l` and `B i → 0`, then `∫ x in a..b, F i x ∂μ → 0`.
 * `TauCeti.intervalIntegral.eq_zero_of_tendsto_average_const`: a constant whose time averages
@@ -131,6 +135,8 @@ not belong to any particular application.
   interval.
 * `MeasureTheory.LocallyIntegrableOn.intervalIntegrable`: if `f` is locally integrable on a set
   `s` containing `[[x, y]]`, then `f` is interval integrable between `x` and `y`.
+* `MeasureTheory.LocallyIntegrable.intervalIntegrable`: a locally integrable function on `ℝ` is
+  interval integrable between any two points.
 * `LipschitzOnWith.integral_norm_sub_sq_le`: if `N` is `K`-Lipschitz on a set containing the
   values of `y` and `z` on `[a, b]`, then `∫ₐᵇ ‖N (y s) - N (z s)‖² ≤ K² ∫ₐᵇ ‖y s - z s‖²`.
 * `TauCeti.intervalIntegral.tendstoUniformlyOn_riemannSum` and
@@ -161,6 +167,18 @@ theorem MonotoneOn.mul_sub_le_intervalIntegral {f : ℝ → ℝ} {a b : ℝ}
     rw [intervalIntegral.integral_symm, intervalIntegral.integral_symm (f := f), neg_le_neg_iff]
     exact intervalIntegral.integral_mono_on h hi.symm intervalIntegrable_const
       fun _ ht ↦ hf ht (right_mem_Icc.mpr h) ht.2
+
+/-- A function integrable on `[a, b]`, `a < b`, is somewhere in `(a, b)` at most its mean value:
+`(b - a) * f x ≤ ∫ t in a..b, f t`. -/
+theorem IntervalIntegrable.exists_mul_le_intervalIntegral {f : ℝ → ℝ} {a b : ℝ}
+    (hf : IntervalIntegrable f volume a b) (hab : a < b) :
+    ∃ x ∈ Ioo a b, (b - a) * f x ≤ ∫ t in a..b, f t := by
+  obtain ⟨x, hx, h⟩ := exists_le_setAverage (by simpa using hab) measure_Ioo_lt_top.ne
+    ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).1 hf)
+  refine ⟨x, hx, ?_⟩
+  rwa [setAverage_eq, Real.volume_real_Ioo_of_le hab.le, smul_eq_mul,
+    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hab.le,
+    le_inv_mul_iff₀ (sub_pos.2 hab)] at h
 
 /-- An `Lᵖ` function for `1 ≤ p` on a finite measure closed interval is interval integrable
 between its endpoints. -/
@@ -554,6 +572,40 @@ theorem norm_riemannSum_sub_integral_le {E : Type*} [NormedAddCommGroup E] [Norm
   refine ((norm_sum_le _ _).trans (Finset.sum_le_sum hterm)).trans_eq ?_
   rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_add_one]
   field_simp [hN1.ne']
+
+/-- For `n ≠ 0`, the uniform left-endpoint Riemann sum of a `K`-Lipschitz function on
+`a..b` differs from its integral by at most `K * (b - a)² / n`, in either order of the endpoints. -/
+theorem _root_.LipschitzWith.norm_riemannSum_sub_integral_le {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {K : NNReal} {g : ℝ → E}
+    (hg : LipschitzWith K g) (a b : ℝ) {n : ℕ} (hn : n ≠ 0) :
+    ‖((b - a) / n) • ∑ k ∈ Finset.range n, g (a + k * ((b - a) / n)) -
+      ∫ t in a..b, g t‖ ≤ (K : ℝ) * (b - a) ^ 2 / n := by
+  obtain ⟨N, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  have hN : (0 : ℝ) < N + 1 := Nat.cast_add_one_pos N
+  have hpt (k : ℕ) : AffineMap.lineMap a b ((k : ℝ) / (N + 1 : ℝ)) =
+      a + k * ((b - a) / (N + 1)) := by
+    rw [AffineMap.lineMap_apply_module, smul_eq_mul, smul_eq_mul]
+    ring
+  have hosc : ∀ k < N + 1, ∀ t ∈ uIoc
+      (AffineMap.lineMap a b ((k : ℝ) / (N + 1 : ℝ)))
+      (AffineMap.lineMap a b (((k + 1 : ℕ) : ℝ) / (N + 1 : ℝ))),
+      ‖g (AffineMap.lineMap a b ((k : ℝ) / (N + 1 : ℝ))) - g t‖ ≤
+        (K : ℝ) * (|b - a| / (N + 1)) := by
+    intro k _ t ht
+    have hd := Real.dist_left_le_of_mem_uIcc (uIoc_subset_uIcc ht)
+    rw [← dist_eq_norm]
+    refine ((hg.dist_le_mul _ _).trans (mul_le_mul_of_nonneg_left hd K.coe_nonneg)).trans_eq ?_
+    rw [hpt, hpt, Real.dist_eq, show
+      a + (k : ℝ) * ((b - a) / (N + 1)) -
+        (a + (k + 1 : ℕ) * ((b - a) / (N + 1))) = -(b - a) / (N + 1) by
+          push_cast; ring, abs_div, abs_neg, abs_of_pos hN]
+  have h := TauCeti.intervalIntegral.norm_riemannSum_sub_integral_le
+    (hg.continuous.intervalIntegrable a b) N hosc
+  simp only [hpt] at h
+  have hM : (K : ℝ) * (|b - a| / (N + 1)) * |b - a| = K * (b - a) ^ 2 / (N + 1) := by
+    rw [sq, ← abs_mul_abs_self (b - a)]
+    ring
+  simpa only [Nat.succ_eq_add_one, Nat.cast_add, Nat.cast_one] using h.trans_eq hM
 
 /-- **Parametric uniform convergence of uniform left-endpoint Riemann sums.** If `f : ℝ → α → E`
 is jointly continuous on `uIcc a b ×ˢ K` with `K` compact in `α` and `E` a Banach space, then the
@@ -1019,6 +1071,12 @@ theorem MeasureTheory.LocallyIntegrableOn.intervalIntegrable {E : Type*}
     (hf : LocallyIntegrableOn f s μ) (hxy : uIcc x y ⊆ s) :
     IntervalIntegrable f μ x y :=
   (hf.integrableOn_compact_subset hxy isCompact_uIcc).intervalIntegrable
+
+/-- A locally integrable function on `ℝ` is interval integrable between any two points. -/
+theorem MeasureTheory.LocallyIntegrable.intervalIntegrable {E : Type*} [NormedAddCommGroup E]
+    {f : ℝ → E} {μ : Measure ℝ} (hf : LocallyIntegrable f μ) (x y : ℝ) :
+    IntervalIntegrable f μ x y :=
+  (hf.locallyIntegrableOn univ).intervalIntegrable (subset_univ _)
 
 /-- If `N` is `K`-Lipschitz on a set that contains the values of `y` and `z` on `[a, b]`, then
 `∫ₐᵇ ‖N (y s) - N (z s)‖² ≤ K² ∫ₐᵇ ‖y s - z s‖²`. -/

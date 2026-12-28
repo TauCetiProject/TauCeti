@@ -66,6 +66,15 @@ def map (p : B' ⟶ B) : EllObj B' ⥤ EllObj B where
       isPullback := f.isPullback
       zero_total := f.zero_total }
 
+/-- Change of the base scheme along the identity does not change an object. -/
+theorem map_id_obj (X : EllObj B) : (map (𝟙 B)).obj X = X :=
+  congrArg (fun s ↦ (⟨X.base, s, X.curve⟩ : EllObj B)) (Category.comp_id X.structureMap)
+
+/-- Change of the base scheme along a composite `q ≫ p` is change along `q` and then along `p`. -/
+theorem map_comp_obj {B'' : Scheme.{u}} (q : B'' ⟶ B') (p : B' ⟶ B) (X : EllObj B'') :
+    (map (q ≫ p)).obj X = (map p).obj ((map q).obj X) :=
+  congrArg (fun s ↦ (⟨X.base, s, X.curve⟩ : EllObj B)) (Category.assoc X.structureMap q p).symm
+
 variable (p : B' ⟶ B)
 
 /-- Change of the base scheme is faithful, since it does not change the morphisms of total

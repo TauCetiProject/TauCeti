@@ -95,6 +95,7 @@ original number; this builds unit parameters from positive reals.
   `T - s²` for `s ∈ (0, √τ)`.
 * `Real.inv_sqrt_mul_sq`, `Real.div_sqrt_sq`: `((√a)⁻¹ * x) ^ 2 = x ^ 2 / a` and
   `(x / √a) ^ 2 = x ^ 2 / a` for `0 ≤ a`.
+* `Real.abs_inv_sqrt_mul_le_sqrt_div`: `|t| / √s ≤ √(B / s)` for `t² ≤ B`.
 * `Real.div_sqrt_abs`: `x / √|x| = sign(x) * √|x|`, including at zero.
 * `Real.div_sqrt_abs_sq`, `Real.div_sqrt_abs_mul_inv_sqrt_abs`:
   `(x / √|x|)² = |x|` and `(x / √|x|) * (√|x|)⁻¹ = sign(x)`.
@@ -175,7 +176,8 @@ original number; this builds unit parameters from positive reals.
   `c √u → 0⁺` as `u → 0⁺`.
 * `Real.tendsto_div_mul_add_sqrt_sq_add_atTop`: for `β ≠ -1`,
   `α / (β y + √(y² + c)) → 0` as `y → +∞`.
-* `Real.tendsto_sqrt_mul_sqrt_add_one_sub_sqrt`: `√x (√(x + 1) - √x) → 1/2` as `x → ∞`.
+* `Real.tendsto_sqrt_mul_sqrt_add_one_sub_sqrt`, `Real.tendsto_sqrt_add_one_sub_sqrt`:
+  `√x (√(x + 1) - √x) → 1/2` and `√(x + 1) - √x → 0` as `x → ∞`.
 * `Real.sq_sqrt_sub_sqrt`: `(√a - √b)² = a + b - 2√(ab)` for `0 ≤ a` and `0 ≤ b`.
 * `Real.sqrt_bounds_of_abs_sub_le`: `√y / r ≤ √x ≤ r √y` when `|x - y| ≤ (1 - r⁻²) y`
   and `1 ≤ r`.
@@ -187,6 +189,8 @@ original number; this builds unit parameters from positive reals.
 * `Real.nat_sqrt_floor_le_real_sqrt`, `Real.real_sqrt_lt_nat_sqrt_floor_add_one`,
   `Real.nat_floor_real_sqrt_eq_nat_sqrt_floor`: for every real `x`, the natural square root of
   `⌊x⌋₊` satisfies `Nat.sqrt ⌊x⌋₊ ≤ √x < Nat.sqrt ⌊x⌋₊ + 1`, so `⌊√x⌋₊ = Nat.sqrt ⌊x⌋₊`.
+* `Real.nat_sqrt_floor_add_div_le_two_mul_sqrt_add`: for every real `x` and `T = Nat.sqrt ⌊x⌋₊`,
+  `T + x / (T + 1/2) ≤ 2√x + 5/3`.
 * `Real.floor_sqrt_two`, `Real.fract_sqrt_two`: the integer part `1` and the fractional part
   `√2 - 1` of `√2`.
 * `ENNReal.ofReal_sqrt_sq`: `ENNReal.ofReal (√t) ^ 2 = ENNReal.ofReal t` for every real `t`.
@@ -308,6 +312,17 @@ theorem max_sqrt_mul_sq_lt_abs_sq_sub {a r t : ℝ} (ha : 0 ≤ a) (ht : 0 ≤ t
 @[simp]
 theorem inv_sqrt_mul_sq {a : ℝ} (ha : 0 ≤ a) (x : ℝ) : ((√a)⁻¹ * x) ^ 2 = x ^ 2 / a := by
   rw [mul_pow, inv_pow, sq_sqrt ha, inv_mul_eq_div]
+
+/-- A real number whose square is at most `B` is at most `√(B / s)` in absolute value after
+division by `√s`. For `s ≤ 0` the left side is `0`. -/
+theorem abs_inv_sqrt_mul_le_sqrt_div {s t B : ℝ} (h : t ^ 2 ≤ B) :
+    |(√s)⁻¹ * t| ≤ √(B / s) := by
+  rcases le_or_gt s 0 with hs | hs
+  · simp [Real.sqrt_eq_zero'.2 hs]
+  replace hs := hs.le
+  refine Real.abs_le_sqrt ?_
+  rw [Real.inv_sqrt_mul_sq hs]
+  exact div_le_div_of_nonneg_right h hs
 
 /-- Dividing by `√a` and squaring divides the square by `a`. -/
 theorem div_sqrt_sq {a : ℝ} (ha : 0 ≤ a) (x : ℝ) : (x / √a) ^ 2 = x ^ 2 / a := by
@@ -973,6 +988,18 @@ theorem tendsto_sqrt_mul_sqrt_add_one_sub_sqrt :
   rw [hq, div_add_one ha.ne', inv_div, eq_comm, eq_div_iff (by positivity)]
   linear_combination √x * (sq_sqrt (by positivity : 0 ≤ x + 1) - sq_sqrt hx.le)
 
+/-- The forward difference of the square root tends to zero: `√(x + 1) - √x → 0` as `x → ∞`. -/
+theorem tendsto_sqrt_add_one_sub_sqrt :
+    Tendsto (fun x : ℝ => √(x + 1) - √x) atTop (𝓝 0) := by
+  have h := tendsto_sqrt_mul_sqrt_add_one_sub_sqrt.mul
+    (tendsto_inv_atTop_zero.comp tendsto_sqrt_atTop)
+  rw [mul_zero] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  have := (sqrt_pos.2 hx).ne'
+  rw [Function.comp_apply]
+  field_simp
+
 /-- An eventually nonnegative real function tends to `0` exactly when its square root does. -/
 theorem tendsto_sqrt_nhds_zero_iff {α : Type*} {l : Filter α} {f : α → ℝ}
     (hf : ∀ᶠ x in l, 0 ≤ f x) :
@@ -1233,6 +1260,33 @@ theorem nat_floor_real_sqrt_eq_nat_sqrt_floor (x : ℝ) : ⌊√x⌋₊ = ⌊x�
   (Nat.floor_eq_iff (sqrt_nonneg x)).2
     ⟨nat_sqrt_floor_le_real_sqrt x, real_sqrt_lt_nat_sqrt_floor_add_one x⟩
 
+/-- For every real `x` and `T = Nat.sqrt ⌊x⌋₊`, `T + x / (T + 1/2) ≤ 2√x + 5/3`. This is the
+final numeric step of square-root error bounds that pay `T` for `T` rounding errors and
+`x / (T + 1/2)` for the tail of `∑ 1 / n²` beyond `T`. For `x < 0` the left side is `2x < 0`. -/
+theorem nat_sqrt_floor_add_div_le_two_mul_sqrt_add (x : ℝ) :
+    (⌊x⌋₊.sqrt : ℝ) + x / ((⌊x⌋₊.sqrt : ℝ) + 1 / 2) ≤ 2 * √x + 5 / 3 := by
+  rcases lt_or_ge x 0 with hx | hx
+  · rw [Nat.floor_of_nonpos hx.le, Nat.sqrt_zero, Nat.cast_zero, zero_add, zero_add]
+    have : x / (1 / 2) = 2 * x := by ring
+    linarith [sqrt_nonneg x]
+  set T := ⌊x⌋₊.sqrt
+  have hTle : (T : ℝ) ≤ √x := nat_sqrt_floor_le_real_sqrt x
+  have hTlt : √x < T + 1 := real_sqrt_lt_nat_sqrt_floor_add_one x
+  have hxlt : x < ((T : ℝ) + 1) ^ 2 := by
+    rw [← sq_sqrt hx]
+    gcongr
+  have hsx := sq_sqrt hx
+  rcases Nat.eq_zero_or_pos T with hT | hT
+  · -- For `x < 1` the bound is `2x ≤ 2√x`.
+    rw [hT, Nat.cast_zero, zero_add, zero_add]
+    rw [hT, Nat.cast_zero, zero_add] at hTlt
+    nlinarith [sqrt_nonneg x]
+  · have hT1 : (1 : ℝ) ≤ T := by exact_mod_cast hT
+    have hxT : x / ((T : ℝ) + 1 / 2) ≤ T + 5 / 3 := by
+      rw [div_le_iff₀ (by positivity)]
+      nlinarith
+    linarith
+
 /-- The integer part of `√2` is `1`. -/
 @[simp]
 theorem floor_sqrt_two : ⌊√2⌋ = 1 := by
@@ -1264,6 +1318,31 @@ theorem sq_sqrtUnit {Q : ℝ} (hQ : 0 < Q) : (sqrtUnit hQ : ℝ) ^ 2 = Q :=
 theorem sqrtUnit_sq {q : ℝˣ} (hq : 0 < (q : ℝ)) :
     sqrtUnit (sq_pos_of_pos hq) = q :=
   Units.ext ((val_sqrtUnit _).trans (Real.sqrt_sq hq.le))
+
+/-- For a nonzero weight, the weighted modulus of two numbers is positive if their unweighted
+modulus is. -/
+theorem sqrt_weighted_pos {a p q : ℝ} (ha : a ≠ 0) (h : 0 < √(p ^ 2 + q ^ 2)) :
+    0 < √(a ^ 2 * p ^ 2 + q ^ 2 / a ^ 2) := by
+  refine Real.sqrt_pos.mpr ?_
+  rcases eq_or_ne p 0 with rfl | hp
+  · have hq : 0 < q ^ 2 := by simpa using h
+    positivity
+  · positivity
+
+/-- Each of two numbers is at most their weighted modulus, up to the weight. -/
+theorem abs_le_sqrt_weighted {a : ℝ} (ha : 0 < a) (p q : ℝ) :
+    |p| ≤ √(a ^ 2 * p ^ 2 + q ^ 2 / a ^ 2) / a ∧ |q| ≤ a * √(a ^ 2 * p ^ 2 + q ^ 2 / a ^ 2) := by
+  constructor
+  · rw [le_div_iff₀' ha]
+    have h : (a * p) ^ 2 ≤ a ^ 2 * p ^ 2 + q ^ 2 / a ^ 2 := by
+      rw [mul_pow]
+      exact le_add_of_nonneg_right (by positivity)
+    simpa only [abs_mul, abs_of_pos ha] using Real.abs_le_sqrt h
+  · rw [← div_le_iff₀' ha]
+    have h : (q / a) ^ 2 ≤ a ^ 2 * p ^ 2 + q ^ 2 / a ^ 2 := by
+      rw [div_pow]
+      exact le_add_of_nonneg_left (by positivity)
+    simpa only [abs_div, abs_of_pos ha] using Real.abs_le_sqrt h
 
 end Real
 

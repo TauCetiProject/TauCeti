@@ -27,7 +27,9 @@ given by chosen representatives of all simple classes, without a linear structur
 
 ## Main results
 
-* `TauCeti.IsSplitSimpleFamily.splitK0Basis_repr_of`: the coordinates of the class of an object.
+* `TauCeti.IsSplitSimpleFamily.splitK0Basis_repr_of`: the coordinates of the class of an object, as
+  ranks of `S i ⟶ X`; `TauCeti.IsSplitSimpleFamily.splitK0Basis_repr_of'` gives them as ranks of
+  `X ⟶ S i`.
 -/
 
 public section
@@ -88,5 +90,12 @@ theorem splitK0Basis_repr_of (hS : IsSplitSimpleFamily R S) (X : C) (i : ι) :
     · rw [Finsupp.single_eq_same, hS.finrank_hom_self, Nat.cast_one]
     · rw [Finsupp.single_eq_of_ne hij, hS.finrank_hom_of_ne hij, Nat.cast_zero]
   exact (LinearMap.congr_fun h _).trans (SplitK0.homFinrank_of R (S i) X)
+
+/-- The `i`-th coordinate of the class of `X` is also the rank of the module of morphisms from `X`
+to the `i`-th member of the family. -/
+theorem splitK0Basis_repr_of' (hS : IsSplitSimpleFamily R S) (X : C) (i : ι) :
+    hS.splitK0Basis.repr (SplitK0.of X : SplitK0.{t} C) i = Module.finrank R (X ⟶ S i) := by
+  obtain ⟨_, _, _, u, v, -⟩ := hS.exists_dual_bases i X
+  rw [splitK0Basis_repr_of, Module.finrank_eq_card_basis u, Module.finrank_eq_card_basis v]
 
 end TauCeti.IsSplitSimpleFamily

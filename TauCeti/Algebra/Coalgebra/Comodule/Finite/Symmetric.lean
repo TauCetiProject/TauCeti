@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
+import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Functor
 
 /-!
 # The symmetric monoidal category of finite comodules
@@ -18,7 +19,7 @@ standard symmetric monoidal structure. The braiding is the ordinary tensor-produ
 
 The swap respects the diagonal coaction because commutativity identifies the coefficient
 products `m₁n₁` and `n₁m₁`. Its compatibility with the coaction is isolated in
-`Comodule.tensorCombine_comm`. The remaining naturality, hexagon, and symmetry laws are
+`Comodule.tensorCoact_comm`. The remaining naturality, hexagon, and symmetry laws are
 inherited from `SemimoduleCat` along the faithful monoidal forgetful functor.
 
 ## Main declarations
@@ -57,22 +58,7 @@ attribute [local instance] Comodule.tensor
 the diagonal coactions because the coefficient bialgebra is commutative. -/
 noncomputable def tensorBraiding (M N : FGComoduleCat.{u, v, u} R C) :
     tensor R C M N ≅ tensor R C N M :=
-  isoOfLinearEquiv (TensorProduct.comm R M N) <| by
-    -- As for the associator and unitors in `Finite.Monoidal`, cross the module boundary through
-    -- the exposed elementwise coaction API and the carrier-generic compatibility lemma.
-    have h : TensorProduct.map (TensorProduct.comm R M N).toLinearMap
-          (LinearMap.id : C →ₗ[R] C) ∘ₗ
-          Comodule.coact (R := R) (C := C) (M := M ⊗[R] N) =
-        Comodule.coact (R := R) (C := C) (M := N ⊗[R] M) ∘ₗ
-          (TensorProduct.comm R M N).toLinearMap := by
-      apply TensorProduct.ext'
-      intro m n
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        TensorProduct.comm_tmul, Comodule.tensor_coact, Comodule.tensorCoact_tmul]
-      exact Comodule.tensorCombine_comm (R := R) (C := C)
-        (Comodule.coact (R := R) (C := C) (M := M) m)
-        (Comodule.coact (R := R) (C := C) (M := N) n)
-    exact h
+  (ComoduleCat.isFG (R := R) (C := C)).isoMk (ComoduleCat.tensorLeftFunctorObjComm M.obj N.obj)
 
 /-- The tensor-product swap makes finite comodules over a commutative bialgebra braided. -/
 noncomputable instance instBraidedCategory :
@@ -84,7 +70,7 @@ noncomputable instance instBraidedCategory :
       ext : 1
       apply TensorProduct.ext'
       intro m n
-      rfl
+      exact ComoduleCat.tensorLeftFunctorObjComm_hom_apply M.obj N.obj m n
 
 /-- The forgetful functor from finite comodules to semimodules preserves the braiding. -/
 noncomputable instance instForgetBraided :
@@ -93,7 +79,7 @@ noncomputable instance instForgetBraided :
     ext : 1
     apply TensorProduct.ext'
     intro m n
-    rfl
+    exact ComoduleCat.tensorLeftFunctorObjComm_hom_apply M.obj N.obj m n
 
 /-- Finite comodules over a commutative bialgebra form a symmetric monoidal category. -/
 noncomputable instance instSymmetricCategory :
@@ -112,12 +98,12 @@ theorem tensorBraiding_eq : tensorBraiding R C M N = β_ M N :=
 /-- The braiding sends `m ⊗ n` to `n ⊗ m`. -/
 @[simp]
 theorem braiding_hom_apply (m : M) (n : N) : (β_ M N).hom (m ⊗ₜ[R] n) = n ⊗ₜ[R] m :=
-  TensorProduct.comm_tmul R M N m n
+  ComoduleCat.tensorLeftFunctorObjComm_hom_apply M.obj N.obj m n
 
 /-- The inverse braiding sends `n ⊗ m` back to `m ⊗ n`. -/
 @[simp]
 theorem braiding_inv_apply (n : N) (m : M) : (β_ M N).inv (n ⊗ₜ[R] m) = m ⊗ₜ[R] n :=
-  TensorProduct.comm_symm_tmul R M N m n
+  ComoduleCat.tensorLeftFunctorObjComm_inv_apply M.obj N.obj n m
 
 end FGComoduleCat
 
