@@ -41,7 +41,7 @@ strips are the vertical strips, so that the spaces of this file for `Θ = {(⊤,
 
 The seminorm `p_{V,Y,M,r}` is the weighted sup seminorm `TauCeti.eWeightedSupSeminorm` over the
 strip `TauCeti.shiftedStrip V Y M`, whose extended-seminorm, monotonicity and submultiplicativity
-API is proved for an arbitrary set in `TauCeti.Analysis.Complex.VerticalStrip.Seminorm`; the
+API is proved for an arbitrary set in `TauCeti.Analysis.Asymptotics.WeightedSup`; the
 algebraic closure properties of the symbol spaces below are applications of it.
 
 ## Main definitions
