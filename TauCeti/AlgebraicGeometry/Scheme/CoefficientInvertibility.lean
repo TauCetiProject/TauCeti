@@ -163,6 +163,16 @@ theorem IsInvertibleOn.of_hom {Y : Scheme.{u}} (f : Y ⟶ X) [IsInvertibleOn n X
   intro y
   simpa using (IsInvertibleOn.isUnit_stalk (n := n) (f y)).map (f.stalkMap y).hom
 
+/-- A level invertible in the coefficient ring stays nonzero in every residue field
+of any scheme over it. -/
+theorem Hom.natCast_residueField_ne_zero_of_invertible
+    {R : Type u} [CommRing R] (s : X ⟶ Spec (.of R))
+    (n : ℕ) [Invertible (n : R)] (x : X) : (n : X.residueField x) ≠ 0 := by
+  have : IsInvertibleOn n (Spec (.of R)) :=
+    (isInvertibleOn_Spec_iff _ _).mpr (isUnit_of_invertible _)
+  exact (isInvertibleOn_iff_forall_residueField_ne_zero n X).mp
+    (IsInvertibleOn.of_hom s) x
+
 /-- An integer that is a unit in the global functions of `X` is one on every scheme over `X`. For a
 natural number this is `AlgebraicGeometry.Scheme.IsInvertibleOn.of_hom`. -/
 theorem Hom.isUnit_intCast {Y : Scheme.{u}} (f : Y ⟶ X) {m : ℤ} (hm : IsUnit (m : Γ(X, ⊤))) :

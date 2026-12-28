@@ -70,6 +70,9 @@ lemma cyclicInvariantProjection_cyclicInvariantStructureMap :
 instance : IsAffineHom (cyclicInvariantStructureMap B N) :=
   isAffineHom_desc _ (gammaOneLevelThreeBaseAction_structureMap B N)
 
+instance [IsAffine B] : IsAffine (cyclicInvariantQuotient B N) :=
+  isAffine_of_isAffineHom (cyclicInvariantStructureMap B N)
+
 /-- The marked family has finite projection even at primes dividing N. -/
 instance isFinite_cyclicInvariantProjection : IsFinite (cyclicInvariantProjection B N) := by
   have : LocallyOfFiniteType (gammaOneLevelThreeFamily B N).structureMap := by
