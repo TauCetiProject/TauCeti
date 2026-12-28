@@ -11,8 +11,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Lcomp
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Topology
 public import TauCeti.Algebra.Category.ModuleCat.Tower.MittagLeffler.Basic
 
-import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.LinearAlgebra.Isomorphisms
+import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
 
 /-!
 # The continuous dual of an inverse limit of vector spaces
@@ -42,30 +41,31 @@ universe u v
 
 noncomputable section
 
-variable {K : Type u} [Field K] (F : ModuleTower.{v} K)
+variable {K : Type u}
 
+variable [CommRing K] (F : ModuleTower.{v} K) in
 /-- The direct system of algebraic duals to the stages of a tower. -/
 abbrev dualDiagram : ℕ ⥤ ModuleCat.{max u v} K :=
   F.rightOp ⋙ ModuleCat.lcompFunctor K K K
 
+variable [Ring K] (F : ModuleTower.{v} K) in
 /-- A functional that vanishes on the limit of a Mittag-Leffler tower vanishes after some
 composite transition into its stage. -/
 theorem exists_dual_comp_transitionOfLE_eq_zero (hF : F.IsMittagLeffler) {n : ℕ}
     (g : Module.Dual K (F.obj (op n))) (hg : g ∘ₗ F.limπ n = 0) :
     ∃ (m : ℕ) (hnm : n ≤ m), g ∘ₗ F.transitionOfLE hnm = 0 := by
-  obtain ⟨m, hnm, hm⟩ := (F.isMittagLeffler_iff_ranges.1 hF) n
+  obtain ⟨⟨m⟩, f, hf⟩ := hF (op n)
+  have hnm : n ≤ m := leOfHom f.unop
   refine ⟨m, hnm, LinearMap.ext fun x ↦ ?_⟩
   obtain ⟨y, hy⟩ := F.exists_limπ_eq_of_forall_mem_range hF (F.transitionOfLE hnm x)
-    fun k hnk ↦ by
-      -- The stable image is contained in the image at every earlier index.
-      exact F.range_transitionOfLE_le hnk (le_max_right m k)
-        (by rw [hm (max m k) (le_max_left m k)]; exact ⟨x, rfl⟩)
+    fun _ hnk ↦ by
+      rw [← F.map_hom_eq_transitionOfLE f, F.transitionOfLE_def]
+      exact hf (homOfLE hnk).op ⟨x, rfl⟩
   simpa only [LinearMap.comp_apply, LinearMap.zero_apply, hy] using LinearMap.congr_fun hg y
 
-variable [TopologicalSpace K] [DiscreteTopology K]
-
-/-- Every continuous functional on the limit of a tower of discrete vector spaces is the
-pullback of a functional on a stage. -/
+variable [DivisionRing K] (F : ModuleTower.{v} K) [TopologicalSpace K] [DiscreteTopology K] in
+/-- Over a discrete division ring, every continuous functional on the limit of a tower of
+vector spaces is the pullback of a functional on a stage. -/
 theorem exists_dual_comp_limπ (f : F.lim →L[K] K) :
     ∃ (n : ℕ) (g : Module.Dual K (F.obj (op n))), g ∘ₗ F.limπ n = f.toLinearMap := by
   have hzero : ({0} : Set K) ∈ 𝓝 (f 0) := by
@@ -73,19 +73,10 @@ theorem exists_dual_comp_limπ (f : F.lim →L[K] K) :
   have hker : (LinearMap.ker f.toLinearMap : Set F.lim) ∈ 𝓝 0 :=
     f.continuous.continuousAt.preimage_mem_nhds hzero
   obtain ⟨n, -, hn⟩ := F.hasBasis_nhds_zero.mem_iff.1 hker
-  let π := F.limπ n
-  have hπ : LinearMap.ker π ≤ LinearMap.ker f.toLinearMap := hn
-  let g := (LinearMap.ker π).liftQ f.toLinearMap hπ ∘ₗ π.quotKerEquivRange.symm.toLinearMap
-  obtain ⟨g', hg'⟩ := g.exists_extend
-  refine ⟨n, g', LinearMap.ext fun x ↦ ?_⟩
-  let y : LinearMap.range π := ⟨π x, ⟨x, rfl⟩⟩
-  calc
-    g' (F.limπ n x) = g y := LinearMap.congr_fun hg' y
-    _ = f x := by
-      have hy : π.quotKerEquivRange.symm y = Submodule.Quotient.mk x :=
-        π.quotKerEquivRange_symm_apply_image x y.property
-      dsimp only [g, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-      rw [hy, Submodule.liftQ_apply, ContinuousLinearMap.coe_coe]
+  exact ⟨n, (LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule
+    (F.limπ n) f.toLinearMap).2 hn⟩
+
+variable [Field K] (F : ModuleTower.{v} K) [TopologicalSpace K] [DiscreteTopology K]
 
 /-- Pullback along projections gives a cocone of stage duals over the continuous dual. -/
 private def continuousDualCocone : Cocone F.dualDiagram where
@@ -108,10 +99,9 @@ private def continuousDualCocone : Cocone F.dualDiagram where
         apply ContinuousLinearMap.ext
         intro x
         refine (ModuleCat.lcompObjEquiv_map_apply K K K (F.map f.op) g (F.limπ j x)).trans ?_
-        have hπ := LinearMap.congr_fun (F.transitionOfLE_comp_limπ (leOfHom f)) x
-        have hf : f.op = (homOfLE (leOfHom f)).op := Subsingleton.elim _ _
+        rw [F.limπ_apply]
         exact congrArg (ModuleCat.lcompObjEquiv K K K (F.obj (op i)) g)
-          (by simpa only [hf, F.transitionOfLE_def, LinearMap.comp_apply] using hπ) }
+          ((F.map_apply_of_mem_lim x.property f.op).trans (F.limπ_apply i x).symm) }
 
 private def isColimitContinuousDualCocone (hF : F.IsMittagLeffler) :
     IsColimit F.continuousDualCocone := by
