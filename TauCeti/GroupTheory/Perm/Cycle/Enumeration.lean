@@ -11,7 +11,9 @@ public import Mathlib.Dynamics.PeriodicPts.Lemmas
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
+public import Mathlib.Data.ZMod.Basic
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.GroupTheory.Perm.OrbitCount.FinRotate
 import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
@@ -52,6 +54,10 @@ which `σ` is `finRotate`.
 
 ## Main results
 
+* `Equiv.Perm.IsCycle.exists_equiv_zmod`: for a cycle `σ` moving every point of `α`, some
+  bijection `e : ZMod (Fintype.card α) ≃ α` numbers the points along the cycle,
+  `σ (e k) = e (k + 1)` (adapted from B. Braams, `lean-POLY`,
+  <https://github.com/bjbraams/lean-POLY>, file `POLY/Composition/BurnsideSchur.lean`).
 * `Equiv.Perm.existsUnique_sameCycle_out`: the representatives `Quotient.out` of the cycle quotient
   pick exactly one point on every cycle.
 * `Equiv.Perm.finite_of_existsUnique_sameCycle`: a choice of one point on every cycle of a
@@ -218,6 +224,26 @@ theorem cycleIterateEquiv_symm_le_symm_apply_symm (a : α) (ha : 0 < minimalPeri
   rw [(σ.cycleIterateEquiv_symm_eq_zero_iff a ha _).2 (Equiv.apply_symm_apply σ a)] at h
   refine Nat.le_of_lt_succ (((σ.cycleIterateEquiv a ha).symm x).isLt.trans_le ?_)
   exact Nat.le_of_dvd (Nat.succ_pos _) (Nat.dvd_of_mod_eq_zero h.symm)
+
+/-- The points of a finite set can be numbered by `ℤ/n`, `n` the number of points, along a cycle `σ`
+that moves every point: for some bijection `e : ZMod n ≃ α`, `σ (e k) = e (k + 1)`. -/
+theorem IsCycle.exists_equiv_zmod [Fintype α] [DecidableEq α] {σ : Perm α} (hcyc : σ.IsCycle)
+    (hsupp : σ.supportFinset.card = Fintype.card α) :
+    ∃ e : ZMod (Fintype.card α) ≃ α, ∀ k, σ (e k) = e (k + 1) := by
+  have hmove (y : α) : σ y ≠ y := mem_supportFinset_iff.1 <| by
+    rw [Finset.eq_univ_of_card _ hsupp]
+    exact Finset.mem_univ y
+  obtain ⟨x₀, -, -⟩ := id hcyc
+  have : Nonempty α := ⟨x₀⟩
+  have : NeZero (Fintype.card α) := ⟨Fintype.card_ne_zero⟩
+  have horbit := TauCeti.orbitCount_eq_one_of_forall_sameCycle
+    (σ := σ) fun x y ↦ hcyc.sameCycle (hmove x) (hmove y)
+  obtain ⟨e, he⟩ := TauCeti.exists_equiv_permCongr_eq_finRotate horbit
+  refine ⟨(ZMod.finEquiv _).symm.toEquiv.trans e.symm, fun k ↦ ?_⟩
+  apply e.injective
+  simp only [Equiv.trans_apply, RingEquiv.toEquiv_eq_coe, RingEquiv.coe_toEquiv,
+    Equiv.apply_symm_apply, map_add, map_one]
+  rw [← Equiv.permCongr_apply, he, finRotate_apply]
 
 variable {J : Type*} (rep : J → α) (hrep : ∀ x, ∃! j, σ.SameCycle (rep j) x)
 
