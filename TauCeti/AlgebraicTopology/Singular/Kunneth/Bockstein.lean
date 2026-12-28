@@ -22,8 +22,8 @@ it is `(-1)^p` times Mac Lane's element `⟨β x, r, β y⟩` of `Tor₁` for th
 and `β y` (`ModuleCat.torOneMk`), in the summand `(p, q)`. No finiteness is assumed of the homology
 of `X` and `Y`.
 
-By `TopCat.range_singularHomologyBocksteinOfRegular` every pair of `r`-torsion classes is of the
-form `β x`, `β y`, so this describes all elements `⟨u, r, v⟩` for homology classes by Bocksteins.
+By `TopCat.exact_singularHomologyBocksteinOfRegular_lsmul` every pair of `r`-torsion classes is of
+the form `β x`, `β y`, so this describes all elements `⟨u, r, v⟩` for homology classes by Bocksteins.
 If `u ∈ Hₚ(X; k)` and `v ∈ H_q(Y; k)` have annihilators `(ϖ ^ i)` and `(ϖ ^ j)`, for a regular
 element `ϖ`, then with `d = min i j` the classes `ϖ ^ (i - d) • u` and `ϖ ^ (j - d) • v` are killed
 by `ϖ ^ d`. If they are the Bocksteins `β_d x` and `β_d y` of `ϖ ^ d`, then `β_d (x × y)` maps to
@@ -258,7 +258,7 @@ be regular on the hereditary commutative ring `k`, for instance `ℓ` in `ℤ_�
 Bockstein of `ϖ ^ d`. If `x ∈ Hₚ₊₁(X; k/ϖ ^ d)` and `y ∈ H_{q+1}(Y; k/ϖ ^ d)` satisfy
 `β_d x = ϖ ^ (i - d) • u` and `β_d y = ϖ ^ (j - d) • v`, then the image of `β_d (x × y)` in the
 Künneth `Tor` term is that of a generator `g` of `Tor₁(⟨u⟩, ⟨v⟩)` with annihilator `(ϖ ^ d)`. Such
-`x` and `y` always exist (`TopCat.range_singularHomologyBocksteinOfRegular`). -/
+`x` and `y` always exist (`TopCat.exact_singularHomologyBocksteinOfRegular_lsmul`). -/
 theorem exists_generator_Tor_eq_singularHomologyBocksteinPow {ϖ : k}
     (hϖ : IsSMulRegular k ϖ) {i j p q m : ℕ} (h : p + q = m)
     {u : ((singularHomologyFunctor _ p).obj (𝟙_ (ModuleCat.{w} k))).obj X}
