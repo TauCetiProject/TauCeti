@@ -42,41 +42,33 @@ theorem hasDerivAt_deriv_regularizedReducedAction_chart {a b T r : ℝ} (hab : a
     (hU : IsOpen U) (hsub : {r} ×ˢ uIcc a b ⊆ U)
     (hγ : MapsTo γ U (extChartAt I x).source)
     (hw : ContDiffOn ℝ 2 w U)
-    (hG : ContDiffOn ℝ 2 (fun p ↦
-      (g (T - p.2 ^ 2)).toNondegenerateMetric.chartMetric x (extChartAt I x (γ p))) U)
+    (hG : ContDiffOn ℝ 2 (fun p ↦ squareTimeChartMetric g T x (p.2, extChartAt I x (γ p))) U)
     (hV : ContDiffOn ℝ 2 (fun p ↦ 2 * p.2 ^ 2 *
-      (g (T - p.2 ^ 2)).scalarCurvature ((extChartAt I x).symm (extChartAt I x (γ p)))) U)
+      squareTimeChartScalar g T x (p.2, extChartAt I x (γ p))) U)
     (hv : ∀ᶠ s in 𝓝 r, ∀ᵐ t ∂volume.restrict (Icc a b),
       (trivializationAt E (TangentSpace I) x).symm (γ (s, t)) (w (s, t)) =
         curveVelocity I (fun t ↦ γ (s, t)) t) :
     HasDerivAt (deriv fun s ↦ regularizedReducedAction I g T (fun t ↦ γ (s, t)) a b)
       (∫ t in a..b, quadraticSecondVariationDensity
-        (fun s ↦ (g (T - t ^ 2)).toNondegenerateMetric.chartMetric x (extChartAt I x (γ (s, t))))
+        (fun s ↦ squareTimeChartMetric g T x (t, extChartAt I x (γ (s, t))))
         (fun s ↦ w (s, t))
         (fun s ↦ 2 * t ^ 2 *
-          (g (T - t ^ 2)).scalarCurvature ((extChartAt I x).symm (extChartAt I x (γ (s, t))))) r)
+          squareTimeChartScalar g T x (t, extChartAt I x (γ (s, t)))) r)
       r := by
-  let G : ℝ × E → E →L[ℝ] E →L[ℝ] ℝ := fun p ↦
-    (g (T - p.1 ^ 2)).toNondegenerateMetric.chartMetric x p.2
-  let V : ℝ × E → ℝ := fun p ↦ 2 * p.1 ^ 2 *
-    (g (T - p.1 ^ 2)).scalarCurvature ((extChartAt I x).symm p.2)
+  let G := squareTimeChartMetric g T x
+  let V (p : ℝ × E) := 2 * p.1 ^ 2 * squareTimeChartScalar g T x p
   let q : ℝ × ℝ → E := fun p ↦ extChartAt I x (γ p)
   have hsym : ∀ p ∈ U, ∀ u v, G (p.2, q p) u v = G (p.2, q p) v u := by
     intro p hp u v
-    dsimp only [G, q]
+    simp only [G, q, squareTimeChartMetric_apply]
     rw [ContMDiffNondegenerateMetric.chartMetric_extChartAt_apply _ (hγ hp),
       ContMDiffNondegenerateMetric.chartMetric_extChartAt_apply _ (hγ hp)]
     exact ContMDiffNondegenerateMetric.apply_comm _ _ _ _
   have hd := (hasDerivAt_deriv_quadraticAction_of_symmetric hU hsub
     (G := G) (V := V) (q := q) hG hw hV hsym).2
-  obtain ⟨u, v, huo, _, hu, hv', huv⟩ :=
-    generalized_tube_lemma isCompact_singleton isCompact_uIcc hU hsub
   have heq : (fun s ↦ regularizedReducedAction I g T (fun t ↦ γ (s, t)) a b) =ᶠ[𝓝 r]
-      fun s ↦ quadraticAction G V (fun t ↦ q (s, t)) (fun t ↦ w (s, t)) a b := by
-    filter_upwards [huo.mem_nhds (hu (mem_singleton r)), hv] with s hs hvs
-    refine (quadraticAction_eq_regularizedReducedAction g hab x ?_ hvs).symm
-    intro t ht
-    exact hγ (huv ⟨hs, hv' (by simpa only [uIcc_of_le hab] using ht)⟩)
+      fun s ↦ quadraticAction G V (fun t ↦ q (s, t)) (fun t ↦ w (s, t)) a b :=
+    eventuallyEq_regularizedReducedAction_quadraticAction g hab x hU hsub hγ hv
   exact hd.congr_of_eventuallyEq heq.deriv
 
 end TauCeti.Manifold
