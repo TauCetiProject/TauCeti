@@ -57,6 +57,11 @@ the inverse of the target model on its range, and a congruence.
   product of half-spaces is smooth.
 * `TauCeti.contMDiffAt_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_symm`: its inverse is
   smooth away from the corner.
+* `TauCeti.hasFDerivAt_prodHalfSpaceAmbient_apply_zero`: the normal coordinate of the rounding has
+  zero derivative where both normal coordinates vanish.
+* `TauCeti.not_mdifferentiableAt_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_symm`,
+  `TauCeti.not_mdifferentiableAt_roundedSquareHomeomorph_symm`: at the corner, the inverses are not
+  differentiable.
 * `TauCeti.contMDiff_roundedSquareHomeomorph`,
   `TauCeti.isLocalDiffeomorphAt_roundedSquareHomeomorph`,
   `TauCeti.isLocalDiffeomorphAt_roundedSquareHomeomorph_symm`: the rounding of the square of collar
@@ -265,6 +270,86 @@ theorem contMDiffAt_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_symm {n :
   dsimp only [J]
   rw [modelWithCornersEuclideanHalfSpace_apply]
 
+/-- On the half-space, the inverse of rounding the corner, read in charts, is
+`TauCeti.prodHalfSpaceAmbientInv`. -/
+private theorem prodHalfSpaceAmbientInv_eq_writtenInExtChartAt
+    (y : EuclideanHalfSpace (p + q + 1 + 1)) {v : EuclideanSpace ℝ (Fin (p + q + 1 + 1))}
+    (hv : v ∈ range (𝓡∂ (p + q + 1 + 1))) :
+    prodHalfSpaceAmbientInv p q v =
+      writtenInExtChartAt (𝓡∂ (p + q + 1 + 1)) ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) y
+        (euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph p q).symm v := by
+  rw [range_modelWithCornersEuclideanHalfSpace] at hv
+  -- The product of half-spaces carries the product of the self-charts, not `chartedSpaceSelf`, so
+  -- `extChartAt_self_eq` does not rewrite its chart; both charts are the identity by definition.
+  change _ = (𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))
+    ((euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph p q).symm ((𝓡∂ (p + q + 1 + 1)).symm v))
+  rw [modelWithCornersEuclideanHalfSpace_symm_apply_of_le hv,
+    euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_symm_apply,
+    modelWithCornersEuclideanHalfSpace_prod_apply]
+
+/-- The normal coordinate `2 x₀ y₀` of `TauCeti.prodHalfSpaceAmbient` has zero derivative at a point
+whose two normal coordinates vanish. -/
+theorem hasFDerivAt_prodHalfSpaceAmbient_apply_zero
+    {x : EuclideanSpace ℝ (Fin (p + 1)) × EuclideanSpace ℝ (Fin (q + 1))}
+    (hx : x.1 0 = 0 ∧ x.2 0 = 0) :
+    HasFDerivAt (fun x ↦ prodHalfSpaceAmbient p q x 0) (0 : _ →L[ℝ] ℝ) x := by
+  simp only [prodHalfSpaceAmbient_apply_zero]
+  let L₁ : EuclideanSpace ℝ (Fin (p + 1)) × EuclideanSpace ℝ (Fin (q + 1)) →L[ℝ] ℝ :=
+    (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin (p + 1))).comp (ContinuousLinearMap.fst ℝ _ _)
+  let L₂ : EuclideanSpace ℝ (Fin (p + 1)) × EuclideanSpace ℝ (Fin (q + 1)) →L[ℝ] ℝ :=
+    (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin (q + 1))).comp (ContinuousLinearMap.snd ℝ _ _)
+  have hq : HasFDerivAt quadrantSq (0 : ℝ × ℝ →L[ℝ] ℝ × ℝ) ((L₁.prod L₂) x) := by
+    rw [show (L₁.prod L₂) x = 0 from Prod.ext hx.1 hx.2]
+    exact hasFDerivAt_quadrantSq_zero
+  have h := hasFDerivAt_fst.comp x (hq.comp x (L₁.prod L₂).hasFDerivAt)
+  simpa [Function.comp_def, quadrantSq_apply, L₁, L₂] using h
+
+/-- **The inverse of rounding the corner is not differentiable at the corner**: at the image of a
+point whose two normal coordinates vanish, the inverse of
+`TauCeti.euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph` is not differentiable. Off the corner
+it is smooth (`TauCeti.contMDiffAt_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_symm`). -/
+theorem not_mdifferentiableAt_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_symm
+    {z : EuclideanHalfSpace (p + 1) × EuclideanHalfSpace (q + 1)}
+    (hz : z.1.val 0 = 0 ∧ z.2.val 0 = 0) :
+    ¬ MDifferentiableAt (𝓡∂ (p + q + 1 + 1)) ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1)))
+      (euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph p q).symm
+      (euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph p q z) := by
+  let J := 𝓡∂ (p + q + 1 + 1)
+  set y := euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph p q z
+  intro h
+  have hG : DifferentiableWithinAt ℝ (prodHalfSpaceAmbientInv p q) (range J) (J y) :=
+    h.differentiableWithinAt_writtenInExtChartAt.congr
+      (fun _ hv ↦ prodHalfSpaceAmbientInv_eq_writtenInExtChartAt y hv)
+      (prodHalfSpaceAmbientInv_eq_writtenInExtChartAt y (mem_range_self _))
+  -- `prodHalfSpaceAmbientInv` sends `J y` to the corner point of the product.
+  have hJy : J y = prodHalfSpaceAmbient p q (z.1.val, z.2.val) :=
+    coe_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_apply z
+  have hx₀ : prodHalfSpaceAmbientInv p q (J y) = (z.1.val, z.2.val) := by
+    rw [hJy]
+    exact prodHalfSpaceAmbientInv_prodHalfSpaceAmbient z.1.property z.2.property
+  -- The normal coordinate `2 x₀ y₀` of `prodHalfSpaceAmbient` has zero derivative at the corner.
+  let φ : EuclideanSpace ℝ (Fin (p + 1)) × EuclideanSpace ℝ (Fin (q + 1)) → ℝ :=
+    fun x ↦ prodHalfSpaceAmbient p q x 0
+  have hφ : HasFDerivAt φ (0 : _ →L[ℝ] ℝ) (prodHalfSpaceAmbientInv p q (J y)) := by
+    rw [hx₀]
+    exact hasFDerivAt_prodHalfSpaceAmbient_apply_zero hz
+  -- On the half-space, the normal coordinate of `prodHalfSpaceAmbient ∘ prodHalfSpaceAmbientInv`
+  -- is the normal coordinate `v ↦ v 0`.
+  have hEq : EqOn (fun v : EuclideanSpace ℝ (Fin (p + q + 1 + 1)) ↦ v 0)
+      (φ ∘ prodHalfSpaceAmbientInv p q) (range J) := fun v hv ↦ by
+    rw [range_modelWithCornersEuclideanHalfSpace] at hv
+    exact (congrArg (fun w ↦ w 0) (prodHalfSpaceAmbient_prodHalfSpaceAmbientInv hv)).symm
+  have h₀ := (hφ.comp_hasFDerivWithinAt (J y) hG.hasFDerivWithinAt).congr' hEq (mem_range_self y)
+  let L : EuclideanSpace ℝ (Fin (p + q + 1 + 1)) →L[ℝ] ℝ := EuclideanSpace.proj (𝕜 := ℝ) 0
+  have h₁ : HasFDerivWithinAt (fun v : EuclideanSpace ℝ (Fin (p + q + 1 + 1)) ↦ v 0) L
+      (range J) (J y) :=
+    L.hasFDerivAt.hasFDerivWithinAt
+  -- The two derivatives agree, as the half-space has unique derivatives; on `e₀` the first is
+  -- `0` and the second is `1`.
+  have := congrArg (fun T ↦ T (EuclideanSpace.single 0 1))
+    ((J.uniqueDiffOn _ (mem_range_self y)).eq h₀ h₁)
+  simp [L] at this
+
 end HalfSpace
 
 /-! ### The rounded square of collar depths -/
@@ -313,6 +398,30 @@ theorem contMDiffAt_roundedSquareHomeomorph_symm {n : WithTop ℕ∞}
   refine h.congr_of_eventuallyEq (Eventually.of_forall fun w ↦ ?_)
   exact Prod.ext (coe_roundedSquareHomeomorph_symm_apply_fst w)
     (coe_roundedSquareHomeomorph_symm_apply_snd w)
+
+/-- At the corner, the inverse of the rounding of the square of collar depths is not
+differentiable. -/
+theorem not_mdifferentiableAt_roundedSquareHomeomorph_symm {z : normalIioOpens 1 × normalIioOpens 1}
+    (hz : (z.1 : EuclideanHalfSpace 1).val 0 = 0 ∧ (z.2 : EuclideanHalfSpace 1).val 0 = 0) :
+    ¬ MDifferentiableAt (𝓡∂ (1 + 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) roundedSquareHomeomorph.symm
+      (roundedSquareHomeomorph z) := by
+  intro h
+  have hP : MDifferentiableAt ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1))
+      (Prod.map (Subtype.val : normalIioOpens 1 → EuclideanHalfSpace 1)
+        (Subtype.val : normalIioOpens 1 → EuclideanHalfSpace 1))
+      (roundedSquareHomeomorph.symm (roundedSquareHomeomorph z)) :=
+    (contMDiff_subtypeVal.prodMap contMDiff_subtypeVal).mdifferentiableAt one_ne_zero
+  -- The depths of a point of the rounded square are read by the inverse of `ρ₀`.
+  have h₁ : MDifferentiableAt (𝓡∂ (1 + 1)) ((𝓡∂ 1).prod (𝓡∂ 1))
+      ((ρ₀).symm ∘
+        (Subtype.val : roundedSquare → EuclideanHalfSpace (1 + 1))) (roundedSquareHomeomorph z) :=
+    (hP.comp _ h).congr_of_eventuallyEq
+      (Eventually.of_forall fun w ↦ (coe_roundedSquareHomeomorph_symm_apply w).symm)
+  have hv := isLocalDiffeomorph_subtype_val (I := 𝓡∂ (1 + 1)) (n := 1) (roundedSquareHomeomorph z)
+  have h₃ := (hv.mdifferentiableAt_comp_iff one_ne_zero).mp h₁
+  rw [coe_roundedSquareHomeomorph_apply] at h₃
+  exact not_mdifferentiableAt_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_symm
+    (z := ((z.1 : EuclideanHalfSpace 1), (z.2 : EuclideanHalfSpace 1))) hz h₃
 
 /-- The pairs of collar depths off the corner, an open set. -/
 private def offCorner : Set (normalIioOpens 1 × normalIioOpens 1) :=

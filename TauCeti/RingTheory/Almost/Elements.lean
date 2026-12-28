@@ -14,7 +14,8 @@ public import Mathlib.CategoryTheory.Monad.Limits
 public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
 public import Mathlib.RingTheory.Flat.CategoryTheory
 public import TauCeti.RingTheory.Almost.Hom
-public import TauCeti.RingTheory.Almost.Module
+public import TauCeti.RingTheory.Almost.Module.Basic
+import Mathlib.CategoryTheory.Localization.Bousfield
 
 /-!
 # Almost elements and the left adjoint of almostification
@@ -45,6 +46,11 @@ elements become `N ↦ Hom_V(m~, N)` and `M_!` becomes the inclusion of firm mod
 
 * `TauCeti.Almost.Module.adjElements`: almostification is left adjoint to `elements`, with unit
   `x ↦ (V → M, 1 ↦ x)^a` (`TauCeti.Almost.Module.adjElements_unit_app_hom_apply`).
+* `TauCeti.Almost.Module.exists_elements_lift_smul`: if `φ` is an epimorphism and `ε ∈ m`, then
+  `ε • x` lifts along `φ_*` for each almost element `x` of the target.
+* `TauCeti.Almost.BasicSetup.IsAlmostIso.bijective_comp_elements`: precomposition with an almost
+  isomorphism is bijective on maps into `M_*`. Hence every linear map `m → M_*` is `ε ↦ ε • x` for
+  some `x` (`TauCeti.Almost.Module.exists_elements_eq_smul`).
 * `TauCeti.Almost.Module.adjShriek`: `shriek` is left adjoint to almostification.
 * `TauCeti.Almost.Module.fullyFaithfulElements` and `TauCeti.Almost.Module.fullyFaithfulShriek`:
   both adjoints are fully faithful, so the counit `(M_*)^a → M` and the unit `M → (M_!)^a` are
@@ -233,6 +239,39 @@ theorem toAlmost_map_toSpanSingleton_comp_adjElements_counit_app (M : Module S)
   have h := adjElements_homEquiv_apply_hom_apply S ((adjElements S).counit.app M) x
   rw [Adjunction.homEquiv_unit, Adjunction.right_triangle_components] at h
   exact h.symm.trans (ModuleCat.id_apply ((elements S).obj M) x)
+
+/-- **Preimages of almost elements exist up to `m`** (Gabber–Ramero, Remark 2.2.14(ii)): if `φ` is
+an epimorphism of almost modules, `x` an almost element of its target and `ε ∈ m`, then `ε • x` is
+the image under `φ_*` of an almost element of the source. -/
+theorem exists_elements_lift_smul {M N : Module S} (φ : M ⟶ N) [Epi φ] (x : (elements S).obj N)
+    {ε : V} (hε : ε ∈ S.ideal) : ∃ y, (elements S).map φ y = ε • x := by
+  have hφ : (toAlmost S).map ((elements S).map φ) =
+      (adjElements S).counit.app M ≫ φ ≫ inv ((adjElements S).counit.app N) :=
+    (NatIso.naturality_2' (adjElements S).counit φ).symm
+  have h := (epi_toAlmost_map_iff S ((elements S).map φ)).1 (hφ ▸ inferInstance)
+  have hx := h.smul_eq_zero hε (Submodule.Quotient.mk x)
+  rwa [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
+    LinearMap.mem_range] at hx
+
+/-- **Almost isomorphisms are inverted by maps into almost elements**: precomposition with an
+almost isomorphism `g : M ⟶ N` is a bijection from the linear maps `N ⟶ P_*` to the linear maps
+`M ⟶ P_*`. -/
+theorem _root_.TauCeti.Almost.BasicSetup.IsAlmostIso.bijective_comp_elements
+    {M N : ModuleCat.{u} V} {g : M ⟶ N} (hg : S.IsAlmostIso g.hom) (P : Module S) :
+    Function.Bijective fun h : N ⟶ (elements S).obj P ↦ g ≫ h :=
+  (ObjectProperty.isLocal_iff_isIso_map (adjElements S) g).mpr ((isIso_toAlmost_map_iff S g).mpr hg)
+    _ ⟨P, rfl⟩
+
+/-- Every linear map from `m` to the almost elements of `M` is `ε ↦ ε • x` for some almost
+element `x`. -/
+theorem exists_elements_eq_smul (M : Module S) (f : S.ideal →ₗ[V] (elements S).obj M) :
+    ∃ x : (elements S).obj M, ∀ ε, f ε = (ε : V) • x := by
+  obtain ⟨h, hh⟩ := (BasicSetup.IsAlmostIso.bijective_comp_elements S
+    (g := ModuleCat.ofHom S.ideal.subtype) S.isAlmostIso_subtype M).2 (ModuleCat.ofHom f)
+  refine ⟨h.hom (1 : V), fun ε ↦ ?_⟩
+  have h' := h.hom.map_smul (ε : V) (1 : V)
+  rw [smul_eq_mul, mul_one] at h'
+  exact congr($(hh).hom ε).symm.trans h'
 
 /-- The almost-Hom formula for `Hom(V^a, N^a)`:
 `Hom(V^a, N^a) ≅ Hom_V(m~ ⊗[V] V, N) ≅ Hom_V(m~, N)`. -/

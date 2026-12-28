@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Rayleigh
+import TauCeti.Analysis.InnerProductSpace.Lipschitz
 
 /-!
 # Operator norm bounds from symmetric quadratic forms
@@ -36,6 +37,18 @@ theorem abs_re_inner_map_self_le_opNorm {𝕜 E : Type*} [RCLike 𝕜] [Seminorm
     _ ≤ ‖T x‖ * ‖x‖ := norm_inner_le_norm _ _
     _ ≤ ‖T‖ * ‖x‖ * ‖x‖ := by gcongr; exact T.le_opNorm x
     _ = ‖T‖ * ‖x‖ ^ 2 := by ring
+
+/-- A bound `‖T x‖² ≤ C * re ⟪T x, x⟫` with `C ≥ 0` bounds the operator norm by `C`.
+No symmetry or completeness assumption is needed. -/
+theorem norm_le_of_norm_sq_le_mul_re_inner {𝕜 E : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E] (T : E →L[𝕜] E) {C : ℝ}
+    (hC : 0 ≤ C) (h : ∀ x, ‖T x‖ ^ 2 ≤ C * RCLike.re (Inner.inner 𝕜 (T x) x)) :
+    ‖T‖ ≤ C := by
+  let := InnerProductSpace.rclikeToReal 𝕜 E
+  apply T.opNorm_le_of_lipschitzWith (K := NNReal.mk C hC)
+  apply TauCeti.lipschitzWith_of_norm_sub_sq_le_mul_inner_sub
+  intro x y
+  simpa only [map_sub, real_inner_eq_re_inner, NNReal.coe_mk] using h (x - y)
 
 /-- For a symmetric continuous linear map, a nonnegative uniform bound on the absolute value of
 the real part of its quadratic form over unit vectors bounds its operator norm. -/

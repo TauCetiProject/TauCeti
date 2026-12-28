@@ -88,8 +88,9 @@ representation lies in the image of the framed holonomy map at every point that 
 the class `[e₀, 1]` of the identity over the constant path `e₀` of the universal cover
 (`MonoidHom.mem_range_framedFlatModuliHolonomy`), and its conjugacy class lies in the
 image of the unbased holonomy map (`MonoidHom.conjugacyClass_mem_range_flatModuliHolonomy`; both in
-`TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Range`). The topology of the
-moduli spaces is not treated here.
+`TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Range`). The continuity of the
+holonomy maps is proved in
+`TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Gauge.Continuity`.
 
 ## Main definitions
 

@@ -41,12 +41,12 @@ invariant under gauge transformations
   `H⁰_A(Σ; ad P)` is finite-dimensional, `H²_A(Σ; ad P) → H⁰_A(Σ; ad P)*` is onto
   (`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_surjective`).
 
-When the curvature of `A` takes values fixed by the adjoint action, for instance for a flat
-connection or at a constant curvature level `X ⊗ vol_Σ` with `X` fixed by the adjoint action (any
-central `X` when `G` is connected), the connection that `A` induces on `ad P` is flat and the
-pairing is injective for every structure group, which is twisted Poincaré duality in top degree for
-the local system `ad P` (`TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology.Duality`). This
-covers every connection when the structure group is commutative, whose adjoint action is trivial
+When the curvature of `A` takes values in the centre of `𝔤`, for instance for a flat connection or
+at a constant central curvature level `X ⊗ vol_Σ`, the connection that `A` induces on `ad P` is
+flat and the pairing is injective for every structure group, which is twisted Poincaré duality in
+top degree for the local system `ad P`
+(`TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology.Duality`). This covers every connection
+when the structure group is commutative, as its Lie algebra is abelian
 (`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_bijective_of_isMulCommutative`); there,
 over a closed connected oriented surface, `dim H²_A = dim 𝔤 = dim H⁰_A`
 (`finrank_adCohomologyTwo_eq_finrank_ker_adCovariantDeriv_of_isMulCommutative`, in the namespace

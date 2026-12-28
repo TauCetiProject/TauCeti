@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.GroupExtension.Defs
 public import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
@@ -37,8 +38,9 @@ indexed by `m` is isomorphic to `A_{n,m}(R)`; in particular the stabilizer in `G
 the first `r` standard basis vectors `(e₁, …, e_r)` is isomorphic to `A_{n-r,r}(R)`. Through
 these stabilizers of standard frames, the action of `GL (Fin n) R` on the unimodular frames of
 `Rⁿ` computes the homology of general linear groups: over a semilocal ring with infinite residue
-fields, a theorem of Nesterenko and Suslin (not proved here) says that the inclusion
-`GL n R → A_{n,m}(R)` induces isomorphisms on integral homology.
+fields, a theorem of Nesterenko and Suslin says that the inclusion `GL n R → A_{n,m}(R)` induces
+isomorphisms on integral homology. It is `TauCeti.groupHomology.isIso_map_affineInclusion`, in
+`TauCeti.RepresentationTheory.Homological.GroupHomology.BlockTriangular`.
 
 ## Main definitions
 
@@ -49,6 +51,9 @@ fields, a theorem of Nesterenko and Suslin (not proved here) says that the inclu
   `u ↦ (1 0; u 1)`.
 * `TauCeti.affineTranslationEquivKer R n m`: the additive group of `m × n` matrices is
   isomorphic to the kernel of the projection.
+* `TauCeti.affineGroup.toGroupExtension R n m`: `A_{n,m}(R)` as an extension of `GL n R` by the
+  additive group of `m × n` matrices, and `TauCeti.affineGroup.splitting R n m`, its splitting by
+  `affineInclusion`.
 * `TauCeti.stabilizerEquivAffineGroup`: for `e : ι ≃ n ⊕ m`, the stabilizer of the standard
   columns `e⁻¹ (inr j)` in `GL ι R` is isomorphic to `A_{n,m}(R)`.
 * `TauCeti.stabilizerCastLEEquivAffineGroup`: the stabilizer of `(e₁, …, e_r)` in
@@ -277,6 +282,55 @@ def affineTranslationEquivKer :
 theorem coe_affineTranslationEquivKer_apply (u : Multiplicative (Matrix m n R)) :
     (affineTranslationEquivKer R n m u : affineGroup R n m) = affineTranslation R n m u :=
   (rfl)
+
+/-- The affine group `A_{n,m}(R)` as an extension of `GL n R` by the additive group of `m × n`
+matrices. -/
+def affineGroup.toGroupExtension :
+    GroupExtension (Multiplicative (Matrix m n R)) (affineGroup R n m) (GL n R) where
+  inl := affineTranslation R n m
+  rightHom := affineProjection R n m
+  inl_injective := affineTranslation_injective R n m
+  range_inl_eq_ker_rightHom := (ker_affineProjection R n m).symm
+  rightHom_surjective := affineProjection_surjective R n m
+
+/-- The inclusion of the kernel of the extension `affineGroup.toGroupExtension` is
+`affineTranslation`. -/
+@[simp]
+theorem affineGroup.toGroupExtension_inl :
+    (affineGroup.toGroupExtension R n m).inl = affineTranslation R n m :=
+  (rfl)
+
+/-- The projection of the extension `affineGroup.toGroupExtension` is `affineProjection`. -/
+@[simp]
+theorem affineGroup.toGroupExtension_rightHom :
+    (affineGroup.toGroupExtension R n m).rightHom = affineProjection R n m :=
+  (rfl)
+
+/-- The inclusion of `GL n R` splits the extension `affineGroup.toGroupExtension`. -/
+def affineGroup.splitting : (affineGroup.toGroupExtension R n m).Splitting where
+  __ := affineInclusion R n m
+  rightInverse_rightHom := affineProjection_affineInclusion R n m
+
+/-- The homomorphism underlying the splitting of `affineGroup.toGroupExtension` is
+`affineInclusion`. -/
+@[simp]
+theorem affineGroup.splitting_toMonoidHom :
+    (affineGroup.splitting R n m).toMonoidHom = affineInclusion R n m :=
+  (rfl)
+
+/-- The splitting of `affineGroup.toGroupExtension` sends `g` to `(g 0; 0 1)`. -/
+@[simp]
+theorem affineGroup.splitting_apply (g : GL n R) :
+    affineGroup.splitting R n m g = affineInclusion R n m g :=
+  (rfl)
+
+/-- Conjugation by `(g 0; 0 1)` sends the translation by `u` to the translation by `u g⁻¹`. -/
+theorem affineTranslation_eq_conj (g : GL n R) (u : Matrix m n R) :
+    affineTranslation R n m (Multiplicative.ofAdd (u * ((g⁻¹ : GL n R) : Matrix n n R))) =
+      affineInclusion R n m g * affineTranslation R n m (Multiplicative.ofAdd u) *
+        (affineInclusion R n m g)⁻¹ := by
+  rw [eq_mul_inv_iff_mul_eq]
+  exact Subtype.ext (Units.ext (by simp [fromBlocks_multiply, Matrix.mul_assoc]))
 
 /-- Every element of the affine group factors as `(g 0; u 1) = (g 0; 0 1) (1 0; u 1)`. -/
 theorem affineInclusion_affineProjection_mul_affineTranslation (M : affineGroup R n m) :

@@ -6,6 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.EquivalenceRelation
+public import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.Basic
+public import TauCeti.CategoryTheory.Limits.FunctorCategory.Shapes.Pullbacks
+import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
+import TauCeti.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 
 /-!
 # Internal equivalence relations through their points
@@ -25,9 +30,20 @@ is an equivalence relation (Stacks, Definition 39.3.1 (022P), for schemes).
   then `p₁, p₂` is an internal equivalence relation if and only if it is jointly monic and
   `Rel.ofPairHom p₁ p₂ T` is an equivalence for every `T`.
 * `CategoryTheory.IsEquivalenceRelation.refl`, `.symm`, `.trans`: chosen reflexivity, symmetry
-  and transitivity morphisms of an internal equivalence relation, with their laws.
+  and transitivity morphisms of an internal equivalence relation, with their laws. For functors to
+  types the laws are also stated on elements, for instance
+  `CategoryTheory.IsEquivalenceRelation.transitivity₁_app` and
+  `CategoryTheory.IsEquivalenceRelation.trans_app_self_symm`.
+* `CategoryTheory.JointlyMono₂.mono_lift`: a jointly monic pair `R ⟶ X₁`, `R ⟶ X₂`, for instance an
+  internal equivalence relation, makes `R` a subobject of `X₁ × X₂`, and
+  `CategoryTheory.JointlyMono₂.app_ext`: for functors to types, the elements of `R` are determined
+  by their images. The Yoneda embedding preserves jointly monic pairs
+  (`CategoryTheory.JointlyMono₂.yoneda_map`).
 * `CategoryTheory.IsEquivalenceRelation.swap`: exchanging the projections of an internal
   equivalence relation gives an internal equivalence relation.
+* `CategoryTheory.IsEquivalenceRelation.map`: a functor that preserves pullbacks and the joint
+  monicity of the projections preserves internal equivalence relations, and
+  `CategoryTheory.IsEquivalenceRelation.yoneda_map`: so does the Yoneda embedding.
 * `CategoryTheory.IsKernelPair.isEquivalenceRelation`: a kernel pair is an internal equivalence
   relation, and `CategoryTheory.IsEquivalenceRelation.id`: so is the diagonal.
 * `TauCeti.CategoryTheory.restrictRel f p₁ p₂`: the restriction `R ×_{X × X} (Y × Y)` of a pair
@@ -38,6 +54,11 @@ is an equivalence relation (Stacks, Definition 39.3.1 (022P), for schemes).
   relation is an internal equivalence relation (Stacks, Lemma 39.3.2 (02V8), for schemes), and
   `CategoryTheory.IsKernelPair.restrictRel`: restricting the kernel pair of `φ` along `f` gives
   the kernel pair of `f ≫ φ`.
+* `CategoryTheory.IsEquivalenceRelation.of_isPullback_of_mono`: an internal equivalence relation
+  restricts to a subobject `i : X' ⟶ X` along which the first projection pulls back and which the
+  second projection preserves.
+* `CategoryTheory.Over.isEquivalenceRelation_left`: an internal equivalence relation over a base is
+  an internal equivalence relation of the underlying objects.
 
 ## References
 
@@ -47,6 +68,8 @@ is an equivalence relation (Stacks, Definition 39.3.1 (022P), for schemes).
 -/
 
 public section
+
+universe w
 
 namespace TauCeti.CategoryTheory
 
@@ -124,6 +147,42 @@ open Limits TauCeti.CategoryTheory
 
 variable {C : Type*} [Category* C] {R X : C} {p₁ p₂ : R ⟶ X}
 
+namespace JointlyMono₂
+
+/-- Exchanging the two morphisms of a jointly monic pair gives a jointly monic pair. -/
+theorem swap {X₁ X₂ : C} (p₁ : R ⟶ X₁) (p₂ : R ⟶ X₂) [JointlyMono₂ p₁ p₂] :
+    JointlyMono₂ p₂ p₁ :=
+  ⟨fun _ f g h₂ h₁ ↦ right_cancellation f g h₁ h₂⟩
+
+section
+
+open MonoidalCategory CartesianMonoidalCategory
+
+/-- For a jointly monic pair `p₁ : R ⟶ X₁`, `p₂ : R ⟶ X₂`, the morphism `(p₁, p₂) : R ⟶ X₁ × X₂` is
+a monomorphism. -/
+theorem mono_lift [CartesianMonoidalCategory C] {X₁ X₂ : C} (p₁ : R ⟶ X₁) (p₂ : R ⟶ X₂)
+    [JointlyMono₂ p₁ p₂] : Mono (lift p₁ p₂) :=
+  ⟨fun f g hfg ↦ right_cancellation (p₁ := p₁) (p₂ := p₂) f g
+    (by simpa using congr($hfg ≫ fst _ _)) (by simpa using congr($hfg ≫ snd _ _))⟩
+
+/-- For a jointly monic pair `p₁ : R ⟶ X₁`, `p₂ : R ⟶ X₂` of morphisms of functors to types, an
+element of `R` is determined by its images under `p₁` and `p₂`. -/
+theorem app_ext {R X₁ X₂ : C ⥤ Type w} (p₁ : R ⟶ X₁) (p₂ : R ⟶ X₂) [JointlyMono₂ p₁ p₂] {U : C}
+    {r r' : R.obj U} (h₁ : p₁.app U r = p₁.app U r') (h₂ : p₂.app U r = p₂.app U r') : r = r' :=
+  (mono_iff_injective _).1 ((NatTrans.mono_iff_mono_app _).1 (mono_lift p₁ p₂) U)
+    ((Functor.Monoidal.lift_app_apply_eq_iff p₁ p₂).2 ⟨h₁, h₂⟩)
+
+end
+
+/-- The Yoneda embedding preserves jointly monic pairs. -/
+instance yoneda_map {X₁ X₂ : C} (p₁ : R ⟶ X₁) (p₂ : R ⟶ X₂) [JointlyMono₂ p₁ p₂] :
+    JointlyMono₂ (yoneda.map p₁) (yoneda.map p₂) where
+  right_cancellation _ f g h₁ h₂ := by
+    ext U y
+    exact right_cancellation (p₁ := p₁) (p₂ := p₂) _ _ congr($(h₁).app U y) congr($(h₂).app U y)
+
+end JointlyMono₂
+
 /-- The projections of an internal equivalence relation are jointly monic. -/
 instance IsEquivalenceRelation.jointlyMono₂ [h : IsEquivalenceRelation p₁ p₂] :
     JointlyMono₂ p₁ p₂ :=
@@ -187,6 +246,21 @@ theorem swap (h : IsEquivalenceRelation p₁ p₂) : IsEquivalenceRelation p₂ 
       t := e.t
       transitivity₁ := e.transitivity₂
       transitivity₂ := e.transitivity₁ }⟩⟩
+
+/-- A functor which preserves pullbacks preserves an internal equivalence relation if the images of
+its two projections are jointly monic. -/
+theorem map {D : Type*} [Category* D] (h : IsEquivalenceRelation p₁ p₂) (F : C ⥤ D)
+    [JointlyMono₂ (F.map p₁) (F.map p₂)] [PreservesLimitsOfShape WalkingCospan F] :
+    IsEquivalenceRelation (F.map p₁) (F.map p₂) :=
+  let e := h.equivalenceRelation
+  ⟨⟨{ e.toReflexiveRelation.map F, e.toSymmetricRelation.map F,
+      e.toTransitiveRelation.map F with }⟩⟩
+
+/-- An internal equivalence relation defines an internal equivalence relation of the represented
+presheaves. -/
+theorem yoneda_map (h : IsEquivalenceRelation p₁ p₂) :
+    IsEquivalenceRelation (yoneda.map p₁) (yoneda.map p₂) :=
+  h.map yoneda
 
 /-- The chosen reflexivity morphism `X ⟶ R` of an internal equivalence relation, a section of both
 projections. -/
@@ -291,6 +365,80 @@ theorem id_refl {X : C} (h : IsEquivalenceRelation (𝟙 X) (𝟙 X)) : h.refl =
 @[simp]
 theorem id_symm {X : C} (h : IsEquivalenceRelation (𝟙 X) (𝟙 X)) : h.symm = 𝟙 X := by
   simpa using h.symmetry₁
+
+/-! For functors to types, the morphisms and their laws are evaluated on elements. The composite of
+`r` and `r'` is the value of `h.trans` at the element `FunctorToTypes.pullbackMk r r' w` of the
+fibre product. -/
+
+section FunctorToTypes
+
+open FunctorToTypes
+
+variable {R X : C ⥤ Type w} {p₁ p₂ : R ⟶ X} {U : C}
+
+@[simp]
+theorem reflexivity₁_app (h : IsEquivalenceRelation p₁ p₂) (x : X.obj U) :
+    p₁.app U (h.refl.app U x) = x :=
+  congr($(h.reflexivity₁).app U x)
+
+@[simp]
+theorem reflexivity₂_app (h : IsEquivalenceRelation p₁ p₂) (x : X.obj U) :
+    p₂.app U (h.refl.app U x) = x :=
+  congr($(h.reflexivity₂).app U x)
+
+@[simp]
+theorem symmetry₁_app (h : IsEquivalenceRelation p₁ p₂) (r : R.obj U) :
+    p₁.app U (h.symm.app U r) = p₂.app U r :=
+  congr($(h.symmetry₁).app U r)
+
+@[simp]
+theorem symmetry₂_app (h : IsEquivalenceRelation p₁ p₂) (r : R.obj U) :
+    p₂.app U (h.symm.app U r) = p₁.app U r :=
+  congr($(h.symmetry₂).app U r)
+
+/-- The first projection of the composite of `r` and `r'` is that of `r`. -/
+@[simp]
+theorem transitivity₁_app (h : IsEquivalenceRelation p₁ p₂) (r r' : R.obj U)
+    (w : p₂.app U r = p₁.app U r') :
+    p₁.app U (h.trans.app U (pullbackMk r r' w)) = p₁.app U r :=
+  congr($(h.transitivity₁).app U _).trans (congrArg (p₁.app U) (fst_app_pullbackMk r r' w))
+
+/-- The second projection of the composite of `r` and `r'` is that of `r'`. -/
+@[simp]
+theorem transitivity₂_app (h : IsEquivalenceRelation p₁ p₂) (r r' : R.obj U)
+    (w : p₂.app U r = p₁.app U r') :
+    p₂.app U (h.trans.app U (pullbackMk r r' w)) = p₂.app U r' :=
+  congr($(h.transitivity₂).app U _).trans (congrArg (p₂.app U) (snd_app_pullbackMk r r' w))
+
+/-- Composing an element with the reflexivity at its second projection gives the element. -/
+@[simp]
+theorem trans_app_self_refl (h : IsEquivalenceRelation p₁ p₂) (r : R.obj U) :
+    h.trans.app U (pullbackMk r (h.refl.app U (p₂.app U r)) (h.reflexivity₁_app _).symm) = r :=
+  JointlyMono₂.app_ext p₁ p₂ (by simp) (by simp)
+
+/-- Composing the reflexivity at the first projection of an element with the element gives the
+element. -/
+@[simp]
+theorem trans_app_refl_self (h : IsEquivalenceRelation p₁ p₂) (r : R.obj U) :
+    h.trans.app U (pullbackMk (h.refl.app U (p₁.app U r)) r (h.reflexivity₂_app _)) = r :=
+  JointlyMono₂.app_ext p₁ p₂ (by simp) (by simp)
+
+/-- Composing an element with its inverse gives the reflexivity at its first projection. -/
+@[simp]
+theorem trans_app_self_symm (h : IsEquivalenceRelation p₁ p₂) (r : R.obj U) :
+    h.trans.app U (pullbackMk r (h.symm.app U r) (h.symmetry₁_app r).symm) =
+      h.refl.app U (p₁.app U r) :=
+  JointlyMono₂.app_ext p₁ p₂ (by simp) (by simp)
+
+/-- Composing the inverse of an element with the element gives the reflexivity at its second
+projection. -/
+@[simp]
+theorem trans_app_symm_self (h : IsEquivalenceRelation p₁ p₂) (r : R.obj U) :
+    h.trans.app U (pullbackMk (h.symm.app U r) r (h.symmetry₂_app r)) =
+      h.refl.app U (p₂.app U r) :=
+  JointlyMono₂.app_ext p₁ p₂ (by simp) (by simp)
+
+end FunctorToTypes
 
 end IsEquivalenceRelation
 
@@ -427,4 +575,58 @@ theorem IsKernelPair.restrictRel {Z : C} {φ : X ⟶ Z} {f : Y ⟶ X} {p₁ p₂
       (fun c ↦ by simp) (fun c ↦ by simp) (fun c m h₁ h₂ ↦ restrictRel.hom_ext (by simpa using h₁)
         (by simpa using h₂) (hk.hom_ext (by simp [← h₁]) (by simp [← h₂]))))
 
+/-- Restrict an internal equivalence relation `s, t : R ⟶ X` to a subobject `i : X' ⟶ X`, given a
+pair `s', t' : R' ⟶ X'` and `j : R' ⟶ R` such that `s'` is the pullback of `s` along `i` and `t`
+restricts to `t'`. Unlike `CategoryTheory.IsEquivalenceRelation.restrictRel`, the restricted
+relation is the given pair and not a chosen fibre product. -/
+theorem IsEquivalenceRelation.of_isPullback_of_mono {R' X' : C} {s t : R ⟶ X}
+    [h : IsEquivalenceRelation s t] {s' t' : R' ⟶ X'} [HasPullback t' s'] {j : R' ⟶ R}
+    {i : X' ⟶ X} [Mono i] (hs : IsPullback j s' s i) (ht : j ≫ t = t' ≫ i) :
+    IsEquivalenceRelation s' t' := by
+  apply isEquivalenceRelation_iff.mpr
+  refine ⟨⟨fun _ a b h₁ h₂ ↦ ?_⟩, fun T ↦ ?_⟩
+  · apply hs.hom_ext _ h₁
+    apply JointlyMono₂.right_cancellation (p₁ := s) (p₂ := t)
+    · simpa only [Category.assoc, hs.w] using h₁ =≫ i
+    · simpa only [Category.assoc, ht] using h₂ =≫ i
+  · have equiv := h.equivalence_ofPairHom T
+    have iff_rel (a b : T ⟶ X') :
+        Rel.ofPairHom s' t' T a b ↔ Rel.ofPairHom s t T (a ≫ i) (b ≫ i) := by
+      rw [Rel.ofPairHom_iff, Rel.ofPairHom_iff]
+      constructor
+      · rintro ⟨r, rfl, rfl⟩
+        exact ⟨r ≫ j, by rw [Category.assoc, hs.w, Category.assoc],
+          by rw [Category.assoc, ht, Category.assoc]⟩
+      · rintro ⟨r, hr, hr'⟩
+        refine ⟨hs.lift r a hr, hs.lift_snd _ _ _, (cancel_mono i).mp ?_⟩
+        rw [Category.assoc, ← ht, hs.lift_fst_assoc, hr']
+    exact ⟨fun a ↦ (iff_rel a a).mpr (equiv.refl _),
+      fun {a b} hab ↦ (iff_rel b a).mpr (equiv.symm ((iff_rel a b).mp hab)),
+      fun {a b c} hab hbc ↦ (iff_rel a c).mpr (equiv.trans ((iff_rel a b).mp hab)
+        ((iff_rel b c).mp hbc))⟩
+
 end CategoryTheory
+
+namespace CategoryTheory.Over
+
+open Limits
+
+variable {C : Type*} [Category* C] {S : C} {R X : Over S}
+
+/-- An internal equivalence relation `p₁, p₂ : R ⟶ X` over `S` is an internal equivalence relation
+of the underlying objects. -/
+theorem isEquivalenceRelation_left {p₁ p₂ : R ⟶ X} [h : IsEquivalenceRelation p₁ p₂] :
+    IsEquivalenceRelation p₁.left p₂.left := by
+  -- two morphisms into `R.left` that agree after both projections lie over `S` in the same way, so
+  -- they underlie two morphisms over `S`, which agree
+  have : JointlyMono₂ ((Over.forget S).map p₁) ((Over.forget S).map p₂) := by
+    refine ⟨fun {T} f g h₁ h₂ ↦ ?_⟩
+    have hg : g ≫ R.hom = f ≫ R.hom := by
+      rw [← Over.w p₁, ← Category.assoc, ← Category.assoc]
+      exact congrArg (· ≫ X.hom) h₁.symm
+    exact congrArg CommaMorphism.left (JointlyMono₂.right_cancellation (p₁ := p₁) (p₂ := p₂)
+      (Over.homMk f rfl : Over.mk (f ≫ R.hom) ⟶ R) (Over.homMk g hg)
+      (Over.OverMorphism.ext h₁) (Over.OverMorphism.ext h₂))
+  exact h.map (Over.forget S)
+
+end CategoryTheory.Over

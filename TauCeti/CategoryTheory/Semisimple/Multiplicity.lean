@@ -78,8 +78,8 @@ private theorem exists_simpleMultiplicities (X : C) :
     ∃ m : SimpleClasses C →₀ ℕ, ∀ (ι : Type) [Fintype ι] (f : ι → C)
       [∀ i, Simple (f i)] (_e : X ≅ ⨁ f),
       m = ∑ i, Finsupp.single (SimpleClasses.classOf (f i)) 1 := by
-  obtain ⟨ι, hι, f, hf, hbf, ⟨e⟩⟩ :=
-    IsFiniteSemisimpleCategory.exists_biproduct_simples X
+  obtain ⟨ι, hι, f, hf, hbf, ⟨e⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.mp
+    (IsFiniteSemisimpleCategory.isSemisimpleObject X)
   let := hι
   let := hf
   let := hbf
@@ -101,8 +101,8 @@ theorem simpleMultiplicities_eq_of_iso_biproduct {ι : Type} [Fintype ι]
 /-- Isomorphic objects have the same simple multiplicities. -/
 theorem simpleMultiplicities_eq_of_iso {X Y : C} (e : X ≅ Y) :
     simpleMultiplicities X = simpleMultiplicities Y := by
-  obtain ⟨ι, hι, f, hf, hbf, ⟨d⟩⟩ :=
-    IsFiniteSemisimpleCategory.exists_biproduct_simples Y
+  obtain ⟨ι, hι, f, hf, hbf, ⟨d⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.mp
+    (IsFiniteSemisimpleCategory.isSemisimpleObject Y)
   let := hι
   let := hf
   let := hbf
@@ -153,10 +153,10 @@ theorem nonempty_iso_iff_simpleMultiplicities_eq (X Y : C) :
     Nonempty (X ≅ Y) ↔ simpleMultiplicities X = simpleMultiplicities Y := by
   classical
   refine ⟨fun ⟨e⟩ ↦ simpleMultiplicities_eq_of_iso e, fun h ↦ ?_⟩
-  obtain ⟨ι, hι, f, hf, hbf, ⟨e⟩⟩ :=
-    IsFiniteSemisimpleCategory.exists_biproduct_simples X
-  obtain ⟨κ, hκ, g, hg, hbg, ⟨d⟩⟩ :=
-    IsFiniteSemisimpleCategory.exists_biproduct_simples Y
+  obtain ⟨ι, hι, f, hf, hbf, ⟨e⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.mp
+    (IsFiniteSemisimpleCategory.isSemisimpleObject X)
+  obtain ⟨κ, hκ, g, hg, hbg, ⟨d⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.mp
+    (IsFiniteSemisimpleCategory.isSemisimpleObject Y)
   let := hι
   let := hκ
   let := hf
@@ -185,10 +185,10 @@ theorem nonempty_iso_iff_simpleMultiplicities_eq (X Y : C) :
 theorem simpleMultiplicities_biprod (X Y : C) :
     simpleMultiplicities (X ⊞ Y) = simpleMultiplicities X + simpleMultiplicities Y := by
   classical
-  obtain ⟨ι, hι, f, hf, hbf, ⟨e⟩⟩ :=
-    IsFiniteSemisimpleCategory.exists_biproduct_simples X
-  obtain ⟨κ, hκ, g, hg, hbg, ⟨d⟩⟩ :=
-    IsFiniteSemisimpleCategory.exists_biproduct_simples Y
+  obtain ⟨ι, hι, f, hf, hbf, ⟨e⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.mp
+    (IsFiniteSemisimpleCategory.isSemisimpleObject X)
+  obtain ⟨κ, hκ, g, hg, hbg, ⟨d⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.mp
+    (IsFiniteSemisimpleCategory.isSemisimpleObject Y)
   let := hι
   let := hκ
   let := hf
@@ -223,7 +223,8 @@ chosen coefficient field. -/
 theorem simpleMultiplicities_apply_classOf_ne_zero_iff (X S : C) [Simple S] :
     simpleMultiplicities X (SimpleClasses.classOf S) ≠ 0 ↔ ∃ f : S ⟶ X, f ≠ 0 := by
   classical
-  obtain ⟨ι, hι, A, hA, hB, ⟨e⟩⟩ := IsFiniteSemisimpleCategory.exists_biproduct_simples X
+  obtain ⟨ι, hι, A, hA, hB, ⟨e⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.mp
+    (IsFiniteSemisimpleCategory.isSemisimpleObject X)
   let := hι
   let := hA
   let := hB

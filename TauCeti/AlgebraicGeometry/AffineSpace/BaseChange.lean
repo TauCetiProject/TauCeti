@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.AffineSpace
 public import Mathlib.AlgebraicGeometry.Fiber
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 
 /-!
@@ -18,6 +19,10 @@ laws use the first projection to `T`, as in the functor of ideal sheaves on base
 
 In particular the fibre of `𝔸(n; X) ⟶ X` over a point `x` is the affine space over the residue
 field, `AlgebraicGeometry.AffineSpace.fiberIso : (𝔸(n; X) ↘ X).fiber x ≅ Spec κ(x)[n]`.
+
+The map `𝔸(n; T) ⟶ 𝔸(n; S)` induced by `g` inherits properties stable under base change from `g`,
+and cartesian squares of bases induce cartesian squares of affine spaces
+(`AlgebraicGeometry.AffineSpace.isPullback_map_of_isPullback`).
 -/
 
 public section
@@ -35,6 +40,23 @@ variable (n : Type u) {S T : Scheme.{u}}
 /-- A universally closed map of bases induces a universally closed map of affine spaces. -/
 instance (g : T ⟶ S) [UniversallyClosed g] : UniversallyClosed (map n g) :=
   MorphismProperty.of_isPullback (isPullback_map g).flip inferInstance
+
+/-- A cartesian square of bases induces a cartesian square of affine spaces. -/
+theorem isPullback_map_of_isPullback {X' X Y' Y : Scheme.{u}} {g' : X' ⟶ X} {f' : X' ⟶ Y'}
+    {f : X ⟶ Y} {g : Y' ⟶ Y} (H : IsPullback g' f' f g) :
+    IsPullback (map n g') (map n f') (map n f) (map n g) :=
+  .of_bot (by simpa only [map_over] using (isPullback_map (n := n) g').paste_vert H)
+    (by rw [← map_comp, ← map_comp, H.w]) (isPullback_map g)
+
+/-- A flat map of bases induces a flat map of affine spaces. -/
+instance (g : T ⟶ S) [Flat g] : Flat (map n g) :=
+  MorphismProperty.of_isPullback (isPullback_map g).flip inferInstance
+
+/-- A map of bases over `B` induces a map of affine spaces over `B`. -/
+instance (B : Scheme.{u}) [S.Over B] [T.Over B] (g : T ⟶ S) [g.IsOver B] :
+    (map n g).IsOver B where
+  comp_over := by
+    rw [← comp_over (𝔸(n; S) ↘ S) B, ← comp_over (𝔸(n; T) ↘ T) B, map_over_assoc, comp_over]
 
 /-- The polynomial coordinate map of `T ×_S 𝔸(n; S)` over `T`. -/
 def toΓBaseChange (g : T ⟶ S) :

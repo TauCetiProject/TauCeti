@@ -10,7 +10,7 @@ public import TauCeti.GroupTheory.CSA
 import TauCeti.GroupTheory.FreeGroup.CSA
 import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Conjugacy
 import TauCeti.GroupTheory.GroupAlgGeom.Separated
-import TauCeti.GroupTheory.NoncommPiCoprod
+import TauCeti.GroupTheory.NoncommPiCoprod.Basic
 
 /-!
 # The solutions of a level over a group are covered by a tower

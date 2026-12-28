@@ -212,6 +212,17 @@ theorem mem_derivedSeries_one_iff [Invertible (2 : A)]
         D.smul_mem ((baseChangeEquiv c A x).2 i)
         (tmul_root_mem_derivedSeries_one c A i)
 
+/-- Over any commutative ring in which `2` is invertible, the Chevalley Lie algebra is the sum of
+its Cartan part and its derived ideal. -/
+theorem range_baseChange_cartan_sup_derivedSeries_one [Invertible (2 : A)] :
+    LinearMap.range ((cartan c).baseChange A) ⊔
+      (LieAlgebra.derivedSeries A (A ⊗[ℤ] ChevalleyLieAlgebra c) 1).toSubmodule = ⊤ := by
+  refine Submodule.eq_top_iff'.mpr fun x ↦ ?_
+  have hx : x - (cartan c).baseChange A (baseChangeEquiv c A x).1 ∈
+      LieAlgebra.derivedSeries A (A ⊗[ℤ] ChevalleyLieAlgebra c) 1 :=
+    (mem_derivedSeries_one_iff c A _).mpr (by simp)
+  exact Submodule.mem_sup.mpr ⟨_, ⟨_, rfl⟩, _, hx, add_sub_cancel _ _⟩
+
 @[simp] theorem baseChange_cartan_lie_cartan (y z : A ⊗[ℤ] Y) :
     ⁅(cartan c).baseChange A y, (cartan c).baseChange A z⁆ = 0 := by
   induction y using TensorProduct.inductionOn with
@@ -280,6 +291,27 @@ private theorem baseChangeEquiv_lie_root_reflectionPerm_fst
     simp [hx, TensorProduct.smul_tmul']
   | add x z hx hz => simp [hx, hz, TensorProduct.add_tmul]
 
+/-- The bracket with a scalar-extended Cartan vector has no toral coordinate. -/
+@[simp] theorem baseChangeEquiv_tmul_cartan_lie_fst (y : Y) (x : A ⊗[ℤ] ChevalleyLieAlgebra c) :
+    (baseChangeEquiv c A ⁅(1 : A) ⊗ₜ[ℤ] cartan c y, x⁆).1 = 0 := by
+  have hfst (z : ChevalleyLieAlgebra c) : (equivProd c ⁅cartan c y, z⁆).1 = 0 := by
+    let f : ChevalleyLieAlgebra c →ₗ[ℤ] Y := (LinearMap.fst ℤ Y (ι →₀ ℤ)) ∘ₗ
+      (equivProd c).toLinearMap ∘ₗ bracketBilin c (cartan c y)
+    exact LinearMap.congr_fun (linearMap_ext (f := f) (g := 0) (by simp [f]) (by simp [f])) z
+  induction x using TensorProduct.inductionOn with
+  | tmul a x => simp [hfst]
+  | add x z hx hz => simp [LieRing.lie_add, hx, hz]
+
+/-- The bracket with the scalar-extended Cartan vector of `y` multiplies the coordinate at the root
+`αᵢ` by `⟨αᵢ, y⟩`. -/
+@[simp] theorem baseChangeEquiv_tmul_cartan_lie_snd_apply (y : Y)
+    (x : A ⊗[ℤ] ChevalleyLieAlgebra c) (i : ι) :
+    (baseChangeEquiv c A ⁅(1 : A) ⊗ₜ[ℤ] cartan c y, x⁆).2 i =
+      (P.root' i y : A) * (baseChangeEquiv c A x).2 i := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a x => simp [equivProd_cartan_lie_snd, mul_comm, mul_left_comm]
+  | add x z hx hz => simp [LieRing.lie_add, hx, hz, mul_add]
+
 /-- Over every coefficient ring, the center consists of the common root kernel in the toral
 coordinate and zero root coordinates. This retains all central directions of the full cocharacter
 lattice. -/
@@ -287,12 +319,6 @@ theorem mem_center_baseChange_iff (x : A ⊗[ℤ] ChevalleyLieAlgebra c) :
     x ∈ LieAlgebra.center A (A ⊗[ℤ] ChevalleyLieAlgebra c) ↔
       (baseChangeEquiv c A x).2 = 0 ∧
         ∀ i, (P.root' i).baseChange A (baseChangeEquiv c A x).1 = 0 := by
-  have hcoord (y : Y) (i : ι) :
-      (baseChangeEquiv c A ⁅(1 : A) ⊗ₜ[ℤ] cartan c y, x⁆).2 i =
-        (P.root' i y : A) * (baseChangeEquiv c A x).2 i := by
-    induction x using TensorProduct.inductionOn with
-    | tmul a x => simp [equivProd_cartan_lie_snd, mul_comm, mul_left_comm]
-    | add x z hx hz => simp [LieRing.lie_add, hx, hz, mul_add]
   have heq (hr : (baseChangeEquiv c A x).2 = 0) :
       x = (cartan c).baseChange A (baseChangeEquiv c A x).1 :=
     (baseChangeEquiv c A).injective (by rw [baseChangeEquiv_cartan]; exact Prod.ext rfl hr)
@@ -303,7 +329,8 @@ theorem mem_center_baseChange_iff (x : A ⊗[ℤ] ChevalleyLieAlgebra c) :
       ext i
       refine P.eq_zero_of_forall_root'_smul_eq_zero_of_forall_coroot'_smul_eq_zero i
         (fun y ↦ ?_) fun z ↦ ?_
-      · rw [zsmul_eq_mul, ← hcoord, hlie, map_zero, Prod.snd_zero, zero_apply]
+      · rw [zsmul_eq_mul, ← baseChangeEquiv_tmul_cartan_lie_snd_apply, hlie, map_zero,
+          Prod.snd_zero, zero_apply]
       · have h := baseChangeEquiv_lie_root_reflectionPerm_fst c A x i
         rw [← lie_skew, hlie, neg_zero, map_zero, Prod.fst_zero] at h
         simpa [RootPairing.coroot'] using

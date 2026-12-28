@@ -78,6 +78,22 @@ lemma ιChainComplex_chainComplexFunctorObjCompMapIso_inv_app_f (X : SSet.{w}) (
     ← HomologicalComplex.comp_f, Iso.hom_inv_id_app, HomologicalComplex.id_f]
   exact Category.comp_id _
 
+/-- Changing coefficients on simplicial chains commutes with a natural transformation
+between additive functors preserving the relevant coproducts. -/
+@[reassoc]
+lemma chainComplexFunctorObjCompMapIso_naturality (R : C) {F G : C ⥤ D}
+    [F.Additive] [G.Additive] [∀ T : Type w, PreservesColimitsOfShape (Discrete T) F]
+    [∀ T : Type w, PreservesColimitsOfShape (Discrete T) G] (τ : F ⟶ G) (X : SSet.{w}) :
+    (chainComplexFunctorObjCompMapIso F R).hom.app X ≫
+        ((chainComplexFunctor D).map (τ.app R)).app X =
+      (NatTrans.mapHomologicalComplex τ (.down ℕ)).app (X.chainComplex R) ≫
+        (chainComplexFunctorObjCompMapIso G R).hom.app X := by
+  ext n : 1
+  rw [← cancel_epi (((chainComplexFunctorObjCompMapIso F R).inv.app X).f n)]
+  ext x
+  simp [ιChainComplex_chainComplexFunctorObjCompMapIso_inv_app_f_assoc X F,
+    τ.naturality_assoc]
+
 end FunctorObjCompMapIso
 
 section Tensor
@@ -213,11 +229,9 @@ lemma whiskerRight_comp_chainComplexPairing (X : SSet.{w}) {M' : C}
     (NatTrans.mapHomologicalComplex ((tensoringLeft C).map g) _).app (X.chainComplex S) ≫
         X.chainComplexPairing μ' =
       X.chainComplexPairing ((g ▷ S) ≫ μ') := by
-  ext n : 1
-  -- morphisms out of `M ⊗ Cₙ(X; S) ≅ Cₙ(X; M ⊗ S)` are determined on the simplices of `X`
-  rw [← cancel_epi (((chainComplexFunctorObjCompMapIso (tensorLeft M) S).inv.app X).f n)]
-  ext x
-  simp [ιChainComplex_chainComplexFunctorObjCompMapIso_inv_app_f_assoc X (tensorLeft M),
-    whisker_exchange_assoc]
+  unfold chainComplexPairing
+  rw [← chainComplexFunctorObjCompMapIso_naturality_assoc, ← NatTrans.comp_app,
+    ← Functor.map_comp]
+  rfl
 
 end SSet

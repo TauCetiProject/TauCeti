@@ -20,7 +20,9 @@ In a normed ring with summable geometric series, the units form an open subspace
 inversion (`NormedRing.instIsOpenUnits`), so the results of
 `TauCeti.Topology.Algebra.IsOpenUnits` and `TauCeti.Topology.Algebra.Ring.MaximalIdeals` apply:
 `Ring.inverse` is continuous wherever the nonunits form an open set, and the Jacobson radical is
-closed.
+closed. Inversion is continuous on the set of units of any seminormed ring
+(`NormedRing.continuousOn_inverse`), so the units have the subspace topology
+(`NormedRing.isEmbedding_unitsVal`).
 
 The Neumann series also gives explicit bounds: `‖(1 - x)⁻¹‖ ≤ ‖1‖ - 1 + (1 - ‖x‖)⁻¹` when
 `‖x‖ < 1`, and `‖(u + t)⁻¹‖ ≤ ‖u⁻¹‖ / (1 - ‖u⁻¹‖ * ‖t‖)` for a unit `u` with
@@ -61,6 +63,8 @@ G. Horváth and T. Kania, *Twisting exponential spectra*, Lemma 2.1.
 -/
 
 public section
+
+open Filter Topology
 
 namespace NormedRing
 
@@ -138,6 +142,30 @@ theorem norm_inverse_add_mul_sub_one_le (u : Rˣ) {D : R}
     simp [mul_add, ← mul_assoc]
   rw [mul_assoc, hfactor]
   exact Ring.inverse_mul_cancel _ huD
+
+/-- **Inversion is continuous on the units of a seminormed ring**, complete or not. When geometric
+series are summable, `NormedRing.inverse_continuousAt` gives continuity at the units in the whole
+ring. -/
+theorem continuousOn_inverse : ContinuousOn Ring.inverse {x : R | IsUnit x} := by
+  rintro _ ⟨u, rfl⟩
+  -- The relative inverse `x⁻¹ * u` tends to `1`.
+  have hθ : Tendsto (fun x : R ↦ ‖(↑u⁻¹ : R) * (x - u)‖) (𝓝[{x : R | IsUnit x}] u) (𝓝 0) := by
+    have h : Continuous fun x : R ↦ ‖(↑u⁻¹ : R) * (x - u)‖ := by fun_prop
+    simpa using (h.tendsto (u : R)).mono_left nhdsWithin_le_nhds
+  have h1 : Tendsto (fun x : R ↦ Ring.inverse x * u) (𝓝[{x : R | IsUnit x}] u) (𝓝 1) := by
+    have hdiv : Tendsto (fun x : R ↦ ‖(↑u⁻¹ : R) * (x - u)‖ / (1 - ‖(↑u⁻¹ : R) * (x - u)‖))
+        (𝓝[{x : R | IsUnit x}] u) (𝓝 0) := by
+      simpa [Pi.div_def] using hθ.div (hθ.const_sub 1) (by simp)
+    refine tendsto_iff_norm_sub_tendsto_zero.2
+      (squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) ?_ hdiv)
+    filter_upwards [hθ.eventually_lt_const one_pos, self_mem_nhdsWithin] with x hx hxu
+    simpa using norm_inverse_add_mul_sub_one_le u (D := x - u) (by simpa using hxu) hx
+  simpa [ContinuousWithinAt, mul_assoc] using h1.mul_const (↑u⁻¹ : R)
+
+/-- The units of a seminormed ring, complete or not, have the subspace topology. When geometric
+series are summable they are moreover open, by `Units.isOpenEmbedding_val`. -/
+theorem isEmbedding_unitsVal : IsEmbedding (Units.val : Rˣ → R) :=
+  Units.isEmbedding_val_mk' continuousOn_inverse Ring.inverse_unit
 
 /-- If a unit `u` in a seminormed ring satisfies `‖(u : R) - 1‖ < 1`, then
 `‖(↑u⁻¹ : R) - 1‖ ≤ ‖(u : R) - 1‖ / (1 - ‖(u : R) - 1‖)`. -/

@@ -185,6 +185,14 @@ theorem map_affine_semicircleReal (a b c : ℝ) (v : ℝ≥0) :
         ring
       _ = _ := by rw [map_neg_semicircleMeasure]
 
+/-- Scaling the standard semicircle law by `√v` gives the centred semicircle law of variance
+`v`. -/
+theorem map_sqrt_mul_semicircleReal_zero_one (v : ℝ≥0) :
+    (semicircleReal 0 1).map (fun x ↦ Real.sqrt v * x) = semicircleReal 0 v := by
+  have h := map_affine_semicircleReal 0 0 (Real.sqrt v) 1
+  simp_rw [zero_add, mul_zero, mul_one, Real.sq_sqrt v.coe_nonneg, Real.toNNReal_coe] at h
+  exact h
+
 /-- At positive variance the semicircle has density `(2πv)⁻¹ √(4v - (x - a)²)`.
 The real square root makes the density zero outside the support interval. -/
 theorem semicircleReal_eq_withDensity (a : ℝ) {v : ℝ≥0} (hv : 0 < v) :

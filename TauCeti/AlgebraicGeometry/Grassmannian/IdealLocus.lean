@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.BaseChange
 public import TauCeti.AlgebraicGeometry.Grassmannian.Congr
 public import TauCeti.AlgebraicGeometry.IdealSheaf.PointIdeals
 
+import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
@@ -76,6 +77,9 @@ determined by their inverse images along morphisms from affine schemes, which cl
   `G(k, M)` via pullbacks to the standard charts.
 * `Module.Grassmannian.schemeIdealLocus_le_ker_toSchemeHom_iff`: **the universal property**; the
   morphism classifying `N` factors through the closed subscheme exactly when `I N = ⊥`.
+* `Module.Grassmannian.ker_eq_schemeIdealLocus`: the scheme-theoretic image of a morphism to
+  `G(k, M)` is the closed subscheme cut out by `I` if the points over local rings which lift to its
+  source are the points `N` with `I N = ⊥`.
 * `Module.Grassmannian.comap_schemeIsoOfLinearEquiv_hom_schemeIdealLocus`: transport of the
   closed subschemes cut out by ideals of points along the isomorphism `G(k, M) ≅ G(k, M')` induced
   by a linear equivalence.
@@ -379,6 +383,21 @@ theorem toSchemeHom_schemeIdealLocusHomEquiv_symm_apply {A : Type u} [CommRing A
     toSchemeHom ((schemeIdealLocusHomEquiv I hI A).symm h).val =
       h.val ≫ (schemeIdealLocus I hI).subschemeι :=
   toSchemeHom_schemeHomEquiv_symm_apply _
+
+/-- **The image of a morphism from its points.** Let `f : X ⟶ G(k, M)` be a morphism such that, for
+every local `R`-algebra `A`, the points `N` of `G(k, A ⊗[R] M; A)` whose classifying morphism lifts
+along `f` are the points with `I N = ⊥`. Then the scheme-theoretic image of `f` is the closed
+subscheme cut out by `I`. -/
+theorem ker_eq_schemeIdealLocus {X : Scheme.{u}} (f : X ⟶ scheme R M k)
+    (h : ∀ {A : Type u} [CommRing A] [IsLocalRing A] [Algebra R A] (N : G(k, A ⊗[R] M; A)),
+      I N = ⊥ ↔ ∃ g : Spec (.of A) ⟶ X, g ≫ f = toSchemeHom N) :
+    f.ker = schemeIdealLocus I hI := by
+  have key (B : CommRingCat.{u}) (a : Spec B ⟶ scheme R M k) : IsLocalRing B →
+      (schemeIdealLocus I hI ≤ a.ker ↔ ∃ g : Spec B ⟶ X, g ≫ f = a) := by
+    refine affinePoint_induction (R₀ := R) (fun A _ alg _ _ N _ ↦ ?_) a
+    -- `alg` is the algebra structure of the point; there is a second one, for `R₀ = R`
+    rw [schemeIdealLocus_le_ker_toSchemeHom_iff, @h A _ _ alg N]
+  exact ker_eq_of_forall_le_ker_iff_exists_lift fun _ _ hB a ↦ key _ a hB
 
 /-- **Transport of a closed subscheme cut out by ideals of points along a linear equivalence.**
 For `e : M ≃ₗ[R] M'` and a base-change-compatible ideal `I'` of points of `G(k, M')`, the inverse

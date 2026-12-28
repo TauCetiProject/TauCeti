@@ -29,10 +29,15 @@ positive power equal to one, `I_S = J`
 
 * `TauCeti.halfSerreScale`, `TauCeti.halfSerreRemove`, `TauCeti.halfSerreRemoveRight`: the
   diagonal scalings and the left and right skew derivatives `Lᵢ`, `Rᵢ` of `H`.
+* `TauCeti.halfSerreAd`: the braided adjoint action `x ↦ θᵢ x - σᵢ(x) θᵢ` of `θᵢ` on `H`, a skew
+  derivation for `σᵢ`.
 
 ## Main results
 
 * `TauCeti.halfSerreRemove_halfSerreRemoveRight`: `Lᵢ Rⱼ = Rⱼ Lᵢ` on `H`.
+* `TauCeti.halfSerreRemoveRight_mul_generator_pow_succ`: `Rᵢ (c θᵢⁿ⁺¹) = (n + 1)_t c θᵢⁿ` on
+  `ker Rᵢ`, with `t = χ i i` and `(n + 1)_t = 1 + t + ⋯ + tⁿ`.
+* `TauCeti.halfSerreRemoveRight_halfSerreAd_eq_zero`: `ad θᵢ` preserves `ker Rᵢ`.
 * `TauCeti.halfScale_halfSerreToHalf`, `TauCeti.halfRemove_halfSerreToHalf`,
   `TauCeti.halfRemoveRight_halfSerreToHalf`: `H → f` intertwines the scalings and the skew
   derivatives.
@@ -40,9 +45,10 @@ positive power equal to one, `I_S = J`
 ## References
 
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
-  §1.4 and §33.1.
+  §1.4, §33.1 and §38.1.
 * I. Heckenberger, *Lusztig isomorphisms for Drinfel'd doubles of bosonizations of Nichols
-  algebras of diagonal type*, J. Algebra 323 (2010), Lemmas 4.16 and 4.23.
+  algebras of diagonal type*, J. Algebra 323 (2010), Lemmas 4.16, 4.23, 4.30
+  and 4.31.
 -/
 
 public section
@@ -63,6 +69,12 @@ variable (D q) in
 def halfSerreScale (c : I → K) : HalfSerre D q →ₐ[K] HalfSerre D q :=
   HalfQuotient.scale _ (fun c _ hx => diagScale_mem_halfSerreIdeal c hx) c
 
+variable (D q) in
+/-- The scaling of the Serre half algebra is that of `TauCeti.HalfQuotient` for the Serre ideal. -/
+theorem halfSerreScale_def (c : I → K) : halfSerreScale D q c =
+    HalfQuotient.scale (halfSerreIdeal D q) (fun c _ hx => diagScale_mem_halfSerreIdeal c hx) c :=
+  (rfl)
+
 @[simp]
 theorem halfSerreScale_halfSerreMk (c : I → K) (x : FreeAlgebra K I) :
     halfSerreScale D q c (halfSerreMk D q x) = halfSerreMk D q (diagScale c x) :=
@@ -80,6 +92,28 @@ theorem halfSerreScale_one : halfSerreScale D q (1 : I → K) = AlgHom.id K (Hal
 theorem halfSerreScale_comp_halfSerreScale (c d : I → K) :
     (halfSerreScale D q c).comp (halfSerreScale D q d) = halfSerreScale D q (c * d) :=
   HalfQuotient.scale_comp_scale _ _ c d
+
+variable (D q) in
+/-- The braided adjoint action of the simple generator `θᵢ` on the Serre half algebra,
+`ad θᵢ (x) = θᵢ x - σᵢ(x) θᵢ`, where `σᵢ` is the diagonal scaling `θⱼ ↦ χ i j θⱼ`. On a homogeneous
+`x` of degree `β` it is the braided commutator `θᵢ x - χ(αᵢ, β) x θᵢ`. It is a skew derivation for
+`σᵢ`: `ad θᵢ (x y) = σᵢ(x) ad θᵢ (y) + ad θᵢ (x) y`. -/
+def halfSerreAd (i : I) : SigmaDerivation (halfSerreScale D q (cartanBraiding D q i)) :=
+  HalfQuotient.ad _ _ (cartanBraiding D q i) i
+
+variable (D q) in
+theorem halfSerreAd_apply (i : I) (x : HalfSerre D q) :
+    halfSerreAd D q i x = halfSerreGenerator D q i * x -
+      halfSerreScale D q (cartanBraiding D q i) x * halfSerreGenerator D q i :=
+  HalfQuotient.ad_apply _ _ _ i x
+
+variable (D q) in
+/-- The braided adjoint action on the Serre half algebra is the skew commutator of
+`TauCeti.HalfQuotient` for the Serre ideal. -/
+theorem halfSerreAd_eq_ad (i : I) (x : HalfSerre D q) : halfSerreAd D q i x =
+    HalfQuotient.ad (halfSerreIdeal D q) (fun c _ hx => diagScale_mem_halfSerreIdeal c hx)
+      (cartanBraiding D q i) i x :=
+  (rfl)
 
 section SkewDerivative
 
@@ -101,6 +135,13 @@ def halfSerreRemoveRight
   HalfQuotient.removeRight _ _ i fun _ hx => freeRemoveRight_mem_halfSerreIdeal hfac i hx
 
 variable (hfac : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
+
+/-- The right skew derivative of the Serre half algebra is that of `TauCeti.HalfQuotient` for the
+Serre ideal. -/
+theorem halfSerreRemoveRight_def (i : I) : halfSerreRemoveRight D q hfac i =
+    HalfQuotient.removeRight (halfSerreIdeal D q) (cartanBraiding D q) i
+      fun _ hx => freeRemoveRight_mem_halfSerreIdeal hfac i hx :=
+  (rfl)
 
 /-- The left skew derivative is computed on any free representative. -/
 @[simp]
@@ -167,6 +208,31 @@ theorem halfSerreRemoveRight_halfSerreScale_eq_zero {i : I} (c : I → K) {x : H
     (hx : halfSerreRemoveRight D q hfac i x = 0) :
     halfSerreRemoveRight D q hfac i (halfSerreScale D q c x) = 0 := by
   rw [halfSerreRemoveRight_halfSerreScale, hx, map_zero, smul_zero]
+
+/-- On the kernel of `Rᵢ`, `Rᵢ (c θᵢⁿ⁺¹) = (1 + t + ⋯ + tⁿ) c θᵢⁿ` with `t = χ i i`. -/
+theorem halfSerreRemoveRight_mul_generator_pow_succ {i : I} {c : HalfSerre D q}
+    (hc : halfSerreRemoveRight D q hfac i c = 0) (n : ℕ) :
+    halfSerreRemoveRight D q hfac i (c * halfSerreGenerator D q i ^ (n + 1)) =
+      (∑ m ∈ Finset.range (n + 1), cartanBraiding D q i i ^ m) •
+        (c * halfSerreGenerator D q i ^ n) :=
+  HalfQuotient.removeRight_mul_ι_pow_succ _ _ hc n
+
+/-- A vanishing finite sum `∑_(n < N) cₙ θᵢⁿ` with each `cₙ` in the kernel of `Rᵢ` has all
+coefficients zero, when the geometric sums `1 + t + ⋯ + tⁿ`, `t = χ i i`, are nonzero. -/
+theorem eq_zero_of_sum_range_mul_halfSerreGenerator_pow_eq_zero {i : I}
+    (hgeom : ∀ n, ∑ m ∈ Finset.range (n + 1), cartanBraiding D q i i ^ m ≠ 0) {N : ℕ}
+    {c : ℕ → HalfSerre D q} (hc : ∀ n, halfSerreRemoveRight D q hfac i (c n) = 0)
+    (hsum : ∑ n ∈ Finset.range N, c n * halfSerreGenerator D q i ^ n = 0) {n : ℕ} (hn : n < N) :
+    c n = 0 :=
+  HalfQuotient.eq_zero_of_sum_mul_ι_pow_eq_zero _
+    (fun _ hx => freeRemoveRight_mem_halfSerreIdeal hfac i hx)
+    (fun n => (hgeom n).isUnit.isSMulRegular _) hc hsum hn
+
+/-- **The braided adjoint action of `θᵢ` preserves the kernel of `Rᵢ`.** -/
+theorem halfSerreRemoveRight_halfSerreAd_eq_zero {i : I} {x : HalfSerre D q}
+    (hx : halfSerreRemoveRight D q hfac i x = 0) :
+    halfSerreRemoveRight D q hfac i (halfSerreAd D q i x) = 0 :=
+  HalfQuotient.removeRight_ad_eq_zero _ _ _ hx
 
 /-- A generator `θⱼ`, `j ≠ i`, lies in the kernel of `Rᵢ`. -/
 theorem halfSerreRemoveRight_generator_of_ne {i j : I} (hij : i ≠ j) :

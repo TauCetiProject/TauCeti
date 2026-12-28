@@ -111,7 +111,8 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 finite-dimensional manifold it exists and is unique
 (`TauCeti.SmoothForm.IsContactForm.eq_reebVectorField_iff`); it is the characteristic vector
 field of the pair `(α, dα)`, the Reeb vector `Module.Dual.reebVector` of the covector `α_x` for
-the bilinear form `dα_x`. -/
+the bilinear form `dα_x`. In general the value at `x` is some such vector if there is one, and `0`
+if there is none. -/
 def reebVectorField (α : SmoothForm I M ℝ 1) (x : M) : TangentSpace I x :=
   α.characteristicVectorField (mextDerivₗ I 1 α) x
 
@@ -254,8 +255,9 @@ theorem IsContactForm.sub_smul_reebVectorField_mem_kerDistribution (hα : α.IsC
 /-! ### The projection along the Reeb vector -/
 
 omit [FiniteDimensional ℝ E] in
-/-- The projection `v ↦ v - α(v) R_α` of `T_x M` along the Reeb vector. At a contact point it
-projects onto `ker α_x` (`TauCeti.SmoothForm.apply_reebProj_of_isContactFormAt`). -/
+/-- The projection `v ↦ v - α(v) R_α` of `T_x M` along the Reeb vector. At a contact point of a
+finite-dimensional manifold it projects onto `ker α_x`
+(`TauCeti.SmoothForm.apply_reebProj_of_isContactFormAt`). -/
 def reebProj (α : SmoothForm I M ℝ 1) (x : M) : TangentSpace I x →L[ℝ] TangentSpace I x :=
   ContinuousLinearMap.id ℝ (TangentSpace I x) - (degreeOneEquiv α x).smulRight (α.reebVectorField x)
 

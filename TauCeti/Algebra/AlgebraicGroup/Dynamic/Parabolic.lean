@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 import Mathlib.Algebra.Group.End
 import Mathlib.Tactic.Group
 import TauCeti.Algebra.Algebra.Tower
-import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 
 /-!
 # The dynamic parabolic, unipotent and Levi subgroups of a cocharacter
@@ -173,15 +172,7 @@ conjugation family. -/
 theorem mem_parabolic_iff_forall_coeff_conjugate_eq_zero {g : WithConv (H →ₐ[R] A)} :
     g ∈ parabolic A l ↔
       ∀ h : H, ∀ n : ℤ, n < 0 → ((conjugate A l g).ofConv h).coeff n = 0 := by
-  rw [mem_parabolic_iff, ← exists_algHom_toLaurent_comp_eq_iff]
-  constructor
-  · rintro ⟨F, hF⟩
-    rw [ofPolyPoint_apply] at hF
-    exact ⟨F.ofConv, congrArg ofConv hF⟩
-  · rintro ⟨F, hF⟩
-    refine ⟨toConv F, ?_⟩
-    rw [ofPolyPoint_apply]
-    exact congrArg toConv hF
+  rw [mem_parabolic_iff, exists_ofPolyPoint_eq_iff]
 
 variable (A l) in
 /-- The unique `A[X]`-point extending the conjugate of a point of the dynamic parabolic. -/
@@ -217,12 +208,7 @@ theorem limit_apply (g : parabolic A l) : limit A l g = evalZeroPoint A (extend 
 /-- The dynamic limit evaluates the constant coefficient of the conjugation family. -/
 theorem limit_apply_eq_coeff_conjugate (g : parabolic A l) (h : H) :
     (limit A l g).ofConv h = ((conjugate A l g.val).ofConv h).coeff 0 := by
-  rw [← ofPolyPoint_extend g, ofPolyPoint_apply, limit_apply, evalZeroPoint_apply]
-  simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-    Polynomial.coe_toLaurentAlg, Polynomial.coe_aeval_eq_eval,
-    ← Polynomial.coeff_zero_eq_eval_zero, LaurentPolynomial.coeff_toLaurent]
-  exact (Finsupp.mapDomain_apply_of_injective
-    (Nat.castEmbedding (R := ℤ)).injective _ 0).symm
+  rw [← ofPolyPoint_extend g, limit_apply, coeff_zero_ofPolyPoint_ofConv_apply]
 
 /-- The limit of a point is the identity exactly when the constant coefficient of its conjugation
 family is the counit. -/

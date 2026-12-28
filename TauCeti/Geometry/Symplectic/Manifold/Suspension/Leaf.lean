@@ -496,23 +496,10 @@ theorem exists_surjective_orbitTorus_comp_eq_of_isPseudoholomorphicAt [I.Boundar
     rw [← hτv]
     exact mfderiv_comp c' ((contMDiff_orbitTorus h).mdifferentiableAt (by simp))
       (hv.mdifferentiableAt (by simp))
-  -- The orbit torus is a pseudoholomorphic immersion, so the Cauchy–Riemann equation of `u`
-  -- lifts to `v`. The orbit torus is the periodic torus `periodicTorus φ h`.
-  have hPO := periodicTorus_eq_orbitTorus h
   have hvhol (c' : C) :
-      IsPseudoholomorphicAt j (SmoothAlmostComplexStructure.addCircleProd 1 d) v c' := by
-    have hP : IsPseudoholomorphicAt (SmoothAlmostComplexStructure.addCircleProd 1 d) J
-        (orbitTorus φ h) (v c') := by
-      rw [← hPO]
-      refine (isPseudoholomorphicAt_periodicTorus_iff h (v c')).2 ?_
-      have hS' := hS c'
-      rw [← hτv, ← hPO] at hS'
-      exact hS'
-    have huv : IsPseudoholomorphicAt j J (orbitTorus φ h ∘ v) c' := by
-      rw [hτv]
-      exact hhol c'
-    exact huv.of_comp hP (hPO ▸ injective_mfderiv_periodicTorus h (v c'))
-      (hv.mdifferentiableAt (by simp))
+      IsPseudoholomorphicAt j (SmoothAlmostComplexStructure.addCircleProd 1 d) v c' :=
+    isPseudoholomorphicAt_addCircleProd_of_orbitTorus_comp_eq h (hv.mdifferentiableAt (by simp))
+      hτv (hhol c') (hS c')
   have hvne : mfderiv I' (𝓘(ℝ).prod 𝓘(ℝ)) v c₀ ≠ 0 := fun h0 ↦
     -- The two sides are the zero map, written with different forms of the tangent spaces.
     hne (by rw [hchain, h0, ContinuousLinearMap.comp_zero]; rfl)

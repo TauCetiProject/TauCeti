@@ -10,8 +10,8 @@ public import TauCeti.Analysis.InnerProductSpace.Projection.Face
 public import TauCeti.RepresentationTheory.Automorphic.ArthurFamily
 public import TauCeti.RepresentationTheory.Automorphic.CorootDenominator
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Data.Finset.Preimage
 import TauCeti.Analysis.Calculus.Hadamard.Faces
+import TauCeti.Data.Finset.Powerset
 import TauCeti.Topology.Algebra.Module.Baire
 
 /-!
@@ -138,10 +138,7 @@ theorem comp_faceProjection
   · have hz : ∀ j ∉ t, ⟪v j, faceProjection ℝ v t x⟫ = 0 := by
       rw [← faceProjection_eq_self_iff, faceProjection_def, starProjection_eq_self_iff]
       simp
-    have hs : t.powerset = univ.map (mapEmbedding e).toEmbedding := by
-      ext s
-      simp [t, subset_map_iff, eq_comm]
-    rw [Function.comp_apply, h.eq_sum_powerset hz, hs, sum_map]
+    rw [Function.comp_apply, h.eq_sum_powerset hz, powerset_map, powerset_univ, sum_map]
     refine sum_congr rfl fun s _ ↦ ?_
     have hq : q (s.map e) (faceProjection ℝ v t x) = q (s.map e) x := by
       rw [← h.proj, ← ContinuousLinearMap.comp_apply, (hp s).1, h.proj]

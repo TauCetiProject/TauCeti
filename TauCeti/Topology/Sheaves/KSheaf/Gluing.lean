@@ -7,26 +7,38 @@ module
 
 public import Mathlib.CategoryTheory.Sites.IsSheafFor
 public import Mathlib.Topology.Sheaves.KSheaf
-import Mathlib.CategoryTheory.Limits.Types.Pullbacks
-import TauCeti.CategoryTheory.Sites.IsSheafFor
-import TauCeti.Topology.Sheaves.KSheaf.Basic
+import TauCeti.CategoryTheory.Sites.FiniteGluing
+import TauCeti.Topology.Sets.Compacts
 
 /-!
-# Finite gluing for K-presheaves
+# Finite and local gluing for K-presheaves
 
 The first two K-sheaf axioms, that `F(∅)` is terminal and that `F` takes the square of
 `K₁ ∩ K₂ ⊆ K₁, K₂ ⊆ K₁ ∪ K₂` to a pullback square, already imply the sheaf condition for every
-finite family of compact sets covering a compact set, by induction on the number of members. No
+finite family of compact sets covering a compact set. The induction on the number of members is
+done for distributive lattices in `TauCeti.CategoryTheory.Sites.FiniteGluing`. No
 local compactness and no third K-sheaf axiom is used.
+
+They also imply locality and gluing along infinite families of compact sets. Let `P` be a property
+of compact sets which holds for every compact set inside some neighbourhood of each point of a
+compact set `K`, for instance lying in a member of an open cover of `K`. Then `K` lies under a
+finite union of compact subsets of `K` all of whose compact subsets have property `P`
+(`TopologicalSpace.Compacts.exists_finset_le_sup_of_forall_mem_nhds`), so finite gluing applies.
 
 ## Main results
 
-* `TopCat.KPresheaf.eq_of_forall_map_eq_of_finset` and
-  `TopCat.KPresheaf.exists_forall_map_eq_of_finset`: uniqueness and existence of gluing on a
-  compact set covered by finitely many members `K i`, `i ∈ s`, of a family of compact sets.
 * `TopCat.KPresheaf.isSheafFor_ofArrows`: a K-presheaf of types on a Hausdorff space satisfying the
   first two K-sheaf axioms is a sheaf for every finite family of compact sets covering a compact
   set.
+* `TopCat.KPresheaf.eq_of_forall_map_eq_of_forall_mem_nhds`: an element of the value of such a
+  K-presheaf on `K` is determined by its restrictions to the compact subsets of `K` with property
+  `P`.
+* `TopCat.KPresheaf.existsUnique_forall_map_eq_of_forall_mem_nhds`: if `P` passes to smaller
+  compact sets, a family of elements on the compact subsets of `K` with property `P`, compatible
+  under restriction, is the family of restrictions of a unique element. For the compact sets inside
+  a member of an open cover of `K` these are
+  `TopCat.KPresheaf.IsKSheaf.eq_of_forall_map_eq_types` and
+  `TopCat.KPresheaf.IsKSheaf.existsUnique_forall_map_eq_types`.
 
 ## References
 
@@ -37,11 +49,13 @@ local compactness and no third K-sheaf axiom is used.
 
 public section
 
-open CategoryTheory Limits Opposite TopologicalSpace
+open CategoryTheory Limits Opposite TopologicalSpace Topology
 
 universe v u
 
 namespace TopCat.KPresheaf
+
+section Finite
 
 variable {X : TopCat.{u}} [T2Space X] {G : KPresheaf (Type v) X}
   (hG₀ : Nonempty (IsTerminal (G.obj (op ⊥))))
@@ -51,62 +65,6 @@ variable {X : TopCat.{u}} [T2Space X] {G : KPresheaf (Type v) X}
   {ι : Type*} (K : ι → Compacts X)
 
 include hG₀ hG
-
-/-- Uniqueness of gluing: two elements of `G(L)`, for `L` covered by the members `K i`, `i ∈ s`,
-agree if they agree on every compact subset of `L` lying in a single member. -/
-theorem eq_of_forall_map_eq_of_finset (s : Finset ι) {L : Compacts X} (hL : L ≤ s.sup K)
-    {x y : G.obj (op L)}
-    (h : ∀ i ∈ s, ∀ (M : Compacts X) (hM : M ≤ L), M ≤ K i →
-      G.map (opHomOfLE hM) x = G.map (opHomOfLE hM) y) : x = y := by
-  classical
-  induction s using Finset.induction_on generalizing L with
-  | empty =>
-    obtain rfl : L = ⊥ := le_bot_iff.1 hL
-    have := Types.isTerminalEquivUnique _ hG₀.some
-    exact Subsingleton.elim x y
-  | insert a s _ ih =>
-    rw [Finset.sup_insert] at hL
-    have hL' : L ⊓ K a ⊔ L ⊓ s.sup K = L := by rw [← inf_sup_left, inf_eq_left.2 hL]
-    refine Types.ext_of_isPullback (hG ⟨hL', rfl⟩)
-      (h a (Finset.mem_insert_self a s) _ inf_le_left inf_le_right) ?_
-    refine ih inf_le_right fun i hi M hM hMi ↦ ?_
-    rw [map_opHomOfLE_comp_map_opHomOfLE_apply, map_opHomOfLE_comp_map_opHomOfLE_apply]
-    exact h i (Finset.mem_insert_of_mem hi) _ _ hMi
-
-/-- Existence of gluing: a family of elements of `G(K i)` agreeing on every compact set lying in two
-members glues to an element of `G(L)`, for `L` covered by the members `K i`, `i ∈ s`. -/
-theorem exists_forall_map_eq_of_finset (x : ∀ i, G.obj (op (K i)))
-    (hx : ∀ i j (M : Compacts X) (hi : M ≤ K i) (hj : M ≤ K j),
-      G.map (opHomOfLE hi) (x i) = G.map (opHomOfLE hj) (x j)) (s : Finset ι) {L : Compacts X}
-    (hL : L ≤ s.sup K) : ∃ y : G.obj (op L),
-      ∀ i ∈ s, ∀ (M : Compacts X) (hM : M ≤ L) (hMi : M ≤ K i),
-        G.map (opHomOfLE hM) y = G.map (opHomOfLE hMi) (x i) := by
-  classical
-  induction s using Finset.induction_on generalizing L with
-  | empty =>
-    obtain rfl : L = ⊥ := le_bot_iff.1 hL
-    exact ⟨(Types.isTerminalEquivUnique _ hG₀.some).default,
-      fun i hi ↦ absurd hi (Finset.notMem_empty i)⟩
-  | insert a s _ ih =>
-    rw [Finset.sup_insert] at hL
-    have hL' : L ⊓ K a ⊔ L ⊓ s.sup K = L := by rw [← inf_sup_left, inf_eq_left.2 hL]
-    obtain ⟨y₂, hy₂⟩ := ih (L := L ⊓ s.sup K) inf_le_right
-    obtain ⟨y, hy₁, hy₂'⟩ := Types.exists_of_isPullback
-      (hG (K₁ := L ⊓ K a ⊓ (L ⊓ s.sup K)) ⟨hL', rfl⟩)
-      (G.map (opHomOfLE (inf_le_right : L ⊓ K a ≤ K a)) (x a)) y₂ <| by
-        -- both sides agree on every compact set in a member `K i` with `i ∈ s`
-        refine eq_of_forall_map_eq_of_finset hG₀ hG K s (inf_le_right.trans inf_le_right)
-          fun i hi M hM hMi ↦ ?_
-        rw [map_opHomOfLE_comp_map_opHomOfLE_apply, map_opHomOfLE_comp_map_opHomOfLE_apply,
-          map_opHomOfLE_comp_map_opHomOfLE_apply, hy₂ i hi _ _ hMi]
-        exact hx a i M _ hMi
-    refine ⟨y, fun i hi M hM hMi ↦ ?_⟩
-    rcases Finset.mem_insert.1 hi with rfl | hi
-    · have hM' : M ≤ L ⊓ K i := le_inf hM hMi
-      rw [← map_opHomOfLE_comp_map_opHomOfLE_apply G inf_le_left hM', hy₁,
-        map_opHomOfLE_comp_map_opHomOfLE_apply]
-    · have hM' : M ≤ L ⊓ s.sup K := le_inf hM (hMi.trans (Finset.le_sup hi))
-      rw [← map_opHomOfLE_comp_map_opHomOfLE_apply G inf_le_left hM', hy₂', hy₂ i hi]
 
 /-- **Finite gluing.** A K-presheaf of types on a Hausdorff space satisfying the first two K-sheaf
 axioms (`G(∅)` is terminal, and `G` takes the square of `K₁ ∩ K₂ ⊆ K₁, K₂ ⊆ K₁ ∪ K₂` to a pullback)
@@ -118,24 +76,48 @@ theorem isSheafFor_ofArrows [Finite ι] {L : Compacts X} (π : ∀ i, K i ⟶ L)
   have hL' : L ≤ Finset.univ.sup K := by
     rw [← SetLike.coe_subset_coe, Compacts.coe_finset_sup, Finset.sup_set_eq_biUnion]
     simpa using hL
-  rw [Presieve.isSheafFor_arrows_iff]
-  intro x hx
-  -- compatibility is agreement on pairwise intersections, hence on every compact set in two members
-  rw [show π = fun i ↦ homOfLE (leOfHom (π i)) from funext fun _ ↦ Subsingleton.elim _ _,
-    Presieve.Arrows.compatible_homOfLE_iff] at hx
-  have hx' (i j : ι) (M : Compacts X) (hi : M ≤ K i) (hj : M ≤ K j) :
-      G.map (opHomOfLE hi) (x i) = G.map (opHomOfLE hj) (x j) := by
-    rw [← map_opHomOfLE_comp_map_opHomOfLE_apply G inf_le_left (le_inf hi hj),
-      ← map_opHomOfLE_comp_map_opHomOfLE_apply G inf_le_right (le_inf hi hj)]
-    exact congrArg _ (hx i j)
-  obtain ⟨y, hy⟩ := exists_forall_map_eq_of_finset hG₀ hG K x hx' Finset.univ hL'
-  refine ⟨y, fun i ↦ ?_, fun y' hy' ↦ ?_⟩
-  · have h := hy i (Finset.mem_univ i) (K i) (leOfHom (π i)) le_rfl
-    rw [(Subsingleton.elim _ _ : (π i).op = opHomOfLE (leOfHom (π i))), h,
-      map_opHomOfLE_refl_apply]
-  · refine eq_of_forall_map_eq_of_finset hG₀ hG K Finset.univ hL' fun i _ M hM hMi ↦ ?_
-    rw [hy i (Finset.mem_univ i) M hM hMi,
-      ← map_opHomOfLE_comp_map_opHomOfLE_apply G (leOfHom (π i)) hMi]
-    exact congrArg _ (hy' i)
+  exact Functor.isSheafFor_ofArrows G hG₀ hG K π hL'
+
+end Finite
+
+section Local
+
+variable {X : TopCat.{u}} [T2Space X] {P : Compacts X → Prop} {F : KPresheaf (Type v) X}
+  (hF₀ : Nonempty (IsTerminal (F.obj (op ⊥))))
+  (hF : ∀ {a b c d : Compacts X} (h : Lattice.BicartSq a b c d),
+    IsPullback (F.map (homOfLE h.le₂₄).op) (F.map (homOfLE h.le₃₄).op)
+      (F.map (homOfLE h.le₁₂).op) (F.map (homOfLE h.le₁₃).op))
+  {K : Compacts X} (hP : ∀ x ∈ K, ∃ N ∈ 𝓝 x, ∀ L : Compacts X, (L : Set X) ⊆ N → P L)
+
+include hF₀ hF hP
+
+/-- **Locality on compact sets.** Let `F` be a K-presheaf of types on a Hausdorff space satisfying
+the first two K-sheaf axioms, and let `P` be a property of compact sets which holds for every
+compact set inside some neighbourhood of each point of a compact set `K`. Two elements of `F(K)`
+are equal if their restrictions to every compact subset of `K` with property `P` are. -/
+theorem eq_of_forall_map_eq_of_forall_mem_nhds {y y' : F.obj (op K)}
+    (h : ∀ L (hL : L ≤ K), P L → F.map (opHomOfLE hL) y = F.map (opHomOfLE hL) y') : y = y' := by
+  obtain ⟨t, L, hL, hKL⟩ := Compacts.exists_finset_le_sup_of_forall_mem_nhds hP
+  exact Functor.eq_of_forall_map_eq_of_finset F hF₀ hF L t hKL
+    fun x _ M hM hMx ↦ h M hM ((hL x).2 M hMx)
+
+/-- **Gluing on compact sets.** Let `F` be a K-presheaf of types on a Hausdorff space satisfying
+the first two K-sheaf axioms, and let `P` be a property of compact sets which passes to smaller
+compact sets and holds for every compact set inside some neighbourhood of each point of a compact
+set `K`. A family of elements of the values of `F` on the compact subsets of `K` with property `P`,
+compatible under restriction, is the family of restrictions of a unique element of `F(K)`. -/
+theorem existsUnique_forall_map_eq_of_forall_mem_nhds
+    (hPle : ∀ ⦃L M : Compacts X⦄, M ≤ L → P L → P M) (y : ∀ L, L ≤ K → P L → F.obj (op L))
+    (hy : ∀ ⦃L M : Compacts X⦄ (hL : L ≤ K) (hPL : P L) (h : M ≤ L),
+      F.map (opHomOfLE h) (y L hL hPL) = y M (h.trans hL) (hPle h hPL)) :
+    ∃! z : F.obj (op K), ∀ L (h : L ≤ K) (hL : P L), F.map (opHomOfLE h) z = y L h hL := by
+  obtain ⟨t, L, hL, hKL⟩ := Compacts.exists_finset_le_sup_of_forall_mem_nhds hP
+  obtain ⟨z, hz, hzu⟩ := Functor.existsUnique_forall_map_eq_of_finset F hF₀ hF L
+    (fun M ↦ M ≤ K ∧ P M) (fun M hM ↦ y M hM.1 hM.2) (fun _ _ hM _ h ↦ hy hM.1 hM.2 h)
+    (fun _ _ hNM hM ↦ ⟨hNM.trans hM.1, hPle hNM hM.2⟩) (fun x ↦ ⟨(hL x).1, (hL x).2 _ le_rfl⟩)
+    t hKL
+  exact ⟨z, fun M hM hPM ↦ hz M hM ⟨hM, hPM⟩, fun z' hz' ↦ hzu z' fun M hM hPM ↦ hz' M hM hPM.2⟩
+
+end Local
 
 end TopCat.KPresheaf

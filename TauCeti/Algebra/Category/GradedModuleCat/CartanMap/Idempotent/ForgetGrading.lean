@@ -222,16 +222,16 @@ theorem gradedIdempotentHeadForgetK0EquivOfPrimitive_symm_head (i : I) :
   unfold gradedIdempotentHeadForgetK0EquivOfPrimitive
   exact gradedFiniteModulesForgetK0EquivOfSimpleFamilies_symm_simple ..
 
-omit [IsSemisimpleRing (𝒜 0)] in
+omit [Module.Finite k A] [IsSemisimpleRing (𝒜 0)] in
 /-- At `q = 1`, the graded projective basis `[A eᵢ]` forgets to the ordinary projective basis
 `[A eᵢ]`. -/
 theorem gradedFiniteProjectiveModulesForgetK0_basis_gradedIdempotentProjectiveBasisOfPrimitive
-    [IsArtinianRing A] (i : I) :
+    [∀ p, Module.Finite k (𝒜 p)] [IsArtinianRing A] {b : ℤ} (h𝒜 : ∀ p < b, 𝒜 p = ⊥) (i : I) :
     gradedFiniteProjectiveModulesForgetK0 𝒜 (LaurentSpecialization.basis (1 : ℤˣ)
         (gradedIdempotentProjectiveBasisOfPrimitive he
           (fun i ↦ Ideal.isHomogeneous_span_singleton 𝒜
             (SetLike.isHomogeneousElem_coe (Subtype.mk (e i) (he₀ i) : 𝒜 0)))
-          hprim hnoniso) i) =
+          hprim hnoniso h𝒜) i) =
       indecomposableProjectiveClassBasis (fun i ↦ (⟨ModuleCat.of A (Ideal.span {e i}),
           finiteProjectiveModules_iff.2 ⟨inferInstance, (he.idem i).projective_span_singleton⟩⟩ :
             (finiteProjectiveModules A).FullSubcategory))
@@ -279,7 +279,7 @@ theorem cartanMatrix_span_singleton_eq_map_gradedCartanMatrix :
           hprim) =
       (gradedCartanMatrix 𝒜
         (gradedIdempotentProjectiveBasisOfPrimitive he
-          (fun i ↦ Ideal.isHomogeneous_span_singleton 𝒜 ⟨0, he₀ i⟩) hprim hnoniso)
+          (fun i ↦ Ideal.isHomogeneous_span_singleton 𝒜 ⟨0, he₀ i⟩) hprim hnoniso hneg)
         (gradedIdempotentHeadBasisOfPrimitive hneg he he₀ hprim hnoniso)).map
         (laurentEval (1 : ℤˣ)) := by
   classical
@@ -288,8 +288,8 @@ theorem cartanMatrix_span_singleton_eq_map_gradedCartanMatrix :
     isSimpleModule_gradedPositiveMulQuotient hneg (hprim i) (he₀ i)
   refine (cartanMatrix_eq_toMatrix ..).trans <|
     toMatrix_cartanMap_eq_map_gradedCartanMatrix _ _ _ _ _
-      (gradedFiniteProjectiveModulesForgetK0_basis_gradedIdempotentProjectiveBasisOfPrimitive he
-        he₀ hprim hnoniso)
+      (gradedFiniteProjectiveModulesForgetK0_basis_gradedIdempotentProjectiveBasisOfPrimitive
+        he he₀ hprim hnoniso hneg)
       (gradedFiniteModulesForgetK0_basis_gradedIdempotentHeadBasisOfPrimitive hneg he he₀ hprim
         hnoniso)
 

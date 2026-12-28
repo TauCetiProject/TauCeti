@@ -6,8 +6,10 @@ Authors: Codex
 module
 
 public import Mathlib.RingTheory.FilteredAlgebra.Basic
+public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
+import TauCeti.Algebra.GradedMonoid
 
 /-!
 # Decreasing filtrations by two-sided ideals
@@ -18,6 +20,11 @@ these are the filtrations used to form inverse limits of quotient rings.
 
 The same family carries Mathlib's `IsRingFiltration` on the order dual of the
 natural numbers; its strict part at `k` is the ideal at `k + 1`.
+
+The ideals of a filtration form a `SetLike.GradedMonoid`. For any family of ideals with this
+property, the preimages under a ring homomorphism have it too (`Ideal.gradedMonoid_comap`), and if
+the family is decreasing and the ring commutative, then the congruences `a' ≡ cᵐ a` modulo the next
+step, for `a` of order `m`, can be multiplied (`Ideal.mul_sub_pow_mul_mem`).
 
 Adapted from `yuma-mizuno-lean/Mei`, commit
 `7f1e4c7714fb020473694755ad8748c8f15d0e7f`,
@@ -78,19 +85,29 @@ instance (R : Type*) [Semiring R] [Module R A] [IsScalarTower R A A] :
     rw [toSubmodule_apply, Submodule.restrictScalars_mem] at ha hb ⊢
     exact F.mul_mem ha hb
 
+/-- The ideals of a filtration form a graded monoid: `1` lies in the term of order zero, and
+multiplication adds filtration orders. -/
+instance : SetLike.GradedMonoid F.ideal where
+  one_mem := by simp
+  mul_mem _ _ _ _ := F.mul_mem
+
 /-- The product of the filtration ideals of orders `m` and `n` lies in the one of order
 `m + n`. -/
 theorem ideal_mul_le (m n : ℕ) : F.ideal m * F.ideal n ≤ F.ideal (m + n) :=
   Ideal.mul_le.mpr fun _ hx _ hy ↦ F.mul_mem hx hy
 
-/-- Powers of the first filtration ideal lie in the corresponding filtration ideals. -/
-theorem ideal_one_pow_le (k : ℕ) : F.ideal 1 ^ k ≤ F.ideal k := by
+/-- The `k`-th power of the filtration ideal of order `m` lies in the one of order `k * m`. -/
+theorem ideal_pow_le (m k : ℕ) : F.ideal m ^ k ≤ F.ideal (k * m) := by
   induction k with
-  | zero => simp only [Submodule.pow_zero, Ideal.one_eq_top, ideal_zero, le_refl]
+  | zero => simp only [Submodule.pow_zero, Ideal.one_eq_top, Nat.zero_mul, ideal_zero, le_refl]
   | succ k ih =>
     rw [Ideal.IsTwoSided.pow_succ, Ideal.mul_le]
     intro x hx y hy
-    simpa only [Nat.add_comm 1 k] using F.mul_mem hx (ih hy)
+    simpa only [add_one_mul, Nat.add_comm m] using F.mul_mem hx (ih hy)
+
+/-- Powers of the first filtration ideal lie in the corresponding filtration ideals. -/
+theorem ideal_one_pow_le (k : ℕ) : F.ideal 1 ^ k ≤ F.ideal k := by
+  simpa using F.ideal_pow_le 1 k
 
 variable {F} in
 /-- For a separated filtration, `⋂ₙ Fⁿ = 0`, every nonzero element has an exact order: it lies
@@ -157,5 +174,26 @@ def algFiltration (I : Ideal A) [I.IsTwoSided] : TauCeti.AlgFiltration A where
 @[simp]
 theorem algFiltration_ideal (I : Ideal A) [I.IsTwoSided] (k : ℕ) :
     I.algFiltration.ideal k = I ^ k := (rfl)
+
+/-- The preimages of a multiplicative family of ideals under a ring homomorphism form a
+multiplicative family. -/
+theorem gradedMonoid_comap {ι B : Type*} [AddMonoid ι] [Semiring B] (F : ι → Ideal B)
+    [SetLike.GradedMonoid F] (f : A →+* B) : SetLike.GradedMonoid fun i => Ideal.comap f (F i) where
+  one_mem := by
+    rw [mem_comap, map_one]
+    exact SetLike.one_mem_graded F
+  mul_mem _ _ _ _ ha hb := by
+    rw [mem_comap, map_mul]
+    exact SetLike.mul_mem_graded (mem_comap.1 ha) (mem_comap.1 hb)
+
+/-- **Congruences `a' ≡ cᵐ a` modulo the next step of a filtration multiply**: for a decreasing
+multiplicative family of ideals `F`, `a ∈ F m` and `b ∈ F n`, if `a' ≡ cᵐ a` modulo `F (m + 1)` and
+`b' ≡ cⁿ b` modulo `F (n + 1)`, then `a' b' ≡ cᵐ⁺ⁿ a b` modulo `F (m + n + 1)`. -/
+theorem mul_sub_pow_mul_mem {A : Type*} [CommRing A] {F : ℕ → Ideal A} [SetLike.GradedMonoid F]
+    (hF : Antitone F) {m n : ℕ} {a a' b b' c : A} (ha : a ∈ F m) (hb : b ∈ F n)
+    (ha' : a' - c ^ m * a ∈ F (m + 1)) (hb' : b' - c ^ n * b ∈ F (n + 1)) :
+    a' * b' - c ^ (m + n) * (a * b) ∈ F (m + n + 1) := by
+  rw [pow_add, mul_mul_mul_comm]
+  exact SetLike.GradedMonoid.mul_sub_mul_mem hF (mul_mem_left _ _ ha) (mul_mem_left _ _ hb) ha' hb'
 
 end Ideal

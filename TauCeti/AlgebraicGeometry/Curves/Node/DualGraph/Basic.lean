@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.Curves.DualGraph.Basic
-public import TauCeti.AlgebraicGeometry.Curves.Node.Normalization
+public import TauCeti.AlgebraicGeometry.Curves.Node.Normalization.Basic
 public import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
 import TauCeti.AlgebraicGeometry.Curves.Normalization
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
@@ -77,6 +77,8 @@ The arithmetic genus formula `pₐ(X) = Σ_v g_v + b₁` relating this graph to 
 * `AlgebraicGeometry.Scheme.dualGraph_genus`: the genus of a vertex is the genus of its component.
 * `AlgebraicGeometry.Scheme.dualGraph_comp`: composing the marked points with a map of index
   types reindexes the markings.
+* `AlgebraicGeometry.Scheme.dualGraph_reindex_of_isEmpty`: reindexing along a map from an empty
+  type gives the dual graph without markings.
 
 ## References
 
@@ -327,7 +329,9 @@ def dualGraph {ι : Type v} (p : ι → (X ↘ Spec (.of K)).smoothLocus) : Dual
   vertexDecidableEq := Classical.decEq _
   vertexNonempty := nonempty_irreducibleComponents_blowup X
   Edge := ↥(((X ↘ Spec (.of K)).smoothLocus : Set X)ᶜ)
-  edgeFintype := (X.finite_compl_smoothLocus (atWorstNodal K X)).fintype
+  edgeFintype :=
+    have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of K))
+    (X.finite_compl_smoothLocus (atWorstNodal K X)).fintype
   edgeDecidableEq := Classical.decEq _
   endpoint e i := irreducibleComponentOf (X.branchPointEquiv e i : (X.singularLocus K).blowup)
   genus v := (X.blowupComponent v).toScheme.genus K
@@ -342,6 +346,12 @@ graph. -/
 theorem dualGraph_comp {κ : Type*} (e : κ → ι) :
     X.dualGraph (p ∘ e) = (X.dualGraph p).reindex e :=
   (rfl)
+
+/-- For a prestable curve over a separably closed field, reindexing its dual graph along a map
+`e : κ → ι` from an empty type `κ` gives its dual graph without markings, indexed by `κ`. -/
+theorem dualGraph_reindex_of_isEmpty {κ : Type*} [IsEmpty κ] (e : κ → ι)
+    (q : κ → (X ↘ Spec (.of K)).smoothLocus) : (X.dualGraph p).reindex e = X.dualGraph q :=
+  (X.dualGraph_comp p e).symm.trans (congrArg X.dualGraph (Subsingleton.elim _ _))
 
 /-- The vertices of the dual graph are the irreducible components of the blowup of the curve
 along its singular subscheme. -/

@@ -59,6 +59,8 @@ the only obstruction, since the termwise primitive of a bounded family can be un
 * `TauCeti.laurentDerivative_addRingConvolution`: the Leibniz rule for the termwise derivative of a
   convolution.
 * `TauCeti.IsConvolutionRing.derivative_monomial`: `d (c tⁿ) / dt = n c tⁿ⁻¹`.
+* `TauCeti.IsConvolutionRing.iterate_derivative_monomial`:
+  `dⁿ (c tᵐ) / dtⁿ = m (m - 1) ⋯ (m - n + 1) c tᵐ⁻ⁿ`.
 * `TauCeti.IsConvolutionRing.derivative_mem_integral`: `d / dt` preserves integral series.
 * `TauCeti.IsConvolutionRing.derivative_eq_zero_iff`: without additive torsion, the series killed
   by `d / dt` are the constants.
@@ -149,11 +151,34 @@ variable (hS : ∀ a ∈ S, laurentDerivative R a ∈ S)
 theorem coe_derivative (f : S) : (derivative hS f : ℤ → R) = laurentDerivative R f :=
   (rfl)
 
+/-- The coefficient family of `dⁿf / dtⁿ` is the `n`-th termwise derivative of that of `f`. -/
+@[simp, norm_cast]
+theorem coe_iterate_derivative (f : S) (n : ℕ) :
+    ((derivative hS)^[n] f : ℤ → R) = (laurentDerivative R)^[n] f :=
+  Function.Semiconj.iterate_right (f := Subtype.val) (coe_derivative hS) n f
+
 /-- **`d (c tⁿ) / dt = n c tⁿ⁻¹`.** -/
 @[simp]
 theorem derivative_monomial (n : ℤ) (c : R) :
     derivative hS (monomial n c) = monomial (n - 1) (n • c) :=
   Subtype.ext <| by simp
+
+/-- `dⁿ (c tᵐ) / dtⁿ = m (m - 1) ⋯ (m - n + 1) c tᵐ⁻ⁿ`. -/
+@[simp]
+theorem iterate_derivative_monomial (m : ℤ) (c : R) (n : ℕ) :
+    (derivative hS)^[n] (monomial m c) =
+      monomial (m - n) ((∏ i ∈ Finset.range n, (m - i)) • c) :=
+  Subtype.ext <| by simp
+
+open scoped Nat in
+/-- `dⁿ (c t⁻¹) / dtⁿ = (-1)ⁿ n! c t⁻¹⁻ⁿ`. -/
+theorem iterate_derivative_monomial_neg_one (c : R) (n : ℕ) :
+    (derivative hS)^[n] (monomial (-1) c) = monomial (-1 - n) ((-1) ^ n * n ! * c) := by
+  have h : ∏ i ∈ Finset.range n, ((-1 : ℤ) - i) = (-1) ^ n * n ! := by
+    induction n with
+    | zero => simp
+    | succ n ih => rw [Finset.prod_range_succ, ih, Nat.factorial_succ]; push_cast; ring
+  simp [h]
 
 /-- **The kernel of `d / dt` consists of the constants** when `R` has no additive torsion, for
 instance over a field of characteristic zero. -/

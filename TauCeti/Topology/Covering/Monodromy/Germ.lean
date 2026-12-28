@@ -1,0 +1,276 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Topology.Covering.DeckChange
+public import TauCeti.Topology.Homotopy.Lifting.Basic
+public import TauCeti.Topology.IsLocalHomeomorph.Germ
+
+/-!
+# Chart representatives and endpoint germs of covering maps
+
+A local inverse gives a chart representative of a function on the total space. Monodromy
+and path lifting select the chart at a path endpoint or at a point along the path. For a
+quotient covering, translating the chosen lift by a deck element precomposes the function
+with the action of that element.
+-/
+
+public section
+
+open Filter Function Topology unitInterval
+
+namespace IsCoveringMap
+
+variable {E B : Type*} [TopologicalSpace E] [TopologicalSpace B]
+  {p : E → B} (hp : IsCoveringMap p)
+
+open IsLocalHomeomorph
+
+/-- The function in the chart selected by the endpoint of the lift of `γ` from `τ`. -/
+noncomputable def endpointComponent {α : Type*}
+    {x y : B} (γ : Path.Homotopic.Quotient x y)
+    (τ : p ⁻¹' {x})
+    (f : E → α) : B → α :=
+  localComponent hp.isLocalHomeomorph (hp.monodromy γ τ) f
+
+/-- The endpoint component uses the chart of the lift selected by monodromy. -/
+theorem endpointComponent_def
+    {α : Type*}
+    {x y : B} (γ : Path.Homotopic.Quotient x y) (τ : p ⁻¹' {x})
+    (f : E → α) :
+    endpointComponent hp γ τ f =
+      localComponent hp.isLocalHomeomorph (hp.monodromy γ τ) f :=
+  (rfl)
+
+/-- The germ of the endpoint-chart component at the endpoint of the original path. -/
+noncomputable def endpointGerm {α : Type*}
+    {x y : B} (γ : Path.Homotopic.Quotient x y) (τ : p ⁻¹' {x})
+    (f : E → α) : Filter.Germ (𝓝 y) α :=
+  endpointComponent hp γ τ f
+
+/-- The endpoint germ is represented by the endpoint component. -/
+theorem endpointGerm_def
+    {α : Type*}
+    {x y : B} (γ : Path.Homotopic.Quotient x y) (τ : p ⁻¹' {x})
+    (f : E → α) :
+    endpointGerm hp γ τ f =
+      (endpointComponent hp γ τ f : Filter.Germ (𝓝 y) α) :=
+  (rfl)
+
+/-- The endpoint of the lifted constant path uses the initial chart. -/
+@[simp]
+theorem endpointComponent_refl {α : Type*}
+    {x : B} (τ : p ⁻¹' {x}) (f : E → α) :
+    endpointComponent hp (.refl x) τ f = localComponent hp.isLocalHomeomorph τ f := by
+  rw [endpointComponent_def, hp.monodromy_refl, id_eq]
+
+/-- Lifting a concatenation starts the second leg at the first lifted endpoint. -/
+theorem endpointComponent_trans {α : Type*}
+    {x y z : B} (γ : Path.Homotopic.Quotient x y) (δ : Path.Homotopic.Quotient y z)
+    (τ : p ⁻¹' {x}) (f : E → α) :
+    endpointComponent hp (γ.trans δ) τ f = endpointComponent hp δ (hp.monodromy γ τ) f := by
+  rw [endpointComponent_def, endpointComponent_def, hp.monodromy_trans_apply]
+
+/-- The endpoint germ of the constant path is the initial chart germ. -/
+@[simp]
+theorem endpointGerm_refl {α : Type*}
+    {x : B} (τ : p ⁻¹' {x}) (f : E → α) :
+    endpointGerm hp (.refl x) τ f = localGerm hp.isLocalHomeomorph τ f := by
+  rw [endpointGerm_def, localGerm_def, endpointComponent_refl]
+
+/-- The endpoint germ of a concatenation uses the first lifted endpoint on the second leg. -/
+theorem endpointGerm_trans {α : Type*}
+    {x y z : B} (γ : Path.Homotopic.Quotient x y) (δ : Path.Homotopic.Quotient y z)
+    (τ : p ⁻¹' {x}) (f : E → α) :
+    endpointGerm hp (γ.trans δ) τ f = endpointGerm hp δ (hp.monodromy γ τ) f := by
+  rw [endpointGerm_def, endpointGerm_def, endpointComponent_trans]
+
+/-- Paths homotopic relative to their endpoints give the same endpoint chart representative. -/
+theorem endpointComponent_eq_of_homotopic
+    {α : Type*}
+    {x y : B} {γ δ : Path x y} (h : γ.Homotopic δ)
+    (τ : p ⁻¹' {x})
+    (f : E → α) :
+    endpointComponent hp (.mk γ) τ f =
+      endpointComponent hp (.mk δ) τ f := by
+  exact congrArg (fun η ↦ endpointComponent hp η τ f) (Path.Homotopic.Quotient.eq.mpr h)
+
+/-- At each parameter `t`, compose the function with the local inverse chart selected by
+the lifted point over `γ t`. -/
+noncomputable def pathLocalComponent
+    {α : Type*}
+    {x y : B} (γ : Path x y)
+    (τ : p ⁻¹' {x})
+    (f : E → α) (t : I) : B → α :=
+  localComponent hp.isLocalHomeomorph
+    (hp.liftPath γ.toContinuousMap τ (γ.source.trans τ.property.symm) t) f
+
+/-- The component at a path parameter is evaluated in the chart of the lifted point. -/
+theorem pathLocalComponent_def
+    {α : Type*}
+    {x y : B} (γ : Path x y) (τ : p ⁻¹' {x})
+    (f : E → α) (t : I) :
+    pathLocalComponent hp γ τ f t =
+      localComponent hp.isLocalHomeomorph
+        (hp.liftPath γ.toContinuousMap τ (γ.source.trans τ.property.symm) t) f :=
+  (rfl)
+
+/-- The lifted-path family starts in the chart of the initial lift. -/
+@[simp]
+theorem pathLocalComponent_zero {α : Type*}
+    {x y : B} (γ : Path x y) (τ : p ⁻¹' {x})
+    (f : E → α) :
+    pathLocalComponent hp γ τ f 0 = localComponent hp.isLocalHomeomorph τ f := by
+  rw [pathLocalComponent_def, hp.liftPath_zero]
+
+/-- The function germ at a point of the path, in the chart of its actual lift. -/
+noncomputable def pathLocalGerm
+    {α : Type*}
+    {x y : B} (γ : Path x y)
+    (τ : p ⁻¹' {x})
+    (f : E → α) (t : I) : Filter.Germ (𝓝 (γ t)) α :=
+  pathLocalComponent hp γ τ f t
+
+/-- The germ at a path parameter is represented by its local component. -/
+theorem pathLocalGerm_def
+    {α : Type*}
+    {x y : B} (γ : Path x y) (τ : p ⁻¹' {x})
+    (f : E → α) (t : I) :
+    pathLocalGerm hp γ τ f t =
+      (pathLocalComponent hp γ τ f t : Filter.Germ (𝓝 (γ t)) α) :=
+  (rfl)
+
+/-- Near any fixed parameter, its fixed representative and the representative selected
+at a nearby parameter agree as germs at that nearby base-path point. -/
+theorem eventually_coe_pathLocalComponent_eq_pathLocalGerm
+    {α : Type*}
+    {x y : B} (γ : Path x y)
+    (τ : p ⁻¹' {x})
+    (f : E → α) (t : I) :
+    ∀ᶠ u in 𝓝 t,
+      (pathLocalComponent hp γ τ f t : Filter.Germ (𝓝 (γ u)) α) =
+        pathLocalGerm hp γ τ f u := by
+  let e := hp.isLocalHomeomorph.localInverseAt
+    (hp.liftPath γ.toContinuousMap τ (γ.source.trans τ.property.symm) t)
+  have hpoint : p (hp.liftPath γ.toContinuousMap τ (γ.source.trans τ.property.symm) t) = γ t :=
+    hp.apply_liftPath γ.toContinuousMap τ (γ.source.trans τ.property.symm) t
+  have ht : γ t ∈ e.source := by
+    rw [← hpoint]
+    exact hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source
+  have hsource : ∀ᶠ u in 𝓝 t, γ u ∈ e.source :=
+    γ.continuous.continuousAt.eventually (e.open_source.mem_nhds ht)
+  have hlift := hp.localInverseAt_comp_path_eventuallyEq_liftPath
+    γ.toContinuousMap τ (γ.source.trans τ.property.symm) t
+  filter_upwards [hsource, hlift] with u hu hvalue
+  rw [pathLocalGerm_def]
+  apply Filter.Germ.coe_eq.mpr
+  rw [pathLocalComponent_def, localComponent_def]
+  apply eventuallyEq_localComponent_of_localSection hp.isLocalHomeomorph e
+    (e.continuousAt hu) hvalue
+  filter_upwards [e.open_source.mem_nhds hu] with z hz
+  exact hp.isLocalHomeomorph.apply_localInverseAt_of_mem hz
+
+/-- At parameter `1`, the path-local component is the endpoint component. -/
+@[simp]
+theorem pathLocalComponent_one
+    {α : Type*}
+    {x y : B} (γ : Path x y)
+    (τ : p ⁻¹' {x})
+    (f : E → α) :
+    pathLocalComponent hp γ τ f 1 =
+      endpointComponent hp (.mk γ) τ f := by
+  unfold pathLocalComponent endpointComponent
+  rw [hp.coe_monodromy_mk γ τ]
+
+end IsCoveringMap
+
+namespace IsQuotientCoveringMap
+
+open IsLocalHomeomorph IsCoveringMap
+
+section QuotientCovering
+
+variable {E B G : Type*} [TopologicalSpace E] [TopologicalSpace B] [Group G] [MulAction G E]
+  {p : E → B} (hp : IsQuotientCoveringMap p G)
+
+/-- Near `p τ₀`, choosing the lift `g • τ₀` precomposes the function with the action of `g`. -/
+theorem localComponent_smul_eventuallyEq {α : Type*} (τ₀ : E) (f : E → α) (g : G) :
+    localComponent hp.isLocalHomeomorph (g • τ₀) f =ᶠ[𝓝 (p τ₀)]
+      localComponent hp.isLocalHomeomorph τ₀ (fun z ↦ f (g • z)) := by
+  have hτ : p τ₀ ∈
+      (hp.isLocalHomeomorph.localInverseAt τ₀).source :=
+    hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source
+  have hgτ : p τ₀ ∈
+      (hp.isLocalHomeomorph.localInverseAt (g • τ₀)).source := by
+    have := hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source
+      (x := g • τ₀)
+    rwa [hp.map_smul] at this
+  filter_upwards [
+    (hp.isLocalHomeomorph.localInverseAt τ₀).open_source.mem_nhds hτ,
+    (hp.isLocalHomeomorph.localInverseAt (g • τ₀)).open_source.mem_nhds hgτ,
+    hp.eventually_deckChange_eq ⟨hτ, hgτ⟩]
+      with y hy hy' hdeck
+  have hlift := hp.deckChange_smul_localInverseAt ⟨hy, hy'⟩
+  rw [hp.deckChange_self_smul] at hdeck
+  rw [hdeck] at hlift
+  rw [localComponent_apply, localComponent_apply, ← hlift]
+
+/-- Translating the initial lift by `g` precomposes the endpoint component near `y`
+with the action of `g` on the total space. -/
+theorem endpointComponent_toPermFiber_eventuallyEq {α : Type*}
+    {x y : B} (γ : Path.Homotopic.Quotient x y) (τ : p ⁻¹' {x}) (f : E → α) (g : G) :
+    endpointComponent hp.isCoveringMap γ (hp.toPermFiber x g τ) f =ᶠ[𝓝 y]
+      endpointComponent hp.isCoveringMap γ τ (fun z ↦ f (g • z)) := by
+  have hend :
+      (hp.isCoveringMap.monodromy γ
+          (hp.toPermFiber x g τ) : E) =
+        g • (hp.isCoveringMap.monodromy γ τ : E) := by
+    rw [hp.monodromy_toPermFiber, hp.toPermFiber_apply_apply_coe]
+  unfold endpointComponent
+  rw [hend]
+  have hpoint : p (hp.isCoveringMap.monodromy γ τ : E) = y :=
+    (hp.isCoveringMap.monodromy γ τ).property
+  simpa only [hpoint] using
+    hp.localComponent_smul_eventuallyEq (hp.isCoveringMap.monodromy γ τ : E) f g
+
+/-- Translating the initial lift precomposes the function representing the endpoint germ
+with the corresponding deck action. -/
+theorem endpointGerm_toPermFiber {α : Type*}
+    {x y : B} (γ : Path.Homotopic.Quotient x y) (τ : p ⁻¹' {x}) (f : E → α) (g : G) :
+    endpointGerm hp.isCoveringMap γ (hp.toPermFiber x g τ) f =
+      endpointGerm hp.isCoveringMap γ τ (fun z ↦ f (g • z)) := by
+  rw [endpointGerm_def, endpointGerm_def]
+  exact Filter.Germ.coe_eq.mpr (hp.endpointComponent_toPermFiber_eventuallyEq γ τ f g)
+
+/-- The endpoint component after a loop agrees near the basepoint with the initial-chart
+component of the function precomposed by the deck action detected by the loop. -/
+theorem endpointComponent_loop_eventuallyEq {α : Type*}
+    {y : B} (τ : p ⁻¹' {y}) (f : E → α) (γ : FundamentalGroup B y) :
+    endpointComponent hp.isCoveringMap γ.asHom τ f =ᶠ[𝓝 y]
+      localComponent hp.isLocalHomeomorph τ
+        (fun z ↦ f ((hp.fundamentalGroupToMulOpposite τ γ).unop • z)) := by
+  have hend : (hp.isCoveringMap.monodromy γ.asHom τ : E) =
+      (hp.fundamentalGroupToMulOpposite τ γ).unop • (τ : E) := by
+    exact (hp.unop_fundamentalGroupToMulOpposite_smul (e := τ) (γ := γ)).symm
+  unfold endpointComponent
+  rw [hend]
+  have hpoint : p (τ : E) = y := τ.property
+  simpa only [hpoint] using
+    hp.localComponent_smul_eventuallyEq (τ : E) f (hp.fundamentalGroupToMulOpposite τ γ).unop
+
+/-- The endpoint germ after a loop is the initial-chart germ of the function precomposed
+by the corresponding deck action. -/
+theorem endpointGerm_loop {α : Type*}
+    {y : B} (τ : p ⁻¹' {y}) (f : E → α) (γ : FundamentalGroup B y) :
+    endpointGerm hp.isCoveringMap γ.asHom τ f =
+      localGerm hp.isLocalHomeomorph τ
+        (fun z ↦ f ((hp.fundamentalGroupToMulOpposite τ γ).unop • z)) := by
+  rw [endpointGerm_def, localGerm_def]
+  exact Filter.Germ.coe_eq.mpr (hp.endpointComponent_loop_eventuallyEq τ f γ)
+
+end QuotientCovering
+
+end IsQuotientCoveringMap

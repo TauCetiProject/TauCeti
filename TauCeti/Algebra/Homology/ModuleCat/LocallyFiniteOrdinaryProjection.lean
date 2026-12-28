@@ -91,10 +91,12 @@ public section
 open CategoryTheory Filter Limits
 open scoped Nat
 
+universe v
+
 namespace HomologicalComplex
 
 variable {R : Type*} [CommRing R] {ι : Type*} {c : ComplexShape ι}
-  {C D : HomologicalComplex (ModuleCat R) c} {I : Ideal R}
+  {C D : HomologicalComplex (ModuleCat.{v} R) c} {I : Ideal R}
 
 namespace Hom
 
@@ -266,12 +268,12 @@ variable (hT)
 /-- The ordinary summand `C_ord` of a complex of complete modules for the locally finite chain
 endomorphism `T`: the kernel of `𝟙 - e_T`, the subcomplex on which the ordinary projector acts as
 the identity. -/
-noncomputable abbrev ordinaryPart : HomologicalComplex (ModuleCat R) c :=
+noncomputable abbrev ordinaryPart : HomologicalComplex (ModuleCat.{v} R) c :=
   kernel (𝟙 C - hT.ordinaryProjection)
 
 /-- The non-ordinary summand `C_nord` of a complex of complete modules for the locally finite
 chain endomorphism `T`: the kernel of the ordinary projector `e_T`. -/
-noncomputable abbrev nonOrdinaryPart : HomologicalComplex (ModuleCat R) c :=
+noncomputable abbrev nonOrdinaryPart : HomologicalComplex (ModuleCat.{v} R) c :=
   kernel hT.ordinaryProjection
 
 /-- The ordinary summand is a retract of `C` cut out by `e_T`: the inclusion is the kernel

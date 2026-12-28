@@ -21,6 +21,8 @@ the defining predicates.
 
 * `tprod_subtype_eq_of_mulIndicator_eq`, `tsum_subtype_eq_of_indicator_eq`: products (sums)
   over two subtypes agree when the factors (summands), extended by one (zero), agree.
+* `tprod_const_of_finite`, `tsum_const_of_finite`: over a finite type `ι`, the product (sum) of
+  copies of `p` is `p ^ Nat.card ι` (`Nat.card ι • p`).
 * `hasProd_map_ite_mem`, `hasSum_map_ite_mem`: a family supported in a finite set `s` and given
   there by a homomorphism `φ` applied to `f m` has product (sum) `φ (∏ m ∈ s, f m)`
   (`φ (∑ m ∈ s, f m)`).
@@ -37,6 +39,8 @@ the defining predicates.
   the factors (summands).
 * `tprod_subtype_int_le`, `tsum_subtype_int_le`: a product (sum) over the integers up to `n` is
   the product (sum) over `ℕ` of the factors (summands) at `n - i`.
+* `hasProd_ite_dvd_iff`, `hasSum_ite_dvd_iff`: a product (sum) reindexed by left multiplication
+  by a nonzero divisor agrees with the product (sum) extended by one (zero) away from its multiples.
 * `tprod_ite_and_eq`, `tsum_ite_and_eq`: a product (sum) of the terms selected by `p ∧ b = x`
   is the term at `x` if `p` holds, and one (zero) otherwise.
 * `tprod_not_disjoint_singleton_and_mem`, `tsum_not_disjoint_singleton_and_mem`: the finite sets
@@ -78,6 +82,15 @@ theorem tprod_subtype_eq_of_mulIndicator_eq {α β : Type*} [CommMonoid α] [Top
     ∏' b : {b // p b}, g b = ∏' b : {b // q b}, g' b :=
   (tprod_subtype {b | p b} g).trans <| (tprod_congr h).trans (tprod_subtype {b | q b} g').symm
 
+/-- Over a finite type `ι`, the product of copies of `p` is `p ^ Nat.card ι`. In a Hausdorff
+topological group, `tprod_const` gives this over every type. -/
+@[to_additive /-- Over a finite type `ι`, the sum of copies of `p` is `Nat.card ι • p`. In a
+Hausdorff topological additive group, `tsum_const` gives this over every type. -/]
+theorem tprod_const_of_finite {ι M : Type*} [CommMonoid M] [TopologicalSpace M] [Finite ι]
+    (p : M) : ∏' _ : ι, p = p ^ Nat.card ι := by
+  have := Fintype.ofFinite ι
+  rw [tprod_fintype, Finset.prod_const, Finset.card_univ, Fintype.card_eq_nat_card]
+
 /-- A family supported in a finite set `s` and given there by `φ (f m)` has product
 `φ (∏ m ∈ s, f m)` for any monoid homomorphism `φ`. -/
 @[to_additive /-- A family supported in a finite set `s` and given there by `φ (f m)` sums to
@@ -103,6 +116,22 @@ theorem tprod_subtype_ite {α β : Type*} [CommMonoid β] [TopologicalSpace β]
     ((Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ A) p).tprod_eq fun x ↦ g x.val))
   refine tprod_congr fun x ↦ ?_
   by_cases h : p x.val <;> simp [Set.mulIndicator, h]
+
+/-- A product over the multiples of a nonzero divisor, indexed by left multiplication,
+agrees with the product of the same factors extended by one outside those multiples. -/
+@[to_additive (dont_translate := ι) /-- A sum over the multiples of a nonzero divisor,
+indexed by left multiplication, agrees with the sum of the same terms extended by zero
+outside those multiples. -/]
+theorem hasProd_ite_dvd_iff {ι A : Type*} [Semigroup ι] [Zero ι]
+    [IsLeftCancelMulZero ι] [CommMonoid A] [TopologicalSpace A]
+    {d : ι} [DecidablePred (d ∣ ·)] (hd : d ≠ 0) (F : ι → A) (s : A) :
+    HasProd (fun j ↦ F (d * j)) s ↔ HasProd (fun m ↦ if d ∣ m then F m else 1) s := by
+  have houtside : ∀ x ∉ Set.range (fun j : ι ↦ d * j),
+      (if d ∣ x then F x else 1) = 1 := by
+    intro x hx
+    exact ite_eq_right fun ⟨j, hj⟩ ↦ hx ⟨j, hj.symm⟩
+  rw [← (mul_right_injective₀ hd).hasProd_iff houtside]
+  simp only [Function.comp_def, dvd_mul_right, ite_true]
 
 /-- A product of the factors selected by `p ∧ b = x` is the factor at `x` if `p` holds, and `1`
 otherwise. -/

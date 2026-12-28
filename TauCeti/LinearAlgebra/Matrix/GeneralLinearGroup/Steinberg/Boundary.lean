@@ -62,6 +62,12 @@ lies in `K₂(R ⧸ I)` with boundary the given class.
   `K₂(S)`.
 * `TauCeti.AlgebraicK2.mulExact_boundary_toAlgebraicK1`: exactness of
   `K₂(S) → K₁(R, ker f) → K₁(R)` at `K₁(R, ker f)`.
+* `TauCeti.AlgebraicK2.map_surjective_iff_toAlgebraicK1_injective`,
+  `TauCeti.AlgebraicK2.map_mk'_surjective_iff_toAlgebraicK1_injective`: `K₂(R) → K₂(R ⧸ I)` is
+  surjective exactly when `K₁(R, I) → K₁(R)` is injective.
+* `TauCeti.idealAlgebraicK1.toAlgebraicK1_ker_injective_of_subsingleton`,
+  `TauCeti.idealAlgebraicK1.toAlgebraicK1_injective_of_subsingleton`: `K₁(R, I) → K₁(R)` is
+  injective when `K₂(R ⧸ I)` is trivial.
 * `TauCeti.AlgebraicK2.quotientBoundary_mk`, `TauCeti.AlgebraicK2.mulExact_map_quotientBoundary`,
   `TauCeti.AlgebraicK2.mulExact_quotientBoundary_toAlgebraicK1`: the same statements for the
   quotient form `K₂(R ⧸ I) → K₁(R, I)`, which continue
@@ -245,6 +251,14 @@ theorem toAlgebraicK1_boundary (x : AlgebraicK2 S) :
     idealAlgebraicK1.toAlgebraicK1 (ker f) (boundary hf x) = 1 :=
   ((mulExact_boundary_toAlgebraicK1 hf) (boundary hf x)).2 ⟨x, rfl⟩
 
+include hf in
+/-- For a surjective ring homomorphism `f : R →+* S`, the map `K₂(R) → K₂(S)` is surjective exactly
+when `K₁(R, ker f) → K₁(R)` is injective. -/
+theorem map_surjective_iff_toAlgebraicK1_injective :
+    Function.Surjective (map f) ↔
+      Function.Injective (idealAlgebraicK1.toAlgebraicK1 (ker f)) :=
+  (mulExact_map_boundary hf).surjective_iff_injective (mulExact_boundary_toAlgebraicK1 hf)
+
 /-! ### The quotient form `K₂(R ⧸ I) → K₁(R, I)` -/
 
 section Quotient
@@ -309,8 +323,35 @@ theorem toAlgebraicK1_quotientBoundary (x : AlgebraicK2 I.ringCon.Quotient) :
     idealAlgebraicK1.toAlgebraicK1 I (quotientBoundary I x) = 1 :=
   ((mulExact_quotientBoundary_toAlgebraicK1 I) (quotientBoundary I x)).2 ⟨x, rfl⟩
 
+/-- The map `K₂(R) → K₂(R ⧸ I)` is surjective exactly when `K₁(R, I) → K₁(R)` is injective. -/
+theorem map_mk'_surjective_iff_toAlgebraicK1_injective :
+    Function.Surjective (map I.ringCon.mk') ↔
+      Function.Injective (idealAlgebraicK1.toAlgebraicK1 I) :=
+  (mulExact_map_quotientBoundary I).surjective_iff_injective
+    (mulExact_quotientBoundary_toAlgebraicK1 I)
+
 end Quotient
 
 end AlgebraicK2
+
+namespace idealAlgebraicK1
+
+variable {R S : Type*} [Ring R] [Ring S]
+
+/-- For a surjective ring homomorphism `f : R →+* S` with `K₂(S)` trivial, the forgetful map
+`K₁(R, ker f) → K₁(R)` is injective. -/
+theorem toAlgebraicK1_ker_injective_of_subsingleton {f : R →+* S} (hf : Function.Surjective f)
+    [Subsingleton (AlgebraicK2 S)] : Function.Injective (toAlgebraicK1 (ker f)) :=
+  (AlgebraicK2.map_surjective_iff_toAlgebraicK1_injective hf).1
+    (Function.surjective_to_subsingleton _)
+
+/-- For a two-sided ideal `I` with `K₂(R ⧸ I)` trivial, the forgetful map `K₁(R, I) → K₁(R)` is
+injective. -/
+theorem toAlgebraicK1_injective_of_subsingleton (I : TwoSidedIdeal R)
+    [Subsingleton (AlgebraicK2 I.ringCon.Quotient)] : Function.Injective (toAlgebraicK1 I) :=
+  (AlgebraicK2.map_mk'_surjective_iff_toAlgebraicK1_injective I).1
+    (Function.surjective_to_subsingleton _)
+
+end idealAlgebraicK1
 
 end TauCeti

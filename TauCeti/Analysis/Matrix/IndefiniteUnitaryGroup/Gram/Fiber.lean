@@ -245,7 +245,6 @@ theorem le_smul_cayleyMeasure_of_isLeFiberMeasure (hA : A.IsHermitian) (hA' : Is
   have hemb := isClosedEmbedding_val (R := ℂ) hA'
   have : TopologicalSpace.PseudoMetrizableSpace (unitaryGroupOf A) :=
     hemb.isInducing.pseudoMetrizableSpace
-  have : LocallyCompactSpace (unitaryGroupOf A) := hemb.locallyCompactSpace
   have : SecondCountableTopology (unitaryGroupOf A) := hemb.isEmbedding.secondCountableTopology
   have := isHaarMeasure_cayleyMeasure (skewHermitianLebesgue r) hA hA'
   have hc := inv_two_pow_mul_enorm_det_pow_ne_top hA'

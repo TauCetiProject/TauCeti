@@ -10,12 +10,16 @@ import Mathlib.Analysis.PSeries
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.Order.SuccPred.IntervalSucc
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
 
 /-!
 # Darboux sums and decreasing integrable functions
 
-For a nonnegative decreasing integrable function on the positive half-line, the upper and
-lower uniform-mesh Darboux sums bracket its integral. Their difference is exactly the mesh
+A decreasing integrable function on a half-line is nonnegative
+(`AntitoneOn.nonneg_of_integrableOn_Ioi`). The upper and lower uniform-mesh Darboux sums of a
+decreasing function on the positive half-line converge exactly when it is integrable
+(`AntitoneOn.summable_mul_natCast_iff`), and then they bracket its integral. Their difference is
+exactly the mesh
 size times the value at zero. Consequently both sums converge to the integral as the mesh
 tends to zero through positive values, even on the unbounded interval and without continuity.
 These estimates allow step-function approximations in convolution limit theorems.
@@ -25,7 +29,7 @@ function on `[x₀, x₀ + a]` with `a` a natural number, the sum of its values 
 endpoints of the unit cells differs from its integral by at most `|f x₀ - f (x₀ + a)|`.
 `AntitoneOn.sum_Ioc_le_integral` bounds the right-endpoint sum over `a < n ≤ b`
 by the integral over `[a, b]` for a decreasing function and natural endpoints.
-A nonnegative decreasing integrable function on the positive half-line vanishes at infinity.
+A decreasing integrable function on a half-line vanishes at infinity.
 For an `ℝ≥0∞`-valued function decreasing on `(0, ∞)`, with no measurability or integrability
 hypothesis, every uniform-mesh right-endpoint sum is at most the Lebesgue integral over `(0, ∞)`
 (`AntitoneOn.tsum_ofReal_mul_le_setLIntegral_Ioi`).
@@ -66,81 +70,121 @@ namespace AntitoneOn
 
 variable {f : ℝ → ℝ}
 
-/-- A positive-mesh sample of a nonnegative decreasing integrable function on the half-line
-is summable, including its value at zero. -/
-theorem summable_mul_natCast (hf : AntitoneOn f (Ici 0))
-    (hi : IntegrableOn f (Ioi 0)) (hn : ∀ x ∈ Ioi (0 : ℝ), 0 ≤ f x)
-    {δ : ℝ} (hδ : 0 < δ) : Summable (fun n : ℕ => f (δ * n)) := by
+/-- A decreasing function on `[a, ∞)` that is integrable on `(a, ∞)` is nonnegative. -/
+theorem nonneg_of_integrableOn_Ioi {a x : ℝ} (hf : AntitoneOn f (Ici a))
+    (hi : IntegrableOn f (Ioi a)) (hx : a ≤ x) : 0 ≤ f x := by
+  by_contra! h
+  obtain ⟨y, hy, hlt⟩ := (memLp_one_iff_integrable.2
+    (hi.mono_set (Ioi_subset_Ioi hx))).exists_mem_norm_lt_of_measure_eq_top one_ne_zero
+      ENNReal.one_ne_top (s := Ioi x) (by simp) (neg_pos.2 h)
+  rw [Real.norm_eq_abs] at hlt
+  linarith [hf hx (hx.trans (le_of_lt hy)) (le_of_lt hy), neg_abs_le (f y)]
+
+/-- **Integral test with a mesh.** The samples of a decreasing function on `[0, ∞)` at the
+multiples of a positive `δ`, including the value at zero, are summable exactly when the function
+is integrable on the half-line. -/
+theorem summable_mul_natCast_iff (hf : AntitoneOn f (Ici 0)) {δ : ℝ} (hδ : 0 < δ) :
+    Summable (fun n : ℕ => f (δ * n)) ↔ IntegrableOn f (Ioi 0) := by
   have hanti : AntitoneOn (fun x => f (δ * x)) (Ici 0) :=
     fun x hx y hy hxy => hf (mul_nonneg hδ.le hx) (mul_nonneg hδ.le hy)
       (mul_le_mul_of_nonneg_left hxy hδ.le)
-  have hint : IntegrableOn (fun x => f (δ * x)) (Ioi 0) := by
-    simpa using (integrableOn_Ioi_comp_mul_left_iff f 0 hδ).2 (by simpa using hi)
-  exact hanti.summable_of_integrableOn_Ioi_zero hint fun x hx => hn _ (mul_pos hδ hx)
+  have hscale : IntegrableOn (fun x => f (δ * x)) (Ioi 0) ↔ IntegrableOn f (Ioi 0) := by
+    simpa using integrableOn_Ioi_comp_mul_left_iff f 0 hδ
+  rw [← hscale]
+  refine ⟨fun hs => hanti.integrableOn_Ioi_zero_of_summable hs fun x hx => ?_, fun hi =>
+    hanti.summable_of_integrableOn_Ioi_zero hi fun x hx =>
+      hanti.nonneg_of_integrableOn_Ioi hi (le_of_lt hx)⟩
+  -- The samples tend to zero, and they are eventually at most `f (δ * x)`.
+  refine le_of_tendsto hs.tendsto_atTop_zero ?_
+  filter_upwards [eventually_ge_atTop ⌈x⌉₊] with n hn
+  exact hanti (le_of_lt hx) (Nat.cast_nonneg n) (Nat.ceil_le.1 hn)
+
+/-- For a decreasing function that is not integrable on the half-line, the integral and the
+uniform-mesh sums are all zero by convention. -/
+private theorem integral_and_tsum_eq_zero_of_not_integrableOn (hf : AntitoneOn f (Ici 0))
+    (hi : ¬ IntegrableOn f (Ioi 0)) {δ : ℝ} (hδ : 0 < δ) :
+    ∫ x in Ioi 0, f x = 0 ∧ ∑' n : ℕ, f (δ * n) = 0 ∧ ∑' n : ℕ, f (δ * (n + 1)) = 0 := by
+  have hs := mt (hf.summable_mul_natCast_iff hδ).1 hi
+  refine ⟨integral_undef hi, tsum_eq_zero_of_not_summable hs, tsum_eq_zero_of_not_summable ?_⟩
+  simpa using mt (summable_nat_add_iff (f := fun n : ℕ => f (δ * n)) 1).1 hs
 
 /-- Lower and upper uniform-mesh Darboux sums bracket the half-line integral. No continuity
-is needed, and either sum may include values at discontinuities. -/
-theorem mul_tsum_le_integral_le_mul_tsum (hf : AntitoneOn f (Ici 0))
-    (hi : IntegrableOn f (Ioi 0)) (hn : ∀ x ∈ Ioi (0 : ℝ), 0 ≤ f x)
-    {δ : ℝ} (hδ : 0 < δ) :
+is needed, and either sum may include values at discontinuities. If the function is not
+integrable, the integral and both sums are zero by convention. -/
+theorem mul_tsum_le_integral_le_mul_tsum (hf : AntitoneOn f (Ici 0)) {δ : ℝ} (hδ : 0 < δ) :
     δ * (∑' n : ℕ, f (δ * (n + 1))) ≤ ∫ x in Ioi 0, f x ∧
       (∫ x in Ioi 0, f x) ≤ δ * (∑' n : ℕ, f (δ * n)) := by
+  by_cases hi : IntegrableOn f (Ioi 0)
+  swap
+  · obtain ⟨h₁, h₂, h₃⟩ := integral_and_tsum_eq_zero_of_not_integrableOn hf hi hδ
+    simp [h₁, h₂, h₃]
   have hanti : AntitoneOn (fun x => f (δ * x)) (Ici 0) :=
     fun x hx y hy hxy => hf (mul_nonneg hδ.le hx) (mul_nonneg hδ.le hy)
       (mul_le_mul_of_nonneg_left hxy hδ.le)
   have hint : IntegrableOn (fun x => f (δ * x)) (Ioi 0) := by
     simpa using (integrableOn_Ioi_comp_mul_left_iff f 0 hδ).2 (by simpa using hi)
   have hnonneg : ∀ x ∈ Ioi (0 : ℝ), 0 ≤ f (δ * x) :=
-    fun x hx => hn _ (mul_pos hδ hx)
+    fun x hx => hf.nonneg_of_integrableOn_Ioi hi (mul_pos hδ hx).le
   have hscale : δ * (∫ x in Ioi 0, f (δ * x)) = ∫ x in Ioi 0, f x := by
     simpa using integral_comp_mul_left_Ioi' f 0 hδ
   constructor
   · have h := mul_le_mul_of_nonneg_left (hanti.tsum_add_one_le_integral hint hnonneg) hδ.le
     simpa only [Nat.cast_add, Nat.cast_one, hscale] using h
   · have h := mul_le_mul_of_nonneg_left
-      (hanti.integral_le_tsum (hf.summable_mul_natCast hi hn hδ) hnonneg) hδ.le
+      (hanti.integral_le_tsum ((hf.summable_mul_natCast_iff hδ).2 hi) hnonneg) hδ.le
     rwa [hscale] at h
 
 /-- The error in the upper half-line Darboux sum is at most the mesh times the value at zero.
 In particular this controls the infinite tail as well as the bounded part of the integral. -/
 theorem abs_mul_tsum_sub_integral_le (hf : AntitoneOn f (Ici 0))
-    (hi : IntegrableOn f (Ioi 0)) (hn : ∀ x ∈ Ioi (0 : ℝ), 0 ≤ f x)
-    {δ : ℝ} (hδ : 0 < δ) :
+    (hi : IntegrableOn f (Ioi 0)) {δ : ℝ} (hδ : 0 < δ) :
     |δ * (∑' n : ℕ, f (δ * n)) - ∫ x in Ioi 0, f x| ≤ δ * f 0 := by
-  obtain ⟨hl, hu⟩ := hf.mul_tsum_le_integral_le_mul_tsum hi hn hδ
-  have hsum := (hf.summable_mul_natCast hi hn hδ).tsum_eq_zero_add
+  obtain ⟨hl, hu⟩ := hf.mul_tsum_le_integral_le_mul_tsum hδ
+  have hsum := ((hf.summable_mul_natCast_iff hδ).2 hi).tsum_eq_zero_add
   simp only [Nat.cast_zero, mul_zero, Nat.cast_add, Nat.cast_one] at hsum
   rw [abs_of_nonneg (sub_nonneg.mpr hu), hsum, mul_add]
   linarith
 
-/-- Upper uniform-mesh Darboux sums of a nonnegative decreasing integrable function converge
-to its integral as the mesh tends to zero from above. -/
-theorem tendsto_mul_tsum_integral (hf : AntitoneOn f (Ici 0))
-    (hi : IntegrableOn f (Ioi 0)) (hn : ∀ x ∈ Ioi (0 : ℝ), 0 ≤ f x) :
+/-- Upper uniform-mesh Darboux sums of a decreasing function converge to its integral as the
+mesh tends to zero from above. If the function is not integrable, all of them are zero by
+convention. -/
+theorem tendsto_mul_tsum_integral (hf : AntitoneOn f (Ici 0)) :
     Tendsto (fun δ : ℝ => δ * ∑' n : ℕ, f (δ * n)) (𝓝[>] 0)
       (𝓝 (∫ x in Ioi 0, f x)) := by
+  by_cases hi : IntegrableOn f (Ioi 0)
+  swap
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with δ hδ
+    obtain ⟨h₁, h₂, -⟩ := integral_and_tsum_eq_zero_of_not_integrableOn hf hi hδ
+    simp [h₁, h₂]
   apply tendsto_iff_norm_sub_tendsto_zero.mpr
   refine squeeze_zero' (g := fun δ : ℝ => δ * f 0)
     (Eventually.of_forall fun _ => norm_nonneg _) ?_ ?_
   · filter_upwards [self_mem_nhdsWithin] with δ hδ
-    simpa only [Real.norm_eq_abs] using hf.abs_mul_tsum_sub_integral_le hi hn hδ
+    simpa only [Real.norm_eq_abs] using hf.abs_mul_tsum_sub_integral_le hi hδ
   · have hid : Tendsto (fun δ : ℝ => δ) (𝓝[>] 0) (𝓝 0) :=
       tendsto_id.mono_left nhdsWithin_le_nhds
     simpa only [zero_mul] using hid.mul_const (f 0)
 
 /-- Lower uniform-mesh Darboux sums have the same integral limit. This remains valid for
-functions with jumps, including a jump at zero. -/
-theorem tendsto_mul_tsum_add_one_integral (hf : AntitoneOn f (Ici 0))
-    (hi : IntegrableOn f (Ioi 0)) (hn : ∀ x ∈ Ioi (0 : ℝ), 0 ≤ f x) :
+functions with jumps, including a jump at zero, and by convention for functions that are not
+integrable. -/
+theorem tendsto_mul_tsum_add_one_integral (hf : AntitoneOn f (Ici 0)) :
     Tendsto (fun δ : ℝ => δ * ∑' n : ℕ, f (δ * (n + 1))) (𝓝[>] 0)
       (𝓝 (∫ x in Ioi 0, f x)) := by
+  by_cases hi : IntegrableOn f (Ioi 0)
+  swap
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with δ hδ
+    obtain ⟨h₁, -, h₂⟩ := integral_and_tsum_eq_zero_of_not_integrableOn hf hi hδ
+    simp [h₁, h₂]
   have hid : Tendsto (fun δ : ℝ => δ) (𝓝[>] 0) (𝓝 0) :=
     tendsto_id.mono_left nhdsWithin_le_nhds
-  have hlim := (hf.tendsto_mul_tsum_integral hi hn).sub (hid.mul_const (f 0))
+  have hlim := hf.tendsto_mul_tsum_integral.sub (hid.mul_const (f 0))
   simp only [zero_mul, sub_zero] at hlim
   apply hlim.congr'
   filter_upwards [self_mem_nhdsWithin] with δ hδ
-  have hsum := (hf.summable_mul_natCast hi hn hδ).tsum_eq_zero_add
+  have hsum := ((hf.summable_mul_natCast_iff hδ).2 hi).tsum_eq_zero_add
   simp only [Nat.cast_zero, mul_zero, Nat.cast_add, Nat.cast_one] at hsum
   rw [hsum, mul_add, add_sub_cancel_left]
 
@@ -206,18 +250,18 @@ theorem uniform_mesh_darboux_bounds {A : ℝ} (hf : AntitoneOn f (Icc 0 A))
           (tendsto_const_nhds (x := (1 : ℝ))))
     simpa only [hgap, mul_zero, zero_mul] using (hdlim.const_mul r).mul_const (f 0 - f A)
 
-/-- A nonnegative decreasing integrable function on the positive half-line vanishes at
-infinity, without any continuity assumption. -/
-theorem tendsto_zero_of_integrableOn_Ioi (hf : AntitoneOn f (Ici 0))
-    (hi : IntegrableOn f (Ioi 0)) (hn : ∀ x ∈ Ioi (0 : ℝ), 0 ≤ f x) :
-    Tendsto f atTop (𝓝 0) := by
-  have hs := (hf.summable_of_integrableOn_Ioi_zero hi hn).tendsto_atTop_zero
-  refine tendsto_order.2 ⟨fun a ha => ?_, fun b hb => ?_⟩
-  · filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
-    exact ha.trans_le (hn x hx)
-  · obtain ⟨n, hn'⟩ := (hs.eventually_lt_const hb).exists
-    filter_upwards [eventually_ge_atTop (n : ℝ)] with x hx
-    exact (hf (Nat.cast_nonneg n) ((Nat.cast_nonneg n).trans hx) hx).trans_lt hn'
+/-- A decreasing function on `[a, ∞)` that is integrable on `(a, ∞)` vanishes at infinity, without
+any continuity assumption. -/
+theorem tendsto_zero_of_integrableOn_Ioi {a : ℝ} (hf : AntitoneOn f (Ici a))
+    (hi : IntegrableOn f (Ioi a)) : Tendsto f atTop (𝓝 0) := by
+  refine tendsto_order.2 ⟨fun c hc => ?_, fun b hb => ?_⟩
+  · filter_upwards [eventually_ge_atTop a] with x hx
+    exact hc.trans_le (hf.nonneg_of_integrableOn_Ioi hi hx)
+  · obtain ⟨y, hy, hlt⟩ := (memLp_one_iff_integrable.2 hi).exists_mem_norm_lt_of_measure_eq_top
+      one_ne_zero ENNReal.one_ne_top (s := Ioi a) (by simp) hb
+    filter_upwards [eventually_ge_atTop y] with x hx
+    exact (hf (le_of_lt hy) ((le_of_lt hy).trans hx) hx).trans_lt
+      ((Real.le_norm_self _).trans_lt hlt)
 
 /-- The sum of a decreasing function at the right endpoints of the unit cells of
 `[x₀, x₀ + a]` differs from its integral by at most `f x₀ - f (x₀ + a)`. -/

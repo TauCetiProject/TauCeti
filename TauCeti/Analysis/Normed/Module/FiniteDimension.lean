@@ -69,12 +69,16 @@ vectors span those subspaces.
 * `Module.Basis.continuous_equivFunL_symm_of_continuous`,
   `Module.Basis.continuous_equivFunL_of_continuous`: a family of bases whose vectors depend
   continuously on a parameter has continuously varying frame and coordinate maps.
+* `Module.Basis.norm_repr_le_opNorm_equivFunL_mul`: the coordinates in a finite basis are bounded
+  by a constant multiple of the norm.
 * `Module.Basis.isBounded_of_norm_apply_le`: a set of continuous linear maps whose values on a
   finite basis are uniformly bounded is bounded.
 * `ContinuousLinearEquiv.piRing_apply`, `ContinuousLinearEquiv.piRing_symm_apply`: the
   identification of maps out of a coordinate space with their values on the standard basis.
 * `IsCompact.exists_continuousLinearEquiv_mapsTo_ball`: linear coordinates sending a compact set
   into a given ball around the origin.
+* `TauCeti.exists_sq_opNorm_le_mul_sum_sq`: the values of a continuous linear map on a spanning
+  subfamily of finitely many given vectors control its norm, uniformly in the subfamily.
 * `ContinuousLinearMap.norm_det_le_opNorm_pow`: over a complete nontrivially normed field,
   `‖det f‖ ≤ ‖f‖ ^ n` in dimension `n`.
 * `ContinuousLinearMap.inv_pow_le_norm_det_of_comp_eq_id`,
@@ -273,6 +277,39 @@ theorem _root_.IsCompact.exists_continuousLinearEquiv_mapsTo_ball {X : Type*}
       rw [ht, div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
       nlinarith [abs_nonneg R]
 
+/-- Finitely many vectors `eₖ` being given, the values of a continuous linear map on any spanning
+subfamily control its norm, with a constant independent of the subfamily. -/
+theorem exists_sq_opNorm_le_mul_sum_sq {κ F G : Type*} [Finite κ] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] (e : κ → F) :
+    ∃ C : ℝ, 0 < C ∧ ∀ s : Finset κ, Submodule.span 𝕜 (e '' s) = ⊤ → ∀ D : F →L[𝕜] G,
+      ‖D‖ ^ 2 ≤ C * ∑ k ∈ s, ‖D (e k)‖ ^ 2 := by
+  classical
+  have := Fintype.ofFinite κ
+  have h (s : Finset κ) : ∃ C : ℝ, 0 ≤ C ∧ (Submodule.span 𝕜 (e '' s) = ⊤ → ∀ D : F →L[𝕜] G,
+      ‖D‖ ^ 2 ≤ C * ∑ k ∈ s, ‖D (e k)‖ ^ 2) := by
+    by_cases hs : Submodule.span 𝕜 (e '' s) = ⊤
+    swap
+    · exact ⟨0, le_rfl, fun h ↦ (hs h).elim⟩
+    -- Extract a basis from the spanning subfamily; its members are values `e k` with `k ∈ s`.
+    have : FiniteDimensional 𝕜 F := .of_fg_top (hs ▸ Submodule.fg_span (s.finite_toSet.image e))
+    let b := Module.Basis.ofSpan hs.ge
+    have : Finite _ := Module.Finite.finite_basis b
+    obtain ⟨C, -, hC⟩ := b.exists_opNorm_le (F := G)
+    refine ⟨C ^ 2, sq_nonneg C, fun _ D ↦ ?_⟩
+    have hS : 0 ≤ ∑ k ∈ s, ‖D (e k)‖ ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+    have hD : ‖D‖ ≤ C * √(∑ k ∈ s, ‖D (e k)‖ ^ 2) := hC (Real.sqrt_nonneg _) fun i ↦ by
+      obtain ⟨k, hk, hki⟩ := Module.Basis.ofSpan_subset hs.ge (Set.mem_range_self i)
+      rw [← hki]
+      exact Real.le_sqrt_of_sq_le
+        (Finset.single_le_sum (f := fun k ↦ ‖D (e k)‖ ^ 2) (fun _ _ ↦ sq_nonneg _) hk)
+    calc ‖D‖ ^ 2 ≤ (C * √(∑ k ∈ s, ‖D (e k)‖ ^ 2)) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hD 2
+      _ = C ^ 2 * ∑ k ∈ s, ‖D (e k)‖ ^ 2 := by rw [mul_pow, Real.sq_sqrt hS]
+  choose C hC hCs using h
+  refine ⟨∑ s, C s + 1, by positivity [Finset.sum_nonneg fun s (_ : s ∈ Finset.univ) ↦ hC s],
+    fun s hs D ↦ (hCs s hs D).trans ?_⟩
+  refine mul_le_mul_of_nonneg_right ?_ (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
+  linarith [Finset.single_le_sum (fun s _ ↦ hC s) (Finset.mem_univ s)]
+
 end TauCeti
 
 namespace Module.Basis
@@ -317,6 +354,13 @@ theorem isBounded_of_norm_apply_le {G : Type*} [NormedAddCommGroup G] [NormedSpa
   refine (Metric.isBounded_iff_subset_closedBall 0).2 ⟨C * max M 0, fun u hu ↦ ?_⟩
   rw [Metric.mem_closedBall, dist_zero_right]
   exact hC (le_max_right _ _) fun i ↦ (h u hu i).trans (le_max_left _ _)
+
+/-- The coordinates of a vector in a finite basis are bounded by its norm, uniformly:
+`‖b.repr v i‖ ≤ ‖b.equivFunL‖ * ‖v‖`. -/
+theorem norm_repr_le_opNorm_equivFunL_mul {𝕜 F ι : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [Fintype ι] (b : Basis ι 𝕜 F)
+    (i : ι) (v : F) : ‖b.repr v i‖ ≤ ‖(b.equivFunL : F →L[𝕜] ι → 𝕜)‖ * ‖v‖ :=
+  (norm_le_pi_norm (b.equivFunL v) i).trans ((b.equivFunL : F →L[𝕜] ι → 𝕜).le_opNorm v)
 
 end Module.Basis
 

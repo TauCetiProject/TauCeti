@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Homology.Embedding.Extend
 import TauCeti.Algebra.Homology.Embedding.Cofiber
+import TauCeti.Algebra.Homology.ModuleCat.Extend
 import TauCeti.CategoryTheory.Linear.Endomorphism
 import TauCeti.LinearAlgebra.Pi
 import Mathlib.LinearAlgebra.ExteriorPower.Basis
@@ -79,17 +80,10 @@ theorem isStrictlyGE (f : Fin r → A) :
 /-- The Koszul object of a finite family is perfect. -/
 theorem isPerfect (f : Fin r → A) : DerivedDeRham.IsPerfect A (koszulDerived f) := by
   let K := koszulComplex (Fintype.linearCombination A f)
-  have hterm (i : ℤ) : Module.Finite A (P(f).X i) ∧ Module.Projective A (P(f).X i) := by
-    by_cases h : ∃ n, (e).f n = i
-    · obtain ⟨n, hn⟩ := h
-      have : Module.Finite A (K.X n) := by rw [koszulComplex_X]; infer_instance
-      have : Module.Projective A (K.X n) := by rw [koszulComplex_X]; infer_instance
-      let l := (K.extendXIso e hn).toLinearEquiv.symm
-      exact ⟨Module.Finite.equiv l, Module.Projective.of_equiv l⟩
-    · have := ModuleCat.subsingleton_of_isZero (K.isZero_extend_X e i (by simpa using h))
-      exact ⟨inferInstance, inferInstance⟩
+  have (n : ℕ) : Module.Finite A (K.X n) := by rw [koszulComplex_X]; infer_instance
+  have (n : ℕ) : Module.Projective A (K.X n) := by rw [koszulComplex_X]; infer_instance
   exact (DerivedCategory.isPerfect_iff _).2 ⟨P(f), -(r : ℤ), 0, isStrictlyGE f, inferInstance,
-    fun i ↦ (hterm i).1, fun i ↦ (hterm i).2, ⟨Iso.refl _⟩⟩
+    K.finite_extend_X e, K.projective_extend_X e, ⟨Iso.refl _⟩⟩
 
 /-- The Koszul object of the empty family is the regular module placed in degree zero. -/
 def isoSingle (f : Fin 0 → A) :

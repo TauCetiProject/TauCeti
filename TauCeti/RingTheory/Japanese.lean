@@ -20,6 +20,7 @@ import Mathlib.RingTheory.FractionalIdeal.Operations
 import Mathlib.RingTheory.Finiteness.Small
 import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
+import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.FieldTheory.AlgebraicClosure
 import TauCeti.FieldTheory.Normal.FixedField
 import TauCeti.RingTheory.IntegralClosure.LinearSeparation
@@ -79,7 +80,7 @@ need to be tested.
 * `TauCeti.Ring.IsN1.of_span_eq_top`, `TauCeti.Ring.IsJapanese.of_span_eq_top`: being N-1,
   respectively Japanese, is local on `Spec R`: a domain is N-1, respectively Japanese, as soon as
   its localizations `R_{f_i}` are, for elements `f_i` generating the unit ideal (Stacks,
-  Lemma 10.161.6 (032J)).
+  Lemma 10.161.4 (032H)).
 * `TauCeti.Ring.finite_integralClosure_of_isSeparable`: for a Noetherian domain whose integral
   closure in a finite extension `M` of the fraction field is finite, the integral closure in every
   finite separable extension of `M` is finite (Stacks, Lemma 10.161.8 (032L), applied to the
@@ -122,7 +123,7 @@ universe u v w
 
 namespace TauCeti.Ring
 
-open Module
+open _root_.Module
 
 /-- A commutative ring `R` is *N-1* if its integral closure in its total ring of fractions
 `FractionRing R` is a finite `R`-module. Stacks, Definition 10.161.1 (032F), where `R` is a domain
@@ -360,18 +361,15 @@ open scoped TensorProduct in
 domain with fraction field `K`, and let `B` be a torsion-free `R`-algebra whose generic fibre
 `K ⊗[R] B` is a finite étale `K`-algebra. Then the integral closure of `R` in `B` is a finite
 `R`-module. -/
-theorem finite_integralClosure_of_isTorsionFree_of_etale [IsDomain R] [IsNoetherianRing R]
-    [IsN1 R] (K : Type*) (B : Type*) [Field K] [Algebra R K] [IsFractionRing R K] [CommRing B]
-    [Algebra R B] [Module.IsTorsionFree R B] [Algebra.Etale K (K ⊗[R] B)] :
+theorem finite_integralClosure_of_isTorsionFree_of_etale [IsNoetherianRing R] [IsN1 R]
+    (K : Type*) (B : Type*) [Field K] [Algebra R K] [IsFractionRing R K] [CommRing B] [Algebra R B]
+    [Module.IsTorsionFree R B] [Algebra.Etale K (K ⊗[R] B)] :
     Module.Finite R (integralClosure R B) := by
   -- The integral closure in `B` embeds into the integral closure in the generic fibre, which is
   -- finite, since `B` is torsion-free and so embeds into its localization `K ⊗[R] B`.
   have := finite_integralClosure_of_etale (R := R) K (K ⊗[R] B)
   let ι : B →ₐ[R] K ⊗[R] B := Algebra.TensorProduct.includeRight
-  have hι : Function.Injective ι :=
-    (IsLocalizedModule.injective_iff_isRegular (nonZeroDivisors R)
-      (TensorProduct.mk R K B 1)).mpr fun c ↦ IsSMulRegular.of_ne_zero
-          (nonZeroDivisors.ne_zero c.property)
+  have hι : Function.Injective ι := Module.IsTorsionFree.mk_one_injective_of_isFractionRing K
   exact .of_injective ι.mapIntegralClosure.toLinearMap (AlgHom.mapIntegralClosure_injective hι)
 
 /-- A Noetherian domain whose fraction field is perfect, for instance of characteristic zero, is
@@ -466,7 +464,7 @@ theorem isJapanese_of_isLocalization [IsDomain R] [IsJapanese R] (M : Submonoid 
 
 /-- **Being N-1 is local on `Spec R`.** If the elements of `t` generate the unit ideal of a
 domain `R` and the localization `R_f` is N-1 for every nonzero `f ∈ t`, then `R` is N-1. Stacks,
-Lemma 10.161.6 (032J). -/
+Lemma 10.161.4 (032H). -/
 theorem IsN1.of_span_eq_top [IsDomain R] {t : Set R} (ht : Ideal.span t = ⊤)
     (H : ∀ f ∈ t, f ≠ 0 → IsN1 (Localization.Away f)) : IsN1 R := by
   -- Only the nonzero `f ∈ t` matter, and for those `R_f` is a subring of `FractionRing R`.
@@ -481,7 +479,7 @@ theorem IsN1.of_span_eq_top [IsDomain R] {t : Set R} (ht : Ideal.span t = ⊤)
 
 /-- **Being Japanese is local on `Spec R`.** If the elements of `t` generate the unit ideal of a
 domain `R` and the localization `R_f` is Japanese for every `f ∈ t`, then `R` is Japanese. Stacks,
-Lemma 10.161.6 (032J). The localization at `f = 0` is the zero ring, which is not a domain, and
+Lemma 10.161.4 (032H). The localization at `f = 0` is the zero ring, which is not a domain, and
 the hypothesis asks nothing of it. -/
 theorem IsJapanese.of_span_eq_top [IsDomain R] {t : Set R} (ht : Ideal.span t = ⊤)
     (H : ∀ f ∈ t, ∀ [IsDomain (Localization.Away f)], IsJapanese (Localization.Away f)) :
@@ -584,12 +582,10 @@ private theorem integralPow_mono (f : R) : Monotone (integralPow (K := K) f) :=
     exact mem_integralPow.mpr ⟨hx, f * r, by rw [pow_succ', mul_smul, ← hr, Algebra.smul_def,
       map_mul]⟩
 
-private theorem fg_integralPow [IsDomain R] [IsNoetherianRing R] [IsFractionRing R K] {f : R}
-    (hf : f ≠ 0) (n : ℕ) : (integralPow (K := K) f n).FG := by
+private theorem fg_integralPow [IsNoetherianRing R] {f : R} (hf : algebraMap R K f ≠ 0)
+    (n : ℕ) : (integralPow (K := K) f n).FG := by
   refine (Submodule.fg_span_singleton ((algebraMap R K f ^ n)⁻¹)).of_le fun x hx ↦ ?_
   obtain ⟨-, r, hr⟩ := mem_integralPow.mp hx
-  have : algebraMap R K f ≠ 0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
-    (mem_nonZeroDivisors_of_ne_zero hf)
   refine Submodule.mem_span_singleton.mpr ⟨r, ?_⟩
   rw [Algebra.smul_def, hr, Algebra.smul_def, map_pow]
   field_simp
@@ -606,16 +602,27 @@ private theorem integralPowColon_mono (f : R) : Monotone (integralPowColon (K :=
     exact mem_integralPow.mpr ⟨hxi.smul r, s, by
       rw [hs, smul_comm r f x, smul_smul, ← pow_succ]⟩
 
+/-- If `f` vanishes in `K`, every element of `K` integral over `R` lies in `integralPow f 1`, so
+`integralPowColon f 1` is the unit ideal. -/
+private theorem integralPowColon_one_eq_top {f : R} (hf : algebraMap R K f = 0) :
+    integralPowColon (K := K) f 1 = ⊤ :=
+  Submodule.colon_eq_top_iff_le.mpr fun x hx ↦
+    mem_integralPow.mpr ⟨(mem_integralPow.mp hx).1, 0, by
+      rw [map_zero, pow_one, Algebra.smul_def, hf, zero_mul]⟩
+
 /-- **The local step.** If the integral closure of `R_𝔭` in `K` is finite, then some ideal
 `integralPowColon f n` is not contained in `𝔭`, provided every element of `K` integral over `R`
 lies in some `integralPow f n`. -/
-private theorem exists_not_integralPowColon_le [IsDomain R] [IsNoetherianRing R]
-    [IsFractionRing R K] {f : R} (hf : f ≠ 0) (p : Ideal R) [p.IsPrime]
+private theorem exists_not_integralPowColon_le [IsNoetherianRing R] {f : R}
+    (p : Ideal R) [p.IsPrime]
     [Algebra (Localization.AtPrime p) K] [IsScalarTower R (Localization.AtPrime p) K]
     [Module.Finite (Localization.AtPrime p) (integralClosure (Localization.AtPrime p) K)]
     (hfK : ∀ x : K, IsIntegral R x → ∃ n, x ∈ integralPow f n) :
     ∃ n, ¬ integralPowColon (K := K) f n ≤ p := by
   classical
+  by_cases hf : algebraMap R K f = 0
+  · exact ⟨1, fun h ↦ ‹p.IsPrime›.ne_top
+      (top_le_iff.mp (integralPowColon_one_eq_top hf ▸ h))⟩
   let Rₚ := Localization.AtPrime p
   -- A finite set `T` of elements integral over `R` whose `Rₚ`-span contains every element
   -- integral over `R`: clear the denominators of finitely many generators over `Rₚ`.
@@ -681,7 +688,7 @@ theorem IsN1.of_isIntegrallyClosed_localization_away_of_isN1_localization_atPrim
   have htop : integralPowColon (K := K) f N = ⊤ := by
     by_contra h
     obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ h
-    obtain ⟨n, hn⟩ := exists_not_integralPowColon_le hf m hfK
+    obtain ⟨n, hn⟩ := exists_not_integralPowColon_le m hfK
     exact hn ((hmono (le_max_left n N)).trans ((hN _ (le_max_right n N)).symm.le.trans hle))
   -- Hence the chain `integralPow f n` is constant from `N` on, and it exhausts the closure.
   have hA (n : ℕ) : integralPow (K := K) f n ≤ integralPow f N := by
@@ -700,7 +707,7 @@ theorem IsN1.of_isIntegrallyClosed_localization_away_of_isN1_localization_atPrim
     have : (integralClosure R K).toSubmodule = integralPow f N :=
       le_antisymm (fun x hx ↦ (hfK x hx).elim fun n hn ↦ hA n hn) inf_le_left
     rw [this]
-    exact fg_integralPow hf N
+    exact fg_integralPow ((map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr hf) N
   have := Module.Finite.iff_fg.mpr hfg
   exact IsN1.of_finite_integralClosure K
 

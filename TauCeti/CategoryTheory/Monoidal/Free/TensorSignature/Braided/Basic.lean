@@ -255,17 +255,21 @@ theorem mk_tensor (X Y : FreeMonoidalCategory S.Obj) :
     (⟨MonoidalCategoryStruct.tensorObj (C := FreeMonoidalCategory (no_index S.Obj)) X Y⟩ :
       S.FreeBraided) = ⟨X⟩ ⊗ ⟨Y⟩ := rfl
 
+/-- The word underlying the interpretation of a tensor word by objects `h` of the free braided
+monoidal category on a signature is its interpretation by the words underlying those objects. -/
+theorem as_projectObj {A : Type*} (h : A → S.FreeBraided) (X : FreeMonoidalCategory A) :
+    (projectObj h X).as = projectObj (fun a ↦ (h a).as) X := by
+  induction X with
+  | of a => rfl
+  | unit => rfl
+  | tensor X Y hX hY => exact congrArg₂ FreeMonoidalCategory.tensor hX hY
+
 /-- Interpreting a word in the objects of `S` by the generating objects of the free braided
 category recovers the word. -/
 @[simp]
 theorem projectObj_of (X : FreeMonoidalCategory S.Obj) :
-    projectObj (D := S.FreeBraided) of X = ⟨X⟩ := by
-  -- Both sides unfold on the constructors of the word: `projectObj` sends `tensor` to `⊗`, and
-  -- the tensor product of `S.FreeBraided` is `tensor` on the underlying words.
-  induction X with
-  | of a => rfl
-  | unit => rfl
-  | tensor X Y hX hY => exact congrArg₂ (· ⊗ ·) hX hY
+    projectObj (D := S.FreeBraided) of X = ⟨X⟩ :=
+  congrArg FreeBraided.mk ((as_projectObj of X).trans (FreeMonoidalCategory.projectObj_of X))
 
 /-- The braiding on `S.FreeBraided`, given by the equivalence classes of `Hom.β_hom` and
 `Hom.β_inv`. -/
@@ -417,7 +421,7 @@ variable {D : Type u'} [Category.{v'} D] [MonoidalCategory D] [BraidedCategory D
 
 /-- The interpretation of a formal braided morphism, given interpretations of the generating
 objects and coupons. Auxiliary definition for `FreeBraided.liftMap`. -/
-private def liftMapAux :
+def liftMapAux :
     ∀ {X Y : FreeMonoidalCategory S.Obj}, Hom X Y → (projectObj fo X ⟶ projectObj fo Y)
   | _, _, Hom.id _ => 𝟙 _
   | _, _, Hom.α_hom _ _ _ => (α_ _ _ _).hom
@@ -433,6 +437,81 @@ private def liftMapAux :
   | _, _, Hom.whiskerLeft X p => projectObj fo X ◁ liftMapAux p
   | _, _, Hom.whiskerRight p X => liftMapAux p ▷ projectObj fo X
   | _, _, Hom.tensor f g => liftMapAux f ⊗ₘ liftMapAux g
+
+/-- `liftMapAux` sends the formal identity to the categorical identity. -/
+@[simp]
+theorem liftMapAux_id (X : FreeMonoidalCategory S.Obj) :
+    liftMapAux fo fc (Hom.id X) = 𝟙 (projectObj fo X) := (rfl)
+
+/-- `liftMapAux` sends the formal forward associator to the forward associator of `D`. -/
+@[simp]
+theorem liftMapAux_α_hom (X Y Z : FreeMonoidalCategory S.Obj) :
+    liftMapAux fo fc (Hom.α_hom X Y Z) =
+      (α_ (projectObj fo X) (projectObj fo Y) (projectObj fo Z)).hom := (rfl)
+
+/-- `liftMapAux` sends the formal inverse associator to the inverse associator of `D`. -/
+@[simp]
+theorem liftMapAux_α_inv (X Y Z : FreeMonoidalCategory S.Obj) :
+    liftMapAux fo fc (Hom.α_inv X Y Z) =
+      (α_ (projectObj fo X) (projectObj fo Y) (projectObj fo Z)).inv := (rfl)
+
+/-- `liftMapAux` sends the formal forward left unitor to the forward left unitor of `D`. -/
+@[simp]
+theorem liftMapAux_l_hom (X : FreeMonoidalCategory S.Obj) :
+    liftMapAux fo fc (Hom.l_hom X) = (λ_ (projectObj fo X)).hom := (rfl)
+
+/-- `liftMapAux` sends the formal inverse left unitor to the inverse left unitor of `D`. -/
+@[simp]
+theorem liftMapAux_l_inv (X : FreeMonoidalCategory S.Obj) :
+    liftMapAux fo fc (Hom.l_inv X) = (λ_ (projectObj fo X)).inv := (rfl)
+
+/-- `liftMapAux` sends the formal forward right unitor to the forward right unitor of `D`. -/
+@[simp]
+theorem liftMapAux_ρ_hom (X : FreeMonoidalCategory S.Obj) :
+    liftMapAux fo fc (Hom.ρ_hom X) = (ρ_ (projectObj fo X)).hom := (rfl)
+
+/-- `liftMapAux` sends the formal inverse right unitor to the inverse right unitor of `D`. -/
+@[simp]
+theorem liftMapAux_ρ_inv (X : FreeMonoidalCategory S.Obj) :
+    liftMapAux fo fc (Hom.ρ_inv X) = (ρ_ (projectObj fo X)).inv := (rfl)
+
+/-- `liftMapAux` sends the formal forward braiding to the forward braiding of `D`. -/
+@[simp]
+theorem liftMapAux_β_hom (X Y : FreeMonoidalCategory S.Obj) :
+    liftMapAux fo fc (Hom.β_hom X Y) = (β_ (projectObj fo X) (projectObj fo Y)).hom := (rfl)
+
+/-- `liftMapAux` sends the formal inverse braiding to the inverse braiding of `D`. -/
+@[simp]
+theorem liftMapAux_β_inv (X Y : FreeMonoidalCategory S.Obj) :
+    liftMapAux fo fc (Hom.β_inv X Y) = (β_ (projectObj fo X) (projectObj fo Y)).inv := (rfl)
+
+/-- `liftMapAux` sends a formal coupon `g` to `fc g`. -/
+@[simp]
+theorem liftMapAux_coupon (g : S.Coupon) :
+    liftMapAux fo fc (Hom.coupon g) = fc g := (rfl)
+
+/-- `liftMapAux` preserves formal composition. -/
+@[simp]
+theorem liftMapAux_comp {X Y Z : FreeMonoidalCategory S.Obj} (f : Hom X Y) (g : Hom Y Z) :
+    liftMapAux fo fc (f.comp g) = liftMapAux fo fc f ≫ liftMapAux fo fc g := (rfl)
+
+/-- `liftMapAux` preserves formal left whiskering. -/
+@[simp]
+theorem liftMapAux_whiskerLeft (X : FreeMonoidalCategory S.Obj)
+    {Y₁ Y₂ : FreeMonoidalCategory S.Obj} (f : Hom Y₁ Y₂) :
+    liftMapAux fo fc (f.whiskerLeft X) = projectObj fo X ◁ liftMapAux fo fc f := (rfl)
+
+/-- `liftMapAux` preserves formal right whiskering. -/
+@[simp]
+theorem liftMapAux_whiskerRight {X₁ X₂ : FreeMonoidalCategory S.Obj} (f : Hom X₁ X₂)
+    (Y : FreeMonoidalCategory S.Obj) :
+    liftMapAux fo fc (f.whiskerRight Y) = liftMapAux fo fc f ▷ projectObj fo Y := (rfl)
+
+/-- `liftMapAux` preserves formal tensor products of morphisms. -/
+@[simp]
+theorem liftMapAux_tensor {X₁ Y₁ X₂ Y₂ : FreeMonoidalCategory S.Obj}
+    (f : Hom X₁ Y₁) (g : Hom X₂ Y₂) :
+    liftMapAux fo fc (f.tensor g) = liftMapAux fo fc f ⊗ₘ liftMapAux fo fc g := (rfl)
 
 /-- The interpretation of formal braided morphisms respects the axioms of a braided monoidal
 category. -/
@@ -516,6 +595,12 @@ theorem lift_obj_tensor (X Y : S.FreeBraided) :
 /-- `lift fo fc` preserves the tensor unit strictly. -/
 @[simp]
 theorem lift_obj_tensorUnit : (lift fo fc).obj (𝟙_ S.FreeBraided) = 𝟙_ D := rfl
+
+/-- `lift fo fc` sends the equivalence class of a formal braided morphism `f` to
+`liftMapAux fo fc f`. -/
+@[simp]
+theorem lift_map_homMk {X Y : FreeMonoidalCategory S.Obj} (f : Hom X Y) :
+    (lift fo fc).map (homMk (X := ⟨X⟩) (Y := ⟨Y⟩) f) = liftMapAux fo fc f := (rfl)
 
 /-- `lift fo fc` sends each coupon `g` to `fc g`. -/
 @[simp]

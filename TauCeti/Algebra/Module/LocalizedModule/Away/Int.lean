@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.FiniteAbelian.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.RingTheory.Int.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 
@@ -21,6 +22,7 @@ torsion abelian group, hence finite, and the order of a finite `ℤ[1/m]`-module
 
 ## Main results
 
+* `TauCeti.zsmul_invSelf_tmul`: `m • (m⁻¹ ⊗ y) = 1 ⊗ y` in `ℤ[1/m] ⊗ M`.
 * `TauCeti.finite_of_moduleFinite_localizationAway_of_isAddTorsion`: a finitely generated
   torsion `ℤ[1/m]`-module is finite.
 * `TauCeti.isUnit_natCard_of_localizationAway`: the order of a finite `ℤ[1/m]`-module is a unit
@@ -31,7 +33,7 @@ torsion abelian group, hence finite, and the order of a finite `ℤ[1/m]`-module
 
 public section
 
-open IsLocalization.Away
+open IsLocalization.Away TensorProduct
 
 namespace TauCeti
 
@@ -47,6 +49,14 @@ theorem intCast_mul_invSelf : (m : Localization.Away m) * invSelf m = 1 := by
 theorem invSelf_smul_zsmul (x : T) : (invSelf m : Localization.Away m) • m • x = x := by
   rw [← Int.cast_smul_eq_zsmul (Localization.Away m), smul_smul, mul_comm, intCast_mul_invSelf,
     one_smul]
+
+/-- In `ℤ[1/m] ⊗ M`, multiplication by `m` cancels the factor `m⁻¹`. -/
+@[simp]
+theorem zsmul_invSelf_tmul {M : Type*} [AddCommGroup M] (y : M) :
+    m • ((invSelf m : Localization.Away m) ⊗ₜ[ℤ] y) = 1 ⊗ₜ y := by
+  have h := map_zsmul ((TensorProduct.mk ℤ (Localization.Away m) M).flip y) m (invSelf m)
+  rw [zsmul_eq_mul, intCast_mul_invSelf] at h
+  simpa only [LinearMap.flip_apply, TensorProduct.mk_apply] using h.symm
 
 /-- Every element of `ℤ[1/m]` is an integer times a power of `m⁻¹`. -/
 theorem _root_.Localization.Away.exists_eq_intCast_mul_invSelf_pow (r : Localization.Away m) :

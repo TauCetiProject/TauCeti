@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Tuple.Embedding
-public import Mathlib.GroupTheory.GroupAction.Embedding
+public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
+public import Mathlib.RepresentationTheory.Coinvariants
 public import TauCeti.Algebra.Homology.ChainComplex.Exact
+public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.RepresentationTheory.Augmentation.Basic
+import Mathlib.SetTheory.Cardinal.Embedding
 import TauCeti.Algebra.BigOperators.AlternatingSum
 import TauCeti.Algebra.Homology.Augment
+import TauCeti.Algebra.MonoidAlgebra.Basis
 import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 
 /-!
@@ -56,6 +60,10 @@ proof for infinite `X` prepends instead a single point avoiding every word of th
   `TauCeti.permutationAugmentation`.
 * `TauCeti.configurationComplex.εToSingle₀ k G X`: the augmentation as a chain map to `k` placed
   in degree `0`, as `Rep.standardComplex.εToSingle₀` for the standard complex.
+* `TauCeti.configurationComplex.coinvariants k G X`: the complex `C_*(X)_G` of coinvariants. The
+  class of a word in it is `TauCeti.configurationComplex.coinvariantsWord`, and
+  `TauCeti.configurationComplex.coinvariantsDesc` is the linear map out of a term determined by an
+  orbit-invariant function on the words.
 
 ## Main results
 
@@ -74,6 +82,11 @@ proof for infinite `X` prepends instead a single point avoiding every word of th
   the first homomorphism.
 * `TauCeti.configurationComplex.map_comp_εToSingle₀`: the induced chain maps commute with the
   augmentations.
+* `TauCeti.configurationComplex.coinvariants_exactAt`: if `G` acts `(n + 1)`-transitively on `X`
+  and `n ≠ 0`, the coinvariants `C_*(X)_G` are exact in degree `n`, except when `n` is odd and `X`
+  has exactly `n + 1` points.
+* `TauCeti.configurationComplex.coinvariantsHomologyZeroEquiv`: for nonempty `X`, the homology of
+  `C_*(X)_G` in degree `0` is `k`.
 
 ## Implementation notes
 
@@ -88,7 +101,8 @@ The maps along a group homomorphism `φ` take values in restrictions along `φ`,
 ## References
 
 * C. A. Weibel, *The K-book: an introduction to algebraic K-theory*, Graduate Studies in
-  Mathematics 145, AMS, 2013, Definition VI.5.5 and Lemma VI.5.5.1.
+  Mathematics 145, AMS, 2013, Definition VI.5.5, Lemma VI.5.5.1 and, for the coinvariants,
+  Lemma VI.5.6.
 * M. Kerz, *The complex of words and Nakaoka stability*, Homology Homotopy Appl. 7 (2005),
   77–85, Theorem 1; arXiv:math/0410261.
 * F. D. Farmer, *Cellular homology for posets*, Math. Japon. 23 (1978/79), 607–613.
@@ -709,5 +723,293 @@ theorem configurationComplex.map_comp_εToSingle₀ (f : X →ₑ[φ] Y) (hf : F
   exact h
 
 end Augmentation
+
+/-! ### Coinvariants
+
+The homology of the complex `C_*(X)_G` of coinvariants, whose term in degree `n` is spanned by the
+orbits of `G` on the words of length `n + 1`. -/
+
+section Coinvariants
+
+open Representation
+
+variable (k : Type u) [CommRing k] (G : Type v) [Group G] (X : Type w) [MulAction G X]
+
+/-- The complex `C_*(X)_G` of `G`-coinvariants of the complex of ordered configurations of `X`. The
+body is exposed and `implicit_reducible`, so that the homology of this complex is identified with
+that of the image of `configurationComplex k G X` under `Rep.coinvariantsFunctor k G`. -/
+@[expose, implicit_reducible]
+def configurationComplex.coinvariants : ChainComplex (ModuleCat k) ℕ :=
+  ((Rep.coinvariantsFunctor k G).mapHomologicalComplex _).obj (configurationComplex k G X)
+
+namespace configurationComplex
+
+variable {G X}
+
+variable (G) in
+/-- The class in `C_n(X)_G` of an ordered configuration `w` of `n + 1` points of `X`. -/
+def coinvariantsWord {n : ℕ} (w : Fin (n + 1) ↪ X) : (coinvariants k G X).X n :=
+  ((Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X n).symm)).hom
+    (Coinvariants.mk (ofMulAction k G (Fin (n + 1) ↪ X)) (single w 1))
+
+variable (G) in
+/-- The class of `w` is the image of the basis chain `single w 1` under the projection to the
+coinvariants, transported along the identification `configurationComplex_X` of the terms. -/
+theorem coinvariantsWord_def {n : ℕ} (w : Fin (n + 1) ↪ X) :
+    coinvariantsWord k G w =
+      ((Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X n).symm)).hom
+        (Coinvariants.mk (ofMulAction k G (Fin (n + 1) ↪ X)) (single w 1)) :=
+  (rfl)
+
+variable (G) in
+/-- The identification `configurationComplex_X` of the terms carries the class of `w` to the class
+of the basis chain `single w 1`. -/
+theorem coinvariantsFunctor_map_eqToHom_coinvariantsWord {n : ℕ} (w : Fin (n + 1) ↪ X) :
+    ((Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X n))).hom
+        (coinvariantsWord k G w) =
+      Coinvariants.mk (ofMulAction k G (Fin (n + 1) ↪ X)) (single w 1) := by
+  rw [coinvariantsWord, ← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← Functor.map_comp,
+    eqToHom_trans, eqToHom_refl, CategoryTheory.Functor.map_id, ModuleCat.hom_id,
+    LinearMap.id_apply]
+
+/-- Translating a word does not change its class in the coinvariants. -/
+@[simp]
+theorem coinvariantsWord_smul {n : ℕ} (g : G) (w : Fin (n + 1) ↪ X) :
+    coinvariantsWord k G (g • w) = coinvariantsWord k G w := by
+  rw [coinvariantsWord, ← ofMulAction_single, Coinvariants.mk_self_apply, coinvariantsWord]
+
+variable (G X) in
+/-- The classes of the words span `C_n(X)_G`. -/
+theorem span_range_coinvariantsWord (n : ℕ) :
+    Submodule.span k (Set.range (coinvariantsWord (X := X) k G (n := n))) = ⊤ := by
+  have hsurj : Function.Surjective (((Rep.coinvariantsFunctor k G).map
+      (eqToHom (configurationComplex_X k G X n).symm)).hom ∘ₗ
+        Coinvariants.mk (ofMulAction k G (Fin (n + 1) ↪ X))) := by
+    rw [LinearMap.coe_comp]
+    exact ((ModuleCat.epi_iff_surjective _).1 inferInstance).comp (Coinvariants.mk_surjective _)
+  have hrange : Set.range (coinvariantsWord (X := X) k G (n := n)) =
+      (((Rep.coinvariantsFunctor k G).map
+        (eqToHom (configurationComplex_X k G X n).symm)).hom ∘ₗ
+          Coinvariants.mk (ofMulAction k G (Fin (n + 1) ↪ X))) ''
+            Set.range (MonoidAlgebra.basis (Fin (n + 1) ↪ X) k) := by
+    rw [← Set.range_comp]
+    exact congrArg Set.range <| funext fun w ↦ by
+      rw [Function.comp_apply, MonoidAlgebra.basis_apply, LinearMap.comp_apply, coinvariantsWord]
+  rw [hrange, ← Submodule.map_span, (MonoidAlgebra.basis (Fin (n + 1) ↪ X) k).span_eq,
+    Submodule.map_top, LinearMap.range_eq_top.2 hsurj]
+
+/-- The differential of `C_*(X)_G` on the class of a word is the alternating sum of the classes of
+its faces. -/
+@[simp]
+theorem coinvariants_d_coinvariantsWord {n : ℕ} (w : Fin (n + 2) ↪ X) :
+    ((coinvariants k G X).d (n + 1) n).hom (coinvariantsWord k G w) =
+      ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • coinvariantsWord k G (configurationFace G X i w) := by
+  have h : (coinvariants k G X).d (n + 1) n =
+      (Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X (n + 1))) ≫
+        (Rep.coinvariantsFunctor k G).map (configurationDifferential k G X (n + 1)) ≫
+          (Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X n).symm) := by
+    simp [coinvariants, ← Functor.map_comp]
+  rw [h, ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
+    coinvariantsFunctor_map_eqToHom_coinvariantsWord,
+    Rep.coinvariantsFunctor_map_hom (f := configurationDifferential k G X (n + 1)),
+    Coinvariants.map_mk, configurationDifferential_single]
+  simp only [map_sum, map_zsmul, coinvariantsWord]
+
+variable {k} {M : Type*} [AddCommGroup M] [Module k M]
+
+variable (G) in
+/-- The linear map out of `C_n(X)_G` determined by a function on the words of length `n + 1` which
+is constant on the orbits of `G`. -/
+def coinvariantsDesc {n : ℕ} (f : (Fin (n + 1) ↪ X) → M) (hf : ∀ (g : G) w, f (g • w) = f w) :
+    (coinvariants k G X).X n →ₗ[k] M :=
+  Coinvariants.lift (ofMulAction k G (Fin (n + 1) ↪ X))
+      ((MonoidAlgebra.basis (Fin (n + 1) ↪ X) k).constr k f)
+      (fun g ↦ (MonoidAlgebra.basis (Fin (n + 1) ↪ X) k).ext fun w ↦ by simp [hf]) ∘ₗ
+    ((Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X n))).hom
+
+/-- The map `configurationComplex.coinvariantsDesc G f hf` sends the class of `w` to `f w`. -/
+@[simp]
+theorem coinvariantsDesc_coinvariantsWord {n : ℕ} (f : (Fin (n + 1) ↪ X) → M)
+    (hf : ∀ (g : G) w, f (g • w) = f w) (w : Fin (n + 1) ↪ X) :
+    coinvariantsDesc G f hf (coinvariantsWord k G w) = f w := by
+  rw [coinvariantsDesc, LinearMap.comp_apply, coinvariantsFunctor_map_eqToHom_coinvariantsWord]
+  simp
+
+/-- Linear maps out of `C_n(X)_G` agreeing on the classes of the words are equal. -/
+@[ext high]
+theorem coinvariants_X_hom_ext {N : Type*} [AddCommMonoid N] [Module k N] {n : ℕ}
+    {f g : (coinvariants k G X).X n →ₗ[k] N}
+    (h : ∀ w, f (coinvariantsWord k G w) = g (coinvariantsWord k G w)) : f = g :=
+  LinearMap.ext_on_range (span_range_coinvariantsWord k G X n) h
+
+section Pretransitive
+
+variable (k)
+
+variable (G) in
+/-- If `G` acts `(n + 1)`-transitively on `X`, all words of length `n + 1` have the same class. -/
+theorem coinvariantsWord_eq_coinvariantsWord {n : ℕ} [MulAction.IsMultiplyPretransitive G X (n + 1)]
+    (v w : Fin (n + 1) ↪ X) : coinvariantsWord k G v = coinvariantsWord k G w := by
+  obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq G v w
+  rw [coinvariantsWord_smul]
+
+/-- If `G` acts `(n + 1)`-transitively on `X`, the differential `C_(n + 1)(X)_G ⟶ C_n(X)_G` sends
+the class of every word to `0` when `n` is even, and to the common class of the words of length
+`n + 1` when `n` is odd: the faces all have the same class, and their signs sum to `0` or `1`. -/
+theorem coinvariants_d_coinvariantsWord_of_isMultiplyPretransitive {n : ℕ}
+    [MulAction.IsMultiplyPretransitive G X (n + 1)] (w : Fin (n + 2) ↪ X) (v : Fin (n + 1) ↪ X) :
+    ((coinvariants k G X).d (n + 1) n).hom (coinvariantsWord k G w) =
+      if Even n then 0 else coinvariantsWord k G v := by
+  rw [coinvariants_d_coinvariantsWord,
+    Finset.sum_congr rfl fun i _ ↦ congrArg _ (coinvariantsWord_eq_coinvariantsWord k G _ v),
+    ← Finset.sum_smul, Fin.sum_neg_one_pow]
+  simp only [Nat.even_add, even_two, iff_true, ite_smul, zero_smul, one_smul]
+
+variable (G X)
+
+/-- If `n` is odd and `G` acts `n`-transitively on `X`, the differential of `C_*(X)_G` out of
+degree `n` vanishes. -/
+theorem coinvariants_d_eq_zero {n : ℕ} (hn : Odd n) [MulAction.IsMultiplyPretransitive G X n]
+    (m : ℕ) : (coinvariants k G X).d n m = 0 := by
+  by_cases hm : m + 1 = n
+  · subst hm
+    ext w
+    rw [coinvariants_d_coinvariantsWord_of_isMultiplyPretransitive k w (configurationFace G X 0 w),
+      ite_eq_left (by simpa [Nat.odd_add_one] using hn), ModuleCat.hom_zero, LinearMap.zero_apply]
+  · exact (coinvariants k G X).shape _ _ hm
+
+variable {G X} in
+/-- If `n` is odd and `G` acts `n`-transitively on `X`, the class of every word of length `n + 1` is
+a cycle of `C_*(X)_G`. -/
+theorem coinvariantsWord_mem_ker_d {n : ℕ} (hn : Odd n) [MulAction.IsMultiplyPretransitive G X n]
+    (w : Fin (n + 1) ↪ X) (m : ℕ) :
+    coinvariantsWord k G w ∈ LinearMap.ker ((coinvariants k G X).d n m).hom := by
+  rw [coinvariants_d_eq_zero k G X hn, ModuleCat.hom_zero, LinearMap.ker_zero]
+  exact Submodule.mem_top
+
+/-- **The coinvariants of the configuration complex are exact in the range of transitivity.** If
+`G` acts `(n + 1)`-transitively on `X` and `n ≠ 0`, then `C_*(X)_G` is exact in degree `n`, except
+when `n` is odd and `X` has exactly `n + 1` points. In the excluded case `C_(n + 1)(X)` vanishes and
+the homology is free of rank one on the class of the words of length `n + 1`. -/
+theorem coinvariants_exactAt {n : ℕ} (hn : n ≠ 0) [MulAction.IsMultiplyPretransitive G X (n + 1)]
+    (hX : Odd n → ENat.card X ≠ n + 1) : (coinvariants k G X).ExactAt n := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  rw [HomologicalComplex.exactAt_iff_range_eq_ker _ (i := m + 2) (k := m) (by simp) (by simp)]
+  refine le_antisymm (HomologicalComplex.range_d_le_ker_d _ _ _ _) fun x hx ↦ ?_
+  rcases isEmpty_or_nonempty (Fin (m + 2) ↪ X) with hw | ⟨⟨w⟩⟩
+  · have := span_range_coinvariantsWord k G X (m + 1)
+    rw [Set.range_eq_empty, Submodule.span_empty] at this
+    rw [(Submodule.mem_bot k).1 (this ▸ Submodule.mem_top : x ∈ ⊥)]
+    exact zero_mem _
+  have hcard : (m + 2 : ℕ) ≤ ENat.card X := by
+    simpa using ENat.card_le_card_of_injective w.injective
+  obtain ⟨r, rfl⟩ : ∃ r : k, r • coinvariantsWord k G w = x := by
+    have hspan := span_range_coinvariantsWord k G X (m + 1)
+    have : Nonempty (Fin (m + 1 + 1) ↪ X) := ⟨w⟩
+    rw [(Set.range_eq_singleton_iff (y := coinvariantsWord k G w)).2
+      fun v ↦ coinvariantsWord_eq_coinvariantsWord k G v w] at hspan
+    exact Submodule.mem_span_singleton.1 (hspan ▸ Submodule.mem_top)
+  rcases Nat.even_or_odd m with hm | hm
+  · have hlt : ((m + 2 : ℕ) : ℕ∞) < ENat.card X :=
+      hcard.lt_of_ne fun h ↦ hX (by simpa [Nat.odd_add_one] using hm)
+        (h.symm.trans (Nat.cast_succ _))
+    obtain ⟨v, -⟩ := Fin.Embedding.exists_embedding_disjoint_range_of_add_le_ENat_card
+      (s := (∅ : Set X)) (n := m + 3)
+      (by simpa only [Set.ncard_empty, Nat.cast_zero, zero_add] using
+        (Nat.cast_succ (m + 2)).trans_le (Order.add_one_le_of_lt hlt))
+    refine Submodule.smul_mem _ r ⟨coinvariantsWord k G v, ?_⟩
+    rw [coinvariants_d_coinvariantsWord_of_isMultiplyPretransitive k v w,
+      ite_eq_right (by simpa [Nat.even_add_one] using hm)]
+  · have := MulAction.isMultiplyPretransitive_of_le' (G := G) (α := X) (m := m + 1)
+      (n := m + 2) (by omega) hcard
+    have h := congrArg (coinvariantsDesc G (fun _ ↦ (1 : k)) fun _ _ ↦ rfl)
+      (LinearMap.mem_ker.1 hx)
+    rw [map_smul, coinvariants_d_coinvariantsWord_of_isMultiplyPretransitive k w
+      (configurationFace G X 0 w)] at h
+    simp [show r = 0 by simpa [Nat.not_even_iff_odd.2 hm] using h]
+
+end Pretransitive
+
+section Zero
+
+variable (k G X)
+
+/-- In degree `0`, a chain of coinvariants differs by a boundary from its augmentation times the
+class of any given point. -/
+private theorem sub_smul_coinvariantsWord_mem_range (w : Fin 1 ↪ X) (c : (coinvariants k G X).X 0) :
+    c - coinvariantsDesc G (fun _ ↦ (1 : k)) (fun _ _ ↦ rfl) c • coinvariantsWord k G w ∈
+      LinearMap.range ((coinvariants k G X).d 1 0).hom := by
+  let T := LinearMap.id - (coinvariantsDesc (X := X) (n := 0) G (fun _ ↦ (1 : k))
+    fun _ _ ↦ rfl).smulRight (coinvariantsWord k G w)
+  suffices h : ∀ v, T (coinvariantsWord k G v) ∈ LinearMap.range ((coinvariants k G X).d 1 0).hom by
+    simpa [T] using (Submodule.image_span_subset T _ _).2 (Set.forall_mem_range.2 h)
+      ⟨c, span_range_coinvariantsWord k G X 0 ▸ Submodule.mem_top, rfl⟩
+  intro v
+  have hT : T (coinvariantsWord k G v) = coinvariantsWord k G v - coinvariantsWord k G w := by
+    simp [T]
+  rw [hT]
+  by_cases hvw : v 0 = w 0
+  · rw [show v = w from DFunLike.ext _ _ (Fin.forall_fin_one.2 hvw), sub_self]
+    exact zero_mem _
+  -- the word `(w, v)` has boundary `v - w`
+  have hv : w 0 ∉ Set.range v := by
+    rintro ⟨i, hi⟩
+    exact hvw ((congrArg v (Fin.fin_one_eq_zero i)).symm.trans hi)
+  have h : configurationFace G X 1 (Fin.Embedding.cons v hv) = w :=
+    DFunLike.ext _ _ (Fin.forall_fin_one.2 (by simp))
+  refine ⟨coinvariantsWord k G (Fin.Embedding.cons v hv), ?_⟩
+  rw [coinvariants_d_coinvariantsWord, Fin.sum_univ_two, configurationFace_zero_cons, h]
+  simp [sub_eq_add_neg]
+
+/-- The augmentation of the chains of degree `0` vanishes on boundaries. -/
+private theorem coinvariantsDesc_one_comp_d :
+    coinvariantsDesc (X := X) (n := 0) G (fun _ ↦ (1 : k)) (fun _ _ ↦ rfl) ∘ₗ
+      ((coinvariants k G X).d 1 0).hom = 0 :=
+  coinvariants_X_hom_ext fun v ↦ by
+    rw [LinearMap.comp_apply, coinvariants_d_coinvariantsWord, map_sum]
+    simp [Fin.sum_univ_two]
+
+/-- For nonempty `X`, the homology `H_0(C_*(X)_G)` is `k`, by the augmentation sending the class of
+every point to `1`. The action need not be transitive. -/
+def coinvariantsHomologyZeroEquiv [Nonempty X] : (coinvariants k G X).homology 0 ≃ₗ[k] k :=
+  let w : Fin 1 ↪ X := Equiv.embeddingUnique.symm (Classical.arbitrary X)
+  (coinvariants k G X).homologyLinearEquivOfSurjective (n := 0) (m := 0) (p := 1) (by simp)
+    (by simp) (coinvariantsDesc G (fun _ ↦ (1 : k)) (fun _ _ ↦ rfl) ∘ₗ Submodule.subtype _)
+    (Function.RightInverse.surjective (g := fun r ↦ ⟨r • coinvariantsWord k G w, by simp⟩)
+      fun r ↦ by simp)
+    (fun z ↦ by
+      rw [LinearMap.comp_apply, Submodule.subtype_apply]
+      refine ⟨fun hz ↦ ?_, ?_⟩
+      · have h := sub_smul_coinvariantsWord_mem_range k G X w z
+        rwa [hz, zero_smul, sub_zero] at h
+      · rintro ⟨c, hc⟩
+        rw [← hc, ← LinearMap.comp_apply, coinvariantsDesc_one_comp_d, LinearMap.zero_apply])
+
+/-- The isomorphism `H_0(C_*(X)_G) ≃ k` sends the homology class of a chain to its augmentation. -/
+@[simp]
+theorem coinvariantsHomologyZeroEquiv_moduleCatKerHomologyClass [Nonempty X] {m : ℕ}
+    (hm : (ComplexShape.down ℕ).next 0 = m)
+    (z : LinearMap.ker ((coinvariants k G X).d 0 m).hom) :
+    coinvariantsHomologyZeroEquiv k G X ((coinvariants k G X).moduleCatKerHomologyClass hm z) =
+      coinvariantsDesc G (fun _ ↦ (1 : k)) (fun _ _ ↦ rfl) (z : (coinvariants k G X).X 0) := by
+  obtain rfl : 0 = m := by simpa using hm
+  rw [coinvariantsHomologyZeroEquiv,
+    HomologicalComplex.homologyLinearEquivOfSurjective_moduleCatKerHomologyClass,
+    LinearMap.comp_apply, Submodule.subtype_apply]
+
+/-- The inverse of the isomorphism `H_0(C_*(X)_G) ≃ k` sends `r` to `r` times the homology class of
+any point. -/
+theorem coinvariantsHomologyZeroEquiv_symm_apply [Nonempty X] {m : ℕ}
+    (hm : (ComplexShape.down ℕ).next 0 = m) (w : Fin 1 ↪ X) (r : k) :
+    (coinvariantsHomologyZeroEquiv k G X).symm r =
+      r • (coinvariants k G X).moduleCatKerHomologyClass hm ⟨coinvariantsWord k G w, by simp⟩ := by
+  rw [LinearEquiv.symm_apply_eq]
+  simp
+
+end Zero
+
+end configurationComplex
+
+end Coinvariants
 
 end TauCeti

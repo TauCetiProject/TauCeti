@@ -43,6 +43,8 @@ that an affine substitution `X ↦ a X + b` with `a ≠ 0` keeps the degree, whi
 composition with a polynomial of degree at most one does not raise the degree.
 Over a formally real semiring, the degree of `a ^ 2 + b ^ 2` is twice the larger of the degrees of
 `a` and `b` (`Polynomial.natDegree_sq_add_sq`).
+Over a semiring without zero divisors, `Polynomial.natDegree_X_mul_mul_le` bounds the degree of
+`X * A * B` by that of `X * A ^ 2 + B ^ 2`.
 `Polynomial.sub_C_ne_zero` records that a nonconstant polynomial differs from every constant
 polynomial, and `Polynomial.natDegree_one_sub_C_mul_le` bounds the degree of `1 - C a * p` by that
 of `p`; in particular `Polynomial.natDegree_one_sub_C_mul_X_le` shows that `1 - t X` has degree at
@@ -166,6 +168,11 @@ theorem _root_.Polynomial.natDegree_one_sub_C_mul_le {S : Type*} [Ring S] (a : S
     (1 - C a * p).natDegree ≤ p.natDegree :=
   (natDegree_sub_le _ _).trans (max_le (by simp) (natDegree_C_mul_le _ _))
 
+/-- The polynomial `1 - a X ^ n` has degree `n` when `a ≠ 0`, including `n = 0`. -/
+theorem _root_.Polynomial.natDegree_one_sub_C_mul_X_pow {S : Type*} [Ring S] {a : S}
+    (ha : a ≠ 0) (n : ℕ) : (1 - C a * X ^ n).natDegree = n := by
+  rw [natDegree_sub, ← C_1, natDegree_sub_C, natDegree_C_mul_X_pow n a ha]
+
 /-- The linear polynomial `1 - t X` has degree at most one. -/
 theorem _root_.Polynomial.natDegree_one_sub_C_mul_X_le {S : Type*} [Ring S] (t : S) :
     (1 - C t * X).natDegree ≤ 1 :=
@@ -256,6 +263,26 @@ theorem _root_.Polynomial.natDegree_comp_C_sub_C_mul_X_le {S : Type*} [Ring S] (
     (a b : S) : (p.comp (C a - C b * X)).natDegree ≤ p.natDegree :=
   natDegree_comp_le_of_natDegree_le_one
     (natDegree_sub_le_of_le (natDegree_C a).le ((natDegree_C_mul_le b X).trans natDegree_X_le))
+
+/-- Over a semiring without zero divisors, the degree of `X * A * B` is at most that of
+`X * A ^ 2 + B ^ 2`. -/
+theorem _root_.Polynomial.natDegree_X_mul_mul_le [NoZeroDivisors R] (A B : R[X]) :
+    (X * A * B).natDegree ≤ (X * A ^ 2 + B ^ 2).natDegree := by
+  nontriviality R
+  rcases eq_or_ne A 0 with rfl | hA
+  · simp
+  -- For `A ≠ 0` the degrees of `X * A ^ 2` and `B ^ 2` have different parity, so there is no
+  -- cancellation in their sum.
+  have h₁ : (X * A ^ 2).natDegree = 2 * A.natDegree + 1 := by
+    rw [natDegree_X_mul (pow_ne_zero 2 hA), natDegree_pow]
+  have h₂ : (B ^ 2).natDegree = 2 * B.natDegree := natDegree_pow _ _
+  have h₃ : (X * A * B).natDegree ≤ A.natDegree + 1 + B.natDegree :=
+    natDegree_mul_le.trans (by rw [natDegree_X_mul hA])
+  rcases lt_or_gt_of_ne (by omega : 2 * A.natDegree + 1 ≠ 2 * B.natDegree) with h | h
+  · rw [natDegree_add_eq_right_of_natDegree_lt (by omega)]
+    omega
+  · rw [natDegree_add_eq_left_of_natDegree_lt (by omega)]
+    omega
 
 /-- Over a formally real semiring, the degree of a sum of two squares of polynomials is twice the
 larger of their degrees. -/

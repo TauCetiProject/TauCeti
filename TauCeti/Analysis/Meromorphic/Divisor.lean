@@ -69,6 +69,8 @@ of support finite and bounds sums over their subsets by the corresponding closed
 * `MeromorphicOn.negPart_divisor_apply_eq_zero_iff` and
   `MeromorphicOn.toNat_neg_divisor_apply_eq_zero_iff` — at `z ∈ U`, `(divisor f U)⁻ z = 0`, or
   equivalently `(-divisor f U z).toNat = 0`, iff `0 ≤ meromorphicOrderAt f z`.
+* `MeromorphicOn.toNat_neg_divisor_apply_eq_iff` — at `z ∈ U`, the pole order
+  `(-divisor f U z).toNat` is a given `n ≠ 0` iff `meromorphicOrderAt f z = -n`.
 * `MeromorphicOn.toNat_neg_divisor_deriv` — a pole of order `k` of `f` is a pole of order `k + 1`
   of `deriv f`, and `deriv f` has no other poles.
 * `Function.Periodic.divisor` — a period of `f` is a period of its divisor on the whole space.
@@ -468,6 +470,19 @@ theorem MeromorphicOn.toNat_neg_divisor_apply_eq_zero_iff {z : 𝕜}
     (-MeromorphicOn.divisor f U z).toNat = 0 ↔ 0 ≤ meromorphicOrderAt f z := by
   rw [← hf.negPart_divisor_apply_eq_zero_iff hz, negPart_divisor_apply_eq_toNat,
     Int.natCast_eq_zero]
+
+/-- At a point `z ∈ U` of a meromorphic domain, `f` has a pole of order `n ≠ 0` at `z`, read off
+from its divisor, iff the meromorphic order of `f` at `z` is `-n`. -/
+theorem MeromorphicOn.toNat_neg_divisor_apply_eq_iff {z : 𝕜} {n : ℕ}
+    (hf : MeromorphicOn f U) (hz : z ∈ U) (hn : n ≠ 0) :
+    (-MeromorphicOn.divisor f U z).toNat = n ↔
+      meromorphicOrderAt f z = ((-n : ℤ) : WithTop ℤ) := by
+  rw [MeromorphicOn.divisor_apply hf hz]
+  cases meromorphicOrderAt f z with
+  | top => exact iff_of_false (by simpa using hn.symm) WithTop.coe_ne_top.symm
+  | coe k =>
+    rw [WithTop.untop₀_coe, WithTop.coe_inj]
+    omega
 
 /-- The pole order of the derivative of a meromorphic function: a pole of order `k` of `f` is a
 pole of order `k + 1` of `deriv f`, and `deriv f` has no other poles. -/

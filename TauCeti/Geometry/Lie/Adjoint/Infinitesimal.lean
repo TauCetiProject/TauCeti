@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.Smooth
 public import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
 import TauCeti.Analysis.Calculus.ParametricFDeriv
-import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
+import TauCeti.Geometry.Lie.Exponential.Derivative.TwoParameter
 import TauCeti.Geometry.Lie.InvariantVectorField.Commutation
 import TauCeti.Geometry.Lie.Tangent.LieEquiv
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
@@ -25,14 +25,15 @@ to the derivation-valued group adjoint representation.
 
 * `TauCeti.Lie.hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero`: at `t = 0`, the derivative
   of the tangent adjoint action along the exponential line of `X` is the Lie bracket.
+* `TauCeti.Lie.apply_lie_eq_lie_of_apply_adjoint_mulInvariantExp`: a linear map between two Lie
+  algebras which intertwines the adjoint actions of the one-parameter subgroups of `X` and `X'`
+  intertwines the brackets with `X` and `X'`.
 * `TauCeti.Lie.mvfderiv_tangentAd_apply_one`: the differential of the tangent adjoint action at the
   identity is the Lie-algebra adjoint action.
 
 ## References
 
-* The two-parameter Clairaut argument adapts
-  `TauCeti.Lie.mvfderiv_mulRightInvariantVectorField_mulInvariantVectorField_commute`; its
-  mixed-partial step uses `TauCeti.Analysis.Calculus.ParametricFDeriv`, which in turn adapts
+* The mixed-partial step uses `TauCeti.Analysis.Calculus.ParametricFDeriv`, which adapts
   Sébastien Gouëzel's `ContDiffAt.isSymmSndFDerivAt`.
 -/
 
@@ -85,11 +86,8 @@ private theorem ContMDiffMap.hasDerivAt_comp_conj_mulInvariantExp_smul
     simpa only [F, timeFDeriv_apply] using h
   have hs : fderiv ℝ F (0, 0) (0, 1) =
       mvfderiv I f g (-mulInvariantVectorField X g) := by
-    have hvec : mulInvariantVectorField (-X) g = -mulInvariantVectorField X g := by
-      -- Rewrite negation as scalar multiplication to use linearity of the invariant vector field.
-      rw [show -X = (-1 : ℝ) • X by simp]
-      exact congrFun (mulInvariantVectorField_smul (I := I) (G := G) (-1) X) g |>.trans
-        (by simp)
+    have hvec : mulInvariantVectorField (-X) g = -mulInvariantVectorField X g :=
+      congrFun (mulInvariantVectorField_neg X) g
     have h := spatialFDeriv_mulInvariantExp_mul_mulInvariantExp f g X (-X) 0
     dsimp only at h
     rw [zero_smul, mulInvariantExp_zero, one_mul, hvec] at h
@@ -145,9 +143,14 @@ private theorem mvfderiv_conjugationGenerator_eq_bracket
     (RXf.contMDiff.mdifferentiable (by simp)).mdifferentiableAt
     (LXf.contMDiff.mdifferentiable (by simp)).mdifferentiableAt]
   simp only [sub_apply]
-  have hcomm :=
-    mvfderiv_mulRightInvariantVectorField_mulInvariantVectorField_commute f (1 : G) X Y
-  rw [mulRightInvariantVectorField_one, mulInvariantVectorField_one] at hcomm
+  have hL : (LYf : G → ℝ) = frameDeriv I mulInvariantVectorField Y f := funext fun g ↦ by
+    rw [frameDeriv_apply, tangentToLeftInvariantDerivation_apply]
+  have hR : (RXf : G → ℝ) = frameDeriv I mulRightInvariantVectorField X f := funext fun g ↦ by
+    rw [frameDeriv_apply, rightInvariantDerivative_apply]
+  have hcomm := congrFun (frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm X Y
+    (f.contMDiff.of_le (by simp))) 1
+  rw [← hL, ← hR, frameDeriv_apply, frameDeriv_apply, mulRightInvariantVectorField_one,
+    mulInvariantVectorField_one] at hcomm
   rw [← hcomm]
   have hbridge := congrArg
     (fun D : LeftInvariantDerivation I G => D f 1)
@@ -368,6 +371,27 @@ theorem hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero
     simpa only [q] using hq.deriv
   rw [hleftDeriv] at hmixed
   exact hmixed.trans (f.deriv_mvfderiv_conjugationGenerator_mulInvariantExp X Y)
+
+/-- **Differentiating an intertwiner of two one-parameter adjoint actions.** If a linear map
+`L : 𝔤 → 𝔥` satisfies `L (Ad(exp (t X)) Y) = Ad(exp (t X')) (L Y)` for all `t`, then
+`L [X, Y] = [X', L Y]`. -/
+theorem apply_lie_eq_lie_of_apply_adjoint_mulInvariantExp {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] {H' : Type*} [TopologicalSpace H']
+    {J : ModelWithCorners ℝ E' H'} {K : Type*} [TopologicalSpace K] [ChartedSpace H' K] [Group K]
+    [LieGroup J ∞ K] (L : E →L[ℝ] E') (X Y : GroupLieAlgebra I G) (X' : GroupLieAlgebra J K)
+    (hL : letI : T2Space G := I.t2Space_of_lieGroup ∞
+      letI : T2Space K := J.t2Space_of_lieGroup ∞
+      ∀ t : ℝ, L (adjointContinuousLinearMap (I := I) (mulInvariantExp (I := I) (t • X)) Y) =
+        adjointContinuousLinearMap (I := J) (mulInvariantExp (I := J) (t • X')) (L Y)) :
+    L (⁅X, Y⁆ : GroupLieAlgebra I G) =
+      (⁅X', (L Y : GroupLieAlgebra J K)⁆ : GroupLieAlgebra J K) := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : T2Space K := J.t2Space_of_lieGroup ∞
+  have h₁ := L.hasFDerivAt.comp_hasDerivAt (0 : ℝ)
+    (hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero (I := I) X Y)
+  have h₂ := hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero (I := J) X' (L Y)
+  refine h₁.unique (h₂.congr_of_eventuallyEq (.of_forall fun t ↦ ?_))
+  exact (congrArg L (tangentAd_apply _ _)).trans ((hL t).trans (tangentAd_apply _ _).symm)
 
 /-- The derivative at `1` of `g ↦ tangentAd g Y`, in the direction `X`, is the Lie-algebra
 adjoint `LieAlgebra.ad ℝ _ X Y`.

@@ -10,6 +10,9 @@ public import Mathlib.AlgebraicTopology.RelativeCellComplex.AttachCells
 /-!
 # Cell attachments: empty, functorial, and reindexed attachments
 
+The attaching map of a cell, followed by the map which attaches all cells, is the boundary of the
+cell followed by its inclusion (`HomotopicalAlgebra.AttachCells.inj_g₁_comp`).
+
 In a category with an initial object, an isomorphism `f : X₁ ⟶ X₂` is obtained by attaching an
 empty family of cells (`HomotopicalAlgebra.AttachCells.ofIsIso`): both empty coproducts are the
 initial object, and the square formed by its identity and `f` is a pushout because both vertical
@@ -37,6 +40,19 @@ open CategoryTheory Limits
 universe w t t' v v' u u'
 
 namespace HomotopicalAlgebra.AttachCells
+
+section Cell
+
+variable {C : Type u} [Category.{v} C] {α : Type t} {A B : α → C} {g : ∀ a, A a ⟶ B a}
+  {X₁ X₂ : C} {f : X₁ ⟶ X₂} (c : AttachCells.{w} g f)
+
+/-- The attaching map of a cell, followed by the map `f` which attaches all cells, is the boundary
+of the cell followed by the inclusion of the cell. -/
+@[reassoc]
+lemma inj_g₁_comp (i : c.ι) : c.cofan₁.inj i ≫ c.g₁ ≫ f = g (c.π i) ≫ c.cell i := by
+  rw [c.isPushout.w, c.hm_assoc, cell_def]
+
+end Cell
 
 section OfIsIso
 

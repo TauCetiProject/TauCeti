@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Derivative
-public import TauCeti.RingTheory.Derivation.Matrix
+public import TauCeti.RingTheory.Derivation.Matrix.Basic
 public import TauCeti.RingTheory.PowerSeries.Matrix.Basic
 import Mathlib.Algebra.Module.Rat
 import Mathlib.RingTheory.PowerSeries.Inverse

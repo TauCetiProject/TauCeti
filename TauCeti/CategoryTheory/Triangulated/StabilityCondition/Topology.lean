@@ -9,7 +9,9 @@ public import Mathlib.Topology.SeparatedMap
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Metric
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.SupportProperty
 public import TauCeti.Topology.Algebra.PointwiseTopology.Basic
+import TauCeti.CategoryTheory.Triangulated.StabilityCondition.DistanceBound
 import TauCeti.CategoryTheory.Triangulated.StabilityCondition.LocalInjectivity
+import TauCeti.Topology.Algebra.QuadraticForm.NegDefKernel
 
 /-!
 # The topology on stability conditions
@@ -34,6 +36,15 @@ equal. So the central charge is injective on the stability conditions whose slic
 of radius `1/2`, a neighbourhood of each point: the central charge map is locally injective, the
 injectivity part of Bridgeland's deformation theorem, by which it is a local homeomorphism.
 
+Let `ℝ ⊗[ℤ] Λ` be finite-dimensional, for instance for `Λ` finitely generated. By Bayer's Lemma 2.9
+(`TauCeti.PreStabilityCondition.SupportProperty.edist_slicing_le`), the central charge also controls
+convergence: among stability conditions whose slicings are at distance less than `1/2` from that of
+`σ`, or share a heart `P((c, c + 1])` with it, convergence to `σ` is convergence of the central
+charges. So a section of the central charge map whose values are locally that close, or have a
+common heart, is continuous (Bayer, Corollary 2.10). The central charge map is an embedding on every
+set of stability conditions any two of which have slicings at distance less than `1/2` or a common
+heart, and so it is locally an embedding.
+
 ## Main definitions
 
 * `TauCeti.StabilityCondition.instTopologicalSpace`: the topology on stability conditions.
@@ -53,21 +64,29 @@ injectivity part of Bridgeland's deformation theorem, by which it is a local hom
   `TauCeti.StabilityCondition.isLocallyInjective_Z`: the central charge is injective on every set of
   stability conditions whose slicings are pairwise at distance less than `1`, so it is locally
   injective.
+* `TauCeti.StabilityCondition.tendsto_nhds_of_tendsto_Z`: convergence of central charges gives
+  convergence of stability conditions, for slicings at distance less than `1/2` or with a common
+  heart.
+* `TauCeti.StabilityCondition.continuous_of_continuous_Z`: **Bayer, Corollary 2.10**, the resulting
+  criterion for the continuity of a family of stability conditions.
+* `TauCeti.StabilityCondition.isEmbedding_domRestrict_Z`: the central charge is an embedding on
+  every set of stability conditions whose slicings are pairwise at distance less than `1/2` or with
+  a common heart.
 
 ## References
 
 * Tom Bridgeland, *Stability conditions on triangulated categories*, Ann. of Math. 166 (2007), §6,
   Lemma 6.4, and the paragraph after Proposition 8.1.
 * Arend Bayer, *A short proof of the deformation property of Bridgeland stability conditions*,
-  Math. Ann. 375 (2019), §2, the topology on `Stab_Λ(D)`.
+  Math. Ann. 375 (2019), §2, the topology on `Stab_Λ(D)`, Lemma 2.9 and Corollary 2.10.
 -/
 
 public section
 
 namespace TauCeti.StabilityCondition
 
-open CategoryTheory Limits Topology
-open scoped TauCeti.PointwiseTopology ENNReal
+open CategoryTheory Limits Topology Filter Set
+open scoped TauCeti.PointwiseTopology ENNReal TensorProduct
 
 universe w
 
@@ -165,8 +184,8 @@ theorem isClosed_setOf_exists_P (E : C) :
 stability conditions whose slicings are pairwise at distance less than `1`. -/
 theorem injOn_Z_of_edist_lt_one {S : Set (StabilityCondition v)}
     (hS : ∀ σ ∈ S, ∀ τ ∈ S, edist σ.slicing τ.slicing < 1) : S.InjOn fun σ ↦ σ.Z :=
-  fun σ hσ τ hτ hZ ↦ StabilityCondition.ext (congrArg PreStabilityCondition.slicing
-    (σ.toPreStabilityCondition.eq_of_Z_eq_of_edist_lt_one hZ (hS σ hσ τ hτ))) hZ
+  fun σ hσ τ hτ hZ ↦ toPreStabilityCondition_injective
+    (σ.toPreStabilityCondition.eq_of_Z_eq_of_edist_lt_one hZ (hS σ hσ τ hτ))
 
 /-- **The central charge is locally injective** (Bridgeland, Lemma 6.4): every stability condition
 `σ` has a neighbourhood, the stability conditions whose slicings are at distance less than `1/2`
@@ -180,5 +199,64 @@ theorem isLocallyInjective_Z : IsLocallyInjective fun σ : StabilityCondition v 
         edist_triangle _ _ _
     _ < 2⁻¹ + 2⁻¹ := ENNReal.add_lt_add h₁ (by rw [edist_comm]; exact h₂)
     _ = 1 := ENNReal.inv_two_add_inv_two
+
+section SupportProperty
+
+variable [FiniteDimensional ℝ (ℝ ⊗[ℤ] Λ)]
+
+/-- **Convergence of stability conditions from convergence of central charges.** Let `ℝ ⊗[ℤ] Λ` be
+finite-dimensional, for instance for `Λ` finitely generated. If the central charges of `f a`
+converge to that of `σ` and the slicings of `f a` are eventually at distance less than `1/2` from
+that of `σ`, or have a heart `P((c, c + 1])` in common with it, then `f a` converges to `σ`. -/
+theorem tendsto_nhds_of_tendsto_Z {α : Type*} {l : Filter α} {f : α → StabilityCondition v}
+    {σ : StabilityCondition v} (hZ : Tendsto (fun a ↦ (f a).Z) l (𝓝 σ.Z))
+    (h : ∀ᶠ a in l, edist σ.slicing (f a).slicing < 2⁻¹ ∨
+      ∃ c : ℝ, σ.slicing.interval (Ioc c (c + 1)) = (f a).slicing.interval (Ioc c (c + 1))) :
+    Tendsto f l (𝓝 σ) := by
+  refine isInducing_Z_slicing.tendsto_nhds_iff.2 (hZ.prodMk_nhds ?_)
+  obtain ⟨Q, hQ⟩ := σ.exists_supportProperty
+  refine Metric.nhds_basis_closedEBall.tendsto_right_iff.2 fun ε' hε' ↦ ?_
+  -- it is enough to bound the distance by some `ε ∈ (0, 1)`
+  obtain ⟨ε, hε, hεε'⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 (lt_min hε' one_pos)
+  have hε₀ : (0 : ℝ) < ε := by exact_mod_cast hε
+  have hε₁ : (ε : ℝ) < 1 := by exact_mod_cast hεε'.trans_le (min_le_right _ _)
+  have hsin : 0 < Real.sin (Real.pi * ε) :=
+    Real.sin_pos_of_pos_of_lt_pi (by positivity) (by nlinarith [Real.pi_pos])
+  -- near `Z`, the charges are relatively close to `Z` on the cone `Q ≥ 0`
+  filter_upwards [h, hZ.eventually (Q.eventually_norm_sub_le_mul_norm
+    (fun x ↦ (continuous_toIntLinearMap_liftBaseChange_apply ℝ x).continuousAt)
+    (mem_negDefKernelCharges.1 hQ.Z_mem_negDefKernelCharges) hsin)]
+    with a ha hW
+  rw [Metric.mem_closedEBall, edist_comm]
+  exact (hQ.edist_slicing_le ha fun x hx ↦ by simpa using hW _ hx).trans
+    (hεε'.le.trans (min_le_left _ _))
+
+/-- **Bayer, Corollary 2.10.** Let `ℝ ⊗[ℤ] Λ` be finite-dimensional, for instance for `Λ` finitely
+generated. A family `f` of stability conditions is continuous when its central charges are and, for
+`y` near each `x`, the slicings of `f x` and `f y` are at distance less than `1/2` or have a common
+heart `P((c, c + 1])`. In particular this applies to a section `W ↦ σ_W` of the central charge map
+over a set of central charges, whose central charge is the inclusion. -/
+theorem continuous_of_continuous_Z {X : Type*} [TopologicalSpace X] {f : X → StabilityCondition v}
+    (hZ : Continuous fun x ↦ (f x).Z)
+    (h : ∀ x, ∀ᶠ y in 𝓝 x, edist (f x).slicing (f y).slicing < 2⁻¹ ∨
+      ∃ c : ℝ, (f x).slicing.interval (Ioc c (c + 1)) = (f y).slicing.interval (Ioc c (c + 1))) :
+    Continuous f :=
+  continuous_iff_continuousAt.2 fun x ↦ tendsto_nhds_of_tendsto_Z (hZ.tendsto x) (h x)
+
+/-- Let `ℝ ⊗[ℤ] Λ` be finite-dimensional, and let `S` be a set of stability conditions such that the
+slicings of any two of them are at distance less than `1/2` or have a common heart `P((c, c + 1])`.
+Then the central charge is a topological embedding on `S`. For instance, `S` can be the set of `τ`
+whose slicings are at distance less than `1/4` from a given one, so the central charge map is
+locally an embedding, or, for a fixed `c`, the set of all `τ` with a given heart `P((c, c + 1])`. -/
+theorem isEmbedding_domRestrict_Z {S : Set (StabilityCondition v)}
+    (hS : ∀ σ ∈ S, ∀ τ ∈ S, edist σ.slicing τ.slicing < 2⁻¹ ∨
+      ∃ c : ℝ, σ.slicing.interval (Ioc c (c + 1)) = τ.slicing.interval (Ioc c (c + 1))) :
+    IsEmbedding (S.domRestrict fun σ ↦ σ.Z) := by
+  refine (isInducing_iff_nhds.2 fun σ ↦ le_antisymm
+    (continuous_Z.comp continuous_subtypeVal).continuousAt.tendsto.le_comap ?_).isEmbedding
+  rw [nhds_subtype, ← tendsto_iff_comap]
+  exact tendsto_nhds_of_tendsto_Z tendsto_comap (.of_forall fun τ ↦ hS _ σ.property _ τ.property)
+
+end SupportProperty
 
 end TauCeti.StabilityCondition

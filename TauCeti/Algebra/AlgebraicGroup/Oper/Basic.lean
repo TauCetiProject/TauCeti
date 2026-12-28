@@ -58,6 +58,8 @@ with the whole second factor.
 * `Derivation.IsOper`: the oper condition on a connection on the trivial torsor, relative to `π`,
   `P` and `b`.
 * `Derivation.isOper_congr_frame`: the oper condition does not depend on the generators `fᵢ`.
+* `Derivation.HasOperSymbol.smul` and `Derivation.isOper_units_smul_iff`: rescaling by an element
+  of `B`, respectively by a unit.
 * `Derivation.HasOperSymbol.mapValue` and `Derivation.IsOper.mapValue`: change of the coefficient
   algebra.
 
@@ -148,9 +150,7 @@ private theorem exists_dual_frame (i : b.support) :
   · rw [← ofAdd_neg] at h
     exact Subtype.ext (P.root.injective (neg_injective (Multiplicative.ofAdd.injective h)))
   · refine (?_ : _ ≤ LinearMap.ker (φ : Module.Dual R V)) hv
-    rw [BialgHom.weightFiltration_def]
-    refine iSup₂_le fun n hn ↦ ?_
-    rw [BialgHom.cocharacterWeightSpace_cocharacter]
+    rw [BialgHom.weightFiltration_cocharacter]
     refine iSup₂_le fun χ hχ v hv ↦
       hne ?_ ((Derivation.adjointWeightSpace_eq_weightSpace π χ).ge hv)
     rintro rfl
@@ -258,6 +258,23 @@ theorem HasOperSymbol.add_of_mem {ψ : b.support → B} (h : HasOperSymbol e A �
   rw [hasOperSymbol_iff] at h ⊢
   rw [add_sub_right_comm]
   exact AddMemClass.add_mem h hv
+
+/-- Rescaling a tangent vector rescales its symbol. -/
+theorem HasOperSymbol.smul {ψ : b.support → B} (h : HasOperSymbol e A ψ) (c : B) :
+    HasOperSymbol e (c • A) (c • ψ) := by
+  rw [hasOperSymbol_iff] at h ⊢
+  rw [LinearMap.map_smul, ← smul_sub]
+  exact SMulMemClass.smul_mem c h
+
+/-- Rescaling a tangent vector by a unit preserves the oper condition. -/
+@[simp]
+theorem isOper_units_smul_iff (c : Bˣ) : IsOper e (c • A) ↔ IsOper e A := by
+  suffices h : ∀ (c : Bˣ) (A : Derivation R H (Bialgebra.CounitAlgebra R H B)),
+      IsOper e A → IsOper e (c • A) from
+    ⟨fun hA ↦ by simpa using h c⁻¹ _ hA, h c A⟩
+  intro c A hA
+  obtain ⟨ψ, hψ⟩ := (isOper_iff e).mp hA
+  exact (isOper_iff e).mpr ⟨fun i ↦ c * ψ i, hψ.smul (c : B)⟩
 
 /-- Under a change of the coefficient algebra the symbol is mapped entrywise. -/
 theorem HasOperSymbol.mapValue {C : Type*} [CommRing C] [Algebra R C] (φ : B →ₐ[R] C)

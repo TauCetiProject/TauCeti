@@ -25,6 +25,13 @@ induction is an instance of the `Σ⁰₀` induction scheme for an explicit boun
 through `TauCeti.SecondOrderArithmetic.induction_of_models_sigma0kInd`; no induction over
 arbitrary predicates on `N` is used.
 
+The Mathlib structures `L2.commSemiring` and `L2.linearOrder` (which depend on `hB` and `hI` and
+are installed locally via `letI := commSemiring hB hI` and `letI := linearOrder hB hI`) are
+exposed (`@[expose, instance_reducible]`) so downstream modules can use Mathlib's
+ordered-semiring and canonical-addition API (`L2.isStrictOrderedRing`,
+`L2.canonicallyOrderedAdd`) on `N` together with `L2.compatibleArithOfStructure` and the ambient
+`L2.Structure N`.
+
 ## Main results
 
 * `L2.add_comm`, `L2.add_assoc`, `L2.mul_comm`, `L2.mul_assoc`, `L2.mul_add`, `L2.zero_add`,
@@ -35,8 +42,11 @@ arbitrary predicates on `N` is used.
   `L2.mul_right_cancel₀`: compatibility of `+` and `·` with `<`, and cancellation.
 * `L2.exists_eq_add_of_lt` and `L2.exists_eq_add_one_of_ne_zero`: bounded subtraction and
   predecessors.
-* `L2.exists_eq_mul_add` and `L2.eq_and_eq_of_mul_add_eq_mul_add`: existence and uniqueness of
+* `L2.exists_eq_mul_add`, `L2.eq_and_eq_of_mul_add_eq_mul_add`, and
+  `L2.existsUnique_eq_mul_add`: existence (with quotient bound `q ≤ a`) and uniqueness of
   quotient and remainder.
+* `L2.commSemiring`, `L2.linearOrder`, `L2.isStrictOrderedRing`, and `L2.canonicallyOrderedAdd`:
+  local Mathlib ordered-semiring and canonical-addition structures on `N`.
 
 ## References
 
@@ -95,6 +105,13 @@ theorem lt_add_one_iff {x y : N} : lt x (add y one) ↔ le x y :=
 /-- `x < x + 1`. -/
 theorem lt_add_one (x : N) : lt x (add x one) :=
   (lt_add_one_iff hB).mpr (le_refl x)
+
+/-- In a model of the basic axioms, `1 ≠ 0`. -/
+theorem one_ne_zero : (one : N) ≠ zero := by
+  intro h
+  have h0 := add_one_ne_zero hB zero
+  rw [h, add_zero hB] at h0
+  exact h0 rfl
 
 end BasicAxioms
 
@@ -460,9 +477,10 @@ section Division
 variable (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
 include hB hI
 
-/-- Euclidean division: for `b ≠ 0`, every `a` is `b · q + r` for some `q` and some `r < b`. -/
+/-- Bounded Euclidean division: for `b ≠ 0`, every `a` is `b · q + r` for some `q ≤ a` and
+some `r < b`. -/
 theorem exists_eq_mul_add {b : N} (hb : b ≠ zero) (a : N) :
-    ∃ q r, lt r b ∧ a = add (mul b q) r := by
+    ∃ q r, le q a ∧ lt r b ∧ a = add (mul b q) r := by
   -- Induction on `a` for the `Σ⁰₀` statement `∃ q < a + 1, ∃ r < b, a = b · q + r`.
   have key : ∀ a : N, ∃ q, lt q (add a one) ∧ ∃ r, lt r b ∧ a = add (mul b q) r := by
     refine induction_of_models_sigma0kInd hI (n := 1) (s := 0)
@@ -476,8 +494,8 @@ theorem exists_eq_mul_add {b : N} (hb : b ≠ zero) (a : N) :
     · refine ⟨add q one, (add_one_lt_add_one_iff hB hI).mpr hq, zero,
         zero_lt_of_ne_zero hB hI hb, ?_⟩
       rw [ha, add_zero hB, mul_add_one hB, ← add_add_one hB, h]
-  obtain ⟨q, -, r, hr, ha⟩ := key a
-  exact ⟨q, r, hr, ha⟩
+  obtain ⟨q, hq, r, hr, ha⟩ := key a
+  exact ⟨q, r, (lt_add_one_iff hB).mp hq, hr, ha⟩
 
 /-- If `r < b` and `q < q'` then `b · q + r < b · q' + r'`. -/
 private theorem mul_add_lt_mul_add {b q q' r r' : N} (hr : lt r b) (hq : lt q q') :
@@ -502,6 +520,106 @@ theorem eq_and_eq_of_mul_add_eq_mul_add {b q q' r r' : N} (hr : lt r b) (hr' : l
   · exact ⟨rfl, add_left_cancel hB hI h⟩
   · exact absurd h.symm (ne_of_lt hB hI (mul_add_lt_mul_add hB hI hr' hq))
 
+/-- Euclidean division with unique quotient and remainder: for `b ≠ 0`, every `a` has a unique
+pair `(q, r)` with `r < b` and `a = b · q + r`. -/
+theorem existsUnique_eq_mul_add {b : N} (hb : b ≠ zero) (a : N) :
+    ∃! p : N × N, lt p.2 b ∧ a = add (mul b p.1) p.2 := by
+  obtain ⟨q, r, -, hr, ha⟩ := exists_eq_mul_add hB hI hb a
+  refine ⟨(q, r), ⟨hr, ha⟩, fun ⟨q', r'⟩ ⟨hr', ha'⟩ => ?_⟩
+  obtain ⟨rfl, rfl⟩ := eq_and_eq_of_mul_add_eq_mul_add hB hI hr' hr (ha'.symm.trans ha)
+  rfl
+
 end Division
+
+section Instances
+
+variable (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+include hB hI
+
+/-- The commutative semiring structure induced on the first-order part of a model of `basicAxioms`
+and `Σ⁰₀` induction. Because it depends on `hB` and `hI`, install it locally with
+`letI := commSemiring hB hI`; marked `@[expose, instance_reducible]` so downstream modules can
+unify it with `compatibleArithOfStructure` and the ambient `L2.Structure N`. -/
+@[expose, instance_reducible]
+def commSemiring : CommSemiring N where
+  zero := L2.zero
+  one := L2.one
+  add := L2.add
+  mul := L2.mul
+  nsmul := @nsmulRec N ⟨L2.zero⟩ ⟨L2.add⟩
+  add_assoc := add_assoc hB hI
+  zero_add := zero_add hB hI
+  add_zero := add_zero hB
+  add_comm := add_comm hB hI
+  left_distrib := mul_add hB hI
+  right_distrib := add_mul hB hI
+  zero_mul := zero_mul hB hI
+  mul_zero := mul_zero hB
+  mul_assoc := mul_assoc hB hI
+  one_mul := one_mul hB hI
+  mul_one := mul_one hB hI
+  mul_comm := mul_comm hB hI
+
+/-- The linear order induced on the first-order part of a model of `basicAxioms` and `Σ⁰₀`
+induction. Because it depends on `hB` and `hI`, install it locally with
+`letI := linearOrder hB hI`; marked `@[expose, instance_reducible]` so downstream modules can
+unify it with `compatibleArithOfStructure` and the ambient `L2.Structure N`. -/
+@[expose, instance_reducible]
+noncomputable def linearOrder : LinearOrder N :=
+  letI : IsStrictTotalOrder N L2.lt :=
+    { irrefl := lt_irrefl hB hI
+      trans := fun _ _ _ => lt_trans hB hI
+      toTrichotomous := Std.trichotomous_of_rel_or_eq_or_rel_swap fun {a b} =>
+        lt_trichotomy hB hI a b }
+  letI : DecidableRel (L2.lt (N := N)) := Classical.decRel L2.lt
+  linearOrderOfSTO L2.lt
+
+/-- The strict ordered semiring structure induced on the first-order part of a model of
+`basicAxioms` and `Σ⁰₀` induction. -/
+theorem isStrictOrderedRing :
+    letI := commSemiring hB hI
+    letI := linearOrder hB hI
+    IsStrictOrderedRing N := by
+  let := commSemiring hB hI
+  let := linearOrder hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  have : PosMulStrictMono N :=
+    ⟨fun _ ha _ _ hbc => by
+      rw [← L2.lt_iff, ← L2.mul_eq, ← L2.mul_eq]
+      rw [← L2.zero_eq, ← L2.lt_iff] at ha
+      exact mul_lt_mul_of_pos_left hB hI ((L2.lt_iff _ _).mpr hbc) ha⟩
+  exact
+    { IsOrderedCancelAddMonoid.of_add_lt_add_left (fun a _ _ h => by
+        rw [← L2.lt_iff, ← L2.add_eq, ← L2.add_eq]
+        exact add_lt_add_right hB hI ((L2.lt_iff _ _).mpr h) a) with
+      zero_le_one := by
+        rw [← L2.zero_eq, ← L2.one_eq, ← L2.le_iff]
+        exact le_of_lt (zero_lt_one hB hI)
+      exists_pair_ne := ⟨L2.one, L2.zero, one_ne_zero hB⟩
+      toPosMulStrictMono := inferInstance
+      toMulPosStrictMono := PosMulStrictMono.toMulPosStrictMono }
+
+/-- The canonically ordered addition structure induced on the first-order part of a model of
+`basicAxioms` and `Σ⁰₀` induction. -/
+theorem canonicallyOrderedAdd :
+    letI := commSemiring hB hI
+    letI := linearOrder hB hI
+    CanonicallyOrderedAdd N := by
+  let := commSemiring hB hI
+  let := linearOrder hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  exact
+    { exists_add_of_le := fun {a b} hab => by
+        rw [← L2.le_iff] at hab
+        obtain ⟨k, rfl⟩ := (le_iff_exists_add hB hI).mp hab
+        exact ⟨k, (L2.add_eq a k).symm⟩
+      le_add_self := fun a b => by
+        rw [← L2.le_iff, ← L2.add_eq]
+        exact le_add_left hB hI b a
+      le_self_add := fun a b => by
+        rw [← L2.le_iff, ← L2.add_eq]
+        exact le_add_right hB hI a b }
+
+end Instances
 
 end TauCeti.SecondOrderArithmetic.L2

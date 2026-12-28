@@ -119,13 +119,9 @@ theorem germ_sub_germ_app_notMem_maximalIdeal_sq {x : Points (R := K) f} {U : X.
       (f.app ⊤ ((Scheme.ΓSpecIso (.of K)).inv (x.val.sectionValue t))) ∉
         maximalIdeal (X.presheaf.stalk (x.val (closedPoint K))) ^ 2 := by
   obtain ⟨y, hyx, hyt⟩ := ht
-  -- the first projection `K[ε] → K` is local, so `y` maps the closed point of `Spec K[ε]` to `x`
-  have : IsLocalHom (CommRingCat.ofHom (fstHom K K K).toRingHom).hom :=
-    .of_surjective _ (fst_surjective (M := K))
+  -- `y` maps the closed point of `Spec K[ε]` to `x`
   have hq : y.val (closedPoint K[ε]) = x.val (closedPoint K) := by
-    rw [← hyx, mapAlgHom_val, Scheme.Hom.comp_apply
-      (Spec.map (CommRingCat.ofHom (fstHom K K K).toRingHom)) y.val (closedPoint K),
-      Spec_closedPoint]
+    rw [← hyx, mapAlgHom_fstHom_val_closedPoint]
   -- so evaluation at `y` is a local homomorphism from the local ring at `x` to `K[ε]`
   let ev := X.presheaf.stalkSpecializes (specializes_of_eq hq) ≫ Scheme.stalkClosedPointTo y.val
   have : IsIso (X.presheaf.stalkSpecializes (specializes_of_eq hq)) :=
@@ -436,7 +432,9 @@ theorem exists_openPartialHomeomorph_analyticOrderAt_eq_addVal (x : Points (R :=
   have := isRegularLocalRing_stalk_of_smooth f (x.val (closedPoint K))
   have := isDiscreteValuationRing_stalk_of_isClosed_of_smoothOfRelativeDimension f
     (f.isClosed_singleton_apply_closedPoint x.property)
-  obtain ⟨U, t, e, hU, hx, he, han⟩ := exists_openPartialHomeomorph_isAnalyticFamilyAt x
+  obtain ⟨U, t, e, hx, he, han⟩ := exists_openPartialHomeomorph_isAnalyticFamilyAt x
+  have hU := (he x hx).left
+  replace he := fun z hz ↦ (he z hz).right
   exact ⟨U, t, e, hU, hx, he, han, fun V hV a ↦
     analyticOrderAt_sectionValue_eq_addVal hx hU he (han _ (e.map_source hx)) hV a⟩
 

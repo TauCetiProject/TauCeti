@@ -38,6 +38,8 @@ derivations of `R[X]`.
 ## Main results
 
 * `Derivation.map_polynomial_coe`: the chain rule `D p = p' • D X` for a polynomial `p`.
+* `PowerSeries.X_dvd_X_pow_smul_derivative_X`: the derivation `X ^ s • d⁄dX` with `s ≥ 1` maps `X`
+  into `(X)`, so it does not lower the order (`Derivation.pow_dvd_apply`).
 * `PowerSeries.derivation_ext`: derivations of `R⟦X⟧` into an `X`-adically Hausdorff module that
   agree at `X` are equal.
 * `PowerSeries.mkDerivation`: the derivation `f ↦ f' • m` taking the value `m` at `X`.
@@ -61,6 +63,13 @@ theorem _root_.Derivation.map_polynomial_coe {R M : Type*} [CommSemiring R] [Add
     D (p : R⟦X⟧) = (Polynomial.derivative p : R⟦X⟧) • D X := by
   simpa only [Polynomial.aeval_def, algebraMap_eq, Polynomial.eval₂_C_X_eq_coe] using
     D.map_aeval p X
+
+/-- For `s ≥ 1` the derivation `X ^ s • d⁄dX` of `R⟦X⟧` maps `X` into `(X)`. -/
+theorem X_dvd_X_pow_smul_derivative_X {k R : Type*} [CommSemiring k] [CommSemiring R] [Algebra k R]
+    {s : ℕ} (hs : s ≠ 0) :
+    (X : R⟦X⟧) ∣ ((X : R⟦X⟧) ^ s • d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧) X := by
+  rw [_root_.smul_apply, smul_eq_mul]
+  exact dvd_mul_of_dvd_left (dvd_pow_self X hs) _
 
 variable {R : Type*} [CommRing R] {M : Type*} [AddCommGroup M] [Module R⟦X⟧ M] [Module R M]
 

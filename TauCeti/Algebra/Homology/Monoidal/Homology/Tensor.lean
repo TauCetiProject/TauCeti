@@ -25,6 +25,9 @@ cycles.
 * `HomologicalComplex.homologyWhiskerRightIsCokernel` and
   `HomologicalComplex.homologyWhiskerLeftIsCokernel`: `K.homology p ⊗ T` and `T ⊗ K.homology p`
   are the cokernels of the boundaries tensored with `T`.
+* `HomologicalComplex.epi_homologyπ_whiskerRight` and
+  `HomologicalComplex.epi_whiskerLeft_homologyπ`: the projection of the cycles onto the homology,
+  tensored with `T` on either side, is an epimorphism.
 * `HomologicalComplex.homology_tensor_homology_hom_ext`: morphisms out of
   `K.homology p ⊗ L.homology q` are determined by their composites with
   `K.homologyπ p ⊗ₘ L.homologyπ q`.
@@ -51,6 +54,13 @@ def homologyWhiskerRightIsCokernel (T : C)
         Cofork (K.toCycles (c.prev p) p ▷ T) 0) :=
   isColimitCoforkMapOfIsColimit' (tensorRight T) _ (K.homologyIsCokernel (c.prev p) p rfl)
 
+/-- The projection of the cycles onto the homology remains an epimorphism after tensoring with an
+object that preserves the cokernel of the boundaries. -/
+instance epi_homologyπ_whiskerRight (T : C)
+    [PreservesColimit (parallelPair (K.toCycles (c.prev p) p) 0) (tensorRight T)] :
+    Epi (K.homologyπ p ▷ T) :=
+  epi_of_isColimit_cofork (homologyWhiskerRightIsCokernel K p T)
+
 /-- If tensoring on the left with `T` preserves the cokernel of `K.toCycles (c.prev p) p`, then
 `T ⊗ K.homology p` is the cokernel of the boundaries of `K` tensored with `T`. -/
 def homologyWhiskerLeftIsCokernel (T : C)
@@ -59,6 +69,13 @@ def homologyWhiskerLeftIsCokernel (T : C)
       (by simp [← whiskerLeft_comp]) :
         Cofork (T ◁ K.toCycles (c.prev p) p) 0) :=
   isColimitCoforkMapOfIsColimit' (tensorLeft T) _ (K.homologyIsCokernel (c.prev p) p rfl)
+
+/-- The projection of the cycles onto the homology remains an epimorphism after tensoring on the
+left with an object that preserves the cokernel of the boundaries. -/
+instance epi_whiskerLeft_homologyπ (T : C)
+    [PreservesColimit (parallelPair (K.toCycles (c.prev p) p) 0) (tensorLeft T)] :
+    Epi (T ◁ K.homologyπ p) :=
+  epi_of_isColimit_cofork (homologyWhiskerLeftIsCokernel K p T)
 
 /-- Morphisms out of `K.homology p ⊗ L.homology q` are determined by their composites with the
 tensor product of the projections from cycles, provided tensoring preserves the cokernels

@@ -72,7 +72,11 @@ of `j` are handled as follows.
   `‖Op(a) u‖_{B^{s-m}_{p,q}} ≤ C ‖u‖_{B^s_{p,q}}`.
 * `TemperedDistribution.MemBesov.quantizeTempered`: `Op(a)` maps `B^s_{p,q}` into
   `B^{s-m}_{p,q}`.
-* `TauCeti.Symbol.quantizeBesov`: `Op(a)` as a bounded operator `B^s_{p,q} → B^{s-m}_{p,q}`.
+* `TauCeti.Symbol.quantizeBesov`: `Op(a)` as a bounded operator `B^s_{p,q} → B^{s-m}_{p,q}`. It is
+  linear in the symbol (`TauCeti.Symbol.quantizeBesov_add`, `TauCeti.Symbol.quantizeBesov_smul`,
+  `TauCeti.Symbol.quantizeBesov_sub`), and for symbols supported over a fixed compact set its norm
+  is controlled by the symbol seminorms, by
+  `TauCeti.Analysis.Pseudodifferential.BesovSpace.Continuity`.
 * `TemperedDistribution.MemLittleBesov.quantizeTempered`: `Op(a)` maps the little Besov space
   `b^s_{p,∞}`, the closure of the Schwartz functions in `B^s_{p,∞}`, into `b^{s-m}_{p,∞}`; for
   `p = ∞` this is the mapping `c^s → c^{s-m}` of the little Hölder–Zygmund spaces. `Op(a)` sends
@@ -155,7 +159,7 @@ private theorem exists_tsupport_enlargedLittlewoodPaley_sub_one_subset :
     exact Or.inl (mem_ball_zero_iff.2 hζ)
 
 /-- **Quantization of a block.** For a uniform symbol `a` of order `0` there is `C`, depending
-only on `a` and `φ`, with the following property. For `1 ≤ p ≤ ∞`, if the Fourier transform of
+only on `F`, `a` and `φ`, with the following property. For `1 ≤ p ≤ ∞`, if the Fourier transform of
 `f ∈ Lᵖ` vanishes off the spectrum of the `k`-th Littlewood–Paley piece, then `Op(a) f` is an `Lᵖ`
 function of norm at most `C ‖f‖_p`. -/
 private theorem IsUniform.exists_quantizeTempered_eq_and_norm_le_of_isVanishingOn
@@ -257,7 +261,7 @@ private theorem IsUniform.exists_iteratedLineDerivOp_quantizeTempered_eq_and_nor
     obtain ⟨C₁, hC₁, h₁⟩ := ih ha (Fin.init w)
     obtain ⟨C₂, hC₂, h₂⟩ := ih (ha.lineSpatialDeriv v) (Fin.init w)
     obtain ⟨CB, hCB, hB⟩ :=
-      exists_lineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier (E := CoordinateSpace n) (F := F)
+      exists_lineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier (E := CoordinateSpace n)
     have hrOut := φ.rOut_pos
     refine ⟨C₁ * (CB * φ.rOut * ‖v‖) + C₂, by positivity, fun k {p} _ f hf ↦ ?_⟩
     have h2k : (1 : ℝ) ≤ 2 ^ k := one_le_pow₀ one_le_two
@@ -361,9 +365,9 @@ private theorem IsUniform.exists_lowFrequencyBound_succ {a : Symbol n ℂ ℂ 0}
     (h' : ∀ i, LowFrequencyBound F φ (Symbol.spatialDeriv i a) (ha.spatialDeriv i) N (C' i)) :
     ∃ C'' : ℝ, LowFrequencyBound F φ a ha (N + 1) C'' := by
   set b := EuclideanSpace.basisFun (Fin n) ℝ
-  obtain ⟨c, -, hdec⟩ := b.exists_eq_sum_lineDerivOp_and_norm_le (F := F) (2 * φ.rOut / φ.rIn)
+  obtain ⟨c, -, hdec⟩ := b.exists_eq_sum_lineDerivOp_and_norm_le (2 * φ.rOut / φ.rIn)
   obtain ⟨CB, hCB, hB⟩ :=
-    exists_lineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier (E := CoordinateSpace n) (F := F)
+    exists_lineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier (E := CoordinateSpace n)
   have hrIn := φ.rIn_pos
   have hrOut := φ.rOut_pos
   refine ⟨∑ i, (CB * φ.rOut * C + C' i) * (c / φ.rIn), fun {p} _ j k f hf ↦ ?_⟩
@@ -542,6 +546,39 @@ theorem toDistr_quantizeBesov (a : Symbol n ℂ ℂ m) (ha : a.IsUniform) {s s' 
     (hs : s' = s - m) (u : BesovSpace F φ s p q) :
     (quantizeBesov F φ p q a ha hs u).toDistr = quantizeTempered F a ha u.toDistr :=
   MemBesov.toDistr_toBesovSpace _
+
+/-- The operator `Op(a) : B^s_{p,q} → B^{s'}_{p,q}` only depends on the coefficient of `a`. -/
+theorem quantizeBesov_congr {a b : Symbol n ℂ ℂ m} (ha : a.IsUniform) (hb : b.IsUniform)
+    (h : a.coefficient = b.coefficient) {s s' : ℝ} (hs : s' = s - m) :
+    quantizeBesov F φ p q a ha hs = quantizeBesov F φ p q b hb hs :=
+  ContinuousLinearMap.ext fun u ↦ BesovSpace.ext <| by
+    rw [toDistr_quantizeBesov, toDistr_quantizeBesov, quantizeTempered_congr ha hb h]
+
+/-- The operator `Op(a) : B^s_{p,q} → B^{s'}_{p,q}` is additive in the symbol. -/
+theorem quantizeBesov_add {a b : Symbol n ℂ ℂ m} (ha : a.IsUniform) (hb : b.IsUniform)
+    {s s' : ℝ} (hs : s' = s - m) :
+    quantizeBesov F φ p q (a + b) (ha.add hb) hs =
+      quantizeBesov F φ p q a ha hs + quantizeBesov F φ p q b hb hs :=
+  ContinuousLinearMap.ext fun u ↦ BesovSpace.ext <| by
+    simp only [toDistr_quantizeBesov, quantizeTempered_add ha hb, add_apply,
+      BesovSpace.toDistr_add]
+
+/-- The operator `Op(a) : B^s_{p,q} → B^{s'}_{p,q}` is homogeneous in the symbol. -/
+theorem quantizeBesov_smul {a : Symbol n ℂ ℂ m} (ha : a.IsUniform) (c : ℂ) {s s' : ℝ}
+    (hs : s' = s - m) :
+    quantizeBesov F φ p q (c • a) (ha.smul c) hs = c • quantizeBesov F φ p q a ha hs :=
+  ContinuousLinearMap.ext fun u ↦ BesovSpace.ext <| by
+    simp only [toDistr_quantizeBesov, quantizeTempered_smul ha, smul_apply,
+      BesovSpace.toDistr_smul]
+
+/-- The operator `Op(a) : B^s_{p,q} → B^{s'}_{p,q}` takes differences of symbols to differences of
+operators. -/
+theorem quantizeBesov_sub {a b : Symbol n ℂ ℂ m} (ha : a.IsUniform) (hb : b.IsUniform)
+    {s s' : ℝ} (hs : s' = s - m) :
+    quantizeBesov F φ p q (a - b) (ha.sub hb) hs =
+      quantizeBesov F φ p q a ha hs - quantizeBesov F φ p q b hb hs := by
+  rw [eq_sub_iff_add_eq, ← quantizeBesov_add (ha.sub hb) hb]
+  exact quantizeBesov_congr _ _ (by rw [sub_add_cancel]) hs
 
 /-- `Op(a)` sends a Schwartz function into every little Besov space `b^s_{p,∞}`. -/
 private theorem memLittleBesov_quantizeTempered_schwartzMap {a : Symbol n ℂ ℂ m} (ha : a.IsUniform)

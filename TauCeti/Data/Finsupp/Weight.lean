@@ -52,6 +52,8 @@ the full variable type is infinite.
 ## Main results
 
 * `Equiv.finsuppWeightEquiv`: reindexing is a bijection between the corresponding weight fibres.
+* `Finsupp.finite_of_nat_weight_le_of_finite_le`: nonzero natural weights with a finite sublevel
+  have finitely many exponent vectors of at most the given weight.
 * `Finsupp.finite_of_nat_weight_eq_of_finite_le`: nonzero natural weights with a finite sublevel
   have finite fibres of the given weight.
 
@@ -598,6 +600,15 @@ theorem ncard_setOf_degree_eq {σ : Type*} [Fintype σ] (n : ℕ) :
   simpa [Set.ncard_univ, Nat.card_eq_fintype_card] using
     ncard_setOf_support_subset_degree_eq (Set.univ : Set σ) n
 
+/-- The number of degree-`d` exponent vectors outside a homogeneous finset is the total
+number of degree-`d` vectors minus the size of that finset. -/
+theorem ncard_setOf_degree_eq_sdiff {σ : Type*} [Fintype σ] {d : ℕ} {A : Finset (σ →₀ ℕ)}
+    (hA : ∀ u ∈ A, u.degree = d) :
+    ({u : σ →₀ ℕ | u.degree = d} \ (A : Set (σ →₀ ℕ))).ncard =
+      (Fintype.card σ).multichoose d - A.card := by
+  rw [Set.ncard_sdiff' (fun u hu ↦ hA u hu) (finite_of_degree_eq d),
+    ncard_setOf_degree_eq, Set.ncard_coe_finset]
+
 /-- For a fintype of variables with decidable equality, the exponent vectors of degree at most `n`
 form a fintype, enumerated degree by degree by `Finset.finsuppAntidiag`. -/
 instance fintypeDegreeLe {σ : Type*} [Fintype σ] [DecidableEq σ] (n : ℕ) :
@@ -676,27 +687,34 @@ theorem finite_weightedStrip (B N : ℕ) :
   · exact (finite_of_nat_weight_lt ![1, B] (Fin.forall_fin_two.2 ⟨one_ne_zero, hB.ne'⟩) N).subset
       fun _ h ↦ h.2
 
-/-- Nonzero natural weights with a finite sublevel set at degree n have a finite exponent fibre. -/
-theorem finite_of_nat_weight_eq_of_finite_le {σ : Type*} (w : σ → ℕ)
+/-- Nonzero natural weights with a finite sublevel set at `n` admit only finitely many exponent
+vectors of weight at most `n`, even in infinitely many variables. -/
+theorem finite_of_nat_weight_le_of_finite_le {σ : Type*} (w : σ → ℕ)
     (hw : ∀ x, w x ≠ 0) (n : ℕ) (hfin : {x | w x ≤ n}.Finite) :
-    {d : σ →₀ ℕ | weight w d = n}.Finite := by
+    {d : σ →₀ ℕ | weight w d ≤ n}.Finite := by
   classical
   let s : Set σ := {x | w x ≤ n}
   let e : s ↪ σ := Function.Embedding.subtype _
   have : Finite s := hfin.to_subtype
-  refine ((finite_of_nat_weight_eq (fun x : s => w x) (fun x => hw x) n).image
+  refine ((finite_of_nat_weight_le (fun x : s => w x) (fun x => hw x) n).image
     (embDomain e)).subset ?_
   intro d hd
   have hs : ↑d.support ⊆ Set.range e := by
     intro x hx
-    have hxw : w x ≤ n := (le_weight_of_ne_zero' w (mem_support_iff.mp hx)).trans_eq hd
+    have hxw : w x ≤ n := (le_weight_of_ne_zero' w (mem_support_iff.mp hx)).trans hd
     exact ⟨⟨x, hxw⟩, rfl⟩
   refine ⟨comapDomain e d e.injective.injOn, ?_, embDomain_comapDomain hs⟩
   rw [Set.mem_ofPred_eq]
   calc
     _ = weight w (embDomain e (comapDomain e d e.injective.injOn)) := by
       simp only [weight_apply, sum_embDomain, e, Function.Embedding.subtype_apply]
-    _ = n := by rw [embDomain_comapDomain hs]; exact hd
+    _ ≤ n := by rw [embDomain_comapDomain hs]; exact hd
+
+/-- Nonzero natural weights with a finite sublevel set at degree n have a finite exponent fibre. -/
+theorem finite_of_nat_weight_eq_of_finite_le {σ : Type*} (w : σ → ℕ)
+    (hw : ∀ x, w x ≠ 0) (n : ℕ) (hfin : {x | w x ≤ n}.Finite) :
+    {d : σ →₀ ℕ | weight w d = n}.Finite :=
+  (finite_of_nat_weight_le_of_finite_le w hw n hfin).subset fun _ h ↦ h.le
 
 end Finsupp
 

@@ -14,8 +14,10 @@ import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.RCLike.Basic
 
 /-!
 # The logarithmic factor and the standard functions of singularity analysis
@@ -210,10 +212,7 @@ theorem exists_one_lt_re_logFactor_pos :
   · exact re_logFactor_pos_of_re_lt_one h
   refine re_logFactor_pos_of_norm_one_sub_le hz ?_
   -- `‖1 - z‖ ^ 2 = 1 - 2 re z + ‖z‖ ^ 2 ≤ 1 - 2 + (1 + 1 / 100) ^ 2 ≤ (1 / 6) ^ 2`
-  have hsq : ‖1 - z‖ ^ 2 = 1 - 2 * z.re + ‖z‖ ^ 2 := by
-    rw [Complex.sq_norm, Complex.sq_norm, normSq_apply, normSq_apply, sub_re, sub_im, one_re,
-      one_im]
-    ring
+  have hsq : ‖1 - z‖ ^ 2 = 1 - 2 * z.re + ‖z‖ ^ 2 := RCLike.norm_one_sub_sq z
   have hzR2 : ‖z‖ ^ 2 ≤ (1 + 1 / 100) ^ 2 := pow_le_pow_left₀ (norm_nonneg z) hzR.le 2
   refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by norm_num) two_ne_zero).1 ?_
   linarith
@@ -287,11 +286,9 @@ theorem standardCoeff_zero_right (α : ℂ) (n : ℕ) :
     standardCoeff α 0 n = Ring.choose (α + n - 1) n := by
   refine standardCoeff_eq_of_hasSum (a := fun m : ℕ ↦ Ring.choose (α + m - 1) m) one_pos
     (fun z hz ↦ ?_) n
-  have h := (Complex.one_div_one_sub_cpow_hasFPowerSeriesOnBall_zero α).hasSum
-    (by rwa [← ENNReal.ofReal_one, Metric.eball_ofReal])
-  rw [zero_add, FormalMultilinearSeries.ofScalars_apply_eq'] at h
-  rw [standardFn_zero_right, cpow_neg, inv_eq_one_div]
-  simpa only [smul_eq_mul] using h
+  rw [standardFn_zero_right]
+  simpa only [Ring.multichoose_eq] using
+    hasSum_multichoose_mul_pow_cpow_neg_of_norm_lt_one (r := α) (mem_ball_zero_iff.1 hz)
 
 /-- The Taylor coefficients of `λ` are `1 / (n + 1)`. -/
 @[simp]

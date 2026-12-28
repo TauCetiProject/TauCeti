@@ -33,7 +33,8 @@ morphism `f : (R, R^ι) ⟶ P`.
   `fst_univPoint_comp_sqZeroExt_map` and `snd_univPoint_comp_sqZeroExt_map_coord`.
 * `TauCeti.CommAlgCat.HodgePair.univPoint_comp_sqZeroExt_map_bijective` and
   `TauCeti.CommAlgCat.HodgePair.univPointCorepresentableBy`: `(R, R^ι)` with `u` corepresents
-  `P ↦ Hom_k(R, sqZeroExt.obj P)` on Hodge pairs.
+  `P ↦ Hom_k(R, sqZeroExt.obj P)` on Hodge pairs;
+  `TauCeti.CommAlgCat.HodgePair.univPointUliftCorepresentableBy` is the same for `uliftCoyoneda`.
 
 ## Provenance
 
@@ -51,7 +52,7 @@ open CategoryTheory MvPolynomial TrivSqZeroExt
 
 namespace TauCeti.CommAlgCat.HodgePair
 
-universe u
+universe v u
 
 variable {k : Type u} [CommRing k] {R : _root_.CommAlgCat.{u} k} {ι : Type u} [Fintype ι]
   [LinearOrder ι] {x : ι → R} (hx : (aeval (R := k) x).toRingHom.FormallyEtale)
@@ -175,5 +176,18 @@ noncomputable def univPointCorepresentableBy :
 theorem univPointCorepresentableBy_homEquiv {P : HodgePair k} (f : (withIndex ι).obj R ⟶ P) :
     (univPointCorepresentableBy hx).homEquiv f = univPoint hx ≫ sqZeroExt.map f :=
   (rfl)
+
+/-- The functor corepresented by `R`, restricted to Hodge pairs along the square-zero extensions,
+is corepresented by `(R, R^ι)` through the universal point: `univPointCorepresentableBy` for
+`uliftCoyoneda`. -/
+noncomputable def univPointUliftCorepresentableBy :
+    (sqZeroExt ⋙ uliftCoyoneda.{v}.obj (Opposite.op R)).CorepresentableBy ((withIndex ι).obj R) :=
+  Functor.corepresentableByUliftFunctorEquiv.symm (univPointCorepresentableBy hx)
+
+/-- The corepresentation sends a morphism `f : (R, R^ι) ⟶ P` to `u ≫ sqZeroExt.map f`. -/
+theorem univPointUliftCorepresentableBy_homEquiv {P : HodgePair k} (f : (withIndex ι).obj R ⟶ P) :
+    (univPointUliftCorepresentableBy.{v} hx).homEquiv f =
+      ULift.up (univPoint hx ≫ sqZeroExt.map f) :=
+  congrArg ULift.up (univPointCorepresentableBy_homEquiv hx f)
 
 end TauCeti.CommAlgCat.HodgePair

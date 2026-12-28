@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Algebra.Lie.OfAssociative
+public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import TauCeti.Analysis.Normed.Operator.Mul
 import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Operator.Exponential
@@ -34,6 +35,8 @@ multiplication-operator identities in `TauCeti/Analysis/Normed/Operator/Mul.lean
 
 * `TauCeti.Lie.exp_continuousCommutator_apply`: its operator exponential acts by conjugation.
 * `TauCeti.Lie.exp_continuousCommutator`: the corresponding equality of bounded operators.
+* `TauCeti.Lie.exp_neg_smul_mul_mul_exp_smul_of_commutator_eq_smul`: conjugation by `exp (-t x)`
+  multiplies an eigenvector of `ad x` of eigenvalue `c` by `e^{-t c}`.
 * `TauCeti.Lie.hasSum_iterate_continuousCommutator`: the adjoint series
   `∑ₙ (n!)⁻¹ • (ad x)ⁿ y` sums to `exp x * y * exp (-x)`.
 * `TauCeti.Lie.exp_mul_mul_exp_neg_eq_cos_smul_add_sin_smul`: conjugation by `exp x` rotates a pair
@@ -120,6 +123,16 @@ theorem exp_continuousCommutator (x : R) :
       ContinuousLinearMap.mulLeftRight ℝ R (exp x) (exp (-x)) := by
   ext y
   simp
+
+/-- **Conjugation by `exp (-t x)` scales the eigenvectors of `ad x`**: if `x * y - y * x = c • y`,
+then `exp (-t x) * y * exp (t x) = e^{-t c} y`. -/
+theorem exp_neg_smul_mul_mul_exp_smul_of_commutator_eq_smul {x y : R} {c : ℝ}
+    (h : x * y - y * x = c • y) (t : ℝ) :
+    exp ((-t) • x) * y * exp (t • x) = Real.exp (-t * c) • y := by
+  have hy : continuousCommutator ℝ ((-t) • x) y = (-t * c) • y := by
+    rw [map_smul, smul_apply, continuousCommutator_apply, h, smul_smul]
+  have hexp := ContinuousLinearMap.exp_apply_of_apply_eq_smul _ hy
+  rwa [exp_continuousCommutator_apply, neg_smul, neg_neg, ← neg_smul, ← Real.exp_eq_exp_ℝ] at hexp
 
 /-- **The adjoint series**: `exp x * y * exp (-x)` is the sum of the series
 `∑ₙ (n!)⁻¹ • (ad x)ⁿ y`, where `ad x` is the commutator operator `z ↦ x * z - z * x`. -/

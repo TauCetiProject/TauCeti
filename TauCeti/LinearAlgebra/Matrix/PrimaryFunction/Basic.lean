@@ -13,7 +13,10 @@ public import TauCeti.LinearAlgebra.Matrix.JordanBlock.Polynomial
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.Algebra.Ring.Action.ConjAct
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
+import Mathlib.LinearAlgebra.Eigenspace.Matrix
+import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.LinearAlgebra.HermiteInterpolation
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.LinearAlgebra.Matrix.Transpose
 
 /-!
@@ -51,6 +54,9 @@ and the resolvent `(ζ - A)⁻¹` is the primary function of the jet of `z ↦ (
   interpolant.
 * `TauCeti.commute_primaryFunction`, `TauCeti.primaryFunction_conj`,
   `TauCeti.primaryFunction_transpose`: commutation, similarity and transposition.
+* `TauCeti.primaryFunction_diagonal`: the primary function of a diagonal matrix, over any field,
+  and `TauCeti.primaryFunction_sub_eq_conj_diagonal`: the difference of two primary functions of a
+  diagonalizable matrix `Z diag(d) Z⁻¹` is `Z diag(f(d i) - g(d i)) Z⁻¹`.
 
 Over an algebraically closed field of characteristic zero:
 
@@ -225,6 +231,31 @@ theorem exists_isHermiteInterpolant [CharZero K] (A : Matrix n n K) (jet : K →
     rw [Multiset.mem_toFinset, mem_roots hm, ← rootMultiplicity_pos hm, ← jordanIndex_def]
     exact (jordanIndex_pos_iff A μ).2 hμ
   rw [← ordinaryHermiteJet_apply Subtype.val (fun μ : s ↦ jordanIndex A μ) f ⟨μ, hμs⟩ ⟨j, hj⟩, hf]
+
+/-- **Diagonal matrices.** Over any field, the primary function of a diagonal matrix applies the
+value `jet μ 0` of the jet to each diagonal entry `μ`. -/
+@[simp]
+theorem primaryFunction_diagonal (d : n → K) (jet : K → ℕ → K) :
+    primaryFunction (diagonal d) jet = diagonal fun i ↦ jet (d i) 0 := by
+  classical
+  have hd (i : n) : d i ∈ spectrum K (diagonal d) := by simp
+  -- All indices are at most one, so the Lagrange interpolant of the values is a Hermite one.
+  have h : ∃ r, IsHermiteInterpolant (diagonal d) jet r := by
+    refine ⟨Lagrange.interpolate (Finset.univ.image d) id fun μ ↦ jet μ 0, fun μ hμ j hj ↦ ?_⟩
+    obtain rfl : j = 0 := Nat.lt_one_iff.1 (hj.trans_le (jordanIndex_diagonal_le_one d μ))
+    exact Lagrange.eval_interpolate_at_node (v := id) _ (Set.injOn_id _) (by simpa using hμ)
+  rw [primaryFunction, dite_eq_left h, aeval_diagonal]
+  exact congrArg diagonal <| funext fun i ↦
+    h.choose_spec (d i) (hd i) 0 ((jordanIndex_pos_iff _ _).2 (hd i))
+
+/-- The difference of two primary functions of `A = Z diag(d) Z⁻¹` is `Z D Z⁻¹`, where `D` is the
+diagonal matrix of the differences of the two functions at the `d i`. -/
+theorem primaryFunction_sub_eq_conj_diagonal {A Z : Matrix n n K} {d : n → K} (hZ : IsUnit Z)
+    (hA : A = Z * diagonal d * Z⁻¹) (jet jet' : K → ℕ → K) :
+    primaryFunction A jet - primaryFunction A jet' =
+      Z * diagonal (fun i ↦ jet (d i) 0 - jet' (d i) 0) * Z⁻¹ := by
+  rw [hA, primaryFunction_conj _ _ hZ, primaryFunction_conj _ _ hZ, primaryFunction_diagonal,
+    primaryFunction_diagonal, ← Matrix.sub_mul, ← Matrix.mul_sub, diagonal_sub]
 
 section IsAlgClosed
 

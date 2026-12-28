@@ -104,12 +104,12 @@ theorem tendsto_integral_smul_of_tendsto_eLpNorm_sub {𝕜 : Type*} [NormedRing 
 
 /-- If the operators `A y` satisfy `‖A y‖ ≤ M` for a.e. `y ∈ W` and `h` vanishes a.e. off `W`,
 then for `1 ≤ p`, by Hölder's inequality on `W`,
-`∫⁻ ‖A y (h y)‖ ≤ M μ(W) ^ (1 - 1/p) ‖h‖_p`. The bound is finite when `μ W` and `‖h‖_p` are. -/
+`∫⁻ ‖A y (h y)‖ ≤ M μ(W) ^ (1 - 1/p) ‖h‖_p`. The bound is finite when `μ W` and `‖h‖_p` are. The
+function `h` need not be measurable. A scalar density `g` is the case `A y = g y • id`. -/
 theorem lintegral_enorm_apply_le_mul_eLpNorm {𝕜 E G : Type*} [NontriviallyNormedField 𝕜]
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
     {A : α → E →L[𝕜] G} {W : Set α} {M : ℝ} (hM : ∀ᵐ y ∂μ, y ∈ W → ‖A y‖ ≤ M)
-    {p : ℝ≥0∞} (hp : 1 ≤ p) {h : α → E} (hh : AEStronglyMeasurable h μ)
-    (h0 : ∀ᵐ y ∂μ, y ∉ W → h y = 0) :
+    {p : ℝ≥0∞} (hp : 1 ≤ p) {h : α → E} (h0 : ∀ᵐ y ∂μ, y ∉ W → h y = 0) :
     ∫⁻ y, ‖A y (h y)‖ₑ ∂μ ≤ ENNReal.ofReal M * μ W ^ (1 - 1 / p.toReal) * eLpNorm h p μ := by
   set W' := toMeasurable μ W
   calc (∫⁻ y, ‖A y (h y)‖ₑ ∂μ)
@@ -124,14 +124,15 @@ theorem lintegral_enorm_apply_le_mul_eLpNorm {𝕜 E G : Type*} [NontriviallyNor
           exact ENNReal.ofReal_le_ofReal (hyM hyW)
         · rw [hy hyW, map_zero, eNorm_zero]
           exact zero_le
-    _ = ENNReal.ofReal M * eLpNorm h 1 (μ.restrict W') := by
+    _ ≤ ENNReal.ofReal M * eLpNorm h 1 (μ.restrict W') := by
         rw [lintegral_indicator (measurableSet_toMeasurable μ W),
-          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-          eLpNorm_one_eq_lintegral_eNorm hh.restrict]
+          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+        gcongr
+        exact lintegral_eNorm_le_eLpNorm_one
     _ ≤ ENNReal.ofReal M * (eLpNorm h p (μ.restrict W') *
           μ.restrict W' univ ^ (1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal)) := by
         gcongr
-        exact eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp hh.restrict
+        exact eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos hp one_pos
     _ ≤ ENNReal.ofReal M * μ W ^ (1 - 1 / p.toReal) * eLpNorm h p μ := by
         rw [Measure.restrict_apply_univ, measure_toMeasurable, ENNReal.toReal_one, div_one,
           mul_comm (eLpNorm h p _), ← mul_assoc]

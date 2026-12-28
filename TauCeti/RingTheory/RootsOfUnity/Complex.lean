@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 public import Mathlib.RingTheory.RootsOfUnity.Complex
 public import Mathlib.RingTheory.RootsOfUnity.Minpoly
 public import TauCeti.RingTheory.RootsOfUnity.Adjoin
+import TauCeti.Analysis.Complex.Basic
 
 /-!
 # The average of a multiset of complex roots of unity
@@ -28,8 +29,13 @@ The hypothesis on the average is what makes the statement bite: without it the b
 all there is, and intermediate absolute values really do occur, `1 + i` being a sum of two fourth
 roots of unity of absolute value `√2`.
 
+Over any field of characteristic zero, roots of unity whose sum is their number are all `1`.
+This follows from the complex case by embedding the field that they generate into `ℂ`.
+
 ## Main statements
 
+* `Multiset.eq_one_of_sum_eq_card_of_pow_eq_one`: in a field of characteristic zero, a multiset of
+  `n`-th roots of unity with `n ≠ 0` whose sum is its cardinality consists of `1`s.
 * `TauCeti.sum_eq_zero_or_norm_sum_eq_card_of_isIntegral`: a multiset of `n`-th roots of unity
   whose average is integral over `ℤ` has sum `0`, or a sum whose absolute value is its
   cardinality.
@@ -133,3 +139,35 @@ theorem map_inv_pow_eq_conj {E F : Type*} [Field E] [FunLike F E ℂ] [RingHomCl
   simp only [map_pow, map_inv₀, Complex.inv_eq_conj (Complex.norm_eq_one_of_pow_eq_one hσ hn)]
 
 end TauCeti
+
+/-- **Roots of unity whose sum is their number are all `1`**, in any field of characteristic
+zero: if every member of the multiset `s` is an `n`-th root of unity with `n ≠ 0` and the sum of
+`s` is its cardinality, then every member of `s` is `1`. -/
+theorem Multiset.eq_one_of_sum_eq_card_of_pow_eq_one {K : Type*} [Field K] [CharZero K] {n : ℕ}
+    (hn : n ≠ 0) {s : Multiset K} (hs : ∀ x ∈ s, x ^ n = 1) (h : s.sum = s.card) :
+    ∀ x ∈ s, x = 1 := by
+  -- The members of `s` generate an algebraic extension of `ℚ`, which embeds into `ℂ`.
+  let L := IntermediateField.adjoin ℚ {x : K | x ∈ s}
+  have : Algebra.IsAlgebraic ℚ L := IntermediateField.isAlgebraic_adjoin fun x hx =>
+    IsIntegral.of_pow (Nat.pos_of_ne_zero hn) (hs x hx ▸ isIntegral_one)
+  let σ : L →ₐ[ℚ] ℂ := IsAlgClosed.lift
+  let t : Multiset L :=
+    s.attach.map fun p => ⟨p.val, IntermediateField.subset_adjoin ℚ _ p.property⟩
+  have ht : t.map (algebraMap L K) = s := by
+    rw [Multiset.map_map]
+    exact Multiset.attach_map_val s
+  have htsum : t.sum = t.card := (algebraMap L K).injective <| by
+    rw [map_multiset_sum, map_natCast, ht, h, ← ht, Multiset.card_map]
+  have hσ : ∀ z ∈ t.map σ, z = 1 := by
+    refine Multiset.eq_one_of_re_sum_eq_card_of_norm_le_one _ ?_ fun z hz => ?_
+    · simp only [← map_multiset_sum, htsum, map_natCast, Complex.natCast_re, Multiset.card_map]
+    · obtain ⟨y, hy, rfl⟩ := Multiset.mem_map.1 hz
+      have hyn : y ^ n = 1 := (algebraMap L K).injective <| by
+        rw [map_pow, map_one]
+        exact hs _ (ht ▸ Multiset.mem_map_of_mem _ hy)
+      exact (Complex.norm_eq_one_of_pow_eq_one (by rw [← map_pow, hyn, map_one]) hn).le
+  intro x hx
+  rw [← ht] at hx
+  obtain ⟨y, hy, rfl⟩ := Multiset.mem_map.1 hx
+  have hy1 : y = 1 := σ.injective ((hσ _ (Multiset.mem_map_of_mem σ hy)).trans (map_one σ).symm)
+  rw [hy1, map_one]

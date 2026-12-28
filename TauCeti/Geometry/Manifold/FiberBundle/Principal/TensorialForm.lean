@@ -34,8 +34,11 @@ action (`TauCeti.PrincipalBundle.IsAdTensorialForm.mapCoeff`), such as the proje
 centre for a compact group. A tensorial form vanishes on every vertical
 tangent vector (`TauCeti.PrincipalBundle.IsAdTensorialForm.apply_eq_zero_of_mfderiv_proj_eq_zero`),
 so it only depends on the images of its arguments under the derivative of the projection
-(`TauCeti.PrincipalBundle.IsAdTensorialForm.apply_eq_apply_of_mfderiv_proj_eq`), and changing the
-point `x` to `x · g` changes its value by `Ad(g⁻¹)`
+(`TauCeti.PrincipalBundle.IsAdTensorialForm.apply_eq_apply_of_mfderiv_proj_eq`). Both facts only
+use the vanishing on fundamental vectors, and hold for forms with values in any space
+(`TauCeti.PrincipalBundle.apply_eq_zero_of_mfderiv_proj_eq_zero_of_forall_fundamental`,
+`TauCeti.PrincipalBundle.apply_eq_apply_of_mfderiv_proj_eq_of_forall_fundamental`). Changing the
+point `x` to `x · g` changes the value of a tensorial form by `Ad(g⁻¹)`
 (`TauCeti.PrincipalBundle.IsAdTensorialForm.apply_eq_adjointContinuousLinearMap_apply`).
 
 **Invariant images of tensorial forms descend.** Let `L : 𝔤 → F` be a continuous linear map
@@ -86,6 +89,8 @@ The connection forms form an affine space over the tensorial one-forms; that is 
   `Ad`-equivariant map is tensorial.
 * `TauCeti.PrincipalBundle.IsAdTensorialForm.isBasic_mapCoeff`: the image of a tensorial form under
   an `Ad`-invariant map is basic for the bundle projection.
+* `TauCeti.PrincipalBundle.descendedPairing_mpullback_proj_mapCoeff`: `⟨L, π^* (ℓ ∘ b)⟩_B = b`
+  when `L ∘ ℓ = id`.
 * `TauCeti.PrincipalBundle.isClosed_descendedPairing`,
   `TauCeti.PrincipalBundle.descendedPairing_eq_mextDerivₗ`: the descended pairing of a tensorial
   form closed on the total space is closed, and that of `db` is `d` of that of `b`.
@@ -148,6 +153,46 @@ structure IsAdTensorialForm (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G 
     (v : Fin k → TangentSpace (IB.prod IG) x) :
     η.val (op g • x) (fun i ↦ mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x (v i)) =
       Lie.adjointContinuousLinearMap (I := IG) g⁻¹ (η.val x v)
+
+/-! ### Forms vanishing on fundamental vectors -/
+
+section Horizontal
+
+variable [PrincipalBundle G P] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {α : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) F k}
+
+/-- **Forms vanishing on fundamental vectors are horizontal**: a form, with values in any space,
+which vanishes as soon as one of its arguments is a fundamental vector vanishes as soon as one of
+its arguments is vertical, that is, lies in the kernel of the derivative of the bundle
+projection. -/
+theorem apply_eq_zero_of_mfderiv_proj_eq_zero_of_forall_fundamental
+    (hα : ∀ (x : ManifoldTotalSpace G P) (v : Fin k → TangentSpace (IB.prod IG) x) (i : Fin k)
+      (ξ : GroupLieAlgebra IG G),
+      α.val x (update v i (rightFundamentalVectorField (IB.prod IG) ξ x)) = 0)
+    {x : ManifoldTotalSpace G P} (v : Fin k → TangentSpace (IB.prod IG) x) {j : Fin k}
+    (hj : mfderiv (IB.prod IG) IB (proj G P) x (v j) = 0) : α.val x v = 0 := by
+  -- The vertical vector `v j` is the value of a fundamental vector field.
+  obtain ⟨ξ, hξ⟩ := (range_rightFundamentalLinearMap_eq_ker_mfderiv_proj x).ge hj
+  rw [rightFundamentalLinearMap_apply] at hξ
+  simpa only [hξ, update_eq_self] using hα x v j ξ
+
+/-- A form which vanishes as soon as one of its arguments is a fundamental vector only depends on
+the images of its arguments under the derivative of the bundle projection. -/
+theorem apply_eq_apply_of_mfderiv_proj_eq_of_forall_fundamental
+    (hα : ∀ (x : ManifoldTotalSpace G P) (v : Fin k → TangentSpace (IB.prod IG) x) (i : Fin k)
+      (ξ : GroupLieAlgebra IG G),
+      α.val x (update v i (rightFundamentalVectorField (IB.prod IG) ξ x)) = 0)
+    {x : ManifoldTotalSpace G P} {v w : Fin k → TangentSpace (IB.prod IG) x}
+    (h : ∀ i, mfderiv (IB.prod IG) IB (proj G P) x (v i) =
+      mfderiv (IB.prod IG) IB (proj G P) x (w i)) :
+    α.val x v = α.val x w :=
+  (α.val x).toMultilinearMap.apply_eq_of_mkQ_eq
+    (fun _ ↦ (mfderiv (IB.prod IG) IB (proj G P) x).ker)
+    (fun _ j _ ht ↦ apply_eq_zero_of_mfderiv_proj_eq_zero_of_forall_fundamental hα _ (j := j)
+      (by simpa using ht))
+    fun j ↦ (Submodule.Quotient.eq _).2 (by simp [h j])
+
+end Horizontal
 
 namespace IsAdTensorialForm
 
@@ -261,11 +306,9 @@ theorem of_mpullback_op_smul [PrincipalBundle G P]
 vertical, that is, lies in the kernel of the derivative of the bundle projection. -/
 theorem apply_eq_zero_of_mfderiv_proj_eq_zero [PrincipalBundle G P] (hη : IsAdTensorialForm η)
     {x : ManifoldTotalSpace G P} (v : Fin k → TangentSpace (IB.prod IG) x) {j : Fin k}
-    (hj : mfderiv (IB.prod IG) IB (proj G P) x (v j) = 0) : η.val x v = 0 := by
-  -- The vertical vector `v j` is the value of a fundamental vector field.
-  obtain ⟨ξ, hξ⟩ := (range_rightFundamentalLinearMap_eq_ker_mfderiv_proj x).ge hj
-  rw [rightFundamentalLinearMap_apply] at hξ
-  simpa only [hξ, update_eq_self] using hη.apply_update_rightFundamentalVectorField x v j ξ
+    (hj : mfderiv (IB.prod IG) IB (proj G P) x (v j) = 0) : η.val x v = 0 :=
+  apply_eq_zero_of_mfderiv_proj_eq_zero_of_forall_fundamental
+    hη.apply_update_rightFundamentalVectorField v hj
 
 /-- A tensorial form only depends on the images of its arguments under the derivative of the
 bundle projection. -/
@@ -274,10 +317,8 @@ theorem apply_eq_apply_of_mfderiv_proj_eq [PrincipalBundle G P] (hη : IsAdTenso
     (h : ∀ i, mfderiv (IB.prod IG) IB (proj G P) x (v i) =
       mfderiv (IB.prod IG) IB (proj G P) x (w i)) :
     η.val x v = η.val x w :=
-  (η.val x).toMultilinearMap.apply_eq_of_mkQ_eq
-    (fun _ ↦ (mfderiv (IB.prod IG) IB (proj G P) x).ker)
-    (fun u j t ht ↦ hη.apply_eq_zero_of_mfderiv_proj_eq_zero _ (j := j) (by simpa using ht))
-    fun j ↦ (Submodule.Quotient.eq _).2 (by simp [h j])
+  apply_eq_apply_of_mfderiv_proj_eq_of_forall_fundamental
+    hη.apply_update_rightFundamentalVectorField h
 
 /-- **Change of frame.** If `z = x · g` and the arguments `w` at `z` and `v` at `x` have the same
 images under the derivative of the projection, then `η_z(w) = Ad(g⁻¹) η_x(v)`. -/
@@ -431,6 +472,17 @@ theorem mpullback_proj_descendedPairing :
         (descendedPairing hL η) =
       SmoothForm.mapCoeff L (η : SmoothForm _ _ EG k) :=
   eq_descendedPairing_iff.1 rfl
+
+/-- **The descended pairing of a pulled-back form.** If `ℓ` is a right inverse of `L`,
+`L ∘ ℓ = id`, and the pullback `π^* (ℓ ∘ b)` of a form `b` on the base is tensorial, then
+`⟨L, π^* (ℓ ∘ b)⟩_B = b`. -/
+theorem descendedPairing_mpullback_proj_mapCoeff {ℓ : F →L[ℝ] EG}
+    (hℓ : L.comp ℓ = ContinuousLinearMap.id ℝ F) {b : SmoothForm IB B F k}
+    (ha : IsAdTensorialForm (SmoothForm.mpullback (proj G P)
+      (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) (SmoothForm.mapCoeff ℓ b))) :
+    descendedPairing hL ⟨_, mem_adTensorialForms.2 ha⟩ = b := by
+  rw [eq_comm, eq_descendedPairing_iff, ← SmoothForm.mpullback_mapCoeff,
+    SmoothForm.mapCoeff_mapCoeff, hℓ, SmoothForm.mapCoeff_id, LinearMap.id_apply]
 
 /-- The descended pairing of a tensorial form, evaluated on images of tangent vectors of the total
 space under the derivative of the projection, is `L ∘ η`. -/

@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 public import TauCeti.Combinatorics.SimpleGraph.RootedForest
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.MatrixTree
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Derivative
 import TauCeti.LinearAlgebra.Matrix.Charpoly.RankOne
 
@@ -65,23 +66,11 @@ the sum of the `n` principal minors of order `n - 1`, each of them `N`. -/
 theorem coeff_charpoly_lapMatrix_one (K : Type*) [CommRing K] :
     (G.lapMatrix K).charpoly.coeff 1 =
       (-1) ^ (Fintype.card V - 1) * (Fintype.card V * G.numSpanningTrees) := by
-  -- Each principal characteristic polynomial of order `n - 1` has constant coefficient
-  -- `(-1)^(n-1) N`, the signed principal minor.
-  have hv (v : V) : ((G.lapMatrix K).submatrix (Subtype.val : {x // x ≠ v} → V)
-      Subtype.val).charpoly.coeff 0 = (-1) ^ (Fintype.card V - 1) * G.numSpanningTrees := by
-    have hcard : Fintype.card {x // x ≠ v} = Fintype.card V - 1 := by
-      rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq]
-    have hdet := det_eq_sign_charpoly_coeff ((G.lapMatrix K).submatrix
-      (Subtype.val : {x // x ≠ v} → V) Subtype.val)
-    rw [G.det_submatrix_lapMatrix_eq_numSpanningTrees K v, hcard] at hdet
-    -- `(-1)^k (-1)^k = (-1)^(k + k) = 1`.
-    rw [hdet, ← mul_assoc, ← pow_add, (Even.add_self _).neg_one_pow, one_mul]
-  -- The coefficient of `X` is the constant coefficient of the derivative.
-  have h := congrArg (fun p : K[X] ↦ p.coeff 0) (derivative_charpoly (G.lapMatrix K))
-  simp only [coeff_derivative, zero_add, Nat.cast_zero, mul_one, finsetSum_coeff, hv, sum_const,
-    card_univ, nsmul_eq_mul] at h
-  rw [h]
-  ring
+  have h := trace_adjugate_eq_sign_charpoly_coeff (G.lapMatrix K)
+  simp only [trace, diag_apply, adjugate_apply_self_eq_det_submatrix,
+    G.det_submatrix_lapMatrix_eq_numSpanningTrees K, sum_const, card_univ, nsmul_eq_mul] at h
+  rw [h, ← mul_assoc, ← mul_pow]
+  simp
 
 /-- **Temperley's formula, general form.** On a nonempty vertex type with `n` elements, adding
 `c` times the all-ones matrix to the Laplacian gives a matrix of determinant `c n² N`, over every

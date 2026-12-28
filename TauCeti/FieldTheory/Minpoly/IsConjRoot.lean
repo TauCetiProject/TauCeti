@@ -9,6 +9,8 @@ public import Mathlib.FieldTheory.Minpoly.IsConjRoot
 public import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 public import Mathlib.FieldTheory.Perfect
 
+import TauCeti.FieldTheory.Perfect
+
 /-!
 # Conjugate roots over the fraction field of an integrally closed domain
 
@@ -103,8 +105,7 @@ theorem nodup_aroots_minpoly_of_isIntegrallyClosed [PerfectField K] {T : Type*} 
     [IsDomain T] [Algebra R T] [Algebra K T] [IsScalarTower R K T] {x : S}
     (hx : IsIntegral R x) : ((minpoly R x).aroots T).Nodup := by
   rw [← aroots_map T K, ← minpoly.isIntegrallyClosed_eq_field_fractions' K hx]
-  exact nodup_roots
-    (PerfectField.separable_of_irreducible (minpoly.irreducible hx.tower_top)).map
+  exact (minpoly.irreducible hx.tower_top).nodup_aroots T
 
 section Monic
 

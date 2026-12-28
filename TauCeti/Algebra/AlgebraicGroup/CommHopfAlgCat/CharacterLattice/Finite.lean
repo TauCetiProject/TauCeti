@@ -7,10 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Torsion
-import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
+import TauCeti.GroupTheory.FiniteAbelian.TorsionFree
 
 /-!
 # Finite generation of characters; the character lattice
@@ -84,10 +84,9 @@ algebra over a field with connected spectrum form a free abelian group, of finit
 `TauCeti.GroupLike.instFGOfFiniteType`. -/
 theorem free_additive_of_isReduced_of_connectedSpace [IsReduced H]
     [ConnectedSpace (PrimeSpectrum H)] :
-    Module.Free ℤ (Additive (_root_.GroupLike k H)) := by
+    Module.Free ℤ (Additive (_root_.GroupLike k H)) :=
   have := isMulTorsionFree_groupLike_of_isReduced_of_connectedSpace k H
-  have := IsAddTorsionFree.hasUniqueDiv (M := Additive (_root_.GroupLike k H))
-  infer_instance
+  Module.free_int_of_isAddTorsionFree _
 
 end GroupLike
 
@@ -117,10 +116,9 @@ geometrically connected affine group of finite type form a free abelian group, o
 `TauCeti.GroupLike.instFGOfFiniteType`. -/
 theorem free_additiveCharacterGroup (hred : geometricallyReducedCommHopfAlgProperty k H)
     (hconn : geometricallyConnectedCommHopfAlgProperty k H) :
-    Module.Free ℤ (additiveCharacterGroup H) := by
+    Module.Free ℤ (additiveCharacterGroup H) :=
   have := isAddTorsionFree_additiveCharacterGroup H hred hconn
-  have := IsAddTorsionFree.hasUniqueDiv (M := additiveCharacterGroup H)
-  infer_instance
+  Module.free_int_of_isAddTorsionFree _
 
 /-- **Geometric characters form a lattice**, for a smooth geometrically connected affine group of
 finite type. -/

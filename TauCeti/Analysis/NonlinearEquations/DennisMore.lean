@@ -13,6 +13,7 @@ public import Mathlib.Topology.MetricSpace.Antilipschitz
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Calculus.FDeriv.Basic
 import Mathlib.Analysis.Normed.Group.Uniform
+import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Calculus.LineDeriv.MeanValue
 
 /-!
@@ -148,6 +149,191 @@ theorem superlinear_iff_dennisMore_isLittleO {B : ℕ → E →L[𝕜] F}
 
 end NontriviallyNormedField
 
+section HasFDerivAt
+
+/-! ### Differentiability at `x⋆` alone
+
+For the quasi-Newton iteration `x_(k+1) = x_k - B_k⁻¹ f(x_k)` itself, rather than an arbitrary
+sequence, Fréchet differentiability at `x⋆` suffices: both directions expand `f(x_k)` about `x⋆`
+using the identity `(B_k - A) s_k = -(f(x_k) - f(x⋆) - A (x_k - x⋆)) - A (x_(k+1) - x⋆) - f(x⋆)`.
+Division is Lean's, with `a / 0 = 0`, so no condition `x_k ≠ x⋆` is needed: once some `x_k = x⋆` is
+a zero of `f`, the sequence stays at `x⋆`. -/
+
+open ContinuousLinearMap
+
+variable [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [NormedSpace 𝕜 F] {A : E →L[𝕜] F}
+  {B : ℕ → E →L[𝕜] F}
+
+/-- The Dennis–Moré identity: if `B (v - u) = -f u`, then
+`(B - A) (v - u) = -(f u - f x⋆ - A (u - x⋆)) - A (v - x⋆) - f x⋆`. -/
+private lemma sub_apply_sub_eq {B : E →L[𝕜] F} {u v : E}
+    (h : B (v - u) = -f u) :
+    (B - A) (v - u) = -(f u - f xStar - A (u - xStar)) - A (v - xStar) - f xStar := by
+  have hsplit : v - u = (v - xStar) - (u - xStar) := by abel
+  rw [sub_apply, h, hsplit, map_sub A]
+  abel
+
+/-- A quasi-Newton step with invertible `B` satisfies `B s = -f x`. -/
+private lemma apply_sub_eq_neg {B : E →L[𝕜] F} {u v : E} (hB : B.IsInvertible)
+    (h : v = u - B.inverse (f u)) : B (v - u) = -f u := by
+  rw [h, sub_sub_cancel_left, map_neg, hB.self_apply_inverse]
+
+/-- If `‖x_{k+1} - x⋆‖ / ‖x_k - x⋆‖ → 0` and the sequence stays at `x⋆` once it reaches it, then
+eventually the error at least halves at every step, and `x_k → x⋆`. -/
+private lemma eventually_le_half_and_tendsto
+    (hstay : ∀ k, x k = xStar → x (k + 1) = xStar)
+    (hr : Tendsto (fun k ↦ ‖x (k + 1) - xStar‖ / ‖x k - xStar‖) atTop (𝓝 0)) :
+    (∀ᶠ k in atTop, ‖x (k + 1) - xStar‖ ≤ ‖x k - xStar‖ / 2) ∧ Tendsto x atTop (𝓝 xStar) := by
+  have hhalf : ∀ᶠ k in atTop, ‖x (k + 1) - xStar‖ ≤ ‖x k - xStar‖ / 2 := by
+    filter_upwards [hr.eventually (ge_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2))] with k hk
+    rcases eq_or_ne (x k) xStar with he | he
+    · simp [hstay k he, he]
+    · rw [div_le_iff₀ (norm_pos_iff.2 (sub_ne_zero.2 he))] at hk
+      linarith
+  refine ⟨hhalf, tendsto_iff_norm_sub_tendsto_zero.2 (summable_of_ratio_norm_eventually_le
+    (f := fun k ↦ ‖x k - xStar‖) (r := 1 / 2) (by norm_num) ?_).tendsto_atTop_zero⟩
+  filter_upwards [hhalf] with k hk
+  simp only [norm_norm]
+  linarith
+
+/-- **Superlinear convergence gives the Dennis–Moré condition.** Let `f` be differentiable at `x⋆`
+with derivative `A` and `f x⋆ = 0`, and let `x_{k+1} = x_k - B_k⁻¹ f(x_k)` with
+`‖x_{k+1} - x⋆‖ / ‖x_k - x⋆‖ → 0`. Then `‖(B_k - A) s_k‖ / ‖s_k‖ → 0` for the steps
+`s_k = x_{k+1} - x_k`. Neither `A` nor the `B_k` need be invertible, and `x_k → x⋆` follows. -/
+theorem dennisMore_of_superlinear (hf : HasFDerivAt f A xStar)
+    (hx : ∀ k, x (k + 1) = x k - (B k).inverse (f (x k)))
+    (hr : Tendsto (fun k ↦ ‖x (k + 1) - xStar‖ / ‖x k - xStar‖) atTop (𝓝 0))
+    (hzero : f xStar = 0) :
+    Tendsto (fun k ↦ ‖(B k - A) (x (k + 1) - x k)‖ / ‖x (k + 1) - x k‖) atTop (𝓝 0) := by
+  -- At `x_k = x⋆` the step vanishes; otherwise the error eventually at least halves.
+  have hs0 (k : ℕ) (he : x k = xStar) : x (k + 1) - x k = 0 := by
+    rw [hx k, sub_sub_cancel_left, neg_eq_zero, he, hzero, map_zero]
+  obtain ⟨hhalf, hlim⟩ := eventually_le_half_and_tendsto
+    (fun k he ↦ by rw [← he]; exact sub_eq_zero.1 (hs0 k he)) hr
+  -- The remainder `ρ_k = f(x_k) - f(x⋆) - A (x_k - x⋆)` is `o(‖x_k - x⋆‖)`.
+  set ρ : ℕ → ℝ := fun k ↦ ‖f (x k) - f xStar - A (x k - xStar)‖
+  have hρ : ρ =o[atTop] (fun k ↦ ‖x k - xStar‖) :=
+    (hf.isLittleO.comp_tendsto hlim).norm_left.norm_right
+  have hbound : Tendsto (fun k ↦ 2 * (ρ k / ‖x k - xStar‖ +
+      ‖A‖ * (‖x (k + 1) - xStar‖ / ‖x k - xStar‖))) atTop (𝓝 0) := by
+    simpa using (hρ.tendsto_div_nhds_zero.add (hr.const_mul ‖A‖)).const_mul 2
+  refine squeeze_zero' (.of_forall fun _ ↦ by positivity) ?_ hbound
+  filter_upwards [hhalf] with k hk
+  -- The step vanishes when `B_k` is not invertible or `x_k = x⋆`, and then so does the quotient.
+  by_cases hk₀ : (B k).IsInvertible ∧ x k ≠ xStar
+  swap
+  · have hs : x (k + 1) - x k = 0 := by
+      rcases not_and_or.1 hk₀ with hBk | he
+      · rw [hx k, sub_sub_cancel_left, neg_eq_zero, inverse_of_not_isInvertible hBk, zero_apply]
+      · exact hs0 k (not_not.1 he)
+    rw [hs, norm_zero, div_zero]
+    positivity
+  obtain ⟨hBk, he⟩ := hk₀
+  -- Otherwise `‖s_k‖ ≥ ‖x_k - x⋆‖ / 2`, while `‖(B_k - A) s_k‖ ≤ ρ_k + ‖A‖ ‖x_{k+1} - x⋆‖` by the
+  -- Dennis–Moré identity.
+  have hsk : ‖x k - xStar‖ / 2 ≤ ‖x (k + 1) - x k‖ := by
+    have := norm_sub_le_norm_sub_add_norm_sub (x k) (x (k + 1)) xStar
+    rw [norm_sub_rev (x k) (x (k + 1))] at this
+    linarith
+  have hnum : ‖(B k - A) (x (k + 1) - x k)‖ ≤ ρ k + ‖A‖ * ‖x (k + 1) - xStar‖ := by
+    simp only [ρ]
+    rw [sub_apply_sub_eq (apply_sub_eq_neg hBk (hx k)), hzero, sub_zero, sub_zero]
+    exact (norm_sub_le _ _).trans (by rw [norm_neg]; gcongr; exact A.le_opNorm _)
+  have hepos : 0 < ‖x k - xStar‖ := norm_pos_iff.2 (sub_ne_zero.2 he)
+  calc ‖(B k - A) (x (k + 1) - x k)‖ / ‖x (k + 1) - x k‖
+      ≤ (ρ k + ‖A‖ * ‖x (k + 1) - xStar‖) / (‖x k - xStar‖ / 2) :=
+        div_le_div₀ (by positivity) hnum (by positivity) hsk
+    _ = _ := by field_simp
+
+/-- Under the Dennis–Moré condition, `‖f(x_k)‖ ≤ (q_k + ‖A‖) ‖s_k‖` for the quotient `q_k` and
+the step `s_k`, so `f(x_k) → 0` and the limit `x⋆` is a zero of `f`. -/
+private lemma apply_eq_zero_of_dennisMore (hf : ContinuousAt f xStar) (hB : ∀ k, (B k).IsInvertible)
+    (hx : ∀ k, x (k + 1) = x k - (B k).inverse (f (x k))) (hlim : Tendsto x atTop (𝓝 xStar))
+    (hq : Tendsto (fun k ↦ ‖(B k - A) (x (k + 1) - x k)‖ / ‖x (k + 1) - x k‖) atTop (𝓝 0)) :
+    f xStar = 0 := by
+  have hsto : Tendsto (fun k ↦ x (k + 1) - x k) atTop (𝓝 0) := by
+    simpa using (hlim.comp (tendsto_add_atTop_nat 1)).sub hlim
+  have hbd : Tendsto (fun k ↦ (‖(B k - A) (x (k + 1) - x k)‖ / ‖x (k + 1) - x k‖ + ‖A‖) *
+      ‖x (k + 1) - x k‖) atTop (𝓝 0) := by
+    simpa using (hq.add (tendsto_const_nhds (x := ‖A‖))).mul hsto.norm
+  refine tendsto_nhds_unique (hf.tendsto.comp hlim)
+    (squeeze_zero_norm (f := fun k ↦ f (x k)) (fun k ↦ ?_) hbd)
+  -- `f(x_k) = -(B_k - A) s_k - A s_k`.
+  have hfk : f (x k) = -((B k - A) (x (k + 1) - x k)) - A (x (k + 1) - x k) := by
+    rw [sub_apply, apply_sub_eq_neg (hB k) (hx k)]
+    abel
+  rw [hfk, add_mul, div_mul_cancel_of_imp fun h ↦ by rw [norm_eq_zero.1 h, map_zero, norm_zero]]
+  refine (norm_sub_le _ _).trans ?_
+  rw [norm_neg]
+  gcongr
+  exact A.le_opNorm _
+
+/-- **The Dennis–Moré condition gives superlinear convergence.** Let `f` be differentiable at `x⋆`
+with invertible derivative `A`, and let `x_{k+1} = x_k - B_k⁻¹ f(x_k)` for invertible `B_k`, with
+`x_k → x⋆`. If `‖(B_k - A) s_k‖ / ‖s_k‖ → 0` for the steps `s_k = x_{k+1} - x_k`, then `x⋆` is a
+zero of `f` and the convergence is superlinear. -/
+theorem superlinear_of_dennisMore (hf : HasFDerivAt f A xStar) (hA : A.IsInvertible)
+    (hB : ∀ k, (B k).IsInvertible) (hx : ∀ k, x (k + 1) = x k - (B k).inverse (f (x k)))
+    (hlim : Tendsto x atTop (𝓝 xStar))
+    (hq : Tendsto (fun k ↦ ‖(B k - A) (x (k + 1) - x k)‖ / ‖x (k + 1) - x k‖) atTop (𝓝 0)) :
+    Tendsto (fun k ↦ ‖x (k + 1) - xStar‖ / ‖x k - xStar‖) atTop (𝓝 0) ∧ f xStar = 0 := by
+  have hzero := apply_eq_zero_of_dennisMore hf.continuousAt hB hx hlim hq
+  refine ⟨?_, hzero⟩
+  set q : ℕ → ℝ := fun k ↦ ‖(B k - A) (x (k + 1) - x k)‖ / ‖x (k + 1) - x k‖
+  have hq0 (k : ℕ) : 0 ≤ q k := by positivity
+  set ρ : ℕ → ℝ := fun k ↦ ‖f (x k) - f xStar - A (x k - xStar)‖
+  have hρ : ρ =o[atTop] (fun k ↦ ‖x k - xStar‖) :=
+    (hf.isLittleO.comp_tendsto hlim).norm_left.norm_right
+  -- `‖h‖ ≤ M ‖A h‖` with `M = ‖A⁻¹‖`; by the Dennis–Moré identity
+  -- `A (x_{k+1} - x⋆) = -(f(x_k) - f(x⋆) - A (x_k - x⋆)) - (B_k - A) s_k`, so
+  -- `‖x_{k+1} - x⋆‖ ≤ M (ρ_k + q_k (‖x_k - x⋆‖ + ‖x_{k+1} - x⋆‖))`.
+  set M := ‖A.inverse‖
+  have hstep (k : ℕ) : ‖x (k + 1) - xStar‖ ≤
+      M * (ρ k + q k * (‖x k - xStar‖ + ‖x (k + 1) - xStar‖)) := by
+    conv_lhs => rw [← hA.inverse_apply_self (x (k + 1) - xStar)]
+    refine (A.inverse.le_opNorm _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
+    have hAe : A (x (k + 1) - xStar) =
+        -(f (x k) - f xStar - A (x k - xStar)) - (B k - A) (x (k + 1) - x k) := by
+      rw [sub_apply_sub_eq (apply_sub_eq_neg (hB k) (hx k)), hzero]
+      abel
+    rw [hAe]
+    refine (norm_sub_le _ _).trans ?_
+    rw [norm_neg]
+    gcongr
+    rw [← div_mul_cancel_of_imp (a := ‖(B k - A) (x (k + 1) - x k)‖) (b := ‖x (k + 1) - x k‖)
+      fun h ↦ by rw [norm_eq_zero.1 h, map_zero, norm_zero]]
+    refine mul_le_mul_of_nonneg_left ?_ (hq0 k)
+    have := norm_sub_le (x (k + 1) - xStar) (x k - xStar)
+    rw [sub_sub_sub_cancel_right] at this
+    linarith
+  -- Eventually `M q_k ≤ 1 / 2`, so `‖x_{k+1} - x⋆‖ ≤ 2 M (ρ_k + q_k ‖x_k - x⋆‖) = o(‖x_k - x⋆‖)`.
+  have hqe : (fun k ↦ q k * ‖x k - xStar‖) =o[atTop] (fun k ↦ ‖x k - xStar‖) := by
+    simpa only [one_mul] using
+      ((isLittleO_one_iff ℝ).2 hq).mul_isBigO (isBigO_refl (fun k ↦ ‖x k - xStar‖) atTop)
+  have hO : (fun k ↦ ‖x (k + 1) - xStar‖) =O[atTop] (fun k ↦ ρ k + q k * ‖x k - xStar‖) := by
+    refine IsBigO.of_bound (2 * M) ?_
+    filter_upwards [(hq.const_mul M).eventually (ge_mem_nhds (by norm_num : M * 0 < 1 / 2))]
+      with k hk
+    rw [Real.norm_of_nonneg (norm_nonneg _), Real.norm_of_nonneg (by have := hq0 k; positivity)]
+    nlinarith [hstep k, hq0 k, norm_nonneg (x k - xStar), norm_nonneg (x (k + 1) - xStar),
+      norm_nonneg A.inverse, (norm_nonneg _ : 0 ≤ ρ k)]
+  simpa using (hO.trans_isLittleO (hρ.add hqe)).tendsto_div_nhds_zero
+
+/-- **The Dennis–Moré characterization of superlinear convergence** (Dennis–Moré 1974,
+Theorem 2.2). Let `f` be differentiable at `x⋆` with invertible derivative `A`, and let
+`x_{k+1} = x_k - B_k⁻¹ f(x_k)` for invertible `B_k`, with `x_k → x⋆`. Then the convergence is
+superlinear and `f x⋆ = 0` if and only if `‖(B_k - A) s_k‖ / ‖s_k‖ → 0` for the steps
+`s_k = x_{k+1} - x_k`. -/
+theorem superlinear_iff_dennisMore_of_hasFDerivAt (hf : HasFDerivAt f A xStar) (hA : A.IsInvertible)
+    (hB : ∀ k, (B k).IsInvertible) (hx : ∀ k, x (k + 1) = x k - (B k).inverse (f (x k)))
+    (hlim : Tendsto x atTop (𝓝 xStar)) :
+    (Tendsto (fun k ↦ ‖x (k + 1) - xStar‖ / ‖x k - xStar‖) atTop (𝓝 0) ∧ f xStar = 0) ↔
+      Tendsto (fun k ↦ ‖(B k - A) (x (k + 1) - x k)‖ / ‖x (k + 1) - x k‖) atTop (𝓝 0) :=
+  ⟨fun h ↦ dennisMore_of_superlinear hf hx h.1 h.2,
+    superlinear_of_dennisMore hf hA hB hx hlim⟩
+
+end HasFDerivAt
+
 section RCLike
 
 variable [RCLike 𝕜] [NormedSpace 𝕜 E] [NormedSpace 𝕜 F] {f' : E → E →L[𝕜] F}
@@ -181,6 +367,21 @@ theorem superlinear_iff_dennisMore
     exact e.antilipschitzWith
   exact superlinear_iff_dennisMore_isLittleO
     (hasStrictFDerivAt_of_hasLineDerivAt_of_continuousAt hf hcont) hA hstep hlim
+
+/-- **The Dennis–Moré characterization for invertible `B_k`**, over `𝕜 = ℝ` or `ℂ`, without the
+condition `x_k ≠ x⋆`. Let `f` have directional derivatives `f' z v` at every `z` near `x⋆`, with
+`f'` continuous at `x⋆` and `f' x⋆` invertible, and let `x_(k+1) = x_k - B_k⁻¹ f(x_k)` for
+invertible `B_k`, with `x_k → x⋆`. Then `‖x_(k+1) - x⋆‖ / ‖x_k - x⋆‖ → 0` and `f x⋆ = 0` if and
+only if `‖(B_k - f' x⋆) s_k‖ / ‖s_k‖ → 0`, where `s_k = x_(k+1) - x_k`. -/
+theorem superlinear_iff_dennisMore_of_isInvertible
+    (hf : ∀ᶠ z in 𝓝 xStar, ∀ v, HasLineDerivAt 𝕜 f (f' z v) z v) (hcont : ContinuousAt f' xStar)
+    (hinv : (f' xStar).IsInvertible) (hB : ∀ k, (B k).IsInvertible)
+    (hx : ∀ k, x (k + 1) = x k - (B k).inverse (f (x k))) (hlim : Tendsto x atTop (𝓝 xStar)) :
+    (Tendsto (fun k ↦ ‖x (k + 1) - xStar‖ / ‖x k - xStar‖) atTop (𝓝 0) ∧ f xStar = 0) ↔
+      Tendsto (fun k ↦ ‖(B k - f' xStar) (x (k + 1) - x k)‖ / ‖x (k + 1) - x k‖) atTop
+        (𝓝 0) :=
+  superlinear_iff_dennisMore_of_hasFDerivAt
+    (hasStrictFDerivAt_of_hasLineDerivAt_of_continuousAt hf hcont).hasFDerivAt hinv hB hx hlim
 
 end RCLike
 

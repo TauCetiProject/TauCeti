@@ -36,6 +36,10 @@ satisfy the same relation: the norm of `p mod π` is the resultant `Res(π, p)`
 (`AdjoinRoot.norm_mk_eq_resultant`, as `AdjoinRoot π` is `F[t]/(π)`), and
 `Res(π, p) = (-1) ^ (d e) Res(p, π)`.
 
+With the projection formula this gives `N_{a/F}{c, u} = {c, N(u)}` for `c ∈ Fˣ`, so that `{c, N(u)}`
+is divisible by `m` in `K₂(F)` when `c` is an `m`-th power in `F⟮a⟯`
+(`TauCeti.MilnorK.exists_nsmul_eq_symbol_norm`).
+
 The file ends with two checks: `N_{a/F}{c} = {c ^ [F⟮a⟯ : F]}` for a constant `c`, and
 `N(1 + i) = 2` for `ℚ(i) = ℚ[t]/(t² + 1)`.
 
@@ -45,6 +49,12 @@ The file ends with two checks: `N_{a/F}{c} = {c ^ [F⟮a⟯ : F]}` for a constan
   `F[t]/(π)`.
 * `TauCeti.MilnorK.simpleTransfer_degreeOneEquiv`: `N_{a/F}{u} = {N(u)}` for a unit `u` of
   `F⟮a⟯`.
+* `TauCeti.MilnorK.coe_simpleTransfer_eq_ofUnit_mul_ofUnit_norm`: `N_{a/F}{c, u} = {c, N(u)}` for
+  `c ∈ Fˣ`.
+* `TauCeti.MilnorK.exists_nsmul_eq_symbol_norm`: if `c` is an `m`-th power in `F⟮a⟯`, then
+  `{c, N(u)}` is divisible by `m` in `K₂(F)`.
+* `TauCeti.MilnorK.simpleTransfer_symbol_snoc`: `N_{a/F}{x₁, …, x_m, u} = {x₁, …, x_m, N(u)}` for
+  units `xᵢ` of `F` and `u` of `F⟮a⟯`.
 
 ## References
 
@@ -229,6 +239,72 @@ theorem simpleTransfer_degreeOneEquiv (h : IsIntegral F a) (u : F⟮a⟯ˣ) :
     (congrArg (fun v ↦ degreeOneEquiv (Additive.ofMul v)) ?_)
   ext
   exact Algebra.norm_eq_of_algEquiv (IntermediateField.adjoinRootEquivAdjoin F h).symm (u : F⟮a⟯)
+
+/-- **The projection formula in degree two**: for `c ∈ Fˣ` and a unit `u` of `F⟮a⟯`, the simple
+transfer sends `{c, u}` to `{c, N(u)}`, where `N` is the norm of `F⟮a⟯` over `F`; here `z` is
+`{c, u}`, as an element of degree two. -/
+theorem coe_simpleTransfer_eq_ofUnit_mul_ofUnit_norm (h : IsIntegral F a) (c : Fˣ) (u : F⟮a⟯ˣ)
+    (z : degree F⟮a⟯ 2)
+    (hz : (z : MilnorK F⟮a⟯) = ofUnit (Units.map (algebraMap F F⟮a⟯ : F →* F⟮a⟯) c) * ofUnit u) :
+    (simpleTransfer h 2 z : MilnorK F) =
+      ofUnit c * ofUnit (Units.map (Algebra.norm F : F⟮a⟯ →* F) u) := by
+  simpa using coe_simpleTransfer_map_algebraMap_mul h (degreeOneEquiv (.ofMul c))
+    (degreeOneEquiv (.ofMul u)) z (by simpa using hz)
+
+/-- **Norms against an `m`-th power are `m`-divisible symbols.** If `c ∈ Fˣ` is an `m`-th power in
+`F⟮a⟯`, then for every unit `u` of `F⟮a⟯` the symbol `{c, N(u)}` is divisible by `m` in `K₂(F)`,
+where `N` is the norm of `F⟮a⟯` over `F`. -/
+theorem exists_nsmul_eq_symbol_norm {m : ℕ} {c : Fˣ} {v : F⟮a⟯}
+    (hv : v ^ m = algebraMap F F⟮a⟯ c) (u : F⟮a⟯ˣ) :
+    ∃ y : SymbolGroup F, m • y =
+      SymbolGroup.symbol c (Units.map (Algebra.norm F : F⟮a⟯ →* F) u) := by
+  by_cases h : IsIntegral F a
+  swap
+  · -- for transcendental `a`, the norm is `1` by convention
+    have hfin : ¬Module.Finite F F⟮a⟯ := fun _ ↦ h <| by
+      simpa using IntermediateField.isIntegral_iff.1
+        (IsIntegral.of_finite F (IntermediateField.AdjoinSimple.gen F a))
+    refine ⟨0, ?_⟩
+    rw [smul_zero, show Units.map (Algebra.norm F : F⟮a⟯ →* F) u = 1 from
+      Units.ext (by simp [Algebra.norm_eq_one_of_not_module_finite hfin]),
+      SymbolGroup.symbol_one_right]
+  rcases eq_or_ne m 0 with rfl | hm
+  · have hc : c = 1 := Units.ext ((algebraMap F F⟮a⟯).injective (by simpa using hv.symm))
+    exact ⟨0, by simp [hc]⟩
+  have hv0 : v ≠ 0 := by
+    rintro rfl
+    exact c.ne_zero ((algebraMap F F⟮a⟯).injective (by simpa [hm] using hv.symm))
+  have hc : Units.map (algebraMap F F⟮a⟯ : F →* F⟮a⟯) c = Units.mk0 v hv0 ^ m :=
+    Units.ext (by simpa using hv.symm)
+  -- `{c, N(u)}` is the transfer of `{v ^ m, u} = m {v, u}`
+  let w := (degreeTwoEquiv F⟮a⟯).symm (SymbolGroup.symbol (Units.mk0 v hv0) u)
+  refine ⟨degreeTwoEquiv F (simpleTransfer h 2 w), ?_⟩
+  rw [← map_nsmul, ← map_nsmul, ← (degreeTwoEquiv F).apply_symm_apply (SymbolGroup.symbol c _)]
+  congr 1
+  refine Subtype.ext ?_
+  rw [coe_degreeTwoEquiv_symm_symbol, coe_simpleTransfer_eq_ofUnit_mul_ofUnit_norm h c u]
+  simp [w, hc, ofUnit_pow, mul_assoc]
+
+/-- **The simple transfer of a symbol whose first entries come from the base**: for `a` integral
+over `F`, units `x₁, …, x_m` of `F` and a unit `u` of `F⟮a⟯`,
+`N_{a/F}{x₁, …, x_m, u} = {x₁, …, x_m, N(u)}`, where `N` is the norm of `F⟮a⟯` over `F`. This is
+the projection formula `TauCeti.MilnorK.coe_simpleTransfer_map_algebraMap_mul` together with
+`TauCeti.MilnorK.simpleTransfer_degreeOneEquiv`. -/
+theorem simpleTransfer_symbol_snoc (h : IsIntegral F a) {m : ℕ} (x : Fin m → Fˣ) (u : F⟮a⟯ˣ) :
+    simpleTransfer h (m + 1)
+        ⟨symbol (List.ofFn (Fin.snoc
+          (fun i ↦ Units.map (algebraMap F F⟮a⟯ : F →* F⟮a⟯) (x i)) u : Fin (m + 1) → F⟮a⟯ˣ)),
+          symbol_ofFn_mem_degree _⟩ =
+      ⟨symbol (List.ofFn (Fin.snoc x (Units.map (Algebra.norm F : F⟮a⟯ →* F) u) :
+          Fin (m + 1) → Fˣ)), symbol_ofFn_mem_degree _⟩ := by
+  apply Subtype.ext
+  rw [coe_simpleTransfer_map_algebraMap_mul h ⟨symbol (List.ofFn x), symbol_ofFn_mem_degree x⟩
+    (degreeOneEquiv (Additive.ofMul u)) _ ?_, simpleTransfer_degreeOneEquiv, coe_degreeOneEquiv]
+  · simp only [List.ofFn_succ', List.concat_eq_append, symbol_append, Fin.snoc_castSucc,
+      Fin.snoc_last, symbol_cons, symbol_nil, mul_one, toMul_ofMul]
+  · simp only [List.ofFn_succ', List.concat_eq_append, symbol_append, Fin.snoc_castSucc,
+      Fin.snoc_last, symbol_cons, symbol_nil, mul_one, map_symbol, List.map_ofFn,
+      coe_degreeOneEquiv, toMul_ofMul, Function.comp_def]
 
 /-! ### Checks -/
 

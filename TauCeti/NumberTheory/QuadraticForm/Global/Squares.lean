@@ -66,7 +66,7 @@ degree two. At each finite place `v ∉ S`, `a` is a square in `K₀,v`, so `(a_
 `u ∈ K₀,vˣ` and the local norm on `(K₀,v ⊗_{K₀} E)ˣ → K₀,vˣ` is surjective. Weak approximation in
 local square classes at the finitely many remaining places then makes the idele-class norm map
 `C_E → C_{K₀}` surjective
-(`TauCeti.GlobalNumberFields.ideleClassNormMap_surjective_of_forall_range_normUnits_eq_top`),
+(`TauCeti.GlobalNumberFields.ideleClassNormMap_surjective_of_forall_normGroup_eq_top`),
 contradicting the first inequality `[E : K₀] ≤ [C_{K₀} : N(C_E)]`
 (`TauCeti.ClassFieldTheory.finrank_eq_one_of_surjective_ideleClassNormMap`). Transport along
 `Shrink.ringEquiv K` extends the result to number fields in every universe. -/
@@ -103,9 +103,9 @@ private theorem isSquare_of_isSquare_unitAtFinitePlace_of_notMem_zero
   -- Outside `S`, local squareness of `a` makes every `v`-adic unit a norm from `K_v ⊗[K₀] E`.
   have hsurj : Function.Surjective
       (GlobalNumberFields.ideleClassNormMap K₀ (QuadraticAlgebra K₀ (a : K₀) 0)) := by
-    refine GlobalNumberFields.ideleClassNormMap_surjective_of_forall_range_normUnits_eq_top S
+    refine GlobalNumberFields.ideleClassNormMap_surjective_of_forall_normGroup_eq_top S
       fun v hv ↦ eq_top_iff.mpr fun u _ ↦ ?_
-    rw [Algebra.mem_range_normUnits_baseChange_iff_exists_sq_sub_mul_sq
+    rw [mem_normGroup_baseChange_iff_exists_sq_sub_mul_sq
       (v.adicCompletion K₀) hθ hθ2 u]
     simpa only [v.unitAtFinitePlace_apply] using
       (hilbertSymbol_eq_one_iff (v.unitAtFinitePlace a) u).mp

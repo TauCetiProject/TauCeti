@@ -24,7 +24,9 @@ compatibility squares of `toDescentData` and `pullFunctor` in terms of `Pseudofu
 and flexible factorizations (`DescentData.toDescentData_obj_hom`,
 `DescentData.hom_toDescentData_obj_iff`, `DescentData.pullFunctor_obj_hom_eq`), and compares the
 restrictions by `pullHom` of two components of a family of morphisms between canonical descent
-data related by the gluing morphisms (`DescentData.pullHom_eq_comp_pullHom`).
+data related by the gluing morphisms (`DescentData.pullHom_eq_comp_pullHom`). The components of a
+morphism between canonical descent data agree on overlaps
+(`DescentData.pullHom_hom_eq_pullHom_hom`).
 It expresses the compatibility of two morphisms out of a canonical descent datum with a gluing
 morphism given over `q` as an equation between their restrictions to `q`
 (`DescentData.map_comp_conj_compIso_eq_iff`), a case of the two-sided
@@ -34,6 +36,8 @@ identity, cocycle and symmetry laws of the gluing isomorphisms `DescentData.iso`
 Mathlib's `DescentData.iso_inv`. For descent along one morphism, the restrictions of a single
 transition morphism satisfy the cocycle and unit conditions
 (`DescentData.pullHom_comp_pullHom_of_eq_hom`, `DescentData.pullHom_eq_id_of_eq_hom`).
+The restriction of a canonical descent datum to a refinement of the family is again canonical
+(`DescentData.toDescentDataCompPullFunctorIdIso`).
 
 Descent data form a groupoid when each fibre over the cover is a groupoid
 (`Pseudofunctor.descentData_isGroupoid`).
@@ -242,6 +246,53 @@ lemma toDescentDataCompPullFunctorIso_inv_app_hom
       (Cat.Hom.toNatIso (F.isoMapOfCommSq (CommSq.mk (w j)).op.toLoc)).hom.app M :=
   rfl
 
+variable (F) in
+/-- Let `p' j : X' j ⟶ X (α j)` be morphisms over `S` from a family `f'` to the family `f`. The
+restriction along the `p' j` of the canonical descent datum of an object along `f` is its canonical
+descent datum along `f'`. This is `toDescentDataCompPullFunctorIso` over the identity of `S`. -/
+def toDescentDataCompPullFunctorIdIso {ι' : Type*} {X' : ι' → C} {f' : ∀ j, X' j ⟶ S}
+    {α : ι' → ι} {p' : ∀ j, X' j ⟶ X (α j)} (w : ∀ j, p' j ≫ f (α j) = f' j ≫ 𝟙 S) :
+    F.toDescentData f ⋙ pullFunctor F w ≅ F.toDescentData f' :=
+  toDescentDataCompPullFunctorIso F w ≪≫
+    Functor.isoWhiskerRight (Cat.Hom.toNatIso (F.mapId _)) _ ≪≫ Functor.leftUnitor _
+
+/-- Over `X' j`, `toDescentDataCompPullFunctorIdIso` is the isomorphism
+`(p' j)^* (f (α j))^* M ≅ (f' j)^* M`, the inverse of the composition isomorphism of `F`. -/
+@[simp]
+lemma toDescentDataCompPullFunctorIdIso_hom_app_hom {ι' : Type*} {X' : ι' → C}
+    {f' : ∀ j, X' j ⟶ S} {α : ι' → ι} {p' : ∀ j, X' j ⟶ X (α j)}
+    (w : ∀ j, p' j ≫ f (α j) = f' j ≫ 𝟙 S) (M : F.obj (.mk (op S))) (j : ι') :
+    ((toDescentDataCompPullFunctorIdIso F w).hom.app M).hom j =
+      (F.compIso (f (α j)).op (p' j).op (f' j).op
+        (by rw [← op_comp, w, Category.comp_id]) M).inv := by
+  have h : (Cat.Hom.toNatIso (F.isoMapOfCommSq (CommSq.mk (w j)).op.toLoc)).inv.app M ≫
+      (F.map (f' j).op.toLoc).toFunctor.map ((F.mapId _).hom.toNatTrans.app M) =
+        (F.compIso (f (α j)).op (p' j).op (f' j).op
+          (by rw [← op_comp, w, Category.comp_id]) M).inv := by
+    rw [F.isoMapOfCommSq_eq _ (f' j).op.toLoc
+      (by rw [← Quiver.Hom.comp_toLoc, ← op_comp, Category.comp_id])]
+    simp [compIso_inv, F.mapComp'_id_comp_hom_app, ← Functor.map_comp]
+  rw [toDescentDataCompPullFunctorIdIso, Iso.trans_hom, NatTrans.comp_app, DescentData.comp_hom,
+    toDescentDataCompPullFunctorIso_hom_app_hom]
+  -- The second factor is by definition the image of a component of `F.mapId`, followed by the
+  -- identity that is the component of the left unitor.
+  exact (congrArg (_ ≫ ·) (Category.comp_id _)).trans h
+
+/-- Over `X' j`, the inverse of `toDescentDataCompPullFunctorIdIso` is the composition isomorphism
+`(f' j)^* M ≅ (p' j)^* (f (α j))^* M` of `F`. -/
+@[simp]
+lemma toDescentDataCompPullFunctorIdIso_inv_app_hom {ι' : Type*} {X' : ι' → C}
+    {f' : ∀ j, X' j ⟶ S} {α : ι' → ι} {p' : ∀ j, X' j ⟶ X (α j)}
+    (w : ∀ j, p' j ≫ f (α j) = f' j ≫ 𝟙 S) (M : F.obj (.mk (op S))) (j : ι') :
+    ((toDescentDataCompPullFunctorIdIso F w).inv.app M).hom j =
+      (F.compIso (f (α j)).op (p' j).op (f' j).op
+        (by rw [← op_comp, w, Category.comp_id]) M).hom :=
+  -- The components of `isoApp` are by definition those of the isomorphism of descent data.
+  (Iso.inv_eq_inv (isoApp ((toDescentDataCompPullFunctorIdIso F w).app M) j)
+    (F.compIso (f (α j)).op (p' j).op (f' j).op
+      (by rw [← op_comp, w, Category.comp_id]) M).symm).mpr
+      (toDescentDataCompPullFunctorIdIso_hom_app_hom w M j)
+
 /-- A compatibility square with `((F.toDescentData f).obj M).hom` on the right-hand side reduces,
 after cancelling the left `compIso`, to matching `compIso.hom` components on both sides. -/
 lemma hom_toDescentData_obj_iff {M : F.obj (.mk (op S))} ⦃Y : C⦄ (q : Y ⟶ S) ⦃i₁ i₂ : ι⦄
@@ -441,5 +492,17 @@ lemma homMkOfIsPullback_hom (φ : ∀ i, D₁.obj i ⟶ D₂.obj i) {P : ι → 
   -- The body of `homMkOfIsPullback` is not exposed, so this is not a `rfl` lemma for `dsimp`
   -- outside this module.
   by rfl
+
+/-- The components of a morphism `g` between the canonical descent data of two objects `M` and `N`
+agree on overlaps: if `q ≫ f i₁ = r = q' ≫ f i₂`, the pullbacks of `g.hom i₁` along `q` and of
+`g.hom i₂` along `q'`, as morphisms from `r^* M` to `r^* N`, are equal. -/
+lemma pullHom_hom_eq_pullHom_hom {M N : F.obj (.mk (op S))}
+    (g : (F.toDescentData f).obj M ⟶ (F.toDescentData f).obj N) ⦃i₁ i₂ : ι⦄ ⦃Y : C⦄ (r : Y ⟶ S)
+    (q : Y ⟶ X i₁) (q' : Y ⟶ X i₂) (hq : q ≫ f i₁ = r) (hq' : q' ≫ f i₂ = r) :
+    LocallyDiscreteOpToCat.pullHom (M₁ := M) (M₂ := N) (g.hom i₁) q r r hq hq =
+      LocallyDiscreteOpToCat.pullHom (M₁ := M) (M₂ := N) (g.hom i₂) q' r r hq' hq' :=
+  -- The restriction maps of `F.presheafHom M N` are `pullHom` by definition.
+  ((subtypeCompatibleHomEquiv F f).symm g).property i₁ i₂ (Over.mk r) (Over.homMk q hq)
+    (Over.homMk q' hq') (by cat_disch)
 
 end CategoryTheory.Pseudofunctor.DescentData

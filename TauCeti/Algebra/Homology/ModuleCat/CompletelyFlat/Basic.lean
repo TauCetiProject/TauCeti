@@ -55,7 +55,7 @@ amplitude in `[0, 0]`.
   faithfully flat.
 
 The derived reduction of a flat module in degree zero is computed by
-`TauCeti.derivedExtendScalarsSingleIso`, and its flatness over `A/I` by
+`RingHom.derivedExtendScalarsSingleIso`, and its flatness over `A/I` by
 `ModuleCat.flat_extendScalars` and `ModuleCat.faithfullyFlat_extendScalars`. For arbitrary modules
 in degree zero, `ModuleCat.isCompletelyFlat_single_iff` and
 `ModuleCat.isCompletelyFaithfullyFlat_single_iff` in `CompletelyFlat/Tor.lean` compare these
@@ -201,12 +201,12 @@ variable {A : Type u} [CommRing A] {I : Ideal A}
 `I`-completely flat for every ideal `I`. -/
 theorem isCompletelyFlat_single (M : ModuleCat.{u} A) [Module.Flat A M] :
     IsCompletelyFlat I ((singleFunctor _ 0).obj M) :=
-  ⟨_, inferInstance, ⟨derivedExtendScalarsSingleIso _ M⟩⟩
+  ⟨_, inferInstance, ⟨RingHom.derivedExtendScalarsSingleIso _ M 0⟩⟩
 
 /-- **Faithfully flat modules are completely faithfully flat.** A faithfully flat `A`-module
 placed in degree zero is `I`-completely faithfully flat for every ideal `I`. -/
 theorem isCompletelyFaithfullyFlat_single (M : ModuleCat.{u} A) [Module.FaithfullyFlat A M] :
     IsCompletelyFaithfullyFlat I ((singleFunctor _ 0).obj M) :=
-  ⟨_, inferInstance, ⟨derivedExtendScalarsSingleIso _ M⟩⟩
+  ⟨_, inferInstance, ⟨RingHom.derivedExtendScalarsSingleIso _ M 0⟩⟩
 
 end ModuleCat

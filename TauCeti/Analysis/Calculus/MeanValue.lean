@@ -25,6 +25,7 @@ import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Topology.Compactness.Normed
 import TauCeti.Topology.LocallyConstant.Preconnected
 import TauCeti.Topology.MetricSpace.Equicontinuity
 
@@ -99,7 +100,11 @@ estimate behind the differentiability of superposition operators. It is the one-
 same estimate for a family of maps `G i` whose derivatives are uniformly equicontinuous, with one
 radius serving every member
 (`UniformEquicontinuousOn.exists_pos_norm_image_sub_sub_le_of_hasFDerivAt`); such families arise as
-the maps `x ↦ V t x` of a time-dependent vector field `V`.
+the maps `x ↦ V t x` of a time-dependent vector field `V`. A family `G · u` indexed by a compact set
+of parameters, whose derivative is jointly continuous on `O × U` for an open `O`, satisfies the
+estimate at every base point of a compact subset of `O`
+(`IsCompact.exists_pos_norm_image_sub_sub_le_of_hasFDerivAt`); such families arise as the dynamics
+`x ↦ f(x, u)` of a control system with control values `u` in a compact set.
 
 ## Comparing maps with nearby derivatives
 
@@ -165,6 +170,10 @@ satisfies a uniform first-order Taylor remainder bound for nearby points in `C`
 `fderivWithin` when `U ∩ C` has unique derivatives in
 `Convex.exists_pos_norm_image_sub_sub_fderivWithin_le_of_isCompact`).
 
+On a compact convex set, a compact family of maps with a jointly continuous family of
+within-derivatives is Lipschitz with a common constant
+(`Convex.exists_forall_lipschitzOnWith_of_hasFDerivWithinAt`).
+
 ## Signs from monotonicity on the real line
 
 A real function continuous on `[x, ∞)`, with nonpositive (negative) derivative on `(x, ∞)` and
@@ -223,6 +232,12 @@ first-order Taylor remainder of a function with `L`-Lipschitz derivative by `L /
 (`TauCeti.abs_sub_sub_apply_le_of_norm_sub_le`), the inequality behind the convergence analysis
 of gradient methods (Y. Nesterov, *Lectures on convex optimization*, 2nd ed., Springer, 2018,
 Lemma 1.2.3).
+
+If moreover `‖D x‖ ≤ G`, the linear term may be taken along any direction `z` at the cost
+`G * ‖h - z‖` (`TauCeti.le_add_apply_add_add_of_norm_sub_le`). When `‖h‖ ≤ α * ‖z‖` and
+`‖h - z‖ ≤ β * ‖z‖ ^ 2`, this gives the pullback bound along a retraction
+`f (x + h) ≤ f x + D x z + (L * α ^ 2 / 2 + G * β) * ‖z‖ ^ 2` of Boumal, Absil and Cartis
+(`TauCeti.le_add_apply_add_mul_sq_of_norm_sub_le`).
 
 ## A polynomial majorant for the derivative
 
@@ -365,6 +380,56 @@ theorem exists_pos_norm_image_sub_sub_le_of_hasFDerivAt {𝕜 X Y : Type*}
   exact ⟨η, hη, h ()⟩
 
 end UniformContinuousOn
+
+namespace IsCompact
+
+open Metric Topology
+
+/-- **A first-order remainder estimate uniform over compact sets of points and parameters.** Let
+`G · u` have derivative `G' x u` at every point `x` of an open set `O`, for every parameter `u` of a
+compact set `U`, with `(x, u) ↦ G' x u` continuous on `O × U`. Then for every compact `S ⊆ O` and
+every `c > 0` there is `δ > 0` such that `‖G x' u - G x u - G' x u (x' - x)‖ ≤ c ‖x' - x‖`
+whenever `x ∈ S`, `u ∈ U` and `‖x' - x‖ < δ`. Derivatives may be taken over a real or complex
+scalar field. -/
+theorem exists_pos_norm_image_sub_sub_le_of_hasFDerivAt {𝕜 X Y Z : Type*}
+    [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+    [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [TopologicalSpace Z] {G : X → Z → Y}
+    {G' : X → Z → X →L[𝕜] Y} {S O : Set X} {U : Set Z} (hS : IsCompact S) (hU : IsCompact U)
+    (hO : IsOpen O) (hSO : S ⊆ O) (hG : ∀ u ∈ U, ∀ x ∈ O, HasFDerivAt (G · u) (G' x u) x)
+    (hG' : ContinuousOn (Function.uncurry G') (O ×ˢ U)) {c : ℝ} (hc : 0 < c) :
+    ∃ δ > 0, ∀ x ∈ S, ∀ u ∈ U, ∀ x', ‖x' - x‖ < δ →
+      ‖G x' u - G x u - G' x u (x' - x)‖ ≤ c * ‖x' - x‖ := by
+  let _ : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+  let _ : NormedSpace ℝ X := .restrictScalars ℝ 𝕜 X
+  obtain ⟨r, hr, hrO⟩ := hS.exists_thickening_subset_open hO hSO
+  -- On `X × U`, the map `(x, u) ↦ G' x u` is continuous at every point of the compact `S × U`,
+  -- so one radius `δ` controls its oscillation around all of them.
+  let F : X × U → X →L[𝕜] Y := fun p ↦ G' p.1 p.2
+  have hFO : ContinuousOn F (O ×ˢ univ) :=
+    hG'.comp (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)).continuousOn
+      fun q hq ↦ ⟨hq.1, q.2.property⟩
+  have hF : ∀ p ∈ S ×ˢ (univ : Set U), ContinuousAt F p := fun p hp ↦
+    hFO.continuousAt ((hO.prod isOpen_univ).mem_nhds ⟨hSO hp.1, trivial⟩)
+  have hFe : ∀ p ∈ S ×ˢ (univ : Set U),
+      ∀ᶠ q : X × (X × U) in 𝓝 ((0 : X), p), ‖F (q.2.1 + q.1, q.2.2) - F q.2‖ < c := by
+    intro p hp
+    have h₁ : ContinuousAt (fun q : X × (X × U) ↦ F (q.2.1 + q.1, q.2.2)) (0, p) :=
+      ContinuousAt.comp_of_eq (hF p hp) (by fun_prop) (by simp)
+    have h₂ : ContinuousAt (fun q : X × (X × U) ↦ F q.2) (0, p) :=
+      (hF p hp).comp_of_eq continuousAt_snd rfl
+    exact (h₁.sub h₂).norm (Iio_mem_nhds (by simpa using hc))
+  obtain ⟨δ, hδ, hδF⟩ := (hS.prod (isCompact_iff_isCompact_univ.1 hU)).exists_pos_forall_norm_lt
+    (Q := fun h p ↦ ‖F (p.1 + h, p.2) - F p‖ < c) hFe
+  refine ⟨min δ r, lt_min hδ hr, fun x hx u hu x' hx' ↦ ?_⟩
+  have hball : ball x (min δ r) ⊆ O := fun z hz ↦
+    hrO (mem_thickening_iff.2 ⟨x, hx, (mem_ball.1 hz).trans_le (min_le_right _ _)⟩)
+  refine (convex_ball x (min δ r)).norm_image_sub_le_of_norm_hasFDerivWithin_le' (f := (G · u))
+    (fun z hz ↦ (hG u hu z (hball hz)).hasFDerivWithinAt) (fun z hz ↦ ?_)
+    (mem_ball_self (lt_min hδ hr)) (mem_ball_iff_norm.2 hx')
+  have hz : ‖z - x‖ < δ := (mem_ball_iff_norm.1 hz).trans_le (min_le_left _ _)
+  simpa [F] using (hδF hz (x, ⟨u, hu⟩) ⟨hx, trivial⟩).le
+
+end IsCompact
 
 namespace TauCeti
 
@@ -884,6 +949,23 @@ theorem is_const_of_fderivWithin_inter_eq_zero (hs : Convex ℝ s) (hΩ : IsOpen
   -- a locally constant map on a preconnected set is constant
   exact hc.apply_eq_of_eventually_eq hloc hx hy
 
+open scoped NNReal in
+/-- **A common Lipschitz constant for a compact family of maps.** Let `s` be compact and convex
+and `K` a compact set of parameters. If for every `k ∈ K` the map `x ↦ f x k` has derivative
+`D x k` within `s` at every point of `s`, and `(x, k) ↦ D x k` is continuous on `s ×ˢ K`, then the
+maps `x ↦ f x k`, `k ∈ K`, are Lipschitz on `s` with one constant. -/
+theorem exists_forall_lipschitzOnWith_of_hasFDerivWithinAt {Λ : Type*}
+    [TopologicalSpace Λ] {K : Set Λ} (hs : Convex ℝ s) (hsc : IsCompact s)
+    (hK : IsCompact K) {f : E → Λ → G} {D : E → Λ → E →L[𝕜] G}
+    (hf : ∀ k ∈ K, ∀ x ∈ s, HasFDerivWithinAt (fun x ↦ f x k) (D x k) s x)
+    (hD : ContinuousOn (Function.uncurry D) (s ×ˢ K)) :
+    ∃ C : ℝ≥0, ∀ k ∈ K, LipschitzOnWith C (fun x ↦ f x k) s := by
+  obtain ⟨C, hC⟩ := (hsc.prod hK).exists_bound_of_continuousOn hD
+  refine ⟨C.toNNReal, fun k hk ↦ hs.lipschitzOnWith_of_nnNorm_hasFDerivWithin_le (hf k hk)
+    fun x hx ↦ ?_⟩
+  rw [← NNReal.coe_le_coe, coe_nnNorm]
+  exact (hC (x, k) ⟨hx, hk⟩).trans C.le_coe_toNNReal
+
 end Convex
 
 /-- A function `f : 𝕜 → G`, `𝕜 = ℝ` or `𝕜 = ℂ`, with zero derivative at every point is constant.
@@ -1265,6 +1347,38 @@ theorem abs_sub_sub_apply_le_of_norm_sub_le {D : E → E →L[ℝ] ℝ}
   simp only [Pi.neg_apply, neg_apply] at hlo
   rw [abs_le]
   constructor <;> linarith
+
+/-- **The descent lemma along a perturbed direction.** Under the hypotheses of
+`TauCeti.le_add_apply_add_of_norm_sub_le`, if moreover `‖D x‖ ≤ G`, then for every `z`,
+`f (x + h) ≤ f x + D x z + L / 2 * ‖h‖ ^ 2 + G * ‖h - z‖`. -/
+theorem le_add_apply_add_add_of_norm_sub_le {D : E → E →L[ℝ] ℝ} {G : ℝ}
+    (hf : ∀ y ∈ segment ℝ x (x + h), HasFDerivWithinAt f (D y) (segment ℝ x (x + h)) y)
+    (hL : ∀ y ∈ segment ℝ x (x + h), ‖D y - D x‖ ≤ L * ‖y - x‖) (hG : ‖D x‖ ≤ G) (z : E) :
+    f (x + h) ≤ f x + D x z + L / 2 * ‖h‖ ^ 2 + G * ‖h - z‖ := by
+  have hrem : D x h - D x z ≤ G * ‖h - z‖ := by
+    rw [← map_sub]
+    exact (le_abs_self _).trans <| ((D x).le_opNorm _).trans <|
+      mul_le_mul_of_nonneg_right hG (norm_nonneg _)
+  linarith [le_add_apply_add_of_norm_sub_le hf hL]
+
+/-- **The pullback bound from first- and second-order step bounds.** Under the hypotheses of
+`TauCeti.le_add_apply_add_add_of_norm_sub_le` with `0 ≤ L`, if `‖h‖ ≤ α * ‖z‖` and
+`‖h - z‖ ≤ β * ‖z‖ ^ 2`, then `f (x + h) ≤ f x + D x z + (L * α ^ 2 / 2 + G * β) * ‖z‖ ^ 2`.
+
+With `x` a point of a manifold, `z` a tangent vector and `x + h` the retracted step, this is the
+second-order bound on the pullback of `f` along a retraction of N. Boumal, P.-A. Absil and
+C. Cartis, *Global rates of convergence for nonconvex optimization on manifolds*, IMA J. Numer.
+Anal. 39 (2019), arXiv:1605.08101v2, Lemma 4 and Appendix B, (29)–(32). -/
+theorem le_add_apply_add_mul_sq_of_norm_sub_le {D : E → E →L[ℝ] ℝ} {G α β : ℝ} {z : E}
+    (hf : ∀ y ∈ segment ℝ x (x + h), HasFDerivWithinAt f (D y) (segment ℝ x (x + h)) y)
+    (hL : ∀ y ∈ segment ℝ x (x + h), ‖D y - D x‖ ≤ L * ‖y - x‖) (hL0 : 0 ≤ L) (hG : ‖D x‖ ≤ G)
+    (hα : ‖h‖ ≤ α * ‖z‖) (hβ : ‖h - z‖ ≤ β * ‖z‖ ^ 2) :
+    f (x + h) ≤ f x + D x z + (L * α ^ 2 / 2 + G * β) * ‖z‖ ^ 2 := by
+  have h₁ : L / 2 * ‖h‖ ^ 2 ≤ L / 2 * (α * ‖z‖) ^ 2 :=
+    mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hα 2) (by positivity)
+  have h₂ : G * ‖h - z‖ ≤ G * (β * ‖z‖ ^ 2) :=
+    mul_le_mul_of_nonneg_left hβ ((norm_nonneg _).trans hG)
+  linarith [le_add_apply_add_add_of_norm_sub_le hf hL hG z]
 
 /-- **The descent lemma.** If `f` is differentiable at every point of the segment from `x` to
 `x + h` and `‖fderiv ℝ f y - fderiv ℝ f x‖ ≤ L * ‖y - x‖` for every `y` on that segment, then

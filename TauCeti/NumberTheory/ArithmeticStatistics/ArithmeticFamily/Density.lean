@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ArithmeticStatistics.ArithmeticFamily.Basic
 public import Mathlib.Topology.Algebra.Order.Field
 public import Mathlib.Topology.Order.LiminfLimsup
+import TauCeti.Order.Filter.AtTopBot
 
 /-!
 # Relative densities in arithmetic families
@@ -29,6 +30,9 @@ densities in this sense, with the reference family `T` named explicitly.
   density one in their union.
 * `hasDensity_zero_of_finite`, `HasDensity.congr_finite`: finite sets are negligible in an
   infinite reference family.
+* `hasDensity_iff_of_finite_symmDiff`: finite changes to either counted set preserve
+  relative density in an infinite reference family.
+* `hasDensity_ofNat_iff`: natural cutoffs suffice for a natural-valued height.
 * `hasDensity_iff_tendsto_ratioLT`: the inclusive and the strict cutoffs give the same
   densities.
 * `hasDensity_rescale_iff`: rescaling the height by a positive constant does not change
@@ -288,6 +292,12 @@ theorem hasDensity_inter_self_right_iff : F.HasDensity (S ∩ T) T d ↔ F.HasDe
   rw [hasDensity_iff_tendsto_ratio, hasDensity_iff_tendsto_ratio,
     funext (ratio_inter_self_right (F := F) S T)]
 
+/-- Only membership on the reference family matters for relative density. -/
+theorem hasDensity_congr (h : ∀ i ∈ T, i ∈ S ↔ i ∈ S') :
+    F.HasDensity S T d ↔ F.HasDensity S' T d := by
+  have heq : S ∩ T = S' ∩ T := Set.ext fun i ↦ and_congr_left (h i)
+  rw [← hasDensity_inter_self_right_iff, heq, hasDensity_inter_self_right_iff]
+
 /-- Within a reference family with a member of height at most `X`, the proportion of the
 complement is one minus the proportion. -/
 theorem ratio_sdiff {X : ℝ} (hT : 0 < F.count T X) (S : Set ι) :
@@ -392,6 +402,29 @@ theorem hasDensity_iff_tendsto_ratioLT :
     refine (h.comp this).congr fun X ↦ ?_
     simp [ratio_apply, ratioLT_apply, (hδ X _).2]
 
+/-- For a natural-valued height, testing the inclusive proportions at natural cutoffs suffices
+to determine the relative density. -/
+theorem hasDensity_ofNat_iff (N : ι → ℕ) [Northcott N] :
+    (ofNat N).HasDensity S T d ↔
+      Tendsto (fun n : ℕ ↦ (ofNat N).ratio S T n) atTop (𝓝 d) := by
+  rw [hasDensity_iff_tendsto_ratio, ← tendsto_comp_natFloor_iff (R := ℝ)]
+  refine tendsto_congr' ?_
+  filter_upwards [eventually_ge_atTop (0 : ℝ)] with X hX
+  simp only [ratio_apply, count_eq_card_filter, heightLE_ofNat,
+    normLE_eq_normLE_natFloor N hX]
+
+/-- Reindex an injectively parametrized reference family by pulling back both the height and
+the property being counted. -/
+theorem hasDensity_image_iff {κ : Type*} {f : κ → ι} [TendstoCofinite f] {V : Set κ}
+    (hf : Set.InjOn f V) :
+    F.HasDensity S (f '' V) d ↔ (F.comap f).HasDensity (f ⁻¹' S) V d := by
+  rw [hasDensity_iff_tendsto_ratio, hasDensity_iff_tendsto_ratio]
+  have heq : F.ratio S (f '' V) = (F.comap f).ratio (f ⁻¹' S) V := by
+    ext X
+    rw [ratio_apply, ratio_apply, ← Set.image_preimage_inter, F.count_image_of_injOn hf,
+      F.count_image_of_injOn (hf.mono Set.inter_subset_right)]
+  rw [heq]
+
 /-! ### Rescaling the height -/
 
 /-- If a second height is `c > 0` times the first on `T`, then the proportion in `T` for the
@@ -440,6 +473,35 @@ theorem HasDensity.mul {α β : ℝ} (hTU : T ⊆ U) (hS : F.HasDensity S T α)
     (hT : F.HasDensity T U β) : F.HasDensity (S ∩ T) U (α * β) := by
   rw [hasDensity_iff_tendsto_ratio, ← funext (ratio_mul_ratio hTU S)]
   exact hS.tendsto.mul hT.tendsto
+
+/-- Passing to a reference subfamily of density one preserves and reflects relative density. -/
+theorem hasDensity_iff_of_subset_of_hasDensity_one (hTU : T ⊆ U) (hT : F.HasDensity T U 1) :
+    F.HasDensity S T d ↔ F.HasDensity (S ∩ T) U d := by
+  constructor
+  · intro h
+    simpa only [mul_one] using h.mul hTU hT
+  · intro h
+    have hdiv := h.tendsto.div hT.tendsto one_ne_zero
+    rw [div_one] at hdiv
+    refine hdiv.congr' ?_
+    filter_upwards [hT.tendsto.eventually_ne one_ne_zero] with X hX
+    rw [Pi.div_apply, ← ratio_mul_ratio hTU, mul_div_cancel_right₀ _ hX]
+
+/-- In an infinite reference family, finite changes to both the reference family and the
+subset counted in the numerator preserve relative density. -/
+theorem hasDensity_iff_of_finite_symmDiff (hT : T.Infinite) (hTU : (symmDiff T U).Finite)
+    (hS : (symmDiff (S ∩ T) (S' ∩ U)).Finite) :
+    F.HasDensity S T d ↔ F.HasDensity S' U d := by
+  have hV := hT.mono (Set.subset_union_left (t := U))
+  have h := F.hasDensity_self hV.nonempty
+  have ht : F.HasDensity T (T ∪ U) 1 :=
+    h.congr_finite (hTU.subset (by simp only [Set.symmDiff_def]; grind)) hV
+  have hu : F.HasDensity U (T ∪ U) 1 :=
+    h.congr_finite (hTU.subset (by simp only [Set.symmDiff_def]; grind)) hV
+  rw [hasDensity_iff_of_subset_of_hasDensity_one Set.subset_union_left ht,
+    hasDensity_iff_of_subset_of_hasDensity_one Set.subset_union_right hu]
+  exact ⟨fun h ↦ h.congr_finite hS hV,
+    fun h ↦ h.congr_finite (by rwa [symmDiff_comm]) hV⟩
 
 /-- A subfamily `A` of density one in `T` has density one in every subfamily `U ⊆ T` of
 positive lower density in `T`. -/

@@ -35,7 +35,10 @@ Energy estimates for evolution equations produce such a recurrence with a consta
 `K ≥ 0`. For an integrable `φ` with `φ s ≤ c + K ∫ₐˢ φ` at almost every `s ∈ [a, b]`, the bound
 takes the closed form `φ t ≤ c exp (K (t - a))` (`TauCeti.le_mul_exp_of_le_add_mul_integral`).
 This corollary asks `φ` itself to be integrable. The forward form needs only `K φ` integrable,
-which is weaker when `K = 0`.
+which is weaker when `K = 0`. For a curve `e r = e a + ∫ₐʳ g` in a normed space with
+`‖g‖ ≤ c + K ‖e‖` almost everywhere, it gives `‖e s‖ ≤ (‖e a‖ + c (s - a)) exp (K (s - a))`
+(`TauCeti.norm_le_add_mul_mul_exp_of_eq_add_integral`); this bounds the error of a linearization
+along a solution of an integral equation.
 
 In an energy estimate `y t + D t ≤ c + ∫ₐᵗ β y` with a nonnegative continuous dissipation term
 `D`, the dissipation can be kept on the left: `y t + D t ≤ c exp (∫ₐᵗ β)` at almost every `t`
@@ -173,6 +176,38 @@ theorem le_mul_exp_of_le_add_mul_integral {φ : ℝ → ℝ} {a b c K t : ℝ}
     (by simpa only [intervalIntegral.integral_const_mul] using h) ht
     (by rwa [intervalIntegral.integral_const_mul])
   rwa [intervalIntegral.integral_const, smul_eq_mul, mul_comm (t - a)] at hgr
+
+/-- **Grönwall's inequality for an integral equation.** Let `e` be continuous on `[a, b]` with
+`e r = e a + ∫ q in a..r, g q` there, where `‖g r‖ ≤ c + K ‖e r‖` for almost every `r ∈ (a, b]`,
+and `0 ≤ c`, `0 ≤ K`. Then `‖e s‖ ≤ (‖e a‖ + c (s - a)) exp (K (s - a))` for every `s ∈ [a, b]`. No
+integrability of `g` is assumed. -/
+theorem norm_le_add_mul_mul_exp_of_eq_add_integral {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {e g : ℝ → E} {a b c K s : ℝ} (hc : 0 ≤ c) (hK : 0 ≤ K)
+    (he : ContinuousOn e (Icc a b)) (heq : ∀ r ∈ Icc a b, e r = e a + ∫ q in a..r, g q)
+    (hgb : ∀ᵐ r ∂volume.restrict (Ioc a b), ‖g r‖ ≤ c + K * ‖e r‖) (hs : s ∈ Icc a b) :
+    ‖e s‖ ≤ (‖e a‖ + c * (s - a)) * exp (K * (s - a)) := by
+  have hsub : Icc a s ⊆ Icc a b := Icc_subset_Icc_right hs.2
+  have hφ : IntegrableOn (fun r ↦ ‖e r‖) (Icc a s) :=
+    (he.mono hsub).norm.integrableOn_compact isCompact_Icc
+  have key : ∀ r ∈ Icc a s, ‖e r‖ ≤ (‖e a‖ + c * (s - a)) + K * ∫ q in a..r, ‖e q‖ := by
+    intro r hr
+    have hr' : r ∈ Icc a b := hsub hr
+    have hφr : IntervalIntegrable (fun q ↦ ‖e q‖) volume a r :=
+      (intervalIntegrable_iff_integrableOn_Icc_of_le hr.1).2
+        (hφ.mono_set (Icc_subset_Icc_right hr.2))
+    have hint : ‖∫ q in a..r, g q‖ ≤ ∫ q in a..r, (c + K * ‖e q‖) :=
+      intervalIntegral.norm_integral_le_of_norm_le hr.1
+        ((ae_restrict_iff' measurableSet_Ioc).1
+          (ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioc_right hr'.2) hgb))
+        (intervalIntegrable_const.add (hφr.const_mul K))
+    rw [intervalIntegral.integral_add intervalIntegrable_const (hφr.const_mul K),
+      intervalIntegral.integral_const, intervalIntegral.integral_const_mul, smul_eq_mul] at hint
+    have hcr : (r - a) * c ≤ c * (s - a) := by nlinarith [hr.2]
+    calc ‖e r‖ = ‖e a + ∫ q in a..r, g q‖ := congrArg norm (heq r hr')
+      _ ≤ ‖e a‖ + ‖∫ q in a..r, g q‖ := norm_add_le _ _
+      _ ≤ _ := by linarith
+  exact le_mul_exp_of_le_add_mul_integral hφ hK (ae_restrict_of_forall_mem measurableSet_Icc key)
+    ⟨hs.1, le_rfl⟩ (key s ⟨hs.1, le_rfl⟩)
 
 /-- **Grönwall's inequality on either side of the base point.** Let `β` be integrable and almost
 everywhere nonnegative between `t₀` and `t`, and let `u` be nonnegative there with `β u`

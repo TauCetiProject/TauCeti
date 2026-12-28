@@ -50,6 +50,8 @@ the canonical cut along `S ∪ conj S`.
 * `TauCeti.finiteAdelicUnitaryGroup.cut E ι S hS`: for `S` stable under conjugation
   (`hS : conjPlace ⁻¹' S = S`), the endomorphism of `G_f` keeping the components on `S` and
   replacing the others by `1`.
+* `TauCeti.finiteAdelicUnitaryGroup.cutComplPair E ι w`: the cut along the complement of
+  `{w, conj w}`, which removes the components at `w` and `conj w`.
 * `TauCeti.adelicUnitaryGroup.cut E s S hS`: the same on the adelic group `G(s)`, replacing the
   archimedean components by `1` too (`TauCeti.adelicUnitaryGroup.cut_apply`,
   `TauCeti.adelicUnitaryGroup.infinitePart_cut`, `TauCeti.adelicUnitaryGroup.finitePart_cut`).
@@ -69,7 +71,9 @@ the canonical cut along `S ∪ conj S`.
   `TauCeti.finiteAdelicUnitaryGroup.continuous_cut`: it is continuous, and so is the cut on `G(s)`
   (`TauCeti.adelicUnitaryGroup.continuous_cut`).
 * `TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_pair`: the kernel of
-  `proj E ι w` is `supportedOn E ι ({w, conj w}ᶜ)`.
+  `proj E ι w` is `supportedOn E ι ({w, conj w}ᶜ)`; hence by
+  `TauCeti.finiteAdelicUnitaryGroup.cutComplPair_eq_self_iff` an element is its own cut along
+  `{w, conj w}ᶜ` exactly when its component at `w` is `1`.
 * `TauCeti.finiteAdelicUnitaryGroup.IsLocalRetraction.comp_eq_cut`,
   `TauCeti.finiteAdelicUnitaryGroup.IsLocalRetraction.of_comp_eq_cut`,
   `TauCeti.finiteAdelicUnitaryGroup.IsLocalRetraction.range_eq_supportedOn`: a section/retraction
@@ -461,6 +465,23 @@ theorem ker_proj_eq_supportedOn_compl_pair (w : HeightOneSpectrum (𝓞 E)) :
   rcases hv with rfl | rfl
   · exact h
   · exact (proj_conjPlace_eq_one_iff g w).mpr h
+
+variable (E ι) in
+/-- The part of `g ∈ G_f` off the pair `{w, conj w}`: its cut along the complement. -/
+abbrev cutComplPair (w : HeightOneSpectrum (𝓞 E)) :
+    finiteAdelicUnitaryGroup E ι →* finiteAdelicUnitaryGroup E ι :=
+  cut E ι ({w, w.conjPlace}ᶜ) (preimage_conjPlace_compl_pair w)
+
+/-- A point is its own part off `{w, conj w}` exactly when its component at `w` is `1`. -/
+theorem cutComplPair_eq_self_iff {w : HeightOneSpectrum (𝓞 E)} {g : finiteAdelicUnitaryGroup E ι} :
+    cutComplPair E ι w g = g ↔ proj E ι w g = 1 := by
+  rw [cut_eq_self_iff, ← ker_proj_eq_supportedOn_compl_pair, MonoidHom.mem_ker]
+
+/-- The part off `{w, conj w}` of a point supported on `{w, conj w}` is `1`. -/
+theorem cutComplPair_eq_one_of_mem_supportedOn {w : HeightOneSpectrum (𝓞 E)}
+    {g : finiteAdelicUnitaryGroup E ι} (hg : g ∈ supportedOn E ι {w, w.conjPlace}) :
+    cutComplPair E ι w g = 1 := by
+  rwa [← MonoidHom.mem_ker, ker_cut, compl_compl]
 
 /-- Cutting along the set of all finite places is the identity. -/
 @[simp]

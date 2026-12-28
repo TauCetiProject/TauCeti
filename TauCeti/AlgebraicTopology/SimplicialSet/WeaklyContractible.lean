@@ -57,6 +57,8 @@ Kan–Quillen model structure and is not proved here.
   a homotopy, and `SSet.ihomObj₀Equiv_constMaps_app` identifies the vertices of the constant maps.
   Evaluation `Fun(K, Z) ⟶ Z` is an isomorphism when `K` is terminal
   (`SSet.isIso_evalAt_of_isTerminal`), for instance when `K = Δ[0]`.
+* `SSet.Homotopy.component_eq_ofEq_map_evalAt`: the component edge of a homotopy at a vertex is the
+  evaluation at that vertex of the corresponding edge of the internal hom.
 * `SSet.IsWeaklyContractible`: weakly contractible simplicial sets.
 * `SSet.IsWeaklyContractible.of_homotopy`: contractible simplicial sets are weakly contractible;
   in particular every standard simplex `Δ[n]` is.
@@ -69,6 +71,8 @@ Kan–Quillen model structure and is not proved here.
   contractible exactly when `ι` has a unique element.
 * `SSet.not_isWeaklyContractible_boundary_two`: the connected simplicial set `∂Δ[2]` is not
   weakly contractible.
+* `SSet.not_isWeaklyContractible_of_isPushout_boundary_one`: the simplicial circle, obtained from
+  `Δ[1]` by identifying its two vertices, is not weakly contractible.
 
 ## References
 
@@ -160,6 +164,14 @@ lemma ihomEdgeEquiv_symm_map_evalAt_edge {Z : SSet.{u}} {f g : K ⟶ Z} (H : Hom
   rw [Edge.map_edge, ihomEdgeEquiv_symm_apply_edge, ← yonedaEquiv_comp, curry_evalAt]
 
 variable {K} in
+/-- The component is the evaluation of the internal-hom edge with its endpoints identified. -/
+lemma Homotopy.component_eq_ofEq_map_evalAt {Z : SSet.{u}} {f g : K ⟶ Z} (H : Homotopy f g)
+    (x : K _⦋0⦌) :
+    H.component x = (((ihomEdgeEquiv f g).symm H).map (evalAt x Z)).ofEq
+      (evalAt_app_ihomObj₀Equiv_symm x f) (evalAt_app_ihomObj₀Equiv_symm x g) :=
+  Edge.ext ((H.component_edge x).trans (ihomEdgeEquiv_symm_map_evalAt_edge K H x).symm)
+
+variable {K} in
 /-- Restricting the uncurried form `K ⊗ Y ⟶ Z` of `f : Y ⟶ Fun(K, Z)` to a vertex `v` of `K` is
 evaluation of `f` at `v`. -/
 @[reassoc]
@@ -182,6 +194,27 @@ lemma ihomObj₀Equiv_ihomSwapEquiv_app {Y Z : SSet.{u}} (g : Y ⟶ (ihom K).obj
     ihomObj₀Equiv Y Z ((ihomSwapEquiv K Y Z g).app _ x) = g ≫ evalAt x Z := by
   rw [ihomObj₀Equiv_app, ihomSwapEquiv_apply, uncurry_curry, lift_braiding_hom_assoc,
     ← curry_evalAt, curry_uncurry]
+
+variable {K} in
+/-- The isomorphism `Fun(Y, Fun(K, Z)) ≅ Fun(K, Fun(Y, Z))` sends the vertex given by a map
+`g : Y ⟶ Fun(K, Z)` to the vertex given by the exchanged map `K ⟶ Fun(Y, Z)`. -/
+@[simp]
+lemma ihomCompIhomIso_hom_app_ihomObj₀Equiv_symm {Y Z : SSet.{u}} (g : Y ⟶ (ihom K).obj Z) :
+    dsimp% (((ihomCompIhomIso K Y).hom.app Z).app _ ((ihomObj₀Equiv Y ((ihom K).obj Z)).symm g)) =
+      (ihomObj₀Equiv K ((ihom Y).obj Z)).symm (ihomSwapEquiv K Y Z g) := by
+  apply yonedaEquiv.symm.injective
+  rw [← yonedaEquiv_symm_comp, yonedaEquiv_symm_ihomObj₀Equiv_symm,
+    yonedaEquiv_symm_ihomObj₀Equiv_symm, ihomCompIhomIso_hom_app, ihomSwapEquiv_apply,
+    ← curry_natural_left, ← curry_natural_left, ← curry_natural_left]
+  -- Naturality moves the curried map next to the evaluation at `Y`, which undoes the currying.
+  rw [associator_inv_naturality_right_assoc, whisker_exchange_assoc,
+    associator_naturality_right_assoc, ← MonoidalCategory.whiskerLeft_comp_assoc,
+    whiskerLeft_curry_ihom_ev_app, MonoidalCategory.whiskerLeft_comp_assoc, ← uncurry_eq]
+  -- Both sides now braid `Y` past `K` and forget `Δ[0]`, before applying `uncurry g`.
+  have h : (α_ Y K Δ[0]).inv ≫ (β_ Y K).hom ▷ Δ[0] ≫ (α_ K Y Δ[0]).hom ≫ K ◁ fst Y Δ[0] =
+      Y ◁ fst K Δ[0] ≫ (β_ Y K).hom := by
+    ext : 1 <;> simp
+  rw [reassoc_of% h]
 
 variable {K} in
 /-- Evaluating the exchanged map `K ⟶ Fun(Y, Z)` at a vertex `y` of `Y` gives the map
@@ -323,7 +356,7 @@ lemma exists_homotopy_const {Z : SSet.{u}} [KanComplex Z] (f : K ⟶ Z) :
   -- the vertex `f` to that vertex, which is a homotopy from a constant map to `f`.
   let v := (ihomObj₀Equiv K Z).symm f
   refine ⟨g.app _ v, ⟨ihomEdgeEquiv _ _
-    ((Edge.ofSimplicialObjectHomotopy H.toSimplicialObjectHomotopy v).ofEq ?_ rfl)⟩⟩
+    ((H.component v).ofEq ?_ rfl)⟩⟩
   rw [Equiv.eq_symm_apply, NatTrans.comp_app, types_comp_apply, ihomObj₀Equiv_constMaps_app]
 
 /-- A weakly contractible simplicial set is connected. -/
@@ -331,12 +364,10 @@ instance isConnected : K.IsConnected where
   nonempty := nonempty
   allEq := π₀.rec fun x ↦ π₀.rec fun y ↦ by
     obtain ⟨z, ⟨H⟩⟩ := exists_homotopy_const (toπ₀ K)
-    -- The homotopy induces equal maps on connected components, and the connected components of
-    -- the discrete target are its vertices.
-    suffices key : ∀ x : K _⦋0⦌, π₀.mk x = z from (key x).trans (key y).symm
-    intro x
-    have := congrArg (constπ₀Equiv _) (congrFun H.mapπ₀_eq (π₀.mk x))
-    simpa [mapπ₀_mk, toπ₀_app_zero] using this.symm
+    -- Homotopic maps to the discrete simplicial set on `π₀ K` are equal, so `toπ₀ K` is constant.
+    have key (x : K _⦋0⦌) : π₀.mk x = z := by
+      simp [← toπ₀_app_zero, ← H.eq_of_const]
+    exact (key x).trans (key y).symm
 
 end IsWeaklyContractible
 
@@ -354,7 +385,7 @@ theorem isWeaklyContractible_const_iff (ι : Type u) :
 
 section Boundary
 
-/-! ### The boundary of the `2`-simplex is not weakly contractible -/
+/-! ### The boundary of the `2`-simplex and the circle are not weakly contractible -/
 
 variable {G : Type u} [Group G]
 
@@ -425,6 +456,36 @@ theorem not_isWeaklyContractible_boundary_two : ¬ IsWeaklyContractible (∂Δ[2
   rw [v₂, c₁₂, one_mul] at h₁₂
   rw [c₀₂, h₁₂, h₀₁] at h₀₂
   exact absurd (mul_eq_right.1 h₀₂.symm) (by decide)
+
+/-- The simplicial circle, which is the pushout `S` of `Δ[1] ⟵ ∂Δ[1] ⟶ Δ[0]`, is not weakly
+contractible: its map to the nerve of `ℤ` sending its edge to `1` is not homotopic to a constant
+map. -/
+theorem not_isWeaklyContractible_of_isPushout_boundary_one {S : SSet.{u}} {l : Δ[1] ⟶ S}
+    {r : Δ[0] ⟶ S} {t : (∂Δ[1] : SSet.{u}) ⟶ Δ[0]} (sq : IsPushout ∂Δ[1].ι t l r) :
+    ¬ IsWeaklyContractible S := by
+  intro _
+  let G := Multiplicative (ULift.{u} ℤ)
+  let g : G := Multiplicative.ofAdd (ULift.up 1)
+  let N : SSet.{u} := nerve (SingleObj G)
+  have hN (x y : N _⦋0⦌) : x = y := ComposableArrows.ext₀ (Subsingleton.elim _ _)
+  let γ : N _⦋1⦌ := (nerve.edgeMk (C := SingleObj G) (x := SingleObj.star G)
+    (y := SingleObj.star G) g).edge
+  -- By definition, the edge of the nerve given by the morphism `g` represents `g`.
+  have hγ : nerve.edgeElem γ = g := rfl
+  -- The map from `S` sending its edge to `g`.
+  let φ : S ⟶ N := sq.desc (yonedaEquiv.symm γ) (const (N.δ 0 γ))
+    (boundary.hom_ext fun _ ↦ yonedaEquiv.injective (hN _ _))
+  obtain ⟨z, ⟨H⟩⟩ := IsWeaklyContractible.exists_homotopy_const φ
+  -- Both ends of the edge of `S` are its vertex, so a homotopy forces its value `g` to be `1`.
+  have hδ (i : Fin 2) : S.δ i (yonedaEquiv l) = yonedaEquiv r := by
+    have ht : boundary.ι i ≫ t = 𝟙 _ := stdSimplex.isTerminalObj₀.hom_ext _ _
+    rw [← stdSimplex.yonedaEquiv_δ_comp, ← boundary.ι_ι, Category.assoc, sq.w]
+    simp [reassoc_of% ht]
+  have hφ : φ.app _ (yonedaEquiv l) = γ := by
+    rw [← yonedaEquiv_comp, sq.inl_desc, Equiv.apply_symm_apply]
+  have h := nerve.edgeElem_homotopy H (yonedaEquiv l)
+  rw [hδ, hδ, nerve.edgeElem_const_app, mul_one, hφ, hγ] at h
+  exact absurd (mul_eq_right.1 h.symm) (by decide)
 
 end Boundary
 

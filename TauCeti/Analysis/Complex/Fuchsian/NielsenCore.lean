@@ -187,23 +187,24 @@ theorem frontier_nielsenCore :
 variable {Γ} {Γ' : Subgroup PSL(2, ℝ)} {g : PSL(2, ℝ)}
 
 /-- The ambient homeomorphism of conjugate quotients sends the source core onto the target core. -/
-theorem image_quotientConjHomeomorph_nielsenCore (h : ConjAct.toConjAct g • Γ = Γ') :
-    quotientConjHomeomorph h '' Γ.nielsenCore = Γ'.nielsenCore := by
+theorem image_orbitRelQuotientSMulHomeomorph_nielsenCore (h : ConjAct.toConjAct g • Γ = Γ') :
+    TauCeti.MulAction.orbitRelQuotientSMulHomeomorph g h '' Γ.nielsenCore = Γ'.nielsenCore := by
   have hHull := Γ.nielsenHull_conjAct_smul g
   rw [h, ← Set.image_smul] at hHull
   rw [nielsenCore_def, nielsenCore_def, hHull]
-  simp only [Set.image_image, quotientConjHomeomorph_mk]
+  simp only [Set.image_image, TauCeti.MulAction.orbitRelQuotientSMulHomeomorph_mk]
 
 /-- Conjugation induces a homeomorphism between the coarse Nielsen cores. -/
 def nielsenCoreConjHomeomorph (h : ConjAct.toConjAct g • Γ = Γ') :
     Γ.nielsenCore ≃ₜ Γ'.nielsenCore :=
-  ((quotientConjHomeomorph h).image _).trans
-    (Homeomorph.setCongr (image_quotientConjHomeomorph_nielsenCore h))
+  ((TauCeti.MulAction.orbitRelQuotientSMulHomeomorph g h).image _).trans
+    (Homeomorph.setCongr (image_orbitRelQuotientSMulHomeomorph_nielsenCore h))
 
 /-- The core homeomorphism is the restriction of the ambient quotient homeomorphism. -/
 @[simp]
 theorem val_nielsenCoreConjHomeomorph_apply (h : ConjAct.toConjAct g • Γ = Γ') (q : Γ.nielsenCore) :
-    (nielsenCoreConjHomeomorph h q).val = quotientConjHomeomorph h q.val := by
+    (nielsenCoreConjHomeomorph h q).val =
+      TauCeti.MulAction.orbitRelQuotientSMulHomeomorph g h q.val := by
   simp [nielsenCoreConjHomeomorph]
 
 end Subgroup

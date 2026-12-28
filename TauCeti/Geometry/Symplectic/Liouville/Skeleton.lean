@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Liouville.Completion
+import TauCeti.Geometry.Manifold.Flow.LeastPeriod
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
+import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Symplectic.Liouville.LinearAtInfinity
 
 /-!
@@ -24,16 +26,17 @@ The first description is not treated here; for the second, with stable sets, see
 
 Here the skeleton is defined directly from the vector field, with no reference to a domain:
 `TauCeti.liouvilleSkeleton Z` is the set of points whose forward trajectory under the flow of `Z`
-stays in some compact set (for an incomplete field, this condition is read through the junk values
-of `TauCeti.flowOf`). On a completion of `W` it is the set of points whose forward trajectory
-stays in `W` (`TauCeti.IsLiouvilleCompletion.mem_liouvilleSkeleton_iff`), that is
-`⋂_{t > 0} ψ_{-t}(W)` (`TauCeti.IsLiouvilleCompletion.liouvilleSkeleton_eq_iInter_image`). Since
-the left-hand side does not mention `W`, this intersection is the same for every Liouville domain
-whose completion is `M`. A point off the skeleton escapes to infinity: its forward trajectory
-leaves every compact set for good
-(`TauCeti.IsLiouvilleCompletion.notMem_liouvilleSkeleton_iff`). The key input is that every compact
-subset of a completion lies in the forward flow image `ψ_T(W)` for all large `T`
-(`TauCeti.IsLiouvilleCompletion.eventually_subset_image_flowOf`); applied to a second Liouville
+stays in some compact set. For a `C¹` field, complete or not, on a Hausdorff boundaryless manifold
+modelled on a complete space, the forward trajectory of such a point is defined for all `t ≥ 0`
+(`TauCeti.mem_flowDomain_of_mem_liouvilleSkeleton`); in general the condition may be read through
+the junk values of `TauCeti.flowOf`. On a completion of `W` it is the set of points whose forward
+trajectory stays in `W` (`TauCeti.IsLiouvilleCompletion.mem_liouvilleSkeleton_iff`), that is
+`⋂_{t > 0} ψ_{-t}(W)` (`TauCeti.IsLiouvilleCompletion.liouvilleSkeleton_eq_iInter_image`). Since the
+left-hand side does not mention `W`, this intersection is the same for every Liouville domain whose
+completion is `M`. A point off the skeleton escapes to infinity: its forward trajectory leaves every
+compact set for good (`TauCeti.IsLiouvilleCompletion.notMem_liouvilleSkeleton_iff`). The key input
+is that every compact subset of a completion lies in the forward flow image `ψ_T(W)` for all large
+`T` (`TauCeti.IsLiouvilleCompletion.eventually_subset_image_flowOf`); applied to a second Liouville
 domain with the same completion, it says that two such domains each lie in a forward flow image of
 the other.
 
@@ -46,11 +49,17 @@ the other.
 
 * `TauCeti.notMem_liouvilleSkeleton_of_tendsto_atTop`: a point along whose forward trajectory a
   continuous function tends to `+∞` lies off the skeleton.
-* `TauCeti.mem_liouvilleSkeleton_of_eq_zero`: the zeros of a `C¹` vector field lie in its
-  skeleton.
-* `TauCeti.mem_liouvilleSkeleton_of_tendsto`: a point whose forward trajectory converges lies in
-  the skeleton of a complete `C¹` vector field.
-* `TauCeti.isInvariant_liouvilleSkeleton`, `TauCeti.flowOf_mem_liouvilleSkeleton_iff`,
+* `ContMDiffAt.mem_liouvilleSkeleton_of_eq_zero`: a zero lies in the skeleton if the field is `C¹`
+  there.
+* `TauCeti.mem_liouvilleSkeleton_of_flowOf_eq`: the periodic points of a `C¹` vector field lie in
+  its skeleton.
+* `ContinuousOn.mem_liouvilleSkeleton_of_tendsto`: a point whose forward trajectory is continuous
+  and converges lies in the skeleton.
+* `TauCeti.mem_flowDomain_of_mem_liouvilleSkeleton`: the forward trajectory of a point of the
+  skeleton of a `C¹` vector field, complete or not, is defined for all `t ≥ 0`.
+* `TauCeti.flowOf_mem_liouvilleSkeleton_iff`: for any `C¹` field on a Hausdorff manifold,
+  `flowOf` preserves and reflects skeleton membership even when the field is incomplete.
+* `TauCeti.isInvariant_liouvilleSkeleton`,
   `TauCeti.image_flowOf_liouvilleSkeleton`: the skeleton of a complete `C¹` vector field is
   invariant under its flow.
 * `TauCeti.liouvilleSkeleton_dilation`: the skeleton of the dilation field `x ↦ c • x`, `c > 0`,
@@ -65,6 +74,9 @@ the other.
 * `TauCeti.IsLiouvilleCompletion.isCompact_liouvilleSkeleton`,
   `TauCeti.IsLiouvilleCompletion.liouvilleSkeleton_subset_interior`: the skeleton of a completion
   of `W` is compact and lies in the interior of `W`.
+* `TauCeti.IsLiouvilleCompletion.notMem_liouvilleSkeleton_of_notMem_interior`,
+  `TauCeti.IsLiouvilleCompletion.notMem_liouvilleSkeleton_of_mem_frontier`: points outside the
+  interior of `W`, in particular its boundary points, lie off the skeleton of a completion.
 
 ## References
 
@@ -88,9 +100,11 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 /-- The **skeleton** of a vector field `Z`: the points whose forward trajectory under the flow of
 `Z` stays in some compact set. For the Liouville field of a completion `M` of a Liouville domain
 `W` it is the skeleton `⋂_{t > 0} ψ_{-t}(W)` of the Liouville manifold `M`, where `ψ` is the flow of
-`Z` (`TauCeti.IsLiouvilleCompletion.liouvilleSkeleton_eq_iInter_image`). The description by
-trajectories holds for a complete field; for an incomplete one the condition is read through the
-junk values that `TauCeti.flowOf` takes outside the maximal domain of the flow. -/
+`Z` (`TauCeti.IsLiouvilleCompletion.liouvilleSkeleton_eq_iInter_image`). For a `C¹` field
+on a Hausdorff boundaryless manifold modelled on a complete space, the forward trajectory of a point
+of the skeleton is defined for all `t ≥ 0`, even if the field is not complete
+(`TauCeti.mem_flowDomain_of_mem_liouvilleSkeleton`). In general the condition may be read through
+the junk values that `TauCeti.flowOf` takes outside the maximal domain of the flow. -/
 def liouvilleSkeleton (Z : (x : M) → TangentSpace I x) : Set M :=
   {x | ∃ K : Set M, IsCompact K ∧ ∀ t : ℝ, 0 ≤ t → flowOf Z t x ∈ K}
 
@@ -100,6 +114,21 @@ variable {Z : (x : M) → TangentSpace I x} {x : M}
 theorem mem_liouvilleSkeleton :
     x ∈ liouvilleSkeleton Z ↔ ∃ K : Set M, IsCompact K ∧ ∀ t : ℝ, 0 ≤ t → flowOf Z t x ∈ K :=
   Iff.rfl
+
+/-- If the trajectory of a point off the skeleton is continuous on `[0, b]`, then for each
+compact set there is a time `t ≥ b` at which the trajectory lies outside that set. -/
+theorem _root_.ContinuousOn.exists_flowOf_notMem_of_notMem_liouvilleSkeleton (b : ℝ)
+    (hcont : ContinuousOn (fun t ↦ flowOf Z t x) (Icc 0 b))
+    (hx : x ∉ liouvilleSkeleton Z) {K : Set M} (hk : IsCompact K) :
+    ∃ t ≥ b, flowOf Z t x ∉ K := by
+  by_contra! h
+  apply hx
+  refine mem_liouvilleSkeleton.mpr
+    ⟨K ∪ (fun t ↦ flowOf Z t x) '' Icc 0 b, hk.union (isCompact_Icc.image_of_continuousOn hcont),
+      fun t ht ↦ ?_⟩
+  rcases le_total b t with hb | hb
+  · exact Or.inl (h t hb)
+  · exact Or.inr ⟨t, ⟨ht, hb⟩, rfl⟩
 
 /-- A point whose forward trajectory tends to infinity, leaving every compact set for good, lies
 off the skeleton. -/
@@ -117,63 +146,83 @@ theorem notMem_liouvilleSkeleton_of_tendsto_atTop {g : M → ℝ} (hg : Continuo
   notMem_liouvilleSkeleton_of_tendsto
     ((hx.mono_right atTop_le_cocompact).of_tendsto_comp (comap_cocompact_le hg))
 
-section Flow
-
-variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
-
-/-- **The zeros of a vector field lie in its skeleton**: the trajectory through a zero of a `C¹`
-field is constant. -/
-theorem mem_liouvilleSkeleton_of_eq_zero (hZ : ContMDiff I I.tangent 1 (T% Z)) (hx : Z x = 0) :
-    x ∈ liouvilleSkeleton Z :=
-  ⟨{x}, isCompact_singleton, fun t _ ↦
-    flowOf_eq_of_isMIntegralCurve hZ (isMIntegralCurve_const (I := I) hx) t⟩
-
-/-- **A point whose forward trajectory converges lies in the skeleton** of a complete `C¹` vector
-field: the trajectory on `[0, ∞)`, together with its limit, is compact. -/
-theorem mem_liouvilleSkeleton_of_tendsto (hZ : ContMDiff I I.tangent 1 (T% Z))
-    (hc : IsCompleteVectorField Z) {p : M} (hx : Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)) :
-    x ∈ liouvilleSkeleton Z := by
-  refine ⟨insert p (range fun t : ℝ≥0 ↦ flowOf Z t x), Tendsto.isCompact_insert_range_of_cocompact
-    ?_ ((hc.isMIntegralCurve_flowOf hZ x).continuous.comp NNReal.continuous_coe),
-    fun t ht ↦ .inr ⟨⟨t, ht⟩, rfl⟩⟩
+/-- A point lies in the skeleton if its forward trajectory is continuous and converges.
+The trajectory together with its limit is compact. -/
+theorem _root_.ContinuousOn.mem_liouvilleSkeleton_of_tendsto
+    (hc : ContinuousOn (fun t ↦ flowOf Z t x) (Ici 0)) {p : M}
+    (hx : Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)) : x ∈ liouvilleSkeleton Z := by
+  have hcont : Continuous fun t : ℝ≥0 ↦ flowOf Z t x :=
+    hc.comp_continuous NNReal.continuous_coe fun t ↦ t.coe_nonneg
+  refine ⟨insert p (range fun t : ℝ≥0 ↦ flowOf Z t x),
+    Tendsto.isCompact_insert_range_of_cocompact ?_ hcont, fun t ht ↦ .inr ⟨⟨t, ht⟩, rfl⟩⟩
   rw [cocompact_eq_atTop]
   exact hx.comp (NNReal.tendsto_coe_atTop.2 tendsto_id)
 
-variable [CompleteSpace E]
+section Flow
 
-/-- The skeleton of a complete `C¹` vector field is invariant under its global flow. -/
-theorem isInvariant_liouvilleSkeleton (hZ : ContMDiff I I.tangent 1 (T% Z))
-    (hc : IsCompleteVectorField Z) : IsInvariant (globalFlow Z hZ hc) (liouvilleSkeleton Z) := by
-  intro s x ⟨K, hK, hxK⟩
-  have hψ := flowOf_eq_globalFlow hZ hc
-  set ψ := globalFlow Z hZ hc
-  rw [hψ] at hxK
-  -- The forward trajectory of `ψ_s x` is that of `x` from time `s` on; before time `0` it runs
-  -- through the compact arc `ψ_{[s, 0]} x`.
-  refine ⟨K ∪ (fun t ↦ ψ t x) '' Icc s 0,
-    hK.union (isCompact_Icc.image (ψ.continuous continuous_id continuous_const)), fun t _ ↦ ?_⟩
-  rw [hψ, ← ψ.map_add]
-  by_cases hts : 0 ≤ t + s
-  · exact Or.inl (hxK _ hts)
-  · exact Or.inr ⟨t + s, ⟨by linarith, by linarith⟩, rfl⟩
+variable [T2Space M] [IsManifold I 1 M]
+
+omit [T2Space M] in
+/-- A zero of a vector field lies in its skeleton if the field is `C¹` there. -/
+theorem _root_.ContMDiffAt.mem_liouvilleSkeleton_of_eq_zero
+    (hZ : ContMDiffAt I I.tangent 1 (T% Z) x) (hx : Z x = 0) : x ∈ liouvilleSkeleton Z :=
+  ⟨{x}, isCompact_singleton, fun t _ ↦ hZ.flowOf_eq_self_of_eq_zero hx t⟩
+
+/-- **The periodic points of a vector field lie in its skeleton**: the trajectory of a point which
+returns to itself at a nonzero time is compact. -/
+theorem mem_liouvilleSkeleton_of_flowOf_eq (hZ : ContMDiff I I.tangent 1 (T% Z)) {t : ℝ}
+    (ht : (t, x) ∈ flowDomain Z) (hx : flowOf Z t x = x) (ht₀ : t ≠ 0) :
+    x ∈ liouvilleSkeleton Z :=
+  ⟨range fun s ↦ flowOf Z s x, (periodic_flowOf_of_flowOf_eq hZ ht hx).compact_of_continuous ht₀
+    (continuous_flowOf_of_flowOf_eq hZ ht hx ht₀), fun s _ ↦ mem_range_self s⟩
+
+/-- For a `C¹` field on a Hausdorff `C¹` manifold, skeleton membership is invariant under
+`flowOf`, including at times outside the maximal flow domain. -/
+theorem flowOf_mem_liouvilleSkeleton_iff (hZ : ContMDiff I I.tangent 1 (T% Z)) (s : ℝ) :
+    flowOf Z s x ∈ liouvilleSkeleton Z ↔ x ∈ liouvilleSkeleton Z := by
+  by_cases hs : (s, x) ∈ flowDomain Z
+  · have back {y : M} {r : ℝ} (hr : (r, y) ∈ flowDomain Z)
+        (hy : flowOf Z r y ∈ liouvilleSkeleton Z) : y ∈ liouvilleSkeleton Z := by
+      by_contra hn
+      obtain ⟨K, hK, htrap⟩ := mem_liouvilleSkeleton.mp hy
+      have hcont := (isMIntegralCurveOn_flowOf hZ y).continuousOn.mono
+        (Icc_subset_uIcc.trans (uIcc_subset_setOf_mem_flowDomain hr))
+      obtain ⟨t, ht, hnot⟩ :=
+        hcont.exists_flowOf_notMem_of_notMem_liouvilleSkeleton r hn (hK.insert y)
+      apply hnot
+      by_cases ht' : (t, y) ∈ flowDomain Z
+      · have he := (mem_flowDomain_flowOf_and_flowOf_eq_add hZ ht' hr right_mem_uIcc).2
+        rw [add_sub_cancel] at he
+        exact Or.inr (he ▸ htrap (t - r) (sub_nonneg.mpr ht))
+      · rw [flowOf_of_notMem ht']
+        exact mem_insert _ _
+    refine ⟨back hs, fun hx ↦ back (neg_mem_flowDomain_flowOf hZ hs) ?_⟩
+    rwa [flowOf_neg_flowOf hZ hs]
+  · rw [flowOf_of_notMem hs]
 
 /-- The flow of a complete `C¹` vector field maps its skeleton onto itself. -/
 theorem image_flowOf_liouvilleSkeleton (hZ : ContMDiff I I.tangent 1 (T% Z))
     (hc : IsCompleteVectorField Z) (s : ℝ) :
     flowOf Z s '' liouvilleSkeleton Z = liouvilleSkeleton Z := by
-  rw [flowOf_eq_globalFlow hZ hc]
-  exact (Flow.isInvariant_iff_image_eq _ _).1 (isInvariant_liouvilleSkeleton hZ hc) s
+  have h : flowOf Z s ⁻¹' liouvilleSkeleton Z = liouvilleSkeleton Z :=
+    Set.ext fun _ ↦ flowOf_mem_liouvilleSkeleton_iff hZ s
+  simpa only [h] using Set.image_preimage_eq (liouvilleSkeleton Z) (flowOf_surjective hZ hc s)
 
-/-- **The skeleton of a complete `C¹` vector field is invariant under its flow**: `ψ_s x` lies in
-the skeleton exactly when `x` does. -/
-theorem flowOf_mem_liouvilleSkeleton_iff (hZ : ContMDiff I I.tangent 1 (T% Z))
-    (hc : IsCompleteVectorField Z) (s : ℝ) :
-    flowOf Z s x ∈ liouvilleSkeleton Z ↔ x ∈ liouvilleSkeleton Z := by
-  -- `ψ_{-s}(𝔠) = ψ_s⁻¹(𝔠)`.
-  have := image_flowOf_liouvilleSkeleton hZ hc (-s)
-  rw [flowOf_eq_globalFlow hZ hc, Flow.image_eq_preimage_symm, neg_neg,
-    ← flowOf_eq_globalFlow hZ hc] at this
-  exact Set.ext_iff.1 this x
+variable [CompleteSpace E] [BoundarylessManifold I M]
+
+/-- **The forward trajectory of a point of the skeleton is defined for all `t ≥ 0`.** A trajectory
+of a `C¹` field that stays in a compact set cannot end at a finite time. No completeness of the
+field is needed. -/
+theorem mem_flowDomain_of_mem_liouvilleSkeleton (hZ : ContMDiff I I.tangent 1 (T% Z))
+    (hx : x ∈ liouvilleSkeleton Z) {t : ℝ} (ht : 0 ≤ t) : (t, x) ∈ flowDomain Z :=
+  let ⟨_, hK, hxK⟩ := mem_liouvilleSkeleton.1 hx
+  mem_flowDomain_of_mapsTo hZ hK ht fun s hs ↦ hxK s hs.1
+
+/-- The skeleton of a complete `C¹` vector field is invariant under its global flow. -/
+theorem isInvariant_liouvilleSkeleton (hZ : ContMDiff I I.tangent 1 (T% Z))
+    (hc : IsCompleteVectorField Z) : IsInvariant (globalFlow Z hZ hc) (liouvilleSkeleton Z) := by
+  rw [← flowOf_eq_globalFlow hZ hc]
+  exact fun s _ hx ↦ (flowOf_mem_liouvilleSkeleton_iff hZ s).2 hx
 
 end Flow
 
@@ -202,7 +251,7 @@ end Dilation
 
 namespace IsLiouvilleCompletion
 
-variable [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless]
+variable [IsManifold I (⊤ : ℕ∞) M] [T2Space M] [I.Boundaryless]
   {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {W : Set M}
 
 /-- **Compact sets are absorbed by the forward flow images of the domain.** Let `M` be a completion
@@ -212,6 +261,9 @@ all large `T`. In particular, if `W'` is a second Liouville domain whose complet
 theorem eventually_subset_image_flowOf (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) {K : Set M} (hK : IsCompact K) :
     ∀ᶠ T in atTop, K ⊆ flowOf Z T '' W := by
+  rcases K.eq_empty_or_nonempty with rfl | ⟨x, -⟩
+  · simp
+  have := h.finiteDimensional x
   -- The radial coordinate `r` is continuous, so it is bounded on `K` by some `c`, and
   -- `{r ≤ e^T} = ψ_T(W)` for `T ≥ 0`.
   obtain ⟨c, hc⟩ := (hK.image (h.continuous_liouvilleRadialCoordinate hZ)).bddAbove
@@ -226,6 +278,7 @@ under the forward Liouville flow. -/
 private theorem tendsto_flowOf_cocompact (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) {t₀ : ℝ} (hx : flowOf Z t₀ x ∉ W) :
     Tendsto (fun t ↦ flowOf Z t x) atTop (cocompact M) := by
+  have := h.finiteDimensional x
   -- From time `t₀` on, the radial coordinate of the trajectory is `e^(t - t₀) r(ψ_{t₀} x)` with
   -- `r(ψ_{t₀} x) > 1`, so it tends to `+∞`, and `r` is continuous.
   have h1 := (h.one_lt_liouvilleRadialCoordinate_iff hZ).2 hx
@@ -255,8 +308,9 @@ among the Liouville domains whose completion is `M`. -/
 theorem liouvilleSkeleton_eq_iInter_image (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) :
     liouvilleSkeleton Z = ⋂ t > (0 : ℝ), flowOf Z (-t) '' W := by
-  obtain ⟨ψ, hψ⟩ := h.exists_flow_eq hZ
   ext x
+  have := h.finiteDimensional x
+  obtain ⟨ψ, hψ⟩ := h.exists_flow_eq hZ
   simp only [mem_iInter₂, h.mem_liouvilleSkeleton_iff hZ, funext (hψ _),
     ψ.image_eq_preimage_symm, neg_neg, mem_preimage]
   refine ⟨fun hx t ht ↦ hx t ht.le, fun hx t ht ↦ ?_⟩
@@ -279,6 +333,9 @@ theorem notMem_liouvilleSkeleton_iff (h : IsLiouvilleCompletion ω α W)
 /-- **The skeleton of a completion is compact.** -/
 theorem isCompact_liouvilleSkeleton (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) : IsCompact (liouvilleSkeleton Z) := by
+  rcases (liouvilleSkeleton Z).eq_empty_or_nonempty with h0 | ⟨x, -⟩
+  · exact h0 ▸ isCompact_empty
+  have := h.finiteDimensional x
   obtain ⟨ψ, hψ⟩ := h.exists_flow_eq hZ
   have hsk : liouvilleSkeleton Z = ⋂ t ∈ Ici (0 : ℝ), flowOf Z t ⁻¹' W := by
     ext x
@@ -299,6 +356,19 @@ theorem liouvilleSkeleton_subset_interior (h : IsLiouvilleCompletion ω α W)
   have := h.flowOf_neg_mem_interior hZ (h.isCompleteVectorField hZ)
     ((h.mem_liouvilleSkeleton_iff hZ).1 hx 1 zero_le_one) one_pos
   rwa [h.flowOf_flowOf hZ, neg_add_cancel, flowOf_zero Z] at this
+
+/-- Points outside the interior of the Liouville domain of a completion, in particular its
+boundary points, lie off the skeleton. -/
+theorem notMem_liouvilleSkeleton_of_notMem_interior (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) (hx : x ∉ interior W) :
+    x ∉ liouvilleSkeleton Z :=
+  fun hx' ↦ hx (h.liouvilleSkeleton_subset_interior hZ hx')
+
+/-- The boundary points of the Liouville domain of a completion lie off the skeleton. -/
+theorem notMem_liouvilleSkeleton_of_mem_frontier (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) (hx : x ∈ frontier W) :
+    x ∉ liouvilleSkeleton Z :=
+  h.notMem_liouvilleSkeleton_of_notMem_interior hZ (disjoint_right.1 disjoint_interior_frontier hx)
 
 end IsLiouvilleCompletion
 

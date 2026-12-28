@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
+public import TauCeti.Algebra.Category.GradedModuleCat.Concentrated
 public import TauCeti.Algebra.Category.GradedModuleCat.Shift
 public import TauCeti.Algebra.Homology.EulerCharacteristic.ExtEuler.Graded.Basic
 public import TauCeti.Algebra.Homology.Ext.Equivalence
@@ -54,6 +55,8 @@ qdim Extⁿ(X, Y) = ∑ j, q⁻ʲ dim_k Extⁿ(X, Y{j}) = ∑ j, qʲ dim_k Ext�
 * `TauCeti.gradedExtShiftTargetInverseEquiv`: `Ext^{n,j}(X, Y{-1}) ≃ₗ[k] Ext^{n,j-1}(X, Y)`.
 * `TauCeti.gradedExtShiftSourceEquiv`: `Ext^{n,j}(X{1}, Y) ≃ₗ[k] Ext^{n,j-1}(X, Y)`.
 * `TauCeti.gradedExtShiftSourceInverseEquiv`: `Ext^{n,j}(X{-1}, Y) ≃ₗ[k] Ext^{n,j+1}(X, Y)`.
+* `TauCeti.GradedModuleCat.gradedExtZeroEquivHom`: for graded modules,
+  `Ext^{0,j}(X, Y) ≃ₗ[k] Hom(X, Y{j})`.
 
 ## Main results
 
@@ -503,6 +506,41 @@ theorem GradedModuleCat.subsingleton_gradedExt_iff_subsingleton_ext_shiftObj
       Subsingleton (Ext.{w} X (Y.shiftObj j) n) :=
   (extAddEquivOfIso (Iso.refl X)
     ((GradedModuleCat.shiftPowIso 𝒜 j).app Y) n).toEquiv.subsingleton_congr
+
+/-- **Bigraded `Ext` in cohomological degree zero is graded Hom into the internal shift**:
+`Ext⁰(X, Y{j}) ≃ₗ[k] Hom(X, Y{j})`, for the explicit shift `Y{j}`. -/
+noncomputable def GradedModuleCat.gradedExtZeroEquivHom (X Y : GradedModuleCat.{v} 𝒜) (j : ℤ) :
+    GradedExt.{w} (GradedModuleCat.shift 𝒜) X Y 0 j ≃ₗ[k] (X ⟶ Y.shiftObj j) :=
+  (Ext.linearEquiv₀ (R := k)).trans (GradedModuleCat.homShiftPowEquiv 𝒜 X Y j)
+
+/-- The identification of degree-zero bigraded `Ext` with graded Hom reads a class as a map and
+composes it with the comparison of the `j`-th power of the shift with the shift by `j`. -/
+@[simp]
+theorem GradedModuleCat.gradedExtZeroEquivHom_apply (X Y : GradedModuleCat.{v} 𝒜) (j : ℤ)
+    (x : GradedExt.{w} (GradedModuleCat.shift 𝒜) X Y 0 j) :
+    GradedModuleCat.gradedExtZeroEquivHom X Y j x =
+      Ext.linearEquiv₀ (R := k) x ≫ (GradedModuleCat.shiftPowIso 𝒜 j).hom.app Y := by
+  rw [GradedModuleCat.gradedExtZeroEquivHom, LinearEquiv.trans_apply,
+    GradedModuleCat.homShiftPowEquiv_apply]
+
+/-- The class of a graded map into the internal shift `Y{j}` is the class of its composite with the
+comparison of the shift by `j` with the `j`-th power of the shift. -/
+@[simp]
+theorem GradedModuleCat.gradedExtZeroEquivHom_symm_apply (X Y : GradedModuleCat.{v} 𝒜) (j : ℤ)
+    (f : X ⟶ Y.shiftObj j) :
+    (GradedModuleCat.gradedExtZeroEquivHom.{w} X Y j).symm f =
+      Ext.mk₀ (f ≫ (GradedModuleCat.shiftPowIso 𝒜 j).inv.app Y) := by
+  rw [GradedModuleCat.gradedExtZeroEquivHom, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    GradedModuleCat.homShiftPowEquiv_symm_apply, Ext.linearEquiv₀_symm_apply]
+
+/-- If `X` is generated in degree `d` and `Y` is concentrated in degree zero, then `Ext⁰(X, Y{j})`
+vanishes for `j ≠ d`. -/
+theorem GradedModuleCat.subsingleton_gradedExt_zero_of_isGeneratedInDegree
+    {X Y : GradedModuleCat.{v} 𝒜} {d j : ℤ} (hX : X.grading.IsGeneratedInDegree A d)
+    (hY : ∀ p, p ≠ 0 → Y.grading.piece p = ⊥) (hj : j ≠ d) :
+    Subsingleton (GradedExt.{w} (GradedModuleCat.shift 𝒜) X Y 0 j) :=
+  have := GradedModuleCat.subsingleton_hom_shiftObj_of_isGeneratedInDegree hX hY hj
+  (GradedModuleCat.gradedExtZeroEquivHom X Y j).injective.subsingleton
 
 /-- Any integer internal shift of a source preserves a uniform cohomological bound on its
 graded Ext groups. -/

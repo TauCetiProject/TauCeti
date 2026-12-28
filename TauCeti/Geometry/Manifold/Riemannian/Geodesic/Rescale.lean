@@ -60,11 +60,11 @@ theorem alongCurveWithin_leviCivitaConnection_rescale_const
         ⟨(g.rescale (fun _ ↦ c) contMDiff_const fun _ ↦ hc).toRiemannianMetric⟩;
       letI : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
         IsContMDiffRiemannianBundle.of_le hn;
-      alongCurveWithin (leviCivitaConnection I M) γ V s t) =
+      alongCurveWithin (CovariantDerivative.leviCivitaConnection I M) γ V s t) =
     (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩;
       letI : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
         IsContMDiffRiemannianBundle.of_le hn;
-      alongCurveWithin (leviCivitaConnection I M) γ V s t) :=
+      alongCurveWithin (CovariantDerivative.leviCivitaConnection I M) γ V s t) :=
   have : IsManifold I 1 M := IsManifold.of_le (n := 2) (by norm_num)
   alongCurveWithin_congr_covariantDerivative fun _ hY ↦
     leviCivitaConnection_rescale_const_apply g hn hc hY
@@ -76,11 +76,11 @@ theorem accelerationWithin_leviCivitaConnection_rescale_const (γ : ℝ → M) (
         ⟨(g.rescale (fun _ ↦ c) contMDiff_const fun _ ↦ hc).toRiemannianMetric⟩;
       letI : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
         IsContMDiffRiemannianBundle.of_le hn;
-      accelerationWithin (leviCivitaConnection I M) γ s t) =
+      accelerationWithin (CovariantDerivative.leviCivitaConnection I M) γ s t) =
     (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩;
       letI : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
         IsContMDiffRiemannianBundle.of_le hn;
-      accelerationWithin (leviCivitaConnection I M) γ s t) :=
+      accelerationWithin (CovariantDerivative.leviCivitaConnection I M) γ s t) :=
   have : IsManifold I 1 M := IsManifold.of_le (n := 2) (by norm_num)
   accelerationWithin_congr_covariantDerivative fun _ hY ↦
     leviCivitaConnection_rescale_const_apply g hn hc hY
@@ -153,11 +153,11 @@ theorem geodesicSpray_rescale_const :
         ⟨(g.rescale (fun _ ↦ c) contMDiff_const fun _ ↦ hc).toRiemannianMetric⟩;
       letI : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
         IsContMDiffRiemannianBundle.of_le hn;
-      (leviCivitaConnection I M).geodesicSpray) =
+      (CovariantDerivative.leviCivitaConnection I M).geodesicSpray) =
     (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩;
       letI : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
         IsContMDiffRiemannianBundle.of_le hn;
-      (leviCivitaConnection I M).geodesicSpray) := by
+      (CovariantDerivative.leviCivitaConnection I M).geodesicSpray) := by
   have : IsManifold I 1 M := IsManifold.of_le (n := 2) (by norm_num)
   funext z; simp only [CovariantDerivative.geodesicSpray_apply]
   exact congrArg (fun Γ : E →L[ℝ] E →L[ℝ] E ↦ (z.snd, -Γ z.snd z.snd))

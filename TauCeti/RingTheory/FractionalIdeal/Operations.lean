@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.FractionalIdeal.Operations
 public import Mathlib.RingTheory.PicardGroup
 
+import TauCeti.RingTheory.Localization.Submodule
 import TauCeti.RingTheory.PicardGroup.Submodule
 
 /-!
@@ -43,6 +44,8 @@ at pin `66889eada51a`, Apache 2.0, by Michael Stoll).
   localization.
 * `FractionalIdeal.coeToSubmodule_spanSingleton_mul` identifies the underlying submodule of
   `spanSingleton S x * I` with the submodule of `I` scaled by `x`.
+* `FractionalIdeal.coeToSubmodule_coeIdeal_mul`: the underlying submodule of the product `I * A` of
+  an ideal and a fractional ideal is `I • A`.
 * `coeToSubmodule_toPrincipalIdeal_mul` gives the same formula for multiplication by
   `toPrincipalIdeal R L x` in the group of invertible fractional ideals.
 * `FractionalIdeal.spanSingleton_inv_mul_cancel_left`: scaling by a unit and then by its inverse
@@ -199,6 +202,13 @@ submodule `x • I`. -/
 theorem coeToSubmodule_spanSingleton_mul (x : P) (I : FractionalIdeal S P) :
     ((spanSingleton S x * I : FractionalIdeal S P) : Submodule R P) = x • (I : Submodule R P) := by
   rw [coeToSubmodule_mul, coeToSubmodule_spanSingleton, Submodule.span_singleton_mul]
+
+omit [IsLocalization S P] in
+/-- The product of an ideal `I` and a fractional ideal `A` has as its underlying submodule the
+scalar multiple `I • A`. -/
+theorem coeToSubmodule_coeIdeal_mul (I : Ideal R) (A : FractionalIdeal S P) :
+    ((I * A : FractionalIdeal S P) : Submodule R P) = I • (A : Submodule R P) := by
+  rw [coeToSubmodule_mul, coeToSubmodule_coeIdeal, IsLocalization.coeSubmodule_mul_eq_smul]
 
 /-- Scaling a fractional ideal by a unit and then by its inverse returns the ideal. -/
 theorem spanSingleton_inv_mul_cancel_left (x : Pˣ) (I : FractionalIdeal S P) :

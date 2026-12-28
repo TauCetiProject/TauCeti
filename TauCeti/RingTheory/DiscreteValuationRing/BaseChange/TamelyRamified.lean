@@ -26,7 +26,7 @@ import TauCeti.RingTheory.TensorProduct.Maps
 
 Let `A → A'` be an extension of discrete valuation rings with fraction fields `K ⊆ K'`, and let
 `L / K` be a finite separable extension. If `L` is tamely ramified with respect to `A`, then every
-factor field `L'` of `K' ⊗[K] L` is tamely ramified with respect to `A'` (Stacks, Lemma 15.116.9
+factor field `L'` of `K' ⊗[K] L` is tamely ramified with respect to `A'` (Stacks, Lemma 15.117.9
 (0EXY), the tame half).
 
 Write the image of a uniformizer `π` of `A` in `A'` as `u' ϖ' ^ m` for a unit `u'` and a uniformizer
@@ -46,12 +46,12 @@ homomorphism.
 ## Main results
 
 * `TauCeti.Algebra.IsTamelyRamifiedWRT.baseChange`: tamely ramified extensions of a discrete
-  valuation ring are stable under base change (Stacks, Lemma 15.116.9, tame case).
+  valuation ring are stable under base change (Stacks, Lemma 15.117.9, tame case).
 
 ## References
 
-* [Stacks Project, Lemma 15.116.7](https://stacks.math.columbia.edu/tag/0EXW).
-* [Stacks Project, Lemma 15.116.9](https://stacks.math.columbia.edu/tag/0EXY).
+* [Stacks Project, Lemma 15.117.7](https://stacks.math.columbia.edu/tag/0EXW).
+* [Stacks Project, Lemma 15.117.9](https://stacks.math.columbia.edu/tag/0EXY).
 -/
 
 public section

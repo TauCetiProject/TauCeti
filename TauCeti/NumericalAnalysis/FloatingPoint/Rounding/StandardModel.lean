@@ -31,6 +31,8 @@ whenever `b` is.
   subtraction.
 * `TauCeti.FloatingPointFormat.IsRoundToNearest.hasRelativeError_add`: the standard model for
   addition, for a real-valued round-to-nearest function.
+* `TauCeti.FloatingPointFormat.IsRoundToNearest.hasRelativeError_sub`: the standard model for
+  subtraction, for a real-valued round-to-nearest function.
 
 ## References
 
@@ -84,6 +86,17 @@ theorem IsRoundToNearest.hasRelativeError_add {rnd : ℝ → ℝ} (h : F.IsRound
       HasRelativeError (F.unitRoundoff .nearest) (rnd (a + b)) (a + b) := by
   obtain ⟨y, hy, h₁, h₂⟩ := (F.isRounding_nearest_coe h).hasRelativeError_add ha hb hab
   obtain rfl : rnd (a + b) = y := EReal.coe_eq_coe_iff.1 hy
+  exact ⟨h₁, h₂⟩
+
+/-- **The standard model for subtraction**, for a real round-to-nearest function: if `a` and `b`
+are numbers of the format and `|a - b| ≤ Ω`, then `rnd (a - b) = (a - b)(1 + δ)` and
+`a - b = rnd (a - b) (1 + ε)` with `|δ|, |ε| ≤ u`. -/
+theorem IsRoundToNearest.hasRelativeError_sub {rnd : ℝ → ℝ} (h : F.IsRoundToNearest rnd)
+    (ha : a ∈ F.numbers) (hb : b ∈ F.numbers) (hab : |a - b| ≤ F.maxFinite) :
+    HasRelativeError (F.unitRoundoff .nearest) (a - b) (rnd (a - b)) ∧
+      HasRelativeError (F.unitRoundoff .nearest) (rnd (a - b)) (a - b) := by
+  obtain ⟨y, hy, h₁, h₂⟩ := (F.isRounding_nearest_coe h).hasRelativeError_sub ha hb hab
+  obtain rfl : rnd (a - b) = y := EReal.coe_eq_coe_iff.1 hy
   exact ⟨h₁, h₂⟩
 
 end FloatingPointFormat

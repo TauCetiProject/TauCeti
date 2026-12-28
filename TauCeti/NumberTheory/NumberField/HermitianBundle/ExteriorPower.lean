@@ -77,10 +77,6 @@ variable (h : HermitianMetric K E)
 
 section Gram
 
-/-- The complex fibre of `E` at `σ` as a normed group, with the norm of `h_σ`. -/
-private abbrev fiberNormedAddCommGroup (σ : K →+* ℂ) : NormedAddCommGroup (Codomain σ ⊗[𝓞 K] E) :=
-  (h.toCore σ).toNormedAddCommGroup
-
 /-- The complex fibre of `E` at `σ` as an inner product space, with the inner product `h_σ`. -/
 private abbrev fiberInnerProductSpace (σ : K →+* ℂ) :
     letI := h.fiberNormedAddCommGroup σ

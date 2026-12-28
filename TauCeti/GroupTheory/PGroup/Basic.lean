@@ -37,6 +37,8 @@ that a homomorphism into a pro-`p` group kills their intersection.
 
 * `IsPGroup.exists_pow_pow_eq_one_map`: every element in the image of a `p`-group under a monoid
   homomorphism has `p`-power order.
+* `IsPGroup.exists_pow_pow_notMem`, `IsAddPGroup.exists_nsmul_nsmul_notMem`: some `p`-power power of
+  an element outside a subgroup `A` lies outside `A` and has its `p`-th power in `A`.
 * `IsPGroup.natCard_eq_pow_padicValNat`, `IsAddPGroup.natCard_eq_pow_padicValNat`: for prime `p`,
   the cardinality of a finite (additive) `p`-group is `p ^ padicValNat p (Nat.card G)`.
 * `IsPGroup.isUnit_natCard`, `IsPGroup.invertibleCard`: for prime `p`, the order of a finite
@@ -95,6 +97,18 @@ This supplies the power-order hypothesis for a representation of a `p`-group. -/
 theorem _root_.IsPGroup.exists_pow_pow_eq_one_map {M : Type*} [Monoid M] (hG : IsPGroup p G)
     (f : G →* M) (g : G) : ∃ n : ℕ, f g ^ p ^ n = 1 :=
   (hG g).elim fun n hn => ⟨n, by rw [← map_pow, hn, map_one]⟩
+
+/-- In a `p`-group, let `x` be an element outside a subgroup `A`. Then some power `x ^ p ^ j` lies
+outside `A` and has its `p`-th power in `A`. -/
+@[to_additive /-- In an additive `p`-group, let `x` be an element outside a subgroup `A`. Then some
+multiple `p ^ j • x` lies outside `A` and has its `p`-th multiple in `A`. -/]
+theorem _root_.IsPGroup.exists_pow_pow_notMem (hG : IsPGroup p G) {A : Subgroup G} {x : G}
+    (hx : x ∉ A) : ∃ j, x ^ p ^ j ∉ A ∧ (x ^ p ^ j) ^ p ∈ A := by
+  obtain ⟨j, hj, hj'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
+    (p := fun n ↦ x ^ p ^ n ∈ A) (by simpa using hx) ((hG x).imp fun n hn ↦ by
+      rw [hn]
+      exact one_mem A)
+  exact ⟨j, hj, by rwa [← pow_mul, ← pow_succ]⟩
 
 /-- For prime `p`, a finite `p`-group has order the power of `p` given by the `p`-adic valuation
 of its order. -/

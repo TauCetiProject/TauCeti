@@ -55,6 +55,8 @@ extend continuously to `t = 1`.
 * `MeasureTheory.Lp.norm_const_two_sq`: the squared `L²` norm of a constant class.
 * `MeasureTheory.Lp.const_smul`: the constant class of `c • d` is `c` times the constant class
   of `d`.
+* `MeasureTheory.Lp.range_constₗ_eq_span_const_one`: the scalar constant classes are the line
+  spanned by the constant class `1`.
 * `MeasureTheory.Lp.const_eq_zero_iff`: for a nonzero measure, the constant class of `c` vanishes
   exactly when `c = 0`.
 * `MeasureTheory.Lp.compMeasurePreserving_const`: composition with a measure-preserving map fixes
@@ -119,6 +121,14 @@ theorem norm_const_two_sq (c : F) : ‖Lp.const 2 μ c‖ ^ 2 = ‖c‖ ^ 2 * μ
 theorem const_smul {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 F] [IsBoundedSMul 𝕜 F] (c : 𝕜) (d : F) :
     Lp.const p μ (c • d) = c • Lp.const p μ d :=
   (Lp.constₗ p μ 𝕜).map_smul c d
+
+/-- The constant classes of scalar functions form the line spanned by the constant class `1`. -/
+theorem range_constₗ_eq_span_const_one {𝕜 : Type*} [NormedRing 𝕜] :
+    LinearMap.range (Lp.constₗ p μ 𝕜 : 𝕜 →ₗ[𝕜] Lp 𝕜 p μ) = 𝕜 ∙ Lp.const p μ (1 : 𝕜) := by
+  ext f
+  simp only [LinearMap.mem_range, Lp.constₗ_apply, Submodule.mem_span_singleton]
+  refine exists_congr fun c ↦ ?_
+  rw [← const_smul, smul_eq_mul, mul_one]
 
 /-- For a finite nonzero measure, the constant class of `c` vanishes exactly when `c = 0`. -/
 @[simp]

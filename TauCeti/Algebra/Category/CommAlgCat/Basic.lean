@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
+public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
+import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
+import Mathlib.CategoryTheory.Limits.Types.Limits
 
 /-!
 # Basic facts about commutative algebras
@@ -18,24 +21,28 @@ The scalar tower `k → R → S` of a single morphism is Mathlib's `IsScalarTowe
 
 It also records that the forgetful functor from commutative `k`-algebras in any universe to
 commutative rings reflects isomorphisms. Mathlib's `CommAlgCat.reflectsIsomorphisms_forget` covers
-only algebras in the universe of `k`. The forgetful functor to algebras is full.
+only algebras in the universe of `k`. In the same generality, the forgetful functor to types
+reflects limits. The forgetful functor to algebras is full.
 
 ## Main statements
 
 * `CommAlgCat.isScalarTower_toAlgebra_of_comp`: the scalar tower `R → S → T`.
 * `CommAlgCat.reflectsIsomorphisms_forget₂CommRingCat`: the forgetful functor to commutative rings
   reflects isomorphisms.
+* `CommAlgCat.reflectsLimitsOfSize_forget`: the forgetful functor to types reflects limits.
 * `TauCeti.CommAlgCat.full_forget₂AlgCat`: the forgetful functor to algebras is full.
 * `CommAlgCat.ofHom_isoEquivAlgEquiv` recovers the morphism of an isomorphism of algebras.
 * `CommAlgCat.Hom.toRingHom_comp`: the ring map of a composite is the composite of the ring maps.
+* `TauCeti.CommAlgCat.subsingleton_of_surjective_pi` gives disjointness of distinct factors
+  in a product decomposition.
 * `CommAlgCat.forgetSMul`: scaling by `l ∈ k`, a natural endomorphism of `forget (CommAlgCat k)`.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory Limits Opposite
 
-universe v u
+universe w w' v u
 
 namespace CommAlgCat
 
@@ -63,6 +70,26 @@ instance reflectsIsomorphisms_forget₂CommRingCat :
   reflects f _ :=
     let i := asIso ((forget CommRingCat.{v}).map ((forget₂ (CommAlgCat.{v} k) _).map f))
     (isoMk { f.hom, i.toEquiv with }).isIso_hom
+
+/-- The forgetful functor from commutative algebras to types reflects limits. -/
+instance reflectsLimitsOfSize_forget : ReflectsLimitsOfSize.{w, w'}
+    (forget (CommAlgCat.{v} k)) where
+  reflectsLimitsOfShape {J _} := ⟨fun {F} ↦ ⟨fun {c} hc ↦ by
+    -- Elements of the limit are equal when all their projections are.
+    have hext {x y : c.pt} (h : ∀ j, (c.π.app j).hom x = (c.π.app j).hom y) : x = y :=
+      Concrete.isLimit_ext _ hc x y h
+    have hfac (s : Cone F) (j : J) (x : s.pt) :
+        (c.π.app j).hom (hc.lift ((forget (CommAlgCat.{v} k)).mapCone s) x) = (s.π.app j).hom x :=
+      ConcreteCategory.congr_hom (hc.fac ((forget (CommAlgCat.{v} k)).mapCone s) j) x
+    exact ⟨.ofFaithful (forget (CommAlgCat.{v} k)) hc
+      (fun s ↦ ofHom {
+        toFun := hc.lift ((forget (CommAlgCat.{v} k)).mapCone s)
+        map_one' := hext fun j ↦ by simp [hfac]
+        map_mul' _ _ := hext fun j ↦ by simp [hfac]
+        map_zero' := hext fun j ↦ by simp [hfac]
+        map_add' _ _ := hext fun j ↦ by simp [hfac]
+        commutes' _ := hext fun j ↦ by simp [hfac] })
+      fun _ ↦ rfl⟩⟩⟩
 
 /-- Bundling the forward map of the algebra equivalence associated to an isomorphism
 recovers its forward morphism. -/
@@ -96,6 +123,24 @@ end CommAlgCat
 namespace TauCeti.CommAlgCat
 
 variable {k : Type u} [CommRing k]
+
+/-- Distinct factors of a surjective map to a product of algebras have zero overlap.
+Any algebra receiving maps from both factors that agree on the source is trivial. -/
+lemma subsingleton_of_surjective_pi {ι : Type*} {C : CommAlgCat.{v} k}
+    {B : ι → CommAlgCat.{v} k} (π : ∀ i, C ⟶ B i)
+    (hπ : Function.Surjective (RingHom.pi fun i ↦ (π i).hom.toRingHom))
+    {i j : ι} (hij : i ≠ j) {Y : (CommAlgCat.{v} k)ᵒᵖ}
+    {a : Y ⟶ op (B i)} {b : Y ⟶ op (B j)} (hab : a ≫ (π i).op = b ≫ (π j).op) :
+    Subsingleton Y.unop := by
+  classical
+  -- Lift the characteristic idempotent of the i-th factor.
+  obtain ⟨c, hc⟩ := hπ (Pi.single i 1)
+  have hab' := congrArg (fun g ↦ g.unop c) hab
+  simp only [unop_comp, Quiver.Hom.unop_op, _root_.CommAlgCat.hom_comp, AlgHom.comp_apply] at hab'
+  have hci : π i c = 1 := (congrFun hc i).trans (Pi.single_eq_same i 1)
+  have hcj : π j c = 0 := (congrFun hc j).trans (Pi.single_eq_of_ne' hij 1)
+  rw [hci, hcj, map_one, map_zero] at hab'
+  exact subsingleton_of_zero_eq_one hab'.symm
 
 /-- The forgetful functor from commutative algebras to algebras is full. -/
 instance full_forget₂AlgCat : (forget₂ (CommAlgCat.{v} k) (AlgCat.{v} k)).Full where

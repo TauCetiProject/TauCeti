@@ -177,18 +177,13 @@ theorem legendre_inj {l l' : R} : legendre l = legendre l' ↔ l = l' :=
 /-- The affine points of the Legendre equation are the solutions of `y² = x (x - 1) (x - l)`. -/
 theorem equation_legendre_iff (x y : R) :
     (legendre l).toAffine.Equation x y ↔ y ^ 2 = x * (x - 1) * (x - l) := by
-  rw [Affine.equation_iff]
-  simp only [a₁_of_isCharNeTwoNF, a₃_of_isCharNeTwoNF, legendre_a₂, legendre_a₄, legendre_a₆]
-  constructor <;> intro h <;> linear_combination h
+  rw [legendre_eq_freyCurve, equation_freyCurve_iff, ← sub_eq_add_neg]
 
 /-- The affine points of the scaled Legendre equation are the solutions of
 `y² = x (x - d) (x - d l)`. -/
 theorem equation_scaledLegendre_iff (x y : R) :
     (scaledLegendre d l).toAffine.Equation x y ↔ y ^ 2 = x * (x - d) * (x - d * l) := by
-  rw [Affine.equation_iff]
-  simp only [a₁_of_isCharNeTwoNF, a₃_of_isCharNeTwoNF, scaledLegendre_a₂, scaledLegendre_a₄,
-    scaledLegendre_a₆]
-  constructor <;> intro h <;> linear_combination h
+  rw [scaledLegendre_eq_freyCurve, equation_freyCurve_iff, ← sub_eq_add_neg]
 
 /-! ### Invariants and ellipticity
 

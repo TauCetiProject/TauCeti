@@ -6,18 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Octonion.Normalizer
+public import TauCeti.RepresentationTheory.ClassicalGroups.Restriction
 public import TauCeti.GroupTheory.SemidirectProduct.CyclicTwo
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.SignedReversal
 import TauCeti.Data.ZMod.Two
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Normalizer
+import TauCeti.RepresentationTheory.Dual
+import TauCeti.RepresentationTheory.Invariants
+import TauCeti.RepresentationTheory.Irreducible.Dual
 
 /-!
-# Centralizers of the long-root `SL₃` and of `SO₃` in split `G₂`
+# Centralizers of subgroups of the long-root `SL₃` in split `G₂`
 
 Let `𝕆 = TauCeti.Octonion R` be the split octonions over a commutative ring `R` without zero
 divisors, and `Aut(𝕆) = TauCeti.automorphismGroup R (Octonion R)` its automorphism group, the
-split group `G₂`. This file computes the centralizers in `Aut(𝕆)` of two subgroups of the long-root
-`SL₃` (`TauCeti.Octonion.specialLinearAut`).
+split group `G₂`. This file computes the centralizers in `Aut(𝕆)` of three kinds of subgroups of
+the long-root `SL₃` (`TauCeti.Octonion.specialLinearAut`).
 
 * **`Z(SL₃) = μ₃`.** The centralizer of the long-root `SL₃` is the image of the centre of `SL₃(R)`,
   the scalar matrices `ζ` with `ζ ^ 3 = 1`
@@ -31,14 +35,34 @@ split group `G₂`. This file computes the centralizers in `Aut(𝕆)` of two su
   involution inverts the centre
   (`TauCeti.Octonion.graphAut_mul_specialLinearAut_mul_graphAut_of_mem_center`). The involution
   has order two and lies outside the long-root `SL₃`
-  (`TauCeti.Octonion.specialLinearSemidirectAut_injective`), so this centralizer is
+  (`TauCeti.Octonion.graphAut_notMem_range_specialLinearAut`), so this centralizer is
   `μ₃ ⋊ C₂` with `C₂` acting by inversion
   (`TauCeti.Octonion.centralizerMapSpecialIsometryGroupEquiv`); when `R` contains a primitive cube
   root of unity this is the symmetric group `S₃`.
+* **Irreducible homomorphisms.** Let `τ : Γ → SL₃(K)` be a homomorphism from a group, over an
+  algebraically closed field `K`, whose standard representation `Std ∘ τ` is irreducible. The
+  centralizer of `specialLinearAut ∘ τ` meets the long-root `SL₃` in its centre `μ₃`
+  (`TauCeti.Octonion.centralizer_range_specialLinearAut_comp_inf_range`), and it leaves the
+  long-root `SL₃` exactly when `Std ∘ τ` is self-dual
+  (`TauCeti.Octonion.exists_mem_centralizer_range_specialLinearAut_comp_notMem_range_iff`). So it
+  is `μ₃` when `Std ∘ τ` is not self-dual
+  (`TauCeti.Octonion.centralizer_range_specialLinearAut_comp_of_isEmpty_equiv_dual`,
+  `TauCeti.Octonion.centralizerRangeSpecialLinearAutCompEquiv`). When it is self-dual, every
+  element `g` of the centralizer outside the long-root `SL₃` is an involution inverting `μ₃` and
+  generates the centralizer with `μ₃`
+  (`TauCeti.Octonion.centralizer_range_specialLinearAut_comp_eq_sup_zpowers`), which is therefore
+  `μ₃ ⋊ C₂` (`TauCeti.Octonion.centralizerRangeSpecialLinearAutCompEquivOfNotMem`).
 
-Both computations go through the normalizer of the long-root `SL₃`. A subgroup `H` of the long-root
-`SL₃` whose fixed points on `𝕆` are exactly the split quadratic subalgebra `R × R` has its
-centralizer inside the setwise stabilizer of `R × R`, which is `SL₃ ⋊ C₂`
+Read over `ℂ` for an `SL₃(ℂ)`-valued parameter `φ_τ` that is discrete, that is, whose
+three-dimensional representation is irreducible, the last item computes the centralizer of
+`specialLinearAut ∘ φ_τ`, the octonion model of the `G₂`-valued parameter `j ∘ φ_τ` of Gan and
+Savin (identifying `specialLinearAut` with their embedding `j` is not done here). The centralizer
+is finite, so it is its own component group: `μ₃` when `φ_τ` is not self-dual and `S₃` when it
+is.
+
+All three computations go through the normalizer of the long-root `SL₃`. A subgroup `H` of the
+long-root `SL₃` whose fixed points on `𝕆` are exactly the split quadratic subalgebra `R × R` has
+its centralizer inside the setwise stabilizer of `R × R`, which is `SL₃ ⋊ C₂`
 (`TauCeti.Octonion.range_specialLinearSemidirectAut_eq_stabilizer`). An element `A` of `SL₃`
 centralizes `H` when `A` commutes with `H`, and `A` composed with `graphAut` does so when
 `A θ(B) A⁻¹ = B` for `B ∈ H`, where `θ` is the graph automorphism. For `H = SL₃` the first
@@ -46,6 +70,13 @@ condition is centrality and the second is impossible, as `θ` is not inner. For 
 graph automorphism is trivial on `H`, so both conditions say that `A` commutes with `SO₃`, which
 makes `A` scalar, hence central
 (`Matrix.SpecialLinearGroup.mem_center_of_commute_specialIsometryGroup_typeAGraphConjugator_two`).
+For `H` the image of an irreducible `τ`, the fixed points are `R × R` because neither `Std ∘ τ`
+nor its dual has a fixed vector
+(`TauCeti.Octonion.fixedPoints_map_range_specialLinearAut_of_isIrreducible`). The first condition
+makes `A` central by Schur's lemma
+(`TauCeti.mem_center_of_forall_commute_of_isIrreducible_comp_stdSLRep`), and the second says
+that `A` intertwines `Std ∘ θ ∘ τ`, which is the dual of `Std ∘ τ`
+(`TauCeti.stdSLRepCompTypeAGraphAutomorphismEquiv`), with `Std ∘ τ`.
 
 ## Main results
 
@@ -63,6 +94,13 @@ makes `A` scalar, hence central
   involution acts on the centre of the long-root `SL₃` by inversion.
 * `TauCeti.Octonion.centralizerMapSpecialIsometryGroupEquiv`: the centralizer of `SO₃` is
   isomorphic to `μ₃ ⋊ C₂`, with `C₂` acting by inversion.
+* `TauCeti.Octonion.exists_mem_centralizer_range_specialLinearAut_comp_notMem_range_iff`: for
+  irreducible `Std ∘ τ`, the centralizer of `specialLinearAut ∘ τ` leaves the long-root `SL₃`
+  exactly when `Std ∘ τ` is self-dual.
+* `TauCeti.Octonion.centralizerRangeSpecialLinearAutCompEquiv`: for irreducible and not self-dual
+  `Std ∘ τ`, the centralizer is isomorphic to the cube roots of unity.
+* `TauCeti.Octonion.centralizerRangeSpecialLinearAutCompEquivOfNotMem`: for irreducible and
+  self-dual `Std ∘ τ`, the centralizer is isomorphic to `μ₃ ⋊ C₂`.
 
 ## References
 
@@ -253,7 +291,11 @@ theorem graphAut_mul_specialLinearAut_mul_graphAut_of_mem_center
   rw [graphAut_mul_specialLinearAut_mul_graphAut,
     Matrix.SpecialLinearGroup.typeAGraphAutomorphism_eq_inv_of_mem_center 2 hA]
 
-/-! ### The group structure `μ₃ ⋊ C₂` of the centralizer of `SO₃` -/
+/-! ### Semidirect products `μ₃ ⋊ C₂` in `G₂`
+
+An involution of `𝕆` outside the long-root `SL₃` that inverts its centre generates, with that
+centre, a copy of `μ₃ ⋊ C₂`. Both the centralizer of `SO₃` and the centralizer of a self-dual
+irreducible homomorphism into the long-root `SL₃` have this form. -/
 
 /-- The cube roots of unity as automorphisms of `𝕆`, through
 `TauCeti.Octonion.centralizerRangeSpecialLinearAutEquiv`. -/
@@ -276,49 +318,68 @@ private theorem exists_specialLinearAut_eq_rootsOfUnityAut [NoZeroDivisors R]
   exact ⟨A, hA, by simpa [rootsOfUnityAut] using h⟩
 
 /-- The homomorphism `μ₃ ⋊ C₂ → Aut(𝕆)`, with `C₂` acting on `μ₃` by inversion, sending a cube
-root of unity `ζ` to `specialLinearAut ζ` and the generator of `C₂` to the pinned involution. -/
-private noncomputable def rootsOfUnitySemidirectAut [NoZeroDivisors R] :
+root of unity `ζ` to `specialLinearAut ζ` and the generator of `C₂` to an involution `g` that
+inverts the centre of the long-root `SL₃`. -/
+private noncomputable def rootsOfUnitySemidirectAut [NoZeroDivisors R]
+    (g : automorphismGroup R (Octonion R)) (hg : g * g = 1)
+    (hgA : ∀ A ∈ Subgroup.center (SpecialLinearGroup (Fin 3) R),
+      g * specialLinearAut A * g = specialLinearAut A⁻¹) :
     rootsOfUnity 3 R ⋊[inversionAction (rootsOfUnity 3 R)] Multiplicative (ZMod 2) →*
       automorphismGroup R (Octonion R) :=
-  SemidirectProduct.lift rootsOfUnityAut (specialLinearSemidirectAut.comp SemidirectProduct.inr)
+  SemidirectProduct.lift rootsOfUnityAut ((zmodMonoidHomEquiv 2 _).symm ⟨g, by rw [sq, hg]⟩)
     fun c => by
       refine MonoidHom.ext fun ζ => ?_
       obtain ⟨A, hA, hζ⟩ := exists_specialLinearAut_eq_rootsOfUnityAut ζ
       rcases Multiplicative.eq_one_or_eq_ofAdd_one c with rfl | rfl
       · simp
       · simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, inversionAction_ofAdd_one,
-          MulEquiv.inv_apply, map_inv, MulAut.conj_apply, specialLinearSemidirectAut_inr_ofAdd_one,
-          graphAut_inv, ← hζ]
-        rw [← map_inv, graphAut_mul_specialLinearAut_mul_graphAut_of_mem_center hA]
+          MulEquiv.inv_apply, map_inv, MulAut.conj_apply, zmodMonoidHomEquiv_symm_apply_ofAdd_one,
+          ← hζ]
+        rw [inv_eq_of_mul_eq_one_right hg, hgA A hA, map_inv]
 
-/-- If the cube root of unity `ζ` acts as `specialLinearAut A`, then `(ζ, c)` acts as the image
-of `(A, c)` in `SL₃ ⋊ C₂`. -/
-private theorem rootsOfUnitySemidirectAut_mk [NoZeroDivisors R] {ζ : rootsOfUnity 3 R}
-    {A : SpecialLinearGroup (Fin 3) R} (hζ : specialLinearAut A = rootsOfUnityAut ζ)
-    (c : Multiplicative (ZMod 2)) :
-    rootsOfUnitySemidirectAut ⟨ζ, c⟩ = specialLinearSemidirectAut ⟨A, c⟩ := by
-  simp [SemidirectProduct.mk_eq_inl_mul_inr, rootsOfUnitySemidirectAut, hζ]
+private theorem rootsOfUnitySemidirectAut_inl [NoZeroDivisors R]
+    {g : automorphismGroup R (Octonion R)} (hg : g * g = 1)
+    (hgA : ∀ A ∈ Subgroup.center (SpecialLinearGroup (Fin 3) R),
+      g * specialLinearAut A * g = specialLinearAut A⁻¹) (ζ : rootsOfUnity 3 R) :
+    rootsOfUnitySemidirectAut g hg hgA (.inl ζ) = centralizerRangeSpecialLinearAutEquiv.symm ζ := by
+  simp [rootsOfUnitySemidirectAut, rootsOfUnityAut]
 
-private theorem rootsOfUnitySemidirectAut_injective [NoZeroDivisors R] [Nontrivial R] :
-    Function.Injective (rootsOfUnitySemidirectAut (R := R)) := by
+private theorem rootsOfUnitySemidirectAut_inr_ofAdd_one [NoZeroDivisors R]
+    {g : automorphismGroup R (Octonion R)} (hg : g * g = 1)
+    (hgA : ∀ A ∈ Subgroup.center (SpecialLinearGroup (Fin 3) R),
+      g * specialLinearAut A * g = specialLinearAut A⁻¹) :
+    rootsOfUnitySemidirectAut g hg hgA (.inr (.ofAdd 1)) = g := by
+  rw [rootsOfUnitySemidirectAut, SemidirectProduct.lift_inr,
+    zmodMonoidHomEquiv_symm_apply_ofAdd_one]
+
+private theorem rootsOfUnitySemidirectAut_injective [NoZeroDivisors R]
+    {g : automorphismGroup R (Octonion R)} (hg : g * g = 1)
+    (hgA : ∀ A ∈ Subgroup.center (SpecialLinearGroup (Fin 3) R),
+      g * specialLinearAut A * g = specialLinearAut A⁻¹)
+    (hgr : g ∉ (specialLinearAut (R := R)).range) :
+    Function.Injective (rootsOfUnitySemidirectAut g hg hgA) := by
   refine (injective_iff_map_eq_one _).2 fun ⟨ζ, c⟩ h => ?_
   obtain ⟨A, -, hζ⟩ := exists_specialLinearAut_eq_rootsOfUnityAut ζ
-  -- The image of `(ζ, c)` is the image of `(A, c)` in `SL₃ ⋊ C₂`, which embeds in `Aut(𝕆)`.
-  have hAc : specialLinearSemidirectAut ⟨A, c⟩ = specialLinearSemidirectAut 1 := by
-    rw [← rootsOfUnitySemidirectAut_mk hζ, h, map_one]
-  have hAc' := specialLinearSemidirectAut_injective hAc
-  simp only [SemidirectProduct.ext_iff, SemidirectProduct.one_left,
-    SemidirectProduct.one_right] at hAc'
-  obtain ⟨rfl, rfl⟩ := hAc'
-  refine SemidirectProduct.ext (rootsOfUnityAut_injective ?_) rfl
-  rw [SemidirectProduct.one_left, map_one, ← map_one specialLinearAut, hζ]
+  rw [SemidirectProduct.mk_eq_inl_mul_inr, map_mul, rootsOfUnitySemidirectAut_inl hg hgA] at h
+  rcases Multiplicative.eq_one_or_eq_ofAdd_one c with rfl | rfl
+  · -- Over `1 ∈ C₂` the image is `specialLinearAut ζ`, and `μ₃` embeds in `Aut(𝕆)`.
+    rw [map_one, map_one, mul_one] at h
+    refine SemidirectProduct.ext (rootsOfUnityAut_injective ?_) rfl
+    rw [SemidirectProduct.one_left, map_one, ← h]
+    simp [rootsOfUnityAut]
+  · -- Over the generator the image is `specialLinearAut ζ * g`, which would put `g` in `SL₃`.
+    rw [rootsOfUnitySemidirectAut_inr_ofAdd_one] at h
+    refine absurd ⟨A⁻¹, ?_⟩ hgr
+    rw [map_inv, hζ, ← mul_eq_one_iff_inv_eq.mp h]
+    simp [rootsOfUnityAut]
 
-private theorem range_rootsOfUnitySemidirectAut [NoZeroDivisors R] (h2 : (2 : R) ≠ 0) :
-    (rootsOfUnitySemidirectAut (R := R)).range =
-      Subgroup.centralizer
-        (((typeAGraphConjugator 2 R : Matrix (Fin 3) (Fin 3) R).specialIsometryGroup
-          (RingHom.id R)).map specialLinearAut : Set (automorphismGroup R (Octonion R))) := by
-  rw [centralizer_map_specialIsometryGroup h2]
+private theorem range_rootsOfUnitySemidirectAut [NoZeroDivisors R]
+    {g : automorphismGroup R (Octonion R)} (hg : g * g = 1)
+    (hgA : ∀ A ∈ Subgroup.center (SpecialLinearGroup (Fin 3) R),
+      g * specialLinearAut A * g = specialLinearAut A⁻¹) :
+    (rootsOfUnitySemidirectAut g hg hgA).range =
+      (Subgroup.center (SpecialLinearGroup (Fin 3) R)).map specialLinearAut ⊔
+        Subgroup.zpowers g := by
   refine le_antisymm ?_ (sup_le ?_ ?_)
   · rintro _ ⟨⟨ζ, c⟩, rfl⟩
     obtain ⟨A, hA, hζ⟩ := exists_specialLinearAut_eq_rootsOfUnityAut ζ
@@ -327,13 +388,38 @@ private theorem range_rootsOfUnitySemidirectAut [NoZeroDivisors R] (h2 : (2 : R)
     refine mul_mem (Subgroup.mem_sup_left ⟨A, hA, hζ⟩) (Subgroup.mem_sup_right ?_)
     rcases Multiplicative.eq_one_or_eq_ofAdd_one c with rfl | rfl
     · simp
-    · simp
+    · rw [zmodMonoidHomEquiv_symm_apply_ofAdd_one]
+      exact Subgroup.mem_zpowers g
   · rintro _ ⟨A, hA, rfl⟩
     refine ⟨.inl (centralizerRangeSpecialLinearAutEquiv ⟨specialLinearAut A, ?_⟩), ?_⟩
     · rw [centralizer_range_specialLinearAut]
       exact Subgroup.mem_map_of_mem _ hA
-    · simp [rootsOfUnitySemidirectAut, rootsOfUnityAut]
-  · exact Subgroup.zpowers_le.mpr ⟨.inr (.ofAdd 1), by simp [rootsOfUnitySemidirectAut]⟩
+    · rw [rootsOfUnitySemidirectAut_inl, MulEquiv.symm_apply_apply]
+  · exact Subgroup.zpowers_le.mpr ⟨.inr (.ofAdd 1), rootsOfUnitySemidirectAut_inr_ofAdd_one hg hgA⟩
+
+/-- The subgroup generated by the centre of the long-root `SL₃` and an involution `g` outside it
+that inverts the centre is `μ₃ ⋊ C₂`, the generator of `C₂` going to `g`. -/
+private noncomputable def rootsOfUnitySemidirectAutEquiv [NoZeroDivisors R]
+    {g : automorphismGroup R (Octonion R)} (hg : g * g = 1)
+    (hgA : ∀ A ∈ Subgroup.center (SpecialLinearGroup (Fin 3) R),
+      g * specialLinearAut A * g = specialLinearAut A⁻¹)
+    (hgr : g ∉ (specialLinearAut (R := R)).range) :
+    rootsOfUnity 3 R ⋊[inversionAction (rootsOfUnity 3 R)] Multiplicative (ZMod 2) ≃*
+      ((Subgroup.center (SpecialLinearGroup (Fin 3) R)).map specialLinearAut ⊔
+        Subgroup.zpowers g : Subgroup (automorphismGroup R (Octonion R))) :=
+  (MonoidHom.ofInjective (rootsOfUnitySemidirectAut_injective hg hgA hgr)).trans
+    (MulEquiv.subgroupCongr (range_rootsOfUnitySemidirectAut hg hgA))
+
+private theorem coe_rootsOfUnitySemidirectAutEquiv_apply [NoZeroDivisors R]
+    {g : automorphismGroup R (Octonion R)} (hg : g * g = 1)
+    (hgA : ∀ A ∈ Subgroup.center (SpecialLinearGroup (Fin 3) R),
+      g * specialLinearAut A * g = specialLinearAut A⁻¹)
+    (hgr : g ∉ (specialLinearAut (R := R)).range)
+    (x : rootsOfUnity 3 R ⋊[inversionAction (rootsOfUnity 3 R)] Multiplicative (ZMod 2)) :
+    (rootsOfUnitySemidirectAutEquiv hg hgA hgr x : automorphismGroup R (Octonion R)) =
+      rootsOfUnitySemidirectAut g hg hgA x := by
+  rw [rootsOfUnitySemidirectAutEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
+    MonoidHom.ofInjective_apply]
 
 /-- **The centralizer of `SO₃` in `G₂` is `μ₃ ⋊ C₂`**: when `2 ≠ 0` in a ring without zero
 divisors, the centralizer of the image of `SO₃` is isomorphic to the semidirect product of the
@@ -346,8 +432,10 @@ noncomputable def centralizerMapSpecialIsometryGroupEquiv [NoZeroDivisors R] (h2
           (RingHom.id R)).map specialLinearAut : Set (automorphismGroup R (Octonion R))) ≃*
       rootsOfUnity 3 R ⋊[inversionAction (rootsOfUnity 3 R)] Multiplicative (ZMod 2) :=
   haveI : Nontrivial R := nontrivial_of_ne _ _ h2
-  ((MonoidHom.ofInjective rootsOfUnitySemidirectAut_injective).trans
-    (MulEquiv.subgroupCongr (range_rootsOfUnitySemidirectAut h2))).symm
+  ((rootsOfUnitySemidirectAutEquiv graphAut_mul_self
+    (fun _ => graphAut_mul_specialLinearAut_mul_graphAut_of_mem_center)
+    graphAut_notMem_range_specialLinearAut).trans
+      (MulEquiv.subgroupCongr (centralizer_map_specialIsometryGroup h2).symm)).symm
 
 /-- The inverse of `TauCeti.Octonion.centralizerMapSpecialIsometryGroupEquiv`, as an automorphism
 of `𝕆`, is the homomorphism `μ₃ ⋊ C₂ → Aut(𝕆)` it is built from. -/
@@ -355,9 +443,11 @@ private theorem coe_centralizerMapSpecialIsometryGroupEquiv_symm [NoZeroDivisors
     (h2 : (2 : R) ≠ 0)
     (x : rootsOfUnity 3 R ⋊[inversionAction (rootsOfUnity 3 R)] Multiplicative (ZMod 2)) :
     ((centralizerMapSpecialIsometryGroupEquiv h2).symm x : automorphismGroup R (Octonion R)) =
-      rootsOfUnitySemidirectAut x := by
+      rootsOfUnitySemidirectAut graphAut graphAut_mul_self
+        (fun _ => graphAut_mul_specialLinearAut_mul_graphAut_of_mem_center) x := by
+  have : Nontrivial R := nontrivial_of_ne _ _ h2
   rw [centralizerMapSpecialIsometryGroupEquiv, MulEquiv.symm_symm, MulEquiv.trans_apply,
-    MulEquiv.subgroupCongr_apply, MonoidHom.ofInjective_apply]
+    MulEquiv.subgroupCongr_apply, coe_rootsOfUnitySemidirectAutEquiv_apply]
 
 /-- A cube root of unity `ζ` corresponds under
 `TauCeti.Octonion.centralizerMapSpecialIsometryGroupEquiv` to the automorphism it gives in the
@@ -368,8 +458,7 @@ theorem coe_centralizerMapSpecialIsometryGroupEquiv_symm_inl [NoZeroDivisors R]
     ((centralizerMapSpecialIsometryGroupEquiv h2).symm (.inl ζ) :
         automorphismGroup R (Octonion R)) =
       centralizerRangeSpecialLinearAutEquiv.symm ζ := by
-  rw [coe_centralizerMapSpecialIsometryGroupEquiv_symm]
-  simp [rootsOfUnitySemidirectAut, rootsOfUnityAut]
+  rw [coe_centralizerMapSpecialIsometryGroupEquiv_symm, rootsOfUnitySemidirectAut_inl]
 
 /-- The generator of `C₂` corresponds under
 `TauCeti.Octonion.centralizerMapSpecialIsometryGroupEquiv` to the pinned involution. This is not
@@ -379,7 +468,287 @@ theorem coe_centralizerMapSpecialIsometryGroupEquiv_symm_inr_ofAdd_one [NoZeroDi
     (h2 : (2 : R) ≠ 0) :
     ((centralizerMapSpecialIsometryGroupEquiv h2).symm (.inr (.ofAdd 1)) :
         automorphismGroup R (Octonion R)) = graphAut := by
-  rw [coe_centralizerMapSpecialIsometryGroupEquiv_symm]
-  simp [rootsOfUnitySemidirectAut]
+  rw [coe_centralizerMapSpecialIsometryGroupEquiv_symm, rootsOfUnitySemidirectAut_inr_ofAdd_one]
+
+/-! ### Centralizers of irreducible homomorphisms into the long-root `SL₃`
+
+Let `τ : Γ → SL₃(K)` be a homomorphism whose standard representation is irreducible, over an
+algebraically closed field `K`. Then the centralizer of `specialLinearAut ∘ τ` in `G₂(K)` is the
+centre `μ₃` of the long-root `SL₃` when the standard representation of `τ` is not self-dual, and
+`μ₃ ⋊ C₂` when it is. -/
+
+section Irreducible
+
+variable {K : Type*} [Field K] {Γ : Type*} [Group Γ] {τ : Γ →* SpecialLinearGroup (Fin 3) K}
+
+/-- **An irreducible subgroup of the long-root `SL₃` fixes exactly the split quadratic
+subalgebra**: if the standard representation of `τ : Γ → SL₃(K)` is irreducible, then neither it
+nor its dual has a nonzero fixed vector, so the image of `τ` fixes no octonion with a nonzero
+vector entry. -/
+theorem fixedPoints_map_range_specialLinearAut_of_isIrreducible
+    [Representation.IsIrreducible ((stdSLRep K 3).comp τ)] :
+    fixedPoints (τ.range.map specialLinearAut) (Octonion K) = diagonalSubalgebra K := by
+  ext x
+  rw [SetLike.mem_coe, mem_diagonalSubalgebra]
+  refine ⟨fun hx => ?_, fun hx => mem_fixedPoints.mpr ?_⟩
+  · have he (γ : Γ) : (specialLinearAut (τ γ) : Octonion K ≃ₗ[K] Octonion K) x = x := by
+      simpa only [Subgroup.smul_def, LinearEquiv.smul_def] using
+        mem_fixedPoints.mp hx ⟨_, Subgroup.mem_map_of_mem _ ⟨γ, rfl⟩⟩
+    -- The upper vector entry is a fixed vector of the standard representation.
+    have hv : x.v ∈ Representation.invariants ((stdSLRep K 3).comp τ) := fun γ => by
+      simpa [stdSLRep_apply_apply] using congrArg Octonion.v (he γ)
+    -- The lower vector entry is, through the dot product, a fixed vector of its dual.
+    have hw : dotProductEquiv K (Fin 3) x.w ∈
+        (Representation.dual ((stdSLRep K 3).comp τ)).invariants := by
+      refine Representation.mem_invariants_dual_iff.2 fun γ u => ?_
+      -- Pair the fixed octonion `x` with `⟨0, 0, u, 0⟩` in the invariant polar form of the norm.
+      have h := polar_map_of_mem_automorphismGroup (specialLinearAut (τ γ)).property x ⟨0, 0, u, 0⟩
+      rw [he γ] at h
+      simpa [polar_normQuadraticForm, stdSLRep_apply_apply, dotProduct_comm] using h
+    rw [Representation.IsIrreducible.invariants_eq_bot_of_finrank_ne_one ‹_› (by simp),
+      Submodule.mem_bot] at hv
+    rw [(Representation.IsIrreducible.dual ‹_›).invariants_eq_bot_of_finrank_ne_one (by simp),
+      Submodule.mem_bot, LinearEquiv.map_eq_zero_iff] at hw
+    exact ⟨hv, hw⟩
+  · rintro ⟨_, ⟨B, -, rfl⟩⟩
+    ext <;> simp [Subgroup.smul_def, hx.1, hx.2]
+
+/-- **The centralizer of an irreducible homomorphism meets the long-root `SL₃` in its centre**:
+if the standard representation of `τ : Γ → SL₃(K)` is irreducible, the elements of the long-root
+`SL₃` commuting with `specialLinearAut ∘ τ` are the images of the cube roots of unity. -/
+theorem centralizer_range_specialLinearAut_comp_inf_range [IsAlgClosed K]
+    [Representation.IsIrreducible ((stdSLRep K 3).comp τ)] :
+    Subgroup.centralizer (Set.range (specialLinearAut ∘ τ)) ⊓ specialLinearAut.range =
+      (Subgroup.center (SpecialLinearGroup (Fin 3) K)).map specialLinearAut := by
+  refine le_antisymm ?_ (le_inf ?_ (Subgroup.map_le_range _ _))
+  · rintro _ ⟨hg, A, rfl⟩
+    refine Subgroup.mem_map_of_mem _
+      (mem_center_of_forall_commute_of_isIrreducible_comp_stdSLRep (σ := τ) fun γ =>
+        specialLinearAut_injective ?_)
+    simpa using Subgroup.mem_centralizer_iff.mp hg _ ⟨γ, rfl⟩
+  · rw [← centralizer_range_specialLinearAut]
+    exact Subgroup.centralizer_le fun _ ⟨γ, h⟩ => ⟨τ γ, h⟩
+
+/-- Conjugation by `specialLinearAut A * graphAut` inverts the centre of the long-root `SL₃`. -/
+private theorem conj_specialLinearAut_mul_graphAut_of_mem_center (A : SpecialLinearGroup (Fin 3) K)
+    {B : SpecialLinearGroup (Fin 3) K} (hB : B ∈ Subgroup.center (SpecialLinearGroup (Fin 3) K)) :
+    MulAut.conj (specialLinearAut A * graphAut) (specialLinearAut B) = specialLinearAut B⁻¹ := by
+  rw [conj_specialLinearAut_mul_graphAut,
+    SpecialLinearGroup.typeAGraphAutomorphism_eq_inv_of_mem_center 2 hB, MulAut.conj_apply,
+    Subgroup.mem_center_iff.mp (inv_mem hB) A, mul_inv_cancel_right]
+
+/-- An element of the centralizer of an irreducible homomorphism outside the long-root `SL₃` is
+`specialLinearAut A * graphAut` for some `A` conjugating the graph twist `θ ∘ τ` to `τ`. -/
+private theorem exists_eq_specialLinearAut_mul_graphAut_of_mem_centralizer
+    [Representation.IsIrreducible ((stdSLRep K 3).comp τ)] {g : automorphismGroup K (Octonion K)}
+    (hg : g ∈ Subgroup.centralizer (Set.range (specialLinearAut ∘ τ)))
+    (hgr : g ∉ (specialLinearAut (R := K)).range) :
+    ∃ A : SpecialLinearGroup (Fin 3) K, g = specialLinearAut A * graphAut ∧
+      ∀ γ, MulAut.conj A (SpecialLinearGroup.typeAGraphAutomorphism 2 K (τ γ)) = τ γ := by
+  rw [← MonoidHom.coe_comp, ← MonoidHom.coe_range, MonoidHom.range_comp] at hg
+  obtain ⟨A, ⟨rfl, -⟩ | ⟨rfl, hA⟩⟩ :=
+    exists_of_mem_centralizer_map fixedPoints_map_range_specialLinearAut_of_isIrreducible hg
+  · exact absurd ⟨A, rfl⟩ hgr
+  · refine ⟨A, rfl, fun γ => ?_⟩
+    rw [MulAut.conj_apply, mul_inv_eq_iff_eq_mul, hA _ ⟨γ, rfl⟩]
+
+/-- **The centralizer of an irreducible homomorphism leaves the long-root `SL₃` exactly when its
+standard representation is self-dual**: over an algebraically closed field, if the standard
+representation of `τ : Γ → SL₃(K)` is irreducible, then some element of `G₂(K)` outside the
+long-root `SL₃` commutes with `specialLinearAut ∘ τ` exactly when that representation is
+isomorphic to its dual. -/
+theorem exists_mem_centralizer_range_specialLinearAut_comp_notMem_range_iff [IsAlgClosed K]
+    [Representation.IsIrreducible ((stdSLRep K 3).comp τ)] :
+    (∃ g ∈ Subgroup.centralizer (Set.range (specialLinearAut ∘ τ)),
+        g ∉ (specialLinearAut (R := K)).range) ↔
+      Nonempty (Representation.Equiv ((stdSLRep K 3).comp τ)
+        ((stdSLDualRep K 3).comp τ)) := by
+  rw [nonempty_equiv_comp_stdSLDualRep_iff]
+  refine ⟨fun ⟨g, hg, hgr⟩ => ?_, fun ⟨A, hA⟩ => ⟨specialLinearAut A * graphAut, ?_, ?_⟩⟩
+  · obtain ⟨A, -, hA⟩ := exists_eq_specialLinearAut_mul_graphAut_of_mem_centralizer hg hgr
+    exact ⟨A, hA⟩
+  · refine Subgroup.mem_centralizer_iff.mpr ?_
+    rintro _ ⟨γ, rfl⟩
+    rw [eq_comm, ← mul_inv_eq_iff_eq_mul, ← MulAut.conj_apply, Function.comp_apply,
+      conj_specialLinearAut_mul_graphAut, hA]
+  · rintro ⟨B, hB⟩
+    refine graphAut_notMem_range_specialLinearAut ⟨A⁻¹ * B, ?_⟩
+    rw [map_mul, hB, map_inv, inv_mul_cancel_left]
+
+/-- **The centralizer of a non-self-dual irreducible homomorphism is `μ₃`**: over an
+algebraically closed field, if the standard representation of `τ : Γ → SL₃(K)` is irreducible
+and not isomorphic to its dual, the centralizer of `specialLinearAut ∘ τ` in `G₂(K)` is the
+centre of the long-root `SL₃`. -/
+theorem centralizer_range_specialLinearAut_comp_of_isEmpty_equiv_dual [IsAlgClosed K]
+    [Representation.IsIrreducible ((stdSLRep K 3).comp τ)]
+    (hd : IsEmpty (Representation.Equiv ((stdSLRep K 3).comp τ)
+      ((stdSLDualRep K 3).comp τ))) :
+    Subgroup.centralizer (Set.range (specialLinearAut ∘ τ)) =
+      (Subgroup.center (SpecialLinearGroup (Fin 3) K)).map specialLinearAut := by
+  rw [← centralizer_range_specialLinearAut_comp_inf_range (τ := τ), left_eq_inf]
+  intro g hg
+  by_contra hgr
+  exact not_nonempty_iff.mpr hd
+    ((exists_mem_centralizer_range_specialLinearAut_comp_notMem_range_iff).1 ⟨g, hg, hgr⟩)
+
+/-- **The centralizer of a non-self-dual irreducible homomorphism is the group `μ₃` of cube roots
+of unity**: the centralizer of `specialLinearAut ∘ τ` is that of the whole long-root `SL₃`
+(`TauCeti.Octonion.centralizerRangeSpecialLinearAutEquiv`). -/
+noncomputable def centralizerRangeSpecialLinearAutCompEquiv [IsAlgClosed K]
+    [Representation.IsIrreducible ((stdSLRep K 3).comp τ)]
+    (hd : IsEmpty (Representation.Equiv ((stdSLRep K 3).comp τ)
+      ((stdSLDualRep K 3).comp τ))) :
+    Subgroup.centralizer (Set.range (specialLinearAut ∘ τ)) ≃* rootsOfUnity 3 K :=
+  (MulEquiv.subgroupCongr ((centralizer_range_specialLinearAut_comp_of_isEmpty_equiv_dual
+    (τ := τ) hd).trans centralizer_range_specialLinearAut.symm)).trans
+      centralizerRangeSpecialLinearAutEquiv
+
+/-- The automorphism attached to a cube root of unity `ζ` by
+`TauCeti.Octonion.centralizerRangeSpecialLinearAutCompEquiv` is the one attached to it by
+`TauCeti.Octonion.centralizerRangeSpecialLinearAutEquiv`. -/
+@[simp]
+theorem coe_centralizerRangeSpecialLinearAutCompEquiv_symm_apply [IsAlgClosed K]
+    [Representation.IsIrreducible ((stdSLRep K 3).comp τ)]
+    (hd : IsEmpty (Representation.Equiv ((stdSLRep K 3).comp τ)
+      ((stdSLDualRep K 3).comp τ)))
+    (ζ : rootsOfUnity 3 K) :
+    ((centralizerRangeSpecialLinearAutCompEquiv hd).symm ζ :
+        automorphismGroup K (Octonion K)) = centralizerRangeSpecialLinearAutEquiv.symm ζ := by
+  rw [centralizerRangeSpecialLinearAutCompEquiv, MulEquiv.symm_trans_apply,
+    MulEquiv.subgroupCongr_symm_apply]
+
+/-- An element of the centralizer of an irreducible homomorphism outside the long-root `SL₃` is
+an involution. -/
+theorem mul_self_eq_one_of_mem_centralizer_range_specialLinearAut_comp [IsAlgClosed K]
+    [Representation.IsIrreducible ((stdSLRep K 3).comp τ)] {g : automorphismGroup K (Octonion K)}
+    (hg : g ∈ Subgroup.centralizer (Set.range (specialLinearAut ∘ τ)))
+    (hgr : g ∉ (specialLinearAut (R := K)).range) : g * g = 1 := by
+  obtain ⟨A, rfl, -⟩ := exists_eq_specialLinearAut_mul_graphAut_of_mem_centralizer hg hgr
+  -- The square lies in the long-root `SL₃`, hence in its centre.
+  have hsq : (specialLinearAut A * graphAut) * (specialLinearAut A * graphAut) ∈
+      Subgroup.centralizer (Set.range (specialLinearAut ∘ τ)) ⊓ specialLinearAut.range :=
+    ⟨mul_mem hg hg, A * SpecialLinearGroup.typeAGraphAutomorphism 2 K A, by
+      rw [map_mul, ← graphAut_mul_specialLinearAut_mul_graphAut]
+      simp only [mul_assoc]⟩
+  rw [centralizer_range_specialLinearAut_comp_inf_range] at hsq
+  obtain ⟨B, hB, hBg⟩ := hsq
+  -- It commutes with the element, which inverts the centre, so it has order dividing two and
+  -- three.
+  have h2 : B * B = 1 := by
+    refine inv_eq_iff_mul_eq_one.mp (specialLinearAut_injective ?_)
+    rw [← conj_specialLinearAut_mul_graphAut_of_mem_center A hB, MulAut.conj_apply, hBg]
+    group
+  have h3 : B ^ 3 = 1 := by
+    obtain ⟨r, hr, hrB⟩ := Matrix.SpecialLinearGroup.mem_center_iff.mp hB
+    rw [Fintype.card_fin] at hr
+    have h := congrArg (· ^ 3) hrB
+    simp only [← map_pow, hr, map_one] at h
+    refine Matrix.SpecialLinearGroup.ext _ _ fun i j => ?_
+    rw [Matrix.SpecialLinearGroup.coe_pow, ← h, Matrix.SpecialLinearGroup.coe_one]
+  have hB1 : B = 1 := by rw [← h3, pow_succ, sq, h2, one_mul]
+  rw [← hBg, hB1, map_one]
+
+/-- An element of the centralizer of an irreducible homomorphism outside the long-root `SL₃`
+inverts the centre of the long-root `SL₃`. -/
+private theorem mul_specialLinearAut_mul_of_mem_center [IsAlgClosed K]
+    [Representation.IsIrreducible ((stdSLRep K 3).comp τ)] {g : automorphismGroup K (Octonion K)}
+    (hg : g ∈ Subgroup.centralizer (Set.range (specialLinearAut ∘ τ)))
+    (hgr : g ∉ (specialLinearAut (R := K)).range) {B : SpecialLinearGroup (Fin 3) K}
+    (hB : B ∈ Subgroup.center (SpecialLinearGroup (Fin 3) K)) :
+    g * specialLinearAut B * g = specialLinearAut B⁻¹ := by
+  nth_rw 2 [← inv_eq_of_mul_eq_one_right
+    (mul_self_eq_one_of_mem_centralizer_range_specialLinearAut_comp hg hgr)]
+  obtain ⟨A, rfl, -⟩ := exists_eq_specialLinearAut_mul_graphAut_of_mem_centralizer hg hgr
+  rw [← MulAut.conj_apply, conj_specialLinearAut_mul_graphAut_of_mem_center A hB]
+
+/-- **The centralizer of a self-dual irreducible homomorphism is generated by `μ₃` and one
+involution**: over an algebraically closed field, if the standard representation of
+`τ : Γ → SL₃(K)` is irreducible, any element `g` of the centralizer of `specialLinearAut ∘ τ`
+outside the long-root `SL₃` generates the centralizer together with the centre of the long-root
+`SL₃`. Such a `g` exists exactly when the standard representation of `τ` is self-dual
+(`TauCeti.Octonion.exists_mem_centralizer_range_specialLinearAut_comp_notMem_range_iff`). -/
+theorem centralizer_range_specialLinearAut_comp_eq_sup_zpowers [IsAlgClosed K]
+    [Representation.IsIrreducible ((stdSLRep K 3).comp τ)] {g : automorphismGroup K (Octonion K)}
+    (hg : g ∈ Subgroup.centralizer (Set.range (specialLinearAut ∘ τ)))
+    (hgr : g ∉ (specialLinearAut (R := K)).range) :
+    Subgroup.centralizer (Set.range (specialLinearAut ∘ τ)) =
+      (Subgroup.center (SpecialLinearGroup (Fin 3) K)).map specialLinearAut ⊔
+        Subgroup.zpowers g := by
+  have hcen := centralizer_range_specialLinearAut_comp_inf_range (τ := τ)
+  refine le_antisymm (fun h hh => ?_)
+    (sup_le (hcen ▸ inf_le_left) (Subgroup.zpowers_le.mpr hg))
+  by_cases hhr : h ∈ specialLinearAut.range
+  · exact Subgroup.mem_sup_left (hcen ▸ ⟨hh, hhr⟩)
+  -- Otherwise `h * g⁻¹` lies in the long-root `SL₃`, hence in its centre.
+  obtain ⟨A, rfl, -⟩ := exists_eq_specialLinearAut_mul_graphAut_of_mem_centralizer hg hgr
+  obtain ⟨B, rfl, -⟩ := exists_eq_specialLinearAut_mul_graphAut_of_mem_centralizer hh hhr
+  have hm : specialLinearAut B * graphAut * (specialLinearAut A * graphAut)⁻¹ ∈
+      Subgroup.centralizer (Set.range (specialLinearAut ∘ τ)) ⊓ specialLinearAut.range :=
+    ⟨Subgroup.mul_mem _ hh (Subgroup.inv_mem _ hg), B * A⁻¹, by
+      rw [map_mul, map_inv, _root_.mul_inv_rev, graphAut_inv, mul_assoc,
+        ← mul_assoc graphAut graphAut, graphAut_mul_self, one_mul]⟩
+  rw [hcen] at hm
+  rw [← inv_mul_cancel_right (specialLinearAut B * graphAut) (specialLinearAut A * graphAut)]
+  exact mul_mem (Subgroup.mem_sup_left hm) (Subgroup.mem_sup_right (Subgroup.mem_zpowers _))
+
+/-- **The centralizer of a self-dual irreducible homomorphism is `μ₃ ⋊ C₂`**: over an
+algebraically closed field, if the standard representation of `τ : Γ → SL₃(K)` is irreducible,
+an element `g` of the centralizer of `specialLinearAut ∘ τ` outside the long-root `SL₃` gives an
+isomorphism of the centralizer with the semidirect product of the cube roots of unity by `C₂`
+acting by inversion. A root of unity `ζ` corresponds to `specialLinearAut ζ` and the generator
+of `C₂` to `g`. When `K` has characteristic other than `3` this group is the symmetric group
+`S₃`. -/
+noncomputable def centralizerRangeSpecialLinearAutCompEquivOfNotMem [IsAlgClosed K]
+    [Representation.IsIrreducible ((stdSLRep K 3).comp τ)] {g : automorphismGroup K (Octonion K)}
+    (hg : g ∈ Subgroup.centralizer (Set.range (specialLinearAut ∘ τ)))
+    (hgr : g ∉ (specialLinearAut (R := K)).range) :
+    Subgroup.centralizer (Set.range (specialLinearAut ∘ τ)) ≃*
+      rootsOfUnity 3 K ⋊[inversionAction (rootsOfUnity 3 K)] Multiplicative (ZMod 2) :=
+  ((rootsOfUnitySemidirectAutEquiv
+    (mul_self_eq_one_of_mem_centralizer_range_specialLinearAut_comp hg hgr)
+    (fun _ => mul_specialLinearAut_mul_of_mem_center hg hgr) hgr).trans
+      (MulEquiv.subgroupCongr
+        (centralizer_range_specialLinearAut_comp_eq_sup_zpowers hg hgr).symm)).symm
+
+/-- The inverse of `TauCeti.Octonion.centralizerRangeSpecialLinearAutCompEquivOfNotMem`, as an
+automorphism of `𝕆`, is the homomorphism `μ₃ ⋊ C₂ → Aut(𝕆)` it is built from. -/
+private theorem coe_centralizerRangeSpecialLinearAutCompEquivOfNotMem_symm [IsAlgClosed K]
+    [Representation.IsIrreducible ((stdSLRep K 3).comp τ)] {g : automorphismGroup K (Octonion K)}
+    (hg : g ∈ Subgroup.centralizer (Set.range (specialLinearAut ∘ τ)))
+    (hgr : g ∉ (specialLinearAut (R := K)).range)
+    (x : rootsOfUnity 3 K ⋊[inversionAction (rootsOfUnity 3 K)] Multiplicative (ZMod 2)) :
+    ((centralizerRangeSpecialLinearAutCompEquivOfNotMem hg hgr).symm x :
+        automorphismGroup K (Octonion K)) =
+      rootsOfUnitySemidirectAut g
+        (mul_self_eq_one_of_mem_centralizer_range_specialLinearAut_comp hg hgr)
+        (fun _ => mul_specialLinearAut_mul_of_mem_center hg hgr) x := by
+  rw [centralizerRangeSpecialLinearAutCompEquivOfNotMem, MulEquiv.symm_symm, MulEquiv.trans_apply,
+    MulEquiv.subgroupCongr_apply, coe_rootsOfUnitySemidirectAutEquiv_apply]
+
+/-- A cube root of unity `ζ` corresponds under
+`TauCeti.Octonion.centralizerRangeSpecialLinearAutCompEquivOfNotMem` to the automorphism it gives
+in the centralizer of the long-root `SL₃`. -/
+@[simp]
+theorem coe_centralizerRangeSpecialLinearAutCompEquivOfNotMem_symm_inl [IsAlgClosed K]
+    [Representation.IsIrreducible ((stdSLRep K 3).comp τ)] {g : automorphismGroup K (Octonion K)}
+    (hg : g ∈ Subgroup.centralizer (Set.range (specialLinearAut ∘ τ)))
+    (hgr : g ∉ (specialLinearAut (R := K)).range) (ζ : rootsOfUnity 3 K) :
+    ((centralizerRangeSpecialLinearAutCompEquivOfNotMem hg hgr).symm (.inl ζ) :
+        automorphismGroup K (Octonion K)) = centralizerRangeSpecialLinearAutEquiv.symm ζ := by
+  rw [coe_centralizerRangeSpecialLinearAutCompEquivOfNotMem_symm, rootsOfUnitySemidirectAut_inl]
+
+/-- The generator of `C₂` corresponds under
+`TauCeti.Octonion.centralizerRangeSpecialLinearAutCompEquivOfNotMem` to the chosen element `g`. -/
+@[simp]
+theorem coe_centralizerRangeSpecialLinearAutCompEquivOfNotMem_symm_inr_ofAdd_one [IsAlgClosed K]
+    [Representation.IsIrreducible ((stdSLRep K 3).comp τ)] {g : automorphismGroup K (Octonion K)}
+    (hg : g ∈ Subgroup.centralizer (Set.range (specialLinearAut ∘ τ)))
+    (hgr : g ∉ (specialLinearAut (R := K)).range) :
+    ((centralizerRangeSpecialLinearAutCompEquivOfNotMem hg hgr).symm (.inr (.ofAdd 1)) :
+        automorphismGroup K (Octonion K)) = g := by
+  rw [coe_centralizerRangeSpecialLinearAutCompEquivOfNotMem_symm,
+    rootsOfUnitySemidirectAut_inr_ofAdd_one]
+
+end Irreducible
 
 end TauCeti.Octonion

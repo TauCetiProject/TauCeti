@@ -21,7 +21,9 @@ closed balls shrinking to a point. This file records its most common special cas
 point `x` is a Lebesgue point of a locally integrable function `f` in the sense that the mean
 oscillation `⨍_{closedBall x r} ‖f - f x‖` tends to zero as `r → 0⁺` (also in `ℝ≥0∞` form, and
 over open balls), and the analogous statement for the averages of an `ℝ≥0∞`-valued function whose
-integral is finite near every point, over closed balls and over open balls.
+integral is finite near every point, over closed balls and over open balls. Without that finiteness
+one half remains: at almost every `x` the averages of `f` over the balls `ball x r` exceed each
+`t < f x` for all small `r`.
 
 The open-ball mean oscillation is reduced to the closed-ball one by doubling: for small `r`,
 `μ (closedBall x r) ≤ C μ (closedBall x (r / 2)) ≤ C μ (ball x r)`, so the mean oscillation over
@@ -147,5 +149,26 @@ theorem ae_tendsto_setLAverage_ball {f : α → ℝ≥0∞} (hf : AEMeasurable f
     hεfin (lintegral_mono_set (ball_subset_ball (hr.2.le.trans (min_le_right _ _))))))) ?_
   filter_upwards [Ioo_mem_nhdsLT hr.1] with s hs
   exact hδV ⟨hs.1, hs.2.trans (hr.2.trans_le (min_le_left _ _))⟩
+
+/-- **Averages over small balls exceed every level below the function.** For a uniformly locally
+doubling measure and an a.e. measurable `f : α → ℝ≥0∞`, at almost every `x`, for every `t < f x`
+the averages `⨍_{ball x r} f` exceed `t` for all small `r > 0`. Unlike in
+`IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball`, the integral of `f` need not be finite near
+any point. -/
+theorem ae_forall_lt_eventually_lt_setLAverage_ball {f : α → ℝ≥0∞} (hf : AEMeasurable f μ) :
+    ∀ᵐ x ∂μ, ∀ t < f x, ∀ᶠ r in 𝓝[>] (0 : ℝ), t < ⨍⁻ y in ball x r, f y ∂μ := by
+  -- The differentiation theorem is applied to the truncations `min f k`: they are bounded by `k`,
+  -- so their integrals are finite near every point.
+  have htrunc (k : ℕ) : ∀ᵐ x ∂μ,
+      Tendsto (fun r => ⨍⁻ y in ball x r, min (f y) k ∂μ) (𝓝[>] 0) (𝓝 (min (f x) k)) := by
+    have := μ.isLocallyFiniteMeasure_smul (ENNReal.natCast_ne_top k)
+    have : IsLocallyFiniteMeasure (μ.withDensity fun y => min (f y) k) :=
+      Measure.isLocallyFiniteMeasure_of_le
+        ((withDensity_mono (.of_forall fun _ => min_le_right _ _)).trans (withDensity_const _).le)
+    exact ae_tendsto_setLAverage_ball μ (hf.min aemeasurable_const)
+  filter_upwards [ae_all_iff.2 htrunc] with x hx t ht
+  obtain ⟨k, hk⟩ := ENNReal.exists_nat_gt ht.ne_top
+  filter_upwards [(hx k).eventually (lt_mem_nhds (lt_min ht hk))] with r hr
+  exact hr.trans_le (setLAverage_mono_ae _ (.of_forall fun _ => min_le_left _ _))
 
 end IsUnifLocDoublingMeasure

@@ -427,6 +427,13 @@ theorem AffineIndependent.image_of_injOn {F : Type*} [AddCommGroup F] [Module �
 
 namespace Affine.Simplex
 
+/-- A one-dimensional simplex with vertices `v₀, v₁` is the image of `[0, 1]` under
+the parametrization `t ↦ v₀ + t • (v₁ - v₀)`. -/
+theorem closedInterior_eq_image_add_smul_sub {R F : Type*} [Ring R] [PartialOrder R]
+    [IsOrderedRing R] [AddCommGroup F] [Module R F] (K : Simplex R F 1) :
+    K.closedInterior = (fun t : R ↦ K.points 0 + t • (K.points 1 - K.points 0)) '' Set.Icc 0 1 := by
+  rw [K.closedInterior_eq_affineSegment, affineSegment_eq_segment, segment_eq_image']
+
 /-- The closed interior of a simplex whose vertices are the images of points `x i` of a vector space
 under an affine map `f` is the image under `f` of the convex hull of the `x i`. -/
 theorem closedInterior_eq_image_convexHull {V P : Type*} [AddCommGroup V] [Module 𝕜 V]

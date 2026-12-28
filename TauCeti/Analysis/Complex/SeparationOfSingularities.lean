@@ -256,9 +256,11 @@ private theorem eqOn_cauchyPart_one_sub_cauchyPart_zero (hK : IsCompact K) (hV :
 
 /-- **Uniqueness of the separation of singularities.** Let `K` be a compact subset of an open set
 `V ⊆ ℂ`. If `g` is holomorphic on `V`, `h` is holomorphic on `ℂ ∖ K` and tends to `0` at
-infinity, and `g = h` on `V ∖ K`, then `g = 0` on `V` and `h = 0` on `ℂ ∖ K`. -/
-theorem _root_.IsCompact.eqOn_zero_of_eqOn_of_tendsto_cocompact (hK : IsCompact K) (hV : IsOpen V)
-    (hKV : K ⊆ V) {g h : ℂ → ℂ} (hg : DifferentiableOn ℂ g V) (hh : DifferentiableOn ℂ h Kᶜ)
+infinity, and `g = h` on `V ∖ K`, then `g = 0` on `V` and `h = 0` on `ℂ ∖ K`. The functions may
+take values in any complex normed space. -/
+theorem _root_.IsCompact.eqOn_zero_of_eqOn_of_tendsto_cocompact {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] (hK : IsCompact K) (hV : IsOpen V) (hKV : K ⊆ V) {g h : ℂ → E}
+    (hg : DifferentiableOn ℂ g V) (hh : DifferentiableOn ℂ h Kᶜ)
     (hgh : EqOn g h (V \ K)) (hlim : Tendsto h (cocompact ℂ) (𝓝 0)) :
     EqOn g 0 V ∧ EqOn h 0 Kᶜ := by
   classical

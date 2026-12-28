@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Completion.Homeomorph
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.SheafCriterion
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Basic
+public import TauCeti.RingTheory.Huber.Pair
 
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Transport
 import TauCeti.RingTheory.Huber.RingOfDefinition
@@ -40,6 +41,8 @@ along it.
 * `TauCeti.Huber.isSheafyForEveryPresentation_iff_of_ringEquiv` and
   `TauCeti.Huber.IsSheafyForEveryPresentation.map` : the condition is invariant under
   isomorphisms of topological rings carrying one plus ring onto the other.
+* `TauCeti.Huber.IsSheafyForEveryPresentation.of_comp_eq_id_of_comp_eq_id` : the condition
+  transfers along mutually inverse morphisms of Huber pairs.
 * `TauCeti.Huber.forall_isSheafyForEveryPresentation_iff_of_ringEquiv` : the same condition for
   every ring of integral elements at once is invariant under isomorphisms of topological rings.
 * `TauCeti.Huber.isSheafyForEveryPresentation_completionPlus_iff` : for a ring of integral elements
@@ -130,6 +133,24 @@ theorem isSheafyForEveryPresentation_iff_of_ringEquiv (e : A ≃+* B) (he : Cont
   subst hplus
   refine ⟨fun h ↦ h.map e he he', fun h ↦ ?_⟩
   simpa only [Subring.map_map, RingEquiv.symm_comp, Subring.map_id] using h.map e.symm he' he
+
+/-- **Sheafiness is invariant under isomorphism of Huber pairs**: if `φ : (A, A⁺) → (B, B⁺)` and
+`ψ : (B, B⁺) → (A, A⁺)` are mutually inverse morphisms of Huber pairs and `(A, A⁺)` is sheafy, then
+so is `(B, B⁺)`. -/
+theorem IsSheafyForEveryPresentation.of_comp_eq_id_of_comp_eq_id {S : Pair A} {T : Pair B}
+    (hS : IsSheafyForEveryPresentation S.plus) (φ : Pair.Hom S T) (ψ : Pair.Hom T S)
+    (hψφ : ψ.comp φ = Pair.Hom.id S) (hφψ : φ.comp ψ = Pair.Hom.id T) :
+    IsSheafyForEveryPresentation T.plus := by
+  have h₁ (a : A) : ψ.toRingHom (φ.toRingHom a) = a := by
+    simpa using RingHom.congr_fun (congrArg Pair.Hom.toRingHom hψφ) a
+  have h₂ (b : B) : φ.toRingHom (ψ.toRingHom b) = b := by
+    simpa using RingHom.congr_fun (congrArg Pair.Hom.toRingHom hφψ) b
+  let e : A ≃+* B := { φ.toRingHom with invFun := ψ.toRingHom, left_inv := h₁, right_inv := h₂ }
+  refine (isSheafyForEveryPresentation_iff_of_ringEquiv e φ.continuous_toRingHom
+    ψ.continuous_toRingHom (Subring.ext fun b ↦ ⟨?_, fun hb ↦ ?_⟩)).mp hS
+  · rintro ⟨x, hx, rfl⟩
+    exact φ.map_mem_plus x hx
+  · exact ⟨ψ.toRingHom b, ψ.map_mem_plus b hb, h₂ b⟩
 
 /-- **The sheaf condition for every plus ring is invariant under isomorphism**: along an
 isomorphism of topological rings `e : A ≃+* B`, every ring of integral elements of `A` satisfies

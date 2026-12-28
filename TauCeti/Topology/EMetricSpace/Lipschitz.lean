@@ -38,6 +38,8 @@ locally Lipschitz on that set.
 
 `LipschitzWith.pi` assembles maps into a finite product with the sup extended metric from a
 common coordinate bound, and `LipschitzWith.piMap` applies this bound to `Pi.map`.
+The iterates of a map that is `K`-Lipschitz on a set it maps into itself are `K ^ n`-Lipschitz
+there (`LipschitzOnWith.iterate`).
 
 `LipschitzOnWith.closure_of_continuousWithinAt` extends a Lipschitz bound to the closure when
 continuity is supplied only at the added points. `LipschitzOnWith.Icc_of_Ico` specializes this
@@ -106,6 +108,16 @@ protected theorem LipschitzWith.piMap {ι : Type*} [Fintype ι] {X Y : ι → Ty
   LipschitzWith.pi fun i ↦ by
     simpa only [Pi.map_apply, Function.comp_def, Function.eval_apply, mul_one] using
       (hf i).comp (LipschitzWith.eval i)
+
+/-- The iterates of a map that is `K`-Lipschitz on a set it maps into itself are
+`K ^ n`-Lipschitz on that set. This is the version of `LipschitzWith.iterate` on a set. -/
+protected theorem LipschitzOnWith.iterate {X : Type*} [PseudoEMetricSpace X] {f : X → X}
+    {K : ℝ≥0} {s : Set X} (hf : LipschitzOnWith K f s) (hsf : MapsTo f s s) :
+    ∀ n : ℕ, LipschitzOnWith (K ^ n) f^[n] s
+  | 0 => by simpa only [pow_zero, Function.iterate_zero] using LipschitzWith.id.lipschitzOnWith
+  | n + 1 => by
+    rw [pow_succ, Function.iterate_succ]
+    exact (hf.iterate hsf n).comp hf hsf
 
 /-- A Lipschitz bound extends to the closure if the prescribed values at the added points are
 continuous limits from the original set. Continuity on the original set follows from the bound. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
 
 /-!
 # The Néron mapping property
@@ -42,6 +43,10 @@ change along `j` is Mathlib's functor `CategoryTheory.Over.pullback j : Over S �
 * `mappingProperty_iff_existsUnique`: the property is unique extension of generic morphisms.
 * `mappingProperty_iff_bijective_counit_comp`: the property is bijectivity of precomposition
   with the projection `Y ×_S η ⟶ Y`, viewed in `Over S`.
+* `mappingProperty_iff_existsUnique_hom`: the property in terms of morphisms of schemes.
+* `mappingProperty_pullback_iff_existsUnique_hom`: the property of a base change `X ×_S T` along a
+  monomorphism `T ⟶ S`, such as an open immersion or `Spec 𝒪_{S,s} ⟶ S`, in terms of morphisms
+  over `S`.
 * `MappingProperty.of_le`: the property for a class of test morphisms implies it for every
   smaller class; in particular `NeronMappingProperty.weakNeronMappingProperty`.
 * `MappingProperty.of_iso`: the property is invariant under isomorphism in `Over S`.
@@ -201,6 +206,39 @@ theorem mappingProperty_iff_bijective_counit_comp {P : ∀ ⦃X Y : Scheme.{u}�
       Function.Bijective fun f : Y ⟶ X ↦ (Over.mapPullbackAdj j).counit.app Y ≫ f :=
   ⟨fun h Y hY ↦ (Over.bijective_pullback_map_iff_bijective_counit_comp j Y X).1 (h.bijective Y hY),
     fun h ↦ ⟨fun Y hY ↦ (Over.bijective_pullback_map_iff_bijective_counit_comp j Y X).2 (h Y hY)⟩⟩
+
+section Hom
+
+variable {T : Scheme.{u}} {j : η ⟶ S}
+
+/-- The mapping property in terms of morphisms of schemes: for every test morphism `f : Y ⟶ S`,
+each morphism `Y ×_S η ⟶ X` over `S` extends uniquely to a morphism `Y ⟶ X` over `S`. -/
+theorem mappingProperty_iff_existsUnique_hom
+    {P : ∀ ⦃X Y : Scheme.{u}⦄, (X ⟶ Y) → Prop} {X : Over S} :
+    MappingProperty P j X ↔ ∀ ⦃Y : Scheme.{u}⦄ (f : Y ⟶ S), P f →
+      ∀ v : pullback f j ⟶ X.left, v ≫ X.hom = pullback.fst _ _ ≫ f →
+        ∃! g : Y ⟶ X.left, g ≫ X.hom = f ∧ pullback.fst _ _ ≫ g = v :=
+  ⟨fun H _ f hf ↦ (Over.bijective_pullback_map_iff_existsUnique_hom j (Over.mk f) X).1
+      (H.bijective (Over.mk f) hf),
+    fun H ↦ ⟨fun Y hY ↦ (Over.bijective_pullback_map_iff_existsUnique_hom j Y X).2 (H Y.hom hY)⟩⟩
+
+/-- Let `ι : T ⟶ S` be a monomorphism, such as an open immersion or `Spec 𝒪_{S,s} ⟶ S`, through
+which `j` factors as `jT ≫ ι = j`. The mapping property of the base change `X ×_S T` relative to
+`jT` in terms of morphisms over `S`: for every test morphism `f : Y ⟶ T`, each morphism
+`Y ×_S η ⟶ X` over `S` extends uniquely to a morphism `Y ⟶ X` over `S`. -/
+theorem mappingProperty_pullback_iff_existsUnique_hom
+    {P : ∀ ⦃X Y : Scheme.{u}⦄, (X ⟶ Y) → Prop} {ι : T ⟶ S} [Mono ι] {jT : η ⟶ T}
+    (hj : jT ≫ ι = j) {X : Over S} :
+    MappingProperty P jT ((Over.pullback ι).obj X) ↔ ∀ ⦃Y : Scheme.{u}⦄ (f : Y ⟶ T), P f →
+      ∀ v : pullback (f ≫ ι) j ⟶ X.left, v ≫ X.hom = pullback.fst _ _ ≫ f ≫ ι →
+        ∃! g : Y ⟶ X.left, g ≫ X.hom = f ≫ ι ∧ pullback.fst _ _ ≫ g = v := by
+  have sq : IsPullback jT (𝟙 η) ι j := hj ▸ .of_id_snd_comp_mono jT ι
+  have key (Y : Over T) := (sq.bijective_over_pullback_map_iff X Y).trans
+    (Over.bijective_pullback_map_iff_existsUnique_hom j ((Over.map ι).obj Y) X)
+  exact ⟨fun H _ f hf ↦ (key (Over.mk f)).1 (H.bijective (Over.mk f) hf),
+    fun H ↦ ⟨fun Y hY ↦ (key Y).2 (H Y.hom hY)⟩⟩
+
+end Hom
 
 /-- The Néron mapping property implies the weak Néron mapping property: étale test objects are
 smooth. -/

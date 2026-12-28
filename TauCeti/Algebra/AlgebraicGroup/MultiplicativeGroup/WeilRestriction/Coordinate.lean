@@ -96,55 +96,39 @@ variable {A B ι : Type*} [CommRing A] [CommRing B] [Algebra A B]
 
 open TauCeti.UnitGroup
 
-private noncomputable def coordinatePoints (R : Type*) [CommRing R] [Algebra A R] :
-    (WeilRestriction A B B[T;T⁻¹] →ₐ[A] R) ≃ (CoordinateRing b →ₐ[A] R) :=
-  (WithConv.equiv _).symm.trans
-    ((multiplicativeGroupPoints A B R).toEquiv.trans (pointsEquiv b R).symm)
-
-private theorem pointsEquiv_coordinatePoints {R : Type*} [CommRing R] [Algebra A R]
+/-- The point `f` of `Res_{B/A} 𝔾ₘ` is the image under `f` of the universal unit. -/
+private theorem map_multiplicativeGroupPoints_id {R : Type*} [CommRing R] [Algebra A R]
     (f : WeilRestriction A B B[T;T⁻¹] →ₐ[A] R) :
-    pointsEquiv b R (coordinatePoints b R f) = multiplicativeGroupPoints A B R (toConv f) := by
-  rw [coordinatePoints, Equiv.trans_apply, Equiv.trans_apply, Equiv.apply_symm_apply,
-    WithConv.symm_equiv_apply]
-  exact congrFun (MulEquiv.coe_toEquiv (multiplicativeGroupPoints A B R)) (toConv f)
+    Units.map (Algebra.TensorProduct.map (.id A B) f : B ⊗[A] _ →* B ⊗[A] R)
+      (multiplicativeGroupPoints A B _ (toConv (.id A _))) =
+        multiplicativeGroupPoints A B R (toConv f) := by
+  have h := multiplicativeGroupPoints_naturality f (toConv (.id A (WeilRestriction A B B[T;T⁻¹])))
+  rw [ofConv_toConv, AlgHom.comp_id] at h
+  -- `B ⊗[A] f` as a map of `A`-algebras and as a map of `B`-algebras are the same function
+  exact h.symm
 
-private theorem coordinatePoints_comp {R S : Type*} [CommRing R] [CommRing S]
-    [Algebra A R] [Algebra A S] (g : R →ₐ[A] S) (f : WeilRestriction A B B[T;T⁻¹] →ₐ[A] R) :
-    coordinatePoints b S (g.comp f) = g.comp (coordinatePoints b R f) := by
-  apply (pointsEquiv b S).injective
-  rw [pointsEquiv_coordinatePoints, pointsEquiv_comp, pointsEquiv_coordinatePoints]
-  exact multiplicativeGroupPoints_naturality g (toConv f)
-
-private noncomputable def coordinateHom :
-    WeilRestriction A B B[T;T⁻¹] →ₐ[A] CoordinateRing b :=
-  (coordinatePoints b _).symm (AlgHom.id _ _)
-
-private noncomputable def coordinateInv :
-    CoordinateRing b →ₐ[A] WeilRestriction A B B[T;T⁻¹] :=
-  coordinatePoints b _ (AlgHom.id _ _)
+private theorem bijective_map_multiplicativeGroupPoints_id (R : Type*) [CommRing R] [Algebra A R] :
+    Function.Bijective fun f : WeilRestriction A B B[T;T⁻¹] →ₐ[A] R ↦
+      Units.map (Algebra.TensorProduct.map (.id A B) f : B ⊗[A] _ →* B ⊗[A] R)
+        (multiplicativeGroupPoints A B _ (toConv (.id A _))) := by
+  simp only [map_multiplicativeGroupPoints_id]
+  exact (multiplicativeGroupPoints A B R).bijective.comp (WithConv.equiv _).symm.bijective
 
 /-- The coordinate algebra of `Res_{B/A} 𝔾ₘ` is isomorphic as an `A`-algebra to the
 coordinate ring `A[X][1 / N]` of the unit group in the basis `b`, where `N` is its norm form. -/
 noncomputable def multiplicativeGroupUnitEquiv :
-    WeilRestriction A B B[T;T⁻¹] ≃ₐ[A] CoordinateRing b := by
-  refine AlgEquiv.ofAlgHom (coordinateHom b) (coordinateInv b) ?_ ?_
-  · rw [coordinateInv, ← coordinatePoints_comp, AlgHom.comp_id, coordinateHom,
-      Equiv.apply_symm_apply]
-  · apply (coordinatePoints b _).injective
-    rw [coordinatePoints_comp, coordinateHom, Equiv.apply_symm_apply, AlgHom.comp_id, coordinateInv]
-
-private theorem multiplicativeGroupUnitEquiv_toAlgHom :
-    (multiplicativeGroupUnitEquiv b).toAlgHom =
-      (coordinatePoints b _).symm (AlgHom.id _ _) := by
-  rw [multiplicativeGroupUnitEquiv, AlgEquiv.toAlgHom_ofAlgHom, coordinateHom]
+    WeilRestriction A B B[T;T⁻¹] ≃ₐ[A] CoordinateRing b :=
+  algEquivOfUniversalUnit b (multiplicativeGroupPoints A B _ (toConv (.id A _)))
+    (bijective_map_multiplicativeGroupPoints_id _).1
+    (bijective_map_multiplicativeGroupPoints_id _).2
 
 /-- Pullback along the coordinate comparison preserves the unit classified by a point. -/
 theorem multiplicativeGroupPoints_comp_multiplicativeGroupUnitEquiv
     {R : Type*} [CommRing R] [Algebra A R] (f : CoordinateRing b →ₐ[A] R) :
     multiplicativeGroupPoints A B R
       (toConv (f.comp (multiplicativeGroupUnitEquiv b).toAlgHom)) = pointsEquiv b R f := by
-  rw [← pointsEquiv_coordinatePoints b, coordinatePoints_comp,
-    multiplicativeGroupUnitEquiv_toAlgHom, Equiv.apply_symm_apply, AlgHom.comp_id]
+  rw [← map_multiplicativeGroupPoints_id, multiplicativeGroupUnitEquiv,
+    map_comp_algEquivOfUniversalUnit]
 
 end UnitGroup
 

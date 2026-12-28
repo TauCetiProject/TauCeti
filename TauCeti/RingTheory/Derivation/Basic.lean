@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Subfield.Defs
 public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.RingTheory.Derivation.Basic
+import Mathlib.Algebra.BigOperators.Fin
 import TauCeti.RingTheory.Derivation.Leibniz
 
 /-!
@@ -45,14 +47,21 @@ An element whose derivative is a unit is squarefree, since a square factor `x * 
 `x` divide `D a`. This detects squarefreeness of a polynomial from a partial derivative that is a
 unit, without factoring it.
 
+The elements killed by a derivation form a subalgebra (`Derivation.kerSubalgebra`), and a subfield
+if the ring is a field (`Derivation.kerSubfield`).
+
 A derivation over any scalars `S` which vanishes on the image of `R` is `R`-linear
-(`Derivation.ofMapAlgebraMap`). An `R`-algebra isomorphism `e : A ≃ₐ[R] B` transports a derivation
-`D` of `A` to the derivation `e ∘ D ∘ e⁻¹` of `B` (`Derivation.conjAlgEquiv`); this conjugation
-is semilinear over `e` (`Derivation.conjAlgEquivₛₗ`).
+(`Derivation.ofMapAlgebraMap`). In particular, the difference of two derivations which agree on the
+image of `R` is `R`-linear (`Derivation.subRelative`). An `R`-algebra isomorphism
+`e : A ≃ₐ[R] B` transports a derivation `D` of `A` to the derivation `e ∘ D ∘ e⁻¹` of `B`
+(`Derivation.conjAlgEquiv`); this conjugation is semilinear over `e` (`Derivation.conjAlgEquivₛₗ`).
 
 ## Main results
 
 * `Derivation.map_ofNat`: a derivation vanishes on numeric literals.
+* `Derivation.map_invOf_ofNat`: a derivation vanishes on the inverse of a numeral.
+* `Derivation.restrictScalars_self`: an `R`-derivation, regarded as an `R`-derivation by restriction
+  of scalars, is itself.
 * `Derivation.map_pow_eq_zero_of_natCast_eq_zero`: a derivation vanishes on `n`-th powers when
   `(n : A) = 0`, for instance on `p`-th powers in characteristic `p`.
 * `Derivation.leibniz_prod`: the Leibniz rule for finite products.
@@ -81,11 +90,17 @@ is semilinear over `e` (`Derivation.conjAlgEquivₛₗ`).
 * `Derivation.iterate_smul_apply_eq_add_sum`: the split expansion of `(b • D)^[n]` for `2 ≤ n`.
 * `Derivation.smulIterCoeff_succ_one`: the coefficient of `D` in `(b • D)^[n + 1]`.
 * `Derivation.map_smulIterCoeff`: the coefficients are natural in the ring.
+* `Derivation.smulIterSumCoeff`, `Derivation.sum_smulIterSumCoeff_mul`: an operator
+  `∑ i ≤ m, aᵢ (b • D)ⁱ` as a combination of the `Dʲ`, `j ≤ m`.
 * `Derivation.leibniz_ringInverse`: the derivative of `Ring.inverse a`.
 * `Derivation.leibniz_ringInverse_factorial_mul_pow_succ`: the derivative of the divided power
   `x ^ (j + 1) / (j + 1)!` when `D x = 1`.
 * `Derivation.squarefree_of_isUnit`: an element whose derivative is a unit is squarefree.
+* `Derivation.kerSubalgebra`, `Derivation.kerSubfield`: the subalgebra, respectively subfield, of
+  the elements killed by a derivation.
 * `Derivation.ofMapAlgebraMap`: a derivation killing the image of `R` as an `R`-derivation.
+* `Derivation.subRelative`: the difference of two `k`-derivations `S → M` agreeing on
+  `algebraMap R S`, viewed as an `R`-derivation `S → M`.
 * `Derivation.conjAlgEquiv`: a derivation transported along an algebra isomorphism.
 * `Derivation.conjAlgEquivₛₗ`: this transport as a map semilinear over the isomorphism.
 -/
@@ -97,10 +112,36 @@ namespace Derivation
 variable {R A M : Type*} [CommSemiring R] [CommSemiring A] [AddCommMonoid M] [Algebra R A]
   [Module A M] [Module R M] (D : Derivation R A M)
 
+/-- The subalgebra of the elements killed by a derivation. -/
+def kerSubalgebra : Subalgebra R A where
+  carrier := {a | D a = 0}
+  mul_mem' ha hb := by simp_all
+  add_mem' ha hb := by simp_all
+  algebraMap_mem' := D.map_algebraMap
+
+variable {D} in
+/-- `D.kerSubalgebra` consists of the elements `a` with `D a = 0`. -/
+@[simp]
+theorem mem_kerSubalgebra {a : A} : a ∈ D.kerSubalgebra ↔ D a = 0 :=
+  Iff.rfl
+
 /-- A derivation vanishes on numeric literals. -/
 @[simp]
 theorem map_ofNat (n : ℕ) [n.AtLeastTwo] : D (no_index (OfNat.ofNat n : A)) = 0 := by
   rw [← Nat.cast_ofNat, map_natCast]
+
+/-- A derivation vanishes on the inverse of an invertible numeral, such as `⅟2`. -/
+@[simp]
+theorem map_invOf_ofNat (n : ℕ) [n.AtLeastTwo] [Invertible (ofNat(n) : A)] :
+    D ⅟(ofNat(n) : A) = 0 := by
+  have h : (ofNat(n) : A) • D ⅟(ofNat(n) : A) = 0 := by
+    simpa using (D.leibniz (ofNat(n) : A) ⅟(ofNat(n) : A)).symm
+  rw [← one_smul A (D _), ← invOf_mul_self (ofNat(n) : A), mul_smul, h, smul_zero]
+
+/-- Restricting the scalars of an `R`-derivation along the identity of `R` leaves it unchanged. -/
+@[simp]
+theorem restrictScalars_self : D.restrictScalars R = D :=
+  ext (restrictScalars_apply R D)
 
 /-- A derivation annihilates `n`-th powers whenever `(n : A) = 0`; for instance, in
 characteristic `p` it annihilates `p`-th powers. -/
@@ -368,6 +409,49 @@ theorem iterate_smul_apply_eq_add_sum (D : Derivation R A A) (b y : A) {n : ℕ}
     Function.iterate_one]
   ring
 
+/-- The coefficients of the operator `∑ i ≤ m, aᵢ (b • D)ⁱ` as a combination of the iterates `Dʲ`,
+`j ≤ m` (`sum_smulIterSumCoeff_mul`). -/
+def smulIterSumCoeff (D : Derivation R A A) (b : A) {m : ℕ} (a : Fin (m + 1) → A)
+    (j : Fin (m + 1)) : A :=
+  ∑ i, a i * smulIterCoeff D b i j
+
+/-- The coefficients of `∑ i ≤ m, aᵢ (b • D)ⁱ` in terms of those of the powers `(b • D)ⁱ`. -/
+theorem smulIterSumCoeff_apply (D : Derivation R A A) (b : A) {m : ℕ} (a : Fin (m + 1) → A)
+    (j : Fin (m + 1)) : smulIterSumCoeff D b a j = ∑ i, a i * smulIterCoeff D b i j :=
+  (rfl)
+
+/-- The leading coefficient of `∑ i ≤ m, aᵢ (b • D)ⁱ` is `aₘ b ^ m`. -/
+@[simp]
+theorem smulIterSumCoeff_last (D : Derivation R A A) (b : A) {m : ℕ} (a : Fin (m + 1) → A) :
+    smulIterSumCoeff D b a (Fin.last m) = a (Fin.last m) * b ^ m := by
+  rw [smulIterSumCoeff_apply, Finset.sum_eq_single (Fin.last m)]
+  · simp
+  · intro i _ hi
+    rw [smulIterCoeff_eq_zero_of_lt D b (by simpa using Fin.val_lt_last hi), mul_zero]
+  · simp
+
+/-- The coefficients `smulIterSumCoeff` are natural: a ring homomorphism `f` intertwining `D` with
+`E` carries the coefficients of `D`, `b` and `a` to those of `E`, `f b` and `f ∘ a`. -/
+theorem map_smulIterSumCoeff {S B : Type*} [CommSemiring S] [CommSemiring B] [Algebra S B]
+    (f : A →+* B) (D : Derivation R A A) (E : Derivation S B B) (hf : ∀ y, f (D y) = E (f y))
+    (b : A) {m : ℕ} (a : Fin (m + 1) → A) (j : Fin (m + 1)) :
+    f (smulIterSumCoeff D b a j) = smulIterSumCoeff E (f b) (f ∘ a) j := by
+  simp [smulIterSumCoeff_apply, map_smulIterCoeff f D E hf]
+
+/-- The operator `∑ i ≤ m, aᵢ (b • D)ⁱ` is the combination of the iterates `Dʲ`, `j ≤ m`, with
+coefficients `smulIterSumCoeff D b a j`. -/
+theorem sum_smulIterSumCoeff_mul (D : Derivation R A A) (b : A) {m : ℕ} (a : Fin (m + 1) → A)
+    (x : A) : ∑ j, smulIterSumCoeff D b a j * D^[j] x = ∑ i, a i * (b • D)^[i] x := by
+  have hexp (i : Fin (m + 1)) :
+      (b • D)^[i] x = ∑ j : Fin (m + 1), smulIterCoeff D b i j * D^[j] x := by
+    rw [iterate_smul_apply_eq_sum,
+      Finset.sum_subset (Finset.range_subset_range.2 (Nat.succ_le_succ i.is_le))
+        fun j _ hj ↦ by
+          rw [smulIterCoeff_eq_zero_of_lt _ _ (by simpa using hj), zero_mul],
+      Finset.sum_range]
+  simp only [smulIterSumCoeff_apply, hexp, Finset.sum_mul, Finset.mul_sum, mul_assoc]
+  exact Finset.sum_comm
+
 /-- An element whose derivative is a unit is squarefree: if `a = x * x * y`, then `x` divides
 `D a = x * D (x * y) + x * y * D x`. -/
 theorem squarefree_of_isUnit (D : Derivation R A A) {a : A} (ha : IsUnit (D a)) :
@@ -416,6 +500,26 @@ theorem leibniz_ringInverse (D : Derivation R A M) (a : A) :
 
 end Ring
 
+section Field
+
+variable {R K M : Type*} [CommSemiring R] [Field K] [Algebra R K] [AddCommGroup M]
+  [Module K M] [Module R M]
+
+/-- The subfield of the elements of a field killed by a derivation. -/
+def kerSubfield (D : Derivation R K M) : Subfield K where
+  __ := D.kerSubalgebra.toSubsemiring
+  neg_mem' ha := by simp_all
+  inv_mem' a ha := by
+    have h := D.leibniz_ringInverse a
+    simp_all
+
+/-- `D.kerSubfield` consists of the elements `a` with `D a = 0`. -/
+@[simp]
+theorem mem_kerSubfield {D : Derivation R K M} {a : K} : a ∈ D.kerSubfield ↔ D a = 0 :=
+  Iff.rfl
+
+end Field
+
 end Derivation
 
 namespace Derivation
@@ -441,6 +545,27 @@ theorem coe_ofMapAlgebraMap (D : Derivation S A M) (hD : ∀ r : R, D (algebraMa
   (rfl)
 
 end OfMapAlgebraMap
+
+section SubRelative
+
+variable {k R S M : Type*} [CommRing k] [CommSemiring R] [CommRing S] [Algebra k S] [Algebra R S]
+  [AddCommGroup M] [Module S M] [Module k M] [Module R M] [IsScalarTower R S M]
+
+/-- The difference of two `k`-derivations `S → M` that agree on `algebraMap R S`, viewed as a
+relative `R`-derivation `S → M`. -/
+def subRelative (δ₁ δ₂ : Derivation k S M)
+    (h : ∀ r : R, δ₁ (algebraMap R S r) = δ₂ (algebraMap R S r)) :
+    Derivation R S M :=
+  (δ₁ - δ₂).ofMapAlgebraMap (R := R) fun r ↦ by simp [h r]
+
+/-- Evaluation of `subRelative` on `s : S` is `δ₁ s - δ₂ s`. -/
+@[simp]
+theorem subRelative_apply (δ₁ δ₂ : Derivation k S M)
+    (h : ∀ r : R, δ₁ (algebraMap R S r) = δ₂ (algebraMap R S r)) (s : S) :
+    subRelative δ₁ δ₂ h s = δ₁ s - δ₂ s := by
+  simp [subRelative]
+
+end SubRelative
 
 section ConjAlgEquiv
 
