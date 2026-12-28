@@ -273,9 +273,7 @@ theorem isometryEquivDualDual_apply (x : E) :
 
 /-! ### The dual of the trivial line -/
 
-section NumberField
-
-variable [NumberField K]
+section Trivial
 
 /-- The Riesz vector of `1 ⊗ f` for the trivial line is `conj (σ (f 1)) ⊗ 1`. -/
 theorem trivial_dualVector_one_tmul (f : Module.Dual (𝓞 K) (𝓞 K)) :
@@ -305,7 +303,7 @@ theorem isometryEquivDualTrivial_apply (f : Module.Dual (𝓞 K) (𝓞 K)) :
     isometryEquivDualTrivial K f = f 1 :=
   (rfl)
 
-end NumberField
+end Trivial
 
 end HermitianMetric
 

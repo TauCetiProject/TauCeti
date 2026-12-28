@@ -88,8 +88,7 @@ theorem tendsto_measureReal_lt_renewalExcess_of_tendsto_measureReal_Ioc
   have htail : Antitone (fun u : ℝ≥0 ↦ (P.map (T 0)).real (Ioi (u + x))) :=
     fun _ _ h ↦ measureReal_mono (Ioi_subset_Ioi (by gcongr))
   exact (P.map (T 0)).tendsto_renewalConv_of_tendsto_measureReal_Ioc hF hlim
-    htail (fun _ ↦ measureReal_nonneg)
-    ((P.map (T 0)).integrableOn_Ioi_measureReal_tail_add x hmean)
+    htail ((P.map (T 0)).integrableOn_Ioi_measureReal_tail_add x hmean)
 
 /-- Renewal interval limits imply convergence of the excess distribution function at every
 nonnegative threshold to the equilibrium excess-life measure. No finite-mean assumption is
