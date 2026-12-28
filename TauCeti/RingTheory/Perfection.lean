@@ -50,6 +50,7 @@ terms is, since the inverses of its terms are again compatible.
   injective.
 * `PreTilt.coeff_eq_coeff_zero_of_isIdempotentElem`: all coordinates of an idempotent of
   `PreTilt O p` agree.
+* `TauCeti.map_pow_of_succ_pow_eq`: monoid homomorphisms preserve compatible root sequences.
 * `TauCeti.pow_pow_of_succ_pow_eq`: in a compatible root sequence, `t (j + k)` is a `p ^ k`-th
   root of `t j`.
 * `TauCeti.dvd_of_compatible_roots`: in a compatible root sequence, later roots divide earlier ones.
@@ -300,6 +301,13 @@ instance isLocalHom_coeff (n : ℕ) : IsLocalHom (coeff (O := O) (p := p) n) :=
 end PreTilt
 
 namespace TauCeti
+
+/-- A monoid homomorphism sends a compatible system of `p`-power roots to a compatible system of
+`p`-power roots. -/
+theorem map_pow_of_succ_pow_eq {M N F : Type*} [Monoid M] [Monoid N] [FunLike F M N]
+    [MonoidHomClass F M N] (f : F) {p : ℕ} {t : ℕ → M} (ht : ∀ k, t (k + 1) ^ p = t k) (k : ℕ) :
+    f (t (k + 1)) ^ p = f (t k) := by
+  rw [← map_pow, ht]
 
 /-- For compatible `p`-power roots `t (k + 1) ^ p = t k`, the root `t (j + k)` is a `p ^ k`-th
 root of `t j`. -/
