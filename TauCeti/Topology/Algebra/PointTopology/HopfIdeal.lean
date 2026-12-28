@@ -23,8 +23,8 @@ zero sets of the continuous evaluations at the elements of `I`.
 
 * `TauCeti.PointTopology.isEmbedding_quotientPointsHom`: the point topology on a quotient
   coordinate algebra agrees with the subspace topology on its image.
-* `TauCeti.PointTopology.quotientPointsSubgroupContinuousMulEquiv` identifies the topological
-  group of points of the quotient with the subgroup of ambient points vanishing on the ideal.
+* `TauCeti.PointTopology.quotientPointsSubgroupContinuousMulEquiv` is a multiplicative
+  homeomorphism from the points of the quotient onto the subgroup vanishing on the ideal.
 * `TauCeti.PointTopology.isClosed_quotientPointsSubgroup` gives closedness over a T1 space.
 -/
 
@@ -51,8 +51,9 @@ section
 
 variable (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H)
 
-/-- The points of the quotient Hopf algebra identify as a topological group with the subgroup
-of ambient points vanishing on `I`. No separation axiom on `A` is needed. -/
+/-- A multiplicative homeomorphism from the points of the quotient Hopf algebra to the
+subgroup of ambient points vanishing on `I`. This works for any topology on `A`. If
+`[IsTopologicalSemiring A]`, both sides are topological groups. -/
 noncomputable def quotientPointsSubgroupContinuousMulEquiv :
     WithConv (CommHopfAlgCat.quotient H I →ₐ[R] A) ≃ₜ*
       quotientPointsSubgroup H I (CommAlgCat.of R A) :=
