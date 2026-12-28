@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Flux
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
-import TauCeti.Analysis.Calculus.FDeriv.EuclideanTrace
+import TauCeti.Analysis.Distribution.TestFunction.Divergence
 import TauCeti.Geometry.Euclidean.Volume.Divergence
 
 /-!

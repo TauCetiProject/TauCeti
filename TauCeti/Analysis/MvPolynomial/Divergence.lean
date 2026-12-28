@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.MvPolynomial.PolynomialVectorFields
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.LinearAlgebra.Trace
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
-import TauCeti.Analysis.Calculus.FDeriv.EuclideanTrace
+import TauCeti.Analysis.Distribution.TestFunction.Divergence
 
 /-!
 # The divergence of a polynomial vector field
