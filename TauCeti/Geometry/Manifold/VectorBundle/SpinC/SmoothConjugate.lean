@@ -33,6 +33,8 @@ smoothness of sections in both directions, so it is a real-linear equivalence
 ## Main results
 
 * `TauCeti.SpinCStructure.contMDiff_fiberwiseMap_chargeConjInl`: `p ↦ [p, 1]` is smooth.
+* `TauCeti.SpinCStructure.contMDiff_fiberwiseMap_ofChargeConj`: the canonical map
+  `[p, h] ↦ p · χ(h)` back to the principal bundle of `s` is smooth.
 * `TauCeti.SpinCStructure.contMDiffFiberBundle_chargeConj`: the principal bundle of `s'` is smooth.
 * `TauCeti.SpinCStructure.contMDiff_fiberwiseMap_frameFiber_chargeConj`: the frame map of `s'` is
   smooth.
@@ -92,6 +94,16 @@ theorem contMDiff_fiberwiseMap_chargeConjInl (s : SpinCStructure F E n) :
     funext fun x ↦ funext (s.chargeConjInl_def x)]
   exact (Extend.contMDiff_inl _ (contMDiff_realChargeConj n hQ)).congr
     (congrFun (ManifoldTotalSpace.fiberwiseMap_eq _))
+
+/-- **The canonical map from the charge conjugate is smooth.** The fibrewise map `[p, h] ↦ p · χ(h)`
+from the principal bundle of the charge conjugate of a smooth `Spinᶜ` structure to that of the
+structure is smooth. -/
+theorem contMDiff_fiberwiseMap_ofChargeConj (s : SpinCStructure F E n) :
+    ContMDiff (IB.prod IC) (IB.prod IC) ∞
+      (fiberwiseMap (F := SpinC) (F' := SpinC) (E := s.chargeConj.P) s.ofChargeConj) := by
+  refine Extend.contMDiff_fiberwiseMap_of_apply_mk (IG := IC) (hρ := hχ)
+    (contMDiff_realChargeConj n hQ) (φ := fun _ p ↦ p) ?_ fun x p h ↦ s.ofChargeConj_mk x p h
+  exact contMDiff_id.congr (congrFun ManifoldTotalSpace.fiberwiseMap_id)
 
 /-- **The charge conjugate of a smooth `Spinᶜ` structure is smooth**: its principal bundle is the
 extension of a smooth principal bundle along the smooth automorphism `χ`. -/
