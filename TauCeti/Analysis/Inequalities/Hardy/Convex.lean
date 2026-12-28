@@ -285,11 +285,15 @@ private theorem mul_div_infEDist_rpow_le (hp : 0 ≤ p) (hΩc : Convex ℝ Ω) (
   rw [lintegral_toSphere_eNorm_inner_rpow_congr p (he₀.trans he.symm),
     ← lintegral_mul_const _ hc.measurable]
   refine lintegral_mono fun v ↦ ?_
-  rw [← ENNReal.mul_rpow_of_nonneg _ _ hp, mul_div_assoc', mul_comm, mul_div_assoc,
-    div_eq_mul_inv c (lineDist Ω v x)]
-  gcongr
-  rw [ENNReal.le_inv_iff_mul_le, div_eq_mul_inv, mul_right_comm, ← div_eq_mul_inv]
-  exact ENNReal.div_le_of_le_mul (by simpa using h v)
+  have key : ‖⟪e, (v : E)⟫‖ₑ / infEDist x Ωᶜ ≤ (lineDist Ω v x)⁻¹ := by
+    rw [ENNReal.le_inv_iff_mul_le, ← ENNReal.mul_div_right_comm]
+    exact ENNReal.div_le_of_le_mul (by simpa using h v)
+  calc ‖⟪e, (v : E)⟫‖ₑ ^ p * (c / infEDist x Ωᶜ) ^ p
+      = (c * (‖⟪e, (v : E)⟫‖ₑ / infEDist x Ωᶜ)) ^ p := by
+        rw [← ENNReal.mul_rpow_of_nonneg _ _ hp, div_eq_mul_inv, div_eq_mul_inv,
+          mul_left_comm c ‖⟪e, (v : E)⟫‖ₑ]
+    _ ≤ (c * (lineDist Ω v x)⁻¹) ^ p := by gcongr
+    _ = (c / lineDist Ω v x) ^ p := by rw [div_eq_mul_inv]
 
 /-- Hardy's inequality on convex domains, for the volume. -/
 private theorem hardy_fderiv_infEDist_compl_volume_le (hp : 1 < p) (hΩ : IsOpen Ω)
