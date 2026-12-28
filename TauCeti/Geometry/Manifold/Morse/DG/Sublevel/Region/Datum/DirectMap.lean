@@ -14,9 +14,9 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.FundamentalCla
 
 Let `W₀ ⊆ M` and `W₁ ⊆ M'` be regions of closed manifolds with DG Morse data `D₀` and `D₁`
 (`TauCeti.DGMorseRegionDatum`) for maps `φ₀ : W₀ → Y` and `φ₁ : W₁ → Y`, and let `j : W₀ → W₁` be a
-continuous map together with a homotopy `K` from `φ₀` to `φ₁ ∘ j`. The map which `j` induces on
-homology with coefficients in the DG local systems on `Y` is computed on the DG Morse complexes
-after choosing
+continuous map together with a homotopy `K` from `φ₀` to `φ₁ ∘ j`. A DG Morse model of the map
+induced by `j`, with coefficients in the DG local systems on `Y`, is defined on the DG Morse
+complexes after choosing
 
 * a Morse–Smale map `ψ : M → M'` of class `C¹` sending `W₀` into `W₁`, and a homotopy from `j` to
   the restriction of `ψ`; the map `j` itself need not be Morse–Smale;
@@ -32,6 +32,8 @@ functors of `D₀` and `D₁`: the change of evaluation map along the homotopy
 (`TauCeti.DGMorseRegionDatum.DirectDatum.evalHomotopy`), followed by the continuation map along
 `ψ`. All the homotopies are recorded: a homotopy from `φ₀` to `φ₁ ∘ j` matters, and not only its
 existence, because two such homotopies can differ by an action of loops in `Y` on the coefficients.
+This file neither compares the direct map with a topologically defined map induced by `j` nor
+proves that it is independent of the choices.
 
 With coefficients in a ring whose only unit is `1`, such as `ZMod 2`, a direct-map datum exists
 along every Morse–Smale map `ψ` of class `C¹` which sends `W₀` into `W₁` and whose restriction
