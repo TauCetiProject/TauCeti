@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Specialization
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Localized.IntegralForm
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Localized.Specialization
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Presentation
+
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
 
 /-!
@@ -14,10 +17,11 @@ import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
 
 Let `A = ℤ[v, v⁻¹]`, let `K` be a field with an `A`-algebra structure, and let `q ∈ K` be the image
 of `v`. The specialized algebra `U_K = K ⊗_A U_A` (`IntegralFormBaseChange D K`) is defined for
-every `q`. When `q` is not a root of unity, this file compares it with the quantized enveloping
-algebra `U_q` over `K` given by generators and relations: there is a surjective homomorphism of
-`K`-algebras `U_q → U_K` sending `Eᵢ`, `Fᵢ`, `K_y` to `1 ⊗ Eᵢ`, `1 ⊗ Fᵢ`, `1 ⊗ K_y`. The field `K`
-may have any characteristic. So every `U_K`-module is a `U_q`-module with the same submodules.
+every `q`. When `q` is not a root of unity, this file identifies it with the quantized enveloping
+algebra `U_q` over `K` given by generators and relations: there is an isomorphism of `K`-algebras
+`U_q ≃ U_K` sending `Eᵢ`, `Fᵢ`, `K_y` to `1 ⊗ Eᵢ`, `1 ⊗ Fᵢ`, `1 ⊗ K_y`. The field `K` may have any
+characteristic, and `q` may be algebraic, for instance `q = 2`: no map of fields `ℚ(v) → K` is
+used. Restriction along the isomorphism identifies `U_K`-modules with `U_q`-modules.
 
 The relations of `U_q` hold in `U_K` because they hold in `U_A` once the denominators
 `vᵢ - vᵢ⁻¹` are cleared, and these have nonzero image in `K`; the quantum Serre relations are
@@ -26,20 +30,31 @@ the toral binomials also have nonzero image in `K`, so the divided powers and to
 formed in `U_q`, and they map to the specialized ones in `U_K`. The map is surjective because the
 specialized divided powers and toral binomials, together with the `1 ⊗ K_y`, generate `U_K`.
 
+The inverse goes through the localized integral form `U_R`, over
+`R = ℤ[v, v⁻¹, (vⁿ − 1)⁻¹ : n > 0]`. Inside `U_v`, Lusztig's form `U_A` lies in `U_R`, because
+the quantum factorials and the denominators of the toral binomials are units of `R`. The
+specialization `U_R → U_q`, given by `K ⊗_R U_R ≃ U_q`, restricts to `U_A`, and its scalar extension
+`U_K → U_q` is a left inverse of `U_q → U_K`.
+
 ## Main definitions
 
 * `TauCeti.QuantizedEnvelopingAlgebra.genericSpecialization`: the homomorphism `U_q → U_K`.
+* `TauCeti.QuantizedEnvelopingAlgebra.genericSpecializationEquiv`: the isomorphism `U_q ≃ U_K`.
 
 ## Main results
 
 * `genericSpecialization_quantumDividedPower_e`, `genericSpecialization_quantumDividedPower_f`,
   `genericSpecialization_toralBinomial`, `genericSpecialization_simpleToralBinomial`: it sends the
   divided powers and toral binomials of `U_q` to the specialized ones.
-* `genericSpecialization_surjective`: it is surjective.
+* `genericSpecialization_surjective`, `genericSpecialization_injective`,
+  `genericSpecialization_bijective`: it is surjective, injective and bijective.
 
 ## References
 
 * G. Lusztig, *Quantum groups at roots of 1*, Geom. Dedicata 35 (1990), 89--113.
+* T. Tanisaki, *Characters of integrable highest weight modules over a quantum group*,
+  arXiv:1506.00826, §3, for the specialization of the localized integral form at a parameter that
+  is not a root of unity.
 -/
 
 public section
@@ -262,6 +277,16 @@ theorem genericSpecialization_toralBinomial_pow (d : ℕ) (y : Y) (c : ℤ)
             (isGenericQuantumParameter_laurentParameter Qv) hd y c m
     exact smul_right_injective _ ha (hU.trans hA.symm)
 
+/-- Specialization sends the shifted binomial at `q^d` and `K_(d y)` to its integral image. -/
+@[simp]
+theorem genericSpecialization_toralBinomial_pow_smul (d : ℕ) (y : Y) (c : ℤ) (n : ℕ) :
+    genericSpecialization D K hq
+      (toralBinomial D (laurentParameter K) (laurentParameter K ^ d) (d • y) c n) =
+        specializedToralBinomialPow D K d y c n := by
+  rw [genericSpecialization_toralBinomial_pow D K hq d _ _
+    (toralBinomial_pow_mem_integralForm D (isGenericQuantumParameter_laurentParameter Qv) d y c),
+    toSpecialized_apply, specializedToralBinomialPow_def]
+
 /-- The toral binomial `[K_y; c choose n]` formed in `U_q` maps to the specialized one. -/
 @[simp] theorem genericSpecialization_toralBinomial (y : Y) (c : ℤ) (n : ℕ) :
     genericSpecialization D K hq
@@ -303,6 +328,147 @@ theorem genericSpecialization_surjective :
   refine (adjoin_one_tmul_image_integralFormGenerators D K).ge.trans (Algebra.adjoin_le ?_)
   rintro _ ⟨⟨x, hx⟩, hxs, rfl⟩
   exact key hxs hx
+
+/-! ### Injectivity
+
+The isomorphism `integralFormLocalizationEquiv` identifies `R ⊗_A U_A` with `U_R`.
+Base change in stages then gives a left inverse to `U_q → U_K`. -/
+
+open SerreCoefficientRing
+
+local notation "𝓐" => ℤ[T;T⁻¹]
+local notation "𝓡" => SerreCoefficientRing
+local notation "φ" => mapAlg (D := D) (K := K) (L := K)
+  (q := algebraMap 𝓡 K (parameter : 𝓡)) (algebraMap_parameter_eq_laurentParameter K)
+
+section Tower
+
+variable [Algebra 𝓡 K] [IsScalarTower 𝓐 𝓡 K]
+
+/-- The composite `K ⊗_A U_A ≃ K ⊗_R (R ⊗_A U_A) ≃ K ⊗_R U_R ≃ U_q`. -/
+private noncomputable def viaLocalization :
+    IntegralFormBaseChange D K →ₐ[K] QuantizedEnvelopingAlgebra D (laurentParameter K) :=
+  (φ).comp <| ((specializedBaseChangeEquiv D 𝓡 K).symm.trans <|
+    (Algebra.TensorProduct.congr AlgEquiv.refl (integralFormLocalizationEquiv D Qv)).trans
+      (localizedFormBaseChangeEquiv D Qv K)).toAlgHom
+
+private theorem viaLocalization_specializedMap (u : IntegralFormBaseChange D 𝓡) :
+    viaLocalization D K (specializedMap D 𝓡 K u) =
+      φ (localizedFormSpecialize D Qv K (integralFormLocalizationEquiv D Qv u)) := by
+  simp [viaLocalization]
+
+private theorem viaLocalization_one_tmul (x : integralForm D Qv) :
+    viaLocalization D K (1 ⊗ₜ x) =
+      φ (localizedFormSpecialize D Qv K (integralFormToLocalizedForm D Qv x)) := by
+  have h : (1 ⊗ₜ[𝓐] x : IntegralFormBaseChange D K) =
+      specializedMap D 𝓡 K (1 ⊗ₜ x) := by simp
+  rw [h, viaLocalization_specializedMap]
+  simp
+
+private theorem viaLocalization_leftInverse :
+    Function.LeftInverse (viaLocalization D K) (genericSpecialization D K hq) := by
+  suffices (viaLocalization D K).comp (genericSpecialization D K hq) = AlgHom.id K _ from
+    fun x => DFunLike.congr_fun this x
+  apply hom_ext
+  · intro i
+    simp [specializedDividedE_def, viaLocalization_one_tmul]
+  · intro i
+    simp [specializedDividedF_def, viaLocalization_one_tmul]
+  · intro y
+    simp [specializedK_def, viaLocalization_one_tmul]
+
+end Tower
+
+/-- When `q` is not a root of unity, `U_q → U_K` is injective. -/
+theorem genericSpecialization_injective :
+    Function.Injective (genericSpecialization D K hq) := by
+  let := laurentAlgebra K hq
+  have := isScalarTower_laurentAlgebra K hq
+  exact (viaLocalization_leftInverse D K hq).injective
+
+/-- When `q` is not a root of unity, `U_q → U_K` is bijective. -/
+theorem genericSpecialization_bijective :
+    Function.Bijective (genericSpecialization D K hq) :=
+  ⟨genericSpecialization_injective D K hq, genericSpecialization_surjective D K hq⟩
+
+/-- **The generic specialization.** When `q ∈ K` is not a root of unity, the quantized enveloping
+algebra `U_q` over `K` is isomorphic to the specialization `U_K = K ⊗_A U_A` of Lusztig's integral
+form, by `Eᵢ ↦ 1 ⊗ Eᵢ`, `Fᵢ ↦ 1 ⊗ Fᵢ`, `K_y ↦ 1 ⊗ K_y`. -/
+noncomputable def genericSpecializationEquiv :
+    QuantizedEnvelopingAlgebra D (laurentParameter K) ≃ₐ[K] IntegralFormBaseChange D K :=
+  .ofBijective (genericSpecialization D K hq) (genericSpecialization_bijective D K hq)
+
+@[simp] theorem coe_genericSpecializationEquiv :
+    ⇑(genericSpecializationEquiv D K hq) = genericSpecialization D K hq :=
+  (rfl)
+
+@[simp]
+theorem genericSpecializationEquiv_symm_genericSpecialization
+    (x : QuantizedEnvelopingAlgebra D (laurentParameter K)) :
+    (genericSpecializationEquiv D K hq).symm (genericSpecialization D K hq x) = x := by
+  rw [← coe_genericSpecializationEquiv, AlgEquiv.symm_apply_apply]
+
+@[simp]
+theorem genericSpecialization_genericSpecializationEquiv_symm (x : IntegralFormBaseChange D K) :
+    genericSpecialization D K hq ((genericSpecializationEquiv D K hq).symm x) = x := by
+  rw [← coe_genericSpecializationEquiv, AlgEquiv.apply_symm_apply]
+
+private theorem genericSpecializationEquiv_symm_eq_viaLocalization
+    [Algebra 𝓡 K] [IsScalarTower 𝓐 𝓡 K] :
+    ⇑(genericSpecializationEquiv D K hq).symm = ⇑(viaLocalization D K) :=
+  ((viaLocalization_leftInverse D K hq).eq_rightInverse
+    (genericSpecializationEquiv D K hq).rightInverse_symm).symm
+
+/-- The inverse comparison on the entire localized form agrees with specialization
+through the triangular decomposition. -/
+@[simp]
+theorem genericSpecializationEquiv_symm_specializedMap [Algebra 𝓡 K] [IsScalarTower 𝓐 𝓡 K]
+    (u : IntegralFormBaseChange D 𝓡) :
+    (genericSpecializationEquiv D K hq).symm (specializedMap D 𝓡 K u) =
+      φ (localizedFormSpecialize D Qv K (integralFormLocalizationEquiv D Qv u)) := by
+  rw [genericSpecializationEquiv_symm_eq_viaLocalization, viaLocalization_specializedMap]
+
+/-- On pure tensors, the inverse specializes the integral factor through the localized form. -/
+@[simp]
+theorem genericSpecializationEquiv_symm_tmul [Algebra 𝓡 K] [IsScalarTower 𝓐 𝓡 K]
+    (a : K) (x : integralForm D Qv) :
+    (genericSpecializationEquiv D K hq).symm (a ⊗ₜ x) =
+      a • φ (localizedFormSpecialize D Qv K (integralFormToLocalizedForm D Qv x)) := by
+  rw [genericSpecializationEquiv_symm_eq_viaLocalization, TensorProduct.tmul_eq_smul_one_tmul,
+    map_smul, viaLocalization_one_tmul]
+
+@[simp] theorem genericSpecializationEquiv_symm_specializedDividedE (i : ι) (n : ℕ) :
+    (genericSpecializationEquiv D K hq).symm (specializedDividedE D K i n) =
+      quantumDividedPower (laurentParameter K ^ D.symmetrizer i) (e D _ i) n :=
+  (AlgEquiv.symm_apply_eq _).2 (genericSpecialization_quantumDividedPower_e D K hq i n).symm
+
+@[simp] theorem genericSpecializationEquiv_symm_specializedDividedF (i : ι) (n : ℕ) :
+    (genericSpecializationEquiv D K hq).symm (specializedDividedF D K i n) =
+      quantumDividedPower (laurentParameter K ^ D.symmetrizer i) (f D _ i) n :=
+  (AlgEquiv.symm_apply_eq _).2 (genericSpecialization_quantumDividedPower_f D K hq i n).symm
+
+@[simp] theorem genericSpecializationEquiv_symm_specializedK (y : Y) :
+    (genericSpecializationEquiv D K hq).symm (specializedK D K y) = k D _ y :=
+  (AlgEquiv.symm_apply_eq _).2 (genericSpecialization_k D K hq y).symm
+
+@[simp] theorem genericSpecializationEquiv_symm_specializedToralBinomial (y : Y) (c : ℤ) (n : ℕ) :
+    (genericSpecializationEquiv D K hq).symm (specializedToralBinomial D K y c n) =
+      toralBinomial D (laurentParameter K) (laurentParameter K) y c n :=
+  (AlgEquiv.symm_apply_eq _).2 (genericSpecialization_toralBinomial D K hq y c n).symm
+
+@[simp] theorem genericSpecializationEquiv_symm_specializedSimpleToralBinomial (i : ι) (n : ℕ) :
+    (genericSpecializationEquiv D K hq).symm (specializedSimpleToralBinomial D K i n) =
+      simpleToralBinomial D (laurentParameter K) i n :=
+  (AlgEquiv.symm_apply_eq _).2 (genericSpecialization_simpleToralBinomial D K hq i n).symm
+
+/-- The inverse carries each shifted toral binomial at a natural power of the parameter
+to the corresponding binomial in the presentation. -/
+@[simp]
+theorem genericSpecializationEquiv_symm_specializedToralBinomialPow
+    (d : ℕ) (y : Y) (c : ℤ) (n : ℕ) :
+    (genericSpecializationEquiv D K hq).symm (specializedToralBinomialPow D K d y c n) =
+      toralBinomial D (laurentParameter K) (laurentParameter K ^ d) (d • y) c n :=
+  (AlgEquiv.symm_apply_eq _).2 (genericSpecialization_toralBinomial_pow_smul D K hq d y c n).symm
 
 end Hom
 

@@ -7,11 +7,10 @@ module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.CoefficientRing.Laurent
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Localized.Triangular
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Localized.DividedPower
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ScalarExtension
 public import TauCeti.Algebra.TensorProduct.Subalgebra
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
-import TauCeti.Algebra.Group.Units.Hom
 
 /-!
 # Localization of Lusztig's integral form
@@ -49,34 +48,6 @@ local notation "𝓐" => ℤ[T;T⁻¹]
 local notation "𝓡" => SerreCoefficientRing
 local notation "v" => algebraMap SerreCoefficientRing K (parameter : SerreCoefficientRing)
 
-section Denominators
-
-variable [Algebra 𝓡 K]
-
-/-- The toral part over the localized coefficient ring contains all binomials taken at
-natural powers of `v`, for every torus index and integral shift. -/
-theorem toralBinomial_mem_localizedFormTorus (d : ℕ) (y : Y) (c : ℤ) (n : ℕ) :
-    toralBinomial D v (v ^ d) y c n ∈ localizedFormTorus D K := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    obtain rfl | hd := Nat.eq_zero_or_pos d
-    · rw [toralBinomial_eq_zero_of_lt D _ n.succ_pos (by simp)]
-      exact zero_mem _
-    have hnum (a : ℤ) (z : Y) : (v ^ d) ^ a • k D v z ∈ localizedFormTorus D K := by
-      rw [← zpow_natCast, ← zpow_mul, ← map_units_zpow, algebraMap_smul]
-      exact Subalgebra.smul_mem _ (k_mem_localizedFormTorus D K z) _
-    have hden : ((v ^ d) ^ ((n : ℤ) + 1) - (v ^ d) ^ (-((n : ℤ) + 1)))⁻¹ =
-        algebraMap 𝓡 K
-          ((isUnit_parameter_pow_sub_inv (Nat.mul_pos hd (Nat.succ_pos n))).unit⁻¹ : 𝓡ˣ) := by
-      rw [algebraMap_inv_parameter_pow_sub_inv (Nat.mul_pos hd (Nat.succ_pos n)),
-        zpow_neg, ← Nat.cast_succ, zpow_natCast, pow_mul]
-    rw [toralBinomial_succ, hden, algebraMap_smul]
-    exact Subalgebra.mul_mem _ ih (Subalgebra.smul_mem _
-      (Subalgebra.sub_mem _ (hnum _ _) (hnum _ _)) _)
-
-end Denominators
-
 variable [Algebra 𝓐 K] [Algebra 𝓡 K] [IsScalarTower 𝓐 𝓡 K]
 
 local notation "φ" => mapAlg (D := D) (K := K) (L := K) (q := laurentParameter K)
@@ -90,13 +61,6 @@ instance (q : K) : IsScalarTower 𝓐 𝓡 (QuantizedEnvelopingAlgebra D q) :=
 identification of the two parameters. -/
 theorem mapAlg_mem_localizedForm {x : QuantizedEnvelopingAlgebra D (laurentParameter K)}
     (hx : x ∈ integralForm D K) : φ x ∈ localizedForm D K := by
-  have ht (d : ℕ) (y : Y) (c : ℤ) (m : ℕ) :
-      φ (toralBinomial D (laurentParameter K) (laurentParameter K ^ d) y c m) ∈
-        localizedForm D K := by
-    rw [mapAlg_apply, mapRingHom_toralBinomial, Algebra.algebraMap_self_apply,
-      ← algebraMap_parameter_eq_laurentParameter K]
-    exact localizedFormTorus_le_localizedForm D K
-      (toralBinomial_mem_localizedFormTorus D K d y c m)
   refine integralForm_le D K
     (S := ((localizedForm D K).restrictScalars 𝓐).comap ((φ).restrictScalars 𝓐))
     ((integralFormGenerators_subset_iff D K).mpr ?_) hx
@@ -106,18 +70,20 @@ theorem mapAlg_mem_localizedForm {x : QuantizedEnvelopingAlgebra D (laurentParam
   · intro i m
     rw [mapAlg_apply, mapRingHom_quantumDividedPower, Algebra.algebraMap_self_apply,
       mapRingHom_e, ← algebraMap_parameter_eq_laurentParameter K]
-    exact (localizedForm D K).quantumDividedPower_mem_of_parameter_pow
-      (e_mem_localizedForm D K i) _ m
+    exact quantumDividedPower_e_mem_localizedForm D i m
   · intro i m
     rw [mapAlg_apply, mapRingHom_quantumDividedPower, Algebra.algebraMap_self_apply,
       mapRingHom_f, ← algebraMap_parameter_eq_laurentParameter K]
-    exact (localizedForm D K).quantumDividedPower_mem_of_parameter_pow
-      (f_mem_localizedForm D K i) _ m
+    exact quantumDividedPower_f_mem_localizedForm D i m
   · intro y; simp
   · intro i m
-    rw [simpleToralBinomial_def]
-    exact ht (D.symmetrizer i) _ _ _
-  · intro y c m; simpa only [pow_one] using ht 1 y c m
+    rw [simpleToralBinomial_def, mapAlg_apply, mapRingHom_toralBinomial,
+      Algebra.algebraMap_self_apply, ← algebraMap_parameter_eq_laurentParameter K]
+    exact toralBinomial_pow_mem_localizedForm D _ _ 0 m
+  · intro y c m
+    rw [mapAlg_apply, mapRingHom_toralBinomial, Algebra.algebraMap_self_apply,
+      ← algebraMap_parameter_eq_laurentParameter K]
+    exact toralBinomial_mem_localizedForm D y c m
 
 /-! ### The inclusion and its scalar extension -/
 

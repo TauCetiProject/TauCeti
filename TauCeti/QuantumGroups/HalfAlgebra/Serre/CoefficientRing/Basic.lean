@@ -147,6 +147,20 @@ theorem coe_parameter : (parameter : SerreCoefficientRing) =
     algebraMap ℤ[X] SerreCoefficientRing X :=
   IsUnit.unit_spec _
 
+/-- If a ring is an algebra over `ℤ[v, v⁻¹]` and over the coefficient ring, and both algebra maps
+send `v` to the same element, then they are compatible with the evaluation `ℤ[v, v⁻¹] → R` at the
+parameter. -/
+theorem algebraMap_laurentEval_parameter {A : Type*} [Semiring A]
+    [Algebra (LaurentPolynomial ℤ) A] [Algebra SerreCoefficientRing A]
+    (h : algebraMap SerreCoefficientRing A parameter =
+      algebraMap (LaurentPolynomial ℤ) A (LaurentPolynomial.T 1))
+    (a : LaurentPolynomial ℤ) :
+    algebraMap SerreCoefficientRing A (laurentEval (R := ℤ) parameter a) =
+      algebraMap _ A a := by
+  suffices (algebraMap SerreCoefficientRing A).comp (laurentEval (R := ℤ) parameter).toRingHom =
+      algebraMap (LaurentPolynomial ℤ) A from DFunLike.congr_fun this a
+  exact LaurentPolynomial.ringHom_ext' (RingHom.ext_int _ _) (by simp [h])
+
 /-- All positive powers of the parameter minus one are units. -/
 theorem isUnit_parameter_pow_sub_one {n : ℕ} (hn : 0 < n) :
     IsUnit ((parameter : SerreCoefficientRing) ^ n - 1) := by

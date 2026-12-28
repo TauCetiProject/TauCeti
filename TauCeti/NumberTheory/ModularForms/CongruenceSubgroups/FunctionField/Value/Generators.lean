@@ -50,21 +50,21 @@ theorem modularFunctionValueField_eq_adjoin_insert_frickeFunction {τ : ℍ}
       adjoin k (insert (ModularForm.j τ)
         ((fun a : Fin 2 → ZMod N ↦ frickeFunction a τ) '' {a | a ≠ 0})) := by
   apply le_antisymm
-  · refine modularFunctionValueField_le_of_forall_algEquiv fun σ F hF z hz ↦ ?_
+  · refine modularFunctionValueField_le_of_forall_algEquiv fun σ F _ z hz ↦ ?_
     have hj : σ (ModularForm.j τ) = ModularForm.j τ :=
       σ.commutes ⟨_, subset_adjoin k _ (Set.mem_insert _ _)⟩
     have h := unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_frickeFunction
       (N := N) h₄ h₆ (σ := σ.toRingEquiv.toRingHom) hj (M := 1)
       (fun a ha ↦ by
         simpa using σ.commutes ⟨_, subset_adjoin k _ (Set.mem_insert_of_mem _ ⟨a, ha, rfl⟩)⟩)
-      hF hz
+      hz
     simpa [hz] using h.symm
   · apply adjoin_le_iff.mpr
     rintro _ (rfl | ⟨a, -, rfl⟩)
     · exact mem_modularFunctionValueField k
         (modularFunctionFieldMapOfLevelOne N ⟨ModularGroup.jMeromorphicFunction,
-          ModularGroup.jMeromorphicFunction_mem_coeffSubfield ⊥⟩) (by simp) (by simp)
-    · exact mem_modularFunctionValueField k (frickeModularFunction a) (by simp) (by simp)
+          ModularGroup.jMeromorphicFunction_mem_coeffSubfield ⊥⟩) (by simp)
+    · exact mem_modularFunctionValueField k (frickeModularFunction a) (by simp)
 
 /-- At a root `τ` of a monic integer quadratic with `E₆(τ) = 0`, so `j(τ) = 1728`, the
 regularized pair values `f_a f_b / (j - 1728)` generate the field of values of level-`N`
@@ -75,15 +75,15 @@ theorem modularFunctionValueField_eq_adjoin_frickePairFunction {τ : ℍ} {B C :
       adjoin k (Set.range fun ab : (Fin 2 → ZMod N) × (Fin 2 → ZMod N) ↦
         frickePairFunction ab.1 ab.2 τ) := by
   apply le_antisymm
-  · refine modularFunctionValueField_le_of_forall_algEquiv fun σ F hF z hz ↦ ?_
+  · refine modularFunctionValueField_le_of_forall_algEquiv fun σ F _ z hz ↦ ?_
     have h := unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_frickePairFunction
       (N := N) hτ h₆ (σ := σ.toRingEquiv.toRingHom) (M := 1)
       (fun a b _ _ ↦ by simpa using σ.commutes ⟨_, subset_adjoin k _ ⟨(a, b), rfl⟩⟩)
-      hF hz
+      hz
     simpa [hz] using h.symm
   · apply adjoin_le_iff.mpr
     rintro _ ⟨⟨a, b⟩, rfl⟩
-    exact mem_modularFunctionValueField k (frickePairModularFunction a b) (by simp) (by simp)
+    exact mem_modularFunctionValueField k (frickePairModularFunction a b) (by simp)
 
 /-- At a root `τ` of a monic integer quadratic with `E₄(τ) = 0`, so `j(τ) = 0`, the
 regularized values `f_a f_b² / j` generate the field of values of level-`N` arithmetic modular
@@ -94,14 +94,14 @@ theorem modularFunctionValueField_eq_adjoin_frickeTripleFunction {τ : ℍ} {B C
       adjoin k (Set.range fun ab : (Fin 2 → ZMod N) × (Fin 2 → ZMod N) ↦
         frickeTripleFunction ab.1 ab.2 ab.2 τ) := by
   apply le_antisymm
-  · refine modularFunctionValueField_le_of_forall_algEquiv fun σ F hF z hz ↦ ?_
+  · refine modularFunctionValueField_le_of_forall_algEquiv fun σ F _ z hz ↦ ?_
     have h := unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_frickeTripleFunction
       (N := N) hτ h₄ (σ := σ.toRingEquiv.toRingHom) (M := 1)
       (fun a b _ _ ↦ by simpa using σ.commutes ⟨_, subset_adjoin k _ ⟨(a, b), rfl⟩⟩)
-      hF hz
+      hz
     simpa [hz] using h.symm
   · apply adjoin_le_iff.mpr
     rintro _ ⟨⟨a, b⟩, rfl⟩
-    exact mem_modularFunctionValueField k (frickeTripleModularFunction a b b) (by simp) (by simp)
+    exact mem_modularFunctionValueField k (frickeTripleModularFunction a b b) (by simp)
 
 end TauCeti
