@@ -64,17 +64,6 @@ theorem tendstoUniformly_continuousValue_comp_positiveEndChart (hp : 2 < p) (hpt
   exact hsmall _ (by simpa only [positiveEndBandChart_chart] using hN (s, t) hs)
 
 omit [CompleteSpace V] in
-/-- The derivative of `ξ ∘ φ'_q` is continuous on the part `s > 0` of the end `q`, for `ξ` of class
-`C¹` on `S`. -/
-private theorem continuousOn_fderiv_comp_positiveEndChart (q : Puncture) {ξ : ℝ × ℝ → V}
-    (hξ : ContDiffOn ℝ 1 ξ thricePuncturedSphereReal) :
-    ContinuousOn (fderiv ℝ (ξ ∘ positiveEndChart q)) (Ioi 0 ×ˢ univ) :=
-  (hξ.comp (contDiff_positiveEndChart q 1).contDiffOn
-    (fun _ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal hζ.1 :
-      MapsTo _ (Ioi (0 : ℝ) ×ˢ (univ : Set ℝ)) _)).continuousOn_fderiv_of_isOpen
-        (isOpen_Ioi.prod isOpen_univ) le_rfl
-
-omit [CompleteSpace V] in
 /-- Let `ξ` be of class `C¹` on `S`, and let `N` be a measurable part of the half-plane `s > 0`
 which the end chart `φ'_q` maps off a measurable set `L`. The `Lᵖ` norm of the derivative of
 `ξ ∘ φ'_q` over `N ∩ (ℝ × [0, 1])` is at most `20π` times the `Lᵖ` norm of the orthonormal jet of
@@ -94,7 +83,8 @@ theorem eLpNorm_fderiv_comp_positiveEndChart_le (hp : p ≠ ∞) (q : Puncture) 
   have hΦ := (positiveEndBandChart q).isLpScale_areaScale hw hp0 hp
   rw [← eLpNorm_indicator_eq_eLpNorm_restrict hL.compl.nullMeasurableSet,
     ← hΦ.eLpNorm_smul_comp_chart hg]
-  have hf := (continuousOn_fderiv_comp_positiveEndChart q hξ).mono
+  have hf := ((hξ.comp_positiveEndChart q).continuousOn_fderiv_of_isOpen
+    (isOpen_Ioi.prod isOpen_univ) le_rfl).mono
     fun ζ hζ ↦ (⟨hN0 ζ hζ, mem_univ _⟩ : ζ ∈ Ioi (0 : ℝ) ×ˢ (univ : Set ℝ))
   refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul (c := 20 * Real.pi) (hf.aestronglyMeasurable hN) ?_
     p).trans
@@ -141,10 +131,10 @@ theorem tendsto_setLIntegral_enorm_fderiv_continuousValue_comp_positiveEndChart_
     have hsub : Icc (s - c) (s + c) ×ˢ Icc (0 : ℝ) 1 ⊆ Ioi 0 ×ˢ univ :=
       prod_mono (fun σ hσ ↦ (sub_pos.2 hs).trans_le hσ.1) (subset_univ _)
     rw [comp_apply, eLpNorm_two_sq_eq_lintegral
-      (((continuousOn_fderiv_comp_positiveEndChart q hx).mono hsub).aestronglyMeasurable
-        (measurableSet_Icc.prod measurableSet_Icc)), stripMeasure, Measure.restrict_restrict
-      (measurableSet_Icc.prod measurableSet_Icc), inter_eq_left.2
-        (prod_mono (subset_univ _) le_rfl)]
+      ((((hx.comp_positiveEndChart q).continuousOn_fderiv_of_isOpen (isOpen_Ioi.prod isOpen_univ)
+        le_rfl).mono hsub).aestronglyMeasurable (measurableSet_Icc.prod measurableSet_Icc)),
+      stripMeasure, Measure.restrict_restrict (measurableSet_Icc.prod measurableSet_Icc),
+      inter_eq_left.2 (prod_mono (subset_univ _) le_rfl)]
   have hexp : 0 ≤ 1 / (2 : ℝ≥0∞).toReal - 1 / p.toReal := by
     have h2 : (2 : ℝ≥0∞).toReal ≤ p.toReal := ENNReal.toReal_mono hpt hp.le
     simpa using inv_anti₀ (by norm_num) h2

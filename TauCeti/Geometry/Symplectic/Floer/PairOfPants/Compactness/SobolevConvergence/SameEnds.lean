@@ -153,9 +153,9 @@ theorem memLp_orthonormalJet_sub_of_mem_floerPairsOfPants
   filter_upwards [hC, hC', eventually_gt_atTop 0] with s hs hs' hs0 r t _
   have hd {f : ℝ × ℝ → V} (hf : ContDiffOn ℝ 1 f thricePuncturedSphereReal) :
       DifferentiableAt ℝ (f ∘ positiveEndChart r) (s, t) :=
-    ((hf.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
-      (positiveEndChart_mem_thricePuncturedSphereReal (z := (s, t)) hs0))).differentiableAt
-        one_ne_zero).comp _ ((contDiff_positiveEndChart r 1).differentiable one_ne_zero _)
+    ((hf.comp_positiveEndChart r).contDiffAt
+      ((isOpen_Ioi.prod isOpen_univ).mem_nhds ⟨mem_Ioi.2 hs0, mem_univ t⟩)).differentiableAt
+        one_ne_zero
   -- Both maps are exponentially close to the stationary cylinder over `y_r`.
   have hfd : fderiv ℝ ((u - v) ∘ positiveEndChart r) (s, t) =
       fderiv ℝ (u ∘ positiveEndChart r) (s, t) - fderiv ℝ (v ∘ positiveEndChart r) (s, t) :=

@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.PrescribedAction
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
-import TauCeti.Analysis.Calculus.FDeriv.Strip
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.CylindricalEnd.BandEnergy
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.EnergyBound
@@ -54,8 +53,9 @@ open scoped ENNReal NNReal Manifold
 
 namespace TauCeti.SymplecticForm
 
-/-- Let `w` and the continuous representative `ξ` of `x ∈ W^{1,p}_0(S, V)`, `2 < p < ∞`, be `C¹`,
-with `∂_s w` tending to zero along the end `r`, read in its positive end chart. Then the integrals
+/-- Let `w` and the continuous representative `ξ` of `x ∈ W^{1,p}_0(S, V)`, `2 < p < ∞`, be `C¹`.
+Suppose that along the end `r`, read in its positive end chart, the derivative of `w` approaches
+that of a stationary cylinder, `(σ, τ) ↦ τ X(t)` at `(s, t)`, uniformly in `t`. Then the integrals
 of `‖∂_s (w + ξ)‖²` over the bands `[s - c, s + c] × [0, 1]` tend to zero as `s → ∞`. -/
 private theorem tendsto_setLIntegral_enorm_fderiv_add_continuousValue_comp_positiveEndChart_sq
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V] {p : ℝ≥0∞}
@@ -63,9 +63,9 @@ private theorem tendsto_setLIntegral_enorm_fderiv_add_continuousValue_comp_posit
     (hw : ContDiffOn ℝ 1 w thricePuncturedSphereReal)
     {x : W1p V thricePuncturedSphereReal cylindricalWeight p}
     (hx : ContDiffOn ℝ 1 (continuousValue p hasBoundedGeometry_cylindricalWeight x)
-      thricePuncturedSphereReal) (r : Puncture)
-    (hdw : TendstoUniformly (fun s t ↦ fderiv ℝ (w ∘ positiveEndChart r) (s, t) (1, 0))
-      (fun _ ↦ 0) atTop) (c : ℝ) :
+      thricePuncturedSphereReal) (r : Puncture) {X : ℝ → V}
+    (hdw : TendstoUniformly (fun s t ↦ fderiv ℝ (w ∘ positiveEndChart r) (s, t) -
+      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (X t)) (fun _ ↦ 0) atTop) (c : ℝ) :
     Tendsto (fun s ↦ ∫⁻ z in Icc (s - c) (s + c) ×ˢ Icc 0 1, ‖fderiv ℝ
       ((fun z ↦ w z + continuousValue p hasBoundedGeometry_cylindricalWeight x z) ∘
         positiveEndChart r) z (1, 0)‖ₑ ^ 2) atTop (𝓝 0) := by
@@ -79,16 +79,21 @@ private theorem tendsto_setLIntegral_enorm_fderiv_add_continuousValue_comp_posit
     rw [← ofReal_norm, ← ofReal_norm]
     refine ENNReal.ofReal_le_ofReal ?_
     simpa using (fderiv ℝ (ξ ∘ positiveEndChart r) z).le_opNorm (1, 0)
+  -- The stationary cylinder has zero derivative in `s`, so `∂_s w` tends to zero.
+  have hdw₀ : TendstoUniformly (fun s t ↦ fderiv ℝ (w ∘ positiveEndChart r) (s, t) (1, 0))
+      (fun _ ↦ 0) atTop := by
+    simpa [comp_def] using
+      (ContinuousLinearMap.apply ℝ V ((1, 0) : ℝ × ℝ)).uniformContinuous.comp_tendstoUniformly hdw
   refine (tendsto_setLIntegral_enorm_add_sq
-    (f := fun z ↦ fderiv ℝ (w ∘ positiveEndChart r) z (1, 0)) hdw hξ).congr' ?_
+    (f := fun z ↦ fderiv ℝ (w ∘ positiveEndChart r) z (1, 0)) hdw₀ hξ).congr' ?_
   filter_upwards [eventually_gt_atTop c] with s hs
   refine setLIntegral_congr_fun (measurableSet_Icc.prod measurableSet_Icc) fun z hz ↦ ?_
-  have hz0 : positiveEndChart r z ∈ thricePuncturedSphereReal :=
-    positiveEndChart_mem_thricePuncturedSphereReal (by linarith [hz.1.1])
+  have hz0 : Ioi 0 ×ˢ univ ∈ 𝓝 z :=
+    (isOpen_Ioi.prod isOpen_univ).mem_nhds
+      ⟨mem_Ioi.2 (by linarith [hz.1.1]), mem_univ _⟩
   have hd {f : ℝ × ℝ → V} (hf : ContDiffOn ℝ 1 f thricePuncturedSphereReal) :
       DifferentiableAt ℝ (f ∘ positiveEndChart r) z :=
-    ((hf.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz0)).differentiableAt
-      one_ne_zero).comp z ((contDiff_positiveEndChart r 1).differentiable one_ne_zero z)
+    ((hf.comp_positiveEndChart r).contDiffAt hz0).differentiableAt one_ne_zero
   rw [show (fun z ↦ w z + ξ z) ∘ positiveEndChart r =
       w ∘ positiveEndChart r + ξ ∘ positiveEndChart r from rfl, fderiv_add (hd hw) (hd hx),
     add_apply]
@@ -206,18 +211,18 @@ theorem exists_add_continuousValue_mem_floerPairsOfPants
     (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq
       (hJ.of_le (hle (n := 2))) (hJeq r)).contDiffOn
     (periodic_of_forall_positiveEndChart_eq r (hJeq r)) hB (subset_univ _) (hJet r)
-    hv hvper hvB hvfl (fun c ↦ ?_)
-    (contDiff_one_of_hasDerivAt_hamiltonianVectorField ω (hHe.of_le (by norm_num)) hy)
-    (by simpa using hyper 0) (hends r)
+    hv hvper hvB hvfl (fun c ↦ ?_) (contDiff_one_of_hasDerivAt_hamiltonianVectorField ω
+      (hHe.of_le (by norm_num)) hy) (by simpa using hyper 0) (hends r)
   -- Over far bands `∂_s w` decays exponentially and `dξ` is small in `L²`.
   refine tendsto_setLIntegral_enorm_fderiv_add_continuousValue_comp_positiveEndChart_sq hp hpt
-    (hws.of_le (hle (n := 1))) (hξs.of_le (hle (n := 1))) r ?_ c
+    (hws.of_le (hle (n := 1))) (hξs.of_le (hle (n := 1))) r
+    (X := fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y r t)) ?_ c
   obtain ⟨κ, hκ, C, hC⟩ :=
     exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_exp_of_mem_floerPairsOfPants
       hKH hH hB hJet hJeq hL hnd hKs hKt hJ hw hwy
-  exact tendstoUniformly_fderiv_apply_one_zero (Metric.tendstoUniformly_iff.2 fun ε hε ↦
+  exact Metric.tendstoUniformly_iff.2 fun ε hε ↦
     (hC.and ((Real.tendsto_const_mul_exp_neg_mul_atTop C hκ).eventually_lt_const hε)).mono
-      fun s hs t ↦ (dist_zero_left _).trans_lt
-        (((le_add_of_nonneg_left (norm_nonneg _)).trans (hs.1 r t)).trans_lt hs.2))
+      fun s hs t ↦ (dist_zero_left _).trans_lt <|
+        ((le_add_of_nonneg_left (norm_nonneg _)).trans (hs.1 r t)).trans_lt hs.2
 
 end TauCeti.SymplecticForm
