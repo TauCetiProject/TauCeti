@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Enclosure.Archimedean
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.LinearAlgebra.Matrix.Integer
 import TauCeti.Analysis.Matrix.GramFactorization
+import TauCeti.NumberTheory.BinaryQuadraticForm.Reduced
 
 /-!
 # Checks for approximation lattices of linear forms
@@ -23,7 +24,8 @@ import TauCeti.Analysis.Matrix.GramFactorization
 * For the linear form `x₀ log 2 + x₁ log 3`, scaled by `10 ^ 8`, the shortest nonzero lattice vector
   is `(-1054, 4513)`. It follows that `|x₀ log 2 + x₁ log 3| ≥ 10 ^ (-5)` for all nonzero integer
   vectors with `|xᵢ| ≤ 1000`.
-* The second reduction step in Tzanakis and de Weger's solution of a quartic Thue equation: a lower
+* The second reduction step in Tzanakis and de Weger's solution of a quartic Thue equation: if the
+  absolute value of the inhomogeneous form is less than `63877.1 * exp (-3.303 * ‖x‖)`, then a lower
   bound `780` for the distance from the lattice reduces the bound `72` for the unknowns to `10`.
 
 ## References
@@ -146,8 +148,10 @@ theorem le_norm_sq_of_mem_approximationLattice_log {v : Fin 2 → ℤ}
     · have : 0 < p ^ 2 := by have := hpq.resolve_right (not_not.mpr hq₀); positivity
       subst hq₀
       linarith
-    · have : 0 < q ^ 2 := by positivity
-      nlinarith [sq_nonneg (p - q)]
+    · have hf : IsReducedForm ⟨21478085, -18958106, 566127850⟩ := by decide
+      have := hf.2.1.trans (hf.c_le_eval p hq₀)
+      simp only [BinaryQuadraticForm.eval_mk] at this
+      linarith
   rw [norm_sq_approximationMatrix_mulVec]
   simpa using (Int.cast_le (R := ℝ)).mpr key
 
@@ -173,8 +177,10 @@ theorem le_abs_mul_log_two_add_mul_log_three {x : Fin 2 → ℤ} (hx₀ : x ≠ 
 
 /-! ### A reduction step for a Thue equation -/
 
-/-- The second reduction step of Tzanakis and de Weger: three unknowns bounded by `72`, the scale
-`10 ^ 12` and a lower bound `780` for the distance from the lattice give the bound `10`. -/
+/-- The second reduction step of Tzanakis and de Weger, for the scale `10 ^ 12`: if three unknowns
+are bounded by `72`, the distance from the lattice is at least `780`, and the absolute value of the
+inhomogeneous form is less than `63877.1 * exp (-3.303 * ‖x‖)`, then the unknowns are bounded by
+`10`. -/
 example {φ : Fin 3 → ℤ} {θ : Fin 3 → ℝ} {β ψ : ℝ} {x : Fin 3 → ℤ}
     (hφ : ∀ i, |(φ i : ℝ) - 10 ^ 12 * θ i| ≤ 1) (hψ : |ψ - 10 ^ 12 * β| ≤ 1)
     (hΓ : ∀ v ∈ approximationLattice (fun _ ↦ 1) φ,

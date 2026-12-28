@@ -177,8 +177,8 @@ theorem norm_sq_approximationMatrix_mulVec_sub_single (ψ : ℝ) :
 theorem norm_sq_approximationMatrix_mulVec :
     ‖toLp 2 (fun i ↦ ((approximationMatrix W φ *ᵥ x) i : ℝ))‖ ^ 2 =
       ∑ i : Fin n, (W i : ℝ) ^ 2 * (x i.castSucc : ℝ) ^ 2 + (∑ i, (x i : ℝ) * φ i) ^ 2 := by
-  rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_castSucc]
-  simp [mul_pow]
+  simpa [(PiLp.single_eq_zero_iff ..).mpr] using
+    norm_sq_approximationMatrix_mulVec_sub_single (W := W) (φ := φ) x 0
 
 section Rounding
 

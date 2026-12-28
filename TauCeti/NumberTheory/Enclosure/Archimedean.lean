@@ -278,11 +278,7 @@ theorem hasPrecision_ofRat (q : ℚ) (n : ℕ) : (ofRat q).HasPrecision n := by
 /-- The midpoint of the interval approximates the enclosed number up to half the width. -/
 theorem abs_sub_midpoint_le (E : RealEnclosure t) :
     |t - ((E.interval.fst + E.interval.snd) / 2 : ℚ)| ≤ (E.interval.length / 2 : ℚ) := by
-  have h₁ := E.fst_le
-  have h₂ := E.le_snd
-  rw [NonemptyInterval.length, abs_sub_le_iff]
-  push_cast
-  constructor <;> linarith
+  simpa [Real.Icc_eq_closedBall, Real.dist_eq, NonemptyInterval.length] using E.mem_Icc
 
 /-- The integer nearest to `C` times the midpoint of the interval of `E`: an integer approximation
 to `C * t` computed from the rational endpoints. -/
