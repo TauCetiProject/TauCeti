@@ -73,13 +73,14 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [MulAction G M]
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
+variable [LieGroup I ∞ G] [ContMDiffSMul I I' ∞ G M] in
 /-- **Fundamental vector fields at fixed points of a subgroup.** For a smooth action of a Lie group
 `G`, a point `x` fixed by a subgroup `S` and an element `ξ` of the Lie algebra fixed by the adjoint
 action of `S`, the fundamental vector field `ξ_M` takes at `x` a value fixed by the differentials
@@ -100,14 +101,15 @@ section OrbitTangent
 
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
-omit [ContMDiffSMul I I' ∞ G M] in
 /-- **Fundamental vector fields of one-parameter subgroups normalizing a subgroup.** Let `x` be a
 point fixed by a subgroup `K` of `G`, with orbit map differentiable at the identity and each element
 of `K` acting differentiably at `x`. If every `exp (t ξ)` normalizes `K`, then `ξ_M(x)` is fixed by
 the differentials at `x` of the elements of `K`: each `k ∈ K` fixes every point `exp (t ξ) • x` of
-the orbit curve of `ξ` through `x`, since `exp (-t ξ) k exp (t ξ) ∈ K`. -/
+the orbit curve of `ξ` through `x`, since `exp (-t ξ) k exp (t ξ) ∈ K`. The group only needs
+`minSmoothness ℝ 3` and a boundaryless manifold structure. -/
 theorem fundamentalVectorField_mem_fixedTangentSubspace_of_mulInvariantExp_mem_normalizer
-    [CompleteSpace E] [T2Space G] (K : Subgroup G) {x : M}
+    [CompleteSpace E] [LieGroup I (minSmoothness ℝ 3) G] [T2Space G] [BoundarylessManifold I G]
+    (K : Subgroup G) {x : M}
     (hx : x ∈ MulAction.fixedPoints K M) (horbit : MDifferentiableAt I I' (fun k : G ↦ k • x) 1)
     (hK : ∀ k : K, MDifferentiableAt I' I' (fun y : M ↦ k • y) x) {ξ : GroupLieAlgebra I G}
     (hξ : ∀ t : ℝ, mulInvariantExp (I := I) (t • ξ) ∈ Subgroup.normalizer (K : Set G)) :
@@ -128,7 +130,8 @@ theorem fundamentalVectorField_mem_fixedTangentSubspace_of_mulInvariantExp_mem_n
   rw [← funext hfix] at hγ
   exact (hK k).mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt horbit hγ
 
-variable [FiniteDimensional ℝ E] [CompleteSpace E'] [IsManifold I' ∞ M]
+variable [LieGroup I ∞ G] [ContMDiffSMul I I' ∞ G M] [FiniteDimensional ℝ E] [CompleteSpace E']
+  [IsManifold I' ∞ M]
 
 omit [FiniteDimensional ℝ E] in
 variable (I) in

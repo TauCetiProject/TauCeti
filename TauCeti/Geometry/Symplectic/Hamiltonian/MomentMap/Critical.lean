@@ -172,7 +172,7 @@ section Group
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [T2Space G]
   [IsTopologicalGroup G]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
@@ -185,11 +185,14 @@ attribute [local instance] ContMDiffMul.boundarylessManifold
 
 section Complete
 
-variable [CompleteSpace E]
+variable [CompleteSpace E] [LieGroup I (minSmoothness ℝ 3) G]
+
+attribute [local instance] TauCeti.lieGroupOne
 
 /-- **Critical points of a moment map component and closed one-parameter subgroups.** For a
 moment map of a smooth group action and a point `x` where `σ` is nondegenerate, `x` is a critical
-point of `μ^ξ` exactly when the closure `T_ξ` of `{exp (t ξ) | t ∈ ℝ}` fixes `x`. -/
+point of `μ^ξ` exactly when the closure `T_ξ` of `{exp (t ξ) | t ∈ ℝ}` fixes `x`. This requires
+only `minSmoothness ℝ 3` for the acting group. -/
 theorem mem_criticalPoints_iff_closedOneParameterSubgroup_le
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) {x : M}
     (hσ : (σ.bilinFormAt x).Nondegenerate) (ξ : GroupLieAlgebra I G) :
@@ -225,7 +228,7 @@ theorem criticalPoints_eq_fixedPoints_of_eq_top
 
 end Complete
 
-variable [FiniteDimensional ℝ E]
+variable [LieGroup I ∞ G] [FiniteDimensional ℝ E]
 
 variable (G) in
 /-- **Generic components of a torus moment map have critical set `M^G`.** For a moment map of a

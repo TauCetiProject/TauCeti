@@ -12,6 +12,8 @@ import TauCeti.Algebra.GroupAction.TypeTags
 import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
 import TauCeti.Geometry.Manifold.Algebra.TypeTags
 import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.Immersion.Interior
+import TauCeti.Geometry.Manifold.ModelWithCorners.Boundaryless
 import TauCeti.Topology.Algebra.ProperAction.Basic
 import TauCeti.Topology.Algebra.ProperAction.Orbit
 
@@ -32,8 +34,9 @@ definition of the fundamental vector fields, and at `g` it reduces to the identi
 * the derivative at `g` is injective exactly when the isotropy algebra `𝔤_x` is trivial
   (`TauCeti.injective_mfderiv_smul_const_iff`).
 
-Suppose the models of `G` and `M` are boundaryless and `M` is finite-dimensional. Then the orbit
-map is an **immersion** exactly when the isotropy algebra `𝔤_x` vanishes
+Suppose `M` has a finite-dimensional boundaryless model. The model of `G` may have corners,
+since each group element is an interior point. The orbit map is an **immersion** exactly when
+the isotropy algebra `𝔤_x` vanishes
 (`TauCeti.isImmersion_smul_const_iff`). In this case the orbit differential embeds the Lie algebra
 into a finite-dimensional space, so `G` itself is finite-dimensional. For finite-dimensional `G`,
 vanishing of `𝔤_x` is equivalent to discreteness of the stabilizer `G_x`
@@ -80,16 +83,18 @@ section Immersion
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   [CompleteSpace E]
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I (minSmoothness ℝ 3) G]
+  [IsManifold I ∞ G]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
   [ContMDiffSMul I I' ∞ G M]
 
-variable [FiniteDimensional ℝ E'] [I.Boundaryless] [I'.Boundaryless]
+variable [I'.Boundaryless]
 
-/-- For a smooth action of a Banach Lie group on a finite-dimensional manifold, both with
-boundaryless models, the orbit map `g ↦ g • x` is an immersion exactly when `𝔤_x` is trivial. -/
+/-- For a smooth action on a manifold with a finite-dimensional boundaryless model,
+the orbit map `g ↦ g • x` is an immersion exactly when `𝔤_x` is trivial. The group needs a smooth
+atlas and `minSmoothness ℝ 3` group operations. -/
 theorem isImmersion_smul_const_iff {x : M} :
     IsImmersion I I' ∞ (fun g : G ↦ g • x) ↔
       (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥ := by
@@ -98,24 +103,28 @@ theorem isImmersion_smul_const_iff {x : M} :
     exact (injective_mfderiv_smul_const_iff x 1).1
       ((h.isImmersionAt 1).mfderiv_injective (by simp))
   · intro hx
-    exact (ContMDiffSMul.contMDiff_smul_const x).isImmersion_of_injective_mfderiv (by simp)
-      fun g ↦ (injective_mfderiv_smul_const_iff x g).2 hx
+    have hf : ContMDiff I I' ∞ (fun g : G ↦ g • x) := ContMDiffSMul.contMDiff_smul_const x
+    have hinj := fun g ↦ (injective_mfderiv_smul_const_iff x g).2 hx
+    rcases subsingleton_or_nontrivial E with h | h
+    · exact hf.isImmersion_of_injective_mfderiv (by simp) hinj
+    refine isImmersion_iff_forall_isImmersionAt.2 fun g ↦ ?_
+    exact hf.contMDiffOn.isImmersionAt_of_injective_mfderiv_of_isInteriorPoint
+      isOpen_univ (Set.mem_univ g) (by simp)
+      (ContMDiffMul.isInteriorPoint (n := minSmoothness ℝ 3) (by simp) g)
+      BoundarylessManifold.isInteriorPoint (hinj g)
 
-omit [CompleteSpace E'] in
-/-- For a smooth action of a Banach Lie group on a finite-dimensional manifold, both with
-boundaryless models, the orbit map `g ↦ g • x` is an immersion at free points. -/
+/-- For a smooth action on a manifold with a finite-dimensional boundaryless model,
+the orbit map of a free point is an immersion. -/
 theorem isImmersion_smul_const_of_stabilizer_eq_bot {x : M}
     (hx : MulAction.stabilizer G x = ⊥) : IsImmersion I I' ∞ (fun g : G ↦ g • x) :=
-  letI := FiniteDimensional.completeSpace ℝ E'
   isImmersion_smul_const_iff.2 (Lie.isotropy_eq_bot_of_stabilizer_eq_bot hx)
 
-omit [CompleteSpace E'] in
-/-- For a proper smooth action of a Banach Lie group on a finite-dimensional manifold, both
-with boundaryless models, the orbit map of a free point is a smooth embedding. Its image, the
+/-- For a proper smooth action on a manifold with a finite-dimensional boundaryless model,
+the orbit map of a free point is a smooth embedding. Its image, the
 orbit of `x`, is closed (`ProperSMul.isClosed_orbit`). -/
 theorem isSmoothEmbedding_smul_const [ProperSMul G M] {x : M}
     (hx : MulAction.stabilizer G x = ⊥) : IsSmoothEmbedding I I' ∞ (fun g : G ↦ g • x) := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : T2Space G := I.t2Space_of_lieGroup (minSmoothness ℝ 3)
   exact ⟨isImmersion_smul_const_of_stabilizer_eq_bot hx,
     (ProperSMul.isClosedEmbedding_smul_const hx).isEmbedding⟩
 

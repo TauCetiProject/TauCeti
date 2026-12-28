@@ -186,7 +186,7 @@ section General
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [T2Space G]
   [IsTopologicalGroup G]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
@@ -195,6 +195,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
   {ξ : GroupLieAlgebra I G}
 
+attribute [local instance] TauCeti.lieGroupOne in
+variable [LieGroup I (minSmoothness ℝ 3) G] in
 /-- **The critical set of `μ^ξ` is the union of the fixed sets `M^{T_ξ}_d`**, the points fixed by
 the closure `T_ξ` of `{exp (t ξ) | t ∈ ℝ}` at which the fixed tangent subspace of `T_ξ` has
 finrank `d`. -/
@@ -205,7 +207,8 @@ theorem criticalPoints_eq_iUnion_fixedPointsOfFinrank [CompleteSpace E] [Complet
       ⋃ d, fixedPointsOfFinrank I' (Lie.closedOneParameterSubgroup ξ) M d := by
   rw [h.criticalPoints_eq_fixedPoints hσ, iUnion_fixedPointsOfFinrank]
 
-variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [I'.Boundaryless] [T2Space M]
+variable [LieGroup I ∞ G] [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [I'.Boundaryless]
+  [T2Space M]
 
 omit [T2Space G] [IsTopologicalGroup G] [I'.Boundaryless] [T2Space M] in
 /-- At a critical point of `μ^ξ`, the fundamental vector field `ξ_M` vanishes. -/
