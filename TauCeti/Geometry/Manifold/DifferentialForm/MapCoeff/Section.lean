@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeZero
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Bundle
+import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.OneForm
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Topology.Algebra.Module.FiniteDimension
@@ -83,19 +84,11 @@ attribute [local instance] normedAddCommGroupFormToForm normedSpaceFormToForm
 /-- The action `(v, η) ↦ μ (v, η(·))` on the fibre over `x`. -/
 private def mapCoeffAt (x : M) : V₁ x →L[ℝ]
     (TangentSpace I x [⋀^Fin k]→L[ℝ] V₂ x) →L[ℝ] TangentSpace I x [⋀^Fin k]→L[ℝ] V₃ x :=
-  have := VectorBundle.finiteDimensional ℝ F₁ V₁ x
-  have := VectorBundle.finiteDimensional ℝ F₂ V₂ x
-  have := FiberBundle.t2Space F₁ V₁ x
-  have := FiberBundle.t2Space F₂ V₂ x
-  have := FiberBundle.t2Space (E [⋀^Fin k]→L[ℝ] F₂) (fun x ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] V₂ x) x
-  have := VectorBundle.finiteDimensional ℝ (E [⋀^Fin k]→L[ℝ] F₂)
-    (fun x ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] V₂ x) x
-  (LinearMap.mk₂ ℝ (fun v η ↦ (μ x v).compContinuousAlternatingMap η)
-    (fun v v' η ↦ by ext; simp) (fun c v η ↦ by ext; simp)
-    (fun v η η' ↦ by ext; simp) (fun c v η ↦ by ext; simp)).toContinuousBilinearMap
+  ContinuousLinearMap.compContinuousAlternatingMapCLM ℝ (TangentSpace I x) (V₂ x) (V₃ x) (Fin k) ∘L
+    μ x
 
-omit [T2Space M] [ContMDiffVectorBundle ∞ F₁ V₁ I] [ContMDiffVectorBundle ∞ F₂ V₂ I]
-  [ContMDiffVectorBundle ∞ F₃ V₃ I] in
+omit [FiniteDimensional ℝ E] [T2Space M] [ContMDiffVectorBundle ∞ F₁ V₁ I]
+  [ContMDiffVectorBundle ∞ F₂ V₂ I] [ContMDiffVectorBundle ∞ F₃ V₃ I] in
 private theorem contMDiff_mapCoeffAt_apply {v : ∀ x, V₁ x}
     (hv : ContMDiff I (I.prod 𝓘(ℝ, F₁)) ∞ fun x ↦ TotalSpace.mk' F₁ x (v x))
     {η : ∀ x : M, TangentSpace I x [⋀^Fin k]→L[ℝ] V₂ x}
@@ -107,18 +100,8 @@ private theorem contMDiff_mapCoeffAt_apply {v : ∀ x, V₁ x}
   have := VectorBundle.isNormableSpace ℝ F₂ V₂
   have := VectorBundle.isNormableSpace ℝ F₃ V₃
   -- The form is the wedge of `η` with the zero-form `v`, along the flip of `μ`.
-  have hflip (x : M) : Continuous (Function.uncurry fun a b ↦ (μ x).flip a b) := by
-    have := VectorBundle.finiteDimensional ℝ F₁ V₁ x
-    have := VectorBundle.finiteDimensional ℝ F₂ V₂ x
-    have := VectorBundle.finiteDimensional ℝ F₃ V₃ x
-    have := FiberBundle.t2Space F₁ V₁ x
-    have := FiberBundle.t2Space F₂ V₂ x
-    have := FiberBundle.t2Space F₃ V₃ x
-    have : IsModuleTopology ℝ (V₁ x) := isModuleTopologyOfFiniteDimensional
-    have : IsModuleTopology ℝ (V₂ x) := isModuleTopologyOfFiniteDimensional
-    have : IsModuleTopology ℝ (V₃ x) := isModuleTopologyOfFiniteDimensional
-    exact IsModuleTopology.continuous_bilinear_of_finite_left
-      ((ContinuousLinearMap.coeLM ℝ).comp (μ x).flip.toLinearMap)
+  have hflip (x : M) : Continuous (Function.uncurry fun a b ↦ (μ x).flip a b) :=
+    (continuous_uncurry_pairing μ x).comp continuous_swap
   refine ((wedgeWith (fun x ↦ (μ x).flip) hflip μ.contMDiff.clm_bundle_flip
     (ofContMDiffSection ⟨η, hη⟩)
     (degreeZeroEquiv.symm ⟨v, hv⟩)).toContMDiffSection.contMDiff).congr fun x ↦ ?_

@@ -9,8 +9,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivat
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.InfinitesimalAction
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.HilbertSchmidt
-import TauCeti.Analysis.InnerProductSpace.IsometricSMul
-import TauCeti.Geometry.Lie.FundamentalVectorField.Adjoint
 import TauCeti.Topology.Algebra.Lie.Bracket
 
 /-!
@@ -23,14 +21,11 @@ fibre metric which an `Ad`-invariant inner product of the Lie algebra induces on
 
 ## Main results
 
-* `TauCeti.AssociatedBundle.infinitesimalAction_adjointModule_apply`: the infinitesimal action of
-  `ad P` on itself is the bracket.
 * `TauCeti.AssociatedBundle.covariantDerivative_lie`: the covariant derivative is a derivation of
   the bracket.
-* `TauCeti.AdjointBundle.inner_lie_left`: the bracket with a vector is skew-adjoint for an
+* `TauCeti.AssociatedBundle.hilbertSchmidtRiemannianMetric_inner_oneFormAction_left`: the bracket of
+  `ad P`-valued one-forms with a section is skew-adjoint for the Hilbert–Schmidt metric of an
   `Ad`-invariant inner product.
-* `TauCeti.AssociatedBundle.hilbertSchmidtRiemannianMetric_inner_oneFormAction_left`: so is the
-  bracket of `ad P`-valued one-forms with a section, for the Hilbert–Schmidt metric.
 
 ## References
 
@@ -61,15 +56,6 @@ section Real
 variable [NormedSpace ℝ EB] {IB : ModelWithCorners ℝ EB HB}
   [NormedSpace ℝ EG] [FiniteDimensional ℝ EG] {IG : ModelWithCorners ℝ EG HG} [LieGroup IG ∞ G]
 
-/-- The infinitesimal action of the adjoint bundle on itself is the bracket. -/
-@[simp]
-theorem infinitesimalAction_adjointModule_apply {x : B} (y z : AdjointBundle IG G P x) :
-    infinitesimalAction IB IG P (AdjointModule IG G) x y z = ⁅y, z⁆ := by
-  obtain ⟨p, X, rfl⟩ := exists_mk y
-  obtain ⟨Z, rfl⟩ := (mk_bijective (G := G) (F := AdjointModule IG G) p).2 z
-  obtain ⟨X, rfl⟩ := AdjointModule.of.surjective X
-  rw [infinitesimalAction_mk, AdjointModule.fundamentalLinearMap_eq_lie, AdjointBundle.lie_mk]
-
 /-- **The Leibniz rule for the bracket of the adjoint bundle**: the covariant derivative which a
 one-form `A` on the total space induces on `ad(P)` satisfies `∇ ⁅ξ, η⁆ = ⁅∇ ξ, η⁆ + ⁅ξ, ∇ η⁆`. -/
 theorem covariantDerivative_lie [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG]
@@ -98,15 +84,6 @@ section Metric
 
 variable [InnerProductSpace ℝ EG] [FiniteDimensional ℝ EG] {IG : ModelWithCorners ℝ EG HG}
   [LieGroup IG ∞ G] [IsIsometricSMul G (AdjointModule IG G)]
-
-omit [ChartedSpace HB B] [TopologicalSpace HB] [NormedAddCommGroup EB] in
-/-- **The bracket of the adjoint bundle is skew-adjoint** for the fibre metric induced by an
-`Ad`-invariant inner product: `⟪⁅a, y⁆, b⟫ = -⟪a, ⁅b, y⁆⟫`. -/
-theorem _root_.TauCeti.AdjointBundle.inner_lie_left {x : B} (a y b : AdjointBundle IG G P x) :
-    ⟪⁅a, y⁆, b⟫_ℝ = -⟪a, ⁅b, y⁆⟫_ℝ := by
-  rw [inner_eq_bilinMap, inner_eq_bilinMap, ← lie_skew a y, ← lie_skew b y, map_neg, map_neg,
-    neg_apply, neg_neg, AdjointBundle.bilinMap_lie_eq_neg_bilinMap_lie
-      isBoundedBilinearMap_inner_toContinuousLinearMap_smul_smul, neg_neg]
 
 variable [NormedSpace ℝ EB] [FiniteDimensional ℝ EB] {IB : ModelWithCorners ℝ EB HB}
   [IsManifold IB ∞ B]
