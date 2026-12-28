@@ -194,7 +194,7 @@ theorem IsFilteredPreBrownianReal.tendsto_measure_exists_le_simpleGains_sub_lt
       (hJI.eLpNorm_simpleGains_sub_eq hW hH (hτ k) (ha k) (ha₂ k) T).symm
   have hL1 : Tendsto (fun k ↦ eLpNorm (Finance.simpleGains (τ k) (n k) (a k) W T - J T) 1 P)
       atTop (𝓝 0) :=
-    _root_.TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm one_le_two hL2
+    MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le one_le_two hL2
   simpa only [Real.norm_eq_abs] using hJmart.tendsto_measure_exists_le_norm_sub_lt hMmart
     (hJI.ae_continuous.mono fun _ hω t _ ↦ hω.continuousAt.continuousWithinAt)
     (fun _ ↦ hWc.mono fun _ hω t _ ↦

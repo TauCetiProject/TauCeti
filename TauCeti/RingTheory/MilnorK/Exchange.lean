@@ -106,6 +106,9 @@ private theorem symbol_ofFn_mul_sub_symbol_ofFn_eq_sum_omitSymbol {n : ℕ} (a l
       funext fun _ ↦ Pi.mul_apply _ _ _
     have hau (i : Fin n) : (fun k : Fin n ↦ (a * u i.castSucc) k.castSucc) = a' * u' i :=
       funext fun _ ↦ Pi.mul_apply _ _ _
+    have hsplit (f : Fin (n + 1) → Fˣ) : symbol (List.ofFn f) =
+        symbol (List.ofFn fun k ↦ f k.castSucc) * ofUnit (f (Fin.last n)) := by
+      rw [← Fin.init_def, ← symbol_ofFn_snoc, Fin.snoc_init_self]
     have hs : (-1 : ℤ) ^ (n + 1 + 1 + n) = 1 := Even.neg_one_pow ⟨n + 1, by omega⟩
     have hsum : ∑ i : Fin n, (-1 : ℤ) ^ (n + 1 + 1 + (i.castSucc : ℕ)) •
         (omitSymbol i.castSucc (a * u i.castSucc) * ofUnit (l i.castSucc)) =
@@ -117,7 +120,7 @@ private theorem symbol_ofFn_mul_sub_symbol_ofFn_eq_sum_omitSymbol {n : ℕ} (a l
       rw [key, hau, Fin.val_castSucc, add_right_comm (n + 1), pow_succ]
       simp only [smul_mul_assoc, ← smul_sub, mul_neg_one, neg_smul, ← smul_neg, neg_sub]
     rw [Fin.sum_univ_castSucc, hsum, Fin.val_last, hs, omitSymbol_last, hlast,
-      symbol_ofFn_succ' (l * a), symbol_ofFn_succ' a, hla, Pi.mul_apply, ofUnit_mul]
+      hsplit (l * a), hsplit a, hla, Pi.mul_apply, ofUnit_mul]
     noncomm_ring
 
 /-- **The exchange identity for Milnor symbols** (Suslin). Let `a` and `l` be `n`-tuples of

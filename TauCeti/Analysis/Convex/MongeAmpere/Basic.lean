@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Analysis.Convex.Alexandrov
 import TauCeti.Analysis.Convex.Extrema
 import TauCeti.Analysis.Convex.SlopeSets
+import TauCeti.Analysis.InnerProductSpace.Positive.Determinant
 import TauCeti.MeasureTheory.Measure.Smul
 import TauCeti.Topology.Bornology.Basic
 import TauCeti.Topology.MetricSpace.HausdorffDistance
@@ -716,8 +717,7 @@ theorem withDensity_image_gradient_eq_setLIntegral
         rw [← lintegral_inter_add_sdiff _ t htZ, inter_eq_right.2 inter_subset_left, hzero,
           add_zero]
         refine setLIntegral_congr_fun htZ fun x hx => ?_
-        rw [abs_of_nonneg ((ContinuousLinearMap.isPositive_toLinearMap_iff _).2
-          (hP x hx.1).2.1).det_nonneg]
+        rw [abs_of_nonneg (hP x hx.1).2.1.det_nonneg]
 
 /-- **The Monge–Ampère measure of a twice differentiable convex function is `det (D²f) dx`.**
 Let `f : E → EReal` be convex and never `⊥`, with real representative `F x = (f x).toReal`, and

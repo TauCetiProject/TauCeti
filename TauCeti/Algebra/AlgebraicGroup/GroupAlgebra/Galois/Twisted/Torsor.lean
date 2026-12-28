@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Hopf
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Twisted
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Cofree
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois.Descent
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.OfInjective
 import TauCeti.RingTheory.TensorProduct.Injective
@@ -63,8 +64,7 @@ local notation "H" => groupAlgebraInvariants rho
 variable (rho) in
 /-- The coordinate algebra `L ⊗[k] H` of the trivial torsor over `L`, with its right coaction. -/
 private noncomputable local instance splitInst : ComoduleAlgebra k H (L ⊗[k] H) :=
-  ComoduleAlgebra.baseChange L fun r ↦
-    (ComoduleAlgebra.coinvariants k H H).algebraMap_mem r
+  ComoduleAlgebra.cofree k H L
 
 variable (rho) in
 /-- `(a ⊗ h) ⊗ h' ↦ (a • h) ⊗ h'`. -/
@@ -89,14 +89,13 @@ private theorem splitTensorEquiv_rTensor_coact_tmul (f : L ⊗[k] H →ₗ[k] L 
     splitTensorEquiv rho (f.rTensor H (Comodule.coact (R := k) (C := H) (a ⊗ₜ[k] h))) =
       b • g.rTensor A (Coalgebra.comul (R := L) (h : A)) := by
   have key (t : H ⊗[k] H) : splitTensorEquiv rho
-      (f.rTensor H ((Algebra.TensorProduct.assoc k k L L H H).symm (a ⊗ₜ t))) =
+      (f.rTensor H ((TensorProduct.assoc k L H H).symm (a ⊗ₜ t))) =
       b • g.rTensor A (groupAlgebraInvariantsTensorEquiv rho t : A ⊗[L] A) := by
     induction t with
     | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy, AddMemClass.coe_add,
         smul_add]
     | tmul x y => simp [splitTensorEquiv_tmul, TensorProduct.smul_tmul', hfg]
-  rw [ComoduleAlgebra.coact_baseChange, ComoduleAlgebra.baseChangeCoact_tmul, key,
-    Comodule.instSelf_coact, groupAlgebraInvariantsTensorEquiv_comul,
+  rw [Comodule.cofree_coact_tmul, key, groupAlgebraInvariantsTensorEquiv_comul,
     groupAlgebraInvariantsComul_apply]
 
 /-- Under `splitTensorEquiv` the coaction of the trivial torsor is the comultiplication. -/
@@ -203,8 +202,7 @@ the spectrum of the twisted invariants. The coaction is the comultiplication of
 noncomputable instance groupAlgebraTwistedInvariantsComoduleAlgebra :
     ComoduleAlgebra k H (groupAlgebraTwistedInvariants c) :=
   -- This public data field cannot reference the private helpers `splitInst` and `toSplit`.
-  letI := ComoduleAlgebra.baseChange L fun r ↦
-    (ComoduleAlgebra.coinvariants k H H).algebraMap_mem r
+  letI := ComoduleAlgebra.cofree k H L
   ComoduleAlgebra.ofInjective
     (((groupAlgebraInvariantsBaseChangeEquiv rho).symm.toAlgHom.restrictScalars k).comp
       (groupAlgebraTwistedInvariants c).val)
@@ -216,7 +214,7 @@ private theorem coact_toSplit (x : groupAlgebraTwistedInvariants c) :
       Algebra.TensorProduct.map (toSplit c) (AlgHom.id k H)
         (Comodule.coact (R := k) (C := H) x) :=
   -- The instance on the twisted invariants is by definition
-  -- `ComoduleAlgebra.ofInjective (toSplit c)`, for the base-change structure `splitInst`.
+  -- `ComoduleAlgebra.ofInjective (toSplit c)`, for the cofree structure `splitInst`.
   ((congrArg _ (ComoduleAlgebra.coact_ofInjective (toSplit c) (toSplit_injective c)
     (coact_toSplit_mem c) x)).trans (ComoduleAlgebra.map_coactOfInjective _ _ _ x)).symm
 
@@ -261,10 +259,9 @@ theorem bijective_galoisMap_groupAlgebraTwistedInvariants :
     Function.Bijective (ComoduleAlgebra.galoisMap (R := k) k fun r ↦
       (ComoduleAlgebra.coinvariants k H (groupAlgebraTwistedInvariants c)).algebraMap_mem r) :=
   ComoduleAlgebra.galoisMap_bijective_of_fixedPoints
-    (ComoduleAlgebra.algebraMap_mem_coinvariants_baseChange fun r ↦
-      (ComoduleAlgebra.coinvariants k H H).algebraMap_mem r)
+    (ComoduleAlgebra.algebraMap_mem_coinvariants_cofree k H L)
     (splitTwistedAction c) (splitTwistedAction_smul c) (toSplit c) (toSplit_injective c)
     (mem_range_toSplit_iff c) (coact_toSplit c)
-    (ComoduleAlgebra.galoisMap_baseChange_self_bijective L)
+    (ComoduleAlgebra.galoisMap_cofree_bijective k H L)
 
 end TauCeti.GaloisDescent

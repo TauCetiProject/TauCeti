@@ -33,6 +33,10 @@ For `u` continuous on `s` and a map `g` continuous on `t`, the coordinate expres
 `g ∘ u ∘ e.symm` is continuous on the part `e.target ∩ e.symm ⁻¹' (s ∩ u ⁻¹' t)` of the target
 (`OpenPartialHomeomorph.continuousOn_comp_comp_symm`), which is open when `s` and `t` are
 (`OpenPartialHomeomorph.isOpen_inter_preimage_symm_inter_preimage`).
+
+If the parameters `p` and the values of an equation `D` are the first coordinates of a chart
+`x ↦ ((p, D x), y)`, then the solutions of `D x = c` near a given one are parametrized by `(p, y)`
+(`OpenPartialHomeomorph.exists_tendsto_eventually_apply_eq`).
 -/
 
 public section
@@ -134,6 +138,18 @@ theorem continuousOn_comp_comp_symm (e : OpenPartialHomeomorph X Y) {Z W : Type*
     ContinuousOn (g ∘ u ∘ e.symm) (e.target ∩ e.symm ⁻¹' (s ∩ u ⁻¹' t)) :=
   hg.comp (hu.comp (e.continuousOn_symm.mono inter_subset_left) fun _ hz ↦ hz.2.1)
     fun _ hz ↦ hz.2.2
+
+/-- **Solving an equation in a chart.** Let `x` lie in the source of a chart `e` with values in
+`(P × Z) × F`, and let `e x = ((p, c), y)`. Then some map `q : P × F → X`, tending to `x` at
+`(p, y)`, solves the equation that the coordinate in `Z` is `c`, with the coordinates in `P` and `F`
+prescribed: `e (q s) = ((s.1, c), s.2)` for all `s` near `(p, y)`. -/
+theorem exists_tendsto_eventually_apply_eq {P Z F : Type*} [TopologicalSpace P]
+    [TopologicalSpace Z] [TopologicalSpace F] (e : OpenPartialHomeomorph X ((P × Z) × F)) {x : X}
+    (hx : x ∈ e.source) {p : P} {c : Z} {y : F} (hex : e x = ((p, c), y)) :
+    ∃ q : P × F → X, Tendsto q (𝓝 (p, y)) (𝓝 x) ∧ ∀ᶠ s in 𝓝 (p, y), e (q s) = ((s.1, c), s.2) := by
+  have hj : Tendsto (fun s : P × F ↦ ((s.1, c), s.2)) (𝓝 (p, y)) (𝓝 (e x)) :=
+    Continuous.tendsto' (by fun_prop) _ _ hex.symm
+  exact ⟨_, (e.tendsto_symm hx).comp hj, hj.eventually (e.eventually_right_inverse' hx)⟩
 
 /-- If `f` is not eventually constant near `x`, then its chart representative `e' ∘ f ∘ e.symm`
 is not eventually constant near `e x`, provided `f ∘ e.symm` maps a neighbourhood of `e x` into
