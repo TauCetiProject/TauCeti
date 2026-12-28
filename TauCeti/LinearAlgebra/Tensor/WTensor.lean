@@ -8,9 +8,9 @@ module
 public import TauCeti.LinearAlgebra.CoordTensor.WTensor
 public import TauCeti.LinearAlgebra.Tensor.TopBorderRank
 public import TauCeti.LinearAlgebra.Tensor.Tucker
-import Mathlib.Algebra.Polynomial.Derivative
-import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.Algebra.Polynomial.BigOperators
+import TauCeti.LinearAlgebra.LinearIndependent.Extend
 
 /-!
 # The `W`-type tensor of rank three and border rank two
@@ -118,16 +118,6 @@ theorem kroneckerPi_mulVec_wTensorOf {m : ι → ℕ} (M : ∀ p, Matrix (Fin (m
   exact sum_congr rfl fun q _ ↦ prod_congr rfl fun p _ ↦
     apply_ite (fun f : Fin (m p) → F ↦ f (x p)) _ _ _
 
-/-- The coefficient of `X` in a product of linear polynomials `a p + X b p` is the sum over `q`
-of `b q` times the product of the other `a p`. -/
-private theorem coeff_one_prod_C_add_X_mul_C {κ : Type*} [DecidableEq κ] (s : Finset κ)
-    (a b : κ → F) :
-    (∏ p ∈ s, (C (a p) + X * C (b p))).coeff 1 = ∑ q ∈ s, b q * ∏ p ∈ s.erase q, a p := by
-  have hd (f : F[X]) : f.coeff 1 = (derivative f).eval 0 := by
-    simp [← coeff_zero_eq_eval_zero, coeff_derivative]
-  rw [hd, derivative_prod_finset]
-  simp [eval_finsetSum, eval_prod, mul_comm (b _)]
-
 end CommSemiring
 
 section CommRing
@@ -151,8 +141,9 @@ theorem hasBorderDecomposition_wTensorOf [Nonempty ι] (a b : ∀ p, Fin (n p) �
       prod_congr rfl fun p hp ↦ ite_eq_right (ne_of_mem_erase hp)]
   simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, h₂, ← sub_eq_add_neg]
   refine ⟨?_, fun j hj ↦ ?_⟩
-  · rw [coeff_sub, coeff_one_prod_C_add_X_mul_C, wTensorOf_apply_eq_sum_mul_prod_erase,
-      ← map_prod, coeff_C_succ, sub_zero]
+  · rw [coeff_sub, coeff_one_prod, wTensorOf_apply_eq_sum_mul_prod_erase, ← map_prod, coeff_C_succ,
+      sub_zero]
+    simp
   · rw [Nat.lt_one_iff.1 hj, coeff_sub, coeff_zero_eq_eval_zero, coeff_zero_eq_eval_zero,
       eval_prod, eval_prod]
     simp
@@ -186,19 +177,11 @@ theorem wTensor_restrictLE_wTensorOf (a b : ∀ p, Fin (n p) → F)
     if (y : ℕ) = if p = 2 then 1 else 0 then 1 else 0
   let v (p : Fin 3) (y : Fin ((CoordTensor.wTensor F).dim p)) : F :=
     if (y : ℕ) = if p = 2 then 0 else 1 then 1 else 0
-  -- A left inverse of `![a p, b p]`, followed by `![u p, v p]`.
+  -- A linear map sending `a p, b p` to `u p, v p`, as a matrix.
   have hM (p : Fin 3) : ∃ M : Matrix (Fin ((CoordTensor.wTensor F).dim p)) (Fin (n p)) F,
       M *ᵥ a p = u p ∧ M *ᵥ b p = v p := by
-    obtain ⟨g, hg⟩ := (Fintype.linearCombination F ![a p, b p]).exists_leftInverse_of_injective
-      (LinearMap.ker_eq_bot.2 (hab p).fintypeLinearCombination_injective)
-    have hgi (i : Fin 2) : g (![a p, b p] i) = Pi.single i 1 := by
-      rw [← one_smul F (![a p, b p] i), ← Fintype.linearCombination_apply_single,
-        ← LinearMap.comp_apply, hg, LinearMap.id_apply]
-    refine ⟨LinearMap.toMatrix' (Fintype.linearCombination F ![u p, v p] ∘ₗ g), ?_, ?_⟩
-    · rw [LinearMap.toMatrix'_mulVec, LinearMap.comp_apply]
-      simpa using congrArg (Fintype.linearCombination F ![u p, v p]) (hgi 0)
-    · rw [LinearMap.toMatrix'_mulVec, LinearMap.comp_apply]
-      simpa using congrArg (Fintype.linearCombination F ![u p, v p]) (hgi 1)
+    obtain ⟨f, hf⟩ := (hab p).exists_linearMap_forall_apply_eq ![u p, v p]
+    exact ⟨LinearMap.toMatrix' f, by simpa using hf 0, by simpa using hf 1⟩
   choose M hMa hMb using hM
   refine CoordTensor.restrictLE_iff.2 ⟨M, ?_⟩
   rw [kroneckerPi_mulVec_wTensorOf]
