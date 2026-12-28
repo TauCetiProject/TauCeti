@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Baire.LocallyCompactRegular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
 public import TauCeti.Topology.Grassmannian.FrameQuotient
 public import TauCeti.Topology.Grassmannian.Map
@@ -17,6 +16,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.GroupAction.Transitive
 import TauCeti.Topology.Instances.Matrix
+import TauCeti.Topology.Instances.Matrix.Transpose
 
 /-!
 # Finite Grassmannians as homogeneous spaces
@@ -27,8 +27,10 @@ because it factors through the orthonormal frames.
 The stabilizers in the general linear and unitary groups are the block upper triangular
 and block diagonal subgroups, respectively.
 
-The quotient homeomorphisms are the orbit-stabilizer homeomorphisms of
-`TauCeti.Topology.Algebra.GroupAction.Transitive`. Surjectivity on frames is supplied by
+The general linear orbit map is open over a T₁ topological field: taking the first columns
+of an invertible matrix is open, as is passing from the resulting frame to its span.
+The quotient homeomorphisms use the orbit-stabilizer API of
+`TauCeti.Topology.Algebra.GroupAction.Transitive`. Surjectivity on orthonormal frames is supplied by
 `TauCeti.finiteOrthonormalFrame.unitaryMap_standard_surjective`. The equivariance statements
 follow the API of `TauCeti.ComplexProjectiveSpace.unitaryQuotientHomeomorph_smul`.
 For the complex homogeneous models, see A. S. Buch, *Notes on Grassmannians*, §1.
@@ -105,8 +107,46 @@ theorem mem_stabilizer_standardPlane_generalLinear_iff (h : r ≤ N) (g : GL (Fi
 
 section GeneralLinearQuotient
 
-variable [TopologicalSpace 𝕜] [IsTopologicalRing 𝕜] [T2Space 𝕜] [SigmaCompactSpace 𝕜]
-  [BaireSpace (finiteGrassmannian 𝕜 r N)]
+variable [TopologicalSpace 𝕜] [IsTopologicalDivisionRing 𝕜] [T1Space 𝕜]
+
+/-- The orbit map of the standard plane under the general linear group is open. -/
+theorem isOpenMap_generalLinear_smul_standardPlane (h : r ≤ N) :
+    IsOpenMap fun g : GL (Fin N) 𝕜 ↦ g • standardPlane 𝕜 h := by
+  let f (g : GL (Fin N) 𝕜) : finiteFullRankFrame 𝕜 r N :=
+    ⟨g.val.col ∘ Fin.castLE h, (linearIndependent_cols_of_isUnit g.isUnit).comp _
+      (Fin.castLE_injective h)⟩
+  have hcols : IsOpenMap fun A : Matrix (Fin N) (Fin N) 𝕜 ↦ A.col ∘ Fin.castLE h := by
+    obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le h
+    -- Transpose to put the columns in the outer index, then project to the first block.
+    have hopen := isOpenMap_fst.comp
+      ((Homeomorph.sumPiEquivProdPi (Fin r) (Fin q) fun _ ↦ Fin (r + q) → 𝕜).isOpenMap.comp
+        ((Homeomorph.piCongrLeft finSumFinEquiv).symm.isOpenMap.comp
+          (Matrix.transposeHomeomorph (Fin (r + q)) (Fin (r + q)) 𝕜).isOpenMap))
+    convert hopen using 1
+    funext A i
+    -- Evaluating the first component of the sum-product homeomorphism selects the left index.
+    change A.col (Fin.castLE h i) =
+      (Homeomorph.piCongrLeft finSumFinEquiv).symm (Matrix.transposeHomeomorph _ _ 𝕜 A)
+        (.inl i)
+    simp only [Homeomorph.piCongrLeft_symm_apply, finSumFinEquiv_apply_left,
+      transposeHomeomorph_apply]
+    rfl
+  have hf : IsOpenMap f :=
+    (hcols.comp IsOpenUnits.isOpenEmbedding_unitsVal.isOpenMap).subtype_mk _
+  convert isOpenQuotientMap_frameSpan.isOpenMap.comp hf using 1
+  funext g
+  -- The image of each standard basis vector is the corresponding column of the matrix.
+  apply Subtype.ext
+  rw [coe_generalLinear_smul, coe_standardPlane, ← GeneralLinearGroup.toLin_smul_submodule,
+    Submodule.units_smul_eq_map_toLinearEquiv, Function.comp_apply, coe_frameSpan]
+  rw [Pi.spanSubset, Submodule.map_span, ← Fin.range_castLE h, Set.image_image, ← Set.range_comp]
+  congr 1
+  apply congrArg Set.range
+  funext i
+  simp only [Function.comp_apply, Pi.basisFun_apply,
+    LinearEquiv.coe_toLinearMap, GeneralLinearGroup.toLinearEquiv_toLin_apply,
+    Matrix.mulVec_single_one]
+  rfl
 
 /-- The orbit map identifies the quotient by the stabilizer of the standard plane with the
 Grassmannian. The stabilizer is the standard parabolic, including the full group in extreme
@@ -114,20 +154,24 @@ ranks. -/
 noncomputable def generalLinearQuotientHomeomorph (h : r ≤ N) :
     GL (Fin N) 𝕜 ⧸ MulAction.stabilizer (GL (Fin N) 𝕜) (standardPlane 𝕜 h) ≃ₜ
       finiteGrassmannian 𝕜 r N :=
-  quotientStabilizerHomeomorphOfSigmaCompact _ _
+  (quotientStabilizerEquiv _ _).toHomeomorphOfContinuousOpen
+    (continuous_quotientStabilizerEquiv _ _ (continuous_id.smul continuous_const))
+    (QuotientGroup.isOpenQuotientMap_mk.isOpenMap_iff.2 <| by
+      simpa only [Function.comp_def, quotientStabilizerEquiv_mk] using
+        isOpenMap_generalLinear_smul_standardPlane (𝕜 := 𝕜) h)
 
 /-- The general linear quotient homeomorphism sends the coset of `g` to the image of the
 standard plane under `g`. -/
 @[simp]
 theorem generalLinearQuotientHomeomorph_mk (h : r ≤ N) (g : GL (Fin N) 𝕜) :
     generalLinearQuotientHomeomorph h (QuotientGroup.mk g) = g • standardPlane 𝕜 h :=
-  quotientStabilizerHomeomorphOfSigmaCompact_mk _ _ g
+  quotientStabilizerEquiv_mk _ _ g
 
 /-- The general linear quotient model intertwines left multiplication and the action on planes. -/
 theorem generalLinearQuotientHomeomorph_smul (h : r ≤ N) (g : GL (Fin N) 𝕜)
     (x : GL (Fin N) 𝕜 ⧸ MulAction.stabilizer (GL (Fin N) 𝕜) (standardPlane 𝕜 h)) :
     generalLinearQuotientHomeomorph h (g • x) = g • generalLinearQuotientHomeomorph h x :=
-  quotientStabilizerHomeomorphOfSigmaCompact_smul _ _ g x
+  quotientStabilizerEquiv_smul _ _ g x
 
 end GeneralLinearQuotient
 
