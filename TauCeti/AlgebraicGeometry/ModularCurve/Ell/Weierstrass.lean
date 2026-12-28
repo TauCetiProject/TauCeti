@@ -266,6 +266,12 @@ noncomputable def toEllObjOverMap (φ : A →ₐ[K] B) (h : W' = W.map (φ : A �
     W'.toEllObjOver K ⟶ W.toEllObjOver K :=
   EllObj.equationArrow (φ : A →+* B) 1 (by rw [one_smul, h]) (Spec.map_algHom_comp_map_algebraMap φ)
 
+/-- The arrow of a base change is the one given by the trivial change of variables. -/
+theorem toEllObjOverMap_eq_equationArrow (φ : A →ₐ[K] B) (h : W' = W.map (φ : A →+* B)) :
+    toEllObjOverMap φ h = EllObj.equationArrow (φ : A →+* B) 1 (by rw [one_smul, h])
+      (Spec.map_algHom_comp_map_algebraMap φ) :=
+  (rfl)
+
 @[simp]
 theorem toEllObjOverMap_base (φ : A →ₐ[K] B) (h : W' = W.map (φ : A →+* B)) :
     (toEllObjOverMap φ h).base = Spec.map (CommRingCat.ofHom (φ : A →+* B)) :=

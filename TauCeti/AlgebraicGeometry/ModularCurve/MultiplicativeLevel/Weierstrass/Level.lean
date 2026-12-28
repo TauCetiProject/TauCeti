@@ -113,6 +113,7 @@ theorem level_pullback {A' : Type u} [CommRing A'] [Algebra K A'] (X : MuMarkedW
 /-- **Pullback of level structures between equations.** The pullback of a level structure `α` on the
 curve of `W` along the arrow given by `φ : A →ₐ[K] A'` and a change of variables `C` is the base
 change of `(W, α)` along `φ`, followed by `C`. -/
+@[simp]
 theorem ofLevel_map {A' : Type u} [CommRing A'] [Algebra K A'] {W : WeierstrassCurve A}
     [W.IsElliptic] {V : WeierstrassCurve A'} [V.IsElliptic] {φ : A →ₐ[K] A'}
     {C : VariableChange A'} (hC : C • W.map (φ : A →+* A') = V)

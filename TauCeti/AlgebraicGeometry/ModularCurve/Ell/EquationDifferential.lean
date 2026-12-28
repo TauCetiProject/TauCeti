@@ -121,6 +121,7 @@ end Differential
 
 /-- **The weight law.** The pullback of `a ω_W^{⊗k}` along the arrow given by `φ` and a change of
 variables `C = (u, r, s, t)` is `u⁻ᵏ φ(a) ω_V^{⊗k}`. -/
+@[simp]
 theorem pullbackDifferentialPower_equationArrow {R : Type u} [CommRing R] [Algebra R A]
     [Algebra R A'] {φ : A →ₐ[R] A'} {C : VariableChange A'}
     (hC : C • W.map (φ : A →+* A') = V) (k : ℕ) (a : A) :
