@@ -237,7 +237,8 @@ theorem finrank_dvd_of_adjoin_image_eq_top {K K₁ L E : Type*} [Field K] [Field
   have h₂ : Module.finrank L' E ∣ Module.finrank P K₁ := by
     have : IsGalois P K₁ := IsGalois.of_fixed_field K₁ (⊤ : Subgroup Gal(K₁/K))
     refine finrank_dvd_of_adjoin_image_eq_top_of_isGalois (s := s)
-      (restrictScalars_injective L (top_unique (hgen ▸ ?_)))
+      (restrictScalars_injective L ?_)
+    rw [restrictScalars_top, ← top_le_iff, ← hgen]
     exact adjoin_le_iff.2 (subset_adjoin L' _)
   rw [← Module.finrank_mul_finrank L L' E, ← Module.finrank_mul_finrank K P K₁]
   exact mul_dvd_mul h₁ h₂

@@ -11,7 +11,6 @@ import TauCeti.FieldTheory.FunctionField.ConstantExtension.RatFunc
 import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
-import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.FieldTheory.RatFunc.Map
 import TauCeti.RingTheory.AdjoinRoot.Minpoly
 import TauCeti.RingTheory.MilnorK.BassTate
@@ -86,9 +85,9 @@ variable {F E K K' : Type u} [Field F] [Field E] [Field K] [Field K'] [Algebra F
 
 /-! ### The square for a simple extension -/
 
-/-- Let `a` generate `K / F`, and let `y ∈ K_{n+1}ᴹ(E(t))` have residue `x ∈ K_nᴹ(K')` at the
-minimal polynomial of `a` over `E` and residue zero at every other monic irreducible polynomial.
-Then `N_[a](N_{K'/K} x) = -∂_∞(N_{E(t)/F(t)} y)`. -/
+/-- Let `E / F` be normal of prime degree, let `a` generate `K / F`, and let `y ∈ K_{n+1}ᴹ(E(t))`
+have residue `x ∈ K_nᴹ(K')` at the minimal polynomial of `a` over `E` and residue zero at every
+other monic irreducible polynomial. Then `N_[a](N_{K'/K} x) = -∂_∞(N_{E(t)/F(t)} y)`. -/
 private theorem coe_towerTransfer_singleton_towerTransfer_eq [Normal F E]
     (hp : (finrank F E).Prime) [Algebra (RatFunc F) (RatFunc E)]
     [IsScalarTower F (RatFunc F) (RatFunc E)] [FiniteDimensional (RatFunc F) (RatFunc E)]
@@ -133,7 +132,7 @@ private theorem coe_towerTransfer_singleton_towerTransfer_eq [Normal F E]
 
 variable [FiniteDimensional F E] {lE : List E} {l : List K} {l' : List K'}
 
-/-- The commuting square for a simple extension `K = F(a)`. -/
+/-- The commuting square for `E / F` normal of prime degree and a simple extension `K = F(a)`. -/
 private theorem towerTransfer_towerTransfer_singleton [Normal F E] (hp : (finrank F E).Prime)
     (hE : adjoin F {b | b ∈ lE} = ⊤) (h' : adjoin K {b | b ∈ l'} = ⊤) {a : K}
     (h : adjoin F {b | b ∈ [a]} = ⊤) (hK' : adjoin E {b | b ∈ [algebraMap K K' a]} = ⊤) {n : ℕ}

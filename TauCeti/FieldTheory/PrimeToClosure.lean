@@ -11,7 +11,6 @@ public import TauCeti.FieldTheory.PExtension.Basic
 import Mathlib.FieldTheory.Galois.Sylow
 import Mathlib.FieldTheory.PurelyInseparable.Basic
 import Mathlib.GroupTheory.Nilpotent
-import TauCeti.FieldTheory.Galois.PrimeDegree
 import TauCeti.FieldTheory.Normal.FixedField
 import TauCeti.FieldTheory.PurelyInseparable.Exponent
 
@@ -306,48 +305,39 @@ variable {F : Type*} {E : Type u} [Field F] [Field E] [Algebra F E] {p : ℕ}
 theorem prime_of_forall_finrank_eq_pow [FiniteDimensional F E]
     (hF : ∀ (K : Type u) [Field K] [Algebra F K] [FiniteDimensional F K], ∃ k, finrank F K = p ^ k)
     (h : finrank F E ≠ 1) : p.Prime := by
-  -- It suffices to find an extension of prime degree.
-  suffices H : ∃ (N : Type u) (_ : Field N) (_ : Algebra F N) (_ : FiniteDimensional F N)
-      (M : IntermediateField F N), (finrank F M).Prime by
-    obtain ⟨N, _, _, _, M, hM⟩ := H
-    obtain ⟨k, hk⟩ := hF M
-    rw [hk] at hM
-    simpa [hM.eq_one_of_pow] using hM
   by_cases hs : separableClosure F E = ⊥
   · have : IsPurelyInseparable F E := separableClosure.eq_bot_iff.1 hs
     obtain ⟨M, hM, -⟩ :=
       TauCeti.IsPurelyInseparable.exists_prime_finrank_eq_expChar F E (ringExpChar F) h
-    exact ⟨E, _, _, inferInstance, M, hM⟩
-  -- The Galois group `G` of the normal closure of the separable part is not trivial. For a prime
-  -- divisor `q` of its order, the index of a Sylow `q`-subgroup is a power of `p` prime to `q`,
-  -- hence `1`. So `G` is a `q`-group, and `N` contains an extension of prime degree.
+    obtain ⟨k, hk⟩ := hF M
+    rw [hk] at hM
+    simpa [hM.eq_one_of_pow] using hM
+  -- The normal closure `N` of the separable part is a nontrivial Galois extension of `F`. For a
+  -- prime divisor `q` of its degree there is a subextension `O` with `[N : O] = q`. Both `[N : F]`
+  -- and `[O : F]` are powers of `p`, so `q` is one as well, and hence `q = p`.
   let S := separableClosure F E
   let N := normalClosure F S (AlgebraicClosure S)
   have : IsGalois F N := inferInstance
-  have hindex (H : Subgroup Gal(N/F)) : ∃ k, H.index = p ^ k := by
-    obtain ⟨k, hk⟩ := hF (fixedField H)
-    exact ⟨k, by rw [← hk, finrank_eq_fixingSubgroup_index, fixingSubgroup_fixedField]⟩
-  have hG : Nat.card Gal(N/F) ≠ 1 := fun hG ↦ by
-    rw [IsGalois.card_aut_eq_finrank] at hG
-    have hS : finrank F S ∣ 1 := Dvd.intro _ ((finrank_mul_finrank F S N).trans hG)
+  have hN : finrank F N ≠ 1 := fun hN ↦ by
+    have hS : finrank F S ∣ 1 := Dvd.intro _ ((finrank_mul_finrank F S N).trans hN)
     exact hs (IntermediateField.finrank_eq_one_iff.1 (Nat.dvd_one.1 hS))
-  obtain ⟨q, hq, hqG⟩ := Nat.exists_prime_and_dvd hG
-  have := Fact.mk hq
-  let P : Sylow q Gal(N/F) := default
-  have hP : (P : Subgroup Gal(N/F)) = ⊤ := by
-    obtain ⟨k, hk⟩ := hindex P
-    obtain ⟨j, hj⟩ := hindex ⊥
-    rw [Subgroup.index_bot] at hj
-    refine Subgroup.index_eq_one.1 (hk.trans ?_)
-    rcases k with - | k
-    · exact pow_zero p
-    · exact absurd (hk ▸ dvd_pow (hq.dvd_of_dvd_pow (hj ▸ hqG)) k.succ_ne_zero) P.not_dvd_index
-  have hGq : IsPGroup q Gal(N/F) := P.isPGroup.of_equiv
-    ((MulEquiv.subgroupCongr hP).trans Subgroup.topEquiv)
-  have := hGq.isNilpotent
-  obtain ⟨M, -, hM⟩ := exists_isGalois_finrank_prime_of_isSolvable F N
-    (IsGalois.card_aut_eq_finrank F N ▸ hG)
-  exact ⟨N, _, _, inferInstance, M, hM⟩
+  obtain ⟨q, hq, hqN⟩ := Nat.exists_prime_and_dvd hN
+  obtain ⟨O, hO⟩ := IsGalois.exists_intermediateField_finrank_pow_prime hq (n := 1)
+    (by simpa using hqN)
+  obtain ⟨j, hj⟩ := hF O
+  obtain ⟨k, hk⟩ := hF N
+  have hmul : p ^ j * q = p ^ k := by
+    rw [← hj, ← hk, ← finrank_mul_finrank F O N, hO, pow_one]
+  have hpk : p ^ j ∣ p ^ k := Dvd.intro _ hmul
+  have hp : 1 < p := by
+    have hpos : 0 < finrank F N := finrank_pos
+    rw [hk] at hN hpos
+    exact not_le.1 fun hp ↦ hN (le_antisymm (pow_le_one₀ p.zero_le hp) hpos)
+  have hqp : q = p ^ (k - j) := by
+    rw [← Nat.pow_div ((Nat.pow_dvd_pow_iff_le_right hp).1 hpk) (zero_lt_one.trans hp), ← hmul,
+      Nat.mul_div_cancel_left q (pow_pos (zero_lt_one.trans hp) j)]
+  rw [hqp] at hq
+  simpa [hq.eq_one_of_pow] using hq
 
 /-- The separable case: the Galois group of the normal closure `N` of `E / F` is a `p`-group, and
 the fixed field of a maximal subgroup containing `Gal(N/E)` is normal of degree `p`. -/

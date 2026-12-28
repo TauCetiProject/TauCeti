@@ -86,9 +86,12 @@ theorem degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime [Normal F F']
           (hA.trans P.integers_def.symm))
     t ht s hs h h' hp x
 
-/-- **The residue formula at a place of a function field, with a single contribution.** If the
-residues of `x ∈ K_{n+1}ᴹ(F')` vanish at all the places over `P` other than `P'`, then
-`∂_P(N_{F'/F} x) = N_{F'_{P'}/F_P}(∂_{P'} x)`. -/
+/-- **The residue formula at a place of a function field, with a single contribution.** Let
+`F' / F` be a normal extension of prime degree of the function field `F / k`, let `k' / k` be
+algebraic, and let `P'` be a place of `F' / k'` over the place `P` of `F / k`. If the residues of
+`x ∈ K_{n+1}ᴹ(F')` vanish at all the other places over `P`, then
+`∂_P(N_{F'/F} x) = N_{F'_{P'}/F_P}(∂_{P'} x)`, the transfers being taken along any generating
+lists. -/
 theorem degreeMilnorResidue_towerTransfer_eq_of_forall_ne_of_finrank_prime [Normal F F']
     (hF : IsFunctionField k F) (hp : (finrank F F').Prime) (P : Place k F)
     (t : Fˣ) (ht : P.valuation.ord (t : F) = 1)

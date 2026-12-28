@@ -120,9 +120,10 @@ private theorem degreeMilnorResidue_eq_zero_of_ratFuncResidue_eq_zero {q : F[X]}
   rw [Valuation.coe_degreeMilnorResidue_apply, ← map_ratFuncResidue hn s hs, h0, map_zero,
     ZeroMemClass.coe_zero]
 
-/-- If the residues of `y ∈ K_{n+1}ᴹ(E(t))` vanish at every place over `P` other than `Q₀`, then
-`∂_P(N y) = N(∂_{Q₀} y)`, where the residue fields at `P` and `Q₀` are read in fields `K` and `K'`
-through isomorphisms `ε` and `ε'` and the transfer of `K' / K` is along any generating list. -/
+/-- Let `E / F` be normal of prime degree. If the residues of `y ∈ K_{n+1}ᴹ(E(t))` vanish at every
+place over `P` other than `Q₀`, then `∂_P(N y) = N(∂_{Q₀} y)`, where the residue fields at `P` and
+`Q₀` are read in fields `K` and `K'` through isomorphisms `ε` and `ε'` and the transfer of `K' / K`
+is along any generating list. -/
 private theorem degreeMap_degreeMilnorResidue_towerTransfer_eq {P : Place F (RatFunc F)}
     {t : (RatFunc F)ˣ} (ht : P.valuation.ord (t : RatFunc F) = 1)
     (Q₀ : {Q : Place E (RatFunc E) // Q.restrict F (RatFunc F) = P})
