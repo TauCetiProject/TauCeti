@@ -154,8 +154,7 @@ theorem Prime.sub_one_mul_multiplicity_factorial_natCast {p : ℕ} (hp : p.Prime
 
 /-- **The line through `(pᵗ Q, -v_p((pᵗ Q)!))` of slope `-(pᵗ - 1) / ((p - 1) pᵗ)`.** If
 `⌊j / pᵗ⌋ ≤ Q`, then `(p - 1) pᵗ (v_p(j!) - v_p((pᵗ Q)!)) ≤ (pᵗ - 1) (j - pᵗ Q)`: the point
-`(j, -v_p(j!))` lies on or above that line. With Legendre's formula this is
-`j - pᵗ Q ≤ pᵗ (s_p(j) - s_p(Q))`, which follows by splitting off the last `t` digits of `j`. -/
+`(j, -v_p(j!))` lies on or above that line. -/
 theorem Prime.sub_one_mul_pow_mul_multiplicity_factorial_sub_le {p t j Q : ℕ} (hp : p.Prime)
     (hj : j / p ^ t ≤ Q) :
     ((p : ℤ) - 1) * p ^ t * ((multiplicity p j ! : ℤ) - multiplicity p (p ^ t * Q)!) ≤

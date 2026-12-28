@@ -186,8 +186,7 @@ end Rat
 namespace TauCeti
 
 /-- An additive valuation on `ℚ` with real values that agrees with `padicValRat p` on the nonzero
-rationals, for some `p ≥ 2`, forces `p` to be prime: a factorization `p = a b` with
-`1 < a, b < p` would give `1 = v(p) = v(a) + v(b) = 0`. -/
+rationals, for some `p ≥ 2`, forces `p` to be prime. -/
 theorem prime_of_forall_addValuation_eq_padicValRat {p : ℕ} {v : AddValuation ℚ (WithTop ℝ)}
     (hv : ∀ x : ℚ, x ≠ 0 → v x = (((padicValRat p x : ℤ) : ℝ) : WithTop ℝ)) (hp2 : 2 ≤ p) :
     p.Prime := by

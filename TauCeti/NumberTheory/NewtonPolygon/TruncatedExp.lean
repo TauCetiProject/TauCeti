@@ -179,7 +179,7 @@ every Newton slope of `1 + x + ⋯ + xⁿ / n!` is `-(pᵗ - 1) / ((p - 1) pᵗ)
 For `n = 0` there are no slopes. Primality of `p` is not assumed: such a `v` exists for `p ≥ 2`
 only when `p` is prime (`TauCeti.prime_of_forall_addValuation_eq_padicValRat`), and for `p ≤ 1`
 it is trivial, every slope is `0`, and so is the value of the formula at `t = k`
-(with `0 / 0 = 0`). -/
+(with Lean's convention `x / 0 = 0`). -/
 theorem exists_eq_of_mem_newtonSlopes_trunc_exp {p : ℕ} {v : AddValuation ℚ (WithTop ℝ)}
     (hv : ∀ x : ℚ, x ≠ 0 → v x = (((padicValRat p x : ℤ) : ℝ) : WithTop ℝ)) {n k : ℕ}
     (hk : p ^ k ∣ n) {m : ℝ} (hm : m ∈ (trunc (n + 1) (exp ℚ)).newtonSlopes v) :

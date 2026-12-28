@@ -15,6 +15,10 @@ import TauCeti.RingTheory.PowerSeries.Trunc
 /-!
 # Taylor polynomials of the exponential
 
+Over a `ℚ`-algebra, the coefficient of `xʲ` in the truncation of length `n + 1` is `1 / j!`
+for `j ≤ n` and zero otherwise (`PowerSeries.coeff_trunc_exp`). If the algebra is nontrivial,
+the polynomial has degree `n` (`PowerSeries.natDegree_trunc_exp`).
+
 Truncating the rescaled formal exponential gives the polynomial Taylor approximation to
 `exp (z X)`. Its derivative minus `z` times the polynomial is a single monomial, the
 first coefficient lost when differentiating the truncated series. The rescaled exponential is

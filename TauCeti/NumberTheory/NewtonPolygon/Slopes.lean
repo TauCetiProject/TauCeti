@@ -359,9 +359,8 @@ theorem newtonSlopes_eq_replicate_of_forall_eq (hv : ∀ x, v x = ⊤ → x = 0)
 
 variable {f v} in
 /-- If all finite coefficient heights of `f` are integers, then for every rational `q` the
-denominator of `q` divides the multiplicity of `q` among the finite slopes of `f`. If `q` occurs,
-its face joins two coefficient points with integer heights and has positive width equal to
-the multiplicity. Otherwise the count is zero, including when `f = 0`. -/
+denominator of `q` divides the multiplicity of `q` among the finite slopes of `f`.
+For `f = 0` the multiplicity is zero. -/
 theorem den_dvd_count_newtonSlopes
     (hint : ∀ i, v (f.coeff i) ≠ ⊤ → ∃ z : ℤ, v (f.coeff i) = ((z : ℝ) : WithTop ℝ))
     (q : ℚ) : q.den ∣ (f.newtonSlopes v).count (q : ℝ) := by
