@@ -16,7 +16,8 @@ import TauCeti.LinearAlgebra.Matrix.Range
 
 For an integer vector `u : ι → ℤ` and an additive commutative group `G`, the straight circle of
 direction `u` is the homomorphism `g ↦ (u i • g)ᵢ` from `G` to `ι → G`
-(`TauCeti.straightCircleHom`), with range the subgroup `TauCeti.straightCircle G u`. For
+(`TauCeti.straightCircleHom`), with range the subgroup `TauCeti.straightCircle G u`; it is
+continuous when `G` is a topological group (`TauCeti.continuous_straightCircleHom`). For
 `G = AddCircle p` it parametrizes the image in the torus
 `ι → AddCircle p` of the line through `0` spanned by `p u`. For two coordinates which are
 coprime it is injective (`TauCeti.straightCircleHom_injective`), so that its image is an embedded
@@ -82,6 +83,11 @@ def straightCircleHom (u : ι → ℤ) : G →+ (ι → G) :=
 theorem straightCircleHom_apply (u : ι → ℤ) (g : G) (i : ι) :
     straightCircleHom G u g i = u i • g :=
   (rfl)
+
+/-- A straight circle in a topological additive group is continuous. -/
+theorem continuous_straightCircleHom [TopologicalSpace G] [IsTopologicalAddGroup G] (u : ι → ℤ) :
+    Continuous (straightCircleHom G u) :=
+  continuous_pi fun i ↦ continuous_zsmul (u i)
 
 /-- The straight circle of direction `u : ι → ℤ` as a subgroup of `ι → G`, the range of
 `TauCeti.straightCircleHom`. -/

@@ -29,7 +29,8 @@ are Mathlib's tori `UnitAddTorus ι = ℝⁱ / ℤⁱ`, and this is the map indu
 
 For `n : ι → ℤ`, the straight loop `TauCeti.torusLoop p n` is the image in the torus of the
 segment from `0` to `(n i • p i)ᵢ`: it winds `n i` times around the `i`-th circle. Integer
-matrices act on these loops through `Matrix.mulVec` (`Matrix.smulVecHom_comp_torusLoop`). They are
+matrices act on these loops through `Matrix.mulVec` (`Matrix.smulVecHom_comp_torusLoop`), and the
+scalar matrix `n • 1` acts by multiplication by `n` (`Matrix.smulVecHom_smul_one_apply`). They are
 the representatives used to compute the fundamental group and first homology of a torus
 naturally in the matrix. For every period `p`, the map induced by `A` is zero only for `A = 0`
 (`Matrix.smulVecHom_addCircle_eq_zero_iff`).
@@ -123,6 +124,21 @@ theorem coe_mem_ker_smulVecHom_iff (t : ι → K) :
   simp only [zsmul_eq_mul, eq_comm]
 
 end Ring
+
+section Scalar
+
+variable {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring R] (M : Type*) [AddCommMonoid M]
+  [Module R M] [TopologicalSpace M] [ContinuousAdd M] [ContinuousConstSMul R M]
+
+/-- The scalar matrix `r • 1` acts by multiplication by `r`. For an integer `r` and a torus
+`M = AddCircle p`, this is the multiplication map `x ↦ r • x` of the torus. -/
+@[simp]
+theorem smulVecHom_smul_one_apply (r : R) (x : ι → M) :
+    (r • (1 : Matrix ι ι R)).smulVecHom M x = r • x := by
+  ext i
+  simp [Matrix.one_apply, ite_smul]
+
+end Scalar
 
 section PeriodicPoints
 

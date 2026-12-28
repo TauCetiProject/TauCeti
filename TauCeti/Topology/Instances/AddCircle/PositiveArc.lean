@@ -16,16 +16,17 @@ import TauCeti.Algebra.Order.ToIntervalMod
 /-!
 # Positive arcs of a circle
 
-From a point `θ` of the circle `ℝ / pℤ`, `p > 0`, one reaches a point `φ` by moving in the positive
-direction through a unique distance in `(0, p]`, the length `AddCircle.positiveArcLength θ φ` of the
-positive arc from `θ` to `φ`. The convention at `φ = θ` is a full turn, of length `p`, rather than
-the constant path. It is the one that suits finite sets of points on a circle: the arcs from the
-points of such a set to their cyclic successors (`Set.cyclicSucc`) then cover the circle once, also
-when the set has a single point.
+From a point `θ` of the circle `𝕜 / pℤ`, for `p > 0` in an Archimedean ordered additive group `𝕜`
+such as `ℝ`, one reaches a point `φ` by moving in the positive direction through a unique distance
+in `(0, p]`, the length `AddCircle.positiveArcLength θ φ` of the positive arc from `θ` to `φ`. The
+convention at `φ = θ` is a full turn, of length `p`, rather than the constant path. It is the one
+that suits finite sets of points on a circle: the arcs from the points of such a set to their cyclic
+successors (`Set.cyclicSucc`) then cover the circle once, also when the set has a single point.
 
-The path `AddCircle.positiveArc θ φ` runs along this arc at constant speed. Two consecutive arcs
-whose lengths add up to at most `p` concatenate to the arc between their extreme ends, up to
-homotopy (`AddCircle.positiveArc_trans_homotopic`): both lift to paths of `ℝ` with the same ends.
+On the circle `ℝ / pℤ`, the path `AddCircle.positiveArc θ φ` runs along this arc at constant speed.
+Two consecutive arcs whose lengths add up to at most `p` concatenate to the arc between their
+extreme ends, up to homotopy (`AddCircle.positiveArc_trans_homotopic`): both lift to paths of `ℝ`
+with the same ends.
 
 ## Main declarations
 
@@ -46,13 +47,16 @@ open Set unitInterval
 
 namespace AddCircle
 
-variable {p : ℝ} [hp : Fact (0 < p)]
+section Length
+
+variable {𝕜 : Type*} [AddCommGroup 𝕜] [LinearOrder 𝕜] [IsOrderedAddMonoid 𝕜] [Archimedean 𝕜]
+  {p : 𝕜} [hp : Fact (0 < p)]
 
 /-! ### The length of a positive arc -/
 
 /-- The length of the positive arc from `θ` to `φ`: the representative of `φ - θ` in `(0, p]`. For
 `φ = θ` the arc is the whole circle, of length `p`. -/
-def positiveArcLength (θ φ : AddCircle p) : ℝ :=
+def positiveArcLength (θ φ : AddCircle p) : 𝕜 :=
   equivIoc p 0 (φ - θ)
 
 theorem positiveArcLength_pos (θ φ : AddCircle p) : 0 < positiveArcLength θ φ :=
@@ -63,12 +67,12 @@ theorem positiveArcLength_le (θ φ : AddCircle p) : positiveArcLength θ φ ≤
 
 @[simp]
 theorem coe_positiveArcLength (θ φ : AddCircle p) :
-    (positiveArcLength θ φ : AddCircle p) = φ - θ :=
+    ((positiveArcLength θ φ : 𝕜) : AddCircle p) = φ - θ :=
   (equivIoc p 0).symm_apply_apply (φ - θ)
 
 /-- The length of the positive arc from `θ` to `φ` is the only number of `(0, p]` representing
 `φ - θ`. -/
-theorem positiveArcLength_eq_of_coe_eq {θ φ : AddCircle p} {d : ℝ} (hd₀ : 0 < d) (hd : d ≤ p)
+theorem positiveArcLength_eq_of_coe_eq {θ φ : AddCircle p} {d : 𝕜} (hd₀ : 0 < d) (hd : d ≤ p)
     (h : (d : AddCircle p) = φ - θ) : positiveArcLength θ φ = d := by
   rw [positiveArcLength, ← h, equivIoc_coe_of_mem ⟨hd₀, by rwa [zero_add]⟩]
 
@@ -77,7 +81,7 @@ theorem positiveArcLength_self (θ : AddCircle p) : positiveArcLength θ θ = p 
   positiveArcLength_eq_of_coe_eq hp.out le_rfl (by rw [coe_period, sub_self])
 
 /-- The positive arc from `θ` to `θ + d`, for `0 < d ≤ p`, has length `d`. -/
-theorem positiveArcLength_self_add (θ : AddCircle p) {d : ℝ} (hd₀ : 0 < d) (hd : d ≤ p) :
+theorem positiveArcLength_self_add (θ : AddCircle p) {d : 𝕜} (hd₀ : 0 < d) (hd : d ≤ p) :
     positiveArcLength θ (θ + d) = d :=
   positiveArcLength_eq_of_coe_eq hd₀ hd (add_sub_cancel_left _ _).symm
 
@@ -87,7 +91,7 @@ theorem positiveArcLength_add_of_lt {θ ψ φ : AddCircle p}
     (h : positiveArcLength θ ψ < positiveArcLength θ φ) :
     positiveArcLength θ ψ + positiveArcLength ψ φ = positiveArcLength θ φ := by
   rw [positiveArcLength_eq_of_coe_eq (θ := ψ) (φ := φ) (sub_pos.2 h)
-    (by linarith [positiveArcLength_pos θ ψ, positiveArcLength_le θ φ])
+    ((sub_le_self _ (positiveArcLength_pos θ ψ).le).trans (positiveArcLength_le θ φ))
     (by rw [coe_sub, coe_positiveArcLength, coe_positiveArcLength]; abel), add_sub_cancel]
 
 /-- **Strict betweenness in terms of arcs**: a point `ψ` lies strictly between `θ` and `φ ≠ θ` in
@@ -100,7 +104,7 @@ theorem sbtw_iff_positiveArcLength_lt {θ ψ φ : AddCircle p} (hφ : φ ≠ θ)
       have := coe_positiveArcLength (a : AddCircle p) φ
       rwa [e, coe_period, eq_comm, sub_eq_zero] at this
   have hcoe (χ : AddCircle p) :
-      ((a + positiveArcLength (a : AddCircle p) χ : ℝ) : AddCircle p) = χ := by
+      ((a + positiveArcLength (a : AddCircle p) χ : 𝕜) : AddCircle p) = χ := by
     rw [coe_add, coe_positiveArcLength, add_sub_cancel]
   have key := QuotientAddGroup.sbtw_coe_add_iff (a := a) (b := a + positiveArcLength a ψ)
     (positiveArcLength_pos (a : AddCircle p) φ) hlt
@@ -108,10 +112,8 @@ theorem sbtw_iff_positiveArcLength_lt {θ ψ φ : AddCircle p} (hφ : φ ≠ θ)
   refine key.trans ?_
   have h₀ := positiveArcLength_pos (a : AddCircle p) ψ
   rcases (positiveArcLength_le (a : AddCircle p) ψ).lt_or_eq with hψp | hψp
-  · rw [(toIcoMod_eq_self hp.out).2 ⟨by linarith, by linarith⟩]
-    constructor
-    · intro h; linarith [h.2]
-    · intro h; constructor <;> linarith
+  · rw [(toIcoMod_eq_self hp.out).2 ⟨le_add_of_nonneg_right h₀.le, add_lt_add_right hψp a⟩,
+      lt_add_iff_pos_right, add_lt_add_iff_left, and_iff_right h₀]
   · rw [hψp, toIcoMod_add_right, toIcoMod_apply_left]
     exact iff_of_false (fun h ↦ h.1.false) hlt.not_gt
 
@@ -140,15 +142,15 @@ theorem positiveArcLength_cyclicSucc_add {θ φ : s} (h : s.cyclicSucc θ ≠ φ
       positiveArcLength (s.cyclicSucc θ : AddCircle p) φ =
         positiveArcLength (θ : AddCircle p) φ := by
   refine positiveArcLength_add_of_lt ((positiveArcLength_cyclicSucc_le θ φ).lt_of_ne fun e ↦ h ?_)
-  have := congrArg ((↑) : ℝ → AddCircle p) e
+  have := congrArg ((↑) : 𝕜 → AddCircle p) e
   rw [coe_positiveArcLength, coe_positiveArcLength, sub_left_inj] at this
   exact Subtype.ext this
 
 /-- The cyclic successor of a point `θ` of a finite set `s` is `θ + d` when `θ + d` is the first
 point of `s` that one meets when moving from `θ` in the positive direction. -/
-theorem cyclicSucc_eq_add_of_forall_notMem (θ : s) {d : ℝ} (hd₀ : 0 < d) (hd : d ≤ p)
+theorem cyclicSucc_eq_add_of_forall_notMem (θ : s) {d : 𝕜} (hd₀ : 0 < d) (hd : d ≤ p)
     (hmem : (θ : AddCircle p) + d ∈ s)
-    (h : ∀ t : ℝ, 0 < t → t < d → (θ : AddCircle p) + t ∉ s) :
+    (h : ∀ t : 𝕜, 0 < t → t < d → (θ : AddCircle p) + t ∉ s) :
     (s.cyclicSucc θ : AddCircle p) = θ + d := by
   have hcoe : (θ : AddCircle p) + positiveArcLength (θ : AddCircle p) (s.cyclicSucc θ) =
       s.cyclicSucc θ := by rw [coe_positiveArcLength, add_sub_cancel]
@@ -161,7 +163,11 @@ theorem cyclicSucc_eq_add_of_forall_notMem (θ : s) {d : ℝ} (hd₀ : 0 < d) (h
 
 end CyclicSucc
 
+end Length
+
 /-! ### The path along a positive arc -/
+
+variable {p : ℝ} [Fact (0 < p)]
 
 /-- The positive arc from `θ` to `φ`, run at constant speed; for `φ = θ` it is one full positive
 turn. -/

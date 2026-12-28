@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Torus.FirstHomology
 public import TauCeti.LowDimTopology.Heegaard.CurveSystem.FirstHomology
+public import TauCeti.LowDimTopology.Heegaard.CurveSystem.StraightCircle
 public import TauCeti.LowDimTopology.Heegaard.LensSpace.StraightDiagram
 import Mathlib.Tactic.FieldSimp
 
@@ -34,8 +35,11 @@ null-homologous in `T²`, the condition under which `CurveHomology` embeds in
 
 * P. Ozsváth and Z. Szabó, *Holomorphic disks and topological invariants for closed
   three-manifolds*, Ann. of Math. **159** (2004),
-  [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.4 and §3.1 (the genus-one diagrams of
-  lens spaces).
+  [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.4 (Definition 2.11 of `ε(x, y)`).
+* P. Ozsváth and Z. Szabó, *Holomorphic disks and three-manifold invariants: properties and
+  applications*, Ann. of Math. **159** (2004),
+  [arXiv:math/0105202](https://arxiv.org/abs/math/0105202), §3.1, Proposition 3.1 (the genus-one
+  diagrams of lens spaces).
 -/
 
 public section
@@ -81,58 +85,15 @@ private theorem coe_lensPointEquiv (hm : IsCoprime m p) (j : ZMod p) :
     (lensPointEquiv hm j : UnitAddTorus (Fin 2)) = lensSpaceTorusPoint p j :=
   coe_lensSpaceTorusPointEquiv_apply hm j
 
-private theorem continuous_straightCircleHom (w : Fin 2 → ℤ) :
-    Continuous (straightCircleHom UnitAddCircle w) :=
-  continuous_pi fun i ↦ by simpa using continuous_zsmul (w i)
-
-section Straight
-
-variable {S : CircleSystem 1 UnitAddCircle (UnitAddTorus (Fin 2))} {w : Fin 2 → ℤ}
-  (hS : S.curve 0 = straightCircleHom UnitAddCircle w) {P : Set (UnitAddTorus (Fin 2))} [Finite P]
-  (hP : P ⊆ S.support) (x : P)
-  (hmem : (x : UnitAddTorus (Fin 2)) +
-    straightCircleHom UnitAddCircle w (((p : ℝ)⁻¹ : ℝ) : UnitAddCircle) ∈ P)
-  (hbtw : ∀ t : ℝ, 0 < t → t < (p : ℝ)⁻¹ →
-    (x : UnitAddTorus (Fin 2)) + straightCircleHom UnitAddCircle w (t : UnitAddCircle) ∉ P)
-
-include hS hP hmem hbtw
-
-private theorem exists_param_of_straight : ∃ (θ : UnitAddCircle) (h : S.curve 0 θ ∈ P),
-    x = ⟨S.curve 0 θ, h⟩ ∧
-      ((S.markedParams P 0).cyclicSucc ⟨θ, S.mem_markedParams.2 h⟩ : UnitAddCircle) =
-        θ + ((p : ℝ)⁻¹ : ℝ) := by
-  obtain ⟨x, hx⟩ := x
-  obtain ⟨i, θ, hθ⟩ := S.mem_support.1 (hP hx)
-  obtain rfl := Subsingleton.elim i 0
-  subst hθ
-  refine ⟨θ, hx, rfl, AddCircle.cyclicSucc_eq_add_of_forall_notMem _
-    (inv_pos.2 (Nat.cast_pos.2 (NeZero.pos p)))
-    (inv_le_one_of_one_le₀ (Nat.one_le_cast.2 NeZero.one_le)) ?_ fun t ht₀ ht h ↦ ?_⟩
-  · simpa [S.mem_markedParams, hS] using hmem
-  · exact hbtw t ht₀ ht (by simpa [S.mem_markedParams, hS] using h)
-
-/-- On a system of circles made of one straight circle of the torus of direction `w`, the marked
-point following `x` is `x + [w / p]` if this is a marked point and there is none in between. -/
-private theorem coe_next_of_straight : (S.next hP x : UnitAddTorus (Fin 2)) =
-    x + straightCircleHom UnitAddCircle w (((p : ℝ)⁻¹ : ℝ) : UnitAddCircle) := by
-  obtain ⟨θ, h, rfl, hsucc⟩ := exists_param_of_straight hS hP x hmem hbtw
-  rw [CircleSystem.coe_next_curve, hsucc]
-  exact (congrFun hS _).trans ((map_add _ _ _).trans (congrArg (· + _) (congrFun hS θ).symm))
-
-/-- The arc from `x` to the next marked point is then the straight segment `t ↦ x + [t w / p]`. -/
-private theorem arc_of_straight (hc : ∀ i, Continuous (S.curve i)) (t : I) :
-    S.arc hc hP x t =
-      x + straightCircleHom UnitAddCircle w ((t * (p : ℝ)⁻¹ : ℝ) : UnitAddCircle) := by
-  obtain ⟨θ, h, rfl, hsucc⟩ := exists_param_of_straight hS hP x hmem hbtw
-  rw [CircleSystem.arc_curve, ContinuousMap.comp_apply, Path.coe_toContinuousMap,
-    AddCircle.positiveArc_apply, CircleSystem.curveMap_apply, hsucc,
-    AddCircle.positiveArcLength_self_add _ (inv_pos.2 (Nat.cast_pos.2 (NeZero.pos p)))
-      (inv_le_one_of_one_le₀ (Nat.one_le_cast.2 NeZero.one_le))]
-  exact (congrFun hS _).trans ((map_add _ _ _).trans (congrArg (· + _) (congrFun hS θ).symm))
-
-end Straight
-
 section Arcs
+
+omit [NeZero p] in
+private theorem inv_step_pos [NeZero p] : (0 : ℝ) < (p : ℝ)⁻¹ :=
+  inv_pos.2 (Nat.cast_pos.2 (NeZero.pos p))
+
+omit [NeZero p] in
+private theorem inv_step_le_one [NeZero p] : (p : ℝ)⁻¹ ≤ 1 :=
+  inv_le_one_of_one_le₀ (Nat.one_le_cast.2 NeZero.one_le)
 
 variable (hm : IsCoprime m p) (j : ZMod p)
 
@@ -174,49 +135,59 @@ def lensSpaceDrawing (r : ZMod p) (hm : (m : ZMod p) = q) :
   curves := lensCurves p (ZMod.isCoprime_of_intCast_eq_unit hm)
   continuous_alpha _ := by
     rw [lensCurves_alpha_curve]
-    exact continuous_straightCircleHom _
+    exact continuous_straightCircleHom UnitAddCircle _
   continuous_beta _ := by
     rw [lensCurves_beta_curve]
-    exact continuous_straightCircleHom _
+    exact continuous_straightCircleHom UnitAddCircle _
   pointEquiv := lensPointEquiv (ZMod.isCoprime_of_intCast_eq_unit hm)
   alpha_pointEquiv _ := Subsingleton.elim _ _
   beta_pointEquiv _ := Subsingleton.elim _ _
   pointEquiv_alphaNext j := by
     have hc := ZMod.isCoprime_of_intCast_eq_unit hm
     refine Subtype.ext ?_
-    rw [HeegaardCurveSystem.alphaNext_def, coe_next_of_straight (lensCurves_alpha_curve hc 0) _ _
-      (alpha_mem hc j) (alpha_notMem hc j), coe_lensPointEquiv, coe_lensPointEquiv,
+    rw [HeegaardCurveSystem.alphaNext_def, CircleSystem.coe_next_eq_add_straightCircleHom
+      (lensCurves_alpha_curve hc 0) _ _ inv_step_pos inv_step_le_one (alpha_mem hc j)
+      (alpha_notMem hc j), coe_lensPointEquiv, coe_lensPointEquiv,
       lensSpaceTorusPoint_add_straightCircleHom_alphaNext]
   pointEquiv_betaNext j := by
     have hc := ZMod.isCoprime_of_intCast_eq_unit hm
     refine Subtype.ext ?_
-    rw [HeegaardCurveSystem.betaNext_def, coe_next_of_straight (lensCurves_beta_curve hc 0) _ _
-      (beta_mem hc j) (beta_notMem hc j), coe_lensPointEquiv, coe_lensPointEquiv,
+    rw [HeegaardCurveSystem.betaNext_def, CircleSystem.coe_next_eq_add_straightCircleHom
+      (lensCurves_beta_curve hc 0) _ _ inv_step_pos inv_step_le_one (beta_mem hc j)
+      (beta_notMem hc j), coe_lensPointEquiv, coe_lensPointEquiv,
       lensSpaceTorusPoint_add_straightCircleHom_betaNext hm]
+
+/-- The `α`-circle of the straight drawing is the straight circle of direction `(1, 0)`. -/
+@[simp]
+theorem lensSpaceDrawing_curves_alpha_curve (r : ZMod p) (hm : (m : ZMod p) = q) (i : Fin 1) :
+    (lensSpaceDrawing r hm).curves.alpha.curve i = straightCircleHom UnitAddCircle ![1, 0] :=
+  lensCurves_alpha_curve (ZMod.isCoprime_of_intCast_eq_unit hm) i
+
+/-- The `β`-circle of the straight drawing is the straight circle of direction `(m, p)`. -/
+@[simp]
+theorem lensSpaceDrawing_curves_beta_curve (r : ZMod p) (hm : (m : ZMod p) = q) (j : Fin 1) :
+    (lensSpaceDrawing r hm).curves.beta.curve j = straightCircleHom UnitAddCircle ![m, (p : ℤ)] :=
+  lensCurves_beta_curve (ZMod.isCoprime_of_intCast_eq_unit hm) j
+
+/-- The point `j` of the region system is drawn at the intersection point `[(j / p, 0)]`. -/
+@[simp]
+theorem coe_lensSpaceDrawing_pointEquiv (r : ZMod p) (hm : (m : ZMod p) = q) (j : ZMod p) :
+    ((lensSpaceDrawing r hm).pointEquiv j : UnitAddTorus (Fin 2)) = lensSpaceTorusPoint p j :=
+  coe_lensPointEquiv (ZMod.isCoprime_of_intCast_eq_unit hm) j
 
 /-! ### The classes of the arcs -/
 
-/-- Multiplication by `p` on the torus `ℝ² / ℤ²`. -/
-private def torusMul (p : ℕ) : C(UnitAddTorus (Fin 2), UnitAddTorus (Fin 2)) :=
-  ContinuousMap.ofClass (((p : ℤ) • (1 : Matrix (Fin 2) (Fin 2) ℤ)).smulVecHom UnitAddCircle)
-
-omit [NeZero p] in
-private theorem torusMul_apply (x : UnitAddTorus (Fin 2)) : torusMul p x = (p : ℤ) • x := by
-  ext i
-  rw [torusMul, ContinuousMap.coe_ofClass, Matrix.smulVecHom_apply]
-  simp [Matrix.one_apply, ite_smul]
-
 /-- Multiplication by `p` turns the straight segment `t ↦ x_j + [t w / p]` into the full straight
 loop of direction `w`. -/
-private theorem torusMul_segment (w : Fin 2 → ℤ) (j : ZMod p) (t : I) :
-    torusMul p (lensSpaceTorusPoint p j +
+private theorem smulVecHom_segment (w : Fin 2 → ℤ) (j : ZMod p) (t : I) :
+    ((p : ℤ) • (1 : Matrix (Fin 2) (Fin 2) ℤ)).smulVecHom UnitAddCircle (lensSpaceTorusPoint p j +
       straightCircleHom UnitAddCircle w ((t * (p : ℝ)⁻¹ : ℝ) : UnitAddCircle)) =
         torusLoop (fun _ ↦ (1 : ℝ)) w t := by
   have hj : (p : ℤ) • lensSpaceTorusPoint p j = 0 := by
     rw [← map_zsmul]
     simp
   have hp : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne p)
-  rw [torusMul_apply, smul_add, hj, zero_add]
+  rw [Matrix.smulVecHom_smul_one_apply, smul_add, hj, zero_add]
   ext i
   rw [Pi.smul_apply, straightCircleHom_apply, torusLoop_apply, ← AddCircle.coe_zsmul,
     ← AddCircle.coe_zsmul]
@@ -224,10 +195,33 @@ private theorem torusMul_segment (w : Fin 2 → ℤ) (j : ZMod p) (t : I) :
   simp only [zsmul_eq_mul, Int.cast_natCast]
   field_simp
 
+/-- Multiplication by `p` turns the arc of a marked straight circle of direction `w`, from the
+point `x_j` to the next marked point `x_j + [w / p]`, into the full straight loop of direction `w`.
+-/
+private theorem comp_arc_of_straight {S : CircleSystem 1 UnitAddCircle (UnitAddTorus (Fin 2))}
+    {w : Fin 2 → ℤ} (hS : S.curve 0 = straightCircleHom UnitAddCircle w)
+    (hc : ∀ i, Continuous (S.curve i)) {P : Set (UnitAddTorus (Fin 2))} [Finite P]
+    (hP : P ⊆ S.support) {x : P} {j : ZMod p}
+    (hx : (x : UnitAddTorus (Fin 2)) = lensSpaceTorusPoint p j)
+    (hmem : (x : UnitAddTorus (Fin 2)) +
+      straightCircleHom UnitAddCircle w (((p : ℝ)⁻¹ : ℝ) : UnitAddCircle) ∈ P)
+    (hbtw : ∀ t : ℝ, 0 < t → t < (p : ℝ)⁻¹ →
+      (x : UnitAddTorus (Fin 2)) + straightCircleHom UnitAddCircle w (t : UnitAddCircle) ∉ P) :
+    (ContinuousMap.ofClass (((p : ℤ) • (1 : Matrix (Fin 2) (Fin 2) ℤ)).smulVecHom
+      UnitAddCircle)).comp (S.arc hc hP x) = (torusLoop (fun _ ↦ (1 : ℝ)) w).toContinuousMap :=
+  ContinuousMap.ext fun t ↦ by
+    rw [ContinuousMap.comp_apply, ContinuousMap.coe_ofClass,
+      CircleSystem.arc_apply_eq_add_straightCircleHom hS hP x inv_step_pos inv_step_le_one hmem
+        hbtw hc t, hx]
+    exact smulVecHom_segment w j t
+
 /-- The chain drawn by a chain of arcs, multiplied by `p` on the torus: every `α`-arc becomes the
 loop of direction `(1, 0)` and every `β`-arc the loop of direction `(m, p)`. -/
-private theorem map_torusMul_arcChain (hm : (m : ZMod p) = q) (c : (ZMod p → ℤ) × (ZMod p → ℤ)) :
-    ((singularChains ℤ).map (TopCat.ofHom (torusMul p))).f 1 ((lensSpaceDrawing r hm).arcChain c) =
+private theorem map_smulVecHom_arcChain (hm : (m : ZMod p) = q)
+    (c : (ZMod p → ℤ) × (ZMod p → ℤ)) :
+    ((singularChains ℤ).map (TopCat.ofHom (ContinuousMap.ofClass
+      (((p : ℤ) • (1 : Matrix (Fin 2) (Fin 2) ℤ)).smulVecHom UnitAddCircle)))).f 1
+        ((lensSpaceDrawing r hm).arcChain c) =
       (∑ j, c.1 j) • pathChain ℤ (X := TopCat.of (UnitAddTorus (Fin 2)))
           (torusLoop (fun _ ↦ (1 : ℝ)) ![1, 0]).toContinuousMap +
         (∑ j, c.2 j) • pathChain ℤ (X := TopCat.of (UnitAddTorus (Fin 2)))
@@ -239,28 +233,14 @@ private theorem map_torusMul_arcChain (hm : (m : ZMod p) = q) (c : (ZMod p → �
     ← Equiv.sum_comp (lensSpaceDrawing r hm).pointEquiv]
   simp only [map_zsmul, singularChains_map_f_pathChain, Function.comp_apply,
     Equiv.symm_apply_apply]
-  have hα (j : ZMod p) : (torusMul p).comp ((lensSpaceDrawing r hm).curves.alpha.arc
-      (lensSpaceDrawing r hm).continuous_alpha
-      (lensSpaceDrawing r hm).curves.intersectionPoints_subset_support_alpha
-      ((lensSpaceDrawing r hm).pointEquiv j)) =
-      (torusLoop (fun _ ↦ (1 : ℝ)) ![1, 0]).toContinuousMap := ContinuousMap.ext fun t ↦ by
-    rw [ContinuousMap.comp_apply]
-    exact (congrArg (torusMul p) ((arc_of_straight (lensCurves_alpha_curve hc 0) _ _
-      (alpha_mem hc j) (alpha_notMem hc j) _ t).trans
-        (congrArg (· + _) (coe_lensPointEquiv hc j)))).trans (torusMul_segment _ j t)
-  have hβ (j : ZMod p) : (torusMul p).comp ((lensSpaceDrawing r hm).curves.beta.arc
-      (lensSpaceDrawing r hm).continuous_beta
-      (lensSpaceDrawing r hm).curves.intersectionPoints_subset_support_beta
-      ((lensSpaceDrawing r hm).pointEquiv j)) =
-      (torusLoop (fun _ ↦ (1 : ℝ)) ![m, (p : ℤ)]).toContinuousMap := ContinuousMap.ext fun t ↦ by
-    rw [ContinuousMap.comp_apply]
-    exact (congrArg (torusMul p) ((arc_of_straight (lensCurves_beta_curve hc 0) _ _
-      (beta_mem hc j) (beta_notMem hc j) _ t).trans
-        (congrArg (· + _) (coe_lensPointEquiv hc j)))).trans (torusMul_segment _ j t)
   exact congrArg₂ (· + ·)
-    ((Finset.sum_congr rfl fun j _ ↦ congrArg (c.1 j • pathChain ℤ ·) (hα j)).trans
+    ((Finset.sum_congr rfl fun j _ ↦ congrArg (c.1 j • pathChain ℤ ·)
+      (comp_arc_of_straight (lensCurves_alpha_curve hc 0) _ _
+        (coe_lensSpaceDrawing_pointEquiv r hm j) (alpha_mem hc j) (alpha_notMem hc j))).trans
       (map_sum (zmultiplesHom _ (pathChain ℤ _)) c.1 _).symm)
-    ((Finset.sum_congr rfl fun j _ ↦ congrArg (c.2 j • pathChain ℤ ·) (hβ j)).trans
+    ((Finset.sum_congr rfl fun j _ ↦ congrArg (c.2 j • pathChain ℤ ·)
+      (comp_arc_of_straight (lensCurves_beta_curve hc 0) _ _
+        (coe_lensSpaceDrawing_pointEquiv r hm j) (beta_mem hc j) (beta_notMem hc j))).trans
       (map_sum (zmultiplesHom _ (pathChain ℤ _)) c.2 _).symm)
 
 /-- **The class of a cycle of arcs of the lens space diagram.** Under `H₁(ℝ² / ℤ²; ℤ) = ℤ²`, the
@@ -275,7 +255,8 @@ theorem torusFirstHomologyEquiv_arcClass_lensSpaceDrawing (hm : (m : ZMod p) = q
   have h₁ := torusFirstHomologyEquiv_homologyMap_smulVecHom
     ((p : ℤ) • (1 : Matrix (Fin 2) (Fin 2) ℤ)) one_ne_zero ((lensSpaceDrawing r hm).arcClass c)
   have h₂ : (HomologicalComplex.homologyMap ((singularChains ℤ).map
-      (TopCat.ofHom (torusMul p))) 1).hom ((lensSpaceDrawing r hm).arcClass c) =
+      (TopCat.ofHom (ContinuousMap.ofClass (((p : ℤ) • (1 : Matrix (Fin 2) (Fin 2) ℤ)).smulVecHom
+        UnitAddCircle)))) 1).hom ((lensSpaceDrawing r hm).arcClass c) =
       (∑ j, c.val.1 j) • H₁AddEquivHomology ℤ _
           (loopClass ℤ (X := TopCat.of (UnitAddTorus (Fin 2)))
             (torusLoop (fun _ ↦ (1 : ℝ)) ![1, 0])) +
@@ -284,7 +265,7 @@ theorem torusFirstHomologyEquiv_arcClass_lensSpaceDrawing (hm : (m : ZMod p) = q
             (torusLoop (fun _ ↦ (1 : ℝ)) ![m, (p : ℤ)])) := by
     rw [Drawing.arcClass_apply, homologyMap_H₁AddEquivHomology_mk, loopClass_def, loopClass_def,
       ← map_zsmul, ← map_zsmul, ← map_zsmul, ← map_zsmul, ← map_add, ← map_add]
-    exact congrArg _ (congrArg _ (Subtype.ext (map_torusMul_arcChain hm c.val)))
+    exact congrArg _ (congrArg _ (Subtype.ext (map_smulVecHom_arcChain hm c.val)))
   have h₃ := h₁.symm.trans (congrArg E h₂)
   rw [map_add, map_zsmul, map_zsmul, torusFirstHomologyEquiv_loopClass,
     torusFirstHomologyEquiv_loopClass, Matrix.smul_mulVec, Matrix.one_mulVec] at h₃
