@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.KrullDimension.Basic
+import Mathlib.Topology.LocalAtTarget
 
 /-!
 # Local Krull dimension of topological spaces
@@ -91,8 +92,7 @@ theorem _root_.Topology.IsInducing.topologicalKrullDimAt_le {f : X → Y}
   rw [topologicalKrullDimAt_eq_iInf (f x)]
   refine le_iInf fun V ↦ (topologicalKrullDimAt_le_of_isOpen
     (V.property.1.preimage hf.continuous) (Set.mem_preimage.mpr V.property.2)).trans ?_
-  exact ((hf.comp IsInducing.subtypeVal).codRestrict
-    (s := V.val) fun z ↦ z.property).topologicalKrullDim_le
+  exact (hf.restrictPreimage V.val).topologicalKrullDim_le
 
 end TauCeti
 

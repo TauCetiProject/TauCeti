@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
-import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
@@ -184,7 +183,6 @@ theorem relativeDimensionLE_iff_forall_fiberDimAt_le {d : ℕ} {X Y : Scheme.{u}
     rw [iSup_topologicalKrullDimAt]
     exact iSup_le fun p ↦ (f.topologicalKrullDimAt_fiber y p).trans_le (h _)
 
-open CategoryTheory.Limits in
 /-- Local fibre dimension of a morphism locally of finite type is invariant under arbitrary
 base change at every point of the pullback
 ([Stacks Project, Tag 02FY](https://stacks.math.columbia.edu/tag/02FY)). -/
@@ -194,10 +192,8 @@ theorem _root_.CategoryTheory.IsPullback.fiberDimAt_eq {P X Y Z : Scheme.{u}}
     snd.fiberDimAt p = f.fiberDimAt (fst p) := by
   let y := snd p
   let := (g.residueFieldMap y).hom.toAlgebra
-  have hft : LocallyOfFiniteType (f.fiberToSpecResidueField (g y)) :=
-    inferInstanceAs (LocallyOfFiniteType (pullback.snd f (Z.fromSpecResidueField (g y))))
   rw [snd.fiberDimAt_def, IsPullback.topologicalKrullDimAt_eq_of_field
-    (K := Z.residueField (g y)) (L := Y.residueField y) (hf := hft)
+    (K := Z.residueField (g y)) (L := Y.residueField y)
     (h.isPullback_fiberBaseChangeMap y), f.topologicalKrullDimAt_fiber,
     CommSq.fiberι_fiberBaseChangeMap_apply, snd.fiberι_asFiber]
 
