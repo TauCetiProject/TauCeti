@@ -83,8 +83,8 @@ attribute [local instance high] Scheme.functionFieldBaseAlgebra
 projective model over `ℚ`. -/
 noncomputable def curve11a3ProjCandidate :
     SymbolCandidate (curve11a3.baseChange ℚ).projModel.functionField :=
-  let e := (curve11a3.baseChange ℚ).projModelFunctionFieldBaseAlgEquiv.symm
-  curve11a3Candidate.mapDomain (Prod.map (Units.map (e : _ →* _)) (Units.map (e : _ →* _)))
+  .map ((curve11a3.baseChange ℚ).projModelFunctionFieldBaseAlgEquiv.symm : _ →* _)
+    curve11a3Candidate
 
 /-- The candidate on the projective model is `{x, y} + {-1, x}`, for the functions corresponding to
 the affine coordinates. -/
@@ -93,8 +93,7 @@ theorem curve11a3ProjCandidate_eq :
     curve11a3ProjCandidate =
       .single (Units.map (e : _ →* _) curve11a3X, Units.map (e : _ →* _) curve11a3Y) 1 +
         .single (-1, Units.map (e : _ →* _) curve11a3X) 1 := by
-  simp [curve11a3ProjCandidate, curve11a3Candidate_def, Finsupp.mapDomain_add,
-    Finsupp.mapDomain_single]
+  simp [curve11a3ProjCandidate, curve11a3Candidate_def]
 
 /-- The functions of the candidate `{x, y} + {-1, x}` have order zero along every closed fibre of
 the model of 11.a3 over `ℤ`. -/

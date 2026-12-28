@@ -170,17 +170,17 @@ theorem ofForallOrdEqZero_support
 certificate for `∑ n_{(f, g)} {f, g}` gives one for `∑ n_{(f, g)} {e f, e g}`, supported on the
 transported places. -/
 def map {K' : Type*} [Field K'] [Algebra k K'] (e : K ≃ₐ[k] K') (c : SymbolCertificate k α) :
-    SymbolCertificate k
-      (α.mapDomain (Prod.map (Units.map (e : K →* K')) (Units.map (e : K →* K')))) where
+    SymbolCertificate k (SymbolCandidate.map (e : K →* K') α) where
   support := c.support.map (Place.mapEquiv e).toEmbedding
   unit_outside P hP fg hfg := by
     classical
     obtain ⟨P, rfl⟩ := (Place.mapEquiv e).surjective P
+    rw [SymbolCandidate.map_apply] at hfg
     obtain ⟨xy, hxy, rfl⟩ := Finset.mem_image.1 (Finsupp.mapDomain_support hfg)
     simpa using c.unit_outside P (by simpa using hP) xy hxy
   tame_eq_one P hP := by
     obtain ⟨P, rfl⟩ := (Place.mapEquiv e).surjective P
-    rw [Place.mapEquiv_apply, tame_mapDomain, c.tame_eq_one_everywhere, map_one]
+    rw [Place.mapEquiv_apply, SymbolCandidate.tame_map, c.tame_eq_one_everywhere, map_one]
 
 /-- The support of the transported certificate consists of the transported places. -/
 @[simp]

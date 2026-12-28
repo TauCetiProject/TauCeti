@@ -23,8 +23,8 @@ model `projModel W ⟶ Spec O` is proper and flat with irreducible fibres, and i
 primes not dividing the discriminant. Its fibre over a prime `p` dividing the discriminant has at
 most one singular point. If this point is the reduction of a pair `(x, y)` of elements of `O`, then
 the total space is regular there as soon as the value `F(x, y)` of the Weierstrass polynomial does
-not lie in `p²`. If `(x, y)` is the origin, this is the condition `a₆ ∉ p²` tested in Step 3 of Tate's
-algorithm.
+not lie in `p²`. If `(x, y)` is the origin, this is the condition `a₆ ∉ p²` tested in Step 3 of
+Tate's algorithm.
 
 If the discriminant does not lie in `p²`, the singular point is a node with coordinates in the
 residue field, so it is the reduction of such a pair, and `F(x, y)` does not lie in `p²`. So a
