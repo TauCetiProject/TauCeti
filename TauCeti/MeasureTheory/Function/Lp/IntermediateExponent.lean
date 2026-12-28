@@ -314,15 +314,14 @@ theorem MemLp.exists_add_eq_of_mem_uIcc {ε : Type*} [TopologicalSpace ε] [ESem
   have hfm := hf.aestronglyMeasurable
   set S := {x | 1 ≤ ‖f x‖ₑ}
   have hS : NullMeasurableSet S μ := nullMeasurableSet_le aemeasurable_const hfm.eNorm
-  have hpiece {T : Set α} (hT : NullMeasurableSet T μ) : MemLp (T.indicator f) p μ :=
-    hf.of_le_eNorm (hfm.indicator₀ hT) (.of_forall fun _ => eNorm_indicator_le_eNorm_self _ _)
   -- The part of `f` where `‖f‖ₑ ≥ 1` has finite-measure support, so it lies in `Lʳ` for `r ≤ p`.
   have hlarge {r : ℝ≥0∞} (hr : r ≤ p) : MemLp (S.indicator f) r μ :=
-    (hpiece hS).mono_exponent_of_measure_support_ne_top (fun _ hx => Set.indicator_of_notMem hx f)
+    (hf.indicator hS).mono_exponent_of_measure_support_ne_top
+      (fun _ hx => Set.indicator_of_notMem hx f)
       (hf.meas_ge_lt_top'_eNorm hp0 hpt one_ne_zero (by simp)).ne hr
   -- The part where `‖f‖ₑ < 1` is bounded, so it lies in `Lʳ` for `p ≤ r`.
   have hsmall {r : ℝ≥0∞} (hr : p ≤ r) : MemLp (Sᶜ.indicator f) r μ := by
-    refine (hpiece hS.compl).of_le_of_le (memLp_top_of_bound_eNorm (hfm.indicator₀ hS.compl) 1
+    refine (hf.indicator hS.compl).of_le_of_le (memLp_top_of_bound_eNorm (hfm.indicator₀ hS.compl) 1
       (.of_forall fun x => ?_)) hp0 hr le_top
     by_cases hx : x ∈ Sᶜ
     · rw [Set.indicator_of_mem hx, ENNReal.coe_one]

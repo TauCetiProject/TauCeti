@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Constant
 import Mathlib.LinearAlgebra.LinearPMap
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Marcinkiewicz interpolation for operators on `L^{p₀} + L^{p₁}`
@@ -109,8 +110,11 @@ namespace LinearMap
 open TauCeti
 
 variable {α β 𝕜 E F : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ : Measure α}
-  {ν : Measure β} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {p₀ p₁ p q₀ q₁ q : ℝ≥0∞} {θ : ℝ}
+  {ν : Measure β} [NormedAddCommGroup E] [NormedAddCommGroup F] {p₀ p₁ p q₀ q₁ q : ℝ≥0∞} {θ : ℝ}
+
+section NormedRing
+
+variable [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [Module 𝕜 F] [IsBoundedSMul 𝕜 F]
 
 /-- **The off-diagonal Marcinkiewicz bound for a linear operator** `T` on
 `L^{p₀}(μ; E) + L^{p₁}(μ; E)` with values in almost everywhere classes of functions. If `T` is of
@@ -138,6 +142,12 @@ theorem eLpNorm_le_marcinkiewiczConst_mul_of_sup
   have hS' := hf.indicator hS
   exact ⟨⟨hS'.toLp _, Lp.LpSubmodule_le_sup_of_mem_uIcc 𝕜
     (mem_uIcc_of_inv_eq (Ioo_subset_Icc_self hθ) hp) (hS'.toLp _).property⟩, hS'.coeFn_toLp⟩
+
+end NormedRing
+
+section NontriviallyNormedField
+
+variable [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [NormedSpace 𝕜 F]
 
 /-- **Marcinkiewicz interpolation of a linear operator on the sum.** Let `T` be a linear operator
 on `L^{p₀}(μ; E) + L^{p₁}(μ; E)` with values in almost everywhere classes of functions, of weak
@@ -176,8 +186,7 @@ theorem exists_continuousLinearMap_of_eLorentzNorm_top_le_of_sup [Fact (1 ≤ p)
   -- of `u`, by definition.
   have hccoe (g : Lp E p μ) : (c g : β → F) = T (e g) := rfl
   refine ⟨c.mkContinuous C fun g => ?_, c.mkContinuous_norm_le C.coe_nonneg _, fun f g hg => ?_⟩
-  · rw [Lp.norm_def, Lp.norm_def, hccoe, ← ENNReal.coe_toReal, ← ENNReal.toReal_mul]
-    exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top (Lp.eLpNorm_ne_top g)) (hT g)
+  · exact Lp.norm_le_mul_norm_of_eLpNorm_le (.of_eq (hccoe g)) .rfl (hT g)
   · -- `e g` is `g` with the membership proof changed, by the definition of `Submodule.inclusion`.
     have hgf : e g = f := Subtype.ext (AEEqFun.ext hg)
     rw [LinearMap.mkContinuous_apply, hccoe, hgf]
@@ -232,5 +241,7 @@ theorem exists_continuousLinearMap_of_eLorentzNorm_top_le_of_ae_eq [Fact (1 ≤ 
   refine (hST ⟨_, hz⟩ g (hg.trans (AEEqFun.coeFn_add _ _).symm)).trans ?_
   rw [hTadd g₀ g₁ ⟨_, hz⟩ rfl]
   exact AEEqFun.coeFn_add _ _
+
+end NontriviallyNormedField
 
 end LinearMap

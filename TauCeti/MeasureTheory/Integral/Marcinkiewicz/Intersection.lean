@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 public import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Constant
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
 /-!
@@ -105,8 +106,11 @@ namespace LinearMap
 open TauCeti
 
 variable {α β 𝕜 E F : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ : Measure α}
-  {ν : Measure β} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {p₀ p₁ p q₀ q₁ q : ℝ≥0∞} {θ : ℝ}
+  {ν : Measure β} [NormedAddCommGroup E] [NormedAddCommGroup F] {p₀ p₁ p q₀ q₁ q : ℝ≥0∞} {θ : ℝ}
+
+section NormedRing
+
+variable [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [Module 𝕜 F] [IsBoundedSMul 𝕜 F]
 
 /-- **The off-diagonal Marcinkiewicz bound for a linear operator** `T` on
 `L^{p₀}(μ; E) ∩ L^{p₁}(μ; E)` with values in almost everywhere classes of functions. If `T` is of
@@ -136,6 +140,12 @@ theorem eLpNorm_le_marcinkiewiczConst_mul_of_eLorentzNorm_top_le
   have hS₀ := hf.1.indicator hS
   exact ⟨⟨hS₀.toLp _, mem_memLpSubmodule.2 ((hf.2.indicator hS).ae_eq hS₀.coeFn_toLp.symm)⟩,
     hS₀.coeFn_toLp⟩
+
+end NormedRing
+
+section NontriviallyNormedField
+
+variable [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [NormedSpace 𝕜 F]
 
 /-- **The Marcinkiewicz extension.** Let `T` be a linear operator on `L^{p₀}(μ; E) ∩ L^{p₁}(μ; E)`
 with values in almost everywhere classes of functions into a Banach space `F`, of weak types
@@ -184,9 +194,8 @@ theorem exists_continuousLinearMap_of_eLorentzNorm_top_le [CompleteSpace F] [Fac
   -- `⟨u, _⟩ : Lp` is that of `u`, by definition.
   have hecoe (f : D) : (e f : α → E) = f.val := rfl
   have hccoe (f : D) : (c f : β → F) = T f := rfl
-  have hnorm (f : D) : ‖c f‖ ≤ C * ‖e f‖ := by
-    rw [Lp.norm_def, Lp.norm_def, hecoe, hccoe, ← ENNReal.coe_toReal, ← ENNReal.toReal_mul]
-    exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top (hD f).eLpNorm_ne_top) (hT f)
+  have hnorm (f : D) : ‖c f‖ ≤ C * ‖e f‖ :=
+    Lp.norm_le_mul_norm_of_eLpNorm_le (.of_eq (hccoe f)) (.of_eq (hecoe f)) (hT f)
   have hdense : DenseRange e := by
     -- A simple function in `Lᵖ` lies in every Lebesgue space.
     refine (Lp.simpleFunc.denseRange hpt).mono ?_
@@ -203,5 +212,7 @@ theorem exists_continuousLinearMap_of_eLorentzNorm_top_le [CompleteSpace F] [Fac
       (LinearMap.ext fun f => Lp.ext <| by
         rw [LinearMap.comp_apply, hccoe]
         exact hS' f (e f) (.of_eq (hecoe f)))).symm
+
+end NontriviallyNormedField
 
 end LinearMap
