@@ -80,7 +80,7 @@ def fiberLogCanonicalIsoOfRestrict :
   have hD : (E.comap W.ι).comap j = E.comap i := by
     rw [← Scheme.IdealSheafData.comap_comp, hj]
   have hD' : ((E.comap W.ι).comap j).IsEffectiveCartier := hD.symm ▸ hEF
-  exact ((pullbackCompIsoOfEq hj).app _).symm ≪≫
+  exact ((InvertibleSheaf.pullbackCompIsoOfEq hj).app _).symm ≪≫
     (InvertibleSheaf.pullback j).mapIso (pullbackLogCanonicalIso R W.ι hE (hE.comap W.ι)) ≪≫
     fiberLogCanonicalIso R (hE.comap W.ι) hD' H' ≪≫
     tensorProductCongrRight (eqToIso (by congr 1))
@@ -101,7 +101,7 @@ lemma fiberLogCanonicalIsoOfRestrict_eq
       rw [← Scheme.IdealSheafData.comap_comp, hj]
     have hD' : ((E.comap W.ι).comap j).IsEffectiveCartier := hD.symm ▸ hEF
     fiberLogCanonicalIsoOfRestrict R hE hEF H hy =
-      ((pullbackCompIsoOfEq hj).app _).symm ≪≫
+      ((InvertibleSheaf.pullbackCompIsoOfEq hj).app _).symm ≪≫
         (InvertibleSheaf.pullback j).mapIso (pullbackLogCanonicalIso R W.ι hE (hE.comap W.ι)) ≪≫
         fiberLogCanonicalIso R (hE.comap W.ι) hD' H' ≪≫
         tensorProductCongrRight (eqToIso (by congr 1)) := by
