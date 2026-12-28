@@ -43,6 +43,8 @@ Adapted from `expLp`, `inner_expLp_expLp` and `dense_span_expLp` in B. Braams, `
 
 * `MeasureTheory.Measure.coeFn_expLp`: `expLp F t` is almost everywhere the plane wave.
 * `MeasureTheory.Measure.inner_expLp_expLp`: `⟪expLp F s, expLp F t⟫ = charFun F (t - s)`.
+* `MeasureTheory.Measure.ae_eq_of_hasDerivAt_expLp`: a derivative in `L²(F)` of plane waves along a
+  curve is almost everywhere the pointwise derivative.
 * `MeasureTheory.Measure.span_expLp_closure_eq_top`: the plane waves span a dense subspace of
   `L²(F)`.
 * `MeasureTheory.Measure.inner_expLp_two_pi_mul`,
@@ -99,6 +101,26 @@ end
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E]
+
+/-- If the plane waves along a differentiable curve `c` have a derivative in `L²(F)`, it is almost
+everywhere the pointwise derivative `ω ↦ i⟪ω, c'⟫ exp(i⟪ω, c t⟫)`. -/
+theorem ae_eq_of_hasDerivAt_expLp {F : Measure E} [IsFiniteMeasure F] {c : ℝ → E} {c' : E} {t : ℝ}
+    {D : Lp ℂ 2 F} (hc : HasDerivAt c c' t) (h : HasDerivAt (fun s ↦ expLp F (c s)) D t) :
+    D =ᵐ[F] fun ω ↦ exp ((⟪ω, c t⟫ : ℂ) * I) * ((⟪ω, c'⟫ : ℂ) * I) := by
+  obtain ⟨s, hs, hae⟩ :=
+    (tendstoInMeasure_of_tendsto_Lp h.tendsto_slope_zero).exists_seq_tendsto_ae'
+  have hcoe : ∀ᵐ ω ∂F, ∀ n, ((s n)⁻¹ • (expLp F (c (t + s n)) - expLp F (c t))) ω =
+      (s n)⁻¹ • (exp ((⟪ω, c (t + s n)⟫ : ℂ) * I) - exp ((⟪ω, c t⟫ : ℂ) * I)) := by
+    refine ae_all_iff.2 fun n ↦ ?_
+    filter_upwards [Lp.coeFn_smul (s n)⁻¹ (expLp F (c (t + s n)) - expLp F (c t)),
+      Lp.coeFn_sub (expLp F (c (t + s n))) (expLp F (c t)), coeFn_expLp F (c (t + s n)),
+      coeFn_expLp F (c t)] with ω h₁ h₂ h₃ h₄
+    rw [h₁, Pi.smul_apply, h₂, Pi.sub_apply, h₃, h₄]
+  filter_upwards [hae, hcoe] with ω hω hω'
+  have hd : HasDerivAt (fun u : ℝ ↦ exp ((⟪ω, c u⟫ : ℂ) * I))
+      (exp ((⟪ω, c t⟫ : ℂ) * I) * ((⟪ω, c'⟫ : ℂ) * I)) t := by
+    simpa using (((hasDerivAt_const t ω).inner ℝ hc).ofReal_comp.mul_const I).cexp
+  exact tendsto_nhds_unique (hω.congr hω') (hd.tendsto_slope_zero.comp hs)
 
 /-- For `E` complete and second countable, the plane waves span a dense subspace of `L²(F)`. -/
 theorem span_expLp_closure_eq_top [CompleteSpace E] [SecondCountableTopology E]
