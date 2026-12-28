@@ -33,13 +33,14 @@ can be reduced modulo a prime dividing `N`.
 ## Main statements
 
 * `TauCeti.besselLatticeBasis_def`, `TauCeti.coe_besselLatticeBasis`: its factorization in `GL` and
-  its matrix as a block matrix. The change of basis mixes `x_{k₀}` with `z` and fixes every other
+  its matrix as a block matrix; `TauCeti.coe_besselLatticeBasis_inv`: the block matrix of its
+  inverse. The change of basis mixes `x_{k₀}` with `z` and fixes every other
   basis vector; it is a dilation at `x_{k₀}` composed with a transvection into `z`.
 * `TauCeti.conjTranspose_besselLatticeBasis_mul_splitGram_mul`: the change of basis carries the
   standard Gram matrix to `splitGram ϱ (latticeMiddleGram κ k₀ N)`.
 * `TauCeti.latticeMiddleGram_def` and the entry lemmas `TauCeti.latticeMiddleGram_inl_inl`, …:
-  the Gram matrix in the lattice basis, entry by entry; `TauCeti.isUnit_latticeMiddleGram`: it is
-  invertible.
+  the Gram matrix in the lattice basis, entry by entry; `TauCeti.isUnit_latticeMiddleGram`,
+  `TauCeti.det_latticeMiddleGram`: it is invertible for every `N`, with determinant `-1`.
 * `TauCeti.isHermitian_latticeMiddleGram`: the Gram matrix in the lattice basis is hermitian when
   `star N = N`; `TauCeti.map_latticeMiddleGram`: an additive map `f` preserving `1` carries it to
   the Gram matrix for `f N`.
@@ -109,8 +110,8 @@ variable (κ : Type*) [DecidableEq κ] (k₀ : κ) {R : Type*}
 /-- Mapping `latticeMiddleGram κ k₀ N` entrywise along an additive map preserving `1` replaces `N`
 by its image. -/
 @[simp]
-theorem map_latticeMiddleGram [AddGroup R] [One R] {S F : Type*} [AddGroup S] [One S]
-    [FunLike F R S] [AddMonoidHomClass F R S] [OneHomClass F R S] (f : F) (N : R) :
+theorem map_latticeMiddleGram [AddGroup R] [One R] {S F : Type*} [SubtractionMonoid S]
+    [One S] [FunLike F R S] [AddMonoidHomClass F R S] [OneHomClass F R S] (f : F) (N : R) :
     (latticeMiddleGram κ k₀ N).map f = latticeMiddleGram κ k₀ (f N) := by
   ext (i | u) (j | v) <;> simp [apply_ite f]
 
@@ -151,6 +152,29 @@ theorem isUnit_latticeMiddleGram [Fintype κ] [Ring R] (N : R) :
   · rw [latticeMiddleGram_def, hN, fromBlocks_multiply]
     simp [diagonal_mul_single, single_mul_diagonal, single_mul_single_same, hdiag', h1, h2,
       ← single_add, fromBlocks_one]
+
+/-- The determinant of the Gram matrix in the lattice basis is `-1`, whatever `N` is. -/
+@[simp]
+theorem det_latticeMiddleGram [Fintype κ] [CommRing R] (N : R) :
+    (latticeMiddleGram κ k₀ N).det = -1 := by
+  let σ : Equiv.Perm (κ ⊕ Unit) := Equiv.swap (.inl k₀) (.inr ())
+  have hsub : (latticeMiddleGram κ k₀ N).submatrix σ id =
+      fromBlocks (diagonal (Pi.mulSingle k₀ (-1 : R)))
+        (single k₀ () (-N)) 0 (of fun _ _ ↦ -1) := by
+    ext (i | ⟨⟩) (j | ⟨⟩)
+    · by_cases hi : i = k₀ <;> by_cases hj : j = k₀ <;>
+        simp [σ, Equiv.swap_apply_def, hi, hj, Ne.symm, Matrix.diagonal_apply]
+    · by_cases hi : i = k₀ <;>
+        simp [σ, Equiv.swap_apply_def, hi, Ne.symm]
+    · by_cases hj : j = k₀ <;>
+        simp [σ, hj, Ne.symm]
+    · simp [σ]
+  have hdet : ((latticeMiddleGram κ k₀ N).submatrix σ id).det = 1 := by
+    rw [hsub, det_fromBlocks_zero₂₁, det_diagonal, det_unique]
+    simp
+  have hperm := det_permute σ (latticeMiddleGram κ k₀ N)
+  rw [hdet, Equiv.Perm.sign_swap (by simp)] at hperm
+  simpa using congrArg (- ·) hperm.symm
 
 end LatticeGramRing
 
@@ -199,6 +223,26 @@ theorem coe_besselLatticeBasis (ϱ : ℕ) (p : Rˣ) :
   rcases i with a | (m | u) | a <;> rcases j with b | (n | v) | b <;>
     simp [Matrix.single_apply, Matrix.one_apply, Pi.mulSingle_apply, BesselIndex.z,
       Units.val_one, apply_ite (fun w : Rˣ ↦ (w : R)), Matrix.diagonal_apply] <;>
+    grind
+
+/-- The matrix of the inverse of `besselLatticeBasis`: the identity outside `X₀ ⊕ Ez`, and on
+`X₀ ⊕ Ez` the dilation of `x_{k₀}` by `star p` with the entry `-p⁻¹` in the `z` row of the column
+of `x_{k₀}`. -/
+theorem coe_besselLatticeBasis_inv (ϱ : ℕ) (p : Rˣ) :
+    (((besselLatticeBasis κ k₀ ϱ p)⁻¹ : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) =
+      Matrix.fromBlocks 1 0 0
+        (Matrix.fromBlocks
+          (Matrix.fromBlocks (Matrix.diagonal (Pi.mulSingle k₀ (star (p : R)))) 0
+            (Matrix.single () k₀ (-((p⁻¹ : Rˣ) : R))) 1)
+          0 0 1) := by
+  have hstar : star ((p⁻¹ : Rˣ) : R) * star (p : R) = 1 := by
+    rw [← star_mul, Units.mul_inv, star_one]
+  refine Units.inv_eq_of_mul_eq_one_right ?_
+  rw [coe_besselLatticeBasis]
+  ext (a | (m | u) | a) (b | (n | v) | b) <;>
+    simp [fromBlocks_multiply, Matrix.single_apply, Matrix.one_apply, Pi.mulSingle_apply,
+      Matrix.diagonal_apply, single_mul_diagonal, mul_assoc, hstar] <;>
     grind
 
 /-- The lattice basis fixes the basis vectors `e_a`, `z` and `e*_a`, those of floor at most `ϱ`:
