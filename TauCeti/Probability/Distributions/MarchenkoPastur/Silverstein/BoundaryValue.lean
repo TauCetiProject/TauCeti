@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Silverstein.Basic
-import Mathlib.Analysis.Convex.Integral
 import Mathlib.Topology.MetricSpace.Sequences
 import TauCeti.Analysis.Complex.OneAddOfRealMul.Basic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.MeasureTheory.Function.DeLaValleePoussin
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Integral.OneAddOfRealMul.Basic
 
 /-!
@@ -250,10 +250,10 @@ private lemma memLp_and_mul_integral_sq_norm_le_one_of_tendsto (hy : y ≠ 0)
     MemLp g 2 ν ∧ y * ∫ t, ‖g t‖ ^ 2 ∂ν ≤ 1 := by
   have hy' : (0 : ℝ) < y := by positivity
   have hmeas (n : ℕ) := (hb n).memLp.aestronglyMeasurable
-  have hle := Lp.eLpNorm_le_of_ae_tendsto (.of_forall fun n ↦ eLpNorm_kernel_le hy (hb n)) hmeas
-    (aestronglyMeasurable_of_tendsto_ae _ hmeas hlim) hlim
+  have hbdd := Eventually.of_forall (f := atTop) fun n ↦ eLpNorm_kernel_le hy (hb n)
   have hmem : MemLp g 2 ν :=
-    (memLp_iff_eLpNorm_of_pos two_pos).2 (hle.trans_lt ENNReal.ofReal_lt_top)
+    memLp_of_ae_tendsto_of_eLpNorm_le two_ne_zero ENNReal.ofReal_ne_top hbdd hmeas hlim
+  have hle := Lp.eLpNorm_le_of_ae_tendsto hbdd hmeas hmem.aestronglyMeasurable hlim
   refine ⟨hmem, ?_⟩
   rwa [hmem.eLpNorm_two_eq_ofReal_sqrt_integral, one_mul,
     ENNReal.ofReal_le_ofReal_iff (Real.sqrt_nonneg _),
@@ -291,10 +291,10 @@ theorem IsSilversteinBoundaryValue.norm_one_add_mul_le (h : IsSilversteinBoundar
     ‖1 + z * s‖ ≤ √y := by
   refine Real.le_sqrt_of_sq_le ?_
   have hJ : ‖∫ t, (t : ℂ) * s / (1 + t * s) ∂ν‖ ^ 2 ≤ ∫ t, ‖(t : ℂ) * s / (1 + t * s)‖ ^ 2 ∂ν := by
-    refine (pow_le_pow_left₀ (norm_nonneg _) (norm_integral_le_integral_norm _) 2).trans ?_
-    exact ConvexOn.map_integral_le (even_two.convexOn_pow (𝕜 := ℝ)) (continuous_pow 2).continuousOn
-      isClosed_univ (.of_forall fun _ ↦ mem_univ _) (h.memLp.integrable one_le_two).norm
-      (h.memLp.integrable_norm_pow two_ne_zero)
+    refine (Real.le_sqrt (norm_nonneg _) (integral_nonneg fun _ ↦ sq_nonneg _)).1
+      ((norm_integral_le_integral_norm _).trans ?_)
+    simpa only [pow_one, mul_one] using (h.memLp.integrable_norm_pow
+      two_ne_zero).integral_norm_pow_le_sqrt_integral_norm_pow_two_mul (k := 1) prob_le_one
   rw [← h.mul_integral_eq, norm_mul, Complex.norm_real, Real.norm_of_nonneg y.coe_nonneg, mul_pow]
   nlinarith [mul_le_mul_of_nonneg_left hJ (sq_nonneg (y : ℝ)),
     mul_le_mul_of_nonneg_left h.mul_integral_sq_norm_le_one y.coe_nonneg]
@@ -475,30 +475,27 @@ theorem one_lt_mul_one_sub_of_zero (h : IsSilversteinBoundaryValue ν y 0 s) (h�
   -- The kernel is at most the indicator function of `{0}ᶜ`, strictly so off `0`.
   have hi : Integrable (({0}ᶜ : Set ℝ).indicator (1 : ℝ → ℝ)) ν :=
     (integrable_const (1 : ℝ)).indicator (measurableSet_singleton _).compl
-  have hle' : 0 ≤ᵐ[ν] ({0}ᶜ : Set ℝ).indicator (1 : ℝ → ℝ) - g := by
+  have hle' : g ≤ᵐ[ν] ({0}ᶜ : Set ℝ).indicator (1 : ℝ → ℝ) := by
     filter_upwards [hν] with t ht
     rcases eq_or_ne t 0 with rfl | ht0
     · simp [g]
     · have : (0 : ℝ) < 1 + t * r := by positivity
-      simp only [Pi.zero_apply, Pi.sub_apply, Pi.one_apply, g,
-        indicator_of_mem (mem_compl_singleton_iff.2 ht0), sub_nonneg]
-      rw [div_le_one this]
+      rw [indicator_of_mem (mem_compl_singleton_iff.2 ht0), Pi.one_apply, div_le_one this]
       linarith
-  have hint : ∫ t, (({0}ᶜ : Set ℝ).indicator (1 : ℝ → ℝ) - g) t ∂ν ≤ 0 := by
-    rw [integral_sub' hi hgi, integral_indicator_one (measurableSet_singleton _).compl,
-      probReal_compl_eq_one_sub (measurableSet_singleton _), sub_nonpos]
+  have hge : ∫ t, ({0}ᶜ : Set ℝ).indicator (1 : ℝ → ℝ) t ∂ν ≤ ∫ t, g t ∂ν := by
+    rw [integral_indicator_one (measurableSet_singleton _).compl,
+      probReal_compl_eq_one_sub (measurableSet_singleton _)]
     refine le_of_mul_le_mul_left ?_ hy
     rwa [hg1]
-  have h0 := (integral_eq_zero_iff_of_nonneg_ae hle' (hi.sub hgi)).1
-    (hint.antisymm (integral_nonneg_of_ae hle'))
+  have h0 := (integral_eq_iff_of_ae_le hgi hi hle').1
+    ((integral_mono_ae hgi hi hle').antisymm hge)
   have hg0 : g =ᵐ[ν] 0 := by
     filter_upwards [hν, h0] with t ht ht'
     by_contra hne
     have ht0 : t ≠ 0 := fun h ↦ hne (by simp [g, h])
     have : (0 : ℝ) < 1 + t * r := by positivity
-    simp only [Pi.zero_apply, Pi.sub_apply, Pi.one_apply, g,
-      indicator_of_mem (mem_compl_singleton_iff.2 ht0), sub_eq_zero] at ht'
-    rw [eq_div_iff this.ne'] at ht'
+    rw [indicator_of_mem (mem_compl_singleton_iff.2 ht0), Pi.one_apply, div_eq_one_iff_eq this.ne']
+      at ht'
     linarith
   rw [integral_congr_ae hg0] at hg1
   simp at hg1

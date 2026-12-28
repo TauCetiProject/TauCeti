@@ -9,6 +9,8 @@ public import TauCeti.Probability.Distributions.MarchenkoPastur.Silverstein.Dens
 import TauCeti.Analysis.Complex.OneAddOfRealMul.Basic
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Atoms
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Density
@@ -295,7 +297,7 @@ theorem eq_withDensity_ledoitPecheWeight (hν : ∀ᵐ t ∂ν, 0 ≤ t) (hy : y
   congr 1
   · rw [Measure.restrict_singleton, Measure.restrict_singleton]
     congr 1
-    rw [withDensity_apply _ hms, lintegral_singleton, ← ofReal_measureReal, ← ofReal_measureReal,
+    rw [withDensity_apply_singleton hw, ← ofReal_measureReal, ← ofReal_measureReal,
       ← ENNReal.ofReal_mul (ledoitPecheWeight_nonneg hν 0)]
     congr 1
     exact measureReal_singleton_zero_eq_mul hν hy h
@@ -459,10 +461,8 @@ theorem tendsto_integral_ledoitPecheWeight_mul (hν : ∀ᵐ t ∂ν, 0 ≤ t) (
   obtain ⟨ρ, hρ, hlim⟩ := exists_tendsto_withDensity_ledoitPecheWeight hν hy hint hD hmass h
   have hval : ∫ t, f t ∂(ρ : Measure ℝ) =
       ∫ t, ledoitPecheWeight y ν t * f t ∂(generalizedMarchenkoPastur y ν : Measure ℝ) := by
-    rw [hρ, integral_withDensity_eq_integral_toReal_smul
-      (measurable_ledoitPecheWeight hν hy).ennreal_ofReal
-        (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-    simp only [ENNReal.toReal_ofReal (ledoitPecheWeight_nonneg hν _), smul_eq_mul]
+    simpa only [hρ, smul_eq_mul] using TauCeti.MeasureTheory.integral_withDensity_ofReal
+      (measurable_ledoitPecheWeight hν hy).aemeasurable (.of_forall (ledoitPecheWeight_nonneg hν)) f
   rw [← hval]
   exact FiniteMeasure.tendsto_iff_forall_integral_tendsto.1 hlim f
 
@@ -486,9 +486,9 @@ theorem tendsto_measureReal_Iic_ledoitPecheWeight (hν : ∀ᵐ t ∂ν, 0 ≤ t
       (generalizedMarchenkoPastur_singleton_of_ne_zero hν hy hx)
   have hval : (ρ : Measure ℝ).real (Iic x) =
       ∫ t in Iic x, ledoitPecheWeight y ν t ∂(generalizedMarchenkoPastur y ν : Measure ℝ) := by
-    rw [hρ, measureReal_def, withDensity_apply _ measurableSet_Iic,
-      integral_eq_lintegral_of_nonneg_ae (.of_forall (ledoitPecheWeight_nonneg hν))
-        (measurable_ledoitPecheWeight hν hy).aestronglyMeasurable]
+    rw [hρ, TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+      (.of_forall (ledoitPecheWeight_nonneg hν)) measurableSet_Iic.nullMeasurableSet
+      (measurable_ledoitPecheWeight hν hy).aemeasurable]
   rw [← hval]
   exact (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp
     (FiniteMeasure.tendsto_measure_of_null_frontier_of_tendsto hlim hfr)
