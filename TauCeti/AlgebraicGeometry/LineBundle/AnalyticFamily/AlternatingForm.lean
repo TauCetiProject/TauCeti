@@ -27,7 +27,10 @@ depend on the trivialization, it is alternating, and its real extension to `V` s
 Riemann relation `E (i v, i w) = E (v, w)`
 (`TauCeti.SchemePointTopology.IsUniformization.realForm_lineBundleForm_I_smul`). No condition is
 imposed on the line bundle. For an ample `M`, the form is moreover positive, so that it is a Riemann
-form for `(L, V)`; positivity is not treated here.
+form for `(L, V)`; this is
+`TauCeti.SchemePointTopology.IsUniformization.isRiemannForm_lineBundleForm_of_isAmple`, in
+`AlternatingForm/Ample.lean`. Tensor products and pull-backs of line bundles are treated in
+`AlternatingForm/Tensor.lean` and `AlternatingForm/Pullback.lean`.
 
 For an abelian scheme over `Spec ℂ` with its chosen uniformisation the form is
 `TauCeti.AlgebraicGeometry.AbelianScheme.lineBundleForm`, on the period lattice.

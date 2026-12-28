@@ -401,6 +401,13 @@ theorem surjective_smul_of_le_nonvanishingLocus {U : X.Opens} {s : Γ(M, U)}
   exact congrArg _ ((map_smul M _ c s).trans
     ((congrArg (· • _) (hc ⟨x, hx⟩)).trans (hr ⟨x, hx⟩)))
 
+/-- Over an open `W` contained in the nonvanishing locus of `s`, every section is a regular multiple
+of the restriction of `s`. -/
+theorem exists_smul_map_eq_of_le_nonvanishingLocus {U W : X.Opens} {s : Γ(M, U)}
+    (h : W ≤ M.nonvanishingLocus s) (i : W ⟶ U) (t : Γ(M, W)) :
+    ∃ r : Γ(X, W), r • M.presheaf.map i.op s = t :=
+  surjective_smul_of_le_nonvanishingLocus (by rw [nonvanishingLocus_map]; exact le_inf le_rfl h) t
+
 /-- **A section is a basis exactly over its nonvanishing locus.** An open `W ⊆ U` lies in the
 nonvanishing locus of `s` if and only if, on every open `W' ⊆ W`, every section of `M` is a unique
 regular multiple of the restriction of `s`. -/
