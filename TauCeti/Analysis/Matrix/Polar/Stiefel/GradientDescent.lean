@@ -45,6 +45,11 @@ noncomputable def polarStepSeq (g : Matrix m n ℝ → Matrix m n ℝ) (η : ℝ
 
 variable (g : Matrix m n ℝ → Matrix m n ℝ) (η : ℝ) (X₀ : Matrix m n ℝ)
 
+/-- The `k`-th polar iterate is the `k`-fold application of the projected update. -/
+theorem polarStepSeq_def (k : ℕ) :
+    polarStepSeq g η X₀ k =
+      (fun X : Matrix m n ℝ ↦ (X + (-η) • X.stiefelProj (g X)).polarFactor)^[k] X₀ := (rfl)
+
 @[simp]
 theorem polarStepSeq_zero : polarStepSeq g η X₀ 0 = X₀ := (rfl)
 
@@ -57,6 +62,7 @@ theorem polarStepSeq_succ (k : ℕ) :
 
 /-- Starting from `Xᵀ * X = 1`, the iteration preserves orthonormal columns for every
 ambient vector field and every real step size. -/
+@[simp]
 theorem transpose_polarStepSeq_mul_self {X : Matrix m n ℝ} (hX : Xᵀ * X = 1) (k : ℕ) :
     (polarStepSeq g η X k)ᵀ * polarStepSeq g η X k = 1 := by
   let S := {Y : Matrix m n ℝ | Yᵀ * Y = 1}

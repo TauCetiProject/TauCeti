@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Frobenius
+import Mathlib.LinearAlgebra.Matrix.Bilinear
 import TauCeti.Analysis.Matrix.Frobenius.Projection
+import TauCeti.Analysis.PDE.Ellipticity.SymmetricPart
 
 /-!
 # The Riemannian gradient on the Stiefel manifold and the skew stationarity measure
@@ -36,9 +38,8 @@ Symmetric and skew-symmetric parts are written out as `(1 / 2 : ℝ) • (M + M�
 
 ## Main results
 
-* `Matrix.stiefelProj`: projection onto the Stiefel tangent space at an orthonormal frame.
-* `Matrix.stiefelProj_add`, `Matrix.stiefelProj_smul`, `Matrix.stiefelProj_zero`: the formula
-  is linear in the direction even when the columns of the base matrix are not orthonormal.
+* `Matrix.stiefelProj`: a real linear map in the direction for any base matrix. At an
+  orthonormal frame it projects onto the Stiefel tangent space.
 * `Matrix.frobenius_inner_stiefelProj_left`: projection preserves the pairing with tangent
   directions.
 * `Matrix.stiefelProj_stiefelProj`: idempotence at points with orthonormal columns.
@@ -68,48 +69,35 @@ section Projection
 
 variable {m n : Type*} [Fintype m] [Fintype n]
 
-/-- Orthogonal projection of `Y` onto the Stiefel tangent space at `X` when `Xᵀ X = 1`. -/
-noncomputable def stiefelProj (X Y : Matrix m n ℝ) : Matrix m n ℝ :=
-  Y - X * ((1 / 2 : ℝ) • (Xᵀ * Y + Yᵀ * X))
+open TauCeti.PDE
+
+/-- The linear map `Y ↦ Y - X * sym (Xᵀ * Y)`. If `Xᵀ * X = 1`, this is orthogonal
+projection onto the Stiefel tangent space at `X`. -/
+noncomputable def stiefelProj (X : Matrix m n ℝ) : Matrix m n ℝ →ₗ[ℝ] Matrix m n ℝ :=
+  LinearMap.id - (mulLeftLinearMap n ℝ X).comp ((1 / 2 : ℝ) •
+    (mulLeftLinearMap n ℝ Xᵀ +
+      (mulRightLinearMap n ℝ X).comp (transposeLinearEquiv m n ℝ ℝ).toLinearMap))
 
 /-- Formula for the tangent projection. -/
 theorem stiefelProj_def (X Y : Matrix m n ℝ) :
     X.stiefelProj Y = Y - X * ((1 / 2 : ℝ) • (Xᵀ * Y + Yᵀ * X)) := (rfl)
 
-/-- The projection formula is additive in the direction for every base matrix. -/
-theorem stiefelProj_add (X Y Z : Matrix m n ℝ) :
-    X.stiefelProj (Y + Z) = X.stiefelProj Y + X.stiefelProj Z := by
-  simp only [stiefelProj_def, Matrix.mul_add, transpose_add, Matrix.add_mul, smul_add]
-  abel
-
-/-- Real scaling of a direction commutes with the projection formula. -/
-theorem stiefelProj_smul (X : Matrix m n ℝ) (a : ℝ) (Y : Matrix m n ℝ) :
-    X.stiefelProj (a • Y) = a • X.stiefelProj Y := by
-  simp only [stiefelProj_def, transpose_smul, Matrix.mul_smul, Matrix.smul_mul, ← smul_add,
-    smul_sub, smul_comm (1 / 2 : ℝ) a]
-
-/-- The zero direction projects to zero at every base matrix. -/
-@[simp]
-theorem stiefelProj_zero (X : Matrix m n ℝ) : X.stiefelProj 0 = 0 := by
-  simp [stiefelProj_def]
+private theorem stiefelProj_eq_sub_mul (X Y : Matrix m n ℝ) :
+    X.stiefelProj Y = Y - X * coefficientSymmetricPart (Xᵀ * Y) := by
+  rw [stiefelProj_def, coefficientSymmetricPart_def, transpose_mul, transpose_transpose]
 
 /-- The tangency equation alone makes the projection fix a direction. -/
+@[simp]
 theorem stiefelProj_eq_self_of_tangent {X Y : Matrix m n ℝ}
     (hY : Xᵀ * Y + Yᵀ * X = 0) : X.stiefelProj Y = Y := by
   simp [stiefelProj_def, hY]
-
-omit [Fintype n] in
-private theorem isSymm_stiefelCorrection (X Y : Matrix m n ℝ) :
-    ((1 / 2 : ℝ) • (Xᵀ * Y + Yᵀ * X)).IsSymm := by
-  simpa only [transpose_mul, transpose_transpose] using
-    (isSymm_add_transpose_self (Xᵀ * Y)).smul (1 / 2 : ℝ)
 
 /-- The projection preserves the Frobenius pairing with every tangent direction, even
 without assuming that the base matrix has orthonormal columns. -/
 theorem frobenius_inner_stiefelProj_left (X Y : Matrix m n ℝ) {Z : Matrix m n ℝ}
     (hZ : Xᵀ * Z + Zᵀ * X = 0) : ⟪X.stiefelProj Y, Z⟫_ℝ = ⟪Y, Z⟫_ℝ := by
-  let S := (1 / 2 : ℝ) • (Xᵀ * Y + Yᵀ * X)
-  have hS : S.IsHermitian := isHermitian_iff_isSymm.mpr (isSymm_stiefelCorrection X Y)
+  let S := coefficientSymmetricPart (Xᵀ * Y)
+  have hS : S.IsHermitian := isHermitian_iff_isSymm.mpr (coefficientSymmetricPart_isSymm _)
   have hskew : (Xᴴ * Z)ᴴ = -(Xᴴ * Z) := by
     rw [conjTranspose_eq_transpose_of_trivial, conjTranspose_eq_transpose_of_trivial,
       transpose_mul, transpose_transpose]
@@ -117,21 +105,16 @@ theorem frobenius_inner_stiefelProj_left (X Y : Matrix m n ℝ) {Z : Matrix m n 
   have hz : ⟪X * S, Z⟫_ℝ = 0 := by
     rw [real_inner_comm, ← frobenius_inner_conjTranspose_mul_left, real_inner_comm]
     exact hS.frobenius_real_inner_eq_zero_of_conjTranspose_eq_neg hskew
-  rw [stiefelProj_def, inner_sub_left, hz, sub_zero]
+  rw [stiefelProj_eq_sub_mul, inner_sub_left, hz, sub_zero]
 
 /-- Projected directions satisfy the Stiefel tangency equation. -/
 theorem transpose_mul_stiefelProj_add [DecidableEq n] {X : Matrix m n ℝ} (hX : Xᵀ * X = 1)
     (Y : Matrix m n ℝ) : Xᵀ * X.stiefelProj Y + (X.stiefelProj Y)ᵀ * X = 0 := by
-  let S := (1 / 2 : ℝ) • (Xᵀ * Y + Yᵀ * X)
-  have hS : S.IsSymm := isSymm_stiefelCorrection X Y
-  have h : Xᵀ * X.stiefelProj Y = Xᵀ * Y - S := by
-    rw [stiefelProj_def, Matrix.mul_sub, ← Matrix.mul_assoc, hX, one_mul]
-  have ht := congrArg Matrix.transpose h
-  simp only [transpose_mul, transpose_sub, transpose_transpose, hS.eq] at ht
-  rw [h, ht, sub_add_sub_comm]
-  dsimp only [S]
-  rw [← add_smul]
-  norm_num
+  have hs : (Xᵀ * X.stiefelProj Y)ᵀ = -(Xᵀ * X.stiefelProj Y) := by
+    rw [stiefelProj_eq_sub_mul, Matrix.mul_sub, ← Matrix.mul_assoc, hX, one_mul,
+      transpose_sub_coefficientSymmetricPart_eq_neg]
+  rw [transpose_mul, transpose_transpose] at hs
+  rw [hs, add_neg_cancel]
 
 /-- At a matrix with orthonormal columns the tangent projection is idempotent. -/
 @[simp]
@@ -144,7 +127,7 @@ theorem stiefelProj_stiefelProj [DecidableEq n] {X : Matrix m n ℝ}
 theorem transpose_mul_smul_stiefelProj_add [DecidableEq n] {X : Matrix m n ℝ} (hX : Xᵀ * X = 1)
     (a : ℝ) (Y : Matrix m n ℝ) :
     Xᵀ * (a • X.stiefelProj Y) + (a • X.stiefelProj Y)ᵀ * X = 0 := by
-  rw [← stiefelProj_smul, transpose_mul_stiefelProj_add hX]
+  rw [← map_smul X.stiefelProj, transpose_mul_stiefelProj_add hX]
 
 end Projection
 
