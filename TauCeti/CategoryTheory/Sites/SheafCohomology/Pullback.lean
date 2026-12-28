@@ -148,10 +148,8 @@ lemma map_app_pullback {pb' : Sheaf J AddCommGrpCat.{w} ⥤ Sheaf K AddCommGrpCa
 /-- The pullback along the identity functor with the identity comparison is the identity. -/
 @[simp]
 lemma pullback_id (G : Sheaf J AddCommGrpCat.{w}) (n : ℕ) :
-    pullback (𝟭 _) (𝟙 _) G n = AddMonoidHom.id _ := by
-  ext x
-  rw [pullback_apply]
-  simp
+    pullback (𝟭 _) (𝟙 _) G n = AddMonoidHom.id _ :=
+  AddMonoidHom.ext fun x ↦ Functor.mapExtPrecomp_id x
 
 /-- Elementwise form of `pullback_id`. -/
 lemma pullback_id_apply (G : Sheaf J AddCommGrpCat.{w}) (n : ℕ) (x : H G n) :

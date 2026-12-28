@@ -10,9 +10,9 @@ public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.CategoryTheory.Preadditive.TorsionFree
 import Mathlib.Algebra.Category.Grp.Adjunctions
-import Mathlib.Algebra.Category.Grp.EpiMono
-import Mathlib.Algebra.FreeAbelianGroup.Finsupp
+import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 import TauCeti.Algebra.Category.Grp.TorsionFree
+import TauCeti.Algebra.FreeAbelianGroup.Basic
 import TauCeti.CategoryTheory.Sites.Limits
 
 /-!
@@ -46,14 +46,12 @@ theorem exists_epi_torsionFree (F : Sheaf J AddCommGrpCat.{w}) :
     ∃ (Z : Sheaf J AddCommGrpCat.{w}) (f : Z ⟶ F), Epi f ∧ ObjectProperty.torsionFree _ Z := by
   let p := Functor.whiskerLeft F.obj AddCommGrpCat.adj.counit
   have (V : Cᵒᵖ) : Epi (p.app V) :=
-    (AddCommGrpCat.epi_iff_surjective _).2 fun x ↦
-      ⟨FreeAddCommGroup.of x, FreeAddCommGroup.lift_apply_of _ _⟩
+    inferInstanceAs (Epi (AddCommGrpCat.adj.counit.app (F.obj.obj V)))
   have : Epi p := NatTrans.epi_of_epi_app _
   refine ⟨_, (presheafToSheaf J _).map p ≫ (sheafificationAdjunction J _).counit.app F,
     inferInstance, (ObjectProperty.torsionFree_of_forall_obj fun V ↦
       (ObjectProperty.torsionFree_addCommGrpCat_iff _).2 ?_).map _⟩
-  exact (FreeAddCommGroup.equivFinsupp _).injective.moduleIsTorsionFree _ fun m x ↦
-    map_zsmul (FreeAddCommGroup.equivFinsupp _) m x
+  exact inferInstanceAs (Module.IsTorsionFree ℤ (FreeAddCommGroup (F.obj.obj V)))
 
 /-- The constant abelian sheaf `ℤ` is torsion-free. -/
 lemma torsionFree_constantSheaf_int :

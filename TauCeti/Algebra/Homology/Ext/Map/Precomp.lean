@@ -24,6 +24,8 @@ If `C` has enough injectives, the map is bijective in degree `0` for all `Y`, an
 ## Main declarations
 
 * `CategoryTheory.Functor.mapExtPrecomp`: the map `Extⁿ(P, Y) ⟶ Extⁿ(Q, F Y)`.
+* `CategoryTheory.Functor.mapExtPrecomp_id`: the identity functor and the identity morphism give
+  the identity.
 * `CategoryTheory.Functor.mapExtPrecomp_comp`: naturality for `Ext` classes in the second variable.
 * `CategoryTheory.Functor.mapExtPrecomp_mk₀_comp`: compatibility with morphisms in the first
   variable.
@@ -57,6 +59,14 @@ noncomputable def mapExtPrecomp (Y : C) (n : ℕ) :
 lemma mapExtPrecomp_apply {Y : C} {n : ℕ} (x : Ext.{w} P Y n) :
     F.mapExtPrecomp c Y n x = (Ext.mk₀ c).comp (x.mapExactFunctor F) (zero_add n) :=
   (rfl)
+
+/-- The map `Extⁿ(P, Y) ⟶ Extⁿ(P, Y)` given by the identity functor and the identity of `P` is the
+identity. -/
+@[simp]
+lemma mapExtPrecomp_id {Y : C} {n : ℕ} (x : Ext.{w} P Y n) :
+    ((𝟭 C).mapExtPrecomp (𝟙 P) Y n x : Ext.{w} P Y n) = x := by
+  rw [mapExtPrecomp_apply, Ext.id_mapExactFunctor]
+  exact Ext.mk₀_id_comp x
 
 /-- In degree `0`, the map `Ext⁰(P, Y) ⟶ Ext⁰(Q, F Y)` sends `f : P ⟶ Y` to `c ≫ F f`. -/
 @[simp]

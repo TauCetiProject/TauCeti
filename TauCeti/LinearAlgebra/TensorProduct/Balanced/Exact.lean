@@ -7,7 +7,11 @@ module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 public import Mathlib.Algebra.Exact.Basic
+public import Mathlib.Algebra.Module.Torsion.Free
+public import Mathlib.RingTheory.DedekindDomain.Basic
 import Mathlib.LinearAlgebra.Finsupp.VectorSpace
+import Mathlib.RingTheory.Flat.Equalizer
+import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.LinearAlgebra.Finsupp.MapRange
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basis
 
@@ -19,6 +23,9 @@ projective right `A`-module. Then `M ⊗_A -` preserves exact sequences and inje
 `A`-modules. Consequently, if a ring homomorphism `f : R →+* S` makes `S` a projective right
 `R`-module, then extension of scalars `P ↦ S ⊗_R P` along `f` preserves exact sequences and
 injections.
+
+Without projectivity, extension of scalars from a Dedekind domain `R` to an `R`-algebra still
+preserves the inclusion of the kernel of a map to a torsion-free module.
 
 ## Implementation notes
 
@@ -35,6 +42,8 @@ preserves injections by `TauCeti.Module.BalancedFlat.injective_rTensor`.
 * `TauCeti.BalancedExtension.map_exact_of_projective` and
   `TauCeti.BalancedExtension.map_injective_of_projective`: so does extension of scalars along a
   ring homomorphism `R →+* S` for which `S` is a projective right `R`-module.
+* `TauCeti.BalancedExtension.map_injective_of_exact_of_isTorsionFree`: over a Dedekind domain,
+  extension of scalars preserves the injectivity of the kernel of a map to a torsion-free module.
 
 ## References
 
@@ -118,6 +127,22 @@ theorem map_injective_of_projective {g : P →ₗ[R] P'} (hg : Function.Injectiv
     Function.Injective (map f g) := by
   rw [map_eq_lTensor]
   exact BalancedTensorProduct.lTensor_injective_of_projective hg
+
+/-- Let `R` be a Dedekind domain and `S` an `R`-algebra. If `P → P' → P''` is an exact sequence of
+`R`-modules with `P → P'` injective and `P''` torsion-free, then `S ⊗_R P → S ⊗_R P'` is injective:
+the image of `P' → P''` is torsion-free, hence flat. -/
+theorem map_injective_of_exact_of_isTorsionFree {R S : Type*} [CommRing R] [IsDedekindDomain R]
+    [Ring S] [Algebra R S] {P P' P'' : Type*} [AddCommGroup P] [Module R P] [AddCommGroup P']
+    [Module R P'] [AddCommGroup P''] [Module R P''] [Module.IsTorsionFree R P'']
+    {g : P →ₗ[R] P'} {g' : P' →ₗ[R] P''} (hg : Function.Injective g) (h : Function.Exact g g') :
+    Function.Injective (map (algebraMap R S) g) := by
+  have hg' : Function.Injective (g.baseChange S) :=
+    LinearMap.lTensor_injective_of_exact_of_flat g'.rangeRestrict g'.surjective_rangeRestrict g hg
+      (fun x ↦ Subtype.ext_iff.trans (h x)) S
+  refine Function.Injective.of_comp (f := tensorProductEquiv R S P') ?_
+  have hc : tensorProductEquiv R S P' ∘ map (algebraMap R S) g =
+      g.baseChange S ∘ tensorProductEquiv R S P := funext (tensorProductEquiv_map g)
+  exact hc ▸ hg'.comp (tensorProductEquiv R S P).injective
 
 end BalancedExtension
 

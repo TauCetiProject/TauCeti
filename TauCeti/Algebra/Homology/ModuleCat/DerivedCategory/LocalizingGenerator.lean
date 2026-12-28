@@ -9,7 +9,7 @@ public import TauCeti.CategoryTheory.Triangulated.LocalizingClosure
 public import Mathlib.Algebra.Homology.DerivedCategory.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 import TauCeti.Algebra.Category.ModuleCat.AB
-import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
+import TauCeti.Algebra.Category.ModuleCat.Forget.Corepresentable
 import TauCeti.Algebra.Category.ModuleCat.Generator
 import TauCeti.Algebra.Homology.DerivedCategory.HomFromProjective.Compact
 import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
