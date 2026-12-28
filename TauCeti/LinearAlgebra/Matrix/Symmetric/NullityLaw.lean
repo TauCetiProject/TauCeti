@@ -16,7 +16,6 @@ import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Ring.QPochhammer.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Symmetric

@@ -22,7 +22,7 @@ import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.Algebra.Ring.GeomSum
 -- Non-public: the determinant surjection transfers vanishing cardinality for infinite fields.
 import Mathlib.SetTheory.Cardinal.NatCard
--- Non-public: the density identity reverses its product and clears denominators.
+-- Non-public: the density identity clears denominators.
 import Mathlib.Tactic.FieldSimp
 -- Non-public: the count along a local surjection is the unit count of the matrix rings.
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
