@@ -266,14 +266,20 @@ theorem IsZariskiLocalAtSource.pullback_snd_sigmaDesc_comp (P : MorphismProperty
 
 end
 
-/-- An open immersion `f` restricts to an isomorphism over every open `V` contained in its
-range. -/
-theorem Scheme.Hom.isIso_morphismRestrict_of_le_opensRange [IsOpenImmersion f] {V : Y.Opens}
-    (hV : V ≤ f.opensRange) : IsIso (f ∣_ V) := by
-  refine (isIso_iff_isOpenImmersion_and_surjective _).mpr ⟨inferInstance, ⟨fun y ↦ ?_⟩⟩
+/-- Restricting a morphism to an open contained in its image gives a surjective morphism. -/
+theorem Scheme.Hom.surjective_morphismRestrict_of_subset_range {V : Y.Opens}
+    (hV : (V : Set Y) ⊆ Set.range f) : Surjective (f ∣_ V) := by
+  refine ⟨fun y ↦ ?_⟩
   obtain ⟨z, hz⟩ := hV y.property
   exact ⟨⟨z, (Scheme.Hom.mem_preimage _).mpr (hz ▸ y.property)⟩,
     Subtype.ext ((morphismRestrict_base_coe _ _ _).trans hz)⟩
+
+/-- An open immersion `f` restricts to an isomorphism over every open `V` contained in its
+range. -/
+theorem Scheme.Hom.isIso_morphismRestrict_of_le_opensRange [IsOpenImmersion f] {V : Y.Opens}
+    (hV : V ≤ f.opensRange) : IsIso (f ∣_ V) :=
+  (isIso_iff_isOpenImmersion_and_surjective _).mpr
+    ⟨inferInstance, f.surjective_morphismRestrict_of_subset_range hV⟩
 
 /-- Restricting `f` over an open `U` of the target, with source the open `V = f ⁻¹ᵁ U` (up to a
 propositional equality), gives a pullback of `f` along the inclusion of `U`. -/

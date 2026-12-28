@@ -29,8 +29,11 @@ powers.
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.specializedToral_mem_of_toralBinomial_mem`: a subalgebra of
-  `U_R` that contains the `[K_y; c choose m]` contains all toral generators.
+* `TauCeti.QuantizedEnvelopingAlgebra.one_tmul_mem_of_toralBinomial_mem`,
+  `TauCeti.QuantizedEnvelopingAlgebra.specializedToral_mem_of_toralBinomial_mem`,
+  `TauCeti.QuantizedEnvelopingAlgebra.specializedToralBinomialPow_mem_of_toralBinomial_mem`: a
+  subalgebra of `U_R` that contains the `[K_y; c choose m]` contains the image of the toral part of
+  `U_A`, so all toral generators and the toral binomials in the `v^d`.
 
 ## References
 
@@ -122,12 +125,18 @@ theorem specializedTorusHom_apply (z : integralToralSubalgebra K₀ Y) :
 
 /-! ### Subalgebras that contain the toral generators -/
 
-variable {D R} in
-/-- A subalgebra of `U_R` that contains the binomials `[K_y; c choose m]` contains all toral
-generators. -/
-theorem specializedToral_mem_of_toralBinomial_mem {S : Subalgebra R (IntegralFormBaseChange D R)}
-    (h : ∀ y c m, specializedToralBinomial D R y c m ∈ S) (a : ToralIndex ι Y) :
-    specializedToral D R a ∈ S := by
+section Mem
+
+variable {D R} {S : Subalgebra R (IntegralFormBaseChange D R)}
+  (h : ∀ y c m, specializedToralBinomial D R y c m ∈ S)
+
+include h
+
+/-- A subalgebra of `U_R` that contains the binomials `[K_y; c choose m]` contains the image of the
+toral part `U_A⁰`. -/
+theorem one_tmul_mem_of_toralBinomial_mem {u : QuantizedEnvelopingAlgebra D v₀}
+    (hu : u ∈ integralFormTorus D K₀) :
+    (1 ⊗ₜ ⟨u, integralFormTorus_le_integralForm D hu⟩ : IntegralFormBaseChange D R) ∈ S := by
   have hv := isGenericQuantumParameter_laurentParameter K₀
   have hmem (x : integralForm D K₀) :
       x ∈ (S.restrictScalars ℤ[T;T⁻¹]).comap (toSpecialized D R) ↔
@@ -138,18 +147,33 @@ theorem specializedToral_mem_of_toralBinomial_mem {S : Subalgebra R (IntegralFor
     integralFormTorus_le_of_toralBinomial_mem hv.sub_inv_ne_zero fun y c m =>
       ⟨⟨_, toralBinomial_mem_integralForm y c m⟩,
         (hmem _).2 (by rw [← specializedToralBinomial_def]; exact h y c m), rfl⟩
-  have key {u : QuantizedEnvelopingAlgebra D v₀} (hu : u ∈ integralForm D K₀)
-      (ht : u ∈ integralFormTorus D K₀) : (1 ⊗ₜ ⟨u, hu⟩ : IntegralFormBaseChange D R) ∈ S := by
-    obtain ⟨x, hx, hxu⟩ := hle ht
-    rw [← show x = ⟨u, hu⟩ from Subtype.ext hxu]
-    exact (hmem x).1 hx
+  obtain ⟨x, hx, hxu⟩ := hle hu
+  rw [← show x = ⟨u, integralFormTorus_le_integralForm D hu⟩ from Subtype.ext hxu]
+  exact (hmem x).1 hx
+
+/-- A subalgebra of `U_R` that contains the binomials `[K_y; c choose m]` contains all toral
+generators. -/
+theorem specializedToral_mem_of_toralBinomial_mem (a : ToralIndex ι Y) :
+    specializedToral D R a ∈ S := by
+  have hv := isGenericQuantumParameter_laurentParameter K₀
   rcases a with y | ⟨y, c, m⟩ | ⟨i, m⟩
   · rw [specializedToral_inl, specializedK_def]
-    exact key _ (k_mem_integralFormTorus D y)
+    exact one_tmul_mem_of_toralBinomial_mem h (k_mem_integralFormTorus D y)
   · rw [specializedToral_inr_inl]
     exact h y c m
   · rw [specializedToral_inr_inr, specializedSimpleToralBinomial_def]
-    exact key _ (simpleToralBinomial_mem_integralFormTorus D (.inl hv) m)
+    exact one_tmul_mem_of_toralBinomial_mem h
+      (simpleToralBinomial_mem_integralFormTorus D (.inl hv) m)
+
+/-- A subalgebra of `U_R` that contains the binomials `[K_y; c choose m]` in `v` contains the
+binomials `[K_(d y); c choose m]` in `v^d`. -/
+theorem specializedToralBinomialPow_mem_of_toralBinomial_mem (d : ℕ) (y : Y) (c : ℤ) (m : ℕ) :
+    specializedToralBinomialPow D R d y c m ∈ S := by
+  rw [specializedToralBinomialPow_def]
+  exact one_tmul_mem_of_toralBinomial_mem h (toralBinomial_pow_mem_integralFormTorus D
+    (isGenericQuantumParameter_laurentParameter K₀) d y c m)
+
+end Mem
 
 end QuantizedEnvelopingAlgebra
 

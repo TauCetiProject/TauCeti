@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.Morse.Quartic.Trajectory
 public import TauCeti.Dynamics.Flow.LevelCrossing
 public import TauCeti.Dynamics.Flow.ConstantVelocity
+import TauCeti.Order.Interval.Set.Basic
 
 /-!
 # Level slices of the trajectory spaces of the Euclidean quartic
@@ -187,12 +188,6 @@ private theorem exists_quarticWellSum_quarticTrajectoryPoint_constantVelocityFlo
   simpa only [quarticTrajectoryPoint_constantVelocityFlow hq] using
     ((existsUnique_quarticWellSum_quarticWellSumFlow_eq_iff hq hpq τ).2 hc).exists
 
-/-- A level strictly between the critical values exists only for distinct critical points. -/
-private theorem ne_of_mem_Ioo_quarticWellSum (hc : c ∈ Ioo (quarticWellSum q) (quarticWellSum p)) :
-    p ≠ q := by
-  rintro rfl
-  exact lt_irrefl _ (hc.1.trans hc.2)
-
 /-- Following the translation flow of the time shifts, the quartic in the time-shift chart crosses
 each level strictly between the critical values at a continuous time. These are the hypotheses of
 `Flow.orbitQuotientHomeomorphLevelSlice` for the translation flow on all time shifts. -/
@@ -207,7 +202,7 @@ private theorem quarticTrajectoryPoint_levelCrossing (hq : ∀ i, q i = -1 ∨ q
   ⟨fun _ _ _ ↦ mem_univ _,
     (continuous_quarticWellSum.comp continuous_quarticTrajectoryPoint).continuousOn,
     fun τ _ ↦ strictAnti_quarticWellSum_quarticTrajectoryPoint_constantVelocityFlow hq hpq
-      (ne_of_mem_Ioo_quarticWellSum hc) τ,
+      (ne_of_mem_Ioo_apply hc) τ,
     fun τ _ ↦ exists_quarticWellSum_quarticTrajectoryPoint_constantVelocityFlow_eq hq hpq hc τ⟩
 
 /-- Lying on the same trajectory, read in the time-shift chart, is lying on the same orbit of the

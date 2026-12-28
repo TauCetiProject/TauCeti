@@ -17,6 +17,9 @@ objects (`LeftHomologyMapData.homologyMap_comp_homologyIso_trans_hom`).
 
 When the first differential is zero, homology is the kernel of the second differential, and
 `ShortComplex.isIso_kernel_map_of_quasiIso_of_f_eq_zero` expresses this for quasi-isomorphisms.
+
+The map induced on homology depends only on the middle component of a morphism of short complexes
+(`ShortComplex.homologyMap_eq_of_τ₂_eq`).
 -/
 
 public section
@@ -47,6 +50,15 @@ end CategoryTheory.ShortComplex.LeftHomologyMapData
 namespace CategoryTheory.ShortComplex
 
 open Limits
+
+/-- Two morphisms of short complexes with the same middle component induce the same map on
+homology. -/
+lemma homologyMap_eq_of_τ₂_eq {C : Type*} [Category* C] [HasZeroMorphisms C]
+    {S₁ S₂ : ShortComplex C} [S₁.HasHomology] [S₂.HasHomology] {φ ψ : S₁ ⟶ S₂}
+    (h : φ.τ₂ = ψ.τ₂) : homologyMap φ = homologyMap ψ := by
+  have h' : cyclesMap φ = cyclesMap ψ := by
+    rw [← cancel_mono S₂.iCycles, cyclesMap_i, cyclesMap_i, h]
+  rw [← cancel_epi S₁.homologyπ, homologyπ_naturality, homologyπ_naturality, h']
 
 /-- A quasi-isomorphism between short complexes with zero first differentials induces an
 isomorphism between the kernels of their second differentials. -/

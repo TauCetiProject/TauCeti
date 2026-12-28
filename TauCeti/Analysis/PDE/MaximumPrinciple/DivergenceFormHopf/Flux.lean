@@ -221,8 +221,8 @@ private theorem exists_lipschitzOnWith_forall_setIntegral_matrixBilinearForm_eq
     simp only [Pi.neg_apply, inner_neg_left, neg_neg]
   -- The global `C^{1,α₁}` estimate on the ball.
   obtain ⟨C, -, HS⟩ := exists_holderOnWith_gradient_closure_of_isBounded (n := n)
-    (E := EuclideanSpace ℝ (Fin n)) hα₁ hα₁1 le_rfl (q := ⊤) le_top (by simp [hα₁1.le])
-    (Ω := U) isBounded_ball (fun x hx => by
+    (E := EuclideanSpace ℝ (Fin n)) hα₁ hα₁1 le_rfl (q := ⊤) ENNReal.top_ne_zero
+    (by simp [hα₁1.le]) (Ω := U) isBounded_ball (fun x hx => by
       rw [hU, Opens.coe_mk, frontier_ball y hR.ne'] at hx
       obtain ⟨ch, γ, Kγ, h0, hγ0, hγ, hK, hgraph⟩ :=
         exists_affineIsometryEquiv_graph_ball (n := n) hR hx hα₁1.le

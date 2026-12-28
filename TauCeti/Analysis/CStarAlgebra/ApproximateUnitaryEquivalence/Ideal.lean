@@ -9,7 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.ApproximateUnitaryEquivalence.KOne
 public import TauCeti.Analysis.CStarAlgebra.ApproximateUnitaryEquivalence.KZero
 public import TauCeti.Analysis.CStarAlgebra.ApproximateUnitaryEquivalence.Multiplier
 public import TauCeti.Analysis.CStarAlgebra.Pullback.Basic
-import TauCeti.Analysis.CStarAlgebra.Multiplier.Corona
+import TauCeti.Analysis.CStarAlgebra.Multiplier.Corona.Basic
 import TauCeti.Analysis.CStarAlgebra.Projection.KZero.ExponentialMap.Exact
 import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Split
 
@@ -119,14 +119,14 @@ theorem unitizationKZero_map_eq (h : MultiplierApproximatelyUnitarilyEquivalent 
     UnitizationKZero.map φ = UnitizationKZero.map ψ :=
   ApproximatelyUnitarilyEquivalent.unitizationKZero_map_eq_of_exact
     ((multiplierApproximatelyUnitarilyEquivalent_iff_coeHom _ _).mp h)
-    DoubleCentralizer.coe_injective (DoubleCentralizer.exact_coeHom_mkStarAlgHom B)
+    DoubleCentralizer.coe_injective (CoronaAlgebra.exact_coeHom_mkStarAlgHom B)
 
 /-- Approximate unitary equivalence with multiplier unitaries preserves the operator K₁-map. -/
 theorem unitizationKOne_map_eq (h : MultiplierApproximatelyUnitarilyEquivalent φ ψ) :
     UnitizationKOne.map φ = UnitizationKOne.map ψ :=
   ApproximatelyUnitarilyEquivalent.unitizationKOne_map_eq_of_exact
     ((multiplierApproximatelyUnitarilyEquivalent_iff_coeHom _ _).mp h)
-    DoubleCentralizer.coe_injective (DoubleCentralizer.exact_coeHom_mkStarAlgHom B)
+    DoubleCentralizer.coe_injective (CoronaAlgebra.exact_coeHom_mkStarAlgHom B)
 
 end MultiplierApproximatelyUnitarilyEquivalent
 
