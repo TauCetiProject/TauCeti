@@ -481,6 +481,13 @@ theorem mem_periodicOrbitsIn {x : ℝ → V} :
       (∀ t, HasDerivAt x (omega.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ C :=
   Iff.rfl
 
+/-- One-periodic orbits with values in `C` are one-periodic orbits with values in every larger
+set. -/
+@[gcongr]
+theorem periodicOrbitsIn_mono {C' : Set V} (hC : C ⊆ C') :
+    omega.periodicOrbitsIn H C ⊆ omega.periodicOrbitsIn H C' :=
+  fun _ ⟨h₁, h₂, h₃⟩ ↦ ⟨h₁, h₂, fun t ↦ hC (h₃ t)⟩
+
 namespace periodicOrbitsIn
 
 /-- An orbit in `C` has period one. -/
