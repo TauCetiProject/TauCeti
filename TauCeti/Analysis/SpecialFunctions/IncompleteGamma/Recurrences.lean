@@ -99,12 +99,10 @@ entire function `1 / Γ` there. -/
 theorem regularizedGamma_add_natCast (a : ℂ) {z : ℂ} (hz : z ≠ 0) (n : ℕ) :
     regularizedGamma (a + n) z =
       regularizedGamma a z - z ^ a * cexp (-z) * ∑ k ∈ range n, z ^ k / Gamma (a + k + 1) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Nat.cast_succ, ← add_assoc, regularizedGamma_add_one _ hz, ih, sum_range_succ,
-      cpow_add _ _ hz, cpow_natCast]
-    ring
+  rw [regularizedGamma_def, regularizedGamma_def,
+    tricomiIncompleteGamma_eq_pow_mul_tricomiIncompleteGamma_add_natCast a z n,
+    cpow_add _ _ hz, cpow_natCast]
+  ring
 
 /-- **DLMF 8.8.12**: `Q(a + n, z) = Q(a, z) + z^a e^{−z} ∑_{k<n} z^k / Γ(a + k + 1)` for
 `z ≠ 0` and every `a`. A summand whose `a + k + 1` is a pole of `Γ` is `0`, the value of the
