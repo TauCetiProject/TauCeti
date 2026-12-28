@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.Algebra.Module.LocalizedModule.Submodule
 
 /-!
 # Base change and scalar restriction for localized modules
@@ -32,11 +34,16 @@ of the two localized maps are equivalent, and the underlying localized modules a
 `R`-linearly isomorphic (`LocalizedModule.restrictScalarsEquiv`, naturally via
 `LocalizedModule.restrictScalarsEquiv_map_apply`).
 
+Third, for an `R`-subalgebra `A` of `T⁻¹R`, the localization `T⁻¹M` is also the localization of
+`A ⊗[R] M` at `T` (`Subalgebra.isLocalizedModule_liftBaseChange`).
+
 ## Main declarations
 
 * `IsLocalizedModule.lTensor`: tensoring with a module preserves localization maps.
 * `IsLocalizedModule.baseChange`: scalar extension of a localization map is a localization map at
   the image submonoid.
+* `Subalgebra.isLocalizedModule_liftBaseChange`: for a subalgebra `A` of `T⁻¹R`, the
+  multiplication map `A ⊗[R] M → T⁻¹M` is a localization map at `T`.
 * `LocalizedModule.baseChangeEquiv`: the natural `A`-linear equivalence
   `A ⊗[R] LocalizedModule T M ≃ₗ[A] LocalizedModule (Algebra.algebraMapSubmonoid A T) (A ⊗[R] M)`.
 * `LocalizedModule.map_baseChange_surjective`, `LocalizedModule.map_baseChange_bijective`,
@@ -89,6 +96,26 @@ instance IsLocalizedModule.baseChange (f : M →ₗ[R] M') [IsLocalizedModule T 
   exact IsLocalizedModule.lTensor T A f
 
 end IsLocalizedModule
+
+/-- **Localization of a scalar extension to an intermediate ring.** Let `S` be the localization of
+`R` at `T`, `A` an `R`-subalgebra of `S` and `f : M → M'` a localization map at `T`. Then the
+multiplication map `A ⊗[R] M → M'`, `c ⊗ m ↦ c • f m`, is a localization map at `T`. -/
+theorem Subalgebra.isLocalizedModule_liftBaseChange {R S : Type*} [CommSemiring R]
+    [CommSemiring S] [Algebra R S] (A : Subalgebra R S) (T : Submonoid R) [IsLocalization T S]
+    {M M' : Type*} [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module R M'] [Module S M']
+    [IsScalarTower R S M'] (f : M →ₗ[R] M') [IsLocalizedModule T f] :
+    IsLocalizedModule T ((f.liftBaseChange A).restrictScalars R) := by
+  -- The map factors as `A ⊗ M → S ⊗ M ≃ M'`, and `A → S` is itself a localization map at `T`.
+  have : IsLocalizedModule T A.val.toLinearMap :=
+    A.toSubmodule.isLocalizedModule_subtype_of_span_eq_top T
+      ((Ideal.eq_top_iff_one _).2 (Submodule.subset_span A.one_mem))
+  let e : S ⊗[R] M ≃ₗ[S] M' := (IsLocalizedModule.isBaseChange T S f).equiv
+  have h : (f.liftBaseChange A).restrictScalars R = (e.restrictScalars R).toLinearMap ∘ₗ
+      AlgebraTensorModule.rTensor R M A.val.toLinearMap := by
+    ext c m
+    simp [e, IsBaseChange.equiv_tmul, Subalgebra.smul_def]
+  rw [h]
+  exact IsLocalizedModule.of_linearEquiv T _ (e.restrictScalars R)
 
 namespace LocalizedModule
 
