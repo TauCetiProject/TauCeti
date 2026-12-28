@@ -174,6 +174,7 @@ def polynomialIwahoriCosetToIwahoriCoset :
     simp only [TypeCat.Fun.toFun_apply, types_comp_apply, Functor.comp_map, TypeCat.ofHom_apply,
       Function.comp_apply, cosetPresheaf.map_mk, polynomialIwahoriCosetComapEquiv_mk,
       QuotientGroup.mapComap_mk, opOp_map]
+    rw [iwahoriCosetPresheaf_map_mk]
     exact congrArg QuotientGroup.mk (NatTrans.naturality_apply (polynomialLoopToLoop k H) f g)
 
 /-- Polynomial-to-formal comparison on representatives. -/
