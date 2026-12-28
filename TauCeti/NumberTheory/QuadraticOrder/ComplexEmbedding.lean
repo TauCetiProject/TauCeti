@@ -14,6 +14,7 @@ public import TauCeti.Data.Int.DivMod
 import TauCeti.Algebra.QuadraticAlgebra.Star
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.OrderOfConductor
+import TauCeti.NumberTheory.QuadraticOrder.NormOne
 
 /-!
 # Complex embeddings of imaginary quadratic orders
@@ -44,6 +45,9 @@ see `map_toSubalgebra_intAddMulOrder_eq_complexOrder`).
 * `TauCeti.QuadraticOrder.complexOrder_eq_bot_iff`, `TauCeti.QuadraticOrder.complexOrder_ne_bot`,
   `TauCeti.QuadraticOrder.complexOrder_eq_iff`: non-triviality and discriminant uniqueness of
   `complexOrder D`.
+* `TauCeti.QuadraticOrder.units_complexOrder_eq_one_or_neg_one`,
+  `TauCeti.QuadraticOrder.card_units_complexOrder`: for negative discriminant the only units
+  are the two signs except at `-3` and `-4`, which have six and four units respectively.
 * `TauCeti.QuadraticOrder.map_toSubalgebra_eq_complexOrder`,
   `TauCeti.QuadraticOrder.mem_complexOrder_sq_mul_iff`,
   `TauCeti.QuadraticOrder.complexOrder_sq_mul_eq_adjoin`,
@@ -244,6 +248,23 @@ the complex element. -/
     complexEmbedding (by exact_mod_cast hD0.le)
         ((equivComplexOrder D hD0 hD).symm z : QuadraticAlgebra ℚ (D : ℚ) 0) = z := by
   rw [← coe_equivComplexOrder_apply D hD0 hD, AlgEquiv.apply_symm_apply]
+
+/-- Outside discriminants `-3` and `-4`, every unit of an imaginary quadratic order in `ℂ`
+is a sign. -/
+theorem units_complexOrder_eq_one_or_neg_one (D : ℤ) (hneg : D < 0)
+    (hD : D % 4 = 0 ∨ D % 4 = 1) (h₃ : D ≠ -3) (h₄ : D ≠ -4)
+    (u : (complexOrder D hneg.le hD)ˣ) : u = 1 ∨ u = -1 := by
+  let e := Units.mapEquiv (equivComplexOrder D hneg hD).symm.toRingEquiv.toMulEquiv
+  rcases units_eq_one_or_neg_one_of_neg D hD hneg h₃ h₄ (e u) with h | h
+  · exact .inl (e.injective (h.trans (map_one e).symm))
+  · exact .inr (e.injective (by rw [h]; apply Units.ext; simp [e]))
+
+/-- The number of units of the complex order of negative discriminant `D`. -/
+theorem card_units_complexOrder (D : ℤ) (hneg : D < 0) (hD : D % 4 = 0 ∨ D % 4 = 1) :
+    Nat.card (complexOrder D hneg.le hD)ˣ = if D = -3 then 6 else if D = -4 then 4 else 2 := by
+  let e := Units.mapEquiv (equivComplexOrder D hneg hD).toRingEquiv.toMulEquiv
+  rw [← Nat.card_congr e.toEquiv]
+  exact card_units_of_neg D hD hneg
 
 /-- **Discriminant uniqueness for embedded imaginary quadratic orders**: for `D₁, D₂ ≤ 0` with
 `D₁, D₂ ≡ 0, 1 mod 4`, `complexOrder D₁ = complexOrder D₂` in `ℂ` if and only if `D₁ = D₂`. -/

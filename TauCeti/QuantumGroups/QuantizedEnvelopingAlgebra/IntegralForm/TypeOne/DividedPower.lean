@@ -29,6 +29,8 @@ They are the case of a field of the formulas on weight vectors over a commutativ
 
 * `SatisfiesWeightLaws.dividedE_smul_dividedF_smul`,
   `SatisfiesWeightLaws.dividedF_smul_dividedE_smul`: the two commutation formulas on `M_μ`.
+* `SatisfiesWeightLaws.dividedE_smul_dividedF_smul_comm`: `Eᵢ^(a)` and `Fᵢ^(b)` commute on `M_μ`
+  when `⟨μ, hᵢ⟩ = b - a`.
 
 ## References
 
@@ -73,6 +75,20 @@ theorem SatisfiesWeightLaws.dividedF_smul_dividedE_smul (h : SatisfiesWeightLaws
           specializedDividedE D k i (b - t) • specializedDividedF D k i (a - t) • x := by
   simpa only [algebraMap_laurentEval_genericUnit_pow] using
     specializedDividedF_smul_specializedDividedE_smul (h.le_toralWeightSpace μ hx) i a b
+
+/-- In a type-1 module, `Eᵢ^(a)` and `Fᵢ^(b)` commute on vectors of weight `μ` with
+`⟨μ, hᵢ⟩ = b - a`. -/
+theorem SatisfiesWeightLaws.dividedE_smul_dividedF_smul_comm (h : SatisfiesWeightLaws D M w)
+    {i : ι} {μ : X} {x : M} (hx : x ∈ w μ) {a b : ℕ}
+    (hab : D.pairing μ (D.coroot i) = b - a) :
+    specializedDividedE D k i a • specializedDividedF D k i b • x =
+      specializedDividedF D k i b • specializedDividedE D k i a • x := by
+  rw [h.dividedE_smul_dividedF_smul hx, hab, sum_range_succ',
+    show (b : ℤ) - a + a - b = ((0 : ℕ) : ℤ) by push_cast; ring, sum_eq_zero fun t _ => by
+      rw [signedLaurentQuantumBinomial_natCast, laurentQuantumBinomial_zero_succ, map_zero,
+        zero_smul]]
+  rw [signedLaurentQuantumBinomial_natCast, laurentQuantumBinomial_zero_right]
+  simp
 
 end QuantizedEnvelopingAlgebra
 

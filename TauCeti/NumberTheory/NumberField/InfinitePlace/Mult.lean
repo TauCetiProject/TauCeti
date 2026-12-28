@@ -46,7 +46,8 @@ The same grouping applies to the complex embeddings of a single number field: an
   `∏_{w ∣ v} w(y) ^ m_w = v(N_{L/K} y) ^ m_v`.
 * `NumberField.InfinitePlace.sum_mult_eq_mult_mul_finrank`: `∑_{w ∣ v} m_w = m_v [L : K]`.
 * `NumberField.InfinitePlace.prod_comap_pow_mult`:
-  `∏_w g(w|_K) ^ m_w = ∏_v g(v) ^ (m_v [L : K])`.
+  `∏_w g(w|_K) ^ m_w = ∏_v g(v) ^ (m_v [L : K])`, with the additive form
+  `NumberField.InfinitePlace.sum_comap_nsmul_mult`.
 * `NumberField.InfinitePlace.prod_placesAbove_pow_mult`: the same grouping over the places
   `NumberField.InfinitePlace.placesAbove L S` of `L` above a finite set `S` of places of `K`.
 * `NumberField.InfinitePlace.prod_comp_mk`: `∏_φ g(w_φ) = ∏_w g(w) ^ m_w` over the complex
@@ -157,6 +158,9 @@ variable [NumberField K] [NumberField L]
 /-- Grouping the infinite places of `L` by their restriction to `K`: a product over the infinite
 places `w` of `L` of `g (w|_K) ^ m_w` is the product over the infinite places `v` of `K` of
 `g v ^ (m_v [L : K])`. -/
+@[to_additive /-- Grouping the infinite places of `L` by their restriction to `K`: a sum over the
+infinite places `w` of `L` of `m_w • g (w|_K)` is the sum over the infinite places `v` of `K` of
+`(m_v [L : K]) • g v`. -/]
 theorem prod_comap_pow_mult {M : Type*} [CommMonoid M] (g : InfinitePlace K → M) :
     ∏ w : InfinitePlace L, g (w.comap (algebraMap K L)) ^ w.mult =
       ∏ v : InfinitePlace K, g v ^ (v.mult * finrank K L) := by

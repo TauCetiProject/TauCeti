@@ -49,11 +49,6 @@ private theorem one_tmul_one_ne_zero (hπ : ¬ IsUnit π) :
   exact (one_ne_zero : (1 : R ⧸ Ideal.span {π}) ≠ 0) <| by
     simpa using congr(TensorProduct.rid R (R ⧸ Ideal.span {π}) $h)
 
-/-- The class of `π` in `R ⧸ (π)` is zero. -/
-private theorem algebraMap_quotient_span_self (π : R) :
-    algebraMap R (R ⧸ Ideal.span {π}) π = 0 :=
-  Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self π)
-
 include A in
 /-- Multiplication by `π` on `R` becomes bijective after inverting `π`. -/
 theorem bijective_lTensor_smul_id : Bijective ((π • LinearMap.id : R →ₗ[R] R).lTensor A) := by
@@ -65,9 +60,8 @@ theorem bijective_lTensor_smul_id : Bijective ((π • LinearMap.id : R →ₗ[R
 theorem not_injective_lTensor_quotient_smul_id (hπ : ¬ IsUnit π) :
     ¬ Injective ((π • LinearMap.id : R →ₗ[R] R).lTensor (R ⧸ Ideal.span {π})) := fun h ↦
   one_tmul_one_ne_zero hπ <| h <| by
-    rw [LinearMap.lTensor_tmul, LinearMap.smul_apply, LinearMap.id_apply, map_zero,
-      TensorProduct.one_tmul_smul_eq_zero_of_algebraMap_eq_zero _
-        (algebraMap_quotient_span_self π)]
+    rw [LinearMap.lTensor_tmul, LinearMap.smul_apply, LinearMap.id_apply, map_zero]
+    exact (TensorProduct.one_tmul_eq_zero_iff_exists_smul_eq π _).mpr ⟨_, rfl⟩
 
 -- Multiplication by a nonunit `π` on `R` is a generic isomorphism that fails the reduction test.
 example (hπ : ¬ IsUnit π) :
@@ -111,9 +105,8 @@ theorem not_injective_lTensor_quotient_linearMap (hπ : ¬ IsUnit π) :
     ¬ Injective ((Algebra.linearMap R K).lTensor (R ⧸ Ideal.span {π})) := fun h ↦
   one_tmul_one_ne_zero hπ <| h <| by
     simp only [LinearMap.lTensor_tmul, map_zero, Algebra.linearMap_apply, map_one]
-    rw [← IsLocalization.Away.mul_invSelf (S := K) π, ← Algebra.smul_def,
-      TensorProduct.one_tmul_smul_eq_zero_of_algebraMap_eq_zero _
-        (algebraMap_quotient_span_self π)]
+    rw [← IsLocalization.Away.mul_invSelf (S := K) π, ← Algebra.smul_def]
+    exact (TensorProduct.one_tmul_eq_zero_iff_exists_smul_eq π _).mpr ⟨_, rfl⟩
 
 end Inclusion
 

@@ -83,6 +83,9 @@ is rational and this is `∑_P res_P (ω) = 0`.
   independent of the separating element.
 * `TauCeti.Place.traceResidue_coord_smul_eq_repartitionDualComponent`: **local components are
   trace residues** at a place of any degree with separable residue field.
+* `TauCeti.Place.repartitionDualComponent_mul_inv_smul_D`: the local component at `1` of
+  `(u / t) dt`, for `u` regular at a place `P` with separable residue field and `t` a prime element
+  of `P`, is `Tr_{F_P/k} u(P)`.
 * `TauCeti.repartitionDualComponent_kaehlerDifferentialEquivWeilDifferentialOfSeparating`:
   **local components are residues**, `ω_P (u) = res_P (u ω)`, at rational places.
 * `TauCeti.Place.kaehlerResidueOfPerfectField_smul_eq_repartitionDualComponent`: the same over a
@@ -280,6 +283,23 @@ theorem Place.traceResidue_coord_smul_eq_repartitionDualComponent (hF : IsFuncti
   rw [kaehlerDifferentialEquivWeilDifferentialOfSeparating_eq hF hex hx htr,
     repartitionDualComponent_eq_traceResidue_coord hF hex ht,
     coord_kaehlerDifferentialEquivWeilDifferentialOfSeparating, map_smul, smul_eq_mul, mul_comm]
+
+/-- **The local component of a differential with a simple pole**: over an exact constant field,
+let `P` be a place whose residue field is separable over `k`, `t` a prime element of `P`, and `u` a
+function regular at `P`. The local component at `P`, evaluated at `1`, of the Weil differential
+attached to `(u / t) dt` by the Kähler–Weil comparison, built from any separating element `x`, is
+the trace `Tr_{F_P/k} u(P)` of the value of `u` at `P`. -/
+theorem Place.repartitionDualComponent_mul_inv_smul_D (hF : IsFunctionField k F)
+    (hex : IsIntegrallyClosedIn k F) {x : F} (hx : Transcendental k x) [Algebra.IsSeparable k⟮x⟯ F]
+    {P : Place k F} [Algebra.IsSeparable k P.ResidueField] {t : F} (ht : P.ord t = 1)
+    (u : P.integers) :
+    repartitionDualComponent (kaehlerDifferentialEquivWeilDifferentialOfSeparating hF hex hx
+        (((u : F) * t⁻¹) • D k F t) : Module.Dual k ↥(repartitionSpace k F)) P 1 =
+      Algebra.trace k P.ResidueField (IsLocalRing.residue P.integers u) := by
+  have htr : Transcendental k t := P.transcendental_of_ord_ne_zero (ht ▸ one_ne_zero)
+  have := P.isSeparable_adjoin_of_ord_eq_one ht hF hx
+  rw [← P.traceResidue_coord_smul_eq_repartitionDualComponent hF hex hx ht htr, one_smul]
+  simpa using P.traceResidue_mul_inv_uniformizer ht u
 
 /-- At a rational place, the residue `res_P (ω)` of a Kähler differential computed with a
 separating prime element `t` is the trace residue `Tr_{F_P/k} res_{P,t} (ω / dt)`, the trace from

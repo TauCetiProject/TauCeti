@@ -146,9 +146,7 @@ private theorem coefficient_sharpTerm_of_coefficient_eq_one_sub_smul {b : Symbol
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
   rw [Symbol.coefficient_sharpTerm_eq_add_right (coefficient_eq_const_add_smul ha),
     Symbol.sharpTerm_const_succ, Symbol.coefficient_zero, zero_add,
-    Symbol.coefficient_sharpTerm_eq_sum_right (univ : Finset Unit) (fun _ ↦ -r) (fun _ ↦ p)
-      (by simp)]
-  simp
+    Symbol.coefficient_sharpTerm_smul]
 
 /-- For `k ≥ 1`, the term of the composition expansion of a symbol `a` with coefficient `1 - r p`
 with `b` is `-r` times that of `p` with `b`: the constant `1` has no frequency derivatives. -/
@@ -158,9 +156,7 @@ private theorem coefficient_sharpTerm_of_coefficient_eq_one_sub_smul_left {b : S
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
   rw [Symbol.coefficient_sharpTerm_eq_add_left (coefficient_eq_const_add_smul ha),
     Symbol.const_sharpTerm_succ, Symbol.coefficient_zero, zero_add,
-    Symbol.coefficient_sharpTerm_eq_sum_left (univ : Finset Unit) (fun _ ↦ -r) (fun _ ↦ p)
-      (by simp)]
-  simp
+    Symbol.coefficient_smul_sharpTerm]
 
 end OneSubSmul
 

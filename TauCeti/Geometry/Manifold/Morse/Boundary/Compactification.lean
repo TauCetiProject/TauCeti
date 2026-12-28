@@ -139,7 +139,7 @@ theorem disjoint_morseTrajectoryPairs_morseBrokenTrajectoryPairs (p r : M) (c₁
     Disjoint (hX.morseTrajectoryPairs p r c₁ c₂) (hX.morseBrokenTrajectoryPairs p r c₁ c₂) := by
   refine disjoint_left.2 fun w hw hw' ↦ ?_
   obtain ⟨q, -, -, hqr, hy, -⟩ := hw'
-  have hqr' : q ≠ r := by rintro rfl; omega
+  have hqr' : q ≠ r := ne_of_manifoldMorseIndex_eq_add_one hqr
   exact (Flow.disjoint_stableSet hqr').notMem_of_mem_left hy.2 hw.1.2
 
 /-- The second point of an unbroken trajectory pair from `p` to `r` lies on a trajectory from `p`
@@ -218,8 +218,8 @@ private theorem exists_mem_morseBrokenTrajectorySet_of_mem_morseBrokenTrajectory
     ∃ x ∈ hX.morseBrokenTrajectorySet p r, ∃ t₁ t₂ : ℝ,
       hX.flow t₁ w.1 = x.2.1 ∧ hX.flow t₂ w.2 = x.2.2 := by
   obtain ⟨q, hq, hpq, hqr, hy, -, hz, -⟩ := hw
-  have hpq' : p ≠ q := by rintro rfl; omega
-  have hqr' : q ≠ r := by rintro rfl; omega
+  have hpq' : p ≠ q := ne_of_manifoldMorseIndex_eq_add_one hpq
+  have hqr' : q ≠ r := ne_of_manifoldMorseIndex_eq_add_one hqr
   have hy' := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpq' hy
   have hz' := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hqr' hz
   -- Move the two points to the middle levels of their components.
@@ -368,8 +368,8 @@ theorem closure_morseTrajectoryPairs_subset {p r : M}
     have hw₂ : hX.flow σ w.1 = w.2 := tendsto_nhds_unique hlim (by
       simpa only [Function.comp_def, hs] using hv₂w.comp hn.tendsto_atTop)
     exact Or.inl ⟨hy, hyc, hw₂ ▸ hσ, σ, hw₂⟩
-  have hpq' : p ≠ q := by rintro rfl; omega
-  have hqr' : q ≠ r := by rintro rfl; omega
+  have hpq' : p ≠ q := ne_of_manifoldMorseIndex_eq_add_one hpq
+  have hqr' : q ≠ r := ne_of_manifoldMorseIndex_eq_add_one hqr
   have hqc : q ∈ criticalPoints 𝓘(ℝ, E) f := mem_criticalPoints_iff_mfderiv_eq_zero.2 hq
   rcases hcases with ⟨hy, hz', -⟩ | ⟨hy, hz', -⟩
   · -- The level `c₁` is crossed before the break at `q`, and the level `c₂` after it.
@@ -422,7 +422,7 @@ theorem exists_nhds_homeomorph_of_mem_morseTrajectoryPairs {p r : M}
     (hwP : w ∈ hX.morseTrajectoryPairs p r c₁ c₂) :
     ∃ N ∈ 𝓝 (⟨w, hw⟩ : closure (hX.morseTrajectoryPairs p r c₁ c₂)),
       ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N) := by
-  have hpr : p ≠ r := by rintro rfl; omega
+  have hpr : p ≠ r := ne_of_manifoldMorseIndex_eq_add_two hind
   obtain ⟨Φ, _⟩ := hX.exists_homeomorph_morseTrajectoryPairs hr₂ (h₂₁.trans h₁p)
   -- The level slice is a manifold modelled on a line `L`.
   obtain ⟨L, hL, C, -, -⟩ := h.exists_unstableSet_inter_stableSet_level_isManifold hf hpr
