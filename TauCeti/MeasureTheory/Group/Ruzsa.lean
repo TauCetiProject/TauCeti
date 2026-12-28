@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Data.Finset.Card
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.MeasureTheory.Group.Convolution.Energy
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Group.Opposite
 import TauCeti.MeasureTheory.Measure.AEMeasurable
 
@@ -107,18 +108,6 @@ end Triangle
 section Covering
 
 variable [MeasurableMul G] {μ : Measure G} [μ.IsMulLeftInvariant] {A B : Set G}
-
-/-- A finite family of pairwise disjoint left translates `f • B` of a null-measurable set `B`, by
-elements `f ∈ A`, has total measure `#F * μ B` at most `μ (A * B)`. -/
-@[to_additive card_mul_measure_le_measure_add_of_pairwiseDisjoint
-/-- A finite family of pairwise disjoint translates `f +ᵥ B` of a null-measurable set `B`, by
-elements `f ∈ A`, has total measure `#F * μ B` at most `μ (A + B)`. -/]
-theorem card_mul_measure_le_measure_mul_of_pairwiseDisjoint (hB : NullMeasurableSet B μ)
-    {F : Finset G} (hFA : (F : Set G) ⊆ A) (hF : (F : Set G).PairwiseDisjoint (· • B)) :
-    #F * μ B ≤ μ (A * B) := by
-  calc (#F : ℝ≥0∞) * μ B = ∑ f ∈ F, μ (f • B) := by simp [measure_smul]
-    _ = μ (⋃ f ∈ F, f • B) := (measure_biUnion_finset₀ hF.aedisjoint fun f _ ↦ hB.smul f).symm
-    _ ≤ μ (A * B) := measure_mono <| iUnion₂_subset fun f hf ↦ smul_set_subset_mul (hFA hf)
 
 /-- **Ruzsa's covering lemma** for a left-invariant measure: if `B` is null-measurable with
 `μ B ≠ 0` and `μ (A * B) ≠ ∞`, then `A` is covered by `F * (B / B)` for a finite `F ⊆ A` with
