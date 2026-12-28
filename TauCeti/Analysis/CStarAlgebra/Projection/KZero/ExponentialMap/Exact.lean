@@ -323,6 +323,22 @@ theorem map_bijective_of_subsingleton_ideal [Subsingleton (UnitizationKZero ℂ 
 
 end UnitizationKZero
 
+/-- **Split exactness of K₁, injectivity.** An ideal inclusion induces an injection on K₁
+when the quotient map admits a star homomorphism as a section. -/
+theorem UnitizationKOne.map_injective_of_exact_of_comp_eq_id {s : Q →⋆ₙₐ[ℂ] A}
+    (hι : Function.Injective ι) (h : Function.Exact ι π)
+    (hs : π.comp s = NonUnitalStarAlgHom.id ℂ Q) : Function.Injective (map ι) := by
+  have hπ : Function.Surjective π := fun q ↦ ⟨s q, DFunLike.congr_fun hs q⟩
+  have hδ (y : UnitizationKZero ℂ Q) : UnitizationKZero.exponentialMap ι π hι hπ h y = 0 := by
+    rw [← AddMonoidHom.mem_ker, ← UnitizationKZero.range_map_eq_ker_exponentialMap hι hπ h]
+    exact ⟨UnitizationKZero.map s y, by rw [UnitizationKZero.map_map, hs,
+      UnitizationKZero.map_id, AddMonoidHom.id_apply]⟩
+  refine (injective_iff_map_eq_one _).2 fun x hx ↦ ?_
+  obtain ⟨y, hy⟩ : Additive.ofMul x ∈ (UnitizationKZero.exponentialMap ι π hι hπ h).range := by
+    rw [UnitizationKZero.range_exponentialMap_eq_ker_map, AddMonoidHom.mem_ker,
+      MonoidHom.toAdditive_apply_apply, toMul_ofMul, hx, ofMul_one]
+  exact ofMul_eq_zero.mp (hy.symm.trans (hδ y))
+
 /-- If `K₀(Q)` and `K₁(Q)` are trivial for an extension `0 → J → A → Q → 0`, then `K₁(J) → K₁(A)` is
 bijective. -/
 theorem UnitizationKOne.map_bijective_of_subsingleton_quotient [Subsingleton (UnitizationKZero ℂ Q)]

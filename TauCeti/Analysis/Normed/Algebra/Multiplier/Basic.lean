@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Multiplier
+public import Mathlib.RingTheory.TwoSidedIdeal.Basic
 
 /-!
 # Basic double centralizer lemmas
 
 Dependency-light API for Mathlib's multiplier algebra `𝓜(𝕜, A)` of a normed algebra `A`,
-requiring only `Mathlib.Analysis.CStarAlgebra.Multiplier` (without Banach closed-graph theory or
-approximate units):
+without Banach closed-graph theory or approximate units:
 
 * `DoubleCentralizer.ext_fst_snd`, `DoubleCentralizer.continuous_toProd`: extensionality and
   norm continuity of the projection to `(A →L[𝕜] A) × (A →L[𝕜] A)`.
@@ -26,6 +26,7 @@ approximate units):
 * `DoubleCentralizer.norm_fst_le`, `DoubleCentralizer.norm_snd_le`,
   `DoubleCentralizer.norm_coe_le`, `DoubleCentralizer.continuous_fst_of_opNorm_le`,
   `DoubleCentralizer.continuous_snd_of_opNorm_le`: basic operator-norm bounds and joint continuity.
+* `DoubleCentralizer.coeTwoSidedIdeal`: the canonical image of the algebra as a two-sided ideal.
 * `DoubleCentralizer.eq_zero_of_forall_mul_coe_eq_zero`,
   `DoubleCentralizer.eq_zero_of_forall_coe_mul_eq_zero`,
   `DoubleCentralizer.forall_commute_iff_fst_eq_snd`, `DoubleCentralizer.mem_center_iff`:
@@ -266,6 +267,26 @@ section Essential
 
 variable {𝕜 A : Type*} [NontriviallyNormedField 𝕜] [NonUnitalNormedRing A] [NormedSpace 𝕜 A]
   [SMulCommClass 𝕜 A A] [IsScalarTower 𝕜 A A] [FaithfulSMul Aᵐᵒᵖ A] [FaithfulSMul A A]
+
+variable (𝕜 A) in
+/-- The canonical ideal of multipliers given by multiplication by elements of `A`. -/
+def coeTwoSidedIdeal : TwoSidedIdeal 𝓜(𝕜, A) :=
+  .mk' (Set.range (DoubleCentralizer.coe 𝕜 : A → 𝓜(𝕜, A))) ⟨0, coe_zero⟩
+    (by rintro _ _ ⟨a, rfl⟩ ⟨b, rfl⟩; exact ⟨a + b, coe_add a b⟩)
+    (by rintro _ ⟨a, rfl⟩; exact ⟨-a, coe_neg a⟩)
+    (by rintro m _ ⟨a, rfl⟩; exact ⟨m.fst a, (mul_coe_eq_coe_fst m a).symm⟩)
+    (by rintro _ m ⟨a, rfl⟩; exact ⟨m.snd a, (coe_mul_eq_coe_snd a m).symm⟩)
+
+variable (𝕜 A) in
+@[simp]
+theorem coe_coeTwoSidedIdeal :
+    (coeTwoSidedIdeal 𝕜 A : Set 𝓜(𝕜, A)) = Set.range (DoubleCentralizer.coe 𝕜 : A → 𝓜(𝕜, A)) :=
+  TwoSidedIdeal.coe_mk' ..
+
+@[simp]
+theorem mem_coeTwoSidedIdeal {m : 𝓜(𝕜, A)} :
+    m ∈ coeTwoSidedIdeal 𝕜 A ↔ ∃ a : A, (a : 𝓜(𝕜, A)) = m :=
+  TwoSidedIdeal.mem_mk' ..
 
 /-- A multiplier whose products with every element of `A` on the right vanish is zero. -/
 theorem eq_zero_of_forall_mul_coe_eq_zero {m : 𝓜(𝕜, A)} (h : ∀ a : A, m * (a : 𝓜(𝕜, A)) = 0) :
