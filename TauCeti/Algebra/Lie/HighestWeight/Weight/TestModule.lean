@@ -34,8 +34,8 @@ is the case where the `Vᵢ` are the fundamental modules of the pinned rational 
 
 ## Main results
 
-* `TauCeti.map_eq_zero_of_forall_weight_halfIntegral`: a functional as above which is half-integral
-  on the weights of the test modules is zero on the integral weights.
+* `RootPairing.Base.map_eq_zero_of_forall_weight_halfIntegral`: a functional as above which is
+  half-integral on the weights of the test modules is zero on the integral weights.
 
 ## References
 
@@ -45,9 +45,9 @@ is the case where the `Vᵢ` are the fundamental modules of the pinned rational 
 
 public section
 
-namespace TauCeti
+namespace RootPairing.Base
 
-open LieAlgebra LieModule Module
+open TauCeti LieAlgebra LieModule Module
 
 variable {K L 𝕜 : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
   [IsKilling K L] [FiniteDimensional K L]
@@ -87,4 +87,4 @@ theorem map_eq_zero_of_forall_weight_halfIntegral (b : (IsKilling.rootSystem H).
   · simpa using hω i j
   · simpa using i.val.genWeightSpace_ne_bot
 
-end TauCeti
+end RootPairing.Base

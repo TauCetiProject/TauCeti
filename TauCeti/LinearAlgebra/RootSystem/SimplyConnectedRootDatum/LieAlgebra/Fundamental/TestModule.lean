@@ -20,8 +20,8 @@ odd and types `Bₙ`, `Cₙ` and `E₇` one more; in type `Dₙ` two more.
 A functional `ν` on the weights that takes values between `0` and `1` on the simple roots, never
 takes the value `1` on a positive root, is carried to `-ν` by the Weyl group, and is half-integral
 on every weight of the modules in this list is zero. This specializes
-`TauCeti.map_eq_zero_of_forall_weight_halfIntegral` to modules that exist for every type. As the
-functional is defined on a rational vector space spanned by the integral weights, it vanishes
+`RootPairing.Base.map_eq_zero_of_forall_weight_halfIntegral` to modules that exist for every type.
+As the functional is defined on a rational vector space spanned by the integral weights, it vanishes
 identically.
 
 ## Main results
@@ -70,7 +70,7 @@ theorem eq_zero_of_forall_weight_fundamentalModule_halfIntegral
     ⟨(t.lieBasis ht).baseSupportEquiv.symm ⟨i, hi⟩, by simp only [Equiv.apply_symm_apply]⟩
   have key {μ : Dual ℚ (t.cartanSubalgebra ht)}
       (hμ : μ ∈ integralWeightLattice (t.cartanSubalgebra ht)) : ν μ = 0 := by
-    refine map_eq_zero_of_forall_weight_halfIntegral (t.lieBasis ht).base
+    refine (t.lieBasis ht).base.map_eq_zero_of_forall_weight_halfIntegral
       (t.lieBasis ht).baseSupportEquiv (fun i j ↦ ?_) (V := fun i ↦ t.fundamentalModule ht i)
       (ω := fun i ↦ t.fundamentalWeight ht i) (fun i j ↦ t.fundamentalWeight_apply_coroot ht i j)
       (fun i ↦ (t.isHighestWeightVector_fundamentalModuleGenerator ht i).genWeightSpace_ne_bot)

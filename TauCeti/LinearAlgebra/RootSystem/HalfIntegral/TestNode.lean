@@ -202,17 +202,17 @@ theorem eq_top_of_forall_isTestNode_single_mem {t : DynkinType}
     rowLattice_le_iff.mpr ⟨fun i ↦ (S.mem_toIntSubmodule _).mpr (hrow i), fun j ↦ by
       simpa [AddSubgroup.mem_toIntSubmodule] using h2 (Pi.single j 1)⟩
   -- Either the determinant of the Cartan matrix is odd, or the nodes are reached successively.
-  have hdet (h : Odd t.cartanMatrix.det) : S = ⊤ := by
+  have hdet {d : ℤ} (hd : t.cartanMatrix.det = d) (h : Odd d) : S = ⊤ := by
+    subst hd
     rw [rowLattice_eq_top_of_isCoprime_det (Int.isCoprime_two_right.mpr h)] at hS
     simpa using hS
   have hchain := eq_top_of_forall_exists_odd hS htest
   cases t with
   | A n =>
-    rw [cartanMatrix_A] at hdet hchain
+    rw [cartanMatrix_A] at hchain
     rcases Nat.even_or_odd n with hn | hn
-    · refine hdet ?_
-      convert (by exact_mod_cast hn.add_one : Odd ((n : ℤ) + 1))
-      exact CartanMatrix.A_det n
+    · exact hdet (d := n + 1) (by rw [cartanMatrix_A]; exact CartanMatrix.A_det n)
+        (by exact_mod_cast hn.add_one)
     · refine hchain (fun j ↦ j) fun j hj ↦ ?_
       obtain ⟨i, hi, hl⟩ := exists_odd_A fun h ↦ hj (isTestNode_A_iff.mpr ⟨hn, h⟩)
       exact ⟨i, hi, fun l h ↦ (hl l h).imp_right .inr⟩
@@ -237,10 +237,12 @@ theorem eq_top_of_forall_isTestNode_single_mem {t : DynkinType}
     refine hchain ![4, 6, 5, 3, 2, 1, 0] fun j hj ↦ ?_
     have hj (h : (j : ℕ) = 6) : False := hj (isTestNode_E7_iff.mpr h)
     exact ⟨_, odd_E7 j hj, fun l h ↦ (even_E7 j l hj h).imp_right .inr⟩
-  | E6 => exact hdet (cartanMatrix_E6 ▸ ⟨1, CartanMatrix.E₆_det⟩)
-  | E8 => exact hdet (cartanMatrix_E8 ▸ ⟨0, CartanMatrix.E₈_det⟩)
-  | F4 => exact hdet (cartanMatrix_F4 ▸ ⟨0, CartanMatrix.F₄_det⟩)
-  | G2 => exact hdet (cartanMatrix_G2 ▸ ⟨0, (det_transpose _).trans CartanMatrix.G₂_det⟩)
+  | E6 => exact hdet (d := 3) (by rw [cartanMatrix_E6]; exact CartanMatrix.E₆_det) (by decide)
+  | E8 => exact hdet (d := 1) (by rw [cartanMatrix_E8]; exact CartanMatrix.E₈_det) (by decide)
+  | F4 => exact hdet (d := 1) (by rw [cartanMatrix_F4]; exact CartanMatrix.F₄_det) (by decide)
+  | G2 =>
+    exact hdet (d := 1)
+      (by rw [cartanMatrix_G2]; exact (det_transpose _).trans CartanMatrix.G₂_det) (by decide)
 
 end TauCeti.DynkinType
 
