@@ -39,6 +39,9 @@ continuous `𝕜`-linear map vanishing on `f (z₀ + t • d)` for `t ∈ I` van
 * `ContDiffOn.iteratedDerivWithin_eq_of_subset`: for a function smooth on a uniquely
   differentiable set `t`, the iterated derivatives within a uniquely differentiable subset `s ⊆ t`
   agree with those within `t` on `s`.
+* `IsOpen.eqOn_iteratedDerivWithin_of_hasDerivAt`, `IsOpen.contDiffOn_infty_of_hasDerivAt`: on an
+  open set, the first member of a family of successive derivatives is `C^∞`, and the family consists
+  of its iterated derivatives.
 * `UniqueDiffOn.iteratedDeriv_eq_of_eqOn`: functions that are `C^k` at a point of a uniquely
   differentiable set and agree on the set have the same `k`-th derivative at that point.
 * `ContDiffOn.hasDerivWithinAt_pow_smul_iteratedDerivWithin_add_smul`: one-step `𝕜`-derivative of
@@ -125,6 +128,29 @@ theorem UniqueDiffOn.iteratedDeriv_eq_of_eqOn {f : 𝕜 → E} (hs : UniqueDiffO
     iteratedDeriv k f x = iteratedDeriv k g x := by
   rw [← iteratedDerivWithin_eq_iteratedDeriv hs hf hx, iteratedDerivWithin_congr h hx,
     iteratedDerivWithin_eq_iteratedDeriv hs hg hx]
+
+/-- If `G (k + 1)` is the derivative of `G k` on an open set `s` for every `k`, then `G k` is the
+`k`-th iterated derivative of `G 0` within `s`. -/
+theorem IsOpen.eqOn_iteratedDerivWithin_of_hasDerivAt {G : ℕ → 𝕜 → E} (hs : IsOpen s)
+    (hG : ∀ k, ∀ x ∈ s, HasDerivAt (G k) (G (k + 1) x) x) (k : ℕ) :
+    EqOn (iteratedDerivWithin k (G 0) s) (G k) s := by
+  induction k with
+  | zero =>
+    intro x _
+    rw [iteratedDerivWithin_zero]
+  | succ k ih =>
+    intro x hx
+    rw [iteratedDerivWithin_succ, derivWithin_congr ih (ih hx)]
+    exact (hG k x hx).hasDerivWithinAt.derivWithin (hs.uniqueDiffWithinAt hx)
+
+/-- If `G (k + 1)` is the derivative of `G k` on an open set `s` for every `k`, then `G 0` is `C^∞`
+on `s`. -/
+theorem IsOpen.contDiffOn_infty_of_hasDerivAt {G : ℕ → 𝕜 → E} (hs : IsOpen s)
+    (hG : ∀ k, ∀ x ∈ s, HasDerivAt (G k) (G (k + 1) x) x) : ContDiffOn 𝕜 ∞ (G 0) s :=
+  contDiffOn_of_differentiableOn_deriv fun m _ x hx =>
+    ((hG m x hx).differentiableAt.differentiableWithinAt).congr
+      (fun _ hy => hs.eqOn_iteratedDerivWithin_of_hasDerivAt hG m hy)
+      (hs.eqOn_iteratedDerivWithin_of_hasDerivAt hG m hx)
 
 end Interior
 
