@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.ExceptionalImage
 import TauCeti.Analysis.Complex.RiemannSurface.FundamentalClass
 import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.CanonicalClass
+import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Coincidence
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Positivity
 
 /-!
@@ -46,8 +47,9 @@ singular or multiply covered, and then with a cycle `∑ m i • [u i]` of such 
   (`TauCeti.SmoothAlmostComplexStructure.exists_two_le_sum_mul_coveringDegree_of_not_isGoodClass`).
   Since the canonical class pairs to `-1` with every exceptional sphere, each of them is the image
   of a curve in every cycle in the canonical class
-  (`TauCeti.SmoothAlmostComplexStructure.exists_range_eq_of_mem_exceptionalImages`), so there are
-  finitely many of them if there is such a cycle
+  (`TauCeti.SmoothAlmostComplexStructure.`
+  `exists_range_eq_of_sum_eq_canonicalClass_of_mem_exceptionalImages`), so there are finitely many
+  of them if there is such a cycle
   (`TauCeti.SmoothAlmostComplexStructure.finite_exceptionalImages_of_sum_eq_canonicalClass`).
 
 The curves of a cycle are neither assumed to be embedded nor to have nonnegative index, nor to have
@@ -102,7 +104,7 @@ theorem coveringDegree_comp (φ : FiniteHolomorphicMap S C.carrier) :
   rw [coveringDegree, dite_eq_left h, C.injective.comp_left h.choose_spec]
 
 /-- The covering degree vanishes for a map which does not factor through `C`. -/
-theorem coveringDegree_of_not {g : S → X}
+theorem coveringDegree_eq_zero_of_not {g : S → X}
     (h : ¬∃ φ : FiniteHolomorphicMap S C.carrier, C.toFun ∘ φ = g) : C.coveringDegree g = 0 :=
   dite_eq_right h
 
@@ -136,7 +138,7 @@ theorem coveringDegree_ne_zero_iff [T2Space X] [T2Space S] [PreconnectedSpace S]
   have : IsManifold 𝓘(ℂ) 1 S := .of_le (n := ∞) (by simp)
   have : IsManifold 𝓘(ℂ) 1 C.carrier := .of_le (n := ∞) (by simp)
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨φ, rfl⟩ := not_not.1 (mt C.coveringDegree_of_not h)
+  · obtain ⟨φ, rfl⟩ := not_not.1 (mt C.coveringDegree_eq_zero_of_not h)
     exact φ.surjective.range_comp C.toFun
   · -- The image of `C` is infinite, so `g` is not constant.
     have hne : (range g).Nontrivial := h ▸ C.isEmbeddedPseudoholomorphicImage.infinite.nontrivial
@@ -147,6 +149,7 @@ theorem coveringDegree_ne_zero_iff [T2Space X] [T2Space S] [PreconnectedSpace S]
 
 /-- **An embedded parametrization has covering degree one**: if the embedded curve `D` has the same
 image as `C`, it is `C ∘ φ` for a biholomorphism `φ`. -/
+@[simp]
 theorem coveringDegree_toFun_eq_one [T2Space X] {D : EmbeddedPseudoholomorphicCurve J}
     (h : range D.toFun = range C.toFun) : C.coveringDegree D.toFun = 1 := by
   have : IsManifold 𝓘(ℂ) 1 D.carrier := .of_le (n := ∞) (by simp)
@@ -187,7 +190,7 @@ theorem mapFundamentalClass_eq_coveringDegree_nsmul (hg : ContMDiff 𝓘(ℝ, �
     rw [← hφ, coveringDegree_comp, homologyClass_def, hg',
       φ.mapFundamentalClass_complexHomologicalOrientation_comp, natCast_zsmul]
   · push Not at hne
-    have h0 : C.coveringDegree g = 0 := C.coveringDegree_of_not fun ⟨φ, hφ⟩ ↦ by
+    have h0 : C.coveringDegree g = 0 := C.coveringDegree_eq_zero_of_not fun ⟨φ, hφ⟩ ↦ by
       obtain ⟨x, x', hx⟩ := φ.nonconstant
       exact hx (C.injective ((congrFun hφ x).trans ((hne x x').trans (congrFun hφ x').symm)))
     rw [h0, zero_smul]
@@ -232,7 +235,8 @@ theorem coveringDegree_mul_le_intersectionForm_mapFundamentalClass {S : Type} [T
       not_not.1 fun h ↦ hgC ((C.coveringDegree_ne_zero_iff hg hJg).1 h).subset
     rw [h0, Nat.cast_zero, zero_mul]
     exact (Nat.cast_nonneg _).trans
-      (C.ncard_preimage_range_le_intersectionForm_mapFundamentalClass hE g hg hJg hgC)
+      (C.ncard_preimage_range_le_intersectionForm_mapFundamentalClass hE g hg hJg
+        ((C.finite_preimage_range_or_range_subset_range hg hJg).resolve_right hgC))
 
 variable {ι : Type*} [Fintype ι] {S : ι → Type} [∀ i, TopologicalSpace (S i)]
   [∀ i, T2Space (S i)] [∀ i, ChartedSpace ℂ (S i)] [∀ i, IsManifold 𝓘(ℂ) ∞ (S i)]
@@ -342,7 +346,8 @@ variable (G' : Type) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensi
 represents the canonical class of `J`, then every exceptional image is the image of one of the `u i`
 with `m i ≠ 0`: otherwise it would pair nonnegatively with the canonical class, but the adjunction
 formula gives `κ · [T] = -1`. -/
-theorem exists_range_eq_of_mem_exceptionalImages (hu : ∀ i, ContMDiff 𝓘(ℝ, ℂ) I 1 (u i))
+theorem exists_range_eq_of_sum_eq_canonicalClass_of_mem_exceptionalImages
+    (hu : ∀ i, ContMDiff 𝓘(ℝ, ℂ) I 1 (u i))
     (hJu : ∀ i, IsPseudoholomorphic (ofComplexManifold ℂ (S i)) J (u i))
     (hκ : ∑ i, m i • (complexHomologicalOrientation (S i)).mapFundamentalClass
       Complex.finrank_real_complex (u i) = J.canonicalClass G' hE)
@@ -366,7 +371,8 @@ theorem finite_exceptionalImages_of_sum_eq_canonicalClass
       Complex.finrank_real_complex (u i) = J.canonicalClass G' hE) :
     (exceptionalImages J BJ).Finite :=
   (finite_range fun i ↦ range (u i)).subset fun _ hT ↦
-    let ⟨i, _, hi⟩ := exists_range_eq_of_mem_exceptionalImages hE G' hu hJu hκ hT
+    let ⟨i, _, hi⟩ :=
+      exists_range_eq_of_sum_eq_canonicalClass_of_mem_exceptionalImages hE G' hu hJu hκ hT
     ⟨i, hi⟩
 
 end CanonicalClass

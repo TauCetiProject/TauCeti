@@ -57,16 +57,15 @@ with the complex orientations of `C`, of `N_C` and of `X`
 (`TauCeti.EmbeddedPseudoholomorphicCurve.`
 `tubeShriek_intThomClass_normalComplexStructure_intFundamentalClass`). So `[C] · [D]` is then at
 least the number of points in which `C` and `D` meet. The local argument does not use that `D` is
-embedded: it applies to every `J`-holomorphic map `g : S → X` from a compact connected Riemann
-surface whose image is not contained in that of `C`, and bounds the number of points of `S` which
-`g` maps into `C` by `[C] · g_*[S]`.
+embedded: it applies to every `J`-holomorphic map `g : S → X` from a compact Riemann surface which
+maps only finitely many points into the image of `C`, and bounds their number by `[C] · g_*[S]`.
 
 ## Main results
 
 * `TauCeti.EmbeddedPseudoholomorphicCurve.`
   `ncard_preimage_range_le_intersectionForm_mapFundamentalClass`: if `X` is oriented by `J`, a
-  closed `J`-holomorphic curve `g : S → X`, possibly singular or multiply covered, whose image is
-  not contained in that of `C` maps at most `[C] · g_*[S]` points of `S` into `C`.
+  closed `J`-holomorphic curve `g : S → X`, possibly singular or multiply covered, which maps only
+  finitely many points of `S` into `C` maps at most `[C] · g_*[S]` of them there.
 * `TauCeti.EmbeddedPseudoholomorphicCurve.`
   `ncard_range_inter_range_le_intersectionForm_homologyClass`: **positivity of intersections**. If
   `X` is oriented by `J`, embedded curves with distinct images meet in at most `[C] · [D]` points.
@@ -484,14 +483,16 @@ theorem exists_forall_ncard_range_inter_range_le_mul_and_intersectionForm_homolo
 
 /-- **Positivity of intersections with a closed curve.** On a closed four-manifold oriented by its
 almost complex structure `J`, let `C` be an embedded `J`-holomorphic curve and `g : S → X` a
-`J`-holomorphic map from a compact connected Riemann surface, which may be singular or multiply
-covered. If the image of `g` is not contained in that of `C`, then `g` maps at most `[C] · g_*[S]`
-points of `S` into `C`; in particular `0 ≤ [C] · g_*[S]`. -/
+`J`-holomorphic map from a compact Riemann surface, which may be singular or multiply covered. If
+`g` maps only finitely many points of `S` into `C`, then it maps at most `[C] · g_*[S]` of them
+there; in particular `0 ≤ [C] · g_*[S]`. By
+`TauCeti.EmbeddedPseudoholomorphicCurve.finite_preimage_range_or_range_subset_range`, this holds
+when `S` is connected and the image of `g` is not contained in that of `C`. -/
 theorem ncard_preimage_range_le_intersectionForm_mapFundamentalClass (hE : finrank ℝ E = 4)
     (C : EmbeddedPseudoholomorphicCurve J) {S : Type} [TopologicalSpace S] [T2Space S]
-    [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S] [CompactSpace S] [PreconnectedSpace S] (g : C(S, X))
+    [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S] [CompactSpace S] (g : C(S, X))
     (hg : ContMDiff 𝓘(ℝ, ℂ) I 1 g) (hJg : IsPseudoholomorphic (ofComplexManifold ℂ S) J g)
-    (hgC : ¬range g ⊆ range C.toFun) :
+    (hZ : (g ⁻¹' range C.toFun).Finite) :
     ((g ⁻¹' range C.toFun).ncard : ℤ) ≤
       ((J.orientation hE).toHomologicalOrientation hE).intersectionForm hE rfl C.homologyClass
         ((complexHomologicalOrientation S).mapFundamentalClass Complex.finrank_real_complex g) := by
@@ -502,7 +503,6 @@ theorem ncard_preimage_range_le_intersectionForm_mapFundamentalClass (hE : finra
   let := f.normalSpaceVectorBundle infty_ne_zero hdim
   have hJ := C.mapsTo_tangentRange_toSmoothEmbedding infty_ne_zero
   have hΦf := C.toSmoothEmbedding_tube_zeroSection infty_ne_zero hdim
-  have hZ := (C.finite_preimage_range_or_range_subset_range hg hJg).resolve_right hgC
   rw [← coe_toContinuousMap C] at hZ
   -- The normal tube of `C` is compatible with the complex orientations, so its sign is `+`.
   have hcard := card_le_intersectionForm_mapFundamentalClass_of_tubeShriek_eq
@@ -527,7 +527,9 @@ theorem ncard_range_inter_range_le_intersectionForm_homologyClass (hE : finrank 
         D.homologyClass := by
   rw [← ncard_preimage_range, homologyClass_def D]
   exact C.ncard_preimage_range_le_intersectionForm_mapFundamentalClass hE D.toContinuousMap
-    D.contMDiff_toContinuousMap D.isPseudoholomorphic_toContinuousMap (not_range_subset_range hCD)
+    D.contMDiff_toContinuousMap D.isPseudoholomorphic_toContinuousMap
+    ((C.finite_preimage_range_or_range_subset_range D.contMDiff_toContinuousMap
+      D.isPseudoholomorphic_toContinuousMap).resolve_right (not_range_subset_range hCD))
 
 /-- **A curve whose self-intersection is its nonzero normal Chern number meets the others
 positively.** On a closed oriented four-manifold with an almost complex structure, if
