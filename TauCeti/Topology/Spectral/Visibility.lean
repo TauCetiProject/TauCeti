@@ -77,9 +77,9 @@ theorem isLocallyClosed_singleton_inverseTopology_iff [PrespectralSpace X] :
     exact ⟨by rintro rfl; exact ⟨hx, specializes_refl _⟩,
       fun h ↦ Classical.byContradiction fun hne ↦ h.1 (hgen y h.2 hne)⟩
 
-/-- If every point is comparable with `x`, there is only one pair of specialization-stable
-sets whose difference isolates `x`. In particular this determines both Thomason sets in
-a presentation of a weakly visible point on a specialization chain. -/
+/-- If every point is comparable with `x`, there is at most one pair of specialization-stable
+sets whose difference isolates `x`. When it exists, this pair consists of the closure of
+`{x}` and its punctured closure. -/
 theorem eq_closure_of_sdiff_eq_singleton (h : ∀ y, y ⤳ x ∨ x ⤳ y)
     {U V : Set X} (hU : StableUnderSpecialization U) (hV : StableUnderSpecialization V)
     (he : U \ V = {x}) : U = closure {x} ∧ V = closure {x} \ {x} := by
@@ -87,14 +87,9 @@ theorem eq_closure_of_sdiff_eq_singleton (h : ∀ y, y ⤳ x ∨ x ⤳ y)
   have lower : ∀ y ∈ V, x ⤳ y := fun y hy ↦
     (h y).resolve_left fun hyx ↦ hx.2 (hV hyx hy)
   have hu : U = closure {x} := by
-    ext y
-    rw [← specializes_iff_mem_closure]
-    refine ⟨fun hy ↦ ?_, fun hxy ↦ hU hxy hx.1⟩
-    by_cases hyv : y ∈ V
-    · exact lower y hyv
-    · have hyx : y ∈ U \ V := ⟨hy, hyv⟩
-      rw [he, mem_singleton_iff] at hyx
-      exact hyx ▸ specializes_refl _
+    refine Subset.antisymm ?_ fun y hy ↦ hU (specializes_iff_mem_closure.mpr hy) hx.1
+    exact (Set.subset_sdiff_union U V).trans (Set.union_subset
+      (by rw [he]; exact subset_closure) (fun y hy ↦ (lower y hy).mem_closure))
   refine ⟨hu, ?_⟩
   have sub : V ⊆ U := fun y hy ↦ hU (lower y hy) hx.1
   rw [← hu, ← he, Set.sdiff_sdiff_cancel_left sub]

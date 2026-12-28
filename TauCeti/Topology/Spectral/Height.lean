@@ -9,6 +9,7 @@ public import Mathlib.Data.ENat.Basic
 public import TauCeti.Topology.Spectral.Visibility
 
 import Mathlib.Data.ENat.Lattice
+import Mathlib.Order.SuccPred.ENat
 import TauCeti.Topology.LocallyClosed
 
 /-!
@@ -67,9 +68,10 @@ theorem isOpen_closure_singleton_inverseTopology_iff_height_ne_top (i : ℕ∞) 
     obtain ⟨j, rfl⟩ := e.surjective x
     exact ⟨j, (mem j).mp hx, rfl⟩
 
-/-- The only Thomason presentations of single heights are successive finite tails.
+/-- The only Thomason presentations of single heights are pairs of tails
+starting at successive finite heights `n` and `n + 1`.
 Thus the pair used for the Balmer–Favi point idempotent is forced by the height. -/
-theorem isOpen_inverseTopology_sdiff_singleton_iff_height (i : ℕ∞) (U V : Set X) :
+theorem _root_.Equiv.isOpen_inverseTopology_singleton_eq_sdiff_iff_height (i : ℕ∞) (U V : Set X) :
     (IsOpen[inverseTopology X] U ∧ IsOpen[inverseTopology X] V ∧ {e i} = U \ V) ↔
       ∃ n : ℕ, i = n ∧ U = closure {e n} ∧ V = closure {e (n + 1 : ℕ)} := by
   have visible := isOpen_closure_singleton_inverseTopology_iff_height_ne_top e he
@@ -78,9 +80,7 @@ theorem isOpen_inverseTopology_sdiff_singleton_iff_height (i : ℕ∞) (U V : Se
     obtain ⟨j, rfl⟩ := e.surjective y
     rw [mem_sdiff, ← specializes_iff_mem_closure, ← specializes_iff_mem_closure,
       he, he, mem_singleton_iff, e.injective.eq_iff]
-    induction j using ENat.recTopCoe with
-    | top => simp
-    | coe k => simp only [ENat.natCast_inj, ENat.natCast_le_natCast]; omega
+    rw [Nat.cast_add_one, ENat.natCast_add_one_le_iff, lt_iff_le_and_ne']
   constructor
   · rintro ⟨hU, hV, eq⟩
     have comparable (y : X) : y ⤳ e i ∨ e i ⤳ y := by
@@ -104,11 +104,11 @@ theorem isLocallyClosed_singleton_inverseTopology_iff_height_ne_top (i : ℕ∞)
   rw [@isLocallyClosed_iff_exists_sdiff X (inverseTopology X)]
   constructor
   · rintro ⟨U, V, h⟩
-    obtain ⟨n, rfl, -⟩ := (isOpen_inverseTopology_sdiff_singleton_iff_height e he i U V).mp h
+    obtain ⟨n, rfl, -⟩ := (e.isOpen_inverseTopology_singleton_eq_sdiff_iff_height he i U V).mp h
     exact (ENat.natCast_lt_top n).ne
   · intro hi
     obtain ⟨n, rfl⟩ := ENat.ne_top_iff_exists.mp hi
-    exact ⟨_, _, (isOpen_inverseTopology_sdiff_singleton_iff_height e he n _ _).mpr
+    exact ⟨_, _, (e.isOpen_inverseTopology_singleton_eq_sdiff_iff_height he n _ _).mpr
       ⟨n, rfl, rfl, rfl⟩⟩
 
 end TauCeti
