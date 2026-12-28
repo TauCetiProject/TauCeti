@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.MinimalParabolic
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.WeylGroup
+import TauCeti.Algebra.Regular.SMul
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Basic
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Bruhat
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Conjugacy
@@ -120,8 +121,8 @@ private theorem LinearComponentCondition.congr_aux (h : G.LinearComponentConditi
   · have h1 := orthogonalCentralizer_smul (s := (𝔞 : Set (Matrix m m ℝ))) (le_normalizer hkG) hkU
     rw [Submodule.coe_pointwise_smul, h1, mem_conjAct_smul_iff]
     simpa [mul_assoc] using ha
-  · have h1 := (mem_normalizer_iff.1 (le_normalizer_ambientConnectedComponentOfOne G
-      (inv_mem haG)) _).1 (inv_mem hk₀)
+  · have h1 := (mem_normalizer_iff.1 (normalizer_le_normalizer_ambientConnectedComponentOfOne G
+      (le_normalizer (inv_mem haG))) _).1 (inv_mem hk₀)
     have h2 := mul_mem (mul_mem hk₀ h1) hag
     convert h2 using 1
     group
@@ -146,7 +147,7 @@ theorem linearComponentCondition_of_le_unitarySubgroup (hU : G ≤ unitarySubgro
   have h1 := h𝔞.mem_linearLieAlgebra H hH
   rw [← inf_eq_left.2 hU, mem_linearLieAlgebra_inf_unitarySubgroup_iff, star_eq_conjTranspose,
     conjTranspose_eq_transpose_of_trivial, (h𝔞.isSymm H hH).eq] at h1
-  rw [self_eq_neg.1 h1.2]
+  rw [(IsSMulRegular.of_ne_zero (two_ne_zero (α := ℝ))).eq_zero_of_eq_neg h1.2]
   exact Commute.zero_right _
 
 /-! ### Characterizations of the component condition -/

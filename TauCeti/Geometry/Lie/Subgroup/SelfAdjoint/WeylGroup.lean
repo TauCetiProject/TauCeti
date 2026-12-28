@@ -325,8 +325,8 @@ theorem range_orthogonalNormalizerToLinearEquiv_le_normalizer_restrictedWeylGrou
         (G.orthogonalNormalizerToLinearEquiv 𝔞 k)⁻¹ ∈ G.restrictedWeylGroup 𝔞 := by
     obtain ⟨k₁, hk₁, rfl⟩ := (h𝔞.mem_restrictedWeylGroup_iff_exists hstar).1 hw
     refine (h𝔞.mem_restrictedWeylGroup_iff_exists hstar).2 ⟨k * k₁ * k⁻¹, ?_, by simp⟩
-    exact (mem_normalizer_iff.1 (le_normalizer_ambientConnectedComponentOfOne _
-      (orthogonalNormalizer_le _ _ k.property)) _).1 hk₁
+    exact (mem_normalizer_iff.1 (normalizer_le_normalizer_ambientConnectedComponentOfOne _
+      (le_normalizer (orthogonalNormalizer_le _ _ k.property))) _).1 hk₁
   rintro _ ⟨k, rfl⟩
   refine mem_normalizer_iff.2 fun w ↦ ⟨key k, fun h ↦ ?_⟩
   simpa [mul_assoc] using key k⁻¹ h
