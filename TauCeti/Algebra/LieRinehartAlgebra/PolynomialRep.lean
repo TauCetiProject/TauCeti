@@ -59,8 +59,8 @@ vectors and monomials, because its defect is `A`-linear in all three variables.
 * `Module.Basis.lieRinehartPolynomialRep`: the representation of a Lie–Rinehart algebra, with
   `Module.Basis.lieRinehartPolynomialRep_smul` and
   `Module.Basis.lieRinehartPolynomialRep_apply_smul` its linearity in `L` and its Leibniz rule.
-* `Module.Basis.lieRinehartPolynomialRep_basis_monomial_one_of_le`: the action of `bₗ` on a
-  monomial in variables at least `l` is multiplication by `zₗ`.
+* `Module.Basis.lieRinehartPolynomialRep_basis_monomial_of_le`: the action of `bₗ` on a monomial
+  in variables at least `l` is multiplication by `zₗ`, plus the action of `bₗ` on the coefficient.
 * `Module.Basis.lieRinehartPolynomialRep_sub_mul_mem_restrictTotalDegree`: up to terms of total
   degree at most `d`, the action on a polynomial of total degree at most `d` is multiplication by
   the corresponding linear form.
@@ -151,7 +151,7 @@ private theorem coeffAct_monomial_one (x : L) (σ : ι →₀ ℕ) :
 
 private theorem coeffAct_mem {d : ℕ} (x : L) {p : S} (hp : p ∈ S≤ d) : coeffAct x p ∈ S≤ d :=
   (mem_restrictTotalDegree ι d _).2 <|
-    (Finset.sup_mono (Derivation.support_mapCoeffsToMvPolynomial_subset _ p)).trans
+    (totalDegree_le_of_support_subset (Derivation.support_mapCoeffsToMvPolynomial_subset _ p)).trans
       ((mem_restrictTotalDegree ι d p).1 hp)
 
 /-- The operator `p ↦ x(p) + g x p` attached to a bilinear map `g`, where `x` acts on the
@@ -522,7 +522,7 @@ variable (R) in
 an `A`-basis `b` of `L` indexed by a linearly ordered type `ι`, the representation of `L` on the
 polynomial algebra `A[zᵢ | i ∈ ι]` in which `bₗ` acts on a monomial with coefficient `1` in
 variables at least `l` by multiplication by `zₗ`
-(`Module.Basis.lieRinehartPolynomialRep_basis_monomial_one_of_le`). It is `A`-linear in `L` and
+(`Module.Basis.lieRinehartPolynomialRep_basis_monomial_of_le`). It is `A`-linear in `L` and
 satisfies the Leibniz rule for the anchor
 (`Module.Basis.lieRinehartPolynomialRep_smul`, `Module.Basis.lieRinehartPolynomialRep_apply_smul`),
 and every element acts as multiplication by its linear form up to terms of no larger degree
@@ -559,12 +559,16 @@ theorem lieRinehartPolynomialRep_apply_smul (x : L) (a : A) (p : MvPolynomial ι
     b.lieRinehartPolynomialRep R x (a • p) = a • b.lieRinehartPolynomialRep R x p + ⁅x, a⁆ • p :=
   op_smul_right (act b) x a p
 
-/-- A basis vector `bₗ` acts on a monomial with coefficient `1`, all of whose variables are at
-least `l`, as multiplication by the variable `zₗ`. -/
-theorem lieRinehartPolynomialRep_basis_monomial_one_of_le {l : ι} {σ : ι →₀ ℕ}
+/-- A basis vector `bₗ` acts on a monomial all of whose variables are at least `l` as
+multiplication by the variable `zₗ`, plus the action of `bₗ` on the coefficient. -/
+@[simp↓]
+theorem lieRinehartPolynomialRep_basis_monomial_of_le {l : ι} {σ : ι →₀ ℕ} (a : A)
     (h : ∀ i ∈ σ.support, l ≤ i) :
-    b.lieRinehartPolynomialRep R (b l) (monomial σ 1) = X l * monomial σ 1 :=
-  op_act_of_le b h
+    b.lieRinehartPolynomialRep R (b l) (monomial σ a) =
+      X l * monomial σ a + monomial σ ⁅b l, a⁆ := by
+  have ha (a : A) : (monomial σ a : MvPolynomial ι A) = a • monomial σ 1 := by simp [smul_monomial]
+  rw [ha, lieRinehartPolynomialRep_apply_smul, lieRinehartPolynomialRep_apply, op_act_of_le b h,
+    mul_smul_comm, ← ha ⁅b l, a⁆]
 
 /-- On polynomials of total degree at most `d`, the action of `x` is multiplication by the linear
 form `zₓ = b.constr A X x`, up to an error of total degree at most `d`. -/

@@ -87,9 +87,8 @@ least `l`, as multiplication by the variable `zₗ`. -/
 theorem pbwPolynomialRep_basis_monomial_of_le {l : ι} {σ : ι →₀ ℕ} (r : R)
     (h : ∀ i ∈ σ.support, l ≤ i) :
     b.pbwPolynomialRep (b l) (monomial σ r) = X l * monomial σ r := by
-  have hr : (monomial σ r : MvPolynomial ι R) = r • monomial σ 1 := by simp [smul_monomial]
-  rw [hr, map_smul, pbwPolynomialRep, b.lieRinehartPolynomialRep_basis_monomial_one_of_le h,
-    mul_smul_comm]
+  rw [pbwPolynomialRep, b.lieRinehartPolynomialRep_basis_monomial_of_le r h, trivial_lie_zero,
+    map_zero, add_zero]
 
 /-- On polynomials of total degree at most `d`, the action of `x` is multiplication by the linear
 form `zₓ = b.constr R X x`, up to an error of total degree at most `d`. -/

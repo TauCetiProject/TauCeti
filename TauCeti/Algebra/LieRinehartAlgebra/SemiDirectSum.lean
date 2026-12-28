@@ -16,8 +16,8 @@ public import TauCeti.Algebra.LieRinehartAlgebra.EnvelopingAlgebra.Module
 Let `(A, L)` be a Lie–Rinehart algebra over `R` and `M` a representation of it. The semidirect sum
 `M ⋊ L` of Lie algebras, in which `M` is an abelian ideal on which `L` acts through the
 representation, is again a Lie–Rinehart algebra over `A`: `A` acts componentwise and the anchor is
-that of `L`. The inclusion of `L` is a morphism of Lie–Rinehart algebras, and as an `A`-module the
-semidirect sum is `M × L`.
+that of `L`. The inclusion of `L` and the projection to `L` are morphisms of Lie–Rinehart algebras,
+and as an `A`-module the semidirect sum is `M × L`.
 
 ## Main definitions
 
@@ -25,7 +25,8 @@ semidirect sum is `M × L`.
   of a Lie–Rinehart algebra.
 * `TauCeti.LieRinehartAlgebra.Representation.semiDirectSumEquivProd`: the `A`-linear equivalence
   with `M × L`.
-* `TauCeti.LieRinehartAlgebra.Representation.inr`: the inclusion of `L`.
+* `TauCeti.LieRinehartAlgebra.Representation.inr` and
+  `TauCeti.LieRinehartAlgebra.Representation.projr`: the inclusion of `L` and the projection to it.
 -/
 
 public section
@@ -130,5 +131,22 @@ def inr : LieRinehartAlgebra.Hom (.id R A) L ρ.SemiDirectSum where
 @[simp]
 theorem inr_apply (x : L) : ρ.inr x = ⟨0, x⟩ :=
   (rfl)
+
+/-- The projection of the semidirect sum of a Lie–Rinehart algebra `(A, L)` and a representation
+to `(A, L)`, as a morphism of Lie–Rinehart algebras. -/
+def projr : LieRinehartAlgebra.Hom (.id R A) ρ.SemiDirectSum L where
+  toLieHom := LieAlgebra.SemiDirectSum.projr ρ.toLieDerivation
+  map_smul_apply' a z := by simp
+  apply_lie' a z := by simp
+
+@[simp]
+theorem projr_apply (z : ρ.SemiDirectSum) : ρ.projr z = z.right :=
+  (rfl)
+
+/-- The projection of the semidirect sum to `L` is a retraction of the inclusion of `L`. -/
+@[simp]
+theorem inr_comp_projr : ρ.inr.comp ρ.projr = LieRinehartAlgebra.Hom.id := by
+  ext x
+  simp
 
 end TauCeti.LieRinehartAlgebra.Representation

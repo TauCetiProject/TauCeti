@@ -55,7 +55,8 @@ noncomputable def filtration (p : ℤ) : Submodule R (EnvelopingAlgebra R A L) :
 variable {R A L}
 
 /-- A product of an element of `A` and at most `p` elements of `L` lies in the step of index `p`. -/
-theorem ιAlg_mul_prod_mem_filtration (a : A) {l : List L} {p : ℤ} (hl : (l.length : ℤ) ≤ p) :
+theorem ιAlg_mul_prod_map_ιLie_mem_filtration (a : A) {l : List L} {p : ℤ}
+    (hl : (l.length : ℤ) ≤ p) :
     ιAlg R A L a * (l.map (ιLie R A L)).prod ∈ filtration R A L p :=
   Submodule.subset_span ⟨a, l, hl, rfl⟩
 
@@ -73,7 +74,7 @@ on the step of index `p` when it holds for `0` and for the products of an elemen
 theorem filtration_induction {p : ℤ}
     {motive : ∀ v : EnvelopingAlgebra R A L, v ∈ filtration R A L p → Prop}
     (mul_prod : ∀ (a : A) (l : List L) (hl : (l.length : ℤ) ≤ p),
-      motive _ (ιAlg_mul_prod_mem_filtration a hl))
+      motive _ (ιAlg_mul_prod_map_ιLie_mem_filtration a hl))
     (zero : motive 0 (zero_mem _))
     (add : ∀ v w hv hw, motive v hv → motive w hw → motive (v + w) (add_mem hv hw))
     {v : EnvelopingAlgebra R A L} (hv : v ∈ filtration R A L p) : motive v hv := by
@@ -82,14 +83,14 @@ theorem filtration_induction {p : ℤ}
   simpa only [map_smul, smul_mul_assoc] using mul_prod (r • a) l hl
 
 /-- A product of at most `p` elements of `L` lies in the step of index `p`. -/
-theorem prod_mem_filtration {l : List L} {p : ℤ} (hl : (l.length : ℤ) ≤ p) :
+theorem prod_map_ιLie_mem_filtration {l : List L} {p : ℤ} (hl : (l.length : ℤ) ≤ p) :
     (l.map (ιLie R A L)).prod ∈ filtration R A L p := by
-  simpa using ιAlg_mul_prod_mem_filtration (R := R) (1 : A) hl
+  simpa using ιAlg_mul_prod_map_ιLie_mem_filtration (R := R) (1 : A) hl
 
 variable (R A L) in
 /-- The filtration is increasing. -/
 theorem filtration_mono : Monotone (filtration R A L) := fun _ _ hpq ↦
-  filtration_le_iff.2 fun a _ hl ↦ ιAlg_mul_prod_mem_filtration a (hl.trans hpq)
+  filtration_le_iff.2 fun a _ hl ↦ ιAlg_mul_prod_map_ιLie_mem_filtration a (hl.trans hpq)
 
 /-- The steps of negative index vanish. -/
 theorem filtration_eq_bot {p : ℤ} (hp : p < 0) : filtration R A L p = ⊥ :=
@@ -97,11 +98,11 @@ theorem filtration_eq_bot {p : ℤ} (hp : p < 0) : filtration R A L p = ⊥ :=
 
 /-- Elements of `A` lie in the step of index `0`. -/
 theorem ιAlg_mem_filtration_zero (a : A) : ιAlg R A L a ∈ filtration R A L 0 := by
-  simpa using ιAlg_mul_prod_mem_filtration (R := R) (L := L) a (l := []) (p := 0) (by simp)
+  simpa using ιAlg_mul_prod_map_ιLie_mem_filtration (R := R) (L := L) a (l := []) (p := 0) (by simp)
 
 /-- Elements of `L` lie in the step of index `1`. -/
 theorem ιLie_mem_filtration_one (x : L) : ιLie R A L x ∈ filtration R A L 1 := by
-  simpa using prod_mem_filtration (R := R) (A := A) (l := [x]) (p := 1) (by simp)
+  simpa using prod_map_ιLie_mem_filtration (R := R) (A := A) (l := [x]) (p := 1) (by simp)
 
 variable (R A L) in
 /-- The step of index `0` is the image of `A`. -/
@@ -134,7 +135,7 @@ theorem ιAlg_mul_mem_filtration (a : A) {p : ℤ} {v : EnvelopingAlgebra R A L}
     this hv
   refine filtration_le_iff.2 fun b l hl ↦ ?_
   rw [Submodule.mem_comap, LinearMap.mulLeft_apply, ← mul_assoc, ← map_mul]
-  exact ιAlg_mul_prod_mem_filtration _ hl
+  exact ιAlg_mul_prod_map_ιLie_mem_filtration _ hl
 
 /-- Left multiplication by an element of `L` raises the filtration by one. -/
 theorem ιLie_mul_mem_filtration (x : L) {p : ℤ} {v : EnvelopingAlgebra R A L}
@@ -143,8 +144,8 @@ theorem ιLie_mul_mem_filtration (x : L) {p : ℤ} {v : EnvelopingAlgebra R A L}
       (filtration R A L (p + 1)).comap (LinearMap.mulLeft R (ιLie R A L x)) from this hv
   refine filtration_le_iff.2 fun a l hl ↦ ?_
   rw [Submodule.mem_comap, LinearMap.mulLeft_apply, ← mul_assoc, ιLie_mul_ιAlg, add_mul, mul_assoc]
-  refine add_mem ?_ (ιAlg_mul_prod_mem_filtration _ (by omega))
-  exact ιAlg_mul_prod_mem_filtration a (l := x :: l) (by simpa using hl)
+  refine add_mem ?_ (ιAlg_mul_prod_map_ιLie_mem_filtration _ (by omega))
+  exact ιAlg_mul_prod_map_ιLie_mem_filtration a (l := x :: l) (by simpa using hl)
 
 /-- The filtration is multiplicative. -/
 instance : SetLike.GradedMonoid (filtration R A L) where
@@ -202,6 +203,6 @@ theorem map_mem_filtration {A' L' : Type*} [CommRing A'] [Algebra R A'] [LieRing
       ιAlg R A' L' (σ a) * ((l.map f).map (ιLie R A' L')).prod := by
     simp [map_list_prod, Function.comp_def]
   rw [Submodule.mem_comap, AlgHom.toLinearMap_apply, this]
-  exact ιAlg_mul_prod_mem_filtration _ (by simpa using hl)
+  exact ιAlg_mul_prod_map_ιLie_mem_filtration _ (by simpa using hl)
 
 end TauCeti.LieRinehartAlgebra.EnvelopingAlgebra

@@ -134,7 +134,8 @@ private theorem eval_word {w : List ι} (hw : w.Pairwise (· ≤ ·)) :
   | cons i w ih =>
     obtain ⟨hle, hw⟩ := List.pairwise_cons.1 hw
     rw [List.map_cons, List.map_cons, List.prod_cons, eval_ιLie_mul, ih hw,
-      b.lieRinehartPolynomialRep_basis_monomial_one_of_le fun j hj ↦ hle j (by simpa using hj)]
+      b.lieRinehartPolynomialRep_basis_monomial_of_le 1 fun j hj ↦ hle j (by simpa using hj),
+      ← LieRinehartAlgebra.anchor_apply (R := R), Derivation.map_one_eq_zero, map_zero, add_zero]
     simp only [← Multiset.cons_coe, ← Multiset.singleton_add, Multiset.toFinsupp_add,
       Multiset.toFinsupp_singleton, X, monomial_mul_monomial, one_mul]
 
@@ -156,7 +157,7 @@ private theorem exists_symbol_eq {n : ℕ} {P : MvPolynomial ι A} (hP : P.IsHom
   have hlen : ((w.map b).length : ℤ) = n := by
     rw [List.length_map, hw, Multiset.length_sort, Finsupp.card_toMultiset_eq_degree,
       not_imp_comm.1 hP.coeff_eq_zero (mem_support_iff.1 hσ)]
-  refine ⟨⟨_, ιAlg_mul_prod_mem_filtration (P.coeff σ) hlen.le⟩, ?_, ?_⟩
+  refine ⟨⟨_, ιAlg_mul_prod_map_ιLie_mem_filtration (P.coeff σ) hlen.le⟩, ?_, ?_⟩
   · rw [eval_ιAlg_mul, eval_word b (Multiset.pairwise_sort _ _), hσw, smul_monomial, smul_eq_mul,
       mul_one]
   · have hword : ((w.map b).map (SymmetricAlgebra.ι A L)).prod = b.symmetricAlgebra σ := by
@@ -220,11 +221,10 @@ theorem pbwAssociatedGradedMap_injective : Function.Injective (pbwAssociatedGrad
   have hfree := pbwAssociatedGradedMap_injective_of_basis (R := R)
     (b := Module.Free.chooseBasis A ρ.SemiDirectSum)
   -- The projection to `L` retracts the map of symmetric algebras.
-  have hretract : Function.LeftInverse
-      (SymmetricAlgebra.mapₛₗ (LinearMap.snd A _ L ∘ₗ ρ.semiDirectSumEquivProd.toLinearMap))
+  have hretract : Function.LeftInverse (SymmetricAlgebra.mapₛₗ ρ.projr.toLinearMap')
       (SymmetricAlgebra.mapₛₗ ρ.inr.toLinearMap') := fun s ↦ by
-    have hinr (x : L) : (ρ.semiDirectSumEquivProd (ρ.inr.toLinearMap' x)).2 = x := by
-      rw [LieRinehartAlgebra.Hom.toLinearMap'_apply]
+    have hinr (x : L) : ρ.projr.toLinearMap' (ρ.inr.toLinearMap' x) = x := by
+      rw [LieRinehartAlgebra.Hom.toLinearMap'_apply, LieRinehartAlgebra.Hom.toLinearMap'_apply]
       simp
     rw [← RingHom.comp_apply, SymmetricAlgebra.mapₛₗ_comp_mapₛₗ _ _ (LinearMap.id (R := A))
       (fun _ ↦ rfl) hinr, SymmetricAlgebra.mapₛₗ_eq_id (fun _ ↦ rfl) LinearMap.id_apply,
