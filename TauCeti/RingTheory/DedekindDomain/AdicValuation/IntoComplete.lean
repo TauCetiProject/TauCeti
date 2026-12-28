@@ -51,17 +51,15 @@ theorem exists_adicCompletionHom {A E : Type*} [CommRing A] [IsDedekindDomain A]
   refine ⟨j.symm.toRingHom.comp g, jR.symm.toRingHom.comp gR,
     RingHom.isLocalHom_comp _ _, ?_, ?_⟩
   · ext x
-    apply j.injective
-    simp [j, g, adicCompletionExtension_coe, algebraMap_adicCompletion]
+    apply (j.symm_apply_eq).mpr
+    simpa only [j, g, adicCompletionEquiv_apply, algebraMap_adicCompletionExtensionAlgebra] using
+      v.algebraMap_adicCompletionExtension_algebraMap (L := K) w x
   · ext x
-    apply j.injective
-    have hx := jR.apply_symm_apply (gR x)
-    rw [adicCompletionIntegersEquiv_apply] at hx
-    simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom, j, RingEquiv.apply_symm_apply,
-      adicCompletionEquiv_apply]
-    have h := congrArg Subtype.val hx
-    rw [algebraMap_adicCompletionIntegers_apply, coe_adicCompletionIntegersExtension] at h
-    simpa only [algebraMap_adicCompletion, Function.comp_apply, Algebra.algebraMap_self_apply,
-      ValuationSubring.algebraMap_apply] using h
+    apply (j.eq_symm_apply).mpr
+    dsimp only [RingHom.comp_apply, RingEquiv.coe_toRingHom, j, jR]
+    rw [adicCompletionEquiv_apply, algebraMap_adicCompletion_eq_algebraMap_adicCompletionIntegers,
+      algebraMap_adicCompletionIntegersEquiv_symm]
+    simpa only [g, gR, ValuationSubring.algebraMap_apply] using
+      coe_adicCompletionIntegersExtension E K v w x
 
 end TauCeti.IsDiscreteValuationRing

@@ -49,14 +49,13 @@ theorem exists_bijOn_blocks_and_characters {p : ℕ} [Fact p.Prime]
         ∀ {G : Type*} [Group G] [Finite G], Monoid.exponent G ∣ e →
           Set.BijOn (centerMapRingHom G fO) {b | IsBlockIdempotent b}
             {b | IsBlockIdempotent b} ∧
-          ∀ b : Subalgebra.center (v.adicCompletionIntegers F) (v.adicCompletionIntegers F)[G],
+          ∀ b : (v.adicCompletionIntegers F)[G],
             Set.BijOn (fun χ ↦ f ∘ χ)
-              (blockCharacters (v.adicCompletion F) (b : (v.adicCompletionIntegers F)[G]))
-              (blockCharacters K (centerMapRingHom G fO b : O[G])) ∧
+              (blockCharacters (v.adicCompletion F) b)
+              (blockCharacters K (mapRingHom G fO b)) ∧
             Set.BijOn (fun χ ↦ f ∘ χ)
-              (heightZeroCharacters (v.adicCompletion F) p (residue _)
-                (b : (v.adicCompletionIntegers F)[G]))
-              (heightZeroCharacters K p (residue O) (centerMapRingHom G fO b : O[G])) := by
+              (heightZeroCharacters (v.adicCompletion F) p (residue _) b)
+              (heightZeroCharacters K p (residue O) (mapRingHom G fO b)) := by
   obtain ⟨v, hv, f, fO, hlocal, hroot, hcomm⟩ :=
     hζ.exists_modularSystemEmbedding (O := O) (p := p)
   refine ⟨v, hv, f, fO, hlocal, hcomm, hroot, ?_⟩
@@ -69,7 +68,6 @@ theorem exists_bijOn_blocks_and_characters {p : ℕ} [Fact p.Prime]
       Module.finrank (v.adicCompletion F) (V ⟶ V) = 1 :=
     finrank_end_eq_one_of_isPrimitiveRoot (isPrimitiveRoot_embedding_zeta v) hG V
   intro b
-  rw [coe_centerMapRingHom]
   exact ⟨bijOn_algebraMap_comp_blockCharacters hcomm hK,
     bijOn_algebraMap_comp_heightZeroCharacters hcomm hK (ResidueField.map fO).injective
       (ResidueField.map_comp_residue fO).symm⟩

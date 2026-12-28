@@ -66,9 +66,9 @@ completion of `ℚ` to `K` is bijective (`TauCeti.Cyclotomic.adicCompletionExten
 so `K ≃A[ℚ] ℚ_[p]` by `IsDedekindDomain.HeightOneSpectrum.adicCompletionEquivPadic`, which applies
 to every number field of local degree `1`.
 
-Conversely, a primitive `e`-th root in the fraction field of a complete DVR with positive residue
-characteristic `p` determines compatible maps from the cyclotomic completion at a place above
-`p` and its valuation ring (`IsPrimitiveRoot.exists_modularSystemEmbedding`).
+Conversely, a primitive `e`-th root in the characteristic-zero fraction field of a complete DVR
+with positive residue characteristic `p` determines compatible maps from the cyclotomic completion
+at a place above `p` and its valuation ring (`IsPrimitiveRoot.exists_modularSystemEmbedding`).
 
 ## References
 
@@ -357,10 +357,10 @@ variable {e : ℕ} [NeZero e] {O K : Type*} [CommRing O] [IsDomain O]
 
 local notation "F" => complexField e
 
-/-- A primitive `e`-th root in the fraction field of a complete DVR of residue characteristic
-`p` determines a place of the `e`-th cyclotomic field above `p` and compatible maps on the
-completed fields and their valuation rings. The integral map is local, so the induced map on
-residue fields is injective. -/
+/-- A primitive `e`-th root in the characteristic-zero fraction field of a complete DVR of residue
+characteristic `p` determines a place of the `e`-th cyclotomic field above `p` and compatible maps
+on the completed fields and their valuation rings. The integral map is local, so the induced
+map on residue fields is injective. -/
 theorem exists_modularSystemEmbedding {p : ℕ} [Fact p.Prime] [CharP (ResidueField O) p]
     {ζ : K} (hζ : IsPrimitiveRoot ζ e) :
     ∃ v : HeightOneSpectrum (𝓞 F), (p : 𝓞 F) ∈ v.asIdeal ∧
