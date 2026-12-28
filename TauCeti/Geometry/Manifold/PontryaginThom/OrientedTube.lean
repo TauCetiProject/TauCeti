@@ -19,11 +19,8 @@ Let `τ : S × V → M` be a framed tube around `f : S → M` (`TauCeti.IsFramed
 space of finite dimension oriented by `ω`. This file shows that if `τ` preserves orientations at
 `(s, 0)`, for the product of `oS` with the constant orientation of `V`, then the local cross product
 of the framed tube (`TauCeti.IsFramedTube.localCross`, core first) carries the local orientation of
-`S` at `s` times that of `V` at `0` to the Koszul sign `(-1) ^ (dim S * dim V)` times the local
-orientation of `M` at `f s`
-(`TauCeti.IsFramedTube.localCross_tmul_eq_neg_one_pow_smul_toHomologicalOrientation`).
-
-For the fibre `ℂ` with its complex orientation the sign is `1`. So the fundamental classes of
+`S` at `s` times that of `V` at `0` to the local orientation of `M` at `f s`
+(`TauCeti.IsFramedTube.localCross_tmul_eq_toHomologicalOrientation`). So the fundamental classes of
 smooth orientations satisfy the orientation convention "core followed by fibre" of the cap formula
 for the Euler class: if `τ` preserves orientations along the core, the local class of `[M]` at
 `f s` is the image under the tube of the local class of `[S]` at `s` times the complex local
@@ -38,17 +35,17 @@ The proof compares the two cross products involved. The local cross product of t
 shuffle cross product of local homology read through the tube, which agrees with the cubical local
 cross product `TauCeti.localHomologyCross`
 (`TauCeti.singularHomologyMap_prodPairIso_shufflePair_eq_localHomologyCross_zero`). The cubical
-local cross product of the local orientations of `oS` and `ω` is the Koszul sign times the local
-orientation of the product orientation
-(`TauCeti.Manifold.Orientation.coe_prod_toHomologicalOrientation_apply`), and the tube carries the
+local cross product of the local orientations of `oS` and `ω` is the local orientation of the
+product orientation
+(`TauCeti.Manifold.Orientation.toHomologicalOrientation_prod`), and the tube carries the
 latter to the local orientation of `M`, since its local index at `(s, 0)` is its orientation sign
 (`TauCeti.Manifold.Orientation.localIndex_toHomologicalOrientation`).
 
 ## Main results
 
-* `TauCeti.IsFramedTube.localCross_tmul_eq_neg_one_pow_smul_toHomologicalOrientation`: an
+* `TauCeti.IsFramedTube.localCross_tmul_eq_toHomologicalOrientation`: an
   orientation-preserving tube relates the local orientations of the core, the fibre and the
-  ambient manifold by the local cross product, up to the Koszul sign.
+  ambient manifold by the local cross product.
 * `TauCeti.IsFramedTube.singularHomologyToLocalHomology_eq_localCross_complexUnitLocalOrientation`:
   for the fibre `ℂ`, classes whose local images are the smooth local orientations satisfy the
   convention "core followed by fibre" of the Euler class cap formula.
@@ -152,10 +149,9 @@ space of dimension `k + 1` oriented by `ω`. If `τ` preserves orientations at `
 product of `oS` with the constant orientation of `ω`, then for any class `y ∈ H_{m+1}(S; ℤ)` whose
 image in the local homology at `s` is the local orientation of `oS`, the local cross product of
 the tube, core first, carries the local class of `y` at `s` times the local orientation of `ω`
-(read with the unit coefficients of the fibre) to `(-1) ^ ((m + 1) (k + 1))` times the local
-orientation of `oM` at `f s` (read with the coefficients `ℤ ⊗ ULift ℤ` of the local cross
-product). -/
-theorem localCross_tmul_eq_neg_one_pow_smul_toHomologicalOrientation [NormedAddCommGroup V]
+(read with the unit coefficients of the fibre) to the local orientation of `oM` at `f s` (read with
+the coefficients `ℤ ⊗ ULift ℤ` of the local cross product). -/
+theorem localCross_tmul_eq_toHomologicalOrientation [NormedAddCommGroup V]
     [NormedSpace ℝ V] [FiniteDimensional ℝ V] [ChartedSpace (E × V) (S × V)] {k : ℕ}
     {f : S → M} {τ : S × V → M} (h : IsFramedTube f τ)
     (hE : finrank ℝ E = m + 1) (hV : finrank ℝ V = k + 1) (hF : finrank ℝ F = m + 1 + k + 1)
@@ -173,23 +169,22 @@ theorem localCross_tmul_eq_neg_one_pow_smul_toHomologicalOrientation [NormedAddC
             integralCoeffIso.hom (k + 1)
             ((Manifold.Orientation.model (I := 𝓘(ℝ, V)) ω (by simp [hV])).toHomologicalOrientation
               hV 0).val) =
-      ((-1 : ℤ) ^ ((m + 1) * (k + 1))) •
-        (TopPair.ofSubset ({f s}ᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap
-          (λ_ (ModuleCat.of ℤ (ULift.{0} ℤ))).inv (m + 1 + (k + 1))
-          (oM.toHomologicalOrientation hF (f s)).val := by
+      (TopPair.ofSubset ({f s}ᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap
+        (λ_ (ModuleCat.of ℤ (ULift.{0} ℤ))).inv (m + 1 + (k + 1))
+        (oM.toHomologicalOrientation hF (f s)).val := by
   set oV := Manifold.Orientation.model (I := 𝓘(ℝ, V)) ω (by simp [hV])
   set u := (oS.toHomologicalOrientation hE s).val
   set w := (oV.toHomologicalOrientation hV 0).val
   set τc := h.tubeContinuousMap
   have hs := h.tubeContinuousMap_preimage_subset s
   -- The product of the local orientations at `(s, 0)` is the restricted local cross product, and
-  -- the tube carries it to the Koszul sign times the local orientation of `M` at `f s`.
+  -- the tube carries it to the local orientation of `M` at `f s`.
   have hprod := HomologicalOrientation.coe_prod_apply hE (oS.toHomologicalOrientation hE)
     (oV.toHomologicalOrientation hV) (s, 0)
   have hs' : τc ⁻¹' {f s} ⊆ {(s, 0)} := hs.trans singleton_prod_singleton.subset
   have hA : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) τc hs (m + 1 + (k + 1))
       (localHomologyCross {s} ({0} : Set V) (m + 1) (k + 1) (u ⊗ₜ w)) =
-      ((-1 : ℤ) ^ ((m + 1) * (k + 1))) • (oM.toHomologicalOrientation hF (f s)).val := by
+      (oM.toHomologicalOrientation hF (f s)).val := by
     rw [← localHomologyRestriction_comp_localHomologyMap _ τc singleton_prod_singleton.ge hs',
       ConcreteCategory.comp_apply, ← hprod]
     open Manifold.Orientation in
@@ -204,7 +199,7 @@ theorem localCross_tmul_eq_neg_one_pow_smul_toHomologicalOrientation [NormedAddC
   rw [h.localCross_eq_comp_localHomologyMap, ConcreteCategory.comp_apply,
     ConcreteCategory.comp_apply, hy]
   simp only [ConcreteCategory.comp_apply]
-  rw [hB, hA, map_zsmul]
+  rw [hB, hA]
 
 /-- **Smooth orientations along a tube with fibre `ℂ` follow the convention "core followed by
 fibre".** Let `τ : S × ℂ → M` be a framed tube around `f`, with `S` and `M` smooth manifolds
@@ -237,13 +232,12 @@ theorem singularHomologyToLocalHomology_eq_localCross_complexUnitLocalOrientatio
       (h.localCross (ModuleCat.of ℤ (ULift.{0} ℤ)) s (m + 1) 2 (m + 1 + 2) rfl).hom
         (singularHomologyToLocalHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) s (m + 1) y ⊗ₜ
           complexUnitLocalOrientation) := by
-  have key := h.localCross_tmul_eq_neg_one_pow_smul_toHomologicalOrientation (k := 1) hE
+  have key := h.localCross_tmul_eq_toHomologicalOrientation (k := 1) hE
     Complex.finrank_real_complex hF oS Complex.orientation oM s hτ y hy
   rw [Manifold.Orientation.toHomologicalOrientation_model_zero] at key
   rw [singularHomologyToLocalHomology_singularHomologyFunctor_map, hz,
     complexUnitLocalOrientation_def]
-  refine Eq.trans ?_ key.symm
-  rw [Even.neg_one_pow ⟨m + 1, by ring⟩, one_smul]
+  exact key.symm
 
 end Smooth
 
