@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.NumberTheory.UnitEquation.TwoVariables
 import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
 import TauCeti.RingTheory.DedekindDomain.SInteger.FiniteSupport
+import TauCeti.RingTheory.DedekindDomain.SInteger.IntegralClosure
 import TauCeti.RingTheory.DedekindDomain.SInteger.Unit.Factor
 import TauCeti.RingTheory.DedekindDomain.SInteger.Unit.FiniteSupport
 
@@ -43,10 +44,17 @@ For a decomposable form `G = c * ∏ j, l j ^ e j` on `K^ι` with every `e j ≠
 * `TauCeti.NumberField.finite_setOf_mul_prod_eq`: for `m ≠ 0`, the equation `G x = m` has only
   finitely many `S`-integral solutions.
 
+The same holds when the linear factors are defined only over a finite extension `L` of `K`, as for
+the binary forms of Thue's equation, while the points stay in `K^ι`: the images of the solutions
+are solutions over `L` at the primes above `S`, and two solutions over `K` on one line of `L^ι`
+differ by an `S`-unit of `K`.
+
+* `TauCeti.NumberField.finite_setOf_mul_prod_algebraMap_eq` and
+  `TauCeti.NumberField.exists_finite_forall_exists_eq_smul_of_mul_prod_algebraMap_mem_unit`: the
+  two theorems above for points of `K^ι` and linear factors over `L`.
+
 The only Diophantine input is the unit equation in two variables,
-`TauCeti.NumberField.finite_setOf_unit_add_unit_eq_one`. The linear factors are required to be
-defined over `K`; a binary form whose factors are defined only over an extension of `K`, as in
-Thue's equation, has to be handled over that extension first.
+`TauCeti.NumberField.finite_setOf_unit_add_unit_eq_one`.
 
 ## References
 
@@ -327,5 +335,114 @@ theorem finite_setOf_mul_prod_eq (S : Finset (HeightOneSpectrum (𝓞 K)))
     mul_prod_apply_smul_pow]
 
 end DecomposableForm
+
+section Extension
+
+/-! ### Linear factors defined over an extension
+
+The points stay in `K^ι` while the linear factors have coefficients in an extension `L`. A point
+of `K^ι` is `S`-integral exactly when its image in `L^ι` is integral at the primes of `L` above `S`
+(`IsDedekindDomain.algebraMap_mem_integer_primesAbove_iff`), so the theorems over `L` apply to
+the images. For the unit version, two solutions over `K` on one line of `L^ι` differ by a scalar of
+`K` that is a unit at the primes above `S`, hence an `S`-unit
+(`IsDedekindDomain.map_mem_unit_primesAbove_iff`). -/
+
+variable {L ι κ : Type*} [Field L] [NumberField L] [Algebra K L] [Fintype κ]
+
+/-- **Decomposable form equations with factors over an extension.** Let `L / K` be an extension
+of number fields and `G = c * ∏ j, l j ^ e j` a decomposable form on `L^ι` whose linear factors are
+triangularly connected with trivial common kernel and occur with nonzero exponents. For `m ≠ 0`,
+only finitely many `S`-integral points `x` of `K^ι` satisfy `G x = m`. -/
+theorem finite_setOf_mul_prod_algebraMap_eq (S : Finset (HeightOneSpectrum (𝓞 K)))
+    (l : κ → Dual L (ι → L)) (hl : IsTriangularlyConnected l)
+    (hker : ⨅ j, LinearMap.ker (l j) = ⊥) (c : L) (e : κ → ℕ) (he : ∀ j, e j ≠ 0) {m : L}
+    (hm : m ≠ 0) :
+    {x : ι → K | (∀ i, x i ∈ (S : Set (HeightOneSpectrum (𝓞 K))).integer K) ∧
+      c * ∏ j, l j (algebraMap K L ∘ x) ^ e j = m}.Finite := by
+  have hT := HeightOneSpectrum.primesAbove_finite (𝓞 K) (𝓞 L) S.finite_toSet
+  have h := finite_setOf_mul_prod_eq hT.toFinset l hl hker c e he hm
+  rw [hT.coe_toFinset] at h
+  refine (h.preimage (Function.Injective.injOn fun x y hxy ↦ _root_.funext fun i ↦
+    (algebraMap K L).injective (congrFun hxy i))).subset fun x ⟨hx, hxm⟩ ↦ ⟨fun i ↦ ?_, hxm⟩
+  exact (algebraMap_mem_integer_primesAbove_iff (B := 𝓞 L) L _).mpr (hx i)
+
+/-- If over `L` the point `x` of `K^ι` is a multiple of `z` by a unit at the primes above `S`, then
+it is a multiple of `z` by an `S`-unit of `K`. -/
+private theorem exists_mem_unit_eq_smul_of_algebraMap_comp_eq_smul
+    (S : Finset (HeightOneSpectrum (𝓞 K))) {x z : ι → K} {s : Lˣ}
+    (hs : s ∈ (HeightOneSpectrum.primesAbove (𝓞 K) (𝓞 L)
+      (S : Set (HeightOneSpectrum (𝓞 K)))).unit L)
+    (h : algebraMap K L ∘ x = (s : L) • (algebraMap K L ∘ z)) :
+    ∃ u : Kˣ, u ∈ (S : Set (HeightOneSpectrum (𝓞 K))).unit K ∧ x = (u : K) • z := by
+  set φ := algebraMap K L
+  have hcoord (i : ι) : φ (x i) = s * φ (z i) := congrFun h i
+  by_cases hz : z = 0
+  · exact ⟨1, one_mem _, _root_.funext fun i ↦ φ.injective (by simp [hcoord, hz])⟩
+  -- The scalar `s` is the image of `x i / z i ∈ K` for any `i` with `z i ≠ 0`.
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hz
+  have hr : φ (x i / z i) = s := by
+    rw [map_div₀, hcoord, mul_div_cancel_right₀ _ ((map_ne_zero φ).mpr hi)]
+  have hr0 : x i / z i ≠ 0 := fun h0 ↦ s.ne_zero (by rw [← hr, h0, map_zero])
+  refine ⟨Units.mk0 _ hr0, ?_, _root_.funext fun j ↦ φ.injective ?_⟩
+  · rw [← map_mem_unit_primesAbove_iff (B := 𝓞 L) L]
+    convert hs using 1
+    ext
+    simp [φ, hr]
+  · simp only [Pi.smul_apply, smul_eq_mul, Units.val_mk0, map_mul, hr, hcoord]
+
+/-- **Decomposable forms with factors over an extension at `S`-unit values.** Let `L / K` be an
+extension of number fields and `G = c * ∏ j, l j ^ e j` a decomposable form on `L^ι` whose linear
+factors are triangularly connected with trivial common kernel and occur with nonzero exponents.
+Then the `S`-integral points of `K^ι` at which `G` takes the value of an `S`-unit of `K` are
+`S`-unit multiples of finitely many of them. -/
+theorem exists_finite_forall_exists_eq_smul_of_mul_prod_algebraMap_mem_unit
+    (S : Finset (HeightOneSpectrum (𝓞 K))) (l : κ → Dual L (ι → L))
+    (hl : IsTriangularlyConnected l) (hker : ⨅ j, LinearMap.ker (l j) = ⊥) (c : L) (e : κ → ℕ)
+    (he : ∀ j, e j ≠ 0) :
+    ∃ F : Set (ι → K), F.Finite ∧
+      F ⊆ {x | (∀ i, x i ∈ (S : Set (HeightOneSpectrum (𝓞 K))).integer K) ∧
+        ∃ u : Kˣ, u ∈ (S : Set (HeightOneSpectrum (𝓞 K))).unit K ∧
+          algebraMap K L u = c * ∏ j, l j (algebraMap K L ∘ x) ^ e j} ∧
+      ∀ x : ι → K, (∀ i, x i ∈ (S : Set (HeightOneSpectrum (𝓞 K))).integer K) →
+        (∃ u : Kˣ, u ∈ (S : Set (HeightOneSpectrum (𝓞 K))).unit K ∧
+          algebraMap K L u = c * ∏ j, l j (algebraMap K L ∘ x) ^ e j) →
+        ∃ y ∈ F, ∃ u : Kˣ, u ∈ (S : Set (HeightOneSpectrum (𝓞 K))).unit K ∧
+          x = (u : K) • y := by
+  classical
+  set φ := algebraMap K L
+  set Sol : Set (ι → K) := {x | (∀ i, x i ∈ (S : Set (HeightOneSpectrum (𝓞 K))).integer K) ∧
+    ∃ u : Kˣ, u ∈ (S : Set (HeightOneSpectrum (𝓞 K))).unit K ∧
+      φ u = c * ∏ j, l j (φ ∘ x) ^ e j}
+  have hT := HeightOneSpectrum.primesAbove_finite (𝓞 K) (𝓞 L) S.finite_toSet
+  obtain ⟨F', hF', -, hF'x⟩ :=
+    exists_finite_forall_exists_eq_smul_of_mul_prod_mem_unit hT.toFinset l hl hker c e he
+  set T := HeightOneSpectrum.primesAbove (𝓞 K) (𝓞 L) (S : Set (HeightOneSpectrum (𝓞 K)))
+  rw [hT.coe_toFinset] at hF'x
+  -- The images of the solutions over `K` are solutions over `L`.
+  have himage (x : ι → K) (hx : x ∈ Sol) :
+      ∃ y ∈ F', ∃ s : Lˣ, s ∈ T.unit L ∧ φ ∘ x = (s : L) • y := by
+    obtain ⟨hxi, u, hu, hxu⟩ := hx
+    refine hF'x (φ ∘ x) (fun i ↦ ?_) ⟨Units.map φ u, ?_, by simpa using hxu⟩
+    · exact (algebraMap_mem_integer_primesAbove_iff (B := 𝓞 L) L _).mpr (hxi i)
+    · exact (map_mem_unit_primesAbove_iff (B := 𝓞 L) L _).mpr hu
+  -- Choose one solution over `K` on each line through a point of `F'` that carries one.
+  let Q : Set (ι → L) := {y ∈ F' | ∃ z ∈ Sol, ∃ t : Lˣ, t ∈ T.unit L ∧ φ ∘ z = (t : L) • y}
+  let rep : (ι → L) → ι → K := fun y ↦
+    if h : ∃ z ∈ Sol, ∃ t : Lˣ, t ∈ T.unit L ∧ φ ∘ z = (t : L) • y then h.choose else 0
+  refine ⟨rep '' Q, (hF'.subset (Set.sep_subset _ _)).image _, ?_, fun x hx hxu ↦ ?_⟩
+  · rintro _ ⟨y, ⟨-, hy⟩, rfl⟩
+    simp only [rep, dite_eq_left hy]
+    exact hy.choose_spec.1
+  obtain ⟨y, hy, s, hsT, hs⟩ := himage x ⟨hx, hxu⟩
+  have hQ : ∃ z ∈ Sol, ∃ t : Lˣ, t ∈ T.unit L ∧ φ ∘ z = (t : L) • y := ⟨x, ⟨hx, hxu⟩, s, hsT, hs⟩
+  obtain ⟨-, t, htT, hzt⟩ := hQ.choose_spec
+  have hrep : rep y = hQ.choose := dite_eq_left hQ
+  refine ⟨rep y, ⟨y, ⟨hy, hQ⟩, rfl⟩, ?_⟩
+  rw [hrep]
+  set z := hQ.choose
+  refine exists_mem_unit_eq_smul_of_algebraMap_comp_eq_smul S (div_mem hsT htT) ?_
+  rw [hs, hzt, smul_smul, Units.val_div_eq_div_val, div_mul_cancel₀ _ t.ne_zero]
+
+end Extension
 
 end TauCeti.NumberField
