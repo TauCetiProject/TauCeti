@@ -267,7 +267,8 @@ private theorem enriquesPrefix_sumElim_rank {k : ℕ} (hk : k + 1 ≤ 3) :
 
 /-- **Successive Enriques sections have 2-connected inclusions.** The relative Lefschetz range
 covers both degrees one and two in all three parent dimensions. The section in the parent
-is identified with the next projective prefix by a homeomorphism that fixes every projective line. -/
+is identified with the next projective prefix by a homeomorphism that fixes every projective
+line. -/
 theorem enriquesPrefixInclusion_isNConnected (k : ℕ) (hk : k + 1 ≤ 3) :
     (enriquesPrefixInclusion k hk).IsNConnected 2 := by
   let p := enriquesPrefix (Nat.le_of_succ_le hk)
