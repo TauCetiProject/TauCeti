@@ -47,7 +47,7 @@ pair of pants and on the spheres with moving input ends with their cylindrical w
 
 Consequently, if maps `f k` have orthonormal jets in `W^{1,p}_0(U, V)` whose `Lᵖ` norms tend to
 zero, then for every `r > 0` their jets are eventually elements of `W^{1,p}_0(U, V)` of norm at most
-`r` (`TauCeti.ConformalSobolev.eventually_exists_ae_eq_orthonormalJet_and_norm_le`), the form of the
+`r` (`Filter.Eventually.eventually_exists_ae_eq_orthonormalJet_and_norm_le`), the form of the
 smallness hypothesis of the gluing theorems.
 
 ## Main results
@@ -58,7 +58,7 @@ smallness hypothesis of the gluing theorems.
 * `TauCeti.ConformalSobolev.toLp_orthonormalJet_mem_W1p_of_puncturedPlane`: the same on the plane
   minus finitely many points, for a weight whose metric is at least cylindrical near the points and
   near `∞`.
-* `TauCeti.ConformalSobolev.eventually_exists_ae_eq_orthonormalJet_and_norm_le`: maps whose
+* `Filter.Eventually.eventually_exists_ae_eq_orthonormalJet_and_norm_le`: maps whose
   orthonormal jets lie in `W^{1,p}_0` and tend to zero in `Lᵖ` are eventually small in `W^{1,p}_0`.
 
 ## References
@@ -146,14 +146,15 @@ theorem toLp_orthonormalJet_mem_W1p_of_exhaustion (hρ : IsWeight U ρ) (hpt : p
     simp only [orthonormalJet_apply, h.fderiv_eq, h.eq_of_nhds]
 
 /-- **Maps whose orthonormal jets tend to zero in `Lᵖ` are eventually small in `W^{1,p}_0`.** Let
-`f k` be maps whose orthonormal jets for the weight `ρ`, whenever they lie in `Lᵖ(U, ρ ds dt)`,
-have their classes in `W^{1,p}_0(U, V)`, as on a domain exhausted by cutoffs of bounded gradient
+`f k` be maps such that, eventually, the orthonormal jet of `f k` for the weight `ρ` has its class
+in `W^{1,p}_0(U, V)` whenever it lies in `Lᵖ(U, ρ ds dt)`, as for `C²` maps on a domain exhausted by
+cutoffs of bounded gradient when `1 ≤ p < ∞`
 (`TauCeti.ConformalSobolev.toLp_orthonormalJet_mem_W1p_of_exhaustion`). If the jets eventually lie
 in `Lᵖ(U, ρ ds dt)` with `Lᵖ` norms tending to zero, then for every `r > 0`, eventually the class of
 the orthonormal jet of `f k` is an element of `W^{1,p}_0(U, V)` of norm at most `r`. -/
-theorem eventually_exists_ae_eq_orthonormalJet_and_norm_le {ι : Type*} {l : Filter ι}
-    {f : ι → ℝ × ℝ → V}
-    (hmem : ∀ k (hk : MemLp (orthonormalJet ρ (f k)) p (areaMeasure U ρ)),
+theorem _root_.Filter.Eventually.eventually_exists_ae_eq_orthonormalJet_and_norm_le {ι : Type*}
+    {l : Filter ι} {f : ι → ℝ × ℝ → V}
+    (hmem : ∀ᶠ k in l, ∀ hk : MemLp (orthonormalJet ρ (f k)) p (areaMeasure U ρ),
       hk.toLp (orthonormalJet ρ (f k)) ∈ W1p V U ρ p)
     (hj : ∀ᶠ k in l, MemLp (orthonormalJet ρ (f k)) p (areaMeasure U ρ))
     (htend : Tendsto (fun k ↦ eLpNorm (orthonormalJet ρ (f k)) p (areaMeasure U ρ)) l (𝓝 0))
@@ -161,8 +162,9 @@ theorem eventually_exists_ae_eq_orthonormalJet_and_norm_le {ι : Type*} {l : Fil
     ∀ᶠ k in l, ∃ x : W1p V U ρ p,
       (x : Lp (V × V × V) p (areaMeasure U ρ)) =ᵐ[areaMeasure U ρ] orthonormalJet ρ (f k) ∧
         ‖x‖ ≤ r := by
-  filter_upwards [hj, htend.eventually (Iio_mem_nhds (ENNReal.ofReal_pos.2 hr))] with k hk hkr
-  refine ⟨⟨hk.toLp _, hmem k hk⟩, hk.coeFn_toLp, ?_⟩
+  filter_upwards [hmem, hj, htend.eventually (Iio_mem_nhds (ENNReal.ofReal_pos.2 hr))]
+    with k hmk hk hkr
+  refine ⟨⟨hk.toLp _, hmk hk⟩, hk.coeFn_toLp, ?_⟩
   rw [← Submodule.norm_coe, Submodule.coe_mk, Lp.norm_toLp]
   exact ENNReal.toReal_le_of_le_ofReal hr.le hkr.le
 
