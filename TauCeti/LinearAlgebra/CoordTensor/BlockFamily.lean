@@ -69,6 +69,8 @@ any finite family into a block family.
 * `TauCeti.CoordTensor.IsBlockFamily.entrySize_sum_eq_sup`: the entry size of the sum.
 * `TauCeti.CoordTensor.IsBlockFamily.flatRank_sum`,
   `TauCeti.CoordTensor.IsBlockFamily.flatRank_sum_eq_sup`: flattening ranks of the sum.
+* `TauCeti.CoordTensor.flatRank_diagonal_le`: a diagonal tensor with diagonal of length `q` has
+  flattening rank at most `q` across every cut.
 
 ## References
 
@@ -372,6 +374,40 @@ theorem IsBlockFamily.flatRank_sum_eq_sup [Ring K] [IsDomain K] [StrongRankCondi
     refine le_antisymm (Finset.le_sup_of_le (Finset.mem_univ i) (by simp [hf, hi]))
       (Finset.sup_le fun j _ => ?_)
     split_ifs <;> simp
+
+/-- Across every cut, a diagonal tensor with diagonal `c : Fin q → K` has flattening rank at most
+`q`: the columns of its flattening are sums of the `q` vectors that are `c j` at the index tuple
+`(j, …, j)` on `S` and `0` elsewhere. -/
+theorem flatRank_diagonal_le [Semiring K] [StrongRankCondition K] [Fintype ι] {q : ℕ}
+    (c : Fin q → K) : (diagonal d c).flatRank S ≤ q := by
+  let u (j : Fin q) (x : ∀ p : {p // p ∈ S}, Fin ((diagonal d c).dim p)) : K :=
+    if ∀ p, (x p : ℕ) = j then c j else 0
+  have hle : Submodule.span K (Set.range ((diagonal d c).flattening S).col) ≤
+      Submodule.span K (Set.range u) := by
+    refine Submodule.span_le.2 ?_
+    rintro _ ⟨y, rfl⟩
+    -- The term `j` contributes to the column `y` only if `y` is constant with value `j`.
+    have hcol : ((diagonal d c).flattening S).col y =
+        ∑ j : Fin q, if ∀ p, (y p : ℕ) = j then u j else 0 := by
+      ext x
+      rw [Matrix.col_apply, flattening_apply, coeff_diagonal, Finset.sum_apply]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [ite_apply, Pi.zero_apply, ← ite_and]
+      refine if_congr ⟨fun h => ⟨fun p => ?_, fun p => ?_⟩, fun h s => ?_⟩ rfl rfl
+      · simpa [Equiv.piEquivPiSubtypeProd_symm_apply, p.property] using h p
+      · simpa [Equiv.piEquivPiSubtypeProd_symm_apply, p.property] using h p
+      · by_cases hs : s ∈ S
+        · simp [Equiv.piEquivPiSubtypeProd_symm_apply, hs, h.2 ⟨s, hs⟩]
+        · simp [Equiv.piEquivPiSubtypeProd_symm_apply, hs, h.1 ⟨s, hs⟩]
+    rw [hcol]
+    refine Submodule.sum_mem _ fun j _ => ?_
+    split_ifs
+    · exact Submodule.subset_span ⟨j, rfl⟩
+    · exact Submodule.zero_mem _
+  have := Module.Finite.span_of_finite K (Set.finite_range u)
+  rw [flatRank_def, ← Matrix.finrank_span_range_col]
+  exact (Submodule.finrank_mono hle).trans
+    ((finrank_range_le_card u).trans_eq (Fintype.card_fin q))
 
 end FlatRank
 
