@@ -26,8 +26,8 @@ the nondegeneracy hypothesis of Stepanov's bound for `y ^ d = f(x)`.
 The file also records that `-(X ^ 2 + 1)` is squarefree over a field of characteristic other than
 two, the polynomial of the conic `x ^ 2 + y ^ 2 + 1 = 0` in the form `y ^ 2 = f(x)`.
 
-If the characteristic is zero or exceeds the degree of a nonzero polynomial, its irreducible
-and squarefree divisors are separable. The irreducible case is adapted from B. Braams,
+If the characteristic is zero or exceeds the degree of a polynomial, it is separable
+whenever it is irreducible or squarefree. The irreducible case is adapted from B. Braams,
 `lean-POLY` (<https://github.com/bjbraams/lean-POLY>), `POLY/Squarefree/Decomposition.lean`,
 `POLY.Polynomial.separable_of_irreducible_of_dvd`.
 -/
@@ -62,31 +62,30 @@ theorem ne_C_mul_pow {R : Type*} [CommSemiring R] [NoZeroDivisors R] {f : R[X]}
 
 end Squarefree
 
-namespace Polynomial
+section
 
-variable {F : Type*} [Field F]
+variable {F : Type*} [Field F] {p : F[X]}
 
-/-- If `ringChar F = 0` or `deg f < ringChar F`, an irreducible divisor of `f ≠ 0` is separable:
-its degree is at most `deg f`, hence nonzero in `F`. -/
-theorem separable_of_irreducible_of_dvd {f p : F[X]}
-    (hchar : ringChar F = 0 ∨ f.natDegree < ringChar F) (hf : f ≠ 0) (hp : Irreducible p)
-    (hpf : p ∣ f) : p.Separable :=
+/-- An irreducible polynomial is separable in characteristic zero or above its degree. -/
+theorem Irreducible.separable_of_natDegree_lt_ringChar (hp : Irreducible p)
+    (hchar : ringChar F = 0 ∨ p.natDegree < ringChar F) : p.Separable :=
   hp.separable_of_natCast_natDegree_ne_zero <| Nat.cast_ne_zero_of_le_of_ringChar hchar
-    hp.natDegree_pos.ne' (natDegree_le_of_dvd hpf hf)
+    hp.natDegree_pos.ne' le_rfl
 
-/-- If `ringChar F = 0` or `deg f < ringChar F`, each squarefree divisor of `f ≠ 0` is separable. -/
-theorem separable_of_squarefree_of_dvd {f p : F[X]}
-    (hchar : ringChar F = 0 ∨ f.natDegree < ringChar F) (hf : f ≠ 0) (hp : Squarefree p)
-    (hpf : p ∣ f) : p.Separable := by
+/-- A squarefree polynomial is separable in characteristic zero or above its degree. -/
+theorem Squarefree.separable_of_natDegree_lt_ringChar (hp : Squarefree p)
+    (hchar : ringChar F = 0 ∨ p.natDegree < ringChar F) : p.Separable := by
   induction p using WfDvdMonoid.induction_on_irreducible with
   | zero => exact (hp.ne_zero rfl).elim
   | unit u hu => exact separable_one.of_dvd hu.dvd
   | mul r q _ hq ih =>
+    have bound {s : F[X]} (hs : s ∣ q * r) :=
+      hchar.imp_right (lt_of_le_of_lt (natDegree_le_of_dvd hs hp.ne_zero))
     obtain ⟨hqr, _, hr⟩ := squarefree_mul_iff.mp hp
-    exact (separable_of_irreducible_of_dvd hchar hf hq ((dvd_mul_right q r).trans hpf)).mul
-      (ih hr ((dvd_mul_left r q).trans hpf)) hqr.isCoprime
+    exact (hq.separable_of_natDegree_lt_ringChar (bound (dvd_mul_right q r))).mul
+      (ih hr (bound (dvd_mul_left r q))) hqr.isCoprime
 
-end Polynomial
+end
 
 namespace TauCeti.Polynomial
 

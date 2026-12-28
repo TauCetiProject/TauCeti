@@ -201,9 +201,9 @@ theorem mem_Icc_of_dvd_squarefreeFactor {f p : F[X]} (hp : ¬IsUnit p) {j : ℕ}
   exact hp (isUnit_of_dvd_one (squarefreeFactor_eq_one hj ▸ hpj))
 
 /-- A non-unit divisor `p` of the `j`-th squarefree factor of `f` divides `f` exactly `j`
-times: `f = pʲ h` with `p ∤ h`. -/
+times: `f = pʲ h` with `p` and `h` coprime. -/
 theorem exists_eq_pow_mul_of_dvd_squarefreeFactor {f p : F[X]} (hp : ¬IsUnit p) {j : ℕ}
-    (hpj : p ∣ squarefreeFactor f j) : ∃ h, f = p ^ j * h ∧ ¬p ∣ h := by
+    (hpj : p ∣ squarefreeFactor f j) : ∃ h, f = p ^ j * h ∧ IsCoprime p h := by
   have hj := mem_Icc_of_dvd_squarefreeFactor hp hpj
   have hf : f ≠ 0 := ne_zero_of_natDegree_gt (n := 0) (by have := Finset.mem_Icc.mp hj; omega)
   obtain ⟨r, hr⟩ := hpj
@@ -214,9 +214,7 @@ theorem exists_eq_pow_mul_of_dvd_squarefreeFactor {f p : F[X]} (hp : ¬IsUnit p)
   · conv_lhs => rw [← C_leadingCoeff_mul_prod_squarefreeFactor_pow f,
       ← Finset.mul_prod_erase _ _ hj, hr]
     ring
-  · intro hdvd
-    refine hp (IsCoprime.isUnit_of_dvd ?_ hdvd)
-    apply IsCoprime.mul_right
+  · apply IsCoprime.mul_right
     · rw [isCoprime_mul_unit_left_right (isUnit_C.mpr (leadingCoeff_ne_zero.mpr hf).isUnit)]
       exact hpr.pow_right
     · refine IsCoprime.prod_right fun i hi ↦ ?_

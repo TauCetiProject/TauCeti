@@ -33,8 +33,8 @@ fails when `p` is separable and `j ≠ 0` in `F` (`Polynomial.not_pow_dvd_deriva
 ## Main results
 
 * `Polynomial.separable_squarefreeFactor`: each `gᵢ` is separable.
-* `Polynomial.not_pow_dvd_derivative_of_dvd_squarefreeFactor`: for a non-unit divisor `p` of `gⱼ`,
-  `pʲ ∤ f'` if `p` is separable and `j ≠ 0` in `F`.
+* `Polynomial.not_pow_dvd_derivative_of_dvd_squarefreeFactor`: for a divisor `p` of `gⱼ`,
+  `pʲ ∤ f'` if `p' ≠ 0` and `j ≠ 0` in `F`.
 * `Polynomial.gcd_derivative_eq_prod_squarefreeFactor_pow`: `gcd(f, f') = ∏ gᵢ^(i-1)` for `f ≠ 0`.
 * `Polynomial.div_gcd_derivative_eq`: `f / gcd(f, f') = lc(f) ∏ gᵢ`.
 
@@ -69,27 +69,22 @@ theorem separable_squarefreeFactor {f : F[X]}
   · rw [squarefreeFactor_eq_one hi]
     exact separable_one
   have hf : f ≠ 0 := ne_zero_of_natDegree_gt (n := 0) (by omega)
-  apply separable_of_squarefree_of_dvd hchar hf (squarefree_squarefreeFactor f i)
+  apply (squarefree_squarefreeFactor f i).separable_of_natDegree_lt_ringChar
+  refine hchar.imp_right (lt_of_le_of_lt (natDegree_le_of_dvd ?_ hf))
   apply dvd_trans _ radical_dvd_self
   rw [← prod_squarefreeFactor_eq_radical]
   exact Finset.dvd_prod_of_mem _ (Finset.mem_Icc.mpr (by omega))
 
-/-- If the separable non-unit `p` divides `gⱼ` and `j ≠ 0` in `F`, then `pʲ ∤ f'`.
-Indeed, differentiation lowers the multiplicity of each irreducible divisor of `p` by one. -/
+/-- If `p` divides `gⱼ`, `p' ≠ 0` and `j ≠ 0` in `F`, then `pʲ ∤ f'`. -/
 theorem not_pow_dvd_derivative_of_dvd_squarefreeFactor {f p : F[X]} {j : ℕ}
-    (hsep : p.Separable) (hj : (j : F) ≠ 0) (hp : ¬IsUnit p)
+    (hpd : derivative p ≠ 0) (hj : (j : F) ≠ 0)
     (hpj : p ∣ squarefreeFactor f j) : ¬p ^ j ∣ derivative f := by
-  obtain ⟨q, hq, hqp⟩ := WfDvdMonoid.exists_irreducible_factor hp
-    (ne_zero_of_dvd_ne_zero (squarefreeFactor_ne_zero f j) hpj)
-  have hqj := hqp.trans hpj
-  obtain ⟨h, hfh, hqh⟩ := exists_eq_pow_mul_of_dvd_squarefreeFactor hq.not_isUnit hqj
-  have hjF : ¬q ∣ C (j : F) := fun hd ↦
-    hq.not_isUnit (isUnit_of_dvd_unit hd (isUnit_C.mpr hj.isUnit))
-  intro hd
-  rw [hfh] at hd
-  exact not_pow_dvd_derivative_pow_mul hq.prime
-    (fun hd ↦ hq.not_isUnit ((hsep.of_dvd hqp).isUnit_of_dvd' dvd_rfl hd)) hjF hqh
-    ((pow_dvd_pow_of_dvd hqp j).trans hd)
+  have hp : ¬IsUnit p := fun hu ↦ hpd (dvd_derivative_iff.mp hu.dvd)
+  obtain ⟨h, rfl, hph⟩ := exists_eq_pow_mul_of_dvd_squarefreeFactor hp hpj
+  have hc : IsCoprime p (C (j : F) * h) := by
+    rwa [isCoprime_mul_unit_left_right (isUnit_C.mpr hj.isUnit)]
+  exact not_pow_dvd_derivative_pow_mul fun hd ↦
+    hpd (dvd_derivative_iff.mp (hc.dvd_of_dvd_mul_left hd))
 
 /-- The gcd formula when every non-unit squarefree factor is separable and its multiplicity
 is nonzero in the field. -/
@@ -114,8 +109,8 @@ theorem gcd_derivative_eq_prod_squarefreeFactor_pow_of_separable {f : F[X]} (hf 
     rw [← prod_squarefreeFactor_eq_radical] at hew
     obtain ⟨j, hj, hpj⟩ := (hp.prime.dvd_finsetProd_iff _).mp (hpe.trans hew)
     obtain ⟨hsep, hjF⟩ := h j (fun hu ↦ hp.not_isUnit (isUnit_of_dvd_unit hpj hu))
-    refine not_pow_dvd_derivative_of_dvd_squarefreeFactor (hsep.of_dvd hpj) hjF
-      hp.not_isUnit hpj ?_
+    refine not_pow_dvd_derivative_of_dvd_squarefreeFactor
+      ((separable_iff_derivative_ne_zero hp).mp (hsep.of_dvd hpj)) hjF hpj ?_
     have h1 : p ^ (j - 1) ∣ u := by
       rw [← hu]
       exact dvd_mul_of_dvd_right ((pow_dvd_pow_of_dvd hpj (j - 1)).trans
