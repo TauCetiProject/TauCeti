@@ -191,10 +191,11 @@ theorem symbolSubgroup_eq_top_of_isSemilocalRing : symbolSubgroup R = ⊤ := by
     RingHom.pi fun m ↦ Ideal.Quotient.mk m.asIdeal
   have hf : Function.Surjective f := fun x ↦
     (Ideal.pi_quotient_surjective (fun _ _ h ↦ MaximalSpectrum.isCoprime_of_ne h) x).imp
-      fun _ h ↦ funext h
+      fun _ h ↦ funext fun m ↦ (RingHom.pi_apply _ _ m).trans (h m)
   have hker : RingHom.ker f ≤ Ring.jacobson R := fun x hx ↦ by
     rw [Ring.jacobson_eq_sInf_isMaximal, Ideal.mem_sInf]
-    exact fun {m} hm ↦ Ideal.Quotient.eq_zero_iff_mem.1 (congrFun hx ⟨m, hm⟩)
+    refine fun {m} hm ↦ Ideal.Quotient.eq_zero_iff_mem.1 ?_
+    simpa [f] using congrFun (RingHom.mem_ker.1 hx) ⟨m, hm⟩
   -- Steinberg symbols generate `K₂` of the product of the residue fields.
   have htop : symbolSubgroup (∀ m : MaximalSpectrum R, R ⧸ m.asIdeal) = ⊤ := by
     refine Subgroup.map_injective (f := (piEquiv _).toMonoidHom) (piEquiv _).injective ?_

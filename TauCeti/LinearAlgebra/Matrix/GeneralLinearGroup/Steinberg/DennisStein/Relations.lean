@@ -439,10 +439,7 @@ theorem dennisSteinSymbol_mul_dennisSteinSymbol_left {r s t : R} (hrt : Commute 
     dennisSteinSymbol r t hrt hr * dennisSteinSymbol s t hst hs =
       dennisSteinSymbol (r + s - r * s * t)
         t ((hrt.add_left hst).sub_left ((hrt.mul_left hst).mul_left (.refl t)))
-        (by
-          rw [((hrt.add_left hst).sub_left ((hrt.mul_left hst).mul_left (.refl t))).eq,
-            (hrt.mul_left hst).eq, ← mul_assoc, hrt.symm.one_sub_mul_add_sub, ← hrt.eq, ← hst.eq]
-          exact hr.mul hs) := by
+        (by rw [hst.symm.one_sub_add_sub_mul]; exact hr.mul hs) := by
   rw [← inv_inj, mul_inv]
   simp only [dennisSteinSymbol_inv]
   rw [dennisSteinSymbol_mul_dennisSteinSymbol]
