@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Groupoid.AnchorRank
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
 # The vector bundle and the anchor of the Lie algebroid of a Lie groupoid
@@ -19,10 +20,10 @@ the vector bundle `A(Γ) = u^*(ker ds)` over `M`, whose fibre at `x` is the spac
 
 The source map is a submersion, so `ker ds` is a smooth subbundle of `TΓ` of rank `dim Γ - dim M`
 (`TauCeti.IsLieGroupoid.isContMDiffDistribution_ker_mfderiv_source`), and `A(Γ)` is its pullback
-along `u`. A map into the total space of `A(Γ)` is `C^n` exactly when it is `C^n` as a map into `TΓ`
-(`TauCeti.IsLieGroupoid.contMDiffAt_lieAlgebroidFiber_iff`), so smoothness can be checked in `TΓ`
-without unfolding the pullback. The anchor `ρ : A(Γ) → TM` is the restriction of `dt`, a smooth
-bundle map over the identity of `M` (`TauCeti.IsLieGroupoid.lieAlgebroidAnchor`).
+along `u`. For `n ≤ ∞`, a map into the total space of `A(Γ)` is `C^n` exactly when it is `C^n` as a
+map into `TΓ` (`TauCeti.IsLieGroupoid.contMDiffAt_lieAlgebroidFiber_iff`), so smoothness can be
+checked in `TΓ` without unfolding the pullback. The anchor `ρ : A(Γ) → TM` is the restriction of
+`dt`, a smooth bundle map over the identity of `M` (`TauCeti.IsLieGroupoid.lieAlgebroidAnchor`).
 
 ## Main definitions
 
@@ -30,13 +31,18 @@ bundle map over the identity of `M` (`TauCeti.IsLieGroupoid.lieAlgebroidAnchor`)
 * `TauCeti.IsLieGroupoid.lieAlgebroidFiberEquiv`: the fibre at `x` is the tangent space at `1_x` of
   the source fibre `s⁻¹(x)`.
 * `TauCeti.IsLieGroupoid.lieAlgebroidAnchor`: the anchor `dt : A(Γ) → TM`, a smooth bundle map.
+* `TauCeti.IsLieGroupoid.lieAlgebroidAnchorDiffeomorph`: the diffeomorphism `A(Γ) ≃ TM` given by an
+  anchor that is bijective on fibres.
 
 ## Main results
 
 * `TauCeti.IsLieGroupoid.instContMDiffVectorBundleLieAlgebroidFiber`: `A(Γ)` is a smooth vector
   bundle.
 * `TauCeti.IsLieGroupoid.finrank_lieAlgebroidFiber`: its rank is `dim Γ - dim M`.
-* `TauCeti.IsLieGroupoid.contMDiffAt_lieAlgebroidFiber_iff`: smoothness of maps into `A(Γ)`.
+* `TauCeti.IsLieGroupoid.contMDiffAt_lieAlgebroidFiber_iff`: `C^n` regularity of maps into `A(Γ)`,
+  for `n ≤ ∞`.
+* `TauCeti.IsLieGroupoid.lieAlgebroidFiber_eq_bot`: a Lie groupoid whose source map is a local
+  diffeomorphism has zero Lie algebroid.
 * `TauCeti.IsLieGroupoid.finrank_range_lieAlgebroidAnchor`: the rank of the anchor at `x` is the
   anchor rank `TauCeti.IsLieGroupoid.anchorRank I J x`.
 
@@ -90,6 +96,14 @@ variable {I J} in
 theorem mfderiv_source_coe_lieAlgebroidFiber {x : C} (a : lieAlgebroidFiber I J x) :
     mfderiv J I (Quiver.Total.left : Quiver.Total C → C) ⟨x, x, 𝟙 x⟩ a = 0 :=
   mem_lieAlgebroidFiber_iff.1 a.property
+
+/-- **The Lie algebroid of an étale groupoid is zero.** If the source map is a local diffeomorphism
+at the unit `1_x`, the fibre of the Lie algebroid at `x` is zero. -/
+theorem lieAlgebroidFiber_eq_bot {n : ℕ∞ω} (hn : n ≠ 0) {x : C}
+    (h : IsLocalDiffeomorphAt J I n (Quiver.Total.left : Quiver.Total C → C) ⟨x, x, 𝟙 x⟩) :
+    lieAlgebroidFiber I J x = ⊥ := by
+  rw [lieAlgebroidFiber_def, ← h.mfderivToContinuousLinearEquiv_coe hn]
+  exact LinearMap.ker_eq_bot.2 (h.mfderivToContinuousLinearEquiv hn).injective
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ E'] [J.Boundaryless]
   [IsGroupoid C] [IsManifold I ∞ C] [IsManifold J ∞ (Quiver.Total C)] [IsLieGroupoid I J C]
@@ -201,12 +215,7 @@ theorem contMDiffAt_lieAlgebroidFiber_iff (hn : n ≤ ∞)
   let := hD.vectorBundle
   have := hD.contMDiffVectorBundle
   -- The bundle `ker ds` is smoothly embedded in `TΓ`, so regularity can be tested in `TΓ`.
-  have hemb : Manifold.IsSmoothEmbedding (J.prod 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ))
-      J.tangent ∞ (fun q : TotalSpace (Fin (finrank ℝ E' - finrank ℝ E) → ℝ)
-        (fun a : Quiver.Total C ↦ (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a).ker) ↦
-          (⟨q.proj, q.snd⟩ : TangentBundle J (Quiver.Total C))) :=
-    ⟨isImmersion_totalSpace_subbundle hD.contMDiff_totalSpace_inclusion,
-      isEmbedding_totalSpace_subbundle E' _ _⟩
+  have hemb := isSmoothEmbedding_totalSpace_subbundle hD.contMDiff_totalSpace_inclusion
   have hu : ContMDiffAt I J n (unitMap I J C) (f y).proj :=
     ((unitMap I J C).contMDiff.of_le hn).contMDiffAt
   refine (Bundle.Pullback.contMDiffAt_iff (F := Fin (finrank ℝ E' - finrank ℝ E) → ℝ)
@@ -277,6 +286,47 @@ theorem finrank_range_lieAlgebroidAnchor (x : C) :
     finrank ℝ (lieAlgebroidAnchor I J C x).range = anchorRank I J x := by
   rw [lieAlgebroidAnchor_eq_domRestrict, ContinuousLinearMap.toLinearMap_domRestrict,
     LinearMap.range_domRestrict, anchorRank_def, lieAlgebroidFiber_def]
+
+/-! ### Groupoids with bijective anchor -/
+
+/-- When the anchor of the Lie algebroid of a Lie groupoid is bijective on the fibre at `x`, it is a
+continuous linear equivalence from this fibre to the tangent space at `x`. -/
+def lieAlgebroidAnchorEquiv {x : C} (h : Function.Bijective (lieAlgebroidAnchor I J C x)) :
+    lieAlgebroidFiber I J x ≃L[ℝ] TangentSpace I x :=
+  haveI : FiniteDimensional ℝ (TangentSpace J (⟨x, x, 𝟙 x⟩ : Quiver.Total C)) :=
+    inferInstanceAs (FiniteDimensional ℝ E')
+  (LinearEquiv.ofBijective (lieAlgebroidAnchor I J C x).toLinearMap h).toContinuousLinearEquiv
+
+@[simp]
+theorem coe_lieAlgebroidAnchorEquiv {x : C}
+    (h : Function.Bijective (lieAlgebroidAnchor I J C x)) :
+    (lieAlgebroidAnchorEquiv I J h : lieAlgebroidFiber I J x →L[ℝ] TangentSpace I x) =
+      lieAlgebroidAnchor I J C x :=
+  (rfl)
+
+variable (h : ∀ x : C, Function.Bijective (lieAlgebroidAnchor I J C x))
+
+/-- **An anchor that is bijective on fibres identifies `A(Γ)` with `TM`.** If the anchor of the Lie
+algebroid of a Lie groupoid is bijective on every fibre, it is a diffeomorphism from the total space
+of the Lie algebroid to the tangent bundle of the objects, over the identity of the objects. -/
+def lieAlgebroidAnchorDiffeomorph :
+    TotalSpace (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) (fun x : C ↦ lieAlgebroidFiber I J x) ≃ₘ^∞⟮
+      I.prod 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ), I.tangent⟯ TangentBundle I C :=
+  haveI : IsManifold I 1 C := .of_le (n := ∞) (by simp)
+  bundleDiffeomorphOfHom (E₂ := (TangentSpace I : C → Type _))
+    (fun x ↦ lieAlgebroidAnchorEquiv I J (h x)) (lieAlgebroidAnchor I J C).contMDiff
+
+@[simp]
+theorem lieAlgebroidAnchorDiffeomorph_apply
+    (a : TotalSpace (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) fun x : C ↦ lieAlgebroidFiber I J x) :
+    lieAlgebroidAnchorDiffeomorph I J h a = ⟨a.proj, lieAlgebroidAnchor I J C a.proj a.snd⟩ :=
+  bundleDiffeomorphOfHom_apply _ _ a
+
+@[simp]
+theorem lieAlgebroidAnchorDiffeomorph_symm_apply (v : TangentBundle I C) :
+    (lieAlgebroidAnchorDiffeomorph I J h).symm v =
+      ⟨v.proj, (lieAlgebroidAnchorEquiv I J (h v.proj)).symm v.snd⟩ :=
+  bundleDiffeomorphOfHom_symm_apply _ _ v
 
 end IsLieGroupoid
 

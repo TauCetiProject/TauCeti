@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Geometry.Manifold.Immersion
 public import TauCeti.Geometry.Manifold.VectorField.Related
-import TauCeti.Geometry.Manifold.ContMDiff.LeftInverse
-import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
-import TauCeti.Topology.VectorBundle.Coordinates
+import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
 
 /-!
 # Restricting tangent vector fields along immersions
@@ -17,7 +16,8 @@ import TauCeti.Topology.VectorBundle.Coordinates
 An ambient vector field tangent to an immersion has a unique vector field on its domain that
 is related to it. This field is smooth: smoothness can be detected after applying the
 differential of the immersion, since in tangent coordinates that differential is a smoothly
-varying split injection. No continuity of the lifted field needs to be assumed.
+varying split injection (`ContMDiffAt.sectionAlong_of_mfderiv`). No continuity of the lifted field
+needs to be assumed.
 
 The restriction commutes with Lie brackets. In particular, the bracket of two ambient fields
 tangent to the immersion is again tangent to it. These statements apply to immersions with
@@ -30,8 +30,6 @@ indicated regularity at that point.
 
 ## Main results
 
-* `ContMDiffAt.sectionAlong_of_mfderiv`: regularity of a tangent field along a map, in particular
-  of a vector field, can be tested after a split-injective differential.
 * `ContMDiffAt.exists_vectorField_mfderiv_eventuallyEq`: a local related field from local
   tangency and a split differential at the point.
 * `ContMDiff.existsUnique_vectorField_mfderiv_eq`: construction and uniqueness of the
@@ -64,37 +62,6 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   [IsManifold I 1 M] [IsManifold J 1 N]
   {n m : ℕ∞ω}
   {f : M → N} {X : Π x : M, TangentSpace I x} {x₀ : M}
-
-/-- A tangent field `X` along a `C^m` map `b` is `C^m` at `y₀` if its image under the differential
-of a map `f` that is `C^n` at `b y₀` is, provided `m + 1 ≤ n` and the differential of `f` at `b y₀`
-has a continuous linear left inverse. For `b = id` this is a statement about vector fields. It is a
-converse of `ContMDiffAt.mfderiv_apply_sectionAlong`. -/
-theorem ContMDiffAt.sectionAlong_of_mfderiv {EP HP P : Type*} [NormedAddCommGroup EP]
-    [NormedSpace 𝕜 EP] [TopologicalSpace HP] {IP : ModelWithCorners 𝕜 EP HP} [TopologicalSpace P]
-    [ChartedSpace HP P] {b : P → M} {X : Π y : P, TangentSpace I (b y)} {y₀ : P}
-    (hf : ContMDiffAt I J n f (b y₀)) (hb : ContMDiffAt IP I m b y₀) (hmn : m + 1 ≤ n)
-    (hinj : (mfderiv I J f (b y₀)).HasLeftInverse)
-    (hX : ContMDiffAt IP J.tangent m
-      (fun y ↦ (⟨f (b y), mfderiv I J f (b y) (X y)⟩ : TangentBundle J N)) y₀) :
-    ContMDiffAt IP I.tangent m (fun y ↦ (⟨b y, X y⟩ : TangentBundle I M)) y₀ := by
-  -- In tangent-bundle charts, the differential is a smooth family of split injections.
-  have hA := (hf.mfderiv_const hmn).comp y₀ hb
-  have hx := FiberBundle.mem_baseSet_trivializationAt' (F := E) (E := TangentSpace I) (b y₀)
-  have hy := FiberBundle.mem_baseSet_trivializationAt' (F := F) (E := TangentSpace J) (f (b y₀))
-  have hleft : (inTangentCoordinates I J id f (mfderiv I J f) (b y₀) (b y₀)).HasLeftInverse :=
-    (hasLeftInverse_inCoordinates_iff hx hy).2 hinj
-  refine Bundle.contMDiffAt_totalSpace_iff.mpr ⟨hb, ?_⟩
-  apply ContMDiffAt.of_clm_apply
-    (A := inTangentCoordinates I J id f (mfderiv I J f) (b y₀) ∘ b)
-    (hA := hA) (h := hleft)
-  refine (Bundle.contMDiffAt_totalSpace_iff.mp hX).2.congr_of_eventuallyEq ?_
-  have hsrc := hb.continuousAt.preimage_mem_nhds
-    ((trivializationAt E (TangentSpace I) (b y₀)).open_baseSet.mem_nhds hx)
-  have htgt := (hf.continuousAt.comp hb.continuousAt).preimage_mem_nhds
-    ((trivializationAt F (TangentSpace J) (f (b y₀))).open_baseSet.mem_nhds hy)
-  -- Applying the coordinate differential to the source coordinates gives the target coordinates.
-  filter_upwards [hsrc, htgt] with x hx' hy'
-  exact TauCeti.Manifold.inTangentCoordinates_apply_trivializationAt (f := id) hx' hy' (X x)
 
 /-- A field that is `C^m` at the image point and tangent along a map near its source point has
 a local `C^m` related field when the map is `C^n` there, `m + 1 ≤ n`, and its differential has

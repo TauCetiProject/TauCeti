@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Distribution.Submersion
 public import TauCeti.Geometry.Manifold.Groupoid.Basic
 public import TauCeti.Geometry.Manifold.RegularValue.ManifoldLevel
-import Mathlib.Topology.Algebra.Module.Equiv.Submodule
-import TauCeti.Geometry.Manifold.Immersion.NormalSpace.Basic
 
 /-!
 # Source and target fibres and translation diffeomorphisms of a Lie groupoid
@@ -45,7 +43,6 @@ geometric product `b · a`):
 
 ## Main definitions
 
-* `TauCeti.IsLieGroupoid.unitMap`: the unit map `x ↦ 1_x` as a bundled smooth map.
 * `TauCeti.IsLieGroupoid.sourceFiberChartedSpace`: regular-fibre smooth atlas on
   `{a : Quiver.Total C // a.left = x}`.
 * `TauCeti.IsLieGroupoid.sourceFiberTangentEquiv`: the tangent space of a source fibre at `a` is
@@ -93,18 +90,6 @@ variable {E H E' H' : Type*}
   [TopologicalSpace (Quiver.Total C)] [ChartedSpace H' (Quiver.Total C)]
   [IsManifold J ∞ (Quiver.Total C)]
   [IsLieGroupoid I J C]
-
-/-! ### The unit map -/
-
-variable (C) in
-/-- The unit map `x ↦ 1_x` of a Lie groupoid, bundled as a smooth map. -/
-@[expose]
-def unitMap : C^∞⟮I, C; J, Quiver.Total C⟯ :=
-  ⟨fun x ↦ ⟨x, x, 𝟙 x⟩, contMDiff_unit⟩
-
-@[simp]
-theorem unitMap_apply (x : C) : unitMap I J C x = ⟨x, x, 𝟙 x⟩ :=
-  (rfl)
 
 /-! ### Source fibres as embedded smooth submanifolds -/
 
@@ -154,9 +139,8 @@ def sourceFiberTangentEquiv (x : C) (a : {a : Quiver.Total C // a.left = x}) :
     letI := sourceFiberChartedSpace I J x
     TangentSpace 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) a ≃L[ℝ]
       (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a.val).ker :=
-  letI := sourceFiberChartedSpace I J x
-  ((isSmoothEmbedding_coe_sourceFiber I J x).isImmersion.tangentSpaceEquivTangentRange a
-    (by simp)).trans (.ofEq _ _ (range_mfderiv_coe_sourceFiber I J x a))
+  regularFiberTangentEquiv (m := ∞) (by simp) (contMDiff_source I J C)
+    BoundarylessManifold.isInteriorPoint (isRegularValue_source I J x) a
 
 /-- The identification of the tangent space of a source fibre with the kernel of `ds` is the
 differential of the inclusion. -/
@@ -166,12 +150,9 @@ theorem coe_sourceFiberTangentEquiv_apply (x : C) (a : {a : Quiver.Total C // a.
       TangentSpace 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) a) :
     letI := sourceFiberChartedSpace I J x
     (sourceFiberTangentEquiv I J x a v : TangentSpace J a.val) =
-      mfderiv 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) J Subtype.val a v := by
-  let := sourceFiberChartedSpace I J x
-  rw [sourceFiberTangentEquiv, ContinuousLinearEquiv.trans_apply]
-  exact (LinearEquiv.coe_ofEq_apply (range_mfderiv_coe_sourceFiber I J x a) _).trans
-    ((isSmoothEmbedding_coe_sourceFiber I J x).isImmersion.coe_tangentSpaceEquivTangentRange_apply
-      a (by simp) v)
+      mfderiv 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) J Subtype.val a v :=
+  coe_regularFiberTangentEquiv_apply (m := ∞) (by simp) (contMDiff_source I J C)
+    BoundarylessManifold.isInteriorPoint (isRegularValue_source I J x) a v
 
 /-- The differential of the inclusion of a source fibre sends the tangent vector corresponding to
 `w ∈ ker ds` to `w`. -/
@@ -180,9 +161,9 @@ theorem mfderiv_coe_sourceFiberTangentEquiv_symm (x : C) (a : {a : Quiver.Total 
     (w : (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a.val).ker) :
     letI := sourceFiberChartedSpace I J x
     mfderiv 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) J Subtype.val a
-      ((sourceFiberTangentEquiv I J x a).symm w) = (w : TangentSpace J a.val) := by
-  let := sourceFiberChartedSpace I J x
-  rw [← coe_sourceFiberTangentEquiv_apply, ContinuousLinearEquiv.apply_symm_apply]
+      ((sourceFiberTangentEquiv I J x a).symm w) = (w : TangentSpace J a.val) :=
+  mfderiv_coe_regularFiberTangentEquiv_symm (m := ∞) (by simp) (contMDiff_source I J C)
+    BoundarylessManifold.isInteriorPoint (isRegularValue_source I J x) a w
 
 /-- The target map of a Lie groupoid is smooth on every source fibre. -/
 theorem contMDiff_target_sourceFiber (x : C) :

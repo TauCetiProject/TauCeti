@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Groupoid.LieAlgebroid.Action
+import TauCeti.Geometry.Manifold.VectorField.Immersion
 
 /-!
 # Right-invariant vector fields on a Lie groupoid
@@ -33,6 +34,8 @@ every right-invariant field is the extension of its restriction. Hence `C^n` sec
 * `TauCeti.IsLieGroupoid.IsRightInvariant`: right-invariant source-vertical vector fields.
 * `TauCeti.IsLieGroupoid.IsRightInvariant.restrict`: the restriction of a right-invariant field to
   the units, a section of the Lie algebroid.
+* `TauCeti.IsLieGroupoid.IsRightInvariant.restrictSourceFiber`: the restriction of a right-invariant
+  field to a source fibre, a vector field on this fibre.
 * `TauCeti.IsLieGroupoid.rightInvariantSections`: the space of `C^n` right-invariant vector fields.
 * `TauCeti.IsLieGroupoid.rightInvariantEquiv`: the linear equivalence of the `C^n` sections of
   `A(Γ)` with that space, for `n ≤ ∞`.
@@ -44,6 +47,9 @@ every right-invariant field is the extension of its restriction. Hence `C^n` sec
 * `TauCeti.IsLieGroupoid.rightInvariantField_unit`: `a^R(1_x) = a(x)`.
 * `TauCeti.IsLieGroupoid.IsRightInvariant.rightInvariantField_restrict`: a right-invariant field is
   the extension of its restriction to the units.
+* `TauCeti.IsLieGroupoid.IsRightInvariant.contMDiff_restrictSourceFiber`,
+  `TauCeti.IsLieGroupoid.IsRightInvariant.mfderiv_rightMulDiffeomorph_restrictSourceFiber`: the
+  restrictions to the source fibres are `C^n` when the field is, and right translations relate them.
 * `TauCeti.IsLieGroupoid.mfderiv_source_rightInvariantField`: `ds(a^R(g)) = 0`.
 * `TauCeti.IsLieGroupoid.mfderiv_target_rightInvariantField`: `dt(a^R(g)) = ρ(a(t(g)))`.
 
@@ -96,6 +102,25 @@ structure IsRightInvariant (Y : ∀ g : Quiver.Total C, TangentSpace J g) : Prop
       mfderiv 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) J
         (fun k : {a : Quiver.Total C // a.left = g.right} ↦ g.comp k.val k.property.symm)
         ⟨h, hgh⟩ v = Y (g.comp h hgh.symm)
+
+/-- Right translation by `g`, as a map into the arrows, is the diffeomorphism
+`rightMulDiffeomorph I J g` of source fibres followed by the inclusion; so its tangent map is the
+composite of theirs. -/
+private theorem tangentMap_comp_const_left (g : Quiver.Total C) :
+    letI := sourceFiberChartedSpace I J g.right
+    letI := sourceFiberChartedSpace I J g.left
+    tangentMap 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) J
+        (fun k : {a : Quiver.Total C // a.left = g.right} ↦ g.comp k.val k.property.symm) =
+      tangentMap 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) J
+          (Subtype.val : {a : Quiver.Total C // a.left = g.left} → Quiver.Total C) ∘
+        tangentMap 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ)
+          𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) (rightMulDiffeomorph I J g) := by
+  let := sourceFiberChartedSpace I J g.right
+  let := sourceFiberChartedSpace I J g.left
+  rw [← tangentMap_comp
+    ((isSmoothEmbedding_coe_sourceFiber I J g.left).contMDiff.mdifferentiable (by simp))
+    ((rightMulDiffeomorph I J g).mdifferentiable (by simp))]
+  exact congrArg (tangentMap _ J) (funext fun k ↦ (coe_rightMulDiffeomorph_apply I J g k).symm)
 
 /-! ### The right-invariant extension of a section -/
 
@@ -159,12 +184,8 @@ theorem rightInvariantField_unit (a : ∀ x : C, lieAlgebroidFiber I J x) (x : C
     rightInvariantField a (⟨x, x, 𝟙 x⟩ : Quiver.Total C) = a x := by
   let := sourceFiberChartedSpace I J x
   refine TotalSpace.mk_injective (F := E') _ ((mk_rightInvariantField a ⟨x, x, 𝟙 x⟩ rfl).trans ?_)
-  -- Right translation by the unit is the inclusion of the source fibre.
-  have h : (fun k : {a : Quiver.Total C // a.left = x} ↦
-      (⟨x, x, 𝟙 x⟩ : Quiver.Total C).comp k.val k.property.symm) = Subtype.val :=
-    funext fun k ↦ (coe_rightMulDiffeomorph_apply I J ⟨x, x, 𝟙 x⟩ k).symm.trans
-      (congrArg Subtype.val (DFunLike.congr_fun (rightMulDiffeomorph_unit I J x) k))
-  rw [h]
+  rw [tangentMap_comp_const_left I J ⟨x, x, 𝟙 x⟩, rightMulDiffeomorph_unit, Diffeomorph.coe_refl,
+    tangentMap_id]
   exact congrArg (TotalSpace.mk _) (mfderiv_coe_lieAlgebroidFiberEquiv_symm I J x (a x))
 
 /-- **The target map relates `a^R` to the anchor of `a`**: `dt(a^R(g)) = ρ(a(t(g)))`. -/
@@ -181,19 +202,15 @@ theorem mfderiv_source_rightInvariantField (a : ∀ x : C, lieAlgebroidFiber I J
     (g : Quiver.Total C) :
     mfderiv J I (Quiver.Total.left : Quiver.Total C → C) g (rightInvariantField a g) = 0 := by
   let := sourceFiberChartedSpace I J g.right
-  have hs := (contMDiff_source I J C).mdifferentiable (by simp)
-  have hR := (contMDiff_comp_const_left I J g).mdifferentiable (by simp)
-  -- The source map is constant on the image of a right translation.
-  have h : (Quiver.Total.left : Quiver.Total C → C) ∘
-      (fun k : {a : Quiver.Total C // a.left = g.right} ↦ g.comp k.val k.property.symm) =
-        fun _ ↦ g.left := funext fun k ↦ Quiver.Total.comp_left _ _ _
-  have h₀ := congrArg (tangentMap J I (Quiver.Total.left : Quiver.Total C → C))
-    (mk_rightInvariantField a g rfl)
-  have h₁ := congrFun (tangentMap_comp hs hR)
-    ⟨⟨⟨g.right, g.right, 𝟙 g.right⟩, rfl⟩, (lieAlgebroidFiberEquiv I J g.right).symm (a g.right)⟩
-  rw [h] at h₁
-  refine TotalSpace.mk_injective (F := E) _ ((h₀.trans h₁.symm).trans ?_)
-  simp only [tangentMap, mfderiv_const, zero_apply]
+  let := sourceFiberChartedSpace I J g.left
+  -- Tangent vectors of a source fibre are source-vertical, and `a^R(g)` is one of them.
+  have key : ∀ v ∈ Set.range (tangentMap 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) J
+      (Subtype.val : {a : Quiver.Total C // a.left = g.left} → Quiver.Total C)),
+      mfderiv J I (Quiver.Total.left : Quiver.Total C → C) v.proj v.snd = 0 := by
+    rintro _ ⟨w, rfl⟩
+    exact (range_mfderiv_coe_sourceFiber I J g.left w.proj).le ⟨w.snd, rfl⟩
+  have h := (mk_rightInvariantField a g rfl).trans (congrFun (tangentMap_comp_const_left I J g) _)
+  exact key ⟨g, _⟩ ⟨_, h.symm⟩
 
 /-- **The right-invariant extension of a section is right-invariant.** -/
 theorem isRightInvariant_rightInvariantField (a : ∀ x : C, lieAlgebroidFiber I J x) :
@@ -207,35 +224,25 @@ theorem isRightInvariant_rightInvariantField (a : ∀ x : C, lieAlgebroidFiber I
     let := sourceFiberChartedSpace I J g.right
     let := sourceFiberChartedSpace I J h.right
     intro v hv
-    have hval := isSmoothEmbedding_coe_sourceFiber I J g.right
-    have hg := (contMDiff_comp_const_left I J g).mdifferentiable (by simp)
-    -- Right translation by `h`, as a map between source fibres.
-    let O : {a : Quiver.Total C // a.left = h.right} → {a : Quiver.Total C // a.left = g.right} :=
-      rightMulDiffeomorph I J h
-    have hO : MDifferentiable _ _ O := (rightMulDiffeomorph I J h).mdifferentiable (by simp)
-    have hO_coe (k) : (O k).val = h.comp k.val k.property.symm :=
-      coe_rightMulDiffeomorph_apply I J h k
     let w : TangentBundle 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ)
         {a : Quiver.Total C // a.left = h.right} :=
       ⟨⟨⟨h.right, h.right, 𝟙 h.right⟩, rfl⟩, (lieAlgebroidFiberEquiv I J h.right).symm (a h.right)⟩
     -- The tangent vector `v` at `h` is the translate of the value of `a` at the unit.
-    have hvw : tangentMap _ _ O w = ⟨⟨h, rfl⟩, v⟩ := by
-      refine hval.tangentMap_injective (by simp) ?_
-      rw [← Function.comp_apply (f := tangentMap _ _ Subtype.val),
-        ← tangentMap_comp (hval.contMDiff.mdifferentiable (by simp)) hO,
-        show Subtype.val ∘ O = _ from funext hO_coe]
-      exact (mk_rightInvariantField a h rfl).symm.trans (congrArg (TotalSpace.mk h) hv.symm)
-    refine TotalSpace.mk_injective (F := E') _ ?_
-    refine Eq.trans ?_ (mk_rightInvariantField a (g.comp h rfl)
-      (Quiver.Total.comp_right _ _ _)).symm
+    have hvw : tangentMap _ _ (rightMulDiffeomorph I J h) w = ⟨⟨h, rfl⟩, v⟩ :=
+      (isSmoothEmbedding_coe_sourceFiber I J h.left).tangentMap_injective (by simp) <|
+        (congrFun (tangentMap_comp_const_left I J h) w).symm.trans <|
+          (mk_rightInvariantField a h rfl).symm.trans (congrArg (TotalSpace.mk h) hv.symm)
+    refine TotalSpace.mk_injective (F := E') _ (Eq.trans ?_
+      (mk_rightInvariantField a (g.comp h rfl) (Quiver.Total.comp_right _ _ _)).symm)
     refine (congrArg (tangentMap _ J
       (fun k : {a : Quiver.Total C // a.left = g.right} ↦ g.comp k.val k.property.symm))
         hvw).symm.trans ?_
-    rw [← Function.comp_apply (f := tangentMap _ _ _) (g := tangentMap _ _ O),
-      ← tangentMap_comp hg hO]
+    rw [← Function.comp_apply (f := tangentMap _ _ _),
+      ← tangentMap_comp ((contMDiff_comp_const_left I J g).mdifferentiable (by simp))
+        ((rightMulDiffeomorph I J h).mdifferentiable (by simp))]
     -- Translating by `h` and then by `g` is translating by `g ≫ h`.
     refine congrFun (congrArg (tangentMap _ J) (funext fun k ↦ ?_)) w
-    simp only [Function.comp_apply, hO_coe]
+    simp only [Function.comp_apply, coe_rightMulDiffeomorph_apply]
     exact (Quiver.Total.comp_assoc _ _ _ _ _ _ _).symm
 
 /-- **The right-invariant extension of a smooth section is smooth.** If the section `a` of the Lie
@@ -297,6 +304,73 @@ theorem contMDiff_restrict (hY : IsRightInvariant I J Y) {n : ℕ∞ω} (hn : n 
         fun x : C ↦ lieAlgebroidFiber I J x)) :=
   (contMDiff_lieAlgebroidFiber_iff I J hn).2
     (h.comp ((contMDiff_unit (I := I) (J := J) (C := C)).of_le hn))
+
+/-! ### Restriction to the source fibres -/
+
+/-- The restriction of a right-invariant vector field `Y` to the source fibre `s⁻¹(x)`: the vector
+field on the fibre that the inclusion relates to `Y`. -/
+def restrictSourceFiber (hY : IsRightInvariant I J Y) (x : C)
+    (k : {a : Quiver.Total C // a.left = x}) :
+    letI := sourceFiberChartedSpace I J x
+    TangentSpace 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) k :=
+  (sourceFiberTangentEquiv I J x k).symm ⟨Y k.val, hY.mfderiv_source k.val⟩
+
+/-- The inclusion of a source fibre relates the restriction of a right-invariant vector field `Y` to
+`Y`. -/
+@[simp]
+theorem mfderiv_coe_restrictSourceFiber (hY : IsRightInvariant I J Y) (x : C)
+    (k : {a : Quiver.Total C // a.left = x}) :
+    letI := sourceFiberChartedSpace I J x
+    mfderiv 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) J Subtype.val k
+      (hY.restrictSourceFiber x k) = Y k.val :=
+  mfderiv_coe_sourceFiberTangentEquiv_symm I J x k _
+
+/-- The restriction of a `C^n` right-invariant vector field to a source fibre is `C^n`, for
+`n ≤ ∞`. -/
+theorem contMDiff_restrictSourceFiber (hY : IsRightInvariant I J Y) {n : ℕ∞ω} (hn : n ≤ ∞)
+    (h : ContMDiff J J.tangent n (fun g ↦ (⟨g, Y g⟩ : TangentBundle J (Quiver.Total C)))) (x : C) :
+    letI := sourceFiberChartedSpace I J x
+    haveI := isManifold_sourceFiber I J x
+    haveI : IsManifold 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) 1
+      {a : Quiver.Total C // a.left = x} := .of_le (n := ∞) (by simp)
+    ContMDiff 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ)
+      𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ).tangent n
+      (fun k : {a : Quiver.Total C // a.left = x} ↦
+        (⟨k, hY.restrictSourceFiber x k⟩ : TangentBundle _ _)) := by
+  let := sourceFiberChartedSpace I J x
+  have := isManifold_sourceFiber I J x
+  have : IsManifold 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) 1
+    {a : Quiver.Total C // a.left = x} := .of_le (n := ∞) (by simp)
+  have : IsManifold J 1 (Quiver.Total C) := .of_le (n := ∞) (by simp)
+  have hval := isSmoothEmbedding_coe_sourceFiber I J x
+  exact contMDiffOn_univ.1 <| hval.isImmersion.contMDiffOn_vectorField_of_mfderiv_eq (by simp)
+    isOpen_univ hval.contMDiff.contMDiffOn ((add_le_add_left hn 1).trans (by simp))
+    (h.comp (hval.contMDiff.of_le hn)).contMDiffOn
+    fun k _ ↦ hY.mfderiv_coe_restrictSourceFiber x k
+
+/-- **Right translations relate the restrictions of a right-invariant vector field to the source
+fibres**: the differential of `rightMulDiffeomorph I J g`, from `s⁻¹(t(g))` to `s⁻¹(s(g))`, carries
+the restriction to the first fibre to the restriction to the second. -/
+@[simp]
+theorem mfderiv_rightMulDiffeomorph_restrictSourceFiber (hY : IsRightInvariant I J Y)
+    (g : Quiver.Total C) (k : {a : Quiver.Total C // a.left = g.right}) :
+    letI := sourceFiberChartedSpace I J g.right
+    letI := sourceFiberChartedSpace I J g.left
+    mfderiv 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ)
+        (rightMulDiffeomorph I J g) k (hY.restrictSourceFiber g.right k) =
+      hY.restrictSourceFiber g.left (rightMulDiffeomorph I J g k) := by
+  let := sourceFiberChartedSpace I J g.right
+  let := sourceFiberChartedSpace I J g.left
+  -- Both sides have the same image `Y (g ≫ k)` in the arrows.
+  refine TotalSpace.mk_injective (F := Fin (finrank ℝ E' - finrank ℝ E) → ℝ) _ <|
+    (isSmoothEmbedding_coe_sourceFiber I J g.left).tangentMap_injective (by simp) <|
+      (congrFun (tangentMap_comp_const_left I J g) ⟨k, _⟩).symm.trans ?_
+  refine (congrArg (TotalSpace.mk _) (hY.mfderiv_comp g k.val k.property _
+    (hY.mfderiv_coe_restrictSourceFiber g.right k))).trans ?_
+  refine Eq.trans ?_ (congrArg (TotalSpace.mk _)
+    (hY.mfderiv_coe_restrictSourceFiber g.left (rightMulDiffeomorph I J g k))).symm
+  exact congrArg (fun b ↦ (⟨b, Y b⟩ : TangentBundle J (Quiver.Total C)))
+    (coe_rightMulDiffeomorph_apply I J g k).symm
 
 end IsRightInvariant
 

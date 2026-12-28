@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Groupoid.Action
 public import TauCeti.Geometry.Manifold.Groupoid.LieAlgebroid.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
-import TauCeti.Geometry.Manifold.VectorField.Immersion
 
 /-!
 # The action of the Lie algebroid of a Lie groupoid
@@ -21,8 +20,9 @@ space of the source fibre at the unit, which is the fibre `A_{p x} = ker ds` of 
 `A_{p x} → T_x X` (`TauCeti.IsLieGroupoidAction.lieAlgebroidAction`), written `a ↦ a_X(x)`. The
 differential of `p` carries it to the anchor `ρ` of the Lie algebroid: `dp(a_X(x)) = ρ(a)`.
 
-This file shows that the infinitesimal action is smooth: it sends `C^n` families of vectors of the
-Lie algebroid to `C^n` families of tangent vectors of `X`, for `n ≤ ∞`
+This file shows that the infinitesimal action is smooth. For `n ≤ ∞`, let `y ↦ b y` be a `C^n`
+family of points of `X` and let `y ↦ (p (b y), a y)` be a `C^n` family of vectors of the Lie
+algebroid over their images. Then `y ↦ (a y)_X(b y)` is a `C^n` family of tangent vectors of `X`
 (`ContMDiffAt.lieAlgebroidAction`). In particular a smooth section `a` of the Lie algebroid induces
 a smooth vector field `x ↦ a_X(x)` on `X`. For the action of `Γ` on its arrows by composition these
 are the right-invariant vector fields.
@@ -139,8 +139,9 @@ variable {p} [FiniteDimensional ℝ EX] [K.Boundaryless] [IsManifold K ∞ X]
   {L : ModelWithCorners ℝ EN HN} [TopologicalSpace N] [ChartedSpace HN N] {n : ℕ∞ω}
 
 /-- **The infinitesimal action is smooth.** Let a Lie groupoid act smoothly on `p : X → C`. If the
-points `b y` of `X` and the vectors `a y` of the Lie algebroid at `p (b y)` are `C^n` functions of
-the parameter `y` at `y₀`, for `n ≤ ∞`, then so is the tangent vector `a_X(b y)`. -/
+family of points `y ↦ b y` of `X` and the family `y ↦ (p (b y), a y)` of vectors of the Lie
+algebroid are both `C^n` at the parameter `y₀`, for some `n ≤ ∞`, then so is the family of tangent
+vectors `y ↦ (a y)_X(b y)`. -/
 theorem _root_.ContMDiffAt.lieAlgebroidAction (hn : n ≤ ∞) {b : N → X}
     {a : ∀ y, IsLieGroupoid.lieAlgebroidFiber I J (p (b y))} {y₀ : N}
     (hb : ContMDiffAt L K n b y₀)
@@ -196,9 +197,10 @@ theorem _root_.ContMDiffAt.lieAlgebroidAction (hn : n ≤ ∞) {b : N → X}
       ((IsLieGroupoid.contMDiff_actionDomain_slice I J hp (b y)).mdifferentiable (by simp) (o y)))
         (v y)))
 
-/-- **The infinitesimal action is smooth.** Let a Lie groupoid act smoothly on `p : X → C`. If the
-points `b y` of `X` and the vectors `a y` of the Lie algebroid at `p (b y)` are `C^n` functions of
-the parameter `y`, for `n ≤ ∞`, then so is the tangent vector `a_X(b y)`. -/
+/-- **The infinitesimal action is smooth.** Let a Lie groupoid act smoothly on `p : X → C`. If, for
+some `n ≤ ∞`, both the family of points `y ↦ b y` of `X` and the family `y ↦ (p (b y), a y)` of
+vectors of the Lie algebroid are `C^n` on the whole parameter manifold, then the family of tangent
+vectors `y ↦ (a y)_X(b y)` is `C^n` on the whole parameter manifold. -/
 theorem _root_.ContMDiff.lieAlgebroidAction (hn : n ≤ ∞) {b : N → X}
     {a : ∀ y, IsLieGroupoid.lieAlgebroidFiber I J (p (b y))} (hb : ContMDiff L K n b)
     (ha : ContMDiff L (I.prod 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ)) n
