@@ -37,9 +37,9 @@ that is not a nonpositive integer. Put `g(n) = ₂F₁(a + b + ⌊n/2⌋, ⌈n/2
 `(-1)ⁿ d₁ ⋯ d_{n-1} g(n)` is a minimal solution by `TauCeti.isMinimalSolution_of_backward`, and
 Pincherle's theorem gives the value.
 
-For `b = m + 1` a positive integer, `d_{2m+2} = 0`. If moreover `a` is not a nonpositive integer and
-`|x| < 1`, the denominator of index `2m + 2` is `(1 - x)^(m + 1)`, and from this index on every
-convergent with nonzero denominator is equal to the value of the fraction.
+For `b = m + 1` a positive integer, `d_{2m+2} = 0`. If moreover `a` is not a nonpositive integer,
+the denominator of index `2m + 2` is `(1 - x)^(m + 1)` for every real `x`, and for `|x| < 1` every
+convergent from this index on with nonzero denominator is equal to the value of the fraction.
 
 In the 1-indexed form `TauCeti.contFrac` the partial denominators are `1` and the partial
 numerators are `1, d₁, d₂, …`; they are `Real.incompleteBetaContFracPartNum`.
@@ -383,10 +383,31 @@ theorem _root_.Real.incompleteBetaContFracPartNum_natCast_add_one (a x : ℝ) (m
     Real.incompleteBetaContFracPartNum a (m + 1) x (2 * m + 3) = 0 := by
   simp
 
-/-- For `b = m + 1`, real `a` not a nonpositive integer and `|x| < 1`, the denominator of index
-`2b = 2m + 2` of the fraction DLMF 8.17.22 is `(1 - x)^b`. -/
-theorem contFrac_dens_incompleteBetaContFracPartNum_natCast_add_one (ha : ∀ k : ℕ, a ≠ -k)
-    (m : ℕ) (hx : |x| < 1) :
+/-- The denominators of the fraction DLMF 8.17.22 are polynomials in `x`. -/
+private theorem exists_polynomial_contFrac_dens (a b : ℝ) (n : ℕ) :
+    ∃ p : Polynomial ℝ, ∀ x : ℝ,
+      (contFrac (Real.incompleteBetaContFracPartNum a b x) fun _ => 1).dens n = p.eval x := by
+  have hd (x : ℝ) (n : ℕ) : Real.incompleteBetaContFracPartNum a b x (n + 2) =
+      Real.incompleteBetaContFracPartNum a b 1 (n + 2) * x := by
+    simp only [Real.incompleteBetaContFracPartNum]
+    split_ifs <;> first | omega | ring
+  have hrec (x : ℝ) := contFrac_contsAux_b_recurrence (Real.incompleteBetaContFracPartNum a b x)
+    fun _ => 1
+  simp only [contFrac_dens_eq]
+  induction n using Nat.twoStepInduction with
+  | zero => exact ⟨1, fun x => by simp⟩
+  | one => exact ⟨1, fun x => by simp [(hrec x).eq le_rfl]⟩
+  | more n hp hq =>
+    obtain ⟨p, hp⟩ := hp
+    obtain ⟨q, hq⟩ := hq
+    refine ⟨q + Polynomial.C (Real.incompleteBetaContFracPartNum a b 1 (n + 2)) *
+      Polynomial.X * p, fun x => ?_⟩
+    simp [(hrec x).eq (show 1 ≤ n + 2 by omega), hp, hq, hd x n]
+
+/-- The case `|x| < 1` of `contFrac_dens_incompleteBetaContFracPartNum_natCast_add_one`, from the
+value `(1 - x)^(-b)` of `₂F₁(a + 2b, b; a + 2b; x)`. -/
+private theorem contFrac_dens_natCast_add_one_of_abs_lt_one (ha : ∀ k : ℕ, a ≠ -k) (m : ℕ)
+    (hx : |x| < 1) :
     (contFrac (Real.incompleteBetaContFracPartNum a (m + 1) x) fun _ => 1).dens (2 * m + 2) =
       (1 - x) ^ (m + 1) := by
   have hx' : 0 < 1 - x := by linarith [(abs_lt.1 hx).2]
@@ -406,6 +427,19 @@ theorem contFrac_dens_incompleteBetaContFracPartNum_natCast_add_one (ha : ∀ k 
     simp
   rw [contFracAux_zero, show 2 * m + 1 + 1 = 2 * (m + 1) by ring, contFracAux_two_mul, hF] at h
   exact eq_of_mul_inv_eq_one h
+
+/-- For `b = m + 1`, real `a` not a nonpositive integer and every real `x`, the denominator of index
+`2b = 2m + 2` of the fraction DLMF 8.17.22 is `(1 - x)^b`. -/
+theorem contFrac_dens_incompleteBetaContFracPartNum_natCast_add_one (ha : ∀ k : ℕ, a ≠ -k)
+    (m : ℕ) (x : ℝ) :
+    (contFrac (Real.incompleteBetaContFracPartNum a (m + 1) x) fun _ => 1).dens (2 * m + 2) =
+      (1 - x) ^ (m + 1) := by
+  obtain ⟨p, hp⟩ := exists_polynomial_contFrac_dens a (m + 1) (2 * m + 2)
+  have h : p = (1 - Polynomial.X) ^ (m + 1) := by
+    refine p.eq_of_infinite_eval_eq _ ((Set.Ioo_infinite (by norm_num : (-1 : ℝ) < 1)).mono
+      fun y hy => ?_)
+    simp [← hp, contFrac_dens_natCast_add_one_of_abs_lt_one ha m (abs_lt.2 hy)]
+  simp [hp, h]
 
 /-- **The finite identity for integral `b`** (DLMF 8.17.22 for `b = m + 1`): for real `a` not a
 nonpositive integer and `|x| < 1`, the convergent of index `2b = 2m + 2` of the fraction is exactly
