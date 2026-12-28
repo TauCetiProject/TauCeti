@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Degrees
 public import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Adapted
 public import TauCeti.Topology.ContinuousMap.MvPolynomial
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
