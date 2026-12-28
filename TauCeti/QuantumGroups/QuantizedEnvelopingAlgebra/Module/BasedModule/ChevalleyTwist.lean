@@ -82,6 +82,15 @@ theorem isBasedModule_chevalleyTwist_iff {J : Set ι} (hM : IsIntegrableAlong D 
   exact ⟨fun h => ⟨isBarBasis_chevalleyTwist_iff.mp h.toIsBarBasis, key.mp h.isCrystalBasis⟩,
     fun h => ⟨h.toIsBarBasis.chevalleyTwist, key.mpr h.isCrystalBasis⟩⟩
 
+/-- The Chevalley twist of a based module is a based module, with the same basis and the same bar
+map. -/
+theorem IsBasedModule.chevalleyTwist {J : Set ι} {hM : IsIntegrableAlong D q M J}
+    {hgen : ∀ i ∈ J, IsGenericQuantumParameter (q ^ D.symmetrizer i)}
+    (h : IsBasedModule hM hgen A O ψ b) :
+    IsBasedModule hM.chevalleyTwist hgen A O
+      ((ω).toLinearMap.comp (ψ.comp (ω).symm.toLinearMap)) (b.map ω) :=
+  (isBasedModule_chevalleyTwist_iff hM hgen).mpr h
+
 end Twist
 
 /-! ### The crystal -/
@@ -93,16 +102,6 @@ variable (hM : IsIntegrable D q M) (hq : IsGenericQuantumParameter q)
 variable [Module A (ChevalleyTwist D q M)] [IsScalarTower A K (ChevalleyTwist D q M)]
   [Module O (ChevalleyTwist D q M)] [IsScalarTower O K (ChevalleyTwist D q M)]
 
-/-- **The Chevalley twist** of a module that is based for all simple roots, for generic `q`, is a
-based module with the same basis and the same bar map. -/
-theorem IsBasedModule.chevalleyTwist
-    (h : IsBasedModule (hM.isIntegrableAlong Set.univ) (fun i _ => hq.pow (D.symmetrizer_pos i))
-      A O ψ b) :
-    IsBasedModule (hM.chevalleyTwist.isIntegrableAlong Set.univ)
-      (fun i _ => hq.pow (D.symmetrizer_pos i)) A O
-      ((ω).toLinearMap.comp (ψ.comp (ω).symm.toLinearMap)) (b.map ω) :=
-  (isBasedModule_chevalleyTwist_iff _ _).mpr h
-
 /-- **The crystal of the twist of a based module** is the dual of the crystal of the module, for a
 module that is based for all simple roots and generic `q`. -/
 noncomputable def IsBasedModule.chevalleyTwistStrictIso
@@ -110,9 +109,9 @@ noncomputable def IsBasedModule.chevalleyTwistStrictIso
       A O ψ b) :
     KashiwaraCrystal.StrictIso (hM.lusztigCrystal hq (h.isCrystalBasis_univ hM hq)).dual
       (hM.chevalleyTwist.lusztigCrystal hq
-        ((h.chevalleyTwist hM hq).isCrystalBasis_univ hM.chevalleyTwist hq)) :=
+        (h.chevalleyTwist.isCrystalBasis_univ hM.chevalleyTwist hq)) :=
   hM.chevalleyTwistStrictIso hq (h.isCrystalBasis_univ hM hq)
-    ((h.chevalleyTwist hM hq).isCrystalBasis_univ hM.chevalleyTwist hq)
+    (h.chevalleyTwist.isCrystalBasis_univ hM.chevalleyTwist hq)
     map_span_range fun x => by simp
 
 /-- The strict isomorphism sends the vector `b j` of `M` to the vector `b j` of the twist. -/
