@@ -24,6 +24,8 @@ the range of the bottom one. This range criterion is useful for geometric constr
 as embedded open subspaces.
 The restriction of a pullback square to subsets of its bases is a pullback square
 (`CategoryTheory.IsPullback.restrictPreimage`).
+The inverse image of a subset gives the pullback of its inclusion along a continuous map
+(`TopCat.Hom.isPullback_restrictPreimage`).
 
 The base change `TopCat.pullbackFst g p` of a morphism `p : E ⟶ B` along `g : B' ⟶ B` has the
 same fibres as `p`: its fibre over `b'` is the fibre of `p` over `g b'`
@@ -96,9 +98,24 @@ theorem isPullback_of_isEmbedding_of_range_eq_preimage
 
 end TauCeti.TopCat
 
-namespace CategoryTheory.IsPullback
+namespace TopCat.Hom
 
 open TauCeti.TopCat
+
+universe u
+
+/-- The restriction of `p` to the inverse image of `S` and the inclusion of that inverse
+image form a pullback square with `p` and the inclusion of `S`. -/
+theorem isPullback_restrictPreimage {E B : TopCat.{u}} (p : E ⟶ B) (S : Set B) :
+    IsPullback (TopCat.ofHom (ContinuousMap.subtypeVal (p ⁻¹' S)))
+      (TopCat.ofHom (p.hom.restrictPreimage S)) p
+      (TopCat.ofHom (ContinuousMap.subtypeVal S)) :=
+  isPullback_of_isEmbedding_of_range_eq_preimage .subtypeVal Subtype.val_injective rfl <|
+    Subtype.range_val.trans (congrArg (p ⁻¹' ·) Subtype.range_val).symm
+
+end TopCat.Hom
+
+namespace CategoryTheory.IsPullback
 
 universe u
 
@@ -112,15 +129,9 @@ theorem restrictPreimage (sq : IsPullback f p p' g) {S : Set B} {S' : Set B'}
         f.hom.continuous.restrict _⟩)
       (TopCat.ofHom (p.hom.restrictPreimage S)) (TopCat.ofHom (p'.hom.restrictPreimage S'))
       (TopCat.ofHom ⟨hS.restrict, g.hom.continuous.restrict hS⟩) := by
-  have hincl {E B : TopCat.{u}} (p : E ⟶ B) (S : Set B) :
-      IsPullback (TopCat.ofHom (ContinuousMap.subtypeVal (p ⁻¹' S)))
-        (TopCat.ofHom (p.hom.restrictPreimage S)) p
-        (TopCat.ofHom (ContinuousMap.subtypeVal S)) :=
-    isPullback_of_isEmbedding_of_range_eq_preimage .subtypeVal Subtype.val_injective rfl <|
-      Subtype.range_val.trans (congrArg (p ⁻¹' ·) Subtype.range_val).symm
-  exact .of_right ((hincl p S).paste_horiz sq) (by
+  exact .of_right ((p.isPullback_restrictPreimage S).paste_horiz sq) (by
     ext x
-    exact ConcreteCategory.congr_hom sq.w x.val) (hincl p' S')
+    exact ConcreteCategory.congr_hom sq.w x.val) (p'.isPullback_restrictPreimage S')
 
 end CategoryTheory.IsPullback
 

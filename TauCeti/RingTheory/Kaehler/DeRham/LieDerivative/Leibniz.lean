@@ -9,6 +9,16 @@ public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
 
 /-!
 # Scalar compatibility of the corrected Čech–Lie action
+
+In Katz's Čech formula the edge receives the contraction of the tail by the difference
+of the two local lifts, with sign `(-1)^b` in form degree `b` (N. M. Katz, *Algebraic
+solutions of differential equations (p-curvature and the Hodge filtration)*, Invent.
+Math. **18** (1972), p. 45, (3.4.1.5)).
+
+The criterion here allows any relative derivation in the contraction. Since the signed
+correction is scalar-linear, the coupled tail and edge satisfy the Leibniz rule at a scalar
+exactly when both fields give its prescribed derivative. In particular, two lifts of a
+common base derivation give the expected Leibniz rule on base scalars.
 -/
 
 public section
