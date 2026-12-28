@@ -18,8 +18,9 @@ import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 /-!
 # Curvature of sympathetic Vector Spaces
 
-Colmez and Nizioł sort sympathetic Vector Spaces `W` by their maps to and from the basic objects
-`𝕍¹ : Λ ↦ Λ` and `B_dR⁺ : Λ ↦ B_dR⁺(Λ)`. The *curvature* of `W` is
+Let `C` be a normed extension of `ℚ_p`. Following Colmez and Nizioł, we sort sympathetic Vector
+Spaces `W` over `C` by their maps to and from the basic objects `𝕍¹ : Λ ↦ Λ` and
+`B_dR⁺ : Λ ↦ B_dR⁺(Λ)`. The *curvature* of `W` is
 
 * positive if `Hom_VS(W, 𝕍¹) = 0`,
 * nonnegative if `Hom_VS(W, B_dR⁺) = 0`,
@@ -29,13 +30,21 @@ Colmez and Nizioł sort sympathetic Vector Spaces `W` by their maps to and from 
   `B_dR⁺(C)`-module `M` (`TauCeti.SympatheticVectorSpace.periodModule`),
 * negative if `W` embeds into `(B_dR⁺)^d` for some natural number `d`.
 
-We define these five classes for all sympathetic Vector Spaces, as properties of objects of the
-category `TauCeti.SympatheticVectorSpace p C`, and show that there are no nonzero maps from positive
-to nonpositive curvature, nor from nonnegative to negative curvature.
+We define these classes as properties of objects of the category
+`TauCeti.SympatheticVectorSpace p C`, and show that there are no nonzero maps from positive to
+nonpositive curvature, nor from nonnegative to negative curvature. Positive and affine curvature
+need only a `ℚ_p`-algebra structure on the normed field `C`, not a normed one. Nonpositive curvature
+needs the closed unit ball of `C` to be `p`-adically complete, so that `B_dR⁺(C)` is defined.
 
-For nonpositive curvature it would not be enough to ask for an embedding into some Vector Space with
-an action of `B_dR⁺`: every `W` embeds into `Λ ↦ B_dR⁺(Λ) ⊗ W(Λ)`, the tensor product being taken
-over `ℚ_p`.
+## Comparison with the source
+
+* Colmez and Nizioł define nonpositive curvature by an embedding into a `B_dR⁺`-Module. With an
+  arbitrary action of `B_dR⁺` this is no condition: every `W` embeds into
+  `Λ ↦ B_dR⁺(Λ) ⊗ W(Λ)`, the tensor product being taken over `ℚ_p`. We therefore ask for an
+  embedding into the period Vector Space of a finitely generated `B_dR⁺(C)`-module.
+* Negative curvature can also be described by embeddings into `B_dR^d`. We use `(B_dR⁺)^d`, and prove
+  only that an embedding into `(B_dR⁺)^d` gives one into `B_dR^d`
+  (`TauCeti.SympatheticVectorSpace.hasNegativeCurvature.exists_mono_bDeRham`).
 
 ## Main definitions
 
@@ -336,7 +345,7 @@ instance : (hasNonpositiveCurvature.{u, v} p C).IsClosedUnderFiniteProducts := .
 theorem hasNonpositiveCurvature_bDeRhamPlus :
     hasNonpositiveCurvature p C (bDeRhamPlus.{u, v} p C) :=
   prop_of_perfectoid fun Λ _ _ _ _ ↦
-    have := Λ.small_bDeRhamPlus
+    have := Λ.small_bDeRhamPlus_base
     let e := Shrink.linearEquiv.{v} (BDeRhamPlus (powerBoundedSubring C) p)
       (BDeRhamPlus (powerBoundedSubring C) p)
     have := Module.Finite.equiv e.symm

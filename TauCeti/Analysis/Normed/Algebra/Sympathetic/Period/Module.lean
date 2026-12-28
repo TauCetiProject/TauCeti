@@ -96,6 +96,7 @@ noncomputable scoped instance algebraBDeRhamPlus (Λ : SympatheticAlgebra.{u, v}
   (bDeRhamPlusMap p (powerBoundedAlgebraMap Λ)).toAlgebra
 
 /-- The structure map `B_dR⁺(C) → B_dR⁺(Λ)` is induced by `C → Λ`. -/
+@[simp]
 theorem algebraMap_bDeRhamPlus_apply (Λ : SympatheticAlgebra.{u, v} p C)
     (b : BDeRhamPlus (powerBoundedSubring C) p) :
     algebraMap _ (BDeRhamPlus (powerBoundedSubring Λ) p) b =
@@ -104,7 +105,7 @@ theorem algebraMap_bDeRhamPlus_apply (Λ : SympatheticAlgebra.{u, v} p C)
 instance isScalarTower_padic_bDeRhamPlus (Λ : SympatheticAlgebra.{u, v} p C) :
     IsScalarTower ℚ_[p] (BDeRhamPlus (powerBoundedSubring C) p)
       (BDeRhamPlus (powerBoundedSubring Λ) p) :=
-  .of_algebraMap_eq fun x ↦ by simp [algebraMap_bDeRhamPlus_apply]
+  .of_algebraMap_eq fun x ↦ by simp
 
 variable {Λ Λ' Λ'' : SympatheticAlgebra.{u, v} p C}
 
@@ -114,7 +115,7 @@ noncomputable def bDeRhamPlusAlgHom (f : Λ ⟶ Λ') :
     BDeRhamPlus (powerBoundedSubring Λ) p →ₐ[BDeRhamPlus (powerBoundedSubring C) p]
       BDeRhamPlus (powerBoundedSubring Λ') p where
   __ := bDeRhamPlusMap p (powerBoundedMap f)
-  commutes' b := by simp [algebraMap_bDeRhamPlus_apply]
+  commutes' b := by simp
 
 @[simp]
 theorem bDeRhamPlusAlgHom_apply (f : Λ ⟶ Λ') (x : BDeRhamPlus (powerBoundedSubring Λ) p) :
@@ -148,13 +149,18 @@ noncomputable abbrev periodModule (M : ModuleCat.{v} (BDeRhamPlus (powerBoundedS
   map_comp f g := by simp [bDeRhamPlusAlgHom_comp, LinearMap.rTensor_comp]
 
 /-- The morphism of period Vector Spaces induced by a morphism of modules. -/
-@[simps]
-noncomputable abbrev periodModuleMap {M N : ModuleCat.{v} (BDeRhamPlus (powerBoundedSubring C) p)}
+noncomputable def periodModuleMap {M N : ModuleCat.{v} (BDeRhamPlus (powerBoundedSubring C) p)}
     (g : M ⟶ N) : periodModule.{u, v} M ⟶ periodModule N where
   app Λ := ModuleCat.ofHom ((g.hom.lTensor _).restrictScalars ℚ_[p])
   naturality Λ Λ' f := ModuleCat.hom_ext <| by
     simp [← LinearMap.restrictScalars_comp, LinearMap.lTensor_comp_rTensor,
       LinearMap.rTensor_comp_lTensor]
+
+/-- On `Λ`, the morphism of period Vector Spaces induced by `g` is `1 ⊗ g`. -/
+@[simp]
+theorem periodModuleMap_app {M N : ModuleCat.{v} (BDeRhamPlus (powerBoundedSubring C) p)}
+    (g : M ⟶ N) (Λ : SympatheticAlgebra.{u, v} p C) :
+    (periodModuleMap g).app Λ = ModuleCat.ofHom ((g.hom.lTensor _).restrictScalars ℚ_[p]) := (rfl)
 
 variable (p C) in
 /-- The period Vector Space of a module over `B_dR⁺(C)`, as a functor of the module. -/
@@ -193,7 +199,7 @@ theorem periodModuleSelfIso_hom_app_tmul (Λ : SympatheticAlgebra.{u, v} p C)
     (x : BDeRhamPlus (powerBoundedSubring Λ) p) (m : M) :
     ((periodModuleSelfIso e).hom.app Λ).hom (x ⊗ₜ m) =
       bDeRhamPlusMap p (powerBoundedAlgebraMap Λ) (e m) * x := by
-  simp [periodModuleSelfIso, Algebra.smul_def, algebraMap_bDeRhamPlus_apply]
+  simp [periodModuleSelfIso, Algebra.smul_def]
 
 /-- The isomorphism `B_dR⁺(Λ) ≅ B_dR⁺(Λ) ⊗ M` given by `e : M ≃ B_dR⁺(C)` sends `x` to
 `x ⊗ e⁻¹(1)`. -/
@@ -251,7 +257,7 @@ instance flat_bDeRhamPlus (Λ : SympatheticAlgebra.{u, v} p C) :
 
 /-- If there is a sympathetic algebra `Λ` over `C`, then `B_dR⁺(C)` is small relative to the
 universe of `Λ`. -/
-theorem small_bDeRhamPlus (Λ : SympatheticAlgebra.{u, v} p C) :
+theorem small_bDeRhamPlus_base (Λ : SympatheticAlgebra.{u, v} p C) :
     Small.{v} (BDeRhamPlus (powerBoundedSubring C) p) := by
   obtain ⟨_, _, _⟩ := Λ.isPerfectoidTateRing_base
   have : CharZero C := charZero_of_injective_algebraMap (algebraMap ℚ_[p] C).injective
@@ -319,7 +325,7 @@ theorem periodModuleQuotientPowIso_hom_app_tmul (Λ : SympatheticAlgebra.{u, v} 
     ((periodModuleQuotientPowIso m e).hom.app Λ).hom (x ⊗ₜ e.symm (Ideal.Quotient.mk _ b)) =
       Ideal.Quotient.mk _ (bDeRhamPlusMap p (powerBoundedAlgebraMap Λ) b * x) := by
   simp [periodModuleQuotientPowIso, Algebra.TensorProduct.quotIdealMapEquivTensorQuot_symm_tmul,
-    Algebra.smul_def, Ideal.quotientEquivAlgOfEq_mk, algebraMap_bDeRhamPlus_apply]
+    Algebra.smul_def, Ideal.quotientEquivAlgOfEq_mk]
 
 end QuotientPowIso
 
@@ -336,7 +342,7 @@ theorem exists_isFiniteLength_periodModule_iso_bDeRhamPlusQuotientPow (m : ℕ) 
   -- Otherwise `B_dR⁺(C)` is small, and a copy of `B_dR⁺(C) / (ker θ)^m` has the property.
   obtain ⟨_, _, _⟩ := Λ.isPerfectoidTateRing_base
   have : CharZero C := charZero_of_injective_algebraMap (algebraMap ℚ_[p] C).injective
-  have := Λ.small_bDeRhamPlus
+  have := Λ.small_bDeRhamPlus_base
   let e := Shrink.linearEquiv.{v} (BDeRhamPlus (powerBoundedSubring C) p)
     (BDeRhamPlus (powerBoundedSubring C) p ⧸
       RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring C) p) ^ m)
