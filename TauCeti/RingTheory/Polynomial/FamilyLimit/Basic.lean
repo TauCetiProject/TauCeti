@@ -39,7 +39,8 @@ No hypothesis on `R` is needed; in particular `R` may have torsion or be the zer
 * `TauCeti.PolyFamilyLimit.proj i`: the projection to `R[X]/(g i)`.
 * `TauCeti.PolyFamilyLimit.liftCompatAlgHom`: the algebra map induced by a compatible family of
   algebra maps into the quotients.
-* `TauCeti.PolyFamilyLimit.fromPoly g`: the map `R[X] → PolyFamilyLimit g`.
+* `TauCeti.PolyFamilyLimit.fromPoly g`: the map `R[X] → PolyFamilyLimit g`, which is the structure
+  map of the `R[X]`-algebra `PolyFamilyLimit g` (`TauCeti.PolyFamilyLimit.algebraMap_eq_fromPoly`).
 * `TauCeti.PolyFamilyLimit.projOfDvd`: the reduction to `R[X]/(p)` for a polynomial `p` dividing
   some member of the family; for a directed family it reduces any coordinate `x i` with
   `p ∣ g i` (`TauCeti.PolyFamilyLimit.projOfDvd_eq`).
@@ -86,7 +87,7 @@ variable {R : Type*} [CommRing R] {ι κ ν : Type*}
 /-- The polynomial-family limit `lim_i R[X]/(g i)`: the algebra of families of residues compatible
 with the reductions along divisibility in the family `g`. It is the ideal-family limit along the
 principal ideals `(g i)`, with its topology. -/
-abbrev PolyFamilyLimit (g : ι → R[X]) := IdealFamilyLimit R fun i ↦ Ideal.span {g i}
+abbrev PolyFamilyLimit (g : ι → R[X]) := IdealFamilyLimit fun i ↦ Ideal.span {g i}
 
 namespace PolyFamilyLimit
 
@@ -108,7 +109,7 @@ noncomputable def mk (x : ∀ i, AdjoinRoot (g i))
 
 /-- The projection `lim_i R[X]/(g i) → R[X]/(g i)` to the coordinate indexed by `i`. -/
 noncomputable def proj (i : ι) : PolyFamilyLimit g →ₐ[R] AdjoinRoot (g i) :=
-  IdealFamilyLimit.proj i
+  ((IdealFamilyLimit.proj i).restrictScalars R : PolyFamilyLimit g →ₐ[R] R[X] ⧸ Ideal.span {g i})
 
 /-- The coordinate at `i` is the coordinate in the ideal-family limit, as an element of
 `AdjoinRoot (g i)`. -/
@@ -190,6 +191,17 @@ noncomputable def fromPoly : R[X] →ₐ[R] PolyFamilyLimit g :=
 theorem proj_fromPoly (i : ι) (p : R[X]) : proj i (fromPoly g p) = AdjoinRoot.mk (g i) p := by
   simp [fromPoly]
 
+/-- The map `fromPoly g` is the structure map of the `R[X]`-algebra `lim_i R[X]/(g i)`. -/
+theorem algebraMap_eq_fromPoly :
+    algebraMap R[X] (PolyFamilyLimit g) = (fromPoly g : R[X] →+* PolyFamilyLimit g) :=
+  RingHom.ext fun p ↦ ext fun i ↦ by
+    rw [RingHom.coe_coe, proj_fromPoly, proj_eq]
+    exact IdealFamilyLimit.proj_algebraMap i p
+
+@[simp]
+theorem algebraMap_apply (p : R[X]) : algebraMap R[X] (PolyFamilyLimit g) p = fromPoly g p :=
+  RingHom.congr_fun algebraMap_eq_fromPoly p
+
 theorem proj_comp_fromPoly (i : ι) : (proj i).comp (fromPoly g) = AdjoinRoot.mkₐ (g i) :=
   AlgHom.ext (proj_fromPoly i)
 
@@ -228,9 +240,9 @@ theorem isUnit_fromPoly_iff_forall_isCoprime {p : R[X]} :
 /-- The topology on `PolyFamilyLimit g` is the initial topology of the projections into the
 discrete quotients. -/
 theorem topologicalSpace_eq_iInf_induced (g : ι → R[X]) :
-    IdealFamilyLimit.instTopologicalSpace (R := R) (fun i ↦ Ideal.span {g i}) =
+    IdealFamilyLimit.instTopologicalSpace (fun i ↦ Ideal.span {g i}) =
       ⨅ i, TopologicalSpace.induced (proj (g := g) i) ⊥ :=
-  IdealFamilyLimit.topologicalSpace_eq_iInf_induced R _
+  IdealFamilyLimit.topologicalSpace_eq_iInf_induced _
 
 /-- Every projection is locally constant. -/
 theorem isLocallyConstant_proj (i : ι) :

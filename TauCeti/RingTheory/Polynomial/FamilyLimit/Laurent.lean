@@ -86,7 +86,7 @@ private theorem factor_quotientLaurentSpanEquiv (i j : ι) (hij : laurentSpan p 
 /-- **Polynomial and Laurent limits agree.** For a family of polynomials `p i` with unit constant
 coefficients, the inclusion of polynomials into Laurent polynomials induces an isomorphism of
 topological `R`-algebras `lim_i R[X]/(p i) ≃ lim_i R[T;T⁻¹]/(p i)`. -/
-noncomputable def laurentEquiv : PolyFamilyLimit p ≃A[R] IdealFamilyLimit R (laurentSpan p) :=
+noncomputable def laurentEquiv : PolyFamilyLimit p ≃A[R] IdealFamilyLimit (laurentSpan p) :=
   (IdealFamilyLimit.congr (quotientLaurentSpanEquiv hp) (laurentSpan_le_laurentSpan_iff hp)
     (factor_quotientLaurentSpanEquiv hp)).symm
 
@@ -100,7 +100,7 @@ theorem proj_laurentEquiv (i : ι) (x : PolyFamilyLimit p) :
 
 /-- The coordinate at `i` of the inverse comparison is the finite comparison at `p i`. -/
 @[simp]
-theorem proj_laurentEquiv_symm (i : ι) (y : IdealFamilyLimit R (laurentSpan p)) :
+theorem proj_laurentEquiv_symm (i : ι) (y : IdealFamilyLimit (laurentSpan p)) :
     proj i ((laurentEquiv hp).symm y) =
       quotientSpanToLaurentAlgEquiv (hp i) (IdealFamilyLimit.proj (I := laurentSpan p) i y) := by
   rw [proj_eq]
@@ -109,25 +109,27 @@ theorem proj_laurentEquiv_symm (i : ι) (y : IdealFamilyLimit R (laurentSpan p))
 /-- The comparison sends the image of a polynomial to its image as a Laurent polynomial. -/
 @[simp]
 theorem laurentEquiv_fromPoly (q : R[X]) :
-    laurentEquiv hp (fromPoly p q) = IdealFamilyLimit.of R _ (toLaurent q) :=
+    laurentEquiv hp (fromPoly p q) =
+      algebraMap R[T;T⁻¹] (IdealFamilyLimit (laurentSpan p)) (toLaurent q) :=
   IdealFamilyLimit.ext fun i ↦ by
     rw [proj_laurentEquiv, proj_fromPoly, quotientSpanToLaurentAlgEquiv_symm_mk,
-      IdealFamilyLimit.proj_of]
+      IdealFamilyLimit.proj_algebraMap]
 
 /-- The inverse comparison sends the image of a polynomial as a Laurent polynomial to its image. -/
 @[simp]
-theorem laurentEquiv_symm_of_toLaurent (q : R[X]) :
-    (laurentEquiv hp).symm (IdealFamilyLimit.of R _ (toLaurent q)) = fromPoly p q := by
+theorem laurentEquiv_symm_algebraMap_toLaurent (q : R[X]) :
+    (laurentEquiv hp).symm (algebraMap R[T;T⁻¹] (IdealFamilyLimit (laurentSpan p)) (toLaurent q)) =
+      fromPoly p q := by
   rw [ContinuousAlgEquiv.symm_apply_eq, laurentEquiv_fromPoly]
 
 /-- The comparison identifies evaluation of Laurent polynomials at the unit `X` of
 `lim_i R[X]/(p i)` with the map from `R[T;T⁻¹]` to `lim_i R[T;T⁻¹]/(p i)`. -/
 theorem laurentEquiv_laurentEval {u : (PolyFamilyLimit p)ˣ}
     (hu : (u : PolyFamilyLimit p) = fromPoly p X) (q : R[T;T⁻¹]) :
-    laurentEquiv hp (laurentEval u q) = IdealFamilyLimit.of R _ q :=
+    laurentEquiv hp (laurentEval u q) = algebraMap R[T;T⁻¹] (IdealFamilyLimit (laurentSpan p)) q :=
   IdealFamilyLimit.ext fun i ↦ by
-    rw [proj_laurentEquiv, AlgEquiv.symm_apply_eq, IdealFamilyLimit.proj_of, ← AlgHom.comp_apply,
-      comp_laurentEval]
+    rw [proj_laurentEquiv, AlgEquiv.symm_apply_eq, IdealFamilyLimit.proj_algebraMap,
+      ← AlgHom.comp_apply, comp_laurentEval]
     exact (quotientSpanToLaurentAlgEquiv_mk (hp i) (by simp [hu]) q).symm
 
 end PolyFamilyLimit

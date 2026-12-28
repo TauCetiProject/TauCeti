@@ -93,19 +93,23 @@ example :
 
 /-- The isomorphism `ℤ[q]^S ≃ ℤ[q,q⁻¹]^S` identifies `q⁻¹` with the Laurent monomial `q⁻¹`, in
 both directions. -/
-example : laurentEquiv ℤ S ↑(unitX ℤ S)⁻¹ = IdealFamilyLimit.of ℤ _ (T (-1)) ∧
-    (laurentEquiv ℤ S).symm (IdealFamilyLimit.of ℤ _ (T (-1))) = ↑(unitX ℤ S)⁻¹ := by
+example :
+    laurentEquiv ℤ S ↑(unitX ℤ S)⁻¹ =
+      algebraMap ℤ[T;T⁻¹] (LaurentCycloCompletion ℤ S) (T (-1)) ∧
+    (laurentEquiv ℤ S).symm (algebraMap ℤ[T;T⁻¹] (LaurentCycloCompletion ℤ S) (T (-1))) =
+      ↑(unitX ℤ S)⁻¹ := by
   simp
 
 /-- The coordinate modulo `Φ_3` of the image of `1 - q` in `ℤ[q,q⁻¹]^S` is the class of `1 - q`. -/
 example : IdealFamilyLimit.proj
     (⟨cyclotomic 3 ℤ, cyclotomic_mem_cycloIndex rfl⟩ : cycloIndex ℤ {3})
     (laurentEquiv ℤ {3} (fromPoly ℤ {3} (1 - X))) = Ideal.Quotient.mk _ (1 - T 1) := by
-  rw [laurentEquiv_fromPoly, IdealFamilyLimit.proj_of, map_sub toLaurent, map_one, toLaurent_X]
+  rw [laurentEquiv_fromPoly, IdealFamilyLimit.proj_algebraMap, map_sub toLaurent, map_one,
+    toLaurent_X]
 
 /-- Modulo `P_1 = 1 - q`, the inverse of `q` becomes `1` in `lim_N ℤ[q,q⁻¹]/(P_N)`. -/
 example : IdealFamilyLimit.proj 1 (laurentFactorialEquiv ℤ ↑(unitX ℤ {n | 0 < n})⁻¹) = 1 := by
-  rw [laurentFactorialEquiv_val_inv_unitX, IdealFamilyLimit.proj_of,
+  rw [laurentFactorialEquiv_val_inv_unitX, IdealFamilyLimit.proj_algebraMap,
     ← map_one (Ideal.Quotient.mk _), Ideal.Quotient.eq, Ideal.mem_span_singleton]
   exact ⟨T (-1), by
     rw [factorialPoly_succ, factorialPoly_zero, one_mul, zero_add, pow_one, map_sub toLaurent,
@@ -118,7 +122,7 @@ example : Subsingleton (LaurentCycloCompletion ℤ ∅) :=
 /-- Unit constant coefficients are needed to compare the polynomial and the Laurent limits: along
 the powers of `X`, the limit `lim_n ℤ[X]/(X ^ n)` is not zero, but `lim_n ℤ[T;T⁻¹]/(X ^ n)` is. -/
 example : Nontrivial (PolyFamilyLimit fun n : ℕ ↦ (X ^ n : ℤ[X])) ∧
-    Subsingleton (IdealFamilyLimit ℤ (laurentSpan fun n : ℕ ↦ (X ^ n : ℤ[X]))) := by
+    Subsingleton (IdealFamilyLimit (laurentSpan fun n : ℕ ↦ (X ^ n : ℤ[X]))) := by
   constructor
   · have : Nontrivial (AdjoinRoot (X ^ 1 : ℤ[X])) := AdjoinRoot.nontrivial _ (by simp)
     exact (PolyFamilyLimit.proj (g := fun n : ℕ ↦ (X ^ n : ℤ[X])) 1).toRingHom.domain_nontrivial

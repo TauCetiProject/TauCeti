@@ -58,7 +58,7 @@ namespace TauCeti
 /-- The cyclotomic completion `R[q,q⁻¹]^S = lim_f R[q,q⁻¹]/(f)` of the Laurent polynomial ring, the
 limit along the products `f ∈ cycloIndex R S` of cyclotomic polynomials with orders in `S`. -/
 abbrev LaurentCycloCompletion (R : Type*) [CommRing R] (S : Set ℕ) :=
-  IdealFamilyLimit R (laurentSpan fun f : cycloIndex R S ↦ (f : R[X]))
+  IdealFamilyLimit (laurentSpan fun f : cycloIndex R S ↦ (f : R[X]))
 
 namespace CycloCompletion
 
@@ -94,34 +94,37 @@ theorem proj_laurentEquiv_symm (f : cycloIndex R S) (y : LaurentCycloCompletion 
 `R[q,q⁻¹]`. -/
 @[simp]
 theorem laurentEquiv_fromLaurent (p : R[T;T⁻¹]) :
-    laurentEquiv R S (fromLaurent R S p) = IdealFamilyLimit.of R _ p := by
+    laurentEquiv R S (fromLaurent R S p) = algebraMap R[T;T⁻¹] (LaurentCycloCompletion R S) p := by
   rw [fromLaurent_def]
   exact laurentEquiv_laurentEval _ val_unitX p
 
 /-- The inverse of the Laurent presentation carries the completion map of `R[q,q⁻¹]` to the Laurent
 map `R[q,q⁻¹] → R[q]^S`. -/
 @[simp]
-theorem laurentEquiv_symm_of (p : R[T;T⁻¹]) :
-    (laurentEquiv R S).symm (IdealFamilyLimit.of R _ p) = fromLaurent R S p := by
+theorem laurentEquiv_symm_algebraMap (p : R[T;T⁻¹]) :
+    (laurentEquiv R S).symm (algebraMap R[T;T⁻¹] (LaurentCycloCompletion R S) p) =
+      fromLaurent R S p := by
   rw [ContinuousAlgEquiv.symm_apply_eq, laurentEquiv_fromLaurent]
 
 /-- The Laurent presentation sends the image of a polynomial to its image as a Laurent
 polynomial. -/
 @[simp]
 theorem laurentEquiv_fromPoly (p : R[X]) :
-    laurentEquiv R S (fromPoly R S p) = IdealFamilyLimit.of R _ (toLaurent p) := by
+    laurentEquiv R S (fromPoly R S p) =
+      algebraMap R[T;T⁻¹] (LaurentCycloCompletion R S) (toLaurent p) := by
   rw [← fromLaurent_toLaurent, laurentEquiv_fromLaurent]
 
 /-- The Laurent presentation preserves `q ^ n` for every integer `n`. -/
 @[simp]
 theorem laurentEquiv_val_unitX_zpow (n : ℤ) :
-    laurentEquiv R S ↑(unitX R S ^ n) = IdealFamilyLimit.of R _ (T n) := by
+    laurentEquiv R S ↑(unitX R S ^ n) = algebraMap R[T;T⁻¹] (LaurentCycloCompletion R S) (T n) := by
   rw [← fromLaurent_T, laurentEquiv_fromLaurent]
 
 /-- The Laurent presentation preserves `q⁻¹`. -/
 @[simp]
 theorem laurentEquiv_val_inv_unitX :
-    laurentEquiv R S ↑(unitX R S)⁻¹ = IdealFamilyLimit.of R _ (T (-1)) := by
+    laurentEquiv R S ↑(unitX R S)⁻¹ =
+      algebraMap R[T;T⁻¹] (LaurentCycloCompletion R S) (T (-1)) := by
   rw [← laurentEquiv_val_unitX_zpow, zpow_neg_one]
 
 /-- **Compatibility with restriction of orders.** For `U ⊆ S`, the coordinate at an index `f` of `U`
@@ -153,7 +156,7 @@ variable (R) in
 completion is the limit `lim_N R[q,q⁻¹]/(P_N)` along the factorial polynomials
 `P_N = (1 - q) ⋯ (1 - q ^ N)`. -/
 noncomputable def laurentFactorialEquiv :
-    CycloCompletion R {n | 0 < n} ≃A[R] IdealFamilyLimit R (laurentSpan (factorialPoly R)) :=
+    CycloCompletion R {n | 0 < n} ≃A[R] IdealFamilyLimit (laurentSpan (factorialPoly R)) :=
   (factorialEquiv R).trans <| PolyFamilyLimit.laurentEquiv fun N ↦ by simp
 
 /-- The coordinate at `N` of the factorial Laurent presentation is the reduction modulo `P_N` of the
@@ -174,7 +177,7 @@ reduction modulo `f` of the finite comparison `R[q,q⁻¹]/(P_N) ≃ R[q]/(P_N)`
 divides. -/
 theorem proj_laurentFactorialEquiv_symm {N : ℕ} {f : cycloIndex R {n | 0 < n}}
     (hf : (f : R[X]) ∣ factorialPoly R N)
-    (y : IdealFamilyLimit R (laurentSpan (factorialPoly R))) :
+    (y : IdealFamilyLimit (laurentSpan (factorialPoly R))) :
     proj f ((laurentFactorialEquiv R).symm y) =
       AdjoinRoot.algHomOfDvd R (factorialPoly R N) (f : R[X]) hf
         (quotientSpanToLaurentAlgEquiv (by simp)
@@ -186,17 +189,20 @@ theorem proj_laurentFactorialEquiv_symm {N : ℕ} {f : cycloIndex R {n | 0 < n}}
 canonical map `R[q,q⁻¹] → lim_N R[q,q⁻¹]/(P_N)`. -/
 @[simp]
 theorem laurentFactorialEquiv_fromLaurent (p : R[T;T⁻¹]) :
-    laurentFactorialEquiv R (fromLaurent R {n | 0 < n} p) = IdealFamilyLimit.of R _ p :=
+    laurentFactorialEquiv R (fromLaurent R {n | 0 < n} p) =
+      algebraMap R[T;T⁻¹] (IdealFamilyLimit (laurentSpan (factorialPoly R))) p :=
   IdealFamilyLimit.ext fun N ↦ by
     have hf : factorialPoly R N ∣ factorialIndex R N := by simp
-    rw [proj_laurentFactorialEquiv hf, laurentEquiv_fromLaurent, IdealFamilyLimit.proj_of,
-      IdealFamilyLimit.proj_of, Ideal.Quotient.factor_mk]
+    rw [proj_laurentFactorialEquiv hf, laurentEquiv_fromLaurent, IdealFamilyLimit.proj_algebraMap,
+      IdealFamilyLimit.proj_algebraMap, Ideal.Quotient.factor_mk]
 
 /-- The inverse of the factorial Laurent presentation carries the canonical map
 `R[q,q⁻¹] → lim_N R[q,q⁻¹]/(P_N)` to the Laurent map `R[q,q⁻¹] → R[q]^{ℕ_{>0}}`. -/
 @[simp]
-theorem laurentFactorialEquiv_symm_of (p : R[T;T⁻¹]) :
-    (laurentFactorialEquiv R).symm (IdealFamilyLimit.of R _ p) = fromLaurent R {n | 0 < n} p := by
+theorem laurentFactorialEquiv_symm_algebraMap (p : R[T;T⁻¹]) :
+    (laurentFactorialEquiv R).symm
+        (algebraMap R[T;T⁻¹] (IdealFamilyLimit (laurentSpan (factorialPoly R))) p) =
+      fromLaurent R {n | 0 < n} p := by
   rw [ContinuousAlgEquiv.symm_apply_eq, laurentFactorialEquiv_fromLaurent]
 
 /-- The factorial Laurent presentation sends the image of a polynomial to its image as a Laurent
@@ -204,19 +210,21 @@ polynomial. -/
 @[simp]
 theorem laurentFactorialEquiv_fromPoly (p : R[X]) :
     laurentFactorialEquiv R (fromPoly R {n | 0 < n} p) =
-      IdealFamilyLimit.of R _ (toLaurent p) := by
+      algebraMap R[T;T⁻¹] (IdealFamilyLimit (laurentSpan (factorialPoly R))) (toLaurent p) := by
   rw [← fromLaurent_toLaurent, laurentFactorialEquiv_fromLaurent]
 
 /-- The factorial Laurent presentation preserves `q ^ n` for every integer `n`. -/
 @[simp]
 theorem laurentFactorialEquiv_val_unitX_zpow (n : ℤ) :
-    laurentFactorialEquiv R ↑(unitX R {n | 0 < n} ^ n) = IdealFamilyLimit.of R _ (T n) := by
+    laurentFactorialEquiv R ↑(unitX R {n | 0 < n} ^ n) =
+      algebraMap R[T;T⁻¹] (IdealFamilyLimit (laurentSpan (factorialPoly R))) (T n) := by
   rw [← fromLaurent_T, laurentFactorialEquiv_fromLaurent]
 
 /-- The factorial Laurent presentation preserves `q⁻¹`. -/
 @[simp]
 theorem laurentFactorialEquiv_val_inv_unitX :
-    laurentFactorialEquiv R ↑(unitX R {n | 0 < n})⁻¹ = IdealFamilyLimit.of R _ (T (-1)) := by
+    laurentFactorialEquiv R ↑(unitX R {n | 0 < n})⁻¹ =
+      algebraMap R[T;T⁻¹] (IdealFamilyLimit (laurentSpan (factorialPoly R))) (T (-1)) := by
   rw [← laurentFactorialEquiv_val_unitX_zpow, zpow_neg_one]
 
 end CycloCompletion

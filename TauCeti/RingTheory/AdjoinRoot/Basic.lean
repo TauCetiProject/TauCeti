@@ -318,8 +318,8 @@ lemma algHomOfDvd_mk [Algebra R S] {f g : S[X]} (h : g ∣ f) (p : S[X]) :
   simp [algHomOfDvd]
 
 /-- The reduction map `AdjoinRoot.algHomOfDvd` is the reduction of ideal quotients
-`R[X]/(f) → R[X]/(g)`. -/
-lemma algHomOfDvd_eq_factor {f g : R[X]} (h : g ∣ f) (x : AdjoinRoot f) :
+`S[X]/(f) → S[X]/(g)`. -/
+lemma algHomOfDvd_eq_factor [Algebra R S] {f g : S[X]} (h : g ∣ f) (x : AdjoinRoot f) :
     algHomOfDvd R f g h x =
       Ideal.Quotient.factor (Ideal.span_singleton_le_span_singleton.2 h) x := by
   induction x using AdjoinRoot.induction_on with
