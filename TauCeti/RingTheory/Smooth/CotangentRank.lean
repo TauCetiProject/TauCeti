@@ -12,7 +12,7 @@ import Mathlib.RingTheory.Kaehler.Polynomial
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.RingTheory.Extension.Presentation.Basic
 
 /-!

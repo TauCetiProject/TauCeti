@@ -40,6 +40,8 @@ The bounded-kernel estimate is extracted from the native partial-sum norm estima
   `log t`-weighted companion with local integrability.
 * `TauCeti.hasDerivAt_integral_mul_cpow_of_isBigO`: complex derivative of the upper tail on
   `r < Re s` with local integrability.
+* `TauCeti.integrableOn_Ioi_cpow_smul_of_re_le`: integrability of `t ^ s g(t)` on `(a, ∞)` passes to
+  every power `t ^ w` with `Re w ≤ Re s`.
 * `TauCeti.integrableOn_mul_cpow_of_bound`: absolute convergence for a bounded kernel.
 * `TauCeti.norm_integral_mul_cpow_le_of_bound`: the explicit bound for a bounded kernel.
 * `TauCeti.integrableOn_ramp_mul_cpow` and `TauCeti.integral_ramp_mul_cpow`: integrability and
@@ -119,6 +121,20 @@ theorem differentiableOn_integral_mul_cpow_of_isBigO {g : ℝ → ℂ} {r a : �
         fun _ ↦ (0 : ℂ) := funext hzero
     rw [heq]
     exact differentiableOn_const 0
+
+/-- On `(a, ∞)`, `a > 0`, integrability of `t ^ s g(t)` gives that of `t ^ w g(t)` for
+`Re w ≤ Re s`: the factor `t ^ (w - s)` is bounded there by `a ^ (Re w - Re s)`. -/
+theorem integrableOn_Ioi_cpow_smul_of_re_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {g : ℝ → E} {a : ℝ} (ha : 0 < a) {s w : ℂ} (hws : w.re ≤ s.re)
+    (hg : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ s • g t) (Ioi a)) :
+    IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ w • g t) (Ioi a) := by
+  refine IntegrableOn.congr_fun (f := fun t : ℝ ↦ (t : ℂ) ^ (w - s) • ((t : ℂ) ^ s • g t)) ?_
+    (fun t (ht : a < t) ↦ ?_) measurableSet_Ioi
+  · refine hg.bdd_smul (a ^ (w - s).re) (Measurable.aestronglyMeasurable (by fun_prop)) ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : a < t)
+    rw [norm_cpow_eq_rpow_re_of_pos (ha.trans ht)]
+    exact Real.rpow_le_rpow_of_nonpos ha ht.le (by simpa using hws)
+  · simp only [smul_smul, ← cpow_add _ _ (ofReal_ne_zero.2 (ha.trans ht).ne'), sub_add_cancel]
 
 /-- If `g` is locally integrable on `[a, ∞)`, `a > 0`, and `O(t ^ r)` at infinity, then
 `t ↦ g t * t ^ (-(s + 1))` is integrable on `(a, ∞)` for `r < Re s`. -/

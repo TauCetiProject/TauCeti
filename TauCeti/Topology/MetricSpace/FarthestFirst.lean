@@ -9,6 +9,7 @@ public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 import Mathlib.Data.Fintype.Option
 import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.Tactic.Linarith
+import TauCeti.Data.List.TakeDrop
 
 /-!
 # Farthest-first sequences
@@ -86,24 +87,13 @@ every point `x` has an entry `c` of `l` with `dist x c ≤ dist z c'` for every 
 theorem isFarthestFirst_append_singleton_iff {l : List V} {z : V} :
     (l ++ [z]).IsFarthestFirst ↔ l.IsFarthestFirst ∧
       (l ≠ [] → ∀ x, ∃ c ∈ l, ∀ c' ∈ l, dist x c ≤ dist z c') := by
-  constructor
-  · intro h
-    refine ⟨fun i hi h0 x ↦ ?_, fun hl x ↦ ?_⟩
-    · obtain ⟨c, hc, hc'⟩ := h i (by simp only [length_append, length_singleton]; omega) h0 x
-      rw [List.take_append_of_le_length hi.le] at hc hc'
-      refine ⟨c, hc, fun c' h' ↦ ?_⟩
-      simpa [List.getElem_append_left hi] using hc' c' h'
-    · obtain ⟨c, hc, hc'⟩ := h l.length (by simp) (List.length_pos_iff.2 hl) x
-      simp only [List.take_left', List.getElem_concat_length] at hc hc'
-      exact ⟨c, hc, hc'⟩
-  · rintro ⟨hl, hz⟩ i hi h0 x
-    simp only [List.length_append, List.length_singleton] at hi
-    rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | rfl
-    · obtain ⟨c, hc, hc'⟩ := hl i hi h0 x
-      rw [List.take_append_of_le_length hi.le]
-      refine ⟨c, hc, fun c' h' ↦ ?_⟩
-      simpa [List.getElem_append_left hi] using hc' c' h'
-    · simpa using hz (List.length_pos_iff.1 h0) x
+  have key (l : List V) : l.IsFarthestFirst ↔ ∀ (i : ℕ) (hi : i < l.length),
+      l.take i ≠ [] → ∀ x, ∃ c ∈ l.take i, ∀ c' ∈ l.take i, dist x c ≤ dist l[i] c' := by
+    refine forall₂_congr fun i hi ↦ imp_congr_left ?_
+    rw [← length_pos_iff, length_take, min_eq_left hi.le]
+  rw [key, key]
+  exact forall_take_getElem_append_singleton_iff
+    (P := fun l z ↦ l ≠ [] → ∀ x, ∃ c ∈ l, ∀ c' ∈ l, dist x c ≤ dist z c')
 
 /-- An initial segment of a farthest-first list is farthest-first. -/
 theorem IsFarthestFirst.take {l : List V} (hl : l.IsFarthestFirst) (n : ℕ) :

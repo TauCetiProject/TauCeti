@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Geometrically.Integral
 public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.BaseChange
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus
 import TauCeti.CategoryTheory.Comma.Over
@@ -163,5 +164,57 @@ theorem mumfordClass_eq_one_of_dense_setOf_pullback_fiberι_eq_one {c : LineBund
   exact pullback_lift_id_unit_mumfordClass G c
 
 end Seesaw
+
+section Families
+
+open MonoidalCategory CartesianMonoidalCategory
+open scoped CategoryTheory.MonObj
+
+variable {K : Type u} [Field K] {G : Over (Spec (.of K))} [MonObj G] [IsProper G.hom]
+  [GeometricallyIntegral G.hom]
+
+/-- Over a field, the Mumford class of a line bundle on a base-changed proper geometrically
+integral monoid scheme is trivial if it is trivial on every residue fibre of the test scheme.
+The test scheme may be disconnected or nonreduced. -/
+theorem mumfordClass_eq_one_of_forall_residueFiber {T : Over (Spec (.of K))}
+    (c : LineBundleClass (pullback T.hom G.hom))
+    (hc : ∀ t : T.left,
+      mumfordClass (Over.mk (pullback.fst (T.left.fromSpecResidueField t ≫ T.hom) G.hom))
+        (LineBundleClass.pullback (fiberToBaseChange G.hom (T.left.fromSpecResidueField t)) c) =
+        1) : mumfordClass (Over.mk (pullback.fst T.hom G.hom)) c = 1 := by
+  let f := pullback.fst T.hom G.hom
+  let P := Over.mk f
+  let i := pullback.snd T.hom G.hom
+  have h : IsPullback f i T.hom G.hom := .of_hasPullback _ _
+  have HQ := (IsPullback.pullback_map h h).flip
+  let q := pullback.map _ _ _ _ i i T.hom h.w h.w
+  let sX := lift (𝟙 G) (toUnit G ≫ η[G])
+  let sB := lift (toUnit G ≫ η[G]) (𝟙 G)
+  let sX' := lift (𝟙 P) (toUnit P ≫ η[P])
+  let sB' := lift (toUnit P ≫ η[P]) (𝟙 P)
+  have he : η[G].left ≫ G.hom = 𝟙 _ := η[G].w.trans Over.tensorUnit_hom
+  have hX : sX'.left ≫ q = i ≫ sX.left := by
+    apply pullback.hom_ext
+    · simp [q, sX, sX', P, f, Over.lift_left]
+    · simp [q, sX, sX', P, f, i, Over.lift_left, ← pullback.condition_assoc]
+  have hB : sB'.left ≫ q = i ≫ sB.left := by
+    apply pullback.hom_ext
+    · simp [q, sB, sB', P, f, i, Over.lift_left, ← pullback.condition_assoc]
+    · simp [q, sB, sB', P, f, Over.lift_left]
+  have hface {s : G ⟶ G ⊗ G} {s' : P ⟶ P ⊗ P}
+      (hs : s'.left ≫ q = i ≫ s.left)
+      (hs' : LineBundleClass.pullback s'.left (mumfordClass P c) = 1) :
+      LineBundleClass.pullback (pullback.fst q s.left) (mumfordClass P c) = 1 := by
+    have Hs := (h.flip.of_bot_of_comp_eq HQ (Over.w s) hs (Over.w s')).flip
+    rw [← Hs.isoPullback_inv_fst, ← LineBundleClass.pullback_comp, hs',
+      LineBundleClass.pullback_one]
+  refine LineBundleClass.eq_one_of_isPullback_of_slices_of_forall_fiber
+    (IsPullback.of_hasPullback G.hom G.hom) (sX := sX.left) (sB := sB.left) (by simp [sX])
+    (by simp [sX]) (by simp [sB]) (by simp [sB]) he he HQ (mumfordClass P c)
+    (hface hX (pullback_lift_id_unit_mumfordClass P c))
+    (hface hB (pullback_lift_unit_id_mumfordClass P c)) ?_
+  exact fun t ↦ (mumfordClass_residueFiber_eq_one_iff (G := G) t c).mp (hc t)
+
+end Families
 
 end TauCeti.GroupScheme

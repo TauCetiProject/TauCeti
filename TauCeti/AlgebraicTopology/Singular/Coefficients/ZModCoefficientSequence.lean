@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.AlgebraicTopology.SingularHomology.Basic
 public import TauCeti.Algebra.Category.ModuleCat.ZModCoefficientSequence
-import TauCeti.Algebra.Homology.Linear
+import TauCeti.AlgebraicTopology.Singular.Basic
 
 /-!
 # Singular homology and the mod-`m` coefficient sequence
@@ -37,13 +37,9 @@ theorem singularHomologyFunctor_map_zmodCoefficientSequence_f_app (X : TopCat.{u
         (TauCeti.zmodCoefficientSequence.{u} m).f).app X).hom =
       LinearMap.lsmul ℤ (((singularHomologyFunctor (ModuleCat.{u} ℤ) n).obj
         (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X) m := by
-  -- Mathlib's `singularHomologyFunctor` is by definition singular chains followed by homology, and
-  -- the first coefficient map is multiplication by `m` (`TauCeti.zmodCoefficientSequence_f`)
-  change (HomologicalComplex.homologyMap (((singularChainComplexFunctor (ModuleCat.{u} ℤ)).map
-    ((m : ℤ) • 𝟙 (ModuleCat.of ℤ (ULift.{u} ℤ)))).app X) n).hom =
-      LinearMap.lsmul ℤ ((((singularChainComplexFunctor (ModuleCat.{u} ℤ)).obj
-        (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X).homology n) m
+  rw [TauCeti.zmodCoefficientSequence_f, Functor.map_smul, NatTrans.app_smul,
+    CategoryTheory.Functor.map_id, NatTrans.id_app]
   ext x
-  simp [HomologicalComplex.homologyMap_smul, Nat.cast_smul_eq_nsmul, NatTrans.app_nsmul]
+  simp [Nat.cast_smul_eq_nsmul]
 
 end TopCat

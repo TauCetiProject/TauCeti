@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Filtration
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
-public import TauCeti.LinearAlgebra.TensorProduct.Submodule
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
 import Mathlib.LinearAlgebra.TensorProduct.Projective
 import TauCeti.Algebra.Module.Submodule.Map

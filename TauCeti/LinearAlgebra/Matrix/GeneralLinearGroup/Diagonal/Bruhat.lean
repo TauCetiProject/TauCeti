@@ -15,6 +15,9 @@ import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular
 -- `diagGL_mem_normalizer`: the diagonal torus normalizes the upper-unitriangular subgroup.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
+-- `permutationGL_mul_diagGL_mem_upperUnitriangularGroup_iff`: a permutation matrix times a diagonal
+-- matrix is upper unitriangular only when both factors are the identity.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Monomial
 -- `Function.Injective.eq_id_of_le_id`: a permutation `σ` with `σ i ≤ i` for all `i` is trivial.
 import TauCeti.Order.WellFounded.Injective
 
@@ -60,6 +63,8 @@ be `B`. The intersection with the monomial subgroup needs no such assumption.
   torus.
 * `TauCeti.UpperTriangularGroup.permutationGL_inv_mul_mul_permutationGL_mem_iff`: when a
   conjugate by a permutation matrix is upper triangular.
+* `TauCeti.permutationGL_mem_upperTriangularGroup_iff`: a permutation matrix is upper triangular
+  only for the identity permutation.
 * `TauCeti.UpperTriangularGroup.conj_swap_mem_of_apply_eq_zero`: conjugation by an adjacent
   transposition `a ⋖ b` preserves upper triangularity when the `(a, b)` entry vanishes.
 * `TauCeti.UpperUnitriangularGroup.conj_swap_mem_of_apply_eq_zero`: the same for the
@@ -162,6 +167,17 @@ theorem permutationGL_inv_mul_mul_permutationGL_mem_iff {ι : Type*} [Fintype ι
 
 end UpperTriangularGroup
 
+/-- Over a nontrivial commutative ring, the permutation matrix `P_σ` is upper triangular if and
+only if `σ = 1`. -/
+@[simp high]
+theorem permutationGL_mem_upperTriangularGroup_iff [Nontrivial R] {ι : Type*} [Fintype ι]
+    [LinearOrder ι] {σ : Equiv.Perm ι} :
+    permutationGL (k := R) σ ∈ upperTriangularGroup ι R ↔ σ = 1 := by
+  refine ⟨fun h ↦ ?_, by rintro rfl; simp⟩
+  have hU := (UpperTriangularGroup.mul_inv_diagGL_mem_upperUnitriangularGroup_iff ⟨_, h⟩ _).mpr rfl
+  rw [← map_inv, permutationGL_mul_diagGL_mem_upperUnitriangularGroup_iff] at hU
+  exact hU.1
+
 /-- An upper-triangular `g` has lower-triangular conjugate `P_w⁻¹ g P_w` by the permutation
 matrix of `w` exactly when its entries vanish at the pairs `i < j` that `w⁻¹` keeps in order. -/
 theorem isLowerTriangular_permutationGL_inv_mul_mul_iff {ι : Type*} [Fintype ι] [LinearOrder ι]
@@ -197,39 +213,11 @@ theorem mem_diagonalTorus_of_mem_monomialGL {g : GL (Fin n) R}
   cases subsingleton_or_nontrivial R
   · rw [Subsingleton.elim g 1]
     exact one_mem _
-  obtain ⟨d, σ, hfactor⟩ := mem_monomialGL_iff.mp hm
-  have hupper := mem_iff.mp hg
-  have hle (ι : Fin n) : σ ι ≤ ι := by
-    by_contra h
-    have hzero := hupper (lt_of_not_ge h)
-    have hentry := congrArg
-      (fun x : GL (Fin n) R ↦ (x : Matrix (Fin n) (Fin n) R) (σ ι) ι) hfactor
-    rw [hzero] at hentry
-    simp only [Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, permutationGL_coe,
-        Matrix.diagonal_mul] at hentry
-    have hperm : (σ⁻¹.permMatrix R) (σ ι) ι = 1 := by
-      simp [Equiv.Perm.permMatrix]
-    rw [hperm, mul_one] at hentry
-    exact Units.ne_zero (d (σ ι)) hentry.symm
-  have hσ : σ = 1 := by
-    by_contra hne
-    have hstrict : ∃ ι ∈ Finset.univ, (σ ι).val < ι.val := by
-      have hnot : ¬ ∀ ι, σ ι = ι := by
-        intro h
-        apply hne
-        apply Equiv.ext
-        intro ι
-        simpa using h ι
-      obtain ⟨ι, hι⟩ := not_forall.mp hnot
-      exact ⟨ι, Finset.mem_univ _,
-        lt_of_le_of_ne (hle ι) fun hval ↦ hι (Fin.ext hval)⟩
-    have hsum : (∑ ι : Fin n, (σ ι).val) = ∑ ι : Fin n, ι.val :=
-      Equiv.sum_comp σ fun ι : Fin n ↦ ι.val
-    have hsumlt : (∑ ι : Fin n, (σ ι).val) < ∑ ι : Fin n, ι.val :=
-      Finset.sum_lt_sum (fun ι _ ↦ hle ι) hstrict
-    exact hsumlt.ne hsum
-  rw [hσ, map_one, mul_one] at hfactor
-  exact mem_diagonalTorus_iff_exists_diagGL.mpr ⟨d, hfactor.symm⟩
+  obtain ⟨d, σ, rfl⟩ := mem_monomialGL_iff.mp hm
+  obtain rfl : σ = 1 := permutationGL_mem_upperTriangularGroup_iff.mp
+    ((Subgroup.mul_mem_cancel_left _ (diagGL_mem_upperTriangularGroup d)).mp hg)
+  rw [map_one, mul_one]
+  exact mem_diagonalTorus_iff_exists_diagGL.mpr ⟨d, rfl⟩
 
 /-- The intersection of the upper-triangular subgroup of `GLₙ` with the monomial subgroup is
 exactly the diagonal torus, over every commutative ring. -/

@@ -440,11 +440,8 @@ instance toMeromorphic_faithful (I : X.IdealSheafData) (hI : I ∈ 𝒟) :
     have hrel := (mkHom_eq_iff (HomRep.ofRegular hI f) (HomRep.ofRegular hI g)).mp hfg
     dsimp only [HomRep.Rel, HomRep.ofRegular] at hrel
     simp only [restrictOpenHom_map] at hrel
-    have hK := 𝒟.isEffectiveCartier (mul_mem hI hI)
-    have : IsSchemeTheoreticallyDominant (ι (I * I).support.compl) :=
-      hK.isSchemeTheoreticallyDominant_support_compl_ι
-    have : IsAffineHom (ι (I * I).support.compl) :=
-      (I * I).isAffineHom_support_compl_ι_of_locallyPrincipal hK.locallyPrincipal
+    have := FiniteLocallyFreeSheaf.pullback_ι_faithful_of_isEffectiveCartier
+      (𝒟.isEffectiveCartier (mul_mem hI hI))
     exact hom_ext <| (FiniteLocallyFreeSheaf.pullback (ι (I * I).support.compl)).map_injective hrel
 
 /-! ### Meromorphic isomorphisms -/

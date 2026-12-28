@@ -11,8 +11,8 @@ public import Mathlib.Geometry.Manifold.MFDeriv.Defs
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
-import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Comp
 import TauCeti.Topology.Maps.LocalSections
 
 -- Access the body of `Manifold.IsSubmersionOfComplement`, which Mathlib does not expose, to supply
@@ -246,17 +246,11 @@ derivative of `φ` followed by the projection `u ↦ (L u).1`. -/
 theorem mfderiv_extend_comp_mfderiv (hn : n ≠ 0) {y : M} (hy : y ∈ h.domChart.source) :
     (mfderiv J 𝓘(𝕜, E'') (h.codChart.extend J) (f y)).comp (mfderiv I J f y) =
       h.projection.comp (mfderiv I 𝓘(𝕜, E) (h.domChart.extend I) y) := by
-  have hfy : f y ∈ h.codChart.source := h.source_subset_preimage_source hy
-  have hψ : MDifferentiableAt J 𝓘(𝕜, E'') (h.codChart.extend J) (f y) :=
-    (h.codChart.contMDiffAt_extend h.codChart_mem_maximalAtlas hfy).mdifferentiableAt hn
-  have hφ : MDifferentiableAt I 𝓘(𝕜, E) (h.domChart.extend I) y :=
-    (h.domChart.contMDiffAt_extend h.domChart_mem_maximalAtlas hy).mdifferentiableAt hn
-  have hf : MDifferentiableAt I J f y :=
-    ((h.contMDiffOn y hy).contMDiffAt (h.domChart.open_source.mem_nhds hy)).mdifferentiableAt hn
-  have heq : h.codChart.extend J ∘ f =ᶠ[𝓝 y] h.projection ∘ h.domChart.extend I :=
-    eventually_of_mem (h.domChart.open_source.mem_nhds hy) fun z hz ↦ h.codChart_extend_apply hz
-  exact hasMFDerivAt_unique (hψ.hasMFDerivAt.comp y hf.hasMFDerivAt)
-    ((h.projection.hasMFDerivAt.comp y hφ.hasMFDerivAt).congr_of_eventuallyEq_abuse heq)
+  have hn' : 1 ≤ n := ENat.one_le_iff_ne_zero_withTop.2 hn
+  exact TauCeti.mfderiv_extend_comp_mfderiv_of_eqOn_extend
+    (IsManifold.maximalAtlas_subset_of_le hn' h.domChart_mem_maximalAtlas)
+    (IsManifold.maximalAtlas_subset_of_le hn' h.codChart_mem_maximalAtlas)
+    h.mapsto_domChart_source_codChart_source h.writtenInCharts hy
 
 /-- The derivative of a submersion at any point of the source of its domain chart is
 surjective. -/

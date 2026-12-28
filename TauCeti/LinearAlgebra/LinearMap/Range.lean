@@ -21,7 +21,8 @@ if `e₁` is surjective then `e₂` carries the range of `f` onto the range of `
 endomorphisms `e` of `M` and `e''` of `P` identifies `range e ⧸ (ker g ∩ range e)` with `range e''`
 (`LinearMap.quotEquivOfComp`). For a square of linear maps in which `e₁` is
 surjective and `e₂` is an isomorphism, the ranges have the same dimension
-(`LinearMap.finrank_range_eq_of_comp_eq`); in particular an endomorphism conjugate to `f ∘ g ∘ h`,
+(`LinearMap.finrank_range_eq_of_comp_eq`, and `LinearMap.rank_range_eq_of_comp_eq` for the
+cardinal rank); in particular an endomorphism conjugate to `f ∘ g ∘ h`,
 with `f` injective and `h` surjective, has image of the dimension of that of `g`
 (`LinearMap.finrank_range_eq_of_conj`). Without surjectivity, the right side still sends the
 range of the upper side into the range of the lower side
@@ -41,6 +42,8 @@ ranges of `f` and `g` (`LinearMap.range_smul_add_smul_sup_range_smul_add_smul`).
 -/
 
 public section
+
+universe v
 
 namespace LinearMap
 
@@ -95,6 +98,17 @@ theorem finrank_range_eq_of_comp_eq
     (he₁ : Function.Surjective e₁) (h : g ∘ₗ e₁ = e₂.toLinearMap ∘ₗ f) :
     Module.finrank R (range g) = Module.finrank R (range f) := by
   rw [← map_range_eq_range_of_comp_eq f he₁ h, LinearEquiv.finrank_map_eq]
+
+/-- In a commuting square `g ∘ e₁ = e₂ ∘ f` of linear maps with `e₁` surjective and `e₂` an
+isomorphism, the ranges of `f` and `g` have the same rank, as a cardinal. -/
+theorem rank_range_eq_of_comp_eq
+    {R M M' : Type*} {N N' : Type v} [Semiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    [AddCommMonoid M'] [Module R M'] [AddCommMonoid N'] [Module R N']
+    (f : M →ₗ[R] N) {g : M' →ₗ[R] N'} {e₁ : M →ₗ[R] M'} (e₂ : N ≃ₗ[R] N')
+    (he₁ : Function.Surjective e₁) (h : g ∘ₗ e₁ = e₂.toLinearMap ∘ₗ f) :
+    Module.rank R (range g) = Module.rank R (range f) := by
+  rw [← map_range_eq_range_of_comp_eq f he₁ h, LinearEquiv.rank_map_eq]
 
 /-- The image of an endomorphism `d` has the dimension of the image of `g` when `d` is conjugate,
 by a linear equivalence `e`, to `f ∘ g ∘ h` with `f` injective and `h` surjective. -/
