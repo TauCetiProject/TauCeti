@@ -35,6 +35,11 @@ and where a derivative does not exist, Mathlib's convention gives the value `0`.
 * `ContDiff.waveOp_curry`, `HasCompactSupport.waveOp_curry`: the wave operator of a `C^(k+2)`
   function on `ℝ × E` is `C^k`, and that of a compactly supported function is compactly
   supported.
+* `TauCeti.tsupport_waveOp_curry_subset`: the wave operator of a function on `ℝ × E` is supported
+  in the support of that function.
+* `ContDiff.iterate_waveOp_curry`, `HasCompactSupport.iterate_waveOp_curry`,
+  `TauCeti.tsupport_iterate_waveOp_curry_subset`: the same for the powers `□ᵏ` of the wave
+  operator.
 -/
 
 public section
@@ -121,11 +126,11 @@ theorem _root_.ContDiff.waveOp_curry {k : WithTop ℕ∞} {φ : ℝ × E → F}
   rw [funext fun p ↦ waveOp_curry_eq_sub_sum b ((hφ.of_le le_add_self).contDiffAt (x := p))]
   exact (hD2 _).sub (ContDiff.sum fun i _ ↦ hD2 _)
 
-/-- The wave operator of a compactly supported function `φ` on `ℝ × E`, read as a function on
-`ℝ × E`, has compact support: it vanishes wherever `φ` vanishes nearby. -/
-theorem _root_.HasCompactSupport.waveOp_curry {φ : ℝ × E → F} (hc : HasCompactSupport φ) :
-    HasCompactSupport fun p : ℝ × E ↦ waveOp (Function.curry φ) p.1 p.2 := by
-  refine hc.mono' fun p hp ↦ by_contra fun hpt ↦ hp ?_
+/-- The wave operator of a function `φ` on `ℝ × E`, read as a function on `ℝ × E`, is supported
+in the support of `φ`: it vanishes wherever `φ` vanishes nearby. -/
+theorem tsupport_waveOp_curry_subset (φ : ℝ × E → F) :
+    tsupport (fun p : ℝ × E ↦ waveOp (Function.curry φ) p.1 p.2) ⊆ tsupport φ := by
+  refine closure_minimal (fun p hp ↦ by_contra fun hpt ↦ hp ?_) (isClosed_tsupport φ)
   have h0 : φ =ᶠ[𝓝 p] 0 := notMem_tsupport_iff_eventuallyEq.1 hpt
   have ht : (fun s ↦ φ (s, p.2)) =ᶠ[𝓝 p.1] 0 :=
     ((continuous_id.prodMk continuous_const).tendsto' p.1 p rfl).eventually h0
@@ -133,6 +138,44 @@ theorem _root_.HasCompactSupport.waveOp_curry {φ : ℝ × E → F} (hc : HasCom
     (laplacian_comp_prodMk_congr h0).trans (by simp)
   simp only [waveOp_def, Function.curry_apply, ht.deriv.deriv_eq, hx]
   simp
+
+/-- The wave operator of a compactly supported function `φ` on `ℝ × E`, read as a function on
+`ℝ × E`, has compact support. -/
+theorem _root_.HasCompactSupport.waveOp_curry {φ : ℝ × E → F} (hc : HasCompactSupport φ) :
+    HasCompactSupport fun p : ℝ × E ↦ waveOp (Function.curry φ) p.1 p.2 :=
+  hc.mono' ((subset_tsupport _).trans (tsupport_waveOp_curry_subset φ))
+
+/-- The `k`-th power `□ᵏφ` of the wave operator of a `C^(m+2k)` function `φ` on `ℝ × E`, each
+application read as a function on `ℝ × E`, is `C^m`. -/
+theorem _root_.ContDiff.iterate_waveOp_curry {m : WithTop ℕ∞} {k : ℕ} {φ : ℝ × E → F}
+    (hφ : ContDiff ℝ (m + 2 * k) φ) :
+    ContDiff ℝ m ((fun ψ : ℝ × E → F ↦ fun p ↦ waveOp (Function.curry ψ) p.1 p.2)^[k] φ) := by
+  induction k generalizing m with
+  | zero => simpa using hφ
+  | succ k ih =>
+    rw [Function.iterate_succ_apply']
+    refine (ih (m := m + 2) ?_).waveOp_curry
+    rwa [show m + 2 + 2 * (k : WithTop ℕ∞) = m + 2 * ((k + 1 : ℕ) : WithTop ℕ∞) by
+      push_cast; ring]
+
+/-- The `k`-th power `□ᵏφ` of the wave operator of a function `φ` on `ℝ × E`, each application
+read as a function on `ℝ × E`, is supported in the support of `φ`. -/
+theorem tsupport_iterate_waveOp_curry_subset (φ : ℝ × E → F) (k : ℕ) :
+    tsupport ((fun ψ : ℝ × E → F ↦ fun p ↦ waveOp (Function.curry ψ) p.1 p.2)^[k] φ) ⊆
+      tsupport φ := by
+  induction k with
+  | zero => exact subset_rfl
+  | succ k ih =>
+    rw [Function.iterate_succ_apply']
+    exact (tsupport_waveOp_curry_subset _).trans ih
+
+/-- The `k`-th power `□ᵏφ` of the wave operator of a compactly supported function `φ` on
+`ℝ × E`, each application read as a function on `ℝ × E`, has compact support. -/
+theorem _root_.HasCompactSupport.iterate_waveOp_curry {φ : ℝ × E → F} (hc : HasCompactSupport φ)
+    (k : ℕ) :
+    HasCompactSupport
+      ((fun ψ : ℝ × E → F ↦ fun p ↦ waveOp (Function.curry ψ) p.1 p.2)^[k] φ) :=
+  hc.mono' ((subset_tsupport _).trans (tsupport_iterate_waveOp_curry_subset φ k))
 
 end WaveOp
 
