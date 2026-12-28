@@ -46,6 +46,12 @@ with `m` edges is equally likely to be the graph at step `m`.
 
 * `TauCeti.RandomGraph.atStep_ncard_edgeSet_atTime`: the graph at time `t`, when it has
   finitely many edges, is the graph at the step given by its number of edges.
+* `TauCeti.RandomGraph.atTime_le_atStep` and `TauCeti.RandomGraph.atStep_le_atTime`: the graphs at
+  a time and at a step compare as their numbers of edges do.
+* `TauCeti.RandomGraph.binomialRandom_real_sub_le_clocks_real_setOf_atStep_mem` and
+  `TauCeti.RandomGraph.clocks_real_setOf_atStep_mem_le_binomialRandom_real_add`: the probability of
+  an increasing property at step `m` is between its probabilities under `G(V, p)` and `G(V, q)`, up
+  to the probabilities that `G(V, p)` has more than `m` edges and `G(V, q)` fewer than `m`.
 * `TauCeti.RandomGraph.ncard_edgeSet_atStep` and
   `TauCeti.RandomGraph.exists_edgeSet_atStep_succ_eq_insert`: with distinct clocks, step `m` has
   `m` edges, and each step adds one edge.
@@ -181,6 +187,46 @@ theorem exists_atTime_eq_atStep [Finite V] (hU : ∀ e : Sym2 V, ¬ e.IsDiag →
       exact ⟨(encard_setOf_lt_le hd.1).trans_lt he.1, hd.2⟩
     · rw [edgeSet_atTime]
       exact ⟨hmax d hd, (mem_edgeSet_atStep.1 hd).2⟩
+
+/-- If the graph at time `t` has at most `m` edges, then the graph at step `m` contains it. -/
+theorem atTime_le_atStep {t : I} (h : (atTime U t).edgeSet.Finite)
+    (hm : (atTime U t).edgeSet.ncard ≤ m) : atTime U t ≤ atStep U m := by
+  rw [← atStep_ncard_edgeSet_atTime h]
+  exact atStep_le_atStep hm
+
+/-- If the graph at time `t` has at least `m` edges, then it contains the graph at step `m`. -/
+theorem atStep_le_atTime {t : I} (hm : m ≤ (atTime U t).edgeSet.ncard) :
+    atStep U m ≤ atTime U t := by
+  rcases (atTime U t).edgeSet.finite_or_infinite with h | h
+  · rw [← atStep_ncard_edgeSet_atTime h]
+    exact atStep_le_atStep hm
+  · rw [h.ncard, Nat.le_zero] at hm
+    simp [hm]
+
+/-- **Transfer from `G(V, p)` to a fixed number of edges, lower bound.** An increasing property `A`
+holds at step `m` with at least its probability under `G(V, p)`, less the probability that
+`G(V, p)` has more than `m` edges. -/
+theorem binomialRandom_real_sub_le_clocks_real_setOf_atStep_mem [Finite V]
+    {A : Set (SimpleGraph V)} (hA : IsUpperSet A) (m : ℕ) (p : I) :
+    G(V, p).real A - G(V, p).real {G | m < G.edgeSet.ncard} ≤
+      (clocks V).real {U | atStep U m ∈ A} := by
+  rw [sub_le_iff_le_add, ← law_atTime, map_measureReal_apply (measurable_atTime p) .of_discrete,
+    map_measureReal_apply (measurable_atTime p) .of_discrete]
+  exact (measureReal_mono fun U hU => or_iff_not_imp_right.2 fun hm =>
+    hA (atTime_le_atStep (toFinite _) (not_lt.1 hm)) hU).trans (measureReal_union_le _ _)
+
+/-- **Transfer from `G(V, p)` to a fixed number of edges, upper bound.** An increasing property `A`
+holds at step `m` with at most its probability under `G(V, p)`, plus the probability that
+`G(V, p)` has fewer than `m` edges. -/
+theorem clocks_real_setOf_atStep_mem_le_binomialRandom_real_add [Countable V]
+    {A : Set (SimpleGraph V)} (hA : IsUpperSet A) (m : ℕ) (p : I) :
+    (clocks V).real {U | atStep U m ∈ A} ≤
+      G(V, p).real A + G(V, p).real {G | G.edgeSet.ncard < m} := by
+  rw [← law_atTime]
+  refine le_trans ?_ (measureReal_union_le _ _)
+  exact ENNReal.toReal_mono (by finiteness) <| (measure_mono fun U hU =>
+    or_iff_not_imp_right.2 fun hm => hA (atStep_le_atTime (not_lt.1 hm)) hU).trans
+      (Measure.le_map_apply (measurable_atTime p).aemeasurable _)
 
 /-! ### Distinct clocks -/
 
