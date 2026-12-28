@@ -112,21 +112,11 @@ private lemma quasiIso_chainComplexMap_homOfLE_preimage_iUnion_of_finite (hp : s
     QuasiIso (SSet.chainComplexMap (SSet.Subcomplex.homOfLE
       (E.smallSingularSubcomplex_le_range (fun i ↦ p ⁻¹' (A i : Set B))
         (Set.subset_iUnion _))) R) := by
-  have hle := E.smallSingularSubcomplex_le_range (fun i ↦ p ⁻¹' (A i : Set B))
-    (Set.subset_iUnion _)
   cases isEmpty_or_nonempty ι
-  · -- There are no singular simplices on either side.
-    have hge : SSet.Subcomplex.range (_root_.TopCat.toSSet.map (_root_.TopCat.ofHom
-        (ContinuousMap.subtypeVal (⋃ i, p ⁻¹' (A i : Set B))))) ≤
-          E.smallSingularSubcomplex fun i ↦ p ⁻¹' (A i : Set B) := by
-      intro n σ hσ
-      have h := (_root_.TopCat.mem_range_toSSet_subtypeVal_iff _ n σ).1 hσ
-      rw [Set.iUnion_of_empty, Set.subset_empty_iff] at h
-      exact absurd h (Set.range_nonempty _).ne_empty
-    have : IsIso (SSet.Subcomplex.homOfLE hle) :=
-      (SSet.Subcomplex.eqToIso (hle.antisymm hge)).isIso_hom
-    have : IsIso (SSet.chainComplexMap (SSet.Subcomplex.homOfLE hle) R) := Functor.map_isIso _ _
-    exact quasiIso_of_isIso _
+  · rw [← _root_.TopCat.quasiIso_chainComplexMap_smallSingularSubcomplex_ι_iff_homOfLE]
+    refine TauCeti.quasiIso_chainComplexMap_smallSingularSubcomplex_ι R _ isEmptyElim
+      (Set.eq_univ_of_forall ?_)
+    exact fun x ↦ (Set.mem_iUnion.1 x.property).elim fun i ↦ isEmptyElim i
   · have := Fintype.ofFinite ι
     have h := TauCeti.SSet.quasiIso_chainComplexMap_homOfLE_finsetSup' R (simplicesOver p C)
       (fun a b ↦ (exists_quasiIso_chainComplexMap_simplicesOver_sup hp R a b).choose_spec)
