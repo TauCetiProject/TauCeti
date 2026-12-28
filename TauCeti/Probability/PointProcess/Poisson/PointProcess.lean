@@ -107,54 +107,36 @@ where `nⱼ` is the number of indices assigned to `B j`. The counts of disjoint 
 independent, and the `k`th factorial moment of a Poisson count of mean `r` is `rᵏ`. Only the
 windows that receive an index need finite intensity. -/
 theorem IsPoissonPointProcess.lintegral_factorialCountMoment (h : IsPoissonPointProcess P N Λ)
-    {m n : ℕ} (B : Fin m → Set S) (c : Fin n → Fin m) (hB : ∀ j, MeasurableSet (B j))
-    (hfin : ∀ i, Λ (B (c i)) ≠ ∞) (hd : Pairwise (Disjoint on B)) :
+    {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ] (B : κ → Set S) (c : ι → κ)
+    (hB : ∀ j, MeasurableSet (B j)) (hfin : ∀ i, Λ (B (c i)) ≠ ∞)
+    (hd : Pairwise (Disjoint on B)) :
     ∫⁻ ω, (N ω).factorialCountMoment B c ∂P = ∏ i, Λ (B (c i)) := by
-  classical
-  -- Windows that receive no index contribute the factor `1`; replace them by `∅`, so that every
-  -- window has finite intensity and the counts are independent.
-  set B' : Fin m → Set S := fun j ↦ if ∃ i, c i = j then B j else ∅ with hB'
-  have hBc (i : Fin n) : B' (c i) = B (c i) := ite_eq_left ⟨i, rfl⟩
-  have hB'm (j : Fin m) : MeasurableSet (B' j) := by
-    simp only [hB']
-    split_ifs
-    exacts [hB j, .empty]
-  have hB'fin (j : Fin m) : Λ (B' j) < ∞ := by
-    by_cases hj : ∃ i, c i = j
-    · obtain ⟨i, rfl⟩ := hj
-      exact hBc i ▸ (hfin i).lt_top
-    · simp [hB', hj]
-  have hB'd : Pairwise (Disjoint on B') := fun j k hjk ↦ by
-    simp only [Function.onFun, hB']
-    split_ifs
-    exacts [hd hjk, disjoint_bot_right, disjoint_bot_left, disjoint_bot_left]
-  -- The factor of the window `B' j` is a measurable function `g j` of its mass.
-  let g (j : Fin m) (a : ℝ≥0∞) : ℝ≥0∞ := (⌊a.toNNReal⌋₊.descFactorial #{i | c i = j} : ℝ≥0∞)
-  have hg (j : Fin m) : Measurable (g j) :=
+  have := IsPoissonRandomMeasure.isProbabilityMeasure h
+  -- The factor of the window `B j` is a measurable function `g j` of its mass.
+  let g (j : κ) (a : ℝ≥0∞) : ℝ≥0∞ := (⌊a.toNNReal⌋₊.descFactorial #{i | c i = j} : ℝ≥0∞)
+  have hg (j : κ) : Measurable (g j) :=
     (Measurable.of_discrete (f := fun k : ℕ ↦ (k.descFactorial #{i | c i = j} : ℝ≥0∞))).comp
       (Nat.measurable_floor.comp ENNReal.measurable_toNNReal)
-  have hfactor (ξ : PointMeasure S) (j : Fin m) :
+  have hfactor (ξ : PointMeasure S) (j : κ) :
       ((ξ.count (B j)).toNat.descFactorial #{i | c i = j} : ℝ≥0∞) =
-        g j ((ξ : Measure S) (B' j)) := by
-    by_cases hj : ∃ i, c i = j
-    · simp only [g, hB', ite_eq_left hj, ← PointMeasure.coe_count]
-      cases ξ.count (B j) <;> simp
-    · have : #{i | c i = j} = 0 := Finset.card_eq_zero.2 <|
-        Finset.filter_eq_empty_iff.2 fun i _ hi ↦ hj ⟨i, hi⟩
-      simp [g, this]
-  have hX : iIndepFun (fun j ω ↦ g j ((N ω : Measure S) (B' j))) P :=
-    (IsPoissonRandomMeasure.iIndepFun h hB'm hB'fin hB'd).comp g hg
+        g j ((ξ : Measure S) (B j)) := by
+    simp only [g, ← PointMeasure.coe_count]
+    cases ξ.count (B j) <;> simp
+  have hX : iIndepFun (fun j ω ↦ g j ((N ω : Measure S) (B j))) P :=
+    (IsPoissonRandomMeasure.iIndepFun_eval h hB hd).comp g hg
   simp_rw [PointMeasure.factorialCountMoment_def, hfactor]
   rw [lintegral_prod_eq_prod_lintegral_of_indepFun _ _ hX fun j ↦
-      (hg j).comp ((Measure.measurable_coe (hB'm j)).comp (IsPoissonRandomMeasure.measurable h))]
-  simp_rw [← hBc]
-  rw [← Finset.prod_fiberwise' Finset.univ c fun j ↦ Λ (B' j)]
+      (hg j).comp ((Measure.measurable_coe (hB j)).comp (IsPoissonRandomMeasure.measurable h)),
+    ← Finset.prod_fiberwise' Finset.univ c fun j ↦ Λ (B j)]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
+  obtain hj | ⟨i, hi⟩ := ({i | c i = j} : Finset ι).eq_empty_or_nonempty
+  · -- A window that receives no index contributes the factor `1`.
+    simp [g, hj]
   -- The `k`th factorial moment of a Poisson count of mean `r` is `rᵏ`.
-  rw [(IsPoissonRandomMeasure.hasLaw h (hB'm j) (hB'fin j)).lintegral_comp (hg j).aemeasurable,
-    lintegral_map (hg j) (measurable_of_countable _), Finset.prod_const]
-  simp only [g, ENNReal.toNNReal_natCast, Nat.floor_natCast]
-  rw [← mixedPoissonMeasure_dirac, lintegral_descFactorial_mixedPoissonMeasure,
-    lintegral_dirac, ENNReal.coe_toNNReal (hB'fin j).ne]
+  have hfinj : Λ (B j) < ∞ := (Finset.mem_filter.1 hi).2 ▸ (hfin i).lt_top
+  rw [(IsPoissonRandomMeasure.hasLaw_natFloor h (hB j) hfinj).lintegral_comp
+      (f := fun k : ℕ ↦ (k.descFactorial #{i | c i = j} : ℝ≥0∞)) (by fun_prop),
+    Finset.prod_const, ← mixedPoissonMeasure_dirac, lintegral_descFactorial_mixedPoissonMeasure,
+    lintegral_dirac, ENNReal.coe_toNNReal hfinj.ne]
 
 end TauCeti.Probability
