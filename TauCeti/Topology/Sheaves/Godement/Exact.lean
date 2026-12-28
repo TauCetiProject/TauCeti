@@ -24,10 +24,10 @@ instance for sheaves of abelian groups or of modules over a ring.
 
 ## Main results
 
-* `TauCeti.Topology.epi_skyscraperProductFunctor_map_hom_app`: if products are exact, products of
-  skyscraper sheaves turn families of epimorphisms into epimorphisms on sections.
-* `TauCeti.Topology.epi_godement_map_hom_app`: if products are exact, the Godement functor sends
-  epimorphisms of sheaves to epimorphisms on sections.
+* `TauCeti.Topology.epi_skyscraperProductFunctor_map_hom_app`: products of skyscraper sheaves
+  send pointwise epimorphisms to epimorphisms on sections if products preserve epimorphisms.
+* `TauCeti.Topology.epi_godement_map_hom_app`: if products preserve epimorphisms, the Godement
+  functor sends epimorphisms of sheaves to epimorphisms on sections.
 * `TauCeti.Topology.preservesFiniteLimits_godement`: if taking stalks is left exact, the Godement
   functor is left exact.
 * `TauCeti.Topology.preservesHomology_godement`: if moreover products are exact in the coefficient
@@ -48,12 +48,13 @@ noncomputable section
 
 namespace TauCeti.Topology
 
-variable (C : Type*) [Category.{u} C] [Abelian C] (X : TopCat.{u})
+variable (C : Type*) [Category.{u} C] (X : TopCat.{u})
 
-/-- If products indexed by the points of `X` are exact in `C`, the products of skyscraper sheaves
-of a family of epimorphisms form an epimorphism, even on sections over every open subset. -/
+/-- If products indexed by the points of `X` preserve epimorphisms, a pointwise epimorphism
+induces an epimorphism on sections of the products of skyscraper sheaves over every open. -/
 theorem epi_skyscraperProductFunctor_map_hom_app [HasProducts.{u} C]
-    [HasExactLimitsOfShape (Discrete X) C] {M N : X → C} (α : M ⟶ N) [∀ x, Epi (α x)]
+    [(lim (J := Discrete X) (C := C)).PreservesEpimorphisms]
+    {M N : X → C} (α : M ⟶ N) [∀ x, Epi (α x)]
     (U : (Opens X)ᵒᵖ) : Epi (((skyscraperProductFunctor C X).map α).hom.app U) := by
   classical
   induction U with | op U => ?_
@@ -81,10 +82,11 @@ theorem epi_skyscraperProductFunctor_map_hom_app [HasProducts.{u} C]
   rw [h'']
   infer_instance
 
-/-- If products indexed by the points of `X` are exact in `C`, the Godement functor sends an
-epimorphism of sheaves to a morphism that is an epimorphism on sections over every open subset. -/
+/-- If products indexed by the points of `X` preserve epimorphisms, the Godement functor sends
+epimorphisms of sheaves to epimorphisms on sections over every open subset. -/
 theorem epi_godement_map_hom_app [HasColimits C] [HasProducts.{u} C]
-    [HasExactLimitsOfShape (Discrete X) C] {F G : X.Sheaf C} (α : F ⟶ G) [Epi α]
+    [(lim (J := Discrete X) (C := C)).PreservesEpimorphisms]
+    {F G : X.Sheaf C} (α : F ⟶ G) [Epi α]
     (U : (Opens X)ᵒᵖ) : Epi (((godement C X).map α).hom.app U) := by
   have hmap : (godement C X).map α =
       (skyscraperProductFunctor C X).map ((stalksFunctor C X).map α) :=
@@ -124,7 +126,7 @@ end LeftExact
 /-- **The Godement functor is exact** for sheaves valued in an abelian category in which products
 indexed by the points of `X` are exact, if taking stalks is left exact. This applies to modules over
 a ring and to abelian groups. -/
-instance preservesHomology_godement [HasColimits C] [HasProducts.{u} C]
+instance preservesHomology_godement [Abelian C] [HasColimits C] [HasProducts.{u} C]
     [HasSheafify (Opens.grothendieckTopology X) C]
     [∀ x : X, PreservesFiniteLimits (TopCat.Sheaf.forget C X ⋙ TopCat.Presheaf.stalkFunctor C x)]
     [HasExactLimitsOfShape (Discrete X) C] : (godement C X).PreservesHomology := by

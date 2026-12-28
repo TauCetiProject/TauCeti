@@ -182,7 +182,7 @@ theorem exists_morseBrokenTrajectorySpaceComp_eq_of_notMem_morseBrokenTrajectory
   -- A nonempty boundary needs an index drop of at least two.
   have hzy : manifoldMorseIndex 𝓘(ℝ, E) f y + 1 < manifoldMorseIndex 𝓘(ℝ, E) f z := by
     by_contra hle
-    rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf (by omega)] at hu
+    rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty hf (by omega)] at hu
     exact hu
   exact ⟨z, a, u, h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf a.property, hzy, ha,
     hu, hau⟩

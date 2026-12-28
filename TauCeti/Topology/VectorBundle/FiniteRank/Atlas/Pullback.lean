@@ -40,6 +40,10 @@ the inclusion of a retract, every atlas is a pullback up to isomorphism
 (`essSurj_pullbackFunctor_of_leftInverse`).
 These are the bundle-level inputs for the contravariant functoriality of the Grothendieck group of
 finite-rank bundles.
+
+An isomorphism over `X × T` between pullbacks of bundles over `X` restricts to an isomorphism over
+each slice `X × {t}` (`sliceIso`). Clutching over `X × T` and homotopies of bundle isomorphisms use
+this restriction.
 -/
 
 public section
@@ -257,6 +261,16 @@ def pullbackIdIso : A.pullback (ContinuousMap.id Y) ≅ A :=
   unfold pullbackIdIso
   exact fiberMap_isoMk_inv _ _ _ y
 
+/-- Regarding a morphism between pullbacks along the identity as a morphism between the original
+atlases does not change its fibre maps. -/
+theorem fiberMap_pullbackIdIso_inv_comp_comp_hom {A D : FiniteRankAtlas 𝕜 Y}
+    (g : A.pullback (.id Y) ⟶ D.pullback (.id Y)) (y : Y) :
+    ((pullbackIdIso A).inv ≫ g ≫ (pullbackIdIso D).hom).fiberMap y = g.fiberMap y := by
+  rw [fiberMap_comp, fiberMap_comp, fiberMap_pullbackIdIso_inv, fiberMap_pullbackIdIso_hom]
+  -- The fibres of a pullback along the identity are literally those of the original atlas, so the
+  -- identity laws are applied by unification.
+  exact (LinearMap.comp_id _).trans (LinearMap.id_comp _)
+
 variable (𝕜 Y) in
 /-- Pullback along the identity is naturally isomorphic to the identity functor. -/
 def pullbackFunctorIdIso : pullbackFunctor 𝕜 (ContinuousMap.id Y) ≅ 𝟭 (FiniteRankAtlas 𝕜 Y) :=
@@ -398,6 +412,87 @@ theorem essSurj_pullbackFunctor_of_leftInverse (h : r.comp i = .id X) :
 
 end Section
 
+section Slice
+
+variable {T : Type*} [TopologicalSpace T] {E F G : FiniteRankAtlas 𝕜 X}
+
+/-- The restriction to the slice `X × {t}` of an isomorphism over `X × T` between the pullbacks of
+two bundles over `X`, as an isomorphism of the two bundles. -/
+def sliceIso (φ : E.pullback (ContinuousMap.fst : C(X × T, X)) ≅ F.pullback ContinuousMap.fst)
+    (t : T) : E ≅ F :=
+  (pullbackIdIso E).symm ≪≫
+    -- Pulling back along `x ↦ (x, t)` and then along `fst` is literally pulling back along `id`.
+    (show E.pullback (.id X) ≅ F.pullback (.id X) from
+      (pullbackFunctor 𝕜 ((ContinuousMap.id X).prodMk (.const X t))).mapIso φ) ≪≫
+    pullbackIdIso F
+
+@[simp] theorem fiberMap_sliceIso_hom
+    (φ : E.pullback (ContinuousMap.fst : C(X × T, X)) ≅ F.pullback ContinuousMap.fst) (t : T)
+    (x : X) : (sliceIso φ t).hom.fiberMap x = φ.hom.fiberMap (x, t) := by
+  let i : C(X, X × T) := (ContinuousMap.id X).prodMk (.const X t)
+  let κ : E.pullback (.id X) ≅ F.pullback (.id X) := (pullbackFunctor 𝕜 i).mapIso φ
+  refine (fiberMap_comp (pullbackIdIso E).inv (κ.hom ≫ (pullbackIdIso F).hom) x).trans ?_
+  rw [fiberMap_comp, fiberMap_pullbackIdIso_inv, fiberMap_pullbackIdIso_hom]
+  -- The fibres agree only up to unfolding `pullback`, so the identity laws are applied by
+  -- unification.
+  exact (LinearMap.id_comp _).trans <| (LinearMap.comp_id _).trans <|
+    fiberMap_pullbackMap i φ.hom x
+
+/-- Restriction to a slice commutes with taking inverses. -/
+@[simp] theorem sliceIso_symm
+    (φ : E.pullback (ContinuousMap.fst : C(X × T, X)) ≅ F.pullback ContinuousMap.fst) (t : T) :
+    sliceIso φ.symm t = (sliceIso φ t).symm := by
+  unfold sliceIso
+  rw [Iso.trans_symm, Iso.trans_symm, Iso.symm_symm_eq, Iso.trans_assoc]
+  -- What remains is `Functor.mapIso_symm`, between objects that agree by unfolding `pullback`.
+  rfl
+
+@[simp] theorem fiberMap_sliceIso_inv
+    (φ : E.pullback (ContinuousMap.fst : C(X × T, X)) ≅ F.pullback ContinuousMap.fst) (t : T)
+    (x : X) : (sliceIso φ t).inv.fiberMap x = φ.inv.fiberMap (x, t) := by
+  rw [← Iso.symm_hom, ← sliceIso_symm, fiberMap_sliceIso_hom, Iso.symm_hom]
+
+/-- The restriction of the identity to a slice is the identity. -/
+@[simp] theorem sliceIso_refl (E : FiniteRankAtlas 𝕜 X) (t : T) :
+    sliceIso (Iso.refl (E.pullback (ContinuousMap.fst : C(X × T, X)))) t = Iso.refl E := by
+  refine Iso.ext <| hom_ext fun x ↦ ?_
+  simp only [fiberMap_sliceIso_hom, Iso.refl_hom, fiberMap_id]
+  -- Both sides are the identity of `E.Fiber x`, the fibre of `E.pullback fst` at `(x, t)` by
+  -- unfolding `pullback`.
+  rfl
+
+/-- Restriction to a slice commutes with composition. -/
+@[simp] theorem sliceIso_trans
+    (φ : E.pullback (ContinuousMap.fst : C(X × T, X)) ≅ F.pullback ContinuousMap.fst)
+    (ψ : F.pullback (ContinuousMap.fst : C(X × T, X)) ≅ G.pullback ContinuousMap.fst) (t : T) :
+    sliceIso (φ ≪≫ ψ) t = sliceIso φ t ≪≫ sliceIso ψ t := by
+  refine Iso.ext <| hom_ext fun x ↦ ?_
+  simp only [fiberMap_sliceIso_hom, Iso.trans_hom, fiberMap_comp]
+  -- Both sides are the same composite, between fibres that agree by unfolding `pullback`.
+  rfl
+
+/-- The restriction to a slice of an isomorphism pulled back from `X` is that isomorphism. -/
+@[simp] theorem sliceIso_mapIso (e : E ≅ F) (t : T) :
+    sliceIso ((pullbackFunctor 𝕜 (ContinuousMap.fst : C(X × T, X))).mapIso e) t = e :=
+  -- `mapIso e` is an isomorphism of `E.pullback fst` and `F.pullback fst` only by unfolding
+  -- `pullbackFunctor`, so the two lemmas are applied by unification.
+  Iso.ext <| hom_ext fun x ↦ (fiberMap_sliceIso_hom _ t x).trans <|
+    fiberMap_pullbackMap (ContinuousMap.fst : C(X × T, X)) e.hom (x, t)
+
+/-- The pullback along `b : Z → X` of the restriction of `φ` to the slice at `t` is the pullback of
+`φ` along `z ↦ (b z, t)`. -/
+theorem mapIso_sliceIso
+    (φ : E.pullback (ContinuousMap.fst : C(X × T, X)) ≅ F.pullback ContinuousMap.fst)
+    (t : T) (b : C(Z, X)) : (pullbackFunctor 𝕜 b).mapIso (sliceIso φ t) =
+      (pullbackFunctor 𝕜 (b.prodMk (.const Z t))).mapIso φ := by
+  refine Iso.ext <| hom_ext fun z ↦ ?_
+  simp only [Functor.mapIso_hom, pullbackFunctor_map, fiberMap_pullbackMap, fiberMap_sliceIso_hom]
+  -- Both sides are now the fibre map of `φ` at `(b z, t)`. Their fibres are fibres of different
+  -- pullbacks of `E` and `F`, which agree by unfolding `pullback`.
+  rfl
+
+end Slice
+
 section Restrict
 
 variable (𝕜 X) in
@@ -425,6 +520,17 @@ def restrictFunctorCompPullbackIso (f : C(X, Y)) {S : Set X} {T : Set Y} (hf : S
     (restrictFunctorCompPullbackIso 𝕜 f hf).inv.app A =
       𝟙 (A.pullback (f.comp (.subtypeVal S))) :=
   (pullbackFunctorCompIsoOfCommSq_inv_app rfl A).trans (eqToHom_refl _ _)
+
+/-- If an isomorphism `σ` over a subset agrees at a point with an isomorphism `γ` over the whole
+space, then `σ ∘ γ⁻¹` is the identity at this point. -/
+theorem fiberMap_mapIso_symm_trans_eq_id {P : Set X} {A D : FiniteRankAtlas 𝕜 X} (γ : A ≅ D)
+    (σ : (restrictFunctor 𝕜 X P).obj A ≅ (restrictFunctor 𝕜 X P).obj D) (p : P)
+    (h : σ.hom.fiberMap p = γ.hom.fiberMap p) :
+    (((restrictFunctor 𝕜 X P).mapIso γ).symm ≪≫ σ).hom.fiberMap p = LinearMap.id :=
+  -- The fibres of the restrictions over `p` are literally those of `A` and `D`.
+  (fiberMap_comp _ σ.hom p).trans <|
+    (congrArg₂ (· ∘ₗ ·) h (fiberMap_pullbackMap (.subtypeVal P) γ.inv p)).trans
+      (γ.finiteRankAtlas_fiberMap_inv_hom_id p)
 
 variable (𝕜 X) in
 /-- Restriction to all of `X` is fully faithful: a bundle morphism over `Set.univ` is the

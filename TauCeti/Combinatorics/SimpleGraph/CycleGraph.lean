@@ -43,6 +43,7 @@ two arcs joining them, so that the diameter is `⌊n / 2⌋`.
 * `SimpleGraph.connected_cycleGraph`: `C_n` is connected for `n ≥ 1`.
 * `SimpleGraph.Preconnected.nonempty_iso_cycleGraph_of_natCard_le_two`: a preconnected graph on at
   most two vertices is a cycle graph.
+* `SimpleGraph.edgeFinset_cycleGraph`: for `n ≥ 2`, the edges of `C_n` are the pairs `s(i, i + 1)`.
 * `SimpleGraph.isRegularOfDegree_cycleGraph`, `SimpleGraph.maxDegree_cycleGraph`: for `n ≥ 3`,
   `C_n` is `2`-regular and has maximum degree `2`.
 * `SimpleGraph.card_edgeFinset_cycleGraph`, `SimpleGraph.not_isBridge_cycleGraph`: for `n ≥ 3`,
@@ -57,6 +58,8 @@ two arcs joining them, so that the diameter is `⌊n / 2⌋`.
 * `TauCeti.cycleGraph_adj_finRotate`: unless `m = 1`, a vertex is adjacent to its image under the
   rotation `finRotate m`.
 * `TauCeti.cycleGraph_adj_add_one`: unless `m = 1`, a vertex is adjacent to its successor.
+* `TauCeti.sym2Mk_add_one_injective`: unless `m = 2`, the unordered pairs `s(i, i + 1)` of elements
+  of `Fin m` are distinct.
 * `TauCeti.cycleGraphAddRightIso`, `TauCeti.cycleGraphSubLeftIso`: the rotations `v ↦ v + k` and
   the reflections `v ↦ k - v` are automorphisms of the cycle graph.
 * `TauCeti.isVertexTransitive_cycleGraph`: every cycle graph is vertex-transitive.
@@ -218,6 +221,17 @@ theorem cycleGraphSubLeftIso_symm (k : Fin m) :
     (cycleGraphSubLeftIso k).symm = cycleGraphSubLeftIso k :=
   RelIso.ext fun v ↦ (cycleGraphSubLeftIso k).symm_apply_eq.mpr (by simp)
 
+/-- The unordered pairs `s(i, i + 1)`, for `i : Fin m`, are distinct, unless `m = 2`. -/
+theorem sym2Mk_add_one_injective (hm : m ≠ 2) :
+    Function.Injective fun i : Fin m ↦ s(i, i + 1) := by
+  intro i j h
+  rcases Sym2.eq_iff.1 h with ⟨h, -⟩ | ⟨h, h'⟩
+  · exact h
+  · rcases Nat.lt_or_ge m 3 with h3 | h3
+    · have : Subsingleton (Fin m) := Fin.subsingleton_iff_le_one.2 (by omega)
+      exact Subsingleton.elim i j
+    · exact absurd (h'.trans (eq_sub_of_add_eq h.symm)) (add_one_ne_sub_one h3 i)
+
 end TauCeti
 
 namespace SimpleGraph
@@ -250,6 +264,20 @@ theorem Preconnected.nonempty_iso_cycleGraph_of_natCard_le_two {V : Type*} [Fini
     omega
   rw [htop, cycleGraph_eq_top_iff.mpr (by omega)]
   exact ⟨.completeGraph (Finite.equivFin V)⟩
+
+/-- The edges of the cycle graph `C_n` with `n ≠ 1` are the pairs `s(i, i + 1)`. -/
+theorem edgeFinset_cycleGraph [NeZero n] (hn : n ≠ 1) :
+    (cycleGraph n).edgeFinset = Finset.univ.image fun i : Fin n ↦ s(i, i + 1) := by
+  ext e
+  induction e with
+  | _ x y =>
+    simp only [mem_edgeFinset, mem_edgeSet, Finset.mem_image, Finset.mem_univ, true_and]
+    refine ⟨fun h ↦ ?_, fun ⟨i, hi⟩ ↦ ?_⟩
+    · rcases TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj h with rfl | rfl
+      · exact ⟨x, rfl⟩
+      · exact ⟨y, Sym2.eq_swap⟩
+    · rw [← mem_edgeSet, ← hi, mem_edgeSet]
+      exact TauCeti.cycleGraph_adj_add_one hn i
 
 /-- The cycle on at least three vertices is `2`-regular. -/
 theorem isRegularOfDegree_cycleGraph (hn : 3 ≤ n) : (cycleGraph n).IsRegularOfDegree 2 := by

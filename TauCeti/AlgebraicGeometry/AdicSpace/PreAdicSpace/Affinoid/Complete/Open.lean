@@ -37,7 +37,7 @@ For `{1} / 1` completions (`ofCompletion`, `ofCompletionMap`) see
 * R. Huber, *A generalization of formal schemes and rigid analytic varieties*, Math. Z. 217
   (1994), §2–§3.
 * [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), Remarks 8.4 and 8.8,
-  Theorem 8.12, and Definition 8.48.
+  Proposition 8.19, and Definition 8.48.
 -/
 
 public section

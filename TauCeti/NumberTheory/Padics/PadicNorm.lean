@@ -13,7 +13,10 @@ public import Mathlib.NumberTheory.Padics.PadicNumbers
 
 The norms of the reduced numerator and denominator are the truncated norm and
 the reciprocal local height respectively. These formulas translate conditions on
-a reduced fraction into separate conditions on its numerator and denominator.
+a reduced fraction into separate conditions on its numerator and denominator. In particular,
+a rational number has norm at least `1` exactly when `p` does not divide its reduced numerator
+(`padicNorm.one_le_iff_not_dvd_num`). In that case its quotient by any nonzero natural number
+also has norm at least `1` (`Padic.one_le_norm_div_natCast`).
 
 For a product of distinct primes with integer exponents, the norm at `p` reads off
 only the exponent at `p`, even when the product has a denominator.
@@ -56,6 +59,11 @@ theorem num_eq_min_one (x : ℚ) :
     padicNorm p x.num = min 1 (padicNorm p x) := by
   rw [← Rat.mul_den_eq_num, padicNorm.mul, den_eq_inv_max_one, ← div_eq_mul_inv,
     div_eq_iff (by positivity), min_mul_max, one_mul]
+
+/-- A rational number has p-adic norm at least `1` if and only if `p` does not divide its reduced
+numerator. -/
+theorem one_le_iff_not_dvd_num (x : ℚ) : 1 ≤ padicNorm p x ↔ ¬(p : ℤ) ∣ x.num := by
+  rw [← int_eq_one_iff, num_eq_min_one, min_eq_left_iff]
 
 end padicNorm
 
@@ -127,6 +135,16 @@ end Rat
 namespace Padic
 
 variable {p : ℕ} [Fact p.Prime]
+
+/-- If `p` does not divide the reduced numerator of `x : ℚ`, then dividing `x` by a nonzero natural
+number `n` gives a number of `p`-adic norm at least `1`: `‖x‖ ≥ 1` and `‖n‖ ≤ 1`. -/
+theorem one_le_norm_div_natCast {x : ℚ} (hx : ¬(p : ℤ) ∣ x.num) {n : ℕ} (hn : n ≠ 0) :
+    1 ≤ ‖((x / n : ℚ) : ℚ_[p])‖ := by
+  have hn0 : 0 < padicNorm p n :=
+    (padicNorm.nonneg _).lt_of_ne' (padicNorm.ne_zero (Nat.cast_ne_zero.2 hn))
+  rw [Padic.eq_padicNorm, padicNorm.div]
+  exact_mod_cast (one_le_div₀ hn0).2
+    ((padicNorm.of_nat n).trans ((padicNorm.one_le_iff_not_dvd_num x).2 hx))
 
 /-- The `p`-adic norm of `lcm(1, …, k)` is the reciprocal of its `p`-part,
 `p ^ ⌊log_p k⌋`. This also holds for `k = 0`, when `Nat.lcmUpto 0 = 1`. -/
