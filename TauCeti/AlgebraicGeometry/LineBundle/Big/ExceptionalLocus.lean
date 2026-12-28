@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Big.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.GenericPoint
+import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
 import TauCeti.Topology.Sober
 
@@ -22,8 +23,9 @@ For a nef line bundle `L` on a projective scheme over a field, the restriction o
 subvariety `Z` of dimension `d` is big exactly when the intersection number `(Lᵈ · Z)` is positive,
 so this is the union of the subvarieties with `(Lᵈ · Z) = 0`, as in Keel's definition. That
 comparison is not proved here, except that curves of nonpositive degree lie in the exceptional locus
-(`LineBundleClass.range_subset_exceptionalLocus_of_intersectionNumber_nonpos`). A closed point is
-never one of the subschemes `Z`, because every class on it is ample.
+(`LineBundleClass.range_subset_exceptionalLocus_of_intersectionNumber_nonpos`, in
+`TauCeti/AlgebraicGeometry/LineBundle/Big/Curve.lean`). A closed point is never one of the
+subschemes `Z`, because every class on it is ample.
 
 If the nonvanishing locus of a section `s` of a positive power of `a` is affine, then the
 exceptional locus is contained in the zeros of `s`
@@ -31,25 +33,26 @@ exceptional locus is contained in the zeros of `s`
 that the exceptional locus is all of `X` exactly when `a` is not big. For example, the exceptional
 locus of the trivial class of an integral proper curve over a field is the whole curve, by
 `LineBundleClass.isBig_iff_eulerDegree_pos`. The exceptional locus is also contained in the zeros of
-`s` if a positive power of `a` is the product of an ample class and the class of a line bundle with
-the section `s` (`LineBundleClass.IsAmple.exceptionalLocus_subset`).
+`s` if a power of `a` is the product of an ample class and the class of a line bundle with the
+section `s` (`LineBundleClass.exceptionalLocus_subset_compl_nonvanishingLocus_of_isAmple_mul`).
 
 The union is closed for the following reason. If `a` is big on the closure `W` of a point `η`, then
 the subvarieties of `W` on which `a` is not big are contained in the zeros of a section not
 vanishing at `η`. So `η` has a neighbourhood containing no specialization `y` of `η` such that `a`
-is not big on the closure of `y`. In a Noetherian space a set of points with this property has as
-closure the set of its specializations
-(`TopologicalSpace.NoetherianSpace.exists_mem_specializes_of_mem_closure`).
+is not big on the closure of `y`. In a Noetherian quasi-sober space a set of points with this
+property has as closure the set of its specializations
+(`TauCeti.exists_mem_specializes_of_mem_closure`).
 
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.LineBundleClass.exceptionalLocus`: the exceptional locus, a closed
-  subset of `X`.
+  subset of `X`. `LineBundleClass.exceptionalLocus_def` states the definition.
 * `LineBundleClass.exceptionalLocus_le_iff`: it is the smallest closed subset containing the
   integral closed subschemes on which the class is not big.
 * `LineBundleClass.mem_exceptionalLocus_iff`: on a Noetherian scheme, it is their union.
 * `LineBundleClass.exceptionalLocus_subset_compl_nonvanishingLocus`,
-  `LineBundleClass.IsAmple.exceptionalLocus_subset`: bounds by the zeros of a section.
+  `LineBundleClass.exceptionalLocus_subset_compl_nonvanishingLocus_of_isAmple_mul`: bounds by the
+  zeros of a section.
 * `LineBundleClass.image_exceptionalLocus_pullback_subset`: restriction to a closed subscheme.
 * `LineBundleClass.exceptionalLocus_pow`: positive powers have the same exceptional locus.
 
@@ -80,26 +83,39 @@ integral closed subschemes of `X` to which the restriction of `a` is not big. -/
 def exceptionalLocus (a : LineBundleClass X) : Closeds X :=
   .closure {x | ¬ (pullback (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).subschemeι a).IsBig}
 
+/-- The exceptional locus is the closure of the set of points `x` such that the class is not big on
+the reduced closure of `x`. -/
+theorem exceptionalLocus_def (a : LineBundleClass X) :
+    a.exceptionalLocus = .closure
+      {x | ¬ (pullback (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).subschemeι a).IsBig} :=
+  (rfl)
+
 /-- The exceptional locus contains every integral closed subscheme on which the class is not
 big. -/
 theorem range_subset_exceptionalLocus (i : Z ⟶ X) [IsClosedImmersion i] [IsIntegral Z]
     (h : ¬ (pullback i a).IsBig) : Set.range i ⊆ a.exceptionalLocus := by
   rw [← Set.image_univ, ← (genericPoint_spec Z).def]
-  refine (image_closure_subset_closure_image i.continuous).trans (closure_mono ?_)
+  refine (image_closure_subset_closure_image i.continuous).trans
+    (closure_minimal ?_ a.exceptionalLocus.isClosed)
+  rw [Set.image_singleton, Set.singleton_subset_iff, SetLike.mem_coe, exceptionalLocus_def,
+    Closeds.mem_closure]
+  refine subset_closure ?_
   -- `Z` is the reduced closure of the image of its generic point.
   obtain ⟨e, _, he⟩ := i.exists_isIso_subschemeι_closure_genericPoint
-  rwa [Set.image_singleton, Set.singleton_subset_iff, Set.mem_ofPred_eq,
-    ← isBig_pullback_iff_of_isIso e, pullback_comp, he]
+  rwa [Set.mem_ofPred_eq, ← isBig_pullback_iff_of_isIso e, pullback_comp, he]
 
 /-- The exceptional locus is the smallest closed set containing the integral closed subschemes on
 which the class is not big. -/
 theorem exceptionalLocus_le_iff {C : Closeds X} :
     a.exceptionalLocus ≤ C ↔ ∀ (Z : Scheme.{u}) [IsIntegral Z] (i : Z ⟶ X) [IsClosedImmersion i],
       ¬ (pullback i a).IsBig → Set.range i ⊆ C := by
-  refine ⟨fun h Z _ i _ hi ↦ (range_subset_exceptionalLocus i hi).trans h, fun h ↦ ?_⟩
-  exact closure_minimal (fun x hx ↦ h _ _ hx
-    ((mem_range_subschemeι_vanishingIdeal_closure_singleton_iff x x).mpr specializes_rfl))
-    C.isClosed
+  refine ⟨fun h Z _ i _ hi ↦ (range_subset_exceptionalLocus i hi).trans
+    (SetLike.coe_subset_coe.mpr h), fun h ↦ ?_⟩
+  rw [exceptionalLocus_def, Closeds.closure_le]
+  intro x hx
+  rw [Set.mem_ofPred_eq] at hx
+  exact h _ _ hx
+    ((mem_range_subschemeι_vanishingIdeal_closure_singleton_iff x x).mpr specializes_rfl)
 
 /-- If `a` is big on every integral closed subscheme on which `b` is, then the exceptional locus of
 `a` is contained in that of `b`. -/
@@ -130,22 +146,37 @@ theorem exceptionalLocus_subset_compl_nonvanishingLocus {n : ℕ} (hn : 0 < n)
     {L : InvertibleSheaf X} (hL : mk L = a ^ n) {s : Γ(L.obj, ⊤)}
     (hs : IsAffineOpen (L.obj.nonvanishingLocus s)) :
     (a.exceptionalLocus : Set X) ⊆ (L.obj.nonvanishingLocus s : Set X)ᶜ := by
-  refine exceptionalLocus_le_iff (C := (L.obj.nonvanishingLocus s).compl).mpr fun Z _ i _ hi ↦ ?_
+  rw [← Opens.coe_compl, SetLike.coe_subset_coe, exceptionalLocus_le_iff]
+  intro Z _ i _ hi
+  rw [Opens.coe_compl]
   rintro _ ⟨z, rfl⟩ hz
-  exact hi (isBig_pullback_of_isAffineOpen i hn hL hs
+  exact hi (isBig_pullback_of_isAffineOpen i hn hL (hs.preimage i)
     ((i ⁻¹ᵁ L.obj.nonvanishingLocus s).isOpen.dense ⟨z, hz⟩))
 
-/-- Let `aⁿ = c * m` with `n > 0` and `c` ample. Then the exceptional locus of `a` is contained in
-the zero locus of every section of a line bundle of class `m`. -/
-theorem IsAmple.exceptionalLocus_subset {c : LineBundleClass X} (hc : c.IsAmple) {n : ℕ}
-    (hn : 0 < n) {M : InvertibleSheaf X} (h : a ^ n = c * LineBundleClass.mk M) (s : Γ(M.obj, ⊤)) :
+/-- Let `aⁿ = c * m` with `c` ample. Then the exceptional locus of `a` is contained in the zero
+locus of every section of a line bundle of class `m`. -/
+theorem exceptionalLocus_subset_compl_nonvanishingLocus_of_isAmple_mul {c : LineBundleClass X}
+    (hc : c.IsAmple) {n : ℕ} {M : InvertibleSheaf X} (h : a ^ n = c * LineBundleClass.mk M)
+    (s : Γ(M.obj, ⊤)) :
     (a.exceptionalLocus : Set X) ⊆ (M.obj.nonvanishingLocus s : Set X)ᶜ := by
-  refine exceptionalLocus_le_iff (C := (M.obj.nonvanishingLocus s).compl).mpr fun Z _ i _ hi ↦ ?_
+  rw [← Opens.coe_compl, SetLike.coe_subset_coe, exceptionalLocus_le_iff]
+  intro Z _ i _ hi
+  rw [Opens.coe_compl]
   rintro _ ⟨z, rfl⟩ hz
-  refine hi ((hc.pullback i).isBig_iff.mpr ⟨n, hn, (InvertibleSheaf.pullback i).obj M,
-    by rw [← pullback_pow, h, pullback_mul, pullback_mk], i.pullbackSections M.obj ⊤ s, ?_⟩)
-  exact ((i ⁻¹ᵁ M.obj.nonvanishingLocus s).isOpen.dense ⟨z, hz⟩).mono
-    (Scheme.Hom.nonvanishingLocus_pullbackSections i s).ge
+  -- For large `k` the class `a * c ^ k` is ample, and its product with `m ^ k` is a positive power
+  -- of `a`, also if `n = 0`.
+  obtain ⟨k, hk, hk₀⟩ := (((isRelativelyAmple_of_isAffineHom (𝟙 X)
+    a).eventually_isAmple_mul_pullback_pow hc).and (Filter.eventually_gt_atTop 0)).exists
+  rw [pullback_id] at hk
+  obtain ⟨t, ht⟩ := InvertibleSheaf.exists_nonvanishingLocus_eq_of_mk_eq_pow hk₀
+    (mk_objTensorPow M k) s
+  refine hi ((hk.pullback i).isBig_iff.mpr ⟨n * k + 1, Nat.succ_pos _,
+    (InvertibleSheaf.pullback i).obj (M.objTensorPow k), ?_,
+    i.pullbackSections (M.objTensorPow k).obj ⊤ t, ?_⟩)
+  · rw [← pullback_mk, ← pullback_mul, ← pullback_pow, mk_objTensorPow, pow_succ, pow_mul, h,
+      mul_pow, mul_right_comm, mul_comm (c ^ k) a]
+  · exact ((i ⁻¹ᵁ M.obj.nonvanishingLocus s).isOpen.dense ⟨z, hz⟩).mono
+      (ht ▸ Scheme.Hom.nonvanishingLocus_pullbackSections i t).ge
 
 /-- The exceptional locus of an ample class is empty. -/
 theorem IsAmple.exceptionalLocus_eq_bot (h : a.IsAmple) : a.exceptionalLocus = ⊥ :=
@@ -155,21 +186,22 @@ theorem IsAmple.exceptionalLocus_eq_bot (h : a.IsAmple) : a.exceptionalLocus = �
 class is not big. -/
 theorem exceptionalLocus_eq_top_iff [IsIntegral X] : a.exceptionalLocus = ⊤ ↔ ¬ a.IsBig := by
   refine ⟨fun h ha ↦ ?_, fun h ↦ top_unique fun x _ ↦
-    range_subset_exceptionalLocus (𝟙 X) (by rwa [pullback_id]) ⟨x, rfl⟩⟩
+    range_subset_exceptionalLocus (𝟙 X) (by rwa [pullback_id]) ⟨x, by simp⟩⟩
   obtain ⟨n, hn, L, hL, s, hd, hs⟩ := isBig_iff.mp ha
   obtain ⟨x, hx⟩ := hd.nonempty
-  exact exceptionalLocus_subset_compl_nonvanishingLocus hn hL hs (h.ge (Set.mem_univ x)) hx
+  exact exceptionalLocus_subset_compl_nonvanishingLocus hn hL hs (by simp [h]) hx
 
 /-- The exceptional locus of the restriction of a class to a closed subscheme is contained in the
 exceptional locus. -/
 theorem image_exceptionalLocus_pullback_subset (i : Y ⟶ X) [IsClosedImmersion i] :
     i '' (pullback i a).exceptionalLocus ⊆ a.exceptionalLocus := by
-  rw [Set.image_subset_iff]
-  refine exceptionalLocus_le_iff (C := a.exceptionalLocus.preimage i.continuous).mpr
-    fun Z _ j _ hj ↦ ?_
+  rw [Set.image_subset_iff, ← Closeds.coe_preimage _ i.continuous, SetLike.coe_subset_coe,
+    exceptionalLocus_le_iff]
+  intro Z _ j _ hj
   rw [pullback_comp] at hj
+  rw [Closeds.coe_preimage]
   rintro _ ⟨z, rfl⟩
-  exact range_subset_exceptionalLocus (j ≫ i) hj ⟨z, rfl⟩
+  exact range_subset_exceptionalLocus (j ≫ i) hj ⟨z, Scheme.Hom.comp_apply j i z⟩
 
 /-- **The union of the subvarieties on which a class is not big is closed.** On a Noetherian
 scheme, every point of the exceptional locus lies on an integral closed subscheme on which the
@@ -178,15 +210,21 @@ theorem mem_exceptionalLocus_iff [NoetherianSpace X] {x : X} :
     x ∈ a.exceptionalLocus ↔ ∃ (Z : Scheme.{u}) (_ : IsIntegral Z) (i : Z ⟶ X)
       (_ : IsClosedImmersion i), ¬ (pullback i a).IsBig ∧ x ∈ Set.range i := by
   refine ⟨fun hx ↦ ?_, fun ⟨Z, _, i, _, hi, hx⟩ ↦ range_subset_exceptionalLocus i hi hx⟩
-  suffices h : _ from
-    have ⟨y, hy, hyx⟩ := NoetherianSpace.exists_mem_specializes_of_mem_closure h hx
-    ⟨_, inferInstance, _, inferInstance, hy,
+  rw [exceptionalLocus_def, Closeds.mem_closure] at hx
+  set S := {x | ¬ (pullback (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).subschemeι a).IsBig}
+    with hS
+  -- Every point outside `S` has a neighbourhood containing none of its specializations in `S`.
+  suffices h : ∀ η ∉ S, ∃ U : Set X, IsOpen U ∧ η ∈ U ∧ ∀ y ∈ S, η ⤳ y → y ∉ U by
+    obtain ⟨y, hy, hyx⟩ := TauCeti.exists_mem_specializes_of_mem_closure h hx
+    rw [hS, Set.mem_ofPred_eq] at hy
+    exact ⟨_, inferInstance, _, inferInstance, hy,
       (mem_range_subschemeι_vanishingIdeal_closure_singleton_iff y x).mpr hyx⟩
   intro η hη
+  rw [hS, Set.mem_ofPred_eq, not_not] at hη
   -- If `a` is big on the closure of `η`, then it is big on every integral closed subscheme of it
   -- which meets the nonvanishing locus of a suitable section.
   let W := vanishingIdeal ⟨closure {η}, isClosed_closure⟩
-  obtain ⟨n, hn, L, hL, s, hd, hs⟩ := isBig_iff.mp (not_not.mp hη)
+  obtain ⟨n, hn, L, hL, s, hd, hs⟩ := isBig_iff.mp hη
   obtain ⟨U, hU, hUs⟩ := W.subschemeι.isClosedEmbedding.isInducing.isOpen_iff.mp
     (L.obj.nonvanishingLocus s).isOpen
   have hsub := exceptionalLocus_subset_compl_nonvanishingLocus hn hL hs
@@ -194,24 +232,13 @@ theorem mem_exceptionalLocus_iff [NoetherianSpace X] {x : X} :
   · rw [← subschemeι_genericPoint_vanishingIdeal_closure_singleton η, ← Set.mem_preimage, hUs]
     have : Nonempty (L.obj.nonvanishingLocus s) := hd.nonempty.to_subtype
     exact Scheme.genericPoint_mem (L.obj.nonvanishingLocus s)
-  · have hle : W ≤ vanishingIdeal ⟨closure {y}, isClosed_closure⟩ :=
+  · rw [hS, Set.mem_ofPred_eq] at hy
+    have hle : W ≤ vanishingIdeal ⟨closure {y}, isClosed_closure⟩ :=
       vanishingIdeal_antimono hηy.closure_subset
     obtain ⟨v, hv⟩ := (mem_range_subschemeι_vanishingIdeal_closure_singleton_iff y y).mpr
       specializes_rfl
     refine hsub (range_subset_exceptionalLocus (inclusion hle) ?_ ⟨v, rfl⟩) ?_
     · rwa [pullback_comp, inclusion_subschemeι]
     · rwa [← hUs, Set.mem_preimage, ← Scheme.Hom.comp_apply, inclusion_subschemeι, hv]
-
-/-- An integral closed curve on which a class has nonpositive degree lies in the exceptional locus
-of the class. -/
-theorem range_subset_exceptionalLocus_of_intersectionNumber_nonpos (k : Type u) [Field k]
-    {C : Scheme.{u}} [IsIntegral C] [C.Over (Spec (.of k))] [IsProper (C ↘ Spec (.of k))]
-    (i : C ⟶ X) [IsClosedImmersion i] (hC : topologicalKrullDim C = 1)
-    (h : intersectionNumber k i a ≤ 0) : Set.range i ⊆ a.exceptionalLocus := by
-  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr hC.le
-  have : Nontrivial C := TauCeti.nontrivial_of_topologicalKrullDim_pos (by rw [hC]; decide)
-  rw [intersectionNumber_def] at h
-  exact range_subset_exceptionalLocus i fun hi ↦ h.not_gt (hi.eulerDegree_pos k)
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

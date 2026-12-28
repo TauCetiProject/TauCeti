@@ -146,7 +146,7 @@ theorem isSemiample_iff_pullback_subschemeι_of_exceptionalLocus_le {J : X.Ideal
     have hle : J ≤ vanishingIdeal C := le_support_iff_le_vanishingIdeal.mp (hC.trans hJ)
     simpa only [pullback_comp, inclusion_subschemeι] using hb.pullback (inclusion hle)
   -- Otherwise `b` is big on some component of `C`.
-  obtain ⟨x, hxC, hx⟩ := Set.not_subset.mp hC
+  obtain ⟨x, hxC, hx⟩ := not_le_iff_exists_mem_notMem.mp hC
   obtain ⟨z, hzC, hzx, hz⟩ := C.isClosed.exists_maximal_specializes hxC
   let i := (vanishingIdeal C).subschemeι
   have hi : Set.range i = C := by rw [range_subschemeι, support_vanishingIdeal]

@@ -64,9 +64,11 @@ is the class of `L` and that `b` on `V₂` is the pullback of the class of `A` o
 **Extending semiampleness over one of the two subschemes.** The same method gives a statement in
 which `V₁ = V(I)` and `V₂ = V(J)` play different roles, without a morphism `g`. Suppose that `D` is
 an effective Cartier divisor on `V(J)`, with support `V(I) ∩ V(J)`, such that `b ^ n (-D)` is ample
-on `V(J)`. Then `b` is semiample as soon as it is semiample on `V(I)`: high Frobenius powers of
-sections over `V(I)` restrict to a multiple of `D`, and extend from there to `V(J)` by Serre's
-vanishing theorem. The remaining points of `V(J)` are treated with sections which vanish on `D`. For
+on `V(J)`. If `X` is proper over a Noetherian ring and covered by `V(I)` and `V(J)`, then `b` is
+semiample as soon as it is semiample on `V(I)`. For the proof, replace `V(I)` by a thickening which
+contains `D`. A high power of Frobenius maps a multiple of `D` into `D`, so sections over `V(I)`
+pull back along it to this multiple, and they extend from there to `V(J)` by Serre's vanishing
+theorem. The remaining points of `V(J)` are treated with sections which vanish on `D`. For
 `V(J) = X` this is Keel's extension theorem from a divisor. In general it is the inductive step in
 the proof of his criterion for semiampleness on reducible schemes.
 
@@ -80,8 +82,8 @@ All are in the namespace `TauCeti.AlgebraicGeometry.LineBundleClass`.
 * `isSemiample_pullback_subschemeι_last_iff`: the gluing theorem for a finite union, obtained by
   adding one closed subscheme at a time.
 * `isSemiample_iff_pullback_subschemeι_of_isAmple_pow_mul`: semiampleness extends from `V(I)` to the
-  union `X` of `V(I)` and `V(J)`, if `b ^ n (-D)` is ample on `V(J)` for a divisor `D` with support
-  `V(I) ∩ V(J)`.
+  union `X` of `V(I)` and `V(J)`, if `X` is proper over a Noetherian ring and `b ^ n (-D)` is ample
+  on `V(J)` for an effective Cartier divisor `D` on `V(J)` with support `V(I) ∩ V(J)`.
 
 For unions that are all of `X` up to nilpotents, combine these with
 `isSemiample_pullback_subschemeι_iff_of_isNilpotent`.
@@ -368,7 +370,7 @@ private theorem exists_section_of_isAmple_mul (hpush : IsPushout j₁ j₂ i₁ 
       rw [← SetLike.coe_subset_coe, Scheme.Hom.support_ker]
       exact closure_minimal hT D.support.isClosed)
   obtain ⟨N, hN, hmN⟩ := (((tendsto_pow_atTop_atTop_of_one_lt hp).eventually
-    (hLD.eventually_subsingleton_cohomology_tensorObj_pow_sheaf f hD)).and
+    (hLD.eventually_subsingleton_cohomology_tensor_pow_sheaf f hD)).and
     (eventually_ge_atTop m)).exists
   replace hm : D ^ p ^ N ≤ j₂.ker :=
     (IdealSheafData.pow_le_pow_right D (hmN.trans (Nat.lt_pow_self hp).le)).trans hm
@@ -392,7 +394,7 @@ private theorem exists_section_of_isAmple_mul (hpush : IsPushout j₁ j₂ i₁ 
   obtain ⟨e⟩ := (mk_eq_pullback_mk_iff (V₂.iterateFrobenius p h₂ N ≫ i₂) (K := K) (L := L)).mp
     (by rw [hK, ← pullback_comp, pullback_iterateFrobenius])
   obtain ⟨v, hv, hDv⟩ := exists_comp_totalSpaceProj_eq_and_subschemeι_comp_eq
-    (V₂.iterateFrobenius p h₂ N ≫ i₂) e (D ^ p ^ N) (hN K hK) (t := φ ≫ ρ ≫ j₁ ≫ t) (by
+    (V₂.iterateFrobenius p h₂ N ≫ i₂) e (D ^ p ^ N) (hN K hK 1 one_pos) (t := φ ≫ ρ ≫ j₁ ≫ t) (by
       simp only [Category.assoc, ht]
       rw [hpush.w, reassoc_of% hρ, reassoc_of% hφ])
   -- So the pullback of `t` along Frobenius extends to `X`.
@@ -437,8 +439,12 @@ private theorem isSemiample_mk_of_isAmple_mul [CompactSpace X]
   obtain ⟨n, hn, M, hM, σ, hσ⟩ := exists_section_of_forall_notMem (g := 𝟙 V₂) hpush.isPushout hX
     (natCast_eq_zero_of_hom i₂ hX) (A := (InvertibleSheaf.pullback i₂).obj L)
     (by rw [pullback_id, pullback_mk]) hm (by rw [hB, pullback_mk]) s'
-    fun x hx ↦ (hs' ▸ hx).2 (hT ⟨x, rfl⟩)
-  exact ⟨n, hn, M, hM, σ, hσ y (hs' ▸ ⟨hys, hy⟩)⟩
+    fun x hx ↦ by
+      simp only [Scheme.Hom.id_base, TopCat.hom_id, ContinuousMap.id_apply] at hx
+      exact (hs' ▸ hx).2 (hT ⟨x, rfl⟩)
+  refine ⟨n, hn, M, hM, σ, hσ y ?_⟩
+  simp only [Scheme.Hom.id_base, TopCat.hom_id, ContinuousMap.id_apply]
+  exact hs' ▸ ⟨hys, hy⟩
 
 /-- The case of the extension theorem in which the divisor `D` on `V(J)` is contained in `V(I)`, and
 `X` is replaced by the union `V(I ⊓ J)`. -/
@@ -484,9 +490,7 @@ of characteristic `p`, and let `V(I)` and `V(J)` be closed subschemes covering `
 is an effective Cartier divisor on `V(J)` with support `V(I) ∩ V(J)` such that `b ^ n (-D)` is ample
 on `V(J)` for some `n`. Then `b` is semiample exactly when its restriction to `V(I)` is.
 
-For `V(J) = X` this is `isSemiample_iff_of_isAmple_pow_mul`. The condition on the support of `D` is
-the one needed for the proof by lifting sections; Keel's criterion, which is deduced from this
-statement, applies whenever `V(I)` contains `D`. -/
+For `V(J) = X` this is `isSemiample_iff_of_isAmple_pow_mul`. -/
 theorem isSemiample_iff_pullback_subschemeι_of_isAmple_pow_mul (hX : (p : Γ(X, ⊤)) = 0)
     (f : X ⟶ Spec (.of R)) [IsProper f] {I J : X.IdealSheafData} (hIJ : I.support ⊔ J.support = ⊤)
     {D : J.subscheme.IdealSheafData} (hD : D.IsEffectiveCartier)

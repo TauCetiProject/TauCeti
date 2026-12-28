@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Basic
-import TauCeti.AlgebraicGeometry.Curves.Degree.Ample
-import TauCeti.AlgebraicGeometry.Curves.Degree.Components
-import TauCeti.AlgebraicGeometry.Curves.Projectivity
+import TauCeti.AlgebraicGeometry.LineBundle.Power.Sections
 import TauCeti.AlgebraicGeometry.LineBundle.Twisted.Sections
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Ample
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
 
 /-!
@@ -42,8 +39,9 @@ and the section can be chosen to vanish outside any given nonempty open set
 Bigness only depends on the positive powers of a class, and the product of two big classes is big.
 On an irreducible scheme ample classes are big, and the product of a big and a semiample class is
 big. On an integral proper curve over a field a class is big exactly when its degree is positive
-(`LineBundleClass.isBig_iff_eulerDegree_pos`). In particular the trivial class of such a curve is
-semiample but not big.
+(`LineBundleClass.isBig_iff_eulerDegree_pos`, in
+`TauCeti/AlgebraicGeometry/LineBundle/Big/Curve.lean`). In particular the trivial class of such a
+curve is semiample but not big.
 
 ## Main declarations
 
@@ -52,7 +50,6 @@ semiample but not big.
   `LineBundleClass.IsBig.mul_of_isSemiample`, `LineBundleClass.isBig_pow_iff`: closure properties.
 * `LineBundleClass.IsBig.exists_nonvanishingLocus_le`: Kodaira's lemma.
 * `LineBundleClass.IsAmple.isBig_iff`: bigness tested with an ample class.
-* `LineBundleClass.isBig_iff_eulerDegree_pos`: bigness on curves.
 
 ## References
 
@@ -113,18 +110,11 @@ theorem IsBig.mul_of_mk_eq_pow (ha : a.IsBig) {m : ℕ} (hm : 0 < m) {N : Invert
     (hN : LineBundleClass.mk N = b ^ m) {t : Γ(N.obj, ⊤)}
     (ht : Dense (N.obj.nonvanishingLocus t : Set X)) : (a * b).IsBig := by
   obtain ⟨n, hn, L, hL, s, hd, hs⟩ := ha
-  -- Move both sections to the exponent `n * m` and multiply them.
-  obtain ⟨L', hL'⟩ := mk_surjective (LineBundleClass.mk L ^ m)
-  obtain ⟨s', hs'⟩ := InvertibleSheaf.exists_nonvanishingLocus_eq_of_mk_eq_pow hm hL' s
-  obtain ⟨N', hN'⟩ := mk_surjective (LineBundleClass.mk N ^ n)
-  obtain ⟨t', ht'⟩ := InvertibleSheaf.exists_nonvanishingLocus_eq_of_mk_eq_pow hn hN' t
-  have hu : (L' ⊗ N').obj.nonvanishingLocus (Modules.tmulRight L'.obj t' s') =
-      L.obj.nonvanishingLocus s ⊓ N.obj.nonvanishingLocus t :=
-    (Modules.nonvanishingLocus_tmulRight s' t').trans (by rw [hs', ht'])
-  refine ⟨n * m, Nat.mul_pos hn hm, L' ⊗ N', ?_, _, ?_, hu ▸ hs.inf_nonvanishingLocus le_top t⟩
-  · rw [mk_tensorObj, hL', hN', hL, hN, ← pow_mul, ← pow_mul, mul_comm m n, mul_pow]
-  · rw [hu, TopologicalSpace.Opens.coe_inf]
-    exact hd.inter_of_isOpen_left ht (L.obj.nonvanishingLocus s).isOpen
+  obtain ⟨K, hK, u, hu⟩ :=
+    InvertibleSheaf.exists_nonvanishingLocus_eq_inf_of_mk_eq_pow hn hm hL hN s t
+  refine ⟨n * m, Nat.mul_pos hn hm, K, hK, u, ?_, hu ▸ hs.inf_nonvanishingLocus le_top t⟩
+  rw [hu, TopologicalSpace.Opens.coe_inf]
+  exact hd.inter_of_isOpen_left ht (L.obj.nonvanishingLocus s).isOpen
 
 /-- The product of two big classes is big. -/
 theorem IsBig.mul (ha : a.IsBig) (hb : b.IsBig) : (a * b).IsBig := by
@@ -150,16 +140,16 @@ theorem IsBig.mul_of_isSemiample [IrreducibleSpace X] (ha : a.IsBig) (hb : b.IsS
   obtain ⟨t, ht⟩ := InvertibleSheaf.isGloballyGenerated_iff.mp hgen (genericPoint X)
   exact ha.mul_of_mk_eq_pow hm hN ((N.obj.nonvanishingLocus t).isOpen.dense ⟨_, ht⟩)
 
-/-- Let `s` be a section of a line bundle of class `aⁿ`, with `n > 0`, whose nonvanishing locus is
-affine. If the preimage of this locus under an affine morphism `f` is dense, then the pullback of
-`a` along `f` is big. -/
-theorem isBig_pullback_of_isAffineOpen (f : Y ⟶ X) [IsAffineHom f] {n : ℕ} (hn : 0 < n)
+/-- Let `s` be a section of a line bundle of class `aⁿ`, with `n > 0`. If the preimage of its
+nonvanishing locus under a morphism `f` is dense and affine, then the pullback of `a` along `f` is
+big. -/
+theorem isBig_pullback_of_isAffineOpen (f : Y ⟶ X) {n : ℕ} (hn : 0 < n)
     {L : InvertibleSheaf X} (hL : mk L = a ^ n) {s : Γ(L.obj, ⊤)}
-    (hs : IsAffineOpen (L.obj.nonvanishingLocus s))
+    (hs : IsAffineOpen (f ⁻¹ᵁ L.obj.nonvanishingLocus s))
     (hd : Dense (f ⁻¹ᵁ L.obj.nonvanishingLocus s : Set Y)) : (pullback f a).IsBig := by
   have h := Scheme.Hom.nonvanishingLocus_pullbackSections f s
   exact ⟨n, hn, (InvertibleSheaf.pullback f).obj L, by rw [← pullback_mk, hL, pullback_pow],
-    f.pullbackSections L.obj ⊤ s, h ▸ hd, h ▸ hs.preimage f⟩
+    f.pullbackSections L.obj ⊤ s, h ▸ hd, h ▸ hs⟩
 
 /-- Along an isomorphism of schemes, the pullback of a class is big exactly when the class is. -/
 @[simp]
@@ -168,7 +158,8 @@ theorem isBig_pullback_iff_of_isIso (f : Y ⟶ X) [IsIso f] :
   have key {X Y : Scheme.{u}} (f : Y ⟶ X) [IsIso f] {a : LineBundleClass X} (h : a.IsBig) :
       (pullback f a).IsBig := by
     obtain ⟨n, hn, L, hL, s, hd, hs⟩ := h
-    exact isBig_pullback_of_isAffineOpen f hn hL hs (hd.preimage f.homeomorph.isOpenMap)
+    exact isBig_pullback_of_isAffineOpen f hn hL (hs.preimage f)
+      (hd.preimage f.homeomorph.isOpenMap)
   refine ⟨fun h ↦ ?_, key f⟩
   simpa only [pullback_comp, IsIso.inv_hom_id, pullback_id] using key (inv f) h
 
@@ -217,37 +208,5 @@ theorem IsAmple.isBig_iff [IrreducibleSpace X] {c : LineBundleClass X} (hc : c.I
   · obtain ⟨n, hn, M, hM, s, hs, -⟩ := ha.exists_nonvanishingLocus_le c (U := ⊤) Set.univ_nonempty
     exact ⟨n, hn, M, hM, s, hs⟩
   · exact hM ▸ hc.isBig.mul_of_mk_eq_pow one_pos (pow_one _).symm hs
-
-/-! ### Curves -/
-
-section Curve
-
-variable (k : Type u) [Field k] [X.Over (Spec (.of k))] [IsIntegral X]
-  [IsProper (X ↘ Spec (.of k))] [RelativeDimensionLE 1 (X ↘ Spec (.of k))] [Nontrivial X]
-
-/-- A big class on an integral proper curve has positive degree. -/
-theorem IsBig.eulerDegree_pos (ha : a.IsBig) : 0 < eulerDegree k a := by
-  have := isProjectiveOver_of_topologicalKrullDim_le_one (k := k) (X := X)
-    ((relativeDimensionLE_iff_of_field (X ↘ Spec (.of k))).mp inferInstance)
-  obtain ⟨A, hA⟩ := IsProjectiveOver.exists_isAmple k X
-  obtain ⟨n, -, M, hM, s, hs⟩ := hA.isBig_iff.mp ha
-  have h := congrArg (eulerDegree k) hM
-  rw [eulerDegree_pow_of_isIntegral, eulerDegree_mul_of_isIntegral, eulerDegree_mk k M] at h
-  have hM₀ := M.eulerDegree_nonneg_of_ne_zero k s
-    (by rintro rfl; simpa [Modules.nonvanishingLocus_zero] using hs.nonempty)
-  have hA₀ := hA.eulerDegree_pos k
-  exact pos_of_mul_pos_right (h ▸ by omega : 0 < (n : ℤ) * eulerDegree k a) (Int.natCast_nonneg n)
-
-/-- **Bigness on curves.** On an integral proper curve over a field, possibly singular, a class is
-big exactly when its degree is positive. -/
-theorem isBig_iff_eulerDegree_pos : a.IsBig ↔ 0 < eulerDegree k a := by
-  have hX : topologicalKrullDim X ≤ 1 :=
-    (relativeDimensionLE_iff_of_field (X ↘ Spec (.of k))).mp inferInstance
-  refine ⟨fun h ↦ h.eulerDegree_pos k, fun h ↦ IsAmple.isBig ?_⟩
-  refine (isAmple_iff_intersectionNumber_pos_of_topologicalKrullDim_le_one (k := k) a hX).mpr
-    fun C _ _ i _ hi hC ↦ ?_
-  rwa [intersectionNumber_eq_eulerDegree_of_isClosedImmersion k i hX hi hC]
-
-end Curve
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

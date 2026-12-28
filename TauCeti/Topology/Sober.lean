@@ -26,7 +26,7 @@ is locally finite near them (`Dense.genericPoints_subset_of_locallyFinite`).
 
 In a Noetherian quasi-sober space, the union of the closures of the points of a set `s` is closed
 as soon as every point outside `s` has a neighbourhood containing none of its specializations in
-`s` (`TopologicalSpace.NoetherianSpace.exists_mem_specializes_of_mem_closure`).
+`s` (`TauCeti.exists_mem_specializes_of_mem_closure`).
 
 In a quasi-sober space where the closure of every component-generic point has nonempty
 interior, a generization-stable subset is dense exactly when it contains all component-generic
@@ -172,8 +172,8 @@ theorem IsClosed.exists_maximal_specializes {X : Type*} [TopologicalSpace X] [Qu
 Noetherian quasi-sober space such that every point `η ∉ s` has a neighbourhood containing no
 specialization of `η` in `s`. Then every point of the closure of `s` is a specialization of a point
 of `s`, so that the union of the closures of the points of `s` is closed. -/
-theorem TopologicalSpace.NoetherianSpace.exists_mem_specializes_of_mem_closure
-    {X : Type*} [TopologicalSpace X] [NoetherianSpace X] [QuasiSober X] {s : Set X}
+theorem TauCeti.exists_mem_specializes_of_mem_closure
+    {X : Type*} [TopologicalSpace X] [TopologicalSpace.NoetherianSpace X] [QuasiSober X] {s : Set X}
     (h : ∀ η ∉ s, ∃ U : Set X, IsOpen U ∧ η ∈ U ∧ ∀ y ∈ s, η ⤳ y → y ∉ U) {x : X}
     (hx : x ∈ closure s) : ∃ y ∈ s, y ⤳ x := by
   obtain ⟨z, hz, hzx⟩ := isClosed_closure.exists_genericPoint_specializes hx
@@ -181,7 +181,8 @@ theorem TopologicalSpace.NoetherianSpace.exists_mem_specializes_of_mem_closure
   obtain ⟨U, hU, hzU, hsU⟩ := h z hzs
   -- Near `z`, the closure of `s` consists of specializations of `z`.
   obtain ⟨_, ⟨V, hV, rfl⟩, hne, hVz⟩ :=
-    NoetherianSpace.exists_isOpen_nonempty_subset_irreducibleComponent (closure {z}) hz
+    TopologicalSpace.NoetherianSpace.exists_isOpen_nonempty_subset_irreducibleComponent
+      (closure {z}) hz
   have hzV : (z : X) ∈ V :=
     (isGenericPoint_closure.mem_open_set_iff (hV.preimage continuous_subtypeVal)).mpr
       (hne.mono (subset_inter hVz subset_rfl))
