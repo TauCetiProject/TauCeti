@@ -7,13 +7,11 @@ module
 
 public import TauCeti.Analysis.LaplaceTransform.Ray
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Continuation
-import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.KummerLaplace
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LegendreFraction
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
-import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
 # The upper incomplete Gamma function as a Laplace integral along a ray
@@ -23,7 +21,8 @@ For `Re z > 0`, `Γ(a, z) = z^a e^{−z} ∫₀^∞ e^{−zt} (1 + t)^{a−1} dt
 any ray `arg t = θ` with `|θ| < π`; the rotated integral converges for `|ph z + θ| < π/2`. As `θ`
 varies these sectors cover `|ph z| < 3π/2`, which is wider than the principal sheet. In the
 logarithmic coordinate `w` of `z = e^w` the rotated integrals represent the continuation
-`Complex.upperIncompleteGammaLog` on the whole strip `|Im w| < 3π/2`.
+`Complex.upperIncompleteGammaLog` on the whole strip `|Im w| < 3π/2`: on the principal sheet this is
+the ray independence of `Complex.kummerLaplace`, and both sides are holomorphic in `w`.
 
 The integral also bounds the continuation. For `Re a ≤ 1` the kernel is bounded on each ray, and
 `z^{1−a} e^z Γ(a, z)` is bounded by a constant depending only on `a`, `θ` and `ph z + θ`.
@@ -57,92 +56,33 @@ open scoped Real Topology
 
 namespace Complex
 
-/-- On the half-plane `Re z ≥ 1`, `Γ(a, z) = O((1 + |z|)^m e^{−Re z})` with a natural exponent
-`m` depending only on `a`. -/
-private theorem exists_norm_upperIncompleteGamma_le (a : ℂ) : ∃ (C : ℝ) (m : ℕ), ∀ z : ℂ,
-    1 ≤ z.re → ‖upperIncompleteGamma a z‖ ≤ C * ((1 + ‖z‖) ^ m * Real.exp (-z.re)) := by
-  obtain ⟨m, hm⟩ := exists_nat_ge (a - 1).re
-  have hG := TauCeti.integrableOn_exp_neg_mul_mul_rpow_mul_one_add_rpow one_pos
-    (by norm_num : (-1 : ℝ) < 0) m
-  refine ⟨Real.exp (π * |(a - 1).im|) *
-    ∫ t in Ioi (0 : ℝ), Real.exp (-(1 * t)) * t ^ (0 : ℝ) * (1 + t) ^ (m : ℝ), m, fun z hz => ?_⟩
-  rw [upperIncompleteGamma_def, norm_mul, norm_exp, neg_re]
-  have hbound : ‖∫ t in Ioi (0 : ℝ), (z + t) ^ (a - 1) * cexp (-(t : ℂ))‖ ≤
-      ∫ t in Ioi (0 : ℝ), Real.exp (π * |(a - 1).im|) * (1 + ‖z‖) ^ m *
-        (Real.exp (-(1 * t)) * t ^ (0 : ℝ) * (1 + t) ^ (m : ℝ)) := by
-    refine norm_integral_le_of_norm_le (hG.const_mul _) ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
-    have hone : 1 ≤ ‖z + t‖ := by
-      refine le_trans ?_ (re_le_norm _)
-      rw [add_re, ofReal_re]
-      linarith
-    have hup : ‖z + t‖ ≤ (1 + ‖z‖) * (1 + t) := by
-      refine (norm_add_le _ _).trans ?_
-      rw [norm_real, Real.norm_of_nonneg ht.le]
-      nlinarith [norm_nonneg z]
-    have hpow : ‖z + t‖ ^ (a - 1).re ≤ (1 + ‖z‖) ^ m * (1 + t) ^ (m : ℝ) := by
-      rw [Real.rpow_natCast, ← mul_pow]
-      refine (Real.rpow_le_rpow_of_exponent_le hone hm).trans ?_
-      rw [Real.rpow_natCast]
-      gcongr
-    have hexp : ‖cexp (-(t : ℂ))‖ = Real.exp (-t) := by
-      rw [← ofReal_neg, norm_exp_ofReal]
-    rw [norm_mul, hexp, one_mul, Real.rpow_zero, mul_one]
-    calc ‖(z + t) ^ (a - 1)‖ * Real.exp (-t)
-        ≤ (1 + ‖z‖) ^ m * (1 + t) ^ (m : ℝ) * Real.exp (π * |(a - 1).im|) * Real.exp (-t) := by
-          gcongr
-          exact (norm_cpow_le_mul_exp _ _).trans (by gcongr)
-      _ = _ := by ring
-  rw [integral_const_mul] at hbound
-  calc _ ≤ Real.exp (-z.re) * _ := mul_le_mul_of_nonneg_left hbound (Real.exp_pos _).le
-    _ = _ := by ring
-
-/-- `Γ(a, z) → 0` along every ray `z = z₀ + r v` entering the right half-plane, `Re v > 0`. -/
-private theorem tendsto_upperIncompleteGamma_add_ofReal_mul (a z₀ : ℂ) {v : ℂ} (hv : 0 < v.re) :
-    Tendsto (fun r : ℝ => upperIncompleteGamma a (z₀ + r * v)) atTop (𝓝 0) := by
-  obtain ⟨C, m, hC⟩ := exists_norm_upperIncompleteGamma_le a
-  have hre (r : ℝ) : (z₀ + r * v).re = z₀.re + v.re * r := by
-    rw [add_re, re_ofReal_mul, mul_comm]
-  have hlim : Tendsto (fun r : ℝ => |C| * ((1 + ‖z₀‖ + ‖v‖) ^ m * Real.exp (-z₀.re)) *
-      (r ^ m * Real.exp (-v.re * r))) atTop (𝓝 0) := by
-    have h := (isLittleO_pow_exp_pos_mul_atTop m hv).tendsto_div_nhds_zero
-    simpa [neg_mul, Real.exp_neg, div_eq_mul_inv] using
-      h.const_mul (|C| * ((1 + ‖z₀‖ + ‖v‖) ^ m * Real.exp (-z₀.re)))
-  refine squeeze_zero_norm' ?_ hlim
-  have hlarge : ∀ᶠ r : ℝ in atTop, 1 ≤ (z₀ + r * v).re := by
-    simp_rw [hre]
-    exact (tendsto_atTop_add_const_left _ _ (tendsto_id.const_mul_atTop hv)).eventually_ge_atTop 1
-  filter_upwards [hlarge, eventually_ge_atTop 1] with r hr hr1
-  have hnorm : 1 + ‖z₀ + r * v‖ ≤ (1 + ‖z₀‖ + ‖v‖) * r := by
-    have h := norm_add_le z₀ (r * v)
-    rw [norm_mul, norm_real, Real.norm_of_nonneg (by linarith)] at h
-    nlinarith [norm_nonneg z₀]
-  calc ‖upperIncompleteGamma a (z₀ + r * v)‖
-      ≤ C * ((1 + ‖z₀ + r * v‖) ^ m * Real.exp (-(z₀ + r * v).re)) := hC _ hr
-    _ ≤ |C| * (((1 + ‖z₀‖ + ‖v‖) * r) ^ m * Real.exp (-(z₀ + r * v).re)) := by
-        gcongr
-        exact le_abs_self C
-    _ = _ := by rw [hre, mul_pow, neg_add, Real.exp_add, neg_mul]; ring
-
-/-- Along the ray `|θ| < π`, the continuation `Γ(a, e^{w + log(1 + r e^{iθ})})` tends to `0` as
-`r → ∞`, when the ray points into the right half-plane at `e^w`. -/
-private theorem tendsto_upperIncompleteGammaLog_add_log (a : ℂ) {w : ℂ} {θ : ℝ} (hθ : |θ| < π)
-    (hw : |w.im + θ| < π / 2) :
-    Tendsto (fun r : ℝ => upperIncompleteGammaLog a (w + log (1 + r * cexp (θ * I)))) atTop
-      (𝓝 0) := by
-  have hv : 0 < (cexp (w + θ * I)).re := by
-    rw [exp_re]
-    exact mul_pos (Real.exp_pos _) (Real.cos_pos_of_mem_Ioo (abs_lt.1 (by simpa using hw)))
-  refine (tendsto_upperIncompleteGamma_add_ofReal_mul a (cexp w) hv).congr' ?_
-  have him : ∀ᶠ r : ℝ in atTop, |w.im + arg (1 + r * cexp (θ * I))| < π / 2 :=
-    (((tendsto_arg_one_add_ofReal_mul_exp_mul_I hθ).const_add w.im).abs).eventually_lt_const hw
-  filter_upwards [him, eventually_ge_atTop 0] with r hr hr0
-  rw [upperIncompleteGammaLog_eq_upperIncompleteGamma_exp a, exp_add w (log _),
-    exp_log (slitPlane_ne_zero (one_add_ofReal_mul_exp_mul_I_mem_slitPlane hθ hr0)), exp_add]
-  · congr 1
-    ring
-  · rw [add_im, log_im]
-    linarith [Real.pi_pos]
+/-- The rotated-ray formula on the principal sheet `|Im u| < π`, where it is the ray integral for
+`Complex.kummerLaplace 0 (a - 1)`. -/
+private theorem upperIncompleteGammaLog_eq_exp_mul_rayLaplace_of_abs_im_lt (a : ℂ) {u : ℂ} {θ : ℝ}
+    (hθ : |θ| < π) (hu : |u.im| < π) (huθ : |u.im + θ| < π / 2) :
+    upperIncompleteGammaLog a u =
+      cexp (a * u - cexp u) * TauCeti.rayLaplace (fun t => (1 + t) ^ (a - 1)) θ u := by
+  have hmem : cexp u ∈ slitPlane := exp_mem_slitPlane_of_abs_im_lt hu
+  have harg : arg (cexp u) = u.im := by
+    rw [arg_exp, toIocMod_eq_self]
+    constructor <;> linarith [abs_lt.1 hu]
+  have h := kummerLaplace_zero_eq_cpow_neg_mul_exp_mul_upperIncompleteGamma a hmem
+  rw [kummerLaplace_eq_ray_integral 0 (a - 1) hmem hθ (by rwa [harg])] at h
+  have hpow : cexp u ^ (-a) = cexp (-(a * u)) := by
+    rw [cpow_def_of_ne_zero (exp_ne_zero u), log_exp (abs_lt.1 hu).1 (abs_lt.1 hu).2.le]
+    ring_nf
+  have hcancel : cexp (a * u - cexp u) * (cexp (-(a * u)) * cexp (cexp u)) = 1 := by
+    rw [← exp_add, ← exp_add, exp_eq_one_iff]
+    exact ⟨0, by push_cast; ring⟩
+  have hker (r : ℝ) : cexp (-(cexp (u + θ * I) * r)) =
+      cexp (-cexp u * (r * cexp (θ * I))) := by
+    rw [exp_add]
+    ring_nf
+  rw [hpow] at h
+  simp only [pow_zero, mul_one] at h
+  rw [upperIncompleteGammaLog_eq_upperIncompleteGamma_exp a hu, TauCeti.rayLaplace_def]
+  simp only [hker, smul_eq_mul]
+  rw [h, ← mul_assoc, hcancel, one_mul]
 
 /-- **DLMF 8.6.5 along a rotated ray.** For `|θ| < π` and `|Im w + θ| < π/2`,
 `Γ(a, e^w) = e^{aw − e^w} ∫₀^{∞ e^{iθ}} e^{−e^w t} (1 + t)^{a−1} dt`, where the left side is the
@@ -152,47 +92,43 @@ theorem upperIncompleteGammaLog_eq_exp_mul_rayLaplace (a : ℂ) {w : ℂ} {θ : 
     (hw : |w.im + θ| < π / 2) :
     upperIncompleteGammaLog a w =
       cexp (a * w - cexp w) * TauCeti.rayLaplace (fun t => (1 + t) ^ (a - 1)) θ w := by
-  have hW : 0 < (cexp (w + θ * I)).re := by
-    rw [exp_re]
-    exact mul_pos (Real.exp_pos _) (Real.cos_pos_of_mem_Ioo (abs_lt.1 (by simpa using hw)))
-  -- the path `t = r e^{iθ}`, followed in the logarithmic plane by `u = w + log (1 + t)`
-  have hderiv (r : ℝ) (hr : r ∈ Ici (0 : ℝ)) :
-      HasDerivAt (fun r : ℝ => upperIncompleteGammaLog a (w + log (1 + r * cexp (θ * I))))
-        (-(cexp (a * w - cexp w) * cexp (θ * I)) *
-          (cexp (-(cexp (w + θ * I) * r)) * (1 + r * cexp (θ * I)) ^ (a - 1))) r := by
-    have hmem := one_add_ofReal_mul_exp_mul_I_mem_slitPlane hθ hr
-    have hp : HasDerivAt (fun r : ℝ => 1 + (r : ℂ) * cexp (θ * I)) (cexp (θ * I)) r := by
-      simpa using ((hasDerivAt_id (r : ℂ)).comp_ofReal.mul_const (cexp (θ * I))).const_add 1
-    have h := (hasDerivAt_upperIncompleteGammaLog a (w + log (1 + r * cexp (θ * I)))).comp_of_eq r
-      ((hp.clog_real hmem).const_add w) rfl
-    refine h.congr_deriv ?_
-    have hne := slitPlane_ne_zero hmem
-    set p : ℂ := 1 + r * cexp (θ * I) with hpdef
-    have hexp : cexp (a * (w + log p) - cexp (w + log p)) =
-        cexp (a * w - cexp w) * cexp (-(cexp (w + θ * I) * r)) * (p ^ (a - 1) * p) := by
-      have hpow : p ^ (a - 1) * p = cexp (log p * a) := by
-        rw [cpow_sub _ _ hne, cpow_one, div_mul_cancel₀ _ hne, cpow_def_of_ne_zero hne]
-      have hwp : cexp (w + log p) = cexp w + cexp (w + θ * I) * r := by
-        rw [exp_add, exp_log hne, exp_add, hpdef]
-        ring
-      rw [hpow, hwp, ← exp_add, ← exp_add]
-      congr 1
-      ring
-    rw [hexp]
-    field_simp
-  have hint : IntegrableOn (fun r : ℝ =>
-      cexp (-(cexp (w + θ * I) * r)) * (1 + r * cexp (θ * I)) ^ (a - 1)) (Ioi 0) := by
+  -- both sides are holomorphic on the strip `|Im u + θ| < π/2`
+  have hdom : TauCeti.rayLaplaceDomain 0 θ = {u : ℂ | |u.im + θ| < π / 2} := by
+    ext u
+    rw [TauCeti.mem_rayLaplaceDomain, mem_ofPred_eq, and_iff_left_iff_imp, exp_re]
+    exact fun hu => mul_pos (Real.exp_pos _)
+      (Real.cos_pos_of_mem_Ioo (abs_lt.1 (by simpa using hu)))
+  have hopen := TauCeti.isOpen_rayLaplaceDomain 0 θ
+  have hconn : IsPreconnected (TauCeti.rayLaplaceDomain 0 θ) := by
+    have h : {u : ℂ | |u.im + θ| < π / 2} = {u | -(π / 2) - θ < u.im} ∩ {u | u.im < π / 2 - θ} := by
+      ext u
+      simp only [mem_ofPred_eq, mem_inter_iff, abs_lt, sub_lt_iff_lt_add, lt_sub_iff_add_lt]
+    rw [hdom, h]
+    exact ((convex_halfSpace_im_gt _).inter (convex_halfSpace_im_lt _)).isPreconnected
+  have hray : DifferentiableOn ℂ (TauCeti.rayLaplace (fun t => (1 + t) ^ (a - 1)) θ)
+      (TauCeti.rayLaplaceDomain 0 θ) := by
+    refine TauCeti.differentiableOn_rayLaplace fun W hW => ?_
+    have hW' : W * cexp (-(θ * I)) * cexp (θ * I) = W := by
+      rw [mul_assoc, ← exp_add, neg_add_cancel, exp_zero, mul_one]
     refine (integrableOn_exp_neg_mul_mul_exp_mul_I_mul_pow_mul_one_add_cpow_Ioi 0 (a - 1)
-      (z := cexp w) hθ (by rwa [← exp_add])).congr_fun (fun r _ => ?_) measurableSet_Ioi
-    simp only [pow_zero, mul_one, exp_add]
-    ring_nf
-  have h := integral_Ioi_of_hasDerivAt_of_tendsto' hderiv (hint.const_mul _)
-    (tendsto_upperIncompleteGammaLog_add_log a hθ hw)
-  rw [integral_const_mul] at h
-  simp only [ofReal_zero, zero_mul, add_zero, log_one, zero_sub] at h
-  rw [TauCeti.rayLaplace_def]
-  simp only [smul_eq_mul]
-  linear_combination h
+      (z := W * cexp (-(θ * I))) hθ (by rwa [hW'])).congr_fun (fun r _ => ?_) measurableSet_Ioi
+    have he : -(W * cexp (-(θ * I))) * (r * cexp (θ * I)) = -(W * r) := by
+      linear_combination -(r : ℂ) * hW'
+    simp only [he, pow_zero, mul_one, smul_eq_mul]
+  have hright := ((((differentiable_id.const_mul a).sub differentiable_exp).cexp).differentiableOn
+    (s := TauCeti.rayLaplaceDomain 0 θ)).mul hray
+  have hmem₀ : (-θ * I : ℂ) ∈ TauCeti.rayLaplaceDomain 0 θ := by
+    rw [hdom, mem_ofPred_eq]
+    simpa using half_pos Real.pi_pos
+  refine ((differentiable_upperIncompleteGammaLog a).differentiableOn.analyticOnNhd
+    hopen).eqOn_of_preconnected_of_eventuallyEq (hright.analyticOnNhd hopen) hconn hmem₀ ?_
+    (hdom ▸ hw : w ∈ TauCeti.rayLaplaceDomain 0 θ)
+  -- near `u = -iθ`, on the principal sheet, they agree
+  have hsheet : ∀ᶠ u : ℂ in 𝓝 (-θ * I : ℂ), |u.im| < π :=
+    (continuous_im.abs.tendsto _).eventually_lt_const (by simpa using hθ)
+  filter_upwards [hsheet, hopen.mem_nhds hmem₀] with u hu huθ
+  exact upperIncompleteGammaLog_eq_exp_mul_rayLaplace_of_abs_im_lt a hθ hu
+    (TauCeti.mem_rayLaplaceDomain.1 huθ).1
 
 /-- **DLMF 8.6.5**: `Γ(a, z) = z^a e^{−z} ∫₀^∞ e^{−zt} (1 + t)^{a−1} dt` for `Re z > 0` and
 every `a`. -/
