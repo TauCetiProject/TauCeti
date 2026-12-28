@@ -45,6 +45,9 @@ as the S-equivalence class of a Seifert matrix — offers.
   congruence.
 * `Matrix.signature_add_transpose`: the signature of `A + Aᵀ` is the signature of `A`.
 * `Matrix.signature_smul_of_pos`: positive scaling does not change the signature.
+* `Matrix.abs_signature_le_card`: the signature is at most the size of the matrix in absolute value.
+* `Matrix.signature_eq_card_iff`, `Matrix.signature_eq_neg_card_iff`: the signature is the size of
+  the matrix, or its negative, exactly when the quadratic form is positive, or negative, definite.
 
 ## References
 
@@ -128,20 +131,36 @@ theorem signature_zero : signature (0 : Matrix ι ι 𝕜) = 0 := by
   simp only [neg_zero] at h
   omega
 
+/-- The signature of a matrix is at most its size in absolute value. -/
+theorem abs_signature_le_card (A : Matrix ι ι 𝕜) : |signature A| ≤ Fintype.card ι := by
+  classical
+  have hpos := _root_.sigPos_le_finrank A.toQuadraticForm'
+  have hneg := _root_.sigPos_le_finrank (-A.toQuadraticForm')
+  rw [sigPos_neg] at hneg
+  rw [Module.finrank_fintype_fun_eq_card] at hpos hneg
+  rw [signature_def, abs_le]
+  omega
+
 /-- A matrix indexed by an empty type has signature zero. -/
 @[simp]
 theorem signature_of_isEmpty [IsEmpty ι] (A : Matrix ι ι 𝕜) : signature A = 0 := by
-  classical
-  have h : Module.finrank 𝕜 (ι → 𝕜) = 0 := by simp
-  have hpos := _root_.sigPos_le_finrank A.toQuadraticForm'
-  have hneg := _root_.sigPos_le_finrank (-A.toQuadraticForm')
-  rw [h] at hpos hneg
-  rw [signature_def, ← sigPos_neg]
-  omega
+  simpa using abs_signature_le_card A
 
 section StrictOrdered
 
 variable [IsStrictOrderedRing 𝕜]
+
+/-- The signature of a matrix is its size exactly when its quadratic form is positive definite. -/
+theorem signature_eq_card_iff [DecidableEq ι] {A : Matrix ι ι 𝕜} :
+    signature A = Fintype.card ι ↔ A.toQuadraticForm'.PosDef := by
+  rw [signature_def, QuadraticForm.posDef_iff_sigPos_sub_sigNeg_eq_finrank,
+    Module.finrank_fintype_fun_eq_card]
+
+/-- The signature of a matrix is minus its size exactly when its quadratic form is negative
+definite. -/
+theorem signature_eq_neg_card_iff [DecidableEq ι] {A : Matrix ι ι 𝕜} :
+    signature A = -Fintype.card ι ↔ (-A.toQuadraticForm').PosDef := by
+  rw [← toQuadraticForm'_neg, ← signature_eq_card_iff, signature_neg, neg_eq_iff_eq_neg]
 
 /-- The signature of a matrix is the signature of its symmetrisation `A + Aᵀ`. -/
 @[simp]

@@ -71,20 +71,9 @@ theorem exists_finrank_eq_and_brBaseChange_eq_zero (K : Type) [Field K] [NumberF
       Module.finrank K L = n ∧ brBaseChange K L x = 0 := by
   obtain ⟨L, _, _, _, hL, hloc, hreal⟩ :=
     NumberField.exists_forall_finrank_adicCompletion_eq K (brauerSupport K x) hn
-  refine ⟨L, inferInstance, inferInstance, inferInstance, hL, ?_⟩
-  have hxL : n • brBaseChange K L x = 0 := by rw [← map_nsmul, hx, map_zero]
-  refine brBaseChange_eq_zero_of_dvd_finrank_adicCompletion K L hx
-    (fun w hv ↦ (hloc _ hv w).symm.dvd) ?_
-  intro w
-  rcases Nat.even_or_odd n with heven | hodd
-  · have := hreal heven
-    exact infiniteInvAt_eq_zero_of_isComplex L w (IsTotallyComplex.isComplex w) _
-  · -- The invariant at `w` is killed by the coprime integers `n` and `2`.
-    have h2 := AddSubgroup.torsionBy.nsmul_iff.1
-      (infiniteInvAt_mem_torsionBy_two L w (brBaseChange K L x))
-    have hn' : n • infiniteInvAt L w (brBaseChange K L x) = 0 := by
-      rw [← map_nsmul, hxL, map_zero]
-    exact (nsmul_eq_zero_iff_of_coprime hodd.coprime_two_right).mp ⟨hn', h2⟩
+  exact ⟨L, inferInstance, inferInstance, inferInstance, hL,
+    brBaseChange_eq_zero_of_dvd_finrank_adicCompletion_of_even_imp_isTotallyComplex K L hx
+      (fun w hv ↦ (hloc _ hv w).symm.dvd) hreal⟩
 
 end TauCeti.ClassFieldTheory
 
