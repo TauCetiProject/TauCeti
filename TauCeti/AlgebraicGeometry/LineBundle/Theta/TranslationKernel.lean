@@ -148,22 +148,9 @@ theorem leftTranslation_pow_comp_projectiveMap (h : IsThetaStructure Lg z L X c)
       L.projectiveMap X (Scheme.Modules.baseRingToGlobalSections R G.left)
         h.iSup_nonvanishingLocus_eq_top := by
   obtain ⟨e, a, ha, he⟩ := h.exists_pullback_iso_leftTranslation_pow h_span hR hyz hΨ hk
-  let u : Γ(G.left, ⊤)ˣ := ha.unit
-  let f : G.left ⟶ G.left := (leftTranslation (y ^ k)).hom.left
-  have hfR : f.appTop.hom.comp (Scheme.Modules.baseRingToGlobalSections R G.left) =
-      Scheme.Modules.baseRingToGlobalSections R G.left :=
-    RingHom.ext fun r ↦ f.appTop_baseRingToGlobalSections r
-  let e' : (Scheme.Modules.pullback f).obj L.obj ≅ L.obj :=
-    e ≪≫ asIso (L.obj.globalSectionsSmul ↑u⁻¹)
-  have he' (s : H) :
-      e'.hom.app ⊤ (f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge (X s)) = X s := by
-    simp only [e', Iso.trans_hom, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
-      asIso_hom, Scheme.Modules.globalSectionsSmul_app_top_apply]
-    rw [he s, Scheme.Modules.base_smul_globalSections, smul_smul, ← ha.unit_spec, Units.inv_mul,
-      one_smul]
-  rw [L.comp_projectiveMap X (Scheme.Modules.baseRingToGlobalSections R G.left)
-    h.iSup_nonvanishingLocus_eq_top f, hfR]
-  exact InvertibleSheaf.projectiveMap_eq_of_iso _ _ _ _ _ e' he'
+  exact L.comp_projectiveMap_eq_of_pullback_iso X _ _ _
+    (RingHom.ext fun r ↦ (leftTranslation (y ^ k)).hom.left.appTop_baseRingToGlobalSections r) e
+    ha he
 
 /-- **Exponent bound for lifting translations.** If every global function on `G` comes from `R`,
 the coordinates `X s` span `Γ(L.obj, ⊤)`, and the projective map of `X` is a monomorphism (for

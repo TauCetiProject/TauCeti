@@ -8,6 +8,9 @@ module
 public import TauCeti.NumberTheory.LocalField.InertiaDegree
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.InertiaDegree
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Index
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.IntegersExtension
+import TauCeti.RingTheory.RamificationInertia.Bijective
+import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 
 /-!
 # The local degree of a completion is `e · f`
@@ -28,6 +31,10 @@ of Dedekind domains evaluates as the global degree `[L : K]`.
 
 * `IsDedekindDomain.HeightOneSpectrum.finrank_adicCompletion`: the degree of `L_w` over `K_v` is
   `w.asIdeal.ramificationIdx R * w.asIdeal.inertiaDeg R`.
+* `IsDedekindDomain.HeightOneSpectrum.natCard_quotient_eq_of_finrank_eq_one`,
+  `IsDedekindDomain.HeightOneSpectrum.valued_adicCompletionExtension_of_finrank_eq_one`: when
+  `[L_w : K_v] = 1`, the residue fields of `w` and `v` have the same order and `K_v → L_w`
+  preserves the valuation. The results on local degree one need no finiteness of residue fields.
 
 ## References
 
@@ -64,5 +71,55 @@ theorem finrank_adicCompletion :
   rw [← TauCeti.ramificationIndex_mul_inertiaDegree (v.adicCompletion K) (w.adicCompletion L),
     ramificationIndex_adicCompletion, TauCeti.inertiaDegree_def,
     finrank_residueField_adicCompletion]
+
+/-! ### Completions of local degree one -/
+
+omit [Finite (B ⧸ w.asIdeal)] in
+/-- With local degree `[L_w : K_v] = 1`, the prime `w` is unramified over `v`. -/
+theorem ramificationIdx_eq_one_of_finrank_eq_one
+    (h1 : Module.finrank (v.adicCompletion K) (w.adicCompletion L) = 1) :
+    w.asIdeal.ramificationIdx R = 1 := by
+  -- a uniformizer of `L_w` comes from `K_v`, so its valuation `exp (-1)` is an `e`-th power
+  obtain ⟨y, hy⟩ := w.valuedAdicCompletion_surjective L (WithZero.exp (-1))
+  obtain ⟨x, rfl⟩ := (adicCompletionExtension_bijective_of_finrank_eq_one v w h1).2 y
+  rw [valued_adicCompletionExtension] at hy
+  have hlog := congrArg WithZero.log hy
+  rw [WithZero.log_pow, WithZero.log_exp, nsmul_eq_mul] at hlog
+  have := Int.eq_one_or_neg_one_of_mul_eq_neg_one hlog
+  lia
+
+omit [Finite (B ⧸ w.asIdeal)] in
+/-- With local degree `[L_w : K_v] = 1`, the inertia degree of `w` over `v` is one. -/
+theorem inertiaDeg_eq_one_of_finrank_eq_one
+    (h1 : Module.finrank (v.adicCompletion K) (w.adicCompletion L) = 1) :
+    w.asIdeal.inertiaDeg R = 1 := by
+  -- `K_v → L_w` is surjective, hence so is `𝒪_v → 𝒪_w`
+  have hsurj : Function.Surjective
+      (algebraMap (v.adicCompletionIntegers K) (w.adicCompletionIntegers L)) := by
+    rw [algebraMap_adicCompletionIntegersExtensionAlgebra]
+    exact adicCompletionIntegersExtension_surjective_of_surjective K L v w
+      (adicCompletionExtension_bijective_of_finrank_eq_one v w h1).2
+  rw [← finrank_residueField_adicCompletionIntegers (K := K) (L := L) v w,
+    ← TauCeti.IsLocalRing.inertiaDeg_maximalIdeal]
+  exact Ideal.inertiaDeg_eq_one_of_surjective hsurj _
+
+omit [Finite (B ⧸ w.asIdeal)] in
+/-- With local degree `[L_w : K_v] = 1`, the residue fields of `w` and `v` have the same order. -/
+theorem natCard_quotient_eq_of_finrank_eq_one
+    (h1 : Module.finrank (v.adicCompletion K) (w.adicCompletion L) = 1) :
+    Nat.card (B ⧸ w.asIdeal) = Nat.card (R ⧸ v.asIdeal) := by
+  have hf := inertiaDeg_eq_one_of_finrank_eq_one v w h1
+  rw [Ideal.inertiaDeg_eq_of_isMaximal v.asIdeal w.asIdeal] at hf
+  let _ : Field (R ⧸ v.asIdeal) := Ideal.Quotient.field _
+  have hbij := Algebra.finrank_eq_one_iff_bijective_algebraMap.1 hf
+  exact (Nat.card_congr (.ofBijective _ hbij)).symm
+
+omit [Finite (B ⧸ w.asIdeal)] in
+/-- With local degree `[L_w : K_v] = 1`, the canonical map `K_v → L_w` preserves the
+valuation. -/
+theorem valued_adicCompletionExtension_of_finrank_eq_one
+    (h1 : Module.finrank (v.adicCompletion K) (w.adicCompletion L) = 1) (x : v.adicCompletion K) :
+    Valued.v (v.adicCompletionExtension K L w x) = Valued.v x := by
+  rw [valued_adicCompletionExtension, ramificationIdx_eq_one_of_finrank_eq_one v w h1, pow_one]
 
 end IsDedekindDomain.HeightOneSpectrum

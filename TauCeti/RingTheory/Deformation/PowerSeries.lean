@@ -72,6 +72,52 @@ theorem coe_maximalIdealFunctor_map_apply {A B : CompleteLocalAlg Λ k} (f : A �
 
 end Functor
 
+namespace CompleteLocalAlg
+
+section Evaluation
+
+variable {Λ k S σ : Type*} [CommRing Λ] [Field k] [Algebra Λ k] [CommRing S] [Algebra Λ S]
+  {A : CompleteLocalAlg Λ k} {π : S →ₐ[Λ] k}
+
+/-- A power series map compatible with the augmentation on constant coefficients sends
+each variable into the maximal ideal. -/
+theorem map_X_mem_of_augmentation_comp {φ : MvPowerSeries σ S →ₐ[Λ] A.obj.left}
+    (hφ : A.augmentation.comp φ = π.comp (MvPowerSeries.constantCoeffAlgHom Λ)) (i : σ) :
+    φ (MvPowerSeries.X i) ∈ maximalIdeal A.obj.left := by
+  rw [← augmentation_eq_zero_iff, ← AlgHom.comp_apply, hφ]
+  simp
+
+/-- Extend an augmented coefficient map to a power series map by prescribing arbitrary
+images in the maximal ideal for the variables. -/
+theorem exists_mvPowerSeries_algHom [Finite σ] (f : S →ₐ[Λ] A.obj.left)
+    (hf : A.augmentation.comp f = π) (x : σ → maximalIdeal A.obj.left) :
+    ∃ ψ : MvPowerSeries σ S →ₐ[Λ] A.obj.left, (∀ r, ψ (MvPowerSeries.C r) = f r) ∧
+      (∀ i, ψ (MvPowerSeries.X i) = x i) ∧
+      A.augmentation.comp ψ = π.comp (MvPowerSeries.constantCoeffAlgHom Λ) := by
+  obtain ⟨φ, hC, hX⟩ := MvPowerSeries.exists_ringHom_of_isAdicComplete
+    (I := maximalIdeal A.obj.left) f.toRingHom fun i ↦ (x i).property
+  have hc (r : S) : φ (MvPowerSeries.C r) = f r :=
+    DFunLike.congr_fun hC r
+  let ψ : MvPowerSeries σ S →ₐ[Λ] A.obj.left :=
+    { toRingHom := φ
+      commutes' r := by rw [RingHom.toFun_eq_coe, MvPowerSeries.algebraMap_apply, hc,
+        AlgHom.commutes] }
+  have hzero (i : σ) : A.augmentation (φ (MvPowerSeries.X i)) = 0 := by
+    rw [hX, augmentation_eq_zero_iff]
+    exact (x i).property
+  -- The two maps to the residue field agree on constants and kill all variables.
+  refine ⟨ψ, hc, hX, ?_⟩
+  rw [← hf]
+  apply AlgHom.toRingHom_injective
+  refine MvPowerSeries.ringHom_ext_of_mem (J := (⊥ : Ideal k))
+    (RingHom.ext fun r ↦ ?_) (fun i ↦ ?_) (fun i ↦ Ideal.mem_bot.mpr (hzero i))
+  · simp [ψ, hc]
+  · simp [ψ, hzero]
+
+end Evaluation
+
+end CompleteLocalAlg
+
 section PowerSeries
 
 variable (Λ : Type u) [CommRing Λ] [IsLocalRing Λ] [IsNoetherianRing Λ]
@@ -129,7 +175,9 @@ theorem augmentation_mvPowerSeriesX (i : σ) :
 /-- A morphism of `\hat{C}_Λ` out of `Λ⟦X_i⟧` sends the variables into the maximal ideal. -/
 theorem map_mvPowerSeriesX_mem (φ : mvPowerSeries Λ σ hk ⟶ A) (i : σ) :
     φ.hom.left.hom (mvPowerSeriesX hk i) ∈ maximalIdeal A.obj.left := by
-  rw [← augmentation_eq_zero_iff, augmentation_hom_apply, augmentation_mvPowerSeriesX]
+  rw [mvPowerSeriesX_def]
+  exact map_X_mem_of_augmentation_comp
+    ((augmentation_comp φ).trans (augmentation_mvPowerSeries hk)) i
 
 /-- Morphisms of `\hat{C}_Λ` out of `Λ⟦X_i⟧` are determined by the images of the variables. -/
 @[ext]
@@ -144,16 +192,8 @@ theorem mvPowerSeries_hom_ext {φ ψ : mvPowerSeries Λ σ hk ⟶ A}
 `Λ⟦X_i⟧`. -/
 theorem exists_map_mvPowerSeriesX_eq (x : σ → maximalIdeal A.obj.left) :
     ∃ φ : mvPowerSeries Λ σ hk ⟶ A, ∀ i, φ.hom.left.hom (mvPowerSeriesX hk i) = x i := by
-  obtain ⟨ψ, hψX⟩ := MvPowerSeries.exists_algHom_of_isAdicComplete (O := Λ)
-    (I := maximalIdeal A.obj.left) fun i ↦ (x i).property
-  have hψ (i : σ) : A.augmentation (ψ (MvPowerSeries.X i)) = 0 := by
-    rw [hψX, augmentation_eq_zero_iff]
-    exact (x i).property
-  -- Both maps to `k` agree on constants and kill the variables.
-  have hπ : A.augmentation.comp ψ =
-      (Algebra.ofId Λ k).comp (MvPowerSeries.constantCoeffAlgHom Λ) :=
-    MvPowerSeries.algHom_ext_of_mem (J := (⊥ : Ideal k)) (fun i ↦ (hψ i).trans (by simp))
-      fun i ↦ Ideal.mem_bot.mpr (hψ i)
+  obtain ⟨ψ, _, hψX, hπ⟩ := exists_mvPowerSeries_algHom (π := Algebra.ofId Λ k)
+    (Algebra.ofId Λ A.obj.left) (Subsingleton.elim _ _) x
   refine ⟨homMk' ψ (hπ.trans (augmentation_mvPowerSeries hk).symm), fun i ↦ ?_⟩
   rw [mvPowerSeriesX_def]
   -- The carrier of `mvPowerSeries Λ σ hk` is `MvPowerSeries σ Λ` by definition.

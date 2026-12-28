@@ -13,7 +13,9 @@ import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.ZMod.Basic
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import Mathlib.LinearAlgebra.Matrix.InvariantBasisNumber
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.Positivity
 import TauCeti.Algebra.Ring.Idempotent.Basic
 
@@ -41,6 +43,9 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
 
 * `Matrix.exists_perm_forall_ne_zero_of_det_ne_zero`: a square matrix with nonzero determinant has
   a permutation diagonal of nonzero entries.
+* `Matrix.exists_equiv_forall_ne_zero_of_mul_eq_one`: an invertible rectangular matrix over
+  a nontrivial commutative ring has nonzero entries along some bijection between its columns and its
+  rows.
 * `Matrix.det_eq_prod_diag_of_forall_ne_zero_le`: a square matrix whose nonzero entries move
   weakly down from left to right has the product of its diagonal entries as determinant.
 * `Matrix.exists_det_submatrix_succAbove_ne_zero_of_det_ne_zero`: a square matrix with nonzero
@@ -59,6 +64,8 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   by `x`.
 * `Matrix.det_mapMatrix_mul_mul_nonsing_inv`: the determinant under twisted gauge change, with
   the formula also valid for singular `G` using totalized inversion and division.
+* `Matrix.det_mem_nonZeroDivisors_of_isUnit_map`: a matrix which becomes invertible under an
+  injective ring homomorphism has a nonzerodivisor as determinant.
 * `Matrix.det_sum_unique`: the determinant of a matrix on `m ⊕ n`, for singletons `m` and `n`.
 * `Matrix.det_transpose_of_cons_cons`: the determinant of the `2 × 2` matrix with columns `u` and
   `v` is `u₀ v₁ - u₁ v₀`.
@@ -80,6 +87,8 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   determinant.
 * `Matrix.isUnit_det_mul_add_one_sub`: for an idempotent `P` commuting with an invertible `g`,
   the matrix `P * g + 1 - P` has invertible determinant.
+* `Matrix.det_one_add_mul_conj_sub_one`: the determinant `det (1 + Q (M - 1))` of the compression
+  of `M` to `Q` is unchanged when `M` is conjugated by an invertible matrix commuting with `Q`.
 * `Matrix.isUnit_det_map_intCast`: an integer matrix with nonzero determinant has unit
   determinant over every field of characteristic zero.
 * `Matrix.intCast_det_one_sub`: the determinant of `1 - M` for an integer matrix `M`, cast to a
@@ -93,6 +102,8 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   `det (1 - Aⁿ) ≠ 0` gives `det (1 - A) ≠ 0` (`Matrix.det_one_sub_ne_zero_of_pow`).
 * `Matrix.det_one_sub_sub_one_mem`: if the entries of `A` lie in an ideal `I`, then
   `det (1 - A) - 1 ∈ I`.
+* `Matrix.det_ne_zero_of_sub_one_mem`: a matrix congruent to `1` modulo a proper ideal has nonzero
+  determinant.
 * `Matrix.det_of_comp_eq_zero_of_not_injective`: a matrix whose row `i` is `f (x i)` for a
   non-injective `x` has two equal rows, hence determinant zero.
 * `RingHom.det_map_ne_zero_of_isUnit_det`: the image of a matrix with unit determinant under a ring
@@ -122,6 +133,18 @@ theorem exists_perm_forall_ne_zero_of_det_ne_zero {n R : Type*} [Fintype n] [Dec
   obtain ⟨σ, -, hσ⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
   exact ⟨σ, fun i hi => hσ (by
     rw [Finset.prod_eq_zero (f := fun i => A (σ i) i) (Finset.mem_univ i) hi, smul_zero])⟩
+
+/-- If `B` and `C` are mutually inverse rectangular matrices over a nontrivial commutative ring,
+some bijection `e` between the columns and the rows of `B` has `B (e i) i ≠ 0` for every `i`. -/
+theorem exists_equiv_forall_ne_zero_of_mul_eq_one {m n R : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n] [CommRing R] [Nontrivial R] {B : Matrix m n R}
+    {C : Matrix n m R} (hBC : B * C = 1) (hCB : C * B = 1) : ∃ e : n ≃ m, ∀ i, B (e i) i ≠ 0 := by
+  let e : n ≃ m := Fintype.equivOfCardEq (square_of_invertible _ _ hCB hBC)
+  have h : B.submatrix e id * C.submatrix id e = 1 := by
+    rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, hBC, submatrix_one_equiv]
+  obtain ⟨σ, hσ⟩ :=
+    exists_perm_forall_ne_zero_of_det_ne_zero (isUnit_det_of_right_inverse h).ne_zero
+  exact ⟨σ.trans e, hσ⟩
 
 /-- A square matrix whose nonzero entries move weakly down from left to right, in the sense that a
 nonzero entry in column `j` lies in no lower row than a nonzero entry in a later column `j'`, has
@@ -409,6 +432,17 @@ theorem det_one_sub_sub_one_mem {n R : Type*} [Fintype n] [DecidableEq n] [CommR
     exact Ideal.Quotient.eq_zero_iff_mem.2 (hA i j)
   simp [this]
 
+/-- A matrix congruent to `1` modulo a proper ideal has nonzero determinant: if every entry of
+`A - 1` lies in the ideal `I ≠ ⊤`, then `det A ≠ 0`. -/
+theorem det_ne_zero_of_sub_one_mem {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    {I : Ideal R} (hI : I ≠ ⊤) {A : Matrix n n R} (hA : ∀ i j, (A - 1) i j ∈ I) : A.det ≠ 0 := by
+  intro h0
+  have h := det_one_sub_sub_one_mem (I := I) (A := 1 - A) fun i j ↦ by
+    rw [← neg_sub, Matrix.neg_apply]
+    exact I.neg_mem (hA i j)
+  rw [sub_sub_cancel, h0, zero_sub, I.neg_mem_iff] at h
+  exact I.ne_top_iff_one.1 hI h
+
 /-- **Multilinearity of the determinant in all rows at once.** The determinant of a matrix whose
 `i`-th row is a sum over a finite set `A i` is the sum, over the choices of one summand in each
 row, of the determinants of the resulting matrices. -/
@@ -444,6 +478,21 @@ theorem isUnit_det_mul_add_one_sub {n R : Type*} [Fintype n] [DecidableEq n] [Co
     {P g : Matrix n n R} (hP : IsIdempotentElem P) (hg : IsUnit g) (hPg : Commute P g) :
     IsUnit (P * g + 1 - P).det :=
   (isUnit_iff_isUnit_det _).1 (hP.isUnit_mul_add_one_sub hg hPg)
+
+/-- The determinant `det (1 + Q (M - 1))` of the compression of `M` to `Q` is invariant under
+conjugation of `M` by an invertible matrix commuting with `Q`. -/
+theorem det_one_add_mul_conj_sub_one {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    {Q U : Matrix n n R} (hU : IsUnit U) (hQU : Commute Q U) (M : Matrix n n R) :
+    (1 + Q * (U * M * U⁻¹ - 1)).det = (1 + Q * (M - 1)).det := by
+  have hUU : U * U⁻¹ = 1 := mul_nonsing_inv U ((isUnit_iff_isUnit_det U).mp hU)
+  rw [← det_conj hU (1 + Q * (M - 1))]
+  congr 1
+  calc 1 + Q * (U * M * U⁻¹ - 1) = U * U⁻¹ + Q * U * M * U⁻¹ - Q * U * U⁻¹ := by
+        rw [Matrix.mul_assoc Q U U⁻¹, hUU]
+        noncomm_ring
+    _ = U * (1 + Q * (M - 1)) * U⁻¹ := by
+        rw [hQU.eq]
+        noncomm_ring
 
 /-- A matrix congruent to `1` modulo an element of the Jacobson radical is invertible. -/
 theorem isUnit_det_one_add_smul {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] {r : R}
@@ -493,6 +542,15 @@ theorem det_mapMatrix_mul_mul_nonsing_inv {n K : Type*} [Fintype n] [DecidableEq
     (A G : Matrix n n K) (σ : K →+* K) :
     (σ.mapMatrix G * A * G⁻¹).det = σ G.det * A.det / G.det := by
   simp only [det_mul, ← σ.map_det, det_nonsing_inv, Ring.inverse_eq_inv, div_eq_mul_inv]
+
+/-- A matrix which becomes invertible under an injective ring homomorphism has a nonzerodivisor as
+determinant. -/
+theorem det_mem_nonZeroDivisors_of_isUnit_map {n R S : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] [CommRing S] {f : R →+* S} (hf : Function.Injective f) {A : Matrix n n R}
+    (hA : IsUnit (A.map f)) : A.det ∈ nonZeroDivisors R := by
+  refine mem_nonZeroDivisors_of_injective hf ?_
+  rw [RingHom.map_det, RingHom.mapMatrix_apply]
+  exact ((isUnit_iff_isUnit_det _).mp hA).mem_nonZeroDivisors
 
 end Matrix
 

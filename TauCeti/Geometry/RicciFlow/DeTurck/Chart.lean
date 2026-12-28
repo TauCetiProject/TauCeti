@@ -99,14 +99,6 @@ theorem chartDeTurckVector_eq_modelDeTurckVector (hg : 1 ≤ n) (hgbar : 1 ≤ n
     g.chartDeTurckVector gbar b hg hgbar x₀ k (χ y) =
       Module.Basis.modelDeTurckVector b B G k (χ y) := by
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-  let : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-    IsContMDiffRiemannianBundle.of_le hg
-  let cov := CovariantDerivative.leviCivitaConnection I M
-  let covbar :=
-    let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨gbar.toRiemannianMetric⟩
-    let : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-      IsContMDiffRiemannianBundle.of_le hgbar
-    CovariantDerivative.leviCivitaConnection I M
   have hbase : y ∈ (e).baseSet := by simpa using hy
   rw [chartDeTurckVector, (χ).left_inv hy]
   dsimp only
@@ -120,14 +112,14 @@ theorem chartDeTurckVector_eq_modelDeTurckVector (hg : 1 ≤ n) (hgbar : 1 ≤ n
   intro i _
   apply Finset.sum_congr rfl
   intro j _
-  -- Expose the two evaluations of the bundled difference tensor for the frame identities.
-  change _ * b.repr ((e).continuousLinearMapAt ℝ y (cov.difference covbar y (d i) (d j))) k = _
+  simp only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply]
   rw [show d i = (e).symmL ℝ y (b i) from basisAt_apply b hbase i,
     show d j = (e).symmL ℝ y (b j) from basisAt_apply b hbase j,
-    ← symmL_christoffelMap_sub_christoffelMap b cov covbar hbase,
+    ← symmL_christoffelMap_sub_christoffelMap b (g.leviCivitaConnection hg)
+      (gbar.leviCivitaConnection hgbar) hbase,
     Trivialization.continuousLinearMapAt_symmL _ hbase]
-  have hgLC := g.isLeviCivitaConnection_toNondegenerateMetric hg
-  have hgbarLC := gbar.isLeviCivitaConnection_toNondegenerateMetric hgbar
+  have hgLC := g.isLeviCivitaConnection_toNondegenerateMetric_leviCivitaConnection hg
+  have hgbarLC := gbar.isLeviCivitaConnection_toNondegenerateMetric_leviCivitaConnection hgbar
   rw [hgLC.christoffelMap_apply_eq_christoffelSecondKind b hg hy hint,
     hgbarLC.christoffelMap_apply_eq_christoffelSecondKind b hgbar hy hint,
     christoffelSecondKind_comm

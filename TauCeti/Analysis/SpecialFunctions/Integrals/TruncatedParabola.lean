@@ -24,6 +24,8 @@ integral of its square.
 * `TauCeti.integral_mul_max_parabola`: `∫ (q + r (x - m) + s (x - m)²) (a² - (x - m)²)⁺ dx`
   `= 4/3 q a³ + 4/15 s a⁵`.
 * `TauCeti.integral_sq_max_parabola`: `∫ ((a² - (x - m)²)⁺)² dx = 16/15 a⁵`.
+* `TauCeti.lintegral_ofReal_mul_parabola`: `∫ (q (a² - (x - m)²))⁺ dx = 4/3 q a³` for `q ≥ 0`, as a
+  lower integral.
 -/
 
 public section
@@ -79,5 +81,22 @@ theorem integral_sq_max_parabola (m : ℝ) {a : ℝ} (ha : 0 ≤ a) :
       ring
   simp only [h, integral_mul_max_parabola m ha]
   ring
+
+/-- The lower integral over `ℝ` of the positive part of the parabola `q (a² - (x - m)²)`, for
+`q ≥ 0`, is `4/3 q a³`. For `q < 0` the positive part has infinite integral. -/
+theorem lintegral_ofReal_mul_parabola (m : ℝ) {a q : ℝ} (ha : 0 ≤ a) (hq : 0 ≤ q) :
+    ∫⁻ x, ENNReal.ofReal (q * (a ^ 2 - (x - m) ^ 2)) = ENNReal.ofReal (4 / 3 * q * a ^ 3) := by
+  have hfun (x : ℝ) : ENNReal.ofReal (q * (a ^ 2 - (x - m) ^ 2)) =
+      ENNReal.ofReal (q * max (a ^ 2 - (x - m) ^ 2) 0) := by
+    simp [ENNReal.ofReal_mul hq, ENNReal.ofReal_max]
+  have hint : Integrable fun x : ℝ ↦ q * max (a ^ 2 - (x - m) ^ 2) 0 := by
+    refine Continuous.integrable_of_hasCompactSupport (by fun_prop)
+      (.intro (isCompact_closedBall m a) fun x hx ↦ ?_)
+    rw [Metric.mem_closedBall, Real.dist_eq, not_le] at hx
+    rw [max_eq_right (sub_nonpos.2 (sq_le_sq.2 ((abs_of_nonneg ha).trans_le hx.le))), mul_zero]
+  have harea : ∫ x : ℝ, q * max (a ^ 2 - (x - m) ^ 2) 0 = 4 / 3 * q * a ^ 3 := by
+    simpa using integral_mul_max_parabola m ha q 0 0
+  simp_rw [hfun]
+  rw [← ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun x ↦ by positivity), harea]
 
 end TauCeti

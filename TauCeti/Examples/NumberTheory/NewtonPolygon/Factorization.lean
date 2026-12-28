@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NewtonPolygon.Factorization
 public import TauCeti.NumberTheory.Padics.LogGauge
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.NumberTheory.NewtonPolygon.Irreducible
 import Mathlib.Algebra.Polynomial.UnitTrinomial
 
@@ -224,23 +225,17 @@ theorem newtonSlopes_one_sub_inv_p_X_sq :
   rw [← newtonSlopes_C_mul _ v (v.ne_top_iff.mpr (neg_ne_zero.mpr hp_ne)), hscale, heis]
   norm_num [Multiset.replicate_succ]
 
-private theorem natDegree_one_sub_inv_p_X_sq :
-    (1 - C (p : ℚ_[p])⁻¹ * X ^ 2 : ℚ_[p][X]).natDegree = 2 := by
-  have hp_ne : (p : ℚ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
-  have hdeg : (C (p : ℚ_[p])⁻¹ * X ^ 2 : ℚ_[p][X]).natDegree = 2 :=
-    natDegree_C_mul_X_pow 2 (p : ℚ_[p])⁻¹ (inv_ne_zero hp_ne)
-  rw [natDegree_sub_eq_right_of_natDegree_lt (by simp [hdeg]), hdeg]
-
 /-- Over `ℚ_[p]`, `1 - p⁻¹ X ^ 2` is irreducible, by the Newton polygon irreducibility criterion. -/
 theorem irreducible_one_sub_inv_p_X_sq :
     Irreducible (1 - C (p : ℚ_[p])⁻¹ * X ^ 2 : ℚ_[p][X]) := by
+  have hp_ne : (p : ℚ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
   refine irreducible_of_forall_mem_newtonSlopes_eq_div (v := padicRealValuation p)
     (fun _ hx => exists_int_padicRealValuation hx)
     (by simp only [coeff_sub, coeff_one, coeff_C_mul, coeff_X_pow]; norm_num)
-    (by rw [natDegree_one_sub_inv_p_X_sq]; decide) (a := -1)
-    (by rw [natDegree_one_sub_inv_p_X_sq]; decide) fun m hm => ?_
+    (by rw [natDegree_one_sub_C_mul_X_pow (inv_ne_zero hp_ne) 2]; decide) (a := -1)
+    (by rw [natDegree_one_sub_C_mul_X_pow (inv_ne_zero hp_ne) 2]; decide) fun m hm => ?_
   rw [newtonSlopes_one_sub_inv_p_X_sq] at hm
-  rw [natDegree_one_sub_inv_p_X_sq]
+  rw [natDegree_one_sub_C_mul_X_pow (inv_ne_zero hp_ne) 2]
   rcases Multiset.mem_cons.mp hm with rfl | hm'
   · norm_num
   · rw [Multiset.mem_singleton.mp hm']
@@ -250,8 +245,9 @@ theorem irreducible_one_sub_inv_p_X_sq :
 theorem not_splits_one_sub_inv_p_X_sq :
     ¬ (1 - C (p : ℚ_[p])⁻¹ * X ^ 2 : ℚ_[p][X]).Splits := by
   intro hsp
+  have hp_ne : (p : ℚ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
   have h1 := hsp.natDegree_eq_one_of_irreducible irreducible_one_sub_inv_p_X_sq
-  rw [natDegree_one_sub_inv_p_X_sq] at h1
+  rw [natDegree_one_sub_C_mul_X_pow (inv_ne_zero hp_ne) 2] at h1
   omega
 
 /-- In any field extension `L` of `ℚ_[p]` containing a square root `π` of `p`, the polynomial

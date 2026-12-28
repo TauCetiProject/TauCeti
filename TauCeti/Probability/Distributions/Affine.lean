@@ -91,7 +91,9 @@ Mathlib's `ProbabilityTheory.variance_id_map`, `ProbabilityTheory.variance_const
   its domain `{t | b t ∈ D}`, and the cumulant-generating function `a t + K(b t)` on it;
 * `TauCeti.Probability.mgf_id_neg`, `TauCeti.Probability.integrableExpSet_id_neg`,
   `TauCeti.Probability.cgf_id_neg` — the exponential transforms of the reflected law at `-t`;
-* `TauCeti.Probability.charFun_map_affine` — the characteristic function `exp (i a t) φ(b t)`.
+* `TauCeti.Probability.charFun_map_affine` — the characteristic function `exp (i a t) φ(b t)`;
+  `MeasureTheory.Measure.charFun_map_sub_div` and `MeasureTheory.Measure.norm_charFun_map_sub_div`
+  are its forms for the normalization `x ↦ (x - b) / a`.
 
 Affine images also commute with convolution when the translations are accumulated: offsets
 `a` and `c` give the offset `a + c`. For convolution powers, applying the same offset to each of
@@ -303,8 +305,8 @@ theorem map_affine_cond_Iio_neg (a : ℝ) {b : ℝ} (hb : b < 0) (r : ℝ) :
 `x ↦ a + b * x`. For `b ≠ 0`, this is `|b|⁻¹ f ((y - a) / b)`.
 
 At `b = 0` this function is zero; the density transport theorems below deliberately require a
-nonzero slope because the affine image is then a Dirac measure rather than an absolutely
-continuous law. -/
+nonzero slope because for zero slope the affine image is a multiple of the Dirac measure at `a`, in
+general not absolutely continuous. -/
 noncomputable def affineDensity (a b : ℝ) (f : ℝ → ℝ≥0∞) (y : ℝ) : ℝ≥0∞ :=
   ENNReal.ofReal |b|⁻¹ * f ((y - a) / b)
 
@@ -694,6 +696,26 @@ end TauCeti.Probability
 namespace MeasureTheory.Measure
 
 open scoped MeasureTheory
+
+/-- The characteristic function of the image of `μ` under `x ↦ (x - b) / a` is
+`exp (-i (b / a) t) φ(t / a)`, where `φ` is that of `μ`. -/
+theorem charFun_map_sub_div (μ : Measure ℝ) (a b t : ℝ) :
+    charFun (μ.map fun x ↦ (x - b) / a) t =
+      Complex.exp (-(b / a * t) * Complex.I) * charFun μ (t / a) := by
+  have h : (fun x ↦ (x - b) / a) = fun x ↦ -(b / a) + a⁻¹ * x := by
+    ext x
+    ring
+  rw [h, TauCeti.Probability.charFun_map_affine, inv_mul_eq_div]
+  congr 2
+  push_cast
+  ring
+
+/-- The modulus of the characteristic function of the image of `μ` under `x ↦ (x - b) / a` does not
+depend on `b`: it is `‖φ(t / a)‖`, where `φ` is the characteristic function of `μ`. -/
+theorem norm_charFun_map_sub_div (μ : Measure ℝ) (a b t : ℝ) :
+    ‖charFun (μ.map fun x ↦ (x - b) / a) t‖ = ‖charFun μ (t / a)‖ := by
+  rw [charFun_map_sub_div, norm_mul]
+  simp [Complex.norm_exp]
 
 /-- The convolution of two real affine images with common slope is the affine image of the
 convolution, with the two offsets added. The slope may be zero or negative. -/

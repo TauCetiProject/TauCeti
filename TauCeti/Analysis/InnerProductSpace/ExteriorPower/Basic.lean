@@ -62,6 +62,8 @@ skew endomorphism `u ↦ u ⌟ F` of a two-vector `F`, the operator that represe
 * `exteriorPower.inner_ιMulti_two`: `⟪a ∧ b, u ∧ w⟫ = ⟪a, u⟫ ⟪b, w⟫ - ⟪a, w⟫ ⟪b, u⟫`, and
   `exteriorPower.orthonormal_ιMulti_two_of_orthonormal`: for an orthonormal triple `e, x, y`, the
   wedges `e ∧ x` and `e ∧ y` are orthonormal.
+* `exteriorPower.exists_inner_eq_zero_and_ιMulti_two_eq`: every wedge `a ∧ b` equals `a ∧ w` for
+  some `w` orthogonal to `a`.
 * `Orthonormal.orthonormal_ιMulti_two_add_one_add_two`: for an orthonormal triple `v`, the wedges
   `v 1 ∧ v 2`, `v 2 ∧ v 0`, `v 0 ∧ v 1` are orthonormal.
 * `exteriorPower.ext_inner_ιMulti`: elements of `⋀ⁿ E` with the same inner products against all
@@ -145,6 +147,18 @@ theorem inner_ιMulti_two (a b u w : E) :
     ⟪ιMulti ℝ 2 ![a, b], ιMulti ℝ 2 ![u, w]⟫ = ⟪a, u⟫ * ⟪b, w⟫ - ⟪a, w⟫ * ⟪b, u⟫ := by
   simp [inner_ιMulti_ιMulti, Matrix.det_fin_two]
   ring
+
+omit [FiniteDimensional ℝ E] in
+/-- **Every wedge of two vectors is a wedge of two orthogonal vectors**: `a ∧ b = a ∧ w` for the
+component `w` of `b` orthogonal to `a`. -/
+theorem exists_inner_eq_zero_and_ιMulti_two_eq (a b : E) :
+    ∃ w, ⟪a, w⟫ = 0 ∧ ιMulti ℝ 2 ![a, b] = ιMulti ℝ 2 ![a, w] := by
+  refine ⟨b - (⟪a, b⟫ / ⟪a, a⟫) • a, ?_, ?_⟩
+  · rcases eq_or_ne a 0 with rfl | h
+    · rw [inner_zero_left]
+    · rw [inner_sub_right, real_inner_smul_right, div_mul_cancel₀ _ (inner_self_ne_zero.2 h),
+        sub_self]
+  · rw [ιMulti_two_sub_right, ιMulti_two_smul_right, ιMulti_two_self, smul_zero, sub_zero]
 
 /-- For an orthonormal triple `e, x, y`, the wedges `e ∧ x` and `e ∧ y` are orthonormal. -/
 theorem orthonormal_ιMulti_two_of_orthonormal {e x y : E} (h : Orthonormal ℝ ![e, x, y]) :

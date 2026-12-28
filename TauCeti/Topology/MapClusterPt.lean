@@ -5,13 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Bases
 public import Mathlib.Topology.ClusterPt
+public import Mathlib.Topology.GDelta.Basic
 public import Mathlib.Topology.Separation.Hausdorff
 public import TauCeti.Topology.Continuum
 import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Sets of cluster points
+
+For a family of maps continuous in a parameter,
+`TauCeti.isGδ_setOf_forall_mapClusterPt` describes the parameters for which
+every point of a fixed set is a cluster point.
 
 For a map converging along a nontrivial filter in a Hausdorff space,
 `Filter.Tendsto.mapClusterPt_iff_eq` characterizes its cluster points, and
@@ -24,6 +30,8 @@ points `x` accumulate: near it the relation still frequently holds.
 `Filter.HasBasis.isConnected_setOf_mapClusterPt`
 proves connectedness for maps continuous on a preconnected basis and eventually contained in
 a compact set, using `TauCeti.isConnected_iInter_of_directed` for the closures of basis images.
+In an R₁ space, `IsCompact.isCompact_setOf_mapClusterPt` shows that the cluster points of a map
+eventually taking values in a compact set form a compact set.
 -/
 
 public section
@@ -111,3 +119,46 @@ theorem Filter.HasBasis.isConnected_setOf_mapClusterPt {τ ι X : Type*} [Topolo
   have hpreconnected (i : U) : IsPreconnected (C i) :=
     ((hp i.val i.property.1).image v (hv i.val i.property.1)).closure
   exact heq.symm ▸ TauCeti.isConnected_iInter_of_directed hdir hnonempty hcompact hpreconnected
+
+/-- The cluster points of a map eventually taking values in a compact set `K` of an R₁ space
+form a compact set: it is closed and contained in the closure of `K`. -/
+theorem IsCompact.isCompact_setOf_mapClusterPt {ι X : Type*} [TopologicalSpace X] [R1Space X]
+    {u : ι → X} {l : Filter ι} {K : Set X} (hK : IsCompact K) (hu : ∀ᶠ i in l, u i ∈ K) :
+    IsCompact {x | MapClusterPt x l u} :=
+  hK.closure.of_isClosed_subset isClosed_setOfPred_clusterPt fun _ hx ↦
+    ClusterPt.mem_closure_of_mem hx _ (mem_map.2 hu)
+
+/-- Suppose each map in a family depends continuously on a parameter. For a countably
+generated filter and a second countable target, the parameters for which every point
+of a given set is a cluster point form a Gδ set. -/
+theorem TauCeti.isGδ_setOf_forall_mapClusterPt {A X ι : Type*} [TopologicalSpace A]
+    [TopologicalSpace X] [SecondCountableTopology X] {l : Filter ι}
+    [l.IsCountablyGenerated] {F : ι → A → X} (hF : ∀ t, Continuous (F t)) (K : Set X) :
+    IsGδ {a | ∀ y ∈ K, MapClusterPt y l (fun t ↦ F t a)} := by
+  obtain ⟨b, hb, -, hb'⟩ := TopologicalSpace.exists_countable_basis X
+  have : Countable b := countable_coe_iff.mpr hb
+  obtain ⟨s, hs⟩ := l.exists_antitone_basis
+  let S (p : ℕ × b) := {a : A | (K ∩ p.2.val).Nonempty → ∃ t ∈ s p.1, F t a ∈ p.2.val}
+  have hopen (p : ℕ × b) : IsOpen (S p) := by
+    by_cases h : (K ∩ p.2.val).Nonempty
+    · simp only [S, h, true_implies, ofPred_exists, ofPred_and]
+      apply isOpen_iUnion
+      intro t
+      by_cases ht : t ∈ s p.1
+      · simp only [ht, ofPred_true, univ_inter]
+        exact (hb'.isOpen p.2.property).preimage (hF t)
+      simp [ht]
+    simp only [S, h, false_implies, ofPred_true, isOpen_univ]
+  have he : {a | ∀ y ∈ K, MapClusterPt y l (fun t ↦ F t a)} = ⋂ p, S p := by
+    ext a
+    rw [mem_ofPred_eq, mem_iInter]
+    constructor
+    · rintro h ⟨n, W⟩ ⟨y, hy, hw⟩
+      have hl := hb'.nhds_hasBasis.mapClusterPt_iff_frequently.mp (h y hy)
+      exact hs.toHasBasis.frequently_iff.mp (hl _ ⟨W.property, hw⟩) n trivial
+    intro h y hy
+    rw [hb'.nhds_hasBasis.mapClusterPt_iff_frequently]
+    rintro W ⟨hw, hyw⟩
+    exact hs.toHasBasis.frequently_iff.mpr fun n _ ↦ h (n, ⟨W, hw⟩) ⟨y, hy, hyw⟩
+  rw [he]
+  exact IsGδ.iInter_of_isOpen hopen

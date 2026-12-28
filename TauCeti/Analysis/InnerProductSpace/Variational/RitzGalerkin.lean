@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.CourantFischer
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Ritz–Galerkin approximation of the eigenvalues of a compact form pair
@@ -227,14 +228,9 @@ theorem tendsto_rayleighMinMax {α : Type*} [Preorder α] {L : α → Submodule 
     (hb : ∀ k, P.inclusion (u k) = b k) (hlam : Monotone lam)
     (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) (hmono : Monotone L)
     (hdense : Dense (⋃ m, (L m : Set V))) (n : ℕ) :
-    Tendsto (fun m ↦ P.rayleighMinMax (L m) n) atTop (𝓝 (lam n)) := by
-  refine tendsto_rayleighMinMax_of_tendsto_infDist b hb hlam heq fun i _ ↦
-    tendsto_order.2 ⟨fun a ha ↦ Eventually.of_forall fun m ↦ ha.trans_le infDist_nonneg,
-      fun ε hε ↦ ?_⟩
-  obtain ⟨w, hw, hwd⟩ := Metric.mem_closure_iff.1 (hdense (u i)) ε hε
-  obtain ⟨m₀, hm₀⟩ := Set.mem_iUnion.1 hw
-  filter_upwards [eventually_ge_atTop m₀] with m hm
-  exact (infDist_le_dist_of_mem (hmono hm hm₀)).trans_lt hwd
+    Tendsto (fun m ↦ P.rayleighMinMax (L m) n) atTop (𝓝 (lam n)) :=
+  tendsto_rayleighMinMax_of_tendsto_infDist b hb hlam heq fun i _ ↦
+    tendsto_infDist_of_mem_closure_iUnion (fun _ _ h ↦ hmono h) (hdense (u i))
 
 end Eigenvectors
 

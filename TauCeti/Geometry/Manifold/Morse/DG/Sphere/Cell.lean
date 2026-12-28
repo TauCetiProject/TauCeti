@@ -95,9 +95,7 @@ the slide along the trajectories applied to the chain of `S` on `L(v, q) ≅ S�
 (`TauCeti.IsAdaptedPseudoGradient.slideCellChainSystem`). -/
 def sphereHeightCellChainSystem : CellChainSystem (hX.morseLatourCellComp hc) S :=
   hX.slideCellChainSystem hc (isMorse_sphereHeight v) hdense
-    (fun x ↦ hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty c
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 q.property))
+    (fun x ↦ hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty c x q)
     (m + 1) (manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq)
     (fun _ hxq ↦ manifoldMorseIndex_sphereHeight_of_ne hq hxq) S fun x _ ↦ by
       -- The chain of `S` from `x` to `q` is a cycle of dimension `m + 1`.
@@ -108,9 +106,8 @@ def sphereHeightCellChainSystem : CellChainSystem (hX.morseLatourCellComp hc) S 
       -- By the prism identity, the boundary of the prism is the push-forward along the composite.
       have hprism := NormalizedCubicalChain.boundary_prism_add_prism_boundary R
         (hX.morseLatourCellSlide hc (isMorse_sphereHeight v) (hdense x q)
-          (hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty c
-            (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-            (mem_criticalPoints_iff_mfderiv_eq_zero.1 q.property))) m (S.chain x q (m + 1))
+          (hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty c x q))
+        m (S.chain x q (m + 1))
       rwa [hs, map_zero, add_zero, NormalizedCubicalChain.map_const_succ, LinearMap.zero_apply,
         sub_zero] at hprism
 
@@ -129,9 +126,7 @@ theorem sphereHeightCellChainSystem_chain_of_ne {x : criticalPoints (𝓡 (m + 2
     (hX.sphereHeightCellChainSystem hc hdense hq S).chain x =
       cubicalChainLof _ R (m + 1 + 1) (NormalizedCubicalChain.prism R
         (hX.morseLatourCellSlide hc (isMorse_sphereHeight v) (hdense x q)
-          (hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty c
-            (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-            (mem_criticalPoints_iff_mfderiv_eq_zero.1 q.property))) (m + 1)
+          (hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty c x q)) (m + 1)
         (S.chain x q (m + 1))) :=
   hX.slideCellChainSystem_chain_of_ne (hxq := hxq) ..
 

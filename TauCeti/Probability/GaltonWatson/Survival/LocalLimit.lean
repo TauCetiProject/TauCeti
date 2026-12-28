@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.Plane.WeakConvergence
-public import TauCeti.Probability.GaltonWatson.KestenTree
+public import TauCeti.Probability.GaltonWatson.KestenTree.Basic
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.GaltonWatson.SubtreeIndependence
@@ -128,9 +128,8 @@ theorem tendsto_integral_cond_survival (hm : offspringMean ν ≤ 1) (g : Locall
     rw [cond_generationSize_ne_zero_bgwLaw_eq_zero hm0 hn, integral_zero_measure]
   have : ∀ n : ℕ,
       IsProbabilityMeasure ((bgwLaw ν)[|{T : LocallyFiniteTree | T.generationSize n ≠ 0}]) :=
-    fun n ↦ cond_isProbabilityMeasure <| by
-      rw [bgwLaw_setOf_generationSize_ne_zero]
-      exact (ENNReal.ofReal_pos.2 (one_sub_iterate_pgf_zero_pos hm0 n)).ne'
+    fun n ↦ cond_isProbabilityMeasure (by
+      simp [bgwLaw_setOf_generationSize_ne_zero_eq_zero_iff, hm0])
   have := isProbabilityMeasure_kestenLaw_iff.2
     ⟨hm0, ne_top_of_le_ne_top ENNReal.one_ne_top hm⟩
   revert g

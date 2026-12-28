@@ -154,9 +154,9 @@ theorem boost_mem_linearLieAlgebra : boost ι ∈ (restrictedLorentzGroup ι).li
     have h1 := (mul_eq_mul_iff_forall_exp_smul_mul_eq_mul_exp_smul (𝕜 := ℝ)).1 h t
     rw [mem_unitaryGroupOf_lorentzForm, expUnit_coe, ← exp_transpose, transpose_smul, h1,
       mul_assoc, smul_neg, Matrix.exp_neg_mul_exp, mul_one]
-  exact Subgroup.mem_linearLieAlgebra_iff.2
-    (Subgroup.mem_ambientConnectedComponentOfOne_of_continuous
-      (continuous_expUnit.comp (continuous_id.smul continuous_const)) hO (x₀ := 0) (by simp))
+  exact Subgroup.mem_linearLieAlgebra_iff.2 fun t ↦
+    Subgroup.expUnit_mem_ambientConnectedComponentOfOne
+      (Subgroup.smul_mem_linearLieAlgebra t (Subgroup.mem_linearLieAlgebra_iff.2 hO))
 
 /-- A matrix commuting with `Y` is block diagonal, with diagonal lower right block. -/
 theorem commute_boost_iff {X : 𝕄} :

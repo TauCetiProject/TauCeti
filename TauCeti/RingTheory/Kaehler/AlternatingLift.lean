@@ -119,7 +119,6 @@ noncomputable def liftExteriorPower {n : ℕ} (f : A [⋀^Fin n]→ₗ[R] M)
   map_add' := map_add _
   map_smul' x ω := by
     induction ω using induction_elementary with
-    | zero => rw [smul_zero, map_zero, smul_zero]
     | add ω η hω hη => rw [smul_add, map_add, map_add, hω, hη, smul_add]
     | elem c v =>
       rw [smul_elementary, liftSymbols_elementary, liftSymbols_elementary, symbolLift_sym,

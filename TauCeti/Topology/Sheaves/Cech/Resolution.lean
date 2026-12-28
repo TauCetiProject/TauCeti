@@ -389,11 +389,10 @@ theorem resolutionCechδ_naturality (n : ℕ) {k m : ℕ} (h : k + n + 1 = m) :
   | succ n ih =>
     rw [resolutionCechδ_succ ι n h (shortExact_succ ι n),
       resolutionCechδ_succ ι' n h (shortExact_succ ι' n), Category.assoc, ih]
-    exact (shortExact_succ ι n).cechCohomologyδ_naturality_assoc (shortExact_succ ι' n)
-      { τ₁ := HomologicalComplex.cyclesMap φ (n + 1), τ₂ := φ.f (n + 1)
-        τ₃ := HomologicalComplex.cyclesMap φ (n + 2)
-        comm₁₂ := HomologicalComplex.cyclesMap_i φ (n + 1)
-        comm₂₃ := (HomologicalComplex.toCycles_cyclesMap φ (n + 1) (n + 2)).symm } k _
+    simpa only [HomologicalComplex.cyclesShortComplexMap_τ₁,
+      HomologicalComplex.cyclesShortComplexMap_τ₃] using
+      (shortExact_succ ι n).cechCohomologyδ_naturality_assoc (shortExact_succ ι' n)
+        (HomologicalComplex.cyclesShortComplexMap φ (n + 1) (n + 2)) k _
 
 include hK hφ in
 /-- **Naturality of the comparison** `Hⁿ(X, F) ≅ Hⁿ(Γ(K))` in morphisms of flasque resolutions:

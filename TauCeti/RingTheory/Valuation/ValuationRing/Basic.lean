@@ -77,6 +77,8 @@ divisibility by its nonzerodivisors is a (pre-)valuation ring.
 * `ValuationRing.valuation_surjective`, `ValuationRing.valuation_div_le_valuation_div_iff_dvd`:
   every element of the value group of a valuation ring is a value, and values of fractions compare
   by divisibility of cross products.
+* `ValuationRing.equivInteger_mem_maximalIdeal_iff`: the identification of a valuation ring with
+  the integers of its valuation matches the maximal ideals.
 * `TauCeti.PreValuationRing.dvd_of_mem_of_notMem`: an element outside an ideal divides every
   element of the ideal.
 * `TauCeti.PreValuationRing.of_isLocalization` and `TauCeti.ValuationRing.of_isLocalization`:
@@ -373,6 +375,13 @@ theorem valuation_div_le_valuation_div_iff_dvd {x y x' y' : A} (hy : y ≠ 0) (h
       (map_ne_zero_iff _ (IsFractionRing.injective A K)).mpr hz
   rw [map_div₀, map_div₀, div_le_div_iff₀ (hpos hy) (hpos hy'), ← map_mul, ← map_mul, ← map_mul,
     ← map_mul, (integers A K).le_iff_dvd]
+
+/-- `ValuationRing.equivInteger` matches the maximal ideal of a valuation ring `A` with that of the
+integers of its valuation on the fraction field `K`. -/
+theorem equivInteger_mem_maximalIdeal_iff {a : A} :
+    equivInteger A K a ∈ IsLocalRing.maximalIdeal (valuation A K).integer ↔
+      a ∈ IsLocalRing.maximalIdeal A := by
+  rw [IsLocalRing.mem_maximalIdeal, IsLocalRing.mem_maximalIdeal, map_mem_nonunits_iff]
 
 end ValuationRing
 

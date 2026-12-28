@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.CommAlgCat.TestRing
-public import TauCeti.Algebra.Homology.Ext.FiniteLerayHirsch
+public import TauCeti.Algebra.Homology.Ext.LerayHirsch
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Total.Corepresentable
 public import TauCeti.Topology.LocallyConstant.DirectSum
 
@@ -17,7 +17,10 @@ Let `A` be a commutative ring, `g : D ⥤ TestRingOver A` and `F : D ⥤ AddComm
 `A`-algebra `c`, write `ℤ[h_c]` for the free abelian functor on `Hom(c, -)`, and for a prime `P` of
 `c` write `κ(P)` for its residue field, again a test `A`-algebra (it is algebraically closed). Let
 `LC` be the functor of locally constant `Λ`-valued functions on the prime spectrum, and
-`θ i ∈ TotalExt (LC ∘ g, F)`.
+`θ i ∈ TotalExt (LC ∘ g, F)`. The coefficients `F` and `Λ` may live in any universe at least that
+of the rings of `TestRingOver A`; `ℤ[h_c]` is then `Hom(c, -)` lifted to that universe
+(`uliftCoyoneda`). This leaves room for coefficients built from the category of test algebras
+itself, which lives one universe higher than its rings.
 
 If the classes of `TotalExt (ℤ[h_c] ∘ g, F)` are *detected at points*, that is the set of primes
 `P` at which a class `x` restricts to `0` over `κ(P)` is open and is all of `Spec c` only for
@@ -28,9 +31,9 @@ and the difference with the class they define vanishes at every point.
 
 ## Main results
 
-* `TauCeti.TestRingOver.lerayHirsch_bijective_of_forall_residueField`: Leray–Hirsch bases pass
+* `TauCeti.TestRingOver.isLerayHirschBasis_of_forall_residueField`: Leray–Hirsch bases pass
   from the residue fields of a test to the test.
-* `TauCeti.TestRingOver.lerayHirsch_bijective_of_forall_isField`: the same, assuming a basis at
+* `TauCeti.TestRingOver.isLerayHirschBasis_of_forall_isField`: the same, assuming a basis at
   every test under it that is a field.
 
 ## References
@@ -46,7 +49,7 @@ public section
 
 open CategoryTheory Abelian Opposite DirectSum
 
-universe t t' u v u' v' uI
+universe t t' u v w u' v' uI
 
 namespace TauCeti.TestRingOver
 
@@ -54,19 +57,21 @@ variable {A : Type u} [CommRing A]
 
 section LerayHirsch
 
-variable {D : Type u'} [Category.{v'} D] (g : D ⥤ TestRingOver.{v} A) (F : D ⥤ AddCommGrpCat.{v})
-  {Λ : Type v} [AddCommGroup Λ] [HasExt.{t} (TestRingOver.{v} A ⥤ AddCommGrpCat.{v})]
-  [HasExt.{t'} (D ⥤ AddCommGrpCat.{v})] {I : Type uI}
+variable {D : Type u'} [Category.{v'} D] (g : D ⥤ TestRingOver.{v} A)
+  (F : D ⥤ AddCommGrpCat.{max v w}) {Λ : Type w} [AddCommGroup Λ]
+  [HasExt.{t} (TestRingOver.{v} A ⥤ AddCommGrpCat.{max v w})]
+  [HasExt.{t'} (D ⥤ AddCommGrpCat.{max v w})] {I : Type uI}
   (θ : I → TotalExt.{t'} (g ⋙ locallyConstant Λ) F)
 
 /-- `ℤ[h_c]`, the free abelian functor on `Hom(c, -)`. -/
-local notation "ℤh[" c "]" => coyoneda.obj (op c) ⋙ AddCommGrpCat.free
+local notation "ℤh[" c "]" => uliftCoyoneda.obj (op c) ⋙ AddCommGrpCat.free
 
 /-- Restriction `ℤ[h_{κ(P)}] ⟶ ℤ[h_c]` along `c ⟶ κ(P)`. -/
 local notation "ρ[" c ", " P "]" =>
-  Functor.whiskerRight (coyoneda.map (Quiver.Hom.op (toResidueField c P))) AddCommGrpCat.free
+  Functor.whiskerRight (uliftCoyoneda.map (Quiver.Hom.op (toResidueField c P)))
+    AddCommGrpCat.free
 
-omit [HasExt.{t} (TestRingOver.{v} A ⥤ AddCommGrpCat.{v})] in
+omit [HasExt.{t} (TestRingOver.{v} A ⥤ AddCommGrpCat.{max v w})] in
 /-- Restriction to the residue fields, read on a total class through its components. -/
 private theorem comp_mk₀_eq_zero_iff {c : TestRingOver.{v} A} (P : PrimeSpectrum c.obj)
     (x : TotalExt.{t'} (g ⋙ ℤh[c]) F) :
@@ -82,15 +87,17 @@ private noncomputable def lhLC (c : TestRingOver.{v} A) :
     (⨁ _ : I, LocallyConstant (PrimeSpectrum c.obj) Λ) →+ TotalExt.{t'} (g ⋙ ℤh[c]) F :=
   (TotalExt.lerayHirsch ((Functor.whiskeringLeft D _ _).obj g) θ ℤh[c]).comp
     (DirectSum.map fun _ ↦
-      ((Functor.CorepresentableBy.coyoneda (op c)).totalExtAddEquiv.{t}
+      ((Functor.CorepresentableBy.uliftCoyoneda.{w} (op c)).totalExtAddEquiv.{t}
         (locallyConstant Λ)).toAddMonoidHom)
 
-/-- `lhLC` is bijective exactly when the Leray–Hirsch map at `ℤ[h_c]` is. -/
+/-- `lhLC` is bijective exactly when `θ` is a Leray–Hirsch basis at `ℤ[h_c]`. -/
 private theorem lhLC_bijective_iff (c : TestRingOver.{v} A) :
     Function.Bijective (lhLC.{t} g F θ c) ↔
-      Function.Bijective (TotalExt.lerayHirsch ((Functor.whiskeringLeft D _ _).obj g) θ ℤh[c]) :=
-  Function.Bijective.of_comp_iff _ ⟨(DirectSum.map_injective _).mpr fun _ ↦ AddEquiv.injective _,
-    (DirectSum.map_surjective _).mpr fun _ ↦ AddEquiv.surjective _⟩
+      TotalExt.IsLerayHirschBasis ((Functor.whiskeringLeft D _ _).obj g) θ ℤh[c] := by
+  rw [TotalExt.isLerayHirschBasis_iff]
+  exact Function.Bijective.of_comp_iff _
+    ⟨(DirectSum.map_injective _).mpr fun _ ↦ AddEquiv.injective _,
+      (DirectSum.map_surjective _).mpr fun _ ↦ AddEquiv.surjective _⟩
 
 /-- Restricted to `κ(P)`, the image of a family of locally constant functions is the image of
 the constant functions with its values at `P`. -/
@@ -101,7 +108,7 @@ private theorem comp_mk₀_lhLC (c : TestRingOver.{v} A)
         (DirectSum.map (fun _ ↦
           FunLike.evalAddMonoidHom (LocallyConstant (PrimeSpectrum c.obj) Λ) P) m)) := by
   have h := congrArg (· (DirectSum.map (fun _ ↦
-    ((Functor.CorepresentableBy.coyoneda (op c)).totalExtAddEquiv.{t}
+    ((Functor.CorepresentableBy.uliftCoyoneda.{w} (op c)).totalExtAddEquiv.{t}
       (locallyConstant Λ)).toAddMonoidHom) m))
     (TotalExt.lerayHirsch_comp_mk₀ ((Functor.whiskeringLeft D _ _).obj g) θ ρ[c, P])
   simp only [AddMonoidHom.comp_apply] at h
@@ -110,13 +117,14 @@ private theorem comp_mk₀_lhLC (c : TestRingOver.{v} A)
   congr 1
   refine DFinsupp.ext fun i ↦ ?_
   simp only [DirectSum.map_apply, AddEquiv.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass]
-  rw [(Functor.CorepresentableBy.coyoneda (op c)).mk₀_comp_totalExtAddEquiv _
-    (Functor.CorepresentableBy.coyoneda _)]
+  rw [(Functor.CorepresentableBy.uliftCoyoneda.{w} (op c)).mk₀_comp_totalExtAddEquiv _
+    (Functor.CorepresentableBy.uliftCoyoneda.{w} _)]
   congr 1
-  refine (congrArg (fun f ↦ (locallyConstant Λ).map f (m i)) (Category.comp_id _)).trans ?_
+  rw [Functor.CorepresentableBy.uliftCoyoneda_map_app_homEquiv, Equiv.symm_apply_apply,
+    Category.comp_id]
   exact locallyConstant_map_toResidueField Λ c P (m i)
 
-omit [HasExt.{t} (TestRingOver.{v} A ⥤ AddCommGrpCat.{v})] in
+omit [HasExt.{t} (TestRingOver.{v} A ⥤ AddCommGrpCat.{max v w})] in
 /-- If restriction to the residue fields has open zero sets on `Extⁿ` for every `n`, it has open
 zero sets on total classes. -/
 private theorem isOpen_setOf_comp_mk₀_eq_zero {c : TestRingOver.{v} A}
@@ -137,14 +145,14 @@ private theorem isOpen_setOf_comp_mk₀_eq_zero {c : TestRingOver.{v} A}
 points: for `x ∈ Extⁿ(ℤ[h_c] ∘ g, F)`, the set of primes `P` of `c` at which `x` restricts to `0`
 over `κ(P)` is open (`h_open`), and is all of `Spec c` only for `x = 0` (`h_zero`). If `θ` is a
 Leray–Hirsch basis at `ℤ[h_κ(P)]` for every prime `P` of `c`, then it is one at `ℤ[h_c]`. -/
-theorem lerayHirsch_bijective_of_forall_residueField (c : TestRingOver.{v} A)
+theorem isLerayHirschBasis_of_forall_residueField (c : TestRingOver.{v} A)
     (h_open : ∀ (n : ℕ) (x : Ext.{t'} (g ⋙ ℤh[c]) F n), IsOpen {P : PrimeSpectrum c.obj |
       (Ext.mk₀ (Functor.whiskerLeft g ρ[c, P])).comp x (zero_add n) = 0})
     (h_zero : ∀ (n : ℕ) (x : Ext.{t'} (g ⋙ ℤh[c]) F n), (∀ P : PrimeSpectrum c.obj,
       (Ext.mk₀ (Functor.whiskerLeft g ρ[c, P])).comp x (zero_add n) = 0) → x = 0)
-    (h_res : ∀ P : PrimeSpectrum c.obj, Function.Bijective
-      (TotalExt.lerayHirsch ((Functor.whiskeringLeft D _ _).obj g) θ ℤh[residueField c P])) :
-    Function.Bijective (TotalExt.lerayHirsch ((Functor.whiskeringLeft D _ _).obj g) θ ℤh[c]) := by
+    (h_res : ∀ P : PrimeSpectrum c.obj,
+      TotalExt.IsLerayHirschBasis ((Functor.whiskeringLeft D _ _).obj g) θ ℤh[residueField c P]) :
+    TotalExt.IsLerayHirschBasis ((Functor.whiskeringLeft D _ _).obj g) θ ℤh[c] := by
   let E (P : PrimeSpectrum c.obj) := (lhLC.{t} g F θ (residueField c P)).comp
     (DirectSum.map fun _ ↦ LocallyConstant.constAddMonoidHom)
   have hE (P : PrimeSpectrum c.obj) : Function.Bijective (E P) :=
@@ -163,15 +171,15 @@ theorem lerayHirsch_bijective_of_forall_residueField (c : TestRingOver.{v} A)
 /-- **Leray–Hirsch bases from fields**. If the classes over a test `c` are detected at points, and
 `θ` is a Leray–Hirsch basis at `ℤ[h_k]` for every test `k` under `c` that is a field, then it is
 one at `ℤ[h_c]`. -/
-theorem lerayHirsch_bijective_of_forall_isField (c : TestRingOver.{v} A)
+theorem isLerayHirschBasis_of_forall_isField (c : TestRingOver.{v} A)
     (h_open : ∀ (n : ℕ) (x : Ext.{t'} (g ⋙ ℤh[c]) F n), IsOpen {P : PrimeSpectrum c.obj |
       (Ext.mk₀ (Functor.whiskerLeft g ρ[c, P])).comp x (zero_add n) = 0})
     (h_zero : ∀ (n : ℕ) (x : Ext.{t'} (g ⋙ ℤh[c]) F n), (∀ P : PrimeSpectrum c.obj,
       (Ext.mk₀ (Functor.whiskerLeft g ρ[c, P])).comp x (zero_add n) = 0) → x = 0)
     (h_field : ∀ k : TestRingOver.{v} A, (c ⟶ k) → IsField k.obj →
-      Function.Bijective (TotalExt.lerayHirsch ((Functor.whiskeringLeft D _ _).obj g) θ ℤh[k])) :
-    Function.Bijective (TotalExt.lerayHirsch ((Functor.whiskeringLeft D _ _).obj g) θ ℤh[c]) :=
-  lerayHirsch_bijective_of_forall_residueField.{t} g F θ c h_open h_zero fun P ↦
+      TotalExt.IsLerayHirschBasis ((Functor.whiskeringLeft D _ _).obj g) θ ℤh[k]) :
+    TotalExt.IsLerayHirschBasis ((Functor.whiskeringLeft D _ _).obj g) θ ℤh[c] :=
+  isLerayHirschBasis_of_forall_residueField.{t} g F θ c h_open h_zero fun P ↦
     h_field _ (toResidueField c P) (Field.toIsField _)
 
 end LerayHirsch

@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Curvature.Norm.Prod
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Distance
 import TauCeti.Geometry.Manifold.Riemannian.Prod.BallVolume
-import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Prod
+import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Prod.Basic
 
 /-!
 # Noncollapse of a factor of a Ricci flow

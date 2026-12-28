@@ -25,6 +25,10 @@ reverse Markov property the reversed pair of states then has masses `1/4`, `1/8`
 the prior instead, an index shift, gives the row `(6/11, 5/11)` at `false` and the wrong
 mass `9/44` at `(false, false)`.
 
+Multiplying the transition matrix by the uniform initial law as a column leaves both masses
+at `1/2`. At `false`, dividing by the initial mass `1/2` instead of the time-`1` mass `3/8`
+in Bayes' formula gives the row `(1/2, 1/4)` with total mass `3/4`.
+
 The identity chain started at `false` never reaches `true`, so the posterior at `true` is not
 determined by Bayes' formula, whose right-hand side vanishes there. It does not matter: every
 Markov kernel that agrees with the posterior at `false` runs the reversed chain, and all of them
@@ -83,6 +87,17 @@ theorem chainMarginal_bayesStep_one_real (x : Bool) :
     norm_num
   · rw [twoStateChain_comp_real_true, bayesPrior_real, bayesPrior_real]
     norm_num
+
+-- Multiplying the transition matrix by the prior as a column preserves the uniform vector.
+-- The actual law at time 1 differs in both coordinates.
+example (x : Bool) :
+    ∑ y, (bayesStep x).real {y} * bayesPrior.real {y} = 1 / 2 ∧
+      (chainMarginal bayesPrior (fun _ ↦ bayesStep) 1).real {x} ≠ 1 / 2 := by
+  constructor
+  · simpa only [bayesPrior_real, Kernel.transitionMatrix_mulVec_apply] using
+      congrFun (bayesStep.transitionMatrix_mulVec_const (1 / 2)) x
+  · rw [chainMarginal_bayesStep_one_real]
+    cases x <;> norm_num
 
 /-- Both states have positive mass at time `1`. -/
 theorem chainMarginal_bayesStep_one_ne_zero (x : Bool) :
@@ -145,6 +160,12 @@ example :
   refine ⟨h, ?_⟩
   rw [h, chainMarginal_bayesStep_one_real]
   norm_num
+
+-- Dividing by the prior mass at false gives a row of total mass 3/4.
+example :
+    let r := fun y ↦ bayesPrior.real {y} * (bayesStep y).real {false} / bayesPrior.real {false}
+    r false = 1 / 2 ∧ r true = 1 / 4 ∧ r false + r true ≠ 1 := by
+  norm_num [bayesPrior_real]
 
 /-! ### The identity chain started at a point -/
 

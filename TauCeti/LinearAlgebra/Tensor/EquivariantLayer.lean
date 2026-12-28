@@ -47,6 +47,8 @@ pairs with pattern `γ` and `0` elsewhere. It is equivariant, and it vanishes wh
 (`TauCeti.patternMap_eq_zero_iff`). The pattern maps of the partitions with at most `n` blocks
 form the basis `TauCeti.patternBasis` of the equivariant maps (`TauCeti.coe_patternBasis`), and
 the coordinates of a layer in it are its matrix entries (`TauCeti.patternBasis_repr_apply`).
+In particular all the pattern maps together span the equivariant maps
+(`TauCeti.span_range_patternMap`).
 
 Counting the basis gives the dimension. Over any commutative semiring with the strong rank
 condition (every field, every nontrivial commutative ring), the equivariant maps are free of rank
@@ -360,6 +362,21 @@ theorem patternBasis_repr_apply (T : equivariantMaps K n k l) (a : Fin k → Fin
       LinearMap.toMatrix' (T : ((Fin k → Fin n) → K) →ₗ[K] ((Fin l → Fin n) → K)) b a := by
   rw [patternBasis, Module.Basis.ofEquivFun_repr_apply]
   exact toMatrix'_patternRep_pairPattern T a b
+
+/-- The pattern maps span the equivariant tensor layers. The pattern maps of partitions with more
+than `n` blocks are zero (`TauCeti.patternMap_eq_zero_of_lt`), so the others, which form the
+pattern basis, already span. -/
+theorem span_range_patternMap :
+    Submodule.span K (Set.range (patternMap K n k l)) = equivariantMaps K n k l := by
+  refine le_antisymm (Submodule.span_le.mpr ?_) fun T hT ↦ ?_
+  · rintro _ ⟨γ, rfl⟩
+    exact Setoid.patternMap_mem_equivariantMaps γ
+  · have h := (Submodule.apply_mem_span_image_iff_mem_span
+      (equivariantMaps K n k l).injective_subtype).mpr ((patternBasis K n k l).mem_span ⟨T, hT⟩)
+    rw [← Set.range_comp] at h
+    refine Submodule.span_mono ?_ h
+    rintro _ ⟨γ, rfl⟩
+    exact ⟨γ, (coe_patternBasis K n k l γ).symm⟩
 
 end PatternBasis
 

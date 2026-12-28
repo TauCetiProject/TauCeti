@@ -16,6 +16,7 @@ import TauCeti.Algebra.Lie.BaseChange.Radical
 import TauCeti.Algebra.Lie.SkewAdjoint
 import TauCeti.Algebra.Lie.SkewAdjoint.BaseChange
 import TauCeti.Algebra.Lie.SkewAdjoint.Killing
+import TauCeti.Algebra.Ring.Units
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 
 /-!
@@ -212,7 +213,7 @@ theorem killingForm_apply (X Y : sp l K) :
       (2 * Fintype.card l + 2) * ((X : Matrix (l ⊕ l) (l ⊕ l) K) * Y).trace := by
   have := TauCeti.killingForm_skewAdjointMatricesLieSubalgebra_apply (J := J l K) (ε := -1)
     (by rw [J_transpose, neg_one_smul])
-    (isUnit_mul_self_iff.mp ((J_squared l K).symm ▸ isUnit_neg_one)) X Y
+    (TauCeti.isUnit_of_mul_self_eq_neg_one (J_squared l K)) X Y
   refine this.trans ?_
   rw [Fintype.card_sum]
   push_cast

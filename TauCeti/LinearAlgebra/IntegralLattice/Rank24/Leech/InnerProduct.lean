@@ -17,6 +17,10 @@ integer between `-2` and `2`.
 
 ## Main results
 
+* `TauCeti.leechLattice_norm_add_of_mem_vectorsOfNorm_four`,
+  `TauCeti.leechLattice_norm_sub_of_mem_vectorsOfNorm_four`: the sum and the difference of two
+  minimal vectors `x` and `y` of the Leech lattice have norms `8 + 2 B(x, y)` and
+  `8 - 2 B(x, y)`.
 * `TauCeti.leechLattice_integralForm_eq_or_of_mem_vectorsOfNorm_four`: the inner product of two
   minimal vectors of the Leech lattice is `4`, `-4`, or between `-2` and `2`.
 
@@ -31,21 +35,31 @@ namespace TauCeti
 
 open IntegralLattice
 
+/-- The sum of two minimal vectors `x` and `y` of the Leech lattice has norm `8 + 2 B(x, y)`. -/
+theorem leechLattice_norm_add_of_mem_vectorsOfNorm_four {x y : leechLattice}
+    (hx : x ∈ leechLattice.vectorsOfNorm 4) (hy : y ∈ leechLattice.vectorsOfNorm 4) :
+    leechLattice.norm ((x : Fin 24 → ℚ) + y) = 8 + 2 * (leechLattice.integralForm x y : ℚ) := by
+  rw [mem_vectorsOfNorm] at hx hy
+  rw [leechLattice.norm_add, hx, hy, integralForm_cast]
+  ring
+
+/-- The difference of two minimal vectors `x` and `y` of the Leech lattice has norm
+`8 - 2 B(x, y)`. -/
+theorem leechLattice_norm_sub_of_mem_vectorsOfNorm_four {x y : leechLattice}
+    (hx : x ∈ leechLattice.vectorsOfNorm 4) (hy : y ∈ leechLattice.vectorsOfNorm 4) :
+    leechLattice.norm ((x : Fin 24 → ℚ) - y) = 8 - 2 * (leechLattice.integralForm x y : ℚ) := by
+  rw [mem_vectorsOfNorm] at hx hy
+  rw [leechLattice.norm_sub, hx, hy, integralForm_cast]
+  ring
+
 /-- **The inner product of two minimal vectors of the Leech lattice** is `4`, `-4`, or an integer
 between `-2` and `2`: the vectors `x - y` and `x + y` are zero or have norm at least `4`. -/
 theorem leechLattice_integralForm_eq_or_of_mem_vectorsOfNorm_four {x y : leechLattice}
     (hx : x ∈ leechLattice.vectorsOfNorm 4) (hy : y ∈ leechLattice.vectorsOfNorm 4) :
     leechLattice.integralForm x y = 4 ∨ leechLattice.integralForm x y = -4 ∨
       (-2 ≤ leechLattice.integralForm x y ∧ leechLattice.integralForm x y ≤ 2) := by
-  rw [mem_vectorsOfNorm] at hx hy
-  have hsub : leechLattice.norm ((x : Fin 24 → ℚ) - y) =
-      8 - 2 * (leechLattice.integralForm x y : ℚ) := by
-    rw [leechLattice.norm_sub, hx, hy, integralForm_cast]
-    ring
-  have hadd : leechLattice.norm ((x : Fin 24 → ℚ) + y) =
-      8 + 2 * (leechLattice.integralForm x y : ℚ) := by
-    rw [leechLattice.norm_add, hx, hy, integralForm_cast]
-    ring
+  have hsub := leechLattice_norm_sub_of_mem_vectorsOfNorm_four hx hy
+  have hadd := leechLattice_norm_add_of_mem_vectorsOfNorm_four hx hy
   have h1 : (leechLattice.integralForm x y : ℚ) = 4 ∨
       (leechLattice.integralForm x y : ℚ) ≤ 2 := by
     by_cases h : (x : Fin 24 → ℚ) - y = 0

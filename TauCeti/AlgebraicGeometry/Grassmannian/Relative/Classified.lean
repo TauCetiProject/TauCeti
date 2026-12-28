@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Quotient
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.AffineSubmodule
 public import TauCeti.AlgebraicGeometry.Schubert.RelativeFlag.BaseChange
+import TauCeti.AlgebraicGeometry.VectorBundle.Epimorphism
 
 /-!
 # The universal quotient of the relative Grassmannian
@@ -100,6 +101,17 @@ classified by `f : T ⟶ G(k, E)` with the pullback along `f` of the universal q
   `g : T ⟶ X`, morphisms `T ⟶ G(k, E)` over `g` correspond bijectively to rank-`k` quotients of
   `g^* E`; `AlgebraicGeometry.Scheme.Modules.Hom.eq_grassmannianClassifyingHom_iff`
   characterises the classifying morphism by kernels.
+* `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianClassifyingHom_eq_iff_comp_eq_zero`: two
+  quotients have the same classifying morphism exactly when the second vanishes on the kernel of
+  the first.
+* `AlgebraicGeometry.Scheme.Modules.Hom.eq_grassmannianClassifyingHom_iff_exists_iso`: a morphism
+  classifies the quotient of a short exact sequence `0 → K → g^* E → Q → 0` exactly when its
+  classified kernel is `K`, compatibly with the inclusions into `g^* E`.
+* `AlgebraicGeometry.Scheme.Hom.shortExact_grassmannianClassifiedKernel` and
+  `AlgebraicGeometry.Scheme.Modules.shortExact_grassmannianUniversalKernel`: the short exact
+  sequences of the classified and of the universal kernel and quotient.
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.le_rank_grassmannianToBase`: if `E` is finite
+  locally free, its rank below a point of `G(k, E)` is at least `k`.
 
 ## References
 
@@ -524,6 +536,13 @@ def isColimitGrassmannianClassifiedQuotient :
       (g.grassmannianClassifiedKernelι_grassmannianClassifiedQuotientπ f hf)) :=
   isColimitGrassmannianSectionQuotient _ _
 
+/-- **The classified short exact sequence.** The kernel and the quotient of `g^* E` classified by a
+morphism to `G(k, E)` form a short exact sequence. -/
+theorem shortExact_grassmannianClassifiedKernel :
+    (ShortComplex.mk (g.grassmannianClassifiedKernelι f hf) (g.grassmannianClassifiedQuotientπ f hf)
+      (g.grassmannianClassifiedKernelι_grassmannianClassifiedQuotientπ f hf)).ShortExact where
+  exact := ShortComplex.exact_of_g_is_cokernel _ (g.isColimitGrassmannianClassifiedQuotient f hf)
+
 end Hom
 
 namespace Modules.Hom
@@ -622,6 +641,68 @@ theorem eq_grassmannianClassifyingHom_iff (f : T ⟶ grassmannian E k)
   · intro h
     rw [grassmannianClassifyingHom_def, ← h, g.grassmannianPullbackSection_pullbackGrassmannianHom]
 
+variable {Q' : FiniteLocallyFreeSheaf T} (q' : (Modules.pullback g).obj E ⟶ Q'.obj) [Epi q']
+  (hk' : ∀ x, Q'.rank x = k)
+
+/-- If a rank-`k` quotient `q'` of `g^* E` factors through another one `q`, then `q` and `q'` have
+the same classifying morphism `T ⟶ G(k, E)`. -/
+theorem grassmannianClassifyingHom_eq_of_comp_eq (m : Q.obj ⟶ Q'.obj) (hm : q ≫ m = q') :
+    q.grassmannianClassifyingHom hk = q'.grassmannianClassifyingHom hk' := by
+  have : Epi m := epi_of_epi_fac hm
+  -- `m` is an epimorphism of finite locally free sheaves of the same rank
+  have := Hom.isIso_of_epi_of_rank_le m fun x ↦ ((hk x).trans (hk' x).symm).le
+  subst hm
+  rw [grassmannianClassifyingHom_def, grassmannianClassifyingHom_def]
+  exact congrArg (· ≫ g.pullbackGrassmannianHom E k)
+    (grassmannianSection_comp_iso q hk (asIso m) hk').symm
+
+variable {q}
+
+/-- Let `K ⟶ g^* E ⟶ Q ⟶ 0` be an exact sequence with maps `i` and `q`, where `Q` is finite locally
+free of rank `k`. A quotient `q'` of `g^* E` of rank `k` has the same classifying morphism as `q`
+exactly when it vanishes on `K`. -/
+theorem grassmannianClassifyingHom_eq_iff_comp_eq_zero {K : T.Modules}
+    {i : K ⟶ (Modules.pullback g).obj E} {w : i ≫ q = 0} (hS : (ShortComplex.mk i q w).Exact) :
+    q.grassmannianClassifyingHom hk = q'.grassmannianClassifyingHom hk' ↔ i ≫ q' = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦
+    q.grassmannianClassifyingHom_eq_of_comp_eq hk q' hk' (hS.desc q' h) (hS.g_desc q' h)⟩
+  have hi :
+      i ≫ g.grassmannianClassifiedQuotientπ _ (q.grassmannianClassifyingHom_toBase hk) = 0 := by
+    rw [← cancel_mono (q.grassmannianClassifiedQuotientIso hk).hom, Category.assoc,
+      q.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIso_hom, w, zero_comp]
+  rw [← q'.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom hk' _
+    (q.grassmannianClassifyingHom_toBase hk) h, reassoc_of% hi, zero_comp]
+
+omit [Epi q] in
+/-- **Morphisms to the Grassmannian are determined by their kernels.** Let
+`0 → K → g^* E → Q → 0` be a short exact sequence with maps `i` and `q`, where `Q` is finite locally
+free of rank `k`. A morphism `f : T ⟶ G(k, E)` over `g` is the morphism classifying `q` exactly when
+the kernel classified by `f` is `K`, compatibly with the inclusions into `g^* E`. -/
+theorem eq_grassmannianClassifyingHom_iff_exists_iso {K : T.Modules}
+    {i : K ⟶ (Modules.pullback g).obj E} {w : i ≫ q = 0} (hS : (ShortComplex.mk i q w).ShortExact)
+    (f : T ⟶ grassmannian E k) (hf : f ≫ grassmannianToBase E k = g) :
+    letI : Epi q := hS.epi_g
+    f = q.grassmannianClassifyingHom hk ↔
+      ∃ e : g.grassmannianClassifiedKernel f hf ≅ K,
+        e.hom ≫ i = g.grassmannianClassifiedKernelι f hf := by
+  have : Epi q := hS.epi_g
+  constructor
+  · intro h
+    have hS' := g.shortExact_grassmannianClassifiedKernel f hf
+    -- the quotients are isomorphic under `g^* E`, so their kernels are isomorphic over `g^* E`
+    let e : Arrow.mk (g.grassmannianClassifiedQuotientπ f hf) ≅ Arrow.mk q :=
+      Arrow.isoMk (Iso.refl _) (q.grassmannianClassifiedQuotientIsoOfEq hk f hf h) (by simp)
+    refine ⟨KernelFork.mapIsoOfIsLimit hS'.fIsKernel hS.fIsKernel e, ?_⟩
+    rw [KernelFork.mapIsoOfIsLimit_hom]
+    exact (KernelFork.mapOfIsLimit_ι _ hS.fIsKernel e.hom).trans (by simp [e])
+  · rintro ⟨e, he⟩
+    have hi : i ≫ g.grassmannianClassifiedQuotientπ f hf = 0 := by
+      rw [← cancel_epi e.hom, reassoc_of% he,
+        g.grassmannianClassifiedKernelι_grassmannianClassifiedQuotientπ, comp_zero]
+    rw [(grassmannianClassifyingHom_eq_iff_comp_eq_zero hk _
+      (g.rank_grassmannianClassifiedQuotient f hf) hS.exact).2 hi,
+      grassmannianClassifyingHom_grassmannianClassifiedQuotientπ]
+
 end Modules.Hom
 
 end AlgebraicGeometry.Scheme
@@ -657,6 +738,13 @@ abbrev grassmannianUniversalKernelι :
     grassmannianUniversalKernel E k ⟶ (pullback (grassmannianToBase E k)).obj E :=
   (grassmannianToBase E k).grassmannianClassifiedKernelι (𝟙 _) (Category.id_comp _)
 
+/-- **The tautological exact sequence.** The kernel of the universal quotient, `π^* E` and the
+universal quotient form a short exact sequence on `G(k, E)`. -/
+theorem shortExact_grassmannianUniversalKernel :
+    (ShortComplex.mk (grassmannianUniversalKernelι E k) (grassmannianUniversalQuotientπ E k)
+      (Hom.grassmannianClassifiedKernelι_grassmannianClassifiedQuotientπ _ _ _)).ShortExact :=
+  Hom.shortExact_grassmannianClassifiedKernel _ _ _
+
 /-- The universal quotient has rank `k`. -/
 theorem rank_grassmannianUniversalQuotient (x : grassmannian E k) :
     (grassmannianUniversalQuotient E k).rank x = k :=
@@ -669,3 +757,16 @@ theorem grassmannianClassifyingHom_grassmannianUniversalQuotientπ :
   Hom.grassmannianClassifyingHom_grassmannianClassifiedQuotientπ _ _
 
 end AlgebraicGeometry.Scheme.Modules
+
+namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+
+open _root_.AlgebraicGeometry Scheme.Modules
+
+/-- At a point of the Grassmannian of rank `k` quotients of `E`, the rank of `E` is at least `k`. -/
+theorem le_rank_grassmannianToBase {X : Scheme.{u}} (E : FiniteLocallyFreeSheaf X) {k : ℕ}
+    (y : E.obj.grassmannian k) : k ≤ E.rank (E.obj.grassmannianToBase k y) := by
+  have := Hom.rank_le_of_epi (eqToHom (pullback_obj_obj (E.obj.grassmannianToBase k) E) ≫
+    grassmannianUniversalQuotientπ E.obj k) y
+  simpa only [rank_grassmannianUniversalQuotient, rank_pullback_apply] using this
+
+end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf

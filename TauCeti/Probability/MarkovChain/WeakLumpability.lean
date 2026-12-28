@@ -8,7 +8,10 @@ module
 public import TauCeti.Probability.MarkovChain.Lumpability
 public import Mathlib.Probability.Kernel.Invariance
 import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+import TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Mul
 import TauCeti.MeasureTheory.OuterMeasure.Basic
+import TauCeti.Probability.Kernel.Invariance
+import TauCeti.Probability.MarkovChain.Cylinder
 
 /-!
 # Lumping a Markov chain from a specified initial law
@@ -28,11 +31,24 @@ the current block, observing a word leaves the hidden state distributed proporti
 the stationary measure on the final block. This lets us compute the next observation using
 just that block. The proportionality argument also covers words of probability zero.
 
+For a chain reversible with respect to a finite measure `π`, lumping from `π` has a converse. If
+`η` realizes the lumped path law, then `κ x (f ⁻¹' A) = η (f x) A` for `π`-almost every `x`, on
+arbitrary measurable spaces
+(`ProbabilityTheory.Kernel.IsReversible.ae_apply_preimage_eq_of_map_markovChainLaw_eq`): by the
+joint laws of the observed states at the times `0` and `1` and at the times `0` and `2`, the second
+moments of the two sides, as functions of `x`, and their mixed moment are all equal. On countable
+spaces the chain therefore lumps from `π` exactly when the block condition holds on the states
+charged by `π` (`ProbabilityTheory.Kernel.IsReversible.isLumpableFrom_iff`). When `π` charges every
+state this is strong lumpability, the Burke–Rosenblatt theorem
+(`ProbabilityTheory.Kernel.IsReversible.isLumpableFrom_iff_isStronglyLumpable`).
+
 ## References
 
 * E. Crane, Á. Gutiérrez, E. Russell and M. Wildon, *Weak lumping of left-invariant random
-  walks on left cosets of finite groups*, arXiv:2412.19742v1, Definition 2.19 and
-  Corollary 10.2 (the full-support case).
+  walks on left cosets of finite groups*, arXiv:2412.19742v1, Definition 2.19, Theorem 2.23 (the
+  Burke–Rosenblatt theorem) and Corollary 10.2 (the full-support case).
+* C. J. Burke and M. Rosenblatt, *A Markovian function of a Markov chain*, Ann. Math. Statist. 29
+  (1958), 1112–1122.
 -/
 
 public section
@@ -85,6 +101,10 @@ theorem IsLumpableFrom.exists_invariant (h : κ.IsLumpableFrom f π) (hf : Measu
     ← Measure.map_map hf (measurable_pi_apply 1), Measure.markovChainLaw_map_eval,
     Measure.markovChainLaw_map_eval, pow_one, pow_one, hπ.def] at heval
   exact heval.symm
+
+/-! ### The reversed block condition -/
+
+section Reversal
 
 variable [IsFiniteMeasure π]
 
@@ -231,5 +251,111 @@ theorem isLumpableFrom_of_reversal [Countable T] [MeasurableSingletonClass T]
   have h := congrArg (fun μ : Measure S ↦ μ Set.univ) hc
   simpa only [endpointLaw, Measure.map_apply (measurable_pi_apply n) .univ,
     Set.preimage_univ, Measure.restrict_apply_univ, smul_apply, smul_eq_mul] using h
+
+end Reversal
+
+/-! ### Reversible chains -/
+
+section Reversible
+
+variable [IsFiniteMeasure π]
+
+-- The law of the observed pair at times `0` and `k`.
+private theorem map_prodMap_compProd_pow_of_map_markovChainLaw_eq {η : Kernel T T}
+    [IsMarkovKernel η] (hf : Measurable f)
+    (h : (markovChainLaw π κ).map (fun ω n ↦ f (ω n)) = markovChainLaw (π.map f) η) (k : ℕ) :
+    (π ⊗ₘ (κ ^ k)).map (Prod.map f f) = π.map f ⊗ₘ (η ^ k) := by
+  have hpair := congrArg (Measure.map fun ω : ℕ → T ↦ (ω 0, ω (0 + k))) h
+  have hcomp : ((fun ω : ℕ → T ↦ (ω 0, ω (0 + k))) ∘ fun ω n ↦ f (ω n)) =
+      Prod.map f f ∘ fun ω : ℕ → S ↦ (ω 0, ω (0 + k)) := rfl
+  rw [Measure.map_map (by fun_prop) (by fun_prop), hcomp,
+    ← Measure.map_map (hf.prodMap hf) (by fun_prop), Measure.markovChainLaw_map_pair_add,
+    Measure.markovChainLaw_map_pair_add, ← Measure.markovChainLaw_map_eval,
+    ← Measure.markovChainLaw_map_eval, markovChainLaw_map_eval_zero,
+    markovChainLaw_map_eval_zero] at hpair
+  exact hpair
+
+/-- Start a chain reversible with respect to a finite measure `π` from `π`. If its image path under
+`f` is the chain of a Markov kernel `η`, then for `π`-almost every state `x` the probability of
+stepping from `x` into `f ⁻¹' A` is `η (f x) A`. The state spaces are arbitrary measurable
+spaces. -/
+theorem IsReversible.ae_apply_preimage_eq_of_map_markovChainLaw_eq (hrev : κ.IsReversible π)
+    {η : Kernel T T} [IsMarkovKernel η] (hf : Measurable f)
+    (h : (markovChainLaw π κ).map (fun ω n ↦ f (ω n)) = markovChainLaw (π.map f) η)
+    {A : Set T} (hA : MeasurableSet A) :
+    ∀ᵐ x ∂π, κ x (f ⁻¹' A) = η (f x) A := by
+  have hone : (π ⊗ₘ κ).map (Prod.map f f) = π.map f ⊗ₘ η := by
+    simpa only [pow_one] using map_prodMap_compProd_pow_of_map_markovChainLaw_eq hf h 1
+  have hηA := η.measurable_coe hA
+  -- The observed pair at times `0` and `1` is exchangeable, so `η` is reversible too.
+  have hη : η.IsReversible (π.map f) := by
+    rw [isReversible_iff_map_swap_compProd_eq, ← hone,
+      Measure.map_map measurable_swap (hf.prodMap hf), ← Prod.map_comp_swap,
+      ← Measure.map_map (hf.prodMap hf) measurable_swap, hrev.measurePreserving_swap.map_eq]
+  -- The second moments of `x ↦ κ x (f ⁻¹' A)` and `x ↦ η (f x) A` and their mixed moment are all
+  -- the integral of `η t A ^ 2`, so the two functions agree almost everywhere.
+  refine TauCeti.ae_eq_of_lintegral_mul_eq (T := ∫⁻ t, η t A ^ 2 ∂π.map f)
+    (κ.measurable_coe (hf hA)).aemeasurable (hηA.comp hf).aemeasurable ?_ ?_ ?_ ?_
+  · refine ((lintegral_mono fun t ↦ pow_le_one₀ zero_le
+      (prob_le_one (μ := η t) (s := A))).trans_lt ?_).ne
+    simp
+  · -- Both sides are the mass of the paths that are in `A` at the times `0` and `2`.
+    have hpre : Prod.map f f ⁻¹' (A ×ˢ A) = (f ⁻¹' A) ×ˢ (f ⁻¹' A) := rfl
+    have htwo := congrArg (fun μ : Measure (T × T) ↦ μ (A ×ˢ A))
+      (map_prodMap_compProd_pow_of_map_markovChainLaw_eq hf h 2)
+    rw [Measure.map_apply (hf.prodMap hf) (hA.prod hA), hpre,
+      Measure.compProd_apply_prod (hf hA) (hf hA), Measure.compProd_apply_prod hA hA, pow_two,
+      pow_two, mul_def, mul_def, hrev.setLIntegral_comp κ (hf hA) (hf hA),
+      hη.setLIntegral_comp η hA hA] at htwo
+    simpa only [sq] using htwo
+  · -- Both sides are the integral of `η t A` over the observed transitions from `t` into `A`.
+    have hw : Measurable fun p : T × T ↦ η p.1 A := hηA.comp measurable_fst
+    have hpre : Prod.map f f ⁻¹' (Set.univ ×ˢ A) = Set.univ ×ˢ (f ⁻¹' A) := rfl
+    have hint := congrArg
+      (fun μ : Measure (T × T) ↦ ∫⁻ p in Set.univ ×ˢ A, η p.1 A ∂μ) hone
+    rw [setLIntegral_map (MeasurableSet.univ.prod hA) hw (hf.prodMap hf), hpre,
+      Measure.setLIntegral_compProd (f := fun p ↦ η (Prod.map f f p).1 A)
+        (hw.comp (hf.prodMap hf)) .univ (hf hA),
+      Measure.setLIntegral_compProd hw .univ hA] at hint
+    simpa only [Prod.map_fst, MeasureTheory.setLIntegral_const, Measure.restrict_univ, sq,
+      mul_comm] using hint
+  · simp_rw [← sq]
+    exact (MeasureTheory.lintegral_map (hηA.pow_const 2) hf).symm
+
+variable [Countable S] [MeasurableSingletonClass S] [Countable T] [MeasurableSingletonClass T]
+
+/-- A chain on a countable space that is reversible with respect to a finite measure `π` lumps from
+`π` exactly when any two states of the same block charged by `π` have the same probability of
+stepping into each block. -/
+theorem IsReversible.isLumpableFrom_iff (hrev : κ.IsReversible π) :
+    κ.IsLumpableFrom f π ↔ ∀ x x', π {x} ≠ 0 → π {x'} ≠ 0 → f x = f x' →
+      ∀ t, κ x (f ⁻¹' {t}) = κ x' (f ⁻¹' {t}) := by
+  constructor
+  · rintro ⟨η, _, h⟩ x x' hx hx' hfx t
+    have hae := ae_iff_of_countable.1 (hrev.ae_apply_preimage_eq_of_map_markovChainLaw_eq
+      .of_discrete h (measurableSet_singleton t))
+    rw [hae x hx, hae x' hx', hfx]
+  · intro hblock
+    refine isLumpableFrom_of_reversal hrev.invariant fun y y' hy t ↦ ?_
+    -- By reversibility the flow from a block into `y` is the flow from `y` into the block.
+    have hflow (z : S) : ∫⁻ x in f ⁻¹' {t}, κ x {z} ∂π = κ z (f ⁻¹' {t}) * π {z} := by
+      rw [hrev .of_discrete (measurableSet_singleton z), lintegral_singleton]
+    rw [hflow, hflow]
+    by_cases h0 : π {y} = 0
+    · simp [h0]
+    by_cases h0' : π {y'} = 0
+    · simp [h0']
+    rw [hblock y y' h0 h0' hy t]
+    ring
+
+/-- **The Burke–Rosenblatt theorem.** A chain on a countable space that is reversible with respect
+to a finite measure `π` charging every state lumps from `π` exactly when it is strongly lumpable,
+that is, when it lumps from every initial law with one common kernel. -/
+theorem IsReversible.isLumpableFrom_iff_isStronglyLumpable (hrev : κ.IsReversible π)
+    (hπ : ∀ x, π {x} ≠ 0) : κ.IsLumpableFrom f π ↔ κ.IsStronglyLumpable f := by
+  rw [hrev.isLumpableFrom_iff, isStronglyLumpable_iff κ .of_discrete]
+  simp [hπ]
+
+end Reversible
 
 end ProbabilityTheory.Kernel

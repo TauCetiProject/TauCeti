@@ -29,8 +29,8 @@ divided by `sin νπ`. At an integer order `n` the quotient is `0/0`, because `�
 limit of the quotient for `z ≠ 0`. With it, `𝐉_ν = J_ν + sin(νπ) 𝐀_ν` holds at every
 order, and `𝐄_ν = −Y_ν − cos(νπ) 𝐀_ν − 𝐀_{−ν}` (DLMF 11.10.16) expresses the Weber function
 through the Bessel function of the second kind. These are the forms in which the Anger and Weber
-functions enter the Laplace integral `𝐀_ν(z) = π⁻¹ ∫₀^∞ e^{−νt − z sinh t} dt` (DLMF 11.10.4) and
-their expansions for large argument and large order.
+functions enter the Laplace integral `𝐀_ν(z) = π⁻¹ ∫₀^∞ e^{−νt − z sinh t} dt` for `Re z > 0` (DLMF
+11.10.4) and their expansions for large argument and large order.
 
 The two cases glue to a function that is entire in the order for every `z ≠ 0`, by the
 removable-singularity argument for quotients by `sin νπ` (`Complex.differentiable_of_eq_div_sin`),

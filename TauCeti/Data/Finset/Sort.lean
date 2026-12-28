@@ -67,7 +67,9 @@ enumeration of `s` is the product (or sum) over `s` with the corresponding eleme
 
 Every nonempty finset can be listed by a monotone sequence strictly increasing through its first
 `card` entries, starting at its minimum and reaching its maximum at index `card - 1`
-(`Finset.exists_strictMonoOn_Iic_surj`).
+(`Finset.exists_strictMonoOn_Iic_surj`). A finset of elements at most `t` is
+enumerated in the same way by a monotone sequence with values in `insert t F` which reaches `t`
+after listing `F` (`Finset.exists_monotone_enum_insert_of_subset_Iic`).
 
 If every element of `I` is at most `s ≤ t`, the sequence `⊥`, the elements of `I` in increasing
 order, `s`, then constantly `t`, is monotone in `ℕ`, `Finset.monotone_bot_orderEmbOfFin_snoc`.
@@ -157,6 +159,27 @@ theorem exists_strictMonoOn_Iic_surj (d : Finset α) (hd : d.Nonempty) :
       exact hτj j.val (Nat.le_sub_one_of_lt j.isLt)
   · rw [hτj 0 (Nat.zero_le _), orderEmbOfFin_zero rfl hcard]
   · rw [hτj _ le_rfl, orderEmbOfFin_last rfl hcard]
+
+/-- A finset `F` of elements at most `t` is enumerated by a monotone sequence which takes its values
+in `insert t F`, lists every element of `F` before index `N`, and is equal to `t` at index `N`. -/
+theorem exists_monotone_enum_insert_of_subset_Iic (F : Finset α) {t : α}
+    (hF : ↑F ⊆ Set.Iic t) :
+    ∃ (s : ℕ → α) (N : ℕ), Monotone s ∧ (∀ k, s k ∈ insert t (F : Set α)) ∧ s N = t ∧
+      ∀ x ∈ F, ∃ k < N, s k = x := by
+  classical
+  obtain ⟨s, hs, -, hsd, hsurj, -, -⟩ :=
+    (insert t F).exists_strictMonoOn_Iic_surj (insert_nonempty _ _)
+  have hle (k : ℕ) : s k ≤ t := by
+    rcases mem_insert.1 (hsd k) with h | h
+    · exact h.le
+    · exact hF h
+  have hex (x : α) (hx : x ∈ insert t F) : ∃ k ≤ (insert t F).card - 1, s k = x := by
+    simpa using hsurj.superset (mem_coe.2 hx)
+  obtain ⟨n, hn, hnt⟩ := hex t (mem_insert_self _ _)
+  refine ⟨s, (insert t F).card - 1 + 1, hs, fun k ↦ by simpa using hsd k,
+    (hle _).antisymm (hnt.symm.le.trans (hs (hn.trans (Nat.le_succ _)))), fun x hx ↦ ?_⟩
+  obtain ⟨k, hk, hkx⟩ := hex x (mem_insert_of_mem hx)
+  exact ⟨k, Nat.lt_succ_of_le hk, hkx⟩
 
 /-- Collapsing `j` onto its predecessor `i` in `s` is monotone on `s`, identifies only
 `i` and `j`, and strictly decreases the cardinality of the image of `s`. -/

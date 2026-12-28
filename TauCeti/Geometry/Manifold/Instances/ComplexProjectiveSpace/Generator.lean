@@ -75,6 +75,8 @@ to the other by `HomotopyGroup.map` of the identity (`TauCeti.ComplexProjectiveS
   `1` by `π₂(CPⁿ⁺¹) ≃* ℤ`.
 * `TauCeti.ComplexProjectiveSpace.pi2MulEquivInt_symm_ofAdd_one`: the generator of `π₂(CPⁿ⁺¹)`
   is the class of the coordinate line.
+* `TauCeti.ComplexProjectiveSpace.lineClass_eq_map`: the class of the coordinate line is the image
+  of the standard sphere of the Riemann sphere.
 
 ## References
 
@@ -214,7 +216,6 @@ private theorem exp_rightEdgeAngle (t : I) :
 private theorem rightEdgeAngle_one_sub_rightEdgeAngle_zero :
     rightEdgeAngle 1 - rightEdgeAngle 0 = (1 : ℤ) * (2 * Real.pi) := by
   have h := squareBoundaryDegree_mul_two_pi_eq_of_edges (Γ := squareTwist) (c := 1)
-    (continuousOn_squareCenterDirection.mul continuous_squarePhase.continuousOn)
     (fun s ↦ squareTwist_eq_one (.inr (.inl rfl))) (fun s ↦ squareTwist_eq_one (.inr (.inr rfl)))
     (fun t ↦ squareTwist_eq_one (.inl rfl)) (fun t ↦ rfl) continuous_rightEdgeAngle
     exp_rightEdgeAngle
@@ -572,7 +573,7 @@ theorem apply_lineClass {α : Sort*}
 
 /-- `lineClass n` is the class of the coordinate line composed with the standard sphere of the
 Riemann sphere. -/
-private theorem lineClass_eq_map :
+theorem lineClass_eq_map :
     lineClass n = HomotopyGroup.map (coordinateLine n)
       ((coordinateLine_infty (n := n)).trans (affineParam_def 1 0)) ⟦riemannSphereSquare⟧ := by
   rw [lineClass_def, mk_lineSquare_eq_map]

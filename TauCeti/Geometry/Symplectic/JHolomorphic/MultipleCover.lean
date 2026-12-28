@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.Genus
+public import TauCeti.Geometry.Manifold.Complex.Analytic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.VirtualDimension
 
 /-!
@@ -30,6 +31,8 @@ for the genera related by Riemann–Hurwitz.
   the unmarked virtual dimension of a multiple cover.
 * `FiniteHolomorphicMap.virtualDimension_eq_degree_mul_virtualDimension_sub`: the virtual
   dimension of a multiple cover with marked points.
+* `TauCeti.exists_comp_finiteHolomorphicMap_ne`: a multiple cover of a nonconstant curve is
+  nonconstant.
 
 ## References
 
@@ -85,5 +88,29 @@ theorem virtualDimension_eq_degree_mul_virtualDimension_sub [ConnectedSpace X] (
 end FiniteHolomorphicMap
 
 end RiemannSurface
+
+section Nonconstant
+
+open RiemannSurface
+open scoped ContDiff
+
+variable {S T : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
+  [T2Space S] [PreconnectedSpace S]
+  [TopologicalSpace T] [ChartedSpace ℂ T] [IsManifold 𝓘(ℂ) ∞ T] [CompactSpace T]
+  {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace N] [ChartedSpace H N]
+
+/-- A nonconstant curve composed with a finite holomorphic map onto its domain is nonconstant. -/
+theorem exists_comp_finiteHolomorphicMap_ne {u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯}
+    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) (φ : FiniteHolomorphicMap T S) :
+    ∃ x₁ x₂, u.comp (realContMDiffMap φ φ.holomorphic) x₁ ≠
+      u.comp (realContMDiffMap φ φ.holomorphic) x₂ := by
+  obtain ⟨x₁, x₂, h⟩ := hne
+  obtain ⟨y₁, rfl⟩ := φ.surjective x₁
+  obtain ⟨y₂, rfl⟩ := φ.surjective x₂
+  refine ⟨y₁, y₂, ?_⟩
+  simpa only [ContMDiffMap.comp_apply, coe_realContMDiffMap] using h
+
+end Nonconstant
 
 end TauCeti

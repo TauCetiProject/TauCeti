@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
 # Roots of rational polynomials at infinite places
@@ -16,11 +17,15 @@ of `p` in `L` bijectively, with multiplicity, onto the complex roots of `p`. Con
 multiset of the absolute values `w r` of the roots `r` of `p` in `L` is the multiset of the norms
 of the complex roots of `p`. Every symmetric function of these absolute values, such as the root
 product `∏ max 1 ‖z‖` appearing in the Mahler measure of `p`, can therefore be computed in `L`.
+If `L` is a splitting field of `p`, then `L` is totally real exactly when all complex roots of `p`
+are real.
 
 ## Main results
 
 * `NumberField.InfinitePlace.map_aroots_eq_map_norm_aroots`: the absolute values at `w` of the
   roots of `p` in `L` are the norms of the complex roots of `p`, with multiplicity.
+* `NumberField.isTotallyReal_iff_forall_mem_rootSet_im_eq_zero`: a splitting field of `p` is
+  totally real if and only if every complex root of `p` is real.
 -/
 
 public section
@@ -43,3 +48,30 @@ theorem map_aroots_eq_map_norm_aroots (w : InfinitePlace L) {p : ℚ[X]}
   simp [h, norm_embedding_eq]
 
 end NumberField.InfinitePlace
+
+namespace NumberField
+
+open ComplexEmbedding InfinitePlace
+
+variable {L : Type*} [Field L] [CharZero L]
+
+/-- A splitting field of a rational polynomial `p` is totally real if and only if every complex
+root of `p` is real. -/
+theorem isTotallyReal_iff_forall_mem_rootSet_im_eq_zero (p : ℚ[X]) [p.IsSplittingField ℚ L] :
+    IsTotallyReal L ↔ ∀ z ∈ p.rootSet ℂ, z.im = 0 := by
+  have := IsSplittingField.finiteDimensional L p
+  have himage (φ : L →+* ℂ) : φ '' p.rootSet L = p.rootSet ℂ :=
+    (IsSplittingField.splits L p).image_rootSet φ.toRatAlgHom
+  constructor
+  · intro _ z hz
+    obtain ⟨φ⟩ : Nonempty (L →+* ℂ) := inferInstance
+    rw [← himage φ] at hz
+    obtain ⟨x, -, rfl⟩ := hz
+    have hφ := IsTotallyReal.complexEmbedding_isReal φ
+    apply Complex.conj_eq_iff_im.mp
+    simpa [conjugate_coe_eq] using RingHom.congr_fun (isReal_iff.mp hφ) x
+  · exact fun h ↦ isTotallyReal_of_adjoin_eq_top
+      (IntermediateField.adjoin_eq_top_of_algebra (hS := IsSplittingField.adjoin_rootSet L p))
+      fun x hx φ ↦ h _ (himage φ ▸ Set.mem_image_of_mem φ hx)
+
+end NumberField

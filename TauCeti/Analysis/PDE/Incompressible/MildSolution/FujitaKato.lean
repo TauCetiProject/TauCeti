@@ -172,19 +172,18 @@ section Bilinear
 variable {p r s : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ r)] [Fact (1 ≤ s)]
   [ENNReal.HolderTriple r r p] [ENNReal.HolderTriple 2 r s] {ν T : ℝ}
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Fact (1 ≤ r)] [Fact (1 ≤ s)] in
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Fact (1 ≤ r)] in
 /-- In dimension three the operator `e^{tΔ} ℙ div` from `W^{1,s}`, `s = 3/2`, to `H¹` has the
 singularity `t^(-3/4)`. -/
 private theorem neg_half_sub_eq (hE : finrank ℝ E = 3)
     (hexp : r⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) :
     -(1 / 2 : ℝ) - finrank ℝ E / 2 * (1 / s.toReal - 1 / (2 : ℝ≥0∞).toReal) =
       -(1 - ((4 : ℝ≥0) : ℝ)⁻¹) := by
-  have hr := toReal_inv_add_inv_eq_inv two_ne_zero hexp
-  have hrinv : r⁻¹ ≠ ∞ := ne_top_of_le_ne_top (by simp) (hexp ▸ le_self_add)
-  have hs : (2 : ℝ≥0∞).toReal⁻¹ + r.toReal⁻¹ = s.toReal⁻¹ := by
-    rw [← ENNReal.toReal_inv, ← ENNReal.toReal_inv, ← ENNReal.toReal_add (by simp) hrinv,
-      ENNReal.HolderTriple.inv_add_inv_eq_inv 2 r s, ENNReal.toReal_inv]
-  rw [hE] at hr ⊢
+  have hr := ENNReal.toReal_inv_add_inv_eq_inv two_ne_zero hexp
+  have hs := ENNReal.toReal_inv_add_inv_eq_inv (zero_lt_one.trans_le (Fact.out : 1 ≤ s)).ne'
+    (ENNReal.HolderTriple.inv_add_inv_eq_inv 2 r s)
+  rw [ENNReal.toReal_natCast, hE] at hr
+  rw [hE]
   rw [one_div s.toReal, ← hs, one_div (2 : ℝ≥0∞).toReal]
   norm_num at hr ⊢
   linarith
@@ -270,7 +269,7 @@ theorem exists_eLpNorm_weakFDeriv_integral_oseenConvolutionW1pL_le (hE : finrank
   have h := eLpNorm_clm_integral_clm_apply_bilin_le (q := 4) (B := tensorW1pL s hr hexp)
     (S := fun t ↦ oseenConvolutionW1pL (E := E) hs (ENNReal.HolderTriple.le 2 r s) (ν * t))
     (P₁ := weakFDerivL _) (P₂ := weakFDerivL _) (by norm_num)
-    (continuousOn_oseenConvolutionW1pL_mul_apply hs _ hν) (weakFDerivL _)
+    (continuousOn_oseenConvolutionW1pL_mul_apply (q := 2) _ ENNReal.ofNat_ne_top ν) (weakFDerivL _)
     (fun t ht x y ↦ by simpa only [weakFDerivL_apply] using (hb hν t ht x y).2.2) hu hv
   rw [mul_assoc, ENNReal.ofReal_mul NNReal.zero_le_coe, ENNReal.ofReal_coe_nnreal]
   simpa only [weakFDerivL_apply, ENNReal.coe_ofNat, ENNReal.ofNNReal_toNNReal] using h
@@ -355,7 +354,8 @@ private theorem ae_intervalIntegrable_oseenConvolutionW1pL (hE : finrank ℝ E =
   exact ae_intervalIntegrable_clm_apply_bilin (q := 4) (B := -tensorW1pL s hr hexp)
     (S := fun t ↦ oseenConvolutionW1pL (E := E) hs (ENNReal.HolderTriple.le 2 r s) (ν * t))
     (P₁ := weakFDerivL _) (P₂ := .id ℝ _) (by norm_num)
-    (continuousOn_oseenConvolutionW1pL_mul_apply hs _ hν) (fun t ht ↦ (hb hν).1 t ht.1) hu hu
+    (continuousOn_oseenConvolutionW1pL_mul_apply (q := 2) _ ENNReal.ofNat_ne_top ν)
+    (fun t ht ↦ (hb hν).1 t ht.1) hu hu
 
 /-- The image under the Sobolev embedding of the right-hand side of the integral equation in `H¹`,
 whose free term represents the heat flow of `u₀`, is the right-hand side of the mild equation in
@@ -443,8 +443,8 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Fact (1 ≤ r
 then `r = 6`. -/
 theorem eq_six_of_finrank_eq_three (hE : finrank ℝ E = 3) (hr : r ≠ ∞)
     (hexp : r⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) : r = 6 := by
-  have h := toReal_inv_add_inv_eq_inv two_ne_zero hexp
-  rw [hE, ENNReal.toReal_ofNat] at h
+  have h := ENNReal.toReal_inv_add_inv_eq_inv two_ne_zero hexp
+  rw [ENNReal.toReal_natCast, hE, ENNReal.toReal_ofNat] at h
   have h6 : r.toReal = 6 := by
     have h' : r.toReal⁻¹ = 6⁻¹ := by norm_num at h ⊢; linarith
     exact inv_injective h'
@@ -568,7 +568,8 @@ private theorem exists_memLp_isNavierStokesMildSolutionAE_and_eLpNorm_weakFDeriv
   obtain ⟨u, hu, hud, -, hu'⟩ := exists_memLp_eq_add_integral_clm_apply_bilin (q := 4)
     (B := -tensorW1pL s hr hexp)
     (S := fun t ↦ oseenConvolutionW1pL (E := E) hs (ENNReal.HolderTriple.le 2 r s) (ν * t))
-    (D := weakFDerivL _) (by norm_num) (continuousOn_oseenConvolutionW1pL_mul_apply hs _ hν)
+    (D := weakFDerivL _) (by norm_num)
+    (continuousOn_oseenConvolutionW1pL_mul_apply (q := 2) _ ENNReal.ofNat_ne_top ν)
     hBl hBr hBD (by simpa using hUm)
     (by simpa only [weakFDerivL_apply, ENNReal.coe_ofNat] using hsmall)
   simp only [weakFDerivL_apply, ENNReal.coe_ofNat] at hud
@@ -617,7 +618,8 @@ private theorem eLpNorm_sub_le_of_mul_eLpNorm_le_inv_two (hE : finrank ℝ E = 3
   obtain ⟨h₁, h₂⟩ := eLpNorm_sub_le_of_ae_eq_add_integral_clm_apply_bilin (q := 4)
     (B := -tensorW1pL s hr hexp)
     (S := fun t ↦ oseenConvolutionW1pL (E := E) hs (ENNReal.HolderTriple.le 2 r s) (ν * t))
-    (D := weakFDerivL _) (by norm_num) (continuousOn_oseenConvolutionW1pL_mul_apply hs _ hν)
+    (D := weakFDerivL _) (by norm_num)
+    (continuousOn_oseenConvolutionW1pL_mul_apply (q := 2) _ ENNReal.ofNat_ne_top ν)
     hBl hBr hBD (ρ := 2⁻¹) (by norm_num) (by simpa using hUm) (by simpa using hVm)
     (by simpa only [weakFDerivL_apply, ENNReal.coe_ofNat] using hUs)
     (by simpa only [weakFDerivL_apply, ENNReal.coe_ofNat] using hVs) hu' hv'

@@ -127,12 +127,24 @@ theorem toGeneratedBy_apply (f : C(X, Y)) (x : X) :
     f.toGeneratedBy G x = WithGeneratedByTopology.equiv.symm (f x) :=
   (rfl)
 
+/-- The lifted map has the same values as the original map. -/
+-- `simp` proves this from `toGeneratedBy_apply`, so it is a lemma for rewriting only.
+theorem equiv_toGeneratedBy_apply (f : C(X, Y)) (x : X) :
+    WithGeneratedByTopology.equiv (f.toGeneratedBy G x) = f x := by
+  rw [toGeneratedBy_apply, Equiv.apply_symm_apply]
+
+/-- The lift of a map carries a set into the preimage of `B` under the counit when the map carries
+it into `B`. -/
+theorem mapsTo_toGeneratedBy {f : C(X, Y)} {S : Set X} {B : Set Y} (hf : Set.MapsTo f S B) :
+    Set.MapsTo (f.toGeneratedBy G) S (WithGeneratedByTopology.counit G Y ⁻¹' B) := fun x hx ↦
+  Set.mem_preimage.2 <| Set.mem_of_eq_of_mem ((WithGeneratedByTopology.counit_apply G _).trans
+    (f.equiv_toGeneratedBy_apply x)) (hf hx)
+
 /-- Composing the lifted map with the counit recovers the original map. -/
 @[simp]
 theorem counit_comp_toGeneratedBy (f : C(X, Y)) :
-    (WithGeneratedByTopology.counit G Y).comp (f.toGeneratedBy G) = f := by
-  ext x
-  exact WithGeneratedByTopology.equiv.apply_symm_apply (f x)
+    (WithGeneratedByTopology.counit G Y).comp (f.toGeneratedBy G) = f :=
+  ext f.equiv_toGeneratedBy_apply
 
 /-- A map to the generated refinement is recovered by lifting its composite with the counit. -/
 @[simp]

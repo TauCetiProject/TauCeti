@@ -109,7 +109,7 @@ theorem injOn_grade (hc : c ∈ P.parts) : Set.InjOn (grade ℕ) (c : Set α) :=
 grade goes up by exactly one at each step of a saturated chain. -/
 theorem exists_mem_grade_eq (hc : c ∈ P.parts) (hx : x ∈ c) (hy : y ∈ c) (hxy : x ≤ y)
     (hxk : grade ℕ x ≤ k) (hky : k ≤ grade ℕ y) : ∃ z ∈ c, grade ℕ z = k :=
-  exists_mem_grade_eq_of_covBy (hP.covBy c hc) hx hy hxy hxk hky
+  Set.exists_mem_grade_eq_of_covBy (c := (c : Set α)) (hP.covBy c hc) hx hy hxy hxk hky
 
 /-- The least and greatest elements of a part have grades `r` and `R - r`. -/
 theorem grade_eq_sub (hc : c ∈ P.parts) (hx : IsLeast (c : Set α) x)
@@ -222,7 +222,7 @@ theorem isSymmetricChainDecomposition_iff {P : Finpartition (univ : Finset α)} 
         · exact le_rfl
       · exact hyz
     have := grade_mono (𝕆 := ℕ) hyz
-    exact covBy_iff_lt_covBy_grade.2 ⟨hxy, Nat.covBy_iff_add_one_eq.2 (by omega)⟩
+    exact hxy.le.covBy_iff_grade_eq_add_one.2 (by omega)
   · -- Symmetry: the least and greatest elements have the extreme grades `r` and `R - r`.
     intro c hc x y hx hy
     obtain ⟨-, r, hr⟩ := h c hc

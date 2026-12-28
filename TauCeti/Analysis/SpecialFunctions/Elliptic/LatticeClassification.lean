@@ -51,8 +51,9 @@ the lattice of `γ τ` is `(c τ + d)⁻¹ (ℤ τ + ℤ)`.
   Weierstrass `j`-invariant have the same complex scalar multiplier order `leftOrder`.
 * `WeierstrassCurve.exists_variableChange_smul_weierstrassCurve_periodPair_eq`: every elliptic curve
   over `ℂ` is a change of variables of the curve of some `ℤ τ + ℤ`.
-* `WeierstrassCurve.exists_periodPair_nonempty_addEquiv`: every elliptic curve `E` over `ℂ` has
-  `E(ℂ) ≃+ ℂ / Λ` for some lattice `Λ`.
+* `WeierstrassCurve.exists_periodPair_addEquiv`: every elliptic curve `E` over `ℂ` is a change of
+  variables of the curve of some lattice `Λ`, and the Weierstrass functions of `Λ` give an
+  isomorphism `ℂ / Λ ≃+ E(ℂ)`.
 * `PeriodPair.exists_g₂_g₃_eq`: **the uniformization theorem**, every pair `(a, b)` with
   `a³ - 27 b² ≠ 0` is `(g₂, g₃)` of some lattice.
 
@@ -63,6 +64,9 @@ the lattice of `γ τ` is `(c τ + d)⁻¹ (ℤ τ + ℤ)`.
   a scaling `(x, y) ↦ (u²x, u³y)`.
 * `PeriodPair.lattice_eq_smul_of_variableChange_smul_eq`: a change of variables with scaling
   factor `u` between lattice curves rescales the lattice by `u`.
+* `UpperHalfPlane.exists_smul_eq_and_eq_mk_of_variableChange_smul_eq`: a change of variables from
+  the curve of `ℤ z + ℤ` to that of `ℤ z' + ℤ` is the rescaling by `(c z + d)⁻¹` for some
+  `γ ∈ SL(2, ℤ)` with `γ z = z'`.
 * `WeierstrassCurve.exists_periodPair_variableChange_smul_eq`: every elliptic curve over `ℂ`
   comes from a lattice by a change of variables with `u = 1`.
 
@@ -77,6 +81,7 @@ the lattice of `γ τ` is `(c τ + d)⁻¹ (ℤ τ + ℤ)`.
 public noncomputable section
 
 open Complex UpperHalfPlane WeierstrassCurve
+open scoped MatrixGroups
 
 /-! ### Homothetic lattices -/
 
@@ -250,9 +255,28 @@ def jEquiv : PeriodPairHomothetyClass ≃ ℂ := Equiv.ofBijective j ⟨j_inject
 
 end TauCeti.PeriodPairHomothetyClass
 
+namespace UpperHalfPlane
+
+/-- **Changes of variables between the curves `E_z` come from `SL(2, ℤ)`**: a change of variables
+taking the curve of `ℤ z + ℤ` to that of `ℤ z' + ℤ` is the rescaling by `(c z + d)⁻¹` for some
+`γ ∈ SL(2, ℤ)` with bottom row `(c, d)` and `γ z = z'`. -/
+theorem exists_smul_eq_and_eq_mk_of_variableChange_smul_eq {z z' : ℍ} {C : VariableChange ℂ}
+    (h : C • z.periodPair.weierstrassCurve = z'.periodPair.weierstrassCurve) :
+    ∃ γ : SL(2, ℤ), γ • z = z' ∧ C = ⟨(Units.mk0 _ (denom_ne_zero γ z))⁻¹, 0, 0, 0⟩ := by
+  -- The inverse change of variables rescales `ℤ z' + ℤ` to `ℤ z + ℤ` by some `u = c z + d`.
+  obtain ⟨γ, hγ, hden⟩ := exists_smul_eq_and_denom_eq_of_lattice_periodPair_eq
+    (PeriodPair.lattice_eq_smul_of_variableChange_smul_eq (inv_smul_eq_iff.mpr h.symm))
+  have hu : Units.mk0 _ (denom_ne_zero γ z) = C.u⁻¹ :=
+    Units.ext (by rw [Units.val_mk0, hden, VariableChange.inv_def])
+  exact ⟨γ, hγ, by rw [hu, inv_inv, ← PeriodPair.variableChange_eq_mk_of_smul_eq h]⟩
+
+end UpperHalfPlane
+
 /-! ### Every complex elliptic curve comes from a lattice -/
 
 namespace WeierstrassCurve
+
+open scoped PeriodPair
 
 variable (E : WeierstrassCurve ℂ) [E.IsElliptic]
 
@@ -273,15 +297,22 @@ theorem exists_periodPair_variableChange_smul_eq :
   · simp [VariableChange.mul_def, VariableChange.inv_def]
   · rw [PeriodPair.weierstrassCurve_smul, mul_smul, inv_smul_smul, hC]
 
-/-- **The complex points of every elliptic curve over `ℂ` are a quotient of `ℂ` by a lattice**: as
-an additive group, `E(ℂ) ≃+ ℂ / Λ` for some period lattice `Λ`. -/
-theorem exists_periodPair_nonempty_addEquiv :
-    ∃ L : PeriodPair, Nonempty ((ℂ ⧸ L.lattice.toAddSubgroup) ≃+ E.toAffine.Point) := by
-  obtain ⟨τ, C, hC⟩ := E.exists_variableChange_smul_weierstrassCurve_periodPair_eq
-  have h : τ.periodPair.weierstrassCurve = C⁻¹ • E := by rw [← hC, inv_smul_smul]
-  exact ⟨τ.periodPair, ⟨τ.periodPair.weierstrassPointEquiv.trans
-    ((AddEquiv.cast (M := fun V : WeierstrassCurve ℂ ↦ V.toAffine.Point) h).trans
-      (Affine.Point.addEquivVariableChange E C⁻¹))⟩⟩
+/-- **The complex points of every elliptic curve over `ℂ` are a quotient of `ℂ` by a lattice**:
+`E` is the image of the Weierstrass curve of some lattice `Λ` under a change of variables
+`(1, r, s, t)`, and there is an isomorphism `ℂ / Λ ≃+ E(ℂ)` that sends the class of `z ∉ Λ` to the
+point `(℘(z) - r, ℘'(z) / 2 - s (℘(z) - r) - t)`. -/
+theorem exists_periodPair_addEquiv :
+    ∃ (L : PeriodPair) (C : VariableChange ℂ)
+      (e : (ℂ ⧸ L.lattice.toAddSubgroup) ≃+ E.toAffine.Point),
+      C.u = 1 ∧ C • L.weierstrassCurve = E ∧ ∀ z ∉ L.lattice, ∃ h,
+        e (QuotientAddGroup.mk z) =
+          .some (℘[L] z - C.r) (℘'[L] z / 2 - C.s * (℘[L] z - C.r) - C.t) h := by
+  obtain ⟨L, C, hu, rfl⟩ := E.exists_periodPair_variableChange_smul_eq
+  refine ⟨L, C, L.weierstrassPointEquiv.trans
+    (Affine.Point.addEquivVariableChange L.weierstrassCurve C).symm, hu, rfl, fun z hz ↦ ?_⟩
+  simpa [hu, L.weierstrassPoint_of_notMem hz] using
+    Affine.Point.exists_equivVariableChange_symm_some_eq L.weierstrassCurve C
+      (L.nonsingular_weierstrassP hz)
 
 end WeierstrassCurve
 

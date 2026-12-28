@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
-public import TauCeti.AlgebraicGeometry.LineBundle.GroupPairing
+public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.Finite.Pullback
 
 /-!

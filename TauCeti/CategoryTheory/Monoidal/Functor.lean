@@ -30,6 +30,8 @@ A lax monoidal structure transports along a natural isomorphism of functors
 (`CategoryTheory.Functor.LaxMonoidal.transport`), in the same way as Mathlib's
 `CategoryTheory.Functor.Monoidal.transport` transports a monoidal structure. This is how a
 functor isomorphic to a composite of lax monoidal functors inherits a lax monoidal structure.
+A lax monoidal structure is determined by its tensor comparisons at the objects in the image of
+an essentially surjective functor (`CategoryTheory.Functor.LaxMonoidal.ext_of_essSurj`).
 
 The unit comparison of a lax monoidal functor `F` is a split monomorphism if the unit object is a
 retract of an object `F.obj X` (`CategoryTheory.Functor.LaxMonoidal.isSplitMono_ε_of_retract`).
@@ -86,6 +88,11 @@ unit is a monoidal natural transformation
 (`CategoryTheory.Adjunction.isMonoidal_of_isMonoidal_unit`). So an equivalence is a monoidal
 equivalence once its unit is monoidal, and its counit is then monoidal too; this is how an
 equivalence built from given monoidal functors and a monoidal unit is shown to be monoidal.
+
+For a monoidal equivalence `e`, the oplax comparisons of `e.inverse` have closed forms in terms of
+the lax comparisons of `e.functor` (`CategoryTheory.Equivalence.η_inverse_eq` and
+`CategoryTheory.Equivalence.δ_inverse_eq`). Mathlib states these only after applying
+`e.functor.map`.
 
 Precomposition by a monoidal equivalence also identifies the categories of lax monoidal
 functors and therefore their tensor-automorphism groups. The construction
@@ -214,6 +221,31 @@ lemma comp_μ_congr (F : C ⥤ D) (G : D ⥤ E) [G.LaxMonoidal]
 end Composition
 
 open MonoidalCategory
+
+/-- Two lax monoidal structures on `F` coincide when they have the same tensor comparisons at all
+pairs of objects in the image of an essentially surjective functor `G`. The unit comparisons then
+agree as well, just as the unit of a monoid is determined by its multiplication. -/
+theorem ext_of_essSurj {C' : Type*} [Category* C'] (G : C' ⥤ C) [G.EssSurj] {F : C ⥤ D}
+    {L₁ L₂ : F.LaxMonoidal}
+    (hμ : ∀ X Y : C', @μ _ _ _ _ _ _ F L₁ (G.obj X) (G.obj Y) =
+      @μ _ _ _ _ _ _ F L₂ (G.obj X) (G.obj Y)) :
+    L₁ = L₂ := by
+  have hμ' (M N : C) : @μ _ _ _ _ _ _ F L₁ M N = @μ _ _ _ _ _ _ F L₂ M N := by
+    let iM := G.objObjPreimageIso M
+    let iN := G.objObjPreimageIso N
+    rw [← cancel_epi (F.map iM.hom ⊗ₘ F.map iN.hom)]
+    exact (@μ_natural _ _ _ _ _ _ F L₁ _ _ _ _ iM.hom iN.hom).trans
+      ((congrArg (· ≫ _) (hμ _ _)).trans (@μ_natural _ _ _ _ _ _ F L₂ _ _ _ _ iM.hom iN.hom).symm)
+  have h₁ := @left_unitality _ _ _ _ _ _ F L₁ (𝟙_ C)
+  have h₂ := @right_unitality _ _ _ _ _ _ F L₂ (𝟙_ C)
+  rw [← hμ'] at h₂
+  ext M N
+  · -- Both `λ_ (𝟙_ D) ≫ ε₂` and `λ_ (𝟙_ D) ≫ ε₁` equal `(ε₁ ⊗ₘ ε₂) ≫ μ₁ (𝟙_ C) (𝟙_ C)` followed
+    -- by the image of the unitor `λ_ (𝟙_ C) = ρ_ (𝟙_ C)`.
+    rw [← cancel_epi (λ_ (𝟙_ D)).hom]
+    conv_lhs => rw [unitors_equal, ← rightUnitor_naturality, h₂]
+    rw [← leftUnitor_naturality, h₁, whisker_exchange_assoc, unitors_equal]
+  · exact hμ' M N
 
 /-- Transport a lax monoidal structure along a natural isomorphism of functors. This is the lax
 analogue of Mathlib's `CategoryTheory.Functor.Monoidal.transport`. -/
@@ -637,6 +669,33 @@ theorem Equivalence.isMonoidal_of_isMonoidal_unit (e : C ≌ D) [e.functor.Monoi
   e.toAdjunction.isMonoidal_of_isMonoidal_unit
 
 end MonoidalUnit
+
+section InverseComparisons
+
+open MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
+
+variable (e : C ≌ D) [e.functor.Monoidal] [e.inverse.Monoidal] [e.IsMonoidal]
+
+/-- The inverse of the unit comparison of the inverse of a monoidal equivalence, in terms of the
+unit comparison of its functor. -/
+theorem Equivalence.η_inverse_eq :
+    η e.inverse = e.inverse.map (ε e.functor) ≫ e.unitInv.app (𝟙_ C) := by
+  simp [← cancel_epi (ε e.inverse)]
+
+/-- The inverse of the tensorator of the inverse of a monoidal equivalence, in terms of the
+tensorator of its functor. -/
+theorem Equivalence.δ_inverse_eq (X Y : D) :
+    δ e.inverse X Y =
+      e.inverse.map ((e.counitInv.app X ⊗ₘ e.counitInv.app Y) ≫ μ e.functor _ _) ≫
+        e.unitInv.app (e.inverse.obj X ⊗ e.inverse.obj Y) := by
+  have h : e.counitInv.app (X ⊗ Y) ≫ e.functor.map (δ e.inverse X Y) =
+      (e.counitInv.app X ⊗ₘ e.counitInv.app Y) ≫ μ e.functor _ _ := by
+    rw [← cancel_epi (e.counit.app (X ⊗ Y)), ← cancel_epi (e.functor.map (μ e.inverse X Y))]
+    simp [e.functor_map_μ_inverse_comp_counit_app_tensor_assoc]
+  rw [← h]
+  simp
+
+end InverseComparisons
 
 /-- Precomposition by a lax monoidal functor, on bundled lax monoidal functors and
 monoidal natural transformations. -/

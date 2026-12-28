@@ -91,11 +91,8 @@ noncomputable def reynolds : Hom k H M M where
   toLinearMap := coactComponent (sweedlerIntegral hH.sSup_simpleCoefficientSubmodules_eq_top)
   map_coact := LinearMap.ext fun m ↦ by
     rw [LinearMap.comp_apply, LinearMap.comp_apply, ← LinearMap.rTensor_def]
-    exact (IsLeftCointegral.coact_coactComponent_eq_rTensor
-      (LinearMap.isLeftInvariantIntegral_iff_isLeftCointegral.mp
-        (isLeftInvariantIntegral_sweedlerIntegral _))
-      (LinearMap.isRightInvariantIntegral_iff_isRightCointegral.mp
-        (isRightInvariantIntegral_sweedlerIntegral _)) m).symm
+    exact ((isLeftCointegral_sweedlerIntegral _).coact_coactComponent_eq_rTensor
+      (isRightCointegral_sweedlerIntegral _) m).symm
 
 /-- The linear map underlying the Reynolds operator is the average of the coaction against
 Sweedler's invariant integral. -/
@@ -107,8 +104,7 @@ theorem reynolds_toLinearMap :
 /-- The Reynolds operator is a projection onto the fixed subcomodule. -/
 theorem isProj_reynolds :
     LinearMap.IsProj (fixedSubcomodule k H M).toSubmodule (hH.reynolds M).toLinearMap :=
-  (LinearMap.isLeftInvariantIntegral_iff_isLeftCointegral.mp
-    (isLeftInvariantIntegral_sweedlerIntegral _)).isProj_coactComponent (sweedlerIntegral_one _) M
+  (isLeftCointegral_sweedlerIntegral _).isProj_coactComponent (sweedlerIntegral_one _) M
 
 variable {M}
 
@@ -253,8 +249,7 @@ theorem reynolds_toLinearMap_monoidAlgebra (M : Type w) [AddCommMonoid M] [Modul
     (hG.reynolds M).toLinearMap = weightProj k G M 1 := by
   have h := (isLeftCointegral_monoidAlgebra_iff_eq_smul
     (sweedlerIntegral hG.sSup_simpleCoefficientSubmodules_eq_top)).mp
-      (LinearMap.isLeftInvariantIntegral_iff_isLeftCointegral.mp
-        (isLeftInvariantIntegral_sweedlerIntegral _))
+      (isLeftCointegral_sweedlerIntegral _)
   have hcoord : (MonoidAlgebra.basis G k).coord 1 = monoidCoeff k G 1 :=
     LinearMap.ext fun x ↦ by simp [MonoidAlgebra.basis]
   rw [sweedlerIntegral_one, one_smul, hcoord] at h

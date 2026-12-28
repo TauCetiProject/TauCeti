@@ -36,6 +36,9 @@ with component `g` at `w`.
 
 * `TauCeti.finiteAdelicUnitaryGroup.dualOfSplitPlace_mem_similitudePrincipalLevel`:
   `j_w(GL_n(𝒪_w)) ⊆ K(𝔑)` when `𝔑 ⊄ w` and `𝔑 ⊄ conj w`.
+* `dualOfSplitPlace_inverseTranspose_map_proj_mem_similitudePrincipalLevel`, in the namespace
+  `TauCeti.finiteAdelicUnitaryGroup`: when `𝔑 ⊄ conj w`, `K(𝔑)` contains the local part
+  `j_w((κ_wᵀ)⁻¹)` of each of its elements `κ`.
 * `Representation.mem_weightSpace_comp_dualOfSplitPlace`: when `𝔑 ⊄ w` and `𝔑 ⊄ conj w`,
   `K(𝔑)`-fixed vectors are fixed by `j_w(GL_n(𝒪_w))`.
 * `TauCeti.finiteAdelicUnitaryGroup.asAlgebraHom_sum_dualOfSplitPlace_apply`: when `𝔑 ⊄ w` and
@@ -79,6 +82,40 @@ theorem dualOfSplitPlace_mem_similitudePrincipalLevel {𝔑 : Ideal (𝓞 E)} (h
     sphericalSubgroup_le_principalUnitaryLevel hw h𝔑 h𝔑'
       ((dualOfSplitPlace_mem_sphericalSubgroup_iff hw).2 hh)
   rwa [principalUnitaryLevel_eq_subgroupOf, Subgroup.mem_subgroupOf] at hK
+
+/-- **The local part at `w` of an element of `K(𝔑)` lies in `K(𝔑)`**: if `𝔑 ⊄ conj w` and
+`κ ∈ K(𝔑)`, then `j_w((κ_wᵀ)⁻¹) ∈ K(𝔑)`. -/
+theorem dualOfSplitPlace_inverseTranspose_map_proj_mem_similitudePrincipalLevel
+    {𝔑 : Ideal (𝓞 E)} (h𝔑 : ¬ 𝔑 ≤ w.conjPlace.asIdeal) {κ : GL ι 𝔸ᶠ[E]}
+    (hκ : κ ∈ similitudePrincipalLevel E ι 𝔑) :
+    (dualOfSplitPlace E ι w hw (GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map
+      (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E) κ)) : GL ι 𝔸ᶠ[E]) ∈
+        similitudePrincipalLevel E ι 𝔑 := by
+  have h_int := inverseTranspose_map_proj_mem_range_of_mem_similitudePrincipalLevel hκ (w := w)
+  set h := GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map
+    (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E) κ) with h_def
+  suffices hK : dualOfSplitPlace E ι w hw h ∈ principalUnitaryLevel E ι 𝔑 by
+    rwa [principalUnitaryLevel_eq_subgroupOf, Subgroup.mem_subgroupOf] at hK
+  refine mem_principalUnitaryLevel_iff_forall_valued_le.2 ⟨?_, fun v k hk hle i j ↦ ?_⟩
+  · rw [dualOfSplitPlace_apply]
+    exact (ofSplitPlace_mem_integralAdelicUnitaryGroup_iff hw).2
+      ((GeneralLinearGroup.inverseTranspose_mem_range_map_subtype_iff
+        (w.adicCompletionIntegers E).toSubring).2 h_int)
+  · by_cases hv : v = w
+    · subst hv
+      -- at `w` the component is that of `κ`
+      obtain ⟨-, hκi, -, h_mod⟩ := mem_similitudePrincipalLevel_iff_forall.1 hκ
+      have h_le := FiniteAdeleRing.mem_completedIdeal_iff_forall_valued_le.1 (h_mod i j) v k hk hle
+      rw [proj_dualOfSplitPlace_self, h_def, GeneralLinearGroup.inverseTranspose_inverseTranspose]
+      convert h_le using 2
+      simp only [Subalgebra.coe_sub, FiniteAdeleRing.sub_apply, Matrix.one_apply,
+        GeneralLinearGroup.map_apply]
+      split <;> simp
+    · by_cases hv' : v = w.conjPlace
+      · subst hv'
+        exact absurd (hle.trans (Ideal.pow_le_self hk.ne')) h𝔑
+      · rw [proj_dualOfSplitPlace_of_ne hw hv hv', Units.val_one, sub_self, map_zero]
+        exact zero_le
 
 end TauCeti.finiteAdelicUnitaryGroup
 

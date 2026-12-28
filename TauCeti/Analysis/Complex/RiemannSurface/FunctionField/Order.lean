@@ -130,6 +130,13 @@ pole. -/
 theorem order_eq_zero_iff : order x f = 0 ↔ f x ≠ ((0 : ℂ) : OnePoint ℂ) ∧ f x ≠ ∞ := by
   rw [eq_comm, eq_iff_le_not_lt, order_nonneg_iff, order_pos_iff, and_comm]
 
+/-- A holomorphic function, regarded as a meromorphic function, has order `0` at `x` exactly when it
+does not vanish at `x`. -/
+@[simp]
+theorem order_ofMDifferentiable_eq_zero_iff {h : X → ℂ} (hh : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) h) :
+    order x (ofMDifferentiable hh) = 0 ↔ h x ≠ 0 := by
+  simp [order_eq_zero_iff]
+
 /-- Nonzero constants have order `0` at every point: the valuation `ord_x` is trivial on `ℂ`. -/
 @[simp]
 theorem order_algebraMap {c : ℂ} (hc : c ≠ 0) :

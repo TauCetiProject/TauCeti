@@ -7,12 +7,10 @@ module
 
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.Representation
 public import TauCeti.Analysis.CompletelyMonotone.FiniteDifference.Mollify
--- Non-public: Bernstein's theorem supplies the representing measures of the smoothings,
--- Prokhorov extracts their weak cluster point, and Tight handles the finitely many exceptional
--- shifts outside the uniform tail estimate.
+-- Non-public: Bernstein's theorem supplies the representing measures of the smoothings, and
+-- Prokhorov extracts their weak cluster point.
 import TauCeti.Analysis.CompletelyMonotone.Bernstein.Theorem
 import TauCeti.MeasureTheory.Measure.Prokhorov
-import TauCeti.MeasureTheory.Measure.Tight.Basic
 
 /-!
 # The Hausdorff--Bernstein--Widder theorem in finite-difference form
@@ -146,13 +144,11 @@ theorem RepresentsLaplace.isDifferenceCompletelyMonotone {μ : Measure ℝ≥0}
 /-! ## Tightness of the approximating measures -/
 
 /-- **The approximating measures of a finite-difference completely monotone function that is
-right-continuous at zero are uniformly tight.** The mass a member of the family puts outside a
-large ball is bounded, by
-`TauCeti.measure_compl_closedBall_le_sub_laplaceTransform_div`, by its Laplace gap
-`μ.real univ - laplaceTransform μ x`, and the squeeze bounds that gap by `f 0 - f (x + aₙ)`.
-Choosing `x` so small that `f` has barely dropped by `2x` makes the estimate uniform over all
-shifts `aₙ ≤ x`; the finitely many larger shifts are handled by
-`TauCeti.isTightMeasureSet_range_of_finite`. -/
+right-continuous at zero are uniformly tight.** By
+`TauCeti.isTightMeasureSet_range_of_eventually_sub_laplaceTransform_le` it suffices to make the
+Laplace gap `μ.real univ - laplaceTransform μ x` small for large indices, and the squeeze bounds
+that gap by `f 0 - f (x + aₙ)`. Choosing `x` so small that `f` has barely dropped by `2x` makes
+the estimate uniform over all shifts `aₙ ≤ x`, which holds for all large `n`. -/
 private lemma isTightMeasureSet_range_of_laplaceTransform_between_shift
     (hf : IsDifferenceCompletelyMonotone f) (hcont : ContinuousWithinAt f (Ici 0) 0)
     {a : ℕ → ℝ} (ha_pos : ∀ n, 0 < a n) (ha : Tendsto a atTop (𝓝 0))
@@ -160,59 +156,24 @@ private lemma isTightMeasureSet_range_of_laplaceTransform_between_shift
     (hlow : ∀ n, ∀ t : ℝ, 0 ≤ t → f (t + a n) ≤ laplaceTransform (μ n) t)
     (hhigh : ∀ n, ∀ t : ℝ, 0 ≤ t → laplaceTransform (μ n) t ≤ f t) :
     IsTightMeasureSet (range μ) := by
-  rw [isTightMeasureSet_iff_exists_isCompact_measure_compl_le]
-  intro ε hε
-  by_cases hε_top : ε = ∞
-  · exact ⟨∅, isCompact_empty, fun ν _ => by simp [hε_top]⟩
-  have hε_pos : 0 < ε.toReal := ENNReal.toReal_pos hε.ne' hε_top
-  have hc_pos : 0 < 1 - Real.exp (-1 : ℝ) := by
-    have : Real.exp (-1 : ℝ) < 1 := Real.exp_lt_one_iff.mpr (by norm_num)
-    linarith
-  -- A point `y > 0` at which `f` has dropped from `f 0` by less than `ε.toReal * (1 - e⁻¹)`.
+  have := hfin
+  refine isTightMeasureSet_range_of_eventually_sub_laplaceTransform_le fun η hη => ?_
+  -- A point `y > 0` at which `f` has dropped from `f 0` by less than `η`.
   have hcw : Tendsto f (𝓝[>] (0 : ℝ)) (𝓝 (f 0)) :=
     hcont.tendsto.mono_left (nhdsWithin_mono _ Ioi_subset_Ici_self)
-  have hdrop : f 0 - ε.toReal * (1 - Real.exp (-1 : ℝ)) < f 0 := by nlinarith
   obtain ⟨y, hy, hy_pos⟩ :=
-    ((hcw.eventually (eventually_gt_nhds hdrop)).and self_mem_nhdsWithin).exists
-  -- The Markov parameter is `y / 2` and the radius its inverse, so that their product is `1`.
+    ((hcw.eventually (eventually_gt_nhds (sub_lt_self (f 0) hη))).and self_mem_nhdsWithin).exists
+  have hy_pos : 0 < y := hy_pos
+  -- The Laplace parameter is `y / 2`; beyond the shifts larger than it, the squeeze applies.
   have hx_pos : 0 < y / 2 := by linarith
-  have hR_pos : 0 < (y / 2)⁻¹ := inv_pos.mpr hx_pos
-  have hden : 1 - Real.exp (-(y / 2 * (y / 2)⁻¹)) = 1 - Real.exp (-1 : ℝ) := by
-    rw [mul_inv_cancel₀ hx_pos.ne']
-  obtain ⟨N, hN⟩ := eventually_atTop.1 (ha.eventually (eventually_lt_nhds hx_pos))
-  -- The finitely many shifts larger than `x` are tight on their own.
-  obtain ⟨K, hK_compact, hK_tail⟩ :=
-    isTightMeasureSet_iff_exists_isCompact_measure_compl_le.mp
-      (isTightMeasureSet_range_of_finite fun n : {n : ℕ // n < N} => μ n) ε hε
-  refine ⟨K ∪ Metric.closedBall (0 : ℝ≥0) (y / 2)⁻¹,
-    hK_compact.union (isCompact_closedBall _ _), ?_⟩
-  rintro ν ⟨n, rfl⟩
-  by_cases hn : n < N
-  · exact (measure_mono (compl_subset_compl.mpr subset_union_left)).trans
-      (hK_tail (μ n) ⟨⟨n, hn⟩, rfl⟩)
-  -- Beyond the threshold the Markov bound applies with a uniform numerator.
-  have hnN : N ≤ n := le_of_not_gt hn
-  have hfin_n := hfin n
+  refine ⟨y / 2, hx_pos, ?_⟩
+  filter_upwards [ha.eventually (eventually_lt_nhds hx_pos)] with n han
   have hmass : (μ n).real univ ≤ f 0 := by
     simpa [laplaceTransform_zero] using hhigh n 0 le_rfl
-  have han : a n < y / 2 := hN n hnN
-  have han_pos : 0 < a n := ha_pos n
   have hgap : f y ≤ laplaceTransform (μ n) (y / 2) :=
-    le_trans (hf.antitoneOn (mem_Ici.2 (by linarith)) (mem_Ici.2 hy_pos.le) (by linarith))
-      (hlow n (y / 2) hx_pos.le)
-  have hnum : (μ n).real univ - laplaceTransform (μ n) (y / 2)
-      ≤ ε.toReal * (1 - Real.exp (-1 : ℝ)) := by linarith
-  calc
-    μ n (K ∪ Metric.closedBall (0 : ℝ≥0) (y / 2)⁻¹)ᶜ
-        ≤ μ n (Metric.closedBall (0 : ℝ≥0) (y / 2)⁻¹)ᶜ :=
-      measure_mono (compl_subset_compl.mpr subset_union_right)
-    _ ≤ ENNReal.ofReal (((μ n).real univ - laplaceTransform (μ n) (y / 2))
-          / (1 - Real.exp (-(y / 2 * (y / 2)⁻¹)))) :=
-      measure_compl_closedBall_le_sub_laplaceTransform_div (μ n) hx_pos hR_pos
-    _ ≤ ENNReal.ofReal ε.toReal := by
-      rw [hden]
-      exact ENNReal.ofReal_le_ofReal ((div_le_iff₀ hc_pos).2 hnum)
-    _ ≤ ε := ENNReal.ofReal_le_of_le_toReal le_rfl
+    le_trans (hf.antitoneOn (mem_Ici.2 (by linarith [ha_pos n])) (mem_Ici.2 hy_pos.le)
+      (by linarith)) (hlow n (y / 2) hx_pos.le)
+  linarith
 
 /-! ## The representation theorem -/
 

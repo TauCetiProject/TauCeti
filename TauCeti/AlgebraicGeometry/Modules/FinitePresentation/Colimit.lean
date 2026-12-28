@@ -8,14 +8,15 @@ module
 public import Mathlib.Algebra.Category.Ring.Colimits
 public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Instances
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
-import TauCeti.Algebra.Category.ModuleCat.FinitePresentation.Colimit
-import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
+import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Limit.Descent
 
 /-!
 # Finitely presented sheaves over filtered colimits of rings
 
 A finitely presented sheaf on the spectrum of a filtered colimit of rings
-is pulled back from a finitely presented sheaf over a stage ring.
+is pulled back from a finitely presented sheaf over a stage ring. This is
+`CategoryTheory.Limits.IsLimit.exists_pullback_obj_iso_of_isFinitePresentation` for the limit of the
+spectra.
 -/
 
 public section
@@ -36,13 +37,12 @@ theorem exists_finitePresentation_model_of_ring_colimit
     (M : (Spec (colimit D)).Modules) [M.IsFinitePresentation] :
     ∃ (i : I) (N : (Spec (D.obj i)).Modules), N.IsFinitePresentation ∧
       Nonempty ((pullback (Spec.map (colimit.ι D i))).obj N ≅ M) := by
-  have := M.finitePresentation_moduleSpecΓ
-  obtain ⟨i, P, hP, ⟨e⟩⟩ :=
-    ModuleCat.exists_finitePresentation_model D (moduleSpecΓFunctor.obj M)
-  have := hP
-  let eM := @asIso _ _ _ _ M.fromTildeΓ (isIso_fromTildeΓ_of_isQuasicoherent M)
-  refine ⟨i, tilde P, inferInstance, ⟨?_⟩⟩
-  exact (TauCeti.AlgebraicGeometry.tildeFunctorCompPullbackIso (colimit.ι D i)).app P ≪≫
-    (tilde.functor (colimit D)).mapIso e ≪≫ eM
+  -- `Spec` takes the colimit cocone of `D` to a limit cone, whose stages are affine.
+  let hc := isLimitOfPreserves Scheme.Spec (colimit.isColimit D).op
+  have (j : Iᵒᵖ) : IsAffine ((D.op ⋙ Scheme.Spec).obj j) :=
+    inferInstanceAs (IsAffine (Spec (D.obj j.unop)))
+  obtain ⟨i, -, N, hN, h⟩ :=
+    hc.exists_pullback_obj_iso_of_isFinitePresentation (.op IsFiltered.nonempty.some) M
+  exact ⟨i.unop, N, hN, h⟩
 
 end CategoryTheory.Functor

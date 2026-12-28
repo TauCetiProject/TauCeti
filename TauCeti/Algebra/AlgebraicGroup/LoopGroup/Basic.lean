@@ -248,11 +248,8 @@ theorem congruenceSubgroup_span_X_pow_le_comap_mapValue {S : Type*} [CommRing S]
     (f : R →ₐ[k] S) (N : ℕ) :
     congruenceSubgroup k H (Ideal.span {(X : R⟦X⟧) ^ N}) ≤
       (congruenceSubgroup k H (Ideal.span {(X : S⟦X⟧) ^ N})).comap
-        (AlgHom.mapValue (H := H) (PowerSeries.mapAlgHom f)) := by
-  refine congruenceSubgroup_le_comap_mapValue _ ?_
-  rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, RingHom.coe_coe, map_pow,
-    PowerSeries.mapAlgHom_apply, map_X]
-  exact Ideal.mem_span_singleton_self _
+        (AlgHom.mapValue (H := H) (PowerSeries.mapAlgHom f)) :=
+  congruenceSubgroup_le_comap_mapValue _ (PowerSeries.span_X_pow_le_comap_mapAlgHom f le_rfl)
 
 variable (k H) in
 /-- The **congruence subgroup functor** `K_N`: the group functor `R ↦ K_N(R)` of positive loops
@@ -265,13 +262,12 @@ congruent to `1` modulo `t ^ N`, on commutative `k`-algebras `R`. -/
         (congruenceSubgroup k H (Ideal.span {(X : S⟦X⟧) ^ N}))
       fun g ↦ congruenceSubgroup_span_X_pow_le_comap_mapValue f.hom N g.property)
   map_id R := GrpCat.ext fun g ↦ Subtype.ext <| WithConv.ext <| AlgHom.ext fun h ↦
-    PowerSeries.ext fun n ↦ by simp [AlgHom.mapValue_apply, PowerSeries.mapAlgHom_apply]
+    PowerSeries.ext fun n ↦ by simp
   map_comp f g := GrpCat.ext fun x ↦ Subtype.ext <| by
     have key : AlgHom.mapValue (H := H) (PowerSeries.mapAlgHom (f ≫ g).hom) =
         (AlgHom.mapValue (PowerSeries.mapAlgHom g.hom)).comp
           (AlgHom.mapValue (PowerSeries.mapAlgHom f.hom)) := by
-      rw [← AlgHom.mapValue_comp]
-      exact congrArg _ (congrArg CommAlgCat.Hom.hom ((CommAlgCat.powerSeries k).map_comp f g))
+      rw [← AlgHom.mapValue_comp, ← PowerSeries.mapAlgHom_comp, CommAlgCat.hom_comp]
     exact DFunLike.congr_fun key x.val
 
 /-- The group `K_N(R)` is the congruence subgroup of `G(R⟦t⟧)` of level `(t ^ N)`. -/
@@ -422,6 +418,20 @@ end TauCeti
 namespace CommHopfAlgCat.Hom
 
 open TauCeti TauCeti.HopfAlgebra
+
+/-- The image of a loop `g` under a homomorphism of affine groups, given by a morphism `φ : H ⟶ K`
+of coordinate Hopf algebras, has the values of `g` on the image of `φ`. -/
+@[simp]
+theorem ofConv_loopGroupFunctor_map_app_apply {k : Type u} [CommRing k] {H K : CommHopfAlgCat.{v} k}
+    (φ : H ⟶ K) (R : CommAlgCat.{w} k) (g : WithConv (K →ₐ[k] R⸨X⸩)) (h : H) :
+    WithConv.ofConv (A := H →ₐ[k] R⸨X⸩)
+        (((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op).app R g) h =
+      g.ofConv (φ.hom h) :=
+  -- `rw` cannot rewrite here: the group `(loopGroup k H).obj R` is the group of points
+  -- `WithConv (H →ₐ[k] R⸨X⸩)` only after unfolding. The function below gives the type explicitly.
+  (congrArg (fun p : WithConv (H →ₐ[k] R⸨X⸩) ↦ p.ofConv h)
+    (TauCeti.CommHopfAlgCat.loopGroupFunctor_map_app_apply k φ.op R g)).trans <|
+    BialgHom.mapDomain_apply_apply _ _ _
 
 /-- A homomorphism of affine groups maps positive loops to positive loops. Here the homomorphism
 is given by a morphism `φ : H ⟶ K` of coordinate Hopf algebras, acting on loops contravariantly

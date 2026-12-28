@@ -58,9 +58,10 @@ theorem nsmul_eq_zero_iff_forall_finiteInvAt_infiniteInvAt (n : ℕ) (x : Br K) 
     n • x = 0 ↔
       (∀ v : HeightOneSpectrum (𝓞 K), n • finiteInvAt K v x = 0) ∧
         ∀ w : InfinitePlace K, n • infiniteInvAt K w x = 0 := by
-  simp only [← map_nsmul, finiteInvAt_eq_zero_iff, infiniteInvAt_eq_zero_iff]
-  rw [← map_eq_zero_iff _ (brLocalization_injective K), Prod.ext_iff, DFinsupp.ext_iff, funext_iff]
-  simp
+  simp only [← map_nsmul]
+  refine ⟨fun h ↦ by simp [h], fun ⟨hv, hw⟩ ↦ br_ext_of_finiteInvAt_of_infiniteInvAt ?_ ?_⟩
+  · simpa using hv
+  · exact fun w _ ↦ (hw w).trans (map_zero _).symm
 
 /-- **The period of a global Brauer class is the least common multiple of the orders of its local
 invariants**, at the finite places of its ramification set and at the infinite places. -/

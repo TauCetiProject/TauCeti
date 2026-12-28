@@ -140,7 +140,8 @@ theorem AttachCells.t2Space (a : AttachCells.{u} g f) [T2Space X₁] [∀ k, T2S
     IsStableUnderColimitsOfShape.condition _ _ _ _ a.isColimit₁ a.isColimit₂
       (Discrete.natTrans fun i ↦ g (a.π i.as))
       (fun i ↦ (TauCeti.TopCat.isClosedEmbedding_iff _).2 (hg' i.as)) a.m (fun i ↦ a.hm i.as)
-  exact t2Space_of_isPushout a.isPushout hm hm'.isClosed_range
+  exact t2Space_of_isPushout a.isPushout (MorphismProperty.of_isPushout a.isPushout hm)
+    hm'.isClosed_range
 
 namespace RelativeCellComplex
 

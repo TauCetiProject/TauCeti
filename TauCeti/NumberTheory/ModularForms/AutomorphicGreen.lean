@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.PointPair
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.RealAnalytic
 import TauCeti.Analysis.Complex.UpperHalfPlane.ProperAction
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic.Pow
 import TauCeti.Analysis.SumIntegralComparisons
 import TauCeti.NumberTheory.Modular.Stabilizer
 
@@ -28,7 +30,10 @@ is not formalized here. On the orbit the summand with `γ w = z` takes the junk 
 `Q_{s-1}(1)`, and the sum carries no meaning there.
 
 This file proves that the series converges absolutely for `1 < re s`, that its value is
-`Γ₀(N)`-invariant in each variable, and that it is symmetric in `z` and `w`.
+`Γ₀(N)`-invariant in each variable, that it is symmetric in `z` and `w`, and that off the orbit
+diagonal it is an eigenfunction of the hyperbolic Laplacian `Δ = -y² (∂ₓ² + ∂ᵧ²)` in each
+variable: `Δ G_{N,s} = s (1 - s) G_{N,s}`, that is `Δ_GZ G_{N,s} = s (s - 1) G_{N,s}` for Gross and
+Zagier's Laplacian `Δ_GZ = -Δ`.
 
 The convergence rests on a lattice-point estimate for the orbit `Γ₀(N) w`, a comparison with the
 real-analytic Eisenstein series `E_N` (`TauCeti.EisensteinSeries.realAnalyticEisenstein`):
@@ -45,6 +50,16 @@ sum over `n` is at most `M(Im w, σ)` whatever `Re ζ` is. Since `Q_{s-1}(t) = O
 `t → ∞` (`Complex.isBigO_legendreQ_rpow_atTop`), the Green series converges absolutely as soon
 as `1 < re s`.
 
+The eigen-equation is proved term by term. Near a point `z` off the orbit `Γ₀(N) w`, on a disc
+that keeps a positive distance from the orbit, the first and second derivatives of `g_s(·, γ w)` are
+bounded by multiples of `(cosh d(z, γ w))^{-re s}`
+(`TauCeti.UpperHalfPlane.exists_norm_fderiv_pointPairInvariant_left_le`,
+`TauCeti.UpperHalfPlane.exists_norm_fderiv_fderiv_pointPairInvariant_left_le`), whose sum over
+the orbit converges by the lattice-point estimate. The Laplacian of the series is therefore the sum
+of the Laplacians of its terms (`TauCeti.laplacian_tsum_of_isPreconnected`), and each term is an
+eigenfunction with eigenvalue `s (1 - s)`
+(`TauCeti.UpperHalfPlane.hyperbolicLaplacian_pointPairInvariant_left`).
+
 ## Main definitions
 
 * `TauCeti.UpperHalfPlane.automorphicGreen`: the automorphic Green function `G_{N,s}(z, w)`.
@@ -55,13 +70,18 @@ as `1 < re s`.
   with the summability `TauCeti.UpperHalfPlane.summable_cosh_dist_smul_rpow_neg`.
 * `TauCeti.UpperHalfPlane.tendsto_cosh_dist_smul_cofinite_atTop`,
   `TauCeti.UpperHalfPlane.finite_setOf_dist_smul_le`: the orbit `Γ₀(N) w` is locally finite, with
-  finitely many points in each hyperbolic ball.
+  finitely many points in each hyperbolic ball, and
+  `TauCeti.UpperHalfPlane.exists_pos_forall_le_dist_smul`: a point off the orbit keeps a positive
+  distance from it.
 * `TauCeti.UpperHalfPlane.summable_norm_pointPairInvariant_smul` and
   `TauCeti.UpperHalfPlane.hasSum_automorphicGreen`: absolute convergence of the defining series
   for `1 < re s`.
 * `TauCeti.UpperHalfPlane.automorphicGreen_smul_left`,
   `TauCeti.UpperHalfPlane.automorphicGreen_smul_right`: `Γ₀(N)`-invariance in each variable.
 * `TauCeti.UpperHalfPlane.automorphicGreen_comm`: `G_{N,s}(z, w) = G_{N,s}(w, z)`.
+* `TauCeti.UpperHalfPlane.hyperbolicLaplacian_automorphicGreen_left`,
+  `TauCeti.UpperHalfPlane.hyperbolicLaplacian_automorphicGreen_right`: off the orbit diagonal,
+  `Δ G_{N,s} = s (1 - s) G_{N,s}` in either variable.
 
 ## References
 
@@ -76,7 +96,7 @@ public section
 
 noncomputable section
 
-open Complex Filter Asymptotics
+open Complex Filter Asymptotics Laplacian
 open UpperHalfPlane hiding I
 open scoped MatrixGroups
 
@@ -244,6 +264,15 @@ theorem finite_setOf_dist_smul_le (N : ℕ) (z w : ℍ) (R : ℝ) :
     (Real.cosh R))).subset fun γ hγ ↦ not_lt.2 (Real.cosh_le_cosh.2 ?_)
   exact (abs_of_nonneg dist_nonneg).trans_le (hγ.trans (le_abs_self R))
 
+/-- A point `z` off the orbit `Γ₀(N) w` keeps a positive distance from it. -/
+theorem exists_pos_forall_le_dist_smul (N : ℕ) {z w : ℍ}
+    (hzw : ∀ γ : Gamma0Projective N, (γ : PSL(2, ℤ)) • w ≠ z) :
+    ∃ r > 0, ∀ γ : Gamma0Projective N, r ≤ dist z ((γ : PSL(2, ℤ)) • w) := by
+  obtain ⟨γ₀, hγ₀⟩ := (tendsto_cosh_dist_smul_cofinite_atTop N z w).exists_forall_le
+  refine ⟨dist z ((γ₀ : PSL(2, ℤ)) • w), dist_pos.2 (hzw γ₀).symm, fun γ ↦ ?_⟩
+  have h := Real.cosh_le_cosh.1 (hγ₀ γ)
+  rwa [abs_of_nonneg dist_nonneg, abs_of_nonneg dist_nonneg] at h
+
 end LatticePoint
 
 /-! ### The automorphic Green function -/
@@ -314,6 +343,116 @@ theorem automorphicGreen_comm (N : ℕ) (s : ℂ) (z w : ℍ) :
   refine tsum_congr fun δ ↦ ?_
   rw [Equiv.inv_apply, Subgroup.coe_inv, pointPairInvariant_comm s w,
     ← pointPairInvariant_smul (δ : PSL(2, ℤ)) s ((δ : PSL(2, ℤ))⁻¹ • z) w, smul_inv_smul]
+
+/-! ### The eigen-equation -/
+
+/-- On the hyperbolic ball of radius `R` about `z`, a bound `C (cosh d(τ, p)) ^ (-σ) / (Im τ) ^ k`
+is at most a constant multiple of `(cosh d(z, p)) ^ (-σ)`. -/
+private theorem mul_cosh_dist_rpow_neg_div_pow_le {τ z : ℍ} {R : ℝ} (hτ : dist τ z < R) (p : ℍ)
+    {σ C : ℝ} (hσ : 0 ≤ σ) (hC : 0 ≤ C) (k : ℕ) :
+    C * Real.cosh (dist τ p) ^ (-σ) / τ.im ^ k ≤
+      C * Real.exp (σ * R) / (z.im / Real.exp R) ^ k * Real.cosh (dist z p) ^ (-σ) := by
+  have him : z.im / Real.exp R ≤ τ.im :=
+    (div_le_div_of_nonneg_left z.im_pos.le (Real.exp_pos _)
+      (Real.exp_le_exp.2 ((dist_comm z τ).trans_lt hτ).le)).trans (im_div_exp_dist_le z τ)
+  have hcosh : Real.cosh (dist τ p) ^ (-σ) ≤
+      Real.exp (σ * R) * Real.cosh (dist z p) ^ (-σ) := by
+    refine (Real.cosh_dist_rpow_le_exp_mul_cosh_dist_rpow τ z p (-σ)).trans ?_
+    rw [abs_neg, abs_of_nonneg hσ]
+    gcongr
+  calc C * Real.cosh (dist τ p) ^ (-σ) / τ.im ^ k
+      ≤ C * (Real.exp (σ * R) * Real.cosh (dist z p) ^ (-σ)) / (z.im / Real.exp R) ^ k := by
+        gcongr
+    _ = _ := by ring
+
+/-- The hyperbolic ball of some radius `R > 0` about a point `z` off the orbit `Γ₀(N) w` stays at
+distance at least `R` from the orbit. -/
+private theorem exists_forall_cosh_le_cosh_dist_smul (N : ℕ) {z w : ℍ}
+    (hzw : ∀ γ : Gamma0Projective N, (γ : PSL(2, ℤ)) • w ≠ z) :
+    ∃ R > 0, ∀ τ : ℍ, dist τ z < R → ∀ γ : Gamma0Projective N,
+      Real.cosh R ≤ Real.cosh (dist τ ((γ : PSL(2, ℤ)) • w)) := by
+  obtain ⟨r, hr, hrγ⟩ := exists_pos_forall_le_dist_smul N hzw
+  refine ⟨r / 2, half_pos hr, fun τ hτ γ ↦ ?_⟩
+  rw [Real.cosh_le_cosh, abs_of_pos (half_pos hr), abs_of_nonneg dist_nonneg]
+  linarith [dist_triangle z τ ((γ : PSL(2, ℤ)) • w), hrγ γ, dist_comm τ z]
+
+/-- **The Laplacian of the Green series term by term.** For `1 < re s` and `z` off the orbit
+`Γ₀(N) w`, the Euclidean Laplacian at `z` of `G_{N,s}(·, w)`, read through `ofComplex`, is the sum
+of the Laplacians of the point-pair invariants `g_s(·, γ w)`. On a disc about `z` that keeps a
+positive distance from the orbit, the first and second derivatives of `g_s(·, γ w)` are bounded by
+multiples of the summable `(cosh d(z, γ w)) ^ (-re s)`. -/
+private theorem laplacian_automorphicGreen_eq_tsum {N : ℕ} (hs : 1 < s.re) {z w : ℍ}
+    (hzw : ∀ γ : Gamma0Projective N, (γ : PSL(2, ℤ)) • w ≠ z) :
+    Δ ((fun τ ↦ automorphicGreen N s τ w) ∘ ofComplex) z =
+      ∑' γ : Gamma0Projective N,
+        Δ ((fun τ ↦ pointPairInvariant s τ ((γ : PSL(2, ℤ)) • w)) ∘ ofComplex) z := by
+  have hs0 : 0 < s.re := by linarith
+  -- On the hyperbolic ball of radius `R` about `z`, `cosh d(·, γ w)` stays above `cosh R > 1`.
+  obtain ⟨R, hR, hfar⟩ := exists_forall_cosh_le_cosh_dist_smul N hzw
+  have ht₀ : 1 < Real.cosh R := Real.one_lt_cosh.2 hR.ne'
+  -- The terms of the series, as functions on `ℂ`, and the disc `U` on which they are bounded.
+  set f : Gamma0Projective N → ℂ → ℂ :=
+    fun γ ↦ (fun τ ↦ pointPairInvariant s τ ((γ : PSL(2, ℤ)) • w)) ∘ ofComplex
+  set U := ((↑) : ℍ → ℂ) '' Metric.ball z R
+  have hUeq : U = Metric.ball (z.center R : ℂ) (z.im * Real.sinh R) := image_coe_ball z R
+  have hzU : (z : ℂ) ∈ U := ⟨z, Metric.mem_ball_self hR, rfl⟩
+  obtain ⟨C₁, hC₁0, hC₁⟩ := exists_norm_fderiv_pointPairInvariant_left_le hs0 ht₀
+  obtain ⟨C₂, hC₂0, hC₂⟩ := exists_norm_fderiv_fderiv_pointPairInvariant_left_le hs0 ht₀
+  have ha := summable_cosh_dist_smul_rpow_neg N z w hs
+  have hf1 (γ : Gamma0Projective N) (ζ : ℂ) (hζ : ζ ∈ U) :
+      ‖fderiv ℝ (f γ) ζ‖ ≤ C₁ * Real.exp (s.re * R) / (z.im / Real.exp R) *
+        Real.cosh (dist z ((γ : PSL(2, ℤ)) • w)) ^ (-s.re) := by
+    obtain ⟨τ, hτ, rfl⟩ := hζ
+    have h := mul_cosh_dist_rpow_neg_div_pow_le hτ ((γ : PSL(2, ℤ)) • w) hs0.le hC₁0.le 1
+    rw [pow_one, pow_one] at h
+    exact (hC₁ τ _ (hfar τ hτ γ)).trans h
+  have hf2 (γ : Gamma0Projective N) (ζ : ℂ) (hζ : ζ ∈ U) :
+      ‖fderiv ℝ (fderiv ℝ (f γ)) ζ‖ ≤ C₂ * Real.exp (s.re * R) / (z.im / Real.exp R) ^ 2 *
+        Real.cosh (dist z ((γ : PSL(2, ℤ)) • w)) ^ (-s.re) := by
+    obtain ⟨τ, hτ, rfl⟩ := hζ
+    exact (hC₂ τ _ (hfar τ hτ γ)).trans
+      (mul_cosh_dist_rpow_neg_div_pow_le hτ ((γ : PSL(2, ℤ)) • w) hs0.le hC₂0.le 2)
+  have hcd (γ : Gamma0Projective N) : ContDiffOn ℝ 2 (f γ) U := by
+    rintro ζ ⟨τ, hτ, rfl⟩
+    refine (contDiffAt_pointPairInvariant_left hs0 fun h ↦ ?_).contDiffWithinAt
+    have := hfar τ hτ γ
+    rw [← h, dist_self, Real.cosh_zero] at this
+    linarith
+  have hsum : Summable fun γ ↦ f γ z :=
+    (summable_norm_pointPairInvariant_smul N hs z w).of_norm.congr fun γ ↦ by
+      simp [f, ofComplex_apply]
+  have hG : (fun τ ↦ automorphicGreen N s τ w) ∘ ofComplex = fun ζ ↦ ∑' γ, f γ ζ := by
+    ext ζ
+    simp only [Function.comp_apply, automorphicGreen_def, f]
+  rw [hG]
+  exact laplacian_tsum_of_isPreconnected (ha.mul_left _) (ha.mul_left _)
+    (hUeq ▸ Metric.isOpen_ball) (hUeq ▸ (convex_ball _ _).isPreconnected) hcd hf1 hf2 hzU hsum hzU
+
+/-- **The automorphic Green function is an eigenfunction of the hyperbolic Laplacian** in its first
+variable: for `1 < re s` and `z` off the orbit `Γ₀(N) w`,
+`Δ_z G_{N,s}(z, w) = s (1 - s) G_{N,s}(z, w)`, that is `Δ_GZ G_{N,s} = s (s - 1) G_{N,s}` for Gross
+and Zagier's Laplacian `Δ_GZ = -Δ`. -/
+theorem hyperbolicLaplacian_automorphicGreen_left {N : ℕ} (hs : 1 < s.re) {z w : ℍ}
+    (hzw : ∀ γ : Gamma0Projective N, (γ : PSL(2, ℤ)) • w ≠ z) :
+    hyperbolicLaplacian (fun τ ↦ automorphicGreen N s τ w) z =
+      s * (1 - s) * automorphicGreen N s z w := by
+  rw [hyperbolicLaplacian_apply, laplacian_automorphicGreen_eq_tsum hs hzw, automorphicGreen_def,
+    ← tsum_mul_left, ← tsum_mul_left]
+  refine tsum_congr fun γ ↦ ?_
+  rw [← hyperbolicLaplacian_pointPairInvariant_left (by linarith) (hzw γ).symm,
+    hyperbolicLaplacian_apply]
+
+/-- **The automorphic Green function is an eigenfunction of the hyperbolic Laplacian** in its
+second variable: for `1 < re s` and `z` off the orbit `Γ₀(N) w`,
+`Δ_w G_{N,s}(z, w) = s (1 - s) G_{N,s}(z, w)`. -/
+theorem hyperbolicLaplacian_automorphicGreen_right {N : ℕ} (hs : 1 < s.re) {z w : ℍ}
+    (hzw : ∀ γ : Gamma0Projective N, (γ : PSL(2, ℤ)) • w ≠ z) :
+    hyperbolicLaplacian (fun τ ↦ automorphicGreen N s z τ) w =
+      s * (1 - s) * automorphicGreen N s z w := by
+  have hwz (γ : Gamma0Projective N) : (γ : PSL(2, ℤ)) • z ≠ w := fun h ↦
+    hzw γ⁻¹ (by rw [← h, Subgroup.coe_inv, inv_smul_smul])
+  simp_rw [automorphicGreen_comm N s z]
+  exact hyperbolicLaplacian_automorphicGreen_left hs hwz
 
 end Green
 

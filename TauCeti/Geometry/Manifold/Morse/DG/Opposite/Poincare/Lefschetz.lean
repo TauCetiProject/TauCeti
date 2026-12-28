@@ -78,6 +78,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `dgMorseStrictSublevelPoincareLefschetzIso_hom_comp_f`,
   `dgMorsePoincareDualityIso_hom_comp_g`: the duality isomorphisms commute with the inclusions and
   the projections of the two pair sequences.
+* `dgMorseRestrictPoincareLefschetzIso_hom_naturality`,
+  `dgMorseRestrictPoincareLefschetzHomologyIso_hom_naturality`,
+  `dgMorseStrictSublevelPoincareLefschetzIso_hom_naturality`,
+  `dgMorseSuperlevelPoincareLefschetzIso_hom_naturality`: the duality isomorphisms are natural in
+  the DG local system.
 
 ## References
 
@@ -262,6 +267,37 @@ theorem twistedCochainComplexXEquiv_dgMorseRestrictPoincareLefschetzIso_inv_f_ap
     (TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_inv_f_apply
       _ _ _ _ _ _)
 
+/-- **Poincaré–Lefschetz duality on a set of critical points is natural in the coefficients.** For a
+morphism `φ : 𝓕 ⟶ 𝓖` of DG local systems, `dgMorseRestrictPoincareLefschetzIso` commutes with the
+action of `φ` on the coefficients of the twisted complex of the points of `t` and with the shifted
+action of `φ` on those of the twisted complex of the points of `s`. -/
+@[reassoc]
+theorem dgMorseRestrictPoincareLefschetzIso_hom_naturality {𝓕 𝓖 : DGLocalSystem Y y₀ R}
+    (φ : 𝓕 ⟶ 𝓖) :
+    (((hX.neg hf).barraudCorneaCocycle hf.neg
+          (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense
+            (Set.equivOfEq criticalPoints_neg x) y :
+            Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c))))
+          (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+          (neg_apply_ne_of_forall_criticalPoints_ne hc)
+          (hX.negMorseTwistingChainSystem hf hc S)).restrict t
+        ht).twistedCochainComplexMap 𝓕.isDGRightModule 𝓖.isDGRightModule φ ≫
+        (hX.dgMorseRestrictPoincareLefschetzIso hf hdense hθ hc S t s hts ht hs 𝓖).hom =
+      (hX.dgMorseRestrictPoincareLefschetzIso hf hdense hθ hc S t s hts ht hs 𝓕).hom ≫
+        (((hX.barraudCorneaCochainCocycle hf hdense hθ hc S).restrict s hs).twistedCochainComplexMap
+          𝓕.isDGRightModule 𝓖.isDGRightModule φ)⟦(Module.finrank ℝ E : ℤ)⟧' := by
+  refine HomologicalComplex.hom_ext _ _ fun k ↦ ModuleCat.hom_ext (LinearMap.ext fun g ↦ ?_)
+  refine (twistedCochainComplexXEquiv _ _ 𝓖.isDGRightModule (k + Module.finrank ℝ E)).injective
+    (Subtype.ext ?_)
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+    CochainComplex.shiftFunctor_map_f']
+  rw [twistedCochainComplexXEquiv_dgMorseRestrictPoincareLefschetzIso_hom_f_apply,
+    TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply,
+    TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply,
+    twistedCochainComplexXEquiv_dgMorseRestrictPoincareLefschetzIso_hom_f_apply]
+  funext x
+  simp only [Function.comp_apply, Pi.smul_apply, Units.smul_def, map_zsmul]
+
 /-- **Poincaré–Lefschetz duality on a set of critical points, on homology.** The homology in
 degree `k` of the twisted complex of the restriction to `t` of the Barraud–Cornea cocycle of
 `negMorseTwistingChainSystem S` is the cohomology in degree `n + k` of the twisted complex of the
@@ -302,6 +338,33 @@ theorem homologyπ_dgMorseRestrictPoincareLefschetzHomologyIso_hom
   rw [dgMorseRestrictPoincareLefschetzHomologyIso, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
     HomologicalComplex.homologyFunctor_map, HomologicalComplex.homologyπ_naturality_assoc,
     CochainComplex.homologyπ_homologyFunctor_shiftIso_hom_app]
+
+/-- **Poincaré–Lefschetz duality on a set of critical points, on homology, is natural in the
+coefficients.** For a morphism `φ : 𝓕 ⟶ 𝓖` of DG local systems,
+`dgMorseRestrictPoincareLefschetzHomologyIso` commutes with the maps that `φ` induces on the
+homology of the twisted complex of the points of `t` and on the cohomology of that of the points of
+`s`. -/
+@[reassoc]
+theorem dgMorseRestrictPoincareLefschetzHomologyIso_hom_naturality {𝓕 𝓖 : DGLocalSystem Y y₀ R}
+    (φ : 𝓕 ⟶ 𝓖) (k : ℤ) :
+    HomologicalComplex.homologyMap ((((hX.neg hf).barraudCorneaCocycle hf.neg
+          (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense
+            (Set.equivOfEq criticalPoints_neg x) y :
+            Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c))))
+          (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+          (neg_apply_ne_of_forall_criticalPoints_ne hc)
+          (hX.negMorseTwistingChainSystem hf hc S)).restrict t
+        ht).twistedCochainComplexMap 𝓕.isDGRightModule 𝓖.isDGRightModule φ) k ≫
+        (hX.dgMorseRestrictPoincareLefschetzHomologyIso hf hdense hθ hc S t s hts ht hs 𝓖 k).hom =
+      (hX.dgMorseRestrictPoincareLefschetzHomologyIso hf hdense hθ hc S t s hts ht hs 𝓕 k).hom ≫
+        HomologicalComplex.homologyMap (((hX.barraudCorneaCochainCocycle hf hdense hθ hc S).restrict
+          s hs).twistedCochainComplexMap 𝓕.isDGRightModule 𝓖.isDGRightModule φ)
+          (Module.finrank ℝ E + k) := by
+  simp only [dgMorseRestrictPoincareLefschetzHomologyIso, Iso.trans_hom, Functor.mapIso_hom,
+    Iso.app_hom, HomologicalComplex.homologyFunctor_map]
+  rw [← HomologicalComplex.homologyMap_comp_assoc,
+    dgMorseRestrictPoincareLefschetzIso_hom_naturality, HomologicalComplex.homologyMap_comp_assoc,
+    CochainComplex.homologyMap_shift_comp_homologyFunctor_shiftIso_hom_app, Category.assoc]
 
 end Restrict
 
@@ -372,6 +435,41 @@ theorem twistedCochainComplexXEquiv_dgMorseStrictSublevelPoincareLefschetzIso_in
   hX.twistedCochainComplexXEquiv_dgMorseRestrictPoincareLefschetzIso_inv_f_apply hf hdense hθ hc
     S _ _ _ _ _ 𝓕 k g
 
+/-- **Poincaré–Lefschetz duality above `b` is natural in the coefficients.** For a morphism
+`φ : 𝓕 ⟶ 𝓖` of DG local systems, `dgMorseStrictSublevelPoincareLefschetzIso` commutes with the
+morphisms that `φ` induces on the strict sublevel DG Morse complexes of `-f` at `-b` and on the
+strict superlevel DG Morse cochain complexes of `f` at `b`, the latter shifted by the dimension. -/
+@[reassoc]
+theorem dgMorseStrictSublevelPoincareLefschetzIso_hom_naturality {𝓕 𝓖 : DGLocalSystem Y y₀ R}
+    (φ : 𝓕 ⟶ 𝓖) :
+    (((hX.neg hf).barraudCorneaCocycle hf.neg
+        (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense
+          (Set.equivOfEq criticalPoints_neg x) y :
+          Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c))))
+        (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+        (neg_apply_ne_of_forall_criticalPoints_ne hc)
+        (hX.negMorseTwistingChainSystem hf hc S)).restrict
+      {x | (-f) x < -b}
+      (TwistingCocycle.mul_eq_zero_of_forall_eq_zero _
+        ((hX.neg hf).barraudCorneaCocycle_m_eq_zero_of_mem_setOf_lt hf.neg
+          (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense
+            (Set.equivOfEq criticalPoints_neg x) y :
+            Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c))))
+          (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+          (neg_apply_ne_of_forall_criticalPoints_ne hc)
+          (hX.negMorseTwistingChainSystem hf hc S)
+          (-b)))).twistedCochainComplexMap
+        𝓕.isDGRightModule 𝓖.isDGRightModule φ ≫
+        (hX.dgMorseStrictSublevelPoincareLefschetzIso hf hdense hθ hc S b 𝓖).hom =
+      (hX.dgMorseStrictSublevelPoincareLefschetzIso hf hdense hθ hc S b 𝓕).hom ≫
+        ((hX.dgMorseStrictSuperlevelCochainComplexFunctor hf hdense hθ hc S b).map
+          φ)⟦(Module.finrank ℝ E : ℤ)⟧' := by
+  rw [dgMorseStrictSuperlevelCochainComplexFunctor_map, dgMorseStrictSublevelPoincareLefschetzIso,
+    dgMorseStrictSublevelPoincareLefschetzIso]
+  -- The sources and targets still differ by the definitional unfolding of the DG Morse complexes
+  -- to the twisted complexes of the restricted cocycles, so the restricted lemma closes the goal.
+  exact hX.dgMorseRestrictPoincareLefschetzIso_hom_naturality hf hdense hθ hc S _ _ _ _ _ φ
+
 /-- **Poincaré–Lefschetz duality below `b`.** The superlevel DG Morse complex of `-f` at `-b`, of
 the backward reading `negMorseTwistingChainSystem S`, on the critical points with `f ≤ b`, is
 isomorphic to the sublevel DG Morse cochain complex of `f` at `b`, shifted by the dimension `n` of
@@ -431,6 +529,41 @@ theorem twistedCochainComplexXEquiv_dgMorseSuperlevelPoincareLefschetzIso_inv_f_
             (Set.equivOfEq criticalPoints_neg).subtypeEquiv fun _ ↦ neg_le_neg_iff) :=
   hX.twistedCochainComplexXEquiv_dgMorseRestrictPoincareLefschetzIso_inv_f_apply hf hdense hθ hc
     S _ _ _ _ _ 𝓕 k g
+
+/-- **Poincaré–Lefschetz duality below `b` is natural in the coefficients.** For a morphism
+`φ : 𝓕 ⟶ 𝓖` of DG local systems, `dgMorseSuperlevelPoincareLefschetzIso` commutes with the
+morphisms that `φ` induces on the superlevel DG Morse complexes of `-f` at `-b` and on the sublevel
+DG Morse cochain complexes of `f` at `b`, the latter shifted by the dimension. -/
+@[reassoc]
+theorem dgMorseSuperlevelPoincareLefschetzIso_hom_naturality {𝓕 𝓖 : DGLocalSystem Y y₀ R}
+    (φ : 𝓕 ⟶ 𝓖) :
+    (((hX.neg hf).barraudCorneaCocycle hf.neg
+        (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense
+          (Set.equivOfEq criticalPoints_neg x) y :
+          Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c))))
+        (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+        (neg_apply_ne_of_forall_criticalPoints_ne hc)
+        (hX.negMorseTwistingChainSystem hf hc S)).restrict
+      {x | -b ≤ (-f) x}
+      (TwistingCocycle.mul_eq_zero_of_forall_eq_zero' _
+        ((hX.neg hf).barraudCorneaCocycle_m_eq_zero_of_notMem_setOf_le hf.neg
+          (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense
+            (Set.equivOfEq criticalPoints_neg x) y :
+            Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c))))
+          (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+          (neg_apply_ne_of_forall_criticalPoints_ne hc)
+          (hX.negMorseTwistingChainSystem hf hc S)
+          (-b)))).twistedCochainComplexMap
+        𝓕.isDGRightModule 𝓖.isDGRightModule φ ≫
+        (hX.dgMorseSuperlevelPoincareLefschetzIso hf hdense hθ hc S b 𝓖).hom =
+      (hX.dgMorseSuperlevelPoincareLefschetzIso hf hdense hθ hc S b 𝓕).hom ≫
+        ((hX.dgMorseSublevelCochainComplexFunctor hf hdense hθ hc S b).map
+          φ)⟦(Module.finrank ℝ E : ℤ)⟧' := by
+  rw [dgMorseSublevelCochainComplexFunctor_map, dgMorseSuperlevelPoincareLefschetzIso,
+    dgMorseSuperlevelPoincareLefschetzIso]
+  -- The sources and targets still differ by the definitional unfolding of the DG Morse complexes
+  -- to the twisted complexes of the restricted cocycles, so the restricted lemma closes the goal.
+  exact hX.dgMorseRestrictPoincareLefschetzIso_hom_naturality hf hdense hθ hc S _ _ _ _ _ φ
 
 section ShortComplex
 

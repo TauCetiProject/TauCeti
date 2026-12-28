@@ -124,6 +124,11 @@ theorem deg_pos_iff {α : Ω} : 0 < P.deg α ↔ α ≠ P.one := by
 theorem repr_one : P.basis.repr 1 = Finsupp.single P.one 1 := by
   rw [← P.basis_one, Module.Basis.repr_self]
 
+/-- Degrees add up in products of basis elements. -/
+theorem deg_eq_add_of_repr_mul_ne_zero {α β γ : Ω}
+    (h : P.basis.repr (P.basis α * P.basis β) γ ≠ 0) : P.deg γ = P.deg α + P.deg β :=
+  not_not.1 fun hne => h (P.mul_repr_eq_zero_of_deg_ne (Ne.symm hne))
+
 /-! ### The orthonormal forms -/
 
 /-- The symmetric bilinear form `⟪x, y⟫` on `H` making `P.basis` orthonormal. -/
@@ -181,6 +186,12 @@ theorem inner_pos {x y : H} (hx : ∀ α, 0 ≤ P.basis.repr x α) (hy : ∀ α,
     {α : Ω} (hxα : 0 < P.basis.repr x α) (hyα : 0 < P.basis.repr y α) : 0 < P.inner x y :=
   letI := Classical.decEq Ω
   P.basis.toDual_pos hx hy hxα hyα
+
+/-- An element with nonnegative coordinates and `⟪x, x⟫ = 1` is a basis element. -/
+theorem exists_eq_basis_of_inner_self_eq_one {x : H} (hx : ∀ α, 0 ≤ P.basis.repr x α)
+    (h : P.inner x x = 1) : ∃ α, x = P.basis α :=
+  letI := Classical.decEq Ω
+  (P.basis.toDual_self_eq_one_iff_of_nonneg hx).1 h
 
 /-- The form on `H ⊗[ℤ] H` is the tensor square of the form on `H`. The factors are in the order
 of `Module.Basis.tensorProduct_repr_tmul_apply`. -/

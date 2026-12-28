@@ -624,10 +624,8 @@ is that of the original diagram. -/
 theorem hatDifferential_comp_stabilizeChainEquiv :
     (H.stabilize r₀).hatDifferential (stabilizeEuler χ r₀) ∘ₗ
         (H.stabilizeChainEquiv (ZMod 2) r₀).toLinearMap =
-      (H.stabilizeChainEquiv (ZMod 2) r₀).toLinearMap ∘ₗ H.hatDifferential χ := by
-  ext x g
-  obtain ⟨y, rfl⟩ := (H.stabilizeGeneratorEquiv r₀).surjective g
-  simp [stabilizeChainEquiv, Finsupp.domLCongr_apply, Finsupp.equivMapDomain_apply]
+      (H.stabilizeChainEquiv (ZMod 2) r₀).toLinearMap ∘ₗ H.hatDifferential χ :=
+  ((H.stabilizeGeneratorEquiv r₀).domLCongr_comp_hatDifferential (by simp)).symm
 
 end Differential
 

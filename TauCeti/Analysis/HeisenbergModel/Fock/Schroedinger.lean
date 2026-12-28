@@ -32,6 +32,7 @@ Lebesgue measure.
   `(ϱ(s + i t) φ)(u) = exp (-i ∑ᵢ εᵢ sᵢ tᵢ) exp (-2i ∑ᵢ εᵢ uᵢ tᵢ) φ(u + s)`. The time-frequency
   shift `shift (x, ω)` of `TauCeti.TimeFrequencyAnalysis` is `exp (π i ⟪x, ω⟫)` times the operator
   of `-x - π i ε ω`.
+  The centered shift `centeredShift (x, ω)` is that operator itself.
 * The vacuum vector is the Schwartz function `φ_e(u) = (2 / π)^{|ι|/4} exp (-|u|²)`: its
   coefficient `⟪φ_e, ϱ(z) φ_e⟫` is `e(z)` for every `z`. For `z = s + i t`, the substitution
   `u = v - s / 2` turns the coefficient into `(2 / π)^{|ι|/2} exp (-|s|² / 2)` times the Gaussian
@@ -57,6 +58,8 @@ Stone–von Neumann theorem `TauCeti.HeisenbergDatum.Representation.vacuumEquiv`
   `TauCeti.Fock.gaussian_realLagrangian_equiv`: `β_ε` and `e` in the real coordinates.
 * `TauCeti.Fock.coeFn_schroedingerRep`: the formula for `ϱ(s + i t)`.
 * `TauCeti.Fock.shift_eq_smul_schroedingerRep`: each time-frequency shift is a phase times an
+  operator `ϱ(z)`.
+* `TauCeti.Fock.centeredShift_eq_schroedingerRep`: each centered time-frequency shift is an
   operator `ϱ(z)`.
 * `TauCeti.Fock.inner_toLp_schroedingerVacuum_schroedingerRep`,
   `TauCeti.Fock.norm_toLp_schroedingerVacuum`: `⟪φ_e, ϱ(z) φ_e⟫ = e(z)`, and `‖φ_e‖ = 1`.
@@ -270,6 +273,21 @@ theorem shift_eq_smul_schroedingerRep (x ω : EuclideanSpace ℝ ι)
   congr 2
   push_cast
   ring
+
+/-- Each centered time-frequency shift is a Schrödinger operator:
+`centeredShift (x, ω) = ϱ(-x - π i ε ω)`, where `(ε ω)ᵢ = εᵢ ωᵢ`. -/
+theorem centeredShift_eq_schroedingerRep (x ω : EuclideanSpace ℝ ι)
+    (f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ ι))) :
+    TimeFrequencyAnalysis.centeredShift (x, ω) f =
+      schroedingerRep ε (fun i ↦ -(x.ofLp i : ℂ) - π * ((ε i : ℤ) : ℂ) * ω.ofLp i * I) f := by
+  -- The phase `𝐞 (-⟪x, ω⟫ / 2)` of the centered shift cancels the phase of `shift (x, ω)`.
+  have h : (Real.fourierChar (-⟪x, ω⟫_ℝ / 2) : ℂ) * cexp (π * I * ⟪x, ω⟫_ℝ) = 1 := by
+    rw [Real.fourierChar_apply, ← Complex.exp_add, ← Complex.exp_zero]
+    congr 1
+    push_cast
+    ring
+  rw [TimeFrequencyAnalysis.centeredShift_apply, shift_eq_smul_schroedingerRep, smul_smul, h,
+    one_smul]
 
 /-! ### The vacuum vector -/
 

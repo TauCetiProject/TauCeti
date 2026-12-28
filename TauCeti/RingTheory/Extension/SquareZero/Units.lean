@@ -138,7 +138,7 @@ theorem exact_oneAddHom_unitsMap :
 variable {E}
 
 /-- Morphisms of square-zero extensions intertwine `oneAdd`. -/
-@[simp] theorem Hom.unitsMap_oneAdd {F : SquareZeroExtension.{w} A B M} (f : Hom E F) (m : M) :
+@[simp] theorem unitsMap_toAlgHom_oneAdd {F : SquareZeroExtension.{w} A B M} (f : E ⟶ F) (m : M) :
     Units.map (f.toAlgHom : E.Ring →* F.Ring) (E.oneAdd m) = F.oneAdd m :=
   Units.ext (by simp)
 

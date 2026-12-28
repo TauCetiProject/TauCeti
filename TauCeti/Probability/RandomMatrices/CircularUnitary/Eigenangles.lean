@@ -110,7 +110,7 @@ theorem map_card_filter_roots_charpoly_haarProb (n : ℕ) {A : Set ℂ} (hA : Me
           fun θ ↦ particleCount θ {θ : ℝ | exp (θ * I) ∈ A} := by
   rw [map_haarProb_unitaryGroup_of_conjInvariant
     (measurable_card_filter_roots_charpoly_coe hA).aemeasurable
-    fun U V ↦ by rw [UnitaryGroup.coe_mul_mul_inv, charpoly_units_conj]]
+    fun U V ↦ by rw [UnitaryGroup.charpoly_mul_mul_inv]]
   congr 1
   funext θ
   apply Nat.cast_injective (R := ℕ∞)

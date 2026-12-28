@@ -8,7 +8,6 @@ module
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.StoppingWords
 
 import Mathlib.Topology.MetricSpace.Thickening
-import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.CodingMap
 import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
@@ -20,13 +19,16 @@ itself and whose images `F i '' U` are pairwise disjoint. This is the separation
 which the attractor of a similarity system has positive Hausdorff measure in its similarity
 dimension (the theorem of Moran and Hutchinson).
 
-This file proves the facts about the condition that hold in every metric space.
+The *strong open set condition* for a set `K` (in applications, the attractor of `F`), defined as
+`TauCeti.IFS.StrongOpenSetCondition`, asks in addition that `U` meet `K`. It implies the open set
+condition (`TauCeti.IFS.StrongOpenSetCondition.openSetCondition`).
+
+This file proves the facts about the open set condition that hold in every metric space.
 
 * Each map sends every thickening of an attractor into itself
   (`TauCeti.IFS.IsAttractor.mapsTo_thickening`), since the maps are `1`-Lipschitz.
 * A nonempty set `U` that each map sends into itself has an attractor in its closure
-  (`TauCeti.IFS.IsAttractor.subset_closure_of_mapsTo`): along every sequence of indices, the images
-  of a point of `U` stay in `U` and converge to the point of the attractor that the sequence codes.
+  (`TauCeti.IFS.IsAttractor.subset_closure_of_mapsTo`), since the closure is also sent into itself.
 * If the open set condition holds and the system has an attractor, it holds with a bounded open
   set (`TauCeti.IFS.IsAttractor.exists_isBounded_of_openSetCondition`), namely the part of `U`
   within distance `1` of the attractor.
@@ -48,7 +50,7 @@ This file proves the facts about the condition that hold in every metric space.
 
 public section
 
-open Filter Function Metric Set Topology
+open Function Metric Set Topology
 open scoped NNReal
 
 namespace TauCeti.IFS
@@ -67,6 +69,25 @@ theorem openSetCondition_iff :
     F.OpenSetCondition ↔ ∃ U : Set X, IsOpen U ∧ U.Nonempty ∧ (∀ i, MapsTo (F i) U U) ∧
       Pairwise (Disjoint on fun i ↦ F i '' U) :=
   Iff.rfl
+
+variable (F) in
+/-- An iterated function system satisfies the *strong open set condition* for a set `K` (in
+applications, the attractor of `F`) if some open set `U` that meets `K` is sent into itself by every
+map, with pairwise disjoint images `F i '' U`. -/
+def StrongOpenSetCondition (K : Set X) : Prop :=
+  ∃ U : Set X, IsOpen U ∧ (U ∩ K).Nonempty ∧ (∀ i, MapsTo (F i) U U) ∧
+    Pairwise (Disjoint on fun i ↦ F i '' U)
+
+theorem strongOpenSetCondition_iff :
+    F.StrongOpenSetCondition K ↔ ∃ U : Set X, IsOpen U ∧ (U ∩ K).Nonempty ∧
+      (∀ i, MapsTo (F i) U U) ∧ Pairwise (Disjoint on fun i ↦ F i '' U) :=
+  Iff.rfl
+
+/-- The strong open set condition implies the open set condition, with the same open set. -/
+theorem StrongOpenSetCondition.openSetCondition (h : F.StrongOpenSetCondition K) :
+    F.OpenSetCondition :=
+  let ⟨U, hUo, hU₀, hU, hdisj⟩ := h
+  ⟨U, hUo, hU₀.mono inter_subset_left, hU, hdisj⟩
 
 /-- If every map is injective on `U` and sends it into itself, with pairwise disjoint images
 `F i '' U`, then the images of `U` under two words neither of which is a prefix of the other are
@@ -108,24 +129,14 @@ theorem mapsTo_thickening (hK : F.IsAttractor K) (i : ι) (δ : ℝ) :
       (thickening_subset_of_subset δ (hK.image_subset i))
 
 /-- **An attractor lies in the closure of every nonempty invariant set.** If every map of a system
-with finitely many maps sends a nonempty set `U` into itself, then every attractor lies in the
-closure of `U`. -/
-theorem subset_closure_of_mapsTo [Finite ι] (hK : F.IsAttractor K) (hU₀ : U.Nonempty)
-    (hU : ∀ i, MapsTo (F i) U U) : K ⊆ closure U := by
-  let : TopologicalSpace ι := ⊥
-  have : DiscreteTopology ι := ⟨rfl⟩
-  obtain ⟨π, hπ⟩ := hK.exists_isCodingMap
-  obtain ⟨u, hu⟩ := hU₀
-  -- The point coded by `ω` is the limit of the images of `u` under the words `ω|n`, all in `U`.
-  rw [← hπ.range_eq hK]
-  rintro _ ⟨ω, rfl⟩
-  exact mem_closure_of_tendsto (hπ.tendsto_wordMap ω u)
-    (Eventually.of_forall fun n ↦ F.mapsTo_wordMap hU _ hu)
+sends a nonempty set `U` into itself, then every attractor lies in the closure of `U`. -/
+theorem subset_closure_of_mapsTo (hK : F.IsAttractor K) (hU₀ : U.Nonempty)
+    (hU : ∀ i, MapsTo (F i) U U) : K ⊆ closure U :=
+  hK.subset_of_isClosed isClosed_closure hU₀.closure fun i ↦ (hU i).closure (F.continuous i)
 
-/-- **The open set condition with a bounded set.** If a system with finitely many maps and an
-attractor `K` satisfies the open set condition, it does so with a bounded open set whose closure
-contains `K`. -/
-theorem exists_isBounded_of_openSetCondition [Finite ι] (hK : F.IsAttractor K)
+/-- **The open set condition with a bounded set.** If a system with an attractor `K`
+satisfies the open set condition, it does so with a bounded open set whose closure contains `K`. -/
+theorem exists_isBounded_of_openSetCondition (hK : F.IsAttractor K)
     (h : F.OpenSetCondition) :
     ∃ U : Set X, IsOpen U ∧ Bornology.IsBounded U ∧ K ⊆ closure U ∧ (∀ i, MapsTo (F i) U U) ∧
       Pairwise (Disjoint on fun i ↦ F i '' U) := by

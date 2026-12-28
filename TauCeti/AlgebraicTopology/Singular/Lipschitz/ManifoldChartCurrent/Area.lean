@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Lipschitz.ManifoldChartCurrent.Comass
 public import TauCeti.AlgebraicTopology.Singular.Lipschitz.Volume.Basic
+public import TauCeti.Geometry.Manifold.Current.Mass
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.AreaFormula
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Convex.Measure
@@ -17,7 +18,8 @@ import TauCeti.Topology.EMetricSpace.Lipschitz
 
 On the closed coordinate simplex, the inverse chart recovers the original simplex. Its
 Riemannian Jacobian agrees almost everywhere with the pointwise chart Jacobian. The area
-formula then bounds a unit-comass evaluation by the volume counted with multiplicity.
+formula then bounds a unit-comass evaluation, and so the mass of the current, by the volume
+counted with multiplicity.
 -/
 
 public section
@@ -28,8 +30,6 @@ open Bundle Manifold CategoryTheory Filter MeasureTheory Set TopologicalSpace
 open scoped Bundle ContDiff ENNReal Manifold NNReal Simplicial Topology
 
 namespace TauCeti.TopCat
-
-section ExtendedMetric
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -125,27 +125,6 @@ end C1
 variable [IsManifold I ∞ M]
   [IsContinuousRiemannianBundle E (fun q : M ↦ TangentSpace I q)]
 
-/-- Whenever the coordinates are Lipschitz, unit-comass evaluation in the chart is bounded by
-the geometric simplex volume. -/
-theorem eNorm_simplexChartCurrent_apply_le_lipschitzSimplexVolume_of_lipschitzOnWith
-    {σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)} {x : M}
-    (hx : range (simplexOnFull σ) ⊆ (extChartAt I x).source) {K : ℝ≥0}
-    (hK : LipschitzOnWith K (simplexInChart (I := I) σ x) (fullSimplex n))
-    (η : TestForm I M n) (hη : ∀ q, ‖TestForm.formEquiv η q‖ ≤ 1) :
-    ‖simplexChartCurrent (I := I) σ x hx η‖ₑ ≤ lipschitzSimplexVolume σ := by
-  let c := (nonempty_simplexChartCutoff (I := I) hx).some
-  rw [simplexChartCurrent_eq_with hx hK c]
-  exact (eNorm_simplexChartCurrentWith_apply_le_lintegral_simplexChartJacobian
-    hx c hK η hη).trans_eq (lintegral_simplexChartJacobian_eq_lipschitzSimplexVolume hx hK)
-
-end ExtendedMetric
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  [MetricSpace M] [MeasurableSpace M] [BorelSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun q : M ↦ TangentSpace I q)] [IsRiemannianManifold I M]
-  [IsContinuousRiemannianBundle E (fun q : M ↦ TangentSpace I q)] {n : ℕ}
-
 /-- Unit-comass evaluation of a chart-local Riemannian simplex is bounded by its volume. -/
 theorem eNorm_simplexChartCurrent_apply_le_lipschitzSimplexVolume
     {σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)} {x : M}
@@ -153,6 +132,17 @@ theorem eNorm_simplexChartCurrent_apply_le_lipschitzSimplexVolume
     (η : TestForm I M n) (hη : ∀ q, ‖TestForm.formEquiv η q‖ ≤ 1) :
     ‖simplexChartCurrent (I := I) σ x hx η‖ₑ ≤ lipschitzSimplexVolume σ := by
   obtain ⟨K, hK⟩ := exists_lipschitzOnWith_simplexInChart_of_riemannian (I := I) hx
-  exact eNorm_simplexChartCurrent_apply_le_lipschitzSimplexVolume_of_lipschitzOnWith hx hK η hη
+  let c := (nonempty_simplexChartCutoff (I := I) hx).some
+  rw [simplexChartCurrent_eq_with hx hK c]
+  exact (eNorm_simplexChartCurrentWith_apply_le_lintegral_simplexChartJacobian
+    hx c hK η hη).trans_eq (lintegral_simplexChartJacobian_eq_lipschitzSimplexVolume hx hK)
+
+/-- The current of a chart-contained Riemannian Lipschitz simplex has mass at most the volume of
+the simplex counted with multiplicity. -/
+theorem mass_simplexChartCurrent_le_lipschitzSimplexVolume
+    {σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)} {x : M}
+    (hx : range (simplexOnFull σ) ⊆ (extChartAt I x).source) :
+    (simplexChartCurrent (I := I) σ x hx).mass ≤ lipschitzSimplexVolume σ :=
+  Current.mass_le_iff.2 (eNorm_simplexChartCurrent_apply_le_lipschitzSimplexVolume hx)
 
 end TauCeti.TopCat

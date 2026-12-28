@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.DifferentialOperator
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Split.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Square
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Weitzenbock
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.LinearAlgebra.CliffordAlgebra.OrthonormalBasis
 
@@ -34,13 +34,13 @@ compactly supported smooth section `σ`
 
 for the Riemannian volume `dV`
 (`CovariantDerivative.IsMetricCompatible.integral_norm_diracOperator_sq_eq`). The last term is
-the integral of the curvature term of `D²`: under the frame hypotheses of
-`CovariantDerivative.covariantDerivative_transverseDiracOperator_sub_eq_sum`, the commutator
-`∇_T B_T - B_T ∇_T` is `∑ᵢ c(eᵢ) R(T, eᵢ)`. For a harmonic spinor, `D σ = 0`, the identity
-expresses the vanishing of the sum of the three terms. When smooth fields `e₁, …, eₖ` complete `T`
-to an orthonormal frame at every point and commute with `T`, as fields lifted from an orthonormal
-frame of `Y` do on `S¹ × Y`, the identity takes its curvature form
-(`CovariantDerivative.IsMetricCompatible.integral_norm_diracOperator_sq_eq_sum_curvatureOperator`).
+a curvature term. Since `T` is parallel, `c(T)` commutes with `∇_T`, so the commutator
+`∇_T B_T - B_T ∇_T` is that of `∇_T` with `D`, which is `∑ᵢ c(eᵢ) R(T, eᵢ)` for any orthonormal
+basis `(eᵢ)` of the tangent space
+(`CovariantDerivative.covariantDerivative_transverseDiracOperator_sub_eq_sum`).
+This gives the identity its curvature form
+(`CovariantDerivative.IsMetricCompatible.integral_norm_diracOperator_sq_eq_sum_curvatureTensor`).
+For a harmonic spinor, `D σ = 0`, it expresses the vanishing of the sum of the three terms.
 
 On a product `S¹ × Y` with the product metric, `T = ∂ₛ`, the spinor bundle of a `Spinᶜ`
 structure and the spin connection of a unitary connection `A` on its determinant line `L`, the
@@ -64,8 +64,8 @@ curvature of the spin connection is not made here.
   integral of `⟪σ, c(T) (∇_T B_T - B_T ∇_T) σ⟫`.
 * `CovariantDerivative.IsMetricCompatible.integral_norm_diracOperator_sq_eq`: the integrated
   splitting of `‖D σ‖²` along a parallel unit field.
-* `IsMetricCompatible.integral_norm_diracOperator_sq_eq_sum_curvatureOperator`, in the
-  namespace `CovariantDerivative`: its curvature form in a frame commuting with `T`.
+* `IsMetricCompatible.integral_norm_diracOperator_sq_eq_sum_curvatureTensor`, in the
+  namespace `CovariantDerivative`: its curvature form, in any orthonormal bases.
 
 ## References
 
@@ -329,46 +329,34 @@ theorem integral_norm_diracOperator_sq_eq (hcov : cov.IsMetricCompatible)
     two_mul_integral_inner_clifford_covariantDerivative_transverseDiracOperator_eq hc hskew hcomp
       hcov hcl hTs hTpar hT1 hσ hσc]
 
-/-- **The energy identity of the Dirac operator on a product.** Under the hypotheses of
-`CovariantDerivative.IsMetricCompatible.integral_norm_diracOperator_sq_eq`, let `e₁, …, eₖ` be
-smooth vector fields which at every point complete `T` to an orthonormal basis and whose brackets
-`[T, eᵢ]` vanish, as for fields lifted from an orthonormal frame of `Y` on `S¹ × Y`. Then for a
-compactly supported smooth section `σ`,
+/-- **The curvature form of the energy identity of a split Dirac operator.** Under the hypotheses of
+`CovariantDerivative.IsMetricCompatible.integral_norm_diracOperator_sq_eq`, let `(eᵢ)` be an
+orthonormal basis of each tangent space; the bases need not vary continuously. Then for a compactly
+supported smooth section `σ`,
 
 `∫ ‖D σ‖² dV = ∫ ‖∇_T σ‖² dV + ∫ ‖B_T σ‖² dV + ∫ ⟪σ, c(T) ∑ᵢ c(eᵢ) R(T, eᵢ) σ⟫ dV`,
 
 where `R` is the curvature of `∇`. -/
-theorem integral_norm_diracOperator_sq_eq_sum_curvatureOperator (hcov : cov.IsMetricCompatible)
+theorem integral_norm_diracOperator_sq_eq_sum_curvatureTensor (hcov : cov.IsMetricCompatible)
     (hcl : ∀ x (v : TangentSpace I x) (s : V x), c x v (c x v s) = -⟪v, v⟫ • s)
     (hTs : CMDiff ∞ (T% T)) (hTpar : ∀ x, leviCivitaConnection I M T x = 0)
-    {ι : Type*} [Fintype ι] (e : ι → Π y : M, TangentSpace I y) (he : ∀ i, CMDiff ∞ (T% (e i)))
-    (hframe : ∀ x, ∃ b : OrthonormalBasis (Option ι) ℝ (TangentSpace I x),
-      b none = T x ∧ ∀ i, b (some i) = e i x)
-    (hbr : ∀ i x, VectorField.mlieBracket I T (e i) x = 0)
-    {σ : Π y : M, V y} (hσ : CMDiff ∞ (T% σ)) (hσc : IsCompact (closure {x | σ x ≠ 0})) :
+    (hT1 : ∀ x, ‖T x‖ = 1) {σ : Π y : M, V y} (hσ : CMDiff ∞ (T% σ))
+    (hσc : IsCompact (closure {x | σ x ≠ 0}))
+    {ι : Type*} [Fintype ι] (b : ∀ x, OrthonormalBasis ι ℝ (TangentSpace I x)) :
     ∫ x, ‖cov.diracOperator c σ x‖ ^ 2 ∂riemannianVolume I M =
       ∫ x, ‖cov σ x (T x)‖ ^ 2 ∂riemannianVolume I M +
         ∫ x, ‖cov.transverseDiracOperator c T σ x‖ ^ 2 ∂riemannianVolume I M +
-          ∫ x, ⟪σ x, c x (T x) (∑ i, c x (e i x) (curvatureOperator cov T (e i) σ x))⟫
+          ∫ x, ⟪σ x, c x (T x) (∑ i, c x (b x i) (cov.curvatureTensor x (T x) (b x i) (σ x)))⟫
             ∂riemannianVolume I M := by
-  have hT1 (x : M) : ‖T x‖ = 1 := let ⟨b, hb, _⟩ := hframe x; hb ▸ b.norm_eq_one none
   rw [integral_norm_diracOperator_sq_eq hc hskew hcomp hcov hcl hTs hTpar hT1 hσ hσc]
   congr 1
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  -- Since `T` is parallel and `[T, eᵢ] = 0`, the torsion-free Levi-Civita connection has
-  -- `∇_T eᵢ = ∇_{eᵢ} T + [T, eᵢ] = 0`, so each `c(eᵢ)` is parallel along `T`.
-  have hTe (i : ι) : leviCivitaConnection I M (e i) x (T x) = 0 := by
-    have h := (leviCivitaConnection I M).torsion_apply (x := x) (hTs.mdifferentiableAt (by simp))
-      ((he i).mdifferentiableAt (by simp))
-    rw [torsion_leviCivitaConnection_eq_zero I, hTpar x, hbr i x] at h
-    simpa [eq_comm] using h
   dsimp only
-  have hEi (i : ι) : CMDiff ∞ (T% (fun y ↦ cov σ y (e i y))) :=
-    cov.contMDiff_apply (he i) (by simpa using hσ)
-  rw [cov.covariantDerivative_transverseDiracOperator_sub_eq_sum c T e (.of_forall hframe)
-    (fun i ↦ by simp [hcomp (e i) _ (he i) (hEi i) x (T x), hTe i]) (fun i ↦ hbr i x)
-    (fun i ↦ (contMDiff_clifford_apply hc (he i) (hEi i)).mdifferentiableAt (by simp))
-    ((cov.contMDiff_transverseDiracOperator hc hTs hσ).mdifferentiableAt (by simp))]
+  rw [cov.covariantDerivative_transverseDiracOperator_sub_eq_sum c (leviCivitaConnection I M)
+      (isMetricCompatible_leviCivitaConnection I) hσ
+      (fun hv hs ↦ (contMDiff_clifford_apply hc hv hs).mdifferentiableAt (by simp))
+      (fun hv hs w ↦ hcomp _ _ hv hs x w) (by rw [torsion_leviCivitaConnection_eq_zero I]; rfl)
+      hTs (hTpar x) (b x)]
 
 end IsMetricCompatible
 

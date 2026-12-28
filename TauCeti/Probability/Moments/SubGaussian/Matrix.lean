@@ -167,22 +167,21 @@ private lemma matrix_l2_opNorm_gt_subset_bilinear_net_events [DecidableEq n]
 has a Gaussian tail above the dimension-dependent scale. Each entry has variance proxy `K²`
 in Mathlib's MGF convention. The matrix norm is the Euclidean operator norm supplied by
 `Matrix.Norms.L2Operator`; no positivity assumptions on the dimensions or `K` are needed. -/
-theorem iIndepFun.measureReal_matrix_l2_opNorm_gt_le [DecidableEq n] [IsProbabilityMeasure μ]
+theorem iIndepFun.measureReal_matrix_l2_opNorm_gt_le [DecidableEq n]
     (hindep : iIndepFun (fun p : m × n ↦ fun ω ↦ A ω p.1 p.2) μ)
     {K : ℝ≥0} (hA : ∀ i j, HasSubgaussianMGF (fun ω ↦ A ω i j) (K ^ 2) μ)
     {t : ℝ} (ht : 0 ≤ t) :
     μ.real {ω | 8 * K * (√(Fintype.card m) + √(Fintype.card n) + t) < ‖A ω‖} ≤
       2 * exp (-(t ^ 2)) := by
   classical
+  have := hindep.isProbabilityMeasure
   -- Zero proxy forces the matrix to vanish almost everywhere.
   by_cases hK : K = 0
   · subst K
     have hzero := ae_matrix_eq_zero_of_hasSubgaussianMGF_zero
       (by simpa only [zero_pow (by decide : (2 : ℕ) ≠ 0)] using hA)
-    have hnull : μ {ω | 0 < ‖A ω‖} = 0 := by
-      rw [measure_eq_zero_iff_ae_notMem]
-      filter_upwards [hzero] with ω hω
-      simp [hω]
+    have hnull : μ {ω | 0 < ‖A ω‖} = 0 :=
+      measure_eq_zero_iff_ae_notMem.2 <| hzero.mono fun ω hω ↦ by simp [hω]
     simp only [NNReal.coe_zero, mul_zero, zero_mul, Measure.real, hnull, ENNReal.toReal_zero]
     positivity
   have hKpos : (0 : ℝ) < K := by exact_mod_cast (pos_iff_ne_zero.mpr hK)
@@ -213,20 +212,15 @@ theorem iIndepFun.measureReal_matrix_l2_opNorm_gt_le [DecidableEq n] [IsProbabil
         ≤ μ.real (⋃ x ∈ N, ⋃ y ∈ M,
             {ω | 4 * K * s ≤ |matrixBilinear (A ω) x y|}) :=
       measureReal_mono hbad (measure_ne_top _ _)
-    _ ≤ ∑ x ∈ N, μ.real (⋃ y ∈ M,
-        {ω | 4 * K * s ≤ |matrixBilinear (A ω) x y|}) := measureReal_biUnion_finset_le _ _
-    _ ≤ ∑ x ∈ N, ∑ y ∈ M,
-        μ.real {ω | 4 * K * s ≤ |matrixBilinear (A ω) x y|} :=
-      Finset.sum_le_sum fun _ _ ↦ measureReal_biUnion_finset_le _ _
     _ ≤ ∑ x ∈ N, ∑ y ∈ M, 2 * exp (-(4 * s ^ 2)) :=
-      Finset.sum_le_sum fun x hx ↦ Finset.sum_le_sum fun y hy ↦ htail x hx y hy
+      (measureReal_biUnion_finset_le _ _).trans <| Finset.sum_le_sum fun x hx ↦
+        (measureReal_biUnion_finset_le _ _).trans <| Finset.sum_le_sum fun y hy ↦ htail x hx y hy
     _ = 2 * ((N.card : ℝ) * M.card * exp (-(4 * s ^ 2))) := by
       simp only [Finset.sum_const, nsmul_eq_mul]
       ring
     _ ≤ 2 * exp (-(t ^ 2)) :=
       mul_le_mul_of_nonneg_left
-        (TauCeti.net_card_mul_exp_le hNc' hMc'
-          (Nat.cast_nonneg _) ht) (by norm_num)
+        (TauCeti.net_card_mul_exp_le hNc' hMc' (Nat.cast_nonneg _) ht) (by norm_num)
 
 /-- The operator-norm tail of `ProbabilityTheory.iIndepFun.measureReal_matrix_l2_opNorm_gt_le`
 for a matrix whose entries are reindexed and weighted coordinates of an array `G` of independent
@@ -241,7 +235,6 @@ theorem iIndepFun.measureReal_weighted_matrix_l2_opNorm_gt_le [DecidableEq n] {�
     (hσ : σ.Injective) (c : m × n → ℝ) (hc : ∀ p, |c p| ≤ 1) {t : ℝ} (ht : 0 ≤ t) :
     μ.real {ω | 8 * K * (√(Fintype.card m) + √(Fintype.card n) + t) <
         ‖Matrix.of fun i j ↦ c (i, j) * G ω (σ (i, j))‖} ≤ 2 * exp (-(t ^ 2)) := by
-  have : IsProbabilityMeasure μ := hind.isProbabilityMeasure
   have hindA : iIndepFun (fun p : m × n ↦ fun ω ↦
       (Matrix.of fun i j ↦ c (i, j) * G ω (σ (i, j))) p.1 p.2) μ :=
     (hind.precomp hσ).comp (fun p x ↦ c p * x) fun p ↦ measurable_const.mul measurable_id

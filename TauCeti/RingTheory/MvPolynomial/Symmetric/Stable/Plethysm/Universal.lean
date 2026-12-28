@@ -135,6 +135,12 @@ theorem symmetricFunctionHomEquiv_apply (h : Λ'.IsSpecial)
     h.symmetricFunctionHomEquiv φ = φ (DirectSum.of _ 1 (stableEsymm ℤ 1)) :=
   (rfl)
 
+/-- The morphism `Λ_ℤ → B` corresponding to `g` has the value `g` at `e₁`. -/
+theorem symmetricFunctionHomEquiv_symm_apply_of_stableEsymm_one (h : Λ'.IsSpecial) (g : B) :
+    h.symmetricFunctionHomEquiv.symm g (DirectSum.of _ 1 (stableEsymm ℤ 1)) = g := by
+  simpa only [symmetricFunctionHomEquiv_apply] using
+    h.symmetricFunctionHomEquiv.apply_symm_apply g
+
 @[simp]
 theorem coe_symmetricFunctionHomEquiv_symm_apply [Algebra ℤ B] (h : Λ'.IsSpecial) (g : B) :
     ⇑(h.symmetricFunctionHomEquiv.symm g) = plethysm ℤ Λ' g := by
@@ -159,9 +165,8 @@ theorem adams_lambda (h : Λ'.IsSpecial) {n : ℕ} (hn : n ≠ 0) (m : ℕ) (x :
   -- transfer the identity in `Λ_ℤ`, where `ψⁿ` is a morphism, along the morphism `φ` with value
   -- `x` at `e₁`
   set φ := h.symmetricFunctionHomEquiv.symm x
-  have hx : φ (DirectSum.of _ 1 (stableEsymm ℤ 1)) = x := by
-    simpa only [symmetricFunctionHomEquiv_apply] using
-      h.symmetricFunctionHomEquiv.apply_symm_apply x
+  have hx : φ (DirectSum.of _ 1 (stableEsymm ℤ 1)) = x :=
+    h.symmetricFunctionHomEquiv_symm_apply_of_stableEsymm_one x
   calc Λ'.adams n (Λ'.lambda m x)
       = φ ((symmetricFunction (binomial ℤ)).adams n
           ((symmetricFunction (binomial ℤ)).lambda m (DirectSum.of _ 1 (stableEsymm ℤ 1)))) := by
@@ -169,7 +174,7 @@ theorem adams_lambda (h : Λ'.IsSpecial) {n : ℕ} (hn : n ≠ 0) (m : ℕ) (x :
     _ = φ ((symmetricFunction (binomial ℤ)).lambda m
           ((symmetricFunction (binomial ℤ)).adams n (DirectSum.of _ 1 (stableEsymm ℤ 1)))) := by
         congr 1
-        simpa only [coe_symmetricFunctionAdams, symmetricFunction_binomial_int_adams_apply] using
+        simpa only [coe_symmetricFunctionAdams, symmetricFunction_binomial_adams_apply] using
           (symmetricFunctionAdams (binomial ℤ) n).map_lambda m (DirectSum.of _ 1 (stableEsymm ℤ 1))
     _ = Λ'.lambda m (Λ'.adams n x) := by
         rw [PreLambdaHom.map_lambda, PreLambdaHom.map_adams, hx]

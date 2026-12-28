@@ -79,42 +79,14 @@ lemma isCategoricalEquivalence_piFunctor_baseChange_iff
         (X := ⟨fiber p (b.app _ s), inferInstance⟩)
         (Y := ⟨∏ᶜ fun i ↦ (fiber p (b.app _ (r i)) : SSet), inferInstance⟩)
         (ObjectProperty.homMk (piFunctor T)) := by
-  let a : (⟨fiber p' s, fiber.quasicategory_of_isPullback sq s⟩ : QCat) ≅
-      ⟨fiber p (b.app _ s), inferInstance⟩ :=
-    ObjectProperty.isoMk _ (fiber.isoOfIsPullback sq s)
   let d : (∏ᶜ fun i ↦ (fiber p' (r i) : SSet)) ≅ ∏ᶜ fun i ↦ (fiber p (b.app _ (r i)) : SSet) :=
     HasLimit.isoOfNatIso (Discrete.natIso fun i ↦ fiber.isoOfIsPullback sq (r i.as))
-  have hd : d.inv = Limits.Pi.map fun i ↦ (fiber.isoOfIsPullback sq (r i)).inv :=
+  have hd : d.hom = Limits.Pi.map fun i ↦ (fiber.isoOfIsPullback sq (r i)).hom :=
     Pi.hom_ext _ _ fun i ↦ by
       rw [Pi.map_π]
-      exact HasLimit.isoOfNatIso_inv_π _ (Discrete.mk i)
-  let c : (⟨∏ᶜ fun i ↦ (fiber p' (r i) : SSet),
-        fiber.quasicategory_piObj_of_isPullback sq r⟩ : QCat) ≅
-      ⟨∏ᶜ fun i ↦ (fiber p (b.app _ (r i)) : SSet), inferInstance⟩ :=
-    ObjectProperty.isoMk _ d
-  let f := ObjectProperty.homMk (X := (⟨fiber p (b.app _ s), inferInstance⟩ : QCat))
-    (Y := ⟨∏ᶜ fun i ↦ (fiber p (b.app _ (r i)) : SSet), inferInstance⟩) (piFunctor T)
-  -- The composition of `QCat` found by instance search is that of its bicategory, so the
-  -- composition rule of the full subcategory is applied as a term rather than by rewriting.
-  have hw : ObjectProperty.homMk (piFunctor (fun i ↦ (T i).baseChange sq)) =
-      a.hom ≫ f ≫ c.inv := ObjectProperty.hom_ext _ <| calc
-    _ = (fiber.isoOfIsPullback sq s).hom ≫ piFunctor T ≫ d.inv := by
-      rw [ObjectProperty.homMk_hom, hd, piFunctor_baseChange]
-    _ = a.hom.hom ≫ f.hom ≫ c.inv.hom := by
-      simp only [a, c, f, ObjectProperty.isoMk_hom, ObjectProperty.isoMk_inv,
-        ObjectProperty.homMk_hom]
-    _ = a.hom.hom ≫ (f ≫ c.inv).hom :=
-      congrArg (a.hom.hom ≫ ·) (ObjectProperty.FullSubcategory.comp_hom _ f c.inv).symm
-    _ = (a.hom ≫ f ≫ c.inv).hom :=
-      (ObjectProperty.FullSubcategory.comp_hom _ a.hom (f ≫ c.inv)).symm
-  rw [hw]
-  constructor
-  · intro h
-    exact (QCat.IsCategoricalEquivalence.of_isIso c.inv).of_comp_right
-      ((QCat.IsCategoricalEquivalence.of_isIso a.hom).of_comp_left h)
-  · intro h
-    exact (QCat.IsCategoricalEquivalence.of_isIso a.hom).comp
-      (h.comp (QCat.IsCategoricalEquivalence.of_isIso c.inv))
+      exact HasLimit.isoOfNatIso_hom_π _ (Discrete.mk i)
+  refine QCat.IsCategoricalEquivalence.iff_of_comm_iso (fiber.isoOfIsPullback sq s) d ?_
+  rw [ObjectProperty.homMk_hom, ObjectProperty.homMk_hom, hd, piFunctor_baseChange_hom]
 
 /-- When the edges of a family `e'` map to the edges `e` of a family of chosen transports, the
 transports reindexed along these equalities and pulled back to `e'` give a categorical

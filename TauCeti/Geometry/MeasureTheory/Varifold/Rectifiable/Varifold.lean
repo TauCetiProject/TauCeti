@@ -418,16 +418,14 @@ theorem eq_rectifiableVarifold_of_immersions {ι : Type*} [Countable ι]
     · -- The weight does not charge the complement of `W`.
       have hW := W.isOpen.measurableSet
       rw [inter_comm, ← Measure.restrict_restrict hW, ← restrict_withDensity hW, ← hw,
-        Measure.restrict_eq_self_of_ae_mem (measure_eq_zero_iff_ae_notMem.1
-          (weight_compl_opens (V := V)) |>.mono fun x hx ↦ not_notMem.1 hx)]
+        Measure.restrict_eq_self_of_ae_mem (s := (W : Set E)) (mem_ae_iff.2 weight_compl_opens)]
     · have htan := ae_all_iff.2 fun j ↦ hP.ae_eq_range_fderiv (hU j) (hd j) (hi j)
         (subset_iUnion (fun j ↦ f j '' U j) j)
       have hac : weight V ≪ μHE[k] := hw ▸ (withDensity_absolutelyContinuous _ _).trans
         Measure.restrict_le_self.absolutelyContinuous
       have htanV : ∀ᵐ p ∂V, ∀ j, ∀ t ∈ U j, f j t = p.1 →
           (P p.1 : E →L[ℝ] E).range = (f' j t).range :=
-        ae_of_ae_map (measurable_subtypeVal.comp measurable_fst).aemeasurable
-          (weight_def V ▸ hac.ae_le htan)
+        ae_of_ae_weight (hac.ae_le htan)
       filter_upwards [hV, htanV] with p ⟨j, t, ht, htp, hpt⟩ hp
       exact grassmannian.ext_range (hpt.trans (hp j t ht htp).symm)
   · rw [Measure.eq_zero_of_isEmpty V, Measure.eq_zero_of_isEmpty (rectifiableVarifold k W _ θ)]

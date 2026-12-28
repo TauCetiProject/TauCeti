@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.ClassFormation
 import Mathlib.GroupTheory.FiniteAbelian.Duality
 import TauCeti.FieldTheory.Galois.Abelian.Basic
 import TauCeti.GroupTheory.Abelianization.Basic
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Open
 
 /-!
 # Finite global reciprocity
@@ -79,8 +80,10 @@ Artin symbol of `M/K` (`globalArtinMap_comp`).
 * `TauCeti.ClassFieldTheory.of_ideleClassArtinMap`,
   `TauCeti.ClassFieldTheory.globalArtinMap_eq_ofMul_ideleClassArtinMap`,
   `TauCeti.ClassFieldTheory.ker_ideleClassArtinMap`,
+  `TauCeti.ClassFieldTheory.isOpen_ker_ideleClassArtinMap`,
   `TauCeti.ClassFieldTheory.ideleClassArtinMap_surjective`: the global Artin map of an abelian
-  extension agrees with `globalArtinMap`, has kernel `N_{L/K}(C_L)`, and is surjective.
+  extension agrees with `globalArtinMap`, has kernel `N_{L/K}(C_L)`, which is open, and is
+  surjective.
 * `TauCeti.ClassFieldTheory.restrictNormalHom_comp_ideleClassArtinMap`,
   `TauCeti.ClassFieldTheory.restrictNormalHom_ideleClassArtinMap`,
   `TauCeti.ClassFieldTheory.algEquivRestrictNormalHom_comp_ideleClassArtinMap`,
@@ -314,6 +317,13 @@ theorem ker_ideleClassArtinMap :
         map_one,
       toMul_eq_one]
   rw [MonoidHom.mem_ker, hc, globalArtinMap_eq_zero_iff]
+
+/-- **The global Artin map of an abelian extension has open kernel**, so every homomorphism out of
+`Gal(L/K)` pulls back to a continuous character of `C_K`. -/
+theorem isOpen_ker_ideleClassArtinMap :
+    IsOpen ((ideleClassArtinMap K L).ker : Set (IdeleClassGroup (𝓞 K) K)) := by
+  rw [ker_ideleClassArtinMap]
+  exact GlobalNumberFields.isOpen_range_ideleClassNormMap K L
 
 /-- **The global Artin map of an abelian extension is surjective.** -/
 theorem ideleClassArtinMap_surjective : Function.Surjective (ideleClassArtinMap K L) := by

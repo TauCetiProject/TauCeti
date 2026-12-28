@@ -23,7 +23,8 @@ the subfield `k ⊆ ℂ` contains its reflex field. The factor is the image of s
 evaluation at the embeddings in `Φ` (`TauCeti.CMType.typeFactor`). The two evaluation
 projections give the product decomposition `TauCeti.CMType.typeFactorProdEquiv`.
 `TauCeti.CMType.trace_typeFactor` computes the trace on the selected factor as a coordinate sum.
-`TauCeti.CMType.trace_typeFactor_tmul` gives the type trace formula on pure tensors.
+`TauCeti.CMType.trace_typeFactor_tmul` gives the type trace formula on pure tensors, and
+`TauCeti.CMType.finrank_typeFactor` shows that the selected factor has dimension `Nat.card Φ`.
 
 For a finite CM type whose selected images lie in `k`, the selected factor is the full product
 of copies of `k`, and its integral closure over `𝓞 k` is the product of rings of integers.
@@ -258,6 +259,19 @@ theorem trace_typeFactor_tmul (Φ : CMType E) {k : IntermediateField ℚ ℂ}
     ← finsum_set_coe_eq_finsum_mem, mul_finsum]
   simp only [AlgHom.coe_codRestrict, typeEvaluation_tmul]
   simp only [← SetLike.coe_sort_coe]
+
+-- Instance search for the `k`-module structure of the selected factor times out; it is the
+-- algebra one.
+attribute [local instance 2000] Algebra.toModule in
+/-- Over a field containing the reflex field, the selected factor has dimension the number of
+selected embeddings. -/
+theorem finrank_typeFactor (Φ : CMType E) {k : IntermediateField ℚ ℂ}
+    (hk : Φ.reflexField ≤ k) : Module.finrank k (Φ.typeFactor k) = Nat.card Φ := by
+  -- The type trace formula at `1 ⊗ 1`: the trace of `1` is `typeTrace 1 = Nat.card Φ`.
+  have h := Φ.trace_typeFactor_tmul hk 1 1
+  rw [← Algebra.TensorProduct.one_def, map_one, ← map_one (algebraMap k (Φ.typeFactor k)),
+    Algebra.trace_algebraMap, typeTrace_one] at h
+  simpa using h
 
 variable [IsReduced E]
 

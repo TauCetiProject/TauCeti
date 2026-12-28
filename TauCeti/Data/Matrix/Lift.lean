@@ -47,7 +47,10 @@ namespace TauCeti
 
 /-- A **complete system of matrix units** in a semiring `R`, indexed by a finite type `n`: a
 family `Eᵢⱼ` with `Eᵢⱼ Eₖₗ = δⱼₖ Eᵢₗ` and `∑ᵢ Eᵢᵢ = 1`. The matrix units of `Mₙ(α)` are the
-standard example (`Matrix.isMatrixUnits_single_one`). -/
+standard example (`Matrix.isMatrixUnits_single_one`).
+
+No star is involved. In a star algebra, `TauCeti.IsStarMatrixUnits` is the notion with
+`star Eᵢⱼ = Eⱼᵢ`, for any index type and without the condition `∑ᵢ Eᵢᵢ = 1`. -/
 structure IsMatrixUnits {n R : Type*} [Fintype n] [DecidableEq n] [Semiring R] (E : n → n → R) :
     Prop where
   /-- The multiplication rule `Eᵢⱼ Eₖₗ = δⱼₖ Eᵢₗ`. -/

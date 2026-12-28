@@ -43,6 +43,8 @@ tangent bundle.
 * `TauCeti.norm_mgradient_comp_coe_sphere_sq`: its squared round norm is
   `‖∇ F p‖² - ⟪∇ F p, p⟫²`.
 * `TauCeti.contMDiff_inner_coe_sphere`: the height function `p ↦ ⟪a, p⟫` is smooth on `Sⁿ`.
+* `TauCeti.contMDiff_mgradient_inner_coe_sphere`: the height gradient is an analytic tangent
+  section on `Sⁿ`.
 * `TauCeti.mvfderiv_inner_coe_sphere`, `TauCeti.mvfderiv_coe_mgradient_inner_coe_sphere`,
   `TauCeti.norm_mgradient_inner_coe_sphere_sq`: the height-function specialisations `p ↦ ⟪a, p⟫`.
 * `TauCeti.forall_mvfderiv_inner_coe_sphere_eq_zero_iff`: in positive dimension, the differential
@@ -120,6 +122,18 @@ theorem norm_mgradient_comp_coe_sphere_sq [CompleteSpace E] {F : E → ℝ} {p :
 theorem contMDiff_inner_coe_sphere (a : E) :
     ContMDiff (𝓡 n) 𝓘(ℝ) ω fun p : sphere (0 : E) 1 ↦ inner ℝ a (p : E) :=
   (innerSL ℝ a).contDiff.contMDiff.comp contMDiff_coe_sphere
+
+/-- The round gradient of a height function is an analytic section of the sphere's
+tangent bundle. -/
+theorem contMDiff_mgradient_inner_coe_sphere (a : E) :
+    ContMDiff (𝓡 n) (𝓡 n).tangent ω
+      (fun p ↦ (⟨p, Manifold.mgradient (𝓡 n) (fun q : sphere (0 : E) 1 ↦ inner ℝ a (q : E)) p⟩ :
+        TangentBundle (𝓡 n) (sphere (0 : E) 1))) := by
+  have : IsManifold (𝓡 n) (ω + 1) (sphere (0 : E) 1) := by
+    simpa only [show (ω : ℕ∞ω) + 1 = ω by simp] using
+      (inferInstance : IsManifold (𝓡 n) ω (sphere (0 : E) 1))
+  exact Manifold.contMDiff_mgradient (I := 𝓡 n) (n := ω)
+    ((contMDiff_inner_coe_sphere a).of_le le_top)
 
 /-- The differential of the height function `p ↦ ⟪a, p⟫` on the unit sphere sends a tangent vector
 `v` to `⟪a, v⟫`, with `v` read in `E` through the differential of the inclusion. -/
@@ -215,24 +229,12 @@ theorem contMDiff_sphereTangentEquiv_symm {E' H' M : Type*}
       (fun z ↦ (⟨f z, (sphereTangentEquiv (f z)).symm ⟨u z, hu z⟩⟩ :
         TangentBundle (𝓡 n) (sphere (0 : E) 1))) := by
   have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
-  have : IsManifold (𝓡 n) (ω + 1) (sphere (0 : E) 1) := by
-    simpa only [show (ω : ℕ∞ω) + 1 = ω by simp] using
-      (inferInstance : IsManifold (𝓡 n) ω (sphere (0 : E) 1))
   let b := stdOrthonormalBasis ℝ E
-  have hgrad (j : Fin (finrank ℝ E)) :
-      ContMDiff (𝓡 n) (𝓡 n).tangent m
-        (fun q : sphere (0 : E) 1 ↦
-          (⟨q, Manifold.mgradient (𝓡 n) (fun r : sphere (0 : E) 1 ↦ ⟪b j, (r : E)⟫_ℝ) q⟩ :
-            TangentBundle (𝓡 n) (sphere (0 : E) 1))) := by
-    have hh : ContMDiff (𝓡 n) 𝓘(ℝ) (ω + 1) (fun r : sphere (0 : E) 1 ↦ ⟪b j, (r : E)⟫_ℝ) :=
-      ((innerSL ℝ (b j)).contDiff.contMDiff.comp
-        (contMDiff_coe_sphere (E := E) (n := n) (m := ω))).of_le le_top
-    exact (Manifold.contMDiff_mgradient (I := 𝓡 n) (n := ω) hh).of_le le_top
   have hsum := ContMDiff.sum_sectionAlong Finset.univ
     (fun j z ↦ ⟪b j, u z⟫_ℝ •
       Manifold.mgradient (𝓡 n) (fun r : sphere (0 : E) 1 ↦ ⟪b j, (r : E)⟫_ℝ) (f z)) hf
     fun j _ ↦ (((innerSL ℝ (b j)).contDiff.contMDiff.comp hu_diff).smul_totalSpace
-      ((hgrad j).comp hf))
+      (((contMDiff_mgradient_inner_coe_sphere (b j)).of_le le_top).comp hf))
   exact hsum.congr fun z ↦
     congrArg (TotalSpace.mk' (EuclideanSpace ℝ (Fin n)) (f z))
       (sphereTangentEquiv_symm_eq_sum_mgradient (n := n) b (f z) ⟨u z, hu z⟩)

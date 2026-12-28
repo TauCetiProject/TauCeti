@@ -35,6 +35,11 @@ pairwise orthogonal vectors span an isotropic subspace.
 ## Main results
 
 * `TauCeti.FramedHermitianSpace.rankOneMap_smul`: moving `S` does not change its rank-one maps.
+* `TauCeti.FramedHermitianSpace.sum_rankOneMap_col`: `∑_j z_j ⟨c_j, ·⟩_S = Z C* J_S` for the columns
+  `z_j` of `Z` and `c_j` of `C`.
+* `TauCeti.FramedHermitianSpace.span_rankOneMap_eq_of_span_eq_top`: for `u` spanning `E^{n′}` and a
+  fixed family `c`, the maps `u_i ⟨c_j, ·⟩_S` span the same subspace as all the maps
+  `x ⟨c_j, ·⟩_S`, `x ∈ E^{n′}`.
 * `TauCeti.FramedHermitianSpace.rationalVectors_hom_rankOneMap_fst`,
   `TauCeti.FramedHermitianSpace.rationalVectors_hom_rankOneMap_snd`: the frame coordinates of a
   rank-one map.
@@ -117,6 +122,12 @@ theorem rankOneMap_add_left (u u' : n' → E) (v : n → E) :
   funext p
   simp [add_mul]
 
+/-- The rank-one map of the zero target vector is zero. -/
+@[simp]
+theorem rankOneMap_zero_left (v : n → E) : S.rankOneMap (0 : n' → E) v = 0 := by
+  funext p
+  simp
+
 /-- The rank-one map is homogeneous in its target vector. -/
 theorem rankOneMap_smul_left (a : E) (u : n' → E) (v : n → E) :
     S.rankOneMap (a • u) v = a • S.rankOneMap u v := by
@@ -136,6 +147,12 @@ theorem rankOneMap_add_right (u : n' → E) (v v' : n → E) :
   funext p
   simp [add_vecMul, mul_add]
 
+/-- The rank-one map of the zero source vector is zero. -/
+@[simp]
+theorem rankOneMap_zero_right (u : n' → E) : S.rankOneMap u (0 : n → E) = 0 := by
+  funext p
+  simp
+
 /-- The rank-one map is conjugate-homogeneous in its source vector:
 `u ⟨a v, ·⟩_S = conj(a) u ⟨v, ·⟩_S`. -/
 theorem rankOneMap_smul_right (a : E) (u : n' → E) (v : n → E) :
@@ -149,6 +166,43 @@ theorem sum_rankOneMap_right {ι : Type*} (t : Finset ι) (u : n' → E) (v : ι
     ∑ j ∈ t, S.rankOneMap u (v j) = S.rankOneMap u (∑ j ∈ t, v j) := by
   funext p
   simp [star_sum, sum_vecMul, Finset.mul_sum]
+
+/-- The sum of the rank-one maps `z_j ⟨c_j, ·⟩_S` of the columns `c_j` of a matrix `C` is the map
+`Z C* J_S`, with `Z` the matrix of columns `z_j`. -/
+theorem sum_rankOneMap_col {q : Type*} [Fintype q] (z : q → n' → E) (C : Matrix n q E) :
+    ∑ j, S.rankOneMap (z j) (C.col j) = vec ((of fun i j ↦ z j i) * (Cᴴ * S.gram))ᵀ := by
+  funext x
+  simp only [Finset.sum_apply, rankOneMap_apply, vec, transpose_apply, Matrix.mul_apply, of_apply,
+    vecMul, dotProduct, conjTranspose_apply, col_apply, Pi.star_apply]
+
+/-- **Rank-one maps of a spanning family.** If `u` spans `E^{n′}`, the rank-one maps
+`u_i ⟨c_j, ·⟩_S` span the same subspace as all the rank-one maps `x ⟨c_j, ·⟩_S`, `x ∈ E^{n′}`. -/
+theorem span_rankOneMap_eq_of_span_eq_top {ι q : Type*} {u : ι → n' → E}
+    (hu : Submodule.span E (Set.range u) = ⊤) (c : q → n → E) :
+    Submodule.span E (Set.range fun ij : ι × q ↦ S.rankOneMap (u ij.1) (c ij.2)) =
+      Submodule.span E (Set.range fun xj : (n' → E) × q ↦ S.rankOneMap xj.1 (c xj.2)) := by
+  refine le_antisymm (Submodule.span_mono ?_) (Submodule.span_le.2 ?_)
+  · rintro _ ⟨ij, rfl⟩
+    exact ⟨(u ij.1, ij.2), rfl⟩
+  -- The `x` with `x ⟨c_j, ·⟩_S` in the span form a subspace, which contains the `u_i`.
+  have key (x : n' → E) (j : q) : S.rankOneMap x (c j) ∈
+      Submodule.span E (Set.range fun ij : ι × q ↦ S.rankOneMap (u ij.1) (c ij.2)) := by
+    have hx : x ∈ Submodule.span E (Set.range u) := hu ▸ Submodule.mem_top
+    induction hx using Submodule.span_induction with
+    | mem y hy =>
+      obtain ⟨i, rfl⟩ := hy
+      exact Submodule.subset_span ⟨(i, j), rfl⟩
+    | zero =>
+      rw [rankOneMap_zero_left]
+      exact Submodule.zero_mem _
+    | add y y' _ _ hy hy' =>
+      rw [rankOneMap_add_left]
+      exact Submodule.add_mem _ hy hy'
+    | smul a y _ hy =>
+      rw [rankOneMap_smul_left]
+      exact Submodule.smul_mem _ a hy
+  rintro _ ⟨⟨x, j⟩, rfl⟩
+  exact key x j
 
 variable [Fintype n'] [DecidableEq n'] {s' : n' → ℤˣ} (T : FramedHermitianSpace E s')
 

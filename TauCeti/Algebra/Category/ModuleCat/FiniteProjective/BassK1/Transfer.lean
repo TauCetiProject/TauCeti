@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Free.ScalarCha
 public import TauCeti.Algebra.Module.Opposite
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DeterminantK1
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MoritaK1
-public import Mathlib.RingTheory.Norm.Transitivity
+public import Mathlib.RingTheory.Norm.Defs
 -- `TauCeti.unitsLeftMulMatrix` is used in a proof.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LeftMulMatrix
 
@@ -35,13 +35,11 @@ projective `K₀`.
 When `R` is commutative and `S` is an `R`-algebra with a basis `b` indexed by `κ`, the transfer
 sends the class of an invertible matrix `u` over `S` to the class of its *restriction matrix*, the
 `(ι × κ)`-square matrix over `R` whose `(i, j)` block is the matrix in `b` of left multiplication by
-`u i j`. When moreover `S` is commutative and free of finite rank, Silvester's determinant of block
-matrices (`Matrix.det_det`) identifies the determinant of the transfer with the algebra norm of the
-determinant: on determinants, the transfer is the norm, `det (f_* x) = N_{S/R} (det x)`, and the
-transfer after extension of scalars raises the determinant to the power of the degree. When
-`SK₁(R)` is trivial, for instance over a field, `det` is injective on `K₁(R)`, and for any free
-`R`-algebra `S` of finite rank the transfer of the class of a unit `z` is the class of its norm
-`N_{S/R} z`; for a finite field extension this is the field norm.
+`u i j`. The determinant of the transfer is computed in
+`TauCeti.Algebra.Category.ModuleCat.FiniteProjective.BassK1.Determinant`. When `SK₁(R)` is trivial,
+for instance over a field, `det` is injective on `K₁(R)`, and for any free `R`-algebra `S` of finite
+rank the transfer of the class of a unit `z` is the class of its norm `N_{S/R} z`; for a finite
+field extension this is the field norm.
 
 ## Main definitions
 
@@ -58,9 +56,6 @@ transfer after extension of scalars raises the determinant to the power of the d
   the class of `u` is the class of its restriction matrix;
   `RingHom.algebraicK1Transfer_mkOfFintype_eq_compGL` writes the restriction matrix as the block
   flattening `TauCeti.compGL` of the entrywise left multiplication matrices.
-* `RingHom.det_algebraicK1Transfer`: for a free commutative algebra of finite rank,
-  `det (f_* x) = N_{S/R} (det x)`.
-* `RingHom.det_algebraicK1Transfer_map`: in that case `det (f_* (f^* x)) = (det x) ^ [S : R]`.
 * `RingHom.algebraicK1Transfer_ofUnits_of_specialAlgebraicK1_eq_bot`: for a free algebra of finite
   rank over a commutative ring `R` with trivial `SK₁(R)`, the transfer of the class of a unit `z` is
   the class of `N_{S/R} z`; `RingHom.algebraicK1Transfer_ofUnits_of_field` is the case of a field.
@@ -71,9 +66,7 @@ as an `R`-module by `TauCeti.finite_op_algebraMap_iff` and `TauCeti.projective_o
 ## References
 
 * Charles A. Weibel, *The K-book: An Introduction to Algebraic K-theory*, Chapter III, §1,
-  Lemma 1.7 and Corollary 1.7.1, for the transfer on `K₁` and its determinant.
-* J. R. Silvester, *Determinants of block matrices*, The Mathematical Gazette 84 (2000), for the
-  determinant of the restriction matrix.
+  Lemma 1.7 and Corollary 1.7.1, for the transfer on `K₁`.
 -/
 
 public noncomputable section
@@ -105,7 +98,7 @@ automorphism classes is the transfer. -/
 theorem bassK1Equiv_bassK1Map_restrictScalars (x : BassK1 (FiniteProjectiveRight S)) :
     FiniteProjectiveRight.bassK1Equiv R
         (BassK1.map ((RingHom.op f).finiteProjectiveModulesRestrictScalars hfin hproj) x) =
-      .ofMul (f.algebraicK1Transfer hfin hproj (FiniteProjectiveRight.bassK1Equiv S x).toMul) := by
+      (f.algebraicK1Transfer hfin hproj).toAdditive (FiniteProjectiveRight.bassK1Equiv S x) := by
   simp [algebraicK1Transfer]
 
 /-- The transfer sends the class of an automorphism `a` to the class of `a` with scalars
@@ -115,7 +108,8 @@ theorem algebraicK1Transfer_toMul_bassK1Equiv_of {X : FiniteProjectiveRight S} (
     f.algebraicK1Transfer hfin hproj (FiniteProjectiveRight.bassK1Equiv S (BassK1.of a)).toMul =
       (FiniteProjectiveRight.bassK1Equiv R (BassK1.of
         (((RingHom.op f).finiteProjectiveModulesRestrictScalars hfin hproj).mapIso a))).toMul := by
-  rw [← BassK1.map_of, bassK1Equiv_bassK1Map_restrictScalars, toMul_ofMul]
+  rw [← BassK1.map_of, bassK1Equiv_bassK1Map_restrictScalars,
+    MonoidHom.toAdditive_apply_apply, toMul_ofMul]
 
 /-- Two functors that agree after the inclusion into all modules induce the same map on Bass's
 `K₁`. -/
@@ -253,38 +247,6 @@ theorem algebraicK1Transfer_ofUnits_of_specialAlgebraicK1_eq_bot [Module.Free R 
     Units.coe_map]
 
 end Algebra
-
-section CommRing
-
-variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] [Module.Free R S]
-  (hfin : letI := (RingHom.op (algebraMap R S)).toModule; Module.Finite Rᵐᵒᵖ Sᵐᵒᵖ)
-  (hproj : letI := (RingHom.op (algebraMap R S)).toModule; Module.Projective Rᵐᵒᵖ Sᵐᵒᵖ)
-
-/-- **The determinant of the transfer is the norm of the determinant.** For a commutative
-`R`-algebra `S` that is free of finite rank, `det (f_* x) = N_{S/R} (det x)`. Freeness is needed:
-Mathlib's `Algebra.norm` takes the value `1` on algebras without a finite basis. -/
-@[simp]
-theorem det_algebraicK1Transfer (x : AlgebraicK1 S) :
-    AlgebraicK1.det R ((algebraMap R S).algebraicK1Transfer hfin hproj x) =
-      Units.map (Algebra.norm R : S →* R) (AlgebraicK1.det S x) := by
-  have : Module.Finite R S := finite_op_algebraMap_iff.1 hfin
-  obtain ⟨n, u, rfl⟩ := AlgebraicK1.exists_mk x
-  let b := (Module.Free.chooseBasis R S).reindex (Fintype.equivFin _)
-  rw [← AlgebraicK1.mkOfFintype_fin, algebraicK1Transfer_mkOfFintype_eq_compGL b hfin hproj]
-  ext
-  simpa [Algebra.norm_eq_matrix_det b] using
-    (Matrix.det_det (u : Matrix (Fin n) (Fin n) S) (Algebra.leftMulMatrix b).toRingHom).symm
-
-/-- **Transfer after extension of scalars on determinants.** For a free `R`-algebra `S` of rank
-`d`, the determinant of the transfer of the image of `x ∈ K₁(R)` is `det(x)ᵈ`. -/
-theorem det_algebraicK1Transfer_map (x : AlgebraicK1 R) :
-    AlgebraicK1.det R
-        ((algebraMap R S).algebraicK1Transfer hfin hproj (AlgebraicK1.map (algebraMap R S) x)) =
-      AlgebraicK1.det R x ^ Module.finrank R S := by
-  ext
-  simp [det_algebraicK1Transfer, Algebra.norm_algebraMap]
-
-end CommRing
 
 section Field
 

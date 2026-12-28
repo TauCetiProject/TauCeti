@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.RankOne
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.RankOne.Basic
 public import TauCeti.QuantumGroups.QuantumPlane.CartanDatum
 public import TauCeti.QuantumGroups.QuantumPlane.ModuleAlgebra
 

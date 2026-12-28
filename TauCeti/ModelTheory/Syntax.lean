@@ -26,6 +26,8 @@ reindexing of bound variables by `BoundedFormula.liftAt` commutes with adding a 
   `Sum.inl a` is a variable of `t`.
 * `FirstOrder.Language.Term.mem_varFinsetLeft_relabel`: the left variables of a relabelled term.
 * `FirstOrder.Language.Term.mem_varFinsetLeft_subst`: the left variables of a substituted term.
+* `FirstOrder.Language.Term.instIsEmpty` rules out terms when there are neither variables
+  nor constants.
 * `FirstOrder.Language.Term.toVar`: in a relational language every term is a variable, and
   `Term.toVar` is that variable (`FirstOrder.Language.Term.var_toVar`); it commutes with
   relabelling and substitution.
@@ -107,6 +109,16 @@ theorem mem_varFinsetLeft_subst [DecidableEq α] [DecidableEq β] (σ : α → L
     simp only [subst, varFinsetLeft, varFinset, Finset.mem_biUnion, Finset.mem_univ, true_and,
       ih]
     grind
+
+/-- Without variables or constants there are no terms. -/
+instance instIsEmpty [IsEmpty α] [IsEmpty L.Constants] : IsEmpty (L.Term α) where
+  false t := by
+    induction t with
+    | var x => exact isEmptyElim x
+    | @func n f ts ih =>
+      cases n with
+      | zero => exact isEmptyElim f
+      | succ => exact ih 0
 
 /-- In a relational language every term is a variable (`Term.var_toVar`): this is that
 variable. -/

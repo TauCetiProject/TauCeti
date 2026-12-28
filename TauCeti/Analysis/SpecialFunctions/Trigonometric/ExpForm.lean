@@ -16,13 +16,17 @@ of `1 ± e^{2iθ}`, and the resulting expressions of `sin(a + z) sin(a − z) / 
 `cos(a + z) cos(a − z) / cos² a` through `e^{2ia}` and `e^{2iz}`. It also factors
 `1 − 2x cos 2z + x²` as `(1 − x e^{2iz}) (1 − x e^{−2iz})`, bounds it from below and expands
 `4x sin 2z / (1 − 2x cos 2z + x²)` in its Fourier series in `sin 2mz`.
-It also gives a signed exponential form of the sine addition formula, and writes
+It also gives the signed values `e^{±πi} = -1` and `e^{w ± πi} = -e^w`, a signed exponential form
+of the sine addition formula, and writes
 `cos(x + kπ/2)`, `sin(x + kπ/2)` through `iᵏ e^{ix}` and `(-i)ᵏ e^{-ix}`.
 
 ## Main results
 
+* `Complex.exp_units_mul_pi_mul_I`, `Complex.exp_add_units_mul_pi_mul_I`:
+  `e^{επi} = -1` and `e^{w + επi} = -e^w` for `ε = ±1`.
 * `Complex.exp_mul_sin_add_exp_mul_sin`:
   `e^{-επia} sin(π(b − a)) + e^{επi(b−a)} sin(πa) = sin(πb)` for `ε = ±1`.
+* `Complex.neg_two_mul_I_mul_sin`: `−2i sin x = e^{−ix} − e^{ix}`.
 * `Complex.one_sub_exp_mul_I`: `1 − e^{iθ} = −2i e^{iθ/2} sin(θ/2)`.
 * `Complex.one_sub_exp_two_mul_I_mul`, `Complex.one_add_exp_two_mul_I_mul`:
   `1 − e^{2iθ} = −2i e^{iθ} sin θ` and `1 + e^{2iθ} = 2 e^{iθ} cos θ`.
@@ -59,6 +63,15 @@ open scoped Real
 
 namespace Complex
 
+/-- `e^{επi} = -1` for `ε = ±1`: both signs of `Complex.exp_pi_mul_I`. -/
+public theorem exp_units_mul_pi_mul_I (s : ℤˣ) : exp ((s : ℂ) * π * I) = -1 := by
+  rcases Int.units_eq_one_or s with rfl | rfl <;> simp [exp_neg]
+
+/-- `e^{w + επi} = -e^w` for `ε = ±1`: both signs of `Complex.exp_add_pi_mul_I`. -/
+public theorem exp_add_units_mul_pi_mul_I (w : ℂ) (s : ℤˣ) :
+    exp (w + (s : ℂ) * π * I) = -exp w := by
+  rw [exp_add, exp_units_mul_pi_mul_I, mul_neg_one]
+
 /-- The trigonometric identity behind the coefficient of `𝐌` in DLMF 13.2.41: for `ε = ±1`,
 `e^{-επia} sin(π(b - a)) + e^{επi(b-a)} sin(πa) = sin(πb)`. -/
 public theorem exp_mul_sin_add_exp_mul_sin (a b : ℂ) (s : ℤˣ) :
@@ -89,6 +102,11 @@ end Complex
 open scoped Real
 
 namespace Complex
+
+/-- `−2i sin x = e^{−ix} − e^{ix}`. -/
+theorem neg_two_mul_I_mul_sin (x : ℂ) : -2 * I * sin x = exp (-(x * I)) - exp (x * I) := by
+  rw [← neg_mul]
+  linear_combination -I * two_sin x - (exp (-x * I) - exp (x * I)) * I_sq
 
 /-- `1 − e^{iθ} = −2i e^{iθ/2} sin(θ/2)`. -/
 theorem one_sub_exp_mul_I (θ : ℂ) :

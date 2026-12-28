@@ -8,12 +8,13 @@ module
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.AffineSubfunctor.Basic
 public import Mathlib.CategoryTheory.Sites.LocallySurjective
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Basic
-public import Mathlib.RingTheory.Nilpotent.Defs
+public import Mathlib.RingTheory.Nilpotent.Lemmas
 import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Polynomial.Eval.Coeff
 import TauCeti.Algebra.Category.CommAlgCat.Quotient
 import TauCeti.CategoryTheory.Sites.Subsheaf
+import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
 /-!
 # Open and closed subfunctors of a functor on the affine site
@@ -32,7 +33,8 @@ instead that `φ` kills `I`. Equivalently, the pullback of `G` along the point `
   `isOpenSubfunctor_iff_preimage` and `isClosedSubfunctor_iff_preimage`.
 * Stability: `IsOpenSubfunctor.preimage`, `IsOpenSubfunctor.inf`, `isOpenSubfunctor_top` and their
   closed analogues; `isOpenSubfunctor_openSubfunctor` and `isClosedSubfunctor_closedSubfunctor`
-  for the affine subfunctors `D(I)` and `V(I)` of `h_A`.
+  for the affine subfunctors `D(I)` and `V(I)` of `h_A`. `IsOpenSubfunctor.mem_of_map_mem`: an
+  open subfunctor is detected modulo a surjection with nil kernel.
 * `IsClosedSubfunctor.isOpenSubfunctor_of_mem_iff`: the points none of whose values in fields lies
   in a closed subfunctor form an open subfunctor.
 * `TauCeti.FunctorOfPoints.IsOpenImmersion`, `TauCeti.FunctorOfPoints.IsClosedImmersion`:
@@ -184,6 +186,21 @@ theorem IsClosedSubfunctor.preimage {G : Subfunctor F} (hG : IsClosedSubfunctor 
   obtain ⟨I, hI⟩ := hG A (p.app _ x)
   refine ⟨I, fun B φ ↦ ?_⟩
   rw [← hI, Subfunctor.preimage_obj, Set.mem_preimage, ← NatTrans.naturality_apply]
+
+/-- An open subfunctor contains every point whose image along a surjection with nil kernel lies in
+it: units lift along nilpotent thickenings. -/
+theorem IsOpenSubfunctor.mem_of_map_mem {G : Subfunctor F} (hG : IsOpenSubfunctor G)
+    {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (hφ : Function.Surjective φ.hom)
+    (hker : RingHom.ker (φ.hom : A →+* B) ≤ nilradical A) {x : F.obj (op (op A))}
+    (hx : F.map φ.op.op x ∈ G.obj (op (op B))) : x ∈ G.obj (op (op A)) := by
+  obtain ⟨I, hI⟩ := (isOpenSubfunctor_iff G).1 hG A x
+  have hId : x ∈ G.obj (op (op A)) ↔ I = ⊤ := by simpa using hI A (𝟙 A)
+  obtain ⟨i, hi, hi1⟩ := (Ideal.mem_map_iff_of_surjective _ hφ).1
+    (((hI B φ).1 hx).symm ▸ Submodule.mem_top : (1 : B) ∈ I.map (φ.hom : A →+* B))
+  have := (φ.hom : A →+* B).isLocalHom_of_surjective_of_isNilpotent_ker hφ fun a ha ↦
+    mem_nilradical.1 (hker (RingHom.mem_ker.2 ha))
+  exact hId.2 (Ideal.eq_top_of_isUnit_mem _ hi
+    (isUnit_of_map_unit (φ.hom : A →+* B) i (hi1 ▸ isUnit_one)))
 
 /-- The affine open `D(I)` is an open subfunctor of `h_A`. -/
 theorem isOpenSubfunctor_openSubfunctor (A : CommAlgCat.{u} R) (I : Ideal A) :

@@ -413,6 +413,15 @@ theorem torusTwist_eq_one_or_neg_one (a b : Fin 2) (u : Fin n₁ × Fin n₂) (k
   rw [torusTwist_def]
   split_ifs <;> simp [neg_one_pow_eq_or]
 
+omit [NeZero n₁] [NeZero n₂] in
+/-- The twist sign is `1` for the lozenges that cross no seam: the type-1 lozenge of `W(u)` crosses
+one only for `u` in the first row, the type-2 lozenge only for `u` in the last column, and the
+type-3 lozenge never. -/
+theorem torusTwist_eq_one (a b : Fin 2) {u : Fin n₁ × Fin n₂} {k : Fin 3}
+    (h₂ : k = 0 → (u.2 : ℕ) ≠ 0) (h₁ : k = 1 → (u.1 : ℕ) + 1 ≠ n₁) : torusTwist a b u k = 1 := by
+  rw [torusTwist_def]
+  split_ifs <;> simp_all
+
 /-- **The entries of `K_{ab}` as sums of edge contributions**: the entry at `(W(u), B(c))` is the
 sum, over the directions `k` with `torusColumn u k = c`, of the signed weight
 `torusTwist a b u k * w(e)` of the edge `e` of `W(u)` of direction `k`. -/
