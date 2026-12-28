@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.PoissonEquation.FirstEntrance
+import TauCeti.Probability.MarkovChain.Reachability
 
 /-!
 # The regenerative variance of a countable Markov chain
@@ -57,6 +58,9 @@ hypothesis enters.
 * `ProbabilityTheory.Kernel.Invariant.regenerativeVariance_eq`: `σ²_x(f) = 2 ∫ f₀ ĝ ∂π - ∫ f₀² ∂π`.
 * `ProbabilityTheory.Kernel.Invariant.regenerativeVariance_eq_integral_sq_sub_sq`:
   `σ²_x(f) = ∫ (ĝ² - (P ĝ)²) ∂π`.
+* `ProbabilityTheory.Kernel.Invariant.regenerativeVariance_eq_zero_iff`: assuming only a finite
+  second moment for the signed cycle sum, `σ²_x(f) = 0` exactly when `f₀ y = u y - u z` for some
+  potential `u` and every transition `y → z` of positive probability.
 
 ## References
 
@@ -445,5 +449,62 @@ theorem Invariant.regenerativeVariance_eq_integral_sq_sub_sq (hπ : κ.Invariant
   ring
 
 end Poisson
+
+/-! ### Vanishing variance -/
+
+variable [IsIrreducible Measure.count κ] {π : Measure α} [IsFiniteMeasure π] [NeZero π]
+  {f : α → ℝ}
+
+/-- The regenerative variance vanishes exactly when `f - ∫ f ∂π` is a difference of potential
+values along every positive-probability transition. Only the signed cycle sum needs a second
+moment. The equivalence holds for any finite nonzero invariant measure, with the integral
+interpreted as zero when `f` is not integrable. -/
+theorem Invariant.regenerativeVariance_eq_zero_iff (hπ : κ.Invariant π) (x : α)
+    (hf2 : MemLp (cycleSum x (fun z => f z - ∫ u, f u ∂π)) 2
+      (markovChainLaw (Measure.dirac x) κ)) :
+    κ.regenerativeVariance π f x = 0 ↔
+      ∃ u : α → ℝ, ∀ y z, 0 < κ y {z} → f y - ∫ v, f v ∂π = u y - u z := by
+  have := countable_of_isIrreducible_count (κ := κ)
+  have hx := (hπ.isPositiveRecurrent x).isRecurrent
+  rw [regenerativeVariance_def, mul_eq_zero, or_iff_right (hπ.measureReal_singleton_pos x).ne',
+    integral_eq_zero_iff_of_nonneg (fun _ => sq_nonneg _) hf2.integrable_sq]
+  constructor
+  · intro h
+    let a := fun z => f z - ∫ u, f u ∂π
+    let g := κ.poissonSolution π f x
+    -- Propagate the actual potential value as the constant cycle sum.
+    let S := {y | ∀ᵐ w ∂markovChainLaw (Measure.dirac y) κ, cycleSum x a w = g y}
+    have hstart : x ∈ S := by
+      filter_upwards [h] with w hw
+      exact (sq_eq_zero_iff.mp hw).trans (poissonSolution_self κ π f x).symm
+    have hr := isIrreducible_count_iff_forall_reaches.mp
+      (inferInstance : IsIrreducible Measure.count κ) x
+    have step (y) (hy : y ∈ S) (z) (hyz : 0 < κ y {z}) :
+        z ∈ S ∧ a y = g y - g z := by
+      have he := hx.entranceSum_eq_of_cycleSum_eq (hr z) hy hyz
+      have hz : g z = g y - a y := (poissonSolution_def κ π f x z).trans (integral_eq_const he)
+      constructor
+      · rcases eq_or_ne z x with rfl | hzx
+        · exact hstart
+        · filter_upwards [entranceSum_ae_eq_cycleSum κ hzx a, he] with w hw hw'
+          exact hw.symm.trans (hw'.trans hz.symm)
+      · rw [hz, sub_sub_cancel]
+    have hc : κ.IsClosedSet S := by
+      rw [isClosedSet_def]
+      intro y hy
+      exact ae_iff.mp (ae_iff_of_countable.mpr fun z hz =>
+        (step y hy z (pos_of_ne_zero hz)).1)
+    refine ⟨g, fun y z hyz => ?_⟩
+    exact (step y (isClosedSet_iff_forall_reaches_mem.mp hc x hstart y (hr y)) z hyz).2
+  · rintro ⟨u, hu⟩
+    filter_upwards [κ.ae_forall_apply_singleton_ne_zero (Measure.dirac x),
+      markovChainLaw_dirac_ae_apply_zero κ x, hx.ae_hittingAfter_one_ne_top] with w hw h0 ht
+    obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp ht
+    have hnx : w n = x := by
+      have hmem := Function.hittingAfter_mem_of_ne_top ht
+      rw [← hn] at hmem
+      exact hmem
+    have he (k : ℕ) := hu (w k) (w (k + 1)) (pos_of_ne_zero (hw k))
+    simp [cycleSum_of_hittingAfter_eq hn.symm, he, sum_range_sub' (fun i => u (w i)), h0, hnx]
 
 end ProbabilityTheory.Kernel

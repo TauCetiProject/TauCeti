@@ -226,6 +226,37 @@ theorem entranceSum_ae_eq_cycleSum [AddCommMonoid M] (κ : Kernel α α) [IsMark
   filter_upwards [markovChainLaw_dirac_ae_apply_zero κ y] with w hw
   exact entranceSum_eq_cycleSum_of_apply_zero_ne (hw.trans_ne hyx) h
 
+/-- If the cycle sum from `y` is almost surely `c`, then from any successor `z` of `y`
+reachable from the recurrent state `x`, the entrance sum to `x` is almost surely `c - h y`. -/
+theorem IsRecurrent.entranceSum_eq_of_cycleSum_eq [AddCommGroup M] (hx : κ.IsRecurrent x)
+    {z : α} {h : α → M} {c : M} (hxz : κ.Reaches x z)
+    (hy : ∀ᵐ w ∂markovChainLaw (Measure.dirac y) κ, cycleSum x h w = c)
+    (hyz : 0 < κ y {z}) :
+    ∀ᵐ w ∂markovChainLaw (Measure.dirac z) κ, entranceSum x h w = c - h y := by
+  -- Restore the initial state before pulling back the event, so we need no measurability of h.
+  have hp : Measurable (fun w : ℕ → α => consSeq (y, w)) :=
+    measurable_consSeq.comp (measurable_const.prodMk measurable_id)
+  have hm := markovChainLaw_dirac_map_shift_iterate κ 1 y
+  rw [pow_one, Function.iterate_one] at hm
+  have hmap : (κ.markovChainKernel ∘ₘ κ y).map (fun w => consSeq (y, w)) =
+      markovChainLaw (Measure.dirac y) κ := by
+    rw [← hm, Measure.map_map hp measurable_shift]
+    refine (Measure.map_congr ?_).trans Measure.map_id
+    filter_upwards [markovChainLaw_dirac_ae_apply_zero κ y] with w hw
+    simp only [Function.comp_apply, ← hw, consSeq_head_shift, id_eq]
+  rw [← hmap] at hy
+  have hall := Measure.ae_ae_of_ae_comp (ae_of_ae_map hp.aemeasurable hy)
+  have hz : ∀ᵐ w ∂κ.markovChainKernel z, cycleSum x h (consSeq (y, w)) = c := by
+    by_contra hn
+    exact hyz.ne' (measure_mono_null (Set.singleton_subset_iff.mpr hn) (ae_iff.mp hall))
+  rw [markovChainKernel_apply] at hz
+  filter_upwards [hz, hx.ae_hittingAfter_ne_top_of_reaches hxz] with w hw ht
+  have hret : Function.hittingAfter (consSeq (y, w)) {x} 1 ≠ ⊤ := by
+    rw [hittingAfter_coord_succ {x} 0, shift_consSeq]
+    simp [ht]
+  rw [← hw, cycleSum_eq_add_entranceSum_shift hret, consSeq_zero, shift_consSeq,
+    add_sub_cancel_left]
+
 /-- **The first-step inequality.** The expected entrance sum of a function with values in `[0, ∞]`,
 averaged over the first step from `y`, is at most the expected cycle sum from `y`. -/
 theorem lintegral_lintegral_entranceSum_le (κ : Kernel α α) [IsMarkovKernel κ] (x y : α)
