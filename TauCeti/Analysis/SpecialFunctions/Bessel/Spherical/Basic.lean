@@ -66,6 +66,8 @@ from those for `j_n` and `y_n` through the relations at `iz`.
 * `Complex.sphericalBesselY_eq_besselY`, `Complex.sphericalBesselY_eq_besselJ`: DLMF 10.47.4;
 * `Complex.modifiedSphericalBesselI1_eq_besselI`, `Complex.modifiedSphericalBesselI2_eq_besselI`:
   DLMF 10.47.7 and 10.47.8;
+* `Complex.sphericalBesselY_apply_zero`, `Complex.modifiedSphericalBesselI2_apply_zero`: the junk
+  value `0` at `z = 0`;
 * `Complex.sphericalBesselJ_ode`, `Complex.sphericalBesselY_ode`: DLMF 10.47.1;
 * `Complex.modifiedSphericalBesselI1_ode`, `Complex.modifiedSphericalBesselI2_ode`: DLMF 10.47.2;
 * `Complex.sphericalBesselJ_add_sphericalBesselY_ode`,
@@ -142,6 +144,15 @@ theorem modifiedSphericalBesselI1_def (n : ℕ) (z : ℂ) :
 theorem modifiedSphericalBesselI2_def (n : ℕ) (z : ℂ) :
     modifiedSphericalBesselI2 n z = (Real.sqrt Real.pi : ℂ) / 2 * (z / 2) ^ (-((n : ℤ) + 1)) *
       regularizedHGFun 0 {1 / 2 - (n : ℂ)} ((z / 2) ^ 2) := by rfl
+
+/-- `y_n` takes the junk value `0` at its pole `z = 0`. -/
+@[simp] theorem sphericalBesselY_apply_zero (n : ℕ) : sphericalBesselY n 0 = 0 := by
+  rw [sphericalBesselY_def, zero_div, zero_zpow _ (by omega), mul_zero, zero_mul]
+
+/-- `i⁽²⁾_n` takes the junk value `0` at its pole `z = 0`. -/
+@[simp] theorem modifiedSphericalBesselI2_apply_zero (n : ℕ) :
+    modifiedSphericalBesselI2 n 0 = 0 := by
+  rw [modifiedSphericalBesselI2_def, zero_div, zero_zpow _ (by omega), mul_zero, zero_mul]
 
 /-- `j_n(iz) = iⁿ i⁽¹⁾_n(z)`, that is `i⁽¹⁾_n(z) = i^{−n} j_n(iz)` (DLMF §10.47(iv)). -/
 theorem sphericalBesselJ_I_mul (n : ℕ) (z : ℂ) :
@@ -404,8 +415,7 @@ theorem sphericalBesselY_ode (n : ℕ) (z : ℂ) :
     z ^ 2 * deriv^[2] (sphericalBesselY n) z + 2 * z * deriv (sphericalBesselY n) z +
       (z ^ 2 - n * (n + 1)) * sphericalBesselY n z = 0 := by
   rcases eq_or_ne z 0 with rfl | hz
-  · rw [sphericalBesselY_def, zero_div, zero_zpow _ (by omega)]
-    simp
+  · simp
   have h := spherical_ode_aux ((-1 : ℂ) ^ (n + 1) * (Real.sqrt Real.pi : ℂ) / 2) (-1)
     (1 / 2 - (n : ℂ)) (-((n : ℤ) + 1)) (by push_cast; ring) (f := sphericalBesselY n)
     (funext fun w => by rw [sphericalBesselY_def, neg_one_mul]) hz
@@ -434,8 +444,7 @@ theorem modifiedSphericalBesselI2_ode (n : ℕ) (z : ℂ) :
       2 * z * deriv (modifiedSphericalBesselI2 n) z -
         (z ^ 2 + n * (n + 1)) * modifiedSphericalBesselI2 n z = 0 := by
   rcases eq_or_ne z 0 with rfl | hz
-  · rw [modifiedSphericalBesselI2_def, zero_div, zero_zpow _ (by omega)]
-    simp
+  · simp
   have h := spherical_ode_aux ((Real.sqrt Real.pi : ℂ) / 2) 1 (1 / 2 - (n : ℂ))
     (-((n : ℤ) + 1)) (by push_cast; ring) (f := modifiedSphericalBesselI2 n) (funext fun w => by
       rw [modifiedSphericalBesselI2_def, one_mul]) hz
@@ -451,8 +460,7 @@ theorem sphericalBesselJ_add_sphericalBesselY_ode (n : ℕ) (a b z : ℂ) :
   rcases eq_or_ne z 0 with rfl | hz
   · rcases n with _ | n
     · simp
-    · rw [sphericalBesselY_def, zero_div, zero_zpow _ (by omega)]
-      simp [sphericalBesselJ_def]
+    · simp [sphericalBesselJ_def]
   exact TauCeti.deriv_deriv_linearCombination_eq_zero
     (analyticAt_sphericalBesselJ n z).contDiffAt (analyticAt_sphericalBesselY n hz).contDiffAt
     (sphericalBesselJ_ode n z) (sphericalBesselY_ode n z) a b
@@ -469,8 +477,7 @@ theorem modifiedSphericalBesselI1_add_modifiedSphericalBesselI2_ode (n : ℕ) (a
   rcases eq_or_ne z 0 with rfl | hz
   · rcases n with _ | n
     · simp
-    · rw [modifiedSphericalBesselI2_def, zero_div, zero_zpow _ (by omega)]
-      simp [modifiedSphericalBesselI1_def]
+    · simp [modifiedSphericalBesselI1_def]
   have h := TauCeti.deriv_deriv_linearCombination_eq_zero (A := z ^ 2) (B := 2 * z)
     (C := -(z ^ 2 + n * (n + 1)))
     (analyticAt_modifiedSphericalBesselI1 n z).contDiffAt

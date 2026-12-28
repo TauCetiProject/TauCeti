@@ -348,10 +348,7 @@ theorem sphericalBesselY_add_sphericalBesselY_add_two (n : ℕ) (z : ℂ) :
     sphericalBesselY n z + sphericalBesselY (n + 2) z =
       (2 * n + 3) / z * sphericalBesselY (n + 1) z := by
   rcases eq_or_ne z 0 with rfl | hz
-  · have h0 : ∀ m, sphericalBesselY m 0 = 0 := fun m => by
-      rw [sphericalBesselY_def, zero_div, zero_zpow _ (by omega)]
-      simp
-    simp [h0]
+  · simp
   linear_combination isSphericalFamily_sphericalBesselY.recurrence n z hz
 
 /-- `(n + 1) y_n(z) − (n + 2) y_{n+2}(z) = (2n + 3) y′_{n+1}(z)` for `z ≠ 0` (DLMF 10.51.1). -/
@@ -529,10 +526,7 @@ theorem modifiedSphericalBesselI2_sub_modifiedSphericalBesselI2_add_two (n : ℕ
     modifiedSphericalBesselI2 n z - modifiedSphericalBesselI2 (n + 2) z =
       (2 * n + 3) / z * modifiedSphericalBesselI2 (n + 1) z := by
   rcases eq_or_ne z 0 with rfl | hz
-  · have h0 : ∀ m, modifiedSphericalBesselI2 m 0 = 0 := fun m => by
-      rw [modifiedSphericalBesselI2_def, zero_div, zero_zpow _ (by omega)]
-      simp
-    simp [h0]
+  · simp
   linear_combination isSphericalFamily_modifiedSphericalBesselI2.recurrence n z hz
 
 /-- `(n + 1) i⁽²⁾_n(z) + (n + 2) i⁽²⁾_{n+2}(z) = (2n + 3) i⁽²⁾′_{n+1}(z)` for `z ≠ 0` (DLMF
