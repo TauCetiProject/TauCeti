@@ -9,6 +9,7 @@ public import TauCeti.Analysis.LaplaceTransform.Basic
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arctan
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.LaplaceTransform.Elementary
 import TauCeti.Analysis.LaplaceTransform.PowerLog
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
@@ -249,15 +250,6 @@ private def ci (x : ℝ) : ℝ := (cosIntegral x).re
 /-- The real function `si`. -/
 private def sit (x : ℝ) : ℝ := Real.sineIntegral x - π / 2
 
-private theorem ofReal_ci {x : ℝ} (hx : 0 ≤ x) : (ci x : ℂ) = cosIntegral x :=
-  ofReal_re_cosIntegral hx
-
-private theorem ofReal_sit (x : ℝ) : (sit x : ℂ) = sinIntegralTail x :=
-  (sinIntegralTail_ofReal x).symm
-
-private theorem hasDerivAt_ci {x : ℝ} (hx : 0 < x) : HasDerivAt ci (Real.cos x / x) x :=
-  hasDerivAt_re_cosIntegral hx
-
 private theorem hasDerivAt_sineIntegral {x : ℝ} (hx : 0 < x) :
     HasDerivAt Real.sineIntegral (Real.sin x / x) x :=
   Real.sinc_of_ne_zero hx.ne' ▸ Real.hasDerivAt_sineIntegral x
@@ -270,20 +262,20 @@ private theorem continuous_sit : Continuous sit :=
 
 private theorem abs_ci_le {x : ℝ} (hx : 0 < x) : |ci x| ≤ 1 / x := by
   have h := norm_cosIntegral_le (z := x) hx
-  rw [← ofReal_ci hx.le, norm_real] at h
-  simpa using h
+  rw [← ofReal_re_cosIntegral hx.le, norm_real] at h
+  simpa [ci] using h
 
 private theorem abs_sit_le {x : ℝ} (hx : 0 < x) : |sit x| ≤ 1 / x := by
   have h := norm_sinIntegralTail_le (z := x) hx
-  rw [← ofReal_sit, norm_real] at h
-  simpa using h
+  rw [sinIntegralTail_ofReal, norm_real] at h
+  simpa [sit] using h
 
 private theorem tendsto_ci_atTop : Tendsto ci atTop (𝓝 0) :=
   (continuous_re.tendsto _).comp tendsto_cosIntegral_ofReal_atTop
 
 private theorem tendsto_sit_atTop : Tendsto sit atTop (𝓝 0) := by
   refine ((continuous_re.tendsto _).comp tendsto_sinIntegralTail_ofReal_atTop).congr fun x ↦ ?_
-  rw [Function.comp_apply, ← ofReal_sit, ofReal_re]
+  rw [Function.comp_apply, sinIntegralTail_ofReal, ofReal_re, sit]
 
 /-- `ci(x) = γ + ln x − Cin(x)`. -/
 private theorem ci_eq {x : ℝ} (hx : 0 ≤ x) :
@@ -317,28 +309,22 @@ private theorem tendsto_rpow_mul_ci {r : ℝ} (hr : 0 < r) :
   rw [ci_eq (mem_Ioi.1 hx).le]
   ring
 
-/-- If `|g(x)| ≤ x` for `x > 0`, then `g(x) ci(x) → 0` as `x → 0+`. -/
-private theorem tendsto_mul_ci {g : ℝ → ℝ} (hg : ∀ x, 0 < x → |g x| ≤ x) :
+/-- If `|g(x)| ≤ |x|` for all `x`, then `g(x) ci(x) → 0` as `x → 0+`. -/
+private theorem tendsto_mul_ci {g : ℝ → ℝ} (hg : ∀ x, |g x| ≤ |x|) :
     Tendsto (fun x ↦ g x * ci x) (𝓝[>] 0) (𝓝 0) := by
   have h := (tendsto_rpow_mul_ci one_pos).norm
   rw [norm_zero] at h
   refine squeeze_zero_norm' ?_ h
-  filter_upwards [self_mem_nhdsWithin] with x hx
-  have hx : 0 < x := hx
-  rw [Real.rpow_one, norm_mul, norm_mul, Real.norm_of_nonneg hx.le]
+  filter_upwards with x
+  rw [Real.rpow_one, norm_mul, norm_mul]
   gcongr
-  exact hg x hx
-
-private theorem abs_sin_le_self {x : ℝ} (hx : 0 < x) : |Real.sin x| ≤ x := by
-  simpa [abs_of_pos hx] using Real.abs_sin_le_abs (x := x)
+  exact hg x
 
 /-- A function bounded by `1` on `(0, ∞)` times a function with limit `0` at `+∞` has limit `0`. -/
 private theorem tendsto_mul_atTop_zero {g f : ℝ → ℝ} (hg : ∀ x, 0 < x → |g x| ≤ 1)
     (hf : Tendsto f atTop (𝓝 0)) : Tendsto (fun x ↦ g x * f x) atTop (𝓝 0) := by
-  refine squeeze_zero_norm' ?_ (norm_zero (E := ℝ) ▸ hf.norm)
-  filter_upwards [eventually_gt_atTop 0] with x hx
-  rw [norm_mul]
-  exact mul_le_of_le_one_left (norm_nonneg _) (hg x hx)
+  refine isBoundedUnder_le_mul_tendsto_zero (isBoundedUnder_of_eventually_le (a := 1) ?_) hf
+  filter_upwards [eventually_gt_atTop 0] with x hx using hg x hx
 
 private theorem abs_mul_ci_le {x : ℝ} (hx : 0 < x) : |x * ci x| ≤ 1 := by
   rw [abs_mul, abs_of_pos hx, ← le_div_iff₀' hx]
@@ -371,14 +357,15 @@ private theorem integral_cos_mul_ci {T : ℝ} (hT : 0 ≤ T) :
   have hderiv {x : ℝ} (hx : 0 < x) :
       HasDerivAt (fun x ↦ Real.sin x * ci x - Real.sineIntegral (2 * x) / 2)
         (Real.cos x * ci x) x := by
-    refine (((Real.hasDerivAt_sin x).mul (hasDerivAt_ci hx)).sub
+    have h : HasDerivAt ci (Real.cos x / x) x := hasDerivAt_re_cosIntegral hx
+    refine (((Real.hasDerivAt_sin x).mul h).sub
       ((hasDerivAt_sineIntegral_two_mul hx).div_const 2)).congr_deriv ?_
     rw [Real.sin_two_mul]
     ring
   have h0 : Tendsto (fun x ↦ Real.sin x * ci x - Real.sineIntegral (2 * x) / 2) (𝓝[>] 0)
       (𝓝 (Real.sin 0 * ci 0 - Real.sineIntegral (2 * 0) / 2)) := by
     have h : Continuous fun x : ℝ ↦ Real.sineIntegral (2 * x) / 2 := by fun_prop
-    simpa using (tendsto_mul_ci fun _ ↦ abs_sin_le_self).sub
+    simpa using (tendsto_mul_ci fun _ ↦ Real.abs_sin_le_abs).sub
       ((h.tendsto 0).mono_left nhdsWithin_le_nhds)
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hT (fun x hx ↦ ?_)
     (fun x hx ↦ hderiv hx.1)
@@ -415,7 +402,7 @@ theorem tendsto_integral_cos_mul_cosIntegral :
   rw [Function.comp_apply, ← integral_cos_mul_ci hT, ← intervalIntegral.integral_ofReal]
   refine intervalIntegral.integral_congr fun t ht ↦ ?_
   rw [uIcc_of_le hT] at ht
-  rw [ofReal_mul, ofReal_cos, ofReal_ci ht.1]
+  rw [ofReal_mul, ofReal_cos, ci, ofReal_re_cosIntegral ht.1]
 
 /-- **DLMF 6.14.5**: `∫₀^∞ sin t si(t) dt = −π/4`, as an improper integral. -/
 theorem tendsto_integral_sin_mul_sinIntegralTail :
@@ -428,7 +415,7 @@ theorem tendsto_integral_sin_mul_sinIntegralTail :
   refine ((continuous_ofReal.tendsto _).comp h).congr' ?_
   filter_upwards [eventually_ge_atTop 0] with T hT
   rw [Function.comp_apply, ← integral_sin_mul_sit hT, ← intervalIntegral.integral_ofReal]
-  simp only [ofReal_mul, ofReal_sin, ofReal_sit]
+  simp only [ofReal_mul, ofReal_sin, sit, sinIntegralTail_ofReal]
 
 /-! ### Integrals of products -/
 
@@ -438,7 +425,7 @@ private theorem integrableOn_ci_sq_and_integral_eq :
       HasDerivAt (fun x ↦ x * ci x * ci x - 2 * (Real.sin x * ci x) + Real.sineIntegral (2 * x))
         (ci x ^ 2) x := by
     have hx : 0 < x := hx
-    have h := hasDerivAt_ci hx
+    have h : HasDerivAt ci (Real.cos x / x) x := hasDerivAt_re_cosIntegral hx
     refine ((((hasDerivAt_id x).mul h).mul h).sub
       (((Real.hasDerivAt_sin x).mul h).const_mul 2) |>.add
       (hasDerivAt_sineIntegral_two_mul hx)).congr_deriv ?_
@@ -450,7 +437,7 @@ private theorem integrableOn_ci_sq_and_integral_eq :
       (fun x ↦ x * ci x * ci x - 2 * (Real.sin x * ci x) + Real.sineIntegral (2 * x))
       (Ici 0) 0 := by
     have h₁ := (tendsto_rpow_mul_ci one_half_pos).pow 2
-    have h₂ := (tendsto_mul_ci fun _ ↦ abs_sin_le_self).const_mul 2
+    have h₂ := (tendsto_mul_ci fun _ ↦ Real.abs_sin_le_abs).const_mul 2
     have h₃ : Continuous fun x : ℝ ↦ Real.sineIntegral (2 * x) := by fun_prop
     have h := (h₁.sub h₂).add ((h₃.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi 0)))
     refine continuousWithinAt_Ioi_iff_Ici.1 (Tendsto.congr' ?_ (by simpa using h))
@@ -497,13 +484,15 @@ private theorem integrableOn_sit_sq_and_integral_eq :
   ring
 
 private theorem integrableOn_ci_mul_sit : IntegrableOn (fun t ↦ ci t * sit t) (Ioi 0) := by
-  have hc : ContinuousOn (fun t ↦ ci t * sit t) (Ioi 0) := fun x hx ↦
-    ((hasDerivAt_ci hx).continuousAt.mul continuous_sit.continuousAt).continuousWithinAt
-  refine (integrableOn_ci_sq_and_integral_eq.1.add integrableOn_sit_sq_and_integral_eq.1).mono'
-    (hc.aestronglyMeasurable measurableSet_Ioi) (.of_forall fun x ↦ ?_)
-  rw [Real.norm_eq_abs, abs_le]
-  constructor <;> simp only [Pi.add_apply] <;> nlinarith [sq_nonneg (ci x + sit x),
-    sq_nonneg (ci x - sit x), sq_nonneg (ci x), sq_nonneg (sit x)]
+  have hc : ContinuousOn ci (Ioi 0) := fun x hx ↦
+    (hasDerivAt_re_cosIntegral hx).continuousAt.continuousWithinAt
+  have hci : MemLp ci 2 (volume.restrict (Ioi 0)) :=
+    (memLp_two_iff_integrable_sq (hc.aestronglyMeasurable measurableSet_Ioi)).2
+      integrableOn_ci_sq_and_integral_eq.1
+  have hsit : MemLp sit 2 (volume.restrict (Ioi 0)) :=
+    (memLp_two_iff_integrable_sq continuous_sit.aestronglyMeasurable).2
+      integrableOn_sit_sq_and_integral_eq.1
+  exact hci.integrable_mul hsit
 
 /-- An antiderivative of `Ci(t) si(t)` on `(0, ∞)`, continuous at `0`. -/
 private def ciMulSitPrimitive (x : ℝ) : ℝ :=
@@ -512,7 +501,7 @@ private def ciMulSitPrimitive (x : ℝ) : ℝ :=
 
 private theorem hasDerivAt_ciMulSitPrimitive {x : ℝ} (hx : 0 < x) :
     HasDerivAt ciMulSitPrimitive (ci x * sit x) x := by
-  have hc := hasDerivAt_ci hx
+  have hc : HasDerivAt ci (Real.cos x / x) x := hasDerivAt_re_cosIntegral hx
   have hs := hasDerivAt_sit hx
   have h2 : HasDerivAt (fun x : ℝ ↦ (cosIntegralCin (2 * x : ℝ)).re) ((1 - Real.cos (2 * x)) / x)
       x := by
@@ -531,14 +520,9 @@ private theorem tendsto_ciMulSitPrimitive_zero :
     Tendsto ciMulSitPrimitive (𝓝[>] 0) (𝓝 0) := by
   have hcont {f : ℝ → ℝ} (hf : Continuous f) : Tendsto f (𝓝[>] 0) (𝓝 (f 0)) :=
     (hf.tendsto 0).mono_left nhdsWithin_le_nhds
-  have hcos (x : ℝ) (hx : 0 < x) : |Real.cos x - 1| ≤ x := by
-    rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (Real.cos_le_one x))]
-    have h := Real.abs_sin_le_one (x / 2)
-    have h' := abs_sin_le_self (half_pos hx)
-    have hc := Real.cos_sq' (x / 2)
-    rw [Real.cos_sq, mul_div_cancel₀ x two_ne_zero] at hc
-    nlinarith [abs_nonneg (Real.sin (x / 2)), sq_abs (Real.sin (x / 2))]
-  have h₁ := (tendsto_mul_ci fun x hx ↦ (abs_of_pos hx).le).mul (hcont continuous_sit)
+  have hcos (x : ℝ) : |Real.cos x - 1| ≤ |x| := by
+    simpa using Real.abs_cos_sub_cos_le x 0
+  have h₁ := (tendsto_mul_ci fun _ ↦ le_rfl).mul (hcont continuous_sit)
   have h := (((h₁.sub (hcont (Real.continuous_sin.mul continuous_sit))).add
     (tendsto_mul_ci hcos)).sub (hcont continuous_re_cosIntegralCin)).add
     (hcont (continuous_re_cosIntegralCin.comp (continuous_const_mul (2 : ℝ))))
@@ -566,14 +550,14 @@ theorem integral_cosIntegral_sq : ∫ t in Ioi (0 : ℝ), cosIntegral t ^ 2 = π
   rw [← ofReal_ofNat, ← ofReal_div, ← integrableOn_ci_sq_and_integral_eq.2,
     ← integral_complex_ofReal]
   refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
-  rw [ofReal_pow, ofReal_ci (mem_Ioi.1 ht).le]
+  rw [ofReal_pow, ci, ofReal_re_cosIntegral (mem_Ioi.1 ht).le]
 
 /-- **DLMF 6.14.6**: `∫₀^∞ si(t)² dt = π/2`. -/
 theorem integral_sinIntegralTail_sq :
     ∫ t in Ioi (0 : ℝ), sinIntegralTail t ^ 2 = π / 2 := by
   rw [← ofReal_ofNat, ← ofReal_div, ← integrableOn_sit_sq_and_integral_eq.2,
     ← integral_complex_ofReal]
-  simp only [ofReal_pow, ofReal_sit]
+  simp only [ofReal_pow, sit, sinIntegralTail_ofReal]
 
 /-- **DLMF 6.14.7**: `∫₀^∞ Ci(t) si(t) dt = ln 2`. -/
 theorem integral_cosIntegral_mul_sinIntegralTail :
@@ -587,6 +571,6 @@ theorem integral_cosIntegral_mul_sinIntegralTail :
   rw [h0, sub_zero] at h
   rw [← h, ← integral_complex_ofReal]
   refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
-  rw [ofReal_mul, ofReal_ci (mem_Ioi.1 ht).le, ofReal_sit]
+  rw [ofReal_mul, ci, ofReal_re_cosIntegral (mem_Ioi.1 ht).le, sinIntegralTail_ofReal, sit]
 
 end TauCeti

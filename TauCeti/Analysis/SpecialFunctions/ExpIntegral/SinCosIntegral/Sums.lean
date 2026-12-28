@@ -150,9 +150,6 @@ private theorem abs_ciPhase_self_le {x : ℝ} (hx : 0 < x) : |ciPhase x x| ≤ 2
 private theorem continuousOn_digamma : ContinuousOn Real.digamma (Ioi 0) := fun _ hx ↦
   (Real.differentiableAt_digamma (Real.ne_neg_natCast_of_pos hx)).continuousAt.continuousWithinAt
 
-private theorem uIcc_subset_Ioi {b c : ℝ} (hb : 0 < b) (hc : 0 < c) : uIcc b c ⊆ Ioi 0 :=
-  fun _ hx ↦ (lt_inf_iff.2 ⟨hb, hc⟩).trans_le hx.1
-
 private theorem integral_cos_phase {n : ℕ} (hn : n ≠ 0) (b φ : ℝ) :
     ∫ v in b..b + 1, Real.cos (2 * π * n * v - φ) = 0 := by
   have hn' : 2 * π * n ≠ 0 := by positivity
@@ -171,8 +168,9 @@ private theorem tendsto_integral_digamma_mul_cos {n : ℕ} (hn : n ≠ 0) (φ : 
   have heq : ∫ v in b..b + 1, Real.digamma v * Real.cos (2 * π * n * v - φ) =
       ∫ v in b..b + 1, (Real.digamma v - Real.digamma b) * Real.cos (2 * π * n * v - φ) := by
     have hint : IntervalIntegrable (fun v ↦ Real.digamma v * Real.cos (2 * π * n * v - φ)) volume
-        b (b + 1) := ((continuousOn_digamma.mono (uIcc_subset_Ioi hb hb1)).mul
-      hcos.continuousOn).intervalIntegrable
+        b (b + 1) := ((continuousOn_digamma.mono
+      (ordConnected_Ioi.uIcc_subset (mem_Ioi.2 hb) (mem_Ioi.2 hb1))).mul
+        hcos.continuousOn).intervalIntegrable
     simp only [sub_mul]
     rw [intervalIntegral.integral_sub hint ((hcos.const_mul _).intervalIntegrable _ _),
       intervalIntegral.integral_const_mul, integral_cos_phase hn, mul_zero, sub_zero]
@@ -195,7 +193,7 @@ private theorem integral_digamma_mul_cos {n : ℕ} (hn : n ≠ 0) (φ : ℝ) {b 
   let g : ℝ → ℝ := fun v ↦ Real.digamma v * Real.cos (2 * π * n * v - φ)
   have hg : ContinuousOn g (Ioi 0) := continuousOn_digamma.mul (by fun_prop)
   have hint {x y : ℝ} (hx : 0 < x) (hy : 0 < y) : IntervalIntegrable g volume x y :=
-    (hg.mono (uIcc_subset_Ioi hx hy)).intervalIntegrable
+    (hg.mono (ordConnected_Ioi.uIcc_subset (mem_Ioi.2 hx) (mem_Ioi.2 hy))).intervalIntegrable
   let P : ℝ → ℝ := fun x ↦ ∫ v in (1 : ℝ)..x, g v
   have hP {x : ℝ} (hx : 0 < x) : HasDerivAt P (g x) x :=
     intervalIntegral.integral_hasDerivAt_right (hint one_pos hx)
@@ -232,7 +230,8 @@ private theorem integral_digamma_mul_cos {n : ℕ} (hn : n ≠ 0) (φ : ℝ) {b 
 private theorem integral_log_Gamma_mul_cos {n : ℕ} (hn : n ≠ 0) {b : ℝ} (hb : 0 < b) :
     ∫ v in b..b + 1, Real.log (Real.Gamma v) * Real.cos (2 * π * n * (v - b)) =
       -ciPhase (2 * π * n * b + π / 2) (2 * π * n * b) / (2 * π * n) := by
-  have hsub := uIcc_subset_Ioi hb (by positivity : 0 < b + 1)
+  have hsub : uIcc b (b + 1) ⊆ Ioi 0 :=
+    ordConnected_Ioi.uIcc_subset (mem_Ioi.2 hb) (mem_Ioi.2 (by positivity))
   have hsin (v : ℝ) : HasDerivAt (fun v ↦ Real.sin (2 * π * n * (v - b)) / (2 * π * n))
       (Real.cos (2 * π * n * (v - b))) v := by
     refine ((((hasDerivAt_id v).sub_const b).const_mul (2 * π * n)).sin.div_const _).congr_deriv ?_
@@ -264,7 +263,8 @@ private theorem hasSum_ciPhase_digamma {b : ℝ} (hb : 0 < b) :
     HasSum (fun k : ℕ ↦ (-1) ^ (k + 1) *
         ciPhase (2 * π * (k + 1) * b) (2 * π * (k + 1) * b))
       ((Real.digamma (b + 1 / 2) - Real.log b) / 2) := by
-  have hsub := uIcc_subset_Ioi hb (by positivity : 0 < b + 1)
+  have hsub : uIcc b (b + 1) ⊆ Ioi 0 :=
+    ordConnected_Ioi.uIcc_subset (mem_Ioi.2 hb) (mem_Ioi.2 (by positivity))
   have hcoeff (k : ℕ) : ∫ v in b..b + 1, Real.digamma v *
       Real.cos (2 * π * (k + 1) * (v - b) / (b + 1 - b)) =
         ciPhase (2 * π * (k + 1) * b) (2 * π * (k + 1) * b) := by
