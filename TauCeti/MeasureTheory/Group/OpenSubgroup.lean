@@ -11,7 +11,6 @@ public import TauCeti.MeasureTheory.Group.ModularCharacter
 public import TauCeti.MeasureTheory.Integral.ComapSubtype
 public import TauCeti.MeasureTheory.Integral.PeakFunction
 public import TauCeti.MeasureTheory.Measure.Regular
-public import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
@@ -23,8 +22,8 @@ Because `(↑) : H → G` is an open embedding, the subtype pullback measure `μ
 inherits left and right invariance, openness positivity, finiteness on compact sets, left Haar
 structure, outer regularity, compact inner regularity on finite-measure sets, inner regularity, and
 regularity directly as typeclass instances. When `H` is σ-compact and `μ` is finite on compact
-sets, `μ.comap ((↑) : H → G)` is σ-finite (`OpenSubgroup.sigmaFinite_comap`), hence inner regular
-whenever `μ` is inner regular on sets of finite measure
+sets, `μ.comap ((↑) : H → G)` is σ-finite (`IsSigmaCompact.sigmaFinite_comap`), hence inner
+regular whenever `μ` is inner regular on sets of finite measure
 (`OpenSubgroup.innerRegular_comap_of_isSigmaCompact`). On a locally compact group, the modular
 character of `H` agrees with the restriction of the modular character of `G`
 (`OpenSubgroup.modularCharacter_eq`).
@@ -63,9 +62,8 @@ This file develops five families of results for `(H, μ.comap ((↑) : H → G))
   `OpenSubgroup.instInnerRegularCompactLTTopComap`: Haar and regular measure instances on
   `μ.comap ((↑) : H → G)`; its left and right invariance are the instances
   `Measure.isMulLeftInvariant_comap_subtype` and `Measure.isMulRightInvariant_comap_subtype`,
-  which hold for every subgroup.
-* `OpenSubgroup.sigmaFinite_comap`: σ-finiteness of `μ.comap ((↑) : H → G)` when
-  `IsSigmaCompact (H : Set G)`.
+  which hold for every subgroup, and its σ-finiteness for σ-compact `H` is
+  `IsSigmaCompact.sigmaFinite_comap`.
 * `OpenSubgroup.modularCharacter_eq`:
   `Measure.modularCharacter (y : G) = Measure.modularCharacter y` for `y : H`.
 * `OpenSubgroup.integral_eq_comap`, `OpenSubgroup.integral_comap_congr`: ambient Bochner integral
@@ -143,17 +141,7 @@ instance instOuterRegularComap [OpensMeasurableSpace G] [μ.OuterRegular] :
     (μ.comap ((↑) : H → G)).OuterRegular :=
   Measure.OuterRegular.comap' μ continuous_subtypeVal H.measurableEmbedding_coe
 
-/-- If `H` is σ-compact and `μ` is finite on compact sets, the restricted measure
-`μ.comap ((↑) : H → G)` is σ-finite. -/
-@[to_additive /-- If `H` is σ-compact and `μ` is finite on compact sets, the restricted measure
-`μ.comap ((↑) : H → G)` is σ-finite. -/]
-theorem sigmaFinite_comap [OpensMeasurableSpace G] [IsFiniteMeasureOnCompacts μ]
-    (hH : IsSigmaCompact (H : Set G)) : SigmaFinite (μ.comap ((↑) : H → G)) :=
-  hH.sigmaFinite_comap_subtype H.isOpen.measurableSet
-
 end Instances
-
-
 
 section AmbientAgreement
 

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton
+import TauCeti.Analysis.Normed.Operator.Prod
+import TauCeti.Analysis.Normed.Operator.Splitting.Basic
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Puncture
 
 /-!
@@ -37,6 +39,9 @@ finite:
   derivative of the conformal Floer section has right inverses.
 * `one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floerConformal_add_of_finite_compl`: solutions near
   the reference map are determined by their kernel components.
+* `one_sub_mul_norm_sub_le_mul_norm_of_ae_floerConformal_add_of_comp_prod_eq_id`: when `D_w` is
+  invertible together with a constraint, solutions near the reference map are determined by the
+  value of the constraint.
 * `exists_norm_sub_le_ae_floerConformal_add_and_sub_apply_eq_of_finite_compl`: every small element
   of the kernel is the kernel component of a solution.
 
@@ -193,6 +198,53 @@ theorem one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floerConformal_add_of_finite_
   exact one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floerConformal_add hρ hp hpt hJc hGc hJ'c hG'c
     hw'm hw'B hJC hJ hJ'K hJ'L hG hG'K hG'L (fun z ↦ hKs z _) (fun z ↦ hKt z _) Q hξ hη
     ((ae_floerConformal_add_congr hρ hae ξ).2 hξF) ((ae_floerConformal_add_congr hρ hae η).2 hηF)
+
+/-- **Floer solutions near one map off finitely many punctures are compared through a constraint.**
+Under the hypotheses of `TauCeti.SymplecticForm.`
+`one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floerConformal_add_of_finite_compl`,
+let `ℓ` be a bounded linear map on `W^{1,p}_0(U)` such that the pair `(D_w, ℓ)` has a bounded left
+inverse `S`. If `w + ξ` and `w + η` solve the Floer equation in jet form with `‖ξ‖, ‖η‖ ≤ r`, then
+`(1 - ‖S‖ Λ r) ‖ξ - η‖ ≤ ‖S‖ ‖ℓ (ξ - η)‖`, where `Λ = ‖e‖ (2 K + M max(B, 0) + N)`. So for
+`‖S‖ Λ r < 1` a solution `w + ξ` with `‖ξ‖ ≤ r` is determined by the value `ℓ ξ`. -/
+theorem one_sub_mul_norm_sub_le_mul_norm_of_ae_floerConformal_add_of_comp_prod_eq_id
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hρ : HasBoundedGeometry U ρ) (hU : Uᶜ.Finite) (hp : 2 < p) (hpt : p ≠ ∞)
+    (hJc : ContinuousOn (uncurry J) (U ×ˢ univ))
+    (hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ univ))
+    (hJ'c : ContinuousOn (uncurry J') (U ×ˢ univ)) (hG'c : ContinuousOn (uncurry G') (U ×ˢ univ))
+    (hw : AEStronglyMeasurable w (areaMeasure U ρ)) {B C : ℝ} {K L M N : ℝ≥0}
+    (hwB : ∀ z ∈ U, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
+    (hJ'L : ∀ z, LipschitzWith M (J' z))
+    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
+    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
+    (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
+    {ℓ : W1p V U ρ p →L[ℝ] F} {S : Lp V p (areaMeasure U ρ) × F →L[ℝ] W1p V U ρ p}
+    (hS : S.comp ((ω.floerConformalW1pOperator U ρ p J Ks Kt w).prod ℓ) =
+      ContinuousLinearMap.id ℝ _) {r : ℝ} {ξ η : W1p V U ρ p} (hξ : ‖ξ‖ ≤ r) (hη : ‖η‖ ≤ r)
+    (hξF : ∀ᵐ z ∂(areaMeasure U ρ),
+      (√(ρ z))⁻¹ • fderiv ℝ w z (1, 0) + ((ξ : Lp (V × V × V) p (areaMeasure U ρ)) z).2.1 +
+          J z (w z + continuousValue p hρ ξ z)
+            ((√(ρ z))⁻¹ • fderiv ℝ w z (0, 1) +
+              ((ξ : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2) +
+        ω.floerConformalZerothOrder ρ J Ks Kt z (w z + continuousValue p hρ ξ z) = 0)
+    (hηF : ∀ᵐ z ∂(areaMeasure U ρ),
+      (√(ρ z))⁻¹ • fderiv ℝ w z (1, 0) + ((η : Lp (V × V × V) p (areaMeasure U ρ)) z).2.1 +
+          J z (w z + continuousValue p hρ η z)
+            ((√(ρ z))⁻¹ • fderiv ℝ w z (0, 1) +
+              ((η : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2) +
+        ω.floerConformalZerothOrder ρ J Ks Kt z (w z + continuousValue p hρ η z) = 0) :
+    (1 - ‖S‖ * (‖continuousValue (V := V) p hρ‖ * (2 * K + M * max B 0 + N)) * r) * ‖ξ - η‖ ≤
+      ‖S‖ * ‖ℓ (ξ - η)‖ := by
+  -- The map `Q y = S (y, 0)` inverts `D_w` up to the kernel component `S (0, ℓ ·)`.
+  have h := one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floerConformal_add_of_finite_compl hρ hU hp
+    hpt hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt
+    (S.comp (inl ℝ (Lp V p (areaMeasure U ρ)) F)) hξ hη hξF hηF
+  have hr : 0 ≤ r := (norm_nonneg ξ).trans hξ
+  refine le_trans ?_ (h.trans (norm_sub_comp_inl_sub_le_of_comp_prod_eq_id hS ξ η))
+  gcongr
+  exact S.opNorm_comp_inl_le
 
 /-- **A solution in jet form near an approximate solution off finitely many punctures with a
 prescribed kernel component.** This is

@@ -531,6 +531,16 @@ theorem lintegral_enorm_sub_integral_pow_le [IsProbabilityMeasure μ]
   · simp only [integral_of_not_completeSpace hF, sub_zero]
     exact le_mul_of_one_le_left' (one_le_pow₀ (by norm_num : (1 : ℝ≥0∞) ≤ 2))
 
+omit [CompleteSpace F] in
+/-- The integral of the deviation from the average is at most twice the integral of the
+extended norm, even for a nonintegrable function or a set of infinite measure. -/
+theorem setLIntegral_enorm_sub_setAverage_le_two_mul_setLIntegral (μ : Measure X) (f : X → F)
+    (s : Set X) :
+    ∫⁻ x in s, ‖f x - ⨍ y in s, f y ∂μ‖ₑ ∂μ ≤ 2 * ∫⁻ x in s, ‖f x‖ₑ ∂μ := by
+  refine (lintegral_mono fun _ ↦ eNorm_sub_le).trans ?_
+  rw [lintegral_add_right _ measurable_const, setLIntegral_const, mul_comm _ (μ s), two_mul]
+  exact add_le_add le_rfl (measure_mul_enorm_setAverage_le _ _ _)
+
 /-- **The `L¹` mean oscillation about the average, in lower integrals.** On a set `s` of finite
 measure, `∫⁻_s ‖f - f_s‖ ≤ 2 ∫⁻_s ‖f - c‖` for every constant `c`, where `f_s` is the average of
 `f` over `s`. Only measurability of `f` is needed. -/
@@ -577,20 +587,9 @@ theorem setLIntegral_restrict_enorm_sub_setAverage_le_two_mul (Ω : Set X) :
         simp [setAverage_eq, measureReal_def, hs]
     rw [hc]
     simp only [sub_zero]
-    calc ∫⁻ y in s, ‖f y - ⨍ z in s, f z ∂μ.restrict Ω‖ₑ ∂μ.restrict Ω
-        ≤ ∫⁻ y in s, (‖f y‖ₑ + ‖⨍ z in s, f z ∂μ.restrict Ω‖ₑ) ∂μ.restrict Ω :=
-          lintegral_mono fun _ ↦ eNorm_sub_le
-      _ = ∫⁻ y in s, ‖f y‖ₑ ∂μ.restrict Ω +
-            ‖⨍ z in s, f z ∂μ.restrict Ω‖ₑ * μ.restrict Ω s := by
-          rw [lintegral_add_right _ measurable_const, setLIntegral_const]
-      _ ≤ ∫⁻ y in s, ‖f y‖ₑ ∂μ.restrict Ω + ∫⁻ y in s, ‖f y‖ₑ ∂μ.restrict Ω := by
-          rw [mul_comm]
-          gcongr
-          exact measure_mul_enorm_setAverage_le _ _ _
-      _ = 2 * ∫⁻ y in s, ‖f y‖ₑ ∂μ.restrict Ω := (two_mul _).symm
-      _ ≤ 2 * ∫⁻ y in s, ‖f y‖ₑ ∂μ := by
-          gcongr
-          exact Measure.restrict_le_self
+    refine (setLIntegral_enorm_sub_setAverage_le_two_mul_setLIntegral (μ.restrict Ω) f s).trans ?_
+    gcongr
+    exact Measure.restrict_le_self
 
 /-- **The `p`-th power mean oscillation under a larger measure.** For `p ≥ 1` and measures
 `ν ≤ ν'`, `∫⁻_s ‖f - f_{s,ν}‖ₑ^p dν ≤ 2^p ∫⁻_s ‖f - f_{s,ν'}‖ₑ^p dν'`, where `f_{s,ν}` is the

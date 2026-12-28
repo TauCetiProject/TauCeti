@@ -16,6 +16,7 @@ import TauCeti.Analysis.SpecialFunctions.Polylogarithm.DiscSeries
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Holomorphy
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.RadialIntegrand
 import TauCeti.MeasureTheory.Function.DeLaValleePoussin
+import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
 # Continuity of integer-weight polylogarithms
@@ -113,8 +114,7 @@ theorem continuousAt_polylog {n : ℤ} {z : ℂ} (hn : z ≠ 1 ∨ 2 ≤ n)
     have hn2 : 2 ≤ n := hn.resolve_left (not_not.mpr rfl)
     obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = (k + 2 : ℕ) := ⟨(n - 2).toNat, by omega⟩
     refine tendsto_polylog_nat_add_two_of_ae_tendsto k tendsto_id ?_
-    rw [← restrict_Ioo_eq_restrict_Ioc]
-    filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
+    filter_upwards [ae_restrict_Ioc_mem_Ioo 0 1] with t ht
     have hslit : 1 - (t : ℂ) * 1 ∈ Complex.slitPlane := by
       rw [mul_one, Complex.mem_slitPlane_iff]
       exact Or.inl (by simp; linarith [ht.2])
