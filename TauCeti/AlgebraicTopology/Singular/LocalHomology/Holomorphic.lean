@@ -113,7 +113,7 @@ preimages.
   intersection numbers of holomorphic discs in `ℂ²`**;
   `TauCeti.HomologicalOrientation.localIndex_eq_one_of_apply_eq_sub`: a transverse intersection
   counts `1`.
-* `TauCeti.HomologicalOrientation.localIndex_eq_one_of_apply_eq_sub_of_bijective_coprod`: so does a
+* `TauCeti.HomologicalOrientation.localIndex_eq_one_of_apply_eq_sub_of_injective_coprod`: so does a
   transverse crossing of real differentiable discs with complex-linear derivatives.
 
 * `TauCeti.localHomologyMap_domRestrict_eq_translate_of_hasFDerivAt`: if `f` is continuous on a
@@ -346,23 +346,23 @@ theorem localIndex_eq_one_of_apply_eq_sub (hn : finrank ℝ (ℂ × ℂ) = n) {F
 
 /-- **A transverse crossing with complex-linear derivatives counts `1`.** If `u₁` and `u₂` are
 real differentiable at `q.1` and `q.2` with derivatives the complex-linear maps `f₁` and `f₂`, and
-`(z, w) ↦ f₁ z + f₂ w` is bijective, then the local index at `q` of a map `F` which is
+`(z, w) ↦ f₁ z + f₂ w` is injective, then the local index at `q` of a map `F` which is
 `(z, w) ↦ u₁ z - u₂ w` near `q` is `1`. Compared with `localIndex_eq_one_of_apply_eq_sub`, `F` need
 only agree with the difference map near `q`, and the hypotheses are stated for real derivatives
-which are complex linear, with transversality as bijectivity of the coproduct. As there, `u₁` and
+which are complex linear, with transversality as injectivity of the coproduct. As there, `u₁` and
 `u₂` need only be differentiable at `q.1` and `q.2` themselves. -/
-theorem localIndex_eq_one_of_apply_eq_sub_of_bijective_coprod (hn : finrank ℝ (ℂ × ℂ) = n)
+theorem localIndex_eq_one_of_apply_eq_sub_of_injective_coprod (hn : finrank ℝ (ℂ × ℂ) = n)
     {F : C(ℂ × ℂ, ℂ × ℂ)} {u₁ u₂ : ℂ → ℂ × ℂ} {q : ℂ × ℂ} (hF : ∀ᶠ p in 𝓝 q, F p = u₁ p.1 - u₂ p.2)
     {f₁ f₂ : ℂ →L[ℂ] ℂ × ℂ} (h₁ : HasFDerivAt u₁ (f₁.restrictScalars ℝ) q.1)
-    (h₂ : HasFDerivAt u₂ (f₂.restrictScalars ℝ) q.2) (hb : Function.Bijective (f₁.coprod f₂)) :
+    (h₂ : HasFDerivAt u₂ (f₂.restrictScalars ℝ) q.2) (hb : Function.Injective (f₁.coprod f₂)) :
     o.localIndex o F q = 1 := by
   have hd := ((h₁.comp q hasFDerivAt_fst).sub (h₂.comp q hasFDerivAt_snd)).congr_of_eventuallyEq hF
   have hf : (f₁.coprod (-f₂)).restrictScalars ℝ =
       (f₁.restrictScalars ℝ).comp (ContinuousLinearMap.fst ℝ ℂ ℂ) -
         (f₂.restrictScalars ℝ).comp (ContinuousLinearMap.snd ℝ ℂ ℂ) := by
     ext v <;> simp [sub_eq_add_neg]
-  exact o.localIndex_eq_one_of_hasFDerivAt hn (hasFDerivAt_of_restrictScalars ℝ hd hf)
-    ((ContinuousLinearMap.bijective_coprod_neg_iff _ _).2 hb).injective
+  exact o.localIndex_eq_one_of_hasFDerivAt hn (hasFDerivAt_of_restrictScalars ℝ hd hf) <|
+    (ContinuousLinearMap.injective_coprod_neg_iff _ _).2 hb
 
 /-! #### Examples -/
 

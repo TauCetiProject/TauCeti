@@ -199,7 +199,7 @@ private theorem exists_pos_forall_localIndex_eq_one (hK : IsCompact K)
     (hhol : ∀ q ∈ K.offDiag, u q.1 = u q.2 → ∀ᶠ z in 𝓝 q.1, DifferentiableAt ℂ u z) :
     ∃ δ > 0, ∀ h : ℂ → ℂ × ℂ, ContDiff ℝ 1 h → (∀ z, ‖h z‖ ≤ δ) → (∀ z, ‖fderiv ℝ h z‖ ≤ δ) →
       ∀ q ∈ K.offDiag, u q.1 + h q.1 = u q.2 + h q.2 → fderiv ℝ h q.1 = 0 → fderiv ℝ h q.2 = 0 →
-        Bijective ((fderiv ℝ u q.1).coprod (fderiv ℝ u q.2)) →
+        Injective ((fderiv ℝ u q.1).coprod (fderiv ℝ u q.2)) →
         ∀ G : C(ℂ × ℂ, ℂ × ℂ), (∀ q ∈ K ×ˢ K, G q = u q.1 + h q.1 - (u q.2 + h q.2)) →
           o.localIndex o G q = 1 := by
   -- The new double points are pairs of interior points of `K` at which `u` is holomorphic.
@@ -219,7 +219,7 @@ private theorem exists_pos_forall_localIndex_eq_one (hK : IsCompact K)
     ((hz.hasFDerivAt.restrictScalars ℝ).fun_add (hd z).hasFDerivAt).congr_fderiv (by
       rw [hz', add_zero])
   rw [hS₁.fderiv_restrictScalars ℝ, hS₂.fderiv_restrictScalars ℝ] at hb
-  exact o.localIndex_eq_one_of_apply_eq_sub_of_bijective_coprod hn
+  exact o.localIndex_eq_one_of_apply_eq_sub_of_injective_coprod hn
     (eventually_of_mem (prod_mem_nhds (mem_interior_iff_mem_nhds.1 hK₁)
       (mem_interior_iff_mem_nhds.1 hK₂)) hG) (hsum hS₁ hq₁) (hsum hS₂ hq₂) hb
 
@@ -275,7 +275,7 @@ theorem exists_contDiff_ncard_doublePoints_eq (hK : IsCompact K)
     fun q hq hq' ↦
       have ⟨h₁, h₂, hb⟩ := htrans q hq hq'
       hone h hh₁ (fun z ↦ (hsmall z).1.le.trans hle₁) (fun z ↦ (hsmall z).2.le.trans hle₁) q hq hq'
-        h₁ h₂ hb G hG
+        h₁ h₂ hb.injective G hG
   refine ⟨hG₁, ?_⟩
   rw [← hcount h hd (fun z ↦ (hsmall z).1.le.trans hle₂) (fun z ↦ (hsmall z).2.le.trans hle₂)
     hfin' F G hF hG, finsum_mem_eq_finite_toFinset_sum _ hfin', ncard_eq_toFinset_card _ hfin',
