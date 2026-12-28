@@ -10,6 +10,7 @@ public import TauCeti.Statistics.Samples.EmpiricalMean
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.McDiarmid.Basic
 import TauCeti.Probability.Moments.SubGamma
+import TauCeti.Statistics.Learning.Stability.Average
 
 /-!
 # Generalization of stable learning algorithms
@@ -82,40 +83,25 @@ theorem integral_integral_sub_empiricalMean_eq_averageStability (hn : n ≠ 0)
     (hd : ∀ i, Integrable (fun S ↦ L S (S i)) (Measure.pi fun _ : Fin n ↦ P)) :
     ∫ S, (∫ z, L S z ∂P - empiricalMean (L S) S) ∂(Measure.pi fun _ : Fin n ↦ P) =
       P.averageStability L := by
-  rw [Measure.averageStability_def]
-  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
+  have : Nonempty (Fin n) := Fin.pos_iff_nonempty.1 (Nat.pos_of_ne_zero hn)
+  have heq := P.integral_sub_eq_integral_integral_sum_update hL hd
+  simp only [Fintype.card_fin] at heq
+  simp only [empiricalMean_def, Measure.averageStability_def]
+  rw [heq]
+  -- Each coordinate of the independent sample has law P.
   set Pn := Measure.pi fun _ : Fin n ↦ P
-  -- the loss at a fresh point that has been put into the sample at the place `i`
   have hu (i : Fin n) : Integrable (fun q : (Fin n → Z) × Z ↦ L (update q.1 i q.2) q.2)
       (Pn.prod P) := by
-    simpa [comp_def] using
-      (measurePreserving_update_prod_pi (fun _ ↦ P) i).integrable_comp_of_integrable (hd i)
-  have hdi (i : Fin n) : ∫ S, L S (S i) ∂Pn = ∫ S, ∫ w, L (update S i w) w ∂P ∂Pn := by
-    simpa using (integral_integral_update_pi (fun _ ↦ P) i (hd i)).symm
-  have hinner : ∀ᵐ S ∂Pn, ∫ S', (∑ i, (L S (S' i) - L (update S i (S' i)) (S' i))) / n ∂Pn =
-      (∑ i, (∫ z, L S z ∂P - ∫ w, L (update S i w) w ∂P)) / n := by
-    filter_upwards [hL.prod_right_ae, ae_all_iff.2 fun i ↦ (hu i).prod_right_ae] with S h1 h2
-    have h1 : Integrable (L S) P := h1
-    have h12 (i : Fin n) : Integrable (fun z ↦ L S z - L (update S i z) z) P := h1.sub (h2 i)
-    rw [integral_div, integral_finsetSum _ fun i _ ↦
-      integrable_comp_eval (μ := fun _ : Fin n ↦ P) (h12 i)]
-    congr 1
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [integral_comp_eval (μ := fun _ : Fin n ↦ P) (h12 i).aestronglyMeasurable,
-      integral_sub h1 (h2 i)]
-  have hLi : Integrable (fun S ↦ ∫ z, L S z ∂P) Pn := hL.integral_prod_left
-  have hui (i : Fin n) : Integrable (fun S ↦ ∫ w, L (update S i w) w ∂P) Pn :=
-    (hu i).integral_prod_left
-  have hdiff (i : Fin n) (_ : i ∈ Finset.univ) :
-      Integrable (fun S ↦ ∫ z, L S z ∂P - ∫ w, L (update S i w) w ∂P) Pn := hLi.sub (hui i)
-  simp only [empiricalMean_def]
-  rw [integral_congr_ae hinner, integral_div,
-    integral_sub hLi ((integrable_finsetSum _ fun i _ ↦ hd i).div_const _), integral_div,
-    integral_finsetSum _ fun i _ ↦ hd i,
-    integral_finsetSum _ hdiff]
-  simp only [hdi, integral_sub hLi (hui _), Finset.sum_sub_distrib, Finset.sum_const,
-    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  field_simp
+    simpa only [update_self] using integrable_comp_update_prod (fun _ ↦ P) i (hd i)
+  apply integral_congr_ae
+  filter_upwards [hL.prod_right_ae, ae_all_iff.2 fun i ↦ (hu i).prod_right_ae] with S h1 h2
+  have h1 : Integrable (L S) P := h1
+  have h12 (i : Fin n) : Integrable (fun z ↦ L S z - L (update S i z) z) P := h1.sub (h2 i)
+  rw [integral_div, integral_div, integral_finsetSum _ fun i _ ↦ h12 i,
+    integral_finsetSum _ fun i _ ↦ integrable_comp_eval (μ := fun _ : Fin n ↦ P) (h12 i)]
+  congr 1
+  exact Finset.sum_congr rfl fun i _ ↦
+    (integral_comp_eval (μ := fun _ : Fin n ↦ P) (h12 i).aestronglyMeasurable).symm
 
 /-- The average stability of a `β`-uniformly stable algorithm on samples of size `n ≠ 0` is at most
 `β` in absolute value. -/

@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Claude
+Authors: Claude, The Tau Ceti contributors
 -/
 module
 
@@ -30,7 +30,7 @@ is `TauCeti.uniformStability_rkhs_regularized` in
 
 ## Main results
 
-* `TauCeti.norm_sub_le_of_isMinOn_regularizedERM`: the displacement of the minimizer.
+* `TauCeti.norm_sub_le_of_isMinOn_sum_update`: the displacement of the minimizer.
 * `TauCeti.uniformStability_regularized`: uniform stability for a strongly convex objective.
 * `TauCeti.uniformStability_strongConvexOn`: empirical risk minimization for strongly convex losses.
 
@@ -41,45 +41,50 @@ is `TauCeti.uniformStability_rkhs_regularized` in
 
 public section
 
-open Set Function
+open Finset Set Function
 open scoped NNReal BigOperators
 
 namespace TauCeti
 
+variable {ι : Type*} [Fintype ι]
+
+/-- **Displacement of an empirical risk minimizer.** Let every loss `f z` be `μ`-strongly convex on
+`s`, with `μ > 0`, and let `h` and `h'` minimize over `s` the empirical risks
+`g ↦ n⁻¹ ∑ⱼ f(zⱼ, g)` of a sample `S` and of the sample with its `i`-th point replaced by `w`. If
+the difference `f (S i) - f w` of the two exchanged losses grows from `h` to `h'` by at most
+`K ‖h' - h‖`, then `‖h' - h‖ ≤ K / (n μ)`. -/
+theorem norm_sub_le_of_isMinOn_sum_update {Z E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [DecidableEq ι] {s : Set E} {f : Z → E → ℝ} {μ : ℝ} {K : ℝ≥0} (hμ : 0 < μ)
+    (hf : ∀ z, StrongConvexOn s μ (f z)) {S : ι → Z} {i : ι} {w : Z} {h h' : E} (hs : h ∈ s)
+    (hs' : h' ∈ s) (hh : IsMinOn (fun g ↦ (∑ j, f (S j) g) / Fintype.card ι) s h)
+    (hh' : IsMinOn (fun g ↦ (∑ j, f (Function.update S i w j) g) / Fintype.card ι) s h')
+    (hK : (f (S i) h' - f w h') - (f (S i) h - f w h) ≤ K * ‖h' - h‖) :
+    ‖h' - h‖ ≤ K / (Fintype.card ι * μ) := by
+  have hn : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 (Fintype.card_pos_iff.2 ⟨i⟩)
+  -- Minimizers of the average minimize the sum, which is `n μ`-strongly convex.
+  have hgrow {T : ι → Z} {x y : E} (hx : x ∈ s) (hy : y ∈ s)
+      (hmin : IsMinOn (fun g ↦ (∑ j, f (T j) g) / Fintype.card ι) s x) :
+      Fintype.card ι * μ / 2 * ‖x - y‖ ^ 2 ≤ ∑ j, f (T j) y - ∑ j, f (T j) x := by
+    have hsum : StrongConvexOn s (Fintype.card ι * μ) fun g ↦ ∑ j, f (T j) g := by
+      simpa only [sum_const, card_univ, nsmul_eq_mul] using
+        strongConvexOn_sum (t := univ) (hf w).1 fun j _ ↦ hf (T j)
+    exact hsum.mul_norm_sub_sq_le_sub_of_isMinOn hx
+      (isMinOn_iff.2 fun g hg ↦ (div_le_div_iff_of_pos_right hn).1 (isMinOn_iff.1 hmin g hg)) hy
+  have g1 := hgrow hs hs' hh
+  have g2 := hgrow hs' hs hh'
+  rw [norm_sub_rev h h'] at g1
+  -- Only the replaced terms survive in the difference of the two sums.
+  have e (g : E) : ∑ j, f (S j) g - ∑ j, f (Function.update S i w j) g = f (S i) g - f w g := by
+    have hu := sum_update_add_apply_of_mem (mem_univ i) (fun j ↦ f (S j) g) (f w g)
+    simp only [← Function.apply_update (fun _ z ↦ f z g) S i w] at hu
+    linarith
+  refine le_div_of_mul_sq_le_mul (mul_pos hn hμ) K.coe_nonneg (norm_nonneg _) ?_
+  linarith [e h, e h']
+
 section NormedSpace
 
-variable {Z E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Fintype ι] [DecidableEq ι]
+variable {Z E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [DecidableEq ι]
   {s : Set E} {ℓ : Z → E → ℝ} {R : E → ℝ} {K : ℝ≥0} {m : ℝ} {A : (ι → Z) → E}
-
-/-- **Displacement of a regularized empirical risk minimizer.** Let `a` and `b` minimize over `s`
-the objectives `h ↦ (𝔼 j, ℓ (S j) h) + R h` of a sample `S` of `n` points, indexed by a finite type,
-and of the sample in which the `i`-th point of `S` is replaced by `w`. If the objective of `S` is
-`m`-strongly convex on `s`, with `m > 0`, and the losses `ℓ (S i)` and `ℓ w` of the two points are
-`K`-Lipschitz on `s`, then `‖a - b‖ ≤ 2 K / (n m)`. -/
-theorem norm_sub_le_of_isMinOn_regularizedERM {S : ι → Z} {i : ι} {w : Z} {a b : E}
-    (hm : 0 < m) (hi : LipschitzOnWith K (ℓ (S i)) s) (hw : LipschitzOnWith K (ℓ w) s)
-    (hconv : StrongConvexOn s m fun h ↦ (𝔼 j, ℓ (S j) h) + R h)
-    (ha : a ∈ s) (hb : b ∈ s)
-    (hmin : IsMinOn (fun h ↦ (𝔼 j, ℓ (S j) h) + R h) s a)
-    (hmin' : IsMinOn (fun h ↦ (𝔼 j, ℓ (update S i w j) h) + R h) s b) :
-    ‖a - b‖ ≤ 2 * K / (Fintype.card ι * m) := by
-  have hn : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 (Fintype.card_pos_iff.2 ⟨i⟩)
-  -- the two objectives differ by the loss at the replaced point
-  have hobj (h : E) : (𝔼 j, ℓ (S j) h) + R h -
-      ((𝔼 j, ℓ (update S i w j) h) + R h) = (ℓ (S i) h - ℓ w h) / Fintype.card ι := by
-    have hu := Finset.sum_update_add_apply_of_mem (Finset.mem_univ i) (fun j ↦ ℓ (S j) h) (ℓ w h)
-    simp only [← apply_update (fun _ z ↦ ℓ z h) S i w] at hu
-    rw [add_sub_add_right_eq_sub, Fintype.expect_eq_sum_div_card, Fintype.expect_eq_sum_div_card,
-      ← sub_div]
-    congr 1
-    linarith
-  have hd := hconv.mul_norm_sub_sq_le_of_isMinOn_of_isMinOn (C := 2 * K / Fintype.card ι)
-    ha hb hmin hmin' fun h hh ↦ by
-      rw [hobj, hobj, ← sub_div, div_mul_eq_mul_div, two_mul]
-      apply div_le_div_of_nonneg_right _ hn.le
-      exact (le_abs_self _).trans (by simpa using (hi.sub hw).norm_sub_le hb hh)
-  rw [← div_div]
-  exact le_div_of_mul_sq_le_mul hm (by positivity) (norm_nonneg _) hd
 
 /-- **Uniform stability of regularized empirical risk minimization.** Let the loss
 `ℓ z` be `K`-Lipschitz on `s` for every `z`, and let the objective
@@ -91,14 +96,26 @@ theorem uniformStability_regularized (hm : 0 < m) (hℓ : ∀ z, LipschitzOnWith
     (hA : ∀ S, A S ∈ s)
     (hmin : ∀ S, IsMinOn (fun h ↦ (𝔼 j, ℓ (S j) h) + R h) s (A S))
     (S : ι → Z) (i : ι) (w z : Z) :
-    |ℓ z (A (update S i w)) - ℓ z (A S)| ≤ 2 * K ^ 2 / (Fintype.card ι * m) :=
+    |ℓ z (A (update S i w)) - ℓ z (A S)| ≤ 2 * K ^ 2 / (Fintype.card ι * m) := by
+  have hne : Nonempty ι := ⟨i⟩
+  let f (z : Z) (h : E) := ℓ z h + R h
+  have hf (z : Z) : StrongConvexOn s m (f z) := by
+    simpa only [Fintype.expect_const, f] using hconv (fun _ ↦ z)
+  have hobj (T : ι → Z) (h : E) :
+      (∑ j, f (T j) h) / Fintype.card ι = (𝔼 j, ℓ (T j) h) + R h := by
+    rw [← Fintype.expect_eq_sum_div_card]
+    simp only [f, Finset.expect_add_distrib, Fintype.expect_const]
   calc |ℓ z (A (update S i w)) - ℓ z (A S)| ≤ K * ‖A (update S i w) - A S‖ :=
         (hℓ z).norm_sub_le (hA _) (hA _)
     _ ≤ K * (2 * K / (Fintype.card ι * m)) := by
         gcongr
-        rw [norm_sub_rev]
-        exact norm_sub_le_of_isMinOn_regularizedERM hm (hℓ _) (hℓ _) (hconv _) (hA _) (hA _)
-          (hmin _) (hmin _)
+        have hmin' (T : ι → Z) : IsMinOn (fun h ↦ (∑ j, f (T j) h) / Fintype.card ι) s (A T) := by
+          simpa only [hobj] using hmin T
+        refine (norm_sub_le_of_isMinOn_sum_update (K := 2 * K) hm hf (hA S) (hA _)
+          (hmin' S) (hmin' (update S i w)) ?_).trans_eq (by push_cast; rfl)
+        simp only [f, add_sub_add_right_eq_sub]
+        exact (le_abs_self _).trans (by
+          simpa [two_mul] using ((hℓ (S i)).sub (hℓ w)).norm_sub_le (hA (update S i w)) (hA S))
     _ = 2 * K ^ 2 / (Fintype.card ι * m) := by ring
 
 /-- **Stability of empirical risk minimization for strongly convex losses.** If every loss `ℓ z`
