@@ -10,7 +10,6 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Normed.Field.AtInfinity
 import TauCeti.Analysis.ODE.Complex.Fuchsian
 import TauCeti.Analysis.ODE.Complex.Wronskian
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex.Deriv
 
 /-!
 # Fuchsian equations with at most three singular points
@@ -331,17 +330,19 @@ theorem eulerEquation_iff {c ρ ρ' : ℂ} (hρ : ρ ≠ ρ') {U : Set ℂ} (hU 
     (DifferentiableOn ℂ w U ∧ ∀ z ∈ U, deriv (deriv w) z + (1 - ρ - ρ') / (z - c) * deriv w z +
       ρ * ρ' / (z - c) ^ 2 * w z = 0) ↔
       ∃ C₁ C₂ : ℂ, ∀ z ∈ U, w z = C₁ * (z - c) ^ ρ + C₂ * (z - c) ^ ρ' := by
+  have hs (z : ℂ) : HasDerivAt (fun x => x - c) 1 z := (hasDerivAt_id z).sub_const c
   -- The combinations of the two powers solve the equation.
   have hsol (C₁ C₂ : ℂ) {w : ℂ → ℂ} (hC : ∀ z ∈ U, w z = C₁ * (z - c) ^ ρ + C₂ * (z - c) ^ ρ') :
       DifferentiableOn ℂ w U ∧ ∀ z ∈ U, deriv (deriv w) z + (1 - ρ - ρ') / (z - c) * deriv w z +
         ρ * ρ' / (z - c) ^ 2 * w z = 0 := by
-    have hd (z : ℂ) (hz : z ∈ U) := ((hasDerivAt_sub_cpow (hUs z hz) ρ).const_mul C₁).fun_add
-      ((hasDerivAt_sub_cpow (hUs z hz) ρ').const_mul C₂)
+    have hd (z : ℂ) (hz : z ∈ U) := (((hs z).cpow_const (c := ρ) (hUs z hz)).const_mul C₁).fun_add
+      (((hs z).cpow_const (c := ρ') (hUs z hz)).const_mul C₂)
     have hw : DifferentiableOn ℂ w U := fun z hz =>
       (hd z hz).differentiableAt.differentiableWithinAt.congr hC (hC z hz)
     refine ⟨hw, euler_of_firstIntegral (K := C₂ * (ρ' - ρ)) hU hUs hw fun z hz => ?_⟩
     have hz0 := slitPlane_ne_zero (hUs z hz)
-    rw [Set.EqOn.deriv hC hU hz, (hd z hz).deriv, hC z hz]
+    rw [Set.EqOn.deriv hC hU hz, (hd z hz).deriv, hC z hz, cpow_sub _ _ hz0, cpow_sub _ _ hz0,
+      cpow_one]
     field_simp
     ring
   refine ⟨fun ⟨hw, hw'⟩ => ?_, fun ⟨C₁, C₂, hC⟩ => hsol C₁ C₂ hC⟩
@@ -355,8 +356,9 @@ theorem eulerEquation_iff {c ρ ρ' : ℂ} (hρ : ρ ≠ ρ') {U : Set ℂ} (hU 
   have hp (σ : ℂ) : (z₀ - c) ^ σ ≠ 0 := by simp [hz0]
   refine ne_of_eq_of_ne ?_ (div_ne_zero (mul_ne_zero (mul_ne_zero (sub_ne_zero.2 hρ.symm) (hp ρ))
     (hp ρ')) hz0)
-  rw [(hasDerivAt_sub_cpow (hUs z₀ hz₀) ρ).deriv,
-    (hasDerivAt_sub_cpow (hUs z₀ hz₀) ρ').deriv]
+  rw [((hs z₀).cpow_const (c := ρ) (hUs z₀ hz₀)).deriv,
+    ((hs z₀).cpow_const (c := ρ') (hUs z₀ hz₀)).deriv, cpow_sub _ _ hz0, cpow_sub _ _ hz0,
+    cpow_one]
   field_simp
 
 /-- **Solutions of Euler's equation, equal exponents.** On a preconnected open set `U` on which
@@ -377,13 +379,13 @@ theorem eulerEquation_iff_of_eq {c ρ : ℂ} {U : Set ℂ} (hU : IsOpen U) (hUc 
   have hsol (C₁ C₂ : ℂ) {w : ℂ → ℂ} (hC : ∀ z ∈ U, w z = (z - c) ^ ρ * (C₁ + C₂ * log (z - c))) :
       DifferentiableOn ℂ w U ∧ ∀ z ∈ U, deriv (deriv w) z + (1 - ρ - ρ) / (z - c) * deriv w z +
         ρ * ρ / (z - c) ^ 2 * w z = 0 := by
-    have hd (z : ℂ) (hz : z ∈ U) := (hasDerivAt_sub_cpow (hUs z hz) ρ).fun_mul
+    have hd (z : ℂ) (hz : z ∈ U) := ((hs z).cpow_const (c := ρ) (hUs z hz)).fun_mul
       ((((hs z).clog (hUs z hz)).const_mul C₂).const_add C₁)
     have hw : DifferentiableOn ℂ w U := fun z hz =>
       (hd z hz).differentiableAt.differentiableWithinAt.congr hC (hC z hz)
     refine ⟨hw, euler_of_firstIntegral (K := C₂) hU hUs hw fun z hz => ?_⟩
     have hz0 := slitPlane_ne_zero (hUs z hz)
-    rw [Set.EqOn.deriv hC hU hz, (hd z hz).deriv, hC z hz]
+    rw [Set.EqOn.deriv hC hU hz, (hd z hz).deriv, hC z hz, cpow_sub _ _ hz0, cpow_one]
     field_simp
     ring
   refine ⟨fun ⟨hw, hw'⟩ => ?_, fun ⟨C₁, C₂, hC⟩ => hsol C₁ C₂ hC⟩
@@ -396,8 +398,8 @@ theorem eulerEquation_iff_of_eq {c ρ : ℂ} {U : Set ℂ} (hU : IsOpen U) (hUc 
     have hz0 := slitPlane_ne_zero (hUs z₀ hz₀)
     have hp : (z₀ - c) ^ ρ ≠ 0 := by simp [hz0]
     refine ne_of_eq_of_ne ?_ (div_ne_zero (mul_ne_zero hp hp) hz0)
-    have hpow := hasDerivAt_sub_cpow (hUs z₀ hz₀) ρ
-    rw [hpow.deriv, (hpow.fun_mul ((hs z₀).clog (hUs z₀ hz₀))).deriv]
+    have hpow := (hs z₀).cpow_const (c := ρ) (hUs z₀ hz₀)
+    rw [hpow.deriv, (hpow.fun_mul ((hs z₀).clog (hUs z₀ hz₀))).deriv, cpow_sub _ _ hz0, cpow_one]
     field_simp
     ring)
   exact ⟨A, B, fun z hz => by rw [hAB z hz]; ring⟩

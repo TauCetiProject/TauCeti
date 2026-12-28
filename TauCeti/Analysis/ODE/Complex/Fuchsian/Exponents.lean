@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.ODE.Complex.Fuchsian
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.QuadraticDiscriminant
-import TauCeti.Analysis.Contour.PolarPart.PartialFraction
-import TauCeti.Analysis.Normed.Field.AtInfinity
+import TauCeti.Analysis.Contour.Residue.SimplePole
+import TauCeti.Analysis.ODE.Complex.Fuchsian.ThreePoints
 
 /-!
 # Recovering Fuchsian coefficients from exponents
@@ -350,25 +350,26 @@ theorem _root_.Ne.exists_riemannEquation_of_fuchsian_three_points {α β γ : �
       f z = (1 - a₁ - a₂) / (z - α) + (1 - b₁ - b₂) / (z - β) + (1 - c₁ - c₂) / (z - γ) ∧
         g z = ((α - β) * (α - γ) * a₁ * a₂ / (z - α) + (β - α) * (β - γ) * b₁ * b₂ / (z - β) +
           (γ - α) * (γ - β) * c₁ * c₂ / (z - γ)) / ((z - α) * (z - β) * (z - γ)) := by
-  have hf₀' : Tendsto f (cobounded ℂ) (𝓝 0) := tendsto_zero_of_tendsto_mul_cobounded le_rfl hf₀
-  -- `z³ g(z) = z (z (z g(z)))`, so two cancellations of `z` give `z g(z) → 0`.
-  have hg₀' : Tendsto (fun z ↦ z * g z) (cobounded ℂ) (𝓝 0) := by
-    refine tendsto_zero_of_tendsto_mul_cobounded le_rfl
-      (tendsto_zero_of_tendsto_mul_cobounded le_rfl (hg₀.congr fun z => ?_))
-    ring
-  obtain ⟨A₁, B₁, C₁, hC, h⟩ := fuchsian_partial_fractions (A := {α, β, γ}) (by simpa using hf)
-    (by simpa using hg) (by simpa using hfm) (by simpa using hgm) (by simpa using hfo)
-    (by simpa using hgo) hf₀' hg₀'
-  obtain ⟨hB, hD⟩ := sum_eq_zero_of_tendsto_pow_three_mul (fun z hz => (h z hz).2) hg₀
-  have hA : ∑ c ∈ {α, β, γ}, A₁ c = 2 := by
-    refine tendsto_nhds_unique (tendsto_mul_sum_div_sub_cobounded id A₁) (hf₀.congr' ?_)
-    filter_upwards [isBounded_def.mp ({α, β, γ} : Finset ℂ).finite_toSet.isBounded] with z hz
-    rw [(h z hz).1]
-    simp only [id]
-  choose ρ ρ' hρ using fun c => exists_forall_sub_mul_sub_eq_of_isSquare_discrim
-    (IsAlgClosed.isSquare (discrim 1 (A₁ c - 1) (B₁ c)))
-  obtain ⟨hsum, hR⟩ := (hαβ.fuchsian_three_points_iff_riemannEquation hαγ hβγ ρ ρ').1
-    ⟨A₁, B₁, C₁, hC, fun c _ => hρ c, hA, hB, hD, h⟩
-  exact ⟨ρ α, ρ' α, ρ β, ρ' β, ρ γ, ρ' γ, hsum, fun z hα hβ hγ => hR z (by simp [hα, hβ, hγ])⟩
+  have hexp (c : ℂ) (hc : c ∈ ({α, β, γ} : Set ℂ)) :
+      ∃ r s : ℂ, Tendsto (fun z => (z - c) * f z) (𝓝[≠] c) (𝓝 (1 - r - s)) ∧
+        Tendsto (fun z => (z - c) ^ 2 * g z) (𝓝[≠] c) (𝓝 (r * s)) := by
+    have hF := Contour.tendsto_sub_mul_nhds_residue (hfm c hc) (hfo c hc)
+    have hm : MeromorphicAt ((· - c) ^ 2) c :=
+      ((analyticAt_id.sub analyticAt_const).pow 2).meromorphicAt
+    obtain ⟨G, hG⟩ := tendsto_nhds_of_meromorphicOrderAt_nonneg (hm.mul (hgm c hc)) (by
+      rw [meromorphicOrderAt_mul hm (hgm c hc), meromorphicOrderAt_pow_id_sub_const]
+      exact le_trans (by decide : (0 : WithTop ℤ) ≤ (↑(2 : ℕ) + ↑(-2 : ℤ)))
+        (add_le_add_right (hgo c hc) _))
+    obtain ⟨r, s, hsum, hprod⟩ := exists_add_eq_and_mul_eq_of_isSquare_discrim
+      (s := 1 - Contour.residue f c) (p := G) (IsAlgClosed.isSquare _)
+    refine ⟨r, s, ?_, ?_⟩
+    · rwa [sub_sub, hsum, sub_sub_cancel]
+    · rw [hprod]
+      exact hG
+  obtain ⟨a₁, a₂, hfα, hgα⟩ := hexp α (by simp)
+  obtain ⟨b₁, b₂, hfβ, hgβ⟩ := hexp β (by simp)
+  obtain ⟨c₁, c₂, hfγ, hgγ⟩ := hexp γ (by simp)
+  obtain ⟨hsum, hR⟩ := fuchsian_coeffs_eq_riemann hαβ hβγ hαγ hf hg hfα hfβ hfγ hgα hgβ hgγ hf₀ hg₀
+  exact ⟨a₁, a₂, b₁, b₂, c₁, c₂, hsum, fun z hα hβ hγ => hR z (by simp [hα, hβ, hγ])⟩
 
 end TauCeti
