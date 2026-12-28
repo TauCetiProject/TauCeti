@@ -70,9 +70,11 @@ equivalences of Mathlib's bicategories, applied to the one-object bicategory of 
 The endomorphisms of an invertible object `X` are the scalars `𝟙_ C ⟶ 𝟙_ C` acting on it
 (`CategoryTheory.MonoidalCategory.endTensorUnitMulEquiv`). So in a braided monoidal category the
 self-braiding `β_ X X` is the action of a unique scalar on the invertible object `X ⊗ X`
-(`CategoryTheory.MonoidalCategory.selfBraidingScalar`). In a symmetric monoidal category this
-scalar squares to the identity. In a derived category of modules with the Koszul sign rule it is
-`-1` on the shift `𝟙[1]` of the unit; that computation is not part of this file.
+(`CategoryTheory.MonoidalCategory.selfBraidingScalar`). Up to this scalar, a morphism
+`s : 𝟙_ C ⟶ X` acts on `X` in the same way from the left and from the right
+(`CategoryTheory.MonoidalCategory.rightUnitor_inv_comp_whiskerLeft_eq`). In a symmetric monoidal
+category this scalar squares to the identity. In a derived category of modules with the Koszul sign
+rule it is `-1` on the shift `𝟙[1]` of the unit; that computation is not part of this file.
 
 ## Main definitions
 
@@ -409,6 +411,25 @@ theorem eq_selfBraidingScalar_iff (ε : 𝟙_ C ⟶ 𝟙_ C) :
     (scalarRightHom_injective (X ⊗ X) (End.ext ?_))
   rw [TauCeti.scalarRightHom_apply_asHom, TauCeti.scalarRightHom_apply_asHom, ← h,
     braiding_eq_selfBraidingScalar]
+
+/-- The scalar of the self-braiding is invertible. -/
+instance isIso_selfBraidingScalar : IsIso (selfBraidingScalar X) := by
+  refine (isUnit_iff_isIso (.of (selfBraidingScalar X))).1
+    ((MulEquiv.isUnit_map (endTensorUnitMulEquiv (X ⊗ X))).1 ((isUnit_iff_isIso _).2 ?_))
+  rw [endTensorUnitMulEquiv_apply, TauCeti.scalarRightHom_apply_asHom,
+    ← braiding_eq_selfBraidingScalar]
+  infer_instance
+
+variable {X} in
+/-- The two actions `X ≅ X ⊗ 𝟙_ C ⟶ X ⊗ X` and `X ≅ 𝟙_ C ⊗ X ⟶ X ⊗ X` of a morphism `s : 𝟙_ C ⟶ X`
+to an invertible object differ by the scalar of the self-braiding. -/
+theorem rightUnitor_inv_comp_whiskerLeft_eq (s : 𝟙_ C ⟶ X) :
+    (ρ_ X).inv ≫ X ◁ s =
+      (TauCeti.scalarRightHom X (.of (selfBraidingScalar X))).asHom ≫ (λ_ X).inv ≫ s ▷ X := by
+  have h := BraidedCategory.braiding_naturality_left s X
+  rw [braiding_eq_selfBraidingScalar] at h
+  rw [End.scalarRightHom_naturality, TauCeti.scalarRightHom_apply_asHom, Category.assoc, h,
+    leftUnitor_inv_braiding_assoc]
 
 /-- The self-braiding of the unit is the identity, so its scalar is the identity. -/
 @[simp]

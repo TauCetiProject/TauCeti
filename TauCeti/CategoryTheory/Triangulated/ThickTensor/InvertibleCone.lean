@@ -76,12 +76,11 @@ theorem whiskerLeft_tensorHom_self_eq_zero_of_distTriang [∀ Y : C, (tensorRigh
     (hT : Triangle.mk f g h ∈ distTriang C) : Z ◁ (f ⊗ₘ f) = 0 := by
   -- The braiding of `U` with itself is a scalar, so `U ◁ f` and `f ▷ U` agree up to a scalar.
   have h₁ : U ◁ f ≫ g ▷ U = 0 := by
-    have hfg : U ◁ f ≫ U ◁ g = 0 := by
+    have hfg : f ▷ U ≫ g ▷ U = 0 := by
       have : f ≫ g = 0 := comp_distTriang_mor_zero₁₂ _ hT
-      rw [← whiskerLeft_comp, this, ← curriedTensor_obj_map, Functor.map_zero]
-    rw [← cancel_mono (β_ Z U).hom, Category.assoc, BraidedCategory.braiding_naturality_left,
-      braiding_eq_selfBraidingScalar, ← scalarRightHom_apply_asHom _ (.of _),
-      End.scalarRightHom_naturality, reassoc_of% hfg, zero_comp, zero_comp]
+      rw [← comp_whiskerRight, this, zero_whiskerRight_of_preservesZeroMorphisms]
+    rw [← cancel_epi (ρ_ U).inv, reassoc_of% rightUnitor_inv_comp_whiskerLeft_eq f, hfg]
+    simp only [comp_zero]
   -- So the action of `f` on `Z` factors through `h`.
   obtain ⟨k, hk⟩ : ∃ k : (𝟙_ C)⟦(1 : ℤ)⟧ ⟶ Z ⊗ U, (ρ_ Z).inv ≫ Z ◁ f = h ≫ k :=
     Triangle.yoneda_exact₃ _ hT ((ρ_ Z).inv ≫ Z ◁ f) <| show g ≫ (ρ_ Z).inv ≫ Z ◁ f = 0 by
