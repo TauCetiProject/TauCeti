@@ -51,7 +51,8 @@ and the resolvent `(ζ - A)⁻¹` is the primary function of the jet of `z ↦ (
 ## Main results
 
 * `TauCeti.exists_isHermiteInterpolant`: over a field of characteristic zero, every jet has an
-  interpolant.
+  interpolant, and `TauCeti.exists_isHermiteInterpolant_and_primaryFunction_eq_aeval`: the
+  primary function is the value of one.
 * `TauCeti.commute_primaryFunction`, `TauCeti.primaryFunction_conj`,
   `TauCeti.primaryFunction_transpose`: commutation, similarity and transposition.
 * `TauCeti.primaryFunction_diagonal`: the primary function of a diagonal matrix, over any field,
@@ -231,6 +232,14 @@ theorem exists_isHermiteInterpolant [CharZero K] (A : Matrix n n K) (jet : K →
     rw [Multiset.mem_toFinset, mem_roots hm, ← rootMultiplicity_pos hm, ← jordanIndex_def]
     exact (jordanIndex_pos_iff A μ).2 hμ
   rw [← ordinaryHermiteJet_apply Subtype.val (fun μ : s ↦ jordanIndex A μ) f ⟨μ, hμs⟩ ⟨j, hj⟩, hf]
+
+/-- Over a field of characteristic zero, the primary function is the value at `A` of a Hermite
+interpolant of the jet. Over an algebraically closed field every interpolant gives it
+(`TauCeti.primaryFunction_eq_aeval`). -/
+theorem exists_isHermiteInterpolant_and_primaryFunction_eq_aeval [CharZero K] (A : Matrix n n K)
+    (jet : K → ℕ → K) : ∃ r, IsHermiteInterpolant A jet r ∧ primaryFunction A jet = aeval A r := by
+  have h := exists_isHermiteInterpolant A jet
+  exact ⟨h.choose, h.choose_spec, by rw [primaryFunction, dite_eq_left h]⟩
 
 /-- **Diagonal matrices.** Over any field, the primary function of a diagonal matrix applies the
 value `jet μ 0` of the jet to each diagonal entry `μ`. -/

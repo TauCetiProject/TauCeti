@@ -31,12 +31,15 @@ together with its exact domain of summability and truncated power-series remaind
   `1 ≤ s`, it is at most `y⁻²` (in particular `-log (1 - x⁻¹) - x⁻¹ ≤ (x ^ 2)⁻¹` for `2 ≤ x`).
 * `Real.neg_log_one_sub_le_add_two_mul_sq`: for `x ≤ 1/2`, `-log (1 - x)` is at most
   `x + 2 x ^ 2`.
+* `Real.abs_mul_neg_log_one_sub_sub_le`: for `x ≤ 1/2` and `a ≥ 0`, replacing `a x` by
+  `-a log (1 - x)` changes the distance to any point by at most `2 a x ^ 2`.
 * `Real.neg_log_one_sub_le_two_mul`: for `0 ≤ x ≤ 1/2`, `-log (1 - x)` is at most `2 x`.
 * `Real.log_one_sub_neg`: `log (1 - x) < 0` for `0 < x < 1`.
 * `Real.neg_log_one_sub_nonneg`: `0 ≤ -log (1 - x)` for `0 ≤ x ≤ 1`.
 * `Real.neg_log_one_sub_le_iff`: for `x < 1`, `-log (1 - x) ≤ c ↔ x ≤ 1 - exp (-c)`.
 * `Real.hasSum_pow_div_natCast` and `Real.summable_pow_div_natCast_iff`: the series
   `∑ xⁿ / n` sums to `-log (1 - x)` for `|x| < 1` and is summable exactly there.
+* `Real.neg_log_one_sub_mul_add_le`: `x ↦ -log (1 - x) / x - x / 2` is nondecreasing on `(0, 1)`.
 * `Real.neg_log_one_sub_mul_le`: for `|x|, |y| < 1` and `ε > 0`,
   `-log (1 - x y) ≤ (ε (-log (1 - x²)) + ε⁻¹ (-log (1 - y²))) / 2`, by the arithmetic-geometric
   mean inequality applied termwise to the series.
@@ -158,6 +161,16 @@ theorem neg_log_one_sub_le_add_two_mul_sq {x : ℝ} (hx : x ≤ 1 / 2) :
   rw [div_le_iff₀ h1]
   nlinarith [mul_nonneg (sq_nonneg x) (by linarith : 0 ≤ 1 - 2 * x)]
 
+/-- For `x ≤ 1/2` and `a ≥ 0`, replacing `a x` by `-a log (1 - x)` changes the distance to `c` by
+at most `2 a x ^ 2`. -/
+theorem abs_mul_neg_log_one_sub_sub_le {a x : ℝ} (ha : 0 ≤ a) (hx : x ≤ 1 / 2) (c : ℝ) :
+    |a * -log (1 - x) - c| ≤ |a * x - c| + 2 * (a * x ^ 2) := by
+  have h1 := neg_log_one_sub_le_add_two_mul_sq hx
+  have h2 := neg_log_one_sub_sub_nonneg (x := x) (by linarith)
+  refine (abs_sub_le _ (a * x) _).trans ?_
+  rw [add_comm, ← mul_sub, abs_of_nonneg (mul_nonneg ha h2)]
+  linarith [mul_le_mul_of_nonneg_left h1 ha]
+
 /-- For `0 ≤ x ≤ 1/2`, `-log (1 - x) ≤ 2 x`, since `x + 2 x ^ 2 ≤ 2 x` there. -/
 theorem neg_log_one_sub_le_two_mul {x : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 2) :
     -log (1 - x) ≤ 2 * x := by
@@ -184,6 +197,27 @@ theorem hasSum_pow_div_natCast {x : ℝ} (h : |x| < 1) :
     HasSum (fun n : ℕ => x ^ n / n) (-log (1 - x)) := by
   refine (hasSum_nat_add_iff' 1).mp ?_
   simpa using hasSum_pow_div_log_of_abs_lt_one h
+
+/-- The function `x ↦ -log (1 - x) / x - x / 2` is nondecreasing on `(0, 1)`: its power series
+`1 + ∑ xⁿ / (n + 1)`, over `n ≥ 2`, has nonnegative coefficients. The statement is multiplied by
+`x y` and includes `x = 0`. -/
+theorem neg_log_one_sub_mul_add_le {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (hy : y < 1) :
+    -log (1 - x) * y + x * y * (y - x) / 2 ≤ -log (1 - y) * x := by
+  have hy0 := hx.trans hxy
+  have hsx :=
+    (hasSum_pow_div_log_of_abs_lt_one (abs_lt.2 ⟨by linarith, hxy.trans_lt hy⟩)).mul_right y
+  have hsy := (hasSum_pow_div_log_of_abs_lt_one (abs_lt.2 ⟨by linarith, hy⟩)).mul_right x
+  refine hasSum_le (fun n ↦ ?_) (hsx.add (hasSum_pi_single 1 (x * y * (y - x) / 2))) hsy
+  rcases eq_or_ne n 1 with rfl | hn
+  · simp only [Pi.single_eq_same]
+    norm_num
+    linarith
+  · have hpow : x ^ n ≤ y ^ n := by gcongr
+    rw [Pi.single_eq_of_ne hn, add_zero, div_mul_eq_mul_div, div_mul_eq_mul_div]
+    gcongr ?_ / _
+    calc x ^ (n + 1) * y = x ^ n * (x * y) := by ring
+      _ ≤ y ^ n * (x * y) := by gcongr
+      _ = y ^ (n + 1) * x := by ring
 
 /-- The series `∑ xⁿ / n` is summable exactly when `|x| < 1`. For `|x| ≥ 1` its terms dominate
 the harmonic series in absolute value. -/
