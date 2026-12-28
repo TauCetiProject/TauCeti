@@ -18,8 +18,8 @@ inequality passes to limits in `L¹`.
 
 Let `X` be a real submartingale and `w` a sequence of times which decreases. The expectations
 `μ[X (w n)]` decrease, and if they are bounded below, then `X (w n)` converges almost everywhere and
-in `L¹`. No bound on the absolute values is assumed, and none would suffice forwards in time: a
-nonnegative martingale bounded in `L¹` need not converge in `L¹` as time increases.
+in `L¹`. No bound on the `L¹` norms is assumed. Forwards in time, a uniform bound on the `L¹` norms
+alone does not ensure convergence in `L¹`, even for a nonnegative martingale.
 
 The proof is a Doob decomposition read backwards. The conditional gains
 `μ[X (w k) | ℱ (w (k + 1))] - X (w (k + 1))` are nonnegative, and the sum of their integrals is the

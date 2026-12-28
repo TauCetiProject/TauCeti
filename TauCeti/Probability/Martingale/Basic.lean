@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.Probability.Moments.CondVar
+import TauCeti.Probability.Process.Filtration.RightCont
 
 /-!
 # Martingale closure properties, division by a process, norms, and submartingale bounds
@@ -65,7 +66,9 @@ with the same filtration and values
 The following results need only a preordered time index. Sampling along a monotone time map
 preserves martingales, supermartingales, and submartingales with respect to the sampled
 filtration (`MeasureTheory.Martingale.comp`, `MeasureTheory.Supermartingale.comp`, and
-`MeasureTheory.Submartingale.comp`). The norm of a Banach-valued
+`MeasureTheory.Submartingale.comp`). On a partially ordered time index, subtracting an integrable
+random variable known just after `t` from a submartingale gives a submartingale at the times after
+`t` (`MeasureTheory.Submartingale.sub_const_Ioi`). The norm of a Banach-valued
 martingale is a submartingale (`MeasureTheory.Martingale.norm`), a continuous linear map between
 Banach spaces sends martingales to martingales (`ContinuousLinearMap.martingale_comp`), and raising
 an almost everywhere nonnegative real submartingale — in particular the norm of a Banach-valued
@@ -177,6 +180,23 @@ theorem Submartingale.comp [LE E] (hX : Submartingale X ℱ μ) (hτ : Monotone 
   simpa only [Filtration.comp_apply] using hX.ae_le_condExp (hτ hij)
 
 end Sampling
+
+/-- A submartingale minus an integrable random variable known just after `t`, that is, measurable
+for the right-continuous filtration at `t`, is a submartingale at the times after `t`. -/
+theorem Submartingale.sub_const_Ioi {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
+    [PartialOrder ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [Preorder E]
+    [AddLeftMono E] {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ] {X : ι → Ω → E} {t : ι}
+    {Z : Ω → E} (hX : Submartingale X ℱ μ) (hZ : StronglyMeasurable[ℱ.rightCont t] Z)
+    (hZi : Integrable Z μ) :
+    Submartingale (fun s : Set.Ioi t ↦ X s - Z)
+      (ℱ.comp (Subtype.val_monotone (· ∈ Set.Ioi t))) μ := by
+  have hZm (s : Set.Ioi t) : StronglyMeasurable[ℱ s] Z :=
+    hZ.mono (ℱ.rightCont_le_of_lt s.property)
+  refine (hX.comp (Subtype.val_monotone (· ∈ Set.Ioi t))).sub_martingale
+    ⟨fun s ↦ ?_, fun {s u} _ ↦ ?_⟩
+  · rw [Filtration.comp_apply]
+    exact hZm s
+  · rw [Filtration.comp_apply, condExp_of_stronglyMeasurable (ℱ.le s) (hZm s) hZi]
 
 /-- An adapted integrable process is a martingale exactly when its integrals on every
 event known at an earlier date are unchanged between the two dates. -/

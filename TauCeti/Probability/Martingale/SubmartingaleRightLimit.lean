@@ -42,7 +42,8 @@ values, give the almost sure convergence.
 * `MeasureTheory.Submartingale.exists_submartingale_rightCont`: the right limits exist and form a
   submartingale for `ℱ₊`.
 * `MeasureTheory.Submartingale.integrable_and_tendsto_nhdsGT_of_ae_tendsto`: an almost sure right
-  limit along a countable set of times is integrable and is a limit in `L¹`.
+  limit along any set of times accumulating at `t` from the right is integrable and is a limit in
+  `L¹`.
 * `MeasureTheory.Submartingale.submartingale_rightCont_of_ae_tendsto`: a process adapted to `ℱ₊`
   and given at each time by such a limit is a submartingale for `ℱ₊`.
 * `MeasureTheory.Submartingale.ae_eq_iff_tendsto_integral_nhdsGT`: for a right-continuous
@@ -66,20 +67,7 @@ namespace MeasureTheory.Submartingale
 variable {ι Ω : Type*} [LinearOrder ι] {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
   {ℱ : Filtration ι mΩ} {X Y : ι → Ω → ℝ} {Z : Ω → ℝ} {t : ι}
 
-variable [SigmaFiniteFiltration μ ℱ]
-
-/-- A submartingale minus a random variable known just after `t`, at the times after `t`. -/
-private theorem sub_const_Ioi (hX : Submartingale X ℱ μ)
-    (hZ : StronglyMeasurable[ℱ.rightCont t] Z) (hZi : Integrable Z μ) :
-    Submartingale (fun s : Ioi t ↦ X s - Z) (ℱ.comp (Subtype.val_monotone (· ∈ Ioi t))) μ := by
-  have hZm (s : Ioi t) : StronglyMeasurable[ℱ s] Z := hZ.mono (ℱ.rightCont_le_of_lt s.property)
-  refine (hX.comp (Subtype.val_monotone (· ∈ Ioi t))).sub_martingale
-    ⟨fun s ↦ ?_, fun {s u} _ ↦ ?_⟩
-  · rw [Filtration.comp_apply]
-    exact hZm s
-  · rw [Filtration.comp_apply, condExp_of_stronglyMeasurable (ℱ.le s) (hZm s) hZi]
-
-variable [TopologicalSpace ι]
+variable [SigmaFiniteFiltration μ ℱ] [TopologicalSpace ι]
 
 /-- The submartingale inequality between `X t` and a right limit of `X` at `t` in `L¹`. -/
 private theorem setIntegral_le_of_tendsto_nhdsGT (hX : Submartingale X ℱ μ) [(𝓝[>] t).NeBot]
@@ -180,17 +168,22 @@ private theorem exists_tendsto_nhdsGT (hX : Submartingale X ℱ μ) (t : ι) [ht
     exact (iInf_le _ n).trans (ℱ.mono hn.le)
   exact ⟨Z, hZr, hZi, hX.tendsto_nhdsGT_of_tendsto_seq hZr hZi hwt hwmem hZL⟩
 
-/-- An almost sure right limit of a submartingale along a countable set of times is integrable, and
-is also the right limit in `L¹` along all times. -/
+/-- An almost sure right limit of a submartingale at `t`, along any set of times which accumulates
+at `t` from the right, is integrable, and is also the right limit in `L¹` along all times. -/
 theorem integrable_and_tendsto_nhdsGT_of_ae_tendsto (hX : Submartingale X ℱ μ) {T : Set ι}
-    (hT : T.Countable) [hTt : (𝓝[T ∩ Ioi t] t).NeBot]
+    [hTt : (𝓝[T ∩ Ioi t] t).NeBot]
     (hZ : ∀ᵐ ω ∂μ, Tendsto (X · ω) (𝓝[T ∩ Ioi t] t) (𝓝 (Z ω))) :
     Integrable Z μ ∧ Tendsto (fun s ↦ eLpNorm (X s - Z) 1 μ) (𝓝[>] t) (𝓝 0) := by
   have : (𝓝[>] t).NeBot := hTt.mono (nhdsWithin_mono t inter_subset_right)
   obtain ⟨Z', hZ'm, hZ'i, hZ'L⟩ := hX.exists_tendsto_nhdsGT t
+  -- Compare the two limits along a sequence of times of `T`, whose range is countable.
+  obtain ⟨u, hu⟩ := (𝓝[T ∩ Ioi t] t).exists_seq_tendsto
+  have hu' : Tendsto u atTop (𝓝[range u ∩ Ioi t] t) := by
+    rw [tendsto_nhdsWithin_iff] at hu ⊢
+    exact ⟨hu.1, hu.2.mono fun n hn ↦ ⟨mem_range_self n, hn.2⟩⟩
   have hZZ' : Z' =ᵐ[μ] Z := by
-    filter_upwards [hZ, hX.ae_tendsto_of_tendsto_nhdsGT hZ'm hZ'i hZ'L hT]
-      with ω h₁ h₂ using tendsto_nhds_unique h₂ h₁
+    filter_upwards [hZ, hX.ae_tendsto_of_tendsto_nhdsGT hZ'm hZ'i hZ'L (countable_range u)]
+      with ω h₁ h₂ using tendsto_nhds_unique (h₂.comp hu') (h₁.comp hu)
   exact ⟨hZ'i.congr hZZ', hZ'L.congr fun s ↦ eLpNorm_congr_ae (.sub .rfl hZZ')⟩
 
 /-- **The submartingale of right limits.** Let `X` be a real submartingale for `ℱ`. There is a
@@ -246,21 +239,23 @@ theorem exists_submartingale_rightCont (hX : Submartingale X ℱ μ) :
 /-- **A process of right limits of a submartingale is a submartingale.** Let `X` be a real
 submartingale for `ℱ`, and `Y` a process adapted to the right-continuous filtration `ℱ₊`. Suppose
 that, for each time `t`, almost surely `Y t` is the limit of `X s` as `s` decreases to `t` in a
-countable set `T t` of times which accumulates at `t` from the right, or `Y t = X t` if `t` is
-isolated on the right. Then `Y` is a submartingale for `ℱ₊`. The set `T t` and the exceptional
-event may depend on `t`, and the expectations of `X` need not be right-continuous. -/
+set `T t` of times which accumulates at `t` from the right, or `Y t = X t` if `t` is isolated on the
+right. Then `Y` is a submartingale for `ℱ₊`. The set `T t` and the exceptional event may depend on
+`t`, and the expectations of `X` need not be right-continuous. -/
 theorem submartingale_rightCont_of_ae_tendsto (hX : Submartingale X ℱ μ)
-    (hY : StronglyAdapted ℱ.rightCont Y) {T : ι → Set ι} (hT : ∀ t, (T t).Countable)
+    (hY : StronglyAdapted ℱ.rightCont Y) {T : ι → Set ι}
     (hTt : ∀ t, 𝓝[>] t ≠ ⊥ → 𝓝[T t ∩ Ioi t] t ≠ ⊥)
     (hlim : ∀ t, 𝓝[>] t ≠ ⊥ → ∀ᵐ ω ∂μ, Tendsto (X · ω) (𝓝[T t ∩ Ioi t] t) (𝓝 (Y t ω)))
     (hbot : ∀ t, 𝓝[>] t = ⊥ → Y t =ᵐ[μ] X t) : Submartingale Y ℱ.rightCont μ := by
-  obtain ⟨Y', hY', -, hY'bot, -, hY'T⟩ := hX.exists_submartingale_rightCont
+  obtain ⟨Y', hY', -, hY'bot, hY'L, -⟩ := hX.exists_submartingale_rightCont
   refine hY'.congr hY fun t ↦ ?_
   by_cases ht : 𝓝[>] t = ⊥
   · rw [hY'bot t ht]
     exact (hbot t ht).symm
-  · have : (𝓝[T t ∩ Ioi t] t).NeBot := ⟨hTt t ht⟩
-    filter_upwards [hlim t ht, hY'T (T t) (hT t) t] with ω h₁ h₂ using tendsto_nhds_unique h₂ h₁
+  · have : (𝓝[>] t).NeBot := ⟨ht⟩
+    have : (𝓝[T t ∩ Ioi t] t).NeBot := ⟨hTt t ht⟩
+    exact ae_eq_of_tendsto_eLpNorm_sub one_ne_zero le_rfl (hY'L t)
+      (hX.integrable_and_tendsto_nhdsGT_of_ae_tendsto (hlim t ht)).2
 
 /-- **Right limits and mean right-continuity.** Let `X` be a real submartingale for a
 right-continuous filtration `ℱ`. The right limit `Z` of `X` at `t` in `L¹` is almost surely `X t` if
