@@ -58,9 +58,10 @@ theorem HasFDerivAt.smul_of_tvs {𝕜 E F 𝕜' : Type*} [NontriviallyNormedFiel
 
 /-- Multiplying by a scalar function which is differentiable and nonzero at `x` preserves and
 reflects differentiability at `x`, also on a topological vector space. -/
-theorem DifferentiableAt.fun_smul_iff_of_tvs {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+theorem DifferentiableAt.fun_smul_iff_of_tvs {𝕜 E F 𝕜' : Type*} [NontriviallyNormedField 𝕜]
     [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E] [ContinuousAdd E] [ContinuousSMul 𝕜 E]
-    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {a : E → 𝕜} {f : E → F} {x : E}
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedDivisionRing 𝕜'] [NormedAlgebra 𝕜 𝕜']
+    [Module 𝕜' F] [IsBoundedSMul 𝕜' F] [IsScalarTower 𝕜 𝕜' F] {a : E → 𝕜'} {f : E → F} {x : E}
     (ha : DifferentiableAt 𝕜 a x) (h₀ : a x ≠ 0) :
     DifferentiableAt 𝕜 (fun y ↦ a y • f y) x ↔ DifferentiableAt 𝕜 f x := by
   refine ⟨fun h ↦ ?_, fun hf ↦ (ha.hasFDerivAt.smul_of_tvs hf.hasFDerivAt).differentiableAt⟩
