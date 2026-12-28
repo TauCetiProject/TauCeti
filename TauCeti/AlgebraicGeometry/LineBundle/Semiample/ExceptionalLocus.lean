@@ -11,23 +11,25 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Frobenius
 import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Union
 import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
 import TauCeti.Topology.Sober
 
 /-!
 # Keel's criterion for semiampleness
 
-Let `X` be a scheme of characteristic `p`, proper over a Noetherian ring, and `b` a line-bundle
-class on `X`. Its exceptional locus is the union of the integral closed subschemes of `X` on which
-`b` is not big (`LineBundleClass.exceptionalLocus`). Keel's criterion says that `b` is semiample
-exactly when its restriction to the exceptional locus is. In the geometry of Schubert varieties in
-the Witt vector affine Grassmannian it reduces the semiampleness of a determinant line bundle on a
-resolution to its restriction to the boundary, where the resolution contracts curves.
+Let `X` be a scheme of characteristic `p`, proper over a Noetherian ring and with an ample class.
+Let `b` be any line-bundle class on `X`. Its exceptional locus is the union of the integral closed
+subschemes of `X` on which `b` is not big (`LineBundleClass.exceptionalLocus`). Keel's criterion
+says that `b` is semiample exactly when its restriction to the exceptional locus is. In the geometry
+of Schubert varieties in the Witt vector affine Grassmannian it reduces the semiampleness of a
+determinant line bundle on a resolution to its restriction to the boundary, where the resolution
+contracts curves.
 
-Keel states the criterion for a nef class on a projective scheme over a field. Neither nefness nor
-projectivity is needed when the exceptional locus is defined through bigness: a class which is
-semiample on its exceptional locus is nonnegative on the curves in it, and it is positive on the
-other curves because it is big on them. If `X` has no ample class, then the exceptional locus may be
-all of `X`, and the criterion says nothing.
+Keel states the criterion for a nef class on a projective scheme over a field. Nefness is not needed
+when the exceptional locus is defined through bigness: a class which is semiample on its exceptional
+locus is nonnegative on the curves in it, and it is positive on the other curves because it is big
+on them. The ample class is used to write a power of `b` on a component as the product of an ample
+class and the class of an effective divisor.
 
 The criterion fails in characteristic zero, by an example of Keel: a nef and big class on a surface
 can be trivial on its exceptional curve without being torsion on the thickenings of the curve. It
@@ -72,9 +74,9 @@ namespace TauCeti.AlgebraicGeometry.LineBundleClass
 
 variable {X : Scheme.{u}} {p : ℕ} [Fact p.Prime] (hX : (p : Γ(X, ⊤)) = 0)
   {R : Type u} [CommRing R] [IsNoetherianRing R] (f : X ⟶ Spec (.of R)) [IsProper f]
-  {b : LineBundleClass X}
+  {b c : LineBundleClass X} (hc : c.IsAmple)
 
-include hX f
+include hX f hc
 
 /-- The inductive step of Keel's criterion. Let `η` be the generic point of an irreducible component
 of `X` on which `b` is big. If `b` is semiample on the reduced closed subschemes of `X` which do not
@@ -93,8 +95,10 @@ private theorem isSemiample_of_forall_notMem {η : X} (hη : η ∈ genericPoint
   have hηo : η ∈ o := (isGenericPoint_closure.mem_open_set_iff ho).mpr
     (hne.mono (Set.subset_inter hoη subset_rfl))
   -- The zeros `D` of a section on the closure of `η`, containing all points outside `o`.
-  obtain ⟨-, -, c, hc, -⟩ := isBig_iff.mp hbig
-  obtain ⟨n, -, M, hM, s, hs, hso⟩ := hbig.exists_nonvanishingLocus_le hc
+  have hcJ := hc.pullback J.subschemeι
+  have := hcJ.compactSpace
+  have := hcJ.quasiSeparatedSpace
+  obtain ⟨n, -, M, hM, s, hs, hso⟩ := hbig.exists_nonvanishingLocus_le (pullback J.subschemeι c)
     (U := J.subschemeι ⁻¹ᵁ ⟨o, ho⟩) ⟨genericPoint J.subscheme, by simpa [hgen] using hηo⟩
   have hs₀ : s ≠ 0 := by
     rintro rfl
@@ -109,8 +113,8 @@ private theorem isSemiample_of_forall_notMem {η : X} (hη : η ∈ genericPoint
     rintro (hη | ⟨x, hx, hxη⟩)
     · exact hη hηo
     · obtain rfl : x = genericPoint _ := J.subschemeι.injective (hxη.trans hgen.symm)
-      exact (hDs _).mp hx (((genericPoint_spec _).mem_open_set_iff
-        (M.obj.nonvanishingLocus s).isOpen).mpr (by simpa using hs.nonempty))
+      have : Nonempty (M.obj.nonvanishingLocus s) := hs.nonempty.to_subtype
+      exact (hDs _).mp hx (Scheme.genericPoint_mem (M.obj.nonvanishingLocus s))
   refine (isSemiample_iff_pullback_subschemeι_of_isAmple_pow_mul hX f (I := vanishingIdeal C)
     (J := J) ?_ hD ?_ (n := n) ?_).mpr (h C hηC)
   · rw [support_vanishingIdeal, support_vanishingIdeal, eq_top_iff]
@@ -123,9 +127,9 @@ private theorem isSemiample_of_forall_notMem {η : X} (hη : η ∈ genericPoint
     · rwa [← J.subschemeι.injective hyx]
   · rwa [hM, M.mk_toInvertibleSheaf_zeroIdealSheaf hs₀, mul_inv_cancel_right]
 
-/-- **Keel's criterion.** Let `X` be a scheme of characteristic `p`, proper over a Noetherian ring,
-and `V(J)` a closed subscheme containing the exceptional locus of `b` as a set. Then `b` is
-semiample exactly when its restriction to `V(J)` is. -/
+/-- **Keel's criterion.** Let `X` be a scheme of characteristic `p`, proper over a Noetherian ring
+and with an ample class, and `V(J)` a closed subscheme containing the exceptional locus of `b` as a
+set. Then `b` is semiample exactly when its restriction to `V(J)` is. -/
 theorem isSemiample_iff_pullback_subschemeι_of_exceptionalLocus_le {J : X.IdealSheafData}
     (hJ : b.exceptionalLocus ≤ J.support) :
     b.IsSemiample ↔ (pullback J.subschemeι b).IsSemiample := by
@@ -147,8 +151,8 @@ theorem isSemiample_iff_pullback_subschemeι_of_exceptionalLocus_le {J : X.Ideal
   let i := (vanishingIdeal C).subschemeι
   have hi : Set.range i = C := by rw [range_subschemeι, support_vanishingIdeal]
   obtain ⟨η, rfl⟩ := hi.ge hzC
-  refine isSemiample_of_forall_notMem (natCast_eq_zero_of_hom i hX) (i ≫ f) (η := η) ?_ ?_
-    fun C' hC' ↦ ?_
+  refine isSemiample_of_forall_notMem (natCast_eq_zero_of_hom i hX) (i ≫ f)
+    (hc.pullback i) (η := η) ?_ ?_ fun C' hC' ↦ ?_
   · exact mem_genericPoints_iff.mpr fun y hy ↦
       i.injective (hz _ (hi.le ⟨y, rfl⟩) (hy.map i.continuous))
   · rw [pullback_comp]
@@ -171,6 +175,6 @@ exactly when its restriction to the exceptional locus is. -/
 theorem isSemiample_iff_pullback_exceptionalLocus :
     b.IsSemiample ↔
       (pullback (vanishingIdeal b.exceptionalLocus).subschemeι b).IsSemiample :=
-  isSemiample_iff_pullback_subschemeι_of_exceptionalLocus_le hX f (support_vanishingIdeal _).ge
+  isSemiample_iff_pullback_subschemeι_of_exceptionalLocus_le hX f hc (support_vanishingIdeal _).ge
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
