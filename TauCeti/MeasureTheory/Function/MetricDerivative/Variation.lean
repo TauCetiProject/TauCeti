@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Function.MetricDerivative.Basic
 public import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
 import TauCeti.MeasureTheory.Integral.Lebesgue.Variation
 import TauCeti.Topology.EMetricSpace.VariationOnFromTo
@@ -34,11 +33,6 @@ its variation function `V`, which is monotone: at almost every point the metric 
 most `V'`, and the integral of the derivative of a monotone function over `[a, b]` is at most its
 increment.
 The same bound holds on the whole line (`TauCeti.lintegral_enorm_deriv_le_eVariationOn_univ`).
-
-Two further facts about variations on the line: the variation of an average is at most the
-average of the variations (`TauCeti.sum_edist_integral_le_lintegral`, along a finite sequence of
-points), and a function of bounded variation along a set of full measure is locally integrable
-(`BoundedVariationOn.locallyIntegrable_of_ae_mem`).
 
 Tonelli's characterization of absolute continuity is the case of equality: a function of bounded
 variation on `[a, b]`, with values in a finite-dimensional real normed space, is absolutely
@@ -291,21 +285,10 @@ theorem eVariationOn_Icc_eq_lintegral_of_eq {f : ℝ → E} {a b s u : ℝ}
     _ ≤ eVariationOn f (Icc a s) + (∫⁻ t in Icc s u, ‖deriv f t‖ₑ) + eVariationOn f (Icc u b) :=
         add_le_add (add_le_add_left (hle a s) _) (hle u b)
 
-/-- **The variation of an average is at most the average of the variations**, along one finite
-sequence of points `a 0, …, a n`: for integrable sections `z ↦ F z (a i)`,
-`∑ᵢ edist (∫ F z (a (i + 1))) (∫ F z (a i)) ≤ ∫⁻ ∑ᵢ edist (F z (a (i + 1))) (F z (a i))`. -/
-theorem sum_edist_integral_le_lintegral {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {F : α → ℝ → E} {a : ℕ → ℝ} (hF : ∀ i, Integrable (fun z ↦ F z (a i)) μ) (n : ℕ) :
-    ∑ i ∈ Finset.range n, edist (∫ z, F z (a (i + 1)) ∂μ) (∫ z, F z (a i) ∂μ) ≤
-      ∫⁻ z, ∑ i ∈ Finset.range n, edist (F z (a (i + 1))) (F z (a i)) ∂μ := by
-  rw [lintegral_finsetSum' _ fun i _ ↦ (hF (i + 1)).aestronglyMeasurable.edist
-    (hF i).aestronglyMeasurable]
-  exact Finset.sum_le_sum fun i _ ↦ edist_integral_le_lintegral_edist (hF (i + 1)) (hF i)
-
 /-- **The integral of the derivative over the line is at most the variation.** For every function
 `f` into a real normed space, `∫⁻ x, ‖deriv f x‖ₑ ≤ eVariationOn f univ`. -/
-theorem lintegral_enorm_deriv_le_eVariationOn_univ (g : ℝ → E) :
-    ∫⁻ x, ‖deriv g x‖ₑ ≤ eVariationOn g univ := by
+theorem lintegral_enorm_deriv_le_eVariationOn_univ (f : ℝ → E) :
+    ∫⁻ x, ‖deriv f x‖ₑ ≤ eVariationOn f univ := by
   have hU : (univ : Set ℝ) = ⋃ k : ℕ, Icc (-(k : ℝ)) k := by
     simpa only [Real.closedBall_zero_eq_Icc] using (Metric.iUnion_closedBall_nat (0 : ℝ)).symm
   rw [← setLIntegral_univ, hU, setLIntegral_iUnion_of_directed _ (Monotone.directed_le
@@ -340,34 +323,3 @@ theorem absolutelyContinuousOnInterval_iff_eVariationOn_eq_lintegral {f : ℝ �
   exact eVariationOn.edist_le f (left_mem_Icc.2 hsu) (right_mem_Icc.2 hsu)
 
 end TauCeti
-
-namespace BoundedVariationOn
-
-variable {E : Type*} [NormedAddCommGroup E]
-
-/-- A function on the line of bounded variation along a set `S` of full measure is locally
-integrable. -/
-theorem locallyIntegrable_of_ae_mem {H : ℝ → E} {S : Set ℝ} (hH : BoundedVariationOn H S)
-    (hS : ∀ᵐ x, x ∈ S) : LocallyIntegrable H := by
-  obtain ⟨x₀, hx₀⟩ := hS.exists
-  -- `H` is continuous along `S` outside a countable set `N`, as its variation function is.
-  set N := {x ∈ S | ¬ContinuousWithinAt H S x}
-  have hN : N.Countable := by
-    have h := (variationOnFromTo.monotoneOn hH.locallyBoundedVariationOn
-      hx₀).countable_not_continuousWithinAt
-    refine h.mono ?_
-    rintro x ⟨hxS, hx⟩
-    exact ⟨hxS, fun h' ↦
-      hx ((hH.continuousWithinAt_variationOnFromTo_iff hx₀ hxS).1 h')⟩
-  have hc : ContinuousOn H (S \ N) := fun x hx ↦
-    (not_not.1 fun h ↦ hx.2 ⟨hx.1, h⟩ : ContinuousWithinAt H S x).mono sdiff_subset
-  have hm : AEStronglyMeasurable H volume :=
-    hc.comp_aestronglyMeasurable aestronglyMeasurable_id (hS.and (hN.ae_notMem volume))
-  refine (locallyIntegrable_const (‖H x₀‖ + (eVariationOn H S).toReal)).mono hm ?_
-  filter_upwards [hS] with x hx
-  refine ((norm_le_norm_add_norm_sub' (H x) (H x₀)).trans ?_).trans (le_abs_self _)
-  gcongr
-  rw [← dist_eq_norm]
-  exact hH.dist_le hx hx₀
-
-end BoundedVariationOn

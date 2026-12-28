@@ -10,11 +10,16 @@ public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.Analysis.Convolution
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 import Mathlib.Analysis.Calculus.BumpFunction.Convolution
+import Mathlib.Analysis.Calculus.ContDiff.Convolution
+import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.Analysis.BoundedVariation.IntervalIntegral
 import TauCeti.Analysis.Calculus.BumpFunction.LpNorm
+import TauCeti.Analysis.Calculus.ContDiff.Convolution
+import TauCeti.MeasureTheory.Integral.Bochner.Variation
 import TauCeti.MeasureTheory.Function.MetricDerivative.Variation
 
 /-!
-# Pointwise variation of a mollification on the line
+# Pointwise variation of convolution on the line
 
 Convolution with a normalized bump `ρ` averages the translates of a function `H : ℝ → E` with
 the weights `ρ`, so the variation of `ρ ⋆ H` on the line is at most the variation of `H`. The
@@ -23,19 +28,65 @@ finite sequence of points lies in such a set.
 
 ## Main results
 
+* `TauCeti.eVariationOn_convolution_le`: convolution multiplies variation by at most the
+  `L¹` norm of the kernel.
 * `ContDiffBump.eVariationOn_normed_convolution_le`: mollification does not increase the
   pointwise variation.
-
-The result is adapted from the proof of Lipschitz continuity in time of weak solutions of
-conservation laws, `TauCeti.lintegral_sub_le_of_isWeakConservationLaw`.
+* `TauCeti.lintegral_enorm_le_eVariationOn`: the `L¹` norm of a weak derivative is at most the
+  pointwise variation, by approximation with mollifiers.
 -/
 
 public section
 
-open MeasureTheory Set
-open scoped ENNReal Convolution
+open MeasureTheory Set Filter
+open scoped ENNReal Convolution Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- Convolution with an integrable scalar kernel increases pointwise variation by at most
+a factor of the kernel's `L¹` norm. The input variation may be taken on any full-measure set. -/
+theorem TauCeti.eVariationOn_convolution_le {k : ℝ → ℝ} {H : ℝ → E} {S : Set ℝ}
+    (hk : Integrable k) (hS : ∀ᵐ x, x ∈ S) :
+    eVariationOn (k ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] H) univ ≤
+      (∫⁻ z, ‖k z‖ₑ) * eVariationOn H S := by
+  by_cases htop : eVariationOn H S = ∞
+  · by_cases hk0 : ∫⁻ z, ‖k z‖ₑ = 0
+    · have hzero : k ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] H = fun _ ↦ 0 := by
+        funext x
+        apply integral_eq_zero_of_ae
+        filter_upwards [(lintegral_eq_zero_iff' hk.aestronglyMeasurable.eNorm).1 hk0] with z hz
+        simp only [Pi.zero_apply, eNorm_eq_zero] at hz
+        simp [hz]
+      rw [hzero, eVariationOn.constant_on (by simp)]
+      exact zero_le
+    rw [htop, ENNReal.mul_top hk0]
+    exact le_top
+  have hH := (BoundedVariationOn.locallyBoundedVariationOn htop).locallyIntegrable_of_ae_mem hS
+  obtain ⟨y, hy⟩ := hS.exists
+  have hint (x : ℝ) : Integrable fun z ↦ k z • H (x - z) := by
+    have hx := quasiMeasurePreserving_sub_left volume x
+    refine hk.smul_bdd (‖H y‖ + (eVariationOn H S).toReal)
+      (hH.aestronglyMeasurable.comp_quasiMeasurePreserving hx) ?_
+    filter_upwards [hx.ae hS] with z hz
+    refine (norm_le_norm_add_norm_sub' (H (x - z)) (H y)).trans ?_
+    rw [← dist_eq_norm]
+    exact add_le_add_right (BoundedVariationOn.dist_le htop hz hy) _
+  refine iSup_le ?_
+  rintro ⟨n, a, ha, -⟩
+  -- For almost every `z`, all the translates `a i - z` lie in `S`.
+  have hz : ∀ᵐ z : ℝ, ∀ i, a i - z ∈ S :=
+    ae_all_iff.2 fun i ↦ (quasiMeasurePreserving_sub_left volume (a i)).ae hS
+  calc
+    _ ≤ ∫⁻ z, ∑ i ∈ Finset.range n, edist (k z • H (a (i + 1) - z))
+          (k z • H (a i - z)) :=
+        TauCeti.sum_edist_integral_le_lintegral (g := fun i z ↦ k z • H (a i - z))
+          (fun i ↦ hint (a i)) n
+    _ ≤ ∫⁻ z, ‖k z‖ₑ * eVariationOn H S := by
+        refine lintegral_mono_ae (hz.mono fun z hz ↦ ?_)
+        simp_rw [edist_smul₀, ENNReal.smul_def, smul_eq_mul, ← Finset.mul_sum]
+        exact mul_le_mul_right (eVariationOn.sum_le (u := fun i ↦ a i - z)
+          (fun i j hij ↦ sub_le_sub_right (ha hij) z) hz) _
+    _ = _ := lintegral_mul_const'' _ hk.aestronglyMeasurable.eNorm
 
 /-- **Mollification does not increase pointwise variation**, even when the variation of `H` is taken
 only along a set `S` of full measure. -/
@@ -43,29 +94,54 @@ theorem ContDiffBump.eVariationOn_normed_convolution_le (ρ : ContDiffBump (0 : 
     {S : Set ℝ} (hS : ∀ᵐ x, x ∈ S) :
     eVariationOn (ρ.normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] H) univ ≤
       eVariationOn H S := by
-  by_cases htop : eVariationOn H S = ∞
-  · exact htop ▸ le_top
-  have hH := BoundedVariationOn.locallyIntegrable_of_ae_mem htop hS
-  refine iSup_le ?_
-  rintro ⟨n, a, ha, -⟩
-  have hint (x : ℝ) : Integrable fun z ↦ ρ.normed volume z • H (x - z) :=
-    (ρ.hasCompactSupport_normed.convolutionExists_left (ContinuousLinearMap.lsmul ℝ ℝ)
-      ρ.continuous_normed hH x)
   have hmass : ∫⁻ z, ‖ρ.normed volume z‖ₑ = 1 := by
     simpa only [eLpNorm_one_eq_lintegral_eNorm ρ.integrable_normed.aestronglyMeasurable] using
       ρ.eLpNorm_one_normed volume
-  -- For almost every `z`, all the translates `a i - z` lie in `S`.
-  have hz : ∀ᵐ z : ℝ, ∀ i, a i - z ∈ S :=
-    ae_all_iff.2 fun i ↦ (quasiMeasurePreserving_sub_left volume (a i)).ae hS
-  calc
-    _ ≤ ∫⁻ z, ∑ i ∈ Finset.range n, edist (ρ.normed volume z • H (a (i + 1) - z))
-          (ρ.normed volume z • H (a i - z)) :=
-        TauCeti.sum_edist_integral_le_lintegral (F := fun z x ↦ ρ.normed volume z • H (x - z))
-          (fun i ↦ hint (a i)) n
-    _ ≤ ∫⁻ z, ‖ρ.normed volume z‖ₑ * eVariationOn H S := by
-        refine lintegral_mono_ae (hz.mono fun z hz ↦ ?_)
-        simp_rw [edist_smul₀, ENNReal.smul_def, smul_eq_mul, ← Finset.mul_sum]
-        exact mul_le_mul_right (eVariationOn.sum_le (u := fun i ↦ a i - z)
-          (fun i j hij ↦ sub_le_sub_right (ha hij) z) hz) _
-    _ = eVariationOn H S := by
-        rw [lintegral_mul_const'' _ ρ.continuous_normed.aemeasurable.eNorm, hmass, one_mul]
+  simpa only [hmass, one_mul] using
+    (TauCeti.eVariationOn_convolution_le (H := H) ρ.integrable_normed hS)
+
+/-- **The `L¹` norm of a weak derivative is at most the pointwise variation**, taken along a set `S`
+of full measure. Here `w` is the weak derivative of `-H`, tested against the translates of the
+mollifiers by rational numbers only. -/
+theorem TauCeti.lintegral_enorm_le_eVariationOn [CompleteSpace E] {w H : ℝ → E}
+    {φ : ℕ → ContDiffBump (0 : ℝ)} {K : ℝ}
+    (hφ : Tendsto (fun n ↦ (φ n).rOut) atTop (𝓝 0))
+    (hK : ∀ᶠ n in atTop, (φ n).rOut ≤ K * (φ n).rIn)
+    (hw : LocallyIntegrable w)
+    (h : ∀ (n : ℕ) (q : ℚ), ∫ y, (φ n).normed volume (q - y) • w y =
+      ∫ y, deriv (fun y ↦ (φ n).normed volume (q - y)) y • H y)
+    {S : Set ℝ} (hS : ∀ᵐ x, x ∈ S) :
+    ∫⁻ x, ‖w x‖ₑ ≤ eVariationOn H S := by
+  by_cases htop : eVariationOn H S = ∞
+  · exact htop ▸ le_top
+  have hH := (BoundedVariationOn.locallyBoundedVariationOn htop).locallyIntegrable_of_ae_mem hS
+  let mollifier (n : ℕ) := (φ n).normed volume
+  have hdif (n : ℕ) : ContDiff ℝ 1 (mollifier n) := (φ n).contDiff_normed
+  have hcs (n : ℕ) : HasCompactSupport (mollifier n) := (φ n).hasCompactSupport_normed
+  let L := ContinuousLinearMap.lsmul ℝ ℝ (E := E)
+  have hcw (n : ℕ) : Continuous (mollifier n ⋆[L, volume] w) :=
+    (hcs n).continuous_convolution_left L (hdif n).continuous hw
+  have hcH (n : ℕ) : Continuous (deriv (mollifier n) ⋆[L, volume] H) :=
+    (hcs n).deriv.continuous_convolution_left L ((hdif n).continuous_deriv le_rfl) hH
+  -- The identity holds at every point, by continuity.
+  have hpt (n : ℕ) : mollifier n ⋆[L, volume] w = -(deriv (mollifier n) ⋆[L, volume] H) := by
+    refine (hcw n).ext_on Rat.denseRange_cast (hcH n).neg ?_
+    rintro _ ⟨q, rfl⟩
+    simp only [convolution_eq_swap, Pi.neg_apply, L, ContinuousLinearMap.lsmul_apply]
+    rw [h n q, ← integral_neg]
+    congr with y
+    rw [← neg_smul, deriv_comp_const_sub]
+  have hn (n : ℕ) : ∫⁻ x, ‖(mollifier n ⋆[L, volume] w) x‖ₑ ≤ eVariationOn H S := by
+    have hd (x : ℝ) : ‖(mollifier n ⋆[L, volume] w) x‖ₑ =
+        ‖deriv (mollifier n ⋆[L, volume] H) x‖ₑ := by
+      rw [hpt, Pi.neg_apply, eNorm_neg, ((hcs n).hasDerivAt_convolution_left
+        L (hdif n) hH x).deriv]
+    simp_rw [hd]
+    exact (lintegral_enorm_deriv_le_eVariationOn_univ _).trans
+      ((φ n).eVariationOn_normed_convolution_le hS)
+  have hlim : ∀ᵐ x, Tendsto (fun n ↦ (mollifier n ⋆[L, volume] w) x) atTop (𝓝 (w x)) :=
+    ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable hφ hK hw
+  rw [← eLpNorm_one_eq_lintegral_eNorm hw.aestronglyMeasurable]
+  refine Lp.eLpNorm_le_of_ae_tendsto (.of_forall fun n ↦ ?_)
+    (fun n ↦ (hcw n).aestronglyMeasurable) hw.aestronglyMeasurable hlim
+  simpa only [eLpNorm_one_eq_lintegral_eNorm (hcw n).aestronglyMeasurable] using hn n

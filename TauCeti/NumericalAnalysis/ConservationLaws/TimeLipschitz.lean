@@ -7,14 +7,11 @@ module
 
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.NumericalAnalysis.ConservationLaws.RankineHugoniot
-import Mathlib.Analysis.Calculus.BumpFunction.Convolution
-import Mathlib.Analysis.Calculus.ContDiff.Convolution
-import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Distribution.DuBoisReymond.Primitive
 import TauCeti.Analysis.Convolution.Variation
-import TauCeti.MeasureTheory.Function.MetricDerivative.Variation
+import TauCeti.MeasureTheory.Integral.Bochner.Variation
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Topology.Algebra.Support.Prod
@@ -52,69 +49,29 @@ public section
 noncomputable section
 
 open MeasureTheory Set Filter
-open scoped ENNReal NNReal Topology Convolution
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-! ### Variation of averages and mollification -/
+/-! ### Rational translates of shrinking mollifiers -/
 
 /-- A sequence of `C¹` mollifiers, with supports shrinking to `0`. -/
-private def mollifier (n : ℕ) : ℝ → ℝ :=
+private abbrev mollifier (n : ℕ) : ℝ → ℝ :=
   (ContDiffBump.shrinking (c := (0 : ℝ)) two_pos n).normed volume
 
-/-- The mollifiers are `C¹`. -/
-private theorem contDiff_mollifier (n : ℕ) : ContDiff ℝ 1 (mollifier n) :=
-  (ContDiffBump.shrinking (c := (0 : ℝ)) two_pos n).contDiff_normed (n := 1)
+/-- The translated mollifiers are `C¹`. -/
+private theorem contDiff_mollifier_sub (n : ℕ) (q : ℚ) :
+    ContDiff ℝ 1 fun y ↦ mollifier n (q - y) :=
+  ((ContDiffBump.shrinking (c := (0 : ℝ)) two_pos n).contDiff_normed (n := 1)).comp
+    (contDiff_const.sub contDiff_id)
 
-/-- The mollifiers have compact support. -/
-private theorem hasCompactSupport_mollifier (n : ℕ) : HasCompactSupport (mollifier n) :=
-  (ContDiffBump.shrinking (c := (0 : ℝ)) two_pos n).hasCompactSupport_normed
-
-/-- **The `L¹` norm of a weak derivative is at most the pointwise variation**, taken along a set `S`
-of full measure. Here `w` is the weak derivative of `-H`, tested against the translates of the
-mollifiers by rational numbers only. -/
-private theorem lintegral_enorm_le_eVariationOn [CompleteSpace E] {w H : ℝ → E}
-    (hw : LocallyIntegrable w)
-    (h : ∀ (n : ℕ) (q : ℚ), ∫ y, mollifier n (q - y) • w y =
-      ∫ y, deriv (fun y ↦ mollifier n (q - y)) y • H y)
-    {S : Set ℝ} (hS : ∀ᵐ x, x ∈ S) :
-    ∫⁻ x, ‖w x‖ₑ ≤ eVariationOn H S := by
-  by_cases htop : eVariationOn H S = ∞
-  · exact htop ▸ le_top
-  have hH := BoundedVariationOn.locallyIntegrable_of_ae_mem htop hS
-  let L := ContinuousLinearMap.lsmul ℝ ℝ (E := E)
-  have hcw (n : ℕ) : Continuous (mollifier n ⋆[L, volume] w) :=
-    (hasCompactSupport_mollifier n).continuous_convolution_left L
-      (contDiff_mollifier n).continuous hw
-  have hcH (n : ℕ) : Continuous (deriv (mollifier n) ⋆[L, volume] H) :=
-    (hasCompactSupport_mollifier n).deriv.continuous_convolution_left L
-      ((contDiff_mollifier n).continuous_deriv le_rfl) hH
-  -- The identity holds at every point, by continuity.
-  have hpt (n : ℕ) : mollifier n ⋆[L, volume] w = -(deriv (mollifier n) ⋆[L, volume] H) := by
-    refine (hcw n).ext_on Rat.denseRange_cast (hcH n).neg ?_
-    rintro _ ⟨q, rfl⟩
-    simp only [convolution_eq_swap, Pi.neg_apply, L, ContinuousLinearMap.lsmul_apply]
-    rw [h n q, ← integral_neg]
-    congr with y
-    rw [← neg_smul, deriv_comp_const_sub]
-  have hn (n : ℕ) : ∫⁻ x, ‖(mollifier n ⋆[L, volume] w) x‖ₑ ≤ eVariationOn H S := by
-    have hd (x : ℝ) : ‖(mollifier n ⋆[L, volume] w) x‖ₑ =
-        ‖deriv (mollifier n ⋆[L, volume] H) x‖ₑ := by
-      rw [hpt, Pi.neg_apply, eNorm_neg, ((hasCompactSupport_mollifier n).hasDerivAt_convolution_left
-        L (contDiff_mollifier n) hH x).deriv]
-    simp_rw [hd]
-    exact (lintegral_enorm_deriv_le_eVariationOn_univ _).trans
-      ((ContDiffBump.shrinking (c := (0 : ℝ)) two_pos n).eVariationOn_normed_convolution_le hS)
-  have hlim : ∀ᵐ x, Tendsto (fun n ↦ (mollifier n ⋆[L, volume] w) x) atTop (𝓝 (w x)) := by
-    exact ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable
-      (φ := ContDiffBump.shrinking two_pos) (K := 2) (ContDiffBump.tendsto_rOut_shrinking two_pos)
-      (.of_forall fun n ↦ (ContDiffBump.rOut_shrinking_eq_two_mul_rIn two_pos n).le) hw
-  rw [← eLpNorm_one_eq_lintegral_eNorm hw.aestronglyMeasurable]
-  refine Lp.eLpNorm_le_of_ae_tendsto (.of_forall fun n ↦ ?_)
-    (fun n ↦ (hcw n).aestronglyMeasurable) hw.aestronglyMeasurable hlim
-  simpa only [eLpNorm_one_eq_lintegral_eNorm (hcw n).aestronglyMeasurable] using hn n
+/-- The translated mollifiers have compact support. -/
+private theorem hasCompactSupport_mollifier_sub (n : ℕ) (q : ℚ) :
+    HasCompactSupport fun y ↦ mollifier n (q - y) :=
+  (ContDiffBump.shrinking (c := (0 : ℝ)) two_pos n).hasCompactSupport_normed.comp_homeomorph
+    (Homeomorph.subLeft (q : ℝ))
 
 /-! ### Space-time averages of bounded functions -/
 
@@ -172,25 +129,6 @@ private theorem integral_sub_integral_eq_integral_slice {k : ℝ → ℝ} (hk : 
     intervalIntegral.integral_of_le hst]
   simp_rw [← integral_smul]
   exact integral_integral_swap (integrable_smul_prod hv hB hk hs t)
-
-omit hv hB in
-/-- The time integral `x ↦ ∫ₛᵗ v τ x dτ`, along the set of the points `x` where the integral
-converges, has variation at most `V (t - s)` if almost every slice `v τ` has variation at most
-`V`. -/
-private theorem eVariationOn_integral_slice_le {s : ℝ} (hs : 0 ≤ s) (t : ℝ) {V : ℝ≥0∞}
-    (hV : ∀ᵐ τ ∂(volume.restrict (Ioi 0)), eVariationOn (v τ) univ ≤ V) :
-    eVariationOn (fun x ↦ ∫ τ in Ioc s t, v τ x)
-      {x | Integrable (fun τ ↦ v τ x) (volume.restrict (Ioc s t))} ≤
-        V * ENNReal.ofReal (t - s) := by
-  refine iSup_le ?_
-  rintro ⟨n, a, ha, haS⟩
-  refine (sum_edist_integral_le_lintegral (F := fun τ x ↦ v τ x) haS n).trans ?_
-  have hV' : ∀ᵐ τ ∂(volume.restrict (Ioc s t)), eVariationOn (v τ) univ ≤ V :=
-    ae_mono (Measure.restrict_mono (Ioc_subset_Ioi_self.trans (Ioi_subset_Ioi hs)) le_rfl) hV
-  calc
-    _ ≤ ∫⁻ _ in Ioc s t, V := lintegral_mono_ae (hV'.mono fun τ hτ ↦
-        (eVariationOn.sum_le ha fun i ↦ mem_univ (a i)).trans hτ)
-    _ = _ := by rw [setLIntegral_const, Real.volume_Ioc]
 
 end Bounded
 
@@ -299,40 +237,45 @@ theorem lintegral_sub_le_of_isWeakConservationLaw [CompleteSpace E] {f : E → E
     {C : ℝ} (hC : ∀ᵐ t ∂(volume.restrict (Ioi 0)), eVariationOn (u t) univ ≤ ENNReal.ofReal C) :
     ∀ᵐ s ∂(volume.restrict (Ioi 0)), ∀ᵐ t ∂(volume.restrict (Ioi 0)),
       ∫⁻ x, ‖u t x - u s x‖ₑ ≤ ENNReal.ofReal (C * L * |t - s|) := by
-  have hconst (r : ℝ) : ENNReal.ofReal (C * L * |r|) =
-      L * ENNReal.ofReal C * ENNReal.ofReal |r| := by
-    rw [mul_comm C, ENNReal.ofReal_mul' (abs_nonneg r), ENNReal.ofReal_mul L.coe_nonneg,
-      ENNReal.ofReal_coe_nnreal]
-  simp_rw [hconst]
+  simp_rw [mul_comm C (L : ℝ), ENNReal.ofReal_mul' (abs_nonneg _),
+    ENNReal.ofReal_mul L.coe_nonneg, ENNReal.ofReal_coe_nnreal]
   obtain ⟨hfu, B, hB⟩ := aestronglyMeasurable_flux hf hu huK
   obtain ⟨-, hum, ⟨M, hM⟩, -⟩ := isWeakConservationLaw_iff.1 hu
   have hfV : ∀ᵐ τ ∂(volume.restrict (Ioi 0)),
       eVariationOn (fun x ↦ f (u τ x)) univ ≤ L * ENNReal.ofReal C := by
     filter_upwards [huK, hC] with τ hτK hτC
     exact (hf.comp_eVariationOn_le fun x _ ↦ hτK x).trans (by gcongr)
-  have hψ (n : ℕ) (q : ℚ) : ContDiff ℝ 1 fun y ↦ mollifier n (q - y) :=
-    (contDiff_mollifier n).comp (contDiff_const.sub contDiff_id)
-  have hψc (n : ℕ) (q : ℚ) : HasCompactSupport fun y ↦ mollifier n (q - y) :=
-    (hasCompactSupport_mollifier n).comp_homeomorph (Homeomorph.subLeft (q : ℝ))
-  -- Outside one null set of times, the time-integrated equation holds for countably many test
-  -- functions.
+  -- One null set suffices for the countable family of test functions.
   let P (t : ℝ) : Prop := ∀ (n : ℕ) (q : ℚ),
     ∫ x, mollifier n (q - x) • u t x = (∫ x, mollifier n (q - x) • u₀ x) +
       ∫ τ in (0)..t, ∫ x, deriv (fun y ↦ mollifier n (q - y)) x • f (u τ x)
   have hid : ∀ᵐ t ∂(volume.restrict (Ioi 0)), P t :=
-    ae_all_iff.2 fun n ↦ ae_all_iff.2 fun q ↦ ae_integral_smul_eq hu hfu hB (hψ n q) (hψc n q)
+    ae_all_iff.2 fun n ↦ ae_all_iff.2 fun q ↦ ae_integral_smul_eq hu hfu hB
+      (contDiff_mollifier_sub n q) (hasCompactSupport_mollifier_sub n q)
   have key {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t)
       (hus : LocallyIntegrable (u s)) (hut : LocallyIntegrable (u t)) (his : P s) (hit : P t) :
       ∫⁻ x, ‖u t x - u s x‖ₑ ≤ L * ENNReal.ofReal C * ENNReal.ofReal (t - s) := by
-    refine (lintegral_enorm_le_eVariationOn (hut.sub hus) (fun n q ↦ ?_)
-      ((ae_integrable_slice hfu hB hs t).mono fun x hx ↦ hx.1)).trans
-      (eVariationOn_integral_slice_le hs t hfV)
-    simp only [Pi.sub_apply, smul_sub]
-    rw [integral_sub (hut.integrable_smul_left_of_hasCompactSupport (hψ n q).continuous (hψc n q))
-      (hus.integrable_smul_left_of_hasCompactSupport (hψ n q).continuous (hψc n q)), hit, his,
-      add_sub_add_left_eq_sub]
-    exact integral_sub_integral_eq_integral_slice hfu hB (((hψ n q).continuous_deriv
-      le_rfl).integrable_of_hasCompactSupport (hψc n q).deriv) hs hst
+    have hV := ae_mono (Measure.restrict_mono
+      ((Ioc_subset_Ioi_self : Ioc s t ⊆ Ioi s).trans (Ioi_subset_Ioi hs)) le_rfl) hfV
+    refine (lintegral_enorm_le_eVariationOn (φ := ContDiffBump.shrinking two_pos) (K := 2)
+      (ContDiffBump.tendsto_rOut_shrinking two_pos)
+      (.of_forall fun n ↦ (ContDiffBump.rOut_shrinking_eq_two_mul_rIn two_pos n).le)
+      (hut.sub hus) (fun n q ↦ ?_) ((ae_integrable_slice hfu hB hs t).mono fun x hx ↦ hx.1)).trans
+      ((eVariationOn_integral_le_lintegral (F := fun τ x ↦ f (u τ x))
+        (μ := volume.restrict (Ioc s t))
+        (S := {x | Integrable (fun τ ↦ f (u τ x)) (volume.restrict (Ioc s t))})
+        (fun _ hx ↦ hx)).trans ?_)
+    · have hψ := contDiff_mollifier_sub n q
+      have hc := hasCompactSupport_mollifier_sub n q
+      simp only [Pi.sub_apply, smul_sub]
+      rw [integral_sub (hut.integrable_smul_left_of_hasCompactSupport hψ.continuous hc)
+        (hus.integrable_smul_left_of_hasCompactSupport hψ.continuous hc), hit, his,
+        add_sub_add_left_eq_sub]
+      exact integral_sub_integral_eq_integral_slice hfu hB
+        ((hψ.continuous_deriv le_rfl).integrable_of_hasCompactSupport hc.deriv) hs hst
+    · refine (lintegral_mono_ae (Eventually.mono hV fun τ hτ ↦
+        (eVariationOn.mono _ (subset_univ _)).trans hτ)).trans_eq ?_
+      rw [setLIntegral_const, Real.volume_Ioc]
   have hgood := (ae_locallyIntegrable hum hM).and (hid.and (ae_restrict_mem measurableSet_Ioi))
   filter_upwards [hgood] with s ⟨hus, his, hs⟩
   filter_upwards [hgood] with t ⟨hut, hit, ht⟩
