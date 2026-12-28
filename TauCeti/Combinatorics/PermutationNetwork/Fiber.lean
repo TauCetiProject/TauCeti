@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.PermutationNetwork.Basic
 public import TauCeti.GroupTheory.Perm.FiberSubgroup
 import Mathlib.Data.Finset.Powerset
-import Mathlib.GroupTheory.Perm.ClosureSwap
 
 /-!
 # Permutation networks and the fibres of a map
@@ -24,7 +23,7 @@ Two constructions of layers from a map, used to build networks recursively.
   `TauCeti.PermutationNetwork.fiberUnion` is their union, a set of switches on `X`. Networks of the
   same depth on the fibres of `κ` are run side by side by taking the union layer by layer. The
   result realises exactly the permutations that keep every fibre of `κ` and restrict on each of them
-  to a permutation realised there (`TauCeti.PermutationNetwork.realises_ofFn_fiberUnion_iff`).
+  to a permutation realised there (`TauCeti.PermutationNetwork.realizes_ofFn_fiberUnion_iff`).
 -/
 
 public section
@@ -151,11 +150,11 @@ theorem mem_settings_fiberUnion_iff {Λ : ∀ b, Finset (Finset {x // κ x = b})
 /-- A layerwise union over the fibres of `κ` of networks of the same depth realises exactly the
 permutations that keep every fibre of `κ` and restrict, on each of them, to a permutation realised
 by the network there. -/
-theorem realises_ofFn_fiberUnion_iff {L : ℕ} {Λ : ∀ b, Fin L → Finset (Finset {x // κ x = b})}
+theorem realizes_ofFn_fiberUnion_iff {L : ℕ} {Λ : ∀ b, Fin L → Finset (Finset {x // κ x = b})}
     (hΛ : ∀ b i, IsLayer (Λ b i)) {π : Perm X} :
-    Realises (List.ofFn fun i => fiberUnion κ fun b => Λ b i) π ↔
+    Realizes (List.ofFn fun i => fiberUnion κ fun b => Λ b i) π ↔
       ∃ h : π ∈ fiberSubgroup κ, ∀ b,
-        Realises (List.ofFn (Λ b)) (fiberSubgroupMulEquivPiPerm κ ⟨π, h⟩ b) := by
+        Realizes (List.ofFn (Λ b)) (fiberSubgroupMulEquivPiPerm κ ⟨π, h⟩ b) := by
   let E := fiberSubgroupMulEquivPiPerm κ
   have hU {i : Fin L} {σ : Perm X} := mem_settings_fiberUnion_iff (hΛ · i) (σ := σ)
   -- Products of families of permutations of the fibres are taken fibre by fibre.
@@ -168,17 +167,17 @@ theorem realises_ofFn_fiberUnion_iff {L : ℕ} {Λ : ∀ b, Fin L → Finset (Fi
     simp [List.map_ofFn, Function.comp_def]
   constructor
   · intro h
-    obtain ⟨g, hg, rfl⟩ := realises_ofFn_iff.mp h
+    obtain ⟨g, hg, rfl⟩ := realizes_ofFn_iff.mp h
     choose hgκ hg using fun i => hU.mp (hg i)
     let G (i : Fin L) : fiberSubgroup κ := ⟨g i, hgκ i⟩
     have hG : ((List.ofFn G).prod : Perm X) = (List.ofFn g).prod := hval G
-    refine ⟨hG ▸ Subtype.property _, fun b => realises_ofFn_iff.mpr
+    refine ⟨hG ▸ Subtype.property _, fun b => realizes_ofFn_iff.mpr
       ⟨fun i => E (G i) b, fun i => hg i b, ?_⟩⟩
     rw [← hE]
     exact congrArg (E · b) (Subtype.ext hG)
   · rintro ⟨hπ, h⟩
-    choose g hg hprod using fun b => realises_ofFn_iff.mp (h b)
-    refine realises_ofFn_iff.mpr ⟨fun i => E.symm fun b => g b i,
+    choose g hg hprod using fun b => realizes_ofFn_iff.mp (h b)
+    refine realizes_ofFn_iff.mpr ⟨fun i => E.symm fun b => g b i,
       fun i => hU.mpr ⟨Subtype.property _, fun b => ?_⟩, ?_⟩
     · simpa [E] using hg b i
     · have : (List.ofFn fun i => E.symm fun b => g b i).prod = ⟨π, hπ⟩ := by

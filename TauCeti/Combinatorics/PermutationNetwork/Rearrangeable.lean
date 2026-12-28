@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.PermutationNetwork.Basic
+import Mathlib.GroupTheory.Perm.Finite
 import Mathlib.GroupTheory.Perm.ViaEmbedding
 import TauCeti.Combinatorics.PermutationNetwork.Fiber
 import TauCeti.GroupTheory.Perm.Toggle
@@ -47,15 +48,6 @@ namespace TauCeti
 namespace PermutationNetwork
 
 variable {X : Type*}
-
-/-- A permutation of `Z` that maps the range of an embedding `ι : X ↪ Z` into itself, for `X`
-finite, comes from a permutation of `X`. -/
-private theorem exists_perm_apply_embedding_eq [Finite X] {Z : Type*} (ι : X ↪ Z) (τ : Perm Z)
-    (hτ : ∀ x, τ (ι x) ∈ Set.range ι) : ∃ g : Perm X, ∀ x, ι (g x) = τ (ι x) := by
-  choose g hg using hτ
-  have hinj : Function.Injective g := fun x y h =>
-    ι.injective (τ.injective (by rw [← hg, ← hg, h]))
-  exact ⟨Equiv.ofBijective g (Finite.injective_iff_bijective.mp hinj), hg⟩
 
 /-- Let `ι` embed `X` into `Y × ZMod 2`, missing at most one point. Every permutation of `X`,
 extended by the identity outside `ι`, can be halved by toggles that map the range of `ι` into
@@ -112,8 +104,14 @@ private theorem exists_layer_halving [Fintype X] [DecidableEq X] {m : ℕ}
     exact Subtype.ext (ι.injective (Prod.ext h (x.property.trans y.property.symm)))
   rw [settings_fiberLayer]
   obtain ⟨l, r, hl, hr, hlr⟩ := exists_toggle_halving_mapsTo_range hmiss π
-  obtain ⟨g, hg⟩ := exists_perm_apply_embedding_eq ι (toggle r) hr
-  obtain ⟨h, hh⟩ := exists_perm_apply_embedding_eq ι (toggle l) hl
+  -- A toggle that maps the range of `ι` into itself restricts to a permutation of `X`.
+  have restrict {z : Fin k → ZMod 2} (hz : ∀ x, toggle z (ι x) ∈ Set.range ι) :
+      ∃ g : Perm X, ∀ x, ι (g x) = toggle z (ι x) :=
+    ⟨(Equiv.ofInjective ι ι.injective).symm.permCongr
+      ((toggle z).subtypePermOfFintype (p := (· ∈ Set.range ι)) (Set.forall_mem_range.mpr hz)),
+      fun x => by simp [Equiv.permCongr_apply, Equiv.apply_ofInjective_symm]⟩
+  obtain ⟨g, hg⟩ := restrict hr
+  obtain ⟨h, hh⟩ := restrict hl
   refine ⟨g, mem_fiberSubgroup.mpr fun x => ?_, h, mem_fiberSubgroup.mpr fun x => ?_,
     mem_fiberSubgroup.mpr fun x => ?_⟩
   · simp [f, hg]
@@ -130,7 +128,7 @@ theorem exists_rearrangeable_length_eq [Fintype X] [DecidableEq X] {n : ℕ}
       ∀ Λ ∈ N, Λ.card ≤ 2 ^ (n - 1) := by
   obtain rfl | hn := n.eq_zero_or_pos
   · have : Subsingleton X := Fintype.card_le_one_iff_subsingleton.mp hX
-    exact ⟨[], ⟨by simp, fun π => realises_nil_iff.mpr (Subsingleton.elim π 1)⟩, rfl, by simp⟩
+    exact ⟨[], ⟨by simp, fun π => realizes_nil_iff.mpr (Subsingleton.elim π 1)⟩, rfl, by simp⟩
   suffices ∃ N : PermutationNetwork X, N.Rearrangeable ∧ N.length = 2 * n - 1 by
     obtain ⟨N, hN, hlen⟩ := this
     refine ⟨N, hN, hlen, fun Λ hΛ => ?_⟩
@@ -143,7 +141,7 @@ theorem exists_rearrangeable_length_eq [Fintype X] [DecidableEq X] {n : ℕ}
     -- The only layer has all points of `X` in one switch, if there are two.
     refine ⟨[fiberLayer fun _ : X => ()], ⟨?_, fun π => ?_⟩, rfl⟩
     · simpa using isLayer_fiberLayer fun _ => (Finset.card_le_univ _).trans hX
-    · rw [realises_singleton_iff, settings_fiberLayer, fiberSubgroup_eq_top]
+    · rw [realizes_singleton_iff, settings_fiberLayer, fiberSubgroup_eq_top]
       exact Subgroup.mem_top π
   | succ n hn ih =>
     obtain ⟨Λ, κ, hΛ, hκ, hπ⟩ := exists_layer_halving (hX.trans_eq (pow_succ' 2 n))
@@ -159,10 +157,10 @@ theorem exists_rearrangeable_length_eq [Fintype X] [DecidableEq X] {n : ℕ}
     refine ⟨Λ :: (List.ofFn fun i => fiberUnion κ fun b => M b i) ++ [Λ], ⟨?_, fun π => ?_⟩, ?_⟩
     · simpa [or_imp, forall_and, hΛ] using fun i => isLayer_fiberUnion (hMl · i)
     · obtain ⟨g, hg, h, hh, hc⟩ := hπ π
-      rw [List.cons_append, realises_cons_iff]
-      refine ⟨g⁻¹, inv_mem hg, g * π, realises_append_iff.mpr ⟨g * π * h, ?_, h⁻¹,
-        realises_singleton_iff.mpr (inv_mem hh), mul_inv_cancel_right _ h⟩, inv_mul_cancel_left g π⟩
-      exact (realises_ofFn_fiberUnion_iff hMl).mpr ⟨hc, fun b => (hM b).realises _⟩
+      rw [List.cons_append, realizes_cons_iff]
+      refine ⟨g⁻¹, inv_mem hg, g * π, realizes_append_iff.mpr ⟨g * π * h, ?_, h⁻¹,
+        realizes_singleton_iff.mpr (inv_mem hh), mul_inv_cancel_right _ h⟩, inv_mul_cancel_left g π⟩
+      exact (realizes_ofFn_fiberUnion_iff hMl).mpr ⟨hc, fun b => (hM b).realizes _⟩
     · simp only [List.cons_append, List.length_cons, List.length_append, List.length_ofFn,
         List.length_nil]
       omega

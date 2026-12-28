@@ -11,6 +11,7 @@ import Mathlib.Algebra.Group.Pointwise.Set.Card
 import Mathlib.Data.Finite.Perm
 import Mathlib.Data.Finset.Pairwise
 import Mathlib.Data.Nat.Log
+import Mathlib.GroupTheory.Exponent
 import Mathlib.GroupTheory.Perm.ClosureSwap
 import Mathlib.SetTheory.Cardinal.Finite
 
@@ -34,7 +35,7 @@ realises at most `2 ^ s` permutations, and a rearrangeable network on `X` has at
 * `TauCeti.PermutationNetwork X`: permutation networks on `X`, as lists of sets of switches.
 * `TauCeti.PermutationNetwork.IsLayer`: the sets of pairwise disjoint switches.
 * `TauCeti.PermutationNetwork.settings`: the subgroup of the settings of a set of switches.
-* `TauCeti.PermutationNetwork.Realises`: the permutations realised by a network.
+* `TauCeti.PermutationNetwork.Realizes`: the permutations realised by a network.
 * `TauCeti.PermutationNetwork.Rearrangeable`: the networks of layers realising every permutation.
 * `TauCeti.PermutationNetwork.numSwitches`: the number of switches of a network.
 
@@ -87,6 +88,17 @@ theorem mono {Λ' : Finset (Finset X)} (hΛ : IsLayer Λ) (h : Λ' ⊆ Λ) : IsL
 theorem eq_of_mem (hΛ : IsLayer Λ) {s t : Finset X} (hs : s ∈ Λ) (ht : t ∈ Λ) {x : X}
     (hxs : x ∈ s) (hxt : x ∈ t) : s = t :=
   Set.PairwiseDisjoint.elim_finset hΛ.pairwiseDisjoint hs ht x hxs hxt
+
+/-- The partner of a point in a layer is unique: two switches `{a, b}` and `{a, c}` of a layer have
+`b = c`. -/
+theorem eq_of_pair_mem [DecidableEq X] (hΛ : IsLayer Λ) {a b c : X} (hb : {a, b} ∈ Λ)
+    (hc : {a, c} ∈ Λ) : b = c := by
+  have hcard := hΛ.card_eq_two _ hb
+  have hmem : b ∈ ({a, c} : Finset X) :=
+    hΛ.eq_of_mem hb hc (x := a) (by simp) (by simp) ▸ by simp
+  obtain rfl | hba := eq_or_ne b a
+  · simp at hcard
+  · simpa [hba] using hmem
 
 /-- A layer on a finite set with `m` points has at most `m / 2` switches. -/
 theorem two_mul_card_le [Fintype X] (hΛ : IsLayer Λ) : 2 * Λ.card ≤ Fintype.card X := by
@@ -146,13 +158,8 @@ private theorem apply_eq_or_pair_mem_of_mem_settings (hΛ : IsLayer Λ) {σ : Pe
     obtain h' | h' := hσ (τ x)
     · rw [h']
       exact .inr h
-    -- Both switches contain `τ x`, so they are the same switch and `σ (τ x) = x`.
-    · have hs := hΛ.eq_of_mem h h' (x := τ x) (by simp) (by simp)
-      have hmem : σ (τ x) ∈ ({x, τ x} : Finset X) := hs ▸ by simp
-      obtain h₁ | h₁ := Finset.mem_insert.mp hmem
-      · exact .inl h₁
-      · rw [Finset.mem_singleton.mp h₁]
-        exact .inr h
+    -- Both `x` and `σ (τ x)` are the partner of `τ x`.
+    · exact .inl (hΛ.eq_of_pair_mem (Finset.pair_comm x (τ x) ▸ h) h').symm
   | inv σ _ hσ =>
     simpa [eq_comm, Finset.pair_comm] using hσ (σ⁻¹ x)
 
@@ -183,18 +190,12 @@ theorem mul_self_eq_one_of_mem_settings (hΛ : IsLayer Λ) {σ : Perm X} (hσ : 
   · rw [h, h]
   obtain h' | h' := (mem_settings_iff hΛ).mp hσ (σ x)
   · rw [h', σ.injective h']
-  · have hmem : σ (σ x) ∈ ({x, σ x} : Finset X) :=
-      hΛ.eq_of_mem h h' (x := σ x) (by simp) (by simp) ▸ by simp
-    obtain h₁ | h₁ := Finset.mem_insert.mp hmem
-    · exact h₁
-    · rw [Finset.mem_singleton.mp h₁, σ.injective (Finset.mem_singleton.mp h₁)]
+  · exact (hΛ.eq_of_pair_mem (Finset.pair_comm x (σ x) ▸ h) h').symm
 
 /-- The settings of a layer commute. -/
-theorem isMulCommutative_settings (hΛ : IsLayer Λ) : IsMulCommutative (settings Λ) := by
-  refine ⟨⟨fun σ τ => ?_⟩⟩
-  have hsq (ρ : settings Λ) : ρ⁻¹ = ρ :=
-    inv_eq_of_mul_eq_one_left (Subtype.ext (mul_self_eq_one_of_mem_settings hΛ ρ.property))
-  rw [← hsq (σ * τ), mul_inv_rev, hsq, hsq]
+theorem isMulCommutative_settings (hΛ : IsLayer Λ) : IsMulCommutative (settings Λ) :=
+  .of_comm <| Commute.of_orderOf_dvd_two fun ρ => orderOf_dvd_of_pow_eq_one <|
+    (sq ρ).trans (Subtype.ext (mul_self_eq_one_of_mem_settings hΛ ρ.property))
 
 /-- Some setting of a layer sets all its switches. -/
 private theorem exists_mem_settings_forall_ne_iff (hΛ : IsLayer Λ) :
@@ -226,12 +227,8 @@ private theorem eq_of_mem_settings (hΛ : IsLayer Λ) {σ τ : Perm X} (hσ : σ
   ext x
   by_cases hx : σ x = x
   · rw [hx, not_ne_iff.mp fun h' => (h x).mpr h' hx]
-  · have hx' := (h x).mp hx
-    have h₁ := ((mem_settings_iff hΛ).mp hσ x).resolve_left hx
-    have h₂ := ((mem_settings_iff hΛ).mp hτ x).resolve_left hx'
-    have hmem : σ x ∈ ({x, τ x} : Finset X) :=
-      hΛ.eq_of_mem h₁ h₂ (x := x) (by simp) (by simp) ▸ by simp
-    simpa [hx] using hmem
+  · exact hΛ.eq_of_pair_mem (((mem_settings_iff hΛ).mp hσ x).resolve_left hx)
+      (((mem_settings_iff hΛ).mp hτ x).resolve_left ((h x).mp hx))
 
 /-- For every subset `Λ'` of a layer `Λ`, exactly one setting of `Λ` sets the switches of `Λ'` and
 no other switch, that is, moves exactly the points of the switches of `Λ'`. -/
@@ -245,14 +242,13 @@ theorem existsUnique_mem_settings (hΛ : IsLayer Λ) {Λ' : Finset (Finset X)} (
 private theorem exists_subset_forall_ne_iff (hΛ : IsLayer Λ) {σ : Perm X} (hσ : σ ∈ settings Λ) :
     ∃ Λ' ⊆ Λ, ∀ x, σ x ≠ x ↔ ∃ s ∈ Λ', x ∈ s := by
   classical
-  refine ⟨{s ∈ Λ | ∃ y ∈ s, σ y ≠ y}, Finset.filter_subset _ _, fun x => ⟨fun hx => ?_, ?_⟩⟩
+  refine ⟨{s ∈ Λ | ∃ y, σ y ≠ y ∧ {y, σ y} = s}, Finset.filter_subset _ _,
+    fun x => ⟨fun hx => ?_, ?_⟩⟩
   · exact ⟨{x, σ x}, Finset.mem_filter.mpr
-      ⟨((mem_settings_iff hΛ).mp hσ x).resolve_left hx, x, by simp, hx⟩, by simp⟩
+      ⟨((mem_settings_iff hΛ).mp hσ x).resolve_left hx, x, hx, rfl⟩, by simp⟩
   · rintro ⟨s, hs, hxs⟩ hx
-    obtain ⟨hs, y, hys, hy⟩ := Finset.mem_filter.mp hs
-    have hmem : x ∈ ({y, σ y} : Finset X) :=
-      hΛ.eq_of_mem hs (((mem_settings_iff hΛ).mp hσ y).resolve_left hy) hys (by simp) ▸ hxs
-    obtain rfl | rfl : x = y ∨ x = σ y := by simpa using hmem
+    obtain ⟨-, y, hy, rfl⟩ := Finset.mem_filter.mp hs
+    obtain rfl | rfl : x = y ∨ x = σ y := by simpa using hxs
     · exact hy hx
     · exact hy (σ.injective hx)
 
@@ -279,21 +275,21 @@ theorem natCard_settings (hΛ : IsLayer Λ) : Nat.card (settings Λ) = 2 ^ Λ.ca
 
 end Settings
 
-section Realises
+section Realizes
 
 variable [DecidableEq X] {N : PermutationNetwork X} {π : Perm X}
 
 /-- A network `[Λ₁, …, Λ_L]` realises the products `g₁ * ⋯ * g_L` in which each `gᵢ` is a setting
 of `Λᵢ`. As permutations are multiplied as functions, the last layer acts first. -/
-def Realises (N : PermutationNetwork X) (π : Perm X) : Prop :=
+def Realizes (N : PermutationNetwork X) (π : Perm X) : Prop :=
   ∃ gs : List (Perm X), List.Forall₂ (fun Λ g => g ∈ settings Λ) N gs ∧ gs.prod = π
 
 @[simp]
-theorem realises_nil_iff : Realises ([] : PermutationNetwork X) π ↔ π = 1 := by
-  simp [Realises, eq_comm]
+theorem realizes_nil_iff : Realizes ([] : PermutationNetwork X) π ↔ π = 1 := by
+  simp [Realizes, eq_comm]
 
-theorem realises_cons_iff :
-    Realises (Λ :: N) π ↔ ∃ g ∈ settings Λ, ∃ σ, N.Realises σ ∧ g * σ = π := by
+theorem realizes_cons_iff :
+    Realizes (Λ :: N) π ↔ ∃ g ∈ settings Λ, ∃ σ, N.Realizes σ ∧ g * σ = π := by
   constructor
   · rintro ⟨_, h, rfl⟩
     obtain ⟨g, gs, hg, hgs, rfl⟩ := List.forall₂_cons_left_iff.mp h
@@ -302,15 +298,15 @@ theorem realises_cons_iff :
     exact ⟨g :: gs, .cons hg hgs, by simp⟩
 
 @[simp]
-theorem realises_singleton_iff : Realises [Λ] π ↔ π ∈ settings Λ := by
-  simp [realises_cons_iff]
+theorem realizes_singleton_iff : Realizes [Λ] π ↔ π ∈ settings Λ := by
+  simp [realizes_cons_iff]
 
-theorem realises_append_iff {M : PermutationNetwork X} :
-    Realises (M ++ N) π ↔ ∃ σ, M.Realises σ ∧ ∃ τ, N.Realises τ ∧ σ * τ = π := by
+theorem realizes_append_iff {M : PermutationNetwork X} :
+    Realizes (M ++ N) π ↔ ∃ σ, M.Realizes σ ∧ ∃ τ, N.Realizes τ ∧ σ * τ = π := by
   induction M generalizing π with
   | nil => simp
   | cons Λ M ih =>
-    simp only [List.cons_append, realises_cons_iff, ih]
+    simp only [List.cons_append, realizes_cons_iff, ih]
     constructor
     · rintro ⟨g, hg, _, ⟨σ, hσ, τ, hτ, rfl⟩, rfl⟩
       exact ⟨g * σ, ⟨g, hg, σ, hσ, rfl⟩, τ, hτ, mul_assoc g σ τ⟩
@@ -318,13 +314,13 @@ theorem realises_append_iff {M : PermutationNetwork X} :
       exact ⟨g, hg, σ * τ, ⟨σ, hσ, τ, hτ, rfl⟩, (mul_assoc g σ τ).symm⟩
 
 /-- Realisation by a network whose layers are given as a family indexed by `Fin L`. -/
-theorem realises_ofFn_iff {L : ℕ} {Λ : Fin L → Finset (Finset X)} :
-    Realises (List.ofFn Λ) π ↔
+theorem realizes_ofFn_iff {L : ℕ} {Λ : Fin L → Finset (Finset X)} :
+    Realizes (List.ofFn Λ) π ↔
       ∃ g : Fin L → Perm X, (∀ i, g i ∈ settings (Λ i)) ∧ (List.ofFn g).prod = π := by
   induction L generalizing π with
   | zero => simp [eq_comm]
   | succ L ih =>
-    simp only [List.ofFn_succ, realises_cons_iff, ih, Fin.exists_fin_succ_pi, Fin.forall_fin_succ,
+    simp only [List.ofFn_succ, realizes_cons_iff, ih, Fin.exists_fin_succ_pi, Fin.forall_fin_succ,
       Fin.cons_zero, Fin.cons_succ, List.prod_cons]
     constructor
     · rintro ⟨g, hg, _, ⟨gs, hgs, rfl⟩, rfl⟩
@@ -334,12 +330,12 @@ theorem realises_ofFn_iff {L : ℕ} {Λ : Fin L → Finset (Finset X)} :
 
 /-- A subgroup that contains the settings of every layer contains the permutations that the network
 realises. -/
-theorem Realises.mem_of_settings_le {H : Subgroup (Perm X)} (h : N.Realises π)
+theorem Realizes.mem_of_settings_le {H : Subgroup (Perm X)} (h : N.Realizes π)
     (hN : ∀ Λ ∈ N, settings Λ ≤ H) : π ∈ H := by
   induction N generalizing π with
-  | nil => exact realises_nil_iff.mp h ▸ one_mem H
+  | nil => exact realizes_nil_iff.mp h ▸ one_mem H
   | cons Λ N ih =>
-    obtain ⟨g, hg, σ, hσ, rfl⟩ := realises_cons_iff.mp h
+    obtain ⟨g, hg, σ, hσ, rfl⟩ := realizes_cons_iff.mp h
     exact mul_mem (hN Λ (by simp) hg) (ih hσ fun Λ' h => hN Λ' (List.mem_cons_of_mem Λ h))
 
 /-- A network is rearrangeable when its entries are layers and it realises every permutation. -/
@@ -347,9 +343,9 @@ structure Rearrangeable (N : PermutationNetwork X) : Prop where
   /-- The entries of the network are layers. -/
   isLayer : ∀ Λ ∈ N, IsLayer Λ
   /-- Every permutation is realised. -/
-  realises : ∀ π : Perm X, N.Realises π
+  realizes : ∀ π : Perm X, N.Realizes π
 
-end Realises
+end Realizes
 
 /-- The number of switches of a network. -/
 def numSwitches (N : PermutationNetwork X) : ℕ := (N.map Finset.card).sum
@@ -368,14 +364,14 @@ theorem numSwitches_append (M N : PermutationNetwork X) :
   simp [numSwitches]
 
 /-- A network with `s` switches realises at most `2 ^ s` permutations. -/
-theorem natCard_setOf_realises_le [DecidableEq X] {N : PermutationNetwork X}
-    (hN : ∀ Λ ∈ N, IsLayer Λ) : Nat.card {π | N.Realises π} ≤ 2 ^ N.numSwitches := by
+theorem natCard_setOf_realizes_le [DecidableEq X] {N : PermutationNetwork X}
+    (hN : ∀ Λ ∈ N, IsLayer Λ) : Nat.card {π | N.Realizes π} ≤ 2 ^ N.numSwitches := by
   induction N with
   | nil => simp
   | cons Λ N ih =>
-    have heq : {π | Realises (Λ :: N) π} = (settings Λ : Set (Perm X)) * {σ | Realises N σ} := by
+    have heq : {π | Realizes (Λ :: N) π} = (settings Λ : Set (Perm X)) * {σ | Realizes N σ} := by
       ext π
-      simp [realises_cons_iff, Set.mem_mul]
+      simp [realizes_cons_iff, Set.mem_mul]
     rw [heq, numSwitches_cons, pow_add, ← natCard_settings (hN Λ (by simp))]
     exact Set.natCard_mul_le.trans
       (Nat.mul_le_mul_left _ (ih fun Λ' h => hN Λ' (List.mem_cons_of_mem Λ h)))
@@ -385,8 +381,8 @@ theorem natCard_setOf_realises_le [DecidableEq X] {N : PermutationNetwork X}
 theorem Rearrangeable.clog_factorial_le_numSwitches [Fintype X] [DecidableEq X]
     {N : PermutationNetwork X} (hN : N.Rearrangeable) :
     Nat.clog 2 (Fintype.card X).factorial ≤ N.numSwitches := by
-  refine Nat.clog_le_of_le_pow (le_trans (le_of_eq ?_) (natCard_setOf_realises_le hN.isLayer))
-  rw [Set.eq_univ_of_forall (s := {π | N.Realises π}) hN.realises, Nat.card_univ, Nat.card_perm,
+  refine Nat.clog_le_of_le_pow (le_trans (le_of_eq ?_) (natCard_setOf_realizes_le hN.isLayer))
+  rw [Set.eq_univ_of_forall (s := {π | N.Realizes π}) hN.realizes, Nat.card_univ, Nat.card_perm,
     Nat.card_eq_fintype_card]
 
 end PermutationNetwork
