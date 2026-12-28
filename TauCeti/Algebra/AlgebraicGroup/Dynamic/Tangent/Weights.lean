@@ -406,11 +406,8 @@ theorem lieSubalgebra_leviDefiningHopfIdeal_toSubmodule
   have hopp (h : H) (n : ℤ) :
       (Cocharacter.conjugationAlgHom l.oppositeCocharacter h).coeff n =
         (Cocharacter.conjugationAlgHom l h).coeff (-n) := by
-    have hc := congrArg (fun p : WithConv (H →ₐ[R] LaurentPolynomial H) ↦ (p.ofConv h).coeff n)
-      (Cocharacter.conjugate_oppositeCocharacter l (toConv (AlgHom.id R H)))
-    simpa only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
-      AlgHom.restrictScalars_apply, AlgEquiv.coe_toAlgHom, LaurentPolynomial.invert_apply,
-      Cocharacter.coeff_conjugate, AlgHom.id_apply] using hc
+    simpa only [Cocharacter.coeff_conjugate, ofConv_toConv, AlgHom.id_apply] using
+      Cocharacter.coeff_conjugate_oppositeCocharacter l (toConv (AlgHom.id R H)) h n
   ext d
   obtain ⟨x, rfl⟩ := (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).surjective d
   rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply, LieSubalgebra.mem_toSubmodule,
