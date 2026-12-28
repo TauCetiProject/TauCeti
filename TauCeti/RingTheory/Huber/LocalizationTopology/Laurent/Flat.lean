@@ -24,8 +24,8 @@ denominator the statements below run in increasing generality:
 * the Laurent quotient `A⟨T/s⟩⟨X⟩ ⧸ (t/s - X)` is a flat `A⟨T/s⟩`-module when that base is a
   complete noetherian Tate ring;
 * **Wedhorn's Proposition 8.30, elementary case**: the restriction map `A⟨T/s⟩ → A⟨T'/s⟩` is flat
-  when `T'` is `T` with one numerator `t` adjoined. It asks the hypotheses above of `A⟨T/s⟩`,
-  together with closedness of the Laurent relation ideal, **only when `t ∉ T`**;
+  when `T'` adds to `T` at most the numerator `t`. It asks the hypotheses above of `A⟨T/s⟩`,
+  together with closedness of the Laurent relation ideal, **only when `T ⊂ T'`**;
 * the restriction map of an arbitrary enlargement `T ⊆ T'` is flat, assuming `s` topologically
   nilpotent and `A⟨U/s⟩` strongly noetherian for every `U` with `T ⊆ U ⊂ T'`. On its own this is
   **not** Wedhorn's Proposition 8.30, which assumes strong noetherianity of the base alone; see
@@ -59,9 +59,9 @@ in: `s` topologically nilpotent over a strongly noetherian base.
   presentation** — `A⟨X⟩ ⧸ (1 - f X)` is a flat `A`-module over a complete noetherian Tate ring.
 * `TauCeti.Huber.PairOfDefinition.flat_restrictionRingHomOfSubset` : **Proposition 8.30's
   elementary case** — the restriction map `A⟨T/s⟩ → A⟨T'/s⟩` is flat when `T'` adds at most the
-  single numerator `t`, its analytic hypotheses being asked only for `t ∉ T`; the
+  single numerator `t`, its analytic hypotheses being asked only for `T ⊂ T'`; the
   `..._of_isStronglyNoetherian` variant takes them in their usual form, and asks them equally only
-  for `t ∉ T`.
+  for `T ⊂ T'`.
 * `TauCeti.Huber.PairOfDefinition.flat_restrictionRingHomOfSubset_self` : the identity
   enlargement — two presentations with the same numerator set, on possibly different localisations,
   are compared by a flat map. This one is hypothesis-free.
@@ -281,20 +281,20 @@ one-numerator enlargement is flat.
 
 `hsplit` says that `T'` adds to `T` at most the single numerator `t`; `hTate` and
 `hnoeth` are Lemma 8.31's hypotheses on the base `A⟨T/s⟩`, and `hcl` asks the Laurent relation
-ideal to be closed. All three are asked only for `t ∉ T`. The `..._of_isStronglyNoetherian`
+ideal to be closed. All three are asked only for `T ⊂ T'`. The `..._of_isStronglyNoetherian`
 variant below takes them in the form they are met in. -/
 theorem flat_restrictionRingHomOfSubset (hsplit : ∀ u ∈ T', u ∈ T ∨ u = t)
-    (hTate : t ∉ T → letI := locUniformSpace P T s S hden
+    (hTate : T ⊂ T' → letI := locUniformSpace P T s S hden
       letI := isUniformAddGroup_locUniformSpace P T s S hden
       letI := isTopologicalRing_locUniformSpace P T s S hden
       letI := isHuberRing_locUniformSpace P T s S hden
       IsTateRing (UniformSpace.Completion S))
-    (hnoeth : t ∉ T → letI := locUniformSpace P T s S hden
+    (hnoeth : T ⊂ T' → letI := locUniformSpace P T s S hden
       letI := isUniformAddGroup_locUniformSpace P T s S hden
       letI := isTopologicalRing_locUniformSpace P T s S hden
       letI := isHuberRing_locUniformSpace P T s S hden
       IsNoetherianRing (UniformSpace.Completion S))
-    (hcl : t ∉ T → letI := locUniformSpace P T s S hden
+    (hcl : T ⊂ T' → letI := locUniformSpace P T s S hden
       letI := isUniformAddGroup_locUniformSpace P T s S hden
       letI := isTopologicalRing_locUniformSpace P T s S hden
       letI := isHuberRing_locUniformSpace P T s S hden
@@ -320,11 +320,12 @@ theorem flat_restrictionRingHomOfSubset (hsplit : ∀ u ∈ T', u ∈ T ∨ u = 
   -- if `T' = T`, the identity enlargement needs nothing; otherwise `t` is a new numerator
   rcases eq_or_ne T' T with rfl | hne
   · exact flat_restrictionRingHomOfSubset_self P T' s S hden S' hden'
-  have htT : t ∉ T := fun h ↦ hne <|
-    Finset.Subset.antisymm (fun u hu ↦ (hsplit u hu).elim id fun e ↦ e ▸ h) hTT'
-  have ht : t ∈ T' := by_contra fun h ↦ hne <|
-    Finset.Subset.antisymm (fun u hu ↦ (hsplit u hu).resolve_right fun e ↦ h (e ▸ hu)) hTT'
-  have hcl := hcl htT
+  have hss : T ⊂ T' := Finset.ssubset_iff_subset_ne.mpr ⟨hTT', hne.symm⟩
+  have ht : t ∈ T' := by
+    obtain ⟨u, hu, huT⟩ := Finset.exists_of_ssubset hss
+    obtain rfl := (hsplit u hu).resolve_left huT
+    exact hu
+  have hcl := hcl hss
   have hecomm : ∀ a, laurentQuotientRingEquiv P T s t S hden T' S' hden' hTT' ht hsplit hcl
       (Ideal.Quotient.mk (laurentRelationIdeal P T s t S hden)
         (weightedC _ isWeightFamily_one_weight a))
@@ -343,16 +344,16 @@ theorem flat_restrictionRingHomOfSubset (hsplit : ∀ u ∈ T', u ∈ T ∨ u = 
       RingHom.algebraMap_toAlgebra (weightedC _ isWeightFamily_one_weight), hecomm]
   rw [← hcomp]
   exact (RingHom.flat_algebraMap_iff.mpr
-    (flat_quotient_laurentRelationIdeal P T s t S hden (hTate htT) (hnoeth htT))).comp
+    (flat_quotient_laurentRelationIdeal P T s t S hden (hTate hss) (hnoeth hss))).comp
       (RingHom.Flat.of_bijective e.bijective)
 
 /-- **Proposition 8.30, the elementary case**, for a topologically nilpotent denominator over a
 strongly noetherian base: the hypotheses of
 `TauCeti.Huber.PairOfDefinition.flat_restrictionRingHomOfSubset` in the form they are met in, and
-asked — as there — only for `t ∉ T`. -/
+asked — as there — only for `T ⊂ T'`. -/
 theorem flat_restrictionRingHomOfSubset_of_isStronglyNoetherian
-    (hsplit : ∀ u ∈ T', u ∈ T ∨ u = t) (hnil : t ∉ T → IsTopologicallyNilpotent s)
-    (hSN : t ∉ T → letI := locUniformSpace P T s S hden
+    (hsplit : ∀ u ∈ T', u ∈ T ∨ u = t) (hnil : T ⊂ T' → IsTopologicallyNilpotent s)
+    (hSN : T ⊂ T' → letI := locUniformSpace P T s S hden
       letI := isUniformAddGroup_locUniformSpace P T s S hden
       letI := isTopologicalRing_locUniformSpace P T s S hden
       letI := isHuberRing_locUniformSpace P T s S hden

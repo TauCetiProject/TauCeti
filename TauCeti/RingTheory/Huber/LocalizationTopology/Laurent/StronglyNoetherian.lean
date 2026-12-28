@@ -71,11 +71,11 @@ include hTT' in
 /-- **Adjoining one numerator preserves strong noetherianness of the completed localisation**,
 given that the smaller completed localisation is strongly noetherian and that the Laurent
 relation ideal is closed. `T'` adds to `T` at most the numerator `t`, in the splitting form
-`hsplit`, and closedness is asked only for `t ∉ T`. If `T' = T` this is invariance under changing
+`hsplit`, and closedness is asked only for `T ⊂ T'`. If `T' = T` this is invariance under changing
 the localisation carrier. -/
 theorem isStronglyNoetherian_completion_of_isClosed
     (hsplit : ∀ u ∈ T', u ∈ T ∨ u = t)
-    (hcl : t ∉ T →
+    (hcl : T ⊂ T' →
       letI := locUniformSpace P T s S hden
       letI := isUniformAddGroup_locUniformSpace P T s S hden
       letI := isTopologicalRing_locUniformSpace P T s S hden
@@ -105,10 +105,11 @@ theorem isStronglyNoetherian_completion_of_isClosed
   -- if `T' = T` closedness is not needed; otherwise `t` is a new numerator
   rcases eq_or_ne T' T with rfl | hne
   · exact isStronglyNoetherian_completion_self P T' s S hden S' hden' hSN
-  have htT : t ∉ T := fun h ↦ hne <|
-    Finset.Subset.antisymm (fun u hu ↦ (hsplit u hu).elim id fun e ↦ e ▸ h) hTT'
-  have ht : t ∈ T' := by_contra fun h ↦ hne <|
-    Finset.Subset.antisymm (fun u hu ↦ (hsplit u hu).resolve_right fun e ↦ h (e ▸ hu)) hTT'
+  have hss : T ⊂ T' := Finset.ssubset_iff_subset_ne.mpr ⟨hTT', hne.symm⟩
+  have ht : t ∈ T' := by
+    obtain ⟨u, hu, huT⟩ := Finset.exists_of_ssubset hss
+    obtain rfl := (hsplit u hu).resolve_left huT
+    exact hu
   have h₁ : IsOpenQuotientMap
       ⇑(restrictedMvPowerSeriesCompletionEquiv 1 (UniformSpace.Completion S)) :=
     (Homeomorph.mk (restrictedMvPowerSeriesCompletionEquiv 1 (UniformSpace.Completion S)).toEquiv
@@ -116,13 +117,13 @@ theorem isStronglyNoetherian_completion_of_isClosed
         (k := 1) (A := UniformSpace.Completion S)).continuous
       (uniformContinuous_restrictedMvPowerSeriesCompletionEquiv_symm
         (k := 1) (A := UniformSpace.Completion S)).continuous).isOpenQuotientMap
-  set e := laurentQuotientRingEquiv P T s t S hden T' S' hden' hTT' ht hsplit (hcl htT) with he
+  set e := laurentQuotientRingEquiv P T s t S hden T' S' hden' hTT' ht hsplit (hcl hss) with he
   have h₂ : IsOpenQuotientMap ⇑e :=
     (Homeomorph.mk e.toEquiv
       (he ▸ continuous_laurentQuotientRingEquiv P T s t S hden T' S' hden' hTT' ht hsplit
-        (hcl htT))
+        (hcl hss))
       (he ▸ continuous_laurentQuotientRingEquiv_symm P T s t S hden T' S' hden' hTT' ht hsplit
-        (hcl htT))).isOpenQuotientMap
+        (hcl hss))).isOpenQuotientMap
   exact IsOpenQuotientMap.isStronglyNoetherian
     (π := e.toRingHom.comp
       ((Ideal.Quotient.mk (laurentRelationIdeal P T s t S hden)).comp
@@ -132,11 +133,10 @@ theorem isStronglyNoetherian_completion_of_isClosed
 include hTT' in
 /-- **Adjoining one numerator preserves strong noetherianness, for a topologically nilpotent
 denominator.** No closedness hypothesis: over a strongly noetherian base the Laurent relation
-ideal is closed of its own accord. Nilpotence is asked only for `t ∉ T`; if `T' = T` the statement
-is the invariance above. This is the form
-the induction over the numerators consumes. -/
+ideal is closed of its own accord. Nilpotence is asked only for `T ⊂ T'`; if `T' = T` the
+statement is the invariance above. This is the form the induction over the numerators consumes. -/
 theorem isStronglyNoetherian_completion_of_isTopologicallyNilpotent
-    (hnil : t ∉ T → IsTopologicallyNilpotent s)
+    (hnil : T ⊂ T' → IsTopologicallyNilpotent s)
     (hsplit : ∀ u ∈ T', u ∈ T ∨ u = t)
     (hSN :
       letI := locUniformSpace P T s S hden
