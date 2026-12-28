@@ -23,7 +23,9 @@ import TauCeti.Topology.MetricSpace.HausdorffDimension
 For a standard Brownian motion `W` in a finite-dimensional real inner-product space `E` of
 dimension `d` (`TauCeti.Probability.IsBrownian W P`), this file proves McKean's dimension doubling
 theorem: if `A ⊆ ℝ≥0` is σ-compact (for instance closed) and `2 dimH A ≤ d`, then almost surely
-the image `W(A)` has Hausdorff dimension exactly `2 dimH A`.
+the image `W(A)` has Hausdorff dimension exactly `2 dimH A`. Without the condition on `d` the
+dimension is `min (2 dimH A) d`. For `d ≥ 2` it follows that almost surely the image of every set of
+times with nonempty interior has dimension `2`.
 
 *Upper bound.* Almost surely, simultaneously for every set of times `A ⊆ ℝ≥0`, the image `W(A)`
 has Hausdorff dimension at most `2 dimH A`; the exceptional null set does not depend on `A`.
@@ -47,6 +49,12 @@ from `ℝ` by `Isometry.capacity_image`), and countably many rational `α` close
 The null set of the lower bound depends on `A`: in dimension `d = 1` the zero set of the path is
 mapped to a point.
 
+*Sets of times with nonempty interior.* Such a set has dimension `1` and contains a member of any
+basis of the topology of `ℝ≥0`. Applying the lower bound to one compact set with nonempty interior
+inside each member of a countable basis gives a single null set outside which all these sets of
+times have an image of dimension `min 2 d`. The interior cannot be replaced by density: the image
+of a countable set is countable, of dimension `0`.
+
 ## Main results
 
 * `TauCeti.Probability.IsBrownian.ae_forall_dimH_image_le`: almost surely, for every `A ⊆ ℝ≥0`,
@@ -55,19 +63,25 @@ mapped to a point.
   of a measure under a jointly measurable pre-Brownian path.
 * `TauCeti.Probability.IsBrownian.ae_le_dimH_image_of_capacity_ne_zero`: if `2α < d` and `A` has
   nonzero `α`-capacity, then almost surely `2α ≤ dimH ((W · ω) '' A)`.
+* `TauCeti.Probability.IsBrownian.ae_dimH_image_eq_min`: for σ-compact (for instance closed) `A`,
+  almost surely `dimH ((W · ω) '' A) = min (2 * dimH A) d`.
 * `TauCeti.Probability.IsBrownian.ae_dimH_image_eq_two_mul`: **McKean's theorem**, for σ-compact
   (for instance closed) `A` with `2 dimH A ≤ d`, almost surely `dimH ((W · ω) '' A) = 2 * dimH A`.
+* `TauCeti.Probability.IsBrownian.ae_forall_dimH_image_eq_min`: almost surely, for every `I ⊆ ℝ≥0`
+  with nonempty interior, `dimH ((W · ω) '' I) = min 2 d`.
+* `TauCeti.Probability.IsBrownian.ae_forall_dimH_image_eq_two`: if `d ≥ 2`, almost surely, for every
+  `I ⊆ ℝ≥0` with nonempty interior, `dimH ((W · ω) '' I) = 2`.
 
 ## References
 
 * C. J. Bishop, Y. Peres, *Fractals in Probability and Analysis*, draft of 1 December 2015,
-  Corollary 6.4.2 (p. 171) and Theorem 7.1.2 (p. 199).
+  Corollary 6.4.2 (p. 171), Theorem 6.4.3 (p. 172) and Theorem 7.1.2 (p. 199).
 * H. P. McKean, *Hausdorff–Besicovitch dimension of Brownian motion paths*, Duke Math. J. 22
   (1955), 229–234.
 -/
 public section
 
-open MeasureTheory ProbabilityTheory Set
+open MeasureTheory ProbabilityTheory Set TopologicalSpace
 open scoped NNReal ENNReal
 
 namespace TauCeti.Probability
@@ -166,6 +180,40 @@ theorem IsBrownian.ae_le_dimH_image_of_capacity_ne_zero (hW : IsBrownian W P) {A
   exact measure_mono_null (Set.subset_preimage_image _ _)
     (nonpos_iff_eq_zero.1 (h ▸ Measure.le_map_apply (hpath ω).aemeasurable _))
 
+/-- **Dimension of Brownian images.** If `A ⊆ ℝ≥0` is σ-compact (for instance closed), then almost
+surely the image of `A` under the path of a Brownian motion in `E` has Hausdorff dimension
+`2 * dimH A` or the dimension of `E`, whichever is smaller. The null set depends on `A`. -/
+theorem IsBrownian.ae_dimH_image_eq_min (hW : IsBrownian W P) {A : Set ℝ≥0}
+    (hA : IsSigmaCompact A) :
+    ∀ᵐ ω ∂P, dimH ((W · ω) '' A) = min (2 * dimH A) (Module.finrank ℝ E) := by
+  have h : ∀ᵐ ω ∂P, ∀ q : ℚ, ENNReal.ofReal q < min (2 * dimH A) (Module.finrank ℝ E) →
+      ENNReal.ofReal q ≤ dimH ((W · ω) '' A) := by
+    refine ae_all_iff.2 fun q ↦ ?_
+    by_cases hq : ENNReal.ofReal q < min (2 * dimH A) (Module.finrank ℝ E)
+    swap
+    · exact Filter.Eventually.of_forall fun _ h ↦ absurd h hq
+    obtain ⟨hqA, hqE⟩ := lt_min_iff.1 hq
+    have hα : ENNReal.ofReal ((q : ℝ) / 2) < dimH A := by
+      rw [ENNReal.ofReal_div_of_pos two_pos, ENNReal.ofReal_ofNat,
+        ENNReal.div_lt_iff (by simp) (by simp), mul_comm]
+      exact hqA
+    -- the σ-compact set `A` has positive `q / 2`-capacity, computed in `ℝ`
+    have hcap : capacity ((q : ℝ) / 2) A ≠ 0 := by
+      rw [← NNReal.isometry_coe.capacity_image NNReal.isClosedEmbedding_coe.measurableEmbedding]
+      exact (hA.image NNReal.continuous_coe).capacity_ne_zero_of_lt_dimH
+        (by rwa [NNReal.isometry_coe.dimH_image])
+    have hαE : 2 * ((q : ℝ) / 2) < Module.finrank ℝ E := by
+      rw [← ENNReal.ofReal_natCast] at hqE
+      rw [mul_div_cancel₀ _ two_ne_zero]
+      exact (ENNReal.ofReal_lt_ofReal_iff'.1 hqE).1
+    filter_upwards [hW.ae_le_dimH_image_of_capacity_ne_zero hαE hcap] with ω hω _
+    rwa [mul_div_cancel₀ _ two_ne_zero] at hω
+  filter_upwards [hW.ae_forall_dimH_image_le, h] with ω hle hω
+  refine le_antisymm (le_min (hle A) ?_) (le_of_forall_lt fun c hc ↦ ?_)
+  · exact Real.dimH_univ_eq_finrank E ▸ dimH_mono (subset_univ _)
+  · obtain ⟨q, -, hcq, hqA⟩ := ENNReal.lt_iff_exists_rat_btwn.1 hc
+    exact hcq.trans_le (hω q hqA)
+
 /-- **McKean's dimension doubling theorem.** If `A ⊆ ℝ≥0` is σ-compact (for instance closed) and
 `2 dimH A` is at most the dimension of `E`, then almost surely the image of `A` under the path of
 a Brownian motion in `E` has Hausdorff dimension exactly `2 * dimH A`. The null set depends on
@@ -173,32 +221,38 @@ a Brownian motion in `E` has Hausdorff dimension exactly `2 * dimH A`. The null 
 theorem IsBrownian.ae_dimH_image_eq_two_mul (hW : IsBrownian W P) {A : Set ℝ≥0}
     (hA : IsSigmaCompact A) (hAE : 2 * dimH A ≤ Module.finrank ℝ E) :
     ∀ᵐ ω ∂P, dimH ((W · ω) '' A) = 2 * dimH A := by
-  have h : ∀ᵐ ω ∂P, ∀ q : ℚ, ENNReal.ofReal q < 2 * dimH A →
-      ENNReal.ofReal q ≤ dimH ((W · ω) '' A) := by
-    refine ae_all_iff.2 fun q ↦ ?_
-    by_cases hq : ENNReal.ofReal q < 2 * dimH A
-    swap
-    · exact Filter.Eventually.of_forall fun _ h ↦ absurd h hq
-    have hα : ENNReal.ofReal ((q : ℝ) / 2) < dimH A := by
-      rw [ENNReal.ofReal_div_of_pos two_pos, ENNReal.ofReal_ofNat,
-        ENNReal.div_lt_iff (by simp) (by simp), mul_comm]
-      exact hq
-    -- the σ-compact set `A` has positive `q / 2`-capacity, computed in `ℝ`
-    have hcap : capacity ((q : ℝ) / 2) A ≠ 0 := by
-      rw [← NNReal.isometry_coe.capacity_image NNReal.isClosedEmbedding_coe.measurableEmbedding]
-      exact (hA.image NNReal.continuous_coe).capacity_ne_zero_of_lt_dimH
-        (by rwa [NNReal.isometry_coe.dimH_image])
-    have hαE : 2 * ((q : ℝ) / 2) < Module.finrank ℝ E := by
-      have := hq.trans_le hAE
-      rw [← ENNReal.ofReal_natCast] at this
-      rw [mul_div_cancel₀ _ two_ne_zero]
-      exact (ENNReal.ofReal_lt_ofReal_iff'.1 this).1
-    filter_upwards [hW.ae_le_dimH_image_of_capacity_ne_zero hαE hcap] with ω hω _
-    rwa [mul_div_cancel₀ _ two_ne_zero] at hω
-  filter_upwards [hW.ae_forall_dimH_image_le, h] with ω hle hω
-  refine le_antisymm (hle A) (le_of_forall_lt fun c hc ↦ ?_)
-  obtain ⟨q, -, hcq, hqA⟩ := ENNReal.lt_iff_exists_rat_btwn.1 hc
-  exact hcq.trans_le (hω q hqA)
+  simpa only [min_eq_left hAE] using hW.ae_dimH_image_eq_min hA
+
+/-- **Dimension of the Brownian range.** Almost surely, simultaneously for every set of times `I`
+with nonempty interior, bounded or not, the image of `I` under the path of a Brownian motion in `E`
+has Hausdorff dimension `2` or the dimension of `E`, whichever is smaller. -/
+theorem IsBrownian.ae_forall_dimH_image_eq_min (hW : IsBrownian W P) :
+    ∀ᵐ ω ∂P, ∀ I : Set ℝ≥0, (interior I).Nonempty →
+      dimH ((W · ω) '' I) = min 2 (Module.finrank ℝ E : ℝ≥0∞) := by
+  -- It suffices to bound the dimension below on the sets of a countable basis of `ℝ≥0`.
+  have h : ∀ᵐ ω ∂P, ∀ U ∈ countableBasis ℝ≥0,
+      min 2 (Module.finrank ℝ E : ℝ≥0∞) ≤ dimH ((W · ω) '' U) := by
+    refine (ae_ball_iff (countable_countableBasis _)).2 fun U hU ↦ ?_
+    obtain ⟨x, hx⟩ := nonempty_of_mem_countableBasis hU
+    obtain ⟨K, hK, hxK, hKU⟩ := exists_compact_subset (isOpen_of_mem_countableBasis hU) hx
+    filter_upwards [hW.ae_dimH_image_eq_min hK.isSigmaCompact] with ω hω
+    rw [NNReal.dimH_of_nonempty_interior ⟨x, hxK⟩, mul_one] at hω
+    exact hω ▸ dimH_mono (image_mono hKU)
+  filter_upwards [hW.ae_dimH_image_eq_min isSigmaCompact_univ, h] with ω huniv hω I ⟨x, hx⟩
+  rw [NNReal.dimH_of_nonempty_interior (by simp), mul_one] at huniv
+  refine le_antisymm (huniv ▸ dimH_mono (image_mono (subset_univ I))) ?_
+  obtain ⟨U, hU, -, hUI⟩ :=
+    (isBasis_countableBasis ℝ≥0).exists_subset_of_mem_open hx isOpen_interior
+  exact (hω U hU).trans (dimH_mono (image_mono (hUI.trans interior_subset)))
+
+/-- **The Brownian range has dimension two.** In dimension at least two, almost surely,
+simultaneously for every set of times `I` with nonempty interior, bounded or not, the image of `I`
+under the path of a Brownian motion has Hausdorff dimension `2`. -/
+theorem IsBrownian.ae_forall_dimH_image_eq_two (hW : IsBrownian W P)
+    (hE : 2 ≤ Module.finrank ℝ E) :
+    ∀ᵐ ω ∂P, ∀ I : Set ℝ≥0, (interior I).Nonempty → dimH ((W · ω) '' I) = 2 := by
+  simpa only [min_eq_left (Nat.ofNat_le_cast.2 hE : (2 : ℝ≥0∞) ≤ Module.finrank ℝ E)] using
+    hW.ae_forall_dimH_image_eq_min
 
 end Lower
 
