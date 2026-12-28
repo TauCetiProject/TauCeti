@@ -232,14 +232,9 @@ theorem mk₀_comp_extOneClass {N N' : ModuleCat.{v} B} (f : N ⟶ N') :
     (Ext.mk₀ ((relativeSyzygyFunctor A B).map f)).comp (E.extOneClass.{w} N') (zero_add 1) =
       (E.extOneClass N).comp (Ext.mk₀ (ModuleCat.of B M ◁ f)) (add_zero 1) := by
   rw [extOneClass_def, extOneClass_def]
-  have h := (E.syzygyShortComplex_shortExact N).extClass_naturality
-    (E.syzygyShortComplex_shortExact N')
-    (E.syzygyShortComplex.mapNatTrans ((evaluation _ _).map f))
-  rw [ShortComplex.mapNatTrans_τ₁, ShortComplex.mapNatTrans_τ₃, evaluation_map_app,
-    evaluation_map_app] at h
   -- `X₁` and `X₃` of `E.syzygyShortComplex` are by definition `tensorLeft (ModuleCat.of B M)` and
   -- `relativeSyzygyFunctor A B`.
-  exact h.symm
+  exact Ext.mk₀_map_comp_extClass _ E.syzygyShortComplex_shortExact f
 
 /-- The class in `Ext²(N, M ⊗[B] N)` is natural in `N`. -/
 theorem mk₀_comp_extTwoClass {N N' : ModuleCat.{v} B} (f : N ⟶ N') :

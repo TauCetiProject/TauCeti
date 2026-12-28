@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Algebra
 public import TauCeti.RingTheory.RelativeSyzygy
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExtClass
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+import TauCeti.Algebra.Homology.Ext.SignComm
 import TauCeti.LinearAlgebra.LinearMap.BaseChange
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
@@ -147,13 +148,8 @@ theorem mk₀_comp_relativeSyzygyExtClass {N N' : ModuleCat.{v} B} (f : N ⟶ N'
       (relativeSyzygyExtClass A B N).comp (Ext.mk₀ ((relativeSyzygyFunctor A B).map f))
         (add_zero 1) := by
   rw [relativeSyzygyExtClass_def, relativeSyzygyExtClass_def]
-  have h := (relativeSyzygyShortComplex_shortExact A B N).extClass_naturality
-    (relativeSyzygyShortComplex_shortExact A B N')
-    ((relativeSyzygyShortComplex A B).mapNatTrans ((evaluation _ _).map f))
-  rw [ShortComplex.mapNatTrans_τ₁, ShortComplex.mapNatTrans_τ₃, evaluation_map_app,
-    evaluation_map_app] at h
   -- `X₁` and `X₃` of `relativeSyzygyShortComplex A B` are by definition `relativeSyzygyFunctor A B`
   -- and `𝟭 _`.
-  exact h.symm
+  exact Ext.mk₀_map_comp_extClass _ (relativeSyzygyShortComplex_shortExact A B) f
 
 end TauCeti

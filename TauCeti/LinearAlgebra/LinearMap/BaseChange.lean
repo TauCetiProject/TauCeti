@@ -101,6 +101,7 @@ namespace TensorProduct.AlgebraTensorModule
 
 /-- Let `N` and `P` be modules over `R`-algebras `A → B`. Under the maps
 `P ⊗[A] (A ⊗[R] N) ≃ P ⊗[R] N → P ⊗[B] N`, the element `p ⊗ (a ⊗ n)` goes to `p ⊗ a n`. -/
+@[simp]
 theorem mapOfCompatibleSMul_cancelBaseChange_tmul {R A B N P : Type*} [CommSemiring R]
     [CommSemiring A] [CommSemiring B] [Algebra R A] [Algebra R B] [Algebra A B]
     [AddCommMonoid N] [Module R N] [Module A N] [Module B N] [IsScalarTower R A N]

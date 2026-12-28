@@ -23,6 +23,8 @@ in `TotalExt`.
 
 ## Main results
 
+* `CategoryTheory.Abelian.Ext.mk₀_map_comp_extClass`: the connecting classes `(hS X).extClass` are
+  natural in `X`; here `S.X₁` and `S.X₃` need not be exact.
 * `CategoryTheory.Abelian.Ext.extClass_sign_comm`: sign commutation in `Ext`.
 * `CategoryTheory.Abelian.TotalExt.extClass_sign_comm`: sign commutation in `TotalExt`.
 * `CategoryTheory.Abelian.TotalExt.comp_degreeTwo_comm`: naturality of a degree-two `Ext` family
@@ -45,20 +47,22 @@ universe w w' v₁ u₁ v₂ u₂
 
 namespace CategoryTheory.Abelian
 
+/-- The connecting classes `(hS X).extClass` of an objectwise short exact sequence of functors `S`
+are natural in `X`. -/
+theorem Ext.mk₀_map_comp_extClass {𝒜 : Type u₁} [Category.{v₁} 𝒜] {ℬ : Type u₂} [Category.{v₂} ℬ]
+    [Abelian ℬ] [HasExt.{w'} ℬ] (S : ShortComplex (𝒜 ⥤ ℬ))
+    (hS : ∀ K : 𝒜, (S.map ((evaluation 𝒜 ℬ).obj K)).ShortExact) {X Y : 𝒜} (f : X ⟶ Y) :
+    (Ext.mk₀ (S.X₃.map f)).comp (hS Y).extClass (zero_add 1) =
+      (hS X).extClass.comp (Ext.mk₀ (S.X₁.map f)) (add_zero 1) :=
+  -- The components of `S.mapNatTrans ((evaluation 𝒜 ℬ).map f)` are by definition the `S.Xᵢ.map f`.
+  ((hS X).extClass_naturality (hS Y) (S.mapNatTrans ((evaluation 𝒜 ℬ).map f))).symm
+
 variable {𝒜 : Type u₁} [Category.{v₁} 𝒜] [Abelian 𝒜] [HasExt.{w} 𝒜]
   {ℬ : Type u₂} [Category.{v₂} ℬ] [Abelian ℬ] [HasExt.{w'} ℬ]
   (S : ShortComplex (𝒜 ⥤ ℬ))
   [S.X₁.Additive] [PreservesFiniteLimits S.X₁] [PreservesFiniteColimits S.X₁]
   [S.X₃.Additive] [PreservesFiniteLimits S.X₃] [PreservesFiniteColimits S.X₃]
   (hS : ∀ K : 𝒜, (S.map ((evaluation 𝒜 ℬ).obj K)).ShortExact)
-
-/-- Degree-zero sign commutation: naturality of the connecting classes `(hS _).extClass` along a
-morphism `f : X ⟶ Y`. -/
-private theorem Ext.extClass_sign_comm_mk₀ {X Y : 𝒜} (f : X ⟶ Y) :
-    ((Ext.mk₀ f).mapExactFunctor S.X₃).comp (hS Y).extClass (zero_add 1) =
-      (hS X).extClass.comp ((Ext.mk₀ f).mapExactFunctor S.X₁) (add_zero 1) := by
-  rw [Ext.mapExactFunctor_mk₀, Ext.mapExactFunctor_mk₀]
-  exact ((hS X).extClass_naturality (hS Y) (S.mapNatTrans ((evaluation 𝒜 ℬ).map f))).symm
 
 /-- Degree-one sign commutation: the connecting class of a short exact sequence `T` of `𝒜`
 anticommutes with the connecting classes `(hS _).extClass`. -/
@@ -92,8 +96,8 @@ theorem Ext.extClass_sign_comm {X Y : 𝒜} {a : ℕ} (x : Ext.{w} X Y a) :
   induction a generalizing Y with
   | zero =>
     obtain ⟨f, rfl⟩ := (Ext.mk₀_bijective X Y).surjective x
-    rw [pow_zero, one_zsmul]
-    exact Ext.extClass_sign_comm_mk₀ S hS f
+    rw [pow_zero, one_zsmul, Ext.mapExactFunctor_mk₀, Ext.mapExactFunctor_mk₀]
+    exact Ext.mk₀_map_comp_extClass S hS f
   | succ n ih =>
     -- `x` is killed by a monomorphism `i` out of `Y`, so it factors through the connecting class of
     -- the cokernel sequence of `i`

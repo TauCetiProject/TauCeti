@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.LinearAlgebra.LinearMap.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -279,11 +280,11 @@ theorem relativeSyzygyScalarMap_map {N' : Type*} [AddCommGroup N'] [Module R N']
     relativeSyzygyScalarMap R S B N' (relativeSyzygyMap R (f.restrictScalars S) x) =
       relativeSyzygyMap R f (relativeSyzygyScalarMap R S B N x) := by
   ext
-  simp only [coe_relativeSyzygyScalarMap, coe_relativeSyzygyMap]
-  generalize (x : S ⊗[R] N) = y
-  induction y with
-  | add y y' hy hy' => simp only [map_add, hy, hy']
-  | tmul s n => simp
+  rw [coe_relativeSyzygyScalarMap, coe_relativeSyzygyMap, coe_relativeSyzygyMap,
+    coe_relativeSyzygyScalarMap, AlgebraTensorModule.rTensor_linearMap_apply,
+    AlgebraTensorModule.rTensor_linearMap_apply]
+  -- Restricting `f` to `S` and then to `R` is by definition restricting it to `R`.
+  exact LinearMap.rTensor_baseChange _ _ (f.restrictScalars R)
 
 /-- The maps `B ⊗[S] W → Z` are natural in the `B`-module `N`. -/
 theorem relativeSyzygyBaseChange_map {N' : Type*} [AddCommGroup N'] [Module R N'] [Module S N']
@@ -380,8 +381,7 @@ theorem kerTensorToBaseChangeSyzygy_injective [Module.Flat R B] (hinj : Injectiv
     induction z with
     | add z z' hz hz' => simp only [map_add, hz, hz', add_zero]
     | tmul m w =>
-      simp [μ, AlgebraTensorModule.mapOfCompatibleSMul_cancelBaseChange_tmul,
-        mem_relativeSyzygy.1 w.property]
+      simp [μ, mem_relativeSyzygy.1 w.property]
   have hflat : Injective ((ι.restrictScalars R).rTensor N) := by
     rw [← LinearMap.lTensor_inj_iff_rTensor_inj]
     exact LinearMap.lTensor_injective_of_exact_of_flat
@@ -440,11 +440,11 @@ theorem relativeSyzygyScalarMap_scalarMap (x : relativeSyzygy R S N) :
     relativeSyzygyScalarMap R S' B N (relativeSyzygyScalarMap R S S' N x) =
       relativeSyzygyScalarMap R S B N x := by
   ext
-  simp only [coe_relativeSyzygyScalarMap]
-  generalize (x : S ⊗[R] N) = y
-  induction y with
-  | add y y' hy hy' => simp only [map_add, hy, hy']
-  | tmul s n => simp [← IsScalarTower.algebraMap_apply]
+  simp only [coe_relativeSyzygyScalarMap, AlgebraTensorModule.rTensor_linearMap_apply]
+  rw [← LinearMap.rTensor_comp_apply]
+  congr 2
+  ext s
+  simp [← IsScalarTower.algebraMap_apply]
 
 /-- The maps `B ⊗[S] W → Z` to the relative syzygy over `B` are natural in the algebra `S`
 over `B`. -/
