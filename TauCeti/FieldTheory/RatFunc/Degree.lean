@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.RatFunc.Degree
 public import Mathlib.FieldTheory.RatFunc.IntermediateField
+import Mathlib.RingTheory.Norm.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.FieldTheory.RatFunc.NumDenom
@@ -15,7 +16,10 @@ import TauCeti.FieldTheory.RatFunc.NumDenom
 # Degrees of polynomial fractions
 
 The integer degree of a polynomial divided by a power of another polynomial
-is the difference of the numerator and denominator degrees.
+is the difference of the numerator and denominator degrees, and the integer degree of a power is
+the corresponding multiple of the integer degree (`RatFunc.intDegree_pow`).
+Taking norms, if the variable `t` has an `n`-th root in an extension `L` of `k(t)`, then `n` divides
+`[L : k(t)]` (`RatFunc.dvd_finrank_of_pow_eq_algebraMap_X`).
 
 The *map degree* `RatFunc.mapDegree f = max (deg f.num) (deg f.denom)` of a rational function
 `f ∈ k(t)`, read in lowest terms, is the degree of the morphism `ℙ¹ → ℙ¹` that `f` defines when
@@ -27,6 +31,9 @@ and a quotient `p / q` of polynomials has map degree at most `max (deg p) (deg q
 the fraction to lowest terms does not increase degrees (`RatFunc.mapDegree_div_le`), with equality
 when `p` and `q` are relatively prime (`RatFunc.mapDegree_div_of_isCoprime`). This bounds the degree
 of a functional `j`-invariant `c₄³ / Δ` by the degrees of its numerator and denominator.
+Conversely, if `max (deg p) (deg q)` does not exceed the map degree of `p / q`, then `p` and `q` are
+relatively prime (`RatFunc.isCoprime_of_max_natDegree_le_mapDegree_div`): a representation of a
+rational function of the smallest possible degree is in lowest terms up to a constant factor.
 -/
 
 public section
@@ -36,6 +43,22 @@ open Polynomial
 namespace RatFunc
 
 variable {k : Type*} [Field k]
+
+/-- The degree of a power of a rational function. -/
+@[simp]
+theorem intDegree_pow (x : RatFunc k) (n : ℕ) : (x ^ n).intDegree = n * x.intDegree := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · cases n <;> simp
+  · induction n with
+    | zero => simp
+    | succ n ih => rw [pow_succ, intDegree_mul (pow_ne_zero n hx) hx, ih]; push_cast; ring
+
+/-- If `t` has an `n`-th root in an algebra `L` over `k(t)`, then `n` divides `[L : k(t)]`. -/
+theorem dvd_finrank_of_pow_eq_algebraMap_X {L : Type*} [Ring L] [Algebra (RatFunc k) L] {n : ℕ}
+    {r : L} (h : r ^ n = algebraMap (RatFunc k) L X) : n ∣ Module.finrank (RatFunc k) L := by
+  have hN := congrArg (fun x ↦ (Algebra.norm (RatFunc k) x).intDegree) h
+  simp only [map_pow, Algebra.norm_algebraMap, intDegree_pow, intDegree_X, mul_one] at hN
+  exact Int.natCast_dvd_natCast.1 ⟨_, hN.symm⟩
 
 /-- The degree of a fraction with a power of a polynomial as denominator. -/
 theorem intDegree_algebraMap_div_pow {r q : k[X]} (hr : r ≠ 0) (hq : q ≠ 0) (n : ℕ) :
@@ -127,5 +150,32 @@ theorem mapDegree_div_of_isCoprime {p q : k[X]} (h : IsCoprime p q) :
   replace hq' := congrArg natDegree hq'
   rw [natDegree_C_mul hc] at hp hq'
   rw [mapDegree_def, ← hp, ← hq']
+
+/-- Conversely, a fraction `p / q`, `q ≠ 0`, whose numerator and denominator have degree at most
+its map degree is in lowest terms up to a constant factor: `p` and `q` are relatively prime. -/
+theorem isCoprime_of_max_natDegree_le_mapDegree_div {p q : k[X]} (hq : q ≠ 0)
+    (h : max p.natDegree q.natDegree ≤
+      (algebraMap k[X] (RatFunc k) p / algebraMap k[X] (RatFunc k) q).mapDegree) :
+    IsCoprime p q := by
+  set f := algebraMap k[X] (RatFunc k) p / algebraMap k[X] (RatFunc k) q
+  obtain ⟨c, hp, hq'⟩ := TauCeti.RatFunc.exists_eq_mul_num_and_eq_mul_denom hq (z := f) rfl
+  have hc : c ≠ 0 := by
+    rintro rfl
+    exact hq (by rw [hq', zero_mul])
+  -- the common factor `c` adds its degree to both `num f` and `denom f`, so it is a constant
+  have hnum : c.natDegree + f.num.natDegree ≤ max p.natDegree q.natDegree := by
+    rcases eq_or_ne f.num 0 with h0 | h0
+    · rw [h0, natDegree_zero, add_zero, hq', natDegree_mul hc f.denom_ne_zero]
+      exact le_max_of_le_right (Nat.le_add_right _ _)
+    · rw [hp, natDegree_mul hc h0]
+      exact le_max_left _ _
+  have hden : c.natDegree + f.denom.natDegree ≤ max p.natDegree q.natDegree := by
+    rw [hq', natDegree_mul hc f.denom_ne_zero]
+    exact le_max_right _ _
+  have hle := (max_add_add_left c.natDegree _ _ ▸ max_le hnum hden).trans h
+  rw [mapDegree_def] at hle
+  obtain ⟨r, rfl⟩ := natDegree_eq_zero.1 (by omega : c.natDegree = 0)
+  rw [hp, hq', isCoprime_mul_unit_left (isUnit_C.2 (Ne.isUnit fun hr ↦ hc (by rw [hr, C_0])))]
+  exact f.isCoprime_num_denom
 
 end RatFunc

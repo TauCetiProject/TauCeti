@@ -43,7 +43,10 @@ space and on its wedge characterization `Orientation.pairedWedge_valuedFormHodge
 
 For `W = ℂ` with its standard metric the Hermitian product is the Gram product
 `TauCeti.complexAlternatingFormInner` of complex-valued forms
-(`TauCeti.hermitianValuedFormInner_eq_complexAlternatingFormInner`). On a Hermitian vector bundle
+(`TauCeti.hermitianValuedFormInner_eq_complexAlternatingFormInner`). Keeping the coefficients of
+the conjugate star in `ℂ` instead of its dual, the pairing identity reads
+`α ∧ ⋆(conj β) = h(β, α) vol` for the multiplication of `ℂ`
+(`Orientation.pairedWedge_complexFormHodgeStar_conj_apply`). On a Hermitian vector bundle
 these are the fibrewise models of the conjugate star `Ω^k(E) → Ω^l(E*)` and of the identity whose
 integral relates the wedge pairing of `Ω^k(E)` with `Ω^l(E*)` to the `L²` product, the pairing of
 Serre duality.
@@ -63,6 +66,8 @@ Serre duality.
 * `TauCeti.hermitianValuedFormInner_eq_complexAlternatingFormInner`: for `W = ℂ` it is the
   Hermitian Gram product of complex-valued forms.
 * `Orientation.pairedWedge_dualBarHodgeStar_apply`: `α ∧_ev barStar_E β = h(β, α) vol`.
+* `Orientation.pairedWedge_complexFormHodgeStar_conj_apply`: for complex-valued forms,
+  `α ∧ ⋆(conj β) = h(β, α) vol`.
 * `Orientation.dualBarHodgeStar_apply`,
   `Orientation.toDualSymmRealL_compContinuousAlternatingMap_dualBarHodgeStar`:
   `barStar_E β (v) = ♭ (⋆β (v))`, so `♭⁻¹ ∘ barStar_E β = ⋆β` for complete `W`.
@@ -280,6 +285,31 @@ theorem pairedWedge_dualBarHodgeStar_self_apply (hkl : k + l = finrank ℝ V) {�
         o.volumeForm (v ∘ finCongr (hkl.trans _i.out).symm) : ℝ) : ℂ) := by
   rw [pairedWedge_dualBarHodgeStar_apply, hermitianValuedFormInner_self_eq_sum c,
     Complex.ofReal_mul]
+
+/-- **The Hermitian pairing identity for complex-valued forms**: for complex-valued `k`-forms `α`
+and `β`, the wedge `α ∧ ⋆(conj β)` for the multiplication of `ℂ` is `h(β, α) vol`, where `h` is
+the Hermitian Gram product `TauCeti.complexAlternatingFormInner` and `vol` is the volume form of
+the orientation, read in degree `k + l = finrank ℝ V`. This is the case `W = ℂ` of
+`Orientation.pairedWedge_dualBarHodgeStar_apply`, with the coefficients of the conjugate star
+kept in `ℂ` rather than moved to its dual. -/
+theorem pairedWedge_complexFormHodgeStar_conj_apply (hkl : k + l = finrank ℝ V)
+    (α β : V [⋀^Fin k]→L[ℝ] ℂ) (v : Fin (k + l) → V) :
+    pairedWedge (ContinuousLinearMap.mul ℝ ℂ) (ContinuousLinearMap.mul ℝ ℂ).continuous₂ α
+        (o.complexFormHodgeStar hkl
+          ((Complex.conjCLE : ℂ →L[ℝ] ℂ).compContinuousAlternatingMap β)) v =
+      complexAlternatingFormInner V k β α *
+        o.volumeForm (v ∘ finCongr (hkl.trans _i.out).symm) := by
+  set c := stdOrthonormalBasis ℝ (⋀[ℝ]^k V)
+  rw [← valuedFormHodgeStar_eq_complexFormHodgeStar,
+    pairedWedge_valuedFormHodgeStar_apply o _ _ hkl c,
+    ← hermitianValuedFormInner_eq_complexAlternatingFormInner, hermitianValuedFormInner_eq_sum c,
+    Complex.real_smul, mul_comm]
+  simp_rw [Finset.sum_mul]
+  -- Termwise, `α cᵢ * conj (β cᵢ) = ⟪β cᵢ, α cᵢ⟫`.
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [continuousAlternatingMapLinearEquiv_compContinuousAlternatingMap, LinearMap.comp_apply,
+    ContinuousLinearMap.mul_apply', RCLike.inner_apply]
+  simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearMap.coe_coe, Complex.conjCLE_apply]
 
 /-- **`β` is recovered from its conjugate Hodge star up to sign**: for complete `W`, transporting
 `barStar_E β` back along the inverse `♭⁻¹ : W* → W` of the Riesz identification

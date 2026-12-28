@@ -92,6 +92,15 @@ theorem tau_Lp_le [SigmaFinite ν] [Fact (1 ≤ p)] (hr : r ≠ ∞) (hrs : r �
   simp only [tau_def]
   exact iSup_mono fun _ ↦ typeAt_Lp_le hr hrs
 
+/-- Finite `ℓʳ` sums of copies of `E` inherit type `min p r` at any moment `s ≥ r`, with the
+same bound as for type `p` on `E`. -/
+theorem tau_piLp_le {κ : Type*} [Fintype κ] [SigmaFinite ν] [Fact (1 ≤ p)]
+    (hr : r ≠ ∞) (hrs : r ≤ s) :
+    tau (PiLp r fun _ : κ ↦ E) ν (min p r) s ≤ tau E ν p s := by
+  let : MeasurableSpace κ := ⊤
+  have : DiscreteMeasurableSpace κ := ⟨fun _ ↦ trivial⟩
+  exact (PiLp.toLpCount (ι := κ) r 𝕜 E).tau_le.trans (tau_Lp_le hr hrs)
+
 /-- **Cotype of Bochner spaces at a fixed length.** For `1 ≤ r < ∞`, random moments `s ≤ r` and
 a coefficient law with finite `s`-th moment, the cotype constant of `Lʳ(μ; E)` at sequence
 exponent `max q r` is at most that of `E` at `q`, including `q = ∞`. The measure `μ` is

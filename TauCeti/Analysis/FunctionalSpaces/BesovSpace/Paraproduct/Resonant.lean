@@ -151,24 +151,15 @@ private theorem two_rpow_mul_norm_block_smul_sum_le (N j : ℕ) {t : Finset ℕ}
     2 ^ ((α + β) * j) * ‖(u.block j • ∑ k ∈ t, v.block k : Lp F r (volume : Measure E))‖ ≤
       2 ^ (|β| * (N + 1 : ℕ)) * ‖u.weightedBlocks j‖ *
         ∑ k ∈ Finset.Ico (j - (N + 1)) (j + (N + 1)), ‖v.weightedBlocks k‖ := by
-  have hsub : t ⊆ Finset.Ico (j - (N + 1)) (j + (N + 1)) := fun k hk ↦ by
-    have := Finset.mem_Icc.1 (ht hk); rw [Finset.mem_Ico]; omega
-  have hsum : 2 ^ (β * j) * ‖∑ k ∈ t, v.block k‖ ≤
-      2 ^ (|β| * (N + 1 : ℕ)) *
-        ∑ k ∈ Finset.Ico (j - (N + 1)) (j + (N + 1)), ‖v.weightedBlocks k‖ := by
-    simpa [Finset.sum_ite_mem, Finset.inter_eq_right.2 hsub, v.norm_weightedBlocks_apply] using
-      TauCeti.two_rpow_mul_norm_sum_Ico_le β (C := 1)
-        (g := fun k ↦ if k ∈ t then v.block k else 0) (x := v.block)
-        (fun k ↦ by split_ifs <;> simp) j (N + 1)
-  calc 2 ^ ((α + β) * j) * ‖(u.block j • ∑ k ∈ t, v.block k : Lp F r (volume : Measure E))‖
-      ≤ 2 ^ ((α + β) * j) * (‖u.block j‖ * ‖∑ k ∈ t, v.block k‖) :=
-        mul_le_mul_of_nonneg_left (Lp.norm_smul_le _ _) (by positivity)
-    _ = ‖u.weightedBlocks j‖ * (2 ^ (β * j) * ‖∑ k ∈ t, v.block k‖) := by
-        rw [u.norm_weightedBlocks_apply, add_mul, Real.rpow_add two_pos]; ring
-    _ ≤ ‖u.weightedBlocks j‖ * (2 ^ (|β| * (N + 1 : ℕ)) *
-          ∑ k ∈ Finset.Ico (j - (N + 1)) (j + (N + 1)), ‖v.weightedBlocks k‖) :=
-        mul_le_mul_of_nonneg_left hsum (norm_nonneg _)
-    _ = _ := by ring
+  have hnorm : ‖(u.block j • ∑ k ∈ t, v.block k : Lp F r (volume : Measure E))‖ ≤
+      ‖u.block j‖ * ∑ k ∈ Finset.Icc (j - N) (j + N), ‖v.block k‖ :=
+    (Lp.norm_smul_le _ _).trans <| mul_le_mul_of_nonneg_left ((norm_sum_le _ _).trans <|
+      Finset.sum_le_sum_of_subset_of_nonneg ht fun _ _ _ ↦ norm_nonneg _) (norm_nonneg _)
+  refine (mul_le_mul_of_nonneg_left hnorm (by positivity)).trans <|
+    (TauCeti.two_rpow_mul_mul_sum_Icc_le α β N j (x := fun i ↦ ‖u.block i‖) (norm_nonneg _)
+      fun _ _ ↦ norm_nonneg _).trans_eq ?_
+  simp only [u.norm_weightedBlocks_apply, v.norm_weightedBlocks_apply]
+  ring
 
 end Term
 
