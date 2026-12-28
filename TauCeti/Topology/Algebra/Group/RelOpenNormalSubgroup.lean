@@ -29,6 +29,7 @@ has only finitely many elements above it.
 
 ## Main results
 
+* `Subgroup.isOpen_of_relOpenNormal`: for open `P`, the elements of the lattice are open in `Γ`.
 * `Subgroup.finite_Ici_relOpenNormal`: for compact `P`, every element has finitely many elements
   above it.
 -/
@@ -72,6 +73,12 @@ theorem relOpenNormal_le (N : P.relOpenNormal) : (N : Subgroup Γ) ≤ P :=
 theorem isOpen_subgroupOf_relOpenNormal (N : P.relOpenNormal) :
     IsOpen ((N : Subgroup Γ).subgroupOf P : Set P) :=
   N.property.2.2
+
+/-- If `P` is open, then the elements of `Subgroup.relOpenNormal P` are open in the whole group. -/
+theorem isOpen_of_relOpenNormal (hP : IsOpen (P : Set Γ)) (N : P.relOpenNormal) :
+    IsOpen ((N : Subgroup Γ) : Set Γ) := by
+  rw [← map_subgroupOf_eq_of_le (relOpenNormal_le N)]
+  exact hP.isOpenMap_subtypeVal _ (isOpen_subgroupOf_relOpenNormal N)
 
 /-- For compact `P`, every element of `Subgroup.relOpenNormal P` has only finitely many elements
 above it. -/

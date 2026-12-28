@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CrossedCocycle
 public import TauCeti.Algebra.AlgebraicGroup.IdentityLocus
 public import TauCeti.Algebra.Category.CommAlgCat.Quotient
+public import TauCeti.GroupTheory.CrossedCocycle.FinitePresentation
 public import TauCeti.GroupTheory.CrossedCocycle.TrivialOn
 
 /-!
@@ -25,9 +26,15 @@ The results are stated for the crossed cocycles in a subfunctor `T` of the funct
 cocycles. A continuity condition is an example of such a subfunctor, and `T = ⊤` gives all crossed
 cocycles.
 
+If `N` is normal and acts trivially, the cocycles trivial on `N` are the crossed cocycles of
+`Γ ⧸ N`. So their scheme is of finite presentation if `H` and `Γ ⧸ N` are finitely presented.
+
 ## Main definitions
 
 * `TauCeti.CommHopfAlgCat.cocyclesTrivialOn`: the subfunctor of the cocycles trivial on `N`.
+* `TauCeti.CommHopfAlgCat.locallyConstantCocycles`: the subfunctor of the locally constant cocycles.
+* `TauCeti.CommHopfAlgCat.cocyclesTrivialOnIso`: inflation, as an isomorphism from the functor of
+  crossed cocycles of `Γ ⧸ N` to `cocyclesTrivialOn`.
 * `CategoryTheory.Functor.CorepresentableBy.infCocyclesTrivialOn`: the cocycles in `T`
   that are trivial on `N` are corepresented by a quotient of the coordinate ring of `T`.
 
@@ -35,6 +42,8 @@ cocycles.
 
 * `CategoryTheory.Functor.CorepresentableBy.exists_isIdempotentElem_mem_cocyclesTrivialOn_iff`:
   one idempotent cuts out the cocycles trivial on `N` among those trivial on `N'`.
+* `TauCeti.CommHopfAlgCat.finitePresentation_of_cocyclesTrivialOn_corepresentableBy`: finite
+  presentation of the scheme of the cocycles trivial on `N`.
 
 ## References
 
@@ -68,6 +77,65 @@ theorem mem_inf_cocyclesTrivialOn_iff {T : Subfunctor (cocycleFunctor ρ)} {N : 
   rw [Subfunctor.min_obj]
   exact (Set.mem_inter_iff _ _ _).trans <|
     and_congr_right' crossedCocycleFunctor.mem_trivialOn_iff_le
+
+section LocallyConstant
+
+variable [TopologicalSpace Γ]
+
+variable (ρ) in
+/-- The locally constant crossed cocycles with values in the points of `Spec H`. -/
+noncomputable abbrev locallyConstantCocycles : Subfunctor (cocycleFunctor.{u, v, w, w'} ρ) :=
+  crossedCocycleFunctor.locallyConstant _ _ _
+
+/-- A crossed cocycle on a topological group is locally constant exactly when its kernel is
+open. -/
+theorem mem_locallyConstantCocycles_iff_isOpen_ker [SeparatelyContinuousMul Γ]
+    {B : CommAlgCat.{w'} k} {c : CrossedCocycle (pointsAction ρ B)} :
+    c ∈ (locallyConstantCocycles ρ).obj B ↔ IsOpen (c.ker : Set Γ) :=
+  crossedCocycleFunctor.mem_locallyConstant_iff.trans
+    CrossedCocycle.isLocallyConstant_iff_isOpen_ker
+
+end LocallyConstant
+
+/-- The action of `Γ ⧸ N` on points that is induced by an action of `Γ` on `H` that is trivial
+on `N`. -/
+theorem pointsAction_quotientLift_mk (N : Subgroup Γ) [N.Normal] (hN : N ≤ ρ.ker) (B : Type w')
+    [CommRing B] [Algebra k B] (γ : Γ) :
+    pointsAction (QuotientGroup.lift N ρ hN) B γ = pointsAction ρ B γ :=
+  MulEquiv.ext fun x ↦ by rw [pointsAction_apply, pointsAction_apply, QuotientGroup.lift_mk]
+
+/-- For a normal subgroup `N` that acts trivially on `H`, the crossed cocycles of `Γ ⧸ N` are the
+crossed cocycles of `Γ` that are trivial on `N`. The isomorphism is inflation, see
+`TauCeti.crossedCocycleFunctor.coe_inflateIso_hom_app`. -/
+noncomputable def cocyclesTrivialOnIso (N : Subgroup Γ) [N.Normal] (hN : N ≤ ρ.ker) :
+    cocycleFunctor.{u, v, w, w'} (QuotientGroup.lift N ρ hN) ≅ (cocyclesTrivialOn ρ N).toFunctor :=
+  crossedCocycleFunctor.inflateIso _ _ _ fun B γ ↦ pointsAction_quotientLift_mk N hN B γ
+
+/-- `cocyclesTrivialOnIso` sends a crossed cocycle of `Γ ⧸ N` to its inflation. -/
+theorem coe_cocyclesTrivialOnIso_hom_app_apply {N : Subgroup Γ} [N.Normal] (hN : N ≤ ρ.ker)
+    {B : CommAlgCat.{w'} k} (c : CrossedCocycle (pointsAction (QuotientGroup.lift N ρ hN) B))
+    (γ : Γ) :
+    DFunLike.coe (F := CrossedCocycle (pointsAction ρ B))
+      ((cocyclesTrivialOnIso N hN).hom.app B c).val γ = c γ :=
+  (congrArg (fun z : CrossedCocycle (pointsAction ρ B) ↦ z γ)
+    (crossedCocycleFunctor.coe_inflateIso_hom_app (P := HopfAlgebra.pointsFunctor (R := k) (H := H))
+      (hφ := fun _ _ f θ x ↦ mapValue_pointsAction ρ f.hom θ x)
+      (fun B ↦ pointsAction (QuotientGroup.lift N ρ hN) B)
+      (fun _ _ f θ x ↦ mapValue_pointsAction _ f.hom θ x)
+      (fun B γ ↦ pointsAction_quotientLift_mk N hN B γ) c)).trans
+    (CrossedCocycle.inflate_apply _ c γ)
+
+/-- **The scheme of the crossed cocycles trivial on `N` is of finite presentation.** Let `N` be a
+normal subgroup of `Γ` that acts trivially on the finitely presented algebra `H`, and suppose that
+the group `Γ ⧸ N` is finitely presented. Then every algebra that corepresents the crossed cocycles
+of `Γ` that are trivial on `N` is finitely presented. -/
+theorem finitePresentation_of_cocyclesTrivialOn_corepresentableBy
+    {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FinitePresentation k H] {ρ : Γ →* Aut H}
+    {N : Subgroup Γ} [N.Normal] (hN : N ≤ ρ.ker) [Group.IsFinitelyPresented (Γ ⧸ N)]
+    {A : CommAlgCat.{u} k} (e : (cocyclesTrivialOn ρ N).toFunctor.CorepresentableBy A) :
+    Algebra.FinitePresentation k A :=
+  crossedCocycleFunctor.finitePresentation_of_corepresentableBy
+    (e.ofIso (cocyclesTrivialOnIso N hN).symm) (HopfAlgebra.pointsCorepresentableBy (R := k) H)
 
 end TauCeti.CommHopfAlgCat
 
