@@ -14,6 +14,14 @@ public import TauCeti.Topology.Spectral.Visibility
 A prime is visible if it is the radical of a finitely generated ideal. For weak visibility
 it suffices, and is necessary, that it be minimal over such an ideal. Geometrically the
 second test allows other irreducible components of the same zero locus.
+
+## References
+
+* P. Balmer and G. Favi, *Generalized tensor idempotents and the telescope conjecture*,
+  Proc. Lond. Math. Soc. 102 (2011), Definition 7.9 (visibility).
+* T. Barthel, D. Heard and B. Sanders, *Stratification in tensor triangular geometry with
+  applications to spectral Mackey functors*, Camb. J. Math. 11 (2023), Definition 2.1
+  (weak visibility).
 -/
 
 public section
@@ -41,18 +49,25 @@ theorem isLocallyClosed_singleton_inverseTopology_iff :
   constructor
   · rintro ⟨U, ho, hc, hp, h⟩
     obtain ⟨I, hI, rfl⟩ := isCompact_isOpen_iff_ideal.mp ⟨hc, ho⟩
-    refine ⟨I, hI, ⟨p.isPrime, not_not.mp hp⟩, ?_⟩
+    simp only [Set.mem_compl_iff, mem_zeroLocus, SetLike.coe_subset_coe, not_not] at hp
+    refine ⟨I, hI, ⟨p.isPrime, hp⟩, ?_⟩
     intro J hJ hle
     let q : PrimeSpectrum R := ⟨J, hJ.1⟩
     have he : q = p := by
       by_contra hne
-      exact h q ((le_iff_specializes q p).mp hle) hne hJ.2
-    exact (le_of_eq he.symm : p ≤ q)
+      have hqp := (asIdeal_le_asIdeal q p).mp hle
+      apply h q ((le_iff_specializes q p).mp hqp) hne
+      rw [mem_zeroLocus, SetLike.coe_subset_coe]
+      exact hJ.2
+    exact (asIdeal_le_asIdeal p q).mpr he.ge
   · rintro ⟨I, hI, hp⟩
     obtain ⟨hc, ho⟩ := isCompact_isOpen_iff_ideal.mpr ⟨I, hI, rfl⟩
-    refine ⟨_, ho, hc, fun h ↦ h hp.1.2, ?_⟩
+    refine ⟨_, ho, hc, ?_, ?_⟩
+    · simpa only [Set.mem_compl_iff, mem_zeroLocus, SetLike.coe_subset_coe, not_not] using hp.1.2
     intro q hq hne hI'
     have hle := (le_iff_specializes q p).mpr hq
-    exact hne (le_antisymm hle (hp.2 ⟨q.isPrime, hI'⟩ hle))
+    rw [mem_zeroLocus, SetLike.coe_subset_coe] at hI'
+    have hpq := hp.2 ⟨q.isPrime, hI'⟩ ((asIdeal_le_asIdeal q p).mpr hle)
+    exact hne (le_antisymm hle ((asIdeal_le_asIdeal p q).mp hpq))
 
 end PrimeSpectrum
