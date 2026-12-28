@@ -21,8 +21,8 @@ the extension class map of outer derivations is a `Z`-linear map
 natural in `M`. It sends `dz` to the class of the self-extension `E_δ(M)`, where `δ` is the
 derivation `π a ↦ π ((x * a - a * x) / h)` given by any lift `x` of `z`.
 
-If `χ` is a character of `Z` and the derivation `D` represents `θ α`, then the first-order
-deformation of `χ` attached to `D` moves `χ` in the direction of the Hamiltonian derivation of `α`.
+The first-order motion of a character of `Z` along `θ α` is the case of this `θ` of
+`LieRinehartAlgebra.Hom.snd_characterDeformation_of_mkQ_eq`.
 
 ## Main definitions
 
@@ -32,8 +32,6 @@ deformation of `χ` attached to `D` moves `χ` in the direction of the Hamiltoni
 
 * `AlgHom.cotangentExtClass_d_subalgebraComap`: the value at `dz` in terms of a lift of `z`.
 * `AlgHom.cotangentExtClass_naturality`: naturality in the module.
-* `AlgHom.snd_characterDeformation_of_mkQ_eq_cotangentToOuterDerivation`: the first-order motion of
-  a central character along `θ α`.
 
 ## References
 
@@ -101,17 +99,5 @@ theorem cotangentExtClass_naturality {M N : (discreteModules.{max u w} B).FullSu
       (Ext.mk₀ f).comp (cotangentExtClass π h hπ hcentral hregular hkernel hcont N α)
         (zero_add 1) :=
   (cotangentToOuterDerivation π h hπ hcentral hregular hkernel hcont).selfExtClass_naturality f α
-
-/-- **The first-order motion of a central character along `θ α`** is evaluation of the character on
-the Hamiltonian derivation of `α`, for every derivation `D` representing `θ α`. -/
-theorem snd_characterDeformation_of_mkQ_eq_cotangentToOuterDerivation
-    {D : continuousDerivationLieAlgebra R B}
-    {α : (centerPoissonBracket π h hπ hcentral hregular hkernel).Cotangent}
-    (hD : LieIdeal.mkQ _ D =
-      cotangentToOuterDerivation π h hπ hcentral hregular hkernel hcont α)
-    (χ : Subalgebra.center R B →ₐ[R] R) (z : Subalgebra.center R B) :
-    TrivSqZeroExt.snd (derivationLieAlgebra.characterDeformation
-        (D : derivationLieAlgebra R B) χ z) = χ ⁅α, z⁆ :=
-  LieRinehartAlgebra.Hom.snd_characterDeformation_of_mkQ_eq hD χ z
 
 end AlgHom

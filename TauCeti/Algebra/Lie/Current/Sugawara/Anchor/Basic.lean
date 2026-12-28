@@ -44,8 +44,10 @@ oper. If the derivation `D` represents `θ ξ`, then the first-order motion of `
   motion of a central character along `θ ξ`.
 * `TauCeti.CurrentAlgebra.exists_pointGauge_operTangent_eq_of_mkQ_eq`: this motion is a gauge
   transformation of the oper.
-* `TauCeti.CurrentAlgebra.operLieDeriv_eq_zero_of_selfExtClass_eq_zero`: the condition for the
-  vanishing of the class of `ξ` in `Ext¹(M, M)`.
+* `TauCeti.CurrentAlgebra.operLieDeriv_eq_zero_of_centralCharacterModules_derivationExtension`: a
+  necessary condition for the self-extension `E_D(M)` to have the central character `χ`.
+* `TauCeti.CurrentAlgebra.operLieDeriv_eq_zero_of_selfExtClass_eq_zero`: a necessary condition for
+  the vanishing of the class of `ξ` in `Ext¹(M, M)`.
 
 ## References
 
@@ -183,11 +185,42 @@ end Anchor
 
 /-! ### The extension classes -/
 
+section SelfExtension
+
+variable [TopologicalSpace K] [DiscreteTopology K]
+  {χ : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] K} (hχ : Continuous χ)
+
+/-- **A self-extension which keeps the central character.** Let `D` be a continuous
+derivation of `Û` representing `θ ξ`, and `M` a nonzero module. If the center of `Û` acts on the
+self-extension `E_D(M)`, and hence on its quotient `M`, by the continuous character `χ`, then the
+tangent vector `P_(q_χ)(-(6 / (a dim L)) ξ(q_χ))` to the space of opers is zero. -/
+theorem operLieDeriv_eq_zero_of_centralCharacterModules_derivationExtension
+    {M : ModuleCat.{w} Û} [Nontrivial M] {ξ : CompletedDifferential Unit K}
+    {D : continuousDerivationLieAlgebra K Û}
+    (hD : (LieIdeal.mkQ _ D : ContinuousOuterDerivation K Û) =
+      sugawaraOuterDerivationHom hΦ hΦs h (PoissonBracket.ofCompletedDifferential ρ hρ ξ))
+    (hDM : centralCharacterModules χ
+      (ModuleCat.of Û (DerivationExtension (D : derivationLieAlgebra K Û) M))) :
+    operLieDeriv (-(6 / (a * Module.finrank K L)) •
+      ξ.valueAt (fun _ ↦ sugawaraOperCoordinate h χ hχ) (exists_isPoleBound _) ())
+        (sugawaraOperCoordinate h χ hχ) = 0 := by
+  have : Epi (ModuleCat.ofHom (DerivationExtension.sndHom (D : derivationLieAlgebra K Û) M)) :=
+    (ModuleCat.epi_iff_surjective _).2 (DerivationExtension.sndHom_surjective _ _)
+  have hM : centralCharacterModules χ M := (centralCharacterModules χ).prop_of_epi
+    (ModuleCat.ofHom (DerivationExtension.sndHom (D : derivationLieAlgebra K Û) M)) hDM
+  obtain ⟨m, hm⟩ := exists_ne (0 : M)
+  ext j
+  have h0 := (DerivationExtension.centralCharacterModules_derivationExtension_iff hM).1 hDM
+    (sugawaraOperHom hΦ hΦs h (coord () j)) m
+  rw [LieRinehartAlgebra.Hom.restrictCenter_of_mkQ_eq hD,
+    apply_sugawaraOperHom_lie_ofCompletedDifferential hΦ hΦs h χ hχ, evalFirstOrder_coord,
+    algebraMap_smul_eq_zero_iff] at h0
+  simpa using h0.resolve_right hm
+
 /-- **Nonvanishing of the self-extensions along moving characters.** Let the center of `Û` act on a
 nonzero discrete module `M` by the continuous character `χ`. If the class of `ξ` in `Ext¹(M, M)` is
 zero, then the tangent vector `P_(q_χ)(-(6 / (a dim L)) ξ(q_χ))` to the space of opers is zero. -/
-theorem operLieDeriv_eq_zero_of_selfExtClass_eq_zero [TopologicalSpace K] [DiscreteTopology K]
-    {χ : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] K} (hχ : Continuous χ)
+theorem operLieDeriv_eq_zero_of_selfExtClass_eq_zero
     {M : (discreteModules.{max u v w} Û).FullSubcategory} [Nontrivial M.obj]
     (hM : centralCharacterModules χ M.obj) {ξ : CompletedDifferential Unit K}
     (hξ : (sugawaraOuterDerivationHom hΦ hΦs h).selfExtClass M
@@ -195,12 +228,13 @@ theorem operLieDeriv_eq_zero_of_selfExtClass_eq_zero [TopologicalSpace K] [Discr
     operLieDeriv (-(6 / (a * Module.finrank K L)) •
       ξ.valueAt (fun _ ↦ sugawaraOperCoordinate h χ hχ) (exists_isPoleBound _) ())
         (sugawaraOperCoordinate h χ hχ) = 0 := by
-  obtain ⟨m, hm⟩ := exists_ne (0 : M.obj)
-  ext j
-  have h0 := LieRinehartAlgebra.Hom.apply_lie_smul_eq_zero_of_selfExtClass_eq_zero _ hM hξ
-    (coord () j) m
-  rw [apply_sugawaraOperHom_lie_ofCompletedDifferential hΦ hΦs h χ hχ, evalFirstOrder_coord,
-    algebraMap_smul_eq_zero_iff] at h0
-  simpa using h0.resolve_right hm
+  obtain ⟨D, hD⟩ := LieIdeal.surjective_mkQ _ (sugawaraOuterDerivationHom hΦ hΦs h
+    (PoissonBracket.ofCompletedDifferential ρ hρ ξ))
+  rw [LieRinehartAlgebra.Hom.selfExtClass_eq_extClass _ hD] at hξ
+  exact operLieDeriv_eq_zero_of_centralCharacterModules_derivationExtension hΦ hΦs h hχ hD
+    ((DerivationExtension.centralCharacterModules_derivationExtension_iff hM).2
+      (DerivationExtension.restrictCenter_smul_eq_zero_of_extClass_eq_zero hM _ hξ))
+
+end SelfExtension
 
 end TauCeti.CurrentAlgebra

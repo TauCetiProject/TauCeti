@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Differential
+public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Differential.Basic
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.FirstOrder
+import TauCeti.RingTheory.LaurentSeries.CoefficientDuality
 
 /-!
 # The value of a continuous differential at a tuple of Laurent series
@@ -32,9 +33,9 @@ gradient `∇f(q)` (`TauCeti.LaurentCoordinateAlgebra.gradient`).
 
 * `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.valueAt_d`: the value of `df` is the
   gradient of `f`.
-* `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.apply_eq_sum_residueProductPairing`: every
-  continuous functional over the evaluation at `q` is the residue pairing of the value at `q` with a
-  tuple of Laurent series.
+* `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.apply_eq_sum_residueProductPairing`: a
+  continuous functional over the evaluation at `q` whose values on the `dq_(i,j)` are the
+  coefficients of a tuple `u` of Laurent series is the residue pairing of the value at `q` with `u`.
 * `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.valueAt_surjective`: for finitely many
   Laurent series over `k`, every cotangent vector at `q` is the value of a continuous differential.
 
@@ -57,7 +58,7 @@ variable {ι k R : Type*} [CommRing k] [CommRing R] [Algebra k R]
   (q : ι → R⸨X⸩) (hq : ∃ N, IsPoleBound q N)
 
 /-- The value at `q` of the coefficients `f_(i,j)` of a continuous differential vanishes for large
-`j`, and for `j ≥ -N` if the differential vanishes in the stage `N`. -/
+`j`. -/
 private theorem exists_forall_eval_coeff_eq_zero (ξ : CompletedDifferential ι k) (i : ι) :
     ∃ M : ℤ, ∀ j, M < j → eval q hq (coeff (i, j) ξ) = 0 := by
   obtain ⟨N, hN⟩ := id hq
@@ -143,13 +144,11 @@ theorem apply_eq_sum_residueProductPairing [Fintype ι] [TopologicalSpace R] [T2
     filter_upwards [hasBasis_nhds_zero.mem_of_mem (i := M + N) trivial] with ξ hξ
     rw [hψ]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
-    have h : valueAt q hq ξ i * u i ∈ LaurentSeries.lattice R R ((M + N : ℕ) + -(N : ℤ)) :=
-      LaurentSeries.mul_mem_lattice
-        (LaurentSeries.mem_lattice_iff.2 fun _ ↦
-          coeff_valueAt_eq_zero_of_mem_stageKer q hq (hM.mono (by omega)) hξ i)
-        (LaurentSeries.mem_lattice_iff.2 (isPoleBound_iff.1 hN i))
-    rw [LaurentSeries.residueProductPairing_apply]
-    exact LaurentSeries.mem_lattice_iff.1 h (-1) (by omega)
+    rw [LaurentSeries.residueProductPairing_apply, ← LaurentSeries.residueForm_apply]
+    exact LaurentSeries.residueForm_eq_zero_of_mem_lattice
+      (LaurentSeries.mem_lattice_iff.2 fun _ ↦
+        coeff_valueAt_eq_zero_of_mem_stageKer q hq (hM.mono (by omega)) hξ i)
+      (LaurentSeries.mem_lattice_iff.2 (isPoleBound_iff.1 hN i)) (by omega)
   · rw [hu, hψ, valueAt_d, gradient_coord, Fintype.sum_eq_single i fun i' hi ↦ by simp [hi]]
     simp [LaurentSeries.residueProductPairing_apply, HahnSeries.coeff_single_mul]
 

@@ -65,28 +65,15 @@ variable {R : Type*} [CommRing R] {A : Type u} [Ring A] [Algebra R A] [Topologic
 
 /-! ### The action on the center -/
 
-section Center
-
-variable {θ} {x : T} {D : continuousDerivationLieAlgebra R A}
-  (hD : (LieIdeal.mkQ _ D : ContinuousOuterDerivation R A) = θ x)
-
-include hD
-
-/-- A continuous derivation of `A` which represents `θ x` acts on the central elements `σ f` through
-the action of `x` on `f`. -/
-theorem restrictCenter_of_mkQ_eq (f : C) :
-    derivationLieAlgebra.restrictCenter R A D (σ f) = σ ⁅x, f⁆ := by
-  rw [← ContinuousOuterDerivation.restrictCenter_mkQ, hD, θ.apply_lie,
-    ContinuousOuterDerivation.lie_center_apply]
-
+variable {θ} in
 /-- **The first-order motion of a central character along `θ x`**: for every derivation `D` which
 represents `θ x`, the motion of the character `χ` along `D` is `f ↦ χ (σ (x f))` on `C`. -/
-theorem snd_characterDeformation_of_mkQ_eq (χ : Subalgebra.center R A →ₐ[R] R) (f : C) :
+theorem snd_characterDeformation_of_mkQ_eq {x : T} {D : continuousDerivationLieAlgebra R A}
+    (hD : (LieIdeal.mkQ _ D : ContinuousOuterDerivation R A) = θ x)
+    (χ : Subalgebra.center R A →ₐ[R] R) (f : C) :
     TrivSqZeroExt.snd (derivationLieAlgebra.characterDeformation (D : derivationLieAlgebra R A) χ
       (σ f)) = χ (σ ⁅x, f⁆) := by
   rw [derivationLieAlgebra.snd_characterDeformation, restrictCenter_of_mkQ_eq hD]
-
-end Center
 
 /-! ### The extension classes -/
 
@@ -99,6 +86,7 @@ noncomputable def selfExtClass (M : (discreteModules.{max u w} A).FullSubcategor
 variable {M N : (discreteModules.{max u w} A).FullSubcategory}
 
 /-- The class attached to `x` is the extension class of the outer derivation `θ x`. -/
+@[simp]
 theorem selfExtClass_apply (x : T) : θ.selfExtClass M x = outerExtClass R M (θ x) :=
   (rfl)
 

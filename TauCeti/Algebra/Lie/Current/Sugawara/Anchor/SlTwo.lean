@@ -112,6 +112,25 @@ theorem sugawaraOperCoordinate_slTwoCentralCharacterEquiv :
     ContinuousAlgEquiv.apply_symm_apply, eval_coord, eval_coord] at hj
   exact hj.symm
 
+/-- The vector `P_(q_χ)(-(6 / (a dim L)) ξ(q_χ))` for the character `χ = χ_q` of `sl₂`. -/
+private theorem operLieDeriv_smul_valueAt_slTwoCentralCharacterEquiv
+    (ξ : CompletedDifferential Unit K) :
+    operLieDeriv (-(6 / (a * Module.finrank K (sl (Fin 2) K))) •
+        ξ.valueAt (fun _ ↦ sugawaraOperCoordinate h
+          (slTwoCentralCharacterEquiv (hΦ := hΦ) (hΦs := hΦs) h K q).val
+            (slTwoCentralCharacterEquiv h K q).property) (exists_isPoleBound _) ())
+        (sugawaraOperCoordinate h (slTwoCentralCharacterEquiv (hΦ := hΦ) (hΦs := hΦs) h K q).val
+          (slTwoCentralCharacterEquiv h K q).property) =
+      operLieDeriv (-(2 / a) • ξ.valueAt (fun _ ↦ q) (exists_isPoleBound _) ()) q := by
+  have hc : 6 / (a * Module.finrank K (sl (Fin 2) K)) = 2 / a := by
+    rw [Module.finrank_eq_card_basis (slFinTwoBasis K), Fintype.card_fin, mul_comm, ← div_div]
+    norm_num
+  rw [hc]
+  -- the value `ξ.valueAt q` has a type which depends on `q`, so substitute the oper coordinate
+  have hq := sugawaraOperCoordinate_slTwoCentralCharacterEquiv hΦ hΦs h q
+  generalize sugawaraOperCoordinate h _ _ = q' at hq ⊢
+  rw [hq]
+
 /-- **The first-order motion of the central characters of `sl₂` along `θ`.** Let `D` be a continuous
 derivation of `Û` representing `θ ξ`. The first-order motion of the character `χ_q` along `D` is the
 character of `q + ε P_q(-(2 / a) ξ(q))`: on every element of the center it is the evaluation of the
@@ -126,18 +145,12 @@ theorem characterDeformation_slTwoCentralCharacterEquiv_of_mkQ_eq
       evalFirstOrder (fun _ ↦ q)
         (fun _ ↦ operLieDeriv (-(2 / a) • ξ.valueAt (fun _ ↦ q) (exists_isPoleBound _) ()) q)
         (exists_isPoleBound _) (exists_isPoleBound _) (slTwoFeiginFrenkelEquiv h z) := by
-  have hc : 6 / (a * Module.finrank K (sl (Fin 2) K)) = 2 / a := by
-    rw [Module.finrank_eq_card_basis (slFinTwoBasis K), Fintype.card_fin, mul_comm, ← div_div]
-    norm_num
   have hz := AlgHom.congr_fun (characterDeformation_comp_sugawaraOperHom_of_mkQ_eq hΦ hΦs h
     (slTwoCentralCharacterEquiv h K q).val (slTwoCentralCharacterEquiv h K q).property hD)
       (slTwoFeiginFrenkelEquiv h z)
   rw [AlgHom.comp_apply, sugawaraOperHom_slTwo_apply, ContinuousAlgEquiv.symm_apply_apply] at hz
-  -- the value `ξ.valueAt q` has a type which depends on `q`, so substitute the oper coordinate
-  have hq := sugawaraOperCoordinate_slTwoCentralCharacterEquiv hΦ hΦs h q
-  generalize sugawaraOperCoordinate h _ _ = q' at hz hq
-  obtain rfl := hq
-  rwa [hc] at hz
+  simp only [operLieDeriv_smul_valueAt_slTwoCentralCharacterEquiv] at hz
+  simpa only [sugawaraOperCoordinate_slTwoCentralCharacterEquiv] using hz
 
 /-- **Every vector `P_q(v)` is a motion of the central character `χ_q`.** For every Laurent series
 `v` there is a continuous differential `ξ` on the space of opers such that the first-order motion of
@@ -160,6 +173,20 @@ theorem exists_characterDeformation_slTwoCentralCharacterEquiv_eq (v : K⸨X⸩)
 
 /-! ### The self-extensions -/
 
+/-- The vector `P_(q_χ)(-(6 / (a dim L)) ξ(q_χ))` for `χ = χ_q` vanishes exactly when `P_q(ξ(q))`
+does. -/
+private theorem operLieDeriv_smul_valueAt_eq_zero_iff (ξ : CompletedDifferential Unit K) :
+    operLieDeriv (-(6 / (a * Module.finrank K (sl (Fin 2) K))) •
+        ξ.valueAt (fun _ ↦ sugawaraOperCoordinate h
+          (slTwoCentralCharacterEquiv (hΦ := hΦ) (hΦs := hΦs) h K q).val
+            (slTwoCentralCharacterEquiv h K q).property) (exists_isPoleBound _) ())
+        (sugawaraOperCoordinate h (slTwoCentralCharacterEquiv (hΦ := hΦ) (hΦs := hΦs) h K q).val
+          (slTwoCentralCharacterEquiv h K q).property) = 0 ↔
+      operLieDeriv (ξ.valueAt (fun _ ↦ q) (exists_isPoleBound _) ()) q = 0 := by
+  have ha : a ≠ 0 := right_ne_zero_of_mul (two_mul_ne_zero_of_smul_eq_killingForm h)
+  rw [operLieDeriv_smul_valueAt_slTwoCentralCharacterEquiv, operLieDeriv_smul]
+  simp [ha]
+
 /-- **The self-extension keeps the central character exactly along the stabilizer of the oper.** Let
 the center of `Û` act on the nonzero module `M` by the character `χ_q`, and let `D` be a continuous
 derivation of `Û` representing `θ ξ`. The center acts on the self-extension `E_D(M)` by `χ_q`
@@ -172,21 +199,12 @@ theorem centralCharacterModules_slTwo_derivationExtension_iff {M : ModuleCat.{w}
     centralCharacterModules (slTwoCentralCharacterEquiv h K q).val
         (ModuleCat.of Û (DerivationExtension (D : derivationLieAlgebra K Û) M)) ↔
       operLieDeriv (ξ.valueAt (fun _ ↦ q) (exists_isPoleBound _) ()) q = 0 := by
-  rw [DerivationExtension.centralCharacterModules_of_derivationExtension_iff hM]
-  simp only [← derivationLieAlgebra.snd_characterDeformation,
-    characterDeformation_slTwoCentralCharacterEquiv_of_mkQ_eq hΦ hΦs h q hD, operLieDeriv_smul]
-  constructor
-  · intro H
-    have ha : a ≠ 0 := right_ne_zero_of_mul (two_mul_ne_zero_of_smul_eq_killingForm h)
-    obtain ⟨m, hm⟩ := exists_ne (0 : M)
-    ext j
-    have hj := H ((slTwoFeiginFrenkelEquiv h).symm (coord () j)) m
-    rw [ContinuousAlgEquiv.apply_symm_apply, evalFirstOrder_coord,
-      algebraMap_smul_eq_zero_iff] at hj
-    simpa [ha] using hj.resolve_right hm
-  · intro H z m
-    simp only [H, smul_zero]
-    simp [snd_evalFirstOrder_eq_sum_residueProductPairing]
+  refine ⟨fun H ↦ (operLieDeriv_smul_valueAt_eq_zero_iff hΦ hΦs h q ξ).1
+    (operLieDeriv_eq_zero_of_centralCharacterModules_derivationExtension hΦ hΦs h _ hD H),
+    fun H ↦ (DerivationExtension.centralCharacterModules_derivationExtension_iff hM).2 fun z m ↦ ?_⟩
+  rw [← derivationLieAlgebra.snd_characterDeformation,
+    characterDeformation_slTwoCentralCharacterEquiv_of_mkQ_eq hΦ hΦs h q hD]
+  simp [operLieDeriv_smul, H, snd_evalFirstOrder_eq_sum_residueProductPairing]
 
 /-- **Nonvanishing of the self-extensions of `sl₂` along moving characters.** Let the center of `Û`
 act on the nonzero discrete module `M` by the character `χ_q`. If `P_q(ξ(q)) ≠ 0`, then the class of
@@ -196,12 +214,8 @@ theorem selfExtClass_slTwo_ne_zero {M : (discreteModules.{max u w} Û).FullSubca
     {ξ : CompletedDifferential Unit K}
     (hξ : operLieDeriv (ξ.valueAt (fun _ ↦ q) (exists_isPoleBound _) ()) q ≠ 0) :
     (sugawaraOuterDerivationHom hΦ hΦs h).selfExtClass M
-      (PoissonBracket.ofCompletedDifferential ρ hρ ξ) ≠ 0 := fun h0 ↦ by
-  obtain ⟨D, hD⟩ := LieIdeal.surjective_mkQ _ (sugawaraOuterDerivationHom hΦ hΦs h
-    (PoissonBracket.ofCompletedDifferential ρ hρ ξ))
-  refine hξ ((centralCharacterModules_slTwo_derivationExtension_iff hΦ hΦs h q hM hD).1 ?_)
-  rw [LieRinehartAlgebra.Hom.selfExtClass_eq_extClass _ hD] at h0
-  exact (DerivationExtension.centralCharacterModules_of_derivationExtension_iff hM).2
-    (DerivationExtension.restrictCenter_smul_eq_zero_of_extClass_eq_zero hM _ h0)
+      (PoissonBracket.ofCompletedDifferential ρ hρ ξ) ≠ 0 := fun h0 ↦
+  hξ ((operLieDeriv_smul_valueAt_eq_zero_iff hΦ hΦs h q ξ).1
+    (operLieDeriv_eq_zero_of_selfExtClass_eq_zero hΦ hΦs h _ hM h0))
 
 end TauCeti.CurrentAlgebra

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.VectorField
-public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.DividedCommutator
+public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.Character
 public import TauCeti.Algebra.Lie.Current.Sugawara.Coordinate
 public import TauCeti.Algebra.Lie.Current.Sugawara.Independence
 public import TauCeti.Algebra.Lie.Current.Sugawara.OuterDerivation
@@ -262,9 +262,8 @@ theorem characterDeformation_comp_sugawaraOperHom {f : LaurentCoordinateAlgebra 
           gradient (fun _ ↦ sugawaraOperCoordinate h χ hχ) (exists_isPoleBound _) f ())
             (sugawaraOperCoordinate h χ hχ)) (exists_isPoleBound _) (exists_isPoleBound _) :=
   characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder hΦ hΦs h χ hχ fun g ↦ by
-    rw [← derivationLieAlgebra.snd_characterDeformation,
-      AlgHom.snd_characterDeformation_of_mkQ_eq_cotangentToOuterDerivation _ _ _ _ _ _ _ hD,
-      PoissonBracket.d_lie,
+    rw [← AlgHom.id_apply (R := K) (sugawaraOperHom hΦ hΦs h g),
+      LieRinehartAlgebra.Hom.restrictCenter_of_mkQ_eq hD, AlgHom.id_apply, PoissonBracket.d_lie,
       apply_poissonBracket_eq_snd_evalFirstOrder (isPoissonHom_sugawaraOperHom hΦ hΦs h)
         (comp_sugawaraOperHom hΦ hΦs h χ hχ), Algebra.algebraMap_self_apply]
 
@@ -288,8 +287,8 @@ theorem exists_characterDeformation_comp_sugawaraOperHom_eq
   obtain ⟨v, hv⟩ := exists_apply_lie_eq_snd_evalFirstOrder
     (isPoissonHom_sugawaraOperHom hΦ hΦs h) (comp_sugawaraOperHom hΦ hΦs h χ hχ) hα
   exact ⟨v, characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder hΦ hΦs h χ hχ fun g ↦ by
-    rw [← derivationLieAlgebra.snd_characterDeformation,
-      AlgHom.snd_characterDeformation_of_mkQ_eq_cotangentToOuterDerivation _ _ _ _ _ _ _ hD, hv]⟩
+    rw [← AlgHom.id_apply (R := K) (sugawaraOperHom hΦ hΦs h g),
+      LieRinehartAlgebra.Hom.restrictCenter_of_mkQ_eq hD, AlgHom.id_apply, hv]⟩
 
 /-- **The first-order motion of a central character along `θ` is isomonodromic.** Let `α` be a
 differential on the critical center in the span of the differentials of functions on opers, and let

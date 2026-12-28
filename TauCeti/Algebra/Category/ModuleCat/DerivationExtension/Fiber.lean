@@ -25,7 +25,7 @@ No topology on `Ext` is used.
 
 The infinitesimal motion of `χ` along a derivation `δ` is the map `χ ∘ δ` on `Z`. The self-extension
 `E_δ(M)` keeps the strict character `χ` exactly when this map acts by zero on `M`
-(`DerivationExtension.centralCharacterModules_of_derivationExtension_iff`), and this holds if the
+(`DerivationExtension.centralCharacterModules_derivationExtension_iff`), and this holds if the
 class of `E_δ(M)` in `Ext¹(M, M)` vanishes
 (`DerivationExtension.restrictCenter_smul_eq_zero_of_extClass_eq_zero`).
 
@@ -121,7 +121,7 @@ omit [TopologicalSpace A] [IsTopologicalAddGroup A] [SeparatelyContinuousMul A]
 /-- **When the self-extension keeps the central character.** Let `M` be a module with strict central
 character `χ`. The self-extension `E_δ(M)` has the strict central character `χ` exactly when the
 infinitesimal motion `χ ∘ δ` of the character acts by zero on `M`. -/
-theorem centralCharacterModules_of_derivationExtension_iff {δ : derivationLieAlgebra R A}
+theorem centralCharacterModules_derivationExtension_iff {δ : derivationLieAlgebra R A}
     {M : ModuleCat.{w} A} (hM : centralCharacterModules χ M) :
     centralCharacterModules χ (ModuleCat.of A (DerivationExtension δ M)) ↔
       ∀ (z : Subalgebra.center R A) (m : M),

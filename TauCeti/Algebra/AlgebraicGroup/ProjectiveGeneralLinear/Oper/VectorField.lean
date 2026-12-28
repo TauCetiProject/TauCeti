@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Regular.Locus
-public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.DifferentialValue
+public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Differential.Value
 public import TauCeti.RingTheory.Poisson.CompletedCotangent
 
 /-!
@@ -121,26 +121,28 @@ theorem eval_completedSharp_smul_completedOperPoisson {r : R}
         (fun _ ↦ operLieDeriv
           (algebraMap R S r • ξ.valueAt (fun _ ↦ q) (exists_isPoleBound _) ()) q)
         (exists_isPoleBound _) (exists_isPoleBound _) g).snd := by
+  -- with the discrete topology on `S`, which is Hausdorff, evaluation at `q` is continuous
   let : TopologicalSpace S := ⊥
   have : DiscreteTopology S := ⟨rfl⟩
-  obtain ⟨φ, hφ⟩ : ∃ φ : CompletedDifferential Unit R →ₛₗ[(eval (ι := Unit) (k := R) (fun _ ↦ q)
-      (exists_isPoleBound _) : LaurentCoordinateAlgebra Unit R →+* S)] S,
-      ∀ ξ, φ ξ = eval (fun _ ↦ q) (exists_isPoleBound _)
-        ((r • completedOperPoisson R).completedSharp hρ ξ g) :=
-    ⟨{ toFun := _, map_add' := by simp, map_smul' := by simp }, fun _ ↦ rfl⟩
-  have hφc : Continuous φ := ((LaurentCoordinateAlgebra.continuous_eval _).comp
-    (((r • completedOperPoisson R).continuous_completedSharp_uncurry hρ).comp
-      (.prodMk_left g))).congr fun ξ ↦ (hφ ξ).symm
+  let φ : CompletedDifferential Unit R →ₛₗ[(eval (ι := Unit) (k := R) (fun _ ↦ q)
+      (exists_isPoleBound _) : LaurentCoordinateAlgebra Unit R →+* S)] S :=
+    { toFun := fun ξ ↦ eval (fun _ ↦ q) (exists_isPoleBound _)
+        ((r • completedOperPoisson R).completedSharp hρ ξ g)
+      map_add' := by simp
+      map_smul' := by simp }
+  have hφ (ξ) : φ ξ = eval (fun _ ↦ q) (exists_isPoleBound _)
+      ((r • completedOperPoisson R).completedSharp hρ ξ g) := rfl
+  have hφc : Continuous φ := (LaurentCoordinateAlgebra.continuous_eval _).comp
+    (((r • completedOperPoisson R).continuous_completedSharp_uncurry hρ).comp (.prodMk_left g))
   -- on the differentials of the coordinates this is the Hamiltonian vector field of `-r g`
   have h := CompletedDifferential.apply_eq_sum_residueProductPairing (exists_isPoleBound _) hφc
     (u := fun _ ↦ -(algebraMap R S r •
-      operLieDeriv (gradient (fun _ ↦ q) (exists_isPoleBound _) g ()) q)) (fun _ j ↦ by
-        rw [hφ, PoissonBracket.completedSharp_d, PoissonBracket.smul_apply, _root_.smul_apply,
-          ← PoissonBracket.apply_skew, smul_neg, map_neg, map_smul, eval_completedOperPoisson_coord]
-        simp [Algebra.smul_def]) ξ
-  rw [← hφ, h, snd_evalFirstOrder_eq_sum_residueProductPairing, Fintype.sum_unique,
-    Fintype.sum_unique, PUnit.default_eq_unit, operLieDeriv_smul, map_smul, map_neg, map_smul,
-    residueProductPairing_operLieDeriv_eq_neg_swap, smul_neg, neg_neg]
+      operLieDeriv (gradient (fun _ ↦ q) (exists_isPoleBound _) g ()) q)) (fun ⟨⟩ j ↦ by
+        simp [hφ, ← PoissonBracket.apply_skew _ (coord () j) g, eval_completedOperPoisson_coord,
+          Algebra.smul_def]) ξ
+  rw [← hφ, h]
+  simp [snd_evalFirstOrder_eq_sum_residueProductPairing, operLieDeriv_smul,
+    residueProductPairing_operLieDeriv_eq_neg_swap (gradient _ _ g ()), -algebraMap_smul]
 
 /-! ### Poisson maps from the functions on opers -/
 
