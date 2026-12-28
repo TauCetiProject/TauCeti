@@ -23,6 +23,7 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.Polynomial.Degree.Map
+import TauCeti.LinearAlgebra.Eigenspace.AlgHom
 
 /-!
 # The nilpotent cone of an affine group
@@ -130,6 +131,8 @@ matrix of the point acting on `M` has characteristic polynomial `T ^ d`.
   polynomials and stability of the nilpotent cone along the adjoint orbit closure order.
 * `TauCeti.nilpotentConeIdeal_le_ker_lift_eval_basePointsRepresentation_iff`: the `k`-points of
   the nilpotent cone are stable under the adjoint action of rational points.
+* `TauCeti.isNilpotent_ad_of_basePointsRepresentation_eq_smul`: an element scaled by the adjoint
+  action of a rational point, by a factor that is not a root of unity, is nilpotent.
 * `TauCeti.Comodule.VectorOrbit.IsNilpotentAd`, `TauCeti.Comodule.VectorOrbit.IsNilpotentAd.of_le`,
   and `TauCeti.Comodule.VectorOrbit.setOf_mk_le_eq_union_biUnion_of_isNilpotentAd`: nilpotent
   rational adjoint orbits, downward closure in the closure order, and decomposition of the
@@ -845,6 +848,25 @@ theorem lift_eval_basePointsRepresentation_of_mem_lieInvariants
     (by rwa [adjointInvariantPolynomials_eq_lieInvariants (H := FiniteTypeCommHopfAlgCat.of k H)])
 
 end ConnectedUnbundled
+
+section Scaled
+
+variable {k : Type u} {H : Type v} [Field k] [CommRing H] [HopfAlgebra k H]
+  [Module.Finite k (Bialgebra.CotangentSpace k H)]
+
+/-- **An element scaled by the adjoint action is nilpotent.** If `Ad(g) x = c x` for a rational
+point `g` and a scalar `c` that is not a root of unity, then `ad x` is nilpotent. The field may have
+any characteristic. -/
+theorem isNilpotent_ad_of_basePointsRepresentation_eq_smul {g : WithConv (H →ₐ[k] k)}
+    {x : Module.Dual k (Bialgebra.CotangentSpace k H)} {c : k} (hc : ¬IsOfFinOrder c)
+    (h : Comodule.basePointsRepresentation _ g x = c • x) :
+    IsNilpotent (LieAlgebra.ad k _ x) := by
+  refine (Algebra.IsIntegral.isIntegral (R := k) _).isNilpotent_of_mul_eq_smul_mul
+    ((Group.isUnit g).map (Comodule.basePointsRepresentation (H := H) _)) hc ?_
+  ext y
+  simp [h]
+
+end Scaled
 
 namespace Comodule.VectorOrbit
 
