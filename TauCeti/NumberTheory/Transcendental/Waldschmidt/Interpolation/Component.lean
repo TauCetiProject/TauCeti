@@ -12,6 +12,7 @@ import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.VanishingIdeal
 import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.RingTheory.KrullDimension.IdealChain
+import TauCeti.RingTheory.Nullstellensatz
 
 /-!
 # A component of largest dimension and the cosets of its stabilizer
@@ -40,7 +41,8 @@ dimension of `Z(Iᵣ) ∩ G` which lies in `Z(I_{r+1})`.
 zero locus of `I`. When `V = Z(p) ∩ G` for a prime `p` with `Y ∉ p`, over an algebraically closed
 field, this says that `I` lies in the translate `τ_g⁻¹ p` of `p`
 (`Ideal.waldschmidtTranslateSup_le_ker_eval_iff_le_comap`), by the Nullstellensatz: a polynomial
-vanishing on `Z(p) ∩ G` lies in `p`, since its product with `Y` vanishes on `Z(p)`.
+vanishing on `Z(p) ∩ G` lies in `p`, since its product with `Y` vanishes on `Z(p)`
+(`MvPolynomial.mem_of_forall_aeval_eq_zero_of_notMem`).
 
 Now let `p` be a prime with `Y ∉ p` whose dimension is at least that of every prime `q ⊇ I` with
 `Y ∉ q`. For `g ∈ G` with `I ≤ τ_g⁻¹ p`, the translate `τ_g⁻¹ p` is again such a prime, of the
@@ -74,8 +76,10 @@ The degree comparison for `J` (the inequality of Philippon's Lemma 5.1, through 
 ## Main results
 
 * `Ideal.waldschmidtTranslateSup_le_iff`: the universal property of `(τ_v I : v ∈ V)`.
-* `Ideal.waldschmidtTranslateSup_le_ker_eval_iff`: the zeros of `(τ_v I : v ∈ V)`.
-* `Ideal.waldschmidtTranslateSup_le_ker_eval_iff_le_comap`: for `V = Z(p) ∩ G`, a point `g` is a
+* `Ideal.waldschmidtTranslateSup_le_ker_eval_iff`,
+  `Ideal.mem_zeroLocus_waldschmidtTranslateSup_iff`: the zeros of `(τ_v I : v ∈ V)`.
+* `Ideal.waldschmidtTranslateSup_le_ker_eval_iff_le_comap`,
+  `Ideal.mem_zeroLocus_waldschmidtTranslateSup_iff_le_comap`: for `V = Z(p) ∩ G`, a point `g` is a
   zero exactly when `I ≤ τ_g⁻¹ p`.
 * `Ideal.exists_finite_le_comap_waldschmidtGroupTranslate_iff`: for `p` of largest dimension, the
   points `g` of `G` with `I ≤ τ_g⁻¹ p` form finitely many cosets of the stabilizer of `p`.
@@ -146,6 +150,19 @@ theorem _root_.Ideal.waldschmidtTranslateSup_le_ker_eval_iff (I : Ideal 𝔸)
   refine forall₂_congr fun v _ ↦ ?_
   simp only [le_iff_mem_imp_mem, Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe,
     eval_waldschmidtGroupTranslate]
+
+/-- **The zero locus of the ideal of translates.** A point `g` lies in the zero locus of
+`(τ_v I : v ∈ V)` exactly when the product `g · v = (g_z + v_z, v_Y g_Y)` lies in the zero locus of
+`I` for every `v ∈ V`. -/
+theorem _root_.Ideal.mem_zeroLocus_waldschmidtTranslateSup_iff (I : Ideal 𝔸)
+    (V : Set (Option (Fin (n + 1)) → K)) (g : Option (Fin (n + 1)) → K) :
+    g ∈ zeroLocus K (I.waldschmidtTranslateSup V) ↔
+      ∀ v ∈ V, (fun i ↦ i.elim (v none * g none) fun j ↦ g (some j) + v (some j)) ∈
+        zeroLocus K I := by
+  have (J : Ideal 𝔸) (x : Option (Fin (n + 1)) → K) :
+      x ∈ zeroLocus K J ↔ J ≤ RingHom.ker (eval x) := by
+    simp [le_iff_mem_imp_mem, aeval_eq_eval]
+  simp only [this, Ideal.waldschmidtTranslateSup_le_ker_eval_iff]
 
 /-- Evaluating a translate of `F` by `g` at `v` is evaluating `F` at the product `g · v`, which is
 also the evaluation at `g` of the translate of `F` by `v`. -/
@@ -272,21 +289,6 @@ end Chain
 
 variable [IsAlgClosed K]
 
-/-- Over an algebraically closed field, a polynomial vanishing at the points of `Z(q)` in the group
-lies in a prime `q` with `Y ∉ q`: its product with `Y` vanishes on `Z(q)`, so it lies in `q` by the
-Nullstellensatz. -/
-private theorem mem_of_forall_eval_eq_zero_of_X_none_notMem {q : Ideal 𝔸} [q.IsPrime]
-    (hY : X none ∉ q) {P : 𝔸} (h : ∀ x ∈ zeroLocus K q, x none ≠ 0 → eval x P = 0) : P ∈ q := by
-  have hmem : X none * P ∈ vanishingIdeal K (zeroLocus K q) := by
-    rw [mem_vanishingIdeal_iff]
-    intro x hx
-    rw [aeval_eq_eval, map_mul, eval_X]
-    by_cases hx0 : x none = 0
-    · rw [hx0, zero_mul]
-    · rw [h x hx hx0, mul_zero]
-  rw [vanishingIdeal_zeroLocus_eq_radical, Ideal.IsPrime.radical inferInstance] at hmem
-  exact (Ideal.IsPrime.mem_or_mem inferInstance hmem).resolve_left hY
-
 /-- **Zeros of the ideal of translates by a component.** Over an algebraically closed field, let
 `p` be a prime with `Y ∉ p`, and `V = Z(p) ∩ G` the points of its zero locus in the group. A point
 `g` is a zero of `(τ_v I : v ∈ V)` exactly when `I` lies in the translate `τ_g⁻¹ p`, the ideal of
@@ -300,13 +302,25 @@ theorem _root_.Ideal.waldschmidtTranslateSup_le_ker_eval_iff_le_comap {I p : Ide
   constructor
   · intro h F hF
     rw [Ideal.mem_comap, RingHom.coe_coe]
-    refine mem_of_forall_eval_eq_zero_of_X_none_notMem hY fun v hv hv0 ↦ ?_
-    rw [eval_waldschmidtGroupTranslate_comm]
+    refine mem_of_forall_aeval_eq_zero_of_notMem (K := K) hY fun v hv hv0 ↦ ?_
+    rw [aeval_X] at hv0
+    rw [aeval_eq_eval, eval_waldschmidtGroupTranslate_comm]
     exact h v ⟨hv, hv0⟩ hF
   · intro h v hv F hF
     rw [RingHom.mem_ker, ← eval_waldschmidtGroupTranslate_comm]
     have := hv.1 _ (h hF)
     rwa [aeval_eq_eval] at this
+
+/-- **The zero locus of the ideal of translates by a component.** Over an algebraically closed
+field, let `p` be a prime with `Y ∉ p`, and `V = Z(p) ∩ G` the points of its zero locus in the
+group. A point `g` lies in the zero locus of `(τ_v I : v ∈ V)` exactly when `I` lies in the
+translate `τ_g⁻¹ p`. -/
+theorem _root_.Ideal.mem_zeroLocus_waldschmidtTranslateSup_iff_le_comap {I p : Ideal 𝔸}
+    [p.IsPrime] (hY : X none ∉ p) (g : Option (Fin (n + 1)) → K) :
+    g ∈ zeroLocus K (I.waldschmidtTranslateSup (zeroLocus K p ∩ {v | v none ≠ 0})) ↔
+      I ≤ p.comap (waldschmidtGroupTranslate (fun j ↦ g (some j)) (g none)) := by
+  rw [← Ideal.waldschmidtTranslateSup_le_ker_eval_iff_le_comap hY]
+  simp [le_iff_mem_imp_mem, aeval_eq_eval]
 
 /-- **The zeros in the group of the ideal of translates by a component** (a step towards
 Philippon, Lemma 5.1, for `G = 𝔾ₐ^(n+1) × 𝔾ₘ`). Over an algebraically closed field of
@@ -330,10 +344,7 @@ theorem _root_.Ideal.exists_finite_zeroLocus_waldschmidtTranslateSup_inter [Char
   simp only [mem_inter_iff, mem_ofPred_eq, mem_iUnion, Submodule.zeroLocus_waldschmidtCosetIdeal,
     exists_prop, and_congr_left_iff]
   intro hg
-  have hzero : g ∈ zeroLocus K (I.waldschmidtTranslateSup (zeroLocus K p ∩ {v | v none ≠ 0})) ↔
-      I.waldschmidtTranslateSup (zeroLocus K p ∩ {v | v none ≠ 0}) ≤ RingHom.ker (eval g) := by
-    simp [le_iff_mem_imp_mem, aeval_eq_eval]
-  rw [hzero, Ideal.waldschmidtTranslateSup_le_ker_eval_iff_le_comap hY]
+  rw [Ideal.mem_zeroLocus_waldschmidtTranslateSup_iff_le_comap hY]
   exact hiff _ (Units.mk0 _ hg)
 
 /-- **The ideal of translates defines the stabilizer in dimension** (the dimension part of
@@ -358,7 +369,8 @@ theorem _root_.Ideal.ringKrullDim_quotient_le_of_waldschmidtTranslateSup_le [Cha
   -- The intersection of the finitely many coset ideals lies in `q`: its members vanish on
   -- `Z(q) ∩ G`.
   have hinf : hC.toFinset.inf J ≤ q := fun P hP ↦
-    mem_of_forall_eval_eq_zero_of_X_none_notMem hYq fun x hx hx0 ↦ by
+    mem_of_forall_aeval_eq_zero_of_notMem (K := K) hYq fun x hx hx0 ↦ by
+      rw [aeval_X] at hx0
       have hxJ : x ∈ zeroLocus K (I.waldschmidtTranslateSup (zeroLocus K p ∩ {v | v none ≠ 0})) ∩
           {g | g none ≠ 0} := ⟨zeroLocus_anti_mono hq hx, hx0⟩
       rw [hZ] at hxJ
@@ -391,6 +403,9 @@ theorem exists_finite_zeroLocus_waldschmidtTranslateSup_differentialTranslateIde
     ∃ r < n + 2, ∃ p : Ideal 𝔸, p.IsPrime ∧ X none ∉ p ∧
       waldschmidtDifferentialTranslateIdeal α b F ((r + 1) • A) ((r + 1) * S₀) ≤ p ∧
       p ∈ (waldschmidtDifferentialTranslateIdeal α b F (r • A) (r * S₀)).minimalPrimes ∧
+      (∀ q : Ideal 𝔸, q.IsPrime → X none ∉ q →
+        waldschmidtDifferentialTranslateIdeal α b F (r • A) (r * S₀) ≤ q →
+        ringKrullDim (𝔸 ⧸ q) ≤ ringKrullDim (𝔸 ⧸ p)) ∧
       (∃ C : Set ((Fin (n + 1) → K) × Kˣ), C.Finite ∧
         zeroLocus K (Ideal.waldschmidtTranslateSup
             (waldschmidtDifferentialTranslateIdeal α b F (r • A) (r * S₀))
@@ -407,7 +422,7 @@ theorem exists_finite_zeroLocus_waldschmidtTranslateSup_differentialTranslateIde
     exists_isPrime_waldschmidtDifferentialTranslateIdeal_le α b F A S₀ hx hx0
   have hrp := (monotone_waldschmidtDifferentialTranslateIdeal_nsmul α b F hA S₀
     (Nat.le_succ r)).trans hnext
-  refine ⟨r, hr, p, hp, hY, hnext, ?_,
+  refine ⟨r, hr, p, hp, hY, hnext, ?_, hmax,
     Ideal.exists_finite_zeroLocus_waldschmidtTranslateSup_inter hY hmax,
     fun q hq hYq hJq ↦ Ideal.ringKrullDim_quotient_le_of_waldschmidtTranslateSup_le hY hmax hYq hJq⟩
   exact Ideal.mem_minimalPrimes_of_forall_ringKrullDim_quotient_le (P := fun q ↦ X none ∉ q)

@@ -132,6 +132,20 @@ theorem coe_waldschmidtGroupTranslateEquiv (u : Fin (n + 1) → R) (a : Rˣ) :
     ⇑(waldschmidtGroupTranslateEquiv u a) = waldschmidtGroupTranslate u (a : R) :=
   AlgEquiv.coe_ofBijective _ _
 
+/-- The automorphism `TauCeti.waldschmidtGroupTranslateEquiv u a`, as an algebra map, is
+translation by `(u, a)`. -/
+@[simp]
+theorem toAlgHom_waldschmidtGroupTranslateEquiv (u : Fin (n + 1) → R) (a : Rˣ) :
+    (waldschmidtGroupTranslateEquiv u a : MvPolynomial (Option (Fin (n + 1))) R →ₐ[R]
+      MvPolynomial (Option (Fin (n + 1))) R) = waldschmidtGroupTranslate u (a : R) :=
+  AlgHom.coe_fn_injective (coe_waldschmidtGroupTranslateEquiv u a)
+
+/-- The inverse of translation by `(u, a)` is translation by `(-u, a⁻¹)`. -/
+@[simp]
+theorem waldschmidtGroupTranslateEquiv_symm (u : Fin (n + 1) → R) (a : Rˣ) :
+    (waldschmidtGroupTranslateEquiv u a).symm = waldschmidtGroupTranslateEquiv (-u) a⁻¹ :=
+  AlgEquiv.ext fun F ↦ (waldschmidtGroupTranslateEquiv u a).symm_apply_eq.mpr (by simp)
+
 /-- The preimage of an ideal under translation by `(u + v, a b)` is its preimage under translation
 by `(u, a)`, then by `(v, b)`. -/
 theorem _root_.Ideal.comap_waldschmidtGroupTranslate_add_mul
