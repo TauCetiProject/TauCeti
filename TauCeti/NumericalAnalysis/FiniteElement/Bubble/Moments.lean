@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Lp
 public import TauCeti.NumericalAnalysis.FiniteElement.Bubble.Space
+public import TauCeti.NumericalAnalysis.FiniteElement.Cell.Seminorm
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Normed.Module.FiniteDimension.EquivalentNorms
@@ -177,8 +178,7 @@ theorem exists_bubble_moment_lifting_norm_le (k : ℕ) {p : ℝ≥0∞} [Fact (1
         (K.cellDiam ≤ σ * K.cellInball → ∀ w (v : W1p volume K.cellOpen p),
           W1p.value v =ᵐ[volume.restrict (K.cellOpen : Set E)]
             K.bubble (K.affineSpan_eq_top finrank_euclideanSpace_fin) * (T w).val →
-          ‖W1p.value v‖ + K.cellDiam * ‖W1p.gradient v‖ ≤
-            C * lpNorm w.val p (volume.restrict K.closedInterior)) := by
+          K.cellSeminorm v ≤ C * lpNorm w.val p (volume.restrict K.closedInterior)) := by
   obtain ⟨A, hA, hT⟩ := exists_bubble_moment_lifting (d := d) k p
   obtain ⟨B, hB, hsup⟩ := exists_abs_apply_le_mul_lpNorm (d := d) k (p := p) Fact.out σ
   obtain ⟨D, hD, hpoly⟩ :=
@@ -197,6 +197,7 @@ theorem exists_bubble_moment_lifting_norm_le (k : ℕ) {p : ℝ≥0∞} [Fact (1
     rw [Pi.mul_apply, abs_mul, abs_of_nonneg h.1]
     exact (mul_le_of_le_one_left (abs_nonneg _) h.2).trans
       (hsup K hK _ (T w).property _ hx)
+  rw [K.cellSeminorm_apply]
   refine (hpoly K hK v (mul_mem_polynomialsDegLE hb (T w).property) hv hnode).trans ?_
   have hscale : K.cellDiam ^ ((d : ℝ) / p.toReal) *
       K.cellDiam ^ (-((d : ℝ) / p.toReal)) = 1 := by
@@ -217,9 +218,7 @@ private theorem exists_lifting_brokenPolyLp_local (σ : ℝ) :
           (M.brokenPolyLp 2 k).starProjection (W1p.value (R w : W1p volume M.domainOpens 2)) =
             w.val ∧
           ∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball →
-            let v := W1p.restrictL (M.cellOpen_le_domainOpens i)
-              (R w : W1p volume M.domainOpens 2)
-            ‖W1p.value v‖ + (M.cell i).cellDiam * ‖W1p.gradient v‖ ≤
+            M.cellSeminorm i (R w : W1p volume M.domainOpens 2) ≤
               C * lpNorm w.val 2 (volume.restrict (M.cell i).closedInterior) := by
   obtain ⟨C, hC, hT⟩ :=
     Affine.Simplex.exists_bubble_moment_lifting_norm_le (d := d) k (p := 2) σ
@@ -236,8 +235,7 @@ private theorem exists_lifting_brokenPolyLp_local (σ : ℝ) :
       M.inner_eq_sum_setIntegral_mul (hA (U w)) (hF z),
       M.inner_eq_sum_setIntegral_mul (hF w) (hF z)]
     exact Finset.sum_congr rfl fun i _ ↦ hm i (F w i) (F z i)
-  · dsimp only
-    rw [← toReal_eLpNorm, eLpNorm_congr_ae (hF w i), toReal_eLpNorm]
+  · rw [M.cellSeminorm_apply, ← toReal_eLpNorm, eLpNorm_congr_ae (hF w i), toReal_eLpNorm]
     apply hb i hi (F w i)
     exact (W1p.value_restrictL_ae _ _).trans
       (ae_restrict_of_ae_restrict_of_subset (M.cell i).cellOpen_subset_closedInterior (hA (U w) i))
@@ -254,9 +252,7 @@ theorem exists_lifting_starProjection_brokenPolyLp_eq (σ : ℝ) :
         ∀ w, (M.brokenPolyLp 2 k).starProjection (W1p0.valueL (B w)) =
             (M.brokenPolyLp 2 k).starProjection w ∧
           (∀ i,
-            let v := W1p.restrictL (M.cellOpen_le_domainOpens i)
-              (B w : W1p volume M.domainOpens 2)
-            ‖W1p.value v‖ + (M.cell i).cellDiam * ‖W1p.gradient v‖ ≤
+            M.cellSeminorm i (B w : W1p volume M.domainOpens 2) ≤
               C * lpNorm w 2 (volume.restrict (M.cell i).closedInterior)) ∧
           ‖W1p0.valueL (B w)‖ ≤ C * ‖w‖ ∧
           ‖W1p.gradient (B w : W1p volume M.domainOpens 2)‖ ^ 2 ≤
@@ -273,6 +269,8 @@ theorem exists_lifting_starProjection_brokenPolyLp_eq (σ : ℝ) :
     have hle := M.lpNorm_starProjection_brokenPolyLp_le k w i
     rw [Submodule.starProjection_apply] at hle
     exact (hloc i (hM i)).trans (mul_le_mul_of_nonneg_left hle hC)
+  have hrestrict (i) :=
+    (M.cellSeminorm_apply i (B w : W1p volume M.domainOpens 2)).symm.le.trans (hcell i)
   refine ⟨?_, hcell, ?_, ?_⟩
   · rw [W1p0.valueL_apply, Submodule.starProjection_apply _ w]
     exact hproj
@@ -286,13 +284,12 @@ theorem exists_lifting_starProjection_brokenPolyLp_eq (σ : ℝ) :
       rw [← mul_pow, Lp.norm_toLp, toReal_eLpNorm, Affine.Simplex.coe_cellOpen,
         ← (M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume]
     exact pow_le_pow_left₀ (norm_nonneg _)
-      ((le_add_of_nonneg_right (mul_nonneg (M.cell i).cellDiam_nonneg (norm_nonneg _))).trans
-        (hcell i)) 2
+      (((M.cell i).norm_value_le_cellSeminorm _).trans (hrestrict i)) 2
   · rw [M.norm_gradient_sq_eq_sum, Finset.mul_sum]
     refine Finset.sum_le_sum fun i _ ↦ ?_
     rw [← mul_pow, ← mul_div_assoc]
     apply pow_le_pow_left₀ (norm_nonneg _)
     rw [le_div_iff₀ (M.cell i).cellDiam_pos, mul_comm]
-    exact (le_add_of_nonneg_left (norm_nonneg _)).trans (hcell i)
+    exact ((M.cell i).cellDiam_mul_norm_gradient_le_cellSeminorm _).trans (hrestrict i)
 
 end TauCeti.SimplicialMesh

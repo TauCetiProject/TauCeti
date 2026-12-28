@@ -12,6 +12,7 @@ import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.InnerProductSpace.Coercive
+import TauCeti.LinearAlgebra.Pi
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.L2Space.Integral
 
@@ -136,16 +137,19 @@ theorem exists_cell_polynomial_map (p : ℝ≥0∞) (k : ℕ) :
     ∃ F : M.brokenPolyLp p k →ₗ[ℝ] (Fin M.numCells → polynomialsDegLE (Fin d) k),
       ∀ (w : M.brokenPolyLp p k) i,
         ⇑w.val =ᵐ[volume.restrict (M.cell i).closedInterior] (F w i).val := by
-  rw [brokenPolyLp_def]
-  let e := Submodule.equivMapOfInjective (M.brokenPolyToLp p) (M.brokenPolyToLp_injective p)
-    (M.brokenPoly k)
-  let F (i : Fin M.numCells) := (polynomialEvalₗ (Fin d)) ∘ₗ
-    (LinearMap.proj i) ∘ₗ (M.brokenPoly k).subtype ∘ₗ e.symm.toLinearMap
-  have hF (i) (w) : F i w ∈ polynomialsDegLE (Fin d) k :=
-    (polynomialEvalₗ_mem_polynomialsDegLE_iff _ _ _).2
-      (M.mem_brokenPoly.mp (e.symm w).property i)
-  refine ⟨LinearMap.pi fun i ↦ (F i).codRestrict _ (hF i), fun w i ↦ ?_⟩
-  rw [← Submodule.map_equivMapOfInjective_symm_apply _ (M.brokenPolyToLp_injective p) _ w]
+  let V := Submodule.pi univ fun _ : Fin M.numCells ↦ restrictTotalDegree (Fin d) ℝ k
+  have hV : M.brokenPoly k = V := by
+    ext q
+    simp [V, Submodule.mem_pi, mem_restrictTotalDegree]
+  rw [brokenPolyLp_def, hV]
+  let e := Submodule.equivMapOfInjective (M.brokenPolyToLp p) (M.brokenPolyToLp_injective p) V
+  let F := (e.symm.trans (Submodule.piEquiv _)).trans
+    (LinearEquiv.piCongrRight fun _ ↦ restrictTotalDegreeEquivPolynomialsDegLE (Fin d) k)
+  refine ⟨F.toLinearMap, fun w i ↦ ?_⟩
+  simp only [F, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+    LinearEquiv.piCongrRight_apply, coe_restrictTotalDegreeEquivPolynomialsDegLE]
+  rw [Submodule.coe_piEquiv_apply _ (e.symm w) i,
+    ← Submodule.map_equivMapOfInjective_symm_apply _ (M.brokenPolyToLp_injective p) _ w]
   exact M.coeFn_brokenPolyToLp p (e.symm w).val i
 
 local notation "μ" => volume.restrict (M.domainOpens : Set E)
