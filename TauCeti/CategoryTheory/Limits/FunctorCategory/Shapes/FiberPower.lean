@@ -34,9 +34,10 @@ directly by Mathlib's `Multiequalizer` API. We add functorial index reindexing
 (`TauCeti.CategoryTheory.Limits.fiberPowerObjEquiv`) for Čech-type fibre powers `E ×_Y ⋯ ×_Y E`.
 
 For an index type in `Type` the lifts to a larger universe can be dropped: `fiberPower.proj p j` is
-the projection to `E` itself. Fibre powers are iterated fibre products
-(`isPullback_fiberPower_reindex_castSucc`), so a property of maps stable under base change and
-composition passes from `p` to the maps from its fibre powers to `Y`
+the projection to `E` itself, and points of the fibre power and maps to it are determined by these
+projections (`fiberPower.obj_ext_proj`, `fiberPower.hom_ext_proj`). Fibre powers are iterated fibre
+products (`isPullback_fiberPower_reindex_castSucc`), so a property of maps stable under base change
+and composition passes from `p` to the maps from its fibre powers to `Y`
 (`CategoryTheory.MorphismProperty.whiskerLeft_fiberPower_proj_comp`). As a functor of the map `p`,
 the fibre power of a map of sets is corepresentable
 (`isCorepresentable_fiberPower_leftToRight`), and so commutes with limits.
@@ -186,6 +187,17 @@ theorem fiberPower.proj_app_apply (p : E ⟶ Y) {J : Type} (j : J) (A : B)
     (fiberPower.proj p j).app A x = (fiberPowerObjEquiv p J A x).val j :=
   (rfl)
 
+/-- Two points of a fibre power are equal if all their projections agree. -/
+theorem fiberPower.obj_ext_proj {p : E ⟶ Y} {J : Type} {A : B} {x y : (fiberPower p J).obj A}
+    (h : ∀ j : J, (fiberPower.proj p j).app A x = (fiberPower.proj p j).app A y) : x = y :=
+  (fiberPowerObjEquiv p J A).injective (Subtype.ext (funext h))
+
+/-- Two maps to a fibre power are equal if their composites with all projections agree. -/
+theorem fiberPower.hom_ext_proj {p : E ⟶ Y} {J : Type} {Z : B ⥤ Type w} {f g : Z ⟶ fiberPower p J}
+    (h : ∀ j : J, f ≫ fiberPower.proj p j = g ≫ fiberPower.proj p j) : f = g := by
+  refine NatTrans.ext (funext fun A ↦ ConcreteCategory.hom_ext _ _ fun x ↦ ?_)
+  exact fiberPower.obj_ext_proj fun j ↦ ConcreteCategory.congr_hom (congr_app (h j) A) x
+
 /-- The entries of a point of a fibre power of `p` have the same image under `p`. -/
 @[reassoc]
 theorem fiberPower.condition (p : E ⟶ Y) {J : Type} (i j : J) :
@@ -206,22 +218,23 @@ theorem isPullback_fiberPower_reindex_castSucc (p : E ⟶ Y) (k : ℕ) :
     IsPullback (fiberPower.reindex p (Fin.castSucc : Fin (k + 1) → Fin (k + 2)))
       (fiberPower.proj p (Fin.last (k + 1))) (fiberPower.proj p (0 : Fin (k + 1)) ≫ p) p := by
   refine IsPullback.of_forall_isPullback_app fun A ↦ (Types.isPullback_iff _ _ _ _).2
-    ⟨?_, fun x y h ↦ (fiberPowerObjEquiv p _ A).injective (Subtype.ext (funext fun j ↦ ?_)),
+    ⟨?_, fun x y h ↦ fiberPower.obj_ext_proj fun j ↦ ?_,
       fun x e h ↦ ?_⟩
   · exact congr_app ((fiberPower.reindex_proj_assoc p Fin.castSucc (0 : Fin (k + 1)) p).trans
       (fiberPower.condition p _ _)) A
   · induction j using Fin.lastCases with
     | last => exact h.2
     | cast j =>
-      rw [← fiberPowerObjEquiv_reindex_app_val, ← fiberPowerObjEquiv_reindex_app_val, h.1]
+      rw [fiberPower.proj_app_apply, fiberPower.proj_app_apply,
+        ← fiberPowerObjEquiv_reindex_app_val, ← fiberPowerObjEquiv_reindex_app_val, h.1]
   · let z := fiberPowerObjEquiv p _ A x
     have hz (i : Fin (k + 1)) : p.app A (z.val i) = p.app A e := (z.property i 0).trans h
     let e' : { f : Fin (k + 2) → E.obj A // ∀ i j, p.app A (f i) = p.app A (f j) } :=
       ⟨Fin.snoc (α := fun _ ↦ E.obj A) z.val e, fun i j ↦ by
         induction i using Fin.lastCases <;> induction j using Fin.lastCases <;> simp [hz]⟩
-    refine ⟨(fiberPowerObjEquiv p _ A).symm e',
-      (fiberPowerObjEquiv p _ A).injective (Subtype.ext (funext fun j ↦ ?_)), ?_⟩
-    · rw [fiberPowerObjEquiv_reindex_app_val, Equiv.apply_symm_apply]
+    refine ⟨(fiberPowerObjEquiv p _ A).symm e', fiberPower.obj_ext_proj fun j ↦ ?_, ?_⟩
+    · rw [fiberPower.proj_app_apply, fiberPower.proj_app_apply, fiberPowerObjEquiv_reindex_app_val,
+        Equiv.apply_symm_apply]
       exact Fin.snoc_castSucc (α := fun _ ↦ E.obj A) _ _ _
     · rw [fiberPower.proj_app_apply, Equiv.apply_symm_apply]
       exact Fin.snoc_last (α := fun _ ↦ E.obj A) _ _
@@ -230,7 +243,7 @@ theorem isPullback_fiberPower_reindex_castSucc (p : E ⟶ Y) (k : ℕ) :
 instance (p : E ⟶ Y) {J : Type} [Unique J] (j : J) : IsIso (fiberPower.proj p j) := by
   rw [FunctorToTypes.isIso_iff_bijective]
   refine fun A ↦
-    ⟨fun x y h ↦ (fiberPowerObjEquiv p _ A).injective (Subtype.ext (funext fun i ↦ ?_)), fun e ↦
+    ⟨fun x y h ↦ fiberPower.obj_ext_proj fun i ↦ ?_, fun e ↦
       ⟨(fiberPowerObjEquiv p _ A).symm ⟨fun _ ↦ e, fun _ _ ↦ rfl⟩, by simp⟩⟩
   rw [Subsingleton.elim i j]
   exact h
@@ -276,8 +289,8 @@ instance isCorepresentable_fiberPower_leftToRight (J : Type) [Nonempty J] :
       right_inv _ := rfl }
   refine ⟨K, ⟨{ homEquiv := fun {f} ↦ (e f).trans (fiberPowerObjEquiv Arrow.leftToRight J f).symm,
                 homEquiv_comp := fun {f f'} g h ↦ ?_ }⟩⟩
-  refine (fiberPowerObjEquiv _ J f').injective (Subtype.ext (funext fun j ↦ ?_))
-  rw [fiberPowerObjEquiv_map_val]
+  refine fiberPower.obj_ext_proj fun j ↦ ?_
+  rw [fiberPower.proj_app_apply, fiberPower.proj_app_apply, fiberPowerObjEquiv_map_val]
   simp [e]
 
 end Projections

@@ -22,8 +22,8 @@ types preserves filtered colimits indexed by categories in `Type`, for instance 
 ## Main declarations
 
 * `TauCeti.AddCommGrpCat.isColimitOfJointlySurjective`: the criterion for additive groups.
-* `TauCeti.AddCommGrpCat.isColimitOfJointlySurjectiveOfEqZero`: over a filtered diagram it is enough
-  that every element vanishing in the apex vanishes deeper in the diagram.
+* `TauCeti.AddCommGrpCat.isColimitOfJointlySurjectiveOfMapEqZero`: over a filtered diagram it is
+  enough that every element vanishing in the apex vanishes deeper in the diagram.
 * `TauCeti.CommGrpCat.isColimitOfJointlySurjective`: the multiplicative criterion, transported
   through `commGroupAddCommGroupEquivalence`.
 * `TauCeti.AddCommGrpCat.preservesFilteredColimitsOfSize_zero_forget`: the forgetful functor from
@@ -98,7 +98,7 @@ noncomputable def isColimitOfJointlySurjective (t : Cocone F)
 /-- A cocone on a filtered diagram of additive commutative groups is colimiting as soon as its legs
 are jointly surjective and every element that vanishes in the apex already vanishes somewhere deeper
 in the diagram. -/
-noncomputable def isColimitOfJointlySurjectiveOfEqZero [IsFiltered J] (t : Cocone F)
+noncomputable def isColimitOfJointlySurjectiveOfMapEqZero [IsFilteredOrEmpty J] (t : Cocone F)
     (hsurj : ∀ x : t.pt, ∃ (j : J) (y : F.obj j), (t.ι.app j).hom y = x)
     (hzero : ∀ (j : J) (x : F.obj j), (t.ι.app j).hom x = 0 →
       ∃ (k : J) (f : j ⟶ k), (F.map f).hom x = 0) :

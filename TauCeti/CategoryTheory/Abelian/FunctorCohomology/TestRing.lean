@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.PartitionDescent
 
+import TauCeti.Algebra.Category.Grp.FilteredColimits
 import TauCeti.CategoryTheory.Types.Basic
 import TauCeti.RingTheory.Idempotents.Product
 
@@ -94,6 +95,10 @@ every map `Hom(B', -) ⟶ Hom(B, -)` is a `Λ`-equivalence.
   test rings `A_j` preserved by the forgetful functor to types (for instance a small one),
   `Hⁿ_Λ(Hom(A, -))` is the colimit of the `Hⁿ_Λ(Hom(A_j, -))`: every class comes from some `A_j`,
   and a class at `A_j` that vanishes at `A` vanishes at some later `A_i`.
+* `TauCeti.TestRingCat.nonempty_isColimit_cohomologyFunctor_mapCocone`: a criterion in terms of
+  classes for `Hⁿ_Λ` to take a cone over a filtered system to a colimit, and
+  `TauCeti.TestRingCat.nonempty_isColimit_cohomologyFunctor_uliftCoyoneda`, the previous result in
+  this form.
 
 ## References
 
@@ -521,6 +526,30 @@ theorem exists_cohomologyMap_eq_zero_of_isColimit
   · have := subsingleton_cohomology_of_bijective.{t} Λ (B := L.obj j) (𝟙 _)
       (fun _ ↦ Function.bijective_id) n
     exact ⟨j, 𝟙 j, @Subsingleton.elim _ this _ _⟩
+
+/-- The criterion for `Hⁿ_Λ(c.pt)` to be the colimit of the `Hⁿ_Λ(D j)`, for a cone `c` over a
+filtered system `D`, in terms of classes: every class on `c.pt` comes from some `D j`, and every
+class on `D j` that vanishes on `c.pt` vanishes on some later `D i`. -/
+theorem nonempty_isColimit_cohomologyFunctor_mapCocone
+    {D : Jᵒᵖ ⥤ CommRingCat.{u} ⥤ Type (max w u)} (c : Cone D) (n : ℕ)
+    (hsurj : ∀ x : cohomology.{t} Λ c.pt n, ∃ (j : J) (y : cohomology.{t} Λ (D.obj (op j)) n),
+      cohomologyMap Λ (c.π.app (op j)) n y = x)
+    (hzero : ∀ (j : J) (x : cohomology.{t} Λ (D.obj (op j)) n),
+      cohomologyMap Λ (c.π.app (op j)) n x = 0 →
+        ∃ (i : J) (f : j ⟶ i), cohomologyMap Λ (D.map f.op) n x = 0) :
+    Nonempty (IsColimit ((cohomologyFunctor.{t} Λ n).mapCocone (coconeRightOpOfCone c))) :=
+  ⟨AddCommGrpCat.isColimitOfJointlySurjectiveOfMapEqZero _ hsurj hzero⟩
+
+/-- **Continuity along filtered colimits of test rings.** For a filtered colimit `A = colim_j A_j`
+of test rings, preserved by the forgetful functor to types, `Hⁿ_Λ(Hom(A, -))` is the colimit of the
+`Hⁿ_Λ(Hom(A_j, -))`. -/
+theorem nonempty_isColimit_cohomologyFunctor_uliftCoyoneda
+    (hc : IsColimit (CommRingCat.isTestRing.ι.mapCocone c)) (n : ℕ) :
+    Nonempty (IsColimit ((cohomologyFunctor.{t} Λ n).mapCocone (coconeRightOpOfCone
+      (uliftCoyoneda.{w}.mapCone (CommRingCat.isTestRing.ι.mapCocone c).op)))) :=
+  nonempty_isColimit_cohomologyFunctor_mapCocone Λ _ n
+    (exists_cohomologyMap_eq_of_isColimit.{t} Λ hc n)
+    fun _ x hx ↦ exists_cohomologyMap_eq_zero_of_isColimit.{t} Λ hc x hx
 
 end FilteredColimit
 

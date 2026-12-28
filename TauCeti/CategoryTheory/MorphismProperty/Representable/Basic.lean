@@ -61,6 +61,9 @@ point of `B(T)`, as an object of `C`, with its universal property in terms of po
 * `CategoryTheory.Functor.relativelyRepresentable_equivalence_map_iff` and
   `CategoryTheory.MorphismProperty.relative_equivalence_map_iff`: transport along an equivalence
   of target categories.
+* `CategoryTheory.Functor.relativelyRepresentable.exists_isPullback_of_natTrans_const`: for a system
+  of relatively representable morphisms to `Y`, the base changes along `F.obj a ⟶ Y` form a system
+  in the source category of `F`.
 * `CategoryTheory.Functor.relativelyRepresentable.yoneda_iff_isRepresentable`: when `C` has
   pullbacks, a morphism of presheaves into `yoneda.obj A` is relatively representable iff its source
   is representable; `isTerminal_from_iff_isRepresentable` is the case of a terminal target.
@@ -213,6 +216,31 @@ theorem isPullback_diag_snd [F.Full] [F.Faithful] [HasBinaryProduct U V]
     · rw [hX.lift_fst, ht₁]
       simp only [← Functor.map_comp_assoc, reassoc_of% hm₂]
     · simp [hm₂]
+
+end Functor.relativelyRepresentable
+
+namespace Functor.relativelyRepresentable
+
+/-- Let `π : G ⟶ Y` be a system of relatively representable morphisms to `Y`, and
+`q : F.obj a ⟶ Y`. The base changes of the `π.app k` along `q` form a system `B` in the source
+category `C` of `F`, over `a`. -/
+theorem exists_isPullback_of_natTrans_const {C : Type*} [Category* C] {D : Type*} [Category* D]
+    {F : C ⥤ D} [F.Full] [F.Faithful] {K : Type*} [Category* K] {G : K ⥤ D} {Y : D}
+    (π : G ⟶ (Functor.const K).obj Y) (hπ : ∀ k, F.relativelyRepresentable (π.app k)) {a : C}
+    (q : F.obj a ⟶ Y) :
+    ∃ (B : K ⥤ C) (r : B ⟶ (Functor.const K).obj a) (s : B ⋙ F ⟶ G),
+      ∀ k, IsPullback (F.map (r.app k)) (s.app k) q (π.app k) := by
+  have w {k l : K} (f : k ⟶ l) :
+      ((hπ k).fst q ≫ G.map f) ≫ π.app l = F.map ((hπ k).snd q) ≫ q := by
+    rw [Category.assoc, π.naturality, Functor.const_obj_map]
+    exact (congrArg _ (Category.comp_id _)).trans ((hπ k).w q)
+  let B : K ⥤ C :=
+    { obj k := (hπ k).pullback q
+      map {k l} f := (hπ l).lift ((hπ k).fst q ≫ G.map f) ((hπ k).snd q) (w f)
+      map_id k := (hπ k).hom_ext (by simp) (by simp)
+      map_comp f g := (hπ _).hom_ext (by simp) (by simp) }
+  exact ⟨B, { app k := (hπ k).snd q, naturality _ l f := by simp [B] },
+    { app k := (hπ k).fst q, naturality _ l f := by simp [B] }, fun k ↦ ((hπ k).isPullback q).flip⟩
 
 end Functor.relativelyRepresentable
 

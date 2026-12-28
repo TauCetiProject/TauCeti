@@ -130,7 +130,6 @@ theorem relativelyRepresentable_baseChangeFst (S : (Under R)ᵒᵖ) :
 instance preservesLimitsOfShape_baseChange {J : Type*} [Category* J] [IsConnected J] :
     PreservesLimitsOfShape J (Y.baseChange s) := by
   unfold baseChange
-  have : (Over.pullback s).IsRightAdjoint := (Over.mapPullbackAdj s).isRightAdjoint
   infer_instance
 
 /-! ### Functoriality of base change in the functor -/
