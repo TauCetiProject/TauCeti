@@ -33,6 +33,8 @@ functoriality are not taken from that source.
   chains.
 * `TauCeti.AbstractSimplicialComplex.orderComplexMap`: the simplicial map induced by a monotone
   map.
+* `PreAbstractSimplicialComplex.SimplicialMap.topVertex`: for a simplicial map to an order complex,
+  the monotone map sending a face to a greatest vertex of its image.
 * `TauCeti.AbstractSimplicialComplex.linearOrderOfMemOrderComplex`: the induced linear order on a
   face of the order complex of a partial order.
 * `TauCeti.AbstractSimplicialComplex.orderIsoFinOfMemOrderComplex`: the canonical increasing order
@@ -296,3 +298,32 @@ end PartialOrder
 end AbstractSimplicialComplex
 
 end TauCeti
+
+namespace PreAbstractSimplicialComplex.SimplicialMap
+
+open TauCeti.AbstractSimplicialComplex TauCeti.SetLike
+
+variable {κ P : Type*} [Preorder P] [DecidableEq P] {K : PreAbstractSimplicialComplex κ}
+  (f : SimplicialMap K (orderComplex P).toPreAbstractSimplicialComplex)
+
+private theorem exists_isGreatest_image (s : Face K) :
+    ∃ p, IsGreatest (s.val.image f : Set P) p :=
+  exists_isGreatest_of_mem_orderComplex (f.map_face s.property)
+
+/-- For a simplicial map `f` to the order complex of `P`, the monotone map sending a face `s` to a
+greatest element of the chain `f(s)`. It is unique if `P` is a partial order. -/
+noncomputable def topVertex : Face K →o P where
+  toFun s := (f.exists_isGreatest_image s).choose
+  monotone' s t hst := (f.exists_isGreatest_image t).choose_spec.2 <| Finset.mem_coe.2 <|
+    Finset.image_subset_image hst (f.exists_isGreatest_image s).choose_spec.1
+
+/-- `f.topVertex s` is a greatest element of the image of the face `s`. -/
+theorem isGreatest_topVertex (s : Face K) :
+    IsGreatest (s.val.image f : Set P) (f.topVertex s) :=
+  (f.exists_isGreatest_image s).choose_spec
+
+/-- The value of `f` at a vertex of a face `s` is at most `f.topVertex s`. -/
+theorem le_topVertex {s : Face K} {v : κ} (hv : v ∈ s.val) : f v ≤ f.topVertex s :=
+  (f.isGreatest_topVertex s).2 (Finset.mem_coe.2 (Finset.mem_image_of_mem f hv))
+
+end PreAbstractSimplicialComplex.SimplicialMap
