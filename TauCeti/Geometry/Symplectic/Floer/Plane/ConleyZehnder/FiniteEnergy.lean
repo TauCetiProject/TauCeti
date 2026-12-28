@@ -9,10 +9,10 @@ public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.PrescribedAction
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
-import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.Along
 import TauCeti.Geometry.Symplectic.Floer.Plane.ConleyZehnder
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.ExponentialDecay
 import TauCeti.Geometry.Symplectic.Floer.Plane.Fredholm
 import TauCeti.Geometry.Symplectic.Floer.Plane.Invariance
@@ -26,7 +26,8 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
 Let `F` be a finite-dimensional complex inner product space of complex dimension `n`, with the
 symplectic form `ω = Im ⟪·, ·⟫` (`TauCeti.imInnerSymplecticForm`), and let `H` be a period-one
-Hamiltonian whose one-periodic orbits in a compact set `K` are nondegenerate. Let `u` be a map of
+Hamiltonian whose suspended vector field is globally Lipschitz and whose one-periodic orbits in a
+compact set `K` are nondegenerate. Let `u` be a map of
 the plane which far out on the end solves the Floer equation of the positive PSS plane of `H`, with
 finite energy and values in `K`, for almost complex structures compatible with `ω` which there are
 a family `J_e(t)` of the end coordinate `t`. The loops of `u` along the end converge to an orbit
@@ -183,9 +184,7 @@ private theorem exists_comp_realChart_eq_and_index_eq
     contDiff_of_hasDerivAt_hamiltonianVectorField _ (n := 2) (hHs.of_le (by norm_num)) hy
   have hJe : ContDiff ℝ 3 fun p : ℝ × F ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap :=
     contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le) hJ
-  have hJper : Periodic Je 1 :=
-    periodic_of_forall_comp_eq (realChart_cylindricalEndLift_add_one positive T)
-      fun t ↦ hJeq (T, t) le_rfl
+  have hJper := periodic_endStructure_of_eq hJeq
   have hJec := compatible_endStructure_of_eq hJc hJeq
   have hvc : ContDiff ℝ 1 fun ζ : ℝ × ℝ ↦ y ζ.2 := (hyc.of_le (by norm_num)).comp contDiff_snd
   -- The linearized operator along the stationary cylinder over `y` is invertible.
@@ -268,9 +267,7 @@ theorem isFredholm_and_index_eq_finrank_add_orbitConleyZehnderIndex_of_finite_en
   have hHs₃ : ContDiff ℝ 3 (uncurry H) := hHs.of_le (by norm_num)
   have hJe₂ := contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le)
     (hJ.of_le (by norm_num : (2 : WithTop ℕ∞) ≤ 3))
-  have hJper : Periodic Je 1 :=
-    periodic_of_forall_comp_eq (realChart_cylindricalEndLift_add_one positive T₀)
-      fun t ↦ hJeq (T₀, t) le_rfl
+  have hJper := periodic_endStructure_of_eq hJeq
   have hJec := compatible_endStructure_of_eq hJc hJeq
   have hJr (z : ℝ × ℝ) (hz : Real.exp (2 * π * T₀) < ‖equivRealProdCLM.symm z‖) :=
     positive.apply_eq_of_forall_realChart_cylindricalEndLift_eq (f := J) (g := Je)
@@ -361,31 +358,14 @@ theorem isFredholm_and_index_eq_finrank_add_orbitConleyZehnderIndex_of_mem_floer
     contDiff_uncurry_of_forall_eq_smul_endAngularForm (p := positive) (T₀ := T₀)
       (by simpa using hKH) hH (hKs.of_le (hle (n := 4))) (hKt.of_le (hle (n := 4)))
   -- Beyond the height `max T₀ 2` the perturbation is that of the positive PSS plane of `H`.
-  have hKP (z : ℝ × ℝ) (hz : Real.exp (2 * π * max T₀ 2) < ‖equivRealProdCLM.symm z‖) :
-      K (equivRealProdCLM.symm z) = positive.perturbation H (equivRealProdCLM.symm z) := by
-    have hre := le_re_endCoord_positive_of_le_norm hz.le
-    exact eq_perturbation_of_forall_eq_smul_endAngularForm (p := positive) (T₀ := T₀)
-      (by simpa using hKH) (by simpa using hre)
-  have hKP' (c : ℂ) (z : ℝ × ℝ)
-      (hz : Real.exp (2 * π * max T₀ 2) < ‖equivRealProdCLM.symm z‖) :
-      (fun x ↦ K (equivRealProdCLM.symm z) x c) =
-        fun x ↦ positive.perturbation H (equivRealProdCLM.symm z) x c := by rw [hKP z hz]
-  refine isFredholm_and_index_eq_finrank_add_orbitConleyZehnderIndex_of_finite_energy hH hHs₄ hL hB
+  obtain ⟨hKP, hF, hE⟩ :=
+    eq_perturbation_and_isComplexLinearMap_and_setLIntegral_ne_top_of_mem_floerPlanes hKH hv
+  exact isFredholm_and_index_eq_finrank_add_orbitConleyZehnderIndex_of_finite_energy hH hHs₄ hL hB
     hnd (hJ.of_le (hle (n := 3))) hJc
     (fun ζ hζ ↦ hJeq ζ ((le_max_left _ _).trans hζ))
     ((contDiff_of_mem_floerPlanes (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ hv).of_le
-      (hle (n := 3))) (fun z _ ↦ apply_mem_of_mem_floerPlanes hv z) (fun z hz ↦ ?_) ?_ hy hvy
+      (hle (n := 3))) (fun z _ ↦ apply_mem_of_mem_floerPlanes hv z) hF hE hy hvy
     (fun _ ↦ (hKs.of_le (hle (n := 2))).contDiffAt) (fun _ ↦ (hKt.of_le (hle (n := 2))).contDiffAt)
-    (hKP' 1) (hKP' I)
-  · rw [← perturbedFDeriv_congr _ (Ks := fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-      (Kt := fun z x ↦ K (equivRealProdCLM.symm z) x I) v (hKP' 1 z hz) (hKP' I z hz)]
-    exact isComplexLinearMap_of_mem_floerPlanes hv z
-  · rw [← setLIntegral_congr_fun
-      (measurableSet_lt measurable_const (by fun_prop)) fun z hz ↦ congrArg ENNReal.ofReal
-        (floerEnergyDensity_congr_perturbation _
-          (Ks := fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-          (Kt := fun z x ↦ K (equivRealProdCLM.symm z) x I) v (hKP' 1 z hz) (hKP' I z hz))]
-    exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top ((setLIntegral_le_lintegral _ _).trans
-      (lintegral_floerEnergyDensity_le_of_mem_floerPlanes hv))
+    (fun z hz ↦ funext fun x ↦ by rw [hKP z hz]) (fun z hz ↦ funext fun x ↦ by rw [hKP z hz])
 
 end TauCeti.SymplecticForm

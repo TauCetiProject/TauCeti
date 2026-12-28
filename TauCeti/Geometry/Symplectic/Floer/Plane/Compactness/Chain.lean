@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.PrescribedAction
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
-import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Chain
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 
 /-!
 # Chains of Floer trajectories broken off planes
@@ -91,14 +91,7 @@ theorem reflTransGen_isActionIncreasingConnection_of_mem_floerPlanes
     (hvy : TendstoUniformly
       (fun s t ↦ (v ∘ realChart positive.cylindricalEndLift) (s, t)) y atTop) :
     Relation.ReflTransGen (ω.IsActionIncreasingConnection H Je B) y x := by
-  have hHs : ContDiff ℝ (⊤ : ℕ∞) (uncurry H) :=
-    contDiff_uncurry_of_forall_eq_smul_endAngularForm (p := positive) (T₀ := T₀)
-      (by simpa using hKH) hH hKs hKt
-  have hJe : ContDiff ℝ (⊤ : ℕ∞) fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap :=
-    contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le) hJ
-  have hJeper : Periodic Je 1 :=
-    periodic_of_forall_comp_eq (realChart_cylindricalEndLift_add_one positive T₀)
-      fun t ↦ hJeq (T₀, t) le_rfl
+  obtain ⟨hHs, hJe, hJeper⟩ := contDiff_and_periodic_endData hKH hH hJeq hKs hKt hJ
   -- Read in the end lift, a Floer plane is a Floer half-cylinder.
   have hvc := isFloerHalfCylinder_comp_realChart_of_mem_floerPlanes hKH hH hJeq hKs hKt hJ hv hvy
   have hlim (s : ℝ) := ω.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn

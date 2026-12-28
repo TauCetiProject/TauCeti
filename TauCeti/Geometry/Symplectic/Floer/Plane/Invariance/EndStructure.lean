@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev
-import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Fredholm.ContinuousFamily
 import TauCeti.Geometry.Symplectic.ExistsCompatible
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Path
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
 import TauCeti.Geometry.Symplectic.Floer.Plane.Fredholm
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Orbit
@@ -22,8 +22,10 @@ import TauCeti.Topology.UniformSpace.HeineCantor
 /-!
 # The index of a PSS plane does not depend on the almost complex structures on its end
 
-Let `u` be a map of the positive PSS plane into a finite-dimensional symplectic inner product space
-`(V, ω)` whose end is a one-periodic orbit `y` of a Hamiltonian `H`: in the end lift
+Let `H` be a period-one Hamiltonian on a finite-dimensional symplectic inner product space `(V, ω)`
+whose suspended vector field is globally Lipschitz, so that its evolution is defined, and whose
+one-periodic orbits in a compact set `K` are nondegenerate. Let `u` be a map of the positive PSS
+plane into `V` whose end is an orbit `y` of `H` in `K`: in the end lift
 `φ(s, t) = exp (2π (s + i t))`, `u ∘ φ = y` beyond a height `T₀`. The index of the realization
 `D_u : W^{1,2}(ℂ, V) → L²(ℂ, V)` of the linearized Floer operator does not depend on the almost
 complex structures over a disc
@@ -37,7 +39,8 @@ end coordinate `t`, give operators of the same index
 The two families are joined by the path `J_μ` of structures compatible with `ω` of
 `TauCeti.Floer.pathAlmostComplex`. Every member is a family of the end coordinate beyond `T₀`, and
 `u`, which is an orbit there, solves the Floer equation of every member on the end, with zero
-energy. So every operator of the path is Fredholm. The operators depend continuously on `μ`
+energy. So, as the orbits in `K` are nondegenerate, every operator of the path is Fredholm. The
+operators depend continuously on `μ`
 (`continuous_floerConformalSobolevOperator_of_pssPlane_endStructure_family`, in the same namespace):
 over a disc their coefficient fields are jointly continuous, and at a point `φ(ζ)` of the end the
 coefficient fields of two members `J`, `J'` differ by at most
@@ -45,8 +48,9 @@ coefficient fields of two members `J`, `J'` differ by at most
 along a continuous path of Fredholm operators.
 
 Along the way, structures compatible with `ω` which are a family of the end coordinate beyond `T₀`
-have compatible end structures (`compatible_endStructure_of_eq`), and along a finite-energy plane
-their operator is Fredholm with an essentially bounded coefficient field
+have compatible end structures (`compatible_endStructure_of_eq`), and along a plane which on the end
+solves the Floer equation of `H` with finite energy and values in `K`, where the orbits are
+nondegenerate, their operator is Fredholm with an essentially bounded coefficient field
 (`isFredholm_floerConformalSobolevOperator_and_memLp_of_finite_energy_endStructure`), both in the
 namespace `TauCeti.SymplecticForm`.
 
@@ -286,9 +290,7 @@ theorem isFredholm_floerConformalSobolevOperator_and_memLp_of_finite_energy_endS
       (volume.restrict univ) := by
   have hJe₂ := contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le)
     (hJ.of_le (by norm_num : (2 : WithTop ℕ∞) ≤ 3))
-  have hJper : Periodic Je 1 :=
-    periodic_of_forall_comp_eq (realChart_cylindricalEndLift_add_one positive T₀)
-      fun t ↦ hJeq (T₀, t) le_rfl
+  have hJper := periodic_endStructure_of_eq hJeq
   have hJec := compatible_endStructure_of_eq hJc hJeq
   have hJr (z : ℝ × ℝ) (hz : Real.exp (2 * π * T₀) < ‖Complex.equivRealProdCLM.symm z‖) :=
     positive.apply_eq_of_forall_realChart_cylindricalEndLift_eq (f := J) (g := Je)

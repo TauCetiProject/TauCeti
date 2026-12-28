@@ -12,6 +12,7 @@ import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Data.Set.Infinite
 import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.SobolevConvergence
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.Fredholm
 import TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Quadratic
 import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Exhaustion
@@ -337,9 +338,7 @@ theorem finite_floerPlanes_perturbation_positive (hH : Periodic H 1)
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   have hKs := contDiff_uncurry_perturbation (p := positive) hH hHs 1
   have hKt := contDiff_uncurry_perturbation (p := positive) hH hHs Complex.I
-  have hJep : Periodic Je 1 :=
-    periodic_of_forall_comp_eq (realChart_cylindricalEndLift_add_one positive T₀)
-      fun t ↦ hJeq (T₀, t) le_rfl
+  have hJep := periodic_endStructure_of_eq hJeq
   have hJec (t : ℝ) (x : V) (hx : x ∈ B) : ω.Compatible (Je t x) := by
     simpa only [hJeq (T₀, t) le_rfl] using hJc (realChart positive.cylindricalEndLift (T₀, t)) x hx
   -- The perturbation is `H(t) dt` beyond the height `2`.
@@ -409,14 +408,11 @@ theorem finite_floerPlanes_perturbation_negative (hH : Periodic H 1)
   have hrev {y : ℝ → V} := ω.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse
     (H := H) (x := y)
   refine finite_floerPlanes_perturbation_positive (T₀ := T₀) (Je := fun t ↦ Je (-t)) hH'
-    hHs.uncurry_neg_comp_neg hB (fun ζ hζ ↦ ?_) hL' (fun y hyper hy hyB ↦ ?_) hJ hJc hsurj
-    hindex fun y hyper hy hyB hA ↦ ?_
+    hHs.uncurry_neg_comp_neg hB (fun ζ hζ ↦ ?_) hL'
+    (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL'
+      (hHs.of_le (hle (n := 2))) hH hnd) hJ hJc hsurj hindex fun y hyper hy hyB hA ↦ ?_
   · -- The end lift of the negative plane is that of the positive plane after `ζ ↦ -ζ`.
-    rw [← hJeq (-ζ.1, -ζ.2) (neg_le_neg hζ)]
-    simp [TauCeti.Complex.realChart_apply, cylindricalEndLift_negative, ← map_neg]
-  · have h := hnd (fun t ↦ y (-t)) hyper.comp_neg (hrev hy) fun t ↦ hyB (-t)
-    exact ω.isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL'
-      (hHs.of_le (hle (n := 2))) hH hyper hy (by simpa only [neg_zero] using h)
+    rw [← hJeq (-ζ.1, -ζ.2) (neg_le_neg hζ), realChart_negative_cylindricalEndLift_neg]
   · -- Reversing time negates the action.
     have h := ω.hamiltonianAction_comp_neg hH hyper.comp_neg
     simp only [neg_neg] at h

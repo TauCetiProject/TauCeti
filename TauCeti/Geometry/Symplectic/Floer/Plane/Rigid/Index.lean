@@ -10,12 +10,12 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
-import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Data.Set.Infinite
 import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Chain
 import TauCeti.Geometry.Symplectic.Floer.Plane.ConleyZehnder.FiniteEnergy
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.Invariance.EndStructure
 import TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Finite
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
@@ -163,12 +163,10 @@ theorem finite_floerPlanes_of_orbitConleyZehnderIndex_eq
       (Real.tendsto_const_mul_exp_neg_mul_atTop C hκ) (hexp.mono fun s hs t _ ↦
         (dist_eq_norm _ _).trans_le ((le_add_of_nonneg_right (norm_nonneg _)).trans (hs t)))
   -- The limit has the prescribed orbit or an orbit of smaller index.
-  have hbreak := eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω
-    (contDiff_uncurry_of_forall_eq_smul_endAngularForm (p := positive) (T₀ := T₀)
-      (by simpa using hKH) hH (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3)))) hH
-    (contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le) (hJ.of_le (hle (n := 2))))
-    (periodic_of_forall_comp_eq (realChart_cylindricalEndLift_add_one positive T₀)
-      fun t ↦ hJeq (T₀, t) le_rfl) hB hJec hL hnd hregEnd hx hy
+  obtain ⟨hHs₃, hJe, hJeper⟩ := contDiff_and_periodic_endData hKH hH hJeq
+    (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2)))
+  have hbreak := eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hHs₃ hH hJe hJeper hB
+    hJec hL hnd hregEnd hx hy
     (reflTransGen_isActionIncreasingConnection_of_mem_floerPlanes hKH hH hB hJet hJeq hL hnd hKs hKt
       hJ (fun n ↦ (hw (φ n)).1) hv hconv hdconv (fun n ↦ (hw (φ n)).2) hvy)
   obtain ⟨hfred, hind⟩ :=
@@ -285,10 +283,6 @@ theorem finite_floerPlanes_perturbation_negative_of_orbitConleyZehnderIndex_eq
       TendstoUniformly (fun s t ↦ (u ∘ realChart negative.cylindricalEndLift) (s, t)) x
         atBot}.Finite := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  -- The end lift of the negative plane is that of the positive plane after `ζ ↦ -ζ`.
-  have hlift (s t : ℝ) : realChart negative.cylindricalEndLift (-s, -t) =
-      realChart positive.cylindricalEndLift (s, t) := by
-    simp [TauCeti.Complex.realChart_apply, cylindricalEndLift_negative, ← map_neg]
   -- If there are any such planes, then `x` is periodic, as the limit of periodic loops.
   by_contra hinf
   obtain ⟨u₀, hu₀⟩ := Set.Infinite.nonempty hinf
@@ -303,20 +297,18 @@ theorem finite_floerPlanes_perturbation_negative_of_orbitConleyZehnderIndex_eq
   rw [← ω.hamiltonianAction_comp_neg hH hxp] at hinf
   refine hinf <| (finite_floerPlanes_perturbation_positive_of_orbitConleyZehnderIndex_eq (T₀ := T₀)
     (Je := fun t ↦ Je (-t)) hω hH' hHs.uncurry_neg_comp_neg hB (fun ζ hζ ↦ ?_) hL'
-    (fun y hyper hy hyB ↦ ?_) hJ hJc hreg hregEnd (x := fun t ↦ x (-t)) hx' ?_).subset
+    (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL'
+      (hHs.of_le (hle (n := 2))) hH hnd) hJ hJc hreg hregEnd (x := fun t ↦ x (-t)) hx' ?_).subset
     fun u hu ↦ ⟨hu.1, ?_⟩
-  · rw [← hJeq (-ζ.1, -ζ.2) (neg_le_neg hζ), hlift]
-  · have h := hnd (fun t ↦ y (-t)) hyper.comp_neg
-      (ω.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse hy) fun t ↦ hyB (-t)
-    exact ω.isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL'
-      (hHs.of_le (hle (n := 2))) hH hyper hy (by simpa only [neg_zero] using h)
+  · rw [← hJeq (-ζ.1, -ζ.2) (neg_le_neg hζ), realChart_negative_cylindricalEndLift_neg]
   · -- Reversing time negates the Conley–Zehnder index.
     exact (ω.orbitConleyZehnderIndex_comp_neg (hHs.of_le (hle (n := 2))) hH
       (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt) hxp).trans
         (congrArg Neg.neg hindex)
-  · simpa only [comp_apply, hlift] using (Metric.tendstoUniformly_iff.2 fun ε hε ↦
-      (tendsto_neg_atTop_atBot.eventually (Metric.tendstoUniformly_iff.1 hu.2 ε hε)).mono
-        fun s hs t ↦ hs (-t) : TendstoUniformly (fun s t ↦
-          (u ∘ realChart negative.cylindricalEndLift) (-s, -t)) (fun t ↦ x (-t)) atTop)
+  · simpa only [comp_apply, realChart_negative_cylindricalEndLift_neg] using
+      (Metric.tendstoUniformly_iff.2 fun ε hε ↦
+        (tendsto_neg_atTop_atBot.eventually (Metric.tendstoUniformly_iff.1 hu.2 ε hε)).mono
+          fun s hs t ↦ hs (-t) : TendstoUniformly (fun s t ↦
+            (u ∘ realChart negative.cylindricalEndLift) (-s, -t)) (fun t ↦ x (-t)) atTop)
 
 end TauCeti.SymplecticForm
