@@ -201,7 +201,7 @@ theorem floerPlanes_max_zero :
 class `C^ℓ` and the perturbation of class `C^{ℓ + 1}`, `ℓ ≤ ∞`, then every `C¹` solution is of class
 `C^ℓ`. This is elliptic regularity,
 `TauCeti.SymplecticForm.contDiffOn_of_isComplexLinearMap_perturbedFDeriv`. -/
-private theorem contDiff_of_floer_plane {ℓ : ℕ∞} {Ks Kt : ℝ × ℝ → V → ℝ}
+theorem contDiff_of_floer_plane {ℓ : ℕ∞} {Ks Kt : ℝ × ℝ → V → ℝ}
     (hKs : ContDiff ℝ (ℓ + 1) (uncurry Ks)) (hKt : ContDiff ℝ (ℓ + 1) (uncurry Kt))
     (hJ : ContDiff ℝ ℓ
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
