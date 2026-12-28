@@ -970,7 +970,7 @@ theorem GeodesicallyConvex.exists_isEVISolution_tendstoUniformlyOn
   obtain ⟨τ₀, hτ₀, h₀⟩ :=
     hconv.exists_moreauYosida_ne_bot (hφ.lowerSemicontinuousAt x₀) hx₀ hx₀bot x₀
   exact exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvexAt hφ hτ₀ one_pos
-    (fun _ _ _ w _ ↦ hconv.penalizedConvex.penalizedConvexAt w) h₀ hx₀
+    (fun _ _ _ w _ ↦ hconv.penalizedConvexAt w) h₀ hx₀
 
 /-- **Characterization of the `EVI_λ` domain for geodesically convex energies on CAT(0) spaces**
 (Jost; Mayer, Theorem 1.13). If `φ` is lower semicontinuous, `lam`-geodesically convex, and never

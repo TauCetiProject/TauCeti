@@ -22,16 +22,16 @@ three in the effective domain `{x | φ x ≠ ⊤}`, there is a curve `γ` from `
 
 `z ↦ φ z + d(w, z)² / (2τ)` is `(m + 1 / τ)`-convex
 
-This condition at a single base point `w` is `TauCeti.PenalizedConvexAt m τ φ w`. The stronger
-`TauCeti.PenalizedConvex m τ φ` asks it at every `w : X`, in the effective domain or not. The
-results below ask it only at the base points of the resolvent steps that they concern, so that the
+This condition at a single base point `w` is `TauCeti.PenalizedConvexAt m τ φ w`. The results
+below ask it only at the base points of the resolvent steps that they concern, so that the
 convergence theorems of `TauCeti.Analysis.GradientFlow.EVI.MinimizingMovement` need it only in the
-effective domain. Penalized convexity at every base point holds when `φ` is `m`-geodesically convex
-on a CAT(0) space, where the squared distance from `w` is `2`-convex along every geodesic
-(`TauCeti.GeodesicallyConvex.penalizedConvex`). On the quadratic Wasserstein space it holds at the
-base point `w` when `φ` is `m`-convex along generalized geodesics based at `w` and `1 + m τ ≥ 0`
-(`TauCeti.GeneralizedGeodesicallyConvex.penalizedConvexAt`). Ordinary geodesic convexity is not
-enough in general, because the squared distance from a point need not be convex along geodesics.
+effective domain. When `φ` is `m`-geodesically convex on a CAT(0) space, the condition holds at
+every `w : X`, in the effective domain or not, because the squared distance from `w` is `2`-convex
+along every geodesic (`TauCeti.GeodesicallyConvex.penalizedConvexAt`). On the quadratic Wasserstein
+space it holds at the base point `w` when `φ` is `m`-convex along generalized geodesics based at `w`
+and `1 + m τ ≥ 0` (`TauCeti.GeneralizedGeodesicallyConvex.penalizedConvexAt`). Ordinary
+geodesic convexity is not enough in general, because the squared distance from a point need not be
+convex along geodesics.
 
 If `φ` is penalized convex at the base point `x`, then a resolvent step `y ∈ J_τ x` satisfies the
 *discrete variational inequality*
@@ -86,7 +86,6 @@ has `φ_τ(x) ≠ ⊥` at every base point `x` when `1 + m τ > 0`
 
 * `TauCeti.PenalizedConvexAt m τ φ w`: the penalized energy `φ + d(w, ·)² / (2τ)` is
   `(m + 1 / τ)`-convex along some curve between any two points of finite energy.
-* `TauCeti.PenalizedConvex m τ φ`: the same at every base point `w`.
 
 ## Main results
 
@@ -111,8 +110,8 @@ has `φ_τ(x) ≠ ⊥` at every base point `x` when `1 + m τ > 0`
 * `TauCeti.moreauYosida_ne_bot_of_lowerSemicontinuousAt`: coercivity (`φ_τ(x) ≠ ⊥` for
   `1 + m τ > 0`) from lower semicontinuity at a point of finite energy and positively convex
   interpolation of the penalized energy.
-* `TauCeti.GeodesicallyConvex.penalizedConvex`: penalized convexity of `m`-geodesically convex
-  energies on CAT(0) spaces.
+* `TauCeti.GeodesicallyConvex.penalizedConvexAt`: penalized convexity of `m`-geodesically convex
+  energies on CAT(0) spaces at every base point.
 * `TauCeti.GeodesicallyConvex.moreauYosida_ne_bot` and
   `TauCeti.GeodesicallyConvex.exists_moreauYosida_ne_bot`: coercivity of geodesically convex
   energies.
@@ -161,38 +160,19 @@ theorem penalizedConvexAt_def {w : X} :
         ConvexAlong (m + (τ : ℝ)⁻¹) (fun z ↦ φ z + ((dist w z ^ 2 / (2 * τ) : ℝ) : EReal)) γ :=
   Iff.rfl
 
-/-- The energy `φ` is *penalized convex* with parameter `m` and time step `τ`: it is penalized
-convex, in the sense of `TauCeti.PenalizedConvexAt`, at every base point `w`, whether `φ w ≠ ⊤` or
-not. Assumption 4.0.1 of Ambrosio–Gigli–Savaré asks this only at the `w` with `φ w ≠ ⊤`. -/
-def PenalizedConvex (m : ℝ) (τ : ℝ≥0) (φ : X → EReal) : Prop :=
-  ∀ w, PenalizedConvexAt m τ φ w
-
-/-- Penalized convexity is penalized convexity at every base point. -/
-theorem penalizedConvex_def : PenalizedConvex m τ φ ↔ ∀ w, PenalizedConvexAt m τ φ w :=
-  Iff.rfl
-
-/-- A penalized convex energy is penalized convex at each base point. -/
-theorem PenalizedConvex.penalizedConvexAt (h : PenalizedConvex m τ φ) (w : X) :
-    PenalizedConvexAt m τ φ w :=
-  penalizedConvex_def.1 h w
-
 /-- Penalized convexity at a base point with a parameter `m` implies it for every smaller
 parameter. -/
 theorem PenalizedConvexAt.mono {w : X} (h : PenalizedConvexAt m τ φ w) (hm : m' ≤ m) :
     PenalizedConvexAt m' τ φ w := fun _ _ h₀ h₁ ↦
   (h h₀ h₁).imp fun _ hγ ↦ ⟨hγ.1, hγ.2.1, hγ.2.2.mono (by linarith)⟩
 
-/-- Penalized convexity with a parameter `m` implies it for every smaller parameter. -/
-theorem PenalizedConvex.mono (h : PenalizedConvex m τ φ) (hm : m' ≤ m) :
-    PenalizedConvex m' τ φ :=
-  penalizedConvex_def.2 fun w ↦ (h.penalizedConvexAt w).mono hm
-
 /-- On a CAT(0) space, an `m`-geodesically convex energy is penalized convex with parameter `m`
-for every time step, along the geodesics that witness its convexity: the squared distance from a
-point is `2`-convex along every geodesic. -/
-theorem GeodesicallyConvex.penalizedConvex [IsCATZeroSpace X] (h : GeodesicallyConvex m φ) :
-    PenalizedConvex m τ φ := by
-  refine penalizedConvex_def.2 fun w ↦ penalizedConvexAt_def.2 fun v₀ v₁ h₀ h₁ ↦ ?_
+at every base point `w`, whether `φ w ≠ ⊤` or not, and for every time step. The curves are the
+geodesics that witness its convexity: the squared distance from a point is `2`-convex along every
+geodesic. -/
+theorem GeodesicallyConvex.penalizedConvexAt [IsCATZeroSpace X] (h : GeodesicallyConvex m φ)
+    (w : X) : PenalizedConvexAt m τ φ w := by
+  refine penalizedConvexAt_def.2 fun v₀ v₁ h₀ h₁ ↦ ?_
   obtain ⟨γ, hγ, hφγ⟩ := geodesicallyConvex_def.1 h h₀ h₁
   refine ⟨γ, hγ.source, hγ.target, ?_⟩
   have hd := (convexAlongGeodesics_def.1 (convexAlongGeodesics_dist_sq w) (EReal.coe_ne_top _)
@@ -593,7 +573,7 @@ the resolvent `J_τ x` is nonempty. -/
 theorem GeodesicallyConvex.moreauYosidaResolvent_nonempty [CompleteSpace X] [IsCATZeroSpace X]
     (hφ : LowerSemicontinuous φ) (h : GeodesicallyConvex m φ) (hbot : ∀ z, φ z ≠ ⊥)
     (hmτ : 0 < 1 + m * τ) (x : X) : (moreauYosidaResolvent φ τ x).Nonempty := by
-  refine (h.penalizedConvex.penalizedConvexAt x).moreauYosidaResolvent_nonempty hφ hmτ ?_
+  refine (h.penalizedConvexAt x).moreauYosidaResolvent_nonempty hφ hmτ ?_
   by_cases hdom : ∃ x₀, φ x₀ ≠ ⊤
   · obtain ⟨x₀, hx₀top⟩ := hdom
     exact h.moreauYosida_ne_bot (hφ.lowerSemicontinuousAt x₀) hx₀top (hbot x₀) hmτ x
@@ -609,7 +589,7 @@ theorem GeodesicallyConvex.existsUnique_mem_moreauYosidaResolvent {X : Type*} [M
     (h : GeodesicallyConvex m φ) (hx₀top : φ x₀ ≠ ⊤) (hx₀bot : φ x₀ ≠ ⊥)
     (hτ : 0 < τ) (hmτ : 0 < 1 + m * τ) (x : X) :
     ∃! y, y ∈ moreauYosidaResolvent φ τ x :=
-  (h.penalizedConvex.penalizedConvexAt x).existsUnique_mem_moreauYosidaResolvent hφ hτ hmτ
+  (h.penalizedConvexAt x).existsUnique_mem_moreauYosidaResolvent hφ hτ hmτ
     (h.moreauYosida_ne_bot (hφ.lowerSemicontinuousAt x₀) hx₀top hx₀bot hmτ x) ⟨x₀, hx₀top⟩
 
 /-- **Existence of minimizing movement sequences for geodesically convex energies on CAT(0)
