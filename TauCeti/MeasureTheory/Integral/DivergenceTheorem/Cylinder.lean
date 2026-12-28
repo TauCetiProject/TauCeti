@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Rectangle
-import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.Calculus.FDeriv.Measurable
 
 /-!
 # Differentiation of an integral over a periodic cylinder
@@ -45,14 +45,12 @@ theorem hasDerivAt_setIntegral_cylinder_of_divergence_sub
     HasDerivAt (fun u ↦ ∫ p in Icc a b, L u p)
       (((∫ x in a.1..b.1, G (x, b.2)) - ∫ x in a.1..b.1, G (x, a.2)) -
         ∫ p in Icc a b, R p) t := by
-  have hL'meas : AEStronglyMeasurable (L' t) (volume.restrict (Icc a b)) := by
-    refine aestronglyMeasurable_of_tendsto_ae_of_eventually (𝓝[≠] t)
-      (f := fun u p ↦ slope (L · p) t u) ?_ ?_
-    · filter_upwards [hLmeas.filter_mono nhdsWithin_le_nhds] with u hu
-      simp only [slope_def_module]
-      exact (hu.sub hL.aestronglyMeasurable).const_smul _
-    · filter_upwards [hderiv] with p hp
-      exact (hp t (mem_of_mem_nhds hs)).tendsto_slope
+  have hderiv_t : ∀ᵐ p ∂volume.restrict (Icc a b), HasDerivAt (L · p) (L' t p) t :=
+    hderiv.mono fun _ hp ↦ hp t (mem_of_mem_nhds hs)
+  have hL'meas : AEStronglyMeasurable (L' t) (volume.restrict (Icc a b)) :=
+    (aestronglyMeasurable_deriv_of_ae_differentiableAt
+      (hLmeas.filter_mono nhdsWithin_le_nhds).frequently
+      (hderiv_t.mono fun _ hp ↦ hp.differentiableAt)).congr (hderiv_t.mono fun _ hp ↦ hp.deriv)
   obtain ⟨hi, hd⟩ := hasDerivAt_integral_of_dominated_loc_of_deriv_le
     hs hLmeas hL hL'meas hnorm hbound hderiv
   have hD := (hi.add hR).congr hdiv
