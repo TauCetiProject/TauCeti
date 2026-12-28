@@ -417,18 +417,12 @@ private def rescaledForm (ρ : ℝ × ℝ → ℝ) (f : ℝ × ℝ → V × V ×
 
 private theorem rescaledForm_one (f : ℝ × ℝ → V × V × V) (r : ℝ) (z : ℝ × ℝ) (w : ℂ) :
     rescaledForm ρ f r z w 1 = (r * √(ρ (rescale r z w))) • (f (rescale r z w)).2.1 := by
-  have h : Complex.equivRealProdCLM 1 = (1, 0) := by simp
-  rw [rescaledForm, ContinuousLinearMap.comp_apply, FunLike.coe_smul, Pi.smul_apply,
-    ContinuousLinearEquiv.coe_coe, h, jetForm_apply, mul_smul]
-  simp
+  simp [rescaledForm, mul_smul]
 
 private theorem rescaledForm_I (f : ℝ × ℝ → V × V × V) (r : ℝ) (z : ℝ × ℝ) (w : ℂ) :
     rescaledForm ρ f r z w Complex.I =
       (r * √(ρ (rescale r z w))) • (f (rescale r z w)).2.2 := by
-  have h : Complex.equivRealProdCLM Complex.I = (0, 1) := by simp
-  rw [rescaledForm, ContinuousLinearMap.comp_apply, FunLike.coe_smul, Pi.smul_apply,
-    ContinuousLinearEquiv.coe_coe, h, jetForm_apply, mul_smul]
-  simp
+  simp [rescaledForm, mul_smul]
 
 /-- In the rescaled coordinate of a ball, the value of a jet `f` solves the Cauchy–Riemann equation
 with right-hand side `r √ρ M f`. -/

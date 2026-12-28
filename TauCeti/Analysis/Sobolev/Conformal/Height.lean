@@ -17,7 +17,7 @@ import TauCeti.MeasureTheory.Integral.SchurTest
 /-!
 # Height functions on a planar domain with a conformal metric
 
-On a surface with cylindrical ends the coordinate along the ends extends to a smooth function with
+On a surface with cylindrical ends the coordinate along the ends extends to a `C¹` function with
 bounded gradient, whose sublevel sets are compact and whose bands of fixed width have bounded area.
 A **height function** (`TauCeti.ConformalSobolev.IsHeight`) for a conformal metric
 `ρ (ds² + dt²)` on an open set `U` of the plane is a function `τ` with these properties. This file
@@ -70,13 +70,13 @@ namespace TauCeti.ConformalSobolev
 variable {U : Set (ℝ × ℝ)} {ρ τ : ℝ × ℝ → ℝ}
 
 /-- A **height function** for the metric `ρ (ds² + dt²)` on an open set `U` of the plane is a
-function `τ`, smooth on `U` with bounded gradient in the metric, whose sublevel sets
+function `τ`, `C¹` on `U` with bounded gradient in the metric, whose sublevel sets
 `{|τ| ≤ r}` are compact subsets of `U` and whose bands `{|τ - x| ≤ 1}` have uniformly bounded area.
 On a surface with cylindrical ends it is, up to a bounded function, the coordinate along the
 ends. -/
 structure IsHeight (U : Set (ℝ × ℝ)) (ρ τ : ℝ × ℝ → ℝ) : Prop where
-  /-- A height function is smooth. -/
-  contDiffOn : ContDiffOn ℝ (⊤ : ℕ∞) τ U
+  /-- A height function is continuously differentiable. -/
+  contDiffOn : ContDiffOn ℝ 1 τ U
   /-- The gradient of a height function in the metric is bounded. -/
   exists_norm_fderiv_le : ∃ B : ℝ, ∀ z ∈ U, ‖fderiv ℝ τ z‖ ≤ B * √(ρ z)
   /-- The sublevel sets of the absolute value of a height function are compact. -/
@@ -86,8 +86,8 @@ structure IsHeight (U : Set (ℝ × ℝ)) (ρ τ : ℝ × ℝ → ℝ) : Prop wh
 
 /-! ### Exhaustion -/
 
-/-- A smooth function of the height has gradient bounded by the bound of its derivative times the
-gradient of the height. -/
+/-- The chain rule for a function of the height: its gradient is its derivative times the gradient
+of the height. -/
 private theorem IsHeight.hasFDerivAt_comp (hU : IsOpen U) (hτ : IsHeight U ρ τ) {z : ℝ × ℝ}
     (hz : z ∈ U) {φ : ℝ → ℝ} {φ' : ℝ} (hφ : HasDerivAt φ φ' (τ z)) :
     HasFDerivAt (fun y ↦ φ (τ y)) (φ' • fderiv ℝ τ z) z :=
@@ -110,11 +110,11 @@ private theorem norm_deriv_smoothTransition_sub_sqrt_le {L : ℝ}
   rw [Real.norm_eq_abs, add_comm]
   exact Real.abs_div_sqrt_sq_add_le_one zero_le_one t
 
-/-- **Cutoffs from a height function.** On the domain of a height function there are smooth cutoffs
+/-- **Cutoffs from a height function.** On the domain of a height function there are `C¹` cutoffs
 `χ n` with values in `[0, 1]`, compactly supported in `U`, equal to `1` near every point of `U` for
 large `n`, with gradients in the metric bounded uniformly in `n`. -/
 theorem IsHeight.exists_cutoff (hU : IsOpen U) (hτ : IsHeight U ρ τ) :
-    ∃ (χ : ℕ → ℝ × ℝ → ℝ) (B : ℝ), (∀ n, ContDiff ℝ (⊤ : ℕ∞) (χ n)) ∧
+    ∃ (χ : ℕ → ℝ × ℝ → ℝ) (B : ℝ), (∀ n, ContDiff ℝ 1 (χ n)) ∧
       (∀ n, HasCompactSupport (χ n)) ∧ (∀ n, tsupport (χ n) ⊆ U) ∧
       (∀ n z, χ n z ∈ Icc (0 : ℝ) 1) ∧ (∀ z ∈ U, ∀ᶠ n in atTop, χ n =ᶠ[𝓝 z] fun _ ↦ 1) ∧
       ∀ n, ∀ z ∈ U, ‖fderiv ℝ (χ n) z‖ ≤ B * √(ρ z) := by
@@ -124,7 +124,7 @@ theorem IsHeight.exists_cutoff (hU : IsOpen U) (hτ : IsHeight U ρ τ) :
   have hL0 : 0 ≤ L := (norm_nonneg _).trans (hL 0)
   let s : ℕ → ℝ → ℝ := fun n t ↦ Real.smoothTransition (n + 1 - √(1 + t ^ 2))
   let χ : ℕ → ℝ × ℝ → ℝ := fun n ↦ U.indicator fun z ↦ s n (τ z)
-  have hs (n : ℕ) : ContDiff ℝ (⊤ : ℕ∞) (s n) :=
+  have hs (n : ℕ) : ContDiff ℝ 1 (s n) :=
     Real.smoothTransition.contDiff.comp (contDiff_const.sub
       ((contDiff_const.add (contDiff_id.pow 2)).sqrt fun t ↦ by positivity))
   have hsd (n : ℕ) (t : ℝ) : ‖deriv (s n) t‖ ≤ L :=
@@ -176,7 +176,7 @@ theorem IsWeakJet.toLp_mem_W1p {V : Type*} [NormedAddCommGroup V] [NormedSpace �
     (hf : IsWeakJet hρ.isOpen ρ f) (hpt : p ≠ ∞) (hfp : MemLp f p (areaMeasure U ρ)) :
     hfp.toLp f ∈ W1p V U ρ p := by
   obtain ⟨χ, B, h₁, h₂, h₃, h₄, h₅, h₆⟩ := hτ.exists_cutoff hρ.isOpen
-  exact hf.toLp_mem_W1p_of_exhaustion hρ hpt hfp (fun n ↦ (h₁ n).of_le (by simp)) h₂ h₃ h₄ h₅ h₆
+  exact hf.toLp_mem_W1p_of_exhaustion hρ hpt hfp h₁ h₂ h₃ h₄ h₅ h₆
 
 /-! ### Exponential weights -/
 
@@ -219,10 +219,10 @@ theorem tendsto_heightWeight {ι : Type*} {l : Filter ι} {δ : ι → ℝ} (hδ
     Tendsto (fun i ↦ heightWeight τ (δ i) x z) l (𝓝 1) := by
   simpa [heightWeight] using ((hδ.mul_const √(1 + (τ z - x) ^ 2)).neg).rexp
 
-/-- An exponential weight is smooth. -/
+/-- An exponential weight is continuously differentiable. -/
 theorem IsHeight.contDiffOn_heightWeight (hτ : IsHeight U ρ τ) (δ x : ℝ) :
-    ContDiffOn ℝ (⊤ : ℕ∞) (heightWeight τ δ x) U := by
-  have h : ContDiff ℝ (⊤ : ℕ∞) fun t : ℝ ↦ Real.exp (-(δ * √(1 + (t - x) ^ 2))) :=
+    ContDiffOn ℝ 1 (heightWeight τ δ x) U := by
+  have h : ContDiff ℝ 1 fun t : ℝ ↦ Real.exp (-(δ * √(1 + (t - x) ^ 2))) :=
     Real.contDiff_exp.comp (contDiff_const.mul ((contDiff_const.add
       ((contDiff_id.sub contDiff_const).pow 2)).sqrt fun t ↦ by positivity)).neg
   exact h.comp_contDiffOn hτ.contDiffOn

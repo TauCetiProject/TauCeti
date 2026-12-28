@@ -31,9 +31,9 @@ conversely:
 * so does every weak jet in `Lᵖ` if `U` has an exhaustion by cutoffs whose gradients in the metric
   are bounded uniformly.
 
-The second statement says that a complete metric has no boundary at infinity for `W^{1,p}`, so that
-`W^{1,p}_0 = W^{1,p}`. It makes the membership of a jet in `W^{1,p}_0` a question of integrability
-only, which is how regularity statements which change the exponent are proved.
+On a set with such an exhaustion the second statement makes the membership of a weak jet in
+`W^{1,p}_0` a question of integrability only, which is how regularity statements which change the
+exponent are proved. The existence of the exhaustion is a hypothesis here.
 
 ## Main definitions
 
