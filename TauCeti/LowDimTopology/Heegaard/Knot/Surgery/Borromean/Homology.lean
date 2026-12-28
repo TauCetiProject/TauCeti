@@ -458,8 +458,8 @@ private theorem borromeanSurgeryConeMapQuotientRangeEquiv_symm_eq {n : ℤ} (m :
     (borromeanSurgeryConeMapQuotientRangeEquiv R m hn).symm x =
       Submodule.Quotient.mk (Function.curry b) := by
   rw [borromeanSurgeryConeMapQuotientRangeEquiv, LinearEquiv.symm_trans_apply, hx,
-    LinearEquiv.symm_symm, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply]
-  rfl
+    LinearEquiv.symm_symm, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_curry]
 
 /-- **The free generator of the residue `r` and the monomial `x_S`** of the cokernel of the
 completed `(-m)`-surgery cone is the class of the coordinate
@@ -643,7 +643,8 @@ theorem borromeanSurgeryConeMapHomologyEquivOfLe_apply {n : ℤ} (m : ℕ) [NeZe
       (mappingCone_zero_zero_comp_self _)) :
     borromeanSurgeryConeMapHomologyEquivOfLe R m hn hg z =
       (borromeanSurgeryConeMapHomologyEquiv R m hn z).1 := by
-  rfl
+  simp only [borromeanSurgeryConeMapHomologyEquivOfLe, LinearEquiv.trans_apply,
+    LinearEquiv.prodUnique_apply]
 
 /-- The inverse of `TauCeti.borromeanSurgeryConeMapHomologyEquivOfLe` is the inverse of
 `TauCeti.borromeanSurgeryConeMapHomologyEquiv` on the free summands. -/
@@ -679,7 +680,8 @@ theorem finrank_homology_mappingCone_borromeanSurgeryConeMap [Nontrivial R] {n :
   let f := LinearMap.fst R⟦X⟧ (Fin m × Finset (ι ⊕ ι) → R⟦X⟧) ((y : ℤ × Finset (ι ⊕ ι)) →
     R⟦X⟧ ⧸ Ideal.span {(X : R⟦X⟧) ^ borromeanSurgeryConeTorsionExponent m y})
   have hf : ker f ≤ Submodule.torsion R⟦X⟧ _ := by
-    rintro ⟨φ, q⟩ (rfl : φ = 0)
+    rintro ⟨φ, q⟩ hφ
+    obtain rfl : φ = 0 := by rwa [LinearMap.mem_ker, LinearMap.fst_apply] at hφ
     have hX : (X : R⟦X⟧) ^ Fintype.card ι ∈ nonZeroDivisors R⟦X⟧ :=
       pow_mem MvPowerSeries.X_mem_nonZeroDivisors _
     refine (Submodule.mem_torsion_iff _).2 ⟨⟨_, hX⟩, Prod.ext (smul_zero _) (funext fun y => ?_)⟩

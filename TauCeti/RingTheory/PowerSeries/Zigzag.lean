@@ -387,51 +387,104 @@ private noncomputable def leftShear (R : Type*) [CommRing R] (d : ℤ → ℤ) (
 private noncomputable def rightShear (R : Type*) [CommRing R] (d : ℤ → ℤ) (j l : ℤ) : R⟦X⟧ :=
   if j ≤ l ∧ d (l + 2) < 0 then X ^ (d (l + 1)).toNat - 1 else 0
 
+/-- The increments of the zigzag reflected at the node `j`: the node `l` goes to `2 * j - l`, so the
+edge `k` goes to `2 * j + 1 - k` and is run through in the opposite direction. -/
+private def reflect (d : ℤ → ℤ) (j k : ℤ) : ℤ :=
+  -d (2 * j + 1 - k)
+
+private theorem reflect_apply (d : ℤ → ℤ) (j k : ℤ) : reflect d j k = -d (2 * j + 1 - k) := by
+  rw [reflect]
+
+private theorem loweredIncrement_reflect (d : ℤ → ℤ) (j k : ℤ) :
+    loweredIncrement (reflect d j) j k = -loweredIncrement d j (2 * j + 1 - k) := by
+  simp only [loweredIncrement, reflect_apply, show 2 * j + 1 - (k + 1) = 2 * j + 1 - k - 1 by ring,
+    show 2 * j + 1 - (k - 1) = 2 * j + 1 - k + 1 by ring]
+  split_ifs <;> omega
+
+private theorem zigzagTorsionExponent_reflect (d : ℤ → ℤ) (j k : ℤ) :
+    zigzagTorsionExponent (reflect d j) j k = zigzagTorsionExponent d j (2 * j + 1 - k) := by
+  simp only [zigzagTorsionExponent, reflect_apply]
+  split_ifs <;> omega
+
+private theorem leftShear_reflect (d : ℤ → ℤ) (j l : ℤ) :
+    leftShear R (reflect d j) j l = rightShear R d j (2 * j - l) := by
+  simp only [leftShear, rightShear, reflect_apply, neg_neg, neg_pos,
+    show 2 * j + 1 - (l - 1) = 2 * j - l + 2 by ring, show 2 * j + 1 - l = 2 * j - l + 1 by ring,
+    show j ≤ 2 * j - l ↔ l ≤ j by omega]
+
 namespace IsZigzagBasin
 
 variable {d : ℤ → ℤ} {j : ℤ} (h : IsZigzagBasin d j)
 
 include h
 
+/-- The reflection of a basin at its bottom is a basin, so statements about the edges to the right
+of `j` follow from those about the edges to the left. -/
+private theorem reflect : IsZigzagBasin (reflect d j) j where
+  nonpos_self := by
+    have := h.nonneg_add_one
+    rw [reflect_apply, show 2 * j + 1 - j = j + 1 by ring]
+    omega
+  nonneg_add_one := by
+    have := h.nonpos_self
+    rw [reflect_apply, show 2 * j + 1 - (j + 1) = j by ring]
+    omega
+  add_nonpos k hk hd := by
+    have := h.add_nonneg (2 * j + 1 - k) (by omega)
+    rw [reflect_apply] at hd
+    rw [reflect_apply, reflect_apply, show 2 * j + 1 - (k + 1) = 2 * j + 1 - k - 1 by ring]
+    omega
+  add_nonneg k hk hd := by
+    have := h.add_nonpos (2 * j + 1 - k) (by omega)
+    rw [reflect_apply] at hd
+    rw [reflect_apply, reflect_apply, show 2 * j + 1 - (k - 1) = 2 * j + 1 - k + 1 by ring]
+    omega
+  frequently_pos := by
+    refine frequently_atTop.2 fun N => ?_
+    obtain ⟨k, hk, hd, hd'⟩ := frequently_atBot.1 h.frequently_neg (2 * j + 1 - N)
+    refine ⟨2 * j + 1 - k, by omega, ?_⟩
+    rw [reflect_apply, reflect_apply, sub_sub_cancel,
+      show 2 * j + 1 - (2 * j + 1 - k + 1) = k - 1 by ring]
+    omega
+  frequently_neg := by
+    refine frequently_atBot.2 fun N => ?_
+    obtain ⟨k, hk, hd, hd'⟩ := frequently_atTop.1 h.frequently_pos (2 * j + 1 - N)
+    refine ⟨2 * j + 1 - k, by omega, ?_⟩
+    rw [reflect_apply, reflect_apply, sub_sub_cancel,
+      show 2 * j + 1 - (2 * j + 1 - k - 1) = k + 1 by ring]
+    omega
+
+private theorem loweredIncrement_nonpos {k : ℤ} (hk : k ≤ j) : loweredIncrement d j k ≤ 0 := by
+  have h0 := h.nonpos_self
+  have h1 := h.add_nonpos k
+  unfold loweredIncrement
+  rcases hk.lt_or_eq with hk' | rfl <;> split_ifs <;> omega
+
+private theorem frequently_loweredIncrement_neg : ∃ᶠ k in atBot, loweredIncrement d j k < 0 := by
+  refine frequently_atBot.2 fun N => ?_
+  obtain ⟨k, hk, hd, hd'⟩ := frequently_atBot.1 h.frequently_neg (min N j)
+  by_cases hk' : 0 < d (k - 1)
+  · refine ⟨k - 1, by omega, ?_⟩
+    simp only [loweredIncrement, sub_add_cancel]
+    split_ifs <;> omega
+  · refine ⟨k, by omega, ?_⟩
+    unfold loweredIncrement
+    split_ifs <;> omega
+
 /-- Lowering the peaks gives a unimodal weight with a minimum at `j`. -/
 private theorem isZigzagMinimum_loweredIncrement :
     IsZigzagMinimum (loweredIncrement d j) j where
-  nonpos k hk := by
-    have h0 := h.nonpos_self
-    have h1 := h.add_nonpos k
-    rcases hk.lt_or_eq with hk' | rfl
-    · unfold loweredIncrement
-      split_ifs <;> omega
-    · unfold loweredIncrement
-      split_ifs <;> omega
+  nonpos _ hk := h.loweredIncrement_nonpos hk
   nonneg k hk := by
-    have h0 := h.nonneg_add_one
-    have h1 := h.add_nonneg k
-    rcases (show j + 1 ≤ k by omega).lt_or_eq with hk' | rfl
-    · unfold loweredIncrement
-      split_ifs <;> omega
-    · unfold loweredIncrement
-      split_ifs <;> omega
+    have := h.reflect.loweredIncrement_nonpos (k := 2 * j + 1 - k) (by omega)
+    rwa [loweredIncrement_reflect, sub_sub_cancel, neg_nonpos] at this
   frequently_pos := by
     refine frequently_atTop.2 fun N => ?_
-    obtain ⟨k, hk, hd, hd'⟩ := frequently_atTop.1 h.frequently_pos (max N (j + 1))
-    by_cases hk' : d (k + 1) < 0
-    · refine ⟨k + 1, by omega, ?_⟩
-      simp only [loweredIncrement, add_sub_cancel_right]
-      split_ifs <;> omega
-    · refine ⟨k, by omega, ?_⟩
-      unfold loweredIncrement
-      split_ifs <;> omega
-  frequently_neg := by
-    refine frequently_atBot.2 fun N => ?_
-    obtain ⟨k, hk, hd, hd'⟩ := frequently_atBot.1 h.frequently_neg (min N j)
-    by_cases hk' : 0 < d (k - 1)
-    · refine ⟨k - 1, by omega, ?_⟩
-      simp only [loweredIncrement, sub_add_cancel]
-      split_ifs <;> omega
-    · refine ⟨k, by omega, ?_⟩
-      unfold loweredIncrement
-      split_ifs <;> omega
+    obtain ⟨k, hk, hd⟩ :=
+      frequently_atBot.1 h.reflect.frequently_loweredIncrement_neg (2 * j + 1 - N)
+    rw [loweredIncrement_reflect, neg_lt_zero] at hd
+    exact ⟨2 * j + 1 - k, by omega, hd⟩
+  frequently_neg := h.frequently_loweredIncrement_neg
 
 private theorem leftShear_mul_leftShear (l : ℤ) :
     leftShear R d j l * leftShear R d j (l - 1) = 0 := by
@@ -448,10 +501,8 @@ private theorem leftShear_mul_rightShear {l l' : ℤ} (hl : l' < l) :
 
 private theorem rightShear_mul_rightShear (l : ℤ) :
     rightShear R d j l * rightShear R d j (l + 1) = 0 := by
-  have := h.add_nonneg (l + 1 + 2)
-  rw [show l + 1 + 2 - 1 = l + 2 by ring] at this
-  unfold rightShear
-  split_ifs <;> first | omega | simp
+  simpa only [leftShear_reflect, sub_sub_cancel, show 2 * j - (2 * j - l - 1) = l + 1 by ring] using
+    h.reflect.leftShear_mul_leftShear (R := R) (2 * j - l)
 
 /-- Next to a peak `l - 1` to the left of `j`, the exponent of the lowered zigzag at the node `l`
 for the edge `l` and the torsion exponent of this edge both vanish. -/
@@ -461,17 +512,6 @@ private theorem loweredIncrement_add_torsionExponent_left {l : ℤ} (hl : l ≤ 
   have h2 := h.add_nonpos (l - 1)
   rw [sub_add_cancel] at h2
   unfold loweredIncrement zigzagTorsionExponent
-  split_ifs <;> omega
-
-/-- Next to a peak `l + 1` to the right of `j`, the exponent of the lowered zigzag at the node `l`
-for the edge `l + 1` and the torsion exponent of this edge both vanish. -/
-private theorem loweredIncrement_add_torsionExponent_right {l : ℤ} (hl : j ≤ l)
-    (hd : d (l + 2) < 0) :
-    (loweredIncrement d j (l + 1)).toNat + zigzagTorsionExponent d j (l + 1) = 0 := by
-  have h2 := h.add_nonneg (l + 2)
-  rw [show l + 2 - 1 = l + 1 by ring] at h2
-  simp only [loweredIncrement, zigzagTorsionExponent, add_sub_cancel_right, add_assoc,
-    Int.reduceAdd]
   split_ifs <;> omega
 
 /-- The coefficient identity at a node `l` for the edge `l`, comparing the zigzag with its lowering
@@ -525,46 +565,11 @@ private theorem rightShear_coeff (l : ℤ) :
       X ^ (loweredIncrement d j (l + 1)).toNat * X ^ zigzagTorsionExponent d j (l + 1) -
         X ^ (-loweredIncrement d j l).toNat * X ^ zigzagTorsionExponent d j l *
           rightShear R d j (l - 1) := by
-  have h0 : l = j → 0 ≤ d (l + 1) := by rintro rfl; exact h.nonneg_add_one
-  have h0' : l + 1 = j → d (l + 1) ≤ 0 := by rintro rfl; exact h.nonpos_self
-  have h1 := h.add_nonneg (l + 1)
-  have h2 := h.add_nonneg (l + 2)
-  have h3 := h.add_nonpos (l + 1)
-  have h4 := h.add_nonpos l
-  rw [add_sub_cancel_right] at h1
-  rw [show l + 2 - 1 = l + 1 by ring] at h2
-  rw [show l + 1 + 1 = l + 2 by ring] at h3
-  rw [← pow_add, ← pow_add]
-  by_cases hl : j ≤ l - 1 ∧ d (l + 1) < 0
-  · -- `l` is a peak to the right of `j`.
-    have hv : rightShear R d j l = 0 := ite_eq_right (by omega)
-    have hv' : rightShear R d j (l - 1) = X ^ (d l).toNat - 1 := by
-      rw [rightShear, show l - 1 + 2 = l + 1 by ring, sub_add_cancel, ite_eq_left hl]
-    have e1 : (loweredIncrement d j (l + 1)).toNat + zigzagTorsionExponent d j (l + 1) =
-        (d l).toNat := by
-      simp only [loweredIncrement, zigzagTorsionExponent, add_sub_cancel_right]
-      split_ifs <;> omega
-    have e2 : (-loweredIncrement d j l).toNat + zigzagTorsionExponent d j l = 0 := by
-      unfold loweredIncrement zigzagTorsionExponent
-      split_ifs <;> omega
-    rw [hv, hv', e1, e2, show (d (l + 1)).toNat = 0 by omega]
-    ring
-  have hv' : rightShear R d j (l - 1) = 0 :=
-    ite_eq_right (by rwa [show l - 1 + 2 = l + 1 by ring])
-  by_cases hl' : j ≤ l ∧ d (l + 2) < 0
-  · -- `l + 1` is a peak to the right of `j`.
-    have hv : rightShear R d j l = X ^ (d (l + 1)).toNat - 1 := ite_eq_left hl'
-    rw [hv, hv', h.loweredIncrement_add_torsionExponent_right hl'.1 hl'.2,
-      show (-d (l + 1)).toNat = 0 by omega]
-    ring
-  · have hv : rightShear R d j l = 0 := ite_eq_right hl'
-    have e1 : (loweredIncrement d j (l + 1)).toNat + zigzagTorsionExponent d j (l + 1) =
-        (d (l + 1)).toNat := by
-      simp only [loweredIncrement, zigzagTorsionExponent, add_sub_cancel_right, add_assoc,
-        Int.reduceAdd]
-      split_ifs <;> omega
-    rw [hv, hv', e1]
-    ring
+  simpa only [leftShear_reflect, loweredIncrement_reflect, zigzagTorsionExponent_reflect,
+    reflect_apply, neg_neg, sub_sub_cancel, show 2 * j + 1 - (2 * j - l) = l + 1 by ring,
+    show 2 * j + 1 - (2 * j - l + 1) = l by ring,
+    show 2 * j - (2 * j - l + 1) = l - 1 by ring] using
+    h.reflect.leftShear_coeff (R := R) (2 * j - l)
 
 /-- The coefficient identity at a node `l` for the edge `l - 1`, comparing the zigzag with its
 lowering after the shears. -/
@@ -586,13 +591,10 @@ private theorem rightShear_mul_X_pow (l : ℤ) :
     rightShear R d j l * X ^ (d (l + 2)).toNat =
       X ^ (loweredIncrement d j (l + 1)).toNat * X ^ zigzagTorsionExponent d j (l + 1) *
         rightShear R d j l := by
-  by_cases hl : j ≤ l ∧ d (l + 2) < 0
-  · have h2 := h.add_nonneg (l + 2)
-    rw [show l + 2 - 1 = l + 1 by ring] at h2
-    rw [← pow_add, h.loweredIncrement_add_torsionExponent_right hl.1 hl.2,
-      show (d (l + 2)).toNat = 0 by omega]
-    ring
-  · rw [show rightShear R d j l = 0 from ite_eq_right hl, zero_mul, mul_zero]
+  simpa only [leftShear_reflect, loweredIncrement_reflect, zigzagTorsionExponent_reflect,
+    reflect_apply, neg_neg, sub_sub_cancel, show 2 * j + 1 - (2 * j - l) = l + 1 by ring,
+    show 2 * j + 1 - (2 * j - l - 1) = l + 2 by ring] using
+    h.reflect.leftShear_mul_X_pow (R := R) (2 * j - l)
 
 /-- The automorphism of the families on the nodes which adds to the neighbours of the peaks nearer
 to `j` multiples of the peaks. -/
@@ -854,8 +856,9 @@ private theorem zigzagQuotientRangeEquiv_mk (h : ∀ i, IsZigzagBasin (d i) (j i
     (hT : ∀ a i k, T a (node (i, k)) = zigzagMap (d i) (fun l => a (edge (i, l))) k)
     (b : N → R⟦X⟧) :
     zigzagQuotientRangeEquiv edge node h he hT (Submodule.Quotient.mk b) =
-      zigzagReading edge node h e b :=
-  rfl
+      zigzagReading edge node h e b := by
+  rw [zigzagQuotientRangeEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk]
 
 /-- The inverse of the equivalence `PowerSeries.zigzagQuotientRangeEquiv` sends `(φ, 0)` to the
 class of the extension of `φ` by zero along the chosen minima: the family with value `φ i` at
