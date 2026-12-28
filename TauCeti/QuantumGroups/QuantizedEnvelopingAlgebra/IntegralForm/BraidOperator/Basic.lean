@@ -114,6 +114,7 @@ theorem braidOperator_symm_mem_integralForm (i : ι)
     braidOperator_mem_integralForm hgen i⟩
 
 /-- A word in the braid operators maps `x` into `U_A` if and only if `x` is in `U_A`. -/
+@[simp]
 theorem list_prod_map_braidOperator_mem_integralForm_iff (w : List ι)
     {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} :
     (w.map (braidOperator hgen)).prod x ∈ integralForm D K ↔ x ∈ integralForm D K := by

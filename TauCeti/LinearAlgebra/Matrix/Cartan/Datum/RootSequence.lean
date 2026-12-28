@@ -33,8 +33,9 @@ The corresponding sequence of reflections is Mathlib's `CoxeterSystem.leftInvSeq
 ## Main results
 
 * `TauCeti.CartanDatum.getElem_rootSeq`: `β_k = s_{i₁} ⋯ s_{i_{k-1}} α_{i_k}`.
-* `TauCeti.CartanDatum.linearCombination_root_prod_rootLatticeReflection_take`: the coordinates of
-  `β_k` in the simple roots.
+* `TauCeti.CartanDatum.linearCombination_root_prod_rootLatticeReflection_take`,
+  `TauCeti.CartanDatum.eq_prod_rootLatticeReflection_take_of_linearCombination_root_eq`: the
+  coordinates of `β_k` in the simple roots, and their uniqueness.
 * `TauCeti.CartanDatum.nodup_rootSeq`: the roots of a reduced word are pairwise distinct.
 * `TauCeti.CartanDatum.mem_rootSeq_iff_mem_inversionSet`: the roots of a reduced word with product
   `w` are exactly the inversions of `w⁻¹`.
@@ -100,13 +101,6 @@ theorem getElem_rootSeq (ω : List ι) (k : ℕ) (hk : k < ω.length) :
       simp [ih k (by simpa using hk), CoxeterSystem.wordProd_cons]
 
 omit [DecidableEq ι] in
-/-- The simple reflection of the root lattice `ι →₀ ℤ` corresponds to that of `X`. -/
-theorem linearCombination_root_rootLatticeReflection (i : ι) (c : ι →₀ ℤ) :
-    Finsupp.linearCombination ℤ D.root (D.rootLatticeReflection i c) =
-      D.reflection i (Finsupp.linearCombination ℤ D.root c) := by
-  rw [reflection_linearCombination_root, rootLatticeReflection_apply]
-
-omit [DecidableEq ι] in
 /-- **The root sequence in the root lattice**: the coordinates of `β_k` in the simple roots are
 `s_{i₁} ⋯ s_{i_{k-1}} ε_{i_k}`, for the reflections of `ι →₀ ℤ` and `εᵢ = Finsupp.single i 1`. -/
 theorem linearCombination_root_prod_rootLatticeReflection_take (ω : List ι) (k : ℕ)
@@ -120,7 +114,18 @@ theorem linearCombination_root_prod_rootLatticeReflection_take (ω : List ι) (k
     cases k with
     | zero => simp
     | succ k =>
-      simpa [linearCombination_root_rootLatticeReflection] using ih k (by simpa using hk)
+      simpa [rootLatticeReflection_apply, reflection_linearCombination_root] using
+        congrArg (D.reflection i) (ih k (by simpa using hk))
+
+omit [DecidableEq ι] in
+/-- The coordinates `c` of `β_k` in the simple roots are unique: they are
+`s_{i₁} ⋯ s_{i_{k-1}} ε_{i_k}`. -/
+theorem eq_prod_rootLatticeReflection_take_of_linearCombination_root_eq (ω : List ι) (k : ℕ)
+    (hk : k < ω.length) {c : ι →₀ ℤ}
+    (hc : Finsupp.linearCombination ℤ D.root c = (D.rootSeq ω)[k]'(by rwa [length_rootSeq])) :
+    c = ((ω.take k).map D.rootLatticeReflection).prod (Finsupp.single ω[k] 1) :=
+  D.linearIndependent_root.finsuppLinearCombination_injective <|
+    hc.trans (D.linearCombination_root_prod_rootLatticeReflection_take ω k hk).symm
 
 /-- Every member of a root sequence is `u αⱼ` for a splitting `ω = ω₁ j ω₂` with `u` the product
 of `ω₁`. -/

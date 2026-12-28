@@ -110,60 +110,42 @@ variable (ω : List ι) (k : Fin ω.length)
 
 /-! ### Degrees -/
 
-private theorem rootVectorE_mem_gradedPiece_prod : rootVectorE hgen ω k ∈ gradedPiece D q
-    (((ω.take k).map D.rootLatticeReflection).prod (Finsupp.single ω[k] 1)) := by
-  rw [rootVectorE_def]
-  exact list_prod_map_braidOperator_mem_gradedPiece hgen _ (e_mem_gradedPiece _)
-
-private theorem rootVectorF_mem_gradedPiece_prod : rootVectorF hgen ω k ∈ gradedPiece D q
-    (-((ω.take k).map D.rootLatticeReflection).prod (Finsupp.single ω[k] 1)) := by
-  rw [rootVectorF_def, ← map_neg]
-  exact list_prod_map_braidOperator_mem_gradedPiece hgen _ (f_mem_gradedPiece _)
-
-omit [DecidableEq ι] in
-private theorem linearCombination_root_prod : linearCombination ℤ D.root
-    (((ω.take k).map D.rootLatticeReflection).prod (Finsupp.single ω[k] 1)) =
-      (D.rootSeq ω)[k]'(by simp) :=
-  D.linearCombination_root_prod_rootLatticeReflection_take ω k k.isLt
-
-variable {ω k} in
-omit [DecidableEq ι] in
-private theorem eq_prod_of_linearCombination_eq {c : ι →₀ ℤ}
-    (hc : linearCombination ℤ D.root c = (D.rootSeq ω)[k]'(by simp)) :
-    c = ((ω.take k).map D.rootLatticeReflection).prod (Finsupp.single ω[k] 1) :=
-  D.linearIndependent_root.finsuppLinearCombination_injective <|
-    hc.trans (linearCombination_root_prod ω k).symm
-
 /-- **`E_{β_k}` is homogeneous of degree `β_k`.** The degree is an element `c` of the root lattice
 `ι →₀ ℤ`, the coordinates of `β_k` in the simple roots; they exist by
 `TauCeti.CartanDatum.linearCombination_root_prod_rootLatticeReflection_take`. -/
 theorem rootVectorE_mem_gradedPiece {c : ι →₀ ℤ}
     (hc : linearCombination ℤ D.root c = (D.rootSeq ω)[k]'(by simp)) :
-    rootVectorE hgen ω k ∈ gradedPiece D q c :=
-  eq_prod_of_linearCombination_eq hc ▸ rootVectorE_mem_gradedPiece_prod hgen ω k
+    rootVectorE hgen ω k ∈ gradedPiece D q c := by
+  rw [D.eq_prod_rootLatticeReflection_take_of_linearCombination_root_eq ω k k.isLt hc,
+    rootVectorE_def]
+  exact list_prod_map_braidOperator_mem_gradedPiece hgen _ (e_mem_gradedPiece _)
 
 /-- **`F_{β_k}` is homogeneous of degree `-β_k`**, for the coordinates `c` of `β_k` in the simple
 roots. -/
 theorem rootVectorF_mem_gradedPiece {c : ι →₀ ℤ}
     (hc : linearCombination ℤ D.root c = (D.rootSeq ω)[k]'(by simp)) :
-    rootVectorF hgen ω k ∈ gradedPiece D q (-c) :=
-  eq_prod_of_linearCombination_eq hc ▸ rootVectorF_mem_gradedPiece_prod hgen ω k
+    rootVectorF hgen ω k ∈ gradedPiece D q (-c) := by
+  rw [D.eq_prod_rootLatticeReflection_take_of_linearCombination_root_eq ω k k.isLt hc,
+    rootVectorF_def, ← map_neg]
+  exact list_prod_map_braidOperator_mem_gradedPiece hgen _ (f_mem_gradedPiece _)
 
 /-- `K_y E_{β_k} K_{-y} = q^⟨β_k, y⟩ E_{β_k}`. -/
 theorem k_mul_rootVectorE_mul_k_neg (y : Y) :
     QuantizedEnvelopingAlgebra.k D q y * rootVectorE hgen ω k *
       QuantizedEnvelopingAlgebra.k D q (-y) =
         q ^ D.pairing ((D.rootSeq ω)[k]'(by simp)) y • rootVectorE hgen ω k := by
-  rw [k_mul_mul_k_neg_of_mem_gradedPiece y (rootVectorE_mem_gradedPiece_prod hgen ω k),
-    linearCombination_root_prod]
+  have h := D.linearCombination_root_prod_rootLatticeReflection_take ω k k.isLt
+  rw [k_mul_mul_k_neg_of_mem_gradedPiece y (rootVectorE_mem_gradedPiece hgen ω k h), h,
+    Fin.getElem_fin]
 
 /-- `K_y F_{β_k} K_{-y} = q^(-⟨β_k, y⟩) F_{β_k}`. -/
 theorem k_mul_rootVectorF_mul_k_neg (y : Y) :
     QuantizedEnvelopingAlgebra.k D q y * rootVectorF hgen ω k *
       QuantizedEnvelopingAlgebra.k D q (-y) =
         q ^ (-D.pairing ((D.rootSeq ω)[k]'(by simp)) y) • rootVectorF hgen ω k := by
-  rw [k_mul_mul_k_neg_of_mem_gradedPiece y (rootVectorF_mem_gradedPiece_prod hgen ω k), map_neg,
-    linearCombination_root_prod, map_neg, LinearMap.neg_apply]
+  have h := D.linearCombination_root_prod_rootLatticeReflection_take ω k k.isLt
+  rw [k_mul_mul_k_neg_of_mem_gradedPiece y (rootVectorF_mem_gradedPiece hgen ω k h), map_neg, h,
+    map_neg, LinearMap.neg_apply, Fin.getElem_fin]
 
 /-! ### Opposite roots -/
 
@@ -177,11 +159,9 @@ theorem rootVectorE_mul_rootVectorF_sub :
             (((ω.take k).map D.coreflection).prod (D.simpleTorus ω[k])) -
           QuantizedEnvelopingAlgebra.k D q
             (-((ω.take k).map D.coreflection).prod (D.simpleTorus ω[k]))) := by
-  have h := congrArg ((ω.take k).map (braidOperator hgen)).prod
-    (e_mul_f_sub_f_mul_e_self D q ω[k])
-  rwa [map_sub, map_mul, map_mul, map_smul, map_sub, simpleK_def, simpleKInv_def,
-    list_prod_map_k (braidOperator_generator hgen), list_prod_map_k (braidOperator_generator hgen),
-    map_neg, ← rootVectorE_def, ← rootVectorF_def] at h
+  simpa only [rootVectorE_def, rootVectorF_def, map_sub, map_mul, map_smul, map_neg, simpleK_def,
+    simpleKInv_def, list_prod_map_k (braidOperator_generator hgen)] using
+      congrArg ((ω.take k).map (braidOperator hgen)).prod (e_mul_f_sub_f_mul_e_self D q ω[k])
 
 /-- **Lusztig's commutation formula for opposite root vectors**: with divided powers and toral
 binomials in `q^d` for `d = d_{i_k}`, and `y_k = s_{i₁} ⋯ s_{i_{k-1}} (d h_{i_k})`,
@@ -195,17 +175,16 @@ theorem quantumDividedPower_rootVectorE_mul_quantumDividedPower_rootVectorF (a b
           toralBinomial D q (q ^ D.symmetrizer ω[k])
             (((ω.take k).map D.coreflection).prod (D.simpleTorus ω[k])) (2 * t - a - b) t *
           quantumDividedPower (q ^ D.symmetrizer ω[k]) (rootVectorE hgen ω k) (a - t) := by
-  let V := ((ω.take k).map (braidOperator hgen)).prod
   have hV (c : ℤ) (t : ℕ) := map_toralBinomial_of_map_k
-    (V : QuantizedEnvelopingAlgebra D q →ₐ[K] QuantizedEnvelopingAlgebra D q)
+    (((ω.take k).map (braidOperator hgen)).prod :
+      QuantizedEnvelopingAlgebra D q →ₐ[K] QuantizedEnvelopingAlgebra D q)
     (list_prod_map_k (braidOperator_generator hgen) (ω.take k) (D.simpleTorus ω[k]))
     (q ^ D.symmetrizer ω[k]) c t
-  have h := congrArg V (quantumDividedPower_e_mul_quantumDividedPower_f (D := D) (q := q) ω[k] a b
-    (quantumFactorial_ne_zero (hgen _) _))
-  rw [map_mul, map_sum, map_quantumDividedPower, map_quantumDividedPower] at h
-  refine h.trans (sum_congr rfl fun t _ ↦ ?_)
-  rw [map_mul, map_mul, map_quantumDividedPower, map_quantumDividedPower]
-  exact congrArg₂ _ (congrArg₂ _ rfl (hV _ t)) rfl
+  simp only [AlgEquiv.toAlgHom_apply] at hV
+  simpa only [rootVectorE_def, rootVectorF_def, map_sum, map_mul, map_quantumDividedPower, hV] using
+    congrArg ((ω.take k).map (braidOperator hgen)).prod
+      (quantumDividedPower_e_mul_quantumDividedPower_f (D := D) (q := q) ω[k] a b
+        (quantumFactorial_ne_zero (hgen _) _))
 
 end QuantizedEnvelopingAlgebra
 
