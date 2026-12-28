@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Convex.Basic
 public import TauCeti.Probability.RandomSums.Norm
-import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 
