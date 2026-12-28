@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.Character
-public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.Outer
+public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.LieRinehart
 public import TauCeti.Algebra.Lie.Derivation.DividedCommutator.Outer
 
 /-!
@@ -68,16 +67,15 @@ center sending `α` to the class in `Ext¹(M, M)` of the outer derivation
 noncomputable def cotangentExtClass (M : (discreteModules.{max u w} B).FullSubcategory) :
     (centerPoissonBracket π h hπ hcentral hregular hkernel).Cotangent →ₗ[Subalgebra.center R B]
       Ext.{max u w} M M 1 :=
-  -- `toLinearMap'` is semilinear over `(AlgHom.id R _).toRingHom`, which is `RingHom.id _`.
-  LinearMap.comp (σ₁₂ := RingHom.id _) (outerExtClass R M)
-    (cotangentToOuterDerivation π h hπ hcentral hregular hkernel hcont).toLinearMap'
+  -- `selfExtClass` is semilinear over `(AlgHom.id R _).toRingHom`, which is `RingHom.id _`.
+  (cotangentToOuterDerivation π h hπ hcentral hregular hkernel hcont).selfExtClass M
 
 /-- The class attached to `α` is the extension class of the outer derivation attached to `α`. -/
 theorem cotangentExtClass_apply (M : (discreteModules.{max u w} B).FullSubcategory)
     (α : (centerPoissonBracket π h hπ hcentral hregular hkernel).Cotangent) :
     cotangentExtClass π h hπ hcentral hregular hkernel hcont M α =
       outerExtClass R M (cotangentToOuterDerivation π h hπ hcentral hregular hkernel hcont α) :=
-  (rfl)
+  LieRinehartAlgebra.Hom.selfExtClass_apply _ α
 
 /-- For a lift `x` of a central element `z`, the class attached to `dz` is the class of the
 self-extension of `M` given by the divided commutators with `x`. -/
@@ -102,7 +100,7 @@ theorem cotangentExtClass_naturality {M N : (discreteModules.{max u w} B).FullSu
     (cotangentExtClass π h hπ hcentral hregular hkernel hcont M α).comp (Ext.mk₀ f) (add_zero 1) =
       (Ext.mk₀ f).comp (cotangentExtClass π h hπ hcentral hregular hkernel hcont N α)
         (zero_add 1) :=
-  outerExtClass_naturality f _
+  (cotangentToOuterDerivation π h hπ hcentral hregular hkernel hcont).selfExtClass_naturality f α
 
 /-- **The first-order motion of a central character along `θ α`** is evaluation of the character on
 the Hamiltonian derivation of `α`, for every derivation `D` representing `θ α`. -/
@@ -113,8 +111,7 @@ theorem snd_characterDeformation_of_mkQ_eq_cotangentToOuterDerivation
       cotangentToOuterDerivation π h hπ hcentral hregular hkernel hcont α)
     (χ : Subalgebra.center R B →ₐ[R] R) (z : Subalgebra.center R B) :
     TrivSqZeroExt.snd (derivationLieAlgebra.characterDeformation
-        (D : derivationLieAlgebra R B) χ z) = χ ⁅α, z⁆ := by
-  rw [derivationLieAlgebra.snd_characterDeformation, ← ContinuousOuterDerivation.restrictCenter_mkQ,
-    hD, restrictCenter_cotangentToOuterDerivation, LieRinehartAlgebra.anchor_apply]
+        (D : derivationLieAlgebra R B) χ z) = χ ⁅α, z⁆ :=
+  LieRinehartAlgebra.Hom.snd_characterDeformation_of_mkQ_eq hD χ z
 
 end AlgHom

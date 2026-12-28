@@ -1,0 +1,206 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.LieRinehart
+public import TauCeti.Algebra.Lie.Current.LevelDeformation.CompletedDifferential
+public import TauCeti.Algebra.Lie.Current.Sugawara.Poisson
+import TauCeti.Algebra.Module.Basic
+
+/-!
+# Continuous differentials on opers and self-extensions at the critical level
+
+Let `L` be a finite-dimensional Lie algebra over a field `K` with nondegenerate Killing form `κ_L`,
+and let `Û` be the completed enveloping algebra at the critical level `2 a Φ = κ_L`, with center
+`Z`. The homomorphism `ψ` from the functions on `PGL₂`-opers to `Z`
+(`TauCeti.CurrentAlgebra.sugawaraOperHom`) is a Poisson map for `-(6 / (a dim L))` times the bracket
+of the functions on opers. So the morphism `θ` is defined on all the continuous differentials
+`ξ = ∑ f_j dq_j` on the space of opers, with values in the continuous outer derivations of `Û`
+(`TauCeti.CurrentAlgebra.sugawaraOuterDerivationHom`), and `θ (dq_j)` is the class of a multiple of
+the Witt vector field `t^{-j-1} d/dt`.
+
+**The anchor.** A continuous differential `ξ` has a value `ξ(q)` at the oper with coordinate `q`,
+which is a Laurent series. For a continuous character `χ` of `Z`, let `q_χ` be the coordinate of its
+oper. If the derivation `D` represents `θ ξ`, then the first-order motion of `χ` along `D` replaces
+`q_χ` by `q_χ + ε P_(q_χ)(v)` with `v = -(6 / (a dim L)) ξ(q_χ)`, where
+`P_q(v) = v q' + 2 v' q - (1/2) v'''`. These vectors are tangent to the gauge classes of opers.
+
+**Self-extensions.** For a discrete `Û`-module `M`, the differential `ξ` has a class in
+`Ext¹(M, M)`, the class of the self-extension `E_D(M)`. If `Z` acts on `M ≠ 0` by `χ` and
+`P_(q_χ)(v) ≠ 0`, this class is not zero.
+
+## Main definitions
+
+* `TauCeti.CurrentAlgebra.sugawaraOuterDerivationHom`: the morphism `θ` on the continuous
+  differentials of the space of opers.
+
+## Main results
+
+* `TauCeti.CurrentAlgebra.sugawaraOuterDerivationHom_completedD_coord`: the value at `dq_j`.
+* `TauCeti.CurrentAlgebra.characterDeformation_comp_sugawaraOperHom_of_mkQ_eq`: the first-order
+  motion of a central character along `θ ξ`.
+* `TauCeti.CurrentAlgebra.exists_pointGauge_operTangent_eq_of_mkQ_eq`: this motion is a gauge
+  transformation of the oper.
+* `TauCeti.CurrentAlgebra.operLieDeriv_eq_zero_of_selfExtClass_eq_zero`: the condition for the
+  vanishing of the class of `ξ` in `Ext¹(M, M)`.
+
+## References
+
+* E. Frenkel and D. Gaitsgory, *Local geometric Langlands correspondence and affine Kac–Moody
+  algebras*, §7.4.
+* E. Frenkel, *Langlands Correspondence for Loop Groups*, Cambridge Stud. Adv. Math. 103 (2007),
+  §8.3, for the Poisson structures on the center and on opers.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory CategoryTheory.Abelian
+open scoped LaurentSeries
+open TauCeti.LaurentCoordinateAlgebra TauCeti.ProjectiveGeneralLinear
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+attribute [local instance] ModuleCat.Algebra.instLinear TauCeti.instLinearCenterDiscreteModules
+
+namespace TauCeti.CurrentAlgebra
+
+universe u v w
+
+variable {K : Type u} {L : Type v} [Field K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L]
+  [LieAlgebra.IsKilling K L] [Invertible (2 : K)]
+  {Φ : LinearMap.BilinForm K L} (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm) {a : K}
+  (h : (2 * a) • Φ = killingForm K L)
+
+local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
+
+-- the bracket on the functions on opers for which `sugawaraOperHom` is a Poisson map
+local notation "ρ" => -(6 / (a * Module.finrank K L)) • completedOperPoisson K
+local notation "hρ" =>
+  continuous_smul_completedOperPoisson K (-(6 / (a * Module.finrank K L)))
+
+/-- **The morphism `θ` at the critical level on the continuous differentials of the space of
+opers.** It is the morphism of Lie–Rinehart algebras over
+`TauCeti.CurrentAlgebra.sugawaraOperHom` which sends the differential `dq_j` of a coordinate to the
+class of `(6 / dim L) a⁻¹ t^{-j-1} d/dt`. -/
+def sugawaraOuterDerivationHom :
+    LieRinehartAlgebra.Hom (sugawaraOperHom hΦ hΦs h)
+      (PoissonBracket.CompletedCotangent ρ hρ) (ContinuousOuterDerivation K Û) :=
+  completedCotangentToOuterDerivation (continuous_sugawaraOperHom hΦ hΦs h)
+    hρ (isPoissonHom_sugawaraOperHom hΦ hΦs h)
+
+/-- The morphism `θ` on the continuous differentials of the space of opers is continuous. -/
+theorem continuous_sugawaraOuterDerivationHom :
+    Continuous (sugawaraOuterDerivationHom hΦ hΦs h) :=
+  continuous_completedCotangentToOuterDerivation ..
+
+/-- The value of `θ` at the differential of a function `f` on opers is its value on the algebraic
+differential of the central element `ψ f`. -/
+@[simp]
+theorem sugawaraOuterDerivationHom_completedD (f : LaurentCoordinateAlgebra Unit K) :
+    sugawaraOuterDerivationHom hΦ hΦs h (PoissonBracket.completedD ρ hρ f) =
+      centerCotangentToOuterDerivation Φ hΦ hΦs a
+        ((completedCenterPoissonBracket Φ hΦ hΦs a).d (sugawaraOperHom hΦ hΦs h f)) :=
+  completedCotangentToOuterDerivation_completedD ..
+
+/-- **The value of `θ` at `dq_j`** is the class of the completed Witt vector field
+`t^{-j-1} d/dt`, up to the scalar `(6 / dim L) a⁻¹`. -/
+theorem sugawaraOuterDerivationHom_completedD_coord (j : ℤ) :
+    sugawaraOuterDerivationHom hΦ hΦs h (PoissonBracket.completedD ρ hρ (coord () j)) =
+      (6 / Module.finrank K L * a⁻¹ : K) •
+        LieIdeal.mkQ _ (⟨vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦs a
+          (HahnSeries.single (-j - 1) 1), mem_continuousDerivationLieAlgebra.2
+            (continuous_vectorFieldCompletedEnvelopingDerivation ..)⟩ :
+              continuousDerivationLieAlgebra K Û) := by
+  rw [sugawaraOuterDerivationHom_completedD, sugawaraOperHom_coord, Derivation.map_smul, mul_smul,
+    show -j - 1 = -j - 2 + 1 by ring, ← centerCotangentToOuterDerivation_d_criticalSugawaraMode]
+  exact map_smul _ _ _
+
+/-! ### The anchor -/
+
+section Anchor
+
+variable [TopologicalSpace K] [DiscreteTopology K]
+  (χ : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] K) (hχ : Continuous χ)
+
+/-- The value at the character `χ` of the anchor of `ξ`, on the functions on opers, is the
+derivative in the direction of `P_(q_χ)(-(6 / (a dim L)) ξ(q_χ))`. -/
+theorem apply_sugawaraOperHom_lie_ofCompletedDifferential (ξ : CompletedDifferential Unit K)
+    (g : LaurentCoordinateAlgebra Unit K) :
+    χ (sugawaraOperHom hΦ hΦs h ⁅PoissonBracket.ofCompletedDifferential ρ hρ ξ, g⁆) =
+      (evalFirstOrder (fun _ ↦ sugawaraOperCoordinate h χ hχ)
+        (fun _ ↦ operLieDeriv (-(6 / (a * Module.finrank K L)) •
+          ξ.valueAt (fun _ ↦ sugawaraOperCoordinate h χ hχ) (exists_isPoleBound _) ())
+            (sugawaraOperCoordinate h χ hχ)) (exists_isPoleBound _) (exists_isPoleBound _)
+              g).snd := by
+  rw [← AlgHom.comp_apply, comp_sugawaraOperHom hΦ hΦs h χ hχ,
+    PoissonBracket.ofCompletedDifferential_lie, eval_completedSharp_smul_completedOperPoisson,
+    Algebra.algebraMap_self_apply]
+
+/-- **The anchor of a continuous differential in oper coordinates.** Let `D` be a continuous
+derivation of `Û` representing `θ ξ`. The first-order motion of the character `χ` along `D`,
+restricted to the functions on opers, is evaluation at `q_χ + ε P_(q_χ)(v)`, where `v` is the
+multiple `-(6 / (a dim L)) ξ(q_χ)` of the value of `ξ` at `q_χ`. -/
+theorem characterDeformation_comp_sugawaraOperHom_of_mkQ_eq
+    {ξ : CompletedDifferential Unit K} {D : continuousDerivationLieAlgebra K Û}
+    (hD : (LieIdeal.mkQ _ D : ContinuousOuterDerivation K Û) =
+      sugawaraOuterDerivationHom hΦ hΦs h (PoissonBracket.ofCompletedDifferential ρ hρ ξ)) :
+    (derivationLieAlgebra.characterDeformation (D : derivationLieAlgebra K Û) χ).comp
+        (sugawaraOperHom hΦ hΦs h) =
+      evalFirstOrder (fun _ ↦ sugawaraOperCoordinate h χ hχ)
+        (fun _ ↦ operLieDeriv (-(6 / (a * Module.finrank K L)) •
+          ξ.valueAt (fun _ ↦ sugawaraOperCoordinate h χ hχ) (exists_isPoleBound _) ())
+            (sugawaraOperCoordinate h χ hχ)) (exists_isPoleBound _) (exists_isPoleBound _) :=
+  characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder hΦ hΦs h χ hχ fun g ↦ by
+    rw [LieRinehartAlgebra.Hom.restrictCenter_of_mkQ_eq hD,
+      apply_sugawaraOperHom_lie_ofCompletedDifferential hΦ hΦs h χ hχ]
+
+/-- **The first-order motion of a central character along `θ ξ` is isomonodromic.** Let `D` be a
+continuous derivation of `Û` representing `θ ξ`. The first-order motion of the character `χ` along
+`D` is a character with values in the dual numbers. Its oper over the dual numbers is gauge
+equivalent to the constant deformation of the oper of `χ`. -/
+theorem exists_pointGauge_operTangent_eq_of_mkQ_eq
+    {ξ : CompletedDifferential Unit K} {D : continuousDerivationLieAlgebra K Û}
+    (hD : (LieIdeal.mkQ _ D : ContinuousOuterDerivation K Û) =
+      sugawaraOuterDerivationHom hΦ hΦs h (PoissonBracket.ofCompletedDifferential ρ hρ ξ)) :
+    ∃ q : (DualNumber K)⸨X⸩,
+      (∀ j, q.coeff j =
+        derivationLieAlgebra.characterDeformation (D : derivationLieAlgebra K Û) χ
+          (sugawaraOperHom hΦ hΦs h (coord () j))) ∧
+      ∃ g : GL (Fin 2) (DualNumber K)⸨X⸩,
+        (laurentSeriesAlgebraDerivation (DualNumber K)).pointGauge (pointOfMatrix 2 g)
+            (operTangent (DualNumber K) (HahnSeries.mapRingHom (TrivSqZeroExt.inlHom K K)
+              (sugawaraOperCoordinate h χ hχ))) =
+          operTangent (DualNumber K) q :=
+  exists_pointGauge_operTangent_eq_of_characterDeformation_comp_eq hΦ hΦs h χ hχ
+    (characterDeformation_comp_sugawaraOperHom_of_mkQ_eq hΦ hΦs h χ hχ hD)
+
+end Anchor
+
+/-! ### The extension classes -/
+
+/-- **Nonvanishing of the self-extensions along moving characters.** Let the center of `Û` act on a
+nonzero discrete module `M` by the continuous character `χ`. If the class of `ξ` in `Ext¹(M, M)` is
+zero, then the tangent vector `P_(q_χ)(-(6 / (a dim L)) ξ(q_χ))` to the space of opers is zero. -/
+theorem operLieDeriv_eq_zero_of_selfExtClass_eq_zero [TopologicalSpace K] [DiscreteTopology K]
+    {χ : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] K} (hχ : Continuous χ)
+    {M : (discreteModules.{max u v w} Û).FullSubcategory} [Nontrivial M.obj]
+    (hM : centralCharacterModules χ M.obj) {ξ : CompletedDifferential Unit K}
+    (hξ : (sugawaraOuterDerivationHom hΦ hΦs h).selfExtClass M
+      (PoissonBracket.ofCompletedDifferential ρ hρ ξ) = 0) :
+    operLieDeriv (-(6 / (a * Module.finrank K L)) •
+      ξ.valueAt (fun _ ↦ sugawaraOperCoordinate h χ hχ) (exists_isPoleBound _) ())
+        (sugawaraOperCoordinate h χ hχ) = 0 := by
+  obtain ⟨m, hm⟩ := exists_ne (0 : M.obj)
+  ext j
+  have h0 := LieRinehartAlgebra.Hom.apply_lie_smul_eq_zero_of_selfExtClass_eq_zero _ hM hξ
+    (coord () j) m
+  rw [apply_sugawaraOperHom_lie_ofCompletedDifferential hΦ hΦs h χ hχ, evalFirstOrder_coord,
+    algebraMap_smul_eq_zero_iff] at h0
+  simpa using h0.resolve_right hm
+
+end TauCeti.CurrentAlgebra

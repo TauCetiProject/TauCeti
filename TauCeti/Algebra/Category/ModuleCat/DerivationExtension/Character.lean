@@ -152,6 +152,20 @@ theorem center_smul_eq_iff :
     rw [center_smul δ χ hχ]
     simp [h]
 
+/-- If the self-extension `E_δ(M)` of a module with strict character `χ` splits, then the
+infinitesimal motion `χ ∘ δ` of the character acts by zero on `M`. -/
+theorem restrictCenter_smul_eq_zero_of_section {s : M →ₗ[A] DerivationExtension δ M}
+    (hs : sndHom δ M ∘ₗ s = LinearMap.id) (z : Subalgebra.center R A) (v : M) :
+    χ (restrictCenter R A δ z) • v = 0 := by
+  have hsnd : (s v).snd = v := by simpa using LinearMap.congr_fun hs v
+  -- `z - χ z` acts by zero on `M`, hence also on the image of the section
+  let w := z - algebraMap R _ (χ z)
+  have hw : χ w = 0 := by simp [w]
+  have hδ : restrictCenter R A δ w = restrictCenter R A δ z := by simp [w]
+  have h : (w : A) • s v = 0 := by rw [← map_smul, hχ, hw, zero_smul, map_zero]
+  rw [center_smul δ χ hχ] at h
+  simpa [hw, hsnd, hδ] using congrArg fst h
+
 /-- With faithful scalar action, staying in the strict character fiber is equivalent to the
 dual-number character being the constant lift of `χ`. -/
 theorem center_smul_eq_iff_characterDeformation_eq [FaithfulSMul R M] :
