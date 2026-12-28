@@ -31,8 +31,8 @@ fibre by the contour integral `(2πi)⁻¹ ∮ (z - f x)⁻¹ dz` over the bound
 No operator is assumed normal and no metric on the bundle is chosen, so the projector is in general
 not orthogonal. It is natural for all bundle maps `g` with `f ≫ g = g ≫ f'`
 (`TauCeti.FiniteRankAtlas.spectralProjector_comp_of_comp_eq`), for pullbacks and for direct sums.
-For the unit disc this is the projector that splits a linear clutching function over `X × S¹` in the
-elementary proof of Bott periodicity.
+For the unit disc this is the projector that splits the clutching function `z - f` over `X × S¹`, to
+which the elementary proof of Bott periodicity reduces the general linear clutching function.
 
 ## Main definitions
 

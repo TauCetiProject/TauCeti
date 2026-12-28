@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.Basic
 import Mathlib.Algebra.Algebra.Spectrum.Pi
-import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.Topology.Compactification.OnePoint.Basic
 import Mathlib.Topology.ContinuousMap.Units
 import TauCeti.Analysis.Normed.Algebra.Spectrum
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Prod
 import TauCeti.Topology.Connected.Clopen
 
 /-!
@@ -207,23 +205,9 @@ theorem comp_rieszIdempotent_spectrumClopensOf_of_comp_eq {T : E →L[ℂ] E} {T
     (hT' : Disjoint (frontier U) (spectrum ℂ T')) (hS : S.comp T = T'.comp S) :
     S.comp (rieszIdempotent T (spectrumClopensOf T U)) =
       (rieszIdempotent T' (spectrumClopensOf T' U)).comp S := by
-  -- The operator `(x, y) ↦ (0, S x)` on `E × F` commutes with `T × T'`, hence with its Riesz
-  -- idempotent, which is the product of the Riesz idempotents of `T` and `T'`.
-  let N : E × F →L[ℂ] E × F := (inr ℂ E F).comp (S.comp (fst ℂ E F))
-  have hN : Commute N (prodMapAlgHom ℂ E F (T, T')) := by
-    refine ContinuousLinearMap.ext fun v ↦ ?_
-    simpa [N] using DFunLike.congr_fun hS v.1
-  have h : Disjoint (frontier U) (spectrum ℂ (T, T')) := by
-    rw [Prod.spectrum_eq]
-    exact hT.sup_right hT'
-  have hφ : Continuous (prodMapAlgHom ℂ E F) :=
-    (prodMapL ℂ E E F F).continuous.congr fun p ↦ by rw [prodMapL_apply, prodMapAlgHom_apply]
-  -- The two algebras are given explicitly, because unification finds their norms too slowly.
-  have hP := AlgHom.map_rieszIdempotent_spectrumClopensOf (A := (E →L[ℂ] E) × (F →L[ℂ] F))
-    (B := E × F →L[ℂ] E × F) (prodMapAlgHom ℂ E F) hφ h
-  have hNP := hN.rieszIdempotent_right (spectrumClopensOf (prodMapAlgHom ℂ E F (T, T')) U)
-  rw [← hP, Prod.rieszIdempotent_spectrumClopensOf hT hT', prodMapAlgHom_apply] at hNP
-  ext v
-  simpa [N] using congrArg Prod.snd (DFunLike.congr_fun hNP.eq (v, 0))
+  have hP := Prod.rieszIdempotent_spectrumClopensOf hT hT'
+  rw [rieszIdempotent_def, holomorphicCalculus_prodMk, Prod.mk.injEq] at hP
+  rw [← hP.1, ← hP.2]
+  exact comp_holomorphicCalculus_of_comp_eq hS _
 
 end ContinuousLinearMap

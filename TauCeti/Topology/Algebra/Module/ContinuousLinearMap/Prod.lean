@@ -5,19 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
+public import Mathlib.Analysis.Normed.Operator.Prod
 
 /-!
 # The algebra homomorphism given by products of continuous endomorphisms
 
 Continuous endomorphisms `f` of `M₁` and `g` of `M₂` act componentwise on `M₁ × M₂` by
 `f.prodMap g`. This file bundles `(f, g) ↦ f.prodMap g` as a homomorphism of algebras, the
-continuous counterpart of Mathlib's `LinearMap.prodMapAlgHom`. For normed spaces, Mathlib's
-`ContinuousLinearMap.prodMapL` is the same map as a continuous linear map.
+continuous counterpart of Mathlib's `LinearMap.prodMapAlgHom`. For normed spaces it is continuous,
+since Mathlib's `ContinuousLinearMap.prodMapL` is the same map as a continuous linear map.
 
 ## Main definitions
 
 * `ContinuousLinearMap.prodMapAlgHom`: `ContinuousLinearMap.prodMap` as a homomorphism of algebras.
+
+## Main results
+
+* `ContinuousLinearMap.continuous_prodMapAlgHom`: on normed spaces, this homomorphism is continuous.
 -/
 
 public section
@@ -44,5 +48,12 @@ variable {R M₁ M₂}
 @[simp]
 theorem prodMapAlgHom_apply (p : (M₁ →L[R] M₁) × (M₂ →L[R] M₂)) :
     prodMapAlgHom R M₁ M₂ p = p.1.prodMap p.2 := (rfl)
+
+/-- On normed spaces, the homomorphism `(f, g) ↦ f.prodMap g` is continuous. -/
+@[fun_prop]
+theorem continuous_prodMapAlgHom {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] :
+    Continuous (prodMapAlgHom 𝕜 E F) :=
+  (prodMapL 𝕜 E E F F).continuous.congr fun p ↦ by rw [prodMapL_apply, prodMapAlgHom_apply]
 
 end ContinuousLinearMap

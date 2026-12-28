@@ -282,12 +282,12 @@ variable {𝕜 : Type v} [NontriviallyNormedField 𝕜]
   LinearMap.congr_fun (h.finiteRankAtlas_fiberMap_i_r_id x) v
 
 /-- The inclusion of a retract of an atlas is injective on every fibre. -/
-theorem finiteRankAtlas_injective_fiberMap_i (h : Retract A D) (x : X) :
+theorem finiteRankAtlas_fiberMap_i_injective (h : Retract A D) (x : X) :
     Function.Injective (h.i.fiberMap x) :=
   Function.LeftInverse.injective (h.finiteRankAtlas_fiberMap_i_r_id_apply x)
 
 /-- The retraction onto a retract of an atlas is surjective on every fibre. -/
-theorem finiteRankAtlas_surjective_fiberMap_r (h : Retract A D) (x : X) :
+theorem finiteRankAtlas_fiberMap_r_surjective (h : Retract A D) (x : X) :
     Function.Surjective (h.r.fiberMap x) :=
   Function.LeftInverse.surjective (h.finiteRankAtlas_fiberMap_i_r_id_apply x)
 
@@ -296,13 +296,13 @@ retract. -/
 theorem finiteRankAtlas_range_fiberMap_i (h : Retract A D) (x : X) :
     (h.i.fiberMap x).range = ((h.r ≫ h.i).fiberMap x).range := by
   rw [FiniteRankAtlas.fiberMap_comp, LinearMap.range_comp_of_range_eq_top _
-    (LinearMap.range_eq_top.2 (h.finiteRankAtlas_surjective_fiberMap_r x))]
+    (LinearMap.range_eq_top.2 (h.finiteRankAtlas_fiberMap_r_surjective x))]
 
 /-- The rank of a retract of an atlas is the rank of its idempotent on every fibre. -/
 theorem finiteRankAtlas_finrank_range_fiberMap_r_comp_i (h : Retract A D) (x : X) :
     Module.finrank 𝕜 ((h.r ≫ h.i).fiberMap x).range = A.rank x := by
   rw [← h.finiteRankAtlas_range_fiberMap_i,
-    LinearMap.finrank_range_of_inj (h.finiteRankAtlas_injective_fiberMap_i x)]
+    LinearMap.finrank_range_of_inj (h.finiteRankAtlas_fiberMap_i_injective x)]
   -- The fibre of `A` at `x` is by definition `Fin (A.rank x) → 𝕜`.
   exact Module.finrank_fin_fun 𝕜
 
