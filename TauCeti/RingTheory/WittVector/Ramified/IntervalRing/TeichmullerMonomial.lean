@@ -22,10 +22,11 @@ exponents in `[r, s]`. This file studies the elements `πⁱ [a]` of `B_[r,s]` f
 the *Teichmüller monomials*, and their finite sums `∑ᵢ πⁱ [aᵢ]`.
 
 The monomials play the role of the monomials `a Tⁱ` in a ring of Laurent series. The norm of a
-finite sum is the largest norm of its terms, and if `A` is perfect the finite sums are dense. The
-difference to Laurent series is that `a ↦ πⁱ [a]` need not be additive. The defect
-`πⁱ [a + b] - πⁱ [a] - πⁱ [b]` is smaller than the larger of the two monomials by the factor `c`,
-the value of `π`, and there is a finer estimate if `b` is much smaller than `a`.
+finite sum is the largest norm of its terms, and if every element of `A` has a `q`-th root, for
+instance if `A` is perfect, the finite sums are dense. The difference to Laurent series is that
+`a ↦ πⁱ [a]` need not be additive. The defect `πⁱ [a + b] - πⁱ [a] - πⁱ [b]` is smaller than the
+larger of the two monomials by the factor `c`, the value of `π`, and there is a finer estimate if
+`b` is much smaller than `a`.
 
 ## Main definitions
 
@@ -37,8 +38,8 @@ the value of `π`, and there is a finer estimate if `b` is much smaller than `a`
 * `TauCeti.RamifiedWittVector.norm_teichmullerMonomial_le_norm_sum`: the norm of a finite sum of
   monomials with different exponents of `π` is at least the norm of each term;
   `TauCeti.RamifiedWittVector.norm_sum_teichmullerMonomial`: it is the largest of these norms.
-* `TauCeti.RamifiedWittVector.exists_norm_sub_sum_teichmullerMonomial_lt`: if `A` is perfect, the
-  finite sums of monomials are dense.
+* `TauCeti.RamifiedWittVector.exists_norm_sub_sum_teichmullerMonomial_lt`: if the `q`-th power
+  map of `A` is surjective, the finite sums of monomials are dense.
 * `TauCeti.RamifiedWittVector.norm_teichmullerMonomial_sub_sub_le`,
   `TauCeti.RamifiedWittVector.norm_teichmullerMonomial_add_sub_sub_le_of_forall`: the two estimates
   for the defect of additivity.
@@ -255,9 +256,11 @@ theorem norm_sum_teichmullerMonomial {S : Finset ℤ} (hS : S.Nonempty) (d : ℤ
   (hS.norm_sum_le_sup'_norm _).antisymm
     (Finset.sup'_le _ _ fun _ hi ↦ norm_teichmullerMonomial_le_norm_sum d hi)
 
-/-- **Finite sums of monomials are dense** in `B_[r,s]` if `A` is perfect. The coefficients are
-chosen to be zero outside the set `S` of summation. -/
-theorem exists_norm_sub_sum_teichmullerMonomial_lt [PerfectRing A q] (b : B) {ε : ℝ} (hε : 0 < ε) :
+/-- **Finite sums of monomials are dense** in `B_[r,s]` if the `q`-th power map of `A` is
+surjective, for instance if `A` is perfect. The coefficients are chosen to be zero outside the set
+`S` of summation. -/
+theorem exists_norm_sub_sum_teichmullerMonomial_lt (hA : Function.Surjective fun a : A ↦ a ^ q)
+    (b : B) {ε : ℝ} (hε : 0 < ε) :
     ∃ (S : Finset ℤ) (d : ℤ → A), (∀ i ∉ S, d i = 0) ∧ ‖b - ∑ i ∈ S, t i (d i)‖ < ε := by
   classical
   obtain ⟨y, hy⟩ := Completion.denseRange_coe.exists_dist_lt b hε
@@ -268,9 +271,10 @@ theorem exists_norm_sub_sum_teichmullerMonomial_lt [PerfectRing A q] (b : B) {ε
   obtain ⟨n, hn⟩ := exists_mul_pow_lt
     (max (gaussNorm f 1 r (x : W A)) (gaussNorm f 1 s (x : W A))) hc.2 (mul_pos hcN hε)
   obtain ⟨z, hxz, hz⟩ := exists_sum_boundedVerschiebung_pow_add_eq _ _ hπ x n
-  let e (j : ℤ) : A := (powMulEquiv A (q ^ (j + N).toNat)).symm ((x : W A).coeff (j + N).toNat)
+  choose w hw using fun k : ℕ ↦ hA.iterate k ((x : W A).coeff k)
+  let e (j : ℤ) : A := w (j + N).toNat
   have he (k : ℕ) : e (k - N) ^ q ^ k = (x : W A).coeff k := by
-    simp only [e, sub_add_cancel, Int.toNat_natCast, powMulEquiv_symm_pow_p]
+    simpa only [e, sub_add_cancel, Int.toNat_natCast, pow_iterate] using hw k
   let S := Finset.Ico (-N : ℤ) (n - N)
   refine ⟨S, fun j ↦ if j ∈ S then e j else 0, fun i hi ↦ by simp [hi], ?_⟩
   have hS : ∑ j ∈ S, t j (if j ∈ S then e j else 0) = ∑ j ∈ S, t j (e j) :=

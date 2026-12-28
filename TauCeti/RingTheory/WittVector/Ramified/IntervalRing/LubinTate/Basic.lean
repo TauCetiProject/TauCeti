@@ -118,24 +118,22 @@ local notation "hr'" => (mul_pos (Nat.cast_pos.mpr Nat.card_pos) hr : 0 < (q : �
 local notation "hs'" => (mul_pos (Nat.cast_pos.mpr Nat.card_pos) hs : 0 < (q : ℝ) * s)
 
 /-- The Frobenius on the rescaled interval sends the Teichmüller series to `π` times the
-series on the original interval. -/
+series on the original interval. The series converge if and only if `f (x 0) < 1`
+(`IsPowMul.summable_teichmullerMonomial_iff`). -/
 theorem _root_.IsPowMul.intervalRingFrobenius_tsum_teichmullerMonomial
     (hx : ∀ i, x (i + 1) ^ q = x i) :
     intervalRingFrobenius hpow hπ hc hr hs
         (∑' i : ℤ, teichmullerMonomial hpow hπ hc hr' hs' i (x i)) =
       algebraMap O B π * ∑' i : ℤ, t i (x i) := by
-  by_cases hx₀ : f (x 0) < 1
-  · have h := (hpow.summable_teichmullerMonomial_iff hπ hc hr hs x hx).2 hx₀
-    rw [((hpow.summable_teichmullerMonomial_iff hπ hc hr' hs' x hx).2 hx₀).map_tsum _
-      continuous_intervalRingFrobenius, ← h.tsum_mul_left]
-    refine (Equiv.addRight (1 : ℤ)).tsum_eq _ |>.symm.trans (tsum_congr fun i ↦ ?_)
-    rw [Equiv.coe_addRight, intervalRingFrobenius_teichmullerMonomial, hx,
-      algebraMap_self_mul_teichmullerMonomial]
-  · rw [tsum_eq_zero_of_not_summable
-        (hx₀ ∘ (hpow.summable_teichmullerMonomial_iff hπ hc hr' hs' x hx).1),
-      tsum_eq_zero_of_not_summable
-        (hx₀ ∘ (hpow.summable_teichmullerMonomial_iff hπ hc hr hs x hx).1),
-      map_zero, mul_zero]
+  -- The Frobenius is a homeomorphism and `π` is a unit, so both commute with infinite sums.
+  rw [Function.LeftInverse.map_tsum _ continuous_intervalRingFrobenius
+    continuous_intervalRingFrobeniusEquiv_symm
+    intervalRingFrobeniusEquiv_symm_intervalRingFrobenius,
+    ← coe_intervalRingUniformizer, ← smul_eq_mul (intervalRingUniformizer hpow hπ hc hr hs : B),
+    ← Units.smul_def, ← tsum_const_smul']
+  refine (Equiv.addRight (1 : ℤ)).tsum_eq _ |>.symm.trans (tsum_congr fun i ↦ ?_)
+  rw [Equiv.coe_addRight, intervalRingFrobenius_teichmullerMonomial, hx, Units.smul_def,
+    smul_eq_mul, coe_intervalRingUniformizer, algebraMap_self_mul_teichmullerMonomial]
 
 end Family
 
@@ -203,14 +201,11 @@ theorem intervalRingFrobenius_teichmullerSeries (a : A) :
 /-- Multiplication by `π` on the series corresponds to the `q`-th power on `A`. -/
 theorem teichmullerSeries_pow_natCard_residueField (a : A) :
     Θ (a ^ q) = algebraMap O B π * Θ a := by
-  rw [← intervalRingFrobenius_teichmullerSeries]
-  rcases lt_or_ge (f a) 1 with ha | ha
-  · rw [teichmullerSeries_def, teichmullerSeries_def,
-      (hpow.summable_teichmullerSeries hπ hc _ _ ha).map_tsum _ continuous_intervalRingFrobenius]
-    simp only [intervalRingFrobenius_teichmullerMonomial, map_pow]
-  · rw [teichmullerSeries_eq_zero_of_one_le ha, map_zero, teichmullerSeries_eq_zero_of_one_le]
-    rw [hpow a Nat.card_pos]
-    exact one_le_pow₀ ha
+  rw [← intervalRingFrobenius_teichmullerSeries, teichmullerSeries_def, teichmullerSeries_def,
+    Function.LeftInverse.map_tsum _ continuous_intervalRingFrobenius
+      continuous_intervalRingFrobeniusEquiv_symm
+      intervalRingFrobeniusEquiv_symm_intervalRingFrobenius]
+  simp only [intervalRingFrobenius_teichmullerMonomial, map_pow]
 
 /-- For `f(a) < 1` the series `Θ(a)` is natural in the coefficient algebra. -/
 theorem intervalRingMap_teichmullerSeries {A' : Type*} [CommRing A'] [Algebra O A'] {F' : Type*}

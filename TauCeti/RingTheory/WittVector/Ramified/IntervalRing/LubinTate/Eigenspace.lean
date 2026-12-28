@@ -166,8 +166,8 @@ private theorem exists_approx_of_mem_frobeniusEigenspace {b : B[hr, q*hr]}
   classical
   have hc0 := hc.1
   have hq0 : q ≠ 0 := Nat.card_pos.ne'
-  obtain ⟨S, d, hd, hS⟩ := exists_norm_sub_sum_teichmullerMonomial_lt b
-    (mul_pos (pow_pos hc0 2) hb0)
+  obtain ⟨S, d, hd, hS⟩ := exists_norm_sub_sum_teichmullerMonomial_lt
+    (PerfectRing.bijective_frobenius (R := A) (p := q)).surjective b (mul_pos (pow_pos hc0 2) hb0)
   have hcb : c ^ 2 * ‖b‖ ≤ c * ‖b‖ := by
     rw [sq, mul_assoc]
     exact mul_le_of_le_one_left (by positivity) hc.2.le

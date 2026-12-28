@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Glue
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
 
@@ -171,9 +172,9 @@ theorem norm_intervalRingRestrict_of_mem_frobeniusEigenspace {a : O}
           (mono hσ) (intervalRingRestrict hpow hπ hc hr _ le_rfl hrq (mono hrs) b)
         rw [max_eq_left h] at h'
         simpa only [h', intervalRingRestrict_intervalRingRestrict] using h''
-  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (q * s / r) hq
+  obtain ⟨n, hn⟩ := exists_lt_pow_mul hq hr (q * s)
   rw [norm_eq_max_norm_intervalRingRestrict le_rfl hrqs hrqs le_rfl b, eq_comm]
-  exact max_eq_left (key n _ hrqs le_rfl ((div_lt_iff₀ hr).1 hn).le)
+  exact max_eq_left (key n _ hrqs le_rfl hn.le)
 
 /-! ### Extension to larger annuli -/
 
@@ -292,11 +293,11 @@ theorem bijOn_intervalRingRestrict_frobeniusEigenspace (a : O) {r' s' : ℝ} (h�
     have hb' := mem_frobeniusEigenspace.1 hb
     rw [ha', zero_mul, ← intervalRingFrobeniusEquiv_apply, EmbeddingLike.map_eq_zero_iff] at hb'
     rw [map_zero, intervalRingRestrict_injective _ _ _ (hb'.trans (map_zero _).symm)]
-  · obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (s / s') hq
-    obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt (r' / r) hq
-    obtain ⟨b₁, hb₁, rfl⟩ := exists_extend_right_of_le_pow n h₂ ((div_lt_iff₀ hs').1 hn).le hb
-    obtain ⟨b₂, hb₂, rfl⟩ := exists_extend_left_of_le_pow (hrs := hrs) ha m h₁
-      ((div_lt_iff₀ hr).1 hm).le (h₁₂.trans h₂) hb₁
+  · obtain ⟨n, hn⟩ := exists_lt_pow_mul hq hs' s
+    obtain ⟨m, hm⟩ := exists_lt_pow_mul hq hr r'
+    obtain ⟨b₁, hb₁, rfl⟩ := exists_extend_right_of_le_pow n h₂ hn.le hb
+    obtain ⟨b₂, hb₂, rfl⟩ := exists_extend_left_of_le_pow (hrs := hrs) ha m h₁ hm.le
+      (h₁₂.trans h₂) hb₁
     exact ⟨b₂, hb₂, (intervalRingRestrict_intervalRingRestrict ..).symm⟩
 
 end TauCeti.RamifiedWittVector

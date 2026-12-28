@@ -333,21 +333,21 @@ theorem IsNonarchimedean.apply_aeval_le_pow_of_isWeightedHomogeneous {O A σ F :
         refine mul_le_mul (hO _) ?_ (apply_nonneg f _) zero_le_one
         refine (le_prod_of_submultiplicative_of_nonneg f (apply_nonneg f) h1
           (map_mul_le_mul f) _ _).trans (prod_le_prod₀ (fun i _ ↦ apply_nonneg f _) fun i hi ↦ ?_)
-        have hi' : w i ≤ m := calc
-          w i ≤ w i * s i := Nat.le_mul_of_pos_right _ (Finsupp.mem_support_iff.mp hi).bot_lt
-          _ ≤ m := hsm ▸ single_le_sum (f := fun i ↦ w i * s i) (fun _ _ ↦ Nat.zero_le _) hi
+        have hi' : w i ≤ m :=
+          (Finsupp.le_weight_of_ne_zero' w (Finsupp.mem_support_iff.mp hi)).trans_eq
+            (hP (mem_support_iff.mp hs))
         grw [map_pow_le_pow' h1, hx i hi']
     _ = D ^ m := by simp only [one_mul, ← pow_mul, prod_pow_eq_pow_sum, hsm]
 
 /-- **A Lipschitz estimate for weighted homogeneous polynomials.** Let `f` be a nonarchimedean ring
-seminorm on an `O`-algebra that is at most `1` on the image of `O`, and let `P` be a polynomial over
-`O` that is weighted homogeneous of weight `m`. If the weights `w i` are positive and two points `x`
-and `y` satisfy `f (x i) ≤ D ^ w i`, `f (y i) ≤ D ^ w i` and `f (x i - y i) ≤ E * D ^ (w i - 1)`,
-then `f (P(x) - P(y)) ≤ E * D ^ (m - 1)`. Only the variables of weight at most `m` matter, since the
-others do not occur in `P`. -/
+seminorm on an `O`-algebra, and let `P` be a polynomial over `O` that is weighted homogeneous of
+weight `m` and whose coefficients have images of seminorm at most `1`. If the weights `w i` are
+positive and two points `x` and `y` satisfy `f (x i) ≤ D ^ w i`, `f (y i) ≤ D ^ w i` and
+`f (x i - y i) ≤ E * D ^ (w i - 1)`, then `f (P(x) - P(y)) ≤ E * D ^ (m - 1)`. Only the variables of
+weight at most `m` matter, since the others do not occur in `P`. -/
 theorem IsNonarchimedean.apply_aeval_sub_aeval_le_of_isWeightedHomogeneous {O A σ F : Type*}
     [CommSemiring O] [CommRing A] [Algebra O A] [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F}
-    (hf : IsNonarchimedean f) (hO : ∀ a : O, f (algebraMap O A a) ≤ 1) {P : MvPolynomial σ O}
+    (hf : IsNonarchimedean f) {P : MvPolynomial σ O} (hc : ∀ s, f (algebraMap O A (P.coeff s)) ≤ 1)
     {w : σ → ℕ} {m : ℕ} (hP : P.IsWeightedHomogeneous w m) (hw : ∀ i, w i ≤ m → w i ≠ 0)
     {x y : σ → A} {D E : ℝ} (hD : 0 ≤ D) (hE : 0 ≤ E) (hx : ∀ i, w i ≤ m → f (x i) ≤ D ^ w i)
     (hy : ∀ i, w i ≤ m → f (y i) ≤ D ^ w i)
@@ -367,12 +367,12 @@ theorem IsNonarchimedean.apply_aeval_sub_aeval_le_of_isWeightedHomogeneous {O A 
   refine (hf.apply_sum_le_sup hs).trans (sup'_le hs _ fun s hs ↦ ?_)
   have hsm : ∑ i ∈ s.support, w i * s i = m := by
     simpa [Finsupp.weight_apply, Finsupp.sum, mul_comm] using hP (mem_support_iff.mp hs)
-  have hwm (i : σ) (hi : i ∈ s.support) : w i ≤ m := calc
-    w i ≤ w i * s i := Nat.le_mul_of_pos_right _ (Finsupp.mem_support_iff.mp hi).bot_lt
-    _ ≤ m := hsm ▸ single_le_sum (f := fun i ↦ w i * s i) (fun _ _ ↦ Nat.zero_le _) hi
+  have hwm (i : σ) (hi : i ∈ s.support) : w i ≤ m :=
+    (Finsupp.le_weight_of_ne_zero' w (Finsupp.mem_support_iff.mp hi)).trans_eq
+      (hP (mem_support_iff.mp hs))
   rw [← mul_sub]
   refine (map_mul_le_mul f _ _).trans
-    ((mul_le_of_le_one_left (apply_nonneg f _) (hO _)).trans ?_)
+    ((mul_le_of_le_one_left (apply_nonneg f _) (hc s)).trans ?_)
   rcases s.support.eq_empty_or_nonempty with hs0 | ⟨j, hj⟩
   · simpa [hs0] using by positivity
   have hdiv {k : ℕ} (hk : k ≠ 0) : E * D ^ (k - 1) = E / D * D ^ k := by

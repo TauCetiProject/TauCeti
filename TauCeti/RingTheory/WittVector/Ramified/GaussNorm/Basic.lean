@@ -497,7 +497,7 @@ theorem _root_.IsNonarchimedean.apply_coeff_teichmuller_add_sub_sub_le (hf : IsN
   have hy : aeval y Φ = 0 := by simp [Φ, y]
   have hxy : (aeval x Φ).coeff n = (aeval x Φ).coeff n - (aeval y Φ).coeff n := by simp [hy]
   rw [← hx, hxy, coeff_aeval, coeff_aeval]
-  refine (hf.apply_aeval_sub_aeval_le_of_isWeightedHomogeneous hO
+  refine (hf.apply_aeval_sub_aeval_le_of_isWeightedHomogeneous (fun _ ↦ hO _)
     (isWeightedHomogeneous_ramifiedWittStructure _ _ hΦ n) (by simp [hq]) hD
     (apply_nonneg f b) ?_ ?_ ?_).trans_eq (by rw [one_mul])
   · rintro ⟨i, k⟩ -
