@@ -5,10 +5,9 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Analysis.Fourier.LpSpace.EuclideanPlane
 public import TauCeti.Analysis.Fourier.MotionGroup
-public import TauCeti.Analysis.Fourier.LpSpace
-public import TauCeti.MeasureTheory.Function.Lp.EuclideanPlane
-public import TauCeti.RepresentationTheory.Continuous.LpKoopman
+public import TauCeti.RepresentationTheory.MotionGroup.QuasiRegular
 public import TauCeti.RepresentationTheory.MotionGroup.Realization
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.RepresentationTheory.MotionGroup.Intertwiner
@@ -22,7 +21,7 @@ With Mathlib's Fourier convention, the action on the circle of radius `ρ` is th
 model of frequency `-2πρ`.
 
 * `fourier_comp_motionApply_circle` gives the formula for the Fourier integral.
-* `fourierCircleEquiv` is a unitary equivalence onto the space of square-integrable
+* `Lp.fourierCircleEquiv` is a unitary equivalence onto the space of square-integrable
   families of circle functions with measure `2πρ dρ`.
 * `fourierCircleEquiv_quasiRegular` gives the intertwining law for every `L²` vector.
   Its exceptional set of radii may depend on the vector and motion.
@@ -40,54 +39,16 @@ model of frequency `-2πρ`.
 public noncomputable section
 
 open MeasureTheory Matrix.SpecialOrthogonalGroup Set Filter
+open MeasureTheory.Lp (fourierCircleEquiv fourierInvCircleEquiv)
 open scoped Real FourierTransform ENNReal
 
 namespace TauCeti.MotionGroup
-
-section QuasiRegular
-
-variable {n : ℕ}
-
-/-- Euclidean motions preserve Lebesgue measure in every dimension. -/
-theorem measurePreserving_motionApply (g : MotionGroup n) :
-    MeasurePreserving (motionApply g) volume volume := by
-  let k := Matrix.UnitaryGroup.toLinearIsometryEquiv
-    (Submonoid.inclusion Matrix.specialUnitaryGroup_le_unitaryGroup g.right)
-  simpa only [Function.comp_def, k, Matrix.UnitaryGroup.toLinearIsometryEquiv_apply,
-    Submonoid.coe_inclusion, Matrix.toLpLin_apply, funext (motionApply_def g)] using
-    (measurePreserving_add_left volume g.left.toAdd).comp k.measurePreserving
-
-/-- The action on points used to form the Koopman representation of Euclidean motions. -/
-local instance : MulAction (MotionGroup n) (EuclideanSpace ℝ (Fin n)) where
-  smul := motionApply
-  one_smul := motionApply_one
-  mul_smul := motionApply_mul
-
-/-- The quasi-regular representation of the Euclidean motion group on `L²(ℝⁿ)`,
-acting by pullback along the inverse motion. -/
-def quasiRegular (n : ℕ) :
-    ContRepresentation ℂ (MotionGroup n) (Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin n)))) :=
-  lpKoopman ℂ ℂ 2 volume measurePreserving_motionApply
-
-/-- The pullback operator on `L²` for the inverse motion. -/
-theorem quasiRegular_apply (g : MotionGroup n)
-    (f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin n)))) :
-    quasiRegular n g f =
-      Lp.compMeasurePreserving _ (measurePreserving_motionApply g⁻¹) f :=
-  lpKoopman_apply g f
-
-/-- The quasi-regular representation is unitary. -/
-theorem isUnitary_quasiRegular (n : ℕ) : (quasiRegular n).IsUnitary :=
-  isUnitary_lpKoopman
-
-end QuasiRegular
 
 local notation "E" => EuclideanSpace ℝ (Fin 2)
 local notation "𝕋" => AddCircle (2 * π)
 attribute [local instance] TauCeti.Probability.factTwoPiPosUniformCircle
 local notation "σ" => AddCircle.haarAddCircle (T := 2 * π)
 local notation "ν" => (ENNReal.ofReal (2 * π) • Measure.volumeIoiPow 1)
-local notation "H" => Lp ℂ 2 σ
 local notation "V" => Lp ℂ 2 (volume : Measure E)
 
 /-- On the circle of radius `ρ`, the Fourier integral transforms under the circle
@@ -101,34 +62,6 @@ theorem fourier_comp_motionApply_circle (g : MotionGroup 2) (f : E → ℂ) (ρ 
   push_cast
   ring_nf
 
-/-- The unitary Fourier transform in polar coordinates, with angular Haar probability
-and radial measure `2πρ dρ`. -/
-def fourierCircleEquiv : V ≃ₗᵢ[ℂ] Lp H 2 ν :=
-  (Lp.fourierTransformₗᵢ E ℂ).trans (Lp.planePolarEquiv ℂ ℂ (by simp))
-
-/-- The Fourier transform followed by passage to angular sections. -/
-theorem fourierCircleEquiv_apply (f : V) :
-    fourierCircleEquiv f = Lp.planePolarEquiv ℂ ℂ (by simp) (𝓕 f) := by
-  rw [fourierCircleEquiv, LinearIsometryEquiv.trans_apply, Lp.fourierTransformₗᵢ_apply]
-
-/-- The angular sections are represented by the `L²` Fourier transform in polar coordinates. -/
-theorem ae_ae_fourierCircleEquiv_apply (f : V) :
-    ∀ᵐ ρ ∂ν, ∀ᵐ ψ ∂σ, fourierCircleEquiv f ρ ψ =
-      (𝓕 f : V) ((ρ : ℝ) • (circleSphereHomeomorph ψ : E)) := by
-  rw [fourierCircleEquiv_apply]
-  exact Lp.ae_ae_planePolarEquiv_apply ℂ _ _
-
-/-- For an integrable, square-integrable function, almost every angular section is
-represented by its Fourier integral restricted to the circle. -/
-theorem ae_ae_fourierCircleEquiv_toLp {f : E → ℂ} (hf : Integrable f) (h₂ : MemLp f 2) :
-    ∀ᵐ ρ ∂ν, ∀ᵐ ψ ∂σ, fourierCircleEquiv (h₂.toLp f) ρ ψ =
-      𝓕 f ((ρ : ℝ) • (circleSphereHomeomorph ψ : E)) := by
-  have h := measurePreserving_smul_circleSphereHomeomorph.quasiMeasurePreserving.ae_eq_comp
-    (hf.coeFn_fourier_toLp h₂)
-  filter_upwards [ae_ae_fourierCircleEquiv_apply (h₂.toLp f), Measure.ae_ae_of_ae_prod h]
-    with ρ hρ hρ'
-  filter_upwards [hρ, hρ'] with ψ hψ hψ' using hψ.trans hψ'
-
 private theorem fourierCircleEquiv_quasiRegular_toLp (g : MotionGroup 2)
     {f : E → ℂ} (hf : Integrable f) (h₂ : MemLp f 2) :
     ∀ᵐ ρ : Ioi (0 : ℝ) ∂ν, ∀ U, IsCircleRealization (-(2 * π * (ρ : ℝ))) U →
@@ -136,8 +69,8 @@ private theorem fourierCircleEquiv_quasiRegular_toLp (g : MotionGroup 2)
         U g (fourierCircleEquiv (h₂.toLp f) ρ) := by
   have hg := measurePreserving_motionApply g⁻¹
   rw [quasiRegular_apply, Lp.toLp_compMeasurePreserving]
-  filter_upwards [ae_ae_fourierCircleEquiv_toLp (hg.integrable_comp_of_integrable hf)
-    (h₂.comp_measurePreserving hg), ae_ae_fourierCircleEquiv_toLp hf h₂] with ρ h₁ h₀ U hU
+  filter_upwards [(hg.integrable_comp_of_integrable hf).ae_ae_fourierCircleEquiv_toLp
+    (h₂.comp_measurePreserving hg), hf.ae_ae_fourierCircleEquiv_toLp h₂] with ρ h₁ h₀ U hU
   apply Lp.ext
   have hs := (measurePreserving_sub_right σ (rotAngleHom g.right).toAdd).quasiMeasurePreserving
   filter_upwards [h₁, hs.ae h₀, hU.ae_eq g (fourierCircleEquiv (h₂.toLp f) ρ)] with ψ h h' hu
@@ -163,39 +96,14 @@ theorem fourierCircleEquiv_quasiRegular (g : MotionGroup 2) (f : V) :
   · rw [SchwartzMap.toLpCLM_apply, SchwartzMap.toLp, dite_eq_right two_ne_zero]
     exact fourierCircleEquiv_quasiRegular_toLp g φ.integrable _
 
-/-- The positive-frequency convention uses the inverse Fourier transform in polar coordinates. -/
-def fourierInvCircleEquiv : V ≃ₗᵢ[ℂ] Lp H 2 ν :=
-  (Lp.fourierTransformₗᵢ E ℂ).symm.trans (Lp.planePolarEquiv ℂ ℂ (by simp))
-
-/-- The inverse Fourier transform followed by passage to angular sections. -/
-theorem fourierInvCircleEquiv_apply (f : V) :
-    fourierInvCircleEquiv f = Lp.planePolarEquiv ℂ ℂ (by simp) (𝓕⁻ f) := by
-  rw [fourierInvCircleEquiv, LinearIsometryEquiv.trans_apply, Lp.fourierTransformₗᵢ_symm_apply]
-
-/-- Inverting the sign of the Fourier kernel shifts the angular sections by half a turn. -/
-theorem fourierInvCircleEquiv_ae_eq_translateLp (f : V) :
-    fourierInvCircleEquiv f =ᵐ[ν] fun ρ ↦
-      Measure.translateLp σ 2 (π : 𝕋) (fourierCircleEquiv f ρ) := by
-  rw [fourierInvCircleEquiv_apply]
-  have h := measurePreserving_smul_circleSphereHomeomorph.quasiMeasurePreserving.ae_eq_comp
-    (Lp.coeFn_fourierInv f)
-  filter_upwards [Lp.ae_ae_planePolarEquiv_apply ℂ (by simp) (𝓕⁻ f : V),
-    Measure.ae_ae_of_ae_prod h, ae_ae_fourierCircleEquiv_apply f] with ρ h₁ h₂ h₃
-  apply Lp.ext
-  have hs := (measurePreserving_add_right σ (π : 𝕋)).quasiMeasurePreserving
-  filter_upwards [h₁, h₂, hs.ae h₃, Measure.coeFn_translateLp (π : 𝕋) (fourierCircleEquiv f ρ)]
-    with ψ hψ hψ' hsψ ht
-  simp only [Function.comp_apply] at hψ' ht
-  rw [hψ, hψ', ht, hsψ, circleSphereHomeomorph_add_pi, smul_neg]
-
 /-- **Positive-frequency decomposition.** The inverse Fourier transform identifies
 the quasi-regular representation with the family `T_{2πρ}` for `ρ > 0`. -/
 theorem fourierInvCircleEquiv_quasiRegular (g : MotionGroup 2) (f : V) :
     ∀ᵐ ρ : Ioi (0 : ℝ) ∂ν, ∀ U, IsCircleRealization (2 * π * (ρ : ℝ)) U →
       fourierInvCircleEquiv (quasiRegular 2 g f) ρ = U g (fourierInvCircleEquiv f ρ) := by
   filter_upwards [fourierCircleEquiv_quasiRegular g f,
-    fourierInvCircleEquiv_ae_eq_translateLp (quasiRegular 2 g f),
-    fourierInvCircleEquiv_ae_eq_translateLp f] with ρ h h₁ h₀ U hU
+    Lp.fourierInvCircleEquiv_ae_eq_translateLp (quasiRegular 2 g f),
+    Lp.fourierInvCircleEquiv_ae_eq_translateLp f] with ρ h h₁ h₀ U hU
   obtain ⟨W, hW⟩ := exists_circleRealization (-(2 * π * (ρ : ℝ)))
   rw [h₁, h₀, h W hW]
   exact hW.translateLp_pi_intertwines (by rw [neg_neg]; exact hU) g _
