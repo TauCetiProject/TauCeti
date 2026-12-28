@@ -14,6 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.Gram.Integral
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.GramDet
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL.Swap
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Swap
+import TauCeti.Data.Fin.Basic
 
 /-!
 # The potential of the LLL algorithm
@@ -115,7 +116,7 @@ The identity is stated without division and holds for every family. -/
 theorem lllPotential_comp_swap_mul (c : Fin n → E) {j k : Fin n} (hjk : j.val + 1 = k.val) :
     lllPotential (c ∘ Equiv.swap j k) * ‖gramSchmidt ℝ c j‖ ^ 2 =
       lllPotential c * ‖gramSchmidt ℝ (c ∘ Equiv.swap j k) j‖ ^ 2 := by
-  have hcov : j ⋖ k := Fin.covBy_iff.mpr (Nat.covBy_iff_add_one_eq.mpr hjk)
+  have hcov : j ⋖ k := Fin.covBy_of_val_add_one_eq hjk
   have hexp : 2 * (n - 1 - (j : ℕ)) = 2 * (n - 1 - (k : ℕ)) + 2 := by omega
   -- Put the extra squared length at j so that only the two exchanged factors differ.
   have hprod (d : Fin n → E) (r : ℝ) : lllPotential d * r =
@@ -140,7 +141,7 @@ theorem _root_.LinearIndependent.lllPotential_comp_swap_lt {c : Fin n → E}
       (3 / 4 - lllCoefficient c k j ^ 2) * ‖gramSchmidt ℝ c j‖ ^ 2) :
     lllPotential (c ∘ Equiv.swap j k) < 3 / 4 * lllPotential c := by
   have hsq := norm_gramSchmidt_comp_swap_left_sq c
-    (Fin.covBy_iff.mpr (Nat.covBy_iff_add_one_eq.mpr hjk))
+    (Fin.covBy_of_val_add_one_eq hjk)
   refine lt_of_mul_lt_mul_right ?_ (sq_nonneg ‖gramSchmidt ℝ c j‖)
   rw [lllPotential_comp_swap_mul c hjk, mul_right_comm, mul_comm (3 / 4 * _)]
   exact mul_lt_mul_of_pos_left (by linarith) hc.lllPotential_pos

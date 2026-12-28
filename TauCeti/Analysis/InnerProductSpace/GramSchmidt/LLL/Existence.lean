@@ -12,6 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL.Swap
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Swap
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
 import TauCeti.Analysis.Normed.MulAction
+import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
@@ -123,7 +124,7 @@ theorem _root_.LinearIndependent.exists_isLLLReduced {b : Fin n → E} (hb : Lin
   refine ⟨c, hspan, hc, fun {i j} ↦ hμ i j, fun {i j} hji ↦ ?_⟩
   by_contra! hviol
   -- The exchange at a failing Lovász condition, followed by size reduction, gives a smaller member.
-  have hcov : j ⋖ i := Fin.covBy_iff.mpr (Nat.covBy_iff_add_one_eq.mpr hji)
+  have hcov : j ⋖ i := Fin.covBy_of_val_add_one_eq hji
   obtain ⟨d, hdspan, hdgs, hdμ⟩ := exists_sizeReduced (c ∘ Equiv.swap j i)
   have hj : ‖gramSchmidt ℝ d j‖ < ‖gramSchmidt ℝ c j‖ := by
     refine lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) ?_
