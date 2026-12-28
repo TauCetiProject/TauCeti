@@ -27,6 +27,7 @@ or `A j i ≠ 0`. Symmetric elimination on `A` is modelled by elimination on thi
   off the edges of `G`.
 * `Matrix.matrixGraph_transpose`: a matrix and its transpose have the same graph.
 * `Matrix.matrixGraph_map`: an injective zero-preserving map of the entries keeps the graph.
+* `Matrix.matrixGraph_submatrix`: a principal submatrix has the induced sparsity graph.
 * `Matrix.matrixGraph_submatrix_symm`: relabelling rows and columns by the same bijection relabels
   the graph.
 
@@ -86,18 +87,16 @@ theorem matrixGraph_map {S F : Type*} [Zero S] [FunLike F R S] [ZeroHomClass F R
   ext i j
   simp only [matrixGraph_adj, map_apply, map_ne_zero_iff f hf]
 
+/-- The graph of a principal submatrix is the pullback of the graph along the index embedding. -/
+theorem matrixGraph_submatrix {κ : Type*} (A : Matrix ι ι R) (f : κ ↪ ι) :
+    matrixGraph (A.submatrix f f) = (matrixGraph A).comap f := by
+  ext i j
+  simp only [SimpleGraph.comap_adj, matrixGraph_adj, submatrix_apply, ne_eq, f.injective.eq_iff]
+
 /-- Relabelling the rows and the columns of a matrix by the same bijection `e` relabels its
 graph: `A.submatrix e.symm e.symm` has the entry `A i j` at `(e i, e j)`. -/
 theorem matrixGraph_submatrix_symm {κ : Type*} (A : Matrix ι ι R) (e : ι ≃ κ) :
-    matrixGraph (A.submatrix e.symm e.symm) = (matrixGraph A).map e.toEmbedding := by
-  ext i j
-  rw [SimpleGraph.map_adj]
-  constructor
-  · intro h
-    refine ⟨e.symm i, e.symm j, ?_, e.apply_symm_apply i, e.apply_symm_apply j⟩
-    simpa only [matrixGraph_adj, submatrix_apply, ne_eq, e.symm.injective.eq_iff] using h
-  · rintro ⟨u, v, h, rfl, rfl⟩
-    simpa only [matrixGraph_adj, submatrix_apply, Equiv.coe_toEmbedding, Equiv.symm_apply_apply,
-      ne_eq, e.injective.eq_iff] using h
+    matrixGraph (A.submatrix e.symm e.symm) = (matrixGraph A).map e.toEmbedding :=
+  (matrixGraph_submatrix A e.symm.toEmbedding).trans (SimpleGraph.comap_symm _ e)
 
 end Matrix

@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Chordal.Elimination.Tree
 public import TauCeti.LinearAlgebra.Matrix.Fill
 public import TauCeti.LinearAlgebra.Matrix.LU
+import TauCeti.Combinatorics.SimpleGraph.Chordal.Elimination.Reorder
 import TauCeti.LinearAlgebra.Matrix.Cholesky.Equiv
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
@@ -31,6 +32,9 @@ factor. The graph-level statement, that the filled graph
 and the elimination tree of the reordered graph are the reordered ones, is
 `SimpleGraph.filledGraph_map_of_isTopological`.
 
+For a positive definite matrix `A`, take `B := A.reindex σ` in the Cholesky results below.
+Then `PosDefMatrix.coe_reindex` supplies the reindexing hypothesis.
+
 Some condition on `σ` is needed: a positive definite matrix whose graph is the path `0 – 1 – 2`
 has a Cholesky factor without fill, and exchanging `0` and `1` turns its graph into the star with
 centre `0`. If the entries off the diagonal are negative, the Cholesky factor of the reordered
@@ -38,6 +42,8 @@ matrix has a nonzero entry `(2, 1)`, the fill edge `{1, 2}` of the star.
 
 ## Main results
 
+* `Matrix.filledGraph_matrixGraph_submatrix_of_isTopological`: for a topological ordering `σ` of
+  the elimination tree, the filled graph of the reordered matrix is the relabelled filled graph.
 * `Matrix.IsLU.reindex_of_isTopological`: over an integral domain, if the proper leading principal
   minors of `A` are nonzero and `A = L * U`, then reordering `A`, `L` and `U` by a topological
   ordering of the elimination tree gives an LU factorization of the reordered matrix.
@@ -61,6 +67,17 @@ open scoped Matrix
 namespace Matrix
 
 variable {n : ℕ} {K : Type*}
+
+/-- **Equivalent reorderings of a sparse matrix.** Let `σ` number every vertex of the elimination
+tree of the graph of a square matrix `A` before its parent. Then the filled graph of the reordered
+matrix `A.submatrix σ.symm σ.symm` is the filled graph of `A` relabelled by `σ`. -/
+theorem filledGraph_matrixGraph_submatrix_of_isTopological {R : Type*} [Zero R]
+    (A : Matrix (Fin n) (Fin n) R) {σ : Equiv.Perm (Fin n)}
+    (hσ : ∀ i j, (Matrix.matrixGraph A).IsEtreeParent j i → σ j < σ i) :
+    (Matrix.matrixGraph (A.submatrix σ.symm σ.symm)).filledGraph =
+      (Matrix.matrixGraph A).filledGraph.map σ.toEmbedding := by
+  rw [Matrix.matrixGraph_submatrix_symm]
+  exact (SimpleGraph.filledGraph_map_of_isTopological _ σ.toEmbedding hσ).1
 
 /-- **LU factors of a topological reordering.** Over an integral domain, let the proper leading
 principal minors of `A` be nonzero and `A = L * U` be an LU factorization. If the permutation `σ`
