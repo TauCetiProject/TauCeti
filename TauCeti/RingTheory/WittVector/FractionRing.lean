@@ -10,6 +10,8 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.Isocrystal
+public import TauCeti.RingTheory.Localization.Away.Basic
+public import TauCeti.RingTheory.Valuation.ToAdditive
 import Mathlib.Algebra.Algebra.Operations
 import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import TauCeti.LinearAlgebra.Span.Basic
@@ -17,6 +19,7 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Localization.FractionRing
 import TauCeti.RingTheory.RootsOfUnity.MinimalPeriod
+import TauCeti.RingTheory.Valuation.AddValuation
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
@@ -66,6 +69,10 @@ Frobenius.
 * `WittVector.FractionRing.isUniformizer_natCast`: `p` is a uniformizer of this valuation.
 * `WittVector.FractionRing.exists_minimalPeriod_frobenius_eq`: for an algebraically closed field
   `k`, the Frobenius of `K(p, k)` has elements of every minimal period.
+* `TauCeti.WittVector.awayAddVal`: the additive `p`-adic valuation of `W(k)[1/p]`, normalized by
+  `v(p) = 1`; its ring of integers is `W(k)` (`TauCeti.WittVector.integers_awayAddVal`), and maps
+  induced by ring maps `W(k) → W(L)` preserve it
+  (`TauCeti.WittVector.awayAddVal_awayNatCastMap`).
 * `TauCeti.WittVector.FractionRing.map`: the map `K(p, k) →+* K(p, L)` induced by an injective
   map `k → L` of domains; `map_algebraMap` evaluates it on `W(k)`.
 * `TauCeti.WittVector.FractionRing.map_frobenius`: for perfect rings, `map` commutes with the
@@ -302,6 +309,80 @@ theorem exists_minimalPeriod_frobenius_eq (p : ℕ) [Fact p.Prime] (k : Type*) [
   · exact forall_const ℕ
 
 end WittVector.FractionRing
+
+/-! ### The valuation of `W(k)[1/p]` -/
+
+namespace TauCeti.WittVector
+
+section Away
+
+variable (p : ℕ) [Fact p.Prime] (k : Type*) [Field k] [CharP k p] [PerfectRing k p]
+
+/-- **The `p`-adic valuation of `W(k)[1/p]`**, for a perfect field `k` of characteristic `p`,
+written additively and normalized by `v(p) = 1`. -/
+noncomputable def awayAddVal :
+    AddValuation (Localization.Away (p : WittVector p k)) (WithTop ℤ) :=
+  ((IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k)).addVal.comap
+    (IsLocalization.algEquiv (Submonoid.powers (p : WittVector p k))
+      (Localization.Away (p : WittVector p k)) K(p, k)).toRingEquiv.toRingHom
+
+variable {p k}
+
+theorem awayAddVal_apply (x : Localization.Away (p : WittVector p k)) :
+    awayAddVal p k x = ((IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation
+      K(p, k)).addVal (IsLocalization.algEquiv (Submonoid.powers (p : WittVector p k))
+        (Localization.Away (p : WittVector p k)) K(p, k) x) :=
+  (rfl)
+
+/-- The valuation of `W(k)[1/p]` is normalized by `v(p) = 1`. -/
+@[simp]
+theorem awayAddVal_natCast_p :
+    awayAddVal p k (p : Localization.Away (p : WittVector p k)) = 1 := by
+  rw [awayAddVal_apply, map_natCast]
+  exact Valuation.addVal_eq_coe.mpr (WittVector.FractionRing.valuation_natCast_p p k)
+
+/-- `W(k)` is the ring of integers of the valuation of `W(k)[1/p]`. -/
+theorem integers_awayAddVal :
+    (AddValuation.toValuation (awayAddVal p k)).Integers (WittVector p k) := by
+  have key (x : Localization.Away (p : WittVector p k)) :
+      AddValuation.toValuation (awayAddVal p k) x ≤ 1 ↔
+        (IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k)
+          (IsLocalization.algEquiv (Submonoid.powers (p : WittVector p k)) _ K(p, k) x) ≤ 1 := by
+    rw [← Valuation.mem_integer_iff, AddValuation.mem_integer_toValuation_iff, awayAddVal_apply,
+      ← AddValuation.expNeg_le_one_iff, Valuation.expNeg_addVal]
+  have hK := TauCeti.IsDiscreteValuationRing.integers_valuation_maximalIdeal
+    (R := WittVector p k) K(p, k)
+  refine ⟨IsFractionRing.injective _ _, fun x ↦ (key _).mpr ?_, fun x hx ↦ ?_⟩
+  · rw [AlgEquiv.commutes]
+    exact hK.map_le_one x
+  · obtain ⟨y, hy⟩ := hK.exists_of_le_one ((key x).mp hx)
+    exact ⟨y, (IsLocalization.algEquiv (Submonoid.powers (p : WittVector p k)) _ K(p, k)).injective
+      ((AlgEquiv.commutes _ y).trans hy)⟩
+
+/-- The map `W(k)[1/p] → W(L)[1/p]` induced by a ring map `W(k) → W(L)` preserves the
+valuations. For `L = k` and a power of the Frobenius of `W(k)`, this says that the Frobenius of
+`W(k)[1/p]` is an isometry. -/
+@[simp]
+theorem awayAddVal_awayNatCastMap {L : Type*} [Field L] [CharP L p] [PerfectRing L p]
+    (f : WittVector p k →+* WittVector p L) (x : Localization.Away (p : WittVector p k)) :
+    awayAddVal p L (Localization.awayNatCastMap p f x) = awayAddVal p k x := by
+  let e := IsLocalization.algEquiv (Submonoid.powers (p : WittVector p k))
+    (Localization.Away (p : WittVector p k)) K(p, k)
+  let e' := IsLocalization.algEquiv (Submonoid.powers (p : WittVector p L))
+    (Localization.Away (p : WittVector p L)) K(p, L)
+  have h := TauCeti.IsDiscreteValuationRing.valuation_map_eq_of_irreducible (φ := f)
+    (σ := (e' : _ →+* K(p, L)).comp
+      ((Localization.awayNatCastMap p f).comp (e.symm : K(p, k) →+* _)))
+    (fun x ↦ by simp) (π := (p : WittVector p k))
+    (by rw [map_natCast]; exact WittVector.irreducible p) (e x)
+  rw [awayAddVal_apply, awayAddVal_apply, Valuation.addVal_apply, Valuation.addVal_apply]
+  refine congrArg WithZero.negLog (Eq.trans ?_ h)
+  rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_coe, RingHom.coe_coe,
+    AlgEquiv.symm_apply_apply]
+
+end Away
+
+end TauCeti.WittVector
 
 /-! ### Maps of coefficient rings -/
 

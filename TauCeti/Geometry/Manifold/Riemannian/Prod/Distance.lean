@@ -105,6 +105,29 @@ theorem riemannianEDist_prod_le_add (p q : M × N) :
   obtain ⟨x', y'⟩ := q
   simpa only [riemannianEDist_prod_same_right, riemannianEDist_prod_same_left] using h
 
+section ProductMetric
+
+variable {M N : Type*} [PseudoEMetricSpace M] [ChartedSpace H M]
+  [PseudoEMetricSpace N] [ChartedSpace K N]
+  [RiemannianBundle (TangentSpace I : M → Type _)]
+  [RiemannianBundle (TangentSpace J : N → Type _)]
+  [IsRiemannianManifold I M] [IsRiemannianManifold J N]
+
+/-- The maximum product distance is at most the intrinsic Riemannian product distance. -/
+theorem edist_prod_le_riemannianEDist (x y : M × N) :
+    edist x y ≤ riemannianEDist (I.prod J) x y := by
+  rw [Prod.edist_eq, IsRiemannianManifold.out (I := I), IsRiemannianManifold.out (I := J)]
+  exact max_le (riemannianEDist_fst_le_prod x y) (riemannianEDist_snd_le_prod x y)
+
+/-- The intrinsic Riemannian product distance is at most twice the maximum product distance. -/
+theorem riemannianEDist_prod_le_two_mul_edist (x y : M × N) :
+    riemannianEDist (I.prod J) x y ≤ 2 * edist x y := by
+  refine (riemannianEDist_prod_le_add x y).trans ?_
+  rw [← IsRiemannianManifold.out (I := I), ← IsRiemannianManifold.out (I := J), two_mul]
+  exact add_le_add (le_max_left _ _) (le_max_right _ _)
+
+end ProductMetric
+
 variable [IsManifold I 1 M] [IsManifold J 1 N]
   [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)]
   [IsContinuousRiemannianBundle F (TangentSpace J : N → Type _)]

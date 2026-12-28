@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 public import TauCeti.Probability.Distributions.Rademacher.Basic
+import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.KantorovichRubinstein
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Rademacher
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
@@ -25,7 +26,9 @@ The distance from `N(m, v)` to the unit mass at its mean is the mean absolute de
 `1/2` at `±1`, is `E | |X| - 1 |`, an instance of the formula
 `TauCeti.wassersteinEDist_rademacherMeasure_of_isNegInvariant` for symmetric laws. These values
 are the reference points against which bounds on the distance to the standard normal law, such as
-those of Stein's method, are tested.
+those of Stein's method, are tested. Conversely, weak duality with the `1`-Lipschitz function `|x|`
+bounds the distance from `N(0, v)` to any measure `μ` from below by
+`E|X| - ∫ |x| dμ = √(2v/π) - ∫ |x| dμ`.
 
 ## Main results
 
@@ -34,6 +37,8 @@ those of Stein's method, are tested.
 * `TauCeti.wassersteinEDist_dirac_gaussianReal`: `W₁(δ_m, N(m, v)) = √(2v/π)`.
 * `TauCeti.wassersteinEDist_rademacherMeasure_gaussianReal`: the `W₁`-distance from the
   Rademacher law to `N(0, v)` is `E | |X| - 1 |`.
+* `TauCeti.ofReal_sqrt_sub_integral_abs_le_wassersteinEDist_gaussianReal`:
+  `√(2v/π) - ∫ |x| dμ ≤ W₁(μ, N(0, v))`.
 -/
 
 public section
@@ -69,5 +74,26 @@ theorem wassersteinEDist_rademacherMeasure_gaussianReal (v : ℝ≥0) :
       ENNReal.ofReal (∫ x, |(|x| - 1)| ∂gaussianReal 0 v) :=
   wassersteinEDist_rademacherMeasure_of_isNegInvariant
     (hasFiniteMoment_gaussianReal ENNReal.one_ne_top 0 v)
+
+/-- Every measure `μ` on `ℝ` is at `1`-Wasserstein distance at least
+`E|X| - ∫ |x| dμ = √(2v/π) - ∫ |x| dμ` from a centred Gaussian law `X ∼ N(0, v)`, by
+Kantorovich–Rubinstein weak duality with the `1`-Lipschitz function `|x|`. If `|x|` is not
+`μ`-integrable, the distance is infinite. -/
+theorem ofReal_sqrt_sub_integral_abs_le_wassersteinEDist_gaussianReal (μ : Measure ℝ) (v : ℝ≥0) :
+    ENNReal.ofReal (√(2 * v / π) - ∫ x, |x| ∂μ) ≤ wassersteinEDist 1 μ (gaussianReal 0 v) := by
+  by_cases hW : wassersteinEDist 1 μ (gaussianReal 0 v) = ∞
+  · simp [hW]
+  rw [wassersteinEDist_comm measurable_edist] at hW
+  have := isProbabilityMeasure_right_of_wassersteinEDist_ne_top hW
+  have hμ : Integrable (fun x => |x|) μ :=
+    (memLp_one_iff_integrable.1 <| hasFiniteMoment_iff_memLp_id.1 <|
+      (hasFiniteMoment_iff_wassersteinEDist_ne_top_of_hasFiniteMoment measurable_edist
+        (hasFiniteMoment_gaussianReal ENNReal.one_ne_top 0 v)).2 hW).abs
+  have hlip : LipschitzWith 1 (fun x : ℝ => -|x|) := by
+    simp_rw [← Real.norm_eq_abs]
+    exact lipschitzWith_one_norm.neg
+  have hd := ofReal_integral_sub_integral_le_wassersteinEDist_one hlip hμ.neg
+    (Probability.integrable_abs_gaussianReal 0 v).neg
+  rwa [integral_neg, integral_neg, Probability.integral_abs_gaussianReal, neg_sub_neg] at hd
 
 end TauCeti

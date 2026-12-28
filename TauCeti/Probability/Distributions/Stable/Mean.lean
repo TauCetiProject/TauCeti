@@ -79,12 +79,7 @@ theorem integrable_id_stableMeasure_iff (hα : α ∈ Ioc 0 2) (hβ : |β| ≤ 1
   · rw [stableMeasure_two hβ]
     simp only [show (1 : ℝ) < 2 by norm_num, or_true, iff_true]
     exact (memLp_id_gaussianReal 1).integrable (by norm_num)
-  have hmap : (stableMeasure α β 1 0).map (fun x ↦ m + (s : ℝ) * x) =
-      stableMeasure α β s m := by
-    simpa [Real.sign_of_pos (NNReal.coe_pos.mpr hs), Real.nnNorm_of_nonneg s.val_nonneg] using
-      (stableMeasure_map_affine (α := α) (β := β) (s := 1) (m := 0) (a := m)
-        (b := (s : ℝ)) (Or.inl (NNReal.coe_ne_zero.mpr hs.ne')))
-  rw [← hmap, ← memLp_one_iff_integrable,
+  rw [← stableMeasure_one_zero_map_affine, ← memLp_one_iff_integrable,
     memLp_id_map_affine_iff (NNReal.coe_ne_zero.mpr hs.ne'), memLp_one_iff_integrable,
     integrable_id_stableMeasure_one_zero_iff ⟨hα.1, hα2⟩ hβ]
   simp [hs.ne']

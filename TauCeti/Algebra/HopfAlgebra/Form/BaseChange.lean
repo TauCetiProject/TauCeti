@@ -37,8 +37,6 @@ every algebra `S'` over a Dedekind localization of `R`, although `A` need not be
 
 ## Main definitions
 
-* `Subalgebra.IsTensorSeparated K A S`: the kernel of the tensor cube of `A` over that of `H`
-  vanishes in `S ⊗[R] (A ⊗[R] (A ⊗[R] A))`.
 * `Subalgebra.IsStableUnderHopfOps.baseChangeHopfAlgebra`: the Hopf algebra `S ⊗[R] A` over `S`.
 * `Subalgebra.IsStableUnderHopfOps.baseChangeCancelBialgEquiv`: for an `S`-algebra `S'`, the
   isomorphism of bialgebras `S' ⊗[S] (S ⊗[R] A) ≃ S' ⊗[R] A`.
@@ -63,13 +61,6 @@ section Defs
 
 variable [Algebra K H] [Algebra R H] [IsScalarTower R K H]
 
-variable (K) in
-/-- The kernel of `A ⊗[R] (A ⊗[R] A) → H ⊗[K] (H ⊗[K] H)` vanishes after base change to `S`. This is
-what the Hopf operations of `H` need in order to descend to `S ⊗[R] A`. -/
-class IsTensorSeparated (A : Subalgebra R H) (S : Type*) [CommRing S] [Algebra R S] : Prop where
-  /-- An element of the kernel of `tensorCubeMap` has zero image in the base change. -/
-  one_tmul_eq_zero (t : A ⊗[R] (A ⊗[R] A)) : tensorCubeMap K A t = 0 → (1 : S) ⊗ₜ[R] t = 0
-
 variable {A : Subalgebra R H} {S : Type*} [CommRing S] [Algebra R S]
 
 /-- Elements of the tensor cube of `A` with the same image over `H` agree after base change. -/
@@ -82,23 +73,6 @@ theorem baseChangeCube_eq_of_tensorCubeMap_eq
     (by rw [map_sub, h, sub_self])
   rw [TensorProduct.tmul_sub, sub_eq_zero] at this
   exact TensorProduct.baseChangeCube_eq_of_one_tmul_eq R this
-
-/-- Elements of the tensor square of `A` with the same image over `H` have the same image in the
-base change. -/
-theorem one_tmul_eq_of_tensorSquareMap_eq [IsTensorSeparated K A S]
-    {t u : A ⊗[R] A} (h : tensorSquareMap K A t = tensorSquareMap K A u) :
-    (1 : S) ⊗ₜ[R] t = 1 ⊗ₜ u := by
-  have h1 := IsTensorSeparated.one_tmul_eq_zero (K := K) (S := S) ((1 : A) ⊗ₜ[R] (t - u))
-    (by rw [tensorCubeMap_tmul, map_sub, h, sub_self, TensorProduct.tmul_zero])
-  -- Multiplying the first two factors is a retraction of `x ↦ 1 ⊗ x`.
-  let m : A ⊗[R] (A ⊗[R] A) →ₗ[R] A ⊗[R] A :=
-    (LinearMap.mul' R A).rTensor A ∘ₗ (TensorProduct.assoc R A A A).symm.toLinearMap
-  have hm (x : A ⊗[R] A) : m (1 ⊗ₜ x) = x := by
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => rw [TensorProduct.tmul_add, map_add, hx, hy]
-    | tmul a b => simp [m]
-  have h3 : (1 : S) ⊗ₜ[R] (t - u) = 0 := by simpa [hm] using congrArg (m.lTensor S) h1
-  rwa [TensorProduct.tmul_sub, sub_eq_zero] at h3
 
 /-- Elements of the tensor square of `A` with the same image over `H` agree after base change. -/
 theorem baseChangeSquare_eq_of_tensorSquareMap_eq [IsTensorSeparated K A S] {t u : A ⊗[R] A}
