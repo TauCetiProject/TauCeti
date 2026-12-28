@@ -32,9 +32,7 @@ for weak solutions `u ∈ W^{1,p}_0(Ω)`, tested against `C_c^∞(Ω)`, at every
 
 The solution does not need to have finite energy: `p < 2` is allowed. This is the global counterpart
 of the interior regularity theorem
-`TauCeti.PDE.exists_memLp_gradient_ball_and_eLpNorm_le_of_memVMO_of_w1p`. Solutions near a portion
-of the boundary, with a scalar datum as well, are treated in
-`TauCeti.Analysis.PDE.Regularity.Boundary.Curved.VanishingMeanOscillation.Bootstrap`.
+`TauCeti.PDE.exists_memLp_gradient_ball_and_eLpNorm_le_of_memVMO_of_w1p`.
 
 Both statements hold uniformly in the coefficients. There is a threshold `δ > 0`, depending only on
 `n`, the exponents and a bound for `Λ / λ`, such that it is enough that the VMO modulus of `a` is at

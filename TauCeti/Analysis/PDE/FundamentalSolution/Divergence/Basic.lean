@@ -51,7 +51,8 @@ accepts data in divergence form: localizing a weak solution of `-div(a ∇u) = -
 ## Data supported in a bounded set
 
 When `h` is integrable and vanishes off a bounded set `Ω`, the same field is controlled on `Ω`
-for all exponents `1 ≤ p ≤ q ≤ ∞` with `1 / p - 1 / q < 1 / d`:
+for all exponents `1 ≤ p ≤ q ≤ ∞` with `1 / p - 1 / q < 1 / d`, and for `p = 1`, `q = ∞` when
+`d = 1`:
 
 `‖H‖_{L^q(Ω)} ≤ C diam(Ω)^(1 - d (1 / p - 1 / q)) ‖h‖_{Lᵖ(Ω)}`
 
@@ -670,7 +671,7 @@ sets.** Let `E` be a nontrivial finite-dimensional real inner product space of d
 an additive Haar measure `μ`. Every integrable `h` with compact support is minus the divergence of
 a field `H`: `∫ ⟪H, ∇φ⟫ = ∫ h φ` for every `C¹` function `φ` with compact support. On every bounded
 set `Ω` off which `h` vanishes, `H` is controlled for all exponents `1 ≤ p ≤ q ≤ ∞` with
-`d (1 / p - 1 / q) < 1`, by
+`d (1 / p - 1 / q) < 1`, and at the endpoint `p = 1`, `q = ∞` when `d = 1`, by
 
 `‖H‖_{L^q(Ω)} ≤ μ(B(0, 1))⁻¹ K diam(Ω)^(1 - d (1 / p - 1 / q)) ‖h‖_{Lᵖ(Ω)}`,
 
@@ -678,8 +679,8 @@ where `K = TauCeti.rieszDiamConst μ 1 p q`. For `q = p` the factor is `d diam(�
 (`TauCeti.rieszDiamConst_self`).
 
 Unlike `TauCeti.exists_eLpNorm_le_and_integral_inner_gradient_eq`, the gain of integrability is
-strictly less than one derivative, and the estimate holds in every dimension, including `d = 1`,
-and at `p = 1` and `q = ∞`; the price is the power of `diam Ω`. The field is the gradient of
+less than one derivative, except at the endpoint `L¹ → L^∞` for `d = 1`, and the estimate holds in
+every dimension, including `d = 1`; the price is the power of `diam Ω`. The field is the gradient of
 the Newtonian potential of `h`, pointwise at most `(μ(B(0, 1)))⁻¹` times the Riesz potential of
 order one of `h`, which is bounded from `Lᵖ(Ω)` to `L^q(Ω)`
 (`TauCeti.eLpNorm_rieszPotential_restrict_le_of_le`). -/
@@ -688,7 +689,9 @@ theorem exists_eLpNorm_restrict_le_and_integral_inner_gradient_eq [FiniteDimensi
     (hhi : Integrable h μ) (hhc : HasCompactSupport h) :
     ∃ H : E → E, AEStronglyMeasurable H μ ∧
       (∀ {Ω : Set E}, Bornology.IsBounded Ω → (∀ x ∉ Ω, h x = 0) →
-        ∀ {p q : ℝ≥0∞}, 1 ≤ p → p ≤ q → (finrank ℝ E : ℝ) * (p.toReal⁻¹ - q.toReal⁻¹) < 1 →
+        ∀ {p q : ℝ≥0∞}, 1 ≤ p → p ≤ q →
+          ((finrank ℝ E : ℝ) * (p.toReal⁻¹ - q.toReal⁻¹) < 1 ∨
+            (p = 1 ∧ q = ∞ ∧ (finrank ℝ E : ℝ) ≤ 1)) →
           eLpNorm H q (μ.restrict Ω) ≤
             ENNReal.ofReal ((μ.real (ball (0 : E) 1))⁻¹ * (rieszDiamConst μ 1 p q *
               diam Ω ^ (1 - (finrank ℝ E : ℝ) * (p.toReal⁻¹ - q.toReal⁻¹)))) *
@@ -724,7 +727,7 @@ theorem exists_eLpNorm_restrict_le_and_integral_inner_gradient_eq [FiniteDimensi
     _ ≤ ENNReal.ofReal ω⁻¹ * (ENNReal.ofReal K * eLpNorm h p (μ.restrict Ω)) := by
         rw [hriesz, hconst]
         gcongr
-        exact eLpNorm_rieszPotential_restrict_le_of_le hb hp hpq (.inl hgap) h
+        exact eLpNorm_rieszPotential_restrict_le_of_le hb hp hpq hgap h
     _ = ENNReal.ofReal (ω⁻¹ * K) * eLpNorm h p (μ.restrict Ω) := by
         rw [← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.2 hω.le)]
 
@@ -758,7 +761,8 @@ theorem exists_eLpNorm_restrict_ball_le_and_setIntegral_inner_gradient_eq [Finit
     · simp [ball_eq_empty.2 hr.le]
     have hω : 0 < μ.real (ball (0 : E) 1) :=
       ENNReal.toReal_pos (measure_ball_pos μ 0 one_pos).ne' measure_ball_lt_top.ne
-    refine (hHle isBounded_ball (fun x hx => indicator_of_notMem hx f) hp le_rfl (by simp)).trans ?_
+    refine (hHle isBounded_ball (fun x hx => indicator_of_notMem hx f) hp le_rfl
+      (.inl (by simp))).trans ?_
     rw [eLpNorm_congr_ae (indicator_ae_eq_restrict measurableSet_ball.nullMeasurableSet),
       rieszDiamConst_self, sub_self, mul_zero, sub_zero, Real.rpow_one, div_one, ← mul_assoc,
       mul_comm (finrank ℝ E : ℝ), inv_mul_cancel_left₀ hω.ne']
