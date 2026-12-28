@@ -133,6 +133,14 @@ theorem exists_forall_mem_adelicUnipotentRadical_exists_mul_mem_levelBox {n : �
   exact V.exists_mem_rationalPoints_mul_mem_levelBox hN hNd hM hX hXY h_split hXL hYL hrR hXr hYR
     hδ₁ hcrR (V.map_fst_adelicFrameInvMul X) (V.map_snd_adelicFrameInvMul X) hu
 
+/-- A bound `λ(V) < (a / (M * b)) ^ |ι|` forces `M ≠ 0`. -/
+theorem ne_zero_of_firstMinimum_lt_div_mul_pow {M : ℕ} {a b : ℝ}
+    (h : V.firstMinimum < (a / (M * b)) ^ Fintype.card ι) : M ≠ 0 := by
+  rintro rfl
+  rcases eq_or_ne (Fintype.card ι) 0 with h0 | h0
+  · exact absurd (V.two_le_card_of_firstMinimum_lt_one (by simpa [h0] using h)) (by omega)
+  · exact V.firstMinimum_pos.not_gt (by simpa [h0] using h)
+
 end TauCeti.FramedHermitianSpace
 
 namespace TauCeti.FramedHermitianSpace
@@ -163,14 +171,6 @@ theorem one_le_cuspConst (E ι : Type*) [Field E] [NumberField E] [Fintype ι] (
   have h2 : 0 ≤ 48 * (Fintype.card ι : ℝ) ^ 6 * (Fintype.card (InfinitePlace E) : ℝ) ^ 2 * N := by
     positivity
   linarith
-
-/-- A bound `λ(V) < (a / (M * b)) ^ |ι|` forces `M ≠ 0`. -/
-theorem ne_zero_of_firstMinimum_lt_div_mul_pow {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
-    {M : ℕ} {a b : ℝ} (h : V.firstMinimum < (a / (M * b)) ^ Fintype.card ι) : M ≠ 0 := by
-  rintro rfl
-  rcases eq_or_ne (Fintype.card ι) 0 with h0 | h0
-  · exact absurd (V.two_le_card_of_firstMinimum_lt_one (by simpa [h0] using h)) (by omega)
-  · exact V.firstMinimum_pos.not_gt (by simpa [h0] using h)
 
 omit [DecidableEq ι] in
 /-- Auxiliary bounds comparing the two summands of `cuspConst` with `f · n · rd_E` and the covering
