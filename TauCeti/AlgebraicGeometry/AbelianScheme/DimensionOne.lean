@@ -66,12 +66,12 @@ theorem finrank_cohomology_one_trivial_eq_one_of_isPullback_of_relativeDimension
   have hx : B.relativeDimension x = 1 := (A.relativeDimension_baseChange t x).trans h
   have hd : B.toAbelianVariety.dim = 1 := by
     rw [← AbelianVariety.relativeDimension_ofAbelianVariety _ x,
-      ofAbelianVariety_toAbelianVariety, hx]
-    rfl
+      ofAbelianVariety_toAbelianVariety, hx, Nat.cast_one]
   let E : EllipticCurveGeom (Spec (.of k)) :=
     ⟨B.toScheme, B.toOver.hom, B.zeroSection,
       B.toAbelianVariety.nonempty_pointedWeierstrassAtlas_of_dim_eq_one hd⟩
   let : E.carrier.Over (Spec (.of k)) := ⟨E.structureMap⟩
+  -- `E` uses the pullback and `snd` by definition (`baseChange_toScheme`, `baseChange_toOver`).
   let e : Y ≅ E.carrier := H.isoPullback
   have : e.hom.IsOver (Spec (.of k)) := ⟨H.isoPullback_hom_snd⟩
   rw [e.hom.finrank_cohomology_trivial_of_isIso k 1]
@@ -143,6 +143,7 @@ theorem nonempty_pointedWeierstrassAtlas_of_relativeDimension_eq_one
   obtain ⟨W, _, e, he⟩ :=
     @exists_iso_projModel_of_isLocalRing_of_relativeDimension_eq_one (S.presheaf.stalk p) _ hR
       (A.baseChange t) ((A.relativeDimension_baseChange t _).trans (h _))
+  -- `baseChange_toScheme` gives the source of `e` and `baseChange_toOver` gives `snd` in `he`.
   refine ⟨W, inferInstance, e.inv ≫ pullback.fst A.toOver.hom t, ?_⟩
   exact (IsPullback.of_hasPullback A.toOver.hom t).of_iso e (.refl _) (.refl _) (.refl _)
     ((Category.comp_id _).trans (e.hom_inv_id_assoc _).symm) ((Category.comp_id _).trans he.symm)
