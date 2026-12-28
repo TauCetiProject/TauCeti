@@ -15,6 +15,7 @@ public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeSheafSections
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.FreeYoneda
 
+import TauCeti.CategoryTheory.Preadditive.FunctorCategory
 import TauCeti.CategoryTheory.Sites.FreeYoneda
 import TauCeti.CategoryTheory.Yoneda
 
@@ -338,6 +339,12 @@ lemma _root_.CategoryTheory.Sheaf.cohomologyPresheafFunctor_map_app_apply
         (((_root_.CategoryTheory.Sheaf.cohomologyPresheafFunctor J n).map f).app (op U) x) =
       (F.H'AddEquivExt n U x).comp (Abelian.Ext.mk₀ f) (add_zero n) :=
   (rfl)
+
+instance (n : ℕ) : (_root_.CategoryTheory.Sheaf.cohomologyPresheafFunctor J n :
+    _root_.CategoryTheory.Sheaf J AddCommGrpCat.{v} ⥤ Cᵒᵖ ⥤ AddCommGrpCat.{w}).Additive := by
+  refine @Functor.additive_of_flip_obj _ _ _ _ _ _ _ _ _ ?_
+  intro U
+  exact inferInstanceAs (Abelian.extFunctorObj ((freeYonedaSheafFunctor J).obj U.unop) n).Additive
 
 /-- On classes, `Sheaf.cohomologyPresheafEvaluationIsoExtFunctorObj` is the identification
 `Sheaf.H'AddEquivExt` of `Hⁿ(U, F)` with `Ext` from the free abelian sheaf on `U`. -/
