@@ -882,7 +882,8 @@ noncomputable def pairingCore (hω : ω ≠ Cycle.nil) : (pointSubcomplex ω).Pa
       (hx.mk_eq_mk_iff c.isEntries_face h₀).2⟩
 
 /-- The rank is a rank function for the pairing. -/
-noncomputable def weakRankFunction {hnil : ω ≠ Cycle.nil} (hω : ω.Nontrivial) (hrep : ¬ ω.Chain (· ≠ ·)) :
+noncomputable def weakRankFunction {hnil : ω ≠ Cycle.nil} (hω : ω.Nontrivial)
+    (hrep : ¬ ω.Chain (· ≠ ·)) :
     (pairingCore hnil).WeakRankFunction ℕ where
   rank := rank
   lt {c d} h hdim := by
