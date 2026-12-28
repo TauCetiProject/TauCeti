@@ -51,6 +51,10 @@ resolution non-confluent.
 * `TauCeti.Comodule.tensor`: the right `C`-comodule structure on `M ⊗[R] N`.
 * `TauCeti.Comodule.Hom.tensorMap`: the tensor product of two comodule morphisms, with
   `tensorMap_id` and `tensorMap_comp`.
+* `TauCeti.Comodule.Hom.assoc`: the tensor associator as a comodule morphism, characterized by
+  `assoc_toLinearMap` and `assoc_tmul`.
+* `TauCeti.Comodule.Hom.lidSymm`: the inverse `m ↦ 1 ⊗ m` of the left unitor, as a morphism to the
+  tensor product of the trivial comodule with `M`.
 * `TauCeti.Comodule.Hom.ridSymm`: the inverse `m ↦ m ⊗ 1` of the right unitor, as a morphism to the
   tensor product with the trivial comodule.
 
@@ -511,7 +515,6 @@ theorem assoc_tmul (M N P : Type*) [AddCommMonoid M] [Module R M]
     [AddCommMonoid P] [Module R P] [Comodule R C P] (m : M) (n : N) (p : P) :
     assoc (R := R) (C := C) M N P ((m ⊗ₜ[R] n) ⊗ₜ[R] p) = m ⊗ₜ[R] (n ⊗ₜ[R] p) :=
   TensorProduct.assoc_tmul m n p
-
 
 variable {M' : Type y} {N' : Type z}
 variable [AddCommMonoid M'] [Module R M'] [Comodule R C M']

@@ -105,16 +105,16 @@ theorem pairedAction_e_single_zero :
 /-- The paired fundamental action satisfies `E e₁ = β e₀`. -/
 @[simp, simp↓]
 theorem pairedAction_e_single_one :
-    pairedAction hq β (e q) (Pi.single 1 1 : Fin 2 → ℂ) = (β : ℂ) • (Pi.single 0 1 : Fin 2 → ℂ) :=
-      by
+    pairedAction hq β (e q) (Pi.single 1 1 : Fin 2 → ℂ) =
+      (β : ℂ) • (Pi.single 0 1 : Fin 2 → ℂ) := by
   rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
     fundamentalRep_e_mulVec_single_one]
 
 /-- The paired fundamental action satisfies `F e₀ = β⁻¹ e₁`. -/
 @[simp, simp↓]
 theorem pairedAction_f_single_zero :
-    pairedAction hq β (f q) (Pi.single 0 1 : Fin 2 → ℂ) = ((β⁻¹ : ℂˣ) : ℂ) • (Pi.single 1 1 : Fin 2
-      → ℂ) := by
+    pairedAction hq β (f q) (Pi.single 0 1 : Fin 2 → ℂ) =
+      ((β⁻¹ : ℂˣ) : ℂ) • (Pi.single 1 1 : Fin 2 → ℂ) := by
   rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
     fundamentalRep_f_mulVec_single_zero]
 

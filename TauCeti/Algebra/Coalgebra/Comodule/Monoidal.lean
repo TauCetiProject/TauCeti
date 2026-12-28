@@ -19,9 +19,8 @@ The associator and unitors are the usual tensor-product linear equivalences. The
 comes from `TauCeti.Comodule.Hom.assoc`, and the left and right unitors are the inverses of
 `TauCeti.Comodule.Hom.lidSymm` and `TauCeti.Comodule.Hom.ridSymm` respectively. A linear equivalence
 compatible with the coactions has a compatible inverse, so each of the three is an isomorphism of
-comodules by
-`TauCeti.ComoduleCat.isoOfLinearEquiv`. The coherence laws are inherited from `SemimoduleCat` along
-the faithful forgetful functor.
+comodules by `TauCeti.ComoduleCat.isoOfLinearEquiv`. The coherence laws are inherited from
+`SemimoduleCat` along the faithful forgetful functor.
 
 ## Main declarations
 
