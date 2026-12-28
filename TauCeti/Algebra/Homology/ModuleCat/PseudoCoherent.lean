@@ -16,7 +16,6 @@ import TauCeti.Algebra.Category.ModuleCat.FreeFinite
 import TauCeti.Algebra.Homology.DerivedCategory.Homology.In
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.HomologicalComplex.ObjectProperty
-import TauCeti.Algebra.Homology.ModuleCat.Exact
 import TauCeti.Algebra.Homology.ModuleCat.Extend
 import TauCeti.Algebra.Homology.ModuleCat.FiniteFreeResolution
 import TauCeti.Algebra.Module.PseudoCoherent.ChainComplex
