@@ -12,7 +12,6 @@ import Mathlib.Probability.UniformOn
 import TauCeti.Probability.Distributions.OrderStatistic.Ranks
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import Mathlib.Probability.HasLaw
-import TauCeti.Probability.Independence.Basic
 
 /-!
 # The relative ranks of independent, identically distributed qualities
@@ -48,9 +47,8 @@ product of the uniform laws on `{0, …, i}`.
   `X i ω` than above `X j ω` exactly when `X j ω < X i ω`; `TauCeti.countAbove_le_countAbove_iff` is
   the non-strict version, over a set containing `j`.
 * `TauCeti.countAbove_eq_zero_iff`, `TauCeti.countAbove_eq_card_sub_one_iff`: no index of `s` is
-  above `X i ω` exactly when `X i ω` is a greatest value on `s`; if the values are distinct and
-  `i ∈ s`, all the other indices are above it exactly when it is the least.
-* `TauCeti.ae_injOn_Iio_of_identDistrib`: i.i.d. qualities without atoms are almost surely distinct.
+  above `X i ω` exactly when `X i ω` is a greatest value on `s`; if `i ∈ s` and no other index of
+  `s` ties with `i`, all the other indices are above it exactly when it is the least.
 * `TauCeti.secretaryReward_countAbove_eq_one_iff` characterizes the winner as the last
   candidate of maximal quality, even in the presence of ties.
 * `TauCeti.measure_forall_countAbove_eq`: for i.i.d. qualities without atoms, the relative ranks
@@ -122,10 +120,10 @@ theorem countAbove_le_countAbove_iff {X : ℕ → Ω → α} {s : Finset ℕ} {i
     (hj : j ∈ s) : countAbove X s i ω ≤ countAbove X s j ω ↔ X j ω ≤ X i ω := by
   rw [← not_lt, countAbove_lt_countAbove_iff hj, not_lt]
 
-/-- If the values `X j ω`, `j ∈ s`, are pairwise distinct and `i ∈ s`, then all the other indices of
-`s` are above `X i ω` exactly when `X i ω` is the least of these values. -/
+/-- If `i ∈ s` and no other index of `s` ties with `i`, then all the other indices of `s` are above
+`X i ω` exactly when `X i ω` is the least of the values `X j ω`, `j ∈ s`. -/
 theorem countAbove_eq_card_sub_one_iff {X : ℕ → Ω → α} {s : Finset ℕ} {i : ℕ} {ω : Ω}
-    (hinj : Set.InjOn (X · ω) s) (hi : i ∈ s) :
+    (hi : i ∈ s) (hne : ∀ j ∈ s, j ≠ i → X i ω ≠ X j ω) :
     countAbove X s i ω = #s - 1 ↔ ∀ j ∈ s, X i ω ≤ X j ω := by
   have hsub : {j ∈ s | X i ω < X j ω} ⊆ s.erase i := fun j hj ↦ by
     obtain ⟨hjs, hj⟩ := mem_filter.1 hj
@@ -138,7 +136,7 @@ theorem countAbove_eq_card_sub_one_iff {X : ℕ → Ω → α} {s : Finset ℕ} 
       rw [← eq_of_subset_of_card_le hsub h.ge] at hmem
       exact (mem_filter.1 hmem).2.le
   · obtain ⟨hji, hj⟩ := mem_erase.1 hj
-    exact mem_filter.2 ⟨hj, (h j hj).lt_of_ne fun e ↦ hji (hinj hj hi e.symm)⟩
+    exact mem_filter.2 ⟨hj, (h j hj).lt_of_ne (hne j hj hji)⟩
 
 /-- The relative rank of candidate `i` is at most `i`. -/
 theorem countAbove_range_le (X : ℕ → Ω → α) (i : ℕ) (ω : Ω) :
@@ -197,25 +195,6 @@ variable [TopologicalSpace α] [OrderClosedTopology α] [SecondCountableTopology
   [MeasurableSpace α] [OpensMeasurableSpace α] {n : ℕ}
 
 variable {X : ℕ → Ω → α}
-
-/-- If `X 0, …, X (n - 1)` are independent and identically distributed and their common law has no
-atoms, then almost surely no two of them are equal. -/
-theorem ae_injOn_Iio_of_identDistrib (hind : iIndepFun (fun i : Fin n ↦ X i) μ)
-    (hid : ∀ i < n, IdentDistrib (X i) (X 0) μ μ) (hcont : ∀ x, μ {ω | X 0 ω = x} = 0) :
-    ∀ᵐ ω ∂μ, Set.InjOn (X · ω) (Set.Iio n) := by
-  have := hind.isProbabilityMeasure
-  have hne : ∀ᵐ ω ∂μ, ∀ i j : Fin n, i ≠ j → X i ω ≠ X j ω := by
-    refine ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦
-      Filter.eventually_imp_distrib_left.2 fun hij ↦ ?_
-    have : NullSingletonClass (μ.map (X j)) := ⟨fun x ↦ by
-      rw [(hid j j.isLt).map_eq, Measure.map_apply_of_aemeasurable
-        (hid j j.isLt).aemeasurable_snd (measurableSet_singleton x)]
-      exact hcont x⟩
-    have hindep : IndepFun (X i) (X j) μ := hind.indepFun hij
-    exact hindep.ae_ne (hid i i.isLt).aemeasurable_fst (hid j j.isLt).aemeasurable_fst
-  filter_upwards [hne] with ω hω i hi j hj hij
-  by_contra h
-  exact hω ⟨i, hi⟩ ⟨j, hj⟩ (by simpa using h) hij
 
 /-- **The law of the relative ranks.** If `X 0, …, X (n - 1)` are measurable, independent and
 identically distributed, and the law of `X 0` has no atoms, then the relative ranks of the first

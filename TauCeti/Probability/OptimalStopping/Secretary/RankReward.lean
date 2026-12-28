@@ -112,9 +112,9 @@ theorem isGreatest_integral_stoppedValue (h : IsRelativeRanks μ n R)
 
 /-- **Optimal rules for stopping on relative ranks.** Under the hypotheses of
 `TauCeti.IsRelativeRanks.isGreatest_integral_stoppedValue`, a stopping time `τ ≤ n - 1` of the rank
-filtration attains the greatest expected reward `max (p 0 0) (w 0)` if it stops at a candidate `k`
-only when `w k ≤ p k (R k)`, and passes over a candidate `k < n - 1` only when
-`p k (R k) ≤ w k`. -/
+filtration attains the greatest expected reward `max (p 0 0) (w 0)` if almost surely, for every
+`k < n - 1`, it stops at candidate `k` only when `w k ≤ p k (R k)`, and passes over candidate `k`
+only when `p k (R k) ≤ w k`. -/
 theorem integral_stoppedValue_eq (h : IsRelativeRanks μ n R)
     (hR : ∀ i, Measurable (R i)) (hn : 0 < n) (hY : ∀ i < n, Integrable (Y i) μ)
     (hp : ∀ i < n, μ[Y i | rankFiltration R hR i] =ᵐ[μ] fun ω ↦ p i (R i ω))
@@ -122,8 +122,8 @@ theorem integral_stoppedValue_eq (h : IsRelativeRanks μ n R)
       max (p (i + 1) r) (w (i + 1)) = w i) (hwn : ∀ r < n, w (n - 1) ≤ p (n - 1) r)
     {τ : Ω → WithTop ℕ} (hτ : IsStoppingTime (rankFiltration R hR) τ)
     (hτn : ∀ ω, τ ω ≤ (n - 1 : ℕ))
-    (hstop : ∀ k < n - 1, ∀ ω, τ ω = k → w k ≤ p k (R k ω))
-    (hcont : ∀ k < n - 1, ∀ ω, (k : WithTop ℕ) < τ ω → p k (R k ω) ≤ w k) :
+    (hstop : ∀ k < n - 1, ∀ᵐ ω ∂μ, τ ω = k → w k ≤ p k (R k ω))
+    (hcont : ∀ k < n - 1, ∀ᵐ ω ∂μ, (k : WithTop ℕ) < τ ω → p k (R k ω) ≤ w k) :
     ∫ ω, stoppedValue Y τ ω ∂μ = max (p 0 0) (w 0) := by
   have := h.isProbabilityMeasure
   obtain ⟨hZ, hint, hind, hw', hwN, hval⟩ := h.independentReward hR hn hp hw hwn
@@ -131,9 +131,9 @@ theorem integral_stoppedValue_eq (h : IsRelativeRanks μ n R)
     fun i hi ↦ hp i (by omega), ← hval]
   refine integral_stoppedValue_eq_of_indep
     (fun k _ ↦ (hZ k).measurable.mono ((rankFiltration R hR).le k) le_rfl) hint hind hw' hwN hτ hτn
-    (fun k hk ↦ ?_) fun k hk ↦ ae_of_all _ (hcont k hk)
+    (fun k hk ↦ ?_) hcont
   rcases hk.lt_or_eq with hk | rfl
-  · exact ae_of_all _ (hstop k hk)
+  · exact hstop k hk
   · exact hwN.mono fun _ hω _ ↦ hω
 
 end TauCeti.IsRelativeRanks

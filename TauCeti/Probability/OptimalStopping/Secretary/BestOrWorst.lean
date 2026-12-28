@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Process.HittingTime
 public import TauCeti.Probability.OptimalStopping.Secretary.FinalRank
+import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.OptimalStopping.Secretary.RankReward
 import TauCeti.Probability.Process.HittingTime.Basic
 
@@ -35,10 +36,7 @@ gives `0`.
 ## Main definitions
 
 * `TauCeti.bestOrWorstReward n R`: the indicator that candidate `i < n` is the best or the worst of
-  all.
-* `TauCeti.bestOrWorstReward_apply_eq_one_iff`, `TauCeti.bestOrWorstReward_apply_eq_zero_iff`:
-  stopping at `i` wins exactly when `i < n` and candidate `i` is the best or the worst of all, and
-  loses otherwise.
+  all, which is the case `S = {0, n - 1}` of `TauCeti.finalRankReward n S R`.
 * `TauCeti.bestOrWorstRule n R`: the first candidate `i ≥ ⌊n/2⌋` with `R i = 0` or `R i = i`, and
   the last candidate if there is none.
 * `TauCeti.le_bestOrWorstRule`, `TauCeti.bestOrWorstRule_le`, `TauCeti.bestOrWorstRule_eq_iff`: the
@@ -71,48 +69,15 @@ variable {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} {R : ℕ → �
 
 /-- The reward of the best-or-worst problem: the indicator that `i < n` and either none or all of
 the other `n - 1` candidates are better than candidate `i`, that is, that candidate `i` is the best
-or the worst of all. -/
-noncomputable def bestOrWorstReward (n : ℕ) (R : ℕ → Ω → ℕ) (i : ℕ) : Ω → ℝ :=
-  {ω | i < n ∧ (rankAfter R i (n - 1 - i) ω = 0 ∨
-    rankAfter R i (n - 1 - i) ω = n - 1)}.indicator 1
+or the worst of all. It is an abbreviation, so the lemmas on `TauCeti.finalRankReward` apply to
+it. -/
+noncomputable abbrev bestOrWorstReward (n : ℕ) (R : ℕ → Ω → ℕ) : ℕ → Ω → ℝ :=
+  finalRankReward n {0, n - 1} R
 
 /-- The optimal rule of the best-or-worst problem: the first candidate `i ≥ ⌊n/2⌋` who is best so
 far (`R i = 0`) or worst so far (`R i = i`), and the last candidate `n - 1` if there is none. -/
 noncomputable def bestOrWorstRule (n : ℕ) (R : ℕ → Ω → ℕ) : Ω → WithTop ℕ :=
   fun ω ↦ (Function.hittingBtwn (fun j ↦ R j ω = 0 ∨ R j ω = j) {True} (n / 2) (n - 1) : ℕ)
-
-/-- The reward of the best-or-worst problem as an indicator. -/
-theorem bestOrWorstReward_def (n : ℕ) (R : ℕ → Ω → ℕ) (i : ℕ) :
-    bestOrWorstReward n R i = {ω | i < n ∧ (rankAfter R i (n - 1 - i) ω = 0 ∨
-      rankAfter R i (n - 1 - i) ω = n - 1)}.indicator 1 :=
-  (rfl)
-
-/-- There is no reward for stopping after the last candidate, that is, at a time `i ≥ n`. -/
-@[simp]
-theorem bestOrWorstReward_of_le (h : n ≤ i) : bestOrWorstReward n R i = 0 := by
-  ext ω
-  simp [bestOrWorstReward_def, h.not_gt]
-
-/-- Stopping at `i` wins exactly when `i < n` and candidate `i` is the best or the worst of all. -/
-@[simp]
-theorem bestOrWorstReward_apply_eq_one_iff {ω : Ω} :
-    bestOrWorstReward n R i ω = 1 ↔ i < n ∧ (rankAfter R i (n - 1 - i) ω = 0 ∨
-      rankAfter R i (n - 1 - i) ω = n - 1) := by
-  simp [bestOrWorstReward_def, Set.indicator_apply, or_iff_not_imp_left]
-
-/-- Stopping at `i` loses exactly when `i ≥ n` or candidate `i` is neither the best nor the worst of
-all. -/
-@[simp]
-theorem bestOrWorstReward_apply_eq_zero_iff {ω : Ω} :
-    bestOrWorstReward n R i ω = 0 ↔ (i < n → rankAfter R i (n - 1 - i) ω ≠ 0 ∧
-      rankAfter R i (n - 1 - i) ω ≠ n - 1) := by
-  simp [bestOrWorstReward_def, Set.indicator_apply]
-
-/-- The reward takes only the values `0` and `1`. -/
-theorem bestOrWorstReward_apply_eq_zero_or_eq_one (ω : Ω) :
-    bestOrWorstReward n R i ω = 0 ∨ bestOrWorstReward n R i ω = 1 := by
-  rw [bestOrWorstReward_def]
-  exact Set.indicator_eq_zero_or_self _ _ ω
 
 /-- For `n ≥ 2` candidates the best and the worst are different, so for `i < n` the reward is the
 sum of the indicators that candidate `i` is the best and that it is the worst of all. -/
@@ -122,9 +87,9 @@ theorem bestOrWorstReward_of_lt (hn : 2 ≤ n) (h : i < n) :
   have hdisj : Disjoint {ω | rankAfter R i (n - 1 - i) ω = 0}
       {ω | rankAfter R i (n - 1 - i) ω = n - 1} :=
     Set.disjoint_left.2 fun ω (h0 : _ = 0) (h1 : _ = n - 1) ↦ by omega
-  ext ω
-  rw [Pi.add_apply, ← congrFun (Set.indicator_union_of_disjoint hdisj 1) ω, bestOrWorstReward_def]
-  simp [h, Set.ofPred_or]
+  rw [bestOrWorstReward, finalRankReward_of_lt h]
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Set.ofPred_or]
+  exact Set.indicator_union_of_disjoint hdisj 1
 
 /-- The rule of the best-or-worst problem unfolded as a hitting time. -/
 theorem bestOrWorstRule_apply (n : ℕ) (R : ℕ → Ω → ℕ) (ω : Ω) :
@@ -169,22 +134,6 @@ theorem isStoppingTime_bestOrWorstRule (hR : ∀ i, Measurable (R i)) :
   Adapted.isStoppingTime_hittingBtwn (u := fun j ω ↦ R j ω = 0 ∨ R j ω = j)
     (fun j ↦ (measurable_of_countable fun r : ℕ ↦ r = 0 ∨ r = j).comp
       (measurable_rankFiltration hR le_rfl)) (measurableSet_singleton True)
-
-/-- For measurable relative ranks, the reward of the best-or-worst problem is measurable. -/
-theorem measurable_bestOrWorstReward (hR : ∀ i, Measurable (R i)) (i : ℕ) :
-    Measurable (bestOrWorstReward n R i) := by
-  have hm := (measurable_rankAfter hR i (n - 1 - i)).mono ((rankFiltration R hR).le _) le_rfl
-  exact measurable_one.indicator ((MeasurableSet.const _).inter
-    ((hm (measurableSet_singleton 0)).union (hm (measurableSet_singleton (n - 1)))))
-
-/-- For measurable relative ranks, the reward of the best-or-worst problem is integrable for a
-finite measure. -/
-theorem integrable_bestOrWorstReward [IsFiniteMeasure μ] (hR : ∀ i, Measurable (R i)) (i : ℕ) :
-    Integrable (bestOrWorstReward n R i) μ := by
-  refine .of_bound (measurable_bestOrWorstReward hR i).aestronglyMeasurable 1
-    (ae_of_all _ fun ω ↦ ?_)
-  rcases bestOrWorstReward_apply_eq_zero_or_eq_one (n := n) (R := R) (i := i) ω with h | h <;>
-    simp [h]
 
 /-! ### The conditional probabilities and the continuation values -/
 
@@ -366,10 +315,11 @@ theorem integral_stoppedValue_bestOrWorstRule (hR : ∀ j, Measurable (R j))
   have := h.isProbabilityMeasure
   rw [← bestOrWorstValue_half, ← max_bestOrWorstProb_zero hn]
   refine h.integral_stoppedValue_eq (w := fun k ↦ bestOrWorstValue n (max (k + 1) (n / 2))) hR
-    (by omega) (fun i _ ↦ integrable_bestOrWorstReward hR i)
+    (by omega) (fun i _ ↦ integrable_finalRankReward hR i)
     (fun i hi ↦ condExp_bestOrWorstReward hR h hn hi) (fun i hi ↦ sum_max_bestOrWorstProb hn hi)
     (fun r _ ↦ bestOrWorstValue_le_bestOrWorstProb_last hn r) (isStoppingTime_bestOrWorstRule hR)
-    (bestOrWorstRule_le n R) (fun k hk ω hτ ↦ ?_) fun k hk ω hτ ↦ ?_
+    (bestOrWorstRule_le n R) (fun k hk ↦ ae_of_all _ fun ω hτ ↦ ?_)
+    fun k hk ↦ ae_of_all _ fun ω hτ ↦ ?_
   · -- The rule stops before the last candidate only at one who is best or worst so far.
     obtain ⟨⟨hk2, -⟩, hRk, -⟩ := bestOrWorstRule_eq_iff.1 hτ
     rw [max_eq_left (by omega)]
@@ -396,7 +346,7 @@ theorem isGreatest_integral_stoppedValue_bestOrWorstReward (hR : ∀ j, Measurab
   rw [← bestOrWorstValue_half, ← max_bestOrWorstProb_zero hn]
   exact h.isGreatest_integral_stoppedValue
     (w := fun k ↦ bestOrWorstValue n (max (k + 1) (n / 2))) hR
-    (by omega) (fun i _ ↦ integrable_bestOrWorstReward hR i)
+    (by omega) (fun i _ ↦ integrable_finalRankReward hR i)
     (fun i hi ↦ condExp_bestOrWorstReward hR h hn hi) (fun i hi ↦ sum_max_bestOrWorstProb hn hi)
     fun r _ ↦ bestOrWorstValue_le_bestOrWorstProb_last hn r
 
@@ -416,15 +366,15 @@ private theorem stoppedValue_bestOrWorstReward_countAbove_ae_eq
     stoppedValue (bestOrWorstReward n fun j ↦ countAbove X (Finset.range j) j) τ =ᵐ[μ]
       stoppedValue (fun i ω ↦ if i < n ∧ ((∀ j < n, X j ω ≤ X i ω) ∨ ∀ j < n, X i ω ≤ X j ω)
         then (1 : ℝ) else 0) τ := by
-  filter_upwards [ae_forall_rankAfter_countAbove_eq hind hid hcont,
-    ae_injOn_Iio_of_identDistrib hind hid hcont] with ω hω hinj
-  rw [← Finset.coe_range] at hinj
-  simp only [stoppedValue, bestOrWorstReward_def, Set.indicator_apply, Set.mem_ofPred_eq,
-    Pi.one_apply]
+  classical
+  refine (stoppedValue_finalRankReward_countAbove_ae_eq hind hid hcont _ τ).trans ?_
+  filter_upwards [hind.ae_injective_of_identDistrib (fun i ↦ hid i i.isLt) hcont] with ω hω
+  simp only [stoppedValue, Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply]
   refine if_congr (and_congr_right fun hi ↦ ?_) rfl rfl
-  have hworst := countAbove_eq_card_sub_one_iff hinj (Finset.mem_range.2 hi)
+  have hworst := countAbove_eq_card_sub_one_iff (X := X) (ω := ω) (Finset.mem_range.2 hi)
+    fun j hj hji h ↦ hji (congrArg Fin.val (@hω ⟨_, hi⟩ ⟨j, Finset.mem_range.1 hj⟩ h)).symm
   rw [Finset.card_range] at hworst
-  rw [hω _ hi, countAbove_eq_zero_iff, hworst]
+  rw [Set.mem_insert_iff, Set.mem_singleton_iff, countAbove_eq_zero_iff, hworst]
   simp only [Finset.mem_range]
 
 /-- **The value of the best-or-worst problem.** Let `X 0, …, X (n - 1)`, with `n ≥ 2`, be
