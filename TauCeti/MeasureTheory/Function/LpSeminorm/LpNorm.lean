@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 
 /-!
 # Bounds for the real-valued `Lᵖ` norm
@@ -44,6 +45,12 @@ strongly measurable function is the integral of `‖f‖ⁿ`
 (`MeasureTheory.lpNorm_natCast_pow_eq_integral_norm_pow`); for `n = 2` this is the squared `L²`
 norm as the integral of the squared pointwise norm, the analogue of Mathlib's
 `MeasureTheory.lpNorm_one_eq_integral_norm`.
+
+For a natural number `k` and `g, h ∈ Lᵏ⁺¹`, Hölder's inequality reads `∫ ‖g‖ᵏ ‖h‖ ≤ ‖g‖ᵏ ‖h‖` with
+the `Lᵏ⁺¹` norms on the right (`MeasureTheory.MemLp.integral_norm_pow_mul_norm_le`). For
+`f, g ∈ Lᵏ` it bounds the integral of `(‖f‖ + ‖g‖)ᵏ⁻¹ ‖f - g‖`, which controls the difference of the
+values of a `k`-homogeneous polynomial at `f` and at `g`
+(`MeasureTheory.MemLp.integral_norm_add_norm_pow_mul_norm_sub_le`).
 
 For a right-invariant measure on an additive group, translation does not change the `Lᵖ` norm
 (`MeasureTheory.lpNorm_comp_sub_right`).
@@ -276,6 +283,66 @@ theorem MemLp.integral_norm_mul_norm_le_lpNorm_mul_lpNorm {f : α → F} {g : α
   refine le_of_eq_of_le (integral_congr_ae ?_) h
   filter_upwards [hf.coeFn_toLp, hg.coeFn_toLp] with x hfx hgx
   rw [hfx, hgx]
+
+section NormPow
+
+variable {k : ℕ} {f g : α → F} {h : α → G}
+
+/-- If `g` and `h` are in `Lᵏ⁺¹`, then `‖g‖ᵏ ‖h‖` is integrable. -/
+theorem MemLp.integrable_norm_pow_mul_norm (hg : MemLp g (k + 1 : ℕ) μ)
+    (hh : MemLp h (k + 1 : ℕ) μ) : Integrable (fun x ↦ ‖g x‖ ^ k * ‖h x‖) μ := by
+  refine ((hg.integrable_norm_pow k.succ_ne_zero).add
+    (hh.integrable_norm_pow k.succ_ne_zero)).mono'
+    ((hg.aestronglyMeasurable.norm.pow k).mul hh.aestronglyMeasurable.norm)
+    (.of_forall fun x ↦ ?_)
+  rw [Real.norm_of_nonneg (by positivity), Pi.add_apply]
+  rcases le_total ‖g x‖ ‖h x‖ with hx | hx
+  · calc ‖g x‖ ^ k * ‖h x‖ ≤ ‖h x‖ ^ k * ‖h x‖ := by gcongr
+      _ ≤ _ := by rw [← pow_succ]; exact le_add_of_nonneg_left (by positivity)
+  · calc ‖g x‖ ^ k * ‖h x‖ ≤ ‖g x‖ ^ k * ‖g x‖ := by gcongr
+      _ ≤ _ := by rw [← pow_succ]; exact le_add_of_nonneg_right (by positivity)
+
+/-- **Hölder's inequality for a power and one more factor**: `∫ ‖g‖ᵏ ‖h‖ ≤ ‖g‖ᵏ ‖h‖`, with the
+`Lᵏ⁺¹` norms of `g` and `h` on the right. -/
+theorem MemLp.integral_norm_pow_mul_norm_le (hg : MemLp g (k + 1 : ℕ) μ)
+    (hh : MemLp h (k + 1 : ℕ) μ) :
+    ∫ x, ‖g x‖ ^ k * ‖h x‖ ∂μ ≤ lpNorm g (k + 1 : ℕ) μ ^ k * lpNorm h (k + 1 : ℕ) μ := by
+  have hroot (j : ℕ) {t : ℝ} (ht : 0 ≤ t) : (t ^ (k + 1)) ^ (j / (k + 1 : ℕ) : ℝ) = t ^ j := by
+    rw [← Real.rpow_natCast_mul ht, mul_div_cancel₀ _ (by positivity), Real.rpow_natCast]
+  have H := TauCeti.integral_rpow_mul_rpow_le (.of_forall fun x ↦ by positivity)
+    (.of_forall fun x ↦ by positivity) (hg.integrable_norm_pow k.succ_ne_zero)
+    (hh.integrable_norm_pow k.succ_ne_zero) (p := k / (k + 1 : ℕ)) (q := (1 : ℕ) / (k + 1 : ℕ))
+    (by positivity) (by positivity) (by push_cast; field_simp)
+  rw [← lpNorm_natCast_pow_eq_integral_norm_pow hg.aestronglyMeasurable k.succ_ne_zero,
+    ← lpNorm_natCast_pow_eq_integral_norm_pow hh.aestronglyMeasurable k.succ_ne_zero] at H
+  simpa only [hroot _ (norm_nonneg _), hroot _ lpNorm_nonneg, pow_one] using H
+
+/-- If `f` and `g` are in `Lᵏ`, then `(‖f‖ + ‖g‖)ᵏ⁻¹ ‖f - g‖` is integrable. -/
+theorem MemLp.integrable_norm_add_norm_pow_mul_norm_sub (hf : MemLp f k μ) (hg : MemLp g k μ)
+    (hk : k ≠ 0) : Integrable (fun x ↦ (‖f x‖ + ‖g x‖) ^ (k - 1) * ‖f x - g x‖) μ := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  refine ((hf.norm.add hg.norm).integrable_norm_pow_mul_norm (hf.sub hg)).congr
+    (.of_forall fun x ↦ ?_)
+  simp only [Pi.add_apply, Pi.sub_apply, Nat.succ_eq_add_one, Nat.add_sub_cancel]
+  rw [Real.norm_of_nonneg (by positivity)]
+
+/-- **Hölder's inequality for the difference of `k`-homogeneous densities**: for `f` and `g` in
+`Lᵏ`, `∫ (‖f‖ + ‖g‖)ᵏ⁻¹ ‖f - g‖ ≤ (‖f‖ + ‖g‖)ᵏ⁻¹ ‖f - g‖`, with the `Lᵏ` norms on the right. -/
+theorem MemLp.integral_norm_add_norm_pow_mul_norm_sub_le (hf : MemLp f k μ) (hg : MemLp g k μ)
+    (hk : k ≠ 0) :
+    ∫ x, (‖f x‖ + ‖g x‖) ^ (k - 1) * ‖f x - g x‖ ∂μ ≤
+      (lpNorm f k μ + lpNorm g k μ) ^ (k - 1) * lpNorm (f - g) k μ := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  have hle := lpNorm_add_le hf.norm (g := fun x ↦ ‖g x‖) (by exact_mod_cast Nat.le_add_left 1 m)
+  rw [lpNorm_norm hf.aestronglyMeasurable, lpNorm_norm hg.aestronglyMeasurable] at hle
+  simp only [Nat.succ_eq_add_one, Nat.add_sub_cancel] at hle ⊢
+  refine (integral_congr_ae (.of_forall fun x ↦ ?_)).trans_le
+    (((hf.norm.add hg.norm).integral_norm_pow_mul_norm_le (hf.sub hg)).trans ?_)
+  · simp only [Pi.add_apply, Pi.sub_apply]
+    rw [Real.norm_of_nonneg (by positivity)]
+  · gcongr <;> exact lpNorm_nonneg
+
+end NormPow
 
 /-- **The `L²` Minkowski triangle inequality** in square-root-of-integral form. -/
 theorem MemLp.sqrt_integral_norm_add_sq_le {f g : α → F}

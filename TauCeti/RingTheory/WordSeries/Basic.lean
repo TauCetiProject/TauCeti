@@ -20,12 +20,14 @@ Multiplication sums over concatenation factorizations of a word; it never permut
 The empty word indexes the constant coefficient. Coefficients may lie in a noncommutative
 semiring, and the alphabet need not be finite.
 
-The coefficient, monomial, constant-series and variable APIs describe the resulting semiring.
+The coefficient, monomial, constant-series and variable APIs describe the resulting semiring, and
+`TauCeti.WordSeries.map` changes the coefficients along a ring homomorphism.
 This is the algebra in which joint free cumulant series can retain the order of their inputs.
 No summability or analytic convergence is involved.
 
 The construction of the semiring follows Mathlib's `MvPowerSeries` construction, replacing
-commutative exponent addition by word concatenation and using the finite word antidiagonal.
+commutative exponent addition by word concatenation and using the finite word antidiagonal. The
+change of coefficients and its lemmas follow `MvPowerSeries.map`.
 
 ## References
 
@@ -324,6 +326,49 @@ theorem constantCoeff_apply (f : WordSeries ι R) : constantCoeff f = coeff 1 f 
   simp [constantCoeff_apply]
 
 end Semiring
+
+section Map
+
+variable {S T : Type*} [Semiring R] [Semiring S] [Semiring T] (f : R →+* S) (g : S →+* T)
+
+/-- The ring homomorphism between word series that applies a ring homomorphism to every
+coefficient. -/
+def map : WordSeries ι R →+* WordSeries ι S where
+  toFun φ := mk fun w => f (coeff w φ)
+  map_zero' := by ext; simp
+  map_one' := by classical ext; simp [apply_ite f]
+  map_add' _ _ := by ext; simp
+  map_mul' _ _ := by ext; simp [coeff_mul]
+
+@[simp] theorem coeff_map (w : FreeMonoid ι) (φ : WordSeries ι R) :
+    coeff w (map f φ) = f (coeff w φ) := (rfl)
+
+@[simp] theorem map_id : map (ι := ι) (RingHom.id R) = RingHom.id _ := by
+  ext
+  simp
+
+theorem map_comp : map (ι := ι) (g.comp f) = (map g).comp (map f) := by
+  ext
+  simp
+
+@[simp] theorem map_map (φ : WordSeries ι R) : map g (map f φ) = map (g.comp f) φ := by
+  simp [map_comp]
+
+@[simp] theorem constantCoeff_map (φ : WordSeries ι R) :
+    constantCoeff (map f φ) = f (constantCoeff φ) := coeff_map ..
+
+@[simp] theorem map_monomial (w : FreeMonoid ι) (r : R) :
+    map f (monomial w r) = monomial w (f r) := by
+  classical
+  ext
+  simp [apply_ite f]
+
+@[simp] theorem map_C (r : R) : map f (C r : WordSeries ι R) = C (f r) := map_monomial ..
+
+@[simp] theorem map_X (i : ι) : map f (X i : WordSeries ι R) = X i := by
+  simp [X_def]
+
+end Map
 
 instance [Ring R] : Ring (WordSeries ι R) :=
   { (inferInstance : AddCommGroup (WordSeries ι R)),

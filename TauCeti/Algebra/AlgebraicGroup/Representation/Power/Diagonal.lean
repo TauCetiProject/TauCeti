@@ -92,6 +92,24 @@ theorem diagonalComp_def (f : I → J) :
     diagonalComp R H f = repPullbackProjectiveComp R H f fun _ ↦ () :=
   (rfl)
 
+/-- The comparison `diagonalComp` acts by the identity on the underlying modules. -/
+@[simp]
+theorem diagonalComp_hom_app_toLinearMap (f : I → J) (V : PowerRep R H I) :
+    ((diagonalComp R H f).hom.app V).hom.hom.toLinearMap = LinearMap.id := by
+  rw [diagonalComp_def]
+  exact (congrArg (·.hom.toLinearMap)
+    (repPullbackProjectiveComp_hom_app_hom R H f (fun _ ↦ ()) V)).trans
+      (repPullbackComp_hom_app_toLinearMap R H f _ V.obj)
+
+/-- The inverse of `diagonalComp` acts by the identity on the underlying modules. -/
+@[simp]
+theorem diagonalComp_inv_app_toLinearMap (f : I → J) (V : PowerRep R H I) :
+    ((diagonalComp R H f).inv.app V).hom.hom.toLinearMap = LinearMap.id := by
+  rw [diagonalComp_def]
+  exact (congrArg (·.hom.toLinearMap)
+    (repPullbackProjectiveComp_inv_app_hom R H f (fun _ ↦ ()) V)).trans
+      (repPullbackComp_inv_app_toLinearMap R H f _ V.obj)
+
 /-- The comparison `diagonalUnit` is monoidal. -/
 instance isMonoidal_diagonalUnit_hom : NatTrans.IsMonoidal (diagonalUnit R H).hom := by
   rw [diagonalUnit_def]

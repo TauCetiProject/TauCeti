@@ -58,6 +58,9 @@ induces a morphism `CochainComplex.kFlatResolution.map E p g` compatible with `�
 the resolution functor `CochainComplex.kFlatResolutionFunctor E p` and natural augmentation
 `CochainComplex.kFlatResolutionNatTrans E p`.
 
+The class `TauCeti.HasFlatResolutions` states that every object, as a complex in degree `0`, has a
+K-flat resolution by flat objects in nonpositive degrees.
+
 ## References
 
 * N. Spaltenstein, *Resolutions of unbounded complexes*, Compositio Math. 65 (1988), 121–154,
@@ -622,3 +625,11 @@ public instance quasiIso_kFlatResolutionNatTrans_app
 end FunctorialResolution
 
 end CochainComplex
+
+/-- Every object `X` has a K-flat resolution `P ⟶ X[0]` by flat objects in nonpositive degrees. -/
+public class TauCeti.HasFlatResolutions (C : Type*) [Category* C] [Abelian C] [MonoidalCategory C]
+    [MonoidalPreadditive C] [∀ K L : CochainComplex C ℤ, HasTensor K L] : Prop where
+  /-- Every object has a K-flat resolution by flat objects in nonpositive degrees. -/
+  exists_quasiIso (X : C) : ∃ (P : CochainComplex C ℤ)
+    (π : P ⟶ (HomologicalComplex.single C (.up ℤ) 0).obj X), QuasiIso π ∧ P.IsKFlat ∧
+      P.IsStrictlyLE 0 ∧ ∀ i, PreservesFiniteLimits (tensorLeft (P.X i))

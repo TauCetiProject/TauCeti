@@ -7,8 +7,9 @@ module
 
 public import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.GenericPoint.Basic
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Geometric
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.InvariantDifferential
 public import TauCeti.AlgebraicGeometry.EllipticCurve.NormalForms
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Supersingular
 public import TauCeti.NumberTheory.Zsqrtd.Basic
@@ -50,7 +51,9 @@ ordinary curve has geometric complex multiplication through its Frobenius endomo
 ## Main definitions
 
 * `WeierstrassCurve.GeometricEnd W`: the endomorphisms of `W` over `SeparableClosure F`.
-* `WeierstrassCurve.HasGeometricCM W`: some geometric endomorphism is not an integer.
+* `WeierstrassCurve.HasGeometricCM W`: some geometric endomorphism is not an integer. Then some
+  endomorphism over every separably closed extension of `F` is not an integer
+  (`WeierstrassCurve.HasGeometricCM.exists_notMem_range_intCast`).
 * `WeierstrassCurve.GeometricEndIsomorphicTo W R`: the entire geometric endomorphism ring is
   isomorphic to `R`, with transport by `WeierstrassCurve.geometricEndIsomorphicTo_iff_of_ringEquiv`.
 * `TauCeti.CMAction R W`: a faithful action of a ring `R` on `W` by endomorphisms over `F`,
@@ -73,6 +76,9 @@ ordinary curve has geometric complex multiplication through its Frobenius endomo
   multiplication over every field.
 * `WeierstrassCurve.pullbackDifferential_gaussianIntCMAction_invariantDifferential`: the Gaussian
   integer `a + bi` pulls the invariant differential `ω` back to `(a + bi) ω`.
+* `WeierstrassCurve.differentialScalar_gaussianIntCMAction`: the Gaussian integer `a + bi` acts on
+  the invariant differential with scalar `a + bi`, and its special case
+  `WeierstrassCurve.differentialScalar_gaussianIntCMAction_sqrtd` for the Gaussian integer `i`.
 * `WeierstrassCurve.not_isAddCyclic_hom_of_a₆_eq_zero`: over a field containing a square root of
   `-1`, the endomorphisms of `y² = x³ + a₄x` do not form a cyclic group, since `ℤ√d` is never
   additively cyclic (`Zsqrtd.not_isAddCyclic`).
@@ -111,12 +117,27 @@ theorem hasGeometricCM_iff :
 base change to a separable closure is an injective ring homomorphism on endomorphism rings, so it
 does not make the endomorphism an integer. -/
 theorem hasGeometricCM_of_notMem_range_intCast {f : Hom W.toAffine W.toAffine}
-    (hf : f ∉ Set.range ((↑) : ℤ → Hom W.toAffine W.toAffine)) : W.HasGeometricCM := by
-  refine ⟨Hom.mapRingHom (algebraMap F (SeparableClosure F)) f, fun ⟨n, hn⟩ => hf ⟨n, ?_⟩⟩
-  apply Hom.map_injective (algebraMap F (SeparableClosure F))
-  dsimp only
-  rw [← Hom.mapRingHom_apply, ← Hom.mapRingHom_apply, map_intCast]
-  exact hn
+    (hf : f ∉ Set.range ((↑) : ℤ → Hom W.toAffine W.toAffine)) : W.HasGeometricCM :=
+  -- `W⁄(SeparableClosure F)` is by definition the base change of `W` along the algebra map
+  hasGeometricCM_iff.mpr
+    ⟨f.map (algebraMap F (SeparableClosure F)), (Hom.map_mem_range_intCast_iff _).not.mpr hf⟩
+
+/-- **Geometric complex multiplication is seen over every separably closed extension**: if `W` has
+geometric complex multiplication, then over every separably closed extension `K` of `F`, for
+instance an algebraic closure, some endomorphism of `W⁄K` is not an integer. -/
+theorem HasGeometricCM.exists_notMem_range_intCast (hW : W.HasGeometricCM) (K : Type*) [Field K]
+    [Algebra F K] [IsSepClosed K] :
+    ∃ f : Hom (W⁄K).toAffine (W⁄K).toAffine,
+      f ∉ Set.range ((↑) : ℤ → Hom (W⁄K).toAffine (W⁄K).toAffine) := by
+  obtain ⟨f, hf⟩ := hasGeometricCM_iff.mp hW
+  let φ : SeparableClosure F →ₐ[F] K := IsSepClosed.lift
+  -- the base change of `W⁄(SeparableClosure F)` along `φ` is `W⁄K` only propositionally
+  have key : ∀ (V : WeierstrassCurve K) [V.IsElliptic],
+      (W⁄(SeparableClosure F)).map (φ : SeparableClosure F →+* K) = V →
+        ∃ g : Hom V.toAffine V.toAffine, g ∉ Set.range ((↑) : ℤ → Hom V.toAffine V.toAffine) := by
+    rintro _ _ rfl
+    exact ⟨f.map (φ : SeparableClosure F →+* K), (Hom.map_mem_range_intCast_iff _).not.mpr hf⟩
+  exact key _ (Affine.map_baseChange W.toAffine φ)
 
 /-- **An ordinary curve over a finite field has geometric complex multiplication**: its Frobenius
 endomorphism is not an integer, as an integer Frobenius forces supersingularity. -/
@@ -372,6 +393,20 @@ theorem pullbackDifferential_gaussianIntCMAction_invariantDifferential (ha₆ : 
     Hom.pullbackDifferential_zsmul_invariantDifferential,
     pullbackDifferential_sqrtNegOneHom_invariantDifferential]
   simp [add_smul, mul_smul, Int.cast_smul_eq_zsmul]
+
+/-- **The Gaussian integer `a + bi` acts on the invariant differential with scalar `a + bi`**:
+the endomorphism `z` of `y² = x³ + a₄x` has differential scalar `z.re + z.im * i`. -/
+theorem differentialScalar_gaussianIntCMAction (ha₆ : W.a₆ = 0) {i : K} (hi : i ^ 2 = -1)
+    (z : GaussianInt) :
+    (W.gaussianIntCMAction ha₆ i hi z).differentialScalar = (z.re : K) + z.im * i :=
+  Hom.differentialScalar_eq_of_pullbackDifferential_eq_smul
+    (W.pullbackDifferential_gaussianIntCMAction_invariantDifferential ha₆ hi z)
+
+/-- **The Gaussian integer `i` acts on the invariant differential by `i`**: the endomorphism
+`(x, y) ↦ (-x, iy)` of `y² = x³ + a₄x` has differential scalar `i`. -/
+theorem differentialScalar_gaussianIntCMAction_sqrtd (ha₆ : W.a₆ = 0) {i : K} (hi : i ^ 2 = -1) :
+    (W.gaussianIntCMAction ha₆ i hi Zsqrtd.sqrtd).differentialScalar = i := by
+  simpa using W.differentialScalar_gaussianIntCMAction ha₆ hi Zsqrtd.sqrtd
 
 /-- **The curve `y² = x³ + a₄x` has geometric complex multiplication**, over every field `K`
 (Silverman III.10.1): the action of the Gaussian integers is defined over a separable closure of

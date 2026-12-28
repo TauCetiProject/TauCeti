@@ -154,41 +154,41 @@ theorem tendsto_renewalConv_indicator_Iio_of_mean_eq_top
     (F.tendsto_renewalMeasure_real_Ioc_of_mean_eq_top hmean A) hC
 
 /-- For any probability measure on `ℝ≥0` of infinite extended mean, lattice or nonlattice, the
-convolution of `F.renewalMeasure` with any nonnegative, nonincreasing, Lebesgue-integrable
+convolution of `F.renewalMeasure` with any nonincreasing, Lebesgue-integrable
 forcing function tends to zero at infinity. -/
 theorem tendsto_renewalConv_of_mean_eq_top
     (hmean : (∫⁻ u, (u : ℝ≥0∞) ∂F) = ∞) {h : ℝ≥0 → ℝ}
-    (hh : Antitone h) (h₀ : ∀ x, 0 ≤ h x)
+    (hh : Antitone h)
     (hint : IntegrableOn (fun x : ℝ => h x.toNNReal) (Ioi 0)) :
     Tendsto (renewalConv h F.renewalMeasure) atTop (𝓝 0) := by
   simpa using F.tendsto_renewalConv_of_tendsto_measureReal_Ioc
     (F.measure_singleton_lt_one_of_lintegral_pos ENNReal.coe_zero (hmean ▸ ENNReal.zero_lt_top))
     (r := 0) (fun d ↦ by simpa using F.tendsto_renewalMeasure_real_Ioc_of_mean_eq_top hmean d)
-    hh h₀ hint
+    hh hint
 
 /-- For any probability measure on `ℝ≥0` of infinite extended mean, lattice or nonlattice, the
-convolution of `F.renewalMeasure - dirac 0` with any nonnegative, nonincreasing,
+convolution of `F.renewalMeasure - dirac 0` with any nonincreasing,
 Lebesgue-integrable forcing function tends to zero at infinity. -/
 theorem tendsto_renewalConv_sub_dirac_of_mean_eq_top
     (hmean : (∫⁻ u, (u : ℝ≥0∞) ∂F) = ∞) {h : ℝ≥0 → ℝ}
-    (hh : Antitone h) (h₀ : ∀ x, 0 ≤ h x)
+    (hh : Antitone h)
     (hint : IntegrableOn (fun x : ℝ => h x.toNNReal) (Ioi 0)) :
     Tendsto (renewalConv h (F.renewalMeasure - dirac 0)) atTop (𝓝 0) := by
   simpa using F.tendsto_renewalConv_sub_dirac_of_tendsto_measureReal_Ioc
     (F.measure_singleton_lt_one_of_lintegral_pos ENNReal.coe_zero (hmean ▸ ENNReal.zero_lt_top))
     (r := 0) (fun d ↦ by simpa using F.tendsto_renewalMeasure_real_Ioc_of_mean_eq_top hmean d)
-    hh h₀ hint
+    hh hint
 
 end MeasureTheory.Measure
 
 namespace TauCeti.Probability
 
 /-- For any probability measure `F` on `ℝ≥0` of infinite extended mean, lattice or nonlattice, and
-a nonnegative, nonincreasing, Lebesgue-integrable forcing function `h : ℝ≥0 → ℝ`, every measurable,
+a nonincreasing, Lebesgue-integrable forcing function `h : ℝ≥0 → ℝ`, every measurable,
 locally bounded solution `g` of `g = h + g ∗ F` tends to zero at infinity. -/
 theorem tendsto_of_eq_add_renewalConv_of_mean_eq_top
     {F : Measure ℝ≥0} [IsProbabilityMeasure F] (hmean : (∫⁻ u, (u : ℝ≥0∞) ∂F) = ∞)
-    {h g : ℝ≥0 → ℝ} (hh : Antitone h) (h₀ : ∀ x, 0 ≤ h x)
+    {h g : ℝ≥0 → ℝ} (hh : Antitone h)
     (hint : IntegrableOn (fun x : ℝ => h x.toNNReal) (Ioi 0))
     (hg : Measurable g) (hgb : ∀ t, ∃ C, ∀ s ≤ t, |g s| ≤ C)
     (hgeq : g = h + renewalConv g F) :
@@ -196,6 +196,6 @@ theorem tendsto_of_eq_add_renewalConv_of_mean_eq_top
   simpa using tendsto_of_eq_add_renewalConv_of_tendsto_measureReal_Ioc
     (F.measure_singleton_lt_one_of_lintegral_pos ENNReal.coe_zero (hmean ▸ ENNReal.zero_lt_top))
     (r := 0) (fun d ↦ by simpa using F.tendsto_renewalMeasure_real_Ioc_of_mean_eq_top hmean d)
-    hh h₀ hint hg hgb hgeq
+    hh hint hg hgb hgeq
 
 end TauCeti.Probability

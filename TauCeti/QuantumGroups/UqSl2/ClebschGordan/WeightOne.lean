@@ -127,8 +127,7 @@ variable (q : ℂ) [Fact (q ≠ 0)] (ε δ : ℤˣ)
 
 private def tensorCoord (i j : Fin 2) :
     Tensor ℂ (UqSl2 q) (LadderModule q 1 ε) (LadderModule q 1 δ) →ₗ[ℂ] ℂ :=
-  (((basis q 1 ε).tensorProduct (basis q 1 δ)).coord (i, j)).comp
-    (tensorEquiv ℂ (UqSl2 q) _ _).toLinearMap
+  (LadderModule.tensorBasis (q := q) 1 ε 1 δ).coord (i, j)
 
 private theorem forward_coordinates (hq : IsGenericQuantumParameter q)
     (x : Π j : Fin 2, LadderModule q (2 - 2 * j) (ε * δ)) :
@@ -140,34 +139,29 @@ private theorem forward_coordinates (hq : IsGenericQuantumParameter q)
     tensorCoord q ε δ 1 0 t = (δ : ℂ) * (q⁻¹ * a 1 - q * b) ∧
     tensorCoord q ε δ 1 1 t = (δ : ℂ) * a 2 := by
   dsimp only
-  -- Transport the finite CG sum to the native tensor product through the public equivalence.
-  have he : tensorEquiv ℂ (UqSl2 q) _ _
-      (clebschGordanEquiv (m := 1) (n := 1) (ε := ε) (δ := δ) hq x) =
-      tensorEquiv ℂ (UqSl2 q) _ _
-        (clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0 (x 0)) +
-      tensorEquiv ℂ (UqSl2 q) _ _
-        (clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 1 (x 1)) := by
-    rw [clebschGordanEquiv_apply, map_sum]
-    exact Fin.sum_univ_two fun j : Fin 2 => tensorEquiv ℂ (UqSl2 q) _ _
-      (clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq j (x j))
+  have he : clebschGordanEquiv (m := 1) (n := 1) (ε := ε) (δ := δ) hq x =
+      clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0 (x 0) +
+      clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 1 (x 1) := by
+    rw [clebschGordanEquiv_apply]
+    exact Fin.sum_univ_two fun j : Fin 2 =>
+      clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq j (x j)
   rw [← (basis q 2 (ε * δ)).sum_repr (x 0),
     ← (basis q 0 (ε * δ)).sum_repr (x 1)] at he
-  simp only [map_sum, LinearMap.map_smul_of_tower, map_smul] at he
+  simp only [map_sum, LinearMap.map_smul_of_tower] at he
   have he := he.trans (congrArg₂ (· + ·)
     (Fin.sum_univ_three fun i => (basis q 2 (ε * δ)).repr (x 0) i •
-      tensorEquiv ℂ (UqSl2 q) _ _
-        (clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0
-          (basis q 2 (ε * δ) i)))
+      clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0
+        (basis q 2 (ε * δ) i))
     (Fin.sum_univ_one fun i => (basis q 0 (ε * δ)).repr (x 1) i •
-      tensorEquiv ℂ (UqSl2 q) _ _
-        (clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 1
-          (basis q 0 (ε * δ) i))))
+      clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 1
+        (basis q 0 (ε * δ) i)))
   rw [clebschGordanInclusion_one_one_basis_zero_zero q ε δ hq,
     clebschGordanInclusion_one_one_basis_zero_one q ε δ hq,
     clebschGordanInclusion_one_one_basis_zero_two q ε δ hq,
     clebschGordanInclusion_one_one_basis_one_zero q ε δ hq] at he
   -- Read the four coefficients in the tensor-product basis.
-  simp [tensorCoord, Basis.coord, he, tensorEquiv_tmul, mul_comm, mul_assoc, sub_eq_add_neg]
+  simp [tensorCoord, Module.Basis.coord_apply, he, LadderModule.tensorBasis_repr_tmul, mul_comm,
+    mul_assoc, sub_eq_add_neg]
   ring
 
 private theorem inverse_coordinates (hq : IsGenericQuantumParameter q)
@@ -205,8 +199,7 @@ private theorem inverse_coordinates (hq : IsGenericQuantumParameter q)
     (x : Tensor ℂ (UqSl2 q) (LadderModule q 1 ε) (LadderModule q 1 δ)) :
     (basis q 2 (ε * δ)).repr
       (((clebschGordanEquiv (m := 1) (n := 1) (ε := ε) (δ := δ) hq).symm x) 0) 0 =
-      ((basis q 1 ε).tensorProduct (basis q 1 δ)).repr
-        (tensorEquiv ℂ (UqSl2 q) _ _ x) (0, 0) :=
+      (LadderModule.tensorBasis (q := q) 1 ε 1 δ).repr x (0, 0) :=
   (inverse_coordinates q ε δ hq x).1
 
 /-- The middle degree-two inverse coordinate resolves the two middle tensor coordinates. -/
@@ -215,10 +208,9 @@ private theorem inverse_coordinates (hq : IsGenericQuantumParameter q)
     (basis q 2 (ε * δ)).repr
       (((clebschGordanEquiv (m := 1) (n := 1) (ε := ε) (δ := δ) hq).symm x) 0) 1 =
       (q *
-        ((basis q 1 ε).tensorProduct (basis q 1 δ)).repr
-        (tensorEquiv ℂ (UqSl2 q) _ _ x) (0, 1) +
-      (δ : ℂ) * ((basis q 1 ε).tensorProduct (basis q 1 δ)).repr
-        (tensorEquiv ℂ (UqSl2 q) _ _ x) (1, 0)) / (q + q⁻¹) :=
+        (LadderModule.tensorBasis (q := q) 1 ε 1 δ).repr x (0, 1) +
+      (δ : ℂ) * (LadderModule.tensorBasis (q := q) 1 ε 1 δ).repr x (1, 0)) /
+        (q + q⁻¹) :=
   (inverse_coordinates q ε δ hq x).2.1
 
 /-- The last degree-two inverse coordinate retains the second sign. -/
@@ -226,8 +218,7 @@ private theorem inverse_coordinates (hq : IsGenericQuantumParameter q)
     (x : Tensor ℂ (UqSl2 q) (LadderModule q 1 ε) (LadderModule q 1 δ)) :
     (basis q 2 (ε * δ)).repr
       (((clebschGordanEquiv (m := 1) (n := 1) (ε := ε) (δ := δ) hq).symm x) 0) 2 =
-      (δ : ℂ) * ((basis q 1 ε).tensorProduct (basis q 1 δ)).repr
-        (tensorEquiv ℂ (UqSl2 q) _ _ x) (1, 1) :=
+      (δ : ℂ) * (LadderModule.tensorBasis (q := q) 1 ε 1 δ).repr x (1, 1) :=
   (inverse_coordinates q ε δ hq x).2.2.1
 
 /-- The degree-zero inverse coordinate resolves the signed middle coordinates. -/
@@ -236,10 +227,9 @@ private theorem inverse_coordinates (hq : IsGenericQuantumParameter q)
     (basis q 0 (ε * δ)).repr
       (((clebschGordanEquiv (m := 1) (n := 1) (ε := ε) (δ := δ) hq).symm x) 1) 0 =
       (q⁻¹ *
-        ((basis q 1 ε).tensorProduct (basis q 1 δ)).repr
-        (tensorEquiv ℂ (UqSl2 q) _ _ x) (0, 1) -
-      (δ : ℂ) * ((basis q 1 ε).tensorProduct (basis q 1 δ)).repr
-        (tensorEquiv ℂ (UqSl2 q) _ _ x) (1, 0)) / (q + q⁻¹) :=
+        (LadderModule.tensorBasis (q := q) 1 ε 1 δ).repr x (0, 1) -
+      (δ : ℂ) * (LadderModule.tensorBasis (q := q) 1 ε 1 δ).repr x (1, 0)) /
+        (q + q⁻¹) :=
   (inverse_coordinates q ε δ hq x).2.2.2
 
 end GenericInverse

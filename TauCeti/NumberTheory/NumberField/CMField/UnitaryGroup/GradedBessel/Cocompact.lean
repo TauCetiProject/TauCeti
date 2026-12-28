@@ -115,10 +115,7 @@ theorem exists_isCompact_forall_exists_besselRationalPoints_mul_mem :
       ∀ g ∈ V.besselGroup Y, ∃ γ ∈ V.besselRationalPoints Y, γ * g ∈ K := by
   -- As `J` is invertible, `N ≠ 0` or the string is even; then `N` may be replaced by `1`.
   wlog hN : N ≠ 0 generalizing N
-  · have hJ : IsUnit (gradedGram X m N).det := by
-      rw [← Y.submatrix_gram, Matrix.det_submatrix_equiv_self]
-      exact (Matrix.isUnit_iff_isUnit_det _).1 V.isUnit_gram
-    have hm : Even m := ((isUnit_det_gradedGram_iff m N).1 hJ).resolve_right (hN ·.ne_zero)
+  · have hm : Even m := (Y.isUnit_gram_iff.1 V.isUnit_gram).resolve_right (hN ·.ne_zero)
     let Y' : V.gram.Grading X m 1 c :=
       ⟨Y.indexEquiv, Y.gram_eq.trans (by rw [gradedGram_eq_of_even hm N 1])⟩
     have hY : V.besselGroup Y' = V.besselGroup Y := by

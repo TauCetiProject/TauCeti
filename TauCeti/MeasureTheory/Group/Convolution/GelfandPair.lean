@@ -26,11 +26,10 @@ continuous involutive anti-automorphism of `G` that maps every `x` into its doub
 then `(G, K)` is a Gel'fand pair. Indeed, `σ` reverses convolutions,
 `(f ⋆ₘ[μ] h) (σ x) = ((h ∘ σ) ⋆ₘ[μ] (f ∘ σ)) x` (`MeasureTheory.mconvolution_comp_antiAut_apply`),
 while it fixes every bi-invariant function. The change of variables behind the first identity
-is through the automorphism `z ↦ σ z⁻¹` (`TauCeti.ContinuousMulEquiv.ofAntiInvolution`), which
-has order two and therefore preserves the
-integrals of continuous compactly supported functions
-(`MeasureTheory.integral_comp_mulEquiv_of_iterate_eq_id`). In particular neither unimodularity
-of `G`, nor compactness of `K`, nor regularity of `μ` is assumed. For **symmetric pairs**
+is through the automorphism `z ↦ σ z⁻¹` (`TauCeti.ContinuousMulEquiv.ofAntiInvolution`), which is
+its own inverse and therefore preserves the integrals of continuous compactly supported functions
+(`MeasureTheory.integral_comp_mulEquiv_of_iterate_eq_id`). In particular neither unimodularity of
+`G`, nor compactness of `K`, nor regularity of `μ` is assumed. For **symmetric pairs**
 (`MeasureTheory.Measure.isGelfandPair_of_involution`), `G = K P` for a continuous involutive
 automorphism `θ` fixing `K` pointwise and `P = {p | θ p = p⁻¹}`, and `σ x = θ x⁻¹` satisfies the
 criterion. For a commutative group `σ` can be the identity
