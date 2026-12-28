@@ -29,6 +29,8 @@ the swap, it also identifies the homomorphisms `N → Hom(M, P)` with the homomo
   homomorphism `g` to `m ↦ (n ↦ g (m ⊗ n))`.
 * `LinearMap.tensorComponent_lie`: contracting the right factor of `⁅x, t⁆` against a
   linear functional.
+* `TensorProduct.LieModule.lie_antisymmetrizeTwo_ιMulti_sub`: the difference of two adjoint actions
+  on wedges of eigenvectors.
 
 ## References
 
@@ -81,18 +83,18 @@ theorem liftLie_symm_apply (g : M ⊗[R] N →ₗ⁅R,L⁆ P) (m : M) (n : N) :
     (liftLie R L M N P).symm g m n = g (m ⊗ₜ n) := by
   rw [← liftLie_apply, LinearEquiv.apply_symm_apply]
 
+/-- The diagonal tensor action is the sum of the two factor actions defining the bracket. -/
+private theorem lie_eq_rTensor_add_lTensor (x : L) (t : M ⊗[R] N) :
+    ⁅x, t⁆ = (LieModule.toEnd R L M x).rTensor N t + (LieModule.toEnd R L N x).lTensor M t :=
+  (rfl)
+
 /-- Contracting the right factor of `⁅x, t⁆` against a linear functional `φ`: the element `x` acts
 on the contraction of `t`, and `φ` is composed with the action of `x` on the right factor. -/
 theorem _root_.LinearMap.tensorComponent_lie (φ : N →ₗ[R] R) (x : L) (t : M ⊗[R] N) :
     LinearMap.tensorComponent φ ⁅x, t⁆ = ⁅x, LinearMap.tensorComponent φ t⁆ +
       LinearMap.tensorComponent (φ ∘ₗ LieModule.toEnd R L N x) t := by
-  induction t with
-  | tmul m n =>
-    simp only [lie_tmul_right, map_add, LinearMap.tensorComponent_tmul, lie_smul,
-      LinearMap.comp_apply, LieModule.toEnd_apply_apply]
-  | add s t hs ht =>
-    simp only [lie_add, map_add, hs, ht]
-    abel
+  rw [lie_eq_rTensor_add_lTensor, map_add, LinearMap.tensorComponent_rTensor,
+    LinearMap.tensorComponent_lTensor, LieModule.toEnd_apply_apply]
 
 /-- The diagonal Lie action on the wedge of two module elements. -/
 theorem lie_antisymmetrizeTwo_ιMulti (z : L) (x y : M) :
@@ -100,6 +102,21 @@ theorem lie_antisymmetrizeTwo_ιMulti (z : L) (x y : M) :
       antisymmetrizeTwo (ιMulti R 2 ![⁅z, x⁆, y]) +
         antisymmetrizeTwo (ιMulti R 2 ![x, ⁅z, y⁆]) := by
   simp only [antisymmetrizeTwo_ιMulti, lie_sub, lie_tmul_right]
+  abel
+
+/-- If `x` and `y` have eigenvalues `a` and `b` for the adjoint actions of `h` and `k`
+respectively, the difference of their actions on the opposite wedges is
+`(h + k) ∧ ⁅x, y⁆ - (a + b) • (x ∧ y)`. -/
+theorem lie_antisymmetrizeTwo_ιMulti_sub (x y h k : L) {a b : R}
+    (hx : ⁅h, x⁆ = a • x) (hy : ⁅k, y⁆ = b • y) :
+    ⁅x, antisymmetrizeTwo (ιMulti R 2 ![h, y])⁆ -
+        ⁅y, antisymmetrizeTwo (ιMulti R 2 ![k, x])⁆ =
+      antisymmetrizeTwo (ιMulti R 2 ![h + k, ⁅x, y⁆]) -
+        (a + b) • antisymmetrizeTwo (ιMulti R 2 ![x, y]) := by
+  rw [lie_antisymmetrizeTwo_ιMulti, lie_antisymmetrizeTwo_ιMulti, ← lie_skew x h, hx,
+    ← lie_skew y k, hy, ← lie_skew y x]
+  simp only [ιMulti_two_add_left, ιMulti_two_neg_left, ιMulti_two_neg_right, ιMulti_two_smul_left,
+    ιMulti_two_swap x y, map_add, map_neg, map_smul, smul_neg, neg_neg, add_smul]
   abel
 
 /-- Bracketing the factors of an antisymmetrized tensor gives twice their bracket. -/

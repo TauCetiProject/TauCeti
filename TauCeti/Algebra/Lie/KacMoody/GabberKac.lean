@@ -10,6 +10,7 @@ import TauCeti.Algebra.Lie.KacMoody.Cobracket
 import TauCeti.Algebra.Lie.KacMoody.Integrable
 import TauCeti.LinearAlgebra.LinearIndependent.Extend
 import TauCeti.LinearAlgebra.TensorProduct.Separation
+import TauCeti.Order.CompactlyGenerated
 
 /-!
 # The Gabber–Kac theorem
@@ -176,8 +177,6 @@ private theorem cobracket_lie_positiveGenerator {t : Dual K H →ₗ[K] H} {c : 
         antisymmetrizeTwo (ιMulti K 2 ![cartanElement R (t (R.root j + β)),
           ⁅positiveGenerator R j, y⁆]) ∈
           positiveTensor R (R.root j + β) := by
-  have hy (h : H) : ⁅y, cartanElement R h⁆ = -(β h • y) := by
-    rw [← lie_skew, lie_cartanElement_of_mem_rootSpace R hxw]
   rw [LieDerivation.apply_lie_eq_sub, hδ]
   constructor
   · simp only [map_sub, LieModuleHom.map_lie, h1, map_smul, toModuleHom_antisymmetrizeTwo_ιMulti,
@@ -189,26 +188,16 @@ private theorem cobracket_lie_positiveGenerator {t : Dual K H →ₗ[K] H} {c : 
       R.root_linearIndependent.ne_zero j⟩ hβ rfl (positiveGenerator_mem_rootSpace R j) hxw
     have h5 := add_mem h3 (Submodule.smul_mem _
       (-R.root j (t β) - A.symmetrizer j * β (R.coroot j)) h4)
-    have h6 : ⁅positiveGenerator R j, antisymmetrizeTwo
-        (ιMulti K 2 ![cartanElement R (t β), y])⁆ =
-        -(R.root j (t β) • antisymmetrizeTwo (ιMulti K 2 ![positiveGenerator R j, y])) +
-          antisymmetrizeTwo
-            (ιMulti K 2 ![cartanElement R (t β), ⁅positiveGenerator R j, y⁆]) := by
-      simp only [lie_antisymmetrizeTwo_ιMulti, lie_positiveGenerator_cartanElement,
-        ιMulti_two_neg_left, ιMulti_two_smul_left, map_neg, map_smul]
-    have h7 : ⁅y, antisymmetrizeTwo
-        (ιMulti K 2 ![cartanElement R (R.coroot j), positiveGenerator R j])⁆ =
-        β (R.coroot j) • antisymmetrizeTwo (ιMulti K 2 ![positiveGenerator R j, y]) -
-          antisymmetrizeTwo
-            (ιMulti K 2 ![cartanElement R (R.coroot j), ⁅positiveGenerator R j, y⁆]) := by
-      simp only [lie_antisymmetrizeTwo_ιMulti, hy, ← lie_skew y (positiveGenerator R j),
-        ιMulti_two_neg_left, ιMulti_two_neg_right, ιMulti_two_smul_left,
-        ιMulti_two_swap (w := y), map_neg, map_smul]
-      module
-    rw [lie_sub, h6] at h5
-    simp only [lie_smul, h7, map_add, ht, map_smul, ιMulti_two_add_left,
-      ιMulti_two_smul_left]
+    have h6 := lie_antisymmetrizeTwo_ιMulti_sub (positiveGenerator R j) y
+      (cartanElement R (t β)) (cartanElement R (t (R.root j)))
+      (lie_cartanElement_positiveGenerator R (t β) j)
+      (lie_cartanElement_of_mem_rootSpace R hxw (t (R.root j)))
+    rw [← map_add, ← map_add, add_comm β, ht, map_smul, map_smul] at h6
+    simp only [ιMulti_two_smul_left, map_smul, lie_smul, smul_eq_mul] at h6
+    rw [lie_sub] at h5
     convert h5 using 1
+    rw [sub_eq_iff_eq_add] at h6
+    rw [lie_smul, h6]
     module
 
 /-- The cobracket on a root vector `x` of positive weight `α`: modulo `n⁺ ⊗ n⁺` it is `t α ∧ x`,
@@ -311,15 +300,11 @@ private theorem eq_zero_of_mem_positiveTensor {α : Dual K H}
     rw [LinearMap.flip_apply, LinearMap.flip_apply, map_neg, LinearMap.neg_apply]
     exact (eq_neg_of_add_eq_zero_left h.symm).symm
   -- Hence `N` lies in the radical, which has none of the weights of `N`.
-  have hker : LinearMap.ker (invariantForm B) ≤ ⨆ β ∈ Sᶜ, rootSpace R β := by
-    rw [ker_invariantForm_eq_iSup]
-    refine iSup_le fun β => ?_
-    by_cases hβ : β ∈ S
-    · rw [hα β hβ.1.1 hβ.1.2 hβ.2.1 hβ.2.2]
-      exact bot_le
-    · exact inf_le_right.trans (le_biSup (rootSpace R) hβ)
-  have hbot : N = ⊥ := le_bot_iff.1 <|
-    ((iSupIndep_rootSpace R).disjoint_biSup_biSup disjoint_compl_right) hNS (hN.trans hker)
+  have hle := le_inf hNS hN
+  rw [ker_invariantForm_eq_iSup,
+    (iSupIndep_rootSpace R).iSup₂_inf_iSup_eq_iSup₂ (fun _ => inf_le_right) (· ∈ S)] at hle
+  have hbot : N = ⊥ := le_bot_iff.1 (hle.trans (iSup₂_le fun β hβ => by
+    rw [hα β hβ.1.1 hβ.1.2 hβ.2.1 hβ.2.2]))
   refine tensor_eq_zero_of_forall_tensorComponent_eq_zero (id : Dual K _ → Dual K _)
     (fun n hn => (Module.forall_dual_apply_eq_zero_iff K n).1 hn) w fun φ => ?_
   exact (Submodule.mem_bot K).1 (hbot ▸ ⟨φ, rfl⟩)
@@ -327,13 +312,12 @@ private theorem eq_zero_of_mem_positiveTensor {α : Dual K H}
 /-- The radical contains no root vector of weight `αᵢ`. -/
 private theorem ker_inf_rootSpace_root (i : I) :
     LinearMap.ker (invariantForm B) ⊓ rootSpace R (R.root i) = ⊥ := by
-  refine (Submodule.eq_bot_iff _).2 fun x ⟨hx, hx'⟩ => ?_
-  rw [rootSpace_root_eq_span_singleton R i] at hx'
-  obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hx'
-  have := LinearMap.congr_fun (LinearMap.mem_ker.1 hx) (negativeGenerator R i)
-  rw [map_smul, LinearMap.smul_apply, invariantForm_positiveGenerator_negativeGenerator_self,
-    LinearMap.zero_apply, smul_eq_zero] at this
-  rw [this.resolve_right (inv_ne_zero (A.symmetrizer_cast_ne_zero i)), zero_smul]
+  rw [rootSpace_root_eq_span_singleton R i]
+  refine (Submodule.disjoint_span_singleton_of_notMem ?_).eq_bot
+  intro hx
+  have h := LinearMap.congr_fun (LinearMap.mem_ker.1 hx) (negativeGenerator R i)
+  rw [invariantForm_positiveGenerator_negativeGenerator_self, LinearMap.zero_apply] at h
+  exact inv_ne_zero (A.symmetrizer_cast_ne_zero i) h
 
 /-- Let `t αᵢ = dᵢ hᵢ` and `c αᵢ = 4 dᵢ`. A weight `α ∈ Q₊` taking nonpositive integral
 values on the simple coroots is zero if `c α = 2 * α (t α)`. Here `α (t α)` and `c α` play
@@ -374,15 +358,13 @@ private theorem eq_zero_of_minimal {α : Dual K H} (hα : α ∈ R.posRootCone) 
   have h3 := eq_zero_of_mem_positiveTensor B hmin h2 fun i => by
     have h4 : ⁅negativeGenerator R i, δ x⁆ = ⁅x, δ (negativeGenerator R i)⁆ := by
       rw [← sub_eq_zero, ← LieDerivation.apply_lie_eq_sub, hf, map_zero]
-    have h5 : ⁅x, cartanElement R (R.coroot i)⁆ = -(α (R.coroot i) • x) := by
-      rw [← lie_skew, lie_cartanElement_of_mem_rootSpace R hx]
-    simp only [hδf, lie_smul, lie_antisymmetrizeTwo_ιMulti, h5,
-      ← lie_skew x (negativeGenerator R i), hf, neg_zero, ιMulti_two_zero_right, map_zero,
-      add_zero] at h4
-    simp only [lie_sub, h4, lie_antisymmetrizeTwo_ιMulti, lie_negativeGenerator_cartanElement,
-      hf, ιMulti_two_zero_right, map_zero, add_zero, htα, ιMulti_two_neg_left,
-      ιMulti_two_smul_left, ιMulti_two_swap (w := x), map_neg, map_smul]
-    module
+    rw [lie_sub, h4, hδf, ← map_smul, ← ιMulti_two_smul_left, ← map_smul (cartanElement R),
+      sub_eq_zero, eq_comm, ← sub_eq_zero]
+    rw [lie_antisymmetrizeTwo_ιMulti_sub (negativeGenerator R i) x (cartanElement R (t α))
+      (cartanElement R ((A.symmetrizer i : K) • R.coroot i))
+      (by rw [lie_cartanElement_negativeGenerator, neg_smul])
+      (lie_cartanElement_of_mem_rootSpace R hx _)]
+    simp [hf, htα]
   rw [sub_eq_zero] at h3
   by_contra hx0
   refine hα0

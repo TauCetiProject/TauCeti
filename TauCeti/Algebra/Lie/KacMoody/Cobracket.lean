@@ -36,6 +36,27 @@ namespace TauCeti.KacMoody
 variable {I K H : Type*} [Field K] [CharZero K] [AddCommGroup H] [Module K H]
   {A : SymmetrizableDatum I} {R : CartanRealization (A.cartan.map (Int.cast : ℤ → K)) H}
 
+/-- In the mixed-generator relation, symmetrizability cancels the term in `eᵢ ∧ fⱼ`. -/
+private theorem cobracket_mixed (i j : I) :
+    ⁅positiveGenerator R i, (A.symmetrizer j : K) •
+        antisymmetrizeTwo (ιMulti K 2 ![cartanElement R (R.coroot j), negativeGenerator R j])⁆ -
+      ⁅negativeGenerator R j, (A.symmetrizer i : K) •
+        antisymmetrizeTwo (ιMulti K 2 ![cartanElement R (R.coroot i), positiveGenerator R i])⁆ =
+    antisymmetrizeTwo (ιMulti K 2 ![
+      (A.symmetrizer j : K) • cartanElement R (R.coroot j) +
+        (A.symmetrizer i : K) • cartanElement R (R.coroot i),
+      ⁅positiveGenerator R i, negativeGenerator R j⁆]) := by
+  have hA : (A.symmetrizer i : K) * A.cartan i j = A.symmetrizer j * A.cartan j i := by
+    exact_mod_cast A.symmetrizes i j
+  simp only [← map_smul, ← ιMulti_two_smul_left]
+  rw [lie_antisymmetrizeTwo_ιMulti_sub (positiveGenerator R i) (negativeGenerator R j)
+    (cartanElement R ((A.symmetrizer j : K) • R.coroot j))
+    (cartanElement R ((A.symmetrizer i : K) • R.coroot i))
+    (lie_cartanElement_positiveGenerator R _ i)
+    (by rw [lie_cartanElement_negativeGenerator, neg_smul])]
+  simp only [map_smul, R.root_coroot, Matrix.map_apply, smul_eq_mul, hA, add_neg_cancel,
+    zero_smul, sub_zero]
+
 variable (R) in
 /-- The standard cobracket is the unique Lie derivation `𝔤 → 𝔤 ⊗ 𝔤` vanishing on `H` with
 `eᵢ ↦ dᵢ hᵢ ∧ eᵢ` and `fᵢ ↦ dᵢ hᵢ ∧ fᵢ`. -/
@@ -76,20 +97,11 @@ theorem existsUnique_cobracket :
         lie_cartanElement_negativeGenerator, ιMulti_two_neg_right, ιMulti_two_smul_right,
         map_smul, map_neg, zero_add, smul_neg, smul_comm (A.symmetrizer i : K)])
     (fun i => by
-      simp only [lie_smul, lie_antisymmetrizeTwo_ιMulti, lie_positiveGenerator_cartanElement,
-        lie_negativeGenerator_cartanElement, lie_positiveGenerator_negativeGenerator_self,
-        ← lie_skew (negativeGenerator R i) (positiveGenerator R i), ιMulti_two_neg_left,
-        ιMulti_two_neg_right, ιMulti_two_smul_left, map_neg, map_smul, ιMulti_two_self, map_zero,
-        ιMulti_two_swap (w := negativeGenerator R i), LinearMap.zero_apply]
-      module)
+      rw [cobracket_mixed, lie_positiveGenerator_negativeGenerator_self]
+      simp only [ιMulti_two_add_left, ιMulti_two_smul_left, ιMulti_two_self, smul_zero, add_zero,
+        map_zero, LinearMap.zero_apply])
     (fun i j hij => by
-      have hA : (A.symmetrizer i : K) * A.cartan i j = A.symmetrizer j * A.cartan j i := by
-        exact_mod_cast A.symmetrizes i j
-      simp only [lie_smul, lie_antisymmetrizeTwo_ιMulti, lie_positiveGenerator_cartanElement,
-        lie_negativeGenerator_cartanElement, lie_positiveGenerator_negativeGenerator_of_ne R hij,
-        ← lie_skew (negativeGenerator R j) (positiveGenerator R i), ιMulti_two_neg_left,
-        ιMulti_two_smul_left, ιMulti_two_zero_right, map_neg, map_smul, map_zero,
-        ιMulti_two_swap (w := negativeGenerator R j), neg_zero,
-        R.root_coroot, Matrix.map_apply, smul_neg, smul_smul, add_zero, hA])
+      rw [← sub_eq_zero, cobracket_mixed, lie_positiveGenerator_negativeGenerator_of_ne R hij,
+        ιMulti_two_zero_right, map_zero])
 
 end TauCeti.KacMoody
