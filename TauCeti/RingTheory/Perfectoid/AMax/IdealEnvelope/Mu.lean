@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Jacobson.Ideal
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Completion
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
+import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Divisibility
 
 /-!
 # The element `μ` in the completed maximal period envelope
@@ -25,6 +27,8 @@ with `μ = φ⁻¹(μ) ξ` in the completion of `W(S)[I/p]`, where `ξ = p (ξ /
   `p ^ p ∣ μ ^ (p - 1)`.
 * `TauCeti.periodMaxEnvelopeOfIdeal.Completion.frobeniusEquiv_symm_mu_mul_divP_mem_jacobson`:
   `φ⁻¹(μ) (ξ / p)` lies in the Jacobson radical.
+* `TauCeti.periodMaxEnvelopeOfIdeal.Completion.natCast_pow_dvd_algebraMap_iterate_frobenius_mu`:
+  `p ^ (k + 1)` divides `φ ^ k μ`.
 -/
 
 public section
@@ -77,5 +81,21 @@ theorem frobeniusEquiv_symm_mu_mul_divP_mem_jacobson :
   exact IsAdicComplete.le_jacobson (Ideal.span {(p : Completion p I)})
     (Ideal.mul_mem_right _ _
       (Ideal.mem_span_singleton.mpr (natCast_dvd_frobeniusEquiv_symm_mu_pow hξ)))
+
+include hξ in
+/-- `p ^ (k + 1)` divides `φ ^ k μ` in the completion of `W(S)[I/p]`. -/
+theorem natCast_pow_dvd_algebraMap_iterate_frobenius_mu (k : ℕ) :
+    (p : Completion p I) ^ (k + 1) ∣
+      algebraMap (WittVector p S) (Completion p I) (WittVector.frobenius^[k] (mu p ε)) := by
+  -- `[ε] ≡ 1` modulo `I + (p)`, so `[ε] ^ p ^ k ≡ 1` modulo `(I + (p)) ^ (k + 1)`
+  have hbase : teichmuller p ε - 1 ∈ I ⊔ Ideal.span {(p : WittVector p S)} := by
+    rw [← mu_eq, mu_eq_xi_mul_frobeniusEquiv_symm]
+    exact Ideal.mem_sup_left (Ideal.mul_mem_right _ _ hξ)
+  have hpow := Ideal.pow_pow_sub_pow_pow_mem_pow_succ (n := p)
+    (Ideal.mem_sup_right (Ideal.mem_span_singleton_self _)) (Commute.all _ _) hbase k
+  have h := iterate_frobeniusEquiv_mu p ε k
+  simp only [WittVector.frobeniusEquiv_apply] at h
+  rw [h, mu_eq, map_pow]
+  exact natCast_pow_dvd_algebraMap_of_mem_pow (by simpa only [one_pow] using hpow)
 
 end TauCeti.periodMaxEnvelopeOfIdeal.Completion
