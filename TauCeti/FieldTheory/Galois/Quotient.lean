@@ -27,7 +27,9 @@ isomorphism of topological groups for any normal `E/F` and any intermediate fiel
 subextension and the Galois group of that subextension are interchangeable, topology included:
 a quotient of `Gal(E/F)` is compact, profinite, or finite exactly when `Gal(M/F)` is. Its reading
 at an algebraic closure, comparing a quotient of `Field.absoluteGaloisGroup K` with `Gal(M/K)`, is
-in `TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Quotient`.
+in `TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Quotient`. The quotient-map statement also holds
+for restriction along any embedding of a normal extension into another normal extension over the
+same base field.
 
 Normality of `M/F` alone makes `M.fixingSubgroup` a normal subgroup of `Gal(E/F)`, since it is the
 kernel of restriction (`IntermediateField.fixingSubgroup_normal`, in
@@ -44,6 +46,8 @@ covering an algebraic closure; that identification is also one of abstract group
   `Gal(E/F) ⧸ M.fixingSubgroup ≃ₜ* Gal(M/F)`, for `E/F` and `M/F` normal.
 * `TauCeti.isOpenMap_restrictNormalHom`, `TauCeti.isQuotientMap_restrictNormalHom`: restriction
   `Gal(E/F) → Gal(M/F)` is an open quotient map.
+* `AlgHom.isQuotientMap_restrictNormalHom`: restriction along an embedding of normal
+  extensions over `F` is a quotient map for the Krull topologies.
 -/
 
 public section

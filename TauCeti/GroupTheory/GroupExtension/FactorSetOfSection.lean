@@ -54,6 +54,8 @@ bookkeeping (`TauCeti.GroupExtension.factorSetFun`, `TauCeti.GroupExtension.norm
 * `TauCeti.GroupExtension.factorSet`: the factor set of a normalized section.
 * `TauCeti.GroupExtension.normalizeSection`: any section, corrected to send `1` to `1`.
 * `GroupExtension.evalFactorSet`: the factor set of a section, extended linearly to `2`-chains.
+* `GroupExtension.conjugationAction`: the action of the quotient on the abelian kernel
+  by conjugation by lifts.
 
 ## Main results
 
@@ -83,6 +85,8 @@ bookkeeping (`TauCeti.GroupExtension.factorSetFun`, `TauCeti.GroupExtension.norm
   another carries the factor set of the first to that of the second.
 * `GroupExtension.Section.map_inl_factorSetFun_of_le_center`: a map of extensions into a central
   extension carries the factor set of a section to that of a target section, up to a coboundary.
+* `GroupExtension.map_conjugationAction_smul`: a map of group extensions intertwines
+  the conjugation actions on their abelian kernels along the induced map of quotient groups.
 
 ## References
 

@@ -34,8 +34,10 @@ variable (K L E : Type*) [Field K] [Field L] [Field E]
 
 variable [Normal K L] [Normal K E] [IsMulCommutative Gal(E/L)] {p : ℕ} [Fact p.Prime]
 
-/-- The arithmetic completed action on the abelian pro-p relative Galois group,
-with its canonical additive and p-adic module structures. -/
+/-- The module structure over `ℤ_p[[Gal(L/K)]]` on the additive form of the abelian
+pro-`p` group `Gal(E/L)`, where each group element acts by conjugation by any lift
+to `Gal(E/K)`. See `isScalarTower_arithmeticCompletedAction` for compatibility with
+the p-adic scalar action. -/
 @[instance_reducible]
 noncomputable def arithmeticCompletedAction (hX : IsProP p Gal(E/L)) :
     Module (completedGroupAlgebra ℤ_[p] Gal(L/K)) (Additive Gal(E/L)) :=
