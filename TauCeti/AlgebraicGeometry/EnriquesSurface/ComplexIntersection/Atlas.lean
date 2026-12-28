@@ -101,6 +101,7 @@ end NormalizedLine
 /-- An ordered triple of homogeneous quadrics in six complex variables, with nonempty regular
 common projective zero locus. -/
 structure RegularProjectiveQuadricTriple where
+  /-- The ordered triple of defining homogeneous quadrics in six complex variables. -/
   equations : Fin 3 → MvPolynomial (Fin 6) ℂ
   isHomogeneous : ∀ j, (equations j).IsHomogeneous 2
   nonempty_zeroLocus : (complexProjectiveZeroLocus equations).Nonempty
@@ -120,6 +121,8 @@ instance : Nonempty Q.Surface := Q.nonempty_zeroLocus.to_subtype
 abbrev RawModel (_Q : RegularProjectiveQuadricTriple) :=
   Fin (5 - Fintype.card (Fin 3)) → ℂ
 
+/-- The analytic atlas supplied by the general projective zero-locus construction, before
+transporting its dimension expression to the model `Fin 2 → ℂ`. -/
 @[instance_reducible]
 noncomputable def rawChartedSpace (Q : RegularProjectiveQuadricTriple) :
     ChartedSpace Q.RawModel Q.Surface :=
