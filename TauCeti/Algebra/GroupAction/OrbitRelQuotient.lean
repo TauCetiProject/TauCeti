@@ -862,6 +862,20 @@ theorem orbitRelQuotientEquiv_mk (N : Subgroup G) [N.Normal] (x : X) :
       Quotient.mk'' x :=
   (rfl)
 
+/-- The fibres of the orbit projection for a normal subgroup are the orbits of the quotient
+group acting on the space of subgroup orbits. -/
+theorem map_of_le_eq_map_of_le_iff_mem_orbit (N : Subgroup G) [N.Normal]
+    {p q : MulAction.orbitRel.Quotient N X} :
+    Setoid.map_of_le (MulAction.orbitRel_subgroup_le N) p =
+        Setoid.map_of_le (MulAction.orbitRel_subgroup_le N) q ↔
+      p ∈ MulAction.orbit (G ⧸ N) q := by
+  have key (p : MulAction.orbitRel.Quotient N X) :
+      Setoid.map_of_le (MulAction.orbitRel_subgroup_le N) p =
+        N.orbitRelQuotientEquiv (Quotient.mk'' p) := by
+    induction p using Quotient.inductionOn with
+    | h x => exact (TauCeti.Setoid.map_of_le_mk _ x).trans (N.orbitRelQuotientEquiv_mk x).symm
+  rw [key, key, EmbeddingLike.apply_eq_iff_eq, Quotient.eq'', MulAction.orbitRel_apply]
+
 /-- The inverse of `orbitRelQuotientEquiv` sends the `G`-orbit of `x` to the `(G ⧸ N)`-orbit of
 the `N`-orbit of `x`. -/
 @[to_additive (attr := simp)
