@@ -40,6 +40,7 @@ namespace Finset
 
 /-- A product of powers of `0` over a finite type vanishes when the family of exponents `ν` is not
 identically zero. -/
+@[simp]
 theorem prod_zero_pow_eq_zero_of_ne_zero {ι M₀ : Type*} [Fintype ι] [CommMonoidWithZero M₀]
     {ν : ι → ℕ} (hν : ν ≠ 0) : ∏ i, (0 : M₀) ^ ν i = 0 := by
   obtain ⟨i, hi⟩ := Function.ne_iff.1 hν

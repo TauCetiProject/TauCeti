@@ -446,7 +446,7 @@ theorem kroneckerTheta_functional_equation_of_ne_zero (hh : ∀ i, 0 < h i)
       cexp (2 * π * I * (hermitianPairing h w z).im) /
           ((metricCovolume h Λ * t ^ (Fintype.card ι + ∑ i, ν i) : ℝ) : ℂ) *
         kroneckerTheta h (alternatingDual h Λ) ν w z t⁻¹ := by
-  simpa [Finset.prod_zero_pow_eq_zero_of_ne_zero hν] using
+  simpa [hν] using
     kroneckerTheta_functional_equation hh Λ ν z w ht
 
 end TauCeti.EisensteinKronecker
