@@ -60,6 +60,13 @@ theorem mapRingAut_apply (σ : RingAut R) (φ : FormalCoordinate R) :
     mapRingAut R σ φ = map (σ : R →+* R) φ :=
   (rfl)
 
+/-- The inverse of the automorphism of formal coordinates given by `σ` is base change along the
+inverse of `σ`. -/
+@[simp]
+theorem mapRingAut_symm_apply (σ : RingAut R) (φ : FormalCoordinate R) :
+    (mapRingAut R σ).symm φ = map (σ.symm : R →+* R) φ :=
+  (rfl)
+
 end FormalCoordinate
 
 variable (R) in
