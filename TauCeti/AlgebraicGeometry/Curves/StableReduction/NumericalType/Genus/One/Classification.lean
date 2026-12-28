@@ -348,9 +348,10 @@ lemma IsGenusOneMinimalShape.of_exhaustive_chain {t : ℕ} {c : ℕ → T.Compon
         ⟨t, fun i ↦ c (t - 1 - i), ht6, hcard, hc.reverse,
           intersection_reverse_eq_zero_of_nonconsecutive hzero, hlong⟩
 
-/-- An exhaustive fork has one of the genus-one fork shapes. Chain lengths three and four
-use the four-component star and five-component fork classifications; longer forks use the
-long-fork classification. The five-component equivalence is constructed only in its case. -/
+/-- An exhaustive fork has a genus-one minimal shape. The proof finds one of the fork shapes, but
+the conclusion only asserts membership in the whole list. Chain lengths three and four use the
+four-component star and five-component fork classifications; longer forks use the long-fork
+classification. The five-component equivalence is constructed only in its case. -/
 lemma IsGenusOneMinimalShape.of_exhaustive_fork {t : ℕ} {c : ℕ → T.Component}
     {b : T.Component}
     (hindices : ∀ i, T.genus i = 0 ∧ T.intersection i i = -(2 * (T.weight i : ℤ)))

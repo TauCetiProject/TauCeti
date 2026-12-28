@@ -691,9 +691,10 @@ theorem isIso_bifunctorCounit₂_of_boundedAbove_flat_of_isLeftDerivedFunctor₂
   inferInstance
 
 /-- **Bounded-above flat models compute derived tensor products in the left variable.** If `P` is a
-bounded-above complex of flat objects, then
-`DerivedCategory.Q ⋙ LF.obj (DerivedCategory.Q.obj P)` is naturally isomorphic to the ordinary
-totalized tensor functor `P ⊗ -` followed by `DerivedCategory.Q`. -/
+bounded-above complex of flat objects, then `DerivedCategory.Q ⋙ LF.obj (DerivedCategory.Q.obj P)`
+is naturally isomorphic to the ordinary totalized tensor functor `P ⊗ -` followed by
+`DerivedCategory.Q`. Here sequential colimits in `C` are assumed to exist, to be exact and to
+commute with tensoring. -/
 def leftDerivedTensorObjModelIsoOfIsStrictlyLEFlat
     (P : CochainComplex C ℤ) (b : ℤ)
     [P.IsStrictlyLE b] [∀ i, PreservesFiniteLimits (MonoidalCategory.tensorLeft (P.X i))] :
@@ -714,10 +715,11 @@ theorem leftDerivedTensorObjModelIsoOfIsStrictlyLEFlat_hom
   have : P.IsKFlat := P.isKFlat_of_boundedAbove_flat b
   simp [leftDerivedTensorObjModelIsoOfIsStrictlyLEFlat]
 
-/-- **Bounded-above flat models compute derived tensor products in the right variable.** If `Q` is
-a bounded-above complex of flat objects, then
+/-- **Bounded-above flat models compute derived tensor products in the right variable.** If `Q` is a
+bounded-above complex of flat objects, then
 `DerivedCategory.Q ⋙ LF.flip.obj (DerivedCategory.Q.obj Q)` is naturally isomorphic to the ordinary
-totalized tensor functor `- ⊗ Q` followed by `DerivedCategory.Q`. -/
+totalized tensor functor `- ⊗ Q` followed by `DerivedCategory.Q`. Here sequential colimits in `C`
+are assumed to exist, to be exact and to commute with tensoring. -/
 def leftDerivedTensorFlipObjModelIsoOfIsStrictlyLEFlat
     (Q : CochainComplex C ℤ) (b : ℤ)
     [Q.IsStrictlyLE b] [∀ i, PreservesFiniteLimits (MonoidalCategory.tensorLeft (Q.X i))] :
