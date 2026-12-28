@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Homology.AInfinity.Algebra.MaurerCartan.Twist
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Filtration.GradedCoderivation
 import Mathlib.Order.PartialSups
-import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # Twisting with an insertion bound in each arity
@@ -180,13 +179,20 @@ private theorem exists_outer_cutoff (h : 𝒜.IsArityInsertionBound α T)
       rw [he, map_zero]
     · have hb := le_partialSups_of_le B (le_of_lt (lt_of_not_ge hv))
       exact hB v u (hb.trans ((le_max_right _ _).trans (huv.resolve_right hv)))
+  have ha : (𝒜.grading.shift 1).koszulTwist 1 α = α :=
+    (𝒜.grading.shift 1).koszulTwist_apply_of_mem_zero
+      (by rw [InternalGrading.shift_piece, zero_add]; exact hα) 1
   refine ⟨L, le_max_left _ _, ?_⟩
-  rw [gradedCoderiv_sum, LinearMap.sum_apply]
-  simp only [LinearMap.sum_apply, map_sum]
-  exact (sum_range_add_antidiagonal_of_support L K
-    (fun p ↦ 𝒜.insertionTaylor α p.1 (E p.2)) hs).symm.trans
-    (Finset.sum_eq_zero fun k _ ↦
-      sum_antidiagonal_insertionTaylor_gradedCoderiv_eq_zero hα k (reducedInclusion R A z))
+  have hcomp (t : ℕ) : 𝒜.insertionTaylor α t =
+      (𝒜.taylor ∘ₗ reducedProjection R A) ∘ₗ insertions R α t :=
+    LinearMap.ext (𝒜.insertionTaylor_apply α t)
+  simp only [E, hcomp] at hs ⊢
+  have hD := 𝒜.isGradedCoderivation_coaugmentedBarDifferential
+  exact hD.sum_insertions_gradedCoderiv_eq_zero_of_support
+    (F := 𝒜.taylor ∘ₗ reducedProjection R A) ha
+    𝒜.letter_reducedProjection_coaugmentedBarDifferential
+    (LinearMap.ext 𝒜.taylor_reducedProjection_coaugmentedBarDifferential)
+    (reducedInclusion R A z) (L := L) (K := K) hs
 
 /-! ### Removing the empty blocks -/
 

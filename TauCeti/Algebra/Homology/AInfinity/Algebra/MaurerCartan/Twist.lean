@@ -204,22 +204,6 @@ theorem insertionTaylor_succ_apply_one (α : A) (n : ℕ) :
   rw [insertionTaylor_apply, insertions_apply_one, cons_pow_apply_one_eq_of,
     reducedProjection_of_of_pos]
 
-/-- Terms of the bar equation with a fixed total number of inserted letters cancel on
-every tensor word, including the empty word. -/
-theorem sum_antidiagonal_insertionTaylor_gradedCoderiv_eq_zero {α : A}
-    (hα : α ∈ 𝒜.grading.piece 1) (k : ℕ) (w : TensorWords R A) :
-    ∑ p ∈ Finset.antidiagonal k, 𝒜.insertionTaylor α p.1
-      (gradedCoderiv (𝒜.grading.shift 1) (𝒜.insertionTaylor α p.2) 1 w) = 0 := by
-  have ha : (𝒜.grading.shift 1).koszulTwist 1 α = α :=
-    (𝒜.grading.shift 1).koszulTwist_apply_of_mem_zero
-      (by rw [InternalGrading.shift_piece, zero_add]; exact hα) 1
-  have hD := 𝒜.isGradedCoderivation_coaugmentedBarDifferential
-  simpa only [insertionTaylor, LinearMap.comp_apply, LinearMap.comp_assoc] using
-    hD.sum_antidiagonal_insertions_gradedCoderiv_eq_zero
-      (F := 𝒜.taylor ∘ₗ reducedProjection R A) ha
-      𝒜.letter_reducedProjection_coaugmentedBarDifferential
-      (LinearMap.ext 𝒜.taylor_reducedProjection_coaugmentedBarDifferential) k w
-
 /-- The Maurer–Cartan equation cancels the constant term at any cutoff beyond which the
 operations on copies of `α` vanish. No bound on insertions into nonempty words is needed. -/
 theorem IsMaurerCartan.sum_insertionTaylor_one_of_m_eq_zero {α : A} (hα : 𝒜.IsMaurerCartan α)
