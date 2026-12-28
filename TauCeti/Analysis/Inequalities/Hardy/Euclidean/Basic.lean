@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.SegmentIncrement
 import TauCeti.Analysis.Inequalities.Hardy.Strict
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Integral.Hardy
+import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.WeightedEqZero
 import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 import TauCeti.MeasureTheory.Integral.NormRpow
 
@@ -35,8 +36,8 @@ integral diverges whenever the function is continuous and nonzero at the origin.
 * `TauCeti.hardy_fderiv_rpow_weight_le`: Hardy's inequality with power weights. Its constant is
   best possible in an inner product space (`TauCeti.hardy_fderiv_rpow_weight_sharp`, in the
   module `TauCeti.Analysis.Inequalities.Hardy.Euclidean.Sharp`).
-* `TauCeti.hardy_fderiv_rpow_weight_lt`: for `p > 1` the inequality is strict for every nonzero
-  compactly supported `u`.
+* `TauCeti.hardy_fderiv_rpow_weight_lt`: for `p > 1`, `E` nontrivial and nonzero compactly
+  supported `u`, vanishing near the origin when `p > n + s`, the inequality is strict.
 * `TauCeti.ofReal_mul_lintegral_inv_enorm_sq_mul_sq_le`: Hardy's inequality in dimension `n ≥ 3`.
 * `TauCeti.lintegral_inv_enorm_sq_mul_sq_eq_top`: `∫ |x|⁻² ζ² = ∞` in dimension at most two
   when `ζ(0) ≠ 0`.
@@ -86,25 +87,6 @@ section PowerWeights
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {u : E → F}
 
-/-- If `f` has nonzero integral over some subset of `(0, ∞)`, then for `p > 0` the
-power-weighted integral `∫_{(0, ∞)} f^p t^b` is nonzero. -/
-private theorem lintegral_Ioi_rpow_mul_ofReal_rpow_ne_zero {f : ℝ → ℝ≥0∞} {p b : ℝ} (hp : 0 < p)
-    (hf : AEMeasurable f (volume.restrict (Ioi 0))) {S : Set ℝ} (hS : S ⊆ Ioi 0)
-    (hS0 : ∫⁻ t in S, f t ≠ 0) :
-    ∫⁻ t in Ioi 0, f t ^ p * ENNReal.ofReal (t ^ b) ≠ 0 := by
-  intro h
-  refine hS0 ?_
-  have hm : AEMeasurable (fun t ↦ f t ^ p * ENNReal.ofReal (t ^ b)) (volume.restrict (Ioi 0)) :=
-    (hf.pow_const p).mul (measurable_id.pow_const _).ennreal_ofReal.aemeasurable
-  have h0 : f =ᵐ[volume.restrict (Ioi 0)] 0 := by
-    filter_upwards [(lintegral_eq_zero_iff' hm).1 h, ae_restrict_mem measurableSet_Ioi]
-      with t ht (htpos : 0 < t)
-    have hw : ENNReal.ofReal (t ^ b) ≠ 0 :=
-      (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos htpos _)).ne'
-    exact (ENNReal.rpow_eq_zero_iff_of_pos hp).1 ((mul_eq_zero.1 ht).resolve_right hw)
-  rw [lintegral_congr_ae (ae_restrict_of_ae_restrict_of_subset hS h0)]
-  simp
-
 /-- **Hardy's inequality on a ray.** With the radial weights of polar coordinates, the bound on
 the ray through a unit vector `ω`; for `p > 1` it is strict when the right side is finite and `u`
 does not vanish on the whole open ray. -/
@@ -146,8 +128,9 @@ private theorem hardy_ray {p s : ℝ} (hp : 1 ≤ p) (hu : ContDiff ℝ 1 u) {ω
     rw [← hC]
     refine ⟨hL.trans (hardy_tail_rpow_weight_le hp hpos hfm), fun hp1 ⟨r, hr, hr0⟩ hfin ↦
       hL.trans_lt (hardy_tail_rpow_weight_lt hp1 hpos hfm
-        (lintegral_Ioi_rpow_mul_ofReal_rpow_ne_zero hp0 hfm (Ici_subset_Ioi.2 hr) ?_) hfin)⟩
-    exact ((pos_iff_ne_zero.2 (eNorm_ne_zero.2 hr0)).trans_le (hg r)).ne'
+        (mt (setLIntegral_Ioi_rpow_mul_ofReal_rpow_eq_zero_iff hp0 hfm).1 fun h0 ↦ ?_) hfin)⟩
+    refine eNorm_ne_zero.2 hr0 (nonpos_iff_eq_zero.1 ((hg r).trans_eq ?_))
+    simp [lintegral_congr_ae (ae_restrict_of_ae_restrict_of_subset (Ici_subset_Ioi.2 hr) h0)]
   · have hε : 1 - p⁻¹ - ε = |finrank ℝ E + s - p| / p := by
       rw [abs_of_neg (by linarith), hε_def]; field_simp; ring
     have hpos : ε < 1 - p⁻¹ := by
@@ -163,9 +146,9 @@ private theorem hardy_ray {p s : ℝ} (hp : 1 ≤ p) (hu : ContDiff ℝ 1 u) {ω
     rw [← hC]
     refine ⟨hL.trans (hardy_rpow_weight_le hp hpos hfm), fun hp1 ⟨r, hr, hr0⟩ hfin ↦
       hL.trans_lt (hardy_rpow_weight_lt hp1 hpos hfm
-        (lintegral_Ioi_rpow_mul_ofReal_rpow_ne_zero hp0 hfm (S := Ioc 0 r) Ioc_subset_Ioi_self ?_)
-        hfin)⟩
-    exact ((pos_iff_ne_zero.2 (eNorm_ne_zero.2 hr0)).trans_le (hg hr)).ne'
+        (mt (setLIntegral_Ioi_rpow_mul_ofReal_rpow_eq_zero_iff hp0 hfm).1 fun h0 ↦ ?_) hfin)⟩
+    refine eNorm_ne_zero.2 hr0 (nonpos_iff_eq_zero.1 ((hg hr).trans_eq ?_))
+    simp [lintegral_congr_ae (ae_restrict_of_ae_restrict_of_subset Ioc_subset_Ioi_self h0)]
 
 /-- Along the rays from the origin, the weighted integrals of `‖Du‖^p` are bounded uniformly in
 the direction, when `u` is compactly supported and either the radial exponent is nonnegative or
@@ -236,11 +219,12 @@ theorem hardy_fderiv_rpow_weight_le {p s : ℝ} (hp : 1 ≤ p) (hu : ContDiff �
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   exact lintegral_mono fun ω ↦ (hardy_ray hp hu (norm_eq_of_mem_sphere ω) h).1
 
-/-- **Hardy's inequality with power weights is strict.** Let `E` be a nontrivial
-finite-dimensional real normed space of dimension `n` with an additive Haar measure, `p > 1` and
-`s` real. For a nonzero compactly supported `C¹` function `u`, with `p < n + s`, or with
-`p > n + s` and `u` vanishing near the origin,
-`∫ ‖u‖^p ‖x‖^(s - p) < (p / |n + s - p|)^p ∫ ‖Du‖^p ‖x‖^s`. -/
+omit [FiniteDimensional ℝ E] in
+/-- **Hardy's inequality with power weights is strict.** Let `E` be a nontrivial real normed
+space of dimension `n` with an additive Haar measure, `p > 1` and `s` real. For a nonzero
+compactly supported `C¹` function `u`, with `p < n + s`, or with `p > n + s` and `u` vanishing
+near the origin, `∫ ‖u‖^p ‖x‖^(s - p) < (p / |n + s - p|)^p ∫ ‖Du‖^p ‖x‖^s`. Such a `u` exists
+only when `E` is finite-dimensional, so that is not assumed. -/
 theorem hardy_fderiv_rpow_weight_lt [Nontrivial E] {p s : ℝ} (hp : 1 < p) (hu : ContDiff ℝ 1 u)
     (hc : HasCompactSupport u) (hu0 : u ≠ 0)
     (h : p < finrank ℝ E + s ∨ (finrank ℝ E + s < p ∧ (0 : E) ∉ tsupport u)) :
@@ -248,6 +232,9 @@ theorem hardy_fderiv_rpow_weight_lt [Nontrivial E] {p s : ℝ} (hp : 1 < p) (hu 
       ENNReal.ofReal ((p / |finrank ℝ E + s - p|) ^ p) *
         ∫⁻ x, ‖fderiv ℝ u x‖ₑ ^ p * ENNReal.ofReal (‖x‖ ^ s) ∂μ := by
   have hp0 : 0 < p := zero_lt_one.trans hp
+  -- a nonzero continuous compactly supported function forces local compactness (Riesz)
+  have := (hc.eq_zero_or_locallyCompactSpace_of_addGroup hu.continuous).resolve_left hu0
+  have : FiniteDimensional ℝ E := .of_locallyCompactSpace ℝ
   have hray (ω : sphere (0 : E) 1) := hardy_ray hp.le hu (norm_eq_of_mem_sphere ω)
     (h.imp (⟨·, hc⟩) fun h ↦ ⟨h.1, image_eq_zero_of_notMem_tsupport h.2⟩)
   -- the integrals of `‖Du‖^p` along the rays are bounded uniformly in the direction

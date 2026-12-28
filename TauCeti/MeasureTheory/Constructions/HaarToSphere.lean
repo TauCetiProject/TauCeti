@@ -203,10 +203,9 @@ theorem lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi {f : 
     (f := fun x ↦ f x * ENNReal.ofReal (‖x‖ ^ a))
     (hf.mul (measurable_norm.pow_const a).ennreal_ofReal)]
   refine lintegral_congr fun u ↦ setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
-  have hnorm : ‖r • (u : E)‖ = r := by
-    rw [norm_smul, norm_eq_of_mem_sphere u, mul_one, Real.norm_of_nonneg hr.le]
-  rw [hnorm, mul_left_comm, ← Real.rpow_natCast, ← ENNReal.ofReal_mul (by positivity),
-    ← Real.rpow_add hr, Nat.cast_sub Module.finrank_pos, Nat.cast_one]
+  rw [norm_smul_of_mem_sphere hr.le u, mul_left_comm, ← Real.rpow_natCast,
+    ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add hr, Nat.cast_sub Module.finrank_pos,
+    Nat.cast_one]
 
 /-- **Integration of a radial function in polar coordinates**, for nonnegative functions: for a
 measurable `f : ℝ → ℝ≥0∞`,
