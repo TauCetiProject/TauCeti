@@ -27,9 +27,8 @@ the mean of `xⱼ₊ᵣ - pⱼ₊ᵣ` is `(1 - a - b) ^ r * (xⱼ - pⱼ)`.
   where the second factor is `1 - b`.
 * `MeasureTheory.Measure.condExp_eval_sub_markovChainLaw_twoStateChain`: the conditional mean of a
   centred indicator given the history.
-* `MeasureTheory.Measure.integral_abs_eval_sub_markovChainLaw_twoStateChain`,
-  `MeasureTheory.Measure.integral_abs_condExp_eval_sub_markovChainLaw_twoStateChain`: the mean
-  absolute values of a centred indicator and of its conditional mean.
+* `MeasureTheory.Measure.integral_abs_condExp_eval_sub_markovChainLaw_twoStateChain`: the mean
+  absolute value of this conditional mean.
 
 ## References
 
@@ -81,14 +80,6 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_twoStateChain_real_eval_true
       a / (a + b) + (1 - a - b) ^ i * (ν.real {true} - a / (a + b)) := by
   rw [measureReal_eval_eq_true, twoStateChain_pow_comp_real_true]
 
-/-- The mean absolute deviation of the `i`-th indicator of the chain. -/
-theorem _root_.MeasureTheory.Measure.integral_abs_eval_sub_markovChainLaw_twoStateChain (i : ℕ) :
-    ∫ ω, |((ω i).toNat : ℝ) - (markovChainLaw ν (twoStateChain a b)).real {ω | ω i = true}|
-        ∂markovChainLaw ν (twoStateChain a b) =
-      2 * ((markovChainLaw ν (twoStateChain a b)).real {ω | ω i = true} *
-        (1 - (markovChainLaw ν (twoStateChain a b)).real {ω | ω i = true})) :=
-  (measurable_pi_apply i).aemeasurable.integral_abs_toNat_sub_measureReal
-
 /-- Given the history up to time `j`, the centred indicator at time `j + r` has conditional mean
 `(1 - a - b) ^ r` times the centred indicator at time `j`. -/
 theorem _root_.MeasureTheory.Measure.condExp_eval_sub_markovChainLaw_twoStateChain (j r : ℕ) :
@@ -126,7 +117,7 @@ theorem _root_.MeasureTheory.Measure.integral_abs_condExp_eval_sub_markovChainLa
   rw [integral_congr_ae ((Measure.condExp_eval_sub_markovChainLaw_twoStateChain ν a b j r).mono
     fun ω h ↦ congrArg abs h)]
   simp only [abs_mul, abs_pow]
-  rw [integral_const_mul, Measure.integral_abs_eval_sub_markovChainLaw_twoStateChain]
+  rw [integral_const_mul, (measurable_pi_apply j).aemeasurable.integral_abs_toNat_sub_measureReal]
   ring
 
 end TauCeti.Probability

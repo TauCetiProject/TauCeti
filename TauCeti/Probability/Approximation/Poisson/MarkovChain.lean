@@ -96,7 +96,7 @@ private theorem integral_abs_condExp_eval_sub_le {n m : ℕ} (i : Fin n) {s : Fi
         (Filtration.adapted_piLE i.val)).stronglyMeasurable.aestronglyMeasurable).trans_eq ?_
     refine congrArg (_ + ·) ?_
     refine (congrArg₂ (· * ·) (twoStateChain_tvBetweenStarts a b (m + 1))
-      (Measure.integral_abs_eval_sub_markovChainLaw_twoStateChain ν a b i)).trans ?_
+      (measurable_pi_apply i.val).aemeasurable.integral_abs_toNat_sub_measureReal).trans ?_
     ring
   · rw [add_zero]
     have hle : (⨆ j : {j // j ∉ s}, MeasurableSpace.comap (fun ω : ℕ → Bool ↦ ω j) inferInstance) ≤
