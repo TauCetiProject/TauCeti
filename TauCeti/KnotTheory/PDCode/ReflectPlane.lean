@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.PermutationTriple.Mirror
 public import TauCeti.KnotTheory.PDCode.Kauffman
 public import TauCeti.KnotTheory.PDCode.Oriented.Component
 public import TauCeti.KnotTheory.PDCode.Planar
@@ -30,12 +31,13 @@ Gauss code records over/under data and signs but no plane, and its mirror
 corresponds to this reflection rather than to the crossing change
 (`TauCeti.BasedOrientedGaussCode.toOrientedPDCode_mirror`).
 
-The reflection inverts the counterclockwise rotation of the slots, so it keeps the faces, the
-connected components of the underlying graph and planarity. It keeps the passage through each
-crossing to the opposite slot, and so the link components. It exchanges the two local smoothings
-at every crossing exactly as the crossing change does. Its Kauffman bracket is therefore that
-of the original code at the inverse unit, and agrees with that of the mirror at the same unit.
-The writhes also agree, so the normalized brackets agree.
+The reflection inverts the counterclockwise rotation of the slots, so the permutation triple of its
+underlying graph is the mirror triple `TauCeti.PermutationTriple.mirror`, up to relabelling. It
+therefore keeps the faces, the connected components of the underlying graph and planarity. It keeps
+the passage through each crossing to the opposite slot, and so the link components. It exchanges the
+two local smoothings at every crossing exactly as the crossing change does. Its Kauffman bracket is
+therefore that of the original code at the inverse unit, and agrees with that of the mirror at the
+same unit. The writhes also agree, so the normalized brackets agree.
 
 ## Main definitions
 
@@ -47,6 +49,8 @@ The writhes also agree, so the normalized brackets agree.
 ## Main results
 
 * `TauCeti.PDCode.crossingRotation_reflectPlane`: the reflection inverts the crossing rotation.
+* `TauCeti.PDCode.toPermutationTriple_reflectPlane`: the permutation triple of the reflection is
+  the mirror triple, relabelled by the arc matching.
 * `TauCeti.PDCode.faceCount_reflectPlane` and `TauCeti.PDCode.isPlanar_reflectPlane`: it keeps
   the number of faces and planarity.
 * `TauCeti.PDCode.componentCount_reflectPlane`: it keeps the number of components.
@@ -179,27 +183,38 @@ theorem reflectPlane_involutive : Function.Involutive (reflectPlane (n := n)) :=
     reflectPlane_halfEdge_apply, eq_comm, Perm.inv_eq_iff_eq, crossingRotation_crossing,
     crossing_apply, neg_add, neg_add_cancel_right]
 
-/-- The reflection keeps the number of faces: its face traversal is conjugate to the inverse of
-that of `D`. -/
+/-- **The permutation triple of the reflected code is the mirror triple of `D`**, relabelled by
+the arc matching: inverting the crossing rotation is the mirror involution
+`TauCeti.PermutationTriple.mirror` of the underlying graph. -/
+theorem toPermutationTriple_reflectPlane :
+    D.reflectPlane.toPermutationTriple = D.edgePair.val • D.toPermutationTriple.mirror := by
+  refine PermutationTriple.ext_of_two (Equiv.ext fun h ↦ ?_) (Equiv.ext fun h ↦ ?_) <;>
+    simp [Perm.mul_apply]
+
+/-- The reflection keeps the number of faces: the Euler characteristics of the underlying graphs
+agree. -/
 @[simp] theorem faceCount_reflectPlane : D.reflectPlane.faceCount = D.faceCount := by
-  rw [faceCount_def, faceCount_def, facePerm_def, facePerm_def, crossingRotation_reflectPlane,
-    reflectPlane_edgePair, ← orbitCount_inv, mul_inv_rev, inv_inv, PerfectMatching.val_inv,
-    orbitCount_mul_comm]
+  have h := congrArg PermutationTriple.eulerChar D.toPermutationTriple_reflectPlane
+  rw [PermutationTriple.eulerChar_smul, PermutationTriple.eulerChar_mirror,
+    eulerChar_toPermutationTriple, eulerChar_toPermutationTriple] at h
+  omega
 
 /-- The reflection keeps the monodromy group of the underlying graph, and so its connected
 components. -/
 @[simp] theorem monodromyGroup_toPermutationTriple_reflectPlane :
     D.reflectPlane.toPermutationTriple.monodromyGroup = D.toPermutationTriple.monodromyGroup := by
-  rw [← PermutationTriple.closure_inv_pair_eq_monodromyGroup (t := D.toPermutationTriple),
-    ← PermutationTriple.closure_pair_eq_monodromyGroup, toPermutationTriple_σ0,
-    toPermutationTriple_σ1, toPermutationTriple_σ0, toPermutationTriple_σ1,
-    crossingRotation_reflectPlane, reflectPlane_edgePair, PerfectMatching.val_inv]
+  rw [toPermutationTriple_reflectPlane]
+  refine (PermutationTriple.mem_normalizer_iff_monodromyGroup_smul_eq.mp
+    (Subgroup.le_normalizer ?_)).trans D.toPermutationTriple.monodromyGroup_mirror
+  rw [PermutationTriple.monodromyGroup_mirror]
+  exact D.edgePair_mem_monodromyGroup
 
 /-- **The reflection keeps planarity.** -/
 @[simp] theorem isPlanar_reflectPlane : D.reflectPlane.IsPlanar ↔ D.IsPlanar := by
-  rw [isPlanar_iff_faceCount_eq, isPlanar_iff_faceCount_eq, faceCount_reflectPlane,
-    PermutationTriple.MonodromyOrbit, PermutationTriple.MonodromyOrbit,
-    monodromyGroup_toPermutationTriple_reflectPlane]
+  rw [isPlanar_def, isPlanar_def, toPermutationTriple_reflectPlane,
+    PermutationTriple.eulerChar_smul, PermutationTriple.eulerChar_mirror,
+    PermutationTriple.card_monodromyOrbit_smul, PermutationTriple.MonodromyOrbit,
+    PermutationTriple.MonodromyOrbit, PermutationTriple.monodromyGroup_mirror]
 
 /-- The reflection keeps the passage through each crossing to the opposite slot. -/
 @[simp] theorem crossingTurn_reflectPlane : D.reflectPlane.crossingTurn = D.crossingTurn := by
