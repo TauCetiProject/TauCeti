@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Analysis.Fourier.LittlewoodPaley.SharpReconstruction
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.Basic
+import TauCeti.Analysis.Fourier.Haar.UMDBound
 import TauCeti.Analysis.Fourier.Multiplier.Algebra
 import TauCeti.Analysis.Fourier.Multiplier.ProjectionFamily
+import TauCeti.Analysis.Normed.Module.UMD.Hilbert.Basic
+import TauCeti.Analysis.Normed.Module.UMD.Randomized.Comparison
 
 /-!
 # Sharp Whitney cube projections on Bochner spaces
@@ -16,17 +19,17 @@ import TauCeti.Analysis.Fourier.Multiplier.ProjectionFamily
 A line Hilbert transform bound `C` gives a projection of norm at most `C^d` for each
 individual Whitney cube in dimension `d`. The projections annihilate one another, and
 summing over the shapes at one scale recovers the sharp shell projection on all of
-`Lᵖ`. Under the same Hilbert transform bound, in positive dimension and for `1 < p < ∞`,
+`Lᵖ`. In positive dimension and for `1 < p < ∞`,
 finite sums of inverse transforms of integrable data supported in distinct Whitney cubes
-are dense. Thus the finite frequency tests for sharp Littlewood–Paley estimates cover
-a dense set of inputs.
+are dense for every complex Banach space. Only the scalar projections are needed for
+density, since scalar tests can be multiplied by constant vectors.
 
 The separate shape index allows independent randomization of the cubes in a shell.
 Using a common coefficient for all shapes instead gives the shell randomization.
 Reconstruction here uses complete shells with independent upper and lower cutoffs.
 It does not require unconditional convergence of the cube projections.
 
-The rectangle comparison follows
+The rectangle comparison shares the half-open rectangle argument with
 `dyadicFrequencyCubeProjectionSymbol_ae_eq_rectangleProjectionSymbol`.
 The construction of the operators adapts `exists_sharp_dyadic_reconstruction`, and the passage
 to a projection family follows `exists_dyadicFrequencyShellProjectionFamily`.
@@ -79,16 +82,8 @@ theorem dyadicWhitneyProjectionSymbol_ae_eq_rectangleProjectionSymbol
     dyadicWhitneyProjectionSymbol X q =ᵐ[volume]
       rectangleProjectionSymbol X (fun i ↦ (dyadicWhitneyPosition q.2.val i : ℝ) * 2 ^ q.1)
         (fun i ↦ ((dyadicWhitneyPosition q.2.val i : ℝ) + 1) * 2 ^ q.1) := by
-  have h := (PiLp.volume_preserving_ofLp d).quasiMeasurePreserving.preimage_ae_eq
-    (dyadicCube_ae_eq_interior q.1 (dyadicWhitneyPosition q.2.val))
-  have hr (a b : d → ℝ) :=
-    comp_rectangleProjectionSymbol_eq_indicator a b (ContinuousLinearMap.id ℂ X)
-  simp only [ContinuousLinearMap.id_comp] at hr
-  rw [dyadicWhitneyProjectionSymbol]
-  refine EventuallyEq.trans ?_ (hr _ _).symm.eventuallyEq
-  refine indicator_ae_eq_of_ae_eq_set (h.trans (EventuallyEqSet.of_eq ?_))
-  ext ξ
-  simp only [mem_preimage, interior_dyadicCube, mem_univ_pi, mem_Ioo, mem_ofPred_eq]
+  rw [dyadicWhitneyProjectionSymbol, dyadicCube_eq_pi]
+  exact indicator_pi_Ico_ae_eq_rectangleProjectionSymbol _ _
 
 /-- Each Whitney projection is a Fourier symbol on every complex normed fibre. -/
 theorem isFourierSymbol_dyadicWhitneyProjectionSymbol
@@ -199,13 +194,11 @@ theorem exists_dyadicWhitneyProjectionFamily [Nonempty d]
   exact mem_closure_of_tendsto (hconv f)
     (.of_forall fun _ ↦ D.partialSum_mem_finiteSumsOfRanges _ f)
 
-/-- Suppose the dimension is positive, `1 < p < ∞`, and the line Hilbert transform is
-bounded on `Lᵖ(ℝ; X)`. Then finite sums of inverse transforms of integrable data supported
-in distinct Whitney cubes are dense in Bochner `Lᵖ`. Each summand separately belongs to
-`Lᵖ`, as required when testing a randomized inequality on the individual pieces. -/
+/-- In positive dimension and for `1 < p < ∞`, finite sums of inverse transforms of
+integrable data supported in distinct Whitney cubes are dense in Bochner `Lᵖ` for every
+complex Banach space. Each summand separately belongs to `Lᵖ`, as required when testing
+a randomized inequality on the individual pieces. -/
 theorem dense_sum_fourierInv_dyadicWhitney [Nonempty d]
-    (h : FourierMultiplierBound p
-      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
     (hp : 1 < p) (hp_top : p ≠ ∞) :
     Dense {f : Lp X p (volume : Measure (EuclideanSpace ℝ d)) |
       ∃ (S : Finset (ℤ × ↥(dyadicWhitneyShapes (ι := d))))
@@ -213,9 +206,14 @@ theorem dense_sum_fourierInv_dyadicWhitney [Nonempty d]
         (∀ q : S, Function.support (a q : EuclideanSpace ℝ d → X) ⊆
           WithLp.ofLp ⁻¹' dyadicCube q.val.1 (dyadicWhitneyPosition q.val.2.val)) ∧
         f = ∑ q, fourierInvLpDomain.toLp (a q)} := by
+  let Q (q : ℤ × ↥(dyadicWhitneyShapes (ι := d))) : Set (EuclideanSpace ℝ d) :=
+    WithLp.ofLp ⁻¹' dyadicCube q.1 (dyadicWhitneyPosition q.2.val)
+  refine dense_sum_fourierInv_of_dense_scalar hp_top (Q := Q) ?_
+  obtain ⟨_, hC⟩ := UMD.exists_cubeBound_hilbert (𝕜 := ℂ) (E := ℂ) hp hp_top
+  have hr := hC.randomBound hp.le hp_top
+  have h := fourierMultiplierBound_hilbert_two_mul_of_randomBound (hr false) (hr true) hp_top
   obtain ⟨D, -, hD, -, hd⟩ := exists_dyadicWhitneyProjectionFamily (d := d) h hp hp_top
-  refine D.dense_sum_fourierInv_of_indicator hp_top hd
-    (Q := fun q ↦ WithLp.ofLp ⁻¹' dyadicCube q.1 (dyadicWhitneyPosition q.2.val)) ?_ ?_
+  refine D.dense_sum_fourierInv_of_indicator hp_top hd (Q := Q) ?_ ?_
   · exact fun _ ↦ ((measurableSet_dyadicCube _ _).preimage
       (PiLp.continuous_ofLp 2 _).measurable).nullMeasurableSet
   · intro q a ha hap

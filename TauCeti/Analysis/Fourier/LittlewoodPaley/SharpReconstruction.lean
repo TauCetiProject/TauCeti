@@ -70,16 +70,12 @@ symbols, including in dimension zero. -/
 theorem dyadicFrequencyCubeProjectionSymbol_ae_eq_rectangleProjectionSymbol (k : ℤ) :
     dyadicFrequencyCubeProjectionSymbol X k =ᵐ[volume]
       rectangleProjectionSymbol X (fun _ : d ↦ -(2 : ℝ) ^ k) (fun _ ↦ (2 : ℝ) ^ k) := by
-  have hcube : (Set.pi univ fun _ : d ↦ Ico (-(2 : ℝ) ^ k) ((2 : ℝ) ^ k)) =ᵐ[volume]
-      Set.pi univ (fun _ : d ↦ Ioo (-(2 : ℝ) ^ k) ((2 : ℝ) ^ k)) :=
-    Measure.ae_eq_set_pi fun _ _ ↦ Ioo_ae_eq_Ico.symm
-  have h := (PiLp.volume_preserving_ofLp d).quasiMeasurePreserving.preimage_ae_eq hcube
-  filter_upwards [h] with ξ hξ
-  simp only [mem_preimage, Set.mem_pi, mem_univ, forall_const, mem_Ico, mem_Ioo] at hξ
-  simp only [dyadicFrequencyCubeProjectionSymbol_apply, rectangleProjectionSymbol_apply,
-    mem_dyadicFrequencyCube]
-  simp only [hξ]
-  split_ifs <;> rfl
+  have hcube : dyadicFrequencyCube (ι := d) k =
+      univ.pi (fun _ ↦ Ico (-(2 : ℝ) ^ k) ((2 : ℝ) ^ k)) := by
+    ext x
+    simp only [mem_dyadicFrequencyCube, mem_univ_pi, mem_Ico]
+  rw [dyadicFrequencyCubeProjectionSymbol, hcube]
+  exact indicator_pi_Ico_ae_eq_rectangleProjectionSymbol _ _
 
 /-- The sharp projection symbol of the half-open cubic shell between scales `k` and `k+1`. -/
 def dyadicFrequencyShellProjectionSymbol (X : Type*) [NormedAddCommGroup X]

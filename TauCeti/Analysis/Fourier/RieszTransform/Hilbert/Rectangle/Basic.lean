@@ -52,6 +52,22 @@ theorem rectangleProjectionSymbol_apply (a b : d → ℝ) (ξ : EuclideanSpace �
   classical
   simp only [rectangleProjectionSymbol, indicator, mem_ofPred_eq]
 
+/-- The indicator of a half-open rectangle agrees almost everywhere with the open
+rectangle projection symbol, with no ordering assumption on the endpoints. -/
+theorem indicator_pi_Ico_ae_eq_rectangleProjectionSymbol [Fintype d] (a b : d → ℝ) :
+    (WithLp.ofLp ⁻¹' (univ.pi fun i ↦ Ico (a i) (b i))).indicator
+      (fun _ : EuclideanSpace ℝ d ↦ ContinuousLinearMap.id ℂ X) =ᵐ[volume]
+        rectangleProjectionSymbol X a b := by
+  have h : (univ.pi fun i ↦ Ico (a i) (b i)) =ᵐ[volume]
+      (univ.pi fun i ↦ Ioo (a i) (b i)) :=
+    Measure.ae_eq_set_pi fun _ _ ↦ Ioo_ae_eq_Ico.symm
+  rw [rectangleProjectionSymbol]
+  apply indicator_ae_eq_of_ae_eq_set
+  refine ((PiLp.volume_preserving_ofLp d).quasiMeasurePreserving.preimage_ae_eq h).trans
+    (Filter.EventuallyEqSet.of_eq ?_)
+  ext ξ
+  simp only [mem_preimage, mem_univ_pi, mem_Ioo, mem_ofPred_eq]
+
 /-- Applying the rectangle symbol to a function restricts it to the open rectangle. -/
 theorem rectangleProjectionSymbol_apply_eq_indicator (a b : d → ℝ)
     (g : EuclideanSpace ℝ d → X) :

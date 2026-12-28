@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.Multiplier.Basic
 public import TauCeti.Analysis.Fourier.Multiplier.Extension
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.Basic
+import TauCeti.MeasureTheory.Function.Lp.DenseSpan
 
 /-!
 # Orthogonal projections from Fourier symbols
@@ -20,6 +21,7 @@ a uniform bound on the family or any particular geometry of its frequency sets.
 
 For projections that act by frequency restrictions on the core, density of finite sums
 of ranges at a finite exponent gives a dense class of tests with prescribed frequency support.
+Scalar density of such tests suffices for density with arbitrary complex Banach fibres.
 
 ## References
 
@@ -112,5 +114,54 @@ theorem ProjectionFamily.dense_sum_fourierInv_of_indicator
   rw [D.partialSum_apply, ← Finset.sum_coe_sort, fourierInvLpDomain.toLp_def a]
   exact Finset.sum_congr rfl fun i _ ↦
     Lp.ext ((he i).trans (fourierInvLpDomain.toLp_ae (b i)).symm)
+
+/-- Density of finite inverse Fourier sums with prescribed frequency supports transfers
+from scalars to every complex Banach space for `1 ≤ p < ∞`. The sets may overlap.
+Taking the sum of the supported subspaces combines repeated indices into a single datum. -/
+theorem dense_sum_fourierInv_of_dense_scalar (hp : p ≠ ∞) {Q : ι → Set V}
+    (hd : Dense {f : Lp ℂ p (volume : Measure V) |
+      ∃ (S : Finset ι) (a : S → fourierInvLpDomain V ℂ p),
+        (∀ i : S, Function.support (a i : V → ℂ) ⊆ Q i.val) ∧
+        f = ∑ i, fourierInvLpDomain.toLp (a i)}) :
+    Dense {f : Lp X p (volume : Measure V) |
+      ∃ (S : Finset ι) (a : S → fourierInvLpDomain V X p),
+        (∀ i : S, Function.support (a i : V → X) ⊆ Q i.val) ∧
+        f = ∑ i, fourierInvLpDomain.toLp (a i)} := by
+  let M (i : ι) : Submodule ℂ (Lp X p (volume : Measure V)) :=
+    ((Submodule.pi (Q i)ᶜ fun _ ↦ (⊥ : Submodule ℂ X)).comap
+      (fourierInvLpDomain V X p).subtype).map fourierInvLpDomain.toLp
+  have hmem (i : ι) (f) : f ∈ M i ↔ ∃ a : fourierInvLpDomain V X p,
+      Function.support (a : V → X) ⊆ Q i ∧ toLp a = f := by
+    simp only [M, Submodule.mem_map, Submodule.mem_comap, Submodule.mem_pi,
+      Submodule.subtype_apply, Set.mem_compl_iff, Submodule.mem_bot, Function.support_subset_iff']
+  have hM : Dense (↑(⨆ i, M i) : Set (Lp X p (volume : Measure V))) := by
+    rw [Submodule.dense_iff_topologicalClosure_eq_top, eq_top_iff,
+      ← Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top
+        (𝕜 := ℂ) (E := X) (μ := (volume : Measure V)) hp]
+    refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.mpr ?_)
+      (Submodule.isClosed_topologicalClosure _)
+    rintro _ ⟨φ, x, rfl⟩
+    let L := ContinuousLinearMap.toSpanSingleton ℂ x
+    refine map_mem_closure (t := ↑(⨆ i, M i)) (L.compLpL p volume).continuous (hd φ) ?_
+    rintro _ ⟨S, a, ha, rfl⟩
+    rw [map_sum]
+    refine Submodule.sum_mem _ fun i _ ↦ Submodule.mem_iSup_of_mem i.val ?_
+    let b : fourierInvLpDomain V X p :=
+      ⟨fun ξ ↦ L ((a i : V → ℂ) ξ), mem_fourierInvLpDomain.mpr
+        ⟨L.integrable_comp (integrable (a i)), by
+          rw [funext (L.fourierInv_comp (integrable (a i)))]
+          exact L.comp_memLp' (memLp (a i))⟩⟩
+    refine (hmem _ _).mpr ⟨b, (Function.support_comp_subset (map_zero L) _).trans (ha i), ?_⟩
+    apply Lp.ext
+    refine (toLp_ae b).trans ?_
+    filter_upwards [L.coeFn_compLpL (toLp (a i)), toLp_ae (a i)] with t ht ht'
+    rw [ht, ht']
+    exact L.fourierInv_comp (integrable (a i)) t
+  refine hM.mono fun f hf ↦ ?_
+  obtain ⟨g, hg, rfl⟩ := (Submodule.mem_iSup_iff_exists_finsupp M f).mp hf
+  choose a ha he using fun i ↦ (hmem i _).mp (hg i)
+  refine ⟨g.support, fun i ↦ a i.val, fun i ↦ ha i.val, ?_⟩
+  rw [Finsupp.sum, ← Finset.sum_coe_sort]
+  exact Finset.sum_congr rfl fun i _ ↦ (he i.val).symm
 
 end TauCeti
