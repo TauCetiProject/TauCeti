@@ -721,8 +721,8 @@ theorem exists_eLpNorm_restrict_le_and_integral_inner_gradient_eq [FiniteDimensi
     congr 1
     push_cast
     rw [Real.coe_toNNReal _ (by positivity)]
+    change d * (d * ω)⁻¹ = ω⁻¹
     field_simp
-    rfl
   calc eLpNorm (divField μ h) q (μ.restrict Ω)
       ≤ (((finrank ℝ E : ℝ≥0) * (d * ω)⁻¹.toNNReal : ℝ≥0) : ℝ≥0∞) *
           eLpNorm (rieszPotential μ 1 h) q (μ.restrict Ω) :=

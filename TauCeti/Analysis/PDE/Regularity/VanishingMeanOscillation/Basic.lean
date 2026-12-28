@@ -285,8 +285,8 @@ private theorem integrable_cutoff_terms (ha : AEStronglyMeasurable a volume)
   have hT5 : Integrable (fun x => f x * (ζ x * φ x)) (volume.restrict U) := by
     refine hf.mul_bdd (c := N * P) (Continuous.aestronglyMeasurable (by fun_prop))
       (ae_of_all _ fun x => ?_)
-    rw [norm_mul]
-    exact mul_le_mul (hζN x) (hφP x) (norm_nonneg _) ((abs_nonneg _).trans (hζN x))
+    rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
+    exact mul_le_mul (hζN x) (hφP x) (abs_nonneg _) ((abs_nonneg _).trans (hζN x))
   exact ⟨hT1, hT2, hT3, hT4, hT5⟩
 
 /-- The weak equation `∫_Ω ⟨∇ψ, a ∇u⟩ = ∫_Ω f ψ + ∫_Ω ⟪G, ∇ψ⟫` of `u ∈ W^{1,q}(Ω)`, tested
@@ -818,12 +818,14 @@ theorem integral_matrixBilinearForm_add_mul_cutoff_eq
     (⟪G y, ∇ ζ y⟫_ℝ - matrixBilinearForm (a y) (∇ ζ y) (W1p.gradient u y))
   set H := fun y => ζ y • G y + (W1p.value u y - c) • toEuclideanCLM (𝕜 := ℝ) (a y) (∇ ζ y)
   have hFφ : Integrable (fun x => F x * φ x) (volume.restrict V) :=
-    (hF.integrable hp1).mul_bdd φ.continuous.aestronglyMeasurable (ae_of_all _ hφP)
+    (hF.integrable hp1).mul_bdd φ.continuous.aestronglyMeasurable
+      (ae_of_all _ fun x => (Real.norm_eq_abs _).trans_le (hφP x))
   have hHφ := integrable_inner_gradient_testFunction hH φ
   have hFH : Integrable (fun x => F x * φ x + ⟪H x, ∇ φ x⟫_ℝ) (volume.restrict V) := hFφ.add hHφ
   have hwV := (Lp.memLp (W1p.value w)).mono_measure (Measure.restrict_mono (subset_univ V) le_rfl)
   have hwφ : Integrable (fun x => κ * W1p.value w x * φ x) (volume.restrict V) :=
-    ((hwV.integrable hp1).const_mul κ).mul_bdd φ.continuous.aestronglyMeasurable (ae_of_all _ hφP)
+    ((hwV.integrable hp1).const_mul κ).mul_bdd φ.continuous.aestronglyMeasurable
+      (ae_of_all _ fun x => (Real.norm_eq_abs _).trans_le (hφP x))
   have hwB := (integrable_inner_and_matrixBilinearForm ha hbd (subset_univ V) (u := w)
     (integrable_zero _ _ _) (ContDiff.continuous_gradient φ.contDiff (by simp)) hgradP).2
   have heq := setIntegral_matrixBilinearForm_cutoff_eq ha hbd hVΩ (hG.integrable hp1)
