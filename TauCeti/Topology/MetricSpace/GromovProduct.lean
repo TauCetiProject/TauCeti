@@ -21,7 +21,8 @@ not depend on the base point.
 
 Isometries, and in particular isometric actions, preserve Gromov products. On the real line,
 `(s | t)_p` is the distance from `p` to the interval between `s` and `t`, so the Gromov products of
-two families that tend to `+∞` tend to infinity.
+two families that tend to `+∞` tend to infinity. Along a geodesic ray `ρ : ℝ≥0 → X` it follows that
+`(ρ s | ρ t)_(ρ 0) = min s t`.
 
 For any four points, `d(p, m) + (x | y)_m = (x | y)_p + (x | p)_m + (y | p)_m`. So `d(p, m)` is at
 most slightly larger than `(x | y)_p` as soon as the products `(x | p)_m` and `(y | p)_m` are nearly
@@ -38,6 +39,7 @@ public section
 namespace Metric
 
 open Filter
+open scoped NNReal
 
 variable {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
 
@@ -149,6 +151,15 @@ interval between `s` and `t`. -/
 theorem gromovProduct_real (p s t : ℝ) :
     gromovProduct p s t = max (max (min s t - p) (p - max s t)) 0 := by
   grind [gromovProduct_eq, Real.dist_eq]
+
+/-- The Gromov product of two points of a geodesic ray, based at the origin of the ray, is the
+smaller of the two times. -/
+theorem _root_.Isometry.gromovProduct_nnreal_apply_zero {ρ : ℝ≥0 → X} (hρ : Isometry ρ)
+    (s t : ℝ≥0) :
+    gromovProduct (ρ 0) (ρ s) (ρ t) = min (s : ℝ) t := by
+  rw [hρ.gromovProduct_eq, ← NNReal.isometry_coe.gromovProduct_eq, gromovProduct_real,
+    NNReal.coe_zero]
+  grind [s.coe_nonneg, t.coe_nonneg]
 
 /-- The Gromov products of two families of real numbers that tend to `+∞` tend to infinity. -/
 theorem tendsto_gromovProduct_real_of_tendsto_atTop {ι : Type*} {l : Filter ι} {f g : ι → ℝ}
