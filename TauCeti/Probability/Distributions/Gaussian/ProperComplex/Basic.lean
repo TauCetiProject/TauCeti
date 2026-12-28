@@ -83,16 +83,17 @@ theorem complexGaussianRealCovariance_zero :
 index type may be infinite. -/
 @[simp]
 theorem posSemidef_complexGaussianRealCovariance_iff (C : Matrix ι ι ℂ) :
-    (complexGaussianRealCovariance C).PosSemidef ↔ C.PosSemidef :=
-  (Matrix.posSemidef_smul_iff_of_pos (by norm_num : (0 : ℝ) < 2⁻¹)).trans
-    Matrix.posSemidef_realify_iff
+    (complexGaussianRealCovariance C).PosSemidef ↔ C.PosSemidef := by
+  rw [complexGaussianRealCovariance_def, Matrix.posSemidef_smul_iff_of_pos (by norm_num),
+    Matrix.posSemidef_realify_iff]
 
 /-- Real and complex covariance matrices are positive definite simultaneously. The index type may be
 infinite. -/
 @[simp]
 theorem posDef_complexGaussianRealCovariance_iff (C : Matrix ι ι ℂ) :
-    (complexGaussianRealCovariance C).PosDef ↔ C.PosDef :=
-  (Matrix.posDef_smul_iff_of_pos (by norm_num : (0 : ℝ) < 2⁻¹)).trans Matrix.posDef_realify_iff
+    (complexGaussianRealCovariance C).PosDef ↔ C.PosDef := by
+  rw [complexGaussianRealCovariance_def, Matrix.posDef_smul_iff_of_pos (by norm_num),
+    Matrix.posDef_realify_iff]
 
 /-- The real covariance depends continuously on the complex matrix entries. -/
 @[fun_prop]
