@@ -253,8 +253,7 @@ theorem isStable_polynomial : (rank k).IsStable (polynomialModule k) where
   not_isZero := not_isZero_of_finrank_ne_zero k (by simp)
   slope_lt_slope_cokernel Y i _ hY _ := by
     have h₀ : ¬ IsZero (polynomialModule k) := not_isZero_of_finrank_ne_zero k (by simp)
-    have hle := (WeakStabilityFunction.isSemistable_iff.1
-      (isSemistable_rank_of_isTorsionFree k h₀)).2 i hY
+    have hle := (isSemistable_rank_of_isTorsionFree k h₀).slope_le_of_mono i hY
     rw [slope_rank_of_isTorsionFree k h₀] at hle
     have hY' : Module.finrank k[X] Y ≠ 0 := fun h ↦
       absurd (slope_rank_of_finrank_eq_zero k h ▸ hle) (by simp)
