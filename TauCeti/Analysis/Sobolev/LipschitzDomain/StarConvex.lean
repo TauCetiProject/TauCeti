@@ -14,14 +14,15 @@ import TauCeti.MeasureTheory.Function.Lp.MeanZero
 /-!
 # Star-shaped patches of a Lipschitz domain
 
-A bounded Lipschitz domain is a finite union of open sets star-convex about every point
-of a ball. This allows a smooth averaging weight in Bogovskii's formula for the divergence
-equation whose support keeps all the segments of integration inside the patch.
+In a proper ambient space, a bounded Lipschitz domain is a finite union of open sets,
+each star-convex about every point of a ball. A smooth averaging weight supported in
+that ball keeps the segments of integration in Bogovskii's formula inside the patch.
 
 Near the boundary, narrow the chart cylinder horizontally until a cap near its top
 sees the entire part of the domain inside the cylinder.
 
-For a connected domain,
+If the domain is connected and the measure is finite on compact sets and positive on
+nonempty open sets,
 `Set.IsLipschitzDomain.exists_sum_extendByZeroLpₗᵢ_of_integral_eq_zero` applies
 `IsConnected.exists_sum_extendByZeroLpₗᵢ_of_integral_eq_zero` to this cover. The resulting
 bounded linear maps send data of integral zero to local Lᵖ functions of integral zero
@@ -74,17 +75,7 @@ theorem starConvex_inter_preimage_normalCylinder (hc : IsLipschitzChart Ω e γ 
     have hd := (norm_sub_le (e x).snd (e y).snd).trans (add_le_add hxb.le hyb.le)
     linarith only [ht, (abs_le.mp hg).2, mul_le_mul_of_nonneg_left hd K.coe_nonneg,
       mul_le_mul_of_nonneg_left hyb.le K.coe_nonneg]
-  rw [segment_eq_image'] at hz
-  obtain ⟨t, ⟨ht₀, ht₁⟩, he⟩ := hz
-  have hl := hc.lipschitzWith.dist_le_mul ((e y).snd + t • ((e x).snd - (e y).snd)) (e y).snd
-  rw [Real.dist_eq, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht₀] at hl
-  rw [← he]
-  simp only [WithLp.add_snd, WithLp.smul_snd, WithLp.sub_snd, WithLp.add_fst, WithLp.smul_fst,
-    WithLp.sub_fst, smul_eq_mul]
-  rcases ht₀.eq_or_lt with ht₀ | ht₀
-  · simpa [← ht₀] using hbase
-  linarith only [(abs_le.mp hl).2, mul_lt_mul_of_pos_left htop ht₀,
-    mul_le_mul_of_nonneg_left hbase.le (sub_nonneg.mpr ht₁)]
+  exact hc.lipschitzWith.lt_fst_of_mem_segment hbase htop hz
 
 end IsLipschitzChart
 
@@ -134,8 +125,8 @@ theorem exists_starConvex_inter (hΩ : Ω.IsLipschitzDomain E) {x : F} (hx : x �
     exact mem_closure_iff.mp hx U hu hxU
   exact ⟨c, ρ, hρ, hne.subset_of_forall_starConvex hstar, hstar⟩
 
-/-- A bounded Lipschitz domain is a finite union of open patches, each star-convex
-about every point of a ball contained in the patch. -/
+/-- In a proper ambient space, a bounded Lipschitz domain is a finite union of open
+patches, each star-convex about every point of a ball contained in the patch. -/
 theorem exists_finite_cover_starConvex [ProperSpace F] (hΩ : Ω.IsLipschitzDomain E)
     (hb : Bornology.IsBounded Ω) :
     ∃ n : ℕ, ∃ U : Fin n → Set F, (⋃ i, U i) = Ω ∧ ∀ i, IsOpen (U i) ∧
@@ -154,11 +145,13 @@ open MeasureTheory TopologicalSpace
 open scoped ENNReal
 
 /-- **Localization of mean-zero data on a bounded connected Lipschitz domain.**
-There is a finite open cover by patches star-shaped with respect to balls, and bounded
-linear maps into the local Lᵖ spaces. On data of integral zero, the pieces have integral
-zero, their zero extensions sum to the data, and the sum of their norms is bounded by a
-fixed multiple of the original norm. In particular, each piece satisfies the compatibility
-condition for a local divergence equation with zero boundary values. -/
+Assume the ambient space is proper and the measure is finite on compact sets and positive
+on nonempty open sets. There is a finite open cover by patches star-shaped with respect
+to balls and bounded linear maps into the local Lᵖ spaces. On data of integral zero,
+the pieces have integral zero, their zero extensions sum to the data, and the sum of their
+norms is bounded by a fixed multiple of the original norm. For real-valued data and volume
+measure, each piece satisfies the compatibility condition for a local divergence equation
+with zero boundary values. -/
 theorem exists_sum_extendByZeroLpₗᵢ_of_integral_eq_zero [ProperSpace F]
     [MeasurableSpace F] [OpensMeasurableSpace F] {μ : Measure F} [μ.IsOpenPosMeasure]
     [IsFiniteMeasureOnCompacts μ] {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]

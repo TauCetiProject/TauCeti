@@ -586,10 +586,7 @@ theorem _root_.TauCeti.extendByZeroLpₗᵢ_restrictOfSubsetL_of_ae_compl_eq_zer
     extendByZeroLpₗᵢ 𝕜 μ hs hst (Lp.restrictOfSubsetL hst f) = f := by
   refine extendByZeroLpₗᵢ_eq_of_ae_eq 𝕜 hs hst (h := s.indicator f) Set.support_indicator_subset
     ((Lp.coeFn_restrictOfSubsetL hst f).trans (indicator_ae_eq_restrict hs).symm) ?_
-  filter_upwards [hf] with x hx
-  by_cases hxs : x ∈ s
-  · rw [Set.indicator_of_mem hxs]
-  · rw [Set.indicator_of_notMem hxs, hx hxs]
+  exact hf.mono fun _ hx ↦ (Set.indicator_apply_eq_self.mpr hx).symm
 
 /-- **The `Lᵖ` norm over a cover by two sets.** If `s, t ⊆ u` cover `u`, the norm of
 `f ∈ Lᵖ(μ|u)` is at most the sum of the norms of its restrictions to `s` and to `t`. The sets need

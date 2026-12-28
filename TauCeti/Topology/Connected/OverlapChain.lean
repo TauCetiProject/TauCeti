@@ -129,8 +129,6 @@ theorem IsConnected.induction_on_finite_iUnion {α ι : Type*} [TopologicalSpace
   refine Subset.antisymm hsub fun y hy ↦ ?_
   obtain ⟨j, hj⟩ := mem_iUnion.mp hy
   refine mem_iUnion₂.mpr ⟨j, ?_, hj⟩
-  have hchain := hc.isPreconnected.transGen_of_iUnion ho i j ⟨x, hi⟩ ⟨y, hj⟩
-  clear hj
-  induction hchain with
-  | single h => exact next_mem his h
-  | tail _ h ih => exact next_mem ih h
+  have hchain := hc.isPreconnected.transGen_of_iUnion ho j i ⟨y, hj⟩ ⟨x, hi⟩
+  exact hchain.closed' (P := fun k ↦ k ∈ s)
+    (fun h hk ↦ next_mem hk (by rwa [inter_comm])) his

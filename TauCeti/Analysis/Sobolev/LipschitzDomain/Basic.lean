@@ -201,6 +201,23 @@ theorem smul_normalCylinder [MulAction ℝ E] [NormSMulClass ℝ E] {c : ℝ} (h
     Prod.smul_fst, Prod.smul_snd, smul_eq_mul, norm_smul,
     norm_inv, Real.norm_eq_abs, abs_of_pos hc, inv_mul_lt_iff₀ hc, lt_inv_mul_iff₀ hc, mul_neg]
 
+/-- A segment starting strictly above a Lipschitz graph stays above it if the height of
+the other endpoint exceeds the graph value at the start plus the Lipschitz bound on its rise. -/
+theorem _root_.LipschitzWith.lt_fst_of_mem_segment [NormedSpace ℝ E] {K : ℝ≥0} {γ : E → ℝ}
+    (hγ : LipschitzWith K γ) {p : ENNReal} {z w u : WithLp p (ℝ × E)}
+    (hz : γ z.snd < z.fst) (hw : γ z.snd + K * ‖w.snd - z.snd‖ < w.fst)
+    (hu : u ∈ segment ℝ z w) : γ u.snd < u.fst := by
+  rw [segment_eq_image'] at hu
+  obtain ⟨t, ⟨ht₀, ht₁⟩, rfl⟩ := hu
+  have hl := hγ.dist_le_mul (z.snd + t • (w.snd - z.snd)) z.snd
+  rw [Real.dist_eq, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht₀] at hl
+  simp only [WithLp.add_snd, WithLp.smul_snd, WithLp.sub_snd, WithLp.add_fst, WithLp.smul_fst,
+    WithLp.sub_fst, smul_eq_mul]
+  rcases ht₀.eq_or_lt with ht₀ | ht₀
+  · simpa [← ht₀] using hz
+  linarith only [(abs_le.mp hl).2, mul_lt_mul_of_pos_left hw ht₀,
+    mul_le_mul_of_nonneg_left hz.le (sub_nonneg.mpr ht₁)]
+
 end TauCeti
 
 namespace TauCeti

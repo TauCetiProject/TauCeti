@@ -15,8 +15,9 @@ import TauCeti.Topology.Connected.OverlapChain
 
 Local right inverses of divergence with zero boundary data take inputs of integral zero.
 Cutting the data into pieces subordinate to a cover need not preserve this condition.
-For a finite open cover of a connected set, one can correct the integrals on overlaps
-by bounded linear operators on the ambient Lᵖ space.
+For a finite open cover of a connected set of finite measure, bounded linear operators
+on the ambient Lᵖ space correct the integrals on overlaps. We assume that every nonempty
+open set has positive measure so that each overlap used for a correction has positive measure.
 
 We use `MeasureTheory.Lp.vanishingOn` on the complement of each patch, so the pieces
 already live in one space and can be added without transporting representatives.
@@ -44,7 +45,7 @@ variable {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace
 vanishes almost everywhere off `s` and has integral zero for every `f`. If `f` vanishes
 almost everywhere off `s ∪ t`, then `f - T f` vanishes almost everywhere off `t`.
 If `f` has integral zero, so does `f - T f`. -/
-theorem exists_mem_vanishingOn_compl_integral_eq_zero_of_measure_inter_ne_zero
+theorem _root_.MeasurableSet.exists_mem_vanishingOn_compl_integral_eq_zero_of_measure_inter_ne_zero
     [IsFiniteMeasure μ] {s t : Set α}
     (hs : MeasurableSet s) (ht : MeasurableSet t) (hst : μ (s ∩ t) ≠ 0) :
     ∃ T : Lp E p μ →L[ℝ] Lp E p μ, ∀ f,
@@ -77,11 +78,8 @@ theorem exists_mem_vanishingOn_compl_integral_eq_zero_of_measure_inter_ne_zero
       inter_subset_right) hzero)
     rw [mem_vanishingOn_iff]
     filter_upwards [mem_vanishingOn_iff.mp hf, hA, coeFn_sub f (A f)] with x hx ha he hxt
-    rw [he, Pi.sub_apply, ha]
-    by_cases hxs : x ∈ s
-    · rw [indicator_of_mem hxs, sub_self]
-    · rw [indicator_of_notMem hxs, sub_zero]
-      exact hx (not_or.mpr ⟨hxs, hxt⟩)
+    rw [he, Pi.sub_apply, ha, sub_eq_zero]
+    exact (indicator_apply_eq_self.mpr fun hxs ↦ hx (not_or.mpr ⟨hxs, hxt⟩)).symm
   · rw [← hI, map_sub, map_sub, hC, sub_self, sub_zero, hI, hf]
 
 variable [TopologicalSpace α] [OpensMeasurableSpace α] [μ.IsOpenPosMeasure]
@@ -90,7 +88,7 @@ variable [TopologicalSpace α] [OpensMeasurableSpace α] [μ.IsOpenPosMeasure]
 /-- **Mean-zero decomposition on a finite open cover.** On a connected set of finite
 measure, data of integral zero split linearly and continuously into pieces of integral
 zero, each supported almost everywhere on the corresponding member of the cover.
-The exponent may be any `1 ≤ p ≤ ∞`. -/
+The measure must be positive on nonempty open sets. The exponent may be any `1 ≤ p ≤ ∞`. -/
 theorem _root_.IsConnected.exists_sum_eq_of_integral_eq_zero (hc : IsConnected Ω)
     (hμ : μ Ω ≠ ∞) (ho : ∀ i, IsOpen (U i)) (hU : (⋃ i, U i) = Ω) :
     ∃ T : ι → Lp E p (μ.restrict Ω) →L[ℝ] Lp E p (μ.restrict Ω),
@@ -127,11 +125,11 @@ theorem _root_.IsConnected.exists_sum_eq_of_integral_eq_zero (hc : IsConnected �
       by_cases h : j = i <;> simp [h, hf]
   · rintro V hV hsub ⟨T, hT⟩ i hi
     have hpos : ν (V ∩ U i) ≠ 0 := by
-      rw [Measure.restrict_apply (hV.inter (ho i)).measurableSet,
-        inter_eq_self_of_subset_left (inter_subset_left.trans (hsub.trans hU.subset))]
+      rw [Measure.restrict_eq_self μ (inter_subset_left.trans (hsub.trans hU.subset))]
       exact (hV.inter (ho i)).measure_ne_zero μ hi
-    obtain ⟨A, hA⟩ := exists_mem_vanishingOn_compl_integral_eq_zero_of_measure_inter_ne_zero
-      (E := E) (p := p) hV.measurableSet (ho i).measurableSet hpos
+    obtain ⟨A, hA⟩ :=
+      hV.measurableSet.exists_mem_vanishingOn_compl_integral_eq_zero_of_measure_inter_ne_zero
+        (E := E) (p := p) (ho i).measurableSet hpos
     refine ⟨fun j ↦ (T j).comp A + if j = i then ContinuousLinearMap.id ℝ _ - A else 0,
       fun f hf ↦ ?_⟩
     obtain ⟨ha, hb, hd, he⟩ := hA f
@@ -147,7 +145,8 @@ theorem _root_.IsConnected.exists_sum_eq_of_integral_eq_zero (hc : IsConnected �
         exact (mem _ _).mpr ⟨hd hv, he hz⟩
       · exact (N _).zero_mem
 
-/-- On a finite open cover of a connected set of finite measure, bounded linear maps
+/-- Assume every nonempty open set has positive measure.
+On a finite open cover of a connected set of finite measure, bounded linear maps
 split mean-zero data into local Lᵖ functions of integral zero. Their zero extensions
 sum to the original data, and the sum of their norms is bounded by a fixed multiple
 of the original norm. -/
