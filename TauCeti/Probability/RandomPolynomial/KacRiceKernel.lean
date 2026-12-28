@@ -11,7 +11,6 @@ public import TauCeti.Probability.RandomPolynomial.FubiniStudy
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Kernel.MeasurableLIntegral
 import TauCeti.Analysis.Calculus.FDeriv.EuclideanMatrix
-import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.PosDef.Smul
 import TauCeti.MeasureTheory.Measure.ProductKernel
@@ -386,24 +385,16 @@ private theorem det_fderiv_eq_det_residuals (hφ : ∀ i k, DifferentiableAt ℝ
         (∑ k, a i k * φ i k t) *
           (((φ i · t) ⬝ᵥ S i *ᵥ (fun k ↦ fderiv ℝ (φ i k) t (EuclideanSpace.single j 1))) /
             ((φ i · t) ⬝ᵥ S i *ᵥ (φ i · t)))).det := by
-  have hd (i : Fin m) : HasFDerivAt (fun s ↦ ∑ k, a i k * φ i k s)
-      (∑ k, a i k • fderiv ℝ (φ i k) t) t :=
-    HasFDerivAt.fun_sum fun k _ ↦ (hφ i k).hasFDerivAt.const_mul (a i k)
-  have hdiff : DifferentiableAt ℝ
-      (fun s ↦ (WithLp.toLp 2 fun i ↦ ∑ k, a i k * φ i k s : EuclideanSpace ℝ (Fin m))) t :=
-    differentiableAt_euclidean.2 fun i ↦ (hd i).differentiableAt
-  rw [← det_derivMatrix]
+  rw [det_fderiv_toLp_sum_mul hφ fun i ↦ a i]
   congr 1
   ext i j
-  rw [of_apply, of_apply, derivMatrix_apply, ← hdiff.fderiv_piLp_apply, (hd i).fderiv]
+  rw [of_apply, of_apply]
   set c := ((φ i · t) ⬝ᵥ S i *ᵥ (fun k ↦ fderiv ℝ (φ i k) t (EuclideanSpace.single j 1))) /
     ((φ i · t) ⬝ᵥ S i *ᵥ (φ i · t)) with hc
-  have hL : (∑ k, a i k • fderiv ℝ (φ i k) t) (EuclideanSpace.single j 1) =
-      ∑ k, a i k * fderiv ℝ (φ i k) t (EuclideanSpace.single j 1) := by simp
   have hR : ((S i).gradientResidualMatrix (φ i) t)ᵀ.toEuclideanLin (a i) j =
       ∑ k, (fderiv ℝ (φ i k) t (EuclideanSpace.single j 1) - c * φ i k t) * a i k := by
     simp [mulVec, dotProduct, gradientResidualMatrix_apply, hc]
-  rw [hL, hR, Finset.sum_mul, ← Finset.sum_add_distrib]
+  rw [hR, Finset.sum_mul, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun k _ ↦ by ring
 
 /-- The integrand of `TauCeti.lintegral_prod_mul_abs_det_add_mul` is measurable. -/

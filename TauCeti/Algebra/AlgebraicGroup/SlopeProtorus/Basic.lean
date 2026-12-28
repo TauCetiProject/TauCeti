@@ -47,7 +47,8 @@ homomorphisms `D → 𝔾ₘ`, which are the slopes.
 
 * `TauCeti.SlopeProtorus.toDiagonalizable_comp`: functoriality in the diagonalizable group.
 * `TauCeti.SlopeProtorus.toConv_scale_natCast_comp`: for a natural number `n`, the homomorphism
-  `n ν` is the `n`-th power of `ν`.
+  `n ν` is the `n`-th power of `ν`; `TauCeti.SlopeProtorus.mapDomain_scale_natCast` is the version
+  for a point of `D`.
 * `TauCeti.SlopeProtorus.scale_apply_bijective`: `D` is uniquely divisible, that is, multiplication
   by `r ≠ 0` is an automorphism.
 * `TauCeti.SlopeProtorus.character_injective`: characters of different slopes are different.
@@ -202,6 +203,18 @@ theorem toConv_scale_natCast_comp {H : Type*} [Semiring H] [Bialgebra R H]
   rw [scale_natCast, DiagonalizableGroup.toConv_mapDomainBialgHom_pow_comp,
     MonoidAlgebra.mapDomainBialgHom_id, BialgHom.id_comp]
 
+/-- The multiple `n z` of a point `z` of the slope protorus by a natural number `n` is the `n`-th
+power of `z` in the group of points. -/
+theorem mapDomain_scale_natCast {A : Type*} [CommSemiring A] [Algebra R A] (n : ℕ)
+    (z : WithConv (CoordinateRing R →ₐ[R] A)) :
+    BialgHom.mapDomain (scale R n) z = z ^ n := by
+  -- By the Yoneda lemma it suffices to compute with the generic point of the protorus.
+  have h (φ : CoordinateRing R →ₐc[R] CoordinateRing R) := BialgHom.mapDomain_toConv φ z.ofConv
+  simp only [toConv_ofConv] at h
+  have hn := toConv_scale_natCast_comp R (BialgHom.id R (CoordinateRing R)) n
+  rw [BialgHom.comp_id] at hn
+  rw [h, hn, map_pow, ← h, BialgHom.mapDomain_id, MonoidHom.id_apply]
+
 /-- The slope protorus is uniquely divisible: multiplication by a nonzero rational number is an
 automorphism of it. -/
 theorem scale_apply_bijective {r : ℚ} (hr : r ≠ 0) : Function.Bijective (scale R r) := by
@@ -272,6 +285,21 @@ a nonzero slope. -/
 theorem character_comp_injective {q : ℚ} (hq : q ≠ 0) {H : Type*} [Semiring H] [Bialgebra R H] :
     Function.Injective fun l : H →ₐc[R] R[T;T⁻¹] ↦ (character R q).comp l := fun _ _ h ↦
   BialgHom.ext fun x ↦ character_apply_injective R hq (DFunLike.congr_fun h x)
+
+/-- The coordinate map of a character of nonzero slope has a linear left inverse. -/
+theorem exists_comp_character_eq_id {q : ℚ} (hq : q ≠ 0) :
+    ∃ ρ : CoordinateRing R →ₗ[R] R[T;T⁻¹],
+      ρ ∘ₗ (character R q : R[T;T⁻¹] →ₐ[R] CoordinateRing R).toLinearMap = .id := by
+  have hinj := (AddMonoidHom.toMultiplicative_injective_iff (zmultiplesHom ℚ q)).mpr
+    (smul_left_injective ℤ hq)
+  let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
+  refine ⟨(e.symm : _ ≃ₐ[R] _).toLinearMap ∘ₗ MonoidAlgebra.comapDomainLinearMap _ hinj,
+    LinearMap.ext fun x ↦ ?_⟩
+  have h := LinearMap.congr_fun
+    (TauCeti.MonoidAlgebra.comapDomainLinearMap_comp_mapDomainBialgHom _ hinj) (e x)
+  simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, BialgHom.coe_toAlgHom,
+    LinearMap.id_apply] at h
+  simp [character_def, toDiagonalizable_def, e, h]
 
 /-- Characters of different slopes are different. In particular a character whose slope is not an
 integer differs from every character of integral slope. -/
@@ -378,6 +406,15 @@ image of the point under the character of slope `1 / n`. -/
 theorem val_pointsMulEquiv_apply_eq_character (f : WithConv (CoordinateRing R →ₐ[R] A)) (n : ℕ+) :
     ((pointsMulEquiv R A f : ℕ+ → Aˣ) n : A) =
       f.ofConv (character R ((n : ℕ) : ℚ)⁻¹ (LaurentPolynomial.T 1)) := by
+  simp
+
+/-- The character of slope `q` sends a point `z` of `D` to the unit `z([q])`. -/
+theorem multiplicativeGroupPointsMulEquiv_mapDomain_character (q : ℚ)
+    (z : WithConv (CoordinateRing R →ₐ[R] A)) :
+    MultiplicativeGroup.pointsMulEquiv (BialgHom.mapDomain (character R q) z) =
+      DiagonalizableGroup.pointsMulEquiv (R := R) z (ofAdd q) := by
+  refine Units.ext ?_
+  rw [← MultiplicativeGroup.ofConv_T_one, BialgHom.mapDomain_apply_apply]
   simp
 
 /-- The point of `D` of a compatible system of roots `u` takes the value `uₙ ^ k` at `[k / n]`. -/

@@ -8,7 +8,9 @@ module
 public import TauCeti.Geometry.RicciFlow.ReducedAction.Basic
 public import TauCeti.Analysis.Calculus.Variational.QuadraticAction.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.ReducedPhase.SquareTime
 import TauCeti.Geometry.Manifold.Riemannian.FirstVariation.ChartAction
+import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 
 /-!
 # The chart expression for the reduced action
@@ -29,7 +31,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set
+open Filter MeasureTheory Set Topology
 open Bundle
 open scoped ContDiff Manifold
 
@@ -57,6 +59,62 @@ theorem quadraticAction_eq_regularizedReducedAction {a b T : ℝ} (hab : a ≤ b
   exact quadraticAction_chartMetric_eq_movingMetricAction_of_ae_lift
     (g := fun s ↦ g (T - s ^ 2)) hab x (fun s y ↦ 2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature y)
     hγ v hv
+
+/-- Near a parameter whose interval slice lies in `U`, the actual reduced action agrees
+with its chart quadratic action if the coordinate velocities lift almost everywhere. -/
+theorem eventuallyEq_regularizedReducedAction_quadraticAction {a b T r : ℝ} (hab : a ≤ b)
+    (x : M) {γ : ℝ × ℝ → M} {w : ℝ × ℝ → E} {U : Set (ℝ × ℝ)}
+    (hU : IsOpen U) (hsub : {r} ×ˢ uIcc a b ⊆ U)
+    (hγ : MapsTo γ U (extChartAt I x).source)
+    (hv : ∀ᶠ s in 𝓝 r, ∀ᵐ t ∂volume.restrict (Icc a b),
+      (trivializationAt E (TangentSpace I) x).symm (γ (s, t)) (w (s, t)) =
+        curveVelocity I (fun t ↦ γ (s, t)) t) :
+    (fun s ↦ regularizedReducedAction I g T (fun t ↦ γ (s, t)) a b) =ᶠ[𝓝 r]
+      fun s ↦ quadraticAction (squareTimeChartMetric g T x)
+        (fun p ↦ 2 * p.1 ^ 2 * squareTimeChartScalar g T x p)
+        (fun t ↦ extChartAt I x (γ (s, t))) (fun t ↦ w (s, t)) a b := by
+  have hnear : ∀ᶠ s in 𝓝 r, ∀ t ∈ uIcc a b, (s, t) ∈ U :=
+    isCompact_uIcc.eventually_forall_of_forall_eventually fun t ht ↦
+      hU.mem_nhds (hsub ⟨mem_singleton r, ht⟩)
+  filter_upwards [hnear, hv] with s hs hvs
+  rw [show squareTimeChartMetric g T x = _ from funext (squareTimeChartMetric_apply g T x)]
+  simp only [squareTimeChartScalar_apply]
+  refine (quadraticAction_eq_regularizedReducedAction g hab x ?_ hvs).symm
+  intro t ht
+  exact hγ (hs t (uIcc_of_le hab ▸ ht))
+
+/-- The square-time reduced action of a family in one chart is differentiable near the central
+slice when its chart coefficients and velocity are jointly `C¹` and the velocity lifts to the
+curve velocity almost everywhere on nearby slices. -/
+theorem eventually_differentiableAt_regularizedReducedAction_chart
+    {g : ℝ → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)}
+    {a b T r : ℝ} {F : ℝ × ℝ → M} {w : ℝ × ℝ → E} {U : Set (ℝ × ℝ)}
+    (x : M) (hb : a ≤ b)
+    (hU : IsOpen U) (hsub : {r} ×ˢ uIcc a b ⊆ U)
+    (hchart : MapsTo F U (extChartAt I x).source)
+    (hG : ContDiffOn ℝ 1 (fun z ↦ squareTimeChartMetric g T x (z.2, extChartAt I x (F z))) U)
+    (hV : ContDiffOn ℝ 1 (fun z ↦
+      2 * z.2 ^ 2 * squareTimeChartScalar g T x (z.2, extChartAt I x (F z))) U)
+    (hw : ContDiffOn ℝ 1 w U)
+    (hvel : ∀ᶠ u in 𝓝 r, ∀ᵐ t ∂volume.restrict (Icc a b),
+      (trivializationAt E (TangentSpace I) x).symm (F (u, t)) (w (u, t)) =
+        curveVelocity I (fun t ↦ F (u, t)) t) :
+    ∀ᶠ u in 𝓝 r,
+      DifferentiableAt ℝ (fun v ↦ regularizedReducedAction I g T (fun t ↦ F (v, t)) a b) u := by
+  have hD := (((hG.clm_apply hw).clm_apply hw).div_const (2 : ℝ)).add hV
+  have hnear : ∀ᶠ u in 𝓝 r, ∀ t ∈ uIcc a b, (u, t) ∈ U :=
+    isCompact_uIcc.eventually_forall_of_forall_eventually fun t ht ↦
+      hU.mem_nhds (hsub ⟨mem_singleton r, ht⟩)
+  have heq := eventuallyEq_regularizedReducedAction_quadraticAction g (T := T)
+    hb x hU hsub hchart hvel
+  filter_upwards [hnear, eventually_eventually_nhds.2 heq] with u hu heu
+  have hsub' : {u} ×ˢ uIcc a b ⊆ U := by
+    rintro ⟨v, t⟩ ⟨rfl, ht⟩
+    exact hu t ht
+  have hd := hasDerivAt_intervalIntegral_of_contDiffOn hU hD hsub'
+  apply hd.2.differentiableAt.congr_of_eventuallyEq
+  filter_upwards [heu] with v hv
+  simpa only [quadraticAction_def] using hv
 
 variable {g} [I.Boundaryless]
 
