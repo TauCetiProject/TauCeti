@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import Mathlib.Geometry.Manifold.MFDeriv.Defs
 import Mathlib.Algebra.Order.Group.Pointwise.Interval
 import Mathlib.Geometry.Manifold.MFDeriv.Basic
+import Mathlib.Order.Monotone.Union
 import TauCeti.Analysis.Calculus.ContDiff.IntervalExtension
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.ExtChartAt
@@ -47,6 +48,8 @@ smooth loop vanishes is exact, with primitive the integral along smooth curves f
 * `TauCeti.curveConcat`: the concatenation of two curves `ℝ → X`.
 * `Continuous.curveConcat`, `ContMDiff.curveConcat`: the concatenation of two continuous, or
   `C^n`, curves constant near the junction point is continuous, or `C^n`.
+* `TauCeti.comp_curveConcat`, `TauCeti.apply_curveConcat_eq`, `Monotone.curveConcat`: images of
+  concatenations, and concatenations of monotone curves.
 * `TauCeti.curveConcatIcc`: the concatenation of two curves parametrized by `[0, 1]`, after
   reparametrizing both by `Real.smoothTransition`.
 * `ContMDiffOn.curveConcatIcc`: the concatenation of two curves that are `C^n` on `[0, 1]` and
@@ -152,6 +155,32 @@ theorem curveConcat_eq_of_nonpos (h₁ : ∀ t ≤ 0, γ₁ t = y) (ht : t ≤ 0
 theorem curveConcat_eq_of_one_le (h₂ : ∀ t, 1 ≤ t → γ₂ t = y) (ht : 1 ≤ t) :
     curveConcat γ₁ γ₂ t = y := by
   rw [curveConcat_of_lt (by linarith), h₂ _ (by linarith)]
+
+/-- The image of a concatenation of curves under a map is the concatenation of the images. -/
+theorem comp_curveConcat {Y : Type*} (f : X → Y) (γ₁ γ₂ : ℝ → X) :
+    f ∘ curveConcat γ₁ γ₂ = curveConcat (f ∘ γ₁) (f ∘ γ₂) := by
+  ext t
+  rcases le_or_gt t 2⁻¹ with h | h
+  · rw [Function.comp_apply, curveConcat_of_le h, curveConcat_of_le h, Function.comp_apply]
+  · rw [Function.comp_apply, curveConcat_of_lt h, curveConcat_of_lt h, Function.comp_apply]
+
+/-- If `f` maps two curves to curves `δ₁` and `δ₂`, it maps their concatenation to the concatenation
+of `δ₁` and `δ₂`. -/
+theorem apply_curveConcat_eq {Y : Type*} {f : X → Y} {δ₁ δ₂ : ℝ → Y} (h₁ : ∀ t, f (γ₁ t) = δ₁ t)
+    (h₂ : ∀ t, f (γ₂ t) = δ₂ t) (t : ℝ) : f (curveConcat γ₁ γ₂ t) = curveConcat δ₁ δ₂ t := by
+  have e₁ : f ∘ γ₁ = δ₁ := funext h₁
+  have e₂ : f ∘ γ₂ = δ₂ := funext h₂
+  rw [← Function.comp_apply (f := f), comp_curveConcat, e₁, e₂]
+
+/-- The concatenation of two monotone curves in a preorder, the first resting at `y` from time `1`
+on and the second resting at `y` up to time `0`, is monotone. -/
+theorem _root_.Monotone.curveConcat [Preorder X] (hγ₁ : Monotone γ₁) (hγ₂ : Monotone γ₂)
+    (h₁ : ∀ t, 1 ≤ t → γ₁ t = y) (h₂ : ∀ t ≤ 0, γ₂ t = y) : Monotone (curveConcat γ₁ γ₂) :=
+  MonotoneOn.Iic_union_Ici (a := 1 / 2)
+    (((hγ₁.comp fun _ _ h ↦ by linarith : Monotone fun t ↦ γ₁ (3 * t)).monotoneOn _).congr
+      ((eqOn_curveConcat_left h₁ h₂).mono (Iic_subset_Iio.2 (by norm_num))).symm)
+    (((hγ₂.comp fun _ _ h ↦ by linarith : Monotone fun t ↦ γ₂ (3 * t - 2)).monotoneOn _).congr
+      ((eqOn_curveConcat_right h₁ h₂).mono (Ici_subset_Ioi.2 (by norm_num))).symm)
 
 /-- The concatenation of two continuous curves, the first resting at `y` from time `1` on and the
 second resting at `y` up to time `0`, is continuous. -/
