@@ -11,6 +11,8 @@ public import TauCeti.RingTheory.Huber.Completion.Category
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Pair
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.UniversalProperty.Pair
 import TauCeti.RingTheory.Huber.RingOfDefinition
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.CompletedHomeomorph
+import TauCeti.RingTheory.Huber.OpenIdeal
 
 /-!
 # Rational localisations in the category of complete Huber pairs
@@ -51,7 +53,7 @@ universe u
 
 namespace TauCeti.CompleteSeparatedHuberPairCat
 
-open Huber ValuationSpectrum
+open Huber ValuationSpectrum Huber.PairOfDefinition
 open scoped HuberPairCat
 
 variable {X Y Z : CompleteSeparatedHuberPairCat.{u}}
@@ -68,16 +70,66 @@ structure IsRationalLocalization (φ : X ⟶ Y) (U : Set (spa X.obj.pair.plus)) 
   existsUnique_comp_eq ⦃Z : CompleteSeparatedHuberPairCat.{u}⦄ (f : X ⟶ Z)
     (hf : ∀ w, f.hom.hom.spaComap w ∈ U) : ∃! g : Y ⟶ Z, φ ≫ g = f
 
-/-- **The completed localization is a rational localisation.** Suppose `R(T/s)` belongs to the
-rational family of `X`. For each pair of definition `P` whose ring of definition lies in `X⁺`
+open scoped Classical in
+/-- The denominator condition supplies enough dominated numerators to span an open ideal. -/
+theorem _root_.TauCeti.Huber.PairOfDefinition.mem_spaRationalFamily_of_hasDenominatorPower
+    (P : PairOfDefinition X.obj) (hP : P.ringOfDefinition ≤ X.obj.pair.plus)
+    (T : Finset X.obj) (s : X.obj) (L : Type u) [CommRing L] [Algebra X.obj L]
+    [IsLocalization.Away s L] (hden : P.HasDenominatorPower T s L) :
+    Subtype.val ⁻¹' rationalSubset X.obj.pair.plus T s ∈ spaRationalFamily X.obj.pair.plus := by
+  obtain ⟨N, hN⟩ := (P.hasDenominatorPower_iff T s L).mp hden
+  obtain ⟨F, hF, hopen⟩ := Huber.exists_finset_subset_isOpen_span
+    ((P.isOpen_idealImage N).mem_nhds (P.idealImage N).zero_mem)
+  refine mem_spaRationalFamily_iff.mpr ⟨T ∪ F, s, ?_, ?_⟩
+  · obtain ⟨n, hn⟩ := P.exists_pow_le_of_isOpen hopen
+    exact (P.isOpen_iff_exists_pow_le _).mpr ⟨n, hn.trans (Ideal.span_mono
+      fun x hx ↦ Finset.mem_union_right T hx)⟩
+  rw [rationalSubset_union_of_forall_vle]
+  intro t ht v hv
+  obtain ⟨b, hb, rfl⟩ := (P.mem_idealImage N).mp (hF ht)
+  let _ := P.locUniformSpace T s L hden
+  let _ := P.isUniformAddGroup_locUniformSpace T s L hden
+  let _ := P.isTopologicalRing_locUniformSpace T s L hden
+  let x : spa X.obj.pair.plus := ⟨v, ((mem_rationalSubset_iff _ _ _ _).mp hv).1⟩
+  let w := (spaCompletedLocalizationHomeomorph P X.obj.pair.plus hP T s L hden).symm
+    ⟨x, hv⟩
+  have hw : (spaComapLoc P X.obj.pair.plus T s L hden w).val = v := congrArg Subtype.val
+    (spaComapLoc_spaCompletedLocalizationHomeomorph_symm P X.obj.pair.plus hP T s L hden
+      ⟨x, hv⟩)
+  rw [← hw, spaComapLoc_val, comap_vle, ← valuation_le_iff]
+  have hu := isUnit_toCompletionLoc_of_dvd P T s L hden dvd_rfl
+  have hle : P.locSubring T s L ≤ (P.completedPlusSubring X.obj.pair.plus T s L hden).comap
+      UniformSpace.Completion.coeRingHom := by
+    refine (P.locSubring_le_iff T s L).mpr
+      ⟨fun a ha ↦ ?_, fun y hy ↦ P.divBy_mem_completedPlusSubring _ T s L hden hy⟩
+    rw [Subring.mem_comap, UniformSpace.Completion.coe_coeRingHom,
+      ← P.toCompletionLoc_apply T s L hden]
+    exact P.toCompletionLoc_mem_completedPlusSubring _ T s L hden (hP ha)
+  have hc : P.toCompletionLoc T s L hden (b : X.obj) * ↑hu.unit⁻¹ ∈
+      P.completedPlusSubring X.obj.pair.plus T s L hden := by
+    rw [P.toCompletionLoc_mul_unit_inv_eq_divBy T s L hden _ hu]
+    exact hle (hN b hb)
+  have hval := ((mem_spa_iff _ _).mp w.property).2 _ hc
+  rw [← valuation_le_iff, map_one] at hval
+  have he : P.toCompletionLoc T s L hden (b : X.obj) =
+      (P.toCompletionLoc T s L hden (b : X.obj) * ↑hu.unit⁻¹) *
+        P.toCompletionLoc T s L hden s := by
+    rw [mul_assoc]
+    have hu' : ↑hu.unit⁻¹ * P.toCompletionLoc T s L hden s = 1 :=
+      (congrArg (fun z : UniformSpace.Completion L ↦ (↑hu.unit⁻¹ : UniformSpace.Completion L) * z)
+        hu.unit_spec.symm).trans hu.unit.inv_mul
+    rw [hu', mul_one]
+  rw [he, map_mul]
+  exact mul_le_of_le_one_left' hval
+
+/-- **The completed localization is a rational localisation.** For each pair of definition `P`
+whose ring of definition lies in `X⁺`
 and which satisfies the denominator power condition for `T/s`, the structure morphism
 `X ⟶ X⟨T/s⟩` is the rational localisation of `X` at `R(T/s)`. -/
 theorem _root_.TauCeti.Huber.PairOfDefinition.isRationalLocalization_toCompletionLocHom
     (P : PairOfDefinition X.obj) (hP : P.ringOfDefinition ≤ X.obj.pair.plus)
     (T : Finset X.obj) (s : X.obj) (L : Type u) [CommRing L] [Algebra X.obj L]
-    [IsLocalization.Away s L] (hden : P.HasDenominatorPower T s L)
-    (hU : Subtype.val ⁻¹' rationalSubset X.obj.pair.plus T s ∈
-      spaRationalFamily X.obj.pair.plus) :
+    [IsLocalization.Away s L] (hden : P.HasDenominatorPower T s L) :
     letI := P.locUniformSpace T s L hden
     haveI := P.isUniformAddGroup_locUniformSpace T s L hden
     haveI := P.isTopologicalRing_locUniformSpace T s L hden
@@ -89,7 +141,7 @@ theorem _root_.TauCeti.Huber.PairOfDefinition.isRationalLocalization_toCompletio
   have := P.isUniformAddGroup_locUniformSpace T s L hden
   have := P.isTopologicalRing_locUniformSpace T s L hden
   have := P.isHuberRing_completion_locTopology T s L hden
-  refine ⟨hU,
+  refine ⟨P.mem_spaRationalFamily_of_hasDenominatorPower hP T s L hden,
     P.spaComap_toCompletionLocHom_mem_rationalSubset X.obj.pair hP T s L hden, fun Z f hf ↦ ?_⟩
   obtain ⟨g, hg, hg'⟩ := P.existsUnique_pairHom_of_forall_spaComap_mem_rationalSubset
     X.obj.pair hP T s L hden f.hom.hom hf
@@ -108,8 +160,7 @@ theorem exists_isRationalLocalization {U : Set (spa X.obj.pair.plus)}
   obtain ⟨P, hP⟩ := exists_pairOfDefinition_ringOfDefinition_le
     X.obj.pair.isRingOfIntegralElements.isOpen
   exact ⟨_, _, P.isRationalLocalization_toCompletionLocHom hP T s (Localization.Away s)
-    (P.hasDenominatorPower_of_isOpen_span T s (Localization.Away s) hT)
-    (mem_spaRationalFamily_iff.mpr ⟨T, s, hT, rfl⟩)⟩
+    (P.hasDenominatorPower_of_isOpen_span T s (Localization.Away s) hT)⟩
 
 namespace IsRationalLocalization
 
