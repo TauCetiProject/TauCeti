@@ -94,9 +94,9 @@ theorem extinctionProb_poissonMeasure_eq_one_iff :
 /-- A Galton–Watson process with Poisson offspring of mean `c` survives with positive probability
 if and only if `1 < c`. -/
 theorem extinctionProb_poissonMeasure_lt_one_iff :
-    (poissonMeasure c).extinctionProb < 1 ↔ 1 < c :=
-  extinctionProb_le_one.lt_iff_ne.trans <|
-    (not_congr (extinctionProb_poissonMeasure_eq_one_iff c)).trans not_le
+    (poissonMeasure c).extinctionProb < 1 ↔ 1 < c := by
+  rw [extinctionProb_lt_one_iff, offspringMean_poissonMeasure, ENNReal.one_lt_coe_iff]
+  exact or_iff_left (poissonMeasure_singleton_ne_one c one_ne_zero)
 
 /-- **The survival probability of Poisson offspring.** A real `ζ > 0` solves
 `1 - ζ = exp (-c ζ)` if and only if `c > 1` and `ζ` is the survival probability `1 - q` of the
@@ -104,19 +104,13 @@ Galton–Watson process with Poisson offspring of mean `c`. The root `ζ = 0`, w
 every `c`, is excluded. -/
 theorem pos_and_one_sub_eq_exp_neg_mul_iff {ζ : ℝ} :
     0 < ζ ∧ 1 - ζ = exp (-(c * ζ)) ↔ 1 < c ∧ ζ = 1 - (poissonMeasure c).extinctionProb := by
-  have hfix := exp_mul_extinctionProb_poissonMeasure_sub_one c
-  constructor
-  · rintro ⟨hζ0, hζ⟩
-    -- `1 - ζ` is a fixed point of the generating function in `[0, 1)`, hence equal to `q`
-    have hs1 : 1 - ζ < 1 := by linarith
-    have hpgf : pgf id (poissonMeasure c) (1 - ζ) = 1 - ζ := by
-      rw [pgf_poissonMeasure, sub_sub_cancel_left, mul_neg, hζ]
-    have hq := eq_extinctionProb_of_pgf_eq_self (poissonMeasure_singleton_ne_one c one_ne_zero)
-      (hζ ▸ (exp_pos _).le) hs1 hpgf
-    exact ⟨(extinctionProb_poissonMeasure_lt_one_iff c).1 (hq ▸ hs1), by linarith⟩
-  · rintro ⟨hc, rfl⟩
-    refine ⟨sub_pos.2 ((extinctionProb_poissonMeasure_lt_one_iff c).2 hc), ?_⟩
-    rw [sub_sub_cancel, ← mul_neg, neg_sub, hfix]
+  have h := mem_Ioc_and_pgf_one_sub_eq_iff (poissonMeasure_singleton_ne_one c one_ne_zero) (ζ := ζ)
+  rw [offspringMean_poissonMeasure, ENNReal.one_lt_coe_iff, pgf_poissonMeasure,
+    sub_sub_cancel_left, mul_neg, eq_comm (b := 1 - ζ)] at h
+  rw [← h]
+  -- a root is at most `1`, since the exponential is positive
+  exact ⟨fun ⟨h0, hζ⟩ => ⟨⟨h0, sub_nonneg.1 (hζ ▸ (exp_pos _).le)⟩, hζ⟩,
+    fun ⟨hmem, hζ⟩ => ⟨hmem.1, hζ⟩⟩
 
 /-- For `c > 1`, the equation `1 - ζ = exp (-c ζ)` has exactly one positive root. By
 `pos_and_one_sub_eq_exp_neg_mul_iff` it is the survival probability `1 - q` of the Galton–Watson

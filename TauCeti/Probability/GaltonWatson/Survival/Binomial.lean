@@ -31,8 +31,9 @@ process, so `ζ` is the probability that this cluster is infinite.
 
 The general part of this file is adapted from its counterpart for Poisson offspring,
 `TauCeti.Probability.GaltonWatson.PoissonExtinction`: the criteria for extinction, the fixed-point
-equation, and above all `TauCeti.Probability.mem_Ioc_and_one_sub_eq_pow_iff`, whose statement and
-proof are modelled on `TauCeti.Probability.pos_and_one_sub_eq_exp_neg_mul_iff`.
+equation, and above all `TauCeti.Probability.mem_Ioc_and_one_sub_eq_pow_iff`, whose statement is
+modelled on `TauCeti.Probability.pos_and_one_sub_eq_exp_neg_mul_iff`. Both are cases of
+`MeasureTheory.Measure.mem_Ioc_and_pgf_one_sub_eq_iff`, which holds for every offspring law.
 
 ## Main results
 
@@ -61,21 +62,28 @@ namespace TauCeti.Probability
 
 variable {n : ℕ} {p : I}
 
+/-- The mean `n p` of the offspring law `Bin(n, p)`, as the image of a real number. -/
+private theorem offspringMean_binomial_eq_ofReal :
+    (binomial n p).offspringMean = ENNReal.ofReal (n * p) := by
+  rw [offspringMean_binomial, ENNReal.ofReal_mul n.cast_nonneg, ENNReal.ofReal_natCast]
+
+/-- The offspring law `Bin(n, p)` is the point mass at `1` if and only if `n = 1` and `p = 1`. -/
+private theorem binomial_singleton_one_eq_one_iff : binomial n p {1} = 1 ↔ n = 1 ∧ p = 1 := by
+  simp [binomial_singleton_eq_one_iff, eq_comm (a := 1)]
+
 /-- A Galton–Watson process with offspring law `Bin(n, p)` dies out almost surely if and only if
 `n p ≤ 1` and it is not the case that `n = 1` and `p = 1`. -/
 theorem extinctionProb_binomial_eq_one_iff :
     (binomial n p).extinctionProb = 1 ↔ (n : ℝ) * p ≤ 1 ∧ ¬(n = 1 ∧ p = 1) := by
-  rw [extinctionProb_eq_one_iff, offspringMean_binomial, ← ENNReal.ofReal_natCast,
-    ← ENNReal.ofReal_mul n.cast_nonneg, ENNReal.ofReal_le_one, ne_eq,
-    binomial_singleton_eq_one_iff]
-  simp [eq_comm (a := 1)]
+  rw [extinctionProb_eq_one_iff, offspringMean_binomial_eq_ofReal, ENNReal.ofReal_le_one, ne_eq,
+    binomial_singleton_one_eq_one_iff]
 
 /-- A Galton–Watson process with offspring law `Bin(n, p)` survives with positive probability if
 and only if `n p > 1`, or `n = 1` and `p = 1`. -/
 theorem extinctionProb_binomial_lt_one_iff :
     (binomial n p).extinctionProb < 1 ↔ 1 < (n : ℝ) * p ∨ (n = 1 ∧ p = 1) := by
-  rw [extinctionProb_le_one.lt_iff_ne, ne_eq, extinctionProb_binomial_eq_one_iff, not_and_or,
-    not_le, not_not]
+  rw [extinctionProb_lt_one_iff, offspringMean_binomial_eq_ofReal, ENNReal.one_lt_ofReal,
+    binomial_singleton_one_eq_one_iff]
 
 variable (n p) in
 /-- The extinction probability `q` of the offspring law `Bin(n, p)` solves
@@ -95,20 +103,9 @@ For `n = 1` and `p = 1` every `ζ` is a root. -/
 theorem mem_Ioc_and_one_sub_eq_pow_iff (h : ¬(n = 1 ∧ p = 1)) {ζ : ℝ} :
     ζ ∈ Set.Ioc 0 1 ∧ 1 - ζ = (1 - p * ζ) ^ n ↔
       1 < (n : ℝ) * p ∧ ζ = 1 - (binomial n p).extinctionProb := by
-  have hlt := (extinctionProb_binomial_lt_one_iff (n := n) (p := p)).trans (or_iff_left h)
-  constructor
-  · rintro ⟨⟨hζ0, hζ1⟩, hζ⟩
-    -- `1 - ζ` is a fixed point of the generating function in `[0, 1)`, hence equal to `q`
-    have hs1 : 1 - ζ < 1 := by linarith
-    have hq := eq_extinctionProb_of_pgf_eq_self (ν := binomial n p)
-      (by simpa [eq_comm (a := 1)] using h) (sub_nonneg.2 hζ1) hs1
-      (by rw [pgf_binomial]; linear_combination -hζ)
-    exact ⟨hlt.1 (hq ▸ hs1), by linarith⟩
-  · rintro ⟨hnp, rfl⟩
-    refine ⟨⟨sub_pos.2 (hlt.2 hnp), sub_le_self _ extinctionProb_nonneg⟩, ?_⟩
-    rw [sub_sub_cancel, show 1 - (p : ℝ) * (1 - (binomial n p).extinctionProb) =
-      1 - p + p * (binomial n p).extinctionProb by ring,
-      one_sub_add_mul_extinctionProb_binomial_pow]
+  have key := mem_Ioc_and_pgf_one_sub_eq_iff (mt binomial_singleton_one_eq_one_iff.1 h) (ζ := ζ)
+  rwa [offspringMean_binomial_eq_ofReal, ENNReal.one_lt_ofReal, pgf_binomial,
+    show 1 - (p : ℝ) + p * (1 - ζ) = 1 - p * ζ by ring, eq_comm (b := 1 - ζ)] at key
 
 /-- For `p ≥ 1 / 2`, the extinction probability of the offspring law `Bin(2, p)` is
 `((1 - p) / p) ^ 2`. For `p ≤ 1 / 2` it is `1`, by `extinctionProb_binomial_eq_one_iff`. -/
@@ -148,16 +145,18 @@ theorem extinctionProb_binomial_three (hp : 1 / 3 ≤ (p : ℝ)) :
     replace hr1 := one_le_sqrt.2 hr1
     replace hr3 := (sqrt_lt' (by norm_num)).2 hr3
     generalize √(4 / (p : ℝ) - 3) = r at *
-    -- The root is at most `1` because `8 - (3 - r) (r ^ 2 + 3) = (r - 1) ^ 3`.
-    have hζ1 : (3 - r) / (2 * p) ≤ 1 := by
-      rw [div_le_one (by positivity)]
-      refine le_of_mul_le_mul_right ?_ (by positivity : 0 < r ^ 2 + 3)
-      linarith [pow_nonneg (sub_nonneg.2 hr1) 3]
-    have hmem := (mem_Ioc_and_one_sub_eq_pow_iff (n := 3) (p := p) (by simp)
-      (ζ := (3 - r) / (2 * p))).1 ⟨⟨by have := sub_pos.2 hr3; positivity, hζ1⟩, by
-        field_simp
-        ring_nf
-        nlinarith⟩
+    -- By `hpr`, the root `ζ` and `p ζ` are polynomials in `r`.
+    have hζ : (3 - r) / (2 * p) = (3 - r) * (r ^ 2 + 3) / 8 := by
+      rw [div_eq_div_iff (by positivity) (by norm_num)]
+      linear_combination (-2 * (3 - r)) * hpr
+    have hpζ : p * ((3 - r) / (2 * p)) = (3 - r) / 2 := by field_simp
+    -- Both `ζ ≤ 1` and the equation for `ζ` come from `1 - ζ = ((r - 1) / 2) ^ 3`.
+    have hζr : 1 - (3 - r) / (2 * p) = ((r - 1) / 2) ^ 3 := by rw [hζ]; ring
+    have hζ0 : 0 < (3 - r) / (2 * p) := div_pos (sub_pos.2 hr3) (by positivity)
+    have hζ1 : (3 - r) / (2 * p) ≤ 1 :=
+      sub_nonneg.1 (hζr ▸ pow_nonneg (div_nonneg (sub_nonneg.2 hr1) zero_le_two) 3)
+    have hmem := (mem_Ioc_and_one_sub_eq_pow_iff (n := 3) (p := p) (by simp)).1
+      ⟨⟨hζ0, hζ1⟩, by rw [hζr, hpζ]; ring⟩
     linarith [hmem.2]
 
 end TauCeti.Probability
