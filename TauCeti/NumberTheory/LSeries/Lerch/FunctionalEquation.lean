@@ -48,7 +48,8 @@ they form strong FE-pairs in the sense of Mathlib's `WeakFEPair`. This yields:
   `Λ₋(s, a, c) = i e^{-2πiac} Λ₋(1 - s, 1 - c, a)`, together with the dual-kernel forms
   `completedLerchZetaEven_one_sub` and `completedLerchZetaOdd_one_sub`; these follow from the
   kernel functional equations by substituting `x ↦ 1 / x` in the Mellin integral. The even
-  equations concern the classical function only when `a, c ∉ ℤ`; see below;
+  equations are the classical ones for every `s` when `a, c ∉ ℤ`, but not when `a` or `c` is an
+  integer; see below;
 * the identification with Dirichlet series for `1 < re s`: over `ℤ`
   (`hasSum_int_completedLerchZetaEven`, when `c` is not an integer, and
   `hasSum_int_completedLerchZetaOdd`, for all real `c`) and, for `0 < c < 1`, with `lerchZeta`
@@ -58,8 +59,10 @@ For integral `a` or `c`, `completedLerchZetaEven` is not the meromorphic continu
 Lagarias and Li attach to these parameters (Definition 5.1 and Theorem 2.2, with possible poles at
 `s = 0` and `s = 1`). It is still the bare Mellin integral, whose value is `0` by convention where
 it diverges: for `a ∈ ℤ` it is `0` when `re s ≤ 1`, for `c ∈ ℤ` it is `0` when `0 ≤ re s`, and when
-both are integers it is `0` for every `s`. The even functional equations remain true there, but at
-such `s` they only say `0 = 0`. For example, at `a = 0`, `c = 1 / 2`, `s = -1` both sides are `0`,
+both are integers it is `0` for every `s`. Where the integral converges it agrees with the
+continuation: if exactly one of `a` and `c` is an integer, this is for `re s > 1` (`a ∈ ℤ`) or
+`re s < 0` (`c ∈ ℤ`), and there the even functional equations are the classical ones. Elsewhere they
+remain true but only say `0 = 0`. For example, at `a = 0`, `c = 1 / 2`, `s = -1` both sides are `0`,
 while the continuation takes the value `-π / 6`. For `a = 0` the continuation is
 `2 * HurwitzZeta.completedHurwitzZetaEven c s`. The odd functions need no such exception.
 
@@ -472,7 +475,9 @@ kernel at `s / 2`. For `0 < c < 1` and `1 < re s` it equals
 
 If `a` or `c` is an integer, this is not the meromorphic continuation in `s`: the integral takes
 the default value `0` where it diverges, so the function is `0` for `re s ≤ 1` when `a ∈ ℤ`, for
-`0 ≤ re s` when `c ∈ ℤ`, and for every `s` when both are integers. -/
+`0 ≤ re s` when `c ∈ ℤ`, and for every `s` when both are integers. If exactly one of `a` and `c` is
+an integer, it agrees with the continuation on the remaining half-plane, `re s > 1` for `a ∈ ℤ` and
+`re s < 0` for `c ∈ ℤ`. -/
 noncomputable def completedLerchZetaEven (s : ℂ) (a c : ℝ) : ℂ :=
   mellin (lerchEvenKernel a c) (s / 2)
 
