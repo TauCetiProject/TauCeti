@@ -91,13 +91,19 @@ theorem logDeriv_smoothedTheta_eq_smoothedKatoEisensteinF2 (c : ℕ) {b : Fin 2 
     siegelFunction_ne_zero (hint hb₀) τ.im_pos
   have hgc : siegelFunction ((c : ℝ) • r) τ ≠ 0 :=
     siegelFunction_ne_zero (hcr ▸ hint (hcb ▸ hb)) τ.im_pos
-  rw [hθ, logDeriv_div
-      (f := fun τ' ↦ (-1) ^ (c.choose 2 + c ^ 2 + 1) * siegelFunction r τ' ^ (c ^ 2)) _
-      (mul_ne_zero hs (pow_ne_zero _ hg)) hgc (((hd r).pow _).const_mul _) (hd _),
-    logDeriv_const_mul _ _ hs, logDeriv_fun_pow (hd r), hr,
-    logDeriv_siegelFunction_eq_katoEisensteinF2, hcr, logDeriv_siegelFunction_eq_katoEisensteinF2,
-    hcb, smoothedKatoEisensteinF2_eq, sub_apply, smul_apply, smul_eq_mul]
-  push_cast
-  ring
+  -- Kato's identity `dlog g = -F^(2)` at `(α, β)` and at `(cα, cβ)`
+  have h₁ : logDeriv (siegelFunction r) τ =
+      -(2 * π * I) * katoEisensteinF2 (fun i ↦ (b i : ZMod N)) τ :=
+    logDeriv_siegelFunction_eq_katoEisensteinF2 b τ
+  have h₂ : logDeriv (siegelFunction ((c : ℝ) • r)) τ =
+      -(2 * π * I) * katoEisensteinF2 (c • fun i ↦ (b i : ZMod N)) τ := by
+    rw [hcr, logDeriv_siegelFunction_eq_katoEisensteinF2, hcb]
+  -- `dlog` of the quotient `± g_(α,β)^{c²} / g_(cα,cβ)`
+  rw [hθ, logDeriv_div _ ?_ hgc ?_ (hd _), logDeriv_const_mul _ _ hs, logDeriv_fun_pow (hd r),
+    h₁, h₂, smoothedKatoEisensteinF2_eq, sub_apply, smul_apply, smul_eq_mul]
+  · push_cast
+    ring
+  · exact mul_ne_zero hs (pow_ne_zero _ hg)
+  · exact ((hd r).pow _).const_mul _
 
 end TauCeti.ModularForm

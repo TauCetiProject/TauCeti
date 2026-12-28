@@ -41,6 +41,8 @@ agree, so a single series `TauCeti.EisensteinSeries.smoothedKatoEisensteinE1` re
 
 ## Main results
 
+* `TauCeti.ModularForm.rationalSmoothing_eq_smul_sub`: the rational smoothing of modular forms
+  with complex scalars.
 * `TauCeti.EisensteinSeries.smoothedKatoEisensteinE_eq` and its analogues: the defining linear
   combinations, with complex scalars.
 * `TauCeti.EisensteinSeries.smoothedKatoEisensteinF2_of_smul_eq` and its analogues: at an index
@@ -66,18 +68,23 @@ public section
 noncomputable section
 
 open ModularForm UpperHalfPlane Matrix CongruenceSubgroup Complex
-open TauCeti.ModularForm (rationalSmoothing rationalSmoothing_eq)
-
 open scoped MatrixGroups
 
-namespace TauCeti.EisensteinSeries
+namespace TauCeti.ModularForm
 
-/-- A rational smoothing of modular forms of level `Γ(N)` at an integer `c`, computed with complex
-scalars: `c² • f - g`. -/
-private lemma rationalSmoothing_eq_smul_sub {N : ℕ} {k : ℤ} (c : ℕ) (f g : ModularForm Γ(N) k) :
+/-- The rational smoothing of two modular forms, computed with complex scalars: for `c ∈ ℚ`,
+`rationalSmoothing c f g = c² • f - g` with `c²` acting as a complex number. -/
+theorem rationalSmoothing_eq_smul_sub {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.HasDetOne] {k : ℤ}
+    (c : ℚ) (f g : ModularForm Γ k) :
     rationalSmoothing c f g = (c : ℂ) ^ 2 • f - g := by
   ext τ
   simp [rationalSmoothing_eq, Rat.smul_def]
+
+end TauCeti.ModularForm
+
+open TauCeti.ModularForm (rationalSmoothing rationalSmoothing_eq_smul_sub)
+
+namespace TauCeti.EisensteinSeries
 
 variable {N : ℕ} [NeZero N]
 
@@ -96,8 +103,8 @@ def smoothedKatoEisensteinE (c : ℕ) (a : Fin 2 → ZMod N) : ModularForm Γ(N)
 /-- `c-E^(k)_(α,β) = c² E^(k)_(α,β) - c^k E^(k)_(cα,cβ)`. -/
 theorem smoothedKatoEisensteinE_eq (c : ℕ) (a : Fin 2 → ZMod N) :
     smoothedKatoEisensteinE k hk c a =
-      (c : ℂ) ^ 2 • katoEisensteinE k hk a - (c : ℂ) ^ k • katoEisensteinE k hk (c • a) :=
-  rationalSmoothing_eq_smul_sub ..
+      (c : ℂ) ^ 2 • katoEisensteinE k hk a - (c : ℂ) ^ k • katoEisensteinE k hk (c • a) := by
+  rw [smoothedKatoEisensteinE, rationalSmoothing_eq_smul_sub, Rat.cast_natCast]
 
 /-- At an index fixed by multiplication by `c`, `c-E^(k)_(α,β) = (c² - c^k) E^(k)_(α,β)`. -/
 theorem smoothedKatoEisensteinE_of_smul_eq {c : ℕ} {a : Fin 2 → ZMod N} (h : c • a = a) :
@@ -123,8 +130,8 @@ def smoothedKatoEisensteinF (c : ℕ) (a : Fin 2 → ZMod N) : ModularForm Γ(N)
 /-- `c-F^(k)_(α,β) = c² F^(k)_(α,β) - c^(2-k) F^(k)_(cα,cβ)`. -/
 theorem smoothedKatoEisensteinF_eq (c : ℕ) (a : Fin 2 → ZMod N) :
     smoothedKatoEisensteinF k hk c a = (c : ℂ) ^ 2 • katoEisensteinF k hk a -
-      (c : ℂ) ^ (2 - k : ℤ) • katoEisensteinF k hk (c • a) :=
-  rationalSmoothing_eq_smul_sub ..
+      (c : ℂ) ^ (2 - k : ℤ) • katoEisensteinF k hk (c • a) := by
+  rw [smoothedKatoEisensteinF, rationalSmoothing_eq_smul_sub, Rat.cast_natCast]
 
 /-- At an index fixed by multiplication by `c`, `c-F^(k)_(α,β) = (c² - c^(2-k)) F^(k)_(α,β)`. -/
 theorem smoothedKatoEisensteinF_of_smul_eq {c : ℕ} {a : Fin 2 → ZMod N} (h : c • a = a) :
@@ -154,8 +161,8 @@ def smoothedKatoEisensteinE1 (c : ℕ) (a : Fin 2 → ZMod N) : ModularForm Γ(N
 /-- `c-E^(1)_(α,β) = c² E^(1)_(α,β) - c E^(1)_(cα,cβ)`. -/
 theorem smoothedKatoEisensteinE1_eq (c : ℕ) (a : Fin 2 → ZMod N) :
     smoothedKatoEisensteinE1 c a =
-      (c : ℂ) ^ 2 • katoEisensteinE1 a - (c : ℂ) • katoEisensteinE1 (c • a) :=
-  rationalSmoothing_eq_smul_sub ..
+      (c : ℂ) ^ 2 • katoEisensteinE1 a - (c : ℂ) • katoEisensteinE1 (c • a) := by
+  rw [smoothedKatoEisensteinE1, rationalSmoothing_eq_smul_sub, Rat.cast_natCast]
 
 /-- At an index fixed by multiplication by `c`, `c-E^(1)_(α,β) = (c² - c) E^(1)_(α,β)`. -/
 theorem smoothedKatoEisensteinE1_of_smul_eq {c : ℕ} {a : Fin 2 → ZMod N} (h : c • a = a) :
@@ -182,12 +189,13 @@ def smoothedKatoEisensteinE2 (c : ℕ) (a : Fin 2 → ZMod N) : ModularForm Γ(N
 /-- `c-E~^(2)_(α,β) = c² E~^(2)_(α,β) - c² E~^(2)_(cα,cβ)`. -/
 theorem smoothedKatoEisensteinE2_eq (c : ℕ) (a : Fin 2 → ZMod N) :
     smoothedKatoEisensteinE2 c a =
-      (c : ℂ) ^ 2 • katoEisensteinE2 a - (c : ℂ) ^ 2 • katoEisensteinE2 (c • a) :=
-  rationalSmoothing_eq_smul_sub ..
+      (c : ℂ) ^ 2 • katoEisensteinE2 a - (c : ℂ) ^ 2 • katoEisensteinE2 (c • a) := by
+  rw [smoothedKatoEisensteinE2, rationalSmoothing_eq_smul_sub, Rat.cast_natCast]
 
 /-- At an index fixed by multiplication by `c`, `c-E~^(2)_(α,β) = 0`: the factor `c² - c^k`
 vanishes at `k = 2`. -/
-theorem smoothedKatoEisensteinE2_of_smul_eq {c : ℕ} {a : Fin 2 → ZMod N} (h : c • a = a) :
+theorem smoothedKatoEisensteinE2_eq_zero_of_smul_eq {c : ℕ} {a : Fin 2 → ZMod N}
+    (h : c • a = a) :
     smoothedKatoEisensteinE2 c a = 0 := by
   rw [smoothedKatoEisensteinE2_eq, h, sub_self]
 
@@ -208,8 +216,8 @@ def smoothedKatoEisensteinF2 (c : ℕ) (a : Fin 2 → ZMod N) : ModularForm Γ(N
 
 /-- `c-F^(2)_(α,β) = c² F^(2)_(α,β) - F^(2)_(cα,cβ)`. -/
 theorem smoothedKatoEisensteinF2_eq (c : ℕ) (a : Fin 2 → ZMod N) :
-    smoothedKatoEisensteinF2 c a = (c : ℂ) ^ 2 • katoEisensteinF2 a - katoEisensteinF2 (c • a) :=
-  rationalSmoothing_eq_smul_sub ..
+    smoothedKatoEisensteinF2 c a = (c : ℂ) ^ 2 • katoEisensteinF2 a - katoEisensteinF2 (c • a) := by
+  rw [smoothedKatoEisensteinF2, rationalSmoothing_eq_smul_sub, Rat.cast_natCast]
 
 /-- At an index fixed by multiplication by `c`, `c-F^(2)_(α,β) = (c² - 1) F^(2)_(α,β)`: `24 F^(2)`
 at `c = 5` and `48 F^(2)` at `c = 7`, the factors of the smoothed Siegel units. -/
