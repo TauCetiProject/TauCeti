@@ -149,8 +149,8 @@ theorem _root_.IsCadlag.setIntegral_levyJumpMeasure_Ioc_prod {F : Type*} [Normed
     (Cadlag.ofFun fun t ↦ X t ω).setIntegral_jumpPointMeasure_Ioc_prod hh h0 a b
 
 /-- A linear functional of the numbers of jumps in a window with sizes in finitely many measurable
-sets bounded away from `0` is the integral over the jumps in the window of a step function `h`
-vanishing near `0`. The same `h` serves for all processes, outcomes and windows. -/
+sets bounded away from `0` is the integral over the jumps in the window of a strongly measurable
+function `h` vanishing near `0`. The same `h` serves for all processes, outcomes and windows. -/
 theorem exists_setIntegral_levyJumpMeasure_eq_linearMap {ι : Type*} [Finite ι] {B : ι → Set E}
     (hB : ∀ i, MeasurableSet (B i)) (hB0 : ∀ i, ∀ᶠ r in 𝓝 0, r ∉ B i) (L : (ι → ℝ) →ₗ[ℝ] ℝ) :
     ∃ h : E → ℝ, StronglyMeasurable h ∧ (∀ᶠ r in 𝓝 0, h r = 0) ∧
