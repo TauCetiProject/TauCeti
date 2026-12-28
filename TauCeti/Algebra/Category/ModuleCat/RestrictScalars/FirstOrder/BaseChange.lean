@@ -35,6 +35,8 @@ the derivations by inner derivations. No flatness is assumed.
 * `CommAlgCat.firstOrderRestrictionInnerIso_trans_moduleCatBaseChangeCompFirstOrder` and
   `CommAlgCat.mixedRestrictionInnerIso_trans_moduleCatBaseChangeCompMixed`: compatibility with
   changes of the derivations by inner derivations.
+* `CommAlgCat.restrictScalarsCongr_trans_moduleCatBaseChangeCompFirstOrder`: compatibility with
+  replacing the derivations by equal ones.
 -/
 
 public section
@@ -89,6 +91,26 @@ theorem moduleCatBaseChangeCompFirstOrder_inv_app_hom_tmul (M : ModuleCat.{u} (R
           (N := (ModuleCat.restrictScalars (firstOrderAlgEquiv e he P).toRingHom).obj M) m) =
       moduleCatBaseChangeTmul Λ g s m :=
   moduleCatBaseChangeCompRestrictScalars_inv_app_hom_tmul _ _ _ M s m
+
+/-- The comparison is compatible with replacing `P` and `Q` by equal derivations, through the
+identifications `ModuleCat.restrictScalarsCongr` of the restrictions of scalars. -/
+theorem restrictScalarsCongr_trans_moduleCatBaseChangeCompFirstOrder (hPP' : P = P')
+    (hQQ' : Q = Q') :
+    Functor.isoWhiskerLeft (moduleCatBaseChange Λ g)
+        (ModuleCat.restrictScalarsCongr (by rw [hQQ'])) ≪≫
+        moduleCatBaseChangeCompFirstOrder g he hge (P := P') (Q := Q')
+          (by rwa [← hPP', ← hQQ']) =
+      moduleCatBaseChangeCompFirstOrder g he hge hP ≪≫
+        Functor.isoWhiskerRight (ModuleCat.restrictScalarsCongr (by rw [hPP']))
+          (moduleCatBaseChange Λ g) := by
+  subst hPP' hQQ'
+  have hrefl {A : Type (max u v)} [Ring A] (σ : A →+* A) :
+      ModuleCat.restrictScalarsCongr (f := σ) (g := σ) rfl =
+        Iso.refl (ModuleCat.restrictScalars.{u} σ) := by
+    ext M x
+    exact ModuleCat.restrictScalarsCongr_hom_app rfl M x
+  rw [hrefl, hrefl, Functor.isoWhiskerLeft_refl, Functor.isoWhiskerRight_refl, Iso.refl_trans,
+    Iso.trans_refl]
 
 /-- The comparison is compatible with changes of the derivations by the inner derivations at `b`
 and at its image under `g ⊗ id`. -/
@@ -215,18 +237,19 @@ theorem mixedRestrictionInnerIso_trans_moduleCatBaseChangeCompMixed
     (by simp only [map_add, map_sub, map_mul, hP, hP', hb', hc'])
     (by rw [hb, hc, add_innerDerivation_lie_add_innerDerivation, Ring.lie_def])
     (by rw [hbQ, hcQ, add_innerDerivation_lie_add_innerDerivation, Ring.lie_def])
-  rw [← Iso.symm_self_id_assoc (mixedRestrictionIso he' hf' Q Q')
-      (mixedRestrictionInnerIso he' hf' b' c' hbQ hcQ),
-    mixedRestrictionIso_trans_mixedRestrictionInnerIso,
-    ← Iso.symm_self_id_assoc (mixedRestrictionIso he hf P P')
-      (mixedRestrictionInnerIso he hf b c hb hc),
-    mixedRestrictionIso_trans_mixedRestrictionInnerIso]
-  simp only [Ring.lie_def b c, Ring.lie_def b' c']
-  simp only [moduleCatBaseChangeCompMixed, Functor.isoWhiskerLeft_trans,
-    Functor.isoWhiskerRight_trans, ← Functor.isoWhiskerLeft_symm, ← Functor.isoWhiskerRight_symm,
-    Iso.trans_assoc, Iso.self_symm_id_assoc]
-  congr 1
-  simpa only [Iso.trans_assoc] using congrArg (· ≪≫ Functor.isoWhiskerRight
-    (mixedRestrictionIso he hf P₁ P₁') (moduleCatBaseChange Λ g)) hF
+  have hQ := mixedRestrictionIso_trans_mixedRestrictionInnerIso he' hf' b' c' hbQ hcQ
+  have hP₁ := mixedRestrictionIso_trans_mixedRestrictionInnerIso he hf b c hb hc
+  simp only [Ring.lie_def b c] at hP₁
+  simp only [Ring.lie_def b' c'] at hQ
+  have cancel {X Y Z : ModuleCat.{u} (R ⊗[k] Λ) ⥤ ModuleCat.{u} (S ⊗[k] Λ)} (i : X ≅ Y)
+      {j₁ j₂ : Y ≅ Z} (h : i ≪≫ j₁ = i ≪≫ j₂) : j₁ = j₂ := by
+    rw [← Iso.symm_self_id_assoc i j₁, h, Iso.symm_self_id_assoc]
+  -- It suffices to compare the composites with the compositor over `S`. Move the compositors past
+  -- the two sides, and use the square `hF` for the brackets in the middle.
+  refine cancel (Functor.isoWhiskerLeft _ (mixedRestrictionIso he' hf' Q Q')) ?_
+  rw [← Iso.trans_assoc, ← Functor.isoWhiskerLeft_trans, hQ, Functor.isoWhiskerLeft_trans,
+    Iso.trans_assoc, mixedRestrictionIso_trans_moduleCatBaseChangeCompMixed, ← Iso.trans_assoc, hF,
+    Iso.trans_assoc, ← Functor.isoWhiskerRight_trans, ← hP₁, Functor.isoWhiskerRight_trans,
+    ← Iso.trans_assoc, ← mixedRestrictionIso_trans_moduleCatBaseChangeCompMixed, Iso.trans_assoc]
 
 end CommAlgCat

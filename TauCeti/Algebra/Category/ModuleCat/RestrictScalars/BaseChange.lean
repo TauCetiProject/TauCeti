@@ -50,27 +50,21 @@ private lemma map_tmul_of_semiconj (s : S) (l : Λ) :
   rw [hf, ← hτ s, ← map_mul]
   simp
 
-/-- The identity of `M`, as an `R`-linear map to its restriction of scalars along `σ`. -/
-private def restrictScalarsLinearEquiv (M : ModuleCat.{u} (R ⊗[k] Λ)) :
-    M ≃ₗ[R] (ModuleCat.restrictScalars σ).obj M :=
-  { AddEquiv.refl M with
-    -- `r` acts on the restriction as `σ (algebraMap r) = algebraMap r` acts on `M`.
-    map_smul' r m := congrArg (· • m) (hσ r).symm }
-
 /-- The identity of `S ⊗[R] M`, from the base change of `M` to that of its restriction. -/
 private noncomputable def baseChangeRestrictAddEquiv (M : ModuleCat.{u} (R ⊗[k] Λ)) :
     (moduleCatBaseChange Λ f).obj M ≃+
       (moduleCatBaseChange Λ f).obj ((ModuleCat.restrictScalars σ).obj M) :=
   letI := f.hom.toRingHom.toAlgebra
-  ((restrictScalarsLinearEquiv hσ M).lTensor S).toAddEquiv
+  ((σ.restrictScalarsLinearEquiv hσ M).lTensor S).toAddEquiv
 
 private lemma baseChangeRestrictAddEquiv_tmul (M : ModuleCat.{u} (R ⊗[k] Λ)) (s : S) (m : M) :
     baseChangeRestrictAddEquiv (f := f) hσ M (moduleCatBaseChangeTmul Λ f s m) =
       moduleCatBaseChangeTmul Λ f s (N := (ModuleCat.restrictScalars σ).obj M) m :=
   letI := f.hom.toRingHom.toAlgebra
-  -- Both sides are the raw tensor `s ⊗ m`, since `restrictScalarsLinearEquiv` is the identity.
-  (congrArg _ (moduleCatBaseChangeTmul_def Λ f s m)).trans
-    (moduleCatBaseChangeTmul_def Λ f s (N := (ModuleCat.restrictScalars σ).obj M) m).symm
+  -- Both sides are the raw tensor `s ⊗ m`.
+  (congrArg _ (moduleCatBaseChangeTmul_def Λ f s m)).trans <|
+    (congrArg (s ⊗ₜ[R] ·) (σ.restrictScalarsLinearEquiv_apply hσ M m)).trans
+      (moduleCatBaseChangeTmul_def Λ f s (N := (ModuleCat.restrictScalars σ).obj M) m).symm
 
 include hτ hf in
 private lemma baseChangeRestrictAddEquiv_smul (M : ModuleCat.{u} (R ⊗[k] Λ)) (t : S ⊗[k] Λ)

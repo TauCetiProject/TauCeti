@@ -65,6 +65,47 @@ namespace CommAlgCat
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
+section Lift
+
+variable {A B : Type*} [Category* A] [Category* B] {P Q : ObjectProperty A}
+  {P' Q' : ObjectProperty B} {T T₁ : A ⥤ A} {T' T₁' : B ⥤ B} {G : A ⥤ B}
+  {hT : ∀ M : P.FullSubcategory, Q ((P.ι ⋙ T).obj M)}
+  {hT₁ : ∀ M : P.FullSubcategory, Q ((P.ι ⋙ T₁).obj M)}
+  {hT' : ∀ M : P'.FullSubcategory, Q' ((P'.ι ⋙ T').obj M)}
+  {hT₁' : ∀ M : P'.FullSubcategory, Q' ((P'.ι ⋙ T₁').obj M)}
+  {hG : ∀ M : P.FullSubcategory, P' ((P.ι ⋙ G).obj M)}
+  {hG' : ∀ M : Q.FullSubcategory, Q' ((Q.ι ⋙ G).obj M)}
+
+/-- A compatibility `h` of comparisons `β`, `β₁` of functors on two categories with isomorphisms
+`α`, `α'` of these functors restricts to full subcategories: it holds for all isomorphisms `b`,
+`b₁`, `a`, `a'` of the restricted functors with the same underlying maps. -/
+private theorem isoWhiskerLeft_trans_eq_of_lift {α : T ≅ T₁} {α' : T' ≅ T₁'}
+    {β : G ⋙ T' ≅ T ⋙ G} {β₁ : G ⋙ T₁' ≅ T₁ ⋙ G}
+    (h : Functor.isoWhiskerLeft G α' ≪≫ β₁ = β ≪≫ Functor.isoWhiskerRight α G)
+    {a : Q.lift (P.ι ⋙ T) hT ≅ Q.lift (P.ι ⋙ T₁) hT₁}
+    {a' : Q'.lift (P'.ι ⋙ T') hT' ≅ Q'.lift (P'.ι ⋙ T₁') hT₁'}
+    {b : P'.lift (P.ι ⋙ G) hG ⋙ Q'.lift (P'.ι ⋙ T') hT' ≅
+      Q.lift (P.ι ⋙ T) hT ⋙ Q'.lift (Q.ι ⋙ G) hG'}
+    {b₁ : P'.lift (P.ι ⋙ G) hG ⋙ Q'.lift (P'.ι ⋙ T₁') hT₁' ≅
+      Q.lift (P.ι ⋙ T₁) hT₁ ⋙ Q'.lift (Q.ι ⋙ G) hG'}
+    (ha' : ∀ M, (a'.hom.app M).hom = α'.hom.app M.obj)
+    (hb₁ : ∀ M, (b₁.hom.app M).hom = β₁.hom.app M.obj)
+    (hb : ∀ M, (b.hom.app M).hom = β.hom.app M.obj)
+    (ha : ∀ M, (a.hom.app M).hom = α.hom.app M.obj) :
+    Functor.isoWhiskerLeft (P'.lift (P.ι ⋙ G) hG) a' ≪≫ b₁ =
+      b ≪≫ Functor.isoWhiskerRight a (Q'.lift (Q.ι ⋙ G) hG') := by
+  ext M : 4
+  have h₁ := congrArg (fun i => i.hom.app M.obj) h
+  simp only [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerLeft_hom,
+    Functor.whiskerLeft_app, Functor.isoWhiskerRight_hom, Functor.whiskerRight_app,
+    ObjectProperty.FullSubcategory.comp_hom] at h₁ ⊢
+  rw [ha', hb₁, hb]
+  -- The lift of `P.ι ⋙ G` acts on a morphism as `G` on the underlying map, by
+  -- `ObjectProperty.ι_obj_lift_map`.
+  exact h₁.trans (congrArg (β.hom.app M.obj ≫ G.map ·) (ha M).symm)
+
+end Lift
+
 variable {k : Type w} [CommRing k] {Λ : Type v} [Ring Λ] [Algebra k Λ]
   [TopologicalSpace Λ] {R S : CommAlgCat.{u} k} (g : R ⟶ S)
 
@@ -145,23 +186,17 @@ theorem firstOrderTransportInnerIso_trans_firstOrderTransportBaseChange (b : Λ)
       firstOrderTransportBaseChange g he hge hD h hχ hχ' ≪≫
         Functor.isoWhiskerRight (firstOrderTransportInnerIso e he hD hD' h b hb)
           (relativeDiscreteCentralCharacterBaseChange g hχ') := by
-  ext M : 4
   have he' : e' * e' = 0 := by rw [← hge, ← map_mul, he, map_zero]
-  have h₁ := firstOrderTransportInnerIso_hom_app_hom e' he' (hD := hD) (hE := hD')
-    (h := Derivation.firstOrderCharacter_eq_of_comp_eq _ e he hge h hχ hχ') b hb
-    ((relativeDiscreteCentralCharacterBaseChange g hχ).obj M)
-  have h₂ := firstOrderTransportInnerIso_hom_app_hom e he (hD := hD) (hE := hD') (h := h) b hb M
-  have h₃ := congrArg (fun i => i.hom.app M.obj)
+  -- The transports and the base changes of fibers are the lifts of the functors on all modules, by
+  -- definition.
+  exact isoWhiskerLeft_trans_eq_of_lift
     (firstOrderRestrictionInnerIso_trans_moduleCatBaseChangeCompFirstOrder g he hge
       (map_baseChange_apply g.hom D) (b := 1 ⊗ₜ[k] b) (b' := 1 ⊗ₜ[k] b) (by simp)
       (baseChange_eq_add_innerDerivation R hb) (baseChange_eq_add_innerDerivation S hb))
-  have h₄ := firstOrderTransportBaseChange_hom_app_hom g he hge hD h hχ hχ' M
-  have h₅ := firstOrderTransportBaseChange_hom_app_hom g he hge hD'
-    (by rw [hb, restrictCenter_add_innerDerivation, h]) hχ hχ' M
-  -- The components of a composite of isomorphisms are the composites of the components, by
-  -- definition.
-  exact (congrArg₂ (· ≫ ·) h₁ h₅).trans <| h₃.trans
-    (congrArg₂ (· ≫ ·) h₄ (congrArg (moduleCatBaseChange Λ g).map h₂)).symm
+    (firstOrderTransportInnerIso_hom_app_hom e' he' b hb)
+    (firstOrderTransportBaseChange_hom_app_hom g he hge hD' _ hχ hχ')
+    (firstOrderTransportBaseChange_hom_app_hom g he hge hD h hχ hχ')
+    (firstOrderTransportInnerIso_hom_app_hom e he b hb)
 
 end FirstOrder
 
@@ -241,30 +276,29 @@ theorem mixedTransportIso_trans_mixedTransportBaseChange
           (by rw [map_mul, hge, hgf]) hDE h hχ hχ' ≪≫
         Functor.isoWhiskerRight (mixedTransportIso he hf (hD := hD) (hE := hE) (h := h) hDE)
           (relativeDiscreteCentralCharacterBaseChange g hχ') := by
-  ext M : 4
-  refine ModuleCat.hom_ext (LinearMap.ext fun x => ?_)
-  induction x using moduleCatBaseChange_obj_inductionOn with
-  | add x y hx hy => exact (map_add _ x y).trans ((congrArg₂ _ hx hy).trans (map_add _ x y).symm)
-  | tmul s m =>
-    have he' : e' * e' = 0 := by rw [← hge, ← map_mul, he, map_zero]
-    have hf' : f' * f' = 0 := by rw [← hgf, ← map_mul, hf, map_zero]
-    let α := (mixedTransportBaseChange g he hf hge hgf hD hE h hχ hχ').hom.app M
-    let β := (mixedTransportIso he hf (hD := hD) (hE := hE) (h := h) hDE).hom.app M
-    have h₁ := mixedTransportIso_hom_app_hom_hom_apply he' hf' (hD := hD) (hE := hE)
-      (h := Derivation.firstOrderCharacter_eq_of_comp_eq _ (e * f)
-        (by rw [mul_mul_mul_comm, he, zero_mul]) (by rw [map_mul, hge, hgf]) h hχ hχ') hDE
-      ((relativeDiscreteCentralCharacterBaseChange g hχ).obj M) (moduleCatBaseChangeTmul Λ g s m)
-    have h₂ := mixedTransportBaseChange_hom_app_hom_hom_tmul g he hf hge hgf hD hE h hχ hχ' M s m
-    have h₃ := firstOrderTransportBaseChange_hom_app_hom_hom_tmul g
-      (by rw [mul_mul_mul_comm, he, zero_mul]) (show g.hom (e * f) = e' * f' by
-        rw [map_mul, hge, hgf]) hDE h hχ hχ' M s m
-    have h₄ := moduleCatBaseChange_map_hom_tmul Λ g β.hom s m
-    have h₅ := mixedTransportIso_hom_app_hom_hom_apply he hf (hD := hD) (hE := hE) (h := h) hDE M m
-    -- Both composites send `s ⊗ m` to `s ⊗ m`; their two factors are evaluated one after the other,
-    -- by definition.
-    exact ((congrArg α.hom.hom h₁).trans h₂).trans
-      (((congrArg ((moduleCatBaseChange Λ g).map β.hom).hom h₃).trans h₄).trans
-        (congrArg (moduleCatBaseChangeTmul Λ g s) h₅)).symm
+  have he' : e' * e' = 0 := by rw [← hge, ← map_mul, he, map_zero]
+  have hf' : f' * f' = 0 := by rw [← hgf, ← map_mul, hf, map_zero]
+  have hef : e * f * (e * f) = 0 := by rw [mul_mul_mul_comm, he, zero_mul]
+  have hgef : g.hom (e * f) = e' * f' := by rw [map_mul, hge, hgf]
+  -- The square for all modules, with the scalar extensions of `⁅D, E⁆` in place of the brackets of
+  -- the scalar extensions.
+  have key := mixedRestrictionIso_trans_moduleCatBaseChangeCompMixed g he hf hge hgf
+    (map_baseChange_apply g.hom D) (map_baseChange_apply g.hom E)
+  have hcongr := restrictScalarsCongr_trans_moduleCatBaseChangeCompFirstOrder g hef hgef
+    (map_baseChange_apply g.hom ⁅D, E⁆) (baseChange_lie R D E) (baseChange_lie S D E)
+  -- The transports and the base changes of fibers are the lifts of the functors on all modules, by
+  -- definition.
+  refine isoWhiskerLeft_trans_eq_of_lift
+    (α := ModuleCat.restrictScalarsCongr (by rw [baseChange_lie]) ≪≫
+      mixedRestrictionIso he hf (baseChange R D) (baseChange R E))
+    (α' := ModuleCat.restrictScalarsCongr (by rw [baseChange_lie]) ≪≫
+      mixedRestrictionIso he' hf' (baseChange S D) (baseChange S E)) ?_
+    (mixedTransportIso_hom_app_hom he' hf' hDE)
+    (mixedTransportBaseChange_hom_app_hom g he hf hge hgf hD hE h hχ hχ')
+    (firstOrderTransportBaseChange_hom_app_hom g hef hgef hDE h hχ hχ')
+    (mixedTransportIso_hom_app_hom he hf hDE)
+  rw [Functor.isoWhiskerLeft_trans, Iso.trans_assoc, key, ← Iso.trans_assoc, hcongr,
+    Iso.trans_assoc, ← Functor.isoWhiskerRight_trans]
 
 /-- **Base change is compatible with the comparisons of mixed transports** for changes of both
 derivations by the inner derivations at `b` and `c`. -/
@@ -280,29 +314,20 @@ theorem mixedTransportInnerIso_trans_mixedTransportBaseChange (b c : Λ)
         Functor.isoWhiskerRight
           (mixedTransportInnerIso he hf (hD := hD) (hE := hE) (hD' := hD') (hE' := hE') (h := h)
             b c hb hc) (relativeDiscreteCentralCharacterBaseChange g hχ') := by
-  ext M : 4
   have he' : e' * e' = 0 := by rw [← hge, ← map_mul, he, map_zero]
   have hf' : f' * f' = 0 := by rw [← hgf, ← map_mul, hf, map_zero]
-  have h₁ := mixedTransportInnerIso_hom_app_hom he' hf' (hD := hD) (hE := hE) (hD' := hD')
-    (hE' := hE') (h := Derivation.firstOrderCharacter_eq_of_comp_eq _ (e * f)
-      (by rw [mul_mul_mul_comm, he, zero_mul]) (by rw [map_mul, hge, hgf]) h hχ hχ')
-    b c hb hc ((relativeDiscreteCentralCharacterBaseChange g hχ).obj M)
-  have h₂ := mixedTransportInnerIso_hom_app_hom he hf (hD := hD) (hE := hE) (hD' := hD')
-    (hE' := hE') (h := h) b c hb hc M
-  have h₃ := congrArg (fun i => i.hom.app M.obj)
+  -- The transports and the base changes of fibers are the lifts of the functors on all modules, by
+  -- definition.
+  exact isoWhiskerLeft_trans_eq_of_lift
     (mixedRestrictionInnerIso_trans_moduleCatBaseChangeCompMixed g he hf hge hgf
       (map_baseChange_apply g.hom D) (map_baseChange_apply g.hom E)
       (b := 1 ⊗ₜ[k] b) (c := 1 ⊗ₜ[k] c) (b' := 1 ⊗ₜ[k] b) (c' := 1 ⊗ₜ[k] c) (by simp) (by simp)
       (baseChange_eq_add_innerDerivation R hb) (baseChange_eq_add_innerDerivation R hc)
       (baseChange_eq_add_innerDerivation S hb) (baseChange_eq_add_innerDerivation S hc))
-  have h₄ := mixedTransportBaseChange_hom_app_hom g he hf hge hgf hD hE h hχ hχ' M
-  have h₅ := mixedTransportBaseChange_hom_app_hom g he hf hge hgf hD' hE'
-    (by rw [hb, hc, add_innerDerivation_lie_add_innerDerivation,
-      restrictCenter_add_innerDerivation, h]) hχ hχ' M
-  -- The components of a composite of isomorphisms are the composites of the components, by
-  -- definition.
-  exact (congrArg₂ (· ≫ ·) h₁ h₅).trans <| h₃.trans
-    (congrArg₂ (· ≫ ·) h₄ (congrArg (moduleCatBaseChange Λ g).map h₂)).symm
+    (mixedTransportInnerIso_hom_app_hom he' hf' b c hb hc)
+    (mixedTransportBaseChange_hom_app_hom g he hf hge hgf hD' hE' _ hχ hχ')
+    (mixedTransportBaseChange_hom_app_hom g he hf hge hgf hD hE h hχ hχ')
+    (mixedTransportInnerIso_hom_app_hom he hf b c hb hc)
 
 end Mixed
 
