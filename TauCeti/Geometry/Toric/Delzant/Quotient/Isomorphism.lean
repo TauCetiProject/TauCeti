@@ -111,26 +111,24 @@ theorem exists_isToricOrbifoldIso_delzantLevel_comp_equiv (e : ι' ≃ ι)
   have := isManifold_delzantLevel hΔ' hβ' ∞
   have := contMDiffVAdd_delzantLevel hΔ hβ
   have := hi.discreteTopology_range_smul (2 * π)
-  let f := delzantLevelCongr (i := i) (u := u) (c := c) e
+  have hZ : ∀ x, weightReindex e x ∈ delzantLevel i u c ↔ x ∈ delzantLevel i (u ∘ e) (c ∘ e) :=
     fun _ ↦ weightReindex_mem_delzantLevel_iff e
+  let f := delzantLevelCongr (i := i) (u := u) (c := c) e hZ
+  -- The relabelling is a diffeomorphism of the levels which preserves the restricted forms.
+  have hf := (delzantLevelCongrDiffeomorph hΔ hβ hΔ' hβ' e hZ).contMDiff
+  have hfσ := (SmoothTwoForm.isSymplecticMap_iff_mpullback_eq hf).2
+    (mpullback_delzantLevelCongrDiffeomorph_mpullback_coe_delzantLevel hΔ hβ hΔ' hβ' e hZ)
+  rw [coe_delzantLevelCongrDiffeomorph] at hf hfσ
   let χ : Multiplicative (ι' → AddCircle (2 * π)) →* Multiplicative (ι → AddCircle (2 * π)) :=
     (LinearMap.funLeft ℤ (AddCircle (2 * π)) e.symm).toAddMonoidHom.toMultiplicative
+  -- `χ θ` is `θ.toAdd ∘ e.symm` and acts by `vadd` of `toAdd`, both by unfolding
+  -- `AddMonoidHom.toMultiplicative`, `LinearMap.funLeft` and the action of `Multiplicative`, so
+  -- the additive statements apply as they are.
   have hχ (θ) : (facetTorusHom i u (2 * π)).toMultiplicative (χ θ) =
       (facetTorusHom i (u ∘ e) (2 * π)).toMultiplicative θ :=
     congrArg Multiplicative.ofAdd (facetTorusHom_comp_equiv i u (2 * π) e θ.toAdd).symm
   have hfχ (θ : Multiplicative (ι' → AddCircle (2 * π))) (z) : f (θ • z) = χ θ • f z :=
     delzantLevelCongr_vadd e _ θ.toAdd z
-  have hf : ContMDiff 𝓘(ℝ, Fin (Fintype.card ι' + finrank ℝ V) → ℝ)
-      𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) ∞ f := by
-    convert contMDiff_codRestrict_delzantLevel hΔ hβ
-      ((weightReindex e).contDiff.contMDiff.comp (contMDiff_coe_delzantLevel hΔ' hβ'))
-      (fun x ↦ (weightReindex_mem_delzantLevel_iff e).2 x.property) using 1
-    exact funext fun x ↦ Subtype.ext (coe_delzantLevelCongr e _ x)
-  -- The relabelling of coordinates is linear and preserves the standard symplectic forms.
-  have hL : SymplecticForm.IsSymplectomorphism stdSymplecticForm stdSymplecticForm
-      (weightReindex e : (EuclideanSpace ℝ ι' × EuclideanSpace ℝ ι') ≃ₗ[ℝ]
-        EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :=
-    SymplecticForm.isSymplectomorphism_iff.2 fun v w ↦ stdSymplecticForm_weightReindex e v w
   have hr (z) : DelzantQuotient.relabel e (DelzantQuotient.mk z) = DelzantQuotient.mk (f z) :=
     (DelzantQuotient.relabel_mk e z).trans
       (congrArg _ (Subtype.ext (coe_delzantLevelCongr e _ z).symm))
@@ -138,13 +136,7 @@ theorem exists_isToricOrbifoldIso_delzantLevel_comp_equiv (e : ι' ≃ ι)
   refine ⟨((DelzantQuotient.homeomorphOrbitRelQuotient i (u ∘ e) (c ∘ e)).symm.trans
     ((DelzantQuotient.relabel e).trans (DelzantQuotient.homeomorphOrbitRelQuotient i u c))).toEquiv,
     (isToricOrbifoldPresentation_delzantLevel hΔ hβ hi
-      hne).isToricOrbifoldIso_of_isSymplecticMap hf
-        ((SmoothTwoForm.isSymplecticMap_iff_mpullback_eq hf).2 ?_) χ hχ hfχ (fun z ↦ ?_)
-          fun z ↦ ?_⟩
-  · rw [SmoothForm.mpullback_mpullback_of_comp_eq hf (contMDiff_coe_delzantLevel hΔ hβ)
-        (contMDiff_coe_delzantLevel hΔ' hβ') (weightReindex e).toDiffeomorph.contMDiff
-        (funext fun x ↦ coe_delzantLevelCongr e _ x),
-      SymplecticForm.IsSymplectomorphism.mpullback_constSmooth hL]
+      hne).isToricOrbifoldIso_of_isSymplecticMap hf hfσ χ hχ hfχ (fun z ↦ ?_) fun z ↦ ?_⟩
   · rw [← hr, DelzantQuotient.reducedMomentMap_relabel e hβ hβ']
   · refine Eq.trans (congrArg (fun q ↦ DelzantQuotient.homeomorphOrbitRelQuotient i u c
       (DelzantQuotient.relabel e q)) (DelzantQuotient.homeomorphOrbitRelQuotient_symm_mk z)) ?_

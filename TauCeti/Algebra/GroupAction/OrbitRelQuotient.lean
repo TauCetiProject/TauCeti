@@ -98,7 +98,8 @@ equivariant maps and invariant subsets live in
   `Subgroup.comap_stabilizer_quotientGroup_orbitRelQuotient_mk`, and
   `Subgroup.card_orbit_quotientGroup_mul_card_orbit_normal` (with their additive versions)
   compute the stabilizer in `G ⧸ N` of an `N`-orbit, its preimage in `G`, and the orbit-size
-  factorization across `N`.
+  factorization across `N`; `MonoidHom.apply_mem_map_stabilizer_iff` (and its additive version)
+  reads the image of a stabilizer under a homomorphism on the orbits of its kernel.
 * `MulAction.orbitRel.Quotient.instMulActionOfSMulCommClass`: an action commuting with that of
   `K` acts on the space of `K`-orbits by translating representatives
   (`MulAction.orbitRel.Quotient.smul_mk`, `MulAction.orbitRel.Quotient.smul_comp_mk`,
@@ -913,6 +914,21 @@ theorem comap_stabilizer_quotientGroup_orbitRelQuotient_mk (N : Subgroup G) [N.N
       N ⊔ stabilizer G x := by
   rw [stabilizer_quotientGroup_orbitRelQuotient_mk, Subgroup.comap_map_eq, QuotientGroup.ker_mk',
     sup_comm]
+
+/-- **Images of stabilizers under a homomorphism.** For a homomorphism `π : G →* T`, the image
+`π g` lies in the image of the stabilizer of `x` exactly when `g` fixes the `ker π`-orbit of `x`,
+that is, when `g • x` and `x` lie in one orbit of the kernel. -/
+@[to_additive
+  /-- **Images of stabilizers under a homomorphism.** For a homomorphism `π : G →+ T`, the image
+  `π g` lies in the image of the stabilizer of `x` exactly when `g` fixes the `ker π`-orbit of `x`,
+  that is, when `g +ᵥ x` and `x` lie in one orbit of the kernel. -/]
+theorem _root_.MonoidHom.apply_mem_map_stabilizer_iff {T : Type*} [Group T] (π : G →* T) (g : G)
+    (x : X) : π g ∈ (stabilizer G x).map π ↔
+      Quotient.mk (orbitRel π.ker X) (g • x) = Quotient.mk _ x := by
+  rw [← Subgroup.mem_comap, Subgroup.comap_map_eq, sup_comm,
+    ← comap_stabilizer_quotientGroup_orbitRelQuotient_mk, Subgroup.mem_comap, mem_stabilizer_iff]
+  -- The action of `G ⧸ ker π` on orbits is computed on representatives.
+  exact Iff.rfl
 
 /-- **Orbit-size factorization across a normal subgroup.** For a normal subgroup `N` of `G`, the
 size of the `(G ⧸ N)`-orbit of the `N`-orbit of `x`, times the size of the `N`-orbit of `x`, equals

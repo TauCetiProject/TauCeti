@@ -43,8 +43,9 @@ orders of the isotropy groups over the open facets, are invariants of the toric 
 * `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.isTransverselySymplectic_ker`: the form of a
   toric orbifold presentation is transversely symplectic for the kernel of the homomorphism to `T`.
 * `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.isToricOrbifoldIso_of_isSymplecticMap`: a
-  symplectic map of the manifolds, equivariant along a homomorphism of the extensions of `T`, gives
-  an isomorphism if it induces a bijection of the orbit spaces.
+  smooth symplectic map of the manifolds that matches the moment maps and is equivariant along a
+  homomorphism of the extensions of `T` gives an isomorphism if it induces a bijection of the orbit
+  spaces.
 * `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.isToricOrbifoldIso_refl`,
   `TauCeti.SmoothTwoForm.IsToricOrbifoldIso.symm`, `TauCeti.SmoothTwoForm.IsToricOrbifoldIso.trans`:
   isomorphism is an equivalence relation.
@@ -109,17 +110,6 @@ theorem IsToricOrbifoldPresentation.isTransverselySymplectic_ker [BoundarylessMa
 end Presentation
 
 /-! ### Isomorphisms -/
-
-/-- An element of the torus fixes the class of `x` in `P / K` exactly when it is the image of an
-element of the stabilizer of `x`. -/
-private theorem mem_map_stabilizer_iff {G P T : Type*} [Group G] [MulAction G P] [CommGroup T]
-    {π : G →* T} {g : G} {x : P} : π g ∈ (stabilizer G x).map π ↔
-      Quotient.mk (orbitRel π.ker P) (g • x) = Quotient.mk _ x := by
-  rw [← Subgroup.mem_comap, Subgroup.comap_map_eq, sup_comm,
-    ← Subgroup.comap_stabilizer_quotientGroup_orbitRelQuotient_mk, Subgroup.mem_comap,
-    mem_stabilizer_iff]
-  -- The action of `G ⧸ π.ker` on orbits is computed on representatives.
-  exact Iff.rfl
 
 variable {ET HT : Type*} [NormedAddCommGroup ET] [NormedSpace ℝ ET]
   [TopologicalSpace HT] {IT : ModelWithCorners ℝ ET HT}
@@ -193,8 +183,8 @@ theorem map_stabilizer_eq (hφ : IsToricOrbifoldIso σ₁ π₁ μ₁ σ₂ π�
   ext t
   obtain ⟨g₁, rfl⟩ := hπ₁ t
   obtain ⟨g₂, hg⟩ := hπ₂ (π₁ g₁)
-  rw [mem_map_stabilizer_iff, ← hg, mem_map_stabilizer_iff, ← hφ.mk_smul hg.symm hx, ← hx,
-    φ.apply_eq_iff_eq]
+  rw [π₁.apply_mem_map_stabilizer_iff, ← hg, π₂.apply_mem_map_stabilizer_iff,
+    ← hφ.mk_smul hg.symm hx, ← hx, φ.apply_eq_iff_eq]
 
 end IsToricOrbifoldIso
 
@@ -242,13 +232,14 @@ variable [FiniteDimensional ℝ ET] [J₁.Boundaryless] [J₂.Boundaryless] [I�
   [I₂.Boundaryless]
 
 /-- Transverse symplectic geometry of a symplectic bijection between the orbit spaces of two toric
-orbifold presentations: its inverse is symplectic and it does not decrease isotropy. -/
-private theorem isOrbitSpaceSymplecticMap_symm_and_natCard_le
+orbifold presentations: its inverse is symplectic and it preserves the orders of the isotropy
+groups. -/
+private theorem isOrbitSpaceSymplecticMap_symm_and_natCard_eq
     (hφ : IsOrbitSpaceSymplecticMap σ₁ σ₂ φ) (h₁ : σ₁.IsToricOrbifoldPresentation J₁ π₁ μ₁)
     (h₂ : σ₂.IsToricOrbifoldPresentation J₂ π₂ μ₂) :
     IsOrbitSpaceSymplecticMap σ₂ σ₁ φ.symm ∧
       ∀ {x₁ : P₁} {x₂ : P₂}, φ (Quotient.mk _ x₁) = Quotient.mk _ x₂ →
-        Nat.card (stabilizer π₁.ker x₁) ≤ Nat.card (stabilizer π₂.ker x₂) := by
+        Nat.card (stabilizer π₁.ker x₁) = Nat.card (stabilizer π₂.ker x₂) := by
   have := h₁.properSMul_ker
   have := h₂.properSMul_ker
   have : T2Space G₁ := J₁.t2Space_of_lieGroup ∞
@@ -274,8 +265,8 @@ private theorem isOrbitSpaceSymplecticMap_symm_and_natCard_le
     h₂.surjective_groupLieAlgebraMap d₂
   have hσ₁ := h₁.isTransverselySymplectic_ker d₁
   have hσ₂ := h₂.isTransverselySymplectic_ker d₂
-  exact ⟨hφ.symm hσ₁ hσ₂ (by omega), hφ.natCard_stabilizer_le hσ₁ hσ₂ (by omega)
-    h₁.dense_setOf_stabilizer_ker_eq_bot⟩
+  exact ⟨hφ.symm hσ₁ hσ₂ (by omega), hφ.natCard_stabilizer_eq hσ₁ hσ₂ (by omega)
+    h₁.dense_setOf_stabilizer_ker_eq_bot h₂.dense_setOf_stabilizer_ker_eq_bot⟩
 
 /-- **The inverse of an isomorphism of toric orbifolds is an isomorphism.** That it has smooth local
 lifts uses that both orbifolds have dimension `2 dim T`. -/
@@ -284,22 +275,21 @@ protected theorem symm (hφ : IsToricOrbifoldIso σ₁ π₁ μ₁ σ₂ π₂ �
     (h₂ : σ₂.IsToricOrbifoldPresentation J₂ π₂ μ₂) :
     IsToricOrbifoldIso σ₂ π₂ μ₂ σ₁ π₁ μ₁ φ.symm where
   isOrbitSpaceSymplecticMap :=
-    (isOrbitSpaceSymplecticMap_symm_and_natCard_le hφ.isOrbitSpaceSymplecticMap h₁ h₂).1
+    (isOrbitSpaceSymplecticMap_symm_and_natCard_eq hφ.isOrbitSpaceSymplecticMap h₁ h₂).1
   mk_smul hg _ _ hx := φ.symm_apply_eq.2 (hφ.mk_smul hg.symm (φ.symm_apply_eq.1 hx).symm).symm
   apply_eq hx := (hφ.apply_eq (φ.symm_apply_eq.1 hx).symm).symm
 
 /-- **The orders of the orbifold isotropy groups are invariants of the toric orbifold.** The
 isotropy group of the orbifold `P / K` at the class of `x` is the stabilizer of `x` in the kernel
 `K` of the homomorphism to the torus. In particular the labels of the moment polytope, the orders of
-these groups over its open facets, are invariants. -/
+these groups over its open facets, are invariants. This is
+`TauCeti.SmoothTwoForm.IsOrbitSpaceSymplecticMap.natCard_stabilizer_eq` for the kernels. -/
 theorem natCard_stabilizer_ker_eq (hφ : IsToricOrbifoldIso σ₁ π₁ μ₁ σ₂ π₂ μ₂ φ)
     (h₁ : σ₁.IsToricOrbifoldPresentation J₁ π₁ μ₁)
     (h₂ : σ₂.IsToricOrbifoldPresentation J₂ π₂ μ₂) {x₁ : P₁} {x₂ : P₂}
     (hx : φ (Quotient.mk _ x₁) = Quotient.mk _ x₂) :
     Nat.card (stabilizer π₁.ker x₁) = Nat.card (stabilizer π₂.ker x₂) :=
-  ((isOrbitSpaceSymplecticMap_symm_and_natCard_le hφ.isOrbitSpaceSymplecticMap h₁ h₂).2 hx).antisymm
-    ((isOrbitSpaceSymplecticMap_symm_and_natCard_le
-      (hφ.symm h₁ h₂).isOrbitSpaceSymplecticMap h₂ h₁).2 (φ.symm_apply_eq.2 hx.symm))
+  (isOrbitSpaceSymplecticMap_symm_and_natCard_eq hφ.isOrbitSpaceSymplecticMap h₁ h₂).2 hx
 
 end IsToricOrbifoldIso
 

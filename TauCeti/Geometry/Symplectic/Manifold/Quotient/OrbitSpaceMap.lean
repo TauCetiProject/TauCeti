@@ -9,10 +9,9 @@ public import TauCeti.Geometry.Symplectic.Manifold.SliceChart
 public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
-import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
+import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
 import TauCeti.Geometry.Manifold.GroupAction.Slice.Chart
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
-import TauCeti.Topology.IsLocalHomeomorph.Basic
+import TauCeti.Topology.Algebra.GroupAction.SliceChart
 
 /-!
 # Symplectic maps between orbit spaces
@@ -25,11 +24,14 @@ and it is symplectic on the slices of the action, which are the orbifold charts.
 
 A map `φ : P₁ / G₁ → P₂ / G₂` of orbit spaces is *symplectic*
 (`TauCeti.SmoothTwoForm.IsOrbitSpaceSymplecticMap`) when near every point of `P₁` it lifts to a
-smooth map `f` into `P₂` with `f^* σ₂ = σ₁`. A lift restricts to a symplectic map between slices,
-so this is the usual notion of a symplectic map of orbifolds in terms of local lifts to orbifold
-charts. It is the right one for *effective* orbifolds, those whose isotropy groups are generically
-trivial: there an isomorphism is determined by the map of underlying spaces. No lift is part of the
-data, so symplectic maps of orbit spaces that agree on overlaps glue.
+smooth map `f` into `P₂` with `f^* σ₂ = σ₁`. Restricted to a slice, and with its values moved
+along the orbits of `G₂` into a slice of `P₂`, a lift gives a symplectic map between slices; moving
+along the orbits does not change the pullback of `σ₂`
+(`TauCeti.RoughForm.mpullback_eq_of_eventually_smul_eq`). So this is the usual notion of a
+symplectic map of orbifolds in terms of local lifts to orbifold charts. It is the right one for
+*effective* orbifolds, those whose isotropy groups are generically trivial: there an isomorphism
+is determined by the map of underlying spaces. No lift is part of the data, so symplectic maps of
+orbit spaces that agree on overlaps glue.
 
 ## Main definitions
 
@@ -40,14 +42,16 @@ data, so symplectic maps of orbit spaces that agree on overlaps glue.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.IsTransverselySymplectic.eval₂_mfderiv_smul`: moving a family of points
-  along the orbits does not change the pullback of `σ`.
 * `TauCeti.SmoothTwoForm.IsOrbitSpaceSymplecticMap.comp`: composites are symplectic.
 * `TauCeti.SmoothTwoForm.IsOrbitSpaceSymplecticMap.symm`: the inverse of a bijective symplectic map
   between orbit spaces of the same dimension is symplectic.
-* `TauCeti.SmoothTwoForm.IsOrbitSpaceSymplecticMap.natCard_stabilizer_le`: if the isotropy groups
-  of `P₁ / G₁` are generically trivial, a symplectic map does not decrease the orders of the
-  isotropy groups. So an isomorphism of effective symplectic orbifolds preserves them.
+* `TauCeti.SmoothTwoForm.IsOrbitSpaceSymplecticMap.natCard_stabilizer_le`: for proper actions with
+  transversely symplectic forms and orbit spaces of the same dimension, if the isotropy groups of
+  `P₁ / G₁` are generically trivial, a symplectic map does not decrease the orders of the isotropy
+  groups.
+* `TauCeti.SmoothTwoForm.IsOrbitSpaceSymplecticMap.natCard_stabilizer_eq`: under the same
+  hypotheses, a symplectic bijection between effective orbifolds preserves the orders of the
+  isotropy groups.
 
 ## References
 
@@ -99,53 +103,6 @@ structure IsTransverselySymplectic (σ : SmoothTwoForm IP P) : Prop where
   /-- The action is locally free. -/
   isotropy_eq_bot (x : P) : (InfinitesimalAction.fundamental I G IP P).isotropy x = ⊥
 
-variable {σ : SmoothTwoForm IP P}
-
-/-- **Moving along the orbits does not change the pullback of a transversely symplectic form.** Let
-`a : Q → P` and `γ : Q → G` be differentiable at `z`. Then the pullbacks of `σ` along
-`z' ↦ γ z' • a z'` and along `a` agree at `z`: the two differentials differ, up to the action of
-`γ z`, by orbit directions, which are null. -/
-theorem IsTransverselySymplectic.eval₂_mfderiv_smul (h : σ.IsTransverselySymplectic I G)
-    {EQ HQ Q : Type*} [NormedAddCommGroup EQ] [NormedSpace ℝ EQ] [TopologicalSpace HQ]
-    {J : ModelWithCorners ℝ EQ HQ} [TopologicalSpace Q] [ChartedSpace HQ Q] {a : Q → P} {γ : Q → G}
-    {z : Q} (hγ : MDifferentiableAt J I γ z) (ha : MDifferentiableAt J IP a z)
-    (v w : TangentSpace J z) :
-    SmoothBundleForm.eval₂ σ (γ z • a z) (mfderiv J IP (fun z' ↦ γ z' • a z') z v)
-        (mfderiv J IP (fun z' ↦ γ z' • a z') z w) =
-      SmoothBundleForm.eval₂ σ (a z) (mfderiv J IP a z v) (mfderiv J IP a z w) := by
-  have : LieGroup I 1 G := .of_le (n := ∞) (by simp)
-  have : ContMDiffSMul I IP 1 G P := contMDiffSMulOneOfInfty
-  -- The differential of `γ • a` is that of `a`, up to an orbit direction, followed by `γ z`.
-  have hd (u : TangentSpace J z) : ∃ ξ ∈ LinearMap.ker (σ.bilinFormAt (a z)),
-      mfderiv J IP (fun z' ↦ γ z' • a z') z u =
-        mfderiv IP IP (fun y : P ↦ γ z • y) (a z) (ξ + mfderiv J IP a z u) := by
-    let ζ : GroupLieAlgebra I G := mfderiv I I ((γ z)⁻¹ * ·) (γ z) (mfderiv J I γ z u)
-    refine ⟨fundamentalVectorField IP ζ (a z), (h.ker_bilinFormAt (a z)).ge
-      ((InfinitesimalAction.mem_orbitTangent_iff _ _).2 ⟨ζ, by
-        rw [InfinitesimalAction.fundamental_apply]⟩), ?_⟩
-    have hc := mfderiv_comp_apply (I' := I.prod IP) (g := fun q : G × P ↦ q.1 • q.2) z
-      ((ContMDiffSMul.contMDiff_smul (I := I) (I' := IP) (n := 1)).mdifferentiableAt one_ne_zero)
-      (hγ.prodMk ha) u
-    refine hc.trans ?_
-    rw [mfderiv_prodMk hγ ha]
-    refine (mfderiv_smul_apply (I := I) (γ z) (a z) _).trans ?_
-    rw [map_add]
-    -- The two sides agree up to projections of the pair `(dγ u, da u)`.
-    rfl
-  obtain ⟨ξ, hξ, hv⟩ := hd v
-  obtain ⟨η, hη, hw⟩ := hd w
-  have hinv := SmoothForm.eval₂_mpullback (fun y : P ↦ γ z • y)
-    (ContMDiffSMul.contMDiff_const_smul (I := I) (γ z)) σ (a z) (ξ + mfderiv J IP a z v)
-      (η + mfderiv J IP a z w)
-  rw [h.mpullback_smul] at hinv
-  have hξ0 (u) : SmoothBundleForm.eval₂ σ (a z) ξ u = 0 := by
-    rw [← SmoothForm.bilinFormAt_apply, LinearMap.mem_ker.1 hξ, LinearMap.zero_apply]
-  have hη0 (u) : SmoothBundleForm.eval₂ σ (a z) u η = 0 := by
-    rw [SmoothBundleForm.eval₂_swap, ← SmoothForm.bilinFormAt_apply, LinearMap.mem_ker.1 hη,
-      LinearMap.zero_apply, neg_zero]
-  rw [hv, hw, ← hinv, SmoothBundleForm.eval₂_add_left, hξ0, zero_add,
-    SmoothBundleForm.eval₂_add_right, hη0, zero_add]
-
 end Transverse
 
 /-! ### Symplectic maps of orbit spaces -/
@@ -167,8 +124,9 @@ variable {G₁ G₂ G₃ : Type*} [Group G₁] [Group G₂] [Group G₃]
 two-forms `σ₁` and `σ₂`. A map `φ : P₁ / G₁ → P₂ / G₂` is symplectic when every point of `P₁` has an
 open neighbourhood `U` with a smooth map `f : U → P₂` that lifts `φ`, `[f y] = φ [y]`, and pulls
 `σ₂` back to `σ₁`. When the `σᵢ` are transversely symplectic for proper actions and the orbifolds
-`Pᵢ / Gᵢ` are effective, the bijective symplectic maps are the isomorphisms of symplectic
-orbifolds. For orbifolds that are not effective the notion ignores the ineffective isotropy. -/
+`Pᵢ / Gᵢ` are effective and of the same dimension `dim Pᵢ - dim Gᵢ`, the bijective symplectic maps
+are the isomorphisms of symplectic orbifolds. For orbifolds that are not effective the notion
+ignores the ineffective isotropy. -/
 def IsOrbitSpaceSymplecticMap (σ₁ : SmoothTwoForm I₁ P₁) (σ₂ : SmoothTwoForm I₂ P₂)
     (φ : Quotient (orbitRel G₁ P₁) → Quotient (orbitRel G₂ P₂)) : Prop :=
   ∀ x : P₁, ∃ U : Set P₁, IsOpen U ∧ x ∈ U ∧ ∃ f : P₁ → P₂, ContMDiffOn I₁ I₂ ∞ f U ∧
@@ -280,13 +238,11 @@ private theorem exists_slice_comp
   have hsymp : IsSymplectic (SmoothForm.mpullback _ hsW σ₁) :=
     isSymplectic_mpullback_slice contMDiff_id σ₁ h₁.isClosed (fun y ↦ by
       rw [SmoothForm.mpullback_id]; exact h₁.ker_bilinFormAt y) hsW hlocW
-  have heq : SmoothForm.mpullback _ hfs σ₂ = SmoothForm.mpullback _ hsW σ₁ := by
-    refine SmoothBundleForm.ext_eval₂_iff.2 fun v w w' ↦ ?_
-    have hd (u) := mfderiv_comp_apply (I' := I₁) (g := f) (f := fun v : W ↦ s v) v
-      ((hf.contMDiffAt (hU.mem_nhds v.property.2)).mdifferentiableAt (by simp))
-      ((hsW v).mdifferentiableAt (by simp)) u
-    rw [SmoothForm.eval₂_mpullback, SmoothForm.eval₂_mpullback]
-    exact (congrArg₂ _ (hd w) (hd w')).trans (hfσ.apply v.property.2 _ _)
+  have heq : SmoothForm.mpullback _ hfs σ₂ = SmoothForm.mpullback _ hsW σ₁ :=
+    (isSymplecticMap_iff_mpullback_eq hfs).1 (isSymplecticMapOn_univ.1
+      (hfσ.comp ((isSymplecticMap_mpullback σ₁ hsW).isSymplecticMapOn _) (fun v _ ↦ v.property.2)
+        (fun v _ ↦ (hf.contMDiffAt (hU.mem_nhds v.property.2)).mdifferentiableAt (by simp))
+        (fun v _ ↦ (hsW v).mdifferentiableAt (by simp))))
   refine isLocalDiffeomorph_smul_of_isNondegenerate_mpullback (α := σ₂) hfs
     (fun v ↦ (h₂.ker_bilinFormAt _).ge) (fun v ↦ h₂.isotropy_eq_bot _)
     (heq ▸ hsymp.isNondegenerate) ?_
@@ -331,54 +287,23 @@ protected theorem symm (h₁ : σ₁.IsTransverselySymplectic J₁ G₁)
     (hs _).comp y (contMDiffAt_snd.comp y (hL hy))
   refine ⟨L.source, hLopen, hFy ▸ hFk.localInverse_mem_source, fun y ↦ s (L y).2,
     fun y hy ↦ (hh hy).contMDiffWithinAt, isSymplecticMapOn_iff.2 fun y hy v w ↦ ?_, fun y hy ↦ ?_⟩
-  · have hfy := hf.contMDiffAt (hU.mem_nhds (hsU (L y).2.property))
-    have hd (u) := mfderiv_comp_apply (I' := I₁) (g := f) (f := fun y ↦ s (L y).2) y
-      (hfy.mdifferentiableAt (by simp)) ((hh hy).mdifferentiableAt (by simp)) u
-    have hγ := h₂.eval₂_mfderiv_smul (γ := fun y ↦ (L y).1) (a := fun y ↦ f (s (L y).2))
-      ((contMDiffAt_fst.comp y (hL hy)).mdifferentiableAt (by simp))
-      ((hfy.comp y (hh hy)).mdifferentiableAt (by simp)) v w
-    have hid : (fun y ↦ (L y).1 • f (s (L y).2)) =ᶠ[𝓝 y] id :=
-      eventually_of_mem (hLopen.mem_nhds hy) fun _ ↦ hLy
-    rw [← hfσ.apply (hsU (L y).2.property)]
-    refine (congrArg₂ _ (hd v) (hd w)).symm.trans (hγ.symm.trans ?_)
-    rw [hid.mfderiv_eq, mfderiv_id, hLy hy]
-    rfl
+  · have hfy := (hf.contMDiffAt (hU.mem_nhds (hsU (L y).2.property))).mdifferentiableAt (by simp)
+    have hhy := (hh hy).mdifferentiableAt (by simp)
+    -- Moving `f (s (L y).2)` back to `y` along the orbits of `G₂` does not change the pullback of
+    -- `σ₂`, which is invariant and vanishes on orbit directions.
+    have hγ := RoughForm.mpullback_eq_of_eventually_smul_eq (I := J₂) (α := σ₂.val)
+      (f₁ := f ∘ fun y ↦ s (L y).2) (f₂ := id) (γ := fun y ↦ (L y).1)
+      (by rw [← SmoothForm.coe_mpullback _ (ContMDiffSMul.contMDiff_const_smul (I := J₂) _),
+        h₂.mpullback_smul])
+      (fun v j hj ↦ apply_eq_zero_of_le_ker_bilinFormAt (h₂.ker_bilinFormAt _).ge v hj)
+      ((contMDiffAt_fst.comp y (hL hy)).mdifferentiableAt (by simp)) (hfy.comp y hhy)
+      (eventually_of_mem (hLopen.mem_nhds hy) fun _ ↦ hLy)
+    rw [TauCeti.mpullback_id] at hγ
+    rw [SmoothBundleForm.eval₂_apply σ₂, hγ, TauCeti.mpullback_apply_pair,
+      mfderiv_comp_apply y hfy hhy, mfderiv_comp_apply y hfy hhy, ← SmoothBundleForm.eval₂_apply]
+    exact (hfσ.apply (hsU (L y).2.property) _ _).symm
   · rw [Equiv.eq_symm_apply, ← hfφ _ (hsU (L y).2.property)]
     exact TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.2 ⟨_, hLy hy⟩
-
-omit [FiniteDimensional ℝ EG₂] [FiniteDimensional ℝ E₂] [IsManifold I₂ ∞ P₂]
-  [ContMDiffSMul J₂ I₂ ∞ G₂ P₂] in
-/-- Near a point `x` with a lift `f` there are arbitrarily small neighbourhoods of `0` in a slice at
-`x` that the transition `t` to a slice at `f x` maps injectively: `f (s v) = γ v • s₂ (t v)`. -/
-private theorem exists_transition_injOn {V V₂ : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [NormedAddCommGroup V₂] [NormedSpace ℝ V₂] {W : Opens V} (h0 : (0 : V) ∈ W) {τ : W → P₂}
-    (hF : IsLocalDiffeomorph (J₂.prod 𝓘(ℝ, V)) I₂ ∞ fun p : G₂ × W ↦ p.1 • τ p.2)
-    {s₂ : V₂ → P₂} {U₂ : Set V₂} (hU₂ : IsOpen U₂) (h02 : (0 : V₂) ∈ U₂)
-    (hloc : IsLocalDiffeomorphOn (J₂.prod 𝓘(ℝ, V₂)) I₂ ∞ (fun p : G₂ × V₂ ↦ p.1 • s₂ p.2)
-      (univ ×ˢ U₂)) (hs₂ : s₂ 0 = τ ⟨0, h0⟩) :
-    ∃ O ∈ 𝓝 (⟨0, h0⟩ : W), ∃ (γ : W → G₂) (t : W → V₂),
-      InjOn t O ∧ ∀ v ∈ O, t v ∈ U₂ ∧ γ v • s₂ (t v) = τ v := by
-  have : IsTopologicalGroup G₂ := topologicalGroup_of_lieGroup J₂ ∞
-  obtain ⟨γ, t, hγ, ht, hγ0, ht0, hγt⟩ := exists_contMDiffAt_smul_slice_eq
-    (hloc ⟨((1 : G₂), 0), mem_univ _, h02⟩) (contMDiff_of_contMDiff_smul_slice hF.contMDiff _)
-      ((one_smul _ _).trans hs₂)
-  obtain ⟨N, hN, hinj⟩ := (hF (1, ⟨0, h0⟩)).exists_mem_nhds_injOn
-  -- `(γ v' (γ v)⁻¹, v)` and `(1, v')` are close to `(1, 0)` when `v` and `v'` are close to `0`.
-  have h1 : Tendsto (fun p : W × W ↦ (γ p.2 * (γ p.1)⁻¹, p.1)) (𝓝 (⟨0, h0⟩, ⟨0, h0⟩))
-      (𝓝 (1, ⟨0, h0⟩)) := by
-    have hγ1 := hγ.continuousAt.tendsto.comp (continuous_fst.tendsto ((⟨0, h0⟩, ⟨0, h0⟩) : W × W))
-    have hγ2 := hγ.continuousAt.tendsto.comp (continuous_snd.tendsto ((⟨0, h0⟩, ⟨0, h0⟩) : W × W))
-    simpa [hγ0] using (hγ2.mul hγ1.inv).prodMk_nhds (continuous_fst.tendsto _)
-  have h2 : Tendsto (fun p : W × W ↦ ((1 : G₂), p.2)) (𝓝 (⟨0, h0⟩, ⟨0, h0⟩))
-      (𝓝 (1, ⟨0, h0⟩)) := (continuous_const.prodMk continuous_snd).tendsto _
-  obtain ⟨O, hO, h0O, hON⟩ := exists_nhds_square (inter_mem (h1 hN) (h2 hN))
-  refine ⟨O ∩ {v | t v ∈ U₂ ∧ γ v • s₂ (t v) = τ v}, inter_mem (hO.mem_nhds h0O)
-    ((ht.continuousAt.eventually (hU₂.mem_nhds (by rwa [ht0]))).and hγt), γ, t,
-    fun v hv v' hv' htv ↦ ?_, fun v hv ↦ hv.2⟩
-  have hvv' := hON (mk_mem_prod hv.1 hv'.1)
-  refine (Prod.ext_iff.1 (hinj hvv'.1 hvv'.2 ?_)).2
-  simp only [one_smul]
-  rw [← hv.2.2, ← hv'.2.2, htv, smul_smul, inv_mul_cancel_right]
 
 omit [LieGroup J₁ ∞ G₁] [FiniteDimensional ℝ EG₁] [FiniteDimensional ℝ E₁] [I₁.Boundaryless]
   [IsManifold I₁ ∞ P₁] [ContMDiffSMul J₁ I₁ ∞ G₁ P₁] [ProperSMul G₁ P₁] in
@@ -396,23 +321,16 @@ private theorem exists_stabilizer_eq_bot_mem_slice (hdense : Dense {x : P₁ | s
     eventually_all.2 fun k ↦ ((hρc k).tendsto' 0 0 (hρ0 k)).eventually
       (W.isOpen.isOpenMap_subtypeVal.image_mem_nhds hO)
   obtain ⟨B, hB, hBo, h0B⟩ := mem_nhds_iff.1 (inter_mem (W.isOpen.mem_nhds h0) hO')
-  obtain ⟨_, ⟨⟨a, v⟩, ⟨-, hvB⟩, rfl⟩, hfree⟩ := hdense.inter_open_nonempty _
-    ((hslice.isLocalHomeomorphOn.mono (prod_mono_right fun _ h ↦ (hB h).1)).isOpen_image
-      (isOpen_univ.prod hBo)) ⟨_, mem_image_of_mem _ (mk_mem_prod (mem_univ 1) h0B)⟩
-  refine ⟨v, (hB hvB).1, (hB hvB).2, ?_⟩
-  rw [mem_ofPred_eq] at hfree
-  beta_reduce at hfree
-  rw [stabilizer_smul_eq_stabilizer_map_conj] at hfree
-  exact (Subgroup.map_eq_bot_iff_of_injective _ (MulAut.conj a).injective).1 hfree
+  obtain ⟨v, hvB, hvfree⟩ := mem_closure_iff.1
+    (MulAction.subset_closure_setOf_stabilizer_slice_eq_bot W.isOpen hslice.isLocalHomeomorphOn
+      hdense h0) B hBo h0B
+  exact ⟨v, (hB hvB).1, (hB hvB).2, hvfree⟩
 
 /-- **Symplectic maps do not decrease orbifold isotropy.** Let `σ₁` and `σ₂` be transversely
 symplectic forms for proper actions of `G₁` and `G₂`, with orbit spaces of the same dimension
 `dim Pᵢ - dim Gᵢ`, and suppose that the points of `P₁` with trivial stabilizer are dense, that is,
 that the orbifold `P₁ / G₁` is effective. If a symplectic map of orbit spaces sends the class of `x`
-to the class of `y`, the stabilizer of `y` has at least as many elements as that of `x`.
-
-A slice at `x` maps injectively to a slice at `y`, and a generic orbit of `G₁` near `x` meets the
-slice at `x` in as many points as `x` has stabilizers. -/
+to the class of `y`, the stabilizer of `y` has at least as many elements as that of `x`. -/
 theorem natCard_stabilizer_le [ProperSMul G₂ P₂] [I₂.Boundaryless]
     (h₁ : σ₁.IsTransverselySymplectic J₁ G₁) (h₂ : σ₂.IsTransverselySymplectic J₂ G₂)
     (hdim : finrank ℝ E₁ + finrank ℝ EG₂ = finrank ℝ E₂ + finrank ℝ EG₁)
@@ -421,10 +339,13 @@ theorem natCard_stabilizer_le [ProperSMul G₂ P₂] [I₂.Boundaryless]
     (hφ : IsOrbitSpaceSymplecticMap σ₁ σ₂ φ) {x : P₁} {y : P₂}
     (hxy : φ (Quotient.mk _ x) = Quotient.mk _ y) :
     Nat.card (stabilizer G₁ x) ≤ Nat.card (stabilizer G₂ y) := by
+  -- A slice at `x` maps injectively to a slice at `f x`, and a generic orbit of `G₁` near `x` meets
+  -- the slice at `x` in as many points as the stabilizer of `x` has elements.
   have : T2Space G₁ := J₁.t2Space_of_lieGroup ∞
   have : T2Space P₁ := t2Space_of_properSMul_of_t1Group (G := G₁)
   have : T2Space G₂ := J₂.t2Space_of_lieGroup ∞
   have : T2Space P₂ := t2Space_of_properSMul_of_t1Group (G := G₂)
+  have : IsTopologicalGroup G₂ := topologicalGroup_of_lieGroup J₂ ∞
   obtain ⟨U, hU, hxU, f, hf, hfσ, hfφ⟩ := hφ x
   -- The stabilizers of `y` and of `f x`, on the same orbit, are conjugate.
   obtain ⟨g, hg⟩ : ∃ g : G₂, g • f x = y :=
@@ -434,13 +355,21 @@ theorem natCard_stabilizer_le [ProperSMul G₂ P₂] [I₂.Boundaryless]
     exists_slice_comp h₁ h₂ hdim hU hf hfσ hxU
   obtain ⟨V₂, ρ₂, s₂, U₂, -, -, hU₂, h02, hs₂, -, -, hloc, -, hiff⟩ :=
     ProperSMul.exists_slice_of_isotropy_eq_bot J₂ (h₂.isotropy_eq_bot (f x))
-  obtain ⟨O, hO, γ, t, htO, ht⟩ := exists_transition_injOn h0 hF hU₂ h02 hloc
-    (τ := fun v ↦ f (s v)) (hs₂.trans (congrArg f hs0.symm))
+  -- Near `0`, the slice at `x` moves into the slice at `f x` by a transition `t`, unique up to the
+  -- stabilizer of `f x` and injective.
+  obtain ⟨γ, t, hγ, -, -, -, ht⟩ := exists_contMDiffAt_smul_eq_slice_and_smul_eq_slice_iff hU₂ hloc
+    (K₂ := (stabilizer G₂ (f x) : Set G₂)) (A := fun k ↦ ρ₂ k) hiff (τ := fun v : W ↦ f (s v))
+    (contMDiff_of_contMDiff_smul_slice hF.contMDiff ⟨0, h0⟩) h02 (g := 1)
+    (by rw [one_smul, hs₂]; exact congrArg f hs0)
+  obtain ⟨N, hN, hinj⟩ := (hF (1, ⟨0, h0⟩)).exists_mem_nhds_injOn
+  obtain ⟨O, hO, htO⟩ := MulAction.exists_mem_nhds_injOn_of_smul_eq_slice hN hinj
+    hγ.continuousAt (ht.mono fun _ h ↦ h.2.1)
   have : Finite (stabilizer G₁ x) :=
     (ProperSMul.finite_stabilizer_of_isotropy_eq_bot J₁ (h₁.isotropy_eq_bot x)).to_subtype
   have : Finite (stabilizer G₂ (f x)) :=
     (ProperSMul.finite_stabilizer_of_isotropy_eq_bot J₂ (h₂.isotropy_eq_bot (f x))).to_subtype
-  obtain ⟨v, hv, hvO, hvfree⟩ := exists_stabilizer_eq_bot_mem_slice hdense h0 hslice hρc hρ0 hO
+  obtain ⟨v, hv, hvO, hvfree⟩ :=
+    exists_stabilizer_eq_bot_mem_slice hdense h0 hslice hρc hρ0 (inter_mem hO ht)
   choose w hwO hw using hvO
   have hsw (k : stabilizer G₁ x) : s (w k) = (k : G₁) • s v := by rw [hw, hρs k v hv]
   -- The translates lie on one orbit of `G₂`, so they differ by stabilizers of `f x`.
@@ -452,17 +381,35 @@ theorem natCard_stabilizer_le [ProperSMul G₂ P₂] [I₂.Boundaryless]
         ⟨(k : G₁)⁻¹, inv_smul_smul _ _⟩)
     obtain ⟨a, ha⟩ :=
       MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.1 ((hmk 1).trans (hmk k).symm)
-    obtain ⟨h1U, h1⟩ := ht _ (hwO 1)
-    obtain ⟨hkU, hk⟩ := ht _ (hwO k)
-    obtain ⟨hκ, hκt⟩ := (hiff ((γ (w k))⁻¹ * a * γ (w 1)) _ h1U _ hkU).1 (by
-      rw [mul_smul, mul_smul, h1, ha, ← hk, inv_smul_smul])
-    exact ⟨_, hκt⟩
+    obtain ⟨-, -, h1⟩ := (hwO 1).2
+    obtain ⟨hkU, hk, -⟩ := (hwO k).2
+    obtain ⟨hκ, hκt⟩ := (h1 (γ (w k) * a) _ hkU).1 (by rw [mul_smul, ha]; exact hk)
+    exact ⟨⟨_, hκ⟩, hκt⟩
   choose κ hκ using hκ
   -- Distinct stabilizers of `x` give distinct translates, so distinct stabilizers of `f x`.
   refine Nat.card_le_card_of_injective κ fun k k' hkk' ↦ Subtype.ext (inv_mul_eq_one.1 ?_)
-  have hwk : w k = w k' := htO (hwO k) (hwO k') (by rw [← hκ k, ← hκ k', hkk'])
+  have hwk : w k = w k' := htO (hwO k).1 (hwO k').1 (by rw [← hκ k, ← hκ k', hkk'])
   rw [← Subgroup.mem_bot, ← hvfree, mem_stabilizer_iff, mul_smul, ← hsw k', ← hwk, hsw k,
     inv_smul_smul]
+
+/-- **Isomorphisms of effective orbifolds preserve isotropy.** Let `σ₁` and `σ₂` be transversely
+symplectic forms for proper actions of `G₁` and `G₂`, with orbit spaces of the same dimension
+`dim Pᵢ - dim Gᵢ`, and suppose that the points with trivial stabilizer are dense in `P₁` and in
+`P₂`, that is, that both orbifolds are effective. If a symplectic bijection of orbit spaces sends
+the class of `x` to the class of `y`, the stabilizers of `x` and of `y` have the same number of
+elements. -/
+theorem natCard_stabilizer_eq [ProperSMul G₂ P₂] [I₂.Boundaryless]
+    (h₁ : σ₁.IsTransverselySymplectic J₁ G₁) (h₂ : σ₂.IsTransverselySymplectic J₂ G₂)
+    (hdim : finrank ℝ E₁ + finrank ℝ EG₂ = finrank ℝ E₂ + finrank ℝ EG₁)
+    (hdense₁ : Dense {x : P₁ | stabilizer G₁ x = ⊥})
+    (hdense₂ : Dense {x : P₂ | stabilizer G₂ x = ⊥})
+    {φ : Quotient (orbitRel G₁ P₁) ≃ Quotient (orbitRel G₂ P₂)}
+    (hφ : IsOrbitSpaceSymplecticMap σ₁ σ₂ φ) {x : P₁} {y : P₂}
+    (hxy : φ (Quotient.mk _ x) = Quotient.mk _ y) :
+    Nat.card (stabilizer G₁ x) = Nat.card (stabilizer G₂ y) :=
+  (hφ.natCard_stabilizer_le h₁ h₂ hdim hdense₁ hxy).antisymm
+    ((hφ.symm h₁ h₂ hdim).natCard_stabilizer_le h₂ h₁ (by omega) hdense₂
+      (φ.symm_apply_eq.2 hxy.symm))
 
 end IsOrbitSpaceSymplecticMap
 
