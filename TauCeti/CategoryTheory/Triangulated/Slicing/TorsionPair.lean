@@ -23,8 +23,10 @@ zero objects), and when `a + 1 ≤ b` it is (zero objects, all objects).
 For `a ≤ b ≤ a + 1`, this is the torsion pair along which the heart `P((a, a + 1])` tilts to
 `P((b, b + 1])`, the heart of `s.tStructure b`; the tilt itself is not constructed in this file.
 On the side of the slicing, the objects of `P((b, b + 1])` are exactly the extensions of objects
-of `P((b, a + 1])`, the torsion class, by objects of `P((a + 1, b + 1])`. The latter are the shifts
-`F⟦1⟧` of the objects `F` of `P((a, b])`, the torsion-free class
+of `P((b, a + 1])`, the torsion class, by objects of `P((a + 1, b + 1])`: this is
+`s.interval_Ioc_eq_extensionProduct hba (by linarith)` for `hba : b ≤ a + 1`
+(`TauCeti.Slicing.interval_Ioc_eq_extensionProduct`). The objects of `P((a + 1, b + 1])` are the
+shifts `F⟦1⟧` of the objects `F` of `P((a, b])`, the torsion-free class
 (`TauCeti.Slicing.interval_shift_iff`). In the other direction, the torsion pair of
 `P((b, b + 1])` cut at `a + 1` is `(P((a + 1, b + 1]), P((b, a + 1]))`: this is the first result
 for `b` and `a + 1` in place of `a` and `b`.
@@ -33,9 +35,6 @@ for `b` and `a + 1` in place of `a` and `b`.
 
 * `TauCeti.Slicing.torsionPair_heart_tStructure`: the torsion pair `(P((b, a + 1]), P((a, b]))` of
   the heart `P((a, a + 1])` of `s.tStructure a`, for every real `b`.
-* `TauCeti.Slicing.interval_Ioc_eq_extensionProduct`: for `a ≤ b ≤ a + 1`, the objects of
-  `P((b, b + 1])` are the extensions of objects of `P((b, a + 1])` by objects of
-  `P((a + 1, b + 1])`.
 
 ## References
 
@@ -87,16 +86,5 @@ theorem torsionPair_heart_tStructure :
       s.interval_mono hAT _ hA, s.interval_mono hBF _ hB⟩
     -- For the heart structure `hasHeartFullSubcategory`, `ιHeart` is `heart.ι` by definition.
     exact (t.shortExact_iff_exists_distTriang _).2 ⟨δ, hT⟩
-
-/-- For `a ≤ b ≤ a + 1`, an object has phases in `(b, b + 1]` exactly when it is an extension of
-an object with phases in `(b, a + 1]` by an object with phases in `(a + 1, b + 1]`: it sits in a
-distinguished triangle `F' ⟶ E ⟶ T ⟶ F'⟦1⟧` with `F'` in `P((a + 1, b + 1])` and `T` in
-`P((b, a + 1])`. The objects of `P((a + 1, b + 1])` are the shifts `F⟦1⟧` of the objects `F` of
-`P((a, b])` (`TauCeti.Slicing.interval_shift_iff`). -/
-theorem interval_Ioc_eq_extensionProduct (hab : a ≤ b) (hba : b ≤ a + 1) :
-    s.interval (Ioc b (b + 1)) =
-      extensionProduct (s.interval (Ioc (a + 1) (b + 1))) (s.interval (Ioc b (a + 1))) := by
-  rw [s.interval_eq_extensionProduct _ (IsUpperSet.Ioi (a + 1)), compl_Ioi,
-    Ioc_inter_Ioi, Ioc_inter_Iic, max_eq_right hba, min_eq_right (by linarith)]
 
 end TauCeti.Slicing
