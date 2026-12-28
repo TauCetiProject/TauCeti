@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Jacobson.Ideal
 public import Mathlib.RingTheory.Localization.Submodule
+import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
@@ -66,21 +67,11 @@ exactly when `s ^ n` does. -/
 theorem ideal_span_singleton_pow_smul_le_iff {A M : Type*} [Semiring A] [AddCommMonoid M]
     [Module A M] {s : A} (hs : s ∈ Set.center A) (n : ℕ) {N P : Submodule A M} :
     Ideal.span {s} ^ n • N ≤ P ↔ ∀ m ∈ N, s ^ n • m ∈ P := by
-  induction n generalizing N with
-  | zero => simpa [Submodule.pow_zero] using IsMemLE.le_iff_mem_imp_mem
-  | succ n ih =>
-    rw [Submodule.pow_succ, Submodule.mul_smul, ih]
-    refine ⟨fun h m hm ↦ ?_, fun h m hm ↦ ?_⟩
-    · rw [_root_.pow_succ, SemigroupAction.mul_smul]
-      exact h _ (smul_mem_smul (Ideal.mem_span_singleton_self s) hm)
-    · refine smul_induction_on hm (fun r hr m hm ↦ ?_) fun x y hx hy ↦ ?_
-      · obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.1 hr
-        have ha : s ^ n * (a * s) = a * s ^ (n + 1) := by
-          have hc : Commute a s := Semigroup.mem_center_iff.1 hs a
-          rw [← mul_assoc, ← (hc.pow_right n).eq, mul_assoc, _root_.pow_succ]
-        rw [smul_smul, ha, SemigroupAction.mul_smul]
-        exact P.smul_mem a (h m hm)
-      · rw [smul_add]
-        exact P.add_mem hx hy
+  have := Ideal.isTwoSided_span_of_subset_center (Set.singleton_subset_iff.2 hs)
+  rw [Ideal.span_singleton_pow, Submodule.smul_le]
+  refine ⟨fun h m hm ↦ h _ (Ideal.mem_span_singleton_self _) m hm, fun h r hr m hm ↦ ?_⟩
+  obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.1 hr
+  rw [SemigroupAction.mul_smul]
+  exact P.smul_mem a (h m hm)
 
 end Submodule
