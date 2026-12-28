@@ -80,7 +80,7 @@ theorem IsFlat.eq_pCurvatureTensor
     ((hc.pCurvatureSemilinear p).comp
       (linearMapEquivDerivation R A).toLinearMap)).choose_spec.2 t fun f m ↦ by
         have hf : (linearMapEquivDerivation R A f).liftKaehlerDifferential = f :=
-          Derivation.liftKaehlerDifferential_unique _ _ (Derivation.liftKaehlerDifferential_comp _)
+          (linearMapEquivDerivation R A).symm_apply_apply _
         rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, pCurvatureSemilinear_apply, ← ht, hf]
 
 /-- The `p`-curvature tensor vanishes if and only if `ψ(D) = 0` for every derivation `D`. -/
@@ -100,7 +100,7 @@ theorem IsFlat.pCurvatureTensor_map_of_isHorizontal {N : Type*} [AddCommGroup N]
   refine ExtendScalars.eq_of_tensorComponent_functional_eq (frobenius A p)
     (P := .of A Ω[A⁄R]) fun φ ↦ ?_
   have hφ : (linearMapEquivDerivation R A φ).liftKaehlerDifferential = φ :=
-    Derivation.liftKaehlerDifferential_unique _ _ (Derivation.liftKaehlerDifferential_comp _)
+    (linearMapEquivDerivation R A).symm_apply_apply _
   rw [← hφ, hc'.tensorComponent_functional_pCurvatureTensor, LinearMap.tensorComponent_rTensor,
     hc.tensorComponent_functional_pCurvatureTensor, hf.pCurvature p]
 

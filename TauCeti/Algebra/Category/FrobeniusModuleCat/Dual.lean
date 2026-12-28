@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Rigid.OfEquivalence
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Dualizable
+import TauCeti.LinearAlgebra.Dual.FiniteProjective
 
 /-!
 # Duals of finite projective linearized Frobenius modules
@@ -156,10 +157,7 @@ instance isIso_linearization_dualFrobenius :
   set c : Fin n → Module.Dual S M.carrier := fun k ↦ LinearMap.proj k ∘ₗ j
   have hx (x : M.carrier) : ∑ k, c k x • e k = x :=
     (LinearMap.pi_apply_eq_sum_univ π (j x)).symm.trans (LinearMap.congr_fun hπj x)
-  have hf (f : Module.Dual S M.carrier) : ∑ k, f (e k) • c k = f := by
-    ext x
-    conv_rhs => rw [← hx x]
-    simp [mul_comm]
+  have hf := TauCeti.sum_apply_smul_eq_of_sum_dual_smul_eq hx
   -- `Λ (1 ⊗ f) = F^∨ f`.
   have hΛ (f : D) : (E.symm M.dualFrobenius).hom (ι f) = M.dualFrobenius f :=
     (congrArg (E.symm M.dualFrobenius).hom (hι f)).trans

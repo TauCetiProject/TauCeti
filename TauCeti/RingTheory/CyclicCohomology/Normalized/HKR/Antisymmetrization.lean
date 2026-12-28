@@ -158,6 +158,18 @@ theorem hkrAntisymmetrization_hkrHomologyProjection_zero (x : (chainComplex R A)
   congr 1
   exact funext <| Fin.cases rfl fun i ↦ i.elim0
 
+/-- **The Hochschild–Kostant–Rosenberg theorem in degrees zero and one**: for `n ≤ 1`, the
+antisymmetrization map `ε_n` is bijective, with no hypothesis on the algebra. -/
+theorem hkrAntisymmetrization_bijective_of_le_one {n : ℕ} (hn : n ≤ 1) :
+    Bijective (hkrAntisymmetrization R A n) := by
+  obtain rfl | rfl := Nat.le_one_iff_eq_zero_or_eq_one.1 hn
+  · exact ⟨hkrAntisymmetrization_injective R A (by simp),
+      fun x ↦ ⟨_, hkrAntisymmetrization_hkrHomologyProjection_zero R A x⟩⟩
+  · refine (Bijective.of_comp_iff' (hkrOneEquiv R A).bijective _).1 ?_
+    rw [show hkrOneEquiv R A ∘ hkrAntisymmetrization R A 1 = exteriorPower.oneEquiv A (Ω[A⁄R]) from
+      funext (hkrOneEquiv_hkrAntisymmetrization R A)]
+    exact (exteriorPower.oneEquiv A (Ω[A⁄R])).bijective
+
 /-- **Hochschild homology of a commutative algebra in degree zero**: the `R`-linear isomorphism
 `HH₀(A/R) ≃ A` sending the class of the zero-chain `a₀` to `a₀`. -/
 def hkrZeroEquiv : (chainComplex R A).homology 0 ≃ₗ[R] A :=

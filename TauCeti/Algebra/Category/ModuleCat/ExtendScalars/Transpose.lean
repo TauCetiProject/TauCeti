@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Functional
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 import Mathlib.Algebra.Module.Projective
 import Mathlib.RingTheory.Finiteness.Projective
+import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.LinearAlgebra.Dual.FiniteProjective
 
 /-!
@@ -30,7 +31,7 @@ differentials.
 * `ModuleCat.ExtendScalars.sum_tensorComponent_functional_tmul_oneTmul`: dual-family reconstruction
   in `N ⊗ (B ⊗_{A,σ} P)`.
 * `ModuleCat.ExtendScalars.eq_of_tensorComponent_functional_eq`: elementwise extensionality for
-  `N ⊗ (B ⊗_{A,σ} P)` when `P` is finite projective.
+  `N ⊗ (B ⊗_{A,σ} P)` when `P` is projective.
 * `ModuleCat.ExtendScalars.tensorComponent_functional_sum_tmul_oneTmul`: the explicit transpose in
   any finite dual family of `P`.
 * `ModuleCat.ExtendScalars.existsUnique_tensorComponent_functional_eq`: the transposition.
@@ -57,17 +58,30 @@ theorem sum_tensorComponent_functional_tmul_oneTmul {ι : Type*} [Fintype ι]
   LinearMap.sum_tensorComponent_tmul (fun i ↦ oneTmul σ P (x i))
     (fun i ↦ extendScalarsFunctional σ (y i)) (sum_extendScalarsFunctional_smul σ hx) z
 
-/-- For `P` finite projective, elements of `N ⊗ (B ⊗_{A,σ} P)` are determined by their contractions
+/-- For `P` projective, elements of `N ⊗ (B ⊗_{A,σ} P)` are determined by their contractions
 with `extendScalarsFunctional σ f` for all linear forms `f` on `P`. -/
-theorem eq_of_tensorComponent_functional_eq [Module.Finite A P] [Module.Projective A P]
+theorem eq_of_tensorComponent_functional_eq [Module.Projective A P]
     {z z' : N ⊗[B] (extendScalars σ).obj P}
     (h : ∀ f : P →ₗ[A] A,
       LinearMap.tensorComponent (extendScalarsFunctional σ f) z =
         LinearMap.tensorComponent (extendScalarsFunctional σ f) z') : z = z' := by
-  obtain ⟨n, x, y, hx⟩ := TauCeti.exists_sum_dual_smul_eq (R := A) (M := P)
-  rw [← sum_tensorComponent_functional_tmul_oneTmul σ x y hx z,
-    ← sum_tensorComponent_functional_tmul_oneTmul σ x y hx z']
-  simp [h]
+  let := σ.toAlgebra
+  apply (TensorProduct.comm B N (B ⊗[A] P)).injective
+  apply TauCeti.Module.Dual.eq_of_rTensor_baseChange_eq
+  intro f
+  apply (TensorProduct.lid B N).injective
+  have hf : extendScalarsFunctional σ f = Module.Dual.baseChange B f := by
+    refine linearMap_ext σ fun x ↦ ?_
+    rw [extendScalarsFunctional_oneTmul, oneTmul_apply]
+    change σ (f x) = Module.Dual.baseChange B f ((1 : B) ⊗ₜ[A] x)
+    rw [Module.Dual.baseChange_apply_tmul, Algebra.smul_def, mul_one, RingHom.algebraMap_toAlgebra]
+  have key (w : N ⊗[B] (B ⊗[A] P)) :
+      TensorProduct.lid B N ((Module.Dual.baseChange B f).rTensor N
+        (TensorProduct.comm B N _ w)) =
+        LinearMap.tensorComponent (extendScalarsFunctional σ f) w := by
+    rw [LinearMap.rTensor_comm, TensorProduct.lid_comm, LinearMap.tensorComponent_def, hf]
+    rfl
+  exact (key z).trans ((h f).trans (key z').symm)
 
 /-- Contracting the transpose built from a finite dual family `(x, y)` of `P` with any linear form
 `f` recovers `φ f`. -/
@@ -76,10 +90,7 @@ theorem tensorComponent_functional_sum_tmul_oneTmul {ι : Type*} [Fintype ι]
     (φ : (P →ₗ[A] A) →ₛₗ[σ] (M →ₗ[B] N)) (f : P →ₗ[A] A) (m : M) :
     LinearMap.tensorComponent (extendScalarsFunctional σ f)
       (∑ i, φ (y i) m ⊗ₜ[B] oneTmul σ P (x i)) = φ f m := by
-  have hf : ∑ i, f (x i) • y i = f := LinearMap.ext fun z ↦ by
-    conv_rhs => rw [← hx z, map_sum]
-    simp [mul_comm]
-  conv_rhs => rw [← hf]
+  conv_rhs => rw [← TauCeti.sum_apply_smul_eq_of_sum_dual_smul_eq hx f]
   simp [LinearMap.sum_apply, map_sum, LinearMap.tensorComponent_tmul]
 
 /-- **Transposition along extension of scalars.** Let `P` be a finite projective `A`-module. A
