@@ -10,11 +10,13 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CharTwist
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.CharP
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.FinTwo
+import Mathlib.LinearAlgebra.Matrix.Dual
 import Mathlib.RingTheory.Finiteness.Nilpotent
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ScalarUnipotent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
+import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.RingTheory.Nilpotent.Units
 
 /-!
@@ -26,7 +28,12 @@ We compute the inertia and arithmetic Frobenius matrices and show exactly when a
 extension preserves protection. In any dimension, away from the coefficient prime `p`, a locally
 constant protected representation is trivial on wild inertia and nontrivial at every lift of a
 topological generator of `ℤ_p(1)`. A twist trivial on inertia and passage to the dual preserve the
-condition in any dimension.
+condition in any dimension. For the matrices of a representation on a free module, protection
+does not depend on the basis, and can be tested on the dual.
+
+When Frobenius acts unipotently, a Frobenius lift is an upper transvection in the basis normalizing
+inertia, and over `𝔽_p` its product with a suitable power of a tame generator is a Frobenius lift
+acting trivially.
 
 The motivating case is the order-five inertia subgroup used by CaptainSude,
 *Every elliptic curve over a CM number field is modular* (v1.0.0, 2026), Lemmas 3.1 and 3.3
@@ -118,6 +125,45 @@ theorem isProtectedAt_inverseTranspose_iff :
     rw [← isNilpotent_transpose_iff (A := A - 1), transpose_sub, transpose_one]
   simp only [comp_apply, MonoidHom.coe_ofClass, coe_inverseTranspose, ht,
     Units.isNilpotent_inv_sub_one_iff]
+
+/-- **Protection without a basis.** The matrices of a representation `ρ` in a basis `b` are
+protected at `I` exactly when `I` acts nontrivially and by unipotent endomorphisms. In particular
+protection does not depend on `b`. -/
+theorem isProtectedAt_unitsMap_toMatrixAlgEquiv_iff {V : Type*} [AddCommGroup V] [Module R V]
+    (ρ : Representation R G V) (b : Module.Basis n R V) :
+    ((Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp ρ.asGroupHom).IsProtectedAt I ↔
+      ¬ I ≤ ρ.ker ∧ ∀ σ ∈ I, IsNilpotent (ρ σ - 1) := by
+  have hker : ((Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp ρ.asGroupHom).ker =
+      ρ.ker := by
+    ext σ
+    rw [mem_ker, comp_apply, map_eq_one_iff _ (Units.map_injective
+      (LinearMap.toMatrixAlgEquiv b).injective), Units.ext_iff, Representation.asGroupHom_apply,
+      Units.val_one, mem_ker]
+  rw [isProtectedAt_iff, hker]
+  refine and_congr_right fun _ ↦ forall₂_congr fun σ _ ↦ ?_
+  rw [← IsNilpotent.map_iff (LinearMap.toMatrixAlgEquiv b).injective, map_sub, map_one]
+  simp [Representation.asGroupHom_apply]
+
+/-- **Protection passes to the dual representation**, in any bases of `V` and of its dual. -/
+theorem isProtectedAt_unitsMap_toMatrixAlgEquiv_dual_iff {V m : Type*} [Fintype m] [DecidableEq m]
+    [AddCommGroup V] [Module R V] (ρ : Representation R G V) (b : Module.Basis n R V)
+    (b' : Module.Basis m R (Module.Dual R V)) :
+    ((Units.map (LinearMap.toMatrixAlgEquiv b').toMonoidHom).comp
+        ρ.dual.asGroupHom).IsProtectedAt I ↔
+      ((Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp
+        ρ.asGroupHom).IsProtectedAt I := by
+  -- In the dual basis, `σ` acts on the dual by the transpose of the matrix of `σ⁻¹`.
+  have h : (Units.map (LinearMap.toMatrixAlgEquiv b.dualBasis).toMonoidHom).comp
+      ρ.dual.asGroupHom = ((inverseTranspose : GL n R ≃* GL n R) : GL n R →* GL n R).comp
+        ((Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp ρ.asGroupHom) := by
+    refine MonoidHom.ext fun σ ↦ Units.ext ?_
+    rw [comp_apply, comp_apply, comp_apply, MonoidHom.coe_ofClass, coe_inverseTranspose,
+      ← map_inv, ← map_inv]
+    simp [-map_inv, Representation.asGroupHom_apply, LinearMap.toMatrixAlgEquiv_eq_toMatrix,
+      LinearMap.toMatrix_transpose]
+  rw [isProtectedAt_unitsMap_toMatrixAlgEquiv_iff,
+    ← isProtectedAt_unitsMap_toMatrixAlgEquiv_iff ρ.dual b.dualBasis, h,
+    isProtectedAt_inverseTranspose_iff]
 
 namespace IsProtectedAt
 
@@ -306,3 +352,54 @@ theorem TauCeti.IsArithFrobeniusLift.exists_mul_zpow_eq_scalar_iff
   simp only [hmul, true_and, he]
   exact ⟨fun ⟨m, hm⟩ ↦ ⟨-m, by rw [Int.cast_neg, ← eq_neg_of_add_eq_zero_left hm]⟩,
     fun ⟨n, hn⟩ ↦ ⟨-n, by simp [hn]⟩⟩
+
+namespace MonoidHom
+
+/-- **Frobenius lifts acting trivially.** Let `ρ` be a two-dimensional locally constant protected
+representation over `𝔽_p`, with `p` prime to the residue characteristic. If a Frobenius lift `φ`
+acts unipotently, then `φ τ ^ m` acts trivially for some power of a lift `τ` of a topological
+generator of `ℤ_p(1)`. -/
+theorem IsProtectedAt.exists_isArithFrobeniusLift_mul_zpow_apply_eq_one {K : Type*} [Field K]
+    [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] {p : ℕ} [Fact p.Prime]
+    {ρ : Field.absoluteGaloisGroup K →* GL (Fin 2) (ZMod p)}
+    (h : ρ.IsProtectedAt (inertiaSubgroup K)) (hc : IsLocallyConstant ρ)
+    (hp : p.Coprime (ringChar 𝓀[K])) {τ : inertiaSubgroup K}
+    (hτ : (Subgroup.zpowers (inertiaPadicTameCharacter K hp τ)).topologicalClosure = ⊤)
+    {φ : Field.absoluteGaloisGroup K} (hφ : IsArithFrobeniusLift K φ)
+    (hu : IsNilpotent ((ρ φ).val - 1)) :
+    ∃ m : ℤ, IsArithFrobeniusLift K (φ * (τ : Field.absoluteGaloisGroup K) ^ m) ∧
+      ρ (φ * (τ : Field.absoluteGaloisGroup K) ^ m) = 1 := by
+  obtain ⟨P, hP⟩ := isConj_iff.1 (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp hτ).2
+  rw [← MulAut.conj_apply] at hP
+  have hF := eq_upperRightHom_of_isNilpotent_sub_one (g := MulAut.conj P (ρ φ))
+    (by rwa [MulAut.conj_apply, Units.val_mul, Units.val_mul, Units.isNilpotent_conj_sub_one_iff])
+    (h.frobenius_entries hc hp hP hφ).1
+  obtain ⟨m, hm, he⟩ := (hφ.exists_mul_zpow_eq_scalar_iff (a := 1) hP (by
+    rw [hF, map_one, one_mul])).2 ⟨(MulAut.conj P (ρ φ) 0 1).val, by simp⟩
+  exact ⟨m, hm, (MulAut.conj P).injective (by rw [he, map_one, map_one])⟩
+
+/-- **Normal form of inertia and Frobenius over `𝔽_p`.** Let `ρ` be a two-dimensional locally
+constant protected representation over `𝔽_p`, with `p` prime to the residue characteristic, on
+which every Frobenius lift acts unipotently. In a suitable basis a lift `τ` of a topological
+generator of `ℤ_p(1)` acts by `[[1, 1], [0, 1]]` and each Frobenius lift `φ` by some
+`[[1, c], [0, 1]]`. Moreover some `φ τ ^ m`, which is again a Frobenius lift, acts trivially. -/
+theorem IsProtectedAt.exists_conj_eq_upperRightHom_and_forall_frobenius {K : Type*} [Field K]
+    [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] {p : ℕ} [Fact p.Prime]
+    {ρ : Field.absoluteGaloisGroup K →* GL (Fin 2) (ZMod p)}
+    (h : ρ.IsProtectedAt (inertiaSubgroup K)) (hc : IsLocallyConstant ρ)
+    (hp : p.Coprime (ringChar 𝓀[K])) {τ : inertiaSubgroup K}
+    (hτ : (Subgroup.zpowers (inertiaPadicTameCharacter K hp τ)).topologicalClosure = ⊤)
+    (hu : ∀ φ, IsArithFrobeniusLift K φ → IsNilpotent ((ρ φ).val - 1)) :
+    ∃ P : GL (Fin 2) (ZMod p), MulAut.conj P (ρ τ) = upperRightHom 1 ∧
+      ∀ φ : Field.absoluteGaloisGroup K, IsArithFrobeniusLift K φ →
+        (∃ c, MulAut.conj P (ρ φ) = upperRightHom c) ∧
+        ∃ m : ℤ, IsArithFrobeniusLift K (φ * (τ : Field.absoluteGaloisGroup K) ^ m) ∧
+          ρ (φ * (τ : Field.absoluteGaloisGroup K) ^ m) = 1 := by
+  obtain ⟨P, hP⟩ := isConj_iff.1 (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp hτ).2
+  rw [← MulAut.conj_apply] at hP
+  exact ⟨P, hP, fun φ hφ ↦ ⟨⟨_, eq_upperRightHom_of_isNilpotent_sub_one
+      (by simpa only [MulAut.conj_apply, Units.val_mul, Units.isNilpotent_conj_sub_one_iff]
+        using hu φ hφ) (h.frobenius_entries hc hp hP hφ).1⟩,
+    h.exists_isArithFrobeniusLift_mul_zpow_apply_eq_one hc hp hτ hφ (hu φ hφ)⟩⟩
+
+end MonoidHom

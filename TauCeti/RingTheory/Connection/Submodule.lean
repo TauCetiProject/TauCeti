@@ -117,9 +117,8 @@ theorem IsHorizontal.apply_mem_range_rTensor_range {cN : ModuleConnection d N} {
     (hf : c.IsHorizontal cN f) {n : N} (hn : n ∈ LinearMap.range f) :
     cN n ∈ LinearMap.range ((LinearMap.range f).subtype.rTensor Ω) := by
   obtain ⟨m, rfl⟩ := hn
-  refine ⟨f.rangeRestrict.rTensor Ω (c m), ?_⟩
-  rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, LinearMap.subtype_comp_rangeRestrict]
-  exact ((isHorizontal_iff ..).mp hf m).symm
+  rw [← LinearMap.rTensor_range]
+  exact ⟨c m, ((isHorizontal_iff ..).mp hf m).symm⟩
 
 /-- The surjection onto the image of a horizontal map is horizontal for the induced
 connection. Together with `isHorizontal_subtype_restrict` this gives the image factorization. -/

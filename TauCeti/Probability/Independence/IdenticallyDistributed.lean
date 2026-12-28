@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.ProductMeasure
+import Mathlib.Probability.HasLawExists
 import Mathlib.Probability.Independence.ZeroOne
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.InfinitePi
@@ -44,8 +46,15 @@ and the joint law of finitely many of them is the product `Measure.pi (fun _ ↦
 * `MeasureTheory.Measure.isIndependentIdenticallyDistributed_eval_pi`,
   `MeasureTheory.Measure.isIndependentIdenticallyDistributed_eval_infinitePi`: the coordinates of
   a product of copies of the same probability measure `P` are i.i.d. with law `P`.
+* `MeasureTheory.Measure.integral_natCast_eval_infinitePi`,
+  `MeasureTheory.Measure.variance_natCast_eval_infinitePi`: the mean and the variance of each
+  coordinate of a product of copies of a law on `ℕ` are those of this law.
 * `TauCeti.IsIndependentIdenticallyDistributed.measure_eq_zero_or_one_of_ae_eq`: if two distinct
   members coincide almost surely, the law takes only the values `0` and `1`.
+
+* `MeasureTheory.Measure.exists_iIndepFun_Lp`: a law with finite `Lᵖ` norm admits independent
+  copies in `Lᵖ` on a probability space in a prescribed universe when the index type and values
+  fit in that universe.
 
 ## References
 
@@ -58,6 +67,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Finset
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -180,4 +190,37 @@ theorem _root_.MeasureTheory.Measure.isIndependentIdenticallyDistributed_eval_in
   ⟨fun i ↦ measurable_pi_apply i, Probability.iIndepFun_eval_infinitePi _,
     fun i ↦ Measure.infinitePi_map_eval _ i⟩
 
+/-- The mean of each number of a family of independent numbers of law `ν` is the mean of `ν`. If
+`ν` has no finite mean, both sides are `0` by the convention of the Bochner integral. -/
+theorem _root_.MeasureTheory.Measure.integral_natCast_eval_infinitePi (ν : Measure ℕ)
+    [IsProbabilityMeasure ν] (i : ι) :
+    ∫ ω : ι → ℕ, (ω i : ℝ) ∂Measure.infinitePi (fun _ : ι ↦ ν) = ∫ k, (k : ℝ) ∂ν :=
+  ((ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ι)).hasLaw i).integral_comp
+    (f := fun k : ℕ ↦ (k : ℝ)) .of_discrete
+
+/-- The variance of each number of a family of independent numbers of law `ν` is the variance of
+`ν`. If `ν` has no finite second moment, both sides are `0` by the convention of `variance`. -/
+theorem _root_.MeasureTheory.Measure.variance_natCast_eval_infinitePi (ν : Measure ℕ)
+    [IsProbabilityMeasure ν] (i : ι) :
+    Var[fun ω : ι → ℕ ↦ (ω i : ℝ); Measure.infinitePi fun _ : ι ↦ ν] =
+      Var[fun k : ℕ ↦ (k : ℝ); ν] :=
+  (measurePreserving_eval_infinitePi (fun _ : ι ↦ ν) i).variance_fun_comp .of_discrete
+
 end TauCeti
+
+universe w u
+
+/-- A probability law with finite `Lᵖ` norm can be realized by independent `Lᵖ` classes.
+If the index type fits in universe `w`, the sample space needs only the larger of `w` and
+the universe of the values. -/
+theorem MeasureTheory.Measure.exists_iIndepFun_Lp {E : Type u} [NormedAddCommGroup E]
+    [MeasurableSpace E] {p : ℝ≥0∞} (ν : Measure E) [IsProbabilityMeasure ν]
+    (ι : Type*) [Small.{w} ι] (hν : MemLp id p ν) :
+    ∃ (Ω : Type (max u w)) (_ : MeasurableSpace Ω) (P : Measure Ω) (a : ι → Lp E p P),
+      iIndepFun (fun i ↦ ⇑(a i)) P ∧ ∀ i, HasLaw (a i) ν P := by
+  obtain ⟨Ω, _, P, X, -, hX, hi, -⟩ := exists_iid (Shrink.{w} ι) ν
+  let e := equivShrink.{w} ι
+  have hm (i : ι) : MemLp (X (e i)) p P := (hX _).memLp hν
+  exact ⟨Ω, _, P, fun i ↦ (hm i).toLp,
+    (hi.precomp e.injective).congr fun i ↦ (hm i).coeFn_toLp.symm,
+    fun i ↦ (hX _).congr (hm i).coeFn_toLp⟩

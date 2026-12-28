@@ -252,8 +252,7 @@ def derivedHomHomologyLinearEquiv (L M : DerivedCategory C) (n : ℤ) :
   (homologyDerivedHomIso R L M n ≪≫ (homologyQhIso (ModuleCat.{v} R) n).app _).toLinearEquiv ≪≫ₗ
     linearHomComplexHomologyLinearEquivOfIsKInjective R ((kInjectiveReplacement C).obj L).as
       ((kInjectiveReplacement C).obj M).as n ≪≫ₗ
-    Linear.homCongr R ((quotientCompQhIso C).symm.app _ ≪≫
-        (asIso (kInjectiveReplacementAdjunction C).counit).app L)
+    Linear.homCongr R L.QObjKInjectiveReplacementIso
       (((quotientCompQhIso C).app _ ≪≫ (Q.commShiftIso n).app _).symm ≪≫
         shiftKInjectiveReplacementIso M n)
 
@@ -267,8 +266,16 @@ private lemma derivedHomHomologyLinearEquiv_apply (L M : DerivedCategory C) (n :
           ((kInjectiveReplacement C).obj M).as n
             ((homologyDerivedHomIso R L M n ≪≫
               (homologyQhIso (ModuleCat.{v} R) n).app _).toLinearEquiv z))) ≫
-        (shiftKInjectiveReplacementIso M n).hom :=
-  homCongr_linearHomComplexHomologyLinearEquivOfIsKInjective R _ _ _
+        (shiftKInjectiveReplacementIso M n).hom := by
+  have h : L.QObjKInjectiveReplacementIso =
+      (quotientCompQhIso C).symm.app ((kInjectiveReplacement C).obj L).as ≪≫
+        (asIso (kInjectiveReplacementAdjunction C).counit).app L := by
+    apply Iso.ext
+    simp only [Iso.trans_hom, Iso.app_hom, Iso.symm_hom, asIso_hom]
+    exact L.QObjKInjectiveReplacementIso_hom
+  unfold derivedHomHomologyLinearEquiv
+  rw [h]
+  exact homCongr_linearHomComplexHomologyLinearEquivOfIsKInjective R _ _ _
 
 /-- The identification of the cohomology of `RHom(L, M)` with morphisms `L ⟶ M⟦n⟧` is natural in
 `M`: a morphism `g : M ⟶ M'` acts by composition with `g⟦n⟧`. -/
