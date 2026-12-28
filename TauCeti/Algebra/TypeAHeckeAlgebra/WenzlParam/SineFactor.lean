@@ -25,7 +25,7 @@ are used in Wenzl's classification in
 * `TauCeti.eq_zero_or_eq_one_of_prod_sinFactor_nonneg` forces `x = 0` or `x = 1` when the
   initial products at both parameters are nonnegative, with `sin (k * φ) > 0` for `0 < k < l`
   and `sin (l * φ) < 0` at `l ≥ 4`.
-* `Complex.star_geom_sum_mul_one_add_mul_sin_mul_sin` rewrites the geometric-sum expression for
+* `TauCeti.star_geom_sum_mul_one_add_mul_sin_mul_sin` rewrites the geometric-sum expression for
   the symmetrizer trace factor as a product of two real factors.
 -/
 
@@ -134,9 +134,9 @@ theorem eq_zero_or_eq_one_of_prod_sinFactor_nonneg (hl : 4 ≤ l)
 
 end TauCeti
 
-namespace Complex
+namespace TauCeti
 
-open Finset in
+open Complex Finset in
 /-- Write `Q = exp (2 * I * φ)` and `[k]_Q = ∑ j < k, Q ^ j`. If `1 + s = (1 + Q) * x`, then
 `star [k + 1]_Q * (1 + s * [k]_Q) * sin² φ = sin ((k + 1) * φ) * TauCeti.sinFactor φ x k`. -/
 theorem star_geom_sum_mul_one_add_mul_sin_mul_sin (φ x : ℝ) {s : ℂ}
@@ -173,4 +173,4 @@ theorem star_geom_sum_mul_one_add_mul_sin_mul_sin (φ x : ℝ) {s : ℂ}
     sin ((k + 1) * φ) * exp (-(I * (k * φ))) * h₂ +
     sin ((k + 1) * φ) * (TauCeti.sinFactor φ x k : ℂ) * hE
 
-end Complex
+end TauCeti

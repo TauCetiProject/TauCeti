@@ -182,7 +182,7 @@ private theorem prod_sinFactor_nonneg {θ φ x : ℝ} (hθ : θ = φ ∨ θ = -�
   have hpow : (((Real.sin θ * Real.sin θ) ^ n : ℝ) : ℂ) =
       ∏ _k ∈ range n, (Complex.sin θ * Complex.sin θ) := by simp
   rw [hpow, ← prod_mul_distrib,
-    prod_congr rfl fun k _ ↦ Complex.star_geom_sum_mul_one_add_mul_sin_mul_sin θ x hx k,
+    prod_congr rfl fun k _ ↦ star_geom_sum_mul_one_add_mul_sin_mul_sin θ x hx k,
     ← Complex.ofReal_prod, Complex.zero_le_real] at hP
   simpa only [heven] using hP
 
