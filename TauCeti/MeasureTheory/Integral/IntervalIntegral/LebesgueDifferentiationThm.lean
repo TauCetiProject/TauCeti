@@ -46,6 +46,8 @@ primitive is differentiable.
   `ρ (t, t + δ] / δ` tending to zero at almost every `t`.
 * `MeasureTheory.LocallyIntegrable.ae_eq_zero_of_forall_intervalIntegral_eq_zero`: a locally
   integrable function with vanishing interval integrals is zero almost everywhere.
+* `MeasureTheory.ae_hasDerivAt_integral_Ioi`: if `f` is interval integrable on `[a, T]` for every
+  `T ≥ a`, then `x ↦ ∫ u in a..x, f u` has derivative `f t` at almost every `t > a`.
 * `MeasureTheory.ae_eq_zero_Ioi_of_forall_intervalIntegral_eq_zero`: a function that is
   interval integrable on `[a, T]` for every `T ≥ a` and whose integrals `∫ t in a..T, f t` all
   vanish is zero almost everywhere on `(a, ∞)`.
@@ -146,21 +148,27 @@ theorem _root_.MeasureTheory.LocallyIntegrable.ae_eq_zero_of_forall_intervalInte
   simp only [h] at h0
   exact h0.unique (hasDerivAt_const t 0)
 
+/-- **Lebesgue differentiation on a half-line.** If `f : ℝ → E` is interval integrable on `[a, T]`
+for every `T ≥ a`, then the primitive `x ↦ ∫ u in a..x, f u` has derivative `f t` at almost every
+`t > a`. -/
+theorem _root_.MeasureTheory.ae_hasDerivAt_integral_Ioi
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {a : ℝ}
+    (hf : ∀ T, a ≤ T → IntervalIntegrable f volume a T) :
+    ∀ᵐ t ∂volume.restrict (Ioi a), HasDerivAt (fun x ↦ ∫ u in a..x, f u) (f t) t := by
+  rw [ae_restrict_iff' measurableSet_Ioi]
+  filter_upwards [ae_all_iff.2 fun n : ℕ ↦ (hf (a + n) (by simp)).ae_hasDerivAt_integral]
+    with t ht hat
+  obtain ⟨n, hn⟩ := exists_nat_ge (t - a)
+  exact ht n (mem_uIcc_of_le (le_of_lt hat) (by linarith)) a left_mem_uIcc
+
 /-- If `f : ℝ → E` is interval integrable on `[a, T]` and `∫ t in a..T, f t = 0` for every `T ≥ a`,
 then `f` is zero almost everywhere on `(a, ∞)`. -/
 theorem _root_.MeasureTheory.ae_eq_zero_Ioi_of_forall_intervalIntegral_eq_zero
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {a : ℝ}
     (hf : ∀ T, a ≤ T → IntervalIntegrable f volume a T)
     (h : ∀ T, a ≤ T → ∫ t in a..T, f t = 0) : ∀ᵐ t ∂volume.restrict (Ioi a), f t = 0 := by
-  rw [ae_restrict_iff' measurableSet_Ioi]
-  filter_upwards [ae_all_iff.2 fun n : ℕ ↦ (hf (a + n) (by simp)).ae_hasDerivAt_integral]
-    with t ht hat
-  obtain ⟨n, hn⟩ := exists_nat_ge (t - a)
-  have hmem : t ∈ uIcc a (a + n) := by
-    rw [uIcc_of_le (by simp)]
-    exact ⟨le_of_lt hat, by linarith⟩
-  refine (ht n hmem a left_mem_uIcc).unique
-    ((hasDerivAt_const t (0 : E)).congr_of_eventuallyEq ?_)
+  filter_upwards [ae_hasDerivAt_integral_Ioi hf, ae_restrict_mem measurableSet_Ioi] with t ht hat
+  refine ht.unique ((hasDerivAt_const t (0 : E)).congr_of_eventuallyEq ?_)
   filter_upwards [Ioi_mem_nhds hat] with u hu using h u (le_of_lt hu)
 
 end TauCeti

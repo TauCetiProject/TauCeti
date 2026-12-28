@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.LaplaceTransform.Improper.Abscissa
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import TauCeti.Analysis.Calculus.HalfLinePrimitive
 import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.LaplaceTransform.Improper.Holomorphy
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Analysis.SpecialFunctions.Exp.Unimodality
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Exp.Decay
@@ -186,14 +186,11 @@ private theorem exists_profile_le {δ : ℝ} (ht : 0 < t) (hδ : 0 < δ) (hδt :
   have h₀ : 0 < (t - δ) / t := div_pos (by linarith) ht
   refine ⟨max ((t - δ) / t * Real.exp (1 - (t - δ) / t))
     ((t + δ) / t * Real.exp (1 - (t + δ) / t)), lt_max_of_lt_left (mul_pos h₀ (Real.exp_pos _)),
-    max_lt (mul_exp_one_sub_lt_one h₁.ne) (mul_exp_one_sub_lt_one h₂.ne'), fun u hu ↦ ?_⟩
+    max_lt (mul_exp_one_sub_lt_one h₁.ne) (mul_exp_one_sub_lt_one h₂.ne'), fun u hu ↦
+      mul_exp_one_sub_le_max h₁.le h₂.le ?_⟩
   rcases le_abs.1 hu with h | h
-  · have hle : (t + δ) / t ≤ u / t := by gcongr; linarith
-    exact (strictAntiOn_mul_exp_one_sub.antitoneOn h₂.le (h₂.le.trans hle) hle).trans
-      (le_max_right _ _)
-  · have hle : u / t ≤ (t - δ) / t := by gcongr; linarith
-    exact (strictMonoOn_mul_exp_one_sub.monotoneOn (hle.trans h₁.le) h₁.le hle).trans
-      (le_max_left _ _)
+  · right; gcongr; linarith
+  · left; gcongr; linarith
 
 /-- Where the profile is at most `q`, the kernel of degree `n ≥ m` is `O(n² qⁿ)` times a fixed
 function of `u`, even after multiplication by an exponential. -/
@@ -265,23 +262,6 @@ private theorem exists_abs_pwKernel_mul_exp_le (ht : 0 < t) (ω : ℝ) {δ : ℝ
     exact ⟨by positivity, fun h ↦ abs_pwKernel_mul_exp_le ht hn hu (hq u h) ω⟩
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- A Gamma density of rate `x` times a function of exponential type `ω < x` tends to `0` at
-infinity. -/
-private theorem tendsto_gammaDensity_smul_zero {Φ : ℝ → E} {C ω a x : ℝ} (ha : 0 ≤ a) (hω : ω < x)
-    (hC : ∀ u, 0 ≤ u → ‖Φ u‖ ≤ C * Real.exp (ω * u)) (m : ℕ) :
-    Tendsto (fun T ↦ (a * (T ^ m * Real.exp (-(x * T)))) • Φ T) atTop (𝓝 0) := by
-  have hlim : Tendsto (fun T : ℝ ↦ a * C * (T ^ m * (Real.exp ((x - ω) * T))⁻¹)) atTop (𝓝 0) := by
-    have h := (isLittleO_pow_exp_pos_mul_atTop (k := m) (sub_pos.2 hω)).tendsto_div_nhds_zero
-    simpa [div_eq_mul_inv] using h.const_mul (a * C)
-  refine squeeze_zero_norm' ?_ hlim
-  filter_upwards [eventually_ge_atTop 0] with T hT
-  have hexp : (Real.exp ((x - ω) * T))⁻¹ = Real.exp (-(x * T)) * Real.exp (ω * T) := by
-    rw [← Real.exp_neg, ← Real.exp_add]; ring_nf
-  rw [norm_smul, Real.norm_of_nonneg (by positivity)]
-  calc a * (T ^ m * Real.exp (-(x * T))) * ‖Φ T‖
-      ≤ a * (T ^ m * Real.exp (-(x * T))) * (C * Real.exp (ω * T)) := by gcongr; exact hC T hT
-    _ = _ := by rw [hexp]; ring
 
 /-- A function of exponential type that is `o(u - t)` at `t` has kernel integrals tending to `0`,
 and these integrals eventually converge absolutely. -/
@@ -403,8 +383,11 @@ private theorem smul_iteratedDeriv_eq_integral_pwKernel_smul {t C ω : ℝ} {n :
   rw [(differentiableOn_improperLaplace f).iteratedDeriv_comp_ofReal
     (isOpen_setOf_laplaceAbscissaOfConv_lt f) (n + 1) (by simpa using hs)]
   -- The boundary term of the integration by parts vanishes at infinity.
-  have hbdry : Tendsto (fun T ↦ ρ T • ∫ v in (0 : ℝ)..T, f v) atTop (𝓝 0) :=
-    tendsto_gammaDensity_smul_zero (by positivity) hω hC (n + 1)
+  have hbdry : Tendsto (fun T ↦ ρ T • ∫ v in (0 : ℝ)..T, f v) atTop (𝓝 0) := by
+    have hO : (fun T ↦ ∫ v in (0 : ℝ)..T, f v) =O[atTop] fun T ↦ Real.exp (ω * T) :=
+      .of_bound C ((eventually_ge_atTop 0).mono fun T hT ↦ by simpa using hC T hT)
+    simpa only [hρ, smul_smul, smul_zero] using
+      (Real.tendsto_pow_mul_exp_neg_mul_smul_atTop hω hO (n + 1)).const_smul a
   have hlim := hbdry.add (intervalIntegral_tendsto_integral_Ioi 0 hint tendsto_id)
   rw [zero_add] at hlim
   refine tendsto_nhds_unique ((hD.tendsto.const_smul _).congr' ?_) hlim
@@ -497,12 +480,9 @@ theorem ImproperLaplaceConvergent.ae_tendsto_postWidder (hf : ImproperLaplaceCon
       Tendsto (fun k : ℕ ↦ ((-1) ^ k / (k ! : ℝ) * (k / t) ^ (k + 1)) •
         iteratedDeriv k (fun x : ℝ ↦ improperLaplace f (x : ℂ)) (k / t)) atTop (𝓝 (f t)) := by
   obtain ⟨F, hF⟩ := improperLaplaceConvergent_iff.mp hf
-  have hint (n : ℕ) : IntervalIntegrable f volume 0 n :=
-    (hF.locallyIntegrableOn.integrableOn_uIcc_of_Ici n.cast_nonneg).intervalIntegrable
-  rw [ae_restrict_iff' measurableSet_Ioi]
-  filter_upwards [ae_all_iff.2 fun n ↦ (hint n).ae_hasDerivAt_integral] with t ht ht0
-  obtain ⟨n, hn⟩ := exists_nat_ge t
-  exact hf.tendsto_postWidder_of_hasDerivAt ht0
-    (ht n (mem_uIcc_of_le (le_of_lt ht0) hn) 0 left_mem_uIcc)
+  filter_upwards [ae_hasDerivAt_integral_Ioi fun T hT ↦
+    (hF.locallyIntegrableOn.integrableOn_uIcc_of_Ici hT).intervalIntegrable,
+    ae_restrict_mem measurableSet_Ioi] with t ht ht0
+  exact hf.tendsto_postWidder_of_hasDerivAt ht0 ht
 
 end TauCeti

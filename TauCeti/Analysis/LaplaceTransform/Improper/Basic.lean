@@ -11,6 +11,7 @@ import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.HalfLinePrimitive
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Exp.Complex
 import TauCeti.MeasureTheory.Integral.Exp.Decay
@@ -365,9 +366,8 @@ theorem HasImproperLaplace.exists_norm_intervalIntegral_le_mul_exp
               exact hC u hu.1.le)
             ((by fun_prop : Continuous fun u ↦ C * Real.exp (s₀.re * u)).intervalIntegrable _ _)
       _ = C / s₀.re * (Real.exp (s₀.re * t) - 1) := by
-          rw [intervalIntegral.integral_const_mul,
-            intervalIntegral.integral_comp_mul_left (fun x ↦ Real.exp x) hs₀.ne']
-          simp
+          rw [intervalIntegral.integral_const_mul, integral_exp_mul hs₀.ne', mul_zero,
+            Real.exp_zero]
           ring
       _ ≤ _ := by gcongr; linarith
   simp only [neg_zero, zero_mul, Complex.exp_zero, one_smul] at hparts
