@@ -13,7 +13,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
-import TauCeti.Algebra.Order.Floor.Digits
+import TauCeti.Algebra.Order.Floor.UniformMesh
 import TauCeti.Algebra.Ring.Basic
 
 /-!
@@ -163,7 +163,9 @@ theorem yarotskyApprox_natCast_div_two_pow {m k : ℕ} (hk : k ≤ 2 ^ m) :
 `1 / 4 ^ (m + 1)`. -/
 theorem yarotskyApprox_sub_sq_mem_Icc (m : ℕ) {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) :
     yarotskyApprox m x - x ^ 2 ∈ Icc (0 : ℝ) (1 / 4 ^ (m + 1)) := by
-  obtain ⟨k, hk, hkx⟩ := exists_lt_two_pow_mem_Icc_dyadic m hx
+  obtain ⟨k, hk, hkx⟩ := exists_lt_mem_Icc_add_natCast_mul (a := 0) (h := 1 / 2 ^ m)
+    (N := 2 ^ m) (by positivity) (t := x) (by simpa using hx)
+  simp only [zero_add, mul_one_div] at hkx
   rw [yarotskyApprox_sub_sq_of_mem_Icc hk hkx]
   have hba : ((k : ℝ) + 1) / 2 ^ m - k / 2 ^ m = 1 / 2 ^ m := by
     field_simp
