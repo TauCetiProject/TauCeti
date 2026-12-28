@@ -56,6 +56,16 @@ theorem det_mapQ_of_isCompl {p q : Submodule R M} (hpq : IsCompl p q) (f : M →
     Submodule.quotientEquivOfIsCompl_symm_apply, Submodule.mapQ_apply,
     Submodule.quotientEquivOfIsCompl_apply_mk]
 
+/-- An invertible endomorphism induces invertible maps on a stable submodule and its
+quotient when both are free and the ambient module is finite. -/
+theorem _root_.Submodule.isUnit_restrict_and_mapQ [Module.Finite R M] (p : Submodule R M)
+    [Module.Free R p] [Module.Finite R p] [Module.Free R (M ⧸ p)]
+    {f : M →ₗ[R] M} (hp : p ≤ p.comap f) (hf : IsUnit f) :
+    IsUnit (f.restrict hp) ∧ IsUnit (p.mapQ p f hp) := by
+  have hd := hf.map LinearMap.det
+  rw [det_eq_det_mul_det p f hp, IsUnit.mul_iff] at hd
+  simpa only [isUnit_iff_isUnit_det] using hd
+
 section Exact
 
 variable {M' M'' : Type*} [AddCommGroup M'] [Module R M'] [AddCommGroup M''] [Module R M'']

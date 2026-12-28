@@ -16,6 +16,10 @@ quotient. Thus one can test real purity on the two pieces even when the extensio
 not split. We use the characteristic roots visible in any field `Ω` with a complex
 embedding. Take a splitting field to test all eigenvalues.
 
+The characteristic-polynomial argument adapts the integer-purity proofs of
+`TauCeti.isPure_iff_of_charpoly_eq_mul`, `TauCeti.isPure_iff_restrict_and_mapQ` and
+`TauCeti.isPure_prodMap_iff` in `TauCeti.NumberTheory.WeilNumber.Pure`.
+
 See P. Deligne, *La conjecture de Weil. II*, §1.2, Stabilités (1.2.5)(i).
 -/
 
@@ -58,6 +62,7 @@ theorem iotaWeights_prodMap :
 
 /-- All characteristic roots of a direct sum in `Ω` are `ι`-pure of weight `β` exactly when
 the same holds for both summands. -/
+@[simp↓]
 theorem forall_isIotaPure_aroots_charpoly_prodMap_iff :
     (∀ α ∈ (F₁.prodMap F₂).charpoly.aroots Ω, IsIotaPure ι q β α) ↔
       (∀ α ∈ F₁.charpoly.aroots Ω, IsIotaPure ι q β α) ∧
@@ -67,7 +72,7 @@ theorem forall_isIotaPure_aroots_charpoly_prodMap_iff :
 end
 
 variable (W : Submodule K V) [Module.Free K W] [Module.Finite K W]
-  [Module.Free K (V ⧸ W)] [Module.Finite K (V ⧸ W)] (hW : W ≤ W.comap F)
+  [Module.Free K (V ⧸ W)] (hW : W ≤ W.comap F)
 
 /-- The real weights of `F` are the union of those on a stable submodule and its quotient. -/
 theorem _root_.Submodule.iotaWeights_eq_union :
@@ -83,11 +88,5 @@ theorem _root_.Submodule.forall_isIotaPure_aroots_charpoly_iff_restrict_and_mapQ
       (∀ α ∈ (W.mapQ W F hW).charpoly.aroots Ω, IsIotaPure ι q β α) :=
   forall_isIotaPure_aroots_charpoly_iff_of_charpoly_eq_mul
     (LinearMap.charpoly_eq_charpoly_restrict_mul_charpoly_mapQ W F hW)
-
-/- For an invertible action, both induced actions are again invertible. -/
-example (hF : IsUnit F) : IsUnit (F.restrict hW) ∧ IsUnit (W.mapQ W F hW) := by
-  rw [LinearMap.isUnit_iff_isUnit_det, LinearMap.det_eq_det_mul_det W F hW,
-    IsUnit.mul_iff] at hF
-  simpa only [LinearMap.isUnit_iff_isUnit_det] using hF
 
 end TauCeti
