@@ -499,8 +499,8 @@ lemma rank_lt_of_last_of_pre_eq_nil (hω : ω.Nontrivial) (hc : c.fst ≠ 1) (hd
     have h' := mul_mul_ne_zero (mul_comm (X a) d.snd ▸ ha ▸ d.mul_ne_zero) (X_ne_one a) h
     rw [← mul_assoc, mul_comm d.snd, ← ha, hvu, mul_assoc] at h'
     exact right_ne_zero_of_mul h'
-  rw [rank_of_fst_ne_one hc, rank_of_fst_ne_one hd, htop, htop', tailRank_cons_concat hvu₀, tailRank,
-    Nat.lt_succ_iff]
+  rw [rank_of_fst_ne_one hc, rank_of_fst_ne_one hd, htop, htop', tailRank_cons_concat hvu₀,
+    tailRank, Nat.lt_succ_iff]
   refine (List.suffix_rtakeWhile_iff.2 ⟨?_, fun x hx ↦ ?_⟩).length_le
   · refine (List.suffix_cons_iff.1 (List.rtakeWhile_suffix _ _)).resolve_left fun h ↦ ?_
     simpa [har] using List.rtakeWhile_eq_self_iff.1 h r (List.mem_cons_of_mem _ hr)
