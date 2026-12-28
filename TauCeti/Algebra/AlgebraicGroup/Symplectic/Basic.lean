@@ -138,6 +138,13 @@ theorem finiteTypeCoordinateHopfAlgebra_obj :
     (finiteTypeCoordinateHopfAlgebra R m).obj = coordinateHopfAlgebra R m :=
   ConstantForm.finiteTypeCoordinateHopfAlgebra_obj R (m + m) (JFin m R)
 
+/-- The finite-type object is `coordinateHopfAlgebra R m`, bundled by
+`FiniteTypeCommHopfAlgCat.of`. -/
+theorem finiteTypeCoordinateHopfAlgebra_eq_of :
+    finiteTypeCoordinateHopfAlgebra R m =
+      FiniteTypeCommHopfAlgCat.of R (coordinateHopfAlgebra R m) :=
+  ObjectProperty.FullSubcategory.ext (finiteTypeCoordinateHopfAlgebra_obj R m)
+
 /-- The closed-subgroup inclusion from the symplectic subgroup scheme into the named general
 linear group scheme. -/
 noncomputable abbrev inclusion : groupScheme R m ⟶ GeneralLinear.groupScheme R (m + m) :=

@@ -229,6 +229,31 @@ theorem coe_reindexEquiv_symm (e : ι ≃ κ) (g : adelicUnitaryGroup E (s ∘ e
         e.symm.reindexGL _ (g : GL κ (InfiniteAdeleRing E) × GL κ 𝔸ᶠ[E]).2) :=
   (rfl)
 
+variable (E) in
+/-- The isomorphism `G(s) ≃* G(t)` reindexing both components of an adelic matrix along
+`e : ι ≃ κ`, for signs with `s ∘ e.symm = t`; its inverse reindexes along `e.symm`. -/
+def reindexEquivOfEq (e : ι ≃ κ) {s : ι → ℤˣ} {t : κ → ℤˣ} (h : s ∘ e.symm = t) :
+    adelicUnitaryGroup E s ≃* adelicUnitaryGroup E t :=
+  (reindexEquiv E e s).trans (MulEquiv.subgroupCongr (congrArg (adelicUnitaryGroup E) h))
+
+/-- `reindexEquivOfEq E e h` reindexes both components along `e`. -/
+@[simp]
+theorem coe_reindexEquivOfEq (e : ι ≃ κ) {s : ι → ℤˣ} {t : κ → ℤˣ} (h : s ∘ e.symm = t)
+    (g : adelicUnitaryGroup E s) :
+    (reindexEquivOfEq E e h g : GL κ (InfiniteAdeleRing E) × GL κ 𝔸ᶠ[E]) =
+      (e.reindexGL _ (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1,
+        e.reindexGL _ (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2) := by
+  simp [reindexEquivOfEq, MulEquiv.subgroupCongr_apply]
+
+/-- The inverse of `reindexEquivOfEq E e h` reindexes both components along `e.symm`. -/
+@[simp]
+theorem coe_reindexEquivOfEq_symm (e : ι ≃ κ) {s : ι → ℤˣ} {t : κ → ℤˣ} (h : s ∘ e.symm = t)
+    (g : adelicUnitaryGroup E t) :
+    ((reindexEquivOfEq E e h).symm g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]) =
+      (e.symm.reindexGL _ (g : GL κ (InfiniteAdeleRing E) × GL κ 𝔸ᶠ[E]).1,
+        e.symm.reindexGL _ (g : GL κ (InfiniteAdeleRing E) × GL κ 𝔸ᶠ[E]).2) := by
+  simp [reindexEquivOfEq, MulEquiv.subgroupCongr_symm_apply]
+
 end adelicUnitaryGroup
 
 /-! ### Orthogonal sums of spaces -/

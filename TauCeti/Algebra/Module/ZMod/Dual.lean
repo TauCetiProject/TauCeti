@@ -47,7 +47,7 @@ The case `n = p` prime is the linear algebra of the `𝔽_p`-vector space `M`.
   separation for equivariant maps to any `N ≃+ ZMod n` when a monoid acts trivially on `M` and
   `N`.
 * `TauCeti.exists_addMonoidHom_apply_eq_of_nsmul_eq_zero`: for prime `p`, a nonzero element of a
-  `p`-torsion group is sent to any prescribed `p`-torsion element of an additive commutative group.
+  `p`-torsion group is sent to any prescribed `p`-torsion element of an additive group.
 * `TauCeti.forall_eq_zero_and_exists_eq_of_bijective_flip`: a pairing `M × M' → ZMod n`, `M`
   finite and killed by `n`, one of whose adjoints `M' → (M →+ ZMod n)` is bijective, is perfect;
   `TauCeti.forall_eq_zero_and_exists_eq_of_bijective_flip_of_addEquiv` reads it through additive
@@ -79,9 +79,9 @@ theorem exists_addMonoidHom_zmod_apply_ne_zero (hM : ∀ x : M, n • x = 0) {a 
   simpa [h, ← Units.val_eq_one, ← toAdd_eq_zero] using this.symm
 
 /-- On a `p`-torsion additive commutative group (`p` prime), every nonzero element is sent to any
-prescribed `p`-torsion element of any additive commutative group by some additive homomorphism. -/
+prescribed `p`-torsion element of any additive group by some additive homomorphism. -/
 theorem exists_addMonoidHom_apply_eq_of_nsmul_eq_zero {p : ℕ} [Fact p.Prime] {V W : Type*}
-    [AddCommGroup V] [AddCommGroup W] (hV : ∀ v : V, p • v = 0)
+    [AddCommGroup V] [AddGroup W] (hV : ∀ v : V, p • v = 0)
     {v : V} (hv : v ≠ 0) (w : W) (hw : p • w = 0) : ∃ φ : V →+ W, φ v = w := by
   let _ := AddCommGroup.zmodModule hV
   obtain ⟨f, hf⟩ := by

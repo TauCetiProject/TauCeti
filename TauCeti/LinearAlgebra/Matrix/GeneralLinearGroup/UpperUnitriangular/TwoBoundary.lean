@@ -752,6 +752,21 @@ theorem twoBoundaryConjHom_mk (u : upperUnitriangularGroup (Fin (n + 1)) R) :
       MulAut.conjNormal u :=
   QuotientGroup.lift_mk _ _ _
 
+/-- For `r + s < n`, the image of `P_(r,s)` in `Uₙ₊₁(R)/Z` lies in the kernel of
+`twoBoundaryConjHom` (so the conjugation action factors through `Uₙ₊₁(R)/P_(r,s)`). -/
+theorem map_twoBoundarySubgroup_le_ker_twoBoundaryConjHom (hrs : r + s < n) :
+    (twoBoundarySubgroup (R := R) n r s).map
+        (QuotientGroup.mk' (Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R))) ≤
+      (twoBoundaryConjHom (R := R) (n := n) (r := r) (s := s)).ker := by
+  have hcomm := isMulCommutative_twoBoundarySubgroup (R := R) hrs
+  rintro _ ⟨u, hu, rfl⟩
+  rw [MonoidHom.mem_ker, QuotientGroup.mk'_apply, twoBoundaryConjHom_mk]
+  refine MulEquiv.ext fun ⟨v, hv⟩ ↦ Subtype.ext ?_
+  have hmul : (u : upperUnitriangularGroup (Fin (n + 1)) R) * v = v * u :=
+    congrArg Subtype.val
+      (hcomm.is_comm.comm (⟨u, hu⟩ : twoBoundarySubgroup (R := R) n r s) ⟨v, hv⟩)
+  exact mul_inv_eq_iff_eq_mul.2 hmul
+
 /-- Conjugation by any element of `Uₙ₊₁(R)/Z` preserves the corner subgroup inside `P_(r,s)`. -/
 theorem twoBoundaryConjHom_map_corner
     (q : upperUnitriangularGroup (Fin (n + 1)) R ⧸
@@ -791,6 +806,20 @@ theorem twoBoundaryQuotientConjHom_mk
       QuotientGroup.mk (MulAut.conjNormal u x) := by
   rw [twoBoundaryQuotientConjHom, MonoidHom.coe_mk, OneHom.coe_mk, QuotientGroup.congr_mk,
     twoBoundaryConjHom_mk]
+
+/-- For `r + s < n`, the image of `P_(r,s)` in `Uₙ₊₁(R)/Z` lies in the kernel of
+`twoBoundaryQuotientConjHom` (so the conjugation action factors through `Uₙ₊₁(R)/P_(r,s)`). -/
+theorem map_twoBoundarySubgroup_le_ker_twoBoundaryQuotientConjHom (hrs : r + s < n) :
+    (twoBoundarySubgroup (R := R) n r s).map
+        (QuotientGroup.mk' (Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R))) ≤
+      (twoBoundaryQuotientConjHom (R := R) (n := n) (r := r) (s := s)).ker := by
+  intro q hq
+  have hker := map_twoBoundarySubgroup_le_ker_twoBoundaryConjHom (R := R) hrs hq
+  rw [MonoidHom.mem_ker] at hker ⊢
+  ext x
+  obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective x
+  simp only [twoBoundaryQuotientConjHom, MonoidHom.coe_mk, OneHom.coe_mk,
+    QuotientGroup.congr_mk, hker, MulAut.one_apply]
 
 end Conjugation
 

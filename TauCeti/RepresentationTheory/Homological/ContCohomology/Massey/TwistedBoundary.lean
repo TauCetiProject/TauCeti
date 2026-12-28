@@ -211,7 +211,7 @@ theorem TwoBoundaryQuotientModule.ofQuotient_inv
     (TwoBoundaryQuotientModule.ofQuotient (hrs := hrs) (β := β) x⁻¹) =
       -TwoBoundaryQuotientModule.ofQuotient x := rfl
 
-private noncomputable def twoBoundaryModuleAddEquiv :
+@[expose] noncomputable def twoBoundaryModuleAddEquiv :
     Additive (twoBoundarySubgroup (R := R) n r s) ≃+ TwoBoundaryModule hrs β where
   toFun x := TwoBoundaryModule.ofSubgroup (Additive.toMul x)
   invFun x := Additive.ofMul x.toSubgroup
@@ -219,7 +219,7 @@ private noncomputable def twoBoundaryModuleAddEquiv :
   right_inv _ := rfl
   map_add' _ _ := rfl
 
-private noncomputable def twoBoundaryQuotientModuleAddEquiv :
+@[expose] noncomputable def twoBoundaryQuotientModuleAddEquiv :
     TwoBoundaryQuotientModule hrs β ≃+
       Additive (twoBoundarySubgroup (R := R) n r s ⧸
         (superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup n r s)) where
@@ -243,12 +243,7 @@ noncomputable instance : DistribMulAction Γ (TwoBoundaryModule hrs β) :=
   letI : MulDistribMulAction Γ (twoBoundarySubgroup (R := R) n r s) :=
     MulDistribMulAction.compHom _
       ((twoBoundaryConjHom (R := R) (n := n) (r := r) (s := s)).comp β)
-  ({ toFun := fun x ↦ Additive.ofMul x.toSubgroup
-     invFun := fun x ↦ TwoBoundaryModule.ofSubgroup (Additive.toMul x)
-     left_inv := fun _ ↦ rfl
-     right_inv := fun _ ↦ rfl
-     map_add' := fun _ _ ↦ rfl } :
-    TwoBoundaryModule hrs β ≃+ Additive (twoBoundarySubgroup (R := R) n r s)).distribMulAction Γ
+  (twoBoundaryModuleAddEquiv hrs β).symm.distribMulAction Γ
 
 /-- The action on `TwoBoundaryModule` is computed by `twoBoundaryConjHom`. -/
 @[simp]
@@ -272,14 +267,7 @@ noncomputable instance : DistribMulAction Γ (TwoBoundaryQuotientModule hrs β) 
       (superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup n r s)) :=
     MulDistribMulAction.compHom _
       ((twoBoundaryQuotientConjHom (R := R) (n := n) (r := r) (s := s)).comp β)
-  ({ toFun := fun x ↦ Additive.ofMul x.toQuotient
-     invFun := fun x ↦ TwoBoundaryQuotientModule.ofQuotient (Additive.toMul x)
-     left_inv := fun _ ↦ rfl
-     right_inv := fun _ ↦ rfl
-     map_add' := fun _ _ ↦ rfl } :
-    TwoBoundaryQuotientModule hrs β ≃+
-      Additive (twoBoundarySubgroup (R := R) n r s ⧸
-        (superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup n r s))).distribMulAction Γ
+  (twoBoundaryQuotientModuleAddEquiv hrs β).distribMulAction Γ
 
 /-- The action on `TwoBoundaryQuotientModule` is computed by `twoBoundaryQuotientConjHom`. -/
 @[simp]
@@ -384,17 +372,20 @@ private theorem twoBoundaryShortExact_exact (x : TwoBoundaryModule hrs β) :
   · intro hx
     have hx' : (QuotientGroup.mk x.toSubgroup :
         twoBoundarySubgroup (R := R) n r s ⧸
-          (superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup n r s)) = 1 :=
-      congrArg TwoBoundaryQuotientModule.toQuotient hx
+          (superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup n r s)) = 1 := by
+      simpa only [twoBoundaryProjHom_apply_toQuotient, TwoBoundaryQuotientModule.toQuotient_zero]
+        using congrArg TwoBoundaryQuotientModule.toQuotient hx
     have hmem : x.toSubgroup.val ∈ Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R) := by
       rw [center_eq_superdiagonalSubgroup]; exact (QuotientGroup.eq_one_iff x.toSubgroup).1 hx'
     obtain ⟨t, ht⟩ := (range_cornerHom (R := R) (n := n)).symm ▸ hmem
     refine ⟨t.toAdd, TwoBoundaryModule.ext (Subtype.ext ?_)⟩
-    simpa [twoBoundaryInclHom, twoBoundaryModuleAddEquiv, ofAdd_toAdd] using ht
+    rw [twoBoundaryInclHom_apply_val, ofAdd_toAdd]
+    exact ht
   · rintro ⟨t, rfl⟩
     apply TwoBoundaryQuotientModule.ext
+    rw [twoBoundaryProjHom_apply_toQuotient, TwoBoundaryQuotientModule.toQuotient_zero]
     apply (QuotientGroup.eq_one_iff _).2
-    rw [Subgroup.mem_subgroupOf]
+    rw [Subgroup.mem_subgroupOf, twoBoundaryInclHom_apply_val]
     exact center_eq_superdiagonalSubgroup (R := R) (n := n) ▸
       cornerHom_mem_center (Multiplicative.ofAdd t)
 
@@ -421,11 +412,13 @@ noncomputable def twoBoundaryShortExact (htriv : ∀ (g : Γ) (t : R), g • t =
     rw [← hu, twoBoundaryQuotientConjHom_mk, twoBoundaryConjHom_mk]
   incl_injective := fun _ _ h ↦ by
     have : NeZero n := ⟨by omega⟩
-    exact Multiplicative.ofAdd.injective (cornerHom_injective
-      (congrArg (fun x : TwoBoundaryModule hrs β ↦ x.toSubgroup.val) h))
+    have hval := congrArg (fun x : TwoBoundaryModule hrs β ↦ x.toSubgroup.val) h
+    rw [twoBoundaryInclHom_apply_val, twoBoundaryInclHom_apply_val] at hval
+    exact Multiplicative.ofAdd.injective (cornerHom_injective hval)
   proj_surjective := fun q ↦ by
     obtain ⟨x, hx⟩ := QuotientGroup.mk_surjective q.toQuotient
-    exact ⟨TwoBoundaryModule.ofSubgroup x, TwoBoundaryQuotientModule.ext hx⟩
+    exact ⟨TwoBoundaryModule.ofSubgroup x,
+      TwoBoundaryQuotientModule.ext ((twoBoundaryProjHom_apply_toQuotient hrs β _).trans hx)⟩
   exact := twoBoundaryShortExact_exact hrs β
 
 /-- The inclusion of `twoBoundaryShortExact` sends `t : R` to the corner transvection `e₀ₙ(t)`. -/
@@ -505,20 +498,17 @@ theorem eq_twoBoundaryAddSection_of_corner_eq_zero
         Matrix (Fin (n + 1)) (Fin (n + 1)) R) 0 (Fin.last n) = 0) :
     s₀ = twoBoundaryAddSection hrs β htriv := by
   ext q : 2
-  apply (twoBoundaryEquiv (R := R) hrs).injective
-  refine Multiplicative.toAdd.injective (Prod.ext ?_ ?_)
-  · simpa [toAdd_twoBoundaryEquiv_apply] using
-      (hcorner q).trans (twoBoundaryAddSection_corner_eq_zero hrs β htriv q).symm
+  refine twoBoundarySubgroup_ext (by omega) (by omega) ?_ ?_
+  · exact (hcorner q).trans (twoBoundaryAddSection_corner_eq_zero hrs β htriv q).symm
   · have hproj : ((twoBoundaryShortExact hrs β htriv).proj (s₀ q)).toQuotient =
         ((twoBoundaryShortExact hrs β htriv).proj
           (twoBoundaryAddSection hrs β htriv q)).toQuotient :=
       congrArg TwoBoundaryQuotientModule.toQuotient
         ((s₀.proj_apply q).trans ((twoBoundaryAddSection hrs β htriv).proj_apply q).symm)
     rw [twoBoundaryShortExact_proj_toQuotient, twoBoundaryShortExact_proj_toQuotient] at hproj
-    have he := congrArg (fun z ↦ (twoBoundaryQuotientEquiv (R := R) (n := n) (r := r) (s := s)
-      (by omega) (by omega) z).toAdd) hproj
-    simpa [-twoBoundaryAddSection_toSubgroup, twoBoundaryQuotientEquiv_mk,
-      toAdd_twoBoundaryEquiv_apply] using he
+    have he := congrArg (twoBoundaryQuotientEquiv (R := R) (n := n) (r := r) (s := s)
+      (by omega) (by omega)) hproj
+    simpa only [twoBoundaryQuotientEquiv_mk] using he
 
 end Sequence
 
@@ -531,13 +521,9 @@ variable [TopologicalSpace R] [DiscreteTopology R] [DistribMulAction Γ R]
 
 /-- Restricting the action on `TwoBoundaryModule` to a subgroup `H ≤ Γ` identifies with the
 module attached to `β|_H`. -/
-def twoBoundaryModuleRestrictEquiv :
-    TwoBoundaryModule hrs (β.comp H.subtype) ≃+ TwoBoundaryModule hrs β where
-  toFun x := TwoBoundaryModule.ofSubgroup x.toSubgroup
-  invFun x := TwoBoundaryModule.ofSubgroup x.toSubgroup
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_add' _ _ := rfl
+noncomputable def twoBoundaryModuleRestrictEquiv :
+    TwoBoundaryModule hrs (β.comp H.subtype) ≃+ TwoBoundaryModule hrs β :=
+  (twoBoundaryModuleAddEquiv hrs (β.comp H.subtype)).symm.trans (twoBoundaryModuleAddEquiv hrs β)
 
 omit [TopologicalSpace R] [DiscreteTopology R] [DistribMulAction Γ R] in
 /-- `twoBoundaryModuleRestrictEquiv` preserves the underlying element of `P_(r,s)`. -/
@@ -561,13 +547,10 @@ theorem twoBoundaryModuleRestrictEquiv_smul (h : H)
 
 /-- Restricting the action on `TwoBoundaryQuotientModule` to a subgroup `H ≤ Γ` identifies with
 the quotient module attached to `β|_H`. -/
-def twoBoundaryQuotientModuleRestrictEquiv :
-    TwoBoundaryQuotientModule hrs (β.comp H.subtype) ≃+ TwoBoundaryQuotientModule hrs β where
-  toFun x := TwoBoundaryQuotientModule.ofQuotient x.toQuotient
-  invFun x := TwoBoundaryQuotientModule.ofQuotient x.toQuotient
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_add' _ _ := rfl
+noncomputable def twoBoundaryQuotientModuleRestrictEquiv :
+    TwoBoundaryQuotientModule hrs (β.comp H.subtype) ≃+ TwoBoundaryQuotientModule hrs β :=
+  (twoBoundaryQuotientModuleAddEquiv hrs (β.comp H.subtype)).trans
+    (twoBoundaryQuotientModuleAddEquiv hrs β).symm
 
 omit [TopologicalSpace R] [DiscreteTopology R] [DistribMulAction Γ R] in
 /-- `twoBoundaryQuotientModuleRestrictEquiv` preserves the underlying element of `P_(r,s)/Z`. -/
@@ -615,16 +598,11 @@ omit [TopologicalSpace R] [DiscreteTopology R] [DistribMulAction Γ R] in
 induced by `twoBoundaryQuotientModuleRestrictEquiv`. -/
 noncomputable def twoBoundaryPointwiseHomRestrict :
     PointwiseHom Γ (TwoBoundaryQuotientModule hrs β) R →+
-      PointwiseHom H (TwoBoundaryQuotientModule hrs (β.comp H.subtype)) R where
-  toFun φ := PointwiseHom.of H
-    ((PointwiseHom.toInternalHom φ).toAddMonoidHom.comp
-      (twoBoundaryQuotientModuleRestrictEquiv hrs β H).toAddMonoidHom)
-  map_zero' := PointwiseHom.ext fun _ ↦ by
-    simp only [PointwiseHom.of_apply, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
-      PointwiseHom.toInternalHom_apply, PointwiseHom.zero_apply]
-  map_add' _ _ := PointwiseHom.ext fun _ ↦ by
-    simp only [PointwiseHom.of_apply, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
-      PointwiseHom.toInternalHom_apply, PointwiseHom.add_apply]
+      PointwiseHom H (TwoBoundaryQuotientModule hrs (β.comp H.subtype)) R :=
+  ((PointwiseHom.toInternalHom (G := H)).symm.toAddMonoidHom.comp
+    ((InternalHom.toAddMonoidHomAddEquiv H _ R).symm.toAddMonoidHom.comp
+      (AddMonoidHom.compHom' (twoBoundaryQuotientModuleRestrictEquiv hrs β H).toAddMonoidHom))).comp
+    PointwiseHom.evalPairing
 
 omit [TopologicalSpace R] [DiscreteTopology R] [DistribMulAction Γ R] in
 /-- Evaluation formula for `twoBoundaryPointwiseHomRestrict`. -/
@@ -634,19 +612,18 @@ theorem twoBoundaryPointwiseHomRestrict_apply
     (q : TwoBoundaryQuotientModule hrs (β.comp H.subtype)) :
     twoBoundaryPointwiseHomRestrict hrs β H φ q =
       φ (twoBoundaryQuotientModuleRestrictEquiv hrs β H q) := by
-  simp only [twoBoundaryPointwiseHomRestrict, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
-    PointwiseHom.of_apply, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
-    PointwiseHom.toInternalHom_apply]
+  simp only [twoBoundaryPointwiseHomRestrict, AddMonoidHom.comp_apply,
+    AddEquiv.coe_toAddMonoidHom, AddMonoidHom.compHom', AddMonoidHom.flip_apply,
+    InternalHom.toAddMonoidHomAddEquiv_symm_apply, PointwiseHom.toInternalHom_symm_apply]
+  exact PointwiseHom.evalPairing_apply φ (twoBoundaryQuotientModuleRestrictEquiv hrs β H q)
 
 omit [DiscreteTopology R] [DistribMulAction Γ R] in
 /-- `twoBoundaryPointwiseHomRestrict` is continuous. -/
 theorem continuous_twoBoundaryPointwiseHomRestrict :
     Continuous (twoBoundaryPointwiseHomRestrict (R := R) hrs β H) :=
   PointwiseHom.continuous_iff.2 fun q ↦ by
-    simpa only [twoBoundaryPointwiseHomRestrict_apply, id_eq] using
-      (PointwiseHom.continuous_iff.1 (continuous_id :
-        Continuous (id : PointwiseHom Γ (TwoBoundaryQuotientModule hrs β) R → _)))
-        (twoBoundaryQuotientModuleRestrictEquiv hrs β H q)
+    simpa only [twoBoundaryPointwiseHomRestrict_apply] using
+      continuous_eval_const (twoBoundaryQuotientModuleRestrictEquiv hrs β H q)
 
 omit [TopologicalSpace R] [DiscreteTopology R] in
 /-- `twoBoundaryPointwiseHomRestrict` is `H`-equivariant. -/
@@ -737,26 +714,6 @@ end TwistedModules
 
 section Lifting
 
-private theorem twoBoundary_incl_corner_eq {Γ : Type*} [Group Γ] {R : Type} [Ring R]
-    [TopologicalSpace R] [DiscreteTopology R] {n r s : ℕ} [DistribMulAction Γ R]
-    (hrs : r + s < n)
-    (β : Γ →* upperUnitriangularGroup (Fin (n + 1)) R ⧸
-      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R))
-    (htriv : ∀ (g : Γ) (t : R), g • t = t) (b : TwoBoundaryModule hrs β)
-    (h0 : (twoBoundaryShortExact hrs β htriv).proj b = 0) :
-    (twoBoundaryShortExact hrs β htriv).incl
-      (((b.toSubgroup.val : GL (Fin (n + 1)) R) :
-        Matrix (Fin (n + 1)) (Fin (n + 1)) R) 0 (Fin.last n)) = b := by
-  have : NeZero n := ⟨by omega⟩
-  obtain ⟨t, ht⟩ := ((twoBoundaryShortExact hrs β htriv).exact b).1 h0
-  have h1 := congrArg (fun x : TwoBoundaryModule hrs β ↦
-    ((x.toSubgroup.val : GL (Fin (n + 1)) R) :
-      Matrix (Fin (n + 1)) (Fin (n + 1)) R) 0 (Fin.last n)) ht
-  have hincl_t : (((twoBoundaryShortExact hrs β htriv).incl t).toSubgroup.val :
-      GL (Fin (n + 1)) R) 0 (Fin.last n) = t := by
-    rw [twoBoundaryShortExact_incl_val, cornerHom_apply, coe_transvection_apply_same, toAdd_ofAdd]
-  rwa [← (hincl_t.symm.trans h1)]
-
 /-- Recover the boundary retraction `P →* Multiplicative (ZMod m)` and its equivariance from an
 equivariant additive section of `twoBoundaryShortExact`. -/
 private theorem exists_retraction_of_equivariantSection {Γ : Type*} [Group Γ] {m n r s : ℕ}
@@ -782,17 +739,16 @@ private theorem exists_retraction_of_equivariantSection {Γ : Type*} [Group Γ] 
           f ⟨M * Q * M⁻¹, twoBoundarySubgroup_normal.conj_mem Q hQ M⟩ = f ⟨Q, hQ⟩) := by
   have : NeZero n := ⟨by omega⟩
   let S := twoBoundaryShortExact hrs' β htriv
-  let ret : TwoBoundaryModule hrs' β → ZMod m := fun b ↦
-    ((b - s₀ (S.proj b)).toSubgroup.val : GL (Fin (n + 1)) (ZMod m)) 0 (Fin.last n)
+  let d : TwoBoundaryModule hrs' β →+ TwoBoundaryModule hrs' β :=
+    AddMonoidHom.id _ - s₀.toAddMonoidHom.comp S.proj
+  let ret : TwoBoundaryModule hrs' β →+ ZMod m :=
+    d.codLift S.incl S.incl_injective fun b ↦ (S.exact _).1 (by
+      simp only [d, sub_apply, AddMonoidHom.id_apply, AddMonoidHom.comp_apply, map_sub]
+      rw [show s₀.toAddMonoidHom (S.proj b) = s₀ (S.proj b) from rfl, s₀.proj_apply, sub_self])
   have hincl (b : TwoBoundaryModule hrs' β) : S.incl (ret b) = b - s₀ (S.proj b) :=
-    twoBoundary_incl_corner_eq hrs' β htriv (b - s₀ (S.proj b)) (by simp [S])
+    AddMonoidHom.comp_codLift_apply d S.incl S.incl_injective _ b
   let f : twoBoundarySubgroup (R := ZMod m) n r s →* Multiplicative (ZMod m) :=
-    { toFun := fun Q ↦ Multiplicative.ofAdd (ret (TwoBoundaryModule.ofSubgroup Q))
-      map_one' := congrArg Multiplicative.ofAdd (S.incl_injective (by
-        rw [hincl, TwoBoundaryModule.ofSubgroup_one, map_zero, map_zero, map_zero, sub_self]))
-      map_mul' := fun Q Q' ↦ Multiplicative.toAdd.injective <| S.incl_injective <| by
-        simp only [toAdd_mul, toAdd_ofAdd, map_add, hincl, TwoBoundaryModule.ofSubgroup_mul]
-        abel }
+    (ret.comp (twoBoundaryModuleAddEquiv hrs' β).toAddMonoidHom).toMultiplicativeRight
   refine ⟨f, fun Q hQ ↦ ?_, fun g M hM Q hQ ↦ ?_⟩
   · obtain ⟨t, ht⟩ := (range_cornerHom (R := ZMod m) (n := n)).symm ▸ hQ
     have hQeq : TwoBoundaryModule.ofSubgroup (hrs := hrs') (β := β) Q = S.incl t.toAdd :=
@@ -801,7 +757,7 @@ private theorem exists_retraction_of_equivariantSection {Γ : Type*} [Group Γ] 
         exact ht.symm))
     have ht_ret : ret (S.incl t.toAdd) = t.toAdd :=
       S.incl_injective (by rw [hincl, S.proj_incl, map_zero, sub_zero])
-    calc (f Q).toAdd = t.toAdd := by rw [← ht_ret]; simp [f, hQeq]
+    calc (f Q).toAdd = t.toAdd := by rw [← ht_ret]; simp [f, hQeq, twoBoundaryModuleAddEquiv]
       _ = _ := by rw [← ht, cornerHom_apply, coe_transvection_apply_same]
   · refine Multiplicative.toAdd.injective <| S.incl_injective ?_
     let b := TwoBoundaryModule.ofSubgroup (hrs := hrs') (β := β) ⟨Q, hQ⟩
@@ -996,10 +952,10 @@ theorem exists_twoBoundary_lift_of_neg_pullbackCornerExtensionClass_mem_range
       eq_mul_inv_of_mul_eq (mul_twoBoundaryLift_eq hrs ha_group g h).symm
     obtain ⟨ξ, ρ', hξcont, hρ'⟩ := exists_central_mul_hom_of_H2pi_eq_zero htriv hdef hδ
     have hρ'open : IsOpen (ρ'.ker : Set Γ) :=
-      ρ'.isOpen_ker_of_discrete_coordinate hξcont
-        ((hcont_c.isOpen_preimage {cHat 1} (isOpen_discrete _)).inter hβ)
-        ⟨rfl, one_mem _⟩ fun g ⟨hcg, hβg⟩ hξg ↦ by
-          rw [hρ' g, hρ' 1, hξg, hcg, MonoidHom.mem_ker.1 hβg, β.map_one]
+      ρ'.isOpen_ker_of_discrete_coordinate hξcont.continuousAt
+        (((hcont_c.isOpen_preimage {cHat 1} (isOpen_discrete _)).inter hβ).mem_nhds
+          ⟨rfl, one_mem _⟩) fun g ⟨hcg, hβg⟩ hξg ↦ by
+            rw [hρ' g, hρ' 1, hξg, hcg, MonoidHom.mem_ker.1 hβg, β.map_one]
     refine ⟨ρ', hρ'open, fun g ↦ ?_⟩
     let x := (cornerSection (β g))⁻¹ * (cHat g).val⁻¹ * cornerSection (β g)
     have hx : x ∈ twoBoundarySubgroup (R := R) n r s := by

@@ -43,7 +43,10 @@ variable {S M : Type*} [TopologicalSpace S] [TopologicalSpace M]
 
 /-- A continuous map is incompressible when it is a topological embedding and induces an injective
 map on fundamental groups at every basepoint.  The separate embedding conjunct is intentional:
-π₁-injectivity alone does not prevent a map from identifying points. -/
+π₁-injectivity alone does not prevent a map from identifying points.
+
+If `S` is simply connected, every embedding of `S` satisfies this, so an embedded sphere counts as
+incompressible even when it bounds a ball. Many authors exclude spheres from the notion. -/
 def IsIncompressible (f : C(S, M)) : Prop :=
   IsEmbedding f ∧ ∀ s : S, Function.Injective (FundamentalGroup.map f s)
 

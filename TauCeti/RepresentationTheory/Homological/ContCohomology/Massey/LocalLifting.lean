@@ -11,9 +11,11 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.TwoBoundary
 public import TauCeti.NumberTheory.LocalField.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Massey.Dwyer
+import TauCeti.Data.Fin.Basic
 import TauCeti.Data.ZMod.TrivialAction
 import TauCeti.FieldTheory.Galois.Complex
 import TauCeti.FieldTheory.GaloisCohomology.ArtinSchreier
+import TauCeti.FieldTheory.GaloisCohomology.TrivialFp
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.AdjacentQuotient
 import TauCeti.LinearAlgebra.Matrix.UnitriangularP
@@ -157,7 +159,7 @@ theorem refinedLocalLifting_nonarchimedean (K : Type) [Field K] [ValuativeRel K]
         let _ := continuousSMul_twoBoundaryQuotientModule hrs' ρ hρ
         exact (dualityMap1_kummerCoeff_bijective hpU _
           (nsmul_twoBoundaryQuotientModule_eq_zero hrs' ρ
-            fun a ↦ by simp [nsmul_eq_mul])).2
+            (ZModModule.char_nsmul_eq_zero p))).2
     · obtain ⟨ρ', hρ', hcomp⟩ :=
         exists_lift_nonarchimedean_of_charP_or_not_mu K p (Or.inr hmu) ρ hρ
       exact exists_twoBoundary_lift_of_lift hρ' hcomp
@@ -186,7 +188,7 @@ theorem refinedLocalLifting_real (p : ℕ) [Fact p.Prime] {n r s : ℕ} (hrs : r
       let _ := continuousSMul_twoBoundaryQuotientModule hrs' ρ hρ
       exact (dualityMap1_kummerCoeff_real_bijective
         (nsmul_twoBoundaryQuotientModule_eq_zero hrs' ρ
-          fun a ↦ by simp [nsmul_eq_mul, CharTwo.two_eq_zero])).2
+          (ZModModule.char_nsmul_eq_zero 2))).2
   · obtain ⟨k, hk⟩ := isPGroup_iff_exists_pow_pow_eq_one.mp
       ((isPGroup_upperUnitriangularGroup (m := Fin (n + 1)) (R := ZMod p) (p := p)).to_quotient
         (Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) (ZMod p))))
@@ -245,18 +247,10 @@ theorem localMasseyVanishing (K : Type) [Field K] (hK : IsLocalField K) (p : ℕ
     rw [← MonoidHom.mem_ker, ker_adjacentHom]
     exact twoBoundarySubgroup_le_superdiagonalSubgroup (m := 2) (by omega) (by omega)
       (mem_twoBoundarySubgroup_iff.2 hxb)
-  have hdiff :
-      (ρ' g * x)⁻¹ * u ∈ Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) (ZMod p)) :=
-    (QuotientGroup.eq.1 (hxeq.trans huβ.symm))
-  have h1 : adjacentHom (R := ZMod p) (n := n) u =
-      adjacentHom (R := ZMod p) (n := n) (ρ' g * x) := by
-    rw [(adjacentHom (R := ZMod p) (n := n)).eq_iff, ker_adjacentHom]
-    rw [center_eq_superdiagonalSubgroup] at hdiff
-    exact superdiagonalSubgroup_antitone (by omega : 2 ≤ n) hdiff
-  have hadj : adjacentHom (R := ZMod p) (n := n) (ρ' g) = adjacentHom (R := ZMod p) (n := n) u := by
-    simpa only [map_mul, hxker, mul_one] using h1.symm
-  have hentry := congrArg (fun f : Multiplicative (Fin n → ZMod p) ↦ f.toAdd i) hadj
-  simpa only [toAdd_adjacentHom_apply] using hentry.trans (by
-    rw [toAdd_adjacentHom_apply]; exact huχ i)
+  have hmul := congrArg (fun f : Multiplicative (Fin n → ZMod p) ↦ f.toAdd i)
+    (map_mul (adjacentHom (R := ZMod p) (n := n)) (ρ' g) x)
+  rw [hxker, mul_one, toAdd_adjacentHom_apply, toAdd_adjacentHom_apply] at hmul
+  exact hmul.symm.trans ((mk_eq_mk_iff.1 (hxeq.trans huβ.symm) _ _
+    Fin.castSucc_lt_succ (Fin.not_castSucc_eq_zero_and_succ_eq_last (by omega) i)).trans (huχ i))
 
 end TauCeti.ContCohomology

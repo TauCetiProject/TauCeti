@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Local.Duality.FiniteModule
 public import TauCeti.NumberTheory.ClassFieldTheory.FiniteCohomology.DegreeTwo
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Algebra.Module.ZMod.Dual
+import TauCeti.FieldTheory.GaloisCohomology.TrivialFp
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.RootsOfUnity
 import TauCeti.NumberTheory.LocalField.Kummer
 import TauCeti.RingTheory.RootsOfUnity.Basic
@@ -102,14 +103,6 @@ private theorem eq_zero_of_mem_H0_internalHom_kummerCoeff (h : rootsOfUnity n K 
   ext x
   rw [← ZMod.intCast_zmod_cast x, ← zsmul_one, map_zsmul, ← hy, hy0, smul_zero]
   rfl
-
-/-- Identification between `cohomFp n (Field.absoluteGaloisGroup K) 2` and
-`H2 (AbsoluteGaloisGroup K) (ZMod n)` with the trivial action. -/
-noncomputable def cohomFpTwoAbsoluteGaloisGroupAddEquivH2 (n : ℕ) [NeZero n] (K : Type) [Field K]
-    [ContinuousSMul (AbsoluteGaloisGroup K) (ZMod n)] :
-    cohomFp n (Field.absoluteGaloisGroup K) 2 ≃+ H2 (AbsoluteGaloisGroup K) (ZMod n) :=
-  (cohomFpLinearEquiv n (absoluteGaloisGroupRestrictEquiv K) 2).toAddEquiv.trans
-    (cohomFpAddEquivH2 n _ fun _ _ ↦ rfl)
 
 variable [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
 

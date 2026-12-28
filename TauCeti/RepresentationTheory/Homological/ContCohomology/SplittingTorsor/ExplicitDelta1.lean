@@ -116,6 +116,18 @@ variable {G : Type uG} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [ContinuousSMul G C]
   (S : DiscreteShortExact G A B C)
 
+omit [IsTopologicalGroup G] [ContinuousSMul G A] [ContinuousSMul G B] [ContinuousSMul G C] in
+/-- **The connecting map `δ¹` at the cochain level** for an additive section `s` and a continuous
+`1`-cocycle `f`: on inhomogeneous representatives, `S.incl (evalPairing (γ(g)) (g • f(h)))` equals
+`g • s(f(h)) - s(f(gh)) + s(f(g))`. -/
+theorem incl_evalPairing_splittingCocycle_apply [Nonempty S.AddSection]
+    (s : S.AddSection) (f : Z1 G C) (g h : G) :
+    S.incl (PointwiseHom.evalPairing (S.splittingCocycle s g) (g • (f : G → C) h)) =
+      g • s ((f : G → C) h) - s ((f : G → C) (g * h)) + s ((f : G → C) g) := by
+  rw [PointwiseHom.evalPairing_apply, S.incl_splittingCocycle_apply, inv_smul_smul,
+    (mem_Z1_iff.1 f.property).2 g h, map_add]
+  abel
+
 /-- **The explicit connecting map `δ¹` is the cup product with the splitting class**: for a short
 exact sequence `0 → A → B → C → 0` of discrete `G`-modules that splits additively,
 `δ¹ x = [γ] ⌣ x`, the `(1, 1)` cup product formed with the evaluation pairing
@@ -133,14 +145,8 @@ theorem explicitDelta1_eq_explicitCup11_explicitSplittingClass [Nonempty S.AddSe
     have hcont : Continuous (fun g : G ↦ s ((f : G → C) g)) :=
       (continuous_of_discreteTopology (f := s)).comp (mem_Z1_iff.1 f.property).1
     have hlift : ∀ g : G, S.proj (s ((f : G → C) g)) = (f : G → C) g := fun g ↦ s.proj_apply _
-    have hae : ∀ g h : G,
-        S.incl (PointwiseHom.evalPairing (S.splittingCocycle s g) (g • (f : G → C) h)) =
-          g • s ((f : G → C) h) - s ((f : G → C) (g * h)) + s ((f : G → C) g) := by
-      intro g h
-      rw [PointwiseHom.evalPairing_apply, S.incl_splittingCocycle_apply, inv_smul_smul,
-        (mem_Z1_iff.1 f.property).2 g h, map_add]
-      abel
-    exact (S.explicitDelta1_apply f hcont hlift hae).trans
+    exact (S.explicitDelta1_apply f hcont hlift
+        (S.incl_evalPairing_splittingCocycle_apply s f)).trans
       (explicitCup11_mk G (PointwiseHom G C A) C A PointwiseHom.evalPairing
         PointwiseHom.continuous_evalPairing PointwiseHom.evalPairing_equivariant
         ⟨S.splittingCocycle s, S.splittingCocycle_mem_Z1 s⟩ f).symm
@@ -192,7 +198,7 @@ theorem explicitDelta1_surjective_of_surjective_dualityMap1 {G : Type uG} [Group
     (hγ : S.explicitDiscreteSplittingClass ≠ 0) :
     Function.Surjective S.explicitDelta1 := by
   have hH1 : ∀ z : H1 G (InternalHom G C A), p • z = 0 :=
-    nsmul_H1_eq_zero fun φ ↦ InternalHom.ext (AddMonoidHom.ext fun _ ↦ hA _)
+    nsmul_H1_eq_zero (InternalHom.nsmul_eq_zero hA)
   have hH2 : ∀ z : H2 G A, p • z = 0 := nsmul_H2_eq_zero hA
   intro w
   obtain ⟨φ, hφ⟩ := exists_addMonoidHom_apply_eq_of_nsmul_eq_zero hH1 hγ (-w) (hH2 (-w))

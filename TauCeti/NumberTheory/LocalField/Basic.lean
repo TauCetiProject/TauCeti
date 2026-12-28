@@ -38,7 +38,8 @@ cases, the absolute Galois group has order two (`K ≃+* ℝ`) or is trivial (`K
 ## References
 
 * Y. Harpaz and O. Wittenberg, *The Massey vanishing conjecture for number fields*, Duke Math. J.
-  172 (2023), §5, p. 19 (for nonarchimedean local fields, extended here to `ℝ` and `ℂ`).
+  172 (2023), §5 (arXiv:1904.06512v2, §5, p. 19; for nonarchimedean local fields, extended here to
+  `ℝ` and `ℂ`).
 -/
 
 public section

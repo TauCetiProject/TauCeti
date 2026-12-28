@@ -16,6 +16,7 @@ public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 public import TauCeti.Topology.ContinuousMap.Bounded.FiniteSupport
+import TauCeti.Topology.ContinuousMap.ZeroAtInfty.ExtendByZero
 
 /-!
 # The model space `C₀(I, E)` on a discrete index
@@ -785,6 +786,19 @@ theorem equivFunOnFintype_compLeft [Fintype I] (u : E →L[R] F)
     (hu : ∃ C, ∀ x, ‖u x‖ ≤ C * ‖x‖) (f : C₀(I, E)) :
     equivFunOnFintype R F (compLeft u hu f) = u ∘ equivFunOnFintype R E f := by
   ext; simp
+
+/-- Every finite supremum-norm product embeds linearly isometrically into `C₀(I, E)`
+on an infinite discrete index, by extending its coordinates by zero. -/
+theorem nonempty_linearIsometry_pi [Infinite I] {α : Type*} [Fintype α] :
+    Nonempty ((α → E) →ₗᵢ[R] C₀(I, E)) := by
+  let : TopologicalSpace α := ⊥
+  have : DiscreteTopology α := ⟨rfl⟩
+  obtain ⟨f⟩ := nonempty_embedding_nat α
+  let e := f.trans (Infinite.natEmbedding I)
+  have he : IsOpenEmbedding e :=
+    .of_continuous_injective_isOpenMap continuous_of_discreteTopology e.injective
+      (fun _ _ ↦ isOpen_discrete _)
+  exact ⟨(extendZeroₗᵢ R he).comp (equivFunOnFintype R E).symm.toLinearIsometry⟩
 
 section Curry
 
