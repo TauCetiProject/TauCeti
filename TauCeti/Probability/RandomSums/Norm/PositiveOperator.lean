@@ -15,7 +15,7 @@ import TauCeti.Probability.RandomSums.UnitRandomization
 /-!
 # Positive operators and random norms of scalar functions
 
-Let `D : Lᵖ(μ; ℝ) → L^q(μ'; ℝ)` be a positive operator, `1 ≤ p < ∞` and `1 ≤ q ≤ ∞`. For
+Let `D : Lᵖ(μ; ℝ) → L^q(μ'; ℝ)` be a positive operator, `1 ≤ p, q ≤ ∞`. For
 independent coefficients `zᵢ` in `𝕜 = ℝ` or `ℂ` with a common law `ν` and a random moment
 `1 ≤ r ≤ ∞`, write `H(a)` for the `Lʳ` norm of `∑ i, zᵢ aᵢ`, that is
 `MeasureTheory.Measure.lawNorm ν r a`. The mixed norm of a finite tuple `f₁, …, fₙ` of functions in
@@ -30,9 +30,9 @@ independent coefficients `zᵢ` in `𝕜 = ℝ` or `ℂ` with a common law `ν` 
   norm of a tuple `g₁, …, gₙ` of `𝕜`-valued functions in `L^q(μ')` is at most `‖D‖` times that of
   `f₁, …, fₙ`, provided that `|gᵢ| ≤ D |fᵢ|` almost everywhere for every `i`.
 
-The first estimate is the norm bound for the extension of `D` to functions with values in the
-Banach space `Lʳ` of the coefficients, applied to `∑ i, fᵢ ⊗ zᵢ`. The second follows from it by the
-contraction principle at each point of the two measure spaces.
+The first estimate is the norm bound for the termwise action of `D` on finite sums of elementary
+tensors with values in the space `Lʳ` of the coefficients, applied to `∑ i, fᵢ ⊗ zᵢ`. The second
+follows from it by the contraction principle at each point of the two measure spaces.
 
 ## References
 
@@ -73,38 +73,33 @@ private theorem eNorm_tensorToLp_sum_tmul_synthesisLp [Fact (1 ≤ r)] [Decidabl
 variable [Fact (1 ≤ p)] [Fact (1 ≤ q)] {D : Lp ℝ p μ →L[ℝ] Lp ℝ q μ'}
 
 /-- **Positive operators bound mixed random norms.** Let `D : Lᵖ(μ; ℝ) → L^q(μ'; ℝ)` be a positive
-operator, `p < ∞`, and let `ν` be a probability law on `𝕜` with finite `r`-th moment,
+operator, `1 ≤ p, q ≤ ∞`, and let `ν` be a probability law on `𝕜` with finite `r`-th moment,
 `1 ≤ r ≤ ∞`. For a finite tuple of real functions `fᵢ` in `Lᵖ(μ)`, the `L^q(μ')` norm of the
 pointwise `r`-th random norms of the tuple `D fᵢ` is at most `‖D‖` times the `Lᵖ(μ)` norm of the
 pointwise `r`-th random norms of the tuple `fᵢ`. -/
-theorem IsPositiveOnLp.eLpNorm_lawNorm_ofReal_apply_le (hD : D.IsPositiveOnLp) (hp : p ≠ ∞)
+theorem IsPositiveOnLp.eLpNorm_lawNorm_ofReal_apply_le (hD : D.IsPositiveOnLp)
     (hr₁ : 1 ≤ r) (hr : MemLp id r ν) (f : ι → Lp ℝ p μ) :
     eLpNorm (fun t ↦ lawNorm ν r fun i ↦ (D (f i) t : 𝕜)) q μ' ≤
       ‖D‖ₑ * eLpNorm (fun s ↦ lawNorm ν r fun i ↦ (f i s : 𝕜)) p μ := by
   classical
   have : Fact (1 ≤ r) := ⟨hr₁⟩
-  have hext := hD.hasTensorExtension (Lp 𝕜 r (Measure.pi fun _ : ι ↦ ν)) hp
   rw [← eNorm_tensorToLp_sum_tmul_synthesisLp hr, ← eNorm_tensorToLp_sum_tmul_synthesisLp hr]
-  -- The extension of `D` sends `∑ i, f i ⊗ zᵢ` to `∑ i, D (f i) ⊗ zᵢ`.
+  -- The termwise action of `D` sends `∑ i, f i ⊗ zᵢ` to `∑ i, D (f i) ⊗ zᵢ`.
   have hsum (z : ι → Lp 𝕜 r (Measure.pi fun _ : ι ↦ ν)) :
-      Lp.tensorToLp ℝ _ q μ' (∑ i, D (f i) ⊗ₜ z i) =
-        tensorExtension (Lp 𝕜 r (Measure.pi fun _ : ι ↦ ν)) D
-          (Lp.tensorToLp ℝ _ p μ (∑ i, f i ⊗ₜ z i)) := by
-    rw [hext.tensorExtension_tensorToLp]
+      (D : Lp ℝ p μ →ₗ[ℝ] Lp ℝ q μ').rTensor _ (∑ i, f i ⊗ₜ z i) = ∑ i, D (f i) ⊗ₜ z i := by
     simp only [_root_.map_sum, LinearMap.rTensor_tmul, coe_coe]
-  rw [hsum]
-  refine (le_opENorm _ _).trans ?_
-  gcongr
-  exact eNorm_le_iff_norm_le.2 (hD.norm_tensorExtension_le hp)
+  rw [← hsum]
+  simpa only [ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm] using
+    ENNReal.ofReal_le_ofReal (hD.norm_tensorToLp_rTensor_le _)
 
-/-- **Domination by a positive operator.** Let `D : Lᵖ(μ; ℝ) → L^q(μ'; ℝ)` be positive, `p < ∞`,
-and let `fᵢ` in `Lᵖ(μ)` and `gᵢ` in `L^q(μ')` be finite tuples of `𝕜`-valued functions with
-`|gᵢ| ≤ D |fᵢ|` almost everywhere for every `i`. For a field-symmetric probability law with finite
-`r`-th moment, `1 ≤ r ≤ ∞`, the `L^q(μ')` norm of the pointwise `r`-th random norms of the tuple
-`gᵢ` is at most `‖D‖` times the `Lᵖ(μ)` norm of the pointwise `r`-th random norms of the tuple
-`fᵢ`. -/
+/-- **Domination by a positive operator.** Let `D : Lᵖ(μ; ℝ) → L^q(μ'; ℝ)` be positive,
+`1 ≤ p, q ≤ ∞`, and let `fᵢ` in `Lᵖ(μ)` and `gᵢ` in `L^q(μ')` be finite tuples of `𝕜`-valued
+functions with `|gᵢ| ≤ D |fᵢ|` almost everywhere for every `i`. For a field-symmetric probability
+law with finite `r`-th moment, `1 ≤ r ≤ ∞`, the `L^q(μ')` norm of the pointwise `r`-th random norms
+of the tuple `gᵢ` is at most `‖D‖` times the `Lᵖ(μ)` norm of the pointwise `r`-th random norms of
+the tuple `fᵢ`. -/
 theorem IsPositiveOnLp.eLpNorm_lawNorm_le_of_ae_norm_le (hD : D.IsPositiveOnLp)
-    (hp : p ≠ ∞) (hν : SymmetricLaw 𝕜 id ν) (hr₁ : 1 ≤ r) (hr : MemLp id r ν)
+    (hν : SymmetricLaw 𝕜 id ν) (hr₁ : 1 ≤ r) (hr : MemLp id r ν)
     {f : ι → Lp 𝕜 p μ} {g : ι → Lp 𝕜 q μ'}
     (hfg : ∀ i, ∀ᵐ t ∂μ', ‖g i t‖ ≤ D (Lp.normLp (f i)) t) :
     eLpNorm (fun t ↦ lawNorm ν r fun i ↦ g i t) q μ' ≤
@@ -120,7 +115,7 @@ theorem IsPositiveOnLp.eLpNorm_lawNorm_le_of_ae_norm_le (hD : D.IsPositiveOnLp)
         simp only [eNorm_eq_self]
         exact hmono fun i ↦ (ht i).trans (by simpa using le_abs_self _)
     _ ≤ ‖D‖ₑ * eLpNorm (fun s ↦ lawNorm ν r fun i ↦ (Lp.normLp (f i) s : 𝕜)) p μ :=
-        hD.eLpNorm_lawNorm_ofReal_apply_le hp hr₁ hr _
+        hD.eLpNorm_lawNorm_ofReal_apply_le hr₁ hr _
     _ ≤ ‖D‖ₑ * eLpNorm (fun s ↦ lawNorm ν r fun i ↦ f i s) p μ := by
         gcongr
         refine eLpNorm_mono_eNorm_ae (measurable_lawNorm_apply fun i ↦

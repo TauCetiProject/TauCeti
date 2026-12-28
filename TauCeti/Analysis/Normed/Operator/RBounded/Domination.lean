@@ -91,7 +91,7 @@ theorem familyBound_le_mul_of_ae_norm_le (hν : SymmetricLaw 𝕜 id ν) (hp : p
       = eLpNorm (fun t ↦ lawNorm ν q fun i ↦ T i (f i) t) q μ' :=
         lawNorm_Lp_eq_eLpNorm_lawNorm hq _
     _ ≤ ‖D‖ₑ * eLpNorm (fun s ↦ lawNorm ν q fun i ↦ f i s) p μ :=
-        hD.eLpNorm_lawNorm_le_of_ae_norm_le hp hν Fact.out hν' fun i ↦ hF _ (hT i) (f i)
+        hD.eLpNorm_lawNorm_le_of_ae_norm_le hν Fact.out hν' fun i ↦ hF _ (hT i) (f i)
     _ ≤ ‖D‖ₑ * (A * eLpNorm (fun s ↦ lawNorm ν p fun i ↦ f i s) p μ) := by
         gcongr
         refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p (measurable_lawNorm_apply fun i ↦
@@ -153,12 +153,11 @@ theorem familyBound_le_mul_of_ae_norm_le_norm_apply (hν : SymmetricLaw 𝕜 id 
     (hF : ∀ T ∈ F, ∀ φ, ∀ᵐ t ∂μ', ‖T φ t‖ ≤ ‖U (Lp.ofRealLI 𝕜 p μ (Lp.normLp φ)) t‖) :
     familyBound ν q p F ≤ A * ‖U‖ₑ := by
   obtain ⟨D, hD, hDU, hres⟩ := hU.exists_real_restriction
-  have hnorm : ‖D‖ₑ = ‖U‖ₑ := by rw [← ofReal_norm, hDU, ofReal_norm]
-  rw [← hnorm]
+  rw [← eNorm_eq_iff_norm_eq.mpr hDU]
   refine familyBound_le_mul_of_ae_norm_le hν hp hq hA fun T hT φ ↦ ?_
   filter_upwards [hF T hT φ, Lp.coeFn_ofRealLI (𝕜 := 𝕜) (D (Lp.normLp φ)),
     hD.ae_nonneg ((Lp.coeFn_nonneg _).2 (Lp.normLp_nonneg φ))] with t ht hDt h0
-  rwa [← hres, hDt, RCLike.norm_ofReal, abs_of_nonneg h0] at ht
+  rwa [← hres, hDt, RCLike.norm_of_nonneg h0] at ht
 
 /-- At equal exponents and for a field-symmetric law with finite nonzero `p`-th moment, the family
 of all operators dominated by a positive operator `U : Lᵖ(μ) → Lᵖ(μ')` has bound exactly `‖U‖`,

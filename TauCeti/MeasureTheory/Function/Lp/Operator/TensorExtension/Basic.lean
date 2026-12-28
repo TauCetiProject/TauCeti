@@ -79,7 +79,11 @@ everywhere nonnegative real classes to such classes, in the order of `RCLike`
 (`open scoped ComplexOrder`).
 
 * **Positive majorants.** Let `D : Lᵖ(μ; ℝ) → L^q(ν; ℝ)` be a positive real operator with
-  `|T φ| ≤ D |φ|` almost everywhere for every `φ`. Then `T` has a tensor extension to `X`
+  `|T φ| ≤ D |φ|` almost everywhere for every `φ`. On finite sums of elementary tensors the
+  termwise action of `T` has norm at most `‖D‖`, for `p = ∞` as well and for every normed space `X`
+  (`ContinuousLinearMap.norm_tensorToLp_rTensor_le_of_ae_norm_le`, and
+  `ContinuousLinearMap.IsPositiveOnLp.norm_tensorToLp_rTensor_le` for a positive `T`). Hence, for
+  `p < ∞`, `T` has a tensor extension to `X`
   (`ContinuousLinearMap.hasTensorExtension_of_ae_norm_le`), dominated pointwise by `D`: if
   `‖f(s)‖ ≤ F(s)` almost everywhere, then `‖T_X f(t)‖ ≤ (D F)(t)` almost everywhere
   (`ContinuousLinearMap.ae_norm_tensorExtension_le_of_ae_norm_le`). Hence `‖T_X‖ ≤ ‖D‖`
@@ -730,14 +734,21 @@ private theorem norm_le_of_ae_norm_le {u : Lp X q ν} {f : Lp X p μ}
     _ ≤ ‖D‖ * ‖Lp.normLp f‖ := le_opNorm _ _
     _ = ‖D‖ * ‖f‖ := by rw [Lp.norm_normLp]
 
+/-- On finite sums of elementary tensors with values in a normed space `X`, the termwise action of
+an operator with a positive majorant `D` has norm at most `‖D‖`, for all `1 ≤ p, q ≤ ∞`. -/
+theorem norm_tensorToLp_rTensor_le_of_ae_norm_le (hD : D.IsPositiveOnLp)
+    (hTD : ∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖T φ t‖ ≤ D (Lp.normLp φ) t) (t : Lp 𝕜 p μ ⊗[𝕜] X) :
+    ‖Lp.tensorToLp 𝕜 X q ν ((T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν).rTensor X t)‖ ≤
+      ‖D‖ * ‖Lp.tensorToLp 𝕜 X p μ t‖ :=
+  norm_le_of_ae_norm_le (ae_norm_tensorToLp_rTensor_le hD hTD t)
+
 variable (X) in
 /-- **Operators with a positive majorant extend to Bochner spaces.** For `p < ∞`, if a positive
 real operator `D : Lᵖ(μ; ℝ) → L^q(ν; ℝ)` satisfies `|T φ| ≤ D |φ|` almost everywhere for every
 `φ`, then `T : Lᵖ(μ) → L^q(ν)` has a tensor extension to every Banach space `X`. -/
 theorem hasTensorExtension_of_ae_norm_le [CompleteSpace X] (hp : p ≠ ∞) (hD : D.IsPositiveOnLp)
     (hTD : ∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖T φ t‖ ≤ D (Lp.normLp φ) t) : T.HasTensorExtension X :=
-  hasTensorExtension_of_norm_le hp fun t ↦
-    norm_le_of_ae_norm_le (ae_norm_tensorToLp_rTensor_le hD hTD t)
+  hasTensorExtension_of_norm_le hp (norm_tensorToLp_rTensor_le_of_ae_norm_le hD hTD)
 
 /-- The extension of an operator with a positive majorant `D` is dominated by `D ‖f‖`. -/
 private theorem ae_norm_tensorExtension_le_normLp (hp : p ≠ ∞) (hD : D.IsPositiveOnLp)
@@ -834,6 +845,15 @@ private theorem IsPositiveOnLp.ae_norm_le_reRestrict (hT : T.IsPositiveOnLp) (φ
   filter_upwards [hT.ae_norm_le_re_of_ae_norm_le (Lp.coeFn_ofRealLI_normLp φ).symm.le,
     coeFn_reRestrict (T := T) (Lp.normLp φ)] with t ht ht'
   rwa [ht']
+
+/-- On finite sums of elementary tensors with values in a normed space `X`, the termwise action of
+a positive operator `T` has norm at most `‖T‖`, for all `1 ≤ p, q ≤ ∞`. -/
+theorem IsPositiveOnLp.norm_tensorToLp_rTensor_le (hT : T.IsPositiveOnLp)
+    (t : Lp 𝕜 p μ ⊗[𝕜] X) :
+    ‖Lp.tensorToLp 𝕜 X q ν ((T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν).rTensor X t)‖ ≤
+      ‖T‖ * ‖Lp.tensorToLp 𝕜 X p μ t‖ :=
+  (norm_tensorToLp_rTensor_le_of_ae_norm_le hT.isPositiveOnLp_reRestrict
+    hT.ae_norm_le_reRestrict t).trans (by gcongr; exact norm_reRestrict_le)
 
 variable (X) in
 /-- **Positive operators extend to Bochner spaces.** For `p < ∞`, a positive operator
