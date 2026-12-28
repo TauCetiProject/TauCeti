@@ -10,7 +10,7 @@ public import TauCeti.Combinatorics.SimpleGraph.OrdEmb
 import Mathlib.Basic.Finite.Prod
 import Mathlib.Basic.Finite.Sum
 import Mathlib.Combinatorics.SimpleGraph.Prod
-import Mathlib.Data.Fin.Tuple.Sort
+import Mathlib.Data.Finset.Sort
 import TauCeti.Combinatorics.Ramsey.OrderedGraph.PartiteLemma
 import TauCeti.Combinatorics.Ramsey.OrderEmbedding
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
@@ -145,6 +145,13 @@ private theorem amalgam_adj_glue (f : Φ) (v w : W) :
 private noncomputable def glueEmbedding (f : Φ) : G ↪g amalgam F :=
   ⟨⟨glue F f, glue_injective F f⟩, amalgam_adj_glue F f _ _⟩
 
+private theorem glueEmbedding_apply (f : Φ) (w : W) : glueEmbedding F f w = glue F f w := rfl
+
+/-- The copy of `E` in the amalgam. -/
+private def inlEmbedding : E ↪g amalgam F := ⟨⟨.inl, Sum.inl_injective⟩, amalgam_adj_inl F⟩
+
+private theorem inlEmbedding_apply (u : U) : inlEmbedding F u = .inl u := rfl
+
 /-- A clique of the amalgam lies in `E` or in one of the copies of `G`. -/
 private theorem cliqueFree_amalgam {n : ℕ} (hE : E.CliqueFree n) (hG : G.CliqueFree n) :
     (amalgam F).CliqueFree n := by
@@ -215,17 +222,21 @@ private theorem exists_partite_step (A : SimpleGraph V) (T : SimpleGraph P) {ε 
       · exact (hE hle).1 h
       · simpa only [comap_adj, hπ'] using hG h
     · exact hn.comap (Embedding.induce S).isContained
-  · let i : E ↪g amalgam F := ⟨⟨.inl, Sum.inl_injective⟩, amalgam_adj_inl F⟩
-    obtain ⟨f, hf, hfχ⟩ := hχ fun e ↦ χ (i.comp e)
-    refine ⟨glueEmbedding F ⟨f, hf⟩, hπ' _, fun e₁ e₂ h₁ h₂ ↦ ?_⟩
+  · obtain ⟨f, hf, hfχ⟩ := hχ fun e ↦ χ ((inlEmbedding F).comp e)
+    refine ⟨glueEmbedding F ⟨f, hf⟩, fun w ↦ by rw [glueEmbedding_apply, hπ'],
+      fun e₁ e₂ h₁ h₂ ↦ ?_⟩
     -- A copy of `A` in `G` with placement `ε` is a transversal copy in the part of `G` on `S`.
     have key (e : A ↪g G) (he : ∀ v, π (e v) = ε v) : ∃ e' : A ↪g G.induce S,
-        (∀ v, δ (e' v) = v) ∧ (glueEmbedding F ⟨f, hf⟩).comp e = i.comp (f.comp e') := by
+        (∀ v, δ (e' v) = v) ∧
+          (glueEmbedding F ⟨f, hf⟩).comp e = (inlEmbedding F).comp (f.comp e') := by
       have hS (v : V) : e v ∈ S := ⟨v, (he v).symm⟩
-      refine ⟨⟨⟨fun v ↦ ⟨e v, hS v⟩, fun v w h ↦ e.injective (congrArg Subtype.val h)⟩,
-        e.map_adj_iff⟩, fun v ↦ hε ((hδ _).trans (he v)), ?_⟩
+      let e' : A ↪g G.induce S :=
+        ⟨⟨fun v ↦ ⟨e v, hS v⟩, fun v w h ↦ e.injective (congrArg Subtype.val h)⟩, e.map_adj_iff⟩
+      have he' (v : V) : e' v = ⟨e v, hS v⟩ := rfl
+      refine ⟨e', fun v ↦ hε (by rw [hδ, he', he]), ?_⟩
       ext v : 1
-      exact glue_of_mem F ⟨f, hf⟩ (hS v)
+      simp only [Embedding.coe_comp, Function.comp_apply, glueEmbedding_apply, inlEmbedding_apply,
+        glue_of_mem F _ (hS v), he', F]
     obtain ⟨e₁', h₁', h₁⟩ := key e₁ h₁
     obtain ⟨e₂', h₂', h₂⟩ := key e₂ h₂
     rw [h₁, h₂]
@@ -270,15 +281,6 @@ section Ramsey
 
 variable {V : Type u} {W : Type v} [LinearOrder V] [LinearOrder W] [Finite W]
 
-/-- A finite graph with a level map is isomorphic to a graph on some `Fin m`, on which the level
-map is monotone. -/
-private theorem exists_iso_fin_monotone {U P : Type*} [Finite U] [LinearOrder P]
-    (G : SimpleGraph U) (π : U → P) :
-    ∃ (m : ℕ) (C : SimpleGraph (Fin m)) (ψ : C ≃g G), Monotone (π ∘ ψ) := by
-  have := Fintype.ofFinite U
-  let e := (G.overFinIso rfl).symm
-  exact ⟨_, _, (Iso.comap (Tuple.sort (π ∘ e)) _).trans e, Tuple.monotone_sort (π ∘ e)⟩
-
 /-- The partite construction, started with one copy of `B` for each placement of the vertices of
 `B` on the levels in a family `J` with a Ramsey property. -/
 private theorem exists_ordEmb_of_placements {P : Type*} [LinearOrder P] [Finite P] [Finite V]
@@ -297,7 +299,7 @@ private theorem exists_ordEmb_of_placements {P : Type*} [LinearOrder P] [Finite 
   obtain ⟨U, _, G', π', hT, hχ⟩ := exists_partite_forall_mem A T s.toFinite
     (by rintro _ ⟨j, hj, e, rfl⟩; exact ((hJ j hj).comp e.strictMono).injective) (Option κ) G π
   -- Order the vertices of the last graph compatibly with the levels.
-  obtain ⟨m, C, ψ, hψ⟩ := exists_iso_fin_monotone G' π'
+  obtain ⟨m, C, ψ, hψ⟩ := exists_iso_fin_monotone_comp G' π'
   refine ⟨m, C, fun hB n hn ↦ ?_, fun χ ↦ ?_⟩
   · refine ((hT ?_ ?_).2 n ?_).comap ψ.isContained
     · rintro _ ⟨j, hj, e, rfl⟩
@@ -322,16 +324,19 @@ private theorem exists_ordEmb_of_placements {P : Type*} [LinearOrder P] [Finite 
       χ' (F.comp h.choose) else none
     obtain ⟨j, hj, hjc⟩ := H c
     let i : B ↪g G := boxProdRight ⊥ B ⟨j, hj⟩
-    have hi (w : W) : (π' ∘ ψ) (ψ.symm (F (i w))) = j w :=
-      (congrArg π' (ψ.apply_symm_apply _)).trans (hF (i w))
+    have hπi (w : W) : π (i w) = j w := by
+      have hiw : i w = (⟨j, hj⟩, w) := boxProdRight_apply ..
+      simp only [π, hiw]
+    have hi (w : W) : (π' ∘ ψ) (ψ.symm (F (i w))) = j w := by simp [hF, hπi]
     let f : OrdEmb B C :=
       ⟨ψ.symm.toEmbedding.comp (F.comp i), fun v w h ↦ hψ.reflect_lt
         ((hi v).trans_lt ((hJ j hj h).trans_eq (hi w).symm))⟩
     have key (e : OrdEmb A B) : some (χ (f.comp e)) = c (j ∘ e) := by
-      have hex : ∃ e' : A ↪g G, ∀ v, π (e' v) = (j ∘ e) v := ⟨i.comp e.toEmbedding, fun _ ↦ rfl⟩
+      have he (v : V) : π (i.comp e.toEmbedding v) = (j ∘ e) v := by simp [hπi]
+      have hex : ∃ e' : A ↪g G, ∀ v, π (e' v) = (j ∘ e) v := ⟨_, he⟩
       simp only [c, dite_eq_left hex]
-      rw [hFχ _ ⟨j, hj, e, rfl⟩ _ (i.comp e.toEmbedding) hex.choose_spec fun _ ↦ rfl]
-      exact (hχ' _ _ (OrdEmb.toEmbedding_comp f e)).symm
+      rw [hFχ _ ⟨j, hj, e, rfl⟩ _ (i.comp e.toEmbedding) hex.choose_spec he]
+      exact (hχ' _ _ (by simp only [f, OrdEmb.toEmbedding_comp, Embedding.comp_assoc])).symm
     exact ⟨f, fun e₁ e₂ ↦ Option.some_injective _ (by rw [key, key, hjc e₁ e₂])⟩
 
 /-- **The Nešetřil–Rödl theorem for ordered graphs.** Let `A` and `B` be graphs on linearly
@@ -353,8 +358,9 @@ theorem exists_forall_ordEmb_comp_eq (A : SimpleGraph V) (B : SimpleGraph W) (κ
     obtain ⟨m, T, -, hT⟩ := exists_ordEmb_of_placements A B (⊤ : SimpleGraph (Fin N)) (Option κ)
       {j | StrictMono j} (fun _ ↦ id) fun c ↦ by
         obtain ⟨j, hj⟩ := hN fun e ↦ c e
-        exact ⟨j, j.strictMono, fun e₁ e₂ ↦ hj (.ofStrictMono e₁ e₁.strictMono)
-          (.ofStrictMono e₂ e₂.strictMono)⟩
+        exact ⟨j, j.strictMono, fun e₁ e₂ ↦ by
+          simpa only [RelEmbedding.coe_trans, OrdEmb.coe_toOrderEmbedding] using
+            hj e₁.toOrderEmbedding e₂.toOrderEmbedding⟩
     -- Then use the graph obtained in this way as the set of levels.
     obtain ⟨m', C, hC, h⟩ := exists_ordEmb_of_placements A B T κ
       (Set.range fun f : OrdEmb B T ↦ ⇑f) (by rintro _ ⟨f, rfl⟩; exact f.strictMono) fun c ↦

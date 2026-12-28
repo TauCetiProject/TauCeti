@@ -35,8 +35,8 @@ This is the form that the construction needs for graphs without large cliques.
 
 Partite graphs are often described by a linear quasi-order, whose classes are the levels, and
 copies by the condition that they preserve and reflect it. For a finite linearly ordered set of
-levels, all of them occupied, `Function.Surjective.forall_le_iff_le_iff_forall_eq` shows that
-these are the maps that preserve the level.
+levels, all of them occupied, these are the maps that preserve the level
+(`Function.Surjective.forall_le_iff_le_iff_forall_eq` in `TauCeti.Order.Preorder.Finite`).
 
 ## References
 
@@ -49,20 +49,6 @@ these are the maps that preserve the level.
 public section
 
 open Combinatorics
-
-/-- Let `π` and `ρ` be level maps to the same finite linear order `P`, with `π` surjective. A map
-`f` preserves and reflects the quasi-orders by level if and only if it preserves the level. -/
-theorem Function.Surjective.forall_le_iff_le_iff_forall_eq {P W U : Type*} [LinearOrder P]
-    [Finite P] {π : W → P} (hπ : Function.Surjective π) {ρ : U → P} {f : W → U} :
-    (∀ v w, ρ (f v) ≤ ρ (f w) ↔ π v ≤ π w) ↔ ∀ w, ρ (f w) = π w := by
-  refine ⟨fun h w ↦ ?_, fun h v w ↦ by rw [h, h]⟩
-  obtain ⟨s, hs⟩ := hπ.hasRightInverse
-  have hmono : StrictMono (ρ ∘ f ∘ s) :=
-    strictMono_of_le_iff_le fun p q ↦ by simpa [hs p, hs q] using (h (s p) (s q)).symm
-  have hw : ρ (f w) = ρ (f (s (π w))) :=
-    le_antisymm ((h _ _).2 (hs _).ge) ((h _ _).2 (hs _).le)
-  rw [hw]
-  exact congrFun hmono.eq_id (π w)
 
 namespace SimpleGraph
 
