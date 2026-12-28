@@ -13,6 +13,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.RingTheory.Commutativity.CentralPower
 import Mathlib.Data.Matrix.Basis
 import Mathlib.Data.ZMod.Basic
+import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
@@ -32,9 +33,10 @@ powers in `TauCeti.RingTheory.Commutativity.CentralPower`.
   theorem `TauCeti.mul_comm_of_jacobson_eq_bot_of_pow_mem_center` needs its hypothesis on the
   radical.
 * The commutator ideal of `T` consists of the multiples `c • E₀₂` of a single matrix unit, and
-  every element of it squares to zero. So the conclusion of Herstein's theorem
-  `TauCeti.exists_powSucc_eq_zero_of_mem_span_commutator`, that the commutator ideal is nil, cannot
-  be strengthened to commutativity.
+  every element of it squares to zero. When `k` has characteristic `2`, `T` satisfies the
+  hypothesis of Herstein's theorem `TauCeti.exists_powSucc_eq_zero_of_mem_span_commutator`, since
+  every square is central, but is not commutative. So the conclusion of that theorem, that the
+  commutator ideal is nil, cannot be strengthened to commutativity.
 
 Over `k = ZMod 2` the ring `T` has `16` elements.
 
@@ -75,6 +77,7 @@ section CommSemiring
 
 variable [CommSemiring k]
 
+@[simp]
 theorem mem_upperTriangularEqualDiag {M : Matrix (Fin 3) (Fin 3) k} :
     M ∈ T ↔ M 1 0 = 0 ∧ M 2 0 = 0 ∧ M 2 1 = 0 ∧ M 1 1 = M 0 0 ∧ M 2 2 = M 0 0 :=
   Iff.rfl
@@ -88,10 +91,10 @@ theorem coe_eq_entries (x : T) :
   fin_cases i <;> fin_cases j <;> simp [h₁, h₂, h₃, h₄, h₅]
 
 /-- The matrix unit `E₀₁`, as an element of `T`. -/
-private def e₀₁ : T := ⟨single 0 1 1, by simp [mem_upperTriangularEqualDiag]⟩
+private def e₀₁ : T := ⟨single 0 1 1, by simp⟩
 
 /-- The matrix unit `E₁₂`, as an element of `T`. -/
-private def e₁₂ : T := ⟨single 1 2 1, by simp [mem_upperTriangularEqualDiag]⟩
+private def e₁₂ : T := ⟨single 1 2 1, by simp⟩
 
 @[simp]
 private theorem coe_e₀₁ : ((e₀₁ : T) : Matrix (Fin 3) (Fin 3) k) = single 0 1 1 := (rfl)
@@ -121,22 +124,21 @@ theorem diagEntry_apply (x : T) : diagEntry k x = x.val 0 0 := (rfl)
 theorem diagEntry_surjective : Function.Surjective (diagEntry k) :=
   fun c ↦ ⟨algebraMap k T c, (diagEntry k).commutes c⟩
 
-/-- An element of `T` with zero diagonal is nilpotent: its cube vanishes. -/
+/-- An element of `T` with zero diagonal is nilpotent: its cube vanishes, by
+`Matrix.pow_card_eq_zero_of_isUpperTriangular_of_diag_eq_zero`. -/
 theorem pow_three_eq_zero_of_diagEntry_eq_zero {x : T} (hx : diagEntry k x = 0) : x ^ 3 = 0 := by
+  obtain ⟨M, h₁, h₂, h₃, h₄, h₅⟩ := x
+  replace hx : M 0 0 = 0 := hx
   apply Subtype.ext
-  rw [diagEntry_apply] at hx
-  push_cast [pow_three]
-  rw [coe_eq_entries x, hx]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp
+  simpa using Matrix.pow_card_eq_zero_of_isUpperTriangular_of_diag_eq_zero (M := M)
+    (fun i j hji ↦ by fin_cases i <;> fin_cases j <;> simp_all) (by simp [Fin.forall_fin_succ, *])
 
 /-- The number of elements of `T` is the fourth power of that of `k`: an element is determined by
 its diagonal entry and its three entries above the diagonal. -/
 theorem card_upperTriangularEqualDiag : Nat.card T = Nat.card k ^ 4 := by
   let e : T ≃ (Fin 4 → k) :=
     { toFun x := ![x.val 0 0, x.val 0 1, x.val 0 2, x.val 1 2]
-      invFun v := ⟨!![v 0, v 1, v 2; 0, v 0, v 3; 0, 0, v 0], by
-        simp [mem_upperTriangularEqualDiag]⟩
+      invFun v := ⟨!![v 0, v 1, v 2; 0, v 0, v 3; 0, 0, v 0], by simp⟩
       left_inv x := Subtype.ext <| by simpa using (coe_eq_entries x).symm
       right_inv v := by ext i; fin_cases i <;> rfl }
   rw [Nat.card_congr e, Nat.card_fun, Nat.card_fin]
@@ -259,5 +261,15 @@ power, but `T` is not commutative. -/
 example : (∀ x : upperTriangularEqualDiag (ZMod 2), ∃ n ≥ 1, x ^ n ∈ Subring.center _) ∧
     ¬ ∀ x y : upperTriangularEqualDiag (ZMod 2), x * y = y * x :=
   ⟨fun x ↦ ⟨2, one_le_two, sq_mem_center x⟩, not_forall_mul_comm⟩
+
+/-- The conclusion of Herstein's theorem `TauCeti.exists_powSucc_eq_zero_of_mem_span_commutator`
+cannot be strengthened to commutativity: over `ZMod 2`, every element of `T` has a central positive
+power `powSucc x 1 = x ^ 2`, and the commutator ideal is nil, but `T` is not commutative. -/
+example : (∀ x : upperTriangularEqualDiag (ZMod 2), ∃ n, powSucc x n ∈ Set.center _) ∧
+    (∀ x ∈ TwoSidedIdeal.span
+      {z : upperTriangularEqualDiag (ZMod 2) | ∃ a b, z = a * b - b * a}, x * x = 0) ∧
+    ¬ ∀ x y : upperTriangularEqualDiag (ZMod 2), x * y = y * x :=
+  ⟨fun x ↦ ⟨1, by rw [powSucc_eq_pow]; exact sq_mem_center x⟩,
+    fun _ ↦ mul_self_eq_zero_of_mem_span_commutator, not_forall_mul_comm⟩
 
 end TauCeti.CentralPowerChecks
