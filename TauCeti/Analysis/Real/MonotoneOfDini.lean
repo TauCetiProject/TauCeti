@@ -47,7 +47,9 @@ The mean value inequality follows Bruckner's proof. If it fails, tilting `f` by 
 below `m` gives a function `g` with `g b < g a`. Some level strictly between them is not taken by
 `g` on the exceptional set, since the image of a countable set is countable and an open interval
 of reals is not. The last point of `[a, b]` at which `g` reaches that level lies in `(a, b)`
-outside the exceptional set, and the upper right Dini derivative of `f` there is below `m`.
+outside the exceptional set, and the upper right Dini derivative of `f` there is below `m`. The
+tilt and the last points are in `exists_lt_forall_mem_Ioo_exists_upperRightDini_le`, which the
+almost-everywhere version in `TauCeti.Analysis.Real.MonotoneOfDini.AlmostEverywhere` also uses.
 
 For `mul_sub_le_image_sub_of_le_lowerDini`, fix `c < m`. The two Dini bounds let us apply
 `TauCeti.monotoneOn_Icc_of_eventually_le` to show that `t ↦ f t - c * t` is monotone on
@@ -70,6 +72,32 @@ open scoped NNReal Topology
 
 namespace TauCeti.Real
 
+/-- **Last points of a tilted function.** If `f` is continuous on `[a, b]` and violates the mean
+value inequality `m * (b - a) ≤ f b - f a`, then for some slope `c < m` the tilted function
+`g t = f t - c * t` satisfies `g b < g a`, and takes every level strictly between `g b` and `g a` at
+a point `t ∈ (a, b)` after which it stays below `g t`. At such a point the upper right Dini
+derivative of `f` is at most `c`. -/
+theorem exists_lt_forall_mem_Ioo_exists_upperRightDini_le {f : ℝ → ℝ} {a b m : ℝ} (hab : a ≤ b)
+    (hf : ContinuousOn f (Icc a b)) (hlt : f b - f a < m * (b - a)) :
+    ∃ c < m, f b - c * b < f a - c * a ∧ ∀ y ∈ Ioo (f b - c * b) (f a - c * a),
+      ∃ t ∈ Ioo a b, f t - c * t = y ∧ (∀ u ∈ Ioc t b, f u - c * u < f t - c * t) ∧
+        upperRightDini f t ≤ (c : EReal) := by
+  have hab' : a < b := hab.lt_of_ne <| by rintro rfl; simp at hlt
+  -- Any slope `c` strictly between that of the chord and `m` works.
+  obtain ⟨c, hc, hcm⟩ := exists_between ((div_lt_iff₀ (sub_pos.2 hab')).2 hlt)
+  rw [div_lt_iff₀ (sub_pos.2 hab')] at hc
+  refine ⟨c, hcm, by linarith, fun y hy ↦ ?_⟩
+  have hg : ContinuousOn (fun t ↦ f t - c * t) (Icc a b) := hf.sub (by fun_prop)
+  -- Let `t` be the last point of `[a, b]` at which the tilted function reaches the level `y`.
+  obtain ⟨t, ht, rfl, hafter⟩ := hg.exists_mem_Ioo_eq_and_forall_mem_Ioc_lt hab hy.2 hy.1
+  refine ⟨t, ht, rfl, hafter, ?_⟩
+  -- Every secant of `f` from `t` to a point of `(t, b]` has slope below `c`.
+  rw [upperRightDini_def]
+  refine limsup_le_of_le (h := ?_)
+  filter_upwards [Ioc_mem_nhdsGT ht.2] with u hu
+  have hs : (u - t) * slope f t u = f u - f t := sub_smul_slope f t u
+  exact EReal.coe_le_coe_iff.2 (by nlinarith [hafter u hu, sub_pos.2 hu.1])
+
 /-- **Mean value inequality for the upper right Dini derivative.** If `f` is continuous on
 `[a, b]` and its upper right Dini derivative is at least `m` at every point of `(a, b)` outside a
 countable set, then `m * (b - a) ≤ f b - f a` (cf. Bruckner, Chapter XI, Theorem 4.1). -/
@@ -78,36 +106,18 @@ theorem mul_sub_le_image_sub_of_le_upperRightDini {f : ℝ → ℝ} {a b m : ℝ
     (hf' : ∀ x ∈ Ioo a b, x ∉ s → (m : EReal) ≤ upperRightDini f x) :
     m * (b - a) ≤ f b - f a := by
   by_contra! hlt
-  have hab : a < b := hab.lt_of_ne <| by rintro rfl; simp at hlt
-  -- Tilt `f` by a slope `m - ε` just below `m`, so that the tilted function decreases.
-  set ε := (m * (b - a) - (f b - f a)) / (2 * (b - a)) with hε_def
-  have hε : 0 < ε := div_pos (by linarith) (by linarith)
-  have hεab : ε * (b - a) * 2 = m * (b - a) - (f b - f a) := by rw [hε_def]; field_simp
-  let g (t : ℝ) := f t - (m - ε) * t
-  have hg : ContinuousOn g (Icc a b) := hf.sub (by fun_prop)
-  have hgab : g b < g a := by simp only [g]; linarith
-  -- Choose a level strictly between `g b` and `g a` that `g` does not take on `s`.
-  obtain ⟨y, hy, hys⟩ : (Ioo (g b) (g a) \ g '' s).Nonempty := by
+  obtain ⟨c, hcm, hgab, hlevel⟩ := exists_lt_forall_mem_Ioo_exists_upperRightDini_le hab hf hlt
+  -- Choose a level that the tilted function `t ↦ f t - c * t` does not take on `s`.
+  obtain ⟨y, hy, hys⟩ :
+      (Ioo (f b - c * b) (f a - c * a) \ (fun t ↦ f t - c * t) '' s).Nonempty := by
     refine sdiff_nonempty.mpr fun hsub ↦ ?_
-    have := (hs.image g).mono hsub
+    have := (hs.image _).mono hsub
     rw [Cardinal.Real.Ioo_countable_iff] at this
     exact this.not_gt hgab
-  -- Let `t` be the last point of `[a, b]` at which `g` reaches the level `y`; it lies in `(a, b)`
-  -- outside `s`.
-  obtain ⟨t, ⟨hta, htb⟩, hgt, hafter⟩ := hg.exists_mem_Ioo_eq_and_forall_mem_Ioc_lt hab.le hy.2 hy.1
-  have hts : t ∉ s := fun hts ↦ hys ⟨t, hts, hgt⟩
-  -- Every secant of `f` from `t` to a point of `(t, b]` has slope below `m - ε`.
-  have hslope : ∀ u ∈ Ioc t b, slope f t u < m - ε := fun u hu ↦ by
-    have hgu : g u < g t := hgt ▸ hafter u hu
-    have hs : (u - t) * slope f t u = f u - f t := sub_smul_slope f t u
-    simp only [g] at hgu
-    nlinarith [sub_pos.mpr hu.1]
-  have hdini : upperRightDini f t ≤ ((m - ε : ℝ) : EReal) := by
-    rw [upperRightDini_def]
-    refine limsup_le_of_le (h := ?_)
-    filter_upwards [Ioc_mem_nhdsGT htb] with u hu
-    exact EReal.coe_le_coe_iff.mpr (hslope u hu).le
-  exact (EReal.coe_le_coe_iff.mp ((hf' t ⟨hta, htb⟩ hts).trans hdini)).not_gt (by linarith)
+  -- The last point `t` at that level is outside `s`, but `D⁺f(t) ≤ c < m`.
+  obtain ⟨t, ht, hty, -, hdini⟩ := hlevel y hy
+  have hts : t ∉ s := fun hts ↦ hys ⟨t, hts, hty⟩
+  exact (EReal.coe_le_coe_iff.mp ((hf' t ht hts).trans hdini)).not_gt hcm
 
 /-- **Mean value inequality for the lower right Dini derivative.** If `f` is continuous on
 `[a, b]` and its lower right Dini derivative is at most `M` at every point of `(a, b)` outside a

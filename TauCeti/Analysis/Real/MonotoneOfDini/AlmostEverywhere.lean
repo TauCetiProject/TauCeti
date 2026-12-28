@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.Real.MonotoneOfDini
 import TauCeti.MeasureTheory.Covering.OneDim
-import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Monotonicity from Dini derivatives almost everywhere
@@ -17,10 +16,10 @@ A function continuous on an order-connected set `D` is monotone on `D` as soon a
 Dini derivative is nonnegative at almost every point of the interior of `D` and is `> -∞` at every
 interior point outside a countable set (`monotoneOn_of_ae_upperRightDini_nonneg`). This weakens
 the hypothesis of `monotoneOn_of_upperRightDini_nonneg`, which asks for `D⁺f ≥ 0` off a countable
-set. Neither exceptional set can be enlarged to an arbitrary null set: minus the Cantor function is
-continuous with derivative `0` off the null Cantor set, so its upper right Dini derivative is
-nonnegative almost everywhere, yet it is not monotone; by the theorem, its upper right Dini
-derivative is `-∞` on an uncountable set.
+set. The countable exceptional set in the `> -∞` hypothesis cannot be enlarged to an arbitrary null
+set: minus the Cantor function is continuous with derivative `0` off the null Cantor set, so its
+upper right Dini derivative is nonnegative almost everywhere and `> -∞` off a null set, yet it is
+not monotone; by the theorem, its upper right Dini derivative is `-∞` on an uncountable set.
 
 The theorem is the case `m = 0` of the mean value inequality
 `mul_sub_le_image_sub_of_ae_le_upperRightDini`: if `f` is continuous on `[a, b]`, `m ≤ D⁺f` almost
@@ -32,11 +31,12 @@ derivative, `image_sub_le_mul_sub_of_ae_lowerRightDini_le` and
 ## Implementation notes
 
 The proof follows Bruckner's proof of the countable case, with a measure-theoretic replacement for
-the countability argument. If the mean value inequality fails, tilting `f` by a slope `m - ε`
-slightly below `m` gives a continuous function `g` with `g b < g a`. Each level strictly between
-`g b` and `g a` is the value of `g` at the last point of `[a, b]` where `g` reaches it, so the set
-`L` of points `t ∈ (a, b)` with `g < g t` on `(t, b]` has an image of positive measure. On `L` the
-upper right Dini derivative of `f` is at most `m - ε < m`, so `L` is null.
+the countability argument. If the mean value inequality fails, tilting `f` by a slope `c < m` gives
+a continuous function `g` with `g b < g a`. Each level strictly between `g b` and `g a` is the value
+of `g` at the last point of `[a, b]` where `g` reaches it, and there the upper right Dini derivative
+of `f` is at most `c` (`exists_lt_forall_mem_Ioo_exists_upperRightDini_le`, shared with the
+countable case). So the set `L` of points `t ∈ (a, b)` with `g < g t` on `(t, b]` and `D⁺f(t) ≤ c`
+has an image of positive measure, while `L` itself is null.
 
 The contradiction is that `g` maps the points of `L` outside the countable exceptional set to a null
 set. At such a point `t` some secants of `g` from `t` to points `u` arbitrarily close to its right
@@ -193,49 +193,35 @@ theorem mul_sub_le_image_sub_of_ae_le_upperRightDini {f : ℝ → ℝ} {a b m : 
     (hae : ∀ᵐ x, x ∈ Ioo a b → (m : EReal) ≤ upperRightDini f x) :
     m * (b - a) ≤ f b - f a := by
   by_contra! hlt
-  have hab : a < b := hab.lt_of_ne <| by rintro rfl; simp at hlt
-  -- Tilt `f` by a slope `m - ε` just below `m`, so that the tilted function decreases.
-  set ε := (m * (b - a) - (f b - f a)) / (2 * (b - a)) with hε_def
-  have hε : 0 < ε := div_pos (by linarith) (by linarith)
-  have hεab : ε * (b - a) * 2 = m * (b - a) - (f b - f a) := by rw [hε_def]; field_simp
-  let g (t : ℝ) := f t - (m - ε) * t
+  obtain ⟨c, hcm, hgab, hlevel⟩ := exists_lt_forall_mem_Ioo_exists_upperRightDini_le hab hf hlt
+  let g (t : ℝ) := f t - c * t
   have hg : ContinuousOn g (Icc a b) := hf.sub (by fun_prop)
-  have hgab : g b < g a := by simp only [g]; linarith
-  -- The points of `(a, b)` after which `g` stays strictly below its value there.
-  set L := {t ∈ Ioo a b | ∀ u ∈ Ioc t b, g u < g t}
-  -- Every level strictly between `g b` and `g a` is taken on `L`, at the last point reaching it.
-  have hlevel : Ioo (g b) (g a) ⊆ g '' L := fun y hy ↦ by
-    obtain ⟨t, ht, hgt, hafter⟩ := hg.exists_mem_Ioo_eq_and_forall_mem_Ioc_lt hab.le hy.2 hy.1
-    exact ⟨t, ⟨ht, fun u hu ↦ hgt ▸ hafter u hu⟩, hgt⟩
-  -- On `L` the upper right Dini derivative of `f` is at most `m - ε`, so `L` is null.
-  have hdini (t : ℝ) (ht : t ∈ L) : upperRightDini f t ≤ ((m - ε : ℝ) : EReal) := by
-    rw [upperRightDini_def]
-    refine limsup_le_of_le (h := ?_)
-    filter_upwards [Ioc_mem_nhdsGT ht.1.2] with u hu
-    have hgu : g u < g t := ht.2 u hu
-    have hs : (u - t) * slope f t u = f u - f t := sub_smul_slope f t u
-    simp only [g] at hgu
-    exact EReal.coe_le_coe_iff.2 (by nlinarith [sub_pos.2 hu.1])
+  -- The points of `(a, b)` after which `g` stays strictly below its value there, and where the
+  -- upper right Dini derivative of `f` is at most `c`. Since `c < m`, they form a null set.
+  set L := {t ∈ Ioo a b | (∀ u ∈ Ioc t b, g u < g t) ∧ upperRightDini f t ≤ (c : EReal)}
   have hL : volume L = 0 := by
     have hsub : L ⊆ {x | ¬(x ∈ Ioo a b → (m : EReal) ≤ upperRightDini f x)} := fun t ht hmt ↦
-      (EReal.coe_le_coe_iff.1 ((hmt ht.1).trans (hdini t ht))).not_gt (by linarith)
+      (EReal.coe_le_coe_iff.1 ((hmt ht.1).trans ht.2.2)).not_gt hcm
     exact measure_mono_null hsub (ae_iff.1 hae)
   -- Off `s`, the upper right Dini derivative of `f` is `> -∞`, so `g` has secants of slope
   -- bounded below arbitrarily close to the right; hence `g '' L` is null.
   have hgL : volume (g '' L) = 0 := by
-    refine volume_image_eq_zero_of_forall_mem_Ioc_lt hs hg (fun t ht ↦ ht) hL fun t ht hts ↦ ?_
+    refine volume_image_eq_zero_of_forall_mem_Ioc_lt hs hg (fun t ht ↦ ⟨ht.1, ht.2.1⟩) hL
+      fun t ht hts ↦ ?_
     obtain ⟨r, -, hr⟩ := EReal.lt_iff_exists_real_btwn.1 (hbot t ht.1 hts)
     rw [upperRightDini_def] at hr
-    refine ⟨r - (m - ε), ((frequently_lt_of_lt_limsup (by isBoundedDefault) hr).and_eventually
+    refine ⟨r - c, ((frequently_lt_of_lt_limsup (by isBoundedDefault) hr).and_eventually
       self_mem_nhdsWithin).mono fun u ⟨hu, htu⟩ ↦ ?_⟩
     have hs : (u - t) * slope f t u = f u - f t := sub_smul_slope f t u
     have hru : r < slope f t u := EReal.coe_lt_coe_iff.1 hu
     simp only [g]
     nlinarith [mul_pos (sub_pos.2 htu) (sub_pos.2 hru)]
-  have hpos : 0 < volume (g '' L) :=
-    (by simpa [Real.volume_Ioo] using hgab : 0 < volume (Ioo (g b) (g a))).trans_le
-      (measure_mono hlevel)
-  exact hpos.ne' hgL
+  -- But `g` takes every level strictly between `g b` and `g a` on `L`.
+  have hsub : Ioo (g b) (g a) ⊆ g '' L := fun y hy ↦ by
+    obtain ⟨t, ht, hty, hafter, hdini⟩ := hlevel y hy
+    exact ⟨t, ⟨ht, hafter, hdini⟩, hty⟩
+  have hpos : 0 < volume (Ioo (g b) (g a)) := by simpa [Real.volume_Ioo] using hgab
+  exact hpos.ne' (measure_mono_null hsub hgL)
 
 /-- **Mean value inequality for the lower right Dini derivative, almost everywhere.** If `f` is
 continuous on `[a, b]`, its lower right Dini derivative is at most `M` at almost every point of
