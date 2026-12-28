@@ -168,8 +168,10 @@ theorem gnsVectorFunctional_le (τ : A →P[ℂ] ℂ) {T : τ.GNS →L[ℂ] τ.G
     (hTC : ((C : ℂ) • (1 : τ.GNS →L[ℂ] τ.GNS) - T).IsPositive) {a : A} (ha : 0 ≤ a) :
     τ.gnsVectorFunctional T a ≤ (C : ℂ) * τ a := by
   have hmem : (C : ℂ) • (1 : τ.GNS →L[ℂ] τ.GNS) - T ∈
-      Set.centralizer (Set.range τ.gnsNonUnitalStarAlgHom) := fun S hS => by
-    rw [mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc, mul_one, one_mul, hT S hS]
+      Set.centralizer (Set.range τ.gnsNonUnitalStarAlgHom) := by
+    rw [sub_eq_add_neg]
+    exact Set.add_mem_centralizer (Set.smul_mem_centralizer _ Set.one_mem_centralizer)
+      (Set.neg_mem_centralizer hT)
   have h := τ.gnsVectorFunctional_nonneg hmem hTC ha
   simp only [gnsVectorFunctional_sub, gnsVectorFunctional_smul, sub_apply, smul_apply,
     gnsVectorFunctional_one, smul_eq_mul, sub_nonneg] at h
@@ -202,6 +204,6 @@ theorem injOn_gnsVectorFunctional (τ : A →P[ℂ] ℂ) :
 theorem eq_zero_of_gnsVectorFunctional_eq_zero (τ : A →P[ℂ] ℂ) {T : τ.GNS →L[ℂ] τ.GNS}
     (hT : T ∈ Set.centralizer (Set.range τ.gnsNonUnitalStarAlgHom))
     (hvan : τ.gnsVectorFunctional T = 0) : T = 0 :=
-  τ.eq_of_gnsVectorFunctional_eq hT (fun _ _ => by simp) (by simpa using hvan)
+  τ.eq_of_gnsVectorFunctional_eq hT Set.zero_mem_centralizer (by simpa using hvan)
 
 end PositiveContinuousLinearMap

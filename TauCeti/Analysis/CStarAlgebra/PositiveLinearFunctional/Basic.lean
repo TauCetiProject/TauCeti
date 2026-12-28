@@ -159,13 +159,13 @@ private theorem opNorm_pos_of_ne_zero {ψ : E →P[ℂ] ℂ} (hψ : (ψ : E →L
 /-- A positive functional is its norm times its normalization. -/
 @[simp]
 theorem nnNorm_smul_normalize (ψ : E →P[ℂ] ℂ) : ‖(ψ : E →L[ℂ] ℂ)‖₊ • ψ.normalize = ψ := by
-  ext a
+  refine toContinuousLinearMap_injective ?_
+  rw [toContinuousLinearMap_smul, toContinuousLinearMap_normalize, NNReal.smul_def, coe_nnNorm]
   by_cases hψ : (ψ : E →L[ℂ] ℂ) = 0
-  · have ha : ψ a = 0 := by simpa using DFunLike.congr_fun hψ a
-    simp [ha]
-  · rw [smul_apply, normalize_apply, NNReal.smul_def, coe_nnNorm, Complex.real_smul, ← mul_assoc,
-      ← Complex.ofReal_mul, mul_inv_cancel₀ (opNorm_pos_of_ne_zero hψ).ne', Complex.ofReal_one,
-      one_mul]
+  · rw [hψ]
+    ext a
+    simp
+  · exact smul_inv_smul₀ (opNorm_pos_of_ne_zero hψ).ne' _
 
 /-- Normalizing a nonzero positive functional yields a norm-one positive functional. -/
 theorem opNorm_normalize (ψ : E →P[ℂ] ℂ) (hψ : (ψ : E →L[ℂ] ℂ) ≠ 0) :

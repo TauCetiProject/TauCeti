@@ -281,6 +281,7 @@ theorem gnsVectorFunctional_gnsRadonNikodym {τ : A →P[ℂ] ℂ} {g : A →ₚ
 
 /-- The GNS Radon–Nikodym operator of the positive vector functional of a positive commutant
 operator `T` recovers `T`. -/
+@[simp]
 theorem gnsRadonNikodym_gnsVectorPositiveFunctional (τ : A →P[ℂ] ℂ) {T : τ.GNS →L[ℂ] τ.GNS}
     (hT : T ∈ Set.centralizer (Set.range τ.gnsNonUnitalStarAlgHom)) (hTpos : T.IsPositive) :
     τ.gnsRadonNikodym (τ.gnsVectorPositiveFunctional hT hTpos) = T :=

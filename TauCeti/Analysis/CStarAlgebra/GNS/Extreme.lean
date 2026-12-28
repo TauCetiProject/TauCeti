@@ -50,8 +50,9 @@ theorem exists_eq_smul_one_of_mem_extremePoints (τ : A →P[ℂ] ℂ) (hτ₁ :
     (hK' : τ.gnsVectorFunctional (1 - y) ≠ 0 → StrongDual.toWeakDual
       (‖τ.gnsVectorFunctional (1 - y)‖⁻¹ • τ.gnsVectorFunctional (1 - y)) ∈ K) :
     ∃ t : ℝ, y = (t : ℂ) • (1 : τ.GNS →L[ℂ] τ.GNS) := by
-  have hy' : 1 - y ∈ Set.centralizer (Set.range τ.gnsNonUnitalStarAlgHom) :=
-    fun x hx ↦ by rw [mul_sub, sub_mul, mul_one, one_mul, hy x hx]
+  have hy' : 1 - y ∈ Set.centralizer (Set.range τ.gnsNonUnitalStarAlgHom) := by
+    rw [sub_eq_add_neg]
+    exact Set.add_mem_centralizer Set.one_mem_centralizer (Set.neg_mem_centralizer hy)
   have hsum : τ.gnsVectorPositiveFunctional hy hy₀ + τ.gnsVectorPositiveFunctional hy' hy₁ = τ :=
     PositiveContinuousLinearMap.ext fun a ↦ by
       rw [_root_.add_apply, gnsVectorPositiveFunctional_apply, gnsVectorPositiveFunctional_apply,
@@ -63,7 +64,7 @@ theorem exists_eq_smul_one_of_mem_extremePoints (τ : A →P[ℂ] ℂ) (hτ₁ :
       toContinuousLinearMap_gnsVectorPositiveFunctional] using hK')
   -- so `y` and the scalar `‖τ.gnsVectorFunctional y‖` have the same functional
   refine ⟨‖τ.gnsVectorFunctional y‖, τ.eq_of_gnsVectorFunctional_eq hy
-    (fun S _ ↦ by rw [mul_smul_comm, smul_mul_assoc, mul_one, one_mul])
+    (Set.smul_mem_centralizer _ Set.one_mem_centralizer)
     (ContinuousLinearMap.ext fun a ↦ ?_)⟩
   rw [gnsVectorFunctional_smul, _root_.smul_apply, gnsVectorFunctional_one, smul_eq_mul]
   simpa only [gnsVectorPositiveFunctional_apply, toContinuousLinearMap_gnsVectorPositiveFunctional,

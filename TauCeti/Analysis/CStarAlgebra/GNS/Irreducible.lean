@@ -10,6 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.Representation.Irreducible.Basic
 public import TauCeti.Analysis.CStarAlgebra.State.Space
 import TauCeti.Analysis.CStarAlgebra.GNS.Nondegenerate
 import TauCeti.Analysis.CStarAlgebra.GNS.Pure
+import TauCeti.Analysis.CStarAlgebra.GNS.State
 
 /-!
 # A state is pure exactly when its GNS representation is irreducible
@@ -37,19 +38,6 @@ open scoped ComplexOrder
 namespace TauCeti
 
 variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-
-/-- The GNS space of a state is nonzero. -/
-instance nontrivial_gns_toPositiveLinearMap (φ : stateSpace A) :
-    Nontrivial (StateSpace.toPositiveLinearMap φ).GNS := by
-  by_contra h
-  rw [not_nontrivial_iff_subsingleton] at h
-  have h₀ : (φ : WeakDual ℂ A) = StrongDual.toWeakDual 0 := ext_nonneg fun a ha ↦ by
-    obtain ⟨b, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.1 ha
-    rw [StrongDual.toWeakDual_apply, zero_apply, ← StateSpace.toPositiveLinearMap_apply]
-    exact ((StateSpace.toPositiveLinearMap φ).toGNS_eq_zero_iff b).1 (Subsingleton.elim _ _)
-  have h₁ := norm_toStrongDual_of_mem_stateSpace φ.property
-  rw [h₀, StrongDual.toStrongDual_toWeakDual, norm_zero] at h₁
-  exact zero_ne_one h₁
 
 /-- **A state is pure exactly when its GNS representation is irreducible** (Blackadar II.6.4.8). -/
 theorem isIrreducible_gnsNonUnitalStarAlgHom_iff_mem_extremePoints_stateSpace {φ : stateSpace A} :

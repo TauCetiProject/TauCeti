@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.GNS.Basic
 public import TauCeti.Analysis.CStarAlgebra.State.Pure
 import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 import Mathlib.Analysis.InnerProductSpace.StarOrder
+import TauCeti.Algebra.Order.Star.Subalgebra
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.Analysis.CStarAlgebra.GNS.RadonNikodym
 
@@ -92,7 +93,7 @@ theorem centralizer_range_gnsNonUnitalStarAlgHom_eq_range_algebraMap_iff :
         _ ≤ 1 * τ a := mul_le_mul_of_nonneg_right (by exact_mod_cast hdT) (τ.map_nonneg ha)
         _ = τ a := one_mul _
     refine ⟨((d : ℝ) : ℂ)⁻¹ * (c : ℝ), τ.eq_of_gnsVectorFunctional_eq
-      (fun S _ => (Algebra.commutes _ S).symm) hT (ContinuousLinearMap.ext fun a => ?_)⟩
+      (Set.algebraMap_mem_centralizer _) hT (ContinuousLinearMap.ext fun a => ?_)⟩
     have hca : ((d : ℝ) : ℂ) * τ.gnsVectorFunctional T a = ((c : ℝ) : ℂ) * τ a := by
       simpa only [smul_apply, gnsVectorPositiveFunctional_apply, NNReal.smul_def,
         Complex.real_smul] using DFunLike.congr_fun hc a
