@@ -15,7 +15,9 @@ import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Probability.Moments.Variance
 import Mathlib.Topology.Order.ProjIcc
 import Mathlib.Topology.UnitInterval
+import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Clipping
 import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
@@ -139,8 +141,7 @@ theorem randomizedResponse_apply_neg_one (ε x : ℝ) :
 /-- For an input `x ∈ [-1, 1]`, `|ρ_ε x| ≤ 1`. -/
 theorem abs_rrRate_mul_le_one (ε : ℝ) {x : ℝ} (hx : x ∈ Icc (-1 : ℝ) 1) :
     |rrRate ε * x| ≤ 1 := by
-  rw [abs_mul]
-  nlinarith [abs_nonneg (rrRate ε), abs_nonneg x, abs_rrRate_lt_one ε, abs_le.2 hx]
+  exact abs_mul_le_of_abs_le_one (abs_rrRate_lt_one ε).le (abs_le.2 hx)
 
 /-- For valid weights, randomized response is the Bernoulli law on `1` and `-1` with
 success probability `(1 + ρ_ε x) / 2`. -/
@@ -236,7 +237,7 @@ theorem bind_randomizedResponse (ε : ℝ) {P : Measure ℝ} [IsProbabilityMeasu
     have hnn : 0 ≤ᵐ[P] fun x ↦ (1 + r * x) / 2 := by
       filter_upwards [hP] with x hx
       simp only [Pi.zero_apply]
-      nlinarith [abs_lt.1 hr, hx.1, hx.2]
+      linarith [(abs_le.mp (abs_mul_le_of_abs_le_one hr.le (abs_le.2 hx))).1]
     rw [← ofReal_integral_eq_lintegral_ofReal hint hnn]
     rw [integral_div, integral_add (integrable_const 1) (hi.const_mul r), integral_const_mul]
     simp
@@ -359,14 +360,13 @@ theorem integral_sq_clipUnit_sub_le [Nonempty ι] [IsProbabilityMeasure P] (hε 
     nlinarith [this.1, this.2, hmem.1, hmem.2]
   have hle (t : ℝ) : (clipUnit t - m) ^ 2 ≤ (t - m) ^ 2 :=
     sq_le_sq.2 (by simpa only [clipUnit_of_mem hmem] using abs_clipUnit_sub_clipUnit_le t m)
+  have hmean := (memLp_id_randomizedResponse ε m 2).finiteMean_pi (ι := ι)
+  have hscaled := hmean.mul_const (rrRate ε)⁻¹
+  simp only [← div_eq_mul_inv] at hscaled
   have hint : Integrable (fun z : ι → ℝ ↦ (clipUnit (finiteMean ℝ z / rrRate ε) - m) ^ 2)
       (Measure.pi fun _ : ι ↦ randomizedResponse ε m) :=
-    Integrable.of_bound (by simp only [finiteMean_eq_inv_smul_sum]; fun_prop) 4
-      (.of_forall fun z ↦ by
-        rw [Real.norm_of_nonneg (sq_nonneg _)]; exact h4 _)
-  have hmean := (memLp_id_randomizedResponse ε m 2).finiteMean_pi (ι := ι)
-  have hT := (hmean.mul_const (rrRate ε)⁻¹).sub (memLp_const m)
-  simp only [← div_eq_mul_inv] at hT
+    ((hscaled.max_min zero_le_one).sub (memLp_const m)).integrable_sq
+  have hT := hscaled.sub (memLp_const m)
   refine le_min ?_ ((integral_mono hint hT.integrable_sq fun z ↦ hle _).trans hmse)
   simpa using integral_mono hint (integrable_const 4) fun z ↦ h4 _
 
