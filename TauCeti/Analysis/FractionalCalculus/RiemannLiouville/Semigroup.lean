@@ -173,7 +173,9 @@ theorem riemannLiouvilleIntegral_riemannLiouvilleIntegral_of_one_le (hα : 0 < �
     riemannLiouvilleIntegral α a (riemannLiouvilleIntegral β a f) x =
       riemannLiouvilleIntegral (α + β) a f x :=
   riemannLiouvilleIntegral_riemannLiouvilleIntegral_of_integrableOn hα hβ hax
-    hf.aestronglyMeasurable (IntegrableOn.const_sub_rpow_mul hf.norm (by linarith))
+    hf.aestronglyMeasurable (by
+      simpa only [smul_eq_mul] using
+        IntegrableOn.const_sub_rpow_smul hf.norm (show 0 ≤ α.re + β.re - 1 by linarith))
 
 /-- **Commutativity**: for `0 < Re α`, `0 < Re β` and `f` integrable on `(a, b)`,
 `I^α_{a+} I^β_{a+} f = I^β_{a+} I^α_{a+} f` almost everywhere on `(a, b)`. -/
@@ -228,7 +230,9 @@ theorem riemannLiouvilleIntegralRight_riemannLiouvilleIntegralRight_of_one_le (h
     riemannLiouvilleIntegralRight α b (riemannLiouvilleIntegralRight β b f) x =
       riemannLiouvilleIntegralRight (α + β) b f x :=
   riemannLiouvilleIntegralRight_riemannLiouvilleIntegralRight_of_integrableOn hα hβ hxb
-    hf.aestronglyMeasurable (IntegrableOn.sub_const_rpow_mul hf.norm (by linarith))
+    hf.aestronglyMeasurable (by
+      simpa only [smul_eq_mul] using
+        IntegrableOn.sub_const_rpow_smul hf.norm (show 0 ≤ α.re + β.re - 1 by linarith))
 
 /-- **Commutativity of the right-sided integrals**: for `0 < Re α`, `0 < Re β` and `f` integrable
 on `(a, b)`, `I^α_{b-} I^β_{b-} f = I^β_{b-} I^α_{b-} f` almost everywhere on `(a, b)`. -/
