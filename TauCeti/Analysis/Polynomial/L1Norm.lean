@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Polynomial.Norm
 public import Mathlib.Algebra.Polynomial.Expand
 public import Mathlib.Algebra.Polynomial.HasseDeriv
 public import Mathlib.Algebra.Polynomial.Homogenize
+public import Mathlib.RingTheory.PowerSeries.Trunc
 public import TauCeti.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.MvPolynomial.L1Norm
 import TauCeti.Algebra.Polynomial.Homogenize.Basic
@@ -55,6 +56,8 @@ coefficients.
   `g` and `h` into the homogenization of degree `n` of `p`.
 * `Polynomial.l1Norm_toMvPolynomial`: embedding a polynomial as a polynomial in one variable of
   a multivariate polynomial ring preserves its coefficient l¹-norm.
+* `PowerSeries.l1Norm_trunc_le`: the bound `N M` for the truncation below degree `N` of a power
+  series whose coefficients below degree `N` have norm at most `M`.
 
 ## References
 
@@ -547,3 +550,15 @@ theorem l1Norm_toMvPolynomial {σ : Type*} (i : σ) (p : A[X]) :
 end CommRing
 
 end Polynomial
+
+/-- If the coefficients of `f` below degree `N` have norm at most `M`, then the truncation of `f`
+below degree `N` has coefficient l¹-norm at most `N M`. -/
+theorem PowerSeries.l1Norm_trunc_le {R : Type*} [SeminormedRing R] {f : PowerSeries R} {N : ℕ}
+    {M : ℝ} (hM : ∀ p < N, ‖coeff p f‖ ≤ M) : (trunc N f).l1Norm ≤ N * M := by
+  rw [Polynomial.l1Norm_eq_sum_of_support_subset (s := Finset.range N)]
+  · refine (Finset.sum_le_card_nsmul _ _ M fun p hp ↦ ?_).trans_eq (by simp)
+    rw [coeff_trunc, ite_eq_left (Finset.mem_range.1 hp)]
+    exact hM p (Finset.mem_range.1 hp)
+  · intro p hp
+    by_contra h
+    simp [coeff_trunc, Finset.mem_range.not.1 h] at hp

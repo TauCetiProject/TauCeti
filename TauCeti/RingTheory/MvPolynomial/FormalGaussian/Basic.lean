@@ -398,7 +398,7 @@ theorem formalGaussian_aeval_neg_X {R : Type*} [CommRing R] [Algebra ℚ R] (C :
   classical
   have h : (-1 : Matrix σ σ R).toMvPolynomial = fun i ↦ -X i := by
     ext1 i
-    simp [Matrix.toMvPolynomial, Matrix.one_apply, apply_ite, X]
+    simp [toMvPolynomial_eq_sum_smul_X, Matrix.one_apply, ite_smul]
   rw [← h, formalGaussian_aeval_toMvPolynomial]
   simp
 

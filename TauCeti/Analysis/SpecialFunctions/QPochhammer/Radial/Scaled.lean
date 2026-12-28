@@ -91,7 +91,7 @@ theorem natDegree_pochhammerRadialScaledCoeff_le (m : ℕ) (ζ w : ℂ) (p : ℕ
 theorem pochhammerRadialScaledCoeff_comp_neg_X (m : ℕ) (ζ w : ℂ) (p : ℕ) :
     (pochhammerRadialScaledCoeff m ζ w p).comp (-Polynomial.X) =
       (-1) ^ p * pochhammerRadialScaledCoeff m ζ w p := by
-  simp only [pochhammerRadialScaledCoeff_def, Polynomial.comp, Polynomial.eval₂_finsetSum, mul_sum]
+  simp only [pochhammerRadialScaledCoeff_def, Polynomial.sum_comp, mul_sum]
   refine sum_congr rfl fun r _ ↦ sum_congr rfl fun j hj ↦ ?_
   have h : Even (p + j) := by
     rw [(Finset.mem_filter.1 hj).2]
@@ -101,7 +101,7 @@ theorem pochhammerRadialScaledCoeff_comp_neg_X (m : ℕ) (ζ w : ℂ) (p : ℕ) 
     · rw [hp.neg_one_pow, ((Nat.even_add.1 h).1 hp).neg_one_pow]
     · rw [hp.neg_one_pow, (Nat.not_even_iff_odd.1 fun hj ↦ Nat.not_even_iff_odd.2 hp
         ((Nat.even_add.1 h).2 hj)).neg_one_pow]
-  rw [Polynomial.eval₂_monomial, neg_pow, h1, ← Polynomial.C_mul_X_pow_eq_monomial]
+  rw [Polynomial.monomial_comp, neg_pow, h1, ← Polynomial.C_mul_X_pow_eq_monomial]
   ring
 
 /-- A term of the expansion in `ε` and `ν`, in terms of `t` and `v`. -/

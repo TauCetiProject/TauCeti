@@ -15,14 +15,14 @@ import Mathlib.Algebra.MvPolynomial.CommRing
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
 import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.TotalDegree
 
 /-!
 # The formal saddle series of a Nahm sum at a root of unity
 
 Let `D = (A, B, C)` be a real analytic Nahm datum with `N` variables, let `x` be the positive
-solution of the Nahm equations of `A`, and let `ζ` be an `m`-th root of unity. In Laplace's method
-for the Nahm sum at `q = ζ exp (-t ^ 2 / m)` as `t → 0⁺`, the indices in the residue class of `k`
-modulo `m` contribute a Gaussian in the rescaled index `v` times the series
+solution of the Nahm equations of `A`, and let `ζ` be an `m`-th root of unity. This file studies the
+formal series
 
 `exp (∑ i, ψ_{w i,ζ}(v i / t, t ^ 2) - (B ⬝ v) t / m - (C + N / 24) t ^ 2 / m)
 = ∑ p, P_{k,p}(v) t ^ p`
@@ -30,12 +30,18 @@ modulo `m` contribute a Gaussian in the rescaled index `v` times the series
 with `w i = ζ ^ k i x i ^ (1 / m)`. Here `ψ_{w,ζ}(v / t, t ^ 2)` stands for its asymptotic expansion
 `∑ p, d_p(v) t ^ p`, which has the coefficients `TauCeti.pochhammerRadialScaledCoeff`.
 
-This file defines the series as a formal power series in `t` whose coefficients are polynomials in
-`v`. The polynomial `P_{k,p}` has total degree at most `3 p` and the parity of `p`, and
-`P_{k,0} = 1`. By parity the formal Gaussian functional vanishes on `P_{k,p}` for odd `p`, so that
-only integral powers of `ε = t ^ 2` remain after integration against a Gaussian. The statement that
-the series is an asymptotic expansion is in
-`TauCeti.NumberTheory.NahmSeries.AnalyticSum.Saddle.Remainder`.
+The definition is motivated by Laplace's method for the Nahm sum at `q = ζ exp (-t ^ 2 / m)` as
+`t → 0⁺`. Heuristically, the indices in the residue class of `k` modulo `m` contribute a Gaussian in
+the rescaled index `v` times this series. That relation to the Nahm sum is not proved here.
+
+The series is defined as a formal power series in `t` whose coefficients are polynomials in `v`. The
+polynomial `P_{k,p}` has total degree at most `3 p` and the parity of `p`, and `P_{k,0} = 1`. By
+parity the formal Gaussian functional vanishes on `P_{k,p}` for odd `p`, so that only integral
+powers of `ε = t ^ 2` remain after integration against a Gaussian.
+
+The file `TauCeti.NumberTheory.NahmSeries.AnalyticSum.Saddle.Remainder` proves that the series is
+the asymptotic expansion of the function `TauCeti.nahmSaddleRemainder`, which is defined by the
+formula above. It does not prove an expansion of the terms of the Nahm sum.
 
 ## Main definitions
 
@@ -50,7 +56,8 @@ the series is an asymptotic expansion is in
 * `TauCeti.aeval_neg_X_coeff_nahmSaddleSeries`: `P_{k,p}(-v) = (-1) ^ p P_{k,p}(v)`.
 * `TauCeti.formalGaussian_coeff_nahmSaddleSeries_of_odd`: the formal Gaussian functional vanishes on
   `P_{k,p}` for odd `p`.
-* `TauCeti.nahmSaddleSeries_mod`: the series depends only on `k` modulo `m`.
+* `TauCeti.nahmSaddleExponent_mod`, `TauCeti.nahmSaddleSeries_mod`: the exponent and the series
+  depend only on `k` modulo `m`.
 
 ## References
 
@@ -110,21 +117,6 @@ theorem nahmSaddleRoot_mod (hζ : ζ ^ m = 1) (k : ι → ℕ) :
   rw [nahmSaddleRoot_def, nahmSaddleRoot_def, ← pow_eq_pow_mod _ hζ]
 
 end Point
-
-/-- If the coefficient of `t ^ p` in `f` has total degree at most `c p` for all `p`, then the same
-holds for the powers of `f`. -/
-private theorem totalDegree_coeff_pow_le {f : (MvPolynomial ι ℂ)⟦X⟧} {c : ℕ}
-    (hf : ∀ p, (PowerSeries.coeff p f).totalDegree ≤ c * p) (j p : ℕ) :
-    (PowerSeries.coeff p (f ^ j)).totalDegree ≤ c * p := by
-  induction j generalizing p with
-  | zero =>
-    rw [pow_zero, PowerSeries.coeff_one]
-    split_ifs <;> simp
-  | succ j ih =>
-    rw [pow_succ, PowerSeries.coeff_mul]
-    refine totalDegree_finsetSum_le fun x hx ↦ (totalDegree_mul _ _).trans ?_
-    rw [← Finset.mem_antidiagonal.1 hx, mul_add]
-    exact add_le_add (ih _) (hf _)
 
 variable [Fintype ι]
 
@@ -195,6 +187,13 @@ theorem aeval_neg_X_coeff_nahmSaddleExponent (p : ℕ) :
     · simp [hp, algebraMap_eq]
     · simp
 
+variable {m ζ} in
+/-- The formal exponent depends only on `k` modulo `m`. -/
+theorem nahmSaddleExponent_mod (hζ : ζ ^ m = 1) :
+    nahmSaddleExponent D m ζ (fun i ↦ k i % m) = nahmSaddleExponent D m ζ k := by
+  ext1 p
+  simp only [coeff_nahmSaddleExponent, nahmSaddleRoot_mod hζ]
+
 /-- The formal saddle series `∑ p, P_{k,p} t ^ p`, the formal exponential of
 `TauCeti.nahmSaddleExponent D m ζ k`. -/
 noncomputable def nahmSaddleSeries : (MvPolynomial ι ℂ)⟦X⟧ :=
@@ -224,7 +223,7 @@ theorem totalDegree_coeff_nahmSaddleSeries_le (p : ℕ) :
   rw [PowerSeries.coeff_exp, smul_eq_mul, IsScalarTower.algebraMap_apply ℚ ℂ, algebraMap_eq]
   refine (totalDegree_mul _ _).trans ?_
   rw [totalDegree_C, zero_add]
-  refine totalDegree_coeff_pow_le (fun q ↦ ?_) j p
+  refine PowerSeries.totalDegree_coeff_pow_le (fun q ↦ ?_) j p
   rcases q.eq_zero_or_pos with rfl | hq
   · simp
   · exact (totalDegree_coeff_nahmSaddleExponent_le D m ζ k q).trans (by omega)
@@ -256,6 +255,6 @@ variable {m ζ} in
 /-- The saddle series depends only on `k` modulo `m`. -/
 theorem nahmSaddleSeries_mod (hζ : ζ ^ m = 1) :
     nahmSaddleSeries D m ζ (fun i ↦ k i % m) = nahmSaddleSeries D m ζ k := by
-  simp only [nahmSaddleSeries_def, nahmSaddleExponent, nahmSaddleRoot_mod hζ]
+  rw [nahmSaddleSeries_def, nahmSaddleSeries_def, nahmSaddleExponent_mod D k hζ]
 
 end TauCeti

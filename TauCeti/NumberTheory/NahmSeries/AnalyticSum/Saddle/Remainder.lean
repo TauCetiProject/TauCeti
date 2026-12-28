@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NahmSeries.AnalyticSum.Saddle.Series
 import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
 import TauCeti.Analysis.MvPolynomial.L1Norm
 import TauCeti.Analysis.SpecialFunctions.Gaussian.PolynomialLatticeSum
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Substitution
@@ -18,16 +19,19 @@ import TauCeti.RingTheory.PowerSeries.Trunc
 # The remaining exponential of a Nahm sum about the saddle point
 
 Let `D = (A, B, C)` be a real analytic Nahm datum with `N` variables and positive solution `x`, and
-let `ζ` be a primitive `m`-th root of unity. In Laplace's method for the Nahm sum at
-`q = ζ exp (-ε / m)` one writes the index as `n = -log x / ε + v / √ε`. For `n` in the residue class
-of `k` modulo `m`, the leading terms of the infinite q-Pochhammer products and the quadratic form of
-`A` give a constant and a Gaussian in `v`. The exponential of the other terms is, with `t = √ε`,
+let `ζ` be a primitive `m`-th root of unity. This file proves an expansion as `t → 0⁺` of the
+function
 
 `R_k(v, t) = exp (∑ i, ψ_{w i,ζ}(v i / t, t ^ 2) - (B ⬝ v) t / m - (C + N / 24) t ^ 2 / m)`,
 
 where `w i = ζ ^ k i x i ^ (1 / m)` and `ψ` is the radial remainder `TauCeti.pochhammerRadialPsi`.
-The summand `N / 24` comes from the factor `(q; q)_∞ ^ (-N)`. This file takes the formula for `R_k`
-as a definition and does not prove its relation to the terms of the Nahm sum.
+
+The formula is motivated by Laplace's method for the Nahm sum at `q = ζ exp (-ε / m)`, with
+`t = √ε`. There one writes the index as `n = -log x / ε + v / √ε`. For `n` in the residue class of
+`k` modulo `m`, the leading terms of the infinite q-Pochhammer products and the quadratic form of
+`A` should give a constant and a Gaussian in `v`, and `R_k(v, t)` should be the exponential of the
+other terms. The summand `N / 24` corresponds to the factor `(q; q)_∞ ^ (-N)`. This file takes the
+formula for `R_k` as a definition and does not prove its relation to the terms of the Nahm sum.
 
 The main results say that `R_k(v, t)` has the expansion `∑ p, P_{k,p}(v) t ^ p`, where `P_{k,p}` are
 the coefficients of the formal series `TauCeti.nahmSaddleSeries`. The error of the truncation below
@@ -66,12 +70,14 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] {m : ℕ} {ζ : ℂ}
 
-/-- The exponential `R_k(v, t)` of the terms of order greater than zero in `t` in the exponent of a
-term of the Nahm sum of `D` about the saddle point, for the residue class `k` modulo `m`:
+/-- The function
 
-`exp (∑ i, ψ_{w i,ζ}(v i / t, t ^ 2) - (B ⬝ v) t / m - (C + N / 24) t ^ 2 / m)`
+`R_k(v, t) = exp (∑ i, ψ_{w i,ζ}(v i / t, t ^ 2) - (B ⬝ v) t / m - (C + N / 24) t ^ 2 / m)`
 
-with `w = TauCeti.nahmSaddleRoot D.A m ζ k` and `N` the number of variables. -/
+with `w = TauCeti.nahmSaddleRoot D.A m ζ k` and `N` the number of variables. It is intended to be
+the factor that is left of a term of the Nahm sum of `D`, for an index in the residue class `k`
+modulo `m`, after a constant and the Gaussian about the saddle point have been split off. This file
+does not prove that relation. -/
 noncomputable def nahmSaddleRemainder (D : NahmDatum ℝ ι) (m : ℕ) (ζ : ℂ) (k : ι → ℕ) (v : ι → ℂ)
     (t : ℝ) : ℂ :=
   Complex.exp (∑ i, pochhammerRadialPsi m ζ (nahmSaddleRoot D.A m ζ k i) (v i / t) (t ^ 2) -
@@ -283,12 +289,8 @@ the expansion with `t = √ε` and `R = 8`. -/
 private theorem eventually_window (D : NahmDatum ℝ ι) {a : ℝ} (ha : a ≤ 1 / 6) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ v : ι → ℝ, ‖v‖ ≤ ε ^ (-a) →
       (∀ i, -(v i * √ε) ≤ -Real.log (nahmSolution D.A i) / 2) ∧ √ε * (1 + ‖v‖) ^ 3 ≤ 8 := by
-  have hlim : Tendsto (fun ε : ℝ ↦ ε ^ (1 / 3 : ℝ)) (𝓝[>] 0) (𝓝 0) := by
-    have h := (Real.continuousAt_rpow_const 0 (1 / 3) (Or.inr (by norm_num))).tendsto
-    rw [Real.zero_rpow (by norm_num)] at h
-    exact h.mono_left nhdsWithin_le_nhds
   have hev : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ i, ε ^ (1 / 3 : ℝ) < -Real.log (nahmSolution D.A i) / 2 :=
-    eventually_all.2 fun i ↦ hlim.eventually_lt_const (by
+    eventually_all.2 fun i ↦ (tendsto_rpow_nhdsGT_zero (by norm_num)).eventually_lt_const (by
       have h := nahmEq_nahmSolution D.posDef
       linarith [Real.log_neg (h.pos i) (h.lt_one i)])
   filter_upwards [hev, Ioc_mem_nhdsGT one_pos] with ε hε hε₁ v hv
@@ -362,8 +364,8 @@ sum of the norms of the errors
 
 times the Gaussian `exp (-vᵀMv / 2)`, over any set of lattice points `v = b + √ε z` in the window
 `max |v i| ≤ ε ^ (-a)`, times the covolume `√ε ^ N`, is at most `C √ε ^ L`. The residue class `k`
-may depend on the lattice point. In the application to Nahm sums, `M` is the Hessian
-`TauCeti.nahmHessian` divided by `m`. -/
+may depend on the lattice point. The intended application to Nahm sums, which is not carried out
+here, takes for `M` the Hessian `TauCeti.nahmHessian` divided by `m`. -/
 theorem exists_eventually_tsum_norm_nahmSaddleRemainder_sub_sum_le (D : NahmDatum ℝ ι)
     (hζ : IsPrimitiveRoot ζ m) (hm : m ≠ 0) {M : Matrix ι ι ℝ} (hM : M.PosDef) {a : ℝ}
     (ha : a ≤ 1 / 6) (L : ℕ) :
@@ -391,8 +393,8 @@ theorem exists_eventually_tsum_norm_nahmSaddleRemainder_sub_sum_le (D : NahmDatu
   have hg (z : ι → ℤ) : g z =
       ‖eval (fun i ↦ (v z i : ℂ)) P‖ * Real.exp (-(v z ⬝ᵥ M *ᵥ v z) / 2) := by
     simp only [g]
-    rw [norm_mul, Complex.norm_exp]
-    simp [← Complex.ofReal_ofNat, ← Complex.ofReal_neg, ← Complex.ofReal_div]
+    rw [norm_mul, ← Complex.norm_exp_ofReal]
+    simp only [Complex.ofReal_div, Complex.ofReal_neg, Complex.ofReal_ofNat]
   have hterm (z : S) := (mul_le_mul_of_nonneg_right (hC (k z) (v z) (hS z z.property))
     (Real.exp_pos (-(v z ⬝ᵥ M *ᵥ v z) / 2)).le).trans (c := C * (2 ^ 3) ^ L * √ε ^ L * g z) (by
       rw [hg, mul_pow √ε]

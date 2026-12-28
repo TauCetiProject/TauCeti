@@ -183,10 +183,9 @@ theorem exists_mul_tsum_norm_eval_mul_cexp_le (hM : M.PosDef) (P : MvPolynomial 
     nlinarith [sq_nonneg (‖eval (fun i ↦ (v i : ℂ)) P‖ - 1)]
   have hreal (v : ι → ℝ) : eval (fun i ↦ (v i : ℂ)) Q * cexp (-((v ⬝ᵥ (M *ᵥ v) : ℝ) : ℂ) / 2) =
       (‖eval (fun i ↦ (v i : ℂ)) Q * cexp (-((v ⬝ᵥ (M *ᵥ v) : ℝ) : ℂ) / 2)‖ : ℂ) := by
-    rw [norm_mul, hQ, Complex.norm_real, Real.norm_of_nonneg (by positivity), Complex.norm_exp]
-    push_cast
-    congr 2
-    simp [← ofReal_ofNat, ← ofReal_neg, ← ofReal_div]
+    rw [norm_mul, hQ, Complex.norm_real, Real.norm_of_nonneg (by positivity),
+      show -((v ⬝ᵥ (M *ᵥ v) : ℝ) : ℂ) / 2 = ((-(v ⬝ᵥ (M *ᵥ v)) / 2 : ℝ) : ℂ) by simp,
+      norm_exp_ofReal, ofReal_mul, ofReal_exp]
   have key := (norm_le_norm_sub_add _ _).trans
     (add_le_add_left (hC h hh b univ (subset_univ _)) _)
   simp only [indicator_univ, pow_zero, mul_one] at key

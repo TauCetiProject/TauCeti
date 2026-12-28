@@ -14,6 +14,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.RingTheory.Binomial
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Polynomial.L1Norm
+import TauCeti.RingTheory.PowerSeries.Exp.Trunc
 import TauCeti.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Trunc
 
@@ -180,76 +181,44 @@ variables. -/
 
 section Exp
 
-open scoped Nat
-
-private theorem l1Norm_trunc_le {g : ℂ⟦X⟧} {N : ℕ} {M : ℝ} (hM : ∀ p < N, ‖coeff p g‖ ≤ M) :
-    (trunc N g).l1Norm ≤ N * M := by
-  rw [Polynomial.l1Norm_eq_sum_of_support_subset (s := range N)]
-  · refine (sum_le_card_nsmul _ _ M fun p hp ↦ ?_).trans_eq (by simp)
-    rw [coeff_trunc, ite_eq_left (Finset.mem_range.1 hp)]
-    exact hM p (Finset.mem_range.1 hp)
-  · intro p hp
-    by_contra h
-    simp [coeff_trunc, Finset.mem_range.not.1 h] at hp
-
-/-- Below degree `N`, the exponential series of the truncation of `g` agrees with the formal
-exponential of `g`. -/
-private theorem coeff_sum_trunc_pow {g : ℂ⟦X⟧} (hg : constantCoeff g = 0) {N d : ℕ} (hd : d < N) :
-    (∑ j ∈ range N, Polynomial.C (j ! : ℂ)⁻¹ * trunc N g ^ j).coeff d =
-      coeff d ((exp ℂ).subst g) := by
-  rw [coeff_subst_eq_sum_range_of_lt _ hg hd, Polynomial.finsetSum_coeff]
-  refine sum_congr rfl fun j _ ↦ ?_
-  have h := congrArg (fun p : ℂ[X] ↦ p.coeff d) (trunc_trunc_pow g N j)
-  simp only [coeff_trunc, ite_eq_left hd] at h
-  rw [Polynomial.coeff_C_mul, ← h, ← Polynomial.coe_pow, Polynomial.coeff_coe, coeff_exp]
-  simp
-
-/-- The terms of degree at least `N` in the exponential series of the truncation of `g`. -/
-private theorem norm_eval_sum_trunc_pow_sub_le {g : ℂ⟦X⟧} (hg : constantCoeff g = 0) {N : ℕ}
+/-- The terms of degree at least `N` in the composition of the truncations of `exp` and `g`. -/
+private theorem norm_eval_trunc_exp_comp_trunc_sub_le {g : ℂ⟦X⟧} (hg : constantCoeff g = 0) {N : ℕ}
     {M R : ℝ} (hM : ∀ p < N, ‖coeff p g‖ ≤ M) {x : ℂ} (hx : ‖x‖ ≤ R) (hR : 1 ≤ R) :
-    ‖(∑ j ∈ range N, Polynomial.C (j ! : ℂ)⁻¹ * trunc N g ^ j).eval x -
-        (trunc N ((exp ℂ).subst g)).eval x‖ ≤
-      (∑ j ∈ range N, (j ! : ℝ)⁻¹ * (N * M) ^ j) * ‖x‖ ^ N * R ^ (N * N) := by
-  set Q := ∑ j ∈ range N, Polynomial.C (j ! : ℂ)⁻¹ * trunc N g ^ j
+    ‖((trunc N (exp ℂ)).comp (trunc N g)).eval x - (trunc N ((exp ℂ).subst g)).eval x‖ ≤
+      (trunc N (exp ℂ)).l1Norm * max 1 (N * M) ^ N * ‖x‖ ^ N * R ^ (N * N) := by
+  have hdeg (f : ℂ⟦X⟧) : (trunc N f).natDegree ≤ N :=
+    Polynomial.natDegree_le_of_degree_le (degree_trunc_lt f N).le
+  set Q := (trunc N (exp ℂ)).comp (trunc N g)
   set D := Q - trunc N ((exp ℂ).subst g)
   have hD (d : ℕ) : D.coeff d = if d < N then 0 else Q.coeff d := by
     rw [Polynomial.coeff_sub, coeff_trunc]
     split_ifs with h
-    · rw [coeff_sum_trunc_pow hg h, sub_self]
+    · rw [coeff_trunc_comp_trunc _ hg h h, sub_self]
     · rw [sub_zero]
   have hsupp : D.support ⊆ Q.support := fun d hd ↦ by
     rw [Polynomial.mem_support_iff, hD] at hd
     exact Polynomial.mem_support_iff.2 fun h ↦ hd (by simp [h])
-  have hterm (j : ℕ) : (Polynomial.C (j ! : ℂ)⁻¹ * trunc N g ^ j).l1Norm ≤
-      (j ! : ℝ)⁻¹ * (N * M) ^ j := by
-    refine (Polynomial.l1Norm_mul_le _ _).trans ?_
-    rw [Polynomial.l1Norm_C, norm_inv, Complex.norm_natCast]
-    gcongr
-    rcases eq_or_ne j 0 with rfl | hj
-    · simp
-    · exact (Polynomial.l1Norm_pow_le_of_ne_zero _ hj).trans
-        (pow_le_pow_left₀ (Polynomial.l1Norm_nonneg _) (l1Norm_trunc_le hM) j)
-  have hl1 : D.l1Norm ≤ ∑ j ∈ range N, (j ! : ℝ)⁻¹ * (N * M) ^ j := by
-    refine le_trans ?_ ((Polynomial.l1Norm_sum_le _ _).trans (sum_le_sum fun j _ ↦ hterm j))
-    rw [D.l1Norm_eq_sum_of_support_subset hsupp, Q.l1Norm_eq_sum_support]
-    refine sum_le_sum fun d _ ↦ ?_
-    rw [hD]
-    split_ifs <;> simp
-  have hdeg : D.natDegree ≤ N * N := by
-    refine (Polynomial.natDegree_le_iff_coeff_eq_zero.2 fun d hd ↦ ?_ :
-      D.natDegree ≤ Q.natDegree).trans ?_
-    · rw [hD, Polynomial.coeff_eq_zero_of_natDegree_lt hd, ite_self]
-    refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun j hj ↦
-      (Polynomial.natDegree_C_mul_le _ _).trans (Polynomial.natDegree_pow_le.trans ?_)
-    exact Nat.mul_le_mul (Finset.mem_range.1 hj).le
-      (Polynomial.natDegree_le_of_degree_le (degree_trunc_lt g N).le)
+  have hl1 : D.l1Norm ≤ (trunc N (exp ℂ)).l1Norm * max 1 (N * M) ^ N := by
+    calc _ ≤ Q.l1Norm := by
+          rw [D.l1Norm_eq_sum_of_support_subset hsupp, Q.l1Norm_eq_sum_support]
+          refine sum_le_sum fun d _ ↦ ?_
+          rw [hD]
+          split_ifs <;> simp
+      _ ≤ _ := (Polynomial.l1Norm_comp_le _ _).trans <| by
+          gcongr
+          · exact Polynomial.l1Norm_nonneg _
+          · exact (pow_le_pow_right₀ (le_max_left _ _) (hdeg _)).trans
+              (pow_le_pow_left₀ (by positivity) (max_le_max_left _ (l1Norm_trunc_le hM)) _)
+  have hDdeg : D.natDegree ≤ N * N :=
+    (Polynomial.natDegree_le_natDegree (Polynomial.degree_mono hsupp)).trans
+      (Polynomial.natDegree_comp_le.trans (Nat.mul_le_mul (hdeg _) (hdeg _)))
   have hdvd : Polynomial.X ^ N ∣ D :=
     Polynomial.X_pow_dvd_iff.2 fun d hd ↦ by rw [hD, ite_eq_left hd]
   rw [← Polynomial.eval_sub]
   refine (Polynomial.norm_eval_le_l1Norm_mul_pow_of_X_pow_dvd hdvd x).trans ?_
   gcongr
   · exact mul_nonneg (D.l1Norm_nonneg.trans hl1) (by positivity)
-  · exact (pow_le_pow_left₀ (by positivity) (max_le hR hx) _).trans (pow_le_pow_right₀ hR hdeg)
+  · exact (pow_le_pow_left₀ (by positivity) (max_le hR hx) _).trans (pow_le_pow_right₀ hR hDdeg)
 
 /-- **Exponentials of finite expansions, uniformly in the coefficients.** Fix `N`, `M` and `R`. Let
 `g` be a power series without constant term whose coefficients below degree `N` are at most `M` in
@@ -267,9 +236,10 @@ theorem exists_norm_cexp_sub_eval_trunc_subst_exp_le (N : ℕ) (M R : ℝ) :
   · obtain ⟨C, hC₀, hC⟩ := this |M| (abs_nonneg M)
     exact ⟨C, hC₀, fun g hg hM x y hx hy ↦ hC g hg (fun p hp ↦ (hM p hp).trans (le_abs_self M)) x y
       hx (hy.trans (by gcongr; exact le_abs_self M))⟩
+  have hE := (trunc N (exp ℂ)).l1Norm_nonneg
   set b : ℝ := N * M * R ^ N
   refine ⟨Real.exp (b * R) * (M * Real.exp (M * R ^ N)) + b ^ N * Real.exp (b * R) +
-    (∑ j ∈ range N, (j ! : ℝ)⁻¹ * (N * M) ^ j) * R ^ (N * N), by positivity,
+    (trunc N (exp ℂ)).l1Norm * max 1 (N * M) ^ N * R ^ (N * N), by positivity,
     fun g hg hM x y hx hy ↦ ?_⟩
   set s := (trunc N g).eval x
   have hs : ‖s‖ ≤ b * ‖x‖ := by
@@ -298,15 +268,14 @@ theorem exists_norm_cexp_sub_eval_trunc_subst_exp_le (N : ℕ) (M R : ℝ) :
             gcongr
             exact hy.trans (by gcongr)
       _ = _ := by ring
-  have h₂ : ‖Complex.exp s - (∑ j ∈ range N, Polynomial.C (j ! : ℂ)⁻¹ * trunc N g ^ j).eval x‖ ≤
+  have h₂ : ‖Complex.exp s - ((trunc N (exp ℂ)).comp (trunc N g)).eval x‖ ≤
       b ^ N * Real.exp (b * R) * ‖x‖ ^ N := by
     have h := Complex.norm_exp_sub_sum_le_norm_mul_exp s N
-    simp only [Polynomial.eval_finsetSum, Polynomial.eval_C_mul, Polynomial.eval_pow,
-      inv_mul_eq_div]
+    rw [Polynomial.eval_comp, TauCeti.eval_trunc_exp]
     refine h.trans ?_
     rw [mul_right_comm, ← mul_pow]
     gcongr
-  have h₃ := norm_eval_sum_trunc_pow_sub_le hg hM hx hR
+  have h₃ := norm_eval_trunc_exp_comp_trunc_sub_le hg hM hx hR
   refine (norm_sub_le_norm_sub_add_norm_sub _ _ _).trans ((add_le_add
     ((norm_sub_le_norm_sub_add_norm_sub _ _ _).trans (add_le_add h₁ h₂)) h₃).trans_eq ?_)
   ring
