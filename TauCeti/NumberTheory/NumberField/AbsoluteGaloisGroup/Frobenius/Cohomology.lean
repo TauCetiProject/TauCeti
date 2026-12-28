@@ -44,17 +44,16 @@ This file establishes the class-level continuous `H¹` criteria for `I_Q` and `D
 For a field `E` (a number field in applications), a coefficient semiring `k` acting on `M` and a
 set `T` of height-one primes of `𝓞 E`,
 `TauCeti.GaloisRep.unramifiedOutsideH1 E k M T` is the submodule of `H¹(G_E, M)` of the classes
-unramified at every prime above every height-one prime outside `T`. It is the notion of
-`TauCeti.RestrictedRamification.unramifiedOutsideH1`, which identifies such classes with
-`H¹(G_{E,T}, M)`, read in the model `Field.absoluteGaloisGroup E` of the absolute Galois group with
-the inertia groups of primes of `integralClosure (𝓞 E) E^alg`, in which Taylor–Wiles data and
-Chebotarev selection are stated, and as a `k`-submodule.
+unramified at every prime above every height-one prime outside `T`. It is the analogue, as a
+`k`-submodule, of `TauCeti.RestrictedRamification.unramifiedOutsideH1`, whose classes are identified
+with `H¹(G_{E,T}, M)`. That one uses the images of the inertia groups of the completions; this one
+uses the inertia groups of primes of `integralClosure (𝓞 E) E^alg` in `Field.absoluteGaloisGroup E`,
+as Taylor–Wiles data and Chebotarev selection do. The two are not compared here.
 `TauCeti.GaloisRep.locallyTrivialH1 E k M U` is the submodule of the classes vanishing on the
 decomposition groups above every place of `U`. Since inertia lies in decomposition groups, the
 classes unramified outside `T ∪ U` and locally trivial at `U` are unramified outside `T`
-(`TauCeti.GaloisRep.unramifiedOutsideH1_union_inf_locallyTrivialH1_le`). This is how classes of
-the dual Selmer group of an augmented level `T ∪ Q` are seen at the level `T`, in the
-Taylor–Wiles method.
+(`TauCeti.GaloisRep.unramifiedOutsideH1_union_inf_locallyTrivialH1_le`). The Taylor–Wiles method
+uses this to pass from the level `T ∪ Q` augmented by a set `Q` of places back to the level `T`.
 
 ## References
 
@@ -228,6 +227,7 @@ variable {E k M} {T U : Set (HeightOneSpectrum (𝓞 E))} {x : H1 (Field.absolut
 
 /-- A class is unramified outside `T` exactly when it vanishes on the inertia group of every
 maximal ideal above every finite place outside `T`. -/
+@[simp]
 theorem mem_unramifiedOutsideH1_iff :
     x ∈ unramifiedOutsideH1 E k M T ↔ ∀ v ∉ T,
       ∀ Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E)), Q.IsMaximal →
@@ -237,6 +237,7 @@ theorem mem_unramifiedOutsideH1_iff :
 
 /-- A class is locally trivial at `U` exactly when it vanishes on the decomposition group of every
 maximal ideal above every place of `U`. -/
+@[simp]
 theorem mem_locallyTrivialH1_iff :
     x ∈ locallyTrivialH1 E k M U ↔ ∀ v ∈ U,
       ∀ Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E)), Q.IsMaximal →

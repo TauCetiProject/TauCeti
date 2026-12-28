@@ -18,27 +18,33 @@ identified with `ad⁰ ρbar`. In the Taylor–Wiles method with a protected pla
 `ad⁰ ρbar(1)`, identified with `ad⁰ ρbar` through the trace form when `μ_p ⊂ F`
 (`TauCeti.adZeroKummerDual`).
 
-Let `T` be a set of finite places of `F` (the framed places, those above `p` among them), at which
-the dual Selmer group imposes no condition, and let `P` be the places at which `ρbar` is protected,
-with `S = T ∪ P`. At `v ∈ P` the dual group imposes the dual condition `L_v^⊥` of the
-unipotent-inertia condition. A global class satisfies it exactly when it vanishes on the image in
-`G_F` of the inertia group of `F_v`
-(`MonoidHom.IsProtectedAt.explicitRes1_map_eq_zero_iff_forall_dualityMap1_eq_zero`), and that image
-is the inertia group of a prime of `F^alg` above `v`; the dual condition is unramifiedness at `v`.
-So for a Taylor–Wiles set `Q` the dual Selmer group
+Let `T` be a set of finite places of `F` (in applications the framed places, those above `p` among
+them), at which the dual Selmer group imposes no condition. For a set `Q` of finite places, this
+file works with the group
 
 ```text
-H_Q = ker(H¹(G_{F,S∪Q}, M) → ⊕_{v∈P} H¹(F_v, M)/L_v^⊥ ⊕ ⊕_{w∈Q} H¹(F_w, M))
+H_Q = {classes of H¹(G_F, M) unramified outside T ∪ Q and locally trivial at Q},
 ```
 
-is the group of the classes unramified outside `T ∪ Q` and locally trivial at `Q`,
-`TauCeti.GaloisRep.unramifiedOutsideH1 F k M (T ∪ Q) ⊓ TauCeti.GaloisRep.locallyTrivialH1 F k M Q`.
+that is, `TauCeti.GaloisRep.unramifiedOutsideH1 F k M (T ∪ Q) ⊓
+TauCeti.GaloisRep.locallyTrivialH1 F k M Q`, defined by the inertia and decomposition groups of
+primes of `F^alg`. In particular `H_∅` is the group of the classes unramified outside `T`.
 
-This file proves that suitable Taylor–Wiles data kill it. If `H_∅` is finite-dimensional and some
-prime above a place outside `T` has protected inertia, then for every level `N`, every finite set
-`B` of excluded places and every `q ≥ dim H_∅` there is a Taylor–Wiles datum of level `N` with
-exactly `q` places, outside `S ∪ B` and of degree one over `ℚ`, with `H_Q = 0`
+It is a model of the dual Selmer group that imposes at each place `v ∉ T ∪ Q` where `ρbar` is
+protected the dual condition `L_v^⊥` of the unipotent-inertia condition. For a homomorphism
+`φ : G_{F_v} → G_F`, a global class satisfies `L_v^⊥` exactly when it vanishes on the image
+`φ(I_{F_v})` of local inertia
+(`MonoidHom.IsProtectedAt.explicitRes1_map_eq_zero_iff_forall_dualityMap1_eq_zero`). The comparison
+of `φ(I_{F_v})` with the inertia group of a prime of `F^alg` above `v`, which would turn the dual
+condition into the condition of `H_Q` at `v`, is not formalized here.
+
+If `H_∅` is finite-dimensional and some prime above a place outside `T` has protected inertia, then
+for every level `N`, all finite sets `S` and `B` of places and every `q ≥ dim H_∅` there is a
+Taylor–Wiles datum of level `N` with exactly `q` places, outside `S ∪ B` and of degree one over `ℚ`,
+whose set of places `Q` satisfies `H_Q = 0`
 (`TauCeti.GaloisRep.TaylorWilesDatum.exists_unramifiedOutsideH1_union_inf_locallyTrivialH1_eq_bot`).
+The set `S` is arbitrary and unrelated to `T`; in applications it contains `T` and the protected
+places.
 
 The classes of `H_∅` vanish on the protected inertia group, so the Taylor–Wiles data come from
 `TauCeti.GaloisRep.TaylorWilesDatum.exists_of_range_eq_range_mapGL`; this is where the protected

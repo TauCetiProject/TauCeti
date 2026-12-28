@@ -25,8 +25,8 @@ identified with the trace-zero adjoint `ad⁰ ρ` by an equivariant additive iso
 generator `τ` of inertia.
 
 Local Tate duality pairs `H¹(K, M)` with `H¹(K, Hom(M, μ_p))`, and the annihilator `L_v^⊥` of
-`L_v` is the unramified subgroup `H¹_ur(K, Hom(M, μ_p))`, with no root of unity in `K`. This is the
-protected case of
+`L_v` is the unramified subgroup `H¹_ur(K, Hom(M, μ_p))`, without assuming that `K` contains the
+`p`-th roots of unity. This is the protected case of
 `TauCeti.mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero_of_sub_one_sq_eq_zero`.
 
 When `K` contains the `p`-th roots of unity, `M` is isomorphic to its Kummer dual
@@ -93,7 +93,8 @@ include h hc hp h2 hψ
 characteristic `p` prime to `ℓ` with `2 ≠ 0`, let `τ` be a tame generator and `M ≅ ad⁰ ρ` finite.
 A class of `H¹(K, Hom(M, μ_p))` is unramified exactly when it pairs to zero under local Tate
 duality with every cocycle `c` in the tangent line `L_v`, that is, whose first-order lift
-`(1 + ε c(τ)) ρ(τ)` satisfies `(ρ(τ) - 1) ^ 2 = 0`. No root of unity is assumed in `K`. -/
+`(1 + ε c(τ)) ρ(τ)` satisfies `(ρ(τ) - 1) ^ 2 = 0`. The field `K` need not contain the `p`-th roots
+of unity. -/
 theorem mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero (ℓ : ℕ) [Fact ℓ.Prime]
     [FinitePadicExtension K ℓ] [Finite M] {τ : inertiaSubgroup K}
     (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
