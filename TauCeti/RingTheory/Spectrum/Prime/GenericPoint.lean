@@ -6,9 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.RingTheory.Ideal.Height
-public import Mathlib.RingTheory.Spectrum.Prime.Topology
 
-import Mathlib.RingTheory.KrullDimension.Zero
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Spectrum.Prime.ValuationRing
 
