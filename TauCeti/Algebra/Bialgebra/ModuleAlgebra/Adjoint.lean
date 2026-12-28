@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.HopfAlgebra.Basic
 public import TauCeti.Algebra.Bialgebra.ModuleAlgebra.Compatibility
 
+import TauCeti.Algebra.Coalgebra.Basic
 import Mathlib.Algebra.Azumaya.Defs
 import Mathlib.RingTheory.HopfAlgebra.Convolution
 
@@ -21,10 +22,10 @@ algebra it is conjugation by the units `f(g)`. The pair `(id, f)` satisfies the 
 
 ## Main definitions and results
 
-* `TauCeti.LeftModuleAlgebra.adjoint`: the adjoint action along `f`.
-* `TauCeti.LeftModuleAlgebra.adjoint_action_eq_sum`: its formula in any representation of the
+* `AlgHom.adjoint`: the adjoint action along `f`.
+* `AlgHom.adjoint_action_eq_sum`: its formula in any representation of the
   coproduct.
-* `TauCeti.LeftModuleAlgebra.smashCompatible_adjoint`: the covariance relation.
+* `AlgHom.smashCompatible_adjoint`: the covariance relation.
 
 ## References
 
@@ -36,7 +37,9 @@ public section
 open scoped TensorProduct Coalgebra
 open Coalgebra HopfAlgebra
 
-namespace TauCeti.LeftModuleAlgebra
+namespace AlgHom
+
+open TauCeti TauCeti.LeftModuleAlgebra WithConv
 
 variable {R K A B : Type*} [CommSemiring R] [Semiring K] [HopfAlgebra R K]
   [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
@@ -47,29 +50,34 @@ private noncomputable def adjointAlgHom (f : K →ₐ[R] A) : K →ₐ[R] Module
     (Algebra.TensorProduct.map f ((AlgHom.op f).comp (antipodeAlgHomOp R K)))).comp
       (Bialgebra.comulAlgHom R K)
 
+/-- The formula for the underlying algebra map in a coproduct representation. -/
 private theorem adjointAlgHom_eq_sum (f : K →ₐ[R] A) {k : K} {ι : Type*} (r : Repr R k ι) (a : A) :
     adjointAlgHom f k a = ∑ i ∈ r.index, f (r.left i) * a * f (antipode R (r.right i)) := by
   simp [adjointAlgHom, ← r.eq, map_sum]
 
+/-- Convolution associativity in a finite representation of the coproduct. -/
+private theorem sum_mul_assoc {k : K} {ι : Type*} (r : Repr R k ι) (p q z : K →ₗ[R] A) :
+    (∑ i ∈ r.index, (∑ j ∈ (ℛ R (r.left i)).index,
+      p ((ℛ R (r.left i)).left j) * q ((ℛ R (r.left i)).right j)) * z (r.right i)) =
+    ∑ i ∈ r.index, p (r.left i) * ∑ j ∈ (ℛ R (r.right i)).index,
+      q ((ℛ R (r.right i)).left j) * z ((ℛ R (r.right i)).right j) := by
+  have h := congrArg (fun f : WithConv (K →ₗ[R] A) => f k)
+    (mul_assoc (toConv p) (toConv q) (toConv z))
+  simp only [Repr.convMul_apply r, Repr.convMul_apply (ℛ R _)] at h
+  exact h
+
 /-- The covariance relation `f(k) a = (k₁ · a) f(k₂)`. -/
 private theorem mul_eq_sum_adjointAlgHom (f : K →ₐ[R] A) {k : K} {ι : Type*} (r : Repr R k ι)
     (a : A) : f k * a = ∑ i ∈ r.index, adjointAlgHom f (r.left i) a * f (r.right i) := by
-  let Φ : K ⊗[R] (K ⊗[R] K) →ₗ[R] A := LinearMap.mul' R A ∘ₗ TensorProduct.map
-    (LinearMap.mulRight R a ∘ₗ f.toLinearMap)
-    (f.toLinearMap ∘ₗ LinearMap.mul' R K ∘ₗ (antipode R).rTensor K)
-  have h := congrArg Φ
-    (sum_tmul_tmul_eq r (fun i => ℛ R (r.left i)) (fun i => ℛ R (r.right i)))
-  simp only [Φ, map_sum, LinearMap.comp_apply, TensorProduct.map_tmul, LinearMap.mul'_apply,
-    LinearMap.rTensor_tmul, LinearMap.mulRight_apply, AlgHom.toLinearMap_apply] at h
-  simp only [adjointAlgHom_eq_sum f (ℛ R _), Finset.sum_mul, mul_assoc, ← map_mul]
-  simp only [mul_assoc] at h
+  have h := sum_mul_assoc r (LinearMap.mulRight R a ∘ₗ f.toLinearMap)
+    (f.toLinearMap ∘ₗ antipode R) f.toLinearMap
+  simp only [LinearMap.comp_apply, LinearMap.mulRight_apply, AlgHom.toLinearMap_apply] at h
+  simp only [adjointAlgHom_eq_sum f (ℛ R _)]
   rw [h]
-  simp only [← Finset.mul_sum, ← map_sum, sum_antipode_mul_eq_smul, map_smul, map_one,
+  simp only [← map_mul]
+  simp only [← map_sum, sum_antipode_mul_eq_smul, map_smul, map_one,
     mul_smul_comm, mul_one, ← smul_mul_assoc, ← Finset.sum_mul]
-  have hr := congrArg (f.toLinearMap ∘ₗ (TensorProduct.rid R K).toLinearMap) (sum_tmul_counit_eq r)
-  simp only [LinearMap.comp_apply, map_sum, LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul,
-    AlgHom.toLinearMap_apply, map_smul, one_smul] at hr
-  rw [hr]
+  simp only [← map_smul, ← map_sum, sum_smul_counit]
 
 /-- The **adjoint action** `k · a = f(k₁) a f(S k₂)` of a Hopf algebra `K` on an algebra `A` along
 an algebra homomorphism `f : K → A`, as a module algebra structure. -/
@@ -80,16 +88,12 @@ noncomputable def adjoint (f : K →ₐ[R] A) : LeftModuleAlgebra R K A where
     simp only [mul_one, ← map_mul, ← map_sum, sum_mul_antipode_eq_smul, map_smul, map_one]
   action_mul k a b := by
     let r := ℛ R k
-    let Φ : K ⊗[R] (K ⊗[R] K) →ₗ[R] A := LinearMap.mul' R A ∘ₗ TensorProduct.map
-      ((adjointAlgHom f).toLinearMap.flip a)
-      (LinearMap.mul' R A ∘ₗ TensorProduct.map (LinearMap.mulRight R b ∘ₗ f.toLinearMap)
-        (f.toLinearMap ∘ₗ antipode R))
-    have h := congrArg Φ
-      (sum_tmul_tmul_eq r (fun i => ℛ R (r.left i)) (fun i => ℛ R (r.right i)))
-    simp only [Φ, map_sum, LinearMap.comp_apply, TensorProduct.map_tmul, LinearMap.mul'_apply,
-      LinearMap.mulRight_apply, AlgHom.toLinearMap_apply, LinearMap.flip_apply] at h
+    have h := sum_mul_assoc r ((adjointAlgHom f).toLinearMap.flip a)
+      (LinearMap.mulRight R b ∘ₗ f.toLinearMap) (f.toLinearMap ∘ₗ antipode R)
+    simp only [LinearMap.comp_apply, LinearMap.mulRight_apply, AlgHom.toLinearMap_apply,
+      LinearMap.flip_apply, mul_assoc] at h
     trans ∑ i ∈ r.index, adjointAlgHom f (r.left i) a * adjointAlgHom f (r.right i) b
-    · simp only [adjointAlgHom_eq_sum f (ℛ R (r.right _)), Finset.mul_sum]
+    · simp only [adjointAlgHom_eq_sum f (ℛ R (r.right _)), mul_assoc]
       rw [← h, adjointAlgHom_eq_sum f r]
       refine Finset.sum_congr rfl fun i _ => ?_
       simp only [← mul_assoc, ← Finset.sum_mul]
@@ -111,4 +115,4 @@ theorem map_adjoint_action (g : A →ₐ[R] B) (f : K →ₐ[R] A) (k : K) (a : 
     g ((adjoint f).action k a) = (adjoint (g.comp f)).action k (g a) := by
   simp [adjoint_action_eq_sum _ (ℛ R k)]
 
-end TauCeti.LeftModuleAlgebra
+end AlgHom

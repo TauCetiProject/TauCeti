@@ -9,7 +9,8 @@ public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Corestrict
 public import TauCeti.Algebra.Bialgebra.ModuleAlgebra.Adjoint
 public import TauCeti.Algebra.Bialgebra.ModuleAlgebra.SmashProduct
 
-import TauCeti.Algebra.HopfAlgebra.HopfModule.Basic
+public import TauCeti.Algebra.HopfAlgebra.HopfModule.Basic
+public import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # Split comodule algebras and Radford's projection theorem
@@ -30,9 +31,9 @@ is the action on the coinvariants and the compatibility with the products.
 
 ## Main definitions and results
 
-* `TauCeti.ComoduleAlgebra.adjointCoinvariants`: the adjoint action on the coinvariants.
-* `TauCeti.ComoduleAlgebra.coinvariantsProj`: the projection `a ↦ a₀ γ(S a₁)` onto the coinvariants.
-* `TauCeti.ComoduleAlgebra.smashProductEquiv`: the isomorphism of algebras `A^{co K} # K ≃ A`.
+* `AlgHom.adjointCoinvariants`: the adjoint action on the coinvariants.
+* `AlgHom.coinvariantsProj`: the projection `a ↦ a₀ γ(S a₁)` onto the coinvariants.
+* `AlgHom.smashProductEquiv`: the isomorphism of algebras `A^{co K} # K ≃ A`.
 * `BialgHom.smashProductEquivOfRightInverse`: Radford's isomorphism of algebras `H^{co π} # K ≃ H`.
 
 ## References
@@ -48,39 +49,45 @@ public section
 open scoped TensorProduct Coalgebra
 open Coalgebra HopfAlgebra
 
-namespace TauCeti.ComoduleAlgebra
+namespace AlgHom
 
-open LeftModuleAlgebra
+open TauCeti TauCeti.ComoduleAlgebra TauCeti.LeftModuleAlgebra
 
 universe u v w
 
-variable {R : Type u} {K : Type v} {A : Type w} [CommSemiring R] [Semiring K] [HopfAlgebra R K]
+section
+
+variable {R : Type u} {K : Type v} {A : Type w} [CommSemiring R] [Semiring K] [Algebra R K]
   [Semiring A] [Algebra R A]
 
 /-! ### The Hopf module of a colinear algebra map -/
 
 /-- The right `K`-module structure `a · k = a γ(k)` on `A`. -/
-@[implicit_reducible]
-private def rightModule (γ : K →ₐ[R] A) : Module Kᵐᵒᵖ A :=
+@[expose, implicit_reducible] -- The public rightModule_op_smul formula holds by definition.
+def rightModule (γ : K →ₐ[R] A) : Module Kᵐᵒᵖ A :=
   Module.compHom A (AlgHom.op γ).toRingHom
 
-private theorem rightModule_op_smul (γ : K →ₐ[R] A) (k : K) (a : A) :
+/-- The right action along `γ` is right multiplication by its image. -/
+theorem rightModule_op_smul (γ : K →ₐ[R] A) (k : K) (a : A) :
     letI := rightModule γ
     MulOpposite.op k • a = a * γ k :=
   rfl
 
-private theorem rightModule_isScalarTower (γ : K →ₐ[R] A) :
+/-- The right action along `γ` respects the scalar tower. -/
+theorem rightModule_isScalarTower (γ : K →ₐ[R] A) :
     letI := rightModule γ
     IsScalarTower R Kᵐᵒᵖ A :=
-  letI := rightModule γ
-  ⟨fun c k a => by
-    induction k with
-    | h k => rw [← MulOpposite.op_smul, rightModule_op_smul, rightModule_op_smul, map_smul,
-        mul_smul_comm]⟩
+  (AlgHom.op γ).isScalarTower_compHom (M := A)
 
-variable [ComoduleAlgebra R K A]
+end
 
-private theorem isRightHopfModule {γ : K →ₐ[R] A}
+section
+
+variable {R : Type u} {K : Type v} {A : Type w} [CommSemiring R] [Semiring K] [Bialgebra R K]
+  [Semiring A] [Algebra R A] [ComoduleAlgebra R K A]
+
+/-- A colinear algebra map makes the comodule algebra a right Hopf module. -/
+theorem isRightHopfModule (γ : K →ₐ[R] A)
     (hγ : ∀ k, Comodule.coact (R := R) (C := K) (γ k) =
       Algebra.TensorProduct.map γ (AlgHom.id R K) (comul k)) :
     letI := rightModule γ
@@ -95,38 +102,60 @@ private theorem isRightHopfModule {γ : K →ₐ[R] A}
     | tmul b l =>
       simp [Finset.mul_sum, TensorProduct.tmul_sum, rightModule_op_smul]⟩
 
+end
+
+variable {R : Type u} {K : Type v} {A : Type w} [CommSemiring R] [Semiring K] [HopfAlgebra R K]
+  [Semiring A] [Algebra R A] [ComoduleAlgebra R K A]
+
 /-! ### The projection and the action on the coinvariants -/
 
 variable (γ : K →ₐ[R] A)
   (hγ : ∀ k, Comodule.coact (R := R) (C := K) (γ k) =
     Algebra.TensorProduct.map γ (AlgHom.id R K) (comul k))
 
+/-- The coinvariant subalgebra and the fixed subcomodule have the same underlying module. -/
+private noncomputable def fixedEquiv : coinvariants R K A ≃ₗ[R] Comodule.fixedSubcomodule R K A :=
+  (Subalgebra.toSubmoduleEquiv _).symm ≪≫ₗ LinearEquiv.ofEq _ _ toSubmodule_coinvariants
+
 /-- The projection `a ↦ a₀ γ(S a₁)` of a comodule algebra onto its coinvariants, for a colinear
 algebra map `γ : K → A`. -/
 noncomputable def coinvariantsProj : A →ₗ[R] coinvariants R K A :=
-  letI := rightModule γ
-  haveI := rightModule_isScalarTower γ
-  haveI := isRightHopfModule hγ
-  (Subalgebra.toSubmoduleEquiv _).toLinearMap ∘ₗ
-    (RightHopfModule.coinvariantProj R K A).codRestrict
-      (Subalgebra.toSubmodule (coinvariants R K A))
-      fun a => mem_coinvariants.mpr (RightHopfModule.coact_coinvariantProj a)
+  (fixedEquiv (R := R) (K := K) (A := A)).symm.toLinearMap ∘ₗ
+    @RightHopfModule.toFixedSubcomodule R K A _ _ _ _ _
+      (rightModule γ) (rightModule_isScalarTower γ) _ (isRightHopfModule γ hγ)
 
 /-- The projection `a ↦ a₀ γ(S a₁)` for any finite sum presentation of the coaction. -/
 theorem coe_coinvariantsProj_eq_sum {a : A} {ι : Type*} (s : Finset ι) (a₀ : ι → A) (a₁ : ι → K)
     (ha : ∑ i ∈ s, a₀ i ⊗ₜ[R] a₁ i = Comodule.coact (R := R) (C := K) a) :
     (coinvariantsProj γ hγ a : A) = ∑ i ∈ s, a₀ i * γ (antipode R (a₁ i)) :=
-  letI := rightModule γ
-  haveI := rightModule_isScalarTower γ
-  RightHopfModule.coinvariantProj_eq_sum s a₀ a₁ ha
+  let e := fixedEquiv (R := R) (K := K) (A := A)
+  have hcoe (x : Comodule.fixedSubcomodule R K A) : (e.symm x : A) = (x : A) := rfl
+  (hcoe (@RightHopfModule.toFixedSubcomodule R K A _ _ _ _ _
+    (rightModule γ) (rightModule_isScalarTower γ) _ (isRightHopfModule γ hγ) a)).trans
+    ((@RightHopfModule.coe_toFixedSubcomodule R K A _ _ _ _ _
+      (rightModule γ) (rightModule_isScalarTower γ) _ (isRightHopfModule γ hγ) a).trans
+      (@RightHopfModule.coinvariantProj_eq_sum R K A _ _ _ _ _
+        (rightModule γ) (rightModule_isScalarTower γ) _ a ι s a₀ a₁ ha))
 
 /-- The projection onto the coinvariants is the identity on the coinvariants. -/
 @[simp]
 theorem coinvariantsProj_coe (r : coinvariants R K A) : coinvariantsProj γ hγ r = r :=
-  Subtype.ext <| by
-    rw [coe_coinvariantsProj_eq_sum γ hγ {()} (fun _ => r) (fun _ => 1)
-      (by simpa using (mem_coinvariants.mp r.property).symm)]
-    simp
+  let e := fixedEquiv (R := R) (K := K) (A := A)
+  (congrArg e.symm
+    (@RightHopfModule.toFixedSubcomodule_coe R K A _ _ _ _ _
+      (rightModule γ) (rightModule_isScalarTower γ) _ (isRightHopfModule γ hγ)
+      (e r))).trans
+      (e.symm_apply_apply r)
+
+/-- Right multiplication by `γ k` acts on the projection by the counit of `k`. -/
+@[simp]
+theorem coinvariantsProj_mul_right (a : A) (k : K) :
+    coinvariantsProj γ hγ (a * γ k) = counit (R := R) k • coinvariantsProj γ hγ a :=
+  let e := fixedEquiv (R := R) (K := K) (A := A)
+  (congrArg e.symm
+    (@RightHopfModule.toFixedSubcomodule_op_smul R K A _ _ _ _ _
+      (rightModule γ) (rightModule_isScalarTower γ) _ (isRightHopfModule γ hγ) k a)).trans
+      (map_smul e.symm (counit (R := R) k) _)
 
 /-- On coinvariants the adjoint action along `γ` is `k · r = coinvariantsProj (γ(k) r)`. -/
 theorem coe_coinvariantsProj_mul (k : K) (r : coinvariants R K A) :
@@ -142,6 +171,7 @@ noncomputable def adjointCoinvariants : LeftModuleAlgebra R K (coinvariants R K 
   (adjoint γ).restrictSubalgebra _ fun k r hr =>
     coe_coinvariantsProj_mul γ hγ k ⟨r, hr⟩ ▸ (coinvariantsProj γ hγ (γ k * r)).property
 
+/-- The restricted action agrees with the adjoint action after inclusion. -/
 @[simp]
 theorem coe_adjointCoinvariants_action (k : K) (r : coinvariants R K A) :
     ((adjointCoinvariants γ hγ).action k r : A) = (adjoint γ).action k r :=
@@ -158,71 +188,61 @@ theorem smashCompatible_adjointCoinvariants :
 
 /-- The linear equivalence `r ⊗ k ↦ r γ(k)` of the fundamental theorem of Hopf modules. -/
 private noncomputable def tensorEquiv : coinvariants R K A ⊗[R] K ≃ₗ[R] A :=
-  letI := rightModule γ
-  haveI := rightModule_isScalarTower γ
-  haveI := isRightHopfModule hγ
-  (TensorProduct.congr ((Subalgebra.toSubmoduleEquiv _).symm ≪≫ₗ
-    LinearEquiv.ofEq _ _ toSubmodule_coinvariants) (LinearEquiv.refl R K)) ≪≫ₗ
-      RightHopfModule.coinvariantTensorEquiv R K A
+  (TensorProduct.congr (fixedEquiv (R := R) (K := K) (A := A)) (LinearEquiv.refl R K)) ≪≫ₗ
+    @RightHopfModule.coinvariantTensorEquiv R K A _ _ _ _ _
+      (rightModule γ) (rightModule_isScalarTower γ) _ (isRightHopfModule γ hγ)
 
+/-- The linear equivalence sends a pure tensor to the product. -/
 private theorem tensorEquiv_tmul (r : coinvariants R K A) (k : K) :
     tensorEquiv γ hγ (r ⊗ₜ[R] k) = r * γ k :=
-  letI := rightModule γ
-  haveI := rightModule_isScalarTower γ
-  haveI := isRightHopfModule hγ
-  RightHopfModule.coinvariantTensorEquiv_tmul (LinearEquiv.ofEq _ _ toSubmodule_coinvariants
-    ((Subalgebra.toSubmoduleEquiv (coinvariants R K A)).symm r)) k
+  let e := fixedEquiv (R := R) (K := K) (A := A)
+  let f := @RightHopfModule.coinvariantTensorEquiv R K A _ _ _ _ _
+    (rightModule γ) (rightModule_isScalarTower γ) _ (isRightHopfModule γ hγ)
+  (congrArg f (TensorProduct.congr_tmul e (LinearEquiv.refl R K) r k)).trans
+    (@RightHopfModule.coinvariantTensorEquiv_tmul R K A _ _ _ _ _
+      (rightModule γ) (rightModule_isScalarTower γ) _ (isRightHopfModule γ hγ) (e r) k)
 
+/-- The inverse applies the projection to the first leg of the coaction. -/
 private theorem tensorEquiv_symm_apply (a : A) :
     (tensorEquiv γ hγ).symm a =
       (coinvariantsProj γ hγ).rTensor K (Comodule.coact (R := R) (C := K) a) := by
-  let := rightModule γ
-  have := rightModule_isScalarTower γ
-  have := isRightHopfModule hγ
-  rw [LinearEquiv.symm_apply_eq]
-  refine ((RightHopfModule.coinvariantTensorEquiv R K A).apply_symm_apply a).symm.trans ?_
-  rw [RightHopfModule.coinvariantTensorEquiv_symm_apply]
-  induction Comodule.coact (R := R) (C := K) a using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul b k =>
-    rw [LinearMap.rTensor_tmul, LinearMap.rTensor_tmul, tensorEquiv_tmul,
-      RightHopfModule.coinvariantTensorEquiv_tmul, RightHopfModule.coe_toFixedSubcomodule,
-      rightModule_op_smul]
-    -- Both projections are defined by `RightHopfModule.coinvariantProj`.
-    rfl
+  rw [coinvariantsProj, LinearMap.rTensor_comp_apply]
+  let e := fixedEquiv (R := R) (K := K) (A := A)
+  exact congrArg (e.symm.toLinearMap.rTensor K)
+    (@RightHopfModule.coinvariantTensorEquiv_symm_apply R K A _ _ _ _ _
+      (rightModule γ) (rightModule_isScalarTower γ) _ (isRightHopfModule γ hγ) a)
 
 /-- **Split comodule algebras are smash products.** For a colinear algebra map `γ : K → A` from a
 Hopf algebra to a `K`-comodule algebra, `r # k ↦ r γ(k)` is an isomorphism of algebras from the
 smash product of the coinvariants with `K` to `A`. -/
 noncomputable def smashProductEquiv : SmashProduct (adjointCoinvariants γ hγ) ≃ₐ[R] A :=
-  AlgEquiv.ofBijective (SmashProduct.lift _ γ (smashCompatible_adjointCoinvariants γ hγ)) <| by
+  AlgEquiv.ofLinearEquiv (SmashProduct.linearEquivTensor _ ≪≫ₗ tensorEquiv γ hγ) <| by
     have h : ⇑(SmashProduct.lift _ γ (smashCompatible_adjointCoinvariants γ hγ)) =
         ⇑(SmashProduct.linearEquivTensor _ ≪≫ₗ tensorEquiv γ hγ) :=
       congrArg DFunLike.coe (SmashProduct.lhom_ext
         (f := (SmashProduct.lift _ γ (smashCompatible_adjointCoinvariants γ hγ)).toLinearMap)
         (g := (SmashProduct.linearEquivTensor _ ≪≫ₗ tensorEquiv γ hγ).toLinearMap)
         fun r k => by simp [tensorEquiv_tmul])
-    rw [h]
-    exact LinearEquiv.bijective _
+    rw [← h]
+    exact map_mul _
 
+/-- The smash product equivalence sends a pure element to the product. -/
 @[simp]
 theorem smashProductEquiv_pure (r : coinvariants R K A) (k : K) :
     smashProductEquiv γ hγ (SmashProduct.pure r k) = r * γ k :=
-  SmashProduct.lift_pure _ r k
+  (congrArg (tensorEquiv γ hγ)
+    (SmashProduct.linearEquivTensor_pure (μ := adjointCoinvariants γ hγ) r k)).trans
+      (tensorEquiv_tmul γ hγ r k)
 
 /-- The inverse of `smashProductEquiv` is `a ↦ a₀ γ(S a₁) # a₂`: it applies `coinvariantsProj` to
 the left leg of the coaction. -/
 theorem smashProductEquiv_symm_apply (a : A) :
     (smashProductEquiv γ hγ).symm a = (SmashProduct.linearEquivTensor _).symm
-      ((coinvariantsProj γ hγ).rTensor K (Comodule.coact (R := R) (C := K) a)) := by
-  rw [AlgEquiv.symm_apply_eq, ← tensorEquiv_symm_apply]
-  obtain ⟨x, rfl⟩ := (tensorEquiv γ hγ).surjective a
-  rw [LinearEquiv.symm_apply_apply]
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, ← hx, ← hy]
-  | tmul r k => simp [tensorEquiv_tmul]
+      ((coinvariantsProj γ hγ).rTensor K (Comodule.coact (R := R) (C := K) a)) :=
+  congrArg (SmashProduct.linearEquivTensor (adjointCoinvariants γ hγ)).symm
+    (tensorEquiv_symm_apply γ hγ a)
 
-end TauCeti.ComoduleAlgebra
+end AlgHom
 
 /-! ### Radford's projection theorem -/
 
@@ -234,38 +254,25 @@ variable {R H K : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
   [Semiring K] [HopfAlgebra R K] (π : H →ₐc[R] K) (γ : K →ₐc[R] H)
   (h : π.comp γ = BialgHom.id R K)
 
-include h in
-/-- A bialgebra section `γ` of `π` is colinear for the coaction `h ↦ h₁ ⊗ π(h₂)`. -/
-theorem corestrict_coact_apply_of_rightInverse (k : K) :
-    letI := ComoduleAlgebra.Corestrict (A := H) π
-    Comodule.coact (R := R) (C := K) ((γ : K →ₐ[R] H) k) =
-      Algebra.TensorProduct.map (γ : K →ₐ[R] H) (AlgHom.id R K) (comul k) := by
-  rw [ComoduleAlgebra.corestrict_coact_apply]
-  have hγ : comul (R := R) (γ k) = TensorProduct.map (γ : K →ₗ[R] H) (γ : K →ₗ[R] H) (comul k) :=
-    (CoalgHomClass.map_comp_comul_apply γ k).symm
-  have hπ (x : K) : π (γ x) = x := DFunLike.congr_fun h x
-  refine (congrArg _ hγ).trans ?_
-  rw [← (ℛ R k).eq]
-  simp [hπ]
-
 /-- **Radford's projection theorem, algebra part.** Let `π : H → K` be a homomorphism from a
 bialgebra to a Hopf algebra and `γ` a homomorphism of bialgebras with `π ∘ γ = id`. Then
 `r # k ↦ r γ(k)` is an isomorphism of algebras from the smash product of the coinvariants
 `{r | r₁ ⊗ π(r₂) = r ⊗ 1}` with `K`, for the adjoint action along `γ`, to `H`. -/
 noncomputable def smashProductEquivOfRightInverse :
     letI := ComoduleAlgebra.Corestrict (A := H) π
-    SmashProduct (ComoduleAlgebra.adjointCoinvariants (γ : K →ₐ[R] H)
+    SmashProduct (AlgHom.adjointCoinvariants (γ : K →ₐ[R] H)
       (corestrict_coact_apply_of_rightInverse π γ h)) ≃ₐ[R] H :=
   letI := ComoduleAlgebra.Corestrict (A := H) π
-  ComoduleAlgebra.smashProductEquiv (γ : K →ₐ[R] H) (corestrict_coact_apply_of_rightInverse π γ h)
+  AlgHom.smashProductEquiv (γ : K →ₐ[R] H) (corestrict_coact_apply_of_rightInverse π γ h)
 
+/-- The Radford isomorphism sends a pure element to the product. -/
 @[simp]
 theorem smashProductEquivOfRightInverse_pure :
     letI := ComoduleAlgebra.Corestrict (A := H) π
     ∀ (r : ComoduleAlgebra.coinvariants R K H) (k : K),
       smashProductEquivOfRightInverse π γ h (SmashProduct.pure r k) = r * γ k :=
   letI := ComoduleAlgebra.Corestrict (A := H) π
-  ComoduleAlgebra.smashProductEquiv_pure (γ : K →ₐ[R] H) _
+  AlgHom.smashProductEquiv_pure (γ : K →ₐ[R] H) _
 
 /-- The inverse of Radford's isomorphism is `x ↦ x₁ γ(S π(x₂)) # π(x₃)`. Here the first factor is
 the projection onto the coinvariants, applied to the left leg of the coproduct; its formula is
@@ -273,10 +280,10 @@ the projection onto the coinvariants, applied to the left leg of the coproduct; 
 theorem smashProductEquivOfRightInverse_symm_apply {x : H} {ι : Type*} (r : Repr R x ι) :
     letI := ComoduleAlgebra.Corestrict (A := H) π
     (smashProductEquivOfRightInverse π γ h).symm x =
-      ∑ i ∈ r.index, SmashProduct.pure (ComoduleAlgebra.coinvariantsProj (γ : K →ₐ[R] H)
+      ∑ i ∈ r.index, SmashProduct.pure (AlgHom.coinvariantsProj (γ : K →ₐ[R] H)
         (corestrict_coact_apply_of_rightInverse π γ h) (r.left i)) (π (r.right i)) := by
   let := ComoduleAlgebra.Corestrict (A := H) π
-  refine (ComoduleAlgebra.smashProductEquiv_symm_apply (γ : K →ₐ[R] H) _ x).trans ?_
+  refine (AlgHom.smashProductEquiv_symm_apply (γ : K →ₐ[R] H) _ x).trans ?_
   rw [ComoduleAlgebra.corestrict_coact_apply]
   refine (congrArg (fun z => (SmashProduct.linearEquivTensor _).symm (LinearMap.rTensor K _
     (Algebra.TensorProduct.map (AlgHom.id R H) π.toAlgHom z))) r.eq.symm).trans ?_
@@ -285,11 +292,11 @@ theorem smashProductEquivOfRightInverse_symm_apply {x : H} {ι : Type*} (r : Rep
 /-- The projection of Radford's theorem is `x ↦ x₁ γ(S π(x₂))`. -/
 theorem coe_coinvariantsProj_of_rightInverse {x : H} {ι : Type*} (r : Repr R x ι) :
     letI := ComoduleAlgebra.Corestrict (A := H) π
-    (ComoduleAlgebra.coinvariantsProj (γ : K →ₐ[R] H)
+    (AlgHom.coinvariantsProj (γ : K →ₐ[R] H)
       (corestrict_coact_apply_of_rightInverse π γ h) x : H) =
         ∑ i ∈ r.index, r.left i * γ (antipode R (π (r.right i))) := by
   let := ComoduleAlgebra.Corestrict (A := H) π
-  refine ComoduleAlgebra.coe_coinvariantsProj_eq_sum (γ : K →ₐ[R] H) _ r.index r.left
+  refine AlgHom.coe_coinvariantsProj_eq_sum (γ : K →ₐ[R] H) _ r.index r.left
     (fun i => π (r.right i)) ?_
   rw [ComoduleAlgebra.corestrict_coact_apply]
   refine Eq.trans ?_ (congrArg (Algebra.TensorProduct.map (AlgHom.id R H) π.toAlgHom) r.eq)
