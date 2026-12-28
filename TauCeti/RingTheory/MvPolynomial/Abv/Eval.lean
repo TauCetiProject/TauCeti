@@ -64,6 +64,9 @@ These are the local estimates behind height bounds for values of polynomials.
 * `IsNonarchimedean.apply_aeval_le_pow_of_isWeightedHomogeneous`: for a nonarchimedean ring
   seminorm `f` and a weighted homogeneous polynomial `P` of weight `m` whose coefficients have
   seminorm at most `1`, the bounds `f (x i) ≤ D ^ w i` give `f (P(x)) ≤ D ^ m`.
+* `IsNonarchimedean.apply_aeval_sub_aeval_le_of_isWeightedHomogeneous`: if moreover two points
+  `x` and `y` with these bounds satisfy `f (x i - y i) ≤ E * D ^ (w i - 1)`, then
+  `f (P(x) - P(y)) ≤ E * D ^ (m - 1)`.
 
 ## References
 
@@ -334,3 +337,64 @@ theorem IsNonarchimedean.apply_aeval_le_pow_of_isWeightedHomogeneous {O A σ F :
           _ ≤ m := hsm ▸ single_le_sum (f := fun i ↦ w i * s i) (fun _ _ ↦ Nat.zero_le _) hi
         grw [map_pow_le_pow' h1, hx i hi']
     _ = D ^ m := by simp only [one_mul, ← pow_mul, prod_pow_eq_pow_sum, hsm]
+
+/-- The Lipschitz estimate for monomials behind
+`IsNonarchimedean.apply_aeval_sub_aeval_le_of_isWeightedHomogeneous`: a product of factors
+`x i` of weights `w i` changes by at most `E * D ^ (W - 1)`, for `W` the total weight, if each
+factor changes by at most `E * D ^ (w i - 1)`. -/
+private theorem IsNonarchimedean.apply_multiset_prod_sub_le {A σ F : Type*}
+    [CommRing A] [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F}
+    (hf : IsNonarchimedean f) (h1 : f 1 ≤ 1)
+    {w : σ → ℕ} (hw : ∀ i, w i ≠ 0) {x y : σ → A} {D E : ℝ} (hD : 0 ≤ D) (hE : 0 ≤ E)
+    (hx : ∀ i, f (x i) ≤ D ^ w i) (hy : ∀ i, f (y i) ≤ D ^ w i)
+    (hxy : ∀ i, f (x i - y i) ≤ E * D ^ (w i - 1)) (s : Multiset σ) :
+    f ((s.map x).prod - (s.map y).prod) ≤ E * D ^ ((s.map w).sum - 1) := by
+  have hprod (t : Multiset σ) : f (t.map y).prod ≤ D ^ (t.map w).sum := by
+    induction t using Multiset.induction_on with
+    | empty => simpa using h1
+    | cons a t ih =>
+      simp only [Multiset.map_cons, Multiset.prod_cons, Multiset.sum_cons, pow_add]
+      exact (map_mul_le_mul f _ _).trans (mul_le_mul (hy a) ih (apply_nonneg f _) (by positivity))
+  induction s using Multiset.induction_on with
+  | empty => simpa using hE
+  | cons a t ih =>
+    simp only [Multiset.map_cons, Multiset.prod_cons, Multiset.sum_cons]
+    rw [show x a * (t.map x).prod - y a * (t.map y).prod =
+      x a * ((t.map x).prod - (t.map y).prod) + (x a - y a) * (t.map y).prod by ring]
+    refine (hf _ _).trans (max_le ?_ ?_)
+    · rcases t.empty_or_exists_mem with rfl | ⟨b, hb⟩
+      · simpa using by positivity
+      have hW : 1 ≤ (t.map w).sum := (Nat.one_le_iff_ne_zero.2 (hw b)).trans
+        (Multiset.single_le_sum (by simp) _ (Multiset.mem_map_of_mem w hb))
+      grw [map_mul_le_mul, hx a, ih]
+      rw [Nat.add_sub_assoc hW, pow_add, mul_left_comm]
+    · grw [map_mul_le_mul, hxy a, hprod t]
+      rw [mul_assoc, ← pow_add, Nat.sub_add_comm (Nat.one_le_iff_ne_zero.2 (hw a))]
+
+/-- **A Lipschitz estimate for weighted homogeneous polynomials.** Let `f` be a nonarchimedean ring
+seminorm on an `O`-algebra that is at most `1` on the image of `O`, and let `P` be a polynomial over
+`O` that is weighted homogeneous of weight `m` for positive weights `w i`. If two points `x` and `y`
+satisfy `f (x i) ≤ D ^ w i`, `f (y i) ≤ D ^ w i` and `f (x i - y i) ≤ E * D ^ (w i - 1)` for all
+`i`, then `f (P(x) - P(y)) ≤ E * D ^ (m - 1)`. -/
+theorem IsNonarchimedean.apply_aeval_sub_aeval_le_of_isWeightedHomogeneous {O A σ F : Type*}
+    [CommRing O] [CommRing A] [Algebra O A] [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F}
+    (hf : IsNonarchimedean f) (hO : ∀ a : O, f (algebraMap O A a) ≤ 1) {P : MvPolynomial σ O}
+    {w : σ → ℕ} {m : ℕ} (hP : P.IsWeightedHomogeneous w m) (hw : ∀ i, w i ≠ 0) {x y : σ → A}
+    {D E : ℝ} (hD : 0 ≤ D) (hE : 0 ≤ E) (hx : ∀ i, f (x i) ≤ D ^ w i)
+    (hy : ∀ i, f (y i) ≤ D ^ w i) (hxy : ∀ i, f (x i - y i) ≤ E * D ^ (w i - 1)) :
+    f (aeval x P - aeval y P) ≤ E * D ^ (m - 1) := by
+  have h1 : f 1 ≤ 1 := by simpa using hO 1
+  rcases P.support.eq_empty_or_nonempty with hs | hs
+  · simpa [support_eq_empty.mp hs] using by positivity
+  rw [aeval_def, aeval_def, eval₂_eq, eval₂_eq, ← sum_sub_distrib]
+  refine (hf.apply_sum_le_sup hs).trans (sup'_le hs _ fun s hs ↦ ?_)
+  have h := hf.apply_multiset_prod_sub_le h1 hw hD hE hx hy hxy (Finsupp.toMultiset s)
+  have hsm : (s.toMultiset.map w).sum = m := by
+    rw [← hP (mem_support_iff.mp hs), Finsupp.toMultiset_map, Finsupp.sum_toMultiset,
+      Finsupp.sum_mapDomain_index (by simp) (by simp [add_mul]), Finsupp.weight_apply]
+  rw [hsm, Finsupp.toMultiset_map, Finsupp.toMultiset_map, Finsupp.prod_toMultiset,
+    Finsupp.prod_toMultiset, Finsupp.prod_mapDomain_index (by simp) (by simp [pow_add]),
+    Finsupp.prod_mapDomain_index (by simp) (by simp [pow_add])] at h
+  rw [← mul_sub]
+  exact (map_mul_le_mul f _ _).trans <|
+    (mul_le_of_le_one_left (apply_nonneg f _) (hO _)).trans h
