@@ -39,8 +39,12 @@ abbrev pseudocostandard : ModuleCat.{v} R :=
   @costandard R _ I (LE.ofLT I) E i
 
 /-- Inclusion of the pseudocostandard into the ambient module. -/
-abbrev pseudocostandardι : pseudocostandard E i ⟶ E i :=
+def pseudocostandardι : pseudocostandard E i ⟶ E i :=
   @costandardι R _ I (LE.ofLT I) E i
+
+instance : Mono (pseudocostandardι E i) := by
+  let := LE.ofLT I
+  exact inferInstanceAs (Mono (costandardι E i))
 
 /-- The underlying inclusion is the subtype map for the cotrace. -/
 @[simp↓]
