@@ -11,8 +11,9 @@ public import Mathlib.Analysis.Normed.Operator.Basic
 /-!
 # Comparison of seminorms with a norm under composition
 
-Two facts about real-valued functions compared with the norm of a normed space, used to transport
-such comparisons through changes of coordinates.
+Comparisons of seminorms, and of other real-valued functions, with the norm of a normed space: how
+they are transported through changes of coordinates, and bounds that hold uniformly in a continuous
+family of seminorms near a point of the parameter space.
 
 ## Main results
 
@@ -23,6 +24,11 @@ such comparisons through changes of coordinates.
   by a multiple of the norm, seminorms `N x` on `F` converge to `N₀` uniformly on the unit ball,
   and continuous linear maps `T x : G →L[𝕜] F` converge to `T₀`, then the seminorms
   `v ↦ N x (T x v)` converge to `v ↦ N₀ (T₀ v)` uniformly on the unit ball of `G`.
+* `ContinuousAt.exists_eventually_forall_seminorm_le_mul_norm`: a continuous family of seminorms is
+  bounded near each parameter by a constant multiple of the norm.
+* `TauCeti.exists_eventually_forall_norm_le_mul_seminorm`: on a proper space, if one member of a
+  continuous family of seminorms is a norm, then constant multiples of the nearby ones bound the
+  given norm.
 -/
 
 public section
@@ -94,5 +100,62 @@ theorem eventually_abs_sub_le_comp_continuousLinearMap {X : Type*} {l : Filter X
           rw [← sub_apply]
           exact ((T x - T₀).le_opNorm v).trans (by gcongr)
     _ = ε * ‖v‖ := by field_simp; ring
+
+section ContinuousFamily
+
+variable {𝕜 X E : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace X] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] {p : X → Seminorm 𝕜 E} {x₀ : X}
+
+/-- If the seminorm `p x v` is continuous in `(x, v)` at `(x₀, 0)`, then it is bounded by a constant
+multiple of the norm of `v`, for all `x` near `x₀`. -/
+theorem _root_.ContinuousAt.exists_eventually_forall_seminorm_le_mul_norm
+    (hp : ContinuousAt (fun w : X × E ↦ p w.1 w.2) (x₀, 0)) :
+    ∃ C : ℝ, 0 < C ∧ ∀ᶠ x in 𝓝 x₀, ∀ v, p x v ≤ C * ‖v‖ := by
+  obtain ⟨c, hc⟩ := NormedField.exists_one_lt_norm 𝕜
+  obtain ⟨U, hU, V, hV, hUV⟩ := mem_nhds_prod_iff.1
+    (hp.eventually_lt continuousAt_const (by simp : p x₀ 0 < 1))
+  obtain ⟨r, hr, hrV⟩ := Metric.mem_nhds_iff.1 hV
+  refine ⟨r⁻¹ * ‖c‖, mul_pos (inv_pos.2 hr) (one_pos.trans hc), ?_⟩
+  filter_upwards [hU] with x hx v
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  obtain ⟨a, ha, har, -, ha'⟩ := rescale_to_shell hc hr hv
+  have h : p x (a • v) < 1 := hUV (a := (x, a • v)) ⟨hx, hrV (mem_ball_zero_iff.2 har)⟩
+  rw [map_smul_eq_mul, ← lt_inv_mul_iff₀ (norm_pos_iff.2 ha), mul_one] at h
+  exact h.le.trans ha'
+
+/-- Let `p x` be seminorms on a proper normed space `E` that depend continuously on `x` near `x₀`.
+If `p x₀` is a norm, then the norm of `v` is bounded by a constant multiple of `p x v`, for all `x`
+near `x₀`. -/
+theorem exists_eventually_forall_norm_le_mul_seminorm [ProperSpace E]
+    (hp : ∀ v, ContinuousAt (fun w : X × E ↦ p w.1 w.2) (x₀, v))
+    (hp₀ : ∀ v, p x₀ v = 0 → v = 0) :
+    ∃ C : ℝ, 0 < C ∧ ∀ᶠ x in 𝓝 x₀, ∀ v, ‖v‖ ≤ C * p x v := by
+  -- Every nonzero vector has a multiple in the compact shell `K`.
+  obtain ⟨c, hc⟩ := NormedField.exists_one_lt_norm 𝕜
+  let K : Set E := Metric.closedBall 0 1 ∩ {v | 1 / ‖c‖ ≤ ‖v‖}
+  have hK : IsCompact K := (isCompact_closedBall 0 1).inter_right
+    (isClosed_le continuous_const continuous_norm)
+  have hpos {v : E} (hv : v ∈ K) : 0 < p x₀ v :=
+    (apply_nonneg _ _).lt_of_ne' fun h ↦ (one_div_pos.2 (one_pos.trans hc)).not_ge <| by
+      simpa [hp₀ v h] using hv.2
+  obtain ⟨C, hC⟩ := (hK.image_of_continuousOn (f := fun v ↦ (p x₀ v)⁻¹) fun v hv ↦
+    (((hp v).comp (f := fun v ↦ (x₀, v)) (by fun_prop)).inv₀
+      (hpos hv).ne').continuousWithinAt).bddAbove
+  refine ⟨max C 0 + 1, by positivity, ?_⟩
+  have hev : ∀ᶠ x in 𝓝 x₀, ∀ v ∈ K, 1 < (max C 0 + 1) * p x v :=
+    hK.eventually_forall_of_forall_eventually fun v hv ↦
+      continuousAt_const.eventually_lt (continuousAt_const.mul (hp v)) <| by
+        have h := (inv_le_iff_one_le_mul₀ (hpos hv)).1 (hC ⟨v, hv, rfl⟩)
+        nlinarith [le_max_left C 0, hpos hv]
+  filter_upwards [hev] with x hx v
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  obtain ⟨a, ha, ha₁, ha₂, -⟩ := rescale_to_shell hc one_pos hv
+  have h := ha₁.le.trans (hx (a • v) ⟨mem_closedBall_zero_iff.2 ha₁.le, ha₂⟩).le
+  rw [norm_smul, map_smul_eq_mul, mul_left_comm] at h
+  exact le_of_mul_le_mul_left h (norm_pos_iff.2 ha)
+
+end ContinuousFamily
 
 end TauCeti

@@ -8,8 +8,7 @@ module
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Pullback
 public import Mathlib.Analysis.Complex.Circle
 
-import Mathlib.LinearAlgebra.LinearIndependent.Basic
-import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.Fourier.AddCircle
 
 /-!
 # Laurent polynomial families of bundle maps over a circle
@@ -22,8 +21,16 @@ from which the periodicity theorem for complex bundles starts.
 
 Laurent polynomials are determined by their coefficients (`laurentHom_injective`). They multiply by
 convolution of the coefficients (`laurentHom_comp`), are compatible with pullback in `X`
-(`pullbackMap_laurentHom`), and multiplication by a power of `z` shifts the coefficients
+(`pullbackMap_laurentHom`), and restrict to their values at points of the circle
+(`sliceHom_laurentHom`). Multiplication by a power of `z` shifts the coefficients
 (`circlePow_smul_laurentHom`), which turns a Laurent polynomial into a polynomial in `z`.
+
+## Implementation notes
+
+The fibre over `(x, z)` of the pullback of `A` to `X × S¹` is that of `A` over `x`, and iterated
+pullbacks are pullbacks along composites, in both cases literally, but only after unfolding
+`pullback`. Statements and proofs below use this where they compare fibre maps over `X × S¹` with
+fibre maps over `X`; there, lemmas are applied by unification, as terms, rather than by `rw`.
 
 ## References
 
@@ -72,8 +79,27 @@ theorem laurentHom_apply (a : ℤ →₀ (A ⟶ D)) :
     laurentHom (.single k f) = circlePow X k • pullbackMap .fst f :=
   Finsupp.liftAddHom_apply_single _ k f
 
+/-- Multiplying the coefficients of a Laurent polynomial by a function on `X` multiplies the Laurent
+polynomial by this function. -/
+theorem laurentHom_smul (c : C(X, ℂ)) (a : ℤ →₀ (A ⟶ D)) :
+    laurentHom (c • a) = c.comp (ContinuousMap.fst : C(X × Circle, X)) • laurentHom a := by
+  let P (f : A ⟶ D) := pullbackMap (ContinuousMap.fst : C(X × Circle, X)) f
+  have h₀ (k : ℤ) : circlePow X k • P 0 = 0 := by
+    rw [show P 0 = 0 from (pullbackFunctor ℂ _).map_zero A D]
+    exact smul_zero (circlePow X k)
+  rw [laurentHom_apply, laurentHom_apply, Finsupp.smul_sum, Finsupp.sum_smul_index'
+    (h := fun k f ↦ circlePow X k • P f) h₀]
+  simp only [P, pullbackMap_smul, smul_smul, mul_comm]
+
+/-- The restriction of a Laurent polynomial to the slice `X × {z}` is its value at `z`. -/
+@[simp] theorem sliceHom_laurentHom (z : Circle) (a : ℤ →₀ (A ⟶ D)) :
+    sliceHom z (laurentHom a) = a.sum fun k f ↦ algebraMap ℂ C(X, ℂ) ((z : ℂ) ^ k) • f := by
+  simp only [laurentHom_apply, Finsupp.sum, map_sum, sliceHom_smul, sliceHom_pullbackMap]
+  refine Finset.sum_congr rfl fun k _ ↦ congrArg (· • a k) (ContinuousMap.ext fun x ↦ ?_)
+  simp
+
 /-- The fibre map of a Laurent polynomial over `(x, z)` is its value at `z`. -/
-theorem fiberMap_laurentHom (a : ℤ →₀ (A ⟶ D)) (x : X) (z : Circle) :
+@[simp] theorem fiberMap_laurentHom (a : ℤ →₀ (A ⟶ D)) (x : X) (z : Circle) :
     (laurentHom a).fiberMap (x, z) = a.sum fun k f ↦ (z : ℂ) ^ k • f.fiberMap x := by
   rw [laurentHom_apply, Finsupp.sum, fiberMap_sum]
   exact Finset.sum_congr rfl fun k _ ↦ (fiberMap_smul _ _ _).trans <|
@@ -87,17 +113,6 @@ theorem fiberMap_laurentHom_eq_sum {a : ℤ →₀ (A ⟶ D)} {s : Finset ℤ} (
   (fiberMap_laurentHom a x z).trans <|
     Finsupp.sum_of_support_subset a hs (fun k f ↦ (z : ℂ) ^ k • f.fiberMap x) fun k _ ↦
       smul_zero ((z : ℂ) ^ k)
-
-/-- The product of a bundle map `f` with a scalar Laurent polynomial `p` is `p(z) f` over
-`(x, z)`. -/
-theorem fiberMap_laurentHom_mapRange_smul (p : ℤ →₀ ℂ) (f : A ⟶ D) (x : X) (z : Circle) :
-    (laurentHom (p.mapRange (fun a ↦ algebraMap ℂ C(X, ℂ) a • f)
-        ((congrArg (· • f) (map_zero _)).trans (zero_smul _ f)))).fiberMap (x, z) =
-      (p.sum fun k a ↦ a * (z : ℂ) ^ k) • f.fiberMap x := by
-  refine (fiberMap_laurentHom _ x z).trans ?_
-  rw [Finsupp.sum_mapRange_index (by simp), Finsupp.sum, Finsupp.sum, Finset.sum_smul]
-  exact Finset.sum_congr rfl fun k _ ↦ (congrArg ((z : ℂ) ^ k • ·) (fiberMap_smul _ f x)).trans <|
-    (smul_smul _ _ _).trans (congrArg (· • f.fiberMap x) (mul_comm _ _))
 
 /-- Composing a Laurent polynomial with a bundle map from `X` composes its coefficients. -/
 theorem laurentHom_comp_pullbackMap (a : ℤ →₀ (A ⟶ D)) (g : D ⟶ C) :
@@ -146,6 +161,8 @@ theorem pullbackMap_laurentHom {X' : Type w} [TopologicalSpace X'] (h : C(X', X)
     (a : ℤ →₀ (A ⟶ D)) :
     pullbackMap (h.prodMap (.id Circle)) (laurentHom a) =
       laurentHom (a.mapRange (pullbackMap h) ((pullbackFunctor ℂ h).map_zero _ _)) := by
+  -- Both sides are maps between the pullbacks of `A` and `D` along `(x', z) ↦ h x'`, which agree
+  -- literally by `pullback_comp`.
   refine hom_ext fun ⟨x, z⟩ ↦ ?_
   have hr := fiberMap_laurentHom_eq_sum (a := a.mapRange (pullbackMap h)
     ((pullbackFunctor ℂ h).map_zero _ _)) Finsupp.support_mapRange x z
@@ -158,20 +175,15 @@ theorem pullbackMap_laurentHom {X' : Type w} [TopologicalSpace X'] (h : C(X', X)
 theorem laurentHom_injective : Function.Injective (laurentHom (A := A) (D := D)) := by
   refine (injective_iff_map_eq_zero _).2 fun a ha ↦ Finsupp.ext fun k ↦ hom_ext fun x ↦
     LinearMap.ext fun v ↦ funext fun i ↦ ?_
-  -- The characters `z ↦ zᵏ` of the circle are distinct, hence linearly independent.
-  have hli := (linearIndependent_monoidHom Circle ℂ).comp
-    (fun k : ℤ ↦ Circle.coeHom.comp (zpowGroupHom k)) fun k l hkl ↦ by
-      obtain ⟨z, hz⟩ := Circle.exists_not_isOfFinOrder
-      exact injective_zpow_iff_not_isOfFinOrder.2 hz
-        (Circle.coe_injective (DFunLike.congr_fun hkl z))
-  have h (z : Circle) : ((a.sum fun k f ↦ (z : ℂ) ^ k • f.fiberMap x) v) i = 0 :=
-    congrFun (LinearMap.congr_fun ((fiberMap_laurentHom a x z).symm.trans
-      (congrArg (Hom.fiberMap · (x, z)) ha)) v) i
+  have h (θ : AddCircle (1 : ℝ)) :
+      ((a.sum fun k f ↦ (θ.toCircle : ℂ) ^ k • f.fiberMap x) v) i = 0 :=
+    congrFun (LinearMap.congr_fun ((fiberMap_laurentHom a x θ.toCircle).symm.trans
+      (congrArg (Hom.fiberMap · (x, θ.toCircle)) ha)) v) i
   by_cases hk : k ∈ a.support
-  · refine linearIndependent_iff'.1 hli a.support (fun k ↦ (a k).fiberMap x v i)
-      (funext fun z ↦ (Eq.trans ?_ (h z))) k hk
-    have hz : Circle.coeHom z = (z : ℂ) := rfl
-    simp [hz, Finsupp.sum, LinearMap.sum_apply, mul_comm]
+  · -- The characters `z ↦ zᵏ` of the circle are linearly independent.
+    refine linearIndependent_iff'.1 (linearIndependent_fourier (T := 1) one_ne_zero) a.support
+      (fun k ↦ (a k).fiberMap x v i) (funext fun θ ↦ Eq.trans ?_ (h θ)) k hk
+    simp [Finsupp.sum, LinearMap.sum_apply, AddCircle.toCircle_zsmul, mul_comm]
   · simp [Finsupp.notMem_support_iff.1 hk]
 
 end TauCeti.FiniteRankAtlas

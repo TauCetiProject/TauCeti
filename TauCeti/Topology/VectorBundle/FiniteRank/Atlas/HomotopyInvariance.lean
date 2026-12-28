@@ -115,12 +115,14 @@ theorem fiberMap_lineMapHom (f g : A ⟶ D) (x : X) (t : unitInterval) :
 
 @[simp] theorem fiberMap_lineMapHom_zero (f g : A ⟶ D) (x : X) :
     (lineMapHom f g).fiberMap (x, 0) = f.fiberMap x := by
+  -- Applied by unification, since the fibre over `(x, 0)` is that over `x` by unfolding `pullback`.
   have h : AffineMap.lineMap (f.fiberMap x) (g.fiberMap x)
       (algebraMap ℝ 𝕜 ((0 : unitInterval) : ℝ)) = f.fiberMap x := by simp
   exact (fiberMap_lineMapHom f g x 0).trans h
 
 @[simp] theorem fiberMap_lineMapHom_one (f g : A ⟶ D) (x : X) :
     (lineMapHom f g).fiberMap (x, 1) = g.fiberMap x := by
+  -- Applied by unification, since the fibre over `(x, 1)` is that over `x` by unfolding `pullback`.
   have h : AffineMap.lineMap (f.fiberMap x) (g.fiberMap x)
       (algebraMap ℝ 𝕜 ((1 : unitInterval) : ℝ)) = g.fiberMap x := by simp
   exact (fiberMap_lineMapHom f g x 1).trans h
@@ -222,8 +224,10 @@ theorem _root_.CategoryTheory.Iso.FiniteRankAtlasHomotopic.sliceIso
   -- Pulling back along `x ↦ (x, t)` and then along `fst` is literally pulling back along `id`, so
   -- `H` is also an isomorphism between the pullbacks of `E` and `F` to `X × [0, 1]`.
   refine ⟨H, fun x ↦ ⟨?_, ?_⟩⟩
-  · exact (hH x).1.trans ((fiberMap_pullbackMap _ φ.hom x).trans (fiberMap_sliceIso_hom φ t x).symm)
-  · exact (hH x).2.trans ((fiberMap_pullbackMap _ ψ.hom x).trans (fiberMap_sliceIso_hom ψ t x).symm)
+  · rw [sliceIso_hom, fiberMap_sliceHom]
+    exact (hH x).1.trans (fiberMap_pullbackMap _ φ.hom x)
+  · rw [sliceIso_hom, fiberMap_sliceHom]
+    exact (hH x).2.trans (fiberMap_pullbackMap _ ψ.hom x)
 
 /-- Let `φ` be an isomorphism over `X × T` between the pullbacks of two bundles `E` and `F` over
 `X`, and let `b : Z → X`. Its pullbacks along `(b, c₀)` and `(b, c₁)`, two isomorphisms

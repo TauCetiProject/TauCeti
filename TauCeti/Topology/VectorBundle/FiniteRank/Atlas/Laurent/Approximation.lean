@@ -60,73 +60,28 @@ variable {X : Type u} [TopologicalSpace X] {A D : FiniteRankAtlas ℂ X}
 
 /-! ### Bundle maps in charts -/
 
-/-- The matrix of a bundle map over `x`, in the charts at `x₀`. -/
-private noncomputable def chartMatrix (f : A ⟶ D) (x₀ x : X) :
-    (Fin (A.rank x₀) → ℂ) →L[ℂ] (Fin (D.rank x₀) → ℂ) :=
-  (D.chartCLM x₀ x).comp ((f.fiberCLM x).comp (A.chartSymmCLM x₀ x))
-
-private theorem chartMatrix_sub (f g : A ⟶ D) (x₀ x : X) :
-    chartMatrix (f - g) x₀ x = chartMatrix f x₀ x - chartMatrix g x₀ x := by
-  simp [chartMatrix]
-
-private theorem chartMatrix_smul (c : C(X, ℂ)) (f : A ⟶ D) (x₀ x : X) :
-    chartMatrix (c • f) x₀ x = c x • chartMatrix f x₀ x := by
-  simp [chartMatrix]
-
-private theorem chartMatrix_sum {J : Type*} (s : Finset J) (f : J → (A ⟶ D)) (x₀ x : X) :
-    chartMatrix (∑ j ∈ s, f j) x₀ x = ∑ j ∈ s, chartMatrix (f j) x₀ x := by
-  ext; simp [chartMatrix]
-
-private theorem chartSymmCLM_chartMatrix {x₀ x : X} (hA : x ∈ A.chartBaseSet x₀)
-    (hD : x ∈ D.chartBaseSet x₀) (f : A ⟶ D) (v : A.Fiber x) :
-    D.chartSymmCLM x₀ x (chartMatrix f x₀ x (A.chartCLM x₀ x v)) = f.fiberMap x v :=
-  (DFunLike.congr_fun (chartSymmCLM_comp_chartCLM hD) _).trans <|
-    (congrArg (f.fiberCLM x) (DFunLike.congr_fun (chartSymmCLM_comp_chartCLM hA) v)).trans
-      (Hom.fiberCLM_apply f x v)
-
-private theorem bijective_fiberMap_iff {x₀ x : X} (hA : x ∈ A.chartBaseSet x₀)
-    (hD : x ∈ D.chartBaseSet x₀) (f : A ⟶ D) :
-    Function.Bijective (f.fiberMap x) ↔ Function.Bijective (chartMatrix f x₀ x) := by
-  rw [chartMatrix, ContinuousLinearMap.coe_comp, (bijective_chartCLM hD).of_comp_iff',
-    ContinuousLinearMap.coe_comp, (isInvertible_chartSymmCLM hA).bijective.of_comp_iff,
-    ← f.coe_fiberCLM, ContinuousLinearMap.coe_coe]
-
-private theorem eventually_mem_chartBaseSet (A D : FiniteRankAtlas ℂ X) (x₀ : X) :
-    ∀ᶠ x in 𝓝 x₀, x ∈ A.chartBaseSet x₀ ∧ x ∈ D.chartBaseSet x₀ :=
-  inter_mem ((A.isOpen_chartBaseSet x₀).mem_nhds (A.mem_chartBaseSet_self x₀))
-    ((D.isOpen_chartBaseSet x₀).mem_nhds (D.mem_chartBaseSet_self x₀))
-
 variable (φ : A.pullback (ContinuousMap.fst : C(X × Circle, X)) ⟶ D.pullback ContinuousMap.fst)
 
 private theorem continuousAt_chartMatrix_sliceHom (x₀ : X) (z₀ : Circle) :
-    ContinuousAt (fun w : X × Circle ↦ chartMatrix (sliceHom w.2 φ) x₀ w.1) (x₀, z₀) := by
-  refine (continuousAt_chartCLM_comp_iff (b := Prod.fst) (y₀ := (x₀, z₀))
-    continuousAt_fst).2 fun i ↦ ?_
-  -- The basis sections over the chart domain, as sections of the pullback of `A`.
-  have hs : ContinuousOn (fun w : X × Circle ↦ (⟨w, A.chartSymmCLM x₀ w.1 (Pi.single i 1)⟩ :
-      TotalSpace Unit (A.pullback (ContinuousMap.fst : C(X × Circle, X))).Fiber))
-      (Prod.fst ⁻¹' A.chartBaseSet x₀) :=
-    continuousOn_iff_continuous_domRestrict.2 <|
-      (A.continuous_mk_pullback_iff .fst continuous_subtypeVal _).2 <|
-        (A.continuousOn_mk_chartSymmCLM_const x₀ _).comp_continuous
-          (continuous_fst.comp continuous_subtypeVal) fun w ↦ w.property
-  have hs' := ((D.continuous_pullbackLift _).comp φ.continuous_totalSpaceMap).continuousAt.comp <|
-    hs.continuousAt <| (continuousAt_fst (p := (x₀, z₀))).preimage_mem_nhds <|
-      (A.isOpen_chartBaseSet x₀).mem_nhds (A.mem_chartBaseSet_self x₀)
-  exact hs'.congr <| .of_forall fun w ↦ (D.pullbackLift_mk .fst w _).trans <|
-    congrArg (TotalSpace.mk w.1) ((Hom.fiberCLM_apply (sliceHom w.2 φ) w.1 _).trans
-      (LinearMap.congr_fun (fiberMap_sliceHom w.2 φ w.1) _)).symm
+    ContinuousAt (fun w : X × Circle ↦ chartMatrix x₀ w.1 ((sliceHom w.2 φ).fiberCLM w.1))
+      (x₀, z₀) :=
+  (continuousOn_chartMatrix_of_pullback .fst φ (fun w ↦ (fiberMap_sliceHom w.2 φ w.1).symm.trans
+    (Hom.coe_fiberCLM _ _).symm) x₀).continuousAt <| continuousAt_fst.preimage_mem_nhds <|
+      inter_mem ((A.isOpen_chartBaseSet x₀).mem_nhds (A.mem_chartBaseSet_self x₀))
+        ((D.isOpen_chartBaseSet x₀).mem_nhds (D.mem_chartBaseSet_self x₀))
 
 private theorem continuous_chartMatrix_sliceHom (x₀ : X) :
-    Continuous fun z ↦ chartMatrix (sliceHom z φ) x₀ x₀ :=
+    Continuous fun z ↦ chartMatrix x₀ x₀ ((sliceHom z φ).fiberCLM x₀) :=
   continuous_iff_continuousAt.2 fun z ↦
     (continuousAt_chartMatrix_sliceHom φ x₀ z).comp (f := fun z ↦ (x₀, z)) (by fun_prop)
 
 private theorem eventually_forall_norm_chartMatrix_sub_le (x₀ : X) {η : ℝ} (hη : 0 < η) :
     ∀ᶠ x in 𝓝 x₀, ∀ z,
-      ‖chartMatrix (sliceHom z φ) x₀ x - chartMatrix (sliceHom z φ) x₀ x₀‖ ≤ η := by
+      ‖chartMatrix x₀ x ((sliceHom z φ).fiberCLM x) -
+        chartMatrix x₀ x₀ ((sliceHom z φ).fiberCLM x₀)‖ ≤ η := by
   have h := isCompact_univ.eventually_forall_of_forall_eventually (x₀ := x₀) (P := fun x z ↦
-    ‖chartMatrix (sliceHom z φ) x₀ x - chartMatrix (sliceHom z φ) x₀ x₀‖ ≤ η) fun z _ ↦ by
+    ‖chartMatrix x₀ x ((sliceHom z φ).fiberCLM x) -
+      chartMatrix x₀ x₀ ((sliceHom z φ).fiberCLM x₀)‖ ≤ η) fun z _ ↦ by
       have hc := ((continuousAt_chartMatrix_sliceHom φ x₀ z).sub
         ((continuous_chartMatrix_sliceHom φ x₀).comp continuous_snd).continuousAt).norm
       exact (hc.eventually_lt continuousAt_const (by simpa using hη)).mono fun _ ↦ le_of_lt
@@ -141,23 +96,24 @@ private theorem exists_seq_laurentHom :
     ∃ b : ℕ → ℤ →₀ (A ⟶ D),
       (∀ n k x, (∀ z, φ.fiberMap (x, z) = 0) → (b n k).fiberMap x = 0) ∧
         ∀ x₀ : X, ∀ η > 0, ∀ᶠ p : ℕ × X in atTop ×ˢ 𝓝 x₀, ∀ z,
-          ‖chartMatrix (sliceHom z (φ - laurentHom (b p.1))) x₀ p.2‖ ≤ η := by
+          ‖chartMatrix x₀ p.2 ((sliceHom z (φ - laurentHom (b p.1))).fiberCLM p.2)‖ ≤ η := by
   let e : AddCircle (1 : ℝ) ≃ₜ Circle := AddCircle.homeomorphCircle one_ne_zero
   have he (k : ℤ) (θ) : AddCircle.fourier k θ = (e θ : ℂ) ^ k := by
     rw [AddCircle.fourier_apply, AddCircle.toCircle_zsmul, Circle.coe_zpow]
     exact congrArg (fun z : Circle ↦ (z : ℂ) ^ k) (AddCircle.homeomorphCircle_apply _ θ).symm
-  choose s w hw using fun n : ℕ ↦ AddCircle.exists_finset_forall_norm_sub_sum_smul_le (T := 1)
-    (Nat.one_div_pos_of_nat (α := ℝ) (n := n))
+  choose s w hw using fun n : ℕ ↦ AddCircle.exists_finset_forall_norm_sub_sum_fourier_smul_le
+    (T := 1) (Nat.one_div_pos_of_nat (α := ℝ) (n := n))
   let b (n : ℕ) : ℤ →₀ (A ⟶ D) := ∑ y ∈ s n,
     (w n y).mapRange (fun a ↦ algebraMap ℂ C(X, ℂ) a • sliceHom (e y) φ)
       ((congrArg (· • sliceHom (e y) φ) (map_zero _)).trans (zero_smul _ _))
   have hb (n : ℕ) (θ) : sliceHom (e θ) (laurentHom (b n)) =
       ∑ y ∈ s n, algebraMap ℂ C(X, ℂ) ((w n y).sum fun k a ↦ a * AddCircle.fourier k θ) •
         sliceHom (e y) φ := by
-    simp only [b, map_sum, he]
-    exact Finset.sum_congr rfl fun y _ ↦ hom_ext fun x ↦ (fiberMap_sliceHom _ _ x).trans <|
-      (fiberMap_laurentHom_mapRange_smul (w n y) (sliceHom (e y) φ) x (e θ)).trans
-        (fiberMap_smul (algebraMap ℂ C(X, ℂ) _) (sliceHom (e y) φ) x).symm
+    simp only [b, map_sum]
+    refine Finset.sum_congr rfl fun y _ ↦ ?_
+    rw [sliceHom_laurentHom, Finsupp.sum_mapRange_index (by simp), Finsupp.sum, Finsupp.sum,
+      map_sum, Finset.sum_smul]
+    exact Finset.sum_congr rfl fun k _ ↦ by rw [smul_smul, ← map_mul, he, mul_comm]
   refine ⟨b, fun n k x hx ↦ ?_, fun x₀ η hη ↦ ?_⟩
   · have h₀ (z : Circle) : (sliceHom z φ).fiberMap x = 0 := (fiberMap_sliceHom z φ x).trans (hx z)
     rw [sum_apply, fiberMap_sum]
@@ -174,7 +130,8 @@ private theorem exists_seq_laurentHom :
   filter_upwards [(hn₁.and hn₂).prod_mk (eventually_forall_norm_chartMatrix_sub_le φ x₀
     (η := η / 6) (by positivity))] with ⟨n, x⟩ ⟨⟨hnδ, hnM⟩, hx⟩ z
   obtain ⟨θ, rfl⟩ := e.surjective z
-  have h := hw n (fun θ ↦ chartMatrix (sliceHom (e θ) φ) x₀ x) (M := η / 6 + M) (κ := η / 2)
+  have h := hw n (fun θ ↦ chartMatrix x₀ x ((sliceHom (e θ) φ).fiberCLM x))
+    (M := η / 6 + M) (κ := η / 2)
     (fun θ ↦ (norm_le_norm_sub_add _ _).trans (add_le_add (hx (e θ)) (hM _ ⟨θ, rfl⟩)))
     (fun θ θ' hθ ↦ by
       have h₁ := (dist_eq_norm _ _).trans_le (hx (e θ))
@@ -183,7 +140,8 @@ private theorem exists_seq_laurentHom :
       rw [dist_comm] at h₂
       exact (dist_eq_norm _ _).symm.trans_le <| (dist_triangle4 _ _ _ _).trans <|
         (add_le_add_three h₁ h₃ h₂).trans_eq (by ring)) θ
-  simp only [map_sub, hb, chartMatrix_sub, chartMatrix_sum, chartMatrix_smul]
+  simp only [map_sub, hb, fiberCLM_sub, fiberCLM_sum, fiberCLM_smul, map_sum, map_smul,
+    algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
   exact h.trans (by linarith)
 
 /-- The relative form of `exists_seq_laurentHom` over a compact base: if `G b x` holds for all
@@ -192,7 +150,7 @@ private theorem exists_laurentHom_of_eventually [CompactSpace X] (a : ℤ →₀
     (ha : ∀ y ∈ Y, ∀ z, φ.fiberMap (y, z) = (laurentHom a).fiberMap (y, z))
     {G : (ℤ →₀ (A ⟶ D)) → X → Prop}
     (hG : ∀ x₀ : X, ∃ η > 0, ∀ᶠ x in 𝓝 x₀, ∀ b : ℤ →₀ (A ⟶ D),
-      (∀ z, ‖chartMatrix (sliceHom z (φ - laurentHom b)) x₀ x‖ ≤ η) → G b x) :
+      (∀ z, ‖chartMatrix x₀ x ((sliceHom z (φ - laurentHom b)).fiberCLM x)‖ ≤ η) → G b x) :
     ∃ b : ℤ →₀ (A ⟶ D), (∀ k, ∀ y ∈ Y, (b k).fiberMap y = (a k).fiberMap y) ∧ ∀ x, G b x := by
   obtain ⟨c, hcY, hc⟩ := exists_seq_laurentHom (φ - laurentHom a)
   have h (x₀ : X) : ∀ᶠ p : ℕ × X in atTop ×ˢ 𝓝 x₀, G (a + c p.1) p.2 := by
@@ -227,14 +185,18 @@ theorem exists_laurentHom_seminorm_sub_le (a : ℤ →₀ (A ⟶ D)) {Y : Set X}
   obtain ⟨C, hC, hCp⟩ := exists_eventually_norm_chartCLM_le hp x₀ (hp₀ x₀)
   obtain ⟨C', hC', hCq⟩ := exists_eventually_seminorm_chartSymmCLM_le hq x₀
   refine ⟨ε / (C' * C), by positivity, ?_⟩
-  filter_upwards [hCp, hCq, eventually_mem_chartBaseSet A D x₀] with x hxp hxq hx b hb z v
-  have hv : φ.fiberMap (x, z) v - (laurentHom b).fiberMap (x, z) v = D.chartSymmCLM x₀ x
-      (chartMatrix (sliceHom z (φ - laurentHom b)) x₀ x (A.chartCLM x₀ x v)) :=
-    (LinearMap.congr_fun ((fiberMap_sliceHom z _ x).trans
-      (fiberMap_sub φ (laurentHom b) (x, z))) v).symm.trans
-      (chartSymmCLM_chartMatrix hx.1 hx.2 (sliceHom z (φ - laurentHom b)) v).symm
+  filter_upwards [hCp, hCq, (A.isOpen_chartBaseSet x₀).mem_nhds (A.mem_chartBaseSet_self x₀),
+    (D.isOpen_chartBaseSet x₀).mem_nhds (D.mem_chartBaseSet_self x₀)] with x hxp hxq hA hD b hb z v
+  let S := (sliceHom z (φ - laurentHom b)).fiberCLM x
+  have hv : φ.fiberMap (x, z) v - (laurentHom b).fiberMap (x, z) v =
+      D.chartSymmCLM x₀ x (chartMatrix x₀ x S (A.chartCLM x₀ x v)) := by
+    refine Eq.trans ?_ <| (DFunLike.congr_fun (chartSymmCLM_comp_chartCLM hD) (S v)).symm.trans <|
+      congrArg (D.chartSymmCLM x₀ x) (DFunLike.congr_fun (chartMatrix_comp_chartCLM hA S) v).symm
+    -- The fibres of the pullbacks over `(x, z)` are literally those of `A` and `D` over `x`.
+    exact ((Hom.fiberCLM_apply _ x v).trans <| LinearMap.congr_fun ((fiberMap_sliceHom z _ x).trans
+      (fiberMap_sub φ (laurentHom b) (x, z))) v).symm
   rw [hv]
-  calc _ ≤ C' * ‖chartMatrix (sliceHom z (φ - laurentHom b)) x₀ x (A.chartCLM x₀ x v)‖ := hxq _
+  calc _ ≤ C' * ‖chartMatrix x₀ x S (A.chartCLM x₀ x v)‖ := hxq _
     _ ≤ C' * (ε / (C' * C) * (C * p x v)) := by
       gcongr
       exact (ContinuousLinearMap.le_opNorm _ _).trans
@@ -248,15 +210,16 @@ private theorem exists_eventually_isInvertible_chartMatrix_sub
     (φ : A.pullback (ContinuousMap.fst : C(X × Circle, X)) ≅ D.pullback ContinuousMap.fst)
     (x₀ : X) :
     ∃ η > 0, ∀ᶠ x in 𝓝 x₀, ∀ z, ∀ S : (Fin (A.rank x₀) → ℂ) →L[ℂ] (Fin (D.rank x₀) → ℂ), ‖S‖ ≤ η →
-      (chartMatrix (sliceHom z φ.hom) x₀ x - S).IsInvertible := by
-  have hO : IsOpen {T : (Fin (A.rank x₀) → ℂ) →L[ℂ] (Fin (D.rank x₀) → ℂ) | T.IsInvertible} :=
-    isOpen_iff_eventually.2 fun T hT ↦ continuousAt_id.eventually_isInvertible_pi_clm hT.bijective
+      (chartMatrix x₀ x ((sliceHom z φ.hom).fiberCLM x) - S).IsInvertible := by
   obtain ⟨η, hη, hsub⟩ :=
     (isCompact_range <| continuous_chartMatrix_sliceHom φ.hom x₀).exists_cthickening_subset_open
-      hO <| Set.range_subset_iff.2 fun z ↦ ContinuousLinearMap.isInvertible_of_bijective_pi <|
-        (bijective_fiberMap_iff (A.mem_chartBaseSet_self x₀) (D.mem_chartBaseSet_self x₀)
-          (sliceHom z φ.hom)).1 <| (fiberMap_sliceHom z φ.hom x₀).symm ▸
-            (isIso_iff_bijective φ.hom).1 inferInstance (x₀, z)
+      ContinuousLinearMap.isOpen_setOfPred_isInvertible <| Set.range_subset_iff.2 fun z ↦
+        ContinuousLinearMap.isInvertible_of_bijective_pi <|
+          (bijective_chartMatrix_iff (A.mem_chartBaseSet_self x₀) (D.mem_chartBaseSet_self x₀)
+            _).2 <| ContinuousLinearMap.IsInvertible.bijective
+              ⟨(sliceIso φ z).finiteRankAtlasFiberEquiv x₀,
+                (Iso.coe_finiteRankAtlasFiberEquiv _ x₀).trans <|
+                  congrArg (Hom.fiberCLM · x₀) (sliceIso_hom φ z)⟩
   refine ⟨η / 2, by positivity, ?_⟩
   filter_upwards [eventually_forall_norm_chartMatrix_sub_le φ.hom x₀ (half_pos hη)] with x hx z S hS
   refine hsub (Metric.mem_cthickening_of_dist_le _ _ _ _ ⟨z, rfl⟩ ?_)
@@ -280,7 +243,8 @@ theorem exists_laurentHom_finiteRankAtlasHomotopic
       Function.Bijective ((lineMapHom φ.hom (laurentHom b)).fiberMap ((x, z), t))) fun x₀ ↦ by
     obtain ⟨η, hη, h⟩ := exists_eventually_isInvertible_chartMatrix_sub φ x₀
     refine ⟨η, hη, ?_⟩
-    filter_upwards [h, eventually_mem_chartBaseSet A D x₀] with x hx hxU b hb z t
+    filter_upwards [h, (A.isOpen_chartBaseSet x₀).mem_nhds (A.mem_chartBaseSet_self x₀),
+      (D.isOpen_chartBaseSet x₀).mem_nhds (D.mem_chartBaseSet_self x₀)] with x hx hA hD b hb z t
     let f : A ⟶ D := sliceHom z φ.hom -
       algebraMap ℂ C(X, ℂ) (algebraMap ℝ ℂ t) • sliceHom z (φ.hom - laurentHom b)
     have hf : (lineMapHom φ.hom (laurentHom b)).fiberMap ((x, z), t) = f.fiberMap x := by
@@ -288,16 +252,18 @@ theorem exists_laurentHom_finiteRankAtlasHomotopic
           AffineMap.lineMap P Q c = P - c • (P - Q) := by
         rw [AffineMap.lineMap_apply_module']; module
       refine (fiberMap_lineMapHom _ _ (x, z) t).trans <| (hline _ _ _).trans ?_
-      simp only [f, map_sub, fiberMap_sub, fiberMap_smul, fiberMap_sliceHom]
-      -- The fibres of the pullbacks over `(x, z)` are literally those of `A` and `D` over `x`.
-      rfl
+      simp only [f, map_sub, fiberMap_sub, fiberMap_smul, fiberMap_sliceHom, algebraMap_apply,
+        Algebra.algebraMap_self, RingHom.id_apply]
     have ht : ‖algebraMap ℝ ℂ t‖ ≤ 1 := by
       simpa [abs_of_nonneg t.property.1] using t.property.2
+    have hM : Function.Bijective (f.fiberCLM x) := by
+      rw [← bijective_chartMatrix_iff hA hD]
+      simp only [f, fiberCLM_sub, fiberCLM_smul, map_sub (chartMatrix x₀ x), map_smul,
+        algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
+      exact (hx z _ <| (norm_smul_le _ _).trans <|
+        (mul_le_of_le_one_left (norm_nonneg _) ht).trans (hb z)).bijective
     rw [hf]
-    refine (bijective_fiberMap_iff hxU.1 hxU.2 f).2 ?_
-    rw [chartMatrix_sub, chartMatrix_smul]
-    exact (hx z _ <| (norm_smul_le _ _).trans <|
-      (mul_le_of_le_one_left (norm_nonneg _) ht).trans (hb z)).bijective
+    exact (congrArg Function.Bijective (funext (Hom.fiberCLM_apply f x))).mp hM
   have := (isIso_iff_bijective (lineMapHom φ.hom (laurentHom b))).2 fun w ↦ h w.1.1 w.1.2 w.2
   have := (isIso_iff_bijective (laurentHom b)).2 fun w ↦
     fiberMap_lineMapHom_one φ.hom (laurentHom b) w ▸ h w.1 w.2 1
@@ -320,6 +286,8 @@ theorem exists_isIso_laurentHom_of_finiteRankAtlasHomotopic {a₀ a₁ : ℤ →
   obtain ⟨σ, hσ⟩ := h
   let s : C((X × unitInterval) × Circle, (X × Circle) × unitInterval) :=
     ⟨fun w ↦ ((w.1.1, w.2), w.1.2), by fun_prop⟩
+  -- The bundles that `σ` and `φ` relate are the pullbacks of `A` and `D` along
+  -- `((x, t), z) ↦ x`, which agree literally by `pullback_comp`.
   let φ : (A.pullback (ContinuousMap.fst : C(X × unitInterval, X))).pullback
       (ContinuousMap.fst : C((X × unitInterval) × Circle, X × unitInterval)) ≅
         (D.pullback ContinuousMap.fst).pullback ContinuousMap.fst :=

@@ -33,9 +33,9 @@ the same ends which is polynomial in `z` and `z⁻¹` up to an affine correction
   in `E` are dense in `C(AddCircle T, E)`.
 * `AddCircle.dense_setOf_fourier_smul_eq_sum`: the same statement for polynomials in `z` and `z⁻¹`,
   written as `z⁻ᴺ` times a polynomial in `z`.
-* `AddCircle.exists_finset_forall_norm_sub_sum_smul_le`: all loops with a common bound and a common
-  modulus of continuity are approximated at once, by interpolating their values at finitely many
-  points with Laurent polynomial weights.
+* `AddCircle.exists_finset_forall_norm_sub_sum_fourier_smul_le`: all loops with a common bound and a
+  common modulus of continuity are approximated at once, by interpolating their values at finitely
+  many points with Laurent polynomial weights.
 * `AddCircle.exists_fourier_smul_eq_sum_and_isUnit`: a homotopy of Laurent polynomial loops in a
   Banach algebra that is invertible once corrected to have the ends of a given homotopy of
   invertible loops.
@@ -135,7 +135,7 @@ theorem dense_setOf_fourier_smul_eq_sum :
       simp only [smul_apply, smul_comm _ c, ha, Finset.smul_sum]⟩
 
 /-- Every scalar loop is uniformly close to a Laurent polynomial in `z = fourier 1`. -/
-theorem exists_finsupp_forall_norm_sub_le (f : C(AddCircle T, ℂ)) {ε : ℝ} (hε : 0 < ε) :
+theorem exists_finsupp_forall_norm_sub_sum_fourier_le (f : C(AddCircle T, ℂ)) {ε : ℝ} (hε : 0 < ε) :
     ∃ p : ℤ →₀ ℂ, ∀ x, ‖f x - p.sum fun k a ↦ a * fourier k x‖ ≤ ε := by
   have hf : f ∈ (span ℂ (range (fourier (T := T)))).topologicalClosure :=
     span_fourier_closure_eq_top.ge mem_top
@@ -151,53 +151,42 @@ points `y` of the circle and Laurent polynomials `w y` in `z = fourier 1` such t
 in a complex normed space is approximated by `∑ w y • g y`. The error is at most `κ + δ M` if `M`
 bounds the norm of `g` and `κ` bounds the variation of `g` at distances less than `δ`. The points
 and the weights depend neither on the loop nor on the normed space. -/
-theorem exists_finset_forall_norm_sub_sum_smul_le {δ : ℝ} (hδ : 0 < δ) :
+theorem exists_finset_forall_norm_sub_sum_fourier_smul_le {δ : ℝ} (hδ : 0 < δ) :
     ∃ (s : Finset (AddCircle T)) (w : AddCircle T → ℤ →₀ ℂ), ∀ {E : Type*} [NormedAddCommGroup E]
       [NormedSpace ℂ E] (g : AddCircle T → E) {M κ : ℝ}, (∀ x, ‖g x‖ ≤ M) →
         (∀ x y, dist x y < δ → ‖g x - g y‖ ≤ κ) →
           ∀ x, ‖g x - ∑ y ∈ s, ((w y).sum fun k a ↦ a * fourier k x) • g y‖ ≤ κ + δ * M := by
-  obtain ⟨t, -, ht, hcov⟩ := (isCompact_univ (X := AddCircle T)).finite_cover_balls hδ
-  lift t to Finset (AddCircle T) using ht
   -- The weights approximate a partition of unity `ρ` with supports in balls of radius `δ`.
-  obtain ⟨ρ, hρ⟩ := PartitionOfUnity.exists_isSubordinate isClosed_univ
-    (fun y : t ↦ Metric.ball (y : AddCircle T) δ) (fun _ ↦ Metric.isOpen_ball)
-    (by simpa [iUnion_subtype] using hcov)
+  obtain ⟨t, ρ, hρ⟩ := PartitionOfUnity.exists_forall_dist_lt (X := AddCircle T) hδ
   let η : ℝ := δ / (t.card + 1)
   have hη : 0 < η := by positivity
-  choose w hw using fun y : t ↦ exists_finsupp_forall_norm_sub_le
+  choose w hw using fun y : t ↦ exists_finsupp_forall_norm_sub_sum_fourier_le
     (⟨fun x ↦ (ρ y x : ℂ), by fun_prop⟩ : C(AddCircle T, ℂ)) hη
   classical
   refine ⟨t, fun y ↦ if hy : y ∈ t then w ⟨y, hy⟩ else 0, fun {E} _ _ g M κ hM hκ x ↦ ?_⟩
   have hM₀ : 0 ≤ M := (norm_nonneg _).trans (hM x)
-  have hsum : ∑ y : t, ρ y x = 1 := by
-    simpa [finsum_eq_sum_of_fintype] using ρ.sum_eq_one (mem_univ x)
   have hwt (y : t) : (if hy : (y : AddCircle T) ∈ t then w ⟨y, hy⟩ else 0) = w y :=
     dite_eq_left y.property
   rw [← Finset.sum_coe_sort]
   simp only [hwt]
   let W (y : t) : ℂ := (w y).sum fun k a ↦ a * fourier k x
-  have hsplit : g x - ∑ y : t, W y • g y =
-      ∑ y : t, ρ y x • (g x - g y) + ∑ y : t, ((ρ y x : ℂ) - W y) • g y := by
-    simp only [smul_sub, sub_smul, Finset.sum_sub_distrib, ← Finset.sum_smul, hsum, one_smul,
-      Complex.coe_smul]
-    abel
-  have h₁ (y : t) : ‖ρ y x • (g x - g y)‖ ≤ ρ y x * κ := by
-    rw [norm_smul_of_nonneg (ρ.nonneg y x)]
-    rcases eq_or_ne (ρ y x) 0 with h | h
-    · simp [h]
-    · exact mul_le_mul_of_nonneg_left
-        (hκ _ _ (Metric.mem_ball.1 (hρ y (subset_tsupport _ h)))) (ρ.nonneg y x)
+  -- The convex combination with weights `ρ` is as close to `g x` as the values it uses.
+  have h₁ : ‖g x - ∑ y : t, ρ y x • g y‖ ≤ κ := by
+    have h := ρ.finsum_smul_mem_convex (g := fun y _ ↦ g y) (mem_univ x) (fun y hy ↦
+      mem_closedBall_iff_norm'.2 (hκ x y ((dist_comm _ _).trans_lt (hρ y x hy))))
+      (convex_closedBall (g x) κ)
+    rwa [finsum_eq_sum_of_fintype, mem_closedBall_iff_norm'] at h
   have h₂ (y : t) : ‖((ρ y x : ℂ) - W y) • g y‖ ≤ η * M :=
     (norm_smul_le _ _).trans (mul_le_mul (hw y x) (hM y) (norm_nonneg _) hη.le)
   have h₃ : t.card * η ≤ δ := by
     rw [mul_div_assoc', div_le_iff₀ (by positivity)]
     nlinarith
   calc ‖g x - ∑ y : t, W y • g y‖
-      ≤ ∑ y : t, ρ y x * κ + ∑ _y : t, η * M := by
-        rw [hsplit]
-        exact (norm_add_le _ _).trans <| add_le_add (norm_sum_le_of_le _ fun y _ ↦ h₁ y)
-          (norm_sum_le_of_le _ fun y _ ↦ h₂ y)
-    _ = κ + t.card * η * M := by rw [← Finset.sum_mul, hsum]; simp [mul_assoc]
+      = ‖(g x - ∑ y : t, ρ y x • g y) + ∑ y : t, ((ρ y x : ℂ) - W y) • g y‖ := by
+        simp only [sub_smul, Finset.sum_sub_distrib, Complex.coe_smul, sub_add_sub_cancel]
+    _ ≤ κ + ∑ _y : t, η * M :=
+        (norm_add_le _ _).trans (add_le_add h₁ (norm_sum_le_of_le _ fun y _ ↦ h₂ y))
+    _ = κ + t.card * η * M := by simp [mul_assoc]
     _ ≤ κ + δ * M := by gcongr
 
 /-! ### Homotopies of invertible loops -/
