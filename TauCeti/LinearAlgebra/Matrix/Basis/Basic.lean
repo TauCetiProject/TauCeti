@@ -43,26 +43,22 @@ theorem eq_of_linearMap_toMatrix_mul_toMatrix_eq {f g : E →ₗ[K] F} (e : Basi
   rw [linearMap_toMatrix_mul_toMatrix, linearMap_toMatrix_mul_toMatrix] at h
   exact LinearMap.ext_on_range hv fun j => d.ext_elem fun i => congrArg (fun A => A i j) h
 
-end Module.Basis
-
-namespace Submodule
-
 variable {R : Type*} [CommSemiring R] [Algebra R K] [Module R F]
   [IsScalarTower R K F] [Fintype ι']
 
-/-- Columnwise period test. The column of the coefficient matrix gives the coordinates
-of the image of the corresponding source generator in the target basis. -/
-theorem linearMap_toMatrix_mul_basis_toMatrix_eq_mul_map_iff (M : Submodule R F) (v : ι → E)
-    (c : Basis ι' R M) (e : Basis κ K E) (d : Basis κ' K F)
+/-- The period equation holds exactly when each column of the coefficient matrix
+expresses the corresponding image as a linear combination of the target family. -/
+theorem linearMap_toMatrix_mul_basis_toMatrix_eq_mul_map_iff (e : Basis κ K E)
+    (d : Basis κ' K F) (v : ι → E) (w : ι' → F)
     (f : E →ₗ[K] F) (ρ : Matrix ι' ι R) :
     LinearMap.toMatrix e d f * e.toMatrix v =
-      d.toMatrix (M.subtype ∘ c) * ρ.map (algebraMap R K) ↔
-      ∀ j, f (v j) = (c.equivFun.symm (ρ.col j) : F) := by
+      d.toMatrix w * ρ.map (algebraMap R K) ↔
+      ∀ j, f (v j) = (∑ k, ρ k j • w k) := by
   rw [e.linearMap_toMatrix_mul_toMatrix]
   have right (i : κ') (j : ι) :
-      (d.toMatrix (M.subtype ∘ c) * ρ.map (algebraMap R K)) i j =
-        d.repr (c.equivFun.symm (ρ.col j) : F) i := by
-    simp [Matrix.mul_apply, Basis.toMatrix_apply, Basis.equivFun_symm_apply,
+      (d.toMatrix w * ρ.map (algebraMap R K)) i j =
+        d.repr (∑ k, ρ k j • w k) i := by
+    simp [Matrix.mul_apply, Basis.toMatrix_apply,
       ← algebraMap_smul K, -algebraMap_smul, mul_comm]
   constructor
   · intro h j
@@ -72,6 +68,18 @@ theorem linearMap_toMatrix_mul_basis_toMatrix_eq_mul_map_iff (M : Submodule R F)
   · intro h
     ext i j
     rw [Basis.toMatrix_apply, Function.comp_apply, right, h]
+
+end Module.Basis
+
+namespace Submodule
+
+variable {R : Type*} [CommSemiring R] [Algebra R K] [Module R F]
+  [IsScalarTower R K F] [Fintype ι']
+
+private theorem sum_smul_basis_coe_eq (M : Submodule R F) (c : Basis ι' R M)
+    (ρ : Matrix ι' ι R) (j : ι) :
+    ∑ i, ρ i j • (c i : F) = (c.equivFun.symm (ρ.col j) : F) := by
+  simp [Basis.equivFun_symm_apply]
 
 variable [Module R E] [IsScalarTower R K E]
 
@@ -84,8 +92,8 @@ theorem linearMap_toMatrix_mul_basis_toMatrix_eq_mul_map_toMatrix_iff [Fintype �
     LinearMap.toMatrix e d f * e.toMatrix (L.subtype ∘ b) =
       d.toMatrix (M.subtype ∘ c) * (LinearMap.toMatrix b c u).map (algebraMap R K) ↔
       ∀ x : L, f x = (u x : F) := by
-  simp only [M.linearMap_toMatrix_mul_basis_toMatrix_eq_mul_map_iff (L.subtype ∘ b) c e d,
-    Function.comp_apply, subtype_apply]
+  simp only [e.linearMap_toMatrix_mul_basis_toMatrix_eq_mul_map_iff d,
+    Function.comp_apply, subtype_apply, M.sum_smul_basis_coe_eq c]
   have col (j : ι) : (LinearMap.toMatrix b c u).col j = c.equivFun (u (b j)) :=
     LinearMap.toMatrix_transpose_apply b c u j
   simp only [col, LinearEquiv.symm_apply_apply]
@@ -103,8 +111,8 @@ theorem mapsTo_iff_existsUnique_linearMap_toMatrix_mul_basis_toMatrix_eq_mul_map
     Set.MapsTo f L M ↔ ∃! ρ : Matrix ι' ι R,
       LinearMap.toMatrix e d f * e.toMatrix (L.subtype ∘ b) =
         d.toMatrix (M.subtype ∘ c) * ρ.map (algebraMap R K) := by
-  simp only [M.linearMap_toMatrix_mul_basis_toMatrix_eq_mul_map_iff (L.subtype ∘ b) c e d,
-    Function.comp_apply, subtype_apply]
+  simp only [e.linearMap_toMatrix_mul_basis_toMatrix_eq_mul_map_iff d,
+    Function.comp_apply, subtype_apply, M.sum_smul_basis_coe_eq c]
   constructor
   · intro h
     have hmap : ∀ x ∈ L, (f.restrictScalars R) x ∈ M := fun _ hx => h hx

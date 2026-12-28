@@ -15,18 +15,19 @@ import Mathlib.RingTheory.Complex
 import TauCeti.LinearAlgebra.Trace.RestrictScalars
 
 /-!
-# Intertwining analytic and integral representations of complex tori
+# Traces of endomorphisms of complex tori
 
-In complex coordinates given by a basis `e`, the columns of the period matrix are the
-coordinates of an integral basis `b` of the lattice. The equation `κ P = P' ρ` says exactly
-that the complex map with matrix `κ` induces the lattice map with matrix `ρ`. This works
-between different tori and requires no polarization. For endomorphisms the integral trace
-is twice the real part of the analytic trace.
+If a complex-linear endomorphism restricts to an endomorphism of a full lattice,
+the integral trace is twice the real part of the complex trace.
+The period equation criterion from `TauCeti.LinearAlgebra.Matrix.Basis.Basic`
+expresses this restriction in coordinates.
 
-The coordinate criterion is
-`Submodule.linearMap_toMatrix_mul_basis_toMatrix_eq_mul_map_toMatrix_iff`.
-The trace comparison first identifies the integral and real traces without choosing
-coordinates in the statement, then restricts scalars from the complex numbers.
+## Main results in the namespace `Submodule`
+
+* `intCast_trace_eq_two_mul_re_of_forall_apply_eq` gives the trace identity without
+  choosing bases.
+* `intCast_trace_linearMap_toMatrix_eq_two_mul_re_of_linearMap_toMatrix_mul_basis_toMatrix_eq`
+  gives the matrix trace identity under the period equation `κ P = P ρ`.
 -/
 
 public section
