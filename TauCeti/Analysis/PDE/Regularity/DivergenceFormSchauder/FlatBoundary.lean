@@ -919,7 +919,11 @@ private theorem exists_setIntegral_ball_inter_norm_gradient_sub_setAverage_sq_le
       (W := B ⊓ H) hR inf_le_left (inf_le_inf_right H hB) hB inf_le_left haK hGK hf hM hGQ hfQ hΦ hu
   have hdec' := hdec hell hν hH hx haK' hGK'
     (W1p.value_restrictL_ae_eq_zero_of_notMem hB hu0) hu' MemLp.zero subset_rfl hR hM'
-    (by rwa [sub_self, Real.rpow_zero, one_mul]) (by simpa using by positivity) hΦ' t ht htθ
+    (by rwa [sub_self, Real.rpow_zero, one_mul])
+    (by
+      rw [eLpNorm_zero, ENNReal.toReal_zero, mul_zero]
+      exact mul_nonneg (by positivity) hQ)
+    hΦ' t ht htθ
   rw [W1p.setIntegral_norm_gradient_restrictL_sub_setAverage_sq hB (inter_subset_left.trans
     (ball_subset_ball (htθ.trans (mul_le_of_le_one_left hR.le hθ1))))] at hdec'
   exact hdec'.trans_eq (by ring)
