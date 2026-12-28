@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Order
 public import Mathlib.RingTheory.PowerSeries.Trunc
 public import TauCeti.RingTheory.MvPowerSeries.Inverse
+import Mathlib.Algebra.Ring.Identities
 
 /-!
 # Truncations and finite expansions of power series
@@ -480,6 +481,32 @@ theorem X_mul_derivative_trunc (n : ℕ) (φ : R⟦X⟧) :
       coeff_succ_X_mul, coeff_derivative]
     split_ifs <;> simp
 
+/-- For `n ≠ 0`, perturbing `x` by `X ^ n * u` changes the coefficient of degree `n` of `x ^ m * h`
+by `m x(0) ^ (m - 1) u(0) h(0)`. -/
+theorem coeff_add_X_pow_mul_pow_mul (x u h : R⟦X⟧) {n : ℕ} (hn : n ≠ 0) (m : ℕ) :
+    coeff n ((x + X ^ n * u) ^ m * h) = coeff n (x ^ m * h) +
+      m * constantCoeff x ^ (m - 1) * constantCoeff u * constantCoeff h := by
+  obtain ⟨k, hk⟩ := add_pow_expansion x (X ^ n * u) m
+  -- The remainder `k * (X ^ n * u) ^ 2` is divisible by `X ^ (2 * n)`.
+  have hexp : (x + X ^ n * u) ^ m * h = x ^ m * h +
+      X ^ n * ((m : R⟦X⟧) * x ^ (m - 1) * u * h) + X ^ (2 * n) * (k * u ^ 2 * h) := by
+    rw [hk]
+    ring
+  simp [hexp, coeff_X_pow_mul', show ¬2 * n ≤ n by omega]
+
+/-- For `n ≠ 0`, the coefficient of degree `n` of `f ^ m` is that of `t ^ m`, where `t` is the
+truncation of `f` below `n`, plus `m f(0) ^ (m - 1)` times the coefficient of degree `n` of `f`. -/
+theorem coeff_pow_eq_coeff_trunc_pow_add (f : R⟦X⟧) {n : ℕ} (hn : n ≠ 0) (m : ℕ) :
+    coeff n (f ^ m) = coeff n (((trunc n f : Polynomial R) : R⟦X⟧) ^ m) +
+      m * constantCoeff f ^ (m - 1) * coeff n f := by
+  have ht₀ : constantCoeff ((trunc n f : Polynomial R) : R⟦X⟧) = constantCoeff f := by
+    rw [← coeff_zero_eq_constantCoeff_apply, ← coeff_zero_eq_constantCoeff_apply,
+      coeff_coe_trunc_of_lt (Nat.pos_of_ne_zero hn)]
+  have h := coeff_add_X_pow_mul_pow_mul ((trunc n f : Polynomial R) : R⟦X⟧)
+    (mk fun i ↦ coeff (i + n) f) 1 hn m
+  rw [add_comm (_ : R⟦X⟧) (X ^ n * _), ← eq_X_pow_mul_shift_add_trunc] at h
+  simpa [ht₀] using h
+
 end CommSemiring
 
 section CommRing
@@ -522,35 +549,6 @@ theorem coeff_eval_trunc (Q : Polynomial (Polynomial R)) (f : R⟦X⟧) {N i : �
   have h0 := X_pow_dvd_iff.mp hdvd i hi
   rw [map_sub, Polynomial.coeff_coe, sub_eq_zero] at h0
   exact h0.symm
-
-/-- For `n ≠ 0`, perturbing `x` by `X ^ n * u` changes the coefficient of degree `n` of `x ^ m * h`
-by `m x(0) ^ (m - 1) u(0) h(0)`. -/
-theorem coeff_add_X_pow_mul_pow_mul (x u h : R⟦X⟧) {n : ℕ} (hn : n ≠ 0) (m : ℕ) :
-    coeff n ((x + X ^ n * u) ^ m * h) = coeff n (x ^ m * h) +
-      m * constantCoeff x ^ (m - 1) * constantCoeff u * constantCoeff h := by
-  set y := x + X ^ n * u
-  have hy₀ : constantCoeff y = constantCoeff x := by simp [y, hn]
-  -- `y ^ m - x ^ m = (∑ yⁱ x^(m - 1 - i)) (y - x)`, whose first factor has constant coefficient
-  -- `m x(0) ^ (m - 1)`.
-  have hsub : y ^ m * h - x ^ m * h =
-      X ^ n * ((∑ i ∈ Finset.range m, y ^ i * x ^ (m - 1 - i)) * u * h) := by
-    rw [← sub_mul, ← (Commute.all y x).geom_sum₂_mul, add_sub_cancel_left]
-    ring
-  rw [← sub_eq_iff_eq_add', ← map_sub, hsub]
-  simp [coeff_X_pow_mul', hy₀, geom_sum₂_self]
-
-/-- For `n ≠ 0`, the coefficient of degree `n` of `f ^ m` is that of `t ^ m`, where `t` is the
-truncation of `f` below `n`, plus `m f(0) ^ (m - 1)` times the coefficient of degree `n` of `f`. -/
-theorem coeff_pow_eq_coeff_trunc_pow_add (f : R⟦X⟧) {n : ℕ} (hn : n ≠ 0) (m : ℕ) :
-    coeff n (f ^ m) = coeff n (((trunc n f : Polynomial R) : R⟦X⟧) ^ m) +
-      m * constantCoeff f ^ (m - 1) * coeff n f := by
-  have ht₀ : constantCoeff ((trunc n f : Polynomial R) : R⟦X⟧) = constantCoeff f := by
-    rw [← coeff_zero_eq_constantCoeff_apply, ← coeff_zero_eq_constantCoeff_apply,
-      coeff_coe_trunc_of_lt (Nat.pos_of_ne_zero hn)]
-  have h := coeff_add_X_pow_mul_pow_mul ((trunc n f : Polynomial R) : R⟦X⟧)
-    (mk fun i ↦ coeff (i + n) f) 1 hn m
-  rw [add_comm (_ : R⟦X⟧) (X ^ n * _), ← eq_X_pow_mul_shift_add_trunc] at h
-  simpa [ht₀] using h
 
 end CommRing
 
