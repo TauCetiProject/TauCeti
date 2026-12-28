@@ -76,6 +76,7 @@ with `κ = 1/n`). The estimate then passes from test functions to their closure 
 * `TauCeti.two_mul_lt_mul_add_two_of_mul_two_sub_lt_two_mul`: for finite `r`, the condition
   `n (2 - r) < 2 r` gives the condition `2 n < r (n + 2)` in `ℝ≥0∞` of
   `TauCeti.W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp`.
+* `TauCeti.two_mul_lt_mul_add_two_of_lt`: the same condition `2 n < r (n + 2)` for `r > n`.
 * `TauCeti.W1p.norm_setIntegral_mul_value_le_of_finrank_eq_one`: in dimension one, for
   `1 ≤ p < ∞` and `Ω` of finite measure, the pairing of `L¹(Ω)` with `W^{1,p}_0(Ω)` satisfies
   `|∫_Ω f v| ≤ C ‖f‖_{L¹(Ω)} ‖∇v‖_{Lᵖ(Ω)}`.
@@ -603,6 +604,13 @@ theorem two_mul_lt_mul_add_two_of_mul_two_sub_lt_two_mul {n : ℕ} {r : ℝ≥0}
     (hrn : (n : ℝ) * (2 - r) < 2 * r) : 2 * (n : ℝ≥0∞) < r * (n + 2) := by
   have h : 2 * (n : ℝ) < r * (n + 2) := by linarith
   exact_mod_cast h
+
+/-- An exponent `r` above the dimension `n` satisfies the hypothesis `2 n < r (n + 2)` of
+`TauCeti.W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp`. -/
+theorem two_mul_lt_mul_add_two_of_lt {n r : ℝ≥0∞} (hnr : n < r) : 2 * n < r * (n + 2) := by
+  rw [mul_comm 2]
+  exact (ENNReal.mul_lt_mul_left two_ne_zero ENNReal.ofNat_ne_top hnr).trans_le
+    (mul_le_mul_right le_add_self r)
 
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
