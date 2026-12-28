@@ -94,9 +94,7 @@ private theorem value_transferL_append_ae {i : Fin A.n} {j : Fin B.n} {P Q : Ope
       ((w : A.sectionChartData.SobolevData μ p k) i l)) : E → ℝ) =ᵐ[μ.restrict Q]
         fun y ↦ (finBasis ℝ F).repr ((A.append B).coord (Fin.castAdd B.n i) s y) l := by
     simpa only [FiniteBundleAtlas.coord_append_castAdd] using
-      (Wkp.value_restrictL_ae hQ k _).trans
-        (ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.2 hQ)
-          (SectionChartData.value_ae_eq_repr_coord (hs i) l))
+      value_restrictL_ae_eq_repr_coord (hs i) hQ l
   simpa only [FiniteBundleAtlas.coord_append_natAdd] using
     (A.append B).value_transferL_ae_of_coord μ p k hP hPc hPD hPQ s _ hu m
 
@@ -154,17 +152,8 @@ sections of the two atlases, and their norms are equivalent
 (`TauCeti.SobolevSection.exists_norm_changeAtlas_le`). -/
 theorem transfersTo_of_contMDiffVectorBundle [T2Space M] : TransfersTo A B μ p k := by
   choose Φ hΦ using exists_continuousLinearMap_value_ae (p := p) A B μ k
-  refine transfersTo_iff.2 fun w s hs ↦ ?_
-  -- The values of `Φ` at `w` are the components of the readings of `s` in the charts of `B`.
-  have hB (j : Fin B.n) :
-      B.sectionChartData.chartValueL μ p k j (fun j m ↦ Φ j m w) =ᵐ[μ.restrict (B.image j)]
-        B.coord j s := by
-    refine (B.sectionChartData.chartValueL_ae_eq_coord μ p k fun m ↦ ?_).trans
-      (B.sectionChartData_coord_ae_eq μ j s)
-    filter_upwards [hΦ j m w s hs, B.sectionChartData_coord_ae_eq μ j s] with y h₁ h₂
-    exact h₁.trans (by rw [Basis.coord_apply, h₂])
-  exact ⟨⟨fun j m ↦ Φ j m w, (B.sectionChartData.mem_sobolevSections_iff μ p k).2
-    ⟨s, fun j ↦ (hB j).trans (B.sectionChartData_coord_ae_eq μ j s).symm⟩⟩, hB⟩
+  exact transfersTo_iff.2 fun w s hs ↦
+    exists_represents_iff_forall_exists_value_ae_eq.2 fun j m ↦ ⟨Φ j m w, hΦ j m w s hs⟩
 
 end SobolevSection
 

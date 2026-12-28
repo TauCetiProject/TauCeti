@@ -63,8 +63,9 @@ compatibilities behind the extension of triangulated functors to idempotent comp
   commutation isomorphisms of `(functorExtension C D).obj F`, as those of the composite of
   `(functorExtension₂ C D).obj F` with the inverse of `toKaroubiEquivalence D`.
 * `NatTrans.CommShift` instances for the isomorphism by which `(functorExtension₂ C D).obj F`
-  restricts to `F`, for `functorExtension₂Id C` and `functorExtension₂Comp F G`, and for
-  the extension `(functorExtension₂ C D).map τ` of a natural transformation commuting with the
+  restricts to `F`, for the corresponding isomorphism `F.toKaroubiCompFunctorExtensionIso` of
+  `(functorExtension C D).obj F`, for `functorExtension₂Id C` and `functorExtension₂Comp F G`, and
+  for the extension `(functorExtension₂ C D).map τ` of a natural transformation commuting with the
   shifts. The instance `(toKaroubiEquivalence D).CommShift A` makes the unit and counit of this
   equivalence commute with the shifts.
 
@@ -341,6 +342,24 @@ theorem functorExtension_commShiftIso_inv_app (a : A') (P : Karoubi C) :
         (toKaroubiEquivalence D).inverse.map
           ((((functorExtension₂ C D).obj F).commShiftIso a).inv.app P) :=
   commShiftIso_comp_inv_app _ _ a P
+
+/-- The extension `Karoubi C ⥤ D` of `F` restricts to `F` compatibly with the shifts. -/
+instance : NatTrans.CommShift F.toKaroubiCompFunctorExtensionIso.hom A' := by
+  let i : toKaroubi C ⋙ (functorExtension₂ C D).obj F ≅ F ⋙ (toKaroubiEquivalence D).functor :=
+    (functorExtension₂CompWhiskeringLeftToKaroubiIso C D).app F
+  -- The functor of `toKaroubiEquivalence D` is `toKaroubi D` by definition, also with the shifts.
+  have : NatTrans.CommShift i.hom A' :=
+    inferInstanceAs (NatTrans.CommShift (F₂ := F ⋙ toKaroubi D) i.hom A')
+  have : NatTrans.CommShift (Iso.compInverseIso i).hom A' := by
+    dsimp only [Iso.compInverseIso, Iso.trans_hom, isoWhiskerRight_hom, isoWhiskerLeft_hom,
+      Iso.symm_hom]
+    infer_instance
+  rw [toKaroubiCompFunctorExtensionIso_eq]
+  -- By definition, `functorExtension` is `functorExtension₂` followed by the inverse of
+  -- `toKaroubiEquivalence D`, and it commutes with the shifts as this composite does.
+  exact inferInstanceAs (NatTrans.CommShift
+    ((Functor.associator (toKaroubi C) ((functorExtension₂ C D).obj F)
+      (toKaroubiEquivalence D).inverse).inv ≫ (Iso.compInverseIso i).hom) A')
 
 end IsIdempotentComplete
 

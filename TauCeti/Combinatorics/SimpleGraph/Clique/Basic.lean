@@ -45,6 +45,8 @@ These are used to count the principal minors of an adjacency matrix.
   vertex are adjacent.
 * `SimpleGraph.IsIndepSet.sum_degree_le_card_edgeFinset`: the degrees of the vertices of an
   independent set sum to at most the number of edges.
+* `SimpleGraph.IsIndepSet.degree_le_card_of_compl`: a vertex outside a finite set `s` whose
+  complement is independent has degree at most `#s`.
 * `SimpleGraph.IsNClique.map_copy`: a copy of a graph, for instance a graph isomorphism, maps
   `n`-cliques to `n`-cliques.
 * `SimpleGraph.Hom.isIndepSet_preimage`: a graph homomorphism pulls cocliques (independent sets)
@@ -57,6 +59,8 @@ These are used to count the principal minors of an adjacency matrix.
   clique number and the same independence number.
 * `SimpleGraph.indepNum_pos`: a nonempty finite graph has positive independence number, and
   `SimpleGraph.indepNum_of_isEmpty`: the graph on the empty vertex type has independence number `0`.
+* `SimpleGraph.indepNum_top`: a complete graph on a nonempty vertex type, finite or infinite, has
+  independence number `1`.
 * `SimpleGraph.Hom.injOn_of_isClique`, `SimpleGraph.Hom.isClique_image`: a graph homomorphism is
   injective on each clique and maps it to a clique.
 * `SimpleGraph.Hom.isNClique_image`: a graph homomorphism maps an `n`-clique to an `n`-clique.
@@ -113,6 +117,15 @@ theorem exists_isNIndepSet_induce_iff (G : SimpleGraph V) (u : Set V) (n : ℕ) 
   -- An independent set of size `n` witnesses failure of clique-freeness in the complement.
   simpa only [CliqueFree, induce_compl, isNClique_compl, not_forall, not_not,
     CliqueFreeOn, exists_prop] using not_congr (Gᶜ.cliqueFree_induce_iff u n)
+
+/-- The clique number of the graph induced on `s` is attained by a clique of `G`
+contained in `s`. -/
+theorem exists_isClique_subset_ncard_eq_cliqueNum_induce (G : SimpleGraph V) (s : Set V) :
+    ∃ K : Set V, K ⊆ s ∧ G.IsClique K ∧ K.ncard = (G.induce s).cliqueNum := by
+  obtain ⟨L, hL⟩ := (G.induce s).exists_isNClique_cliqueNum
+  refine ⟨Subtype.val '' (L : Set s), Subtype.coe_image_subset _ _,
+    isClique_induce_iff.mp hL.isClique, ?_⟩
+  rw [Set.ncard_image_of_injective _ Subtype.val_injective, Set.ncard_coe_finset, hL.card_eq]
 
 /-- A set is a clique in the complement of the pullback of the complement exactly when
 its image is a clique in the original graph. -/
@@ -254,6 +267,15 @@ theorem indepNum_pos [Finite V] [Nonempty V] (G : SimpleGraph V) : 0 < G.indepNu
 theorem indepNum_of_isEmpty [IsEmpty V] : G.indepNum = 0 := by
   rw [← cliqueNum_compl, cliqueNum_of_isEmpty]
 
+/-- The independence number of the complete graph on a nonempty vertex type is `1`: its
+independent sets have at most one vertex. -/
+@[simp]
+theorem indepNum_top [Nonempty V] : (⊤ : SimpleGraph V).indepNum = 1 := by
+  rw [← cliqueNum_compl, compl_top]
+  exact IsGreatest.csSup_eq
+    ⟨⟨{Classical.arbitrary V}, isNClique_bot_iff.2 ⟨le_rfl, Finset.card_singleton _⟩⟩,
+      fun _ ⟨_, h⟩ ↦ (isNClique_bot_iff.1 h).1⟩
+
 /-- The extended cardinality of an independent set on a finite vertex type is at most
 `G.indepNum`. -/
 theorem IsIndepSet.encard_le_indepNum [Finite V] {s : Set V} (hs : G.IsIndepSet s) :
@@ -317,6 +339,15 @@ theorem IsIndepSet.sum_degree_le_card_edgeFinset [G.LocallyFinite] [Fintype G.ed
     simpa only [Function.onFun, ← Finset.disjoint_coe, coe_incidenceFinset,
       Set.disjoint_iff_inter_eq_empty] using
       G.incidenceSet_inter_incidenceSet_of_not_adj (hs ha hb hab) hab
+
+/-- A vertex outside a finite set `s` whose complement is independent has degree at most `#s`, since
+all its neighbours lie in `s`. -/
+theorem IsIndepSet.degree_le_card_of_compl {s : Finset V} (hs : G.IsIndepSet (s : Set V)ᶜ) {v : V}
+    (hv : v ∉ s) [Fintype (G.neighborSet v)] : G.degree v ≤ #s := by
+  rw [← card_neighborFinset_eq_degree]
+  refine Finset.card_le_card fun w hw ↦ by_contra fun hws ↦ ?_
+  have hvw := (G.mem_neighborFinset v w).1 hw
+  exact hs (by simpa using hv) (by simpa using hws) hvw.ne hvw
 
 /-- A vertex of a finite clique `s` is adjacent to the other vertices of `s`, so its degree is at
 least `#s - 1`. -/

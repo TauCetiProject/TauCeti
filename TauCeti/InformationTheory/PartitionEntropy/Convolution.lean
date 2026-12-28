@@ -5,12 +5,16 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Probability.UniformOn
 public import TauCeti.InformationTheory.PartitionEntropy
 public import TauCeti.MeasureTheory.Group.Convolution.Power
+public import TauCeti.Probability.MarkovChain.RandomWalk
 import TauCeti.InformationTheory.PartitionEntropy.Conditional
+import TauCeti.InformationTheory.PartitionEntropy.Finite
 import TauCeti.InformationTheory.PartitionEntropy.Mixture
+import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.MeasureTheory.Measure.Restrict
-import TauCeti.Probability.MarkovChain.RandomWalk
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Entropy of convolution powers
@@ -24,6 +28,8 @@ for the Shannon entropy of a probability measure in natural units, with `H(0) = 
   subadditivity along convolution powers of a probability measure or the zero measure.
   For a probability measure this says that the entropy of the position of a random walk
   started at the identity is subadditive in time, even when the step entropy is infinite.
+* `MeasureTheory.Measure.countablePartitionEntropy_multiplicativeWalk_apply`: on a left-cancellative
+  monoid, one step of a random walk has the entropy of the step law from every state.
 * `MeasureTheory.Measure.countablePartitionEntropy_le_countablePartitionEntropy_mconv_left`
   gives `H(ν) ≤ H(μ ∗ₘ ν)` on a left-cancellative monoid, for a probability measure `μ` and
   a probability measure or zero `ν`: `μ ∗ₘ ν` is the mixture over `g ∼ μ` of the left
@@ -45,8 +51,12 @@ for the Shannon entropy of a probability measure in natural units, with `H(0) = 
   `H(μ^{*(n+1)}) - H(μ^{*n})` are nonincreasing.
 * `MeasureTheory.Measure.countablePartitionEntropy_mconvolutionPower_ne_top`: if `H(μ) < ∞`, every
   convolution power has finite entropy.
+* `MeasureTheory.Measure.countablePartitionEntropy_mconvolutionPower_uniformOn_univ` computes
+  `H(μ^{*n}) = log |G|` for `n ≥ 1` when `μ` is the uniform law on a finite group `G`, which is
+  its own convolution power at every positive time.
 
-These bounds also hold for additive convolution on countable discrete additive monoids.
+These bounds also hold for additive convolution on countable discrete additive monoids, and the
+uniform-law formula for additive convolution on finite additive groups.
 For walks on groups, subadditivity and monotonicity underlie the limit formula for Avez
 entropy, the second one taking care of steps of infinite entropy, and, when `H(μ) < ∞`, concavity
 shows that the entropy increments of the walk converge to the Avez entropy.
@@ -124,6 +134,18 @@ theorem countablePartitionEntropy_mconvolutionPower_add_le (μ : Measure M)
   rw [mconvolutionPower_add]
   exact countablePartitionEntropy_mconv_le_add _ _
 
+/-- On a countable discrete left-cancellative monoid, one step of a random walk has the entropy of
+the step law from every state, since left multiplication is injective. -/
+@[to_additive countablePartitionEntropy_additiveWalk_apply
+  /-- On a countable discrete left-cancellative additive monoid, one step of a random walk has the
+  entropy of the step law from every state, since addition on the left is injective. -/]
+theorem countablePartitionEntropy_multiplicativeWalk_apply [IsLeftCancelMul M] (μ : Measure M)
+    [SFinite μ] (g : M) :
+    countablePartitionEntropy (multiplicativeWalk μ g) id = countablePartitionEntropy μ id := by
+  rw [multiplicativeWalk_apply, ← countablePartitionEntropy_comp_of_measurePreserving
+    ((measurable_const_mul g).measurePreserving μ) measurable_id]
+  exact countablePartitionEntropy_comp_of_injective id (mul_right_injective g)
+
 /-- On a countable discrete left-cancellative monoid, convolving on the left with a probability
 measure does not decrease entropy: `H(ν) ≤ H(μ ∗ₘ ν)` when `ν` is a probability measure or the
 zero measure. -/
@@ -137,15 +159,11 @@ theorem countablePartitionEntropy_le_countablePartitionEntropy_mconv_left [IsLef
   obtain rfl | _ := eq_zero_or_isProbabilityMeasure ν
   · simp
   -- `μ ∗ₘ ν` is the mixture over `g ∼ μ` of the left translates `ν.map (g * ·)` of `ν`, which
-  -- all have the entropy of `ν` since left multiplication is injective.
-  have htr (g : M) :
-      countablePartitionEntropy (multiplicativeWalk ν g) id = countablePartitionEntropy ν id := by
-    rw [multiplicativeWalk_apply, ← countablePartitionEntropy_comp_of_measurePreserving
-      ((measurable_const_mul g).measurePreserving ν) measurable_id]
-    exact countablePartitionEntropy_comp_of_injective id (mul_right_injective g)
+  -- all have the entropy of `ν`.
   calc
     _ = ∫⁻ g, countablePartitionEntropy (multiplicativeWalk ν g) id ∂μ := by
-      simp only [htr, lintegral_const, measure_univ, mul_one]
+      simp only [countablePartitionEntropy_multiplicativeWalk_apply, lintegral_const, measure_univ,
+        mul_one]
     _ ≤ countablePartitionEntropy (multiplicativeWalk ν ∘ₘ μ) id :=
       lintegral_countablePartitionEntropy_le_countablePartitionEntropy_comp μ _ measurable_id
     _ = _ := by rw [bind_multiplicativeWalk]
@@ -349,5 +367,17 @@ theorem antitone_countablePartitionEntropy_mconvolutionPower_succ_sub [IsLeftCan
     refine hkv.trans_eq ?_
     rw [add_right_comm, tsub_add_cancel_of_le (hmono hn)]
   exact key
+
+/-- On a finite group, the walk with uniform steps has the uniform law at every positive time, so
+its entropy at time `n ≥ 1` is `log |G|`. -/
+@[to_additive countablePartitionEntropy_convolutionPower_uniformOn_univ
+  /-- On a finite additive group, the walk with uniform steps has the uniform law at every positive
+  time, so its entropy at time `n ≥ 1` is `log |G|`. -/]
+theorem countablePartitionEntropy_mconvolutionPower_uniformOn_univ {G : Type*} [Group G]
+    [MeasurableSpace G] [MeasurableSingletonClass G] [Fintype G] {n : ℕ} (hn : n ≠ 0) :
+    countablePartitionEntropy ((uniformOn (Set.univ : Set G)).mconvolutionPower n) id =
+      ENNReal.ofReal (Real.log (Fintype.card G)) := by
+  rw [mconvolutionPower_eq_self_of_isMulLeftInvariant _ hn,
+    countablePartitionEntropy_uniformOn_univ_id]
 
 end MeasureTheory.Measure

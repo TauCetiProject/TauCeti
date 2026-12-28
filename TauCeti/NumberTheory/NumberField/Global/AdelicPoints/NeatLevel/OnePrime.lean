@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NeatLevel.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
+import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.MatrixComodule
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 import TauCeti.Data.Nat.Prime.Basic
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Ultrametric
@@ -61,6 +63,8 @@ index (`TauCeti.AdelicPoints.exists_isNeatLevel_le_of_commensurable`).
   component at `v` in `1 + p ^ e M_n(𝒪_v)` acts neatly.
 * `TauCeti.AdelicPoints.isNeatLevel_of_toMatrix_eq_one_add_smul`: the congruence criterion at one
   prime, and `TauCeti.AdelicPoints.isNeatLevel_of_forall_toMatrix_sub_one`, its entrywise form.
+* `TauCeti.AdelicPoints.isNeatLevel_of_forall_matrix_sub_one`: the criterion on the entries of a
+  multiplicative matrix that generate the coordinate ring together with their antipodes.
 * `TauCeti.AdelicPoints.isNeatLevel_of_forall_pointToGeneralLinear_sub_one`,
   `TauCeti.AdelicPoints.isNeatLevel_comap_principalLevel`: the criterion for levels of `GLₙ`, and
   neatness of its principal levels, such as `K(3)` and `K(4)`.
@@ -217,6 +221,39 @@ theorem isNeatLevel_of_forall_toMatrix_sub_one (L : Type*) [Field L] [Algebra K 
     IsNeatLevel L U :=
   isNeatLevel_of_isNeat_closureLocalProjection L hM v fun g hg ↦
     isNeat_pointsAction_closureLocalProjection_of_forall_toMatrix_sub_one hp hpv hpK he b (hU g hg)
+
+/-- **A congruence at one prime forces neatness of a level**, on the entries of a matrix over the
+coordinate ring. Let `Z` be a multiplicative square matrix over `H` whose entries generate `H`
+together with their antipodes, so that `Z` defines a closed embedding of `G` in a general linear
+group. If `v` is a finite place above a prime `p` that is nonzero in `K`, `3 ≤ p ^ m`, and every
+`g ∈ U` takes at `v` the matrix `Z` to a matrix in `1 + p ^ m M_n(𝒪_v)`, then `U` is a neat level
+over every field `L` over `K`. -/
+theorem isNeatLevel_of_forall_matrix_sub_one (L : Type*)
+    [Field L] [Algebra K L] {ι : Type} [Fintype ι] [DecidableEq ι] (Z : Matrix ι ι H)
+    (hcomul : ∀ i j, Coalgebra.comul (R := K) (Z i j) = ∑ k, Z i k ⊗ₜ[K] Z k j)
+    (hcounit : ∀ i j, Coalgebra.counit (R := K) (Z i j) = if i = j then 1 else 0)
+    (hgen : Algebra.adjoin K (Set.range (fun q : ι × ι ↦ Z q.1 q.2) ∪
+      Set.range (fun q : ι × ι ↦ HopfAlgebra.antipode K (Z q.1 q.2))) = ⊤)
+    {v : HeightOneSpectrum R} {p m : ℕ} (hp : p.Prime) (hpv : (p : R) ∈ v.asIdeal)
+    (hpK : (p : K) ≠ 0) (hm : 3 ≤ p ^ m) {U : Subgroup (FiniteAdelicPoints R K H)}
+    (hU : ∀ g ∈ U, ∀ i j, ∃ y : v.adicCompletionIntegers K,
+      finiteLocalProjection R K H v g (Z i j) - (1 : Matrix ι ι (v.adicCompletion K)) i j =
+        (p : v.adicCompletion K) ^ m * y) :
+    IsNeatLevel L U := by
+  have hZ₁ := (Comodule.map_comul_iff K Z).mpr hcomul
+  have hZ₂ := Comodule.counit_basisFun_of_map_counit K Z ((Comodule.map_counit_iff K Z).mpr hcounit)
+  let _ : Comodule K H (ι → K) := Comodule.matrixComodule K Z hZ₁ hZ₂
+  have hfaith : Comodule.IsFaithful (k := K) (H := H) (V := ι → K) :=
+    Comodule.isFaithful_matrixComodule Z hZ₁ hZ₂ hgen
+  refine isNeatLevel_of_forall_toMatrix_sub_one L (M := FGComoduleCat.of (R := K) (C := H) (ι → K))
+    hfaith hp hpv hpK hm ((Pi.basisFun K ι).baseChange (v.adicCompletion K)) fun g hg i j ↦ ?_
+  obtain ⟨y, hy⟩ := hU g hg i j
+  refine ⟨y, .trans (congrArg (· - _) ?_) hy⟩
+  have h := congrFun (congrFun (Comodule.toMatrix_endOfPoint (Pi.basisFun K ι)
+    (finiteLocalProjection R K H v g).ofConv) i) j
+  rw [Comodule.coefficientMatrix_matrixComodule K Z hZ₁ hZ₂, Matrix.map_apply] at h
+  -- The carrier and the coaction of `FGComoduleCat.of (ι → K)` are those of the matrix comodule.
+  exact h
 
 /-- **Congruence matrices of `GLₙ` at one place act neatly.** Let `v` be a finite place above a
 prime `p` that is nonzero in `K`, and `3 ≤ p ^ e`. If the component at `v` of `g ∈ GLₙ(𝔸_{K,f})` is

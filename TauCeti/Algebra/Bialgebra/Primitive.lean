@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.RingTheory.Binomial
+public import Mathlib.RingTheory.Algebraic.Basic
 public import Mathlib.RingTheory.Bialgebra.Primitive
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import TauCeti.Algebra.Module.Rat
@@ -29,6 +30,9 @@ The calculation uses `TauCeti.Bialgebra.comul_pow_of_primitive`: the two mixed
 terms in the coproduct of the square are both `d ⊗ d`. A linear functional
 taking value one on `d` detects their sum without a choice of basis.
 
+In a commutative bialgebra that is a domain, a nonzero primitive element is transcendental over the
+base ring, because the counit sends it to zero.
+
 ## Main results
 
 * `TauCeti.Bialgebra.comul_pow_of_primitive`: the comultiplication of a power of a primitive
@@ -41,6 +45,8 @@ taking value one on `d` detects their sum without a choice of basis.
   element forces characteristic two.
 * `Bialgebra.IsPrimitiveElem.eq_zero_of_sq_eq_zero`: outside characteristic two, every
   square-zero primitive element is zero.
+* `Bialgebra.IsPrimitiveElem.transcendental`: a nonzero primitive element of a
+  commutative bialgebra that is a domain is transcendental over the base ring.
 
 ## References
 
@@ -94,6 +100,18 @@ theorem eq_zero_of_sq_eq_zero (hd : Bialgebra.IsPrimitiveElem k d)
     (h2 : (2 : k) ≠ 0) (hsq : d ^ 2 = 0) : d = 0 := by
   by_contra hd0
   exact h2 (hd.two_eq_zero_of_sq_eq_zero hd0 hsq)
+
+/-- **Nonzero primitive elements are transcendental**: an integral affine group has no nontrivial
+homomorphism to `𝔾ₐ` satisfying a polynomial equation over the base ring. -/
+theorem transcendental {R A : Type*} [CommRing R] [CommRing A] [IsDomain A] [Bialgebra R A] {f : A}
+    (hf : Bialgebra.IsPrimitiveElem R f) (h0 : f ≠ 0) : Transcendental R f := fun hint ↦ by
+  obtain ⟨q, hq0, hq⟩ := hint.exists_coeff_ne_zero_and_aeval_eq_zero
+    (mem_nonZeroDivisors_of_ne_zero h0)
+  -- The counit sends `f` to `0`, so it sends `q(f)` to the constant coefficient of `q`.
+  have h := congrArg (Bialgebra.counitAlgHom R A) hq
+  rw [← Polynomial.aeval_algHom_apply, Bialgebra.counitAlgHom_apply, hf.counit_eq_zero, map_zero,
+    ← Polynomial.coeff_zero_eq_aeval_zero] at h
+  exact hq0 h
 
 end Bialgebra.IsPrimitiveElem
 

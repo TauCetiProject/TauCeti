@@ -34,12 +34,16 @@ Postcomposition with a closed embedding `g` is a closed embedding
 closed range of `g`, a condition closed under pointwise limits. Dually, when `X` is compact,
 postcomposition with an open embedding is an open embedding
 (`ContinuousMap.isOpenEmbedding_postcomp`): having values in an open set is an open condition.
+Postcomposition with `f`, as a bundled continuous map, is `ContinuousMap.compLeftContinuousMap`,
+the counterpart of Mathlib's `ContinuousMap.compRightContinuousMap` for precomposition.
 
 Convergence in the compact-open topology is tested pointwise on neighbourhoods: if every
 neighbourhood of each value `g y` eventually contains the values of the maps `f a` on a
 neighbourhood of `y` (continuous convergence), then `f a` converges to `g`
-(`ContinuousMap.tendsto_nhds_of_forall_exists_mem_nhds_eventually_mapsTo`), by compactness. On a
-locally compact source the converse holds as well
+(`ContinuousMap.tendsto_nhds_of_forall_exists_mem_nhds_eventually_mapsTo`), by compactness. In
+particular it suffices that `f a y'` tends to `g y` as `a` runs along the filter and `y' → y`
+jointly (`ContinuousMap.tendsto_nhds_of_forall_tendsto_prod`). On a locally compact source the
+converse of the first statement holds as well
 (`ContinuousMap.tendsto_nhds_iff_forall_exists_mem_nhds_eventually_mapsTo`), through a compact
 neighbourhood of `y` on which `g` takes values in the interior of the given neighbourhood.
 
@@ -47,6 +51,11 @@ On a Hausdorff space, a self-map without fixed points on a compact set `K` has n
 any small enough perturbation in the compact-open topology
 (`ContinuousMap.eventually_forall_apply_ne`): evaluation on `C(X, X) × K` is continuous and the
 diagonal is closed, so the tube lemma applies.
+
+For an open subset `W` of `X × Y` and a compact subset `K` of a locally compact space `X`, the maps
+whose graph over `K` lies in `W` form an open set
+(`ContinuousMap.isOpen_setOfPred_forall_prodMk_mem`). For compact `X` and `K = univ` these sets are
+the neighbourhoods of maps on which charts of mapping spaces are defined.
 
 Composition `(f, g) ↦ g ∘ f` is jointly continuous when the middle space is locally compact, which
 is Mathlib's `ContinuousMap.continuous_comp'`. When `f` only runs through a continuous family
@@ -98,6 +107,28 @@ theorem isEmbedding_const [Nonempty X] : Topology.IsEmbedding (const X : Y → C
     (fun _ ↦ rfl) (continuous_eval_const _) continuous_const'
 
 variable {Z : Type*} [TopologicalSpace Z]
+
+variable (X) in
+/-- Postcomposition with a continuous map, as a continuous map between spaces of continuous maps. -/
+def compLeftContinuousMap (g : C(Y, Z)) : C(C(X, Y), C(X, Z)) where
+  toFun f := g.comp f
+  continuous_toFun := g.continuous_postcomp
+
+@[simp]
+theorem compLeftContinuousMap_apply (g : C(Y, Z)) (f : C(X, Y)) :
+    g.compLeftContinuousMap X f = g.comp f :=
+  (rfl)
+
+/-- Postcomposition with the identity is the identity. -/
+@[simp]
+theorem compLeftContinuousMap_id : (ContinuousMap.id Y).compLeftContinuousMap X = .id C(X, Y) :=
+  ext fun f ↦ id_comp f
+
+/-- Postcomposition with a composite is the composite of the postcompositions. -/
+theorem compLeftContinuousMap_comp {W : Type*} [TopologicalSpace W] (h : C(Z, W)) (g : C(Y, Z)) :
+    (h.comp g).compLeftContinuousMap X =
+      (h.compLeftContinuousMap X).comp (g.compLeftContinuousMap X) :=
+  ext fun f ↦ comp_assoc h g f
 
 /-- The maps obtained by postcomposition with a topology inducing map `g` are exactly the maps
 with values in the range of `g`. -/
@@ -171,6 +202,16 @@ theorem tendsto_nhds_of_forall_exists_mem_nhds_eventually_mapsTo {α : Type*} {l
   obtain ⟨z, hz, hyz⟩ := Set.mem_iUnion₂.1 (hKt hy)
   exact ha z hz hyz
 
+/-- **Joint convergence implies compact-open convergence.** If for every `y` the values `f a y'`
+tend to `g y` as `a` runs along `l` and `y' → y`, then `f a` converges to `g` in the compact-open
+topology. -/
+theorem tendsto_nhds_of_forall_tendsto_prod {α : Type*} {l : Filter α} {f : α → C(Y, Z)}
+    {g : C(Y, Z)} (h : ∀ y, Tendsto (fun p : α × Y ↦ f p.1 p.2) (l ×ˢ 𝓝 y) (𝓝 (g y))) :
+    Tendsto f l (𝓝 g) := by
+  refine tendsto_nhds_of_forall_exists_mem_nhds_eventually_mapsTo fun y U hU ↦ ?_
+  obtain ⟨p, hp, q, hq, hpq⟩ := eventually_prod_iff.1 ((h y).eventually hU)
+  exact ⟨{y | q y}, hq, hp.mono fun a ha y hy ↦ hpq ha hy⟩
+
 /-- **On a locally compact space, compact-open convergence is continuous convergence**: `f a`
 converges to `g` exactly when every neighbourhood `U` of each value `g y` contains the values of
 the maps `f a` on some neighbourhood of `y`, eventually along `l`. -/
@@ -200,5 +241,13 @@ theorem eventually_forall_apply_ne [T2Space X] {F₀ : C(X, X)} {K : Set X} (hK 
   exact (isCompact_univ.eventually_forall_of_forall_eventually (x₀ := F₀)
     (P := fun F (y : K) ↦ F y ≠ y) fun y _ ↦ hopen.mem_nhds (h y y.property)).mono
       fun F hF x hx ↦ hF ⟨x, hx⟩ (Set.mem_univ _)
+
+/-- The continuous maps whose graph over a compact set `K` lies in an open subset `W` of `X × Y`
+form an open set for the compact-open topology. -/
+theorem isOpen_setOfPred_forall_prodMk_mem [LocallyCompactPair X Y] {K : Set X} (hK : IsCompact K)
+    {W : Set (X × Y)} (hW : IsOpen W) : IsOpen {f : C(X, Y) | ∀ x ∈ K, (x, f x) ∈ W} :=
+  isOpen_iff_eventually.2 fun f hf ↦ hK.eventually_forall_of_forall_eventually fun x hx ↦
+    ((by fun_prop : Continuous fun q : C(X, Y) × X ↦ (q.2, q.1 q.2)).tendsto (f, x)).eventually
+      (hW.mem_nhds (hf x hx))
 
 end ContinuousMap

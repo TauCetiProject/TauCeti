@@ -81,7 +81,8 @@ theorem ContinuousWithinAt.hasMFDerivWithinAt_of_hasDerivWithinAt_comp
   -- `mvfderiv` is `mfderiv` followed by the identification of the tangent space of `F` with `F`,
   -- so `L` after that identification is a left inverse of `mfderiv`.
   refine (HasMFDerivWithinAt.of_comp_of_leftInverse
-    (L := L ∘L (NormedSpace.fromTangentSpace (e (γ t))).toContinuousLinearMap) hd.hasMFDerivAt hγ
+    (L := L ∘L (NormedSpace.fromTangentSpace (e (γ t))).toContinuousLinearMap)
+    hd.hasMFDerivAt.hasMFDerivWithinAt hγ
     h.hasFDerivWithinAt.hasMFDerivWithinAt hL).congr_mfderiv ?_
   -- Both sides are linear in the parameter, so they agree once they agree at `1`.
   ext

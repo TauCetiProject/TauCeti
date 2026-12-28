@@ -15,6 +15,7 @@ public import Mathlib.CategoryTheory.Sites.Pullback
 public import Mathlib.CategoryTheory.Sites.Subcanonical
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.CategoryTheory.Sites.Continuous
+import TauCeti.CategoryTheory.Adjunction.Linear
 import TauCeti.CategoryTheory.Adjunction.Mates
 import TauCeti.CategoryTheory.Adjunction.Representable
 
@@ -25,7 +26,8 @@ This file develops basic properties of Mathlib's `CategoryTheory.Functor.sheafPu
 
 * **Sheafified left Kan extensions**: `sheafifiedLeftKanExtensionHomEquiv` combines the two
   universal properties and is natural in the receiving sheaf.
-* **Colimits and additivity**: `isLeftAdjoint_sheafPullback` and `sheafPullback_additive`.
+* **Colimits, additivity and linearity**: `isLeftAdjoint_sheafPullback`, `sheafPullback_additive`
+  and `sheafPullback_linear`.
 * **Functoriality**: mate transport yields `sheafPullbackId`, `sheafPullbackComp`,
   `sheafPullbackIso`, `sheafPullbackId'`, `sheafPullbackComp'`, and the coherence laws
   `sheafPullback_id_comp`, `sheafPullback_comp_id`, and `sheafPullback_assoc`, with
@@ -79,6 +81,11 @@ instance isLeftAdjoint_sheafPullback : (u.sheafPullback A J K).IsLeftAdjoint :=
 /-- The pullback of sheaves along a continuous functor into a preadditive category is additive. -/
 instance sheafPullback_additive [Preadditive A] : (u.sheafPullback A J K).Additive :=
   (u.sheafAdjunctionContinuous A J K).left_adjoint_additive
+
+/-- The pullback of sheaves along a continuous functor into a linear category is linear. -/
+instance sheafPullback_linear (R : Type*) [Semiring R] [Preadditive A]
+    [CategoryTheory.Linear R A] : (u.sheafPullback A J K).Linear R :=
+  (u.sheafAdjunctionContinuous A J K).left_adjoint_linear R
 
 end Exactness
 

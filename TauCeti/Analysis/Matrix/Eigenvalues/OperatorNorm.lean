@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Matrix.EuclideanLin
 import Mathlib.Analysis.Matrix.Order
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Normed.Group.Pi
@@ -34,9 +35,12 @@ bounded by the real trace of the `2 * k`-th matrix power, provided the matrix is
 `k = 0`. This is the trace bound behind moment estimates for the operator norm of random
 matrices. For a positive-semidefinite matrix, every power of the operator norm, that is of the
 largest eigenvalue, is bounded by the real trace of the same matrix power, again provided the
-matrix is nonempty for the zeroth power.
+matrix is nonempty for the zeroth power. For positive-semidefinite `B` and `c ≥ 0`, the operator
+norm bound `‖B‖ ≤ c` is equivalent to `B ≤ c • 1` in the Loewner order
+(`Matrix.PosSemidef.l2_opNorm_le_iff`).
 A Hermitian matrix whose operator norm is at least `t > 0` has an eigenvalue at least `t`, or its
-negative has one.
+negative has one. A real star-algebra homomorphism between `ℝ` and `ℂ`, applied entrywise, preserves
+the operator norm (`Matrix.l2_opNorm_map_starAlgHom`).
 For a positive-semidefinite matrix `z`, `‖z - 1‖ ≤ ‖z * z - 1‖`
 (`Matrix.PosSemidef.l2_opNorm_sub_one_le_norm_mul_self_sub_one`), the matrix case of
 `IsSelfAdjoint.norm_sub_one_le_norm_mul_self_sub_one` for the isometric functional calculus.
@@ -81,6 +85,21 @@ theorem IsHermitian.l2_opNorm_eq_norm_eigenvalues {B : Matrix n n 𝕜}
   funext i
   apply NNReal.eq
   simp
+
+/-- A matrix over `𝕜` has the same Euclidean operator norm as its image under a real star-algebra
+homomorphism `f : 𝕜 →⋆ₐ[ℝ] 𝕜'`. For the inclusion of `ℝ` in `ℂ` this is
+`Matrix.l2_opNorm_map_ofReal`. -/
+@[simp]
+theorem l2_opNorm_map_starAlgHom {𝕜' : Type*} [RCLike 𝕜'] (A : Matrix m n 𝕜)
+    (f : 𝕜 →⋆ₐ[ℝ] 𝕜') : ‖A.map f‖ = ‖A‖ := by
+  have hA := isHermitian_conjTranspose_mul_self A
+  have hmap : (A.map f)ᴴ * A.map f = (Aᴴ * A).map f := by
+    rw [Matrix.map_mul, conjTranspose_map _ (map_star f)]
+  have hA' : ((Aᴴ * A).map f).IsHermitian := hmap ▸ isHermitian_conjTranspose_mul_self (A.map f)
+  refine (mul_self_inj_of_nonneg (norm_nonneg _) (norm_nonneg _)).1 ?_
+  rw [← l2_opNorm_conjTranspose_mul_self, ← l2_opNorm_conjTranspose_mul_self, hmap,
+    hA'.l2_opNorm_eq_norm_eigenvalues, hA.eigenvalues_map_starAlgHom f hA',
+    ← hA.l2_opNorm_eq_norm_eigenvalues]
 
 /-- On a nonempty carrier, the Euclidean operator norm of a positive-semidefinite matrix
 is the first entry of its decreasing eigenvalue list. -/
@@ -201,6 +220,16 @@ theorem IsHermitian.abs_iSup_eigenvalues_le_l2_opNorm {A : Matrix n n 𝕜}
   obtain ⟨i, hi⟩ := Finite.ciSup_mem hA.eigenvalues
   rw [← hi, ← Real.norm_eq_abs, hA.l2_opNorm_eq_norm_eigenvalues]
   exact norm_le_pi_norm _ i
+
+/-- A positive-semidefinite matrix has Euclidean operator norm at most `c ≥ 0` exactly when
+`c • 1 - B` is positive semidefinite, that is `B ≤ c • 1` in the Loewner order. -/
+theorem PosSemidef.l2_opNorm_le_iff {B : Matrix n n 𝕜} (hB : B.PosSemidef) {c : ℝ} (hc : 0 ≤ c) :
+    ‖B‖ ≤ c ↔ (c • (1 : Matrix n n 𝕜) - B).PosSemidef := by
+  rw [hB.isHermitian.posSemidef_smul_one_sub_iff, hB.isHermitian.l2_opNorm_eq_norm_eigenvalues,
+    pi_norm_le_iff_of_nonneg hc]
+  simp only [Real.norm_of_nonneg (hB.eigenvalues_nonneg _)]
+  rw [(Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))).surjective.forall]
+  simp only [IsHermitian.eigenvalues_apply_equivOfCardEq]
 
 /-- On a nonempty carrier, the Euclidean operator norm of a Hermitian matrix is the larger of the
 absolute values of its largest and smallest eigenvalues. -/

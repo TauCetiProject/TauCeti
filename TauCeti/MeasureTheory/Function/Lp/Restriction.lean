@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpOrder
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 public import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Data.ENNReal.Inv
@@ -55,10 +56,6 @@ finite-measure sets.
   finite-measure set.
 * `TauCeti.setIntegral_norm_le_toReal_eLpNorm_restrict`: on a set of measure at most one, the
   integral of the norm is at most the `Lᵖ` norm.
-* `TauCeti.eNorm_setIntegral_le_rpow_mul_eLpNorm`: Hölder's inequality on a set `s`,
-  `‖∫_s g‖ ≤ μ(s) ^ (1 - 1 / p) ‖g‖_{Lᵖ(s)}` for `1 ≤ p`.
-* `TauCeti.eNorm_smul_setIntegral_le`: its rescaled form `‖c ∫_s g‖ ≤ ‖g‖_{Lᵖ(s)}` when
-  `μ(s) ^ (1 - 1 / p) ‖c‖ ≤ 1`.
 * `MeasureTheory.MemLp.coeFn_toLp_indicator_restrict`: recover a function from its zero extension
   on a measurable subset.
 * `MeasureTheory.Lp.toReal_eLpNorm_restrict_mono`: the `Lᵖ` seminorm of an element of `Lᵖ(Ω)` on
@@ -310,7 +307,7 @@ theorem tendsto_setLIntegral_enorm_sub_of_tendsto_Lp
   have h := (Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 hA
   have := isFiniteMeasure_restrict.2 hW.ne
   have hL1 : Tendsto (fun n => eLpNorm (⇑(A n) - ⇑A₀) 1 (μ.restrict W)) l (𝓝 0) :=
-    TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm Fact.out
+    MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le Fact.out
       (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ => zero_le)
         fun n => eLpNorm_mono_measure _ Measure.restrict_le_self)
   refine hL1.congr fun n => ?_
@@ -335,40 +332,6 @@ theorem setIntegral_norm_le_toReal_eLpNorm_restrict (hp : 1 ≤ p) {s : Set α} 
     (ENNReal.rpow_le_one ?_
       (ENNReal.one_div_toReal_sub_one_div_toReal_nonneg one_ne_zero hp))
   rwa [Measure.restrict_apply_univ]
-
-/-- Hölder's inequality on a set `s` against the integral: for `1 ≤ p`,
-`‖∫_s g‖ ≤ μ(s) ^ (1 - 1 / p) ‖g‖_{Lᵖ(s)}`, with the `Lᵖ` norm taken on `s`. -/
-theorem eNorm_setIntegral_le_rpow_mul_eLpNorm [NormedSpace ℝ F] (hp : 1 ≤ p) {s : Set α}
-    {g : α → F} (hg : AEStronglyMeasurable g (μ.restrict s)) :
-    ‖∫ x in s, g x ∂μ‖ₑ ≤ μ s ^ (1 - 1 / p.toReal) * eLpNorm g p (μ.restrict s) := by
-  calc ‖∫ x in s, g x ∂μ‖ₑ ≤ eLpNorm g 1 (μ.restrict s) := by
-        rw [eLpNorm_one_eq_lintegral_eNorm hg]
-        exact eNorm_integral_le_lintegral_eNorm _
-    _ ≤ eLpNorm g p (μ.restrict s) * μ.restrict s univ ^ (1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal) :=
-        eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp hg
-    _ = _ := by
-        rw [Measure.restrict_apply_univ, ENNReal.toReal_one, div_one, mul_comm]
-
-/-- **Hölder's inequality on one cell, rescaled.** If `μ(s) ^ (1 - 1 / p) ‖c‖ ≤ 1` for a set `s`
-of finite measure and `1 ≤ p`, then `‖c ∫_s g‖ ≤ ‖g‖_{Lᵖ(s)}`. -/
-theorem eNorm_smul_setIntegral_le [NormedSpace ℝ F] {𝕜 : Type*} [NormedField 𝕜]
-    [NormedSpace 𝕜 F] (hp : 1 ≤ p) {s : Set α} (hμs : μ s ≠ ∞) {c : 𝕜}
-    (hc : μ.real s ^ (1 - p.toReal⁻¹) * ‖c‖ ≤ 1) {g : α → F}
-    (hg : AEStronglyMeasurable g (μ.restrict s)) :
-    ‖c • ∫ x in s, g x ∂μ‖ₑ ≤ eLpNorm g p (μ.restrict s) := by
-  have hexp : 0 ≤ 1 - p.toReal⁻¹ := by
-    simpa [one_div] using ENNReal.one_div_toReal_sub_one_div_toReal_nonneg one_ne_zero hp
-  have hc' : μ s ^ (1 - 1 / p.toReal) * ‖c‖ₑ ≤ 1 := by
-    rw [← ofReal_measureReal hμs, ← ofReal_norm, one_div,
-      ENNReal.ofReal_rpow_of_nonneg measureReal_nonneg hexp,
-      ← ENNReal.ofReal_mul (by positivity)]
-    exact ENNReal.ofReal_le_one.2 hc
-  rw [eNorm_smul]
-  calc ‖c‖ₑ * ‖∫ x in s, g x ∂μ‖ₑ
-      ≤ ‖c‖ₑ * (μ s ^ (1 - 1 / p.toReal) * eLpNorm g p (μ.restrict s)) :=
-        mul_le_mul_right (eNorm_setIntegral_le_rpow_mul_eLpNorm hp hg) _
-    _ = μ s ^ (1 - 1 / p.toReal) * ‖c‖ₑ * eLpNorm g p (μ.restrict s) := by ring
-    _ ≤ eLpNorm g p (μ.restrict s) := mul_le_of_le_one_left' hc'
 
 end TauCeti
 
@@ -574,6 +537,18 @@ theorem Lp.restrictOfSubsetL_LpToLpRestrictCLM {𝕜 : Type*} [NormedRing 𝕜] 
     ae_restrict_of_ae_restrict_of_subset hst (LpToLpRestrictCLM_coeFn 𝕜 t f),
     LpToLpRestrictCLM_coeFn 𝕜 s f] with x h₁ h₂ h₃
   rw [h₁, h₂, h₃]
+
+open TauCeti in
+/-- Restricting an Lᵖ function on `t` that vanishes almost everywhere off `s ⊆ t` to `s`
+and extending by zero recovers the function on `t`. -/
+theorem _root_.TauCeti.extendByZeroLpₗᵢ_restrictOfSubsetL_of_ae_compl_eq_zero
+    (𝕜 : Type*) [NormedRing 𝕜] [Module 𝕜 F] [IsBoundedSMul 𝕜 F]
+    (hs : NullMeasurableSet s μ) (hst : s ⊆ t) {f : Lp F p (μ.restrict t)}
+    (hf : ∀ᵐ x ∂μ.restrict t, x ∉ s → f x = 0) :
+    extendByZeroLpₗᵢ 𝕜 μ hs hst (Lp.restrictOfSubsetL hst f) = f := by
+  refine extendByZeroLpₗᵢ_eq_of_ae_eq 𝕜 hs hst (h := s.indicator f) Set.support_indicator_subset
+    ((Lp.coeFn_restrictOfSubsetL hst f).trans (indicator_ae_eq_restrict hs).symm) ?_
+  exact hf.mono fun _ hx ↦ (Set.indicator_apply_eq_self.mpr hx).symm
 
 /-- **The `Lᵖ` norm over a cover by two sets.** If `s, t ⊆ u` cover `u`, the norm of
 `f ∈ Lᵖ(μ|u)` is at most the sum of the norms of its restrictions to `s` and to `t`. The sets need

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
 public import Mathlib.Algebra.GroupWithZero.Units.Basic
 public import Mathlib.RingTheory.LocalRing.Pullback
 public import Mathlib.Topology.ContinuousMap.Algebra
@@ -17,6 +18,8 @@ import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 When a bundled continuous map `f : C(X, M₀)` into a topological monoid with zero is a unit,
 evaluating `f⁻¹ʳ` at `x : X` agrees with `(f x)⁻¹ʳ` (`ContinuousMap.ringInverse_apply`). Without
 `IsUnit f`, `f⁻¹ʳ` vanishes globally even at points where `f x` is individually invertible.
+A continuous map whose values are all non-zero-divisors of `M₀` is a non-zero-divisor of
+`C(X, M₀)` (`ContinuousMap.mem_nonZeroDivisors_of_forall`).
 
 Postcomposition `ContinuousLinearMap.compLeftContinuous` with a continuous linear map `L` sends `u`
 to `x ↦ L (u x)` (`ContinuousLinearMap.compLeftContinuous_apply_apply`), and postcomposition
@@ -37,12 +40,17 @@ For a topological semiring `R`, not necessarily commutative or associative,
 constant function with that value. Evaluation at a point, `FunLike.evalRingHom`, is a left inverse
 of it (`ContinuousMap.evalRingHom_comp_constRingHom`), and both are continuous.
 Mathlib's `ContinuousMap.C` is the algebra map from a commutative semiring of scalars.
+
+Precomposition with a homeomorphism `f : X ≃ₜ Y` is an isomorphism of algebras
+`C(Y, A) ≃ₐ[R] C(X, A)`
+(`Homeomorph.compRightAlgEquiv`). Mathlib's `Homeomorph.compStarAlgEquiv'` is the version for star
+algebras.
 -/
 
 public section
 
 open Set TopologicalSpace
-open scoped Ring
+open scoped Ring nonZeroDivisors
 
 namespace ContinuousMap
 
@@ -66,6 +74,14 @@ theorem ringInverse_apply {X M₀ : Type*} [TopologicalSpace X] [MonoidWithZero 
     f⁻¹ʳ x = (f x)⁻¹ʳ :=
   hf.map_ringInverse
     ((Pi.evalMonoidHom (fun _ ↦ M₀) x).comp (FunLike.coeMonoidHom C(X, M₀)))
+
+/-- A continuous map whose values are all non-zero-divisors is a non-zero-divisor. -/
+theorem mem_nonZeroDivisors_of_forall {X M₀ : Type*} [TopologicalSpace X] [MonoidWithZero M₀]
+    [TopologicalSpace M₀] [ContinuousMul M₀] {g : C(X, M₀)} (hg : ∀ x, g x ∈ M₀⁰) :
+    g ∈ C(X, M₀)⁰ := by
+  simp only [mem_nonZeroDivisors_iff] at hg ⊢
+  exact ⟨fun f hf ↦ ext fun x ↦ (hg x).1 _ (by simpa using DFunLike.congr_fun hf x),
+    fun f hf ↦ ext fun x ↦ (hg x).2 _ (by simpa using DFunLike.congr_fun hf x)⟩
 
 section Displacement
 
@@ -145,3 +161,29 @@ theorem continuous_constRingHom : Continuous (constRingHom X R) :=
 end ConstRingHom
 
 end ContinuousMap
+
+section CompRight
+
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] (R A : Type*) [CommSemiring R]
+  [Semiring A] [Algebra R A] [TopologicalSpace A] [IsTopologicalSemiring A]
+
+/-- Precomposition with a homeomorphism `f : X ≃ₜ Y`, as an isomorphism of the algebras of
+continuous functions. This is `ContinuousMap.compRightAlgHom` for a homeomorphism. -/
+def Homeomorph.compRightAlgEquiv (f : X ≃ₜ Y) : C(Y, A) ≃ₐ[R] C(X, A) :=
+  .ofAlgHom (ContinuousMap.compRightAlgHom R A f.toContinuousMap)
+    (ContinuousMap.compRightAlgHom R A f.symm.toContinuousMap)
+    (by ext; simp) (by ext; simp)
+
+/-- Precomposition with `f` sends `g` to `x ↦ g (f x)`. -/
+@[simp]
+theorem Homeomorph.compRightAlgEquiv_apply_apply (f : X ≃ₜ Y) (g : C(Y, A)) (x : X) :
+    f.compRightAlgEquiv R A g x = g (f x) :=
+  (rfl)
+
+/-- The inverse of precomposition with `f` is precomposition with the inverse of `f`. -/
+@[simp]
+theorem Homeomorph.compRightAlgEquiv_symm (f : X ≃ₜ Y) :
+    (f.compRightAlgEquiv R A).symm = f.symm.compRightAlgEquiv R A :=
+  (rfl)
+
+end CompRight

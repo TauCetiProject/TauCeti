@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import TauCeti.Probability.RandomPolynomial.ZeroGram
 public import TauCeti.Probability.RandomPolynomial.Nonvanishing
+import TauCeti.Probability.RandomPolynomial.EdelmanKostlan
 
 /-!
 # Random trigonometric sums
@@ -21,9 +22,10 @@ For the identity covariance, the value vector `v` and derivative vector `w` of t
 `v ⬝ᵥ v = ∑ k, σ k ^ 2`, `v ⬝ᵥ w = 0` and `w ⬝ᵥ w = ∑ k, ν k ^ 2 * σ k ^ 2` at every `t`. So the
 Gram expression `Matrix.zeroGram` of the family is the constant
 `(∑ k, σ k ^ 2) * ∑ k, ν k ^ 2 * σ k ^ 2`, positive exactly when some `ν k * σ k` is nonzero.
-These are the quantities entering the Edelman–Kostlan zero density
-`√(v ⬝ᵥ v * w ⬝ᵥ w - (v ⬝ᵥ w) ^ 2) / (π * v ⬝ᵥ v)`, which for this family is therefore the
-constant `π⁻¹ (∑ k, ν k ^ 2 * σ k ^ 2 / ∑ k, σ k ^ 2) ^ (1/2)`.
+The Edelman–Kostlan zero intensity `Matrix.zeroIntensity`, which is
+`√(v ⬝ᵥ v * w ⬝ᵥ w - (v ⬝ᵥ w) ^ 2) / (π * v ⬝ᵥ v)`, is therefore the constant
+`π⁻¹ (∑ k, ν k ^ 2 * σ k ^ 2 / ∑ k, σ k ^ 2) ^ (1/2)`, and if `∑ k, σ k ^ 2 > 0` the mean number of
+zeros in a Borel set is this constant times the Lebesgue measure of the set.
 
 When every `ν k * σ k` vanishes the sum is the constant `∑ k, σ k * c (inl k)` in `t`, and if
 `∑ k, σ k ^ 2 > 0` it almost surely has no zero at all.
@@ -35,8 +37,13 @@ When every `ν k * σ k` vanishes the sum is the constant `∑ k, σ k * c (inl 
 * `TauCeti.zeroGram_one_trigFamily`: the Gram expression of the family is
   `(∑ k, σ k ^ 2) * ∑ k, ν k ^ 2 * σ k ^ 2`.
 * `TauCeti.zeroGram_one_trigFamily_pos_iff`: it is positive if and only if some `ν k * σ k ≠ 0`.
-* `TauCeti.lintegral_encard_trigSum_zeros_eq_zero`: if every `ν k * σ k` vanishes and
-  `∑ k, σ k ^ 2 > 0`, the mean number of zeros of the random sum in any set is `0`.
+* `TauCeti.zeroIntensity_one_trigFamily`: the zero intensity of the family is
+  `√(∑ k, ν k ^ 2 * σ k ^ 2 / ∑ k, σ k ^ 2) / π`.
+* `ProbabilityTheory.HasLaw.lintegral_encard_trigSum_zeros_eq`: if `∑ k, σ k ^ 2 > 0`, the mean
+  number of zeros of the random sum in a Borel set `B` is the Lebesgue measure of `B` times this
+  intensity.
+* `ProbabilityTheory.HasLaw.lintegral_encard_trigSum_zeros_eq_zero`: if every `ν k * σ k`
+  vanishes and `∑ k, σ k ^ 2 > 0`, the mean number of zeros of the random sum in any set is `0`.
 
 ## References
 
@@ -157,16 +164,51 @@ theorem zeroGram_one_trigFamily_pos_iff (t : ℝ) :
   · rintro ⟨k, hk⟩
     exact mul_pos (hσ.2 ⟨k, right_ne_zero_of_mul hk⟩) (hνσ.2 ⟨k, hk⟩)
 
+/-- For independent standard normal coefficients, the zero intensity of the family is the constant
+`√(∑ k, ν k ^ 2 * σ k ^ 2 / ∑ k, σ k ^ 2) / π`: up to the factor `π⁻¹`, the root mean square of the
+frequencies `ν k` with weights `σ k ^ 2`. -/
+@[simp]
+theorem zeroIntensity_one_trigFamily (t : ℝ) :
+    (1 : Matrix (κ ⊕ κ) (κ ⊕ κ) ℝ).zeroIntensity (trigFamily σ ν) t =
+      √((∑ k, ν k ^ 2 * σ k ^ 2) / ∑ k, σ k ^ 2) / π := by
+  have hσ : 0 ≤ ∑ k, σ k ^ 2 := Finset.sum_nonneg fun k _ ↦ sq_nonneg (σ k)
+  simp only [Matrix.zeroIntensity_def, zeroGram_one_trigFamily, Matrix.one_mulVec,
+    trigFamily_dotProduct_trigFamily, sqrt_mul hσ, sqrt_div' _ hσ]
+  rw [div_eq_mul_inv √(∑ k, ν k ^ 2 * σ k ^ 2), ← sqrt_div_self]
+  ring
+
 end DecidableEq
 
 variable {σ ν}
+
+/-- **The zeros of a random trigonometric sum.** Let the coefficients `c (inl k)` and `c (inr k)` be
+independent standard normal variables, and let `∑ k, σ k ^ 2 > 0`. Then the mean number of zeros of
+`∑ k, σ k * (c (inl k) * cos (ν k * t) + c (inr k) * sin (ν k * t))` in a Borel set `B` is the
+Lebesgue measure of `B` times `√(∑ k, ν k ^ 2 * σ k ^ 2 / ∑ k, σ k ^ 2) / π`.
+
+If all `σ k` vanish then so does the sum, and every point of `B` is a zero. -/
+theorem _root_.ProbabilityTheory.HasLaw.lintegral_encard_trigSum_zeros_eq
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {c : Ω → EuclideanSpace ℝ (κ ⊕ κ)} (hc : HasLaw c (stdGaussian (EuclideanSpace ℝ (κ ⊕ κ))) P)
+    (hσ : 0 < ∑ k, σ k ^ 2) {B : Set ℝ} (hB : MeasurableSet B) :
+    ∫⁻ ω, {t ∈ B | ∑ k, σ k * (c ω (.inl k) * cos (ν k * t) +
+        c ω (.inr k) * sin (ν k * t)) = 0}.encard ∂P =
+      volume B * ENNReal.ofReal (√((∑ k, ν k ^ 2 * σ k ^ 2) / ∑ k, σ k ^ 2) / π) := by
+  classical
+  rw [← multivariateGaussian_zero_one] at hc
+  simp_rw [← sum_mul_trigFamily]
+  rw [lintegral_encard_zeros_eq .one hc isOpen_univ
+    (fun i ↦ ((contDiff_trigFamily σ ν (n := 1) i).differentiable one_ne_zero).differentiableOn)
+    hB (Set.subset_univ B) fun t _ ↦ by simpa using hσ]
+  simp only [zeroIntensity_one_trigFamily, setLIntegral_const, mul_comm]
 
 /-- **Random trigonometric sums with zero frequencies.** If every product `ν k * σ k` of a
 frequency and its amplitude vanishes and `∑ k, σ k ^ 2 > 0`, then for independent standard
 normal coefficients the mean number of zeros of the random sum
 `∑ k, σ k * (c (inl k) * cos (ν k * t) + c (inr k) * sin (ν k * t))` in any set is `0`. The sum
 does not depend on `t` there, by `TauCeti.trigFamily_eq_of_forall_mul_eq_zero`. -/
-theorem lintegral_encard_trigSum_zeros_eq_zero {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+theorem _root_.ProbabilityTheory.HasLaw.lintegral_encard_trigSum_zeros_eq_zero
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {c : Ω → EuclideanSpace ℝ (κ ⊕ κ)} (hc : HasLaw c (stdGaussian (EuclideanSpace ℝ (κ ⊕ κ))) P)
     (hσ : 0 < ∑ k, σ k ^ 2) (hνσ : ∀ k, ν k * σ k = 0) (B : Set ℝ) :
     ∫⁻ ω, {t ∈ B | ∑ k, σ k * (c ω (.inl k) * cos (ν k * t) +
