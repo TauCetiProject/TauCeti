@@ -31,8 +31,9 @@ of two of the factors are finite sums:
 * for `P ⊠ N` (`TauCeti.TypeDAStructure.boxTypeD`), that `N` is bounded or the operations of `P`
   vanish from some arity on.
 
-So associativity holds for every `M` when `P` is left bounded and `N` is bounded, and when `M` is
-bounded as soon as `N` or `P` is.
+So associativity holds for every `M` when `P` is left bounded and `N` is bounded, and, when the
+operations of `M` vanish from some arity on, as soon as `N` is bounded or the operations of `P`
+vanish from some arity on.
 
 Both sides are sums over the paths `x₀ → x₁ → ⋯ → xₙ` of generators of `N`. On the left the
 operation `m_{n+1}` of `M ⊠ P` cuts the coefficients `δ x₀ x₁, …, δ xₙ₋₁ xₙ` of `N` along such a

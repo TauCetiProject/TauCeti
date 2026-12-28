@@ -55,7 +55,9 @@ module `B ⊠ P` identifies `((B ⊠ P) ⊠ Q) ⊠ U` with `(B ⊠ P) ⊠ (Q ⊠
 
 * `TauCeti.TypeDAStructure.typeABoxAct_typeABoxModule_apply` and
   `TauCeti.TypeDAStructure.typeABoxModule_typeABoxModule_act_apply`: associativity
-  `(M ⊠ Q) ⊠ U = M ⊠ (Q ⊠ U)` for an `A∞` module `M`, bounded or not.
+  `(M ⊠ Q) ⊠ U = M ⊠ (Q ⊠ U)`, when the operations of `Q` vanish from some arity on, for every
+  `A∞` module `M` when `Q` and `U` are left bounded, and for every `Q` and `U` when the operations
+  of `M` vanish from some arity on.
 * `TauCeti.TypeDAStructure.boxTypeDACoeff_boxTypeDA`: associativity `(P ⊠ Q) ⊠ U = P ⊠ (Q ⊠ U)` of
   type `DA` bimodules, on the coefficients.
 

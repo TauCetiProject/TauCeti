@@ -403,13 +403,13 @@ theorem ungradedMatrixAct_prod_apply {Y : Type*} [Fintype Y] [DecidableEq Y] {n 
 
 variable {X} in
 /-- **Path sums detect nilpotence over the tensor algebra.** If the path sums along `n` copies of
-`Γ` of every multilinear map from `R` to the tensor algebra of `A` vanish, so does the `n`-th power
-of `Γ` with its entries read in the tensor algebra. It is enough to test the product of `n` vectors
-in the tensor algebra. -/
+`Γ` of every multilinear map in `n` variables from `A` to `R →ₗ[R] TensorAlgebra R A` vanish, so
+does the `n`-th power of `Γ` with its entries read in the tensor algebra. -/
 theorem map_ι_pow_eq_zero_of_ungradedMatrixAct_eq_zero {Γ : Matrix X X A} {n : ℕ}
     (h : ∀ f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (R →ₗ[R] TensorAlgebra R A),
       (ungradedMatrixAct X n f fun _ => Γ) = 0) : Γ.map (TensorAlgebra.ι R) ^ n = 0 := by
   ext x z
+  -- It is enough to test the product of `n` vectors in the tensor algebra.
   have h' := congrFun (LinearMap.congr_fun (h
     ((LinearMap.ringLmapEquivSelf R R _).symm.toLinearMap.compMultilinearMap
       (TensorAlgebra.tprod R A n))) (Pi.single x 1)) z
