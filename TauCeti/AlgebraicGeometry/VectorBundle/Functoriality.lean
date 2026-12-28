@@ -268,6 +268,34 @@ lemma pullbackCompIsoId_inv_app {f : X ⟶ Y} {g : Y ⟶ X} (h : f ≫ g = 𝟙 
   simp only [pullbackCompIsoId, pullbackIsoIdOfEq, Iso.trans_inv, NatTrans.comp_app, eqToIso.inv,
     Category.assoc]
 
+section SplitEpi
+
+variable (π : Y ⟶ X) [IsSplitEpi π]
+
+instance pullback_faithful_of_isSplitEpi : (pullback π).Faithful :=
+  Functor.Faithful.of_comp_iso (pullbackCompIsoId (IsSplitEpi.id π))
+
+instance pullback_reflectsIsomorphisms_of_isSplitEpi : (pullback π).ReflectsIsomorphisms := by
+  have := reflectsIsomorphisms_of_iso (pullbackCompIsoId (IsSplitEpi.id π)).symm
+  exact reflectsIsomorphisms_of_comp _ (pullback (section_ π))
+
+/-- A pullback along a morphism with a section detects isomorphism classes of bundles. -/
+@[simp] theorem nonempty_iso_pullback_iff_of_isSplitEpi (E F : FiniteLocallyFreeSheaf X) :
+    Nonempty ((pullback π).obj E ≅ (pullback π).obj F) ↔ Nonempty (E ≅ F) := by
+  refine ⟨fun ⟨e⟩ ↦ ?_, Nonempty.map (pullback π).mapIso⟩
+  let a := pullbackCompIsoId (IsSplitEpi.id π)
+  exact ⟨(a.app E).symm ≪≫ (pullback (section_ π)).mapIso e ≪≫ a.app F⟩
+
+/-- A bundle becomes free after pullback along a split epimorphism exactly when it was
+already free with the same basis type. -/
+@[simp] theorem nonempty_iso_pullback_free_iff_of_isSplitEpi (E : FiniteLocallyFreeSheaf X)
+    (J : Type u) [Finite J] :
+    Nonempty ((pullback π).obj E ≅ free Y J) ↔ Nonempty (E ≅ free X J) := by
+  rw [← nonempty_iso_pullback_iff_of_isSplitEpi π E (free X J)]
+  exact (Iso.isoCongrRight (pullbackFreeIso π J).symm).nonempty_congr
+
+end SplitEpi
+
 /-- The comparison `t^* r^* ≅ l^* b^*` around a commutative square of schemes, obtained by
 lifting `Scheme.Modules.pullbackCompIsoOfCommSq` to finite locally free sheaves. -/
 def pullbackCompIsoOfCommSq {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z}
