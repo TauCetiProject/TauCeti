@@ -65,7 +65,8 @@ theorem IsLeastSquares.perturbation {A B : E →ₗ[𝕜] F} {b c : F} {x y : E}
     (isLeastSquares_iff_sub_mem_orthogonal_range.mp hx)
   have hs := Submodule.inner_right_of_mem_orthogonal (mem_range_self B (y - x))
     (isLeastSquares_iff_sub_mem_orthogonal_range.mp hy)
-  refine fit_and_residual_bounds (by positivity) (TauCeti.re_inner_le_of_relative h hr) hs ?_
+  refine fit_and_residual_bounds (by positivity)
+    ((RCLike.re_le_norm _).trans (TauCeti.norm_inner_le_of_relative h hr)) hs ?_
   rw [map_sub]
   abel
 

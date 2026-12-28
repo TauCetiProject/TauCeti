@@ -25,7 +25,7 @@ converges superlinearly.
 
 A different estimate controls the component of a perturbed vector in a direction
 orthogonal to the original vector. `TauCeti.norm_sub_rescaled_le` changes the reference
-norm in a relative bound, and `TauCeti.re_inner_le_of_relative` bounds that component.
+norm in a relative bound, and `TauCeti.norm_inner_le_of_relative` bounds its magnitude.
 
 ## References
 
@@ -49,7 +49,6 @@ theorem norm_inner_le_mul_norm_sq_of_norm_le {𝕜 E : Type*} [RCLike 𝕜]
 section Relative
 
 open scoped InnerProductSpace
-open RCLike
 
 variable {𝕜 F : Type*} [RCLike 𝕜] [SeminormedAddCommGroup F] [InnerProductSpace 𝕜 F]
 
@@ -74,17 +73,17 @@ theorem norm_sub_rescaled_le {a d : F} {δ : ℝ} (h₁ : δ ≤ 1)
     RCLike.norm_ofReal, abs_of_nonneg hc]
   linarith only [mul_le_mul_of_nonneg_left hs hc]
 
-/-- A relative perturbation of `a` has small real pairing with any vector orthogonal
-to `a`, measured using the norm of the perturbed vector `d`. -/
-theorem re_inner_le_of_relative {a d r : F} {δ : ℝ}
+/-- If `d` is within `δ ‖a‖` of `a` and `r` is orthogonal to `a`, then the magnitude of
+the inner product of `d` and `r` is at most `δ ‖d‖ ‖r‖`. -/
+theorem norm_inner_le_of_relative {a d r : F} {δ : ℝ}
     (h : ‖d - a‖ ≤ δ * ‖a‖) (hr : ⟪a, r⟫_𝕜 = 0) :
-    re ⟪d, r⟫_𝕜 ≤ ‖d‖ * (δ * ‖r‖) := by
+    ‖⟪d, r⟫_𝕜‖ ≤ ‖d‖ * (δ * ‖r‖) := by
   rcases le_total δ 1 with h₁ | h₁
-  · have he := re_inner_le_norm (𝕜 := 𝕜) (d - ((1 - δ ^ 2 : ℝ) : 𝕜) • a) r
+  · have he := norm_inner_le_norm (𝕜 := 𝕜) (d - ((1 - δ ^ 2 : ℝ) : 𝕜) • a) r
     simp only [inner_sub_left, inner_smul_left, hr, mul_zero, sub_zero] at he
     exact he.trans ((mul_le_mul_of_nonneg_right (norm_sub_rescaled_le h₁ h)
       (norm_nonneg r)).trans_eq (by ring))
-  · exact (re_inner_le_norm (𝕜 := 𝕜) d r).trans (mul_le_mul_of_nonneg_left
+  · exact (norm_inner_le_norm (𝕜 := 𝕜) d r).trans (mul_le_mul_of_nonneg_left
       (le_mul_of_one_le_left (norm_nonneg r) h₁) (norm_nonneg d))
 
 end Relative
