@@ -15,6 +15,7 @@ import TauCeti.Probability.Distributions.Gaussian.Series
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Probability.RandomField.Excursion.KacRice.IndependentLevel
+import TauCeti.Topology.Algebra.InfiniteSum.Ring
 
 /-!
 # The mean number of real zeros of a Gaussian random power series
@@ -129,21 +130,7 @@ private theorem ae_tsum_mul_pow_eq_pow_mul (ha : ∀ k, HasLaw (a k) (gaussianRe
       rw [hm k hk, gaussianReal_zero_var] at h
       exact h.ae_eq_of_dirac
   filter_upwards [h0] with ω hω x
-  rw [← tsum_mul_left, ← (add_left_injective m).tsum_eq fun k hk ↦ ?_]
-  · exact tsum_congr fun k ↦ by ring
-  · have hkm : m ≤ k := not_lt.1 fun h ↦ hk (by simp [hω k h])
-    exact ⟨k - m, Nat.sub_add_cancel hkm⟩
-
-/-- The variances of the series divided by `t ^ m` satisfy the same summability condition. -/
-private theorem summable_add_mul_pow
-    (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R → Summable fun k ↦ (c k : ℝ) * (r : ℝ) ^ (2 * k)) (m : ℕ)
-    (r : ℝ≥0) (hr : (r : ℝ≥0∞) < R) : Summable fun k ↦ (c (k + m) : ℝ) * (r : ℝ) ^ (2 * k) := by
-  rcases eq_or_ne r 0 with rfl | hr0
-  · exact summable_of_ne_finset_zero (s := {0}) fun k hk ↦ by simp_all
-  · refine (((summable_nat_add_iff m).2 (hc r hr)).mul_right ((r : ℝ) ^ (2 * m))⁻¹).congr fun k ↦ ?_
-    have : (r : ℝ) ≠ 0 := by exact_mod_cast hr0
-    rw [mul_add, pow_add]
-    field_simp
+  rw [tsum_mul_pow_eq_tsum_nat_add_mul_pow hω, mul_comm]
 
 /-- **The mean number of zeros of a Gaussian random power series.** Let `a k` be independent with
 laws `N(0, c k)`, let `R ∈ [0, ∞]` be such that `∑ k, c k r ^ (2 k) < ∞` for every `r < R`, and let
@@ -176,14 +163,15 @@ theorem lintegral_encard_zeros_randomPowerSeries
   have hm : c m ≠ 0 := Nat.find_spec hex
   have hBm (t : ℝ) (ht : t ∈ B) : t ^ m ≠ 0 := by
     obtain ⟨k, hk, hk0⟩ := hq t ht
-    rcases eq_or_ne t 0 with rfl | ht0
-    · have hk' : k = 0 := by_contra fun h ↦ hk0 (zero_pow h)
-      simp [show m = 0 from Nat.le_zero.1 (hk' ▸ Nat.find_min' hex hk)]
-    · exact pow_ne_zero m ht0
+    exact fun h ↦ hk0 (pow_eq_zero_of_le (Nat.find_min' hex hk) h)
   have ha' (k : ℕ) : HasLaw (a (k + m)) (gaussianReal 0 (c (k + m))) P := ha (k + m)
   have hind' : iIndepFun (fun k ↦ a (k + m)) P := hind.precomp (add_left_injective m)
   have hL (k : ℕ) : MemLp (a (k + m)) 2 P := (ha' k).hasGaussianLaw.memLp_two
-  have hc' := summable_add_mul_pow hc m
+  have hc' (r : ℝ≥0) (hr : (r : ℝ≥0∞) < R) :
+      Summable fun k ↦ (c (k + m) : ℝ) * (r : ℝ) ^ (2 * k) := by
+    have h := hc r hr
+    simp only [pow_mul] at h ⊢
+    exact (summable_nat_add_mul_pow_iff (c := fun k ↦ (c k : ℝ)) m).2 h
   have hc'' (r : ℝ≥0) (hr : (r : ℝ≥0∞) < R) :=
     (summable_integral_sq_mul_iff_of_hasLaw_gaussianReal ha' _).2 (hc' r hr)
   have hfac := ae_tsum_mul_pow_eq_pow_mul ha fun k hk ↦ not_not.1 (Nat.find_min hex hk)

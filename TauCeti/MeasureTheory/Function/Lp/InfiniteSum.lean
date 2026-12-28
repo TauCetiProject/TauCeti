@@ -236,7 +236,7 @@ theorem ae_tsum_mul_pow_eq_add_tsum_succ {a : ℕ → α → ℝ} (ha : ∀ k, M
   have hR' (r : ℝ≥0) (hr : (r : ℝ≥0∞) < R) :
       Summable fun k ↦ (∫ x, a (k + 1) x ^ 2 ∂μ) * (r : ℝ) ^ (2 * k) := by
     simp only [pow_mul] at hR ⊢
-    exact TauCeti.summable_succ_mul_pow_iff.2 (hR r hr)
+    exact (TauCeti.summable_nat_add_mul_pow_iff 1).2 (hR r hr)
   filter_upwards [ae_summable_mul_pow ha hR'] with x hx t ht
   have hs : Summable fun k ↦ a (k + 1) x * t ^ (k + 1) := by
     simpa only [pow_succ, mul_assoc] using (hx t ht).mul_right t
@@ -280,7 +280,7 @@ theorem ae_map_analyticOnNhd_tsum_mul_pow_succ {a : ℕ → α → ℝ} (ha : �
   have hsum (r : ℝ≥0) (hr : (r : ℝ≥0∞) < R) :
       Summable fun k ↦ (∫ y : ℕ → ℝ, y k ^ 2 ∂μ.map fun x k ↦ a (k + 1) x) * (r : ℝ) ^ (2 * k) := by
     simp only [hsq, pow_mul] at hR ⊢
-    exact TauCeti.summable_succ_mul_pow_iff.2 (hR r hr)
+    exact (TauCeti.summable_nat_add_mul_pow_iff 1).2 (hR r hr)
   filter_upwards [ae_analyticOnNhd_tsum_mul_pow hy hsum] with y hy
   have hfac (t : ℝ) : ∑' k, y k * t ^ (k + 1) = t * ∑' k, y k * t ^ k := by
     rw [← tsum_mul_left]
