@@ -14,7 +14,7 @@ import TauCeti.Analysis.Normed.Algebra.RealField
 # Continuity of the coordinates in a finite basis
 
 Over a normed field which is a normed `ℝ`-algebra, such as `ℝ` or `ℂ`, the coordinate functionals
-of a finite basis of a normed space are continuous (`Module.Basis.continuous_coord`). Such a field
+of a finite basis of a Hausdorff topological vector space are continuous (`Module.Basis.continuous_coord`). Such a field
 is complete and nontrivially normed, so no such assumption is made.
 -/
 
@@ -22,8 +22,9 @@ public section
 
 namespace Module.Basis
 
-variable {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] {G : Type*} [NormedAddCommGroup G]
-  [NormedSpace 𝕜 G] {ι : Type*}
+variable {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] {G : Type*} [AddCommGroup G]
+  [Module 𝕜 G] [TopologicalSpace G] [IsTopologicalAddGroup G] [ContinuousSMul 𝕜 G] [T2Space G]
+  {ι : Type*}
 
 /-- Each coordinate functional of a finite basis is continuous. -/
 theorem continuous_coord [Finite ι] (b : Basis ι 𝕜 G) (l : ι) : Continuous (b.coord l) := by
