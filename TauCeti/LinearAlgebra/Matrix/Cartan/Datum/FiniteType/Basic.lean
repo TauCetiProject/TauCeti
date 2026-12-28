@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Cartan.Realisation
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Coxeter
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Hom
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.FiniteCartan
 
 /-!
@@ -96,6 +97,11 @@ theorem isFiniteType_iff_isFiniteType_cartan :
   TauCeti.isFiniteType_iff_isFiniteCartan.symm
 
 variable {D}
+
+/-- A morphism of Cartan data preserves and reflects finite type. -/
+theorem Hom.isFiniteType_iff {X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
+    {D' : CartanDatum ι X' Y'} (f : D.Hom D') : D'.IsFiniteType ↔ D.IsFiniteType := by
+  rw [D'.isFiniteType_iff, D.isFiniteType_iff, f.cartan_eq]
 
 namespace IsFiniteType
 

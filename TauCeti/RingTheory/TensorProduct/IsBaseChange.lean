@@ -89,6 +89,8 @@ from `TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`.
   base-change map if and only if `TensorProduct.CompatibleSMul R S S N` holds.
 * `IsBaseChange.of_surjective_algebraMap`: along a surjective `algebraMap R S`, every bijective
   `R`-linear map to an `S`-module is a base-change map.
+* `LinearMap.existsUnique_comp_subtype_liftBaseChange_eq_iff`: the square with extended
+  inclusions characterizes restriction to submodules.
 * `LinearMap.liftBaseChange_comp_baseChange`: naturality of the induced map `S ⊗[R] M → N`.
 * `LinearMap.liftBaseChange_pi_injective_iff`: injectivity of the induced map on finite products.
 * `LinearMap.liftBaseChange_injective_iff_of_isLocalization`, `LinearMap.liftBaseChange_injective`:
@@ -327,6 +329,33 @@ theorem LinearMap.liftBaseChange_comp_baseChange {M₁ M₂ N₁ N₂ : Type*}
     (comm : h₂.comp f = (f'.restrictScalars R).comp h₁) :
     (h₂.liftBaseChange S).comp (f.baseChange S) = f'.comp (h₁.liftBaseChange S) := by
   rw [← liftBaseChange_comp, comm, ← comp_liftBaseChange]
+
+/-- The square with the scalar extensions of two submodule inclusions determines
+a unique map between the submodules exactly when the original map preserves them. -/
+theorem LinearMap.existsUnique_comp_subtype_liftBaseChange_eq_iff {M N : Type*}
+    [AddCommMonoid M] [AddCommMonoid N] [Module R M] [Module R N] [Module S M] [Module S N]
+    [IsScalarTower R S M] [IsScalarTower R S N] (f : M →ₗ[S] N)
+    (P : Submodule R M) (Q : Submodule R N) :
+    (∃! g : P →ₗ[R] Q, f.comp (P.subtype.liftBaseChange S) =
+      (Q.subtype.liftBaseChange S).comp (g.baseChange S)) ↔ ∀ m ∈ P, f m ∈ Q := by
+  have eval (g : P →ₗ[R] Q) (hg : f.comp (P.subtype.liftBaseChange S) =
+      (Q.subtype.liftBaseChange S).comp (g.baseChange S)) (m : P) : (g m : N) = f m := by
+    simpa using (LinearMap.congr_fun hg ((1 : S) ⊗ₜ m)).symm
+  constructor
+  · rintro ⟨g, hg, -⟩ m hm
+    rw [← eval g hg ⟨m, hm⟩]
+    exact (g ⟨m, hm⟩).property
+  · intro hf
+    let g : P →ₗ[R] Q := (f.restrictScalars R).restrict fun m hm ↦ by
+      rw [LinearMap.restrictScalars_apply]
+      exact hf m hm
+    have hg (m : P) : (g m : N) = f m := by
+      simp only [g, LinearMap.coe_restrict_apply, LinearMap.restrictScalars_apply]
+    refine ⟨g, ?_, fun h hh ↦ LinearMap.ext fun m ↦ Subtype.ext ((eval h hh m).trans (hg m).symm)⟩
+    apply Eq.symm
+    apply LinearMap.liftBaseChange_comp_baseChange
+    ext m
+    simp only [LinearMap.comp_apply, Submodule.subtype_apply, hg, LinearMap.restrictScalars_apply]
 
 /-- The map `S ⊗[R] (∀ i, M i) → ∀ i, N i` induced by a finite product of maps `f i : M i → N i` is
 injective if and only if each `S ⊗[R] M i → N i` is. -/

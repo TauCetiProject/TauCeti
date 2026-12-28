@@ -171,6 +171,13 @@ theorem matrixRightLogDeriv_scalar (u : Aˣ) :
     simp [Matrix.scalar_apply]
   rw [hsc, ← map_mul]
 
+/-- The trace pairing of the right logarithmic derivative `(Dg) g⁻¹` with a conjugate `g M g⁻¹` is
+the trace pairing of the left logarithmic derivative `g⁻¹ (Dg)` with `M`. -/
+theorem trace_matrixRightLogDeriv_mul_conj (g : Matrix.GeneralLinearGroup n A) (M : Matrix n n A) :
+    (D.matrixRightLogDeriv g * ((g : Matrix n n A) * M * (↑g⁻¹ : Matrix n n A))).trace =
+      ((↑g⁻¹ : Matrix n n A) * (g : Matrix n n A).map D * M).trace := by
+  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, matrixRightLogDeriv_mul_coe, Matrix.trace_mul_cycle]
+
 end RightLogDeriv
 
 section IteratedConnectionMatrix

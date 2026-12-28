@@ -76,4 +76,15 @@ theorem IsObservable.isHurwitz_iff_exists_posDef_lyapunov {A : Matrix n n ℝ} {
     rw [he, neg_add_cancel, neg_zero]
     exact PosSemidef.zero
 
+/-- **Positive definite Gramians.** For a Hurwitz, controllable and observable system
+`(A, B, C)`, the solutions `P` of `A P + P Aᵀ + B Bᵀ = 0` and `Q` of `Aᵀ Q + Q A + Cᵀ C = 0`
+are positive definite. -/
+theorem posDef_gramians {m : Type*} [Fintype m] {A : Matrix n n ℝ}
+    {B : Matrix n m ℝ} {C : Matrix p n ℝ} (hA : A.IsHurwitz) (hc : IsControllable A B)
+    (ho : IsObservable A C) {P Q : Matrix n n ℝ}
+    (hP : A * P + P * Aᵀ + B * Bᵀ = 0) (hQ : Aᵀ * Q + Q * A + Cᵀ * C = 0) :
+    P.PosDef ∧ Q.PosDef :=
+  ⟨(hA.posDef_iff_isControllable_of_lyapunov (eq_neg_of_add_eq_zero_left hP)).mpr hc,
+    (hA.posDef_iff_isObservable_of_lyapunov (eq_neg_of_add_eq_zero_left hQ)).mpr ho⟩
+
 end Matrix

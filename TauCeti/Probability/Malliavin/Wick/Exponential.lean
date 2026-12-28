@@ -9,6 +9,7 @@ public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Malliavin.Isonormal
 import Mathlib.Probability.Martingale.Convergence
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq
 import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.Probability.Distributions.Gaussian.Conditional.Exponential
 import TauCeti.Probability.Malliavin.Exponential
@@ -39,6 +40,7 @@ martingale. If the projections of `h` converge in `H`, then it converges almost 
 
 ## Main results
 
+* `TauCeti.wickExp_toLp`: the formula `exp (W u - ½ ∫ u²)` for a function `u` in `L²(μ)`.
 * `TauCeti.IsIsonormal.integral_wickExp_rpow`: the `p`-th power has mean
   `exp (p (p - 1) ‖h‖² / 2)`, for every real `p`.
 * `TauCeti.IsIsonormal.integral_wickExp_mul`: the product for `h` and `g` has mean `exp ⟪h, g⟫`.
@@ -101,6 +103,14 @@ theorem measurable_wickExp_blockSigma {S : Set H} {h : H} (hh : h ∈ S) :
   ((Probability.measurable_blockSigma_of_mem hh).sub_const _).exp
 
 end Norm
+
+/-- If `W` is indexed by `L²(μ)`, the Wick exponential of a square integrable function `u` is
+`exp (W u - ½ ∫ u²)`. -/
+theorem wickExp_toLp {α : Type*} [MeasurableSpace α] {μ : Measure α} (W : Lp ℝ 2 μ → Ω → ℝ)
+    {u : α → ℝ} (hu : MemLp u 2 μ) :
+    wickExp W (hu.toLp u) = fun ω ↦ exp (W (hu.toLp u) ω - (∫ x, u x ^ 2 ∂μ) / 2) := by
+  ext ω
+  rw [wickExp_def, L2.norm_sq_eq_integral_sq_of_ae_eq hu.coeFn_toLp]
 
 variable [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
