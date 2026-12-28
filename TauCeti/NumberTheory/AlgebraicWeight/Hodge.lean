@@ -56,7 +56,7 @@ irreducibility results for the Galois representations attached to such weights.
 * `TauCeti.DominantWeight.nodup_hodgeMultiset`, `TauCeti.DominantWeight.card_hodgeMultiset`:
   the Hodge–Tate multiset consists of `n` distinct integers.
 * `TauCeti.DominantWeight.hodgeMultiset_injective`,
-  `TauCeti.DominantWeight.exists_hodgeMultiset_eq_iff`: recovery from unordered numbers.
+  `Multiset.exists_hodgeMultiset_eq_iff`: recovery from unordered numbers.
 * `TauCeti.DominantWeight.sum_hodgeMultiset`: its sum is `∑ λᵢ + n(n - 1)/2`.
 * `TauCeti.DominantWeight.hodgeMultiset_shift`, `TauCeti.DominantWeight.hodgeMultiset_dual`:
   the effect of a determinant twist and of the contragredient.
@@ -160,24 +160,23 @@ theorem hodgeMultiset_inj {a b : DominantWeight n} :
 
 /-- Precisely the multisets of `n` distinct integers occur as the Hodge–Tate numbers of
 dominant weights of rank `n`. -/
-theorem exists_hodgeMultiset_eq_iff (s : Multiset ℤ) :
+theorem _root_.Multiset.exists_hodgeMultiset_eq_iff (s : Multiset ℤ) :
     (∃ a : DominantWeight n, a.hodgeMultiset = s) ↔ s.Nodup ∧ s.card = n := by
   refine ⟨?_, ?_⟩
   · rintro ⟨a, rfl⟩
     exact ⟨a.nodup_hodgeMultiset, a.card_hodgeMultiset⟩
   rintro ⟨hd, hc⟩
-  have hs : s.toFinset.card = n := (Multiset.toFinset_card_of_nodup hd).trans hc
-  let e := s.toFinset.orderEmbOfFin hs
+  let t : Finset ℤ := ⟨s, hd⟩
+  let e := t.orderEmbOfFin hc
   let a := (ofRhoShift (e ∘ Fin.rev)
     (e.strictMono.comp_strictAnti Fin.rev_strictAnti)).shift (1 - (n : ℤ))
   have ha (i : Fin n) : a.hodgeShift i.rev = e i := by
     simp only [a, hodgeShift_apply, shift_apply, ofRhoShift_val,
       Function.comp_apply, Fin.rev_rev]
     omega
-  refine ⟨a, (a.nodup_hodgeMultiset.ext hd).mpr fun x ↦ ?_⟩
-  rw [hodgeMultiset_eq_map_rev]
-  simp only [ha, Multiset.mem_map, Finset.mem_val, mem_univ, true_and]
-  rw [← Set.mem_range, range_orderEmbOfFin, mem_coe, Multiset.mem_toFinset]
+  refine ⟨a, ?_⟩
+  rw [hodgeMultiset_eq_map_rev, funext ha]
+  exact congrArg Finset.val (t.map_orderEmbOfFin_univ hc)
 
 /-- The sum of the Hodge–Tate numbers is `∑ λᵢ + n(n - 1)/2`, the Hodge–Tate number of the
 determinant.  It does not determine the multiset. -/

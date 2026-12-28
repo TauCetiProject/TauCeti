@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Norm
 /-!
 # Recovering global algebraic weights from local Hodge–Tate numbers
 
-An ordinary weight is labelled by embeddings of a number field, whereas its local flags
+An ordinary weight is labelled by embeddings of a number field, whereas its local weight rows
 are labelled by embeddings of the completions at primes over `p`. The equivalence
 `TauCeti.EmbeddingWeight.padicEquiv` groups the labels by place. It works over any
 coefficient domain over the p-adic field, without fixing a norm on that domain.
@@ -21,7 +21,7 @@ change of weight*, §§1.4 and 2.1, the numbers at each label are the shifted en
 of a dominant weight. The unordered local multisets determine the global weight
 uniquely, and their only constraints are cardinality and absence of repetitions.
 This recovers the weight data alone. Ordinarity of a representation also requires
-invariant flags.
+an invariant flag at each place over `p`.
 -/
 
 public section
@@ -51,14 +51,14 @@ noncomputable def padicEquiv :
     obtain ⟨e, he⟩ := NumberField.exists_equiv_sigma_adicCompletion_of_isDomain K p A
     let curry := Equiv.piCurry (β := fun v : 𝒱 ↦ L v →ₐ[ℚ_[p]] A)
       (fun _ _ ↦ DominantWeight n)
-    let E := (e.arrowCongr (Equiv.refl (DominantWeight n))).trans curry
-    have hr (z : Σ v : 𝒱, L v →ₐ[ℚ_[p]] A) :
-        (z.2 : L z.1 →+* A).comp (algebraMap K (L z.1)) = e.symm z := by
-      obtain ⟨σ, rfl⟩ := e.surjective z
-      rw [e.symm_apply_apply]
-      exact RingHom.ext (he σ)
-    simp_rw [fun (v : 𝒱) (τ : L v →ₐ[ℚ_[p]] A) ↦ hr ⟨v, τ⟩]
-    exact E.bijective)
+    let res := fun z : Σ v : 𝒱, L v →ₐ[ℚ_[p]] A ↦
+      (z.2 : L z.1 →+* A).comp (algebraMap K (L z.1))
+    have hr : Function.Bijective res := by
+      apply (e.bijective_comp res).mp
+      have h : res ∘ e = id := funext fun σ ↦ RingHom.ext (he σ)
+      rw [h]
+      exact Function.bijective_id
+    exact curry.bijective.comp hr.comp_right)
 
 variable {K A n}
 
@@ -89,7 +89,7 @@ theorem existsUnique_padic_hodgeMultiset_eq_iff (n : ℕ)
     (∃! a : EmbeddingWeight (K →+* A) n, ∀ v τ,
       (padicEquiv K p A n a v τ).hodgeMultiset = s v τ) ↔
       ∀ v τ, (s v τ).Nodup ∧ (s v τ).card = n := by
-  simp_rw [← DominantWeight.exists_hodgeMultiset_eq_iff]
+  simp_rw [← Multiset.exists_hodgeMultiset_eq_iff]
   refine ⟨fun ⟨a, ha, _⟩ v τ ↦ ⟨_, ha v τ⟩, fun h ↦ ?_⟩
   choose b hb using h
   obtain ⟨a, rfl⟩ := (padicEquiv K p A n).surjective b
