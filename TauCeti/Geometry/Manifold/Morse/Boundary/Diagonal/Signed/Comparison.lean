@@ -75,7 +75,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
   pseudoholomorphic curves)*, 2002, §4.1 (continuation maps).
-* S. Mescher, *Perturbed gradient flow trees and A∞-algebra structures on Morse cochain complexes*,
+* S. Mescher, *Perturbed gradient flow trees and A∞-algebra structures in Morse cohomology*,
   [arXiv:1611.07916](https://arxiv.org/abs/1611.07916), §§3–5 (perturbed flow trees of one Morse
   function, and the A∞ relations of the products counting them).
 -/

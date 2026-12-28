@@ -111,8 +111,10 @@ family of maps.
   `E × E × E × E`.
 * `TauCeti.IsTreeTransverseAt.of_snd_bot` and `TauCeti.IsTreeTransverseAt.snd_bot_rotate`:
   transversality at a four-valent vertex.
-* `TauCeti.IsTreeTransverseAt.sup_eq_top_and_inf_sup_eq_top_of_snd_bot`: four tangent spaces in
-  general position stay so when the third is omitted.
+* `TauCeti.IsTreeTransverseAt.span_mtangentConeAt_sup_eq_top_root`: the root sets of a transverse
+  tree map are transverse.
+* `TauCeti.IsTreeTransverseAt.inf_sup_eq_top_of_snd_bot`: four tangent spaces in general position
+  stay so when the third is omitted.
 * `TauCeti.IsTreeTransverseAt.swap_root`, `TauCeti.IsTreeTransverseAt.swap_inner`: exchanging
   the two sets at the root vertex or at the inner vertex.
 * `TauCeti.IsTreeTransverseAt.of_leftInverse`: reading a tree from its inner vertex, with the
@@ -259,35 +261,46 @@ theorem IsTreeTransverseAt.snd_bot_rotate (h : IsTreeTransverseAt E Prod.snd ⊥
     ⟨hz.1, hz.2.2.2, hz.2.1, hz.2.2.1⟩, ?_⟩
   exact congrArg (· + (z₁, z₄, z₂, z₃)) (hsnd w)
 
+/-- **The root sets of a transverse tree map are transverse.** If the tree map is transverse at
+`x = (t, v)` to `A × B × C × C'`, then the tangent spaces of `A` and `B` at `v` span `E`. -/
+theorem IsTreeTransverseAt.span_mtangentConeAt_sup_eq_top_root
+    (h : IsTreeTransverseAt E Φ P A B C C' x) :
+    Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) A x.2) ⊔
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) B x.2) = ⊤ := by
+  refine eq_top_iff.2 fun e _ ↦ ?_
+  -- Write `(e, 0, 0, 0)` as the image of a vector under the derivative of the tree map plus a
+  -- vector of the product of the tangent spaces: then `e` is the difference of the first two
+  -- tangent components.
+  have hmem : ((e, 0, 0, 0) : E × E × E × E) ∈ (⊤ : Submodule ℝ (E × E × E × E)) := trivial
+  rw [← isTreeTransverseAt_iff.1 h] at hmem
+  obtain ⟨_, ⟨w, -, rfl⟩, z, hz, hwz⟩ := Submodule.mem_sup.1 hmem
+  simp only [Submodule.mem_prod] at hz
+  have h₁ : w.2 + z.1 = e := congrArg Prod.fst hwz
+  have h₂ : w.2 + z.2.1 = 0 := congrArg (fun u ↦ u.2.1) hwz
+  rw [← h₁, eq_neg_of_add_eq_zero_left h₂]
+  exact add_mem (Submodule.mem_sup_right (neg_mem hz.2.1)) (Submodule.mem_sup_left hz.1)
+
 /-- **Omitting the third of four sets in general position.** If the tree map of `Prod.snd` is
 transverse at `x` to `A × B × C × C'` with a fixed length, then the tangent spaces `U`, `S` and `S'`
-of `A`, `B` and `C'` at `x.2` satisfy `U + S = E` and `(U ∩ S) + S' = E`. -/
-theorem IsTreeTransverseAt.sup_eq_top_and_inf_sup_eq_top_of_snd_bot
+of `A`, `B` and `C'` at `x.2` satisfy `(U ∩ S) + S' = E`. -/
+theorem IsTreeTransverseAt.inf_sup_eq_top_of_snd_bot
     (h : IsTreeTransverseAt E Prod.snd ⊥ A B C C' x) :
-    Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) A x.2) ⊔
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) B x.2) = ⊤ ∧
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) A x.2) ⊓
-          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) B x.2) ⊔
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C' x.2) = ⊤ := by
+    Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) A x.2) ⊓
+        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) B x.2) ⊔
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C' x.2) = ⊤ := by
   rw [isTreeTransverseAt_iff, eq_top_iff] at h
-  -- Every `(a, b, 0, d)` is `(w, w, w, w)` plus an element of the product of the tangent spaces.
-  have key (a b d : E) : ∃ w : E, a - w ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) A x.2) ∧
-      b - w ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) B x.2) ∧
-      d - w ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C' x.2) := by
-    obtain ⟨_, ⟨⟨t, w⟩, hv, rfl⟩, z, hz, hyz⟩ :=
-      Submodule.mem_sup.1 (h (Submodule.mem_top (x := (a, b, 0, d))))
-    obtain rfl : t = 0 := by simpa using hv.1
-    replace hyz : ((w, w, w, w) : E × E × E × E) + z = (a, b, 0, d) :=
-      (congrArg (· + z) (snd_prod_snd_prod_mfderiv_prod_mfderiv_apply_zero_mk (Ψ := Prod.snd)
-        (fun w ↦ mfderiv_snd_apply x ((0 : ℝ), w)) w).symm).trans hyz
-    obtain rfl := eq_sub_of_add_eq' hyz
-    exact ⟨w, hz.1, hz.2.1, hz.2.2.2⟩
-  refine ⟨eq_top_iff.2 fun u _ ↦ ?_, eq_top_iff.2 fun u _ ↦ ?_⟩
-  · obtain ⟨w, hA, hB, -⟩ := key u 0 0
-    exact Submodule.mem_sup.2 ⟨u - w, hA, w, by simpa using hB, sub_add_cancel u w⟩
-  · obtain ⟨w, hA, hB, hC⟩ := key 0 0 u
-    exact Submodule.mem_sup.2
-      ⟨w, ⟨by simpa using hA, by simpa using hB⟩, u - w, hC, add_sub_cancel w u⟩
+  refine eq_top_iff.2 fun u _ ↦ ?_
+  -- Write `(0, 0, 0, u)` as `(w, w, w, w)` plus an element of the product of the tangent spaces.
+  obtain ⟨_, ⟨⟨t, w⟩, hv, rfl⟩, z, hz, hyz⟩ :=
+    Submodule.mem_sup.1 (h (Submodule.mem_top (x := ((0 : E), (0 : E), (0 : E), u))))
+  obtain rfl : t = 0 := by simpa using hv.1
+  replace hyz : ((w, w, w, w) : E × E × E × E) + z = (0, 0, 0, u) :=
+    (congrArg (· + z) (snd_prod_snd_prod_mfderiv_prod_mfderiv_apply_zero_mk (Ψ := Prod.snd)
+      (fun w ↦ mfderiv_snd_apply x ((0 : ℝ), w)) w).symm).trans hyz
+  obtain rfl := eq_sub_of_add_eq' hyz
+  exact Submodule.mem_sup.2
+    ⟨w, ⟨by simpa using hz.1, by simpa using hz.2.1⟩, u - w, by simpa using hz.2.2.2,
+      add_sub_cancel w u⟩
 
 /-- **Rearranging a transverse tree map.** Let `π` be an additive surjection of `E × E × E × E`.
 If the tree map of `Φ` is transverse at `x` to `A × B × C × C'`, and `π` carries the image of its
@@ -562,9 +575,9 @@ theorem isMorseSmaleTriple_omit_second_leaf (h : IsMorseSmaleTree hX₀ hX₁ hX
   obtain ⟨ha, hb, hd⟩ := (hX₀.mem_morseYSlice hX₁ hX₃).1 hy
   -- `y` lies on the stable manifold of some `c`, so it is a four-valent vertex.
   obtain ⟨c, -, hc⟩ := hX₂.exists_mem_stableSet y
-  exact (h.isTreeTransverseAt_of_fst_eq_zero (x := (0, y))
-    ((hX₀.mk_zero_mem_morseTreeSlice_iff hX₁ hX₂ hX₃ hY hY').2 ⟨ha, hb, hc, hd⟩)
-    rfl).sup_eq_top_and_inf_sup_eq_top_of_snd_bot
+  have h' := h.isTreeTransverseAt_of_fst_eq_zero (x := (0, y))
+    ((hX₀.mk_zero_mem_morseTreeSlice_iff hX₁ hX₂ hX₃ hY hY').2 ⟨ha, hb, hc, hd⟩) rfl
+  exact ⟨h'.span_mtangentConeAt_sup_eq_top_root, h'.inf_sup_eq_top_of_snd_bot⟩
 
 end IsMorseSmaleTree
 

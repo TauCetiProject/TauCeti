@@ -165,25 +165,6 @@ theorem mem_treeTangent {v : ℝ × E} :
   -- Membership in the preimage of `T C ∩ T C'` is membership of the image in both.
   exact Iff.rfl
 
-/-- **The root sets of a transverse tree map are transverse.** If the tree map is transverse at
-`x = (t, v)` to `A × B × C × C'`, then the tangent spaces of `A` and `B` at `v` span `E`. -/
-theorem IsTreeTransverseAt.span_mtangentConeAt_sup_eq_top_root
-    (h : IsTreeTransverseAt E Φ P A B C C' x) :
-    Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) A x.2) ⊔
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) B x.2) = ⊤ := by
-  refine eq_top_iff.2 fun e _ ↦ ?_
-  -- Write `(e, 0, 0, 0)` as the image of a vector under the derivative of the tree map plus a
-  -- vector of the product of the tangent spaces: then `e` is the difference of the first two
-  -- tangent components.
-  have hmem : ((e, 0, 0, 0) : E × E × E × E) ∈ (⊤ : Submodule ℝ (E × E × E × E)) := trivial
-  rw [← isTreeTransverseAt_iff.1 h] at hmem
-  obtain ⟨_, ⟨w, -, rfl⟩, z, hz, hwz⟩ := Submodule.mem_sup.1 hmem
-  simp only [Submodule.mem_prod] at hz
-  have h₁ : w.2 + z.1 = e := congrArg Prod.fst hwz
-  have h₂ : w.2 + z.2.1 = 0 := congrArg (fun u ↦ u.2.1) hwz
-  rw [← h₁, eq_neg_of_add_eq_zero_left h₂]
-  exact add_mem (Submodule.mem_sup_right (neg_mem hz.2.1)) (Submodule.mem_sup_left hz.1)
-
 /-- **The inner sets of a transverse tree map are transverse.** If the tree map is transverse at
 `x` to `A × B × C × C'`, then the tangent spaces of `C` and `C'` at `Φ x` span `E`. -/
 theorem IsTreeTransverseAt.span_mtangentConeAt_sup_eq_top_inner
