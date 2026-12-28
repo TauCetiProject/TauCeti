@@ -280,7 +280,8 @@ noncomputable def rskInvolutionEquiv (n : ℕ) :
     dsimp only
     rw [Equiv.apply_symm_apply]
 
-/-- `TauCeti.rskInvolutionEquiv` sends an involution to its insertion tableau. -/
+/-- `TauCeti.rskInvolutionEquiv` sends an involution to its insertion tableau. This is not a `simp`
+lemma, because it would keep `Equiv.symm_apply_apply` from firing. -/
 theorem rskInvolutionEquiv_apply {n : ℕ} (σ : {σ : Equiv.Perm (Fin n) // σ * σ = 1}) :
     rskInvolutionEquiv n σ = ⟨(rsk n σ).1, (rsk n σ).2.1⟩ := (rfl)
 

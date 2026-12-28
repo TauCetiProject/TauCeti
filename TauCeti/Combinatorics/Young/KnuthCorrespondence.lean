@@ -15,28 +15,38 @@ import Mathlib.Data.List.Pairwise
 # The Robinson--Schensted--Knuth correspondence for two-line arrays
 
 A **two-line array** is a list of pairs `(u₁, v₁), (u₂, v₂), …, (uₙ, vₙ)` which is weakly
-increasing in the lexicographic order: `u₁ ≤ u₂ ≤ ⋯ ≤ uₙ`, and `vₖ ≤ vₖ₊₁` whenever
-`uₖ = uₖ₊₁`. Such arrays are the same thing as finitely supported matrices of natural numbers,
-the entry in position `(u, v)` being the number of occurrences of the pair `(u, v)`.
+increasing in the lexicographic order: for each `k`, either `uₖ < uₖ₊₁`, or `uₖ = uₖ₊₁` and
+`vₖ ≤ vₖ₊₁`. When the top letters `uₖ` and the bottom letters `vₖ` are taken from linear orders,
+this says that `u₁ ≤ u₂ ≤ ⋯ ≤ uₙ`, and that `vₖ ≤ vₖ₊₁` whenever `uₖ = uₖ₊₁`. Such arrays are then
+the same thing as finitely supported matrices of natural numbers, the entry in position `(u, v)`
+being the number of occurrences of the pair `(u, v)`.
 
-Knuth's generalization of the Robinson--Schensted correspondence inserts the bottom letters
-`v₁, v₂, …, vₙ` one after another into the empty tableau by Schensted row insertion, giving the
-**insertion tableau** `P`, and records the top letter `uₖ` at the end of the row in which the
-insertion of `vₖ` adds its new cell, giving the **recording tableau** `Q`. Both are semistandard
-tableaux of the same shape, `P` has the bottom letters as entries and `Q` the top letters, and
-every such pair arises from exactly one two-line array. The proof that `Q` is semistandard and
-that the array can be recovered rests on the bumping lemma
-(`TauCeti.rowInsert_column_lt_of_le`): the letters inserted under equal top letters weakly
-increase, so they add their cells in strictly increasing columns, and the cells recorded with a
-given top letter form a horizontal strip. The last of them is therefore the rightmost occurrence
-of the largest entry of `Q`, which sits at the end of the highest row ending in that entry;
-reverse row insertion from that cell (`TauCeti.reverseRowInsert`) undoes the last step.
+Knuth's generalization of the Robinson--Schensted correspondence inserts the bottom letters `v₁, v₂,
+…, vₙ` one after another into the empty tableau by Schensted row insertion, giving the **insertion
+tableau** `P`, and records the top letter `uₖ` at the end of the row in which the insertion of `vₖ`
+adds its new cell, giving the **recording tableau** `Q`. Both are semistandard tableaux of the same
+shape, `P` has the bottom letters as entries and `Q` the top letters, and, for linear orders, every
+such pair arises from exactly one two-line array. The proof that `Q` is semistandard and that the
+array can be recovered rests on the bumping lemma (`TauCeti.rowInsert_column_lt_of_le`): the letters
+inserted under equal top letters weakly increase, so they add their cells in strictly increasing
+columns, and the cells recorded with a given top letter form a horizontal strip. The last of them is
+therefore the rightmost occurrence of the largest entry of `Q`, which sits at the end of the highest
+row ending in that entry; reverse row insertion from that cell (`TauCeti.reverseRowInsert`) undoes
+the last step.
+
+The bottom letters are always taken from a linear order, which row insertion needs. For the top
+letters a preorder is enough to show that `Q` is semistandard and that the correspondence is
+injective on two-line arrays. In a two-line array over a preorder, two consecutive top letters
+satisfy `uₖ < uₖ₊₁` or `uₖ = uₖ₊₁`, so they are never distinct letters with `uₖ ≤ uₖ₊₁ ≤ uₖ`. The
+description of the image, and with it the bijection `TauCeti.robinsonSchenstedKnuthEquiv`, is
+proved for top letters from a linear order.
 
 ## Main definitions
 
 * `TauCeti.robinsonSchenstedKnuth`: the insertion and recording tableaux of a list of pairs.
 * `TauCeti.robinsonSchenstedKnuthEquiv`: the Robinson--Schensted--Knuth correspondence, as a
-  bijection from two-line arrays onto pairs of semistandard tableaux of the same shape.
+  bijection from two-line arrays onto pairs of semistandard tableaux of the same shape, for top
+  letters from a linear order.
 
 ## Main statements
 
@@ -45,12 +55,13 @@ reverse row insertion from that cell (`TauCeti.reverseRowInsert`) undoes the las
   `TauCeti.flatten_robinsonSchenstedKnuth_snd_perm`: the entries of the insertion and recording
   tableaux are the bottom and the top letters of the array.
 * `TauCeti.isTableauRows_robinsonSchenstedKnuth_snd`: the recording tableau of a two-line array is
-  semistandard.
+  semistandard, for top letters from a preorder.
 * `TauCeti.notMem_getD_robinsonSchenstedKnuth_snd_of_lt`: no row of the recording tableau above the
   last cell contains the last top letter.
-* `TauCeti.robinsonSchenstedKnuth_injOn` and `TauCeti.exists_robinsonSchenstedKnuth_eq_iff`: the
-  correspondence is injective on two-line arrays, and its image consists of the pairs of
-  semistandard tableaux of the same shape.
+* `TauCeti.robinsonSchenstedKnuth_injOn`: the correspondence is injective on two-line arrays, for
+  top letters from a preorder.
+* `TauCeti.exists_robinsonSchenstedKnuth_eq_iff`: for top letters from a linear order, the image of
+  the two-line arrays consists of the pairs of semistandard tableaux of the same shape.
 * `TauCeti.robinsonSchenstedKnuth_map`: the correspondence commutes with relabelling the top
   letters, and the bottom letters by a monotone map, provided that bottom letters with the same
   image occur in weakly increasing order. This reduces two-line arrays to arrays of distinct
@@ -242,12 +253,6 @@ private theorem lt_or_eq_of_mem_flatten_snd_append [Preorder α] {ws : List (α 
   rcases mem_append.mp ((flatten_appendToRow_perm _ _ _).subset hx) with hx | hx
   · exact lt_or_eq_of_mem_flatten_robinsonSchenstedKnuth_snd h hx
   · exact .inr (mem_singleton.mp hx)
-
-/-- The pairs `(k, f k)` of a map `f` on `Fin n`, listed by `k`, form a two-line array. -/
-theorem sortedLE_map_toLex_ofFn_prodMk {γ : Type*} [Preorder γ] {n : ℕ} (f : Fin n → γ) :
-    ((ofFn fun k => (k, f k)).map toLex).SortedLE := by
-  rw [map_ofFn, sortedLE_ofFn_iff]
-  exact StrictMono.monotone fun i j hij => Prod.Lex.toLex_lt_toLex.mpr (.inl hij)
 
 section Preorder
 

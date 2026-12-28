@@ -10,6 +10,7 @@ public import Mathlib.Data.List.Perm.Subperm
 public import Mathlib.Data.List.Sort
 public import Mathlib.Order.Bounds.Defs
 public import Mathlib.Order.Interval.Set.Defs
+public import Mathlib.Order.Prod.Lex.Basic
 public import TauCeti.Data.List.GetD
 import Mathlib.Data.List.Chain
 
@@ -19,9 +20,10 @@ import Mathlib.Data.List.Chain
 A weakly increasing list stays weakly increasing after appending an entry exactly when its last
 entry, if any, is at most the new one. A sublist of a weakly increasing list is weakly increasing
 (`List.SortedLE.sublist`); in particular, if the image of `l₁ ++ l₂` under a map is weakly
-increasing, then so is the image of `l₁` (`List.SortedLE.of_map_append_left`). A list without
-repeated entries is strictly increasing exactly when it is weakly increasing
-(`List.Nodup.sortedLT_iff_sortedLE`).
+increasing, then so is the image of `l₁` (`List.SortedLE.of_map_append_left`). The pairs
+`(k, f k)` of a map `f` on `Fin n`, listed by `k`, are weakly increasing in the lexicographic order
+(`List.sortedLE_map_toLex_ofFn_prodMk`). A list without repeated entries is strictly increasing
+exactly when it is weakly increasing (`List.Nodup.sortedLT_iff_sortedLE`).
 
 For a linear order, inserting two entries into a list in either order gives the same list
 (`List.orderedInsert_comm`), and two lists which are permutations of each other have the same
@@ -74,6 +76,13 @@ initial part `l₁`. -/
 theorem SortedLE.of_map_append_left {β : Type*} {f : β → α} {l₁ l₂ : List β}
     (h : ((l₁ ++ l₂).map f).SortedLE) : (l₁.map f).SortedLE :=
   h.sublist ((sublist_append_left l₁ l₂).map f)
+
+/-- The pairs `(k, f k)` of a map `f` on `Fin n`, listed by `k`, are weakly increasing in the
+lexicographic order. -/
+theorem sortedLE_map_toLex_ofFn_prodMk {n : ℕ} (f : Fin n → α) :
+    ((ofFn fun k => (k, f k)).map toLex).SortedLE := by
+  rw [map_ofFn, sortedLE_ofFn_iff]
+  exact StrictMono.monotone fun i j hij => Prod.Lex.toLex_lt_toLex.mpr (.inl hij)
 
 /-- A list without repeated entries is strictly increasing exactly when it is weakly increasing. -/
 theorem Nodup.sortedLT_iff_sortedLE {α : Type*} [PartialOrder α] {l : List α} (hl : l.Nodup) :
