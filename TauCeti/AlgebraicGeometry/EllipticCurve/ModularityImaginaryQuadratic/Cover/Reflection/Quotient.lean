@@ -24,7 +24,8 @@ function field is the field of invariants of `w`, and the quotient morphism `C_m
 dominant `F`-morphism from `C_m` to a regular proper curve that is invariant under `w` factors
 uniquely through `D`. If `m` is odd and divides `n`, and `2` and `m` are invertible in `F`, then
 `D` has genus `(m - 1) / 2`; for `m = 3` it is a curve of genus one. No root of unity is needed in
-`F`. The image of the rational point `(O, 1)` of `C_m` is a rational point of `D`.
+`F`. The image of the rational point `(O, 1)` of `C_m` is a rational point of `D`. If `F` is perfect
+and `m` is invertible in `F`, then `D` is geometrically integral.
 
 ## Main definitions
 
@@ -162,7 +163,8 @@ theorem coverReflectionQuotientOrigin_over : coverReflectionQuotientOrigin hgen 
   rw [← coverCurveOrigin_coverReflectionQuotientMap, Category.assoc, comp_over,
     coverCurveOrigin_over]
 
-/-- **The quotient `C_m / ⟨w⟩` is geometrically integral** if `m` is invertible in `F`. -/
+/-- **The quotient `C_m / ⟨w⟩` is geometrically integral** if `F` is perfect and `m` is invertible
+in `F`. -/
 instance [PerfectField F] : GeometricallyIntegral
     ((coverReflectionQuotient hgen hy hS hR hnegR).toScheme ↘ Spec (.of F)) :=
   have := SmoothOfRelativeDimension.smooth 1

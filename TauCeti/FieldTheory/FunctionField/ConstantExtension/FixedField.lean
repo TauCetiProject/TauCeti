@@ -42,13 +42,6 @@ variable {k F K E : Type*} [Field k] [Field F] [Field K] [Field E]
   (hex : IsIntegrallyClosedIn k F) (h : constantCompositum F K E = ⊤)
   (H : Subgroup (F ≃ₐ[k] F))
 
-/-- The compositum `F ^ H · K` as an algebra over `F ^ H`. -/
-private noncomputable abbrev algebraAdjoinRange : Algebra (fixedField H)
-    (IntermediateField.adjoin K (Set.range (algebraMap (fixedField H) E))) :=
-  ((algebraMap (fixedField H) E).codRestrict
-    (IntermediateField.adjoin K (Set.range (algebraMap (fixedField H) E))).toSubring
-    fun x ↦ IntermediateField.subset_adjoin K _ ⟨x, rfl⟩).toAlgebra
-
 /-- **Fixed fields commute with extension of constants**: the field fixed by the extensions to
 `E = F · K` of a finite group `H` of automorphisms of `F` is the compositum `F ^ H · K`. -/
 theorem fixedField_map_constantExtensionHom [Algebra.IsAlgebraic k K] [Finite H] :
@@ -82,19 +75,15 @@ theorem genus_fixedField_map_constantExtensionHom [Algebra.IsSeparable k K] [Fin
     (hF : IsFunctionField k F) :
     genus K (fixedField (H.map (AlgEquiv.constantExtensionHom hex h))) =
       genus k (fixedField H) := by
-  rw [fixedField_map_constantExtensionHom hex h H]
-  set C' := IntermediateField.adjoin K (Set.range (algebraMap (fixedField H) E))
-  let : Algebra (fixedField H) C' := algebraAdjoinRange H
-  have : IsScalarTower (fixedField H) C' E := .of_algebraMap_eq fun _ ↦ rfl
+  rw [fixedField_map_constantExtensionHom hex h H, ← constantCompositum_def]
+  let C' := constantCompositum K (fixedField H) E
+  let : Algebra (fixedField H) C' := constantCompositumAlgebra K (fixedField H) E
+  have : IsScalarTower (fixedField H) C' E := isScalarTower_constantCompositum K (fixedField H) E
   have : IsScalarTower k C' E := .to₁₃₄ k K C' E
   have : IsScalarTower k (fixedField H) C' := .to₁₂₃ k (fixedField H) C' E
   refine genus_eq_genus_of_constantCompositum_eq_top (hF.fixedField H)
     ((fixedField H).val.isIntegrallyClosedIn (fixedField H).val.injective hex) ?_
-  -- `C'` is generated over `K` by the image of `F ^ H`, by definition.
-  rw [constantCompositum_eq_top_iff_adjoin_range_eq_top]
-  apply IntermediateField.map_injective C'.val
-  rw [IntermediateField.adjoin_map, ← Set.range_comp, ← AlgHom.fieldRange_eq_map,
-    IntermediateField.fieldRange_val]
-  rfl
+  rw [constantCompositum_eq_top_iff_adjoin_range_eq_top, ← constantCompositum_def]
+  exact (constantCompositum_eq_top_iff K (fixedField H) E C').2 rfl
 
 end TauCeti
