@@ -99,7 +99,7 @@ theorem exists_locallyFinite_contMDiff_coordinates [FiniteDimensional ℝ EM] [I
       (∀ i, ContMDiff (I.prod 𝓘(ℝ, F)) 𝓘(ℝ, F) ∞ fun p : TotalSpace F V ↦ L i p.proj p.snd) ∧
       (∀ i, ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F)) ∞
         fun p : M × F ↦ TotalSpace.mk' F (E := V) p.1 (R i p.1 p.2)) ∧
-      LocallyFinite (fun i ↦ {x | R i x ≠ 0}) ∧
+      LocallyFinite (fun i ↦ {x | L i x ≠ 0}) ∧ LocallyFinite (fun i ↦ {x | R i x ≠ 0}) ∧
       ∀ x (v : V x), ∑ᶠ i, R i x (L i x v) = v := by
   obtain ⟨f, hf, χ, hχ⟩ := SmoothPartitionOfUnity.exists_isSubordinate_sq (I := I)
     (isClosed_univ (X := M)) (fun z ↦ (trivializationAt F V z).baseSet)
@@ -115,7 +115,10 @@ theorem exists_locallyFinite_contMDiff_coordinates [FiniteDimensional ℝ EM] [I
     fun i x ↦ ((trivializationAt F V i).symmL ℝ x).comp (χ i x • ContinuousLinearMap.id ℝ F),
     fun i ↦ contMDiff_smul_continuousLinearMapAt _ (χ i).contMDiff (hts i),
     fun i ↦ contMDiff_smul_symmL _ (χ i).contMDiff (hts i),
-    f.locallyFinite.subset fun i x hx ↦ ?_, fun x v ↦ ?_⟩
+    f.locallyFinite.subset fun i x hx ↦ ?_, f.locallyFinite.subset fun i x hx ↦ ?_,
+    fun x v ↦ ?_⟩
+  · rw [← hsupp]
+    exact fun h ↦ hx (by simp [h])
   · rw [← hsupp]
     exact fun h ↦ hx (by simp [h])
   · have h (i : M) :

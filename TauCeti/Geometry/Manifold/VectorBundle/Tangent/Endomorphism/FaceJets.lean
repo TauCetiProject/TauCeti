@@ -71,7 +71,7 @@ private theorem exists_endomorphism_coordinates :
       (∀ i, ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] E)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
         fun p : M × (E →L[ℝ] E) ↦ TotalSpace.mk' (E →L[ℝ] E)
           (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) p.1 (R i p.1 p.2)) ∧
-      LocallyFinite (fun i ↦ {x | R i x ≠ 0}) ∧
+      LocallyFinite (fun i ↦ {x | L i x ≠ 0}) ∧ LocallyFinite (fun i ↦ {x | R i x ≠ 0}) ∧
       ∀ x (v : E →L[ℝ] E), ∑ᶠ i, R i x (L i x v) = v :=
   exists_locallyFinite_contMDiff_coordinates I (E →L[ℝ] E)
     (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
@@ -157,7 +157,7 @@ theorem FaceJetsCompatible.exists_contMDiff_tangentEndomorphism_hasFaceJets_eqOn
         TotalSpace.mk' (E →L[ℝ] E) (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
           (b p.2) (f p)) ∧
       HasFaceJets S a f ∧ ∀ t, ∀ y ∈ A, f (t, y) = g (t, y) := by
-  obtain ⟨L, R, hL, hR, hloc, hRL⟩ := exists_endomorphism_coordinates (I := I) (M := M)
+  obtain ⟨L, R, hL, hR, -, hloc, hRL⟩ := exists_endomorphism_coordinates (I := I) (M := M)
   -- For fixed `y`, the families are smooth in the parameters as maps into `End(E)`.
   have hslice (y : Y) : ContMDiff 𝓘(ℝ, ι → ℝ) (𝓘(ℝ, ι → ℝ).prod IY) ∞
       fun t : ι → ℝ ↦ (t, y) := contMDiff_id.prodMk contMDiff_const

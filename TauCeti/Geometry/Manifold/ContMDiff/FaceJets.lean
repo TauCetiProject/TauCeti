@@ -258,8 +258,7 @@ private theorem contMDiff_update_curve (i : ι) (t : ι → ℝ) (x : M) :
 
 private theorem contDiffAt_comp_update (hf : ContMDiff (𝓘(ℝ, ι → ℝ).prod I) 𝓘(ℝ, F) ∞ f) (i : ι)
     (t : ι → ℝ) (x : M) (m : ℕ) (c : ℝ) : ContDiffAt ℝ m (fun s ↦ f (update t i s, x)) c :=
-  ((hf.comp (contMDiff_update_curve i t x)).contDiff.of_le
-    (by exact_mod_cast le_top)).contDiffAt
+  (hf.comp (contMDiff_id.prodMk contMDiff_const)).contDiff.contDiffAt_comp_update i t m c
 
 /-- The jets of a sum are the sums of the jets. -/
 theorem HasFaceJets.add (hf : HasFaceJets S a f) (hg : HasFaceJets S b g)

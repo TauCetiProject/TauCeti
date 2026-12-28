@@ -22,7 +22,7 @@ Let `σ` be a nondegenerate two-form on `M` and `J₀` a `σ`-compatible almost 
 endomorphisms of `T_x M`. This file constructs a smooth retraction of a neighbourhood of this
 submanifold onto it, smoothly in `x`.
 
-In the Cayley chart at `J₀`, a structure `J` has the coordinate `η = (J₀ + J)⁻¹ (J₀ - J)`, and the
+In the Cayley chart at `J₀`, a structure `J` has the coordinate `η = (J₀ - J)(J₀ + J)⁻¹`, and the
 compatible structures correspond to the endomorphisms `η` which anticommute with `J₀`, are
 skew-adjoint for `σ` and lie in the open Cayley ball. The Cayley coordinate makes sense for every
 endomorphism `A` with `J₀ + A` invertible. The retraction takes the Cayley coordinate of `A`,
@@ -99,55 +99,16 @@ private theorem isUnit_add_of_compatible :
       hK.tames (J₀.almostComplexStructureAt_toLinearMap x).symm
       (LinearMap.coe_toContinuousLinearMap _)
 
-omit [IsManifold I ∞ M] in
-/-- An almost complex structure squares to `-1` as a continuous endomorphism. -/
-private theorem toContinuousLinearMap_mul_self (K : AlmostComplexStructure (TangentSpace I x)) :
-    (LinearMap.toContinuousLinearMap K.toLinearMap : TangentSpace I x →L[ℝ] TangentSpace I x) *
-      LinearMap.toContinuousLinearMap K.toLinearMap = -1 := by
-  ext v
-  exact K.apply_apply v
-
-include hK in
-/-- The Cayley coordinate of a compatible structure lies in the compatible Cayley ball. -/
-private theorem cayleyCoord_mem_compatibleCayleyBall :
-    (cayleyCoord (J₀.toEndomorphism x)
-      (LinearMap.toContinuousLinearMap K.toLinearMap)).toLinearMap ∈
-      (h₀.isNondegenerate.symplecticFormAt x).compatibleCayleyBall
-        (J₀.almostComplexStructureAt x) := by
-  have h : (cayleyCoord (J₀.toEndomorphism x)
-      (LinearMap.toContinuousLinearMap K.toLinearMap)).toLinearMap =
-        (J₀.almostComplexStructureAt x).cayley K := by
-    rw [AlmostComplexStructure.cayley_eq_cayleyFormula,
-      SmoothAlmostComplexStructure.almostComplexStructureAt_toLinearMap,
-      ← cayleyCoord_eq_cayleyFormula (congrArg ContinuousLinearMap.toLinearMap (J₀.square_neg x))
-        (LinearMap.ext K.apply_apply)]
-    exact ContinuousLinearMap.coe_cayleyCoord (V := E) _ _
-  rw [h]
-  exact ((h₀.compatibleAt x).cayley_mem_compatibleCayleyBall_iff hK.tames).2 hK
-
-include h₀ hK in
-/-- The Cayley coordinate of a compatible structure is its own compatible part. -/
-private theorem compatiblePart_cayleyCoord :
-    σ.compatiblePart J₀ x (cayleyCoord (J₀.toEndomorphism x)
-      (LinearMap.toContinuousLinearMap K.toLinearMap)) =
-      cayleyCoord (J₀.toEndomorphism x) (LinearMap.toContinuousLinearMap K.toLinearMap) := by
-  refine h₀.isNondegenerate.compatiblePart_of_mul_eq_neg_mul
-    (cayleyCoord_mul_eq_neg_mul (J₀.square_neg x) (toContinuousLinearMap_mul_self K))
-    fun v w ↦ ?_
-  simpa only [IsNondegenerate.symplecticFormAt_apply, ← flat_apply,
-    SmoothAlmostComplexStructure.almostComplexStructureAt_apply, ContinuousLinearMap.coe_coe] using
-    (SymplecticForm.mem_compatibleCayleyBall.1
-      (h₀.cayleyCoord_mem_compatibleCayleyBall hK)).2 v w
-
 include h₀ hK in
 /-- The retraction fixes the structures compatible with `σ`. -/
 @[simp]
 theorem compatibleRetraction_toContinuousLinearMap :
     σ.compatibleRetraction J₀ x (LinearMap.toContinuousLinearMap K.toLinearMap) =
       LinearMap.toContinuousLinearMap K.toLinearMap := by
-  rw [compatibleRetraction_def, h₀.compatiblePart_cayleyCoord hK]
+  rw [compatibleRetraction_def,
+    h₀.isNondegenerate.compatiblePart_cayleyCoord (h₀.compatibleAt x) hK]
   exact cayleyParam_cayleyCoord (IsUnit.ofNat_of_algebra (K := ℝ) two_ne_zero.isUnit)
-    (J₀.square_neg x) (toContinuousLinearMap_mul_self K)
+    (J₀.square_neg x) (AlmostComplexStructure.toContinuousLinearMap_mul_self (V := E) K)
     (h₀.isUnit_add_of_compatible hK)
 
 omit hK in
@@ -217,8 +178,9 @@ theorem exists_isOpen_contMDiffOn_compatibleRetraction (hf : ContMDiff IP I ∞ 
       hs.continuous).mem_nhds ((hu q).1 hq.1)] with q' hq' using (hu q').2 hq'
   · exact hσ.eventually_mem_compatibleCayleyBall (hC hq.1).continuousAt
       (fun q ↦ hσ.compatiblePart_mem_compatibleTangentSpace (h₀.compatibleAt _).invariant _) hq.2
-  · rw [Set.mem_ofPred_eq, hq, h₀.compatiblePart_cayleyCoord hK]
-    exact ⟨h₀.isUnit_add_of_compatible hK, h₀.cayleyCoord_mem_compatibleCayleyBall hK⟩
+  · rw [Set.mem_ofPred_eq, hq, hσ.compatiblePart_cayleyCoord (h₀.compatibleAt _) hK]
+    exact ⟨h₀.isUnit_add_of_compatible hK,
+      hσ.cayleyCoord_mem_compatibleCayleyBall (h₀.compatibleAt _) hK⟩
   · have h : IsUnit ((1 + σ.compatiblePart J₀ (f q) (cayleyCoord (J₀.toEndomorphism (f q)) (A q)) :
         TangentSpace I (f q) →L[ℝ] TangentSpace I (f q)) :
           TangentSpace I (f q) →ₗ[ℝ] TangentSpace I (f q)) := by
