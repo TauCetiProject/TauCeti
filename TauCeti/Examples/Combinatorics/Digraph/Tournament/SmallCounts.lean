@@ -46,9 +46,9 @@ All in the namespace `TauCeti.Examples.SmallTournaments`:
   `card_isTournament_card_isSpanningPath_eq_three_fin_four`,
   `card_isTournament_card_isSpanningPath_eq_five_fin_four`: these numbers occur for `24`, `16`
   and `24` of the tournaments on `Fin 4`.
-* `forall_reflTransGen_adj_iff_card_isSpanningPath_eq_five`,
-  `exists_isSpanningCycle_iff_card_isSpanningPath_eq_five`: a tournament on `Fin 4` is strongly
-  connected, equivalently has a spanning cycle, exactly when it has five spanning paths.
+* `forall_reflTransGen_adj_iff_card_isSpanningPath_eq_five_fin_four`,
+  `exists_isSpanningCycle_iff_card_isSpanningPath_eq_five_fin_four`: a tournament on `Fin 4` is
+  strongly connected, equivalently has a spanning cycle, exactly when it has five spanning paths.
 * `card_isSpanningPath_le_fifteen_of_fin_five`, `card_isSpanningPath_zmod_five`: a tournament on
   `Fin 5` has at most fifteen spanning paths, and the rotational tournament on `ZMod 5` has
   fifteen.
@@ -104,7 +104,7 @@ theorem isTournament_zmod_five :
   isTournament_iff_forall.2 (by decide)
 
 /-- The rotational tournament on `ZMod 5`, with arcs from each `i` to `i + 1` and `i + 2`, has
-fifteen spanning paths, the largest number for a tournament on five vertices
+fifteen spanning paths, the largest number for a tournament on `Fin 5`
 (`card_isSpanningPath_le_fifteen_of_fin_five`). -/
 theorem card_isSpanningPath_zmod_five :
     Nat.card {l : List (ZMod 5) //
@@ -148,7 +148,7 @@ private theorem card_isTournament_card_isSpanningPath_eq {n : ℕ} (k : ℕ) :
   rw [← card_isSpanningPath_ofForwardPairs, Equiv.trans_apply, ← Fintype.coe_finsetEquivSet,
     Equiv.apply_symm_apply, tournamentEquivForwardPairs_apply, ofForwardPairs_setOf_adj T.property]
 
-/-- A tournament on four vertices has one, three or five spanning paths. -/
+/-- A tournament on `Fin 4` has one, three or five spanning paths. -/
 theorem card_isSpanningPath_eq_one_or_eq_three_or_eq_five_of_fin_four {T : Digraph (Fin 4)}
     (hT : T.IsTournament) :
     Nat.card {l : List (Fin 4) // T.IsSpanningPath l} = 1 ∨
@@ -175,16 +175,16 @@ theorem card_isTournament_card_isSpanningPath_eq_three_fin_four :
   decide +kernel
 
 /-- Exactly `24` of the `64` tournaments on `Fin 4` have five spanning paths; these are the
-strongly connected ones (`forall_reflTransGen_adj_iff_card_isSpanningPath_eq_five`). -/
+strongly connected ones (`forall_reflTransGen_adj_iff_card_isSpanningPath_eq_five_fin_four`). -/
 theorem card_isTournament_card_isSpanningPath_eq_five_fin_four :
     Nat.card {T : Digraph (Fin 4) //
       T.IsTournament ∧ Nat.card {l : List (Fin 4) // T.IsSpanningPath l} = 5} = 24 := by
   rw [card_isTournament_card_isSpanningPath_eq]
   decide +kernel
 
-/-- A tournament on four vertices is strongly connected exactly when it has five spanning
+/-- A tournament on `Fin 4` is strongly connected exactly when it has five spanning
 paths. -/
-theorem forall_reflTransGen_adj_iff_card_isSpanningPath_eq_five {T : Digraph (Fin 4)}
+theorem forall_reflTransGen_adj_iff_card_isSpanningPath_eq_five_fin_four {T : Digraph (Fin 4)}
     (hT : T.IsTournament) :
     (∀ u v, Relation.ReflTransGen T.Adj u v) ↔
       Nat.card {l : List (Fin 4) // T.IsSpanningPath l} = 5 := by
@@ -197,14 +197,15 @@ theorem forall_reflTransGen_adj_iff_card_isSpanningPath_eq_five {T : Digraph (Fi
   revert s
   decide +kernel
 
-/-- A tournament on four vertices has a spanning cycle exactly when it has five spanning
+/-- A tournament on `Fin 4` has a spanning cycle exactly when it has five spanning
 paths. -/
-theorem exists_isSpanningCycle_iff_card_isSpanningPath_eq_five {T : Digraph (Fin 4)}
+theorem exists_isSpanningCycle_iff_card_isSpanningPath_eq_five_fin_four {T : Digraph (Fin 4)}
     (hT : T.IsTournament) :
     (∃ σ, T.IsSpanningCycle σ) ↔ Nat.card {l : List (Fin 4) // T.IsSpanningPath l} = 5 :=
-  (hT.exists_isSpanningCycle_iff).trans (forall_reflTransGen_adj_iff_card_isSpanningPath_eq_five hT)
+  hT.exists_isSpanningCycle_iff.trans
+    (forall_reflTransGen_adj_iff_card_isSpanningPath_eq_five_fin_four hT)
 
-/-- A tournament on five vertices has at most fifteen spanning paths. The bound is attained by
+/-- A tournament on `Fin 5` has at most fifteen spanning paths. The bound is attained by
 the rotational tournament on `ZMod 5` (`card_isSpanningPath_zmod_five`). -/
 theorem card_isSpanningPath_le_fifteen_of_fin_five {T : Digraph (Fin 5)} (hT : T.IsTournament) :
     Nat.card {l : List (Fin 5) // T.IsSpanningPath l} ≤ 15 := by

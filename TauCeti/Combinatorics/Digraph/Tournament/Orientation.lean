@@ -39,8 +39,8 @@ so it has no spanning cycle.
 * `Digraph.isSpanningPath_lt_iff`, `Digraph.card_isSpanningPath_lt`: the spanning paths of the
   digraph of `<` are the strictly increasing lists of all vertices, and on a finite linear order
   there is exactly one.
-* `Digraph.not_forall_reflTransGen_lt`, `Digraph.not_isSpanningCycle_lt`: on a nontrivial partial
-  order the digraph of `<` is not strongly connected, and on a finite one it has no spanning
+* `Digraph.not_forall_reflTransGen_lt`, `Digraph.not_isSpanningCycle_lt`: on a nontrivial
+  preorder the digraph of `<` is not strongly connected, and on a finite one it has no spanning
   cycle.
 -/
 
@@ -80,6 +80,11 @@ when the increasing pair `(b, a)` does not lie in `s`. -/
 theorem ofForwardPairs_adj_of_gt (h : b < a) : (ofForwardPairs s).Adj a b ↔ ⟨(b, a), h⟩ ∉ s := by
   simp [ofForwardPairs_adj, h, h.not_gt]
 
+/-- `Digraph.ofForwardPairs s` has no loops. -/
+@[simp]
+theorem not_ofForwardPairs_adj_self : ¬(ofForwardPairs s).Adj a a := by
+  simp [ofForwardPairs_adj]
+
 /-- Adjacency in `Digraph.ofForwardPairs s` is decidable when membership in `s` is, for
 instance when `s` is the coercion of a finset. -/
 instance [DecidablePred (· ∈ s)] : DecidableRel (ofForwardPairs s).Adj :=
@@ -89,8 +94,7 @@ instance [DecidablePred (· ∈ s)] : DecidableRel (ofForwardPairs s).Adj :=
 theorem isTournament_ofForwardPairs (s : Set {p : α × α // p.1 < p.2}) :
     (ofForwardPairs s).IsTournament := by
   refine isTournament_iff_forall.2 ⟨fun u v huv hvu => ?_, fun u v huv => ?_⟩
-  · rcases lt_or_gt_of_ne (show u ≠ v by rintro rfl; simp [ofForwardPairs_adj] at huv) with
-      h | h
+  · rcases lt_or_gt_of_ne (show u ≠ v by rintro rfl; simp at huv) with h | h
     · exact (ofForwardPairs_adj_of_gt h).1 hvu ((ofForwardPairs_adj_of_lt h).1 huv)
     · exact (ofForwardPairs_adj_of_gt h).1 huv ((ofForwardPairs_adj_of_lt h).1 hvu)
   · rcases lt_or_gt_of_ne huv with h | h
@@ -108,7 +112,7 @@ def tournamentEquivForwardPairs :
     ext a b
     rcases lt_trichotomy a b with h | rfl | h
     · simp [h]
-    · simp [ofForwardPairs_adj, hT.not_adj_self]
+    · simp [hT.not_adj_self]
     · simp [h, ← hT.adj_iff_not_adj h.ne']
   right_inv s := by
     ext p
@@ -148,7 +152,7 @@ theorem ofForwardPairs_univ :
   ext a b
   rcases lt_trichotomy a b with h | rfl | h
   · simp [h]
-  · simp [ofForwardPairs_adj]
+  · simp
   · simp [h, h.not_gt]
 
 end LinearOrder
@@ -166,6 +170,26 @@ theorem isSpanningPath_lt_iff {l : List α} :
   refine ⟨fun hl => ⟨List.sortedLT_iff_isChain.2 hl.isChain, hl.mem⟩, fun ⟨hs, hmem⟩ =>
     ⟨hs.nodup, hmem, List.sortedLT_iff_isChain.1 hs⟩⟩
 
+/-- On a nontrivial preorder, the digraph of `<` is not strongly connected: a vertex is
+reachable from a different vertex only when it lies strictly above it. -/
+theorem not_forall_reflTransGen_lt [Nontrivial α] :
+    ¬∀ u v, Relation.ReflTransGen ({ Adj := (· < ·) } : Digraph α).Adj u v := by
+  have hlt {u v : α} (huv : u ≠ v)
+      (h : Relation.ReflTransGen ({ Adj := (· < ·) } : Digraph α).Adj u v) : u < v := by
+    rcases Relation.reflTransGen_iff_eq_or_transGen.1 h with rfl | h
+    · exact absurd rfl huv
+    · rwa [Relation.transGen_eq_self] at h
+  intro h
+  obtain ⟨u, v, huv⟩ := exists_pair_ne α
+  exact lt_asymm (hlt huv (h u v)) (hlt huv.symm (h v u))
+
+/-- On a finite preorder, the digraph of `<` has no spanning cycle. In particular the
+transitive tournament on a finite linear order has none. -/
+theorem not_isSpanningCycle_lt [Finite α] (σ : Equiv.Perm α) :
+    ¬({ Adj := (· < ·) } : Digraph α).IsSpanningCycle σ := fun hσ =>
+  have := hσ.nontrivial
+  not_forall_reflTransGen_lt hσ.forall_reflTransGen_adj
+
 end Preorder
 
 /-- On a finite linear order, the digraph of `<`, the transitive tournament, has exactly one
@@ -177,32 +201,5 @@ theorem card_isSpanningPath_lt [LinearOrder α] [Finite α] :
   refine Nat.card_eq_one_iff_exists.2 ⟨⟨l, hl⟩, fun ⟨m, hm⟩ => Subtype.ext ?_⟩
   rw [isSpanningPath_lt_iff] at hl hm
   exact hm.1.eq_of_mem_iff hl.1 fun v => by simp [hl.2 v, hm.2 v]
-
-section PartialOrder
-
-variable [PartialOrder α]
-
-/-- On a nontrivial partial order, the digraph of `<` is not strongly connected: a vertex is
-reachable only from the vertices below it. -/
-theorem not_forall_reflTransGen_lt [Nontrivial α] :
-    ¬∀ u v, Relation.ReflTransGen ({ Adj := (· < ·) } : Digraph α).Adj u v := by
-  have hle : ∀ {u v : α}, Relation.ReflTransGen ({ Adj := (· < ·) } : Digraph α).Adj u v →
-      u ≤ v := by
-    intro u v huv
-    induction huv with
-    | refl => exact le_rfl
-    | tail _ hlt ih => exact ih.trans hlt.le
-  intro h
-  obtain ⟨u, v, huv⟩ := exists_pair_ne α
-  exact huv (le_antisymm (hle (h u v)) (hle (h v u)))
-
-/-- On a finite partial order, the digraph of `<` has no spanning cycle. In particular the
-transitive tournament on a finite linear order has none. -/
-theorem not_isSpanningCycle_lt [Finite α] (σ : Equiv.Perm α) :
-    ¬({ Adj := (· < ·) } : Digraph α).IsSpanningCycle σ := fun hσ =>
-  have := hσ.nontrivial
-  not_forall_reflTransGen_lt hσ.forall_reflTransGen_adj
-
-end PartialOrder
 
 end Digraph
