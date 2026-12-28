@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import Mathlib.RingTheory.PowerSeries.Substitution
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 import TauCeti.RingTheory.Idempotents.Connected.Polynomial
 
 /-!

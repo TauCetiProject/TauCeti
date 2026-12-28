@@ -134,8 +134,7 @@ theorem constantPositiveLoop_mem_positiveLoopStabilizer_loopPoint_iff {g : WithC
   rw [mem_positiveLoopStabilizer_loopPoint_iff, mem_parabolic_iff_forall_coeff_conjugate_eq_zero]
   have hop (h : H) (n : ℤ) : ((conjugate R l.oppositeCocharacter g).ofConv h).coeff n =
       g.ofConv (conjugationCoeff l (-n) h) := by
-    rw [conjugate_oppositeCocharacter, conjugationCoeff_apply, ← coeff_conjugate]
-    simp [AlgHom.mapValue_apply]
+    rw [coeff_conjugate_oppositeCocharacter, conjugationCoeff_apply, coeff_conjugate]
   simp only [hop, ofConv_constantPositiveLoop_apply]
   constructor
   · intro hg h n hn

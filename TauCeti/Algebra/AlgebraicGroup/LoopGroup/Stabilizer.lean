@@ -115,9 +115,7 @@ polar part. -/
 theorem mem_positiveLoopStabilizer_iff {g : WithConv (H →ₐ[k] R⟦X⟧)} :
     g ∈ positiveLoopStabilizer x R ↔
       ∀ h, ∀ n < 0, ((positiveLoopConjInv x R g).ofConv h).coeff n = 0 :=
-  mem_positiveLoopStabilizer.trans <|
-    (iff_of_eq (congrArg (positiveLoopConjInv x R g ∈ MonoidHom.range ·)
-      (positiveLoopToLoop_app_hom k H (.of k R)))).symm.trans mem_range_positiveLoopToLoop_app_iff
+  mem_positiveLoopStabilizer.trans mem_range_mapValue_ofPowerSeriesAlg_iff
 
 /-- The stabilizer of `x` is a subfunctor of `L⁺G`: the image of a positive loop in the stabilizer
 under a map of coefficient algebras is in the stabilizer. -/

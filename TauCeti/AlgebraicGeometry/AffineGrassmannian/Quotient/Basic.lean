@@ -264,6 +264,8 @@ theorem positiveLoopPerm_projection_app {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ}
       (loopGrassmannianProjection k H).app A
         (ULift.up (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g * x)) := by
   rw [← positiveLoopToLoop_app_apply k H A.unop.unop g, positiveLoopPerm_apply]
+  -- `exact`, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
+  -- unfolding.
   exact smul_loopGrassmannianProjection_app k H A _ x
 
 /-- The action of positive loops is natural in the coefficient algebra. -/
@@ -339,12 +341,8 @@ theorem loopGrassmannianExtend_injective (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
     _ (CommAlgCat.generate_singleton_op_mem_fpqcTopology
       (CommAlgCat.ofHom (Algebra.ofId k A.unop.unop))
         (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance))
-  intro z z' h
-  refine hsep.ext fun B f hf ↦ ?_
-  obtain ⟨C, a, b, hb, rfl⟩ := hf
-  obtain ⟨⟩ := hb
-  rw [op_comp, Functor.map_comp, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-    ← loopGrassmannianExtend_def, ← loopGrassmannianExtend_def, h]
+  rw [funext (loopGrassmannianExtend_def A)]
+  exact Presieve.isSeparatedFor_singleton.mp (Presieve.isSeparatedFor_iff_generate.mpr hsep)
 
 /-- The point of the loop Grassmannian over the base ring `k` given by a loop `x ∈ LG(k)`, the class
 of `x`. -/
@@ -357,6 +355,18 @@ theorem loopGrassmannianClass_def (x : WithConv (H →ₐ[k] k⸨X⸩)) :
     loopGrassmannianClass x =
       (loopGrassmannianProjection k H).app (op (op (.of k k))) (ULift.up x) :=
   (rfl)
+
+/-- The class of the trivial loop is the base point. -/
+@[simp]
+theorem loopGrassmannianClass_one :
+    loopGrassmannianClass (1 : WithConv (H →ₐ[k] k⸨X⸩)) = loopGrassmannianBasePoint k H _ :=
+  loopGrassmannianProjection_app_one k H _
+
+/-- The extension of the base point is the base point. -/
+@[simp]
+theorem loopGrassmannianExtend_basePoint (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) :
+    loopGrassmannianExtend A (loopGrassmannianBasePoint k H _) = loopGrassmannianBasePoint k H A :=
+  loopGrassmannian_map_basePoint k H _
 
 /-- The extension of the class of a loop `x` is the class of the image of `x`. -/
 theorem loopGrassmannianExtend_class (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
