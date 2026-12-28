@@ -34,7 +34,7 @@ unfolded by hand.
 * `UpperHalfPlane.num_sub_smul_mul_denom`: the difference formula
   `g • z - g • τ = det g · (z - τ) / ((cz + d)(cτ + d))` for `det g > 0`, with the denominator of
   `g • z` cleared.
-* `UpperHalfPlane.smul_eq_vadd_smul_of_lowerLeft_eq_zero`: an upper triangular real matrix
+* `UpperHalfPlane.smul_eq_vadd_smul_of_apply_one_zero_eq_zero`: an upper triangular real matrix
   of positive determinant acts by scaling by `a / d` followed by translation by `b / d`.
 * `UpperHalfPlane.coe_smul_of_apply_zero_one_eq_zero`: an upper triangular element
   `!![a, b; 0, a⁻¹]` of `SL(2, ℝ)` acts on `ℍ` by `τ ↦ a ^ 2 * τ + a * b`.
@@ -117,14 +117,14 @@ lemma σ_eq_refl_of_det_pos {g : GL (Fin 2) ℝ}
 
 /-- An upper triangular real matrix with positive diagonal ratio acts on the upper half-plane
 by scaling by `a / d` and then translating by `b / d`. -/
-theorem smul_eq_vadd_smul_of_lowerLeft_eq_zero {g : GL (Fin 2) ℝ} (hg : g 1 0 = 0)
+theorem smul_eq_vadd_smul_of_apply_one_zero_eq_zero {g : GL (Fin 2) ℝ} (hg : g 1 0 = 0)
     (hpos : 0 < g 0 0 / g 1 1) (τ : ℍ) :
     g • τ = (g 0 1 / g 1 1 : ℝ) +ᵥ (⟨g 0 0 / g 1 1, hpos⟩ : {x : ℝ // 0 < x}) • τ := by
   have hd : ((g 1 1 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr fun h ↦ by
     simp [h] at hpos
   have hdet : 0 < g.det.val := by
     rw [Matrix.GeneralLinearGroup.val_det_apply]
-    exact Matrix.GeneralLinearGroup.det_pos_of_lowerLeft_eq_zero hg hpos
+    exact Matrix.GeneralLinearGroup.det_pos_of_apply_one_zero_eq_zero_of_div_pos hg hpos
   apply UpperHalfPlane.ext
   rw [coe_smul_of_det_pos hdet, coe_vadd, coe_pos_real_smul, num, denom, hg]
   simp only [Complex.ofReal_zero, zero_mul, zero_add, Complex.real_smul, Complex.ofReal_div]

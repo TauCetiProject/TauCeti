@@ -74,7 +74,7 @@ theorem toGLReal_smul_eq_vadd_smul (hn : 0 < n) {A : FixedDetMatrix (Fin 2) ℤ 
       repsScale hn hA := by
     apply Subtype.ext
     simp only [toGLReal_apply, coe_repsScale]
-  rw [UpperHalfPlane.smul_eq_vadd_smul_of_lowerLeft_eq_zero
+  rw [UpperHalfPlane.smul_eq_vadd_smul_of_apply_one_zero_eq_zero
     (by simp only [toGLReal_apply, hA.1, Int.cast_zero]) hc, hscale, toGLReal_apply, toGLReal_apply]
 
 end FixedDetMatrices

@@ -357,10 +357,10 @@ theorem _root_.ModularForm.slash_upperTriangular_eq (k : ℤ) (f : ℍ → ℂ)
     {u : GL (Fin 2) ℝ} (hu : u 1 0 = 0) (hc : 0 < u 0 0 / u 1 1) :
     f ∣[k] u = (((|u.det.val| : ℝ) : ℂ) ^ (k - 1) * ((u 1 1 : ℝ) : ℂ) ^ (-k)) •
       fun τ ↦ f ((u 0 1 / u 1 1 : ℝ) +ᵥ ((⟨u 0 0 / u 1 1, hc⟩ : {x : ℝ // 0 < x}) • τ)) := by
-  have hdet := Matrix.GeneralLinearGroup.det_pos_of_lowerLeft_eq_zero hu hc
+  have hdet := Matrix.GeneralLinearGroup.det_pos_of_apply_one_zero_eq_zero_of_div_pos hu hc
   funext τ
   rw [ModularForm.slash_apply, UpperHalfPlane.σ_eq_refl_of_det_pos hdet,
-    UpperHalfPlane.smul_eq_vadd_smul_of_lowerLeft_eq_zero hu hc, denom, hu]
+    UpperHalfPlane.smul_eq_vadd_smul_of_apply_one_zero_eq_zero hu hc, denom, hu]
   simp only [ContinuousAlgEquiv.refl_apply, Complex.ofReal_zero, zero_mul, zero_add,
     Pi.smul_apply, smul_eq_mul]
   ring

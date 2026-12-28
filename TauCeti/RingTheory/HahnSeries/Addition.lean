@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.NoZeroSMulDivisors.Defs
 public import Mathlib.RingTheory.HahnSeries.Addition
 
 /-!
@@ -45,23 +46,40 @@ theorem TauCeti.hahnSeries_single_smul {Γ R V : Type*} [PartialOrder Γ] [Zero 
 
 namespace HahnSeries
 
-variable {Γ K : Type*} [LinearOrder Γ] [Field K]
-
 /-- Multiplication by a nonzero scalar preserves the support of a Hahn series. -/
 @[simp]
-theorem support_smul_of_ne_zero {c : K} (hc : c ≠ 0) (x : HahnSeries Γ K) :
+theorem support_smul_of_ne_zero {Γ R V : Type*} [PartialOrder Γ] [Zero R] [Zero V]
+    [SMulZeroClass R V] [NoZeroSMulDivisors R V] {c : R} (hc : c ≠ 0) (x : HahnSeries Γ V) :
     (c • x).support = x.support := by
   ext g
-  simp [mem_support, hc]
+  simp only [mem_support, coeff_smul, ne_eq]
+  constructor
+  · intro h hx
+    exact h (by rw [hx, smul_zero])
+  · intro hx hcx
+    exact hx ((eq_zero_or_eq_zero_of_smul_eq_zero hcx).resolve_left hc)
 
 /-- Multiplication by a nonzero scalar preserves the order of a Hahn series. -/
 @[simp]
-theorem orderTop_smul_of_ne_zero {c : K} (hc : c ≠ 0) (x : HahnSeries Γ K) :
+theorem orderTop_smul_of_ne_zero {Γ R V : Type*} [PartialOrder Γ] [Zero R] [Zero V]
+    [SMulZeroClass R V] [NoZeroSMulDivisors R V] {c : R} (hc : c ≠ 0)
+    (x : HahnSeries Γ V) :
     (c • x).orderTop = x.orderTop := by
-  apply le_antisymm
-  · have h := orderTop_le_orderTop_smul c⁻¹ (c • x)
-    rwa [smul_smul, inv_mul_cancel₀ hc, one_smul] at h
-  · exact orderTop_le_orderTop_smul c x
+  have hs := support_smul_of_ne_zero hc x
+  have hcx : c • x = 0 ↔ x = 0 := by
+    constructor
+    · intro h
+      ext g
+      have hg : c • x.coeff g = 0 := by
+        simpa only [coeff_smul, coeff_zero] using
+          congrArg (fun y : HahnSeries Γ V ↦ y.coeff g) h
+      exact (eq_zero_or_eq_zero_of_smul_eq_zero hg).resolve_left hc
+    · rintro rfl
+      exact smul_zero c
+  unfold orderTop
+  split_ifs <;> simp_all
+  subst x
+  simp_all
 
 /-- Truncating below `c` leaves a monomial of exponent less than `c` unchanged. -/
 theorem truncLT_single_of_lt {Γ R : Type*} [PartialOrder Γ] [DecidableLT Γ] [Zero R] {c i : Γ}
