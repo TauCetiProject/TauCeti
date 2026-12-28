@@ -904,14 +904,11 @@ lemma pullbackSquareMap_eq_eqToHom_comp (w : r ≫ i' = i ≫ g) (η : (pullback
     pullbackSquareMap w η =
       eqToHom ((pullback_obj_comp r.hom i'.hom L).symm.trans
           (congrArg (fun h : A ⟶ Y' ↦ (pullback h.hom).obj L) w)) ≫
-        (pullbackCompIso i.hom g.hom).hom.app L ≫ (pullback i.hom).map η :=
-  by
-    rw [pullbackSquareMap, pullbackSquareIso, Iso.trans_inv, Iso.trans_inv,
-      Iso.symm_inv, eqToIso.inv, Category.assoc, Category.assoc,
-      ← cancel_epi ((pullbackCompIso r.hom i'.hom).hom.app L), Iso.app_inv,
-      Iso.hom_inv_id_app_assoc, pullbackCompIso_hom_app_eq_eqToHom, eqToHom_trans_assoc]
-    -- Both transports use the equality of composites supplied by the square.
-    rfl
+        (pullbackCompIso i.hom g.hom).hom.app L ≫ (pullback i.hom).map η := by
+  simp only [pullbackSquareMap, pullbackSquareIso_def, Iso.trans_inv, Iso.symm_inv,
+    eqToIso.inv, Iso.app_hom, Iso.app_inv, Category.assoc]
+  rw [← cancel_epi ((pullbackCompIso r.hom i'.hom).hom.app L), Iso.hom_inv_id_app_assoc,
+    pullbackCompIso_hom_app_eq_eqToHom r.hom i'.hom L, eqToHom_trans_assoc]
 
 /-- On a fibre, restriction transports along the square and then applies the coefficient map. -/
 @[simp]

@@ -212,11 +212,9 @@ lemma ofLE_comp_singularCochainFiltrationIso_hom {a b : ℤ} (hab : X a ⊆ X b)
       (singularCochainFiltrationIso R k M X b).hom ≫
         extendMap (TopPair.singularCochainComplexMap (R := R) (k := k) (M := M)
           (TopTriple.totalToOuter.app (TopTriple.ofSubset hab))) ComplexShape.embeddingUpNat :=
-  -- As above, the stages are related to the pairs of the triple only definitionally, so the
-  -- equations are composed directly rather than by `rw`.
-  (Iso.eq_comp_inv _).1 <| (Subobject.ofLE_mk_le_mk_of_comm
-    (f₁ := singularCochainFiltrationι R k M X b) (f₂ := singularCochainFiltrationι R k M X a) _
-    (extendMap_comp_singularCochainFiltrationι R k M hab)).trans (Category.assoc _ _ _).symm
+  Subobject.ofLE_mk_comp_underlyingIso_hom
+    (singularCochainFiltrationι R k M X b) (singularCochainFiltrationι R k M X a) _
+    (extendMap_comp_singularCochainFiltrationι R k M hab)
 
 /-- An increasing family of subsets gives a decreasing filtration of singular cochains. -/
 lemma antitone_singularCochainFiltration (hX : Monotone X) :

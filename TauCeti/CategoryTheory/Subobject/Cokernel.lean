@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
-public import Mathlib.CategoryTheory.Subobject.Basic
+public import TauCeti.CategoryTheory.Subobject.Basic
 
 /-!
 # Cokernels of inclusions of subobjects
@@ -53,13 +53,6 @@ lemma π_cokernelOfLEIsoOfEq_hom {A B A' B' : Subobject X} (hA : A = A') (hB : B
   subst hA hB
   simp [cokernelOfLEIsoOfEq, ofLE_refl]
 
-private noncomputable def ofLEArrowIso {A B : C} (i : A ⟶ X) (j : B ⟶ X) [Mono i] [Mono j]
-    (f : A ⟶ B) (hf : f ≫ j = i) :
-    Arrow.mk (ofLE (Subobject.mk i) (Subobject.mk j) (mk_le_mk_of_comm f hf)) ≅ Arrow.mk f :=
-    (Arrow.isoMk (underlyingIso i) (underlyingIso j)
-      ((Iso.eq_comp_inv _).1 ((ofLE_mk_le_mk_of_comm f hf).trans
-        (Category.assoc _ _ _).symm)).symm)
-
 /-- For monomorphisms `i : A ⟶ X` and `j : B ⟶ X` and a map `f : A ⟶ B` over `X`, the cokernel of
 the inclusion of the subobject `i` into the subobject `j` is `Q`, for any cokernel `g : B ⟶ Q`
 of `f`. -/
@@ -81,7 +74,7 @@ lemma π_cokernelOfLEIsoOfIsColimit_hom {A B Q : C} (i : A ⟶ X) (j : B ⟶ X) 
     cokernel.π _ ≫ (cokernelOfLEIsoOfIsColimit i j f hf hg).hom = (underlyingIso j).hom ≫ g :=
   by
     rw [cokernelOfLEIsoOfIsColimit, CokernelCofork.mapIsoOfIsColimit_hom]
-    -- The right component of (ofLEArrowIso i j f hf).hom reduces to (underlyingIso j).hom.
+    rw [← ofLEArrowIso_hom_right i j f hf]
     -- The two ofπ projections reduce to cokernel.π _ and g.
     exact CokernelCofork.π_mapOfIsColimit (CokernelCofork.ofπ g w) (cokernelIsCokernel _)
       (ofLEArrowIso i j f hf).hom

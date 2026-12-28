@@ -15,6 +15,7 @@ public import TauCeti.Topology.Category.TopPair
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Algebra.Category.ModuleCat.Range
 import TauCeti.Algebra.Homology.Embedding.ExtendSubobject
+import TauCeti.CategoryTheory.Subobject.Basic
 import TauCeti.CategoryTheory.Subobject.FactorThru
 
 /-!
@@ -157,9 +158,8 @@ lemma ofLE_comp_chainFiltrationIso_hom {a b : ℤ} (hab : X a ⊆ X b) :
     Subobject.ofLE _ _ (chainFiltration_mono F hab) ≫ (chainFiltrationIso F X b).hom =
       (chainFiltrationIso F X a).hom ≫
         extendMap (F.map (TopPair.ofInclusion hab).map) ComplexShape.embeddingDownNat :=
-  (Iso.eq_comp_inv _).1 <| (Subobject.ofLE_mk_le_mk_of_comm
-    (f₁ := chainFiltrationι F X a) (f₂ := chainFiltrationι F X b) _
-    (extendMap_comp_chainFiltrationι F hab)).trans (Category.assoc _ _ _).symm
+  Subobject.ofLE_mk_comp_underlyingIso_hom (chainFiltrationι F X a) (chainFiltrationι F X b) _
+    (extendMap_comp_chainFiltrationι F hab)
 
 /-- An increasing family of subsets gives an increasing filtration of chains. -/
 lemma monotone_chainFiltration (hX : Monotone X) : Monotone (chainFiltration F X) :=

@@ -166,10 +166,8 @@ lemma ofLE_comp_cochainFiltrationIso_hom {a b : ℤ} (hab : X a ⊆ X b) :
       (cochainFiltrationIso L X b).hom ≫
         extendMap ((TopTriple.ofSubset hab).directCochainComplexTotalToOuter L)
           ComplexShape.embeddingUpNat :=
-  (Iso.eq_comp_inv _).1 <| (Subobject.ofLE_mk_le_mk_of_comm
-    (f₁ := cochainFiltrationι L X b) (f₂ := cochainFiltrationι L X a) _
-    (extendMap_directCochainComplexTotalToOuter_comp_cochainFiltrationι L hab)).trans
-      (Category.assoc _ _ _).symm
+  Subobject.ofLE_mk_comp_underlyingIso_hom (cochainFiltrationι L X b) (cochainFiltrationι L X a) _
+    (extendMap_directCochainComplexTotalToOuter_comp_cochainFiltrationι L hab)
 
 /-- An increasing family of subsets gives a decreasing filtration of cochains. -/
 lemma antitone_cochainFiltration (hX : Monotone X) : Antitone (cochainFiltration L X) :=

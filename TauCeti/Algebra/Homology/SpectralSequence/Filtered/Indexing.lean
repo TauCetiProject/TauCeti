@@ -60,6 +60,10 @@ bijection of `ℤ × ℤ`.
   (`CochainComplex.homologicalFiltrationSpectralSequenceMap`), functorially, which on the first page
   is the map in homology of the induced morphisms of graded pieces
   (`CochainComplex.homologicalFiltrationSpectralSequenceFirstPageXIso_hom_naturality`).
+  Filtered isomorphisms induce isomorphisms of homological spectral sequences
+  (`CochainComplex.homologicalFiltrationSpectralSequenceIso`). Quasi-isomorphisms on graded
+  pieces give isomorphisms on every page `r ≥ 1`
+  (`CochainComplex.isIso_homologicalFiltrationSpectralSequenceMap_hom_f`).
 
 For finite filtrations both converge strongly, to the graded pieces of the induced filtration of
 the cohomology of `K`
@@ -770,6 +774,59 @@ theorem homologicalFiltrationSpectralSequenceFirstPageXIso_hom_naturality (f : K
   simp only [Category.assoc]
   -- The two sides differ only in the proof of `p - 1 ≤ p` inside the morphism `φ`.
   rfl
+
+/-- A filtered retraction induces a retraction on the associated spectral sequences. -/
+lemma homologicalFiltrationSpectralSequenceMap_comp_eq_id (f : K ⟶ L) (g : L ⟶ K)
+    (hf : ∀ p, (G p).Factors ((F p).arrow ≫ f)) (hg : ∀ p, (F p).Factors ((G p).arrow ≫ g))
+    (e : f ≫ g = 𝟙 K) :
+    homologicalFiltrationSpectralSequenceMap hF hG f hf ≫
+      homologicalFiltrationSpectralSequenceMap hG hF g hg = 𝟙 _ := by
+  rw [← homologicalFiltrationSpectralSequenceMap_comp _ _ _ _
+      (fun p ↦ by rw [e, Category.comp_id]; exact Subobject.factors_self _),
+    homologicalFiltrationSpectralSequenceMap_congr e, homologicalFiltrationSpectralSequenceMap_id]
+
+variable (hF hG) in
+/-- An isomorphism preserving the increasing filtrations in both directions identifies their
+spectral sequences. -/
+noncomputable def homologicalFiltrationSpectralSequenceIso (e : K ≅ L)
+    (h : ∀ p, (G p).Factors ((F p).arrow ≫ e.hom))
+    (h' : ∀ p, (F p).Factors ((G p).arrow ≫ e.inv)) :
+    homologicalFiltrationSpectralSequence F hF ≅ homologicalFiltrationSpectralSequence G hG where
+  hom := homologicalFiltrationSpectralSequenceMap hF hG e.hom h
+  inv := homologicalFiltrationSpectralSequenceMap hG hF e.inv h'
+  hom_inv_id := homologicalFiltrationSpectralSequenceMap_comp_eq_id _ _ h h' e.hom_inv_id
+  inv_hom_id := homologicalFiltrationSpectralSequenceMap_comp_eq_id _ _ h' h e.inv_hom_id
+
+variable (hF hG) in
+@[simp]
+lemma homologicalFiltrationSpectralSequenceIso_hom (e : K ≅ L)
+    (h : ∀ p, (G p).Factors ((F p).arrow ≫ e.hom))
+    (h' : ∀ p, (F p).Factors ((G p).arrow ≫ e.inv)) :
+    (homologicalFiltrationSpectralSequenceIso hF hG e h h').hom =
+      homologicalFiltrationSpectralSequenceMap hF hG e.hom h := (rfl)
+
+variable (hF hG) in
+@[simp]
+lemma homologicalFiltrationSpectralSequenceIso_inv (e : K ≅ L)
+    (h : ∀ p, (G p).Factors ((F p).arrow ≫ e.hom))
+    (h' : ∀ p, (F p).Factors ((G p).arrow ≫ e.inv)) :
+    (homologicalFiltrationSpectralSequenceIso hF hG e h h').inv =
+      homologicalFiltrationSpectralSequenceMap hG hF e.inv h' := (rfl)
+
+/-- A map of increasing filtrations inducing quasi-isomorphisms on graded pieces gives an
+isomorphism at every position on every page from the first onwards. -/
+theorem isIso_homologicalFiltrationSpectralSequenceMap_hom_f (f : K ⟶ L)
+    (hf : ∀ p, (G p).Factors ((F p).arrow ≫ f))
+    (h : ∀ p, QuasiIso (homologicalFiltrationGradedMap hF hG f hf p))
+    (r : ℤ) (hr : 1 ≤ r) (pq : ℤ × ℤ) :
+    IsIso (((homologicalFiltrationSpectralSequenceMap hF hG f hf).hom r hr).f pq) := by
+  refine SpectralSequence.Hom.isIso_hom_f_of_le _ 1 le_rfl (fun pq ↦ ?_) r hr pq
+  obtain ⟨p, q⟩ := pq
+  have e := homologicalFiltrationSpectralSequenceFirstPageXIso_hom_naturality
+    (hF := hF) (hG := hG) f hf p q
+  rw [← Iso.eq_comp_inv] at e
+  rw [e]
+  infer_instance
 
 end HomologicalMap
 

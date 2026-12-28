@@ -113,8 +113,7 @@ lemma twistedChainComplexMap_naturality_pair :
         LocalCoefficientSystem.twistedChainComplexMap (Hom.fst f) L =
       twistedSubspaceChainComplexMap f L ≫
         LocalCoefficientSystem.twistedChainComplexMap Q.map L := by
-  rw [twistedSubspaceChainComplexMap_def, subspaceSystemPullbackIso_def,
-    LocalCoefficientSystem.pullbackSquareIso_def]
+  rw [twistedSubspaceChainComplexMap_def, subspaceSystemPullbackIso_def]
   exact LocalCoefficientSystem.twistedChainComplexMap_naturality_square
     P.map (Hom.fst f) (Hom.snd f) Q.map L (Hom.w f).symm
 
@@ -693,13 +692,10 @@ lemma twistedHomologyMap_comp_twistedHomologyMap_eq_of_fst_comp_eq
   simp only [← LocalCoefficientSystem.twistedChainComplexCoefficientMap_comp_assoc]
   congr 2
   ext x : 2
-  simp only [eqToHom_map, eqToHom_app, NatTrans.comp_app, Iso.trans_hom, Iso.symm_hom,
-    Iso.app_inv, Iso.app_hom, eqToIso.hom, LocalCoefficientSystem.pullbackCompIso_inv_app_app,
-    LocalCoefficientSystem.pullbackCompIso_hom_app_app, eqToHom_trans]
-  -- Every component is now an identification of fibres of `S` over equal points. The identities
-  -- are stated on composites of whiskered functors, which match the neighbouring `eqToHom`s only
-  -- up to unfolding, so `erw` removes them.
-  erw [Category.id_comp, Category.comp_id, eqToHom_trans, eqToHom_trans]
+  simp only [eqToHom_map, eqToHom_app, NatTrans.comp_app,
+    LocalCoefficientSystem.pullbackSquareIso_hom_app, eqToHom_trans]
+  -- The intermediate fibres agree only after unfolding the pullback functors.
+  erw [eqToHom_trans, eqToHom_trans]
 
 end AmbientComponent
 
