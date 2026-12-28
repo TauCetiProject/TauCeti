@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovDiffusion.Semigroup
-public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 import TauCeti.Analysis.Semigroups.CauchyProblem.Uniqueness
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 import TauCeti.MeasureTheory.Function.L2Space
