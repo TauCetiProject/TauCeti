@@ -93,8 +93,7 @@ namespace CategoryTheory.Functor
 
 variable {C : Type*} [Category* C] {D : Type*} [Category* D] (u : C ⥤ D)
   (A : Type*) [Category* A] [Abelian A] (J : GrothendieckTopology C)
-  (K : GrothendieckTopology D) [u.IsContinuous J K] [HasSheafify J A] [HasSheafify K A]
-  {ι : Type*} (c : ComplexShape ι)
+  (K : GrothendieckTopology D) [u.IsContinuous J K] {ι : Type*} (c : ComplexShape ι)
 
 /-- The presheaf homology of the pushed-forward complex is naturally isomorphic to
 the precomposition of its presheaf homology with the opposite continuous functor. -/
@@ -113,6 +112,19 @@ noncomputable def pushforwardPresheafHomologyIso (i : ι) :
       (Functor.mapHomologicalComplexCompIso (Iso.refl _) _).symm)
     (HomologicalComplex.homologyFunctor _ c i) ≪≫
     Functor.isoWhiskerLeft _ (W.mapHomologicalComplexCompHomologyFunctorIso c i)
+
+/-- The pushforward comparison first applies homology to the complex-level comparison with
+precomposition, then commutes homology with precomposition. -/
+lemma pushforwardPresheafHomologyIso_hom_app (i : ι) (L : HomologicalComplex (Sheaf K A) c) :
+    (u.pushforwardPresheafHomologyIso A J K c i).hom.app L =
+      (HomologicalComplex.homologyFunctor _ c i).map
+        ((Functor.mapHomologicalComplexCompIso (Iso.refl _) c ≪≫
+          NatIso.mapHomologicalComplex
+            (u.sheafPushforwardContinuousCompSheafToPresheafIso A J K) c ≪≫
+          (Functor.mapHomologicalComplexCompIso (Iso.refl _) c).symm).hom.app L) ≫
+      (((whiskeringLeft Cᵒᵖ Dᵒᵖ A).obj u.op).mapHomologicalComplexCompHomologyFunctorIso
+        c i).hom.app
+        (((sheafToPresheaf K A).mapHomologicalComplex c).obj L) := (rfl)
 
 end CategoryTheory.Functor
 
