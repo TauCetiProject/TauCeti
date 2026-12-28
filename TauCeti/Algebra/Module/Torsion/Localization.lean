@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Localization.BaseChange
 public import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 import Mathlib.Algebra.Module.LocalizedModule.Submodule
 import Mathlib.RingTheory.Flat.Localization
+import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.Algebra.Module.LocalizedModule.BaseChange
 import TauCeti.Algebra.Module.LocalizedModule.Basic
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
@@ -309,9 +310,7 @@ theorem IsLocalization.Away.subsingleton_tensorProduct_quotient_span_singleton
     {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] {f : R}
     (hu : IsUnit (algebraMap R A f)) : Subsingleton (A ⊗[R] (R ⧸ Ideal.span {f})) := by
   refine Module.IsTorsion'.subsingleton_tensorProduct (S := Submonoid.powers f) ?_ ?_
-  · rintro _ ⟨n, rfl⟩
-    rw [map_pow]
-    exact hu.pow n
+  · exact fun s hs ↦ hu.algebraMap_powers ⟨s, hs⟩
   · have h := Module.isTorsionBy_quotient_span_singleton f
     exact Module.isTorsion'_iff.mpr fun x ↦ ⟨f, Submonoid.mem_powers f, h (x := x)⟩
 
