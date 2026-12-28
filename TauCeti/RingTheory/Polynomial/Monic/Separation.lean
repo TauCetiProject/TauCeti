@@ -10,6 +10,7 @@ public import Mathlib.Logic.Relation
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.Module
 import Mathlib.RingTheory.Polynomial.Basic
+import TauCeti.Algebra.Polynomial.Map.Basic
 import TauCeti.Algebra.Polynomial.Module.DegreeLT
 import TauCeti.Algebra.Polynomial.Monic
 import TauCeti.RingTheory.AdicCompletion.Basic
@@ -168,14 +169,10 @@ theorem Polynomial.Monic.dvd_of_forall_mem_span_sup_of_dvd {g h u : R[X]} (hg : 
 theorem Polynomial.Monic.C_mem_span_sup_map_C_iff {g : R[X]} (hg : g.Monic) (hgu : ¬IsUnit g)
     {I : Ideal R} {c : R} : C c ∈ Ideal.span {g} ⊔ I.map C ↔ c ∈ I := by
   refine ⟨fun h ↦ ?_, fun h ↦ Ideal.mem_sup_right (Ideal.mem_map_of_mem C h)⟩
-  obtain ⟨a, w, hw, haw⟩ := Ideal.mem_span_singleton_sup.mp h
   -- Modulo `I`, the monic polynomial `g` of positive degree divides the constant `c`.
-  have hw0 : w.map (Ideal.Quotient.mk I) = 0 := by
-    ext k
-    simpa [Ideal.Quotient.eq_zero_iff_mem] using Ideal.mem_map_C_iff.mp hw k
-  have hdvd : g.map (Ideal.Quotient.mk I) ∣ C (Ideal.Quotient.mk I c) :=
-    ⟨a.map (Ideal.Quotient.mk I), by
-      simpa [hw0, mul_comm] using (congrArg (Polynomial.map (Ideal.Quotient.mk I)) haw).symm⟩
+  have hdvd := (map_dvd_map_iff_mem_span_sup (Ideal.Quotient.mk_surjective (I := I))).2
+    (by rwa [Ideal.mk_ker])
+  rw [map_C] at hdvd
   rw [← Ideal.Quotient.eq_zero_iff_mem]
   by_contra hc
   have : Nontrivial (R ⧸ I) := nontrivial_of_ne _ _ hc
