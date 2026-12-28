@@ -11,6 +11,7 @@ public import TauCeti.Probability.LevyProcesses.SupremumLocalTime.Approximation
 public import TauCeti.Probability.Process.SkorokhodSpace.ReversedSupremum
 import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Probability.IdentDistrib.Basic
 
 /-!
 # Height occupation under time reversal
@@ -88,14 +89,12 @@ time `t` has the law of the occupation approximation of the local time at the su
 theorem identDistrib_heightApprox_supApprox (hX : IsLevyProcessInLaw (fun t ω ↦ X ω t) P)
     (ε : ℝ) (t : ℝ≥0) :
     IdentDistrib (fun ω ↦ heightApprox ε (X ω) t) (fun ω ↦ supApprox ε (X ω) t) P P := by
-  have hXm : Measurable X := measurable_iff_eval.2 hX.measurable
   -- The reversed path has the law of the stopped path, which `supApprox ε · t` cannot tell
   -- from the path itself.
   have hsup := (hX.identDistrib_reverseAt t).comp (measurable_supApprox ε t)
   simp only [comp_def, supApprox_stop] at hsup
-  refine (IdentDistrib.of_ae_eq ((measurable_heightApprox ε t).comp hXm).aemeasurable ?_).trans
-    hsup
-  filter_upwards [hX.ae_heightApprox_eq_supApprox_reverseAt t] with ω hω using hω ε
+  refine hsup.congr ?_ .rfl
+  filter_upwards [hX.ae_heightApprox_eq_supApprox_reverseAt t] with ω hω using (hω ε).symm
 
 end IsLevyProcessInLaw
 
