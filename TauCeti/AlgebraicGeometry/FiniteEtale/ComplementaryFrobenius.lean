@@ -258,6 +258,20 @@ theorem pullbackEquivariantSnd_comp_forget :
     pullbackEquivariantSnd h ha ⋙ Equivariant.forget _ = pullback snd :=
   (rfl)
 
+/-- The finite étale scheme underlying the value of `pullbackEquivariantSnd` at `V` is the base
+change of `V`. -/
+@[simp]
+theorem pullbackEquivariantSnd_obj_cover (V : FiniteEtaleScheme Y) :
+    ((pullbackEquivariantSnd h ha).obj V).cover = (pullback snd).obj V :=
+  (rfl)
+
+/-- The finite étale morphism underlying the value of `pullbackEquivariantSnd` at `α` is the base
+change of `α`. -/
+@[simp]
+theorem pullbackEquivariantSnd_map_hom {V V' : FiniteEtaleScheme Y} (α : V ⟶ V') :
+    ((pullbackEquivariantSnd h ha).map α).hom = (pullback snd).map α :=
+  (rfl)
+
 /-- The geometric fibre at `z` of the base change of a finite étale `Y`-scheme, as an equivariant
 scheme, is its geometric fibre at `z ≫ snd`. -/
 noncomputable def pullbackEquivariantSndCompFiberIso {Ω : Type u} [Field Ω] [IsSepClosed Ω]

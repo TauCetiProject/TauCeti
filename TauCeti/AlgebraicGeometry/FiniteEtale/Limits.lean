@@ -47,6 +47,8 @@ the remaining half of (G2), are not treated here.
   finite étale schemes is the first inclusion of a binary coproduct.
 * `TauCeti.FiniteEtaleScheme.epi_iff_surjective`: a morphism of finite étale schemes is an
   epimorphism if and only if its underlying morphism of schemes is surjective.
+* `TauCeti.FiniteEtaleScheme.surjective_hom`: a nonempty finite étale scheme over a connected base
+  is surjective.
 * The category `FiniteEtaleScheme S` is balanced: a morphism that is both a monomorphism and an
   epimorphism is an isomorphism.
 * The category `FiniteEtaleScheme S` is finitary extensive: finite coproducts are disjoint and
@@ -296,6 +298,14 @@ instance : Balanced (FiniteEtaleScheme S) where
     have : IsIso (((finiteEtaleSchemeProperty S).ι ⋙ Over.forget S).map f) :=
       (isIso_iff_isOpenImmersion_and_surjective f.hom.left).mpr ⟨inferInstance, inferInstance⟩
     exact isIso_of_reflects_iso f ((finiteEtaleSchemeProperty S).ι ⋙ Over.forget S)
+
+/-- **A nonempty finite étale scheme over a connected base is surjective**: its image is open and
+closed. -/
+theorem surjective_hom [PreconnectedSpace S] (X : FiniteEtaleScheme S) [Nonempty X.obj.left] :
+    Surjective X.obj.hom :=
+  ⟨Set.range_eq_univ.mp <| IsClopen.eq_univ
+    ⟨X.obj.hom.isClosedMap.isClosed_range, X.obj.hom.isOpenMap.isOpen_range⟩
+    (Set.range_nonempty _)⟩
 
 section TrivialCover
 

@@ -34,8 +34,6 @@ isomorphism when `X` is categorically connected.
   only if its underlying scheme is empty.
 * `TauCeti.FiniteEtaleScheme.isConnected_iff_connectedSpace`: a finite étale `S`-scheme is a
   connected object of `FiniteEtaleScheme S` if and only if its underlying scheme is connected.
-* `TauCeti.FiniteEtaleScheme.surjective_hom`: a nonempty finite étale scheme over a connected base
-  is surjective.
 * `TauCeti.FiniteEtaleScheme.isConnected_spec_obj_iff`: over an affine base `Spec R`, the spectrum
   of a finite étale `R`-algebra `A` is categorically connected if and only if `PrimeSpectrum A` is
   connected.
@@ -115,14 +113,6 @@ theorem isConnected_iff_connectedSpace (X : FiniteEtaleScheme S) :
 instance (X : FiniteEtaleScheme S) [ConnectedSpace X.obj.left] :
     PreGaloisCategory.IsConnected X :=
   (isConnected_iff_connectedSpace X).mpr ‹_›
-
-/-- **A nonempty finite étale scheme over a connected base is surjective**: its image is open and
-closed. -/
-theorem surjective_hom [PreconnectedSpace S] (X : FiniteEtaleScheme S) [Nonempty X.obj.left] :
-    Surjective X.obj.hom :=
-  ⟨Set.range_eq_univ.mp <| IsClopen.eq_univ
-    ⟨X.obj.hom.isClosedMap.isClosed_range, X.obj.hom.isOpenMap.isOpen_range⟩
-    (Set.range_nonempty _)⟩
 
 /-- Over an affine base `Spec R`, the spectrum of a finite étale `R`-algebra `A` is a connected
 object of `FiniteEtaleScheme (Spec R)` if and only if `PrimeSpectrum A` is connected. -/

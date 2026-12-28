@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Equivariant.Basic
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Category
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Connected
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.CategoryTheory.Extensive
 import TauCeti.CategoryTheory.Inserter.Limits
 import TauCeti.CategoryTheory.NatTrans.IsoLocus
@@ -206,9 +207,8 @@ instance mono_hom (i : T ⟶ T') [Mono i] : Mono i.hom :=
 /-- The image of a morphism of equivariant schemes is stable under the endomorphism of the
 target. -/
 theorem act_preimage_range (α : T ⟶ T') :
-    T'.act ⁻¹' Set.range α.hom.hom.left = Set.range α.hom.hom.left := by
-  rw [← Set.image_univ, ← Scheme.image_preimage_eq_of_isPullback (isPullback_hom_left α),
-    Set.preimage_univ]
+    T'.act ⁻¹' Set.range α.hom.hom.left = Set.range α.hom.hom.left :=
+  (Scheme.Pullback.range_snd_of_isPullback (isPullback_hom_left α)).symm
 
 private theorem range_comp_act_subset (U : T.cover.obj.left.Opens)
     (hU : IsClosed (U : Set T.cover.obj.left)) (h : T.act ⁻¹ᵁ U = U) :
@@ -365,10 +365,8 @@ theorem epi_iff_surjective (g : T ⟶ T') : Epi g ↔ Surjective g.hom.hom.left 
 instance : (forget φ).PreservesEpimorphisms where
   preserves g _ := FiniteEtaleScheme.epi_of_surjective g.hom
 
-instance : Balanced (Equivariant φ) where
-  isIso_of_mono_of_epi f _ _ :=
-    have : IsIso ((forget φ).map f) := CategoryTheory.isIso_of_mono_of_epi _
-    isIso_of_reflects_iso f (forget φ)
+instance : Balanced (Equivariant φ) :=
+  (forget φ).balanced_of_preserves
 
 /-- An equivariant finite étale scheme is initial if and only if its underlying scheme is empty. -/
 theorem isInitial_iff_isEmpty (T : Equivariant φ) :
