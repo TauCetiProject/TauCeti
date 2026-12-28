@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Class
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Pullback
 
 /-!
@@ -270,22 +271,18 @@ theorem isRelativelyGloballyGenerated_iff_of_iSup_eq_top {f : X ⟶ S} [QuasiCom
 /-- **Relative global generation is preserved by base change.** For a commutative square
 `g' ≫ f = f' ≫ g` with `f'` quasi-compact and quasi-separated, the pullback along `g'` of a class
 relatively globally generated for `f` is relatively globally generated for `f'`. Neither flatness
-nor cartesianness is needed: over an affine open `V'` of `S'` lying over an affine open `V` of `S`,
-the restriction of `g'` maps `f'⁻¹ V'` into `f⁻¹ V`, and pullbacks of globally generated classes
-are globally generated. -/
+nor cartesianness is needed. -/
 theorem IsRelativelyGloballyGenerated.pullback_of_commSq {X' S' : Scheme.{u}} {f : X ⟶ S}
     {f' : X' ⟶ S'} {g : S' ⟶ S} {g' : X' ⟶ X} [QuasiCompact f'] [QuasiSeparated f']
     {a : LineBundleClass X} (h : a.IsRelativelyGloballyGenerated f) (w : CommSq g' f' f g) :
     (LineBundleClass.pullback g' a).IsRelativelyGloballyGenerated f' := by
-  have hcov : ⨆ p : {p : S'.affineOpens × S.affineOpens // (p.1 : S'.Opens) ≤ g ⁻¹ᵁ p.2},
-      (p.val.1 : S'.Opens) = ⊤ := by
-    refine eq_top_iff.mpr fun x _ ↦ ?_
-    obtain ⟨_, ⟨V, hV, rfl⟩, hxV, -⟩ :=
-      S.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (g x)) isOpen_univ
-    obtain ⟨_, ⟨V', hV', rfl⟩, hxV', hV'V⟩ :=
-      S'.isBasis_affineOpens.exists_subset_of_mem_open hxV (g ⁻¹ᵁ V).isOpen
-    exact TopologicalSpace.Opens.mem_iSup.mpr ⟨⟨(⟨V', hV'⟩, ⟨V, hV⟩), hV'V⟩, hxV'⟩
-  refine (isRelativelyGloballyGenerated_iff_of_iSup_eq_top_of_isAffineOpen _ hcov
+  -- Over an affine open `V'` of `S'` lying over an affine open `V` of `S`, the restriction of `g'`
+  -- maps `f'⁻¹ V'` into `f⁻¹ V`, and pullbacks of globally generated classes are globally
+  -- generated.
+  refine (isRelativelyGloballyGenerated_iff_of_iSup_eq_top_of_isAffineOpen
+    (fun p : {p : S'.affineOpens × S.affineOpens // (p.1 : S'.Opens) ≤ g ⁻¹ᵁ p.2} ↦
+      (p.val.1 : S'.Opens))
+    ((iSup_range' (fun V ↦ V) _).symm.trans g.isBasis_range_affineOpens_le_preimage.isOpenCover)
     fun p ↦ p.val.1.property).mpr fun ⟨⟨V', V⟩, hV⟩ ↦ ?_
   have hle : f' ⁻¹ᵁ (V' : S'.Opens) ≤ g' ⁻¹ᵁ f ⁻¹ᵁ (V : S.Opens) := fun x hx ↦ by
     change (g' ≫ f) x ∈ (V : S.Opens)

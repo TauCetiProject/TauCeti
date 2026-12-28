@@ -26,16 +26,15 @@ with this base change
 (`InvertibleSheaf.toRelativeProjSectionAlgebra_comp_relativeProjSectionAlgebraPullbackHom`). The
 resulting square is cartesian (`InvertibleSheaf.isPullback_toRelativeProjSectionAlgebra`): `X'` is
 the fibre product `X ×_{Proj_S(A)} Proj_{S'}(A')`. This is the base-change coherence of the
-recovery of a polarised scheme from its section algebra (SGA 1, Exposé VIII, §7). Given a descent
-datum on `X'` relative to `S' ⟶ S`, this cartesian square is the coherence that makes `X'` stable
-under the induced datum on `Proj_{S'}(A')`, once `toRelativeProjSectionAlgebra` is known to be an
-open immersion.
+recovery of a polarised scheme from its section algebra (SGA 1, Exposé VIII, §7).
 
 The proof follows the three factors of `toRelativeProjSectionAlgebra`. The inverse of the
 projection `Proj_X(Sym L) ⟶ X` commutes with base change because the projection does. The flat base
 change isomorphism of section algebras is the mate of the comparison `f'^* g^* ≅ g'^* f^*`, so it
 intertwines the counits `f^* A ⟶ Sym L` and `f'^* A' ⟶ Sym (g'^* L)`
-(`GradedQuasicoherentAlgebra.pullback_map_pushforwardBaseChange_app_comp_counit`). The projections
+(`GradedQuasicoherentAlgebra.pullback_map_pushforwardBaseChange_app_comp_counit`,
+`InvertibleSheaf.pullback_map_sectionAlgebraBaseChangeIso_hom_comp_sectionAlgebraCounit`). The
+projections
 of the base change of relative `Proj` are natural in the graded algebra and compatible with the
 commutative square (`TauCeti.AlgebraicGeometry.RelativeProj.BaseChange.Functoriality`), and the
 base change square of relative `Proj`s is that of
@@ -77,7 +76,8 @@ variable {X X' S S' : Scheme.{u}} {f : X ⟶ S} {f' : X' ⟶ S'} {g : S' ⟶ S} 
 `f'`, followed by the counit `f'^* f'_* Sym (g'^* L) ⟶ Sym (g'^* L)`, it is the comparison
 `f'^* g^* ≅ g'^* f^*` followed by the pullback along `g'` of the counit `f^* f_* Sym L ⟶ Sym L`
 and by `g'^* Sym L ≅ Sym (g'^* L)`. -/
-private theorem pullback_map_sectionAlgebraBaseChangeIso_hom_comp_sectionAlgebraCounit
+@[reassoc]
+theorem pullback_map_sectionAlgebraBaseChangeIso_hom_comp_sectionAlgebraCounit
     (H : IsPullback g' f' f g) [Flat g] (L : InvertibleSheaf X) :
     (GradedQuasicoherentAlgebra.pullback f').map (sectionAlgebraBaseChangeIso H L).hom ≫
         sectionAlgebraCounit ((pullback g').obj L) f' =
@@ -98,19 +98,6 @@ private theorem pullback_map_sectionAlgebraBaseChangeIso_hom_comp_sectionAlgebra
   -- (`sectionAlgebra_obj`).
   rfl
 
-/-- The pullback along `g'` of the counit `f^* f_* Sym L ⟶ Sym L`, through the comparison
-`f'^* g^* ≅ g'^* f^*`, the flat base change of section algebras, the counit
-`f'^* f'_* Sym (g'^* L) ⟶ Sym (g'^* L)` and `Sym (g'^* L) ≅ g'^* Sym L`. -/
-private theorem pullback_map_sectionAlgebraCounit_eq (H : IsPullback g' f' f g) [Flat g]
-    (L : InvertibleSheaf X) :
-    (GradedQuasicoherentAlgebra.pullback g').map (sectionAlgebraCounit L f) =
-      (pullbackCompIsoOfCommSq H.toCommSq).hom.app ((sectionAlgebra f).obj L) ≫
-        ((GradedQuasicoherentAlgebra.pullback f').map (sectionAlgebraBaseChangeIso H L).hom ≫
-          sectionAlgebraCounit ((pullback g').obj L) f') ≫
-          (pullbackGradedSymmetricAlgebraToQuasicoherentIso g' L).inv := by
-  rw [pullback_map_sectionAlgebraBaseChangeIso_hom_comp_sectionAlgebraCounit]
-  simp
-
 /-- The inverse of the projection `Proj_X(Sym L) ⟶ X` commutes with base change along `g'`: on
 `X' ≅ Proj_{X'}(Sym (g'^* L))` it is followed by the identification with `Proj_{X'}(g'^* Sym L)`
 and by the projection `Proj_{X'}(g'^* Sym L) ⟶ Proj_X(Sym L)`. -/
@@ -129,6 +116,9 @@ private theorem comp_rankOne_inv (g' : X' ⟶ X) (L : InvertibleSheaf X) :
   change g' = _ ≫ _ ≫ _ ≫
     ((gradedSymmetricAlgebra X).obj ((toQuasicoherent X).obj L)).obj.relativeProjToBase
   rw [relativeProjPullbackHom_relativeProjToBase]
+  -- The source of `relativeProjMap` is the codomain of `(rankOne (g'^* L)).inv`, which contains
+  -- `((pullback g').obj L).obj : X'.Modules` where `SheafOfModules X'.ringCatSheaf` is expected;
+  -- the two agree only after unfolding `Scheme.Modules`, so `rw` rejects the motive.
   erw [CommMon.relativeProjMap_relativeProjToBase_assoc]
   exact (projectiveBundle.rankOne_inv_projection_assoc _ g').symm
 
@@ -164,7 +154,9 @@ private theorem relativeProjMap_sectionAlgebraCounit_comp_baseChange :
   have hσ' (U : X'.Opens) (_ : IsAffineOpen U) := CommMon.irrelevant_le_map_of_isIso
     (pullbackGradedSymmetricAlgebraToQuasicoherentIso g' L).inv.hom U
   -- the counits and the flat base change of section algebras
-  have hgc := pullback_map_sectionAlgebraCounit_eq H L
+  have hgc := (pullbackGradedSymmetricAlgebraToQuasicoherentIso g' L).eq_comp_inv.mpr
+    (((pullbackCompIsoOfCommSq H.toCommSq).app _).eq_inv_comp.mp
+      (pullback_map_sectionAlgebraBaseChangeIso_hom_comp_sectionAlgebraCounit H L)).symm
   have hgc' : ∀ U : X'.Opens, IsAffineOpen U →
       HomogeneousIdeal.irrelevant (((GradedQuasicoherentAlgebra.pullback g').obj
         ((gradedSymmetricAlgebra X).obj ((toQuasicoherent X).obj L))).obj.gradedSectionsGrading
@@ -176,8 +168,8 @@ private theorem relativeProjMap_sectionAlgebraCounit_comp_baseChange :
             ((GradedQuasicoherentAlgebra.pullback g').map (sectionAlgebraCounit L f)).hom U) := by
     rw [hgc]
     simp only [ObjectProperty.FullSubcategory.comp_hom]
-    exact CommMon.irrelevant_le_map_comp _ _ hκ'
-      (CommMon.irrelevant_le_map_comp _ _ (CommMon.irrelevant_le_map_comp _ _ hE hc') hσ')
+    exact CommMon.irrelevant_le_map_comp _ _
+      (CommMon.irrelevant_le_map_comp _ _ hκ' (CommMon.irrelevant_le_map_comp _ _ hE hc')) hσ'
   have h₁ := relativeProjMap_pullback_map_comp_relativeProjPullbackHom_assoc f'
     (sectionAlgebraBaseChangeIso H L).hom
     (fun U _ ↦ CommMon.irrelevant_le_map_of_isIso (sectionAlgebraBaseChangeIso H L).hom.hom U) hE

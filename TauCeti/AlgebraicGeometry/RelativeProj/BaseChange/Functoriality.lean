@@ -102,8 +102,11 @@ theorem relativeProjMap_pullback_map_comp_relativeProjPullbackHom
     CommMon.relativeProjMap ((pullback g).map φ).hom hφ' ≫ relativeProjPullbackHom C g =
       relativeProjPullbackHom D g ≫ CommMon.relativeProjMap φ.hom hφ := by
   refine relativeProj_pullback_hom_ext D g fun V U hV ↦ ?_
-  -- The charts `relativeProjCover.X V` are the projective spectra of sections only up to
-  -- unfolding, so the chart equations are chained as terms.
+  -- The chart `relativeProjCover.f V` takes `V : X.AffineZariskiSite` where the cover's index type
+  -- `relativeProjCover.I₀` is expected, and its source is `Proj (⨁ n, Γ(Aₙ, V))` only up to
+  -- unfolding. So `rw` rejects every motive here, even for `Category.assoc`, `simp only
+  -- [Category.assoc]` leaves these composites unchanged and `erw` times out; the chart equations
+  -- are chained as terms.
   have hC := relativeProjCover_f_relativeProjPullbackHom C g V U hV
   have hD := relativeProjCover_f_relativeProjPullbackHom_assoc D g V U hV
     (CommMon.relativeProjMap φ.hom hφ)
@@ -176,8 +179,8 @@ theorem relativeProjMap_pullbackCompIsoOfCommSq_hom_comp_relativeProjPullbackHom
     exact ⟨⟨O, O.property⟩, ⟨⟨U, U.property⟩, ⟨V, V.property⟩, ⟨V', V'.property⟩, hV, hV', hO,
       hO'⟩, hx⟩
   rintro O ⟨U, V, V', hV, hV', hO, hO'⟩
-  -- The charts are the projective spectra of sections only up to unfolding, so the chart
-  -- equations are chained as terms.
+  -- As in `relativeProjMap_pullback_map_comp_relativeProjPullbackHom`, neither `rw` nor `simp`
+  -- can reassociate composites through the charts; the chart equations are chained as terms.
   have h₁ := CommMon.relativeProjCover_f_relativeProjMap_assoc
     (((pullbackCompIsoOfCommSq sq).hom.app A :
       (pullback t).obj ((pullback r).obj A) ⟶ (pullback l).obj ((pullback b).obj A)).hom)
