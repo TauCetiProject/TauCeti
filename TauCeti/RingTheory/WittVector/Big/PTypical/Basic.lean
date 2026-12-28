@@ -33,11 +33,14 @@ homomorphism `W_S(R) →+* W(R)`, and similarly for truncated Witt vectors.
 * `TauCeti.BigWittVector.toWittVector`: the ring homomorphism `W_S(R) →+* W(R)` remembering the
   coordinates at the powers of `p`.
 * `TauCeti.BigWittVector.wittVectorEquiv`: the ring isomorphism between the big Witt vectors
-  indexed by the powers of `p` and the `p`-typical Witt vectors.
+  indexed by the powers of `p` and the `p`-typical Witt vectors, a case of
+  `TauCeti.BigWittVector.wittVectorEquivOfEq`, which allows any truncation set equal to the powers
+  of `p`.
 * `TauCeti.BigWittVector.toTruncatedWittVector`: the ring homomorphism
   `W_S(R) →+* W_{a+1}(R)` remembering the coordinates at `1, p, …, p ^ a`.
 * `TauCeti.BigWittVector.truncatedWittVectorEquiv`: the ring isomorphism
-  `W_{Div(p ^ a)}(R) ≃+* W_{a+1}(R)`.
+  `W_{Div(p ^ a)}(R) ≃+* W_{a+1}(R)`, a case of
+  `TauCeti.BigWittVector.truncatedWittVectorEquivOfMemIff`, which allows every length.
 
 ## Main results
 
@@ -199,33 +202,47 @@ theorem toWittVector_frobenius (h : powers p ≤ S) (x : BigWittVector S R) :
     (fun x ↦ by rw [frobenius_map, toWittVector_map]) (fun x ↦ by simp) (fun x n ↦ ?_) x
   simp [_root_.WittVector.ghostComponent_frobenius, pow_succ']
 
+/-- For a truncation set `T` equal to the set of all powers of `p`, the `p`-typical coordinates as a
+ring isomorphism `W_T(R) ≃+* W(R)`. -/
+def wittVectorEquivOfEq (h : T = powers p) : BigWittVector T R ≃+* _root_.WittVector p R where
+  __ := toWittVector h.ge
+  invFun x := mk' fun n ↦ x.coeff (Nat.log p n)
+  left_inv x := by
+    ext n
+    by_cases hn : n ∈ T
+    · obtain ⟨i, rfl⟩ := mem_powers.1 (h.le hn)
+      simp [hn, Nat.log_pow hp.out.one_lt]
+    · rw [coeff_eq_zero_of_notMem _ n hn, coeff_eq_zero_of_notMem _ n hn]
+  right_inv x := by
+    ext i
+    simp [h, Nat.log_pow hp.out.one_lt]
+
+@[simp]
+theorem wittVectorEquivOfEq_apply (h : T = powers p) (x : BigWittVector T R) :
+    wittVectorEquivOfEq h x = toWittVector h.ge x :=
+  (rfl)
+
+@[simp]
+theorem coeff_wittVectorEquivOfEq_symm_pow (h : T = powers p) (x : _root_.WittVector p R) (i : ℕ) :
+    ((wittVectorEquivOfEq h).symm x).coeff (p ^ i) = x.coeff i := by
+  rw [← coeff_toWittVector h.ge, ← wittVectorEquivOfEq_apply h, RingEquiv.apply_symm_apply]
+
 variable (p R) in
 /-- The big Witt vectors indexed by the powers of a prime `p` are the `p`-typical Witt vectors:
 the ring isomorphism `W_{powers p}(R) ≃+* W(R)` sending the coordinate `x_{p ^ i}` to the
 `i`-th `p`-typical coordinate. -/
-def wittVectorEquiv : BigWittVector (powers p) R ≃+* _root_.WittVector p R where
-  __ := toWittVector le_rfl
-  invFun x := mk' fun n ↦ x.coeff (Nat.log p n)
-  left_inv x := by
-    ext n
-    by_cases hn : n ∈ powers p
-    · obtain ⟨i, rfl⟩ := mem_powers.1 hn
-      simp [Nat.log_pow hp.out.one_lt]
-    · rw [coeff_eq_zero_of_notMem _ n hn, coeff_eq_zero_of_notMem _ n hn]
-  right_inv x := by
-    ext i
-    simp [Nat.log_pow hp.out.one_lt]
+def wittVectorEquiv : BigWittVector (powers p) R ≃+* _root_.WittVector p R :=
+  wittVectorEquivOfEq rfl
 
 @[simp]
 theorem wittVectorEquiv_apply (x : BigWittVector (powers p) R) :
-    wittVectorEquiv p R x = toWittVector le_rfl x :=
-  (rfl)
+    wittVectorEquiv p R x = toWittVector le_rfl x := by
+  rw [wittVectorEquiv, wittVectorEquivOfEq_apply]
 
 @[simp]
 theorem coeff_wittVectorEquiv_symm_pow (x : _root_.WittVector p R) (i : ℕ) :
     ((wittVectorEquiv p R).symm x).coeff (p ^ i) = x.coeff i := by
-  have hx := congrArg (_root_.WittVector.coeff · i) ((wittVectorEquiv p R).apply_symm_apply x)
-  rwa [wittVectorEquiv_apply, coeff_toWittVector] at hx
+  rw [wittVectorEquiv, coeff_wittVectorEquivOfEq_symm_pow]
 
 end WittVector
 
@@ -404,37 +421,90 @@ theorem toTruncatedWittVector_frobenius (h : divisors (p ^ (a + 1)) ≤ S) (x : 
     TruncatedWittVector.frobenius_wittVector_truncate, ← toWittVector_frobenius,
     truncate_toWittVector]
 
+-- The formula defining `truncatedWittVectorEquivOfMemIff`, for a positive length.
+private theorem mk_coeff_pow_eq_toTruncatedWittVector (h : p ^ a ∈ T) (x : BigWittVector T R) :
+    TruncatedWittVector.mk p (fun i : Fin (a + 1) ↦ x.coeff (p ^ (i : ℕ))) =
+      toTruncatedWittVector a ((divisors_le_iff (pow_ne_zero a hp.out.ne_zero)).2 h) x := by
+  ext i
+  simp
+
+/-- The coordinates at `1, p, …, p ^ (s - 1)` of a big Witt vector indexed by exactly these powers
+of `p`, as a ring isomorphism to the truncated `p`-typical Witt vectors of length `s`. The length
+may be zero, in which case both rings are zero. -/
+def truncatedWittVectorEquivOfMemIff {s : ℕ} (hT : T ≤ powers p) (h : ∀ i, p ^ i ∈ T ↔ i < s) :
+    BigWittVector T R ≃+* TruncatedWittVector p s R where
+  toFun x := TruncatedWittVector.mk p fun i ↦ x.coeff (p ^ (i : ℕ))
+  invFun x := mk' fun n ↦ x.out.coeff (Nat.log p n)
+  left_inv x := by
+    ext n
+    by_cases hn : n ∈ T
+    · obtain ⟨i, rfl⟩ := mem_powers.1 (hT hn)
+      simp [hn, Nat.log_pow hp.out.one_lt,
+        TruncatedWittVector.coeff_out _ (⟨i, (h i).1 hn⟩ : Fin s)]
+    · rw [coeff_eq_zero_of_notMem _ n hn, coeff_eq_zero_of_notMem _ n hn]
+  right_inv x := by
+    ext i
+    simp [(h i).2 i.is_lt, Nat.log_pow hp.out.one_lt]
+  map_add' x y := by
+    cases s with
+    | zero => exact TruncatedWittVector.ext fun i ↦ i.elim0
+    | succ a => simp only [mk_coeff_pow_eq_toTruncatedWittVector ((h a).2 a.lt_succ_self), map_add]
+  map_mul' x y := by
+    cases s with
+    | zero => exact TruncatedWittVector.ext fun i ↦ i.elim0
+    | succ a => simp only [mk_coeff_pow_eq_toTruncatedWittVector ((h a).2 a.lt_succ_self), map_mul]
+
+@[simp]
+theorem coeff_truncatedWittVectorEquivOfMemIff {s : ℕ} (hT : T ≤ powers p)
+    (h : ∀ i, p ^ i ∈ T ↔ i < s) (x : BigWittVector T R) (i : Fin s) :
+    (truncatedWittVectorEquivOfMemIff hT h x).coeff i = x.coeff (p ^ (i : ℕ)) :=
+  TruncatedWittVector.coeff_mk _ i
+
+@[simp]
+theorem coeff_truncatedWittVectorEquivOfMemIff_symm_pow {s : ℕ} (hT : T ≤ powers p)
+    (h : ∀ i, p ^ i ∈ T ↔ i < s) (x : TruncatedWittVector p s R) (i : Fin s) :
+    ((truncatedWittVectorEquivOfMemIff hT h).symm x).coeff (p ^ (i : ℕ)) = x.coeff i := by
+  rw [← coeff_truncatedWittVectorEquivOfMemIff hT h, RingEquiv.apply_symm_apply]
+
+/-- For a positive length `a + 1`, the isomorphism is the homomorphism `toTruncatedWittVector a`. -/
+@[simp]
+theorem truncatedWittVectorEquivOfMemIff_apply (hT : T ≤ powers p)
+    (h : ∀ i, p ^ i ∈ T ↔ i < a + 1) (x : BigWittVector T R) :
+    truncatedWittVectorEquivOfMemIff hT h x = toTruncatedWittVector a
+      ((divisors_le_iff (pow_ne_zero a hp.out.ne_zero)).2 ((h a).2 a.lt_succ_self)) x := by
+  ext i
+  rw [coeff_truncatedWittVectorEquivOfMemIff, coeff_toTruncatedWittVector]
+
+/-- The `i`-th ghost component of the truncated Witt vector is the big ghost component at
+`p ^ i`. -/
+@[simp]
+theorem ghostComponent_truncatedWittVectorEquivOfMemIff {s : ℕ} (hT : T ≤ powers p)
+    (h : ∀ i, p ^ i ∈ T ↔ i < s) (x : BigWittVector T R) (i : Fin s) :
+    TruncatedWittVector.ghostComponent i (truncatedWittVectorEquivOfMemIff hT h x) =
+      ghostMap x ⟨p ^ (i : ℕ), (h i).2 i.is_lt⟩ := by
+  cases s with
+  | zero => exact i.elim0
+  | succ a => rw [truncatedWittVectorEquivOfMemIff_apply, ghostComponent_toTruncatedWittVector]
+
 /-- The big Witt vectors indexed by the divisors of `p ^ a` are the truncated `p`-typical Witt
 vectors of length `a + 1`: the ring isomorphism `W_{Div(p ^ a)}(R) ≃+* W_{a+1}(R)` sending the
 coordinate `x_{p ^ i}` to the `i`-th truncated coordinate. -/
 def truncatedWittVectorEquiv (p : ℕ) [hp : Fact p.Prime] (a : ℕ) (R : Type*) [CommRing R] :
-    BigWittVector (divisors (p ^ a)) R ≃+* TruncatedWittVector p (a + 1) R where
-  __ := toTruncatedWittVector a le_rfl
-  invFun x := mk' fun n ↦ x.out.coeff (Nat.log p n)
-  left_inv x := by
-    ext n
-    by_cases hn : n ∈ divisors (p ^ a)
-    · obtain ⟨i, hi, rfl⟩ := (Nat.mem_divisors_prime_pow hp.out a).1 (Nat.mem_divisors.2
-        (mem_divisors.1 hn))
-      simp [hn, Nat.log_pow hp.out.one_lt,
-        TruncatedWittVector.coeff_out _ (⟨i, Nat.lt_succ_of_le hi⟩ : Fin (a + 1))]
-    · rw [coeff_eq_zero_of_notMem _ n hn, coeff_eq_zero_of_notMem _ n hn]
-  right_inv x := by
-    ext i
-    simp [pow_mem_divisors_pow hp.out.ne_zero i.is_le, Nat.log_pow hp.out.one_lt]
+    BigWittVector (divisors (p ^ a)) R ≃+* TruncatedWittVector p (a + 1) R :=
+  truncatedWittVectorEquivOfMemIff (divisors_pow_le_powers p a) fun i ↦ by
+    simp [hp.out.ne_zero, Nat.pow_dvd_pow_iff_le_right hp.out.one_lt]
 
 @[simp]
 theorem truncatedWittVectorEquiv_apply (x : BigWittVector (divisors (p ^ a)) R) :
-    truncatedWittVectorEquiv p a R x = toTruncatedWittVector a le_rfl x :=
-  (rfl)
+    truncatedWittVectorEquiv p a R x = toTruncatedWittVector a le_rfl x := by
+  ext i
+  simp [truncatedWittVectorEquiv]
 
 @[simp]
 theorem coeff_truncatedWittVectorEquiv_symm_pow (x : TruncatedWittVector p (a + 1) R)
     (i : Fin (a + 1)) :
     ((truncatedWittVectorEquiv p a R).symm x).coeff (p ^ (i : ℕ)) = x.coeff i := by
-  have hx := congrArg (TruncatedWittVector.coeff i)
-    ((truncatedWittVectorEquiv p a R).apply_symm_apply x)
-  rwa [truncatedWittVectorEquiv_apply, coeff_toTruncatedWittVector] at hx
+  simp [truncatedWittVectorEquiv]
 
 end Truncated
 
