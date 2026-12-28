@@ -75,9 +75,10 @@ open scoped Real
 
 namespace TauCeti.Contour.Cycle
 
-/-- For elements of two complex normed algebras with disjoint spectra, there is a cycle
-that avoids both spectra, winds once around every point of the first and has winding
-number zero at every point of the second. -/
+/-- Suppose geometric series with ratio of norm less than one converge in each of two
+complex normed algebras, as in Banach algebras. If two elements have disjoint spectra, there
+is a cycle avoiding both spectra with winding number one at every point of the first and
+zero at every point of the second. -/
 theorem exists_separating_cycle_of_disjoint_spectrum {E F : Type*}
     [NormedRing E] [NormedAlgebra ℂ E] [HasSummableGeomSeries E]
     [NormedRing F] [NormedAlgebra ℂ F] [HasSummableGeomSeries F] {A : E} {B : F}
